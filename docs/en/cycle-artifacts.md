@@ -206,7 +206,7 @@ A **third column** (for example `Reason`) is allowed, but it is meant for human 
 | 3 | `Precondition` | the command(s) before the run | several commands can be listed with `;`, **each runs in a separate shell** (a `;` inside quotes does not split); for a non-local environment the reachability probe goes here. **Only a command** may stand in it — the explanation goes outside the table, a pipe inside a command as `\|`; `run-tests.py --lint` and the plan gate check **every** row of the table, without the `Phase` filter. The `${VAR}` references resolve from the environment and from the `.alespec-secrets/` folder; one that is set nowhere stops the validation at its entry, before the round |
 | 4 | `Command` | the verbatim command of the test, preferably with a machine reporter (`--reporter=junit`, `--junitxml=…`) | the counts and the names of the failed tests are then exact, not estimated |
 | 5 | `Result file` | a path relative to the repo root | the script copies it into the round folder as evidence |
-| 6 | `Format` | `junit` (recommended) or `text` | `text` counts from the output with a regex: weaker evidence |
+| 6 | `Format` | `junit` (recommended) or `text` | `text` counts from the output with a regex: weaker evidence; it records the per-test lines of `unittest -v`/`pytest -v` by name too (the test-name evidence of a DoD point can be proven from them) |
 | 7 | `Cleanup` | the command(s) after the run | **runs on failure too**; several can be given with `;` |
 | 8 | `Environment` | `lokális` (local) or `remote` | see below |
 | 9 | `Phase` | which phase runs it | see below |

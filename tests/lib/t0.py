@@ -15,7 +15,6 @@ Esetek:
 - `T0/static/pr-open-single-push` — a `09a` (mindkét forrás-fán) a PR-t egyetlen push-sal
   nyitja: a 3–4. szakaszban minden `git commit` és `git push` az első PR-nyitó parancs előtt
   áll, utána nincs; a `cycle-status.md`-ről nem állítja, hogy a PR linkjét hordozza;
-- `T0/states/<állapot>` — a fixture kiinduló állapotai a keret szerkezeti kapuin;
 - `T0/version-verify` — az `alespec-version.py --verify` ép fán `exit 0`, hiányzó és
   helyben módosított fájllal `exit 1`, a fájlok nevével; a `--check` hálózat nélkül (elérhetetlen
   cím) `exit 0`, egy helyi repó újabb címkéjét pedig jelzi;
@@ -23,8 +22,8 @@ Esetek:
   `$as-…`, másutt `/as-…` alakot ír;
 - `T0/scripts/<script>/<eset>` — a keret scriptjeinek ágai eldobható git-tárolóban, token
   nélkül (`t0scripts.py`): a kimenet kódja, és megállásnál a javaslat és a parancs;
-- `T0/completeness` — minden skillnek, subagentnek, platformnak, CI-ágensnek, telepítő-
-  kapcsolónak és hibaüzenetnek van esete (felmentő lista nincs).
+- `T0/completeness` — minden platformnak, CI-ágensnek, telepítő-kapcsolónak és hibaüzenetnek
+  van T1/T1′-esete, a scripteknek T0-esete (felmentő lista nincs).
 """
 
 import difflib
@@ -676,13 +675,6 @@ def _codex_commands(ctx):
     return Result("fail", problems[0][:300]) if problems else Result("pass")
 
 
-def _state_case(name, lang):
-    def run(ctx):
-        from . import fixture
-        return fixture.check_state(ctx, name, lang)
-    return run
-
-
 def _completeness(ctx):
     from . import catalog
     problems = catalog.completeness_problems()
@@ -693,7 +685,7 @@ def _completeness(ctx):
     return Result("pass")
 
 
-def cases(scope, selection):
+def cases(selection):
     manifest = None if selection.accept else load_manifest()
     out = []
     for combo in selection.combos():
@@ -707,10 +699,6 @@ def cases(scope, selection):
         out.append(Case(id="T0/static/pr-open-single-push", layer="T0", run=_pr_open_single_push))
         out.append(Case(id="T0/version-verify", layer="T0", run=_version_verify))
         out.append(Case(id="T0/codex-commands", layer="T0", run=_codex_commands))
-        from . import fixture
-        for name, lang in fixture.states():
-            out.append(Case(id=f"T0/states/{name}/{lang}", layer="T0", run=_state_case(name, lang),
-                            tags={"state": name, "project_lang": lang}))
         from . import t0scripts
         out.extend(t0scripts.cases())
         out.append(Case(id="T0/completeness", layer="T0", run=_completeness))

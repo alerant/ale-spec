@@ -18,8 +18,14 @@ A spec.md várt alakja (a `· _bizonyíték:_` rész opcionális, de PASS-hoz aj
         · _bizonyíték:_ `manual: kézi ellenőrzés a UI-on`
 
 Bizonyíték-típusok:
-  · **tesztnév** (alap) — a kör-mappa JUnit XML-jeiben keresi (részszöveg,
-    kis/nagybetű-érzéketlen). Megvan és zöld → ✓; megvan és bukott → ✗;
+  · **tesztnév** (alap) — a kör-mappa JUnit XML-jeiben és a `results.json` szöveges
+    kategóriáinak tesztenkénti soraiban (`cases`: a `unittest -v`/`pytest -v` kimenetéből)
+    keresi (részszöveg, kis/nagybetű-érzéketlen). Ha a bizonyíték nem egy lefutott teszt
+    neve (a `02` viselkedés-szintű megnevezést ír, a tesztfüggvény neve ekkor még nem
+    létezik), a pont a terven át oldódik fel: a `Spec-lefedettség` tábla a `DoD-NN`-hez
+    `TC-NN`/`TS-NN`-t rendel, az adatlap `Teszt-esetek` sora ezekhez a teszt-függvényt —
+    ezek eredménye dönt. Ha így sem oldható fel: a leírás-alakú bizonyíték (szóköz vagy
+    `[`) `?`, kézi ítéletre; egy azonosító-alakú, de le nem futott tesztnév ✗. Megvan és zöld → ✓; megvan és bukott → ✗;
     megvan, de `skipped` → `?` (SK1: a némán kihagyott teszt NEM bizonyíték —
     a pont bizonyíték nélkül marad); nincs ilyen teszt → ✗ (a spec olyan
     tesztre hivatkozik, ami nem futott).
@@ -48,6 +54,7 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from lang_keys import ui  # noqa: E402
+from doc_parsers import plan_dod_test_ids, plan_test_case_map  # noqa: E402
 
 DOD_LINE_RE = re.compile(r"^(?P<prefix>\s*- \[)(?P<mark>[ xX])(?P<mid>\]\s*\**\s*)(?P<id>DoD-\d+)",
                          re.MULTILINE)
@@ -109,6 +116,38 @@ def index_tests(round_dir):
                     prev = index.get(key)
                     index[key] = state if prev is None else _worse(prev, state)
     return index
+
+
+def index_text_cases(results, index):
+    """A `results.json` szöveges kategóriáinak tesztenkénti sorai (`cases`) az indexbe —
+    egy riport-eszköz nélküli projektben ez a tesztnév-bizonyíték forrása."""
+    for r in results:
+        for case in r.get("cases") or []:
+            name, cls, state = case.get("name", ""), case.get("classname", ""), case.get("status", "FAIL")
+            for key in filter(None, [name, f"{cls} > {name}".strip(" >"), cls]):
+                prev = index.get(key)
+                index[key] = state if prev is None else _worse(prev, state)
+    return index
+
+
+def plan_tests_for(dod_id, plan_text, index):
+    """[(teszt-függvény, állapot)] a terv láncán (DoD → TC/TS → teszt-függvény), a kör
+    indexében megtalált függvényekre."""
+    ids = plan_dod_test_ids(plan_text).get(dod_id, set())
+    if not ids:
+        return []
+    out = []
+    for fn, tids in plan_test_case_map(plan_text).items():
+        if ids & set(tids):
+            found, state = match_test(fn, index)
+            if found:
+                out.append((fn, state))
+    return out
+
+
+def looks_descriptive(evidence):
+    """Leírás, nem tesztnév: szóköz vagy `[` van benne (a `02` sablonjának alakja)."""
+    return bool(re.search(r"\s|\[", evidence.strip()))
 
 
 def load_results(round_dir, explicit):
@@ -204,6 +243,9 @@ def main():
 
     index = index_tests(args.round_dir)
     results = load_results(args.round_dir, args.results)
+    index_text_cases(results, index)
+    plan_path = next((cycle / n for n in ("plan.md", "spec-plan.md") if (cycle / n).is_file()), None)
+    plan_text = plan_path.read_text(encoding="utf-8") if plan_path else ""
 
     print(ui("dod_title", cycle=cycle, round_dir=args.round_dir, v1=len(index), v2=len(results)))
     print(ui("dod_table_head"))
@@ -227,6 +269,17 @@ def main():
         else:
             found, status = match_test(evidence, index)
             label = f"teszt: `{found}`" if found else ui("dod_w_no_test", evidence=evidence)
+            if not found:
+                via = plan_tests_for(dod_id, plan_text, index)
+                if via:
+                    status = "PASS"
+                    for _fn, state in via:
+                        status = _worse(status, state)
+                    label = ui("dod_via_plan", tests=", ".join(f"`{fn}`" for fn, _ in via))
+                elif looks_descriptive(evidence):
+                    manual.append(dod_id)
+                    print(ui("dod_row_descriptive", dod_id=dod_id, evidence=evidence))
+                    continue
         if status == "PASS":
             ok_ids.append(dod_id)
             print(f"| {dod_id} | ✓ | {label} |")

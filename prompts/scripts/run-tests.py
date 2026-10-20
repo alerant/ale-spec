@@ -679,6 +679,32 @@ def parse_text(output):
     return got.get("passed", 0), got.get("failed", 0), got.get("skipped", 0), []
 
 
+# A szöveges kimenet tesztenkénti sorai — a `dod-check.py` tesztnév-bizonyítéka ezekből is
+# igazolható, nem csak JUnit XML-ből: egy riport-eszköz nélküli projekt (`unittest -v`,
+# `pytest -v`) DoD-pontja különben soha nem lehetne ✓.
+UNITTEST_CASE_RE = re.compile(r"^(\w+) \(([\w.]+)\)(?:\n[^\n]*?)? \.\.\. (ok|FAIL|ERROR|skipped|expected failure|unexpected success)\b",
+                              re.MULTILINE)
+PYTEST_CASE_RE = re.compile(r"^([\w/.\-]+)::(?:(\w+)::)?([\w\[\]\-.]+) (PASSED|FAILED|ERROR|SKIPPED|XFAIL|XPASS)\b",
+                            re.MULTILINE)
+_CASE_STATE = {"ok": "PASS", "expected failure": "PASS", "PASSED": "PASS", "XFAIL": "PASS",
+               "FAIL": "FAIL", "ERROR": "FAIL", "unexpected success": "FAIL", "FAILED": "FAIL", "XPASS": "FAIL",
+               "skipped": "SKIP", "SKIPPED": "SKIP"}
+
+
+def text_cases(output):
+    """[{name, classname, status}] a `unittest -v` és a `pytest -v` tesztenkénti soraiból."""
+    cases = []
+    for m in UNITTEST_CASE_RE.finditer(output or ""):
+        cls = m.group(2)
+        if cls.endswith("." + m.group(1)):          # Python 3.11+: `(modul.Osztály.teszt)`
+            cls = cls[:-len(m.group(1)) - 1]
+        cases.append({"name": m.group(1), "classname": cls, "status": _CASE_STATE[m.group(3)]})
+    for m in PYTEST_CASE_RE.finditer(output or ""):
+        cls = ".".join(x for x in (m.group(1), m.group(2)) if x)
+        cases.append({"name": m.group(3), "classname": cls, "status": _CASE_STATE[m.group(4)]})
+    return cases
+
+
 def _force_utf8_output():
     """Windows-kompatibilitás: a konzol örökölt kódlapja (cp852 / cp1250 / cp1252)
     nem tudja megjeleníteni a kimenet tipográfiai és ékezetes karaktereit (✓, ✗, —, ő),
@@ -714,11 +740,16 @@ def code_state(repo):
 
 
 def code_fingerprint(repo):
-    """(ujjlenyomat, fa) a kör indításakor — a `framework_files` közös számítása; No-VCS → (None, None)."""
+    """(ujjlenyomat, fa) a kör indításakor — a `framework_files` közös számítása; No-VCS → (None, None).
+    Egy git-tárolóban a hiánya nem csendes: a ciklusvég ilyenkor a régi (`dirty`) szabályra esik
+    vissza, és a javító hurok utáni zöld kör érvénytelennek látszik."""
     try:
-        return framework_files.worktree_fingerprint(repo, revs=("HEAD",))
+        result = framework_files.worktree_fingerprint(repo, revs=("HEAD",))
     except Exception:                                   # noqa: BLE001 — audit-nyom, nem kapu
-        return None, None
+        result = (None, None)
+    if result[0] is None and code_state(repo)[0] is not None:
+        print(ui("rt_no_fingerprint"), file=sys.stderr)
+    return result
 
 
 def _fingerprint_mismatch(out_json, prev, payload, repo):
@@ -1631,6 +1662,18 @@ def main():
                 "code_fingerprint": fingerprint, "code_tree": tree,
                 "results": [], "suggestions": []}, args.repo) is None:
             return 2
+    # Egy validálási kör (`round-NN`) bukott eredménye nem írható felül egy újrafuttatással:
+    # a javítás után ÚJ kör jön (`round-log.py open`) — különben a bukás bizonyítéka és a
+    # javító hurok nyoma (a számláló, a kör-napló) eltűnik, és a kör hamisan egyetlen PASS.
+    if not args.append and not args.dry_run and re.fullmatch(r"round-\d+", round_dir.name):
+        pre_json = Path(args.json) if args.json else round_dir / "results.json"
+        try:
+            prev = json.loads(pre_json.read_text(encoding="utf-8")) if pre_json.is_file() else {}
+        except ValueError:
+            prev = {}
+        if any(e.get("status") == "FAIL" for e in prev.get("results", [])):
+            print(ui("rt_failed_round_overwrite", round_dir=round_dir.as_posix()), file=sys.stderr)
+            return 2
     print(ui("rt_report_phase_dir", phase_dir=phase_dir))
 
     sys.stdout.flush()
@@ -1794,6 +1837,9 @@ def main():
                             ui("rt_c157", cat=cat, n_cases=n_cases))
         if parsed is None and not (stale_note or cached):
             parsed = parse_text(output)
+            cases = text_cases(output)
+            if cases:
+                entry["cases"] = cases
 
         if stale_note or cached:
             note = stale_note or (ui("rt_c144", v1=cached.group(0).strip()))

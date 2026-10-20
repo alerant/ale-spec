@@ -289,7 +289,39 @@ def item_paths(item, project_root):
         p = project_root / token
         if p.is_file():
             existing.add(p.relative_to(project_root).as_posix())
+    files, modules = unittest_files(haystack)
+    for token in files:
+        candidates.add(token)
+        if (project_root / token).is_file():
+            existing.add(token)
+    hit = next((m for m in modules if (project_root / m).is_file()), None)
+    if hit:
+        existing.add(hit)
     return existing, candidates
+
+
+UNITTEST_PATTERN_RE = re.compile(r"(?:^|\s)(?:-p|--pattern)\s+[\"']?([^\s\"']+)")
+UNITTEST_START_RE = re.compile(r"(?:^|\s)(?:-s|--start-directory)\s+[\"']?([^\s\"']+)")
+UNITTEST_MODULE_RE = re.compile(r"-m\s+unittest\s+(?:-\S+\s+)*([A-Za-z_][\w]*(?:\.[A-Za-z_]\w*)+)")
+
+
+def unittest_files(command):
+    """(fájlok, modul-jelöltek) a `unittest` parancsból: a `discover -s <mappa> -p <minta>`
+    mintája a `-s` mappára vonatkozik (nem a gyökérre); a `-m unittest csomag.modul[.Osztály.teszt]`
+    alak a `csomag/modul.py`-ra mutat — a jelöltek közül az első létező számít."""
+    files, modules = [], []
+    if "unittest" not in command:
+        return files, modules
+    if "discover" in command:
+        pat = UNITTEST_PATTERN_RE.search(command)
+        start = UNITTEST_START_RE.search(command)
+        if pat and not re.search(r"[*?\[]", pat.group(1)):
+            files.append((Path(start.group(1) if start else ".") / pat.group(1)).as_posix().lstrip("./"))
+    m = UNITTEST_MODULE_RE.search(command)
+    if m:
+        parts = m.group(1).split(".")
+        modules = ["/".join(parts[:k]) + ".py" for k in range(len(parts), 1, -1)]
+    return files, modules
 
 
 def item_hosts(item):

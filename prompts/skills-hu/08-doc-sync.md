@@ -60,8 +60,8 @@ A doc-sync **minden generált projekt-dokumentumot** ciklusról ciklusra naprak�
 A prompt bemenete a ciklus mappája (pl. `specs/cycle-NN-<cycle-name>`). Innen olvasod a ciklus `spec.md` / `plan.md` / `tasks.md` fájljait és a ciklus diffjét.
 
 A munkafájljaid:
-- **Inkrementális futáskor** (van aktív ciklus): `specs/cycle-NN-<cycle-name>/doc-sync-plan.md` és `specs/cycle-NN-<cycle-name>/doc-sync-questions.md`.
-- **Bootstrapnél** (nincs aktív ciklus): a gyökér `temp/doc-sync-plan.md` és `temp/doc-sync-questions.md` (lásd a Bootstrap-ág szekciót).
+- **Ha van aktív ciklus** (inkrementális futás, és a projekt első doksi-szinkronja — a bootstrap — is, ha egy ciklus végén fut): `specs/cycle-NN-<cycle-name>/doc-sync-plan.md` és `specs/cycle-NN-<cycle-name>/doc-sync-questions.md`.
+- **Csak ciklus nélküli bootstrapnél** (a hívás nem kap ciklus-mappát): a gyökér `temp/doc-sync-plan.md` és `temp/doc-sync-questions.md` (lásd a Bootstrap-ág szekciót). A `temp/` nem követett, és a fázis-commit ciklus mellett nem viszi: ciklus mellett az ott hagyott munkafájl megállítja (`phase-commit.py --phase 08`).
 
 ---
 
@@ -233,7 +233,7 @@ A ciklus mermaid blokkjait a megfelelő képesség-szekcióba illeszted, az **el
 
 ## 4. Bootstrap-ág (DS6, DS8, DS13, DS18) — a mechanika
 
-Akkor fut, ha a `system-overview.md` **nem létezik**. Ez **egyszeri nagy munka** → a start előtt **explicit felhasználói megerősítés kell**. A munkafájlok (`doc-sync-plan.md`, `doc-sync-questions.md`) a gyökér `temp/` mappába kerülnek (nincs aktív ciklus).
+Akkor fut, ha a `system-overview.md` **nem létezik**. Ez **egyszeri nagy munka** → a start előtt **explicit felhasználói megerősítés kell**. A munkafájlok (`doc-sync-plan.md`, `doc-sync-questions.md`) aktív ciklus mellett — egy projekt első ciklusának végén is — a ciklus mappájába kerülnek; a gyökér `temp/` mappába csak ciklus nélküli hívásnál.
 
 **Elsőként a választás — mit írjon le a bootstrap** (meglévő kódbázisnál ez a döntő kérdés: ott a roadmap gyakran egyetlen ciklust ír le, a rendszer többi része a kódban él). Egy kérdésben, ajánlással:
 

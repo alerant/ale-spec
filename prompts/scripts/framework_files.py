@@ -166,6 +166,12 @@ def _ls_tree(root, tree):
     return out
 
 
+def _ignored(root, path):
+    """A `.gitignore` kizárja-e az utat (`git check-ignore`)."""
+    r = _git(root, "check-ignore", "-q", "--", path.rstrip("/"))
+    return r is not None and r.returncode == 0
+
+
 def worktree_tree(root=".", skip=CODE_EXCLUDED_DIRS):
     """A munkafa fája egy ideiglenes indexből: a követett fájlok és a nem gitignore-olt új
     fájlok a munkafa szerinti tartalommal, a törölt követett fájl nélkül. → fa-azonosító vagy None.
@@ -188,7 +194,11 @@ def worktree_tree(root=".", skip=CODE_EXCLUDED_DIRS):
             head = _git(root, "rev-parse", "--verify", "-q", "HEAD^{tree}")
             if head is not None and head.returncode == 0:
                 _git(root, "read-tree", "HEAD", env=env)
-        add = _git(root, "add", "-A", "--", ".", *[f":(exclude){d}" for d in skip], env=env)
+        # Egy gitignore-olt mappa kizárása a `git add`-ot hibával (`exit 1`, „paths are ignored”)
+        # állítaná meg — a fa és vele az ujjlenyomat csendben elmaradna (pl. a `test-runs/`).
+        # Az ignorált mappát a `git add -A` amúgy sem veszi fel: kizárni csak a többit kell.
+        excluded = [d for d in skip if not _ignored(root, d)]
+        add = _git(root, "add", "-A", "--", ".", *[f":(exclude){d}" for d in excluded], env=env)
         if add is None or add.returncode != 0:
             return None
         tree = _git(root, "write-tree", env=env)

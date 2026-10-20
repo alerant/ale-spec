@@ -351,6 +351,11 @@ def main():
     if not docs_dir.is_dir():
         print(ui("d22_no_dir", docs_dir=docs_dir), file=sys.stderr)
         return 2
+    # A kapu a generált dokumentáció mappájára fut; egy ciklus-mappa (`specs/cycle-NN-…`)
+    # fájljai nem dokumentáció-indexek — a DS21 ott hamisan bukna, és a hívót visszaküldené a `08`-ra.
+    if re.match(r"cycle-\d+", docs_dir.resolve().name):
+        print(ui("d22_cycle_dir", docs_dir=docs_dir), file=sys.stderr)
+        return 2
 
     overall_pass = True
 

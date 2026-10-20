@@ -1,7 +1,7 @@
 """Az eset-modell, a futtatási környezet és a rétegek regisztere.
 
-Egy réteg-modul (`t0.py`, `t1.py`, `t1p.py`, `t2.py`, `t3.py`) egy
-`cases(scope, selection) -> list[Case]` függvényt ad. Minden eset a saját ideiglenes
+Egy réteg-modul (`t0.py`, `t1.py`, `t1p.py`, `e2e.py`) egy
+`cases(selection) -> list[Case]` függvényt ad. Minden eset a saját ideiglenes
 másolatában fut (`ctx.workdir`), így a párhuzamos esetek nem írják egymás fájljait.
 """
 
@@ -16,7 +16,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Optional
 
-LAYER_MODULES = {"T0": "t0", "T1": "t1", "T1p": "t1p", "T2": "t2", "T3": "t3"}
+LAYERS = ("T0", "T1", "T1p", "E2E")
+LAYER_MODULES = {"T0": "t0", "T1": "t1", "T1p": "t1p", "E2E": "e2e"}
 
 
 @dataclass
@@ -29,11 +30,11 @@ class Result:
 @dataclass
 class Case:
     id: str                        # pl. `T0/install/claude/hu-en/isolated`
-    layer: str                     # T0 | T1 | T1p | T2 | T3
+    layer: str                     # T0 | T1 | T1p | E2E
     run: Callable                  # run(ctx) -> Result
-    queue: str = "local"           # `local` vagy a platform neve (a T2–T3 sora)
+    queue: str = "local"           # `local`, vagy `e2e` (a végigfutás lépései)
     timeout: Optional[int] = None  # alapból a `config.CASE_TIMEOUT[layer]`
-    retry: int = 0                 # a T3 egy újrapróbálást kap
+    retry: int = 0                 # bukás után ennyi újrapróbálás (alapból nincs)
     tags: dict = field(default_factory=dict)
 
 
@@ -144,15 +145,15 @@ def layer_module(layer):
         raise
 
 
-def collect(scope, selection):
-    """A hatókör esetei rétegenként; a hiányzó réteg-modul a listában jelölve."""
+def collect(layers, selection):
+    """A futó rétegek esetei; a hiányzó réteg-modul a listában jelölve."""
     out, missing = [], []
-    for layer in ("T0", "T1", "T1p", "T2", "T3"):
-        if layer not in scope.layers:
+    for layer in LAYERS:
+        if layer not in layers:
             continue
         module = layer_module(layer)
         if module is None:
             missing.append(layer)
             continue
-        out.extend(module.cases(scope, selection))
+        out.extend(module.cases(selection))
     return out, missing

@@ -357,6 +357,47 @@ def dod_rows(spec_text):
     return out
 
 
+# ── a terv teszt-leképezései ────────────────────────────────────────────────
+# A `03b` tesztfájl-adatlapjának `f_test_cases` sora a teszt-függvényt köti a `TC-NN`/`TS-NN`
+# azonosítóhoz (`**Teszt-esetek:** \`<teszt-függvény>\` → \`TC-01\` · …`), a `Spec-lefedettség`
+# tábla a DoD-pontot az azonosítókhoz. A kettő együtt a DoD → teszt-függvény lánc.
+TEST_CASE_MAP_RE = re.compile(r"`([^`]{4,})`\s*(?:→|->|=>)\s*`?(T[CS]-\d+)`?")
+_TEST_ID_RE = re.compile(r"\bT[CS]-\d+\b")
+
+
+def plan_test_case_map(plan_text):
+    """{teszt-függvény neve: [TC-ID, …]} a plan adatlapjainak `f_test_cases` soraiból."""
+    field = fld("f_test_cases")
+    out = {}
+    for line in plan_text.splitlines():
+        clean = line.strip()
+        if field.lower() not in clean.lower():
+            continue
+        if clean.lstrip("*_ ").lower().startswith("_<"):
+            continue                # a sablon dőlt helyőrző-sora, nem adat
+        for name, tid in TEST_CASE_MAP_RE.findall(clean):
+            name = name.strip().strip("`*_")
+            if len(name) < 4 or name.startswith("<"):
+                continue
+            out.setdefault(name, []).append(tid)
+    return out
+
+
+def plan_dod_test_ids(plan_text):
+    """{DoD-NN: {TC-/TS-azonosítók}} a plan `Spec-lefedettség` táblájának soraiból."""
+    out = {}
+    for line in section_body(plan_text, sec("spec_coverage")).splitlines():
+        if not line.lstrip().startswith("|"):
+            continue
+        cells = split_cells(line.strip().strip("|"))
+        if not cells:
+            continue
+        ids = set(_TEST_ID_RE.findall(" ".join(cells[1:])))
+        for key in DOD_ID_RE.findall(cells[0]):
+            out.setdefault(key, set()).update(ids)
+    return out
+
+
 # ── drift-fájlok ────────────────────────────────────────────────────────────
 # A formátum kötött, mert gép olvassa: a `drift-check.py` az állapotot, a láncot és
 # a beépítést, a `contract-guard.py` a tételesen megnevezett azonosítókat. A

@@ -290,6 +290,25 @@ def planned_paths(plan_text):
 CHECK_TASK_RE = re.compile(r"^\s*- \[[ xX]\]\s+(T[A-Z]*\d+[a-z]?)\s+\[CHECK\]")
 
 
+UNITTEST_PATTERN_RE = re.compile(r"(?:^|\s)(?:-p|--pattern)\s+(\"[^\"]+\"|'[^']+'|\S+)")
+UNITTEST_START_RE = re.compile(r"(?:^|\s)(?:-s|--start-directory)\s+(\"[^\"]+\"|'[^']+'|\S+)")
+
+
+def unittest_target(cmd):
+    """A `unittest discover -s <mappa> -p <minta>` tesztfájlja: a `-p` minta a `-s` mappára
+    vonatkozik, nem a gyökérre. Joker-karakteres mintánál (`test*.py`) nincs egyetlen fájl:
+    a mappa (a szelektort annak fájljaiban keressük). Nem `unittest discover` parancsra `None`."""
+    if "unittest" not in cmd or "discover" not in cmd:
+        return None
+    pat = UNITTEST_PATTERN_RE.search(cmd)
+    start = UNITTEST_START_RE.search(cmd)
+    folder = start.group(1).strip("\"'") if start else "."
+    pattern = pat.group(1).strip("\"'") if pat else ""
+    if pattern and not re.search(r"[*?\[]", pattern):
+        return (Path(folder) / pattern).as_posix()
+    return Path(folder).as_posix()
+
+
 def task_selectors(tasks_text):
     """[(task, fájl-útvonal|None, szelektor, alak)] a `[CHECK]` parancsokból."""
     out = []
@@ -302,8 +321,10 @@ def task_selectors(tasks_text):
         if not cmd_m:
             continue
         cmd = cmd_m.group(1)
-        files = re.findall(r"(?<![\w/.-])([\w./-]+\.(?:py|ts|tsx|js|mjs|cjs|jsx))", cmd)
-        target = files[0] if files else None
+        target = unittest_target(cmd)
+        if target is None:
+            files = re.findall(r"(?<![\w/.-])([\w./-]+\.(?:py|ts|tsx|js|mjs|cjs|jsx))", cmd)
+            target = files[0] if files else None
         sel = re.search(r"::([\w]+)", cmd)
         if sel:
             out.append((task, target, sel.group(1), ui("tsc_c219")))
@@ -429,7 +450,9 @@ def main():
                     else:
                         missing.append(ui("tsc_c226", task=task, rel=rel))
                     continue
-                if sel not in path.read_text(encoding="utf-8", errors="replace"):
+                texts = ([f.read_text(encoding="utf-8", errors="replace") for f in sorted(path.rglob("*.py"))]
+                         if path.is_dir() else [path.read_text(encoding="utf-8", errors="replace")])
+                if not any(sel in text for text in texts):
                     missing.append(ui("tsc_w_no_test", task=task, rel=rel, sel=sel))
             if missing:
                 failed = True

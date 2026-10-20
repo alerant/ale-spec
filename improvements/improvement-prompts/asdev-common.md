@@ -55,8 +55,8 @@ folytatja. Ezért:
 | a hibajavító listák | `improvements/improvement-cycles/bugfix-<ÉÉÉÉ-HH-NN>-<slug>.md` + `-tasks.md` |
 | az ág | `improve-listNN[.M]`, hibajavításnál `bugfix/<slug>` |
 | az állapot-tábla | `improvements/improvement-status.md` — `python3 improvements/scripts/improvement-status.py` (`--check`) |
-| a kapuk | `python3 improvements/scripts/improvement-gate.py next-number [--under N]`, `can-implement <lista>`, `can-merge <lista>` (zöld keret-teszt futást is kér erre a listára), `issues <lista>` (a fejléc `Forrás:` sorának issue-URL-jei), `release-issues <címke>` (a címke óta beolvasztott körök issue-i, a kiadási jegyzet „Javított issue-k” szakaszához) |
-| a keret tesztjei | `python3 tests/run-framework-test.py --auto --plan <lista>` (`--dry-run`: csak a hatókör) — `framework-development.md` 6. |
+| a kapuk | `python3 improvements/scripts/improvement-gate.py next-number [--under N]`, `can-implement <lista>`, `can-merge <lista>` (a terv típusa szerinti zöld keret-teszt futást is kér erre a listára), `issues <lista>` (a fejléc `Forrás:` sorának issue-URL-jei), `release-issues <címke>` (a címke óta beolvasztott körök issue-i, a kiadási jegyzet „Javított issue-k” szakaszához) |
+| a keret tesztjei | `python3 tests/run-framework-test.py --auto --plan <lista>` — a terv `type:`-ja szerint: `auto` = T0 + T1 + T1′ (tokenmentes), `e2e` = ugyanez + a végigfutás (`--dry-run`: a rétegek, a lánc és a becslés) — `framework-development.md` 6. |
 | a meta-prompt | `improvements/meta-improve-prompts.md` |
 | a folyamat leírása | `improvements/framework-development.md` |
 | az ellenőrző ágens | `improvement-validator` (`improvements/improvement-prompts/agents/`) |
@@ -124,7 +124,7 @@ echo "$hdr" | grep -iE '^HTTP |^github-authentication-token-expiration:'
 ## 4. Kérdések              (`Q1` …, nyitva / lezárva, a válasz és hová került)
 ## 5. Végrehajtási csomagok (`P1` … — melyik döntést hajtja végre)
 ## 6. Elfogadási próbák     (`E1` … — mérhető, eldönti, kész-e)
-### 6.1 Tesztelés          (a ```framework-test blokk + indoklás; a --auto --dry-run hatóköre)
+### 6.1 Tesztelés          (a ```framework-test blokk + indoklás; a --auto --dry-run kimenete)
 ## 7. Napló                 (dátumos sorok)
 ## 8. Végrehajtási utasítás (sorrend, csomagonként commit, megállás)
 ## 9. Dokumentáció          (oldal | szakasz | változás | döntés — grep-méréssel)
@@ -142,17 +142,16 @@ címekből olvas):
 ````markdown
 ### 6.1 Tesztelés
 
-<milyen típus és mely esetek futnak, és miért; mely skip van felmentve; mely kiinduló állapotot
-kell frissíteni — a `tests/run-framework-test.py --auto --dry-run --plan <lista>` számolt hatókörével>
+<melyik típus és miért; mely skip van felmentve — a `tests/run-framework-test.py --auto --dry-run
+--plan <lista>` kimenetével (a rétegek és a becslés)>
 
 ```framework-test
-type: auto            # auto | smoke | regression | full
-paths:                # a kör várható módosításai (fájl vagy mappa) a csomagokból
-  - <út>
-extra: []             # a számolt hatókörön felüli esetek
+type: auto            # auto = T0 + T1 + T1′ (tokenmentes) | e2e = ugyanez + a végigfutás (csak kérésre)
 skip_exemptions: []   # - name: <eset> / reason: <indok>
-refresh_states: []    # a frissítendő kiinduló állapotok
 ```
+
+A `type: e2e` csak a Felhasználó kérésére: a végigfutás tokenbe kerül (legfeljebb 2 USD, ~20
+perc), ezért a kör alapból a tokenmentes rétegekkel zár.
 ````
 
 **A `-tasks.md`** mindkettőnél:

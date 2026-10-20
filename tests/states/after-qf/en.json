@@ -1,9 +1,0 @@
-{
- "head": "feature/cycle-01_quick-flow_title-case",
- "branches": [
-  "feature/cycle-01_quick-flow_title-case",
-  "main"
- ],
- "cycle": "specs/cycle-01_quick-flow_title-case",
- "cycle_num": "01"
-}

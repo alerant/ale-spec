@@ -62,12 +62,12 @@ tartalmi elvárásait onnan veszed, nem emlékezetből.
 9. **Nyelv.** Nincs-e suta tükörfordítás a listában (a mérce: a keretet nem ismerő
    fejlesztő a szóból érti-e).
 10. **A tesztterv** (`### 6.1 Tesztelés`). Megvan-e a ```` ```framework-test ```` blokk, és
-    érvényes-e a séma szerint (`type`: `auto` | `smoke` | `regression` | `full`; `paths`,
-    `extra`, `skip_exemptions`, `refresh_states`); a `paths:` lefedi-e a csomagok (5.) és a
-    Dokumentáció (9.) fájljait; a `skip`-felmentések indokoltak-e; ha a kör egy keret-fájl
-    szerkezetét változtatja, megnevezi-e a frissítendő kiinduló állapotot. Futtasd:
-    `python3 tests/run-framework-test.py --auto --dry-run --plan <lista>` — a számolt hatókör
-    a terv mellett nem szűkülhet; ha a lista hatóköre ettől eltér, az lelet.
+    érvényes-e a séma szerint (`type`: `auto` | `e2e`; `skip_exemptions`); a `type: e2e`-t a
+    Felhasználó kérte-e (a lista Kérdései vagy a cél-bekezdés) — kérés nélkül lelet, mert a
+    végigfutás tokenbe kerül; a `skip`-felmentések indokoltak-e. Futtasd:
+    `python3 tests/run-framework-test.py --auto --dry-run --plan <lista>` — a terv hibája
+    (`PlanError`), egy elavult kulcs figyelmeztetése vagy a lista szövegétől eltérő rétegek
+    lelet.
 
 ## A kimenet
 

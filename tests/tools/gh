@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A `gh` CLI csonkja a T3 PR-eseteihez — hálózat és token nélkül.
+"""A `gh` CLI csonkja a végigfutás PR-ágához — hálózat és token nélkül.
 
 Egy helyi, csupasz `origin` tárolóval dolgozik (a projekt `git remote get-url origin`
 értéke), az állapota (PR-ek, kommentek, commit-státuszok) a tároló mellett egy JSON

@@ -143,6 +143,10 @@ NO_CYCLE_PHASES = ("01-repair", "small-change", "abandon")
 NEEDED_SCRIPTS = ("write-scope-check.py", "list-format-check.py", "secrets-check.py",
                   "cycle-status.py", "phase-close.py", "alespec-version.py")
 LOOP_MARKERS = ("[analyze-loop]", "[validate-loop]")
+# A validálás sikeres lezárása csak zöld záró kapuval commitolható: a kapu a kör bizonyítékait
+# méri (a `run-tests.py` `results.json`-ja, a review, a DoD, a számláló) — egy kézzel írt riport
+# és kézzel `Kész`-re állított státusz különben fázis-commitot kapna.
+CLOSE_GATE_PHASES = ("07", "validate-quick-flow")
 
 
 def git(args, cwd=None):
@@ -218,6 +222,23 @@ def head_status(root, rel):
     m = re.search(r"\*\*" + re.escape(fld("f_status")) + r":\*\*[ \t]*(.+)",
                   "\n".join(text.splitlines()[:25]))
     return re.sub(r"\[[^\]]*\]", "", m.group(1)).replace("`", "").strip().lower() if m else ""
+
+
+def spec_gate_stamp_missing(spec):
+    """A `Tervezésre kész` spec `Kapu` sorának értéke, ha nem hordozza a `--paths-only` és a
+    `--temp-only` `PASS` bélyegét; különben (más státusz, nincs spec) üres szöveg."""
+    if not spec.is_file():
+        return ""
+    text = spec.read_text(encoding="utf-8")
+    m = re.search(r"\*\*" + re.escape(fld("f_status")) + r":\*\*[ \t]*(.+)", "\n".join(text.splitlines()[:25]))
+    status = re.sub(r"\[[^\]]*\]", "", m.group(1)).replace("`", "").strip().lower() if m else ""
+    if not status.startswith(st("ready_for_plan").lower()):
+        return ""
+    g = re.search(r"^\*\*" + re.escape(fld("f_gate")) + r":\*\*[ \t]*(.*)$", text, re.MULTILINE)
+    value = g.group(1).strip() if g else ""
+    if "--paths-only" in value and "--temp-only" in value and "PASS" in value:
+        return ""
+    return value or "—"
 
 
 def pe1_violation(root, cycle):
@@ -402,6 +423,7 @@ def main():
     ap.add_argument("--no-close", action="store_true", help=ui("pcm_h_no_close"))
     ap.add_argument("--bugfix", help=ui("pcm_h_bugfix"))
     ap.add_argument("--conventions", default="conventions.md")
+    ap.add_argument("--folder", default="validate", help=ui("pcm_h_folder"))
     args = ap.parse_args()
 
     tag, scope_check, rule, close_phase, stamp_phase = PHASES[args.phase]
@@ -476,6 +498,39 @@ def main():
         bad = pe1_violation(root, cycle)
         if bad:
             return stop(1, ui("pcm_qf_pe1", tasks=bad))
+
+    # 2/b2. A `06` lezárása: a kód a taskok commitjaiban van — a fázis-commit csak a ciklus
+    # mappáját viszi, így egy commitolatlan kódváltozás a `Validálásra kész` mellett kint maradna.
+    if rule == "implement":
+        from framework_files import FrameworkFiles, code_excluded
+        frame = FrameworkFiles(root)
+        left = [p for p in changed_paths(root) if not code_excluded(p, frame)]
+        if left:
+            return stop(1, ui("pcm_implement_code_left", files=", ".join(left[:8]) + (" …" if len(left) > 8 else "")))
+
+    # 2/b3. A `02` lezárása: a `Tervezésre kész` spec `Kapu` sora a két gépi ellenőrzés bélyegét
+    # hordozza — a `03a` belépője erre épít, és egy kitöltetlen sorral a spec ellenőrizetlenül zárna.
+    if args.phase == "02":
+        bad = spec_gate_stamp_missing(root / cycle / "spec.md")
+        if bad:
+            return stop(1, ui("pcm_spec_gate_stamp", v1=fld("f_gate"), cycle=cycle.as_posix(), got=bad))
+
+    # 2/b4. A `08` ciklus mellett: a doksi-szinkron munkafájljai a ciklus mappájában állnak — a
+    # gyökér `temp/` csak a ciklus nélküli bootstrapé, nem követett, és a commit nem viszi.
+    if args.phase == "08":
+        stray = [f"temp/{n}" for n in ("doc-sync-plan.md", "doc-sync-questions.md") if (root / "temp" / n).is_file()]
+        if stray:
+            return stop(1, ui("pcm_doc_sync_temp", files=", ".join(stray), cycle=cycle.as_posix()))
+
+    # 2/c. A validálás záró kapuja (a sikeres lezárásnál).
+    if args.phase in CLOSE_GATE_PHASES and args.result == "pass":
+        if not (HERE / "validate-gate-check.py").is_file():
+            return stop(2, ui("pcm_script_missing", v1="validate-gate-check.py"))
+        r = run_script("validate-gate-check.py", cycle.as_posix(), "--folder", args.folder, "--stage", "close",
+                       "--conventions", args.conventions, cwd=root)
+        if r.returncode != 0:
+            say((r.stdout or "").rstrip())
+            return stop(1, ui("pcm_close_gate", phase=args.phase, cycle=cycle.as_posix(), folder=args.folder))
 
     # 3. A titok-védelem — a hibaanyag mappájában a titoknak látszó literál is megállít.
     strict = []

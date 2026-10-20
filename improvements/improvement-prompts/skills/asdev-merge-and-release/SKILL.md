@@ -23,8 +23,9 @@ argument-hint: "<lista, pl. improve-list23 vagy bugfix-2026-10-10-slug>"
    python3 improvements/scripts/improvement-gate.py can-merge <lista>
    ```
    `exit 1` → **állj meg**, az okkal (a kör nincs `Végrehajtás kész`-en, nyitott tétel van
-   a Végrehajtás szakaszban, a tábla elavult, vagy nincs zöld keret-teszt futás erre a
-   listára az ág mai állapotán — akkor a futás a teendő:
+   a Végrehajtás szakaszban, a tábla elavult, vagy nincs a terv típusa szerinti zöld
+   keret-teszt futás erre a listára az ág mai állapotán — `type: e2e` tervnél a végigfutással —,
+   akkor a futás a teendő:
    `python3 tests/run-framework-test.py --auto --plan <lista>`), és ajánld a teendőt.
 4. A munkakönyvtár tiszta (`git status --porcelain` üres), különben állj meg.
 

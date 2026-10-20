@@ -206,7 +206,7 @@ Egy **harmadik oszlop** (például `Indoklás`) megengedett, de csak emberi olva
 | 3 | `Előfeltétel` | a futás előtti parancs(ok) | `;`-vel több parancs is felsorolható, **mindegyik külön shellben fut** (az idézőjelen belüli `;` nem vág); nem-lokális környezetnél ide kerül az elérhetőségi probe. **Csak parancs** állhat benne — a magyarázat a táblán kívülre, a parancsban álló pipe `\|` alakban; a `run-tests.py --lint` és a terv kapuja a tábla **minden** sorát ellenőrzi, a `Fázis` szűrése nélkül. A `${VAR}` hivatkozások a környezetből és a `.alespec-secrets/` mappából oldódnak fel; ami sehol nincs, az a validálás belépőjénél, a kör előtt állít meg |
 | 4 | `Parancs` | a teszt szó szerinti parancsa, lehetőleg gépi riporterrel (`--reporter=junit`, `--junitxml=…`) | a darabszám és a bukott tesztnevek így pontosak, nem becsültek |
 | 5 | `Eredményfájl` | a repó gyökeréhez képest relatív útvonal | a script a kör-mappába másolja bizonyítéknak |
-| 6 | `Formátum` | `junit` (ajánlott) vagy `text` | a `text` a kimenetből regexszel számol: gyengébb bizonyíték |
+| 6 | `Formátum` | `junit` (ajánlott) vagy `text` | a `text` a kimenetből regexszel számol: gyengébb bizonyíték; a `unittest -v`/`pytest -v` tesztenkénti sorait névvel is rögzíti (a DoD tesztnév-bizonyítéka ebből is igazolható) |
 | 7 | `Takarítás` | a futás utáni parancs(ok) | **bukáskor is lefut**; `;`-vel több is megadható |
 | 8 | `Környezet` | `lokális` vagy `remote` | lásd lent |
 | 9 | `Fázis` | melyik fázis futtatja | lásd lent |

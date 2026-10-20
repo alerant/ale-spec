@@ -405,7 +405,8 @@ def check_task_references(tasks_text, known_ids, f):
 
 def check_plan_coverage(tasks_text, known_ids, referenced, f):
     """P4 — plan-ID, amire egy task sem hivatkozik. A `Plan-lefedettség` tábla
-    említése (indoklással) elfogadható mentesítés."""
+    említése (indoklással) elfogadható mentesítés — de a tábla sora nem mutathat nem létező
+    taskra: egy törölt task sora így nem marad a tábla mögé rejtve."""
     coverage_mentions = set()
     inside = False
     for line in tasks_text.splitlines():
@@ -414,6 +415,15 @@ def check_plan_coverage(tasks_text, known_ids, referenced, f):
             continue
         if inside:
             coverage_mentions.update(PLAN_ID_TOKEN_RE.findall(line))
+    known_tasks = {tid for _, tid, _ in task_lines(tasks_text)}
+    task_ref_re = re.compile(r"\b(T(?:REG)?\d+)\b")
+    for row in table_rows(tasks_text, sec("plan_coverage")):
+        pids = PLAN_ID_TOKEN_RE.findall(row[0]) if row else []
+        if len(row) < 2 or not pids:
+            continue
+        for ref in sorted(set(task_ref_re.findall(row[1])) - known_tasks):
+            if known_tasks:
+                f.add("P4", "04", ui("ag_pcov_bad_task", v1=sec("plan_coverage"), pid=pids[0], ref=ref))
     for pid in sorted(known_ids - referenced):
         if pid in coverage_mentions:
             continue
@@ -1246,6 +1256,22 @@ def config_lifecycle_table(plan_text, require_words=True):
             continue
         rows.append(cells)
     return header, rows
+
+
+def check_reverse_coverage_ids(plan_text, f):
+    """S3 a kód-fél lezárásakor: a `Fordított lefedettség` minden sora egy `[P-…]` szekciót
+    nevez meg (vagy a címsorokból feloldható — akkor javaslat). A lánc (C1) itt nem fut."""
+    headings = heading_id_map(plan_text)
+    for cells in table_rows(plan_text, sec("reverse_coverage")):
+        if not cells or PLAN_ID_TOKEN_RE.findall(cells[0]):
+            continue
+        label = cells[0].strip()
+        legacy = _resolve_legacy_pid(label, headings)
+        short = (label[:60] or ui("ag_c022"))
+        if legacy:
+            f.suggest("S3", "03", ui("ag_pid1_legacy", short=short, legacy=legacy))
+        else:
+            f.add("S3", "03", ui("ag_pid1_unresolved", short=short))
 
 
 def check_config_lifecycle(plan_text, f, code_only=False):
@@ -2453,6 +2479,16 @@ def check_test_ids(plan_text, f):
         if missing:
             f.add("TI1", "03", ui("ag_tc_gap")
                   + ", ".join(f"TC-{n:02d}" for n in missing) + " (TI1)")
+    # A `Spec-lefedettség` tábla a terv saját leképezése: az ott megnevezett `TC-NN` a teszt-
+    # szakaszok tábláiban áll. Máshová (pl. egy tesztfájl-adatlap alá) írt tábla a terv
+    # kapuján átmenne, és csak a `04` `TI2`-je bukna rajta, rossz célfázissal.
+    refs = sorted({int(n) for row in table_rows(plan_text, sec("spec_coverage"))
+                   for cell in row[1:] for n in TC_ID_RE.findall(cell)})
+    undefined = [n for n in refs if n not in tc]
+    if undefined:
+        f.add("TI1", "03", ui("ag_ti1_undefined_ref", v1=sec("spec_coverage"),
+                              ids=", ".join(f"TC-{n:02d}" for n in undefined),
+                              v2=" / ".join(sec(k) for k in TEST_SECTION_KEYS)))
 
 
 def check_task_test_refs(plan_text, tasks_text, f):
@@ -4037,6 +4073,25 @@ def _count_findings(cell):
     return (int(m.group(1)), None) if m else (None, None)
 
 
+SHA_RE = re.compile(r"\b[0-9a-f]{7,40}\b")
+
+
+def check_analyzed_state(cycle, value, f):
+    """RC8 — az `Elemzett állapot` első SHA-ja a fő branch-é: a fő branch (`origin/main`, távoli
+    nélkül `main`) történetének része kell legyen. A `06` ezt veti össze a mai fő branch-csel; egy
+    ide írt ciklus-ági csúcs a `06`-ot alaptalanul megállítaná. A később előrement fő branch nem
+    találat (a régi csúcs az új őse); No-VCS (`—`) és git nélkül a sor kimarad."""
+    m = SHA_RE.search(value)
+    if not m:
+        return
+    main = next((ref for ref in ("origin/main", "main") if _git(cycle, "rev-parse", "--verify", "-q", ref)), None)
+    if not main:
+        return
+    full = _git(cycle, "rev-parse", "--verify", "-q", m.group(0) + "^{commit}")
+    if not full or _git(cycle, "merge-base", "--is-ancestor", full.strip(), main) is None:
+        f.add("RC8", "05", ui("ag_report_state_sha", v1=fld("f_analyzed_state"), sha=m.group(0), ref=main))
+
+
 def check_report(cycle, report_text, f):
     """RC1–RC10 — lásd a blokk fejléc-kommentjét."""
     status_m = STATUS_HEADER_RE.search(report_text)
@@ -4051,6 +4106,7 @@ def check_report(cycle, report_text, f):
         val = _field_value(head, key)
         if not val or "<" in val:
             f.add("RC8", "05", ui("ag_report_header_line", v1=fld(key)))
+    check_analyzed_state(cycle, _field_value(head, "f_analyzed_state") or "", f)
     it_val = _field_value(head, "f_iterations") or ""
     m = re.match(r"^\s*(\d+)\s*/\s*(\d+)", it_val)
     if not iterations:
@@ -4552,6 +4608,10 @@ def main():
     if not code_only:
         check_coverage_chain(spec_text, plan_text, tasks_text, known_ids, f, plan_only=args.plan_only)
         check_spec_artifact_transfer(spec_text, plan_text, f)
+    else:
+        # A tábla FORMÁJA (S3: minden sor egy `[P-…]` szekciót nevez meg) a kód-félé: a `03b`
+        # a kód-fél sorait nem írhatja át, egy itt elmaradt lelet a `03a`-hoz kerülne vissza.
+        check_reverse_coverage_ids(plan_text, f)
     check_gate_config_moves(plan_text, tasks_text, Path(args.conventions), f)
     check_path_format(
         [("spec.md", spec_text, "02"), ("plan.md", plan_text, "03")]

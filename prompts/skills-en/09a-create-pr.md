@@ -61,7 +61,7 @@ This is the **first step of the end of the cycle on the two-step (PR) path**: **
 
 4. **Review gate (RV1):** `validate-gate-check.py specs/cycle-NN-<cycle-name> --review-only` gives `exit 0`: the last closed round of the validation report is a full round, its review exists (`test-report/validate/round-NN/code-review.md`), and there is no open `<status:must_fix>` in the "<sec:round_findings>" table of the round. If this is not so, **STOP**, back to `07` — the description of the PR is built from the review of the round, and a PR opened with an open Must fix discredits the review.
 
-5. **Doc-sync gate:** `doc-sync-plan.md` exists, has no unfinished `[ ]` item, there is no open `doc-sync-questions.md` question, and the DS22 gate was green. If not, back to `08`.
+5. **Doc-sync gate:** `doc-sync-plan.md` exists, has no unfinished `[ ]` item, there is no open `doc-sync-questions.md` question, and the DS22 gate is green (`python3 <platform-scripts-mappa>/ds22-gate-check.py docs-generated/` — on the folder of the generated documentation, not on the folder of the cycle). If not, back to `08`.
 
 ---
 

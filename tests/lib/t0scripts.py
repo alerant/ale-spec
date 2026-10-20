@@ -82,10 +82,13 @@ def project(ctx, conv_text, vcs=True, cycle=None, files=None, remote=False, bran
     return root
 
 
+CI_ENV_KEYS = ("AS_CI_RUN", "CI", "GITHUB_ACTIONS", "TF_BUILD", "GITLAB_CI", "JENKINS_URL",
+               "BUILDKITE", "CIRCLECI", "AS_SONAR_SCOPE", "AS_ENV_FROM_FILES")
+
+
 def script(ctx, name, *args, cwd, env=None):
     full_env = dict(os.environ, **GIT_ENV)
-    for k in ("AS_CI_RUN", "CI", "GITHUB_ACTIONS", "TF_BUILD", "GITLAB_CI", "JENKINS_URL",
-              "BUILDKITE", "CIRCLECI", "AS_SONAR_SCOPE", "AS_ENV_FROM_FILES"):
+    for k in CI_ENV_KEYS:
         full_env.pop(k, None)
     full_env.update(env or {})
     return ctx.run([sys.executable, str(SCRIPTS / name), *args], cwd=cwd, env=full_env,
@@ -402,7 +405,7 @@ def _pcm_ci_skip_ci(ctx):
     for env, subject in (({"AS_CI_RUN": "1"}, "cycle-01: 07-validate [skip ci]"),
                          ({}, "cycle-01: 07-validate")):
         (root / "src" / "app.py").write_text(f"x = {len(env) + 2}\n", encoding="utf-8")
-        r = script(ctx, "phase-commit.py", "--phase", "07", "--cycle", c, cwd=root, env=env)
+        r = _pcm(ctx, root, "--phase", "07", "--cycle", c, tools=_pcm_green_gate(ctx), env=env)
         if r.returncode != 0 or _subject(root) != subject:
             problems.append(f"{env or 'helyben'}: rc={r.returncode}, tárgy `{_subject(root)}` (várt `{subject}`) — "
                             f"{(r.stdout + r.stderr).strip()[-200:]}")
@@ -1275,6 +1278,47 @@ def _rt_code_fingerprint(ctx):
     expect(run("--append"), 2, "code_fingerprint", "src/build.out", ".gitignore",
            problems=problems, label="--append egy új, nem követett fájllal")
     return done(ctx, problems)
+
+def _rt_failed_round(ctx):
+    """Egy validálási kör (`round-NN`) bukott `results.json`-ja nem írható felül egy
+    újrafuttatással: `exit 2`, az új kör parancsával; az új kör mappája (`round-02`) fut;
+    a nem `round-NN` mappa (a `06` futása) felülírható."""
+    row = "| unit | gyors | — | `python3 -c \"import sys; sys.exit(int(open('rc').read()))\"` | — | — | — | lokális | validate |\n"
+    conv = conventions().replace("**Teszt-kategóriák:** unit\n\n", "**Teszt-kategóriák:** unit\n\n" + DT_HEAD + row + "\n")
+    root = project(ctx, conv, cycle="cycle-01-x", files={"src/a.py": "A = 1\n", "rc": "1"})
+    base = "specs/cycle-01-x/test-report"
+    run = lambda rd: script(ctx, "run-tests.py", "conventions.md", "--table-source", "conventions",  # noqa: E731
+                            "--round-dir", rd, cwd=root)
+    problems = []
+    r = run(f"{base}/validate/round-01")
+    if r.returncode == 0:
+        problems.append("a bukó parancs zöld lett")
+    (root / "rc").write_text("0", encoding="utf-8")
+    expect(run(f"{base}/validate/round-01"), 2, "round-log.py open", problems=problems, label="a bukott kör felülírása")
+    expect(run(f"{base}/validate/round-02"), 0, "VERDICT: PASS", problems=problems, label="új kör")
+    (root / "rc").write_text("1", encoding="utf-8")
+    run(f"{base}/implement")
+    (root / "rc").write_text("0", encoding="utf-8")
+    expect(run(f"{base}/implement"), 0, "VERDICT: PASS", problems=problems, label="a 06 mappája")
+    return done(ctx, problems)
+
+def _ff_ignored_excluded_dir(ctx):
+    """A kód-ujjlenyomat (`framework_files.worktree_fingerprint`) akkor is számol, ha a kizárt
+    mappák egyike (`test-runs/`) gitignore-olt és létezik — a `git add` kizáró pathspec-je ott
+    hibával állna meg, és az ujjlenyomat csendben elmaradna."""
+    root = project(ctx, conventions(), cycle="cycle-01-x", files={"src/a.py": "A = 1\n"})
+    (root / ".gitignore").write_text("test-runs/\n", encoding="utf-8")
+    git(root, "add", ".gitignore")
+    git(root, "commit", "-q", "-m", "gitignore")
+    (root / "test-runs" / "unit").mkdir(parents=True)
+    (root / "test-runs" / "unit" / "x.log").write_text("x\n", encoding="utf-8")
+    probe = ("import sys; sys.path.insert(0, sys.argv[1])\nimport framework_files\n"
+             "print(framework_files.worktree_fingerprint(sys.argv[2], revs=('HEAD',))[0])\n")
+    r = ctx.run([sys.executable, "-c", probe, str(SCRIPTS), str(root)], cwd=root, stdin_devnull=True, timeout=60)
+    ok = re.fullmatch(r"[0-9a-f]{64}", r.stdout.strip() or "")
+    return done(ctx, [] if ok else [f"nincs ujjlenyomat: {r.stdout.strip()!r} — {(r.stderr or '').strip()[-200:]}"])
+
+
 
 def _vg_start(ctx, root):
     return script(ctx, "validate-gate-check.py", FR_CYCLE, "--stage", "start", "--folder", "validate",
@@ -2213,8 +2257,41 @@ def _pcm_repo(ctx, cyc="cycle-01-x"):
     return root, f"specs/{cyc}"
 
 
-def _pcm(ctx, root, *args):
-    return script(ctx, "phase-commit.py", *args, cwd=root)
+def _pcm(ctx, root, *args, tools=None, env=None):
+    if tools is None:
+        return script(ctx, "phase-commit.py", *args, cwd=root, env=env)
+    full_env = {k: v for k, v in os.environ.items() if k not in CI_ENV_KEYS}
+    full_env.update(GIT_ENV, **(env or {}))
+    return ctx.run([sys.executable, str(tools / "phase-commit.py"), *args], cwd=root,
+                   env=full_env, stdin_devnull=True, timeout=120)
+
+
+def _pcm_green_gate(ctx):
+    """A scriptek másolata, a validálás záró kapuja zöld csonkkal: a commit mechanikájának
+    esetei a kapu nélkül mérnek (a kaput a `phase-commit/close-gate` méri)."""
+    import shutil
+    base = ctx.workdir / "keret-zold"
+    tools = base / "scripts"
+    if not tools.is_dir():
+        shutil.copytree(SCRIPTS, tools, ignore=shutil.ignore_patterns("__pycache__"))
+        shutil.copytree(SCRIPTS.parent / "lang", base / "lang")
+        (tools / "validate-gate-check.py").write_text("import sys\nsys.exit(0)\n", encoding="utf-8")
+        (tools / "phase-close-links.json").write_text("{}\n", encoding="utf-8")   # a telepített alak
+    return tools
+
+
+def _pcm_close_gate(ctx):
+    """A `07` sikeres lezárása piros záró kapuval (`validate-gate-check --stage close`) nem
+    commitol: `exit 1`, a kapu parancsával; a `HEAD` nem mozdul."""
+    problems = []
+    root, c = _pcm_repo(ctx)
+    (root / "src" / "app.py").write_text("x = 9\n", encoding="utf-8")
+    head = git(root, "rev-parse", "HEAD").stdout.strip()
+    r = _pcm(ctx, root, "--phase", "07", "--cycle", c)
+    if r.returncode != 1 or "--stage close" not in (r.stdout + r.stderr) \
+            or git(root, "rev-parse", "HEAD").stdout.strip() != head:
+        problems.append(f"piros kapu: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-240:]}")
+    return done(ctx, problems)
 
 
 def _subject(root):
@@ -2229,6 +2306,7 @@ def _pcm_table(ctx):
     """A fázistábla sorai: a várt utak és a várt üzenet."""
     problems = []
     root, c = _pcm_repo(ctx)
+    tools = _pcm_green_gate(ctx)
     rows = [
         ("02", [], f"{c}/spec.md", "cycle-01: 02-spec", {f"{c}/spec.md"}),
         ("03a", [], f"{c}/plan.md", "cycle-01: 03a-code-plan", {f"{c}/plan.md"}),
@@ -2249,7 +2327,7 @@ def _pcm_table(ctx):
         p.write_text((p.read_text(encoding="utf-8") if p.is_file() else "") + f"{phase}\n", encoding="utf-8")
         if phase == "07":
             (root / "src" / "new.py").write_text("y = 2\n", encoding="utf-8")
-        r = _pcm(ctx, root, "--phase", phase, "--cycle", c, *extra)
+        r = _pcm(ctx, root, "--phase", phase, "--cycle", c, *extra, tools=tools)
         got = _files(root)
         if r.returncode != 0 or _subject(root) != subject or not must <= got:
             problems.append(f"{phase}: rc={r.returncode}, tárgy `{_subject(root)}`, fájlok {sorted(got)} — "
@@ -2257,6 +2335,65 @@ def _pcm_table(ctx):
     # a záró üzenet farka (a phase-close kimenete) a 04 sorában
     return done(ctx, problems)
 
+
+def _pcm_implement_code_left(ctx):
+    """A `06` lezárása commitolatlan kódváltozás mellett (a taskok commitjai hiányoznak) nem
+    commitol: `exit 1`, a fájl nevével; a kód commitja után átmegy."""
+    problems = []
+    root, c = _pcm_repo(ctx)
+    (root / "src" / "app.py").write_text("x = 7\n", encoding="utf-8")
+    (root / c / "tasks.md").write_text("# Taskok\n\n- [x] T001 kész\n", encoding="utf-8")
+    head = git(root, "rev-parse", "HEAD").stdout.strip()
+    msg = ("--message", "cycle-01: 06-implement - kész, validálásra kész")
+    r = _pcm(ctx, root, "--phase", "06", "--cycle", c, *msg)
+    if r.returncode != 1 or "src/app.py" not in (r.stdout + r.stderr) or git(root, "rev-parse", "HEAD").stdout.strip() != head:
+        problems.append(f"commitolatlan kód: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-240:]}")
+    git(root, "commit", "-q", "-m", "cycle-01: T001", "src/app.py")
+    r = _pcm(ctx, root, "--phase", "06", "--cycle", c, *msg)
+    if r.returncode != 0 or _subject(root) != msg[1]:
+        problems.append(f"a kód commitja után: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-240:]}")
+    return done(ctx, problems)
+
+def _pcm_spec_gate_stamp(ctx):
+    """A `02` lezárása `Tervezésre kész` spec mellett a `Kapu` sor bélyegét kéri: a kitöltetlen
+    sorral `exit 1`, a két ellenőrzés parancsával, commit nélkül; a bélyeggel átmegy."""
+    problems = []
+    root, c = _pcm_repo(ctx)
+    probe = ("import sys; sys.path.insert(0, sys.argv[1])\nfrom lang_keys import fld, st\n"
+             "print(fld('f_status') + '\\n' + st('ready_for_plan') + '\\n' + fld('f_gate'))\n")
+    r = ctx.run([sys.executable, "-c", probe, str(SCRIPTS)], cwd=ctx.workdir, stdin_devnull=True, timeout=60)
+    f_status, ready, f_gate = r.stdout.strip().splitlines()
+    spec = f"# Spec\n\n**{f_status}:** `{ready}`\n\n**{f_gate}:** {{stamp}}\n"
+    (root / c / "spec.md").write_text(spec.format(stamp="_nincs még lefuttatva_"), encoding="utf-8")
+    head = git(root, "rev-parse", "HEAD").stdout.strip()
+    r = _pcm(ctx, root, "--phase", "02", "--cycle", c)
+    if r.returncode != 1 or "--paths-only" not in (r.stdout + r.stderr) or git(root, "rev-parse", "HEAD").stdout.strip() != head:
+        problems.append(f"bélyeg nélkül: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-240:]}")
+    (root / c / "spec.md").write_text(spec.format(stamp="analyze-gate-check --paths-only, --temp-only — PASS (2026-10-20)"),
+                                      encoding="utf-8")
+    r = _pcm(ctx, root, "--phase", "02", "--cycle", c)
+    if r.returncode != 0 or _subject(root) != "cycle-01: 02-spec":
+        problems.append(f"a bélyeggel: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-240:]}")
+    return done(ctx, problems)
+
+def _pcm_doc_sync_temp(ctx):
+    """A `08` lezárása ciklus mellett a gyökér `temp/` doksi-szinkron munkafájljával nem
+    commitol: `exit 1`, az áthelyezés céljával; a ciklus mappájába tett fájllal átmegy."""
+    problems = []
+    root, c = _pcm_repo(ctx)
+    (root / "docs-generated").mkdir(exist_ok=True)
+    (root / "docs-generated" / "x.md").write_text("# X\n", encoding="utf-8")
+    (root / "temp").mkdir()
+    (root / "temp" / "doc-sync-plan.md").write_text("# Terv\n", encoding="utf-8")
+    head = git(root, "rev-parse", "HEAD").stdout.strip()
+    r = _pcm(ctx, root, "--phase", "08", "--cycle", c, "--no-close")
+    if r.returncode != 1 or c not in (r.stdout + r.stderr) or git(root, "rev-parse", "HEAD").stdout.strip() != head:
+        problems.append(f"temp/: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-240:]}")
+    (root / "temp" / "doc-sync-plan.md").rename(root / c / "doc-sync-plan.md")
+    r = _pcm(ctx, root, "--phase", "08", "--cycle", c, "--no-close")
+    if r.returncode != 0 or _subject(root) != "cycle-01: 08-doc-sync":
+        problems.append(f"a ciklus mappájában: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-240:]}")
+    return done(ctx, problems)
 
 def _pcm_outside(ctx):
     problems = []
@@ -2726,6 +2863,86 @@ def _tsc_playwright(ctx):
     return done(ctx, problems)
 
 
+
+def _tsc_unittest_pattern(ctx):
+    """TB2: a `unittest discover -s tests -p <fájl>` mintája a `-s` mappára vonatkozik — a
+    szelektor a `tests/<fájl>`-ban; joker-mintánál és `-p` nélkül a mappa fájljaiban; a nem
+    létező szelektor `exit 1`."""
+    tasks = ("# T\n\n- [ ] T001 [CHECK] Futtasd: `python3 -m unittest discover -s tests -p test_a.py -k test_one -v`\n"
+             "- [ ] T002 [CHECK] Futtasd: `python3 -m unittest discover -s tests -p 'test*.py' -k test_one`\n"
+             "- [ ] T003 [CHECK] Futtasd: `python3 -m unittest discover -s tests -k test_one`\n")
+    files = {"tests/test_a.py": "import unittest\nclass T(unittest.TestCase):\n    def test_one(self):\n        self.assertTrue(True)\n",
+             "specs/cycle-01-x/tasks.md": tasks, "specs/cycle-01-x/plan.md": "# Terv\n"}
+    root = project(ctx, conventions(), cycle="cycle-01-x", files=files)
+    problems = []
+    r = script(ctx, "test-substance-check.py", "specs/cycle-01-x", "--selectors-only", cwd=root)
+    expect(r, 0, "TB2", problems=problems, label="létező szelektorok")
+    (root / "specs/cycle-01-x/tasks.md").write_text(tasks.replace("-k test_one -v", "-k test_two -v"), encoding="utf-8")
+    r = script(ctx, "test-substance-check.py", "specs/cycle-01-x", "--selectors-only", cwd=root)
+    expect(r, 1, "T001", "test_two", problems=problems, label="nem létező szelektor")
+    return done(ctx, problems)
+
+
+def _cla_quoted_args(ctx):
+    """`check-log-append.py … -- python3 -c "<kód szóközzel>"`: a több argumentumként érkező
+    parancs idézve fűződik össze — a kód egyben fut (`exit 0`), a naplósor ✓."""
+    root = project(ctx, conventions(), cycle="cycle-01-x")
+    log = "specs/cycle-01-x/test-report/implement/check-log.md"
+    r = script(ctx, "check-log-append.py", "--log", log, "--task", "T001", "--",
+               "python3", "-c", "import sys; print('a b', sys.version_info[0])", cwd=root)
+    problems = []
+    expect(r, 0, "VERDICT: PASS", problems=problems, label="idézett -c kód")
+    text = (root / log).read_text(encoding="utf-8") if (root / log).is_file() else ""
+    if "| T001 |" not in text or "✓" not in text:
+        problems.append(f"a naplósor nem ✓: {text.strip()[-300:]!r}")
+    return done(ctx, problems)
+
+
+def _ds22_cycle_dir(ctx):
+    """`ds22-gate-check.py specs/cycle-01-x` → `exit 2`, a helyes hívással (`docs-generated/`);
+    a `docs-generated/` mappára a kapu fut."""
+    root = project(ctx, conventions(), cycle="cycle-01-x",
+                   files={"specs/cycle-01-x/spec.md": "# S\n", "docs-generated/README.md": "# Docs\n\n- [a](a.md)\n",
+                          "docs-generated/a.md": "# A\n"})
+    problems = []
+    r = script(ctx, "ds22-gate-check.py", "specs/cycle-01-x", cwd=root)
+    expect(r, 2, "ds22-gate-check.py docs-generated/", problems=problems, label="ciklus-mappa")
+    r = script(ctx, "ds22-gate-check.py", "docs-generated/", cwd=root)
+    if r.returncode == 2:
+        problems.append(f"docs-generated/: rc=2 — {(r.stdout + r.stderr).strip()[-200:]}")
+    return done(ctx, problems)
+
+
+def _tic_unittest_paths(ctx):
+    """A teszt-leltár kapuja (`item_paths`) a `unittest` parancs tesztfájlját feloldja: a
+    `discover -s tests -p <fájl>` mintáját a `-s` mappában, a `-m unittest tests.modul.Osztály`
+    alakot a `tests/modul.py`-ra; a pytest-útvonal változatlanul."""
+    root = ctx.workdir / "proj"
+    (root / "tests").mkdir(parents=True)
+    (root / "tests" / "test_a.py").write_text("x = 1\n", encoding="utf-8")
+    probe = ("import importlib.util, json, sys\n"
+             "sys.path.insert(0, sys.argv[1])\n"
+             "spec = importlib.util.spec_from_file_location('tic', sys.argv[1] + '/test-inventory-check.py')\n"
+             "m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)\n"
+             "from lang_keys import fld\n"
+             "from pathlib import Path\n"
+             "out = []\n"
+             "for cmd in json.loads(sys.argv[3]):\n"
+             "    item = {'fields': {fld('f_run_command'): cmd}, 'steps': []}\n"
+             "    out.append(sorted(m.item_paths(item, Path(sys.argv[2]))[0]))\n"
+             "print(json.dumps(out))\n")
+    cmds = ["python3 -m unittest discover -s tests -p test_a.py -k test_one",
+            "python3 -m unittest -v tests.test_a.T.test_one", "pytest tests/test_a.py::test_one"]
+    r = ctx.run([sys.executable, "-c", probe, str(SCRIPTS), str(root), json.dumps(cmds)], cwd=ctx.workdir,
+                stdin_devnull=True, timeout=60)
+    try:
+        got = json.loads(r.stdout)
+    except ValueError:
+        got = None
+    want = [["tests/test_a.py"]] * 3
+    return done(ctx, [] if got == want else [f"item_paths: rc={r.returncode} {got} (várt: {want}) — "
+                                              f"{(r.stderr or '').strip()[-300:]}"])
+
 # ── failure-counter — a `test-report/` alatti mappa nem ciklus ──────────────
 
 def _fc_misplaced(ctx):
@@ -3120,6 +3337,76 @@ def _dod_evidence_label(ctx):
     return done(ctx, problems)
 
 
+
+def _dod_text_cases(ctx):
+    """Riport-eszköz nélküli projekt: a `run-tests.py` a `unittest -v`/`pytest -v` szöveges
+    kimenetéből tesztenkénti sorokat ír (`cases`), és a `dod-check.py` tesztnév-bizonyítéka
+    ezekből igazolható — a zöld teszt ✓, a bukott ✗ (`exit 1`)."""
+    probe = ("import importlib.util, json, os, sys\n"
+             "sys.path.insert(0, os.path.dirname(sys.argv[1]))\n"
+             "spec = importlib.util.spec_from_file_location('rt', sys.argv[1])\n"
+             "rt = importlib.util.module_from_spec(spec); spec.loader.exec_module(rt)\n"
+             "print(json.dumps(rt.text_cases(sys.stdin.read())))\n")
+    output = ("test_ok (tests.test_x.T.test_ok) ... ok\ntest_bad (tests.test_x.T) ... FAIL\n"
+              "tests/test_y.py::test_py PASSED\n\nRan 2 tests in 0.001s\n")
+    r = ctx.run([sys.executable, "-c", probe, str(SCRIPTS / "run-tests.py")], cwd=ctx.workdir,
+                input=output, timeout=60)
+    problems = []
+    try:
+        cases = json.loads(r.stdout)
+    except ValueError:
+        return done(ctx, [f"text_cases: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-300:]}"])
+    want = [("test_ok", "tests.test_x.T", "PASS"), ("test_bad", "tests.test_x.T", "FAIL"),
+            ("test_py", "tests/test_y.py", "PASS")]
+    if [(c["name"], c["classname"], c["status"]) for c in cases] != want:
+        problems.append(f"text_cases: {cases}")
+    c = "specs/cycle-01-x"
+    spec = ("# Spec\n\n## Definition of done\n\n- [ ] **DoD-01** — a\n      · _bizonyíték:_ `test_ok`\n"
+            "- [ ] **DoD-02** — b\n      · _bizonyíték:_ `test_py`\n")
+    results = json.dumps({"results": [{"kategoria": "unit", "parancs": "python3 -m unittest -v",
+                                       "status": "PASS", "cases": cases}]})
+    rd = f"{c}/test-report/validate/round-01"
+    root = project(ctx, conventions(), files={f"{c}/spec.md": spec, f"{rd}/results.json": results})
+    r = script(ctx, "dod-check.py", c, "--round-dir", rd, cwd=root)
+    expect(r, 0, "DoD-01", "DoD-02", problems=problems, label="zöld tesztnév-bizonyíték")
+    (root / c / "spec.md").write_text(spec.replace("`test_py`", "`test_bad`"), encoding="utf-8")
+    r = script(ctx, "dod-check.py", c, "--round-dir", rd, cwd=root)
+    expect(r, 1, "DoD-02", problems=problems, label="bukott teszt")
+    return done(ctx, problems)
+
+
+def _dod_plan_chain(ctx):
+    """A viselkedés-szintű bizonyíték (`[tesztnév: …]`) a terv láncán oldódik fel: a
+    `Spec-lefedettség` `DoD-01` → `TC-01`, az adatlap `test_ok` → `TC-01`, a zöld `test_ok` → ✓;
+    a terven sem feloldható leírás `?`; egy le nem futott, azonosító-alakú tesztnév ✗."""
+    c = "specs/cycle-01-x"
+    spec = ("# Spec\n\n## Definition of done\n\n"
+            "- [ ] **DoD-01** — a\n      · _bizonyíték:_ `[tesztnév: a slugify kisbetűsít]`\n"
+            "- [ ] **DoD-02** — b\n      · _bizonyíték:_ `[tesztnév: a meglévő tesztek]`\n"
+            "- [ ] **DoD-03** — c\n      · _bizonyíték:_ `test_missing`\n")
+    plan = ("# Terv\n\n## {ts}\n\n### {cov}\n\n| Spec | Terv | Szint |\n|---|---|---|\n"
+            "| spec T1 · DoD-01 | `TS-01`, `TC-01` | unit |\n| spec T2 · DoD-02 | `TS-02` | unit |\n\n"
+            "### x\n\n**{tc}:** `test_ok` → `TC-01`\n")
+    results = json.dumps({"results": [{"kategoria": "unit", "parancs": "python3 -m unittest -v", "status": "PASS",
+                                       "cases": [{"name": "test_ok", "classname": "tests.T", "status": "PASS"}]}]})
+    rd = f"{c}/test-report/validate/round-01"
+    probe = ("import sys; sys.path.insert(0, sys.argv[1])\n"
+             "from lang_keys import sec, fld\n"
+             "print(sec('test_specification') + '\\n' + sec('spec_coverage') + '\\n' + fld('f_test_cases'))\n")
+    r = ctx.run([sys.executable, "-c", probe, str(SCRIPTS)], cwd=ctx.workdir, stdin_devnull=True, timeout=60)
+    ts, cov, tc = r.stdout.strip().splitlines()
+    root = project(ctx, conventions(), files={f"{c}/spec.md": spec, f"{rd}/results.json": results,
+                                              f"{c}/plan.md": plan.format(ts=ts, cov=cov, tc=tc)})
+    r = script(ctx, "dod-check.py", c, "--round-dir", rd, cwd=root)
+    problems = []
+    rows = {}
+    for ln in r.stdout.splitlines():
+        if ln.startswith("| DoD-"):
+            rows.setdefault(ln.split("|")[1].strip(), ln.split("|")[2].strip())
+    if r.returncode != 1 or rows != {"DoD-01": "✓", "DoD-02": "?", "DoD-03": "✗"}:
+        problems.append(f"rc={r.returncode} (várt 1) {rows} — {(r.stdout + r.stderr).strip()[-300:]}")
+    return done(ctx, problems)
+
 # ── analyze-gate-check — a jóvá nem hagyott feltevés ────────────────────────
 
 def _ag_open_assumption(ctx):
@@ -3368,6 +3655,63 @@ def _gate_issues(ctx):
 
 
 
+def _gate_can_merge_plan_type(ctx):
+    """`improvement-gate.py can-merge` a terv típusa szerint: `type: auto` tervnél egy zöld
+    `auto` futás elég; `type: e2e` tervnél az `auto` futással `exit 1`, a hiányzó végigfutás
+    megnevezésével, egy zöld `e2e` futással `exit 0`."""
+    import json as _json
+    root = ctx.workdir / "repo"
+    cyc = root / "improvements" / "improvement-cycles"
+    cyc.mkdir(parents=True)
+    scripts = root / "improvements" / "scripts"
+    scripts.mkdir(parents=True)
+    for name in ("improvement-gate.py", "improvement-status.py"):
+        shutil.copy2(ROOT / "improvements" / "scripts" / name, scripts / name)
+    gate, status = scripts / "improvement-gate.py", scripts / "improvement-status.py"
+
+    def write_list(kind):
+        (cyc / "improve-list90.md").write_text(
+            "# `list90` — x\n\n> **Állapot:** `Végrehajtás kész` (2026-10-19) — x\n> **Branch:** `improve-list90`\n\n"
+            f"### 6.1 Tesztelés\n\n```framework-test\ntype: {kind}\nskip_exemptions: []\n```\n", encoding="utf-8")
+        (cyc / "improve-list90-tasks.md").write_text("# x\n\n## C. Végrehajtás\n\n- [x] P1 — x\n", encoding="utf-8")
+        ctx.run([sys.executable, str(status), "--root", str(root)], stdin_devnull=True, timeout=60)
+        git(root, "add", "-A")
+        git(root, "commit", "-q", "-m", f"docs: improve-list90 — {kind}")
+
+    def add_run(name, kind):
+        run = root / "tests" / "results" / name
+        run.mkdir(parents=True)
+        head = git(root, "rev-parse", "HEAD").stdout.strip()
+        (run / "summary.json").write_text(_json.dumps({
+            "type": kind, "valid_for_closure": True, "exit_code": 0, "commit": head, "dirty": [],
+            "plan": {"path": "improvements/improvement-cycles/improve-list90.md", "type": kind}}), encoding="utf-8")
+
+    def can_merge():
+        return ctx.run([sys.executable, str(gate), "--root", str(root), "can-merge", "list90"],
+                       stdin_devnull=True, timeout=60)
+    git(root, "init", "-q", "-b", "main")
+    (root / ".gitignore").write_text("/tests/results/\n", encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "init")
+    git(root, "checkout", "-q", "-b", "improve-list90")
+    problems = []
+    write_list("auto")
+    add_run("20261019T100000Z-auto", "auto")
+    r = can_merge()
+    if r.returncode != 0:
+        problems.append(f"type: auto + auto futás: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-300:]}")
+    write_list("e2e")
+    add_run("20261019T110000Z-auto", "auto")
+    r = can_merge()
+    if r.returncode != 1 or "végigfutás" not in r.stdout:
+        problems.append(f"type: e2e + auto futás: rc={r.returncode} (várt 1, a végigfutás nevével) — "
+                        f"{(r.stdout + r.stderr).strip()[-300:]}")
+    add_run("20261019T120000Z-e2e", "e2e")
+    r = can_merge()
+    if r.returncode != 0:
+        problems.append(f"type: e2e + e2e futás: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-300:]}")
+    return done(ctx, problems)
+
 def _gate_release_issues(ctx):
     """`improvement-gate.py release-issues <címke>`: a `<címke>..main` tartományban beolvasztott
     (`Master merge kész`) körök `Forrás:` URL-jei, `<URL>\t<lista>` soronként; a címke előtt
@@ -3528,10 +3872,13 @@ NX_PLAN = ("# Cycle 01 — visszaküldött tételek\n\n"
 
 
 def _nx_state(ctx):
-    """A `03b` utáni kiinduló állapot (hu) klónja: a terv mindkét kapuja zöld."""
+    """Egy `03b` utáni ciklus (hu, `tests/t0-data/after-03b-hu`) eldobható git-tárolóban: a
+    terv mindkét kapuja zöld."""
     root = ctx.workdir / "proj"
-    git(ctx.workdir, "clone", "-q", "-b", "feature/cycle-01-slugify",
-        str(ROOT / "tests" / "states" / "after-03b" / "hu.bundle"), str(root))
+    shutil.copytree(ROOT / "tests" / "t0-data" / "after-03b-hu", root)
+    git(root, "init", "-q", "-b", "feature/cycle-01-slugify")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "cycle-01: 03b-test-plan")
     return root, "specs/cycle-01-slugify"
 
 
@@ -3588,6 +3935,10 @@ for c in cases:
         agc.check_test_ids(text, f)
     elif c["check"] == "devtest_env":
         agc.check_dev_test_env(text, f)
+    elif c["check"] == "s3_code":
+        agc.check_reverse_coverage_ids(text, f)
+    elif c["check"] == "p4":
+        agc.check_plan_coverage(text, set(c["known"]), set(c["referenced"]), f)
     out.append([[r, p] for r, p, _ in f.items])
 print(json.dumps(out))
 """
@@ -3654,19 +4005,108 @@ TI_PLAN = ("## {test_specification}\n\n### {unit_tests}\n\nA régi viselkedést 
            "| TC-ID | Mit | Bemenet | Elvárt |\n|---|---|---|---|\n{rows}")
 
 
+TI_COVERAGE = ("\n### {spec_coverage}\n\n| Spec | Terv | Kategória |\n|---|---|---|\n"
+               "| DoD-01 | `TS-01`, `TC-01` | unit |\n| DoD-02 | `TS-02`, `TC-02` | unit |\n")
+
+
 def _ag_ti1_reference(ctx):
     """`TI1`: egy szövegbeli `TC-12` hivatkozás mellett a `TC-01`–`TC-03` tábla nem hézagos;
-    egy valódi táblabeli hézag (`TC-01`, `TC-03`) `TI1`."""
+    egy valódi táblabeli hézag (`TC-01`, `TC-03`) `TI1` — és mert a `Spec-lefedettség` `TC-02`-re
+    mutat, egy második `TI1`; a csak `TC-01`-es teszt-tábla mellett a `TC-02` hivatkozás (a tábla
+    máshová írva) `TI1`."""
     full = "| TC-01 | a | b | c |\n| TC-02 | a | b | c |\n| TC-03 | a | b | c |\n"
     gap = "| TC-01 | a | b | c |\n| TC-03 | a | b | c (lásd TC-02) |\n"
-    cases = [{"check": "ti1", "secs": ["test_specification", "unit_tests"], "plan": TI_PLAN.replace("{rows}", rows)}
-             for rows in (full, gap)]
+    secs = ["test_specification", "unit_tests", "spec_coverage"]
+    cases = [{"check": "ti1", "secs": secs, "plan": TI_PLAN.replace("{rows}", rows) + TI_COVERAGE}
+             for rows in (full, gap, "| TC-01 | a | b | c |\n")]
     r, got = _ag_probe(ctx, cases)
     problems = []
-    if r.returncode != 0 or got != [[], [["TI1", "03"]]]:
+    if r.returncode != 0 or got != [[], [["TI1", "03"], ["TI1", "03"]], [["TI1", "03"]]]:
         problems.append(f"TI1: rc={r.returncode} {got} — {(r.stderr or '').strip()[-300:]}")
     return done(ctx, problems)
 
+
+P4_TASKS = ("## 1. Csoport — plan [P-A], [P-B]\n\n- [ ] T001 [GREEN] a — `src/a.py` — plan [P-A]\n{row}"
+            "\n## {plan_coverage}\n\n| Plan | Taskok | Csoport |\n|---|---|---|\n"
+            "| `[P-A]` a | T001 | 1 |\n| `[P-B]` b | {cell} | 1 |\n")
+
+
+def _ag_p4_deleted_task(ctx):
+    """`P4`: a `Plan-lefedettség` tábla sora egy nem létező (törölt) taskra mutat — a terv-
+    szekció a tábla említése mögött task nélkül maradna; a meglévő taskkal és az indokolt,
+    task nélküli sorral nincs találat."""
+    row = "- [ ] T002 [GREEN] b — `src/b.py` — plan [P-B]\n"
+    def case(tasks_row, cell, referenced):
+        return {"check": "p4", "secs": ["plan_coverage"], "known": ["P-A", "P-B"], "referenced": referenced,
+                "plan": P4_TASKS.replace("{row}", tasks_row).replace("{cell}", cell)}
+    cases = [case(row, "T002", ["P-A", "P-B"]),
+             case("", "T002", ["P-A"]),
+             case("", "— nincs külön task: a T001 fedi", ["P-A"])]
+    r, got = _ag_probe(ctx, cases)
+    problems = []
+    if r.returncode != 0 or got != [[], [["P4", "04"]], []]:
+        problems.append(f"P4: rc={r.returncode} {got} — {(r.stderr or '').strip()[-300:]}")
+    return done(ctx, problems)
+
+
+def _ag_analyzed_state_sha(ctx):
+    """`RC8` (`Elemzett állapot`): a fő branch SHA-ja zöld; a ciklus ágának csúcsa — nem a fő
+    branch története — `RC8`; a fő branch egy később meghaladott csúcsa zöld; `—` kimarad."""
+    root = ctx.workdir / "repo"
+    root.mkdir()
+    git(root, "init", "-q", "-b", "main")
+    (root / "a.txt").write_text("a\n", encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "a")
+    old_main = git(root, "rev-parse", "--short", "HEAD").stdout.strip()
+    git(root, "checkout", "-q", "-b", "feature/cycle-01-x")
+    (root / "specs" / "cycle-01-x").mkdir(parents=True)
+    (root / "specs" / "cycle-01-x" / "spec.md").write_text("# S\n", encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "cycle-01: 02-spec")
+    tip = git(root, "rev-parse", "--short", "HEAD").stdout.strip()
+    git(root, "checkout", "-q", "main")
+    (root / "b.txt").write_text("b\n", encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "b")
+    new_main = git(root, "rev-parse", "--short", "HEAD").stdout.strip()
+    git(root, "checkout", "-q", "feature/cycle-01-x")
+    probe = ("import importlib.util, json, sys\n"
+             "sys.path.insert(0, sys.argv[1])\n"
+             "spec = importlib.util.spec_from_file_location('agc', sys.argv[1] + '/analyze-gate-check.py')\n"
+             "agc = importlib.util.module_from_spec(spec); spec.loader.exec_module(agc)\n"
+             "from pathlib import Path\n"
+             "class F:\n"
+             "    def __init__(self): self.items = []\n"
+             "    def add(self, rule, phase, msg): self.items.append([rule, phase])\n"
+             "out = []\n"
+             "for value in json.loads(sys.argv[2]):\n"
+             "    f = F(); agc.check_analyzed_state(Path('specs/cycle-01-x'), value, f); out.append(f.items)\n"
+             "print(json.dumps(out))\n")
+    values = [f"main @ `{new_main}` · ciklus ág `feature/cycle-01-x` @ `{tip}`",
+              f"main @ `{tip}` · ciklus ág `feature/cycle-01-x` @ `{tip}`",
+              f"main @ `{old_main}` · ciklus ág `feature/cycle-01-x` @ `{tip}`", "—"]
+    r = ctx.run([sys.executable, "-c", probe, str(SCRIPTS), json.dumps(values)], cwd=root,
+                stdin_devnull=True, timeout=60)
+    try:
+        got = json.loads(r.stdout)
+    except ValueError:
+        got = None
+    want = [[], [["RC8", "05"]], [], []]
+    return done(ctx, [] if got == want else [f"RC8: rc={r.returncode} {got} (várt: {want}) — "
+                                              f"{(r.stderr or '').strip()[-300:]}"])
+
+def _ag_s3_code_only(ctx):
+    """`S3` a kód-fél lezárásakor (`--plan-code-only`): a `Fordított lefedettség` `[P-…]`
+    nélküli, a címsorokból sem feloldható sora `S3` (célfázis `03`); az azonosított sor nem."""
+    plan = ("## {reverse_coverage}\n\n| Szekció | Forrás |\n|---|---|\n| `[P-A]` a | DoD-01 |\n{extra}")
+    cases = [{"check": "s3_code", "secs": ["reverse_coverage"], "plan": plan.replace("{extra}", extra)}
+             for extra in ("", "| `Regressziós ellenőrzés` b | DoD-02 |\n")]
+    r, got = _ag_probe(ctx, cases)
+    problems = []
+    if r.returncode != 0 or got != [[], [["S3", "03"]]]:
+        problems.append(f"S3: rc={r.returncode} {got} — {(r.stderr or '').strip()[-300:]}")
+    return done(ctx, problems)
 
 def _cs_send_back(ctx):
     """A `cycle-status.py` a nyitott visszaküldött tételt kiírja (a konzolon és a `--write`
@@ -3811,6 +4251,8 @@ CASES = [
     ("pr-round/fresh-after-fix-loop", _fl_fresh),
     ("pr-round/skip-after-fix-loop", _fl_skip),
     ("run-tests/code-fingerprint", _rt_code_fingerprint),
+    ("framework-files/ignored-excluded-dir", _ff_ignored_excluded_dir),
+    ("run-tests/failed-round", _rt_failed_round),
     ("validate-gate-check/revalidate", _vg_revalidate),
     ("phase-close/synchronize-validated", _pcl_sync_validated),
     ("analyze-gate-check/dev-test-local", _dt_plan_gate),
@@ -3847,6 +4289,10 @@ CASES = [
     ("cycle-open/no-vcs", _co_no_vcs),
     ("cycle-open/list-open", _co_list_open),
     ("phase-commit/table", _pcm_table),
+    ("phase-commit/close-gate", _pcm_close_gate),
+    ("phase-commit/implement-code-left", _pcm_implement_code_left),
+    ("phase-commit/spec-gate-stamp", _pcm_spec_gate_stamp),
+    ("phase-commit/doc-sync-temp", _pcm_doc_sync_temp),
     ("phase-commit/outside-keep", _pcm_outside),
     ("phase-commit/no-vcs", _pcm_no_vcs),
     ("phase-commit/missing-script", _pcm_missing_script),
@@ -3864,11 +4310,16 @@ CASES = [
     ("product-text-check/customer-names", _pt11),
     ("phase-close/copilot-effort", _phase_close_effort),
     ("improvement-gate/issues", _gate_issues),
+    ("improvement-gate/can-merge-plan-type", _gate_can_merge_plan_type),
     ("improvement-gate/release-issues", _gate_release_issues),
     ("product-text-check/description-length", _pt12),
     ("analyze-gate-check/terse-output", _ag_terse),
     ("install/on-demand-deps", _on_demand_deps),
     ("test-substance-check/playwright", _tsc_playwright),
+    ("test-substance-check/unittest-pattern", _tsc_unittest_pattern),
+    ("test-inventory-check/unittest-paths", _tic_unittest_paths),
+    ("check-log-append/quoted-args", _cla_quoted_args),
+    ("ds22-gate-check/cycle-dir", _ds22_cycle_dir),
     ("failure-counter/under-test-report", _fc_misplaced),
     ("main-ahead-check/missing-section", _missing_section),
     ("main-ahead-check/quick-flow-return", _qf_return_gate),
@@ -3877,6 +4328,8 @@ CASES = [
     ("round-log/items-file", _round_log_files),
     ("cycle-status/bug-results", _cs_bug_results),
     ("dod-check/evidence-label", _dod_evidence_label),
+    ("dod-check/text-cases", _dod_text_cases),
+    ("dod-check/plan-chain", _dod_plan_chain),
     ("analyze-gate-check/open-assumption", _ag_open_assumption),
     ("small-change-check/levels", _scc_levels),
     ("cycle-open/small-change", _sc_open),
@@ -3894,6 +4347,9 @@ CASES = [
     ("analyze-gate-check/https-test-list", _ag_https_test_list),
     ("analyze-gate-check/ev5-local-tag", _ag_ev5_local_tag),
     ("analyze-gate-check/ti1-reference", _ag_ti1_reference),
+    ("analyze-gate-check/p4-deleted-task", _ag_p4_deleted_task),
+    ("analyze-gate-check/analyzed-state-sha", _ag_analyzed_state_sha),
+    ("analyze-gate-check/s3-code-only", _ag_s3_code_only),
     ("cycle-status/send-back", _cs_send_back),
     ("conventions-check/values", _cc_values),
     ("conventions-check/json", _cc_json),
