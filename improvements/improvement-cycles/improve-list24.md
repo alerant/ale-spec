@@ -1,6 +1,6 @@
 # `list24` — A keret tesztje: egyetlen olcsó, claude-os végigfutás a platform-mátrix helyett
 
-> **Állapot:** `Végrehajtás kész` (2026-10-20) — a záró futás zöld: `tests/results/20261020T145713Z-e2e`
+> **Állapot:** `Végrehajtás alatt` (2026-10-20) — egy projektből jött javítás a záró futás után; új záró futás kell
 > **Branch:** `improve-list24`
 >
 > **A cél** (a Felhasználó, 2026-10-19): *„a 24-es ciklusban a tesztelésen fogunk javítani. A
@@ -628,6 +628,25 @@ Keret-teszt — típus: auto; terv: improvements/improvement-cycles/improve-list
   teljesül (a költség ≤ 2,00 USD, 60 percen belül, minden hívás Haiku, mindkét hurok nyoma). A záró
   futásig 11 kör, összesen 16 termékhiba és -rés javítva (a fenti sorok); a 11 záró futás költsége
   összesen 15,4 USD. `Végrehajtás kész`.
+- 2026-10-20 — **Hatókör-bővítés a Felhasználó kérésére (idő hiányában ebbe a körbe): egy projekt
+  ciklusvége megállt.** A `flowx-token-exchange-java` `cycle-10-dev-e2e-rest-tests` ciklusán (telepítve:
+  list23.9, `50d0628`, antigravity) a `/as-merge-deploy-test` `pr-round.py fresh`-e megállt: „a helyi kör
+  nem tiszta munkafán futott (dirty: true, ef9ae27)”, és a teljes `07` → `08` → `09` újrafuttatását kérte.
+  A kör `results.json`-jaiban nem volt `code_fingerprint` (a list23.9 #11-es szabálya), ezért a kapu
+  a régi, `dirty`-alapú szabályra esett vissza. **Gyökérok — tizenhetedik termékhiba:** a
+  `framework_files.worktree_tree()` a kód-fán kívüli mappákat (`specs/`, `docs-generated/`, `test-runs/`)
+  `git add -A -- . ':(exclude)<mappa>'` pathspec-kel zárta ki; a projektben a `test-runs/` gitignore-olt,
+  és erre a git az exclude-pathspecre is „paths are ignored” hibával (`exit 1`) tér vissza — a fa, vele
+  az ujjlenyomat `None` lett, és a `run-tests.py` ezt csendben elnyelte. **Javítás:** a gitignore-olt
+  kizárandó mappát nem adja át pathspec-ként (a `git add -A` amúgy sem veszi fel; `git check-ignore`);
+  a `run-tests.py` egy git-tárolóban a hiányzó ujjlenyomatot figyelmeztetéssel jelzi (hu, en: a
+  ciklusvég a régi szabályra esik vissza, `/as-report-alespec-issue`). A projekt munkafáján a javított
+  függvény ujjlenyomatot ad; ellenpróba: a régi `framework_files.py` egy gitignore-olt `test-runs/`-zal
+  `None`-t ad, az új nem. Új T0-eset `framework-files/ignored-excluded-dir`. A referencia-jegyzék
+  elfogadva. `--type auto --level 0` 302, `--level 1` 220 pass; lang-parity (+ `--strict`), docs-tree,
+  product-text zöld. **A projekt teendője** (a beolvasztás és a kiadás után): újratelepítés a javított
+  verzióval, majd a megállás üzenete szerint `/as-validate` → `/as-doc-sync` → `/as-merge-deploy-test`
+  — a régi körök ujjlenyomat nélküliek, a validálást újra kell futtatni.
 
 ## 8. Végrehajtási utasítás
 

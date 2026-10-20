@@ -1302,6 +1302,23 @@ def _rt_failed_round(ctx):
     expect(run(f"{base}/implement"), 0, "VERDICT: PASS", problems=problems, label="a 06 mappája")
     return done(ctx, problems)
 
+def _ff_ignored_excluded_dir(ctx):
+    """A kód-ujjlenyomat (`framework_files.worktree_fingerprint`) akkor is számol, ha a kizárt
+    mappák egyike (`test-runs/`) gitignore-olt és létezik — a `git add` kizáró pathspec-je ott
+    hibával állna meg, és az ujjlenyomat csendben elmaradna."""
+    root = project(ctx, conventions(), cycle="cycle-01-x", files={"src/a.py": "A = 1\n"})
+    (root / ".gitignore").write_text("test-runs/\n", encoding="utf-8")
+    git(root, "add", ".gitignore")
+    git(root, "commit", "-q", "-m", "gitignore")
+    (root / "test-runs" / "unit").mkdir(parents=True)
+    (root / "test-runs" / "unit" / "x.log").write_text("x\n", encoding="utf-8")
+    probe = ("import sys; sys.path.insert(0, sys.argv[1])\nimport framework_files\n"
+             "print(framework_files.worktree_fingerprint(sys.argv[2], revs=('HEAD',))[0])\n")
+    r = ctx.run([sys.executable, "-c", probe, str(SCRIPTS), str(root)], cwd=root, stdin_devnull=True, timeout=60)
+    ok = re.fullmatch(r"[0-9a-f]{64}", r.stdout.strip() or "")
+    return done(ctx, [] if ok else [f"nincs ujjlenyomat: {r.stdout.strip()!r} — {(r.stderr or '').strip()[-200:]}"])
+
+
 
 def _vg_start(ctx, root):
     return script(ctx, "validate-gate-check.py", FR_CYCLE, "--stage", "start", "--folder", "validate",
@@ -4234,6 +4251,7 @@ CASES = [
     ("pr-round/fresh-after-fix-loop", _fl_fresh),
     ("pr-round/skip-after-fix-loop", _fl_skip),
     ("run-tests/code-fingerprint", _rt_code_fingerprint),
+    ("framework-files/ignored-excluded-dir", _ff_ignored_excluded_dir),
     ("run-tests/failed-round", _rt_failed_round),
     ("validate-gate-check/revalidate", _vg_revalidate),
     ("phase-close/synchronize-validated", _pcl_sync_validated),

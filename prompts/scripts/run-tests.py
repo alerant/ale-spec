@@ -740,11 +740,16 @@ def code_state(repo):
 
 
 def code_fingerprint(repo):
-    """(ujjlenyomat, fa) a kör indításakor — a `framework_files` közös számítása; No-VCS → (None, None)."""
+    """(ujjlenyomat, fa) a kör indításakor — a `framework_files` közös számítása; No-VCS → (None, None).
+    Egy git-tárolóban a hiánya nem csendes: a ciklusvég ilyenkor a régi (`dirty`) szabályra esik
+    vissza, és a javító hurok utáni zöld kör érvénytelennek látszik."""
     try:
-        return framework_files.worktree_fingerprint(repo, revs=("HEAD",))
+        result = framework_files.worktree_fingerprint(repo, revs=("HEAD",))
     except Exception:                                   # noqa: BLE001 — audit-nyom, nem kapu
-        return None, None
+        result = (None, None)
+    if result[0] is None and code_state(repo)[0] is not None:
+        print(ui("rt_no_fingerprint"), file=sys.stderr)
+    return result
 
 
 def _fingerprint_mismatch(out_json, prev, payload, repo):
