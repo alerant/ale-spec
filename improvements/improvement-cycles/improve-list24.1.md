@@ -1,6 +1,6 @@
 # `list24.1` — A ciklusvég megállási oka (az ujjlenyomat nélküli kör) és a dev-teszt riportja
 
-> **Állapot:** `Végrehajtás alatt` (2026-10-21) — P1 kész
+> **Állapot:** `Végrehajtás alatt` (2026-10-21) — P1, P2 kész
 > **Branch:** `improve-list24.1`
 >
 > **A cél** (a Felhasználó, 2026-10-20): *„a pr-round.py fresh/skip megállási üzenete ismerje fel az
@@ -507,6 +507,34 @@ Keret-teszt — típus: auto; terv: improvements/improvement-cycles/improve-list
   ezért nem ismétlődik). Ellenőrzések: paritás (default, `--strict`), doksi-fa, termék szövege zöld; T0
   zöld; a referencia-jegyzék elfogadva (`--accept`: a 144 telepítésben a `pr-round.py`, a
   `validate-gate-check.py` és a `lang-keys.json` szándékolt változása).
+- 2026-10-21 — `P2` kész: a dev-teszt riportja `dev-test-report.md`. A `doc_parsers.py` közös olvasója
+  (`DEV_TEST_REPORT`, `DEPLOY_SKIP_MARK`, `USER_SKIP_MARK`, `dev_test_report_path`, `dev_test_attempts`,
+  `last_dev_test_attempt`); a `run-tests.py` új `--dev-test-attempt <mappa>` kapcsolója nyitja a
+  `## Kísérlet N — <időpont> — folyamatban` blokkot és írja a fejlécet (Eredmény, Kísérletek, Utolsó
+  frissítés); a `--phase dev-test` a futás végén a legutolsó blokkba írja a gépi **Dev-teszt** szakaszt
+  (`<!-- dev-test:begin -->`…`end` között — a 3/d helyben javítása utáni újrafutás ezt cseréli), `exit
+  2/3/4`-nél a kilépő kóddal és a script első hibasorával (a hibakimenet másolatából), „nincs mit
+  futtatni”-nál a terv okával és `kihagyva` fejléccel; a `--deploy-skip` és a `--deploy-failure` a
+  legutolsó blokkba ír (a Visszaállítás sora, `FAIL` fejléc — Q4), blokk nélkül mind a három `exit 2` a
+  kapcsoló nevével (`dtr_no_block`; a `--dry-run` nem kéri). A `report-gate-check.py` `check_deploy_skip`
+  a legutolsó blokk jelölőjét nézi, a régi `deploy-log.md`-t nem olvassa. A 09 (hu, en), a sablon
+  (`#dev-teszt-riport-sablon`, a régi `#deploy-naplo-sablon` helyett), a záró üzenet linkje, a „Mi
+  következett” mutató (D8) és a hibaleírás *Mi bukott* hivatkozása; a `07-validate` **és** a
+  `validate-quick-flow` `dev-test` sora (a másik út validálója ugyanazt a mappát kezeli — 7/o). **A lista
+  egy rése, a végrehajtás pótolta:** a quick-flow `Dev-teszt kategóriák: nincs — <indok>` esetén a 09 eddig
+  nem hívta a `run-tests.py`-t, így a D6 „a szakaszt a `run-tests.py` írja” nem teljesülhetett — a 09 most
+  `--only` nélkül hívja, és a futtató a mező okával „nincs mit futtatni”-t ír (a projekt-tábla állandó
+  `dev-test` készlete ilyenkor nem fut; T0 méri). A `ds_skip_title` kulcs hívó nélkül maradt (a
+  `--deploy-skip` már nem hoz létre fájlt), törölve; a `rt_h152`, `rg_deploy_skipped`, `rg_c122` az új
+  névvel. Az angol szakaszcím `Dev-test` (a nyelvi paritás a `f_dev_test` mező értékét várja), a
+  `dtr_updated` angolul `Last updated` (a `f_last_updated` értéke). T0: `run-tests/dev-test-attempts`
+  (`E8`–`E10`, a health-check-bukás is), `run-tests/dev-test-exit-codes` (a D6 `exit 3` és újrafutás, a
+  „nincs mit futtatni”), `run-tests/dev-test-skip-gate` (`E11`); a meglévő dev-teszt és riport-kapu esetek
+  zöldek. `E12` a `prompts/` fán: nincs találat (a doksi a `P4`-ben). `E13` grep-pel. Ellenőrzések: paritás
+  (default, `--strict`), doksi-fa, termék szövege zöld; T0 zöld; a referencia-jegyzék elfogadva (a három
+  script, a `lang-keys.json` és a 09 / `07-validate` / `validate-quick-flow` szándékolt változása). A
+  `tests/script-calls/baseline-*.txt` (a `script_calls.py` kézi eszköze, a tesztkészlet nem futtatja) a
+  `list23.3` óta 210 sorral elavult — ebben a körben nem írtam újra.
 
 ## 8. Végrehajtási utasítás
 

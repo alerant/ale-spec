@@ -141,8 +141,9 @@ from lang_keys import fld, sec, st, ui
 
 # A tábla bontása, a cellák `;`-darabolása és a lint a közös parser-modulban él:
 # a kapu (`analyze-gate-check.py`) és ez a futtató UGYANAZT a cellát látja.
-from doc_parsers import (DEPLOY_OPEN, EMPTY, MUST, SANDBOX_HOOK, builds_deployer, cell_variables, deploy_state,
-                         dev_test_env_local, env_is_local as _shared_env_is_local, sandbox_hook_state,
+from doc_parsers import (DEPLOY_OPEN, DEPLOY_SKIP_MARK, EMPTY, MUST, SANDBOX_HOOK, builds_deployer, cell_variables,
+                         deploy_state, dev_test_env_local, dev_test_report_path, env_is_local as _shared_env_is_local,
+                         last_dev_test_attempt, sandbox_hook_state,
                          format_finding, is_empty, lint_run_table, parse_matrix,
                          split_commands, unresolved_variables)
 from secrets_env import load_secrets
@@ -909,20 +910,166 @@ def deploy_success_main(conventions_path, version):
     return 0
 
 
-DEPLOY_SKIP_MARK = "deploy-skip"
+# ── A dev-teszt riportja (`<dev-test mappa>/dev-test-report.md`) ──────────────
+# A fejléc (a jelenlegi eredmény, a kísérletek száma, az utolsó frissítés) és kísérletenként
+# egy `## Kísérlet N — <időpont> — <eredmény>` blokk. A blokkot a `--dev-test-attempt` nyitja (a
+# 09 3/b elején, a deploy előtt); a `--deploy-skip`, a `--phase dev-test` és a `--deploy-failure`
+# mindig a legutolsó blokkba ír — a korábbi blokk nem változik. Az ágens a deploy-részt (Mit/Hova…,
+# Fő ág-ellenőrzés, Health-check) és a riport-kapu sorát írja; a gépi részeket nem javítja.
+DTR_BEGIN = "<!-- dev-test:begin -->"
+DTR_END = "<!-- dev-test:end -->"
+
+
+def _now_min():
+    import datetime
+    return datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+
+
+def _dtr_header(cycle_name, result, attempts):
+    return (f"# {ui('dtr_title', cycle=cycle_name)}\n\n"
+            f"- **{ui('dtr_result')}:** `{result}`\n"
+            f"- **{ui('dtr_attempts')}:** {attempts}\n"
+            f"- **{ui('dtr_updated')}:** {_now_min()}\n")
+
+
+def _dtr_cycle_name(path):
+    """A ciklus mappájának neve a riport útjából (`<ciklus>/test-report/dev-test/…`)."""
+    parts = Path(path).resolve().parts
+    return parts[-4] if len(parts) >= 4 and parts[-3] == "test-report" else Path(path).resolve().parent.name
+
+
+def _dtr_rewrite(path, text, result, block_result=None):
+    """A fejléc (eredmény, kísérletek száma, frissítés) és a legutolsó blokk fejlécének eredménye."""
+    last = last_dev_test_attempt(text)
+    attempts = last[0] if last else 0
+    first_block = re.search(r"^## ", text, re.MULTILINE)
+    head_end = first_block.start() if first_block else len(text)
+    text = _dtr_header(_dtr_cycle_name(path), result, attempts) + "\n" + text[head_end:].lstrip("\n")
+    if last and block_result is not None:
+        last = last_dev_test_attempt(text)
+        heading = last[3]
+        new_heading = heading.rsplit(" — ", 1)[0] + f" — {block_result}"
+        text = text[:last[1]] + new_heading + text[last[1] + len(heading):]
+    Path(path).write_text(text.rstrip("\n") + "\n", encoding="utf-8")
+
+
+def dtr_last_block(folder, switch):
+    """(a riport útja, a szövege) — a legutolsó kísérlet-blokk megléte a feltétel. Ha nincs blokk,
+    a kapcsoló nevével kiírja a hibát, és None (a hívó `exit 2`)."""
+    path = dev_test_report_path(folder)
+    text = path.read_text(encoding="utf-8") if path.is_file() else ""
+    if last_dev_test_attempt(text) is None:
+        print(ui("dtr_no_block", switch=switch, path=path.as_posix()), file=sys.stderr)
+        return None
+    return path, text
+
+
+def dtr_append(path, text, lines):
+    """Sorok a legutolsó blokk végére (a blokk a fájl végén áll)."""
+    return text.rstrip("\n") + "\n\n" + "\n".join(lines) + "\n"
+
+
+def dev_test_attempt_main(folder, user_skip=None, conventions_path="conventions.md"):
+    """`--dev-test-attempt <dev-test mappa>`: új `## Kísérlet N` blokk (a 09 3/b elején, a deploy
+    vagy a `--deploy-skip` előtt) és a fejléc frissítése. A korábbi blokk nem változik."""
+    path = dev_test_report_path(folder)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    text = path.read_text(encoding="utf-8") if path.is_file() else ""
+    last = last_dev_test_attempt(text)
+    num = (last[0] if last else 0) + 1
+    heading = f"## {ui('dtr_attempt_word')} {num} — {_now_min()} — {ui('dtr_in_progress')}"
+    text = (text.rstrip("\n") + "\n\n" if text.strip() else "") + heading + "\n"
+    _dtr_rewrite(path, text, ui("dtr_in_progress"))
+    print(ui("dtr_opened", path=path.as_posix(), n=num))
+    return 0
+
+
+def _plan_dev_test_none(table_file, table_source, round_dir):
+    """A terv kimondott `Dev-teszt: nincs — <indok>` sora (teljes flow: a `plan.md`; quick-flow: a
+    `spec-plan.md` `Dev-teszt kategóriák` mezője) → az indok, `""` (kimondva, indok nélkül), vagy None."""
+    if table_source == "plan":
+        path, key = Path(table_file), "f_dev_test"
+    else:
+        cycle = cycle_of_round_dir(round_dir) if round_dir else None
+        if not cycle:
+            return None
+        path, key = Path(cycle) / "spec-plan.md", "f_dev_test_categories"
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return None
+    m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(fld(key)) + r":\*\*[ \t]*(.*)$", text,
+                  re.MULTILINE | re.IGNORECASE)
+    if not m:
+        return None
+    value = m.group(1).strip().strip("`").strip()
+    none = st("dev_test_none").lower()
+    if not value.lower().startswith(none):
+        return None
+    return re.sub(r"^[\s`—–:,(-]+", "", value[len(none):]).rstrip(")").strip()
+
+
+def dev_test_section(folder, code, out_json=None, error_line="", nothing=None):
+    """A Dev-teszt szakasz a legutolsó blokkba, a futás saját `results.json`-jából (a darabszámok, a
+    státusz, a bukott tételek, a kilépő kód és a link); `exit 2/3/4`-nél a kilépő kód és a hiba sora,
+    darabszám nélkül; „nincs mit futtatni” (`nothing` nem None) egy sor az okkal, a fejléc
+    `kihagyva`. Ha a blokkban már áll gépi szakasz (a 3/d helyben javítása utáni újrafutás), azt
+    cseréli. Visszaad: True, ha írt."""
+    got = dtr_last_block(folder, "--phase dev-test")
+    if got is None:
+        return False
+    path, text = got
+    lines = [f"### {ui('dtr_section')}", "", DTR_BEGIN]
+    if nothing is not None:
+        lines.append("- " + ui("dtr_nothing", reason=nothing or ui("dtr_nothing_no_reason")))
+        result = ui("dtr_skipped")
+    elif code in (0, 1) and out_json is not None and Path(out_json).is_file():
+        data = json.loads(Path(out_json).read_text(encoding="utf-8"))
+        for e in data.get("results", []):
+            env = e.get("kornyezet") or "—"
+            if e.get("status") == "NOT_RUN":
+                lines.append("- " + ui("dtr_not_run", cat=e.get("kategoria"), env=env,
+                                        reason=e.get("kimaradas") or e.get("megjegyzes") or "—"))
+                continue
+            lines.append("- " + ui("dtr_cat_line", cat=e.get("kategoria"), env=env, passed=e.get("passed", 0),
+                                    failed=e.get("failed", 0), skipped=e.get("skipped", 0), status=e.get("status")))
+            for item in (e.get("failed_items") or [])[:15]:
+                lines.append(f"  - ✗ {item}")
+        rel = os.path.relpath(Path(out_json).resolve(), path.parent.resolve()).replace(os.sep, "/")
+        lines.append("- " + ui("dtr_exit", code=code, link=f"[`{rel}`]({rel})"))
+        result = "PASS" if code == 0 else "FAIL"
+    else:
+        lines.append("- " + ui("dtr_exit_error", code=code, line=error_line or "—"))
+        result = "FAIL"
+    lines.append(DTR_END)
+    last = last_dev_test_attempt(text)
+    block = text[last[1]:last[2]]
+    old = re.search(r"^### [^\n]*\n+" + re.escape(DTR_BEGIN) + r".*?" + re.escape(DTR_END) + r"\n?", block,
+                    re.MULTILINE | re.DOTALL)
+    if old:
+        block = block[:old.start()] + "\n".join(lines) + "\n" + block[old.end():]
+        text = text[:last[1]] + block + text[last[2]:]
+    else:
+        text = dtr_append(path, text, lines)
+    _dtr_rewrite(path, text, result, result)
+    print(ui("dtr_section_written", path=path.as_posix(), result=result))
+    return True
 
 
 def deploy_skip_main(conventions_path, out_dir, reason):
     """`--deploy-skip <ok>`: a `09` 3/a harmadik választása — a deploy kimarad, a dev-teszt
-    a már futó példányon fut. A `<MAPPA>/deploy-log.md`-be a kihagyás sora kerül (az ok, a
-    futó verzió a `Futó verzió lekérdezése` parancsából, a dátum); a `DEPLOY_LAST_SUCCESS`
-    NEM íródik — a léptetett verzió nem települt. Exit 0: a sor megvan; 2: üres ok."""
-    import datetime
+    a már futó példányon fut. A `<MAPPA>/dev-test-report.md` legutolsó kísérlet-blokkjába a
+    kihagyás sora kerül (az ok, a futó verzió a `Futó verzió lekérdezése` parancsából, a dátum,
+    a jelölő); a `DEPLOY_LAST_SUCCESS` NEM íródik — a léptetett verzió nem települt. Exit 0: a sor
+    megvan; 2: üres ok, vagy nincs kísérlet-blokk."""
     if not reason.strip():
         print(ui("rt_skip_reason_empty"), file=sys.stderr)
         return 2
-    text = Path(conventions_path).read_text(encoding="utf-8")
-    info = deploy_state(text)
+    got = dtr_last_block(out_dir, "--deploy-skip")
+    if got is None:
+        return 2
+    path, text = got
+    info = deploy_state(Path(conventions_path).read_text(encoding="utf-8"))
     root = _project_root(conventions_path)
     running = ui("ds_running_unknown")
     cmd = info.get("running_version")
@@ -931,15 +1078,10 @@ def deploy_skip_main(conventions_path, out_dir, reason):
         out = (proc.stdout or "").strip().splitlines()
         running = (out[-1].strip() if out and proc.returncode == 0
                    else f"{ui('ds_running_failed')} (exit {proc.returncode})")
-    out_dir = Path(out_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
-    log = out_dir / "deploy-log.md"
-    stamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
-    line = (f"| **{ui('ds_skip_label')}** | {stamp} · {ui('ds_skip_reason')}: {reason.strip()} · "
-            f"{ui('ds_running_version')}: `{running}` <!-- {DEPLOY_SKIP_MARK} --> |\n")
-    prev = log.read_text(encoding="utf-8") if log.is_file() else f"# {ui('ds_skip_title')}\n\n| | |\n|---|---|\n"
-    log.write_text(prev.rstrip("\n") + "\n" + line, encoding="utf-8")
-    print(f"✓ {log}: {ui('ds_skip_label')} — {reason.strip()} · {ui('ds_running_version')}: {running}")
+    line = (f"- **{ui('ds_skip_label')}:** {_now_min()} · {ui('ds_skip_reason')}: {reason.strip()} · "
+            f"{ui('ds_running_version')}: `{running}` {DEPLOY_SKIP_MARK}")
+    path.write_text(dtr_append(path, text, [line]), encoding="utf-8")
+    print(f"✓ {path}: {ui('ds_skip_label')} — {reason.strip()} · {ui('ds_running_version')}: {running}")
     print(f"  {DEPLOY_LAST_KEY}: {ui('ds_skip_no_success')}")
     return 0
 
@@ -952,6 +1094,10 @@ def deploy_failure_main(conventions_path, out_dir):
     hibaleírásnak tudnia kell: a diagnosztika helye (vagy hogy nincs), első futás-e
     a lánc, a visszaállítás kilépő kódja. Exit 0: a visszaállítás zöld; 1: bukott;
     2: nincs visszaállító parancs."""
+    got = dtr_last_block(out_dir, "--deploy-failure")
+    if got is None:
+        return 2
+    report, _ = got
     text = Path(conventions_path).read_text(encoding="utf-8")
     info = deploy_state(text)
     root = _project_root(conventions_path)
@@ -981,6 +1127,13 @@ def deploy_failure_main(conventions_path, out_dir):
         log.flush()
         proc = subprocess.run(info["rollback"], shell=True, cwd=root, stdout=log, stderr=subprocess.STDOUT)
     print(f"{fld('f_deploy_rollback_command')}: exit {proc.returncode} ({out / 'rollback.log'})")
+    links = "[`rollback.log`](rollback.log)" + (" · [`diagnostics.log`](diagnostics.log)"
+                                               if (out / "diagnostics.log").is_file() else "")
+    rtext = report.read_text(encoding="utf-8")
+    rtext = dtr_append(report, rtext, [f"### {ui('dtr_rollback')}", "",
+                                       "- " + ui("dtr_rollback_line", cmd=info["rollback"], code=proc.returncode,
+                                                 links=links)])
+    _dtr_rewrite(report, rtext, "FAIL", "FAIL")
     return 0 if proc.returncode == 0 else 1
 
 
@@ -1226,6 +1379,7 @@ def sandbox_main(args):
         payload = merged
     with open(out_json, "w", encoding="utf-8", newline="\n") as fh:
         json.dump(payload, fh, ensure_ascii=False, indent=2)
+    _RUN["out_json"] = out_json
     mark = {"PASS": "✓", "FAIL": "✗", "ENV": "⚠", "NOT_RUN": "·"}.get(entry["status"], "?")
     print(f"  {mark} sandbox — `{version}` — {entry['status']}"
           + (f": {entry.get('megjegyzes')}" if entry.get("megjegyzes") else ""))
@@ -1494,6 +1648,8 @@ def main():
                         help=ui("rt_h152"))
     parser.add_argument("--deploy-dir", metavar=ui("rt_h_folder"), default=None,
                         help=ui("rt_h153"))
+    parser.add_argument("--dev-test-attempt", metavar=ui("rt_h_folder"), default=None,
+                        help=ui("rt_h_dev_test_attempt"))
     parser.add_argument("--sandbox", action="store_true",
                         help=ui("rt_h154"))
     parser.add_argument("--deploy-affected", metavar=ui("rt_h_cycle"), default=None,
@@ -1528,8 +1684,57 @@ def main():
         words = ("YES", "NO") if lang() == "en" else ("IGEN", "NEM")
         print(f"{words[0] if yes else words[1]}: {why}")
         return 0 if yes else 1
+    if args.dev_test_attempt:
+        return dev_test_attempt_main(args.dev_test_attempt, conventions_path=args.conventions)
     if not args.round_dir and not args.lint:
         parser.error(ui("rt_round_required"))
+    # A dev-teszt futása a `dev-test-report.md` legutolsó kísérlet-blokkjába írja a Dev-teszt
+    # szakaszt — a blokk a feltétel (a 09 3/b eleje nyitja); a futás hibasorát a szakasz idézi.
+    dev_test = (args.phase == "dev-test" and not args.dry_run and not args.lint
+                and not is_central_run(args.round_dir))
+    if not dev_test:
+        return run_table(args)
+    if dtr_last_block(args.round_dir, "--phase dev-test") is None:
+        return 2
+    tee = _StderrTee(sys.stderr)
+    sys.stderr = tee
+    try:
+        code = run_table(args)
+    finally:
+        sys.stderr = tee.stream
+    if _RUN.get("nothing"):
+        dev_test_section(args.round_dir, code, nothing=_RUN.get("none_reason") or "")
+    else:
+        dev_test_section(args.round_dir, code, out_json=_RUN.get("out_json"), error_line=tee.first_line())
+    return code
+
+
+class _StderrTee:
+    """A hibakimenet másolata: a Dev-teszt szakasz a script hiba-sorát idézi (`exit 2/3/4`)."""
+
+    def __init__(self, stream):
+        self.stream = stream
+        self.lines = []
+
+    def write(self, text):
+        self.lines.append(text)
+        return self.stream.write(text)
+
+    def flush(self):
+        self.stream.flush()
+
+    def first_line(self):
+        for line in "".join(self.lines).splitlines():
+            if line.strip():
+                return line.strip()[:300]
+        return ""
+
+
+_RUN = {}
+
+
+def run_table(args):
+    """A tábla futtatása (a kör vagy a dev-teszt): a `main` argumentumaival."""
     # A `.alespec-secrets/` mappa titkai a cellák `${VAR}` hivatkozásaihoz — az env var nyer,
     # csak a név íródik ki (a `sonar-gate.py` / `static-checks.py` mintája).
     from_secrets = set(load_secrets())
@@ -1602,10 +1807,20 @@ def main():
             print(ui("rt_devtest_permanent")
                   + ", ".join(f"`{r['kategoria']}`" for r in extra))
         matrix = matrix + extra
+    # Quick-flow ciklus, `Dev-teszt kategóriák: nincs — <indok>` (`--only` nélkül hívva): nincs mit
+    # futtatni — a Dev-teszt szakasz a mező okával íródik, a projekt-tábla állandó készlete nem fut.
+    if args.phase == "dev-test" and args.table_source == "conventions" and not args.only:
+        none = _plan_dev_test_none(table_file, args.table_source, args.round_dir)
+        if none is not None:
+            print(ui("rt_note_no_phase", phase=args.phase, v1=len(matrix_all)))
+            _RUN["nothing"], _RUN["none_reason"] = True, none
+            return 0
     if args.phase != "all":
         matrix = [r for r in matrix if args.phase in row_phases(r)]
         if not matrix:
             print(ui("rt_note_no_phase", phase=args.phase, v1=len(matrix_all)))
+            _RUN["nothing"] = True
+            _RUN["none_reason"] = _plan_dev_test_none(table_file, args.table_source, args.round_dir)
             return 0
 
     # A `sandbox` sor deklaráció: a próba-telepítés a kör külön, utolsó tesztlépése
@@ -1918,6 +2133,7 @@ def main():
         payload = merged
     with open(out_json, "w", encoding="utf-8", newline="\n") as fh:
         json.dump(payload, fh, ensure_ascii=False, indent=2)
+    _RUN["out_json"] = out_json
 
     print(ui("rt_title", round_dir=round_dir))
     for e in results:

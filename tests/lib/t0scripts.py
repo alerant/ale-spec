@@ -1527,6 +1527,152 @@ def _dt_phase(ctx):
     return done(ctx, problems)
 
 
+# ── a dev-teszt riportja (`dev-test-report.md`) ──────────────────────────────
+
+DTR_DIR = "specs/cycle-01-x/test-report/dev-test"
+
+
+def _dtr_project(ctx, code=1, out="4 passed, 1 failed"):
+    """`ready` deploy, a projekt-táblában egy távoli `dev-test` sor, amely a `t.py`-t futtatja (a
+    kimenete a darabszám, a kilépő kódja a bukás); a visszaállító parancs egy zöld script."""
+    table = "| e2e-remote | nehéz | — | `python3 t.py` | — | text | — | remote (dev01) | dev-test |\n"
+    root = project(ctx, _dt_conv(table), vcs=False, cycle="cycle-01-x")
+    _dtr_tests(root, code, out)
+    (root / "rollback.sh").write_text("#!/bin/sh\necho visszaallitva\n", encoding="utf-8")
+    (root / "rollback.sh").chmod(0o755)
+    return root
+
+
+def _dtr_tests(root, code, out):
+    (root / "t.py").write_text(f"print({out!r})\nraise SystemExit({code})\n", encoding="utf-8")
+
+
+def _dtr_run(ctx, root, *extra):
+    return script(ctx, "run-tests.py", "--table-source", "conventions", "--conventions", "conventions.md",
+                  "--phase", "dev-test", "--round-dir", DTR_DIR, *extra, cwd=root)
+
+
+def _dtr_attempt(ctx, root):
+    return script(ctx, "run-tests.py", "--conventions", "conventions.md", "--dev-test-attempt", DTR_DIR, cwd=root)
+
+
+def _dtr_text(root):
+    path = root / DTR_DIR / "dev-test-report.md"
+    return path.read_text(encoding="utf-8") if path.is_file() else ""
+
+
+def _dtr_blocks(text):
+    return re.split(r"(?m)^(?=## Kísérlet )", text)[1:]
+
+
+def _dtr_attempts(ctx):
+    """A dev-teszt riportja: blokk nélkül a `--phase dev-test`, a `--deploy-skip` és a
+    `--deploy-failure` `exit 2` a kapcsoló nevével; a `--dev-test-attempt` után a bukott dev-teszt
+    (4 passed / 1 failed) a Dev-teszt szakaszban, a bukott tétellel, a fejléc `FAIL`; a
+    `--deploy-failure` a Visszaállítás sorát írja; a második kísérlet új blokk, az első bájtra
+    változatlan, a fejléc `PASS`, a kísérletek száma 2; egy health-check-bukás (a dev-teszt nem fut)
+    után a `--deploy-failure` a harmadik blokkba ír, a fejléc `FAIL`."""
+    problems = []
+    root = _dtr_project(ctx)
+    for label, r in (("--phase dev-test", _dtr_run(ctx, root)),
+                     ("--deploy-skip", script(ctx, "run-tests.py", "--conventions", "conventions.md", "--deploy-skip",
+                                              "ok", "--deploy-dir", DTR_DIR, cwd=root)),
+                     ("--deploy-failure", script(ctx, "run-tests.py", "--conventions", "conventions.md",
+                                                 "--deploy-failure", DTR_DIR, cwd=root))):
+        expect(r, 2, label, "--dev-test-attempt", problems=problems, label=f"blokk nélkül: {label}")
+    expect(_dtr_attempt(ctx, root), 0, "Kísérlet 1", problems=problems, label="az első kísérlet")
+    expect(_dtr_run(ctx, root), 1, problems=problems, label="bukott dev-teszt")
+    text = _dtr_text(root)
+    for needle in ("# Dev-teszt riport — cycle-01-x", "**Eredmény:** `FAIL`", "**Kísérletek:** 1",
+                   "## Kísérlet 1 — ", " — FAIL", "### Dev-teszt", "`e2e-remote` (remote (dev01)) — 4 passed / 1 failed",
+                   "Kilépő kód: `1`", "[`results.json`](results.json)"):
+        if needle not in text:
+            problems.append(f"bukott dev-teszt: hiányzik a riportból: {needle!r}")
+    r = script(ctx, "run-tests.py", "--conventions", "conventions.md", "--deploy-failure", DTR_DIR, cwd=root)
+    expect(r, 0, problems=problems, label="a visszaállítás")
+    text = _dtr_text(root)
+    if "### Visszaállítás" not in text or "[`rollback.log`](rollback.log)" not in text:
+        problems.append("a --deploy-failure után nincs Visszaállítás sor")
+    first = _dtr_blocks(text)[0]
+    _dtr_tests(root, 0, "5 passed")
+    expect(_dtr_attempt(ctx, root), 0, "Kísérlet 2", problems=problems, label="a második kísérlet")
+    expect(_dtr_run(ctx, root), 0, problems=problems, label="zöld dev-teszt")
+    text = _dtr_text(root)
+    blocks = _dtr_blocks(text)
+    if len(blocks) != 2 or blocks[0].rstrip("\n") != first.rstrip("\n"):
+        problems.append("a második kísérlet után az első blokk megváltozott (vagy nincs két blokk)")
+    if "**Eredmény:** `PASS`" not in text or "**Kísérletek:** 2" not in text or "5 passed / 0 failed" not in blocks[-1]:
+        problems.append("a második kísérlet: a fejléc nem PASS / 2, vagy a szakasz nem a zöld futásé")
+    expect(_dtr_attempt(ctx, root), 0, "Kísérlet 3", problems=problems, label="a harmadik kísérlet")
+    expect(script(ctx, "run-tests.py", "--conventions", "conventions.md", "--deploy-failure", DTR_DIR, cwd=root), 0,
+           problems=problems, label="health-check-bukás")
+    text = _dtr_text(root)
+    blocks = _dtr_blocks(text)
+    if "**Eredmény:** `FAIL`" not in text or "### Visszaállítás" not in blocks[-1] or not blocks[-1].split("\n")[0].endswith("FAIL"):
+        problems.append("health-check-bukás: a fejléc nem FAIL, vagy a harmadik blokkban nincs Visszaállítás")
+    return done(ctx, problems)
+
+
+def _dtr_exit_codes(ctx):
+    """A Dev-teszt szakasz a nem futó dev-tesztre: `exit 3` (lokális kategória) → a kilépő kód és a
+    hiba sora, darabszám nélkül; a helyben javított újrafutás ugyanabba a blokkba írja a szakaszt,
+    felülírva a hibasort; a quick-flow `Dev-teszt kategóriák: nincs — <indok>` mezője mellett
+    (`--only` nélkül) „nincs mit futtatni” — a projekt-tábla állandó `dev-test` sora sem fut —, egy
+    sor a terv okával, a fejléc `kihagyva`."""
+    problems = []
+    root = _dtr_project(ctx, 0, "3 passed")
+    conv = root / "conventions.md"
+    good = conv.read_text(encoding="utf-8")
+    conv.write_text(good.replace("| remote (dev01) | dev-test |", "| lokális | dev-test |"), encoding="utf-8")
+    _dtr_attempt(ctx, root)
+    expect(_dtr_run(ctx, root), 3, problems=problems, label="lokális kategória")
+    text = _dtr_text(root)
+    if "Kilépő kód: `3` — " not in text or "passed /" in text:
+        problems.append("exit 3: a szakaszban nincs kilépő kód és hibasor, vagy darabszám áll benne")
+    conv.write_text(good, encoding="utf-8")
+    expect(_dtr_run(ctx, root), 0, problems=problems, label="a javítás utáni újrafutás")
+    blocks = _dtr_blocks(_dtr_text(root))
+    if len(blocks) != 1 or blocks[0].count("### Dev-teszt") != 1 or "Kilépő kód: `3`" in blocks[0]:
+        problems.append("az újrafutás nem ugyanabba a blokkba írt, vagy a hibasor megmaradt")
+    shutil.rmtree(root)
+    root = project(ctx, _dt_conv(_dt_row("unit", "lokális", "validate")
+                                 + "| e2e-remote | nehéz | — | `python3 -c \"raise SystemExit(1)\"` | — | text | — "
+                                   "| remote (dev01) | dev-test |\n"), vcs=False, cycle="cycle-01-x")
+    (root / "specs" / "cycle-01-x" / "spec-plan.md").write_text(
+        "# Spec\n\n**Dev-teszt kategóriák:** nincs — a ciklus csak egy könyvtár\n", encoding="utf-8")
+    _dtr_attempt(ctx, root)
+    expect(_dtr_run(ctx, root), 0, problems=problems, label="nincs mit futtatni")
+    text = _dtr_text(root)
+    if "a ciklus csak egy könyvtár" not in text or "**Eredmény:** `kihagyva`" not in text:
+        problems.append("nincs mit futtatni: nincs a terv oka, vagy a fejléc nem kihagyva")
+    return done(ctx, problems)
+
+
+def _dtr_deploy_skip_gate(ctx):
+    """A deploy kihagyása: a `--deploy-skip` sora a legutolsó kísérlet-blokkba kerül; a riport-kapu
+    (`--report-subdir test-report/dev-test`) a kihagyást felismeri; egy mellette álló régi
+    `deploy-log.md` (benne egy kihagyás-jelölő ok nélkül) nem bukat, és nem olvasódik."""
+    problems = []
+    root = _rg_project(ctx)
+    _rg_round(root, "dev-test", {"rest-e2e-remote": "PASS", "unit": "NOT_RUN"},
+              {"e2e-report.html": "<html>dev 1</html>",
+               "deploy-log.md": "# régi\n\n| x | y <!-- deploy-skip --> |\n"})
+    r = _rg(ctx, root, "dev-test")
+    expect(r, 0, problems=problems, label="csak a régi fájl")
+    if "a deploy kimaradt" in (r.stdout or ""):
+        problems.append("a kapu a régi fájlból olvasta a kihagyást")
+    _dtr_attempt(ctx, root)
+    r = script(ctx, "run-tests.py", "--conventions", "conventions.md", "--deploy-skip", "a ciklus maga telepít",
+               "--deploy-dir", DTR_DIR, cwd=root)
+    expect(r, 0, problems=problems, label="--deploy-skip")
+    blocks = _dtr_blocks(_dtr_text(root))
+    if not blocks or "<!-- deploy-skip -->" not in blocks[-1] or "a ciklus maga telepít" not in blocks[-1]:
+        problems.append("a kihagyás sora nincs a legutolsó blokkban")
+    expect(_rg(ctx, root, "dev-test"), 0, "a deploy kimaradt (dev-test-report.md", problems=problems,
+           label="a kapu a kihagyással")
+    return done(ctx, problems)
+
+
 RG_ISSUE_TABLE = ("| Teszt-kategória | Eszköz | Riport-generáló parancs | Artefaktum | Fázis |\n|---|---|---|---|---|\n"
                   "| Unit | Gradle (JUnit 5) | `./gradlew test` | `build/reports/tests/test/` | validate |\n"
                   "| E2E | pytest | `pytest e2e --html=e2e-report.html` | `e2e-report.html` | dev-test |\n\n")
@@ -4331,6 +4477,9 @@ CASES = [
     ("run-tests/failed-round", _rt_failed_round),
     ("validate-gate-check/revalidate", _vg_revalidate),
     ("validate-gate-check/no-fingerprint", _vg_no_fingerprint),
+    ("run-tests/dev-test-attempts", _dtr_attempts),
+    ("run-tests/dev-test-exit-codes", _dtr_exit_codes),
+    ("run-tests/dev-test-skip-gate", _dtr_deploy_skip_gate),
     ("phase-close/synchronize-validated", _pcl_sync_validated),
     ("analyze-gate-check/dev-test-local", _dt_plan_gate),
     ("run-tests/dev-test-local-lint", _dt_lint),

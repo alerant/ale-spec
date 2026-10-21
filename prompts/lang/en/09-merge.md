@@ -54,9 +54,15 @@ _If the script cannot run, the tail by hand, in the same order — ONE command a
 >
 > *Choices: **deploy** · **no** (stop, `main` untouched) · **the deploy is skipped, the dev test runs on the running instance** (running version: `<the query result>`). `<If the plan's <field:f_self_deploys> field is yes: “According to the plan the cycle deploys itself: <the field text> — so I recommend the skip.”>`*
 
-<!-- ANCHOR:deploy-naplo-sablon -->
+<!-- ANCHOR:dev-teszt-riport-sablon -->
 ```markdown
-# Deploy log — cycle-NN-<cycle-name>
+# Dev test report — cycle-NN-<cycle-name>
+
+- **Result:** `<PASS | FAIL | skipped>`
+- **Attempts:** <N>
+- **Last updated:** <YYYY-MM-DD HH:MM>
+
+## Attempt <N> — <YYYY-MM-DD HH:MM> — <in progress | PASS | FAIL | skipped>
 
 | | |
 |---|---|
@@ -66,21 +72,35 @@ _If the script cannot run, the tail by hand, in the same order — ONE command a
 | **When** | `<YYYY-MM-DD HH:MM>` |
 | **Exit code** | `<0 or the error code>` — the full output: `deploy.log` |
 
-## Main-branch check
+### Main-branch check
 
-- **Result:** `<the OK line of the pr-round.py fresh output>` _(the cycle branch is validated on today's main branch; this step does not bring in the main branch — if it moved, a stop with the synchronisation and validation commands, then this log is not made)_
+- **Result:** `<the OK line of the pr-round.py fresh output>`
 
-## Health check
+### Health check
 
 - **Command:** `<the health-check command>`
 - **Result:** `<green, first green response at <HH:MM:SS> / the timeout (<timeout>) expired, last output: …>`
 - **Running version:** `<matches the tag / differs: … / not queried>`
 
-## Rollback (on failure only)
+### Dev-test
 
-- **Command:** `<the rollback command>`
-- **Result:** `<back on the previous version / the rollback failed too: …>`
+- `<category>` (<environment>) — <X> passed / <Y> failed / <Z> skipped — `<PASS | FAIL>`
+- Exit code: `<code>` · [`results.json`](results.json)
+
+### Report gate
+
+- `<the summary line of report-gate-check.py, verbatim>`
+
+### Rollback
+
+- Command: `<the rollback command>` · exit code: `<code>` · [`rollback.log`](rollback.log) · [`diagnostics.log`](diagnostics.log)
+
+### What followed
+
+- <Fix loop — [validation-report.md](validation-report.md) | Stop — [failed-validation-NN.md](failed-validation-NN.md)>
 ```
+
+_The header and the `## Attempt` heading are written by `--dev-test-attempt`, the **Dev-test** section by the run of `--phase dev-test`, the **Rollback** part by `--deploy-failure`. You write the deploy part (the table, the Main-branch check, the Health check), the **Report gate** line and — only for a failed attempt — the **What followed** line, to the end of the block. When the deploy is skipped, the line of `--deploy-skip` stands in place of the table._
 
 <!-- ANCHOR:fo-ag-stop -->
 > **[CYCLE END · stopped · the main branch]**
@@ -109,7 +129,7 @@ _If the script cannot run, the tail by hand, in the same order:_
 > ```
 >
 > _The command belongs to the proposed phase: code, or a content gap of the plan → `/as-implement` (it opens a drift for the gap of the plan) · in a quick-flow cycle (`spec-plan.md`, `tasks.md` or the code) → `/as-quick-flow` · environment fault → no phase: after the fault is removed, `/as-merge-deploy-test input: @specs/cycle-NN-<cycle-name>`._
-> **At the end of the answer: a clickable link to the failure description and to `deploy-log.md`.**
+> **At the end of the answer: a clickable link to the failure description and to `dev-test-report.md`.**
 
 <!-- ANCHOR:zaro-uzenet-create-pr -->
 > *"The PR is open: `<PR link>`. The cycle branch is pushed and `cycle-status.md` is updated. The cycle is still open: the PR round closes it — bringing in the main branch, the validation into the `test-report/pr-validate/` folder, and the merge. In isolated SDD `as-merge` does this. In centralized SDD the CI/CD starts it automatically when the PR is opened, without the merge: after the green check you (or the approver of the PR) merge the PR at the provider."*

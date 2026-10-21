@@ -54,9 +54,15 @@ _Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben — a par
 >
 > *Választás: **telepítés** · **nem** (megállás, a `main` érintetlen) · **a deploy kimarad, a dev-teszt a futó példányon fut** (futó verzió: `<a lekérdezés eredménye>`). `<Ha a terv <field:f_self_deploys> mezője igen: „A terv szerint a ciklus maga telepít: <a mező szövege> — ezért a kihagyást ajánlom.”>`*
 
-<!-- ANCHOR:deploy-naplo-sablon -->
+<!-- ANCHOR:dev-teszt-riport-sablon -->
 ```markdown
-# Deploy napló — cycle-NN-<cycle-name>
+# Dev-teszt riport — cycle-NN-<cycle-name>
+
+- **Eredmény:** `<PASS | FAIL | kihagyva>`
+- **Kísérletek:** <N>
+- **Utolsó frissítés:** <ÉÉÉÉ-HH-NN ÓÓ:PP>
+
+## Kísérlet <N> — <ÉÉÉÉ-HH-NN ÓÓ:PP> — <folyamatban | PASS | FAIL | kihagyva>
 
 | | |
 |---|---|
@@ -66,21 +72,35 @@ _Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben — a par
 | **Mikor** | `<ÉÉÉÉ-HH-NN ÓÓ:PP>` |
 | **Kilépő kód** | `<0 vagy a hiba kódja>` — a teljes kimenet: `deploy.log` |
 
-## Fő ág-ellenőrzés
+### Fő ág-ellenőrzés
 
-- **Eredmény:** `<a pr-round.py fresh kimenetének OK-sora>` _(a ciklus ága a mai fő ágon validált; a fő ágat ez a lépés nem hozza be — ha mozdult, megállás a szinkron és a validálás parancsával, akkor ez a napló nem készül)_
+- **Eredmény:** `<a pr-round.py fresh kimenetének OK-sora>`
 
-## Health-check
+### Health-check
 
 - **Parancs:** `<a health-check parancs>`
 - **Eredmény:** `<zöld, az első zöld válasz <ÓÓ:PP:MM> / az időkorlát (<időkorlát>) lejárt, az utolsó kimenet: …>`
 - **Futó verzió:** `<egyezik a címkével / eltér: …/ nincs lekérdezés>`
 
-## Visszaállítás (csak bukásnál)
+### Dev-teszt
 
-- **Parancs:** `<a visszaállító parancs>`
-- **Eredmény:** `<az előző verzióra állt / a visszaállítás is bukott: …>`
+- `<kategória>` (<környezet>) — <X> passed / <Y> failed / <Z> skipped — `<PASS | FAIL>`
+- Kilépő kód: `<kód>` · [`results.json`](results.json)
+
+### Riport-kapu
+
+- `<a report-gate-check.py összegző sora szó szerint>`
+
+### Visszaállítás
+
+- Parancs: `<a visszaállító parancs>` · kilépő kód: `<kód>` · [`rollback.log`](rollback.log) · [`diagnostics.log`](diagnostics.log)
+
+### Mi következett
+
+- <Javító hurok — [validation-report.md](validation-report.md) | Megállás — [failed-validation-NN.md](failed-validation-NN.md)>
 ```
+
+_A fejlécet és a `## Kísérlet` címsort a `--dev-test-attempt`, a **Dev-teszt** szakaszt a `--phase dev-test` futása, a **Visszaállítás** részt a `--deploy-failure` írja. Te a deploy-részt (a tábla, a Fő ág-ellenőrzés, a Health-check), a **Riport-kapu** sorát és — csak bukott kísérletnél — a **Mi következett** sort írod, a blokk végére. A deploy kihagyásánál a tábla helyén a `--deploy-skip` sora áll._
 
 <!-- ANCHOR:fo-ag-stop -->
 > **[CIKLUSVÉG · megállt · a fő ág]**
@@ -109,7 +129,7 @@ _Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben:_
 > ```
 >
 > _A parancs a javasolt fázisé: kód, vagy a terv tartalmi hiánya → `/as-implement` (a terv hiányára driftet nyit) · quick-flow ciklusban (`spec-plan.md`, `tasks.md` vagy a kód) → `/as-quick-flow` · környezeti hiba → nincs fázis: a hiba elhárítása után `/as-merge-deploy-test input: @specs/cycle-NN-<cycle-name>`._
-> **A válasz végén: kattintható link a hibaleírásra és a `deploy-log.md`-re.**
+> **A válasz végén: kattintható link a hibaleírásra és a `dev-test-report.md`-re.**
 
 <!-- ANCHOR:zaro-uzenet-create-pr -->
 > *"A PR megnyitva: `<PR link>`. A ciklus ága felküldve, a `cycle-status.md` frissítve. A ciklus még nyitott: a PR köre zárja — a fő branch behozása, a validálás a `test-report/pr-validate/` mappába, és a beolvasztás. Izolált SDD-ben ezt az `as-merge` végzi. Központosított SDD-ben a CI/CD indítja automatikusan a PR megnyitására, a beolvasztás nélkül: a zöld pipa után a PR-t te (vagy a PR elfogadója) olvasztod be a szolgáltatónál."*
