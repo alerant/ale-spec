@@ -84,7 +84,7 @@ specs/cycle-NN-<name>/test-report/
 │   │                           #   code-review.md, test-review.md, validate-task.md, check-log.md
 │   └── round-02/               # round 2's — never overwrites round 1's
 ├── pr-validate/                # the same in the PR round (run by CI); when skipped only skipped.md
-└── dev-test/                   # the dev test (only with a ready deploy): report, deploy log
+└── dev-test/                   # the dev test (only with a ready deploy): report, dev test report (`dev-test-report.md`)
     ├── diagnostics.log         # on a failure: the output of Failure diagnostics, before the rollback
     └── rollback.log            # on a failure: the output of the rollback command
 ```

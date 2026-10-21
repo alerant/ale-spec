@@ -1,6 +1,6 @@
 # `list24.1` — A ciklusvég megállási oka (az ujjlenyomat nélküli kör) és a dev-teszt riportja
 
-> **Állapot:** `Végrehajtás alatt` (2026-10-21) — P1–P3 kész
+> **Állapot:** `Végrehajtás alatt` (2026-10-21) — P1–P4 kész
 > **Branch:** `improve-list24.1`
 >
 > **A cél** (a Felhasználó, 2026-10-20): *„a pr-round.py fresh/skip megállási üzenete ismerje fel az
@@ -558,6 +558,21 @@ Keret-teszt — típus: auto; terv: improvements/improvement-cycles/improve-list
   szövegén grep-pel (hu, en). Ellenőrzések: paritás (default, `--strict`), doksi-fa, termék szövege zöld;
   T0 zöld (167 + 144); a referencia-jegyzék elfogadva (a négy script, a `lang-keys.json` és a 09 szándékolt
   változása).
+- 2026-10-21 — `P4` kész: a 9. szakasz minden sora átvezetve, mindkét nyelven — `troubleshooting.md` (a
+  `:26` tünete és teendője az ujjlenyomat nélküli körrel, az újravalidálással, a `07` belépőjének sorával;
+  új sor a környezeti hiba utáni kihagyásra), `conventions.md` (`:97` az ok-mondat és a riport neve, `:124`
+  a kihagyás sora és a feltételes negyedik választás), `cycle-artifacts.md` (`:34` a `dev-test-report.md`
+  tartalma, a kihagyás, a `validation-report.md` szerepe), `quality-gates.md`, `alespec-sdlc.md` (a riport
+  és a kihagyás mondata), `full-flow.md` (`:131` a kivétel, a folyamatábra negyedik választása),
+  `skills-and-agents.md` (`:22`), `self-healing-loops.md` (`:243`), `process-diagram.md` (egy új él és
+  csomópont: a kihagyás → „dev-teszt nélkül”), `ale-spec-directory-structure.md` (`:51`, `:149`, `:152`,
+  `:174`, `:176`, a fa, `:397`). **A mérés a listán túl** egy oldalt talált: a `lightweight-flow.md`
+  (hu `:157`, en `:156`) „a sor a deploy naplójába kerül” — átírva a riport nevére. A meta-prompt: a
+  `list24.1` összefoglaló bekezdése, és a `pr-round.py`, `validate-gate-check.py`, `run-tests.py`,
+  `report-gate-check.py`, `failed-validation.py`, `phase-close.py`, `doc_parsers.py` sora. `E12`:
+  `grep -rniE 'deploy-log|deploy napló|deploy naplój|deploy-napló|deploy log\b' prompts docs README.md
+  README-HU.md ale-spec-directory-structure.md` → nincs találat. `E6`: paritás (default, `--strict`),
+  doksi-fa, termék szövege zöld; T0 zöld; a referencia-jegyzék elfogadva (a `.alespec-docs/` tíz oldala).
 
 ## 8. Végrehajtási utasítás
 

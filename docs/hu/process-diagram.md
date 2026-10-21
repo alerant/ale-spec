@@ -167,6 +167,8 @@ flowchart TD
     P09_Loop -- "zöld → újra deploy + dev-teszt" --> Merge
     P09_Loop -. "kimerült / nem javítható → léptetés vissza,<br/>failed-validation-NN.md (dev-test/)" .-> P07_Stop
     Merge -. "környezeti hiba (előfeltétel, elérhetetlen cél) → nincs hurok,<br/>léptetés vissza, failed-validation-NN.md (dev-test/)" .-> P07_Stop
+    Merge -. "környezeti hiba után, a 09 újrafuttatásakor (okkal)" .-> P09_Skip["a dev-teszt kihagyása<br/>→ merge-megerősítés „dev-teszt nélkül”"]
+    P09_Skip --> End
     MergePR -. "megáll / emberre vár → failed-validation-NN.md (pr-validate/)" .-> P07_Stop
     Merge --> End([Ciklus befejezve])
     MergePR --> End

@@ -167,6 +167,8 @@ flowchart TD
     P09_Loop -- "green → deploy + dev-test again" --> Merge
     P09_Loop -. "exhausted / cannot be fixed → bump restored,<br/>failed-validation-NN.md (dev-test/)" .-> P07_Stop
     Merge -. "environment error (prerequisite, unreachable target) → no loop,<br/>bump restored, failed-validation-NN.md (dev-test/)" .-> P07_Stop
+    Merge -. "after an environment error, on a re-run of 09 (with a reason)" .-> P09_Skip["skipping the dev test<br/>→ merge confirmation “without a dev test”"]
+    P09_Skip --> End
     MergePR -. "stops / waits for a human → failed-validation-NN.md (pr-validate/)" .-> P07_Stop
     Merge --> End([Cycle finished])
     MergePR --> End
