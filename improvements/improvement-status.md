@@ -44,7 +44,7 @@
 | [`list23.8`](improvement-cycles/improve-list23.8.md) | `list23.8` — a PR megnyitása: egyetlen CI-futás, és centralizált úton nincs helyi `/as-merge` | `Master merge kész` (2026-10-19) | `improve-list23.8` | 2026-10-16 | 2026-10-19 `12d848e` | — | egy push a PR-nyitáskor, a `09a` farka az SDD mode szerint; release nélkül |
 | [`list23.9`](improvement-cycles/improve-list23.9.md) | `list23.9` — a kódreview és a ciklusvég „kódváltozása”: a keret fájljai és a javító hurok nyoma nem az | `Master merge kész` (2026-10-19) | `improve-list23.9` | 2026-10-19 | 2026-10-19 `6a06ea2` | — | a review és a ciklusvég a keret fájljai és a javító hurok nyoma nélkül mér; az issue #11 lezárva |
 | [`list24`](improvement-cycles/improve-list24.md) | `list24` — A keret tesztje: egyetlen olcsó, claude-os végigfutás a platform-mátrix helyett | `Master merge kész` (2026-10-20) | `improve-list24` | 2026-10-13 | 2026-10-20 `7b12ac5` | — | a `main`-be olvasztva, kiadás nélkül (a Felhasználó döntése) |
-| [`list24.1`](improvement-cycles/improve-list24.1.md) | `list24.1` — A ciklusvég megállási oka (az ujjlenyomat nélküli kör) és a dev-teszt riportja | `Master merge kész` (2026-10-21) | `improve-list24.1` | 2026-10-21 | — | — | beolvasztva a `main`-be; release nélkül |
+| [`list24.1`](improvement-cycles/improve-list24.1.md) | `list24.1` — A ciklusvég megállási oka (az ujjlenyomat nélküli kör) és a dev-teszt riportja | `Master merge kész` (2026-10-21) | `improve-list24.1` | 2026-10-20 | 2026-10-21 `46de56a` | — | beolvasztva a `main`-be; release nélkül |
 
 ## spec-kit átvétel
 

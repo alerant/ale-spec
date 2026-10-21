@@ -30,5 +30,5 @@
 ## D. Beolvasztás
 
 - [x] merge a `main`-be
-- [ ] `chore: improvement-status`
-- [ ] release-döntés
+- [x] `chore: improvement-status`
+- [x] release-döntés — most nincs release (a Felhasználó döntése, 2026-10-21)
