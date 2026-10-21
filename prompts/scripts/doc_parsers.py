@@ -1679,3 +1679,58 @@ def bound_error_line(err):
                   allowed=allowed, suggestion=err["suggestion"], cmd=err["command"])
     return ui("dp_bound_bad", v1=err["field"], v2=err["section"], line=err["line"], found=err["found"],
               allowed=allowed, cmd=err["command"])
+
+
+# ── a dev-teszt riportja (`test-report/dev-test/dev-test-report.md`) ─────────
+# A PR nélküli ciklusvég dev-tesztjének egyetlen, ember által olvasható riportja: egy fejléc (a
+# jelenlegi eredmény, a kísérletek száma, az utolsó frissítés) és kísérletenként egy
+# `## Kísérlet N — <időpont> — <eredmény>` blokk. A blokkot és a gépi részeket a `run-tests.py`
+# írja, a riport-kapu (`report-gate-check.py`) a legutolsó blokkot olvassa.
+DEV_TEST_REPORT = "dev-test-report.md"
+DEPLOY_SKIP_MARK = "<!-- deploy-skip -->"
+USER_SKIP_MARK = "<!-- user-skip -->"
+
+
+def dev_test_report_path(folder):
+    """A riport útja a `dev-test` mappában (egy `round-NN` alkönyvtárból is a mappáé)."""
+    folder = Path(folder)
+    if re.fullmatch(r"round-\d+", folder.name):
+        folder = folder.parent
+    return folder / DEV_TEST_REPORT
+
+
+def dev_test_attempts(text):
+    """A kísérlet-blokkok a fájl sorrendjében: [(sorszám, kezdet, vég, a fejléc sora)]."""
+    pat = re.compile(r"^## " + re.escape(ui("dtr_attempt_word")) + r" (\d+) — .*$", re.MULTILINE)
+    found = list(pat.finditer(text or ""))
+    return [(int(m.group(1)), m.start(), found[i + 1].start() if i + 1 < len(found) else len(text), m.group(0))
+            for i, m in enumerate(found)]
+
+
+def last_dev_test_attempt(text):
+    """A legutolsó kísérlet-blokk (sorszám, kezdet, vég, fejléc), vagy None."""
+    blocks = dev_test_attempts(text)
+    return blocks[-1] if blocks else None
+
+
+# ── a hibaleírás `Javasolt fázis` mezőjének besorolása ───────────────────────
+def fv_phase_kind(phase):
+    """A hibaleírás `Javasolt fázis` mezője → `06` · `08` · `quick-flow` · `drift` (a mező elején egy
+    `drift-NN` — javasolt drift) · `drift-limit` (a `drift` szó máshol: a drift-korlát, vagy a sablon
+    ki nem töltött „környezeti hiba vagy a drift-korlát” értéke) · `env` (`környezeti` /
+    `environment`) · `other`. A sorrend a döntés: egy közös hely a záró üzenetnek (`phase-close.py`)
+    és a dev-teszt kihagyásának feltételének (`failed-validation.py env-open`)."""
+    low = (phase or "").lower().strip().strip("`")
+    if re.match(r"^`?0?6\b", low):
+        return "06"
+    if re.match(r"^`?0?8\b", low):
+        return "08"
+    if "quick-flow" in low or "tasks.md" in low:
+        return "quick-flow"
+    if re.match(r"^`?(?:spec-|plan-)?drift-\d{2}\b", low):
+        return "drift"
+    if "drift" in low:
+        return "drift-limit"
+    if re.search(r"környezeti|environment", low):
+        return "env"
+    return "other"

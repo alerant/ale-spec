@@ -1054,7 +1054,8 @@ def _fr_code_after(ctx):
     problems = []
     r = _fr(ctx, root)
     expect(r, 1, "STOP:", "/as-validate input: @specs/cycle-01-x", "/as-doc-sync input: @specs/cycle-01-x",
-           "/as-merge-deploy-test input: @specs/cycle-01-x", problems=problems, label="kód a 08 után")
+           "/as-merge-deploy-test input: @specs/cycle-01-x", "ujjlenyomat nélkül készült", "kód változott",
+           "egyszer újra kell validálni", "számol ujjlenyomatot", problems=problems, label="kód a 08 után")
     if "/as-synchronize-cycle" in r.stdout:
         problems.append("kód a 08 után: a kimenet a szinkront is kéri")
     shutil.rmtree(root)
@@ -1062,7 +1063,9 @@ def _fr_code_after(ctx):
     (root / "docs-generated").mkdir()
     (root / "docs-generated" / "x.md").write_text("# x\n", encoding="utf-8")
     _fr_commit(root, "src/b.py", "B = 1\n", "cycle-01: 08-doc-sync")
-    expect(_fr(ctx, root), 1, "src/b.py", "/as-validate input:", problems=problems, label="kód a 08 commitjában")
+    expect(_fr(ctx, root), 1, "src/b.py", "/as-validate input:", "a doc-sync saját fájljain kívül",
+           "ujjlenyomat nélkül készült", "nem igazolhatók", "számol ujjlenyomatot",
+           problems=problems, label="kód a 08 commitjában")
     return done(ctx, problems)
 
 
@@ -1232,7 +1235,12 @@ def _fl_fresh(ctx):
     data.pop("code_tree")
     _fr_commit(root, results.relative_to(root).as_posix(), json.dumps(data), "régi results.json")
     _fl_doc_sync(root)
-    expect(_fr(ctx, root), 1, "dirty: true", problems=problems, label="ujjlenyomat nélkül")
+    r = _fr(ctx, root)
+    expect(r, 1, "STOP:", "ujjlenyomat nélkül készült", "dirty: true", "egyszer újra kell validálni",
+           "számol ujjlenyomatot", "/as-validate input: @specs/cycle-01-x", problems=problems,
+           label="ujjlenyomat nélkül")
+    if "nem tiszta munkafán futott (dirty: true, " in (r.stdout or ""):
+        problems.append("ujjlenyomat nélkül: a régi ok-szöveg áll a kimenetben")
     return done(ctx, problems)
 
 
@@ -1251,7 +1259,38 @@ def _fl_skip(ctx):
     data = json.loads(results.read_text(encoding="utf-8"))
     data.pop("code_fingerprint")
     _fr_commit(root, results.relative_to(root).as_posix(), json.dumps(data), "régi results.json")
-    expect(skip(), 1, "dirty: true", problems=problems, label="ujjlenyomat nélkül")
+    r = skip()
+    expect(r, 1, "RUN:", "ujjlenyomat nélkül készült", "dirty: true", "egyszer újra kell validálni",
+           "számol ujjlenyomatot", problems=problems, label="ujjlenyomat nélkül")
+    if "nem tiszta munkafán futott (dirty: true, " in (r.stdout or ""):
+        problems.append("ujjlenyomat nélkül: a régi ok-szöveg áll a kimenetben")
+    return done(ctx, problems)
+
+
+def _nf_reason(ctx):
+    """Az ujjlenyomat nélküli kör megállási oka: a `skip` a kör óta változott kódra az új okot és a
+    mostani telepítés „számol” sorát adja; ha a mostani telepítés sem számol (a munkafában egy
+    commit nélküli, beágyazott git-tároló — a `worktree_fingerprint()` ilyenkor nem számol), a
+    `fresh` és a `skip` a jelentés parancsát adja."""
+    problems = []
+    root = _fr_repo(ctx, doc_sync=False)
+    skip = lambda: script(ctx, "pr-round.py", "skip", FR_CYCLE, "--base", "main", cwd=root)  # noqa: E731
+    _fr_commit(root, "src/a.py", "A = 7\n", "kézi javítás")
+    expect(skip(), 1, "RUN:", "ujjlenyomat nélkül készült", "kód változott", "egyszer újra kell validálni",
+           "számol ujjlenyomatot", problems=problems, label="skip, kódváltozás")
+    shutil.rmtree(root)
+    root = _fr_repo(ctx)
+    results = root / FR_CYCLE / "test-report" / "validate" / "round-01" / "results.json"
+    data = json.loads(results.read_text(encoding="utf-8"))
+    data["dirty"] = True
+    _fr_commit(root, results.relative_to(root).as_posix(), json.dumps(data), "dirty kör")
+    (root / "vendor" / "sub").mkdir(parents=True)
+    git(root / "vendor" / "sub", "init", "-q")
+    if _ff_module().worktree_fingerprint(root, revs=("HEAD",))[0] is not None:
+        problems.append("a beágyazott, commit nélküli tároló mellett is számol az ujjlenyomat")
+    for label, r in (("fresh, nem számol", _fr(ctx, root)), ("skip, nem számol", skip())):
+        expect(r, 1, "ujjlenyomat nélkül készült", "sem számol ujjlenyomatot", "/as-report-alespec-issue",
+               problems=problems, label=label)
     return done(ctx, problems)
 
 
@@ -1354,6 +1393,42 @@ def _vg_revalidate(ctx):
     return done(ctx, problems)
 
 
+def _vg_no_fingerprint(ctx):
+    """A `07` belépője (`--stage start --folder validate`): ujjlenyomat nélküli utolsó zöld teljes kör
+    mellett egy nem megállító sor (`exit 0`); ujjlenyomatos körnél és `--folder dev-test` mellett
+    nincs sor; `Kész` `tasks.md` és ujjlenyomat nélküli, `dirty: true` kör mellett pontosan egy sor."""
+    word = "ujjlenyomat nélkül készült"
+    tasks = "# Taskok\n\n**Státusz:** {}\n\n- [x] T001 kész\n"
+    spec = "# Spec\n\n**Státusz:** Kész\n\n- [x] DoD-01 — kész\n"
+    problems = []
+    root = _fr_repo(ctx)
+    (root / FR_CYCLE / "spec.md").write_text(spec, encoding="utf-8")
+    _fr_commit(root, f"{FR_CYCLE}/tasks.md", tasks.format("Validálásra kész"), "cycle-01: tasks")
+    r = _vg_start(ctx, root)
+    expect(r, 0, word, "számol ujjlenyomatot", problems=problems, label="ujjlenyomat nélküli kör")
+    r = script(ctx, "validate-gate-check.py", FR_CYCLE, "--stage", "start", "--folder", "dev-test",
+               "--conventions", "conventions.md", cwd=root)
+    if word in (r.stdout or ""):
+        problems.append("--folder dev-test: a sor megjelent")
+    results = root / FR_CYCLE / "test-report" / "validate" / "round-01" / "results.json"
+    data = json.loads(results.read_text(encoding="utf-8"))
+    data["dirty"] = True
+    _fr_commit(root, results.relative_to(root).as_posix(), json.dumps(data), "dirty kör")
+    _fr_commit(root, f"{FR_CYCLE}/tasks.md", tasks.format("Kész"), "cycle-01: tasks kész")
+    r = _vg_start(ctx, root)
+    expect(r, 0, "újra-validálása elfogadva", word, problems=problems, label="Kész, ujjlenyomat nélkül")
+    if (r.stdout or "").count(word) != 1:
+        problems.append(f"Kész, ujjlenyomat nélkül: a sor {(r.stdout or '').count(word)}× áll, nem egyszer")
+    shutil.rmtree(root)
+    root = _fl_repo(ctx)
+    (root / FR_CYCLE / "spec.md").write_text(spec, encoding="utf-8")
+    _fr_commit(root, f"{FR_CYCLE}/tasks.md", tasks.format("Validálásra kész"), "cycle-01: tasks")
+    r = _vg_start(ctx, root)
+    if word in (r.stdout or ""):
+        problems.append("ujjlenyomatos kör: a sor megjelent")
+    return done(ctx, problems)
+
+
 def _pcl_sync_validated(ctx):
     """A szinkron átadása egy validált ciklusnál (a `validate/` zöld teljes kör): teljes flow-ban
     az `/as-validate`, quick-flow-ban az `/as-validate-quick-flow` — nem az `/as-analyze`."""
@@ -1449,6 +1524,278 @@ def _dt_phase(ctx):
     r = script(ctx, "run-tests.py", "--table-source", "conventions", "--phase", "dev-test", "--only", "e2e-remote",
                "--round-dir", "out", "--dry-run", cwd=root)
     expect(r, 0, "e2e-remote", problems=problems, label="remote kategória")
+    return done(ctx, problems)
+
+
+# ── a dev-teszt riportja (`dev-test-report.md`) ──────────────────────────────
+
+DTR_DIR = "specs/cycle-01-x/test-report/dev-test"
+
+
+def _dtr_project(ctx, code=1, out="4 passed, 1 failed"):
+    """`ready` deploy, a projekt-táblában egy távoli `dev-test` sor, amely a `t.py`-t futtatja (a
+    kimenete a darabszám, a kilépő kódja a bukás); a visszaállító parancs egy zöld script."""
+    table = "| e2e-remote | nehéz | — | `python3 t.py` | — | text | — | remote (dev01) | dev-test |\n"
+    root = project(ctx, _dt_conv(table), vcs=False, cycle="cycle-01-x")
+    _dtr_tests(root, code, out)
+    (root / "rollback.sh").write_text("#!/bin/sh\necho visszaallitva\n", encoding="utf-8")
+    (root / "rollback.sh").chmod(0o755)
+    return root
+
+
+def _dtr_tests(root, code, out):
+    (root / "t.py").write_text(f"print({out!r})\nraise SystemExit({code})\n", encoding="utf-8")
+
+
+def _dtr_run(ctx, root, *extra):
+    return script(ctx, "run-tests.py", "--table-source", "conventions", "--conventions", "conventions.md",
+                  "--phase", "dev-test", "--round-dir", DTR_DIR, *extra, cwd=root)
+
+
+def _dtr_attempt(ctx, root):
+    return script(ctx, "run-tests.py", "--conventions", "conventions.md", "--dev-test-attempt", DTR_DIR, cwd=root)
+
+
+def _dtr_text(root):
+    path = root / DTR_DIR / "dev-test-report.md"
+    return path.read_text(encoding="utf-8") if path.is_file() else ""
+
+
+def _dtr_blocks(text):
+    return re.split(r"(?m)^(?=## Kísérlet )", text)[1:]
+
+
+def _dtr_attempts(ctx):
+    """A dev-teszt riportja: blokk nélkül a `--phase dev-test`, a `--deploy-skip` és a
+    `--deploy-failure` `exit 2` a kapcsoló nevével; a `--dev-test-attempt` után a bukott dev-teszt
+    (4 passed / 1 failed) a Dev-teszt szakaszban, a bukott tétellel, a fejléc `FAIL`; a
+    `--deploy-failure` a Visszaállítás sorát írja; a második kísérlet új blokk, az első bájtra
+    változatlan, a fejléc `PASS`, a kísérletek száma 2; egy health-check-bukás (a dev-teszt nem fut)
+    után a `--deploy-failure` a harmadik blokkba ír, a fejléc `FAIL`."""
+    problems = []
+    root = _dtr_project(ctx)
+    for label, r in (("--phase dev-test", _dtr_run(ctx, root)),
+                     ("--deploy-skip", script(ctx, "run-tests.py", "--conventions", "conventions.md", "--deploy-skip",
+                                              "ok", "--deploy-dir", DTR_DIR, cwd=root)),
+                     ("--deploy-failure", script(ctx, "run-tests.py", "--conventions", "conventions.md",
+                                                 "--deploy-failure", DTR_DIR, cwd=root))):
+        expect(r, 2, label, "--dev-test-attempt", problems=problems, label=f"blokk nélkül: {label}")
+    expect(_dtr_attempt(ctx, root), 0, "Kísérlet 1", problems=problems, label="az első kísérlet")
+    expect(_dtr_run(ctx, root), 1, problems=problems, label="bukott dev-teszt")
+    text = _dtr_text(root)
+    for needle in ("# Dev-teszt riport — cycle-01-x", "**Eredmény:** `FAIL`", "**Kísérletek:** 1",
+                   "## Kísérlet 1 — ", " — FAIL", "### Dev-teszt", "`e2e-remote` (remote (dev01)) — 4 passed / 1 failed",
+                   "Kilépő kód: `1`", "[`results.json`](results.json)"):
+        if needle not in text:
+            problems.append(f"bukott dev-teszt: hiányzik a riportból: {needle!r}")
+    r = script(ctx, "run-tests.py", "--conventions", "conventions.md", "--deploy-failure", DTR_DIR, cwd=root)
+    expect(r, 0, problems=problems, label="a visszaállítás")
+    text = _dtr_text(root)
+    if "### Visszaállítás" not in text or "[`rollback.log`](rollback.log)" not in text:
+        problems.append("a --deploy-failure után nincs Visszaállítás sor")
+    first = _dtr_blocks(text)[0]
+    _dtr_tests(root, 0, "5 passed")
+    expect(_dtr_attempt(ctx, root), 0, "Kísérlet 2", problems=problems, label="a második kísérlet")
+    expect(_dtr_run(ctx, root), 0, problems=problems, label="zöld dev-teszt")
+    text = _dtr_text(root)
+    blocks = _dtr_blocks(text)
+    if len(blocks) != 2 or blocks[0].rstrip("\n") != first.rstrip("\n"):
+        problems.append("a második kísérlet után az első blokk megváltozott (vagy nincs két blokk)")
+    if "**Eredmény:** `PASS`" not in text or "**Kísérletek:** 2" not in text or "5 passed / 0 failed" not in blocks[-1]:
+        problems.append("a második kísérlet: a fejléc nem PASS / 2, vagy a szakasz nem a zöld futásé")
+    expect(_dtr_attempt(ctx, root), 0, "Kísérlet 3", problems=problems, label="a harmadik kísérlet")
+    expect(script(ctx, "run-tests.py", "--conventions", "conventions.md", "--deploy-failure", DTR_DIR, cwd=root), 0,
+           problems=problems, label="health-check-bukás")
+    text = _dtr_text(root)
+    blocks = _dtr_blocks(text)
+    if "**Eredmény:** `FAIL`" not in text or "### Visszaállítás" not in blocks[-1] or not blocks[-1].split("\n")[0].endswith("FAIL"):
+        problems.append("health-check-bukás: a fejléc nem FAIL, vagy a harmadik blokkban nincs Visszaállítás")
+    return done(ctx, problems)
+
+
+def _dtr_exit_codes(ctx):
+    """A Dev-teszt szakasz a nem futó dev-tesztre: `exit 3` (lokális kategória) → a kilépő kód és a
+    hiba sora, darabszám nélkül; a helyben javított újrafutás ugyanabba a blokkba írja a szakaszt,
+    felülírva a hibasort; a quick-flow `Dev-teszt kategóriák: nincs — <indok>` mezője mellett
+    (`--only` nélkül) „nincs mit futtatni” — a projekt-tábla állandó `dev-test` sora sem fut —, egy
+    sor a terv okával, a fejléc `kihagyva`."""
+    problems = []
+    root = _dtr_project(ctx, 0, "3 passed")
+    conv = root / "conventions.md"
+    good = conv.read_text(encoding="utf-8")
+    conv.write_text(good.replace("| remote (dev01) | dev-test |", "| lokális | dev-test |"), encoding="utf-8")
+    _dtr_attempt(ctx, root)
+    expect(_dtr_run(ctx, root), 3, problems=problems, label="lokális kategória")
+    text = _dtr_text(root)
+    if "Kilépő kód: `3` — " not in text or "passed /" in text:
+        problems.append("exit 3: a szakaszban nincs kilépő kód és hibasor, vagy darabszám áll benne")
+    conv.write_text(good, encoding="utf-8")
+    expect(_dtr_run(ctx, root), 0, problems=problems, label="a javítás utáni újrafutás")
+    blocks = _dtr_blocks(_dtr_text(root))
+    if len(blocks) != 1 or blocks[0].count("### Dev-teszt") != 1 or "Kilépő kód: `3`" in blocks[0]:
+        problems.append("az újrafutás nem ugyanabba a blokkba írt, vagy a hibasor megmaradt")
+    shutil.rmtree(root)
+    root = project(ctx, _dt_conv(_dt_row("unit", "lokális", "validate")
+                                 + "| e2e-remote | nehéz | — | `python3 -c \"raise SystemExit(1)\"` | — | text | — "
+                                   "| remote (dev01) | dev-test |\n"), vcs=False, cycle="cycle-01-x")
+    (root / "specs" / "cycle-01-x" / "spec-plan.md").write_text(
+        "# Spec\n\n**Dev-teszt kategóriák:** nincs — a ciklus csak egy könyvtár\n", encoding="utf-8")
+    _dtr_attempt(ctx, root)
+    expect(_dtr_run(ctx, root), 0, problems=problems, label="nincs mit futtatni")
+    text = _dtr_text(root)
+    if "a ciklus csak egy könyvtár" not in text or "**Eredmény:** `kihagyva`" not in text:
+        problems.append("nincs mit futtatni: nincs a terv oka, vagy a fejléc nem kihagyva")
+    return done(ctx, problems)
+
+
+def _dtr_deploy_skip_gate(ctx):
+    """A deploy kihagyása: a `--deploy-skip` sora a legutolsó kísérlet-blokkba kerül; a riport-kapu
+    (`--report-subdir test-report/dev-test`) a kihagyást felismeri; egy mellette álló régi
+    `deploy-log.md` (benne egy kihagyás-jelölő ok nélkül) nem bukat, és nem olvasódik."""
+    problems = []
+    root = _rg_project(ctx)
+    _rg_round(root, "dev-test", {"rest-e2e-remote": "PASS", "unit": "NOT_RUN"},
+              {"e2e-report.html": "<html>dev 1</html>",
+               "deploy-log.md": "# régi\n\n| x | y <!-- deploy-skip --> |\n"})
+    r = _rg(ctx, root, "dev-test")
+    expect(r, 0, problems=problems, label="csak a régi fájl")
+    if "a deploy kimaradt" in (r.stdout or ""):
+        problems.append("a kapu a régi fájlból olvasta a kihagyást")
+    _dtr_attempt(ctx, root)
+    r = script(ctx, "run-tests.py", "--conventions", "conventions.md", "--deploy-skip", "a ciklus maga telepít",
+               "--deploy-dir", DTR_DIR, cwd=root)
+    expect(r, 0, problems=problems, label="--deploy-skip")
+    blocks = _dtr_blocks(_dtr_text(root))
+    if not blocks or "<!-- deploy-skip -->" not in blocks[-1] or "a ciklus maga telepít" not in blocks[-1]:
+        problems.append("a kihagyás sora nincs a legutolsó blokkban")
+    expect(_rg(ctx, root, "dev-test"), 0, "a deploy kimaradt (dev-test-report.md", problems=problems,
+           label="a kapu a kihagyással")
+    return done(ctx, problems)
+
+
+FV_DESC = ("# Sikertelen validálás {n:02d} — cycle-01-x\n\n**Státusz:** {status}\n**Ellenőrzés:** a dev-teszt\n"
+           "**Javasolt fázis:** {phase}\n**Kiváltó ok:** `ellenőrzött` — {cause}\n\n## Mi bukott\n\nx\n")
+FV_TEMPLATE_PHASE = "nincs — környezeti hiba vagy a drift-korlát, ember dönt"
+
+
+def _fv_write(root, n, phase, status="Nyitott", cause="a Keycloak nem érhető el"):
+    d = root / DTR_DIR
+    d.mkdir(parents=True, exist_ok=True)
+    path = d / f"failed-validation-{n:02d}.md"
+    path.write_text(FV_DESC.format(n=n, status=status, phase=phase, cause=cause), encoding="utf-8")
+    return path
+
+
+def _fv_env_open(ctx):
+    """`failed-validation.py env-open`: a legmagasabb sorszámú, nyitott, környezeti hibát mondó leírás
+    → `exit 0` az útvonallal és a `Kiváltó ok` sorával (magyarul és angolul is); kódhibás, lezárt,
+    hiányzó, `nincs — drift-korlát`, a sablon ki nem töltött értéke, és a környezeti után egy újabb
+    kódhibás leírás → `exit 1`."""
+    problems = []
+    cases = (
+        ("környezeti", [("nincs — környezeti hiba", "Nyitott")], 0),
+        ("angol", [("none — environment error", "Nyitott")], 0),
+        ("kódhiba", [("`06`", "Nyitott")], 1),
+        ("lezárt", [("nincs — környezeti hiba", "Lezárva")], 1),
+        ("nincs leírás", [], 1),
+        ("drift-korlát", [("nincs — drift-korlát", "Nyitott")], 1),
+        ("a sablon értéke", [(FV_TEMPLATE_PHASE, "Nyitott")], 1),
+        ("környezeti, utána kódhiba", [("nincs — környezeti hiba", "Nyitott"), ("`06`", "Nyitott")], 1),
+    )
+    for label, descs, code in cases:
+        if (ctx.workdir / "proj").exists():
+            shutil.rmtree(ctx.workdir / "proj")
+        root = project(ctx, conventions(), vcs=False, cycle="cycle-01-x")
+        (root / DTR_DIR).mkdir(parents=True, exist_ok=True)
+        for i, (phase, status) in enumerate(descs, 1):
+            _fv_write(root, i, phase, status)
+        r = script(ctx, "failed-validation.py", "env-open", "specs/cycle-01-x", "--folder", "dev-test", cwd=root)
+        needles = ("failed-validation-01.md", "Kiváltó ok:", "a Keycloak nem érhető el") if code == 0 else ("NINCS:",)
+        expect(r, code, *needles, problems=problems, label=label)
+    return done(ctx, problems)
+
+
+def _fv_close_user_skip(ctx):
+    """`failed-validation.py close --user-skip`: a lezáró sor a kihagyást és az okot mondja; az
+    újrafuttatás a lezárt leírást kihagyja (`exit 0`, a fájl változatlan); üres ok `exit 2`."""
+    problems = []
+    root = project(ctx, conventions(), vcs=False, cycle="cycle-01-x")
+    path = _fv_write(root, 1, "nincs — környezeti hiba")
+    close = lambda reason: script(ctx, "failed-validation.py", "close", "specs/cycle-01-x", "--folder", "dev-test",  # noqa: E731
+                                  "--timestamp", "2026-10-21 10:00", "--user-skip", reason, cwd=root)
+    expect(close(""), 2, problems=problems, label="üres ok")
+    expect(close("a Keycloak nem javítható időben"), 0, problems=problems, label="a kihagyás")
+    text = path.read_text(encoding="utf-8")
+    want = "**Lezárta:** a dev-teszt a Felhasználó döntésére kimaradt — a Keycloak nem javítható időben — 2026-10-21 10:00"
+    if "**Státusz:** Lezárva" not in text or want not in text:
+        problems.append("a lezáró sor nem a kihagyást és az okot mondja")
+    expect(close("a Keycloak nem javítható időben"), 0, problems=problems, label="újrafuttatás")
+    if path.read_text(encoding="utf-8") != text:
+        problems.append("az újrafuttatás a lezárt leírást megváltoztatta")
+    return done(ctx, problems)
+
+
+def _pcl_stop_kinds(ctx):
+    """`phase-close.py --phase 09 --result stop`: a parancs a hibaleírás `Javasolt fázis` mezőjéből, a
+    közös `doc_parsers.fv_phase_kind` sorrendjével — `06` → `/as-implement`, `08` → `/as-doc-sync`,
+    `drift-NN` és a drift-korlát → nincs parancs, környezeti hiba → a ciklusvég újra; a sablon ki nem
+    töltött („környezeti hiba vagy a drift-korlát”) értéke nem környezeti."""
+    problems = []
+    root = project(ctx, conventions(), vcs=False, cycle="cycle-01-x")
+    want = (("`06`", "/as-implement input:", None), ("`08`", "/as-doc-sync input:", None),
+            ("`drift-02`", "Nincs folytató parancs", "/as-merge-deploy-test"),
+            ("nincs — drift-korlát", None, "/as-merge-deploy-test"),
+            ("nincs — környezeti hiba", "/as-merge-deploy-test", None),
+            (FV_TEMPLATE_PHASE, None, "/as-merge-deploy-test"))
+    for i, (phase, has, lacks) in enumerate(want, 1):
+        path = _fv_write(root, i, phase)
+        r = script(ctx, "phase-close.py", "--phase", "09", "--result", "stop", "--cycle", "specs/cycle-01-x",
+                   "--failure-description", path.relative_to(root).as_posix(), cwd=root)
+        out = (r.stdout or "") + (r.stderr or "")
+        if r.returncode != 0 or (has and has not in out) or (lacks and lacks in out):
+            problems.append(f"{phase}: rc={r.returncode}, várt: {has or '—'}, tiltott: {lacks or '—'} — {out[-300:]}")
+    return done(ctx, problems)
+
+
+def _dtr_user_skip(ctx):
+    """`run-tests.py --dev-test-attempt … --user-skip "<ok>"`: a feltétel (nyitott, környezeti
+    hibaleírás) nélkül és üres okkal `exit 2`, a riport nem változik; a feltétel mellett új blokk a
+    kihagyás sorával és a `<!-- user-skip -->` jelölővel, a fejléc `kihagyva — <ok>`, a
+    `DEPLOY_LAST_SUCCESS` nem íródik; a riport-kapu a jelölős blokknál a dev-teszt artefaktumait nem
+    kéri (az okot kiírja), a hibaleírás nélkül bukik; jelölő nélküli legutolsó blokknál a mai útja."""
+    problems = []
+    root = _dtr_project(ctx)
+    skip = lambda reason: script(ctx, "run-tests.py", "--conventions", "conventions.md", "--dev-test-attempt",  # noqa: E731
+                                 DTR_DIR, "--user-skip", reason, cwd=root)
+    gate = lambda: script(ctx, "report-gate-check.py", "conventions.md", "specs/cycle-01-x",  # noqa: E731
+                          "--report-subdir", "test-report/dev-test", cwd=root)
+    expect(skip("a Keycloak nem javítható időben"), 2, "env-open", problems=problems, label="hibaleírás nélkül")
+    _fv_write(root, 1, "`06`")
+    expect(skip("a Keycloak nem javítható időben"), 2, problems=problems, label="kódhiba mellett")
+    if (root / DTR_DIR / "dev-test-report.md").exists():
+        problems.append("a feltétel nélküli --user-skip riportot írt")
+    _fv_write(root, 2, "nincs — környezeti hiba")
+    expect(skip("  "), 2, problems=problems, label="üres ok")
+    no_gate = gate()
+    expect(skip("a Keycloak nem javítható időben"), 0, "Kísérlet 1", problems=problems, label="a kihagyás")
+    text = _dtr_text(root)
+    block = _dtr_blocks(text)[-1] if _dtr_blocks(text) else ""
+    for needle in ("<!-- user-skip -->", "[`failed-validation-02.md`](failed-validation-02.md)",
+                   "Kihagyás oka: a Keycloak nem javítható időben", "Kiváltó ok:"):
+        if needle not in block:
+            problems.append(f"a kihagyás blokkjából hiányzik: {needle!r}")
+    if "**Eredmény:** `kihagyva — a Keycloak nem javítható időben`" not in text:
+        problems.append("a fejléc nem `kihagyva — <ok>`")
+    if (root / ".alespec-env" / "deploy.env").exists():
+        problems.append("a --user-skip a DEPLOY_LAST_SUCCESS-t írta")
+    expect(gate(), 0, "a Felhasználó döntésére kimaradt", "a Keycloak nem javítható időben", problems=problems,
+           label="a kapu a kihagyással")
+    (root / DTR_DIR / "failed-validation-02.md").unlink()
+    expect(gate(), 1, "hibaleírás", problems=problems, label="a kapu a hibaleírás nélkül")
+    _dtr_attempt(ctx, root)
+    r = gate()
+    if "Felhasználó döntésére" in (r.stdout or "") or r.returncode != no_gate.returncode:
+        problems.append("jelölő nélküli legutolsó blokk: a kapu nem a mai útján ment")
     return done(ctx, problems)
 
 
@@ -4250,10 +4597,19 @@ CASES = [
     ("pr-round/skip-framework-files", _fr_skip_framework_files),
     ("pr-round/fresh-after-fix-loop", _fl_fresh),
     ("pr-round/skip-after-fix-loop", _fl_skip),
+    ("pr-round/no-fingerprint-reason", _nf_reason),
     ("run-tests/code-fingerprint", _rt_code_fingerprint),
     ("framework-files/ignored-excluded-dir", _ff_ignored_excluded_dir),
     ("run-tests/failed-round", _rt_failed_round),
     ("validate-gate-check/revalidate", _vg_revalidate),
+    ("validate-gate-check/no-fingerprint", _vg_no_fingerprint),
+    ("run-tests/dev-test-attempts", _dtr_attempts),
+    ("run-tests/dev-test-exit-codes", _dtr_exit_codes),
+    ("run-tests/dev-test-skip-gate", _dtr_deploy_skip_gate),
+    ("failed-validation/env-open", _fv_env_open),
+    ("failed-validation/close-user-skip", _fv_close_user_skip),
+    ("run-tests/dev-test-user-skip", _dtr_user_skip),
+    ("phase-close/stop-kinds", _pcl_stop_kinds),
     ("phase-close/synchronize-validated", _pcl_sync_validated),
     ("analyze-gate-check/dev-test-local", _dt_plan_gate),
     ("run-tests/dev-test-local-lint", _dt_lint),

@@ -85,7 +85,7 @@ specs/cycle-NN-<name>/test-report/
 │   │                           #   code-review.md, test-review.md, validate-task.md, check-log.md
 │   └── round-02/               # a 2. köré — az 1. körét sosem írja felül
 ├── pr-validate/                # ugyanez a PR körében (a CI futtatja); kihagyáskor csak skipped.md
-└── dev-test/                   # a dev-teszt (csak ready deploy mellett): riport, deploy-napló
+└── dev-test/                   # a dev-teszt (csak ready deploy mellett): riport, dev-teszt riport (`dev-test-report.md`)
     ├── diagnostics.log         # bukáskor: a Hiba-diagnosztika kimenete, a visszaállítás előtt
     └── rollback.log            # bukáskor: a visszaállító parancs kimenete
 ```

@@ -63,7 +63,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-from doc_parsers import pr_submission  # noqa: E402
+from doc_parsers import fv_phase_kind, pr_submission  # noqa: E402
 from lang_keys import commands, fld, lang, st, ui, doc  # noqa: E402
 
 LINKS_FILE = HERE / "phase-close-links.json"
@@ -273,19 +273,20 @@ def stop_next(c, desc_path, rerun):
         fail(ui("pcl_desc_field_missing", desc_path=desc_path, v1=fld('f_fv_phase')))
     low = phase.lower().strip("`")
     rel = cycle_rel(p)
-    if re.match(r"^`?0?6\b", low):
+    # a döntési sorrend a közös `doc_parsers.fv_phase_kind`-é (a dev-teszt kihagyásának feltétele is ezt hívja)
+    kind = fv_phase_kind(phase)
+    if kind == "06":
         return f"/as-implement input: @{rel}", "as-implement", None, {}
-    if re.match(r"^`?0?8\b", low):
+    if kind == "08":
         return f"/as-doc-sync input: @{rel}", "as-doc-sync", None, {}
-    if "quick-flow" in low or "tasks.md" in low:
+    if kind == "quick-flow":
         return f"/as-quick-flow input: @{rel}", "as-quick-flow", None, {}
     # a javasolt drift csak a mező ELEJÉN: a `nincs — … drift-01 elvetve` emberi döntés, nem javaslat
-    drift = drift_of(low) if re.match(r"^`?(?:spec-|plan-)?drift-\d{2}\b", low) else None
-    if drift:
-        return None, "failed-validation", "pc_no_command_drift", {"drift": drift, "cycle": c}
-    if "drift" in low:          # a drift-korlát: a spec-kérdés a felhasználóé
+    if kind == "drift":
+        return None, "failed-validation", "pc_no_command_drift", {"drift": drift_of(low), "cycle": c}
+    if kind == "drift-limit":   # a drift-korlát: a spec-kérdés a felhasználóé
         return None, "failed-validation", "pc_no_command_question", {"path": rel}
-    if re.search(r"környezeti|environment", low):
+    if kind == "env":
         # környezeti hiba: az elhárítása után az ellenőrzés újra
         return rerun, rerun.split()[0].lstrip("/") if rerun else "failed-validation", "pc_env", {}
     # minden más `nincs` (emberi döntés, nem javítható eset): a felhasználó dönt

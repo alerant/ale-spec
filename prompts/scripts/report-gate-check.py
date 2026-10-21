@@ -18,7 +18,7 @@ hurok minden körének megmaradjon a saját bizonyítéka:
   ├── pr-validate/round-01/ …         (ugyanez a PR körében — a `validate` fázis
   │                                    riport-kötelezettségével)
   ├── dev-test/                       (a PR nélküli ciklusvég dev-tesztje a deploy után:
-  │                                    results.json, a tesztriportok, a deploy naplója)
+  │                                    results.json, a tesztriportok, a dev-teszt riportja)
   ├── post-merge/                     (régi ciklusok merge előtti köre — legacy)
 
 A vizsgált mappát a hívó adja meg a `--report-subdir` kapcsolóval, pl.
@@ -506,21 +506,57 @@ def check_sandbox_evidence(report_dir):
 
 def check_deploy_skip(report_dir):
     """A `dev-test` mappa kihagyott deployja (a `09` 3/a harmadik választása, a
-    `run-tests.py --deploy-skip` sora a `deploy-log.md`-ben): a deploy naplója (`deploy.log`)
-    ilyenkor nem kell, de a kihagyás sora az okkal igen, és a dev-teszt bizonyítéka (a
-    táblázat sorai) ugyanúgy. Visszaad: (kihagyott-e, hibák)."""
-    log = report_dir / "deploy-log.md"
-    if report_dir.name != "dev-test" or not log.is_file():
+    `run-tests.py --deploy-skip` sora a `dev-test-report.md` legutolsó kísérlet-blokkjában): a
+    deploy kimenete (`deploy.log`) ilyenkor nem kell, de a kihagyás sora az okkal igen, és a
+    dev-teszt bizonyítéka (a táblázat sorai) ugyanúgy. A korábbi, régi nevű riport-fájl nem számít.
+    Visszaad: (kihagyott-e, hibák)."""
+    from doc_parsers import DEPLOY_SKIP_MARK, dev_test_report_path, last_dev_test_attempt
+    report = dev_test_report_path(report_dir)
+    if report_dir.name != "dev-test" or not report.is_file():
         return False, []
-    text = log.read_text(encoding="utf-8", errors="replace")
-    if "<!-- deploy-skip -->" not in text:
+    text = report.read_text(encoding="utf-8", errors="replace")
+    last = last_dev_test_attempt(text)
+    block = text[last[1]:last[2]] if last else ""
+    if DEPLOY_SKIP_MARK not in block:
         return False, []
     label = re.escape(ui("ds_skip_reason"))
     problems = []
-    if not re.search(label + r":\s*[^\s·|]", text):
+    if not re.search(label + r":\s*[^\s·|]", block):
         problems.append(("dev-test", "deploy-skip", ui("rg_c122", v1=ui('ds_skip_reason'))))
     print(ui("rg_deploy_skipped"))
     return True, problems
+
+
+def check_user_skip(report_dir):
+    """A dev-teszt kihagyása környezeti hiba után (a `09` 3/a negyedik választása, a
+    `run-tests.py --dev-test-attempt … --user-skip` blokkja): ha a `dev-test-report.md` legutolsó
+    kísérlet-blokkja `<!-- user-skip -->` jelölős, a dev-teszt artefaktumai nem kellenek, az ok és
+    a hibaleírás linkje igen. A jelölőre épít, nem a fejléc szövegére. → None (nem ez az ág), vagy a
+    kilépő kód (0 / 1)."""
+    from doc_parsers import USER_SKIP_MARK, dev_test_report_path, last_dev_test_attempt
+    report = dev_test_report_path(report_dir)
+    if report_dir.name != "dev-test" or not report.is_file():
+        return None
+    text = report.read_text(encoding="utf-8", errors="replace")
+    last = last_dev_test_attempt(text)
+    block = text[last[1]:last[2]] if last else ""
+    if USER_SKIP_MARK not in block:
+        return None
+    reason = re.search(re.escape(ui("ds_skip_reason")) + r":\s*([^·|\n]*[^\s·|])", block)
+    link = re.search(r"\]\((failed-validation-\d+\.md)\)", block)
+    print(ui("rg_user_skipped", reason=(reason.group(1).strip() if reason else "—")))
+    problems = []
+    if not reason:
+        problems.append(ui("rg_c122", v1=ui("ds_skip_reason")))
+    if not link or not (report_dir / link.group(1)).is_file():
+        problems.append(ui("rg_user_skip_no_link"))
+    if problems:
+        print(ui("rg_failed"))
+        for p_ in problems:
+            print(f"  ✗ dev-test (user-skip) → {p_}")
+        return 1
+    print(ui("rg_user_skip_ok"))
+    return 0
 
 
 def check_deploy_snapshot(report_dir, conventions_text):
@@ -587,6 +623,11 @@ def main():
     if not cycle.is_dir():
         print(ui("rg_no_cycle_dir", cycle=cycle), file=sys.stderr)
         return 2
+    # A dev-teszt kihagyása környezeti hiba után: a dev-teszt artefaktumai nem kellenek — a
+    # „nincs mit futtatni” `kihagyva` blokkra a mai szabály marad (ott nincs jelölő).
+    skip_code = check_user_skip(cycle / normalize_subdir(args.report_subdir, cycle)[0])
+    if skip_code is not None:
+        return skip_code
 
     # Az el nem döntött (`undecided`) teszt-riport: a kapu nem talál ki helyette értéket.
     from doc_parsers import stop_if_undecided
