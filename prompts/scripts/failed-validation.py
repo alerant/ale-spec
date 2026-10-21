@@ -31,6 +31,17 @@ Alparancsok:
         javítás után bukik) csak a kapu következő zöld futása zárja: alapból
         kimarad, a `--ds22` kapcsolóval pedig CSAK ezek záródnak.
 
+  close … --folder dev-test --user-skip "<ok>"
+        a dev-teszt kihagyása környezeti hiba után (a `09`): a lezáró sor „a dev-teszt a
+        Felhasználó döntésére kimaradt — <ok> — <időpont>”; a lezárt leírást kihagyja (az
+        újrafuttatás biztonságos, `exit 0`)
+  env-open <ciklus> [--folder dev-test]
+        felkínálható-e a dev-teszt kihagyása: a mappa LEGMAGASABB sorszámú leírása nem
+        `Lezárva`, és a `Javasolt fázis` mezője környezeti hibát mond (a `doc_parsers.fv_phase_kind`
+        szerint — a `phase-close.py` döntési sorrendjével: a `06`, a `08`, a quick-flow, a drift
+        és a drift-korlát előbb). `exit 0`: a leírás útvonala (`path: …`) és a `Kiváltó ok` sora;
+        `exit 1`: nem kínálható, az okkal
+
 A `<mappa>` = `validate` (alap) | `pr-validate` | `dev-test`.
 
 Kilépő kód: 0 = rendben · 1 = nincs mit tenni hibával (pl. sérült fejléc)
@@ -42,6 +53,7 @@ import sys
 from pathlib import Path
 
 from lang_keys import fld, load_keys, st, ui
+from doc_parsers import fv_phase_kind
 
 NAME_RE = re.compile(r"^failed-validation-(\d+)\.md$")
 
@@ -130,7 +142,39 @@ def is_ds22_born(text):
     return bool(m) and m.group(1).strip() == marker
 
 
+def env_open(cycle, folder="dev-test"):
+    """A dev-teszt kihagyásának feltétele: (a leírás útja, a `Kiváltó ok` sora, None), ha a mappa
+    legmagasabb sorszámú leírása nyitott, és a `Javasolt fázis` mezője környezeti hiba; különben
+    (None, None, az ok szövege)."""
+    items = descriptions(cycle, folder)
+    if not items:
+        return None, None, ui("fvd_env_open_none", folder=folder)
+    path = items[-1][1]
+    text = path.read_text(encoding="utf-8")
+    status = status_of(text) or ""
+    if status.lower().startswith(st("fv_closed").lower()):
+        return None, None, ui("fvd_env_open_closed", name=path.name)
+    phase = _field_value(text, "f_fv_phase") or ""
+    if fv_phase_kind(phase) != "env":
+        return None, None, ui("fvd_env_open_not_env", name=path.name, phase=phase or "—")
+    return path, _field_value(text, "f_fv_cause") or "—", None
+
+
+def cmd_env_open(args):
+    path, cause, why = env_open(args.cycle, args.folder)
+    if path is None:
+        print(why)
+        return 1
+    print(ui("fvd_env_open_yes", name=path.name))
+    print(f"path: {path.as_posix()}")
+    print(f"{fld('f_fv_cause')}: {cause}")
+    return 0
+
+
 def cmd_close(args):
+    if getattr(args, "user_skip", None) is not None and not args.user_skip.strip():
+        print(ui("fvd_user_skip_empty"), file=sys.stderr)
+        return 2
     closed_word = st("fv_closed")
     items = descriptions(args.cycle, args.folder)
     changed, bad = [], []
@@ -145,10 +189,13 @@ def cmd_close(args):
         if status.lower().startswith(closed_word.lower()):
             continue
         text = status_line_re().sub(f"**{fld('f_status')}:** {closed_word}", text, count=1)
-        # a dev-tesztnek nincsenek körei: a lezáró a mappa zöld futása
+        # a dev-tesztnek nincsenek körei: a lezáró a mappa zöld futása — vagy a Felhasználó kihagyása
         where = ("`ds22-gate-check.py`" if args.ds22 else
                  f"`test-report/{args.folder}/`" if args.folder == "dev-test" else
                  f"`test-report/{args.folder}/round-{int(args.round):02d}/`")
+        user_skip = (getattr(args, "user_skip", None) or "").strip()
+        if user_skip:
+            where = f"{ui('fvd_user_skip_closer')} — {user_skip}"
         stamp = f"**{fld('f_fv_closed_by')}:** {where} — {args.timestamp}"
         lines = text.split("\n")
         idx = next(i for i, l in enumerate(lines) if status_line_re().match(l))
@@ -262,10 +309,10 @@ def main():
     _force_utf8_output()
     ap = argparse.ArgumentParser(description=ui("fvd_h050"))
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name, func in (("next", cmd_next), ("list", cmd_list), ("close", cmd_close)):
+    for name, func in (("next", cmd_next), ("list", cmd_list), ("close", cmd_close), ("env-open", cmd_env_open)):
         sp = sub.add_parser(name)
         sp.add_argument("cycle", help=ui("fvd_h054"))
-        sp.add_argument("--folder", default="validate",
+        sp.add_argument("--folder", default="dev-test" if name == "env-open" else "validate",
                         help=ui("fvd_h055"))
         if name == "list":
             sp.add_argument("--status", default=None,
@@ -276,6 +323,8 @@ def main():
             sp.add_argument("--timestamp", required=True, help="YYYY-MM-DD HH:MM")
             sp.add_argument("--ds22", action="store_true",
                             help=ui("fvd_h058"))
+            sp.add_argument("--user-skip", default=None, metavar=ui("rt_h_reason"),
+                            help=ui("fvd_h_user_skip"))
         sp.set_defaults(func=func)
     sp = sub.add_parser("check", help=ui("fvd_h051"))
     sp.add_argument("file", help=ui("fvd_h052"))

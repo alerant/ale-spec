@@ -1,6 +1,6 @@
 # `list24.1` — A ciklusvég megállási oka (az ujjlenyomat nélküli kör) és a dev-teszt riportja
 
-> **Állapot:** `Végrehajtás alatt` (2026-10-21) — P1, P2 kész
+> **Állapot:** `Végrehajtás alatt` (2026-10-21) — P1–P3 kész
 > **Branch:** `improve-list24.1`
 >
 > **A cél** (a Felhasználó, 2026-10-20): *„a pr-round.py fresh/skip megállási üzenete ismerje fel az
@@ -535,6 +535,29 @@ Keret-teszt — típus: auto; terv: improvements/improvement-cycles/improve-list
   script, a `lang-keys.json` és a 09 / `07-validate` / `validate-quick-flow` szándékolt változása). A
   `tests/script-calls/baseline-*.txt` (a `script_calls.py` kézi eszköze, a tesztkészlet nem futtatja) a
   `list23.3` óta 210 sorral elavult — ebben a körben nem írtam újra.
+- 2026-10-21 — `P3` kész: a dev-teszt kihagyása környezeti hiba után. Közös felismerés:
+  `doc_parsers.fv_phase_kind` (`06` → `08` → quick-flow → `drift` → `drift-limit` → `env` → `other`, a
+  `phase-close.py` `stop_next` mai sorrendje); a `phase-close.py` ezt hívja (a viselkedése nem változott —
+  új T0: `phase-close/stop-kinds`, hat besorolás, a sablon ki nem töltött értéke nem környezeti). A
+  `failed-validation.py` új `env-open` alparancsa (a legmagasabb sorszámú leírás nyitott és környezeti →
+  `exit 0`, a `path:` és a `Kiváltó ok:` sorral; különben `exit 1` az okkal) és a `close --user-skip "<ok>"`
+  (a lezáró sor: „a dev-teszt a Felhasználó döntésére kimaradt — <ok> — <időpont>”; üres ok `exit 2`). A
+  `run-tests.py --dev-test-attempt … --user-skip "<ok>"` maga is méri az `env-open` feltételt (`exit 2`,
+  a riport nem változik), a blokk a kihagyás sorával és a `<!-- user-skip -->` jelölővel, a fejléc
+  `kihagyva — <ok>`; a `--user-skip` a `--dev-test-attempt` nélkül `exit 2`. A `report-gate-check.py`
+  `check_user_skip` a legutolsó blokk jelölőjére épít (a TR3-tábla előtt): az okot és a létező hibaleírás
+  linkjét kéri, az artefaktumokat nem; jelölő nélküli blokknál a mai út. A 09 (hu, en): a `:49` kivétele,
+  a `:104` és a kézi út bekezdése, a `:127` folytatási szabálya a 3. lépés előtt, a 3/a előfeltétel-bukása
+  (Q7), a negyedik választás az `env-open` feltétellel, a közös jóváhagyás kivétele, új *A dev-teszt
+  kihagyása környezeti hiba után* szakasz a (1)–(5) sorrenddel, a 4. lépés belépője és megerősítése, a
+  beolvasztó commit harmadik bekezdése; a `lang/{hu,en}/09-merge.md`: a negyedik választás, a „dev-teszt
+  nélkül” merge-kérdés, a záró üzenet, a megálló üzenet környezeti változata és a tartalék farok. (A
+  magyar merge-kérdésben „kihagytuk”, nem „kimaradt” — a nyelvi paritás a `drift_reason_missed` státusz
+  szavát látta volna benne.) T0: `failed-validation/env-open` (`E14`, nyolc eset), `failed-validation/
+  close-user-skip`, `run-tests/dev-test-user-skip` (`E15`, `E16`), `phase-close/stop-kinds`. `E17` a 09
+  szövegén grep-pel (hu, en). Ellenőrzések: paritás (default, `--strict`), doksi-fa, termék szövege zöld;
+  T0 zöld (167 + 144); a referencia-jegyzék elfogadva (a négy script, a `lang-keys.json` és a 09 szándékolt
+  változása).
 
 ## 8. Végrehajtási utasítás
 

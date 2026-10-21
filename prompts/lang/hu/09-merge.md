@@ -11,8 +11,11 @@
 <!-- ANCHOR:RD8-merge-megerosites -->
 > *"A validálás és a review tiszta (07), a doc-sync kapu zöld. Készen állok a merge-re a `<szolgáltató>` stratégia szerint (`feature/cycle-NN-<cycle-name>` → `<target branch>`). Végrehajthatom?"*
 
+_A dev-teszt kihagyásának ágán — ez a kérdés mindig elhangzik:_
+> *"A validálás és a review tiszta (07), a doc-sync kapu zöld. **A dev-tesztet kihagytuk** — a te döntésed, környezeti hiba után: `<az ok>`; a hibaleírás: `test-report/dev-test/failed-validation-NN.md`, kiváltó ok: `<a Kiváltó ok sora>`. A ciklus **dev-teszt nélkül** olvad be a `<szolgáltató>` stratégia szerint (`feature/cycle-NN-<cycle-name>` → `<target branch>`). Végrehajthatom?"*
+
 <!-- ANCHOR:zaro-uzenet -->
-> *"A validálás és a kódreview a 07-ben sikeres volt, a doc-sync kapu zöld, és a ciklust lezártam a `conventions.md` Merge stratégiája szerint (`<lokális beolvasztás: squash | merge commit | rebase — a Merge típusa szerint` / `PR létrehozva>`). A ciklus sikeresen lezárult, és a `<X.Y.Z>` verziót állította elő (`VERSION`). A fő ág-ellenőrzés (`pr-round.py fresh`): `<a kimenet OK-sora>`."*
+> *"A validálás és a kódreview a 07-ben sikeres volt, a doc-sync kapu zöld, és a ciklust lezártam a `conventions.md` Merge stratégiája szerint (`<lokális beolvasztás: squash | merge commit | rebase — a Merge típusa szerint` / `PR létrehozva>`). A ciklus sikeresen lezárult, és a `<X.Y.Z>` verziót állította elő (`VERSION`). A fő ág-ellenőrzés (`pr-round.py fresh`): `<a kimenet OK-sora>`. `<a dev-teszt kihagyásának ágán: „A dev-tesztet környezeti hiba miatt kihagytuk (<az ok>; test-report/dev-test/failed-validation-NN.md): a ciklus dev-teszt nélkül olvadt be.”>`"*
 
 Utána a `phase-close.py` kimenete, **szó szerint** — a következő lépést a script a roadmapból választja (van-e következő, még nyitott ciklus):
 
@@ -52,7 +55,7 @@ _Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben — a par
 <!-- ANCHOR:deploy-megerosites -->
 > *"A ciklus a `<X.Y.Z>` verzióval (`<commit>`) készen áll a teszt-környezetre. **Mit:** a `feature/cycle-NN-<cycle-name>` ág csúcsa, `<csomag / image>:<X.Y.Z>`. **Hova:** `<cél-környezet>`. **Parancs:** `<a build és deploy parancs szó szerint>`. **Ha a dev-teszt bukik:** a `<visszaállító parancs>` az előző verzióra állítja a környezetet, a léptetés visszaáll, a `main` érintetlen marad. Telepíthetem?"*
 >
-> *Választás: **telepítés** · **nem** (megállás, a `main` érintetlen) · **a deploy kimarad, a dev-teszt a futó példányon fut** (futó verzió: `<a lekérdezés eredménye>`). `<Ha a terv <field:f_self_deploys> mezője igen: „A terv szerint a ciklus maga telepít: <a mező szövege> — ezért a kihagyást ajánlom.”>`*
+> *Választás: **telepítés** · **nem** (megállás, a `main` érintetlen) · **a deploy kimarad, a dev-teszt a futó példányon fut** (futó verzió: `<a lekérdezés eredménye>`). `<Ha a terv <field:f_self_deploys> mezője igen: „A terv szerint a ciklus maga telepít: <a mező szövege> — ezért a kihagyást ajánlom.”>` `<Csak ha a failed-validation.py env-open exit 0: · **a dev-teszt kimarad, a ciklus dev-teszt nélkül olvad be** (kötelező okkal — a legutóbbi dev-teszt környezeti hiba miatt bukott: `failed-validation-NN.md`, kiváltó ok: <a Kiváltó ok sora>; az ajánlás a környezet javítása és a telepítés)>`*
 
 <!-- ANCHOR:dev-teszt-riport-sablon -->
 ```markdown
@@ -112,7 +115,7 @@ _A fejlécet és a `## Kísérlet` címsort a `--dev-test-attempt`, a **Dev-tesz
 
 <!-- ANCHOR:dev-teszt-bukas-uzenet -->
 > **[DEV-TESZT · bukott · `<a bukás oka egy szóval: deploy / health-check / teszt / riport-kapu>`]**
-> *"A dev-teszt megbukott, és <a javító hurok <N> javítási kísérlet után sem hozta zöldre / a hiba a hurokban nem javítható / környezeti hiba — a javító hurok nem indult>; a `main` érintetlen. A bizonyíték a `test-report/dev-test/` mappában van (a hurok köreivel együtt). A teszt-környezet <az előző verzióra állt vissza / a visszaállítás is bukott — a környezet a hibás `<X.Y.Z>` verzión áll, ezt kézzel kell rendezni>, a verzió-léptetés visszaállt. A teendőt egy hibaleírás rögzíti: `test-report/dev-test/failed-validation-NN.md` — a hiba valószínűleg a(z) <javasolt fázis> fázisban van, mert <indok>. <egy-két mondat arról, mit kell a fogadó fázisban figyelembe venni>. A folyamat onnan a szokásos úton tér vissza ide: … → 07 → 08 → `/as-merge-deploy-test`; a léptetés újraszámolódik, a deploy és a dev-teszt újra fut."*
+> *"A dev-teszt megbukott, és <a javító hurok <N> javítási kísérlet után sem hozta zöldre / a hiba a hurokban nem javítható / környezeti hiba — a javító hurok nem indult; ha a környezet nem javítható időben, a `/as-merge-deploy-test` újrafuttatásakor a dev-teszt okkal kihagyható, és a ciklus dev-teszt nélkül olvad be>; a `main` érintetlen. A bizonyíték a `test-report/dev-test/` mappában van (a hurok köreivel együtt). A teszt-környezet <az előző verzióra állt vissza / a visszaállítás is bukott — a környezet a hibás `<X.Y.Z>` verzión áll, ezt kézzel kell rendezni>, a verzió-léptetés visszaállt. A teendőt egy hibaleírás rögzíti: `test-report/dev-test/failed-validation-NN.md` — a hiba valószínűleg a(z) <javasolt fázis> fázisban van, mert <indok>. <egy-két mondat arról, mit kell a fogadó fázisban figyelembe venni>. A folyamat onnan a szokásos úton tér vissza ide: … → 07 → 08 → `/as-merge-deploy-test`; a léptetés újraszámolódik, a deploy és a dev-teszt újra fut."*
 
 Utána a `phase-close.py` kimenete, **szó szerint** — a parancsot a script a hibaleírás `<field:f_fv_phase>` mezőjéből választja:
 
@@ -128,7 +131,7 @@ _Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben:_
 > /as-implement input: @specs/cycle-NN-<cycle-name>/test-report/dev-test/failed-validation-NN.md
 > ```
 >
-> _A parancs a javasolt fázisé: kód, vagy a terv tartalmi hiánya → `/as-implement` (a terv hiányára driftet nyit) · quick-flow ciklusban (`spec-plan.md`, `tasks.md` vagy a kód) → `/as-quick-flow` · környezeti hiba → nincs fázis: a hiba elhárítása után `/as-merge-deploy-test input: @specs/cycle-NN-<cycle-name>`._
+> _A parancs a javasolt fázisé: kód, vagy a terv tartalmi hiánya → `/as-implement` (a terv hiányára driftet nyit) · quick-flow ciklusban (`spec-plan.md`, `tasks.md` vagy a kód) → `/as-quick-flow` · környezeti hiba → nincs fázis: a hiba elhárítása után `/as-merge-deploy-test input: @specs/cycle-NN-<cycle-name>` — ha a környezet nem javítható időben, ugyanez a parancs a dev-teszt kihagyását is felkínálja (okkal; a ciklus dev-teszt nélkül olvad be)._
 > **A válasz végén: kattintható link a hibaleírásra és a `dev-test-report.md`-re.**
 
 <!-- ANCHOR:zaro-uzenet-create-pr -->

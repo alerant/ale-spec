@@ -1711,3 +1711,26 @@ def last_dev_test_attempt(text):
     """A legutolsó kísérlet-blokk (sorszám, kezdet, vég, fejléc), vagy None."""
     blocks = dev_test_attempts(text)
     return blocks[-1] if blocks else None
+
+
+# ── a hibaleírás `Javasolt fázis` mezőjének besorolása ───────────────────────
+def fv_phase_kind(phase):
+    """A hibaleírás `Javasolt fázis` mezője → `06` · `08` · `quick-flow` · `drift` (a mező elején egy
+    `drift-NN` — javasolt drift) · `drift-limit` (a `drift` szó máshol: a drift-korlát, vagy a sablon
+    ki nem töltött „környezeti hiba vagy a drift-korlát” értéke) · `env` (`környezeti` /
+    `environment`) · `other`. A sorrend a döntés: egy közös hely a záró üzenetnek (`phase-close.py`)
+    és a dev-teszt kihagyásának feltételének (`failed-validation.py env-open`)."""
+    low = (phase or "").lower().strip().strip("`")
+    if re.match(r"^`?0?6\b", low):
+        return "06"
+    if re.match(r"^`?0?8\b", low):
+        return "08"
+    if "quick-flow" in low or "tasks.md" in low:
+        return "quick-flow"
+    if re.match(r"^`?(?:spec-|plan-)?drift-\d{2}\b", low):
+        return "drift"
+    if "drift" in low:
+        return "drift-limit"
+    if re.search(r"környezeti|environment", low):
+        return "env"
+    return "other"

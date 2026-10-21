@@ -19,7 +19,7 @@ scripts:
   - "scripts/version-bump.py — bumping VERSION before the deploy; --restore on failure"
   - "scripts/run-tests.py — the dev test from the machine table of the plan (--phase dev-test), in a quick-flow cycle from the project-level table"
   - "scripts/report-gate-check.py — the report artifacts of the dev test (TR3)"
-  - "scripts/failed-validation.py — the number and the closing of the dev-test failure description (--folder dev-test)"
+  - "scripts/failed-validation.py — the number and the closing of the dev-test failure description (--folder dev-test), and the condition of skipping the dev test (env-open)"
   - "scripts/pr-round.py — the main-branch check (fresh), the verdict of the fix loop of the dev test (verdict --folder dev-test) and the failure description of ds22 (describe)"
   - "scripts/ds22-gate-check.py — the gate of the generated documentation after a fix of the loop"
   - "scripts/notify.py — notification on failure"
@@ -46,7 +46,7 @@ This is **phase 9 of the process (0–9)**: 0-init · 1-cycles · 2-spec · 3-pl
 
 > **The code review is NOT in this phase (RV1).** The `as-reviewer` subagent and the self-healing review loop moved into the **`07-validate`** phase. By the time you get here the review is already clean — in this skill the *review* is the **human approval** (RD8), not one more agent run.
 
-> **🔴 Without a PR the cycle closes with the dev test — and there is no pre-merge test round.** This path is meant for a POC, an experimental or a single-developer project: the quality gate is the local `07` (the validation), and a second test round before the merge adds no new information. If `conventions.md` has a **deploy section** (`## <sec:cv_deploy>`), the cycle is deployed to the test environment **before** the merge, and the dev test runs there — from the merged and version-bumped cycle branch, so it measures exactly what lands. The merge comes only after a green dev test; on a failure `main` stays **untouched**. Without a deploy section the cycle is merged after the version bump. If a project wants more checks, the PR path is for it (`PR submission: yes`).
+> **🔴 Without a PR the cycle closes with the dev test — and there is no pre-merge test round.** This path is meant for a POC, an experimental or a single-developer project: the quality gate is the local `07` (the validation), and a second test round before the merge adds no new information. If `conventions.md` has a **deploy section** (`## <sec:cv_deploy>`), the cycle is deployed to the test environment **before** the merge, and the dev test runs there — from the merged and version-bumped cycle branch, so it measures exactly what lands. The merge comes only after a green dev test; on a failure `main` stays **untouched**. **The single exception:** if the dev test failed because of an environment error (the last, open failure description of the `dev-test/` folder states an environment error), and the environment cannot be fixed in time, on a re-run of the cycle end the user may skip the dev test with a reason — the cycle is then merged explicitly **without a dev test** (*Skipping the dev test after an environment error*, after 3/a). Without a deploy section the cycle is merged after the version bump. If a project wants more checks, the PR path is for it (`PR submission: yes`).
 
 ---
 
@@ -101,7 +101,7 @@ Closing the cycle takes **three steps, in a fixed order**:
 
 > **🔴 The order is not interchangeable.** The deploy and the dev test run **before** the merge, from the cycle branch. Done the other way round, at the moment of a failure the whole diff of the cycle would already sit on `main`, and carrying the fix back would be a **second** merge. This way, on a failure `main` stays **untouched**, the test environment goes back to the previous version, the fix goes on the cycle branch, and the merge happens once.
 
-**A failure of the dev test starts a fix loop** (on the pattern of the PR round): the validating skill (`/as-validate`, in a quick-flow cycle `/as-validate-quick-flow`) runs into the `test-report/dev-test/` folder, with its own fixing agents and shared counter — this skill itself starts no subagent. The manual way back (failure description → the receiving phase → `07` → `08` → here) comes only after the loop ran out, a non-fixable case or an environment error. For every other failing check (the gates of the doc-sync, the review, the merge) routing back stays.
+**A failure of the dev test starts a fix loop** (on the pattern of the PR round): the validating skill (`/as-validate`, in a quick-flow cycle `/as-validate-quick-flow`) runs into the `test-report/dev-test/` folder, with its own fixing agents and shared counter — this skill itself starts no subagent. The manual way back (failure description → the receiving phase → `07` → `08` → here) comes only after the loop ran out, a non-fixable case or an environment error; after an environment error skipping is also a possible way (on a re-run of the cycle end, by the user's decision — the failure description is then closed by the skip). For every other failing check (the gates of the doc-sync, the review, the merge) routing back stays.
 
 ---
 
@@ -124,7 +124,7 @@ The script takes the name of the main branch from the **<field:f_main_branch>** 
 
 **Do not bring in the main branch by hand** (`git rebase` / `git merge` onto the main branch), and do not get around the stop: bringing it in is the job of the synchronisation, measuring the brought-in code is the job of the validation — this skill only lets through a cycle validated green on today's main branch.
 
-**On a continuation steps 1 and 2 are skipped.** If the cycle folder holds a `version-bump.json`, the bump is already committed: you are running again after an interrupted cycle end (for example after the fix loop of the dev test). The check was green before the bump; the bump and the fixes of the loop are the cycle end's own changes, and the dev test measures them — go on with step 3. (The *Stop* restores the bump and deletes the trace: after the manual way the check runs again.)
+**On a continuation steps 1 and 2 are skipped.** If the cycle folder holds a `version-bump.json`, the bump is already committed: you are running again after an interrupted cycle end (for example after the fix loop of the dev test). The check was green before the bump; the bump and the fixes of the loop are the cycle end's own changes, and the dev test measures them — go on with step 3. (The *Stop* restores the bump and deletes the trace: after the manual way the check runs again.) **Continuing a skip of the dev test:** if `version-bump.json` stands, **and** the last attempt block of `test-report/dev-test/dev-test-report.md` carries the `<!-- user-skip -->` marker, the skip has already happened — step 3 is skipped (neither `--deploy-state` nor the prerequisite check of 3/a runs): you continue from the **missing steps** of the sequence of *Skipping the dev test after an environment error* — (2) `close --user-skip` (safe to re-run: it skips the closed description, `exit 0`), (3) the report gate, (4) the commit, if it is not there yet —, then (5) step 4. `env-open` may already return `exit 1` (the description is closed): that is no obstacle, the skip has happened.
 
 ## 2. Version bump — BEFORE the deploy
 
@@ -161,14 +161,46 @@ The fields of the deploy section: **<field:f_deploy_env>** (name and address) ·
 
 ### 3/a. Confirmation — before every deploy
 
-**First the prerequisite check** (only if <field:f_deploy_precheck> is filled in): run its command BEFORE the confirmation, and compare it with the expected result. A mismatch (not logged in, wrong namespace) → **STOP** with the output, and you do not ask for the confirmation: the deploy cannot even start, and a fast failure is cheaper than a half-done deploy.
+**First the prerequisite check** (only if <field:f_deploy_precheck> is filled in): run its command BEFORE the confirmation, and compare it with the expected result. A mismatch (not logged in, wrong namespace) → **STOP** with the output, and you do not ask for the confirmation: the deploy cannot even start, and a fast failure is cheaper than a half-done deploy. **Skipping the dev test cannot be offered then either** — the access has to be put right first; the fourth choice is offered only after a successful prerequisite check.
 
 **The running version and the plan's intent.** Before the question run the **<field:f_deploy_running_version>** command (if it is filled in), and print the running version. Read the **<field:f_self_deploys>** field of the `<sec:plan_deployment>` subsection of the plan. The confirmation offers **three choices**: deploy · no (STOP) · **the deploy is skipped, the dev test runs on the running instance**. If the field is `yes`, recommend the third one as the default, quoting the plan's line verbatim at the start of the question; without the field the deploy is the recommended one. The decision is the user's.
+
+**The fourth choice — only after an environment error: the dev test is skipped, the cycle is merged without a dev test.** Before the question run:
+
+```bash
+python3 <platform-scripts-mappa>/failed-validation.py env-open specs/cycle-NN-<cycle-name> --folder dev-test
+```
+
+- **`exit 0`** → the last failure description of the `dev-test/` folder is open and states an environment error: the fourth choice is offered, with the failure description and the `Root cause` line of the output. Your recommendation is fixing the environment (the deploy); the skip is the user's decision, **with a mandatory reason**.
+- **`exit 1`** → you **do not offer** the fourth choice, and if the user asks for it unprompted, you do not accept it either: on a code error, an exhausted loop, a non-fixable case or without a failure description the dev test cannot be skipped — the way of today stays there (the output names the reason).
 
 Ask, and **wait for an explicit confirmation** — the deploy overwrites a shared environment. **If the chain has not run yet** (no last successful deploy according to `--deploy-state`), say it at the start of the question: *this is the first run of the deploy chain — nobody has tried the command on this environment yet, a failure is most likely a fault of the chain, not of the cycle*:
 <!-- INCLUDE:lang/09-merge.md#deploy-megerosites -->
 
-If the user also approved the merge, in step 4 you **do not ask again**; if only the deploy, you do before the merge. On a negative answer stop: the cycle branch lives on with the bumped version, `main` is untouched.
+If the user also approved the merge, in step 4 you **do not ask again**; if only the deploy, you do before the merge. **On the skip branch this shortcut does not apply:** the question of step 4 is always asked, with the "without a dev test" line. On a negative answer stop: the cycle branch lives on with the bumped version, `main` is untouched.
+
+### Skipping the dev test after an environment error
+
+If the user asks for the fourth choice (and `env-open` returned `exit 0`), ask for the **reason** (mandatory — an empty reason is not accepted), and wait for an **explicit confirmation**. The deploy, the health check and the dev test do not run; `DEPLOY_LAST_SUCCESS` is not written; the version bump stays (the cycle is merged with the bumped version). The order is fixed, the commit is one:
+
+1. **The attempt block with the skip** — the script checks the `env-open` condition itself too (`exit 2` if it is not met, or the reason is empty; the report does not change):
+   ```bash
+   python3 <platform-scripts-mappa>/run-tests.py --conventions conventions.md \
+     --dev-test-attempt specs/cycle-NN-<cycle-name>/test-report/dev-test --user-skip "<the reason>"
+   ```
+2. **Closing the failure description** with the skip — the closing line: "the dev test was skipped by the user's decision — <reason> — <time>":
+   ```bash
+   python3 <platform-scripts-mappa>/failed-validation.py close specs/cycle-NN-<cycle-name> \
+     --folder dev-test --timestamp "<YYYY-MM-DD HH:MM>" --user-skip "<the reason>"
+   ```
+3. **The report gate** — the same call as in 3/e; at a block with the `<!-- user-skip -->` marker it does not demand the artifacts of the dev test, it does demand the reason and the link of the failure description (`exit 1` → add what it names).
+4. **Commit onto the cycle branch:**
+   ```bash
+   python3 <platform-scripts-mappa>/secrets-check.py --paths specs/cycle-NN-<cycle-name>/test-report/dev-test
+   git add specs/cycle-NN-<cycle-name>/test-report/dev-test
+   git commit -m "cycle-NN: 09 - dev test skipped (<the reason>)"
+   ```
+5. **Step 4** — the confirmation question is **always** asked here (the common approval of 3/a is not a confirmation here), and it states that the cycle is merged **without a dev test**, quoting the reason and the `Root cause` line of the failure description; the merging commit message and the closing message state it too.
 
 **If the user chooses the skip:** the deploy of 3/b is skipped. First open the attempt block in the dev test report (the first command of 3/b), then the script writes the skip line into the block; `DEPLOY_LAST_SUCCESS` is not written (the bumped version was not deployed):
 ```bash
@@ -325,15 +357,15 @@ A failure is **not a reopening**, it is the continuation of the still open cycle
 5. **The continuation in front of the user:** print this message verbatim, and stop:
    <!-- INCLUDE:lang/09-merge.md#dev-teszt-bukas-uzenet -->
 
-The manual way (the receiving phase runs again with the failure description, and the chain returns here the usual way: `07` → `08` → this skill, from step 1) comes **only after the stop**: the bump is recalculated, the deploy and the dev test run again, and after a green dev test step 3/e closes the failure description. If the failure **does not belong to this cycle** (a regression of another cycle, an environment error), the description proposes no phase: the decision is a human one (a new cycle can start for it, `/as-add-cycles`).
+The manual way (the receiving phase runs again with the failure description, and the chain returns here the usual way: `07` → `08` → this skill, from step 1) comes **only after the stop**: the bump is recalculated, the deploy and the dev test run again, and after a green dev test step 3/e closes the failure description. If the failure **does not belong to this cycle** (a regression of another cycle, an environment error), the description proposes no phase: the decision is a human one (a new cycle can start for it, `/as-add-cycles`). On an environment error skipping is also possible instead of the manual way: the fourth choice of 3/a on a re-run of `/as-merge-deploy-test` — the failure description is then closed by the skip.
 
 ---
 
 ## 4. Merge — according to the Merge strategy of conventions.md
 
-Only if the dev test **was green** — or did not run for lack of a deploy section.
+Only if the dev test **was green** — or did not run for lack of a deploy section, or the user skipped it after an environment error (*Skipping the dev test after an environment error*).
 
-Read the `## <sec:cv_merge_strategy>` section of `conventions.md`, and proceed by the **<field:f_provider>** field. **The way of the merge is decided by the <field:f_merge_type> field** (`squash` · `merge commit` · `rebase`): exactly the branch of the command block below runs that matches the value of the field. **If the field is missing, or its value is not one of these three, stop before the merge**, and ask the user which way to merge (propose adding the field to `conventions.md`) — there is no silent default. **A user confirmation is MANDATORY before the merge** (RD8) — merging into the main branch and deleting the branch are destructive, they cannot be carried out without a confirmation. If in step 3/a the user also approved the merge, that is the confirmation.
+Read the `## <sec:cv_merge_strategy>` section of `conventions.md`, and proceed by the **<field:f_provider>** field. **The way of the merge is decided by the <field:f_merge_type> field** (`squash` · `merge commit` · `rebase`): exactly the branch of the command block below runs that matches the value of the field. **If the field is missing, or its value is not one of these three, stop before the merge**, and ask the user which way to merge (propose adding the field to `conventions.md`) — there is no silent default. **A user confirmation is MANDATORY before the merge** (RD8) — merging into the main branch and deleting the branch are destructive, they cannot be carried out without a confirmation. If in step 3/a the user also approved the merge, that is the confirmation — **not on the skip branch**: there the question below is always asked, with the "without a dev test" line.
 
 ### Confirmation (mandatory)
 
@@ -366,7 +398,8 @@ git commit -m "cycle-NN: 09 - roadmap closed, cycle-status"
 git switch main
 
 # 2–3. The merge by <field:f_merge_type> — EXACTLY ONE branch runs. The message is the title of the cycle
-#      and the goal of the plan (in a quick-flow cycle from spec-plan.md).
+#      and the goal of the plan (in a quick-flow cycle from spec-plan.md). On the branch of skipping the dev test a
+#      third paragraph is needed: -m "Without a dev test: <the reason> (root cause: <the Root cause line of the failure description>)".
 #   squash — one commit on the main branch, without the commits of the cycle branch:
 git merge --squash feature/cycle-NN-<cycle-name>
 python3 <platform-scripts-mappa>/secrets-check.py

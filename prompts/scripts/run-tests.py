@@ -141,7 +141,7 @@ from lang_keys import fld, sec, st, ui
 
 # A tábla bontása, a cellák `;`-darabolása és a lint a közös parser-modulban él:
 # a kapu (`analyze-gate-check.py`) és ez a futtató UGYANAZT a cellát látja.
-from doc_parsers import (DEPLOY_OPEN, DEPLOY_SKIP_MARK, EMPTY, MUST, SANDBOX_HOOK, builds_deployer, cell_variables,
+from doc_parsers import (DEPLOY_OPEN, DEPLOY_SKIP_MARK, EMPTY, USER_SKIP_MARK, MUST, SANDBOX_HOOK, builds_deployer, cell_variables,
                          deploy_state, dev_test_env_local, dev_test_report_path, env_is_local as _shared_env_is_local,
                          last_dev_test_attempt, sandbox_hook_state,
                          format_finding, is_empty, lint_run_table, parse_matrix,
@@ -969,18 +969,56 @@ def dtr_append(path, text, lines):
     return text.rstrip("\n") + "\n\n" + "\n".join(lines) + "\n"
 
 
+def _env_open(folder):
+    """A `failed-validation.py env-open` feltétele modulként (a kötőjeles név miatt importlib):
+    (a hibaleírás útja, a `Kiváltó ok` sora, None) vagy (None, None, az ok)."""
+    import importlib.util
+    path = Path(__file__).resolve().parent / "failed-validation.py"
+    spec = importlib.util.spec_from_file_location("_failed_validation", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    folder = Path(folder)
+    if re.fullmatch(r"round-\d+", folder.name):
+        folder = folder.parent
+    cycle = folder.parent.parent if folder.parent.name == "test-report" else folder.parent
+    return mod.env_open(cycle, folder.name)
+
+
 def dev_test_attempt_main(folder, user_skip=None, conventions_path="conventions.md"):
     """`--dev-test-attempt <dev-test mappa>`: új `## Kísérlet N` blokk (a 09 3/b elején, a deploy
-    vagy a `--deploy-skip` előtt) és a fejléc frissítése. A korábbi blokk nem változik."""
+    vagy a `--deploy-skip` előtt) és a fejléc frissítése. A korábbi blokk nem változik.
+
+    `--user-skip <ok>` mellett (a 09 3/a negyedik választása, csak környezeti hiba után): a blokk a
+    kihagyás sora (az ok, a hibaleírás linkje és `Kiváltó ok` sora, a dátum, a jelölő), a blokk és a
+    fejléc `kihagyva — <ok>`; a feltételt (`failed-validation.py env-open`) maga is méri — üres ok vagy
+    teljesületlen feltétel `exit 2`, és a riport nem változik. A `DEPLOY_LAST_SUCCESS` nem íródik."""
+    fv = cause = None
+    if user_skip is not None:
+        if not user_skip.strip():
+            print(ui("rt_user_skip_empty"), file=sys.stderr)
+            return 2
+        fv, cause, why = _env_open(folder)
+        if fv is None:
+            print(ui("rt_user_skip_not_env", why=why), file=sys.stderr)
+            return 2
     path = dev_test_report_path(folder)
     path.parent.mkdir(parents=True, exist_ok=True)
     text = path.read_text(encoding="utf-8") if path.is_file() else ""
     last = last_dev_test_attempt(text)
     num = (last[0] if last else 0) + 1
-    heading = f"## {ui('dtr_attempt_word')} {num} — {_now_min()} — {ui('dtr_in_progress')}"
-    text = (text.rstrip("\n") + "\n\n" if text.strip() else "") + heading + "\n"
-    _dtr_rewrite(path, text, ui("dtr_in_progress"))
+    result = ui("dtr_in_progress")
+    lines = []
+    if user_skip is not None:
+        result = f"{ui('dtr_skipped')} — {user_skip.strip()}"
+        lines = ["", f"- **{ui('dtr_user_skip_label')}:** {_now_min()} · {ui('ds_skip_reason')}: {user_skip.strip()} · "
+                     f"{ui('dtr_fv')}: [`{fv.name}`]({fv.name}) · {fld('f_fv_cause')}: {cause} {USER_SKIP_MARK}"]
+    heading = f"## {ui('dtr_attempt_word')} {num} — {_now_min()} — {result}"
+    text = (text.rstrip("\n") + "\n\n" if text.strip() else "") + "\n".join([heading, *lines]) + "\n"
+    _dtr_rewrite(path, text, result)
     print(ui("dtr_opened", path=path.as_posix(), n=num))
+    if user_skip is not None:
+        print(f"  {ui('dtr_user_skip_label')}: {user_skip.strip()} · {fv.as_posix()}")
+        print(f"  {DEPLOY_LAST_KEY}: {ui('ds_skip_no_success')}")
     return 0
 
 
@@ -1650,6 +1688,8 @@ def main():
                         help=ui("rt_h153"))
     parser.add_argument("--dev-test-attempt", metavar=ui("rt_h_folder"), default=None,
                         help=ui("rt_h_dev_test_attempt"))
+    parser.add_argument("--user-skip", metavar=ui("rt_h_reason"), default=None,
+                        help=ui("rt_h_user_skip"))
     parser.add_argument("--sandbox", action="store_true",
                         help=ui("rt_h154"))
     parser.add_argument("--deploy-affected", metavar=ui("rt_h_cycle"), default=None,
@@ -1684,8 +1724,11 @@ def main():
         words = ("YES", "NO") if lang() == "en" else ("IGEN", "NEM")
         print(f"{words[0] if yes else words[1]}: {why}")
         return 0 if yes else 1
+    if args.user_skip is not None and not args.dev_test_attempt:
+        print(ui("rt_user_skip_needs_attempt"), file=sys.stderr)
+        return 2
     if args.dev_test_attempt:
-        return dev_test_attempt_main(args.dev_test_attempt, conventions_path=args.conventions)
+        return dev_test_attempt_main(args.dev_test_attempt, args.user_skip, args.conventions)
     if not args.round_dir and not args.lint:
         parser.error(ui("rt_round_required"))
     # A dev-teszt futása a `dev-test-report.md` legutolsó kísérlet-blokkjába írja a Dev-teszt

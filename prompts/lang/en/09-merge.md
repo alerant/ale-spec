@@ -11,8 +11,11 @@
 <!-- ANCHOR:RD8-merge-megerosites -->
 > *"Validation and review are clean (07), the doc-sync gate is green. I am ready to merge according to the `<provider>` strategy (`feature/cycle-NN-<cycle-name>` → `<target branch>`). May I proceed?"*
 
+_On the branch of skipping the dev test — this question is always asked:_
+> *"Validation and review are clean (07), the doc-sync gate is green. **The dev test was skipped** — your decision, after an environment error: `<the reason>`; the failure description: `test-report/dev-test/failed-validation-NN.md`, root cause: `<the Root cause line>`. The cycle is merged **without a dev test** according to the `<provider>` strategy (`feature/cycle-NN-<cycle-name>` → `<target branch>`). May I proceed?"*
+
 <!-- ANCHOR:zaro-uzenet -->
-> *"Validation and code review succeeded in 07, the doc-sync gate is green, and I closed the cycle according to the Merge strategy in `conventions.md` (`<local merge: squash | merge commit | rebase — by the Merge type` / `PR created>`). The cycle closed successfully, and it produced version `<X.Y.Z>` (`VERSION`). The main-branch check (`pr-round.py fresh`): `<the OK line of its output>`."*
+> *"Validation and code review succeeded in 07, the doc-sync gate is green, and I closed the cycle according to the Merge strategy in `conventions.md` (`<local merge: squash | merge commit | rebase — by the Merge type` / `PR created>`). The cycle closed successfully, and it produced version `<X.Y.Z>` (`VERSION`). The main-branch check (`pr-round.py fresh`): `<the OK line of its output>`. `<on the branch of skipping the dev test: “We skipped the dev test because of an environment error (<the reason>; test-report/dev-test/failed-validation-NN.md): the cycle was merged without a dev test.”>`"*
 
 Then the output of `phase-close.py`, **verbatim** — the script chooses the next step from the roadmap (is there a next, still open cycle):
 
@@ -52,7 +55,7 @@ _If the script cannot run, the tail by hand, in the same order — ONE command a
 <!-- ANCHOR:deploy-megerosites -->
 > *"The cycle is ready for the test environment as version `<X.Y.Z>` (`<commit>`). **What:** the tip of the `feature/cycle-NN-<cycle-name>` branch, `<package / image>:<X.Y.Z>`. **Where:** `<target environment>`. **Command:** `<the build and deploy command, verbatim>`. **If the dev test fails:** `<rollback command>` puts the environment back on the previous version, the version bump is reverted, and `main` stays untouched. May I deploy?"*
 >
-> *Choices: **deploy** · **no** (stop, `main` untouched) · **the deploy is skipped, the dev test runs on the running instance** (running version: `<the query result>`). `<If the plan's <field:f_self_deploys> field is yes: “According to the plan the cycle deploys itself: <the field text> — so I recommend the skip.”>`*
+> *Choices: **deploy** · **no** (stop, `main` untouched) · **the deploy is skipped, the dev test runs on the running instance** (running version: `<the query result>`). `<If the plan's <field:f_self_deploys> field is yes: “According to the plan the cycle deploys itself: <the field text> — so I recommend the skip.”>` `<Only if failed-validation.py env-open exits 0: · **the dev test is skipped, the cycle is merged without a dev test** (with a mandatory reason — the last dev test failed because of an environment error: `failed-validation-NN.md`, root cause: <the Root cause line>; the recommendation is fixing the environment and the deploy)>`*
 
 <!-- ANCHOR:dev-teszt-riport-sablon -->
 ```markdown
@@ -112,7 +115,7 @@ _The header and the `## Attempt` heading are written by `--dev-test-attempt`, th
 
 <!-- ANCHOR:dev-teszt-bukas-uzenet -->
 > **[DEV TEST · failed · `<the cause in one word: deploy / health check / test / report gate>`]**
-> *"The dev test failed, and <the fix loop did not get it green after <N> fix attempts / the error cannot be fixed in the loop / an environment error — the fix loop did not start>; `main` is untouched. The evidence is in the `test-report/dev-test/` folder (together with the rounds of the loop). The test environment <is back on the previous version / the rollback failed too — the environment stands on the faulty `<X.Y.Z>` version and has to be fixed by hand>, the version bump has been reverted. The next step is recorded in a failure description: `test-report/dev-test/failed-validation-NN.md` — the fault is probably in phase <proposed phase>, because <reason>. <one or two sentences on what the receiving phase has to take into account>. From there the flow returns here the usual way: … → 07 → 08 → `/as-merge-deploy-test`; the version bump is recalculated, and the deploy and the dev test run again."*
+> *"The dev test failed, and <the fix loop did not get it green after <N> fix attempts / the error cannot be fixed in the loop / an environment error — the fix loop did not start; if the environment cannot be fixed in time, on a re-run of `/as-merge-deploy-test` the dev test can be skipped with a reason, and the cycle is merged without a dev test>; `main` is untouched. The evidence is in the `test-report/dev-test/` folder (together with the rounds of the loop). The test environment <is back on the previous version / the rollback failed too — the environment stands on the faulty `<X.Y.Z>` version and has to be fixed by hand>, the version bump has been reverted. The next step is recorded in a failure description: `test-report/dev-test/failed-validation-NN.md` — the fault is probably in phase <proposed phase>, because <reason>. <one or two sentences on what the receiving phase has to take into account>. From there the flow returns here the usual way: … → 07 → 08 → `/as-merge-deploy-test`; the version bump is recalculated, and the deploy and the dev test run again."*
 
 Then the output of `phase-close.py`, **verbatim** — the script chooses the command from the `<field:f_fv_phase>` field of the failure description:
 
@@ -128,7 +131,7 @@ _If the script cannot run, the tail by hand, in the same order:_
 > /as-implement input: @specs/cycle-NN-<cycle-name>/test-report/dev-test/failed-validation-NN.md
 > ```
 >
-> _The command belongs to the proposed phase: code, or a content gap of the plan → `/as-implement` (it opens a drift for the gap of the plan) · in a quick-flow cycle (`spec-plan.md`, `tasks.md` or the code) → `/as-quick-flow` · environment fault → no phase: after the fault is removed, `/as-merge-deploy-test input: @specs/cycle-NN-<cycle-name>`._
+> _The command belongs to the proposed phase: code, or a content gap of the plan → `/as-implement` (it opens a drift for the gap of the plan) · in a quick-flow cycle (`spec-plan.md`, `tasks.md` or the code) → `/as-quick-flow` · environment fault → no phase: after the fault is removed, `/as-merge-deploy-test input: @specs/cycle-NN-<cycle-name>` — if the environment cannot be fixed in time, the same command also offers skipping the dev test (with a reason; the cycle is merged without a dev test)._
 > **At the end of the answer: a clickable link to the failure description and to `dev-test-report.md`.**
 
 <!-- ANCHOR:zaro-uzenet-create-pr -->
