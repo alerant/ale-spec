@@ -1054,7 +1054,8 @@ def _fr_code_after(ctx):
     problems = []
     r = _fr(ctx, root)
     expect(r, 1, "STOP:", "/as-validate input: @specs/cycle-01-x", "/as-doc-sync input: @specs/cycle-01-x",
-           "/as-merge-deploy-test input: @specs/cycle-01-x", problems=problems, label="kód a 08 után")
+           "/as-merge-deploy-test input: @specs/cycle-01-x", "ujjlenyomat nélkül készült", "kód változott",
+           "egyszer újra kell validálni", "számol ujjlenyomatot", problems=problems, label="kód a 08 után")
     if "/as-synchronize-cycle" in r.stdout:
         problems.append("kód a 08 után: a kimenet a szinkront is kéri")
     shutil.rmtree(root)
@@ -1062,7 +1063,9 @@ def _fr_code_after(ctx):
     (root / "docs-generated").mkdir()
     (root / "docs-generated" / "x.md").write_text("# x\n", encoding="utf-8")
     _fr_commit(root, "src/b.py", "B = 1\n", "cycle-01: 08-doc-sync")
-    expect(_fr(ctx, root), 1, "src/b.py", "/as-validate input:", problems=problems, label="kód a 08 commitjában")
+    expect(_fr(ctx, root), 1, "src/b.py", "/as-validate input:", "a doc-sync saját fájljain kívül",
+           "ujjlenyomat nélkül készült", "nem igazolhatók", "számol ujjlenyomatot",
+           problems=problems, label="kód a 08 commitjában")
     return done(ctx, problems)
 
 
@@ -1232,7 +1235,12 @@ def _fl_fresh(ctx):
     data.pop("code_tree")
     _fr_commit(root, results.relative_to(root).as_posix(), json.dumps(data), "régi results.json")
     _fl_doc_sync(root)
-    expect(_fr(ctx, root), 1, "dirty: true", problems=problems, label="ujjlenyomat nélkül")
+    r = _fr(ctx, root)
+    expect(r, 1, "STOP:", "ujjlenyomat nélkül készült", "dirty: true", "egyszer újra kell validálni",
+           "számol ujjlenyomatot", "/as-validate input: @specs/cycle-01-x", problems=problems,
+           label="ujjlenyomat nélkül")
+    if "nem tiszta munkafán futott (dirty: true, " in (r.stdout or ""):
+        problems.append("ujjlenyomat nélkül: a régi ok-szöveg áll a kimenetben")
     return done(ctx, problems)
 
 
@@ -1251,7 +1259,38 @@ def _fl_skip(ctx):
     data = json.loads(results.read_text(encoding="utf-8"))
     data.pop("code_fingerprint")
     _fr_commit(root, results.relative_to(root).as_posix(), json.dumps(data), "régi results.json")
-    expect(skip(), 1, "dirty: true", problems=problems, label="ujjlenyomat nélkül")
+    r = skip()
+    expect(r, 1, "RUN:", "ujjlenyomat nélkül készült", "dirty: true", "egyszer újra kell validálni",
+           "számol ujjlenyomatot", problems=problems, label="ujjlenyomat nélkül")
+    if "nem tiszta munkafán futott (dirty: true, " in (r.stdout or ""):
+        problems.append("ujjlenyomat nélkül: a régi ok-szöveg áll a kimenetben")
+    return done(ctx, problems)
+
+
+def _nf_reason(ctx):
+    """Az ujjlenyomat nélküli kör megállási oka: a `skip` a kör óta változott kódra az új okot és a
+    mostani telepítés „számol” sorát adja; ha a mostani telepítés sem számol (a munkafában egy
+    commit nélküli, beágyazott git-tároló — a `worktree_fingerprint()` ilyenkor nem számol), a
+    `fresh` és a `skip` a jelentés parancsát adja."""
+    problems = []
+    root = _fr_repo(ctx, doc_sync=False)
+    skip = lambda: script(ctx, "pr-round.py", "skip", FR_CYCLE, "--base", "main", cwd=root)  # noqa: E731
+    _fr_commit(root, "src/a.py", "A = 7\n", "kézi javítás")
+    expect(skip(), 1, "RUN:", "ujjlenyomat nélkül készült", "kód változott", "egyszer újra kell validálni",
+           "számol ujjlenyomatot", problems=problems, label="skip, kódváltozás")
+    shutil.rmtree(root)
+    root = _fr_repo(ctx)
+    results = root / FR_CYCLE / "test-report" / "validate" / "round-01" / "results.json"
+    data = json.loads(results.read_text(encoding="utf-8"))
+    data["dirty"] = True
+    _fr_commit(root, results.relative_to(root).as_posix(), json.dumps(data), "dirty kör")
+    (root / "vendor" / "sub").mkdir(parents=True)
+    git(root / "vendor" / "sub", "init", "-q")
+    if _ff_module().worktree_fingerprint(root, revs=("HEAD",))[0] is not None:
+        problems.append("a beágyazott, commit nélküli tároló mellett is számol az ujjlenyomat")
+    for label, r in (("fresh, nem számol", _fr(ctx, root)), ("skip, nem számol", skip())):
+        expect(r, 1, "ujjlenyomat nélkül készült", "sem számol ujjlenyomatot", "/as-report-alespec-issue",
+               problems=problems, label=label)
     return done(ctx, problems)
 
 
@@ -1351,6 +1390,42 @@ def _vg_revalidate(ctx):
     root = repo()
     git(root, "remote", "add", "origin", str(ctx.workdir / "nincs-ilyen.git"))
     expect(_vg_start(ctx, root), 1, "git fetch origin main", problems=problems, label="Kész, elérhetetlen origin")
+    return done(ctx, problems)
+
+
+def _vg_no_fingerprint(ctx):
+    """A `07` belépője (`--stage start --folder validate`): ujjlenyomat nélküli utolsó zöld teljes kör
+    mellett egy nem megállító sor (`exit 0`); ujjlenyomatos körnél és `--folder dev-test` mellett
+    nincs sor; `Kész` `tasks.md` és ujjlenyomat nélküli, `dirty: true` kör mellett pontosan egy sor."""
+    word = "ujjlenyomat nélkül készült"
+    tasks = "# Taskok\n\n**Státusz:** {}\n\n- [x] T001 kész\n"
+    spec = "# Spec\n\n**Státusz:** Kész\n\n- [x] DoD-01 — kész\n"
+    problems = []
+    root = _fr_repo(ctx)
+    (root / FR_CYCLE / "spec.md").write_text(spec, encoding="utf-8")
+    _fr_commit(root, f"{FR_CYCLE}/tasks.md", tasks.format("Validálásra kész"), "cycle-01: tasks")
+    r = _vg_start(ctx, root)
+    expect(r, 0, word, "számol ujjlenyomatot", problems=problems, label="ujjlenyomat nélküli kör")
+    r = script(ctx, "validate-gate-check.py", FR_CYCLE, "--stage", "start", "--folder", "dev-test",
+               "--conventions", "conventions.md", cwd=root)
+    if word in (r.stdout or ""):
+        problems.append("--folder dev-test: a sor megjelent")
+    results = root / FR_CYCLE / "test-report" / "validate" / "round-01" / "results.json"
+    data = json.loads(results.read_text(encoding="utf-8"))
+    data["dirty"] = True
+    _fr_commit(root, results.relative_to(root).as_posix(), json.dumps(data), "dirty kör")
+    _fr_commit(root, f"{FR_CYCLE}/tasks.md", tasks.format("Kész"), "cycle-01: tasks kész")
+    r = _vg_start(ctx, root)
+    expect(r, 0, "újra-validálása elfogadva", word, problems=problems, label="Kész, ujjlenyomat nélkül")
+    if (r.stdout or "").count(word) != 1:
+        problems.append(f"Kész, ujjlenyomat nélkül: a sor {(r.stdout or '').count(word)}× áll, nem egyszer")
+    shutil.rmtree(root)
+    root = _fl_repo(ctx)
+    (root / FR_CYCLE / "spec.md").write_text(spec, encoding="utf-8")
+    _fr_commit(root, f"{FR_CYCLE}/tasks.md", tasks.format("Validálásra kész"), "cycle-01: tasks")
+    r = _vg_start(ctx, root)
+    if word in (r.stdout or ""):
+        problems.append("ujjlenyomatos kör: a sor megjelent")
     return done(ctx, problems)
 
 
@@ -4250,10 +4325,12 @@ CASES = [
     ("pr-round/skip-framework-files", _fr_skip_framework_files),
     ("pr-round/fresh-after-fix-loop", _fl_fresh),
     ("pr-round/skip-after-fix-loop", _fl_skip),
+    ("pr-round/no-fingerprint-reason", _nf_reason),
     ("run-tests/code-fingerprint", _rt_code_fingerprint),
     ("framework-files/ignored-excluded-dir", _ff_ignored_excluded_dir),
     ("run-tests/failed-round", _rt_failed_round),
     ("validate-gate-check/revalidate", _vg_revalidate),
+    ("validate-gate-check/no-fingerprint", _vg_no_fingerprint),
     ("phase-close/synchronize-validated", _pcl_sync_validated),
     ("analyze-gate-check/dev-test-local", _dt_plan_gate),
     ("run-tests/dev-test-local-lint", _dt_lint),

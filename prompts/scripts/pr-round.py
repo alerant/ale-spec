@@ -232,11 +232,32 @@ def _fingerprint_differs(data, commit):
     return True, text
 
 
+def fingerprint_now_line(root="."):
+    """Egy sor arról, hogy a mostani telepítés a munkafán számol-e ujjlenyomatot — az ujjlenyomat
+    nélküli kör megállása alá: a következő validálás után a ciklusvég átmegy-e."""
+    try:
+        fp = ff.worktree_fingerprint(root, revs=("HEAD",))[0]
+    except Exception:          # noqa: BLE001 — a számítás hibája a „nem számol” ág
+        fp = None
+    return ui("prr_fp_now_ok") if fp else ui("prr_fp_now_missing")
+
+
+def green_round_without_fingerprint(cycle):
+    """A `validate/` utolsó lezárt köre zöld teljes kör, és a `results.json`-jában nincs
+    `code_fingerprint` → a kör száma, különben None (a `07` belépőjének figyelmeztetéséhez)."""
+    last, data, _commit, _why = _green_round(Path(cycle))
+    if data is None or last["type"] != "full" or "pass" not in last["result"]:
+        return None
+    return None if _round_fingerprint(data) else last["num"]
+
+
 def _round_clean(data, commit):
     """A kör tiszta munkafán futott (ujjlenyomatos körnél ez nem feltétel — az ujjlenyomat dönt),
-    és a commitja megvan ebben a repóban → None, különben az ok."""
+    és a commitja megvan ebben a repóban → None, különben az ok. Az ujjlenyomat nélküli,
+    `dirty: true` kör oka ezt nevezi meg (egy régebbi keret-verzióval készült kör), nem csak a
+    `dirty`-t: a teendő az egyszeri újravalidálás."""
     if data.get("dirty") and not _round_fingerprint(data):
-        return ui("prr_run_dirty", v1=commit[:12])
+        return ui("prr_run_no_fp_dirty", v1=commit[:12])
     if git("cat-file", "-e", f"{commit}^{{commit}}").returncode != 0:
         return ui("prr_run_commit_missing", v1=commit[:12])
     return None
@@ -276,6 +297,8 @@ def cmd_skip(args):
     why = _round_clean(data, commit)
     if why:
         print(why)
+        if data.get("dirty") and not _round_fingerprint(data):
+            print(fingerprint_now_line())
         return 1
     base_sha = git("rev-parse", args.base, check=True)
     if base_sha is None:
@@ -296,7 +319,8 @@ def cmd_skip(args):
     else:
         code, detail = _code_diff(commit)
         if code == 1:
-            print(ui("prr_run_code_changed", v1=commit[:12]))
+            print(ui("prr_run_no_fp_code_changed", v1=commit[:12]))
+            print(fingerprint_now_line())
             return 1
         if code != 0:
             print(ui("prr_diff_failed", v1=detail), file=sys.stderr)
@@ -427,10 +451,17 @@ def fresh_decision(cycle, conventions="conventions.md"):
                 "lines": [ui("prr_fresh_sync", refs=", ".join(missing), tips=tip_text),
                           ui("prr_fresh_todo"), *[f"  {i}. {s}" for i, s in enumerate(steps, 1)]]}
 
-    def stale(reason):
+    def stale(reason, extra=(), no_fingerprint=False):
+        # Az ujjlenyomat nélküli kör megállása (`no_fingerprint`): az `extra` ok-mondat és a
+        # mostani telepítés sora a STOP-sor és a teendő-lista közé; a `reason` (a `07`
+        # belépőjének sora) az ok-mondatot is hordozza.
         steps = [validate_cmd, *then, back]
-        return {"code": 1, "kind": "validate", "reason": _strip_run(reason),
-                "lines": [ui("prr_fresh_validate", reason=_strip_run(reason)),
+        reason = _strip_run(reason)
+        extra = list(extra)
+        return {"code": 1, "kind": "validate", "reason": " ".join([reason, *extra]),
+                "no_fingerprint": no_fingerprint,
+                "lines": [ui("prr_fresh_validate", reason=reason), *extra,
+                          *([fingerprint_now_line()] if no_fingerprint else []),
                           ui("prr_fresh_todo"), *[f"  {i}. {s}" for i, s in enumerate(steps, 1)]]}
 
     last, data, commit, why = _green_round(cycle)
@@ -438,7 +469,7 @@ def fresh_decision(cycle, conventions="conventions.md"):
         return stale(why)
     why = _round_clean(data, commit)
     if why:
-        return stale(why)
+        return stale(why, no_fingerprint=bool(data.get("dirty") and not _round_fingerprint(data)))
     if not _ancestor(commit, "HEAD"):
         return stale(ui("prr_fresh_round_off_branch", v1=commit[:12]))
     for ref, sha in tips:
@@ -454,7 +485,9 @@ def fresh_decision(cycle, conventions="conventions.md"):
                 return {"code": 2, "kind": "error", "lines": [ui("prr_diff_failed", v1=f"{commit[:12]}..{ds[:12]}")]}
             if bad:
                 return stale(ui("prr_fresh_before_doc_sync", v1=commit[:12], v2=ds[:12],
-                                files=", ".join(bad[:8]) + (" …" if len(bad) > 8 else "")))
+                                files=", ".join(bad[:8]) + (" …" if len(bad) > 8 else "")),
+                             extra=() if fingerprint else (ui("prr_fresh_no_fp_doc_sync"),),
+                             no_fingerprint=not fingerprint)
             since = ds
     if fingerprint:
         differs, files = _fingerprint_differs(data, commit)
@@ -465,7 +498,7 @@ def fresh_decision(cycle, conventions="conventions.md"):
     else:
         code, detail = _code_diff(since)
         if code == 1:
-            return stale(ui("prr_fresh_code_changed", v1=since[:12]))
+            return stale(ui("prr_run_no_fp_code_changed", v1=since[:12]), no_fingerprint=True)
         if code != 0:
             return {"code": 2, "kind": "error", "lines": [ui("prr_diff_failed", v1=detail)]}
     return {"code": 0, "kind": "ok",

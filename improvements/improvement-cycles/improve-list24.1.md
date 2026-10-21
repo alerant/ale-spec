@@ -1,6 +1,6 @@
 # `list24.1` — A ciklusvég megállási oka (az ujjlenyomat nélküli kör) és a dev-teszt riportja
 
-> **Állapot:** `Végrehajtásra kész` (2026-10-21) — három validálási kör: 36 lelet, 29 javítva, 5 kérdésből döntés (Q3–Q7)
+> **Állapot:** `Végrehajtás alatt` (2026-10-21) — P1 kész
 > **Branch:** `improve-list24.1`
 >
 > **A cél** (a Felhasználó, 2026-10-20): *„a pr-round.py fresh/skip megállási üzenete ismerje fel az
@@ -490,6 +490,23 @@ Keret-teszt — típus: auto; terv: improvements/improvement-cycles/improve-list
   `doc_parsers.py`-ban, a sablon ki nem töltött értéke nem környezeti; a megálló üzenet a `:95`-ben is;
   a `P3` kapuja a jelölőre; a `P1` harmadik kulcsa); döntést kérő lelet nem maradt. A kör
   `Végrehajtásra kész`.
+- 2026-10-21 — `P1` kész: a `pr-round.py` ujjlenyomat nélküli körre három új okot ad (`prr_run_no_fp_dirty`,
+  `prr_run_no_fp_code_changed` — a `fresh` és a `skip` közös —, a doc-sync úton a `prr_fresh_no_fp_doc_sync`
+  ok-mondat a változatlan fájllista alatt), mellé a D2 sora (`fingerprint_now_line`: `prr_fp_now_ok` /
+  `prr_fp_now_missing`); a régi `prr_run_dirty`, `prr_run_code_changed`, `prr_fresh_code_changed` kulcs
+  hívó nélkül maradt, törölve. A `fresh` döntése `no_fingerprint` jelzőt kap, a `reason` az ok-mondatot is
+  hordozza. A `validate-gate-check.py --stage start --folder validate` új `info` sora
+  (`vg_round_no_fingerprint`, `check_fingerprint`; a `check_revalidate` után, ismétlés nélkül). T0: a
+  `fresh-code-after` két esete, a `fresh-after-fix-loop` és a `skip-after-fix-loop` ujjlenyomat nélküli esete
+  az új okot várja (és a régi szöveget nem); új `pr-round/no-fingerprint-reason` (a `skip` kódváltozásos
+  útja, a D2 „nem számol” ága egy commit nélküli, beágyazott git-tárolóval — mérve: a
+  `worktree_fingerprint()` ilyenkor `None`) és `validate-gate-check/no-fingerprint` (`E7`). `E5`: a projekt
+  `558f22f` fájából a ciklus mappája `round-06` és a riport 6. fejezete nélkül, friss tárolóban (a fő ág
+  ott `master` — a `conventions.md` szerint): a `fresh` `exit 1` az új okkal és a „számol” sorral, a `07`
+  belépője `exit 0`, pontosan egy ujjlenyomat-sorral (a Kész ciklus `check_revalidate` sora, a D4 sora
+  ezért nem ismétlődik). Ellenőrzések: paritás (default, `--strict`), doksi-fa, termék szövege zöld; T0
+  zöld; a referencia-jegyzék elfogadva (`--accept`: a 144 telepítésben a `pr-round.py`, a
+  `validate-gate-check.py` és a `lang-keys.json` szándékolt változása).
 
 ## 8. Végrehajtási utasítás
 

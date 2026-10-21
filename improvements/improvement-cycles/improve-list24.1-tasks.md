@@ -21,7 +21,7 @@
 
 ## C. Végrehajtás
 
-- [ ] P1 — a megállási ok az ujjlenyomat nélküli körre (`fresh`, `skip`), a mostani telepítés sora, a `07` belépőjének sora, T0 (`E1`–`E5`, `E7`)
+- [x] P1 — a megállási ok az ujjlenyomat nélküli körre (`fresh`, `skip`), a mostani telepítés sora, a `07` belépőjének sora, T0 (`E1`–`E5`, `E7`)
 - [ ] P2 — a dev-teszt riportja: `dev-test-report.md`, a gépi Dev-teszt szakasz, kísérlet-blokkok, a `--deploy-skip` és a riport-kapu az új névvel, a `--deploy-failure` sora és `FAIL` fejléce, T0 (`E8`–`E13`)
 - [ ] P3 — a dev-teszt kihagyása környezeti hiba után: `failed-validation.py env-open`, `--user-skip`, a riport-kapu, a 09 negyedik választása és merge-kérdése, T0 (`E14`–`E17`)
 - [ ] P4 — dokumentáció (a kihagyással), meta-prompt (`E6`)

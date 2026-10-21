@@ -19,6 +19,9 @@ Két szakasz:
     · nyitott `validate-input-from-prev.md` tételek felsorolása (IP1, INFO)
     · a validálás tesztsorainak `${VAR}` hivatkozásai be vannak-e állítva (a
       környezetben vagy a `.alespec-secrets/` mappában) — a hiány a kör ELŐTT állít meg
+    · `--folder validate` mellett: ha az utolsó lezárt zöld teljes kör `results.json`-ja
+      ujjlenyomat nélküli (egy régebbi keret-verzióval készült), egy nem megállító sor —
+      a ciklusvég ezt a kört nem fogadja el, ez a validálás új, ujjlenyomatos kört ír
 
   --stage close   (alapértelmezett — a kör lezárása / PASS előtt)
     · tasks.md: nincs nyitott `- [ ]` (egy régebbi ciklus javító-szekcióit külön
@@ -183,15 +186,37 @@ def check_tasks(cycle, rep, stage, folder=None):
         rep.info(ui("vg_loop_marker"))
 
 
-def _fresh_decision(cycle):
-    """A `pr-round.py fresh` döntése modulként (a kötőjeles név miatt importlib) — nem a
-    kimenet szövegéből; a hívó a döntés fajtáját (`kind`) és a sorait kapja."""
+def _pr_round():
+    """A `pr-round.py` modulként (a kötőjeles név miatt importlib)."""
     import importlib.util
     path = Path(__file__).resolve().parent / "pr-round.py"
     spec = importlib.util.spec_from_file_location("_pr_round", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    return module.fresh_decision(cycle, CONVENTIONS)
+    return module
+
+
+def _fresh_decision(cycle):
+    """A `pr-round.py fresh` döntése modulként — nem a kimenet szövegéből; a hívó a döntés
+    fajtáját (`kind`) és a sorait kapja."""
+    return _pr_round().fresh_decision(cycle, CONVENTIONS)
+
+
+def check_fingerprint(cycle, rep, folder):
+    """A `validate` mappánál (a ciklusvég csak ezt olvassa): ha az utolsó lezárt zöld teljes kör
+    `results.json`-ja ujjlenyomat nélküli, egy nem megállító sor — a ciklusvég ezt a kört nem
+    fogadja el, ez a validálás új, ujjlenyomatos kört ír. Ha a `check_revalidate` már kiírta
+    ugyanezt az okot, nem ismétlődik."""
+    if folder != "validate" or getattr(rep, "no_fp_reported", False):
+        return
+    try:
+        module = _pr_round()
+        num = module.green_round_without_fingerprint(cycle)
+        if num is None:
+            return
+        rep.info(ui("vg_round_no_fingerprint", v1=num, now=module.fingerprint_now_line()))
+    except Exception:          # noqa: BLE001 — figyelmeztetés, nem kapu
+        return
 
 
 def check_revalidate(cycle, rep, status):
@@ -206,6 +231,7 @@ def check_revalidate(cycle, rep, status):
     if res["kind"] == "validate":
         rep.ok(ui("vg_tasks_status_revalidate", status=status))
         rep.info(res.get("reason") or reason)
+        rep.no_fp_reported = bool(res.get("no_fingerprint"))
     elif res["kind"] == "sync":
         rep.bad(ui("vg_revalidate_sync", status=status))
         for line in res["lines"]:
@@ -1456,6 +1482,8 @@ def main():
         check_start_statuses(cycle, rep)
         check_env_variables(cycle, rep, args.conventions)
     check_tasks(cycle, rep, args.stage, args.folder)
+    if args.stage == "start":
+        check_fingerprint(cycle, rep, args.folder)
     check_command_integrity(cycle, rep, args.stage)
     check_red_proof(cycle, rep, args.stage)
     check_dod(cycle, rep, args.stage)
