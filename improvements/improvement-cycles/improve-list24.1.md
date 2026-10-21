@@ -1,6 +1,6 @@
 # `list24.1` — A ciklusvég megállási oka (az ujjlenyomat nélküli kör) és a dev-teszt riportja
 
-> **Állapot:** `Végrehajtás alatt` (2026-10-21) — P1–P4 kész
+> **Állapot:** `Végrehajtás kész` (2026-10-21) — P1–P5 kész; a keret tesztje zöld (617 eset)
 > **Branch:** `improve-list24.1`
 >
 > **A cél** (a Felhasználó, 2026-10-20): *„a pr-round.py fresh/skip megállási üzenete ismerje fel az
@@ -573,6 +573,10 @@ Keret-teszt — típus: auto; terv: improvements/improvement-cycles/improve-list
   `grep -rniE 'deploy-log|deploy napló|deploy naplój|deploy-napló|deploy log\b' prompts docs README.md
   README-HU.md ale-spec-directory-structure.md` → nincs találat. `E6`: paritás (default, `--strict`),
   doksi-fa, termék szövege zöld; T0 zöld; a referencia-jegyzék elfogadva (a `.alespec-docs/` tíz oldala).
+- 2026-10-21 — `P5` kész: a keret tesztje a kör tervével (`type: auto`), tiszta munkafán, a `df593dd`
+  commiton — `python3 tests/run-framework-test.py --auto --plan improvements/improvement-cycles/improve-list24.1.md`
+  → **zöld**, `tests/results/20261021T155811Z-auto/`: T0 + T1 + T1′, 617 pass · 0 fail · 0 skip, 7,6 perc.
+- 2026-10-21 — a kör `Végrehajtás kész`.
 
 ## 8. Végrehajtási utasítás
 
