@@ -95,7 +95,11 @@ Sonar-kimenet különben a második menettől mindent `dirty`-vé tennének. Mel
 követett és a nem gitignore-olt új fájlok útvonala és blob-azonosítója, `sha256`-tal
 összegezve; a `specs/`, a `docs-generated/`, a `README*` és a keret fájljai nélkül —
 `framework_files.py`), és a `code_tree` (a munkafa ideiglenes git-fája — ebből nevezhetők
-meg az eltérő fájlok). A PR nélküli ciklusvég és a PR-kör kihagyása (`pr-round.py`) ezzel
+meg az eltérő fájlok), és a `fingerprint_version` (a képlet változata; a `.gitignore` nem kód).
+Két nem megállító figyelmeztetés: a kör elején a validált kódba került, nem követett fájlok
+(a záró commit csak `--add`-dal viszi őket), a futás után a tesztfutás által a munkafába írt,
+nem követett, nem gitignore-olt utak (a kör `test-report/` mappáján és a `test-runs/`-on kívül,
+a `specs/` alatt is) — a `results.json` alakja ettől nem változik. A PR nélküli ciklusvég és a PR-kör kihagyása (`pr-round.py`) ezzel
 veti össze a commitolt kódot: egyezésnél a javító hurok commitolatlan javításain futott
 (`dirty: true`) zöld kör is érvényes. No-VCS projektben (vagy ha a `git` nem érhető el)
 mind `null`. A cikluson kívüli futás (`"cycle": null`) ugyanígy rögzíti.
@@ -753,12 +757,75 @@ def code_fingerprint(repo):
     return result
 
 
+def untracked_code_warning(tree, repo):
+    """A kör elején: a validált kódba került, nem követett fájlok — egy `⚠` sor, nem kapu."""
+    try:
+        files = framework_files.untracked_code(tree, repo) if tree else []
+    except Exception:                                   # noqa: BLE001 — figyelmeztetés, nem kapu
+        files = []
+    if files:
+        print(ui("rt_w_untracked_code", files=", ".join(files[:12]) + (" …" if len(files) > 12 else "")))
+
+
+def run_wrote_warning(repo, started_at, skip):
+    """A futás után: a futás alatt keletkezett vagy módosult, nem követett, nem gitignore-olt utak
+    a `skip` mappáin (a kör `test-report/`-ja) és a `test-runs/`-on kívül — egy `⚠` sor, nem kapu."""
+    try:
+        r = subprocess.run(["git", "-C", str(repo), "status", "--porcelain", "-z", "--untracked-files=all"],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
+    except (OSError, subprocess.SubprocessError):
+        return
+    if r.returncode != 0:
+        return
+    base = Path(repo)
+    wrote = []
+    for item in r.stdout.split("\0"):
+        if not item.startswith("?? "):
+            continue
+        path = item[3:]
+        if path.startswith(("test-runs/", *skip)):
+            continue
+        try:
+            if os.lstat(base / path).st_mtime >= started_at - 0.05:
+                wrote.append(path)
+        except OSError:
+            continue
+    if wrote:
+        print(ui("rt_w_run_wrote", files=", ".join(sorted(wrote)[:12]) + (" …" if len(wrote) > 12 else "")))
+
+
+def _repo_rel(path, repo):
+    """Az út a projekt gyökeréhez képest, `/`-rel és záró `/`-rel, vagy None."""
+    try:
+        return Path(path).resolve().relative_to(Path(repo).resolve()).as_posix().rstrip("/") + "/"
+    except (OSError, ValueError):
+        return None
+
+
+def _same_code(prev, payload, repo):
+    """A `--append` két menete ugyanazon a kódon futott-e: eltérő `fingerprint_version` → nem; ha
+    mindkét menet fája megvan, a fákból (`framework_files.tree_fingerprint`, az alap-fák a kör
+    commitja és a `HEAD`: a mára ignorált, nem követett termék kimarad), különben a tárolt
+    ujjlenyomatok."""
+    if prev.get("fingerprint_version") != payload.get("fingerprint_version"):
+        return False
+    a, b = prev.get("code_tree"), payload.get("code_tree")
+    if framework_files.has_tree(a, repo) and framework_files.has_tree(b, repo):
+        bases = tuple(x for x in (payload.get("commit"), "HEAD") if x)
+        fa = framework_files.tree_fingerprint(a, repo, bases=bases)
+        fb = framework_files.tree_fingerprint(b, repo, bases=bases)
+        if fa is not None and fb is not None:
+            return fa == fb
+    return prev.get("code_fingerprint") == payload.get("code_fingerprint")
+
+
 def _fingerprint_mismatch(out_json, prev, payload, repo):
     """A `--append` ujjlenyomat-eltérésének hibasora: az eltérő fájlok, a nem követettre a
     `.gitignore` javaslata."""
     files = None
     if prev.get("code_tree") and payload.get("code_tree"):
-        files = framework_files.fingerprint_diff(prev["code_tree"], payload["code_tree"], repo)
+        bases = tuple(x for x in (payload.get("commit"), "HEAD") if x)
+        files = framework_files.tree_diff(prev["code_tree"], payload["code_tree"], repo, bases=bases)
     shown = ", ".join(files[:12]) + (" …" if len(files) > 12 else "") if files else ui("rt_files_unknown")
     print(ui("rt_append_fingerprint", out_json=out_json, files=shown), file=sys.stderr)
     loose = framework_files.untracked(files, repo) if files else []
@@ -788,7 +855,7 @@ def append_results(out_json, payload, repo="."):
         if prev.get(key) != payload.get(key):
             print(ui("rt_append_mismatch", out_json=out_json, key=key, v1=prev.get(key), v2=payload.get(key)), file=sys.stderr)
             return None
-    if "code_fingerprint" in prev and prev.get("code_fingerprint") != payload.get("code_fingerprint"):
+    if "code_fingerprint" in prev and not _same_code(prev, payload, repo):
         _fingerprint_mismatch(out_json, prev, payload, repo)
         return None
     new_cats = {e["kategoria"] for e in payload["results"]}
@@ -806,6 +873,7 @@ def append_results(out_json, payload, repo="."):
             "dirty": payload["dirty"],
             "code_fingerprint": prev.get("code_fingerprint", payload.get("code_fingerprint")),
             "code_tree": prev.get("code_tree", payload.get("code_tree")),
+            "fingerprint_version": prev.get("fingerprint_version", payload.get("fingerprint_version")),
             "results": results,
             "suggestions": suggestions}
 
@@ -1402,6 +1470,7 @@ def sandbox_main(args):
     started_at = time.time()
     commit, dirty = code_state(args.repo)
     fingerprint, tree = code_fingerprint(args.repo)
+    fp_version = framework_files.FINGERPRINT_VERSION if fingerprint else None
     entry, code = sandbox_entry(args.conventions, round_dir, version, cycle, args.repo, args.timeout)
     if entry["status"] == "ERROR":
         return 2
@@ -1409,7 +1478,7 @@ def sandbox_main(args):
     payload = {"started_at": started_at, "cycle": cycle.name if cycle else None,
                "table_source": "plan" if args.plan_file else args.table_source,
                "commit": commit, "dirty": dirty, "code_fingerprint": fingerprint, "code_tree": tree,
-               "results": [entry], "suggestions": []}
+               "fingerprint_version": fp_version, "results": [entry], "suggestions": []}
     if out_json.exists():
         merged = append_results(out_json, payload, args.repo)
         if merged is None:
@@ -1787,6 +1856,7 @@ def run_table(args):
     started_at = time.time()
     commit, dirty = code_state(args.repo)
     fingerprint, tree = code_fingerprint(args.repo)
+    fp_version = framework_files.FINGERPRINT_VERSION if fingerprint else None
 
     if args.table_source == "conventions":
         table_file = Path(args.conventions)
@@ -1917,7 +1987,7 @@ def run_table(args):
                 "cycle": None if central else (cycle.name if cycle else None),
                 "table_source": args.table_source,
                 "commit": commit, "dirty": dirty,
-                "code_fingerprint": fingerprint, "code_tree": tree,
+                "code_fingerprint": fingerprint, "code_tree": tree, "fingerprint_version": fp_version,
                 "results": [], "suggestions": []}, args.repo) is None:
             return 2
     # Egy validálási kör (`round-NN`) bukott eredménye nem írható felül egy újrafuttatással:
@@ -1933,6 +2003,8 @@ def run_table(args):
             print(ui("rt_failed_round_overwrite", round_dir=round_dir.as_posix()), file=sys.stderr)
             return 2
     print(ui("rt_report_phase_dir", phase_dir=phase_dir))
+    if not central and not args.dry_run:
+        untracked_code_warning(tree, args.repo)
 
     sys.stdout.flush()
     # A statikus tábla-ellenőrzések a tábla MINDEN során futnak (a fázis- és a
@@ -2167,6 +2239,7 @@ def run_table(args):
                "dirty": dirty,
                "code_fingerprint": fingerprint,
                "code_tree": tree,
+               "fingerprint_version": fp_version,
                "results": results,
                "suggestions": suggestions}
     if args.append and out_json.exists():
@@ -2195,6 +2268,10 @@ def run_table(args):
           + (ui("rt_append_total", v1=len(payload['results'])) if args.append else ""))
     if central:
         print(ui("rt_central_run"))
+    else:
+        skip = [x for x in (_repo_rel(round_dir, args.repo),
+                            _repo_rel(cycle / "test-report", args.repo) if cycle else None) if x]
+        run_wrote_warning(args.repo, started_at, skip)
     if any_env:
         print("  ⚠ ENV: " + ui("env_stop"))
         print("VERDICT: ENV")

@@ -22,7 +22,7 @@
 ## C. Végrehajtás
 
 - [x] `P1` — `framework_files.py`: `.gitignore` nem kód, `tree_fingerprint()`, `copy2`; T0-esetek
-- [ ] `P2` — `pr-round.py`, `run-tests.py`, `validate-gate-check.py`, nyelvi kulcsok; T0-esetek
+- [x] `P2` — `pr-round.py`, `run-tests.py`, `validate-gate-check.py`, nyelvi kulcsok; T0-esetek
 - [ ] `P3` — `phase-commit.py` ujjlenyomat-ellenőrzése a `07` / `validate-quick-flow` záró commitja előtt, `phase-commit.md`; T0-esetek
 - [ ] `P3b` — idegen, nem követett `specs/` út: megállás minden fázis-záró commitnál (csak a `phase-commit.py`, `Q6`); T0-esetek
 - [ ] `P3c` — lánc-tesztek (`fingerprint-chain`): `G1`–`G3`, 21 forgatókönyv, 300 mag; a régi scriptekkel piros
@@ -33,12 +33,12 @@
 ## Elfogadás
 
 - [ ] `E1` — a projekt-eset a `07` záró commitján (`exit 1` → `.gitignore` → `exit 0` → `fresh` zöld)
-- [ ] `E2` — a `07`-ellenőrzés nélküli régi kör: `kind: untracked`, `/as-validate` nélkül
+- [x] `E2` — a `07`-ellenőrzés nélküli régi kör: `kind: untracked`, `/as-validate` nélkül
 - [ ] `E3` — a `--add <fájl>` út
 - [ ] `E4` — a zöld kör után módosított követett fájl → új kör
 - [x] `E5` — `framework-files/racy-index` (a régi kóddal piros)
-- [ ] `E6` — régi `results.json`, fa nélkül → a régi képlet megnevezve
-- [ ] `E7` — a `run-tests.py` két ⚠ sora
+- [x] `E6` — régi `results.json`, fa nélkül → a régi képlet megnevezve
+- [x] `E7` — a `run-tests.py` két ⚠ sora
 - [ ] `E14` — a `01` A. módja (`Q5`)
 - [ ] `E8` — a kötelező ellenőrzések és a keret-teszt a kör tervével (`e2e`)
 - [ ] `E9` — #12: idegen `specs/` út → `07` és `06` megáll

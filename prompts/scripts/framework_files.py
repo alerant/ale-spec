@@ -34,7 +34,8 @@ ignorált — így egy tesztfutás nem követett termékére egy `.gitignore`-so
 nélkül; egy követett, később törölt és gitignore-olt fájl viszont nem rejtőzik el.
 
 Modulként: `FrameworkFiles`, `exclude_pathspecs()`, `worktree_fingerprint()`,
-`rev_fingerprint()`, `fingerprint_diff()`, `tree_entries()`, `tree_fingerprint()`, `has_tree()`.
+`rev_fingerprint()`, `fingerprint_diff()`, `tree_entries()`, `tree_fingerprint()`, `tree_diff()`,
+`untracked_code()`, `tree_paths()`, `has_tree()`.
 """
 import hashlib
 import json
@@ -254,6 +255,12 @@ def fingerprint_diff(old_tree, new_tree, root=".", revs=("HEAD",)):
     return sorted(p for p in paths if not code_excluded(p, frame))
 
 
+def tree_paths(tree, root="."):
+    """Egy fa (vagy commit) összes fájljának útja (halmaz), vagy None."""
+    entries = _ls_tree(root, tree) if tree else None
+    return None if entries is None else set(entries)
+
+
 def has_tree(tree, root="."):
     """Megvan-e a fa (vagy commit) ebben a tárolóban."""
     if not tree:
@@ -302,6 +309,26 @@ def tree_fingerprint(tree, root=".", revs=("HEAD",), bases=("HEAD",)):
     """Egy fa ujjlenyomata a `tree_entries` szabályával, vagy None."""
     entries = tree_entries(tree, root, revs, bases)
     return None if entries is None else _digest(entries.items())
+
+
+def tree_diff(old_tree, new_tree, root=".", revs=("HEAD",), bases=("HEAD",)):
+    """A két fa között eltérő kódfájlok a `tree_entries` szabályával (rendezve), vagy None."""
+    a = tree_entries(old_tree, root, revs, bases)
+    b = tree_entries(new_tree, root, revs, bases)
+    if a is None or b is None:
+        return None
+    return sorted(p for p in set(a) | set(b) if a.get(p) != b.get(p))
+
+
+def untracked_code(tree, root=".", revs=("HEAD",)):
+    """A fa kódfájljai közül azok, amelyeket a git nem követ (az index nem ismeri), rendezve."""
+    entries = _ls_tree(root, tree)
+    r = _git(root, "ls-files", "-z")
+    if entries is None or r is None or r.returncode != 0:
+        return []
+    frame = FrameworkFiles(root, tuple(revs))
+    tracked = set(r.stdout.split("\0"))
+    return sorted(p for p in entries if p not in tracked and not code_excluded(p, frame))
 
 
 def untracked(paths, root="."):

@@ -1294,6 +1294,194 @@ def _nf_reason(ctx):
     return done(ctx, problems)
 
 
+UT_FILES = (("config/redis/x-invalid/password", "1234567890123"), ("config/redis/x-invalid/username", ""))
+
+
+def _ut_repo(ctx, doc_sync=True):
+    """A projekt-eset: a kör előtt egy tesztfutás nem követett terméke a munkafában (két fájl egy
+    `config/redis/<x>-invalid/` mappában, a `HEAD`-ben egy követett testvér-mappa), ezen egy zöld
+    teljes kör (a kód ujjlenyomatával és a fájával), a `07` commitja a ciklus mappájával és a
+    követett fájlokkal (`git add -u`) — a termék a munkafában marad; teljes flow-ban a `08` commitja."""
+    files = {"src/a.py": "A = 1\n", "config/redis/ok/password": "secret\n", "README.md": "# x\n"}
+    root = project(ctx, conventions(), cycle="cycle-01-x", files=files, branch="feature/cycle-01-x")
+    c = root / FR_CYCLE
+    (c / "plan.md").write_text("# Terv\n\n**Telepítést érint:** nem — könyvtár\n", encoding="utf-8")
+    (root / "src" / "a.py").write_text("A = 2\n", encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "cycle-01: 06-implement - done")
+    sha = git(root, "rev-parse", "HEAD").stdout.strip()
+    for rel, text in UT_FILES:
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
+        (root / rel).write_text(text, encoding="utf-8")
+    fp, tree = _ff_module().worktree_fingerprint(root, revs=("HEAD",))
+    v = c / "test-report" / "validate"
+    (v / "round-01").mkdir(parents=True)
+    (v / "validation-report.md").write_text(FR_REPORT, encoding="utf-8")
+    (v / "round-01" / "results.json").write_text(json.dumps({
+        "commit": sha, "dirty": False, "code_fingerprint": fp, "code_tree": tree, "fingerprint_version": 2,
+        "results": [{"kategoria": "unit", "status": "PASS"}]}), encoding="utf-8")
+    git(root, "add", "--", FR_CYCLE)
+    git(root, "add", "-u")
+    git(root, "commit", "-q", "-m", "cycle-01: 07-validate")
+    if doc_sync:
+        _fl_doc_sync(root)
+    return root
+
+
+def _ut_commit(root, rel, text, msg):
+    """Egy fájl commitja `git add -A` nélkül — a nem követett termék a munkafában marad."""
+    (root / rel).parent.mkdir(parents=True, exist_ok=True)
+    (root / rel).write_text(text, encoding="utf-8")
+    git(root, "add", "--", rel)
+    git(root, "commit", "-q", "-m", msg)
+
+
+def _ut_ignore(root):
+    (root / ".gitignore").write_text("config/redis/x-invalid/\n", encoding="utf-8")
+    git(root, "add", ".gitignore")
+    git(root, "commit", "-q", "-m", "gitignore: tesztfutás terméke")
+
+
+def _fr_untracked_ignored(ctx):
+    """A projekt-eset a ciklusvégen: a validált kódban egy tesztfutás nem követett terméke, a commit
+    nem vitte → a `fresh` `exit 1`; a `.gitignore`-sor és egy commit után → `exit 0`, újravalidálás
+    nélkül (a termék a munkafában marad)."""
+    root = _ut_repo(ctx)
+    problems = []
+    expect(_fr(ctx, root), 1, "config/redis/x-invalid/password", problems=problems, label="a termék a kör fájában")
+    _ut_ignore(root)
+    expect(_fr(ctx, root), 0, "OK:", problems=problems, label=".gitignore + commit után")
+    if not (root / UT_FILES[0][0]).is_file():
+        problems.append("a termék eltűnt a munkafából")
+    return done(ctx, problems)
+
+
+def _fr_untracked_left(ctx):
+    """`kind: untracked`: a megállás a nem követett fájlokat nevezi meg, a teendő a commit vagy a
+    `.gitignore`, utána az `/as-merge-deploy-test` — `/as-validate` nélkül; a vegyes eltérés (egy
+    követett fájl is változott) a validálás útja, a nem követett fájlok osztályával; a commitolt
+    (változatlan tartalmú) termék után → `exit 0`."""
+    problems = []
+    root = _ut_repo(ctx)
+    sys.path.insert(0, str(SCRIPTS))
+    cwd = os.getcwd()
+    try:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("_prr_ut", SCRIPTS / "pr-round.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        os.chdir(root)
+        res = mod.fresh_decision(FR_CYCLE)
+    finally:
+        os.chdir(cwd)
+        sys.path.pop(0)
+    if res.get("kind") != "untracked":
+        problems.append(f"a döntés fajtája {res.get('kind')!r}, nem 'untracked'")
+    r = _fr(ctx, root)
+    expect(r, 1, "STOP:", "nem követett fájlok", "config/redis/x-invalid/password", "config/redis/x-invalid/username",
+           ".gitignore", "/as-merge-deploy-test input: @specs/cycle-01-x", "Újravalidálás nem kell",
+           problems=problems, label="untracked")
+    if "/as-validate" in (r.stdout or ""):
+        problems.append("untracked: a kimenet az /as-validate-et kéri")
+    _ut_commit(root, "src/a.py", "A = 3\n", "kézi javítás")
+    r = _fr(ctx, root)
+    expect(r, 1, "/as-validate input: @specs/cycle-01-x", "src/a.py", "nem követett, a commit nem vitte",
+           problems=problems, label="vegyes eltérés")
+    shutil.rmtree(root)
+    root = _ut_repo(ctx)
+    git(root, "add", "--", "config/redis/x-invalid")
+    git(root, "commit", "-q", "-m", "a termék a kód része")
+    expect(_fr(ctx, root), 0, "OK:", problems=problems, label="a termék commitolva")
+    return done(ctx, problems)
+
+
+def _fr_skip_untracked_left(ctx):
+    """A `skip` ugyanígy: a nem követett, a commit által nem vitt fájlra `exit 1`, az új okkal (a commit
+    vagy a `.gitignore`, „ha nem javítod, a PR-validálás lefut”), parancs nélkül; `.gitignore` után
+    → `exit 0`."""
+    root = _ut_repo(ctx, doc_sync=False)
+    skip = lambda: script(ctx, "pr-round.py", "skip", FR_CYCLE, "--base", "main", cwd=root)  # noqa: E731
+    problems = []
+    r = skip()
+    expect(r, 1, "RUN:", "nem követett fájlok", "config/redis/x-invalid/password", ".gitignore",
+           "a PR-validálás lefut", problems=problems, label="skip, untracked")
+    if "/as-" in (r.stdout or ""):
+        problems.append("skip, untracked: a kimenet parancsot ad")
+    _ut_ignore(root)
+    expect(skip(), 0, "SKIP:", problems=problems, label="skip, .gitignore után")
+    return done(ctx, problems)
+
+
+def _fr_old_formula_no_tree(ctx):
+    """A kör fája nincs meg (másik gépen készült kör): `fingerprint_version` nélkül, a régi képlettel
+    (a `.gitignore` még kód) → a `fresh` és a `skip` `exit 1`, a régi képletet nevezi meg, a validálás
+    parancsával; `fingerprint_version: 2` és egyező ujjlenyomat mellett → `exit 0`."""
+    problems = []
+    root = _fr_repo(ctx, doc_sync=False)
+    _fr_commit(root, ".gitignore", "*.pyc\n", "gitignore")
+    ff = _ff_module()
+    results = root / FR_CYCLE / "test-report" / "validate" / "round-01" / "results.json"
+    data = json.loads(results.read_text(encoding="utf-8"))
+    data["commit"] = git(root, "rev-parse", "HEAD").stdout.strip()
+    # a régi képlet: a `.gitignore` is a kódban (a mai képlet ujjlenyomatától eltér)
+    data["code_fingerprint"] = "0" * 64
+    data["code_tree"] = "1" * 40
+    _fr_commit(root, results.relative_to(root).as_posix(), json.dumps(data), "régi results.json")
+    skip = lambda: script(ctx, "pr-round.py", "skip", FR_CYCLE, "--base", "main", cwd=root)  # noqa: E731
+    expect(_fr(ctx, root), 1, "korábbi képletével", "/as-validate input: @specs/cycle-01-x",
+           problems=problems, label="fresh, régi képlet")
+    expect(skip(), 1, "RUN:", "korábbi képletével", problems=problems, label="skip, régi képlet")
+    data["fingerprint_version"] = 2
+    data["code_fingerprint"] = ff.rev_fingerprint("HEAD", root)
+    _fr_commit(root, results.relative_to(root).as_posix(), json.dumps(data), "új results.json")
+    expect(_fr(ctx, root), 0, "OK:", problems=problems, label="fresh, új képlet, egyezik")
+    return done(ctx, problems)
+
+
+def _rt_untracked_warning(ctx):
+    """`run-tests.py` két nem megállító `⚠` sora: a kör elején a validált kódba került, nem követett
+    fájl (`--add` / `.gitignore`), a futás után a teszt által a `specs/` alá írt fájl; a `results.json`
+    `fingerprint_version: 2`-t hordoz; a kör saját mappája nem jelenik meg."""
+    cmd = "`python3 -c \"import pathlib; p=pathlib.Path('specs/cycle-26-x'); p.mkdir(parents=True, exist_ok=True); (p/'out.txt').write_text('x')\"`"
+    row = f"| unit | gyors | — | {cmd} | — | — | — | lokális | validate |\n"
+    conv = conventions().replace("**Teszt-kategóriák:** unit\n\n", "**Teszt-kategóriák:** unit\n\n" + DT_HEAD + row + "\n")
+    root = project(ctx, conv, cycle="cycle-01-x", files={"src/a.py": "A = 1\n"})
+    (root / "config" / "x").mkdir(parents=True)
+    (root / "config" / "x" / "password").write_text("p\n", encoding="utf-8")
+    rd = "specs/cycle-01-x/test-report/validate/round-01"
+    r = script(ctx, "run-tests.py", "conventions.md", "--table-source", "conventions", "--round-dir", rd, cwd=root)
+    problems = []
+    expect(r, 0, "VERDICT: PASS", "nem követett fájlok kerültek: config/x/password", "--add",
+           "a munkafába írt", "specs/cycle-26-x/out.txt", problems=problems, label="a két sor")
+    wrote = next((ln for ln in (r.stdout or "").splitlines() if "a munkafába írt" in ln), "")
+    if "config/x/password" in wrote or "test-report" in wrote:
+        problems.append(f"a futás utáni sor a futás előtti fájlt vagy a kör mappáját is sorolja: {wrote}")
+    try:
+        data = json.loads((root / rd / "results.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        data = {}
+    if data.get("fingerprint_version") != 2:
+        problems.append(f"a results.json fingerprint_version-je {data.get('fingerprint_version')!r}")
+    return done(ctx, problems)
+
+
+def _vg_untracked_not_revalidate(ctx):
+    """A `07` belépője (`--stage start --folder validate`) a `Kész` ciklusra: a `fresh` `untracked`
+    döntése nem a validálás oka → `exit 1`, a ciklusvég teendőjével (`.gitignore`, `/as-merge-deploy-test`)."""
+    root = _ut_repo(ctx)
+    (root / FR_CYCLE / "spec.md").write_text("# Spec\n\n**Státusz:** Kész\n\n- [x] DoD-01 — kész\n", encoding="utf-8")
+    _ut_commit(root, f"{FR_CYCLE}/tasks.md", "# Taskok\n\n**Státusz:** Kész\n\n- [x] T001 kész\n", "cycle-01: tasks")
+    git(root, "add", "--", f"{FR_CYCLE}/spec.md")
+    git(root, "commit", "-q", "-m", "cycle-01: spec")
+    problems = []
+    r = _vg_start(ctx, root)
+    expect(r, 1, "nem újravalidálás kell", ".gitignore", "/as-merge-deploy-test", problems=problems,
+           label="untracked, Kész")
+    if "újra-validálása elfogadva" in (r.stdout or ""):
+        problems.append("az untracked döntés a validálás oka lett")
+    return done(ctx, problems)
+
+
 def _rt_code_fingerprint(ctx):
     """`run-tests.py`: a `results.json`-ban a `code_fingerprint` (és a `code_tree`); a `--append` menet
     ugyanazon a kódon hozzáfűz (`exit 0`); egy új, nem követett fájl után `exit 2`, a hiba sorában a
@@ -4684,6 +4872,12 @@ CASES = [
     ("pr-round/fresh-after-fix-loop", _fl_fresh),
     ("pr-round/skip-after-fix-loop", _fl_skip),
     ("pr-round/no-fingerprint-reason", _nf_reason),
+    ("pr-round/fresh-untracked-ignored", _fr_untracked_ignored),
+    ("pr-round/fresh-untracked-left", _fr_untracked_left),
+    ("pr-round/skip-untracked-left", _fr_skip_untracked_left),
+    ("pr-round/fresh-old-formula-no-tree", _fr_old_formula_no_tree),
+    ("run-tests/untracked-warning", _rt_untracked_warning),
+    ("validate-gate-check/untracked-not-revalidate", _vg_untracked_not_revalidate),
     ("run-tests/code-fingerprint", _rt_code_fingerprint),
     ("framework-files/ignored-excluded-dir", _ff_ignored_excluded_dir),
     ("framework-files/gitignore-not-code", _ff_gitignore_not_code),
