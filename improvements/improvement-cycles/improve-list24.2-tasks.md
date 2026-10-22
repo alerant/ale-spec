@@ -27,7 +27,7 @@
 - [x] `P3b` — idegen, nem követett `specs/` út: megállás minden fázis-záró commitnál (csak a `phase-commit.py`, `Q6`); T0-esetek
 - [x] `P3c` — lánc-tesztek (`fingerprint-chain`): `G1`–`G3`, 21 forgatókönyv, 300 mag; a régi scriptekkel piros
 - [x] `P4` — promptok: `09-merge-deploy-test.md`, `lang/09-merge.md`, `09b-merge.md` 2/a, `validate-steps.md`, `validate-quick-flow.md` záró commit-lépése, a fázist záró skillek commit-lépése (`01`, `06`, `08`, `quick-flow`, `synchronize-cycle`, `report-bug`), `01-add-cycles.md:195` és `:192` (`Q5`), `as-test-reviewer` (hu, en)
-- [ ] `P4b` — végigfutás: teszttermék a `07` előtt, új ellenőrzések a `07`, `08`, `09b` lépésen
+- [x] `P4b` — végigfutás: teszttermék a `07` előtt, új ellenőrzések a `07`, `08`, `09b` lépésen
 - [ ] `P5` — dokumentáció és meta-prompt; kötelező ellenőrzések; a projekt visszajátszása (`E13`); keret-teszt a kör tervével (`e2e`)
 
 ## Elfogadás
