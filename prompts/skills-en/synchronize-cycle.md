@@ -84,7 +84,7 @@ _Without a remote only the second line, without `git fetch`; `main` is replaced 
    ```bash
    python3 <platform-scripts-mappa>/phase-commit.py --phase synchronize-cycle --cycle specs/cycle-NN-<cycle-name> --no-close
    ```
-   The script deletes `suspended.md`, and commits it (`cycle-NN: synchronize-cycle`); the closing message is given by point 5.
+   The script deletes `suspended.md`, and commits it (`cycle-NN: synchronize-cycle`); the closing message is given by point 5. `exit 1` → it stopped without a commit: carry out what the output says (for a foreign, untracked `specs/` path a deletion; `--keep <path>` only with the user's approval), and call it again.
 5. **Handover** — per the section *Handover by where the cycle stands* below.
 
 <!-- INCLUDE:lang/synchronize-cycle.md#zaro-uzenet-a -->

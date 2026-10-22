@@ -912,7 +912,7 @@ Minden tétel egy sor + (a `<status:op_reconciliation>`/`<status:op_new>` tétel
 
 A kapu zöldre futása után — **és csak akkor, ha a TC12 promóciós ajánlatra megjött a válasz** (nyitott `[ ]` promóciós kérdéssel a fázis nem zárható le):
 
-1. **Commit** — a záró üzenet `phase-commit.py --phase 08` hívása végzi, a *Fázis-záró commit* szerint: előtte a verzió-bélyeg (`alespec-version.py --stamp … --phase 08-doc-sync`), utána a `docs-generated/`, a módosított README-k, a `specs/test-conventions.md` (ha létezik) és a ciklus mappájának fájljai, `cycle-NN: 08-doc-sync` üzenettel; újrafuttatásnál `--rerun` (az üzenet: `cycle-NN: 08-doc-sync (újrafuttatás)`). Az áthelyezett vagy bootstrap-fájlt, amelyet a script nem lát, `--add <fájl>`-lal add meg.
+1. **Commit** — a záró üzenet `phase-commit.py --phase 08` hívása végzi, a *Fázis-záró commit* szerint: előtte a verzió-bélyeg (`alespec-version.py --stamp … --phase 08-doc-sync`), utána a `docs-generated/`, a módosított README-k, a `specs/test-conventions.md` (ha létezik) és a ciklus mappájának fájljai, `cycle-NN: 08-doc-sync` üzenettel; újrafuttatásnál `--rerun` (az üzenet: `cycle-NN: 08-doc-sync (újrafuttatás)`). Az áthelyezett vagy bootstrap-fájlt, amelyet a script nem lát, `--add <fájl>`-lal add meg. `exit 1` → commit nélkül állt meg: a kimenet teendőjét hajtsd végre (egy idegen, nem követett `specs/` útnál törlés; `--keep <út>` csak a felhasználó jóváhagyásával), és hívd újra.
 
 2. **Jelezd a felhasználónak a következő lépést:**
 <!-- INCLUDE:lang/08-doc-sync.md#zaro-uzenet -->

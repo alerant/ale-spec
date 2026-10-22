@@ -133,7 +133,7 @@ The question shows the severity too: from it the user decides whether suspending
    <!-- INCLUDE:lang/report-bug.md#bug-report-sablon -->
    ```
 
-3. **Commit (only with VCS)** — so that the bug report survives `/clear` and a change of machine: <!-- INCLUDE:shared/commit-no-ask.md#commit-rule --> it is done by the `phase-commit.py --phase report-bug-fix --bugfix XX` call of the closing message below (only `bugfix-XX/`, `cycle-NN: report-bug XX`).
+3. **Commit (only with VCS)** — so that the bug report survives `/clear` and a change of machine: <!-- INCLUDE:shared/commit-no-ask.md#commit-rule --> it is done by the `phase-commit.py --phase report-bug-fix --bugfix XX` call of the closing message below (only `bugfix-XX/`, `cycle-NN: report-bug XX`). `exit 1` → it stopped without a commit: carry out what the output says (for a foreign, untracked `specs/` path a deletion; `--keep <path>` only with the user's approval), and call it again.
 4. **Who incorporates it:** the bug report is read **as input** by `02` (if it only touches the realization, by `03a`), and on incorporating it writes the status as `<status:bugfix_incorporated> (cycle-NN, <phase>)`. If the reading phase has not closed its document yet, this happens in the normal course. If it has already closed it — or the cycle is even past planning (the user overrode the recommendation) —, the cycle has to be **walked again** from the phase that reads the bug report: a phase whose document is done reopens its own because of the bug report. The order is told by branch B of `as-synchronize-cycle`.
 
 <!-- INCLUDE:lang/report-bug.md#zaro-uzenet-futo -->
@@ -170,7 +170,7 @@ The question shows the severity too: from it the user decides whether suspending
    ```
 
    > **🔴 The heading rule:** the heading gets the `(bugfix for MM)` form — **never** `cycle-MM`. `cycle-status.py` reads the roadmap closing from the headings (`cycle-NN` in a heading): a `## Cycle 34 — fixing cycle-32 ✅` heading would show cycle 32 as closed too.
-7. **Commit on the new branch:** it is done by the `phase-commit.py --phase report-bug-new` call of the closing message below (the new folder and `specs/roadmap.md`, `cycle-KK: report-bug`).
+7. **Commit on the new branch:** it is done by the `phase-commit.py --phase report-bug-new` call of the closing message below (the new folder and `specs/roadmap.md`, `cycle-KK: report-bug`). `exit 1` → it stopped without a commit: carry out what the output says (for a foreign, untracked `specs/` path a deletion; `--keep <path>` only with the user's approval), and call it again.
 
 <!-- INCLUDE:lang/report-bug.md#zaro-uzenet-kulon -->
 
