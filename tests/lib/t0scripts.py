@@ -4956,8 +4956,8 @@ def _rdf_framework_files(ctx):
     """A ciklus ága egy forrásfájlt, a `conventions.md`-t, két felsorolt keretfájlt (`.ci/x.sh`,
     `.claude/skills/…`), egy `.alespec-env/` fájlt, a nyilvántartást és a `.alespec-hooks/sandbox.sh`-t
     változtatja, és egy, a fő ág nyilvántartásában még szereplő keretfájlt töröl (újratelepítés);
-    utána egy commitolatlan forrásváltozás és egy új, nem követett forrásfájl. A diffben csak a
-    forrásfájlok és a `sandbox.sh` áll; a `review-input/` nem látszik a `git status`-ban; a `--since`
+    utána egy commitolatlan forrásváltozás, egy új, nem követett forrásfájl és egy új `.gitignore`. A
+    diffben csak a forrásfájlok és a `sandbox.sh` áll (a `.gitignore` nem kód); a `review-input/` nem látszik a `git status`-ban; a `--since`
     csak a pillanatkép utáni változást adja; rossz `--out` és ismeretlen `--target` → `exit 2`."""
     files = {"src/a.py": "A = 1\n", ".ci/x.sh": "echo 1\n", ".ci/old.sh": "echo old\n",
              ".claude/skills/x/SKILL.md": "# x\n", ".alespec-env/deploy.env": "X=1\n",
@@ -4978,6 +4978,7 @@ def _rdf_framework_files(ctx):
     git(root, "commit", "-q", "-m", "cycle-01: 06-implement")
     (root / "src" / "a.py").write_text("A = 2\nB = 'commitolatlan'\n", encoding="utf-8")
     (root / "src" / "new.py").write_text("N = 1\n", encoding="utf-8")
+    (root / ".gitignore").write_text("tmp-out/\n", encoding="utf-8")   # egy tesztfutás termékének kizárása: nem kód
     problems = []
     r = script(ctx, "review-diff.py", "--target", "main", "--out", RDF_OUT, cwd=root)
     expect(r, 0, "review diff: 3 ", "kimaradt 7 keretfájl", problems=problems, label="a teljes diff")

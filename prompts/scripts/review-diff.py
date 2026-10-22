@@ -16,7 +16,9 @@ fájlokból jön, ezért nem a modell rakja össze egy `git diff` sorba, hanem e
   --since    gyors körben a javítás diffje: az alap ez a revízió (a kör pillanatképe — a
              `scope-before.json` `stash`, ennek híján `head` értéke), nem a merge-bázis;
   --exclude  a `conventions.md`-ben generáltként megnevezett könyvtárak (`dist/`, `build/` …),
-             ismételhető; a `specs/`, a `*.lock` és a `package-lock.json` mindig kimarad;
+             ismételhető; a `specs/`, a `*.lock`, a `package-lock.json` és a `.gitignore` fájlok
+             mindig kimaradnak (a `.gitignore` nem kód — egy tesztfutás termékének kizárása nem
+             terven kívüli kódváltozás);
   --out      a diff fájlja egy `review-input/` mappában — a mappa elrejti magát a git elől
              (`.gitignore` = `*`): nem commitolódik, a commitokból újra előállítható.
 
@@ -38,7 +40,7 @@ import framework_files as ff  # noqa: E402
 
 OUT_DIR_NAME = "review-input"
 ALWAYS_EXCLUDED = ("specs/",)
-LOCK_PATTERNS = ("*.lock", "package-lock.json")
+LOCK_PATTERNS = ("*.lock", "package-lock.json", ".gitignore")
 CHUNK = 200
 
 
