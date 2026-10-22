@@ -1358,6 +1358,92 @@ def _ff_ignored_excluded_dir(ctx):
     return done(ctx, [] if ok else [f"nincs ujjlenyomat: {r.stdout.strip()!r} — {(r.stderr or '').strip()[-200:]}"])
 
 
+def _ff_gitignore_not_code(ctx):
+    """A `.gitignore` nem kód: egy új `.gitignore`-sor (a gyökérben és egy almappában) a munkafa és a
+    commit ujjlenyomatát sem változtatja meg; egy forrásfájl változása igen."""
+    ff = _ff_module()
+    root = project(ctx, conventions(), cycle="cycle-01-x", files={"src/a.py": "A = 1\n", ".gitignore": "*.pyc\n"})
+    problems = []
+    before = ff.worktree_fingerprint(root, revs=("HEAD",))[0]
+    head = ff.rev_fingerprint("HEAD", root)
+    (root / ".gitignore").write_text("*.pyc\ntmp-out/\n", encoding="utf-8")
+    (root / "src" / ".gitignore").write_text("*.log\n", encoding="utf-8")
+    if ff.worktree_fingerprint(root, revs=("HEAD",))[0] != before:
+        problems.append("a munkafa ujjlenyomata a .gitignore-sor miatt megváltozott")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "gitignore")
+    if ff.rev_fingerprint("HEAD", root) != head:
+        problems.append("a commit ujjlenyomata a .gitignore miatt megváltozott")
+    (root / "src" / "a.py").write_text("A = 2\n", encoding="utf-8")
+    if ff.worktree_fingerprint(root, revs=("HEAD",))[0] == before:
+        problems.append("a forrásfájl változása nem látszik az ujjlenyomatban")
+    return done(ctx, problems)
+
+
+def _ff_ignored_untracked_dropped(ctx):
+    """`tree_fingerprint`: a kör fájában lévő, a kör commitjában és a `HEAD`-ben nem lévő, most
+    ignorált út kimarad (a tesztfutás terméke + `.gitignore`-sor → egyezés); a `HEAD`-ben lévő,
+    ignorált minta alá eső követett fájl nem marad ki; a zöld kör után `git rm` + `.gitignore` →
+    eltérés (a kör commitjában benne volt)."""
+    ff = _ff_module()
+    root = project(ctx, conventions(), cycle="cycle-01-x",
+                   files={"src/a.py": "A = 1\n", "config/redis/ok/password": "secret\n"})
+    commit = git(root, "rev-parse", "HEAD").stdout.strip()
+    for rel, text in (("config/redis/x-invalid/password", "1234567890123"), ("config/redis/x-invalid/username", "")):
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
+        (root / rel).write_text(text, encoding="utf-8")
+    fp, tree = ff.worktree_fingerprint(root, revs=("HEAD",))
+    problems = []
+    if not tree:
+        return done(ctx, ["nincs a munkafának fája"])
+    bases = (commit, "HEAD")
+    same = lambda: (ff.tree_fingerprint(tree, root, revs=("HEAD", commit), bases=bases)  # noqa: E731
+                    == ff.tree_fingerprint("HEAD", root, revs=("HEAD", commit), bases=bases))
+    if same():
+        problems.append("a nem követett, nem ignorált termék mellett is egyezik")
+    (root / ".gitignore").write_text("config/redis/x-invalid/\n", encoding="utf-8")
+    git(root, "add", ".gitignore")
+    git(root, "commit", "-q", "-m", "gitignore")
+    if not same():
+        problems.append("a .gitignore-sor után sem egyezik (a termék nem maradt ki)")
+    # a HEAD-ben lévő, ignorált minta alá eső követett fájl kód marad
+    (root / ".gitignore").write_text("config/redis/x-invalid/\nconfig/redis/ok/\n", encoding="utf-8")
+    entries = ff.tree_entries("HEAD", root, revs=("HEAD",), bases=("HEAD",)) or {}
+    if "config/redis/ok/password" not in entries:
+        problems.append("a követett, most ignorált fájl kimaradt a kódból")
+    # a zöld kör után törölt és gitignore-olt követett fájl nem rejtőzik el
+    git(root, "rm", "-q", "--cached", "config/redis/ok/password")
+    git(root, "add", ".gitignore")
+    git(root, "commit", "-q", "-m", "rm + gitignore")
+    if same():
+        problems.append("a zöld kör után törölt és gitignore-olt követett fájl elrejtőzött")
+    return done(ctx, problems)
+
+
+def _ff_racy_index(ctx):
+    """Az ideiglenes index a valódi index módosítási idejét megtartja: egy, az index írásával azonos
+    időben módosított, azonos méretű fájl új tartalma kerül a fába (a „racy git” eset, a valódi
+    index és a fájl módosítási idejének egyenlővé tételével kikényszerítve; a `ctime` hatását a
+    `core.trustctime=false` és a `core.checkStat=minimal` kapcsolja ki)."""
+    ff = _ff_module()
+    root = project(ctx, conventions(), cycle="cycle-01-x", files={"src/a.py": "x=1\n"})
+    git(root, "config", "core.trustctime", "false")
+    git(root, "config", "core.checkStat", "minimal")
+    f = root / "src" / "a.py"
+    index = root / ".git" / "index"
+    past = (int(f.stat().st_mtime) - 30) * 10**9
+    os.utime(f, ns=(past, past))
+    git(root, "add", "-A")
+    f.write_text("x=2\n", encoding="utf-8")
+    os.utime(f, ns=(past, past))
+    os.utime(index, ns=(past, past))
+    tree = ff.worktree_tree(root)
+    blob = git(root, "rev-parse", f"{tree}:src/a.py").stdout.strip() if tree else ""
+    want = subprocess.run(["git", "hash-object", "--stdin"], input="x=2\n", capture_output=True,
+                          text=True).stdout.strip()
+    return done(ctx, [] if blob == want else [f"a fában a régi tartalom áll (blob {blob[:7]}, várt {want[:7]})"])
+
+
 
 def _vg_start(ctx, root):
     return script(ctx, "validate-gate-check.py", FR_CYCLE, "--stage", "start", "--folder", "validate",
@@ -4600,6 +4686,9 @@ CASES = [
     ("pr-round/no-fingerprint-reason", _nf_reason),
     ("run-tests/code-fingerprint", _rt_code_fingerprint),
     ("framework-files/ignored-excluded-dir", _ff_ignored_excluded_dir),
+    ("framework-files/gitignore-not-code", _ff_gitignore_not_code),
+    ("framework-files/ignored-untracked-dropped", _ff_ignored_untracked_dropped),
+    ("framework-files/racy-index", _ff_racy_index),
     ("run-tests/failed-round", _rt_failed_round),
     ("validate-gate-check/revalidate", _vg_revalidate),
     ("validate-gate-check/no-fingerprint", _vg_no_fingerprint),

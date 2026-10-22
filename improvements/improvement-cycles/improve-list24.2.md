@@ -1,6 +1,6 @@
 # `list24.2` — a validált kód és a commitolt kód eltérése már a `07`-ben, és a tesztfutás nem követett termékei
 
-> **Állapot:** `Végrehajtásra kész` (2026-10-22) — validálva három körben, 42 lelet átvezetve
+> **Állapot:** `Végrehajtás alatt` (2026-10-22) — a csomagok végrehajtása
 > **Branch:** `improve-list24.2`
 > **Forrás:** https://github.com/berkiadamalerant/ale-spec/issues/11, https://github.com/berkiadamalerant/ale-spec/issues/12
 >
@@ -171,6 +171,7 @@ A `type: e2e` a Felhasználó kérésére (`Q3`, 2026-10-22): a végigfutás leg
 
 ## 7. Napló
 
+- 2026-10-22 — `P1` kész: a `framework_files.py` — a `.gitignore` nem kód, `tree_entries()` / `tree_fingerprint()` (a `bases` fáiban nem lévő, ma ignorált út kimarad; `git check-ignore --no-index --stdin -z`, egy hívás), `has_tree()`, `FINGERPRINT_VERSION = 2`, `shutil.copy2`. T0: `framework-files/gitignore-not-code`, `ignored-untracked-dropped`, `racy-index` zöld. A `racy-index` determinisztikussá tétele a listához képest két kapcsolót is kér: a `ctime` a fájl írásakor mindig változik, ezért a próba-tárolóban `core.trustctime=false` és `core.checkStat=minimal`, a fájl és a valódi index ideje 30 másodperccel a múltba állítva (`os.utime`) — így `copyfile`-lal piros (blob `bafc5d9`, a régi tartalom), `copy2`-vel zöld (`E5`). A T0 többi esete zöld; a referencia-jegyzék elfogadva (`--accept`: a 144 telepítésben csak a `framework_files.py` változott).
 - 2026-10-22 — validálás, 3. (utolsó) kör: 5 lelet — 4 javítható, mind átvezetve (újramérve: `validate-round.md:212`, `validate-loop.md:214`, `01-add-cycles.md:192`, `:143-149`, `cycle-artifacts.md:85`, az angol sorszámok); 1 döntés → `Q6` (b): a `D7` csak a `phase-commit.py`-ban. A skill szabálya szerint negyedik ágens-kör nincs.
 - 2026-10-22 — validálás, 2. kör: 13 lelet — 12 javítható, mind átvezetve (a sorhivatkozások újramérve: `09b-merge.md:110`, `09-merge-deploy-test.md:115-123`, `validate-gate-check.py:1439-1449`, `quality-gates.md:133`, `troubleshooting.md:28`, `01-add-cycles.md:195/285`); 1 döntés → `Q5` (b).
 - 2026-10-22 — validálás (`improvement-validator`, `-validation.md`): 24 lelet — 23 javítható, mind átvezetve (a mérésre épülőket újramérve: a fázistábla sorai, a `README:166`, a `_green_round`, a `phase-commit.py:326`, a projekt mai `HEAD`-je és a `9839a00a` fa); 1 döntés kell → `Q4` (a): a végigfutás végállapota szigorú, jelzésként a ⚠ sor vagy a megállás.

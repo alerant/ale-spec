@@ -21,7 +21,7 @@
 
 ## C. Végrehajtás
 
-- [ ] `P1` — `framework_files.py`: `.gitignore` nem kód, `tree_fingerprint()`, `copy2`; T0-esetek
+- [x] `P1` — `framework_files.py`: `.gitignore` nem kód, `tree_fingerprint()`, `copy2`; T0-esetek
 - [ ] `P2` — `pr-round.py`, `run-tests.py`, `validate-gate-check.py`, nyelvi kulcsok; T0-esetek
 - [ ] `P3` — `phase-commit.py` ujjlenyomat-ellenőrzése a `07` / `validate-quick-flow` záró commitja előtt, `phase-commit.md`; T0-esetek
 - [ ] `P3b` — idegen, nem követett `specs/` út: megállás minden fázis-záró commitnál (csak a `phase-commit.py`, `Q6`); T0-esetek
@@ -36,7 +36,7 @@
 - [ ] `E2` — a `07`-ellenőrzés nélküli régi kör: `kind: untracked`, `/as-validate` nélkül
 - [ ] `E3` — a `--add <fájl>` út
 - [ ] `E4` — a zöld kör után módosított követett fájl → új kör
-- [ ] `E5` — `framework-files/racy-index` (a régi kóddal piros)
+- [x] `E5` — `framework-files/racy-index` (a régi kóddal piros)
 - [ ] `E6` — régi `results.json`, fa nélkül → a régi képlet megnevezve
 - [ ] `E7` — a `run-tests.py` két ⚠ sora
 - [ ] `E14` — a `01` A. módja (`Q5`)
