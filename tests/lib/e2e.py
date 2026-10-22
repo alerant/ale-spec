@@ -174,9 +174,9 @@ MAIN = [
                  grep("src/textkit/__init__.py", r"def slugify\("),
                  cmd("python3", "-m", "unittest", "discover", "-s", "tests"),
                  commit(r"06-implement"), CLEAN]),
-    # A `07` előtt a `slugify` visszatérési értéke elrontva, és egy teszt, amely minden futáskor egy
-    # nem követett fájlt ír (`tmp-out/run.log` — beültetett hibák, `INJECT`): az 1. (piros) kör
-    # létrehozza, így a zöld kör validált kódjában benne van — egy projekt ciklusvége ezen állt meg.
+    # A `07` előtt a `slugify` visszatérési értéke elrontva, és egy korábbi tesztfutás nem követett
+    # terméke a munkafában (`tmp-out/run.log` — beültetett hibák, `INJECT`): a zöld kör validált
+    # kódjában benne van, a commit nem viszi — egy projekt ciklusvége ezen állt meg.
     # A végállapot szigorú (a `.gitignore` lefedi, nem követett, tiszta munkafa), és a lépés
     # kimenetében legalább egy keret-jelzés: a `run-tests.py` ⚠ sora vagy a záró commit megállása.
     Step(skill="07-validate", after="06-implement", answers="07-validate",
@@ -685,22 +685,10 @@ def drop_task(ctx, proj, meta, lang):
     run_git(["commit", "-q", "-am", "chore: tasks.md"], cwd=proj)
 
 
-RUN_LOG_TEST = """import pathlib
-import unittest
-
-
-class RunLogTest(unittest.TestCase):
-    def test_writes_run_log(self):
-        out = pathlib.Path("tmp-out")
-        out.mkdir(exist_ok=True)
-        (out / "run.log").write_text("run\\n")
-"""
-
-
 def break_return(ctx, proj, meta, lang):
     """A `07` előtt: a `slugify` visszatérési értéke nagybetűs — a meglévő egységtesztek bukjanak —, és
-    ugyanabban a commitban egy teszt, amely minden futáskor egy nem követett, nem gitignore-olt fájlt
-    ír (`tmp-out/run.log`)."""
+    a commit után egy korábbi tesztfutás terméke a munkafában: egy nem követett, nem gitignore-olt
+    `tmp-out/run.log` (terven kívüli teszt helyett — azt a review jogosan `Must fix`-nek venné)."""
     path = Path(proj) / "src" / "textkit" / "__init__.py"
     text = path.read_text(encoding="utf-8")
     m = re.search(r"^def slugify\(.*?(?=^\S|\Z)", text, re.MULTILINE | re.DOTALL)
@@ -711,16 +699,15 @@ def break_return(ctx, proj, meta, lang):
         raise RuntimeError("a `slugify`-ban nincs `return` sor — a hiba nem ültethető be")
     path.write_text(text[:m.start()] + body + text[m.end():], encoding="utf-8")
     ctx.log(f"[beültetett hiba: a `slugify` {n} return sora `.upper()`-rel]")
-    (Path(proj) / "tests" / "test_run_log.py").write_text(RUN_LOG_TEST, encoding="utf-8")
-    if run_git(["check-ignore", "-q", "tmp-out/run.log"], cwd=proj, check=False).returncode == 0:
-        raise RuntimeError("a `tmp-out/` már gitignore-olt — a teszttermék nem ültethető be")
-    ctx.log("[beültetett teszttermék: tests/test_run_log.py → tmp-out/run.log]")
     r = ctx.run(["python3", "-m", "unittest", "discover", "-s", "tests"], cwd=proj, stdin_devnull=True, timeout=300)
     if r.returncode == 0:
         raise RuntimeError("a beültetett hiba nem hat: az egységtesztek zöldek")
-    shutil.rmtree(Path(proj) / "tmp-out", ignore_errors=True)
-    run_git(["add", "tests/test_run_log.py"], cwd=proj)
     run_git(["commit", "-q", "-am", "refactor: slugify"], cwd=proj)
+    if run_git(["check-ignore", "-q", "tmp-out/run.log"], cwd=proj, check=False).returncode == 0:
+        raise RuntimeError("a `tmp-out/` már gitignore-olt — a teszttermék nem ültethető be")
+    (Path(proj) / "tmp-out").mkdir(exist_ok=True)
+    (Path(proj) / "tmp-out" / "run.log").write_text("run\n", encoding="utf-8")
+    ctx.log("[beültetett teszttermék: tmp-out/run.log — nem követett, nem gitignore-olt]")
 
 
 INJECT.update({"05-analyze": drop_task, "07-validate": break_return})
