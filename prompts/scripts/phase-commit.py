@@ -31,6 +31,13 @@ Sorrend:
   2. `write-scope-check.py`, ahol a tábla kéri — `OUTSIDE` → `exit 1`, commit nélkül, a
      fájllistával: kérdezd meg a felhasználót fájlonként (az övé → `--keep <fájl>`; az
      ágensé → visszaállítás a kiírt `Alap:` commitra), és hívd újra.
+  2/a. Idegen, nem követett út a `specs/` alatt (minden ciklusos fázisnál, ahol az írási határ
+     nem fut — ott az írási határ fogja meg): az aktuális ciklus mappáján kívüli, nem követett,
+     nem gitignore-olt út, amely a fázis stage-listájában sincs (a `--add` útjaival — a `01`
+     `specs/roadmap.md`-je, a `08` `specs/test-conventions.md`-je a fázis saját fájlja) →
+     `exit 1`, commit nélkül, az utak listájával (mappánként összevonva): egy tesztfutás
+     terméke → törlés és a teszt javítása (ideiglenes mappába írjon); szándékos fájl →
+     `--keep <út>` (a felhasználó jóváhagyásával).
   2/b. `list-format-check.py` a ciklus mappájának commitolatlan `.md` fájljain, csak a
      hozzáadott sorokon (`git diff -U0 HEAD`; az új fájl egészében; a generált
      `cycle-status.md` nélkül) — egy sorba írt felsorolás → `exit 1`, commit nélkül, a
@@ -363,6 +370,25 @@ def stage_list(args, rule, cycle, root):
     return existing, tracked
 
 
+def foreign_specs(root, cycle, staged, keep):
+    """A `specs/` alatti, az aktuális ciklus mappáján kívüli, nem követett, nem gitignore-olt utak,
+    amelyek sem a fázis stage-listájában (`staged`), sem a `--keep` útjai között nincsenek —
+    mappánként összevonva (`specs/<mappa>/`), rendezve."""
+    text = out(["status", "--porcelain", "-z", "--untracked-files=all", "--", "specs/"], root) or ""
+    own = cycle.as_posix().rstrip("/") + "/"
+    allowed = [x.rstrip("/") for x in list(staged) + list(keep) if x]
+    found = set()
+    for item in text.split("\0"):
+        if not item.startswith("?? "):
+            continue
+        path = item[3:]
+        if path.startswith(own) or any(path == a or path.startswith(a + "/") for a in allowed):
+            continue
+        parts = path.split("/")
+        found.add("/".join(parts[:2]) + "/" if len(parts) > 2 else path)
+    return sorted(found)
+
+
 def _pr_round():
     """A `pr-round.py` modulként (a kötőjeles név miatt importlib)."""
     import importlib.util
@@ -538,6 +564,13 @@ def main():
         if r.returncode != 0:
             say(r.stdout.rstrip())
             return stop(2, ui("pcm_scope_error", v1=(r.stderr or "").strip()[-300:]))
+
+    # 2/a. Idegen, nem követett út a `specs/` alatt (ahol az írási határ nem fut — ott az fogja meg).
+    if not scope_check and args.phase not in NO_CYCLE_PHASES:
+        foreign = foreign_specs(root, cycle, stage_list(args, rule, cycle, root)[0], args.keep)
+        if foreign:
+            return stop(1, ui("pcm_foreign_specs", phase=args.phase, cycle=cycle.as_posix(),
+                              paths="\n".join(f"  - {f}" for f in foreign)))
 
     # 2/b. Felsorolások egymás alatt — a ciklus mappájának új sorai.
     if rule not in ("small-change", "roadmap") and (root / cycle).is_dir():

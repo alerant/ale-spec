@@ -3028,6 +3028,82 @@ def _cf_prestaged(ctx):
     return done(ctx, problems)
 
 
+def _fs_write(root):
+    p = root / "specs" / "cycle-26-x" / "e2e" / "out.json"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text("{}\n", encoding="utf-8")
+
+
+def _fs_untracked(ctx):
+    """Idegen, nem követett út a `specs/` alatt (egy teszt a `specs/cycle-26-x/` alá írt): a `07` és a
+    `06` záró commitja `exit 1`, nincs commit, a mappa nevével és a teendővel; `--keep`-pel a `07`
+    `exit 0` (a záró kapun át, a commit létrejön, az út nincs benne); törlés után a `06` `exit 0`; a
+    `validate-gate-check.py --stage close` kimenete az idegen út mellett ugyanaz, mint nélküle."""
+    problems = []
+    root, c = _pcm_repo(ctx)
+    tools = _pcm_green_gate(ctx)
+    (root / c / "tasks.md").write_text("# Taskok\n\n- [x] T001 kész\n", encoding="utf-8")
+    plain = script(ctx, "validate-gate-check.py", c, "--stage", "close", "--folder", "validate",
+                   "--conventions", "conventions.md", cwd=root)
+    _fs_write(root)
+    gate = script(ctx, "validate-gate-check.py", c, "--stage", "close", "--folder", "validate",
+                  "--conventions", "conventions.md", cwd=root)
+    if (plain.returncode, plain.stdout) != (gate.returncode, gate.stdout):
+        problems.append("a validate-gate-check --stage close kimenete az idegen út miatt megváltozott")
+    head = git(root, "rev-parse", "HEAD").stdout.strip()
+    msg = ("--message", "cycle-01: 06-implement - kész, validálásra kész")
+    for phase, extra in (("07", ()), ("06", msg)):
+        r = _pcm(ctx, root, "--phase", phase, "--cycle", c, *extra, tools=tools)
+        expect(r, 1, "specs/cycle-26-x/", "--keep", "ideiglenes mappába", problems=problems, label=f"{phase}, idegen út")
+        if git(root, "rev-parse", "HEAD").stdout.strip() != head:
+            problems.append(f"{phase}, idegen út: a commit létrejött")
+    r = _pcm(ctx, root, "--phase", "07", "--cycle", c, "--keep", "specs/cycle-26-x/", tools=tools)
+    expect(r, 0, problems=problems, label="07, --keep")
+    if git(root, "rev-parse", "HEAD").stdout.strip() == head or any(f.startswith("specs/cycle-26-x") for f in _files(root)):
+        problems.append(f"07, --keep: a commit hiányzik vagy viszi az utat: {sorted(_files(root))}")
+    shutil.rmtree(root / "specs" / "cycle-26-x")
+    (root / c / "tasks.md").write_text("# Taskok\n\n- [x] T001 kész\n- [x] T002 kész\n", encoding="utf-8")
+    expect(_pcm(ctx, root, "--phase", "06", "--cycle", c, *msg, tools=tools), 0, problems=problems,
+           label="06, törlés után")
+    return done(ctx, problems)
+
+
+def _fs_planning_once(ctx):
+    """A tervezési fázisban (`03a`) az írási határ fogja meg az idegen utat — egy megállás, nem kettő."""
+    root, c = _pcm_repo(ctx)
+    (root / c / "plan.md").write_text("# Terv\n", encoding="utf-8")
+    _fs_write(root)
+    r = _pcm(ctx, root, "--phase", "03a", "--cycle", c)
+    problems = []
+    expect(r, 1, "specs/cycle-26-x", problems=problems, label="03a, idegen út")
+    if "nem követett út áll" in (r.stdout + r.stderr):
+        problems.append("03a: az írási határ mellett az idegen út megállása is kiíródott")
+    return done(ctx, problems)
+
+
+def _fs_own_stage(ctx):
+    """A fázis saját, új `specs/` fájlja nem idegen: a `01` új `specs/roadmap.md`-vel és a `08` új
+    `specs/test-conventions.md`-vel `exit 0`."""
+    problems = []
+    root = project(ctx, conventions(), files={"src/app.py": "x = 1\n"}, branch="feature/cycle-01-x")
+    tools = _pcm_green_gate(ctx)
+    c = "specs/cycle-01-x"
+    (root / "specs").mkdir(exist_ok=True)
+    (root / "specs" / "roadmap.md").write_text("# Roadmap\n\n## Cycle 01 — x\n", encoding="utf-8")
+    (root / c).mkdir(parents=True)
+    (root / c / "cycle-design-input.md").write_text("# Bemenet\n", encoding="utf-8")
+    expect(_pcm(ctx, root, "--phase", "01", "--cycle", c, tools=tools), 0, problems=problems,
+           label="01, új roadmap.md")
+    (root / "specs" / "test-conventions.md").write_text("# Teszt-konvenciók\n", encoding="utf-8")
+    (root / "docs-generated").mkdir()
+    (root / "docs-generated" / "x.md").write_text("# x\n", encoding="utf-8")
+    expect(_pcm(ctx, root, "--phase", "08", "--cycle", c, "--no-close", tools=tools), 0, problems=problems,
+           label="08, új test-conventions.md")
+    if "specs/test-conventions.md" not in _files(root):
+        problems.append("08: a commitban nincs specs/test-conventions.md")
+    return done(ctx, problems)
+
+
 def _subject(root):
     return git(root, "log", "-1", "--format=%s").stdout.strip()
 
@@ -5047,6 +5123,9 @@ CASES = [
     ("phase-commit/close-fingerprint-add", _cf_add),
     ("phase-commit/close-fingerprint-pr-validate", _cf_pr_validate),
     ("phase-commit/close-fingerprint-prestaged", _cf_prestaged),
+    ("phase-commit/foreign-specs-untracked", _fs_untracked),
+    ("phase-commit/foreign-specs-planning-once", _fs_planning_once),
+    ("phase-commit/foreign-specs-own-stage", _fs_own_stage),
     ("phase-commit/implement-code-left", _pcm_implement_code_left),
     ("phase-commit/spec-gate-stamp", _pcm_spec_gate_stamp),
     ("phase-commit/doc-sync-temp", _pcm_doc_sync_temp),

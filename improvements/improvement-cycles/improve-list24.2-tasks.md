@@ -24,7 +24,7 @@
 - [x] `P1` — `framework_files.py`: `.gitignore` nem kód, `tree_fingerprint()`, `copy2`; T0-esetek
 - [x] `P2` — `pr-round.py`, `run-tests.py`, `validate-gate-check.py`, nyelvi kulcsok; T0-esetek
 - [x] `P3` — `phase-commit.py` ujjlenyomat-ellenőrzése a `07` / `validate-quick-flow` záró commitja előtt, `phase-commit.md`; T0-esetek
-- [ ] `P3b` — idegen, nem követett `specs/` út: megállás minden fázis-záró commitnál (csak a `phase-commit.py`, `Q6`); T0-esetek
+- [x] `P3b` — idegen, nem követett `specs/` út: megállás minden fázis-záró commitnál (csak a `phase-commit.py`, `Q6`); T0-esetek
 - [ ] `P3c` — lánc-tesztek (`fingerprint-chain`): `G1`–`G3`, 21 forgatókönyv, 300 mag; a régi scriptekkel piros
 - [ ] `P4` — promptok: `09-merge-deploy-test.md`, `lang/09-merge.md`, `09b-merge.md` 2/a, `validate-steps.md`, `validate-quick-flow.md` záró commit-lépése, a fázist záró skillek commit-lépése (`01`, `06`, `08`, `quick-flow`, `synchronize-cycle`, `report-bug`), `01-add-cycles.md:195` és `:192` (`Q5`), `as-test-reviewer` (hu, en)
 - [ ] `P4b` — végigfutás: teszttermék a `07` előtt, új ellenőrzések a `07`, `08`, `09b` lépésen
@@ -41,7 +41,7 @@
 - [x] `E7` — a `run-tests.py` két ⚠ sora
 - [ ] `E14` — a `01` A. módja (`Q5`)
 - [ ] `E8` — a kötelező ellenőrzések és a keret-teszt a kör tervével (`e2e`)
-- [ ] `E9` — #12: idegen `specs/` út → `07` és `06` megáll
+- [x] `E9` — #12: idegen `specs/` út → `07` és `06` megáll
 - [ ] `E10` — az `as-test-reviewer` szabálya mindkét nyelven
 - [ ] `E11` — a lánc: 21 forgatókönyv + 300 mag zöld; a régi scriptekkel `G1`/`G2`-sértéssel piros
 - [ ] `E12` — a végigfutás (`Q4`), a költség és az idő a Naplóban
