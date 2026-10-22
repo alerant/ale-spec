@@ -17,6 +17,7 @@
 - egy mellékhiba: az ujjlenyomat ideiglenes indexe elveszti az index módosítási idejét, és ritkán elavult fájltartalom kerül a validált fába (mérve, 2.5);
 - **#12:** a `specs/` alatti, az aktuális cikluson kívüli, nem követett fájl vagy mappa **megállítja** a fázis-záró commitot (minden ciklusos fázisban) és a `07` záró kapuját (a Felhasználó döntése, `Q2`); az `as-test-reviewer` szabálya a `specs/`-be író tesztre;
 - **#11:** a beolvasztáskor lezárul (a `list23.9` javította, ez a kör a harmadik esetet zárja);
+- **a hiba végleges kizárásának próbája** (a Felhasználó kérése, 2026-10-22: *„borzasztóan erősen le kell tesztelni ezt a validációs merge-test-deploy hibát, hogy 100%-ban többet ne jöjjön elő”*): a teljes lánc (`run-tests.py` kör → `07` záró commit → `08` → `09` `fresh` / `skip`) kimondott garanciái a T0-ban forgatókönyvenként és rögzített magú véletlen műveletsorokon, a végigfutás egy új beültetett hibája, és a valódi projekt visszajátszása (`L24.2-D9`–`D11`);
 - a T0-esetek, a dokumentáció.
 
 **Nincs benne:**
@@ -92,12 +93,24 @@ A 2.4 próbájában a validált fa a `src/a.py`-t a **régi** tartalommal (`x=1`
 - **`L24.2-D7` — Idegen, nem követett út a `specs/` alatt: megállás minden fázis-záró commitnál** (#12; a Felhasználó döntése, `Q2`). Új közös függvény (`phase-commit.py`, a `validate-gate-check.py` modulként hívja): a `git status --porcelain --untracked-files=all -- specs/` nem követett útjai közül azok, amelyek nem az aktuális ciklus mappáján belül vannak (és nem gitignore-oltak). A `phase-commit.py` minden ciklusos fázisnál (a `NO_CYCLE_PHASES` kivételével) az írási határ után, a titok-védelem előtt: ha van ilyen út → **`exit 1`, commit nélkül**, az utak listájával (mappánként összevonva) és a teendővel: „ha egy tesztfutás terméke: töröld, és javítsd a tesztet, hogy ideiglenes mappába írjon; ha szándékos: `--keep <út>`”. A `--keep` meglévő mechanizmusa itt is érvényes. A `validate-gate-check.py --stage close` ugyanezt a függvényt hívja (`✗` sor), így a `07` záró kapuja is megnevezi. A tervezési fázisokban az írási határ (`write-scope-check.py`) ezt ma is megfogja — ott a két kimenet nem ismétlődik (az új ellenőrzés csak akkor fut, ha a fázis írási határa nem).
 - **`L24.2-D8` — Az `as-test-reviewer` szabálya** (#12, 3. javaslat, szöveges szabály): a „Mit mérsz” kiegészül: a teszt nem írhat a munkafába (különösen a `specs/` alá, a forrásfába vagy a konfigurációs mappába) beégetett úttal — a kimenete ideiglenes mappába vagy a futtató által adott kimeneti mappába kerül; a megsértése `Suggested` (a `test-conventions.md` ellenkező kimondásáig). Mindkét nyelven; a `called_by` nem változik.
 
+- **`L24.2-D9` — A lánc garanciái, gépileg mérve (T0, tokenmentes).** A korábbi három javítás egy-egy esetet tesztelt; a negyedik eset is egy olyan kombinációból jött, amelyre nem volt teszt. Ezért a próba nem esetekre, hanem **invariánsokra** épül, amelyeket minden forgatókönyv és minden véletlen sorozat végén mérünk:
+  - **`G1` — nincs késői megállás:** ha a `07` záró commitja (`phase-commit.py --phase 07 --result pass`) `exit 0`-val lezárt, és utána a ciklus ágán csak a `08` fájljai, a keret fájljai, a `.gitignore` vagy a `specs/` változott, akkor a `pr-round.py fresh` és `skip` nem állhat meg ujjlenyomat-eltérés miatt (`exit 0`, vagy a fő ág miatti `sync` / `no_base_tip`);
+  - **`G2` — nincs hamis zöld:** ha a `fresh` / `skip` `exit 0`, akkor a `HEAD` kódja (a kódfájlok útja és tartalma, a `git ls-tree` szerint) **pontosan** megegyezik azzal, amin a kör tesztjei ténylegesen futottak. A mérce független a `framework_files`-tól: a kör indításakor a munkafáról a git megkerülésével készült pillanatkép (`os.walk` + `sha256`, a gitignore-olt és a kizárt utak nélkül);
+  - **`G3` — a teendő elég:** minden megállásnál a kimenet teendőjét gépileg végrehajtva (`--add <fájl>`, `.gitignore`-sor + `--add .gitignore`, törlés, `--keep`) a lánc **újravalidálás nélkül** zöld, ha a kód nem változott; ha változott, a teendő az új kör, és az új kör után zöld.
+
+  **Forgatókönyvek** (`T0/scripts/fingerprint-chain/<eset>`, egy-egy eldobható tárolóban, a valódi scriptekkel — `run-tests.py` egy apró `unittest`-táblával, `phase-commit.py` `07` / `08` / `validate-quick-flow`, `pr-round.py fresh` / `skip`, `validate-gate-check.py`): (1) a hurok commitolatlan javítása; (2) új forrásfájl `--add`-dal; (3) ugyanaz `--add` nélkül → `07` megáll; (4) a kör előtt meglévő, nem követett teszttermék → `07` megáll → `.gitignore` → zöld; (5) a futás közben keletkező teszttermék → nem kerül a kódba, `⚠` sor; (6) teszttermék gitignore-olt mappában; (7) teszttermék a `specs/` alatt → `L24.2-D7` megállás; (8) követett fájl módosítva a zöld kör után → megáll, új kör; (9) követett fájl törölve a zöld kör után; (10) azonos másodpercben azonos méretre módosított fájl (a „racy” eset, `os.utime`-mal kikényszerítve); (11) csak `.gitignore`-változás a `07` és a `09` között; (12) újratelepítés (`alespec-install.json` `files`) a `07` és a `09` között; (13) a `08` `README*`-je és `docs-generated/`-je; (14) szóközös és ékezetes fájlnév; (15) a végrehajthatósági bit változása; (16) CRLF-sorvégű fájl `core.autocrlf` mellett; (17) a fő ág behozása (`/as-synchronize-cycle` útja) utáni újravalidálás; (18) a kör fája nincs meg (másik gépen készült kör) — régi és új képlettel; (19) quick-flow (`validate-quick-flow` záró commitja); (20) PR-út (`skip`); (21) a mostani projekt pontos alakja (`config/redis/<x>-invalid/{password,username}`, 13 és 0 bájt, a kör előtt keletkezve, a `HEAD`-ben egy testvér-mappa követett).
+
+  **Véletlen műveletsorok** (`T0/scripts/fingerprint-chain/random`): rögzített magokkal (1…300), sorozatonként 3–8 lépés a forgatókönyvek műveleteiből (fájl létrehozása / módosítása / törlése, követett vagy nem, a `.gitignore` bővítése, kör indítása, a futás alatti teszttermék, `07` záró commit, a megállás teendőjének végrehajtása, `08` commit, újratelepítés, fő ág-előrelépés + szinkron), minden sorozat végén `G1`–`G3`. Bukáskor a napló a magot és a lépéssort írja, és `--seed <n>`-nel egyenként visszajátszható. Ha a 300 sorozat a T0 párhuzamos futásában 3 percnél tovább tart, a szám a Naplóba írt méréssel csökkenthető, de 100 alá nem.
+- **`L24.2-D10` — A végigfutás beültetett teszttermékkel** (a Felhasználó döntése, `Q3`; a terv `type: e2e`). A `07` előtti beültetés (a `07-validate` `INJECT`-je, a `break_return` mellé, ugyanabban a commitban) egy tesztet is felvesz a fixture-be, amely minden futáskor egy nem követett, nem gitignore-olt fájlt ír (`tmp-out/run.log`). Az 1. kör (a `slugify`-hiba miatt piros) létrehozza, így a 2., zöld kör ujjlenyomatában benne van — pontosan a projekt-eset. Új ellenőrzések a `07` lépésén: a `.gitignore` lefedi a `tmp-out/`-ot, `git ls-files tmp-out` üres, tiszta munkafa, és a lépés naplójában a `phase-commit.py` új megállása legalább egyszer (a mechanizmus valóban hatott); a `08` lépésén a meglévő `pr-round.py fresh` kapu `exit 0`; a `09` a beolvasztásig fut. A PR-ág (`09a` → `09b`) a `08` utáni állapot másolatán indul, a `skip` döntése a `09b` naplójában mérve. Új ág és új lépés nincs (a költség a `07` hosszabb menete). Ha a futás a 2 USD-s keretet túllépi, **nem emeljük csendben**: a végrehajtás megáll, és a Felhasználó dönt.
+- **`L24.2-D11` — A valódi projekt visszajátszása, a repón kívül.** A végrehajtás végén a kör ágáról telepítve (`install.sh --path <a projekt scratchpad-másolata> --force`, a projekt mindhárom platformjára) a `flowx-token-exchange-java` `cycle-11` mostani állapotán: `pr-round.py fresh` → `kind: untracked`, a két fájllal, `/as-validate` nélkül; a `.gitignore`-sor és egy commit után → `exit 0`. A másolat a scratchpadben, a projekt repója érintetlen, ügyfél-adat a keret repójába nem kerül (`PT11`); a Naplóba csak az eredmény (a kilépő kódok és a `kind`).
+
 ## 4. Kérdések
 
 | # | kérdés | állapot | válasz | hová került |
 |---|---|---|---|---|
 | `Q1` | Mi számítson validált kódnak, ha a munkafában nem követett, nem gitignore-olt fájl van? (A: marad + a mai `.gitignore` szerint számolt összevetés és a `07`-ellenőrzés; B: csak a követett fájlok; C: a tesztfutás termékeinek automatikus kizárása) | lezárva, 2026-10-22 | **A** | `L24.2-D1`, `L24.2-D2` |
 | `Q2` | Hol álljon meg a keret, ha a `specs/` alatt az aktuális cikluson kívüli, nem követett út van (#12)? (minden fázis-záró commit / csak a `07` és a `validate-quick-flow` / csak figyelmeztetés) | lezárva, 2026-10-22 | **minden fázis-záró commit**, a `07` záró kapuja ugyanazzal a függvénnyel | `L24.2-D7` |
+| `Q3` | A tokenmentes lánc-tesztek mellé fusson-e a kör végén végigfutás (`type: e2e`) is, beültetett teszttermékkel a `07` előtt? | lezárva, 2026-10-22 | **igen** — `type: e2e` | `L24.2-D10`, 6.1 |
 
 ## 5. Végrehajtási csomagok
 
@@ -105,6 +118,8 @@ A 2.4 próbájában a validált fa a `src/a.py`-t a **régi** tartalommal (`x=1`
 - **`P2` — `pr-round.py`, `run-tests.py`, `validate-gate-check.py`, a nyelvi kulcsok** (`L24.2-D1` 3., `L24.2-D3`, `L24.2-D5`, `L24.2-D6`): az összevetés a `tree_fingerprint()`-ből; az `untracked` `kind` és a két új kulcs (hu, en); a `run-tests.py` két `⚠` sora és a `fingerprint_version`; a `validate-gate-check.py` belépője. T0: `pr-round/fresh-untracked-ignored` (a projekt-eset: nem követett termék a kör fájában → `.gitignore` + commit → `exit 0`), `pr-round/fresh-untracked-left` (`kind: untracked`, a teendőben nincs `/as-validate`), `pr-round/skip-untracked-left`, `pr-round/fresh-old-formula-no-tree`, `run-tests/untracked-warning` (mindkét sor), `validate-gate-check/untracked-not-revalidate`.
 - **`P3` — `phase-commit.py` és a `phase-commit.md`** (`L24.2-D2`): az összevetés a stage után, a commit előtt; a két osztály a teendővel (hu, en kulcsok); a stage visszavonása; a `shared-{hu,en}/phase-commit.md` `exit 1` sora. T0: `phase-commit/close-fingerprint-untracked` (`exit 1`, nincs commit, az index a `HEAD`-é, `--add .gitignore` + `.gitignore`-sorral újrahívva `exit 0`), `phase-commit/close-fingerprint-changed`, `phase-commit/close-fingerprint-add` (a `--add <fájl>` útja → `exit 0`).
 - **`P3b` — idegen `specs/` út** (`L24.2-D7`): a közös függvény, a `phase-commit.py` lépése, a `validate-gate-check.py --stage close` sora, a kulcsok (hu, en), a `shared-{hu,en}/phase-commit.md` `exit 1` felsorolása. T0: `phase-commit/foreign-specs-untracked` (a `07` és a `06` is `exit 1`, nincs commit; `--keep`-pel `exit 0`; törlés után `exit 0`), `phase-commit/foreign-specs-planning-once` (a `03a`-nál egy megállás, nem kettő), `validate-gate-check/close-foreign-specs`.
+- **`P3c` — a lánc-tesztek** (`L24.2-D9`): a független pillanatkép (a `G2` mércéje), a 21 forgatókönyv és a véletlen sorozatok egy közös meghajtóval (`tests/lib/t0chain.py`, a `t0scripts.py` mellett), a `--seed` visszajátszás; a `fingerprint-chain` a `REQUIRED_SCRIPT_CASES`-be. **A csomag kész-feltétele:** mind a 21 forgatókönyv és mind a 300 mag zöld, **és a mai `main` scriptjeivel (`git archive 3723a7e prompts/scripts`) a (3), (4), (10) és (21) forgatókönyv piros** — a próba a hibát valóban megfogja (a Naplóba).
+- **`P4b` — a végigfutás** (`L24.2-D10`): a `07-validate` `INJECT`-jének bővítése, az új ellenőrzések a `07`, `08`, `09b` lépésen; a válaszlapok (`tests/answers/07-validate.{hu,en}.md`) egy mondata a fájlonkénti döntéshez (teszttermék → `.gitignore`), ha a lépés kérdez.
 - **`P4` — a promptok** (`L24.2-D3`, `L24.2-D5`): `09-merge-deploy-test.md` és a `lang/09-merge.md#fo-ag-stop`; `validate-steps.md` (mindkét nyelv); a `validate-quick-flow.md` (mindkét nyelv) a `validate-steps.md`-t include-olja (`:218`, mérve), a `phase-commit.md`-t nem — a záró commit lépése (`:253`) egy mondatot kap az új `exit 1`-ről, a `phase-commit.md` szövegével azonos teendővel. Az `as-quick-flow` nem változik (a ≤ 445 sor mérve marad). Az `as-test-reviewer` (`agents-{hu,en}`) „Mit mérsz” szakasza (`L24.2-D8`).
 - **`P5` — dokumentáció és a meta-prompt** (9. szakasz): mindkét nyelven; a meta-prompt script-táblája (`framework_files.py`, `run-tests.py`, `pr-round.py`, `phase-commit.py`, `validate-gate-check.py`) és a „Végrehajtva” összefoglaló a tanulsággal.
 
@@ -119,38 +134,48 @@ A 2.4 próbájában a validált fa a `src/a.py`-t a **régi** tartalommal (`x=1`
 - **`E7`** — a `run-tests.py` két `⚠` sora (a kör elején a nem követett kódfájl, a futás után a `specs/` alá írt fájl).
 - **`E9`** — #12 esete: egy teszt a `specs/cycle-26-x/` alá ír; a `07` záró commitja `exit 1` az út nevével, a commit nem jön létre; törlés után `exit 0`. A `06` záró commitja ugyanígy.
 - **`E10`** — az `as-test-reviewer` mindkét nyelvi változatában a szabály; `lang-parity-check.py --strict` zöld.
+- **`E11`** — `L24.2-D9`: a 21 forgatókönyv és a 300 mag zöld; a (3), (4), (10), (21) a régi scriptekkel piros.
+- **`E12`** — `L24.2-D10`: a végigfutás zöld, a `07` naplójában az új megállás, a `08`-on a `fresh` `exit 0`, a `09` beolvasztott; a költség és az idő a Naplóban.
+- **`E13`** — `L24.2-D11`: a projekt visszajátszása (`kind: untracked`, majd `exit 0`).
 - **`E8`** — a kötelező ellenőrzések zöldek (`lang-parity-check.py` + `--strict`, `docs-tree-check.py`, `product-text-check.py --check`, az `as-quick-flow` ≤ 445 sor mindkét nyelven, `improvement-status.py --check`), és a keret-teszt a kör tervével zöld.
 
 ### 6.1 Tesztelés
 
-A kör scripteket (`framework_files.py`, `pr-round.py`, `run-tests.py`, `phase-commit.py`, `validate-gate-check.py`), nyelvi kulcsokat, két közös blokkot, a `09` promptját és a doksit érinti; új fázis-skill vagy ág nincs. A változás minden ágát a T0 script-esetei mérik (`P1`–`P3b`, tizenöt új eset), a telepítést és a nyelvi fák paritását a T0 mátrixa és a referencia-jegyzék (a jegyzék elfogadása — `--accept` — a változott script- és prompt-fájlok miatt várható, a Naplóba indokkal). A végigfutás (`e2e`) a `07` záró commitját és a `09`-et is futtatja, de a Felhasználó nem kérte, és a projekt-esetet a T0 determinisztikusan előállítja → **`type: auto`**. Felmentett `skip` nincs.
+A kör scripteket (`framework_files.py`, `pr-round.py`, `run-tests.py`, `phase-commit.py`, `validate-gate-check.py`), nyelvi kulcsokat, két közös blokkot, a `09` promptját és a doksit érinti; új fázis-skill vagy ág nincs. A változás minden ágát a T0 script-esetei mérik (`P1`–`P3b`, tizenöt új eset), a teljes láncot a `fingerprint-chain` forgatókönyvei és véletlen sorozatai (`P3c`, `L24.2-D9`), a telepítést és a nyelvi fák paritását a T0 mátrixa és a referencia-jegyzék (a jegyzék elfogadása — `--accept` — a változott script- és prompt-fájlok miatt várható, a Naplóba indokkal). **A Felhasználó kérésére (`Q3`) a terv `type: e2e`:** a végigfutás a `07` előtt beültetett teszttermékkel (`L24.2-D10`) azt méri, amit a T0 nem tud — hogy egy valódi ágens a `07` új megállásánál a helyes teendőt hajtja végre, és a ciklusvég utána zöld. Felmentett `skip` nincs.
 
 `python3 tests/run-framework-test.py --auto --dry-run --plan improvements/improvement-cycles/improve-list24.2.md`:
 
 ```
-Keret-teszt — típus: auto; terv: improvements/improvement-cycles/improve-list24.2.md (type: auto)
-  rétegek: T0; T1; T1′
+Keret-teszt — típus: e2e; terv: improvements/improvement-cycles/improve-list24.2.md (type: e2e)
+  rétegek: T0; T1; T1′; végigfutás (E2E)
   mátrix (T0, T1): 6 platform × 2 prompt-nyelv × 2 projekt-nyelv × (izolált + 5 CI-ágens) = 144
-  esetek: 617; becsült idő: 4.7 perc
+  esetek: 638; becsült idő: 18.4 perc
+  végigfutás: hu-hu · modell: haiku, effort: low (a subagentek is) · keret: 2.00 USD a teljes futásra
+    1. fő lánc: 00-project-setup → run-tests → 01-add-cycles → 02-write-spec → 03a-write-code-plan → 03b-write-test-plan → 04-write-tasks → 05-analyze → 06-implement → 07-validate → 08-doc-sync → 09-merge-deploy-test
+    ág `pr` (a `08-doc-sync` után): 09a-create-pr → 09b-merge
+    ág `qf` (a `00-project-setup` után): quick-flow → validate-quick-flow
+    ág `sc` (a `00-project-setup` után): small-change
+    ág `sc-size` (a `00-project-setup` után): small-change.size
 ```
 
 ```framework-test
-type: auto
+type: e2e
 skip_exemptions: []
 ```
 
-A `type: e2e` csak a Felhasználó kérésére: a végigfutás tokenbe kerül (legfeljebb 2 USD, ~20 perc), ezért a kör alapból a tokenmentes rétegekkel zár.
+A `type: e2e` a Felhasználó kérésére (`Q3`, 2026-10-22): a végigfutás legfeljebb 2 USD és ~20 perc; a becslés a lánc-tesztek (`P3c`) nélkül készült — a végrehajtás a T0 új idejét a Naplóba írja.
 
 ## 7. Napló
 
+- 2026-10-22 — a Felhasználó kérése: a hiba végleges kizárásának erős próbája. `L24.2-D9` (a lánc `G1`–`G3` garanciái: 21 forgatókönyv + 300 véletlen sorozat, a régi scriptekkel pirosnak kell lennie), `L24.2-D10` (`Q3`: végigfutás beültetett teszttermékkel, `type: e2e`), `L24.2-D11` (a projekt visszajátszása).
 - 2026-10-22 — a Felhasználó kérésére a #11 és a #12 a kör forrása (`Forrás:` sor); a két issue a mai `main`-nel összevetve (2.6); `Q2` lezárva: minden fázis-záró commit (`L24.2-D7`); `L24.2-D8` (az `as-test-reviewer` szabálya).
 - 2026-10-22 — felvétel. A projekt-eset mérve (2.1), a mai `main`-en reprodukálva (2.4); a mellékhiba mérve (2.5: 7/60 → 0/60). `Q1` lezárva: A.
 
 ## 8. Végrehajtási utasítás
 
-1. `can-implement` kapu; a csomagok sorrendje `P1` → `P2` → `P3` → `P3b` → `P4` → `P5` (a `P2`, `P3` a `P1` függvényére épül; a `P3b` a `P3` után, mert ugyanazt a `phase-commit.py`-szakaszt érinti).
+1. `can-implement` kapu; a csomagok sorrendje `P1` → `P2` → `P3` → `P3b` → `P3c` → `P4` → `P4b` → `P5` (a `P2`, `P3` a `P1` függvényére épül; a `P3b` a `P3` után, mert ugyanazt a `phase-commit.py`-szakaszt érinti).
 2. Csomagonként egy commit (`fix: improve-list24.2 Pk — …`; a `P5` `docs:`), a csomag T0-eseteivel és a tokenmentes szintekkel (`--type auto --level 0`) zölden; a nyelvi kulcsok és a közös blokkok mindkét nyelven ugyanabban a commitban.
-3. A `P5` után a kötelező ellenőrzések (E8), majd `python3 tests/run-framework-test.py --auto --plan improvements/improvement-cycles/improve-list24.2.md`; az eredmény azonosítója a Naplóba; a referencia-jegyzék elfogadása indokkal.
+3. A `P5` után a kötelező ellenőrzések (E8), a projekt visszajátszása (E13), majd `python3 tests/run-framework-test.py --auto --plan improvements/improvement-cycles/improve-list24.2.md`; az eredmény azonosítója a Naplóba; a referencia-jegyzék elfogadása indokkal.
 4. **Megállás:** ha a `tree_fingerprint()` ignore-vizsgálata egy követett fájlt is kidobna (a T0 `framework-files/ignored-untracked-dropped` piros, és a javítás a döntést érintené), vagy ha a `phase-commit.py` stage-visszavonása a felhasználó előre stage-elt munkáját is érintené — a Felhasználó dönt.
 5. A záró commit: `Végrehajtás kész`, a tábla újragenerálva.
 
