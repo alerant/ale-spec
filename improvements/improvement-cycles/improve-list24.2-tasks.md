@@ -23,7 +23,7 @@
 
 - [x] `P1` — `framework_files.py`: `.gitignore` nem kód, `tree_fingerprint()`, `copy2`; T0-esetek
 - [x] `P2` — `pr-round.py`, `run-tests.py`, `validate-gate-check.py`, nyelvi kulcsok; T0-esetek
-- [ ] `P3` — `phase-commit.py` ujjlenyomat-ellenőrzése a `07` / `validate-quick-flow` záró commitja előtt, `phase-commit.md`; T0-esetek
+- [x] `P3` — `phase-commit.py` ujjlenyomat-ellenőrzése a `07` / `validate-quick-flow` záró commitja előtt, `phase-commit.md`; T0-esetek
 - [ ] `P3b` — idegen, nem követett `specs/` út: megállás minden fázis-záró commitnál (csak a `phase-commit.py`, `Q6`); T0-esetek
 - [ ] `P3c` — lánc-tesztek (`fingerprint-chain`): `G1`–`G3`, 21 forgatókönyv, 300 mag; a régi scriptekkel piros
 - [ ] `P4` — promptok: `09-merge-deploy-test.md`, `lang/09-merge.md`, `09b-merge.md` 2/a, `validate-steps.md`, `validate-quick-flow.md` záró commit-lépése, a fázist záró skillek commit-lépése (`01`, `06`, `08`, `quick-flow`, `synchronize-cycle`, `report-bug`), `01-add-cycles.md:195` és `:192` (`Q5`), `as-test-reviewer` (hu, en)
@@ -34,8 +34,8 @@
 
 - [ ] `E1` — a projekt-eset a `07` záró commitján (`exit 1` → `.gitignore` → `exit 0` → `fresh` zöld)
 - [x] `E2` — a `07`-ellenőrzés nélküli régi kör: `kind: untracked`, `/as-validate` nélkül
-- [ ] `E3` — a `--add <fájl>` út
-- [ ] `E4` — a zöld kör után módosított követett fájl → új kör
+- [x] `E3` — a `--add <fájl>` út
+- [x] `E4` — a zöld kör után módosított követett fájl → új kör
 - [x] `E5` — `framework-files/racy-index` (a régi kóddal piros)
 - [x] `E6` — régi `results.json`, fa nélkül → a régi képlet megnevezve
 - [x] `E7` — a `run-tests.py` két ⚠ sora

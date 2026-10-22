@@ -201,15 +201,15 @@ def _deploy_affected(cycle):
     return why if yes else ""
 
 
-def _green_round(cycle):
-    """A `validate/` utolsó lezárt köre zöld teljes kör, a `results.json`-ja olvasható és
-    commitot nevez meg → (kör, adat, commit, None), különben (…, az ok szövege)."""
-    last = last_closed_round(cycle, "validate")
+def _green_round(cycle, folder="validate"):
+    """A `<folder>/` (alap: `validate/`) utolsó lezárt köre zöld teljes kör, a `results.json`-ja
+    olvasható és commitot nevez meg → (kör, adat, commit, None), különben (…, az ok szövege)."""
+    last = last_closed_round(cycle, folder)
     if last is None:
         return None, None, None, ui("prr_run_no_round")
     if last["type"] != "full" or "pass" not in last["result"]:
         return last, None, None, ui("prr_run_not_green", v1=last['num'])
-    results = rr.round_dir(cycle, last["num"], "validate") / "results.json"
+    results = rr.round_dir(cycle, last["num"], folder) / "results.json"
     try:
         data = json.loads(results.read_text(encoding="utf-8"))
     except Exception:

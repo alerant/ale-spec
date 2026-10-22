@@ -2915,6 +2915,119 @@ def _pcm_close_gate(ctx):
     return done(ctx, problems)
 
 
+def _cf_round(root, c, folder="validate"):
+    """Egy zöld teljes kör a mostani munkafán (a kód ujjlenyomatával és a fájával), a `HEAD` commitján."""
+    fp, tree = _ff_module().worktree_fingerprint(root, revs=("HEAD",))
+    v = root / c / "test-report" / folder
+    (v / "round-01").mkdir(parents=True, exist_ok=True)
+    (v / "validation-report.md").write_text(FR_REPORT, encoding="utf-8")
+    (v / "round-01" / "results.json").write_text(json.dumps({
+        "commit": git(root, "rev-parse", "HEAD").stdout.strip(), "dirty": True, "code_fingerprint": fp,
+        "code_tree": tree, "fingerprint_version": 2, "results": [{"kategoria": "unit", "status": "PASS"}]}),
+        encoding="utf-8")
+
+
+def _index_tree(root):
+    return git(root, "write-tree").stdout.strip()
+
+
+def _cf_untracked(ctx):
+    """A `07` záró commitja: a validált kódban egy nem követett teszttermék, a commit nem vinné →
+    `exit 1`, nincs commit, a fájl neve és a két teendő; az index a hívás előtti állapotában; a
+    `.gitignore`-sorral és `--add .gitignore`-ral újrahívva `exit 0`, a termék nincs a commitban."""
+    problems = []
+    root, c = _pcm_repo(ctx)
+    tools = _pcm_green_gate(ctx)
+    (root / "src" / "app.py").write_text("x = 2\n", encoding="utf-8")
+    (root / "config" / "x").mkdir(parents=True)
+    (root / "config" / "x" / "password").write_text("1234567890123", encoding="utf-8")
+    _cf_round(root, c)
+    head, index = git(root, "rev-parse", "HEAD").stdout.strip(), _index_tree(root)
+    r = _pcm(ctx, root, "--phase", "07", "--cycle", c, tools=tools)
+    expect(r, 1, "config/x/password", "--add <fájl>", "--add .gitignore", "Újravalidálás nem kell",
+           problems=problems, label="nem követett termék")
+    if git(root, "rev-parse", "HEAD").stdout.strip() != head:
+        problems.append("nem követett termék: a commit létrejött")
+    if _index_tree(root) != index:
+        problems.append("nem követett termék: az index nem a hívás előtti állapotában")
+    (root / ".gitignore").write_text("config/x/\n", encoding="utf-8")
+    r = _pcm(ctx, root, "--phase", "07", "--cycle", c, "--add", ".gitignore", tools=tools)
+    expect(r, 0, problems=problems, label=".gitignore + --add .gitignore")
+    got = _files(root)
+    if ".gitignore" not in got or "src/app.py" not in got or any(f.startswith("config/x/") for f in got):
+        problems.append(f".gitignore után: a commit fájljai {sorted(got)}")
+    return done(ctx, problems)
+
+
+def _cf_changed(ctx):
+    """A zöld kör után módosított követett fájl: a `07` záró commitja `exit 1`, „új validálási kör
+    kell”, a fájl nevével, commit nélkül."""
+    problems = []
+    root, c = _pcm_repo(ctx)
+    tools = _pcm_green_gate(ctx)
+    _cf_round(root, c)
+    (root / "src" / "app.py").write_text("x = 3\n", encoding="utf-8")
+    head = git(root, "rev-parse", "HEAD").stdout.strip()
+    r = _pcm(ctx, root, "--phase", "07", "--cycle", c, tools=tools)
+    expect(r, 1, "src/app.py", "új validálási kör kell", problems=problems, label="változott a zöld kör óta")
+    if git(root, "rev-parse", "HEAD").stdout.strip() != head:
+        problems.append("a commit létrejött")
+    if "--add .gitignore" in (r.stdout + r.stderr):
+        problems.append("a változott fájlra a .gitignore teendőjét adta")
+    return done(ctx, problems)
+
+
+def _cf_add(ctx):
+    """A validált kód egy új forrásfájlja: `--add <fájl>`-lal a `07` záró commitja `exit 0`, a fájl a commitban."""
+    problems = []
+    root, c = _pcm_repo(ctx)
+    tools = _pcm_green_gate(ctx)
+    (root / "src" / "new.py").write_text("y = 1\n", encoding="utf-8")
+    _cf_round(root, c)
+    expect(_pcm(ctx, root, "--phase", "07", "--cycle", c, tools=tools), 1, "src/new.py",
+           problems=problems, label="--add nélkül")
+    expect(_pcm(ctx, root, "--phase", "07", "--cycle", c, "--add", "src/new.py", tools=tools), 0,
+           problems=problems, label="--add src/new.py")
+    if "src/new.py" not in _files(root):
+        problems.append("a commitban nincs src/new.py")
+    return done(ctx, problems)
+
+
+def _cf_pr_validate(ctx):
+    """`--folder pr-validate`: a PR körének utolsó zöld teljes körével vet össze (a `validate/` köre
+    nélkül is); a kör utáni változásra `exit 1`, a `pr-validate/` útjával; változatlan kódon `exit 0`."""
+    problems = []
+    root, c = _pcm_repo(ctx)
+    tools = _pcm_green_gate(ctx)
+    _cf_round(root, c, folder="pr-validate")
+    (root / "src" / "app.py").write_text("x = 4\n", encoding="utf-8")
+    expect(_pcm(ctx, root, "--phase", "07", "--cycle", c, "--folder", "pr-validate", tools=tools), 1,
+           "pr-validate/", "src/app.py", problems=problems, label="pr-validate, változott")
+    (root / "src" / "app.py").write_text("x = 1\n", encoding="utf-8")
+    expect(_pcm(ctx, root, "--phase", "07", "--cycle", c, "--folder", "pr-validate", tools=tools), 0,
+           problems=problems, label="pr-validate, változatlan")
+    return done(ctx, problems)
+
+
+def _cf_prestaged(ctx):
+    """A felhasználó előre stage-elt új fájlja a megállás után is stage-elt marad (az index a másolatból
+    áll vissza), a ciklus mappája nem."""
+    problems = []
+    root, c = _pcm_repo(ctx)
+    tools = _pcm_green_gate(ctx)
+    (root / "src" / "staged.py").write_text("s = 1\n", encoding="utf-8")
+    git(root, "add", "src/staged.py")
+    (root / "out").mkdir()
+    (root / "out" / "run.log").write_text("x\n", encoding="utf-8")
+    _cf_round(root, c)
+    expect(_pcm(ctx, root, "--phase", "07", "--cycle", c, tools=tools), 1, "out/run.log",
+           problems=problems, label="előre stage-elt fájl mellett")
+    staged = set(git(root, "diff", "--cached", "--name-only").stdout.split())
+    if staged != {"src/staged.py"}:
+        problems.append(f"a megállás után stage-elt: {sorted(staged)}")
+    return done(ctx, problems)
+
+
 def _subject(root):
     return git(root, "log", "-1", "--format=%s").stdout.strip()
 
@@ -4929,6 +5042,11 @@ CASES = [
     ("cycle-open/list-open", _co_list_open),
     ("phase-commit/table", _pcm_table),
     ("phase-commit/close-gate", _pcm_close_gate),
+    ("phase-commit/close-fingerprint-untracked", _cf_untracked),
+    ("phase-commit/close-fingerprint-changed", _cf_changed),
+    ("phase-commit/close-fingerprint-add", _cf_add),
+    ("phase-commit/close-fingerprint-pr-validate", _cf_pr_validate),
+    ("phase-commit/close-fingerprint-prestaged", _cf_prestaged),
     ("phase-commit/implement-code-left", _pcm_implement_code_left),
     ("phase-commit/spec-gate-stamp", _pcm_spec_gate_stamp),
     ("phase-commit/doc-sync-temp", _pcm_doc_sync_temp),
