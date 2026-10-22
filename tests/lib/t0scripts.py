@@ -5216,6 +5216,11 @@ CASES = [
 
 
 # A `T0/completeness` ezek esetét kéri számon (a script neve = az eset első tagja).
+# A validált és a commitolt kód láncának garanciái (forgatókönyvek és véletlen sorozatok): `t0chain.py`.
+from . import t0chain  # noqa: E402
+
+CASES += t0chain.CASES
+
 REQUIRED_SCRIPT_CASES = ("main-ahead-check", "git-preflight", "cycle-open", "phase-commit", "round-log",
                          "small-change-check", "list-format-check", "conventions-check", "review-diff")
 
