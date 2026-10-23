@@ -40,11 +40,11 @@
 - [x] `E6` — régi `results.json`, fa nélkül → a régi képlet megnevezve
 - [x] `E7` — a `run-tests.py` két ⚠ sora
 - [x] `E14` — a `01` A. módja (`Q5`)
-- [ ] `E8` — a kötelező ellenőrzések és a keret-teszt a kör tervével (`e2e`)
+- [x] `E8` — a kötelező ellenőrzések és a keret-teszt a kör tervével (`e2e`)
 - [x] `E9` — #12: idegen `specs/` út → `07` és `06` megáll
 - [x] `E10` — az `as-test-reviewer` szabálya mindkét nyelven
 - [x] `E11` — a lánc: 21 forgatókönyv + 300 mag zöld; a régi scriptekkel `G1`/`G2`-sértéssel piros
-- [ ] `E12` — a végigfutás (`Q4`), a költség és az idő a Naplóban
+- [x] `E12` — a végigfutás (`Q4`), a költség és az idő a Naplóban
 - [x] `E13` — a projekt visszajátszása (`084c820`, `9839a00a`)
 
 ## D. Beolvasztás

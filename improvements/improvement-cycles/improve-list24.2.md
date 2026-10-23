@@ -1,6 +1,6 @@
 # `list24.2` — a validált kód és a commitolt kód eltérése már a `07`-ben, és a tesztfutás nem követett termékei
 
-> **Állapot:** `Végrehajtás alatt` (2026-10-22) — a csomagok végrehajtása
+> **Állapot:** `Végrehajtás kész` (2026-10-23) — a keret tesztje zöld (e2e)
 > **Branch:** `improve-list24.2`
 > **Forrás:** https://github.com/berkiadamalerant/ale-spec/issues/11, https://github.com/berkiadamalerant/ale-spec/issues/12
 >
@@ -171,6 +171,7 @@ A `type: e2e` a Felhasználó kérésére (`Q3`, 2026-10-22): a végigfutás leg
 
 ## 7. Napló
 
+- 2026-10-23 — **Végrehajtás kész.** A keret tesztje a kör tervével **zöld**: `tests/results/20261023T062100Z-e2e` (commit `8e71fb0`, tiszta munkafa), rétegek T0 + T1 + T1′ + végigfutás (`hu-hu`), 686 pass · 0 fail · 0 skip, 20,0 perc; **a végigfutás 1,57 USD** (a lépések összideje 24,7 perc; a `07-validate` 0,39 USD, 2,6 perc) — a `07` végállapota szigorú (a `.gitignore` lefedi a `tmp-out/`-ot, nem követett, tiszta munkafa), a kimenetben a keret-jelzés, a `08` `fresh` `exit 0`, a `09` beolvasztott, a `09b` `skip`-jében nincs ujjlenyomat-ok (`E12`). Előtte, a Felhasználó engedélyével (legfeljebb négy további futás), az 5. futás (`tests/results/20261023T060423Z-e2e`, 1,12 USD) a `06-implement`-nél piros volt: a Haiku a `test-substance-check.py` (`TB1`) kapuján megállt — a kör ezt a scriptet nem érintette, modell-ingadozás. A hat végigfutás együtt 8,26 USD. A kötelező ellenőrzések zöldek (`E8`).
 - 2026-10-22 — **A keret tesztjének 4. futása** (`tests/results/20261022T111048Z-e2e`, piros, 12,4 perc, a végigfutás 1,08 USD; a T0, a T1, a T1′ zöld): a végigfutás már a `05-analyze`-nél piros — a Haiku az első `### Iteráció` blokkot `FAIL` nélkül írta (a `05` beültetett hibája és hurka a kör változásaitól független; a `05` szövegéből csak a közös `exit 1` felsorolás bővült). Modell-ingadozás; a `07`-ig a lánc nem jutott el. A négy végigfutás együtt 5,57 USD — a Felhasználó dönt.
 - 2026-10-22 — **A keret tesztjének 3. futása** (`tests/results/20261022T105251Z-e2e`, piros, 15,1 perc, a végigfutás 1,35 USD; a T0, a T1, a T1′ zöld) **termékhibát talált:** a kódreview a teszttermék kizárására felvett `.gitignore`-sort terven kívüli változásnak vette (`Must fix`, drift-et kért) — a review-diff a `.gitignore`-t is mutatta, pedig a keret szerint nem kód. Javítva (a talált hiba kérdés nélkül): a `review-diff.py` a `.gitignore` fájlokat is kihagyja (a lockfile-ok mellett); a `review-diff/framework-files` T0-eset egy új `.gitignore`-ral bővült (nincs a diffben); a doksi (`quality-gates.md` hu, en), az `ale-spec-directory-structure.md` és a meta-prompt `review-diff.py` sora; a referencia-jegyzék elfogadva. Ugyanebben a futásban a Haiku a `.gitignore`-sort már az 1. kör előtt felvette, ezért a ⚠ sor meg sem jelenhetett (a jelzés-ellenőrzés piros) — a válaszlap mondata pontosítva: az első `run-tests.py` futás előtt a `.gitignore`-hoz nem nyúl.
 - 2026-10-22 — A Felhasználó döntése (1): a `07` válaszlapja (hu, en) pontosabb — a `tmp-out/` a `run-tests.py` ⚠ sorára azonnal, még a kódreview előtt a `.gitignore`-ba, a hurok javításaként (a `Q4` (a) útján belül); a végigfutás újra.
