@@ -33,7 +33,7 @@
 - [x] P3 — a `07` dev-deploy lépése, a belépő diff-újramérése
 - [x] P4 — a másik út (`validate-quick-flow`)
 - [x] P6 — a `09` önjáró dev-teszt hurka, a doksi új alszakaszával (`self-healing-loops.md`)
-- [ ] P7 — a hibajavító ciklus sorszáma és neve (`cycle_ids.py`, `cycle-open.py --bugfix --before`, a 15 script, #13)
+- [x] P7 — a hibajavító ciklus sorszáma és neve (`cycle_ids.py`, `cycle-open.py --bugfix --before`, a 15 script, #13)
 - [ ] P5 — meta-prompt, a dokumentáció söprése (E11), referencia-jegyzék, záró keret-teszt
 
 ## E. Elfogadási próbák
@@ -48,10 +48,10 @@
 - [ ] E8 — söprés: `Telepítési fájlok`, „csak a ciklusvég”
 - [x] E10 — a `09` önjáró hurka
 - [x] E11 — dokumentáció, a `self-healing-loops` új alszakasza
-- [ ] E12 — `cycle-open.py`: a hibajavító ciklus neve és sorszáma
-- [ ] E13 — a 15 script és a `version-bump.py` az alsorszámmal
-- [ ] E14 — söprés: `bugfix-for`, „nem a szám hordozza”
-- [ ] E15 — `report-bug.md`: minden ágon keres, a felfüggesztett futó, futó hibajavítónál Ág 1 kérdés nélkül
+- [x] E12 — `cycle-open.py`: a hibajavító ciklus neve és sorszáma
+- [x] E13 — a 15 script és a `version-bump.py` az alsorszámmal
+- [x] E14 — söprés: `bugfix-for`, „nem a szám hordozza”
+- [x] E15 — `report-bug.md`: minden ágon keres, a felfüggesztett futó, futó hibajavítónál Ág 1 kérdés nélkül
 - [ ] E9 — minden kötelező ellenőrzés és a keret-teszt zöld
 
 ## D. Beolvasztás

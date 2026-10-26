@@ -71,8 +71,8 @@ EFFORT_FILE = HERE / "phase-effort.json"
 # a `--phase` kódja → a lezárt fázis skillje (a fázisonkénti effort táblájának kulcsa)
 PHASE_SKILL = {"02": "as-write-spec", "03a": "as-write-code-plan", "03b": "as-write-test-plan"}
 ROADMAP = Path("specs/roadmap.md")
-CYCLE_HEAD_RE = re.compile(r"^#{2,4}\s+.*?\b(cycle-\d+)\b(.*)$", re.MULTILINE)
-CYCLE_DIR_RE = re.compile(r"(cycle-\d+[-_][\w.-]+)")
+CYCLE_HEAD_RE = re.compile(r"^#{2,4}\s+.*?\b(cycle-\d+(?:\.\d+)?)(?![\d.]\d)(.*)$", re.MULTILINE)
+CYCLE_DIR_RE = re.compile(r"(cycle-\d+(?:\.\d+)?[-_][\w.-]+)")
 
 
 def fail(msg):
@@ -148,7 +148,7 @@ def commit_is_phase(subject, phase):
     fázis commitjának."""
     if not phase or phase in FREE_SUBJECT_PHASES:
         return True
-    rest = re.sub(r"^\s*cycle-\d+\s*:\s*", "", subject or "", flags=re.IGNORECASE)
+    rest = re.sub(r"^\s*cycle-\d+(?:\.\d+)?\s*:\s*", "", subject or "", flags=re.IGNORECASE)
     return re.search(r"(?<![\w.])" + re.escape(phase) + r"(?!\w)", rest) is not None
 
 
@@ -171,10 +171,10 @@ def next_roadmap_cycle(cycle_name):
     if not ROADMAP.is_file():
         fail(ui("pcl_no_roadmap", ROADMAP=ROADMAP))
     text = ROADMAP.read_text(encoding="utf-8")
-    m = re.search(r"cycle-(\d+)", cycle_name or "")
-    current = int(m.group(1)) if m else -1
+    from cycle_ids import parse
+    current = parse(cycle_name or "") or (-1,)
     for head in CYCLE_HEAD_RE.finditer(text):
-        num = int(head.group(1).split("-")[1])
+        num = parse(head.group(1))
         if num > current and "✅" not in head.group(0):
             line = head.group(0)
             dm = CYCLE_DIR_RE.search(line)
@@ -465,7 +465,8 @@ def main():
         cmd, key = first_open_phase_next(c)
         if cmd.startswith("/as-quick-flow") and unincorporated_bug(c) is not None:
             cmd = f"/as-quick-flow input: @{cycle_rel(unincorporated_bug(c))}"
-        if "bugfix-for" in Path(c).name:
+        from cycle_ids import is_bugfix
+        if is_bugfix(Path(c).name):
             # egy új hibajavító ciklus első lépése: a hibajavító út leírása
             return emit(links, cmd, "bugfix-route")
         return emit(links, cmd, key)

@@ -104,7 +104,7 @@ _`PR submission: no` → a ciklust egyetlen skill zárja: `/as-merge-deploy-test
 
 **Verzió-szinkron parancs:** —
 
-_**A termék verziója.** A projekt gyökerében álló `VERSION` fájl egyetlen sor semver (`MAJOR.MINOR.PATCH`) — ez az igazság (kezdő érték: `0.1.0`). A keret a ciklusvég merge-ágán, a fő branch behozása után lépteti (`version-bump.py`): normál ciklus → `MINOR` +1 (a `PATCH` nullázódik), hibajavító ciklus (`cycle-NN_bugfix-for-MM_…`) → `PATCH` +1, a `plan.md` `**Verzió-lépés:** major` mezője → `MAJOR` +1. A lépés **mindig a fő branch `VERSION`-jéből** számol. Natív verzió-fájl nincs, ezért a szinkron-parancs `—`._
+_**A termék verziója.** A projekt gyökerében álló `VERSION` fájl egyetlen sor semver (`MAJOR.MINOR.PATCH`) — ez az igazság (kezdő érték: `0.1.0`). A keret a ciklusvég merge-ágán, a fő branch behozása után lépteti (`version-bump.py`): normál ciklus → `MINOR` +1 (a `PATCH` nullázódik), hibajavító ciklus (`cycle-NN.M_bugfix_…`, futó ciklus nélkül `cycle-NN_bugfix_…`) → `PATCH` +1, a `plan.md` `**Verzió-lépés:** major` mezője → `MAJOR` +1. A lépés **mindig a fő branch `VERSION`-jéből** számol. Natív verzió-fájl nincs, ezért a szinkron-parancs `—`._
 
 ## Deploy a teszt-környezetre
 

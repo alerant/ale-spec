@@ -76,7 +76,7 @@ cycle 33. A bug comes in:
 | Step | Cycle | Bump | `VERSION` on `main` |
 |---|---|---|---|
 | start | — | — | `0.32.0` |
-| the bugfix cuts in | `cycle-34_bugfix-for-32` | **PATCH** | `0.32.1` |
+| the bugfix cuts in | `cycle-32.1_bugfix_login-500` | **PATCH** | `0.32.1` |
 | cycle 33 merges | `cycle-33-<name>` | **MINOR** | `0.33.0` |
 
 **Three things this does not say on its own:**
@@ -87,11 +87,13 @@ cycle 33. A bug comes in:
    ship without 31–32 shipping too.
 2. **A `MINOR` bump resets the `PATCH`** (`0.32.1` → `0.33.0`). The fix is not lost: `0.33.0`
    contains `0.32.1`, it just no longer shows separately. Its trace stays in the tag.
-3. **Cycle number and version diverge.** The bugfix cycle got number **34** but version
-   **`0.32.1`**. The cycle number says **which unit of work**; the version says **what the release
-   contains**. The two must not be read together. 34 is higher because the number of the running
-   (already started) 33 is final; the roadmap items not started yet, only planned, are pushed
-   behind the bugfix — so the bugfix is numbered before the cycles not started yet.
+3. **Cycle number and version diverge.** The bugfix cycle got the id **32.1**, and the version
+   **`0.32.1`** — the likeness is a coincidence: the cycle number says **where the unit of work
+   stands in the row of cycles**, the version says **what the release contains**. The two must not
+   be read together. `32.1` is a bugfix cycle inserted **before** the running (already started)
+   33: the `.1` sub-number shows that it precedes the running one in time; the number of 33 is
+   final, and the planned roadmap items do not shift either. Without a running cycle the bugfix
+   cycle gets the next whole number (`cycle-34_bugfix_<name>`), and the planned items shift behind it.
 
 Several consecutive bugfixes run in sequence: `0.32.1` → `0.32.2` → …, and the next normal cycle
 takes it to `0.33.0`.
@@ -186,15 +188,18 @@ conversation, and a `/clear` eats it.
 
 **It judges.** After the reproduction and before the routing a research subagent (`as-researcher`) looks for the suspect code path, and for whether the spec, the docs, a test or an earlier bug report describes the observed behavior. From this the skill gives a verdict — `real bug`, `expected behavior` or `duplicate` —, with a severity (`blocker` · `high` · `medium` · `low`); the verdict is a recommendation, the user may override it. **On a "not a bug" verdict** there is no routing and no suspension: in a running cycle the bug report is committed into the `bugfix-XX/` folder with the `Closed — not a bug` status (the phases do not read it), without a running cycle only the reasoned answer is made.
 
-**It finds the running cycle.** The running cycle is the cycle of the current branch; if you stand on the main branch, the skill also finds a cycle open on another branch (`cycle-open.py --list-open`: the cycle branches not merged into the main branch, the suspended ones are not active, the branch of an abandoned cycle — in the `## Deleted cycles` section of the roadmap — does not count as running) — with one active cycle it switches to its branch with a clean working tree, with several it asks which one is running.
+**It finds the running cycle — on every branch.** Regardless of the current branch the skill looks for the open cycles (`cycle-open.py --list-open`: the cycle branches not merged into the main branch, local and remote; the branch of an abandoned cycle — in the `## Deleted cycles` section of the roadmap — does not count) — with one active cycle it switches to its branch with a clean working tree, with several it asks which one is running. **A suspended cycle counts as running for the numbering:** if only a suspended open cycle stands, the new bugfix cycle goes before it, without a question (it does not write into a suspended cycle). There is **no running cycle** only if there is no open cycle at all, on any branch.
 
-**It routes.** For a real bug it recommends on two aspects: the phase of the running cycle, and whether the bug belongs to the running cycle (the affected cycle is the running one, or the suspect code path falls among the planned changes of the running cycle). For a bug of an earlier, released cycle the recommendation is the separate bugfix cycle even during planning — in the running one the fix would ship together with the feature, without a `PATCH` step. The question shows the severity too, from which one can decide whether suspending the running cycle is worth it; either option can always be chosen. For the separate cycle it recommends a flow too: `quick-flow` for a small fix confined to one component, the full flow if it touches several components or changes the behavior as the spec states it:
+**It routes.** For a real bug it recommends on two aspects: the phase of the running cycle, and whether the bug belongs to the running cycle (the affected cycle is the running one, or the suspect code path falls among the planned changes of the running cycle). For a bug of an earlier, released cycle the recommendation is the separate bugfix cycle even during planning — in the running one the fix would ship together with the feature, without a `PATCH` step. The question shows the severity too, from which one can decide whether suspending the running cycle is worth it; either option can be chosen — with two exceptions, where the question is not even asked: **if the running cycle is itself a bugfix cycle**, the new bug is part of it (another bugfix cycle cannot precede a running bugfix cycle), **if the running cycle is suspended**, the new bugfix cycle goes before it. For the separate cycle it recommends a flow too: `quick-flow` for a small fix confined to one component, the full flow if it touches several components or changes the behavior as the spec states it:
 
 | Where the running cycle is | The recommendation |
 |---|---|
 | Open, the spec has not started yet (after `01`) | Make the fix **part of the running cycle** (`02` reads it as an input) |
 | Still in planning (`02`/`03`/`04`) | Make the fix **part of the running cycle** |
 | Past planning (`05`–`09`) | A **separate bugfix cycle** that logically precedes the running one |
+| The running cycle is itself a bugfix cycle | The fix is **part of the running bugfix cycle** (`bugfix-XX/`) — without a question |
+| Only a suspended cycle stands (on another branch too) | A **separate bugfix cycle** **before** the suspended one (`NN.M`) — without a question |
+| No open cycle at all, on any branch | A **separate bugfix cycle** with a main number — without a question and a suspension |
 
 ### Case one — part of the running cycle
 
@@ -214,17 +219,12 @@ a **suspension marker** (`suspended.md`) into its folder, then opens a new branc
 from `main` (the bug report goes under `bugfix-01/`, the cycle into the roadmap) and switches to it:
 
 ```
-cycle-34_bugfix-for-32_login-500
+cycle-32.1_bugfix_login-500
 ```
 
-The number is a fresh cycle number (`/as-report-bug` gets it from `cycle-open.py`, just like `01`); the `bugfix-for-32` tag says whose code was at fault. The
-"logically precedes" information is not carried by the number, but by the fact that it **lands on
-`main` first**. The number is the highest number of the started cycles + 1; the planned roadmap
-items not started yet are pushed behind it, together with their references (`cycle-open.py` does
-this, and the closing message of `/as-report-bug` says it).
+`/as-report-bug` gets the number from `cycle-open.py` (`--bugfix --before 33`): the largest started whole number below the running 33 (`32`) with the next free sub-number — `32.1`, then `32.2`; before a running `01` `00.1`. **The number carries the place:** the `.1` shows that the bugfix cycle precedes the running one in time, in the roadmap it goes before the running cycle (`## Cycle 32.1 — <title> (bugfix)`), and the planned items **do not shift**. The name carries the word `bugfix`, not the number of the fixed cycle: the bug may come from several cycles — which one, the `Affected cycle` field of the bug report says. **Without a running cycle** (no open cycle at all, on any branch) the bugfix cycle gets the next whole number — `cycle-34_bugfix_login-500` —, and the planned roadmap items shift behind it (`cycle-open.py` does this, the closing message says it). Another bugfix cycle cannot precede a running bugfix cycle: `cycle-open.py --before` stops on it.
 
-With quick-flow the name is `cycle-34_quick-flow_bugfix-for-32_login-500` — the flow tag first,
-then the bugfix tag. The bugfix cycle then runs normally, bumps `PATCH` at the merge, and the
+With quick-flow the name is `cycle-32.1_bugfix_quick-flow_login-500` — `bugfix` first, then the flow tag; whether it becomes a full cycle or a quick flow is a decision depending on the severity of the bug. Bugfix cycles with the old name (`cycle-34_bugfix-for-32_…`, `cycle-34_quick-flow_bugfix-for-32_…`) stay as they are: the framework reads their number, and recognises them as bugfix cycles the same way. The bugfix cycle then runs normally, bumps `PATCH` at the merge, and the
 closing message of the cycle end states the return: back to the suspended branch, where the first
 step is `/as-synchronize-cycle`. Until then the marker stops every phase skill — the sync cannot
 be forgotten.

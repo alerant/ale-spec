@@ -10,8 +10,9 @@ Mit csinál:
   1. a **fő branch** `VERSION`-jét olvassa (`git show <base>:VERSION`), NEM a
      munkafáét — így az újrafuttatás sosem léptet kétszer;
   2. a lépés-típus: a ciklus `plan.md`-jének (quick-flow-ban a `spec-plan.md`-nek)
-     `**Verzió-lépés:** major` mezője → `MAJOR`; a ciklusmappa nevének
-     `bugfix-for-NN` tagje (bárhol a névben) → `PATCH`;
+     `**Verzió-lépés:** major` mezője → `MAJOR`; a hibajavító ciklus neve — a
+     ciklus-azonosító utáni `bugfix` tag: `cycle-12.1_bugfix_<név>`, `…_bugfix_quick-flow_…`,
+     és a régi `…_bugfix-for-MM_…` — → `PATCH`;
      egyébként `MINOR` — a nullázásokkal;
   3. beírja a `VERSION`-t, és lefuttatja a `conventions.md` `## Verziózás`
      szekciójának `**Verzió-szinkron parancs:**` mezőjét (`—` → kihagyja);
@@ -78,7 +79,11 @@ from lang_keys import fld, sec, ui, doc  # noqa: E402
 from doc_parsers import version_step_field, version_step_valid  # noqa: E402
 
 SEMVER_RE = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")
-BUGFIX_RE = re.compile(r"bugfix-for-\d+")
+# A hibajavító ciklus jele (`cycle_ids.BUGFIX_TAG_RE`): a ciklus-azonosító utáni helyhez kötött
+# `bugfix` tag — az új (`cycle-12.1_bugfix_<név>`, `_bugfix_quick-flow_`) és a régi
+# (`_bugfix-for-MM_`, `_quick-flow_bugfix-for-MM_`) név; egy normál quick-flow ciklus
+# `bugfix-…` kezdetű neve (`cycle-05_quick-flow_bugfix-login`) nem az.
+from cycle_ids import BUGFIX_TAG_RE as BUGFIX_RE  # noqa: E402
 TRACE = "version-bump.json"
 EMPTY = {"", "—", "-", "–", "n/a", "na", "nincs", "none"}
 
@@ -166,8 +171,8 @@ def step_type(cycle):
         if value is not None and value.lower() == "major":
             return "MAJOR", f"{name} `{field}: major`"
         break
-    if BUGFIX_RE.search(cycle.name):
-        return "PATCH", ui("vb_reason_bugfix").format(tag=BUGFIX_RE.search(cycle.name).group(0))
+    if BUGFIX_RE.match(cycle.name):
+        return "PATCH", ui("vb_reason_bugfix").format(tag=BUGFIX_RE.match(cycle.name).group(0))
     return "MINOR", ui("vb_reason_normal")
 
 

@@ -30,7 +30,8 @@ def _delete_sonar_key(num):
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         from sonar_common import delete_cycle_key
         if Path("conventions.md").is_file():
-            delete_cycle_key("conventions.md", f"cycle-{num:02d}")
+            from cycle_ids import ident
+            delete_cycle_key("conventions.md", ident(num))
     except (ImportError, SystemExit, Exception) as exc:   # a lezárást nem akasztja meg
         print(ui("rcl_sonar_key_kept", exc=exc))
 
@@ -39,16 +40,17 @@ def main(argv):
     if len(argv) != 2:
         print(doc(__doc__, "rcl_doc"), file=sys.stderr)
         return 2
-    m = re.search(r"cycle-(\d+)", Path(argv[1]).name)
+    from cycle_ids import heading_matches, parse
+    cid = parse(Path(argv[1]).name)
     roadmap = Path("specs/roadmap.md")
-    if not m or not roadmap.is_file():
+    if not cid or not roadmap.is_file():
         print(ui("rcl_no_number"), file=sys.stderr)
         return 2
-    num = int(m.group(1))
+    num = cid
     lines = roadmap.read_text(encoding="utf-8").splitlines(keepends=True)
-    pat = re.compile(rf"cycle[-\s]*0*{num}\b", re.IGNORECASE)
     for i, line in enumerate(lines):
-        if not line.lstrip().startswith("#") or not pat.search(line):
+        # a pontos azonosító (`cycle_ids`): a `12` címsora nem a `12.1`-é, és fordítva
+        if not line.lstrip().startswith("#") or not heading_matches(line.strip(), cid):
             continue
         if "✅" in line or re.search(r"\((?:kész|done|lezárva|closed)\)", line, re.IGNORECASE):
             print(ui("rcl_already_closed", v1=line.strip()))

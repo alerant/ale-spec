@@ -168,7 +168,7 @@ flowchart LR
 ## A hibajavítás útja — egy soron kívül érkező hiba
 <a id="bugfix-route"></a>
 
-Egy hiba bármikor jöhet — egy futó ciklus közepén is. A belépő a **`/as-report-bug`**: összegyűjti a hibaanyagot (várt és tapasztalt viselkedés, repró, érintett kiadás, **reprodukáló teszt**), egy kutató subagenttel **ítéletet** mond (valódi hiba, elvárt viselkedés vagy duplikátum, súlyossággal és gyanús kódúttal), és valódi hibánál **ajánl**; a döntés a felhasználóé. Ha a fő ágon állsz, a többi ágon nyitott ciklust is megtalálja (`cycle-open.py --list-open`): egy aktív ciklusnál átvált az ágára, többnél megkérdezi, melyik a futó. „Nem hiba” ítéletnél nincs felfüggesztés: a hibajegy `Lezárva — nem hiba` státusszal kerül a futó ciklus mappájába, és a fázisok nem olvassák be.
+Egy hiba bármikor jöhet — egy futó ciklus közepén is. A belépő a **`/as-report-bug`**: összegyűjti a hibaanyagot (várt és tapasztalt viselkedés, repró, érintett kiadás, **reprodukáló teszt**), egy kutató subagenttel **ítéletet** mond (valódi hiba, elvárt viselkedés vagy duplikátum, súlyossággal és gyanús kódúttal), és valódi hibánál **ajánl**; a döntés a felhasználóé. A nyitott ciklusokat minden ágon megkeresi, a mostani ágtól függetlenül (`cycle-open.py --list-open`): egy aktív ciklusnál átvált az ágára, többnél megkérdezi, melyik a futó; a felfüggesztett ciklus a számozásban futónak számít. „Nem hiba” ítéletnél nincs felfüggesztés: a hibajegy `Lezárva — nem hiba` státusszal kerül a futó ciklus mappájába, és a fázisok nem olvassák be.
 
 **A projekt hibája vagy a keret elakadása?** A `/as-report-bug` a **projekt** hibájáé. Ha a **keret** akadt el vagy viselkedett rosszul — megállt hibaleírással, kimerült a javító hurka, kézi kerülőút kellett, vagy egy review-ban derült ki, hogy rosszul irányított —, a **`/as-report-alespec-issue`** a keret fejlesztőinek ír elemzést (`.alespec-issues/`, jóváhagyás után issue a keret repójában). A megálló záró üzenetek egy sorban emlékeztetnek rá.
 
@@ -176,7 +176,10 @@ Egy hiba bármikor jöhet — egy futó ciklus közepén is. A belépő a **`/as
 |---|---|---|
 | nyitva, a spec még nem indult (a `01` után) | a futó ciklus része | mint a tervezésben: a `02` a hibajegyet bemenetként olvassa |
 | a tervezésben (`02`–`04`) | a futó ciklus része | `bugfix-XX/bug-report.md` a ciklus mappájában — a `02`/`03a` bemenetként olvassa és bedolgozza |
-| a tervezésen túl (`05`–`09`) | külön hibajavító ciklus | a futó ciklus **felfüggesztődik** (minden commitolva + `suspended.md` jelölő), és a fő branch-ről indul a `cycle-KK_bugfix-for-MM_<slug>` ciklus (quick-flow-val `cycle-KK_quick-flow_bugfix-for-MM_<slug>`) |
+| a tervezésen túl (`05`–`09`) | külön hibajavító ciklus | a futó ciklus **felfüggesztődik** (minden commitolva + `suspended.md` jelölő), és a fő branch-ről indul a futó ciklus **elé** szúrt `cycle-NN.M_bugfix_<slug>` ciklus (a futó 13 előtt `12.1`; quick-flow-val `cycle-NN.M_bugfix_quick-flow_<slug>`) — a tervezett tételek nem tolódnak |
+| a futó ciklus maga is hibajavító ciklus | a futó hibajavító ciklus része | `bugfix-XX/bug-report.md` a mappájában — kérdés nélkül: futó hibajavító ciklust másik nem előzhet meg |
+| csak felfüggesztett ciklus áll (más ágon is) | külön hibajavító ciklus | a felfüggesztett ciklus **elé** (`NN.M`), kérdés és újabb felfüggesztés nélkül |
+| egy nyitott ciklus sincs, egyik ágon sem | külön hibajavító ciklus | fő sorszámmal (`cycle-NN_bugfix_<slug>`), kérdés és felfüggesztés nélkül; a tervezett tételek mögé tolódnak |
 
 **Két szempont dönti el az ajánlást:** a fázis (a tábla), és hogy **a hiba a futó ciklusé-e** (az érintett ciklus a futó, vagy a gyanús kódút a futó ciklus tervezett változásai közé esik). Egy korábbi, kiadott ciklus hibájánál az ajánlás a tervezés alatt is a külön hibajavító ciklus: a futó ciklusban a javítás a funkcióval együtt, `PATCH`-lépés nélkül menne ki. A külön ciklusnál a flow-ra is ajánlás jön: `quick-flow`, ha a javítás kicsi, egy komponensre szorítkozik, és nem kér architektúrális döntést; teljes flow, ha több komponenst érint, vagy a spec szerinti viselkedést változtatja.
 

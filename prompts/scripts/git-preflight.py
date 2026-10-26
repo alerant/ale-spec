@@ -47,8 +47,10 @@ sys.dont_write_bytecode = True
 from lang_keys import commands, doc, fld, ui  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
-CYCLE_NUM_RE = re.compile(r"cycle-(\d+)")
-ROADMAP_HEAD_RE = re.compile(r"^#{2,4}\s+(?:cycle|ciklus)[\s-]*0*(\d+)\b(.*)$", re.IGNORECASE | re.MULTILINE)
+# A ciklusazonosító (`cycle-12`, `cycle-12.1`) a `cycle_ids` közös olvasójával.
+from cycle_ids import fmt as _id_fmt, parse as _id_parse, to_id as _to_id  # noqa: E402
+ROADMAP_HEAD_RE = re.compile(r"^#{2,4}\s+(?:cycle|ciklus)[\s-]*0*(\d+(?:\.\d+)?)(?![\d.]\d)(.*)$",
+                             re.IGNORECASE | re.MULTILINE)
 
 
 def git(args, cwd=None, timeout=None):
@@ -110,17 +112,18 @@ def own_cycle(explicit, root):
         text = roadmap.read_text(encoding="utf-8")
     except OSError:
         return None
-    open_nums = [int(m.group(1)) for m in ROADMAP_HEAD_RE.finditer(text) if "✅" not in m.group(2)]
-    return f"cycle-{max(open_nums):02d}" if open_nums else None
+    open_nums = [_to_id(m.group(1)) for m in ROADMAP_HEAD_RE.finditer(text) if "✅" not in m.group(2)]
+    return f"cycle-{_id_fmt(max(open_nums))}" if open_nums else None
 
 
 def is_own(branch, cycle):
     if not branch or not cycle:
         return False
-    if branch == cycle or branch.endswith("/" + cycle) or cycle in branch:
+    if branch == cycle or branch.endswith("/" + cycle):
         return True
-    m, b = CYCLE_NUM_RE.search(cycle), CYCLE_NUM_RE.search(branch)
-    return bool(m and b and int(m.group(1)) == int(b.group(1)))
+    # a pontos azonosító (`cycle_ids`): a `cycle-12` nem a `cycle-12.1_…` ág ciklusa, és fordítva
+    m, b = _id_parse(cycle), _id_parse(branch.rsplit("/", 1)[-1]) or _id_parse(branch)
+    return bool(m and b and m == b)
 
 
 def scripts_rel():

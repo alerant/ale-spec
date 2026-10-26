@@ -3711,8 +3711,10 @@ LARGE_CHANGE_RATIO = 0.5
 
 
 def _cycle_tag(cycle):
-    m = re.match(r"(cycle-\d+)", cycle.resolve().name)
-    return m.group(1) if m else None
+    """A ciklus commit-jelölője (`cycle-12`, `cycle-12.1`) a mappanévből (`cycle_ids`)."""
+    from cycle_ids import ident, parse
+    cid = parse(cycle.resolve().name)
+    return ident(cid) if cid else None
 
 
 def _git(cycle, *argv):

@@ -66,9 +66,11 @@ _HEADER_CELLS = _HEADER_CELLS_BASE | {"bizonyíték", fld("f_evidence").lower()}
 SECTION_RE = re.compile(r"^##\s*(\d)\.")
 RECIPE_HEADING_RE = re.compile(r"^###\s*(R\d+)\b")
 RECIPE_REF_RE = re.compile(r"\bR\d+\b")
-LAST_RUN_RE = re.compile(re.escape(fld("f_last_run")) + r":\s*\**\s*(cycle-\d+)",
+LAST_RUN_RE = re.compile(re.escape(fld("f_last_run")) + r":\s*\**\s*(cycle-\d+(?:\.\d+)?)",
                          re.IGNORECASE)
-CYCLE_NUM_RE = re.compile(r"cycle-(\d+)")
+# A ciklusazonosító (`cycle-12`, `cycle-12.1`): a kor a ciklusok egész részéből számol — egy
+# beszúrt hibajavító ciklus (`12.1`) a 12-es korú.
+CYCLE_NUM_RE = re.compile(r"cycle-0*(\d+)(?:\.\d+)?")
 
 # Backtick-idézett tokenek — csak ezekből keresünk útvonalat (a szabad szöveg
 # nem ad megbízható jelet).
@@ -436,7 +438,7 @@ def check_runnable(lines, section_of, fenced):
 # ── 7. Önhordó tételek (TC10) ───────────────────────────────────────────────
 # Spec-szekció sorszám a leírás elején: "1.2. ...", "2.3 ..."
 SPEC_NUMBERING_RE = re.compile(r"^\d+\.\d+\.?\s")
-CYCLE_REF_RE = re.compile(r"\bcycle[- ]?\d+\b", re.IGNORECASE)
+CYCLE_REF_RE = re.compile(r"\bcycle[- ]?\d+(?:\.\d+)?\b", re.IGNORECASE)
 
 
 def check_self_contained(lines, section_of, fenced):
@@ -607,7 +609,7 @@ def check_coordinates(lines, section_of, fenced):
 
 
 # ── A hibás sor írója (a sort behozó commit és fázis) ───────────────────────
-PHASE_TAG_RE = re.compile(r"cycle-\d+:\s*(\S+)")
+PHASE_TAG_RE = re.compile(r"cycle-\d+(?:\.\d+)?:\s*(\S+)")
 
 
 def _git_introducing_commit(tc_path, needle):

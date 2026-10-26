@@ -1,6 +1,6 @@
 # `list24.3` — Dev deploy és dev-teszt a validálásban, a `conventions.md` feltételei szerint; önjáró dev-teszt hurok
 
-> **Állapot:** `Végrehajtás alatt` (2026-10-26) — P1–P4, P6 kész (a `conventions.md` új szekciója, formátum `5`; `DA4`; a validálás dev-deploy lépése; a `09` önjáró dev-teszt hurka); a két téma: dev deploy a validálásban + önjáró dev-teszt hurok, és a #13 (hibajavító ciklus alsorszáma)
+> **Állapot:** `Végrehajtás alatt` (2026-10-26) — P1–P4, P6, P7 kész (a `conventions.md` új szekciója, formátum `5`; `DA4`; a validálás dev-deploy lépése; a `09` önjáró dev-teszt hurka; a hibajavító ciklus alsorszáma, #13); hátra: P5
 > **Branch:** `improve-list24.3`
 > **Forrás:** https://github.com/berkiadamalerant/ale-spec/issues/13
 >
@@ -629,6 +629,46 @@ worktree-ben, korábbi futások nélkül, ugyanez a parancs 665 esetet és 156,5
 
 ## 7. Napló
 
+- 2026-10-26 — **P7 kész (#13).** Új közös modul: `prompts/scripts/cycle_ids.py` (a ciklusazonosító számsorként —
+  `(12,) < (12, 1) < (12, 2) < (13,)` —, `fmt` / `ident` / `parse` / `to_id`, a mappanév bontása az új
+  `cycle-<id>[_bugfix][_quick-flow]_<név>` és a régi `cycle-<n>[_quick-flow][_bugfix-for-MM]_<név>` alakra — a tagok
+  után kötelező `_` —, a roadmap-címsor pontos illesztése `heading_id` / `heading_matches`, a `PATCH`-jel
+  `BUGFIX_TAG_RE`). `cycle-open.py`: `--bugfix` (a `--bugfix-for MM` helyett) és `--before NN` (`next_sub`: a futó
+  előtti legnagyobb elkezdett egész + a következő szabad alsorszám, a futó `01` előtt `00.1`; nincs `renumbered`, a
+  bejegyzés helye az első nagyobb címsor előtt; hibajavító ciklus elé — alsorszám, `_bugfix` vagy régi `bugfix-for-MM` név,
+  mappa vagy ág — `exit 2`), a roadmap invariánsa számsoron (az alsorszám nem lyuk, nem tervezett, nem foglal egészet;
+  a `REF_RE` a `Cycle 12.1` hivatkozást nem a `12`-nek olvassa; a `--renumber` / `--drop-planned` / `--abandon` vele is),
+  a `--list-open` mappa-keresése az azonosító számsorával, új `id` és `bugfix` mező. A 14 további script a `cycle_ids`-ra
+  állt (`run-tests` ciklus-címke, `analyze-gate-check` 05-jelölő, `tc8-gate-check`, `test-inventory-check`, `pr-round`
+  `_last_doc_sync` — a `--grep` minta escape-elve —, `ds22-gate-check`, `cycle-status` sorrend és lezárás,
+  `main-ahead-check` `roadmap_closed`, `write-scope-check`, `sonar_common`, `roadmap-close`, `phase-close`,
+  `git-preflight` `is_own` — a `cycle-12 in branch` részszöveg-egyezés kivéve —, `phase-commit` a `cycle-NN.M:` tárggyal);
+  a quick-flow felismerése a `_quick-flow_` névrészből változatlan (az új sorrendben is illeszkedik). `version-bump.py` a
+  `BUGFIX_TAG_RE`-vel (a `cycle-05_quick-flow_bugfix-login` `MINOR`); `roadmap-merge.py` az új ciklus-szakaszt a számsor
+  szerinti helyére teszi; `main-ahead-check.py --suspension` (L24.3-D21): a jelölő ciklusának beolvadása után minden ágon
+  (a `--list-open` adataival) nézi, áll-e még nyitott hibajavító ciklus a felfüggesztett előtt — új `mac_susp_other_bugfix`
+  (hu, en); a két CI-script a pontot is olvassa (`id_norm`, szöveges összevetés vezető nullák nélkül, bash 3.2-kompatibilis
+  `sed`). Promptok mindkét nyelven: `report-bug.md` (a frontmatter, az 1. szakasz: a `--list-open` mindig, a mostani ágtól
+  függetlenül; csak felfüggesztett ciklusnál az Ág 2 elé, kérdés nélkül; futó hibajavító ciklusnál Ág 1, kérdés nélkül; a 3.
+  szakasz két kivétele; az 5. szakasz: az új név és sorszám, a `--bugfix [--before NN]`, a „nem a szám hordozza” mondat
+  ki, a címsor-szabály `## Cycle NN.M — <cím> (bugfix)`), `lang/*/report-bug.md` (`Érintett ciklus`: egy vagy több ciklus;
+  a jelölő; a záró üzenet három esete), `09-merge-deploy-test.md`, `09b-merge.md` (a `PATCH`-jel, a hibajavító ciklus
+  felismerése, a `_quick-flow_` mappa-állítás kiegészítve), `quick-flow.md` (sorszám-változás nélkül — a telepített méret
+  **439** / **441**), `01-add-cycles.md` (az elvetés alsorszámmal), `lang/*/00-project-setup.md` és a `t0-data` verziózási
+  mondata; a `status-keys.json`: `co_h_bugfix`, `co_h_before`, `co_before_*`, `co_bad_before`, `co_open_bugfix`, a
+  `co_small_change_bugfix` és a `vb_reason_bugfix` új szövege, a `co_h_bugfix_for` / `co_bad_bugfix_for` törölve. Doksi:
+  `alespec-sdlc` (a verzió-tábla, a „Három dolog” 3. pontja, a futó ciklus keresése, az irányítás és a táblája három új
+  sorral, a *Második eset*), `full-flow` (a hiba-belépő, a döntési tábla három új sora), `conventions` (*Számozás és
+  ágnyitás*, *Egy ciklus elvetése*), `skills-and-agents`, könyvtárszerkezet (az új `cycle_ids.py` sor és a 8 érintett
+  sor). T0 (35 új eset): `cycle-ids/parse-sort`, `…/split`, `cycle-open/bugfix-no-running`, `…/bugfix-before-running`,
+  `…/bugfix-before-merged-sub`, `…/bugfix-before-first`, `…/bugfix-padding`, `…/bugfix-before-bugfix`,
+  `…/list-open-subcycle`, `…/bugfix-quick-flow-name`, `…/check-roadmap-subcycle`, `…/abandon-subcycle`,
+  `…/branch-ref-format`, `main-ahead-check/suspension-subcycle`, `…/suspension-later-bugfix`,
+  `roadmap-merge/subcycle-order`, `ci-run-skill/resolve-subcycle`, `version-bump/bugfix-tag`,
+  `cycle-status/subcycle-order-and-flow`, `roadmap-close/subcycle-heading` és a 15 script `…/subcycle-folder` esete; a
+  meglévő `cycle-open/create-forms` az új névre; a `cycle-ids` a `REQUIRED_SCRIPT_CASES`-ben. A T0 script-esetei (235), a
+  lánc-esetek és a statikus / teljességi esetek zöldek; paritás, doksi-fa, termék szövege zöld. Az E14 söprése: a
+  `bugfix-for-MM` alak csak a régi ciklusok leírásában áll, a „nem a szám hordozza” állítás sehol.
 - 2026-10-26 — **P6 kész.** `09-merge-deploy-test.md` mindkét nyelven: a 3/a címe és a `lang/*/09-merge.md`
   megerősítése kimondja, hogy bukáskor a hurok körei kérdés nélkül újra telepítenek (a jóváhagyás a hurok köreire is szól);
   a bukás 2. pontja diagnosztika visszaállítás nélkül (`run-tests.py --deploy-failure … --no-rollback`, új kapcsoló: a

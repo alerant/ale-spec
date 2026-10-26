@@ -105,6 +105,15 @@ def _union_names():
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.*?)\s*$")
 FENCE_RE = re.compile(r"^\s*(```|~~~)")
 CYCLE_RE = re.compile(r"cycle[-\s]*\d+", re.IGNORECASE)
+
+
+def _cycle_id(heading):
+    """A ciklus-szakasz címsorának azonosítója számsorként (`cycle_ids`), vagy None."""
+    try:
+        from cycle_ids import heading_id
+    except ImportError:
+        return None
+    return heading_id(heading.strip() if heading.lstrip().startswith("#") else "## " + heading.strip())
 CHECK_RE = re.compile(r"^(\s*[-*+]\s+)\[([ xX])\](\s+)(.*)$")
 LIST_RE = re.compile(r"^[-*+]\s+")
 TMP_ROW_RE = re.compile(r"^\s*\|[^|]*?\b(TMP-\d+)\b")
@@ -343,6 +352,14 @@ def merge_chunks(cb, co, ct, merge_body, conflicts):
         if k in merged and k not in order:
             anchor = next((p for p in reversed(t_keys[:n]) if p in order), None)
             pos = order.index(anchor) + 1 if anchor is not None else 0
+            cid = _cycle_id(merged[k][0])
+            later = next((i for i, x in enumerate(order)
+                          if (xid := _cycle_id(merged[x][0])) is not None and cid is not None and xid > cid), None)
+            if later is not None:
+                # a ciklusazonosító számsora szerinti hely (`cycle_ids`): egy beszúrt hibajavító
+                # ciklus (`12.1`) az első nála nagyobb számú ciklus-szakasz elé kerül
+                order.insert(later, k)
+                continue
             if CYCLE_RE.search(merged[k][0]):
                 # egy új ciklus-szakasz a mi oldalunk új ciklusai után, de a mi oldalunk új,
                 # nem ciklus-szakasza (pl. `Input for future cycles`) ELÉ kerül

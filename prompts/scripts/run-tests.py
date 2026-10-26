@@ -1333,8 +1333,9 @@ def cycle_tag(repo, cycle):
         version = (root / "VERSION").read_text(encoding="utf-8").strip() or version
     except OSError:
         pass
-    m = re.match(r"(cycle-\d+)", Path(cycle).name if cycle else "")
-    num = m.group(1) if m else "cycle"
+    from cycle_ids import ident, parse
+    cid = parse(Path(cycle).name) if cycle else None
+    num = ident(cid) if cid else "cycle"
     try:
         sha = subprocess.run(["git", "rev-parse", "--short=7", "HEAD"], cwd=root, capture_output=True,
                              text=True, timeout=30).stdout.strip() or "nogit"

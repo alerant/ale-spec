@@ -74,7 +74,7 @@ Bejön egy hibajavítás:
 | Lépés | Ciklus | Lépés | `VERSION` a `main`-en |
 |---|---|---|---|
 | kiindulás | — | — | `0.32.0` |
-| a bugfix beelőz | `cycle-34_bugfix-for-32` | **PATCH** | `0.32.1` |
+| a bugfix beelőz | `cycle-32.1_bugfix_login-500` | **PATCH** | `0.32.1` |
 | a 33-as merge-el | `cycle-33-<név>` | **MINOR** | `0.33.0` |
 
 **Három dolog, ami ebből nem olvasható ki magától:**
@@ -85,11 +85,13 @@ Bejön egy hibajavítás:
    javítás a `0.30`-ra anélkül, hogy a 31–32 is kimenne.
 2. **A `MINOR` léptetés nullázza a `PATCH`-et** (`0.32.1` → `0.33.0`). A javítás nem vész el: a
    `0.33.0` tartalmazza a `0.32.1`-et, csak külön már nem látszik. A nyoma a tagben marad.
-3. **A ciklusszám és a verzió szétválik.** A bugfix ciklus a **34-es** sorszámot kapta, de a
-   **`0.32.1`** verziót. A ciklusszám azt mondja meg, **hányadik munkadarab**; a verzió azt,
-   **mit tartalmaz a kiadás**. A kettőt nem szabad összeolvasni. A 34-es azért nagyobb, mert a
-   futó (már elkezdett) 33-as száma végleges; a roadmap még el nem kezdett, csak tervezett tételei
-   viszont a bugfix mögé tolódnak — a bugfix így a még el nem kezdett ciklusok elé számozódik.
+3. **A ciklusszám és a verzió szétválik.** A bugfix ciklus a **32.1** azonosítót kapta, és a
+   **`0.32.1`** verziót — a hasonlóság véletlen: a ciklusszám azt mondja meg, **hol áll a munkadarab
+   a ciklusok sorában**, a verzió azt, **mit tartalmaz a kiadás**. A kettőt nem szabad összeolvasni.
+   A `32.1` a futó (már elkezdett) 33-as **elé** szúrt hibajavító ciklus: a `.1` alsorszám jelzi,
+   hogy időben megelőzi a futót; a 33-as száma végleges, és a roadmap tervezett tételei sem
+   tolódnak. Futó ciklus nélkül a hibajavító ciklus a következő egész számot kapja
+   (`cycle-34_bugfix_<név>`), és a tervezett tételek mögé tolódnak.
 
 Több egymás utáni bugfix sorozatban megy: `0.32.1` → `0.32.2` → …, majd a következő normál ciklus
 `0.33.0`-ra visz.
@@ -180,15 +182,18 @@ kell, mert a hibaanyag egyébként a beszélgetésben marad, és egy `/clear` me
 
 **Ítél.** A repró után és az irányítás előtt egy kutató subagent (`as-researcher`) megkeresi a gyanús kódutat, és azt, hogy a spec, a doksi, egy teszt vagy egy korábbi hibajegy leírja-e a tapasztalt viselkedést. Ebből a skill ítéletet mond — `valódi hiba`, `elvárt viselkedés` vagy `duplikátum` —, súlyossággal (`blokkoló` · `magas` · `közepes` · `alacsony`); az ítélet ajánlás, a felhasználó felülbírálhatja. **„Nem hiba” ítéletnél** nincs irányítás és nincs felfüggesztés: futó ciklusban a hibajegy `Lezárva — nem hiba` státusszal commitolódik a `bugfix-XX/` mappába (a fázisok nem olvassák be), futó ciklus nélkül csak az indokolt válasz készül.
 
-**Megkeresi a futó ciklust.** A futó ciklus a mostani ág ciklusa; ha a fő ágon állsz, a skill a többi ágon nyitott ciklust is megtalálja (`cycle-open.py --list-open`: a fő ágba be nem olvasztott ciklus-ágak, a felfüggesztettek nem aktívak, az elvetett ciklus ága — a roadmap `## Törölt ciklusok` szakaszában — nem számít futónak) — egy aktív ciklusnál tiszta munkafával átvált az ágára, többnél megkérdezi, melyik a futó.
+**Megkeresi a futó ciklust — minden ágon.** A skill a mostani ágtól függetlenül megkeresi a nyitott ciklusokat (`cycle-open.py --list-open`: a fő ágba be nem olvasztott ciklus-ágak, helyiek és távoliak; az elvetett ciklus ága — a roadmap `## Törölt ciklusok` szakaszában — nem számít) — egy aktív ciklusnál tiszta munkafával átvált az ágára, többnél megkérdezi, melyik a futó. **A felfüggesztett ciklus a számozásban futónak számít:** ha csak felfüggesztett nyitott ciklus áll, az új hibajavító ciklus elé kerül, kérdés nélkül (felfüggesztett ciklusba nem ír). **Futó ciklus** csak akkor nincs, ha egy nyitott ciklus sincs, egyik ágon sem.
 
-**Irányít.** Valódi hibánál két szempont alapján ajánl: a futó ciklus fázisa, és hogy a hiba a futó ciklusé-e (az érintett ciklus a futó, vagy a gyanús kódút a futó ciklus tervezett változásai közé esik). Egy korábbi, kiadott ciklus hibájánál az ajánlás a tervezés alatt is a külön hibajavító ciklus — a futóban a javítás a funkcióval együtt, `PATCH`-lépés nélkül menne ki. A kérdésben a súlyosság is látszik, ebből dönthető el, megéri-e felfüggeszteni a futó ciklust; bármikor bármelyik választható. A külön ciklusnál a flow-ra is ajánl: `quick-flow` a kicsi, egy komponensre szorítkozó javításra, teljes flow, ha több komponenst érint, vagy a spec szerinti viselkedést változtatja:
+**Irányít.** Valódi hibánál két szempont alapján ajánl: a futó ciklus fázisa, és hogy a hiba a futó ciklusé-e (az érintett ciklus a futó, vagy a gyanús kódút a futó ciklus tervezett változásai közé esik). Egy korábbi, kiadott ciklus hibájánál az ajánlás a tervezés alatt is a külön hibajavító ciklus — a futóban a javítás a funkcióval együtt, `PATCH`-lépés nélkül menne ki. A kérdésben a súlyosság is látszik, ebből dönthető el, megéri-e felfüggeszteni a futó ciklust; bármelyik választható — két kivétellel, ahol a kérdés el sem hangzik: **ha a futó ciklus maga is hibajavító ciklus**, az új hiba annak része (futó hibajavító ciklust másik nem előzhet meg), **ha a futó ciklus felfüggesztett**, az új hibajavító ciklus elé kerül. A külön ciklusnál a flow-ra is ajánl: `quick-flow` a kicsi, egy komponensre szorítkozó javításra, teljes flow, ha több komponenst érint, vagy a spec szerinti viselkedést változtatja:
 
 | A futó ciklus hol tart | Az ajánlás |
 |---|---|
 | Nyitva, a spec még nem indult (a `01` után) | A bugfix legyen a **futó ciklus része** (a `02` bemenetként olvassa) |
 | Még a tervezési fázisban (`02`/`03`/`04`) | A bugfix legyen a **futó ciklus része** |
 | Már túl a tervezésen (`05`–`09`) | **Külön hibajavító ciklus**, ami logikailag megelőzi a futót |
+| A futó ciklus maga is hibajavító ciklus | A bugfix a **futó hibajavító ciklus része** (`bugfix-XX/`) — kérdés nélkül |
+| Csak felfüggesztett ciklus áll (más ágon is) | **Külön hibajavító ciklus** a felfüggesztett **elé** (`NN.M`) — kérdés nélkül |
+| Egy nyitott ciklus sincs, egyik ágon sem | **Külön hibajavító ciklus**, fő sorszámmal — kérdés és felfüggesztés nélkül |
 
 ### Első eset — a futó ciklus része
 
@@ -207,17 +212,12 @@ A `/as-report-bug` kezeli a git-et: mindent commitol a futó ciklus ágára, a m
 (a hibajegy a `bugfix-01/` alá kerül, a ciklus a roadmapba), és átvált rá:
 
 ```
-cycle-34_bugfix-for-32_login-500
+cycle-32.1_bugfix_login-500
 ```
 
-A szám friss ciklusszám (a `/as-report-bug` a `cycle-open.py`-jal kéri, ugyanúgy, mint a `01`); a `bugfix-for-32` tag mondja meg, melyik ciklus kódja hibázott. A
-„logikailag megelőzi" információt nem a szám hordozza, hanem az a tény, hogy **előbb landol a
-`main`-en**. A szám a már elkezdett ciklusok legnagyobb száma + 1; a roadmap tervezett, még el nem
-kezdett tételei mögé tolódnak, a hivatkozásaikkal együtt (ezt a `cycle-open.py` végzi, és a
-`/as-report-bug` záró üzenete kimondja).
+A számot a `/as-report-bug` a `cycle-open.py`-jal kéri (`--bugfix --before 33`): a futó 33-as előtti, legnagyobb elkezdett egész szám (`32`) a következő szabad alsorszámmal — `32.1`, utána `32.2`; a futó `01` előtt `00.1`. **A szám a helyet hordozza:** a `.1` jelzi, hogy a hibajavító ciklus időben megelőzi a futót, a roadmapban a futó ciklus elé kerül (`## Cycle 32.1 — <cím> (bugfix)`), és a tervezett tételek **nem tolódnak**. A név a `bugfix` szót hordozza, a javított ciklus számát nem: a hiba több ciklusból is eredhet — hogy melyikből, azt a hibajegy `Érintett ciklus` mezője mondja. **Futó ciklus nélkül** (egy nyitott ciklus sincs, egyik ágon sem) a hibajavító ciklus a következő egész számot kapja — `cycle-34_bugfix_login-500` —, és a roadmap tervezett tételei mögé tolódnak (a `cycle-open.py` végzi, a záró üzenet kimondja). Futó hibajavító ciklust másik hibajavító ciklus nem előzhet meg: a `cycle-open.py --before` erre megáll.
 
-Quick-flow-val a név `cycle-34_quick-flow_bugfix-for-32_login-500` — előbb a flow-tag, utána a
-bugfix-tag. A hibajavító ciklus normál módon fut végig, a merge-kor `PATCH`-et léptet, és a
+Quick-flow-val a név `cycle-32.1_bugfix_quick-flow_login-500` — előbb a `bugfix`, utána a flow-tag; hogy teljes ciklus vagy quick-flow lesz, a hiba súlyától függő döntés. A régi nevű hibajavító ciklusok (`cycle-34_bugfix-for-32_…`, `cycle-34_quick-flow_bugfix-for-32_…`) maradnak, ahogy vannak: a keret a számukat olvassa, és ugyanúgy hibajavító ciklusnak ismeri. A hibajavító ciklus normál módon fut végig, a merge-kor `PATCH`-et léptet, és a
 ciklusvég záró üzenete kimondja a visszatérést: vissza a felfüggesztett ágra, és ott az első lépés
 a `/as-synchronize-cycle`. A jelölő addig minden fázis-skillt megállít — a szinkron nem
 felejthető el.

@@ -94,10 +94,11 @@ def get_cycles():
         if d.is_dir() and (d.name.startswith("cycle-") or "cycle" in d.name) and not any(g.endswith(d.name) for g in gone):
             cycles.append(d)
             
-    # Sorszám szerinti rendezés (pl. cycle-01 -> cycle-02)
+    # Azonosító szerinti rendezés (`cycle_ids`: cycle-01 → cycle-02; a beszúrt hibajavító
+    # `cycle-12.1_…` a 12-es és a 13-as közé)
     def extract_num(path):
-        match = re.search(r'cycle-(\d+)', path.name)
-        return int(match.group(1)) if match else 999
+        from cycle_ids import parse
+        return parse(path.name) or (999,)
         
     cycles.sort(key=extract_num)
     return cycles
@@ -234,10 +235,10 @@ def is_roadmap_cycle_closed(cycle_name):
     roadmap = Path("specs/roadmap.md")
     if not roadmap.exists():
         return False
-    num_match = re.search(r'cycle-(\d+)', cycle_name)
-    if not num_match:
+    from cycle_ids import heading_matches, parse
+    num = parse(cycle_name)
+    if not num:
         return False
-    num = int(num_match.group(1))
     try:
         content = roadmap.read_text(encoding='utf-8')
     except Exception:
@@ -245,7 +246,8 @@ def is_roadmap_cycle_closed(cycle_name):
     for line in content.splitlines():
         if not line.lstrip().startswith('#'):
             continue
-        if re.search(rf'cycle[-\s]*0*{num}\b', line, re.IGNORECASE):
+        # a pontos azonosító: a `12` lezárt címsora nem zárja a `12.1`-et
+        if heading_matches(line.strip(), num):
             if '✅' in line or re.search(r'\((?:kész|done|lezárva|closed)\)', line, re.IGNORECASE):
                 return True
     return False

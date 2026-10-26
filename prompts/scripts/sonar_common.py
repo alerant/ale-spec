@@ -87,7 +87,7 @@ CI_VARS = ("SONAR_HOST_URL", "SONAR_PROJECT_KEY", "SONAR_TOKEN")
 LABEL = "ale-spec.managed=local"
 IMAGE = "docker.io/library/sonarqube:community"
 STARTED_MARK = "alespec-sonar-started"     # a `.git/` alatt: a futás indította-e a konténert
-_CYCLE_RE = re.compile(r"cycle-(\d+)")
+_CYCLE_RE = re.compile(r"cycle-0*(\d+(?:\.\d+)?)(?![\d.]\d)")
 _URL_RE = re.compile(r"https?://[^\s`)>]+")
 
 
@@ -98,7 +98,8 @@ def cycle_token(*candidates):
             continue
         m = _CYCLE_RE.search(str(c))
         if m:
-            return f"cycle-{m.group(1)}"
+            whole, _, sub = m.group(1).partition(".")
+            return f"cycle-{int(whole):02d}" + (f".{int(sub)}" if sub else "")
     return None
 
 

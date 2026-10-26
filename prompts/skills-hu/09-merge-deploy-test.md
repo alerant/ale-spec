@@ -55,7 +55,7 @@ Ez a folyamat **9. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3-plan �
 
 ## <field:f_prerequisite>
 
-0. **Ciklus-beazonosítás:** ha a felhasználó megadott ciklust/fájlt, azt használd; különben a legfrissebb `specs/cycle-*` mappát ajánld fel megerősítésre — <!-- INCLUDE:lang/common.md#ciklus-beazonositas --> — és várj a válaszra, mielőtt továbblépsz. **Quick-flow ciklusban** (a mappában `spec-plan.md` van, `plan.md` nincs) a mappa `specs/cycle-NN_quick-flow_<cycle-name>/`, és a ciklus ága ennek megfelelő: a lenti parancsokban ezzel helyettesítsd.
+0. **Ciklus-beazonosítás:** ha a felhasználó megadott ciklust/fájlt, azt használd; különben a legfrissebb `specs/cycle-*` mappát ajánld fel megerősítésre — <!-- INCLUDE:lang/common.md#ciklus-beazonositas --> — és várj a válaszra, mielőtt továbblépsz. **Quick-flow ciklusban** (a mappában `spec-plan.md` van, `plan.md` nincs) a mappa `specs/cycle-NN_quick-flow_<cycle-name>/` (hibajavító ciklusnál `specs/cycle-NN.M_bugfix_quick-flow_<cycle-name>/`), és a ciklus ága ennek megfelelő: a lenti parancsokban ezzel helyettesítsd.
 
 1. **`conventions.md` létezés-ellenőrzés:** olvasd be a projekt gyökerében a `conventions.md`-t — a `## <sec:cv_merge_strategy>`, a `## <sec:cv_review_and_merge>` és (ha van) a `## <sec:cv_deploy>` szekciót. Ha a fájl nem létezik, STOP — térjenek vissza a `00` fázishoz.
 
@@ -136,7 +136,7 @@ python3 <platform-scripts-mappa>/version-bump.py specs/cycle-NN-<cycle-name> --b
 
 _Remote nélküli repóban `--base main`; a `main` helyére a `<field:f_main_branch>` mező kerül._
 
-- **A cél mindig a `main` `VERSION`-jéből számolódik, nem a munkafáéból** — ezért az újrafuttatás (pl. egy dev-teszt javítása után) sosem léptet kétszer. A lépés-típus: a `plan.md` (quick-flow ciklusban a `spec-plan.md`) **<field:f_version_step>** mezőjének `major` értéke → `MAJOR`; a ciklusnév `bugfix-for-NN` tagje → `PATCH`; egyébként `MINOR`.
+- **A cél mindig a `main` `VERSION`-jéből számolódik, nem a munkafáéból** — ezért az újrafuttatás (pl. egy dev-teszt javítása után) sosem léptet kétszer. A lépés-típus: a `plan.md` (quick-flow ciklusban a `spec-plan.md`) **<field:f_version_step>** mezőjének `major` értéke → `MAJOR`; a ciklusnév `bugfix` tagje (`cycle-NN.M_bugfix_…`, a régi `bugfix-for-MM` is) → `PATCH`; egyébként `MINOR`.
 - **`exit 0`** → a `VERSION` és a `conventions.md` `## <sec:cv_versioning>` szekciójának **<field:f_version_sync_command>** által módosított fájlok a munkafában vannak; a kimenet `CHANGED` sorai sorolják fel őket, a ciklus mappájába írt `version-bump.json` nyommal együtt. **Commitold most, a ciklus ágára** — így a deploy egy commitolt állapotot telepít, és a dev-teszt riportja ennek a commitnak az azonosítóját rögzíti:
   ```bash
   python3 <platform-scripts-mappa>/secrets-check.py
@@ -441,6 +441,6 @@ Ha a merge során ütközés (merge conflict) lép fel:
 
 **A ciklust PR nélkül a zöld dev-teszt és a merge zárja** (deploy-szekció nélkül a merge): a roadmap-lezárás és a `cycle-status.md` a beolvasztás előtt, a ciklus ágán már megtörtént (4. lépés, 0/b), a merge a lezárt roadmapot hozta. A `cycle-status.md` **generált fájl, nem kézzel írt**: rendering a bizonyítékból, sosem forrás — kapu soha nem olvassa.
 
-Jelezd a felhasználónak a ciklus lezárását és a következő ciklus indító promptját. **Hibajavító ciklusnál** (a név `bugfix-for-MM` tagje) nézd meg a `bugfix-01/bug-report.md` **<field:f_suspended_cycle>** mezőjét: ha egy felfüggesztett ciklust nevez meg, a záró üzenetben mondd ki a visszatérést is — `git switch <a felfüggesztett ág>`, majd `/as-synchronize-cycle input: @specs/<a felfüggesztett ciklus>` (a jelölője addig minden fázis-skillt megállít).
+Jelezd a felhasználónak a ciklus lezárását és a következő ciklus indító promptját. **Hibajavító ciklusnál** (a név `bugfix` tagje — `cycle-NN.M_bugfix_…`, a régi `bugfix-for-MM` is) nézd meg a `bugfix-01/bug-report.md` **<field:f_suspended_cycle>** mezőjét: ha egy felfüggesztett ciklust nevez meg, a záró üzenetben mondd ki a visszatérést is — `git switch <a felfüggesztett ág>`, majd `/as-synchronize-cycle input: @specs/<a felfüggesztett ciklus>` (a jelölője addig minden fázis-skillt megállít).
 
 <!-- INCLUDE:lang/09-merge.md#zaro-uzenet -->
