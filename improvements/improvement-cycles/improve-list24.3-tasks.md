@@ -63,5 +63,5 @@
 ## D. Beolvasztás
 
 - [x] merge a `main`-be, `chore: improvement-status`
-- [ ] a #13 lezárása (`improvement-gate.py issues`), megerősítés után
-- [ ] release-döntés (a formátum-váltás miatt MAJOR: `v4.0.0`)
+- [x] a #13 lezárása (`improvement-gate.py issues`), megerősítés után
+- [x] release-döntés: `v3.1.0` (a Felhasználó döntése; az ajánlás `v4.0.0` volt)
