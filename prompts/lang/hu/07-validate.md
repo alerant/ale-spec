@@ -118,6 +118,11 @@ _(megerősítő kör: minden lépés lefutott)_
 [VALIDATE · <Failed Item> · visszatérő hiba]             ← két javítás után is visszajött
 [VALIDATE · <nem javítható eset>]                        ← a hurok javítás nélkül állt meg
 
+<!-- ANCHOR:dev-deploy-megerosites -->
+> *"A ciklus a telepítést érinti (`<a teljesülő feltétel>`), és a projekt a validálásban dev deployt kér. **Mit:** a ciklus kódja, `<a ciklus-címke, pl. 1.4.0-cycle-07-a1b2c3d>`. **Hova:** `<cél-környezet>` — a közös dev-környezet, a futó példány felülíródik. **Parancs:** `<a build és deploy parancs szó szerint>`. **A hurok köreiben** egy bukás után a javított kód **újra települ**, külön kérdés nélkül; a `<visszaállító parancs>` csak a hurok megállásakor fut, zöld végén a példány marad. Telepíthetem?"*
+>
+> *Választás: **telepítés** (a futás végéig érvényes) · **nem** (a validálás nem indul; ha a projekt a validálásban nem kér dev deployt: `Dev deploy a validálásban: no — <indok>`, parancs: `/as-project-setup deploy`)*
+
 <!-- ANCHOR:zaro-uzenet -->
 5. Jelezd:
    **A záró üzenet:** a fázis saját mondata, utána a `phase-commit.py` kimenete — ez a hívás **commitol is** (a *Fázis-záró commit* szabályai szerint: írási határ, titok-védelem, `cycle-status.md`, a commit a pontos üzenettel, önellenőrzés), és a kimenete végén a záró farok áll: futtasd, és **szó szerint** add tovább; utána semmi. A farok a commit sorát, a következő lépés leírásának linkjét, a `/clear` felszólítást és a parancsot adja, ebben a sorrendben:

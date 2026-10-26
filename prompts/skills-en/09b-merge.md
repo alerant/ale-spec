@@ -88,7 +88,7 @@ After that the **version bump**, with a single script call — BEFORE the valida
 python3 <platform-scripts-mappa>/version-bump.py specs/cycle-NN-<cycle-name> --base origin/main
 ```
 
-- **The target is always computed from the `VERSION` of `main`, not from the working tree** — a re-run never bumps twice. The step type: the `major` value of the **<field:f_version_step>** field of `plan.md` (in a quick-flow cycle `spec-plan.md`) → `MAJOR`; the `bugfix-for-NN` tag of the cycle name → `PATCH`; otherwise `MINOR`.
+- **The target is always computed from the `VERSION` of `main`, not from the working tree** — a re-run never bumps twice. The step type: the `major` value of the **<field:f_version_step>** field of `plan.md` (in a quick-flow cycle `spec-plan.md`) → `MAJOR`; the `bugfix` tag of the cycle name (`cycle-NN.M_bugfix_…`, the old `bugfix-for-MM` too) → `PATCH`; otherwise `MINOR`.
 - **`exit 0`** → `VERSION` and the files changed by the **<field:f_version_sync_command>** (the `CHANGED` lines of the output, with the `version-bump.json` trace) go into the commit and onto the cycle branch **together** with the evidence of the validation — so the bump is part of the merge commit (PE1).
 - **`exit 1`** → the sync command failed, the bump is **restored**: **STOP** with the output, the validation and the merge do not run.
 - **`exit 2`** → there is no `VERSION` on `main`, or it is not of semver form — **STOP** (`VERSION` is created by `00`).
@@ -121,7 +121,7 @@ Run the validating skill of the cycle type with the folder of the PR round — t
 /as-validate input: @specs/cycle-NN-<cycle-name> round-folder: pr-validate
 ```
 
-_(in a quick-flow cycle — there is `spec-plan.md`, there is no `plan.md`: `/as-validate-quick-flow input: @specs/cycle-NN_quick-flow_<cycle-name> round-folder: pr-validate`.)_
+_(in a quick-flow cycle — there is `spec-plan.md`, there is no `plan.md`: `/as-validate-quick-flow input: @specs/cycle-NN_quick-flow_<cycle-name> round-folder: pr-validate`; for a bugfix cycle the folder is `cycle-NN.M_bugfix_quick-flow_<cycle-name>`.)_
 
 - The skill runs by its own rules: fast tests → the static layer (static checks, Sonar, code review) → heavy tests; on a failure the fix loop, with at most **three fix attempts on one shared counter**; in a non-fixable case it stops at once and writes a failure description (`test-report/pr-validate/failed-validation-NN.md`). The details are in the skill.
 - **If your platform cannot start a skill from a skill**, stop and give the user the command above; after the validation run this skill again. If the last closed round of `pr-validate/` is a green full round, and only the closing commit of the validation itself came after it, **do not run** the validation again — the gate of step 3 checks it.
@@ -211,6 +211,6 @@ In a machine run the CI entry point does the same, and the continuation also goe
 The roadmap and `cycle-status.md` were closed before the merge, in point 2 of step 3 (that is where they belong: the closing is part of the PR). Only the announcement of the next step is left here:
 
 1. Announce the next step:
-   **For a bugfix cycle** (the `bugfix-for-MM` tag of the name) look at the **<field:f_suspended_cycle>** field of `bugfix-01/bug-report.md`: if it names a suspended cycle, state the return as well in the closing message — `git switch <the suspended branch>`, then `/as-synchronize-cycle input: @specs/<the suspended cycle>` (until then its marker stops every phase skill).
+   **For a bugfix cycle** (the `bugfix` tag of the name — `cycle-NN.M_bugfix_…`, the old `bugfix-for-MM` too) the return to the suspended cycle is given by the tail of `phase-close.py` (the warning, the branch, the phase where it stopped, the synchronization command and the expected continuation) — do not rewrite it, and do not add your own `git switch` line. If the last line of the tail is the switch-back question, wait for the answer: on yes, if the worktree is clean (`git status --porcelain` is empty), run `git switch <branch>`, and say that `/clear` comes now, then the command of the tail; if the worktree is not clean, do not switch — say which files are not clean. On no you do not switch. If the tail has a `cd` line (the branch is in another worktree), there is no question: the user continues there, in a new session.
 
 <!-- INCLUDE:lang/09-merge.md#zaro-uzenet-merge -->

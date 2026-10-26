@@ -178,13 +178,13 @@ A tábla `<field:f_preparation>` oszlopa (a tábla végén) indítja a stacket �
 
 > **Körtípus (VD10):** csak **teljes** körben fut, a nehéz tesztek **után**, a DoD- és a riport-kapuk **előtt**. **Gyors** körben kimarad (a következő teljes kör újra telepít).
 
-Csak akkor futtasd, ha az 1–3. lépés zöld volt. A lépés a projekt hookját hívja (`.alespec-hooks/sandbox.sh`), egy **próba-célba** telepít — a közös fejlesztői környezet futó példányához **nem nyúl** —, és maga dönti el, kell-e futnia (a ciklus érinti-e a telepítést: teljes flow-ban a terv **<field:f_deploy_affected>** mezője, quick-flow-ban a ciklus diffje a `conventions.md` **<field:f_deploy_files>** mintáira; és a próba-telepítés **<field:f_trial_deploy_status>** és **<field:f_trial_deploy_mode>** mezője):
+Csak akkor futtasd, ha az 1–3. lépés zöld volt. A lépés a projekt hookját hívja (`.alespec-hooks/sandbox.sh`), egy **próba-célba** telepít — a közös fejlesztői környezet futó példányához **nem nyúl** —, és maga dönti el, kell-e futnia (a ciklus érinti-e a telepítést: teljes flow-ban a terv **<field:f_deploy_affected>** mezője, quick-flow-ban a ciklus diffje a `conventions.md` `## <sec:cv_deploy_conditions>` táblájának `files` mintáira; és a próba-telepítés **<field:f_trial_deploy_status>** és **<field:f_trial_deploy_mode>** mezője):
 
 ```bash
 python3 <platform-scripts-mappa>/run-tests.py \
   specs/cycle-NN-<cycle-name>/<terv-fájl> \
   --round-dir specs/cycle-NN-<cycle-name>/test-report/<val-mappa>/round-NN \
-  --sandbox <próba-verzió>
+  --sandbox [--version <próba-verzió>]
 ```
 
 A sorrendet a script tartja: `down` (a megszakadt futás maradéka) → `up` → `smoke` → bukáskor `diag` a lebontás **előtt** → mindig `down`; a kör mappájába `sandbox-log.md` és a `sandbox/` almappa (a diagnosztika és a smoke eredménye) kerül, a kör `results.json`-jához `sandbox` kategória fűződik. **Kilépő kód:**
@@ -196,11 +196,35 @@ A sorrendet a script tartja: `down` (a megszakadt futás maradéka) → `up` →
 | `4` | környezeti hiba (a próba-cél nem érhető el, hiányzó eszköz vagy hozzáférés) | **nem kódhiba:** a kör megáll az első érthető üzenettel, javító ágens **nem** indul, a számláló **nem** nő; a záró üzenet a környezet rendbetételét kéri, utána a kör újraindítását |
 | `2` | ellentmondás (a próba-telepítés `ready`, de a hook váz; vagy a deploy-szakasz mezői hiányosak, ellentmondók) vagy ismeretlen hook-kód | megállás: a projekt-beállítás befejezetlen (`/as-project-setup deploy`), emberi döntés |
 
-A próba-telepítés a `.alespec-env/deploy.env` `DEPLOY_LAST_SUCCESS` sorát **nem** írja — az a valódi, beolvasztott telepítés nyoma. A hookhoz (`.alespec-hooks/**`) a javító ágens nem nyúl: az a projekt fájlja; a telepítő készletet (a **<field:f_deploy_files>** mintái) viszont javíthatja.
+A próba-telepítés a `.alespec-env/deploy.env` `DEPLOY_LAST_SUCCESS` sorát **nem** írja — az a valódi, beolvasztott telepítés nyoma. A hookhoz (`.alespec-hooks/**`) a javító ágens nem nyúl: az a projekt fájlja; a telepítő készletet (a feltétel-tábla `files` mintái) viszont javíthatja.
 
-### 3/c. A `08` kapuinak korai jelzése — figyelmeztetés
+### 3/c. A dev deploy — ha a ciklus a telepítést érinti, és a projekt kéri
 
-**Teljes** körben, a 3/b után (ha a projektnek van teszt-leltára, a quick-flow-ban is): a generált dokumentáció két saját kapuja **figyelmeztetésként** fut — nem bukás, nem javító tétel, a számláló nem nő:
+> **Körtípus (VD10):** csak **teljes** körben fut, a próba-telepítés **után**, a DoD- és a riport-kapuk **előtt**. **Gyors** körben kimarad (a következő teljes kör újra telepít).
+
+Csak akkor futtasd, ha az 1–3/b. lépés zöld volt. A lépés a ciklus kódját a **közös dev-környezetre** telepíti (a `conventions.md` `## <sec:cv_deploy>` parancsaival), health-checket és dev-tesztet futtat, és maga dönti el, kell-e futnia: a ciklus a `## <sec:cv_deploy_conditions>` feltételei szerint érinti-e a telepítést (teljes flow-ban a terv **<field:f_deploy_affected>** mezője, quick-flow-ban a ciklus diffje a `files` mintákra), a **<field:f_dev_deploy_validate>** `yes`-e, a **<field:f_dev_deploy_route>** illik-e a projekt útjára, és a **<field:f_deploy_state>** `ready`-e. A PR körében (`pr-validate`) nem telepít; a ciklusvég javító hurkában (`dev-test` kör-mappa) `ready` deploy mellett mindig fut, a léptetett verzióval:
+
+```bash
+python3 <platform-scripts-mappa>/run-tests.py \
+  specs/cycle-NN-<cycle-name>/<terv-fájl> \
+  --round-dir specs/cycle-NN-<cycle-name>/test-report/<val-mappa>/round-NN \
+  --dev-deploy [--version <próba-verzió>]
+```
+
+A sorrendet a script tartja: az előfeltétel-ellenőrzés (ha ki van töltve) → a deploy a verzióval (a `{version}` helyén üresen a ciklus-címke, `<VERSION>-cycle-NN-<rövid commit>`) → a health-check a **<field:f_deploy_rollout_timeout>**-ig → a futó verzió lekérdezése (ha ki van töltve) → a `<status:phase_dev_test>` sorok (teljes flow-ban a terv gépi táblája a projekt-tábla állandó készletével, quick-flow-ban a projekt-tábla) → bukáskor a **<field:f_deploy_diagnostics>**. A kör mappájába `dev-deploy/` kerül (a `dev-deploy.md` és a naplók), a kör `results.json`-jához `dev-deploy` kategória. A `dev-test` kör-mappában a lépés új kísérlet-blokkot nyit a `test-report/dev-test/dev-test-report.md`-ben, és a dev-teszt eredményét a mappa gyökerébe is írja (a ciklusvég riport-kapuja ebből dolgozik); a kör `dev-deploy.md`-je a kísérlet-blokkra mutat. **Kilépő kód:**
+
+| exit | jelentés | mit teszel |
+|---|---|---|
+| `0` | zöld, **vagy kimondott kimaradás** (nem érinti a telepítést · `no` · `undecided` · az útvonal nem erre az útra szól · a deploy nem `ready` · a PR köre) | a kör lépés-táblájába a `dev deploy` sora a script kimenetének okával; `undecided` vagy nem kész deploy mellett a záró üzenet egy mondatban ajánlja: döntsétek el, parancs: `/as-project-setup deploy` |
+| `1` | a deploy, a health-check, a futó verzió vagy a dev-teszt bukott | a kör FAIL; a tétel a diagnosztikával (`round-NN/dev-deploy/`) az `as-implement-fixer`-hez megy, **ugyanazon a számlálón**; a dev-környezet a bukott verzión marad — a következő teljes kör újra telepít, a visszaállítás a hurok megállásáé |
+| `4` | környezeti hiba (bukott előfeltétel-ellenőrzés, elérhetetlen cél, a dev-teszt környezeti hibája, vagy a deploy-lánc első futásának bukása) | **nem kódhiba:** a kör megáll az első érthető üzenettel, javító ágens **nem** indul, a számláló **nem** nő; a megállásnál a visszaállítás fut (*Megállás*) |
+| `2` | ellentmondás (a deploy-szakasz vagy a feltétel-tábla hiányos, ellentmondó; a dev-teszt sora cellahibás) | megállás: a projekt-beállítás (`/as-project-setup deploy`) vagy a tábla javítása, emberi döntés |
+
+**Egy megerősítés, a futás elején** — a hívó skill kéri, ha a `--dev-deploy --dry-run` `DEV-DEPLOY: <ui:mk_dd_yes>`-t ír; ez a hurok minden körére szól (a javító kör újra telepíthet). A `dev-test` kör-mappában nem kérdezel: a ciklusvég megerősítése a hurok köreire is szól. A lépés a `.alespec-env/deploy.env` `DEPLOY_LAST_SUCCESS` sorát **nem** írja, és a teszt-környezetet **nem** állítja vissza: zöld végén a példány marad, a visszaállítás a hurok megállásakor fut (`run-tests.py --deploy-failure <a kör-mappa>`, lásd *Megállás*).
+
+### 3/d. A `08` kapuinak korai jelzése — figyelmeztetés
+
+**Teljes** körben, a 3/c után (ha a projektnek van teszt-leltára, a quick-flow-ban is): a generált dokumentáció két saját kapuja **figyelmeztetésként** fut — nem bukás, nem javító tétel, a számláló nem nő:
 
 ```bash
 python3 <platform-scripts-mappa>/test-inventory-check.py --conventions conventions.md

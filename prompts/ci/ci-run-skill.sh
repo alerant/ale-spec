@@ -221,6 +221,10 @@ resolve_base_ref() {
   printf 'main'
 }
 
+# A ciklusazonosító (`12`, `12.1` — a futó ciklus elé szúrt hibajavító ciklus alsorszáma)
+# vezető nullák nélkül, szövegként összevethető alakban: `012` → `12`, `05.1` → `5.1`.
+id_norm() { printf '%s' "$1" | sed 's/^0*\([0-9]\)/\1/'; }
+
 resolve_cycle() {
   local base base_ref found count
   base="$(resolve_base_ref)"
@@ -248,9 +252,9 @@ resolve_cycle() {
       local branch bnum cnum
       branch="${AS_HEAD_REF:-$(git branch --show-current 2>/dev/null || true)}"
       branch="${branch#refs/heads/}"
-      bnum="$(printf '%s' "$branch" | sed -n 's/.*cycle-\([0-9][0-9]*\).*/\1/p')"
-      cnum="$(printf '%s' "$found"  | sed -n 's/.*cycle-\([0-9][0-9]*\).*/\1/p')"
-      if [ -n "$bnum" ] && [ -n "$cnum" ] && [ "$((10#$bnum))" != "$((10#$cnum))" ]; then
+      bnum="$(printf '%s' "$branch" | sed -n 's/.*cycle-\([0-9][0-9]*\(\.[0-9][0-9]*\)\{0,1\}\).*/\1/p')"
+      cnum="$(printf '%s' "$found"  | sed -n 's/.*cycle-\([0-9][0-9]*\(\.[0-9][0-9]*\)\{0,1\}\).*/\1/p')"
+      if [ -n "$bnum" ] && [ -n "$cnum" ] && [ "$(id_norm "$bnum")" != "$(id_norm "$cnum")" ]; then
         warn "$(ui_text cis_002 'HIBA: a branch-név cycle-{bnum}-et mond, a diff viszont {found}.' bnum="${bnum}" found="${found}")"
         warn "$(ui_text cis_003 '      Rossz cél-branchre nyitott PR? (exit 2)')"
         return 2
@@ -264,7 +268,7 @@ resolve_cycle() {
         local branch bnum dirs d dnum mcount
         branch="${AS_HEAD_REF:-$(git branch --show-current 2>/dev/null || true)}"
         branch="${branch#refs/heads/}"
-        bnum="$(printf '%s' "$branch" | sed -n 's/.*cycle-\([0-9][0-9]*\).*/\1/p')"
+        bnum="$(printf '%s' "$branch" | sed -n 's/.*cycle-\([0-9][0-9]*\(\.[0-9][0-9]*\)\{0,1\}\).*/\1/p')"
         if [ -z "$bnum" ]; then
           warn "$(ui_text cis_merged_no_num 'HIBA: a PR már beolvadt (a HEAD a(z) {base_ref} őse), és a(z) „{branch}” ág neve nem hordoz cycle-NN számot — a ciklus nem oldható fel.' base_ref="${base_ref}" branch="${branch}")"
           warn "$(ui_text cis_merged_hint '      Add meg a ciklus mappáját a hívásban: .ci/ci-run-skill.sh <skill> specs/cycle-NN-<név>')"
@@ -274,8 +278,8 @@ resolve_cycle() {
         for d in specs/cycle-*/; do
           [ -d "$d" ] || continue
           d="${d%/}"
-          dnum="$(printf '%s' "${d#specs/}" | sed -n 's/^cycle-\([0-9][0-9]*\).*/\1/p')"
-          [ -n "$dnum" ] && [ "$((10#$dnum))" = "$((10#$bnum))" ] && dirs="${dirs}${d}
+          dnum="$(printf '%s' "${d#specs/}" | sed -n 's/^cycle-\([0-9][0-9]*\(\.[0-9][0-9]*\)\{0,1\}\).*/\1/p')"
+          [ -n "$dnum" ] && [ "$(id_norm "$dnum")" = "$(id_norm "$bnum")" ] && dirs="${dirs}${d}
 "
         done
         mcount="$(printf '%s' "$dirs" | grep -c . || true)"

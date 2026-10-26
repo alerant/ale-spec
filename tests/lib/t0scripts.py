@@ -26,7 +26,7 @@ GIT_ENV = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAM
 
 # ── a minta-`conventions.md` darabjai ────────────────────────────────────────
 
-MARKER = "**Konvenciók formátuma:** 4\n\n"
+MARKER = "**Konvenciók formátuma:** 5\n\n"
 GIT = "## Git és branching konvenciók\n\n- **Verziókezelő:** git\n- **Fő branch:** `main`\n" \
       "- **Branch-elnevezési stratégia (BD8):** `feature/cycle-NN-<name>`\n\n"
 NO_VCS = "## Git és branching konvenciók\n\n- **Verziókezelő:** NINCS verziókezelő (se GIT, se más), " \
@@ -35,8 +35,12 @@ ARCH = "## Architektúra\n\nnincs előírás\n\n"
 RM = ("## Review and merge\n\n- **PR submission:** {pr}\n- **SDD mode:** isolated\n"
       "- **Skip PR validation if unchanged:** {skip}\n- **Notification channel:** none\n\n")
 DEPLOY = ("## Deploy a teszt-környezetre\n\n**Deploy állapota:** `{dev}`\n\n### Próba-telepítés\n\n"
-          "**Telepítési fájlok:** `deploy/**`\n**Próba-telepítés állapota:** `{trial}`\n"
-          "**Próba-telepítés módja:** {mode}\n\n")
+          "**Próba-telepítés állapota:** `{trial}`\n"
+          "**Próba-telepítés módja:** {mode}\n\n"
+          "## Telepítést érintő változások\n\n| Fajta | Minta | Miért |\n|---|---|---|\n"
+          "| `files` | `deploy/**` | a telepítő készlet |\n"
+          "| `config` | `deploy-source` | telepítéskor beadott paraméter |\n\n"
+          "**Dev deploy a validálásban:** {devval}\n**Dev deploy útvonala:** {route}\n\n")
 TLS = "## HTTPS és tanúsítványok\n\n**HTTPS mindenhol:** {https}\n**Helyi tanúsítványok:** `local-tls.py`\n\n"
 TESTS = ("## Teszt-futtatás\n\n**Teszt-kategóriák:** unit\n\n")
 # A mai sablon többi nem-mag szakasza: a jelölővel bíró fájlból hiányzó szakasz el nem
@@ -46,9 +50,11 @@ REST = ("## Teszt-riportolás\n\nnincs előírás\n\n## Verziózás\n\n**Verzió
 
 
 def conventions(marker=True, vcs=True, arch=ARCH, pr="no", skip="no", dev="not-needed — nincs",
-                trial="not-needed — nincs", mode="—", https="nem — helyi", rest=REST):
+                trial="not-needed — nincs", mode="—", https="nem — helyi", rest=REST, devval="`undecided`",
+                route="—"):
     return ("# Projekt konvenciók\n\n" + (MARKER if marker else "") + (GIT if vcs else NO_VCS) + arch
-            + RM.format(pr=pr, skip=skip) + DEPLOY.format(dev=dev, trial=trial, mode=mode)
+            + RM.format(pr=pr, skip=skip) + DEPLOY.format(dev=dev, trial=trial, mode=mode, devval=devval,
+                                                          route=route)
             + TLS.format(https=https) + TESTS + rest)
 
 
@@ -1839,6 +1845,365 @@ def _dtr_blocks(text):
     return re.split(r"(?m)^(?=## Kísérlet )", text)[1:]
 
 
+# ── a dev deploy a validálásban (`run-tests.py --dev-deploy`) ─────────────────
+
+DD_ROUND = "specs/cycle-01-x/test-report/validate/round-01"
+DD_PLAN = ("# Terv\n\n## Környezeti koordináták\n\n### Telepítés\n\n**Telepítést érint:** {affected}\n\n"
+           "## Gépi futtatási tábla\n\n" + "| Kategória | Típus | Előfeltétel | Parancs | Eredmény | Formátum | Takarítás "
+           "| Környezet | Fázis |\n|---|---|---|---|---|---|---|---|---|\n"
+           "| unit | gyors | — | `python3 -c pass` | — | text | — | lokális | validate |\n")
+DD_READY = ("**Deploy állapota:** `ready`\n**Build és deploy parancs:** `./deploy.sh {version}`\n"
+            "**Health-check:** `./health.sh`\n**Rollout-időkorlát:** 1s\n**Visszaállító parancs:** `./rollback.sh`\n"
+            "**Hiba-diagnosztika:** `./diag.sh`\n**package-smoke:** none — a teszt-projekt nem épít csomagot\n")
+
+
+def _dd_project(ctx, deploy=0, health=0, tests=0, devval="`yes`", route="`all`", pr="no", affected="igen — új kulcs",
+                last=True, precheck=None, vcs=False, dev="ready"):
+    """Egy teljes flow-s ciklus (`plan.md` a `Telepítést érint` mezővel), `ready` deploy csonk
+    parancsokkal (a deploy a kapott verziót a `deployed.txt`-be írja), a projekt-tábla egy távoli
+    `dev-test` sorával (`t.py`), `VERSION` `1.2.3`, és — ha `last` — egy korábbi sikeres deploy nyoma."""
+    conv = conventions(dev=dev, devval=devval, route=route, pr=pr)
+    ready = DD_READY + (f"**Előfeltétel-ellenőrzés:** `{precheck}`\n" if precheck else "")
+    conv = conv.replace("**Deploy állapota:** `ready`\n", ready) if dev == "ready" else conv
+    conv = conv.replace("**Teszt-kategóriák:** unit\n\n", "**Teszt-kategóriák:** unit\n\n" + DT_HEAD
+                        + "| e2e-remote | nehéz | — | `python3 t.py` | — | text | — | remote (dev01) | dev-test |\n\n")
+    files = {"specs/cycle-01-x/plan.md": DD_PLAN.format(affected=affected), "VERSION": "1.2.3\n",
+             "deploy.sh": f"#!/bin/sh\necho \"$1\" > deployed.txt\nexit {deploy}\n",
+             "health.sh": f"#!/bin/sh\nexit {health}\n", "rollback.sh": "#!/bin/sh\necho visszaallitva\n",
+             "diag.sh": "#!/bin/sh\necho diag > \"$AS_DIAG_DIR/deploy-snapshot.md\"\n",
+             "t.py": f"print({('3 passed' if tests == 0 else '2 passed, 1 failed')!r})\nraise SystemExit({tests})\n"}
+    if last:
+        files[".alespec-env/deploy.env"] = "DEPLOY_LAST_SUCCESS=2026-10-01 1.2.2\n"
+    root = project(ctx, conv, vcs=vcs, cycle="cycle-01-x", files=files)
+    for name in ("deploy.sh", "health.sh", "rollback.sh", "diag.sh"):
+        (root / name).chmod(0o755)
+    return root
+
+
+def _dd_run(ctx, root, round_dir=DD_ROUND, *extra):
+    return script(ctx, "run-tests.py", "specs/cycle-01-x/plan.md", "--conventions", "conventions.md",
+                  "--round-dir", round_dir, "--dev-deploy", *extra, cwd=root)
+
+
+def _dd_entry(root, round_dir=DD_ROUND):
+    try:
+        res = json.loads((root / round_dir / "results.json").read_text(encoding="utf-8")).get("results", [])
+    except (OSError, ValueError):
+        return None
+    return next((e for e in res if e.get("kategoria") == "dev-deploy"), None)
+
+
+def _dd_pass(ctx):
+    """A zöld dev deploy: `--dry-run` a döntést írja (`DEV-DEPLOY: igen`, deploy nélkül); a lépés
+    `exit 0`, a deploy a ciklus-címkével fut (`1.2.3-cycle-01-…`), a `dev-test` sor a telepítés után
+    fut, a `round-01/dev-deploy/` mappában a riport és a naplók, a `results.json` `dev-deploy` sora
+    `PASS`; a `DEPLOY_LAST_SUCCESS` változatlan, visszaállítás nincs."""
+    problems = []
+    root = _dd_project(ctx)
+    r = _dd_run(ctx, root, DD_ROUND, "--dry-run")
+    expect(r, 0, "DEV-DEPLOY: igen", "1.2.3-cycle-01-", problems=problems, label="--dry-run")
+    if (root / "deployed.txt").exists():
+        problems.append("--dry-run: a deploy lefutott")
+    r = _dd_run(ctx, root)
+    expect(r, 0, "dev-deploy", "PASS", "VERDICT: PASS", problems=problems, label="zöld")
+    out = root / DD_ROUND / "dev-deploy"
+    for name in ("dev-deploy.md", "deploy.log", "health.log", "dev-test.log", "results.json"):
+        if not (out / name).is_file():
+            problems.append(f"zöld: hiányzik: dev-deploy/{name}")
+    if not (root / "deployed.txt").is_file() or not (root / "deployed.txt").read_text().startswith("1.2.3-cycle-01-"):
+        problems.append("zöld: a deploy nem a ciklus-címkével futott")
+    e = _dd_entry(root)
+    if not e or e.get("status") != "PASS" or e.get("passed") != 3:
+        problems.append(f"zöld: a results.json dev-deploy sora: {e}")
+    if (root / ".alespec-env" / "deploy.env").read_text() != "DEPLOY_LAST_SUCCESS=2026-10-01 1.2.2\n":
+        problems.append("zöld: a DEPLOY_LAST_SUCCESS megváltozott")
+    if (out / "rollback.log").exists():
+        problems.append("zöld: visszaállítás futott")
+    return done(ctx, problems)
+
+
+def _dd_skip_reasons(ctx):
+    """A kimondott kimaradások (`exit 0`, `results.json` `NOT_RUN` okkal, deploy nélkül): a ciklus nem
+    érinti a telepítést; `undecided` (a pótlás parancsával); `no — <indok>`; `no-pr` útvonal PR-es
+    projektben; nem `ready` deploy."""
+    problems = []
+    variants = [(dict(affected="nem — csak kód"), "nem érinti a telepítést"),
+                (dict(devval="`undecided`", route="—"), "/as-project-setup deploy"),
+                (dict(devval="`no — kézzel teszteljük`", route="—"), "kézzel teszteljük"),
+                (dict(route="`no-pr`", pr="yes"), "PR submission: yes"),
+                (dict(dev="needed"), "Deploy állapota")]
+    for i, (kw, needle) in enumerate(variants):
+        root = _dd_project(ctx, **kw)
+        r = _dd_run(ctx, root)
+        expect(r, 0, needle, "VERDICT: PASS", problems=problems, label=f"kimaradás {i}: {needle}")
+        e = _dd_entry(root)
+        if not e or e.get("status") != "NOT_RUN" or not e.get("kimaradas"):
+            problems.append(f"kimaradás {i}: a results.json sora: {e}")
+        if (root / "deployed.txt").exists():
+            problems.append(f"kimaradás {i}: a deploy lefutott")
+        shutil.rmtree(root)
+    return done(ctx, problems)
+
+
+def _dd_fail_diag(ctx):
+    """A bukott dev-teszt a telepített példányon: `exit 1`, a `results.json` `dev-deploy` sora `FAIL` a
+    bukott darabszámmal, a diagnosztika lefutott (`dev-deploy/diagnostics.log`, a `deploy-snapshot.md`
+    az `AS_DIAG_DIR`-be), visszaállítás nincs (az a hurok megállásáé); a bukott health-check is `exit 1`."""
+    problems = []
+    root = _dd_project(ctx, tests=1)
+    r = _dd_run(ctx, root)
+    expect(r, 1, "VERDICT: FAIL", "a dev-teszt bukott", problems=problems, label="bukott dev-teszt")
+    out = root / DD_ROUND / "dev-deploy"
+    e = _dd_entry(root)
+    if not e or e.get("status") != "FAIL" or e.get("failed") != 1:
+        problems.append(f"bukott dev-teszt: a results.json sora: {e}")
+    if not (out / "diagnostics.log").is_file() or not (out / "deploy-snapshot.md").is_file():
+        problems.append("bukott dev-teszt: a diagnosztika nem futott")
+    if (out / "rollback.log").exists():
+        problems.append("bukott dev-teszt: a visszaállítás a hurok előtt lefutott")
+    shutil.rmtree(root)
+    root = _dd_project(ctx, health=1)
+    r = _dd_run(ctx, root)
+    expect(r, 1, "health-check", problems=problems, label="bukott health-check")
+    return done(ctx, problems)
+
+
+def _dd_env_error(ctx):
+    """Környezeti hiba (`exit 4`, `ENV`, nem javító tétel): a bukott előfeltétel-ellenőrzés (deploy
+    nélkül); a deploy-lánc első futásának bukott deployja (`DEPLOY_LAST_SUCCESS` nélkül)."""
+    problems = []
+    root = _dd_project(ctx, precheck="false")
+    r = _dd_run(ctx, root)
+    expect(r, 4, "VERDICT: ENV", "előfeltétel-ellenőrzés", problems=problems, label="előfeltétel")
+    if (root / "deployed.txt").exists():
+        problems.append("előfeltétel: a deploy lefutott")
+    shutil.rmtree(root)
+    root = _dd_project(ctx, deploy=1, last=False)
+    r = _dd_run(ctx, root)
+    expect(r, 4, "VERDICT: ENV", "első futása", problems=problems, label="a lánc első futása")
+    e = _dd_entry(root)
+    if not e or e.get("status") != "ENV":
+        problems.append(f"a lánc első futása: a results.json sora: {e}")
+    shutil.rmtree(root)
+    root = _dd_project(ctx, deploy=1)
+    expect(_dd_run(ctx, root), 1, "a deploy bukott", problems=problems, label="bukott deploy, nem első futás")
+    return done(ctx, problems)
+
+
+def _dd_rollback_on_stop(ctx):
+    """A visszaállítás a hurok megállásakor: a kör-mappára (`test-report/validate`) hívott
+    `--deploy-failure` a legutolsó telepítő kör `dev-deploy/` mappájába a diagnosztikát és a
+    `rollback.log`-ot írja, a `dev-deploy.md`-be a Visszaállítás sorát, `exit 0` (kísérlet-blokk
+    nélkül); ha a validálás nem telepített, `exit 0` és „nincs mit visszaállítani”."""
+    problems = []
+    root = _dd_project(ctx, tests=1)
+    _dd_run(ctx, root)
+    r = script(ctx, "run-tests.py", "--conventions", "conventions.md", "--deploy-failure",
+               "specs/cycle-01-x/test-report/validate", cwd=root)
+    expect(r, 0, "rollback.log", problems=problems, label="megállás a bukott kör után")
+    out = root / DD_ROUND / "dev-deploy"
+    if not (out / "rollback.log").is_file() or "### Visszaállítás" not in (out / "dev-deploy.md").read_text():
+        problems.append("megállás: nincs rollback.log vagy Visszaállítás sor")
+    shutil.rmtree(root)
+    root = _dd_project(ctx, devval="`no — kézzel`", route="—")
+    _dd_run(ctx, root)
+    r = script(ctx, "run-tests.py", "--conventions", "conventions.md", "--deploy-failure",
+               "specs/cycle-01-x/test-report/validate", cwd=root)
+    expect(r, 0, "nincs mit visszaállítani", problems=problems, label="telepítés nélkül")
+    return done(ctx, problems)
+
+
+def _dd_pr_validate_skip(ctx):
+    """A PR köre (`pr-validate`) nem telepít a dev-környezetre: `exit 0`, a kimaradás okával, `all`
+    útvonal mellett is; deploy nem fut."""
+    problems = []
+    root = _dd_project(ctx, pr="yes")
+    r = _dd_run(ctx, root, "specs/cycle-01-x/test-report/pr-validate/round-01")
+    expect(r, 0, "PR köre nem telepít", problems=problems, label="pr-validate")
+    if (root / "deployed.txt").exists():
+        problems.append("pr-validate: a deploy lefutott")
+    return done(ctx, problems)
+
+
+def _rt_quick_flow_deploy_conditions(ctx):
+    """A quick-flow ciklus felismerése a feltétel-táblából (`run-tests.py --deploy-affected`): a diff egy
+    `files` mintára esik → `IGEN` (`exit 0`), `config` sor nélkül is; csak kód változik → `NEM`; `files`
+    sor nélküli táblánál `NEM`, a tábla nevével; a dev deploy a quick-flow ciklusban a projekt-tábla
+    `dev-test` sorával fut (`exit 0`, `dev-deploy` `PASS`)."""
+    problems = []
+    cyc = "specs/cycle-01_quick-flow_x"
+    root = _dd_project(ctx, vcs=True)
+    shutil.rmtree(root / "specs" / "cycle-01-x")
+    (root / cyc).mkdir(parents=True)
+    (root / cyc / "spec-plan.md").write_text("# Spec-terv\n\nx\n", encoding="utf-8")
+    conv = root / "conventions.md"
+    conv.write_text(conv.read_text().replace("| `config` | `deploy-source` | telepítéskor beadott paraméter |\n", ""),
+                    encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "alap")
+    git(root, "switch", "-q", "-c", "feature/cycle-01_quick-flow_x")
+    (root / "src").mkdir()
+    (root / "src" / "a.py").write_text("A = 1\n", encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "kód")
+    r = script(ctx, "run-tests.py", "--conventions", "conventions.md", "--deploy-affected", cyc, cwd=root)
+    expect(r, 1, "NEM", problems=problems, label="csak kód")
+    (root / "deploy").mkdir()
+    (root / "deploy" / "values.yaml").write_text("a: 1\n", encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "telepítő")
+    r = script(ctx, "run-tests.py", "--conventions", "conventions.md", "--deploy-affected", cyc, cwd=root)
+    expect(r, 0, "IGEN", "deploy/values.yaml", problems=problems, label="files találat, config sor nélkül")
+    r = script(ctx, "run-tests.py", "--conventions", "conventions.md", "--round-dir", f"{cyc}/test-report/validate/round-01",
+               "--dev-deploy", cwd=root)
+    expect(r, 0, "VERDICT: PASS", problems=problems, label="dev deploy a quick-flow ciklusban")
+    e = _dd_entry(root, f"{cyc}/test-report/validate/round-01")
+    if not e or e.get("status") != "PASS" or e.get("passed") != 3:
+        problems.append(f"quick-flow dev deploy: a results.json sora: {e}")
+    conv.write_text(conv.read_text().replace(COND_FILES_ROW, "| `config` | `env` | x |\n"), encoding="utf-8")
+    r = script(ctx, "run-tests.py", "--conventions", "conventions.md", "--deploy-affected", cyc, cwd=root)
+    expect(r, 1, "Telepítést érintő változások", "nincs `files` sor", problems=problems, label="files sor nélkül")
+    return done(ctx, problems)
+
+
+DD_DT_ROUND = "specs/cycle-01-x/test-report/dev-test/round-01"
+
+
+def _dd_dev_test_folder(ctx):
+    """A ciklusvég javító hurka (`dev-test` kör-mappa): a lépés `ready` deploy mellett mindig fut —
+    a projekt `no — <indok>`-a és a terv `Telepítést érint: nem`-je mellett is —, a léptetett
+    verzióval (`--version`); a `--dry-run` sem kér megerősítést (`igen`); a bukott dev-teszt `exit 1`,
+    a kísérlet-blokk `FAIL`, visszaállítás nincs."""
+    problems = []
+    root = _dd_project(ctx, devval="`no — kézzel teszteljük`", route="—", affected="nem — csak kód")
+    r = _dd_run(ctx, root, DD_DT_ROUND, "--version", "1.2.4", "--dry-run")
+    expect(r, 0, "DEV-DEPLOY: igen", "1.2.4", problems=problems, label="dev-test --dry-run")
+    r = _dd_run(ctx, root, DD_DT_ROUND, "--version", "1.2.4")
+    expect(r, 0, "VERDICT: PASS", problems=problems, label="dev-test mappa, no szekció")
+    if (root / "deployed.txt").read_text().strip() != "1.2.4":
+        problems.append("dev-test mappa: nem a léptetett verzió települt")
+    shutil.rmtree(root)
+    root = _dd_project(ctx, tests=1)
+    r = _dd_run(ctx, root, DD_DT_ROUND, "--version", "1.2.4")
+    expect(r, 1, "VERDICT: FAIL", problems=problems, label="dev-test mappa, bukott dev-teszt")
+    text = _dtr_text(root)
+    if "**Eredmény:** `FAIL`" not in text or "## Kísérlet 1" not in text:
+        problems.append("bukott: a kísérlet-blokk nem FAIL")
+    if (root / DTR_DIR / "rollback.log").exists() or (root / DD_DT_ROUND / "dev-deploy" / "rollback.log").exists():
+        problems.append("bukott: visszaállítás futott a hurok közben")
+    return done(ctx, problems)
+
+
+def _dd_attempt_block(ctx):
+    """A hurok dev deployja új `## Kísérlet N` blokkot nyit a `dev-test-report.md`-ben (a ciklusvég bukott
+    első kísérlete után a 2.-at), az eredményt a mappa gyökerébe is írja (`results.json`, `deploy.log`), a
+    kör `dev-deploy.md`-je a blokkra mutat; a zöld blokk után a ciklusvég riport-kapuja
+    (`report-gate-check.py --report-subdir test-report/dev-test`) és a `--deploy-success` zöld."""
+    problems = []
+    root = _dd_project(ctx, tests=1)
+    table = ("| Teszt-kategória | Futtatási kategóriák | Eszköz | Riport-generáló parancs | Artefaktum a kör-mappában |\n"
+             "|---|---|---|---|---|\n| E2E | e2e-remote | t.py | `python3 t.py` | `dev-test-report.md` |\n\n")
+    conv = root / "conventions.md"
+    conv.write_text(conv.read_text().replace("## Teszt-riportolás\n\nnincs előírás\n\n", RG_HEAD + table), encoding="utf-8")
+    expect(_dtr_attempt(ctx, root), 0, "Kísérlet 1", problems=problems, label="a ciklusvég első kísérlete")
+    expect(_dtr_run(ctx, root), 1, problems=problems, label="az első kísérlet bukik")
+    (root / "t.py").write_text("print('3 passed')\nraise SystemExit(0)\n", encoding="utf-8")
+    r = _dd_run(ctx, root, DD_DT_ROUND, "--version", "1.2.4")
+    expect(r, 0, "VERDICT: PASS", problems=problems, label="a hurok dev deployja")
+    text = _dtr_text(root)
+    blocks = _dtr_blocks(text)
+    if len(blocks) != 2 or "**Eredmény:** `PASS`" not in text or "**Kísérletek:** 2" not in text:
+        problems.append(f"a hurok blokkja: {len(blocks)} blokk, a fejléc: {text[:300]!r}")
+    for name in ("results.json", "deploy.log"):
+        if not (root / DTR_DIR / name).is_file():
+            problems.append(f"a mappa gyökeréből hiányzik: {name}")
+    md = (root / DD_DT_ROUND / "dev-deploy" / "dev-deploy.md").read_text(encoding="utf-8")
+    if "2. kísérlet-blokkjában" not in md or "dev-test-report.md" not in md:
+        problems.append("a dev-deploy.md nem mutat a kísérlet-blokkra")
+    r = script(ctx, "report-gate-check.py", "conventions.md", "specs/cycle-01-x", "--report-subdir",
+               "test-report/dev-test", cwd=root)
+    expect(r, 0, problems=problems, label="a ciklusvég riport-kapuja")
+    r = script(ctx, "run-tests.py", "--conventions", "conventions.md", "--deploy-success", "1.2.4", cwd=root)
+    expect(r, 0, "DEPLOY_LAST_SUCCESS", problems=problems, label="--deploy-success")
+    return done(ctx, problems)
+
+
+def _dd_deploy_failure_no_rollback(ctx):
+    """`--deploy-failure --no-rollback` (a hurok előtt): a diagnosztika lefut, visszaállítás nincs, a blokkba
+    a „visszaállítás a hurok megállásakor” sor, a fejléc `FAIL`, `exit 0`; a kapcsoló nélkül (a
+    megálláskor) a visszaállítás lefut."""
+    problems = []
+    root = _dd_project(ctx, tests=1)
+    (root / "t.py").write_text("print('2 passed, 1 failed')\nraise SystemExit(1)\n", encoding="utf-8")
+    _dtr_attempt(ctx, root)
+    _dtr_run(ctx, root)
+    r = script(ctx, "run-tests.py", "--conventions", "conventions.md", "--deploy-failure", DTR_DIR, "--no-rollback",
+               cwd=root)
+    expect(r, 0, "megállásakor", problems=problems, label="--no-rollback")
+    if (root / DTR_DIR / "rollback.log").exists() or not (root / DTR_DIR / "diagnostics.log").is_file():
+        problems.append("--no-rollback: visszaállítás futott, vagy nincs diagnosztika")
+    if "**Eredmény:** `FAIL`" not in _dtr_text(root):
+        problems.append("--no-rollback: a fejléc nem FAIL")
+    r = script(ctx, "run-tests.py", "--conventions", "conventions.md", "--deploy-failure", DTR_DIR, cwd=root)
+    expect(r, 0, problems=problems, label="a megállás visszaállítása")
+    if not (root / DTR_DIR / "rollback.log").is_file():
+        problems.append("a megálláskor nincs rollback.log")
+    return done(ctx, problems)
+
+
+def _vg_diff_deploy_drift(ctx):
+    """A `07` belépője a diffből újramér: a ciklus ága egy `files` mintára eső fájlt változtat
+    (`deploy/values.yaml`), a terv `Telepítést érint: nem` → a `--stage start` megáll a drift útjával
+    (`--can-open-drift`, `drift-check.py`); `igen` mellett és a `dev-test` mappában nincs ilyen sor."""
+    problems = []
+    root = _dd_project(ctx, affected="nem — csak kód", vcs=True)
+    git(root, "switch", "-q", "-c", "feature/cycle-01-x")
+    (root / "deploy").mkdir()
+    (root / "deploy" / "values.yaml").write_text("a: 1\n", encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "x")
+    r = script(ctx, "validate-gate-check.py", "specs/cycle-01-x", "--stage", "start", "--folder", "validate",
+               "--conventions", "conventions.md", cwd=root)
+    expect(r, 1, "deploy/values.yaml", "Telepítést érint", "--can-open-drift", "drift-check.py", problems=problems,
+           label="nem + a diff a mintára esik")
+    r = script(ctx, "validate-gate-check.py", "specs/cycle-01-x", "--stage", "start", "--folder", "dev-test",
+               "--conventions", "conventions.md", cwd=root)
+    if "drift-check.py" in (r.stdout or ""):
+        problems.append("dev-test mappa: a drift sora megjelent")
+    plan = root / "specs" / "cycle-01-x" / "plan.md"
+    plan.write_text(plan.read_text().replace("nem — csak kód", "igen — a telepítési sablon"), encoding="utf-8")
+    r = script(ctx, "validate-gate-check.py", "specs/cycle-01-x", "--stage", "start", "--folder", "validate",
+               "--conventions", "conventions.md", cwd=root)
+    if "drift-check.py" in (r.stdout or ""):
+        problems.append("igen: a drift sora megjelent")
+    return done(ctx, problems)
+
+
+def _vg_dev_deploy_expected(ctx):
+    """A záró kapu (`--stage close`) a telepítő ciklus teljes körétől a `dev-deploy` sort is kéri
+    (a `--dev-deploy` döntése szerint): nélküle a kategória hiányzik; a sorral (kimaradással is) nem;
+    `no — <indok>` mellett nem várja."""
+    problems = []
+    for devval, route, entries, want in (
+            ("`yes`", "`all`", [{"kategoria": "unit", "status": "PASS"}], True),
+            ("`yes`", "`all`", [{"kategoria": "unit", "status": "PASS"},
+                                {"kategoria": "dev-deploy", "status": "PASS"}], False),
+            ("`no — kézzel`", "—", [{"kategoria": "unit", "status": "PASS"}], False)):
+        root = _dd_project(ctx, devval=devval, route=route)
+        v = root / "specs" / "cycle-01-x" / "test-report" / "validate"
+        (v / "round-01").mkdir(parents=True)
+        (v / "validation-report.md").write_text(FR_REPORT, encoding="utf-8")
+        (v / "round-01" / "results.json").write_text(json.dumps({"results": entries}), encoding="utf-8")
+        r = script(ctx, "validate-gate-check.py", "specs/cycle-01-x", "--stage", "close", "--folder", "validate",
+                   "--conventions", "conventions.md", cwd=root)
+        missing = any("dev-deploy" in line and "✗" in line for line in (r.stdout or "").splitlines())
+        if missing != want:
+            problems.append(f"{devval} / {[e['kategoria'] for e in entries]}: a dev-deploy hiánya {missing} (várt {want})"
+                            f" — {(r.stdout or '')[-300:]}")
+        shutil.rmtree(root)
+    return done(ctx, problems)
+
+
 def _dtr_attempts(ctx):
     """A dev-teszt riportja: blokk nélkül a `--phase dev-test`, a `--deploy-skip` és a
     `--deploy-failure` `exit 2` a kapcsoló nevével; a `--dev-test-attempt` után a bukott dev-teszt
@@ -2478,6 +2843,83 @@ def _deploy_state_contradiction(ctx):
     return done(ctx, problems)
 
 
+COND_FILES_ROW = "| `files` | `deploy/**` | a telepítő készlet |\n"
+
+
+def _deploy_state_no_files_row(ctx):
+    """A feltétel-tábla `files` sora a `ready` dev deploy és a `ready` próba-telepítés mellett
+    kötelező (`--deploy-state` `exit 2`, a szakasz nevével); a hiányzó szakasz hiba a pótlás
+    parancsával; `files` sorral mindkettő zöld."""
+    problems = []
+    ready = conventions(dev="ready").replace("**Deploy állapota:** `ready`\n", DT_READY)
+    root = project(ctx, ready.replace(COND_FILES_ROW, ""))
+    r = script(ctx, "run-tests.py", "--deploy-state", "--conventions", "conventions.md", cwd=root)
+    expect(r, 2, "Telepítést érintő változások", "nincs `files` sor", problems=problems, label="ready dev, files nélkül")
+    (root / "conventions.md").write_text(ready, encoding="utf-8")
+    r = script(ctx, "run-tests.py", "--deploy-state", "--conventions", "conventions.md", cwd=root)
+    expect(r, 0, "deploy/**", problems=problems, label="ready dev, files sorral")
+    hook = root / ".alespec-hooks" / "sandbox.sh"
+    hook.parent.mkdir(parents=True, exist_ok=True)
+    hook.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    trial = conventions(trial="ready", mode="`sandbox`")
+    (root / "conventions.md").write_text(trial.replace(COND_FILES_ROW, ""), encoding="utf-8")
+    r = script(ctx, "run-tests.py", "--deploy-state", "--conventions", "conventions.md", cwd=root)
+    expect(r, 2, "Próba-telepítés állapota", "nincs `files` sor", problems=problems, label="ready próba, files nélkül")
+    cut = trial.index("## Telepítést érintő változások")
+    (root / "conventions.md").write_text(trial[:cut] + trial[trial.index("## HTTPS"):], encoding="utf-8")
+    r = script(ctx, "run-tests.py", "--deploy-state", "--conventions", "conventions.md", cwd=root)
+    expect(r, 2, "a `## Telepítést érintő változások` szakasz hiányzik", "/as-project-setup deploy",
+           problems=problems, label="a szakasz hiányzik")
+    return done(ctx, problems)
+
+
+def _cc_deploy_conditions(ctx):
+    """A feltétel-tábla és a két mező a `conventions-check.py`-ban és a `--deploy-state`-ben: az
+    üres minta, az ismeretlen fajta és az ismeretlen `config` érték `values` `exit 1` a sor
+    helyével; a `yes` útvonal nélkül és a `no — <indok>` útvonallal `--deploy-state` `exit 2`;
+    az indok nélküli `no` hiba; a `get dev-deploy-validate` / `dev-deploy-route` az értéket adja."""
+    problems = []
+    root = project(ctx, bound_conventions())
+    expect(script(ctx, "conventions-check.py", "values", cwd=root), 0, "rendben", problems=problems, label="tiszta")
+    bad = [("| `files` | — | x |\n", "üres vagy hiányos", "üres minta"),
+           ("| `fájl` | `x/**` | x |\n", "fajtája ismeretlen: `fájl`", "ismeretlen fajta"),
+           ("| `config` | `secret` | x |\n", "`config` sorának értéke ismeretlen: `secret`", "ismeretlen config")]
+    for row, needle, label in bad:
+        text = bound_conventions().replace(COND_FILES_ROW, COND_FILES_ROW + row)
+        (root / "conventions.md").write_text(text, encoding="utf-8")
+        line = next(i for i, l in enumerate(text.splitlines(), 1) if l == row.rstrip("\n"))
+        expect(script(ctx, "conventions-check.py", "values", cwd=root), 1, f"conventions.md:{line}", needle,
+               "/as-project-setup deploy", problems=problems, label=label)
+    for devval, route, code, needle, label in (
+            ("`yes`", "—", 2, "Dev deploy útvonala", "yes útvonal nélkül"),
+            ("`no — kézzel teszteljük`", "`all`", 2, "csak `yes` mellett", "no útvonallal"),
+            ("`no`", "—", 2, "indok nélkül", "no indok nélkül"),
+            ("`yes`", "`no-pr`", 0, "Deploy állapota", "yes no-pr")):
+        (root / "conventions.md").write_text(bound_conventions(devval=devval, route=route), encoding="utf-8")
+        r = script(ctx, "run-tests.py", "--deploy-state", "--allow-undecided", "--conventions", "conventions.md",
+                   cwd=root)
+        expect(r, code, needle, problems=problems, label=label)
+    r = script(ctx, "conventions-check.py", "get", "dev-deploy-validate", cwd=root)
+    expect(r, 0, "yes", problems=problems, label="get dev-deploy-validate")
+    r = script(ctx, "conventions-check.py", "get", "dev-deploy-route", cwd=root)
+    expect(r, 0, "no-pr", problems=problems, label="get dev-deploy-route")
+    return done(ctx, problems)
+
+
+def _mac_format_4(ctx):
+    """A `4`-es formátumú `conventions.md` (a `Telepítési fájlok` mezővel, feltétel-tábla nélkül) a
+    fázis belépőjén megáll, a `frissítés` parancsával."""
+    problems = []
+    text = set_marker(conventions(), 4)
+    cut = text.index("## Telepítést érintő változások")
+    text = text[:cut] + text[text.index("## HTTPS"):]
+    text = text.replace("**Próba-telepítés állapota:**", "**Telepítési fájlok:** `deploy/**`\n**Próba-telepítés állapota:**")
+    root = project(ctx, text)
+    r = script(ctx, "main-ahead-check.py", "--skill", "write-spec", cwd=root)
+    expect(r, 1, "régi formátumú", "`4`", "/as-project-setup frissítés", problems=problems, label="jelölő 4")
+    return done(ctx, problems)
+
+
 def _sandbox_open(state):
     def run(ctx):
         cyc = "cycle-01-x"
@@ -2628,8 +3070,8 @@ def _ci_pre_format(ctx):
 
 
 def _mac_format_only(ctx):
-    """`--format-only`: önálló mód, kivétel nélkül csak a jelölő — régi (`2`, `3`) `exit 1` a CI-re
-    szabott szöveggel, a mai (`4`) `exit 0` és a jelölő értéke, előrement fő ág és `undecided`
+    """`--format-only`: önálló mód, kivétel nélkül csak a jelölő — régi (`2`, `3`, `4`) `exit 1` a CI-re
+    szabott szöveggel, a mai (`5`) `exit 0` és a jelölő értéke, előrement fő ág és `undecided`
     mező mellett is; `conventions.md` nélkül `exit 2`."""
     problems = []
     base = conventions(pr="undecided")
@@ -2642,12 +3084,15 @@ def _mac_format_only(ctx):
     r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
     expect(r, 1, "régi formátumú", "`3`", "/as-project-setup frissítés", problems=problems, label="jelölő 3")
     (root / "conventions.md").write_text(set_marker(base, 4), encoding="utf-8")
+    r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
+    expect(r, 1, "régi formátumú", "`4`", "/as-project-setup frissítés", problems=problems, label="jelölő 4")
+    (root / "conventions.md").write_text(set_marker(base, 5), encoding="utf-8")
     git(root, "switch", "-q", "main")
     git(root, "commit", "-q", "--allow-empty", "-m", "előre")
     git(root, "push", "-q", "origin", "main")
     git(root, "switch", "-q", "feature/cycle-01-x")
     r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
-    expect(r, 0, "4", problems=problems, label="jelölő 4, előrement fő ág, undecided mező")
+    expect(r, 0, "5", problems=problems, label="jelölő 5, előrement fő ág, undecided mező")
     (root / "conventions.md").unlink()
     r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
     expect(r, 2, "conventions.md", problems=problems, label="conventions.md nélkül")
@@ -2725,6 +3170,475 @@ def _gp_no_vcs(ctx):
 
 # ── cycle-open — ciklusszám és ágnyitás ──────────────────────────────────────
 
+# ── a hibajavító ciklus alsorszáma (`cycle_ids`, `cycle-open.py --bugfix [--before NN]`) ──
+
+SUB_PROBE = r"""
+import importlib.util, json, os, sys
+sys.path.insert(0, sys.argv[1])
+def load(name):
+    spec = importlib.util.spec_from_file_location(name.replace("-", "_"), os.path.join(sys.argv[1], name + ".py"))
+    mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod); return mod
+fails = []
+def check(label, got, want):
+    if got != want:
+        fails.append(f"{label}: {got!r} (várt {want!r})")
+"""
+
+
+def _sub_probe(ctx, code, cwd=None):
+    """Egy script függvényei közvetlenül (a forrás nyelvi táblájával): a `check(címke, kapott, várt)`
+    hívások eltérései a problémák."""
+    r = ctx.run([sys.executable, "-c", SUB_PROBE + code + "\nprint(json.dumps(fails))", str(SCRIPTS)],
+                cwd=cwd or ctx.workdir, stdin_devnull=True, timeout=120)
+    try:
+        return json.loads((r.stdout or "").strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        return [f"a próba nem futott: rc={r.returncode} — {(r.stderr or '').strip()[-400:]}"]
+
+
+def sub_block(cid, title, done=False, pre="—"):
+    return (f"## Cycle {cid} — {title} (bugfix){' ✅' if done else ''}\n\n**Viselkedés:** {title}.\n\n"
+            f"**Előfeltétel:** {pre}\n\n---\n\n")
+
+
+def _cid_parse_sort(ctx):
+    """`cycle_ids`: a számsor rendezése (`11` < `11.1` < `11.2` < `12`), a kiírás (`05.1`), a mappa- és
+    az ágnév olvasása (`specs/cycle-12.1_bugfix_x/…` → `12.1`, a `cycle-12.md` a `12`), a címsor pontos
+    illesztése (a `12` nem egyezik a `12.1`-re, és fordítva)."""
+    code = """
+c = load("cycle_ids")
+check("rendezés", sorted([(12,), (11, 2), (11,), (11, 1)]), [(11,), (11, 1), (11, 2), (12,)])
+check("kiírás", [c.fmt((5, 1)), c.fmt((12,)), c.ident((12, 1))], ["05.1", "12", "cycle-12.1"])
+check("olvasás", [c.parse("specs/cycle-12.1_bugfix_x/plan.md"), c.parse("feature/ABC-1-cycle-12-x"), c.parse("cycle-12.md")],
+      [(12, 1), (12,), (12,)])
+check("címsor", [c.heading_id("## Cycle 12.1 — x (bugfix) ✅"), c.heading_matches("## Cycle 12 — x ✅", (12, 1)),
+                 c.heading_matches("## Cycle 12.1 — x", (12,)), c.heading_matches("## Ciklus 12.1 — x", (12, 1))],
+      [(12, 1), False, False, True])
+"""
+    return done(ctx, _sub_probe(ctx, code))
+
+
+def _cid_split(ctx):
+    """`cycle_ids.split`: az új (`cycle-12.1_bugfix_quick-flow_x`), a régi (`cycle-34_quick-flow_bugfix-for-32_x`)
+    és a teljes flow (`cycle-03-login`) neve; egy teljes flow-s hibajavító ciklus `quick-flow-…` kezdetű
+    neve (`cycle-14_bugfix_quick-flow-ui`) nem bomlik flow-tagra; egy normál quick-flow ciklus `bugfix-…`
+    kezdetű neve nem hibajavító ciklus."""
+    code = """
+c = load("cycle_ids")
+def sp(n):
+    x = c.split(n); return (x["id"], x["bugfix"], x["quick_flow"], x["slug"], x["ident"]) if x else None
+check("új", sp("cycle-12.1_bugfix_quick-flow_x"), ((12, 1), True, True, "x", "cycle-12.1_bugfix_quick-flow"))
+check("új teljes", sp("cycle-12.1_bugfix_x"), ((12, 1), True, False, "x", "cycle-12.1_bugfix"))
+check("régi", sp("cycle-34_quick-flow_bugfix-for-32_x"), ((34,), True, True, "x", "cycle-34_quick-flow_bugfix-for-32"))
+check("teljes flow", sp("cycle-03-login"), ((3,), False, False, "login", "cycle-03"))
+check("quick-flow- név", sp("cycle-14_bugfix_quick-flow-ui"), ((14,), True, False, "quick-flow-ui", "cycle-14_bugfix"))
+check("bugfix- név", sp("cycle-05_quick-flow_bugfix-login"), ((5,), False, True, "bugfix-login", "cycle-05_quick-flow"))
+check("új mappanév", [c.folder((12, 1), "x", bugfix=True), c.folder((14,), "x", True, True), c.folder((3,), "a")],
+      ["cycle-12.1_bugfix_x", "cycle-14_bugfix_quick-flow_x", "cycle-03-a"])
+"""
+    return done(ctx, _sub_probe(ctx, code))
+
+
+def _sub_root(ctx, blocks, folders=(), branches=(), on_main_folders=True, remote=False):
+    """Egy projekt a roadmappal (`blocks`), a fő ágon a `folders` mappáival; a `branches` ({ág: mappa})
+    a fő ágról nyílik, a saját mappájával (és a távolira is felkerül, ha `remote`)."""
+    root = rm_project(ctx, rm_text(*blocks), folders if on_main_folders else ())
+    if remote:
+        bare = ctx.workdir / "remote.git"
+        subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(bare)], check=True)
+        git(root, "remote", "add", "origin", str(bare))
+        git(root, "push", "-q", "origin", "main")
+    for b, folder in branches:
+        git(root, "switch", "-q", "-c", b, "main")
+        if folder:
+            (root / "specs" / folder).mkdir(parents=True, exist_ok=True)
+            (root / "specs" / folder / "spec.md").write_text("# Spec\n", encoding="utf-8")
+            git(root, "add", "-A")
+        git(root, "commit", "-q", "--allow-empty", "-m", f"{b}: 01")
+        if remote:
+            git(root, "push", "-q", "origin", b)
+        git(root, "switch", "-q", "main")
+    return root
+
+
+def _co_bugfix_no_running(ctx):
+    """Futó ciklus nélkül `--create x --bugfix` → `cycle-14_bugfix_x`, a következő egész szám; a tervezett
+    `14` mögé tolódik (`15`); a név nem tartalmaz `bugfix-for`-t."""
+    root = _sub_root(ctx, [rm_block(13, "Tizenhárom", True), rm_block(14, "Terv")],
+                     [f"cycle-{n:02d}-c{n}" for n in range(1, 14)])
+    r, d = _co(ctx, root, "--create", "x", "--bugfix")
+    problems = []
+    if (r.returncode != 0 or d.get("folder") != "specs/cycle-14_bugfix_x" or d.get("number") != 14
+            or d.get("renumbered") != [{"from": 14, "to": 15, "title": "## Cycle 14 — Terv"}] or "bugfix-for" in str(d)):
+        problems.append(f"futó nélkül: rc={r.returncode} {d}")
+    return done(ctx, problems)
+
+
+def _co_bugfix_before_running(ctx):
+    """Futó 13 (ág), lezárt 12, tervezett 14: `--bugfix --before 13` → `cycle-12.1_bugfix_x`, a roadmap
+    tervezett tételei nem tolódnak, a bejegyzés helye a `13` címsora előtt; az ág `feature/cycle-12.1_bugfix_x`;
+    utána a következő `12.2`."""
+    root = _sub_root(ctx, [rm_block(12, "Tizenkettő", True), rm_block(13, "Fut"), rm_block(14, "Terv")],
+                     [f"cycle-{n:02d}-c{n}" for n in range(1, 13)], branches=[("feature/cycle-13-fut", "cycle-13-fut")])
+    before = (root / "specs/roadmap.md").read_text()
+    problems = []
+    r, d = _co(ctx, root, "--create", "x", "--bugfix", "--before", "13")
+    if (r.returncode != 0 or d.get("folder") != "specs/cycle-12.1_bugfix_x" or d.get("number") != "12.1"
+            or d.get("branch") != "feature/cycle-12.1_bugfix_x" or d.get("renumbered") != []
+            or "Cycle 13 — Fut" not in (d.get("roadmap_insert_before") or "")):
+        problems.append(f"a futó elé: rc={r.returncode} {d}")
+    if (root / "specs/roadmap.md").read_text() != before:
+        problems.append("a futó elé: a roadmap megváltozott (a tervezettek nem tolódhatnak)")
+    git(root, "switch", "-q", "main")
+    r, d = _co(ctx, root, "--create", "y", "--bugfix", "--before", "13", "--dry-run")
+    if r.returncode != 0 or d.get("folder") != "specs/cycle-12.2_bugfix_y":
+        problems.append(f"a következő alsorszám: rc={r.returncode} {d}")
+    return done(ctx, problems)
+
+
+def _co_bugfix_before_merged_sub(ctx):
+    """Beolvadt `12.1` (mappa a fő ágon, lezárt címsor) és felfüggesztett 13 mellett a következő `12.2`."""
+    root = _sub_root(ctx, [rm_block(12, "Tizenkettő", True), sub_block("12.1", "Javítás", True), rm_block(13, "Fut")],
+                     [f"cycle-{n:02d}-c{n}" for n in range(1, 13)] + ["cycle-12.1_bugfix_a"],
+                     branches=[("feature/cycle-13-fut", "cycle-13-fut")])
+    r, d = _co(ctx, root, "--create", "b", "--bugfix", "--before", "13", "--dry-run")
+    return done(ctx, [] if r.returncode == 0 and d.get("folder") == "specs/cycle-12.2_bugfix_b"
+                else [f"beolvadt 12.1 mellett: rc={r.returncode} {d}"])
+
+
+def _co_bugfix_before_first(ctx):
+    """A futó ciklus a `01`: az alap `0` → `cycle-00.1_bugfix_x`."""
+    root = _sub_root(ctx, [rm_block(1, "Egy")], branches=[("feature/cycle-01-egy", "cycle-01-egy")])
+    r, d = _co(ctx, root, "--create", "x", "--bugfix", "--before", "01", "--dry-run")
+    return done(ctx, [] if r.returncode == 0 and d.get("folder") == "specs/cycle-00.1_bugfix_x"
+                else [f"a 01 elé: rc={r.returncode} {d}"])
+
+
+def _co_bugfix_padding(ctx):
+    """Az egész rész kétjegyű, mint ma: lezárt 05, futó 06 → `cycle-05.1_bugfix_x`."""
+    root = _sub_root(ctx, [rm_block(5, "Öt", True), rm_block(6, "Hat")], [f"cycle-{n:02d}-c{n}" for n in range(1, 6)],
+                     branches=[("feature/cycle-06-hat", "cycle-06-hat")])
+    r, d = _co(ctx, root, "--create", "x", "--bugfix", "--before", "6", "--dry-run")
+    return done(ctx, [] if r.returncode == 0 and d.get("folder") == "specs/cycle-05.1_bugfix_x"
+                else [f"kétjegyű egész rész: rc={r.returncode} {d}"])
+
+
+def _co_bugfix_before_bugfix(ctx):
+    """Futó hibajavító ciklust másik nem előzhet meg: `--before 12.1`, egy `cycle-14_bugfix_x` mappájú és egy
+    régi `cycle-34_bugfix-for-32_x` ágú ciklus elé `exit 2`, a hibajavító út javaslatával; a `--before` a
+    `--bugfix` nélkül is `exit 2`."""
+    root = _sub_root(ctx, [rm_block(13, "Tizenhárom", True), rm_block(14, "Fut")],
+                     [f"cycle-{n:02d}-c{n}" for n in range(1, 14)] + ["cycle-14_bugfix_x"],
+                     branches=[("feature/cycle-34_bugfix-for-32_x", None)])
+    problems = []
+    for nn, label in (("12.1", "alsorszám"), ("14", "új bugfix-név"), ("34", "régi bugfix-for név")):
+        r, d = _co(ctx, root, "--create", "y", "--bugfix", "--before", nn)
+        if r.returncode != 2 or "/as-report-bug" not in d.get("error", ""):
+            problems.append(f"{label}: rc={r.returncode} {d}")
+    r, d = _co(ctx, root, "--create", "y", "--before", "14")
+    if r.returncode != 2 or "--bugfix" not in d.get("error", ""):
+        problems.append(f"--bugfix nélkül: rc={r.returncode} {d}")
+    return done(ctx, problems)
+
+
+def _co_list_open_subcycle(ctx):
+    """`--list-open` `<jira>`-előtagú ágsablonnal: a beolvadt `cycle-12-a` mappa mellett a nyitott
+    `feature/ABC-1-cycle-12.1_bugfix_x` ág a SAJÁT mappáját kapja (nem a `12`-esét), `bugfix: true`; a
+    felfüggesztett 13 `suspended: true`."""
+    conv = conventions().replace("`feature/cycle-NN-<name>`", "`feature/<jira>-cycle-NN-<name>`")
+    root = project(ctx, conv, files={"specs/roadmap.md": rm_text(rm_block(12, "A", True), rm_block(13, "B")),
+                                     "specs/cycle-12-a/spec.md": "# Spec\n"})
+    for b, folder, extra in (("feature/ABC-1-cycle-12.1_bugfix_x", "cycle-12.1_bugfix_x", {}),
+                             ("feature/ABC-2-cycle-13-b", "cycle-13-b", {"suspended.md": "# felfüggesztve\n"})):
+        git(root, "switch", "-q", "-c", b, "main")
+        (root / "specs" / folder).mkdir(parents=True)
+        (root / "specs" / folder / "spec.md").write_text("# Spec\n", encoding="utf-8")
+        for name, text in extra.items():
+            (root / "specs" / folder / name).write_text(text, encoding="utf-8")
+        git(root, "add", "-A")
+        git(root, "commit", "-q", "-m", f"{b}: 02")
+        git(root, "switch", "-q", "main")
+    r, d = _co(ctx, root, "--list-open")
+    items = {i["branch"]: i for i in d.get("open", [])}
+    problems = []
+    sub = items.get("feature/ABC-1-cycle-12.1_bugfix_x") or {}
+    if sub.get("folder") != "specs/cycle-12.1_bugfix_x" or sub.get("bugfix") is not True or sub.get("id") != "12.1":
+        problems.append(f"a 12.1 ág: {sub}")
+    if (items.get("feature/ABC-2-cycle-13-b") or {}).get("suspended") is not True:
+        problems.append(f"a felfüggesztett 13: {items.get('feature/ABC-2-cycle-13-b')}")
+    return done(ctx, problems)
+
+
+def _co_bugfix_quick_flow_name(ctx):
+    """`--bugfix --flow quick-flow` → `cycle-14_bugfix_quick-flow_x` (a flow-tag a `bugfix` után)."""
+    root = _sub_root(ctx, [rm_block(13, "Tizenhárom", True)], [f"cycle-{n:02d}-c{n}" for n in range(1, 14)])
+    r, d = _co(ctx, root, "--create", "x", "--bugfix", "--flow", "quick-flow", "--dry-run")
+    return done(ctx, [] if r.returncode == 0 and d.get("folder") == "specs/cycle-14_bugfix_quick-flow_x"
+                and d.get("branch") == "feature/cycle-14_bugfix_quick-flow_x"
+                else [f"quick-flow név: rc={r.returncode} {d}"])
+
+
+def _co_check_roadmap_subcycle(ctx):
+    """A roadmap invariánsa az alsorszámmal: `12 ✅`, `12.1 ✅` (hibajavító), tervezett `13`, egy `Cycle 12.1`
+    hivatkozással → `--check-roadmap` `exit 0` (nem dupla szám, nem lyuk, nem lógó hivatkozás); utána egy új
+    `--create` zöld: az új ciklus `13`, a tervezett `14`-re tolódik, a `12.1` a helyén marad."""
+    root = _sub_root(ctx, [rm_block(12, "A", True), sub_block("12.1", "Javítás", True), rm_block(13, "B", pre="Cycle 12.1")],
+                     [f"cycle-{n:02d}-c{n}" for n in range(1, 13)] + ["cycle-12.1_bugfix_a"])
+    problems = []
+    r = script(ctx, "cycle-open.py", "--check-roadmap", cwd=root)
+    expect(r, 0, problems=problems, label="--check-roadmap")
+    r, d = _co(ctx, root, "--create", "uj")
+    heads = rm_heads(root)
+    if (r.returncode != 0 or d.get("number") != 13 or [h.split(" — ")[0] for h in heads]
+            != ["## Cycle 12", "## Cycle 12.1", "## Cycle 14"] or "Cycle 12.1" not in (root / "specs/roadmap.md").read_text()):
+        problems.append(f"--create: rc={r.returncode} {heads} {d}")
+    return done(ctx, problems)
+
+
+def _co_abandon_subcycle(ctx):
+    """`--abandon 12.1`: a hibajavító ciklus bejegyzése a törölt szakaszba kerül, a tervezett tételek nem
+    tolódnak, a helyi ága törlődik."""
+    root = _sub_root(ctx, [rm_block(12, "A", True), sub_block("12.1", "Javítás"), rm_block(13, "Fut")],
+                     [f"cycle-{n:02d}-c{n}" for n in range(1, 13)],
+                     branches=[("feature/cycle-12.1_bugfix_x", "cycle-12.1_bugfix_x"), ("feature/cycle-13-fut", "cycle-13-fut")])
+    r, d = _co(ctx, root, "--abandon", "12.1", "--reason", "nem kell")
+    problems = []
+    text = (root / "specs/roadmap.md").read_text()
+    if (r.returncode != 0 or "feature/cycle-12.1_bugfix_x" not in d.get("local_deleted", [])
+            or "Javítás (bugfix) — DELETED" not in text or "## Cycle 13 — Fut" not in text or d.get("renumbered")):
+        problems.append(f"--abandon 12.1: rc={r.returncode} {d} — {text[-400:]}")
+    return done(ctx, problems)
+
+
+def _co_branch_ref_format(ctx):
+    """Az alsorszámos ágnév érvényes git-ref (`git check-ref-format --branch`), a `<jira>`-előtagú sablonnal is."""
+    problems = []
+    for b in ("feature/cycle-12.1_bugfix_x", "feature/ABC-1-cycle-05.1_bugfix_quick-flow_y"):
+        r = git(ctx.workdir, "check-ref-format", "--branch", b)
+        if r.returncode != 0:
+            problems.append(f"érvénytelen ref: {b}")
+    return done(ctx, problems)
+
+
+def _mac_suspension_subcycle(ctx):
+    """A felfüggesztés kapuja a pontos azonosítóval: a jelölő `cycle-12.1_bugfix_x`, a fő ágon a `12` lezárt,
+    a `12.1` címsora nyitott → `exit 1` (`mac_susp_pending`) — a régi illesztés a `12` lezárt címsorát
+    „beolvadt”-nak olvasta."""
+    root = project(ctx, conventions(), files={
+        "specs/roadmap.md": rm_text(rm_block(12, "A", True), sub_block("12.1", "Javítás"), rm_block(13, "Fut")),
+        "specs/cycle-13-fut/suspended.md": "# Felfüggesztve\n\n**Hibajavító ciklus:** `cycle-12.1_bugfix_x`\n"})
+    r = script(ctx, "main-ahead-check.py", "--suspension", "specs/cycle-13-fut", cwd=root)
+    problems = []
+    expect(r, 1, "cycle-12.1_bugfix_x", "még nincs lezárva", problems=problems, label="12.1 nyitott")
+    return done(ctx, problems)
+
+
+def _mac_suspension_later_bugfix(ctx):
+    """A jelölő `12.1`-e beolvadt (✅), de egy másik ágon nyitott `cycle-12.2_bugfix_y` áll a felfüggesztett 13
+    előtt → `exit 1`, az új üzenettel és a nyitott ciklus nevével; nélküle `exit 0`."""
+    files = {"specs/roadmap.md": rm_text(rm_block(12, "A", True), sub_block("12.1", "Javítás", True), rm_block(13, "Fut")),
+             "specs/cycle-12.1_bugfix_x/spec.md": "# Spec\n",
+             "specs/cycle-13-fut/suspended.md": "# Felfüggesztve\n\n**Hibajavító ciklus:** `cycle-12.1_bugfix_x`\n"}
+    root = project(ctx, conventions(), files=files)
+    problems = []
+    r = script(ctx, "main-ahead-check.py", "--suspension", "specs/cycle-13-fut", cwd=root)
+    expect(r, 0, "lezárva", problems=problems, label="egyedül a 12.1")
+    git(root, "switch", "-q", "-c", "feature/cycle-12.2_bugfix_y", "main")
+    (root / "specs/cycle-12.2_bugfix_y").mkdir(parents=True)
+    (root / "specs/cycle-12.2_bugfix_y/spec.md").write_text("# Spec\n", encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "cycle-12.2: 02")
+    git(root, "switch", "-q", "main")
+    r = script(ctx, "main-ahead-check.py", "--suspension", "specs/cycle-13-fut", cwd=root)
+    expect(r, 1, "cycle-12.2_bugfix_y", "felfüggesztett", problems=problems, label="nyitott 12.2 más ágon")
+    return done(ctx, problems)
+
+
+def _rmerge_subcycle_order(ctx):
+    """A roadmap-szinkron a számsor szerinti helyre teszi az új ciklus-szakaszt: base `11 ✅`, `12 ✅`; ours
+    `+ 13`; theirs `+ 12.1 ✅` → `11, 12, 12.1, 13`."""
+    base = rm_text(rm_block(11, "A", True), rm_block(12, "B", True))
+    ours = base + rm_block(13, "C")
+    theirs = base + sub_block("12.1", "Javítás", True)
+    d = ctx.workdir
+    for name, text in (("b.md", base), ("o.md", ours), ("t.md", theirs)):
+        (d / name).write_text(text, encoding="utf-8")
+    r = script(ctx, "roadmap-merge.py", "--base", "b.md", "--ours", "o.md", "--theirs", "t.md", "--out", "out.md", cwd=d)
+    heads = [l.split(" — ")[0] for l in (d / "out.md").read_text().splitlines() if l.startswith("## Cycle")] \
+        if (d / "out.md").is_file() else []
+    return done(ctx, [] if r.returncode == 0 and heads == ["## Cycle 11", "## Cycle 12", "## Cycle 12.1", "## Cycle 13"]
+                else [f"rc={r.returncode} {heads} — {(r.stderr or '')[-300:]}"])
+
+
+def _cis_resolve_subcycle(ctx):
+    """A CI ciklus-feloldása az alsorszámmal: a `feature/cycle-12.1_bugfix_x` ág a beolvadt `cycle-12-x` mappa
+    mellett a saját mappáját kapja (a PR diffjéből, az ág nevének keresztellenőrzésével), és a beolvadt PR-en
+    az ág nevéből is (nem a `12`-est)."""
+    problems = []
+    root = project(ctx, conventions(), remote=True, files={"specs/roadmap.md": "# Roadmap\n",
+                                                           "specs/cycle-12-x/spec.md": "# Spec\n"})
+    git(root, "push", "-q", "origin", "main")
+    git(root, "switch", "-q", "-c", "feature/cycle-12.1_bugfix_x", "main")
+    (root / "specs/cycle-12.1_bugfix_x").mkdir(parents=True)
+    (root / "specs/cycle-12.1_bugfix_x/spec.md").write_text("# Spec\n", encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "cycle-12.1: 02")
+    git(root, "push", "-q", "origin", "feature/cycle-12.1_bugfix_x")
+    r = _cis_resolve(ctx, root, "feature/cycle-12.1_bugfix_x")
+    if r.returncode != 0 or (r.stdout or "").strip() != "specs/cycle-12.1_bugfix_x":
+        problems.append(f"a PR diffjéből: rc={r.returncode} `{(r.stdout or '').strip()}` — {(r.stderr or '')[-200:]}")
+    git(root, "switch", "-q", "main")
+    git(root, "merge", "-q", "--no-ff", "-m", "merge", "feature/cycle-12.1_bugfix_x")
+    git(root, "push", "-q", "origin", "main")
+    git(root, "switch", "-q", "feature/cycle-12.1_bugfix_x")
+    r = _cis_resolve(ctx, root, "feature/cycle-12.1_bugfix_x")
+    if r.returncode != 0 or (r.stdout or "").strip() != "specs/cycle-12.1_bugfix_x":
+        problems.append(f"beolvadt PR: rc={r.returncode} `{(r.stdout or '').strip()}` — {(r.stderr or '')[-200:]}")
+    return done(ctx, problems)
+
+
+def _vb_bugfix_tag(ctx):
+    """A `PATCH`-lépés jele a ciklus-azonosító utáni `bugfix` tag: az új (`cycle-12.1_bugfix_x`,
+    `cycle-14_bugfix_quick-flow_x`) és a régi (`cycle-34_bugfix-for-32_x`, `cycle-08_quick-flow_bugfix-for-05_x`)
+    név `PATCH`; egy normál quick-flow ciklus `bugfix-…` kezdetű neve (`cycle-05_quick-flow_bugfix-login`) `MINOR`."""
+    code = """
+from pathlib import Path
+vb = load("version-bump")
+for name, want in (("cycle-12.1_bugfix_x", "PATCH"), ("cycle-14_bugfix_quick-flow_x", "PATCH"),
+                   ("cycle-34_bugfix-for-32_x", "PATCH"), ("cycle-08_quick-flow_bugfix-for-05_x", "PATCH"),
+                   ("cycle-05_quick-flow_bugfix-login", "MINOR"), ("cycle-06-bugfix-x", "MINOR")):
+    check(name, vb.step_type(Path(name))[0], want)
+"""
+    return done(ctx, _sub_probe(ctx, code))
+
+
+def _cs_subcycle_order_and_flow(ctx):
+    """`cycle-status.py`: a `cycle-12.1_bugfix_quick-flow_x` a `12` és a `13` közé sorolódik, quick-flow
+    ciklusként (a `_quick-flow_` névrész az új sorrendben is); a `12` lezárt címsora nem zárja a `12.1`-et."""
+    files = {"specs/roadmap.md": rm_text(rm_block(12, "A", True), sub_block("12.1", "Javítás"), rm_block(13, "B")),
+             "specs/cycle-12-a/spec.md": "# Spec\n", "specs/cycle-13-b/spec.md": "# Spec\n",
+             "specs/cycle-12.1_bugfix_quick-flow_x/spec-plan.md": "# Spec-terv\n"}
+    root = project(ctx, conventions(), files=files)
+    code = """
+cs = load("cycle-status")
+check("sorrend", [p.name for p in cs.get_cycles()], ["cycle-12-a", "cycle-12.1_bugfix_quick-flow_x", "cycle-13-b"])
+"""
+    problems = _sub_probe(ctx, code, cwd=root)
+    r = script(ctx, "cycle-status.py", "specs/cycle-12.1_bugfix_quick-flow_x", cwd=root)
+    text = (r.stdout or "") + (r.stderr or "")
+    if r.returncode not in (0, 1) or "spec-plan" not in text:
+        problems.append(f"a 12.1 quick-flow ciklusként: rc={r.returncode} — {text[-300:]}")
+    return done(ctx, problems)
+
+
+def _rcl_subcycle_heading(ctx):
+    """`roadmap-close.py specs/cycle-12.1_bugfix_x` csak a `12.1` címsorát zárja le, a `12`-ét nem (és fordítva)."""
+    root = project(ctx, conventions(), files={"specs/roadmap.md": rm_text(rm_block(12, "A"), sub_block("12.1", "Javítás")),
+                                              "specs/cycle-12.1_bugfix_x/spec.md": "# Spec\n"})
+    r = script(ctx, "roadmap-close.py", "specs/cycle-12.1_bugfix_x", cwd=root)
+    heads = rm_heads(root)
+    return done(ctx, [] if r.returncode == 0 and heads[0].endswith("— A") and heads[1].endswith("✅")
+                else [f"rc={r.returncode} {heads}"])
+
+
+SUB_FOLDER_PROBES = {
+    "run-tests": """
+rt = load("run-tests")
+check("ciklus-címke", rt.cycle_tag(".", "specs/cycle-12.1_bugfix_x").split("-cycle-")[1].split("-")[0], "12.1")
+""",
+    "analyze-gate-check": """
+from pathlib import Path
+ag = load("analyze-gate-check")
+check("a 05 commit-jelölője", ag._cycle_tag(Path("specs/cycle-12.1_bugfix_x")), "cycle-12.1")
+""",
+    "tc8-gate-check": """
+tc = load("tc8-gate-check")
+check("az utolsó futás", tc.LAST_RUN_RE.search(tc.fld("f_last_run") + ": cycle-12.1").group(1), "cycle-12.1")
+check("a fázis-jel", tc.PHASE_TAG_RE.search("abc cycle-12.1: 06-implement").group(1), "06-implement")
+""",
+    "test-inventory-check": """
+ti = load("test-inventory-check")
+check("a behozó ciklus", ti.SOURCE_CYCLE_RE.search("cycle-12.1: 06-implement - T001").group(0), "cycle-12.1")
+""",
+    "pr-round": """
+import subprocess
+from pathlib import Path
+subprocess.run(["git", "init", "-q", "-b", "main"]); open("a", "w").write("1")
+env = dict(__import__("os").environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t")
+for msg in ("cycle-12.1: 08-doc-sync", "cycle-12: 08-doc-sync"):
+    open("a", "a").write("x"); subprocess.run(["git", "add", "a"]); subprocess.run(["git", "commit", "-q", "-m", msg], env=env)
+pr = load("pr-round")
+sha = pr._last_doc_sync(Path("specs/cycle-12.1_bugfix_x"))
+subj = subprocess.run(["git", "log", "-1", "--format=%s", sha], capture_output=True, text=True).stdout.strip() if sha else None
+check("a 12.1 doc-sync commitja", subj, "cycle-12.1: 08-doc-sync")
+""",
+    "ds22-gate-check": None,
+    "cycle-status": None,
+    "main-ahead-check": """
+mac = load("main-ahead-check")
+rm = "## Cycle 12 — A ✅\\n\\n## Cycle 12.1 — B (bugfix)\\n"
+check("a 12.1 nyitott", mac.roadmap_closed(rm, "cycle-12.1_bugfix_x"), False)
+check("a 12 lezárt", mac.roadmap_closed(rm, "cycle-12-a"), True)
+""",
+    "cycle-open": """
+co = load("cycle-open")
+check("a mappanév bontása", co.split_folder("cycle-12.1_bugfix_x"), ("cycle-12.1_bugfix", "x"))
+check("a következő egész", co.next_number({"specs": {(12,), (12, 1)}}), 13)
+""",
+    "write-scope-check": """
+ws = load("write-scope-check")
+check("saját ciklus", [ws.own_cycle("cycle-12.1_bugfix_x", (12, 1)), ws.own_cycle("cycle-12-a", (12, 1))], [True, False])
+""",
+    "sonar_common": """
+sc = load("sonar_common")
+check("a Sonar-kulcs ciklusa", [sc.cycle_token("specs/cycle-12.1_bugfix_x"), sc.cycle_token("specs/cycle-12-a")],
+      ["cycle-12.1", "cycle-12"])
+""",
+    "roadmap-close": None,
+    "phase-close": """
+import os
+from pathlib import Path
+os.makedirs("specs", exist_ok=True)
+open("specs/roadmap.md", "w").write("## cycle-12 — A ✅\\n\\n## cycle-12.1 — B (bugfix) ✅\\n\\n## cycle-13 — C\\n")
+pc = load("phase-close")
+check("a következő ciklus a 12.1 után", pc.next_roadmap_cycle("cycle-12.1_bugfix_x"), "cycle-13")
+""",
+    "git-preflight": """
+gp = load("git-preflight")
+check("saját ág", [gp.is_own("feature/cycle-12.1_bugfix_x", "cycle-12.1_bugfix_x"),
+                   gp.is_own("feature/cycle-12.1_bugfix_x", "cycle-12"), gp.is_own("feature/cycle-12-a", "cycle-12.1")],
+      [True, False, False])
+""",
+    "phase-commit": None,
+}
+
+
+def _sub_folder(script_name):
+    def run(ctx):
+        """Az alsorszámos ciklusmappa (`cycle-12.1_bugfix_x`) a scriptben `12.1`, nem `12`."""
+        code = SUB_FOLDER_PROBES[script_name]
+        if code is not None:
+            return done(ctx, _sub_probe(ctx, code))
+        problems = []
+        if script_name == "ds22-gate-check":
+            d = ctx.workdir / "specs" / "cycle-12.1_bugfix_x"
+            d.mkdir(parents=True)
+            r = script(ctx, "ds22-gate-check.py", str(d), cwd=ctx.workdir)
+            expect(r, 2, "cycle-12.1_bugfix_x", problems=problems, label="ciklusmappára futtatva")
+        elif script_name == "cycle-status":
+            return _cs_subcycle_order_and_flow(ctx)
+        elif script_name == "roadmap-close":
+            return _rcl_subcycle_heading(ctx)
+        elif script_name == "phase-commit":
+            root, c = _pcm_repo(ctx, cyc="cycle-12.1_bugfix_x")
+            (root / c / "spec.md").write_text("# Spec\n\nx\n", encoding="utf-8")
+            r = _pcm(ctx, root, "--phase", "02", "--cycle", c, tools=_pcm_green_gate(ctx))
+            if r.returncode != 0 or _subject(root) != "cycle-12.1: 02-spec":
+                problems.append(f"a commit tárgya: rc={r.returncode} `{_subject(root)}` — {(r.stdout + r.stderr)[-300:]}")
+        return done(ctx, problems)
+    return run
+
+
 def _co(ctx, root, *args):
     r = script(ctx, "cycle-open.py", *args, "--json", cwd=root)
     try:
@@ -2751,9 +3665,9 @@ def _co_create_forms(ctx):
     problems = []
     for args, folder in ((["login"], "specs/cycle-01-login"),
                          (["fix", "--flow", "quick-flow"], "specs/cycle-02_quick-flow_fix"),
-                         (["slug", "--bugfix-for", "01"], "specs/cycle-03_bugfix-for-01_slug"),
-                         (["slug2", "--bugfix-for", "2", "--flow", "quick-flow"],
-                          "specs/cycle-04_quick-flow_bugfix-for-02_slug2")):
+                         (["slug", "--bugfix"], "specs/cycle-03_bugfix_slug"),
+                         (["slug2", "--bugfix", "--flow", "quick-flow"],
+                          "specs/cycle-04_bugfix_quick-flow_slug2")):
         git(root, "switch", "-q", "main")
         r, d = _co(ctx, root, "--create", *args)
         want_branch = "feature/" + folder.split("/", 1)[1]
@@ -2762,7 +3676,7 @@ def _co_create_forms(ctx):
         elif git(root, "branch", "--show-current").stdout.strip() != want_branch:
             problems.append(f"--create {' '.join(args)}: nem az új ágon áll")
     # folytatás: a saját ágon állva nincs ágváltás
-    r, d = _co(ctx, root, "--create", "cycle-04_quick-flow_bugfix-for-02_slug2")
+    r, d = _co(ctx, root, "--create", "cycle-04_bugfix_quick-flow_slug2")
     if r.returncode != 0 or not d.get("resumed"):
         problems.append(f"folytatás: {d}")
     # meglévő mappához számítás nélkül ágat nyit
@@ -3429,7 +4343,7 @@ def _pcm_request_file(ctx):
 
 # ── alespec-issue — az ügyféladat-szűrés (`scan --strict`, a `send` kapuja) ───
 
-ISSUE_CONV = ("# K\n\n**Konvenciók formátuma:** 4\n\n## Ale-spec hibajelentés\n\n"
+ISSUE_CONV = ("# K\n\n**Konvenciók formátuma:** 5\n\n## Ale-spec hibajelentés\n\n"
               "**Hibajelentés célja:** `{target}`\n**Projekt-kód:** PRJ-42\n{terms}"
               "**Hibajelentés parancs:** cp {{file}} ../sent-issue.md\n")
 ISSUE_FULL = ("# A keret elakadt az apps/acme-bank/login modulon\n\n**Érintett ciklus:** cycle-03-login\n"
@@ -4373,6 +5287,218 @@ def _phase_close_09a_sdd(ctx):
     return done(ctx, problems)
 
 
+# ── a hibajavító ciklus vége: a felfüggesztett ciklus folytatása ─────────────
+
+RS_BUG = "specs/cycle-12.1_bugfix_login"
+RS_SUSP = "specs/cycle-13-x"
+RS_ROADMAP = ("# Roadmap\n\n## Cycle 12 — a ✅\n\n## Cycle 12.1 — login (bugfix)\n\n## Cycle 13 — x\n\n"
+              "## Cycle 14 — y\n")
+
+
+def _rs_keys():
+    return json.loads((ROOT / "prompts/lang/status-keys.json").read_text(encoding="utf-8"))["hu"]["ui"]
+
+
+def _rs_repo(ctx, field="cycle-13-x · `feature/cycle-13-x` ág · 06-implement", merged=True, pr="no",
+             validated=False, other_bugfix=False, sdd="isolated"):
+    """Egy gites projekt: a felfüggesztett 13-as a saját ágán (`06`-nál állt, van `analyze-report.md`,
+    `suspended.md`), a `12.1` hibajavító ciklus a `Felfüggesztett ciklus` mezővel; `merged` → a
+    `12.1` beolvasztva a `main`-be (ott állunk), különben a `12.1` ágán állunk, beolvasztás nélkül."""
+    conv = conventions(pr=pr).replace("**SDD mode:** isolated", f"**SDD mode:** {sdd}")
+    root = project(ctx, conv, files={"specs/roadmap.md": RS_ROADMAP})
+    git(root, "switch", "-q", "-c", "feature/cycle-13-x")
+    s = root / RS_SUSP
+    s.mkdir(parents=True)
+    (s / "spec.md").write_text("# Spec\n\n**Státusz:** Kész\n", encoding="utf-8")
+    (s / "plan.md").write_text("# Terv\n\n**Státusz:** Task írásra kész\n", encoding="utf-8")
+    (s / "tasks.md").write_text("# Taskok\n\n**Státusz:** Implementálásra kész\n", encoding="utf-8")
+    (s / "analyze").mkdir()
+    (s / "analyze" / "analyze-report.md").write_text("# Analízis\n\n**Státusz:** PASS\n", encoding="utf-8")
+    if validated:
+        (s / "test-report" / "validate").mkdir(parents=True)
+        (s / "test-report" / "validate" / "validation-report.md").write_text(FR_REPORT, encoding="utf-8")
+    (s / "suspended.md").write_text("# Felfüggesztve\n\ncycle-12.1_bugfix_login\n", encoding="utf-8")
+    git(root, "add", "-A"); git(root, "commit", "-q", "-m", "cycle-13: suspended (report-bug)")
+    if other_bugfix:
+        git(root, "switch", "-q", "main"); git(root, "switch", "-q", "-c", "feature/cycle-12.2_bugfix_y")
+        o = root / "specs/cycle-12.2_bugfix_y/bugfix-01"
+        o.mkdir(parents=True)
+        (o / "bug-report.md").write_text("# Hibajegy 01 — y\n\n**Státusz:** Rögzítve\n**Felfüggesztett ciklus:** —\n",
+                                         encoding="utf-8")
+        git(root, "add", "-A"); git(root, "commit", "-q", "-m", "cycle-12.2: report-bug-new")
+    git(root, "switch", "-q", "main"); git(root, "switch", "-q", "-c", "feature/cycle-12.1_bugfix_login")
+    b = root / RS_BUG / "bugfix-01"
+    b.mkdir(parents=True)
+    (b / "bug-report.md").write_text(f"# Hibajegy 01 — login\n\n**Státusz:** Bedolgozva\n"
+                                     f"**Felfüggesztett ciklus:** {field}\n", encoding="utf-8")
+    git(root, "add", "-A"); git(root, "commit", "-q", "-m", "cycle-12.1: 09 - done")
+    if merged:
+        git(root, "switch", "-q", "main")
+        git(root, "merge", "-q", "--no-ff", "-m", "Merge 12.1", "feature/cycle-12.1_bugfix_login")
+    return root
+
+
+def _rs_check(r, problems, label, *, question=True, susp="cycle-13-x", expected="/as-analyze"):
+    keys = _rs_keys()
+    out = r.stdout or ""
+    expect(r, 0, f"/as-synchronize-cycle input: @specs/{susp}", problems=problems, label=label)
+    if "/as-write-spec" in out:
+        problems.append(f"{label}: a farok újraspecifikálást ad — {out.strip()[-240:]}")
+    if expected and f"`{expected} input: @specs/{susp}`" not in out:
+        problems.append(f"{label}: a várható lépés nem `{expected}` — {out.strip()[-240:]}")
+    if "alespec-resume-" in out:
+        problems.append(f"{label}: ideiglenes útvonal a kimenetben")
+    last = out.strip().splitlines()[-1] if out.strip() else ""
+    q = keys["pc_resume_question"].split("`")[0]
+    if question and not last.startswith(q):
+        problems.append(f"{label}: az utolsó sor nem a visszaváltás kérdése: {last!r}")
+    if not question and q in out:
+        problems.append(f"{label}: kérdés-sor áll, pedig nem kellene — {last!r}")
+
+
+def _pcl_resume_09(ctx):
+    """`09` egy hibajavító ciklus végén: a felfüggesztett 13-as szinkronja (nem a `/as-write-spec`),
+    a várható `/as-analyze`, a fázis, az ág, és az utolsó sor a visszaváltás kérdése."""
+    problems = []
+    root = _rs_repo(ctx)
+    r = script(ctx, "phase-close.py", "--phase", "09", "--result", "pass", "--cycle", RS_BUG, cwd=root)
+    _rs_check(r, problems, "09")
+    expect(r, 0, "feature/cycle-13-x", _rs_keys()["ph_implement"].split(" (")[0], problems=problems, label="09 fázis")
+    return done(ctx, problems)
+
+
+def _pcl_resume_validated(ctx):
+    """A felfüggesztett ciklus `validate/` zöld teljes körrel: a várható lépés `/as-validate`."""
+    problems = []
+    root = _rs_repo(ctx, validated=True)
+    r = script(ctx, "phase-close.py", "--phase", "09", "--result", "pass", "--cycle", RS_BUG, cwd=root)
+    _rs_check(r, problems, "validált", expected="/as-validate")
+    return done(ctx, problems)
+
+
+def _pcl_resume_09b(ctx):
+    """`09b`: a `12.1` ága a helyi fő ágba nincs beolvasztva (a szolgáltatónál olvadt be) — a farok a
+    13-ast nevezi meg, nem a `12.1`-et."""
+    problems = []
+    root = _rs_repo(ctx, merged=False, pr="yes")
+    r = script(ctx, "phase-close.py", "--phase", "09b", "--result", "pass", "--cycle", RS_BUG, cwd=root)
+    _rs_check(r, problems, "09b")
+    if "@specs/cycle-12.1" in (r.stdout or ""):
+        problems.append("09b: a lezárt 12.1-et nevezi meg")
+    return done(ctx, problems)
+
+
+def _pcl_resume_09a_centralized(ctx):
+    """Központosított `09a`: a folytatás-farok a PR beolvasztásának mondatával, a `pc_09a_centralized`
+    („nincs helyi parancs”) nélkül; a lezárt `12.1` nem „másik nyitott hibajavító ciklus”."""
+    keys = _rs_keys()
+    problems = []
+    root = _rs_repo(ctx, merged=False, pr="yes", sdd="centralized")
+    r = script(ctx, "phase-close.py", "--phase", "09a", "--result", "pass", "--cycle", RS_BUG, cwd=root)
+    _rs_check(r, problems, "09a központi")
+    expect(r, 0, keys["pc_resume_09a_centralized"], problems=problems, label="09a központi mondat")
+    out = r.stdout or ""
+    if keys["pc_09a_centralized"] in out or keys["pc_resume_wait"].split("`")[0] in out:
+        problems.append(f"09a központi: a régi mondat vagy a „még vár” áll — {out.strip()[-240:]}")
+    return done(ctx, problems)
+
+
+def _pcl_resume_09a_isolated(ctx):
+    """Izolált `09a`: a farok változatlan (`/as-merge`)."""
+    problems = []
+    root = _rs_repo(ctx, merged=False, pr="yes")
+    r = script(ctx, "phase-close.py", "--phase", "09a", "--result", "pass", "--cycle", RS_BUG, cwd=root)
+    expect(r, 0, f"/as-merge input: @{RS_BUG}", problems=problems, label="09a izolált")
+    if "/as-synchronize-cycle" in (r.stdout or ""):
+        problems.append("09a izolált: a folytatás-farok jelent meg")
+    return done(ctx, problems)
+
+
+def _pcl_resume_09a_ci(ctx):
+    """CI-futásban (`AS_CI_RUN=1`) a központosított `09a` farka a parancsot adja, a kérdés sorát nem."""
+    problems = []
+    root = _rs_repo(ctx, merged=False, pr="yes", sdd="centralized")
+    r = script(ctx, "phase-close.py", "--phase", "09a", "--result", "pass", "--cycle", RS_BUG, cwd=root,
+               env={"AS_CI_RUN": "1"})
+    _rs_check(r, problems, "09a CI", question=False)
+    return done(ctx, problems)
+
+
+def _pcl_resume_worktree(ctx):
+    """A felfüggesztett ág egy másik munkafában áll: a `cd` sora, kérdés nélkül."""
+    problems = []
+    root = _rs_repo(ctx)
+    wt = ctx.workdir / "wt13"
+    git(root, "worktree", "add", "-q", str(wt), "feature/cycle-13-x")
+    r = script(ctx, "phase-close.py", "--phase", "09", "--result", "pass", "--cycle", RS_BUG, cwd=root)
+    _rs_check(r, problems, "munkafa", question=False)
+    if f"cd {wt}" not in (r.stdout or ""):
+        problems.append(f"munkafa: nincs `cd {wt}` sor — {(r.stdout or '').strip()[-240:]}")
+    return done(ctx, problems)
+
+
+def _pcl_resume_other_open(ctx):
+    """Egy nyitott `12.2` hibajavító ciklus a felfüggesztett 13-as előtt (a `12.1` mezője fázis
+    nélkül): a farok a `12.2`-t nevezi meg, és kimondja, hogy a 13-as még vár."""
+    keys = _rs_keys()
+    problems = []
+    root = _rs_repo(ctx, field="cycle-13-x", other_bugfix=True)
+    r = script(ctx, "phase-close.py", "--phase", "09", "--result", "pass", "--cycle", RS_BUG, cwd=root)
+    expect(r, 0, "/as-synchronize-cycle input: @specs/cycle-12.2_bugfix_y", "`cycle-13-x`",
+           keys["pc_resume_wait"].split("(")[0], problems=problems, label="másik nyitott")
+    if "@specs/cycle-13-x" in (r.stdout or ""):
+        problems.append("másik nyitott: a 13-as szinkronját adja")
+    return done(ctx, problems)
+
+
+def _pcl_no_suspended(ctx):
+    """A `Felfüggesztett ciklus` mező `—`: a mai farok (a roadmap következő ciklusa)."""
+    problems = []
+    root = _rs_repo(ctx, field="—")
+    r = script(ctx, "phase-close.py", "--phase", "09", "--result", "pass", "--cycle", RS_BUG, cwd=root)
+    expect(r, 0, "/as-write-spec input: @specs/roadmap.md, ciklus: cycle-13", problems=problems, label="mező —")
+    if "/as-synchronize-cycle" in (r.stdout or ""):
+        problems.append("mező —: a folytatás-farok jelent meg")
+    return done(ctx, problems)
+
+
+def _pcl_resume_novcs(ctx):
+    """Verziókezelő nélkül (`09`, az `n/a` ág vége): a munkafa `suspended.md`-je → a szinkron
+    parancsa, a várható lépés, kérdés nélkül."""
+    problems = []
+    root = project(ctx, conventions(vcs=False, pr="n/a"), vcs=False, files={
+        "specs/roadmap.md": RS_ROADMAP,
+        f"{RS_SUSP}/spec.md": "# Spec\n\n**Státusz:** Kész\n",
+        f"{RS_SUSP}/analyze/analyze-report.md": "# Analízis\n\n**Státusz:** PASS\n",
+        f"{RS_SUSP}/suspended.md": "# Felfüggesztve\n",
+        f"{RS_BUG}/bugfix-01/bug-report.md": "# Hibajegy 01\n\n**Státusz:** Bedolgozva\n"
+                                             "**Felfüggesztett ciklus:** cycle-13-x · — · 06-implement\n"})
+    r = script(ctx, "phase-close.py", "--phase", "09", "--result", "pass", "--cycle", RS_BUG, cwd=root)
+    _rs_check(r, problems, "No-VCS", question=False)
+    return done(ctx, problems)
+
+
+def _pcl_cycle_end_novcs(phase):
+    def run(ctx):
+        """A `PR submission: n/a` (verziókezelő nélkül) ciklusvége: `/as-merge-deploy-test`, `exit 0`."""
+        problems = []
+        c = "specs/cycle-01-x"
+        root = project(ctx, conventions(vcs=False, pr="n/a"), vcs=False, cycle="cycle-01-x")
+        r = script(ctx, "phase-close.py", "--phase", phase, "--result", "pass", "--cycle", c, cwd=root)
+        expect(r, 0, f"/as-merge-deploy-test input: @{c}", problems=problems, label=f"{phase} n/a")
+        return done(ctx, problems)
+    return run
+
+
+def _pcl_cycle_end_invalid(ctx):
+    """Érvénytelen `PR submission` érték: továbbra is `exit 2`, a megengedett értékek közt az `n/a`."""
+    problems = []
+    root = project(ctx, conventions(pr="talán"), cycle="cycle-01-x")
+    r = script(ctx, "phase-close.py", "--phase", "08", "--result", "pass", "--cycle", "specs/cycle-01-x", cwd=root)
+    expect(r, 2, "PR submission", "`n/a`", problems=problems, label="érvénytelen")
+    return done(ctx, problems)
+
+
 def _phase_close_after_merge(ctx):
     """A `00` a commitja után közvetlenül beolvaszt: a záró farok a fázis commitját nevezi meg."""
     root = project(ctx, conventions(), branch="feature/project-setup", files={"specs/roadmap.md": "# R\n"})
@@ -4749,7 +5875,13 @@ for c in cases:
         agc.check_reverse_coverage_ids(text, f)
     elif c["check"] == "p4":
         agc.check_plan_coverage(text, set(c["known"]), set(c["referenced"]), f)
-    out.append([[r, p] for r, p, _ in f.items])
+    elif c["check"] == "deploy":
+        open("conventions.md", "w", encoding="utf-8").write(c["conv"])
+        for rel, body in c.get("files", {}).items():
+            open(rel, "w", encoding="utf-8").write(body)
+        agc.check_deploy_affected(text, "conventions.md", f)
+        agc.check_dev_deploy_validation(text, "conventions.md", ".", f, code_only=c.get("code_only", False))
+    out.append([[r, p] + ([m] if c.get("msg") else []) for r, p, m in f.items])
 print(json.dumps(out))
 """
 
@@ -4761,6 +5893,193 @@ def _ag_probe(ctx, cases):
         return r, json.loads(r.stdout)
     except ValueError:
         return r, None
+
+
+# ── DA1 a feltétel-táblából, DA4 — a dev deploy a validálásban ───────────────
+
+DA_SECS = ["environment_coords", "plan_deployment", "machine_run_table"]
+DA_FLDS = ["f_deploy_affected", "f_dev_deploy_validate", "f_dev_config"]
+DA_KF = ("\n## Konfiguráció\n\n| Paraméter | Honnan jön (default / fájl / env) | Lokális futás | Unit/integrációs teszt "
+         "| Konténer / compose | Dev deploy | Ha hiányzik | Hatás | Igazoló teszt |\n|---|---|---|---|---|---|---|---|---|\n"
+         "| `payment.timeout` | env `PAYMENT_TIMEOUT` | 5s | 5s | 5s | — | 5s | időkorlát | `test_timeout` |\n")
+DA_TABLE = ("\n## {machine_run_table}\n\n" + DT_HEAD.replace("{", "{{").replace("}", "}}")
+            + "| unit | gyors | — | `python3 -c pass` | — | junit | — | lokális | validate |\n")
+DA_DEVTEST = "| e2e-dev | nehéz | — | `python3 -c pass` | — | junit | — | remote (dev01) | dev-test |\n"
+
+
+def _da_plan(affected="igen — új környezeti változó (`PAYMENT_TIMEOUT`)", dev=None, devconf=None, paths="`src/app.py`",
+             devtest=True):
+    head = "## {environment_coords}\n\n### {plan_deployment}\n\n**{f_deploy_affected}:** " + affected + "\n"
+    if dev is not None:
+        head += "**{f_dev_deploy_validate}:** " + dev + "\n"
+    if devconf is not None:
+        head += "**{f_dev_config}:** " + devconf + "\n"
+    return (head + "\n### [P-01] A fizetés időkorlátja\n\n- " + paths + "\n" + DA_KF + DA_TABLE
+            + (DA_DEVTEST if devtest else ""))
+
+
+def _da_conv(rows="| `files` | `deploy/**` | a telepítő készlet |\n| `config` | `deploy-source` | x |\n",
+             devval="`yes`", route="`all`", pr="no", ready=True):
+    conv = conventions(pr=pr, devval=devval, route=route, dev="ready" if ready else "needed")
+    if ready:
+        conv = conv.replace("**Deploy állapota:** `ready`\n", DT_READY)
+    conv = conv.replace(COND_FILES_ROW + "| `config` | `deploy-source` | telepítéskor beadott paraméter |\n", rows)
+    return conv
+
+
+def _da_case(conv, plan, code_only=False, msg=False, files=None):
+    return {"check": "deploy", "conv": conv, "secs": DA_SECS, "flds": DA_FLDS, "plan": plan,
+            "code_only": code_only, "msg": msg, "files": files or {}}
+
+
+def _ag_deploy_conditions_files(ctx):
+    """A `DA1` a feltétel-tábla `files` soraiból: a `deploy/**` mintára eső tervezett fájl mellett a
+    `Telepítést érint: nem` `Must fix`, a lelet a mintát és a táblát nevezi (ugyanaz a jel, mint a
+    korábbi `Telepítési fájlok` mezőből); `files` sor nélkül (csak `config`) nincs lelet."""
+    no = "nem — csak kód"
+    conv_files = _da_conv(devval="`no — kézzel`", route="—")
+    conv_nofiles = _da_conv(rows="| `config` | `deploy-source` | x |\n", devval="`no — kézzel`", route="—")
+    plan_deploy = _da_plan(affected=no, paths="`deploy/values.yaml`")
+    cases = [_da_case(conv_files, plan_deploy, msg=True),
+             _da_case(conv_nofiles, plan_deploy)]
+    r, got = _ag_probe(ctx, cases)
+    problems = []
+    if r.returncode != 0 or got is None:
+        problems.append(f"rc={r.returncode} — {(r.stderr or '').strip()[-300:]}")
+        return done(ctx, problems)
+    da1 = [[x for x in g if x[0] == "DA1"] for g in got]
+    if len(da1[0]) != 1 or "deploy/values.yaml" not in da1[0][0][2] or "Telepítést érintő változások" not in da1[0][0][2]:
+        problems.append(f"files-jel: {da1[0]}")
+    if da1[1]:
+        problems.append(f"files sor nélkül nem lehet lelet: {da1[1]}")
+    return done(ctx, problems)
+
+
+def _ag_deploy_conditions_config_deploy_source(ctx):
+    """`config: deploy-source` (a sablon alapsora, a korábbi viselkedés): a KF1 `Dev deploy` cellája
+    telepítéskor beadott forrást nevez → `DA1` a `nem`-re, a lelet a feltételt nevezi; a sor nélkül
+    (csak `files`) ugyanez a terv nem jelez."""
+    no = "nem — csak kód"
+    kf_src = DA_KF.replace("| — | 5s | időkorlát", "| `values.yaml` env | 5s | időkorlát")
+    plan = _da_plan(affected=no).replace(DA_KF, kf_src)
+    src = _da_conv(rows="| `config` | `deploy-source` | x |\n", devval="`no — kézzel`", route="—")
+    files_only = _da_conv(rows="| `files` | `deploy/**` | x |\n", devval="`no — kézzel`", route="—")
+    r, got = _ag_probe(ctx, [_da_case(src, plan, msg=True), _da_case(files_only, plan)])
+    problems = []
+    if r.returncode != 0 or got is None:
+        return done(ctx, [f"rc={r.returncode} — {(r.stderr or '').strip()[-300:]}"])
+    da1 = [[x for x in g if x[0] == "DA1"] for g in got]
+    if len(da1[0]) != 1 or "config: deploy-source" not in da1[0][0][2]:
+        problems.append(f"deploy-source jel: {da1[0]}")
+    if da1[1]:
+        problems.append(f"deploy-source sor nélkül nem lehet lelet: {da1[1]}")
+    return done(ctx, problems)
+
+
+def _ag_deploy_conditions_config_env(ctx):
+    """`config: env`: a KF1 `Honnan jön` cellája környezeti változót nevez → `DA1` a `nem`-re;
+    `env` sor nélkül (csak `deploy-source`, a cella nem telepítéskori forrás) nincs jel;
+    `config: any` bármely KF1-sorra jelez."""
+    no = "nem — csak kód"
+    env = _da_conv(rows="| `config` | `env` | x |\n", devval="`no — kézzel`", route="—")
+    src = _da_conv(rows="| `config` | `deploy-source` | x |\n", devval="`no — kézzel`", route="—")
+    any_ = _da_conv(rows="| `config` | `any` | x |\n", devval="`no — kézzel`", route="—")
+    plan = _da_plan(affected=no)
+    r, got = _ag_probe(ctx, [_da_case(env, plan, msg=True), _da_case(src, plan), _da_case(any_, plan, msg=True)])
+    problems = []
+    if r.returncode != 0 or got is None:
+        return done(ctx, [f"rc={r.returncode} — {(r.stderr or '').strip()[-300:]}"])
+    da1 = [[x for x in g if x[0] == "DA1"] for g in got]
+    if len(da1[0]) != 1 or "config: env" not in da1[0][0][2]:
+        problems.append(f"env: {da1[0]}")
+    if da1[1]:
+        problems.append(f"deploy-source, env cella: {da1[1]}")
+    if len(da1[2]) != 1 or "config: any" not in da1[2][0][2]:
+        problems.append(f"any: {da1[2]}")
+    return done(ctx, problems)
+
+
+def _da4(got):
+    return sorted([x[0], x[1]] for x in got if x[0] == "DA4")
+
+
+def _ag_da4_missing_field(ctx):
+    """`DA4`: `yes` + `all` + `ready` deploy + `Telepítést érint: igen` mellett a terv mezője
+    hiányzik → `DA4` a `03`-ra; a `nem` is; indok nélküli `igen` is; a teljes terv zöld."""
+    conv = _da_conv(rows="| `config` | `env` | x |\n")
+    ok_conf = "`deploy/values-dev.yaml` — `payment.timeout`"
+    cases = [_da_case(conv, _da_plan(devconf=ok_conf)),
+             _da_case(conv, _da_plan(dev="nem — nem kell", devconf=ok_conf)),
+             _da_case(conv, _da_plan(dev="igen", devconf=ok_conf)),
+             _da_case(conv, _da_plan(dev="igen — `config: env` (`PAYMENT_TIMEOUT`)", devconf=ok_conf))]
+    r, got = _ag_probe(ctx, cases)
+    want = [[["DA4", "03"]], [["DA4", "03"]], [["DA4", "03"]], []]
+    if r.returncode != 0 or got is None or [_da4(g) for g in got] != want:
+        return done(ctx, [f"DA4 mező: rc={r.returncode} {got and [_da4(g) for g in got]} (várt {want}) — "
+                          f"{(r.stderr or '').strip()[-300:]}"])
+    return done(ctx, [])
+
+
+def _ag_da4_no_dev_test_row(ctx):
+    """`DA4` a teszt-félben: `dev-test` fázisú sor nélkül `03b`; a kód-fél (`code_only`) módjában
+    nem mér; a projekt-tábla öröklött `dev-test` sora is elég."""
+    conv = _da_conv(rows="| `config` | `env` | x |\n")
+    plan = _da_plan(dev="igen — `config: env`", devconf="`deploy/values-dev.yaml` — `payment.timeout`", devtest=False)
+    inherited = conv.replace("**Teszt-kategóriák:** unit\n\n", "**Teszt-kategóriák:** unit\n\n" + DT_HEAD
+                             + DA_DEVTEST + "\n")
+    r, got = _ag_probe(ctx, [_da_case(conv, plan), _da_case(conv, plan, code_only=True), _da_case(inherited, plan)])
+    want = [[["DA4", "03b"]], [], []]
+    if r.returncode != 0 or got is None or [_da4(g) for g in got] != want:
+        return done(ctx, [f"DA4 dev-test: rc={r.returncode} {got and [_da4(g) for g in got]} (várt {want}) — "
+                          f"{(r.stderr or '').strip()[-300:]}"])
+    return done(ctx, [])
+
+
+def _ag_da4_dev_config_coverage(ctx):
+    """`DA4` a `Dev-konfiguráció` mezőn: hiányzik → `03`; a kiváltó KF1-sor paramétere nincs a
+    listán → `03`; a hely a repó fájlja, és a kulcs nincs benne → `03`; a fájlban `PAYMENT_TIMEOUT`
+    env-alakban → zöld; ConfigMap-név (nem fájl) → csak a lista számít."""
+    conv = _da_conv(rows="| `config` | `env` | x |\n")
+    dev = "igen — `config: env`"
+    cases = [_da_case(conv, _da_plan(dev=dev)),
+             _da_case(conv, _da_plan(dev=dev, devconf="`deploy/values-dev.yaml` — `other.key`")),
+             _da_case(conv, _da_plan(dev=dev, devconf="`values-dev.yaml` — `payment.timeout`"),
+                      files={"values-dev.yaml": "other: 1\n"}),
+             _da_case(conv, _da_plan(dev=dev, devconf="`values-dev.yaml` — `payment.timeout`"),
+                      files={"values-dev.yaml": "env:\n  PAYMENT_TIMEOUT: 5s\n"}),
+             _da_case(conv, _da_plan(dev=dev, devconf="`payment-config` (ConfigMap) — `payment.timeout`"))]
+    r, got = _ag_probe(ctx, cases)
+    want = [[["DA4", "03"]], [["DA4", "03"]], [["DA4", "03"]], [], []]
+    if r.returncode != 0 or got is None or [_da4(g) for g in got] != want:
+        return done(ctx, [f"DA4 Dev-konfiguráció: rc={r.returncode} {got and [_da4(g) for g in got]} (várt {want}) — "
+                          f"{(r.stderr or '').strip()[-300:]}"])
+    return done(ctx, [])
+
+
+def _ag_da4_route_no_pr(ctx):
+    """`DA4` és az útvonal: `PR submission: yes` + `no-pr` → nem él; `yes` + `all` → él;
+    `PR submission: no` + `no-pr` → él; a projekt `no — <indok>` → nem él."""
+    plan = _da_plan(devconf="`deploy/values-dev.yaml` — `payment.timeout`")
+    rows = "| `config` | `env` | x |\n"
+    cases = [_da_case(_da_conv(rows=rows, route="`no-pr`", pr="yes"), plan),
+             _da_case(_da_conv(rows=rows, route="`all`", pr="yes"), plan),
+             _da_case(_da_conv(rows=rows, route="`no-pr`", pr="no"), plan),
+             _da_case(_da_conv(rows=rows, devval="`no — kézzel teszteljük`", route="—"), plan)]
+    r, got = _ag_probe(ctx, cases)
+    want = [[], [["DA4", "03"]], [["DA4", "03"]], []]
+    if r.returncode != 0 or got is None or [_da4(g) for g in got] != want:
+        return done(ctx, [f"DA4 útvonal: rc={r.returncode} {got and [_da4(g) for g in got]} (várt {want}) — "
+                          f"{(r.stderr or '').strip()[-300:]}"])
+    return done(ctx, [])
+
+
+def _ag_da4_deploy_not_ready(ctx):
+    """`DA4` nem `ready` deploy mellett nem él (a validálás kimondja a kihagyást)."""
+    conv = _da_conv(rows="| `config` | `env` | x |\n", ready=False)
+    r, got = _ag_probe(ctx, [_da_case(conv, _da_plan())])
+    if r.returncode != 0 or got is None or _da4(got[0]):
+        return done(ctx, [f"DA4 nem ready: rc={r.returncode} {got} — {(r.stderr or '').strip()[-300:]}"])
+    return done(ctx, [])
 
 
 HT_CONV = "# K\n\n- **{https}:** igen\n"
@@ -5077,6 +6396,18 @@ CASES = [
     ("validate-gate-check/revalidate", _vg_revalidate),
     ("validate-gate-check/no-fingerprint", _vg_no_fingerprint),
     ("run-tests/dev-test-attempts", _dtr_attempts),
+    ("run-tests/dev-deploy-pass", _dd_pass),
+    ("run-tests/dev-deploy-skip-reasons", _dd_skip_reasons),
+    ("run-tests/dev-deploy-fail-diag", _dd_fail_diag),
+    ("run-tests/dev-deploy-env-error", _dd_env_error),
+    ("run-tests/dev-deploy-rollback-on-stop", _dd_rollback_on_stop),
+    ("run-tests/dev-deploy-pr-validate-skip", _dd_pr_validate_skip),
+    ("validate-gate-check/diff-deploy-drift", _vg_diff_deploy_drift),
+    ("run-tests/quick-flow-deploy-conditions", _rt_quick_flow_deploy_conditions),
+    ("run-tests/dev-deploy-dev-test-folder", _dd_dev_test_folder),
+    ("run-tests/dev-deploy-attempt-block", _dd_attempt_block),
+    ("run-tests/deploy-failure-no-rollback", _dd_deploy_failure_no_rollback),
+    ("validate-gate-check/dev-deploy-expected", _vg_dev_deploy_expected),
     ("run-tests/dev-test-exit-codes", _dtr_exit_codes),
     ("run-tests/dev-test-skip-gate", _dtr_deploy_skip_gate),
     ("failed-validation/env-open", _fv_env_open),
@@ -5101,9 +6432,23 @@ CASES = [
     ("readers/phase-close-pr-submission", _phase_close_pr),
     ("phase-close/after-merge", _phase_close_after_merge),
     ("phase-close/09a-sdd-mode", _phase_close_09a_sdd),
+    ("phase-close/bugfix-resume-09", _pcl_resume_09),
+    ("phase-close/bugfix-resume-validated", _pcl_resume_validated),
+    ("phase-close/bugfix-resume-09b", _pcl_resume_09b),
+    ("phase-close/bugfix-resume-09a-centralized", _pcl_resume_09a_centralized),
+    ("phase-close/bugfix-resume-09a-isolated", _pcl_resume_09a_isolated),
+    ("phase-close/bugfix-resume-09a-ci", _pcl_resume_09a_ci),
+    ("phase-close/bugfix-resume-worktree", _pcl_resume_worktree),
+    ("phase-close/bugfix-resume-other-open", _pcl_resume_other_open),
+    ("phase-close/bugfix-no-suspended", _pcl_no_suspended),
+    ("phase-close/bugfix-resume-novcs", _pcl_resume_novcs),
+    ("phase-close/08-novcs", _pcl_cycle_end_novcs("08")),
+    ("phase-close/validate-quick-flow-novcs", _pcl_cycle_end_novcs("validate-quick-flow")),
+    ("phase-close/cycle-end-invalid-value", _pcl_cycle_end_invalid),
     ("phase-close/report-bug-not-a-bug", _phase_close_not_a_bug),
     ("readers/deploy-state-https", _deploy_state_https),
     ("readers/deploy-state-trial-contradiction", _deploy_state_contradiction),
+    ("readers/deploy-state-no-files-row", _deploy_state_no_files_row),
     ("readers/sandbox-needed", _sandbox_open("needed")),
     ("readers/sandbox-planned", _sandbox_open("planned")),
     ("readers/ci-skip-undecided", _ci_skip_undecided),
@@ -5187,10 +6532,20 @@ CASES = [
     ("analyze-gate-check/p4-deleted-task", _ag_p4_deleted_task),
     ("analyze-gate-check/analyzed-state-sha", _ag_analyzed_state_sha),
     ("analyze-gate-check/s3-code-only", _ag_s3_code_only),
+    ("analyze-gate-check/deploy-conditions-files", _ag_deploy_conditions_files),
+    ("analyze-gate-check/deploy-conditions-config-env", _ag_deploy_conditions_config_env),
+    ("analyze-gate-check/deploy-conditions-config-deploy-source", _ag_deploy_conditions_config_deploy_source),
+    ("analyze-gate-check/da4-missing-field", _ag_da4_missing_field),
+    ("analyze-gate-check/da4-no-dev-test-row", _ag_da4_no_dev_test_row),
+    ("analyze-gate-check/da4-dev-config-coverage", _ag_da4_dev_config_coverage),
+    ("analyze-gate-check/da4-route-no-pr", _ag_da4_route_no_pr),
+    ("analyze-gate-check/da4-deploy-not-ready", _ag_da4_deploy_not_ready),
     ("cycle-status/send-back", _cs_send_back),
     ("conventions-check/values", _cc_values),
     ("conventions-check/json", _cc_json),
     ("conventions-check/get", _cc_get),
+    ("conventions-check/deploy-conditions", _cc_deploy_conditions),
+    ("main-ahead-check/format-4", _mac_format_4),
     ("main-ahead-check/bad-value", _mac_bad_value),
     ("ci-run-review-merge/ce-pre-values", _ci_pre_values),
     ("ci-run-review-merge/no-merge", _ci_no_merge),
@@ -5201,6 +6556,41 @@ CASES = [
     ("cycle-open/planned-refs", _co_planned_refs),
     ("cycle-open/check-renumber", _co_check_renumber),
     ("cycle-open/drop-planned", _co_drop_planned),
+    ("cycle-ids/parse-sort", _cid_parse_sort),
+    ("cycle-ids/split", _cid_split),
+    ("cycle-open/bugfix-no-running", _co_bugfix_no_running),
+    ("cycle-open/bugfix-before-running", _co_bugfix_before_running),
+    ("cycle-open/bugfix-before-merged-sub", _co_bugfix_before_merged_sub),
+    ("cycle-open/bugfix-before-first", _co_bugfix_before_first),
+    ("cycle-open/bugfix-padding", _co_bugfix_padding),
+    ("cycle-open/bugfix-before-bugfix", _co_bugfix_before_bugfix),
+    ("cycle-open/list-open-subcycle", _co_list_open_subcycle),
+    ("cycle-open/bugfix-quick-flow-name", _co_bugfix_quick_flow_name),
+    ("cycle-open/check-roadmap-subcycle", _co_check_roadmap_subcycle),
+    ("cycle-open/abandon-subcycle", _co_abandon_subcycle),
+    ("cycle-open/branch-ref-format", _co_branch_ref_format),
+    ("main-ahead-check/suspension-subcycle", _mac_suspension_subcycle),
+    ("main-ahead-check/suspension-later-bugfix", _mac_suspension_later_bugfix),
+    ("roadmap-merge/subcycle-order", _rmerge_subcycle_order),
+    ("ci-run-skill/resolve-subcycle", _cis_resolve_subcycle),
+    ("version-bump/bugfix-tag", _vb_bugfix_tag),
+    ("cycle-status/subcycle-order-and-flow", _cs_subcycle_order_and_flow),
+    ("roadmap-close/subcycle-heading", _rcl_subcycle_heading),
+    ("run-tests/subcycle-folder", _sub_folder("run-tests")),
+    ("analyze-gate-check/subcycle-folder", _sub_folder("analyze-gate-check")),
+    ("tc8-gate-check/subcycle-folder", _sub_folder("tc8-gate-check")),
+    ("test-inventory-check/subcycle-folder", _sub_folder("test-inventory-check")),
+    ("pr-round/subcycle-folder", _sub_folder("pr-round")),
+    ("ds22-gate-check/subcycle-folder", _sub_folder("ds22-gate-check")),
+    ("cycle-status/subcycle-folder", _sub_folder("cycle-status")),
+    ("main-ahead-check/subcycle-folder", _sub_folder("main-ahead-check")),
+    ("cycle-open/subcycle-folder", _sub_folder("cycle-open")),
+    ("write-scope-check/subcycle-folder", _sub_folder("write-scope-check")),
+    ("sonar_common/subcycle-folder", _sub_folder("sonar_common")),
+    ("roadmap-close/subcycle-folder", _sub_folder("roadmap-close")),
+    ("phase-close/subcycle-folder", _sub_folder("phase-close")),
+    ("git-preflight/subcycle-folder", _sub_folder("git-preflight")),
+    ("phase-commit/subcycle-folder", _sub_folder("phase-commit")),
     ("cycle-open/roadmap-errors", _co_roadmap_errors),
     ("cycle-open/history-and-running", _co_history_and_running),
     ("cycle-open/abandon-planned", _co_abandon_planned),
@@ -5223,7 +6613,7 @@ from . import t0chain  # noqa: E402
 CASES += t0chain.CASES
 
 REQUIRED_SCRIPT_CASES = ("main-ahead-check", "git-preflight", "cycle-open", "phase-commit", "round-log",
-                         "small-change-check", "list-format-check", "conventions-check", "review-diff")
+                         "small-change-check", "list-format-check", "conventions-check", "review-diff", "cycle-ids")
 
 
 def cases():

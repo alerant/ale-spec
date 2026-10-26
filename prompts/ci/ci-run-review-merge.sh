@@ -252,7 +252,7 @@ remote_head() {
 }
 
 cycle_prefix() {
-  basename "$CYCLE" | sed -n 's/^\(cycle-[0-9][0-9]*\).*/\1/p'
+  basename "$CYCLE" | sed -n 's/^\(cycle-[0-9][0-9]*\(\.[0-9][0-9]*\)\{0,1\}\).*/\1/p'
 }
 
 ci_git() {

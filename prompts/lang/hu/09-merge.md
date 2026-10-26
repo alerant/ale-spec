@@ -17,7 +17,7 @@ _A dev-teszt kihagyásának ágán — ez a kérdés mindig elhangzik:_
 <!-- ANCHOR:zaro-uzenet -->
 > *"A validálás és a kódreview a 07-ben sikeres volt, a doc-sync kapu zöld, és a ciklust lezártam a `conventions.md` Merge stratégiája szerint (`<lokális beolvasztás: squash | merge commit | rebase — a Merge típusa szerint` / `PR létrehozva>`). A ciklus sikeresen lezárult, és a `<X.Y.Z>` verziót állította elő (`VERSION`). A fő ág-ellenőrzés (`pr-round.py fresh`): `<a kimenet OK-sora>`. `<a dev-teszt kihagyásának ágán: „A dev-tesztet környezeti hiba miatt kihagytuk (<az ok>; test-report/dev-test/failed-validation-NN.md): a ciklus dev-teszt nélkül olvadt be.”>`"*
 
-Utána a `phase-close.py` kimenete, **szó szerint** — a következő lépést a script a roadmapból választja (van-e következő, még nyitott ciklus):
+Utána a `phase-close.py` kimenete, **szó szerint** — a következő lépést a script a roadmapból választja (van-e következő, még nyitott ciklus; hibajavító ciklusnál, ha egy felfüggesztett ciklus vár rá, annak a folytatását). Ha a kimenet utolsó sora a visszaváltás kérdése, várd meg a választ — ez az egyetlen kivétel a „szó szerint, utána semmi” alól:
 
 ```bash
 python3 <platform-scripts-mappa>/phase-close.py --phase 09 --result pass --cycle specs/cycle-NN-<cycle-name>
@@ -30,6 +30,16 @@ _Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben — a par
 > ```
 > <van következő ciklus: /as-write-spec input: @specs/roadmap.md, ciklus: cycle-NN-<cycle-name> | nincs: /as-add-cycles>
 > ```
+
+_Hibajavító ciklusnál, ha a `bugfix-01/bug-report.md` `Felfüggesztett ciklus` mezője egy ciklust nevez meg, és az még felfüggesztve áll, a parancs helyett a folytatása:_
+> `Commit: <azonosító> — <üzenet>`
+> *<doc-link:`/as-synchronize-cycle`|skills-and-agents#as-synchronize-cycle>*
+> ⚠ *A hibajavító ciklus kész — a felfüggesztett ciklus most folytatható: `<cycle-NN-név>`, ág `<ág>`; ott állt meg: <az első le nem zárt fázisa>.*
+> *Előtte futtass egy `/clear` parancsot a kontextus kiürítéséhez:*
+> ```
+> /as-synchronize-cycle input: @specs/<cycle-NN-név>
+> ```
+> *Visszaváltsak most a `<ág>` ágra?*
 
 <!-- ANCHOR:pr-kotelezo -->
 > *"A `conventions.md` `## Review and merge` szekciója szerint ebben a projektben **PR feladás van** (`PR submission: yes`). Az `/as-merge-deploy-test` csak PR nélküli üzemmódban használható — PR mellett a ciklusvég két külön lépés:*
@@ -53,7 +63,7 @@ _Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben — a par
 > ```"
 
 <!-- ANCHOR:deploy-megerosites -->
-> *"A ciklus a `<X.Y.Z>` verzióval (`<commit>`) készen áll a teszt-környezetre. **Mit:** a `feature/cycle-NN-<cycle-name>` ág csúcsa, `<csomag / image>:<X.Y.Z>`. **Hova:** `<cél-környezet>`. **Parancs:** `<a build és deploy parancs szó szerint>`. **Ha a dev-teszt bukik:** a `<visszaállító parancs>` az előző verzióra állítja a környezetet, a léptetés visszaáll, a `main` érintetlen marad. Telepíthetem?"*
+> *"A ciklus a `<X.Y.Z>` verzióval (`<commit>`) készen áll a teszt-környezetre. **Mit:** a `feature/cycle-NN-<cycle-name>` ág csúcsa, `<csomag / image>:<X.Y.Z>`. **Hova:** `<cél-környezet>`. **Parancs:** `<a build és deploy parancs szó szerint>`. **Ha a dev-teszt bukik:** a diagnosztika után a javító hurok indul, emberi beavatkozás nélkül — a javított kódot a hurok körei a léptetett verzióval **újra telepítik** és dev-tesztelik, külön kérdés nélkül (ez a jóváhagyás a hurok köreire is szól); a `<visszaállító parancs>` csak a hurok megállásakor fut, a léptetés ilyenkor visszaáll, a `main` érintetlen marad. Telepíthetem?"*
 >
 > *Választás: **telepítés** · **nem** (megállás, a `main` érintetlen) · **a deploy kimarad, a dev-teszt a futó példányon fut** (futó verzió: `<a lekérdezés eredménye>`). `<Ha a terv <field:f_self_deploys> mezője igen: „A terv szerint a ciklus maga telepít: <a mező szövege> — ezért a kihagyást ajánlom.”>` `<Csak ha a failed-validation.py env-open exit 0: · **a dev-teszt kimarad, a ciklus dev-teszt nélkül olvad be** (kötelező okkal — a legutóbbi dev-teszt környezeti hiba miatt bukott: `failed-validation-NN.md`, kiváltó ok: <a Kiváltó ok sora>; az ajánlás a környezet javítása és a telepítés)>`*
 
@@ -138,7 +148,7 @@ _Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben:_
 <!-- ANCHOR:zaro-uzenet-create-pr -->
 > *"A PR megnyitva: `<PR link>`. A ciklus ága felküldve, a `cycle-status.md` frissítve. A ciklus még nyitott: a PR köre zárja — a fő branch behozása, a validálás a `test-report/pr-validate/` mappába, és a beolvasztás. Izolált SDD-ben ezt az `as-merge` végzi. Központosított SDD-ben a CI/CD indítja automatikusan a PR megnyitására, a beolvasztás nélkül: a zöld pipa után a PR-t te (vagy a PR elfogadója) olvasztod be a szolgáltatónál."*
 
-Utána a `phase-close.py` kimenete, **szó szerint**:
+Utána a `phase-close.py` kimenete, **szó szerint**. Ha az utolsó sora a visszaváltás kérdése (központosított úton egy felfüggesztett ciklus vár), várd meg a választ — ez az egyetlen kivétel a „szó szerint, utána semmi” alól:
 
 ```bash
 python3 <platform-scripts-mappa>/phase-close.py --phase 09a --result pass --cycle specs/cycle-NN-<cycle-name>
@@ -159,10 +169,21 @@ _Központosított SDD (`SDD mode: centralized`) — `/clear` és parancs nélkü
 > *<doc-link:a PR köre a központi CI-ben|centralized-ci>*
 > <ui:pc_09a_centralized>
 
+_Hibajavító ciklusnál, ha a `bugfix-01/bug-report.md` `Felfüggesztett ciklus` mezője egy ciklust nevez meg, és az még felfüggesztve áll, a parancs helyett a folytatása:_
+> `Commit: <azonosító> — <üzenet>`
+> *<doc-link:`/as-synchronize-cycle`|skills-and-agents#as-synchronize-cycle>*
+> ⚠ *A hibajavító ciklus kész — a felfüggesztett ciklus most folytatható: `<cycle-NN-név>`, ág `<ág>`; ott állt meg: <az első le nem zárt fázisa>.*
+> <ui:pc_resume_09a_centralized>
+> *Előtte futtass egy `/clear` parancsot a kontextus kiürítéséhez:*
+> ```
+> /as-synchronize-cycle input: @specs/<cycle-NN-név>
+> ```
+> *Visszaváltsak most a `<ág>` ágra?*
+
 <!-- ANCHOR:zaro-uzenet-merge -->
 > *"A PR körének validálása zöld volt (vagy kimondottan kihagyva, mert a helyi validálás ugyanerre a kódra szólt), a bizonyítéka a `test-report/pr-validate/` mappában, és a ciklus beolvadt a fő branch-be — a ciklus lezárult, és a `<X.Y.Z>` verziót állította elő (`VERSION`)."*
 
-Utána a `phase-close.py` kimenete, **szó szerint** — a következő lépést a script a roadmapból választja:
+Utána a `phase-close.py` kimenete, **szó szerint** — a következő lépést a script a roadmapból választja (hibajavító ciklusnál, ha egy felfüggesztett ciklus vár rá, annak a folytatását). Ha a kimenet utolsó sora a visszaváltás kérdése, várd meg a választ — ez az egyetlen kivétel a „szó szerint, utána semmi” alól:
 
 ```bash
 python3 <platform-scripts-mappa>/phase-close.py --phase 09b --result pass --cycle specs/cycle-NN-<cycle-name>
@@ -175,3 +196,13 @@ _Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben — a par
 > ```
 > <van következő ciklus: /as-write-spec input: @specs/roadmap.md, ciklus: cycle-NN-<cycle-name> | nincs: /as-add-cycles>
 > ```
+
+_Hibajavító ciklusnál, ha a `bugfix-01/bug-report.md` `Felfüggesztett ciklus` mezője egy ciklust nevez meg, és az még felfüggesztve áll, a parancs helyett a folytatása:_
+> `Commit: <azonosító> — <üzenet>`
+> *<doc-link:`/as-synchronize-cycle`|skills-and-agents#as-synchronize-cycle>*
+> ⚠ *A hibajavító ciklus kész — a felfüggesztett ciklus most folytatható: `<cycle-NN-név>`, ág `<ág>`; ott állt meg: <az első le nem zárt fázisa>.*
+> *Előtte futtass egy `/clear` parancsot a kontextus kiürítéséhez:*
+> ```
+> /as-synchronize-cycle input: @specs/<cycle-NN-név>
+> ```
+> *Visszaváltsak most a `<ág>` ágra?*

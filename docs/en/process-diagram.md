@@ -127,12 +127,14 @@ flowchart TD
     P07_Run -. "failed test / Sonar / DoD<br/>(the review does not even run)" .-> DocReport
     P07_Review --> DocReport
     P07_Review -- "full round, the cycle affects deployment" --> P07_Sandbox["trial deploy: .alespec-hooks/sandbox.sh<br/>down → up → smoke → (diag on a failure) → down<br/>into a trial target — it does not touch the running dev instance"]:::dev
-    P07_Sandbox --> DocReport
+    P07_Sandbox --> P07_DevDeploy["dev deploy, if the project asks for it: run-tests.py --dev-deploy<br/>deploy → health check → dev test on the shared dev environment<br/>(one confirmation at the start of the run; rollback only at a stop)"]:::dev
+    P07_DevDeploy --> DocReport
+    P07_DevDeploy -. "exit 4: environment error → stop + rollback" .-> P07_Stop
     P07_Sandbox -. "exit 4: environment error → stop<br/>(not counted, no fixing agent)" .-> P07_Stop
     DocReport --> P07_Check
 
     %% The validate self-healing loop (07) — tests AND review in one loop
-    P07_Check -- "FAIL: test / Sonar / DoD / trial deploy" --> P07_Fixer["as-implement-fixer subagent<br/>(06 fix mode, [validate-loop])<br/>work list: round-NN/validate-task.md"]:::dev
+    P07_Check -- "FAIL: test / Sonar / DoD / trial deploy / dev deploy" --> P07_Fixer["as-implement-fixer subagent<br/>(06 fix mode, [validate-loop])<br/>work list: round-NN/validate-task.md"]:::dev
     P07_Check -- "FAIL: Must Fix finding (MF-NN)" --> P07_RFixer["as-review-fixer subagent<br/>(06 fix mode, [validate-loop])<br/>work list: round-NN/validate-task.md"]:::dev
     P07_Fixer -- "fix done → light round,<br/>then a full confirming round" --> P07
     P07_RFixer -- "fix done → light round,<br/>then a full confirming round + re-review" --> P07
@@ -163,9 +165,9 @@ flowchart TD
     P09_DocCheck -. "Yes → doc-sync again before the merge (DS23.2)" .-> P08
     P09_DocCheck -- "No → according to `## Review and merge` in conventions.md" --> Merge["09 — Merge and deploy test (no PR)<br/>check main (moved → synchronise + 07) + bump → confirmation (deploy · no · the deploy is skipped)<br/>→ deploy + dev-test (if the deploy is ready)<br/>→ closing the roadmap on the cycle branch → merge (RD8) — no pre-merge test round"]
     P09_DocCheck -- "PR submission: yes" --> MergePR["09a create-pr → 09b merge<br/>bring in main + bump → as-validate into pr-validate/<br/>(the trial deploy through the same project hook, in the CI too)<br/>→ the provider decides on mergeability → merge<br/>(on the central path the CI goes up to the green check, the merge is up to a human)"]
-    Merge -. "dev-test fails → diagnostics (diagnostics.log) → rollback" .-> P09_Loop["fix loop: as-validate into dev-test/<br/>(a full round with a trial deploy, of the bumped version;<br/>shared counter)"]:::dev
-    P09_Loop -- "green → deploy + dev-test again" --> Merge
-    P09_Loop -. "exhausted / cannot be fixed → bump restored,<br/>failed-validation-NN.md (dev-test/)" .-> P07_Stop
+    Merge -. "dev-test fails → diagnostics (diagnostics.log), without a rollback" .-> P09_Loop["self-healing loop, without intervention: as-validate into dev-test/<br/>(a full round with Sonar, code review, a trial deploy and<br/>a dev deploy of the bumped version; shared counter)"]:::dev
+    P09_Loop -- "green → report gate, without a further deploy and question" --> Merge
+    P09_Loop -. "exhausted / cannot be fixed → rollback, bump restored,<br/>failed-validation-NN.md (dev-test/)" .-> P07_Stop
     Merge -. "environment error (prerequisite, unreachable target) → no loop,<br/>bump restored, failed-validation-NN.md (dev-test/)" .-> P07_Stop
     Merge -. "after an environment error, on a re-run of 09 (with a reason)" .-> P09_Skip["skipping the dev test<br/>→ merge confirmation “without a dev test”"]
     P09_Skip --> End

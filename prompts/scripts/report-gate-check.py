@@ -504,6 +504,32 @@ def check_sandbox_evidence(report_dir):
     return problems
 
 
+def check_dev_deploy_evidence(report_dir):
+    """A kör dev deployjának bizonyítéka: ha a `results.json` `dev-deploy` sora lefutott
+    (`PASS` / `FAIL` / `ENV`), a kör mappájában ott a `dev-deploy/dev-deploy.md` és a deploy
+    kimenete (`dev-deploy/deploy.log`, a bukott előfeltétel-ellenőrzésnél a `precheck.log`). A
+    kimondott kimaradás (`NOT_RUN`) okkal áll a sorban."""
+    import json
+    problems = []
+    try:
+        entries = json.loads((report_dir / "results.json").read_text(encoding="utf-8")).get("results", [])
+    except (OSError, ValueError):
+        return problems
+    for e in entries:
+        if (e.get("kategoria") or "").lower() != "dev-deploy":
+            continue
+        status = e.get("status")
+        out = report_dir / "dev-deploy"
+        if status in ("PASS", "FAIL", "ENV"):
+            if not (out / "dev-deploy.md").is_file():
+                problems.append(("dev-deploy", "run-tests.py --dev-deploy", "dev-deploy/dev-deploy.md"))
+            if not ((out / "deploy.log").is_file() or (out / "precheck.log").is_file()):
+                problems.append(("dev-deploy", "run-tests.py --dev-deploy", "dev-deploy/deploy.log"))
+        if status == "NOT_RUN" and not e.get("kimaradas"):
+            problems.append(("dev-deploy", "—", ui("rg_c124")))
+    return problems
+
+
 def check_deploy_skip(report_dir):
     """A `dev-test` mappa kihagyott deployja (a `09` 3/a harmadik választása, a
     `run-tests.py --deploy-skip` sora a `dev-test-report.md` legutolsó kísérlet-blokkjában): a
@@ -730,7 +756,7 @@ def main():
         if not ok:
             failures.append((kategoria, eszkoz, artefakt))
 
-    for item in check_sandbox_evidence(report_dir):
+    for item in check_sandbox_evidence(report_dir) + check_dev_deploy_evidence(report_dir):
         print(ui("rg_missing", v1=item[0], v2=item[1], v3=item[2]))
         failures.append(item)
     _skipped, skip_fail = check_deploy_skip(report_dir)

@@ -458,7 +458,7 @@ Akkor, ha az **aktuális ciklus** roadmap-blokkja hiányzik vagy hibás (a `spec
 Hívás: `/as-add-cycles elvetés: NN` (angolul `abandon: NN`). Egy el nem készült — a fő ágba be nem olvasztott — ciklust vet el: a roadmap-bejegyzése **szám nélkül**, `DELETED` jelöléssel a roadmap végi `## <sec:roadmap_deleted>` szakaszba kerül (a dátummal, az okkal és a korábbi ág nevével), a száma felszabadul (a mögötte álló tervezett tételek előre zárnak; ha mögötte már elkezdett ciklus áll, a szám történeti lyuk marad), a helyi ága törlődik. Kész ciklust nem vet el.
 
 1. **A fő ágon állva.** A `## <sec:cv_git_conventions>` fő ágára váltasz (`git switch <fő ág>`); ha a munkafa nem tiszta, megállsz, és megmondod, mi van benne.
-2. **Azonosítás.** A ciklus a `python3 <platform-scripts-mappa>/cycle-open.py --list-open --json` ágai és a `specs/roadmap.md` `## Cycle NN` címsora közül: a szám, a cím, az ág.
+2. **Azonosítás.** A ciklus a `python3 <platform-scripts-mappa>/cycle-open.py --list-open --json` ágai és a `specs/roadmap.md` `## Cycle NN` címsora közül: a szám (egy futó ciklus elé szúrt hibajavító ciklusnál alsorszámmal: `12.1`), a cím, az ág.
 3. **Megerősítés, egy kérdésben** — csak kifejezett jóváhagyás után folytatod:
 <!-- INCLUDE:lang/01-add-cycles.md#D-mod-megerosites -->
 4. **Az elvetés** (a script, nem te írod át a roadmapot):

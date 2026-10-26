@@ -459,7 +459,7 @@ When the **current cycle's** roadmap block is missing or incorrect (`specs/roadm
 Call: `/as-add-cycles abandon: NN` (in Hungarian `elvetés: NN`). It abandons an unfinished cycle — one not merged into the main branch: its roadmap entry goes **without a number**, marked `DELETED`, into the `## <sec:roadmap_deleted>` section at the end of the roadmap (with the date, the reason and the name of the former branch), its number is freed (the planned items behind it close up; if a started cycle already stands behind it, the number stays a historical gap), its local branch is deleted. It does not abandon a finished cycle.
 
 1. **Standing on the main branch.** Switch to the main branch of `## <sec:cv_git_conventions>` (`git switch <main branch>`); if the working tree is not clean, stop, and say what is in it.
-2. **Identification.** The cycle from the branches of `python3 <platform-scripts-mappa>/cycle-open.py --list-open --json` and the `## Cycle NN` headings of `specs/roadmap.md`: the number, the title, the branch.
+2. **Identification.** The cycle from the branches of `python3 <platform-scripts-mappa>/cycle-open.py --list-open --json` and the `## Cycle NN` headings of `specs/roadmap.md`: the number (for a bugfix cycle inserted before a running cycle with a sub-number: `12.1`), the title, the branch.
 3. **Confirmation, in one question** — you continue only after an explicit approval:
 <!-- INCLUDE:lang/01-add-cycles.md#D-mod-megerosites -->
 4. **The abandonment** (the script rewrites the roadmap, not you):

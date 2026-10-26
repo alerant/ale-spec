@@ -250,9 +250,9 @@ _The items are grouped **per category** (following the category dictionary of `c
 
    _If the script cannot run, the tail by hand, in the same order:_
    > `Commit: <identifier> — <message>`
-   > <according to the `PR submission` field: `no` → <doc-link:`/as-merge-deploy-test`|skills-and-agents#as-merge-deploy-test> · `yes` → <doc-link:`/as-create-pr`|skills-and-agents#as-create-pr>>
+   > <according to the `PR submission` field: `no` and `n/a` (without version control) → <doc-link:`/as-merge-deploy-test`|skills-and-agents#as-merge-deploy-test> · `yes` → <doc-link:`/as-create-pr`|skills-and-agents#as-create-pr>>
    > *Before starting the new phase, be sure to run a `/clear` command to empty the context, then use this command:*
    > ```
    > <ONE command according to the `PR submission` field of the `## Review and merge` section of `conventions.md`:>
-   > <no: /as-merge-deploy-test input: @specs/cycle-NN-<cycle-name> | yes: /as-create-pr input: @specs/cycle-NN-<cycle-name>>
+   > <no, n/a: /as-merge-deploy-test input: @specs/cycle-NN-<cycle-name> | yes: /as-create-pr input: @specs/cycle-NN-<cycle-name>>
    > ```

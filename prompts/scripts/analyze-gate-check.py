@@ -101,10 +101,11 @@ Mit ellenőriz:
                                        elsőt, a bizonyíték eltűnik
   PH1 futtatási fázis                  — a gépi tábla `Fázis` oszlopának értékei
                                        érvényesek, és marad kategória a 07-re
-  DA1 telepítést érint               — a két gépi jel (a `[P-…]` fájljai a
-                                       `conventions.md` `Telepítési fájlok`
-                                       mintáira esnek; a KF1 telepítéskor
-                                       beadott forrású sora) ↔ a terv
+  DA1 telepítést érint               — a `conventions.md` `Telepítést érintő
+                                       változások` táblájának jelei (a `[P-…]`
+                                       fájljai egy `files` mintára esnek; a KF1
+                                       egy sora egy `config` feltételt — `any`
+                                       · `env` · `deploy-source` — kivált) ↔ a terv
                                        `Telepítést érint` mezője: jel mellett
                                        a hiánya vagy a `nem` Must fix; minden
                                        módban, ha a projekt a telepítést
@@ -124,6 +125,14 @@ Mit ellenőriz:
                                        mező (fájl + a lefedett paraméterek),
                                        benne a KF1 minden telepítéskori sora;
                                        a kereshető kulcs a fájlban is
+  DA4 dev deploy a validálásban      — `Telepítést érint: igen`, a projekt
+                                       `Dev deploy a validálásban: yes`, illő
+                                       útvonal és `ready` deploy mellett a terv
+                                       `Dev deploy a validálásban: igen` mezője,
+                                       a `Dev-konfiguráció` (a feltételt kiváltó
+                                       KF1-sorokkal; fájlnál a kulcsok a fájlban
+                                       is) — minden módban; a teszt-félben
+                                       legalább egy `dev-test` fázisú sor
   KF2 a kulcs hatása                 — a KF1 `Hatás` és `Igazoló teszt` oszlopa
                                        (üres cella, nem létező teszt, kapcsolónál
                                        mindkét érték); régi tábla: jóváhagyott
@@ -1385,6 +1394,48 @@ def kf_deploy_source_rows(plan_text):
     return out
 
 
+ENV_NAME_RE = re.compile(r"\b[A-Z][A-Z0-9]*_[A-Z0-9_]+\b")
+_KF_SOURCE_HEADER_WORDS = ("honnan", "where it comes from", "where from")
+
+
+def kf_env_rows(plan_text):
+    """A KF1 tábla sorai, amelyek `Honnan jön` cellája környezeti változót nevez (az `env` szó
+    vagy egy csupa nagybetűs, `_`-os név): [(paraméter, cella)]."""
+    header, rows = config_lifecycle_table(plan_text)
+    col = next((i for i, h in enumerate(header) if any(w in h.lower() for w in _KF_SOURCE_HEADER_WORDS)), None)
+    if col is None:
+        return []
+    out = []
+    for cells in rows:
+        if col >= len(cells):
+            continue
+        cell = cells[col]
+        if re.search(r"(?<![\w])env(?![\w])", cell, re.IGNORECASE) or ENV_NAME_RE.search(cell.replace("`", "")):
+            out.append((cells[0].replace("`", "") or ui("ag_c031"), cell))
+    return out
+
+
+def config_condition_rows(plan_text, kinds):
+    """A `conventions.md` `config` feltételei (`any` · `env` · `deploy-source`) szerint a
+    telepítést érintő KF1-sorok: [(paraméter, cella, feltétel)] — paraméterenként az első
+    kiváltó feltétellel."""
+    out, seen = [], set()
+    sources = []
+    if "deploy-source" in kinds:
+        sources.append(("deploy-source", kf_deploy_source_rows(plan_text)))
+    if "env" in kinds:
+        sources.append(("env", kf_env_rows(plan_text)))
+    if "any" in kinds:
+        _header, rows = config_lifecycle_table(plan_text)
+        sources.append(("any", [(c[0].replace("`", "") or ui("ag_c031"), c[1] if len(c) > 1 else "") for c in rows]))
+    for kind, rows in sources:
+        for param, cell in rows:
+            if param.lower() not in seen:
+                seen.add(param.lower())
+                out.append((param, cell, kind))
+    return out
+
+
 def _deploy_conventions(conventions_path):
     try:
         from doc_parsers import deploy_state
@@ -1394,14 +1445,16 @@ def _deploy_conventions(conventions_path):
 
 
 def deploy_signals(plan_text, conventions_path):
-    """A telepítést érintés két gépi jele: (1) a `[P-…]` szakaszok fájljai közül a
-    `Telepítési fájlok` mintáira illeszkedők; (2) a KF1 telepítéskor beadott forrású
-    sorai. → (fájl-találatok, KF1-sorok, a deploy-szakasz olvasata vagy None)."""
+    """A telepítést érintés gépi jelei a `conventions.md` `## Telepítést érintő változások`
+    táblájából: (1) a `[P-…]` szakaszok fájljai közül a `files` mintákra illeszkedők; (2) a KF1
+    sorai, amelyek egy `config` feltételt (`any` · `env` · `deploy-source`) kiváltanak.
+    → (fájl-találatok, [(paraméter, cella, feltétel)], a deploy-szakasz olvasata vagy None)."""
     from doc_parsers import deploy_affected_by_paths, planned_change_paths
     info = _deploy_conventions(conventions_path)
     globs = info["deploy_files"] if info else []
+    kinds = info["conditions"]["config"] if info else []
     files = deploy_affected_by_paths(planned_change_paths(plan_text), globs)
-    return files, kf_deploy_source_rows(plan_text), info
+    return files, config_condition_rows(plan_text, kinds), info
 
 
 def _deploy_gate_active(info):
@@ -1413,7 +1466,7 @@ def _deploy_gate_active(info):
 
 
 def check_deploy_affected(plan_text, conventions_path, f):
-    """DA1 — a telepítést érintő ciklus felismerése: ha a két gépi jel bármelyike áll,
+    """DA1 — a telepítést érintő ciklus felismerése: ha a feltétel-tábla bármely jele áll,
     a terv `Telepítést érint` mezője `igen` (hiánya vagy a `nem` Must fix, a jellel és a
     sorral). Mező `igen`, jel nélkül: elfogadott (az ember többet láthat, mint a minta)."""
     from doc_parsers import deploy_affected_field
@@ -1436,9 +1489,10 @@ def check_deploy_affected(plan_text, conventions_path, f):
         return
     signals = []
     if files:
-        signals.append(ui("ag_c023", v1=", ".join(f"`{x}`" for x in files[:6]), v2=fld('f_deploy_files')))
+        signals.append(ui("ag_c023", v1=", ".join(f"`{x}`" for x in files[:6]), v2=sec('cv_deploy_conditions')))
     if kf_rows:
-        signals.append(ui("ag_c024", v1=", ".join(f"`{p}` („{c.replace('`', '')}”)" for p, c in kf_rows[:6])))
+        signals.append(ui("ag_c024", v1=", ".join(f"`{p}` („{c.replace('`', '')}”, `config: {k}`)"
+                                                for p, c, k in kf_rows[:6])))
     state = ui("ag_c000") if field["value"] is None else ui("ag_w_no", v1=field['line'])
     f.add("DA1", "03", ui("ag_deploy_field_missing", v1='; '.join(signals), name=name, state=state, v2=where[0].upper() + where[1:]))
 
@@ -1525,6 +1579,75 @@ def check_smoke_config(plan_text, conventions_path, repo_root, f):
             if absent:
                 f.add("DA3", "03b", ui("ag_smoke_param_not_in_file", v1=field['file'], name=name)
                       + ", ".join(f"`{p}`" for p in absent))
+
+
+def check_dev_deploy_validation(plan_text, conventions_path, repo_root, f, code_only=False):
+    """DA4 — a dev deploy a validálásban: ha a ciklus a telepítést érinti (`Telepítést érint:
+    igen`), a projekt `Dev deploy a validálásban: yes`, az útvonala illik a `PR submission`
+    értékére, és a `Deploy állapota` `ready`, a terv (1) kimondja: `Dev deploy a validálásban:
+    igen — <mely feltétel>`; (2) megnevezi a dev-környezet értékeinek helyét (`Dev-konfiguráció`),
+    a KF1 minden, egy `config` feltételt kiváltó sorával (ahol a hely a repó fájlja, a kereshető
+    kulcs a fájlban is); (3) a teszt-félben a gépi táblában (vagy a projekt-táblában) legalább
+    egy `dev-test` fázisú sor áll. Nem `ready` deploy mellett a szabály nem él (a validálás
+    kimondja a kihagyást)."""
+    from doc_parsers import (deploy_affected_field, dev_config_field, dev_deploy_route_fits,
+                             parse_matrix, plan_dev_deploy_field, pr_submission)
+    info = _deploy_conventions(conventions_path)
+    if not info or info["state"] != "ready":
+        return
+    cond = info["conditions"]
+    if cond["dev_deploy"] != "yes" or not dev_deploy_route_fits(cond["route"], pr_submission(conventions_path)):
+        return
+    if deploy_affected_field(plan_text)["value"] != "yes":
+        return
+    name = fld("f_dev_deploy_validate")
+    where = ui("ag_w_subsection", v1=sec('environment_coords'), v2=sec('plan_deployment'))
+    field = plan_dev_deploy_field(plan_text)
+    if field["value"] != "yes":
+        state = ui("ag_c000") if field["value"] is None else ui("ag_w_no", v1=field['line'])
+        f.add("DA4", "03", ui("ag_da4_field", v1=name, route=cond["route"], name=name, state=state,
+                              v2=where[0].upper() + where[1:]))
+    elif not field["reason"]:
+        f.add("DA4", "03", ui("ag_da4_no_reason", v1=field['line'], name=name))
+    rows = config_condition_rows(plan_text, cond["config"])
+    dc_name = fld("f_dev_config")
+    dc = dev_config_field(plan_text)
+    if dc is None or not dc["file"]:
+        f.add("DA4", "03", ui("ag_da4_no_dev_config", v1=name, name=dc_name)
+              + (ui("ag_da4_rows") + ", ".join(f"`{p}`" for p, _c, _k in rows) + ")" if rows else ""))
+    else:
+        listed = {p.strip().lower() for p in dc["params"]}
+        missing = [p for p, _c, _k in rows if p.strip().lower() not in listed]
+        if missing:
+            f.add("DA4", "03", ui("ag_da4_param_missing", v1=dc['line'], name=dc_name,
+                                  params=", ".join(f"`{p}`" for p in missing)))
+        path = Path(repo_root) / dc["file"]
+        if path.is_file():
+            try:
+                body = path.read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                body = None
+            if body is not None:
+                absent = [p for p, _c, _k in rows
+                          if p not in missing and _key_searchable(p) and not _key_in_text(p, body)]
+                if absent:
+                    f.add("DA4", "03", ui("ag_da4_param_not_in_file", v1=dc['file'], name=dc_name,
+                                          params=", ".join(f"`{p}`" for p in absent)))
+    if code_only:
+        return
+    for row in parse_matrix(plan_text, sec("machine_run_table")):
+        phases, ok, _legacy = _phase_set(row.get("fazis") or "")
+        if ok and "dev-test" in phases:
+            return
+    try:
+        conv_text = Path(conventions_path).read_text(encoding="utf-8")
+    except (OSError, TypeError):
+        conv_text = ""
+    for row in parse_matrix(conv_text, sec("cv_test_execution")):
+        phases, ok, _legacy = _phase_set(row.get("fazis") or "")
+        if ok and "dev-test" in phases:
+            return
+    f.add("DA4", "03b", ui("ag_da4_no_dev_test_row", v1=name, v2=sec('machine_run_table'), v3=st('phase_dev_test')))
 
 
 def _key_searchable(key):
@@ -3588,8 +3711,10 @@ LARGE_CHANGE_RATIO = 0.5
 
 
 def _cycle_tag(cycle):
-    m = re.match(r"(cycle-\d+)", cycle.resolve().name)
-    return m.group(1) if m else None
+    """A ciklus commit-jelölője (`cycle-12`, `cycle-12.1`) a mappanévből (`cycle_ids`)."""
+    from cycle_ids import ident, parse
+    cid = parse(cycle.resolve().name)
+    return ident(cid) if cid else None
 
 
 def _git(cycle, *argv):
@@ -4587,6 +4712,7 @@ def main():
     check_deploy_config_source(plan_text, Path(args.repo_root), f)
     check_deploy_affected(plan_text, Path(args.conventions), f)
     check_self_deploys(plan_text, f)
+    check_dev_deploy_validation(plan_text, Path(args.conventions), Path(args.repo_root), f, code_only=code_only)
     check_http_everywhere(spec_text, plan_text, Path(args.conventions), f)
     check_tls_connections(plan_text, Path(args.conventions), f, plan_only=not code_only)
     check_env_coordinates(plan_text, f)

@@ -29,7 +29,9 @@ Használat:
 
   A mező-kulcsok: provider, merge-type, pr-submission, sdd-mode, skip-pr-validation,
   notification-channel, issue-target, deploy-state, trial-deploy-state, trial-deploy-mode,
-  https-everywhere, sonar-mode, sonar-ci-mode.
+  dev-deploy-validate, dev-deploy-route, https-everywhere, sonar-mode, sonar-ci-mode. A `values` a
+  `## Telepítést érintő változások` feltétel-táblájának sorait is méri (üres sor, ismeretlen fajta
+  vagy `config` érték).
 
 A `--conventions` alapja: a git gyökér `conventions.md`-je, git nélkül a munkakönyvtáré.
 """

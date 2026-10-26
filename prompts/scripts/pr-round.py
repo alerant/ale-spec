@@ -428,10 +428,11 @@ DOC_SYNC_README = re.compile(r"(^|/)readme[^/]*$", re.IGNORECASE)
 
 def _last_doc_sync(cycle):
     """A ciklus utolsó `cycle-NN: 08-doc-sync` commitja a `HEAD` történetében, vagy None."""
-    m = re.match(r"cycle-(\d+)", cycle.name)
-    if not m:
+    from cycle_ids import ident, parse
+    cid = parse(cycle.name)
+    if not cid:
         return None
-    r = git("log", "-1", "--format=%H", "-E", f"--grep=^cycle-{m.group(1)}: 08-doc-sync", "HEAD")
+    r = git("log", "-1", "--format=%H", "-E", f"--grep=^{re.escape(ident(cid))}: 08-doc-sync", "HEAD")
     sha = (r.stdout or "").strip()
     return sha or None
 

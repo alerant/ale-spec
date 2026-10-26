@@ -127,6 +127,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 from lang_keys import doc, fld, st, ui  # noqa: E402
+from cycle_ids import fmt, parse  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 PY = sys.executable or "python3"
@@ -472,8 +473,8 @@ def abandon_commit(args, root):
     if r.returncode == 1:
         say("\n".join(t for t in ((r.stdout or "").rstrip(), (r.stderr or "").rstrip()) if t))
         return stop(1, ui("pcm_secrets"))
-    m = re.search(r"cycle-(\d+)", args.message)
-    branch = f"abandon-cycle-{m.group(1)}" if m else "abandon-cycle"
+    cid = parse(args.message)
+    branch = f"abandon-cycle-{fmt(cid)}" if cid else "abandon-cycle"
     for step in (["switch", "-c", branch], ["add", "--", "specs/roadmap.md"], ["commit", "-q", "-m", args.message]):
         r = git(step, root)
         if r is None or r.returncode != 0:
@@ -537,7 +538,7 @@ def main():
     if args.phase == "abandon":
         return abandon_commit(args, root)
     cycle = Path(args.cycle.rstrip("/")) if args.cycle else Path("specs")
-    num = re.search(r"cycle-(\d+)", cycle.name)
+    num = parse(cycle.name)
     if not num and args.phase not in NO_CYCLE_PHASES:
         return stop(2, ui("pcm_bad_cycle", cycle=cycle.as_posix()))
     if rule == "bugfix" and not args.bugfix:
@@ -706,7 +707,7 @@ def stage_and_commit(args, rule, cycle, root, num, tag, paths, tracked, fp_check
         if lines:
             restore_index(real_index, backup, root)
             return stop(1, "\n".join(lines))
-    nn = num.group(1) if num else ""
+    nn = fmt(num) if num else ""
     message = args.message or f"cycle-{nn}: " + tag.format(bugfix=args.bugfix or "")
     if args.rerun and args.phase == "08":
         message += " " + ui("pcm_rerun_suffix")

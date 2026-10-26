@@ -19,7 +19,7 @@
 
 The framework has **two modes**, and the dividing line runs at a single point: **the submission of the PR**.
 
-On the **isolated** route everything runs on the developer's machine, all the way to the merge. On the **centralized** route the developer pushes the branch with a single push (the generated cycle status committed before the push) and opens the PR with the `/as-create-pr` phase — so opening the PR starts one round —, **and stops there**: no local command follows. The cycle is still open: the PR round and the merge close it. From there bringing in the main branch, the validation (with a fix loop), the evidence and the green check run **without a human**, on the CI/CD; after the green check **a human merges** the PR at the provider — the CI does not merge. On the **no-PR** branch there is no CI round: there the cycle closes with the deploy to the test environment and the dev test (`as-merge-deploy-test`) — this page describes the PR branch.
+On the **isolated** route everything runs on the developer's machine, all the way to the merge. On the **centralized** route the developer pushes the branch with a single push (the generated cycle status committed before the push) and opens the PR with the `/as-create-pr` phase — so opening the PR starts one round —, **and stops there**: no local command follows — except at the end of a bugfix cycle, if a suspended cycle waits for it: then the closing message gives its continuation (the synchronization command; the synchronization goes on after the PR is merged, because until then the bugfix cycle is not closed on the roadmap of the main branch). The cycle is still open: the PR round and the merge close it. From there bringing in the main branch, the validation (with a fix loop), the evidence and the green check run **without a human**, on the CI/CD; after the green check **a human merges** the PR at the provider — the CI does not merge. On the **no-PR** branch there is no CI round: there the cycle closes with the deploy to the test environment and the dev test (`as-merge-deploy-test`) — this page describes the PR branch.
 
 What the two modes do **not** change: the `00`–`08` phases, the artifacts, the gate scripts and the evidence logic are identical. The centralized route is not a different process — it is **the same process running in a different place**.
 
@@ -86,6 +86,8 @@ The round runs **a single quality role**, on a single checkout (the source branc
 | **validation** | **after** bringing it in | the code **merged with** the main branch: fast tests, static checks and code review, heavy tests, the DoD gate, the review of the tests | the **agent** (`ci-run-skill.sh as-validate`), with the verdict of the gates |
 
 The order is **fail-fast**: if the fast tests fail, the expensive steps do not even start. If the green full round of the local validation already refers to the very same code, the CI round **may be skipped** — see below.
+
+**The PR round does not deploy onto the dev environment.** If the project asks for a dev deploy during validation (`conventions.md`: `Dev deploy during validation: yes`, `Dev deploy route: all`), it runs on the developer's machine, in the local validation; the validation of the PR round writes the step as a stated skip into the `results.json` of the round, and does not deploy.
 
 **The trial deploy in the PR round.** If the cycle affects the deployment, the full round of the validation — just as on the developer's machine — deploys into a **trial target** with the project's hook (`.alespec-hooks/sandbox.sh`) and smoke-tests it, with `AS_CI_RUN=1` (the hook knows from it that it runs in CI; if the CI reaches another trial target than the developer machine, the hook decides that). Code `1` of the hook is a failure of the round and goes into the fix loop; code `4` (the trial target cannot be reached) is an environment error — the PR round stops, a human decision; code `3` (the skeleton) is a stated skip, and the local, deployment-like trial protects; an unknown code → `exit 2`. The runner has to reach the trial target, and it has to get the hook's secrets as env vars. **The real dev deploy after the merge still belongs to the project's CI/CD.** Skipping the round (`pr-round.py skip`) is valid for a cycle that affects the deployment only if the trial deploy of the local green full round really ran — one replaced by `package-smoke` is not enough. The contract of the hook: [conventions.md — the trial deploy and the hook](conventions.md#the-trial-deploy-and-alespec-hookssandboxsh).
 
@@ -813,7 +815,7 @@ bash .ci/ci-run-review-merge.sh --dry-run
 ── The cycle
   ✓ resolved from the PR diff: specs/cycle-05-demo
 ── CE-PRE — preconditions (before the expensive step)
-  ✓ the format of conventions.md: 4
+  ✓ the format of conventions.md: 5
   ✓ GH_TOKEN is set
   ✓ push right on the origin/feature/cycle-05-demo branch (dry-run)
 ── DRY-RUN — the plan
@@ -954,7 +956,7 @@ ci-run-review-merge.sh — /…/proj (local mode)
   ✓ source branch: feature/cycle-05-demo @ 2614789 · full history
   ✓ local mode: clean worktree, the local branch matches origin
 ── CE-PRE — preconditions (before the expensive step)
-  ✓ the format of conventions.md: 4
+  ✓ the format of conventions.md: 5
   · local mode: GH_TOKEN from the local `gh` login (gh auth token)
   ✓ GH_TOKEN is set
   ✓ local mode: claude-code runs with the local login (claude auth status)

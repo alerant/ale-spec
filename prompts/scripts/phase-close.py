@@ -16,15 +16,27 @@ Kimenet, ebben a sorrendben (a fázis saját mondatai elé kerülhetnek, utána 
   4. a parancs kódblokkban — vagy, ha nincs folytató parancs (drift-javaslat, a
      drift-korlát spec-kérdése), annak kimondása
   (5. hibaleírás bedolgozása utáni validálásnál a zárójeles magyarázó mondat)
+  Hibajavító ciklus végén (`09`, `09b`, központosított úton a `09a`), ha egy felfüggesztett
+  ciklus vár rá, a 4. pont helyén a folytatás-farok: a figyelmeztetés (a felfüggesztett ciklus,
+  az ága, a fázis, ahol megállt), egy másik munkafában álló ágnál a `cd` sora, a `/clear` és a
+  szinkron parancsa, a szinkron utáni várható lépés, és — interaktív, gites futásban — utolsó
+  sorként a visszaváltás kérdése.
 
 A döntések forrása:
   · a `conventions.md` `## Review and merge` `PR submission` mezője (`08`,
-    `validate-quick-flow`) — hiányzó vagy érvénytelen érték → `exit 2` a mező nevével;
+    `validate-quick-flow`): `yes` → `/as-create-pr`, `no` és `n/a` (verziókezelő nélkül) →
+    `/as-merge-deploy-test` — hiányzó vagy érvénytelen érték → `exit 2` a mező nevével;
   · a `conventions.md` `SDD mode` mezője a `09a` után: `centralized` → parancs és `/clear`
     nélkül egy sor (a PR körét a CI viszi, a beolvasztás a PR-en a fejlesztőé), `isolated` →
     `/as-merge`; hibás vagy hiányzó érték → `exit 2` a hiba sorával;
   · a `specs/roadmap.md` (`09`, `09b`): az első `cycle-NN` címsor a mostani után,
     `✅` nélkül → a spec fázisa, különben `/as-add-cycles`;
+  · hibajavító ciklus végén (`09`, `09b`, központosított `09a`) a `bugfix-01/bug-report.md`
+    `Felfüggesztett ciklus` mezőjének azonosítója a `cycle-open.py --list-open` soraiban
+    (`suspended`, a lezárt ciklus nélkül; verziókezelő nélkül a munkafa mappája a
+    `suspended.md`-vel) → a szinkron parancsa a roadmap-következő helyett; ha előtte egy másik
+    nyitott hibajavító ciklus áll, annak a folytatása; a fázis és a várható lépés a felfüggesztett
+    ciklus mappájából (gites projektben a saját ágáról, `git archive`);
   · a hibaleírás `Javasolt fázis` mezője (megállás, `--failure-description`):
     `06` → `/as-implement`, `08` → `/as-doc-sync`, quick-flow → `/as-quick-flow`,
     `drift-NN` → a felhasználó dönt, a drift-korlát → a spec-kérdés, környezeti
@@ -71,8 +83,7 @@ EFFORT_FILE = HERE / "phase-effort.json"
 # a `--phase` kódja → a lezárt fázis skillje (a fázisonkénti effort táblájának kulcsa)
 PHASE_SKILL = {"02": "as-write-spec", "03a": "as-write-code-plan", "03b": "as-write-test-plan"}
 ROADMAP = Path("specs/roadmap.md")
-CYCLE_HEAD_RE = re.compile(r"^#{2,4}\s+.*?\b(cycle-\d+)\b(.*)$", re.MULTILINE)
-CYCLE_DIR_RE = re.compile(r"(cycle-\d+[-_][\w.-]+)")
+CYCLE_DIR_RE = re.compile(r"(cycle-\d+(?:\.\d+)?[-_][\w.-]+)")
 
 
 def fail(msg):
@@ -148,7 +159,7 @@ def commit_is_phase(subject, phase):
     fázis commitjának."""
     if not phase or phase in FREE_SUBJECT_PHASES:
         return True
-    rest = re.sub(r"^\s*cycle-\d+\s*:\s*", "", subject or "", flags=re.IGNORECASE)
+    rest = re.sub(r"^\s*cycle-\d+(?:\.\d+)?\s*:\s*", "", subject or "", flags=re.IGNORECASE)
     return re.search(r"(?<![\w.])" + re.escape(phase) + r"(?!\w)", rest) is not None
 
 
@@ -171,14 +182,14 @@ def next_roadmap_cycle(cycle_name):
     if not ROADMAP.is_file():
         fail(ui("pcl_no_roadmap", ROADMAP=ROADMAP))
     text = ROADMAP.read_text(encoding="utf-8")
-    m = re.search(r"cycle-(\d+)", cycle_name or "")
-    current = int(m.group(1)) if m else -1
-    for head in CYCLE_HEAD_RE.finditer(text):
-        num = int(head.group(1).split("-")[1])
-        if num > current and "✅" not in head.group(0):
-            line = head.group(0)
+    from cycle_ids import heading_id, ident, parse
+    current = parse(cycle_name or "") or (-1,)
+    # a címsort a közös illesztő olvassa: a sablon `## Cycle 02 — <cím>` alakja és a `cycle-02` is
+    for line in text.splitlines():
+        num = heading_id(line)
+        if num is not None and num > current and "✅" not in line:
             dm = CYCLE_DIR_RE.search(line)
-            return dm.group(1) if dm else head.group(1)
+            return dm.group(1) if dm else ident(num)
     return None
 
 
@@ -230,8 +241,13 @@ def cycle_end_next(c):
     """A ciklusvég parancsa a `PR submission` mező szerint (`exit 2`, ha nincs, vagy még
     nincs eldöntve — `undecided`: a mező, a javaslat és a pótlás parancsa)."""
     from doc_parsers import is_undecided, rm_field, undecided_message
-    if is_undecided(rm_field(ARGS.conventions, "PR submission")):
+    raw = rm_field(ARGS.conventions, "PR submission")
+    if is_undecided(raw):
         fail(undecided_message("review_and_merge", name="PR submission"))
+    if raw.strip("`*_ ").lower() == "n/a":
+        # verziókezelő nélkül a ciklusvég az `as-merge-deploy-test` `n/a` ága (verzió, roadmap
+        # `✅`, záró farok); a `pr_submission()` szándékosan nem ismeri: hívói igaz/hamis jelzőt várnak
+        return f"/as-merge-deploy-test input: @{c}", "as-merge-deploy-test"
     flag = pr_submission(ARGS.conventions)
     if flag is None:
         fail(ui("pcl_no_pr_submission", conventions=ARGS.conventions))
@@ -249,6 +265,9 @@ def create_pr_tail(links, c):
     if err:
         fail(err)
     if mode == "centralized":
+        resume = suspended_resume(c)
+        if resume is not None:
+            return emit_resume(links, resume, centralized=True)
         return emit(links, None, "centralized-ci", note_key="pc_09a_centralized")
     return emit(links, *full_flow_next(c, "09a"))
 
@@ -308,15 +327,17 @@ _KEY_TO_PHASE = {"ph_spec": "01", "ph_code_plan": "02", "ph_test_plan": "03a", "
                  "ph_analyze": "04", "ph_implement": "05", "ph_validate": "06", "ph_doc_sync": "07"}
 
 
-def first_open_phase_next(c):
-    """A ciklus első le nem zárt fázisának parancsa (a fázis-státuszokból)."""
+def first_open_phase_next(c, shown=None):
+    """A ciklus első le nem zárt fázisának parancsa (a fázis-státuszokból). A fájlokat a `c`
+    mappából olvassa, a parancsba a `shown` útvonal kerül (alapból maga a `c`)."""
+    shown = shown or c
     is_full, phases, done = phase_states(c)
     if not is_full:
-        return f"/as-quick-flow input: @{c}", "as-quick-flow"
+        return f"/as-quick-flow input: @{shown}", "as-quick-flow"
     for key, state in phases:
         if key in _KEY_TO_PHASE and state != done:
-            return full_flow_next(c, _KEY_TO_PHASE[key])
-    return cycle_end_next(c)
+            return full_flow_next(shown, _KEY_TO_PHASE[key])
+    return cycle_end_next(shown)
 
 
 def unincorporated_bug(c):
@@ -334,6 +355,188 @@ def spec_closed(c):
     is_full, phases, done = phase_states(c)
     first = phases[0] if phases else (None, None)
     return first[1] == done
+
+
+def sync_next(c, shown=None):
+    """A szinkron (`synchronize-cycle`) utáni lépés: (parancs, link-kulcs, megjegyzés | None).
+    A fájlokat a `c` mappából olvassa, a parancsba a `shown` útvonal kerül — a felfüggesztett
+    ciklus várható lépésénél a `c` egy ideiglenes kibontás, a `shown` a `specs/<mappa>`."""
+    shown = shown or c
+    bug = unincorporated_bug(c)
+    is_full, _phases, _done = phase_states(c)
+    if not is_full:
+        if validated(c):
+            return (f"/as-validate-quick-flow input: @{shown}", "as-validate-quick-flow",
+                    ui("pc_sync_validated_note_qf"))
+        return f"/as-quick-flow input: @{shown}", "main-ahead", None
+    if bug is not None:
+        return f"/as-write-spec input: @{shown}", "bugfix-route", None
+    if validated(c):
+        # a validált ciklus: a behozott kódot a validálás méri, az újraelemzés elmarad
+        return f"/as-validate input: @{shown}", "as-validate", ui("pc_sync_validated_note")
+    if (Path(c) / "analyze" / "analyze-report.md").is_file():
+        return f"/as-analyze input: @{shown}", "main-ahead", None
+    cmd, _key = first_open_phase_next(c, shown)
+    return cmd, "main-ahead", None
+
+
+# ── a hibajavító ciklus vége: a felfüggesztett ciklus folytatása ─────────────────
+def _script_module(name, file):
+    """Egy kötőjeles nevű keret-script modulként (a közös olvasói miatt)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(name, HERE / file)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _git_out(args):
+    try:
+        r = subprocess.run(["git", *args], capture_output=True, text=True, encoding="utf-8",
+                           errors="replace", timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return r.stdout if r.returncode == 0 else None
+
+
+def _open_cycles():
+    """A `cycle-open.py --list-open --json` sorai (a nyitott ciklus-ágak, `suspended`, `bugfix`, `id`)."""
+    try:
+        r = subprocess.run([sys.executable, str(HERE / "cycle-open.py"), "--list-open", "--json"],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
+        return json.loads(r.stdout).get("open") or [] if r.returncode == 0 else []
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return []
+
+
+def _extract(ref, folder, tmp):
+    """A `ref` ág `folder` mappája a `tmp` alá, a mappanév megtartásával (a quick-flow a névből
+    ismerszik fel) — `git archive`, a munkafa érintetlen. A kibontott út, vagy None."""
+    import io
+    import tarfile
+    try:
+        r = subprocess.run(["git", "archive", "--format=tar", ref, folder], capture_output=True, timeout=120)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if r.returncode != 0:
+        return None
+    with tarfile.open(fileobj=io.BytesIO(r.stdout)) as tar:
+        tar.extractall(tmp, members=[m for m in tar.getmembers()
+                                     if not m.name.startswith("/") and ".." not in Path(m.name).parts])
+    p = Path(tmp) / folder
+    return p if p.is_dir() else None
+
+
+def _worktree_of(branch):
+    """A másik munkafa útja, amelyben az ág ki van véve — vagy None (ebben a munkafában vagy sehol)."""
+    text = _git_out(["worktree", "list", "--porcelain"]) or ""
+    here = (_git_out(["rev-parse", "--show-toplevel"]) or "").strip()
+    path = None
+    for line in text.splitlines():
+        if line.startswith("worktree "):
+            path = line[len("worktree "):].strip()
+        elif line.strip() == f"branch refs/heads/{branch}" and path:
+            return None if here and Path(path).resolve() == Path(here).resolve() else path
+    return None
+
+
+def _stop_phase(c, fallback):
+    """A fázis, ahol a ciklus megállt: az első le nem zárt fázis címkéje — vagy a mező tagja."""
+    if c is not None:
+        try:
+            _full, phases, done = phase_states(c)
+        except Exception:          # noqa: BLE001 — olvashatatlan mappa: a mező tagja marad
+            phases, done = [], None
+        for key, state in phases:
+            if key and state != done:
+                return ui(key)
+    return fallback or "—"
+
+
+def suspended_resume(c):
+    """Hibajavító ciklus végén a felfüggesztett ciklus folytatása: dict (a megnevezett ciklus,
+    az ága, a fázisa, a parancs, a várható lépés, a munkafa, vár-e még) — vagy None (a mai farok)."""
+    from cycle_ids import fmt, is_bugfix, parse, to_id
+    if not c or not is_bugfix(Path(c).name):
+        return None
+    report = Path(c) / "bugfix-01" / "bug-report.md"
+    if not report.is_file():
+        return None
+    value = fv_field(report.read_text(encoding="utf-8"), "f_suspended_cycle") or ""
+    m = re.search(r"cycle-[\w.-]*\w", value)
+    susp_id = parse(m.group(0)) if m else None
+    if susp_id is None:
+        return None
+    tags = [t.strip(" `") for t in value.split("·")]
+    field_phase = tags[2] if len(tags) > 2 else None
+    own_id = parse(Path(c).name)
+    mac = _script_module("main_ahead_check", "main-ahead-check.py")
+    no_vcs = mac.is_no_vcs(ARGS.conventions)
+    import tempfile
+    tmp = tempfile.mkdtemp(prefix="alespec-resume-")
+    try:
+        if no_vcs:
+            # verziókezelő nélkül a felfüggesztett ciklus a munkafában áll, a jelölőjével; a
+            # „másik nyitott hibajavító ciklus” itt nem mérhető (nincs ág)
+            folder = next((d for d in sorted(Path("specs").glob("cycle-*"))
+                           if d.is_dir() and parse(d.name) == susp_id and (d / "suspended.md").is_file()), None)
+            if folder is None:
+                return None
+            target = {"folder": folder.as_posix(), "branch": None, "remote_only": False}
+            read_from, waiting = folder, None
+        else:
+            items = [i for i in _open_cycles() if to_id(i.get("id")) != own_id]
+            susp = next((i for i in items if to_id(i.get("id")) == susp_id and i.get("suspended")), None)
+            if susp is None:
+                return None
+            # egy másik nyitott hibajavító ciklus a felfüggesztett előtt: a felfüggesztett még vár
+            before = sorted((i for i in items if i.get("bugfix") and to_id(i.get("id"))
+                             and to_id(i.get("id")) < susp_id), key=lambda i: to_id(i["id"]))
+            target, waiting = (before[0], susp) if before else (susp, None)
+            read_from = _extract(target["ref"], target["folder"], tmp) if target.get("folder") else None
+        folder = target.get("folder") or f"specs/{m.group(0)}"
+        name = Path(folder).name
+        cmd = f"/as-synchronize-cycle input: @{folder}"
+        expected = None
+        if read_from is not None:
+            try:
+                expected = sync_next(str(read_from), folder)[0]
+            except SystemExit:
+                expected = None
+        phase = _stop_phase(read_from, field_phase if waiting is None else None)
+        branch = target.get("branch")
+        worktree = _worktree_of(branch) if branch else None
+        return {"name": name, "branch": branch, "phase": phase, "command": cmd, "expected": expected,
+                "worktree": worktree, "no_vcs": no_vcs, "ci": mac.in_ci(False),
+                "waiting": Path(waiting["folder"]).name if waiting and waiting.get("folder")
+                else (fmt(susp_id) if waiting else None)}
+    finally:
+        import shutil
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def emit_resume(links, r, centralized=False):
+    """A folytatás-farok: a figyelmeztetés, (munkafánál a `cd`), a `/clear` és a szinkron
+    parancsa, a várható lépés, és — interaktív, gites futásban — a visszaváltás kérdése."""
+    out = [commit_line(), link(links, "skills-and-agents#as-synchronize-cycle", "`/as-synchronize-cycle`")]
+    if r["waiting"]:
+        out.append(ui("pc_resume_wait", waiting=r["waiting"], name=r["name"], branch=r["branch"],
+                      phase=r["phase"]))
+    elif r["no_vcs"]:
+        out.append(ui("pc_resume_warn_novcs", name=r["name"], phase=r["phase"]))
+    else:
+        out.append(ui("pc_resume_warn", name=r["name"], branch=r["branch"], phase=r["phase"]))
+    if centralized:
+        out.append(ui("pc_resume_09a_centralized"))
+    if r["worktree"]:
+        out += [ui("pc_resume_worktree", branch=r["branch"]), "```", f"cd {r['worktree']}", "```"]
+    out += [effort_line(r["command"]) or ui("pc_clear"), "```", r["command"], "```"]
+    if r["expected"]:
+        out.append(ui("pc_resume_expected", command=r["expected"]))
+    if r["branch"] and not r["worktree"] and not r["ci"] and not r["no_vcs"]:
+        out.append(ui("pc_resume_question", branch=r["branch"]))
+    print(commands("\n".join(out)))
+    return 0
 
 
 # ── a kimenet ──────────────────────────────────────────────────────────────────
@@ -455,6 +658,9 @@ def main():
     if ph == "09a":
         return create_pr_tail(links, c)
     if ph in ("09", "09b"):
+        resume = suspended_resume(c)
+        if resume is not None:
+            return emit_resume(links, resume)
         cmd, key = after_merge_next(c)
         return emit(links, cmd, key)
     if ph == "report-bug":
@@ -465,28 +671,14 @@ def main():
         cmd, key = first_open_phase_next(c)
         if cmd.startswith("/as-quick-flow") and unincorporated_bug(c) is not None:
             cmd = f"/as-quick-flow input: @{cycle_rel(unincorporated_bug(c))}"
-        if "bugfix-for" in Path(c).name:
+        from cycle_ids import is_bugfix
+        if is_bugfix(Path(c).name):
             # egy új hibajavító ciklus első lépése: a hibajavító út leírása
             return emit(links, cmd, "bugfix-route")
         return emit(links, cmd, key)
     if ph == "synchronize-cycle":
-        bug = unincorporated_bug(c)
-        is_full, _phases, _done = phase_states(c)
-        if not is_full:
-            if validated(c):
-                return emit(links, f"/as-validate-quick-flow input: @{c}", "as-validate-quick-flow",
-                            extra=ui("pc_sync_validated_note_qf"))
-            return emit(links, f"/as-quick-flow input: @{c}", "main-ahead")
-        if bug is not None:
-            return emit(links, f"/as-write-spec input: @{c}", "bugfix-route")
-        if validated(c):
-            # a validált ciklus: a behozott kódot a validálás méri, az újraelemzés elmarad
-            return emit(links, f"/as-validate input: @{c}", "as-validate",
-                        extra=ui("pc_sync_validated_note"))
-        if (Path(c) / "analyze" / "analyze-report.md").is_file():
-            return emit(links, f"/as-analyze input: @{c}", "main-ahead")
-        cmd, _key = first_open_phase_next(c)
-        return emit(links, cmd, "main-ahead")
+        cmd, key, extra = sync_next(c)
+        return emit(links, cmd, key, extra=extra)
     nxt = full_flow_next(c, ph)
     if nxt is None:
         fail(ui("pcl_no_next", ph=ph))

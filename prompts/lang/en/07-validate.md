@@ -118,6 +118,11 @@ _(confirming round: every step ran)_
 [VALIDATE · <Failed Item> · recurring error]             ← it came back even after two fixes
 [VALIDATE · <non-fixable case>]                          ← the loop stopped without a fix
 
+<!-- ANCHOR:dev-deploy-megerosites -->
+> *"The cycle affects the deployment (`<the condition that holds>`), and the project asks for a dev deploy during validation. **What:** the code of the cycle, `<the cycle tag, e.g. 1.4.0-cycle-07-a1b2c3d>`. **Where:** `<target environment>` — the shared dev environment, the running instance is overwritten. **Command:** `<the build and deploy command verbatim>`. **In the rounds of the loop** the fixed code is **deployed again** after a failure, without a separate question; the `<rollback command>` runs only when the loop stops, at a green end the instance stays. May I deploy?"*
+>
+> *Choice: **deploy** (valid until the end of the run) · **no** (the validation does not start; if the project asks for no dev deploy during validation: `Dev deploy during validation: no — <reason>`, command: `/as-project-setup deploy`)*
+
 <!-- ANCHOR:zaro-uzenet -->
 5. Report:
    **The closing message:** the phase's own sentence, then the output of `phase-commit.py` — this call **commits too** (by the rules of the *Phase-closing commit*: the write boundary, secret protection, `cycle-status.md`, the commit with the exact message, the self-check), and the closing tail stands at the end of its output: run it, and pass it on **verbatim**; nothing after it. The tail gives the commit line, the link to the description of the next step, the `/clear` prompt and the command, in this order:

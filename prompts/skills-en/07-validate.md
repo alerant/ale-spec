@@ -109,6 +109,7 @@ The caller may give two parameters in the input (see "The parameters of the call
      - **the status of `tasks.md` is not `<status:ready_for_validate>`** (in the PR round, with `round-folder: pr-validate`, `<status:done>` without a `[validate-loop]` marker is **also acceptable**: the local validation has already passed, and the PR round re-validates the merged code; with the `validate` folder, the `<status:done>` of a validated cycle is accepted if there is no green full round after bringing in the main branch, or code changed since — the gate measures this with the decision of `pr-round.py fresh`, and when the synchronisation is missing it prints the synchronisation command) → the implementation is not closed yet: report it, and return to phase `06`;
      - **the status of `plan.md` / `spec.md` is not acceptable** (acceptable: `plan.md` → `<status:ready_for_tasks>` or `<status:done>`; `spec.md` → `<status:ready_for_plan>` or `<status:done>`) → if either is reset to `<status:draft>`, tell the user: a decision was made in an earlier phase that requires a sync.
      - **a `${…}` variable is set nowhere** (a validation row of the machine-readable table references it, but it is neither in the environment nor in the `.alespec-secrets/` folder) → **stop before the round**, and name the variable to the user: it has to be set in `.alespec-secrets/<file>` (`NAME=value`) or as an env var. This is a missing piece of the environment, not the failure of the category — you open no round and start no fixer.
+     - **the diff of the cycle affects the deployment, but the plan does not state it** (a changed file falls on a `files` pattern of the `## <sec:cv_deploy_conditions>` table of `conventions.md`, the **<field:f_deploy_affected>** field of the plan is not `yes`) → the plan is incomplete in content: you open no round, the drift path comes (see "Drift in the validation" — the output gives the exact commands); the drift writes the deployment subsection of the plan, and, if the project asks for it, the two fields of the dev deploy.
    - `<status:done>` is **normal** for both of them if we came back here after `08-doc-sync` (or the doc-sync re-run before the cycle-closing merge branch).
    - The `·` lines of the script are INFO (the marker of an interrupted loop, open `input-from-prev` items) — process these, but they do not stop you.
 
@@ -134,6 +135,21 @@ The caller may give two parameters in the input (see "The parameters of the call
    - **`exit 0`** → you can go on;
    - **`exit 1`** → the cell in the printed row and column holds something other than a command: this is a **mechanical** error — fix the cell (only the command stays; the explanation goes outside the table), leave the other columns of the row alone, and run it again. The `G3`–`G5` lines (`·`) are suggestions, they do not stop you.
    - **`✗ PS1`** → the deploy section is `ready`, but the table has no `package-smoke` row, and `conventions.md` states no exception either: this is **not** a cell error, but a content gap of the test plan — the round does not start; the failure description (`failed-validation.py next`) proposes `06` (`06` opens a drift by its own rule to add the row), or the user states the exception in the deploy section (`package-smoke: none — <who, when, why>`).
+
+6. **Confirming the dev deploy — once, at the start of the run.** If the cycle affects the deployment, and the project asks for a dev deploy during validation, step 3/c of the full round deploys onto the shared dev environment. Whether it will, the script tells, without a deploy:
+
+   ```bash
+   python3 <platform-scripts-mappa>/run-tests.py \
+     specs/cycle-NN-<cycle-name>/plan.md \
+     --round-dir specs/cycle-NN-<cycle-name>/test-report/<val-folder>/round-01 \
+     --dev-deploy --dry-run
+   ```
+
+   - **`DEV-DEPLOY: <ui:mk_dd_yes>`** (and the `<val-folder>` is not `dev-test`) → ask for the confirmation **once**, now, and **wait for an explicit answer** — the deploy overwrites a shared environment:
+     <!-- INCLUDE:lang/07-validate.md#dev-deploy-megerosites -->
+     The confirmation holds until the end of the run: in the rounds of the loop step 3/c deploys again without a question. **No** → the validation does not start: say so, and give the way to fill it in (`/as-project-setup deploy`).
+   - **`DEV-DEPLOY: <ui:mk_dd_skip> — <reason>`** → you do not ask; step 3/c writes the reason of the skip into the step table of the round.
+   - In the `dev-test` round folder (the fix loop of the end of the cycle) you do not ask: the confirmation of the end of the cycle covers the rounds of the loop too.
 
 ---
 
@@ -178,7 +194,7 @@ Part of the sections below (the round handling, the validation steps, the self-h
 
 | Parameter | Its value in this skill |
 |---|---|
-| the round folder (`<val-folder>`) — from the caller | `validate` (the default: `test-report/validate/`); `pr-validate` **only** if the caller gives it explicitly in the input (`round-folder: pr-validate` — the PR round); `dev-test` **only** at the call of the PR-less end of the cycle (`round-folder: dev-test` — after a failure of the dev test): then **the first round starts from the evidence of the dev test failure** — the failed items of the `results.json` of `test-report/dev-test/`, the error of the health check or the deploy with `diagnostics.log` — they go among the findings of the round with a `DT-NN` identifier, as `<status:must_fix>` items (the round is a FAIL after its own steps too, while a `DT-NN` is open); after the fix the green of the full confirmation round closes them, the real confirmation is the redeploy of the end of the cycle; the *What failed* section of the loop's failure description refers to the last attempt block of the dev test report (`test-report/dev-test/dev-test-report.md`), it does not repeat the counts; the status write of the PASS is left out (the cycle is already `<status:done>`) |
+| the round folder (`<val-folder>`) — from the caller | `validate` (the default: `test-report/validate/`); `pr-validate` **only** if the caller gives it explicitly in the input (`round-folder: pr-validate` — the PR round); `dev-test` **only** at the call of the PR-less end of the cycle (`round-folder: dev-test` — after a failure of the dev test): then **the first round starts from the evidence of the dev test failure** — the failed items of the `results.json` of `test-report/dev-test/`, the error of the health check or the deploy with `diagnostics.log` — they go among the findings of the round with a `DT-NN` identifier, as `<status:must_fix>` items (the round is a FAIL after its own steps too, while a `DT-NN` is open); after the fix the green of the full confirmation round closes them, the real confirmation is the dev deploy of the full round (3/c: with the bumped version it deploys onto the dev environment and runs the dev test, always next to a `ready` deploy; every deploy of it opens a new attempt block in `dev-test-report.md`, and writes the result into the root of the folder too — after the green loop the end of the cycle does not deploy again); the *What failed* section of the loop's failure description refers to the last attempt block of the dev test report (`test-report/dev-test/dev-test-report.md`), it does not repeat the counts; the status write of the PASS is left out (the cycle is already `<status:done>`) |
 | may it fix — from the caller | yes (the default); with `may-fix: no` the round runs up to the diagnosis, and at a failure it stops with a failure description, without a fix |
 | the plan file (`<plan-file>`) | `plan.md` |
 | the source of the tests | the machine-readable run table of `plan.md` (`run-tests.py`) |
@@ -186,7 +202,7 @@ Part of the sections below (the round handling, the validation steps, the self-h
 | the route of a content change (`drift`) | a drift, according to the drift rules — see "Drift in the validation" |
 | the status write of the PASS | `spec.md` / `plan.md` / `tasks.md` → `<status:done>` (see "Status handling → PASS") |
 | the DoD gate (`dod-check.py`) and `as-test-reviewer` | yes |
-| the version of the trial deploy (`<trial-version>`) | empty — the script gives the cycle tag (`<VERSION>-cycle-NN-<short commit>`); in the fix loop of the end of the cycle (`round-folder: dev-test`) `--version <the bumped version>` |
+| the version of the trial deploy and the dev deploy (`<trial-version>`) | empty — the script gives the cycle tag (`<VERSION>-cycle-NN-<short commit>`); in the fix loop of the end of the cycle (`round-folder: dev-test`) `--version <the bumped version>` |
 
 <!-- INCLUDE:shared/validate-round.md#round-interrupted -->
 

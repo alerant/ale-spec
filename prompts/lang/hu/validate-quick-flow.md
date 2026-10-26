@@ -21,9 +21,9 @@
 
    _Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben:_
    > `Commit: <azonosító> — <üzenet>`
-   > <a `PR submission` mező szerint: `no` → <doc-link:`/as-merge-deploy-test`|skills-and-agents#as-merge-deploy-test> · `yes` → <doc-link:`/as-create-pr`|skills-and-agents#as-create-pr>>
+   > <a `PR submission` mező szerint: `no` és `n/a` (verziókezelő nélkül) → <doc-link:`/as-merge-deploy-test`|skills-and-agents#as-merge-deploy-test> · `yes` → <doc-link:`/as-create-pr`|skills-and-agents#as-create-pr>>
    > *Az új lépés előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez, majd használd ezt a parancsot:*
    > ```
    > <a `PR submission` mező szerint EGY parancs:>
-   > <no: /as-merge-deploy-test input: @specs/cycle-NN_quick-flow_<cycle-name> | yes: /as-create-pr input: @specs/cycle-NN_quick-flow_<cycle-name>>
+   > <no, n/a: /as-merge-deploy-test input: @specs/cycle-NN_quick-flow_<cycle-name> | yes: /as-create-pr input: @specs/cycle-NN_quick-flow_<cycle-name>>
    > ```

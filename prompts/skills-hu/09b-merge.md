@@ -88,7 +88,7 @@ Utána a **verzió-léptetés**, egyetlen script-hívással — a validálás EL
 python3 <platform-scripts-mappa>/version-bump.py specs/cycle-NN-<cycle-name> --base origin/main
 ```
 
-- **A cél mindig a `main` `VERSION`-jéből számolódik, nem a munkafáéból** — az újrafuttatás sosem léptet kétszer. Lépés-típus: a `plan.md` (quick-flow ciklusban a `spec-plan.md`) **<field:f_version_step>** mezőjének `major` értéke → `MAJOR`; a ciklusnév `bugfix-for-NN` tagje → `PATCH`; egyébként `MINOR`.
+- **A cél mindig a `main` `VERSION`-jéből számolódik, nem a munkafáéból** — az újrafuttatás sosem léptet kétszer. Lépés-típus: a `plan.md` (quick-flow ciklusban a `spec-plan.md`) **<field:f_version_step>** mezőjének `major` értéke → `MAJOR`; a ciklusnév `bugfix` tagje (`cycle-NN.M_bugfix_…`, a régi `bugfix-for-MM` is) → `PATCH`; egyébként `MINOR`.
 - **`exit 0`** → a `VERSION` és a **<field:f_version_sync_command>** által módosított fájlok (a kimenet `CHANGED` sorai, a `version-bump.json` nyommal) a validálás bizonyítékával **együtt** kerülnek commitba és a ciklus ágára — így a léptetés a merge-commit része (PE1).
 - **`exit 1`** → a szinkron-parancs bukott, a léptetés **visszaállítva**: **STOP** a kimenettel, a validálás és a merge nem fut.
 - **`exit 2`** → nincs `VERSION` a `main`-en, vagy nem semver alak — **STOP** (a `VERSION`-t a `00` hozza létre).
@@ -121,7 +121,7 @@ Futtasd a ciklus típusa szerinti validáló skillt a PR körének mappájával 
 /as-validate input: @specs/cycle-NN-<cycle-name> kör-mappa: pr-validate
 ```
 
-_(quick-flow ciklusban — `spec-plan.md` van, `plan.md` nincs: `/as-validate-quick-flow input: @specs/cycle-NN_quick-flow_<cycle-name> kör-mappa: pr-validate`.)_
+_(quick-flow ciklusban — `spec-plan.md` van, `plan.md` nincs: `/as-validate-quick-flow input: @specs/cycle-NN_quick-flow_<cycle-name> kör-mappa: pr-validate`; hibajavító ciklusnál a mappa `cycle-NN.M_bugfix_quick-flow_<cycle-name>`.)_
 
 - A skill a saját szabályai szerint fut: gyors tesztek → statikus réteg (statikus ellenőrzések, Sonar, kódreview) → nehéz tesztek; bukásnál javító hurok, legfeljebb **három javítási kísérlettel egy közös számlálón**; nem javítható esetben azonnal megáll, és hibaleírást ír (`test-report/pr-validate/failed-validation-NN.md`). A részletek a skillben.
 - **Ha a platformod skillből nem tud skillt indítani**, állj meg, és add a felhasználónak a fenti parancsot; a validálás után futtasd újra ezt a skillt. Ha a `pr-validate/` utolsó lezárt köre zöld teljes kör, és utána csak a validálás saját lezáró commitja jött, a validálást **ne futtasd újra** — a 3. lépés kapuja ellenőrzi.
@@ -211,6 +211,6 @@ Gépi futtatásban a CI-belépő ugyanezt teszi, és a folytatás a PR-kommentbe
 A roadmap és a `cycle-status.md` a beolvasztás előtt, a 3. lépés 2. pontjában lezárult (ott a helye: a lezárás a PR része). Itt már csak a következő lépés jelzése van:
 
 1. Jelezd a következő lépést:
-   **Hibajavító ciklusnál** (a név `bugfix-for-MM` tagje) nézd meg a `bugfix-01/bug-report.md` **<field:f_suspended_cycle>** mezőjét: ha egy felfüggesztett ciklust nevez meg, a záró üzenetben mondd ki a visszatérést is — `git switch <a felfüggesztett ág>`, majd `/as-synchronize-cycle input: @specs/<a felfüggesztett ciklus>` (a jelölője addig minden fázis-skillt megállít).
+   **Hibajavító ciklusnál** (a név `bugfix` tagje — `cycle-NN.M_bugfix_…`, a régi `bugfix-for-MM` is) a felfüggesztett ciklusra való visszatérést a `phase-close.py` farka adja (a figyelmeztetés, az ág, a fázis, ahol megállt, a szinkron parancsa és a várható folytatás) — ne írd át, és ne tegyél mellé saját `git switch` sort. Ha a farok utolsó sora a visszaváltás kérdése, várd meg a választ: igenre, ha a munkafa tiszta (`git status --porcelain` üres), futtasd a `git switch <ág>`-at, és mondd ki, hogy most `/clear`, majd a farok parancsa következik; ha a munkafa nem tiszta, ne válts — mondd meg, mely fájlok nem tiszták. Nemre nem váltasz. Ha a farokban `cd` sor áll (az ág egy másik munkafában van), kérdés nincs: a felhasználó ott, új munkamenetben folytat.
 
 <!-- INCLUDE:lang/09-merge.md#zaro-uzenet-merge -->

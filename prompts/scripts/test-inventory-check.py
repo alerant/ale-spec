@@ -376,7 +376,7 @@ def field_present(item, key):
 
 
 # ── Váz a hiányzó tesztfájlokhoz ──────────────────────────────────────────────
-SOURCE_CYCLE_RE = re.compile(r"\bcycle-\d+\b")
+SOURCE_CYCLE_RE = re.compile(r"\bcycle-\d+(?:\.\d+)?(?![\d.]\d)")
 
 
 def source_cycle(path, project_root):

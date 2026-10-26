@@ -250,9 +250,9 @@ _A tételek **kategóriánként** csoportosulnak (a `conventions.md` kategória-
 
    _Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben:_
    > `Commit: <azonosító> — <üzenet>`
-   > <a `PR submission` mező szerint: `no` → <doc-link:`/as-merge-deploy-test`|skills-and-agents#as-merge-deploy-test> · `yes` → <doc-link:`/as-create-pr`|skills-and-agents#as-create-pr>>
+   > <a `PR submission` mező szerint: `no` és `n/a` (verziókezelő nélkül) → <doc-link:`/as-merge-deploy-test`|skills-and-agents#as-merge-deploy-test> · `yes` → <doc-link:`/as-create-pr`|skills-and-agents#as-create-pr>>
    > *Az új fázis megkezdése előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez, majd használd ezt a parancsot:*
    > ```
    > <a `conventions.md` `## Review and merge` szekciójának `PR submission` mezője szerint EGY parancs:>
-   > <no: /as-merge-deploy-test input: @specs/cycle-NN-<cycle-name> | yes: /as-create-pr input: @specs/cycle-NN-<cycle-name>>
+   > <no, n/a: /as-merge-deploy-test input: @specs/cycle-NN-<cycle-name> | yes: /as-create-pr input: @specs/cycle-NN-<cycle-name>>
    > ```

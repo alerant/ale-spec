@@ -2,7 +2,7 @@
 """A fázis belépője — a közös `context-check` blokk hívja minden fázis-skill elején,
 LLM nélkül, egyetlen hívással. Hat vizsgálat, ebben a sorrendben:
 
-  1. a `conventions.md` formátum-jelölője (`Konvenciók formátuma: 4`): hiányzik vagy
+  1. a `conventions.md` formátum-jelölője (`Konvenciók formátuma: 5`): hiányzik vagy
      régebbi → `exit 1`, a `/as-project-setup frissítés` (en: `update`) paranccsal.
      Kivétel csak az `as-project-setup`; az `as-cycle-status` csak figyelmeztet.
      Ez a lépés minden más kivétel ELŐTT fut (CI-ben, No-VCS-ben, a fő ágon is);
@@ -80,10 +80,16 @@ Felfüggesztés-mód (az `as-synchronize-cycle` A ága hívja, a jelölő törl�
   A ciklus `suspended.md`-jéből kiolvassa a hibajavító ciklust (a `Hibajavító
   ciklus` mező, régi jelölőben a `Miért` sor `cycle-…` neve), és megnézi, hogy a fő
   branch `specs/roadmap.md`-jében a címsora `✅`-tel lezárt-e (a `09b` a beolvasztás
-  előtt, a ciklus ágán zárja le — a `main`-re a beolvasztással kerül). Remote nélkül
-  és No-VCS projektben a helyi fő branch, illetve a munkafa roadmapja számít.
-    0 = a hibajavító ciklus a fő branch-en lezárva — a felfüggesztés feloldható
-    1 = még nincs lezárva a fő branch-en — STOP, előbb a beolvasztása
+  előtt, a ciklus ágán zárja le — a `main`-re a beolvasztással kerül). A címsort a pontos
+  azonosítóval illeszti (`cycle_ids`: a `12` lezárt címsora nem zárja a `12.1`-et). Ha a
+  jelölő ciklusa beolvadt, minden ágon (a `cycle-open.py --list-open` adataival) megnézi, áll-e
+  még nyitott hibajavító ciklus a felfüggesztett ciklus előtt (`12.1`, `12.2`, …) — amíg áll,
+  a felfüggesztés marad. Remote nélkül és No-VCS projektben a helyi fő branch, illetve a munkafa
+  roadmapja számít; verziókezelés nélkül csak a jelölő mérhető.
+    0 = a hibajavító ciklus a fő branch-en lezárva, és más nyitott hibajavító ciklus sem áll
+        előtte — a felfüggesztés feloldható
+    1 = még nincs lezárva a fő branch-en, vagy egy másik nyitott hibajavító ciklus áll a
+        felfüggesztett előtt — STOP, előbb a beolvasztásuk
     3 = nem dönthető el (nincs `suspended.md`, nincs benne ciklusnév, nincs roadmap)
 
 Formátum-mód (a CI-belépő `CE-PRE`-je hívja, a drága ágens-futás előtt):
@@ -234,22 +240,49 @@ def bugfix_cycle_of(cycle_dir):
     pool = [m.group(1)] if m else []
     pool.append(text)          # régi jelölő: a `Miért` sor neve
     for chunk in pool:
-        hit = re.search(r"\b(cycle-\d+[\w.-]*)", chunk)
+        hit = re.search(r"\b(cycle-\d+(?:\.\d+)?[\w.-]*)", chunk)
         if hit:
             return hit.group(1).rstrip(".-")
     return None
 
 
 def roadmap_closed(roadmap_text, cycle_name):
-    """A roadmapban a ciklus címsora `✅`-tel lezárt-e (None: nincs ilyen címsor)."""
-    num = re.match(r"cycle-0*(\d+)", cycle_name)
-    if not num:
+    """A roadmapban a ciklus címsora `✅`-tel lezárt-e (None: nincs ilyen címsor). A címsort a
+    pontos azonosítóval illeszti (`cycle_ids`): a `12` lezárt címsora nem zárja a `12.1`-et."""
+    from cycle_ids import heading_matches, parse
+    cid = parse(cycle_name)
+    if not cid:
         return None
-    pat = re.compile(rf"cycle[-\s]*0*{num.group(1)}\b", re.IGNORECASE)
     for line in roadmap_text.splitlines():
-        if line.lstrip().startswith("#") and pat.search(line):
+        if line.lstrip().startswith("#") and heading_matches(line.strip(), cid):
             return "✅" in line or re.search(r"\((?:kész|done|lezárva|closed)\)", line, re.IGNORECASE) is not None
     return None
+
+
+def open_bugfix_before(root, conventions, cycle_name):
+    """A felfüggesztett ciklus ELŐTT álló, még nyitott hibajavító ciklusok minden ágon (a
+    `cycle-open.py --list-open` adataival): [név]. Verziókezelés nélkül üres (ott csak a jelölő
+    mérhető)."""
+    import importlib.util
+    from cycle_ids import parse
+    suspended = parse(cycle_name)
+    if not suspended:
+        return []
+    spec = importlib.util.spec_from_file_location("_cycle_open", Path(__file__).resolve().parent / "cycle-open.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    text = mod.conv_text(conventions)
+    vcs = not mod.is_no_vcs(text)
+    _main, items = mod.list_open(root, text, vcs)
+    out_names = []
+    for item in items:
+        if not item.get("bugfix"):
+            continue
+        name = (item.get("folder") or item["branch"]).split("/")[-1]
+        cid = parse(name)
+        if cid and cid < suspended:
+            out_names.append(name)
+    return sorted(set(out_names))
 
 
 def main_ref(root, name, fetch_timeout):
@@ -293,6 +326,13 @@ def check_suspension(args):
         print(ui("mac_susp_no_roadmap", fix=fix, where=where or "specs/roadmap.md"))
         return 3
     if state:
+        # a jelölő hibajavító ciklusa beolvadt — de egy másik, közben nyitott hibajavító ciklus is
+        # állhat a felfüggesztett ciklus előtt (más ágon): amíg az nyitott, a felfüggesztés marad
+        others = [n for n in open_bugfix_before(Path(top), conventions, cycle.name) if n != fix] if top else []
+        if others:
+            print(ui("mac_susp_other_bugfix", fix=fix, names=", ".join(f"`{n}`" for n in others),
+                     cycle=cycle.name))
+            return 1
         print(ui("mac_susp_landed", fix=fix, where=where))
         return 0
     print(ui("mac_susp_pending", fix=fix, where=where))

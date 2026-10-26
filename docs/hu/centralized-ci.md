@@ -19,7 +19,7 @@
 
 A keretnek **két üzemmódja** van, és a határvonal egyetlen ponton húzódik: **a PR feladásánál**.
 
-**Izolált úton** minden a fejlesztő gépén fut, a beolvasztásig. **Központosított úton** a fejlesztő a `/as-create-pr` fázissal egyetlen push-sal felküldi az ágat (a generált ciklus-státusz a push előtt commitolva) és megnyitja a PR-t — így a PR megnyitása egy kört indít —, **és ott megáll**: helyi parancs nem következik. A ciklus még nyitott: a PR köre és a beolvasztás zárja. Innen a fő branch behozása, a validálás (javító hurokkal), a bizonyíték és a zöld pipa **ember nélkül**, a CI/CD-ben fut; a PR-t a zöld pipa után **az ember olvasztja be** a szolgáltatónál — a CI nem olvaszt be. A **PR nélküli** ágon nincs CI-kör: ott a ciklus a teszt-környezetre telepítéssel és a dev-teszttel zárul (`as-merge-deploy-test`) — ez az oldal a PR-es ágat írja le.
+**Izolált úton** minden a fejlesztő gépén fut, a beolvasztásig. **Központosított úton** a fejlesztő a `/as-create-pr` fázissal egyetlen push-sal felküldi az ágat (a generált ciklus-státusz a push előtt commitolva) és megnyitja a PR-t — így a PR megnyitása egy kört indít —, **és ott megáll**: helyi parancs nem következik — kivéve egy hibajavító ciklus végén, ha egy felfüggesztett ciklus vár rá: akkor a záró üzenet a folytatását adja (a szinkron parancsát; a szinkron a PR beolvasztása után enged tovább, mert addig a fő branch roadmapján nincs lezárva a hibajavító ciklus). A ciklus még nyitott: a PR köre és a beolvasztás zárja. Innen a fő branch behozása, a validálás (javító hurokkal), a bizonyíték és a zöld pipa **ember nélkül**, a CI/CD-ben fut; a PR-t a zöld pipa után **az ember olvasztja be** a szolgáltatónál — a CI nem olvaszt be. A **PR nélküli** ágon nincs CI-kör: ott a ciklus a teszt-környezetre telepítéssel és a dev-teszttel zárul (`as-merge-deploy-test`) — ez az oldal a PR-es ágat írja le.
 
 Amit a két üzemmód **nem** változtat: a `00`–`08` fázisok, az artefaktumok, a kapu-scriptek és a bizonyíték-logika azonos. A központosított út nem egy másik folyamat, hanem **ugyanannak a folyamatnak egy másik futtatási helye**.
 
@@ -86,6 +86,8 @@ A körben **egyetlen minőségi szerep** fut, egyetlen checkouton (a PR forrás-
 | **validálás** | a behozás **után** | a fő branch-csel **egyesített** kódot: gyors tesztek, statikus ellenőrzések és kódreview, nehéz tesztek, DoD-kapu, a tesztek átnézése | az **ágens** (`ci-run-skill.sh as-validate`), a kapuk verdiktjével |
 
 A sorrend **fail-fast**: ha a gyors tesztek bukik, a drága lépések el sem indulnak. Ha a helyi validálás zöld teljes köre már ugyanerre a kódra szól, a CI-kör **ki is hagyható** — lásd lent.
+
+**A dev-környezetre a PR köre nem telepít.** Ha a projekt a validálásban dev deployt kér (`conventions.md`: `Dev deploy a validálásban: yes`, `Dev deploy útvonala: all`), az a fejlesztő gépén, a helyi validálásban fut; a PR körének validálása a lépést kimondott kimaradással írja a kör `results.json`-jába, és nem telepít.
 
 **A próba-telepítés a PR körében.** Ha a ciklus a telepítést érinti, a validálás teljes köre — ugyanúgy, mint a fejlesztő gépén — a projekt hookjával (`.alespec-hooks/sandbox.sh`) egy **próba-célba** telepít és smoke-tesztel, `AS_CI_RUN=1` mellett (a hook ebből tudja, hogy CI-ben fut; ha a CI más próba-célt ér el, mint a fejlesztői gép, azt a hook dönti el). A hook `1`-es kódja a kör bukása, és a javító hurokba megy; a `4`-es (a próba-cél nem érhető el) környezeti hiba — a PR köre megáll, emberi döntés; a `3`-as (a váz) kimondott kimaradás, és a helyi, a telepítéshez hasonló próba véd; ismeretlen kód → `exit 2`. A futtatónak el kell érnie a próba-célt, és a hook titkait env varként kell kapnia. **A merge utáni, valódi dev-telepítés továbbra is a projekt CI/CD-jéé.** A kihagyás (`pr-round.py skip`) telepítést érintő ciklusnál csak akkor érvényes, ha a helyi zöld teljes kör próba-telepítése valóban lefutott — a `package-smoke`-kal helyettesített nem elég. A hook szerződése: [conventions.md — a próba-telepítés és a hook](conventions.md#a-próba-telepítés-és-a-alespec-hookssandboxsh).
 
@@ -812,7 +814,7 @@ bash .ci/ci-run-review-merge.sh --dry-run
 ── A ciklus
   ✓ a PR diffjéből feloldva: specs/cycle-05-demo
 ── CE-PRE — előfeltételek (a drága lépés előtt)
-  ✓ a conventions.md formátuma: 4
+  ✓ a conventions.md formátuma: 5
   ✓ GH_TOKEN beállítva
   ✓ push-jog az origin/feature/cycle-05-demo ágra (dry-run)
 ── DRY-RUN — a terv
@@ -953,7 +955,7 @@ ci-run-review-merge.sh — /…/proj (lokális mód)
   ✓ forrás-ág: feature/cycle-01-demo @ c517ced · teljes history
   ✓ lokális mód: tiszta munkafa, a helyi ág az originnel egyezik
 ── CE-PRE — előfeltételek (a drága lépés előtt)
-  ✓ a conventions.md formátuma: 4
+  ✓ a conventions.md formátuma: 5
   · lokális mód: a GH_TOKEN a helyi `gh` bejelentkezésből (gh auth token)
   ✓ GH_TOKEN beállítva
   ✓ lokális mód: a claude-code a helyi bejelentkezéssel fut (claude auth status)

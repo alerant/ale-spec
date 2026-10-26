@@ -109,6 +109,7 @@ A hívó két paramétert adhat meg a bemenetben (lásd „A hívó skill param�
      - **`tasks.md` státusza nem `<status:ready_for_validate>`** (a PR körében, `round-folder: pr-validate` esetén a `[validate-loop]` marker nélküli `<status:done>` is **elfogadható**: a helyi validálás már zöld volt, a PR köre az egyesített kódot validálja újra; a `validate` mappánál a validált ciklus `<status:done>`-ja akkor elfogadott, ha a fő ág behozása után nincs zöld teljes kör, vagy azóta kód változott — a kapu ezt a `pr-round.py fresh` döntésével méri, és a szinkron hiányánál a szinkron parancsát írja ki) → az implementáció még nem zárult le: jelezd, és térj vissza a `06` fázishoz;
      - **`plan.md` / `spec.md` státusza nem elfogadható** (elfogadható: `plan.md` → `<status:ready_for_tasks>` vagy `<status:done>`; `spec.md` → `<status:ready_for_plan>` vagy `<status:done>`) → ha valamelyik `<status:draft>`-ra van visszaállítva, jelezd a felhasználónak: valamelyik korábbi fázisban döntés született, amely szinkront igényel.
      - **egy `${…}` változó sehol nincs beállítva** (a gépi tábla egy validálási sora hivatkozik rá, de se a környezetben, se a `.alespec-secrets/` mappában nincs) → **a kör előtt állj meg**, és nevezd meg a felhasználónak a változót: a `.alespec-secrets/<fájl>`-ba (`NÉV=érték`) vagy env varként kell beállítania. Ez környezeti hiány, nem a kategória bukása — kört nem nyitsz, javítót nem indítasz.
+     - **a ciklus diffje a telepítést érinti, de a terv nem mondja ki** (egy változott fájl a `conventions.md` `## <sec:cv_deploy_conditions>` táblájának egy `files` mintájára esik, a terv **<field:f_deploy_affected>** mezője nem `igen`) → a terv tartalmilag hiányos: kört nem nyitsz, a drift útja jön (lásd „Drift a validálásban” — a kimenet a pontos parancsokat adja); a drift a terv telepítési alszakaszát írja, és ha a projekt kéri, a dev deploy két mezőjét.
    - A `<status:done>` mindkettőnél **normális**, ha a `08-doc-sync` (vagy a ciklusvégi merge-ág előtti doc-sync újrafuttatás) után tértünk vissza ide.
    - A szkript `·` sorai INFO-k (megszakadt hurok markere, nyitott `input-from-prev` tételek) — ezeket dolgozd fel, de nem állítanak meg.
 
@@ -134,6 +135,21 @@ A hívó két paramétert adhat meg a bemenetben (lásd „A hívó skill param�
    - **`exit 0`** → mehet tovább;
    - **`exit 1`** → a kiírt sor és oszlop cellájában nem parancs áll: ez **mechanikus** hiba — javítsd a cellát (csak a parancs marad; a magyarázat a táblán kívülre), a sor többi oszlopához nem nyúlsz, és futtasd újra. A `G3`–`G5` sorok (`·`) javaslatok, nem állítanak meg.
    - **`✗ PS1`** → a deploy-szakasz `ready`, de a táblában nincs `package-smoke` sor, és a `conventions.md` kivételt sem mond ki: ez **nem** cella-hiba, hanem a tesztelési terv tartalmi hiánya — a kör nem indul; a hibaleírás (`failed-validation.py next`) `06`-ot javasol (a `06` a saját szabálya szerint driftet nyit a sor felvételére), vagy a felhasználó a deploy-szakaszban kimondja a kivételt (`package-smoke: none — <ki, mikor, miért>`).
+
+6. **A dev deploy megerősítése — egyszer, a futás elején.** Ha a ciklus a telepítést érinti, és a projekt a validálásban dev deployt kér, a teljes kör 3/c lépése a közös dev-környezetre telepít. Hogy fog-e, a script mondja meg, deploy nélkül:
+
+   ```bash
+   python3 <platform-scripts-mappa>/run-tests.py \
+     specs/cycle-NN-<cycle-name>/plan.md \
+     --round-dir specs/cycle-NN-<cycle-name>/test-report/<val-mappa>/round-01 \
+     --dev-deploy --dry-run
+   ```
+
+   - **`DEV-DEPLOY: <ui:mk_dd_yes>`** (és a `<val-mappa>` nem `dev-test`) → kérd a megerősítést **egyszer**, most, és **várj explicit válaszra** — a deploy egy közös környezetet ír felül:
+     <!-- INCLUDE:lang/07-validate.md#dev-deploy-megerosites -->
+     A megerősítés a futás végéig szól: a hurok köreiben a 3/c lépés kérdés nélkül újra telepít. **Nem** → a validálás nem indul: mondd ki, és add a pótlás útját (`/as-project-setup deploy`).
+   - **`DEV-DEPLOY: <ui:mk_dd_skip> — <ok>`** → nem kérdezel; a 3/c lépés a kör lépés-táblájába a kimaradás okát írja.
+   - A `dev-test` kör-mappában (a ciklusvég javító hurka) nem kérdezel: a ciklusvég megerősítése a hurok köreire is szól.
 
 ---
 
@@ -176,7 +192,7 @@ Az alábbi szakaszok egy része (a kör kezelése, a validálási lépések, az 
 
 | Paraméter | Értéke ebben a skillben |
 |---|---|
-| a kör mappája (`<val-mappa>`) — a hívótól | `validate` (alapérték: `test-report/validate/`); `pr-validate` **csak**, ha a hívó a bemenetben kifejezetten megadja (`kör-mappa: pr-validate` — a PR köre); `dev-test` **csak** a PR nélküli ciklusvég hívására (`kör-mappa: dev-test` — a dev-teszt bukása után): ilyenkor **az első kör a dev-teszt bukásának bizonyítékából indul** — a `test-report/dev-test/` `results.json`-jának bukott tételei, a health-check vagy a deploy hibája a `diagnostics.log`-gal — `DT-NN` azonosítóval, `<status:must_fix>` tételként a kör megállapításai közé kerül (a kör a saját lépései után is FAIL, amíg egy `DT-NN` nyitott); a javítás után a teljes megerősítő kör zöldje zárja őket, a valódi igazolás a ciklusvég újra-deployja; a hurok hibaleírásának *Mi bukott* szakasza a dev-teszt riportjának (`test-report/dev-test/dev-test-report.md`) legutolsó kísérlet-blokkjára hivatkozik, a darabszámot nem ismétli meg; a PASS státusz-írása elmarad (a ciklus már `<status:done>`) |
+| a kör mappája (`<val-mappa>`) — a hívótól | `validate` (alapérték: `test-report/validate/`); `pr-validate` **csak**, ha a hívó a bemenetben kifejezetten megadja (`kör-mappa: pr-validate` — a PR köre); `dev-test` **csak** a PR nélküli ciklusvég hívására (`kör-mappa: dev-test` — a dev-teszt bukása után): ilyenkor **az első kör a dev-teszt bukásának bizonyítékából indul** — a `test-report/dev-test/` `results.json`-jának bukott tételei, a health-check vagy a deploy hibája a `diagnostics.log`-gal — `DT-NN` azonosítóval, `<status:must_fix>` tételként a kör megállapításai közé kerül (a kör a saját lépései után is FAIL, amíg egy `DT-NN` nyitott); a javítás után a teljes megerősítő kör zöldje zárja őket, a valódi igazolás a teljes kör dev deployja (3/c: a léptetett verzióval a dev-környezetre telepít és dev-tesztel, `ready` deploy mellett mindig; minden telepítése új kísérlet-blokkot nyit a `dev-test-report.md`-ben, az eredményt a mappa gyökerébe is írja — a zöld hurok után a ciklusvég nem telepít újra); a hurok hibaleírásának *Mi bukott* szakasza a dev-teszt riportjának (`test-report/dev-test/dev-test-report.md`) legutolsó kísérlet-blokkjára hivatkozik, a darabszámot nem ismétli meg; a PASS státusz-írása elmarad (a ciklus már `<status:done>`) |
 | javíthat-e — a hívótól | igen (alapérték); `javíthat: nem` mellett a kör a diagnózisig fut, bukásnál javítás nélkül hibaleírással áll meg |
 | a terv fájlja (`<terv-fájl>`) | `plan.md` |
 | a tesztek forrása | a `plan.md` gépi futtatási táblája (`run-tests.py`) |
@@ -184,7 +200,7 @@ Az alábbi szakaszok egy része (a kör kezelése, a validálási lépések, az 
 | a tartalmi változás útja (`drift`) | drift, a drift-szabályok szerint — lásd „Drift a validálásban” |
 | a PASS státusz-írása | `spec.md` / `plan.md` / `tasks.md` → `<status:done>` (lásd „Státusz kezelés → PASS") |
 | DoD-kapu (`dod-check.py`) és `as-test-reviewer` | igen |
-| a próba-telepítés verziója (`<próba-verzió>`) | üres — a script a ciklus-címkét adja (`<VERSION>-cycle-NN-<rövid commit>`); a ciklusvég javító hurkában (`kör-mappa: dev-test`) `--version <a léptetett verzió>` |
+| a próba-telepítés és a dev deploy verziója (`<próba-verzió>`) | üres — a script a ciklus-címkét adja (`<VERSION>-cycle-NN-<rövid commit>`); a ciklusvég javító hurkában (`kör-mappa: dev-test`) `--version <a léptetett verzió>` |
 
 <!-- INCLUDE:shared/validate-round.md#round-interrupted -->
 

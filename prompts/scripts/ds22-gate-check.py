@@ -353,7 +353,7 @@ def main():
         return 2
     # A kapu a generált dokumentáció mappájára fut; egy ciklus-mappa (`specs/cycle-NN-…`)
     # fájljai nem dokumentáció-indexek — a DS21 ott hamisan bukna, és a hívót visszaküldené a `08`-ra.
-    if re.match(r"cycle-\d+", docs_dir.resolve().name):
+    if re.match(r"cycle-\d+(?:\.\d+)?[-_]", docs_dir.resolve().name):
         print(ui("d22_cycle_dir", docs_dir=docs_dir), file=sys.stderr)
         return 2
 

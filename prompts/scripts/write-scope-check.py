@@ -110,7 +110,8 @@ from lang_keys import fld, load_keys, sec, ui  # noqa: E402
 ROADMAP = "specs/roadmap.md"
 SECRET_EXCEPTIONS = ".alespec-env/secret-exceptions.txt"
 ROADMAP_PHASES = {"02-spec", "05-analyze", "quick-flow"}
-CYCLE_NUM_RE = re.compile(r"cycle-0*(\d+)", re.IGNORECASE)
+# A ciklusazonosító (`cycle-12`, `cycle-12.1`) a `cycle_ids` közös olvasójával — a `num` számsor.
+from cycle_ids import ident as _id_ident, parse as _id_parse  # noqa: E402
 TABLE_ROW_RE = re.compile(r"^\s*\|")
 TABLE_SEP_RE = re.compile(r"^\s*\|[\s:|-]+\|\s*$")
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.*\S)\s*$")
@@ -234,8 +235,7 @@ def glob_match(path, pattern):
 
 # ── a roadmap saját sora ─────────────────────────────────────────────────────
 def own_cycle(text_cell, num):
-    m = CYCLE_NUM_RE.search(text_cell or "")
-    return bool(m) and int(m.group(1)) == num
+    return _id_parse(text_cell or "") == num
 
 
 def strip_own(text, num, rows, block):
@@ -254,7 +254,8 @@ def strip_own(text, num, rows, block):
         titles.add(sec("roadmap_removal_items").strip().lower())
     except SystemExit:
         pass
-    own_head = re.compile(r"^cycle[\s-]*0*" + str(num) + r"\b", re.IGNORECASE)
+    plain = ".".join(str(x) for x in num)
+    own_head = re.compile(r"^cycle[\s-]*0*" + re.escape(plain) + r"(?![\d.]\d)", re.IGNORECASE)
 
     lines = text.splitlines()
     out, i = [], 0
@@ -454,9 +455,9 @@ def find_base(own, cycle_rel, num, quick, since_tag, root):
         shas = [s for s in out.split() if s]
         return shas[0] if shas else None
     if since_tag:
-        rx = re.compile(r"^cycle-0*" + str(num) + r":\s*" + re.escape(since_tag) + r"\s*$")
+        rx = re.compile(r"^" + re.escape(_id_ident(num)) + r":\s*" + re.escape(since_tag) + r"\s*$")
     else:
-        rx = re.compile(r"^cycle-0*" + str(num) + r":\s")
+        rx = re.compile(r"^" + re.escape(_id_ident(num)) + r":\s")
     for sha, subject in own["commits"]:
         if rx.match(subject):
             return sha
@@ -744,11 +745,10 @@ def main():
     except ValueError:
         print(ui("wsc_cycle_outside_git", cycle=args.cycle), file=sys.stderr)
         return 2
-    m = CYCLE_NUM_RE.search(cycle_abs.name)
-    if not m:
+    num = _id_parse(cycle_abs.name)
+    if not num:
         print(ui("wsc_no_cycle_number", name=cycle_abs.name), file=sys.stderr)
         return 2
-    num = int(m.group(1))
     if args.keep:
         args.keep = [re.sub(r"^\./", "", k.replace("\\", "/")) for k in args.keep]
 

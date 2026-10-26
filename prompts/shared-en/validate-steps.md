@@ -178,13 +178,13 @@ The `<field:f_preparation>` column of the table (at its end) brings the stack up
 
 > **The round type (VD10):** it runs only in a **full** round, **after** the heavy tests and **before** the DoD and report gates. In a **quick** round it is left out (the next full round deploys again).
 
-Run it only if steps 1–3 were green. The step calls the project's hook (`.alespec-hooks/sandbox.sh`), deploys into a **trial target** — it **does not touch** the running instance of the shared development environment —, and decides by itself whether it has to run (whether the cycle affects the deployment: in the full flow the **<field:f_deploy_affected>** field of the plan, in the quick-flow the diff of the cycle against the **<field:f_deploy_files>** patterns of `conventions.md`; and the **<field:f_trial_deploy_status>** and **<field:f_trial_deploy_mode>** fields of the trial deploy):
+Run it only if steps 1–3 were green. The step calls the project's hook (`.alespec-hooks/sandbox.sh`), deploys into a **trial target** — it **does not touch** the running instance of the shared development environment —, and decides by itself whether it has to run (whether the cycle affects the deployment: in the full flow the **<field:f_deploy_affected>** field of the plan, in the quick-flow the diff of the cycle against the `files` patterns of the `## <sec:cv_deploy_conditions>` table of `conventions.md`; and the **<field:f_trial_deploy_status>** and **<field:f_trial_deploy_mode>** fields of the trial deploy):
 
 ```bash
 python3 <platform-scripts-mappa>/run-tests.py \
   specs/cycle-NN-<cycle-name>/<plan-file> \
   --round-dir specs/cycle-NN-<cycle-name>/test-report/<val-folder>/round-NN \
-  --sandbox <trial-version>
+  --sandbox [--version <trial-version>]
 ```
 
 The script keeps the order: `down` (the leftover of an interrupted run) → `up` → `smoke` → on a failure `diag` **before** the teardown → always `down`; `sandbox-log.md` and the `sandbox/` subfolder (the diagnostics and the smoke result) go into the round folder, and a `sandbox` category is appended to the `results.json` of the round. **Exit code:**
@@ -196,11 +196,35 @@ The script keeps the order: `down` (the leftover of an interrupted run) → `up`
 | `4` | an environment error (the trial target cannot be reached, a missing tool or access) | **not a code error:** the round stops with the first understandable message, **no** fixing agent starts, the counter does **not** grow; the closing message asks for the environment to be fixed, then for the round to be restarted |
 | `2` | a contradiction (the trial deploy is `ready`, but the hook is a skeleton; or the fields of the deploy section are incomplete, contradictory) or an unknown hook code | stop: the project setup is unfinished (`/as-project-setup deploy`), a human decision |
 
-The trial deploy does **not** write the `DEPLOY_LAST_SUCCESS` line of `.alespec-env/deploy.env` — that is the trace of the real, merged deploy. The fixing agent does not touch the hook (`.alespec-hooks/**`): it is the project's file; it may fix the deployment set (the **<field:f_deploy_files>** patterns), though.
+The trial deploy does **not** write the `DEPLOY_LAST_SUCCESS` line of `.alespec-env/deploy.env` — that is the trace of the real, merged deploy. The fixing agent does not touch the hook (`.alespec-hooks/**`): it is the project's file; it may fix the deployment set (the `files` patterns of the condition table), though.
 
-### 3/c. The early signal of the gates of `08` — a warning
+### 3/c. The dev deploy — if the cycle affects the deployment, and the project asks for it
 
-In a **full** round, after 3/b (if the project has a test inventory, in the quick-flow too): the two own gates of the generated documentation run **as a warning** — not a failure, not a fixing item, the counter does not grow:
+> **The round type (VD10):** it runs only in a **full** round, **after** the trial deploy and **before** the DoD and report gates. In a **quick** round it is left out (the next full round deploys again).
+
+Run it only if steps 1–3/b were green. The step deploys the code of the cycle **onto the shared dev environment** (with the commands of `## <sec:cv_deploy>` of `conventions.md`), runs the health check and the dev test, and decides by itself whether it has to run: whether the cycle affects the deployment by the conditions of `## <sec:cv_deploy_conditions>` (in the full flow the **<field:f_deploy_affected>** field of the plan, in the quick-flow the diff of the cycle against the `files` patterns), whether **<field:f_dev_deploy_validate>** is `yes`, whether the **<field:f_dev_deploy_route>** fits the path of the project, and whether the **<field:f_deploy_state>** is `ready`. The PR round (`pr-validate`) does not deploy; in the fix loop of the end of the cycle (the `dev-test` round folder) it always runs next to a `ready` deploy, with the bumped version:
+
+```bash
+python3 <platform-scripts-mappa>/run-tests.py \
+  specs/cycle-NN-<cycle-name>/<plan-file> \
+  --round-dir specs/cycle-NN-<cycle-name>/test-report/<val-folder>/round-NN \
+  --dev-deploy [--version <trial-version>]
+```
+
+The script keeps the order: the prerequisite check (if filled in) → the deploy with the version (in place of `{version}`, if empty, the cycle tag `<VERSION>-cycle-NN-<short commit>`) → the health check until the **<field:f_deploy_rollout_timeout>** → the running version query (if filled in) → the `<status:phase_dev_test>` rows (in the full flow the machine table of the plan with the permanent set of the project table, in the quick-flow the project table) → on failure the **<field:f_deploy_diagnostics>**. `dev-deploy/` goes into the round folder (`dev-deploy.md` and the logs), a `dev-deploy` category is appended to the `results.json` of the round. In the `dev-test` round folder the step opens a new attempt block in `test-report/dev-test/dev-test-report.md`, and also writes the result of the dev test into the root of the folder (the report gate of the end of the cycle works from it); the `dev-deploy.md` of the round points to the attempt block. **Exit code:**
+
+| exit | meaning | what you do |
+|---|---|---|
+| `0` | green, **or a stated skip** (does not affect the deployment · `no` · `undecided` · the route is not meant for this path · the deploy is not `ready` · the PR round) | the `dev deploy` row in the step table of the round with the reason from the script's output; next to `undecided` or an unfinished deploy the closing message recommends in one sentence: decide it, command: `/as-project-setup deploy` |
+| `1` | the deploy, the health check, the running version or the dev test failed | the round FAILs; the item goes with the diagnostics (`round-NN/dev-deploy/`) to `as-implement-fixer`, **on the same counter**; the dev environment stays on the failed version — the next full round deploys again, the rollback belongs to the stop of the loop |
+| `4` | an environment error (a failed prerequisite check, an unreachable target, an environment error of the dev test, or a failure of the first run of the deploy chain) | **not a code error:** the round stops with the first understandable message, **no** fixing agent starts, the counter does **not** grow; at the stop the rollback runs (*The stop*) |
+| `2` | a contradiction (the deploy section or the condition table is incomplete, contradictory; a row of the dev test has a cell error) | stop: fixing the project setup (`/as-project-setup deploy`) or the table, a human decision |
+
+**One confirmation, at the start of the run** — the calling skill asks for it if `--dev-deploy --dry-run` prints `DEV-DEPLOY: <ui:mk_dd_yes>`; it covers every round of the loop (a fixing round may deploy again). In the `dev-test` round folder you do not ask: the confirmation of the end of the cycle covers the rounds of the loop too. The step does **not** write the `DEPLOY_LAST_SUCCESS` line of `.alespec-env/deploy.env`, and does **not** roll the test environment back: at a green end the instance stays, the rollback runs when the loop stops (`run-tests.py --deploy-failure <the round folder>`, see *The stop*).
+
+### 3/d. The early signal of the gates of `08` — a warning
+
+In a **full** round, after 3/c (if the project has a test inventory, in the quick-flow too): the two own gates of the generated documentation run **as a warning** — not a failure, not a fixing item, the counter does not grow:
 
 ```bash
 python3 <platform-scripts-mappa>/test-inventory-check.py --conventions conventions.md
