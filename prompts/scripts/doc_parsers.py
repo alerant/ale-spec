@@ -619,16 +619,20 @@ def deploy_state(conventions_text):
     smoke_reasoned = smoke_none and bool(re.match(r"none\s*[—–-]\s*\S", smoke, re.IGNORECASE))
     if smoke_none and not smoke_reasoned:
         errors.append(ui("dp_c049", v1=fld('f_package_smoke')))
-    deploy_files = deploy_file_globs(body or "")
+    conditions = deploy_conditions(conventions_text)
+    errors.extend(conditions["errors"])
+    deploy_files = conditions["files"]
     trial, trial_reason, trial_mode, trial_errors = _trial_deploy(body or "")
     errors.extend(trial_errors)
-    if state == "ready" and not deploy_files:
-        errors.append(ui("dp_c060", v1=fld('f_deploy_state'), v2="ready", v3=fld('f_deploy_files')))
+    if state == "ready" and conditions["declared"] and not deploy_files:
+        errors.append(ui("dp_c060", v1=fld('f_deploy_state'), v2="ready", v3=sec('cv_deploy_conditions')))
     trial_target = trial == "ready" and trial_mode is not None
-    if trial_target and not deploy_files:
-        errors.append(ui("dp_c050", v1=fld('f_trial_deploy_status'), v2=trial, v3=fld('f_deploy_files')))
+    if trial_target and conditions["declared"] and not deploy_files:
+        errors.append(ui("dp_c050", v1=fld('f_trial_deploy_status'), v2=trial, v3=sec('cv_deploy_conditions')))
     open_fields = [(fld(k), v) for k, v in (("f_deploy_state", state), ("f_trial_deploy_status", trial))
                    if v in DEPLOY_OPEN]
+    if state == "ready" and conditions["declared"] and conditions["dev_deploy"] == UNDECIDED:
+        open_fields.append((fld("f_dev_deploy_validate"), UNDECIDED))
     return {"state": state, "reason": reason, "command": command if state == "ready" else None,
             "declared": raw is not None, "errors": errors,
             "tag": tag, "registry": registry,
@@ -636,7 +640,7 @@ def deploy_state(conventions_text):
             "rollback": _deploy_command(body or "", "f_deploy_rollback_command"),
             "running_version": _deploy_command(body or "", "f_deploy_running_version"),
             "package_smoke_none": smoke if smoke_reasoned else None,
-            "deploy_files": deploy_files,
+            "deploy_files": deploy_files, "conditions": conditions,
             "trial_status": trial, "trial_reason": trial_reason, "trial_mode": trial_mode,
             "trial_target": trial_target, "open": open_fields}
 
@@ -667,17 +671,120 @@ def _trial_deploy(body):
     return status, reason, mode, errors
 
 
-def deploy_file_globs(body):
-    """A `Telepítési fájlok` mező mintái listaként (backtickes tokenek, vagy vesszővel
-    / szóközzel elválasztva). Üres / `—` → []."""
-    m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_deploy_files")) + r":\*\*[ \t]*(.*)$",
-                  body or "", re.MULTILINE | re.IGNORECASE)
-    if not m:
+# ── A telepítést érintő változások (`## Telepítést érintő változások`) ───────
+# Az egyetlen forrás arra, hogy egy ciklus a telepítést érinti: a feltétel-tábla soronként egy
+# feltétel — `files` (glob-minta: a változott fájlok) vagy `config` (`any` · `env` ·
+# `deploy-source`: a terv konfigurációs táblájának sorai) —, alatta két kötött mező: kér-e a
+# projekt a validálásban valódi dev deployt (`yes` · `no — <indok>` · `undecided`), és melyik
+# ciklusvég-úton (`all`: PR-rel is · `no-pr`: csak PR nélkül; csak `yes` mellett).
+DEPLOY_CONDITION_KINDS = ("files", "config")
+CONFIG_CONDITIONS = ("any", "env", "deploy-source")
+DEV_DEPLOY_VALIDATE = ("yes", "no", "undecided")
+DEV_DEPLOY_ROUTES = ("all", "no-pr")
+
+
+def _conditions_rows(text, title):
+    """A feltétel-tábla sorai a fejléc és az elválasztó nélkül: [(sorszám, [cellák])]."""
+    out, inside, in_fence, seen_header = [], False, False, False
+    for i, line in enumerate((text or "").splitlines(), 1):
+        if re.match(r"^\s*(```|~~~)", line):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        h = re.match(r"^(#{1,6})\s+(.*?)\s*$", line)
+        if h and len(h.group(1)) <= 2:
+            inside = title.lower() in h.group(2).lower()
+            seen_header = False
+            continue
+        if not inside or not MD_ROW_RE.match(line) or MD_SEPARATOR_RE.match(line):
+            continue
+        cells = [strip_cell(c) for c in split_cells(MD_ROW_RE.match(line).group(1))]
+        if not seen_header:
+            seen_header = True
+            continue
+        out.append((i, cells))
+    return out
+
+
+def deploy_conditions(conventions_text):
+    """A feltétel-tábla és a két mező olvasata:
+    {"declared": áll-e a szakasz, "files": [glob], "config": [érték], "rows": [(sor, fajta, minta)],
+     "dev_deploy": `yes` | `no` | `undecided`, "dev_deploy_reason": a `no` indoka,
+     "route": `all` | `no-pr` | None, "errors": [..], "items": [a kötött-mező tételek]}.
+    A hiányzó szakasz, az üres vagy ismeretlen sor és az ellentmondó mező hiba, a pótlás
+    parancsával (`/as-project-setup deploy`)."""
+    title = sec("cv_deploy_conditions")
+    cmd = "/as-project-setup deploy"
+    out = {"declared": _has_heading(conventions_text or "", title), "files": [], "config": [], "rows": [],
+           "dev_deploy": UNDECIDED, "dev_deploy_reason": "", "route": None, "errors": [], "items": []}
+    if not out["declared"]:
+        out["errors"].append(ui("dp_dc_missing", v1=title, cmd=cmd))
+        return out
+
+    def item(line, field, found, allowed, msg):
+        out["items"].append({"key": "deploy-conditions", "field": field, "section": title, "line": line,
+                             "found": found, "allowed": list(allowed), "suggestion": None,
+                             "command": commands(cmd), "message": msg})
+        out["errors"].append(msg)
+
+    for line, cells in _conditions_rows(conventions_text, title):
+        kind = (cells[0] if cells else "").replace("`", "").strip().lower()
+        pattern = (cells[1] if len(cells) > 1 else "").replace("`", "").strip()
+        if not kind or not pattern or pattern.lower() in EMPTY:
+            found = " | ".join(cells)
+            item(line, fld("f_dc_pattern"), found, DEPLOY_CONDITION_KINDS,
+                 ui("dp_dc_row_empty", v1=title, line=line, found=found, cmd=commands(cmd)))
+            continue
+        if kind not in DEPLOY_CONDITION_KINDS:
+            allowed = " · ".join(f"`{v}`" for v in DEPLOY_CONDITION_KINDS)
+            item(line, fld("f_dc_kind"), kind, DEPLOY_CONDITION_KINDS,
+                 ui("dp_dc_bad_kind", v1=title, line=line, found=kind, allowed=allowed, cmd=commands(cmd)))
+            continue
+        if kind == "config" and pattern.lower() not in CONFIG_CONDITIONS:
+            allowed = " · ".join(f"`{v}`" for v in CONFIG_CONDITIONS)
+            item(line, fld("f_dc_pattern"), pattern, CONFIG_CONDITIONS,
+                 ui("dp_dc_bad_config", v1=title, line=line, found=pattern, allowed=allowed, cmd=commands(cmd)))
+            continue
+        out["rows"].append((line, kind, pattern))
+        if kind == "files":
+            out["files"].append(pattern)
+        elif pattern.lower() not in out["config"]:
+            out["config"].append(pattern.lower())
+    body = section_body(conventions_text or "", title)
+    raw = _literal_field(body, "f_dev_deploy_validate")
+    if raw is None or raw in ("", "—", "-"):
+        out["errors"].append(ui("dp_state_missing", v1=fld("f_dev_deploy_validate"),
+                                v2=" · ".join(f"`{v}`" for v in ("undecided", "no — <indok>", "yes")), cmd=cmd))
+    else:
+        word, reason = _split_literal(raw)
+        if word not in DEV_DEPLOY_VALIDATE:
+            out["errors"].append(ui("dp_c056", v1=fld("f_dev_deploy_validate"), raw=raw,
+                                    v2=" · ".join(f"`{v}`" for v in DEV_DEPLOY_VALIDATE), cmd=cmd))
+        elif word == "no" and not reason:
+            out["errors"].append(ui("dp_c061", v1=fld("f_dev_deploy_validate"), v2="no", v3=UNDECIDED, cmd=cmd))
+        else:
+            out["dev_deploy"], out["dev_deploy_reason"] = word, reason
+    route_raw = _literal_field(body, "f_dev_deploy_route")
+    route = (route_raw or "").strip().lower()
+    allowed = " · ".join(f"`{v}`" for v in DEV_DEPLOY_ROUTES)
+    if route in DEV_DEPLOY_ROUTES:
+        out["route"] = route
+    if out["dev_deploy"] == "yes" and route not in DEV_DEPLOY_ROUTES and route in ("", "—", "-"):
+        out["errors"].append(ui("dp_dc_route_missing", v1=fld("f_dev_deploy_validate"), v2=fld("f_dev_deploy_route"),
+                                allowed=allowed, cmd=cmd))
+    elif out["dev_deploy"] != "yes" and route in DEV_DEPLOY_ROUTES:
+        out["errors"].append(ui("dp_dc_route_conflict", v1=fld("f_dev_deploy_validate"), v2=fld("f_dev_deploy_route"),
+                                v3=out["dev_deploy"], found=route, cmd=cmd))
+        out["route"] = None
+    return out
+
+
+def deploy_condition_errors(conventions_text):
+    """A feltétel-tábla sor-hibái kötött-mező tételként (a `conventions-check.py values` listájába)."""
+    if not _has_heading(conventions_text or "", sec("cv_deploy_conditions")):
         return []
-    value = re.sub(r"_\(.*?\)_", "", m.group(1)).strip()
-    ticks = re.findall(r"`([^`]+)`", value)
-    items = ticks if ticks else re.split(r"[,\s]+", value)
-    return [i.strip() for i in items if i.strip() and i.strip().lower() not in EMPTY]
+    return deploy_conditions(conventions_text)["items"]
 
 
 def _glob_regex(pattern):
@@ -1358,8 +1465,9 @@ _FORMAT_LABELS = ("Konvenciók formátuma", "Conventions format")
 # fájlban, ha egy kapu által olvasott szerkezet jelentése változik: `3` — a két Sonar-mező
 # (`Sonar mode in cycle`, `Sonar mode in CI`) a régi `Sonar mode` / `Sonar in CI` helyén; `4` — a
 # `## Teszt-riportolás` tábla `Futtatási kategóriák` oszlopa (a riport-kapu csak a lefutott
-# kategóriák sorait kéri számon).
-CONVENTIONS_FORMAT = 4
+# kategóriák sorait kéri számon); `5` — a `## Telepítést érintő változások` feltétel-táblája és a
+# két dev-deploy mező (a `Telepítési fájlok` mező helyén).
+CONVENTIONS_FORMAT = 5
 
 
 def format_marker(conventions_text):
@@ -1554,6 +1662,10 @@ BOUND_FIELDS = {
     "trial-deploy-state": ("own", "cv_deploy", "f_trial_deploy_status", DEPLOY_VALUES, False, "deploy", "split"),
     "trial-deploy-mode": ("own", "cv_deploy", "f_trial_deploy_mode", TRIAL_MODES + ("—", "-"), False,
                           "deploy", "split"),
+    "dev-deploy-validate": ("own", "cv_deploy_conditions", "f_dev_deploy_validate", DEV_DEPLOY_VALIDATE, False,
+                            "deploy", "split"),
+    "dev-deploy-route": ("strict", "cv_deploy_conditions", "f_dev_deploy_route", DEV_DEPLOY_ROUTES, False,
+                         "deploy", None),
     "https-everywhere": ("own", "cv_tls", "f_https_everywhere", YES_WORDS + NO_WORDS + (UNDECIDED,), False,
                          "https", "word"),
     "sonar-mode": ("own", "cv_sonar", "f_sonar_mode", SONAR_MODES + (UNDECIDED,) + SONAR_LEGACY_MODES, False,
@@ -1646,6 +1758,7 @@ def bound_field_errors(conventions_path="conventions.md"):
                         "allowed": list(allowed) + (["n/a"] if na_ok else []),
                         "suggestion": bound_suggestion(shown, allowed) if kind == "strict" else None,
                         "command": commands(f"/as-project-setup {arg}")})
+    out.extend(deploy_condition_errors(text))
     return out
 
 
@@ -1673,6 +1786,8 @@ def bound_field_value(key, conventions_path="conventions.md"):
 
 def bound_error_line(err):
     """Egy tétel egy sorban: mező · szakasz · talált · megengedett · javaslat · parancs."""
+    if err.get("message"):
+        return err["message"]
     allowed = " · ".join(f"`{v}`" for v in err["allowed"])
     if err["suggestion"]:
         return ui("dp_bound_bad_suggest", v1=err["field"], v2=err["section"], line=err["line"], found=err["found"],

@@ -1,6 +1,6 @@
 # Projekt konvenciók
 
-**Konvenciók formátuma:** 4
+**Konvenciók formátuma:** 5
 
 _A fenti sor gépi jelölő: a keret ebből ismeri fel, hogy ez a fájl a mai formátumban áll. Ne írd át kézzel; egy régebbi formátumot a `/as-project-setup frissítés` vezet át. A nem-mag mezők értéke lehet `undecided` (angol literál, fordítás nélkül): még nincs eldöntve — a fázis, amelynek a mező kell, megáll rajta, és a pótlás parancsát adja (`/as-project-setup <szakasz>`)._
 
@@ -146,9 +146,17 @@ _A valódi telepítést csak a PR nélküli ciklusvég (`/as-merge-deploy-test`)
 
 ### Próba-telepítés
 
-**Telepítési fájlok:** —
 **Próba-telepítés állapota:** `not-needed — egy könyvtár, amely sosem települ`
 **Próba-telepítés módja:** —
+
+## Telepítést érintő változások
+
+| Fajta | Minta | Miért |
+|---|---|---|
+| `config` | `deploy-source` | telepítéskor beadott paraméter (a terv konfigurációs táblájának `Dev deploy` cellája) |
+
+**Dev deploy a validálásban:** `no — egy könyvtár, amely sosem települ`
+**Dev deploy útvonala:** —
 
 ## HTTPS és tanúsítványok
 

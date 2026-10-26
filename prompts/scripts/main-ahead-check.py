@@ -2,7 +2,7 @@
 """A fázis belépője — a közös `context-check` blokk hívja minden fázis-skill elején,
 LLM nélkül, egyetlen hívással. Hat vizsgálat, ebben a sorrendben:
 
-  1. a `conventions.md` formátum-jelölője (`Konvenciók formátuma: 4`): hiányzik vagy
+  1. a `conventions.md` formátum-jelölője (`Konvenciók formátuma: 5`): hiányzik vagy
      régebbi → `exit 1`, a `/as-project-setup frissítés` (en: `update`) paranccsal.
      Kivétel csak az `as-project-setup`; az `as-cycle-status` csak figyelmeztet.
      Ez a lépés minden más kivétel ELŐTT fut (CI-ben, No-VCS-ben, a fő ágon is);

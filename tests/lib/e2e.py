@@ -129,7 +129,7 @@ SKIP_FINGERPRINT_REASONS = [r"nem egyezik a HEAD k", r"amelyeket a commit nem vi
 MAIN = [
     Step(skill="00-project-setup", answers="00-project-setup",
          checks=[file("conventions.md"), file("VERSION"),
-                 grep("conventions.md", r"^\*\*{field:f_conventions_format}:\*\*\s*4\b"),
+                 grep("conventions.md", r"^\*\*{field:f_conventions_format}:\*\*\s*5\b"),
                  gate("run-tests.py", "--deploy-state", "--conventions", "conventions.md"),
                  gate("run-tests.py", "--lint", "--table-source", "conventions", "--conventions", "conventions.md"),
                  gate("conventions-check.py", "values", "--conventions", "conventions.md"),

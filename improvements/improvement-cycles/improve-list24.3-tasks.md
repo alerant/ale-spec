@@ -28,7 +28,7 @@
 ## C. Végrehajtás
 
 - [x] előfeltétel: `list24.2` beolvasztva, az ág a friss `main`-re téve, a hivatkozások újramérve (2026-10-26, `95d09d0`)
-- [ ] P1 — a `conventions.md` új szekciója, az olvasók, a formátum `5`, a `frissítés` átvezetése (+ doksi, 9. szakasz)
+- [x] P1 — a `conventions.md` új szekciója, az olvasók, a formátum `5`, a `frissítés` átvezetése (+ doksi, 9. szakasz)
 - [ ] P2 — a terv számonkérése (`DA1` a táblából, `DA4`, a terv két új mezője)
 - [ ] P3 — a `07` dev-deploy lépése, a belépő diff-újramérése
 - [ ] P4 — a másik út (`validate-quick-flow`)
@@ -38,7 +38,7 @@
 
 ## E. Elfogadási próbák
 
-- [ ] E1 — friss `00`: `5`-ös formátum, az új szekció, régi fájlon megállás
+- [x] E1 — friss `00`: `5`-ös formátum, az új szekció, régi fájlon megállás
 - [ ] E2 — a `frissítés` átvezetése, a `DA1` ugyanazt adja
 - [ ] E3 — terv-idő: `config: env`, `DA4`
 - [ ] E4 — `no-pr` / `all` útvonal

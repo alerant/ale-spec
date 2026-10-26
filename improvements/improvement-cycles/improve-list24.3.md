@@ -1,6 +1,6 @@
 # `list24.3` — Dev deploy és dev-teszt a validálásban, a `conventions.md` feltételei szerint; önjáró dev-teszt hurok
 
-> **Állapot:** `Végrehajtásra kész` (2026-10-26) — validálva (3 kör, 44 lelet: 40 javítva, 4 döntés); a két téma: dev deploy a validálásban + önjáró dev-teszt hurok, és a #13 (hibajavító ciklus alsorszáma)
+> **Állapot:** `Végrehajtás alatt` (2026-10-26) — P1 kész (a `conventions.md` új szekciója, formátum `5`); a két téma: dev deploy a validálásban + önjáró dev-teszt hurok, és a #13 (hibajavító ciklus alsorszáma)
 > **Branch:** `improve-list24.3`
 > **Forrás:** https://github.com/berkiadamalerant/ale-spec/issues/13
 >
@@ -629,6 +629,19 @@ worktree-ben, korábbi futások nélkül, ugyanez a parancs 665 esetet és 156,5
 
 ## 7. Napló
 
+- 2026-10-26 — **P1 kész.** A `conventions.md` új `## Telepítést érintő változások` szekciója (feltétel-tábla `files` /
+  `config: any | env | deploy-source`, `Dev deploy a validálásban`, `Dev deploy útvonala`) a sablonban mindkét nyelven, a
+  `Telepítési fájlok` mező ki; `doc_parsers.deploy_conditions` (a `deploy_state` a `files` mintákat innen adja, a
+  `dp_c060` / `dp_c050` utóda a tábla `files` sora; a sor-hibák a `conventions-check.py values`-ban), a két mező a
+  `BOUND_FIELDS`-ben, `CONVENTIONS_FORMAT = 5`; a `--deploy-state` kiírja a feltételeket és a két mezőt; az `00` skill új
+  `T14` sora, a `deploy` argumentum, a `frissítés` `5`-ös tétele. T0: `readers/deploy-state-no-files-row`,
+  `conventions-check/deploy-conditions`, `main-ahead-check/format-4`, a `format-only` eset a `4`-es jelölőre is; a
+  `MARKER`, a `DEPLOY` töredék, a `t0-data` és az `e2e.py:132` az `5`-ös formátumra. Próbák: a T0 script-esetei
+  (180) zöldek; a teljes T0 (`--type auto --level 0`): 218 zöld, 144 piros — mind a referencia-jegyzék szándékolt
+  eltérése (a telepített sablon, scriptek, doksi), az elfogadás a P5-ben; paritás (default + `--strict`), doksi-fa,
+  termék szövege zöld. **Eltérés a listától:** a `docs/{hu,en}/quality-gates.md:191` és a `centralized-ci.md`
+  minta-kimenete (`formátuma: 4`) a 9. szakaszban nem állt, de a formátum-váltás miatt átírva; a P1 és a P2 munkája
+  egy munkafán készült, a P1 commitja csak a P1 hunkjait viszi (a staged állapot külön kibontva mérve).
 - 2026-10-26 — **validálva, `Végrehajtásra kész`.** Három `improvement-validator` kör: 23 + 14 + 7 = 44 lelet; 40 javítható,
   mind átvezetve; 4 döntés (`Q11`, `Q12`, `Q13`, és a 2. kör korábbi 5. lelete, amely a névsorrend döntésével tárgytalan
   lett) a Felhasználóval lezárva. Közben a kör második témát kapott (#13, `Q9`, `Q10`, P7). Nyitott kérdés nincs.

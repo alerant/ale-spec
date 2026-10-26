@@ -812,7 +812,7 @@ bash .ci/ci-run-review-merge.sh --dry-run
 ── A ciklus
   ✓ a PR diffjéből feloldva: specs/cycle-05-demo
 ── CE-PRE — előfeltételek (a drága lépés előtt)
-  ✓ a conventions.md formátuma: 4
+  ✓ a conventions.md formátuma: 5
   ✓ GH_TOKEN beállítva
   ✓ push-jog az origin/feature/cycle-05-demo ágra (dry-run)
 ── DRY-RUN — a terv
@@ -953,7 +953,7 @@ ci-run-review-merge.sh — /…/proj (lokális mód)
   ✓ forrás-ág: feature/cycle-01-demo @ c517ced · teljes history
   ✓ lokális mód: tiszta munkafa, a helyi ág az originnel egyezik
 ── CE-PRE — előfeltételek (a drága lépés előtt)
-  ✓ a conventions.md formátuma: 4
+  ✓ a conventions.md formátuma: 5
   · lokális mód: a GH_TOKEN a helyi `gh` bejelentkezésből (gh auth token)
   ✓ GH_TOKEN beállítva
   ✓ lokális mód: a claude-code a helyi bejelentkezéssel fut (claude auth status)

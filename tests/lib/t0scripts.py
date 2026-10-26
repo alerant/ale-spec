@@ -26,7 +26,7 @@ GIT_ENV = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAM
 
 # ── a minta-`conventions.md` darabjai ────────────────────────────────────────
 
-MARKER = "**Konvenciók formátuma:** 4\n\n"
+MARKER = "**Konvenciók formátuma:** 5\n\n"
 GIT = "## Git és branching konvenciók\n\n- **Verziókezelő:** git\n- **Fő branch:** `main`\n" \
       "- **Branch-elnevezési stratégia (BD8):** `feature/cycle-NN-<name>`\n\n"
 NO_VCS = "## Git és branching konvenciók\n\n- **Verziókezelő:** NINCS verziókezelő (se GIT, se más), " \
@@ -35,8 +35,12 @@ ARCH = "## Architektúra\n\nnincs előírás\n\n"
 RM = ("## Review and merge\n\n- **PR submission:** {pr}\n- **SDD mode:** isolated\n"
       "- **Skip PR validation if unchanged:** {skip}\n- **Notification channel:** none\n\n")
 DEPLOY = ("## Deploy a teszt-környezetre\n\n**Deploy állapota:** `{dev}`\n\n### Próba-telepítés\n\n"
-          "**Telepítési fájlok:** `deploy/**`\n**Próba-telepítés állapota:** `{trial}`\n"
-          "**Próba-telepítés módja:** {mode}\n\n")
+          "**Próba-telepítés állapota:** `{trial}`\n"
+          "**Próba-telepítés módja:** {mode}\n\n"
+          "## Telepítést érintő változások\n\n| Fajta | Minta | Miért |\n|---|---|---|\n"
+          "| `files` | `deploy/**` | a telepítő készlet |\n"
+          "| `config` | `deploy-source` | telepítéskor beadott paraméter |\n\n"
+          "**Dev deploy a validálásban:** {devval}\n**Dev deploy útvonala:** {route}\n\n")
 TLS = "## HTTPS és tanúsítványok\n\n**HTTPS mindenhol:** {https}\n**Helyi tanúsítványok:** `local-tls.py`\n\n"
 TESTS = ("## Teszt-futtatás\n\n**Teszt-kategóriák:** unit\n\n")
 # A mai sablon többi nem-mag szakasza: a jelölővel bíró fájlból hiányzó szakasz el nem
@@ -46,9 +50,11 @@ REST = ("## Teszt-riportolás\n\nnincs előírás\n\n## Verziózás\n\n**Verzió
 
 
 def conventions(marker=True, vcs=True, arch=ARCH, pr="no", skip="no", dev="not-needed — nincs",
-                trial="not-needed — nincs", mode="—", https="nem — helyi", rest=REST):
+                trial="not-needed — nincs", mode="—", https="nem — helyi", rest=REST, devval="`undecided`",
+                route="—"):
     return ("# Projekt konvenciók\n\n" + (MARKER if marker else "") + (GIT if vcs else NO_VCS) + arch
-            + RM.format(pr=pr, skip=skip) + DEPLOY.format(dev=dev, trial=trial, mode=mode)
+            + RM.format(pr=pr, skip=skip) + DEPLOY.format(dev=dev, trial=trial, mode=mode, devval=devval,
+                                                          route=route)
             + TLS.format(https=https) + TESTS + rest)
 
 
@@ -2478,6 +2484,83 @@ def _deploy_state_contradiction(ctx):
     return done(ctx, problems)
 
 
+COND_FILES_ROW = "| `files` | `deploy/**` | a telepítő készlet |\n"
+
+
+def _deploy_state_no_files_row(ctx):
+    """A feltétel-tábla `files` sora a `ready` dev deploy és a `ready` próba-telepítés mellett
+    kötelező (`--deploy-state` `exit 2`, a szakasz nevével); a hiányzó szakasz hiba a pótlás
+    parancsával; `files` sorral mindkettő zöld."""
+    problems = []
+    ready = conventions(dev="ready").replace("**Deploy állapota:** `ready`\n", DT_READY)
+    root = project(ctx, ready.replace(COND_FILES_ROW, ""))
+    r = script(ctx, "run-tests.py", "--deploy-state", "--conventions", "conventions.md", cwd=root)
+    expect(r, 2, "Telepítést érintő változások", "nincs `files` sor", problems=problems, label="ready dev, files nélkül")
+    (root / "conventions.md").write_text(ready, encoding="utf-8")
+    r = script(ctx, "run-tests.py", "--deploy-state", "--conventions", "conventions.md", cwd=root)
+    expect(r, 0, "deploy/**", problems=problems, label="ready dev, files sorral")
+    hook = root / ".alespec-hooks" / "sandbox.sh"
+    hook.parent.mkdir(parents=True, exist_ok=True)
+    hook.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    trial = conventions(trial="ready", mode="`sandbox`")
+    (root / "conventions.md").write_text(trial.replace(COND_FILES_ROW, ""), encoding="utf-8")
+    r = script(ctx, "run-tests.py", "--deploy-state", "--conventions", "conventions.md", cwd=root)
+    expect(r, 2, "Próba-telepítés állapota", "nincs `files` sor", problems=problems, label="ready próba, files nélkül")
+    cut = trial.index("## Telepítést érintő változások")
+    (root / "conventions.md").write_text(trial[:cut] + trial[trial.index("## HTTPS"):], encoding="utf-8")
+    r = script(ctx, "run-tests.py", "--deploy-state", "--conventions", "conventions.md", cwd=root)
+    expect(r, 2, "a `## Telepítést érintő változások` szakasz hiányzik", "/as-project-setup deploy",
+           problems=problems, label="a szakasz hiányzik")
+    return done(ctx, problems)
+
+
+def _cc_deploy_conditions(ctx):
+    """A feltétel-tábla és a két mező a `conventions-check.py`-ban és a `--deploy-state`-ben: az
+    üres minta, az ismeretlen fajta és az ismeretlen `config` érték `values` `exit 1` a sor
+    helyével; a `yes` útvonal nélkül és a `no — <indok>` útvonallal `--deploy-state` `exit 2`;
+    az indok nélküli `no` hiba; a `get dev-deploy-validate` / `dev-deploy-route` az értéket adja."""
+    problems = []
+    root = project(ctx, bound_conventions())
+    expect(script(ctx, "conventions-check.py", "values", cwd=root), 0, "rendben", problems=problems, label="tiszta")
+    bad = [("| `files` | — | x |\n", "üres vagy hiányos", "üres minta"),
+           ("| `fájl` | `x/**` | x |\n", "fajtája ismeretlen: `fájl`", "ismeretlen fajta"),
+           ("| `config` | `secret` | x |\n", "`config` sorának értéke ismeretlen: `secret`", "ismeretlen config")]
+    for row, needle, label in bad:
+        text = bound_conventions().replace(COND_FILES_ROW, COND_FILES_ROW + row)
+        (root / "conventions.md").write_text(text, encoding="utf-8")
+        line = next(i for i, l in enumerate(text.splitlines(), 1) if l == row.rstrip("\n"))
+        expect(script(ctx, "conventions-check.py", "values", cwd=root), 1, f"conventions.md:{line}", needle,
+               "/as-project-setup deploy", problems=problems, label=label)
+    for devval, route, code, needle, label in (
+            ("`yes`", "—", 2, "Dev deploy útvonala", "yes útvonal nélkül"),
+            ("`no — kézzel teszteljük`", "`all`", 2, "csak `yes` mellett", "no útvonallal"),
+            ("`no`", "—", 2, "indok nélkül", "no indok nélkül"),
+            ("`yes`", "`no-pr`", 0, "Deploy állapota", "yes no-pr")):
+        (root / "conventions.md").write_text(bound_conventions(devval=devval, route=route), encoding="utf-8")
+        r = script(ctx, "run-tests.py", "--deploy-state", "--allow-undecided", "--conventions", "conventions.md",
+                   cwd=root)
+        expect(r, code, needle, problems=problems, label=label)
+    r = script(ctx, "conventions-check.py", "get", "dev-deploy-validate", cwd=root)
+    expect(r, 0, "yes", problems=problems, label="get dev-deploy-validate")
+    r = script(ctx, "conventions-check.py", "get", "dev-deploy-route", cwd=root)
+    expect(r, 0, "no-pr", problems=problems, label="get dev-deploy-route")
+    return done(ctx, problems)
+
+
+def _mac_format_4(ctx):
+    """A `4`-es formátumú `conventions.md` (a `Telepítési fájlok` mezővel, feltétel-tábla nélkül) a
+    fázis belépőjén megáll, a `frissítés` parancsával."""
+    problems = []
+    text = set_marker(conventions(), 4)
+    cut = text.index("## Telepítést érintő változások")
+    text = text[:cut] + text[text.index("## HTTPS"):]
+    text = text.replace("**Próba-telepítés állapota:**", "**Telepítési fájlok:** `deploy/**`\n**Próba-telepítés állapota:**")
+    root = project(ctx, text)
+    r = script(ctx, "main-ahead-check.py", "--skill", "write-spec", cwd=root)
+    expect(r, 1, "régi formátumú", "`4`", "/as-project-setup frissítés", problems=problems, label="jelölő 4")
+    return done(ctx, problems)
+
+
 def _sandbox_open(state):
     def run(ctx):
         cyc = "cycle-01-x"
@@ -2628,8 +2711,8 @@ def _ci_pre_format(ctx):
 
 
 def _mac_format_only(ctx):
-    """`--format-only`: önálló mód, kivétel nélkül csak a jelölő — régi (`2`, `3`) `exit 1` a CI-re
-    szabott szöveggel, a mai (`4`) `exit 0` és a jelölő értéke, előrement fő ág és `undecided`
+    """`--format-only`: önálló mód, kivétel nélkül csak a jelölő — régi (`2`, `3`, `4`) `exit 1` a CI-re
+    szabott szöveggel, a mai (`5`) `exit 0` és a jelölő értéke, előrement fő ág és `undecided`
     mező mellett is; `conventions.md` nélkül `exit 2`."""
     problems = []
     base = conventions(pr="undecided")
@@ -2642,12 +2725,15 @@ def _mac_format_only(ctx):
     r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
     expect(r, 1, "régi formátumú", "`3`", "/as-project-setup frissítés", problems=problems, label="jelölő 3")
     (root / "conventions.md").write_text(set_marker(base, 4), encoding="utf-8")
+    r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
+    expect(r, 1, "régi formátumú", "`4`", "/as-project-setup frissítés", problems=problems, label="jelölő 4")
+    (root / "conventions.md").write_text(set_marker(base, 5), encoding="utf-8")
     git(root, "switch", "-q", "main")
     git(root, "commit", "-q", "--allow-empty", "-m", "előre")
     git(root, "push", "-q", "origin", "main")
     git(root, "switch", "-q", "feature/cycle-01-x")
     r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
-    expect(r, 0, "4", problems=problems, label="jelölő 4, előrement fő ág, undecided mező")
+    expect(r, 0, "5", problems=problems, label="jelölő 5, előrement fő ág, undecided mező")
     (root / "conventions.md").unlink()
     r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
     expect(r, 2, "conventions.md", problems=problems, label="conventions.md nélkül")
@@ -3429,7 +3515,7 @@ def _pcm_request_file(ctx):
 
 # ── alespec-issue — az ügyféladat-szűrés (`scan --strict`, a `send` kapuja) ───
 
-ISSUE_CONV = ("# K\n\n**Konvenciók formátuma:** 4\n\n## Ale-spec hibajelentés\n\n"
+ISSUE_CONV = ("# K\n\n**Konvenciók formátuma:** 5\n\n## Ale-spec hibajelentés\n\n"
               "**Hibajelentés célja:** `{target}`\n**Projekt-kód:** PRJ-42\n{terms}"
               "**Hibajelentés parancs:** cp {{file}} ../sent-issue.md\n")
 ISSUE_FULL = ("# A keret elakadt az apps/acme-bank/login modulon\n\n**Érintett ciklus:** cycle-03-login\n"
@@ -5104,6 +5190,7 @@ CASES = [
     ("phase-close/report-bug-not-a-bug", _phase_close_not_a_bug),
     ("readers/deploy-state-https", _deploy_state_https),
     ("readers/deploy-state-trial-contradiction", _deploy_state_contradiction),
+    ("readers/deploy-state-no-files-row", _deploy_state_no_files_row),
     ("readers/sandbox-needed", _sandbox_open("needed")),
     ("readers/sandbox-planned", _sandbox_open("planned")),
     ("readers/ci-skip-undecided", _ci_skip_undecided),
@@ -5191,6 +5278,8 @@ CASES = [
     ("conventions-check/values", _cc_values),
     ("conventions-check/json", _cc_json),
     ("conventions-check/get", _cc_get),
+    ("conventions-check/deploy-conditions", _cc_deploy_conditions),
+    ("main-ahead-check/format-4", _mac_format_4),
     ("main-ahead-check/bad-value", _mac_bad_value),
     ("ci-run-review-merge/ce-pre-values", _ci_pre_values),
     ("ci-run-review-merge/no-merge", _ci_no_merge),

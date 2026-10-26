@@ -78,7 +78,8 @@ deploy előtt is elinduljon —, vagy a szakaszban kimondott kivétel
 DEPLOY-ÁLLAPOT: `--deploy-state` a szakasz állapota, a `Csomag tárolója`, a
 `Hiba-diagnosztika` és az utolsó sikeres deploy nyoma (`.alespec-env/deploy.env`
 `DEPLOY_LAST_SUCCESS`; hiányzó érték = a lánc még nem futott, nem hiba), a
-`Telepítési fájlok` mintái, a próba-telepítés állapota és módja, és a
+`Telepítést érintő változások` feltételei és két mezője (`Dev deploy a validálásban`,
+`Dev deploy útvonala`), a próba-telepítés állapota és módja, és a
 `.alespec-hooks/sandbox.sh` állapota (kitöltve · váz · hiányzik) — a hiányzó vagy
 ellentmondásos mező, és a `ready` próba-célnál a váz-hook `exit 2`; az `undecided`
 (még nincs eldöntve) `HTTPS mindenhol` szintén `exit 2`, kivéve `--allow-undecided`
@@ -914,8 +915,13 @@ def deploy_state_main(conventions_path, allow_undecided=False):
     elif https["value"]:
         print(f"{fld('f_https_everywhere')}: {ui('rt_yes') if https['value'] == 'yes' else ui('rt_no')}"
               + (f" — {https['reason']}" if https["reason"] else ""))
-    if info["deploy_files"]:
-        print(f"{fld('f_deploy_files')}: " + ", ".join(f"`{g}`" for g in info["deploy_files"]))
+    cond = info["conditions"]
+    if cond["declared"]:
+        rows = [f"`files: {g}`" for g in cond["files"]] + [f"`config: {c}`" for c in cond["config"]]
+        print(f"{sec('cv_deploy_conditions')}: " + (", ".join(rows) or "—"))
+        print(f"{fld('f_dev_deploy_validate')}: {cond['dev_deploy']}"
+              + (f" — {cond['dev_deploy_reason']}" if cond["dev_deploy_reason"] else ""))
+        print(f"{fld('f_dev_deploy_route')}: {cond['route'] or '—'}")
     print(f"{fld('f_trial_deploy_status')}: {info['trial_status']}"
           + (f" — {info['trial_reason']}" if info["trial_reason"] else ""))
     print(f"{fld('f_trial_deploy_mode')}: {info['trial_mode'] or '—'}")
@@ -1278,7 +1284,7 @@ def cycle_deploy_affected(cycle, conventions_path, repo="."):
     """(érinti-e, ok) — a ciklus a telepítést érinti-e. Teljes flow-ban a terv
     `Telepítést érint` mezője dönt (a kapu a két gépi jellel már összevetette); quick-flow
     ciklusban (nincs `plan.md`) a ciklus diffje és a `spec-plan.md` fájl-hivatkozásai a
-    `Telepítési fájlok` mintáira."""
+    `Telepítést érintő változások` tábla `files` mintáira."""
     from doc_parsers import deploy_affected_field
     cycle = Path(cycle) if cycle else None
     if cycle and (cycle / "plan.md").is_file():
@@ -1289,7 +1295,8 @@ def cycle_deploy_affected(cycle, conventions_path, repo="."):
 
 def quick_flow_deploy_affected(cycle, conventions_path, repo="."):
     """Quick-flow: a fő branch óta változott fájlok és a `spec-plan.md` backtickes
-    útvonalai közül illeszkedik-e bármelyik a `Telepítési fájlok` mintáira."""
+    útvonalai közül illeszkedik-e bármelyik a `Telepítést érintő változások` tábla `files`
+    mintáira."""
     from doc_parsers import deploy_affected_by_paths
     try:
         info = deploy_state(Path(conventions_path).read_text(encoding="utf-8"))
@@ -1297,7 +1304,7 @@ def quick_flow_deploy_affected(cycle, conventions_path, repo="."):
         return False, ui("rt_w_no_conv")
     globs = info["deploy_files"]
     if not globs:
-        return False, ui("rt_c131", v1=fld('f_deploy_files'))
+        return False, ui("rt_c131", v1=sec('cv_deploy_conditions'))
     paths = []
     base = None
     for ref in ("origin/main", "main", "origin/master", "master"):
@@ -1322,7 +1329,7 @@ def quick_flow_deploy_affected(cycle, conventions_path, repo="."):
     hits = deploy_affected_by_paths(paths, globs)
     if hits:
         return True, ui("rt_c132", v1=", ".join(f"`{h}`" for h in hits[:6]))
-    return False, ui("rt_c127", v1=fld('f_deploy_files'))
+    return False, ui("rt_c127", v1=sec('cv_deploy_conditions'))
 
 
 def _hook_call(root, sub, env, timeout, log):

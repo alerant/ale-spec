@@ -813,7 +813,7 @@ bash .ci/ci-run-review-merge.sh --dry-run
 ── The cycle
   ✓ resolved from the PR diff: specs/cycle-05-demo
 ── CE-PRE — preconditions (before the expensive step)
-  ✓ the format of conventions.md: 4
+  ✓ the format of conventions.md: 5
   ✓ GH_TOKEN is set
   ✓ push right on the origin/feature/cycle-05-demo branch (dry-run)
 ── DRY-RUN — the plan
@@ -954,7 +954,7 @@ ci-run-review-merge.sh — /…/proj (local mode)
   ✓ source branch: feature/cycle-05-demo @ 2614789 · full history
   ✓ local mode: clean worktree, the local branch matches origin
 ── CE-PRE — preconditions (before the expensive step)
-  ✓ the format of conventions.md: 4
+  ✓ the format of conventions.md: 5
   · local mode: GH_TOKEN from the local `gh` login (gh auth token)
   ✓ GH_TOKEN is set
   ✓ local mode: claude-code runs with the local login (claude auth status)
