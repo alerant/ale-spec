@@ -1,6 +1,6 @@
 # `list24.3` — Dev deploy és dev-teszt a validálásban, a `conventions.md` feltételei szerint; önjáró dev-teszt hurok
 
-> **Állapot:** `Végrehajtás alatt` (2026-10-26) — minden csomag kész (P1–P7); hátra: a keret tesztje; a két téma: dev deploy a validálásban + önjáró dev-teszt hurok, és a #13 (hibajavító ciklus alsorszáma)
+> **Állapot:** `Specifikáció alatt` (2026-10-26) — P1–P7 kész és commitolva; a Felhasználó késői kérése (2026-10-26) új csomagot hozott: **P8** (a hibajavító ciklus vége visszavezet a felfüggesztett ciklushoz) — a bővített lista újravalidálásra vár; a két fő téma: dev deploy a validálásban + önjáró dev-teszt hurok, és a #13 (hibajavító ciklus alsorszáma)
 > **Branch:** `improve-list24.3`
 > **Forrás:** https://github.com/berkiadamalerant/ale-spec/issues/13
 >
@@ -42,6 +42,12 @@
   hibajavító ciklus sorszáma (*„A futó ciklus elé szúrt hibajavító ciklusok nem kaphatnak decimális
   alsorszámot (pl. 11.1, 11.2)”*, `FLOWX-JAVA`, `as-report-bug`); a mért állapot a 2. szakasz végén,
   a döntés `Q9`-től;
+- **harmadik téma (a Felhasználó kérése a végrehajtás végén, 2026-10-26): a hibajavító ciklus vége
+  visszavezet a felfüggesztett ciklushoz** — *„mikor egy bugfix ciklus befejeződik, akkor figyelmeztesse a
+  user-t hogy most folytathatja a félbehagyott másik branch-en lévő ciklust és ajálja fel, hogy visszavált arra
+  a branch-re és még adjon példa promotet is hogy hogyan folytassa azt attól függően hogy hol hagyta abba.
+  central CI-nál: a pr feladás után; local merge-nél: a merge után.”*; a mért állapot a 2. szakasz végén, a
+  döntés `Q14`-től (L24.3-D22–D24), a csomag a P8;
 - a tesztek (T0-esetek), a dokumentáció mindkét nyelven, a meta-prompt.
 
 **Nincs benne:**
@@ -217,6 +223,35 @@ ugyanígy állnak:
   (`"_quick-flow_" not in cycle_path.name`), `write-scope-check.py:478`, `cycle-open.py:217` (a név bontása).
   A `cycle-NN.M_bugfix_quick-flow_<slug>` alakban a `_quick-flow_` névrész megmarad, így ez a felismerés
   változatlanul működik (következtetés a mintákból: `"_quick-flow_" in name`).
+- **A hibajavító ciklus vége és a felfüggesztett ciklus (P8; mérve 2026-10-26, az ág `46892cf`-jén):**
+  - **A záró parancs ma félrevezet.** A `phase-close.py` a `09` és a `09b` sikeres zárásakor (`:457–459`)
+    az `after_merge_next()`-et (`:256–260`) hívja: a roadmap első, a mostaninál nagyobb, `✅` nélküli
+    címsora (`next_roadmap_cycle()`, `:168–182`) → `/as-write-spec`. A futó elé szúrt hibajavító ciklus
+    (`12.1`) után ez a **felfüggesztett** 13-as. Mérve (scratchpad, git-repó, roadmap `12 ✅`, `12.1`, `13`,
+    `14`; `phase-close.py --phase 09 --result pass --cycle specs/cycle-12.1_bugfix_login`): a kimenet
+    `/as-write-spec input: @specs/roadmap.md, ciklus: cycle-13` — a félkész, a saját ágán felfüggesztett
+    ciklus újraspecifikálása.
+  - **A visszatérést ma az ágens prózája mondja**, a script parancsa mellett: `skills-{hu,en}/09-merge-deploy-test.md:444`
+    és `09b-merge.md:214` (*„Hibajavító ciklusnál … nézd meg a `bugfix-01/bug-report.md` Felfüggesztett ciklus
+    mezőjét: ha egy felfüggesztett ciklust nevez meg, a záró üzenetben mondd ki a visszatérést is — `git switch
+    <a felfüggesztett ág>`, majd `/as-synchronize-cycle …`”*, a `list17` óta). Ugyanabban az üzenetben a
+    kódblokk a fenti `/as-write-spec`-et adja; a felhasználó a kimásolható parancsot követi. Visszaváltás-ajánlat,
+    a megállás fázisa és a folytatás példája nincs; másik worktree-ben álló ágra a `git switch` nem fut.
+  - **Központi CI-nál (`09a`, `SDD mode: centralized`)** a `create_pr_tail()` (`:243–253`) parancs és `/clear`
+    nélkül egy sort ír (`pc_09a_centralized`); a felfüggesztett ciklusról semmit. A `09a-create-pr.md` 4.
+    szakasza (`:136–144`) nem említi.
+  - **A forrás megvan:** a hibajavító ciklus `bugfix-01/bug-report.md`-jének `Felfüggesztett ciklus` mezője
+    (`lang/{hu,en}/report-bug.md:19`: *„cycle-NN-<név> · `feature/…` ág · a fázis, ahol állt — csak külön
+    hibajavító ciklusnál, egyébként `—`”*), a `report-bug` Ág 2 írja. A nyitott ágak és a felfüggesztés jele a
+    `cycle-open.py --list-open` adataiban (`:264–298`, `suspended`); a felfüggesztett ciklus újraindításának
+    egyetlen útja az `/as-synchronize-cycle` (a `main-ahead-check.py` 2. lépése minden más fázis-skillt megállít),
+    és az A ága csak akkor enged tovább, ha a hibajavító ciklus címsora a fő branch roadmapján `✅`
+    (`main-ahead-check.py --suspension`) — központi CI-nál ez a PR beolvasztásakor, nem a feladásakor teljesül.
+  - **A szinkron utáni lépés** a `phase-close.py --phase synchronize-cycle` döntése (`:483–497`: quick-flow →
+    validált-e; be nem dolgozott hibajegy → `/as-write-spec`; validált → `/as-validate`; van elemzési riport →
+    `/as-analyze`; különben az első nyitott fázis) — a felfüggesztett ciklus mappájából számolható.
+  - **A dokumentáció** ugyanezt prózában mondja: `docs/{hu,en}/full-flow.md:186`, `alespec-sdlc.md:220–223`
+    (en a párja), `skills-{hu,en}/report-bug.md:181`.
 
 ## 3. Döntések
 
@@ -405,6 +440,34 @@ ugyanígy állnak:
   `_bugfix-for-MM_` és `_quick-flow_bugfix-for-MM_` név) — egy normál quick-flow ciklus `bugfix-…` kezdetű
   slugja (`cycle-05_quick-flow_bugfix-login`) így nem lesz `PATCH` (mérve: a puszta `_bugfix[-_]` erre
   illeszkedne).
+- **L24.3-D22 — Mikor szól** (`Q14`, a Felhasználó döntése 2026-10-26: *„09, 09b, központi 09a”*). A
+  `phase-close.py` sikeres zárásnál — `09` (PR nélküli beolvasztás), `09b` (a PR helyi beolvasztása), és `09a`
+  csak `SDD mode: centralized` mellett (a PR feladása; izolált úton a `09b` szól) — megnézi: a lezárt ciklus
+  hibajavító (`cycle_ids.is_bugfix`), és a `bugfix-01/bug-report.md` `Felfüggesztett ciklus` mezője egy ciklust
+  nevez meg (nem `—`), amely még nyitott és felfüggesztett (`cycle-open.py --list-open`: `suspended: true`;
+  verziókezelés nélkül a munkafában a mappája és benne a `suspended.md`). Ha nem: a farok a mai. Ha a
+  felfüggesztett ciklus előtt egy **másik nyitott hibajavító ciklus** is áll (a D21 szabálya: `12.2`), a
+  felfüggesztett ciklus még vár — a farok ezt mondja ki, és annak a hibajavító ciklusnak a folytatását adja
+  (ugyanígy: az ága, a fázisa, a parancsa).
+- **L24.3-D23 — Mit ír: a figyelmeztetés, a megállás helye és a folytatás példája, a scriptből** (`Q15`,
+  a Felhasználó döntése: *„Kérdez, vált, teljes példa”*). A farok determinisztikus, a `phase-close.py` írja
+  (nem az ágens prózája): (1) egy figyelmeztető bekezdés — a hibajavító ciklus kész, a felfüggesztett ciklus
+  (`<név>`, ág `<ág>`) most folytatható; a fázis, ahol megállt (a mező harmadik tagja); (2) a kimásolható parancs
+  a roadmap-következő **helyett**: `/as-synchronize-cycle input: @specs/<felfüggesztett ciklus>` (a felfüggesztett
+  ciklus csak ezzel indul újra); (3) a szinkron utáni várható lépés — a felfüggesztett ciklus mappáját a script a
+  saját ágáról olvassa (`git archive <ref> specs/<mappa>` egy ideiglenes mappába), és rá a `synchronize-cycle`
+  zárásának döntését alkalmazza (közös függvény, `sync_next()`, a `:483–497` kiemelve): *„a szinkron után
+  várhatóan: `/as-implement input: …`”*. A `09a` központi úton a farok kimondja: a visszaváltás már most
+  mehet, de a szinkron csak a PR beolvasztása után enged tovább (a fő branch roadmapján a `✅`). A
+  `09:444` és a `09b:214` prózája helyett egy mondat: a visszatérést a script farka adja. Új `ui` kulcsok
+  (`pc_resume_*`) mindkét nyelven.
+- **L24.3-D24 — A visszaváltás felajánlása.** A farok utolsó sora a kérdés: *„Visszaváltsak most a `<ág>`
+  ágra?”* — a skill (`09`, `09a`, `09b`) erre az egy kérdésre a „szó szerint, utána semmi” szabály kivételeként
+  vár: igenre tiszta munkafán (`git status --porcelain` üres) `git switch <ág>`, és kiírja, hogy most `/clear`,
+  majd a fenti parancs; nem tiszta munkafán nem vált, megmondja, mi nem tiszta. Ha az ág **másik worktree-ben**
+  áll (`git worktree list --porcelain`), kérdés nincs: a farok a `cd <útvonal>` sort adja, és hogy ott, új
+  munkamenetben jön a parancs. Verziókezelés nélkül nincs ág és nincs kérdés, csak a parancs. A `--list-open`
+  távoli-követő (`remote_only`) ágánál a váltás `git switch <ág>` (a git a követő ágat maga hozza létre).
 
 ## 4. Kérdések
 
@@ -423,6 +486,8 @@ ugyanígy állnak:
 | Q11 | (validálási lelet #4) Honnan veszi a `09` 3/e a zöld hurok bizonyítékát? | lezárva | (a) a hurok dev deployja új kísérlet-blokkot nyit, a mappa gyökerébe is ír | L24.3-D19 |
 | Q12 | (2. validálás, 7. lelet) Felfüggesztett ciklus mellett új hiba: új fő sorszám vagy a felfüggesztett elé? | lezárva | (a) a felfüggesztett futónak számít (minden ágon keresve); futó hibajavító ciklust másik nem előzhet meg | L24.3-D20 |
 | Q13 | (3. validálás, 3. lelet) A felfüggesztett ciklus kapuja egy második hibajavító ciklus mellett: a jelölő átírása vagy a kapu szigorítása? | lezárva | (b) a kapu minden nyitott hibajavító ciklust néz, a jelölő marad | L24.3-D21 |
+| Q14 | (a Felhasználó késői kérése, P8) Hol szóljon a hibajavító ciklus vége a felfüggesztett ciklusról? | lezárva (2026-10-26) | `09` és `09b` a beolvasztás után, központi CI-nál a `09a` a PR feladása után (izolált PR-es úton a `09b`) | L24.3-D22 |
+| Q15 | Hogyan ajánlja fel a visszaváltást és a folytatást? | lezárva (2026-10-26) | a script írja a figyelmeztetést, a megállás fázisát, a szinkron parancsát és a várható folytatást; az ágens megkérdezi, visszaváltson-e, és igenre vált | L24.3-D23, D24 |
 
 Precedensből döntve, kérdés nélkül (a validálásnál felülvizsgálható): a nem `ready` deploy kimondott
 kihagyás (L24.3-D7, a nem-mag mezők mintája); a diff-találat a 07 belépőjén drift (L24.3-D10, 7/s); a
@@ -538,6 +603,23 @@ megálláskor (L24.3-D15, a Q7 válaszának mintájára).
   --check`, `lang-parity-check.py` (+ `--strict`); a referencia-jegyzék elfogadása (`--type auto
   --level 0 --accept`, a Naplóban az indok: új szekció, új mezők, formátum `5`; a `cycle-open` új kapcsolói, P7); a keret-teszt a
   tervvel (6.1).
+- **P8 — A hibajavító ciklus vége visszavezet a felfüggesztett ciklushoz** (L24.3-D22–D24; a Felhasználó
+  késői kérése, a P5 után): `phase-close.py` — a felfüggesztett ciklus felismerése (a `bugfix-01/bug-report.md`
+  mezője + `cycle-open.py --list-open`, No-VCS-ben a munkafa), a `sync_next()` kiemelése a `synchronize-cycle`
+  ágából, a mappa kiolvasása az ágról (`git archive`), a worktree felismerése, a `09` / `09b` ága
+  (`after_merge_next` helyett a folytatás) és a `09a` központi ága (`create_pr_tail`); a docstring döntési
+  forrásai; `lang/status-keys.json` (`pc_resume_*`, hu, en); `lang/{hu,en}/09-merge.md` a három záró sablon
+  kézi farka (ha a script nem futtatható); `skills-{hu,en}/09-merge-deploy-test.md:444`, `09b-merge.md:214`,
+  `09a-create-pr.md` 4. szakasz (a kérdés és a váltás szabálya, D24), `skills-{hu,en}/report-bug.md:181`; a
+  dokumentáció (9. szakasz, `P8` sorok) és a meta-prompt (`phase-close.py` sora, a kör összefoglalójának
+  kiegészítése) ugyanebben a commitban; T0: `phase-close/bugfix-resume-09` (git-repó, felfüggesztett 13 a saját
+  ágán, `06`-nál állt → a parancs `/as-synchronize-cycle …cycle-13…`, nem `/as-write-spec`; a várható lépés és a
+  kérdés a kimenetben), `phase-close/bugfix-resume-09b`, `phase-close/bugfix-resume-09a-centralized` (a PR
+  beolvasztásának mondata), `phase-close/bugfix-resume-09a-isolated` (változatlan `/as-merge`),
+  `phase-close/bugfix-resume-worktree` (`cd` sor, kérdés nélkül), `phase-close/bugfix-resume-other-open`
+  (nyitott `12.2` → azt nevezi meg), `phase-close/bugfix-no-suspended` (a mező `—` → a mai farok),
+  `phase-close/bugfix-resume-novcs`; a referencia-jegyzék elfogadása, ha a telepített fa változik; a kötelező
+  ellenőrzések; a keret tesztje (6.1) a P8 után újra.
 
 ## 6. Elfogadási próbák
 
@@ -594,6 +676,13 @@ megálláskor (L24.3-D15, a Q7 válaszának mintájára).
   felfüggesztettek” / „open ones are all suspended” szöveg nincs meg; felfüggesztett ciklusnál a szöveg kimondja, hogy
   az új hibajavító ciklus elé kerül, kérdés nélkül; futó hibajavító ciklusnál az Ág 1 jön kérdés nélkül, az
   irányítás-kérdés nem hangzik el.
+- **E16** — `phase-close.py` (T0, a P8 esetei): egy felfüggesztett ciklusra váró hibajavító ciklus `09` / `09b`
+  zárásakor és központi `09a`-n a parancs `/as-synchronize-cycle input: @specs/<felfüggesztett>`, a farok megnevezi
+  a ciklust, az ágát, a megállás fázisát és a szinkron utáni várható parancsot, és az utolsó sora a visszaváltás
+  kérdése; a központi `09a` kimondja, hogy a szinkron a PR beolvasztása után enged tovább; worktree-ben álló ágnál
+  `cd` sor és kérdés nincs; izolált `09a`-n és felfüggesztett ciklus nélkül a farok a mai. A skillek (`grep`,
+  mindkét nyelven): a `09:444` / `09b:214` prózája a scriptre hivatkozik, a váltás szabálya (tiszta munkafa,
+  `git switch`) a `09`, `09a`, `09b` skillben áll.
 - **E9** — Minden kötelező ellenőrzés zöld (`framework-development.md` 1.), és a keret-teszt a terv
   szerint zöld.
 
@@ -629,6 +718,13 @@ worktree-ben, korábbi futások nélkül, ugyanez a parancs 665 esetet és 156,5
 
 ## 7. Napló
 
+- 2026-10-26 — **A Felhasználó késői kérése: P8** (a végrehajtás végén, a keret tesztjének futása közben).
+  A hibajavító ciklus végén figyelmeztetés a felfüggesztett ciklusra, a visszaváltás felajánlása és a folytatás
+  példája; két kérdés (`Q14`, `Q15`), mindkettőre az ajánlott út (L24.3-D22–D24). Mérve (2. szakasz vége): a mai
+  `phase-close.py` egy `12.1` hibajavító ciklus `09`-es zárásakor a felfüggesztett 13-as újraspecifikálását adja
+  parancsnak. A kérés a hatókört bővíti, ezért a lista `Specifikáció alatt`-ra állt: a P1–P7 commitjai maradnak,
+  a bővített listát újra kell validálni. A félbeszakadt tesztfutás (`20261026T182353Z-auto`, a munkamenet
+  vége) és a P8 kérésekor elindított futás eredménye érvénytelen — törölve; a keret tesztje a P8 után fut.
 - 2026-10-26 — **A keret tesztjének első futása piros** (`tests/results/20261026T180916Z-auto`: 722 zöld, 1 piros —
   `T1p/equal`, mind a 144 kombinációban 26 fájl eltér). Az ok a tesztkörnyezet, nem a termék: a kör worktree-ben fut,
   ahol a `.git` csak mutató a fő checkout `.git/worktrees/<név>` mappájára; a konténerbe csak a worktree van becsatolva,
@@ -819,7 +915,9 @@ worktree-ben, korábbi futások nélkül, ugyanez a parancs 665 esetet és 156,5
    és a 2. szakasz sorszámait újra kell mérni a 24.2 utáni állapoton (a `validate-steps.md`,
    `validate-quick-flow.md`, `09-merge-deploy-test.md`, `t0scripts.py`). Ha a 24.2 egy itt
    felhasznált szerkezetet megváltoztatott, a csomag előtt megállás és kérdés.
-2. Sorrend: P1 → P2 → P3 → P4 → P6 → P7 → P5 (a P6 a P3 dev-deploy lépésére épül; a P7 független); csomagonként egy commit (`feat|fix|docs: improve-list24.3 Pk — …`),
+2. Sorrend: P1 → P2 → P3 → P4 → P6 → P7 → P5 → P8 (a P6 a P3 dev-deploy lépésére épül; a P7 független; a P8 a
+   Felhasználó késői kérése, a P5 után — a saját dokumentációját és a meta-prompt kiegészítését maga viszi, a
+   keret tesztje utána fut); csomagonként egy commit (`feat|fix|docs: improve-list24.3 Pk — …`),
    előtte a kötelező ellenőrzések és a csomag T0-esetei (`--type auto --level 0`).
 3. Minden prompt-változás mindkét nyelvi fán; a dokumentáció a hozzá tartozó csomag commitjában.
 4. Megállás: ha a 24.2 utáni állapot egy döntést ellentmondásossá tesz; ha a quick-flow 445 sor fölé
@@ -890,3 +988,9 @@ alszakaszt** kap róla (lent), nem csak egy mellékmondatot, és az E11 próba e
 | `docs/{hu,en}/README.md`, `existing-project.md`, `living-docs.md` (hu), `model-selection.md`, `platform-integration.md`, `routes.md` | — | mérve: nincs találat; nem érintett | — | — |
 | `improvements/framework-development.md` | — | mérve: nincs találat; a kör a fejlesztési folyamatot nem változtatja — nem érintett | — | — |
 | `improvements/meta-improve-prompts.md` | `A workflow felépítése` (a `07` és a `09` sora), `7/v` elv, `A promptok aktuális állapota`; a `Determinisztikus kapu- és segéd-scriptek` táblájának `analyze-gate-check.py`, `run-tests.py`, `doc_parsers.py` sora (145, 146, 187); az `as-report-bug` sora (28), a `cycle-open.py` (160) és a `version-bump.py` (180) sora | a 07 dev deployja; a 09 önjáró hurka; a 7/v egy mondattal és a kérdéssel; `DA4`, a dev-deploy mód, a `--deploy-failure --no-rollback`, `CONVENTIONS_FORMAT = 5`; a hibajavító ciklus neve és sorszáma, `--bugfix` / `--before`, a `bugfix` tag mint `PATCH`-jel, a `cycle_ids.py` új sora; a kör összefoglalója | D1–D21 | P5 |
+| `docs/{hu,en}/full-flow.md` | a hibajavító út bekezdése (186) | a hibajavító ciklus záró üzenete (`09`, `09b`; központi CI-nál a `09a`) figyelmeztet a felfüggesztett ciklusra, megnevezi az ágát és a megállás fázisát, a szinkron parancsát és a várható folytatást adja, és felajánlja a visszaváltást; központi CI-nál a szinkron a PR beolvasztása után enged tovább | D22–D24 | P8 |
+| `docs/{hu,en}/alespec-sdlc.md` | *Második eset — külön hibajavító ciklus*, a visszatérés mondata (hu 220–223, en a párja) | ugyanez röviden; a „kimondja a visszatérést” helyett: a script adja, az ágens felajánlja a váltást | D22–D24 | P8 |
+| `docs/{hu,en}/skills-and-agents.md` | a `/as-merge-deploy-test` (22), `/as-create-pr`, `/as-merge` és `/as-synchronize-cycle` (30) sora | hibajavító ciklus végén: a felfüggesztett ciklus folytatása, a visszaváltás felajánlása (szakaszonként újramérve) | D22, D24 | P8 |
+| `docs/{hu,en}/centralized-ci.md` | a PR feladása utáni lépés (szakaszonként újramérve) | hibajavító ciklusnál a `09a` után a felfüggesztett ciklus folytatható; a szinkron a PR beolvasztása után | D22 | P8 |
+| `ale-spec-directory-structure.md` | 1.6 `phase-close.py` (157) | a hibajavító ciklus végének folytatás-farka | D23 | P8 |
+| `improvements/meta-improve-prompts.md` | a scriptek táblájának `phase-close.py` sora; a kör összefoglalója | a folytatás-farok; a P8 egy mondattal | D22–D24 | P8 |

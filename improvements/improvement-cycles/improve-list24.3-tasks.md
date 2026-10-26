@@ -24,6 +24,9 @@
 - [x] Q12 — felfüggesztett ciklus: futónak számít; futó hibajavítót másik nem előz meg (L24.3-D20)
 - [x] Q13 — a felfüggesztés kapuja minden nyitott hibajavító ciklust néz (L24.3-D21)
 - [x] validálás (`/asdev-validate-improvement improve-list24.3`, 3 kör, 2026-10-26)
+- [x] Q14 — (P8, a Felhasználó késői kérése) hol szól: `09`, `09b`, központi `09a` (L24.3-D22)
+- [x] Q15 — a script írja a farkat, az ágens felajánlja a váltást (L24.3-D23, D24)
+- [ ] újravalidálás a P8-cal (`/asdev-validate-improvement improve-list24.3`)
 
 ## C. Végrehajtás
 
@@ -35,6 +38,7 @@
 - [x] P6 — a `09` önjáró dev-teszt hurka, a doksi új alszakaszával (`self-healing-loops.md`)
 - [x] P7 — a hibajavító ciklus sorszáma és neve (`cycle_ids.py`, `cycle-open.py --bugfix --before`, a 15 script, #13)
 - [x] P5 — meta-prompt, a dokumentáció söprése (E11), referencia-jegyzék, záró keret-teszt
+- [ ] P8 — a hibajavító ciklus vége visszavezet a felfüggesztett ciklushoz (`phase-close.py`, a `09` / `09a` / `09b` skill, + doksi)
 
 ## E. Elfogadási próbák
 
@@ -52,6 +56,7 @@
 - [x] E13 — a 15 script és a `version-bump.py` az alsorszámmal
 - [x] E14 — söprés: `bugfix-for`, „nem a szám hordozza”
 - [x] E15 — `report-bug.md`: minden ágon keres, a felfüggesztett futó, futó hibajavítónál Ág 1 kérdés nélkül
+- [ ] E16 — `phase-close.py`: a folytatás-farok a `09` / `09b` / központi `09a` végén
 - [ ] E9 — minden kötelező ellenőrzés és a keret-teszt zöld
 
 ## D. Beolvasztás
