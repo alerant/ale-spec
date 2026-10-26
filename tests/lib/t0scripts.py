@@ -2025,6 +2025,47 @@ def _dd_pr_validate_skip(ctx):
     return done(ctx, problems)
 
 
+def _rt_quick_flow_deploy_conditions(ctx):
+    """A quick-flow ciklus felismerése a feltétel-táblából (`run-tests.py --deploy-affected`): a diff egy
+    `files` mintára esik → `IGEN` (`exit 0`), `config` sor nélkül is; csak kód változik → `NEM`; `files`
+    sor nélküli táblánál `NEM`, a tábla nevével; a dev deploy a quick-flow ciklusban a projekt-tábla
+    `dev-test` sorával fut (`exit 0`, `dev-deploy` `PASS`)."""
+    problems = []
+    cyc = "specs/cycle-01_quick-flow_x"
+    root = _dd_project(ctx, vcs=True)
+    shutil.rmtree(root / "specs" / "cycle-01-x")
+    (root / cyc).mkdir(parents=True)
+    (root / cyc / "spec-plan.md").write_text("# Spec-terv\n\nx\n", encoding="utf-8")
+    conv = root / "conventions.md"
+    conv.write_text(conv.read_text().replace("| `config` | `deploy-source` | telepítéskor beadott paraméter |\n", ""),
+                    encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "alap")
+    git(root, "switch", "-q", "-c", "feature/cycle-01_quick-flow_x")
+    (root / "src").mkdir()
+    (root / "src" / "a.py").write_text("A = 1\n", encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "kód")
+    r = script(ctx, "run-tests.py", "--conventions", "conventions.md", "--deploy-affected", cyc, cwd=root)
+    expect(r, 1, "NEM", problems=problems, label="csak kód")
+    (root / "deploy").mkdir()
+    (root / "deploy" / "values.yaml").write_text("a: 1\n", encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "telepítő")
+    r = script(ctx, "run-tests.py", "--conventions", "conventions.md", "--deploy-affected", cyc, cwd=root)
+    expect(r, 0, "IGEN", "deploy/values.yaml", problems=problems, label="files találat, config sor nélkül")
+    r = script(ctx, "run-tests.py", "--conventions", "conventions.md", "--round-dir", f"{cyc}/test-report/validate/round-01",
+               "--dev-deploy", cwd=root)
+    expect(r, 0, "VERDICT: PASS", problems=problems, label="dev deploy a quick-flow ciklusban")
+    e = _dd_entry(root, f"{cyc}/test-report/validate/round-01")
+    if not e or e.get("status") != "PASS" or e.get("passed") != 3:
+        problems.append(f"quick-flow dev deploy: a results.json sora: {e}")
+    conv.write_text(conv.read_text().replace(COND_FILES_ROW, "| `config` | `env` | x |\n"), encoding="utf-8")
+    r = script(ctx, "run-tests.py", "--conventions", "conventions.md", "--deploy-affected", cyc, cwd=root)
+    expect(r, 1, "Telepítést érintő változások", "nincs `files` sor", problems=problems, label="files sor nélkül")
+    return done(ctx, problems)
+
+
 def _vg_diff_deploy_drift(ctx):
     """A `07` belépője a diffből újramér: a ciklus ága egy `files` mintára eső fájlt változtat
     (`deploy/values.yaml`), a terv `Telepítést érint: nem` → a `--stage start` megáll a drift útjával
@@ -5596,6 +5637,7 @@ CASES = [
     ("run-tests/dev-deploy-rollback-on-stop", _dd_rollback_on_stop),
     ("run-tests/dev-deploy-pr-validate-skip", _dd_pr_validate_skip),
     ("validate-gate-check/diff-deploy-drift", _vg_diff_deploy_drift),
+    ("run-tests/quick-flow-deploy-conditions", _rt_quick_flow_deploy_conditions),
     ("validate-gate-check/dev-deploy-expected", _vg_dev_deploy_expected),
     ("run-tests/dev-test-exit-codes", _dtr_exit_codes),
     ("run-tests/dev-test-skip-gate", _dtr_deploy_skip_gate),

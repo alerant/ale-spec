@@ -1,6 +1,6 @@
 # `list24.3` — Dev deploy és dev-teszt a validálásban, a `conventions.md` feltételei szerint; önjáró dev-teszt hurok
 
-> **Állapot:** `Végrehajtás alatt` (2026-10-26) — P1–P3 kész (a `conventions.md` új szekciója, formátum `5`; `DA4`; a `07` dev-deploy lépése); a két téma: dev deploy a validálásban + önjáró dev-teszt hurok, és a #13 (hibajavító ciklus alsorszáma)
+> **Állapot:** `Végrehajtás alatt` (2026-10-26) — P1–P4 kész (a `conventions.md` új szekciója, formátum `5`; `DA4`; a `07` és a quick-flow validálás dev-deploy lépése); a két téma: dev deploy a validálásban + önjáró dev-teszt hurok, és a #13 (hibajavító ciklus alsorszáma)
 > **Branch:** `improve-list24.3`
 > **Forrás:** https://github.com/berkiadamalerant/ale-spec/issues/13
 >
@@ -629,6 +629,15 @@ worktree-ben, korábbi futások nélkül, ugyanez a parancs 665 esetet és 156,5
 
 ## 7. Napló
 
+- 2026-10-26 — **P4 kész.** `validate-quick-flow.md` mindkét nyelven: a 3.b felismerés a feltétel-tábla `files` soraiból
+  (a `config` itt nem számít, kimondva), a dev-deploy lépés említése, új 3.d pont: az egyszeri megerősítés (ugyanaz a
+  `lang/*/07-validate.md#dev-deploy-megerosites` horgony), a paramétertábla verzió-sora; a `run-tests.py`
+  `quick_flow_deploy_affected()` a P1 óta a táblából olvas, a `--dev-deploy` quick-flow ciklusban a projekt-tábla
+  `dev-test` soraival fut (`--table-source conventions`). Az `as-quick-flow` skill nem változott: a telepített mérete
+  **439** (hu) / **441** (en) sor, a határ 445 (mérve, scratch-telepítés). Doksi: `lightweight-flow`, a
+  `/as-validate-quick-flow` index-sora, könyvtárszerkezet. T0: `run-tests/quick-flow-deploy-conditions` (csak kód → `NEM`;
+  `files` találat `config` sor nélkül → `IGEN`; a dev deploy a quick-flow ciklusban `PASS`; `files` sor nélkül `NEM` a tábla
+  nevével) zöld; paritás, doksi-fa, termék szövege zöld.
 - 2026-10-26 — **P3 kész.** `run-tests.py --dev-deploy` (`dev_deploy_decision`, `_dev_deploy_run`): a döntés (a PR köre
   kimarad; nem érinti · `undecided` · `no` · az útvonal · nem `ready` deploy → `exit 0` okkal, `results.json` `NOT_RUN`), az
   előfeltétel-ellenőrzés, a deploy a ciklus-címkével (`--version`), a health-check a `Rollout-időkorlát`-ig, a futó verzió, a

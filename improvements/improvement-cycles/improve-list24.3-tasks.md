@@ -31,7 +31,7 @@
 - [x] P1 — a `conventions.md` új szekciója, az olvasók, a formátum `5`, a `frissítés` átvezetése (+ doksi, 9. szakasz)
 - [x] P2 — a terv számonkérése (`DA1` a táblából, `DA4`, a terv két új mezője)
 - [x] P3 — a `07` dev-deploy lépése, a belépő diff-újramérése
-- [ ] P4 — a másik út (`validate-quick-flow`)
+- [x] P4 — a másik út (`validate-quick-flow`)
 - [ ] P6 — a `09` önjáró dev-teszt hurka, a doksi új alszakaszával (`self-healing-loops.md`)
 - [ ] P7 — a hibajavító ciklus sorszáma és neve (`cycle_ids.py`, `cycle-open.py --bugfix --before`, a 15 script, #13)
 - [ ] P5 — meta-prompt, a dokumentáció söprése (E11), referencia-jegyzék, záró keret-teszt
@@ -44,7 +44,7 @@
 - [x] E4 — `no-pr` / `all` útvonal
 - [x] E5 — a `07` lépése csonk-parancsokkal, visszaállítás csak megálláskor, egyszeri megerősítés
 - [x] E6 — a `07` belépője: diff-drift
-- [ ] E7 — quick-flow felismerés, a méret ≤ 445
+- [x] E7 — quick-flow felismerés, a méret ≤ 445
 - [ ] E8 — söprés: `Telepítési fájlok`, „csak a ciklusvég”
 - [ ] E10 — a `09` önjáró hurka
 - [ ] E11 — dokumentáció, a `self-healing-loops` új alszakasza
