@@ -1466,7 +1466,7 @@ def _deploy_gate_active(info):
 
 
 def check_deploy_affected(plan_text, conventions_path, f):
-    """DA1 — a telepítést érintő ciklus felismerése: ha a két gépi jel bármelyike áll,
+    """DA1 — a telepítést érintő ciklus felismerése: ha a feltétel-tábla bármely jele áll,
     a terv `Telepítést érint` mezője `igen` (hiánya vagy a `nem` Must fix, a jellel és a
     sorral). Mező `igen`, jel nélkül: elfogadott (az ember többet láthat, mint a minta)."""
     from doc_parsers import deploy_affected_field

@@ -34,7 +34,7 @@
 - [x] P4 — a másik út (`validate-quick-flow`)
 - [x] P6 — a `09` önjáró dev-teszt hurka, a doksi új alszakaszával (`self-healing-loops.md`)
 - [x] P7 — a hibajavító ciklus sorszáma és neve (`cycle_ids.py`, `cycle-open.py --bugfix --before`, a 15 script, #13)
-- [ ] P5 — meta-prompt, a dokumentáció söprése (E11), referencia-jegyzék, záró keret-teszt
+- [x] P5 — meta-prompt, a dokumentáció söprése (E11), referencia-jegyzék, záró keret-teszt
 
 ## E. Elfogadási próbák
 
@@ -45,7 +45,7 @@
 - [x] E5 — a `07` lépése csonk-parancsokkal, visszaállítás csak megálláskor, egyszeri megerősítés
 - [x] E6 — a `07` belépője: diff-drift
 - [x] E7 — quick-flow felismerés, a méret ≤ 445
-- [ ] E8 — söprés: `Telepítési fájlok`, „csak a ciklusvég”
+- [x] E8 — söprés: `Telepítési fájlok`, „csak a ciklusvég”
 - [x] E10 — a `09` önjáró hurka
 - [x] E11 — dokumentáció, a `self-healing-loops` új alszakasza
 - [x] E12 — `cycle-open.py`: a hibajavító ciklus neve és sorszáma

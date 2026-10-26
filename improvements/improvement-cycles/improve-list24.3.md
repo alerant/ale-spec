@@ -1,6 +1,6 @@
 # `list24.3` — Dev deploy és dev-teszt a validálásban, a `conventions.md` feltételei szerint; önjáró dev-teszt hurok
 
-> **Állapot:** `Végrehajtás alatt` (2026-10-26) — P1–P4, P6, P7 kész (a `conventions.md` új szekciója, formátum `5`; `DA4`; a validálás dev-deploy lépése; a `09` önjáró dev-teszt hurka; a hibajavító ciklus alsorszáma, #13); hátra: P5
+> **Állapot:** `Végrehajtás alatt` (2026-10-26) — minden csomag kész (P1–P7); hátra: a keret tesztje; a két téma: dev deploy a validálásban + önjáró dev-teszt hurok, és a #13 (hibajavító ciklus alsorszáma)
 > **Branch:** `improve-list24.3`
 > **Forrás:** https://github.com/berkiadamalerant/ale-spec/issues/13
 >
@@ -629,6 +629,23 @@ worktree-ben, korábbi futások nélkül, ugyanez a parancs 665 esetet és 156,5
 
 ## 7. Napló
 
+- 2026-10-26 — **P5 kész.** A meta-prompt: a `07` és a `09` workflow-sora, az `as-report-bug` sora és a fájl-tábla
+  `report-bug.md` sora, a `7/v` elv egy bekezdéssel és a (c) „Prompt-módosításnál” kérdéssel (közös környezetet író lépés:
+  egy megerősítés a hurok köreire, visszaállítás csak megálláskor), a scriptek táblájában az `analyze-gate-check.py`, a
+  `run-tests.py`, a `cycle-open.py`, a `version-bump.py`, a `doc_parsers.py` sora és az új `cycle_ids.py` sor, és a kör
+  összefoglalója az „aktuális állapot” részben. A söprés (E8): a `Telepítési fájlok` / `Deploy files` név a `docs/`-ban, a
+  nyitólapokon és a `prompts/`-ban csak az átvezetés leírásában áll (a `skills-and-agents` két sora, a `full-flow`
+  telepítést érintő bekezdése, a könyvtárszerkezet `run-tests.py` sora és két docstring „két gépi jel” mondata itt javítva);
+  a „valódi telepítést csak a PR nélküli ciklusvég használja” állítás sehol. A 9. szakasz minden sora átvezetve (E11
+  ellenőrizve: a `skills-and-agents` és a két nyitólap dev-teszt mondata is a `#dev-test-loop` horgonyra mutat — itt
+  pótolva; a könyvtárszerkezet `roadmap-merge.py` / `roadmap-close.py` sora kiegészítve). **A referencia-jegyzék elfogadva**
+  (`--type auto --level 0 --accept`: 144 kombináció, 56 változott) — az indok: a `conventions.md` sablonjának új szekciója
+  és mezői, formátum `5` (P1); a terv két új mezője és a `DA4` (P2); a `07` / quick-flow / `09` promptjai és a
+  `run-tests.py` dev-deploy módja (P3, P4, P6); a `cycle_ids.py` új telepített script, a `cycle-open.py` új kapcsolói és a
+  15 átírt script (P7); a telepített `.alespec-docs/`. A második elfogadás a végleges állapotra (közben doksi változott):
+  144 zöld, további eltérés nincs. A `tests/script-calls/baseline-*.txt` kézi eszköz (a tesztkészlet nem futtatja) már a
+  korábbi körök óta elavult (pl. a `cycle-open` `--check-roadmap` / `--abandon` kapcsolói hiányoznak belőle); nem
+  generáltam újra — nem a kör tárgya.
 - 2026-10-26 — **P7 kész (#13).** Új közös modul: `prompts/scripts/cycle_ids.py` (a ciklusazonosító számsorként —
   `(12,) < (12, 1) < (12, 2) < (13,)` —, `fmt` / `ident` / `parse` / `to_id`, a mappanév bontása az új
   `cycle-<id>[_bugfix][_quick-flow]_<név>` és a régi `cycle-<n>[_quick-flow][_bugfix-for-MM]_<név>` alakra — a tagok

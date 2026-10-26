@@ -1346,7 +1346,7 @@ def cycle_tag(repo, cycle):
 
 def cycle_deploy_affected(cycle, conventions_path, repo="."):
     """(érinti-e, ok) — a ciklus a telepítést érinti-e. Teljes flow-ban a terv
-    `Telepítést érint` mezője dönt (a kapu a két gépi jellel már összevetette); quick-flow
+    `Telepítést érint` mezője dönt (a kapu a feltétel-tábla jeleivel már összevetette); quick-flow
     ciklusban (nincs `plan.md`) a ciklus diffje és a `spec-plan.md` fájl-hivatkozásai a
     `Telepítést érintő változások` tábla `files` mintáira."""
     from doc_parsers import deploy_affected_field
