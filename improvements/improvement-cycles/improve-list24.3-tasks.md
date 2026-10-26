@@ -27,7 +27,7 @@
 - [x] Q14 — (P8, a Felhasználó késői kérése) hol szól: `09`, `09b`, központi `09a` (L24.3-D22)
 - [x] Q15 — a script írja a farkat, az ágens felajánlja a váltást (L24.3-D23, D24)
 - [x] Q16 — No-VCS: a `08` farka a `09` `n/a` ágára vezet, a folytatás ott szól (L24.3-D25)
-- [ ] újravalidálás a P8-cal (`/asdev-validate-improvement improve-list24.3`)
+- [x] újravalidálás a P8-cal (`/asdev-validate-improvement improve-list24.3`, 4–5. kör, 2026-10-26)
 
 ## C. Végrehajtás
 
