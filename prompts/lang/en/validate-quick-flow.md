@@ -21,9 +21,9 @@
 
    _If the script cannot run, the tail by hand, in the same order:_
    > `Commit: <identifier> — <message>`
-   > <according to the `PR submission` field: `no` → <doc-link:`/as-merge-deploy-test`|skills-and-agents#as-merge-deploy-test> · `yes` → <doc-link:`/as-create-pr`|skills-and-agents#as-create-pr>>
+   > <according to the `PR submission` field: `no` and `n/a` (without version control) → <doc-link:`/as-merge-deploy-test`|skills-and-agents#as-merge-deploy-test> · `yes` → <doc-link:`/as-create-pr`|skills-and-agents#as-create-pr>>
    > *Before the new step, be sure to run a `/clear` command to empty the context, then use this command:*
    > ```
    > <ONE command according to the `PR submission` field:>
-   > <no: /as-merge-deploy-test input: @specs/cycle-NN_quick-flow_<cycle-name> | yes: /as-create-pr input: @specs/cycle-NN_quick-flow_<cycle-name>>
+   > <no, n/a: /as-merge-deploy-test input: @specs/cycle-NN_quick-flow_<cycle-name> | yes: /as-create-pr input: @specs/cycle-NN_quick-flow_<cycle-name>>
    > ```

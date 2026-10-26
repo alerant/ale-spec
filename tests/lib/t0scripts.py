@@ -5287,6 +5287,218 @@ def _phase_close_09a_sdd(ctx):
     return done(ctx, problems)
 
 
+# ── a hibajavító ciklus vége: a felfüggesztett ciklus folytatása ─────────────
+
+RS_BUG = "specs/cycle-12.1_bugfix_login"
+RS_SUSP = "specs/cycle-13-x"
+RS_ROADMAP = ("# Roadmap\n\n## Cycle 12 — a ✅\n\n## Cycle 12.1 — login (bugfix)\n\n## Cycle 13 — x\n\n"
+              "## Cycle 14 — y\n")
+
+
+def _rs_keys():
+    return json.loads((ROOT / "prompts/lang/status-keys.json").read_text(encoding="utf-8"))["hu"]["ui"]
+
+
+def _rs_repo(ctx, field="cycle-13-x · `feature/cycle-13-x` ág · 06-implement", merged=True, pr="no",
+             validated=False, other_bugfix=False, sdd="isolated"):
+    """Egy gites projekt: a felfüggesztett 13-as a saját ágán (`06`-nál állt, van `analyze-report.md`,
+    `suspended.md`), a `12.1` hibajavító ciklus a `Felfüggesztett ciklus` mezővel; `merged` → a
+    `12.1` beolvasztva a `main`-be (ott állunk), különben a `12.1` ágán állunk, beolvasztás nélkül."""
+    conv = conventions(pr=pr).replace("**SDD mode:** isolated", f"**SDD mode:** {sdd}")
+    root = project(ctx, conv, files={"specs/roadmap.md": RS_ROADMAP})
+    git(root, "switch", "-q", "-c", "feature/cycle-13-x")
+    s = root / RS_SUSP
+    s.mkdir(parents=True)
+    (s / "spec.md").write_text("# Spec\n\n**Státusz:** Kész\n", encoding="utf-8")
+    (s / "plan.md").write_text("# Terv\n\n**Státusz:** Task írásra kész\n", encoding="utf-8")
+    (s / "tasks.md").write_text("# Taskok\n\n**Státusz:** Implementálásra kész\n", encoding="utf-8")
+    (s / "analyze").mkdir()
+    (s / "analyze" / "analyze-report.md").write_text("# Analízis\n\n**Státusz:** PASS\n", encoding="utf-8")
+    if validated:
+        (s / "test-report" / "validate").mkdir(parents=True)
+        (s / "test-report" / "validate" / "validation-report.md").write_text(FR_REPORT, encoding="utf-8")
+    (s / "suspended.md").write_text("# Felfüggesztve\n\ncycle-12.1_bugfix_login\n", encoding="utf-8")
+    git(root, "add", "-A"); git(root, "commit", "-q", "-m", "cycle-13: suspended (report-bug)")
+    if other_bugfix:
+        git(root, "switch", "-q", "main"); git(root, "switch", "-q", "-c", "feature/cycle-12.2_bugfix_y")
+        o = root / "specs/cycle-12.2_bugfix_y/bugfix-01"
+        o.mkdir(parents=True)
+        (o / "bug-report.md").write_text("# Hibajegy 01 — y\n\n**Státusz:** Rögzítve\n**Felfüggesztett ciklus:** —\n",
+                                         encoding="utf-8")
+        git(root, "add", "-A"); git(root, "commit", "-q", "-m", "cycle-12.2: report-bug-new")
+    git(root, "switch", "-q", "main"); git(root, "switch", "-q", "-c", "feature/cycle-12.1_bugfix_login")
+    b = root / RS_BUG / "bugfix-01"
+    b.mkdir(parents=True)
+    (b / "bug-report.md").write_text(f"# Hibajegy 01 — login\n\n**Státusz:** Bedolgozva\n"
+                                     f"**Felfüggesztett ciklus:** {field}\n", encoding="utf-8")
+    git(root, "add", "-A"); git(root, "commit", "-q", "-m", "cycle-12.1: 09 - done")
+    if merged:
+        git(root, "switch", "-q", "main")
+        git(root, "merge", "-q", "--no-ff", "-m", "Merge 12.1", "feature/cycle-12.1_bugfix_login")
+    return root
+
+
+def _rs_check(r, problems, label, *, question=True, susp="cycle-13-x", expected="/as-analyze"):
+    keys = _rs_keys()
+    out = r.stdout or ""
+    expect(r, 0, f"/as-synchronize-cycle input: @specs/{susp}", problems=problems, label=label)
+    if "/as-write-spec" in out:
+        problems.append(f"{label}: a farok újraspecifikálást ad — {out.strip()[-240:]}")
+    if expected and f"`{expected} input: @specs/{susp}`" not in out:
+        problems.append(f"{label}: a várható lépés nem `{expected}` — {out.strip()[-240:]}")
+    if "alespec-resume-" in out:
+        problems.append(f"{label}: ideiglenes útvonal a kimenetben")
+    last = out.strip().splitlines()[-1] if out.strip() else ""
+    q = keys["pc_resume_question"].split("`")[0]
+    if question and not last.startswith(q):
+        problems.append(f"{label}: az utolsó sor nem a visszaváltás kérdése: {last!r}")
+    if not question and q in out:
+        problems.append(f"{label}: kérdés-sor áll, pedig nem kellene — {last!r}")
+
+
+def _pcl_resume_09(ctx):
+    """`09` egy hibajavító ciklus végén: a felfüggesztett 13-as szinkronja (nem a `/as-write-spec`),
+    a várható `/as-analyze`, a fázis, az ág, és az utolsó sor a visszaváltás kérdése."""
+    problems = []
+    root = _rs_repo(ctx)
+    r = script(ctx, "phase-close.py", "--phase", "09", "--result", "pass", "--cycle", RS_BUG, cwd=root)
+    _rs_check(r, problems, "09")
+    expect(r, 0, "feature/cycle-13-x", _rs_keys()["ph_implement"].split(" (")[0], problems=problems, label="09 fázis")
+    return done(ctx, problems)
+
+
+def _pcl_resume_validated(ctx):
+    """A felfüggesztett ciklus `validate/` zöld teljes körrel: a várható lépés `/as-validate`."""
+    problems = []
+    root = _rs_repo(ctx, validated=True)
+    r = script(ctx, "phase-close.py", "--phase", "09", "--result", "pass", "--cycle", RS_BUG, cwd=root)
+    _rs_check(r, problems, "validált", expected="/as-validate")
+    return done(ctx, problems)
+
+
+def _pcl_resume_09b(ctx):
+    """`09b`: a `12.1` ága a helyi fő ágba nincs beolvasztva (a szolgáltatónál olvadt be) — a farok a
+    13-ast nevezi meg, nem a `12.1`-et."""
+    problems = []
+    root = _rs_repo(ctx, merged=False, pr="yes")
+    r = script(ctx, "phase-close.py", "--phase", "09b", "--result", "pass", "--cycle", RS_BUG, cwd=root)
+    _rs_check(r, problems, "09b")
+    if "@specs/cycle-12.1" in (r.stdout or ""):
+        problems.append("09b: a lezárt 12.1-et nevezi meg")
+    return done(ctx, problems)
+
+
+def _pcl_resume_09a_centralized(ctx):
+    """Központosított `09a`: a folytatás-farok a PR beolvasztásának mondatával, a `pc_09a_centralized`
+    („nincs helyi parancs”) nélkül; a lezárt `12.1` nem „másik nyitott hibajavító ciklus”."""
+    keys = _rs_keys()
+    problems = []
+    root = _rs_repo(ctx, merged=False, pr="yes", sdd="centralized")
+    r = script(ctx, "phase-close.py", "--phase", "09a", "--result", "pass", "--cycle", RS_BUG, cwd=root)
+    _rs_check(r, problems, "09a központi")
+    expect(r, 0, keys["pc_resume_09a_centralized"], problems=problems, label="09a központi mondat")
+    out = r.stdout or ""
+    if keys["pc_09a_centralized"] in out or keys["pc_resume_wait"].split("`")[0] in out:
+        problems.append(f"09a központi: a régi mondat vagy a „még vár” áll — {out.strip()[-240:]}")
+    return done(ctx, problems)
+
+
+def _pcl_resume_09a_isolated(ctx):
+    """Izolált `09a`: a farok változatlan (`/as-merge`)."""
+    problems = []
+    root = _rs_repo(ctx, merged=False, pr="yes")
+    r = script(ctx, "phase-close.py", "--phase", "09a", "--result", "pass", "--cycle", RS_BUG, cwd=root)
+    expect(r, 0, f"/as-merge input: @{RS_BUG}", problems=problems, label="09a izolált")
+    if "/as-synchronize-cycle" in (r.stdout or ""):
+        problems.append("09a izolált: a folytatás-farok jelent meg")
+    return done(ctx, problems)
+
+
+def _pcl_resume_09a_ci(ctx):
+    """CI-futásban (`AS_CI_RUN=1`) a központosított `09a` farka a parancsot adja, a kérdés sorát nem."""
+    problems = []
+    root = _rs_repo(ctx, merged=False, pr="yes", sdd="centralized")
+    r = script(ctx, "phase-close.py", "--phase", "09a", "--result", "pass", "--cycle", RS_BUG, cwd=root,
+               env={"AS_CI_RUN": "1"})
+    _rs_check(r, problems, "09a CI", question=False)
+    return done(ctx, problems)
+
+
+def _pcl_resume_worktree(ctx):
+    """A felfüggesztett ág egy másik munkafában áll: a `cd` sora, kérdés nélkül."""
+    problems = []
+    root = _rs_repo(ctx)
+    wt = ctx.workdir / "wt13"
+    git(root, "worktree", "add", "-q", str(wt), "feature/cycle-13-x")
+    r = script(ctx, "phase-close.py", "--phase", "09", "--result", "pass", "--cycle", RS_BUG, cwd=root)
+    _rs_check(r, problems, "munkafa", question=False)
+    if f"cd {wt}" not in (r.stdout or ""):
+        problems.append(f"munkafa: nincs `cd {wt}` sor — {(r.stdout or '').strip()[-240:]}")
+    return done(ctx, problems)
+
+
+def _pcl_resume_other_open(ctx):
+    """Egy nyitott `12.2` hibajavító ciklus a felfüggesztett 13-as előtt (a `12.1` mezője fázis
+    nélkül): a farok a `12.2`-t nevezi meg, és kimondja, hogy a 13-as még vár."""
+    keys = _rs_keys()
+    problems = []
+    root = _rs_repo(ctx, field="cycle-13-x", other_bugfix=True)
+    r = script(ctx, "phase-close.py", "--phase", "09", "--result", "pass", "--cycle", RS_BUG, cwd=root)
+    expect(r, 0, "/as-synchronize-cycle input: @specs/cycle-12.2_bugfix_y", "`cycle-13-x`",
+           keys["pc_resume_wait"].split("(")[0], problems=problems, label="másik nyitott")
+    if "@specs/cycle-13-x" in (r.stdout or ""):
+        problems.append("másik nyitott: a 13-as szinkronját adja")
+    return done(ctx, problems)
+
+
+def _pcl_no_suspended(ctx):
+    """A `Felfüggesztett ciklus` mező `—`: a mai farok (a roadmap következő ciklusa)."""
+    problems = []
+    root = _rs_repo(ctx, field="—")
+    r = script(ctx, "phase-close.py", "--phase", "09", "--result", "pass", "--cycle", RS_BUG, cwd=root)
+    expect(r, 0, "/as-write-spec input: @specs/roadmap.md, ciklus: cycle-13", problems=problems, label="mező —")
+    if "/as-synchronize-cycle" in (r.stdout or ""):
+        problems.append("mező —: a folytatás-farok jelent meg")
+    return done(ctx, problems)
+
+
+def _pcl_resume_novcs(ctx):
+    """Verziókezelő nélkül (`09`, az `n/a` ág vége): a munkafa `suspended.md`-je → a szinkron
+    parancsa, a várható lépés, kérdés nélkül."""
+    problems = []
+    root = project(ctx, conventions(vcs=False, pr="n/a"), vcs=False, files={
+        "specs/roadmap.md": RS_ROADMAP,
+        f"{RS_SUSP}/spec.md": "# Spec\n\n**Státusz:** Kész\n",
+        f"{RS_SUSP}/analyze/analyze-report.md": "# Analízis\n\n**Státusz:** PASS\n",
+        f"{RS_SUSP}/suspended.md": "# Felfüggesztve\n",
+        f"{RS_BUG}/bugfix-01/bug-report.md": "# Hibajegy 01\n\n**Státusz:** Bedolgozva\n"
+                                             "**Felfüggesztett ciklus:** cycle-13-x · — · 06-implement\n"})
+    r = script(ctx, "phase-close.py", "--phase", "09", "--result", "pass", "--cycle", RS_BUG, cwd=root)
+    _rs_check(r, problems, "No-VCS", question=False)
+    return done(ctx, problems)
+
+
+def _pcl_cycle_end_novcs(phase):
+    def run(ctx):
+        """A `PR submission: n/a` (verziókezelő nélkül) ciklusvége: `/as-merge-deploy-test`, `exit 0`."""
+        problems = []
+        c = "specs/cycle-01-x"
+        root = project(ctx, conventions(vcs=False, pr="n/a"), vcs=False, cycle="cycle-01-x")
+        r = script(ctx, "phase-close.py", "--phase", phase, "--result", "pass", "--cycle", c, cwd=root)
+        expect(r, 0, f"/as-merge-deploy-test input: @{c}", problems=problems, label=f"{phase} n/a")
+        return done(ctx, problems)
+    return run
+
+
+def _pcl_cycle_end_invalid(ctx):
+    """Érvénytelen `PR submission` érték: továbbra is `exit 2`, a megengedett értékek közt az `n/a`."""
+    problems = []
+    root = project(ctx, conventions(pr="talán"), cycle="cycle-01-x")
+    r = script(ctx, "phase-close.py", "--phase", "08", "--result", "pass", "--cycle", "specs/cycle-01-x", cwd=root)
+    expect(r, 2, "PR submission", "`n/a`", problems=problems, label="érvénytelen")
+    return done(ctx, problems)
+
+
 def _phase_close_after_merge(ctx):
     """A `00` a commitja után közvetlenül beolvaszt: a záró farok a fázis commitját nevezi meg."""
     root = project(ctx, conventions(), branch="feature/project-setup", files={"specs/roadmap.md": "# R\n"})
@@ -6220,6 +6432,19 @@ CASES = [
     ("readers/phase-close-pr-submission", _phase_close_pr),
     ("phase-close/after-merge", _phase_close_after_merge),
     ("phase-close/09a-sdd-mode", _phase_close_09a_sdd),
+    ("phase-close/bugfix-resume-09", _pcl_resume_09),
+    ("phase-close/bugfix-resume-validated", _pcl_resume_validated),
+    ("phase-close/bugfix-resume-09b", _pcl_resume_09b),
+    ("phase-close/bugfix-resume-09a-centralized", _pcl_resume_09a_centralized),
+    ("phase-close/bugfix-resume-09a-isolated", _pcl_resume_09a_isolated),
+    ("phase-close/bugfix-resume-09a-ci", _pcl_resume_09a_ci),
+    ("phase-close/bugfix-resume-worktree", _pcl_resume_worktree),
+    ("phase-close/bugfix-resume-other-open", _pcl_resume_other_open),
+    ("phase-close/bugfix-no-suspended", _pcl_no_suspended),
+    ("phase-close/bugfix-resume-novcs", _pcl_resume_novcs),
+    ("phase-close/08-novcs", _pcl_cycle_end_novcs("08")),
+    ("phase-close/validate-quick-flow-novcs", _pcl_cycle_end_novcs("validate-quick-flow")),
+    ("phase-close/cycle-end-invalid-value", _pcl_cycle_end_invalid),
     ("phase-close/report-bug-not-a-bug", _phase_close_not_a_bug),
     ("readers/deploy-state-https", _deploy_state_https),
     ("readers/deploy-state-trial-contradiction", _deploy_state_contradiction),

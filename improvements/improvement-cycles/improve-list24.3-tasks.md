@@ -39,7 +39,7 @@
 - [x] P6 — a `09` önjáró dev-teszt hurka, a doksi új alszakaszával (`self-healing-loops.md`)
 - [x] P7 — a hibajavító ciklus sorszáma és neve (`cycle_ids.py`, `cycle-open.py --bugfix --before`, a 15 script, #13)
 - [x] P5 — meta-prompt, a dokumentáció söprése (E11), referencia-jegyzék, záró keret-teszt
-- [ ] P8 — a hibajavító ciklus vége visszavezet a felfüggesztett ciklushoz (`phase-close.py`, a `09` / `09a` / `09b` skill, + doksi)
+- [x] P8 — a hibajavító ciklus vége visszavezet a felfüggesztett ciklushoz (`phase-close.py`, a `09` / `09a` / `09b` skill, + doksi)
 
 ## E. Elfogadási próbák
 
@@ -57,7 +57,7 @@
 - [x] E13 — a 15 script és a `version-bump.py` az alsorszámmal
 - [x] E14 — söprés: `bugfix-for`, „nem a szám hordozza”
 - [x] E15 — `report-bug.md`: minden ágon keres, a felfüggesztett futó, futó hibajavítónál Ág 1 kérdés nélkül
-- [ ] E16 — `phase-close.py`: a folytatás-farok a `09` / `09b` / központi `09a` végén
+- [x] E16 — `phase-close.py`: a folytatás-farok a `09` / `09b` / központi `09a` végén
 - [ ] E9 — minden kötelező ellenőrzés és a keret-teszt zöld
 
 ## D. Beolvasztás

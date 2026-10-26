@@ -211,6 +211,6 @@ Gépi futtatásban a CI-belépő ugyanezt teszi, és a folytatás a PR-kommentbe
 A roadmap és a `cycle-status.md` a beolvasztás előtt, a 3. lépés 2. pontjában lezárult (ott a helye: a lezárás a PR része). Itt már csak a következő lépés jelzése van:
 
 1. Jelezd a következő lépést:
-   **Hibajavító ciklusnál** (a név `bugfix` tagje — `cycle-NN.M_bugfix_…`, a régi `bugfix-for-MM` is) nézd meg a `bugfix-01/bug-report.md` **<field:f_suspended_cycle>** mezőjét: ha egy felfüggesztett ciklust nevez meg, a záró üzenetben mondd ki a visszatérést is — `git switch <a felfüggesztett ág>`, majd `/as-synchronize-cycle input: @specs/<a felfüggesztett ciklus>` (a jelölője addig minden fázis-skillt megállít).
+   **Hibajavító ciklusnál** (a név `bugfix` tagje — `cycle-NN.M_bugfix_…`, a régi `bugfix-for-MM` is) a felfüggesztett ciklusra való visszatérést a `phase-close.py` farka adja (a figyelmeztetés, az ág, a fázis, ahol megállt, a szinkron parancsa és a várható folytatás) — ne írd át, és ne tegyél mellé saját `git switch` sort. Ha a farok utolsó sora a visszaváltás kérdése, várd meg a választ: igenre, ha a munkafa tiszta (`git status --porcelain` üres), futtasd a `git switch <ág>`-at, és mondd ki, hogy most `/clear`, majd a farok parancsa következik; ha a munkafa nem tiszta, ne válts — mondd meg, mely fájlok nem tiszták. Nemre nem váltasz. Ha a farokban `cd` sor áll (az ág egy másik munkafában van), kérdés nincs: a felhasználó ott, új munkamenetben folytat.
 
 <!-- INCLUDE:lang/09-merge.md#zaro-uzenet-merge -->

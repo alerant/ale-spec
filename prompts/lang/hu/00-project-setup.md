@@ -150,7 +150,7 @@ _**Érvényességi szabályok** (a `00` a beíráskor ellenőrzi, mert konfigur�
 - _`Notification channel` ≠ `none` esetén a `Notification secret (env var)` **kötelező**;_
 - _`Notification channel: command` esetén a `Notification command` **kötelező**;_
 - _`SDD mode: centralized`, de a projekt gyökerében **nincs `.ci/` mappa** → **STOP**: a keret nem központosított módban lett telepítve, tehát a CI-nek nincs mit hívnia. Futtassátok újra a telepítőt `--sdd-mode centralized --ci-agent <név>`-vel. Fordítva (`isolated` + létező `.ci/`) csak **figyelmeztetés**: a belépő ott van, de a folyamat nem használja;_
-- _**No-VCS projektben az egész szekció `n/a`**, és a ciklus a `08-doc-sync` után lezárul — az `as-merge-deploy-test` / `as-create-pr` / `as-merge` egyike sem fut._
+- _**No-VCS projektben az egész szekció `n/a`**: a `08-doc-sync` után az `as-merge-deploy-test` `n/a` ága zárja a ciklust (verzió-léptetés, roadmap `✅`, záró üzenet) — az `as-create-pr` és az `as-merge` nem fut, deploy és beolvasztás nincs._
 
 ## Verziózás
 

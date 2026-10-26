@@ -218,8 +218,9 @@ cycle-32.1_bugfix_login-500
 A számot a `/as-report-bug` a `cycle-open.py`-jal kéri (`--bugfix --before 33`): a futó 33-as előtti, legnagyobb elkezdett egész szám (`32`) a következő szabad alsorszámmal — `32.1`, utána `32.2`; a futó `01` előtt `00.1`. **A szám a helyet hordozza:** a `.1` jelzi, hogy a hibajavító ciklus időben megelőzi a futót, a roadmapban a futó ciklus elé kerül (`## Cycle 32.1 — <cím> (bugfix)`), és a tervezett tételek **nem tolódnak**. A név a `bugfix` szót hordozza, a javított ciklus számát nem: a hiba több ciklusból is eredhet — hogy melyikből, azt a hibajegy `Érintett ciklus` mezője mondja. **Futó ciklus nélkül** (egy nyitott ciklus sincs, egyik ágon sem) a hibajavító ciklus a következő egész számot kapja — `cycle-34_bugfix_login-500` —, és a roadmap tervezett tételei mögé tolódnak (a `cycle-open.py` végzi, a záró üzenet kimondja). Futó hibajavító ciklust másik hibajavító ciklus nem előzhet meg: a `cycle-open.py --before` erre megáll.
 
 Quick-flow-val a név `cycle-32.1_bugfix_quick-flow_login-500` — előbb a `bugfix`, utána a flow-tag; hogy teljes ciklus vagy quick-flow lesz, a hiba súlyától függő döntés. A régi nevű hibajavító ciklusok (`cycle-34_bugfix-for-32_…`, `cycle-34_quick-flow_bugfix-for-32_…`) maradnak, ahogy vannak: a keret a számukat olvassa, és ugyanúgy hibajavító ciklusnak ismeri. A hibajavító ciklus normál módon fut végig, a merge-kor `PATCH`-et léptet, és a
-ciklusvég záró üzenete kimondja a visszatérést: vissza a felfüggesztett ágra, és ott az első lépés
-a `/as-synchronize-cycle`. A jelölő addig minden fázis-skillt megállít — a szinkron nem
+ciklusvég záró üzenete a scriptből adja a visszatérést: figyelmeztet a felfüggesztett ciklusra (az ága, a fázis, ahol
+megállt), a szinkron parancsát és a várható folytatást adja, és az ágens felajánlja a visszaváltást; a
+felfüggesztett ágon az első lépés a `/as-synchronize-cycle`. A jelölő addig minden fázis-skillt megállít — a szinkron nem
 felejthető el.
 
 ## Szinkronizálás — `/as-synchronize-cycle`

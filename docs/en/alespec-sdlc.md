@@ -225,8 +225,9 @@ cycle-32.1_bugfix_login-500
 `/as-report-bug` gets the number from `cycle-open.py` (`--bugfix --before 33`): the largest started whole number below the running 33 (`32`) with the next free sub-number — `32.1`, then `32.2`; before a running `01` `00.1`. **The number carries the place:** the `.1` shows that the bugfix cycle precedes the running one in time, in the roadmap it goes before the running cycle (`## Cycle 32.1 — <title> (bugfix)`), and the planned items **do not shift**. The name carries the word `bugfix`, not the number of the fixed cycle: the bug may come from several cycles — which one, the `Affected cycle` field of the bug report says. **Without a running cycle** (no open cycle at all, on any branch) the bugfix cycle gets the next whole number — `cycle-34_bugfix_login-500` —, and the planned roadmap items shift behind it (`cycle-open.py` does this, the closing message says it). Another bugfix cycle cannot precede a running bugfix cycle: `cycle-open.py --before` stops on it.
 
 With quick-flow the name is `cycle-32.1_bugfix_quick-flow_login-500` — `bugfix` first, then the flow tag; whether it becomes a full cycle or a quick flow is a decision depending on the severity of the bug. Bugfix cycles with the old name (`cycle-34_bugfix-for-32_…`, `cycle-34_quick-flow_bugfix-for-32_…`) stay as they are: the framework reads their number, and recognises them as bugfix cycles the same way. The bugfix cycle then runs normally, bumps `PATCH` at the merge, and the
-closing message of the cycle end states the return: back to the suspended branch, where the first
-step is `/as-synchronize-cycle`. Until then the marker stops every phase skill — the sync cannot
+closing message of the cycle end gives the return from the script: it warns about the suspended cycle (its branch,
+the phase where it stopped), gives the synchronization command and the expected continuation, and the agent offers
+to switch back; on the suspended branch the first step is `/as-synchronize-cycle`. Until then the marker stops every phase skill — the sync cannot
 be forgotten.
 
 ## Synchronisation — `/as-synchronize-cycle`

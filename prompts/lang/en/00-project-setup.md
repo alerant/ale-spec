@@ -150,7 +150,7 @@ _**Validity rules** (00 checks them at write time, because a configuration error
 - _with `Notification channel` ≠ `none` the `Notification secret (env var)` is **mandatory**;_
 - _with `Notification channel: command` the `Notification command` is **mandatory**;_
 - _`SDD mode: centralized` but **no `.ci/` folder** in the project root → **STOP**: the framework was not installed in centralized mode, so the CI has nothing to call. Re-run the installer with `--sdd-mode centralized --ci-agent <name>`. The other way round (`isolated` + an existing `.ci/`) is only a **warning**: the entry point is there, but the process does not use it;_
-- _**In a no-VCS project the whole section is `n/a`**, and the cycle closes after `08-doc-sync` — none of `as-merge-deploy-test` / `as-create-pr` / `as-merge` runs._
+- _**In a no-VCS project the whole section is `n/a`**: after `08-doc-sync` the `n/a` branch of `as-merge-deploy-test` closes the cycle (version bump, roadmap `✅`, closing message) — `as-create-pr` and `as-merge` do not run, there is no deploy and no merge._
 
 ## Versioning
 
