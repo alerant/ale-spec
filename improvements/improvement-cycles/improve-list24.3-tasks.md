@@ -29,7 +29,7 @@
 
 - [x] előfeltétel: `list24.2` beolvasztva, az ág a friss `main`-re téve, a hivatkozások újramérve (2026-10-26, `95d09d0`)
 - [x] P1 — a `conventions.md` új szekciója, az olvasók, a formátum `5`, a `frissítés` átvezetése (+ doksi, 9. szakasz)
-- [ ] P2 — a terv számonkérése (`DA1` a táblából, `DA4`, a terv két új mezője)
+- [x] P2 — a terv számonkérése (`DA1` a táblából, `DA4`, a terv két új mezője)
 - [ ] P3 — a `07` dev-deploy lépése, a belépő diff-újramérése
 - [ ] P4 — a másik út (`validate-quick-flow`)
 - [ ] P6 — a `09` önjáró dev-teszt hurka, a doksi új alszakaszával (`self-healing-loops.md`)
@@ -39,9 +39,9 @@
 ## E. Elfogadási próbák
 
 - [x] E1 — friss `00`: `5`-ös formátum, az új szekció, régi fájlon megállás
-- [ ] E2 — a `frissítés` átvezetése, a `DA1` ugyanazt adja
-- [ ] E3 — terv-idő: `config: env`, `DA4`
-- [ ] E4 — `no-pr` / `all` útvonal
+- [x] E2 — a `frissítés` átvezetése, a `DA1` ugyanazt adja
+- [x] E3 — terv-idő: `config: env`, `DA4`
+- [x] E4 — `no-pr` / `all` útvonal
 - [ ] E5 — a `07` lépése csonk-parancsokkal, visszaállítás csak megálláskor, egyszeri megerősítés
 - [ ] E6 — a `07` belépője: diff-drift
 - [ ] E7 — quick-flow felismerés, a méret ≤ 445

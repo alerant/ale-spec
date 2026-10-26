@@ -4835,7 +4835,13 @@ for c in cases:
         agc.check_reverse_coverage_ids(text, f)
     elif c["check"] == "p4":
         agc.check_plan_coverage(text, set(c["known"]), set(c["referenced"]), f)
-    out.append([[r, p] for r, p, _ in f.items])
+    elif c["check"] == "deploy":
+        open("conventions.md", "w", encoding="utf-8").write(c["conv"])
+        for rel, body in c.get("files", {}).items():
+            open(rel, "w", encoding="utf-8").write(body)
+        agc.check_deploy_affected(text, "conventions.md", f)
+        agc.check_dev_deploy_validation(text, "conventions.md", ".", f, code_only=c.get("code_only", False))
+    out.append([[r, p] + ([m] if c.get("msg") else []) for r, p, m in f.items])
 print(json.dumps(out))
 """
 
@@ -4847,6 +4853,193 @@ def _ag_probe(ctx, cases):
         return r, json.loads(r.stdout)
     except ValueError:
         return r, None
+
+
+# ── DA1 a feltétel-táblából, DA4 — a dev deploy a validálásban ───────────────
+
+DA_SECS = ["environment_coords", "plan_deployment", "machine_run_table"]
+DA_FLDS = ["f_deploy_affected", "f_dev_deploy_validate", "f_dev_config"]
+DA_KF = ("\n## Konfiguráció\n\n| Paraméter | Honnan jön (default / fájl / env) | Lokális futás | Unit/integrációs teszt "
+         "| Konténer / compose | Dev deploy | Ha hiányzik | Hatás | Igazoló teszt |\n|---|---|---|---|---|---|---|---|---|\n"
+         "| `payment.timeout` | env `PAYMENT_TIMEOUT` | 5s | 5s | 5s | — | 5s | időkorlát | `test_timeout` |\n")
+DA_TABLE = ("\n## {machine_run_table}\n\n" + DT_HEAD.replace("{", "{{").replace("}", "}}")
+            + "| unit | gyors | — | `python3 -c pass` | — | junit | — | lokális | validate |\n")
+DA_DEVTEST = "| e2e-dev | nehéz | — | `python3 -c pass` | — | junit | — | remote (dev01) | dev-test |\n"
+
+
+def _da_plan(affected="igen — új környezeti változó (`PAYMENT_TIMEOUT`)", dev=None, devconf=None, paths="`src/app.py`",
+             devtest=True):
+    head = "## {environment_coords}\n\n### {plan_deployment}\n\n**{f_deploy_affected}:** " + affected + "\n"
+    if dev is not None:
+        head += "**{f_dev_deploy_validate}:** " + dev + "\n"
+    if devconf is not None:
+        head += "**{f_dev_config}:** " + devconf + "\n"
+    return (head + "\n### [P-01] A fizetés időkorlátja\n\n- " + paths + "\n" + DA_KF + DA_TABLE
+            + (DA_DEVTEST if devtest else ""))
+
+
+def _da_conv(rows="| `files` | `deploy/**` | a telepítő készlet |\n| `config` | `deploy-source` | x |\n",
+             devval="`yes`", route="`all`", pr="no", ready=True):
+    conv = conventions(pr=pr, devval=devval, route=route, dev="ready" if ready else "needed")
+    if ready:
+        conv = conv.replace("**Deploy állapota:** `ready`\n", DT_READY)
+    conv = conv.replace(COND_FILES_ROW + "| `config` | `deploy-source` | telepítéskor beadott paraméter |\n", rows)
+    return conv
+
+
+def _da_case(conv, plan, code_only=False, msg=False, files=None):
+    return {"check": "deploy", "conv": conv, "secs": DA_SECS, "flds": DA_FLDS, "plan": plan,
+            "code_only": code_only, "msg": msg, "files": files or {}}
+
+
+def _ag_deploy_conditions_files(ctx):
+    """A `DA1` a feltétel-tábla `files` soraiból: a `deploy/**` mintára eső tervezett fájl mellett a
+    `Telepítést érint: nem` `Must fix`, a lelet a mintát és a táblát nevezi (ugyanaz a jel, mint a
+    korábbi `Telepítési fájlok` mezőből); `files` sor nélkül (csak `config`) nincs lelet."""
+    no = "nem — csak kód"
+    conv_files = _da_conv(devval="`no — kézzel`", route="—")
+    conv_nofiles = _da_conv(rows="| `config` | `deploy-source` | x |\n", devval="`no — kézzel`", route="—")
+    plan_deploy = _da_plan(affected=no, paths="`deploy/values.yaml`")
+    cases = [_da_case(conv_files, plan_deploy, msg=True),
+             _da_case(conv_nofiles, plan_deploy)]
+    r, got = _ag_probe(ctx, cases)
+    problems = []
+    if r.returncode != 0 or got is None:
+        problems.append(f"rc={r.returncode} — {(r.stderr or '').strip()[-300:]}")
+        return done(ctx, problems)
+    da1 = [[x for x in g if x[0] == "DA1"] for g in got]
+    if len(da1[0]) != 1 or "deploy/values.yaml" not in da1[0][0][2] or "Telepítést érintő változások" not in da1[0][0][2]:
+        problems.append(f"files-jel: {da1[0]}")
+    if da1[1]:
+        problems.append(f"files sor nélkül nem lehet lelet: {da1[1]}")
+    return done(ctx, problems)
+
+
+def _ag_deploy_conditions_config_deploy_source(ctx):
+    """`config: deploy-source` (a sablon alapsora, a korábbi viselkedés): a KF1 `Dev deploy` cellája
+    telepítéskor beadott forrást nevez → `DA1` a `nem`-re, a lelet a feltételt nevezi; a sor nélkül
+    (csak `files`) ugyanez a terv nem jelez."""
+    no = "nem — csak kód"
+    kf_src = DA_KF.replace("| — | 5s | időkorlát", "| `values.yaml` env | 5s | időkorlát")
+    plan = _da_plan(affected=no).replace(DA_KF, kf_src)
+    src = _da_conv(rows="| `config` | `deploy-source` | x |\n", devval="`no — kézzel`", route="—")
+    files_only = _da_conv(rows="| `files` | `deploy/**` | x |\n", devval="`no — kézzel`", route="—")
+    r, got = _ag_probe(ctx, [_da_case(src, plan, msg=True), _da_case(files_only, plan)])
+    problems = []
+    if r.returncode != 0 or got is None:
+        return done(ctx, [f"rc={r.returncode} — {(r.stderr or '').strip()[-300:]}"])
+    da1 = [[x for x in g if x[0] == "DA1"] for g in got]
+    if len(da1[0]) != 1 or "config: deploy-source" not in da1[0][0][2]:
+        problems.append(f"deploy-source jel: {da1[0]}")
+    if da1[1]:
+        problems.append(f"deploy-source sor nélkül nem lehet lelet: {da1[1]}")
+    return done(ctx, problems)
+
+
+def _ag_deploy_conditions_config_env(ctx):
+    """`config: env`: a KF1 `Honnan jön` cellája környezeti változót nevez → `DA1` a `nem`-re;
+    `env` sor nélkül (csak `deploy-source`, a cella nem telepítéskori forrás) nincs jel;
+    `config: any` bármely KF1-sorra jelez."""
+    no = "nem — csak kód"
+    env = _da_conv(rows="| `config` | `env` | x |\n", devval="`no — kézzel`", route="—")
+    src = _da_conv(rows="| `config` | `deploy-source` | x |\n", devval="`no — kézzel`", route="—")
+    any_ = _da_conv(rows="| `config` | `any` | x |\n", devval="`no — kézzel`", route="—")
+    plan = _da_plan(affected=no)
+    r, got = _ag_probe(ctx, [_da_case(env, plan, msg=True), _da_case(src, plan), _da_case(any_, plan, msg=True)])
+    problems = []
+    if r.returncode != 0 or got is None:
+        return done(ctx, [f"rc={r.returncode} — {(r.stderr or '').strip()[-300:]}"])
+    da1 = [[x for x in g if x[0] == "DA1"] for g in got]
+    if len(da1[0]) != 1 or "config: env" not in da1[0][0][2]:
+        problems.append(f"env: {da1[0]}")
+    if da1[1]:
+        problems.append(f"deploy-source, env cella: {da1[1]}")
+    if len(da1[2]) != 1 or "config: any" not in da1[2][0][2]:
+        problems.append(f"any: {da1[2]}")
+    return done(ctx, problems)
+
+
+def _da4(got):
+    return sorted([x[0], x[1]] for x in got if x[0] == "DA4")
+
+
+def _ag_da4_missing_field(ctx):
+    """`DA4`: `yes` + `all` + `ready` deploy + `Telepítést érint: igen` mellett a terv mezője
+    hiányzik → `DA4` a `03`-ra; a `nem` is; indok nélküli `igen` is; a teljes terv zöld."""
+    conv = _da_conv(rows="| `config` | `env` | x |\n")
+    ok_conf = "`deploy/values-dev.yaml` — `payment.timeout`"
+    cases = [_da_case(conv, _da_plan(devconf=ok_conf)),
+             _da_case(conv, _da_plan(dev="nem — nem kell", devconf=ok_conf)),
+             _da_case(conv, _da_plan(dev="igen", devconf=ok_conf)),
+             _da_case(conv, _da_plan(dev="igen — `config: env` (`PAYMENT_TIMEOUT`)", devconf=ok_conf))]
+    r, got = _ag_probe(ctx, cases)
+    want = [[["DA4", "03"]], [["DA4", "03"]], [["DA4", "03"]], []]
+    if r.returncode != 0 or got is None or [_da4(g) for g in got] != want:
+        return done(ctx, [f"DA4 mező: rc={r.returncode} {got and [_da4(g) for g in got]} (várt {want}) — "
+                          f"{(r.stderr or '').strip()[-300:]}"])
+    return done(ctx, [])
+
+
+def _ag_da4_no_dev_test_row(ctx):
+    """`DA4` a teszt-félben: `dev-test` fázisú sor nélkül `03b`; a kód-fél (`code_only`) módjában
+    nem mér; a projekt-tábla öröklött `dev-test` sora is elég."""
+    conv = _da_conv(rows="| `config` | `env` | x |\n")
+    plan = _da_plan(dev="igen — `config: env`", devconf="`deploy/values-dev.yaml` — `payment.timeout`", devtest=False)
+    inherited = conv.replace("**Teszt-kategóriák:** unit\n\n", "**Teszt-kategóriák:** unit\n\n" + DT_HEAD
+                             + DA_DEVTEST + "\n")
+    r, got = _ag_probe(ctx, [_da_case(conv, plan), _da_case(conv, plan, code_only=True), _da_case(inherited, plan)])
+    want = [[["DA4", "03b"]], [], []]
+    if r.returncode != 0 or got is None or [_da4(g) for g in got] != want:
+        return done(ctx, [f"DA4 dev-test: rc={r.returncode} {got and [_da4(g) for g in got]} (várt {want}) — "
+                          f"{(r.stderr or '').strip()[-300:]}"])
+    return done(ctx, [])
+
+
+def _ag_da4_dev_config_coverage(ctx):
+    """`DA4` a `Dev-konfiguráció` mezőn: hiányzik → `03`; a kiváltó KF1-sor paramétere nincs a
+    listán → `03`; a hely a repó fájlja, és a kulcs nincs benne → `03`; a fájlban `PAYMENT_TIMEOUT`
+    env-alakban → zöld; ConfigMap-név (nem fájl) → csak a lista számít."""
+    conv = _da_conv(rows="| `config` | `env` | x |\n")
+    dev = "igen — `config: env`"
+    cases = [_da_case(conv, _da_plan(dev=dev)),
+             _da_case(conv, _da_plan(dev=dev, devconf="`deploy/values-dev.yaml` — `other.key`")),
+             _da_case(conv, _da_plan(dev=dev, devconf="`values-dev.yaml` — `payment.timeout`"),
+                      files={"values-dev.yaml": "other: 1\n"}),
+             _da_case(conv, _da_plan(dev=dev, devconf="`values-dev.yaml` — `payment.timeout`"),
+                      files={"values-dev.yaml": "env:\n  PAYMENT_TIMEOUT: 5s\n"}),
+             _da_case(conv, _da_plan(dev=dev, devconf="`payment-config` (ConfigMap) — `payment.timeout`"))]
+    r, got = _ag_probe(ctx, cases)
+    want = [[["DA4", "03"]], [["DA4", "03"]], [["DA4", "03"]], [], []]
+    if r.returncode != 0 or got is None or [_da4(g) for g in got] != want:
+        return done(ctx, [f"DA4 Dev-konfiguráció: rc={r.returncode} {got and [_da4(g) for g in got]} (várt {want}) — "
+                          f"{(r.stderr or '').strip()[-300:]}"])
+    return done(ctx, [])
+
+
+def _ag_da4_route_no_pr(ctx):
+    """`DA4` és az útvonal: `PR submission: yes` + `no-pr` → nem él; `yes` + `all` → él;
+    `PR submission: no` + `no-pr` → él; a projekt `no — <indok>` → nem él."""
+    plan = _da_plan(devconf="`deploy/values-dev.yaml` — `payment.timeout`")
+    rows = "| `config` | `env` | x |\n"
+    cases = [_da_case(_da_conv(rows=rows, route="`no-pr`", pr="yes"), plan),
+             _da_case(_da_conv(rows=rows, route="`all`", pr="yes"), plan),
+             _da_case(_da_conv(rows=rows, route="`no-pr`", pr="no"), plan),
+             _da_case(_da_conv(rows=rows, devval="`no — kézzel teszteljük`", route="—"), plan)]
+    r, got = _ag_probe(ctx, cases)
+    want = [[], [["DA4", "03"]], [["DA4", "03"]], []]
+    if r.returncode != 0 or got is None or [_da4(g) for g in got] != want:
+        return done(ctx, [f"DA4 útvonal: rc={r.returncode} {got and [_da4(g) for g in got]} (várt {want}) — "
+                          f"{(r.stderr or '').strip()[-300:]}"])
+    return done(ctx, [])
+
+
+def _ag_da4_deploy_not_ready(ctx):
+    """`DA4` nem `ready` deploy mellett nem él (a validálás kimondja a kihagyást)."""
+    conv = _da_conv(rows="| `config` | `env` | x |\n", ready=False)
+    r, got = _ag_probe(ctx, [_da_case(conv, _da_plan())])
+    if r.returncode != 0 or got is None or _da4(got[0]):
+        return done(ctx, [f"DA4 nem ready: rc={r.returncode} {got} — {(r.stderr or '').strip()[-300:]}"])
+    return done(ctx, [])
 
 
 HT_CONV = "# K\n\n- **{https}:** igen\n"
@@ -5274,6 +5467,14 @@ CASES = [
     ("analyze-gate-check/p4-deleted-task", _ag_p4_deleted_task),
     ("analyze-gate-check/analyzed-state-sha", _ag_analyzed_state_sha),
     ("analyze-gate-check/s3-code-only", _ag_s3_code_only),
+    ("analyze-gate-check/deploy-conditions-files", _ag_deploy_conditions_files),
+    ("analyze-gate-check/deploy-conditions-config-env", _ag_deploy_conditions_config_env),
+    ("analyze-gate-check/deploy-conditions-config-deploy-source", _ag_deploy_conditions_config_deploy_source),
+    ("analyze-gate-check/da4-missing-field", _ag_da4_missing_field),
+    ("analyze-gate-check/da4-no-dev-test-row", _ag_da4_no_dev_test_row),
+    ("analyze-gate-check/da4-dev-config-coverage", _ag_da4_dev_config_coverage),
+    ("analyze-gate-check/da4-route-no-pr", _ag_da4_route_no_pr),
+    ("analyze-gate-check/da4-deploy-not-ready", _ag_da4_deploy_not_ready),
     ("cycle-status/send-back", _cs_send_back),
     ("conventions-check/values", _cc_values),
     ("conventions-check/json", _cc_json),

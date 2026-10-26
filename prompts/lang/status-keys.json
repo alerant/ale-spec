@@ -310,6 +310,7 @@
       "f_trial_deploy_mode": "Próba-telepítés módja",
       "f_deploy_affected": "Telepítést érint",
       "f_smoke_config": "Smoke-konfiguráció",
+      "f_dev_config": "Dev-konfiguráció",
       "f_https_everywhere": "HTTPS mindenhol",
       "f_local_tls": "Helyi tanúsítványok",
       "f_tls_direction": "Irány",
@@ -2323,8 +2324,8 @@
       "ag_c020": "a `{v1}` óta a {v2} nagyobb része változott — teljes újraelemzés, teljes szeletek",
       "ag_c021": "üres",
       "ag_c022": "(üres sor)",
-      "ag_c023": "a tervezett módosítások telepítési fájlt érintenek ({v1} — a `conventions.md` `{v2}` mintái szerint)",
-      "ag_c024": "a `Konfiguráció-életút` tábla telepítéskor beadott forrású sora(i): {v1}",
+      "ag_c023": "a tervezett módosítások telepítési fájlt érintenek ({v1} — a `conventions.md` `## {v2}` táblájának `files` mintái szerint)",
+      "ag_c024": "a `Konfiguráció-életút` tábla sora(i), amelyek a `conventions.md` egy `config` feltételét kiváltják: {v1}",
       "ag_c025": "üres",
       "ag_c026": "a gépi futtatási tábla `{cat}` sorának `{v1}` cellája a megszűnt `{v2}` értéket viseli — a PR köre a `{v3}` sorokat futtatja, más merge előtti tesztkör nincs. Írd át: {allowed}",
       "ag_c027": "a gépi futtatási tábla `{cat}` sorának `{v1}` cellája {v2} — a `{v1}` oszlop KÖTELEZŐ és explicit (PH1): a hallgatás nem alapértelmezés, hanem hiba. Írd ki tételesen, mely fázisokban fut: {allowed} (pl. `{v3}, {v4}`)",
@@ -2887,7 +2888,14 @@
       "dp_dc_bad_kind": "`conventions.md:{line}` — a `## {v1}` tábla sorának fajtája ismeretlen: `{found}` (megengedett: {allowed}). Parancs: `{cmd}`",
       "dp_dc_bad_config": "`conventions.md:{line}` — a `## {v1}` tábla `config` sorának értéke ismeretlen: `{found}` (megengedett: {allowed}). Parancs: `{cmd}`",
       "dp_dc_route_missing": "`{v1}: yes`, de a `{v2}` mező üres — érvényes: {allowed}. Parancs: `{cmd}`",
-      "dp_dc_route_conflict": "`{v1}: {v3}`, de a `{v2}` mező értéke `{found}` — az útvonal csak `yes` mellett áll, különben `—`. Parancs: `{cmd}`"
+      "dp_dc_route_conflict": "`{v1}: {v3}`, de a `{v2}` mező értéke `{found}` — az útvonal csak `yes` mellett áll, különben `—`. Parancs: `{cmd}`",
+      "ag_da4_field": "a ciklus a telepítést érinti, és a projekt a validálásban dev deployt kér (`conventions.md`: `{v1}: yes`, útvonal: `{route}`), de a terv `{name}` mezője {state}. {v2}: `**{name}:** igen — <mely feltétel teljesül>`; a validálás így a ciklus kódját a dev-környezetre is telepíti, és ott dev-tesztet futtat",
+      "ag_da4_no_reason": "plan.md:{v1}: `{name}: igen` indok nélkül — nevezd meg, mely feltétel teljesül (`files: <minta>` vagy `config: <érték>`)",
+      "ag_da4_no_dev_config": "a terv `{v1}: igen`, de nincs `**{name}:** `<fájl vagy ConfigMap / Secret neve>` — <a lefedett paraméterek>` — a dev-környezet értékeinek helye nélkül nem látszik, hogy a dev deploy a ciklus új konfigurációjával fut",
+      "ag_da4_param_missing": "plan.md:{v1}: a `{name}` listájáról hiányzik a feltételt kiváltó KF1-sor paramétere: {params} — a dev-környezet értékei között kell szerepelnie",
+      "ag_da4_param_not_in_file": "a `{name}` fájlja (`{v1}`) nem tartalmazza a feltételt kiváltó paramétert: {params}",
+      "ag_da4_no_dev_test_row": "a terv `{v1}: igen`, de sem a `{v2}`, sem a `conventions.md` projekt-táblája nem ad `{v3}` fázisú sort — a validálás dev deployja után nincs mit futtatni a telepített példány ellen",
+      "ag_da4_rows": " (a feltételt kiváltó KF1-sorok: "
     }
   },
   "en": {
@@ -3201,6 +3209,7 @@
       "f_trial_deploy_mode": "Trial deploy mode",
       "f_deploy_affected": "Affects deployment",
       "f_smoke_config": "Smoke configuration",
+      "f_dev_config": "Dev configuration",
       "f_https_everywhere": "HTTPS everywhere",
       "f_local_tls": "Local certificates",
       "f_tls_direction": "Direction",
@@ -5214,8 +5223,8 @@
       "ag_c020": "the larger part of {v2} changed since `{v1}` — a full re-analysis, full slices",
       "ag_c021": "empty",
       "ag_c022": "(empty line)",
-      "ag_c023": "the planned changes touch a deployment file ({v1} — by the `{v2}` patterns of `conventions.md`)",
-      "ag_c024": "the row(s) of the `Configuration lifecycle` table with a source injected at deploy time: {v1}",
+      "ag_c023": "the planned changes touch a deployment file ({v1} — by the `files` patterns of the `## {v2}` table of `conventions.md`)",
+      "ag_c024": "the row(s) of the `Configuration lifecycle` table that trigger a `config` condition of `conventions.md`: {v1}",
       "ag_c025": "empty",
       "ag_c026": "the `{v1}` cell of the `{cat}` row of the machine run table carries the retired `{v2}` value — the PR round runs the `{v3}` rows, there is no other test round before the merge. Rewrite it: {allowed}",
       "ag_c027": "the `{v1}` cell of the `{cat}` row of the machine run table is {v2} — the `{v1}` column is MANDATORY and explicit (PH1): silence is not a default but an error. List the phases it runs in: {allowed} (e.g. `{v3}, {v4}`)",
@@ -5778,7 +5787,14 @@
       "dp_dc_bad_kind": "`conventions.md:{line}` — the kind of a row of the `## {v1}` table is unknown: `{found}` (allowed: {allowed}). Command: `{cmd}`",
       "dp_dc_bad_config": "`conventions.md:{line}` — the value of a `config` row of the `## {v1}` table is unknown: `{found}` (allowed: {allowed}). Command: `{cmd}`",
       "dp_dc_route_missing": "`{v1}: yes`, but the `{v2}` field is empty — valid: {allowed}. Command: `{cmd}`",
-      "dp_dc_route_conflict": "`{v1}: {v3}`, but the value of the `{v2}` field is `{found}` — the route stands only next to `yes`, otherwise `—`. Command: `{cmd}`"
+      "dp_dc_route_conflict": "`{v1}: {v3}`, but the value of the `{v2}` field is `{found}` — the route stands only next to `yes`, otherwise `—`. Command: `{cmd}`",
+      "ag_da4_field": "the cycle affects the deployment, and the project asks for a dev deploy during validation (`conventions.md`: `{v1}: yes`, route: `{route}`), but the `{name}` field of the plan is {state}. {v2}: `**{name}:** yes — <which condition holds>`; this way the validation also deploys the code of the cycle onto the dev environment and runs the dev test there",
+      "ag_da4_no_reason": "plan.md:{v1}: `{name}: yes` without a reason — name the condition that holds (`files: <pattern>` or `config: <value>`)",
+      "ag_da4_no_dev_config": "the plan says `{v1}: yes`, but there is no `**{name}:** `<file or ConfigMap / Secret name>` — <the covered parameters>` — without the place of the values of the dev environment it does not show that the dev deploy runs with the new configuration of the cycle",
+      "ag_da4_param_missing": "plan.md:{v1}: the parameter of a configuration-table row that triggers a condition is missing from the `{name}` list: {params} — it has to be among the values of the dev environment",
+      "ag_da4_param_not_in_file": "the file of `{name}` (`{v1}`) does not contain the parameter that triggers a condition: {params}",
+      "ag_da4_no_dev_test_row": "the plan says `{v1}: yes`, but neither the `{v2}` nor the project table of `conventions.md` gives a row with the `{v3}` phase — after the dev deploy of the validation there is nothing to run against the deployed instance",
+      "ag_da4_rows": " (the configuration-table rows that trigger a condition: "
     }
   }
 }

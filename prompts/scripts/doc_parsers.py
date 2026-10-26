@@ -869,7 +869,29 @@ def smoke_config_field(plan_text):
     """A terv `Smoke-konfiguráció: `<fájl>` — <a lefedett paraméterek>` mezője:
     {"file": str|None, "params": [..], "line": int} vagy None, ha nincs mező. Az első
     backtickes token a fájl, a többi a lefedett paraméterek neve."""
-    m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_smoke_config")) + r":\*\*[ \t]*(.*)$",
+    return _config_place_field(plan_text, "f_smoke_config")
+
+
+def dev_config_field(plan_text):
+    """A terv `Dev-konfiguráció: `<fájl | ConfigMap / Secret>` — <a lefedett paraméterek>`
+    mezője (a dev-környezet értékeinek helye): ugyanaz az alak, mint a `smoke_config_field`-é."""
+    return _config_place_field(plan_text, "f_dev_config")
+
+
+def plan_dev_deploy_field(plan_text):
+    """A terv `Dev deploy a validálásban: igen — <mely feltétel>` mezője (a telepítési
+    alszakaszban): ugyanaz az alak, mint a `deploy_affected_field`-é."""
+    return _yes_no_field(plan_text, "f_dev_deploy_validate")
+
+
+def dev_deploy_route_fits(route, pr_on):
+    """A `Dev deploy útvonala` illik-e a projekt ciklusvég-útjára: `all` mindig, `no-pr` csak
+    `PR submission: no` mellett (el nem döntött `PR submission` mellett nem)."""
+    return route == "all" or (route == "no-pr" and pr_on is False)
+
+
+def _config_place_field(plan_text, key):
+    m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(fld(key)) + r":\*\*[ \t]*(.*)$",
                   plan_text or "", re.MULTILINE | re.IGNORECASE)
     if not m:
         return None

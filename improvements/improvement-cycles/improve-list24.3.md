@@ -1,6 +1,6 @@
 # `list24.3` — Dev deploy és dev-teszt a validálásban, a `conventions.md` feltételei szerint; önjáró dev-teszt hurok
 
-> **Állapot:** `Végrehajtás alatt` (2026-10-26) — P1 kész (a `conventions.md` új szekciója, formátum `5`); a két téma: dev deploy a validálásban + önjáró dev-teszt hurok, és a #13 (hibajavító ciklus alsorszáma)
+> **Állapot:** `Végrehajtás alatt` (2026-10-26) — P1–P2 kész (a `conventions.md` új szekciója, formátum `5`; a terv számonkérése, `DA4`); a két téma: dev deploy a validálásban + önjáró dev-teszt hurok, és a #13 (hibajavító ciklus alsorszáma)
 > **Branch:** `improve-list24.3`
 > **Forrás:** https://github.com/berkiadamalerant/ale-spec/issues/13
 >
@@ -629,6 +629,18 @@ worktree-ben, korábbi futások nélkül, ugyanez a parancs 665 esetet és 156,5
 
 ## 7. Napló
 
+- 2026-10-26 — **P2 kész.** `analyze-gate-check.py`: a `DA1` jelei a feltétel-táblából (`files` minták; a KF1 sorai
+  a `config` feltételek szerint — `deploy-source`: a mai kulcsszavas `Dev deploy` cella, `env`: a `Honnan jön` cella `env`
+  szava vagy csupa nagybetűs `_`-os neve, `any`: bármely sor; `config_condition_rows`); új `DA4` (`Telepítést érint: igen`,
+  a projekt `yes`-e, illő útvonal — `doc_parsers.dev_deploy_route_fits` — és `ready` deploy mellett: a terv `Dev deploy a
+  validálásban: igen — <feltétel>` mezője és a `Dev-konfiguráció` a kiváltó KF1-sorokkal, fájlnál a kulcsok a fájlban is
+  — `03`; a teszt-félben `dev-test` sor, a projekt-tábláé is elég — `03b`). A terv sablonja (`03a`: a két mező, kalibrációs
+  minta mindkét értékre; `03b`: a `dev-test` sor kötelessége, a `Fázis` oszlop `dev-test` értékének új jelentése), a
+  `quality-check-plan-*`, a `fix-mode-plan`, az `as-analyzer` mindkét nyelven; doksi: `quality-gates`, `cycle-artifacts`,
+  `troubleshooting` (`DA1`–`DA4`), könyvtárszerkezet. T0: `analyze-gate-check/deploy-conditions-files`, `…-config-env`,
+  `…-config-deploy-source`, `da4-missing-field`, `da4-no-dev-test-row`, `da4-dev-config-coverage`, `da4-route-no-pr`,
+  `da4-deploy-not-ready` — a T0 script-esetei (188) zöldek; paritás, doksi-fa, termék szövege zöld. A `cycle-artifacts`
+  gépi táblájának `dev-test` sora (ki futtatja) a P3-ra marad (a `07` futtatja).
 - 2026-10-26 — **P1 kész.** A `conventions.md` új `## Telepítést érintő változások` szekciója (feltétel-tábla `files` /
   `config: any | env | deploy-source`, `Dev deploy a validálásban`, `Dev deploy útvonala`) a sablonban mindkét nyelven, a
   `Telepítési fájlok` mező ki; `doc_parsers.deploy_conditions` (a `deploy_state` a `files` mintákat innen adja, a

@@ -313,7 +313,7 @@ _**Kötelező mező (EV1).** Ki kell mondani, MELY környezetre szól ez a ciklu
 
 **<field:f_deploy_affected>:** <`igen — <mi változik>` vagy `nem — <miért elég a sima csomag-csere>`>
 
-_**Kötelező mező, mindkét ágon, ha a projekt a telepítést kezeli** (a `conventions.md` deploy-szakaszának **<field:f_deploy_state>** mezője `ready`, vagy a **<field:f_trial_deploy_status>** mezője `ready`, `planned` vagy `needed`). Ha a ciklus a futtató környezet manifestjét vagy konfigurációját érinti — minden, ami nem sima csomag-csere: konfigurációs kulcs a telepítési készletben, új titok, új környezeti változó a telepítési leíróban, új tanúsítvány, új domain —, a mező `igen`, és az indok megnevezi, mi változik; ilyenkor a telepítés kipróbálása **a ciklus saját, tesztelt feladata**: a validálás teljes köre próba-telepítést futtat (vagy, próba-cél nélkül, a telepítéshez hasonló `package-smoke`-ot), a teszt-terv (`03b`) erre a gépi táblába sort vesz fel. `nem`-nél az indok mondja ki, miért elég a sima csomag-csere. **A kapu két gépi jelet néz** (`DA1`): egy `[P-…]` érintett fájlja illeszkedik a `conventions.md` **<field:f_deploy_files>** mintáira, vagy a `<sec:config_lifecycle>` tábla egy sorának `Dev deploy` cellája telepítéskor beadott forrást nevez — bármelyik jel mellett a hiányzó mező vagy a `nem` `Must fix`. A mező `igen`-je jel nélkül is elfogadott. Kalibrációs minta mindkét értékre:_
+_**Kötelező mező, mindkét ágon, ha a projekt a telepítést kezeli** (a `conventions.md` deploy-szakaszának **<field:f_deploy_state>** mezője `ready`, vagy a **<field:f_trial_deploy_status>** mezője `ready`, `planned` vagy `needed`). Ha a ciklus a futtató környezet manifestjét vagy konfigurációját érinti — minden, ami nem sima csomag-csere: konfigurációs kulcs a telepítési készletben, új titok, új környezeti változó a telepítési leíróban, új tanúsítvány, új domain —, a mező `igen`, és az indok megnevezi, mi változik; ilyenkor a telepítés kipróbálása **a ciklus saját, tesztelt feladata**: a validálás teljes köre próba-telepítést futtat (vagy, próba-cél nélkül, a telepítéshez hasonló `package-smoke`-ot), a teszt-terv (`03b`) erre a gépi táblába sort vesz fel. `nem`-nél az indok mondja ki, miért elég a sima csomag-csere. **A kapu a `conventions.md` `## <sec:cv_deploy_conditions>` táblájából mér** (`DA1`): egy `[P-…]` érintett fájlja illeszkedik egy `files` mintára, vagy a `<sec:config_lifecycle>` tábla egy sora egy `config` feltételt kivált (`deploy-source`: a `Dev deploy` cella telepítéskor beadott forrást nevez; `env`: a `Honnan jön` cella környezeti változót nevez; `any`: bármely sor) — bármelyik jel mellett a hiányzó mező vagy a `nem` `Must fix`. A mező `igen`-je jel nélkül is elfogadott. Kalibrációs minta mindkét értékre:_
 
 ```md
 **<field:f_deploy_affected>:** igen — új `PAYMENT_CLIENT_SECRET` titok és a `payment.timeout` konfigurációs kulcs a telepítési sablonban ([P-07-03]), a titok neve a `conventions.md` `Szükséges titkok` mezőjében
@@ -321,6 +321,17 @@ _**Kötelező mező, mindkét ágon, ha a projekt a telepítést kezeli** (a `co
 ```
 
 _**Próba-cél nélkül** (a `conventions.md` **<field:f_trial_deploy_status>** mezője nem `ready`) és `igen` mellett egy mondat kimondja a **maradék kockázatot**: mit nem fed a helyi, a telepítéshez hasonló próba (valódi hálózat, valódi titkok, jogosultság, a cél-környezet tényleges konfigurációja), és hogy ezt a ciklusvég valódi telepítése fogja meg._
+
+**<field:f_dev_deploy_validate>:** <`igen — <mely feltétel teljesül>`; csak ha a `conventions.md` kéri>
+**<field:f_dev_config>:** <`<fájl vagy ConfigMap / Secret neve>` — `<paraméter>`, `<paraméter>`, …>
+
+_**Kötelező mezők, ha a validálás a dev-környezetre is telepít** (`DA4`): a ciklus a telepítést érinti (**<field:f_deploy_affected>** `igen`), a `conventions.md` `## <sec:cv_deploy_conditions>` szakaszában **<field:f_dev_deploy_validate>** `yes`, a **<field:f_dev_deploy_route>** illik a projekt `PR submission` értékére (`all` mindig, `no-pr` csak PR nélkül), és a **<field:f_deploy_state>** `ready`. Ilyenkor a validálás teljes köre a próba-telepítés után a ciklus kódját a közös dev-környezetre telepíti, és ott dev-tesztet futtat — a terv ezt mondja ki: a **<field:f_dev_deploy_validate>** mező `igen`, az indok megnevezi, mely feltétel teljesül; a **<field:f_dev_config>** mező megnevezi, hol állnak a dev-környezet értékei (a repó egy fájlja — például a telepítési készlet dev-értékei —, vagy egy ConfigMap / Secret neve), és felsorolja a lefedett paramétereket: a `<sec:config_lifecycle>` minden sora, amely egy `config` feltételt kivált, a listán áll; ha a hely a repó fájlja, a kereshető kulcs a fájlban is (a kapu szó szerint, a pontozott alak utolsó tagjával vagy env-alakban keresi). A `dev-test` fázisú sort a teszt-terv (`03b`) veszi fel. Ha a `conventions.md` nem kéri, vagy a deploy nem `ready`, a két mező elmarad (a validálás a kihagyást kimondja). Kalibrációs minta mindkét értékre:_
+
+```md
+**<field:f_dev_deploy_validate>:** igen — `config: env` (`PAYMENT_TIMEOUT`) és `files: deploy/**` ([P-07-03])
+**<field:f_dev_config>:** `deploy/values-dev.yaml` — `payment.timeout`, `PAYMENT_CLIENT_SECRET`
+**<field:f_dev_deploy_validate>:** nem — a `conventions.md` nem kér dev deployt a validálásban (`no — <indok>`); a mező el is hagyható
+```
 
 **<field:f_self_deploys>:** <opcionális: `igen — <mikor, hogyan, melyik verziót>`>
 
