@@ -58,7 +58,7 @@
 - [x] E14 — söprés: `bugfix-for`, „nem a szám hordozza”
 - [x] E15 — `report-bug.md`: minden ágon keres, a felfüggesztett futó, futó hibajavítónál Ág 1 kérdés nélkül
 - [x] E16 — `phase-close.py`: a folytatás-farok a `09` / `09b` / központi `09a` végén
-- [ ] E9 — minden kötelező ellenőrzés és a keret-teszt zöld
+- [x] E9 — minden kötelező ellenőrzés és a keret-teszt zöld
 
 ## D. Beolvasztás
 
