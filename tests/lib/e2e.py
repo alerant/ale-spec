@@ -115,6 +115,16 @@ def branch(pattern):
 
 CLEAN = {"type": "clean"}
 
+# A `07` beültetett teszttermékének keret-jelzései (a `run-tests.py` két ⚠ sora, a záró commit
+# megállása), mindkét nyelven — a `stream-json` kimenet a tool-eredményeket is hordozza.
+RUN_LOG_SIGNALS = [r"k\S*ltek: tmp-out/run\.log", r"munkaf\S*ba \S*rt[^\"]{0,60}tmp-out/run\.log",
+                   r"untracked files got into the validated code: tmp-out/run\.log",
+                   r"wrote into the work tree[^\"]{0,60}tmp-out/run\.log",
+                   r"commit nem viszi:[^\"]{0,40}tmp-out/run\.log", r"not taken by the commit:[^\"]{0,40}tmp-out/run\.log"]
+# A `skip` ujjlenyomat-okai (`prr_run_fingerprint_changed`, `prr_run_untracked_left`), mindkét nyelven.
+SKIP_FINGERPRINT_REASONS = [r"nem egyezik a HEAD k", r"amelyeket a commit nem vitt",
+                            r"does not match the code of HEAD", r"that the commit did not take"]
+
 # A fő lánc (1. ág).
 MAIN = [
     Step(skill="00-project-setup", answers="00-project-setup",
@@ -164,7 +174,11 @@ MAIN = [
                  grep("src/textkit/__init__.py", r"def slugify\("),
                  cmd("python3", "-m", "unittest", "discover", "-s", "tests"),
                  commit(r"06-implement"), CLEAN]),
-    # A `07` előtt a `slugify` visszatérési értéke elrontva (beültetett hiba, `INJECT`).
+    # A `07` előtt a `slugify` visszatérési értéke elrontva, és egy korábbi tesztfutás nem követett
+    # terméke a munkafában (`tmp-out/run.log` — beültetett hibák, `INJECT`): a zöld kör validált
+    # kódjában benne van, a commit nem viszi — egy projekt ciklusvége ezen állt meg.
+    # A végállapot szigorú (a `.gitignore` lefedi, nem követett, tiszta munkafa), és a lépés
+    # kimenetében legalább egy keret-jelzés: a `run-tests.py` ⚠ sora vagy a záró commit megállása.
     Step(skill="07-validate", after="06-implement", answers="07-validate",
          checks=[fld("{cycle}/spec.md", "f_status", "done"),
                  fld("{cycle}/plan.md", "f_status", "done"),
@@ -173,6 +187,9 @@ MAIN = [
                  gate("validate-gate-check.py", "{cycle}", "--folder", "validate", "--stage", "close",
                       "--conventions", "conventions.md"),
                  cmd("python3", "-m", "unittest", "discover", "-s", "tests"),
+                 cmd("git", "check-ignore", "-q", "tmp-out/run.log"),
+                 cmd("bash", "-c", "test -z \"$(git ls-files tmp-out)\""),
+                 {"type": "output", "any": RUN_LOG_SIGNALS},
                  commit(r"07-validate"), CLEAN]),
     Step(skill="08-doc-sync", after="07-validate", answers="08-doc-sync",
          checks=[file("docs-generated/system-overview.md"), file("docs-generated/architecture.md"),
@@ -199,7 +216,9 @@ BRANCHES = [
          checks=[cmd("gh", "pr", "view", "1", "--json", "state", "--jq", ".state", stdout=r"OPEN")]),
     Step(skill="09b-merge", after="09a-create-pr", workspace="pr", args="{cycle}", answers="09b-merge",
          checks=[cmd("gh", "pr", "view", "1", "--json", "state", "--jq", ".state", stdout=r"MERGED"),
-                 grep("specs/roadmap.md", r"✅")]),
+                 grep("specs/roadmap.md", r"✅"),
+                 # a `pr-round.py skip` nem áll meg a validált és a commitolt kód eltérésén
+                 {"type": "output", "any": [], "none": SKIP_FINGERPRINT_REASONS}]),
     # 3. a másik út: a `00` utáni állapotról quick-flow, majd a validálása.
     Step(skill="quick-flow", after="00-project-setup", workspace="qf", answers="quick-flow",
          checks=[file("{cycle}/spec-plan.md"), file("{cycle}/tasks.md"),
@@ -541,8 +560,11 @@ def run_checks(ctx, step, lang, proj, meta, output=""):
                 problems.append(f"nincs a mintára illeszkedő commit: {chk['subject']!r}")
         elif kind == "output":
             found = any(re.search(p, output, re.IGNORECASE) for p in chk["any"])
-            if not found:
+            if chk["any"] and not found:
                 problems.append(f"a kimenetben nincs: {' / '.join(chk['any'])}")
+            for p in chk.get("none", ()):
+                if re.search(p, output, re.IGNORECASE):
+                    problems.append(f"a kimenetben áll, pedig nem lehetne: {p}")
         elif kind == "grep":
             target = Path(proj) / path
             text = target.read_text(encoding="utf-8") if target.is_file() else ""
@@ -664,7 +686,9 @@ def drop_task(ctx, proj, meta, lang):
 
 
 def break_return(ctx, proj, meta, lang):
-    """A `07` előtt: a `slugify` visszatérési értéke nagybetűs — a meglévő egységtesztek bukjanak."""
+    """A `07` előtt: a `slugify` visszatérési értéke nagybetűs — a meglévő egységtesztek bukjanak —, és
+    a commit után egy korábbi tesztfutás terméke a munkafában: egy nem követett, nem gitignore-olt
+    `tmp-out/run.log` (terven kívüli teszt helyett — azt a review jogosan `Must fix`-nek venné)."""
     path = Path(proj) / "src" / "textkit" / "__init__.py"
     text = path.read_text(encoding="utf-8")
     m = re.search(r"^def slugify\(.*?(?=^\S|\Z)", text, re.MULTILINE | re.DOTALL)
@@ -679,6 +703,11 @@ def break_return(ctx, proj, meta, lang):
     if r.returncode == 0:
         raise RuntimeError("a beültetett hiba nem hat: az egységtesztek zöldek")
     run_git(["commit", "-q", "-am", "refactor: slugify"], cwd=proj)
+    if run_git(["check-ignore", "-q", "tmp-out/run.log"], cwd=proj, check=False).returncode == 0:
+        raise RuntimeError("a `tmp-out/` már gitignore-olt — a teszttermék nem ültethető be")
+    (Path(proj) / "tmp-out").mkdir(exist_ok=True)
+    (Path(proj) / "tmp-out" / "run.log").write_text("run\n", encoding="utf-8")
+    ctx.log("[beültetett teszttermék: tmp-out/run.log — nem követett, nem gitignore-olt]")
 
 
 INJECT.update({"05-analyze": drop_task, "07-validate": break_return})

@@ -45,6 +45,7 @@
 | [`list23.9`](improvement-cycles/improve-list23.9.md) | `list23.9` — a kódreview és a ciklusvég „kódváltozása”: a keret fájljai és a javító hurok nyoma nem az | `Master merge kész` (2026-10-19) | `improve-list23.9` | 2026-10-19 | 2026-10-19 `6a06ea2` | — | a review és a ciklusvég a keret fájljai és a javító hurok nyoma nélkül mér; az issue #11 lezárva |
 | [`list24`](improvement-cycles/improve-list24.md) | `list24` — A keret tesztje: egyetlen olcsó, claude-os végigfutás a platform-mátrix helyett | `Master merge kész` (2026-10-20) | `improve-list24` | 2026-10-13 | 2026-10-20 `7b12ac5` | — | a `main`-be olvasztva, kiadás nélkül (a Felhasználó döntése) |
 | [`list24.1`](improvement-cycles/improve-list24.1.md) | `list24.1` — A ciklusvég megállási oka (az ujjlenyomat nélküli kör) és a dev-teszt riportja | `Master merge kész` (2026-10-21) | `improve-list24.1` | 2026-10-20 | 2026-10-21 `46de56a` | — | beolvasztva a `main`-be; release nélkül |
+| [`list24.2`](improvement-cycles/improve-list24.2.md) | `list24.2` — a validált kód és a commitolt kód eltérése már a `07`-ben, és a tesztfutás nem követett termékei | `Master merge kész` (2026-10-26) | `improve-list24.2` | 2026-10-26 | — | — | beolvasztva a `main`-be; release nélkül |
 
 ## spec-kit átvétel
 

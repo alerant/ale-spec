@@ -84,7 +84,7 @@ _Remote nélkül csak a második sor, `git fetch` nélkül; a `main` helyére a 
    ```bash
    python3 <platform-scripts-mappa>/phase-commit.py --phase synchronize-cycle --cycle specs/cycle-NN-<cycle-name> --no-close
    ```
-   A script törli a `suspended.md`-t, és commitolja (`cycle-NN: synchronize-cycle`); a záró üzenetet az 5. pont adja.
+   A script törli a `suspended.md`-t, és commitolja (`cycle-NN: synchronize-cycle`); a záró üzenetet az 5. pont adja. `exit 1` → commit nélkül állt meg: a kimenet teendőjét hajtsd végre (egy idegen, nem követett `specs/` útnál törlés; `--keep <út>` csak a felhasználó jóváhagyásával), és hívd újra.
 5. **Átadás** — a lenti *Átadás a ciklus helyzete szerint* szakasz szerint.
 
 <!-- INCLUDE:lang/synchronize-cycle.md#zaro-uzenet-a -->

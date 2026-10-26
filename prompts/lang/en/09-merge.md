@@ -112,6 +112,7 @@ _The header and the `## Attempt` heading are written by `--dev-test-attempt`, th
 > <the commands of the pr-round.py fresh output, in order, verbatim>
 > ```
 > *The synchronisation brings in the fresh main branch, the validation measures the brought-in code (in the full flow the doc sync then updates the documentation), and the rerun of the cycle end starts with the same check: only a cycle validated green on today's main branch goes on to the deploy and the merge."*
+> *If the STOP line names untracked files, the action in the output is not a chain of commands but, for each file, the commit or a `.gitignore` line and its commit, then the cycle end again — without validation: after the commit the validated code matches the committed one.*
 
 <!-- ANCHOR:dev-teszt-bukas-uzenet -->
 > **[DEV TEST · failed · `<the cause in one word: deploy / health check / test / report gate>`]**

@@ -112,6 +112,7 @@ _A fejlécet és a `## Kísérlet` címsort a `--dev-test-attempt`, a **Dev-tesz
 > <a pr-round.py fresh kimenetének parancsai, sorrendben, szó szerint>
 > ```
 > *A szinkron behozza a friss fő ágat, a validálás a behozott kódot méri (teljes flow-ban utána a doc-sync a dokumentációt), és a ciklusvég újrafuttatása ugyanezzel az ellenőrzéssel indul: csak a mai fő ágon zölden validált ciklus megy tovább a deployra és a beolvasztásra."*
+> *Ha a STOP-sor nem követett fájlokat nevez meg, a kimenet teendője nem parancs-lánc, hanem fájlonként a commit vagy a `.gitignore`-sor és a commitja, utána újra a ciklusvég — validálás nélkül: a validált kód a commit után egyezik a commitolttal.*
 
 <!-- ANCHOR:dev-teszt-bukas-uzenet -->
 > **[DEV-TESZT · bukott · `<a bukás oka egy szóval: deploy / health-check / teszt / riport-kapu>`]**

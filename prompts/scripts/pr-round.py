@@ -24,9 +24,16 @@ Alparancsok:
             keretfájlok, a `conventions.md`, a `.alespec-*/` mappák a `.alespec-hooks/`
             nélkül — nem számítanak).
       Ha a kör `results.json`-ja hordoz kód-ujjlenyomatot (`code_fingerprint`, a
-      `run-tests.py` írja), a tiszta munkafa és a (b) helyett az dönt: a `HEAD` ugyanígy
-      számolt ujjlenyomata egyezik-e a köréével — így a javító hurok commitolatlan
-      javításain futott (`dirty: true`) zöld kör is érvényes, ha a commitolt kód ugyanaz.
+      `run-tests.py` írja), a tiszta munkafa és a (b) helyett az dönt: a `HEAD` kódja
+      egyezik-e a köréével — így a javító hurok commitolatlan javításain futott
+      (`dirty: true`) zöld kör is érvényes, ha a commitolt kód ugyanaz. Ha a kör ideiglenes
+      fája (`code_tree`) ebben a tárolóban megvan, a két oldal a fákból számolódik
+      (`framework_files.tree_entries`): a kör commitjában és a `HEAD`-ben sem lévő, ma
+      ignorált út kimarad — egy tesztfutás nem követett termékére egy `.gitignore`-sor elég.
+      Ha az eltérés csak ilyen, a kör idején nem követett és azóta sem commitolt fájl, az ok
+      ezt mondja (commit vagy `.gitignore`), nem az újravalidálást. A fa nélkül a tárolt
+      ujjlenyomat dönt; a régi képlettel (`fingerprint_version` nélkül) készült kör eltérése
+      ezt nevezi meg.
       exit 0 = kihagyható (`--write` mellett megírja a
       `test-report/pr-validate/skipped.md`-t a bizonyítékkal) · 1 = futnia kell
       (az ok a kimenetben) · 2 = használati hiba.
@@ -44,7 +51,9 @@ Alparancsok:
       quick-flow ciklusban (nincs `plan.md`) a kör commitjától. Ujjlenyomatos körnél (lásd
       `skip`) a tiszta munkafa és a kódváltozás helyett a `HEAD` ujjlenyomata dönt; a kör
       commitja és a `08` commit között a `08` fájljain és a keret fájljain kívül csak a
-      kód változhat, és azt az ujjlenyomat egyezése igazolja.
+      kód változhat, és azt az ujjlenyomat egyezése igazolja. Ha az eltérés csak a kör idején
+      nem követett, azóta sem commitolt fájl (`kind: untracked`), a teendő a commit vagy a
+      `.gitignore`-sor, utána újra a ciklusvég — újravalidálás nélkül.
       exit 0 = tovább (a fő ág nem mozdult, vagy a behozása után zöld validálás
       futott) · 1 = STOP: a fő ág csúcsa nincs behozva (a kimenet a szinkron, a
       validálás és — teljes flow-ban — a doc-sync parancsát adja), vagy be van hozva,
@@ -192,15 +201,15 @@ def _deploy_affected(cycle):
     return why if yes else ""
 
 
-def _green_round(cycle):
-    """A `validate/` utolsó lezárt köre zöld teljes kör, a `results.json`-ja olvasható és
-    commitot nevez meg → (kör, adat, commit, None), különben (…, az ok szövege)."""
-    last = last_closed_round(cycle, "validate")
+def _green_round(cycle, folder="validate"):
+    """A `<folder>/` (alap: `validate/`) utolsó lezárt köre zöld teljes kör, a `results.json`-ja
+    olvasható és commitot nevez meg → (kör, adat, commit, None), különben (…, az ok szövege)."""
+    last = last_closed_round(cycle, folder)
     if last is None:
         return None, None, None, ui("prr_run_no_round")
     if last["type"] != "full" or "pass" not in last["result"]:
         return last, None, None, ui("prr_run_not_green", v1=last['num'])
-    results = rr.round_dir(cycle, last["num"], "validate") / "results.json"
+    results = rr.round_dir(cycle, last["num"], folder) / "results.json"
     try:
         data = json.loads(results.read_text(encoding="utf-8"))
     except Exception:
@@ -217,19 +226,53 @@ def _round_fingerprint(data):
     return fp if isinstance(fp, str) and fp else None
 
 
-def _fingerprint_differs(data, commit):
-    """A `HEAD` ujjlenyomata eltér-e a köréétől → (True | False | None = a git hibája, a fájlok szövege).
-    Az eltérő fájlokat a kör ideiglenes fájából (`code_tree`) nevezi meg, ha az ebben a tárolóban
-    megvan (a kör egy másik gépen készült → nem nevezhetők meg)."""
-    head = ff.rev_fingerprint("HEAD", ".", revs=("HEAD", commit))
-    if head is None:
-        return None, ""
-    if head == _round_fingerprint(data):
-        return False, ""
+def short_files(files, limit=8):
+    return ", ".join(files[:limit]) + (" …" if len(files) > limit else "")
+
+
+def compare_round(data, commit, target="HEAD", root="."):
+    """A kör validált kódja és a `target` (a `HEAD`, a `phase-commit.py`-nál a stage-elt fa) kódja.
+    → {"state": "same" | "untracked" | "changed" | "old_formula" | "error",
+       "untracked": [...], "changed": [...] | None}
+
+    Ha a kör fája (`code_tree`) ebben a tárolóban megvan, a két oldal a fákból számolódik
+    (`framework_files.tree_entries`, az alap-fák: a kör commitja és a `target`): a kör
+    commitjában és a `target`-ben sem lévő, a mai ignore-szabályok szerint ignorált út kimarad.
+    Az eltérő fájlok két osztálya: `untracked` — a kör fájában benne van, a kör commitjában és a
+    `target`-ben nincs (a kör idején nem követett fájl, amelyet a commit nem vitt); `changed` — a
+    többi (a zöld kör óta változott, vagy azóta került be). Csak `untracked` → `state: untracked`.
+    A fa nélkül (a kör egy másik gépen készült) a tárolt ujjlenyomat dönt; eltérésnél a régi
+    képlettel készült kör (`fingerprint_version` nélkül) `old_formula`, a fájlok nem nevezhetők meg."""
+    revs = tuple(dict.fromkeys(("HEAD", commit, target)))
     tree = data.get("code_tree")
-    files = ff.fingerprint_diff(tree, "HEAD", ".", revs=("HEAD", commit)) if tree else None
-    text = (", ".join(files[:8]) + (" …" if len(files) > 8 else "")) if files else ui("prr_w_files_unknown")
-    return True, text
+    if ff.has_tree(tree, root):
+        files = ff.tree_diff(tree, target, root, revs, bases=(commit, target))
+        in_round, in_commit, in_target = (ff.tree_paths(t, root) for t in (tree, commit, target))
+        if files is None or in_round is None or in_commit is None or in_target is None:
+            return {"state": "error", "untracked": [], "changed": []}
+        if not files:
+            return {"state": "same", "untracked": [], "changed": []}
+        loose = [p for p in files if p in in_round and p not in in_commit and p not in in_target]
+        changed = [p for p in files if p not in loose]
+        return {"state": "changed" if changed else "untracked", "untracked": loose, "changed": changed}
+    fp = ff.rev_fingerprint(target, root, revs=revs)
+    if fp is None:
+        return {"state": "error", "untracked": [], "changed": []}
+    if fp == _round_fingerprint(data):
+        return {"state": "same", "untracked": [], "changed": []}
+    if data.get("fingerprint_version") != ff.FINGERPRINT_VERSION:
+        return {"state": "old_formula", "untracked": [], "changed": None}
+    return {"state": "changed", "untracked": [], "changed": None}
+
+
+def changed_text(cmp):
+    """A `changed` eltérés fájljai osztályonként (a vegyes eltérésnél a nem követettek is)."""
+    if cmp["changed"] is None:
+        return ui("prr_w_files_unknown")
+    text = short_files(cmp["changed"])
+    if cmp["untracked"]:
+        text += "; " + ui("prr_w_untracked_class", files=short_files(cmp["untracked"]))
+    return text
 
 
 def fingerprint_now_line(root="."):
@@ -273,7 +316,7 @@ def _code_diff(since, until="HEAD"):
         return 2, ((r.stderr if r is not None else "") or "").strip()
     frame = ff.FrameworkFiles(".", revs=(since, until))
     changed = [p for p in r.stdout.split("\0") if p and not p.startswith(("specs/", "docs-generated/"))
-               and not frame.excluded(p)]
+               and not ff.GITIGNORE_RE.search(p) and not frame.excluded(p)]
     return (1 if changed else 0), changed
 
 
@@ -309,12 +352,18 @@ def cmd_skip(args):
         print(ui("prr_run_no_base_tip", v1=commit[:12], base=args.base, v2=base_sha[:12]))
         return 1
     if _round_fingerprint(data):
-        differs, files = _fingerprint_differs(data, commit)
-        if differs is None:
+        cmp = compare_round(data, commit)
+        if cmp["state"] == "error":
             print(ui("prr_diff_failed", v1="git ls-tree HEAD"), file=sys.stderr)
             return 2
-        if differs:
-            print(ui("prr_run_fingerprint_changed", v1=commit[:12], files=files))
+        if cmp["state"] == "untracked":
+            print(ui("prr_run_untracked_left", v1=commit[:12], files=short_files(cmp["untracked"])))
+            return 1
+        if cmp["state"] == "old_formula":
+            print(ui("prr_run_old_formula", v1=commit[:12]))
+            return 1
+        if cmp["state"] == "changed":
+            print(ui("prr_run_fingerprint_changed", v1=commit[:12], files=changed_text(cmp)))
             return 1
     else:
         code, detail = _code_diff(commit)
@@ -389,9 +438,10 @@ def _last_doc_sync(cycle):
 
 def _outside_doc_sync(cycle, since, until, code_ok=False):
     """A `since..until` diff azon fájljai, amelyeket a `08` (és a `07` mappája) nem írhat:
-    a ciklus mappája, `docs-generated/`, `README*`, `specs/test-conventions.md` és a keret
-    fájljai szabad. `code_ok` (ujjlenyomatos kör): a ciklus kódja is szabad — a javító hurok
-    javításai a `07` commitjában; azokat a fájlnevük helyett az ujjlenyomat egyezése igazolja."""
+    a ciklus mappája, `docs-generated/`, `README*`, `specs/test-conventions.md`, a `.gitignore`
+    és a keret fájljai szabad. `code_ok` (ujjlenyomatos kör): a ciklus kódja és a `specs/` is
+    szabad — a javító hurok javításai a `07` commitjában; azokat a fájlnevük helyett az
+    ujjlenyomat egyezése igazolja, a `specs/` nem kód."""
     r = git("diff", "--name-only", since, until)
     if r.returncode != 0:
         return None
@@ -400,9 +450,9 @@ def _outside_doc_sync(cycle, since, until, code_ok=False):
     bad = []
     for path in r.stdout.splitlines():
         if (path.startswith(own) or path.startswith("docs-generated/") or DOC_SYNC_README.search(path)
-                or path == "specs/test-conventions.md" or frame.excluded(path)):
+                or path == "specs/test-conventions.md" or ff.GITIGNORE_RE.search(path) or frame.excluded(path)):
             continue
-        if code_ok and not ff.code_excluded(path, frame):
+        if code_ok and (path.startswith("specs/") or not ff.code_excluded(path, frame)):
             continue
         bad.append(path)
     return bad
@@ -421,6 +471,9 @@ def fresh_decision(cycle, conventions="conventions.md"):
       ujjlenyomatos körnél a munkafa tisztasága és a kódváltozás helyett: a `HEAD`
       ujjlenyomata nem egyezik a köréével (a kör és a `08` commit között a kód is változhat —
       a javító hurok javításai —, ha az ujjlenyomat egyezik);
+    - `untracked`: ujjlenyomatos körnél az eltérés csak a kör idején nem követett, azóta sem
+      commitolt fájl — a teendő a commit vagy a `.gitignore`-sor, utána újra a ciklusvég, a
+      validálás nélkül (a `07` belépője ezt nem veszi a validálás okának);
     - `ok`: tovább (a „nem mozdult” eset is); `error`: a fetch vagy a git hibája."""
     cycle = Path(cycle)
     name = cycle.as_posix().rstrip("/")
@@ -490,11 +543,20 @@ def fresh_decision(cycle, conventions="conventions.md"):
                              no_fingerprint=not fingerprint)
             since = ds
     if fingerprint:
-        differs, files = _fingerprint_differs(data, commit)
-        if differs is None:
+        cmp = compare_round(data, commit)
+        if cmp["state"] == "error":
             return {"code": 2, "kind": "error", "lines": [ui("prr_diff_failed", v1="git ls-tree HEAD")]}
-        if differs:
-            return stale(ui("prr_fresh_fingerprint_changed", v1=commit[:12], files=files))
+        if cmp["state"] == "untracked":
+            reason = ui("prr_fresh_untracked_left", v1=commit[:12], files=short_files(cmp["untracked"]))
+            return {"code": 1, "kind": "untracked", "reason": reason,
+                    "lines": [reason, ui("prr_fresh_untracked_todo"),
+                              "  1. " + ui("prr_untracked_todo_code"),
+                              "  2. " + ui("prr_untracked_todo_ignore"),
+                              f"  3. {back}", ui("prr_untracked_no_revalidate")]}
+        if cmp["state"] == "old_formula":
+            return stale(ui("prr_fresh_old_formula", v1=commit[:12]))
+        if cmp["state"] == "changed":
+            return stale(ui("prr_fresh_fingerprint_changed", v1=commit[:12], files=changed_text(cmp)))
     else:
         code, detail = _code_diff(since)
         if code == 1:

@@ -31,6 +31,13 @@ Sorrend:
   2. `write-scope-check.py`, ahol a tábla kéri — `OUTSIDE` → `exit 1`, commit nélkül, a
      fájllistával: kérdezd meg a felhasználót fájlonként (az övé → `--keep <fájl>`; az
      ágensé → visszaállítás a kiírt `Alap:` commitra), és hívd újra.
+  2/a. Idegen, nem követett út a `specs/` alatt (minden ciklusos fázisnál, ahol az írási határ
+     nem fut — ott az írási határ fogja meg): az aktuális ciklus mappáján kívüli, nem követett,
+     nem gitignore-olt út, amely a fázis stage-listájában sincs (a `--add` útjaival — a `01`
+     `specs/roadmap.md`-je, a `08` `specs/test-conventions.md`-je a fázis saját fájlja) →
+     `exit 1`, commit nélkül, az utak listájával (mappánként összevonva): egy tesztfutás
+     terméke → törlés és a teszt javítása (ideiglenes mappába írjon); szándékos fájl →
+     `--keep <út>` (a felhasználó jóváhagyásával).
   2/b. `list-format-check.py` a ciklus mappájának commitolatlan `.md` fájljain, csak a
      hozzáadott sorokon (`git diff -U0 HEAD`; az új fájl egészében; a generált
      `cycle-status.md` nélkül) — egy sorba írt felsorolás → `exit 1`, commit nélkül, a
@@ -43,7 +50,16 @@ Sorrend:
      (az ok és a teendő) is kiíródik.
   4. `cycle-status.py <ciklus> --write`.
   5. Stage a tábla szerint, commit a pontos üzenettel, önellenőrzés (`git log -1`, a
-     stage-elt utak tiszták; eltérésnél `exit 1`).
+     stage-elt utak tiszták; eltérésnél `exit 1`). A `07` és a `validate-quick-flow` sikeres
+     lezárásánál (`--result pass`) a stage után, a commit előtt a stage-elt fa kódját a
+     `--folder` utolsó zöld teljes körének validált kódjával veti össze (`pr-round.py`
+     `compare_round`, a kör ideiglenes fájából; ujjlenyomat nélküli körnél nincs összevetés).
+     Eltérésnél `exit 1`, commit nélkül — az index a hívás előtti állapotába áll vissza (a
+     stage előtt készült másolatából), a munkafa érintetlen —, és a fájlok osztályonként, a
+     teendővel: a validált kódban lévő, nem követett, a commit által nem vitt fájl (a kód
+     része → `--add <fájl>`; egy tesztfutás terméke → `.gitignore`-sor és `--add .gitignore`,
+     újravalidálás nélkül), illetve a zöld kör óta változott vagy azóta bekerült fájl (új
+     validálási kör kell).
   6. A `phase-close.py` kimenete változatlanul, a stdout végén, ahol a tábla kéri.
 
 A CI-ben (`AS_CI_RUN=1`, a `ci-run-skill.sh` adja) a commit üzenetének végére ` [skip ci]`
@@ -103,7 +119,9 @@ a paranccsal · 2 = használati hiba vagy hiányzó keret-script (a javaslat: ú
 import argparse
 import os
 import re
+import shutil
 import subprocess
+import tempfile
 import sys
 from pathlib import Path
 
@@ -352,6 +370,75 @@ def stage_list(args, rule, cycle, root):
     return existing, tracked
 
 
+def foreign_specs(root, cycle, staged, keep):
+    """A `specs/` alatti, az aktuális ciklus mappáján kívüli, nem követett, nem gitignore-olt utak,
+    amelyek sem a fázis stage-listájában (`staged`), sem a `--keep` útjai között nincsenek —
+    mappánként összevonva (`specs/<mappa>/`), rendezve."""
+    text = out(["status", "--porcelain", "-z", "--untracked-files=all", "--", "specs/"], root) or ""
+    own = cycle.as_posix().rstrip("/") + "/"
+    allowed = [x.rstrip("/") for x in list(staged) + list(keep) if x]
+    found = set()
+    for item in text.split("\0"):
+        if not item.startswith("?? "):
+            continue
+        path = item[3:]
+        if path.startswith(own) or any(path == a or path.startswith(a + "/") for a in allowed):
+            continue
+        parts = path.split("/")
+        found.add("/".join(parts[:2]) + "/" if len(parts) > 2 else path)
+    return sorted(found)
+
+
+def _pr_round():
+    """A `pr-round.py` modulként (a kötőjeles név miatt importlib)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("_pr_round", HERE / "pr-round.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def index_path(root):
+    """A valódi git-index útja, vagy None."""
+    rel = (out(["rev-parse", "--git-path", "index"], root) or "").strip()
+    if not rel:
+        return None
+    path = Path(rel)
+    return path if path.is_absolute() else root / path
+
+
+def fingerprint_mismatch(args, cycle, root):
+    """A stage-elt fa kódja és a `--folder` utolsó zöld teljes körének validált kódja.
+    → None (egyezik, vagy nincs mivel összevetni) · a megállás sorai (lista) · `False` (a git hibája)."""
+    prr = _pr_round()
+    last, data, commit, why = prr._green_round(root / cycle, args.folder)
+    if why or not data or not prr._round_fingerprint(data):
+        return None
+    if git(["cat-file", "-e", f"{commit}^{{commit}}"], root).returncode != 0:
+        return None
+    staged = (out(["write-tree"], root) or "").strip()
+    if not staged:
+        return False
+    cmp = prr.compare_round(data, commit, target=staged, root=str(root))
+    if cmp["state"] == "error":
+        return False
+    if cmp["state"] == "same":
+        return None
+    lines = [ui("pcm_fp_head", phase=args.phase, v1=commit[:12], folder=args.folder)]
+    if cmp["untracked"]:
+        lines.append(ui("pcm_fp_untracked"))
+        lines += [f"  - {p}" for p in cmp["untracked"][:20]] + (["  - …"] if len(cmp["untracked"]) > 20 else [])
+        lines.append(ui("pcm_fp_untracked_todo"))
+    if cmp["changed"] is None:
+        lines.append(ui("pcm_fp_changed", files=ui("prr_w_files_unknown")))
+    elif cmp["changed"]:
+        lines.append(ui("pcm_fp_changed", files=prr.short_files(cmp["changed"], 20)))
+    if cmp["changed"] is None or cmp["changed"]:
+        lines.append(ui("pcm_fp_changed_todo"))
+    lines.append(ui("pcm_fp_restored"))
+    return lines
+
+
 def small_change_merge(args, root, branch):
     """`PR submission: no` → `git switch <fő>` + `git merge --ff-only <ág>` + az ág törlése;
     ha nem lehet fast-forward, visszavált az ágra, és megáll (`exit 1`). PR-rel nincs teendő."""
@@ -478,6 +565,13 @@ def main():
             say(r.stdout.rstrip())
             return stop(2, ui("pcm_scope_error", v1=(r.stderr or "").strip()[-300:]))
 
+    # 2/a. Idegen, nem követett út a `specs/` alatt (ahol az írási határ nem fut — ott az fogja meg).
+    if not scope_check and args.phase not in NO_CYCLE_PHASES:
+        foreign = foreign_specs(root, cycle, stage_list(args, rule, cycle, root)[0], args.keep)
+        if foreign:
+            return stop(1, ui("pcm_foreign_specs", phase=args.phase, cycle=cycle.as_posix(),
+                              paths="\n".join(f"  - {f}" for f in foreign)))
+
     # 2/b. Felsorolások egymás alatt — a ciklus mappájának új sorai.
     if rule not in ("small-change", "roadmap") and (root / cycle).is_dir():
         added = added_md_lines(root, cycle)
@@ -561,6 +655,37 @@ def main():
 
     # 5. Stage, commit, önellenőrzés.
     paths, tracked = stage_list(args, rule, cycle, root)
+    # A validált kód összevetése a commitolandóval: a stage előtt a valódi index másolata — egy
+    # eltérésnél ez áll vissza, így a felhasználó előzetes stage-e is megmarad.
+    fp_check = args.phase in CLOSE_GATE_PHASES and args.result == "pass"
+    backup_dir = tempfile.mkdtemp(prefix="alespec-pcm-") if fp_check else None
+    real_index = index_path(root) if fp_check else None
+    backup = Path(backup_dir) / "index" if backup_dir else None
+    if fp_check and real_index is not None and real_index.is_file():
+        shutil.copy2(real_index, backup)
+    try:
+        rc = stage_and_commit(args, rule, cycle, root, num, tag, paths, tracked, fp_check, real_index, backup)
+    finally:
+        if backup_dir:
+            shutil.rmtree(backup_dir, ignore_errors=True)
+    if rc is not None:
+        return rc
+
+    # Az apró út: PR nélkül fast-forward a fő branch-re, és az ág törlése.
+    if rule == "small-change":
+        rc = small_change_merge(args, root, branch)
+        if rc:
+            return rc
+
+    # 6. A záró üzenet farka.
+    if close_phase:
+        return 2 if phase_close(args, close_phase) else 0
+    return 0
+
+
+def stage_and_commit(args, rule, cycle, root, num, tag, paths, tracked, fp_check, real_index, backup):
+    """Az 5. lépés: stage, a validált kód összevetése (`fp_check`), commit, önellenőrzés.
+    → None (commitolva) vagy a kilépő kód."""
     if rule == "suspended-removed" and (root / cycle / "suspended.md").exists():
         (root / cycle / "suspended.md").unlink()       # a jelölő törlése; a stage alább viszi
     if paths:
@@ -573,6 +698,14 @@ def main():
             return stop(1, ui("pcm_git_failed", step="git add -u", v1=((r.stderr if r else "") or "").strip()[-300:]))
         for k in args.keep:
             git(["reset", "-q", "--", k], root)
+    if fp_check:
+        lines = fingerprint_mismatch(args, cycle, root)
+        if lines is False:
+            restore_index(real_index, backup, root)
+            return stop(2, ui("pcm_step_failed", step="git write-tree / ls-tree", v1="—"))
+        if lines:
+            restore_index(real_index, backup, root)
+            return stop(1, "\n".join(lines))
     nn = num.group(1) if num else ""
     message = args.message or f"cycle-{nn}: " + tag.format(bugfix=args.bugfix or "")
     if args.rerun and args.phase == "08":
@@ -593,17 +726,17 @@ def main():
                           v1=leftover.replace("\n", "; ") or "—"))
     sha = (out(["log", "-1", "--format=%h"], root) or "").strip()
     say(ui("pcm_committed", sha=sha, message=message.splitlines()[0]))
+    return None
 
-    # Az apró út: PR nélkül fast-forward a fő branch-re, és az ág törlése.
-    if rule == "small-change":
-        rc = small_change_merge(args, root, branch)
-        if rc:
-            return rc
 
-    # 6. A záró üzenet farka.
-    if close_phase:
-        return 2 if phase_close(args, close_phase) else 0
-    return 0
+def restore_index(real_index, backup, root):
+    """Az index a stage előtti másolatából; ha a hívás előtt nem volt index, a `HEAD` szerint."""
+    if real_index is None:
+        return
+    if backup is not None and backup.is_file():
+        shutil.copy2(backup, real_index)
+    else:
+        git(["read-tree", "HEAD"], root)
 
 
 if __name__ == "__main__":

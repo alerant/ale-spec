@@ -5,7 +5,8 @@ Miért kell: a ciklus diffjében a keret telepítőjének (vagy a `00`-nak) a f�
 megjelennek — egy újratelepítés commitja, egy `conventions.md`-sor. Ezek nem a ciklus
 munkái: a kódreview ne vegye őket terven kívüli változásnak, és a validálás óta mért
 „kódváltozás” se számolja őket. A lista fájlokból jön, ezért nem a modell állítja össze,
-hanem ez a modul; a `review-diff.py`, a `pr-round.py` és a `run-tests.py` importálja.
+hanem ez a modul; a `review-diff.py`, a `pr-round.py`, a `run-tests.py` és a `phase-commit.py`
+importálja.
 
 A keret fájljai:
   · a projekt MINDEN `<platform-mappa>/alespec-install.json`-jának `files` listája — a
@@ -21,12 +22,20 @@ A kód ujjlenyomata (`worktree_fingerprint`, `rev_fingerprint`): a fájlok útvo
 tartalmuk blob-azonosítója, rendezve, `sha256`-tal összegezve. A munkafánál a követett
 fájlok és a nem gitignore-olt új fájlok a munkafa szerinti tartalommal (a munkafából
 törölt követett fájl kimarad) — egy ideiglenes indexben (`git add -A`), a valódi index
-érintetlen. Kimarad: a `specs/`, a `docs-generated/`, a `test-runs/`, a `README*` és a keret
-fájljai.
-Két ujjlenyomat egyezése = a két állapotban a ciklus kódja azonos.
+érintetlen (a másolata a módosítási idővel együtt készül — különben egy, az index írásával
+azonos másodpercben módosított, azonos méretű fájl régi tartalma kerülne a fába). Kimarad: a
+`specs/`, a `docs-generated/`, a `test-runs/`, a `README*`, a `.gitignore` fájlok és a keret
+fájljai. Két ujjlenyomat egyezése = a két állapotban a ciklus kódja azonos.
+
+A validált kód a git által vihető kód: a kör fáját és a commitolandó (vagy commitolt) fát
+összevetve (`tree_fingerprint`, `tree_entries`) kimarad minden út, amely egyik alap-fában
+(`bases`: a kör commitja és a másik oldal fája) sincs meg, és a mai ignore-szabályok szerint
+ignorált — így egy tesztfutás nem követett termékére egy `.gitignore`-sor elég, újravalidálás
+nélkül; egy követett, később törölt és gitignore-olt fájl viszont nem rejtőzik el.
 
 Modulként: `FrameworkFiles`, `exclude_pathspecs()`, `worktree_fingerprint()`,
-`rev_fingerprint()`, `fingerprint_diff()`.
+`rev_fingerprint()`, `fingerprint_diff()`, `tree_entries()`, `tree_fingerprint()`, `tree_diff()`,
+`untracked_code()`, `tree_paths()`, `has_tree()`.
 """
 import hashlib
 import json
@@ -50,6 +59,10 @@ PROJECT_OWNED = (".alespec-hooks",)
 # (`test-runs/` — sosem ciklus-bizonyíték) és a `08-doc-sync` README-i.
 CODE_EXCLUDED_DIRS = ("specs/", "docs-generated/", "test-runs/")
 README_RE = re.compile(r"(^|/)readme[^/]*$", re.IGNORECASE)
+# A `.gitignore` nem kód: egy tesztfutás termékének kizárása ne változtassa meg a validált kódot.
+GITIGNORE_RE = re.compile(r"(^|/)\.gitignore$")
+# A tárolt `code_fingerprint` képletének változata (a `run-tests.py` írja a `results.json`-ba).
+FINGERPRINT_VERSION = 2
 
 
 def _git(root, *args, env=None):
@@ -140,7 +153,7 @@ def code_excluded(path, frame):
     """Kimarad-e az útvonal a ciklus kódjából (ujjlenyomat, kódváltozás-mérés)."""
     path = path.replace("\\", "/")
     return (path.startswith(CODE_EXCLUDED_DIRS) or bool(README_RE.search(path))
-            or frame.excluded(path))
+            or bool(GITIGNORE_RE.search(path)) or frame.excluded(path))
 
 
 def _digest(entries):
@@ -189,7 +202,7 @@ def worktree_tree(root=".", skip=CODE_EXCLUDED_DIRS):
         tmp_index = Path(tmpdir) / "index"
         env = dict(os.environ, GIT_INDEX_FILE=str(tmp_index))
         if real_index.is_file():
-            shutil.copyfile(real_index, tmp_index)
+            shutil.copy2(real_index, tmp_index)
         else:
             head = _git(root, "rev-parse", "--verify", "-q", "HEAD^{tree}")
             if head is not None and head.returncode == 0:
@@ -240,6 +253,82 @@ def fingerprint_diff(old_tree, new_tree, root=".", revs=("HEAD",)):
         return None
     paths = {p for p in set(a) | set(b) if a.get(p) != b.get(p)}
     return sorted(p for p in paths if not code_excluded(p, frame))
+
+
+def tree_paths(tree, root="."):
+    """Egy fa (vagy commit) összes fájljának útja (halmaz), vagy None."""
+    entries = _ls_tree(root, tree) if tree else None
+    return None if entries is None else set(entries)
+
+
+def has_tree(tree, root="."):
+    """Megvan-e a fa (vagy commit) ebben a tárolóban."""
+    if not tree:
+        return False
+    r = _git(root, "cat-file", "-e", f"{tree}^{{tree}}")
+    return r is not None and r.returncode == 0
+
+
+def ignored_paths(paths, root="."):
+    """Az útvonalak közül azok, amelyeket a mai ignore-szabályok kizárnak — a git indexétől
+    függetlenül (`git check-ignore --no-index --stdin`, egy hívás). → halmaz, vagy None (hiba)."""
+    paths = list(paths)
+    if not paths:
+        return set()
+    try:
+        r = subprocess.run(["git", "-C", str(root), "check-ignore", "--no-index", "--stdin", "-z"],
+                           input="\0".join(paths) + "\0", capture_output=True, text=True,
+                           encoding="utf-8", errors="replace", timeout=300)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if r.returncode not in (0, 1):
+        return None
+    return {p for p in r.stdout.split("\0") if p}
+
+
+def tree_entries(tree, root=".", revs=("HEAD",), bases=("HEAD",)):
+    """{út: blob} egy fa kódjára: a kódkizárás után kimarad minden út, amely egyik `bases`
+    fában sincs meg, és a mai ignore-szabályok szerint ignorált. → szótár, vagy None."""
+    entries = _ls_tree(root, tree)
+    if entries is None:
+        return None
+    frame = FrameworkFiles(root, tuple(revs))
+    code = {p: b for p, b in entries.items() if not code_excluded(p, frame)}
+    known = set()
+    for base in bases or ():
+        found = _ls_tree(root, base) if base else None
+        if found is not None:
+            known |= set(found)
+    ignored = ignored_paths(sorted(p for p in code if p not in known), root)
+    if ignored is None:
+        return None
+    return {p: b for p, b in code.items() if p not in ignored}
+
+
+def tree_fingerprint(tree, root=".", revs=("HEAD",), bases=("HEAD",)):
+    """Egy fa ujjlenyomata a `tree_entries` szabályával, vagy None."""
+    entries = tree_entries(tree, root, revs, bases)
+    return None if entries is None else _digest(entries.items())
+
+
+def tree_diff(old_tree, new_tree, root=".", revs=("HEAD",), bases=("HEAD",)):
+    """A két fa között eltérő kódfájlok a `tree_entries` szabályával (rendezve), vagy None."""
+    a = tree_entries(old_tree, root, revs, bases)
+    b = tree_entries(new_tree, root, revs, bases)
+    if a is None or b is None:
+        return None
+    return sorted(p for p in set(a) | set(b) if a.get(p) != b.get(p))
+
+
+def untracked_code(tree, root=".", revs=("HEAD",)):
+    """A fa kódfájljai közül azok, amelyeket a git nem követ (az index nem ismeri), rendezve."""
+    entries = _ls_tree(root, tree)
+    r = _git(root, "ls-files", "-z")
+    if entries is None or r is None or r.returncode != 0:
+        return []
+    frame = FrameworkFiles(root, tuple(revs))
+    tracked = set(r.stdout.split("\0"))
+    return sorted(p for p in entries if p not in tracked and not code_excluded(p, frame))
 
 
 def untracked(paths, root="."):

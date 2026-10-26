@@ -221,7 +221,8 @@ def check_fingerprint(cycle, rep, folder):
 
 def check_revalidate(cycle, rep, status):
     """`Kész` `tasks.md` a `validate` mappánál: elfogadva, ha a `fresh` döntése a validálás
-    oka; a `fresh` zöldje mellett (nincs ok), a szinkron okánál és a döntés hibájánál ✗."""
+    oka; a `fresh` zöldje mellett (nincs ok), a szinkron okánál, a nem követett fájl okánál
+    (`untracked` — a teendő a ciklusvégé, nem a validálásé) és a döntés hibájánál ✗."""
     try:
         res = _fresh_decision(cycle)
     except Exception as exc:          # noqa: BLE001 — a döntés hiánya nem csendes elfogadás
@@ -234,6 +235,10 @@ def check_revalidate(cycle, rep, status):
         rep.no_fp_reported = bool(res.get("no_fingerprint"))
     elif res["kind"] == "sync":
         rep.bad(ui("vg_revalidate_sync", status=status))
+        for line in res["lines"]:
+            rep.info(commands(line.strip()))
+    elif res["kind"] == "untracked":
+        rep.bad(ui("vg_revalidate_untracked", status=status))
         for line in res["lines"]:
             rep.info(commands(line.strip()))
     elif res["kind"] == "error":

@@ -133,7 +133,7 @@ A kérdésben a súlyosság is látszik: ebből dönti el a felhasználó, megé
    <!-- INCLUDE:lang/report-bug.md#bug-report-sablon -->
    ```
 
-3. **Commit (csak VCS esetén)** — a hibajegy túlélje a `/clear`-t és a gépváltást: <!-- INCLUDE:shared/commit-no-ask.md#commit-rule --> a lenti záró üzenet `phase-commit.py --phase report-bug-fix --bugfix XX` hívása végzi (csak a `bugfix-XX/`, `cycle-NN: report-bug XX`).
+3. **Commit (csak VCS esetén)** — a hibajegy túlélje a `/clear`-t és a gépváltást: <!-- INCLUDE:shared/commit-no-ask.md#commit-rule --> a lenti záró üzenet `phase-commit.py --phase report-bug-fix --bugfix XX` hívása végzi (csak a `bugfix-XX/`, `cycle-NN: report-bug XX`). `exit 1` → commit nélkül állt meg: a kimenet teendőjét hajtsd végre (egy idegen, nem követett `specs/` útnál törlés; `--keep <út>` csak a felhasználó jóváhagyásával), és hívd újra.
 4. **Ki dolgozza be:** a hibajegyet a `02` olvassa **bemenetként** (ha csak a megvalósítást érinti, a `03a`), és a bedolgozáskor a státuszt `<status:bugfix_incorporated> (cycle-NN, <fázis>)`-ra írja. Ha az olvasó fázis a dokumentumát még nem zárta le, ez a normál menetben történik. Ha már lezárta — vagy a ciklus a tervezésen is túl van (a felhasználó felülbírálta az ajánlást) —, a ciklust a hibajegyet olvasó fázistól **újra kell járni**: a kész dokumentumú fázis a hibajegy miatt újranyitja a sajátját. A sorrendet az `as-synchronize-cycle` B ága mondja meg.
 
 <!-- INCLUDE:lang/report-bug.md#zaro-uzenet-futo -->
@@ -170,7 +170,7 @@ A kérdésben a súlyosság is látszik: ebből dönti el a felhasználó, megé
    ```
 
    > **🔴 A címsor-szabály:** a címsorba a `(bugfix for MM)` alak kerül — **soha** nem `cycle-MM`. A roadmap-lezárást a `cycle-status.py` a címsorokból olvassa (`cycle-NN` a címsorban): egy `## Cycle 34 — cycle-32 javítása ✅` címsor a 32-est is lezártnak mutatná.
-7. **Commit az új ágon:** a lenti záró üzenet `phase-commit.py --phase report-bug-new` hívása végzi (az új mappa és a `specs/roadmap.md`, `cycle-KK: report-bug`).
+7. **Commit az új ágon:** a lenti záró üzenet `phase-commit.py --phase report-bug-new` hívása végzi (az új mappa és a `specs/roadmap.md`, `cycle-KK: report-bug`). `exit 1` → commit nélkül állt meg: a kimenet teendőjét hajtsd végre (egy idegen, nem követett `specs/` útnál törlés; `--keep <út>` csak a felhasználó jóváhagyásával), és hívd újra.
 
 <!-- INCLUDE:lang/report-bug.md#zaro-uzenet-kulon -->
 

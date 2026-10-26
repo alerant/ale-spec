@@ -912,7 +912,7 @@ Every item is one line + (for the `<status:op_reconciliation>`/`<status:op_new>`
 
 After the gate runs green — **and only if the answer to the TC12 promotion offer has arrived** (the phase cannot be closed with an open `[ ]` promotion question):
 
-1. **Commit** — done by the `phase-commit.py --phase 08` call of the closing message, per the *Phase-closing commit*: before it the version stamp (`alespec-version.py --stamp … --phase 08-doc-sync`), then `docs-generated/`, the modified READMEs, `specs/test-conventions.md` (if it exists) and the files of the cycle folder, with the message `cycle-NN: 08-doc-sync`; on a re-run `--rerun` (the message: `cycle-NN: 08-doc-sync (re-run)`). A moved or bootstrap file the script does not see, give with `--add <file>`.
+1. **Commit** — done by the `phase-commit.py --phase 08` call of the closing message, per the *Phase-closing commit*: before it the version stamp (`alespec-version.py --stamp … --phase 08-doc-sync`), then `docs-generated/`, the modified READMEs, `specs/test-conventions.md` (if it exists) and the files of the cycle folder, with the message `cycle-NN: 08-doc-sync`; on a re-run `--rerun` (the message: `cycle-NN: 08-doc-sync (re-run)`). A moved or bootstrap file the script does not see, give with `--add <file>`. `exit 1` → it stopped without a commit: carry out what the output says (for a foreign, untracked `specs/` path a deletion; `--keep <path>` only with the user's approval), and call it again.
 
 2. **Tell the user the next step:**
 <!-- INCLUDE:lang/08-doc-sync.md#zaro-uzenet -->
