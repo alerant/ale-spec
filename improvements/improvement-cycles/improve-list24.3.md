@@ -1,6 +1,6 @@
 # `list24.3` — Dev deploy és dev-teszt a validálásban, a `conventions.md` feltételei szerint; önjáró dev-teszt hurok
 
-> **Állapot:** `Végrehajtás alatt` (2026-10-26) — P1–P4 kész (a `conventions.md` új szekciója, formátum `5`; `DA4`; a `07` és a quick-flow validálás dev-deploy lépése); a két téma: dev deploy a validálásban + önjáró dev-teszt hurok, és a #13 (hibajavító ciklus alsorszáma)
+> **Állapot:** `Végrehajtás alatt` (2026-10-26) — P1–P4, P6 kész (a `conventions.md` új szekciója, formátum `5`; `DA4`; a validálás dev-deploy lépése; a `09` önjáró dev-teszt hurka); a két téma: dev deploy a validálásban + önjáró dev-teszt hurok, és a #13 (hibajavító ciklus alsorszáma)
 > **Branch:** `improve-list24.3`
 > **Forrás:** https://github.com/berkiadamalerant/ale-spec/issues/13
 >
@@ -629,6 +629,26 @@ worktree-ben, korábbi futások nélkül, ugyanez a parancs 665 esetet és 156,5
 
 ## 7. Napló
 
+- 2026-10-26 — **P6 kész.** `09-merge-deploy-test.md` mindkét nyelven: a 3/a címe és a `lang/*/09-merge.md`
+  megerősítése kimondja, hogy bukáskor a hurok körei kérdés nélkül újra telepítenek (a jóváhagyás a hurok köreire is szól);
+  a bukás 2. pontja diagnosztika visszaállítás nélkül (`run-tests.py --deploy-failure … --no-rollback`, új kapcsoló: a
+  blokkba a „visszaállítás a hurok megállásakor” sor, `exit 0`); a 4. pont a validáló skillt megállás nélkül hívja, a teljes
+  kör dev deployjával (a léptetett verzióval, `ready` deploy mellett mindig, új kísérlet-blokkal — a `--dev-deploy` `dev-test`
+  ága a P3 óta); a platform-korlát kimondva; az 5. pont: zöld hurok után a 3/e (nincs újra-megerősítés, újra-deploy); a
+  *Megállás* új 1. pontja a visszaállítás (`--deploy-failure test-report/dev-test`), a többi pont eggyel tolódott (a lokális
+  kategória `exit 3`-jának hivatkozása átírva). A `07-validate.md` és a `validate-quick-flow.md` `dev-test` paramétersora:
+  a valódi igazolás a kör dev deployja. Doksi: a `self-healing-loops.md` új alszakasza (*A ciklusvég dev-teszt hurka (PR
+  nélkül)*, horgony `#dev-test-loop` mindkét nyelven) és az „Egy hurok, három belépővel” sora; `conventions` (a
+  `Visszaállítás` sor, a „Ha a ciklus maga telepített” bekezdés), `full-flow` (2. pont, a két ábra, a `failed-validation`
+  bekezdés), `alespec-sdlc` (a PR nélküli ág bekezdése), `process-diagram`, `cycle-artifacts` (`dev-test/`), `troubleshooting`
+  (a környezeti hiba sora, új tünet: a hurok alatt a bukott verzión áll), `skills-and-agents`, `quality-gates` (a fa),
+  nyitólapok, könyvtárszerkezet. Az E11 söprése (`újra megerős|zöld → újra deploy|green → deploy + dev-test again` és a
+  rokon alakok) üres. T0: `run-tests/dev-deploy-dev-test-folder` (`no` szekcióval és `Telepítést érint: nem` mellett is fut,
+  a léptetett verzióval; bukáskor a blokk `FAIL`, visszaállítás nincs), `run-tests/dev-deploy-attempt-block` (a ciklusvég
+  bukott 1. kísérlete után a hurok a 2.-at nyitja, `PASS`, a gyökérben `results.json` és `deploy.log`; a riport-kapu és a
+  `--deploy-success` zöld), `run-tests/deploy-failure-no-rollback`; a meglévő `run-tests/dev-test-*` esetek változatlanul
+  zöldek (a `--deploy-failure` alapviselkedése nem változott). A T0 script-esetei (200) és a statikus / teljességi esetek
+  zöldek; paritás, doksi-fa, termék szövege zöld.
 - 2026-10-26 — **P4 kész.** `validate-quick-flow.md` mindkét nyelven: a 3.b felismerés a feltétel-tábla `files` soraiból
   (a `config` itt nem számít, kimondva), a dev-deploy lépés említése, új 3.d pont: az egyszeri megerősítés (ugyanaz a
   `lang/*/07-validate.md#dev-deploy-megerosites` horgony), a paramétertábla verzió-sora; a `run-tests.py`

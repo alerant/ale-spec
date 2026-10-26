@@ -1242,7 +1242,7 @@ def _dev_deploy_rollback(conventions_path, out):
     return 0 if code == 0 else 1
 
 
-def deploy_failure_main(conventions_path, out_dir):
+def deploy_failure_main(conventions_path, out_dir, rollback=True):
     """`--deploy-failure <mappa>`: a validálás dev deployjánál (egy kör `dev-deploy/` mappája, vagy
     a kör-mappa — `validate`, `pr-validate` —, ahol a legutolsó telepítő kört keresi) a hurok
     megállásakor a diagnosztika és a visszaállítás, kísérlet-blokk nélkül; ha a validálás nem
@@ -1253,7 +1253,8 @@ def deploy_failure_main(conventions_path, out_dir):
     elvesznek); (2) a `Visszaállító parancs` a `rollback.log`-ba. Kiírja, amit a
     hibaleírásnak tudnia kell: a diagnosztika helye (vagy hogy nincs), első futás-e
     a lánc, a visszaállítás kilépő kódja. Exit 0: a visszaállítás zöld; 1: bukott;
-    2: nincs visszaállító parancs."""
+    2: nincs visszaállító parancs. `--no-rollback` (a ciklusvég javító hurka előtt): csak a
+    diagnosztika, a blokkba a „visszaállítás a hurok megállásakor” sor, `exit 0`."""
     target, validation = _dev_deploy_rollback_dir(out_dir)
     if target is not None:
         return _dev_deploy_rollback(conventions_path, target)
@@ -1284,6 +1285,14 @@ def deploy_failure_main(conventions_path, out_dir):
         print(f"{fld('f_deploy_diagnostics')}: {ui('ds_diagnostics_none')}")
     last = last_deploy_success(conventions_path)
     print(f"{ui('ds_last_success')}: {last or ui('ds_first_run')}")
+    if not rollback:
+        # a javító hurok előtt: csak diagnosztika — a hurok köre úgyis újra telepít, a visszaállítás
+        # a hurok megállásakor fut (ugyanez a kapcsoló, `--no-rollback` nélkül)
+        rtext = report.read_text(encoding="utf-8")
+        rtext = dtr_append(report, rtext, [f"### {ui('dtr_rollback')}", "", "- " + ui("dtr_no_rollback")])
+        _dtr_rewrite(report, rtext, "FAIL", "FAIL")
+        print(ui("dtr_no_rollback"))
+        return 0
     if not info["rollback"]:
         print(ui("rt_restore_empty", v1=fld('f_deploy_rollback_command')),
               file=sys.stderr)
@@ -2076,6 +2085,7 @@ def main():
                         help=ui("rt_h150"))
     parser.add_argument("--deploy-failure", metavar=ui("rt_h_folder"), default=None,
                         help=ui("rt_h151"))
+    parser.add_argument("--no-rollback", action="store_true", help=ui("rt_h_no_rollback"))
     parser.add_argument("--deploy-skip", metavar=ui("rt_h_reason"), default=None,
                         help=ui("rt_h152"))
     parser.add_argument("--deploy-dir", metavar=ui("rt_h_folder"), default=None,
@@ -2110,7 +2120,7 @@ def main():
             return 2
         return deploy_skip_main(args.conventions, target, args.deploy_skip)
     if args.deploy_failure:
-        return deploy_failure_main(args.conventions, args.deploy_failure)
+        return deploy_failure_main(args.conventions, args.deploy_failure, rollback=not args.no_rollback)
     if args.dev_deploy:
         return dev_deploy_main(args)
     if args.sandbox:

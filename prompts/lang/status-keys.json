@@ -2926,7 +2926,9 @@
       "dd_nothing_to_rollback": "a validálás nem telepített a dev-környezetre (`{folder}`): nincs mit visszaállítani",
       "vg_deploy_drift": "a ciklus diffje a telepítést érinti — {v1} (a `conventions.md` `## {v2}` táblájának `files` mintái szerint) —, de a terv `{name}` mezője nem `igen` (`{found}`): a terv tartalmilag hiányos, a validálás nem indul. Javaslat: a drift útja (a validálás „Drift a validálásban” szakasza) — a korlát: `failure-counter.py {cycle} --folder {folder} --can-open-drift`, a sorszám: `drift-check.py {cycle} --next`; a drift a terv telepítési alszakaszát írja `{name}: igen — <mi változik>`-ra (és ha a projekt kéri, a dev deploy két mezőjét), jóváhagyás után beépítve, utána a validálás újraindul",
       "mk_dd_yes": "igen",
-      "mk_dd_skip": "kimarad"
+      "mk_dd_skip": "kimarad",
+      "rt_h_no_rollback": "a --deploy-failure mellett: csak a diagnosztika, visszaállítás nélkül (a ciklusvég javító hurka előtt; a visszaállítás a hurok megállásakor fut)",
+      "dtr_no_rollback": "a visszaállítás a javító hurok megállásakor fut — most csak a diagnosztika készült; a hurok köre a javított kódot újra telepíti"
     }
   },
   "en": {
@@ -5856,7 +5858,9 @@
       "dd_nothing_to_rollback": "the validation did not deploy onto the dev environment (`{folder}`): nothing to roll back",
       "vg_deploy_drift": "the diff of the cycle affects the deployment — {v1} (by the `files` patterns of the `## {v2}` table of `conventions.md`) —, but the `{name}` field of the plan is not `yes` (`{found}`): the plan is incomplete in content, the validation does not start. Recommendation: the drift path (the \"Drift in the validation\" section of the validation) — the limit: `failure-counter.py {cycle} --folder {folder} --can-open-drift`, the number: `drift-check.py {cycle} --next`; the drift writes the deployment subsection of the plan to `{name}: yes — <what changes>` (and, if the project asks for it, the two fields of the dev deploy), applied after approval, then the validation starts again",
       "mk_dd_yes": "yes",
-      "mk_dd_skip": "skipped"
+      "mk_dd_skip": "skipped",
+      "rt_h_no_rollback": "with --deploy-failure: only the diagnostics, without a rollback (before the fix loop of the end of the cycle; the rollback runs when the loop stops)",
+      "dtr_no_rollback": "the rollback runs when the fix loop stops — only the diagnostics were made now; a round of the loop deploys the fixed code again"
     }
   }
 }

@@ -2066,6 +2066,91 @@ def _rt_quick_flow_deploy_conditions(ctx):
     return done(ctx, problems)
 
 
+DD_DT_ROUND = "specs/cycle-01-x/test-report/dev-test/round-01"
+
+
+def _dd_dev_test_folder(ctx):
+    """A ciklusvég javító hurka (`dev-test` kör-mappa): a lépés `ready` deploy mellett mindig fut —
+    a projekt `no — <indok>`-a és a terv `Telepítést érint: nem`-je mellett is —, a léptetett
+    verzióval (`--version`); a `--dry-run` sem kér megerősítést (`igen`); a bukott dev-teszt `exit 1`,
+    a kísérlet-blokk `FAIL`, visszaállítás nincs."""
+    problems = []
+    root = _dd_project(ctx, devval="`no — kézzel teszteljük`", route="—", affected="nem — csak kód")
+    r = _dd_run(ctx, root, DD_DT_ROUND, "--version", "1.2.4", "--dry-run")
+    expect(r, 0, "DEV-DEPLOY: igen", "1.2.4", problems=problems, label="dev-test --dry-run")
+    r = _dd_run(ctx, root, DD_DT_ROUND, "--version", "1.2.4")
+    expect(r, 0, "VERDICT: PASS", problems=problems, label="dev-test mappa, no szekció")
+    if (root / "deployed.txt").read_text().strip() != "1.2.4":
+        problems.append("dev-test mappa: nem a léptetett verzió települt")
+    shutil.rmtree(root)
+    root = _dd_project(ctx, tests=1)
+    r = _dd_run(ctx, root, DD_DT_ROUND, "--version", "1.2.4")
+    expect(r, 1, "VERDICT: FAIL", problems=problems, label="dev-test mappa, bukott dev-teszt")
+    text = _dtr_text(root)
+    if "**Eredmény:** `FAIL`" not in text or "## Kísérlet 1" not in text:
+        problems.append("bukott: a kísérlet-blokk nem FAIL")
+    if (root / DTR_DIR / "rollback.log").exists() or (root / DD_DT_ROUND / "dev-deploy" / "rollback.log").exists():
+        problems.append("bukott: visszaállítás futott a hurok közben")
+    return done(ctx, problems)
+
+
+def _dd_attempt_block(ctx):
+    """A hurok dev deployja új `## Kísérlet N` blokkot nyit a `dev-test-report.md`-ben (a ciklusvég bukott
+    első kísérlete után a 2.-at), az eredményt a mappa gyökerébe is írja (`results.json`, `deploy.log`), a
+    kör `dev-deploy.md`-je a blokkra mutat; a zöld blokk után a ciklusvég riport-kapuja
+    (`report-gate-check.py --report-subdir test-report/dev-test`) és a `--deploy-success` zöld."""
+    problems = []
+    root = _dd_project(ctx, tests=1)
+    table = ("| Teszt-kategória | Futtatási kategóriák | Eszköz | Riport-generáló parancs | Artefaktum a kör-mappában |\n"
+             "|---|---|---|---|---|\n| E2E | e2e-remote | t.py | `python3 t.py` | `dev-test-report.md` |\n\n")
+    conv = root / "conventions.md"
+    conv.write_text(conv.read_text().replace("## Teszt-riportolás\n\nnincs előírás\n\n", RG_HEAD + table), encoding="utf-8")
+    expect(_dtr_attempt(ctx, root), 0, "Kísérlet 1", problems=problems, label="a ciklusvég első kísérlete")
+    expect(_dtr_run(ctx, root), 1, problems=problems, label="az első kísérlet bukik")
+    (root / "t.py").write_text("print('3 passed')\nraise SystemExit(0)\n", encoding="utf-8")
+    r = _dd_run(ctx, root, DD_DT_ROUND, "--version", "1.2.4")
+    expect(r, 0, "VERDICT: PASS", problems=problems, label="a hurok dev deployja")
+    text = _dtr_text(root)
+    blocks = _dtr_blocks(text)
+    if len(blocks) != 2 or "**Eredmény:** `PASS`" not in text or "**Kísérletek:** 2" not in text:
+        problems.append(f"a hurok blokkja: {len(blocks)} blokk, a fejléc: {text[:300]!r}")
+    for name in ("results.json", "deploy.log"):
+        if not (root / DTR_DIR / name).is_file():
+            problems.append(f"a mappa gyökeréből hiányzik: {name}")
+    md = (root / DD_DT_ROUND / "dev-deploy" / "dev-deploy.md").read_text(encoding="utf-8")
+    if "2. kísérlet-blokkjában" not in md or "dev-test-report.md" not in md:
+        problems.append("a dev-deploy.md nem mutat a kísérlet-blokkra")
+    r = script(ctx, "report-gate-check.py", "conventions.md", "specs/cycle-01-x", "--report-subdir",
+               "test-report/dev-test", cwd=root)
+    expect(r, 0, problems=problems, label="a ciklusvég riport-kapuja")
+    r = script(ctx, "run-tests.py", "--conventions", "conventions.md", "--deploy-success", "1.2.4", cwd=root)
+    expect(r, 0, "DEPLOY_LAST_SUCCESS", problems=problems, label="--deploy-success")
+    return done(ctx, problems)
+
+
+def _dd_deploy_failure_no_rollback(ctx):
+    """`--deploy-failure --no-rollback` (a hurok előtt): a diagnosztika lefut, visszaállítás nincs, a blokkba
+    a „visszaállítás a hurok megállásakor” sor, a fejléc `FAIL`, `exit 0`; a kapcsoló nélkül (a
+    megálláskor) a visszaállítás lefut."""
+    problems = []
+    root = _dd_project(ctx, tests=1)
+    (root / "t.py").write_text("print('2 passed, 1 failed')\nraise SystemExit(1)\n", encoding="utf-8")
+    _dtr_attempt(ctx, root)
+    _dtr_run(ctx, root)
+    r = script(ctx, "run-tests.py", "--conventions", "conventions.md", "--deploy-failure", DTR_DIR, "--no-rollback",
+               cwd=root)
+    expect(r, 0, "megállásakor", problems=problems, label="--no-rollback")
+    if (root / DTR_DIR / "rollback.log").exists() or not (root / DTR_DIR / "diagnostics.log").is_file():
+        problems.append("--no-rollback: visszaállítás futott, vagy nincs diagnosztika")
+    if "**Eredmény:** `FAIL`" not in _dtr_text(root):
+        problems.append("--no-rollback: a fejléc nem FAIL")
+    r = script(ctx, "run-tests.py", "--conventions", "conventions.md", "--deploy-failure", DTR_DIR, cwd=root)
+    expect(r, 0, problems=problems, label="a megállás visszaállítása")
+    if not (root / DTR_DIR / "rollback.log").is_file():
+        problems.append("a megálláskor nincs rollback.log")
+    return done(ctx, problems)
+
+
 def _vg_diff_deploy_drift(ctx):
     """A `07` belépője a diffből újramér: a ciklus ága egy `files` mintára eső fájlt változtat
     (`deploy/values.yaml`), a terv `Telepítést érint: nem` → a `--stage start` megáll a drift útjával
@@ -5638,6 +5723,9 @@ CASES = [
     ("run-tests/dev-deploy-pr-validate-skip", _dd_pr_validate_skip),
     ("validate-gate-check/diff-deploy-drift", _vg_diff_deploy_drift),
     ("run-tests/quick-flow-deploy-conditions", _rt_quick_flow_deploy_conditions),
+    ("run-tests/dev-deploy-dev-test-folder", _dd_dev_test_folder),
+    ("run-tests/dev-deploy-attempt-block", _dd_attempt_block),
+    ("run-tests/deploy-failure-no-rollback", _dd_deploy_failure_no_rollback),
     ("validate-gate-check/dev-deploy-expected", _vg_dev_deploy_expected),
     ("run-tests/dev-test-exit-codes", _dtr_exit_codes),
     ("run-tests/dev-test-skip-gate", _dtr_deploy_skip_gate),

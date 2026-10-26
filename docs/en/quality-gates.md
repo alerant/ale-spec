@@ -85,10 +85,12 @@ specs/cycle-NN-<name>/test-report/
 │   ├── round-01/               # all artifacts of round 1: results.json, sonar-report.md/.html,
 │   │                           #   code-review.md, test-review.md, validate-task.md, check-log.md
 │   └── round-02/               # round 2's — never overwrites round 1's
+│       └── dev-deploy/         # if the project asks for it: the report (dev-deploy.md) and logs of the dev deploy
 ├── pr-validate/                # the same in the PR round (run by CI); when skipped only skipped.md
 └── dev-test/                   # the dev test (only with a ready deploy): report, dev test report (`dev-test-report.md`)
-    ├── diagnostics.log         # on a failure: the output of Failure diagnostics, before the rollback
-    └── rollback.log            # on a failure: the output of the rollback command
+    ├── diagnostics.log         # on a failure: the output of Failure diagnostics, before the fix loop
+    ├── round-NN/dev-deploy/    # the dev deploy of the rounds of the fix loop (a pointer to the attempt block)
+    └── rollback.log            # only when the loop stops: the output of the rollback command
 ```
 
 The number in the folder name **must equal** the `## Round N` number of the report. The `report-gate-check.py` gate checks the folder of the given round with the `--report-subdir test-report/validate/round-NN` switch — **mandatory in a full round, not in a fast round** (a fast round deliberately does not run every test category, so the full report table cannot be satisfied either). Round folders are never deleted: those of failed rounds are the most valuable for tracing the failure.

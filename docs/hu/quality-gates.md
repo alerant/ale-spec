@@ -86,10 +86,12 @@ specs/cycle-NN-<name>/test-report/
 │   ├── round-01/               # az 1. kör összes artefaktuma: results.json, sonar-report.md/.html,
 │   │                           #   code-review.md, test-review.md, validate-task.md, check-log.md
 │   └── round-02/               # a 2. köré — az 1. körét sosem írja felül
+│       └── dev-deploy/         # ha a projekt kéri: a dev deploy riportja (dev-deploy.md) és naplói
 ├── pr-validate/                # ugyanez a PR körében (a CI futtatja); kihagyáskor csak skipped.md
 └── dev-test/                   # a dev-teszt (csak ready deploy mellett): riport, dev-teszt riport (`dev-test-report.md`)
-    ├── diagnostics.log         # bukáskor: a Hiba-diagnosztika kimenete, a visszaállítás előtt
-    └── rollback.log            # bukáskor: a visszaállító parancs kimenete
+    ├── diagnostics.log         # bukáskor: a Hiba-diagnosztika kimenete, a javító hurok előtt
+    ├── round-NN/dev-deploy/    # a javító hurok köreinek dev deployja (mutató a kísérlet-blokkra)
+    └── rollback.log            # csak a hurok megállásakor: a visszaállító parancs kimenete
 ```
 
 A mappanév száma **kötelezően egyezik** a riport `## Kör N` sorszámával. A `report-gate-check.py` kapuja a `--report-subdir test-report/validate/round-NN` kapcsolóval az adott kör mappáját ellenőrzi — **teljes körben kötelezően, gyors körben nem** (gyors körben szándékosan nem fut minden tesztkategória, így a teljes riport-tábla nem is teljesíthető). Körök mappái sosem törlődnek: a bukott köröké a legértékesebb a hibanyomozáshoz.

@@ -53,7 +53,7 @@ _Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben — a par
 > ```"
 
 <!-- ANCHOR:deploy-megerosites -->
-> *"A ciklus a `<X.Y.Z>` verzióval (`<commit>`) készen áll a teszt-környezetre. **Mit:** a `feature/cycle-NN-<cycle-name>` ág csúcsa, `<csomag / image>:<X.Y.Z>`. **Hova:** `<cél-környezet>`. **Parancs:** `<a build és deploy parancs szó szerint>`. **Ha a dev-teszt bukik:** a `<visszaállító parancs>` az előző verzióra állítja a környezetet, a léptetés visszaáll, a `main` érintetlen marad. Telepíthetem?"*
+> *"A ciklus a `<X.Y.Z>` verzióval (`<commit>`) készen áll a teszt-környezetre. **Mit:** a `feature/cycle-NN-<cycle-name>` ág csúcsa, `<csomag / image>:<X.Y.Z>`. **Hova:** `<cél-környezet>`. **Parancs:** `<a build és deploy parancs szó szerint>`. **Ha a dev-teszt bukik:** a diagnosztika után a javító hurok indul, emberi beavatkozás nélkül — a javított kódot a hurok körei a léptetett verzióval **újra telepítik** és dev-tesztelik, külön kérdés nélkül (ez a jóváhagyás a hurok köreire is szól); a `<visszaállító parancs>` csak a hurok megállásakor fut, a léptetés ilyenkor visszaáll, a `main` érintetlen marad. Telepíthetem?"*
 >
 > *Választás: **telepítés** · **nem** (megállás, a `main` érintetlen) · **a deploy kimarad, a dev-teszt a futó példányon fut** (futó verzió: `<a lekérdezés eredménye>`). `<Ha a terv <field:f_self_deploys> mezője igen: „A terv szerint a ciklus maga telepít: <a mező szövege> — ezért a kihagyást ajánlom.”>` `<Csak ha a failed-validation.py env-open exit 0: · **a dev-teszt kimarad, a ciklus dev-teszt nélkül olvad be** (kötelező okkal — a legutóbbi dev-teszt környezeti hiba miatt bukott: `failed-validation-NN.md`, kiváltó ok: <a Kiváltó ok sora>; az ajánlás a környezet javítása és a telepítés)>`*
 

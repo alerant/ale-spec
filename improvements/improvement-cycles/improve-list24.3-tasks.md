@@ -32,7 +32,7 @@
 - [x] P2 — a terv számonkérése (`DA1` a táblából, `DA4`, a terv két új mezője)
 - [x] P3 — a `07` dev-deploy lépése, a belépő diff-újramérése
 - [x] P4 — a másik út (`validate-quick-flow`)
-- [ ] P6 — a `09` önjáró dev-teszt hurka, a doksi új alszakaszával (`self-healing-loops.md`)
+- [x] P6 — a `09` önjáró dev-teszt hurka, a doksi új alszakaszával (`self-healing-loops.md`)
 - [ ] P7 — a hibajavító ciklus sorszáma és neve (`cycle_ids.py`, `cycle-open.py --bugfix --before`, a 15 script, #13)
 - [ ] P5 — meta-prompt, a dokumentáció söprése (E11), referencia-jegyzék, záró keret-teszt
 
@@ -46,8 +46,8 @@
 - [x] E6 — a `07` belépője: diff-drift
 - [x] E7 — quick-flow felismerés, a méret ≤ 445
 - [ ] E8 — söprés: `Telepítési fájlok`, „csak a ciklusvég”
-- [ ] E10 — a `09` önjáró hurka
-- [ ] E11 — dokumentáció, a `self-healing-loops` új alszakasza
+- [x] E10 — a `09` önjáró hurka
+- [x] E11 — dokumentáció, a `self-healing-loops` új alszakasza
 - [ ] E12 — `cycle-open.py`: a hibajavító ciklus neve és sorszáma
 - [ ] E13 — a 15 script és a `version-bump.py` az alsorszámmal
 - [ ] E14 — söprés: `bugfix-for`, „nem a szám hordozza”
