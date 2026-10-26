@@ -629,6 +629,13 @@ worktree-ben, korábbi futások nélkül, ugyanez a parancs 665 esetet és 156,5
 
 ## 7. Napló
 
+- 2026-10-26 — **A keret tesztjének első futása piros** (`tests/results/20261026T180916Z-auto`: 722 zöld, 1 piros —
+  `T1p/equal`, mind a 144 kombinációban 26 fájl eltér). Az ok a tesztkörnyezet, nem a termék: a kör worktree-ben fut,
+  ahol a `.git` csak mutató a fő checkout `.git/worktrees/<név>` mappájára; a konténerbe csak a worktree van becsatolva,
+  így ott a git „git nélküli” forrást lát, és az `install.ps1` a doksi-linkekbe `blob/main/`-t ír, a gazdagépen futó
+  `install.sh` pedig `blob/<commit>/`-ot (és az `alespec-install.json` forrás-mezői is eltérnek). Reprodukálva egy
+  kombináción; a közös git-mappát csak olvashatóan, a saját útvonalán becsatolva a konténerben a `git rev-parse HEAD` a
+  helyes commitot adja. Javítva: `tests/lib/t1p.py` `_podman_run` — worktree-nél a közös git-mappa is becsatolódik.
 - 2026-10-26 — **P5 kész.** A meta-prompt: a `07` és a `09` workflow-sora, az `as-report-bug` sora és a fájl-tábla
   `report-bug.md` sora, a `7/v` elv egy bekezdéssel és a (c) „Prompt-módosításnál” kérdéssel (közös környezetet író lépés:
   egy megerősítés a hurok köreire, visszaállítás csak megálláskor), a scriptek táblájában az `analyze-gate-check.py`, a

@@ -86,12 +86,32 @@ def catalog():
     return cat
 
 
+def _git_common_dir():
+    """A worktree közös git-mappája (a fő checkout `.git`-je), ha a ROOT worktree; különben None."""
+    dot = ROOT / ".git"
+    if not dot.is_file():
+        return None
+    m = re.match(r"gitdir:\s*(.+)", dot.read_text(encoding="utf-8").strip())
+    if not m:
+        return None
+    gitdir = Path(m.group(1))
+    cd = gitdir / "commondir"
+    common = (gitdir / cd.read_text(encoding="utf-8").strip()).resolve() if cd.is_file() else gitdir
+    return common if common.is_dir() else None
+
+
 def _podman_run(ctx, args, volumes, timeout=None):
     # `label=disable`: a forrást nem címkézzük át (a `:Z` a fejlesztő repóját írná át, és
     # a párhuzamos konténerek egymás elől zárnák el)
     argv = ["podman", "run", "--rm", "--network=none", "--security-opt", "label=disable"]
     for host, guest, mode in volumes:
         argv += ["-v", f"{host}:{guest}:{mode}"]
+    # worktree-ből futva a `.git` csak egy mutató a fő checkout `.git/worktrees/<név>`
+    # mappájára: a közös git-mappa nélkül a konténer „git nélküli” forrást lát, és a
+    # `install.ps1` a doksi-linkekbe `main`-t ír a commit helyett (a `T1p/equal` hamis eltérése)
+    common = _git_common_dir()
+    if common and any(Path(host) == ROOT for host, _, _ in volumes):
+        argv += ["-v", f"{common}:{common}:ro"]
     argv += [image_tag()] + args
     return ctx.run(argv, stdin_devnull=True, timeout=timeout)
 
