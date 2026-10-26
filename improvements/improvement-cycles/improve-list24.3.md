@@ -1,6 +1,6 @@
 # `list24.3` — Dev deploy és dev-teszt a validálásban, a `conventions.md` feltételei szerint; önjáró dev-teszt hurok
 
-> **Állapot:** `Végrehajtás alatt` (2026-10-26) — P1–P2 kész (a `conventions.md` új szekciója, formátum `5`; a terv számonkérése, `DA4`); a két téma: dev deploy a validálásban + önjáró dev-teszt hurok, és a #13 (hibajavító ciklus alsorszáma)
+> **Állapot:** `Végrehajtás alatt` (2026-10-26) — P1–P3 kész (a `conventions.md` új szekciója, formátum `5`; `DA4`; a `07` dev-deploy lépése); a két téma: dev deploy a validálásban + önjáró dev-teszt hurok, és a #13 (hibajavító ciklus alsorszáma)
 > **Branch:** `improve-list24.3`
 > **Forrás:** https://github.com/berkiadamalerant/ale-spec/issues/13
 >
@@ -629,6 +629,28 @@ worktree-ben, korábbi futások nélkül, ugyanez a parancs 665 esetet és 156,5
 
 ## 7. Napló
 
+- 2026-10-26 — **P3 kész.** `run-tests.py --dev-deploy` (`dev_deploy_decision`, `_dev_deploy_run`): a döntés (a PR köre
+  kimarad; nem érinti · `undecided` · `no` · az útvonal · nem `ready` deploy → `exit 0` okkal, `results.json` `NOT_RUN`), az
+  előfeltétel-ellenőrzés, a deploy a ciklus-címkével (`--version`), a health-check a `Rollout-időkorlát`-ig, a futó verzió, a
+  `dev-test` sorok (alfolyamatként, a `round-NN/dev-deploy/` mappába; a `--phase dev-test` ott nem kér kísérlet-blokkot),
+  bukáskor a diagnosztika; `exit 0/1/2/4`, a `dev-deploy.md` riport, `DEPLOY_LAST_SUCCESS` és visszaállítás nélkül; a
+  `--dry-run` a döntést írja (`DEV-DEPLOY: <ui:mk_dd_yes>` / `<ui:mk_dd_skip>`). A `--deploy-failure` a kör-mappát (vagy egy
+  `dev-deploy/` mappát) is elfogadja: a legutolsó telepítő kör visszaállítása kísérlet-blokk nélkül, telepítés nélkül `exit 0`.
+  `validate-gate-check.py`: a `--stage start` a diffből újramér (`check_deploy_drift`, a `dev-test` mappa és a quick-flow
+  kivétel), a `--stage close` a `dev-deploy` sort kéri, ha a lépésnek futnia kellett; `report-gate-check.py`
+  `check_dev_deploy_evidence`. Promptok mindkét nyelven: `validate-steps.md` új 3/c lépése (a régi 3/c → 3/d; a `:187`
+  hibás `--sandbox <próba-verzió>` példája `--sandbox [--version …]`-ra javítva), `validate-loop.md` megállás 2.b
+  (visszaállítás), `validate-round.md`, `fix-mode-implement.md` (a dev-deploy tétel), `07-validate.md` belépő (a drift-pont,
+  a 6. lépés: egyszeri megerősítés a `lang/*/07-validate.md#dev-deploy-megerosites` horgonnyal), paramétertábla. Doksi:
+  `full-flow`, `quality-gates`, `self-healing-loops`, `cycle-artifacts` (a gépi tábla `dev-test` sora is), `alespec-sdlc`,
+  `centralized-ci`, `troubleshooting`, `installation`, `process-diagram`, `skills-and-agents` (`/as-validate`), nyitólapok,
+  könyvtárszerkezet. T0: `run-tests/dev-deploy-pass`, `…-skip-reasons`, `…-fail-diag`, `…-env-error`, `…-rollback-on-stop`,
+  `…-pr-validate-skip`, `validate-gate-check/diff-deploy-drift`, `…/dev-deploy-expected` — a T0 script-esetei (196) és a
+  statikus / teljességi esetek zöldek; paritás, doksi-fa, termék szövege zöld. **Végrehajtás közben eldöntve (a listából
+  következik, nem új döntés):** a megerősítés „nem” válaszára a validálás nem indul (deploy megerősítés nélkül nincs; a
+  kihagyás útja a `conventions.md` `no — <indok>`-a); a deploy-lánc első futásának bukott deployja / health-checkje a `07`-ben
+  is környezeti hiba (`exit 4`, L24.3-D15 mintájára). A `dev-test` kör-mappa kísérlet-blokkja (L24.3-D19) a kódban már itt
+  készült (a `_dev_deploy_run` ága), a T0-esete és a promptja a P6-é.
 - 2026-10-26 — **P2 kész.** `analyze-gate-check.py`: a `DA1` jelei a feltétel-táblából (`files` minták; a KF1 sorai
   a `config` feltételek szerint — `deploy-source`: a mai kulcsszavas `Dev deploy` cella, `env`: a `Honnan jön` cella `env`
   szava vagy csupa nagybetűs `_`-os neve, `any`: bármely sor; `config_condition_rows`); új `DA4` (`Telepítést érint: igen`,

@@ -974,6 +974,14 @@ def check_run_coverage(cycle, rep, stage):
     # (próba-cél mellett: `Próba-telepítés állapota: ready`): a `results.json`-ban `sandbox` sor áll —
     # lefutott, bukott, vagy a script kimondott kimaradásával.
     rt = _load_run_tests_module()
+    # A validálás dev deployja (ha a ciklus a feltételek szerint a telepítést érinti, és a
+    # projekt kéri — `run-tests.py --dev-deploy` döntése): a `dev-deploy` sor a kör `results.json`-jában.
+    if rt is not None and "dev-deploy" not in {_norm_category(c) for c in expected}:
+        try:
+            if rt.dev_deploy_decision(CONVENTIONS, cycle, BASE)[0] is True:
+                expected = list(expected) + ["dev-deploy"]
+        except (OSError, AttributeError):
+            pass
     if rt is not None and "sandbox" not in {_norm_category(c) for c in expected}:
         try:
             conv = Path(CONVENTIONS)
@@ -1373,6 +1381,35 @@ def check_quick_flow_start(cycle, rep):
         rep.info(ui("vg_categories") + ", ".join(cats))
 
 
+def check_deploy_drift(cycle, rep, folder):
+    """A belépő újramérése a diffből (teljes flow): ha a ciklus fő ág óta változott fájljai a
+    `conventions.md` `## Telepítést érintő változások` egy `files` mintájára esnek, de a terv
+    `Telepítést érint` mezője nem `igen`, a terv tartalmilag hiányos — a validálás nem indul, a
+    drift útja jön (a ciklusvég javító hurka — `dev-test` — kivétel: a terv ott már átment)."""
+    if folder == "dev-test" or is_quick_flow(cycle):
+        return
+    plan_text = read(cycle / "plan.md")
+    rt = _load_run_tests_module()
+    if plan_text is None or rt is None:
+        return
+    try:
+        info = rt.deploy_state(Path(CONVENTIONS).read_text(encoding="utf-8"))
+    except OSError:
+        return
+    active = info["state"] == "ready" or info.get("trial_status") in ("ready", "planned", "needed")
+    if not active or not info["deploy_files"]:
+        return
+    from doc_parsers import deploy_affected_by_paths, deploy_affected_field
+    field = deploy_affected_field(plan_text)
+    if field["value"] == "yes":
+        return
+    hits = deploy_affected_by_paths(rt.changed_paths_since_main("."), info["deploy_files"])
+    if not hits:
+        return
+    rep.bad(ui("vg_deploy_drift", v1=", ".join(f"`{h}`" for h in hits[:6]), v2=sec("cv_deploy_conditions"),
+               name=fld("f_deploy_affected"), found=field["raw"] or "—", cycle=cycle.as_posix(), folder=folder))
+
+
 def check_start_statuses(cycle, rep):
     if is_quick_flow(cycle):
         check_quick_flow_start(cycle, rep)
@@ -1486,6 +1523,7 @@ def main():
     if args.stage == "start":
         check_start_statuses(cycle, rep)
         check_env_variables(cycle, rep, args.conventions)
+        check_deploy_drift(cycle, rep, args.folder)
     check_tasks(cycle, rep, args.stage, args.folder)
     if args.stage == "start":
         check_fingerprint(cycle, rep, args.folder)

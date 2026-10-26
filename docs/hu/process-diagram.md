@@ -127,12 +127,14 @@ flowchart TD
     P07_Run -. "bukott teszt / Sonar / DoD<br/>(a review nem is fut)" .-> DocReport
     P07_Review --> DocReport
     P07_Review -- "teljes kör, a ciklus a telepítést érinti" --> P07_Sandbox["próba-telepítés: .alespec-hooks/sandbox.sh<br/>down → up → smoke → (bukáskor diag) → down<br/>egy próba-célba — a dev-környezet futó példányához nem nyúl"]:::dev
-    P07_Sandbox --> DocReport
+    P07_Sandbox --> P07_DevDeploy["dev deploy, ha a projekt kéri: run-tests.py --dev-deploy<br/>deploy → health-check → dev-teszt a közös dev-környezeten<br/>(egyszeri megerősítés a futás elején; visszaállítás csak megálláskor)"]:::dev
+    P07_DevDeploy --> DocReport
+    P07_DevDeploy -. "exit 4: környezeti hiba → megállás + visszaállítás" .-> P07_Stop
     P07_Sandbox -. "exit 4: környezeti hiba → megállás<br/>(nem számlálódik, javító ágens nincs)" .-> P07_Stop
     DocReport --> P07_Check
 
     %% Validate önjavító hurok (07) — tesztek ÉS review egy hurokban
-    P07_Check -- "FAIL: teszt / Sonar / DoD / próba-telepítés" --> P07_Fixer["as-implement-fixer subagent<br/>(06 fix-mód, [validate-loop])<br/>munkalista: round-NN/validate-task.md"]:::dev
+    P07_Check -- "FAIL: teszt / Sonar / DoD / próba-telepítés / dev deploy" --> P07_Fixer["as-implement-fixer subagent<br/>(06 fix-mód, [validate-loop])<br/>munkalista: round-NN/validate-task.md"]:::dev
     P07_Check -- "FAIL: Must Fix finding (MF-NN)" --> P07_RFixer["as-review-fixer subagent<br/>(06 fix-mód, [validate-loop])<br/>munkalista: round-NN/validate-task.md"]:::dev
     P07_Fixer -- "javítás kész → könnyű kör,<br/>majd teljes megerősítő kör" --> P07
     P07_RFixer -- "javítás kész → könnyű kör,<br/>majd teljes megerősítő kör + re-review" --> P07

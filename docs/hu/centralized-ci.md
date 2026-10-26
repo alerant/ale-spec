@@ -87,6 +87,8 @@ A körben **egyetlen minőségi szerep** fut, egyetlen checkouton (a PR forrás-
 
 A sorrend **fail-fast**: ha a gyors tesztek bukik, a drága lépések el sem indulnak. Ha a helyi validálás zöld teljes köre már ugyanerre a kódra szól, a CI-kör **ki is hagyható** — lásd lent.
 
+**A dev-környezetre a PR köre nem telepít.** Ha a projekt a validálásban dev deployt kér (`conventions.md`: `Dev deploy a validálásban: yes`, `Dev deploy útvonala: all`), az a fejlesztő gépén, a helyi validálásban fut; a PR körének validálása a lépést kimondott kimaradással írja a kör `results.json`-jába, és nem telepít.
+
 **A próba-telepítés a PR körében.** Ha a ciklus a telepítést érinti, a validálás teljes köre — ugyanúgy, mint a fejlesztő gépén — a projekt hookjával (`.alespec-hooks/sandbox.sh`) egy **próba-célba** telepít és smoke-tesztel, `AS_CI_RUN=1` mellett (a hook ebből tudja, hogy CI-ben fut; ha a CI más próba-célt ér el, mint a fejlesztői gép, azt a hook dönti el). A hook `1`-es kódja a kör bukása, és a javító hurokba megy; a `4`-es (a próba-cél nem érhető el) környezeti hiba — a PR köre megáll, emberi döntés; a `3`-as (a váz) kimondott kimaradás, és a helyi, a telepítéshez hasonló próba véd; ismeretlen kód → `exit 2`. A futtatónak el kell érnie a próba-célt, és a hook titkait env varként kell kapnia. **A merge utáni, valódi dev-telepítés továbbra is a projekt CI/CD-jéé.** A kihagyás (`pr-round.py skip`) telepítést érintő ciklusnál csak akkor érvényes, ha a helyi zöld teljes kör próba-telepítése valóban lefutott — a `package-smoke`-kal helyettesített nem elég. A hook szerződése: [conventions.md — a próba-telepítés és a hook](conventions.md#a-próba-telepítés-és-a-alespec-hookssandboxsh).
 
 A végén **egyetlen gépi pipa** kerül a PR-re:

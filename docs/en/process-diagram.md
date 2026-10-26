@@ -127,12 +127,14 @@ flowchart TD
     P07_Run -. "failed test / Sonar / DoD<br/>(the review does not even run)" .-> DocReport
     P07_Review --> DocReport
     P07_Review -- "full round, the cycle affects deployment" --> P07_Sandbox["trial deploy: .alespec-hooks/sandbox.sh<br/>down → up → smoke → (diag on a failure) → down<br/>into a trial target — it does not touch the running dev instance"]:::dev
-    P07_Sandbox --> DocReport
+    P07_Sandbox --> P07_DevDeploy["dev deploy, if the project asks for it: run-tests.py --dev-deploy<br/>deploy → health check → dev test on the shared dev environment<br/>(one confirmation at the start of the run; rollback only at a stop)"]:::dev
+    P07_DevDeploy --> DocReport
+    P07_DevDeploy -. "exit 4: environment error → stop + rollback" .-> P07_Stop
     P07_Sandbox -. "exit 4: environment error → stop<br/>(not counted, no fixing agent)" .-> P07_Stop
     DocReport --> P07_Check
 
     %% The validate self-healing loop (07) — tests AND review in one loop
-    P07_Check -- "FAIL: test / Sonar / DoD / trial deploy" --> P07_Fixer["as-implement-fixer subagent<br/>(06 fix mode, [validate-loop])<br/>work list: round-NN/validate-task.md"]:::dev
+    P07_Check -- "FAIL: test / Sonar / DoD / trial deploy / dev deploy" --> P07_Fixer["as-implement-fixer subagent<br/>(06 fix mode, [validate-loop])<br/>work list: round-NN/validate-task.md"]:::dev
     P07_Check -- "FAIL: Must Fix finding (MF-NN)" --> P07_RFixer["as-review-fixer subagent<br/>(06 fix mode, [validate-loop])<br/>work list: round-NN/validate-task.md"]:::dev
     P07_Fixer -- "fix done → light round,<br/>then a full confirming round" --> P07
     P07_RFixer -- "fix done → light round,<br/>then a full confirming round + re-review" --> P07

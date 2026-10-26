@@ -1198,14 +1198,68 @@ def deploy_skip_main(conventions_path, out_dir, reason):
     return 0
 
 
+def _dev_deploy_rollback_dir(folder):
+    """A validálás dev deployjának visszaállítási célja: egy kör `dev-deploy/` mappája, vagy egy
+    kör-mappában (`validate`, `pr-validate`) a legutolsó kör `dev-deploy/` mappája, amelyben
+    telepítés futott (`deploy.log`). → (mappa | None, validálási mappa-e)."""
+    folder = Path(folder)
+    if folder.name == DEV_DEPLOY_DIR:
+        return folder, True
+    if re.fullmatch(r"round-\d+", folder.name):
+        cand = folder / DEV_DEPLOY_DIR
+        return (cand if (cand / "deploy.log").is_file() else None), True
+    if folder.name == "dev-test" or dev_test_report_path(folder).is_file():
+        return None, False
+    rounds = sorted((d for d in folder.glob("round-*") if re.fullmatch(r"round-\d+", d.name)),
+                    key=lambda d: int(d.name.split("-")[1]))
+    for d in reversed(rounds):
+        if (d / DEV_DEPLOY_DIR / "deploy.log").is_file():
+            return d / DEV_DEPLOY_DIR, True
+    return None, folder.name in ("validate", "pr-validate")
+
+
+def _dev_deploy_rollback(conventions_path, out):
+    """A validálás dev deployjának visszaállítása a hurok megállásakor: diagnosztika, utána a
+    `Visszaállító parancs`, a sor a `dev-deploy.md`-be."""
+    info = deploy_state(Path(conventions_path).read_text(encoding="utf-8"))
+    root = _project_root(conventions_path)
+    if info["diagnostics"]:
+        env = dict(os.environ, AS_DIAG_DIR=str(out.resolve()))
+        _shell_log(info["diagnostics"], root, out / "diagnostics.log", env=env)
+        print(f"{fld('f_deploy_diagnostics')}: {out / 'diagnostics.log'}")
+    else:
+        print(f"{fld('f_deploy_diagnostics')}: {ui('ds_diagnostics_none')}")
+    if not info["rollback"]:
+        print(ui("rt_restore_empty", v1=fld('f_deploy_rollback_command')), file=sys.stderr)
+        return 2
+    code, _ = _shell_log(info["rollback"], root, out / "rollback.log")
+    print(f"{fld('f_deploy_rollback_command')}: exit {code} ({out / 'rollback.log'})")
+    md = out / "dev-deploy.md"
+    text = md.read_text(encoding="utf-8") if md.is_file() else f"# {ui('dd_title')}\n"
+    md.write_text(text.rstrip("\n") + "\n\n" + f"### {ui('dtr_rollback')}\n\n- "
+                  + ui("dtr_rollback_line", cmd=info["rollback"], code=code,
+                       links="[`rollback.log`](rollback.log)") + "\n", encoding="utf-8")
+    return 0 if code == 0 else 1
+
+
 def deploy_failure_main(conventions_path, out_dir):
-    """`--deploy-failure <dev-test mappa>`: a bukás-ág gépi része, rögzített sorrendben —
+    """`--deploy-failure <mappa>`: a validálás dev deployjánál (egy kör `dev-deploy/` mappája, vagy
+    a kör-mappa — `validate`, `pr-validate` —, ahol a legutolsó telepítő kört keresi) a hurok
+    megállásakor a diagnosztika és a visszaállítás, kísérlet-blokk nélkül; ha a validálás nem
+    telepített, nincs mit visszaállítani (`exit 0`). A `dev-test` mappánál a ciklusvég bukás-ága,
+    rögzített sorrendben —
     (1) a `Hiba-diagnosztika` parancsai a `diagnostics.log`-ba, MIELŐTT bármi
     visszaállna (a futó példány logja, a cél-környezet eseményei a rollback után
     elvesznek); (2) a `Visszaállító parancs` a `rollback.log`-ba. Kiírja, amit a
     hibaleírásnak tudnia kell: a diagnosztika helye (vagy hogy nincs), első futás-e
     a lánc, a visszaállítás kilépő kódja. Exit 0: a visszaállítás zöld; 1: bukott;
     2: nincs visszaállító parancs."""
+    target, validation = _dev_deploy_rollback_dir(out_dir)
+    if target is not None:
+        return _dev_deploy_rollback(conventions_path, target)
+    if validation:
+        print(ui("dd_nothing_to_rollback", folder=Path(out_dir).as_posix()))
+        return 0
     got = dtr_last_block(out_dir, "--deploy-failure")
     if got is None:
         return 2
@@ -1293,6 +1347,29 @@ def cycle_deploy_affected(cycle, conventions_path, repo="."):
     return quick_flow_deploy_affected(cycle, conventions_path, repo)
 
 
+def changed_paths_since_main(repo="."):
+    """A fő ág óta (a `merge-base`-től) változott fájlok útjai, a munkafa változásaival együtt —
+    a telepítést érintés `files` feltételének bemenete a validálás belépőjén."""
+    base = None
+    for ref in ("origin/main", "main", "origin/master", "master"):
+        try:
+            proc = subprocess.run(["git", "merge-base", "HEAD", ref], cwd=repo, capture_output=True,
+                                  text=True, timeout=30)
+        except (OSError, subprocess.SubprocessError):
+            break
+        if proc.returncode == 0 and proc.stdout.strip():
+            base = proc.stdout.strip()
+            break
+    if not base:
+        return []
+    try:
+        out = subprocess.run(["git", "diff", "--name-only", base], cwd=repo, capture_output=True,
+                             text=True, timeout=60).stdout
+    except (OSError, subprocess.SubprocessError):
+        return []
+    return [l.strip() for l in out.splitlines() if l.strip()]
+
+
 def quick_flow_deploy_affected(cycle, conventions_path, repo="."):
     """Quick-flow: a fő branch óta változott fájlok és a `spec-plan.md` backtickes
     útvonalai közül illeszkedik-e bármelyik a `Telepítést érintő változások` tábla `files`
@@ -1305,24 +1382,7 @@ def quick_flow_deploy_affected(cycle, conventions_path, repo="."):
     globs = info["deploy_files"]
     if not globs:
         return False, ui("rt_c131", v1=sec('cv_deploy_conditions'))
-    paths = []
-    base = None
-    for ref in ("origin/main", "main", "origin/master", "master"):
-        try:
-            proc = subprocess.run(["git", "merge-base", "HEAD", ref], cwd=repo, capture_output=True,
-                                  text=True, timeout=30)
-        except (OSError, subprocess.SubprocessError):
-            break
-        if proc.returncode == 0 and proc.stdout.strip():
-            base = proc.stdout.strip()
-            break
-    if base:
-        try:
-            out = subprocess.run(["git", "diff", "--name-only", base], cwd=repo, capture_output=True,
-                                 text=True, timeout=60).stdout
-            paths += [l.strip() for l in out.splitlines() if l.strip()]
-        except (OSError, subprocess.SubprocessError):
-            pass
+    paths = changed_paths_since_main(repo)
     sp = Path(cycle) / "spec-plan.md" if cycle else None
     if sp and sp.is_file():
         paths += re.findall(r"`([^`\s]+)`", sp.read_text(encoding="utf-8"))
@@ -1503,6 +1563,264 @@ def sandbox_main(args):
         print(f"  sandbox-log.md: {round_dir / 'sandbox-log.md'}")
     print("VERDICT: " + {"PASS": "PASS", "NOT_RUN": "PASS", "FAIL": "FAIL", "ENV": "ENV"}[entry["status"]])
     return code
+
+
+# ── A dev deploy a validálásban (`--dev-deploy`) ────────────────────────────────
+# A teljes kör tesztlépései közül az utolsó, a próba-telepítés után: ha a ciklus a
+# `conventions.md` `## Telepítést érintő változások` feltételei szerint a telepítést érinti, és
+# a projekt kéri (`Dev deploy a validálásban: yes`, illő útvonal, `ready` deploy), a ciklus kódja
+# a közös dev-környezetre települ (a ciklus-címkével, a ciklusvég javító hurkában a léptetett
+# verzióval), a health-check a `Rollout-időkorlát`-ig vár, utána a `dev-test` sorok futnak. A
+# `DEPLOY_LAST_SUCCESS` nem íródik (az a landolt verzióé), a visszaállítás nem itt fut: a hurok
+# megállásakor (`--deploy-failure <kör-mappa>`). A `dev-test` kör-mappában (a ciklusvég javító
+# hurka) a lépés `ready` deploy mellett mindig fut, és a bizonyítékát a `dev-test-report.md` új
+# kísérlet-blokkjába és a mappa gyökerébe is írja; a PR köre (`pr-validate`) nem telepít.
+DEV_DEPLOY_CATEGORY = "dev-deploy"
+DEV_DEPLOY_DIR = "dev-deploy"
+
+
+def _duration_seconds(value, default=300):
+    """`5m`, `300s`, `2m30s`, `90` → másodperc; olvashatatlan vagy üres érték → az alapérték."""
+    text = (value or "").strip().lower().replace(" ", "")
+    if re.fullmatch(r"\d+", text):
+        return int(text)
+    m = re.fullmatch(r"(?:(\d+)h)?(?:(\d+)m(?:in)?)?(?:(\d+)s(?:ec)?)?", text)
+    if not text or not m or not any(m.groups()):
+        return default
+    h, mi, se = (int(x) if x else 0 for x in m.groups())
+    return h * 3600 + mi * 60 + se
+
+
+def dev_deploy_decision(conventions_path, cycle, folder, repo="."):
+    """(fut-e: True | False | None, a kimaradás oka, a deploy-szakasz olvasata). `None` =
+    ellentmondás (a hibák a stderr-en, a hívó `exit 2`)."""
+    from doc_parsers import dev_deploy_route_fits, pr_submission
+    if folder == "pr-validate":
+        return False, ui("dd_skip_pr_round"), None
+    try:
+        info = deploy_state(Path(conventions_path).read_text(encoding="utf-8"))
+    except OSError:
+        return False, ui("rt_w_no_conv"), None
+    if info["errors"]:
+        for err in info["errors"]:
+            print(ui("rt_error", err=err), file=sys.stderr)
+        return None, None, info
+    cond = info["conditions"]
+    if folder != "dev-test":
+        affected, why = cycle_deploy_affected(cycle, conventions_path, repo)
+        if not affected:
+            return False, ui("dd_skip_not_affected", why=why), info
+        if cond["dev_deploy"] == "undecided":
+            return False, ui("dd_skip_undecided", v1=fld("f_dev_deploy_validate")), info
+        if cond["dev_deploy"] == "no":
+            return False, ui("dd_skip_no", v1=fld("f_dev_deploy_validate"), reason=cond["dev_deploy_reason"]), info
+        pr_on = pr_submission(conventions_path)
+        if not dev_deploy_route_fits(cond["route"], pr_on):
+            return False, ui("dd_skip_route", v1=fld("f_dev_deploy_route"), route=cond["route"] or "—",
+                             pr={True: "yes", False: "no"}.get(pr_on, "undecided")), info
+    if info["state"] != "ready":
+        reason = ui("dd_skip_not_ready", v1=fld("f_deploy_state"), state=info["state"])
+        if info["state"] in DEPLOY_OPEN:
+            reason += " — " + ui("dd_open_hint")
+        return False, reason, info
+    return True, None, info
+
+
+def _shell_log(cmd, root, log_path, env=None, timeout=3600, mode="w"):
+    """Egy parancs a projekt gyökeréből, a kimenete a naplóba → (kilépő kód, a kimenet vége)."""
+    with open(log_path, mode, encoding="utf-8") as log:
+        log.write(f"$ {cmd}\n")
+        log.flush()
+        try:
+            proc = subprocess.run(cmd, shell=True, cwd=root, env=env, capture_output=True, text=True,
+                                  encoding="utf-8", errors="replace", timeout=timeout)
+            code, out = proc.returncode, (proc.stdout or "") + (proc.stderr or "")
+        except subprocess.TimeoutExpired:
+            code, out = 124, ui("rt_c138", timeout=timeout)
+        log.write(out)
+        log.write(f"\n[exit {code}]\n")
+    return code, out.strip()[-600:]
+
+
+def _health_wait(cmd, root, log_path, limit):
+    """A health-check ismételve, amíg zöld, legfeljebb `limit` másodpercig → (zöld-e, kísérletek, s)."""
+    started, tries = time.time(), 0
+    open(log_path, "w", encoding="utf-8").close()
+    while True:
+        tries += 1
+        code, _ = _shell_log(cmd, root, log_path, timeout=max(5, min(60, limit)), mode="a")
+        waited = round(time.time() - started, 1)
+        if code == 0:
+            return True, tries, waited
+        if time.time() - started >= limit:
+            return False, tries, waited
+        time.sleep(min(5, max(0.2, limit / 20)))
+
+
+def _dev_test_cmd(args, cycle, target):
+    """A `dev-test` sorok futtatása a kör dev-deploy mappájába (vagy a `dev-test` mappa gyökerébe):
+    teljes flow-ban a terv gépi táblája (a projekt-tábla állandó készletével), quick-flow-ban a
+    `conventions.md` projekt-táblája."""
+    base = [sys.executable, str(Path(__file__).resolve())]
+    plan = Path(args.plan_file) if args.plan_file else (Path(cycle) / "plan.md" if cycle else None)
+    if plan and plan.name == "plan.md" and plan.is_file():
+        base.append(str(plan))
+    else:
+        base += ["--table-source", "conventions"]
+    return base + ["--round-dir", str(target), "--phase", "dev-test", "--conventions", args.conventions,
+                   "--repo", args.repo]
+
+
+def dev_deploy_main(args):
+    """`--dev-deploy`: a dev deploy a validálásban, a kör önálló lépéseként (a próba-telepítés
+    után). Kilépő kód: 0 zöld vagy kimondott kimaradás · 1 bukás (a diagnosztikával, a javító
+    hurokba) · 2 ellentmondás · 4 környezeti hiba (elérhetetlen cél, bukott előfeltétel, a
+    deploy-lánc első futásának bukása). `--dry-run`: csak a döntés (`DEV-DEPLOY: …`)."""
+    if not args.round_dir:
+        print(ui("rt_dd_needs_round"), file=sys.stderr)
+        return 2
+    load_secrets()
+    cycle = Path(args.plan_file).parent if args.plan_file else cycle_of_round_dir(args.round_dir)
+    round_dir, phase_dir = normalize_round_dir(args.round_dir, cycle)
+    folder = phase_dir.split("/")[0]
+    version = args.version or cycle_tag(args.repo, cycle)
+    run, reason, info = dev_deploy_decision(args.conventions, cycle, folder, args.repo)
+    if run is None:
+        return 2
+    if args.dry_run:
+        print("DEV-DEPLOY: " + (ui("dd_will_deploy", version=version, env=(info or {}).get("env") or "—")
+                                if run else ui("dd_will_skip", reason=reason)))
+        return 0
+    entry = {"kategoria": DEV_DEPLOY_CATEGORY, "tipus": "nehez", "fazis": ["validate"], "forras": "dev-deploy",
+             "parancs": (info or {}).get("command") or "—", "kornyezet": (info or {}).get("env") or "—",
+             "passed": 0, "failed": 0, "skipped": 0, "failed_items": [], "eredmeny": None, "status": "NOT_RUN",
+             "verzio": version}
+    round_dir.mkdir(parents=True, exist_ok=True)
+    started_at = time.time()
+    code = 0
+    if not run:
+        entry["kimaradas"] = reason
+        entry["megjegyzes"] = ui("dd_skipped", reason=reason)
+    else:
+        code = _dev_deploy_run(args, cycle, round_dir, folder, version, info, entry)
+    commit, dirty = code_state(args.repo)
+    fingerprint, tree = code_fingerprint(args.repo)
+    out_json = Path(args.json) if args.json else round_dir / "results.json"
+    payload = {"started_at": started_at, "cycle": cycle.name if cycle else None,
+               "table_source": "plan" if args.plan_file else args.table_source,
+               "commit": commit, "dirty": dirty, "code_fingerprint": fingerprint, "code_tree": tree,
+               "fingerprint_version": framework_files.FINGERPRINT_VERSION if fingerprint else None,
+               "results": [entry], "suggestions": []}
+    if out_json.exists():
+        merged = append_results(out_json, payload, args.repo)
+        if merged is None:
+            return 2
+        payload = merged
+    with open(out_json, "w", encoding="utf-8", newline="\n") as fh:
+        json.dump(payload, fh, ensure_ascii=False, indent=2)
+    mark = {"PASS": "✓", "FAIL": "✗", "ENV": "⚠", "NOT_RUN": "·", "ERROR": "✗"}.get(entry["status"], "?")
+    print(f"  {mark} dev-deploy — `{version}` — {entry['status']}"
+          + (f": {entry.get('megjegyzes')}" if entry.get("megjegyzes") else ""))
+    for item in entry["failed_items"]:
+        print(f"      ✗ {item}")
+    if entry.get("eredmeny"):
+        print(f"  dev-deploy.md: {entry['eredmeny']}")
+    print("VERDICT: " + {"PASS": "PASS", "NOT_RUN": "PASS", "FAIL": "FAIL", "ENV": "ENV",
+                         "ERROR": "ERROR"}[entry["status"]])
+    return code
+
+
+def _dev_deploy_run(args, cycle, round_dir, folder, version, info, entry):
+    """A dev deploy lépései → kilépő kód; az `entry`-t és a `dev-deploy/` mappát tölti."""
+    root = _project_root(args.conventions)
+    out = round_dir / DEV_DEPLOY_DIR
+    out.mkdir(parents=True, exist_ok=True)
+    dt_root = None
+    if folder == "dev-test":
+        dt_root = Path(cycle) / "test-report" / "dev-test" if cycle else out
+        dev_test_attempt_main(dt_root, conventions_path=args.conventions)
+    first_run = last_deploy_success(args.conventions) is None
+    steps, failed, kind = [], None, None          # kind: FAIL | ENV | ERROR
+    if info.get("precheck"):
+        c, tail = _shell_log(info["precheck"], root, out / "precheck.log")
+        steps.append((fld("f_deploy_precheck"), c, "precheck.log"))
+        if c != 0:
+            failed, kind = ui("dd_fail_precheck", code=c, tail=tail), "ENV"
+    if failed is None:
+        cmd = info["command"].replace("{version}", version)
+        c, tail = _shell_log(cmd, root, out / "deploy.log", timeout=args.timeout)
+        steps.append((fld("f_deploy_command"), c, "deploy.log"))
+        if dt_root is not None:
+            shutil.copyfile(out / "deploy.log", dt_root / "deploy.log")
+        if c != 0:
+            failed, kind = ui("dd_fail_deploy", code=c, tail=tail), "ENV" if first_run else "FAIL"
+    if failed is None and info.get("health"):
+        limit = _duration_seconds(info.get("rollout"))
+        ok, tries, waited = _health_wait(info["health"], root, out / "health.log", limit)
+        steps.append((fld("f_deploy_health_check"), 0 if ok else 1, "health.log"))
+        if not ok:
+            failed, kind = ui("dd_fail_health", limit=limit, tries=tries), "ENV" if first_run else "FAIL"
+    if failed is None and info.get("running_version"):
+        c, tail = _shell_log(info["running_version"], root, out / "running-version.log")
+        steps.append((fld("f_deploy_running_version"), c, "running-version.log"))
+        if c != 0 or version not in tail:
+            failed, kind = ui("dd_fail_version", version=version, got=(tail.splitlines() or ["—"])[-1]), "FAIL"
+    if kind == "ENV" and first_run and failed is not None and steps and steps[-1][2] in ("deploy.log", "health.log"):
+        failed += " — " + ui("dd_first_run")
+    dt_code = None
+    if failed is None:
+        target = dt_root if dt_root is not None else out
+        proc = subprocess.run(_dev_test_cmd(args, cycle, target), cwd=args.repo, capture_output=True, text=True,
+                              encoding="utf-8", errors="replace")
+        (out / "dev-test.log").write_text((proc.stdout or "") + (proc.stderr or ""), encoding="utf-8")
+        dt_code = proc.returncode
+        steps.append(("dev-test", dt_code, "dev-test.log"))
+        try:
+            res = json.loads((Path(target) / "results.json").read_text(encoding="utf-8")).get("results", [])
+        except (OSError, ValueError):
+            res = []
+        for e in res:
+            entry["passed"] += e.get("passed", 0) or 0
+            entry["failed"] += e.get("failed", 0) or 0
+            entry["skipped"] += e.get("skipped", 0) or 0
+            entry["failed_items"] += [f"{e.get('kategoria')}: {x}" for x in (e.get("failed_items") or [])[:10]]
+        if dt_code == 1:
+            failed, kind = ui("dd_fail_devtest"), "FAIL"
+        elif dt_code == 4:
+            failed, kind = ui("dd_fail_devtest_env"), "ENV"
+        elif dt_code not in (0, None):
+            failed, kind = ui("dd_fail_devtest_error", code=dt_code,
+                              tail=" ".join(((proc.stderr or proc.stdout or "").strip().splitlines() or ["—"])[-2:])[:300]), "ERROR"
+    if kind in ("FAIL", "ENV") and info.get("diagnostics"):
+        env = dict(os.environ, AS_DIAG_DIR=str(out.resolve()))
+        c, _ = _shell_log(info["diagnostics"], root, out / "diagnostics.log", env=env)
+        steps.append((fld("f_deploy_diagnostics"), c, "diagnostics.log"))
+    if dt_root is not None and failed is not None and dt_code is None:
+        dev_test_section(dt_root, 1, error_line=failed)
+    lines = [f"# {ui('dd_title')}", "",
+             f"- **{ui('dd_version')}:** `{version}` · **{fld('f_deploy_env')}:** {info.get('env') or '—'}",
+             f"- **{ui('dd_result')}:** {'PASS' if failed is None else kind}" + (f" — {failed}" if failed else ""), "",
+             f"| {ui('dd_col_step')} | exit | {ui('dd_col_log')} |", "|---|---|---|"]
+    lines += [f"| {name} | {c} | [`{log}`]({log}) |" for name, c, log in steps]
+    if dt_root is not None:
+        rel = os.path.relpath(dev_test_report_path(dt_root).resolve(), out.resolve()).replace(os.sep, "/")
+        last = last_dev_test_attempt(dev_test_report_path(dt_root).read_text(encoding="utf-8"))
+        lines += ["", "- " + ui("dd_attempt_pointer", n=last[0] if last else "?", link=f"[`dev-test-report.md`]({rel})")]
+    if failed is not None and not info.get("diagnostics"):
+        lines += ["", "- " + ui("dd_no_diagnostics", v1=fld("f_deploy_diagnostics"))]
+    (out / "dev-deploy.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    entry["eredmeny"] = str(out / "dev-deploy.md")
+    entry["dev_deploy_steps"] = [{"lepes": n, "exit": c} for n, c, _ in steps]
+    if failed is None:
+        entry["status"] = "PASS"
+        return 0
+    entry["failed_items"] = [failed] + entry["failed_items"]
+    entry["status"] = kind
+    if kind == "FAIL":
+        entry["failed"] = max(1, entry["failed"])
+        entry["diagnosztika"] = str(out)
+        return 1
+    return 4 if kind == "ENV" else 2
 
 
 def package_smoke_finding(conventions_path, rows):
@@ -1766,6 +2084,7 @@ def main():
                         help=ui("rt_h_dev_test_attempt"))
     parser.add_argument("--user-skip", metavar=ui("rt_h_reason"), default=None,
                         help=ui("rt_h_user_skip"))
+    parser.add_argument("--dev-deploy", action="store_true", help=ui("rt_h_dev_deploy"))
     parser.add_argument("--sandbox", action="store_true",
                         help=ui("rt_h154"))
     parser.add_argument("--deploy-affected", metavar=ui("rt_h_cycle"), default=None,
@@ -1792,6 +2111,8 @@ def main():
         return deploy_skip_main(args.conventions, target, args.deploy_skip)
     if args.deploy_failure:
         return deploy_failure_main(args.conventions, args.deploy_failure)
+    if args.dev_deploy:
+        return dev_deploy_main(args)
     if args.sandbox:
         return sandbox_main(args)
     if args.deploy_affected:
@@ -1810,7 +2131,8 @@ def main():
     # A dev-teszt futása a `dev-test-report.md` legutolsó kísérlet-blokkjába írja a Dev-teszt
     # szakaszt — a blokk a feltétel (a 09 3/b eleje nyitja); a futás hibasorát a szakasz idézi.
     dev_test = (args.phase == "dev-test" and not args.dry_run and not args.lint
-                and not is_central_run(args.round_dir))
+                and not is_central_run(args.round_dir)
+                and Path(str(args.round_dir or "")).name != DEV_DEPLOY_DIR)
     if not dev_test:
         return run_table(args)
     if dtr_last_block(args.round_dir, "--phase dev-test") is None:

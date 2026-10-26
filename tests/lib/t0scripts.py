@@ -1845,6 +1845,239 @@ def _dtr_blocks(text):
     return re.split(r"(?m)^(?=## Kísérlet )", text)[1:]
 
 
+# ── a dev deploy a validálásban (`run-tests.py --dev-deploy`) ─────────────────
+
+DD_ROUND = "specs/cycle-01-x/test-report/validate/round-01"
+DD_PLAN = ("# Terv\n\n## Környezeti koordináták\n\n### Telepítés\n\n**Telepítést érint:** {affected}\n\n"
+           "## Gépi futtatási tábla\n\n" + "| Kategória | Típus | Előfeltétel | Parancs | Eredmény | Formátum | Takarítás "
+           "| Környezet | Fázis |\n|---|---|---|---|---|---|---|---|---|\n"
+           "| unit | gyors | — | `python3 -c pass` | — | text | — | lokális | validate |\n")
+DD_READY = ("**Deploy állapota:** `ready`\n**Build és deploy parancs:** `./deploy.sh {version}`\n"
+            "**Health-check:** `./health.sh`\n**Rollout-időkorlát:** 1s\n**Visszaállító parancs:** `./rollback.sh`\n"
+            "**Hiba-diagnosztika:** `./diag.sh`\n**package-smoke:** none — a teszt-projekt nem épít csomagot\n")
+
+
+def _dd_project(ctx, deploy=0, health=0, tests=0, devval="`yes`", route="`all`", pr="no", affected="igen — új kulcs",
+                last=True, precheck=None, vcs=False, dev="ready"):
+    """Egy teljes flow-s ciklus (`plan.md` a `Telepítést érint` mezővel), `ready` deploy csonk
+    parancsokkal (a deploy a kapott verziót a `deployed.txt`-be írja), a projekt-tábla egy távoli
+    `dev-test` sorával (`t.py`), `VERSION` `1.2.3`, és — ha `last` — egy korábbi sikeres deploy nyoma."""
+    conv = conventions(dev=dev, devval=devval, route=route, pr=pr)
+    ready = DD_READY + (f"**Előfeltétel-ellenőrzés:** `{precheck}`\n" if precheck else "")
+    conv = conv.replace("**Deploy állapota:** `ready`\n", ready) if dev == "ready" else conv
+    conv = conv.replace("**Teszt-kategóriák:** unit\n\n", "**Teszt-kategóriák:** unit\n\n" + DT_HEAD
+                        + "| e2e-remote | nehéz | — | `python3 t.py` | — | text | — | remote (dev01) | dev-test |\n\n")
+    files = {"specs/cycle-01-x/plan.md": DD_PLAN.format(affected=affected), "VERSION": "1.2.3\n",
+             "deploy.sh": f"#!/bin/sh\necho \"$1\" > deployed.txt\nexit {deploy}\n",
+             "health.sh": f"#!/bin/sh\nexit {health}\n", "rollback.sh": "#!/bin/sh\necho visszaallitva\n",
+             "diag.sh": "#!/bin/sh\necho diag > \"$AS_DIAG_DIR/deploy-snapshot.md\"\n",
+             "t.py": f"print({('3 passed' if tests == 0 else '2 passed, 1 failed')!r})\nraise SystemExit({tests})\n"}
+    if last:
+        files[".alespec-env/deploy.env"] = "DEPLOY_LAST_SUCCESS=2026-10-01 1.2.2\n"
+    root = project(ctx, conv, vcs=vcs, cycle="cycle-01-x", files=files)
+    for name in ("deploy.sh", "health.sh", "rollback.sh", "diag.sh"):
+        (root / name).chmod(0o755)
+    return root
+
+
+def _dd_run(ctx, root, round_dir=DD_ROUND, *extra):
+    return script(ctx, "run-tests.py", "specs/cycle-01-x/plan.md", "--conventions", "conventions.md",
+                  "--round-dir", round_dir, "--dev-deploy", *extra, cwd=root)
+
+
+def _dd_entry(root, round_dir=DD_ROUND):
+    try:
+        res = json.loads((root / round_dir / "results.json").read_text(encoding="utf-8")).get("results", [])
+    except (OSError, ValueError):
+        return None
+    return next((e for e in res if e.get("kategoria") == "dev-deploy"), None)
+
+
+def _dd_pass(ctx):
+    """A zöld dev deploy: `--dry-run` a döntést írja (`DEV-DEPLOY: igen`, deploy nélkül); a lépés
+    `exit 0`, a deploy a ciklus-címkével fut (`1.2.3-cycle-01-…`), a `dev-test` sor a telepítés után
+    fut, a `round-01/dev-deploy/` mappában a riport és a naplók, a `results.json` `dev-deploy` sora
+    `PASS`; a `DEPLOY_LAST_SUCCESS` változatlan, visszaállítás nincs."""
+    problems = []
+    root = _dd_project(ctx)
+    r = _dd_run(ctx, root, DD_ROUND, "--dry-run")
+    expect(r, 0, "DEV-DEPLOY: igen", "1.2.3-cycle-01-", problems=problems, label="--dry-run")
+    if (root / "deployed.txt").exists():
+        problems.append("--dry-run: a deploy lefutott")
+    r = _dd_run(ctx, root)
+    expect(r, 0, "dev-deploy", "PASS", "VERDICT: PASS", problems=problems, label="zöld")
+    out = root / DD_ROUND / "dev-deploy"
+    for name in ("dev-deploy.md", "deploy.log", "health.log", "dev-test.log", "results.json"):
+        if not (out / name).is_file():
+            problems.append(f"zöld: hiányzik: dev-deploy/{name}")
+    if not (root / "deployed.txt").is_file() or not (root / "deployed.txt").read_text().startswith("1.2.3-cycle-01-"):
+        problems.append("zöld: a deploy nem a ciklus-címkével futott")
+    e = _dd_entry(root)
+    if not e or e.get("status") != "PASS" or e.get("passed") != 3:
+        problems.append(f"zöld: a results.json dev-deploy sora: {e}")
+    if (root / ".alespec-env" / "deploy.env").read_text() != "DEPLOY_LAST_SUCCESS=2026-10-01 1.2.2\n":
+        problems.append("zöld: a DEPLOY_LAST_SUCCESS megváltozott")
+    if (out / "rollback.log").exists():
+        problems.append("zöld: visszaállítás futott")
+    return done(ctx, problems)
+
+
+def _dd_skip_reasons(ctx):
+    """A kimondott kimaradások (`exit 0`, `results.json` `NOT_RUN` okkal, deploy nélkül): a ciklus nem
+    érinti a telepítést; `undecided` (a pótlás parancsával); `no — <indok>`; `no-pr` útvonal PR-es
+    projektben; nem `ready` deploy."""
+    problems = []
+    variants = [(dict(affected="nem — csak kód"), "nem érinti a telepítést"),
+                (dict(devval="`undecided`", route="—"), "/as-project-setup deploy"),
+                (dict(devval="`no — kézzel teszteljük`", route="—"), "kézzel teszteljük"),
+                (dict(route="`no-pr`", pr="yes"), "PR submission: yes"),
+                (dict(dev="needed"), "Deploy állapota")]
+    for i, (kw, needle) in enumerate(variants):
+        root = _dd_project(ctx, **kw)
+        r = _dd_run(ctx, root)
+        expect(r, 0, needle, "VERDICT: PASS", problems=problems, label=f"kimaradás {i}: {needle}")
+        e = _dd_entry(root)
+        if not e or e.get("status") != "NOT_RUN" or not e.get("kimaradas"):
+            problems.append(f"kimaradás {i}: a results.json sora: {e}")
+        if (root / "deployed.txt").exists():
+            problems.append(f"kimaradás {i}: a deploy lefutott")
+        shutil.rmtree(root)
+    return done(ctx, problems)
+
+
+def _dd_fail_diag(ctx):
+    """A bukott dev-teszt a telepített példányon: `exit 1`, a `results.json` `dev-deploy` sora `FAIL` a
+    bukott darabszámmal, a diagnosztika lefutott (`dev-deploy/diagnostics.log`, a `deploy-snapshot.md`
+    az `AS_DIAG_DIR`-be), visszaállítás nincs (az a hurok megállásáé); a bukott health-check is `exit 1`."""
+    problems = []
+    root = _dd_project(ctx, tests=1)
+    r = _dd_run(ctx, root)
+    expect(r, 1, "VERDICT: FAIL", "a dev-teszt bukott", problems=problems, label="bukott dev-teszt")
+    out = root / DD_ROUND / "dev-deploy"
+    e = _dd_entry(root)
+    if not e or e.get("status") != "FAIL" or e.get("failed") != 1:
+        problems.append(f"bukott dev-teszt: a results.json sora: {e}")
+    if not (out / "diagnostics.log").is_file() or not (out / "deploy-snapshot.md").is_file():
+        problems.append("bukott dev-teszt: a diagnosztika nem futott")
+    if (out / "rollback.log").exists():
+        problems.append("bukott dev-teszt: a visszaállítás a hurok előtt lefutott")
+    shutil.rmtree(root)
+    root = _dd_project(ctx, health=1)
+    r = _dd_run(ctx, root)
+    expect(r, 1, "health-check", problems=problems, label="bukott health-check")
+    return done(ctx, problems)
+
+
+def _dd_env_error(ctx):
+    """Környezeti hiba (`exit 4`, `ENV`, nem javító tétel): a bukott előfeltétel-ellenőrzés (deploy
+    nélkül); a deploy-lánc első futásának bukott deployja (`DEPLOY_LAST_SUCCESS` nélkül)."""
+    problems = []
+    root = _dd_project(ctx, precheck="false")
+    r = _dd_run(ctx, root)
+    expect(r, 4, "VERDICT: ENV", "előfeltétel-ellenőrzés", problems=problems, label="előfeltétel")
+    if (root / "deployed.txt").exists():
+        problems.append("előfeltétel: a deploy lefutott")
+    shutil.rmtree(root)
+    root = _dd_project(ctx, deploy=1, last=False)
+    r = _dd_run(ctx, root)
+    expect(r, 4, "VERDICT: ENV", "első futása", problems=problems, label="a lánc első futása")
+    e = _dd_entry(root)
+    if not e or e.get("status") != "ENV":
+        problems.append(f"a lánc első futása: a results.json sora: {e}")
+    shutil.rmtree(root)
+    root = _dd_project(ctx, deploy=1)
+    expect(_dd_run(ctx, root), 1, "a deploy bukott", problems=problems, label="bukott deploy, nem első futás")
+    return done(ctx, problems)
+
+
+def _dd_rollback_on_stop(ctx):
+    """A visszaállítás a hurok megállásakor: a kör-mappára (`test-report/validate`) hívott
+    `--deploy-failure` a legutolsó telepítő kör `dev-deploy/` mappájába a diagnosztikát és a
+    `rollback.log`-ot írja, a `dev-deploy.md`-be a Visszaállítás sorát, `exit 0` (kísérlet-blokk
+    nélkül); ha a validálás nem telepített, `exit 0` és „nincs mit visszaállítani”."""
+    problems = []
+    root = _dd_project(ctx, tests=1)
+    _dd_run(ctx, root)
+    r = script(ctx, "run-tests.py", "--conventions", "conventions.md", "--deploy-failure",
+               "specs/cycle-01-x/test-report/validate", cwd=root)
+    expect(r, 0, "rollback.log", problems=problems, label="megállás a bukott kör után")
+    out = root / DD_ROUND / "dev-deploy"
+    if not (out / "rollback.log").is_file() or "### Visszaállítás" not in (out / "dev-deploy.md").read_text():
+        problems.append("megállás: nincs rollback.log vagy Visszaállítás sor")
+    shutil.rmtree(root)
+    root = _dd_project(ctx, devval="`no — kézzel`", route="—")
+    _dd_run(ctx, root)
+    r = script(ctx, "run-tests.py", "--conventions", "conventions.md", "--deploy-failure",
+               "specs/cycle-01-x/test-report/validate", cwd=root)
+    expect(r, 0, "nincs mit visszaállítani", problems=problems, label="telepítés nélkül")
+    return done(ctx, problems)
+
+
+def _dd_pr_validate_skip(ctx):
+    """A PR köre (`pr-validate`) nem telepít a dev-környezetre: `exit 0`, a kimaradás okával, `all`
+    útvonal mellett is; deploy nem fut."""
+    problems = []
+    root = _dd_project(ctx, pr="yes")
+    r = _dd_run(ctx, root, "specs/cycle-01-x/test-report/pr-validate/round-01")
+    expect(r, 0, "PR köre nem telepít", problems=problems, label="pr-validate")
+    if (root / "deployed.txt").exists():
+        problems.append("pr-validate: a deploy lefutott")
+    return done(ctx, problems)
+
+
+def _vg_diff_deploy_drift(ctx):
+    """A `07` belépője a diffből újramér: a ciklus ága egy `files` mintára eső fájlt változtat
+    (`deploy/values.yaml`), a terv `Telepítést érint: nem` → a `--stage start` megáll a drift útjával
+    (`--can-open-drift`, `drift-check.py`); `igen` mellett és a `dev-test` mappában nincs ilyen sor."""
+    problems = []
+    root = _dd_project(ctx, affected="nem — csak kód", vcs=True)
+    git(root, "switch", "-q", "-c", "feature/cycle-01-x")
+    (root / "deploy").mkdir()
+    (root / "deploy" / "values.yaml").write_text("a: 1\n", encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "x")
+    r = script(ctx, "validate-gate-check.py", "specs/cycle-01-x", "--stage", "start", "--folder", "validate",
+               "--conventions", "conventions.md", cwd=root)
+    expect(r, 1, "deploy/values.yaml", "Telepítést érint", "--can-open-drift", "drift-check.py", problems=problems,
+           label="nem + a diff a mintára esik")
+    r = script(ctx, "validate-gate-check.py", "specs/cycle-01-x", "--stage", "start", "--folder", "dev-test",
+               "--conventions", "conventions.md", cwd=root)
+    if "drift-check.py" in (r.stdout or ""):
+        problems.append("dev-test mappa: a drift sora megjelent")
+    plan = root / "specs" / "cycle-01-x" / "plan.md"
+    plan.write_text(plan.read_text().replace("nem — csak kód", "igen — a telepítési sablon"), encoding="utf-8")
+    r = script(ctx, "validate-gate-check.py", "specs/cycle-01-x", "--stage", "start", "--folder", "validate",
+               "--conventions", "conventions.md", cwd=root)
+    if "drift-check.py" in (r.stdout or ""):
+        problems.append("igen: a drift sora megjelent")
+    return done(ctx, problems)
+
+
+def _vg_dev_deploy_expected(ctx):
+    """A záró kapu (`--stage close`) a telepítő ciklus teljes körétől a `dev-deploy` sort is kéri
+    (a `--dev-deploy` döntése szerint): nélküle a kategória hiányzik; a sorral (kimaradással is) nem;
+    `no — <indok>` mellett nem várja."""
+    problems = []
+    for devval, route, entries, want in (
+            ("`yes`", "`all`", [{"kategoria": "unit", "status": "PASS"}], True),
+            ("`yes`", "`all`", [{"kategoria": "unit", "status": "PASS"},
+                                {"kategoria": "dev-deploy", "status": "PASS"}], False),
+            ("`no — kézzel`", "—", [{"kategoria": "unit", "status": "PASS"}], False)):
+        root = _dd_project(ctx, devval=devval, route=route)
+        v = root / "specs" / "cycle-01-x" / "test-report" / "validate"
+        (v / "round-01").mkdir(parents=True)
+        (v / "validation-report.md").write_text(FR_REPORT, encoding="utf-8")
+        (v / "round-01" / "results.json").write_text(json.dumps({"results": entries}), encoding="utf-8")
+        r = script(ctx, "validate-gate-check.py", "specs/cycle-01-x", "--stage", "close", "--folder", "validate",
+                   "--conventions", "conventions.md", cwd=root)
+        missing = any("dev-deploy" in line and "✗" in line for line in (r.stdout or "").splitlines())
+        if missing != want:
+            problems.append(f"{devval} / {[e['kategoria'] for e in entries]}: a dev-deploy hiánya {missing} (várt {want})"
+                            f" — {(r.stdout or '')[-300:]}")
+        shutil.rmtree(root)
+    return done(ctx, problems)
+
+
 def _dtr_attempts(ctx):
     """A dev-teszt riportja: blokk nélkül a `--phase dev-test`, a `--deploy-skip` és a
     `--deploy-failure` `exit 2` a kapcsoló nevével; a `--dev-test-attempt` után a bukott dev-teszt
@@ -5356,6 +5589,14 @@ CASES = [
     ("validate-gate-check/revalidate", _vg_revalidate),
     ("validate-gate-check/no-fingerprint", _vg_no_fingerprint),
     ("run-tests/dev-test-attempts", _dtr_attempts),
+    ("run-tests/dev-deploy-pass", _dd_pass),
+    ("run-tests/dev-deploy-skip-reasons", _dd_skip_reasons),
+    ("run-tests/dev-deploy-fail-diag", _dd_fail_diag),
+    ("run-tests/dev-deploy-env-error", _dd_env_error),
+    ("run-tests/dev-deploy-rollback-on-stop", _dd_rollback_on_stop),
+    ("run-tests/dev-deploy-pr-validate-skip", _dd_pr_validate_skip),
+    ("validate-gate-check/diff-deploy-drift", _vg_diff_deploy_drift),
+    ("validate-gate-check/dev-deploy-expected", _vg_dev_deploy_expected),
     ("run-tests/dev-test-exit-codes", _dtr_exit_codes),
     ("run-tests/dev-test-skip-gate", _dtr_deploy_skip_gate),
     ("failed-validation/env-open", _fv_env_open),
