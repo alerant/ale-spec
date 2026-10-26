@@ -50,5 +50,5 @@
 ## D. Beolvasztás
 
 - [x] `can-merge`, merge a `main`-be, `chore: improvement-status`
-- [ ] a #11 és a #12 lezárása (`improvement-gate.py issues`), megerősítés után
+- [x] a #11 és a #12 lezárása (`improvement-gate.py issues`), megerősítés után (2026-10-26)
 - [x] release-döntés (2026-10-26: nincs release)
