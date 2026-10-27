@@ -6,13 +6,13 @@ A felhasználónak **két útja** van; a feladat súlya dönti el, melyik a megf
 
 1. **Teljes alespec flow (00–09 fázis)** — a nagyobb, összetettebb fejlesztésekhez. Külön `spec.md` → `plan.md` → `tasks.md` dokumentumok, kereszt-fázisos `analyze`, `validate`, `doc-sync` és `review` minőségi kapukkal és önjavító hurkokkal. Üres projektnél a `00-project-setup`, új ciklusnál a `01-add-cycles` skillel indul. Ezt írja le a README többi része.
 
-2. **Egyszerűsített (lightweight) flow** — kis, jól körülhatárolt feladatokhoz, amelyek 3-4 lépésben megoldhatók (pl. **konfiguráció összeállítása**, **egyszerűbb script megírása**, kisebb javítás). Egyetlen háromfázisú recept: `spec-plan.md` → `tasks.md` → implementáció, a `/as-quick-flow` skillben. Mindkét artefaktum **státusz-mezőt** hordoz, így a fázishatár commitolt tény (a `/as-cycle-status` is ebből olvas). Nincs külön plan/as-analyze/as-validate/as-doc-sync fázis; az opcionális ágenseket (`as-researcher`, `as-analyzer`, `as-reviewer`) csak akkor hívja, ha tényleg segítenek.
+2. **Egyszerűsített (lightweight) flow** — kis, jól körülhatárolt feladatokhoz, amelyek 3-4 lépésben megoldhatók (pl. **konfiguráció összeállítása**, **egyszerűbb script megírása**, kisebb javítás (egy hibánál előbb `/as-report-bug`)). Egyetlen háromfázisú recept: `spec-plan.md` → `tasks.md` → implementáció, a `/as-quick-flow` skillben. Mindkét artefaktum **státusz-mezőt** hordoz, így a fázishatár commitolt tény (a `/as-cycle-status` is ebből olvas). Nincs külön plan/as-analyze/as-validate/as-doc-sync fázis; az opcionális ágenseket (`as-researcher`, `as-analyzer`, `as-reviewer`) csak akkor hívja, ha tényleg segítenek.
 
 **Hogyan dönts?**
 
 | Jellemző | Egyszerűsített flow | Teljes alespec flow |
 |---|---|---|
-| Tipikus feladat | konfiguráció, egyszerű script, kisebb javítás | új funkció, több komponens, összetett logika |
+| Tipikus feladat | konfiguráció, egyszerű script, kisebb javítás (egy hibánál előbb `/as-report-bug`) | új funkció, több komponens, összetett logika |
 | Méret | 3-4 lépésben megoldható | önálló, vertikálisan vágható ciklus(ok) |
 | Dokumentumok | `spec-plan.md` + `tasks.md` (mindkettő státusz-mezővel) | `spec.md` + `plan.md` + `tasks.md` |
 | Minőségi kapuk | inline + opcionális ágensek | `analyze` / `validate` / `doc-sync` / `review` hurkok |

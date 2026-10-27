@@ -28,7 +28,7 @@
 | Ha ezt akarod… | Ezzel indulj | Leírás |
 |---|---|---|
 | új funkciót, nagyobb fejlesztést, több komponenst | `/as-add-cycles` — teljes ciklus (új projektnél előbb `/as-project-setup`) | [Teljes folyamat](docs/hu/full-flow.md) |
-| egy kis, körülhatárolt feladatot (konfiguráció, egyszerű script, kisebb javítás) | `/as-quick-flow input: <a feladat egy mondatban>` | [Egyszerűsített flow](docs/hu/lightweight-flow.md) |
+| egy kis, körülhatárolt feladatot (konfiguráció, egyszerű script, kisebb javítás (egy hibánál előbb `/as-report-bug`)) | `/as-quick-flow input: <a feladat egy mondatban>` | [Egyszerűsített flow](docs/hu/lightweight-flow.md) |
 | egy nagyon apró, viselkedést nem érintő változást (POC, gyors beavatkozás — éles kódhoz a quick-flow) | `/as-small-change <a változás egy mondatban>` | [Az apró út](docs/hu/routes.md) |
 | még nem tudod, mit és hogyan | `/as-brainstorm <a téma>` | [Ötletelés](docs/hu/routes.md) |
 | egy hibát bejelenteni | `/as-report-bug <a hiba leírása>` | [A hibajavítás útja](docs/hu/full-flow.md#bugfix-route) |
@@ -269,7 +269,7 @@ A feladat súlya dönti el, melyik út illik hozzá. A **teljes flow** (00–09)
 
 | Jellemző | Egyszerűsített flow | Teljes alespec flow |
 |---|---|---|
-| Tipikus feladat | konfiguráció, egyszerű script, kisebb javítás | új funkció, több komponens, összetett logika |
+| Tipikus feladat | konfiguráció, egyszerű script, kisebb javítás (egy hibánál előbb `/as-report-bug`) | új funkció, több komponens, összetett logika |
 | Méret | 3-4 lépésben megoldható | önálló, vertikálisan vágható ciklus(ok) |
 | Dokumentumok | `spec-plan.md` + `tasks.md` (mindkettő státusz-mezővel) | `spec.md` + `plan.md` + `tasks.md` |
 | Minőségi kapuk | inline + opcionális ágensek | `analyze` / `validate` / `doc-sync` / `review` hurkok |

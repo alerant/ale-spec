@@ -2,7 +2,7 @@
 
 ← [Back to the main page](../../README.md) · [Page index](README.md)
 
-The 00–09 diagrams of the [full flow](full-flow.md) describe the **full alespec flow**. This page details the **other route**, the simplified, three-phase flow — for small, well-bounded tasks (configuration, a simpler script, a minor fix) that can be solved in 3-4 steps. Its canonical invoking command is `/as-quick-flow`; for choosing between the flows see [Full cycle vs quick flow](routes.md).
+The 00–09 diagrams of the [full flow](full-flow.md) describe the **full alespec flow**. This page details the **other route**, the simplified, three-phase flow — for small, well-bounded tasks (configuration, a simpler script, a minor fix from a bug report or from the failure description of a validation — for a new bug, `/as-report-bug` first) that can be solved in 3-4 steps. Its canonical invoking command is `/as-quick-flow`; for choosing between the flows see [Full cycle vs quick flow](routes.md).
 
 Compared with the full flow, here there is **no** separate `plan.md` (the technical outline goes into `spec-plan.md`), **no** `analyze` and `doc-sync` phase, and **no** automated self-healing loop in the three phases — the quality gates run inline, and updating the documentation is part of phase 3. After the three phases, however, the **validation is mandatory**: `/as-validate-quick-flow` checks with a self-healing loop (see [The mandatory validation, the inputs and the write boundary](#the-mandatory-validation-the-inputs-and-the-write-boundary) below). The cycle folder of this route carries the marker in its name — `specs/cycle-NN_quick-flow_<cycle-name>/` — so it is visible at a glance which cycles were made on the simplified route. The three-phase route: `spec-plan.md` → `tasks.md` → implementation, with a **mandatory consistency check** and the **deterministic path gate** (`analyze-gate-check.py --paths-only` — the only mandatory gate script of this flow) at the end of every phase, and **⛔ explicit user approval** before every phase transition. The approval does not stay in the conversation: both artifacts get a **`Status` field** (`Draft` → `Ready for tasks`, and `Draft` → `Ready for implementation` → `Ready for validation` → `Done`), and writing the status + the commit is a single, uninterruptible step pair — this is what lets the cycle survive a `/clear` or an interruption. The git convention (main branch, branch naming, No-VCS, commit format) comes from the `Git and branching conventions` section of `conventions.md`, it is not hardwired in the skill.
 
@@ -102,6 +102,8 @@ Taken over from a brainstorm (`NN` is the number of the `.as-brainstorm/` workin
 ```
 /as-quick-flow brainstorm: NN
 ```
+
+If the working file describes a bug of an existing behaviour, the quick-flow stops and recommends `/as-report-bug brainstorm: NN`: the bug starts on the bugfix route, from the bug report.
 
 ## Example prompt
 

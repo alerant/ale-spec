@@ -6,13 +6,13 @@ The user has **two routes**; the weight of the task decides which one fits:
 
 1. **The full alespec flow (phases 00–09)** — for larger, more complex developments. Separate `spec.md` → `plan.md` → `tasks.md` documents, with cross-phase `analyze`, `validate`, `doc-sync` and `review` quality gates and self-healing loops. On an empty project it starts with the `00-project-setup` skill, for a new cycle with `01-add-cycles`. The rest of this README describes this route.
 
-2. **The simplified (lightweight) flow** — for small, well-bounded tasks that can be solved in 3-4 steps (e.g. **assembling a configuration**, **writing a simpler script**, a minor fix). A single three-phase recipe: `spec-plan.md` → `tasks.md` → implementation, in the `/as-quick-flow` skill. Both artifacts carry a **status field**, so the phase boundary is a committed fact (`/as-cycle-status` reads it from there too). There is no separate plan/as-analyze/as-validate/as-doc-sync phase; it calls the optional agents (`as-researcher`, `as-analyzer`, `as-reviewer`) only when they genuinely help.
+2. **The simplified (lightweight) flow** — for small, well-bounded tasks that can be solved in 3-4 steps (e.g. **assembling a configuration**, **writing a simpler script**, a minor fix (for a bug, `/as-report-bug` first)). A single three-phase recipe: `spec-plan.md` → `tasks.md` → implementation, in the `/as-quick-flow` skill. Both artifacts carry a **status field**, so the phase boundary is a committed fact (`/as-cycle-status` reads it from there too). There is no separate plan/as-analyze/as-validate/as-doc-sync phase; it calls the optional agents (`as-researcher`, `as-analyzer`, `as-reviewer`) only when they genuinely help.
 
 **How to decide?**
 
 | Characteristic | Simplified flow | Full alespec flow |
 |---|---|---|
-| Typical task | configuration, simple script, minor fix | new feature, several components, complex logic |
+| Typical task | configuration, simple script, minor fix (for a bug, `/as-report-bug` first) | new feature, several components, complex logic |
 | Size | solvable in 3-4 steps | self-contained, vertically sliceable cycle(s) |
 | Documents | `spec-plan.md` + `tasks.md` (both with a status field) | `spec.md` + `plan.md` + `tasks.md` |
 | Quality gates | inline + optional agents | `analyze` / `validate` / `doc-sync` / `review` loops |

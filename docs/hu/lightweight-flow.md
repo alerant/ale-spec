@@ -2,7 +2,7 @@
 
 ← [Vissza a főoldalra](../../README-HU.md) · [Oldalindex](README.md)
 
-A [teljes flow](full-flow.md) 00–09 ábrái a **teljes alespec flow-t** írják le. Ez az oldal a **másik utat**, az egyszerűsített, háromfázisú flow-t részletezi — kis, jól körülhatárolt feladatokhoz (konfiguráció, egyszerűbb script, kisebb javítás), amelyek 3-4 lépésben megoldhatók. Kanonikus hívó parancsa a `/as-quick-flow`; a flow-választásról lásd: [Teljes ciklus vs. quick flow](routes.md).
+A [teljes flow](full-flow.md) 00–09 ábrái a **teljes alespec flow-t** írják le. Ez az oldal a **másik utat**, az egyszerűsített, háromfázisú flow-t részletezi — kis, jól körülhatárolt feladatokhoz (konfiguráció, egyszerűbb script, kisebb javítás egy hibajegyből vagy egy validálás hibaleírásából — egy új hibánál előbb `/as-report-bug`), amelyek 3-4 lépésben megoldhatók. Kanonikus hívó parancsa a `/as-quick-flow`; a flow-választásról lásd: [Teljes ciklus vs. quick flow](routes.md).
 
 A teljes flow-val szemben itt **nincs** külön `plan.md` (a technikai vázlat a `spec-plan.md`-be kerül), **nincs** `analyze` és `doc-sync` fázis, és a három fázisban **nincs** automatizált önjavító hurok — a minőségi kapuk inline futnak, a dokumentáció frissítése a 3. fázis része. A három fázis után viszont **kötelező a validálás**: az `/as-validate-quick-flow` önjavító hurokkal ellenőriz (lásd lent: [A kötelező validálás, a bemenetek és az írási határ](#a-kötelező-validálás-a-bemenetek-és-az-írási-határ)). Az út ciklusmappája a nevében hordozza a jelölést — `specs/cycle-NN_quick-flow_<cycle-name>/` —, így ránézésre látszik, mely ciklusok készültek az egyszerűsített úton. A háromfázisú út: `spec-plan.md` → `tasks.md` → implementáció, minden fázis végén **kötelező konzisztencia-ellenőrzéssel** és a **determinisztikus útvonal-kapuval** (`analyze-gate-check.py --paths-only` — ez a flow egyetlen kötelező kapu-scriptje), a fázisváltások előtt pedig **⛔ explicit felhasználói jóváhagyással**. A jóváhagyás nem a beszélgetésben marad: mindkét artefaktum **`Státusz` mezőt** kap (`Piszkozat` → `Task írásra kész`, illetve `Piszkozat` → `Implementálásra kész` → `Validálásra kész` → `Kész`), és a státuszírás + commit egyetlen, megszakíthatatlan lépéspár — ettől éli túl a ciklus a `/clear`-t és a megszakadást. A git-konvenciót (fő branch, branch-elnevezés, No-VCS, commit-formátum) a `conventions.md` `Git és branching konvenciók` szekciója adja, nem a skill drótozza be.
 
@@ -103,6 +103,8 @@ Brainstormból átvéve (az `NN` a `.as-brainstorm/` munkafájl sorszáma):
 ```
 /as-quick-flow brainstorm: NN
 ```
+
+Ha a munkafájl egy meglévő viselkedés hibáját írja le, a quick-flow megáll, és a `/as-report-bug brainstorm: NN`-t ajánlja: a hiba a hibajavító úton indul, a hibajegyből.
 
 ## Példa prompt
 
