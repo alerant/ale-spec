@@ -2941,6 +2941,10 @@
       "co_before_planned": "HIBA: a `--before` és a `--planned` együtt nem áll: a futó ciklus elé szúrt hibajavító ciklus nem tervezett tétel.",
       "co_before_bugfix": "HIBA: a `{n}` hibajavító ciklus ({names}) — futó hibajavító ciklust másik hibajavító ciklus nem előzhet meg. Javaslat: az új hiba a futó hibajavító ciklus része legyen (`bugfix-XX/` almappa); parancs: `/as-report-bug`",
       "co_open_bugfix": " — hibajavító ciklus",
+      "co_orphan_cleaned": "Eltakarítva: `{folder}` — egy másik ág ciklusa; a lemezen csak a keret gitignore-olt futási termékei maradtak (`test-report/`, `analyze/slices/`), a követett tartalma a saját ágán megvan.",
+      "co_orphan_untracked": "HIBA: a `{folder}` ciklusmappa egy másik ág ciklusáé (a mostani ág fájában nincs), és olyan fájl is áll benne, amely nem a keret futási terméke: {files}. Semmi nem törlődött, az ág nem nyílt meg. Javaslat: commitold a saját ágára, helyezd át vagy töröld, majd hívd újra ugyanezzel a paranccsal.",
+      "co_orphan_dry_clean": "Próba: az ágváltás előtt eltakarítaná az árva `{folder}` mappát ({n} fájl, a keret gitignore-olt futási termékei).",
+      "co_orphan_dry_block": "Próba: az ágváltás előtt megállna az árva `{folder}` mappán — nem a keret futási terméke: {files}.",
       "co_qf_running_cycle": "STOP: nyitott és aktív ciklus áll — {cycles}. Egyszerre egy ciklus implementál, a quick-flow pedig egy menetben implementál. Ha a feladat egy meglévő viselkedés hibája: `/as-report-bug` (brainstormból `/as-report-bug brainstorm: NN`) — a hibát a futó ciklusba veszi fel, vagy egy elé szúrt `bugfix` ciklust nyit, és a futót felfüggeszti. Ha új feladat: előbb zárd le a futó ciklust (`/as-cycle-status {folder}`), utána indítsd a quick-flow-t.",
       "mac_susp_other_bugfix": "⛔ a hibajavító ciklus (`{fix}`) beolvadt, de a felfüggesztett `{cycle}` előtt még nyitott hibajavító ciklus áll: {names} — a felfüggesztés addig marad. Javaslat: előbb annak a beolvasztása (a saját ágán, a ciklusvég útján); utána ugyanez a szinkron: `/as-synchronize-cycle`"
     }
@@ -5887,6 +5891,10 @@
       "co_before_planned": "ERROR: `--before` and `--planned` do not stand together: a bugfix cycle inserted before the running cycle is not a planned item.",
       "co_before_bugfix": "ERROR: `{n}` is a bugfix cycle ({names}) — another bugfix cycle cannot precede a running bugfix cycle. Recommendation: the new bug becomes part of the running bugfix cycle (a `bugfix-XX/` subfolder); command: `/as-report-bug`",
       "co_open_bugfix": " — bugfix cycle",
+      "co_orphan_cleaned": "Cleaned up: `{folder}` — the cycle of another branch; only the framework's gitignored run output was left on the disk (`test-report/`, `analyze/slices/`), its tracked content is on its own branch.",
+      "co_orphan_untracked": "ERROR: the cycle folder `{folder}` belongs to the cycle of another branch (it is not in the tree of the current branch), and it also holds a file that is not run output of the framework: {files}. Nothing was deleted, the branch was not opened. Recommendation: commit it onto its own branch, move it or delete it, then call it again with the same command.",
+      "co_orphan_dry_clean": "Dry run: before switching the branch it would clean up the orphan folder `{folder}` ({n} files, the framework's gitignored run output).",
+      "co_orphan_dry_block": "Dry run: before switching the branch it would stop on the orphan folder `{folder}` — not run output of the framework: {files}.",
       "co_qf_running_cycle": "STOP: an open, active cycle stands — {cycles}. One cycle implements at a time, and the quick-flow implements in a single run. If the task is a bug of an existing behaviour: `/as-report-bug` (from a brainstorm `/as-report-bug brainstorm: NN`) — it takes the bug into the running cycle, or opens a `bugfix` cycle inserted before it and suspends the running one. If it is a new task: close the running cycle first (`/as-cycle-status {folder}`), then start the quick-flow.",
       "mac_susp_other_bugfix": "⛔ the bugfix cycle (`{fix}`) has been merged, but an open bugfix cycle still stands before the suspended `{cycle}`: {names} — the suspension stays until then. Recommendation: merge that one first (on its own branch, by the end of its cycle); then the same synchronisation: `/as-synchronize-cycle`"
     }

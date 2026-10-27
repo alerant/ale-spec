@@ -3488,6 +3488,127 @@ def _co_qf_running_cycle(ctx):
     return done(ctx, problems)
 
 
+def _orphan_root(ctx, tag, extra=None, ignore=("coverage/",)):
+    """A #14 helyzete egy eldobható tárolóban: a `feature/cycle-05-x` ágon commitolt `specs/cycle-05-x/`, a
+    lemezen a gitignore-olt futási termékei (`test-report/coverage/index.html`, a magát rejtő
+    `analyze/slices/`) és az `extra` ({út: tartalom}) fájlok; a `HEAD` a fő ág. A `proj` mappa a `tag`
+    nevet kapja (a `project` mindig a `proj`-ba épít)."""
+    root = project(ctx, conventions(), files={"specs/roadmap.md": rm_text(rm_block(4, "Négy", True), rm_block(5, "X")),
+                                              "specs/cycle-04-negy/spec.md": "# Spec\n",
+                                              ".gitignore": "".join(f"{p}\n" for p in ignore)})
+    git(root, "switch", "-q", "-c", "feature/cycle-05-x")
+    cyc = root / "specs/cycle-05-x"
+    cyc.mkdir(parents=True)
+    (cyc / "spec.md").write_text("# Spec\n", encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "cycle-05: 01")
+    (cyc / "test-report/coverage").mkdir(parents=True)
+    (cyc / "test-report/coverage/index.html").write_text("<html></html>\n", encoding="utf-8")
+    (cyc / "analyze/slices").mkdir(parents=True)
+    (cyc / "analyze/slices/.gitignore").write_text("*\n", encoding="utf-8")
+    (cyc / "analyze/slices/s1.md").write_text("# s1\n", encoding="utf-8")
+    for rel, text in (extra or {}).items():
+        (cyc / rel).parent.mkdir(parents=True, exist_ok=True)
+        (cyc / rel).write_text(text, encoding="utf-8")
+    git(root, "switch", "-q", "main")
+    return root.rename(ctx.workdir / tag)
+
+
+def _orphan_files(root):
+    cyc = root / "specs/cycle-05-x"
+    return sorted(str(p.relative_to(cyc)) for p in cyc.rglob("*")) if cyc.exists() else []
+
+
+def _co_orphan_cycle_folder(ctx):
+    """Az árva ciklusmappa (#14): a fő ágra visszaváltva a `specs/cycle-05-x/` csak a keret gitignore-olt
+    futási termékeivel áll a lemezen → a `--create uj --bugfix` az ágváltás előtt teljesen eltakarítja (a
+    szöveges kimenetben a mappa, a `--json`-ban az `orphans_cleaned`; a saját ágán a követett tartalma
+    változatlan); egy nem követett, nem gitignore-olt és egy a két mappán kívüli gitignore-olt fájlnál
+    `exit 1`, semmi nem törlődik; a `--dry-run` nem töröl, a `--json` megnevezi (`orphans_to_clean`,
+    `orphans_blocking`); a folytatott ciklus saját mappáját és a saját ágán álló folytatást nem bántja; a
+    quick-flow-őr megállása és a small-change út `co_small_change_exists` megállása előtt nem töröl; a
+    rendszer-metaadat fájlok (`.DS_Store`) törölhetők."""
+    problems = []
+    tracked = ["specs/cycle-05-x/spec.md"]
+    # 1. csak futási termékek → eltakarítva (szöveges és --json kimenet)
+    root = _orphan_root(ctx, "p1")
+    r = script(ctx, "cycle-open.py", "--create", "uj", "--bugfix", cwd=root)
+    expect(r, 0, "specs/cycle-05-x", problems=problems, label="1. szöveges kimenet")
+    if (root / "specs/cycle-05-x").exists():
+        problems.append(f"1. a mappa a lemezen maradt: {_orphan_files(root)}")
+    on_branch = git(root, "ls-tree", "-r", "--name-only", "feature/cycle-05-x", "specs/cycle-05-x").stdout.split()
+    if on_branch != tracked:
+        problems.append(f"1. a cycle-05 ágán a commitolt tartalom megváltozott: {on_branch}")
+    root = _orphan_root(ctx, "p1j")
+    r, d = _co(ctx, root, "--create", "uj", "--bugfix")
+    if r.returncode != 0 or d.get("orphans_cleaned") != ["specs/cycle-05-x"] or (root / "specs/cycle-05-x").exists():
+        problems.append(f"1. --json: rc={r.returncode} {d.get('orphans_cleaned')} {_orphan_files(root)}")
+    if "specs/cycle-05-x/spec.md" not in git(root, "ls-tree", "-r", "--name-only", "feature/cycle-05-x").stdout.split():
+        problems.append("1. a cycle-05 ágán a commitolt spec.md hiányzik")
+    # 2. nem gitignore-olt, nem követett fájl → exit 1, semmi nem törlődik; 4b. --dry-run megnevezi
+    root = _orphan_root(ctx, "p2", extra={"jegyzet.md": "# jegyzet\n"})
+    before = _orphan_files(root)
+    r, d = _co(ctx, root, "--create", "uj", "--bugfix", "--dry-run")
+    blocking = d.get("orphans_blocking") or [{}]
+    if r.returncode != 0 or blocking[0].get("folder") != "specs/cycle-05-x" \
+            or "specs/cycle-05-x/jegyzet.md" not in blocking[0].get("files", []) or _orphan_files(root) != before:
+        problems.append(f"4. --dry-run a nem követett fájllal: rc={r.returncode} {d}")
+    r = script(ctx, "cycle-open.py", "--create", "uj", "--bugfix", cwd=root)
+    expect(r, 1, "jegyzet.md", problems=problems, label="2. nem követett fájl")
+    if _orphan_files(root) != before or git(root, "branch", "--show-current").stdout.strip() != "main":
+        problems.append(f"2. törlődött vagy ágat váltott: {_orphan_files(root)}")
+    # 3. a két mappán kívüli gitignore-olt fájl → exit 1, semmi nem törlődik
+    root = _orphan_root(ctx, "p3", extra={"jegyzet.local.md": "# helyi\n"}, ignore=("coverage/", "*.local.md"))
+    before = _orphan_files(root)
+    r = script(ctx, "cycle-open.py", "--create", "uj", "--bugfix", cwd=root)
+    expect(r, 1, "jegyzet.local.md", problems=problems, label="3. gitignore-olt fájl a két mappán kívül")
+    if _orphan_files(root) != before:
+        problems.append(f"3. törlődött: {_orphan_files(root)}")
+    # 4. --dry-run → a mappa megmarad, az orphans_to_clean megnevezi
+    root = _orphan_root(ctx, "p4")
+    before = _orphan_files(root)
+    r, d = _co(ctx, root, "--create", "uj", "--bugfix", "--dry-run")
+    if r.returncode != 0 or d.get("orphans_to_clean") != ["specs/cycle-05-x"] or _orphan_files(root) != before:
+        problems.append(f"4. --dry-run: rc={r.returncode} {d}")
+    # 6. a quick-flow-őr (a cycle-05 aktív nyitott ciklus) megáll → az árva mappa megmarad
+    r, d = _co(ctx, root, "--create", "uj", "--flow", "quick-flow")
+    if r.returncode != 2 or _orphan_files(root) != before:
+        problems.append(f"6. a quick-flow-őr mellett: rc={r.returncode} {_orphan_files(root)}")
+    # 7. small-change út: létező ágnév → exit 1, az árva megmarad; új ágnév → eltakarítva
+    git(root, "branch", "-q", "feature/small-change-x")
+    r, d = _co(ctx, root, "--create", "x", "--flow", "small-change")
+    if r.returncode != 1 or _orphan_files(root) != before:
+        problems.append(f"7. small-change létező ággal: rc={r.returncode} {_orphan_files(root)}")
+    r, d = _co(ctx, root, "--create", "y", "--flow", "small-change")
+    if r.returncode != 0 or d.get("orphans_cleaned") != ["specs/cycle-05-x"] or (root / "specs/cycle-05-x").exists():
+        problems.append(f"7. small-change új ággal: rc={r.returncode} {d}")
+    # 5. a folytatott ciklus saját mappája (`existing`) és a saját ágán álló folytatás (`resumed`)
+    root = _orphan_root(ctx, "p5")
+    before = _orphan_files(root)
+    r, d = _co(ctx, root, "--create", "cycle-05-x")
+    if r.returncode != 0 or not set(before) <= set(_orphan_files(root)) or d.get("orphans_cleaned"):
+        problems.append(f"5. a saját mappa (existing): rc={r.returncode} {d} {_orphan_files(root)}")
+    git(root, "switch", "-q", "-c", "feature/cycle-06-y", "main")
+    (root / "specs/cycle-06-y").mkdir(parents=True)
+    (root / "specs/cycle-06-y/spec.md").write_text("# Spec\n", encoding="utf-8")
+    git(root, "add", "specs/cycle-06-y")
+    git(root, "commit", "-q", "-m", "cycle-06: 01")
+    (root / "specs/cycle-06-y/coverage").mkdir()
+    (root / "specs/cycle-06-y/coverage/i.html").write_text("x\n", encoding="utf-8")
+    git(root, "switch", "-q", "feature/cycle-05-x")
+    r, d = _co(ctx, root, "--create", "cycle-05-x")
+    if r.returncode != 0 or not d.get("resumed") or not (root / "specs/cycle-06-y/coverage/i.html").exists() \
+            or d.get("orphans_cleaned") or d.get("orphans_blocking"):
+        problems.append(f"5. a saját ágán (resumed) az árva cycle-06 mellett: rc={r.returncode} {d}")
+    # 8. rendszer-metaadat fájlok (`.DS_Store`) a gyökérben és az `analyze/`-ban → törölhetők
+    root = _orphan_root(ctx, "p8", extra={".DS_Store": "x", "analyze/.DS_Store": "x"},
+                        ignore=("coverage/", ".DS_Store"))
+    r, d = _co(ctx, root, "--create", "uj", "--bugfix")
+    if r.returncode != 0 or (root / "specs/cycle-05-x").exists():
+        problems.append(f"8. .DS_Store: rc={r.returncode} {d} {_orphan_files(root)}")
+    return done(ctx, problems)
+
+
 def _mac_suspension_subcycle(ctx):
     """A felfüggesztés kapuja a pontos azonosítóval: a jelölő `cycle-12.1_bugfix_x`, a fő ágon a `12` lezárt,
     a `12.1` címsora nyitott → `exit 1` (`mac_susp_pending`) — a régi illesztés a `12` lezárt címsorát
@@ -6638,6 +6759,7 @@ CASES = [
     ("cycle-open/abandon-subcycle", _co_abandon_subcycle),
     ("cycle-open/branch-ref-format", _co_branch_ref_format),
     ("cycle-open/qf-running-cycle", _co_qf_running_cycle),
+    ("cycle-open/orphan-cycle-folder", _co_orphan_cycle_folder),
     ("main-ahead-check/suspension-subcycle", _mac_suspension_subcycle),
     ("main-ahead-check/suspension-later-bugfix", _mac_suspension_later_bugfix),
     ("roadmap-merge/subcycle-order", _rmerge_subcycle_order),

@@ -66,6 +66,14 @@ Használat:
                 zárásának javaslatával, a JSON `blocked_by` (`[{branch, folder, id}]`) mezőjével.
                 A `--bugfix` nyitást, a meglévő mappa folytatását, a `--flow` nélküli nyitást (a
                 teljes flow tervezési ablaka) és a No-VCS projektet nem érinti.
+                Az árva ciklusmappa: az ágváltás előtt (minden megálló ellenőrzés után; a saját ágán
+                álló folytatásnál nem) a lemezen álló, a `HEAD` fájában nem álló `specs/cycle-*`
+                mappákat — egy másik ág ciklusának maradványát a `git switch` után — eltakarítja, ha
+                bennük csak a keret gitignore-olt futási termékei állnak (`test-report/`,
+                `analyze/slices/`, és a rendszer-metaadat fájlok: `.DS_Store`, `Thumbs.db`,
+                `desktop.ini`; JSON `orphans_cleaned`). Minden más nem követett vagy gitignore-olt
+                fájlnál `exit 1`, semmi nem törlődik (`orphans_blocking`: `[{folder, files}]`). A
+                `--dry-run` nem töröl, a két listát kiírja (`orphans_to_clean`, `orphans_blocking`).
                 Egy MEGLÉVŐ ciklusmappa nevével (`--create cycle-03-login`) a script nem
                 számol: csak az ágat nyitja meg hozzá. Ha a munkafa már a ciklus ágán
                 áll, az folytatás (nincs ágváltás). No-VCS projektben csak a szám és a
@@ -74,7 +82,8 @@ Használat:
                 NÉLKÜL; az ágnév-sablon `cycle-NN-<name>` helyére `small-change-<slug>` kerül
                 (alapból `feature/small-change-<slug>`; külön álló helyőrzőknél a `cycle-NN`
                 helyére `small-change`, a `<name>` helyére a slug). No-VCS projektben
-                `exit 2` (az apró útnak ág és commit kell).
+                `exit 2` (az apró útnak ág és commit kell). Az árva ciklusmappát az ágváltás
+                előtt ugyanúgy takarítja, mint a `--create`.
   --list-open   a nyitott ciklus-ágak, mellékhatás nélkül: a helyi és a távoli-követő
                 ágak közül a `cycle-NN` mintájúak, amelyek nincsenek beolvasztva a fő ágba
                 (`conventions.md` fő-ág mezője; `git for-each-ref --no-merged`), és a ciklus
@@ -326,6 +335,83 @@ def qf_blockers(root, text, vcs):
 def qf_blocked_message(blockers):
     cycles = ", ".join(f"`{b['folder'] or b['branch']}` (`{b['branch']}`)" for b in blockers)
     return ui("co_qf_running_cycle", cycles=cycles, folder=blockers[0]["folder"] or blockers[0]["branch"])
+
+
+# ── Az árva ciklusmappa: egy másik ág ciklusának maradványa a lemezen ───────────
+# A `git switch` a gitignore-olt fájlokat a lemezen hagyja: egy felfüggesztett (vagy más ágon futó) ciklus
+# mappája a riportjaival és a `05` szeleteivel az új ágon is ott állna. Csak a keret újra előállítható futási
+# termékei törölhetők; minden más fájl a felhasználóé lehet, azon a script megáll.
+RUNTIME_DIRS = ("test-report/", "analyze/slices/")
+OS_METADATA = (".DS_Store", "Thumbs.db", "desktop.ini")
+
+
+def runtime_product(folder, path):
+    rel = path[len(folder) + 1:] if path.startswith(folder + "/") else path
+    return rel.startswith(RUNTIME_DIRS) or rel.rsplit("/", 1)[-1] in OS_METADATA
+
+
+def orphan_scan(root, keep):
+    """(eltakarítható [{folder, files}], megálló [{folder, files}]): a lemezen álló `specs/cycle-*` mappák,
+    amelyek a `HEAD` fájában nincsenek, és nem a `keep` (a most nyitott vagy folytatott ciklus) mappái."""
+    specs = root / "specs"
+    if not specs.is_dir():
+        return [], []
+    in_head = set((out(["ls-tree", "-d", "--name-only", "HEAD", "specs/"], root) or "").split())
+    clean, blocking = [], []
+    for d in sorted(specs.iterdir()):
+        rel = f"specs/{d.name}"
+        if not d.is_dir() or d.is_symlink() or parse(d.name) is None or d.name in keep or rel in in_head:
+            continue
+        status = out(["status", "--porcelain", "--untracked-files=all", "--", rel], root)
+        ignored = out(["ls-files", "-o", "-i", "--exclude-standard", "--", rel], root)
+        if status is None or ignored is None:
+            blocking.append({"folder": rel, "files": ["git status / git ls-files"]})
+            continue
+        others = [line[3:] for line in status.splitlines() if line.strip()]
+        ignored = [f for f in ignored.splitlines() if f.strip()]
+        bad = others + [f for f in ignored if not runtime_product(rel, f)]
+        (blocking if bad else clean).append({"folder": rel, "files": bad[:20] if bad else ignored})
+    return clean, blocking
+
+
+def orphan_remove(root, items):
+    """A futási termékek törlése, utána a mappa üres almappái alulról felfelé (és maga a mappa)."""
+    for item in items:
+        for f in item["files"]:
+            try:
+                (root / f).unlink()
+            except FileNotFoundError:
+                pass
+        for dirpath, _dirs, _files in os.walk(root / item["folder"], topdown=False):
+            try:
+                os.rmdir(dirpath)
+            except OSError:
+                pass
+    return [i["folder"] for i in items]
+
+
+def orphan_lines(clean, blocking, dry_run):
+    if dry_run:
+        return ([ui("co_orphan_dry_clean", folder=i["folder"], n=len(i["files"])) for i in clean]
+                + [ui("co_orphan_dry_block", folder=i["folder"], files=", ".join(f"`{f}`" for f in i["files"]))
+                   for i in blocking])
+    return [ui("co_orphan_cleaned", folder=i["folder"]) for i in clean]
+
+
+def orphan_cleanup(args, root, keep, data):
+    """Az ágváltás előtti takarítás: `None` (mehet a váltás; a sorok a `data`-ban és a visszatérésben), vagy
+    a kilépő kód (`--dry-run`: 0, megálló fájl: 1)."""
+    clean, blocking = orphan_scan(root, keep)
+    if args.dry_run:
+        data["orphans_to_clean"] = [i["folder"] for i in clean]
+        data["orphans_blocking"] = blocking
+        return orphan_lines(clean, blocking, True)
+    if blocking:
+        data["orphans_blocking"] = blocking
+        return fail(args, 1, "\n".join(ui("co_orphan_untracked", folder=i["folder"],
+                                            files=", ".join(f"`{f}`" for f in i["files"])) for i in blocking), data)
+    data["orphans_cleaned"] = orphan_remove(root, clean)
+    return orphan_lines(clean, [], False)
 
 
 # ── A roadmap: elkezdett és tervezett ciklusok, a szám 1:1 a ciklussal ───────────
@@ -595,16 +681,20 @@ def open_small_change(args, root, text, vcs):
         emit(args, data, [ui("co_small_change_resume", branch=branch)])
         return 0
     if args.dry_run:
-        emit(args, data, [ui("co_small_change_dry_run", branch=branch)])
+        emit(args, data, [ui("co_small_change_dry_run", branch=branch)] + orphan_cleanup(args, root, (), data))
         return 0
     if out(["rev-parse", "--verify", "--quiet", f"refs/heads/{branch}"], root):
         return fail(args, 1, ui("co_small_change_exists", branch=branch), data)
+    cleaned = orphan_cleanup(args, root, (), data)
+    if isinstance(cleaned, int):
+        return cleaned
     r = git(["switch", "-c", branch], root)
     if r is None or r.returncode != 0:
         err = ((r.stderr if r is not None else "") or "").strip()
-        return fail(args, 1, ui("co_switch_failed", branch=branch, error=err[-300:] or "git switch"), data)
+        return fail(args, 1, "\n".join(cleaned + [ui("co_switch_failed", branch=branch,
+                                                      error=err[-300:] or "git switch")]), data)
     data["created_branch"] = True
-    emit(args, data, [ui("co_small_change_created", branch=branch)])
+    emit(args, data, cleaned + [ui("co_small_change_created", branch=branch)])
     return 0
 
 
@@ -992,19 +1082,24 @@ def main():
         emit(args, data, warnings + [ui("co_resume", branch=branch, folder=f"specs/{folder}")])
         return 0
     if args.dry_run:
-        emit(args, data, warnings + [ui("co_dry_run", branch=branch, folder=f"specs/{folder}")] + rm_lines)
+        emit(args, data, warnings + [ui("co_dry_run", branch=branch, folder=f"specs/{folder}")] + rm_lines
+             + orphan_cleanup(args, root, (folder,), data))
         return 0
+    cleaned = orphan_cleanup(args, root, (folder,), data)
+    if isinstance(cleaned, int):
+        return cleaned
     exists = out(["rev-parse", "--verify", "--quiet", f"refs/heads/{branch}"], root)
     r = git(["switch", branch] if exists else ["switch", "-c", branch], root)
     if r is None or r.returncode != 0:
         err = ((r.stderr if r is not None else "") or "").strip()
-        return fail(args, 1, ui("co_switch_failed", branch=branch, error=err[-300:] or "git switch"), data)
+        return fail(args, 1, "\n".join(cleaned + [ui("co_switch_failed", branch=branch,
+                                                      error=err[-300:] or "git switch")]), data)
     data["created_branch"] = not exists
     data["resumed"] = bool(exists)
     (root / "specs" / folder).mkdir(parents=True, exist_ok=True)
     write_roadmap()
-    emit(args, data, warnings + [ui("co_created" if not exists else "co_switched",
-                                     branch=branch, folder=f"specs/{folder}")] + rm_lines)
+    emit(args, data, warnings + cleaned + [ui("co_created" if not exists else "co_switched",
+                                               branch=branch, folder=f"specs/{folder}")] + rm_lines)
     return 0
 
 
