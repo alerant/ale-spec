@@ -1,7 +1,8 @@
 # `list24.4` — A hiba bejárata a brainstormból és a quick-flow-ból is a `/as-report-bug`
 
-> **Állapot:** `Specifikáció alatt` (2026-10-27) — a brainstorm és a quick-flow a hibát a hibajavító útra vezeti, gépi őrrel
+> **Állapot:** `Végrehajtásra kész` (2026-10-27) — validálva (3 kör); a hiba bejárata a hibajavító útra, gépi őrrel; az árva ciklusmappa takarítása (#14)
 > **Branch:** `improve-list24.4`
+> **Forrás:** https://github.com/berkiadamalerant/ale-spec/issues/14
 >
 > **A cél** (a Felhasználó, 2026-10-27): *„az előző körben javítottuk a bugfix-et. Most egy új telepítéssel
 > is az antigravity ezt ajánlotta fel: `/as-quick-flow input: Java TMP SSE stream proxy reprodukálása gzip-elt
@@ -13,6 +14,10 @@
 > quick-flow azonban egy hibát ma is a közönséges quick-flow-ra visz, így a hibajavító út a projektben el sem
 > indul. A kör a `list24.3` hibajavító szálának folytatása, ezért alsorszám (a Felhasználó döntése, 2026-10-27).
 > Kiindulás: `main` `af4640e`.
+>
+> **Bővítés** (a Felhasználó, 2026-10-27): *„ezt is vedd figyelembe: …/issues/14”* — a #14 (`FLOWX-JAVA`,
+> `as-report-bug`, Ág 2): a felfüggesztett ciklus gitignore-olt fájljai (és így a mappája) a fő ágról nyitott
+> hibajavító ágon a lemezen maradtak. Ugyanaz a projekt, ugyanaz a hibajavító út: ebben a körben javítjuk.
 
 ## 1. A kör hatóköre
 
@@ -24,6 +29,9 @@
 - az `as-quick-flow` szövege: hibát hibajegy nélkül nem vesz át, a `/as-report-bug`-ra küld (`L24.4-D3`);
 - gépi őr a `cycle-open.py`-ban: új, nem hibajavító quick-flow ciklus nem nyílik, amíg egy aktív, nyitott
   ciklus áll (`L24.4-D4`), T0-esetekkel (`L24.4-D5`);
+- a #14: a `cycle-open.py --create` az ágváltás előtt eltakarítja a lemezen maradt, a kiinduló ág fájában
+  nem álló `specs/cycle-*` mappákból a keret gitignore-olt futási termékeit; minden más nem követett vagy
+  gitignore-olt fájlnál megáll (`L24.4-D7`), T0-esettel (`L24.4-D8`);
 - a dokumentáció mindkét nyelven (9. szakasz).
 
 **Nincs benne:**
@@ -33,7 +41,7 @@
 - az `01-add-cycles` `brainstorm: NN` átvétele: hibát a brainstorm ezután nem az `01`-re ad (`L24.4-D1`),
   a teljes flow pedig a `PW1` kapuját a `06` előtt magától tartja;
 - az `as-small-change` (a ciklus ágán már ma a `/as-report-bug`-ra küld: `lang/{hu,en}/small-change.md:16`);
-- a projekt SSE-hibájának javítása — az a projekt dolga, a kör után a `/as-report-bug brainstorm: 08`-cal.
+- a projekt SSE-hibájának javítása — az a projekt dolga (a `cycle-12.1_bugfix_quick-flow_…` már fut).
 
 ## 2. A mért állapot (2026-10-27, `main` `af4640e`)
 
@@ -41,8 +49,13 @@
 
 - `alespec-install.json`: `platform: antigravity`, `commit: af4640e…`, `version: v3.1.0-1-gaf4640e`,
   `dirty: false` — a jelentés verziója azonos a mai `main`-nel, a leírt viselkedés ma is áll.
-- `cycle-open.py --list-open --json`: **egy aktív nyitott ciklus**, `feature/cycle-13-central-redis-web-gui`
+- **A jelentés idején** (a 14:19-es munkamenet és a kézi `/as-report-bug` előtt):
+  `cycle-open.py --list-open --json`: **egy aktív nyitott ciklus**, `feature/cycle-13-central-redis-web-gui`
   (`specs/cycle-13-central-redis-web-gui`, `suspended: false`, `bugfix: false`); a mostani ág is ez.
+- **Ma** (`--list-open`, a validáláskor újramérve): a `feature/cycle-12.1_bugfix_quick-flow_sse-stream-gzip-timeout`
+  aktív (`bugfix: true`), ez a mostani ág, a quick-flow-ja elindult (a `spec-plan.md` a mappában); a cycle-13
+  felfüggesztett; az árva `specs/cycle-13-…` mappát az ágens törölte. Ebből látszik, hogy a gépi őrnek a
+  hibajavító quick-flow saját ágán **nem** szabad megállnia (`L24.4-D4`).
 - `cycle-status.py specs/cycle-13-central-redis-web-gui`: teljes flow, a `07` (validálás) **kész** — a ciklus a
   `06`–`09` sávban áll, vagyis foglalja az egyszálú implementációs sávot (`PW1`,
   `shared-{hu,en}/parallel-cycles.md`).
@@ -52,8 +65,10 @@
 - A hiba **egy meglévő funkció hibája**: a `cycle-09-sse-streaming-proxy` vezette be, és a
   `cycle-12_quick-flow_bugfix-for-05_media-routing-and-sse-leak` már javított rajta. A brainstorm-07
   (`.as-brainstorm/brainstorm-07-sse-not-starting-dsp01.md`, *6. Javasolt ciklus-vágás*: „Egy ciklus
-  (quick-flow)”) és a brainstorm-08 (*6.*: „Egyetlen fókuszált ciklus (quick-flow)”, a záró ajánlás
-  `/as-quick-flow input: …`) is a quick-flow-ra adta át — **kétszer egymás után**.
+  (quick-flow)”) és a brainstorm-08 (*6.* a lezáráskor: „Egyetlen fókuszált ciklus (quick-flow)”, a záró
+  ajánlás `/as-quick-flow input: …`; a 14:19-es munkamenet után a címe „Javasolt ciklus-vágás és kapcsolat a
+  futó cikluskal”, a szövege „Tervezett SSE javítás (önálló quick-flow)”) is a quick-flow-ra adta át —
+  **kétszer egymás után**.
 
 **A keret:**
 
@@ -62,7 +77,7 @@
     megnevezve;
   - `:40` és `:197` — kódkérésnél és implementációs kérésnél csak `/as-quick-flow` / `/as-add-cycles`
     (`:40`-ben az `/as-small-change`);
-  - `:174–183` — a lezáró tábla sorai: `/as-add-cycles`, `/as-quick-flow input:`, `/as-small-change`,
+  - `:176–183` — a lezáró tábla sorai (a `:174` az „Átadás” bekezdése): `/as-add-cycles`, `/as-quick-flow input:`, `/as-small-change`,
     `/as-project-setup`, „nem csináljuk”. **A `/as-report-bug` nincs a táblában**, és a skill szövegében sem
     szerepel (`grep -c report-bug prompts/skills-{hu,en}/brainstorm.md` → `0`, `0`);
   - `:185` — a doksi-link sor: négy horgony, `as-report-bug` nélkül;
@@ -95,14 +110,43 @@
     kölcsönösen kizáró), ma a `--next` nem olvassa;
   - `:263–300` `list_open()` — a nyitott ciklusok (`suspended`, `bugfix`) mellékhatás nélkül; No-VCS-ben üres
     lista;
-  - `:846–` a `--create` útja: `existing` (meglévő mappa) → folytatás; `--before` csak `--bugfix`-szel
-    (`:857`); **nyitott ciklusra nincs ellenőrzés**;
+  - `:845–` a `--create` útja (`:845` a small-change elágazás, `:848` a név): `existing` (meglévő mappa,
+    `:857`) → folytatás; `--before` csak `--bugfix`-szel (`:855–856`); **nyitott ciklusra nincs ellenőrzés**;
   - a hibaüzenetek a `prompts/lang/status-keys.json` `ui` részében (`co_before_bugfix`: hu `:2942`,
     en `:5887`).
-- `tests/lib/t0scripts.py` — a `cycle-open/*` esetek (`:6459–6464`, `:6555–6563`, köztük a
-  `bugfix-before-running` és a `list-open`); nyitott ciklus melletti quick-flow nyitásra nincs eset.
+- `tests/lib/t0scripts.py` — a `cycle-open/*` esetek (`:6459–6464`, `:6517`, `:6555–6571`, `:6587`, `:6594–6597`, köztük a
+  `bugfix-before-running`, a `bugfix-quick-flow-name` és a `list-open`); nyitott ciklus melletti quick-flow nyitásra nincs eset.
 - `prompts/skills-hu/help.md:30` — *„egy hiba a projektben → `/as-report-bug`”*: a súgó már jól irányít; a
   brainstorm és a quick-flow nem.
+- **Az Antigravity munkamenete** (`~/.gemini/antigravity-cli`, a brainstorm-08 beszélgetése, 2026-10-27
+  14:19): a Felhasználó jelzésére (*„van egy jelenleg futó ciklus, ezt meg kellett volna találjad és
+  megkérdezni, hogy hogyan tovább”*) az ágens megtalálta a cycle-13-at, és két utat ajánlott: a cycle-13
+  lezárása, utána quick-flow; vagy a cycle-13 felfüggesztése és egy „hotfix” a masterről. A `/as-report-bug`
+  ekkor sem került szóba — a második út az ő dolga lett volna, a keret kapui nélkül, kézzel leírva.
+
+**A #14 (mérve a projektben, 2026-10-27, csak olvasva):**
+
+- A Felhasználó ezután kézzel indította a `/as-report-bug`-ot: az Ág 2 **szabályosan lefutott** — a
+  `feature/cycle-13-central-redis-web-gui` ágon a `suspended.md` (*„2026-10-27 14:54 … `07-validate` után”*),
+  az új ág `feature/cycle-12.1_bugfix_quick-flow_sse-stream-gzip-timeout`, a commit `a4cd21a cycle-12.1:
+  report-bug`. A `list24.3` sorszáma, neve és felfüggesztése tehát működik.
+- A hiba: a `git switch <fő ág>` a felfüggesztett ciklus mappájából a gitignore-olt fájlokat a lemezen hagyta,
+  így a `specs/cycle-13-…/` az új ágon is ott állt (az issue 2. szakasz 3. és 6. lépése). A projekt
+  `.gitignore`-ja: `coverage/` (`:20`), `allure-results/` (`:8`); a ciklusmappák gitignore-olt tartalma
+  (`git status --short --ignored specs`): `analyze/slices/` (a `05` kapujának szeletei, maguk rejtik magukat:
+  `05-analyze.md:93`), `test-report/*/coverage/`, `test-report/*/e2e/allure-results/` — **mind újra
+  előállítható** futási termék. Az ágens az árva mappát kézzel törölte (az issue 2. szakasz 7. lépése).
+- `prompts/scripts/phase-commit.py:374` `foreign_specs()` — a `specs/` alatti idegen, nem követett utakat a
+  `git status --porcelain --untracked-files=all` alapján fogja meg; a gitignore-olt fájlokat ez **nem látja**,
+  ezért a `report-bug-new` commitja nem állt meg.
+- `prompts/scripts/cycle-open.py` — a `--create` ága a `:962` sorban vált ágat (`git switch [-c] <ág>`), a
+  `--dry-run` előtte tér vissza (`:958`); a `small-change` útja a `:574`-ben vált, a `--dry-run`-ja a
+  `:569`-ben; árva mappára egyik sem néz. A számoláshoz a `scan()` (`:176`) a lemez
+  `specs/` mappáit is olvassa — egy árva mappa számot nem tol el (a ciklus amúgy is elkezdett), de a lemez
+  állapota hamis.
+- **A visszaút** (következtetés a menetből): a hibajavító ciklus beolvadása után a felfüggesztett ágon az
+  `/as-synchronize-cycle` behozza a fő ágat, így a hibajavító ciklus mappája ott követetté válik — az
+  ellenkező irányú maradvány magától rendeződik.
 
 ## 3. Döntések
 
@@ -110,7 +154,7 @@
   Q2). **Hiba** az a téma, ahol egy meglévő — egy lezárt vagy a futó ciklusban elkészült — viselkedés eltér a
   várttól (a spec, a doksi, a Node-referencia, a felhasználó elvárása szerint), és a cél ennek a helyreállítása,
   nem egy új képesség. Ilyenkor:
-  - a lezáró tábla (`:174–183`) új sora, a quick-flow sora **elé**: *„egy meglévő viselkedés hibája (egy
+  - a lezáró tábla (`:176–183`) új sora, a quick-flow sora **elé**: *„egy meglévő viselkedés hibája (egy
     lezárt vagy a futó ciklus funkciója nem úgy működik, ahogy kellene) → `/as-report-bug brainstorm: NN` —
     a hibajavító út: a hibajegy, a futó ciklushoz igazított hely (a futó ciklus része, vagy egy elé szúrt
     `bugfix` ciklus), és azon belül a quick-flow vagy a teljes flow ajánlása”*; a quick-flow sora
@@ -135,15 +179,16 @@
   beágyazott `shared/untrusted-input.md`). A `brainstorm: NN` mellé a `found-in:` továbbra is megadható. Az
   ítélet (`as-researcher`) és az irányítás (3. szakasz) változatlan: a brainstorm tényei a researcher
   bemenetét adják, a kérdést nem pótolják. A `prompts/lang/{hu,en}/argument-hints.json` `as-report-bug`
-  sora: `"<a hiba leírása, log, Jira-jegy> [found-in: <kiadás>] | brainstorm: NN"` (en: `"<the description of
-  the bug, a log, a Jira ticket> [found-in: <release>] | brainstorm: NN"`). A leírás (`descriptions.json`)
+  sora: `"<a hiba leírása, log, Jira-jegy> [found-in: <kiadás>] | brainstorm: NN"` (en, a mai szöveghez
+  fűzve: `"<the bug: description, log, Jira ticket> [found-in: <release>] | brainstorm: NN"`). A leírás (`descriptions.json`)
   nem változik.
 - **L24.4-D3 — A quick-flow hibát hibajegy nélkül nem vesz át** (mérés: `quick-flow.md:28`, `:46`, `:48`;
   4 nettó sor fér). Nettó új sor nélkül, meglévő mondatok bővítésével:
-  - `:28` *„kisebb hibajavítás”* → *„kisebb hibajavítás egy hibajegyből (`/as-report-bug` után)”*;
+  - `:28` *„kisebb hibajavítás”* → *„kisebb hibajavítás egy hibajegyből (`/as-report-bug` után) vagy egy validálás hibaleírásából”*;
   - `:46` a hívás-alakok végén egy mondat: *„**Hiba hibajegy nélkül** (egy meglévő viselkedés hibája,
-    `bug-report.md` nélkül): nem itt kezdődik — állj meg, és a `/as-report-bug`-ot ajánld (brainstormból:
-    `/as-report-bug brainstorm: NN`); ez adja a helyét és a nevét (`bugfix`), és a futó ciklust felfüggeszti.”*;
+    `bug-report.md` és a ciklus saját `failed-validation-NN.md` hibaleírása nélkül): nem itt kezdődik — állj meg, és a `/as-report-bug`-ot ajánld (brainstormból:
+    `/as-report-bug brainstorm: NN`); ez adja a helyét — a futó ciklus része, vagy egy elé szúrt `bugfix`
+    ciklus, a futó felfüggesztésével — és a nevét.”*;
   - `:48` (QF16) végén: *„Ha a munkafájl egy hibát ír le (a `<sec:bs_cycle_split>` a `/as-report-bug`-ot
     nevezi), ugyanígy: állj meg.”*;
   - a build után a telepített `as-quick-flow` ≤ 445 sor mindkét nyelven (7/q).
@@ -152,12 +197,16 @@
   - **mikor:** `--create <név> --flow quick-flow` **új** névvel (nem `existing`), `--bugfix` **nélkül**, VCS-sel;
     és `--next --flow quick-flow`;
   - **mit néz:** a `list_open()` (`:263`) listájában van-e **aktív** (`suspended: false`) nyitott ciklus —
-    hibajavító is (`bugfix: true`; hibánál a futó hibajavító ciklus része lesz, `report-bug.md` 1. szakasz);
+    hibajavító is (`bugfix: true`; hibánál a futó hibajavító ciklus része lesz, `report-bug.md` 1. szakasz) —,
+    **kivéve azt a nyitott ciklust, amelynek ága a `HEAD`, és a mappája quick-flow ciklus** (a neve
+    `quick-flow` tagos, a `bugfix_quick-flow` is): az a saját ciklus folytatása, nem új nyitás (a
+    `/as-report-bug` után indított hibajavító quick-flow, egy megszakadt quick-flow `resume`-ja). Egy teljes
+    flow-s ciklus ágán (a projekt cycle-13-ja) az őr továbbra is megáll;
   - **mit tesz:** `exit 2`, új `ui` kulccsal (`co_qf_running_cycle`, hu és en a `status-keys.json`-ban):
     *„MEGÁLL: a `<folder>` ciklus nyitott és aktív (`<branch>`) — egyszerre egy ciklus implementál, a quick-flow
     pedig egy menetben implementál. Ha a feladat egy meglévő viselkedés hibája: `/as-report-bug` (brainstormból
-    `/as-report-bug brainstorm: NN`) — a futó ciklus elé szúrt `bugfix` ciklust nyit, a futót felfüggeszti.
-    Ha új feladat: előbb zárd le a futó ciklust (`/as-cycle-status <folder>`), utána indítsd a quick-flow-t.”*
+    `/as-report-bug brainstorm: NN`) — a hibát a futó ciklusba veszi fel, vagy egy elé szúrt `bugfix` ciklust
+    nyit, és a futót felfüggeszti. Ha új feladat: előbb zárd le a futó ciklust (`/as-cycle-status <folder>`), utána indítsd a quick-flow-t.”*
     A `--json` kimenetben `"blocked_by": [{branch, folder, id}]`. Több aktív ciklusnál mind felsorolva;
   - **amit nem érint:** a `--bugfix` nyitást (a `/as-report-bug` Ág 2), a meglévő mappa folytatását
     (`existing`), a `--flow` nélküli `--create`-et (`01`, párhuzamos tervezési ablak), a
@@ -178,9 +227,72 @@
   4. csak felfüggesztett nyitott ciklus mellett (`suspended.md` az ágon) → `--create … --flow quick-flow`
      `exit 0`;
   5. meglévő quick-flow mappa folytatása aktív ciklus mellett → `exit 0`;
-  6. `--create uj` (`--flow` nélkül) aktív ciklus mellett → `exit 0` (a tervezési ablak).
-  Az eset a régi scripttel (`--old` nélkül, a javítás előtti `cycle-open.py`-jal) az 1. és a 2. pontban piros.
+  6. `--create uj` (`--flow` nélkül) aktív ciklus mellett → `exit 0` (a tervezési ablak);
+  7. egy aktív `cycle-12.1_bugfix_quick-flow_x` ágán állva `--next --flow quick-flow` → `exit 0`; ha ugyanott
+     egy másik aktív, teljes flow-s ciklus-ág is áll → `exit 2`, a `blocked_by`-ban csak az.
+  **A piros futás módja:** a P1-ben a T0-eset kerül be először, a script változása nélkül —
+  `python3 tests/run-framework-test.py --type auto --level 0` → az új eset 1. és 2. pontja piros (a Naplóba);
+  utána a script, és ugyanez zöld.
 - **L24.4-D6 — A dokumentáció** a 9. szakasz szerint, a hozzá tartozó csomag commitjában, mindkét nyelven.
+- **L24.4-D7 — Az árva ciklusmappa gépi takarítása** (#14; Q4: (a), a törlés köre Q5: (b)). A
+  `cycle-open.py --create` (minden út: `--bugfix`, `--flow quick-flow`, `--flow` nélkül, `small-change`),
+  VCS-sel, a kiinduló `HEAD`-en, **csak ott, ahol ág vált** — a két folytatás-ág, ahol a `HEAD` már a cél-ág (a `--create` `:951–957`, a
+  small-change `:564–568`), nem takarít és nem áll meg miatta; a meglévő ágra **váltás** (`:962`, a `--json`
+  `resumed: true`-ja ellenére, `:967`) ágváltás, ott takarít. **A helye:** minden megálló ellenőrzés **után** (a
+  quick-flow-őr, a név, a sablon, a `check-ref-format`; a small-change útján a `co_small_change_exists` is,
+  `:572–573`), közvetlenül az ágváltás előtt (`:962`, `:574`). A `--dry-run` (`:958`, `:569`) nem töröl: a
+  két mérés eredményét kiírja, és a `--json` kimenetben `"orphans_to_clean"` / `"orphans_blocking"` néven adja
+  vissza (az `exit 1`-es esetet is, kilépés nélkül). Megálló **ellenőrzés** nem töröl. Ha a takarítás után a
+  `git switch` hibázik (`co_switch_failed`, `exit 1`), a törlés megmarad — csak újra előállítható futási
+  termék veszett el, a kimenet ezt az `orphans_cleaned`-del együtt kiírja.
+  - **mit keres:** a lemezen álló `specs/cycle-*` mappákat, amelyek a `HEAD` fájában nincsenek
+    (`git ls-tree -d --name-only HEAD specs/`), és nem a most nyitott vagy folytatott ciklus mappái;
+  - **mit töröl — csak a keret futási termékeit** (Q5 (b)): a mappában nincs követett és nincs nem követett,
+    nem gitignore-olt fájl (`git status --porcelain --untracked-files=all -- <mappa>` üres), és **fájlonként
+    mérve** minden gitignore-olt fájl (`git ls-files -o -i --exclude-standard -- <mappa>`) a két mappa, a
+    `<mappa>/test-report/` (riportok, `coverage/`, `allure-results/` …) vagy a `<mappa>/analyze/slices/` alatt
+    áll, **vagy** a neve egy rögzített rendszer-metaadat név (`.DS_Store`, `Thumbs.db`, `desktop.ini` — a mappában
+    bárhol; Q6 (b): ezeket az operációs rendszer írja, felhasználói adat nincs bennük). (A `git clean -ndX -- <mappa>` erre nem jó: egy csak gitignore-olt tartalmú mappára egyetlen sort ír,
+    magát a mappát — mérve scratch-tárolóban, 2026-10-27.) Ekkor ezek a fájlok törlődnek, utána a mappa üres
+    almappái alulról felfelé (így az `analyze/` és maga a ciklusmappa is). A kimenet egy sorban kiírja (új `ui` kulcs, `co_orphan_cleaned`, hu és en): *„eltakarítva:
+    `<mappa>` — egy másik ág ciklusa; a lemezen csak a keret gitignore-olt futási termékei maradtak
+    (`test-report/`, `analyze/slices/`), a követett tartalma a saját ágán megvan”*; a `--json` kimenetben
+    `"orphans_cleaned": [<mappa>, …]`;
+  - **minden más esetben** — nem gitignore-olt, nem követett fájl, vagy a két mappán kívüli gitignore-olt fájl
+    (például egy `*.local.md` jegyzet, egy `.env`) — → `exit 1`, **semmi nem törlődik** (új `ui` kulcs,
+    `co_orphan_untracked`): a mappa és a fájlok listája (legfeljebb 20), a javaslat: commitold a saját ágára,
+    helyezd át vagy töröld, majd hívd újra; a `--json` kimenetben ugyanaz az `"orphans_blocking": [{folder,
+    files}]`, mint a `--dry-run`-nál;
+  - **No-VCS**: kimarad (nincs ág, nincs ágváltás);
+  - **a skill:** a `report-bug.md` 5. szakaszának 5. pontja egy félmondattal: *„a script a lemezen maradt árva
+    ciklusmappát (egy másik ág ciklusának gitignore-olt futási termékei) eltakarítja, és kiírja; ha más fájl
+    is van benne, megáll — a kimenet teendőjét a felhasználóval hajtsd végre”* — a skill nem töröl
+    kézzel (`rm -rf` nincs, az issue 5. szakaszának 1. javaslata így nem kell);
+  - **a `phase-commit.py`** (az issue „alacsony” sora) nem változik: az árva mappát a `--create` már az ág
+    nyitása előtt eltünteti.
+- **L24.4-D8 — T0-eset a takarításhoz** (`cycle-open/orphan-cycle-folder`): eldobható git-tároló, `.gitignore`
+  `coverage/`-zal; egy ciklus-ágon commitolt `specs/cycle-05-x/`, egy gitignore-olt
+  `specs/cycle-05-x/test-report/coverage/index.html` és — mint egy valódi projektben — egy magát rejtő
+  `specs/cycle-05-x/analyze/slices/` (saját `.gitignore`-ja `*`, benne egy `s1.md`); vissza a fő ágra:
+  1. `--create uj --bugfix` → `exit 0`, a `specs/cycle-05-x/` a lemezről **teljesen** eltűnt (üres `analyze/`
+     sem maradt), a kimenetben a
+     `co_orphan_cleaned` sor, a `--json`-ban az `orphans_cleaned`; a cycle-05 ágán a commitolt tartalom
+     változatlan (`git ls-tree`);
+  2. ugyanez egy nem gitignore-olt, nem követett `specs/cycle-05-x/jegyzet.md`-vel → `exit 1`, semmi nem
+     törlődött, a kimenetben a fájl;
+  3. ugyanez egy gitignore-olt, de a két mappán kívüli fájllal (`.gitignore`: `*.local.md`,
+     `specs/cycle-05-x/jegyzet.local.md`) → `exit 1`, semmi nem törlődött, a kimenetben a fájl;
+  4. `--dry-run --json` → `exit 0`, a mappa megmaradt, az `orphans_to_clean`-ben a mappa; a 2. pont
+     helyzetében `--dry-run --json` → `exit 0`, az `orphans_blocking`-ban a fájl;
+  5. a folytatott ciklus saját mappáját (`existing`) nem bántja; a saját ágán állva (`resumed`) az árva mappa
+     mellett sem takarít, és nem áll meg;
+  6. aktív nyitott ciklus mellett `--create uj --flow quick-flow` → `exit 2` (az őr), az árva mappa megmaradt;
+  8. a ciklusmappa gyökerében és az `analyze/`-ban egy-egy `.DS_Store` (a tároló `.gitignore`-ja vagy a
+     `core.excludesFile` ignorálja) → `--create uj --bugfix` `exit 0`, a mappa teljesen eltűnt;
+  7. small-change út: `--create x --flow small-change` egy már létező ágnévvel (`co_small_change_exists`,
+     `exit 1`) → az árva mappa megmaradt; új ágnévvel → eltakarítva.
+  **A piros futás módja:** mint a `D5`-nél — a P6-ban a T0-eset kerül be először, a script változása nélkül,
+  `--type auto --level 0` → az 1. pont piros (a Naplóba); utána a script, és zöld.
 
 ## 4. Kérdések
 
@@ -189,44 +301,61 @@
 | ~~`Q1` — a kör sorszáma~~ | `list24.4` (a `list24.3` hibajavító szálának folytatása) · `list25` | **lezárva (2026-10-27): `list24.4`** (a fejléc) |
 | ~~`Q2` — a brainstorm átadása a `/as-report-bug`-nak~~ | (a) új bemenet, `brainstorm: NN` · (b) egy mondat, újragyűjtés | **lezárva (2026-10-27): (a)** (`L24.4-D1`, `D2`) |
 | ~~`Q3` — gépi őr a szöveges szabály mellé~~ | (a) a `cycle-open.py` minden aktív nyitott ciklusnál megáll (quick-flow, nem hibajavító nyitás) · (b) csak `06`–`09` fázisnál · (c) nincs gépi őr | **lezárva (2026-10-27): (a)** (`L24.4-D4`, `D5`) |
+| ~~`Q4` — a #14 árva ciklusmappája~~ | (a) a `cycle-open.py --create` gépileg takarít (csak gitignore-olt tartalom, `git clean -fdX`), más nem követett fájlnál megáll · (b) csak megáll és listáz · (c) `rm -rf` a `report-bug.md` szövegében | **lezárva (2026-10-27): (a)** (`L24.4-D7`, `D8`) |
+| ~~`Q5` — (validálási lelet #4) mit töröl a takarítás~~ | (a) minden gitignore-olt fájlt (`git clean -fdX`), pontos üzenettel · (b) csak a keret futási termékeit (`test-report/`, `analyze/slices/`), más gitignore-olt fájlnál `exit 1` · (c) mint (a), a törölt fájlok listájával | **lezárva (2026-10-27): (b)** (`L24.4-D7`, `D8` 3. pont) |
+| ~~`Q6` — (validálási lelet, 3. kör #3) rendszer-metaadat fájl az árva mappában~~ | (a) marad a megállás · (b) `.DS_Store`, `Thumbs.db`, `desktop.ini` törölhető, új `D8`-pont · (c) megállás jobb üzenettel | **lezárva (2026-10-27): (b)** (`L24.4-D7`, `D8` 8. pont) |
 
 ## 5. Végrehajtási csomagok
 
 - **P1** — a gépi őr (`L24.4-D4`, `D5`): `prompts/scripts/cycle-open.py` (a `--next` és a `--create` ága, a
   `co_qf_running_cycle` kulcs, a `--json` `blocked_by` mezője), `prompts/lang/status-keys.json` (hu, en), a
+  `prompts/shared-{hu,en}/parallel-cycles.md` `PW1`-ének egy mondata (*„A quick-flow egy menetben implementál,
+  ezért aktív nyitott ciklus mellett nem nyílik — a `cycle-open.py` méri; kivétel a hibajavító nyitás és a
+  saját quick-flow ciklus folytatása.”*), a
   `cycle-open/qf-running-cycle` T0-eset; a 9. szakasz P1-es sorai.
 - **P2** — a `/as-report-bug` `brainstorm: NN` bemenete (`L24.4-D2`): `prompts/skills-{hu,en}/report-bug.md`,
   `prompts/lang/{hu,en}/argument-hints.json`; a 9. szakasz P2-es sorai.
 - **P3** — a brainstorm átadása (`L24.4-D1`): `prompts/skills-{hu,en}/brainstorm.md`; a 9. szakasz P3-as sorai.
 - **P4** — a quick-flow (`L24.4-D3`, és a `D4` skill-sora): `prompts/skills-{hu,en}/quick-flow.md`; a
   méret-próba (≤ 445); a 9. szakasz P4-es sorai.
-- **P5** — a meta-prompt (`improvements/meta-improve-prompts.md`, „A promptok aktuális állapota” — a kör
-  összefoglalója) és a záró próbák (6. szakasz), a keret-teszt a kör tervével.
+- **P6** — a #14 (`L24.4-D7`, `D8`): `prompts/scripts/cycle-open.py` (a takarítás az `exit 2`-es
+  ellenőrzések után, a `--dry-run` és a két ágváltás előtt), `prompts/lang/status-keys.json` (`co_orphan_cleaned`, `co_orphan_untracked`, hu, en), a
+  `report-bug.md` félmondata (hu, en), a `cycle-open/orphan-cycle-folder` T0-eset; a 9. szakasz P6-os sorai.
+- **P5** — a meta-prompt (`improvements/meta-improve-prompts.md`: a skill-lista, a prompt-tábla, a
+  script-tábla sorai és „A promptok aktuális állapota” — a 9. szakasz szerint) és a záró próbák (6. szakasz),
+  a keret-teszt a kör tervével.
 
 ## 6. Elfogadási próbák
 
 - **E1** — `grep -c 'report-bug' prompts/skills-{hu,en}/brainstorm.md` mindkettő ≥ 4 (a tábla, a `:22`, a
   doksi-link, az összefoglaló); a lezáró táblában a `/as-report-bug brainstorm: NN` sor a quick-flow sora előtt.
-- **E2** — `grep -n 'brainstorm: NN' prompts/skills-{hu,en}/report-bug.md prompts/lang/{hu,en}/argument-hints.json`
-  mind a négy fájlban talál; a `report-bug.md`-ben a rejected-megállás és a „tartalom, nem link” szabály áll.
+- **E2** — `grep -n 'brainstorm: NN' prompts/skills-{hu,en}/report-bug.md` mindkettő talál, és
+  `grep -n '"as-report-bug".*brainstorm: NN' prompts/lang/{hu,en}/argument-hints.json` mindkettő talál; a `report-bug.md`-ben a rejected-megállás és a „tartalom, nem link” szabály áll.
 - **E3** — a `quick-flow.md`-ben a `:28`, a hívás-alakok és a QF16 bővítése mindkét nyelven; a telepített
   `as-quick-flow` ≤ 445 sor (`hu`, `en`; a `framework-development.md` 1. táblája szerinti scratch-telepítés).
 - **E4** — a projekt helyzetének visszajátszása: egy eldobható git-tárolóban egy aktív, nyitott
   `feature/cycle-13-…` ág mellett `cycle-open.py --next --flow quick-flow --json` és `--create sse-fix --flow
   quick-flow` → `exit 2`, a kimenetben a `cycle-13` ág és a `/as-report-bug`; `--create sse-fix --bugfix
-  --before 13 --flow quick-flow` → `cycle-12.1_bugfix_quick-flow_sse-fix` (ha a 12 elkezdett). A T0-eset ezt
-  fedi (`L24.4-D5`).
-- **E5** — a T0-eset a javítás előtti `cycle-open.py`-jal piros (az 1. és 2. pont), utána zöld.
+  --before 13 --flow quick-flow` → `cycle-12.1_bugfix_quick-flow_sse-fix` (ha a 12 elkezdett); a hibajavító
+  quick-flow ciklus saját ágán az őr nem áll meg. A T0-eset ezt fedi (`L24.4-D5`).
+- **E5** — a T0-eset a javítás előtti `cycle-open.py`-jal piros (az 1. és 2. pont), utána zöld (a módja: `D5`).
 - **E6** — a kötelező ellenőrzések zöldek: `lang-parity-check.py` (default + `--strict`),
-  `docs-tree-check.py`, `product-text-check.py --check` (belső hivatkozás nélkül — a `PW1` a termékben
-  definiált), `improvement-status.py --check`.
+  `docs-tree-check.py` (a `DG12` miatt a `docs/`-ban szabály-azonosító nem áll: `grep -rn PW1 docs/` üres),
+  `product-text-check.py --check`, `improvement-status.py --check`.
 - **E7** — a 9. szakasz minden sora átvezetve; söprés: `grep -rn -E 'hibakeresésre \(→ a normál flow\)|writing
   code or debugging \(→ the normal flow\)' prompts/ docs/` üres.
+- **E8** — a #14 visszajátszása (a T0-eset, `L24.4-D8`): a fő ágra visszaváltva, egy csak a keret
+  gitignore-olt futási termékeit tartalmazó árva `specs/cycle-*` mappa mellett a `--create … --bugfix` után a
+  mappa nincs a lemezen, a saját ágán a követett tartalma változatlan; nem gitignore-olt, nem követett fájlnál
+  és a két mappán kívüli gitignore-olt fájlnál `exit 1`, és semmi nem törlődik; `--dry-run` mellett a mappa
+  megmarad, a `--json` megnevezi; `grep -c -E 'árva ciklusmappa|orphan cycle folder'
+  prompts/skills-{hu,en}/report-bug.md` mindkettő ≥ 1 (ma `0`, `0`). A javítás előtti scripttel az 1. pont piros (a módja: `D8`).
 
 ### 6.1 Tesztelés
 
-A kör egy script-ágat (`cycle-open.py` őr) és négy skill szövegét változtatja. A script-ágat a T0
-(`T0/scripts/cycle-open/qf-running-cycle`) méri, a telepítést minden platformon és nyelvpáron a T0 és a
+A kör két script-ágat (a `cycle-open.py` quick-flow-őre és az árva mappa takarítása) és négy skill szövegét
+változtatja. A script-ágakat a T0 (`T0/scripts/cycle-open/qf-running-cycle`,
+`T0/scripts/cycle-open/orphan-cycle-folder`) méri, a telepítést minden platformon és nyelvpáron a T0 és a
 T1/T1′; a skillek szövegének változása a referencia-jegyzékben (`tests/golden/manifest.txt`) jelenik meg —
 a végrehajtás az `--accept`-tel írja újra, a Napló megnevezi az okát. A brainstorm → report-bug átadás modell-
 viselkedés; a végigfutás ezt az ágat ma nem fut (a `tests/lib/e2e.py`-ban nincs `brainstorm` és `report-bug`
@@ -256,15 +385,21 @@ Keret-teszt — típus: auto; terv: improvements/improvement-cycles/improve-list
 | dátum | esemény |
 |---|---|
 | 2026-10-27 | felvétel: a projekt (`flowx-token-exchange-java`, Antigravity, `af4640e`) brainstorm-07 és -08 munkafájlja egy meglévő funkció (SSE proxy, `cycle-09`, `cycle-12`) hibáját a quick-flow-ra adta át, futó `cycle-13` (`07` kész) mellett; mérve a brainstorm, a report-bug, a quick-flow és a `cycle-open.py`; Q1–Q3 lezárva (`list24.4`, (a), (a)) |
+| 2026-10-27 | bővítés a #14-gyel (a Felhasználó kérése): a projektben mérve — a kézi `/as-report-bug` Ág 2-je szabályosan nyitotta a `cycle-12.1_bugfix_quick-flow_…`-t, de a felfüggesztett cycle-13 mappája a gitignore-olt futási termékeivel a lemezen maradt; az Antigravity munkamenete (14:19) a futó ciklusra figyelmeztetve sem a `/as-report-bug`-ot ajánlotta; Q4 lezárva ((a), `L24.4-D7`, `D8`); `Forrás:` sor a fejlécben |
+| 2026-10-27 | validálás (`improvement-validator`, 1. kör): 16 lelet — 15 javítható, átvezetve (a legsúlyosabb: az őr a hibajavító quick-flow saját ágán is megállt volna — a saját quick-flow ciklus kivétel, `D4`, `D5` 7. pont; a takarítás helye, az üzenetek pontossága, az E2/E8 próbák, a Dokumentáció szakasz hét új sora, a sorszámok, a projekt mai állapota); 1 döntés → `Q5` (b): csak a keret futási termékei törlődnek (`D7`, `D8` 3. pont) |
+| 2026-10-27 | validálás, 2. kör: 8 lelet, mind javítható, átvezetve — a `D7` mérése fájlonként (`git ls-files -o -i --exclude-standard`; a `git clean -ndX` egy csak gitignore-olt mappára magát a mappát adja, scratch-tárolóban mérve), az üres almappák alulról felfelé törlődnek, a takarítás a megálló ellenőrzések után, közvetlenül az ágváltás előtt, a folytatás ágán nem; `--dry-run` `--json` kulcsai; a `D8` tárolójában `analyze/slices/`, két új pont; az `E8` grep-je; a 9. szakasz két új oldala (`skills-and-agents.md:25`, `platform-integration.md:41`), két csomag-javítás, sorszámok; „alfa” → „mappa” |
+| 2026-10-27 | validálás, 3. kör (az utolsó engedett): 5 lelet — 4 javítható, átvezetve (a quick-flow bemenete a validálás hibaleírása is; a `D7` folytatás-ágai, a váltás hibája, az éles `--json` kulcs; a 9. szakasz kimondott nem érintett találatai; a `PW1` közös leírása, P1); 1 döntés → `Q6` (b): a rendszer-metaadat fájlok (`.DS_Store`, `Thumbs.db`, `desktop.ini`) törölhetők (`D7`, `D8` 8. pont). Validálva, `Végrehajtásra kész` |
 
 ## 8. Végrehajtási utasítás
 
-1. `can-implement` kapu; a `-tasks.md` C. szakasza szerinti sorrend: **P1 → P2 → P3 → P4 → P5** (a script
-   előbb, hogy a skillek szövege a kész üzenetre hivatkozzon).
+1. `can-implement` kapu; a `-tasks.md` C. szakasza szerinti sorrend: **P1 → P6 → P2 → P3 → P4 → P5** (a
+   scriptek előbb, hogy a skillek szövege a kész üzenetre hivatkozzon; a P1 és a P6 ugyanazt a `--create`-et
+   bővíti, egymás után).
 2. Csomagonként egy commit (`feat: improve-list24.4 Pk — <félmondat>`), benne a 9. szakasz csomaghoz tartozó
    doksi-sorai, mindkét nyelven; commit előtt a kötelező ellenőrzések (`framework-development.md` 1.) és a
    csomag tokenmentes T0-szintje (`--type auto --level 0`).
-3. P1-ben a T0-eset az őr kódjával együtt; az E5-öt a javítás előtti scripttel is lefuttatod (a Naplóba).
+3. P1-ben és P6-ban a T0-eset kerül be először, a script változása nélkül (`--type auto --level 0` → piros,
+   a Naplóba), utána a script, és ugyanez zöld (`D5`, `D8`); a csomag-commit a kettőt együtt viszi.
 4. P4 után a méret-próba (E3); ha a telepített `as-quick-flow` 445 fölé menne: állj meg, és kérdezd meg, mi
    essen ki (7/q).
 5. A referencia-jegyzék eltérését (`--level 0 --accept`) a Napló megnevezi.
@@ -280,16 +415,32 @@ ale-spec-directory-structure.md improvements/framework-development.md improvemen
 
 | oldal | szakasz | változás | döntés | csomag |
 |---|---|---|---|---|
+| `docs/{hu,en}/routes.md` | a két út leírása (`:9`) és a döntési tábla „Tipikus feladat” sora (`:15`) | „kisebb javítás” → „kisebb javítás (egy hibánál előbb `/as-report-bug`)”; en „minor fix” → „minor fix (for a bug, `/as-report-bug` first)” | `D3` | P4 |
 | `docs/{hu,en}/routes.md` | *Mindkét út előtt: `/as-brainstorm`* (hu `:27–49`, en azonos szakasz) | a „Kemény korlátok” bekezdés (hu `:37`) ajánlás-felsorolása és a híd-ábra alatti bekezdés: hibánál az átadás `/as-report-bug brainstorm: NN`, a hibajavító útra (link a `full-flow.md#bugfix-route`-ra) | `D1` | P3 |
+| `docs/{hu,en}/skills-and-agents.md` | a skill-tábla `as-quick-flow` sora (`:25`) | a bemenet oszlopa: a mai „`Rögzítve` hibajegy vagy `Nyitott` hibaleírás” marad; mellé: hibajegy nélküli hibánál a `/as-report-bug` | `D3` | P4 |
+| `docs/{hu,en}/platform-integration.md` | a `cycle-open.py` git-műveletei (`:41`) | a felsorolásba a `git ls-files -o -i` és az árva ciklusmappa futási termékeinek törlése az ágnyitás előtt | `D7` | P6 |
 | `docs/{hu,en}/skills-and-agents.md` | a skill-tábla `as-report-bug` sora (`:28`) | a bemenet oszlopa: `brainstorm: NN` is | `D2` | P2 |
 | `docs/{hu,en}/skills-and-agents.md` | a skill-tábla `as-brainstorm` sora (`:27`) | a kimenet / átadás: hibánál `/as-report-bug` | `D1` | P3 |
+| `docs/{hu,en}/full-flow.md` | a flow-ábra brainstorm-éle (hu `:57`, en `:56`, `BS -. "brainstorm: NN → cycle-design-input.md"`) | nem érintett, mérve: az ábra a ciklus-tervezés hídját mutatja; a hibajavító út belépője a `#bugfix-route` szakaszban áll (lent) | — | — |
 | `docs/{hu,en}/full-flow.md` | *A hibajavítás útja* (hu `:171–`, `#bugfix-route`) | egy mondat: a belépő egy brainstormból is (`/as-report-bug brainstorm: NN`), a hibajegy a munkafájlból töltődik | `D2` | P2 |
 | `docs/{hu,en}/alespec-sdlc.md` | *A belépő: `/as-report-bug`* (hu `:170`, en `:175`) | a bemenet felsorolásában a `brainstorm: NN` | `D2` | P2 |
-| `docs/{hu,en}/lightweight-flow.md` | a bevezető (hu `:7`, „kisebb javítás”) és a *Hogyan indul egy ciklus?* (hu `:11`) | a kisebb javítás hibajegyből; futó, aktív ciklus mellett a quick-flow nem nyit ciklust (a `cycle-open.py` megáll, a két út: hiba → `/as-report-bug`, új feladat → a futó ciklus zárása után) | `D3`, `D4` | P1 |
-| `docs/{hu,en}/conventions.md` | *Számozás és ágnyitás scripttel* (`:42`) és a párhuzamos ciklusok szakasza (en `:51`) | egy mondat: a quick-flow ciklus csak aktív nyitott ciklus nélkül nyílik (`PW1`: a quick-flow egy menetben implementál); a hibajavító nyitás és a teljes flow tervezési ablaka kivétel | `D4` | P1 |
-| `docs/{hu,en}/troubleshooting.md` | — | nem érintett, mérve: az új üzenet szabály-azonosítót nem hoz (a `PW1` már ismert fogalom; ha a szójegyzékben nem áll, a végrehajtás méri, és felveszi — `DG12`) | — | P1 |
-| `README.md`, `README-HU.md` | a „mit szeretnél” tábla (`:33–34`) és a skill-lista (`:76`) | nem érintett, mérve: a hiba sora már a `/as-report-bug`-ra mutat; a `brainstorm: NN` a skill-oldal részlete | — | — |
-| `ale-spec-directory-structure.md` | a `brainstorm.md`, `report-bug.md`, `quick-flow.md` sorai (`:54`, `:55`, `:58`) | a `brainstorm.md` sora: „átadás … hibánál a `report-bug`-nak”; a `report-bug.md` sora: „bemenet egy brainstorm munkafájlból is”; a `quick-flow.md` sora nem érintett, mérve | `D1`, `D2` | P3 |
+| `docs/{hu,en}/alespec-sdlc.md` | az Ág 2 git-menete (hu `:210–218`, en `:217–`) | egy mondat: a fő ágra váltás után a felfüggesztett ciklus gitignore-olt futási termékei (riportok, coverage) a lemezen maradnának; a `cycle-open.py` az új ág nyitása előtt eltakarítja őket, más nem követett vagy gitignore-olt fájlnál megáll | `D7` | P6 |
+| `docs/{hu,en}/conventions.md` | *Számozás és ágnyitás scripttel* (`:42`) | egy félmondat: az ágnyitás előtt a lemezen maradt árva ciklusmappa (egy másik ág ciklusának gitignore-olt futási termékei) eltakarítva | `D7` | P6 |
+| `docs/{hu,en}/lightweight-flow.md` | a bevezető (`:5`, „kisebb javítás”) | a kisebb javítás hibajegyből vagy egy validálás hibaleírásából (egy új hibánál előbb `/as-report-bug`) | `D3` | P4 |
+| `docs/{hu,en}/lightweight-flow.md` | *Hogyan indul egy ciklus?* (hu `:11`) | futó, aktív ciklus mellett a quick-flow nem nyit új ciklust (a `cycle-open.py` megáll, a két út: hiba → `/as-report-bug`, új feladat → a futó ciklus zárása után; a saját quick-flow ciklus folytatása kivétel) | `D4` | P1 |
+| `docs/{hu,en}/lightweight-flow.md` | a brainstormból átvevő rész (hu `:101–105`, en `:100–104`, `/as-quick-flow brainstorm: NN`) | egy mondat: egy hibát leíró munkafájlnál a quick-flow megáll, és a `/as-report-bug brainstorm: NN`-t ajánlja | `D3` | P4 |
+| `docs/{hu,en}/conventions.md` | *Számozás és ágnyitás scripttel* (`:42`) és a párhuzamos ciklusok szakasza (`:51`) | egy mondat, **szabály-azonosító nélkül** (`DG12`): a quick-flow ciklus csak aktív nyitott ciklus nélkül nyílik (egyszerre egy ciklus implementál, a quick-flow pedig egy menetben); kivétel a hibajavító nyitás, a saját quick-flow ciklus folytatása és a teljes flow tervezési ablaka | `D4` | P1 |
+| `docs/{hu,en}/troubleshooting.md` | — | nem érintett, mérve: a `co_qf_running_cycle` és a `co_orphan_*` üzenetekben nincs szabály-azonosító, a `PW1` a `docs/`-ban nem áll (`grep -rn PW1 docs/` üres) — a szójegyzékbe nem kell felvenni | — | — |
+| `README.md`, `README-HU.md` | a „mit szeretnél” tábla (`:31`) és a két út összevetése (`:272`) | „kisebb javítás” / „minor fix” → a `routes.md` sorával azonosan (egy hibánál előbb `/as-report-bug`) | `D3` | P4 |
+| `README.md`, `README-HU.md` | a hiba sora (`:34`) és a skill-lista (`:76`) | nem érintett, mérve: a hiba sora már a `/as-report-bug`-ra mutat; a `brainstorm: NN` a skill-oldal részlete | — | — |
+| `prompts/skills-{hu,en}/01-add-cycles.md` (hu `:308`, en `:309`), `prompts/shared-{hu,en}/plan-self-contained.md:37` | a flow-méret ellenőrzés (a quick-flow ajánlása) | nem érintett, mérve: a quick-flow egy hibajegy nélküli hibánál maga megáll, és a `/as-report-bug`-ra küld (`D3`); az őr ugyanígy (`D4`) | — | — |
+| `ale-spec-directory-structure.md` | a `brainstorm.md` sora (`:54`) | „átadás … hibánál a `report-bug`-nak” | `D1` | P3 |
+| `ale-spec-directory-structure.md` | a `report-bug.md` sora (`:55`) | „bemenet egy brainstorm munkafájlból is” | `D2` | P2 |
+| `ale-spec-directory-structure.md` | a `quick-flow.md` sora (`:58`) | nem érintett, mérve | — | — |
+| `ale-spec-directory-structure.md` | a `cycle-open.py` sora (`:183`) | a hívókhoz az `as-quick-flow` (`--next --flow quick-flow`: `exit 2` futó, aktív nyitott ciklusnál, a saját quick-flow ciklus kivételével); a leíráshoz: *„the `--create` removes, before switching, an orphan cycle folder of another branch that holds only the framework's gitignored run output (`test-report/`, `analyze/slices/`); stops on any other untracked or ignored file”* | `D4`, `D7` | P1, P6 |
 | `docs/{hu,en}/quick-start.md`, `concepts.md`, `cycle-artifacts.md`, `model-selection.md`, `quality-gates.md` | — | nem érintett, mérve (a `report-bug` találatok a hibajegy fogalmáról, a modellről és a kapukról szólnak, a bemenetről nem) | — | — |
 | `improvements/framework-development.md` | — | nem érintett, mérve (a keret fejlesztési folyamata nem változik) | — | — |
-| `improvements/meta-improve-prompts.md` | „A promptok aktuális állapota” | a kör összefoglalója: a hiba bejárata a brainstormból (`/as-report-bug brainstorm: NN`), a quick-flow hibajegy nélkül nem vesz át hibát, a `cycle-open.py` quick-flow-őre | `D1`–`D4` | P5 |
+| `improvements/meta-improve-prompts.md` | a skill-lista `as-brainstorm` (`:20`) és `as-report-bug` (`:28`) sora; a prompt-tábla `brainstorm.md` (`:93`), `report-bug.md` (`:94`) és `quick-flow.md` (`:98`) sora; a script-tábla `cycle-open.py` sora (`:160`) | `:20`, `:93` — hibánál átadás a `/as-report-bug`-nak (`D1`); `:28`, `:94` — a bemenetben a `brainstorm: NN` (`D2`); `:98` — hibajegy nélküli hibánál megáll (`D3`); `:160` — a `--next --flow quick-flow` őre és a `--create` árvamappa-takarítása (`D4`, `D7`) | `D1`–`D4`, `D7` | P5 |
+| `ale-spec-directory-structure.md` | a `parallel-cycles.md` sora (`:95`) | „PW1–PW5 … and the gate before 06” → mellé: „and why a quick-flow cycle does not open next to an active open cycle” | `D4` | P1 |
+| a 9. szakasz grep-jének többi találata | `docs/{hu,en}/conventions.md:9`, `:43`, `:79`, `:101`, `:280`; `skills-and-agents.md:12`, `:26`, `:29`, `:40`, `:52`; `alespec-sdlc.md` hu `:185`, `:287` (en `:191`, `:296`); `full-flow.md:173`, `:243–244`; `ale-spec-directory-structure.md:25`, `:42`, `:56`, `:59`, `:77`, `:110`, `:116`, `:156–158`, `:170`, `:408`, `:409`; a meta-prompt `:29`, `:30`, `:49`, `:99`, `:107`, `:122`, `:157`, `:162`, `:168`, `:210`–`:233`, `:415`–`:477` | nem érintett, mérve (a 3. validálási kör egyenként átnézte): az `as-report-alespec-issue` részszava, a `cycle-open.py` számozása, a `--jira`, a worktree, a formátum-jelölő — a kör egyiket sem változtatja | — | — |
+| `improvements/meta-improve-prompts.md` | „A promptok aktuális állapota” | a kör összefoglalója: a hiba bejárata a brainstormból (`/as-report-bug brainstorm: NN`), a quick-flow hibajegy nélkül nem vesz át hibát, a `cycle-open.py` quick-flow-őre és az árva ciklusmappa takarítása (#14) | `D1`–`D4`, `D7` | P5 |
