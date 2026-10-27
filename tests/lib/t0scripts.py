@@ -3420,6 +3420,74 @@ def _co_branch_ref_format(ctx):
     return done(ctx, problems)
 
 
+def _co_qf_running_cycle(ctx):
+    """A quick-flow-őr: aktív nyitott ciklus (`feature/cycle-13-fut`) mellett a `--create uj --flow quick-flow`
+    és a `--next --flow quick-flow` `exit 2` (az ág, a `/as-report-bug`, a `blocked_by`; mappa és ág nem jön
+    létre); nem áll meg a `--bugfix` nyitáson, csak felfüggesztett ciklus mellett, egy meglévő quick-flow mappa
+    folytatásán, a `--flow` nélküli `--create`-en és a `--flow` nélküli `--next`-en; a HEAD ágán álló hibajavító
+    quick-flow ciklus a saját ciklus (nem állít meg), egy másik aktív, teljes flow-s ciklus mellette igen."""
+    blocks = [rm_block(12, "Tizenkettő", True), rm_block(13, "Fut")]
+    folders = [f"cycle-{n:02d}-c{n}" for n in range(1, 13)]
+    run = "feature/cycle-13-fut"
+    root = _sub_root(ctx, blocks, folders, branches=[(run, "cycle-13-fut")])
+    problems = []
+    r, d = _co(ctx, root, "--create", "uj", "--flow", "quick-flow")
+    if r.returncode != 2 or run not in d.get("error", "") or "/as-report-bug" not in d.get("error", ""):
+        problems.append(f"1. --create --flow quick-flow aktív ciklus mellett: rc={r.returncode} {d}")
+    if (root / "specs/cycle-14_quick-flow_uj").exists() or git(root, "rev-parse", "--verify", "--quiet",
+                                                                  "refs/heads/feature/cycle-14_quick-flow_uj").returncode == 0:
+        problems.append("1. a megállás után mappa vagy ág jött létre")
+    r = script(ctx, "cycle-open.py", "--create", "uj", "--flow", "quick-flow", cwd=root)
+    expect(r, 2, run, "/as-report-bug", problems=problems, label="1. szöveges kimenet")
+    r, d = _co(ctx, root, "--next", "--flow", "quick-flow")
+    if r.returncode != 2 or [b.get("branch") for b in d.get("blocked_by", [])] != [run] \
+            or (d.get("blocked_by") or [{}])[0].get("folder") != "specs/cycle-13-fut":
+        problems.append(f"2. --next --flow quick-flow: rc={r.returncode} {d}")
+    r, d = _co(ctx, root, "--next")
+    if r.returncode != 0 or d.get("next") != 14:
+        problems.append(f"2. --next --flow nélkül: rc={r.returncode} {d}")
+    r, d = _co(ctx, root, "--create", "uj", "--bugfix", "--before", "13", "--flow", "quick-flow", "--dry-run")
+    if r.returncode != 0 or d.get("folder") != "specs/cycle-12.1_bugfix_quick-flow_uj":
+        problems.append(f"3. --bugfix nyitás: rc={r.returncode} {d}")
+    r, d = _co(ctx, root, "--create", "uj", "--dry-run")
+    if r.returncode != 0 or d.get("folder") != "specs/cycle-14-uj":
+        problems.append(f"6. --create --flow nélkül (tervezési ablak): rc={r.returncode} {d}")
+    (root / "specs/cycle-10_quick-flow_kesz").mkdir(parents=True)
+    r, d = _co(ctx, root, "--create", "cycle-10_quick-flow_kesz", "--flow", "quick-flow")
+    if r.returncode != 0 or d.get("branch") != "feature/cycle-10_quick-flow_kesz":
+        problems.append(f"5. meglévő quick-flow mappa folytatása: rc={r.returncode} {d}")
+    # 4. csak felfüggesztett nyitott ciklus (a `_sub_root` mindig a `proj` mappába épít)
+    root.rename(ctx.workdir / "proj-running")
+    root2 = _sub_root(ctx, blocks, folders)
+    git(root2, "switch", "-q", "-c", run)
+    (root2 / "specs/cycle-13-fut").mkdir(parents=True)
+    (root2 / "specs/cycle-13-fut/suspended.md").write_text("# felfüggesztve\n", encoding="utf-8")
+    git(root2, "add", "-A")
+    git(root2, "commit", "-q", "-m", "cycle-13: felfüggesztve")
+    git(root2, "switch", "-q", "main")
+    r, d = _co(ctx, root2, "--create", "uj", "--flow", "quick-flow")
+    if r.returncode != 0 or d.get("folder") != "specs/cycle-14_quick-flow_uj":
+        problems.append(f"4. csak felfüggesztett ciklus mellett: rc={r.returncode} {d}")
+    # 7. a saját hibajavító quick-flow ciklus ágán
+    root2.rename(ctx.workdir / "proj-suspended")
+    own = "feature/cycle-12.1_bugfix_quick-flow_x"
+    root3 = _sub_root(ctx, blocks, folders, branches=[(own, "cycle-12.1_bugfix_quick-flow_x")])
+    git(root3, "switch", "-q", own)
+    r, d = _co(ctx, root3, "--next", "--flow", "quick-flow")
+    if r.returncode != 0:
+        problems.append(f"7. a saját hibajavító quick-flow ágán: rc={r.returncode} {d}")
+    git(root3, "switch", "-q", "-c", run, "main")
+    (root3 / "specs/cycle-13-fut").mkdir(parents=True)
+    (root3 / "specs/cycle-13-fut/spec.md").write_text("# Spec\n", encoding="utf-8")
+    git(root3, "add", "-A")
+    git(root3, "commit", "-q", "-m", "cycle-13: 01")
+    git(root3, "switch", "-q", own)
+    r, d = _co(ctx, root3, "--next", "--flow", "quick-flow")
+    if r.returncode != 2 or [b.get("branch") for b in d.get("blocked_by", [])] != [run]:
+        problems.append(f"7. mellette egy aktív teljes flow-s ciklus: rc={r.returncode} {d}")
+    return done(ctx, problems)
+
+
 def _mac_suspension_subcycle(ctx):
     """A felfüggesztés kapuja a pontos azonosítóval: a jelölő `cycle-12.1_bugfix_x`, a fő ágon a `12` lezárt,
     a `12.1` címsora nyitott → `exit 1` (`mac_susp_pending`) — a régi illesztés a `12` lezárt címsorát
@@ -6569,6 +6637,7 @@ CASES = [
     ("cycle-open/check-roadmap-subcycle", _co_check_roadmap_subcycle),
     ("cycle-open/abandon-subcycle", _co_abandon_subcycle),
     ("cycle-open/branch-ref-format", _co_branch_ref_format),
+    ("cycle-open/qf-running-cycle", _co_qf_running_cycle),
     ("main-ahead-check/suspension-subcycle", _mac_suspension_subcycle),
     ("main-ahead-check/suspension-later-bugfix", _mac_suspension_later_bugfix),
     ("roadmap-merge/subcycle-order", _rmerge_subcycle_order),

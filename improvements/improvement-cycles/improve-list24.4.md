@@ -1,6 +1,6 @@
 # `list24.4` — A hiba bejárata a brainstormból és a quick-flow-ból is a `/as-report-bug`
 
-> **Állapot:** `Végrehajtásra kész` (2026-10-27) — validálva (3 kör); a hiba bejárata a hibajavító útra, gépi őrrel; az árva ciklusmappa takarítása (#14)
+> **Állapot:** `Végrehajtás alatt` (2026-10-27) — a hiba bejárata a hibajavító útra, gépi őrrel; az árva ciklusmappa takarítása (#14)
 > **Branch:** `improve-list24.4`
 > **Forrás:** https://github.com/berkiadamalerant/ale-spec/issues/14
 >
@@ -389,6 +389,7 @@ Keret-teszt — típus: auto; terv: improvements/improvement-cycles/improve-list
 | 2026-10-27 | validálás (`improvement-validator`, 1. kör): 16 lelet — 15 javítható, átvezetve (a legsúlyosabb: az őr a hibajavító quick-flow saját ágán is megállt volna — a saját quick-flow ciklus kivétel, `D4`, `D5` 7. pont; a takarítás helye, az üzenetek pontossága, az E2/E8 próbák, a Dokumentáció szakasz hét új sora, a sorszámok, a projekt mai állapota); 1 döntés → `Q5` (b): csak a keret futási termékei törlődnek (`D7`, `D8` 3. pont) |
 | 2026-10-27 | validálás, 2. kör: 8 lelet, mind javítható, átvezetve — a `D7` mérése fájlonként (`git ls-files -o -i --exclude-standard`; a `git clean -ndX` egy csak gitignore-olt mappára magát a mappát adja, scratch-tárolóban mérve), az üres almappák alulról felfelé törlődnek, a takarítás a megálló ellenőrzések után, közvetlenül az ágváltás előtt, a folytatás ágán nem; `--dry-run` `--json` kulcsai; a `D8` tárolójában `analyze/slices/`, két új pont; az `E8` grep-je; a 9. szakasz két új oldala (`skills-and-agents.md:25`, `platform-integration.md:41`), két csomag-javítás, sorszámok; „alfa” → „mappa” |
 | 2026-10-27 | validálás, 3. kör (az utolsó engedett): 5 lelet — 4 javítható, átvezetve (a quick-flow bemenete a validálás hibaleírása is; a `D7` folytatás-ágai, a váltás hibája, az éles `--json` kulcs; a 9. szakasz kimondott nem érintett találatai; a `PW1` közös leírása, P1); 1 döntés → `Q6` (b): a rendszer-metaadat fájlok (`.DS_Store`, `Thumbs.db`, `desktop.ini`) törölhetők (`D7`, `D8` 8. pont). Validálva, `Végrehajtásra kész` |
+| 2026-10-27 | P1 kész: a `cycle-open.py` quick-flow-őre (`qf_blockers()`, a `--next --flow quick-flow` és az új `--create … --flow quick-flow` `exit 2`, `blocked_by`; kivétel a `HEAD` ágán álló quick-flow ciklus), a `co_qf_running_cycle` üzenet (hu, en; a meglévő kulcsok mintájára `STOP:` előtaggal, nem `MEGÁLL:`-lal), a `co_h_flow` súgó, a `PW1` mondata, a doksi (`lightweight-flow.md`, `conventions.md` két szakasza, `ale-spec-directory-structure.md` két sora); a `cycle-open/qf-running-cycle` T0-eset a javítás előtti scripttel piros (1., 2., 7. pont: `rc=0`), utána zöld, a többi 29 `cycle-open`/`cycle-ids` eset is; `--level 0`: 287 pass, 144 `T0/install` fail — a referencia-jegyzék szándékolt eltérése (a két doksi, a `cycle-open.py`, a `lang-keys.json`, a `parallel-cycles.md`-t beágyazó `as-01`/`as-06`), `--accept` (`20261027T163826Z-dev`, 144 pass); paritás (default, `--strict`), `docs-tree-check`, `product-text-check` zöld, `grep -rn PW1 docs/` üres |
 
 ## 8. Végrehajtási utasítás
 

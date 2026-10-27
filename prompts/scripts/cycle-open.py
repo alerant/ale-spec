@@ -9,7 +9,7 @@ helyen, gépiesen végzi.
 
 Használat:
 
-  cycle-open.py --next [--json]
+  cycle-open.py --next [--flow quick-flow] [--json]
   cycle-open.py --create <név> [--flow quick-flow] [--bugfix [--before NN]] [--planned NN]
                 [--jira <kulcs>] [--dry-run] [--json]
   cycle-open.py --create <slug> --flow small-change [--jira <kulcs>] [--dry-run] [--json]
@@ -32,7 +32,8 @@ Használat:
                 és a roadmap lezárt címsorai közül. No-VCS projektben csak a két utóbbi. A
                 roadmapot is méri (a JSON `planned`, `planned_behind`, `roadmap_errors`,
                 `roadmap_fixable`, `roadmap_info`, `renumber_on_create` mezője) — csak jelez,
-                `exit 0`.
+                `exit 0`. A `--flow quick-flow` mellett a quick-flow-őr is (lent): `exit 2`, a
+                JSON `blocked_by` mezőjével.
   --create      a mappanév és az ágnév a konvenció szerint, és az ág megnyitása
                 (`git switch -c`). Az új ciklus száma a `--next`-é; a tervezett tételek a
                 roadmapban mögé tolódnak (a hivatkozásaikkal együtt: `Előfeltétel:`, a
@@ -57,6 +58,14 @@ Használat:
                 (`--before 12.1`, vagy a `NN` ciklus mappája / ága `bugfix` tagos) `exit 2`: futó
                 hibajavító ciklust másik nem előzhet meg. A ciklusazonosítót minden script a
                 `cycle_ids` modullal olvassa (`12` < `12.1` < `12.2` < `13`).
+                A quick-flow-őr: egy ÚJ `--flow quick-flow` ciklus (a `--bugfix` nélkül) nem
+                nyílik, amíg egy aktív (nem felfüggesztett) nyitott ciklus áll (`--list-open`) —
+                egyszerre egy ciklus implementál, a quick-flow pedig egy menetben implementál;
+                kivétel a `HEAD` ágán álló quick-flow ciklus (a saját ciklus folytatása, a
+                hibajavító quick-flow is). Megállásnál `exit 2`, a `/as-report-bug` és a ciklus
+                zárásának javaslatával, a JSON `blocked_by` (`[{branch, folder, id}]`) mezőjével.
+                A `--bugfix` nyitást, a meglévő mappa folytatását, a `--flow` nélküli nyitást (a
+                teljes flow tervezési ablaka) és a No-VCS projektet nem érinti.
                 Egy MEGLÉVŐ ciklusmappa nevével (`--create cycle-03-login`) a script nem
                 számol: csak az ágat nyitja meg hozzá. Ha a munkafa már a ciklus ágán
                 áll, az folytatás (nincs ágváltás). No-VCS projektben csak a szám és a
@@ -298,6 +307,25 @@ def list_open(root, text, vcs):
                        "id": fmt(cid), "suspended": suspended,
                        "bugfix": cycle_ids.is_bugfix((folder or "").split("/", 1)[-1] or name.rsplit("/", 1)[-1])}
     return main, sorted(found.values(), key=lambda x: x["branch"])
+
+
+def qf_blockers(root, text, vcs):
+    """A quick-flow-őr: az aktív (nem felfüggesztett) nyitott ciklusok [{branch, folder, id}], amelyek
+    mellett új quick-flow ciklus nem nyílik — egyszerre egy ciklus implementál, a quick-flow pedig egy
+    menetben implementál. Kivétel a `HEAD` ágán álló quick-flow ciklus: az a saját ciklus folytatása (a
+    `/as-report-bug` után indított hibajavító quick-flow is). No-VCS projektben üres."""
+    if not vcs:
+        return []
+    current = (out(["symbolic-ref", "--quiet", "--short", "HEAD"], root) or "").strip()
+    _main, items = list_open(root, text, vcs)
+    return [{"branch": i["branch"], "folder": i["folder"], "id": i["id"]} for i in items
+            if not i["suspended"] and not (i["branch"] == current and cycle_ids.is_quick_flow(
+                (i["folder"] or "").split("/", 1)[-1] or i["branch"].rsplit("/", 1)[-1]))]
+
+
+def qf_blocked_message(blockers):
+    cycles = ", ".join(f"`{b['folder'] or b['branch']}` (`{b['branch']}`)" for b in blockers)
+    return ui("co_qf_running_cycle", cycles=cycles, folder=blockers[0]["folder"] or blockers[0]["branch"])
 
 
 # ── A roadmap: elkezdett és tervezett ciklusok, a szám 1:1 a ciklussal ───────────
@@ -822,6 +850,10 @@ def main():
             lines += [f"⚠ {x}" for x in st["errors"] + st["fixable"]] + [f"· {x}" for x in st["info"]]
             if st["errors"]:
                 lines.append(ui("co_rm_fix_by_hand"))
+        if args.flow == "quick-flow":
+            data["blocked_by"] = qf_blockers(root, text, vcs)
+            if data["blocked_by"]:
+                return fail(args, 2, qf_blocked_message(data["blocked_by"]), data)
         emit(args, data, lines)
         return 0
 
@@ -861,6 +893,10 @@ def main():
     else:
         if not NAME_RE.match(name):
             return fail(args, 2, ui("co_bad_name", name=name))
+        if args.flow == "quick-flow" and not args.bugfix:
+            blockers = qf_blockers(root, text, vcs)
+            if blockers:
+                return fail(args, 2, qf_blocked_message(blockers), {"blocked_by": blockers})
         before = None
         if args.before is not None:
             before = to_id(args.before)
