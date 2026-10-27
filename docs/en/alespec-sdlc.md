@@ -179,7 +179,9 @@ by cycle section, and asks only if both sides rewrote the same section substanti
 Not a phase: it changes no status, writes no code, and can be run at any time. It does two things.
 
 **It collects.** Bug material, ticket number, reproduction steps, the affected release
-(`found-in: 0.30.0`), and the **reproducing test** — which becomes the `[RED]` of the fix. It asks
+(`found-in: 0.30.0`), the work file of a brainstorm (`/as-report-bug brainstorm: NN`: the facts found, the
+suspect code path and the plan of the repro are ready input, and their content goes into the bug report),
+and the **reproducing test** — which becomes the `[RED]` of the fix. It asks
 for whatever is missing. This matters because otherwise the bug material lives only in the
 conversation, and a `/clear` eats it.
 

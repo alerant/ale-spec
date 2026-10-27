@@ -173,8 +173,9 @@ akkor kérdez, ha ugyanazt a szakaszt mindkét oldal érdemben átírta.
 
 Nem fázis: státuszt nem változtat, kódot nem ír, bármikor futtatható. Két dolgot csinál.
 
-**Gyűjt.** Hibaanyag, jegyszám, repró-lépések, az érintett kiadás (`found-in: 0.30.0`), és a
-**reprodukáló teszt** — ebből lesz a javítás `[RED]`-je. A hiányzó adatokra rákérdez. Ez azért
+**Gyűjt.** Hibaanyag, jegyszám, repró-lépések, az érintett kiadás (`found-in: 0.30.0`), egy brainstorm
+munkafájlja (`/as-report-bug brainstorm: NN`: a feltárt tények, a gyanús kódút és a repró terve kész
+bemenet, a hibajegybe a tartalma kerül), és a **reprodukáló teszt** — ebből lesz a javítás `[RED]`-je. A hiányzó adatokra rákérdez. Ez azért
 kell, mert a hibaanyag egyébként a beszélgetésben marad, és egy `/clear` megeszi.
 
 > A `found-in` **eredet**, nem branch-alap: roll-forward mellett a javítás nem a `0.30.0`-ból megy

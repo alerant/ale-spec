@@ -13,7 +13,7 @@
   "as-create-pr": "input: @specs/cycle-NN-<name>",
   "as-merge": "input: @specs/cycle-NN-<name>",
   "as-brainstorm": "<the topic in free text> | <NN, the working file to continue>",
-  "as-report-bug": "<the bug: description, log, Jira ticket> [found-in: <release>]",
+  "as-report-bug": "<the bug: description, log, Jira ticket> [found-in: <release>] | brainstorm: NN",
   "as-report-alespec-issue": "<what went wrong with the framework>",
   "as-synchronize-cycle": "input: @specs/cycle-NN-<name>",
   "as-cycle-status": "[cycle name or path]",
