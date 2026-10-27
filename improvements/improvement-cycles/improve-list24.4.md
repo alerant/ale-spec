@@ -1,6 +1,6 @@
 # `list24.4` — A hiba bejárata a brainstormból és a quick-flow-ból is a `/as-report-bug`
 
-> **Állapot:** `Specifikáció alatt` (2026-10-27) — bővítés: a projekten kívüli fájl abszolút útvonala (RP1); a P1–P4 kész
+> **Állapot:** `Specifikáció alatt` (2026-10-27) — bővítés: a projekten kívüli fájl abszolút útvonala (RP1), a visszaváltás parancsa a hibajavító ciklus végén; a P1–P4 kész
 > **Branch:** `improve-list24.4`
 > **Forrás:** https://github.com/berkiadamalerant/ale-spec/issues/14
 >
@@ -25,6 +25,11 @@
 > `spec-plan.md`-je: a másik repóra (`config-repo`) mutató abszolút útvonalat a keret RP1 kapuja elutasította,
 > és az ágens a relatív `../../dsp/config-repo` alakot ajánlotta helyette. A Felhasználó döntése: a 24.4 bővül
 > (nem új kör), a P1–P4 a validált terv szerint kész, a bővítés után újra validálás.
+>
+> **Harmadik bővítés** (a Felhasználó, 2026-10-27): *„itt befejeződött egy bug fix kör: …/flowx-token-exchange-java/specs/cycle-12.1_bugfix_quick-flow_sse-stream-gzip-timeout.
+> Most a masteren állunk. És van egy félbe hagyott kör (13) egy branch-en. … elmondta, hogy hol van a félbehagyott
+> branch, de nem mondta hogy átvált oda. és egy példa git parancsot is adjon az átváltásra”* — ugyanaz a
+> projekt és a hibajavító út vége (a `cycle-12.1` `09-merge`-e); ebben a körben javítjuk.
 
 ## 1. A kör hatóköre
 
@@ -42,7 +47,10 @@
 - a dokumentáció mindkét nyelven (9. szakasz);
 - (második bővítés) az RP1 útvonal-szabály: a projekten kívüli fájl útvonala abszolút, a repóból kifelé
   mutató relatív hivatkozás hiba (`L24.4-D9`); a tervezési kapu `R1` checkje és a kézi tesztterv kapujának
-  `MG8`-a ezt méri (`L24.4-D10`), T0-esetekkel (`L24.4-D11`).
+  `MG8`-a ezt méri (`L24.4-D10`), T0-esetekkel (`L24.4-D11`);
+- (harmadik bővítés) a hibajavító ciklus végének farka: ha a munkafa nem a felfüggesztett ciklus ágán áll,
+  kimondja, hogy a szinkron előtt át kell váltani, és a váltás parancsát (`git switch <ág>`) a `/clear`
+  előtt adja (`L24.4-D13`), T0-esettel (`L24.4-D14`).
 
 **Nincs benne:**
 
@@ -192,6 +200,25 @@
   `ale-spec-directory-structure.md:108` (`path-format.md`), `:148` (`analyze-gate-check.py`), `:179`
   (`manual-test-gate-check.py`); a meta-prompt `7/c` (`:302–303`), a közös blokkok táblája (`:212`) és a
   script-tábla `manual-test-gate-check.py` sora (`:172`).
+
+**A harmadik bővítés (a visszaváltás; mérve 2026-10-27, az ág `80d6a65`-ös állapotán):**
+
+- A projekt `cycle-12.1` `09-merge`-ének záró üzenete (a Felhasználó bemásolta): *„⚠ A hibajavító ciklus kész — a
+  felfüggesztett ciklus most folytatható: cycle-13-central-redis-web-gui, ág feature/cycle-13-central-redis-web-gui;
+  ott állt meg: Dokumentáció (doc-sync-plan.md). … ezt a parancsot az ő ágán add ki.”*, utána a `/clear` sora és a
+  `/as-synchronize-cycle input: @specs/cycle-13-…`, a várható lépés, és utolsóként *„Visszaváltsak most a
+  feature/cycle-13-central-redis-web-gui ágra?”*. A munkafa ekkor a `master`-en állt.
+- `prompts/scripts/phase-close.py` `emit_resume()`: a sorrend `pc_resume_warn` (vagy `pc_resume_wait`,
+  `pc_resume_warn_novcs`) → munkafánál `pc_resume_worktree` + `cd <út>` blokk → `pc_clear` + a parancs blokkja →
+  `pc_resume_expected` → `pc_resume_question` (csak VCS-sel, munkafa és CI nélkül). **A mostani ágat nem nézi**, és
+  **váltó parancs nincs** — a munkafás ágnak van `cd` blokkja, a sima ágnak nincs `git switch` blokkja. A kérdés a
+  `/clear` utáni sorokban, az utolsó sorban áll: aki az utasítást követi (`/clear`, majd a parancs), a kérdésig nem
+  jut el.
+- `prompts/skills-hu/synchronize-cycle.md` A ág 1. lépés: *„Ha nem a ciklus ágán állsz, válts rá: `git switch <a
+  ciklus ága>`”* — a szinkron maga is átvált, de ezt a farok nem mondja, és a szöveg („az ő ágán add ki”) mást
+  sugall.
+- T0: `phase-close/bugfix-resume-*` (kilenc eset, `_rs_check`: a szinkron parancsa, a várható lépés, az utolsó sor
+  a `pc_resume_question`); a mostani ágra és a váltó parancsra nincs ellenőrzés.
 
 ## 3. Döntések
 
@@ -384,6 +411,23 @@
 - **L24.4-D12 — A dokumentáció** a 9. szakasz második bővítéshez tartozó soraival, a P7 commitjában,
   mindkét nyelven (a `docs/`-ban szabály-azonosító csak a `troubleshooting.md` szójegyzékében, `DG12`).
 
+- **L24.4-D13 — A visszaváltás parancsa a farokban** (a harmadik bővítés). A `phase-close.py` `emit_resume()`-ja:
+  ha VCS van, a felfüggesztett ciklusnak ága van, nincs munkafája (`worktree`), nem CI-futás, és a `HEAD` **nem**
+  ez az ág (`git symbolic-ref --short HEAD`; leválasztott `HEAD` is „nem ez”), akkor a figyelmeztetés után, **a
+  `/clear` sora előtt** egy új sor (`ui` kulcs `pc_resume_switch`, hu és en): *„Most a `{current}` ágon állsz — a
+  szinkron előtt válts át a felfüggesztett ciklus ágára, például így:”*, alatta egy parancs-blokk: `git switch
+  {branch}`. A `pc_resume_warn` vége („ezt a parancsot az ő ágán add ki”) erre igazodik: *„… a szinkron az ő ágán
+  fut.”*. A záró kérdés (`pc_resume_question`) marad az utolsó sor, változatlanul. Ha a `HEAD` már a felfüggesztett
+  ág, a váltás sora és blokkja nem jelenik meg. Munkafánál a mai `cd` blokk marad (ott nem kell váltani). A
+  `pc_resume_wait` (egy másik hibajavító ciklus még nyitott) ágán nincs váltás-sor: ott még nem a felfüggesztett
+  ciklus jön.
+- **L24.4-D14 — T0-eset** (`phase-close/bugfix-resume-switch`): a `_rs_repo` tárolójában a fő ágon állva a `09`
+  farka → a kimenetben a `pc_resume_switch` sora a fő ág nevével, a `git switch feature/cycle-13-x` blokk, **a
+  `/clear` sora előtt**, az utolsó sor a kérdés; a felfüggesztett ciklus ágán állva ugyanez → nincs váltás-sor
+  és `git switch` blokk; a `_pcl_resume_worktree` esetben nincs `git switch` blokk. A meglévő kilenc eset zöld
+  marad. **A piros futás módja:** az eset kerül be először, a script változása nélkül → az első pont piros (a
+  Naplóba); utána a script, és zöld.
+
 ## 4. Kérdések
 
 | kérdés | lehetőségek | állapot |
@@ -416,6 +460,9 @@
   `prompts/scripts/analyze-gate-check.py` (`R1`), `prompts/scripts/manual-test-gate-check.py` (`MG8`),
   `prompts/lang/status-keys.json` (`ag_c046`, `mtg_c104`, `mtg_c105`, hu, en; az `ag_c040` és a `mtg_c099`
   törölve, ha más nem hívja), a két T0-eset; a méret-próba (≤ 445); a 9. szakasz P7-es sorai.
+- **P8** — (harmadik bővítés) a visszaváltás (`L24.4-D13`, `D14`): `prompts/scripts/phase-close.py`
+  (`emit_resume()`), `prompts/lang/status-keys.json` (`pc_resume_switch`, a `pc_resume_warn` vége, hu, en), a
+  `phase-close/bugfix-resume-switch` T0-eset; a 9. szakasz P8-as sorai.
 - **P5** — a meta-prompt (`improvements/meta-improve-prompts.md`: a skill-lista, a prompt-tábla, a
   script-tábla sorai és „A promptok aktuális állapota” — a 9. szakasz szerint) és a záró próbák (6. szakasz),
   a keret-teszt a kör tervével.
@@ -453,6 +500,10 @@
 - **E10** — a két T0-eset a javítás előtti scriptekkel piros (az 1. és a 2. pont), utána zöld; `grep -n
   'ag_c040\|mtg_c099' prompts/scripts/*.py prompts/lang/status-keys.json` üres, vagy a megmaradó hívó a
   Naplóban megnevezve.
+
+- **E11** — (harmadik bővítés) a projekt helyzetének visszajátszása a T0-esetben: a fő ágon állva a hibajavító
+  ciklus `09`-ének farka kimondja, hogy át kell váltani, és a `git switch <a felfüggesztett ciklus ága>` blokkot a
+  `/clear` sora előtt adja; a felfüggesztett ágon állva nem; az eset a javítás előtt piros, utána zöld.
 
 ### 6.1 Tesztelés
 
@@ -499,16 +550,17 @@ Keret-teszt — típus: auto; terv: improvements/improvement-cycles/improve-list
 | 2026-10-27 | megállás a P4 közben (commitolatlan): a `quick-flow.md` három bővítése és a munkafa sorának őr-hívása kész (hu, en), a telepített `as-quick-flow` 439 / 441 sor (≤ 445), a P4 doksi-sorai átvezetve, a paritás, a `docs-tree-check` és a `product-text-check` zöld; a P4 `--level 0` futása nem futott le — a gép `/tmp`-je megtelt (`EDQUOT`): a korábbi futások bukott telepítési eseteinek megtartott munkamappái (`/tmp/alespec-ft-*`, ~980 db, egyenként ~38 MB) foglalják; a törlésükhöz a Felhasználó jóváhagyása kell |
 | 2026-10-27 | P4 kész (a `/tmp` felszabadult): a `quick-flow.md` (hu, en) — a `:28` „kisebb hibajavítás egy hibajegyből (`/as-report-bug` után) vagy egy validálás hibaleírásából”, a hívás-alakok végén a „Hiba hibajegy nélkül” mondat, a QF16 végén a hibát leíró munkafájl megállása, a munkafa sorában a `python3 <platform-scripts-mappa>/cycle-open.py --next --flow quick-flow --json` hívás (`exit 2` → a kimenet szó szerint, megállás); nettó új sor nincs, a telepített `as-quick-flow` 439 / 441 sor (`E3`); a doksi (`routes.md` két sora, `README.md`, `README-HU.md` két sora, `skills-and-agents.md`, `lightweight-flow.md` bevezetője és brainstorm-része); `--level 0`: 144 `T0/install` fail — szándékolt eltérés (három doksi, az `as-quick-flow`), `--accept` (144 pass); paritás, `docs-tree-check`, `product-text-check` zöld |
 | 2026-10-27 | második bővítés (a Felhasználó kérése, a P4 után): a projekten kívüli fájl abszolút útvonala (RP1); a projektben mérve (`cycle-42` `spec-plan.md:18`, `:179` → `R1` `ag_c040`, 2 Must fix), a két kapu (`R1`, `MG8`) és a szabály szövege mérve; Q7 lezárva ((a), `L24.4-D9`–`D12`), új csomag: P7 (a P4 és a P5 közé), `E9`, `E10`, a 9. szakasz új sorai; a fejléc vissza `Specifikáció alatt`-ra — a bővítés után újra validálás |
+| 2026-10-27 | harmadik bővítés (a Felhasználó kérése): a hibajavító ciklus végének farka a fő ágon állva nem mondja, hogy át kell váltani, és nem ad `git switch` parancsot (a `flowx-token-exchange-java` `cycle-12.1` `09-merge`-e, a bemásolt záró üzenet); mérve a `phase-close.py` `emit_resume()`-ja, a szinkron A ágának váltása és a `bugfix-resume-*` T0-esetek; döntés: `L24.4-D13`, `D14`, új csomag: P8 (a P7 és a P5 közé), `E11`, a 9. szakasz új sorai; nyitott kérdés nincs (a Felhasználó a változást pontosan megnevezte) |
 
 ## 8. Végrehajtási utasítás
 
-1. `can-implement` kapu; a `-tasks.md` C. szakasza szerinti sorrend: **P1 → P6 → P2 → P3 → P4 → P7 → P5** (a
+1. `can-implement` kapu; a `-tasks.md` C. szakasza szerinti sorrend: **P1 → P6 → P2 → P3 → P4 → P7 → P8 → P5** (a
    scriptek előbb, hogy a skillek szövege a kész üzenetre hivatkozzon; a P1 és a P6 ugyanazt a `--create`-et
    bővíti, egymás után).
 2. Csomagonként egy commit (`feat: improve-list24.4 Pk — <félmondat>`), benne a 9. szakasz csomaghoz tartozó
    doksi-sorai, mindkét nyelven; commit előtt a kötelező ellenőrzések (`framework-development.md` 1.) és a
    csomag tokenmentes T0-szintje (`--type auto --level 0`).
-3. P1-ben, P6-ban és P7-ben a T0-eset kerül be először, a script változása nélkül (`--type auto --level 0` → piros,
+3. P1-ben, P6-ban, P7-ben és P8-ban a T0-eset kerül be először, a script változása nélkül (`--type auto --level 0` → piros,
    a Naplóba), utána a script, és ugyanez zöld (`D5`, `D8`); a csomag-commit a kettőt együtt viszi.
 4. P4 után a méret-próba (E3); ha a telepített `as-quick-flow` 445 fölé menne: állj meg, és kérdezd meg, mi
    essen ki (7/q).
@@ -560,3 +612,7 @@ ale-spec-directory-structure.md improvements/framework-development.md improvemen
 | `ale-spec-directory-structure.md` | az `analyze-gate-check.py` (`:148`) és a `manual-test-gate-check.py` (`:179`) sora | a leírásban, ha az `R1`/`MG8` útvonal-szabályát sorolja: a repón kívüli abszolút útvonal átmegy, a kifelé mutató `../` Must fix (mérve a végrehajtáskor; ha a sor nem részletezi, nem érintett, a Naplóba) | `D10` | P7 |
 | `docs/{hu,en}/cycle-artifacts.md` (`:209`, `:215`), `conventions.md` (`:67`, `:233`), `installation.md` | — | nem érintett, mérve: a „repó gyökeréhez képest relatív” a `run-tests.py` eredményfájljáról, a helyőrzőkről, a worktree `cd ../`-járól és a `files:` globról szól, nem az RP1-ről | — | — |
 | `improvements/meta-improve-prompts.md` | `7/c` (`:302–303`), a közös blokkok `path-format.md` sora (`:212`), a script-tábla `manual-test-gate-check.py` (`:172`) és `analyze-gate-check.py` (`:145`) sora; „A promptok aktuális állapota” | `7/c`: a projekten kívüli fájl abszolút, a kifelé mutató `../` hiba; a többi sor csak, ha a szabályt sorolja; az összefoglalóban a második bővítés is | `D9`, `D10` | P5 |
+| `docs/{hu,en}/full-flow.md` | *A hibajavítás útja* (`#bugfix-route`), a ciklusvég visszatérésének leírása | a záró üzenet a fő ágon állva kimondja, hogy át kell váltani, és a `git switch <ág>` parancsot a `/clear` előtt adja (mérve a végrehajtáskor a pontos sor; ha a szakasz a visszatérést nem részletezi, nem érintett, a Naplóba) | `D13` | P8 |
+| `docs/{hu,en}/alespec-sdlc.md` | az Ág 2 visszatérése („a ciklusvég záró üzenete a scriptből adja a visszatérést: figyelmeztet a felfüggesztett ciklusra …, és az ágens felajánlja a visszaváltást”, hu `:222–`) | mellé: a fő ágon állva a váltás parancsát (`git switch <ág>`) is megadja, a `/clear` előtt | `D13` | P8 |
+| `prompts/skills-{hu,en}/09b-merge.md` (`:214`), `09-merge-deploy-test.md` (`:444`), `report-bug.md` (*A visszatérés*) | a visszatérés farkának felsorolása | ha a farok elemeit sorolja (figyelmeztetés, ág, fázis, szinkron parancsa, várható folytatás), a felsorolásba: „a fő ágon állva a váltás parancsa” (mérve a végrehajtáskor) | `D13` | P8 |
+| `ale-spec-directory-structure.md` | a `phase-close.py` sora | a folytatás-farok leírásában a váltás sora (ha a sor a farok elemeit sorolja) | `D13` | P8 |
