@@ -18,7 +18,8 @@
 - [x] validálás (`/asdev-validate-improvement improve-list24.4`, 3 kör, 2026-10-27)
 - [x] Q7 — (második bővítés) a projekten kívüli fájl útvonala abszolút, a kifelé mutató `../` hiba (L24.4-D9–D12)
 - [x] (harmadik bővítés) a visszaváltás parancsa a hibajavító ciklus végén (L24.4-D13, D14) — nyitott kérdés nélkül
-- [ ] validálás a második és a harmadik bővítés után (`/asdev-validate-improvement improve-list24.4`)
+- [x] Q8 — (negyedik bővítés) a hibajavítás helye ciklusonként egyszer: gépi őr (`was_suspended`) + doksi (L24.4-D15–D17)
+- [ ] validálás a második, a harmadik és a negyedik bővítés után (`/asdev-validate-improvement improve-list24.4`)
 
 ## C. Végrehajtás
 
@@ -29,6 +30,7 @@
 - [x] P4 — a quick-flow: hiba hibajegy nélkül → `/as-report-bug`; az őr hívása a munkafa sorában; méret ≤ 445 (+ doksi)
 - [ ] P7 — (második bővítés) az RP1: a `path-format.md`, az `R1` és az `MG8` (kívül abszolút, a kifelé mutató `../` hiba), a két T0-eset, méret ≤ 445 (+ doksi)
 - [ ] P8 — (harmadik bővítés) a `phase-close.py` folytatás-farka: a fő ágon állva a váltás sora és a `git switch <ág>` blokk a `/clear` előtt, a `phase-close/bugfix-resume-switch` T0-eset (+ doksi)
+- [ ] P9 — (negyedik bővítés) a `--list-open` `was_suspended` mezője, a `report-bug.md` szabálya (egyszer már felfüggesztett ciklus → Ág 2 kérdés nélkül), a `cycle-open/list-open-was-suspended` T0-eset (+ doksi)
 - [ ] P5 — a meta-prompt sorai és összefoglalója, a záró próbák, a keret-teszt a kör tervével
 - [ ] E1 — a brainstorm lezáró táblája: `/as-report-bug brainstorm: NN` a quick-flow sora előtt; `report-bug` ≥ 4 találat mindkét nyelven
 - [ ] E2 — a `report-bug.md` `brainstorm: NN` bemenete (rejected-megállás, tartalom, nem link) és az `argument-hints.json` `as-report-bug` sora
@@ -41,6 +43,7 @@
 - [ ] E9 — a `path-format.md` új sora és pontja mindkét nyelven; a `cycle-42` helyzete a javított kapun; a telepített `as-quick-flow` ≤ 445
 - [ ] E10 — a két T0-eset a javítás előtt piros, utána zöld; az `ag_c040` / `mtg_c099` söprése
 - [ ] E11 — a hibajavító ciklus vége a fő ágon: a váltás sora és a `git switch` blokk a `/clear` előtt; a felfüggesztett ágon nem
+- [ ] E12 — a `was_suspended` T0-esete piros, utána zöld; a `report-bug.md` szabálya mindkét nyelven; a doksi három helyén
 
 ## D. Beolvasztás
 

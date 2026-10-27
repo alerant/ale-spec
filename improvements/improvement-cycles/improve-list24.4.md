@@ -1,6 +1,6 @@
 # `list24.4` — A hiba bejárata a brainstormból és a quick-flow-ból is a `/as-report-bug`
 
-> **Állapot:** `Specifikáció alatt` (2026-10-27) — bővítés: a projekten kívüli fájl abszolút útvonala (RP1), a visszaváltás parancsa a hibajavító ciklus végén; a P1–P4 kész
+> **Állapot:** `Specifikáció alatt` (2026-10-27) — bővítés: a projekten kívüli fájl abszolút útvonala (RP1), a visszaváltás parancsa a hibajavító ciklus végén, a hibajavítás helyének egyszeri döntése; a P1–P4 kész
 > **Branch:** `improve-list24.4`
 > **Forrás:** https://github.com/berkiadamalerant/ale-spec/issues/14
 >
@@ -30,6 +30,14 @@
 > Most a masteren állunk. És van egy félbe hagyott kör (13) egy branch-en. … elmondta, hogy hol van a félbehagyott
 > branch, de nem mondta hogy átvált oda. és egy példa git parancsot is adjon az átváltásra”* — ugyanaz a
 > projekt és a hibajavító út vége (a `cycle-12.1` `09-merge`-e); ebben a körben javítjuk.
+>
+> **Negyedik bővítés** (a Felhasználó, 2026-10-27): *„a dokumentációba majd le kell írni, hogy egy lefutott
+> hibajavító ciklus után, ha újra as-report-bug ot futtatunk, akkor az új hibajavító ciklus nem kerülhet bele a
+> felfüggeszett ciklusba, hanem saját javító kört kap alsorszámmal. Döntési lehetőség csak az első hibajavító ciklus
+> hozzáadása után van, ha azt futó, nem hibajavító ciklus közben adjuk ki, hogy belekerüljön, vagy külön ciklust
+> kapjon beelőzve a futó ciklust. Ha úgy döntünk, hogy belekerül, akkor abba több hibajavító is belekerülhet, ha
+> úgy döntünk, hogy nem kerülhet bele, akkor viszont abba később már nem kerülhet”* — a szinkron utáni esetre a
+> Felhasználó döntése: gépi őr is (Q8 (a)).
 
 ## 1. A kör hatóköre
 
@@ -50,7 +58,11 @@
   `MG8`-a ezt méri (`L24.4-D10`), T0-esetekkel (`L24.4-D11`);
 - (harmadik bővítés) a hibajavító ciklus végének farka: ha a munkafa nem a felfüggesztett ciklus ágán áll,
   kimondja, hogy a szinkron előtt át kell váltani, és a váltás parancsát (`git switch <ág>`) a `/clear`
-  előtt adja (`L24.4-D13`), T0-esettel (`L24.4-D14`).
+  előtt adja (`L24.4-D13`), T0-esettel (`L24.4-D14`);
+- (negyedik bővítés) a hibajavítás helyének egyszeri döntése: egy ciklus, amelyet egyszer már egy hibajavító
+  ciklus miatt felfüggesztettünk, a szinkron után sem kap hibát a saját mappájába — a `/as-report-bug` kérdés
+  nélkül újabb, elé szúrt hibajavító ciklust nyit (`L24.4-D15`), gépi jelzéssel a `--list-open`-ben és T0-esettel
+  (`L24.4-D16`), a dokumentációval (`L24.4-D17`).
 
 **Nincs benne:**
 
@@ -219,6 +231,28 @@
   sugall.
 - T0: `phase-close/bugfix-resume-*` (kilenc eset, `_rs_check`: a szinkron parancsa, a várható lépés, az utolsó sor
   a `pc_resume_question`); a mostani ágra és a váltó parancsra nincs ellenőrzés.
+
+**A negyedik bővítés (a hibajavítás helye; mérve 2026-10-27, az ág `d9afc81`-es állapotán):**
+
+- `prompts/skills-{hu,en}/report-bug.md` 1. szakasz (a futó ciklus esetei): *csak felfüggesztett* nyitott ciklus →
+  Ág 2 a felfüggesztett elé (`--before`), kérdés nélkül, az Ág 2 1–2. lépése kimarad; *egy aktív* → a szokásos
+  irányítás (3. szakasz: a fázis-tábla ajánl, a felhasználó bármelyiket választhatja); *futó hibajavító ciklus* →
+  Ág 1, kérdés nélkül. A 3. szakasz két kivétele (a kérdés el sem hangzik): a futó hibajavító ciklus és a
+  felfüggesztett ciklus.
+- Ebből a Felhasználó szabályának **három része ma is áll**: az első hibánál a kérdés (Ág 1 / Ág 2); Ág 1 után
+  újabb hiba is a ciklusba kerülhet; Ág 2 után, **amíg a ciklus felfüggesztve áll** (a hibajavító ciklus akár már
+  beolvadt), az új hiba kérdés nélkül új, elé szúrt hibajavító ciklust kap (`12.2`).
+- **A negyedik rész nem áll:** a `/as-synchronize-cycle` A ága a `suspended.md`-t törli (commitolva), a ciklus
+  újra aktív, és egy új hibánál a 3. szakasz kérdése **újra elhangzik** — az Ág 1 (a hiba a ciklusba) választható.
+  Az, hogy a ciklust egyszer egy hibajavító ciklus miatt felfüggesztettük, a `--list-open` kimenetében nem látszik;
+  a git-történetben igen: a ciklus ágán a `<mappa>/suspended.md` egy commit adta hozzá és egy másik törölte (`git log
+  <ág> -- <mappa>/suspended.md`).
+- `prompts/scripts/cycle-open.py` `list_open()`: soronként `suspended` (`git cat-file -e <ref>:<mappa>/suspended.md`),
+  `bugfix`; a hívói: `report-bug.md`, a `phase-close.py` (`:403`, a folytatás-farok), a `main-ahead-check.py` (`:264`,
+  a felfüggesztés feloldása) — egy új mező nem zavarja őket (JSON-kulcs szerint olvasnak).
+- A doksi: `docs/{hu,en}/full-flow.md` `#bugfix-route` táblája (`:175–183`, a „csak felfüggesztett ciklus áll” sor),
+  `docs/{hu,en}/alespec-sdlc.md` *Megkeresi a futó ciklust — minden ágon* (hu `:186`), `docs/{hu,en}/skills-and-agents.md`
+  az `as-report-bug` sora (`:28`, „a felfüggesztett ciklus futónak számít”).
 
 ## 3. Döntések
 
@@ -428,6 +462,28 @@
   marad. **A piros futás módja:** az eset kerül be először, a script változása nélkül → az első pont piros (a
   Naplóba); utána a script, és zöld.
 
+- **L24.4-D15 — A hibajavítás helye ciklusonként egyszer dől el** (Q8 (a), a negyedik bővítés). A
+  `report-bug.md` (hu, en) 1. szakaszának *egy aktív* esete: ha a sor `was_suspended: true` (`L24.4-D16`), a ciklus
+  **egyszer már a külön hibajavító ciklust választotta** — a hiba nem kerülhet a mappájába: Ág 2, a ciklus elé
+  (`--before <a száma>`), **kérdés nélkül**, az Ág 2 teljes menetével (a ciklus aktív, ezért az 1–2. lépés — a
+  commit, a jelölő — lefut, a ciklus újra felfüggesztődik). A 3. szakasz kivételei hármat sorolnak: a futó
+  hibajavító ciklus, a felfüggesztett ciklus, és az egyszer már felfüggesztett ciklus. A szabály egy mondatban, a
+  1. szakasz végén: *„A hibajavítás helye ciklusonként egyszer dől el, az első hibánál: ha a hiba a ciklusba
+  került (Ág 1), a későbbi hibák is mehetnek oda (a fázis szerinti kérdéssel); ha külön hibajavító ciklust kapott
+  (Ág 2), a ciklus mappájába később sem kerül hiba — minden újabb hiba elé szúrt, alsorszámos hibajavító ciklust
+  kap.”*
+- **L24.4-D16 — A gépi jelzés: `was_suspended`** a `cycle-open.py --list-open` soraiban: `true`, ha a ciklus ágán a
+  `<mappa>/suspended.md` a történetben valaha állt (`git log -1 --format=%H <ref> -- <mappa>/suspended.md` nem üres;
+  a mostani felfüggesztés is), különben `false`; mappa nélküli ágnál `false`; No-VCS-ben a lista üres, mint ma. A
+  szöveges kimenet sorában egy jelölő (új `ui` kulcs, `co_open_was_suspended`, hu: *„ — egyszer már felfüggesztve
+  (új hiba: külön hibajavító ciklus)”*, en megfelelője), ha `suspended: false` és `was_suspended: true`. A docstring és
+  a `--list-open` leírása kiegészül. T0-eset (`cycle-open/list-open-was-suspended`): egy ciklus-ág, amelyen a
+  `suspended.md`-t egy commit hozzáadta, egy másik törölte → `suspended: false`, `was_suspended: true`; egy soha
+  fel nem függesztett ág → `false`; egy most felfüggesztett → mindkettő `true`. **A piros futás módja:** az eset
+  kerül be először, a script változása nélkül → piros (a Naplóba), utána a script, és zöld.
+- **L24.4-D17 — A dokumentáció** (a 9. szakasz negyedik bővítéshez tartozó sorai, a P9 commitjában, mindkét
+  nyelven): a Felhasználó szabálya a hibajavító útnál, a fenti mondattal azonos tartalommal.
+
 ## 4. Kérdések
 
 | kérdés | lehetőségek | állapot |
@@ -438,6 +494,7 @@
 | ~~`Q4` — a #14 árva ciklusmappája~~ | (a) a `cycle-open.py --create` gépileg takarít (csak gitignore-olt tartalom, `git clean -fdX`), más nem követett fájlnál megáll · (b) csak megáll és listáz · (c) `rm -rf` a `report-bug.md` szövegében | **lezárva (2026-10-27): (a)** (`L24.4-D7`, `D8`) |
 | ~~`Q5` — (validálási lelet #4) mit töröl a takarítás~~ | (a) minden gitignore-olt fájlt (`git clean -fdX`), pontos üzenettel · (b) csak a keret futási termékeit (`test-report/`, `analyze/slices/`), más gitignore-olt fájlnál `exit 1` · (c) mint (a), a törölt fájlok listájával | **lezárva (2026-10-27): (b)** (`L24.4-D7`, `D8` 3. pont) |
 | ~~`Q6` — (validálási lelet, 3. kör #3) rendszer-metaadat fájl az árva mappában~~ | (a) marad a megállás · (b) `.DS_Store`, `Thumbs.db`, `desktop.ini` törölhető, új `D8`-pont · (c) megállás jobb üzenettel | **lezárva (2026-10-27): (b)** (`L24.4-D7`, `D8` 8. pont) |
+| ~~`Q8` — (negyedik bővítés) a szinkron után a hiba helye~~ | (a) gépi őr (`was_suspended` a `--list-open`-ben) + doksi · (b) csak a doksi, a kérdés a szinkron után visszatér · (c) szöveges szabály a `report-bug.md`-ben + doksi | **lezárva (2026-10-27): (a)** (`L24.4-D15`–`D17`) |
 | ~~`Q7` — (második bővítés) a projekten kívüli fájl útvonala~~ | (a) kívül abszolút kötelező, a kifelé mutató `../` hiba · (b) kívül az abszolút csak megengedett · (c) a kapcsolódó repók a `conventions.md`-ben, név szerinti hivatkozás | **lezárva (2026-10-27): (a)** (`L24.4-D9`, `D10`, `D11`) |
 
 ## 5. Végrehajtási csomagok
@@ -463,6 +520,10 @@
 - **P8** — (harmadik bővítés) a visszaváltás (`L24.4-D13`, `D14`): `prompts/scripts/phase-close.py`
   (`emit_resume()`), `prompts/lang/status-keys.json` (`pc_resume_switch`, a `pc_resume_warn` vége, hu, en), a
   `phase-close/bugfix-resume-switch` T0-eset; a 9. szakasz P8-as sorai.
+- **P9** — (negyedik bővítés) a hibajavítás helyének egyszeri döntése (`L24.4-D15`–`D17`):
+  `prompts/scripts/cycle-open.py` (`list_open()`: `was_suspended`, a szöveges jelölő), `prompts/lang/status-keys.json`
+  (`co_open_was_suspended`, hu, en), `prompts/skills-{hu,en}/report-bug.md` (1. és 3. szakasz), a
+  `cycle-open/list-open-was-suspended` T0-eset; a 9. szakasz P9-es sorai.
 - **P5** — a meta-prompt (`improvements/meta-improve-prompts.md`: a skill-lista, a prompt-tábla, a
   script-tábla sorai és „A promptok aktuális állapota” — a 9. szakasz szerint) és a záró próbák (6. szakasz),
   a keret-teszt a kör tervével.
@@ -504,6 +565,10 @@
 - **E11** — (harmadik bővítés) a projekt helyzetének visszajátszása a T0-esetben: a fő ágon állva a hibajavító
   ciklus `09`-ének farka kimondja, hogy át kell váltani, és a `git switch <a felfüggesztett ciklus ága>` blokkot a
   `/clear` sora előtt adja; a felfüggesztett ágon állva nem; az eset a javítás előtt piros, utána zöld.
+
+- **E12** — (negyedik bővítés) a `--list-open` `was_suspended` mezője a T0-esetben (a javítás előtt piros, utána
+  zöld); a `report-bug.md` mindkét nyelven kimondja a szabályt (`grep -n 'was_suspended' prompts/skills-{hu,en}/report-bug.md`
+  talál), és a 3. szakasz kivételei között az egyszer már felfüggesztett ciklus áll; a doksi három helyén a szabály.
 
 ### 6.1 Tesztelés
 
@@ -551,16 +616,17 @@ Keret-teszt — típus: auto; terv: improvements/improvement-cycles/improve-list
 | 2026-10-27 | P4 kész (a `/tmp` felszabadult): a `quick-flow.md` (hu, en) — a `:28` „kisebb hibajavítás egy hibajegyből (`/as-report-bug` után) vagy egy validálás hibaleírásából”, a hívás-alakok végén a „Hiba hibajegy nélkül” mondat, a QF16 végén a hibát leíró munkafájl megállása, a munkafa sorában a `python3 <platform-scripts-mappa>/cycle-open.py --next --flow quick-flow --json` hívás (`exit 2` → a kimenet szó szerint, megállás); nettó új sor nincs, a telepített `as-quick-flow` 439 / 441 sor (`E3`); a doksi (`routes.md` két sora, `README.md`, `README-HU.md` két sora, `skills-and-agents.md`, `lightweight-flow.md` bevezetője és brainstorm-része); `--level 0`: 144 `T0/install` fail — szándékolt eltérés (három doksi, az `as-quick-flow`), `--accept` (144 pass); paritás, `docs-tree-check`, `product-text-check` zöld |
 | 2026-10-27 | második bővítés (a Felhasználó kérése, a P4 után): a projekten kívüli fájl abszolút útvonala (RP1); a projektben mérve (`cycle-42` `spec-plan.md:18`, `:179` → `R1` `ag_c040`, 2 Must fix), a két kapu (`R1`, `MG8`) és a szabály szövege mérve; Q7 lezárva ((a), `L24.4-D9`–`D12`), új csomag: P7 (a P4 és a P5 közé), `E9`, `E10`, a 9. szakasz új sorai; a fejléc vissza `Specifikáció alatt`-ra — a bővítés után újra validálás |
 | 2026-10-27 | harmadik bővítés (a Felhasználó kérése): a hibajavító ciklus végének farka a fő ágon állva nem mondja, hogy át kell váltani, és nem ad `git switch` parancsot (a `flowx-token-exchange-java` `cycle-12.1` `09-merge`-e, a bemásolt záró üzenet); mérve a `phase-close.py` `emit_resume()`-ja, a szinkron A ágának váltása és a `bugfix-resume-*` T0-esetek; döntés: `L24.4-D13`, `D14`, új csomag: P8 (a P7 és a P5 közé), `E11`, a 9. szakasz új sorai; nyitott kérdés nincs (a Felhasználó a változást pontosan megnevezte) |
+| 2026-10-27 | negyedik bővítés (a Felhasználó kérése): a hibajavítás helye ciklusonként egyszer dől el; mérve a `report-bug.md` 1. és 3. szakasza — a szabály három része ma is áll, a negyedik (a szinkron után a ciklusba már nem kerülhet hiba) nem: a `suspended.md` törlése után a kérdés visszatér; Q8 lezárva ((a), gépi őr + doksi: `L24.4-D15`–`D17`), új csomag: P9 (a P8 és a P5 közé), `E12`, a 9. szakasz új sorai |
 
 ## 8. Végrehajtási utasítás
 
-1. `can-implement` kapu; a `-tasks.md` C. szakasza szerinti sorrend: **P1 → P6 → P2 → P3 → P4 → P7 → P8 → P5** (a
+1. `can-implement` kapu; a `-tasks.md` C. szakasza szerinti sorrend: **P1 → P6 → P2 → P3 → P4 → P7 → P8 → P9 → P5** (a
    scriptek előbb, hogy a skillek szövege a kész üzenetre hivatkozzon; a P1 és a P6 ugyanazt a `--create`-et
    bővíti, egymás után).
 2. Csomagonként egy commit (`feat: improve-list24.4 Pk — <félmondat>`), benne a 9. szakasz csomaghoz tartozó
    doksi-sorai, mindkét nyelven; commit előtt a kötelező ellenőrzések (`framework-development.md` 1.) és a
    csomag tokenmentes T0-szintje (`--type auto --level 0`).
-3. P1-ben, P6-ban, P7-ben és P8-ban a T0-eset kerül be először, a script változása nélkül (`--type auto --level 0` → piros,
+3. P1-ben, P6-ban, P7-ben, P8-ban és P9-ben a T0-eset kerül be először, a script változása nélkül (`--type auto --level 0` → piros,
    a Naplóba), utána a script, és ugyanez zöld (`D5`, `D8`); a csomag-commit a kettőt együtt viszi.
 4. P4 után a méret-próba (E3); ha a telepített `as-quick-flow` 445 fölé menne: állj meg, és kérdezd meg, mi
    essen ki (7/q).
@@ -616,3 +682,8 @@ ale-spec-directory-structure.md improvements/framework-development.md improvemen
 | `docs/{hu,en}/alespec-sdlc.md` | az Ág 2 visszatérése („a ciklusvég záró üzenete a scriptből adja a visszatérést: figyelmeztet a felfüggesztett ciklusra …, és az ágens felajánlja a visszaváltást”, hu `:222–`) | mellé: a fő ágon állva a váltás parancsát (`git switch <ág>`) is megadja, a `/clear` előtt | `D13` | P8 |
 | `prompts/skills-{hu,en}/09b-merge.md` (`:214`), `09-merge-deploy-test.md` (`:444`), `report-bug.md` (*A visszatérés*) | a visszatérés farkának felsorolása | ha a farok elemeit sorolja (figyelmeztetés, ág, fázis, szinkron parancsa, várható folytatás), a felsorolásba: „a fő ágon állva a váltás parancsa” (mérve a végrehajtáskor) | `D13` | P8 |
 | `ale-spec-directory-structure.md` | a `phase-close.py` sora | a folytatás-farok leírásában a váltás sora (ha a sor a farok elemeit sorolja) | `D13` | P8 |
+| `docs/{hu,en}/full-flow.md` | *A hibajavítás útja* táblája (`#bugfix-route`, hu `:175–183`) | új sor a „csak felfüggesztett ciklus áll” után: „egy ciklus, amelyet egyszer már egy hibajavító ciklus miatt felfüggesztettünk (a szinkron után is) | külön hibajavító ciklus | a ciklus elé (`NN.M`), kérdés nélkül — a hibajavítás helye ciklusonként egyszer dől el”; a tábla alatt egy mondat a szabályról (Ág 1 után több hiba is mehet a ciklusba, Ág 2 után már egy sem) | `D15`, `D17` | P9 |
+| `docs/{hu,en}/alespec-sdlc.md` | *Megkeresi a futó ciklust — minden ágon* (hu `:186`) | a felfüggesztett ciklus mondata után: a hibajavítás helye ciklusonként egyszer dől el, az első hibánál; ha a ciklus egyszer külön hibajavító ciklust kapott, a szinkron után sem kerül a mappájába hiba (a `--list-open` jelzi: egyszer már felfüggesztve) | `D15`, `D16`, `D17` | P9 |
+| `docs/{hu,en}/skills-and-agents.md` | az `as-report-bug` sora (`:28`) | „a felfüggesztett ciklus futónak számít (…)” mellé: „az egyszer már felfüggesztett ciklus a szinkron után is (új hibája külön hibajavító ciklust kap, kérdés nélkül)” | `D15` | P9 |
+| `docs/{hu,en}/conventions.md` | a `--list-open` leírása (*Számozás és ágnyitás scripttel*, `:42`) | „… hogy felfüggesztett-e (`suspended.md`), egyszer már felfüggesztett-e (a `suspended.md` a ciklus ágának történetében), és hogy hibajavító ciklus-e” | `D16` | P9 |
+| `ale-spec-directory-structure.md` | a `cycle-open.py` sora (`--list-open`) és a `report-bug.md` sora | `was_suspended`; „the place of a fix is decided once per cycle: after a separate bugfix cycle no later bug goes into the cycle's folder” | `D15`, `D16` | P9 |
