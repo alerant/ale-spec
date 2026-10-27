@@ -19,7 +19,7 @@ This is **not a phase**, but a helper command: it can be called any time — in 
 
 **What it is good for:** when the *what* and the *how* are not yet settled. "How should we implement central cert management?", "Is it worth extracting auth?", "What should we do about config duplication?" This is the gap before the 00–09 flow: `01-add-cycles` already assumes you know what you want (it just needs splitting into cycles), and `quick-flow` assumes the task is small and clear.
 
-**What it is NOT good for:** executing a finished, bounded task (→ `/as-quick-flow`), rescheduling an existing roadmap (→ `/as-add-cycles`), writing code or debugging (→ the normal flow).
+**What it is NOT good for:** executing a finished, bounded task (→ `/as-quick-flow`), rescheduling an existing roadmap (→ `/as-add-cycles`), writing code (→ the normal flow), fixing a bug (→ `/as-report-bug`; exploring it can go on here, fixing it cannot).
 
 > **Context check: there is NONE here.** This is the one skill that can deliberately be invoked **in the middle of a long conversation** as well — stale context here is normal, and often even useful. **Do not ask about `/clear`**, and do not request a fresh session.
 
@@ -37,7 +37,7 @@ This is **not a phase**, but a helper command: it can be called any time — in 
 | Any `git` operation (branch, commit, add, stash) | ⛔ **FORBIDDEN** |
 | Entering any phase (02–09) at the end of the conversation | ⛔ **FORBIDDEN** — you propose, you do not enter |
 
-To illustrate plans, **sketches and pseudo-code are allowed** in the working file (short, a few-line block); **do not write working code**, neither in the working file nor in the codebase. If the user asks for code mid-conversation: indicate that this is the flow's job, and suggest the right entry point (`/as-quick-flow` or `/as-add-cycles`; for a very small change that leaves behavior untouched — e.g. a config map — `/as-small-change` too, saying that it is for a POC and a quick intervention, not for production code).
+To illustrate plans, **sketches and pseudo-code are allowed** in the working file (short, a few-line block); **do not write working code**, neither in the working file nor in the codebase. If the user asks for code mid-conversation: indicate that this is the flow's job, and suggest the right entry point (`/as-quick-flow` or `/as-add-cycles`; for a bug of an existing behaviour `/as-report-bug brainstorm: NN`; for a very small change that leaves behavior untouched — e.g. a config map — `/as-small-change` too, saying that it is for a POC and a quick intervention, not for production code).
 
 <!-- INCLUDE:shared/path-format.md -->
 
@@ -169,20 +169,21 @@ This is the core of this skill. In ideation mode, work tends to break in two dir
 
 When the topic has matured — or the user closes it —, do two things.
 
-**1. Cycle-split proposal (BS16).** Fill in the `## <sec:bs_cycle_split>` section: what **independently developable, independently testable** units the topic breaks into, in what order, what depends on what. This is the real input to `01-add-cycles`, so think in the roadmap's language already (one unit = one cycle candidate, short goal + "how do we know it's done"). If the topic is a **single** small unit, say so — not every brainstorm turns into multiple cycles. Write into the `## <sec:bs_success>` section what will show after the realization that it was worth it (a measurable sign) — `01-add-cycles` carries this over into `cycle-design-input.md`.
+**1. Cycle-split proposal (BS16).** Fill in the `## <sec:bs_cycle_split>` section: what **independently developable, independently testable** units the topic breaks into, in what order, what depends on what. This is the real input to `01-add-cycles`, so think in the roadmap's language already (one unit = one cycle candidate, short goal + "how do we know it's done"). If the topic is a **single** small unit, say so — not every brainstorm turns into multiple cycles. A topic is a **bug** when an existing behaviour — of a closed cycle or one finished in the running cycle — differs from the expected one (by the spec, the docs, a reference or the user's expectation), and the goal is to restore it, not a new capability: then no cycle split goes here, but one line — "bug — routed by `/as-report-bug brainstorm: NN`" —, with the suspect code path (`file:line`), the expected and the observed behaviour and the plan of the repro. Write into the `## <sec:bs_success>` section what will show after the realization that it was worth it (a measurable sign) — `01-add-cycles` carries this over into `cycle-design-input.md`.
 
 **2. Handoff — propose, but do not enter (BS17).** Set the file's status to `<status:closed>` (for a rejected topic to `<status:rejected>`), and close the conversation with a proposal for the next step:
 
 | If the result is… | Proposed next step |
 |---|---|
 | a topic that splits into multiple cycles, in an existing project | `/as-add-cycles brainstorm: NN` — completing the roadmap and populating `cycle-design-input.md` from the brainstorm |
-| a small, well-bounded task | `/as-quick-flow input: <the task in one sentence>` |
+| a bug of an existing behaviour (a feature of a closed or the running cycle does not work as it should) | `/as-report-bug brainstorm: NN` — the bugfix route: the bug report, a place fitted to the running cycle (part of the running cycle, or a `bugfix` cycle inserted before it), and within it the recommendation of the quick-flow or the full flow |
+| a small, well-bounded task (not a bug — for a bug the previous row) | `/as-quick-flow input: <the task in one sentence>` |
 | a very small change that leaves behavior untouched (e.g. a config map), for a POC or a quick intervention | `/as-small-change <the change in one sentence>` — with the warning: it goes outside a cycle, without a spec, a plan and a code review; production code belongs to quick-flow or a full cycle |
 | no project convention yet (greenfield) | `/as-project-setup`, then `/as-add-cycles brainstorm: NN` |
 | the topic hasn't matured | stays `<status:in_progress>`; continuation via `/as-brainstorm let's continue NN` |
 | **we don't do it** (the "we don't do it" alternative won) | the status is `<status:rejected>`; at the end of `## <sec:bs_decisions>` and `## <sec:bs_log>` one line: "rejected: <the reason in one sentence, based on `## <sec:bs_counterarguments>`>". The closing message **proposes no next command** — it gives only the decision and the link of the working file. |
 
-Next to the proposed command, put the line of its description (only that of the offered step): <doc-link:`/as-add-cycles`|skills-and-agents#as-add-cycles> · <doc-link:`/as-quick-flow`|skills-and-agents#as-quick-flow> · <doc-link:`/as-small-change`|skills-and-agents#as-small-change> · <doc-link:`/as-project-setup`|skills-and-agents#as-project-setup>
+Next to the proposed command, put the line of its description (only that of the offered step): <doc-link:`/as-add-cycles`|skills-and-agents#as-add-cycles> · <doc-link:`/as-report-bug`|skills-and-agents#as-report-bug> · <doc-link:`/as-quick-flow`|skills-and-agents#as-quick-flow> · <doc-link:`/as-small-change`|skills-and-agents#as-small-change> · <doc-link:`/as-project-setup`|skills-and-agents#as-project-setup>
 
 `/as-add-cycles` taking it over is the **bridge**: the raw brainstorm is local and gitignored, while the `cycle-design-input.md` distilled from it goes into a commit. **One bridge, one direction** — `02-write-spec` does not read the brainstorm, it reads `cycle-design-input.md`.
 
@@ -194,7 +195,7 @@ Next to the proposed command, put the line of its description (only that of the 
 
 - **The user doesn't know what they want.** Do not ask them for a specification. Ask about the *problem*, not the solution: what hurts today, when was it discovered, what's the worst thing that could happen because of it.
 - **The topic is too big for one session.** Do not try to cram it into one file. Close out the current one with the decisions made so far, and propose a separate session for the detachable part — reference it in `## <sec:bs_log>`.
-- **The user asks for implementation.** Not here: propose `/as-quick-flow` or `/as-add-cycles`, and close the brainstorm.
+- **The user asks for implementation.** Not here: propose `/as-quick-flow` or `/as-add-cycles` (for a bug of an existing behaviour `/as-report-bug brainstorm: NN`), and close the brainstorm.
 - **A decision requires changing `conventions.md`.** This is not the brainstorm's job: write it in as a decision and an open question, that the convention change is a separate, deliberate step — as part of a cycle through the plan and the implementation, as a project convention like this: <!-- INCLUDE:lang/conventions-redirect.md#parancs -->
 
 ---
@@ -205,7 +206,7 @@ Next to the proposed command, put the line of its description (only that of the 
 2. **Orientation.** `conventions.md` + `system-overview.md` + `docs-generated/README.md` + `roadmap.md`; by topic `architecture.md` / `design-drift.md`. Codebase exploration with **parallel `as-researcher` subagents**.
 3. **Conversation.** One question / round · 2–3 alternatives + recommendation, always including "we don't do it" · fit to the existing system · don't just agree · don't write code.
 4. **Persistence.** After a substantive round you extend the working file (never rewrite it).
-5. **Closing.** Cycle-split proposal and success measure → status `<status:closed>` → handoff to `/as-add-cycles` (or `/as-quick-flow`) — **without entering it**; or rejection: `<status:rejected>`, without a next command.
+5. **Closing.** Cycle-split proposal and success measure → status `<status:closed>` → handoff to `/as-add-cycles` (or `/as-quick-flow`; for a bug to `/as-report-bug`) — **without entering it**; or rejection: `<status:rejected>`, without a next command.
 
 ---
 

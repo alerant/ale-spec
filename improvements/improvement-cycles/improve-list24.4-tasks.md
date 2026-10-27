@@ -22,7 +22,7 @@
 - [x] P1 — a `cycle-open.py` quick-flow-őre, a `co_qf_running_cycle` üzenet, a `cycle-open/qf-running-cycle` T0-eset (+ doksi, 9. szakasz)
 - [x] P6 — (#14) az árva ciklusmappa takarítása a `cycle-open.py --create`-ben, `co_orphan_*` üzenetek, a `report-bug.md` félmondata, a `cycle-open/orphan-cycle-folder` T0-eset (+ doksi)
 - [x] P2 — a `/as-report-bug` `brainstorm: NN` bemenete, `argument-hints.json` (+ doksi)
-- [ ] P3 — a brainstorm átadása hibánál a `/as-report-bug`-nak (+ doksi)
+- [x] P3 — a brainstorm átadása hibánál a `/as-report-bug`-nak (+ doksi)
 - [ ] P4 — a quick-flow: hiba hibajegy nélkül → `/as-report-bug`; az őr hívása a munkafa sorában; méret ≤ 445 (+ doksi)
 - [ ] P5 — a meta-prompt sorai és összefoglalója, a záró próbák, a keret-teszt a kör tervével
 - [ ] E1 — a brainstorm lezáró táblája: `/as-report-bug brainstorm: NN` a quick-flow sora előtt; `report-bug` ≥ 4 találat mindkét nyelven
