@@ -16,6 +16,8 @@
 - [x] Q5 — (validálási lelet #4) a takarítás csak a keret futási termékeit törli (`test-report/`, `analyze/slices/`), másnál `exit 1` (L24.4-D7, D8)
 - [x] Q6 — (validálási lelet, 3. kör) a rendszer-metaadat fájlok (`.DS_Store`, `Thumbs.db`, `desktop.ini`) törölhetők (L24.4-D7, D8)
 - [x] validálás (`/asdev-validate-improvement improve-list24.4`, 3 kör, 2026-10-27)
+- [x] Q7 — (második bővítés) a projekten kívüli fájl útvonala abszolút, a kifelé mutató `../` hiba (L24.4-D9–D12)
+- [ ] validálás a második bővítés után (`/asdev-validate-improvement improve-list24.4`)
 
 ## C. Végrehajtás
 
@@ -24,6 +26,7 @@
 - [x] P2 — a `/as-report-bug` `brainstorm: NN` bemenete, `argument-hints.json` (+ doksi)
 - [x] P3 — a brainstorm átadása hibánál a `/as-report-bug`-nak (+ doksi)
 - [x] P4 — a quick-flow: hiba hibajegy nélkül → `/as-report-bug`; az őr hívása a munkafa sorában; méret ≤ 445 (+ doksi)
+- [ ] P7 — (második bővítés) az RP1: a `path-format.md`, az `R1` és az `MG8` (kívül abszolút, a kifelé mutató `../` hiba), a két T0-eset, méret ≤ 445 (+ doksi)
 - [ ] P5 — a meta-prompt sorai és összefoglalója, a záró próbák, a keret-teszt a kör tervével
 - [ ] E1 — a brainstorm lezáró táblája: `/as-report-bug brainstorm: NN` a quick-flow sora előtt; `report-bug` ≥ 4 találat mindkét nyelven
 - [ ] E2 — a `report-bug.md` `brainstorm: NN` bemenete (rejected-megállás, tartalom, nem link) és az `argument-hints.json` `as-report-bug` sora
@@ -33,6 +36,8 @@
 - [ ] E6 — a kötelező ellenőrzések zöldek (`grep -rn PW1 docs/` üres)
 - [ ] E7 — a 9. szakasz átvezetve, a régi „hibakeresésre (→ a normál flow)” söprése üres
 - [ ] E8 — a #14 visszajátszása: az árva mappa eltakarítva; más fájlnál `exit 1`, semmi nem törlődik; `--dry-run`; a `report-bug.md` félmondata
+- [ ] E9 — a `path-format.md` új sora és pontja mindkét nyelven; a `cycle-42` helyzete a javított kapun; a telepített `as-quick-flow` ≤ 445
+- [ ] E10 — a két T0-eset a javítás előtt piros, utána zöld; az `ag_c040` / `mtg_c099` söprése
 
 ## D. Beolvasztás
 

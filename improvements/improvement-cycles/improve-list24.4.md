@@ -1,6 +1,6 @@
 # `list24.4` — A hiba bejárata a brainstormból és a quick-flow-ból is a `/as-report-bug`
 
-> **Állapot:** `Végrehajtás alatt` (2026-10-27) — a hiba bejárata a hibajavító útra, gépi őrrel; az árva ciklusmappa takarítása (#14)
+> **Állapot:** `Specifikáció alatt` (2026-10-27) — bővítés: a projekten kívüli fájl abszolút útvonala (RP1); a P1–P4 kész
 > **Branch:** `improve-list24.4`
 > **Forrás:** https://github.com/berkiadamalerant/ale-spec/issues/14
 >
@@ -18,6 +18,13 @@
 > **Bővítés** (a Felhasználó, 2026-10-27): *„ezt is vedd figyelembe: …/issues/14”* — a #14 (`FLOWX-JAVA`,
 > `as-report-bug`, Ág 2): a felfüggesztett ciklus gitignore-olt fájljai (és így a mappája) a fő ágról nyitott
 > hibajavító ágon a lemezen maradtak. Ugyanaz a projekt, ugyanaz a hibajavító út: ebben a körben javítjuk.
+>
+> **Második bővítés** (a Felhasználó, 2026-10-27, a P4 után): *„még egy téma ebben a körben: Általában a
+> projekten belüli fájlokra relatív útvonalat követelünk meg. De ha a projekten kívüli fájlt írunk le, ott
+> viszont követeljük meg az abszolút útvonalat.”* A példa a `flowx-token-exchange` `cycle-42_quick-flow_dsp-tmp-deployment`
+> `spec-plan.md`-je: a másik repóra (`config-repo`) mutató abszolút útvonalat a keret RP1 kapuja elutasította,
+> és az ágens a relatív `../../dsp/config-repo` alakot ajánlotta helyette. A Felhasználó döntése: a 24.4 bővül
+> (nem új kör), a P1–P4 a validált terv szerint kész, a bővítés után újra validálás.
 
 ## 1. A kör hatóköre
 
@@ -32,7 +39,10 @@
 - a #14: a `cycle-open.py --create` az ágváltás előtt eltakarítja a lemezen maradt, a kiinduló ág fájában
   nem álló `specs/cycle-*` mappákból a keret gitignore-olt futási termékeit; minden más nem követett vagy
   gitignore-olt fájlnál megáll (`L24.4-D7`), T0-esettel (`L24.4-D8`);
-- a dokumentáció mindkét nyelven (9. szakasz).
+- a dokumentáció mindkét nyelven (9. szakasz);
+- (második bővítés) az RP1 útvonal-szabály: a projekten kívüli fájl útvonala abszolút, a repóból kifelé
+  mutató relatív hivatkozás hiba (`L24.4-D9`); a tervezési kapu `R1` checkje és a kézi tesztterv kapujának
+  `MG8`-a ezt méri (`L24.4-D10`), T0-esetekkel (`L24.4-D11`).
 
 **Nincs benne:**
 
@@ -41,7 +51,11 @@
 - az `01-add-cycles` `brainstorm: NN` átvétele: hibát a brainstorm ezután nem az `01`-re ad (`L24.4-D1`),
   a teljes flow pedig a `PW1` kapuját a `06` előtt magától tartja;
 - az `as-small-change` (a ciklus ágán már ma a `/as-report-bug`-ra küld: `lang/{hu,en}/small-change.md:16`);
-- a projekt SSE-hibájának javítása — az a projekt dolga (a `cycle-12.1_bugfix_quick-flow_…` már fut).
+- a projekt SSE-hibájának javítása — az a projekt dolga (a `cycle-12.1_bugfix_quick-flow_…` már fut);
+- (második bővítés) a kapcsolódó repók helyének rögzítése a `conventions.md`-ben (Q7 (c), elvetve), és egy
+  külső abszolút útvonal gépfüggőségének mérése: egy másik gépről vagy egy másik klónból bemásolt, a repó
+  egy fájljára mutató abszolút útvonal (`/home/<más>/<repó>/src/app.ts`) a repó gyökerén kívül esik, ezért
+  a kapu nem fogja meg — ezt a szabály szövege mondja ki, a kapu nem méri.
 
 ## 2. A mért állapot (2026-10-27, `main` `af4640e`)
 
@@ -147,6 +161,37 @@
 - **A visszaút** (következtetés a menetből): a hibajavító ciklus beolvadása után a felfüggesztett ágon az
   `/as-synchronize-cycle` behozza a fő ágat, így a hibajavító ciklus mappája ott követetté válik — az
   ellenkező irányú maradvány magától rendeződik.
+
+**A második bővítés (RP1; mérve 2026-10-27, az ág `670e285`-ös állapotán és a projektben, csak olvasva):**
+
+- `prompts/shared-{hu,en}/path-format.md` (az RP1 egyetlen definíciója): a táblában két sor — kód- és
+  fájl-hivatkozás a repó gyökeréhez, dokumentum-link a fájl könyvtárához képest relatív —, utána *„Mindkét
+  esetben tilos: abszolút útvonal (`/home/adam/repos/projekt/src/app.ts`, `C:\Users\...`, `/mnt/c/...`) —
+  gép-specifikus”*. A projekten kívüli fájlra nincs szabály. Beágyazza: `quick-flow`, `brainstorm`,
+  `report-bug` és a négy `quality-check-*` blokkon át a `02`/`03a`/`03b`/`04` és a fixer-ágenseik
+  (`as-spec-fixer`, `as-plan-fixer`, `as-tasks-fixer`).
+- `prompts/scripts/analyze-gate-check.py` `check_path_format()` (`R1`, a `# ── R1` blokk): a repó gyökerének
+  abszolút alakja (`ag_c043`), a `file://` (`ag_c039`), a `MACHINE_PATH_RE` (`/home/…`, `/Users/…`,
+  `/mnt/<x>/…`, `/cygdrive/…`, `C:\…` — `ag_c040`, **kódblokkban is**), a helyőrző (`ag_c041`), kódblokkon
+  kívül az abszolút markdown-link (`ag_c044`) és a gyökér-abszolút repó-útvonal (`/src/app.ts`, `ag_c045`).
+  A `MACHINE_PATH_RE` miatt **minden** `/home/…` alak hiba, a repón kívüli is; egy `../` kezdetű, a repóból
+  kifelé mutató relatív hivatkozásra nincs minta, ezért átmegy.
+- `prompts/scripts/manual-test-gate-check.py` `check_path_format()` (`MG8`): a fenti másolata („SZÓ SZERINT”
+  jelöléssel), de már elcsúszott — a repó gyökerének abszolút alakját nem nézi, a `MACHINE_PATH_RE`-je
+  szűkebb (Windows-on csak a `C:\Users\`), a `/src/…` alakot csak létező fájlnál jelzi.
+- **A projekt** (`flowx-token-exchange`, `claude`, `v3.1.0-2-ga8654b6`): `analyze-gate-check.py
+  specs/cycle-42_quick-flow_dsp-tmp-deployment --paths-only` → `PATHS-GATE: 2 Must fix`, mindkettő `R1`
+  `ag_c040`: a `spec-plan.md:18` (a `config-repo` helye a prózában) és a `:179` (a `T-12` parancsa:
+  `git -C /home/adam/repositories/OTP/dsp/config-repo diff …`, `grep -c … /home/…`). A javasolt
+  `../../dsp/config-repo` a kapun átmenne — a repó gyökeréből számolva kifelé mutat, és egy másik
+  klón-elrendezésben csendben rossz helyre.
+- A telepített `as-quick-flow` a P4 után **439** (`hu`) / **441** (`en`) sor; a `path-format.md` beágyazódik,
+  ezért a bővítés nettó legfeljebb **4** sort tehet hozzá (7/q).
+- `docs/{hu,en}/troubleshooting.md:78` (a szójegyzék `RP1`, `R1` sora), `docs/{hu,en}/self-healing-loops.md:348`
+  (az útvonal-konvenció leírása: „abszolút, gép-specifikus … alak egyik esetben sem érvényes”),
+  `ale-spec-directory-structure.md:108` (`path-format.md`), `:148` (`analyze-gate-check.py`), `:179`
+  (`manual-test-gate-check.py`); a meta-prompt `7/c` (`:302–303`), a közös blokkok táblája (`:212`) és a
+  script-tábla `manual-test-gate-check.py` sora (`:172`).
 
 ## 3. Döntések
 
@@ -294,6 +339,51 @@
   **A piros futás módja:** mint a `D5`-nél — a P6-ban a T0-eset kerül be először, a script változása nélkül,
   `--type auto --level 0` → az 1. pont piros (a Naplóba); utána a script, és zöld.
 
+- **L24.4-D9 — Az RP1: a projekten kívüli fájl útvonala abszolút** (Q7 (a), a második bővítés). A
+  `path-format.md` (hu, en):
+  - a tábla új, harmadik sora: *„**Projekten kívüli fájl** — egy másik repó, a munkaállomás egy mappája,
+    amelyre a terv hivatkozik vagy amelyben parancsot futtat | **abszolút** (a repó gyökeréből kifelé mutató
+    relatív `../` alak nem érvényes: egy másik klón-elrendezésben csendben máshová mutat) |
+    `/home/adam/repositories/acme/config-repo/nginx.conf`, `git -C /home/adam/repositories/acme/config-repo diff`”*
+    (a példa kitalált névvel, PT11);
+  - a *„Mindkét esetben tilos”* első pontja: *„**abszolút útvonal a repón belüli fájlra** (…) — gép-specifikus,
+    más gépen és CI-ben értelmetlen; a repón kívüli fájlra viszont épp az abszolút a helyes (fent)”*;
+  - a *„Ha az eszközöd abszolút útvonalat ad vissza … vágd le a repó gyökerét”* mondat marad (a repón belüli
+    fájlra szól);
+  - a telepített `as-quick-flow` ≤ 445 sor mindkét nyelven (a bővítés nettó egy sor).
+- **L24.4-D10 — A két kapu méri** (`R1` az `analyze-gate-check.py`-ban, `MG8` a `manual-test-gate-check.py`-ban;
+  `framework-development.md` 6.7):
+  - **a repón kívüli abszolút útvonal nem hiba:** a `MACHINE_PATH_RE` találata csak akkor hiba, ha a repó
+    gyökerének egy abszolút alakja (`repo_root_variants`) alatt áll — az viszont már ma is az (`ag_c043`,
+    előbb illeszkedik). A `MACHINE_PATH_RE` találata a repó gyökerén kívül átmegy; a minta és az `ag_c040`
+    kulcs így megszűnik az `R1`-ből (és a `mtg_c099` az `MG8`-ból) — a `file://`, a helyőrző, az abszolút
+    markdown-link és a `/src/…` gyökér-abszolút repó-útvonal szabálya változatlan;
+  - **a repóból kifelé mutató relatív hivatkozás hiba:** egy `../` kezdetű útvonal (kódblokkban is — egy
+    parancs a repó gyökeréből fut), amely **sem a dokumentum mappájából, sem a repó gyökeréből** számolva nem
+    a repón belülre oldódik fel → `R1` (`MG8`) Must fix, új `ui` kulccsal (`ag_c046`, `mtg_c104`, hu és en):
+    *„a repóból kifelé mutató relatív útvonal — egy projekten kívüli fájl útvonala abszolút (helyesen:
+    `{abs}`)”*, ahol az `{abs}` a repó gyökeréből feloldott abszolút alak (a fixer ebből javít). A dokumentum
+    mappájából a repón belülre oldódó `../` (a fájl-relatív dokumentum-link, a régi fájl-relatív horgony)
+    nem ez az eset — azt ma is az `A2c` javaslata kezeli;
+  - **az `MG8`** a másolatból az `R1`-gyel azonos szabályra igazodik: a repó gyökerének abszolút alakja
+    (`repo_root_variants`, új `mtg_c105` kulcs, a hu és az en szövege az `ag_c043`-é) és a fenti két változás;
+    a fejkommentje marad („forrás: … `check_path_format`”);
+  - a fejkommentek (`# ── R1` blokk, a script docstringjének `R1` sora, a `MG8` docstringje) a szabályt
+    egy mondattal mondják ki.
+- **L24.4-D11 — T0-esetek** (`tests/lib/t0scripts.py`): `analyze-gate-check/r1-outside-repo` és
+  `manual-test-gate-check/mg8-outside-repo` — eldobható projekt, a ciklus tervezési dokumentumában (illetve a
+  `manual-test-plan.md`-ben):
+  1. egy repón kívüli abszolút útvonal a szövegben, backtickben és egy kódblokk parancsában (a scratch-gyökér
+     egy testvér-mappájára) → `exit 0`, nincs `R1` / `MG8`;
+  2. egy `../../<testvér>/x.conf` hivatkozás backtickben és egy kódblokkban → `R1` / `MG8` Must fix, a
+     kimenetben a feloldott abszolút alak;
+  3. a repó gyökerének abszolút alakja egy repón belüli fájlra → továbbra is hiba (`ag_c043`, `mtg_c105`);
+  4. egy fájl-relatív dokumentum-link, amely a repón belülre oldódik (`[x](../../docs/a.md)`) → nem `R1`.
+  **A piros futás módja:** a P7-ben az esetek kerülnek be először, a scriptek változása nélkül, `--type auto
+  --level 0` → az 1. és a 2. pont piros (a Naplóba); utána a scriptek, és zöld.
+- **L24.4-D12 — A dokumentáció** a 9. szakasz második bővítéshez tartozó soraival, a P7 commitjában,
+  mindkét nyelven (a `docs/`-ban szabály-azonosító csak a `troubleshooting.md` szójegyzékében, `DG12`).
+
 ## 4. Kérdések
 
 | kérdés | lehetőségek | állapot |
@@ -304,6 +394,7 @@
 | ~~`Q4` — a #14 árva ciklusmappája~~ | (a) a `cycle-open.py --create` gépileg takarít (csak gitignore-olt tartalom, `git clean -fdX`), más nem követett fájlnál megáll · (b) csak megáll és listáz · (c) `rm -rf` a `report-bug.md` szövegében | **lezárva (2026-10-27): (a)** (`L24.4-D7`, `D8`) |
 | ~~`Q5` — (validálási lelet #4) mit töröl a takarítás~~ | (a) minden gitignore-olt fájlt (`git clean -fdX`), pontos üzenettel · (b) csak a keret futási termékeit (`test-report/`, `analyze/slices/`), más gitignore-olt fájlnál `exit 1` · (c) mint (a), a törölt fájlok listájával | **lezárva (2026-10-27): (b)** (`L24.4-D7`, `D8` 3. pont) |
 | ~~`Q6` — (validálási lelet, 3. kör #3) rendszer-metaadat fájl az árva mappában~~ | (a) marad a megállás · (b) `.DS_Store`, `Thumbs.db`, `desktop.ini` törölhető, új `D8`-pont · (c) megállás jobb üzenettel | **lezárva (2026-10-27): (b)** (`L24.4-D7`, `D8` 8. pont) |
+| ~~`Q7` — (második bővítés) a projekten kívüli fájl útvonala~~ | (a) kívül abszolút kötelező, a kifelé mutató `../` hiba · (b) kívül az abszolút csak megengedett · (c) a kapcsolódó repók a `conventions.md`-ben, név szerinti hivatkozás | **lezárva (2026-10-27): (a)** (`L24.4-D9`, `D10`, `D11`) |
 
 ## 5. Végrehajtási csomagok
 
@@ -321,6 +412,10 @@
 - **P6** — a #14 (`L24.4-D7`, `D8`): `prompts/scripts/cycle-open.py` (a takarítás az `exit 2`-es
   ellenőrzések után, a `--dry-run` és a két ágváltás előtt), `prompts/lang/status-keys.json` (`co_orphan_cleaned`, `co_orphan_untracked`, hu, en), a
   `report-bug.md` félmondata (hu, en), a `cycle-open/orphan-cycle-folder` T0-eset; a 9. szakasz P6-os sorai.
+- **P7** — (második bővítés) az RP1 (`L24.4-D9`–`D12`): `prompts/shared-{hu,en}/path-format.md`,
+  `prompts/scripts/analyze-gate-check.py` (`R1`), `prompts/scripts/manual-test-gate-check.py` (`MG8`),
+  `prompts/lang/status-keys.json` (`ag_c046`, `mtg_c104`, `mtg_c105`, hu, en; az `ag_c040` és a `mtg_c099`
+  törölve, ha más nem hívja), a két T0-eset; a méret-próba (≤ 445); a 9. szakasz P7-es sorai.
 - **P5** — a meta-prompt (`improvements/meta-improve-prompts.md`: a skill-lista, a prompt-tábla, a
   script-tábla sorai és „A promptok aktuális állapota” — a 9. szakasz szerint) és a záró próbák (6. szakasz),
   a keret-teszt a kör tervével.
@@ -350,6 +445,14 @@
   és a két mappán kívüli gitignore-olt fájlnál `exit 1`, és semmi nem törlődik; `--dry-run` mellett a mappa
   megmarad, a `--json` megnevezi; `grep -c -E 'árva ciklusmappa|orphan cycle folder'
   prompts/skills-{hu,en}/report-bug.md` mindkettő ≥ 1 (ma `0`, `0`). A javítás előtti scripttel az 1. pont piros (a módja: `D8`).
+
+- **E9** — (második bővítés) a `path-format.md` táblájának harmadik sora és a „Mindkét esetben tilos” első
+  pontja mindkét nyelven; a telepített `as-quick-flow` ≤ 445 sor; a projekt helyzetének visszajátszása: a
+  `cycle-42` `spec-plan.md`-jének két sora (`:18`, `:179`) a javított kapun átmegy (az eldobható T0-projektben,
+  `L24.4-D11` 1. pont), a `../../dsp/config-repo` alak nem (2. pont).
+- **E10** — a két T0-eset a javítás előtti scriptekkel piros (az 1. és a 2. pont), utána zöld; `grep -n
+  'ag_c040\|mtg_c099' prompts/scripts/*.py prompts/lang/status-keys.json` üres, vagy a megmaradó hívó a
+  Naplóban megnevezve.
 
 ### 6.1 Tesztelés
 
@@ -395,16 +498,17 @@ Keret-teszt — típus: auto; terv: improvements/improvement-cycles/improve-list
 | 2026-10-27 | P3 kész: a `brainstorm.md` (hu, en) — a „Mire NEM jó” sorában a hiba javítása a `/as-report-bug`-ra (a régi „hibakeresésre (→ a normál flow)” megszűnt), a kódkérés és az implementációs kérés belépőjében hibánál a `/as-report-bug brainstorm: NN`, a BS16-ban a hiba meghatározása és a ciklus-vágás helyetti egy sor (gyanús kódút, várt és tapasztalt viselkedés, repró terve), a lezáró táblában az új sor a quick-flow sora előtt, a quick-flow sorában „(nem hiba — hibánál az előző sor)”, a doksi-link sorban az `as-report-bug` horgony, az összefoglalóban a `/as-report-bug`; a „Node-referencia” helyett „egy referencia” (a termék szövege projektfüggetlen); a doksi (`routes.md` két bekezdése, `skills-and-agents.md`, `ale-spec-directory-structure.md`); `grep -c report-bug` 7 / 7 (`E1` ≥ 4), a söprés üres; `--level 0`: 144 `T0/install` fail — szándékolt eltérés (két doksi, az `as-brainstorm`, a `phase-close-links.json` az új horgony miatt), `--accept` (144 pass); paritás, `docs-tree-check`, `product-text-check` zöld |
 | 2026-10-27 | megállás a P4 közben (commitolatlan): a `quick-flow.md` három bővítése és a munkafa sorának őr-hívása kész (hu, en), a telepített `as-quick-flow` 439 / 441 sor (≤ 445), a P4 doksi-sorai átvezetve, a paritás, a `docs-tree-check` és a `product-text-check` zöld; a P4 `--level 0` futása nem futott le — a gép `/tmp`-je megtelt (`EDQUOT`): a korábbi futások bukott telepítési eseteinek megtartott munkamappái (`/tmp/alespec-ft-*`, ~980 db, egyenként ~38 MB) foglalják; a törlésükhöz a Felhasználó jóváhagyása kell |
 | 2026-10-27 | P4 kész (a `/tmp` felszabadult): a `quick-flow.md` (hu, en) — a `:28` „kisebb hibajavítás egy hibajegyből (`/as-report-bug` után) vagy egy validálás hibaleírásából”, a hívás-alakok végén a „Hiba hibajegy nélkül” mondat, a QF16 végén a hibát leíró munkafájl megállása, a munkafa sorában a `python3 <platform-scripts-mappa>/cycle-open.py --next --flow quick-flow --json` hívás (`exit 2` → a kimenet szó szerint, megállás); nettó új sor nincs, a telepített `as-quick-flow` 439 / 441 sor (`E3`); a doksi (`routes.md` két sora, `README.md`, `README-HU.md` két sora, `skills-and-agents.md`, `lightweight-flow.md` bevezetője és brainstorm-része); `--level 0`: 144 `T0/install` fail — szándékolt eltérés (három doksi, az `as-quick-flow`), `--accept` (144 pass); paritás, `docs-tree-check`, `product-text-check` zöld |
+| 2026-10-27 | második bővítés (a Felhasználó kérése, a P4 után): a projekten kívüli fájl abszolút útvonala (RP1); a projektben mérve (`cycle-42` `spec-plan.md:18`, `:179` → `R1` `ag_c040`, 2 Must fix), a két kapu (`R1`, `MG8`) és a szabály szövege mérve; Q7 lezárva ((a), `L24.4-D9`–`D12`), új csomag: P7 (a P4 és a P5 közé), `E9`, `E10`, a 9. szakasz új sorai; a fejléc vissza `Specifikáció alatt`-ra — a bővítés után újra validálás |
 
 ## 8. Végrehajtási utasítás
 
-1. `can-implement` kapu; a `-tasks.md` C. szakasza szerinti sorrend: **P1 → P6 → P2 → P3 → P4 → P5** (a
+1. `can-implement` kapu; a `-tasks.md` C. szakasza szerinti sorrend: **P1 → P6 → P2 → P3 → P4 → P7 → P5** (a
    scriptek előbb, hogy a skillek szövege a kész üzenetre hivatkozzon; a P1 és a P6 ugyanazt a `--create`-et
    bővíti, egymás után).
 2. Csomagonként egy commit (`feat: improve-list24.4 Pk — <félmondat>`), benne a 9. szakasz csomaghoz tartozó
    doksi-sorai, mindkét nyelven; commit előtt a kötelező ellenőrzések (`framework-development.md` 1.) és a
    csomag tokenmentes T0-szintje (`--type auto --level 0`).
-3. P1-ben és P6-ban a T0-eset kerül be először, a script változása nélkül (`--type auto --level 0` → piros,
+3. P1-ben, P6-ban és P7-ben a T0-eset kerül be először, a script változása nélkül (`--type auto --level 0` → piros,
    a Naplóba), utána a script, és ugyanez zöld (`D5`, `D8`); a csomag-commit a kettőt együtt viszi.
 4. P4 után a méret-próba (E3); ha a telepített `as-quick-flow` 445 fölé menne: állj meg, és kérdezd meg, mi
    essen ki (7/q).
@@ -450,3 +554,9 @@ ale-spec-directory-structure.md improvements/framework-development.md improvemen
 | `ale-spec-directory-structure.md` | a `parallel-cycles.md` sora (`:95`) | „PW1–PW5 … and the gate before 06” → mellé: „and why a quick-flow cycle does not open next to an active open cycle” | `D4` | P1 |
 | a 9. szakasz grep-jének többi találata | `docs/{hu,en}/conventions.md:9`, `:43`, `:79`, `:101`, `:280`; `skills-and-agents.md:12`, `:26`, `:29`, `:40`, `:52`; `alespec-sdlc.md` hu `:185`, `:287` (en `:191`, `:296`); `full-flow.md:173`, `:243–244`; `ale-spec-directory-structure.md:25`, `:42`, `:56`, `:59`, `:77`, `:110`, `:116`, `:156–158`, `:170`, `:408`, `:409`; a meta-prompt `:29`, `:30`, `:49`, `:99`, `:107`, `:122`, `:157`, `:162`, `:168`, `:210`–`:233`, `:415`–`:477` | nem érintett, mérve (a 3. validálási kör egyenként átnézte): az `as-report-alespec-issue` részszava, a `cycle-open.py` számozása, a `--jira`, a worktree, a formátum-jelölő — a kör egyiket sem változtatja | — | — |
 | `improvements/meta-improve-prompts.md` | „A promptok aktuális állapota” | a kör összefoglalója: a hiba bejárata a brainstormból (`/as-report-bug brainstorm: NN`), a quick-flow hibajegy nélkül nem vesz át hibát, a `cycle-open.py` quick-flow-őre és az árva ciklusmappa takarítása (#14) | `D1`–`D4`, `D7` | P5 |
+| `docs/{hu,en}/troubleshooting.md` | a szójegyzék `RP1`, `R1` sora (`:78`) | „Az útvonal-formátum (kód a repó gyökeréhez, doksi-link a fájlhoz képest; egy projekten kívüli fájl abszolút)” | `D9` | P7 |
+| `docs/{hu,en}/self-healing-loops.md` | *Útvonal-konvenció egyetlen helyen* (`:348`) | az „abszolút, gép-specifikus (`/home/…`, `C:\Users\…`) és `file://` alak egyik esetben sem érvényes” helyett: a repón belüli fájlra az abszolút és a `file://` alak nem érvényes; egy projekten kívüli fájl (másik repó) útvonala abszolút, a repóból kifelé mutató `../` alak hiba | `D9`, `D10` | P7 |
+| `ale-spec-directory-structure.md` | a `path-format.md` sora (`:108`) | „…, a document link to the file's own directory; a file outside the project by an absolute path.” | `D9` | P7 |
+| `ale-spec-directory-structure.md` | az `analyze-gate-check.py` (`:148`) és a `manual-test-gate-check.py` (`:179`) sora | a leírásban, ha az `R1`/`MG8` útvonal-szabályát sorolja: a repón kívüli abszolút útvonal átmegy, a kifelé mutató `../` Must fix (mérve a végrehajtáskor; ha a sor nem részletezi, nem érintett, a Naplóba) | `D10` | P7 |
+| `docs/{hu,en}/cycle-artifacts.md` (`:209`, `:215`), `conventions.md` (`:67`, `:233`), `installation.md` | — | nem érintett, mérve: a „repó gyökeréhez képest relatív” a `run-tests.py` eredményfájljáról, a helyőrzőkről, a worktree `cd ../`-járól és a `files:` globról szól, nem az RP1-ről | — | — |
+| `improvements/meta-improve-prompts.md` | `7/c` (`:302–303`), a közös blokkok `path-format.md` sora (`:212`), a script-tábla `manual-test-gate-check.py` (`:172`) és `analyze-gate-check.py` (`:145`) sora; „A promptok aktuális állapota” | `7/c`: a projekten kívüli fájl abszolút, a kifelé mutató `../` hiba; a többi sor csak, ha a szabályt sorolja; az összefoglalóban a második bővítés is | `D9`, `D10` | P5 |
