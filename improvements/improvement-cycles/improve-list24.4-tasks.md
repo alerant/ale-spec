@@ -20,7 +20,8 @@
 - [x] (harmadik bővítés) a visszaváltás parancsa a hibajavító ciklus végén (L24.4-D13, D14) — nyitott kérdés nélkül
 - [x] Q8 — (negyedik bővítés) a hibajavítás helye ciklusonként egyszer: gépi őr (`was_suspended`) + doksi (L24.4-D15–D17)
 - [x] (ötödik bővítés, #15) a szinkron belépője: a formátum- és az értékkapu nem állítja meg (L24.4-D18–D20) — nyitott kérdés nélkül
-- [ ] validálás a második–ötödik bővítés után (`/asdev-validate-improvement improve-list24.4`)
+- [x] (hatodik bővítés) `/as-add-cycle-before-current`: átszámozás, `_priority`, a 24.4-ben (a Felhasználó döntései); hol és hogyan szinkronizálunk: L24.4-D23–D25
+- [ ] validálás a második–hatodik bővítés után (`/asdev-validate-improvement improve-list24.4`)
 
 ## C. Végrehajtás
 
@@ -33,6 +34,8 @@
 - [ ] P8 — (harmadik bővítés) a `phase-close.py` folytatás-farka: a fő ágon állva a váltás sora és a `git switch <ág>` blokk a `/clear` előtt, a `phase-close/bugfix-resume-switch` T0-eset (+ doksi)
 - [ ] P9 — (negyedik bővítés) a `--list-open` `was_suspended` mezője, a `report-bug.md` szabálya (egyszer már felfüggesztett ciklus → Ág 2 kérdés nélkül), a `cycle-open/list-open-was-suspended` T0-eset (+ doksi)
 - [ ] P10 — (ötödik bővítés, #15) a `main-ahead-check.py` `FORMAT_EXEMPT` / `VALUES_EXEMPT`: a `synchronize-cycle`; a szinkron skilljének mondata; a `main-ahead-check/old-format-sync` T0-eset (+ doksi)
+- [ ] P11 — (hatodik bővítés) a scriptek: `_priority`, `cycle-renumber.py`, `--priority --before`, a roadmap eltolása, a commit-keresések, a felfüggesztés általánosítása, a `was_suspended` szűkítése, T0-esetek
+- [ ] P12 — (hatodik bővítés) az `/as-add-cycle-before-current` skill, a telepítő, a skill-szövegek grep-sorai, a szinkron általánosítása (+ doksi)
 - [ ] P5 — a meta-prompt sorai és összefoglalója, a záró próbák, a keret-teszt a kör tervével
 - [ ] E1 — a brainstorm lezáró táblája: `/as-report-bug brainstorm: NN` a quick-flow sora előtt; `report-bug` ≥ 4 találat mindkét nyelven
 - [ ] E2 — a `report-bug.md` `brainstorm: NN` bemenete (rejected-megállás, tartalom, nem link) és az `argument-hints.json` `as-report-bug` sora
@@ -46,6 +49,8 @@
 - [ ] E10 — a két T0-eset a javítás előtt piros, utána zöld; az `ag_c040` / `mtg_c099` söprése
 - [ ] E11 — a hibajavító ciklus vége a fő ágon: a váltás sora és a `git switch` blokk a `/clear` előtt; a felfüggesztett ágon nem
 - [ ] E12 — a `was_suspended` T0-esete piros, utána zöld; a `report-bug.md` szabálya mindkét nyelven; a doksi három helyén
+- [ ] E14 — (hatodik bővítés) a `D28` T0-esetei pirosak, utána zöldek
+- [ ] E15 — a beszúrás kétszer, a szinkron és a régi számú commitok visszajátszása; a skill telepítve
 - [ ] E13 — (#15) régi formátum mellett a szinkron belépője `exit 0`, az `as-analyze` `exit 1`; a T0-eset piros, utána zöld; a szinkron skilljének mondata
 
 ## D. Beolvasztás

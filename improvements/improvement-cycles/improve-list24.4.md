@@ -1,6 +1,6 @@
 # `list24.4` — A hiba bejárata a brainstormból és a quick-flow-ból is a `/as-report-bug`
 
-> **Állapot:** `Specifikáció alatt` (2026-10-28) — bővítés: a projekten kívüli fájl abszolút útvonala (RP1), a visszaváltás parancsa a hibajavító ciklus végén, a hibajavítás helyének egyszeri döntése, a szinkron belépője régi formátumú `conventions.md` mellett (#15); a P1–P4 kész
+> **Állapot:** `Specifikáció alatt` (2026-10-28) — bővítés: a projekten kívüli fájl abszolút útvonala (RP1), a visszaváltás parancsa a hibajavító ciklus végén, a hibajavítás helyének egyszeri döntése, a szinkron belépője régi formátumú `conventions.md` mellett (#15), egy nem hibajavító ciklus elé szúrása átszámozással (`/as-add-cycle-before-current`); a P1–P4 kész
 > **Branch:** `improve-list24.4`
 > **Forrás:** https://github.com/berkiadamalerant/ale-spec/issues/14, https://github.com/berkiadamalerant/ale-spec/issues/15
 >
@@ -45,6 +45,15 @@
 > `exit 1`-gyel megállt, és a ciklus ágán `/as-project-setup frissítés`-t kért — holott a fő ágon a frissítés
 > (`5`) már commitolva állt, és épp a szinkron hozta volna át. Ugyanaz a projekt és ugyanaz a hibajavító út
 > (a visszatérés a felfüggesztett ciklusba): ebben a körben javítjuk.
+>
+> **Hatodik bővítés** (a Felhasználó, 2026-10-28): *„bármilyen futó ciklus elé be lehessen rakni egy újat ami nem
+> bugfix. Ehhez /as-add-cycle-before-current … ugyan úgy lehet teljes ciklus vagy intermediate, és ugyan úgy kell
+> kezelni mint a bugfix-et, ugyan úgy saját git branch-et kap … átszámozzuk a mostanit, a mostaninak egyel növeljük
+> a sorszámát, és elcsúsztatjuk és bármennyit be lehet így sorba rakni, és mindig tovább léptetjük, és minden újabb
+> suspended lesz”*. A Felhasználó döntései (2026-10-28): a 24.4 hatodik bővítése (nem új kör); **átszámozás**, nem
+> alsorszám — *„a bugfix számozással nem tudnék elé rakni többet”* (egy `12.1` elé nincs szabad szám); a címke
+> `_priority`. Nyitva hagyta: *„melyik branch-en legyen ez megcsinálva, és hogy szinkronizáljunk”* — a válasz a
+> `L24.4-D23`–`D26`.
 
 ## 1. A kör hatóköre
 
@@ -73,7 +82,12 @@
 - (ötödik bővítés, #15) a szinkron belépője: a `main-ahead-check.py` formátum- és értékkapuja az
   `as-synchronize-cycle`-t nem állítja meg — a fő ág frissített `conventions.md`-jét épp a szinkron hozza át, és a
   következő fázis belépője a régi formátumot továbbra is megfogja (`L24.4-D18`), T0-esettel (`L24.4-D19`), a
-  dokumentációval (`L24.4-D20`).
+  dokumentációval (`L24.4-D20`);
+- (hatodik bővítés) az új `/as-add-cycle-before-current` skill: egy nem hibajavító, teljes flow-s vagy quick-flow
+  ciklus a futó ciklus elé, a futó ciklus számát átvéve (`cycle-NN_priority_…`); a futó és a mögötte álló nyitott
+  és tervezett ciklusok eggyel hátrébb tolódnak, a futó felfüggesztődik (`L24.4-D21`–`D22`); az átszámozás
+  scriptje és helye (`D23`), a roadmap és a commit-keresések átszámozás-tűrése (`D24`, `D25`), a felfüggesztés
+  általánosítása (`D26`), a `was_suspended` szűkítése (`D27`), T0-esetek (`D28`), a dokumentáció (`D29`).
 
 **Nincs benne:**
 
@@ -291,6 +305,33 @@
   `docs/{hu,en}/troubleshooting.md:11` (a régi formátum sora), `ale-spec-directory-structure.md:158` (a
   `main-ahead-check.py` sora: „the only exception is `as-project-setup`”), a meta-prompt `:157` (a script-tábla sora:
   „kivétel csak a `project-setup`”).
+
+**A hatodik bővítés (elé szúrás átszámozással; mérve 2026-10-28, az ág `4b07364`-es állapotán):**
+
+- Az elé szúrás ma csak hibajavító: `cycle-open.py --create <név> --bugfix --before NN` (`:13`, `:53–58`); a `--before`
+  `--bugfix` nélkül hiba (`:977`). Az azonosító `cycle_ids.py`-ban: `cycle-<azonosító>[_bugfix][_quick-flow]_<név>`
+  (`:13`), a `NN.M` alsorszám általános, a címke a `_bugfix`-hez kötött (`:29`, `BUGFIX_TAG_RE` `:38` — a `PATCH`
+  verziólépés jele). Egy `12.1` elé (a `12` és a `12.1` közé) nincs szabad azonosító — ezért kér a Felhasználó
+  átszámozást.
+- **A ciklus száma a commit-üzenetekben kulcs:** a `cycle-NN: <fázis>` tárgyat a `phase-commit.py:711` írja, és
+  visszakeresi: a `write-scope-check.py` `find_base()` (`:451–460`, `^cycle-NN:` a `<fő ág>..HEAD`-ben), a
+  `pr-round.py:435` (`^cycle-NN: 08-doc-sync`, a teljes `HEAD`-történetben), az `analyze-gate-check.py`
+  `closing_commit()` (`:3729–3737`, `cycle-NN: 05-analyze`), a `tc8-gate-check.py` (`:33`, a tárgysorból a fázis), a
+  skillek szövege (a `09`: `git log … --grep="^cycle-NN: 08-doc-sync"`; a közös fázis-sorrend blokk:
+  `--grep='^cycle-NN: (<előző fázis>|<a te fázisod>)$'`). Átszámozás után a ciklus korábbi commitjai a régi számot
+  viselik, és **ugyanazt a számot** az elé szúrt ciklus új commitjai is — a szinkron után mindkettő a ciklus ágának
+  történetében áll.
+- **A roadmap összefésülése szám szerint párosít:** a `roadmap-merge.py` a ciklus-szakaszokat a címsor azonosítójával
+  (`_cycle_id()` → `cycle_ids.heading_id()`, `:110–115`) párosítja a három változat (közös ős, a ciklus ága, a fő
+  ág) között. Egy szakasz, amelynek a száma az egyik oldalon eltolódott, a másikon nem, „törölve és mást írtak a
+  helyére” ütközés.
+- **A roadmap több ágon él:** a `01` az első ciklus ágán írja (`01-add-cycles.md:166`), a hibajavító ciklus a saját
+  ágán szúrja be a szakaszát, a szinkron és a ciklusvég a `roadmap-merge.py`-jal fésüli össze.
+- **A felfüggesztés hibajavító-specifikus:** a `main-ahead-check.py --suspension` a `suspended.md` `Hibajavító ciklus`
+  mezőjéből olvassa, mi elé került a ciklus, és a fő ág roadmapjában nézi, lezárt-e (`:80`, `:232–234`); a
+  `phase-close.py` folytatás-farka a `report-bug` és a hibajavító ciklus végéhez kötött (`:619`, `:666`). A
+  `was_suspended` (`L24.4-D16`, P9) a `suspended.md` puszta történeti létét méri — egy előrevett ciklus miatti
+  felfüggesztés is igazzá tenné, és a `report-bug` ettől kérdés nélkül Ág 2-re menne.
 
 ## 3. Döntések
 
@@ -544,6 +585,75 @@
 - **L24.4-D20 — A dokumentáció** (a 9. szakasz ötödik bővítéshez tartozó sorai, a P10 commitjában, mindkét
   nyelven): a kapu kivételeinek felsorolásában a szinkron; a hibaelhárításban: a szinkron előtt nem kell frissíteni.
 
+- **L24.4-D21 — Az új skill: `/as-add-cycle-before-current`** (`prompts/skills-{hu,en}/add-cycle-before-current.md`,
+  nem fázis, segédparancs). Bemenet: a feladat leírása, vagy `brainstorm: NN` (a `report-bug` P2-es mintájára). Menet,
+  a `report-bug` Ág 2-jének mintájára: (1) a futó ciklus megkeresése (`cycle-open.py --list-open`; pontosan egy aktív
+  nyitott ciklus kell — több vagy nulla esetén megáll, és megnevezi őket); (2) a futó ciklus munkája commitolva (a
+  tiszta munkafa feltétele, mint az Ág 2 1. lépése); (3) a flow választása: teljes flow vagy quick-flow (a
+  Felhasználó „intermediate”-je), a `01-add-cycles` flow-méret szabályával ajánlva; (4) az átszámozás és a
+  felfüggesztés (`L24.4-D23`); (5) az új ciklus ága a fő ágról, a roadmap-szakaszával, a mappájában a bemenet
+  (`priority-input.md`); (6) átadás: teljes flow → `/as-write-spec`, quick-flow → `/as-quick-flow input:
+  @specs/<mappa>`. A `PE1` szerint fázist nem futtat. Egy elé szúrt ciklus futása közben újra hívható: akkor ő a
+  futó ciklus, és ő tolódik hátrébb (így bármennyi elé szúrható).
+- **L24.4-D22 — A számozás:** az új ciklus a futó ciklus számát kapja, `_priority` címkével:
+  `cycle-NN_priority[_quick-flow]_<név>`, az ága a `f_branch_naming` szerint. A `cycle_ids.py` a `_priority` címkét
+  a `_bugfix` helyén ismeri (bontás, `folder()`, a roadmap címsorában `(priority)`); a `BUGFIX_TAG_RE` nem illeszkedik
+  rá (normál verziólépés, nem `PATCH`). A futó ciklus és **minden nem lezárt ciklus `NN`-től felfelé** (a futó, a
+  párhuzamos tervezési ablakban nyitott ágak, a roadmap tervezett szakaszai) eggyel hátrébb tolódik; a lezártak
+  (`✅`) nem. **Feltétel:** a futó ciklus nem alsorszámos hibajavító ciklus, és nincs nyitott hibajavító ciklusa
+  (egy `NN-1.M` még nem olvadt be) — ilyenkor megáll: előbb a hibajavító ciklust kell lezárni (a `.M` alsorszám az
+  `NN`-hez kötött, az eltolás nem viszi). Egy `_priority` ciklus maga is lehet futó: elé újabb szúrható.
+- **L24.4-D23 — Hol történik az átszámozás** (a Felhasználó kérdése): **minden ciklus a saját ágán számozódik át**,
+  egy új scripttel (`prompts/scripts/cycle-renumber.py`), a skill egyetlen hívásával. Az eltolódó, ággal bíró
+  ciklusonként, felülről lefelé (a legnagyobb számtól, hogy a nevek ne ütközzenek): a ciklus ágára vált (tiszta
+  munkafa mellett), `git mv specs/<régi mappa> specs/<új mappa>`, a roadmap címsorainak eltolása ugyanazzal a
+  szabállyal (`D24`), a `specs/renumber-log.md` új sora, a futó ciklusnál a `suspended.md` (`D26`), egy commit
+  (`cycle-<új>: renumber (cycle-<régi> → cycle-<új>)`), majd `git branch -m <régi ág> <új ág>`. A roadmap-only
+  (ág nélküli) tervezett ciklusok csak a roadmapban tolódnak. Végül az új ciklus ága a fő ágról, ugyanazzal a
+  roadmap-eltolással, a beszúrt szakasszal és a napló sorával. **Pusholt ág:** a script az új nevet pusholja
+  (`git push -u origin <új ág>`); a régi távoli ág törlését nem végzi el — a skill megkérdezi, és jóváhagyásra
+  kiírja a parancsot (`git push origin --delete <régi ág>`). **Nyitott PR** a futó ciklus ágán (a ciklusvégen
+  tart) → megállás: a ciklusvégen álló ciklus elé nem szúrunk. `--dry-run` a terv kiírásával (régi → új mappa és
+  ág, roadmap-szakaszok); No-VCS-ben csak a mappák és a roadmap.
+- **L24.4-D24 — A szinkron: a roadmap összefésülése átszámozás után.** Az átszámozást egy közös, csak hozzáfűzött
+  napló rögzíti: `specs/renumber-log.md` (soronként: dátum, a beszúrt ciklus, az eltolás: `NN` és fölötte +1). Minden
+  érintett ág ugyanazt a sort írja, így a napló maga ütközés nélkül fésülődik (unió). A `roadmap-merge.py` a három
+  változat összefésülése előtt a közös ős (és a lemaradt oldal) címsorait a napló azon soraival tolja el, amelyek
+  az ő változatában még nincsenek — utána a párosítás szám szerint helyes. A `/as-synchronize-cycle` A ága ezért
+  változatlanul működik: a felfüggesztett (átszámozott) ciklus ágára behozza a fő ágat, amelyre az előrevett ciklus
+  már beolvadt.
+- **L24.4-D25 — A commit-keresések átszámozás után:** a ciklus commitjait a **mappájának útvonala** azonosítja, nem
+  csak a szám. Egy közös segédfüggvény (`cycle_ids.commit_idents(root, folder)`) a mappához a napló alapján
+  visszaadja a ciklus összes korábbi azonosítóját és mappáját; a keresők (`write-scope-check.py` `find_base()`,
+  `pr-round.py:435`, `analyze-gate-check.py` `closing_commit()`, `tc8-gate-check.py`) bármelyik azonosítóra
+  illeszkednek, de csak a ciklus (régi vagy új) mappáját érintő commitokra (`-- specs/<mappa>`), így az elé szúrt
+  ciklus azonos számú commitjai nem keverednek bele. A skillek két grep-sora (a `09` `BASE=` sora és a fázis-sorrend
+  blokk) egy script-hívásra cserélődik (`cycle_ids.py --commit <mappa> <fázis-tag>`), mert a szövegbe írt
+  `^cycle-NN:` a régi számot nem látja. A végrehajtás a `grep -rn 'cycle-NN:' prompts/` teljes találati listáját a
+  Naplóba írja, és mindet átvezeti.
+- **L24.4-D26 — A felfüggesztés általánosítása:** a `suspended.md` a hibajavító mező mellett egy `Előrevett ciklus`
+  mezőt is ismer (pontosan az egyik áll); a `main-ahead-check.py --suspension` bármelyikből kiolvassa a ciklust, és
+  ugyanúgy a fő ág roadmapjában nézi, lezárt-e. A `phase-close.py` folytatás-farka (`emit_resume()`, a P8 váltás-sorával
+  együtt) az előrevett ciklus végén is fut (a `_priority` ciklus `09`/`09b`/quick-flow záró fázisa), a „a hibajavító
+  ciklus” helyett a ciklus fajtájának szavával. A `/as-synchronize-cycle` A ága szövegében a „hibajavító ciklus”
+  „a felfüggesztést okozó ciklus”-ra (hibajavító vagy előrevett) általánosodik.
+- **L24.4-D27 — A `was_suspended` szűkítése** (a P9 `D16`-jának pontosítása): csak a **hibajavító** ciklus miatti
+  felfüggesztés számít — a mező akkor `true`, ha a ciklus ágának történetében a `suspended.md` valamelyik változata a
+  hibajavító mezőt hordozta. Egy csak előrevett ciklus miatt felfüggesztett ciklusnál az első hiba kérdése (Ág 1 /
+  Ág 2) megmarad, mert a hibajavítás helyéről még nem döntöttünk. A P9 T0-esete egy ponttal bővül.
+- **L24.4-D28 — T0-esetek:** `cycle-ids/priority-tag` (bontás, mappanév, címsor, nem `PATCH`);
+  `cycle-renumber/insert-before-running` (egy futó `13` ág → `14`, mappa, ág, roadmap, napló, `suspended.md`, a
+  commit tárgya; az új `13_priority` ág a fő ágról); `cycle-renumber/insert-twice` (a `13_priority` futása közben
+  újabb beszúrás → az új `13_priority`, a régi `14_priority`, az eredeti `15`; bármennyi); `cycle-renumber/stops`
+  (nyitott hibajavító ciklus, alsorszámos futó, nyitott PR, piszkos munkafa → megállás, változás nélkül);
+  `roadmap-merge/renumbered` (a szinkron három változata az eltolással ütközés nélkül); `write-scope-check/renumbered-base`
+  és `pr-round/renumbered-doc-sync` (a régi számú commit megtalálva, az elé szúrt ciklus azonos számú commitja nem);
+  `main-ahead-check/suspension-priority`; `phase-close/priority-resume`. **A piros futás módja:** az esetek kerülnek
+  be először (a meglévő scriptekkel pirosak, a Naplóba), utána a scriptek.
+- **L24.4-D29 — A dokumentáció** (a 9. szakasz hatodik bővítéshez tartozó sorai, a P12 commitjában, mindkét nyelven):
+  az új skill a skill-listákban, a hibajavító út mellett egy saját szakasz (*Egy ciklus elé szúrása*), az
+  átszámozás és a szinkron leírása, a mappanév-formátum.
+
 ## 4. Kérdések
 
 | kérdés | lehetőségek | állapot |
@@ -587,6 +697,17 @@
 - **P10** — (ötödik bővítés, #15) a szinkron belépője (`L24.4-D18`–`D20`): `prompts/scripts/main-ahead-check.py`
   (`FORMAT_EXEMPT`, `VALUES_EXEMPT`, a docstring), `prompts/skills-{hu,en}/synchronize-cycle.md` (a `:29` melletti
   mondat), a `main-ahead-check/old-format-sync` T0-eset; a 9. szakasz P10-es sorai.
+- **P11** — (hatodik bővítés) a scriptek (`L24.4-D22`–`D28`): `prompts/scripts/cycle_ids.py` (`_priority`,
+  `commit_idents()`, `--commit`), `prompts/scripts/cycle-renumber.py` (új), `prompts/scripts/cycle-open.py`
+  (`--create … --priority --before NN`), `prompts/scripts/roadmap-merge.py` (a napló szerinti eltolás),
+  `write-scope-check.py`, `pr-round.py`, `analyze-gate-check.py`, `tc8-gate-check.py` (a keresések),
+  `main-ahead-check.py` (`--suspension`), `phase-close.py` (`emit_resume()`), a `was_suspended` szűkítése,
+  `prompts/lang/status-keys.json` (hu, en), a `D28` T0-esetei.
+- **P12** — (hatodik bővítés) a skill és a szöveg (`L24.4-D21`, `D25`, `D26`, `D29`):
+  `prompts/skills-{hu,en}/add-cycle-before-current.md` (új), a telepítő skill-listái minden platformra,
+  `prompts/lang/{hu,en}/argument-hints.json`, a `09` és a fázis-sorrend blokk grep-sorai, a
+  `synchronize-cycle.md` A ágának általánosítása, a `report-bug.md` Ág 2-jének kereszthivatkozása; a 9. szakasz
+  P12-es sorai.
 - **P5** — a meta-prompt (`improvements/meta-improve-prompts.md`: a skill-lista, a prompt-tábla, a
   script-tábla sorai és „A promptok aktuális állapota” — a 9. szakasz szerint) és a záró próbák (6. szakasz),
   a keret-teszt a kör tervével.
@@ -639,6 +760,15 @@
   `FORMAT_EXEMPT` és a `VALUES_EXEMPT` sorában talál; a szinkron skillje mindkét nyelven kimondja, hogy a ciklus ágán
   előtte nem kell frissíteni.
 
+- **E14** — (hatodik bővítés) a `D28` T0-esetei a javítás előtt pirosak, utána zöldek; a meglévő `cycle-open`,
+  `cycle-ids`, `roadmap-merge`, `write-scope-check`, `pr-round`, `main-ahead-check`, `phase-close` esetek zöldek.
+- **E15** — a Felhasználó helyzetének visszajátszása egy eldobható tárolóban: futó `cycle-13` (két fázis-commit) →
+  `/as-add-cycle-before-current` scriptje → `cycle-13_priority_…` ág a fő ágról, a futó `cycle-14-…` felfüggesztve;
+  újabb beszúrás → `13_priority` / `14_priority` / `15`; az előrevett ciklusok beolvasztása után a szinkron A ága a
+  `15`-ön a roadmapot ütközés nélkül fésüli, a `write-scope-check` a régi `cycle-13:` commitokból megtalálja az
+  alapot. `grep -rn "grep=.\^cycle-NN" prompts/skills-* prompts/shared-*` üres. Az új skill telepítve minden
+  platformon (a T0 telepítési esetei).
+
 ### 6.1 Tesztelés
 
 A kör két script-ágat (a `cycle-open.py` quick-flow-őre és az árva mappa takarítása) és négy skill szövegét
@@ -687,16 +817,17 @@ Keret-teszt — típus: auto; terv: improvements/improvement-cycles/improve-list
 | 2026-10-27 | harmadik bővítés (a Felhasználó kérése): a hibajavító ciklus végének farka a fő ágon állva nem mondja, hogy át kell váltani, és nem ad `git switch` parancsot (a `flowx-token-exchange-java` `cycle-12.1` `09-merge`-e, a bemásolt záró üzenet); mérve a `phase-close.py` `emit_resume()`-ja, a szinkron A ágának váltása és a `bugfix-resume-*` T0-esetek; döntés: `L24.4-D13`, `D14`, új csomag: P8 (a P7 és a P5 közé), `E11`, a 9. szakasz új sorai; nyitott kérdés nincs (a Felhasználó a változást pontosan megnevezte) |
 | 2026-10-27 | negyedik bővítés (a Felhasználó kérése): a hibajavítás helye ciklusonként egyszer dől el; mérve a `report-bug.md` 1. és 3. szakasza — a szabály három része ma is áll, a negyedik (a szinkron után a ciklusba már nem kerülhet hiba) nem: a `suspended.md` törlése után a kérdés visszatér; Q8 lezárva ((a), gépi őr + doksi: `L24.4-D15`–`D17`), új csomag: P9 (a P8 és a P5 közé), `E12`, a 9. szakasz új sorai |
 | 2026-10-28 | ötödik bővítés (a Felhasználó kérése): a #15 (`FLOWX-JAVA`) — a szinkron belépője régi formátumú `conventions.md` mellett megállt, holott a fő ágon a frissítés már állt; mérve a `main-ahead-check.py` kivétel-halmazai és sorrendje, a szinkron útjának scriptjei (a jelölőt csak a belépő méri), a szinkron mezői (kötött értékű nincs köztük), a T0-esetek és a doksi; döntés: a #15 1. javaslata (`L24.4-D18`–`D20`; a 2. elvetve, indoklás a `D18`-ban), új csomag: P10 (a P9 és a P5 közé), `E13`, a 9. szakasz új sorai; nyitott kérdés nincs; `Forrás:` sor a fejlécben |
+| 2026-10-28 | hatodik bővítés (a Felhasználó kérése): `/as-add-cycle-before-current` — egy nem hibajavító ciklus a futó elé; a Felhasználó döntései: a 24.4-ben, átszámozással (nem alsorszámmal), `_priority` címkével; mérve: a `cycle-open.py --before`, a `cycle_ids.py` címkéi, a commit-tárgyak visszakeresői (négy script, két skill-sor), a `roadmap-merge.py` szám szerinti párosítása, a felfüggesztés hibajavító-specifikus mezője, a `was_suspended` mellékhatása; a nyitott kérdésre (melyik ágon, hogyan szinkronizálunk) a válasz a `L24.4-D23`–`D25`; új csomagok: P11, P12 (a P10 és a P5 közé), `E14`, `E15`, a 9. szakasz új sorai |
 
 ## 8. Végrehajtási utasítás
 
-1. `can-implement` kapu; a `-tasks.md` C. szakasza szerinti sorrend: **P1 → P6 → P2 → P3 → P4 → P7 → P8 → P9 → P10 → P5** (a
+1. `can-implement` kapu; a `-tasks.md` C. szakasza szerinti sorrend: **P1 → P6 → P2 → P3 → P4 → P7 → P8 → P9 → P10 → P11 → P12 → P5** (a
    scriptek előbb, hogy a skillek szövege a kész üzenetre hivatkozzon; a P1 és a P6 ugyanazt a `--create`-et
    bővíti, egymás után).
 2. Csomagonként egy commit (`feat: improve-list24.4 Pk — <félmondat>`), benne a 9. szakasz csomaghoz tartozó
    doksi-sorai, mindkét nyelven; commit előtt a kötelező ellenőrzések (`framework-development.md` 1.) és a
    csomag tokenmentes T0-szintje (`--type auto --level 0`).
-3. P1-ben, P6-ban, P7-ben, P8-ban, P9-ben és P10-ben a T0-eset kerül be először, a script változása nélkül (`--type auto --level 0` → piros,
+3. P1-ben, P6-ban, P7-ben, P8-ban, P9-ben, P10-ben és P11-ben a T0-eset kerül be először, a script változása nélkül (`--type auto --level 0` → piros,
    a Naplóba), utána a script, és ugyanez zöld (`D5`, `D8`); a csomag-commit a kettőt együtt viszi.
 4. P4 után a méret-próba (E3); ha a telepített `as-quick-flow` 445 fölé menne: állj meg, és kérdezd meg, mi
    essen ki (7/q).
@@ -763,3 +894,12 @@ ale-spec-directory-structure.md improvements/framework-development.md improvemen
 | `docs/{hu,en}/full-flow.md` | *Ha a fő branch előrébb jár* (`:211`) | nem érintett, mérve: a kivételeket nem sorolja, a [Minőségi kapuk] oldalra mutat | — | — |
 | `ale-spec-directory-structure.md` | a `main-ahead-check.py` sora (`:158`) | „the only exception is `as-project-setup`” → „the exceptions are `as-project-setup` and `as-synchronize-cycle` (it brings in the main branch's updated `conventions.md`)”; az (1b) kivételeihez a szinkron | `D18` | P10 |
 | `improvements/meta-improve-prompts.md` | a script-tábla `main-ahead-check.py` sora (`:157`), a prompt-tábla `synchronize-cycle.md` sora (`:96`); „A promptok aktuális állapota” | `:157`: „kivétel csak a `project-setup`” → mellé a `synchronize-cycle`, a kötött mezőknél is; `:96` csak, ha a belépőt részletezi; az összefoglalóban az ötödik bővítés (#15) | `D18` | P5 |
+| `docs/{hu,en}/skills-and-agents.md` | a skill-tábla (a `as-report-bug` sora után) | új sor: `/as-add-cycle-before-current` — egy nem hibajavító ciklus a futó elé (`cycle-NN_priority_…`), a futó és a mögötte állók eggyel hátrébb, a futó felfüggesztve; bemenet: leírás vagy `brainstorm: NN` | `D21`, `D22` | P12 |
+| `docs/{hu,en}/full-flow.md` | *A hibajavítás útja* (`#bugfix-route`) után | új szakasz: *Egy ciklus elé szúrása* (`#priority-cycle`) — mikor (egy sürgős, nem hiba jellegű feladat), a számozás és az eltolás, a saját ág, a felfüggesztés és a visszatérés a szinkronnal; mi a különbség a hibajavító ciklushoz képest (alsorszám vs. átszámozás) | `D21`–`D24`, `D26` | P12 |
+| `docs/{hu,en}/alespec-sdlc.md` | a hibajavító út és a szinkron szakasza | egy bekezdés: az elé szúrás átszámozással; melyik ágon mi történik (`D23`), a szinkron a roadmap eltolásával (`D24`), a felfüggesztést okozó ciklus lehet előrevett is (`D26`) | `D23`, `D24`, `D26` | P12 |
+| `docs/{hu,en}/conventions.md` | *Számozás és ágnyitás scripttel* (`:42`) | a `_priority` címke, a `cycle-renumber.py` és a `specs/renumber-log.md`; a commit-tárgy `cycle-NN:` mellé: átszámozás után a ciklus korábbi számú commitjait a mappája azonosítja | `D22`, `D23`, `D25` | P12 |
+| `docs/{hu,en}/cycle-artifacts.md` | a ciklus mappája és a `specs/` közös fájljai | a `priority-input.md` és a `specs/renumber-log.md` | `D21`, `D24` | P12 |
+| `docs/{hu,en}/routes.md`, `README.md`, `README-HU.md` | a „mit szeretnél” tábla / a skill-lista | egy sor: „egy sürgős feladat a futó ciklus elé” → `/as-add-cycle-before-current` (mérve a végrehajtáskor a pontos hely) | `D21` | P12 |
+| `docs/{hu,en}/troubleshooting.md` | a szójegyzék / a hibák táblája | „a ciklus száma megváltozott” sor: az átszámozás nyoma a `specs/renumber-log.md`-ben; a régi távoli ág törlése | `D23`, `D24` | P12 |
+| `ale-spec-directory-structure.md` | a skillek táblája; a scriptek táblája (`cycle-renumber.py` új, `cycle_ids.py`, `cycle-open.py`, `roadmap-merge.py`, a négy kereső); a `specs/` fájljai (`renumber-log.md`, `suspended.md` mezői) | az új sorok és a kiegészítések | `D21`–`D26` | P11, P12 |
+| `improvements/meta-improve-prompts.md` | a skill-lista, a prompt-tábla, a script-tábla új és érintett sorai; „A promptok aktuális állapota” | az új skill és script, az összefoglalóban a hatodik bővítés | `D21`–`D28` | P5 |
