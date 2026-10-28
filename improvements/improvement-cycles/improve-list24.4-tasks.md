@@ -49,9 +49,9 @@
 - [ ] E10 — a két T0-eset a javítás előtt piros, utána zöld; az `ag_c040` / `mtg_c099` söprése
 - [ ] E11 — a hibajavító ciklus vége a fő ágon: a váltás sora és a `git switch` blokk a `/clear` előtt; a felfüggesztett ágon nem
 - [ ] E12 — a `was_suspended` T0-esete piros, utána zöld; a `report-bug.md` szabálya mindkét nyelven; a doksi három helyén
+- [ ] E13 — (#15) régi formátum mellett a szinkron belépője `exit 0`, az `as-analyze` `exit 1`; a T0-eset piros, utána zöld; a szinkron skilljének mondata
 - [ ] E14 — (hatodik bővítés) a `D28` T0-esetei pirosak, utána zöldek
 - [ ] E15 — a beszúrás kétszer, a szinkron és a régi számú commitok visszajátszása; a skill telepítve
-- [ ] E13 — (#15) régi formátum mellett a szinkron belépője `exit 0`, az `as-analyze` `exit 1`; a T0-eset piros, utána zöld; a szinkron skilljének mondata
 
 ## D. Beolvasztás
 
