@@ -19,7 +19,8 @@
 - [x] Q7 — (második bővítés) a projekten kívüli fájl útvonala abszolút, a kifelé mutató `../` hiba (L24.4-D9–D12)
 - [x] (harmadik bővítés) a visszaváltás parancsa a hibajavító ciklus végén (L24.4-D13, D14) — nyitott kérdés nélkül
 - [x] Q8 — (negyedik bővítés) a hibajavítás helye ciklusonként egyszer: gépi őr (`was_suspended`) + doksi (L24.4-D15–D17)
-- [ ] validálás a második, a harmadik és a negyedik bővítés után (`/asdev-validate-improvement improve-list24.4`)
+- [x] (ötödik bővítés, #15) a szinkron belépője: a formátum- és az értékkapu nem állítja meg (L24.4-D18–D20) — nyitott kérdés nélkül
+- [ ] validálás a második–ötödik bővítés után (`/asdev-validate-improvement improve-list24.4`)
 
 ## C. Végrehajtás
 
@@ -31,6 +32,7 @@
 - [ ] P7 — (második bővítés) az RP1: a `path-format.md`, az `R1` és az `MG8` (kívül abszolút, a kifelé mutató `../` hiba), a két T0-eset, méret ≤ 445 (+ doksi)
 - [ ] P8 — (harmadik bővítés) a `phase-close.py` folytatás-farka: a fő ágon állva a váltás sora és a `git switch <ág>` blokk a `/clear` előtt, a `phase-close/bugfix-resume-switch` T0-eset (+ doksi)
 - [ ] P9 — (negyedik bővítés) a `--list-open` `was_suspended` mezője, a `report-bug.md` szabálya (egyszer már felfüggesztett ciklus → Ág 2 kérdés nélkül), a `cycle-open/list-open-was-suspended` T0-eset (+ doksi)
+- [ ] P10 — (ötödik bővítés, #15) a `main-ahead-check.py` `FORMAT_EXEMPT` / `VALUES_EXEMPT`: a `synchronize-cycle`; a szinkron skilljének mondata; a `main-ahead-check/old-format-sync` T0-eset (+ doksi)
 - [ ] P5 — a meta-prompt sorai és összefoglalója, a záró próbák, a keret-teszt a kör tervével
 - [ ] E1 — a brainstorm lezáró táblája: `/as-report-bug brainstorm: NN` a quick-flow sora előtt; `report-bug` ≥ 4 találat mindkét nyelven
 - [ ] E2 — a `report-bug.md` `brainstorm: NN` bemenete (rejected-megállás, tartalom, nem link) és az `argument-hints.json` `as-report-bug` sora
@@ -44,9 +46,10 @@
 - [ ] E10 — a két T0-eset a javítás előtt piros, utána zöld; az `ag_c040` / `mtg_c099` söprése
 - [ ] E11 — a hibajavító ciklus vége a fő ágon: a váltás sora és a `git switch` blokk a `/clear` előtt; a felfüggesztett ágon nem
 - [ ] E12 — a `was_suspended` T0-esete piros, utána zöld; a `report-bug.md` szabálya mindkét nyelven; a doksi három helyén
+- [ ] E13 — (#15) régi formátum mellett a szinkron belépője `exit 0`, az `as-analyze` `exit 1`; a T0-eset piros, utána zöld; a szinkron skilljének mondata
 
 ## D. Beolvasztás
 
-- [ ] merge a `main`-be, `chore: improvement-status`; a #14 zárása (`improvement-gate.py issues`)
+- [ ] merge a `main`-be, `chore: improvement-status`; a #14 és a #15 zárása (`improvement-gate.py issues`)
 - [ ] release-döntés
 - [ ] a projektben (`flowx-token-exchange-java`): újratelepítés (a `cycle-12.1` hibajavító ciklus már fut)

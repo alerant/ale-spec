@@ -1,8 +1,8 @@
 # `list24.4` — A hiba bejárata a brainstormból és a quick-flow-ból is a `/as-report-bug`
 
-> **Állapot:** `Specifikáció alatt` (2026-10-27) — bővítés: a projekten kívüli fájl abszolút útvonala (RP1), a visszaváltás parancsa a hibajavító ciklus végén, a hibajavítás helyének egyszeri döntése; a P1–P4 kész
+> **Állapot:** `Specifikáció alatt` (2026-10-28) — bővítés: a projekten kívüli fájl abszolút útvonala (RP1), a visszaváltás parancsa a hibajavító ciklus végén, a hibajavítás helyének egyszeri döntése, a szinkron belépője régi formátumú `conventions.md` mellett (#15); a P1–P4 kész
 > **Branch:** `improve-list24.4`
-> **Forrás:** https://github.com/berkiadamalerant/ale-spec/issues/14
+> **Forrás:** https://github.com/berkiadamalerant/ale-spec/issues/14, https://github.com/berkiadamalerant/ale-spec/issues/15
 >
 > **A cél** (a Felhasználó, 2026-10-27): *„az előző körben javítottuk a bugfix-et. Most egy új telepítéssel
 > is az antigravity ezt ajánlotta fel: `/as-quick-flow input: Java TMP SSE stream proxy reprodukálása gzip-elt
@@ -38,6 +38,13 @@
 > kapjon beelőzve a futó ciklust. Ha úgy döntünk, hogy belekerül, akkor abba több hibajavító is belekerülhet, ha
 > úgy döntünk, hogy nem kerülhet bele, akkor viszont abba később már nem kerülhet”* — a szinkron utáni esetre a
 > Felhasználó döntése: gépi őr is (Q8 (a)).
+>
+> **Ötödik bővítés** (a Felhasználó, 2026-10-28): *„ezt is vegyük bele: …/issues/15”* — a #15 (`FLOWX-JAVA`,
+> `as-synchronize-cycle`, `v3.1.0+1`): a hibajavító ciklus (`cycle-12.1`) beolvadása után a felfüggesztett
+> `cycle-13` ágán a szinkron belépője (`main-ahead-check.py`) a régi formátumú `conventions.md` (`4`) miatt
+> `exit 1`-gyel megállt, és a ciklus ágán `/as-project-setup frissítés`-t kért — holott a fő ágon a frissítés
+> (`5`) már commitolva állt, és épp a szinkron hozta volna át. Ugyanaz a projekt és ugyanaz a hibajavító út
+> (a visszatérés a felfüggesztett ciklusba): ebben a körben javítjuk.
 
 ## 1. A kör hatóköre
 
@@ -62,7 +69,11 @@
 - (negyedik bővítés) a hibajavítás helyének egyszeri döntése: egy ciklus, amelyet egyszer már egy hibajavító
   ciklus miatt felfüggesztettünk, a szinkron után sem kap hibát a saját mappájába — a `/as-report-bug` kérdés
   nélkül újabb, elé szúrt hibajavító ciklust nyit (`L24.4-D15`), gépi jelzéssel a `--list-open`-ben és T0-esettel
-  (`L24.4-D16`), a dokumentációval (`L24.4-D17`).
+  (`L24.4-D16`), a dokumentációval (`L24.4-D17`);
+- (ötödik bővítés, #15) a szinkron belépője: a `main-ahead-check.py` formátum- és értékkapuja az
+  `as-synchronize-cycle`-t nem állítja meg — a fő ág frissített `conventions.md`-jét épp a szinkron hozza át, és a
+  következő fázis belépője a régi formátumot továbbra is megfogja (`L24.4-D18`), T0-esettel (`L24.4-D19`), a
+  dokumentációval (`L24.4-D20`).
 
 **Nincs benne:**
 
@@ -75,7 +86,9 @@
 - (második bővítés) a kapcsolódó repók helyének rögzítése a `conventions.md`-ben (Q7 (c), elvetve), és egy
   külső abszolút útvonal gépfüggőségének mérése: egy másik gépről vagy egy másik klónból bemásolt, a repó
   egy fájljára mutató abszolút útvonal (`/home/<más>/<repó>/src/app.ts`) a repó gyökerén kívül esik, ezért
-  a kapu nem fogja meg — ezt a szabály szövege mondja ki, a kapu nem méri.
+  a kapu nem fogja meg — ezt a szabály szövege mondja ki, a kapu nem méri;
+- (ötödik bővítés) a #15 2. javaslata: a szinkron belépője a fő ág `conventions.md`-jét (`git show <cél>:conventions.md`)
+  mérné, és csak akkor engedné át, ha ott már friss a jelölő (`L24.4-D18` indoklása szerint elvetve).
 
 ## 2. A mért állapot (2026-10-27, `main` `af4640e`)
 
@@ -253,6 +266,31 @@
 - A doksi: `docs/{hu,en}/full-flow.md` `#bugfix-route` táblája (`:175–183`, a „csak felfüggesztett ciklus áll” sor),
   `docs/{hu,en}/alespec-sdlc.md` *Megkeresi a futó ciklust — minden ágon* (hu `:186`), `docs/{hu,en}/skills-and-agents.md`
   az `as-report-bug` sora (`:28`, „a felfüggesztett ciklus futónak számít”).
+
+**Az ötödik bővítés (#15; mérve 2026-10-28, az ág `22dbc65`-ös állapotán):**
+
+- `prompts/scripts/main-ahead-check.py:130–132`: `FORMAT_EXEMPT = {"project-setup"}`, `VALUES_EXEMPT =
+  {"project-setup", "report-bug"}`, `SUSPENSION_EXEMPT = {"synchronize-cycle", "report-bug"}`; a `main()` sorrendje
+  (`:589–598`): `format_gate` → `values_gate` → (`report-bug`: kilép) → `suspension_gate` → `fields_gate` →
+  `quick_flow_gate` → az 5. lépés (`EXEMPT`, benne a `synchronize-cycle`). A szinkron tehát a felfüggesztés és a
+  fő ág előresietése alól mentes, a formátum és a kötött értékek alól **nem** — a #15 pontosan ezt írja le.
+- A docstring (`:4–17`): „Kivétel csak az `as-project-setup`” (1. lépés), „Kivétel az `as-project-setup` … és az
+  `as-report-bug`” (1b. lépés).
+- A formátum-jelölőt és a kötött értékeket a keretben csak a `main-ahead-check.py` (és a `conventions-check.py`)
+  méri: a szinkron útjának többi scriptje (`phase-commit.py`, `phase-close.py`, `cycle-status.py`,
+  `roadmap-merge.py`) nem (`grep -l 'CONVENTIONS_FORMAT\|format_marker\|bound_field_errors' prompts/scripts/*.py`
+  → `doc_parsers.py`, `conventions-check.py`, `main-ahead-check.py`).
+- A szinkron skillje (`prompts/skills-{hu,en}/synchronize-cycle.md`) a `conventions.md`-ből a `f_main_branch` és a
+  `f_branch_naming` mezőt olvassa (és a hibajegy, a riport mezőit); a kötött értékű mezők (`doc_parsers.BOUND_FIELDS`:
+  `f_merge_type`, `f_provider`, a deploy- és a Sonar-mezők …) közül egyiket sem — mérve, a két halmaz metszete üres.
+  A `:29` (hu, en) már kimondja, hogy a `context-check` felfüggesztés-szabálya rá nem vonatkozik.
+- A meglévő T0-esetek (`tests/lib/t0scripts.py:6547–6553`, `main-ahead-check/old-format-*`): az `as-add-cycles`, az
+  `as-merge`, az `as-report-bug`, a CI és a `2`/`3`-as jelölő megáll; a szinkronra eset nincs.
+- A doksi: `docs/{hu,en}/quality-gates.md` *A fázis belépője* 1. és 2. pontja (hu `:196–197`, en `:195–196`: „Kivétel
+  csak az `/as-project-setup`”), `docs/{hu,en}/skills-and-agents.md:40` (a kötött mezők kivételei),
+  `docs/{hu,en}/troubleshooting.md:11` (a régi formátum sora), `ale-spec-directory-structure.md:158` (a
+  `main-ahead-check.py` sora: „the only exception is `as-project-setup`”), a meta-prompt `:157` (a script-tábla sora:
+  „kivétel csak a `project-setup`”).
 
 ## 3. Döntések
 
@@ -484,6 +522,28 @@
 - **L24.4-D17 — A dokumentáció** (a 9. szakasz negyedik bővítéshez tartozó sorai, a P9 commitjában, mindkét
   nyelven): a Felhasználó szabálya a hibajavító útnál, a fenti mondattal azonos tartalommal.
 
+- **L24.4-D18 — A szinkron mentes a formátum- és az értékkapu alól** (az ötödik bővítés, a #15 1. javaslata). A
+  `main-ahead-check.py`: `FORMAT_EXEMPT = {"project-setup", "synchronize-cycle"}`, `VALUES_EXEMPT = {"project-setup",
+  "report-bug", "synchronize-cycle"}`, a sorok megjegyzése: a szinkron hozza át a fő ág `conventions.md`-jét. A
+  docstring 1. és 1b. lépése a kivételt megnevezi. **Miért elég:** a szinkron a jelölőt és a kötött mezőket nem
+  használja (2. szakasz, mérve); ha a fő ágon sem friss a `conventions.md`, a szinkron után a következő fázis
+  belépője ugyanúgy megáll a `/as-project-setup frissítés`-sel, mint ma — semmilyen fázis nem fut régi formátummal.
+  **Miért nem a #15 2. javaslata** (a fő ág `conventions.md`-jének mérése): a szinkron célja a három ágon más (`main`,
+  `origin/main`, vagy a „nincs teendő” ág), a belépő ezt még nem ismeri; a mérés `fetch`-et kérne a kapuban, a
+  haszna pedig csak annyi, hogy egy mindkét ágon régi `conventions.md`-nél a megállás egy lépéssel korábban jön. A
+  szinkron skillje (hu, en) a `:29` blokkidézete mellé egy mondatot kap: *„A formátum-jelölő és a kötött értékű mezők
+  kapuja sem állítja meg: a fő ág frissített `conventions.md`-jét épp a behozás hozza át; ha utána is régi, a
+  következő fázis belépője kéri a `/as-project-setup frissítés`-t — a ciklus ágán ne futtasd előtte.”* (en
+  megfelelője).
+- **L24.4-D19 — T0-eset** (`main-ahead-check/old-format-sync`): a `_mac_old_format` mintájára egy jelölő nélküli
+  `conventions.md` mellett `--skill as-synchronize-cycle` → `exit 0`, a kimenetben nincs `/as-project-setup
+  frissítés`; ugyanez egy hibás kötött értékkel (a `_mac_bad_value` mintája) → `exit 0`; ugyanabban a projektben
+  `--skill as-analyze` → `exit 1` a `/as-project-setup frissítés`-sel (a következő fázis továbbra is megáll). A
+  meglévő `old-format-*` esetek zöldek maradnak. **A piros futás módja:** az eset kerül be először, a script
+  változása nélkül → az 1. pont piros (a Naplóba), utána a script, és zöld.
+- **L24.4-D20 — A dokumentáció** (a 9. szakasz ötödik bővítéshez tartozó sorai, a P10 commitjában, mindkét
+  nyelven): a kapu kivételeinek felsorolásában a szinkron; a hibaelhárításban: a szinkron előtt nem kell frissíteni.
+
 ## 4. Kérdések
 
 | kérdés | lehetőségek | állapot |
@@ -524,6 +584,9 @@
   `prompts/scripts/cycle-open.py` (`list_open()`: `was_suspended`, a szöveges jelölő), `prompts/lang/status-keys.json`
   (`co_open_was_suspended`, hu, en), `prompts/skills-{hu,en}/report-bug.md` (1. és 3. szakasz), a
   `cycle-open/list-open-was-suspended` T0-eset; a 9. szakasz P9-es sorai.
+- **P10** — (ötödik bővítés, #15) a szinkron belépője (`L24.4-D18`–`D20`): `prompts/scripts/main-ahead-check.py`
+  (`FORMAT_EXEMPT`, `VALUES_EXEMPT`, a docstring), `prompts/skills-{hu,en}/synchronize-cycle.md` (a `:29` melletti
+  mondat), a `main-ahead-check/old-format-sync` T0-eset; a 9. szakasz P10-es sorai.
 - **P5** — a meta-prompt (`improvements/meta-improve-prompts.md`: a skill-lista, a prompt-tábla, a
   script-tábla sorai és „A promptok aktuális állapota” — a 9. szakasz szerint) és a záró próbák (6. szakasz),
   a keret-teszt a kör tervével.
@@ -569,6 +632,12 @@
 - **E12** — (negyedik bővítés) a `--list-open` `was_suspended` mezője a T0-esetben (a javítás előtt piros, utána
   zöld); a `report-bug.md` mindkét nyelven kimondja a szabályt (`grep -n 'was_suspended' prompts/skills-{hu,en}/report-bug.md`
   talál), és a 3. szakasz kivételei között az egyszer már felfüggesztett ciklus áll; a doksi három helyén a szabály.
+
+- **E13** — (ötödik bővítés, #15) a projekt helyzetének visszajátszása a T0-esetben: régi formátumú
+  `conventions.md` mellett a `main-ahead-check.py --skill as-synchronize-cycle` `exit 0`, az `as-analyze` `exit 1`; az
+  eset a javítás előtt piros, utána zöld; `grep -n 'synchronize-cycle' prompts/scripts/main-ahead-check.py` a
+  `FORMAT_EXEMPT` és a `VALUES_EXEMPT` sorában talál; a szinkron skillje mindkét nyelven kimondja, hogy a ciklus ágán
+  előtte nem kell frissíteni.
 
 ### 6.1 Tesztelés
 
@@ -617,16 +686,17 @@ Keret-teszt — típus: auto; terv: improvements/improvement-cycles/improve-list
 | 2026-10-27 | második bővítés (a Felhasználó kérése, a P4 után): a projekten kívüli fájl abszolút útvonala (RP1); a projektben mérve (`cycle-42` `spec-plan.md:18`, `:179` → `R1` `ag_c040`, 2 Must fix), a két kapu (`R1`, `MG8`) és a szabály szövege mérve; Q7 lezárva ((a), `L24.4-D9`–`D12`), új csomag: P7 (a P4 és a P5 közé), `E9`, `E10`, a 9. szakasz új sorai; a fejléc vissza `Specifikáció alatt`-ra — a bővítés után újra validálás |
 | 2026-10-27 | harmadik bővítés (a Felhasználó kérése): a hibajavító ciklus végének farka a fő ágon állva nem mondja, hogy át kell váltani, és nem ad `git switch` parancsot (a `flowx-token-exchange-java` `cycle-12.1` `09-merge`-e, a bemásolt záró üzenet); mérve a `phase-close.py` `emit_resume()`-ja, a szinkron A ágának váltása és a `bugfix-resume-*` T0-esetek; döntés: `L24.4-D13`, `D14`, új csomag: P8 (a P7 és a P5 közé), `E11`, a 9. szakasz új sorai; nyitott kérdés nincs (a Felhasználó a változást pontosan megnevezte) |
 | 2026-10-27 | negyedik bővítés (a Felhasználó kérése): a hibajavítás helye ciklusonként egyszer dől el; mérve a `report-bug.md` 1. és 3. szakasza — a szabály három része ma is áll, a negyedik (a szinkron után a ciklusba már nem kerülhet hiba) nem: a `suspended.md` törlése után a kérdés visszatér; Q8 lezárva ((a), gépi őr + doksi: `L24.4-D15`–`D17`), új csomag: P9 (a P8 és a P5 közé), `E12`, a 9. szakasz új sorai |
+| 2026-10-28 | ötödik bővítés (a Felhasználó kérése): a #15 (`FLOWX-JAVA`) — a szinkron belépője régi formátumú `conventions.md` mellett megállt, holott a fő ágon a frissítés már állt; mérve a `main-ahead-check.py` kivétel-halmazai és sorrendje, a szinkron útjának scriptjei (a jelölőt csak a belépő méri), a szinkron mezői (kötött értékű nincs köztük), a T0-esetek és a doksi; döntés: a #15 1. javaslata (`L24.4-D18`–`D20`; a 2. elvetve, indoklás a `D18`-ban), új csomag: P10 (a P9 és a P5 közé), `E13`, a 9. szakasz új sorai; nyitott kérdés nincs; `Forrás:` sor a fejlécben |
 
 ## 8. Végrehajtási utasítás
 
-1. `can-implement` kapu; a `-tasks.md` C. szakasza szerinti sorrend: **P1 → P6 → P2 → P3 → P4 → P7 → P8 → P9 → P5** (a
+1. `can-implement` kapu; a `-tasks.md` C. szakasza szerinti sorrend: **P1 → P6 → P2 → P3 → P4 → P7 → P8 → P9 → P10 → P5** (a
    scriptek előbb, hogy a skillek szövege a kész üzenetre hivatkozzon; a P1 és a P6 ugyanazt a `--create`-et
    bővíti, egymás után).
 2. Csomagonként egy commit (`feat: improve-list24.4 Pk — <félmondat>`), benne a 9. szakasz csomaghoz tartozó
    doksi-sorai, mindkét nyelven; commit előtt a kötelező ellenőrzések (`framework-development.md` 1.) és a
    csomag tokenmentes T0-szintje (`--type auto --level 0`).
-3. P1-ben, P6-ban, P7-ben, P8-ban és P9-ben a T0-eset kerül be először, a script változása nélkül (`--type auto --level 0` → piros,
+3. P1-ben, P6-ban, P7-ben, P8-ban, P9-ben és P10-ben a T0-eset kerül be először, a script változása nélkül (`--type auto --level 0` → piros,
    a Naplóba), utána a script, és ugyanez zöld (`D5`, `D8`); a csomag-commit a kettőt együtt viszi.
 4. P4 után a méret-próba (E3); ha a telepített `as-quick-flow` 445 fölé menne: állj meg, és kérdezd meg, mi
    essen ki (7/q).
@@ -687,3 +757,9 @@ ale-spec-directory-structure.md improvements/framework-development.md improvemen
 | `docs/{hu,en}/skills-and-agents.md` | az `as-report-bug` sora (`:28`) | „a felfüggesztett ciklus futónak számít (…)” mellé: „az egyszer már felfüggesztett ciklus a szinkron után is (új hibája külön hibajavító ciklust kap, kérdés nélkül)” | `D15` | P9 |
 | `docs/{hu,en}/conventions.md` | a `--list-open` leírása (*Számozás és ágnyitás scripttel*, `:42`) | „… hogy felfüggesztett-e (`suspended.md`), egyszer már felfüggesztett-e (a `suspended.md` a ciklus ágának történetében), és hogy hibajavító ciklus-e” | `D16` | P9 |
 | `ale-spec-directory-structure.md` | a `cycle-open.py` sora (`--list-open`) és a `report-bug.md` sora | `was_suspended`; „the place of a fix is decided once per cycle: after a separate bugfix cycle no later bug goes into the cycle's folder” | `D15`, `D16` | P9 |
+| `docs/{hu,en}/quality-gates.md` | *A fázis belépője* 1. és 2. pontja (hu `:196–197`, en `:195–196`) | 1.: „Kivétel csak az `/as-project-setup`” → „Kivétel az `/as-project-setup` és az `/as-synchronize-cycle` (a fő ág frissített `conventions.md`-jét épp ő hozza át; utána a következő fázis belépője újra mér)”; 2.: a kivételek közé az `/as-synchronize-cycle` | `D18` | P10 |
+| `docs/{hu,en}/skills-and-agents.md` | a belépő bekezdése (`:40`) | a kötött mezők kivételeinél: „az `/as-project-setup`, az `/as-report-bug` és az `/as-synchronize-cycle` átmegy”; a formátumnál ugyanez a szinkronra | `D18` | P10 |
+| `docs/{hu,en}/troubleshooting.md` | a „régi formátumú `conventions.md`” sora (`:11`) | a teendőhöz: ha a ciklus ága régi, de a fő ágon már frissítve van, előbb `/as-synchronize-cycle` (a szinkron nem áll meg rajta, és áthozza) — a ciklus ágán ne frissíts külön | `D18` | P10 |
+| `docs/{hu,en}/full-flow.md` | *Ha a fő branch előrébb jár* (`:211`) | nem érintett, mérve: a kivételeket nem sorolja, a [Minőségi kapuk] oldalra mutat | — | — |
+| `ale-spec-directory-structure.md` | a `main-ahead-check.py` sora (`:158`) | „the only exception is `as-project-setup`” → „the exceptions are `as-project-setup` and `as-synchronize-cycle` (it brings in the main branch's updated `conventions.md`)”; az (1b) kivételeihez a szinkron | `D18` | P10 |
+| `improvements/meta-improve-prompts.md` | a script-tábla `main-ahead-check.py` sora (`:157`), a prompt-tábla `synchronize-cycle.md` sora (`:96`); „A promptok aktuális állapota” | `:157`: „kivétel csak a `project-setup`” → mellé a `synchronize-cycle`, a kötött mezőknél is; `:96` csak, ha a belépőt részletezi; az összefoglalóban az ötödik bővítés (#15) | `D18` | P5 |
