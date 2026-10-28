@@ -21,7 +21,10 @@
 - [x] Q8 — (negyedik bővítés) a hibajavítás helye ciklusonként egyszer: gépi őr (`was_suspended`) + doksi (L24.4-D15–D17)
 - [x] (ötödik bővítés, #15) a szinkron belépője: a formátum- és az értékkapu nem állítja meg (L24.4-D18–D20) — nyitott kérdés nélkül
 - [x] (hatodik bővítés) `/as-add-cycle-before-current`: átszámozás, `_priority`, a 24.4-ben (a Felhasználó döntései); hol és hogyan szinkronizálunk: L24.4-D23–D25
-- [ ] validálás a második–hatodik bővítés után (`/asdev-validate-improvement improve-list24.4`)
+- [x] Q9 — (validálási lelet, 4. kör) a futó ciklus az elé szúrásnál: a `06`–`09` sávban álló (L24.4-D21, D22)
+- [x] Q10 — (validálási lelet, 4. kör) a script nem pushol, a skill kódblokkja adja; a régi távoli ág kihagyva (L24.4-D23)
+- [x] Q11 — (validálási lelet, 4. kör) az újabb beszúrás a roadmapot és a naplót a futó ágról veszi át (L24.4-D23, D24)
+- [x] validálás a második–hatodik bővítés után (`/asdev-validate-improvement improve-list24.4`, 4. kör, 2026-10-28)
 
 ## C. Végrehajtás
 
