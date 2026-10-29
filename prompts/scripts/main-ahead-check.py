@@ -21,7 +21,9 @@ LLM nélkül, egyetlen hívással. Hat vizsgálat, ebben a sorrendben:
      `conventions-check.py values`-é;
   2. a felfüggesztett ciklus (`suspended.md` a ciklus mappájában) — ha a mappa ismert
      (`--cycle`, vagy az ág nevéből) → `exit 1`, a `/as-synchronize-cycle` paranccsal.
-     Kivétel: `synchronize-cycle`; a `cycle-status` csak figyelmeztet. CI-ben és
+     Kivétel: `synchronize-cycle`, `report-bug`, `add-cycle-before-current`; a
+     `cycle-status` csak figyelmeztet. A `--suspension` a felfüggesztést okozó ciklust a
+     `Hibajavító ciklus` vagy az `Előrevett ciklus` mezőből olvassa. CI-ben és
      No-VCS-ben is fut;
   3. a skill szükséges nem-mag mezői (`doc_parsers.SKILL_REQUIRED_FIELDS`): egy
      `undecided` szükséges mező → `exit 1`, a mezővel, a javaslattal és a
@@ -135,7 +137,8 @@ from doc_parsers import (CONVENTIONS_FORMAT, SKILL_REQUIRED_FIELDS, UNDECIDED_FI
 FORMAT_EXEMPT = {"project-setup", "synchronize-cycle"}
 # ő javítja · a hibát akkor is rögzíteni kell · a szinkron hozza át a fő ág `conventions.md`-jét
 VALUES_EXEMPT = {"project-setup", "report-bug", "synchronize-cycle"}
-SUSPENSION_EXEMPT = {"synchronize-cycle", "report-bug"}
+# ő oldja fel · a hibát akkor is rögzíteni kell · épp egy futó ciklus mellett, annak ágán fut
+SUSPENSION_EXEMPT = {"synchronize-cycle", "report-bug", "add-cycle-before-current"}
 
 # A kivételek a skill normalizált nevével (`as-` és a fázisszám nélkül):
 EXEMPT = {
@@ -145,6 +148,7 @@ EXEMPT = {
                                             # `pr-round.py fresh`-ével méri, és a szinkronra küld
     "project-setup", "add-cycles",           # a branch-nyitó preflight méri
     "brainstorm", "report-bug", "export-doc", "run-tests", "help",  # cikluson kívül
+    "add-cycle-before-current",             # a futó ciklus ágán indul, az elé szúrt ciklus a fő ágról
     "small-change",                         # cikluson kívül, a fő branch-ről indul
 }
 WARN_ONLY = {"cycle-status"}                # nem áll meg, csak kijelzi
@@ -235,12 +239,14 @@ def resolve_cycle(explicit, root, branch):
 
 
 def bugfix_cycle_of(cycle_dir):
-    """A felfüggesztett ciklus `suspended.md`-jéből a hibajavító ciklus neve, vagy None."""
+    """A felfüggesztett ciklus `suspended.md`-jéből a felfüggesztést okozó ciklus neve — a
+    `Hibajavító ciklus` vagy az `Előrevett ciklus` mezőből (pontosan az egyik áll) —, vagy None."""
     try:
         text = (Path(cycle_dir) / "suspended.md").read_text(encoding="utf-8")
     except OSError:
         return None
-    names = [fld("f_bugfix_cycle"), "Hibajavító ciklus", "Bugfix cycle"]
+    names = [fld("f_bugfix_cycle"), "Hibajavító ciklus", "Bugfix cycle",
+             fld("f_priority_cycle"), "Előrevett ciklus", "Priority cycle"]
     rx = re.compile(r"^\s*\*\*(?:" + "|".join(re.escape(n) for n in names) + r"):\*\*(.*)$", re.MULTILINE)
     m = rx.search(text)
     pool = [m.group(1)] if m else []

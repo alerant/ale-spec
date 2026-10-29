@@ -454,12 +454,16 @@ def _stop_phase(c, fallback):
 
 
 def suspended_resume(c):
-    """Hibajavító ciklus végén a felfüggesztett ciklus folytatása: dict (a megnevezett ciklus,
-    az ága, a fázisa, a parancs, a várható lépés, a munkafa, vár-e még) — vagy None (a mai farok)."""
-    from cycle_ids import fmt, is_bugfix, parse, to_id
-    if not c or not is_bugfix(Path(c).name):
+    """Hibajavító vagy előrevett ciklus végén a felfüggesztett ciklus folytatása: dict (a
+    megnevezett ciklus, az ága, a fázisa, a parancs, a várható lépés, a munkafa, vár-e még, a
+    lezárt ciklus fajtája) — vagy None (a mai farok). A felfüggesztett ciklust a hibajavító
+    ciklus a `bugfix-01/bug-report.md`, az előrevett a `cycle-design-input.md` `Felfüggesztett
+    ciklus` mezőjéből olvassa."""
+    from cycle_ids import fmt, is_bugfix, is_priority, parse, to_id
+    if not c or not (is_bugfix(Path(c).name) or is_priority(Path(c).name)):
         return None
-    report = Path(c) / "bugfix-01" / "bug-report.md"
+    kind = "priority" if is_priority(Path(c).name) else "bugfix"
+    report = Path(c) / ("cycle-design-input.md" if kind == "priority" else "bugfix-01/bug-report.md")
     if not report.is_file():
         return None
     value = fv_field(report.read_text(encoding="utf-8"), "f_suspended_cycle") or ""
@@ -507,7 +511,7 @@ def suspended_resume(c):
         branch = target.get("branch")
         worktree = _worktree_of(branch) if branch else None
         return {"name": name, "branch": branch, "phase": phase, "command": cmd, "expected": expected,
-                "worktree": worktree, "no_vcs": no_vcs, "ci": mac.in_ci(False),
+                "worktree": worktree, "no_vcs": no_vcs, "ci": mac.in_ci(False), "kind": kind,
                 "waiting": Path(waiting["folder"]).name if waiting and waiting.get("folder")
                 else (fmt(susp_id) if waiting else None)}
     finally:
@@ -520,13 +524,14 @@ def emit_resume(links, r, centralized=False):
     a `/clear` és a szinkron parancsa, a várható lépés, és — interaktív, gites futásban — a
     visszaváltás kérdése."""
     out = [commit_line(), link(links, "skills-and-agents#as-synchronize-cycle", "`/as-synchronize-cycle`")]
+    sfx = "_priority" if r.get("kind") == "priority" else ""
     if r["waiting"]:
-        out.append(ui("pc_resume_wait", waiting=r["waiting"], name=r["name"], branch=r["branch"],
+        out.append(ui("pc_resume_wait" + sfx, waiting=r["waiting"], name=r["name"], branch=r["branch"],
                       phase=r["phase"]))
     elif r["no_vcs"]:
-        out.append(ui("pc_resume_warn_novcs", name=r["name"], phase=r["phase"]))
+        out.append(ui("pc_resume_warn_novcs" + sfx, name=r["name"], phase=r["phase"]))
     else:
-        out.append(ui("pc_resume_warn", name=r["name"], branch=r["branch"], phase=r["phase"]))
+        out.append(ui("pc_resume_warn" + sfx, name=r["name"], branch=r["branch"], phase=r["phase"]))
     if centralized:
         out.append(ui("pc_resume_09a_centralized"))
     if r["worktree"]:
@@ -625,7 +630,7 @@ def main():
     ap.add_argument("--phase", required=True,
                     choices=["00", "01", "02", "03a", "03b", "04", "05", "06", "07", "08", "09", "09a",
                              "09b", "quick-flow", "validate-quick-flow", "report-bug",
-                             "synchronize-cycle", "small-change"])
+                             "synchronize-cycle", "small-change", "add-cycle-before-current"])
     ap.add_argument("--result", required=True, choices=["pass", "stop"])
     ap.add_argument("--cycle", default=None)
     ap.add_argument("--failure-description", default=None)
@@ -687,6 +692,12 @@ def main():
     if ph == "synchronize-cycle":
         cmd, key, extra = sync_next(c)
         return emit(links, cmd, key, extra=extra)
+    if ph == "add-cycle-before-current":
+        # az előrevett ciklus első lépése: teljes flow → a spec; quick-flow → a bemenet fájljával
+        cmd, key = first_open_phase_next(c)
+        if cmd.startswith("/as-quick-flow"):
+            cmd = f"/as-quick-flow input: @{c}/cycle-design-input.md"
+        return emit(links, cmd, key)
     nxt = full_flow_next(c, ph)
     if nxt is None:
         fail(ui("pcl_no_next", ph=ph))

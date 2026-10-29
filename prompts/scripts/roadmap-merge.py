@@ -24,6 +24,13 @@ A dokumentum szakaszokra bomlik: bevezető + a ciklus-címsorok szintjén (és f
   - ha mindkét oldal ugyanazt a szakaszt érdemben, eltérően írta át → nem
     találgatunk: exit 1, a szakasz(ok) címsorával.
 
+Átszámozás után (`/as-add-cycle-before-current`, `cycle-renumber.py`) a három változat más
+számozással állhat: a `specs/renumber-log.md` napló minden ágon ugyanannak a sorozatnak egy
+előtagja. Az összefésülés előtt minden változat címsorait (és a rájuk mutató hivatkozásokat) a
+napló rajta még nem szereplő sorai szerint toljuk el, sorszám szerint növekvő sorrendben — utána a
+szám szerinti párosítás helyes. Git módban a napló a közös ősből, a `HEAD`-ből és a
+`MERGE_HEAD`-ből olvasódik; explicit módban a `--base-log/--ours-log/--theirs-log` adja.
+
   exit 0 — a roadmap összefésülve (git módban a munkafába írva és `git add`-olva),
            vagy nincs mit összefésülni
   exit 1 — valódi ütközés; a fájl érintetlen
@@ -37,6 +44,7 @@ Használat (a projekt gyökeréből):
 
     # explicit fájlokkal (tesztekhez):
     python3 <platform-scripts-mappa>/roadmap-merge.py --base B --ours O --theirs T --out OUT [--dry-run]
+        [--base-log BL --ours-log OL --theirs-log TL]
 """
 
 import argparse
@@ -446,8 +454,32 @@ def _read_stage(stage, path):
     return r.stdout.decode("utf-8")
 
 
+def _git_text(*args):
+    r = _git(*args)
+    return r.stdout.decode("utf-8") if r.returncode == 0 else ""
+
+
+def align_to_log(texts, logs):
+    """A változatok felzárkóztatása a leghosszabb naplóhoz: mindegyik a rajta még nem szereplő
+    napló-sorok szerint tolódik (`roadmap_ids.replay_log`)."""
+    from cycle_ids import parse_log
+    from roadmap_ids import replay_log
+    parsed = [parse_log(t) for t in logs]
+    full = max(parsed, key=len)
+    if not full:
+        return texts
+    out = []
+    for text, rows in zip(texts, parsed):
+        have = {r["n"] for r in rows}
+        out.append(replay_log(text, [r for r in full if r["n"] not in have]))
+    return out
+
+
 def main(argv):
     ap = argparse.ArgumentParser(prog="roadmap-merge.py", add_help=True)
+    ap.add_argument("--base-log")
+    ap.add_argument("--ours-log")
+    ap.add_argument("--theirs-log")
     ap.add_argument("--file")
     ap.add_argument("--base")
     ap.add_argument("--ours")
@@ -481,12 +513,18 @@ def main(argv):
                 print(msg("no_stage", stage=stage, file=path), file=sys.stderr)
                 return 2
         base, ours, theirs = texts[1], texts[2], texts[3]
+        from cycle_ids import LOG_REL
+        mb = _git_text("merge-base", "HEAD", "MERGE_HEAD").strip()
+        logs = [_git_text("show", f"{rev}:{LOG_REL}") if rev else "" for rev in (mb, "HEAD", "MERGE_HEAD")]
     else:
         try:
             base, ours, theirs = (Path(p).read_text(encoding="utf-8") for p in (a.base, a.ours, a.theirs))
+            logs = [Path(p).read_text(encoding="utf-8") if p else ""
+                    for p in (a.base_log, a.ours_log, a.theirs_log)]
         except OSError as exc:
             print(msg("read_err", err=exc), file=sys.stderr)
             return 2
+    base, ours, theirs = align_to_log([base, ours, theirs], logs)
 
     for name, text in (("ours", ours), ("theirs", theirs)):
         if cycle_level(text.splitlines()) is None:

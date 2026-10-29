@@ -87,19 +87,22 @@ CI_VARS = ("SONAR_HOST_URL", "SONAR_PROJECT_KEY", "SONAR_TOKEN")
 LABEL = "ale-spec.managed=local"
 IMAGE = "docker.io/library/sonarqube:community"
 STARTED_MARK = "alespec-sonar-started"     # a `.git/` alatt: a futás indította-e a konténert
-_CYCLE_RE = re.compile(r"cycle-0*(\d+(?:\.\d+)?)(?![\d.]\d)")
+_CYCLE_RE = re.compile(r"cycle-0*(\d+(?:\.\d+)?)(?![\d.]\d)(_priority(?=_))?")
 _URL_RE = re.compile(r"https?://[^\s`)>]+")
 
 
 def cycle_token(*candidates):
-    """`cycle-NN` az első olyan útvonalból/névből, amelyben van; különben None."""
+    """`cycle-NN` az első olyan útvonalból/névből, amelyben van; különben None. Az előrevett
+    ciklus (`cycle-13_priority_x`) `cycle-13-priority`: a futó ciklus régi számát veszi át, a
+    kulcsa nem lehet az övé (a régi kulcsot az átszámozás törli)."""
     for c in candidates:
         if not c:
             continue
         m = _CYCLE_RE.search(str(c))
         if m:
             whole, _, sub = m.group(1).partition(".")
-            return f"cycle-{int(whole):02d}" + (f".{int(sub)}" if sub else "")
+            return (f"cycle-{int(whole):02d}" + (f".{int(sub)}" if sub else "")
+                    + ("-priority" if m.group(2) else ""))
     return None
 
 

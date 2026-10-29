@@ -111,7 +111,8 @@ ROADMAP = "specs/roadmap.md"
 SECRET_EXCEPTIONS = ".alespec-env/secret-exceptions.txt"
 ROADMAP_PHASES = {"02-spec", "05-analyze", "quick-flow"}
 # A ciklusazonosító (`cycle-12`, `cycle-12.1`) a `cycle_ids` közös olvasójával — a `num` számsor.
-from cycle_ids import ident as _id_ident, parse as _id_parse  # noqa: E402
+from cycle_ids import commit_idents as _id_names, ident as _id_ident, parse as _id_parse  # noqa: E402
+from cycle_ids import RENUMBER_TAG  # noqa: E402
 TABLE_ROW_RE = re.compile(r"^\s*\|")
 TABLE_SEP_RE = re.compile(r"^\s*\|[\s:|-]+\|\s*$")
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.*\S)\s*$")
@@ -448,18 +449,36 @@ def lines_added_only(old, new):
 
 
 # ── tervezési mód ────────────────────────────────────────────────────────────
+def cycle_folders(cycle_rel, root):
+    """A ciklus mappái: a mai és — átszámozás után — a korábbiak (`specs/renumber-log.md`)."""
+    parent = cycle_rel.rsplit("/", 1)[0] if "/" in cycle_rel else ""
+    return [f"{parent}/{n}" if parent else n for n in _id_names(root, Path(cycle_rel).name)]
+
+
+def is_renumber(subject):
+    """A `cycle-NN: renumber (…)` commit a keret átszámozása — nem fázis-commit, nem írás."""
+    return re.match(r"^cycle-[\d.]+:\s*" + RENUMBER_TAG + r"\b", subject or "") is not None
+
+
 def find_base(own, cycle_rel, num, quick, since_tag, root):
-    """Az előző fázis-záró commit a saját commitok között (újabbtól régebbiig)."""
+    """Az előző fázis-záró commit a saját commitok között (újabbtól régebbiig). Átszámozás után a
+    ciklus korábbi commitjai a régi számot viselik: bármelyik azonosítója számít, de csak a ciklus
+    (régi vagy mai) mappáját érintő commit; a `renumber` commit sosem alap."""
+    folders = cycle_folders(cycle_rel, root)
+    touching = set((git(["log", "--no-merges", "--format=%H", own["range"], "--", *folders], root) or "").split())
     if quick and not since_tag:
-        out = git(["log", "--no-merges", "--format=%H", own["range"], "--", cycle_rel], root) or ""
-        shas = [s for s in out.split() if s]
-        return shas[0] if shas else None
+        for sha, subject in own["commits"]:
+            if sha in touching and not is_renumber(subject):
+                return sha
+        return None
+    idents = "|".join(sorted({re.escape(_id_ident(_id_parse(Path(f).name))) for f in folders
+                              if _id_parse(Path(f).name)}, key=len, reverse=True)) or re.escape(_id_ident(num))
     if since_tag:
-        rx = re.compile(r"^" + re.escape(_id_ident(num)) + r":\s*" + re.escape(since_tag) + r"\s*$")
+        rx = re.compile(r"^(?:" + idents + r"):\s*" + re.escape(since_tag) + r"\s*$")
     else:
-        rx = re.compile(r"^" + re.escape(_id_ident(num)) + r":\s")
+        rx = re.compile(r"^(?:" + idents + r"):\s")
     for sha, subject in own["commits"]:
-        if rx.match(subject):
+        if rx.match(subject) and not is_renumber(subject) and (len(folders) == 1 or sha in touching):
             return sha
     return None
 
@@ -506,8 +525,10 @@ def planning(args, root, cycle_rel, num):
         now = git(["hash-object", "--", path], root)
         return now is not None and now.strip() == at_base.strip()
 
+    folders = cycle_folders(cycle_rel, root)
+
     def judge(path, source, before, after):
-        if inside(path, cycle_rel) or path in keep or noise(path) or restored(path):
+        if any(inside(path, f) for f in folders) or path in keep or noise(path) or restored(path):
             return
         if path == ROADMAP and roadmap_allowed(before(), after(), num, args.phase):
             return
@@ -518,6 +539,8 @@ def planning(args, root, cycle_rel, num):
         found.append((path, source))
 
     for sha, subject in phase_commits:
+        if is_renumber(subject):
+            continue            # a keret átszámozása: a mappa átnevezése, a roadmap és a napló
         short = sha[:7]
         for path in commit_files(sha, root):
             judge(path, f"commit {short} „{subject}”",

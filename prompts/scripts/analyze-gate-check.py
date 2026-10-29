@@ -3768,13 +3768,16 @@ def _git(cycle, *argv):
 
 
 def closing_commit(cycle):
-    """A ciklus utolsó `cycle-NN: 05-analyze` commitja, vagy None."""
-    tag = _cycle_tag(cycle)
-    if not tag:
+    """A ciklus utolsó `cycle-NN: 05-analyze` commitja, vagy None. Átszámozás után a régi számú is
+    (`cycle_ids.find_commits`: a ciklus mappáját érintő commitok közül)."""
+    from cycle_ids import find_commits
+    if not _cycle_tag(cycle):
         return None
-    out = _git(cycle, "log", "-1", "--format=%H", "--fixed-strings",
-               f"--grep={tag}: {_CLOSE_TAG}")
-    return (out or "").strip() or None
+    top = (_git(cycle, "rev-parse", "--show-toplevel") or "").strip()
+    if not top:
+        return None
+    hits = find_commits(top, cycle.resolve().name, re.escape(_CLOSE_TAG))
+    return hits[0][0] if hits else None
 
 
 def changed_lines_since(cycle, since):

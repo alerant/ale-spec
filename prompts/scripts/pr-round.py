@@ -427,14 +427,15 @@ DOC_SYNC_README = re.compile(r"(^|/)readme[^/]*$", re.IGNORECASE)
 
 
 def _last_doc_sync(cycle):
-    """A ciklus utolsó `cycle-NN: 08-doc-sync` commitja a `HEAD` történetében, vagy None."""
-    from cycle_ids import ident, parse
-    cid = parse(cycle.name)
-    if not cid:
+    """A ciklus utolsó `cycle-NN: 08-doc-sync` commitja a `HEAD` történetében, vagy None. Átszámozás
+    után a ciklus régi számú commitja is (`cycle_ids.find_commits`: a ciklus mappáját érintő
+    commitok közül, így az elé szúrt ciklus azonos számú commitja nem)."""
+    from cycle_ids import find_commits, parse
+    if not parse(cycle.name):
         return None
-    r = git("log", "-1", "--format=%H", "-E", f"--grep=^{re.escape(ident(cid))}: 08-doc-sync", "HEAD")
-    sha = (r.stdout or "").strip()
-    return sha or None
+    top = (git("rev-parse", "--show-toplevel").stdout or "").strip() or "."
+    hits = find_commits(top, cycle.name, "08-doc-sync", "HEAD")
+    return hits[0][0] if hits else None
 
 
 def _outside_doc_sync(cycle, since, until, code_ok=False):

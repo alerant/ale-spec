@@ -4001,6 +4001,8 @@ def _co_list_open_was_suspended(ctx):
     root = project(ctx, conventions())
     susp = "# Felfüggesztve\n\n**Hibajavító ciklus:** cycle-12.1_bugfix_x\n"
 
+    psusp = "# Felfüggesztve\n\n**Előrevett ciklus:** cycle-13_priority_p\n"
+
     def cycle_branch(branch, folder, steps):
         git(root, "switch", "-q", "-c", branch, "main")
         d = root / "specs" / folder
@@ -4008,8 +4010,8 @@ def _co_list_open_was_suspended(ctx):
         (d / "spec.md").write_text("# Spec\n", encoding="utf-8")
         git(root, "add", "-A"); git(root, "commit", "-q", "-m", f"{folder}: spec")
         for step in steps:
-            if step == "suspend":
-                (d / "suspended.md").write_text(susp, encoding="utf-8")
+            if step in ("suspend", "psuspend"):
+                (d / "suspended.md").write_text(susp if step == "suspend" else psusp, encoding="utf-8")
             else:
                 (d / "suspended.md").unlink()
             git(root, "add", "-A"); git(root, "commit", "-q", "-m", f"{folder}: {step}")
@@ -4018,11 +4020,22 @@ def _co_list_open_was_suspended(ctx):
     cycle_branch("feature/cycle-13-szinkronizalt", "cycle-13-szinkronizalt", ["suspend", "resume"])
     cycle_branch("feature/cycle-14-soha", "cycle-14-soha", [])
     cycle_branch("feature/cycle-15-most", "cycle-15-most", ["suspend"])
+    cycle_branch("feature/cycle-16-elorevett", "cycle-16-elorevett", ["psuspend", "resume"])
+    cycle_branch("feature/cycle-17-atszamozott", "cycle-17-atszamozott", ["suspend", "resume"])
+    git(root, "switch", "-q", "feature/cycle-17-atszamozott")
+    git(root, "mv", "specs/cycle-17-atszamozott", "specs/cycle-18-atszamozott")
+    (root / "specs/renumber-log.md").write_text(
+        "| 1 | 2026-10-29 | `cycle-17_priority_p` | `17` | `cycle-17-atszamozott` → `cycle-18-atszamozott` | "
+        "`feature/cycle-17-atszamozott` → `feature/cycle-18-atszamozott` |\n", encoding="utf-8")
+    git(root, "add", "-A"); git(root, "commit", "-q", "-m", "cycle-18: renumber (cycle-17 → cycle-18)")
+    git(root, "branch", "-m", "feature/cycle-18-atszamozott")
+    git(root, "switch", "-q", "main")
     problems = []
     r, d = _co(ctx, root, "--list-open")
     got = {i["branch"]: (i["suspended"], i.get("was_suspended")) for i in d.get("open", [])}
     want = {"feature/cycle-13-szinkronizalt": (False, True), "feature/cycle-14-soha": (False, False),
-            "feature/cycle-15-most": (True, True)}
+            "feature/cycle-15-most": (True, True), "feature/cycle-16-elorevett": (False, False),
+            "feature/cycle-18-atszamozott": (False, True)}
     if r.returncode != 0 or got != want:
         problems.append(f"--list-open: rc={r.returncode} {got} (várt: {want})")
     keys = _rs_keys()
@@ -6705,6 +6718,467 @@ def _ff_platform_dirs(ctx):
                             f"framework_files {sorted(ff.PLATFORM_DIRS)}")
     return done(ctx, problems)
 
+
+# ── az előrevett ciklus: `_priority`, `cycle-renumber.py`, a keresések átszámozás után ──────────
+
+RN_ROADMAP = ("# Roadmap\n\n## Cycle 12 — A ✅\n\n- x\n\n## Cycle 13 — Fut\n\n- y\n\n"
+              "## Cycle 14 — Terv\n\nElőfeltétel: Cycle 13\n")
+
+
+def _rn_cycle(root, branch, folder, subjects, base="main", code=False):
+    """Egy ciklus-ág: a mappában `spec.md`, a tárgyak szerinti commitok (a mappát érintik); `code` →
+    egy `specs/`-en kívüli commit is (a `06`–`09` sáv)."""
+    git(root, "switch", "-q", "-c", branch, base)
+    d = root / "specs" / folder
+    d.mkdir(parents=True, exist_ok=True)
+    for i, subj in enumerate(subjects):
+        (d / "spec.md").write_text(f"# Spec\n\n{i}\n", encoding="utf-8")
+        git(root, "add", "-A"); git(root, "commit", "-q", "-m", subj)
+    if code:
+        (root / "src").mkdir(exist_ok=True)
+        (root / "src" / f"{folder}.py").write_text("x = 1\n", encoding="utf-8")
+        git(root, "add", "-A"); git(root, "commit", "-q", "-m", subjects[0].split(":")[0] + ": T001 - kód")
+    git(root, "switch", "-q", "main")
+
+
+def _rn_repo(ctx, remote=False, conv=None):
+    """A futó 13-as (a sávban: kódot commitolt) a saját ágán; a roadmapon a 14 tervezett."""
+    root = project(ctx, conv or conventions(), remote=remote, files={"specs/roadmap.md": RN_ROADMAP})
+    _rn_cycle(root, "feature/cycle-13-fut", "cycle-13-fut", ["cycle-13: 02-spec", "cycle-13: 05-analyze"], code=True)
+    return root
+
+
+def _rn(ctx, root, *args, cwd=None):
+    r = script(ctx, "cycle-renumber.py", *args, "--json", cwd=cwd or root)
+    try:
+        return r, json.loads(r.stdout)
+    except ValueError:
+        return r, {}
+
+
+def _show(root, rev, path):
+    r = git(root, "show", f"{rev}:{path}")
+    return r.stdout if r.returncode == 0 else None
+
+
+def _heads(text):
+    return [l.split(" — ")[0].replace("## ", "") for l in (text or "").splitlines() if l.startswith("## Cycle")]
+
+
+def _branches(root):
+    return set(git(root, "for-each-ref", "--format=%(refname:short)", "refs/heads/").stdout.split())
+
+
+def _cids_priority_tag(ctx):
+    """A `_priority` címke: bontás, mappanév, nem `PATCH` (a `version-bump.py` lépése `MINOR`), a
+    Sonar-kulcs `…-cycle-13-priority`."""
+    probe = ("import sys; sys.path.insert(0, sys.argv[1]); import cycle_ids as c, sonar_common as s\n"
+             "x = c.split('cycle-13_priority_quick-flow_x')\n"
+             "print(x['id'], x['priority'], x['quick_flow'], x['bugfix'], x['slug'])\n"
+             "print(c.folder((13,), 'x', priority=True), c.is_bugfix_tagged('cycle-13_priority_x'))\n"
+             "print(s.project_key_for('acme', s.cycle_token('specs/cycle-13_priority_x')))\n")
+    r = ctx.run([sys.executable, "-c", probe, str(SCRIPTS)], stdin_devnull=True, timeout=60)
+    want = "(13,) True True False x\ncycle-13_priority_x False\nacme-cycle-13-priority\n"
+    problems = [] if r.stdout == want else [f"cycle_ids/sonar: {r.stdout!r} {r.stderr[-200:]!r}"]
+    root = project(ctx, conventions(), files={"VERSION": "1.4.0\n", "specs/cycle-13_priority_x/plan.md": "# P\n"})
+    r = script(ctx, "version-bump.py", "specs/cycle-13_priority_x", "--dry-run", cwd=root)
+    if "1.5.0" not in (r.stdout or "") or "PATCH" in (r.stdout or ""):
+        problems.append(f"version-bump: rc={r.returncode} {(r.stdout or r.stderr).strip()[-240:]}")
+    return done(ctx, problems)
+
+
+def _crn_insert_before_running(ctx):
+    """A futó 13 → 14 (mappa, ág, roadmap, napló, `suspended.md`, a commit tárgya), a csak távoli
+    tervezési ág (14) → 15 helyi követő ággal és a pusholt ágak listájában, a roadmap-only 14 → 15…;
+    az új `13_priority` ág a fő ágról, a futó ág roadmapjával és naplójával; a script nem pushol."""
+    root = _rn_repo(ctx, remote=True)
+    rm = RN_ROADMAP.replace("## Cycle 14 — Terv", "## Cycle 14 — Tervezés\n\n## Cycle 15 — Terv")
+    (root / "specs/roadmap.md").write_text(rm, encoding="utf-8")
+    git(root, "commit", "-q", "-am", "roadmap"); git(root, "push", "-q", "origin", "main")
+    git(root, "switch", "-q", "feature/cycle-13-fut"); git(root, "merge", "-q", "--no-edit", "main")
+    git(root, "switch", "-q", "main")
+    _rn_cycle(root, "feature/cycle-14-tervezes", "cycle-14-tervezes", ["cycle-14: 02-spec"])
+    git(root, "push", "-q", "origin", "feature/cycle-14-tervezes")
+    git(root, "branch", "-q", "-D", "feature/cycle-14-tervezes")
+    remote_before = git(root, "ls-remote", "origin").stdout
+    problems = []
+    r, d = _rn(ctx, root, "--insert", "surgos")
+    if r.returncode != 0:
+        return done(ctx, [f"rc={r.returncode} {d.get('stopped') or (r.stdout + r.stderr)[-300:]}"])
+    br = _branches(root)
+    if not {"feature/cycle-14-fut", "feature/cycle-15-tervezes", "feature/cycle-13_priority_surgos"} <= br \
+            or {"feature/cycle-13-fut", "feature/cycle-14-tervezes"} & br:
+        problems.append(f"ágak: {sorted(br)}")
+    run = "feature/cycle-14-fut"
+    if _show(root, run, "specs/cycle-14-fut/spec.md") is None or _show(root, run, "specs/cycle-13-fut/spec.md"):
+        problems.append("a futó ciklus mappája nem `cycle-14-fut`")
+    rmt = _show(root, run, "specs/roadmap.md") or ""
+    if _heads(rmt) != ["Cycle 12", "Cycle 14", "Cycle 15", "Cycle 16"] or "Előfeltétel: Cycle 14" not in rmt:
+        problems.append(f"a futó ág roadmapja: {_heads(rmt)} — {rmt[-200:]!r}")
+    log = _show(root, run, "specs/renumber-log.md") or ""
+    if "`cycle-13-fut` → `cycle-14-fut`" not in log or "`feature/cycle-14-tervezes` → `feature/cycle-15-tervezes`" not in log:
+        problems.append(f"a napló: {log[-300:]!r}")
+    susp = _show(root, run, "specs/cycle-14-fut/suspended.md") or ""
+    if "Előrevett ciklus" not in susp or "cycle-13_priority_surgos" not in susp:
+        problems.append(f"suspended.md: {susp!r}")
+    subj = git(root, "log", "-1", "--format=%s", run).stdout.strip()
+    if subj != "cycle-14: renumber (cycle-13 → cycle-14)":
+        problems.append(f"a commit tárgya: {subj!r}")
+    if _show(root, "feature/cycle-15-tervezes", "specs/renumber-log.md") != log:
+        problems.append("a tervezési ág naplója eltér")
+    head = git(root, "symbolic-ref", "--short", "HEAD").stdout.strip()
+    if head != "feature/cycle-13_priority_surgos" or git(root, "rev-parse", "HEAD").stdout != git(root, "rev-parse", "main").stdout:
+        problems.append(f"az új ág: {head}")
+    if (root / "specs/roadmap.md").read_text(encoding="utf-8") != rmt or \
+            (root / "specs/renumber-log.md").read_text(encoding="utf-8") != log:
+        problems.append("az új ág roadmapja / naplója nem a futó ágé")
+    if not (root / "specs/cycle-13_priority_surgos").is_dir():
+        problems.append("az új mappa hiányzik")
+    if "Cycle 14" not in str((d.get("opened") or {}).get("roadmap_insert_before")):
+        problems.append(f"roadmap_insert_before: {d.get('opened')}")
+    if {"old": "feature/cycle-14-tervezes", "new": "feature/cycle-15-tervezes"} not in d.get("pushed", []):
+        problems.append(f"pushed: {d.get('pushed')}")
+    if git(root, "ls-remote", "origin").stdout != remote_before:
+        problems.append("a script pusholt")
+    return done(ctx, problems)
+
+
+def _crn_insert_twice(ctx):
+    """A `13_priority` futása közben újabb beszúrás → az új `13_priority`, a régi `14_priority`, az
+    eredeti `15`; a régi `-cycle-13-priority` Sonar-kulcs törlési kísérlete a kimenetben; az első beszúrás
+    után a fő ágról nyitott tervezési ág a teljes naplót viseli, eltolt roadmappal; az új ág roadmapja és
+    naplója a futó ág változata; a beolvasztások során a naplón és a roadmapon nincs ütközés."""
+    root = project(ctx, sonar_conv("local", "none"), files={"specs/roadmap.md": RN_ROADMAP.split("## Cycle 14")[0].rstrip() + "\n",
+                                                             ".alespec-env/sonar.env": SONAR_ENV})
+    _rn_cycle(root, "feature/cycle-13-fut", "cycle-13-fut", ["cycle-13: 05-analyze"], code=True)
+    problems = []
+    r, d = _rn(ctx, root, "--insert", "elso")
+    if r.returncode != 0:
+        return done(ctx, [f"első: rc={r.returncode} {d.get('stopped') or (r.stdout + r.stderr)[-300:]}"])
+    p1 = root / "specs/cycle-13_priority_elso"
+    rm = (root / "specs/roadmap.md").read_text(encoding="utf-8")
+    (root / "specs/roadmap.md").write_text(rm.replace("## Cycle 14 — Fut", "## Cycle 13 — Első (priority)\n\n## Cycle 14 — Fut"),
+                                           encoding="utf-8")
+    (p1 / "cycle-design-input.md").write_text("# Bemenet\n\n**Felfüggesztett ciklus:** `cycle-14-fut`\n", encoding="utf-8")
+    git(root, "add", "-A"); git(root, "commit", "-q", "-m", "cycle-13: add-cycle-before-current")
+    (root / "src").mkdir(exist_ok=True)
+    (root / "src/p1.py").write_text("y = 1\n", encoding="utf-8")
+    git(root, "add", "-A"); git(root, "commit", "-q", "-m", "cycle-13: T001 - első")
+    git(root, "switch", "-q", "main")
+    _rn_cycle(root, "feature/cycle-15-uj", "cycle-15-uj", ["cycle-15: 01-cycles"])
+    git(root, "switch", "-q", "feature/cycle-15-uj")
+    (root / "specs/roadmap.md").write_text((root / "specs/roadmap.md").read_text(encoding="utf-8") + "\n## Cycle 15 — Új\n",
+                                           encoding="utf-8")
+    git(root, "commit", "-q", "-am", "cycle-15: 01-cycles roadmap")
+    git(root, "switch", "-q", "feature/cycle-13_priority_elso")
+    r, d = _rn(ctx, root, "--insert", "masodik")
+    if r.returncode != 0:
+        return done(ctx, [f"második: rc={r.returncode} {d.get('stopped') or (r.stdout + r.stderr)[-300:]}"])
+    br = _branches(root)
+    want = {"feature/cycle-13_priority_masodik", "feature/cycle-14_priority_elso", "feature/cycle-15-fut", "feature/cycle-16-uj"}
+    if not want <= br:
+        problems.append(f"ágak: {sorted(br)}")
+    if "filekey-cycle-13-priority" not in r.stdout:
+        problems.append(f"a régi Sonar-kulcs törlése nincs a kimenetben — {r.stdout[-300:]}")
+    run_rm = _show(root, "feature/cycle-14_priority_elso", "specs/roadmap.md")
+    run_log = _show(root, "feature/cycle-14_priority_elso", "specs/renumber-log.md") or ""
+    if len(cycle_rows(run_log)) != 2:
+        problems.append(f"a futó ág naplója: {run_log!r}")
+    for b in ("feature/cycle-15-fut", "feature/cycle-16-uj"):
+        if _show(root, b, "specs/renumber-log.md") != run_log:
+            problems.append(f"{b}: a napló nem a teljes sorozat")
+    plan_rm = _show(root, "feature/cycle-16-uj", "specs/roadmap.md")
+    if _heads(plan_rm) != ["Cycle 12", "Cycle 15", "Cycle 16"]:
+        problems.append(f"a tervezési ág roadmapja: {_heads(plan_rm)}")
+    inp = _show(root, "feature/cycle-14_priority_elso", "specs/cycle-14_priority_elso/cycle-design-input.md") or ""
+    if "cycle-15-fut" not in inp:
+        problems.append(f"a felfüggesztett ciklus mezője nem tolódott: {inp!r}")
+    if (root / "specs/roadmap.md").read_text(encoding="utf-8") != run_rm or \
+            (root / "specs/renumber-log.md").read_text(encoding="utf-8") != run_log:
+        problems.append("az új ág roadmapja / naplója nem a futó ágé")
+    # a második előrevett beolvad; utána a tervezési ág behozza a fő ágat
+    rm = (root / "specs/roadmap.md").read_text(encoding="utf-8")
+    (root / "specs/roadmap.md").write_text(rm.replace("## Cycle 14 — Első", "## Cycle 13 — Második (priority) ✅\n\n## Cycle 14 — Első"),
+                                           encoding="utf-8")
+    (root / "specs/cycle-13_priority_masodik/cycle-design-input.md").write_text("# B\n", encoding="utf-8")
+    git(root, "add", "-A"); git(root, "commit", "-q", "-m", "cycle-13: add-cycle-before-current")
+    git(root, "switch", "-q", "main")
+    m = git(root, "merge", "-q", "--no-ff", "-m", "merge 13p", "feature/cycle-13_priority_masodik")
+    if m.returncode != 0:
+        problems.append(f"a második előrevett beolvasztása: {m.stdout}{m.stderr}")
+    git(root, "switch", "-q", "feature/cycle-16-uj")
+    m = git(root, "merge", "-q", "--no-edit", "main")
+    if m.returncode != 0:
+        unmerged = git(root, "diff", "--name-only", "--diff-filter=U").stdout.split()
+        if unmerged != ["specs/roadmap.md"]:
+            problems.append(f"a tervezési ág szinkronja: ütköző fájlok {unmerged}")
+        rr = script(ctx, "roadmap-merge.py", cwd=root)
+        if rr.returncode != 0:
+            problems.append(f"roadmap-merge: rc={rr.returncode} {(rr.stdout + rr.stderr)[-300:]}")
+    heads = _heads((root / "specs/roadmap.md").read_text(encoding="utf-8"))
+    if heads != ["Cycle 12", "Cycle 13", "Cycle 14", "Cycle 15", "Cycle 16"]:
+        problems.append(f"a szinkron utáni roadmap: {heads}")
+    return done(ctx, problems)
+
+
+def cycle_rows(text):
+    return [l for l in (text or "").splitlines() if re.match(r"^\|\s*\d+\s*\|", l)]
+
+
+def _crn_stops(ctx):
+    """Megállás változás nélkül: nyitott hibajavító ciklus előtte, alsorszámos futó, ciklusvégen tartó
+    futó (`08-doc-sync`), piszkos munkafa; a munkafás ciklus a munkafában dolgozódik fel."""
+    problems = []
+
+    def frozen(root):
+        return git(root, "for-each-ref", "--format=%(refname) %(objectname)").stdout
+
+    def case(label, prep, needle):
+        sub = ctx.workdir / label
+        sub.mkdir()
+        root = project(_Sub(ctx, sub), conventions(), files={"specs/roadmap.md": RN_ROADMAP})
+        prep(root)
+        before = frozen(root)
+        r, d = _rn(ctx, root, "--insert", "x")
+        if r.returncode != 1 or needle not in (d.get("stopped") or "") or frozen(root) != before:
+            problems.append(f"{label}: rc={r.returncode} {d.get('stopped') or (r.stdout + r.stderr)[-200:]}")
+
+    case("bugfix", lambda root: (_rn_cycle(root, "feature/cycle-13-fut", "cycle-13-fut", ["cycle-13: 05-analyze"], code=True),
+                                 _rn_cycle(root, "feature/cycle-12.1_bugfix_y", "cycle-12.1_bugfix_y", ["cycle-12.1: report-bug"])),
+         "cycle-12.1_bugfix_y")
+
+    def sub_running(root):
+        _rn_cycle(root, "feature/cycle-13-fut", "cycle-13-fut", ["cycle-13: 05-analyze"])
+        git(root, "switch", "-q", "feature/cycle-13-fut")
+        (root / "specs/cycle-13-fut/suspended.md").write_text("# F\n\n**Hibajavító ciklus:** `cycle-12.1_bugfix_y`\n", encoding="utf-8")
+        git(root, "add", "-A"); git(root, "commit", "-q", "-m", "cycle-13: suspended (report-bug)")
+        git(root, "switch", "-q", "main")
+        _rn_cycle(root, "feature/cycle-12.1_bugfix_y", "cycle-12.1_bugfix_y", ["cycle-12.1: report-bug"], code=True)
+    case("alsorszam", sub_running, "alsorszámos")
+    case("ciklusveg", lambda root: _rn_cycle(root, "feature/cycle-13-fut", "cycle-13-fut",
+                                             ["cycle-13: 05-analyze", "cycle-13: 08-doc-sync"], code=True), "08-doc-sync")
+
+    def dirty(root):
+        _rn_cycle(root, "feature/cycle-13-fut", "cycle-13-fut", ["cycle-13: 05-analyze"], code=True)
+        (root / "conventions.md").write_text((root / "conventions.md").read_text(encoding="utf-8") + "\nx\n", encoding="utf-8")
+    case("piszkos", dirty, "nem tiszta")
+    # a munkafás ciklus: a script a munkafában számoz át
+    sub = ctx.workdir / "munkafa"
+    sub.mkdir()
+    root = project(_Sub(ctx, sub), conventions(), files={"specs/roadmap.md": RN_ROADMAP})
+    _rn_cycle(root, "feature/cycle-13-fut", "cycle-13-fut", ["cycle-13: 05-analyze"], code=True)
+    wt = sub / "wt13"
+    git(root, "worktree", "add", "-q", str(wt), "feature/cycle-13-fut")
+    r, d = _rn(ctx, root, "--insert", "x")
+    if r.returncode != 0 or not (wt / "specs/cycle-14-fut").is_dir() or str(wt) not in " ".join(d.get("worktrees", [])):
+        problems.append(f"munkafa: rc={r.returncode} {d.get('worktrees')} {(d.get('stopped') or r.stderr)[-200:]}")
+    if git(wt, "symbolic-ref", "--short", "HEAD").stdout.strip() != "feature/cycle-14-fut":
+        problems.append("munkafa: az ág nem nevezték át")
+    return done(ctx, problems)
+
+
+class _Sub:
+    """Egy `ctx` másik munkamappával (több eldobható projekt egy esetben)."""
+
+    def __init__(self, ctx, workdir):
+        self._ctx, self.workdir = ctx, workdir
+
+    def __getattr__(self, name):
+        return getattr(self._ctx, name)
+
+
+def _crn_running_cycle(ctx):
+    """A futó ciklus: a `06`-ban álló (kódot commitolt) 13 és egy tervezési ablakban nyitott 14 mellett
+    a 13 — mindkettő tolódik; ha a sáv üres, és a `HEAD` a fő ágon áll, két aktív ciklus → megállás."""
+    problems = []
+    root = _rn_repo(ctx)
+    _rn_cycle(root, "feature/cycle-14-terv", "cycle-14-terv", ["cycle-14: 02-spec"])
+    r, d = _rn(ctx, root, "--insert", "x", "--dry-run")
+    shifts = [(s["from_folder"], s["to_folder"]) for s in d.get("shifts", [])]
+    if r.returncode != 0 or (d.get("running") or {}).get("folder") != "specs/cycle-13-fut" \
+            or shifts != [("cycle-14-terv", "cycle-15-terv"), ("cycle-13-fut", "cycle-14-fut")]:
+        problems.append(f"a sávban: rc={r.returncode} {d.get('running')} {shifts} {d.get('stopped')}")
+    sub = ctx.workdir / "ures"
+    sub.mkdir()
+    root2 = project(_Sub(ctx, sub), conventions(), files={"specs/roadmap.md": RN_ROADMAP})
+    _rn_cycle(root2, "feature/cycle-13-a", "cycle-13-a", ["cycle-13: 02-spec"])
+    _rn_cycle(root2, "feature/cycle-14-b", "cycle-14-b", ["cycle-14: 02-spec"])
+    r, d = _rn(ctx, root2, "--insert", "x", "--dry-run")
+    if r.returncode != 1 or "feature/cycle-13-a" not in (d.get("stopped") or ""):
+        problems.append(f"üres sáv, két aktív: rc={r.returncode} {d.get('stopped')}")
+    return done(ctx, problems)
+
+
+def _rmerge_renumbered(ctx):
+    """A szinkron három változata átszámozás után: a közös ős a régi számozással, a ciklus ága és a fő ág
+    a naplóval (a fő ágon az előrevett ciklus lezárt szakaszával) → ütközés nélkül, szám szerint."""
+    log = ("# N\n\n| # | Dátum | Beszúrt ciklus | Küszöb | Átnevezett mappák | Átnevezett ágak |\n|---|---|---|---|---|---|\n"
+           "| 1 | 2026-10-29 | `cycle-13_priority_p` | `13` | `cycle-13-a` → `cycle-14-a` | — |\n")
+    base = "# Roadmap\n\n## Cycle 12 — A ✅\n\n- x\n\n## Cycle 13 — Fut\n\n- [ ] y\n"
+    ours = "# Roadmap\n\n## Cycle 12 — A ✅\n\n- x\n\n## Cycle 14 — Fut\n\n- [x] y\n"
+    theirs = ("# Roadmap\n\n## Cycle 12 — A ✅\n\n- x\n\n## Cycle 13 — P (priority) ✅\n\n- z\n\n"
+              "## Cycle 14 — Fut\n\n- [ ] y\n")
+    d = ctx.workdir
+    for name, text in (("b.md", base), ("o.md", ours), ("t.md", theirs), ("ol.md", log), ("tl.md", log), ("bl.md", "")):
+        (d / name).write_text(text, encoding="utf-8")
+    r = script(ctx, "roadmap-merge.py", "--base", "b.md", "--ours", "o.md", "--theirs", "t.md", "--out", "out.md",
+               "--base-log", "bl.md", "--ours-log", "ol.md", "--theirs-log", "tl.md", cwd=d)
+    text = (d / "out.md").read_text(encoding="utf-8") if (d / "out.md").is_file() else ""
+    ok = r.returncode == 0 and _heads(text) == ["Cycle 12", "Cycle 13", "Cycle 14"] and "- [x] y" in text
+    return done(ctx, [] if ok else [f"rc={r.returncode} {_heads(text)} — {(r.stderr or '')[-300:]}"])
+
+
+def _rn_manual(root, old, new, extra_branch=None):
+    """Kézi átszámozás egy ágon: `git mv`, a napló sora, a `renumber` commit."""
+    git(root, "mv", f"specs/{old}", f"specs/{new}")
+    (root / "specs/renumber-log.md").write_text(
+        "# N\n\n| # | Dátum | Beszúrt ciklus | Küszöb | Átnevezett mappák | Átnevezett ágak |\n|---|---|---|---|---|---|\n"
+        f"| 1 | 2026-10-29 | `cycle-13_priority_p` | `13` | `{old}` → `{new}` | — |\n", encoding="utf-8")
+    git(root, "add", "-A"); git(root, "commit", "-q", "-m", f"cycle-14: renumber (cycle-13 → cycle-14)")
+
+
+def _wsc_renumbered_base(ctx):
+    """A tervezési mód alapja átszámozás után a régi számú (`cycle-13: 03a-code-plan`) commit — nem a
+    `renumber` commit, és nem egy azonos számú, a ciklus mappáját nem érintő commit; a `renumber`
+    commit (a mappa átnevezése, a napló) nem írás a mappán kívül."""
+    root = project(ctx, conventions(), files={"specs/roadmap.md": RN_ROADMAP}, branch="feature/cycle-13-a")
+    d = root / "specs/cycle-13-a"
+    d.mkdir(parents=True)
+    for subj in ("cycle-13: 02-spec", "cycle-13: 03a-code-plan"):
+        (d / "spec.md").write_text(subj + "\n", encoding="utf-8")
+        git(root, "add", "-A"); git(root, "commit", "-q", "-m", subj)
+    _rn_manual(root, "cycle-13-a", "cycle-14-a")
+    git(root, "branch", "-m", "feature/cycle-14-a")
+    (root / "notes.txt").write_text("x\n", encoding="utf-8")
+    git(root, "add", "-A"); git(root, "commit", "-q", "-m", "cycle-13: 03b-test-plan")
+    git(root, "rm", "-q", "notes.txt"); git(root, "commit", "-q", "-m", "takarítás")
+    (root / "specs/cycle-14-a/plan.md").write_text("# P\n", encoding="utf-8")
+    r = script(ctx, "write-scope-check.py", "specs/cycle-14-a", "--phase", "03b", cwd=root)
+    problems = []
+    out = (r.stdout or "") + (r.stderr or "")
+    if r.returncode != 0 or "03a-code-plan" not in out:
+        problems.append(f"rc={r.returncode} — {out.strip()[-300:]}")
+    return done(ctx, problems)
+
+
+def _pr_renumbered_doc_sync(ctx):
+    """A `08` commitja átszámozás után: a régi számú (`cycle-13: 08-doc-sync`) megtalálva, az elé szúrt
+    ciklus azonos számú `08` commitja nem."""
+    root = project(ctx, conventions(), branch="feature/cycle-13-a")
+    d = root / "specs/cycle-13-a"
+    d.mkdir(parents=True)
+    (d / "spec.md").write_text("x\n", encoding="utf-8")
+    git(root, "add", "-A"); git(root, "commit", "-q", "-m", "cycle-13: 08-doc-sync")
+    want = git(root, "rev-parse", "HEAD").stdout.strip()
+    _rn_manual(root, "cycle-13-a", "cycle-14-a")
+    p = root / "specs/cycle-13_priority_p"
+    p.mkdir(parents=True)
+    (p / "spec.md").write_text("p\n", encoding="utf-8")
+    git(root, "add", "-A"); git(root, "commit", "-q", "-m", "cycle-13: 08-doc-sync")
+    probe = ("import sys, importlib.util; from pathlib import Path; sys.path.insert(0, sys.argv[1])\n"
+             "spec = importlib.util.spec_from_file_location('pr', Path(sys.argv[1]) / 'pr-round.py')\n"
+             "m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)\n"
+             "print(m._last_doc_sync(Path('specs/cycle-14-a')))\n")
+    r = ctx.run([sys.executable, "-c", probe, str(SCRIPTS)], cwd=root, stdin_devnull=True, timeout=60)
+    return done(ctx, [] if r.stdout.strip() == want else [f"{r.stdout.strip()!r} (várt {want}) {r.stderr[-200:]}"])
+
+
+def _cg_renumbered(ctx):
+    """A `contract-guard.py` az alapot átszámozás után a régi mappából olvassa: egy átírt DoD-sor látszik."""
+    root = project(ctx, conventions(), branch="feature/cycle-13-a")
+    d = root / "specs/cycle-13-a"
+    d.mkdir(parents=True)
+    (d / "spec.md").write_text("# Spec\n\n## Definition of done\n\n- [ ] DoD-01 — régi szöveg\n", encoding="utf-8")
+    git(root, "add", "-A"); git(root, "commit", "-q", "-m", "cycle-13: 05-analyze")
+    base = git(root, "rev-parse", "HEAD").stdout.strip()
+    _rn_manual(root, "cycle-13-a", "cycle-14-a")
+    (root / "specs/cycle-14-a/spec.md").write_text("# Spec\n\n## Definition of done\n\n- [ ] DoD-01 — új szöveg\n",
+                                                   encoding="utf-8")
+    r = script(ctx, "contract-guard.py", "specs/cycle-14-a", "--base", base, cwd=root)
+    out = (r.stdout or "") + (r.stderr or "")
+    return done(ctx, [] if "DoD-01" in out else [f"rc={r.returncode} — {out.strip()[-300:]}"])
+
+
+def _mac_suspension_priority(ctx):
+    """A felfüggesztés az `Előrevett ciklus` mezőből: a fő ágon a `13` (priority) lezárt → `exit 0`;
+    nyitott → `exit 1`."""
+    problems = []
+    for closed, code in ((True, 0), (False, 1)):
+        sub = ctx.workdir / f"p{code}"
+        sub.mkdir()
+        rm = "# Roadmap\n\n## Cycle 13 — P (priority)" + (" ✅" if closed else "") + "\n\n## Cycle 14 — Fut\n"
+        root = project(_Sub(ctx, sub), conventions(), files={
+            "specs/roadmap.md": rm,
+            "specs/cycle-14-fut/suspended.md": "# Felfüggesztve\n\n**Előrevett ciklus:** `cycle-13_priority_p`\n"})
+        r = script(ctx, "main-ahead-check.py", "--suspension", "specs/cycle-14-fut", cwd=root)
+        expect(r, code, "cycle-13_priority_p", problems=problems, label=f"lezárt={closed}")
+    return done(ctx, problems)
+
+
+def _pcl_priority_resume(ctx):
+    """Az előrevett ciklus vége (`09`): a felfüggesztett 14-es folytatása a `cycle-design-input.md`
+    `Felfüggesztett ciklus` mezőjéből — a szinkron parancsa, az előrevett ciklus figyelmeztetése."""
+    keys = _rs_keys()
+    root = project(ctx, conventions(), files={"specs/roadmap.md": "# Roadmap\n\n## Cycle 13 — P (priority) ✅\n\n## Cycle 14 — X\n"})
+    git(root, "switch", "-q", "-c", "feature/cycle-14-x")
+    s = root / "specs/cycle-14-x"
+    s.mkdir(parents=True)
+    (s / "spec.md").write_text("# Spec\n\n**Státusz:** Kész\n", encoding="utf-8")
+    (s / "suspended.md").write_text("# F\n\n**Előrevett ciklus:** `cycle-13_priority_p`\n", encoding="utf-8")
+    git(root, "add", "-A"); git(root, "commit", "-q", "-m", "cycle-14: renumber (cycle-13 → cycle-14)")
+    git(root, "switch", "-q", "main"); git(root, "switch", "-q", "-c", "feature/cycle-13_priority_p")
+    p = root / "specs/cycle-13_priority_p"
+    p.mkdir(parents=True)
+    (p / "cycle-design-input.md").write_text("# B\n\n**Felfüggesztett ciklus:** cycle-14-x · `feature/cycle-14-x` ág · "
+                                             "02-write-spec\n", encoding="utf-8")
+    git(root, "add", "-A"); git(root, "commit", "-q", "-m", "cycle-13: 09 - kész")
+    git(root, "switch", "-q", "main")
+    git(root, "merge", "-q", "--no-ff", "-m", "merge 13p", "feature/cycle-13_priority_p")
+    r = script(ctx, "phase-close.py", "--phase", "09", "--result", "pass", "--cycle", "specs/cycle-13_priority_p", cwd=root)
+    problems = []
+    expect(r, 0, "/as-synchronize-cycle input: @specs/cycle-14-x", keys["pc_resume_warn_priority"].split(" —")[0],
+           "git switch feature/cycle-14-x", problems=problems, label="09")
+    return done(ctx, problems)
+
+
+def _co_priority_create(ctx):
+    """`--create x --priority --before 13 --flow quick-flow` aktív tervezési ág mellett → `exit 0`,
+    `cycle-13_priority_quick-flow_x` (a quick-flow-őr nem fogja meg); a `--before` a `--bugfix` és a
+    `--priority` nélkül, a `--priority` a `--before` nélkül `exit 2`."""
+    root = project(ctx, conventions(), files={"specs/roadmap.md": "# Roadmap\n\n## Cycle 12 — A ✅\n\n## Cycle 14 — Fut\n"})
+    _rn_cycle(root, "feature/cycle-14-fut", "cycle-14-fut", ["cycle-14: 02-spec"])
+    problems = []
+    r, d = _co(ctx, root, "--create", "x", "--priority", "--before", "13", "--flow", "quick-flow")
+    if r.returncode != 0 or d.get("folder") != "specs/cycle-13_priority_quick-flow_x" or not d.get("priority") \
+            or "Cycle 14" not in str(d.get("roadmap_insert_before")):
+        problems.append(f"priority: rc={r.returncode} {d}")
+    git(root, "switch", "-q", "main")
+    for args in (("--create", "y", "--before", "13"), ("--create", "y", "--priority")):
+        r, d = _co(ctx, root, *args)
+        if r.returncode != 2:
+            problems.append(f"{args}: rc={r.returncode} {d}")
+    return done(ctx, problems)
+
+
+def _co_list_open_renamed_remote(ctx):
+    """A naplóban átnevezett, a távolin még álló régi ág (`feature/cycle-13-a`) nem nyitott ciklus."""
+    root = project(ctx, conventions(), remote=True)
+    _rn_cycle(root, "feature/cycle-13-a", "cycle-13-a", ["cycle-13: 02-spec"])
+    git(root, "push", "-q", "origin", "feature/cycle-13-a")
+    git(root, "switch", "-q", "feature/cycle-13-a")
+    git(root, "mv", "specs/cycle-13-a", "specs/cycle-14-a")
+    (root / "specs/renumber-log.md").write_text(
+        "| 1 | 2026-10-29 | `cycle-13_priority_p` | `13` | `cycle-13-a` → `cycle-14-a` | "
+        "`feature/cycle-13-a` → `feature/cycle-14-a` |\n", encoding="utf-8")
+    git(root, "add", "-A"); git(root, "commit", "-q", "-m", "cycle-14: renumber (cycle-13 → cycle-14)")
+    git(root, "branch", "-m", "feature/cycle-14-a")
+    git(root, "switch", "-q", "main")
+    r, d = _co(ctx, root, "--list-open")
+    got = sorted(i["branch"] for i in d.get("open", []))
+    return done(ctx, [] if r.returncode == 0 and got == ["feature/cycle-14-a"] else [f"rc={r.returncode} {got}"])
+
+
+
 CASES = [
     ("main-ahead-check/old-format-add-cycles", _mac_old_format("as-add-cycles")),
     ("main-ahead-check/old-format-merge", _mac_old_format("as-merge")),
@@ -6816,6 +7290,19 @@ CASES = [
     ("cycle-open/no-vcs", _co_no_vcs),
     ("cycle-open/list-open", _co_list_open),
     ("cycle-open/list-open-was-suspended", _co_list_open_was_suspended),
+    ("cycle-ids/priority-tag", _cids_priority_tag),
+    ("cycle-renumber/insert-before-running", _crn_insert_before_running),
+    ("cycle-renumber/insert-twice", _crn_insert_twice),
+    ("cycle-renumber/stops", _crn_stops),
+    ("cycle-renumber/running-cycle", _crn_running_cycle),
+    ("roadmap-merge/renumbered", _rmerge_renumbered),
+    ("write-scope-check/renumbered-base", _wsc_renumbered_base),
+    ("pr-round/renumbered-doc-sync", _pr_renumbered_doc_sync),
+    ("contract-guard/renumbered", _cg_renumbered),
+    ("main-ahead-check/suspension-priority", _mac_suspension_priority),
+    ("phase-close/priority-resume", _pcl_priority_resume),
+    ("cycle-open/priority-create", _co_priority_create),
+    ("cycle-open/list-open-renamed-remote", _co_list_open_renamed_remote),
     ("phase-commit/table", _pcm_table),
     ("phase-commit/close-gate", _pcm_close_gate),
     ("phase-commit/close-fingerprint-untracked", _cf_untracked),
@@ -6971,7 +7458,8 @@ from . import t0chain  # noqa: E402
 CASES += t0chain.CASES
 
 REQUIRED_SCRIPT_CASES = ("main-ahead-check", "git-preflight", "cycle-open", "phase-commit", "round-log",
-                         "small-change-check", "list-format-check", "conventions-check", "review-diff", "cycle-ids")
+                         "small-change-check", "list-format-check", "conventions-check", "review-diff", "cycle-ids",
+                         "cycle-renumber")
 
 
 def cases():

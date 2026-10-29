@@ -10,7 +10,8 @@ helyen, gépiesen végzi.
 Használat:
 
   cycle-open.py --next [--flow quick-flow] [--json]
-  cycle-open.py --create <név> [--flow quick-flow] [--bugfix [--before NN]] [--planned NN]
+  cycle-open.py --create <név> [--flow quick-flow] [--bugfix [--before NN] | --priority --before NN]
+                [--planned NN]
                 [--jira <kulcs>] [--dry-run] [--json]
   cycle-open.py --create <slug> --flow small-change [--jira <kulcs>] [--dry-run] [--json]
   cycle-open.py --list-open [--json]
@@ -20,7 +21,9 @@ Használat:
 
   ELKEZDETT az a ciklus, amelynek van ága (helyi vagy távoli), mappája a `specs/`-ben, vagy
   `✅`-tel lezárt roadmap-címsora; TERVEZETT az a roadmap-címsor (`## Cycle NN — …`), amely
-  egyik sem. Az elkezdett szám végleges; a tervezett nem foglal számot, és tolódik. A roadmap
+  egyik sem. Az elkezdett szám végleges — kivéve, ha egy előrevett ciklus elé kerül: akkor
+  eggyel hátrébb tolódik (`cycle-renumber.py`, a `specs/renumber-log.md` naplójával); a
+  tervezett nem foglal számot, és tolódik. A roadmap
   invariánsa: a szám 1:1 a ciklussal — egyedi címsor-számok, az elkezdettek után a tervezettek
   folytatólagosan (a legnagyobb elkezdett + 1, + 2 …), a fájlban is ebben a sorrendben. A
   `## Törölt ciklusok` (en: `Deleted cycles`) szakasz kívül esik mindenen: a benne álló ágnév
@@ -58,6 +61,11 @@ Használat:
                 (`--before 12.1`, vagy a `NN` ciklus mappája / ága `bugfix` tagos) `exit 2`: futó
                 hibajavító ciklust másik nem előzhet meg. A ciklusazonosítót minden script a
                 `cycle_ids` modullal olvassa (`12` < `12.1` < `12.2` < `13`).
+                Az előrevett ciklus (`--priority --before NN`, a `cycle-renumber.py` hívja az
+                átszámozás után): a mappanév `cycle-NN_priority[_quick-flow]_<név>` — a futó
+                ciklus régi számát veszi át, a futó és a mögötte állók már eggyel hátrébb
+                tolódtak; a roadmap-bejegyzés helye az első nagyobb számú címsor előtt
+                (`roadmap_insert_before`). A quick-flow-őr nem fogja meg.
                 A quick-flow-őr: egy ÚJ `--flow quick-flow` ciklus (a `--bugfix` nélkül) nem
                 nyílik, amíg egy aktív (nem felfüggesztett) nyitott ciklus áll (`--list-open`) —
                 egyszerre egy ciklus implementál, a quick-flow pedig egy menetben implementál;
@@ -91,10 +99,14 @@ Használat:
                 nyitott). Mindegyikhez az ág, a ciklus mappája (az ág fájáról; a ciklusazonosító
                 számsora szerint — a `12.1` ág nem a `12`-es mappát kapja), az azonosító, hogy
                 felfüggesztett-e (`suspended.md` az ág mappájában), egyszer már felfüggesztett-e
-                (`was_suspended`: a `suspended.md` az ág történetében valaha állt — a szinkron
-                után is; egy újabb hiba ilyenkor külön hibajavító ciklust kap), és hogy
-                hibajavító ciklus-e. No-VCS projektben üres lista. A hívója az `as-report-bug`: a fő ágon állva is megtalálja a futó
-                ciklust.
+                (`was_suspended`: egy HIBAJAVÍTÓ ciklus miatt — a `suspended.md` valamelyik
+                változata az ág történetében a `Hibajavító ciklus` mezőt hordozta, a ciklus korábbi,
+                átszámozás előtti mappáin is; a szinkron után is: egy újabb hiba ilyenkor külön
+                hibajavító ciklust kap; az előrevett ciklus miatti felfüggesztés nem számít), és
+                hogy hibajavító ciklus-e. No-VCS projektben üres lista. A naplóban
+                (`specs/renumber-log.md`, bármely nyitott ágon) átnevezettként álló régi ág — az
+                átszámozás után a távolin még álló régi számú ág — nem nyitott ciklus. A hívója az
+                `as-report-bug`: a fő ágon állva is megtalálja a futó ciklust.
   --check-roadmap  a roadmap invariánsa: dupla szám, lógó hivatkozás (`exit 1`, kézi
                 javítás), a legnagyobb elkezdettnél kisebb tervezett szám, lyuk a tervezettek
                 között, a fájl-sorrend eltérése (`exit 1`, a `--renumber` paranccsal); a
@@ -131,6 +143,9 @@ sys.dont_write_bytecode = True
 from lang_keys import doc, fld, ui  # noqa: E402
 import cycle_ids  # noqa: E402
 from cycle_ids import fmt, heading_id, parse, parse_all, to_id  # noqa: E402
+from roadmap_ids import (DELETED_MARK, ENTRY_RE, H2_RE, REF_RE, _renumber_refs,  # noqa: E402,F401
+                         apply_renumber, deleted_title, deleted_titles, plan_renumber, ref_id,
+                         roadmap_segments)
 
 NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 EXISTING_RE = re.compile(r"^cycle-\d+(?:\.\d+)?[-_]")
@@ -242,8 +257,8 @@ def next_sub(found, before):
     return (base, (max(subs) if subs else 0) + 1)
 
 
-def folder_name(cid, name, flow, bugfix):
-    return cycle_ids.folder(cid, name, quick_flow=flow == "quick-flow", bugfix=bugfix)
+def folder_name(cid, name, flow, bugfix, priority=False):
+    return cycle_ids.folder(cid, name, quick_flow=flow == "quick-flow", bugfix=bugfix, priority=priority)
 
 
 def split_folder(folder):
@@ -295,6 +310,13 @@ def list_open(root, text, vcs):
     main_specs = set((out(["ls-tree", "-d", "--name-only", base, "specs/"], root) or "").split())
     rtext = read_roadmap(root)[1]
     gone = deleted_branches(rtext) if rtext else set()
+    # az átszámozott ciklus régi (még a távolin álló) ága nem nyitott ciklus: a napló bármely
+    # nyitott ágon megnevezi
+    renamed = set()
+    for ref in refs:
+        log = out(["show", f"{ref}:{cycle_ids.LOG_REL}"], root)
+        if log:
+            renamed |= cycle_ids.renamed_branches(log)
     found = {}
     for ref in refs:
         if ref.startswith("refs/heads/"):
@@ -302,6 +324,8 @@ def list_open(root, text, vcs):
         else:
             name, remote = ref[len("refs/remotes/origin/"):], True
         if name == "HEAD" or parse(name) is None or (remote and name in found) or name in gone:
+            continue
+        if remote and name in renamed:
             continue
         dirs = (out(["ls-tree", "-d", "--name-only", ref, "specs/"], root) or "").split()
         cycle_dirs = [d for d in dirs if d.split("/", 1)[-1] in name.replace("/", " ").split()
@@ -314,15 +338,29 @@ def list_open(root, text, vcs):
         if folder and folder in main_specs:
             continue                      # a mappa a fő ágon áll: beolvasztva (squash)
         suspended = bool(folder) and git(["cat-file", "-e", f"{ref}:{folder}/suspended.md"], root).returncode == 0
-        # egyszer már felfüggesztve: a `suspended.md` az ág történetében valaha állt (a szinkron törli) —
-        # a hibajavítás helye ciklusonként egyszer dől el, egy újabb hiba külön hibajavító ciklust kap
-        was_suspended = suspended or (bool(folder) and bool((out(
-            ["log", "-1", "--format=%H", ref, "--", f"{folder}/suspended.md"], root) or "").strip()))
+        was_suspended = bool(folder) and bugfix_suspended(root, ref, folder)
         cid = parse((folder or "").split("/", 1)[-1]) or parse(name)
         found[name] = {"branch": name, "ref": ref, "remote_only": remote, "folder": folder,
                        "id": fmt(cid), "suspended": suspended, "was_suspended": was_suspended,
                        "bugfix": cycle_ids.is_bugfix((folder or "").split("/", 1)[-1] or name.rsplit("/", 1)[-1])}
     return main, sorted(found.values(), key=lambda x: x["branch"])
+
+
+BUGFIX_FIELD_NAMES = ("Hibajavító ciklus", "Bugfix cycle")
+
+
+def bugfix_suspended(root, ref, folder):
+    """Egyszer már felfüggesztve egy HIBAJAVÍTÓ ciklus miatt: a `suspended.md` valamelyik változata
+    az ág történetében a `Hibajavító ciklus` mezőt hordozta (a szinkron törli a jelölőt; az
+    előrevett ciklus miatti felfüggesztés nem számít — a hibajavítás helyéről még nem döntöttünk).
+    A ciklus korábbi, átszámozás előtti mappáin is (`cycle_ids.commit_idents`, a napló az ágon).
+    A hibajavítás helye ciklusonként egyszer dől el: egy újabb hiba külön hibajavító ciklust kap."""
+    names = [fld("f_bugfix_cycle")] + [n for n in BUGFIX_FIELD_NAMES if n != fld("f_bugfix_cycle")]
+    rx = re.compile(r"^\+\s*\*\*(?:" + "|".join(re.escape(n) for n in names) + r"):\*\*", re.MULTILINE)
+    log = out(["show", f"{ref}:{cycle_ids.LOG_REL}"], root) or ""
+    folders = cycle_ids.commit_idents(root, folder.split("/", 1)[-1], log_text=log)
+    text = out(["log", "-p", "--format=%H", ref, "--", *[f"specs/{n}/suspended.md" for n in folders]], root) or ""
+    return bool(rx.search(text))
 
 
 def qf_blockers(root, text, vcs):
@@ -430,65 +468,6 @@ def orphan_cleanup(args, root, keep, data):
 # a fájlban is ebben a sorrendben. A törölt ciklusok szakasza (`## <sec:roadmap_deleted>`)
 # kívül esik a számoláson, az átszámozáson és a hivatkozások mérésén; a benne álló ágnév
 # történeti adat, és az ág nem tesz elkezdetté.
-ENTRY_RE = re.compile(r"^##\s+(?:cycle|ciklus)[\s-]*0*(\d+(?:\.\d+)?)(?![\d.]\d)", re.IGNORECASE)
-# A hivatkozás (`Cycle 07`, `cycle-07`, `Cycle 12.1`): a 3. csoport az egész rész, a 4. az
-# alsorszám — az alsorszámos hivatkozás nem a `12`-é, és az átszámozás nem érinti.
-REF_RE = re.compile(r"\b(cycle|ciklus)([ -])0*(\d+)(?:\.(\d+))?(?![\d.]\d)", re.IGNORECASE)
-
-
-def ref_id(m):
-    """Egy `REF_RE` találat azonosítója számsorként."""
-    return (int(m.group(3)),) + ((int(m.group(4)),) if m.group(4) else ())
-H2_RE = re.compile(r"^##\s+(.*?)\s*$")
-DELETED_TITLES = ("Törölt ciklusok", "Deleted cycles")
-DELETED_MARK = "DELETED"
-
-
-def deleted_titles():
-    try:
-        from lang_keys import sec
-        return set(DELETED_TITLES) | {sec("roadmap_deleted")}
-    except Exception:          # noqa: BLE001 — a beégetett címek tartalékként működnek
-        return set(DELETED_TITLES)
-
-
-def deleted_title():
-    """A törölt ciklusok szakaszának címe a projekt nyelvén."""
-    try:
-        from lang_keys import sec
-        return sec("roadmap_deleted")
-    except Exception:          # noqa: BLE001
-        return DELETED_TITLES[0]
-
-
-def roadmap_segments(text):
-    """A roadmap `##` szintű szegmensei: [{kind, start, end, num, title}] — `kind`: `head` (az
-    első `##` előtti rész), `cycle`, `deleted`, `other`. Egy szegmens a címsorától a következő
-    `##` címsorig tart (az alszakaszaival); a kódblokkon belüli sor nem címsor."""
-    lines = text.splitlines()
-    segs, in_fence = [{"kind": "head", "start": 0, "num": None, "title": ""}], False
-    titles = deleted_titles()
-    for i, line in enumerate(lines):
-        if re.match(r"^\s*(```|~~~)", line):
-            in_fence = not in_fence
-            continue
-        if in_fence:
-            continue
-        m = H2_RE.match(line)
-        if not m or line.startswith("###"):
-            continue
-        e = ENTRY_RE.match(line)
-        if e:
-            segs.append({"kind": "cycle", "start": i, "num": to_id(e.group(1)), "title": line.strip()})
-        elif any(m.group(1).strip().lower() == t.lower() for t in titles):
-            segs.append({"kind": "deleted", "start": i, "num": None, "title": line.strip()})
-        else:
-            segs.append({"kind": "other", "start": i, "num": None, "title": line.strip()})
-    for a, b in zip(segs, segs[1:] + [None]):
-        a["end"] = b["start"] if b else len(lines)
-    return lines, segs
-
-
 def deleted_branches(text):
     """A törölt ciklusok szakaszában álló ágnevek (a backtickes, `cycle-NN`-t hordozó tokenek)."""
     lines, segs = roadmap_segments(text)
@@ -561,72 +540,6 @@ def roadmap_state(text, started):
             info.append(ui("co_rm_hole", n=f"{n:02d}"))
     return {"lines": lines, "segments": segs, "entries": entries, "planned": planned, "top": top,
             "errors": errors, "fixable": fixable, "info": info}
-
-
-def _renumber_refs(line, mapping):
-    """A régi → új leképezés egy soron (`Cycle 07` → `Cycle 10`, `cycle-07` → `cycle-10`),
-    két menetben (ideiglenes jelölővel), hogy a láncolt eltolás ne ütközzön. Az alsorszámos
-    hivatkozás (`Cycle 12.1`) nem változik."""
-    def tmp(m):
-        n = int(m.group(3))
-        if m.group(4) or n not in mapping:
-            return m.group(0)
-        return f"{m.group(1)}{m.group(2)}\x00{mapping[n]}\x00"
-    line = REF_RE.sub(tmp, line)
-    return re.sub(r"\x00(\d+)\x00", lambda m: f"{int(m.group(1)):02d}", line)
-
-
-def plan_renumber(state, base, first=None):
-    """A tervezett tételek új számai: {régi: új}. A `first` (a `--planned`) kapja a `base`-t, a
-    többi a fájlbeli sorrendjében folytatólagosan."""
-    planned = [e["n"] for e in state["planned"]]
-    if first is not None:
-        planned = [first] + [n for n in planned if n != first]
-    return {old: base + i for i, old in enumerate(planned)}
-
-
-def apply_renumber(state, mapping, drop=None):
-    """Az átszámozott roadmap szövege: a tervezett címsorok és a rájuk mutató hivatkozások a
-    leképezés szerint (a törölt szakasz kivételével), a ciklus-blokkok a számuk sorrendjében; a
-    `drop` számú tervezett blokk kimarad."""
-    lines, segs = state["lines"], state["segments"]
-    blocks = {}
-    for seg in segs:
-        body = lines[seg["start"]:seg["end"]]
-        if seg["kind"] != "deleted":
-            body = [_renumber_refs(l, mapping) for l in body]
-        while body and not body[-1].strip():
-            body.pop()
-        blocks[id(seg)] = body
-    # A blokkok közti `---` elválasztó a helyhez tartozik, nem a blokkhoz: a fájl elrendezése
-    # (melyik hely után áll elválasztó) a sorrend cseréje után is ugyanaz marad.
-    def split_sep(body):
-        body = list(body)
-        sep = bool(body) and body[-1].strip() == "---"
-        if sep:
-            body.pop()
-            while body and not body[-1].strip():
-                body.pop()
-        return body, sep
-    cycles = [s for s in segs if s["kind"] == "cycle" and s["num"] != drop]
-
-    def new_id(seg):
-        n = seg["num"]
-        return (mapping[n[0]],) if len(n) == 1 and n[0] in mapping else n
-    ordered = iter(sorted(cycles, key=new_id))
-    out = []
-    for seg in segs:
-        if seg["kind"] == "cycle":
-            if seg["num"] == drop:
-                continue
-            _own, sep = split_sep(blocks[id(seg)])
-            body, _ = split_sep(blocks[id(next(ordered))])
-            body = body + (["", "---"] if sep else [])
-        else:
-            body = blocks[id(seg)]
-        if body:
-            out.append("\n".join(body))
-    return "\n\n".join(out) + "\n"
 
 
 def renumbered_list(state, mapping):
@@ -913,6 +826,7 @@ def main():
     ap.add_argument("--flow", choices=("quick-flow", "small-change"), help=ui("co_h_flow"))
     ap.add_argument("--bugfix", action="store_true", help=ui("co_h_bugfix"))
     ap.add_argument("--before", metavar="NN", help=ui("co_h_before"))
+    ap.add_argument("--priority", action="store_true", help=ui("co_h_priority"))
     ap.add_argument("--jira", help=ui("co_h_jira"))
     ap.add_argument("--conventions", default=None, help=ui("co_h_conventions"))
     ap.add_argument("--dry-run", action="store_true", help=ui("co_h_dry_run"))
@@ -982,8 +896,10 @@ def main():
     warnings = []
     new_roadmap, rm_path = None, None
     rm = {"renumbered": [], "roadmap_insert_before": None, "roadmap_entry": None}
-    if args.before is not None and not args.bugfix:
+    if args.before is not None and not (args.bugfix or args.priority):
         return fail(args, 2, ui("co_before_needs_bugfix"))
+    if args.priority and (args.bugfix or args.before is None):
+        return fail(args, 2, ui("co_priority_needs_before"))
     if existing:
         if args.planned:
             return fail(args, 2, ui("co_rm_planned_existing", folder=name))
@@ -991,7 +907,7 @@ def main():
     else:
         if not NAME_RE.match(name):
             return fail(args, 2, ui("co_bad_name", name=name))
-        if args.flow == "quick-flow" and not args.bugfix:
+        if args.flow == "quick-flow" and not (args.bugfix or args.priority):
             blockers = qf_blockers(root, text, vcs)
             if blockers:
                 return fail(args, 2, qf_blocked_message(blockers), {"blocked_by": blockers})
@@ -1006,11 +922,16 @@ def main():
             # ciklus mappája / ága `bugfix` tagos (az új és a régi név)
             hits = [n for n in cycle_names(root, vcs) if parse(n.rsplit("/", 1)[-1]) == before
                     and cycle_ids.is_bugfix(n.rsplit("/", 1)[-1])]
-            if len(before) > 1 or hits:
+            if args.priority and len(before) > 1:
+                return fail(args, 2, ui("co_bad_before", v1=args.before))
+            if args.bugfix and (len(before) > 1 or hits):
                 return fail(args, 2, ui("co_before_bugfix", n=fmt(before), names=", ".join(f"`{h}`" for h in hits[:4]) or "—"))
         found, warnings = scan(root, vcs, args.fetch_timeout)
-        num = next_sub(found, before[0]) if before else (next_number(found),)
-        folder = folder_name(num, name, args.flow, args.bugfix)
+        if args.priority:
+            num = before     # a futó ciklus régi száma: a futó már eggyel hátrébb tolódott
+        else:
+            num = next_sub(found, before[0]) if before else (next_number(found),)
+        folder = folder_name(num, name, args.flow, args.bugfix, args.priority)
         rm_path, rtext = read_roadmap(root)
         started = set().union(*found.values()) if found else set()
         if rtext is None and args.planned:
@@ -1048,7 +969,8 @@ def main():
                 if candidate != rtext:
                     new_roadmap = candidate
     data = {"vcs": "git" if vcs else "none", "number": (num[0] if len(num) == 1 else fmt(num)) if num else None,
-            "id": fmt(num), "bugfix": cycle_ids.is_bugfix(folder), "folder": f"specs/{folder}",
+            "id": fmt(num), "bugfix": cycle_ids.is_bugfix(folder), "priority": cycle_ids.is_priority(folder),
+            "folder": f"specs/{folder}",
             "branch": None, "created_branch": False, "resumed": False, "existing_folder": existing,
             "dry_run": args.dry_run, "warnings": warnings, **rm, "roadmap_written": False}
     rm_lines = [ui("co_rm_renumbered", old=f"{r['from']:02d}", new=f"{r['to']:02d}", title=r["title"])

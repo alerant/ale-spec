@@ -658,8 +658,8 @@ def cycle_version(cycle_path):
 
 
 def suspended_for(cycle_path):
-    """A felfüggesztést okozó hibajavító ciklus neve a `suspended.md`-ből (a
-    `main-ahead-check.py` olvasójával), vagy None."""
+    """A felfüggesztést okozó (hibajavító vagy előrevett) ciklus neve a `suspended.md`-ből (a
+    `Hibajavító ciklus` vagy az `Előrevett ciklus` mező; a `main-ahead-check.py` olvasójával), vagy None."""
     try:
         import importlib.util
         spec = importlib.util.spec_from_file_location(
