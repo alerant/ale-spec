@@ -26,7 +26,7 @@ This is **not a phase** but a helper command: it **routes and keeps the books**,
 
 <!-- INCLUDE:lang/synchronize-cycle.md#nincs-teendo -->
 
-> **The suspension rule of `context-check` does NOT apply to this skill** — it is exactly this skill that resolves the marker.
+> **The suspension rule of `context-check` does NOT apply to this skill** — it is exactly this skill that resolves the marker. The gate of the format marker and of the bound-value fields does not stop it either: the updated `conventions.md` of the main branch is brought over exactly by the merge-in; if it is still old afterwards, the entry of the next phase asks for `/as-project-setup update` — do not run that on the cycle's branch before it.
 
 <!-- INCLUDE:shared/context-check.md -->
 

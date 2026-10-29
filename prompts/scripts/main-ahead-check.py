@@ -4,7 +4,9 @@ LLM nélkül, egyetlen hívással. Hat vizsgálat, ebben a sorrendben:
 
   1. a `conventions.md` formátum-jelölője (`Konvenciók formátuma: 5`): hiányzik vagy
      régebbi → `exit 1`, a `/as-project-setup frissítés` (en: `update`) paranccsal.
-     Kivétel csak az `as-project-setup`; az `as-cycle-status` csak figyelmeztet.
+     Kivétel az `as-project-setup` és az `as-synchronize-cycle` (a fő ág frissített
+     `conventions.md`-jét épp ő hozza át; utána a következő fázis belépője újra mér); az
+     `as-cycle-status` csak figyelmeztet.
      Ez a lépés minden más kivétel ELŐTT fut (CI-ben, No-VCS-ben, a fő ágon is);
   1b. a kötött értékű mezők értéke (`doc_parsers.BOUND_FIELDS` — `Merge típusa`, `PR submission`,
      a deploy állapota …): egy nem megengedett érték (például egy magyarázó farok a mezőben)
@@ -13,8 +15,9 @@ LLM nélkül, egyetlen hívással. Hat vizsgálat, ebben a sorrendben:
      lépés megáll, és a `/as-project-setup` egy javaslata jóváhagyásra vár
      (`.alespec-requests/conventions-pending.md`), az üzenet első sora ezt mondja, a
      jóváhagyás parancsával. Kivétel az
-     `as-project-setup` (ő javítja) és az `as-report-bug` (a hibát akkor is rögzíteni kell, ha
-     a konvenció hibás); az `as-cycle-status` csak figyelmeztet. Ugyanaz a szabály, mint a
+     `as-project-setup` (ő javítja), az `as-report-bug` (a hibát akkor is rögzíteni kell, ha
+     a konvenció hibás) és az `as-synchronize-cycle` (a fő ág `conventions.md`-jét hozza át); az
+     `as-cycle-status` csak figyelmeztet. Ugyanaz a szabály, mint a
      `conventions-check.py values`-é;
   2. a felfüggesztett ciklus (`suspended.md` a ciklus mappájában) — ha a mappa ismert
      (`--cycle`, vagy az ág nevéből) → `exit 1`, a `/as-synchronize-cycle` paranccsal.
@@ -127,8 +130,11 @@ from lang_keys import commands, fld, load_keys, st, ui  # noqa: E402
 from doc_parsers import (CONVENTIONS_FORMAT, SKILL_REQUIRED_FIELDS, UNDECIDED_FIELDS,  # noqa: E402
                          bound_error_line, bound_field_errors, deploy_state, undecided_fields)
 
-FORMAT_EXEMPT = {"project-setup"}   # ő vezeti át a régi formátumot
-VALUES_EXEMPT = {"project-setup", "report-bug"}   # ő javítja · a hibát akkor is rögzíteni kell
+# ő vezeti át a régi formátumot · a szinkron hozza át a fő ág frissített `conventions.md`-jét (a jelölőt
+# és a kötött mezőket nem használja; ha utána is régi, a következő fázis belépője megáll)
+FORMAT_EXEMPT = {"project-setup", "synchronize-cycle"}
+# ő javítja · a hibát akkor is rögzíteni kell · a szinkron hozza át a fő ág `conventions.md`-jét
+VALUES_EXEMPT = {"project-setup", "report-bug", "synchronize-cycle"}
 SUSPENSION_EXEMPT = {"synchronize-cycle", "report-bug"}
 
 # A kivételek a skill normalizált nevével (`as-` és a fázisszám nélkül):

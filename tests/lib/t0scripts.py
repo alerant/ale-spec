@@ -129,6 +129,27 @@ def _mac_old_format(skill, env=None):
     return run
 
 
+
+def _mac_old_format_sync(ctx):
+    """A szinkron belépője régi formátumú (és hibás kötött értékű) `conventions.md` mellett nem áll
+    meg: a fő ág frissített fájlját épp a szinkron hozza át; ugyanott az `as-analyze` (a következő
+    fázis) a `/as-project-setup frissítés`-sel továbbra is megáll."""
+    problems = []
+    root = project(ctx, conventions(marker=False))
+    r = script(ctx, "main-ahead-check.py", "--skill", "as-synchronize-cycle", cwd=root)
+    expect(r, 0, problems=problems, label="szinkron, régi formátum")
+    if "/as-project-setup" in (r.stdout or ""):
+        problems.append(f"szinkron, régi formátum: frissítést kér — {(r.stdout or '').strip()[-240:]}")
+    r = script(ctx, "main-ahead-check.py", "--skill", "as-analyze", cwd=root)
+    expect(r, 1, "/as-project-setup frissítés", problems=problems, label="as-analyze, régi formátum")
+    bad = ctx.workdir / "bad"
+    bad.mkdir()
+    (bad / "conventions.md").write_text(bound_conventions(merge="merge commit, hogy látsszon"), encoding="utf-8")
+    git(bad, "init", "-q", "-b", "main"); git(bad, "add", "-A"); git(bad, "commit", "-q", "-m", "init")
+    r = script(ctx, "main-ahead-check.py", "--skill", "as-synchronize-cycle", cwd=bad)
+    expect(r, 0, problems=problems, label="szinkron, hibás kötött érték")
+    return done(ctx, problems)
+
 def _mac_format_2(ctx):
     """A `2`-es jelölő (a régi Sonar-mezők alakja) régi formátum: a belépő a `frissítés`-re küld."""
     root = project(ctx, set_marker(conventions(), 2))
@@ -6689,6 +6710,7 @@ CASES = [
     ("main-ahead-check/old-format-merge", _mac_old_format("as-merge")),
     ("main-ahead-check/old-format-report-bug", _mac_old_format("as-report-bug")),
     ("main-ahead-check/old-format-ci", _mac_old_format("as-write-spec", env={"AS_CI_RUN": "1"})),
+    ("main-ahead-check/old-format-sync", _mac_old_format_sync),
     ("main-ahead-check/old-format-2", _mac_format_2),
     ("main-ahead-check/format-only", _mac_format_only),
     ("main-ahead-check/old-format-3", _mac_format_3),

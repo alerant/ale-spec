@@ -26,7 +26,7 @@ Ez **nem fázis**, hanem segédparancs: **irányít és könyvel**, a fázisokat
 
 <!-- INCLUDE:lang/synchronize-cycle.md#nincs-teendo -->
 
-> **A `context-check` felfüggesztés-szabálya erre a skillre NEM vonatkozik** — a jelölőt épp ez a skill oldja fel.
+> **A `context-check` felfüggesztés-szabálya erre a skillre NEM vonatkozik** — a jelölőt épp ez a skill oldja fel. A formátum-jelölő és a kötött értékű mezők kapuja sem állítja meg: a fő ág frissített `conventions.md`-jét épp a behozás hozza át; ha utána is régi, a következő fázis belépője kéri a `/as-project-setup frissítés`-t — a ciklus ágán ne futtasd előtte.
 
 <!-- INCLUDE:shared/context-check.md -->
 
