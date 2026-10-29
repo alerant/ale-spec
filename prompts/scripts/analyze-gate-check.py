@@ -216,9 +216,11 @@ Mit ellenőriz:
                                        `Build és deploy parancs` mellett a
                                        `Környezeti koordináták` alatt ott a
                                        `Telepítés` alszakasz (WARN)
-  R1  útvonal-formátum (RP1)           — `file://`, gép-specifikus (`/home/…`,
-                                       `C:/Users/…`), placeholder és abszolút
-                                       repó-útvonal a tervezési dokumentumokban
+  R1  útvonal-formátum (RP1)           — `file://`, placeholder, a repó gyökerének
+                                       abszolút alakja, abszolút repó-útvonal és a
+                                       repóból kifelé mutató `../` a tervezési
+                                       dokumentumokban (a projekten kívüli fájl
+                                       útvonala abszolút)
   A2c horgony-formátum (RP1, javaslat) — a `path:sor` horgony a plan MAPPÁJÁHOZ
                                        képest relatív, nem a repó gyökeréhez
 
@@ -281,6 +283,7 @@ Kilépő kód: 0 = nincs BLOKKOLÓ megállapítás (javaslat és leltár lehet a
             2 = használati hiba (hiányzó mappa vagy dokumentum)
 """
 import argparse
+import os
 import re
 import sys
 from pathlib import Path
@@ -3415,39 +3418,71 @@ def check_deployment_subsection(plan_text, conventions_path, f):
 # ── R1 — útvonal-formátum (RP1) ───────────────────────────────────────────────
 # A tervezési dokumentumokban a kód-/fájl-hivatkozás a REPÓ GYÖKERÉHEZ képest
 # relatív (a parancsok ott futnak, és a kapu is oda oldja fel a horgonyokat), a
-# dokumentum-link pedig a fájl saját könyvtárához képest. Abszolút, gép-specifikus
-# és `file://` útvonal egyik esetben sem érvényes: más gépen és CI-ben értelmetlen.
+# dokumentum-link pedig a fájl saját könyvtárához képest. A repón belüli fájlra
+# abszolút és `file://` útvonal nem érvényes: más gépen és CI-ben értelmetlen. A
+# projekten kívüli fájl (egy másik repó) útvonala viszont épp abszolút: a repóból
+# kifelé mutató `../` egy másik klón-elrendezésben csendben máshová mutat.
 # Ez a check csak a BIZTOSAN hibás alakokat jelzi — az endpoint-útvonalakat
 # (`/api/v1/...`) és a konténer-belső útvonalakat nem bántja.
 
 FILE_URI_RE = re.compile(r"file:///?[^\s`\)\]]+")
-# Gép-specifikus gyökerek. Szándékosan NEM szerepel köztük a `/root/`, `/opt/`,
-# `/workspace/`, `/srv/`: azok egy `docker exec`/`kubectl` parancsban jogos
-# KONTÉNER-BELSŐ útvonalak lehetnek, és ez a minta kódblokkon belül is fut.
-# Ami ezeken kívül esik (pl. a repó `/opt/projects/...` alatt), azt a
-# repó-gyökér abszolút alakjának keresése fogja meg — lásd `repo_root_variants`.
-MACHINE_PATH_RE = re.compile(
-    r"(?<![\w.])(?:"
-    r"/home/[\w.-]+"
-    r"|/Users/[\w.-]+"
-    r"|/mnt/[a-z]/[\w.-]+"
-    r"|/cygdrive/[a-z]/[\w.-]+"
-    r"|/c/Users/[\w.-]+"
-    r"|[A-Za-z]:[\\/]{1,2}[\w.-]+"      # bármely Windows meghajtó-útvonal (C:\dev\…, D:/projects/…)
-    r")[^\s`\)\]\|]*"
-)
 PLACEHOLDER_PATH_RE = re.compile(r"(?<![\w.])(?:/path/to/|<projekt>/|<project>/|/абс)[^\s`\)\]\|]*")
 MD_ABS_LINK_RE = re.compile(r"\]\((/[^)\s]*|file://[^)\s]*|[A-Za-z]:[\\/][^)\s]*)\)")
 ABS_REPO_PATH_RE = re.compile(r"(?<![\w.:/])/((?:[\w.-]+/)+[\w.-]+\.[A-Za-z0-9]{1,5})(?![\w/])")
+# A repóból kifelé mutató relatív alak: egy `../` kezdetű útvonal. A backtickben és a
+# parancs-kódblokkban a repó gyökeréből oldódik fel (ott fut a parancs), a markdown-link
+# célja a dokumentum mappájából. Csak a parancs-blokk számít: egy `ts`/`py` kódrészlet
+# `import '../lib'`-je a forrásfájlhoz képest relatív, nem a gyökérhez.
+REL_UP_RE = re.compile(r"(?<![\w./-])((?:\.\./)+[^\s`'\")\]|,;]*)")
+INLINE_CODE_RE = re.compile(r"`([^`\n]+)`")
+MD_REL_UP_LINK_RE = re.compile(r"\]\((\.\./[^)\s#]*)")
+COMMAND_FENCES = {"", "bash", "sh", "shell", "console", "zsh", "powershell", "ps1", "pwsh", "cmd", "bat"}
 R1_MAX_PER_DOC = 10
+
+
+def outside_target(repo_abs, base_abs, rel):
+    """A `base_abs`-ból feloldott `rel` abszolút alakja, ha a repón kívül esik; különben None."""
+    target = os.path.normpath(os.path.join(base_abs, rel.split(":", 1)[0]))
+    try:
+        inside = os.path.commonpath([repo_abs, target]) == repo_abs
+    except ValueError:
+        inside = False
+    return None if inside else target
+
+
+def outward_paths(line, in_fence, fence_lang, repo_abs, doc_dir):
+    """A sor repóból kifelé mutató relatív útvonalai: [(érték, a feloldott abszolút alak)].
+    A dokumentum mappájából egy létező, repón belüli fájlra oldódó alak (a régi fájl-relatív
+    horgony) nem ez az eset — azt az `A2c` javaslata kezeli."""
+    hits = []
+    if in_fence:
+        spans = [line] if fence_lang in COMMAND_FENCES else []
+    else:
+        spans = INLINE_CODE_RE.findall(line)
+    for span in spans:
+        for m in REL_UP_RE.finditer(span):
+            rel = m.group(1)
+            target = outside_target(repo_abs, repo_abs, rel)
+            if target is None:
+                continue
+            local = os.path.normpath(os.path.join(doc_dir, rel.split(":", 1)[0]))
+            if outside_target(repo_abs, doc_dir, rel) is None and os.path.exists(local):
+                continue
+            hits.append((rel, target))
+    if not in_fence:
+        for m in MD_REL_UP_LINK_RE.finditer(line):
+            target = outside_target(repo_abs, doc_dir, m.group(1))
+            if target is not None:
+                hits.append((m.group(1), target))
+    return hits
 
 
 def repo_root_variants(repo_root):
     """A repó gyökerének abszolút alakjai (posix + Windows backslash). Ha egy
     tervezési dokumentum ezt tartalmazza, az BIZTOSAN hibás: gép-specifikus, és
-    a hivatkozás relatív alakja triviálisan előáll belőle. Ez a check független
-    a `MACHINE_PATH_RE` prefix-listájától, tehát bármilyen mappaszerkezetnél
-    (pl. `/opt/projects/…`, `/data/repos/…`) is fog."""
+    a hivatkozás relatív alakja triviálisan előáll belőle. Ez a check nem egy
+    prefix-listára épül, tehát bármilyen mappaszerkezetnél (pl. `/opt/projects/…`,
+    `/data/repos/…`) fog — és a repón kívüli abszolút útvonalat nem bántja."""
     try:
         absolute = repo_root.resolve()
     except OSError:
@@ -3462,22 +3497,27 @@ def repo_root_variants(repo_root):
 
 
 def check_path_format(docs, repo_root, f):
-    """R1 (RP1) — abszolút / gép-specifikus / `file://` útvonal a tervezési
-    dokumentumokban. A `file://`, a gép-specifikus és a placeholder alak
-    mindenhol hiba (kódblokkban is); a „gyökér-abszolút repó-útvonal" alakot
-    viszont csak kódblokkon KÍVÜL jelezzük, mert egy parancsban a konténer-belső
-    `/opt/app/...` útvonal jogos lehet."""
+    """R1 (RP1) — a tervezési dokumentumok útvonalai. A `docs` elemei: (név, szöveg, fázis,
+    a dokumentum útja). A repó gyökerének abszolút alakja, a `file://` és a placeholder alak
+    mindenhol hiba (kódblokkban is); a repó gyökerén kívüli abszolút útvonal nem (a projekten
+    kívüli fájlé épp az); a repóból kifelé mutató `../` hiba; a „gyökér-abszolút
+    repó-útvonal" alakot csak kódblokkon KÍVÜL jelezzük, mert egy parancsban a
+    konténer-belső `/opt/app/...` útvonal jogos lehet."""
     roots = repo_root_variants(repo_root)
+    repo_abs = str(repo_root.resolve())
     try:
         top_level = {e.name for e in repo_root.iterdir() if e.is_dir() and not e.name.startswith(".")}
     except OSError:
         top_level = set()
 
-    for doc, text, phase in docs:
-        hits, in_fence = 0, False
+    for doc, text, phase, *doc_path in docs:
+        doc_dir = str(Path(doc_path[0]).resolve().parent) if doc_path else repo_abs
+        hits, in_fence, fence_lang = 0, False, ""
         for lineno, line in enumerate(text.splitlines(), start=1):
-            if FENCE_RE.match(line):
+            fm = FENCE_RE.match(line)
+            if fm:
                 in_fence = not in_fence
+                fence_lang = fm.group(1).lower() if in_fence else ""
                 continue
             found = []
             # A repó gyökerének abszolút alakja MINDIG hiba — kódblokkban is.
@@ -3487,10 +3527,10 @@ def check_path_format(docs, repo_root, f):
                     break
             for m in FILE_URI_RE.finditer(line):
                 found.append((m.group(0)[:70], ui("ag_c039")))
-            for m in MACHINE_PATH_RE.finditer(line):
-                found.append((m.group(0)[:70], ui("ag_c040")))
             for m in PLACEHOLDER_PATH_RE.finditer(line):
                 found.append((m.group(0)[:70], ui("ag_c041")))
+            for rel, target in outward_paths(line, in_fence, fence_lang, repo_abs, doc_dir):
+                found.append((rel[:70], ui("ag_c046", abs=target)))
             if not in_fence:
                 for m in MD_ABS_LINK_RE.finditer(line):
                     found.append((m.group(1)[:70], ui("ag_c044")))
@@ -3505,9 +3545,9 @@ def check_path_format(docs, repo_root, f):
                     if (repo_root / rel).is_file() or rel.split("/", 1)[0] in top_level:
                         found.append((m.group(0)[:70], ui("ag_c045", rel=rel)))
             if found:
-                # Egy sorra több minta is illeszkedhet (pl. `file://` + gép-specifikus
-                # + abszolút markdown-link ugyanarra az útvonalra). A fixernek EGY
-                # tétel kell soronként — a legspecifikusabb, a `found` sorrendje szerint.
+                # Egy sorra több minta is illeszkedhet (pl. `file://` + abszolút
+                # markdown-link ugyanarra az útvonalra). A fixernek EGY tétel kell
+                # soronként — a legspecifikusabb, a `found` sorrendje szerint.
                 value, why = found[0]
                 extra = ui("ag_c034", v1=len(found) - 1) if len(found) > 1 else ""
                 hits += 1
@@ -4625,7 +4665,7 @@ def main():
             print(ui("ag_no_docs", cycle=cycle), file=sys.stderr)
             return 2
         f = Findings()
-        check_path_format([(name, read(path), phase) for name, path, phase in present],
+        check_path_format([(name, read(path), phase, path) for name, path, phase in present],
                           Path(args.repo_root), f)
         # VS1 a quick-flow-ban is: ott ez az egyetlen tartalmi kapu (QF11)
         for name, path, _phase in present:
@@ -4740,8 +4780,8 @@ def main():
         check_reverse_coverage_ids(plan_text, f)
     check_gate_config_moves(plan_text, tasks_text, Path(args.conventions), f)
     check_path_format(
-        [("spec.md", spec_text, "02"), ("plan.md", plan_text, "03")]
-        + ([] if args.plan_only else [("tasks.md", tasks_text, "04")]),
+        [("spec.md", spec_text, "02", spec_path), ("plan.md", plan_text, "03", plan_path)]
+        + ([] if args.plan_only else [("tasks.md", tasks_text, "04", tasks_path)]),
         Path(args.repo_root), f,
     )
     # A teszt-oldali checkek a `03b` lezárásának tárgyai — `code_only` módban

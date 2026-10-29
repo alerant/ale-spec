@@ -187,7 +187,7 @@ Ha a `manual-test-plan.md` már létezik, **kérdés nélkül** dolgozz, és jel
 - [ ] Minden `TG-NN` csoportnak van `<field:f_what_we_test>`, `<field:f_prerequisite>`, lépés-táblája és `<field:f_cleanup>`-ja, és minden lépésnek konkrét elvárt eredménye.
 - [ ] Minden `DoD-NN` lefedett: csoport-fejlécben **vagy** a <sec:mt_not_manual> táblában, indoklással.
 - [ ] Ahol `curl` van, ott `http` kódblokk is van.
-- [ ] Nincs abszolút, gép-specifikus vagy `file://` útvonal (RP1).
+- [ ] Nincs repón belüli abszolút, gép-specifikus vagy `file://` útvonal, és nincs repóból kifelé mutató `../` (RP1).
 
 ---
 

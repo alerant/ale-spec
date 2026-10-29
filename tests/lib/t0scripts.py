@@ -6271,6 +6271,75 @@ def _ag_da4_deploy_not_ready(ctx):
     return done(ctx, [])
 
 
+# ── R1 / MG8 — a projekten kívüli fájl útvonala ─────────────────────────────
+
+def _rp1_outside_cases(base, root):
+    """A négy pont dokumentuma: (ciklus, szöveg, várt-e lelet, a kimenetben várt szó)."""
+    sib = base / "sib"
+    rel_doc = "[a](../../docs/a.md)"
+    return [
+        ("cycle-01-a",
+         f"# Spec\n\nA konfig: {sib}/x.conf, és `{sib}/y.conf`; a másik gépen "
+         "`/home/dev/repositories/acme/config-repo/nginx.conf`.\n\n"
+         f"```bash\ngit -C {sib} diff\n```\n", False, None),
+        ("cycle-02-b",
+         "# Spec\n\nA konfig: `../../sib/x.conf`.\n\n```bash\ngit -C ../../sib diff\n```\n",
+         True, str(sib)),
+        ("cycle-03-c", f"# Spec\n\nA kód: `{root}/src/app.ts`.\n", True, None),
+        ("cycle-04-d", f"# Spec\n\nLásd: {rel_doc}.\n", False, None),
+    ]
+
+
+def _rp1_outside_tree(ctx):
+    base = ctx.workdir / "w"
+    root = base / "y" / "repo"
+    (base / "sib").mkdir(parents=True)
+    (base / "sib" / "x.conf").write_text("x\n", encoding="utf-8")
+    (root / "src").mkdir(parents=True)
+    (root / "src" / "app.ts").write_text("x\n", encoding="utf-8")
+    (root / "docs").mkdir()
+    (root / "docs" / "a.md").write_text("# a\n", encoding="utf-8")
+    return base, root
+
+
+def _ag_r1_outside_repo(ctx):
+    """`R1`: a repón kívüli abszolút útvonal nem hiba; a repó gyökeréből kifelé mutató `../`
+    (backtickben, kódblokkban) hiba, a gyökérből feloldott abszolút alakkal; a repó gyökerének
+    abszolút alakja hiba marad; a repón belülre oldódó fájl-relatív dokumentum-link nem `R1`."""
+    base, root = _rp1_outside_tree(ctx)
+    problems = []
+    for cycle, text, bad, needle in _rp1_outside_cases(base, root):
+        (root / "specs" / cycle).mkdir(parents=True)
+        (root / "specs" / cycle / "spec.md").write_text(text, encoding="utf-8")
+        r = script(ctx, "analyze-gate-check.py", f"specs/{cycle}", "--paths-only", cwd=root)
+        out = (r.stdout or "") + (r.stderr or "")
+        has = "[R1]" in out
+        if has != bad or (bad and r.returncode != 1) or (not bad and r.returncode != 0):
+            problems.append(f"{cycle}: rc={r.returncode}, R1={has} (várt {bad}) — {out.strip()[-300:]}")
+        elif needle and needle not in out:
+            problems.append(f"{cycle}: a kimenetben nincs a feloldott abszolút alak ({needle}) — {out.strip()[-300:]}")
+    return done(ctx, problems)
+
+
+def _mtg_mg8_outside_repo(ctx):
+    """`MG8`: ugyanaz a négy pont a `manual-test-plan.md`-ben, mint az `R1`-nél."""
+    base, root = _rp1_outside_tree(ctx)
+    problems = []
+    head = "# Manuális tesztterv\n\n**Státusz:** Tervezett\n\n"
+    for cycle, text, bad, needle in _rp1_outside_cases(base, root):
+        (root / "specs" / cycle).mkdir(parents=True)
+        (root / "specs" / cycle / "manual-test-plan.md").write_text(head + text.split("\n", 2)[2],
+                                                                     encoding="utf-8")
+        r = script(ctx, "manual-test-gate-check.py", f"specs/{cycle}", cwd=root)
+        out = (r.stdout or "") + (r.stderr or "")
+        has = "[MG8]" in out
+        if has != bad:
+            problems.append(f"{cycle}: MG8={has} (várt {bad}) — {out.strip()[-300:]}")
+        elif needle and needle not in out:
+            problems.append(f"{cycle}: a kimenetben nincs a feloldott abszolút alak ({needle}) — {out.strip()[-300:]}")
+    return done(ctx, problems)
+
+
 HT_CONV = "# K\n\n- **{https}:** igen\n"
 HT_SECS = ["environment_coords", "plan_http_exceptions", "plan_http_exceptions_test", "testing_strategy",
            "e2e_infrastructure", "test_specification", "unit_tests"]
@@ -6729,6 +6798,8 @@ CASES = [
     ("analyze-gate-check/da4-dev-config-coverage", _ag_da4_dev_config_coverage),
     ("analyze-gate-check/da4-route-no-pr", _ag_da4_route_no_pr),
     ("analyze-gate-check/da4-deploy-not-ready", _ag_da4_deploy_not_ready),
+    ("analyze-gate-check/r1-outside-repo", _ag_r1_outside_repo),
+    ("manual-test-gate-check/mg8-outside-repo", _mtg_mg8_outside_repo),
     ("cycle-status/send-back", _cs_send_back),
     ("conventions-check/values", _cc_values),
     ("conventions-check/json", _cc_json),

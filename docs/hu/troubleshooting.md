@@ -75,7 +75,7 @@ A script-kimenetekben és a projektbe telepített fájlokban (a `conventions.md`
 | `C1`–`C7`, `D1`, `DI1`, `SC1` | a tervezési kapu | A lefedettségi lánc (`DoD-NN` → terv-szekció → task) és a DoD-pontok alakja; `C7`: a telepítéskor beadott beállítás forrása. |
 | `KF1`, `KO1`, `KX3`, `WY1`, `PID1` | a tervezési kapu | A terv kötelező részei: a konfiguráció-életút, a környezeti koordináták, a spec kidolgozott blokkjainak szó szerinti átvétele, a bejegyzések célja, a stabil `[P-…]` azonosítók. |
 | `GA1`, `GC1`, `HT1`–`HT3`, `DA1`–`DA4` | a tervezési kapu | A kapu lefutásának bélyege a fejlécben; a kapu-konfiguráció a struktúrával együtt mozog; a HTTP-címek és a TLS-kapcsolatok; a telepítést érintő mezők ellentmondása, és a validálás dev deployjának mezői. |
-| `RP1`, `R1`, `A2`, `V1`, `V2` | a tervezési kapu (`--paths-only`) | Az útvonal-formátum (kód a repó gyökeréhez, doksi-link a fájlhoz képest) és a spec szerződés-blokkjainak megléte a tervben. |
+| `RP1`, `R1`, `A2`, `V1`, `V2` | a tervezési kapu (`--paths-only`) | Az útvonal-formátum (kód a repó gyökeréhez, doksi-link a fájlhoz képest; egy projekten kívüli fájl abszolút) és a spec szerződés-blokkjainak megléte a tervben. |
 | `TMP1`–`TMP5` | a spec kapuja (`--temp-only`) | Az ideiglenes szerkezetek (kompatibilitási verzió, feature flag) és a roadmap kivezetési tételei kétirányban egyeznek. |
 | `FT1` | a spec kapuja (`--temp-only`), a tervezési kapu | Jóvá nem hagyott feltevés (`- [ ] FT-NN`) áll a specben — a spec addig nem zárható le; a feltevést a felhasználó hagyja jóvá. |
 | `MK1`–`MK6`, `SH1` | az analízis (`05`) riportja | A megállapítások kategória-kódja (például lefedettségi rés), és az analízis párhuzamos szeletei. |

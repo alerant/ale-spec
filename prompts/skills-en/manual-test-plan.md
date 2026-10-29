@@ -187,7 +187,7 @@ If `manual-test-plan.md` already exists, work **without a question**, and signal
 - [ ] Every `TG-NN` group has a `<field:f_what_we_test>`, a `<field:f_prerequisite>`, a step table and a `<field:f_cleanup>`, and every step has a concrete expected result.
 - [ ] Every `DoD-NN` is covered: in a group header **or** in the <sec:mt_not_manual> table, with a justification.
 - [ ] Where there is a `curl`, there is an `http` code block as well.
-- [ ] There is no absolute, machine-specific or `file://` path (RP1).
+- [ ] There is no absolute, machine-specific or `file://` path to a file inside the repo, and no `../` pointing out of the repo (RP1).
 
 ---
 

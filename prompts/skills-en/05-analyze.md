@@ -343,7 +343,7 @@ A cheaper LLM has to be given a concrete target, not "back to the appropriate ph
 | A missing test reference or a merged run (`TI2`, `TX1`) | **04** | the tick is not a statement tied to an identifier: it does not come out which plan test case ran |
 | A test identifier not of the `TC-NN` form, with gaps, or outside the test tables (`TI1`) | **03** | `tasks.md` and the log of 07 refer to it — renumbering silently breaks the chain |
 | The test does not run on the target environment of the cycle (`EV1`–`EV5`) | **03** | a test running against a local target turns green even if the deployed component did not even start |
-| Path format (RP1 — `R1`) | the owner of the document: **02 / 03 / 04** | an absolute/machine-specific path is meaningless on another machine and in CI |
+| Path format (RP1 — `R1`) | the owner of the document: **02 / 03 / 04** | an absolute/machine-specific path to a file inside the repo is meaningless on another machine and in CI |
 | The gate configuration does not move with the structure (GC1 — `G1`) | **03** (+ **04** for the task) | the gate reading `conventions.md` (TR3, Sonar) would run with the old value → 07 fails |
 
 **The earliest affected phase wins:** if several categories FAIL and point to different target phases, the loop jumps to the **earliest affected phase** (02 < 03 < 04), and from there re-derives the downstream phases — otherwise the later phases would build on a faulty base. (A severe convention conflict points to `00`: this requires a human decision at the level of `conventions.md` — in such a case the loop stops and asks, it does not fix automatically.)
