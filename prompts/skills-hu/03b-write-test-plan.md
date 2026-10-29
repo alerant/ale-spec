@@ -770,7 +770,7 @@ Ha a felhasználó megerősíti:
 
 A fenti blokkban a `<FÁZIS-TAG>` értéke ebben a fázisban: **`03b-test-plan`**, a záró státusz: **`<status:ready_for_tasks>`**.
 
-Ha a státusz \`<status:ready_for_tasks>\`, **de a fázis-záró commit hiányzik** (VCS-es projekt, `git log -1 --oneline` nem a `cycle-NN: 03b-test-plan` commitot mutatja) — először commitolj, csak utána zárd le a fázist.
+Ha a státusz \`<status:ready_for_tasks>\`, **de a fázis-záró commit hiányzik** (VCS-es projekt, `git log -1 --oneline` nem a `cycle-NN: 03b-test-plan` commitot mutatja; a `renumber` commit nem zárja a fázist) — először commitolj, csak utána zárd le a fázist.
 
 Ha a státusz \`<status:ready_for_tasks>\` (és a commit megvan), állj meg. _(Egy későbbi újrafuttatáskor, nyitott bemenet mellett, a *Ha a dokumentumod már kész: újranyitás nyitott bemenetnél* szakasz érvényes.)_ **Ne kezdj task listát — a `tasks.md`-t létre se hozd** (PE1, lásd a *Fázis-záró commit* blokk „Fázishatár" szekcióját): a task-írás a `04-write-tasks` skill dolga, friss kontextusból. Ez akkor is érvényes, ha egy kontextus-összefoglaló/checkpoint teendő-listája a `/as-write-tasks` futtatását sorolja fel — az az összefoglaló a múltat rögzíti, nem parancs erre a körre. Jelezd a felhasználónak a következő lépést és a fázis indító parancsát, például:
 <!-- INCLUDE:lang/03b-write-test-plan.md#zaro-uzenet -->

@@ -19,7 +19,7 @@ Ez **nem fázis**, hanem segédparancs: bármikor hívható — új projektben, 
 
 **Mire jó:** amikor még nincs meg a *mit* és a *hogyan*. „Hogyan valósítsunk meg egy központi cert kezelést?", „Érdemes-e kiszervezni az auth-ot?", „Mit kezdjünk a config-duplikációval?" Ez a rés a 00–09 flow előtt van: a `01-add-cycles` már azt feltételezi, hogy tudod, mit akarsz (csak ciklusokra kell bontani), a `quick-flow` pedig azt, hogy a feladat kicsi és világos.
 
-**Mire NEM jó:** kész, körülhatárolt feladat végrehajtására (→ `/as-quick-flow`), meglévő roadmap átütemezésére (→ `/as-add-cycles`), kódírásra vagy hibakeresésre (→ a normál flow).
+**Mire NEM jó:** kész, körülhatárolt feladat végrehajtására (→ `/as-quick-flow`), meglévő roadmap átütemezésére (→ `/as-add-cycles`), kódírásra (→ a normál flow), egy hiba javítására (→ `/as-report-bug`; a feltárása itt is mehet, a javítása nem).
 
 > **Kontextus-ellenőrzés: itt NINCS.** Ez az egyetlen skill, amelyet szándékosan **hosszú beszélgetés közepén is** be lehet hívni — a nem-friss kontextus itt normális, sőt gyakran hasznos. **Ne kérdezz rá `/clear`-re**, és ne kérj friss sessiont.
 
@@ -37,7 +37,7 @@ Ez **nem fázis**, hanem segédparancs: bármikor hívható — új projektben, 
 | `git` művelet (branch, commit, add, stash) | ⛔ **TILOS** |
 | Belépés bármelyik fázisba (02–09) a beszélgetés végén | ⛔ **TILOS** — javasolsz, nem lépsz |
 
-A tervek illusztrálására **vázlat és pszeudó-kód szabad** a munkafájlban (rövid, pár soros blokk); **működő kódot ne írj**, se a munkafájlba, se a kódbázisba. Ha a felhasználó menet közben kódot kér: jelezd, hogy ez már a flow dolga, és javasold a megfelelő belépőt (`/as-quick-flow` vagy `/as-add-cycles`; egy nagyon apró, viselkedést nem érintő változásnál — pl. egy config map — a `/as-small-change` is, azzal, hogy POC-hoz és gyors beavatkozáshoz való, éles kódhoz nem).
+A tervek illusztrálására **vázlat és pszeudó-kód szabad** a munkafájlban (rövid, pár soros blokk); **működő kódot ne írj**, se a munkafájlba, se a kódbázisba. Ha a felhasználó menet közben kódot kér: jelezd, hogy ez már a flow dolga, és javasold a megfelelő belépőt (`/as-quick-flow` vagy `/as-add-cycles`; egy meglévő viselkedés hibájánál a `/as-report-bug brainstorm: NN`; egy nagyon apró, viselkedést nem érintő változásnál — pl. egy config map — a `/as-small-change` is, azzal, hogy POC-hoz és gyors beavatkozáshoz való, éles kódhoz nem).
 
 <!-- INCLUDE:shared/path-format.md -->
 
@@ -169,20 +169,21 @@ Ez a skill lényege. Ötletelő módban két irányba szokott elromlani a munka:
 
 Amikor a téma megérett — vagy a felhasználó lezárja —, tegyél két dolgot.
 
-**1. Ciklus-vágás javaslat (BS16).** Töltsd ki a `## <sec:bs_cycle_split>` szekciót: a téma milyen **önállóan lefejleszthető, önállóan tesztelhető** egységekre esik, milyen sorrendben, mi függ mitől. Ez a `01-add-cycles` valódi bemenete, ezért itt már a roadmap nyelvén gondolkodj (egy egység = egy ciklus-jelölt, rövid cél + „miből látszik, hogy kész"). Ha a téma **egyetlen** kis egység, azt mondd ki — nem minden brainstormból lesz több ciklus. A `## <sec:bs_success>` szekcióba írd be, miből látszik majd a megvalósítás után, hogy megérte (mérhető jel) — az `01-add-cycles` ezt viszi át a `cycle-design-input.md`-be.
+**1. Ciklus-vágás javaslat (BS16).** Töltsd ki a `## <sec:bs_cycle_split>` szekciót: a téma milyen **önállóan lefejleszthető, önállóan tesztelhető** egységekre esik, milyen sorrendben, mi függ mitől. Ez a `01-add-cycles` valódi bemenete, ezért itt már a roadmap nyelvén gondolkodj (egy egység = egy ciklus-jelölt, rövid cél + „miből látszik, hogy kész"). Ha a téma **egyetlen** kis egység, azt mondd ki — nem minden brainstormból lesz több ciklus. **Hiba** az a téma, ahol egy meglévő — egy lezárt vagy a futó ciklusban elkészült — viselkedés eltér a várttól (a spec, a doksi, egy referencia vagy a felhasználó elvárása szerint), és a cél ennek a helyreállítása, nem egy új képesség: ilyenkor ide nem ciklus-vágás kerül, hanem egy sor — „hiba — a `/as-report-bug brainstorm: NN` irányítja” —, a gyanús kódúttal (`fájl:sor`), a várt és a tapasztalt viselkedéssel és a repró tervével. A `## <sec:bs_success>` szekcióba írd be, miből látszik majd a megvalósítás után, hogy megérte (mérhető jel) — az `01-add-cycles` ezt viszi át a `cycle-design-input.md`-be.
 
 **2. Átadás — javasolj, de ne lépj be (BS17).** Állítsd a fájl státuszát `<status:closed>`-ra (elvetett témánál `<status:rejected>`-re), és zárd a beszélgetést a következő lépés javaslatával:
 
 | Ha az eredmény… | Javasolt következő lépés |
 |---|---|
 | több ciklusra bomló téma, létező projektben | `/as-add-cycles brainstorm: NN` — a roadmap kiegészítése és a `cycle-design-input.md` feltöltése a brainstormból |
-| egy kicsi, jól körülhatárolt feladat | `/as-quick-flow input: <a feladat egy mondatban>` |
+| egy meglévő viselkedés hibája (egy lezárt vagy a futó ciklus funkciója nem úgy működik, ahogy kellene) | `/as-report-bug brainstorm: NN` — a hibajavító út: a hibajegy, a futó ciklushoz igazított hely (a futó ciklus része, vagy egy elé szúrt `bugfix` ciklus), és azon belül a quick-flow vagy a teljes flow ajánlása |
+| egy kicsi, jól körülhatárolt feladat (nem hiba — hibánál az előző sor) | `/as-quick-flow input: <a feladat egy mondatban>` |
 | egy nagyon apró, viselkedést nem érintő változás (pl. egy config map), POC-hoz vagy gyors beavatkozáshoz | `/as-small-change <a változás egy mondatban>` — a figyelmeztetéssel: cikluson kívül, spec, terv és kódreview nélkül megy; éles kódhoz a quick-flow vagy a teljes ciklus való |
 | még nincs projekt-konvenció (greenfield) | `/as-project-setup`, majd `/as-add-cycles brainstorm: NN` |
 | a téma nem érett meg | maradjon `<status:in_progress>`; a folytatás `/as-brainstorm folytassuk a NN-est` |
 | **nem csináljuk** (a „nem csináljuk” alternatíva nyert) | a státusz `<status:rejected>`; a `## <sec:bs_decisions>` és a `## <sec:bs_log>` végére egy sor: „elvetve: <az ok egy mondatban, a `## <sec:bs_counterarguments>` alapján>”. A záró üzenet **nem ajánl következő parancsot** — csak a döntést és a munkafájl linkjét adja. |
 
-A javasolt parancs mellé tedd a hozzá tartozó leírás sorát (csak a felajánlott lépését): <doc-link:`/as-add-cycles`|skills-and-agents#as-add-cycles> · <doc-link:`/as-quick-flow`|skills-and-agents#as-quick-flow> · <doc-link:`/as-small-change`|skills-and-agents#as-small-change> · <doc-link:`/as-project-setup`|skills-and-agents#as-project-setup>
+A javasolt parancs mellé tedd a hozzá tartozó leírás sorát (csak a felajánlott lépését): <doc-link:`/as-add-cycles`|skills-and-agents#as-add-cycles> · <doc-link:`/as-report-bug`|skills-and-agents#as-report-bug> · <doc-link:`/as-quick-flow`|skills-and-agents#as-quick-flow> · <doc-link:`/as-small-change`|skills-and-agents#as-small-change> · <doc-link:`/as-project-setup`|skills-and-agents#as-project-setup>
 
 A `/as-add-cycles` átvétele a **híd**: a nyers brainstorm helyi és gitignore-olt, a belőle desztillált `cycle-design-input.md` viszont commitba kerül. **Egy híd, egy irány** — a `02-write-spec` nem a brainstormot olvassa, hanem a `cycle-design-input.md`-t.
 
@@ -194,7 +195,7 @@ A `/as-add-cycles` átvétele a **híd**: a nyers brainstorm helyi és gitignore
 
 - **A felhasználó nem tudja, mit akar.** Ne kérj tőle specifikációt. Kérdezz a *problémáról*, ne a megoldásról: mi fáj ma, mikor derült ki, mi a legrosszabb, ami emiatt megtörténhet.
 - **A téma túl nagy egy sessionre.** Ne próbáld egy fájlba tömni. Zárd le a jelenlegit a megszületett döntésekkel, és javasolj külön sessiont a leválasztható részre — a `## <sec:bs_log>`-ban hivatkozz rá.
-- **A felhasználó implementációt kér.** Nem itt: javasold a `/as-quick-flow`-t vagy a `/as-add-cycles`-t, és zárd le a brainstormot.
+- **A felhasználó implementációt kér.** Nem itt: javasold a `/as-quick-flow`-t vagy a `/as-add-cycles`-t (egy meglévő viselkedés hibájánál a `/as-report-bug brainstorm: NN`-t), és zárd le a brainstormot.
 - **Egy döntés a `conventions.md` megváltoztatását igényli.** Ez nem a brainstorm dolga: írd be döntésként és nyitott kérdésként, hogy a konvenció-változás külön, tudatos lépés — egy ciklus részeként a terven és az implementáláson át, projekt-konvencióként így: <!-- INCLUDE:lang/conventions-redirect.md#parancs -->
 
 ---
@@ -205,7 +206,7 @@ A `/as-add-cycles` átvétele a **híd**: a nyers brainstorm helyi és gitignore
 2. **Orientáció.** `conventions.md` + `system-overview.md` + `docs-generated/README.md` + `roadmap.md`; téma szerint `architecture.md` / `design-drift.md`. A kódbázis-feltárás **párhuzamos `as-researcher` subagentekkel**.
 3. **Beszélgetés.** Egy kérdés / kör · 2–3 alternatíva + ajánlás, köztük mindig a „nem csináljuk” · illesztés a meglévő rendszerhez · nem igenelsz · nem írsz kódot.
 4. **Perzisztálás.** Érdemi kör után bővíted a munkafájlt (soha nem írod újra).
-5. **Lezárás.** Ciklus-vágás és sikermérő → státusz `<status:closed>` → átadás a `/as-add-cycles`-nak (vagy `/as-quick-flow`-nak) — **belépés nélkül**; vagy elvetés: `<status:rejected>`, következő parancs nélkül.
+5. **Lezárás.** Ciklus-vágás és sikermérő → státusz `<status:closed>` → átadás a `/as-add-cycles`-nak (vagy `/as-quick-flow`-nak; hibánál a `/as-report-bug`-nak) — **belépés nélkül**; vagy elvetés: `<status:rejected>`, következő parancs nélkül.
 
 ---
 

@@ -78,6 +78,7 @@ cycle 33. A bug comes in:
 | start | — | — | `0.32.0` |
 | the bugfix cuts in | `cycle-32.1_bugfix_login-500` | **PATCH** | `0.32.1` |
 | cycle 33 merges | `cycle-33-<name>` | **MINOR** | `0.33.0` |
+| a cycle inserted before (the running 34 becomes 35) | `cycle-34_priority_<name>` | **MINOR** | `0.34.0` |
 
 **Three things this does not say on its own:**
 
@@ -92,7 +93,8 @@ cycle 33. A bug comes in:
    stands in the row of cycles**, the version says **what the release contains**. The two must not
    be read together. `32.1` is a bugfix cycle inserted **before** the running (already started)
    33: the `.1` sub-number shows that it precedes the running one in time; the number of 33 is
-   final, and the planned roadmap items do not shift either. Without a running cycle the bugfix
+   final — a started number is final, except when a priority cycle is inserted before it: then it
+   moves back by one —, and the planned roadmap items do not shift either. Without a running cycle the bugfix
    cycle gets the next whole number (`cycle-34_bugfix_<name>`), and the planned items shift behind it.
 
 Several consecutive bugfixes run in sequence: `0.32.1` → `0.32.2` → …, and the next normal cycle
@@ -179,7 +181,9 @@ by cycle section, and asks only if both sides rewrote the same section substanti
 Not a phase: it changes no status, writes no code, and can be run at any time. It does two things.
 
 **It collects.** Bug material, ticket number, reproduction steps, the affected release
-(`found-in: 0.30.0`), and the **reproducing test** — which becomes the `[RED]` of the fix. It asks
+(`found-in: 0.30.0`), the work file of a brainstorm (`/as-report-bug brainstorm: NN`: the facts found, the
+suspect code path and the plan of the repro are ready input, and their content goes into the bug report),
+and the **reproducing test** — which becomes the `[RED]` of the fix. It asks
 for whatever is missing. This matters because otherwise the bug material lives only in the
 conversation, and a `/clear` eats it.
 
@@ -188,7 +192,7 @@ conversation, and a `/clear` eats it.
 
 **It judges.** After the reproduction and before the routing a research subagent (`as-researcher`) looks for the suspect code path, and for whether the spec, the docs, a test or an earlier bug report describes the observed behavior. From this the skill gives a verdict — `real bug`, `expected behavior` or `duplicate` —, with a severity (`blocker` · `high` · `medium` · `low`); the verdict is a recommendation, the user may override it. **On a "not a bug" verdict** there is no routing and no suspension: in a running cycle the bug report is committed into the `bugfix-XX/` folder with the `Closed — not a bug` status (the phases do not read it), without a running cycle only the reasoned answer is made.
 
-**It finds the running cycle — on every branch.** Regardless of the current branch the skill looks for the open cycles (`cycle-open.py --list-open`: the cycle branches not merged into the main branch, local and remote; the branch of an abandoned cycle — in the `## Deleted cycles` section of the roadmap — does not count) — with one active cycle it switches to its branch with a clean working tree, with several it asks which one is running. **A suspended cycle counts as running for the numbering:** if only a suspended open cycle stands, the new bugfix cycle goes before it, without a question (it does not write into a suspended cycle). There is **no running cycle** only if there is no open cycle at all, on any branch.
+**It finds the running cycle — on every branch.** Regardless of the current branch the skill looks for the open cycles (`cycle-open.py --list-open`: the cycle branches not merged into the main branch, local and remote; the branch of an abandoned cycle — in the `## Deleted cycles` section of the roadmap — does not count) — with one active cycle it switches to its branch with a clean working tree, with several it asks which one is running. **A suspended cycle counts as running for the numbering:** if only a suspended open cycle stands, the new bugfix cycle goes before it, without a question (it does not write into a suspended cycle). **The place of a fix is decided once per cycle, at the first bug:** if the cycle once got a separate bugfix cycle, no bug goes into its folder after the synchronization either — a further bug gets a bugfix cycle inserted before it too, without a question (`--list-open` shows it: suspended once already). There is **no running cycle** only if there is no open cycle at all, on any branch.
 
 **It routes.** For a real bug it recommends on two aspects: the phase of the running cycle, and whether the bug belongs to the running cycle (the affected cycle is the running one, or the suspect code path falls among the planned changes of the running cycle). For a bug of an earlier, released cycle the recommendation is the separate bugfix cycle even during planning — in the running one the fix would ship together with the feature, without a `PATCH` step. The question shows the severity too, from which one can decide whether suspending the running cycle is worth it; either option can be chosen — with two exceptions, where the question is not even asked: **if the running cycle is itself a bugfix cycle**, the new bug is part of it (another bugfix cycle cannot precede a running bugfix cycle), **if the running cycle is suspended**, the new bugfix cycle goes before it. For the separate cycle it recommends a flow too: `quick-flow` for a small fix confined to one component, the full flow if it touches several components or changes the behavior as the spec states it:
 
@@ -222,13 +226,17 @@ from `main` (the bug report goes under `bugfix-01/`, the cycle into the roadmap)
 cycle-32.1_bugfix_login-500
 ```
 
-`/as-report-bug` gets the number from `cycle-open.py` (`--bugfix --before 33`): the largest started whole number below the running 33 (`32`) with the next free sub-number — `32.1`, then `32.2`; before a running `01` `00.1`. **The number carries the place:** the `.1` shows that the bugfix cycle precedes the running one in time, in the roadmap it goes before the running cycle (`## Cycle 32.1 — <title> (bugfix)`), and the planned items **do not shift**. The name carries the word `bugfix`, not the number of the fixed cycle: the bug may come from several cycles — which one, the `Affected cycle` field of the bug report says. **Without a running cycle** (no open cycle at all, on any branch) the bugfix cycle gets the next whole number — `cycle-34_bugfix_login-500` —, and the planned roadmap items shift behind it (`cycle-open.py` does this, the closing message says it). Another bugfix cycle cannot precede a running bugfix cycle: `cycle-open.py --before` stops on it.
+`/as-report-bug` gets the number from `cycle-open.py` (`--bugfix --before 33`): the largest started whole number below the running 33 (`32`) with the next free sub-number — `32.1`, then `32.2`; before a running `01` `00.1`. **The number carries the place:** the `.1` shows that the bugfix cycle precedes the running one in time, in the roadmap it goes before the running cycle (`## Cycle 32.1 — <title> (bugfix)`), and the planned items **do not shift**. The name carries the word `bugfix`, not the number of the fixed cycle: the bug may come from several cycles — which one, the `Affected cycle` field of the bug report says. **Without a running cycle** (no open cycle at all, on any branch) the bugfix cycle gets the next whole number — `cycle-34_bugfix_login-500` —, and the planned roadmap items shift behind it (`cycle-open.py` does this, the closing message says it). Another bugfix cycle cannot precede a running bugfix cycle: `cycle-open.py --before` stops on it. After switching to the main branch the gitignored run output of the suspended cycle (reports, coverage, the slices of `05`) would stay on the disk, and the folder of the cycle would stand on the new branch too; `cycle-open.py` removes it before opening the new branch (the tracked content is in the commits of the suspended branch), and on any other untracked or gitignored file it stops and deletes nothing.
 
 With quick-flow the name is `cycle-32.1_bugfix_quick-flow_login-500` — `bugfix` first, then the flow tag; whether it becomes a full cycle or a quick flow is a decision depending on the severity of the bug. Bugfix cycles with the old name (`cycle-34_bugfix-for-32_…`, `cycle-34_quick-flow_bugfix-for-32_…`) stay as they are: the framework reads their number, and recognises them as bugfix cycles the same way. The bugfix cycle then runs normally, bumps `PATCH` at the merge, and the
 closing message of the cycle end gives the return from the script: it warns about the suspended cycle (its branch,
-the phase where it stopped), gives the synchronization command and the expected continuation, and the agent offers
+the phase where it stopped), gives the synchronization command and the expected continuation — standing on the main branch, the switch command (`git switch <branch>`) before `/clear` too —, and the agent offers
 to switch back; on the suspended branch the first step is `/as-synchronize-cycle`. Until then the marker stops every phase skill — the sync cannot
 be forgotten.
+
+### Inserting a cycle before the running one — `/as-add-cycle-before-current`
+
+A **non-bug**, urgent task can go before the running cycle: the new cycle **takes the number** of the running cycle (`cycle-34_priority_<name>`), the running one and every cycle not closed behind it **move back by one** (the 34 becomes 35), the running one is suspended. **What happens on which branch:** every cycle that moves is renumbered on its own branch (`cycle-renumber.py`, one call: `git mv` of the folder, the roadmap headings and references, on the running one the `suspended.md` with the `Priority cycle` field, a `cycle-<new>: renumber (…)` commit, `git branch -m`); the trace is the `specs/renumber-log.md` log, the same on every branch. The branch of the new cycle opens from the main branch, and takes the roadmap and the log from the running cycle's branch. **The synchronization** then works unchanged: after the cycle that caused the suspension — a bugfix or a priority cycle — is merged, `/as-synchronize-cycle` on the suspended branch brings in the main branch, and `roadmap-merge.py` merges the roadmap shifted by the log. The framework searches the old-numbered commits of a cycle by its folder (based on the log), so the same-numbered commits of the inserted cycle do not mix in. In detail: [Inserting a cycle before the running one](full-flow.md#priority-cycle).
 
 ## Synchronisation — `/as-synchronize-cycle`
 

@@ -24,14 +24,14 @@ from pathlib import Path
 from lang_keys import ui, doc  # noqa: E402
 
 
-def _delete_sonar_key(num):
-    """Effektív `local` módban a lezárt ciklus Sonar-kulcsa törlődik (best-effort)."""
+def _delete_sonar_key(name):
+    """Effektív `local` módban a lezárt ciklus Sonar-kulcsa törlődik (best-effort). A kulcs a
+    mappanévből (`sonar_common.cycle_token`): az előrevett ciklusé `cycle-NN-priority`."""
     try:
         sys.path.insert(0, str(Path(__file__).resolve().parent))
-        from sonar_common import delete_cycle_key
+        from sonar_common import cycle_token, delete_cycle_key
         if Path("conventions.md").is_file():
-            from cycle_ids import ident
-            delete_cycle_key("conventions.md", ident(num))
+            delete_cycle_key("conventions.md", cycle_token(name))
     except (ImportError, SystemExit, Exception) as exc:   # a lezárást nem akasztja meg
         print(ui("rcl_sonar_key_kept", exc=exc))
 
@@ -59,7 +59,7 @@ def main(argv):
         lines[i] = line.rstrip("\r\n") + " ✅" + nl
         roadmap.write_text("".join(lines), encoding="utf-8")
         print(ui("rcl_closed", v1=lines[i].strip()))
-        _delete_sonar_key(num)
+        _delete_sonar_key(Path(argv[1]).name)
         return 0
     print(ui("rcl_no_heading", num=num), file=sys.stderr)
     return 1

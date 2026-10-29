@@ -24,8 +24,10 @@
 - **Újra lezárt előző dokumentum** (csak a `03a`-nál és a `04`-nél): az előtted álló fázis a te lezárásod **után** újranyitotta és újra lezárta a saját dokumentumát — a `02` a `spec.md`-t (a `03a`-nak), a `03b` a `plan.md` teszt-felét (a `04`-nek). Így halad végig az újranyitás a láncon. Gitből olvasod: a két fázis-záró commit közül melyik az újabb (az első sor):
 
   ```bash
-  git log --oneline -E --grep='^cycle-NN: (<előző fázis tagje>|<a te fázisod tagje>)$'
+  python3 <platform-scripts-mappa>/cycle_ids.py --commit specs/cycle-NN-<cycle-name> '(<előző fázis tagje>|<a te fázisod tagje>)$' --subject
   ```
+
+  (A script a ciklus commitjait a mappája szerint keresi: egy átszámozott ciklus régi számú commitjait is.)
 
   Ha az első sor az előző fázisé (`02-spec`, illetve `03b-test-plan`), a dokumentumod régebbi alapon készült. No-VCS projektben kérdezd meg a felhasználót, változott-e az előző dokumentum a lezárásod óta.
 - **Visszaküldött tétel** (csak a `02`-nél, a `03a`-nál és a `03b`-nél): nyitott `[ ]` tétel a fázisod `*-input-from-next.md`-jében — a `02`-nek a `spec-input-from-next.md`, a `03a`-nak és a `03b`-nek a `plan-input-from-next.md` azon tétele, amelynek `célfázis` mezője a te fázisod. Egy későbbi tervezési fázis írta, mert a dokumentumodban hiányt talált (a visszaküldés szabálya, NX1–NX5).
@@ -41,4 +43,4 @@
 
 **RO4 — az újranyitás is a ciklus mappáján belül marad.** A tervezési fázis (`02`–`04`) újranyitáskor is csak a ciklus mappájában ír: a saját dokumentumába, a kérdés-fájljába, az átadó fájlokba és a bemenet státusz-mezőjébe. A hibajegy és a hibaleírás többi részéhez nem nyúlsz — azok bizonyítékok. A `<status:fv_closed>` státuszt nem te írod: a hibaleírást a következő zöld validálás zárja le.
 
-**RO5 — a jóváhagyott dokumentum újrafuttatása az `05` lezárása után: drift, nem újraírás (a `02`, `03a`, `03b`).** Ha a felhasználó egy már jóváhagyott `spec.md`-re vagy `plan.md`-re indít újra, nézd meg, hol tart a ciklus: van-e `cycle-NN: 05-analyze` commit (`git log --oneline --fixed-strings --grep='cycle-NN: 05-analyze'`), vagy futott-e már a `06` (van `cycle-NN: T…` vagy `cycle-NN: 06-implement` commit). Ha igen, a dokumentumot **nem írod át**: felajánlod, hogy a kért változásból drift legyen (a létrehozó ilyenkor a felhasználó kérése, a drift-szabályok szerint), és a jóváhagyás után a beépítést végigviszed. Ha a ciklus az `05` lezárása előtt tart, célzottan módosíthatsz — csak a kért változást, a dokumentumot nem írod újra elölről.
+**RO5 — a jóváhagyott dokumentum újrafuttatása az `05` lezárása után: drift, nem újraírás (a `02`, `03a`, `03b`).** Ha a felhasználó egy már jóváhagyott `spec.md`-re vagy `plan.md`-re indít újra, nézd meg, hol tart a ciklus: van-e `cycle-NN: 05-analyze` commit (`python3 <platform-scripts-mappa>/cycle_ids.py --commit specs/cycle-NN-<cycle-name> 05-analyze` egy hash-t ad), vagy futott-e már a `06` (van `cycle-NN: T…` vagy `cycle-NN: 06-implement` commit: `… --commit specs/cycle-NN-<cycle-name> '(T|06-implement)'`). Ha igen, a dokumentumot **nem írod át**: felajánlod, hogy a kért változásból drift legyen (a létrehozó ilyenkor a felhasználó kérése, a drift-szabályok szerint), és a jóváhagyás után a beépítést végigviszed. Ha a ciklus az `05` lezárása előtt tart, célzottan módosíthatsz — csak a kért változást, a dokumentumot nem írod újra elölről.

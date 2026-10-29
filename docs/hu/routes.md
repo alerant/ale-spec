@@ -6,17 +6,18 @@ A felhasználónak **két útja** van; a feladat súlya dönti el, melyik a megf
 
 1. **Teljes alespec flow (00–09 fázis)** — a nagyobb, összetettebb fejlesztésekhez. Külön `spec.md` → `plan.md` → `tasks.md` dokumentumok, kereszt-fázisos `analyze`, `validate`, `doc-sync` és `review` minőségi kapukkal és önjavító hurkokkal. Üres projektnél a `00-project-setup`, új ciklusnál a `01-add-cycles` skillel indul. Ezt írja le a README többi része.
 
-2. **Egyszerűsített (lightweight) flow** — kis, jól körülhatárolt feladatokhoz, amelyek 3-4 lépésben megoldhatók (pl. **konfiguráció összeállítása**, **egyszerűbb script megírása**, kisebb javítás). Egyetlen háromfázisú recept: `spec-plan.md` → `tasks.md` → implementáció, a `/as-quick-flow` skillben. Mindkét artefaktum **státusz-mezőt** hordoz, így a fázishatár commitolt tény (a `/as-cycle-status` is ebből olvas). Nincs külön plan/as-analyze/as-validate/as-doc-sync fázis; az opcionális ágenseket (`as-researcher`, `as-analyzer`, `as-reviewer`) csak akkor hívja, ha tényleg segítenek.
+2. **Egyszerűsített (lightweight) flow** — kis, jól körülhatárolt feladatokhoz, amelyek 3-4 lépésben megoldhatók (pl. **konfiguráció összeállítása**, **egyszerűbb script megírása**, kisebb javítás (egy hibánál előbb `/as-report-bug`)). Egyetlen háromfázisú recept: `spec-plan.md` → `tasks.md` → implementáció, a `/as-quick-flow` skillben. Mindkét artefaktum **státusz-mezőt** hordoz, így a fázishatár commitolt tény (a `/as-cycle-status` is ebből olvas). Nincs külön plan/as-analyze/as-validate/as-doc-sync fázis; az opcionális ágenseket (`as-researcher`, `as-analyzer`, `as-reviewer`) csak akkor hívja, ha tényleg segítenek.
 
 **Hogyan dönts?**
 
 | Jellemző | Egyszerűsített flow | Teljes alespec flow |
 |---|---|---|
-| Tipikus feladat | konfiguráció, egyszerű script, kisebb javítás | új funkció, több komponens, összetett logika |
+| Tipikus feladat | konfiguráció, egyszerű script, kisebb javítás (egy hibánál előbb `/as-report-bug`) | új funkció, több komponens, összetett logika |
 | Méret | 3-4 lépésben megoldható | önálló, vertikálisan vágható ciklus(ok) |
 | Dokumentumok | `spec-plan.md` + `tasks.md` (mindkettő státusz-mezővel) | `spec.md` + `plan.md` + `tasks.md` |
 | Minőségi kapuk | inline + opcionális ágensek | `analyze` / `validate` / `doc-sync` / `review` hurkok |
 | Belépő | `/as-quick-flow` | `/as-project-setup` / `/as-add-cycles` |
+| Egy sürgős feladat a futó ciklus elé | `/as-add-cycle-before-current` (quick-flow-val) | `/as-add-cycle-before-current` (teljes flow-val) — [egy ciklus elé szúrása](full-flow.md#priority-cycle) |
 
 A két út **átjárható**: ha az egyszerűsített flow közben kiderül, hogy a feladat túlnő rajta (nagyobb kódírás, több komponens, összetett tervezés), a skill megállítja a munkát és **átirányít a teljes folyamatra** (`01-add-cycles`). Fordítva is: a `01-add-cycles` és a `03a-write-code-plan` jelzi, ha a feladat túl egyszerű a teljes ciklushoz, és javasolja az egyszerűsített flow-t.
 
@@ -34,7 +35,7 @@ A két út **közös előszobája** a `/as-brainstorm` segédparancs — arra az
 - **Beszélget, nem monologizál:** egyszerre **egy** kérdés, minden javaslatnál **2–3 alternatíva trade-offokkal + explicit ajánlás** — köztük mindig a „nem csináljuk / mással oldjuk meg” a költségével —, kötelező illesztés a meglévő rendszerhez és a `conventions.md`-hez, és tilos az igenelés — a fel nem hozott kockázat az ágens hibája.
 - **Perzisztál:** a session anyaga a `.as-brainstorm/brainstorm-NN-<slug>.md` munkafájlba kerül, fix csontvázzal (*Cél · Feltárt tények forrással · Alternatívák · Döntések · Nyitott kérdések · Javasolt ciklus-vágás · Ellenérvek · Miből látszik a siker · Napló*). Minden érdemi kör után **bővül** — soha nem íródik újra. Így egy `/clear`, összeomlás vagy napokkal későbbi visszatérés után is folytatható: `/as-brainstorm folytassuk a 04-est`.
 
-**Kemény korlátok:** kódot nem ír, `git`-et nem futtat, és a `.as-brainstorm/` mappán kívül **egyetlen fájlt sem** módosít — egyetlen kivétellel: az első futáskor felajánlja a `.as-brainstorm/*` bejegyzés felvételét a `.gitignore`-ba (jóváhagyás után, egyszer). A végén **javasol**, de nem lép be a következő skillbe; egy nagyon apró, viselkedést nem érintő változásnál (pl. egy config map) az `/as-small-change`-et is ajánlhatja, a figyelmeztetéssel, hogy POC-hoz és gyors beavatkozáshoz való, éles kódhoz nem.
+**Kemény korlátok:** kódot nem ír, `git`-et nem futtat, és a `.as-brainstorm/` mappán kívül **egyetlen fájlt sem** módosít — egyetlen kivétellel: az első futáskor felajánlja a `.as-brainstorm/*` bejegyzés felvételét a `.gitignore`-ba (jóváhagyás után, egyszer). A végén **javasol**, de nem lép be a következő skillbe; ha a téma egy meglévő viselkedés hibája, a hibajavító utat (`/as-report-bug brainstorm: NN`), nem a quick-flow-t; egy nagyon apró, viselkedést nem érintő változásnál (pl. egy config map) az `/as-small-change`-et is ajánlhatja, a figyelmeztetéssel, hogy POC-hoz és gyors beavatkozáshoz való, éles kódhoz nem.
 
 **A híd a flow felé:** a nyers munkafájl **helyi és gitignore-olt** (nyers gondolkodás, nem leadandó) — ami megőrzésre érdemes, az a ciklus `cycle-design-input.md`-jébe desztillálódik, és *az* kerül commitba:
 
@@ -46,4 +47,4 @@ A két út **közös előszobája** a `/as-brainstorm` segédparancs — arra az
 /as-write-spec
 ```
 
-A `01-add-cycles` a *Javasolt ciklus-vágás* szekciót a roadmap-javaslat kiindulásának veszi, a *Nyitott kérdések* kipipálatlan tételeit pedig **kérdésként** teszi fel — amit a munkafájl megválaszol, azt nem kérdezi meg újra —, a *Miből látszik a siker* sikermérőit pedig a `cycle-design-input.md`-be viszi. **Egy brainstorm el is vethető:** ha a „nem csináljuk” alternatíva nyer, a munkafájl `Elvetve` státusszal zárul (az ok a Döntések és a Napló végén), a záró üzenet nem ajánl következő parancsot, és az `01` egy elvetett brainstormból nem készít ciklust — megáll, és megmondja, hogy a brainstorm elvetve zárult. **Egy híd, egy irány:** a `02-write-spec` nem a brainstormot olvassa, hanem a `cycle-design-input.md`-t.
+A `01-add-cycles` a *Javasolt ciklus-vágás* szekciót a roadmap-javaslat kiindulásának veszi, a *Nyitott kérdések* kipipálatlan tételeit pedig **kérdésként** teszi fel — amit a munkafájl megválaszol, azt nem kérdezi meg újra —, a *Miből látszik a siker* sikermérőit pedig a `cycle-design-input.md`-be viszi. **Egy brainstorm el is vethető:** ha a „nem csináljuk” alternatíva nyer, a munkafájl `Elvetve` státusszal zárul (az ok a Döntések és a Napló végén), a záró üzenet nem ajánl következő parancsot, és az `01` egy elvetett brainstormból nem készít ciklust — megáll, és megmondja, hogy a brainstorm elvetve zárult. **Egy híd, egy irány:** a `02-write-spec` nem a brainstormot olvassa, hanem a `cycle-design-input.md`-t. **Egy hiba másik hídon megy:** ha a brainstorm egy meglévő viselkedés hibáját tárta fel, az átadás a `/as-report-bug brainstorm: NN` — a hibajegy a munkafájlból töltődik, és a [hibajavító út](full-flow.md#bugfix-route) a futó ciklushoz igazítja a helyét (a futó ciklus része, vagy egy elé szúrt hibajavító ciklus).

@@ -17,7 +17,7 @@ Ez **nem fázis**, hanem segédparancs: **irányít és könyvel**, a fázisokat
 
 | Amit találsz | Ág |
 |---|---|
-| `suspended.md` a ciklus mappájában (az `as-report-bug` felfüggesztette a ciklust egy külön hibajavító ciklus miatt) | **A** |
+| `suspended.md` a ciklus mappájában (az `as-report-bug` egy külön hibajavító, vagy az `as-add-cycle-before-current` egy előrevett ciklus miatt felfüggesztette a ciklust) | **A** |
 | `bugfix-XX/bug-report.md` `<status:bugfix_recorded>` státusszal, és a ciklus már túl van az olvasó fázison | **B** |
 | jelölő nincs, de a fő branch előrébb jár: a ciklus ágának elágazása óta új commit került rá (lásd lent, *A fő branch előrébb jár-e*) | **C** |
 | `suspended.md` és hibajegy | előbb **A**, utána **B** |
@@ -26,7 +26,7 @@ Ez **nem fázis**, hanem segédparancs: **irányít és könyvel**, a fázisokat
 
 <!-- INCLUDE:lang/synchronize-cycle.md#nincs-teendo -->
 
-> **A `context-check` felfüggesztés-szabálya erre a skillre NEM vonatkozik** — a jelölőt épp ez a skill oldja fel.
+> **A `context-check` felfüggesztés-szabálya erre a skillre NEM vonatkozik** — a jelölőt épp ez a skill oldja fel. A formátum-jelölő és a kötött értékű mezők kapuja sem állítja meg: a fő ág frissített `conventions.md`-jét épp a behozás hozza át; ha utána is régi, a következő fázis belépője kéri a `/as-project-setup frissítés`-t — a ciklus ágán ne futtasd előtte.
 
 <!-- INCLUDE:shared/context-check.md -->
 
@@ -61,13 +61,13 @@ _Remote nélkül csak a második sor, `git fetch` nélkül; a `main` helyére a 
 
 ---
 
-## A ág — a hibajavító ciklus landolt, visszatérünk a felfüggesztett ciklusba
+## A ág — a felfüggesztést okozó ciklus landolt, visszatérünk a felfüggesztett ciklusba
 
-0. **Landolt-e valóban a hibajavító ciklus** — gépi ellenőrzés, a jelölő törlése előtt:
+0. **Landolt-e valóban a felfüggesztést okozó (hibajavító vagy előrevett) ciklus** — gépi ellenőrzés, a jelölő törlése előtt:
    ```bash
    python3 <platform-scripts-mappa>/main-ahead-check.py --suspension specs/cycle-NN-<cycle-name>
    ```
-   A script a `suspended.md`-ből kiolvassa a hibajavító ciklust, és a fő branch `specs/roadmap.md`-jében megnézi, lezárt-e (`✅` — a `09b` írja a beolvasztás előtt). `exit 0` → tovább; `exit 1` → **STOP**: a hibajavító ciklus még nincs a fő branch-en, a felfüggesztett ciklus nélküle folytatódna — mondd ki, és add meg a hibajavító ciklus következő parancsát (`/as-cycle-status`); `exit 3` → a script nem tudta eldönteni (nincs ciklusnév a jelölőben, nincs roadmap) — kérdezd meg a felhasználót, beolvadt-e már.
+   A script a `suspended.md`-ből kiolvassa a felfüggesztést okozó ciklust (a `<field:f_bugfix_cycle>` vagy a `<field:f_priority_cycle>` mezőből), és a fő branch `specs/roadmap.md`-jében megnézi, lezárt-e (`✅` — a `09b` írja a beolvasztás előtt). `exit 0` → tovább; `exit 1` → **STOP**: a hibajavító ciklus még nincs a fő branch-en, a felfüggesztett ciklus nélküle folytatódna — mondd ki, és add meg a hibajavító ciklus következő parancsát (`/as-cycle-status`); `exit 3` → a script nem tudta eldönteni (nincs ciklusnév a jelölőben, nincs roadmap) — kérdezd meg a felhasználót, beolvadt-e már.
 1. **A ciklus ága.** Ha nem a ciklus ágán állsz, válts rá: `git switch <a ciklus ága>` — a név a `conventions.md` `## <sec:cv_git_conventions>` szekciójának `<field:f_branch_naming>` mezője szerint (a hibajavító ciklus hibajegyének `<field:f_suspended_cycle>` mezője is megnevezi). Csak tiszta munkafa mellett válts; commitolatlan munkánál előbb kérdezz.
 2. **Mi változott a fő branch-en az elágazás óta** — a referenciapont a `main`, nem a bugfix-ág:
    ```bash

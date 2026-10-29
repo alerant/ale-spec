@@ -347,7 +347,7 @@ python3 <platform-scripts-mappa>/report-gate-check.py \
 
 In the block above, the value of `<PHASE-TAG>` in this phase is: **`07-validate`**. Step 2 (writing the status) here means arranging the status/marker according to the rule of the given closing branch (at a PASS `spec.md`/`plan.md`/`tasks.md` → `<status:done>` + the marker off + closing the failure descriptions; at a stop the failure description + the marker off — the status of the design documents does not change). You do **not** ask for a confirmation before the commit.
 
-> **The stopping rule (PC1):** if the loop closed (on any branch) but the phase-closing commit is missing (a VCS project, `git log -1 --oneline` does not show the `cycle-NN: 07-validate` commit), **STOP** — commit first, and only close the phase and give the next step / the stopping message afterwards.
+> **The stopping rule (PC1):** if the loop closed (on any branch) but the phase-closing commit is missing (a VCS project, `git log -1 --oneline` does not show the `cycle-NN: 07-validate` commit; the `renumber` commit does not close the phase), **STOP** — commit first, and only close the phase and give the next step / the stopping message afterwards.
 >
 > **The stopping rule (the VD9 guard) — BEFORE the commit, mandatory:** in `validation-report.md` every logged round has its own chapter. Check it deterministically:
 > ```bash

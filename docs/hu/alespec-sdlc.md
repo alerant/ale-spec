@@ -76,6 +76,7 @@ Bejön egy hibajavítás:
 | kiindulás | — | — | `0.32.0` |
 | a bugfix beelőz | `cycle-32.1_bugfix_login-500` | **PATCH** | `0.32.1` |
 | a 33-as merge-el | `cycle-33-<név>` | **MINOR** | `0.33.0` |
+| egy ciklus elé szúrva (a futó 34-es 35-ös lesz) | `cycle-34_priority_<név>` | **MINOR** | `0.34.0` |
 
 **Három dolog, ami ebből nem olvasható ki magától:**
 
@@ -89,7 +90,8 @@ Bejön egy hibajavítás:
    **`0.32.1`** verziót — a hasonlóság véletlen: a ciklusszám azt mondja meg, **hol áll a munkadarab
    a ciklusok sorában**, a verzió azt, **mit tartalmaz a kiadás**. A kettőt nem szabad összeolvasni.
    A `32.1` a futó (már elkezdett) 33-as **elé** szúrt hibajavító ciklus: a `.1` alsorszám jelzi,
-   hogy időben megelőzi a futót; a 33-as száma végleges, és a roadmap tervezett tételei sem
+   hogy időben megelőzi a futót; a 33-as száma végleges — az elkezdett szám végleges, kivéve, ha egy
+   előrevett ciklus elé kerül: akkor eggyel hátrébb tolódik —, és a roadmap tervezett tételei sem
    tolódnak. Futó ciklus nélkül a hibajavító ciklus a következő egész számot kapja
    (`cycle-34_bugfix_<név>`), és a tervezett tételek mögé tolódnak.
 
@@ -173,8 +175,9 @@ akkor kérdez, ha ugyanazt a szakaszt mindkét oldal érdemben átírta.
 
 Nem fázis: státuszt nem változtat, kódot nem ír, bármikor futtatható. Két dolgot csinál.
 
-**Gyűjt.** Hibaanyag, jegyszám, repró-lépések, az érintett kiadás (`found-in: 0.30.0`), és a
-**reprodukáló teszt** — ebből lesz a javítás `[RED]`-je. A hiányzó adatokra rákérdez. Ez azért
+**Gyűjt.** Hibaanyag, jegyszám, repró-lépések, az érintett kiadás (`found-in: 0.30.0`), egy brainstorm
+munkafájlja (`/as-report-bug brainstorm: NN`: a feltárt tények, a gyanús kódút és a repró terve kész
+bemenet, a hibajegybe a tartalma kerül), és a **reprodukáló teszt** — ebből lesz a javítás `[RED]`-je. A hiányzó adatokra rákérdez. Ez azért
 kell, mert a hibaanyag egyébként a beszélgetésben marad, és egy `/clear` megeszi.
 
 > A `found-in` **eredet**, nem branch-alap: roll-forward mellett a javítás nem a `0.30.0`-ból megy
@@ -182,7 +185,7 @@ kell, mert a hibaanyag egyébként a beszélgetésben marad, és egy `/clear` me
 
 **Ítél.** A repró után és az irányítás előtt egy kutató subagent (`as-researcher`) megkeresi a gyanús kódutat, és azt, hogy a spec, a doksi, egy teszt vagy egy korábbi hibajegy leírja-e a tapasztalt viselkedést. Ebből a skill ítéletet mond — `valódi hiba`, `elvárt viselkedés` vagy `duplikátum` —, súlyossággal (`blokkoló` · `magas` · `közepes` · `alacsony`); az ítélet ajánlás, a felhasználó felülbírálhatja. **„Nem hiba” ítéletnél** nincs irányítás és nincs felfüggesztés: futó ciklusban a hibajegy `Lezárva — nem hiba` státusszal commitolódik a `bugfix-XX/` mappába (a fázisok nem olvassák be), futó ciklus nélkül csak az indokolt válasz készül.
 
-**Megkeresi a futó ciklust — minden ágon.** A skill a mostani ágtól függetlenül megkeresi a nyitott ciklusokat (`cycle-open.py --list-open`: a fő ágba be nem olvasztott ciklus-ágak, helyiek és távoliak; az elvetett ciklus ága — a roadmap `## Törölt ciklusok` szakaszában — nem számít) — egy aktív ciklusnál tiszta munkafával átvált az ágára, többnél megkérdezi, melyik a futó. **A felfüggesztett ciklus a számozásban futónak számít:** ha csak felfüggesztett nyitott ciklus áll, az új hibajavító ciklus elé kerül, kérdés nélkül (felfüggesztett ciklusba nem ír). **Futó ciklus** csak akkor nincs, ha egy nyitott ciklus sincs, egyik ágon sem.
+**Megkeresi a futó ciklust — minden ágon.** A skill a mostani ágtól függetlenül megkeresi a nyitott ciklusokat (`cycle-open.py --list-open`: a fő ágba be nem olvasztott ciklus-ágak, helyiek és távoliak; az elvetett ciklus ága — a roadmap `## Törölt ciklusok` szakaszában — nem számít) — egy aktív ciklusnál tiszta munkafával átvált az ágára, többnél megkérdezi, melyik a futó. **A felfüggesztett ciklus a számozásban futónak számít:** ha csak felfüggesztett nyitott ciklus áll, az új hibajavító ciklus elé kerül, kérdés nélkül (felfüggesztett ciklusba nem ír). **A hibajavítás helye ciklusonként egyszer dől el, az első hibánál:** ha a ciklus egyszer külön hibajavító ciklust kapott, a szinkron után sem kerül a mappájába hiba — az újabb hiba is elé szúrt hibajavító ciklust kap, kérdés nélkül (a `--list-open` jelzi: egyszer már felfüggesztve). **Futó ciklus** csak akkor nincs, ha egy nyitott ciklus sincs, egyik ágon sem.
 
 **Irányít.** Valódi hibánál két szempont alapján ajánl: a futó ciklus fázisa, és hogy a hiba a futó ciklusé-e (az érintett ciklus a futó, vagy a gyanús kódút a futó ciklus tervezett változásai közé esik). Egy korábbi, kiadott ciklus hibájánál az ajánlás a tervezés alatt is a külön hibajavító ciklus — a futóban a javítás a funkcióval együtt, `PATCH`-lépés nélkül menne ki. A kérdésben a súlyosság is látszik, ebből dönthető el, megéri-e felfüggeszteni a futó ciklust; bármelyik választható — két kivétellel, ahol a kérdés el sem hangzik: **ha a futó ciklus maga is hibajavító ciklus**, az új hiba annak része (futó hibajavító ciklust másik nem előzhet meg), **ha a futó ciklus felfüggesztett**, az új hibajavító ciklus elé kerül. A külön ciklusnál a flow-ra is ajánl: `quick-flow` a kicsi, egy komponensre szorítkozó javításra, teljes flow, ha több komponenst érint, vagy a spec szerinti viselkedést változtatja:
 
@@ -215,13 +218,17 @@ A `/as-report-bug` kezeli a git-et: mindent commitol a futó ciklus ágára, a m
 cycle-32.1_bugfix_login-500
 ```
 
-A számot a `/as-report-bug` a `cycle-open.py`-jal kéri (`--bugfix --before 33`): a futó 33-as előtti, legnagyobb elkezdett egész szám (`32`) a következő szabad alsorszámmal — `32.1`, utána `32.2`; a futó `01` előtt `00.1`. **A szám a helyet hordozza:** a `.1` jelzi, hogy a hibajavító ciklus időben megelőzi a futót, a roadmapban a futó ciklus elé kerül (`## Cycle 32.1 — <cím> (bugfix)`), és a tervezett tételek **nem tolódnak**. A név a `bugfix` szót hordozza, a javított ciklus számát nem: a hiba több ciklusból is eredhet — hogy melyikből, azt a hibajegy `Érintett ciklus` mezője mondja. **Futó ciklus nélkül** (egy nyitott ciklus sincs, egyik ágon sem) a hibajavító ciklus a következő egész számot kapja — `cycle-34_bugfix_login-500` —, és a roadmap tervezett tételei mögé tolódnak (a `cycle-open.py` végzi, a záró üzenet kimondja). Futó hibajavító ciklust másik hibajavító ciklus nem előzhet meg: a `cycle-open.py --before` erre megáll.
+A számot a `/as-report-bug` a `cycle-open.py`-jal kéri (`--bugfix --before 33`): a futó 33-as előtti, legnagyobb elkezdett egész szám (`32`) a következő szabad alsorszámmal — `32.1`, utána `32.2`; a futó `01` előtt `00.1`. **A szám a helyet hordozza:** a `.1` jelzi, hogy a hibajavító ciklus időben megelőzi a futót, a roadmapban a futó ciklus elé kerül (`## Cycle 32.1 — <cím> (bugfix)`), és a tervezett tételek **nem tolódnak**. A név a `bugfix` szót hordozza, a javított ciklus számát nem: a hiba több ciklusból is eredhet — hogy melyikből, azt a hibajegy `Érintett ciklus` mezője mondja. **Futó ciklus nélkül** (egy nyitott ciklus sincs, egyik ágon sem) a hibajavító ciklus a következő egész számot kapja — `cycle-34_bugfix_login-500` —, és a roadmap tervezett tételei mögé tolódnak (a `cycle-open.py` végzi, a záró üzenet kimondja). Futó hibajavító ciklust másik hibajavító ciklus nem előzhet meg: a `cycle-open.py --before` erre megáll. A fő ágra váltás után a felfüggesztett ciklus gitignore-olt futási termékei (riportok, coverage, a `05` szeletei) a lemezen maradnának, és a ciklus mappája az új ágon is ott állna; a `cycle-open.py` az új ág nyitása előtt eltakarítja őket (a követett tartalom a felfüggesztett ág commitjaiban megvan), más nem követett vagy gitignore-olt fájlnál pedig megáll, és semmit nem töröl.
 
 Quick-flow-val a név `cycle-32.1_bugfix_quick-flow_login-500` — előbb a `bugfix`, utána a flow-tag; hogy teljes ciklus vagy quick-flow lesz, a hiba súlyától függő döntés. A régi nevű hibajavító ciklusok (`cycle-34_bugfix-for-32_…`, `cycle-34_quick-flow_bugfix-for-32_…`) maradnak, ahogy vannak: a keret a számukat olvassa, és ugyanúgy hibajavító ciklusnak ismeri. A hibajavító ciklus normál módon fut végig, a merge-kor `PATCH`-et léptet, és a
 ciklusvég záró üzenete a scriptből adja a visszatérést: figyelmeztet a felfüggesztett ciklusra (az ága, a fázis, ahol
-megállt), a szinkron parancsát és a várható folytatást adja, és az ágens felajánlja a visszaváltást; a
+megállt), a szinkron parancsát és a várható folytatást adja — a fő ágon állva a `/clear` előtt a váltás parancsát (`git switch <ág>`) is —, és az ágens felajánlja a visszaváltást; a
 felfüggesztett ágon az első lépés a `/as-synchronize-cycle`. A jelölő addig minden fázis-skillt megállít — a szinkron nem
 felejthető el.
+
+### Egy ciklus elé szúrása — `/as-add-cycle-before-current`
+
+Egy **nem hiba jellegű**, sürgős feladat a futó ciklus elé kerülhet: az új ciklus a futó ciklus **számát veszi át** (`cycle-34_priority_<név>`), a futó és minden mögötte álló, nem lezárt ciklus **eggyel hátrébb tolódik** (a 34-esből 35-ös lesz), a futó felfüggesztődik. **Melyik ágon mi történik:** minden eltolódó ciklus a saját ágán számozódik át (`cycle-renumber.py`, egy hívás: `git mv` a mappára, a roadmap címsorai és hivatkozásai, a futónál a `suspended.md` az `Előrevett ciklus` mezővel, egy `cycle-<új>: renumber (…)` commit, `git branch -m`); a nyoma a minden ágon azonos `specs/renumber-log.md` napló. Az új ciklus ága a fő ágról nyílik, a roadmapot és a naplót a futó ciklus ágáról veszi át. **A szinkron** ezután változatlanul működik: a felfüggesztést okozó ciklus — hibajavító vagy előrevett — beolvadása után a felfüggesztett ágon a `/as-synchronize-cycle` behozza a fő ágat, a roadmapot pedig a `roadmap-merge.py` a napló szerint eltolva fésüli össze. A ciklus régi számú commitjait a keret a mappája szerint keresi (a napló alapján), így az elé szúrt ciklus azonos számú commitjai nem keverednek bele. Részletesen: [Egy ciklus elé szúrása](full-flow.md#priority-cycle).
 
 ## Szinkronizálás — `/as-synchronize-cycle`
 

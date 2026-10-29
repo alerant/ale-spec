@@ -28,6 +28,7 @@ This is **not a phase** but a helper command: the developer working in the proje
 | a setting in `conventions.md` | `conventions.md` | `/as-project-setup <section> <the request in one sentence>` |
 | the validation, the gates, the fix loop | `quality-gates.md`, `self-healing-loops.md` | `/as-validate` |
 | a defect in the project | `full-flow.md` (the two routes of bug fixing) | `/as-report-bug` |
+| an urgent task before the running cycle | `full-flow.md` (inserting a cycle before the running one) | `/as-add-cycle-before-current` |
 | the framework got stuck or behaved wrongly | `troubleshooting.md` | `/as-report-alespec-issue` |
 | the meaning of a stop or an error message | `troubleshooting.md` (symptom table, glossary) | the action of the symptom's row |
 | the cycle end, PR, merge, deploy | `full-flow.md`, `centralized-ci.md` | `/as-merge-deploy-test` · `/as-create-pr` → `/as-merge` |

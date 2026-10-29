@@ -276,6 +276,26 @@ def _rel(path, repo):
     return Path(os.path.relpath(Path(path).resolve(), Path(repo).resolve())).as_posix()
 
 
+def _show_at(base, path, repo):
+    """A fájl az alapban — átszámozás után a ciklus régi mappájában is (`specs/renumber-log.md`):
+    a `git mv` előtti alapban a mai út még nem létezik."""
+    rel = _rel(path, repo)
+    old = git(["show", f"{base}:{rel}"], cwd=repo)
+    if old is not None:
+        return old
+    from cycle_ids import commit_idents
+    parts = rel.split("/")
+    for i, part in enumerate(parts):
+        names = commit_idents(repo, part)
+        if len(names) > 1:
+            for name in names[1:]:
+                old = git(["show", f"{base}:{'/'.join(parts[:i] + [name] + parts[i + 1:])}"], cwd=repo)
+                if old is not None:
+                    return old
+            break
+    return None
+
+
 def structural_changes(cycle, repo, base):
     """(nem megnevezett tartalmi változások, megnevezett (drift) változások, quick-flow
     gyengítés, quick-flow változás-jelzés) — [(fájl, azonosító, leírás)]."""
@@ -287,7 +307,7 @@ def structural_changes(cycle, repo, base):
         path = cycle / name
         if not path.is_file():
             continue
-        old = git(["show", f"{base}:{_rel(path, repo)}"], cwd=repo)
+        old = _show_at(base, path, repo)
         if old is None:
             continue
         new = path.read_text(encoding="utf-8")
@@ -297,7 +317,7 @@ def structural_changes(cycle, repo, base):
             (named if hit else content).append((name, ident, what))
     qf = cycle / "spec-plan.md"
     if qf.is_file():
-        old = git(["show", f"{base}:{_rel(qf, repo)}"], cwd=repo)
+        old = _show_at(base, qf, repo)
         if old is not None:
             before, after = _validation_categories(old), _validation_categories(qf.read_text(encoding="utf-8"))
             if before and after is not None and before - after:

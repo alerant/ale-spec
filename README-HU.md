@@ -28,10 +28,11 @@
 | Ha ezt akarod… | Ezzel indulj | Leírás |
 |---|---|---|
 | új funkciót, nagyobb fejlesztést, több komponenst | `/as-add-cycles` — teljes ciklus (új projektnél előbb `/as-project-setup`) | [Teljes folyamat](docs/hu/full-flow.md) |
-| egy kis, körülhatárolt feladatot (konfiguráció, egyszerű script, kisebb javítás) | `/as-quick-flow input: <a feladat egy mondatban>` | [Egyszerűsített flow](docs/hu/lightweight-flow.md) |
+| egy kis, körülhatárolt feladatot (konfiguráció, egyszerű script, kisebb javítás (egy hibánál előbb `/as-report-bug`)) | `/as-quick-flow input: <a feladat egy mondatban>` | [Egyszerűsített flow](docs/hu/lightweight-flow.md) |
 | egy nagyon apró, viselkedést nem érintő változást (POC, gyors beavatkozás — éles kódhoz a quick-flow) | `/as-small-change <a változás egy mondatban>` | [Az apró út](docs/hu/routes.md) |
 | még nem tudod, mit és hogyan | `/as-brainstorm <a téma>` | [Ötletelés](docs/hu/routes.md) |
 | egy hibát bejelenteni | `/as-report-bug <a hiba leírása>` | [A hibajavítás útja](docs/hu/full-flow.md#bugfix-route) |
+| egy sürgős feladatot a futó ciklus elé | `/as-add-cycle-before-current <a feladat leírása>` | [Egy ciklus elé szúrása](docs/hu/full-flow.md#priority-cycle) |
 | egy meglévő kódbázisba bevezetni a keretet | `/as-project-setup`, majd egy kicsi, határolt első ciklus | [Meglévő kódbázis](docs/hu/existing-project.md) |
 
 ## Előfeltételek
@@ -74,6 +75,7 @@ A telepítés után a platform chat felületén a `/` karakter leütésével ér
 | `/as-quick-flow` | Az egyszerűsített flow kis feladatokhoz (spec-terv → feladatlista → implementáció → validálás). |
 | `/as-small-change` | Az apró út: nagyon apró, viselkedést nem érintő változás, cikluson kívül, egy jóváhagyással. |
 | `/as-report-bug` | Egy soron kívül érkező hiba rögzítése, ítélete és irányítása. |
+| `/as-add-cycle-before-current` | Egy sürgős, nem hiba jellegű ciklus a futó elé — a futó és a mögötte állók eggyel hátrébb tolódnak. |
 | `/as-cycle-status` | Hol tartanak a ciklusok. |
 
 Kérdésed van a keret működéséről? `/as-help <kérdés>` — a projektbe telepített dokumentációból válaszol (`.alespec-docs/`, az induló fájl a `00-KEZDD-ITT.md`), a pontos következő paranccsal.
@@ -269,7 +271,7 @@ A feladat súlya dönti el, melyik út illik hozzá. A **teljes flow** (00–09)
 
 | Jellemző | Egyszerűsített flow | Teljes alespec flow |
 |---|---|---|
-| Tipikus feladat | konfiguráció, egyszerű script, kisebb javítás | új funkció, több komponens, összetett logika |
+| Tipikus feladat | konfiguráció, egyszerű script, kisebb javítás (egy hibánál előbb `/as-report-bug`) | új funkció, több komponens, összetett logika |
 | Méret | 3-4 lépésben megoldható | önálló, vertikálisan vágható ciklus(ok) |
 | Dokumentumok | `spec-plan.md` + `tasks.md` (mindkettő státusz-mezővel) | `spec.md` + `plan.md` + `tasks.md` |
 | Minőségi kapuk | inline + opcionális ágensek | `analyze` / `validate` / `doc-sync` / `review` hurkok |

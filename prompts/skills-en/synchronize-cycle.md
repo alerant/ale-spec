@@ -17,7 +17,7 @@ This is **not a phase** but a helper command: it **routes and keeps the books**,
 
 | What you find | Branch |
 |---|---|
-| `suspended.md` in the folder of the cycle (`as-report-bug` suspended the cycle because of a separate bugfix cycle) | **A** |
+| `suspended.md` in the folder of the cycle (`as-report-bug` suspended the cycle because of a separate bugfix cycle, or `as-add-cycle-before-current` because of a priority cycle) | **A** |
 | `bugfix-XX/bug-report.md` with the `<status:bugfix_recorded>` status, and the cycle is already past the reading phase | **B** |
 | no marker, but the main branch is ahead: new commits landed on it since the cycle branch was branched off (see below, *Whether the main branch is ahead*) | **C** |
 | `suspended.md` and a bug report | first **A**, then **B** |
@@ -26,7 +26,7 @@ This is **not a phase** but a helper command: it **routes and keeps the books**,
 
 <!-- INCLUDE:lang/synchronize-cycle.md#nincs-teendo -->
 
-> **The suspension rule of `context-check` does NOT apply to this skill** — it is exactly this skill that resolves the marker.
+> **The suspension rule of `context-check` does NOT apply to this skill** — it is exactly this skill that resolves the marker. The gate of the format marker and of the bound-value fields does not stop it either: the updated `conventions.md` of the main branch is brought over exactly by the merge-in; if it is still old afterwards, the entry of the next phase asks for `/as-project-setup update` — do not run that on the cycle's branch before it.
 
 <!-- INCLUDE:shared/context-check.md -->
 
@@ -61,13 +61,13 @@ _Without a remote only the second line, without `git fetch`; `main` is replaced 
 
 ---
 
-## Branch A — the bugfix cycle has landed, we return to the suspended cycle
+## Branch A — the cycle that caused the suspension has landed, we return to the suspended cycle
 
-0. **Has the bugfix cycle really landed** — a machine check, before deleting the marker:
+0. **Has the cycle that caused the suspension (a bugfix or a priority cycle) really landed** — a machine check, before deleting the marker:
    ```bash
    python3 <platform-scripts-mappa>/main-ahead-check.py --suspension specs/cycle-NN-<cycle-name>
    ```
-   The script reads the bugfix cycle from `suspended.md`, and checks in the `specs/roadmap.md` of the main branch whether it is closed (`✅` — `09b` writes it before the merge). `exit 0` → go on; `exit 1` → **STOP**: the bugfix cycle is not on the main branch yet, the suspended cycle would continue without it — say so, and give the next command of the bugfix cycle (`/as-cycle-status`); `exit 3` → the script could not decide (no cycle name in the marker, no roadmap) — ask the user whether it has been merged.
+   The script reads the cycle that caused the suspension from `suspended.md` (from the `<field:f_bugfix_cycle>` or the `<field:f_priority_cycle>` field), and checks in the `specs/roadmap.md` of the main branch whether it is closed (`✅` — `09b` writes it before the merge). `exit 0` → go on; `exit 1` → **STOP**: the bugfix cycle is not on the main branch yet, the suspended cycle would continue without it — say so, and give the next command of the bugfix cycle (`/as-cycle-status`); `exit 3` → the script could not decide (no cycle name in the marker, no roadmap) — ask the user whether it has been merged.
 1. **The cycle branch.** If you are not on the branch of the cycle, switch to it: `git switch <the cycle branch>` — the name follows the `<field:f_branch_naming>` field of the `## <sec:cv_git_conventions>` section of `conventions.md` (the `<field:f_suspended_cycle>` field of the bugfix cycle's bug report names it too). Switch only with a clean working tree; with uncommitted work ask first.
 2. **What changed on the main branch since the branching point** — the reference point is `main`, not the bugfix branch:
    ```bash

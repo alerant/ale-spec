@@ -23,7 +23,9 @@ Amit ellenőriz:
   MG6  az 1. szekció minden komponens-sorában van indító parancs
   MG7  a 3. szekció lefedi a plan gépi futtatási táblájának parancsait;
        as-built módban a felsorolt eredmény-útvonalak léteznek a lemezen
-  MG8  útvonal-formátum (RP1): nincs abszolút / gép-specifikus / `file://` alak
+  MG8  útvonal-formátum (RP1): a repón belüli fájlra nincs abszolút és `file://`
+       alak, és nincs repóból kifelé mutató `../` (a projekten kívüli fájl útvonala
+       abszolút)
   MG9  ahol `curl` van a lépés-táblában, ott ```http blokk is van (és fordítva)
   MG10 a `TG-NN` azonosítók egyediek és hézagmentesek, és a lefedettségi tábla
        `DoD-NN → TG-NN` párjai megegyeznek a csoport-fejlécekkel
@@ -37,6 +39,7 @@ A script NYELVFÜGGETLEN: minden szekciónév, mezőnév és státusz-érték a
 `lang-keys.json`-ból jön.
 """
 import argparse
+import os
 import re
 import sys
 from pathlib import Path
@@ -72,15 +75,67 @@ KO1_PLACEHOLDER_RE = re.compile(
 # forrás: analyze-gate-check.py FENCE_RE (907. sor)
 FENCE_RE = re.compile(r"^\s*```([A-Za-z0-9_+-]*)\s*$")
 
-# forrás: analyze-gate-check.py FILE_URI_RE … R1_MAX_PER_DOC (1032-1038. sor)
+# forrás: analyze-gate-check.py FILE_URI_RE … R1_MAX_PER_DOC, outside_target, outward_paths,
+#         repo_root_variants (az `R1` blokk)
 FILE_URI_RE = re.compile(r"file:///?[^\s`\)\]]+")
-MACHINE_PATH_RE = re.compile(
-    r"(?<![\w.])(?:/home/[\w.-]+|/Users/[\w.-]+|/mnt/[a-z]/[\w.-]+|[A-Za-z]:[\\/]{1,2}Users[\\/])[^\s`\)\]\|]*"
-)
 PLACEHOLDER_PATH_RE = re.compile(r"(?<![\w.])(?:/path/to/|<projekt>/|<project>/|/абс)[^\s`\)\]\|]*")
 MD_ABS_LINK_RE = re.compile(r"\]\((/[^)\s]*|file://[^)\s]*|[A-Za-z]:[\\/][^)\s]*)\)")
 ABS_REPO_PATH_RE = re.compile(r"(?<![\w.:/])/((?:[\w.-]+/)+[\w.-]+\.[A-Za-z0-9]{1,5})(?![\w/])")
+REL_UP_RE = re.compile(r"(?<![\w./-])((?:\.\./)+[^\s`'\")\]|,;]*)")
+INLINE_CODE_RE = re.compile(r"`([^`\n]+)`")
+MD_REL_UP_LINK_RE = re.compile(r"\]\((\.\./[^)\s#]*)")
+COMMAND_FENCES = {"", "bash", "sh", "shell", "console", "zsh", "powershell", "ps1", "pwsh", "cmd", "bat"}
 R1_MAX_PER_DOC = 10
+
+
+def repo_root_variants(repo_root):
+    """A repó gyökerének abszolút alakjai (posix + Windows backslash)."""
+    try:
+        absolute = repo_root.resolve()
+    except OSError:
+        return []
+    text = str(absolute)
+    if text in (".", "/", ""):
+        return []
+    variants = {text, text.replace("\\", "/")}
+    if "/" in text:
+        variants.add(text.replace("/", "\\"))
+    return [v for v in variants if len(v) > 1]
+
+
+def outside_target(repo_abs, base_abs, rel):
+    """A `base_abs`-ból feloldott `rel` abszolút alakja, ha a repón kívül esik; különben None."""
+    target = os.path.normpath(os.path.join(base_abs, rel.split(":", 1)[0]))
+    try:
+        inside = os.path.commonpath([repo_abs, target]) == repo_abs
+    except ValueError:
+        inside = False
+    return None if inside else target
+
+
+def outward_paths(line, in_fence, fence_lang, repo_abs, doc_dir):
+    """A sor repóból kifelé mutató relatív útvonalai: [(érték, a feloldott abszolút alak)]."""
+    hits = []
+    if in_fence:
+        spans = [line] if fence_lang in COMMAND_FENCES else []
+    else:
+        spans = INLINE_CODE_RE.findall(line)
+    for span in spans:
+        for m in REL_UP_RE.finditer(span):
+            rel = m.group(1)
+            target = outside_target(repo_abs, repo_abs, rel)
+            if target is None:
+                continue
+            local = os.path.normpath(os.path.join(doc_dir, rel.split(":", 1)[0]))
+            if outside_target(repo_abs, doc_dir, rel) is None and os.path.exists(local):
+                continue
+            hits.append((rel, target))
+    if not in_fence:
+        for m in MD_REL_UP_LINK_RE.finditer(line):
+            target = outside_target(repo_abs, doc_dir, m.group(1))
+            if target is not None:
+                hits.append((m.group(1), target))
+    return hits
 
 # forrás: analyze-gate-check.py DOD_RE / DOD_BULLET_RE (123-124. sor)
 DOD_RE = re.compile(r"DoD-(\d+[a-z]?)")
@@ -509,26 +564,37 @@ def check_automated_tests(lines, plan_text, mode, cycle_path, f):
 
 # ── MG8 ───────────────────────────────────────────────────────────────────────
 def check_path_format(docs, repo_root, f):
-    """MG8 = R1 (RP1) — abszolút / gép-specifikus / `file://` útvonal.
+    """MG8 = R1 (RP1) — a dokumentum útvonalai.
 
-    forrás: analyze-gate-check.py check_path_format (1042. sor) — SZÓ SZERINT.
-    A `file://`, a gép-specifikus és a placeholder alak mindenhol hiba
-    (kódblokkban is); a „gyökér-abszolút repó-útvonal" alakot viszont csak
-    kódblokkon KÍVÜL jelezzük, mert egy parancsban a konténer-belső
+    forrás: analyze-gate-check.py check_path_format (az `R1` blokk) — SZÓ SZERINT.
+    A `docs` elemei: (név, szöveg, fázis, a dokumentum útja). A repó gyökerének
+    abszolút alakja, a `file://` és a placeholder alak mindenhol hiba (kódblokkban
+    is); a repó gyökerén kívüli abszolút útvonal nem (a projekten kívüli fájlé épp
+    az); a repóból kifelé mutató `../` hiba; a „gyökér-abszolút repó-útvonal"
+    alakot csak kódblokkon KÍVÜL jelezzük, mert egy parancsban a konténer-belső
     `/opt/app/...` útvonal jogos lehet."""
-    for doc, text, phase in docs:
-        hits, in_fence = 0, False
+    roots = repo_root_variants(repo_root)
+    repo_abs = str(repo_root.resolve())
+    for doc, text, phase, *doc_path in docs:
+        doc_dir = str(Path(doc_path[0]).resolve().parent) if doc_path else repo_abs
+        hits, in_fence, fence_lang = 0, False, ""
         for lineno, line in enumerate(text.splitlines(), start=1):
-            if FENCE_RE.match(line):
+            fm = FENCE_RE.match(line)
+            if fm:
                 in_fence = not in_fence
+                fence_lang = fm.group(1).lower() if in_fence else ""
                 continue
             found = []
+            for root in roots:
+                if root in line:
+                    found.append((root[:70], ui("mtg_c105")))
+                    break
             for m in FILE_URI_RE.finditer(line):
                 found.append((m.group(0)[:70], ui("mtg_c098")))
-            for m in MACHINE_PATH_RE.finditer(line):
-                found.append((m.group(0)[:70], ui("mtg_c099")))
             for m in PLACEHOLDER_PATH_RE.finditer(line):
                 found.append((m.group(0)[:70], ui("mtg_c100")))
+            for rel, target in outward_paths(line, in_fence, fence_lang, repo_abs, doc_dir):
+                found.append((rel[:70], ui("mtg_c104", abs=target)))
             if not in_fence:
                 for m in MD_ABS_LINK_RE.finditer(line):
                     found.append((m.group(1)[:70], ui("mtg_c102")))
@@ -634,7 +700,7 @@ def main():
         print(ui("mtg_no_plan"))
 
     before = len(f.items)
-    check_path_format([("manual-test-plan.md", text, "—")], Path(args.repo_root), f)
+    check_path_format([("manual-test-plan.md", text, "—", doc_path)], Path(args.repo_root), f)
     print(ui("mtg_mg8", v1='✓' if len(f.items) == before else '✗', v2=len(f.items) - before))
 
     before = len(f.items)

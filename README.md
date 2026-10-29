@@ -28,10 +28,11 @@
 | If you want… | Start with | Description |
 |---|---|---|
 | a new feature, a bigger development, several components | `/as-add-cycles` — a full cycle (in a new project first `/as-project-setup`) | [Full flow](docs/en/full-flow.md) |
-| a small, bounded task (configuration, a simple script, a minor fix) | `/as-quick-flow input: <the task in one sentence>` | [Simplified flow](docs/en/lightweight-flow.md) |
+| a small, bounded task (configuration, a simple script, a minor fix (for a bug, `/as-report-bug` first)) | `/as-quick-flow input: <the task in one sentence>` | [Simplified flow](docs/en/lightweight-flow.md) |
 | a very small change that leaves behavior untouched (a POC, a quick intervention — for production code quick-flow) | `/as-small-change <the change in one sentence>` | [The small-change path](docs/en/routes.md) |
 | you do not know yet what and how | `/as-brainstorm <the topic>` | [Ideation](docs/en/routes.md) |
 | to report a bug | `/as-report-bug <the description of the bug>` | [The bugfix route](docs/en/full-flow.md#bugfix-route) |
+| to put an urgent task before the running cycle | `/as-add-cycle-before-current <the description of the task>` | [Inserting a cycle before the running one](docs/en/full-flow.md#priority-cycle) |
 | to introduce the framework into an existing codebase | `/as-project-setup`, then a small, bounded first cycle | [Existing codebase](docs/en/existing-project.md) |
 
 ## Prerequisites
@@ -74,6 +75,7 @@ After installation, you can reach the skills in the platform's chat interface by
 | `/as-quick-flow` | The simplified flow for small tasks (spec-plan → task list → implementation → validation). |
 | `/as-small-change` | The small-change path: a very small change that leaves behavior untouched, outside a cycle, with one approval. |
 | `/as-report-bug` | Recording, judging and routing a bug that arrives out of turn. |
+| `/as-add-cycle-before-current` | An urgent, non-bug cycle before the running one — the running cycle and the ones behind it move back by one. |
 | `/as-cycle-status` | Where the cycles stand. |
 
 A question about how the framework works? `/as-help <question>` — it answers from the documentation installed into the project (`.alespec-docs/`, the start file is `00-START-HERE.md`), with the exact next command.
@@ -269,7 +271,7 @@ The weight of the task decides which route fits it. The **full flow** (00–09) 
 
 | Characteristic | Simplified flow | Full alespec flow |
 |---|---|---|
-| Typical task | configuration, simple script, minor fix | new feature, several components, complex logic |
+| Typical task | configuration, simple script, minor fix (for a bug, `/as-report-bug` first) | new feature, several components, complex logic |
 | Size | solvable in 3-4 steps | self-contained, vertically sliceable cycle(s) |
 | Documents | `spec-plan.md` + `tasks.md` (both with a status field) | `spec.md` + `plan.md` + `tasks.md` |
 | Quality gates | inline + optional agents | `analyze` / `validate` / `doc-sync` / `review` loops |

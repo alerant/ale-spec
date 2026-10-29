@@ -96,6 +96,8 @@ Fázistábla (`cycle-NN: <tag>`, ha nincs `--message`):
   report-bug-fix     report-bug XX        csak a bugfix-XX/ (`--bugfix XX`, vagy az egyetlen
                                           változott bugfix-mappa)
   report-bug-new     report-bug           az új mappa + specs/roadmap.md
+  add-cycle-before-current  add-cycle-before-current  az előrevett ciklus mappája + specs/roadmap.md
+                                          + specs/renumber-log.md (a `cycle-renumber.py` után)
   small-change       --message            ciklusmappa nélkül (`--cycle` nem kell): a munkafa
                                           minden változása (a `test-runs/` nélkül), a
                                           `version-bump.py --small-change` CHANGED sorai is;
@@ -155,6 +157,8 @@ PHASES = {
     "report-bug-suspend": ("suspended (report-bug)", False, "suspended", None, None),
     "report-bug-fix": ("report-bug {bugfix}", False, "bugfix", "report-bug", None),
     "report-bug-new": ("report-bug", False, "cycle+roadmap", "report-bug", None),
+    "add-cycle-before-current": ("add-cycle-before-current", False, "cycle+roadmap+log",
+                                 "add-cycle-before-current", None),
     "small-change": (None, False, "small-change", "small-change", None),
     "abandon": (None, False, "roadmap", None, None),
 }
@@ -335,6 +339,9 @@ def stage_list(args, rule, cycle, root):
             paths.append("specs/roadmap.md")
     elif rule == "cycle+roadmap":
         paths = [c, "specs/roadmap.md"]
+    elif rule == "cycle+roadmap+log":
+        paths = [c, "specs/roadmap.md"] + (["specs/renumber-log.md"]
+                                           if (root / "specs" / "renumber-log.md").is_file() else [])
     elif rule == "cycle+tracked":
         paths, tracked = [c], True
     elif rule == "implement":
