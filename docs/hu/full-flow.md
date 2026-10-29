@@ -179,7 +179,10 @@ Egy hiba bármikor jöhet — egy futó ciklus közepén is. A belépő a **`/as
 | a tervezésen túl (`05`–`09`) | külön hibajavító ciklus | a futó ciklus **felfüggesztődik** (minden commitolva + `suspended.md` jelölő), és a fő branch-ről indul a futó ciklus **elé** szúrt `cycle-NN.M_bugfix_<slug>` ciklus (a futó 13 előtt `12.1`; quick-flow-val `cycle-NN.M_bugfix_quick-flow_<slug>`) — a tervezett tételek nem tolódnak |
 | a futó ciklus maga is hibajavító ciklus | a futó hibajavító ciklus része | `bugfix-XX/bug-report.md` a mappájában — kérdés nélkül: futó hibajavító ciklust másik nem előzhet meg |
 | csak felfüggesztett ciklus áll (más ágon is) | külön hibajavító ciklus | a felfüggesztett ciklus **elé** (`NN.M`), kérdés és újabb felfüggesztés nélkül |
+| egy ciklus, amelyet egyszer már egy hibajavító ciklus miatt felfüggesztettünk (a szinkron után is) | külön hibajavító ciklus | a ciklus **elé** (`NN.M`), kérdés nélkül — a hibajavítás helye ciklusonként egyszer dől el |
 | egy nyitott ciklus sincs, egyik ágon sem | külön hibajavító ciklus | fő sorszámmal (`cycle-NN_bugfix_<slug>`), kérdés és felfüggesztés nélkül; a tervezett tételek mögé tolódnak |
+
+**A hibajavítás helye ciklusonként egyszer dől el, az első hibánál:** ha a hiba a ciklusba került, a későbbi hibák is mehetnek oda (a fázis szerinti kérdéssel); ha külön hibajavító ciklust kapott, a ciklus mappájába később sem kerül hiba — a szinkron után sem: minden újabb hiba elé szúrt, alsorszámos hibajavító ciklust kap.
 
 **Két szempont dönti el az ajánlást:** a fázis (a tábla), és hogy **a hiba a futó ciklusé-e** (az érintett ciklus a futó, vagy a gyanús kódút a futó ciklus tervezett változásai közé esik). Egy korábbi, kiadott ciklus hibájánál az ajánlás a tervezés alatt is a külön hibajavító ciklus: a futó ciklusban a javítás a funkcióval együtt, `PATCH`-lépés nélkül menne ki. A külön ciklusnál a flow-ra is ajánlás jön: `quick-flow`, ha a javítás kicsi, egy komponensre szorítkozik, és nem kér architektúrális döntést; teljes flow, ha több komponenst érint, vagy a spec szerinti viselkedést változtatja.
 

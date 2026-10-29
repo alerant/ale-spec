@@ -3971,6 +3971,48 @@ def _co_list_open(ctx):
     return done(ctx, problems)
 
 
+
+def _co_list_open_was_suspended(ctx):
+    """`--list-open` `was_suspended`: egy ciklus-ág, amelyen a `suspended.md`-t egy commit hozzáadta,
+    egy másik törölte (a szinkron után) → `suspended: false`, `was_suspended: true`, és a szöveges
+    sorban a jelölő; egy soha fel nem függesztett ág → `false`; egy most felfüggesztett → mindkettő
+    `true`."""
+    root = project(ctx, conventions())
+    susp = "# Felfüggesztve\n\n**Hibajavító ciklus:** cycle-12.1_bugfix_x\n"
+
+    def cycle_branch(branch, folder, steps):
+        git(root, "switch", "-q", "-c", branch, "main")
+        d = root / "specs" / folder
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "spec.md").write_text("# Spec\n", encoding="utf-8")
+        git(root, "add", "-A"); git(root, "commit", "-q", "-m", f"{folder}: spec")
+        for step in steps:
+            if step == "suspend":
+                (d / "suspended.md").write_text(susp, encoding="utf-8")
+            else:
+                (d / "suspended.md").unlink()
+            git(root, "add", "-A"); git(root, "commit", "-q", "-m", f"{folder}: {step}")
+        git(root, "switch", "-q", "main")
+
+    cycle_branch("feature/cycle-13-szinkronizalt", "cycle-13-szinkronizalt", ["suspend", "resume"])
+    cycle_branch("feature/cycle-14-soha", "cycle-14-soha", [])
+    cycle_branch("feature/cycle-15-most", "cycle-15-most", ["suspend"])
+    problems = []
+    r, d = _co(ctx, root, "--list-open")
+    got = {i["branch"]: (i["suspended"], i.get("was_suspended")) for i in d.get("open", [])}
+    want = {"feature/cycle-13-szinkronizalt": (False, True), "feature/cycle-14-soha": (False, False),
+            "feature/cycle-15-most": (True, True)}
+    if r.returncode != 0 or got != want:
+        problems.append(f"--list-open: rc={r.returncode} {got} (várt: {want})")
+    keys = _rs_keys()
+    rt = script(ctx, "cycle-open.py", "--list-open", cwd=root)
+    mark = keys.get("co_open_was_suspended", "\0")
+    line13 = next((ln for ln in (rt.stdout or "").splitlines() if "cycle-13" in ln), "")
+    line15 = next((ln for ln in (rt.stdout or "").splitlines() if "cycle-15" in ln), "")
+    if mark not in line13 or mark in line15:
+        problems.append(f"szöveges kimenet: a jelölő nem a szinkronizált ág során áll — {rt.stdout.strip()[-300:]}")
+    return done(ctx, problems)
+
 # ── phase-commit — a fázis zárása egy hívásban ───────────────────────────────
 
 def _pcm_repo(ctx, cyc="cycle-01-x"):
@@ -6751,6 +6793,7 @@ CASES = [
     ("cycle-open/not-template", _co_not_template),
     ("cycle-open/no-vcs", _co_no_vcs),
     ("cycle-open/list-open", _co_list_open),
+    ("cycle-open/list-open-was-suspended", _co_list_open_was_suspended),
     ("phase-commit/table", _pcm_table),
     ("phase-commit/close-gate", _pcm_close_gate),
     ("phase-commit/close-fingerprint-untracked", _cf_untracked),

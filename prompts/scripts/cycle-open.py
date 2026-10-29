@@ -90,8 +90,10 @@ Használat:
                 mappája sem áll a fő ágon (a squash-beolvasztás után megmaradt ág nem
                 nyitott). Mindegyikhez az ág, a ciklus mappája (az ág fájáról; a ciklusazonosító
                 számsora szerint — a `12.1` ág nem a `12`-es mappát kapja), az azonosító, hogy
-                felfüggesztett-e (`suspended.md` az ág mappájában), és hogy hibajavító ciklus-e. No-VCS projektben üres
-                lista. A hívója az `as-report-bug`: a fő ágon állva is megtalálja a futó
+                felfüggesztett-e (`suspended.md` az ág mappájában), egyszer már felfüggesztett-e
+                (`was_suspended`: a `suspended.md` az ág történetében valaha állt — a szinkron
+                után is; egy újabb hiba ilyenkor külön hibajavító ciklust kap), és hogy
+                hibajavító ciklus-e. No-VCS projektben üres lista. A hívója az `as-report-bug`: a fő ágon állva is megtalálja a futó
                 ciklust.
   --check-roadmap  a roadmap invariánsa: dupla szám, lógó hivatkozás (`exit 1`, kézi
                 javítás), a legnagyobb elkezdettnél kisebb tervezett szám, lyuk a tervezettek
@@ -279,7 +281,8 @@ def main_branch(text):
 
 
 def list_open(root, text, vcs):
-    """A fő ágba be nem olvasztott ciklus-ágak: [{branch, ref, remote_only, folder, suspended}]."""
+    """A fő ágba be nem olvasztott ciklus-ágak: [{branch, ref, remote_only, folder, suspended,
+    was_suspended, bugfix}]."""
     main = main_branch(text)
     if not vcs:
         return main, []
@@ -311,9 +314,13 @@ def list_open(root, text, vcs):
         if folder and folder in main_specs:
             continue                      # a mappa a fő ágon áll: beolvasztva (squash)
         suspended = bool(folder) and git(["cat-file", "-e", f"{ref}:{folder}/suspended.md"], root).returncode == 0
+        # egyszer már felfüggesztve: a `suspended.md` az ág történetében valaha állt (a szinkron törli) —
+        # a hibajavítás helye ciklusonként egyszer dől el, egy újabb hiba külön hibajavító ciklust kap
+        was_suspended = suspended or (bool(folder) and bool((out(
+            ["log", "-1", "--format=%H", ref, "--", f"{folder}/suspended.md"], root) or "").strip()))
         cid = parse((folder or "").split("/", 1)[-1]) or parse(name)
         found[name] = {"branch": name, "ref": ref, "remote_only": remote, "folder": folder,
-                       "id": fmt(cid), "suspended": suspended,
+                       "id": fmt(cid), "suspended": suspended, "was_suspended": was_suspended,
                        "bugfix": cycle_ids.is_bugfix((folder or "").split("/", 1)[-1] or name.rsplit("/", 1)[-1])}
     return main, sorted(found.values(), key=lambda x: x["branch"])
 
@@ -958,7 +965,8 @@ def main():
         lines = ([ui("co_open_head", main=main)] + [
             ui("co_open_item", branch=i["branch"], folder=i["folder"] or "—",
                remote=ui("co_open_remote") if i["remote_only"] else "",
-               suspended=(ui("co_open_suspended") if i["suspended"] else "")
+               suspended=(ui("co_open_suspended") if i["suspended"] else
+                          ui("co_open_was_suspended") if i["was_suspended"] else "")
                + (ui("co_open_bugfix") if i["bugfix"] else "")) for i in items]
                  if items else [ui("co_open_none", main=main)])
         emit(args, data, lines)
