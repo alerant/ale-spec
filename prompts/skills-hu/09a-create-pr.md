@@ -82,7 +82,7 @@ Ebben a fázisban **nincs önjavító hurok és nincs subagent**.
 
 1. **Változott-e kód a `08-doc-sync` lezáró commitja óta?**
    ```bash
-   BASE=$(git log --format=%H -1 --grep="^cycle-NN: 08-doc-sync")
+   BASE=$(python3 <platform-scripts-mappa>/cycle_ids.py --commit specs/cycle-NN-<cycle-name> 08-doc-sync)
    git diff --name-only "$BASE" HEAD
    ```
    - Ha **nem** (üres lista, vagy csak `specs/` alatti útvonalak), nincs teendő.
@@ -139,6 +139,6 @@ _A `main` helyére a `conventions.md` `## <sec:cv_git_conventions>` **<field:f_m
 ## 4. Lezárás és átadás
 
 1. A roadmap-hez **még NE nyúlj**: a roadmap-lezárást (`✅`) a `09b` végzi: a merge-kapu zöld eredménye után, a beolvasztás előtt, a ciklus ágán.
-2. Jelezd a felhasználónak a PR linkjét és a következő lépést. A záró farkat a `phase-close.py` a `conventions.md` `SDD mode` mezője szerint adja: izolált úton a következő parancs az `/as-merge`, központosított úton nincs helyi parancs és `/clear` sem — a PR körét a CI viszi, a zöld pipa után a PR-t a fejlesztő olvasztja be. **Hibajavító ciklusnál, központosított úton** (a név `bugfix` tagje), ha egy felfüggesztett ciklus vár rá, a farok annak a folytatását is adja: a felfüggesztett ciklusra való visszatérést a `phase-close.py` farka adja (a figyelmeztetés, az ág, a fázis, ahol megállt, a fő ágon állva a váltás parancsa, a szinkron parancsa és a várható folytatás) — ne írd át, és ne tegyél mellé saját `git switch` sort. Ha a farok utolsó sora a visszaváltás kérdése, várd meg a választ: igenre, ha a munkafa tiszta (`git status --porcelain` üres), futtasd a `git switch <ág>`-at, és mondd ki, hogy most `/clear`, majd a farok parancsa következik; ha a munkafa nem tiszta, ne válts — mondd meg, mely fájlok nem tiszták. Nemre nem váltasz. Ha a farokban `cd` sor áll (az ág egy másik munkafában van), kérdés nincs: a felhasználó ott, új munkamenetben folytat. CI-futásban a farokban nincs kérdés, és nem váltasz ágat.
+2. Jelezd a felhasználónak a PR linkjét és a következő lépést. A záró farkat a `phase-close.py` a `conventions.md` `SDD mode` mezője szerint adja: izolált úton a következő parancs az `/as-merge`, központosított úton nincs helyi parancs és `/clear` sem — a PR körét a CI viszi, a zöld pipa után a PR-t a fejlesztő olvasztja be. **Hibajavító vagy előrevett ciklusnál, központosított úton** (a név `bugfix` vagy `priority` tagje), ha egy felfüggesztett ciklus vár rá, a farok annak a folytatását is adja: a felfüggesztett ciklusra való visszatérést a `phase-close.py` farka adja (a figyelmeztetés, az ág, a fázis, ahol megállt, a fő ágon állva a váltás parancsa, a szinkron parancsa és a várható folytatás) — ne írd át, és ne tegyél mellé saját `git switch` sort. Ha a farok utolsó sora a visszaváltás kérdése, várd meg a választ: igenre, ha a munkafa tiszta (`git status --porcelain` üres), futtasd a `git switch <ág>`-at, és mondd ki, hogy most `/clear`, majd a farok parancsa következik; ha a munkafa nem tiszta, ne válts — mondd meg, mely fájlok nem tiszták. Nemre nem váltasz. Ha a farokban `cd` sor áll (az ág egy másik munkafában van), kérdés nincs: a felhasználó ott, új munkamenetben folytat. CI-futásban a farokban nincs kérdés, és nem váltasz ágat.
 
 <!-- INCLUDE:lang/09-merge.md#zaro-uzenet-create-pr -->

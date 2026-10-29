@@ -14,6 +14,7 @@
   "as-merge": "input: @specs/cycle-NN-<név>",
   "as-brainstorm": "<a téma szabad szöveggel> | <NN, a folytatandó munkafájl>",
   "as-report-bug": "<a hiba leírása, log, Jira-jegy> [found-in: <kiadás>] | brainstorm: NN",
+  "as-add-cycle-before-current": "<a sürgős feladat leírása> | brainstorm: NN",
   "as-report-alespec-issue": "<mi volt a baj a keret működésével>",
   "as-synchronize-cycle": "input: @specs/cycle-NN-<név>",
   "as-cycle-status": "[a ciklus neve vagy útja]",

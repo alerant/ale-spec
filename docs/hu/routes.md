@@ -17,6 +17,7 @@ A felhasználónak **két útja** van; a feladat súlya dönti el, melyik a megf
 | Dokumentumok | `spec-plan.md` + `tasks.md` (mindkettő státusz-mezővel) | `spec.md` + `plan.md` + `tasks.md` |
 | Minőségi kapuk | inline + opcionális ágensek | `analyze` / `validate` / `doc-sync` / `review` hurkok |
 | Belépő | `/as-quick-flow` | `/as-project-setup` / `/as-add-cycles` |
+| Egy sürgős feladat a futó ciklus elé | `/as-add-cycle-before-current` (quick-flow-val) | `/as-add-cycle-before-current` (teljes flow-val) — [egy ciklus elé szúrása](full-flow.md#priority-cycle) |
 
 A két út **átjárható**: ha az egyszerűsített flow közben kiderül, hogy a feladat túlnő rajta (nagyobb kódírás, több komponens, összetett tervezés), a skill megállítja a munkát és **átirányít a teljes folyamatra** (`01-add-cycles`). Fordítva is: a `01-add-cycles` és a `03a-write-code-plan` jelzi, ha a feladat túl egyszerű a teljes ciklushoz, és javasolja az egyszerűsített flow-t.
 

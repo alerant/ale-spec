@@ -28,6 +28,7 @@ Ez **nem fázis**, hanem segédparancs: a projektben dolgozó fejlesztő kérdez
 | egy beállítás a `conventions.md`-ben | `conventions.md` | `/as-project-setup <szakasz> <a kérés egy mondatban>` |
 | a validálás, a kapuk, a javító hurok | `quality-gates.md`, `self-healing-loops.md` | `/as-validate` |
 | egy hiba a projektben | `full-flow.md` (a hibajavítás két útja) | `/as-report-bug` |
+| egy sürgős feladat a futó ciklus elé | `full-flow.md` (egy ciklus elé szúrása) | `/as-add-cycle-before-current` |
 | a keret elakadt vagy rosszul viselkedett | `troubleshooting.md` | `/as-report-alespec-issue` |
 | egy megállás vagy hibaüzenet jelentése | `troubleshooting.md` (tünet-tábla, szójegyzék) | a tünet sorának teendője |
 | a ciklusvég, PR, merge, deploy | `full-flow.md`, `centralized-ci.md` | `/as-merge-deploy-test` · `/as-create-pr` → `/as-merge` |

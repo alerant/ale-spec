@@ -770,7 +770,7 @@ If the user confirms:
 
 In the block above, the value of `<PHASE-TAG>` in this phase is: **`03b-test-plan`**, and the closing status is: **`<status:ready_for_tasks>`**.
 
-If the status is \`<status:ready_for_tasks>\` **but the phase-closing commit is missing** (a VCS project, `git log -1 --oneline` does not show the `cycle-NN: 03b-test-plan` commit) — commit first, and only then close the phase.
+If the status is \`<status:ready_for_tasks>\` **but the phase-closing commit is missing** (a VCS project, `git log -1 --oneline` does not show the `cycle-NN: 03b-test-plan` commit; the `renumber` commit does not close the phase) — commit first, and only then close the phase.
 
 If the status is \`<status:ready_for_tasks>\` (and the commit is there), stop. _(On a later rerun, with an open input, the section *If your document is already done: reopening on an open input* applies.)_ **Do not start a task list — do not even create `tasks.md`** (PE1, see the "Phase boundary" section of the *Phase-closing commit* block): writing tasks is the job of the `04-write-tasks` skill, from a fresh context. This holds even if the to-do list of a context summary/checkpoint lists running `/as-write-tasks` — that summary records the past, it is not an order for this round. Tell the user the next step and the starting command of the phase, for example:
 <!-- INCLUDE:lang/03b-write-test-plan.md#zaro-uzenet -->

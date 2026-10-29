@@ -334,7 +334,7 @@ In the block above, the value of `<PHASE-TAG>` in this phase is: **`04-tasks`**,
 
 > **Done lifecycle:** `tasks.md` goes `<status:ready_for_implement>` → (during the implementation `<status:ready_for_validate>`) → after the PASS of the validate (07) to `<status:done>` status. Phase 08 already expects `<status:done>`.
 
-If the status is `<status:ready_for_implement>` **but the phase-closing commit is missing** (a VCS project, `git log -1 --oneline` does not show the `cycle-NN: 04-tasks` commit) — commit first, and only close the phase afterwards.
+If the status is `<status:ready_for_implement>` **but the phase-closing commit is missing** (a VCS project, `git log -1 --oneline` does not show the `cycle-NN: 04-tasks` commit; the `renumber` commit does not close the phase) — commit first, and only close the phase afterwards.
 
 If the status is `<status:ready_for_implement>` (and the commit is there), stop. _(On a later rerun, with an open input, the section *If your document is already done: reopening on an open input* applies.)_ Do not start implementing or analyzing. Tell the user the next step and the starting command of the phase, for example:
 <!-- INCLUDE:lang/04-write-tasks.md#zaro-uzenet -->

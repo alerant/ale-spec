@@ -76,6 +76,7 @@ Bejön egy hibajavítás:
 | kiindulás | — | — | `0.32.0` |
 | a bugfix beelőz | `cycle-32.1_bugfix_login-500` | **PATCH** | `0.32.1` |
 | a 33-as merge-el | `cycle-33-<név>` | **MINOR** | `0.33.0` |
+| egy ciklus elé szúrva (a futó 34-es 35-ös lesz) | `cycle-34_priority_<név>` | **MINOR** | `0.34.0` |
 
 **Három dolog, ami ebből nem olvasható ki magától:**
 
@@ -89,7 +90,8 @@ Bejön egy hibajavítás:
    **`0.32.1`** verziót — a hasonlóság véletlen: a ciklusszám azt mondja meg, **hol áll a munkadarab
    a ciklusok sorában**, a verzió azt, **mit tartalmaz a kiadás**. A kettőt nem szabad összeolvasni.
    A `32.1` a futó (már elkezdett) 33-as **elé** szúrt hibajavító ciklus: a `.1` alsorszám jelzi,
-   hogy időben megelőzi a futót; a 33-as száma végleges, és a roadmap tervezett tételei sem
+   hogy időben megelőzi a futót; a 33-as száma végleges — az elkezdett szám végleges, kivéve, ha egy
+   előrevett ciklus elé kerül: akkor eggyel hátrébb tolódik —, és a roadmap tervezett tételei sem
    tolódnak. Futó ciklus nélkül a hibajavító ciklus a következő egész számot kapja
    (`cycle-34_bugfix_<név>`), és a tervezett tételek mögé tolódnak.
 
@@ -223,6 +225,10 @@ ciklusvég záró üzenete a scriptből adja a visszatérést: figyelmeztet a fe
 megállt), a szinkron parancsát és a várható folytatást adja — a fő ágon állva a `/clear` előtt a váltás parancsát (`git switch <ág>`) is —, és az ágens felajánlja a visszaváltást; a
 felfüggesztett ágon az első lépés a `/as-synchronize-cycle`. A jelölő addig minden fázis-skillt megállít — a szinkron nem
 felejthető el.
+
+### Egy ciklus elé szúrása — `/as-add-cycle-before-current`
+
+Egy **nem hiba jellegű**, sürgős feladat a futó ciklus elé kerülhet: az új ciklus a futó ciklus **számát veszi át** (`cycle-34_priority_<név>`), a futó és minden mögötte álló, nem lezárt ciklus **eggyel hátrébb tolódik** (a 34-esből 35-ös lesz), a futó felfüggesztődik. **Melyik ágon mi történik:** minden eltolódó ciklus a saját ágán számozódik át (`cycle-renumber.py`, egy hívás: `git mv` a mappára, a roadmap címsorai és hivatkozásai, a futónál a `suspended.md` az `Előrevett ciklus` mezővel, egy `cycle-<új>: renumber (…)` commit, `git branch -m`); a nyoma a minden ágon azonos `specs/renumber-log.md` napló. Az új ciklus ága a fő ágról nyílik, a roadmapot és a naplót a futó ciklus ágáról veszi át. **A szinkron** ezután változatlanul működik: a felfüggesztést okozó ciklus — hibajavító vagy előrevett — beolvadása után a felfüggesztett ágon a `/as-synchronize-cycle` behozza a fő ágat, a roadmapot pedig a `roadmap-merge.py` a napló szerint eltolva fésüli össze. A ciklus régi számú commitjait a keret a mappája szerint keresi (a napló alapján), így az elé szúrt ciklus azonos számú commitjai nem keverednek bele. Részletesen: [Egy ciklus elé szúrása](full-flow.md#priority-cycle).
 
 ## Szinkronizálás — `/as-synchronize-cycle`
 

@@ -345,7 +345,7 @@ python3 <platform-scripts-mappa>/report-gate-check.py \
 
 A fenti blokkban a `<FÁZIS-TAG>` értéke ebben a fázisban: **`07-validate`**. A 2. lépés (státuszírás) itt az adott lezáró ág szabálya szerinti státusz/marker-rendezést jelenti (PASS-nál `spec.md`/`plan.md`/`tasks.md` → `<status:done>` + marker le + a hibaleírások lezárása; megállásnál a hibaleírás + marker le — a tervezési dokumentumok státusza nem változik). A commit előtt **nem** kérsz megerősítést.
 
-> **Megállási szabály (PC1):** ha a hurok lezárult (bármely ágon), de a fázis-záró commit hiányzik (VCS-es projekt, `git log -1 --oneline` nem a `cycle-NN: 07-validate` commitot mutatja), **STOP** — először commitolj, csak utána zárd le a fázist és add meg a következő lépést / a megállási üzenetet.
+> **Megállási szabály (PC1):** ha a hurok lezárult (bármely ágon), de a fázis-záró commit hiányzik (VCS-es projekt, `git log -1 --oneline` nem a `cycle-NN: 07-validate` commitot mutatja; a `renumber` commit nem zárja a fázist), **STOP** — először commitolj, csak utána zárd le a fázist és add meg a következő lépést / a megállási üzenetet.
 >
 > **Megállási szabály (VD9-guard) — a commit ELŐTT, kötelező:** a `validation-report.md`-ben minden naplózott körnek saját fejezete van. Ellenőrizd determinisztikusan:
 > ```bash

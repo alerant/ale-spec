@@ -32,6 +32,7 @@
 | egy nagyon apró, viselkedést nem érintő változást (POC, gyors beavatkozás — éles kódhoz a quick-flow) | `/as-small-change <a változás egy mondatban>` | [Az apró út](docs/hu/routes.md) |
 | még nem tudod, mit és hogyan | `/as-brainstorm <a téma>` | [Ötletelés](docs/hu/routes.md) |
 | egy hibát bejelenteni | `/as-report-bug <a hiba leírása>` | [A hibajavítás útja](docs/hu/full-flow.md#bugfix-route) |
+| egy sürgős feladatot a futó ciklus elé | `/as-add-cycle-before-current <a feladat leírása>` | [Egy ciklus elé szúrása](docs/hu/full-flow.md#priority-cycle) |
 | egy meglévő kódbázisba bevezetni a keretet | `/as-project-setup`, majd egy kicsi, határolt első ciklus | [Meglévő kódbázis](docs/hu/existing-project.md) |
 
 ## Előfeltételek
@@ -74,6 +75,7 @@ A telepítés után a platform chat felületén a `/` karakter leütésével ér
 | `/as-quick-flow` | Az egyszerűsített flow kis feladatokhoz (spec-terv → feladatlista → implementáció → validálás). |
 | `/as-small-change` | Az apró út: nagyon apró, viselkedést nem érintő változás, cikluson kívül, egy jóváhagyással. |
 | `/as-report-bug` | Egy soron kívül érkező hiba rögzítése, ítélete és irányítása. |
+| `/as-add-cycle-before-current` | Egy sürgős, nem hiba jellegű ciklus a futó elé — a futó és a mögötte állók eggyel hátrébb tolódnak. |
 | `/as-cycle-status` | Hol tartanak a ciklusok. |
 
 Kérdésed van a keret működéséről? `/as-help <kérdés>` — a projektbe telepített dokumentációból válaszol (`.alespec-docs/`, az induló fájl a `00-KEZDD-ITT.md`), a pontos következő paranccsal.

@@ -26,9 +26,10 @@ visszaadja a korábbi mappaneveit, a `find_commits()` ezekre keres, csak a ciklu
 
 Parancssorból (a skillek a commit-keresést ezzel végzik, nem `git log --grep`-pel):
 
-  cycle_ids.py --commit <mappa> <fázis-tag regex> [--range <rev-tartomány>] [--all]
+  cycle_ids.py --commit <mappa> <fázis-tag regex> [--range <rev-tartomány>] [--all] [--subject]
       a ciklus legutóbbi (`--all`: minden, újabb elöl) `cycle-<azonosító>: <tag>` tárgyú commitja
-      a ciklus bármely (régi vagy mai) azonosítójával — a hash, soronként; nincs → üres, `exit 1`
+      a ciklus bármely (régi vagy mai) azonosítójával — a hash (`--subject`: a hash és a tárgy),
+      soronként; nincs → üres, `exit 1`
 
 A tagok után kötelező az `_`: egy teljes flow-s hibajavító ciklus `quick-flow-…` kezdetű neve
 (`cycle-14_bugfix_quick-flow-ui`) nem bomlik flow-tagra.
@@ -253,11 +254,12 @@ def _main(argv):
     ap.add_argument("--commit", nargs=2, metavar=("FOLDER", "TAG"), required=True)
     ap.add_argument("--range", default="HEAD")
     ap.add_argument("--all", action="store_true")
+    ap.add_argument("--subject", action="store_true")
     a = ap.parse_args(argv)
     top = (_git_out(["rev-parse", "--show-toplevel"], None) or "").strip()
     hits = find_commits(top or ".", a.commit[0], a.commit[1], a.range)
-    for h, _subj in (hits if a.all else hits[:1]):
-        print(h)
+    for h, subj in (hits if a.all else hits[:1]):
+        print(f"{h} {subj}" if a.subject else h)
     return 0 if hits else 1
 
 

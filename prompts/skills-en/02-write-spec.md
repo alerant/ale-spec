@@ -400,7 +400,7 @@ If any of the following holds, **STOP — stop and do not move on**:
 - **The quality check found an error** — fix the error, then run it again. Do not set the status to `<status:ready_for_plan>` until it passes.
 - **The confirmation of the user is missing** — the status can only be set to `<status:ready_for_plan>` after an explicit confirmation. Do not switch it without asking.
 - **The spec contains an element with plan content** (e.g. a technology choice, an implementation detail, a concrete file plan) — delete it, it does not belong into the spec.
-- **The status is `<status:ready_for_plan>` but the phase-closing commit is missing** (a VCS project, `git log -1 --oneline` does not show the `cycle-NN: 02-spec` commit) — commit first according to the *Phase-closing commit*, and only close the phase afterwards.
+- **The status is `<status:ready_for_plan>` but the phase-closing commit is missing** (a VCS project, `git log -1 --oneline` does not show the `cycle-NN: 02-spec` commit; the `renumber` commit does not close the phase) — commit first according to the *Phase-closing commit*, and only close the phase afterwards.
 - **The status is already `<status:ready_for_plan>`** (and the commit is there), **and there is no open input** — stop. (With an open input you reopen it per the section *If your document is already done: reopening on an open input*.) Do not start a plan or a task list. Tell the user the next step and the starting command of the phase, for example:
 <!-- INCLUDE:lang/02-write-spec.md#zaro-uzenet -->
 > **Place the direct, clickable link of `spec.md`** — in the phase's own sentence, **before** the output of `phase-commit.py`: the script's output is the end of the answer, nothing after it.

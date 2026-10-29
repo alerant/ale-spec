@@ -17,6 +17,7 @@ The user has **two routes**; the weight of the task decides which one fits:
 | Documents | `spec-plan.md` + `tasks.md` (both with a status field) | `spec.md` + `plan.md` + `tasks.md` |
 | Quality gates | inline + optional agents | `analyze` / `validate` / `doc-sync` / `review` loops |
 | Entry point | `/as-quick-flow` | `/as-project-setup` / `/as-add-cycles` |
+| An urgent task before the running cycle | `/as-add-cycle-before-current` (with quick-flow) | `/as-add-cycle-before-current` (with the full flow) — [inserting a cycle before the running one](full-flow.md#priority-cycle) |
 
 The two routes are **interchangeable**: if during the simplified flow it turns out that the task outgrows it (more code to write, several components, complex design), the skill stops the work and **redirects to the full process** (`01-add-cycles`). And the other way round: `01-add-cycles` and `03a-write-code-plan` will flag it if the task is too simple for a full cycle, and suggest the simplified flow.
 

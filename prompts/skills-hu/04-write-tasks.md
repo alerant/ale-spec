@@ -334,7 +334,7 @@ A fenti blokkban a `<FÁZIS-TAG>` értéke ebben a fázisban: **`04-tasks`**, a 
 
 > **Kész lifecycle:** a `tasks.md` az `<status:ready_for_implement>` → (implementáció során `<status:ready_for_validate>`) → a validate (07) PASS után `<status:done>` státuszra lép. A 08 fázis már `<status:done>`-t vár.
 
-Ha a státusz `<status:ready_for_implement>`, **de a fázis-záró commit hiányzik** (VCS-es projekt, `git log -1 --oneline` nem a `cycle-NN: 04-tasks` commitot mutatja) — először commitolj, csak utána zárd le a fázist.
+Ha a státusz `<status:ready_for_implement>`, **de a fázis-záró commit hiányzik** (VCS-es projekt, `git log -1 --oneline` nem a `cycle-NN: 04-tasks` commitot mutatja; a `renumber` commit nem zárja a fázist) — először commitolj, csak utána zárd le a fázist.
 
 Ha a státusz `<status:ready_for_implement>` (és a commit megvan), állj meg. _(Egy későbbi újrafuttatáskor, nyitott bemenet mellett, a *Ha a dokumentumod már kész: újranyitás nyitott bemenetnél* szakasz érvényes.)_ Ne kezdj implementálni vagy analízist. Jelezd a felhasználónak a következő lépést és a fázis indító parancsát, például:
 <!-- INCLUDE:lang/04-write-tasks.md#zaro-uzenet -->

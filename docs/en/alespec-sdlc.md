@@ -78,6 +78,7 @@ cycle 33. A bug comes in:
 | start | — | — | `0.32.0` |
 | the bugfix cuts in | `cycle-32.1_bugfix_login-500` | **PATCH** | `0.32.1` |
 | cycle 33 merges | `cycle-33-<name>` | **MINOR** | `0.33.0` |
+| a cycle inserted before (the running 34 becomes 35) | `cycle-34_priority_<name>` | **MINOR** | `0.34.0` |
 
 **Three things this does not say on its own:**
 
@@ -92,7 +93,8 @@ cycle 33. A bug comes in:
    stands in the row of cycles**, the version says **what the release contains**. The two must not
    be read together. `32.1` is a bugfix cycle inserted **before** the running (already started)
    33: the `.1` sub-number shows that it precedes the running one in time; the number of 33 is
-   final, and the planned roadmap items do not shift either. Without a running cycle the bugfix
+   final — a started number is final, except when a priority cycle is inserted before it: then it
+   moves back by one —, and the planned roadmap items do not shift either. Without a running cycle the bugfix
    cycle gets the next whole number (`cycle-34_bugfix_<name>`), and the planned items shift behind it.
 
 Several consecutive bugfixes run in sequence: `0.32.1` → `0.32.2` → …, and the next normal cycle
@@ -231,6 +233,10 @@ closing message of the cycle end gives the return from the script: it warns abou
 the phase where it stopped), gives the synchronization command and the expected continuation — standing on the main branch, the switch command (`git switch <branch>`) before `/clear` too —, and the agent offers
 to switch back; on the suspended branch the first step is `/as-synchronize-cycle`. Until then the marker stops every phase skill — the sync cannot
 be forgotten.
+
+### Inserting a cycle before the running one — `/as-add-cycle-before-current`
+
+A **non-bug**, urgent task can go before the running cycle: the new cycle **takes the number** of the running cycle (`cycle-34_priority_<name>`), the running one and every cycle not closed behind it **move back by one** (the 34 becomes 35), the running one is suspended. **What happens on which branch:** every cycle that moves is renumbered on its own branch (`cycle-renumber.py`, one call: `git mv` of the folder, the roadmap headings and references, on the running one the `suspended.md` with the `Priority cycle` field, a `cycle-<new>: renumber (…)` commit, `git branch -m`); the trace is the `specs/renumber-log.md` log, the same on every branch. The branch of the new cycle opens from the main branch, and takes the roadmap and the log from the running cycle's branch. **The synchronization** then works unchanged: after the cycle that caused the suspension — a bugfix or a priority cycle — is merged, `/as-synchronize-cycle` on the suspended branch brings in the main branch, and `roadmap-merge.py` merges the roadmap shifted by the log. The framework searches the old-numbered commits of a cycle by its folder (based on the log), so the same-numbered commits of the inserted cycle do not mix in. In detail: [Inserting a cycle before the running one](full-flow.md#priority-cycle).
 
 ## Synchronisation — `/as-synchronize-cycle`
 

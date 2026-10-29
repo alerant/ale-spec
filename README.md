@@ -32,6 +32,7 @@
 | a very small change that leaves behavior untouched (a POC, a quick intervention — for production code quick-flow) | `/as-small-change <the change in one sentence>` | [The small-change path](docs/en/routes.md) |
 | you do not know yet what and how | `/as-brainstorm <the topic>` | [Ideation](docs/en/routes.md) |
 | to report a bug | `/as-report-bug <the description of the bug>` | [The bugfix route](docs/en/full-flow.md#bugfix-route) |
+| to put an urgent task before the running cycle | `/as-add-cycle-before-current <the description of the task>` | [Inserting a cycle before the running one](docs/en/full-flow.md#priority-cycle) |
 | to introduce the framework into an existing codebase | `/as-project-setup`, then a small, bounded first cycle | [Existing codebase](docs/en/existing-project.md) |
 
 ## Prerequisites
@@ -74,6 +75,7 @@ After installation, you can reach the skills in the platform's chat interface by
 | `/as-quick-flow` | The simplified flow for small tasks (spec-plan → task list → implementation → validation). |
 | `/as-small-change` | The small-change path: a very small change that leaves behavior untouched, outside a cycle, with one approval. |
 | `/as-report-bug` | Recording, judging and routing a bug that arrives out of turn. |
+| `/as-add-cycle-before-current` | An urgent, non-bug cycle before the running one — the running cycle and the ones behind it move back by one. |
 | `/as-cycle-status` | Where the cycles stand. |
 
 A question about how the framework works? `/as-help <question>` — it answers from the documentation installed into the project (`.alespec-docs/`, the start file is `00-START-HERE.md`), with the exact next command.

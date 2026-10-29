@@ -682,7 +682,7 @@ Steps **in order**:
 
 In the block above the value of `<PHASE-TAG>` in this phase is: **`05-analyze`**. The commit happens **at the closing of the loop, once** — but **on every closing branch** (PASS and `max X` FAIL alike). There is no intermediate commit during the loop; the intermediate state is kept by the `[analyze-loop]` marker, the `*-questions.md` files, the task lists of the iterations and the Loop log.
 
-> **Stopping rule (PC1):** if the status of `analyze-report.md` is `PASS` or `FAIL`, but the phase-closing commit is missing (a VCS project, `git log -1 --oneline` does not show the `cycle-NN: 05-analyze` commit), **STOP** — commit first, and only then close the phase and give the next step.
+> **Stopping rule (PC1):** if the status of `analyze-report.md` is `PASS` or `FAIL`, but the phase-closing commit is missing (a VCS project, `git log -1 --oneline` does not show the `cycle-NN: 05-analyze` commit; the `renumber` commit does not close the phase), **STOP** — commit first, and only then close the phase and give the next step.
 
 ---
 
