@@ -39,22 +39,22 @@
 - [x] P10 — (ötödik bővítés, #15) a `main-ahead-check.py` `FORMAT_EXEMPT` / `VALUES_EXEMPT`: a `synchronize-cycle`; a szinkron skilljének mondata; a `main-ahead-check/old-format-sync` T0-eset (+ doksi)
 - [x] P11 — (hatodik bővítés) a scriptek: `_priority`, `cycle-renumber.py`, `--priority --before`, a roadmap eltolása, a commit-keresések, a felfüggesztés általánosítása, a `was_suspended` szűkítése, T0-esetek
 - [x] P12 — (hatodik bővítés) az `/as-add-cycle-before-current` skill, a telepítő, a skill-szövegek grep-sorai, a szinkron általánosítása (+ doksi)
-- [ ] P5 — a meta-prompt sorai és összefoglalója, a záró próbák, a keret-teszt a kör tervével
-- [ ] E1 — a brainstorm lezáró táblája: `/as-report-bug brainstorm: NN` a quick-flow sora előtt; `report-bug` ≥ 4 találat mindkét nyelven
-- [ ] E2 — a `report-bug.md` `brainstorm: NN` bemenete (rejected-megállás, tartalom, nem link) és az `argument-hints.json` `as-report-bug` sora
-- [ ] E3 — a quick-flow három bővítése mindkét nyelven; a telepített `as-quick-flow` ≤ 445 sor
-- [ ] E4 — a projekt helyzetének visszajátszása: aktív teljes flow-s ciklus mellett `exit 2`; a hibajavító quick-flow saját ágán nem
-- [ ] E5 — a `qf-running-cycle` T0-eset a javítás előtt piros, utána zöld
-- [ ] E6 — a kötelező ellenőrzések zöldek (`grep -rn PW1 docs/` üres)
-- [ ] E7 — a 9. szakasz átvezetve, a régi „hibakeresésre (→ a normál flow)” söprése üres
-- [ ] E8 — a #14 visszajátszása: az árva mappa eltakarítva; más fájlnál `exit 1`, semmi nem törlődik; `--dry-run`; a `report-bug.md` félmondata
-- [ ] E9 — a `path-format.md` új sora és pontja mindkét nyelven; a `cycle-42` helyzete a javított kapun; a telepített `as-quick-flow` ≤ 445
-- [ ] E10 — a két T0-eset a javítás előtt piros, utána zöld; az `ag_c040` / `mtg_c099` söprése
-- [ ] E11 — a hibajavító ciklus vége a fő ágon: a váltás sora és a `git switch` blokk a `/clear` előtt; a felfüggesztett ágon nem
-- [ ] E12 — a `was_suspended` T0-esete piros, utána zöld; a `report-bug.md` szabálya mindkét nyelven; a doksi három helyén
-- [ ] E13 — (#15) régi formátum mellett a szinkron belépője `exit 0`, az `as-analyze` `exit 1`; a T0-eset piros, utána zöld; a szinkron skilljének mondata
-- [ ] E14 — (hatodik bővítés) a `D28` T0-esetei pirosak, utána zöldek
-- [ ] E15 — a beszúrás kétszer, a szinkron és a régi számú commitok visszajátszása; a skill telepítve
+- [x] P5 — a meta-prompt sorai és összefoglalója, a záró próbák, a keret-teszt a kör tervével
+- [x] E1 — a brainstorm lezáró táblája: `/as-report-bug brainstorm: NN` a quick-flow sora előtt; `report-bug` ≥ 4 találat mindkét nyelven
+- [x] E2 — a `report-bug.md` `brainstorm: NN` bemenete (rejected-megállás, tartalom, nem link) és az `argument-hints.json` `as-report-bug` sora
+- [x] E3 — a quick-flow három bővítése mindkét nyelven; a telepített `as-quick-flow` ≤ 445 sor
+- [x] E4 — a projekt helyzetének visszajátszása: aktív teljes flow-s ciklus mellett `exit 2`; a hibajavító quick-flow saját ágán nem
+- [x] E5 — a `qf-running-cycle` T0-eset a javítás előtt piros, utána zöld
+- [x] E6 — a kötelező ellenőrzések zöldek (`grep -rn PW1 docs/` üres)
+- [x] E7 — a 9. szakasz átvezetve, a régi „hibakeresésre (→ a normál flow)” söprése üres
+- [x] E8 — a #14 visszajátszása: az árva mappa eltakarítva; más fájlnál `exit 1`, semmi nem törlődik; `--dry-run`; a `report-bug.md` félmondata
+- [x] E9 — a `path-format.md` új sora és pontja mindkét nyelven; a `cycle-42` helyzete a javított kapun; a telepített `as-quick-flow` ≤ 445
+- [x] E10 — a két T0-eset a javítás előtt piros, utána zöld; az `ag_c040` / `mtg_c099` söprése
+- [x] E11 — a hibajavító ciklus vége a fő ágon: a váltás sora és a `git switch` blokk a `/clear` előtt; a felfüggesztett ágon nem
+- [x] E12 — a `was_suspended` T0-esete piros, utána zöld; a `report-bug.md` szabálya mindkét nyelven; a doksi három helyén
+- [x] E13 — (#15) régi formátum mellett a szinkron belépője `exit 0`, az `as-analyze` `exit 1`; a T0-eset piros, utána zöld; a szinkron skilljének mondata
+- [x] E14 — (hatodik bővítés) a `D28` T0-esetei pirosak, utána zöldek
+- [x] E15 — a beszúrás kétszer, a szinkron és a régi számú commitok visszajátszása; a skill telepítve
 
 ## D. Beolvasztás
 
