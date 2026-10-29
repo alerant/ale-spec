@@ -47,7 +47,7 @@
 | [`list24.1`](improvement-cycles/improve-list24.1.md) | `list24.1` — A ciklusvég megállási oka (az ujjlenyomat nélküli kör) és a dev-teszt riportja | `Master merge kész` (2026-10-21) | `improve-list24.1` | 2026-10-20 | 2026-10-21 `46de56a` | `v3.1.0` (2026-10-26) | beolvasztva a `main`-be; release nélkül |
 | [`list24.2`](improvement-cycles/improve-list24.2.md) | `list24.2` — a validált kód és a commitolt kód eltérése már a `07`-ben, és a tesztfutás nem követett termékei | `Master merge kész` (2026-10-26) | `improve-list24.2` | 2026-10-22 | 2026-10-26 `8cca783` | `v3.1.0` (2026-10-26) | beolvasztva a `main`-be; release nélkül |
 | [`list24.3`](improvement-cycles/improve-list24.3.md) | `list24.3` — Dev deploy és dev-teszt a validálásban, a `conventions.md` feltételei szerint; önjáró dev-teszt hurok | `Master merge kész` (2026-10-26) | `improve-list24.3` | 2026-10-22 | 2026-10-26 `8e1f150` | `v3.1.0` (2026-10-26) | beolvasztva a `main`-be; kiadás: `v3.1.0` (a Felhasználó döntése) |
-| [`list24.4`](improvement-cycles/improve-list24.4.md) | `list24.4` — A hiba bejárata a brainstormból és a quick-flow-ból is a `/as-report-bug` | `Master merge kész` (2026-10-29) | `improve-list24.4` | 2026-10-29 | — | — | a P1–P12 és a P5 beolvasztva a `main`-be; a #14 és a #15 zárul |
+| [`list24.4`](improvement-cycles/improve-list24.4.md) | `list24.4` — A hiba bejárata a brainstormból és a quick-flow-ból is a `/as-report-bug` | `Master merge kész` (2026-10-29) | `improve-list24.4` | 2026-10-27 | 2026-10-29 `97a68be` | — | a P1–P12 és a P5 beolvasztva a `main`-be; a #14 és a #15 zárul |
 
 ## spec-kit átvétel
 
