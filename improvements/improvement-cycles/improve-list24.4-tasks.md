@@ -59,5 +59,5 @@
 ## D. Beolvasztás
 
 - [x] merge a `main`-be, `chore: improvement-status`; a #14 és a #15 zárása (`improvement-gate.py issues`)
-- [ ] release-döntés
+- [x] release-döntés (`v3.2.0`, 2026-10-29)
 - [ ] a projektben (`flowx-token-exchange-java`): újratelepítés (a `cycle-12.1` hibajavító ciklus már fut)
