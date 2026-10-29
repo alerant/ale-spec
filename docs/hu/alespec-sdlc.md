@@ -220,7 +220,7 @@ A számot a `/as-report-bug` a `cycle-open.py`-jal kéri (`--bugfix --before 33`
 
 Quick-flow-val a név `cycle-32.1_bugfix_quick-flow_login-500` — előbb a `bugfix`, utána a flow-tag; hogy teljes ciklus vagy quick-flow lesz, a hiba súlyától függő döntés. A régi nevű hibajavító ciklusok (`cycle-34_bugfix-for-32_…`, `cycle-34_quick-flow_bugfix-for-32_…`) maradnak, ahogy vannak: a keret a számukat olvassa, és ugyanúgy hibajavító ciklusnak ismeri. A hibajavító ciklus normál módon fut végig, a merge-kor `PATCH`-et léptet, és a
 ciklusvég záró üzenete a scriptből adja a visszatérést: figyelmeztet a felfüggesztett ciklusra (az ága, a fázis, ahol
-megállt), a szinkron parancsát és a várható folytatást adja, és az ágens felajánlja a visszaváltást; a
+megállt), a szinkron parancsát és a várható folytatást adja — a fő ágon állva a `/clear` előtt a váltás parancsát (`git switch <ág>`) is —, és az ágens felajánlja a visszaváltást; a
 felfüggesztett ágon az első lépés a `/as-synchronize-cycle`. A jelölő addig minden fázis-skillt megállít — a szinkron nem
 felejthető el.
 

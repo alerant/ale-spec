@@ -5623,6 +5623,36 @@ def _pcl_resume_worktree(ctx):
     _rs_check(r, problems, "munkafa", question=False)
     if f"cd {wt}" not in (r.stdout or ""):
         problems.append(f"munkafa: nincs `cd {wt}` sor — {(r.stdout or '').strip()[-240:]}")
+    if "git switch" in (r.stdout or ""):
+        problems.append(f"munkafa: `git switch` blokk áll — {(r.stdout or '').strip()[-240:]}")
+    return done(ctx, problems)
+
+
+def _pcl_resume_switch(ctx):
+    """A fő ágon állva a farok kimondja, hogy a szinkron előtt át kell váltani, és a `git switch <ág>`
+    blokkot a `/clear` sora előtt adja (az utolsó sor a kérdés marad); a felfüggesztett ciklus ágán
+    állva nincs váltás-sor és `git switch` blokk."""
+    keys = _rs_keys()
+    problems = []
+    root = _rs_repo(ctx)
+    r = script(ctx, "phase-close.py", "--phase", "09", "--result", "pass", "--cycle", RS_BUG, cwd=root)
+    _rs_check(r, problems, "fő ág")
+    out = r.stdout or ""
+    switch = keys["pc_resume_switch"].split("`")[0]
+    block = "```\ngit switch feature/cycle-13-x\n```"
+    clear = keys["pc_clear"].split("`")[0]
+    if switch not in out or "`main`" not in out or block not in out:
+        problems.append(f"fő ág: nincs váltás-sor vagy `git switch` blokk — {out.strip()[-300:]}")
+    elif clear in out and out.index(block) > out.index(clear):
+        problems.append("fő ág: a `git switch` blokk a `/clear` sora után áll")
+    git(root, "switch", "-q", "feature/cycle-13-x")
+    rep = root / RS_BUG / "bugfix-01" / "bug-report.md"
+    rep.parent.mkdir(parents=True)
+    rep.write_text(git(root, "show", f"main:{RS_BUG}/bugfix-01/bug-report.md").stdout, encoding="utf-8")
+    r = script(ctx, "phase-close.py", "--phase", "09", "--result", "pass", "--cycle", RS_BUG, cwd=root)
+    _rs_check(r, problems, "felfüggesztett ág")
+    if switch in (r.stdout or "") or "git switch" in (r.stdout or ""):
+        problems.append(f"felfüggesztett ág: váltás-sor áll — {(r.stdout or '').strip()[-240:]}")
     return done(ctx, problems)
 
 
@@ -6697,6 +6727,7 @@ CASES = [
     ("phase-close/bugfix-resume-09a-isolated", _pcl_resume_09a_isolated),
     ("phase-close/bugfix-resume-09a-ci", _pcl_resume_09a_ci),
     ("phase-close/bugfix-resume-worktree", _pcl_resume_worktree),
+    ("phase-close/bugfix-resume-switch", _pcl_resume_switch),
     ("phase-close/bugfix-resume-other-open", _pcl_resume_other_open),
     ("phase-close/bugfix-no-suspended", _pcl_no_suspended),
     ("phase-close/bugfix-resume-novcs", _pcl_resume_novcs),

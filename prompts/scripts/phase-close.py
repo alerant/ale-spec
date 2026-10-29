@@ -516,8 +516,9 @@ def suspended_resume(c):
 
 
 def emit_resume(links, r, centralized=False):
-    """A folytatás-farok: a figyelmeztetés, (munkafánál a `cd`), a `/clear` és a szinkron
-    parancsa, a várható lépés, és — interaktív, gites futásban — a visszaváltás kérdése."""
+    """A folytatás-farok: a figyelmeztetés, (munkafánál a `cd`, egy másik ágon állva a `git switch`),
+    a `/clear` és a szinkron parancsa, a várható lépés, és — interaktív, gites futásban — a
+    visszaváltás kérdése."""
     out = [commit_line(), link(links, "skills-and-agents#as-synchronize-cycle", "`/as-synchronize-cycle`")]
     if r["waiting"]:
         out.append(ui("pc_resume_wait", waiting=r["waiting"], name=r["name"], branch=r["branch"],
@@ -530,6 +531,13 @@ def emit_resume(links, r, centralized=False):
         out.append(ui("pc_resume_09a_centralized"))
     if r["worktree"]:
         out += [ui("pc_resume_worktree", branch=r["branch"]), "```", f"cd {r['worktree']}", "```"]
+    elif r["branch"] and not r["waiting"] and not r["ci"] and not r["no_vcs"]:
+        # a fő ágon (vagy bárhol máshol) állva: a szinkron a felfüggesztett ciklus ágán fut —
+        # a váltás parancsa a `/clear` előtt, hogy aki az utasítást követi, ne hagyja ki
+        current = (_git_out(["symbolic-ref", "--short", "-q", "HEAD"]) or "").strip() \
+            or (_git_out(["rev-parse", "--short", "HEAD"]) or "").strip() or "HEAD"
+        if current != r["branch"]:
+            out += [ui("pc_resume_switch", current=current), "```", f"git switch {r['branch']}", "```"]
     out += [effort_line(r["command"]) or ui("pc_clear"), "```", r["command"], "```"]
     if r["expected"]:
         out.append(ui("pc_resume_expected", command=r["expected"]))

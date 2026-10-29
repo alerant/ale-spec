@@ -228,7 +228,7 @@ cycle-32.1_bugfix_login-500
 
 With quick-flow the name is `cycle-32.1_bugfix_quick-flow_login-500` — `bugfix` first, then the flow tag; whether it becomes a full cycle or a quick flow is a decision depending on the severity of the bug. Bugfix cycles with the old name (`cycle-34_bugfix-for-32_…`, `cycle-34_quick-flow_bugfix-for-32_…`) stay as they are: the framework reads their number, and recognises them as bugfix cycles the same way. The bugfix cycle then runs normally, bumps `PATCH` at the merge, and the
 closing message of the cycle end gives the return from the script: it warns about the suspended cycle (its branch,
-the phase where it stopped), gives the synchronization command and the expected continuation, and the agent offers
+the phase where it stopped), gives the synchronization command and the expected continuation — standing on the main branch, the switch command (`git switch <branch>`) before `/clear` too —, and the agent offers
 to switch back; on the suspended branch the first step is `/as-synchronize-cycle`. Until then the marker stops every phase skill — the sync cannot
 be forgotten.
 

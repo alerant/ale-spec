@@ -34,7 +34,7 @@
 - [x] P3 — a brainstorm átadása hibánál a `/as-report-bug`-nak (+ doksi)
 - [x] P4 — a quick-flow: hiba hibajegy nélkül → `/as-report-bug`; az őr hívása a munkafa sorában; méret ≤ 445 (+ doksi)
 - [x] P7 — (második bővítés) az RP1: a `path-format.md`, az `R1` és az `MG8` (kívül abszolút, a kifelé mutató `../` hiba), a két T0-eset, méret ≤ 445 (+ doksi)
-- [ ] P8 — (harmadik bővítés) a `phase-close.py` folytatás-farka: a fő ágon állva a váltás sora és a `git switch <ág>` blokk a `/clear` előtt, a `phase-close/bugfix-resume-switch` T0-eset (+ doksi)
+- [x] P8 — (harmadik bővítés) a `phase-close.py` folytatás-farka: a fő ágon állva a váltás sora és a `git switch <ág>` blokk a `/clear` előtt, a `phase-close/bugfix-resume-switch` T0-eset (+ doksi)
 - [ ] P9 — (negyedik bővítés) a `--list-open` `was_suspended` mezője, a `report-bug.md` szabálya (egyszer már felfüggesztett ciklus → Ág 2 kérdés nélkül), a `cycle-open/list-open-was-suspended` T0-eset (+ doksi)
 - [ ] P10 — (ötödik bővítés, #15) a `main-ahead-check.py` `FORMAT_EXEMPT` / `VALUES_EXEMPT`: a `synchronize-cycle`; a szinkron skilljének mondata; a `main-ahead-check/old-format-sync` T0-eset (+ doksi)
 - [ ] P11 — (hatodik bővítés) a scriptek: `_priority`, `cycle-renumber.py`, `--priority --before`, a roadmap eltolása, a commit-keresések, a felfüggesztés általánosítása, a `was_suspended` szűkítése, T0-esetek
