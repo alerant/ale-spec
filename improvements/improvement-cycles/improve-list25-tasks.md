@@ -12,12 +12,12 @@
 
 ## B. Specifikáció
 
-- [ ] `Q1` — a három, ma a projekt nyelvét követő kimeneti sor
+- [x] `Q1` — a három, ma a projekt nyelvét követő kimeneti sor (2026-11-18: (a), mindig angol — `L25-D8`)
 - [ ] validálás (`/asdev-validate-improvement improve-list25`)
 
 ## C. Végrehajtás
 
-- [ ] P3 — `install-helper.py`: a konzol-kimenet angolul (`Q1` ága szerint)
+- [ ] P3 — `install-helper.py`: a konzol-kimenet angolul; `alespec-version.py` `format_line(lang=)` + T0-eset (`L25-D8`)
 - [ ] P1 — `install.sh` + `install.bats`: a felület, `[y/N]`, a `@case` sorok, a régi `i` esete
 - [ ] P2 — `install.ps1` + `install.Tests.ps1`: ugyanez, a `'i'` bemenetek `'y'`-ra, az eset párja
 - [ ] P4 — az őr: `helpers.bash` csomagoló + `teardown()`, `Invoke-Install`; a negatív próba a Naplóba
