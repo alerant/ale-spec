@@ -51,7 +51,11 @@ BeforeAll {
         } finally {
             foreach ($k in $saved.Keys) { [Environment]::SetEnvironmentVariable($k, $saved[$k]) }
         }
-        return [pscustomobject]@{ Code = $code; Out = (Strip $out) }
+        # Az őr: a telepítő felülete angol — a kimenetben nem állhat magyar ékezetes betű.
+        $plain = Strip $out
+        $hu = @($plain -split "`n" | Where-Object { $_ -cmatch '[áéíóöőúüűÁÉÍÓÖŐÚÜŰ]' })
+        if ($hu.Count -gt 0) { throw "magyar szöveg a telepítő kimenetében: $($hu[0..([Math]::Min(4, $hu.Count - 1))] -join ' | ')" }
+        return [pscustomobject]@{ Code = $code; Out = $plain }
     }
 
     # A célprojekt egy nyilvántartása (`alespec-install.json`), objektumként.

@@ -604,6 +604,7 @@ load helpers
   ( cd "$SRC" && git archive HEAD ) | tar -C "$ARCH" -xf -
   [ "$(cat "$ARCH/VERSION")" = "v9.9.9" ]
   run "$ARCH/install.sh" --platform claude --path "$PROJ" --force
+  guard_output "$output"
   assert_status 0
   grep -q '"version": "v9.9.9"' "$PROJ/.claude/alespec-install.json"
 }
