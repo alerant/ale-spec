@@ -108,8 +108,8 @@ load_last_project_path() {
 save_history() {
   local path="$1" platform="$2"
   {
-    echo "# AleSpec telepítési előzmény — automatikusan generált, ne szerkeszd kézzel."
-    echo "# Ebből tölti ki a telepítő az alapértelmezett célmappát újrafuttatáskor."
+    echo "# AleSpec installation history — generated automatically, do not edit by hand."
+    echo "# The installer fills in the default target folder from this on the next run."
     echo "LAST_PROJECT_PATH=${path}"
     # Mindkét Antigravity-kulcs (`antigravity`, `antigravity-legacy`) így kerül be. A
     # mezőt a telepítő nem olvassa vissza: egy régi előzmény `antigravity` értéke
@@ -118,7 +118,7 @@ save_history() {
     # véletlenül.
     echo "LAST_PLATFORM=${platform}"
     echo "LAST_INSTALL=$(date '+%Y-%m-%d %H:%M:%S')"
-  } > "${HISTORY_FILE}" 2>/dev/null || warn "A telepítési előzményt nem sikerült elmenteni (${HISTORY_FILE})."
+  } > "${HISTORY_FILE}" 2>/dev/null || warn "Could not save the installation history (${HISTORY_FILE})."
 }
 success() { echo -e "  ${GREEN}✔${RESET}  $*"; }
 warn()    { echo -e "  ${YELLOW}⚠${RESET}  $*"; }
@@ -147,7 +147,7 @@ show_logo() {
 LOGO
   echo -e "${RESET}"
   echo -e "  ${DIM}${WHITE}Spec-Driven Development Framework${RESET}"
-  echo -e "  ${DIM}${GRAY}v1.2 · Telepítő${RESET}"
+  echo -e "  ${DIM}${GRAY}v1.2 · Installer${RESET}"
   echo ""
   separator
 }
@@ -155,24 +155,24 @@ LOGO
 # ── Üdvözlés ────────────────────────────────────────────────────────────────
 show_welcome() {
   echo ""
-  echo -e "  ${WHITE}${BOLD}Üdvözöllek az AleSpec telepítőben!${RESET}"
+  echo -e "  ${WHITE}${BOLD}Welcome to the AleSpec installer!${RESET}"
   echo ""
-  echo -e "  ${GRAY}Ez a script beállítja az AleSpec agent-eket és skill-eket"
-  echo -e "  a célprojektedben (a fájlokat a projektbe másolja).${RESET}"
+  echo -e "  ${GRAY}This script sets up the AleSpec agents and skills"
+  echo -e "  in your target project (it copies the files into the project).${RESET}"
   echo ""
-  echo -e "  ${DIM}AleSpec forrás: ${CYAN}${SCRIPT_DIR}${RESET}"
+  echo -e "  ${DIM}AleSpec source: ${CYAN}${SCRIPT_DIR}${RESET}"
   echo ""
   separator
 }
 
 # ── 1. lépés: Projekt mappa bekérése ────────────────────────────────────────
 ask_project_path() {
-  step "1. lépés: Projekt mappa"
+  step "Step 1: Project folder"
   echo ""
-  echo -e "  ${GRAY}Add meg a célprojekt gyökérmappáját."
-  echo -e "  ${DIM}💡 Tipp: Az útvonal megadása során használhatod a ${BOLD}Tab${RESET}${DIM} billentyűt"
-  echo -e "     az automatikus kiegészítéshez, vagy nyomd meg ${BOLD}kétszer a Tab-ot${RESET}${DIM}"
-  echo -e "     az aktuális könyvtár tartalmának kilistázásához.${RESET}"
+  echo -e "  ${GRAY}Enter the root folder of the target project."
+  echo -e "  ${DIM}💡 Tip: while typing the path you can use the ${BOLD}Tab${RESET}${DIM} key"
+  echo -e "     for completion, or press ${BOLD}Tab twice${RESET}${DIM}"
+  echo -e "     to list the contents of the current folder.${RESET}"
   echo ""
 
   local project_path=""
@@ -181,17 +181,17 @@ ask_project_path() {
 
   if [[ -n "${last_path}" ]]; then
     if [[ -d "${last_path}" ]]; then
-      echo -e "  ${GRAY}Legutóbbi telepítés helye: ${BOLD}${last_path}${RESET}"
-      echo -e "  ${GRAY}Nyomj ${BOLD}Enter${RESET}${GRAY}-t az elfogadásához, vagy adj meg másikat.${RESET}"
+      echo -e "  ${GRAY}Last installation location: ${BOLD}${last_path}${RESET}"
+      echo -e "  ${GRAY}Press ${BOLD}Enter${RESET}${GRAY} to accept it, or enter another one.${RESET}"
     else
-      echo -e "  ${GRAY}A legutóbbi telepítési hely már nem létezik (${last_path}) — add meg az újat.${RESET}"
+      echo -e "  ${GRAY}The last installation location no longer exists (${last_path}) — enter a new one.${RESET}"
       last_path=""
     fi
     echo ""
   fi
 
   while true; do
-    echo -ne "  ${MAGENTA}❯${RESET} Projekt mappa: "
+    echo -ne "  ${MAGENTA}❯${RESET} Project folder: "
     # Előtöltés nélkül: a `read -i` a bash 4-ben jelent meg, a macOS gyári bash-e 3.2 —
     # az üres Enter ezért a kiírt legutóbbi helyet fogadja el (mint a Windows-ágon).
     read -e -r project_path
@@ -206,24 +206,24 @@ ask_project_path() {
     project_path="${project_path%/}"
 
     if [[ -z "${project_path}" ]]; then
-      warn "Kérlek adj meg egy útvonalat."
+      warn "Please enter a path."
       continue
     fi
 
     if [[ ! -d "${project_path}" ]]; then
-      error "A mappa nem létezik: ${project_path}"
-      echo -e "  ${GRAY}Kérlek adj meg egy létező mappát.${RESET}"
+      error "The folder does not exist: ${project_path}"
+      echo -e "  ${GRAY}Please enter an existing folder.${RESET}"
       continue
     fi
 
     # Ellenőrzés: ne saját magát telepítse
     if [[ "$(realpath "${project_path}")" == "$(realpath "${SCRIPT_DIR}")" ]]; then
-      error "Nem telepítheted az AleSpec-et önmagába!"
+      error "You cannot install AleSpec into itself!"
       continue
     fi
 
     echo ""
-    success "Célprojekt: ${BOLD}${project_path}${RESET}"
+    success "Target project: ${BOLD}${project_path}${RESET}"
     break
   done
 
@@ -235,7 +235,7 @@ ask_project_path() {
 # Az `agy` 1.2.11-től tölti be megbízhatóan a projekt `.agents/agents/` Markdown-
 # ágenseit (`agent.md`); a régi `agent.json`-t mérve NEM (2026-10-06, agy 1.3.0).
 # Ezért két sor él: az új és a deprecated régi. A választást a felhasználó teszi;
-# ha az `agy` a PATH-on van, a verziójához illő sort „(ajánlott)” jelöléssel látjuk el.
+# ha az `agy` a PATH-on van, a verziójához illő sort „(recommended)” jelöléssel látjuk el.
 readonly AGY_MD_MIN_VERSION="1.2.11"
 
 # Kiírja az `agy` verzióját (pl. `1.3.0`), vagy semmit, ha nem érhető el.
@@ -252,9 +252,9 @@ version_ge() {
 # A régi sor figyelmeztetése — interaktívan a képernyőre, nem-interaktívan a
 # standard hibakimenetre.
 legacy_antigravity_warning() {
-  echo -e "  ${YELLOW}⚠${RESET}  A régi Antigravity-formátum (agent.json) az agy ${AGY_MD_MIN_VERSION}-től nem kompatibilis:"
-  echo -e "    a CLI nem tölti be, a subagentek nem lesznek hívhatók, és az ágens a promptjukat"
-  echo -e "    maga írja újra — rövidítve, a szabályok egy részével."
+  echo -e "  ${YELLOW}⚠${RESET}  The old Antigravity format (agent.json) is not compatible from agy ${AGY_MD_MIN_VERSION}:"
+  echo -e "    the CLI does not load it, the subagents will not be callable, and the agent rewrites"
+  echo -e "    their prompts itself — shortened, with only part of the rules."
 }
 
 # Nem-interaktív `--platform antigravity-legacy`: figyelmeztetés a stderr-re, és
@@ -264,33 +264,33 @@ check_legacy_antigravity_flag() {
   [[ "${PLATFORM_CHOICE}" == "antigravity-legacy" ]] || return 0
   legacy_antigravity_warning >&2
   if [[ "${FORCE}" -ne 1 ]]; then
-    error "A régi Antigravity-sor (deprecated) csak --force mellett telepíthető." >&2
+    error "The old Antigravity option (deprecated) can only be installed with --force." >&2
     exit 2
   fi
-  warn "Folytatás a régi sorral (--force)." >&2
+  warn "Continuing with the old option (--force)." >&2
 }
 
 # ── 2. lépés: Agent platform választó ───────────────────────────────────────
 ask_agent_platform() {
-  step "2. lépés: Agent platform kiválasztása"
+  step "Step 2: Choose the agent platform"
   echo ""
 
   local agy_version="" mark_new="" mark_legacy=""
   agy_version="$(detect_agy_version)"
   if [[ -n "${agy_version}" ]]; then
-    echo -e "  ${GRAY}Telepített Antigravity CLI: ${BOLD}agy ${agy_version}${RESET}"
+    echo -e "  ${GRAY}Installed Antigravity CLI: ${BOLD}agy ${agy_version}${RESET}"
     if version_ge "${agy_version}" "${AGY_MD_MIN_VERSION}"; then
-      mark_new=" ${GREEN}(ajánlott)${RESET}"
+      mark_new=" ${GREEN}(recommended)${RESET}"
     else
-      mark_legacy=" ${GREEN}(ajánlott)${RESET}"
+      mark_legacy=" ${GREEN}(recommended)${RESET}"
     fi
     echo ""
   fi
 
-  echo -e "  ${GRAY}Melyik AI agent platformot használod?${RESET}"
+  echo -e "  ${GRAY}Which AI agent platform do you use?${RESET}"
   echo ""
-  echo -e "  ${CYAN}1)${RESET} ${GREEN}●${RESET} Google Antigravity CLI (agy ${AGY_MD_MIN_VERSION} vagy újabb)${mark_new}"
-  echo -e "  ${CYAN}2)${RESET} ${GREEN}●${RESET} Google Antigravity CLI — régi, agy ${AGY_MD_MIN_VERSION} előtti (deprecated)${mark_legacy}"
+  echo -e "  ${CYAN}1)${RESET} ${GREEN}●${RESET} Google Antigravity CLI (agy ${AGY_MD_MIN_VERSION} or newer)${mark_new}"
+  echo -e "  ${CYAN}2)${RESET} ${GREEN}●${RESET} Google Antigravity CLI — old, before agy ${AGY_MD_MIN_VERSION} (deprecated)${mark_legacy}"
   echo -e "  ${CYAN}3)${RESET} ${GRAY}○${RESET} Google Gemini CLI"
   echo -e "  ${CYAN}4)${RESET} ${GREEN}●${RESET} Claude Code"
   echo -e "  ${CYAN}5)${RESET} ${GREEN}●${RESET} Cursor"
@@ -300,7 +300,7 @@ ask_agent_platform() {
 
   local choice="" confirm=""
   while true; do
-    echo -ne "  ${MAGENTA}❯${RESET} Választás [1-7]: "
+    echo -ne "  ${MAGENTA}❯${RESET} Choice [1-7]: "
     read -r choice
 
     case "${choice}" in
@@ -311,10 +311,10 @@ ask_agent_platform() {
       2)
         echo ""
         legacy_antigravity_warning
-        echo -ne "  Biztosan a régi változat kell? [i/${BOLD}N${RESET}]: "
+        echo -ne "  Do you really want the old version? [y/${BOLD}N${RESET}]: "
         read -r confirm
         case "$(lower "${confirm}")" in
-          i|igen)
+          y|yes|i|igen)
             PLATFORM_CHOICE="antigravity-legacy"
             break
             ;;
@@ -343,17 +343,17 @@ ask_agent_platform() {
         echo ""
         separator
         echo ""
-        echo -e "  ${ORANGE}🚧  Még nincs implementálva.${RESET}"
+        echo -e "  ${ORANGE}🚧  Not implemented yet.${RESET}"
         echo ""
-        echo -e "  ${GRAY}Jelenleg a ${GREEN}Google Antigravity CLI${GRAY}, a ${GREEN}Claude Code${GRAY}, a ${GREEN}Cursor${GRAY}, a ${GREEN}GitHub Copilot${GRAY} és a ${GREEN}Codex CLI${GRAY} támogatott."
-        echo -e "  A többi platform hamarosan érkezik!${RESET}"
+        echo -e "  ${GRAY}Currently ${GREEN}Google Antigravity CLI${GRAY}, ${GREEN}Claude Code${GRAY}, ${GREEN}Cursor${GRAY}, ${GREEN}GitHub Copilot${GRAY} and ${GREEN}Codex CLI${GRAY} are supported."
+        echo -e "  The other platforms are coming soon!${RESET}"
         echo ""
         separator
         echo ""
         exit 0
         ;;
       *)
-        warn "Kérlek válassz 1-7 közötti számot."
+        warn "Please choose a number from 1 to 7."
         ;;
     esac
   done
@@ -362,7 +362,7 @@ ask_agent_platform() {
   if [[ "${PLATFORM_CHOICE}" == "antigravity" ]]; then
     success "Platform: ${BOLD}Google Antigravity CLI${RESET}"
   elif [[ "${PLATFORM_CHOICE}" == "antigravity-legacy" ]]; then
-    success "Platform: ${BOLD}Google Antigravity CLI — régi (deprecated)${RESET}"
+    success "Platform: ${BOLD}Google Antigravity CLI — old (deprecated)${RESET}"
   elif [[ "${PLATFORM_CHOICE}" == "claude" ]]; then
     success "Platform: ${BOLD}Claude Code${RESET}"
   elif [[ "${PLATFORM_CHOICE}" == "cursor" ]]; then
@@ -376,9 +376,9 @@ ask_agent_platform() {
   # ── Codex ↔ Antigravity kölcsönös kizárás — előzetes figyelmeztetés ──
   if [[ "${PLATFORM_CHOICE}" == "codex" || "${PLATFORM_CHOICE}" == antigravity* ]]; then
     echo ""
-    warn "A ${BOLD}Codex CLI${RESET} és a ${BOLD}Google Antigravity CLI${RESET} a közös ${BOLD}.agents/skills/${RESET} mappát használja."
-    echo -e "  ${GRAY}Ezért egy projektbe gyakorlatilag csak az egyik telepíthető — ha ezt"
-    echo -e "  telepíted, a másikat ugyanebbe a projektbe később már nem tudod.${RESET}"
+    warn "${BOLD}Codex CLI${RESET} and ${BOLD}Google Antigravity CLI${RESET} use the shared ${BOLD}.agents/skills/${RESET} folder."
+    echo -e "  ${GRAY}So in practice only one of them can be installed into a project — if you install"
+    echo -e "  this one, you cannot install the other one into the same project later.${RESET}"
   fi
 }
 
@@ -392,52 +392,52 @@ ask_languages() {
     return 0
   fi
 
-  step "2/b. lépés: Nyelvek kiválasztása"
+  step "Step 2/b: Choose the languages"
   echo ""
-  echo -e "  ${GRAY}Két külön beállítás — nem ugyanaz, és nem is kell egyezniük.${RESET}"
+  echo -e "  ${GRAY}Two separate settings — they are not the same, and they do not have to match.${RESET}"
   echo ""
 
   local choice=""
 
   if [[ -z "${PROMPT_LANG_CHOICE}" ]]; then
-    echo -e "  ${WHITE}Milyen nyelvűek legyenek a PROMPTOK?${RESET}"
-    echo -e "  ${GRAY}(amit az ágens olvas — a te dokumentumaidat nem érinti)${RESET}"
+    echo -e "  ${WHITE}Which language should the PROMPTS be in?${RESET}"
+    echo -e "  ${GRAY}(what the agent reads — it does not affect your documents)${RESET}"
     echo ""
-    echo -e "  ${CYAN}1)${RESET} English ${GRAY}[alapértelmezett]${RESET}"
-    echo -e "  ${CYAN}2)${RESET} Magyar"
+    echo -e "  ${CYAN}1)${RESET} English ${GRAY}[default]${RESET}"
+    echo -e "  ${CYAN}2)${RESET} Hungarian"
     echo ""
     while true; do
-      echo -ne "  ${MAGENTA}❯${RESET} Választás [1-2, Enter = 1]: "
+      echo -ne "  ${MAGENTA}❯${RESET} Choice [1-2, Enter = 1]: "
       read -r choice
       case "${choice}" in
         ""|1) PROMPT_LANG_CHOICE="en"; break ;;
         2)    PROMPT_LANG_CHOICE="hu"; break ;;
-        *)    warn "Kérlek válassz 1 vagy 2 közül." ;;
+        *)    warn "Please choose 1 or 2." ;;
       esac
     done
     echo ""
   fi
 
   if [[ -z "${PROJECT_LANG_CHOICE}" ]]; then
-    echo -e "  ${WHITE}Milyen nyelvű legyen a PROJEKT?${RESET}"
-    echo -e "  ${GRAY}(amit az ágens ÍR: spec.md, plan.md, riportok, és amit neked válaszol)${RESET}"
+    echo -e "  ${WHITE}Which language should the PROJECT be in?${RESET}"
+    echo -e "  ${GRAY}(what the agent WRITES: spec.md, plan.md, reports, and its answers to you)${RESET}"
     echo ""
-    echo -e "  ${CYAN}1)${RESET} Magyar ${GRAY}[alapértelmezett]${RESET}"
+    echo -e "  ${CYAN}1)${RESET} Hungarian ${GRAY}[default]${RESET}"
     echo -e "  ${CYAN}2)${RESET} English"
     echo ""
     while true; do
-      echo -ne "  ${MAGENTA}❯${RESET} Választás [1-2, Enter = 1]: "
+      echo -ne "  ${MAGENTA}❯${RESET} Choice [1-2, Enter = 1]: "
       read -r choice
       case "${choice}" in
         ""|1) PROJECT_LANG_CHOICE="hu"; break ;;
         2)    PROJECT_LANG_CHOICE="en"; break ;;
-        *)    warn "Kérlek válassz 1 vagy 2 közül." ;;
+        *)    warn "Please choose 1 or 2." ;;
       esac
     done
     echo ""
   fi
 
-  success "Prompt nyelve: ${BOLD}$(lang_label "${PROMPT_LANG_CHOICE}")${RESET} · Projekt nyelve: ${BOLD}$(lang_label "${PROJECT_LANG_CHOICE}")${RESET}"
+  success "Prompt language: ${BOLD}$(lang_label "${PROMPT_LANG_CHOICE}")${RESET} · Project language: ${BOLD}$(lang_label "${PROJECT_LANG_CHOICE}")${RESET}"
 }
 
 # ── 2/c. lépés: A ciklusvég üzemmódja és a CI-ágens ────────────────
@@ -450,43 +450,43 @@ ask_sdd_mode() {
     return 0
   fi
 
-  step "2/c. lépés: Hogyan zárul egy ciklus?"
+  step "Step 2/c: How does a cycle close?"
   echo ""
-  echo -e "  ${GRAY}Ez dönti el, hogy a kódreview és a merge a te gépeden fut-e, vagy a CI/CD-n.${RESET}"
+  echo -e "  ${GRAY}This decides whether the code review and the merge run on your machine or on CI/CD.${RESET}"
   echo ""
-  echo -e "  ${CYAN}1)${RESET} Izolált ${GRAY}— minden a fejlesztő gépén fut [alapértelmezett]${RESET}"
-  echo -e "  ${CYAN}2)${RESET} Központosított ${GRAY}— a PR feladása után a review és a merge a CI/CD-n fut${RESET}"
+  echo -e "  ${CYAN}1)${RESET} Isolated ${GRAY}— everything runs on the developer machine [default]${RESET}"
+  echo -e "  ${CYAN}2)${RESET} Centralized ${GRAY}— after the PR is submitted, the review and the merge run on CI/CD${RESET}"
   echo ""
   local choice=""
   while true; do
-    echo -ne "  ${MAGENTA}❯${RESET} Választás [1-2, Enter = 1]: "
+    echo -ne "  ${MAGENTA}❯${RESET} Choice [1-2, Enter = 1]: "
     read -r choice
     case "${choice}" in
       ""|1) SDD_MODE_CHOICE="isolated"; break ;;
       2)    SDD_MODE_CHOICE="centralized"; break ;;
-      *)    warn "Kérlek válassz 1 vagy 2 közül." ;;
+      *)    warn "Please choose 1 or 2." ;;
     esac
   done
   echo ""
 
   if [[ "${SDD_MODE_CHOICE}" != "centralized" ]]; then
-    success "Ciklusvég: ${BOLD}izolált${RESET} ${GRAY}(a .ci/ mappa nem jön létre)${RESET}"
+    success "Cycle end: ${BOLD}isolated${RESET} ${GRAY}(the .ci/ folder is not created)${RESET}"
     return 0
   fi
 
   [[ -n "${CI_AGENT_CHOICE}" ]] && return 0
 
-  echo -e "  ${WHITE}Melyik ágens fusson a CI-n?${RESET}"
-  echo -e "  ${GRAY}(a parancsa BEDRÓTOZÓDIK a .ci/ belépőibe — váltani újratelepítéssel lehet)${RESET}"
+  echo -e "  ${WHITE}Which agent should run on CI?${RESET}"
+  echo -e "  ${GRAY}(its command is HARD-WIRED into the .ci/ entry points — to switch, reinstall)${RESET}"
   echo ""
   echo -e "  ${CYAN}1)${RESET} claude-code  ${GRAY}claude -p … --permission-mode acceptEdits${RESET}"
   echo -e "  ${CYAN}2)${RESET} cursor       ${GRAY}cursor-agent -p … --force${RESET}"
   echo -e "  ${CYAN}3)${RESET} copilot      ${GRAY}copilot -p … --allow-all-tools${RESET}"
-  echo -e "  ${CYAN}4)${RESET} antigravity  ${GRAY}agy -p … --output-format stream-json (szabálylista a futtatón)${RESET}"
-  echo -e "  ${CYAN}5)${RESET} command      ${GRAY}saját parancs (a platform esemény-vezérelt integrációja, stb.)${RESET}"
+  echo -e "  ${CYAN}4)${RESET} antigravity  ${GRAY}agy -p … --output-format stream-json (rule list on the runner)${RESET}"
+  echo -e "  ${CYAN}5)${RESET} command      ${GRAY}your own command (an event-driven integration of the platform, etc.)${RESET}"
   echo ""
   while true; do
-    echo -ne "  ${MAGENTA}❯${RESET} Választás [1-5]: "
+    echo -ne "  ${MAGENTA}❯${RESET} Choice [1-5]: "
     read -r choice
     case "${choice}" in
       1) CI_AGENT_CHOICE="claude-code"; break ;;
@@ -494,42 +494,42 @@ ask_sdd_mode() {
       3) CI_AGENT_CHOICE="copilot"; break ;;
       4) CI_AGENT_CHOICE="antigravity"; break ;;
       5) CI_AGENT_CHOICE="command"; break ;;
-      *) warn "Kérlek válassz 1 és 5 közül." ;;
+      *) warn "Please choose from 1 to 5." ;;
     esac
   done
   echo ""
 
   if [[ "${CI_AGENT_CHOICE}" == "antigravity" && -z "${CI_AGENT_PERMISSIONS_CHOICE}" ]]; then
-    echo -e "  ${WHITE}Az agy engedély-módja?${RESET}"
-    echo -e "  ${CYAN}1)${RESET} rules  ${GRAY}szabálylista a futtató settings.json-jában (ajánlott)${RESET}"
-    echo -e "  ${CYAN}2)${RESET} skip   ${GRAY}--dangerously-skip-permissions — csak eldobható, izolált futtatón${RESET}"
+    echo -e "  ${WHITE}The permission mode of agy?${RESET}"
+    echo -e "  ${CYAN}1)${RESET} rules  ${GRAY}rule list in the settings.json of the runner (recommended)${RESET}"
+    echo -e "  ${CYAN}2)${RESET} skip   ${GRAY}--dangerously-skip-permissions — only on a disposable, isolated runner${RESET}"
     echo ""
     while true; do
-      echo -ne "  ${MAGENTA}❯${RESET} Választás [1-2]: "
+      echo -ne "  ${MAGENTA}❯${RESET} Choice [1-2]: "
       read -r choice
       case "${choice}" in
         1|"") CI_AGENT_PERMISSIONS_CHOICE="rules"; break ;;
         2) CI_AGENT_PERMISSIONS_CHOICE="skip"; break ;;
-        *) warn "Kérlek válassz 1 és 2 közül." ;;
+        *) warn "Please choose 1 or 2." ;;
       esac
     done
     echo ""
   fi
 
   if [[ "${CI_AGENT_CHOICE}" == "command" ]]; then
-    echo -e "  ${WHITE}Mi legyen a parancs sablonja?${RESET}"
-    echo -e "  ${GRAY}(a ${BOLD}{prompt}${RESET}${GRAY} helyőrző a skill-hívás szövegére oldódik)${RESET}"
+    echo -e "  ${WHITE}What should the command template be?${RESET}"
+    echo -e "  ${GRAY}(the ${BOLD}{prompt}${RESET}${GRAY} placeholder resolves to the text of the skill call)${RESET}"
     echo ""
     while true; do
-      echo -ne "  ${MAGENTA}❯${RESET} Sablon: "
+      echo -ne "  ${MAGENTA}❯${RESET} Template: "
       read -r CI_AGENT_COMMAND_CHOICE
       if [[ "${CI_AGENT_COMMAND_CHOICE}" == *"{prompt}"* ]]; then break; fi
-      warn "A sablonnak tartalmaznia kell a {prompt} helyőrzőt."
+      warn "The template must contain the {prompt} placeholder."
     done
     echo ""
   fi
 
-  success "Ciklusvég: ${BOLD}központosított${RESET} · CI-ágens: ${BOLD}${CI_AGENT_CHOICE}${RESET}"
+  success "Cycle end: ${BOLD}centralized${RESET} · CI agent: ${BOLD}${CI_AGENT_CHOICE}${RESET}"
 }
 
 # A CI-flagek átadása az install-helper.py-nak. A tömb SOHA nem üres (az
@@ -549,7 +549,7 @@ build_helper_ci_args() {
 lang_label() {
   case "$1" in
     en) printf 'English' ;;
-    hu) printf 'Magyar' ;;
+    hu) printf 'Hungarian' ;;
     *)  printf '%s' "$1" ;;
   esac
 }
@@ -574,7 +574,7 @@ plan_value() {
 run_helper_plan() {
   if ! PLAN_SUMMARY="$("$@" --plan)"; then
     printf '%s\n' "${PLAN_SUMMARY}"
-    error "Hiba történt a fájlok másolása során!"
+    error "An error occurred while copying the files!"
     exit 1
   fi
   PLAN_SUMMARY="$(printf '%s\n' "${PLAN_SUMMARY}" | grep '^PLAN ' | tail -n 1)"
@@ -587,42 +587,42 @@ run_helper_install() {
 
   run_helper_plan "${helper[@]}"
   if [[ "$(plan_value "${PLAN_SUMMARY}" legacy)" != "0" ]]; then
-    error "Régi telepítés (nincs fájllista): töröld a fenti keret-mappákat, majd telepíts újra."
+    error "Old installation (no file list): delete the framework folders listed above, then install again."
     exit 1
   fi
 
   if [[ "$(plan_value "${PLAN_SUMMARY}" conflicts)" != "0" ]]; then
     if [[ "${NON_INTERACTIVE}" -eq 1 ]]; then
-      error "Ütköző fájlok: a keret a projekt saját fájljait nem írja felül, --force mellett sem."
-      echo -e "  ${GRAY}Nevezd át a fenti fájlokat (a keret neveit ő használja), vagy futtasd a"
-      echo -e "  telepítőt interaktívan, és hagyd ki őket.${RESET}"
+      error "Conflicting files: the framework does not overwrite files of the project, not even with --force."
+      echo -e "  ${GRAY}Rename the files above (the framework uses their names), or run the"
+      echo -e "  installer interactively and skip them.${RESET}"
       exit 1
     fi
-    echo -ne "    ${YELLOW}?${RESET} Kihagyod ezeket (a keret többi része települ), vagy megszakítod? [${BOLD}k${RESET}/${BOLD}m${RESET}]: "
+    echo -ne "    ${YELLOW}?${RESET} Skip them (the rest of the framework is installed), or abort? [${BOLD}s${RESET}/${BOLD}a${RESET}]: "
     read -r answer
     case "$(lower "${answer}")" in
-      k|kihagyás|kihagyas) decision+=(--on-conflict skip) ;;
-      *) error "Telepítés megszakítva."; exit 1 ;;
+      s|skip|k|kihagyás|kihagyas) decision+=(--on-conflict skip) ;;
+      *) error "Installation aborted."; exit 1 ;;
     esac
   fi
 
   if [[ "$(plan_value "${PLAN_SUMMARY}" modified)" != "0" ]]; then
     if [[ "${NON_INTERACTIVE}" -eq 1 ]]; then
       if [[ "${FORCE}" -ne 1 ]]; then
-        error "Helyben módosított keretfájlok: nem interaktív módban nem írom felül őket."
-        echo -e "  ${GRAY}Adj meg ${BOLD}--force${RESET}${GRAY}-ot, ha tudatosan felülírod, vagy futtasd a"
-        echo -e "  telepítőt interaktívan, és tartsd meg őket.${RESET}"
+        error "Locally modified framework files: not overwritten in non-interactive mode."
+        echo -e "  ${GRAY}Pass ${BOLD}--force${RESET}${GRAY} if you overwrite them on purpose, or run the"
+        echo -e "  installer interactively and keep them.${RESET}"
         exit 1
       fi
-      warn "Felülírás (--force): a fenti, helyben módosított keretfájlok."
+      warn "Overwriting (--force): the locally modified framework files above."
       decision+=(--on-modified overwrite)
     else
-      echo -ne "    ${YELLOW}?${RESET} Felülírod mindet, megtartod mindet (a többi frissül), vagy megszakítod? [${BOLD}f${RESET}/${BOLD}t${RESET}/${BOLD}m${RESET}]: "
+      echo -ne "    ${YELLOW}?${RESET} Overwrite all, keep all (the rest is updated), or abort? [${BOLD}o${RESET}/${BOLD}k${RESET}/${BOLD}a${RESET}]: "
       read -r answer
       case "$(lower "${answer}")" in
-        f|felülírás|feluliras) decision+=(--on-modified overwrite) ;;
-        t|megtartás|megtartas) decision+=(--on-modified keep) ;;
-        *) error "Telepítés megszakítva."; exit 1 ;;
+        o|overwrite|f|felülírás|feluliras) decision+=(--on-modified overwrite) ;;
+        k|keep|t|megtartás|megtartas) decision+=(--on-modified keep) ;;
+        *) error "Installation aborted."; exit 1 ;;
       esac
     fi
   fi
@@ -640,29 +640,29 @@ run_helper_install() {
   elif [[ "${cs_differ:-0}" != "0" || "${cs_project:-0}" != "0" ]]; then
     if [[ "${NON_INTERACTIVE}" -eq 1 ]]; then
       if [[ "${FORCE}" -eq 1 ]]; then
-        warn "Felülírás (--force): az eltérő Copilot-modell (a projekt által korábban megtartott marad; felülírni: --on-copilot-settings overwrite)."
+        warn "Overwriting (--force): the different Copilot model (the one kept earlier by the project stays; to overwrite: --on-copilot-settings overwrite)."
         decision+=(--on-copilot-settings overwrite)
       else
-        warn "Eltérő Copilot-modell: megtartom (nem interaktív mód, --force nélkül). Felülírni: --on-copilot-settings overwrite vagy --force."
+        warn "Different Copilot model: kept (non-interactive mode, without --force). To overwrite: --on-copilot-settings overwrite or --force."
       fi
     else
-      echo -e "    A keret a Copilot fő munkamenetét olcsóbb modellel futtatja; a fenti kulcs(ok) mást mondanak."
-      echo -ne "    ${YELLOW}?${RESET} Felülírod a keret értékével (ajánlott), vagy megtartod a projektét? [${BOLD}f${RESET}/${BOLD}t${RESET}]: "
+      echo -e "    The framework runs the main Copilot session with a cheaper model; the key(s) above say otherwise."
+      echo -ne "    ${YELLOW}?${RESET} Overwrite with the framework value (recommended), or keep the project value? [${BOLD}o${RESET}/${BOLD}k${RESET}]: "
       read -r answer
       case "$(lower "${answer}")" in
-        ""|f|felülírás|feluliras) decision+=(--on-copilot-settings overwrite-project) ;;
-        t|megtartás|megtartas) decision+=(--on-copilot-settings keep) ;;
-        *) error "Telepítés megszakítva."; exit 1 ;;
+        ""|o|overwrite|f|felülírás|feluliras) decision+=(--on-copilot-settings overwrite-project) ;;
+        k|keep|t|megtartás|megtartas) decision+=(--on-copilot-settings keep) ;;
+        *) error "Installation aborted."; exit 1 ;;
       esac
     fi
   fi
 
-  info "Fájlok másolása és modellek konfigurálása..."
+  info "Copying files and configuring models..."
   if "${helper[@]}" ${decision[@]+"${decision[@]}"}; then
     success "${success_msg}"
     INSTALL_STATUS="done"
   else
-    error "Hiba történt a fájlok másolása során!"
+    error "An error occurred while copying the files!"
     exit 1
   fi
 }
@@ -674,29 +674,29 @@ run_helper_install() {
 uninstall_platform() {
   local helper=(python3 "${SCRIPT_DIR}/prompts/scripts/install-helper.py" "${PLATFORM_CHOICE}" "${SCRIPT_DIR}" "${PROJECT_PATH}" --uninstall)
   local answer=""
-  step "Eltávolítás"
+  step "Uninstall"
   echo ""
   run_helper_plan "${helper[@]}"
   if [[ "$(plan_value "${PLAN_SUMMARY}" missing)" != "0" ]]; then
-    error "Nincs mit eltávolítani: ehhez a platformhoz nincs ale-spec telepítés ebben a projektben."
+    error "Nothing to remove: there is no ale-spec installation for this platform in this project."
     exit 1
   fi
   if [[ "$(plan_value "${PLAN_SUMMARY}" legacy)" != "0" ]]; then
-    error "Régi telepítés (nincs fájllista): a fenti keret-mappákat kézzel töröld."
+    error "Old installation (no file list): delete the framework folders listed above by hand."
     exit 1
   fi
   if [[ "${NON_INTERACTIVE}" -ne 1 ]]; then
-    echo -ne "    ${YELLOW}?${RESET} Törlöd a fenti keretfájlokat? [${BOLD}i${RESET}/${BOLD}n${RESET}]: "
+    echo -ne "    ${YELLOW}?${RESET} Delete the framework files above? [${BOLD}y${RESET}/${BOLD}n${RESET}]: "
     read -r answer
     case "$(lower "${answer}")" in
-      i|igen) ;;
-      *) error "Eltávolítás megszakítva."; exit 1 ;;
+      y|yes|i|igen) ;;
+      *) error "Uninstall aborted."; exit 1 ;;
     esac
   fi
   if "${helper[@]}"; then
-    success "Eltávolítás kész."
+    success "Uninstall complete."
   else
-    error "Hiba történt az eltávolítás során!"
+    error "An error occurred during the uninstall!"
     exit 1
   fi
 }
@@ -723,26 +723,26 @@ check_mutual_exclusion() {
 
   if has_existing_content "${other_marker}"; then
     echo ""
-    warn "Úgy tűnik, a(z) ${BOLD}${other_name}${RESET} már telepítve van ebbe a projektbe."
-    echo -e "  ${GRAY}A Codex és az Antigravity a közös ${BOLD}.agents/skills/${RESET}${GRAY} mappát használja,"
-    echo -e "  ezért a folytatás felülírhatja a(z) ${other_name} skilljeit.${RESET}"
+    warn "It looks like ${BOLD}${other_name}${RESET} is already installed in this project."
+    echo -e "  ${GRAY}Codex and Antigravity use the shared ${BOLD}.agents/skills/${RESET}${GRAY} folder,"
+    echo -e "  so continuing may overwrite the skills of ${other_name}.${RESET}"
     if [[ "${NON_INTERACTIVE}" -eq 1 ]]; then
       if [[ "${FORCE}" -eq 1 ]]; then
-        warn "Folytatás (--force)."
+        warn "Continuing (--force)."
         return 0
       fi
-      error "Nem interaktív módban megállok. Adj meg --force-ot, ha tudatosan felülírod."
+      error "Stopping in non-interactive mode. Pass --force if you overwrite on purpose."
       exit 1
     fi
-    echo -ne "    ${YELLOW}?${RESET} Biztosan folytatod? [${BOLD}i${RESET}/${BOLD}n${RESET}]: "
+    echo -ne "    ${YELLOW}?${RESET} Do you really want to continue? [${BOLD}y${RESET}/${BOLD}n${RESET}]: "
     local answer=""
     read -r answer
     case "$(lower "${answer}")" in
-      i|igen)
+      y|yes|i|igen)
         return 0
         ;;
       *)
-        error "Telepítés megszakítva."
+        error "Installation aborted."
         exit 1
         ;;
     esac
@@ -758,10 +758,10 @@ install_antigravity() {
 
   # ── Agents & Skills ──
   echo ""
-  echo -e "  ${BLUE}📦 Antigravity Agent-ek és Skill-ek telepítése${RESET}"
+  echo -e "  ${BLUE}📦 Installing Antigravity agents and skills${RESET}"
   separator
 
-  run_helper_install "Antigravity ágensek és skillek sikeresen konfigurálva és másolva!"
+  run_helper_install "Antigravity agents and skills configured and copied successfully!"
 }
 
 # ── Claude Code Telepítés ─────────────────────────────────────
@@ -770,10 +770,10 @@ install_claude() {
 
   # ── Agents & Skills ──
   echo ""
-  echo -e "  ${BLUE}📦 Claude Agent-ek és Skill-ek telepítése (.claude/)${RESET}"
+  echo -e "  ${BLUE}📦 Installing Claude agents and skills (.claude/)${RESET}"
   separator
 
-  run_helper_install "Claude ágensek és skillek sikeresen konfigurálva és másolva!"
+  run_helper_install "Claude agents and skills configured and copied successfully!"
 }
 
 # ── GitHub Copilot Telepítés ──────────────────────────────────
@@ -782,10 +782,10 @@ install_copilot() {
 
   # ── Agents & Skills ──
   echo ""
-  echo -e "  ${BLUE}📦 Copilot ágensek és skillek telepítése (.github/)${RESET}"
+  echo -e "  ${BLUE}📦 Installing Copilot agents and skills (.github/)${RESET}"
   separator
 
-  run_helper_install "Copilot ágensek és skillek sikeresen konfigurálva és másolva!"
+  run_helper_install "Copilot agents and skills configured and copied successfully!"
 }
 
 # ── Cursor Telepítés ──────────────────────────────────────────
@@ -794,10 +794,10 @@ install_cursor() {
 
   # ── Agents & Skills ──
   echo ""
-  echo -e "  ${BLUE}📦 Cursor Subagent-ek és Skill-ek telepítése (.cursor/)${RESET}"
+  echo -e "  ${BLUE}📦 Installing Cursor subagents and skills (.cursor/)${RESET}"
   separator
 
-  run_helper_install "Cursor rule-ok és command-ok sikeresen konfigurálva és másolva!"
+  run_helper_install "Cursor rules and commands configured and copied successfully!"
 }
 
 # ── Codex CLI Telepítés ───────────────────────────────────────
@@ -808,17 +808,17 @@ install_codex() {
 
   # ── .codex létezik, de nem mappa (stray fájl/hivatkozás) ──
   if [[ -e "${PROJECT_PATH}/.codex" && ! -d "${PROJECT_PATH}/.codex" ]]; then
-    warn "A ${DIM}${PROJECT_PATH}/.codex${RESET} létezik, de nem mappa (fájl vagy hivatkozás)."
-    echo -e "  ${GRAY}A Codex telepítéshez ennek mappának kell lennie.${RESET}"
-    echo -ne "    ${YELLOW}?${RESET} Eltávolítsam és mappaként hozzam létre? [${BOLD}i${RESET}/${BOLD}n${RESET}]: "
+    warn "${DIM}${PROJECT_PATH}/.codex${RESET} exists, but it is not a folder (a file or a link)."
+    echo -e "  ${GRAY}For the Codex installation it must be a folder.${RESET}"
+    echo -ne "    ${YELLOW}?${RESET} Remove it and create it as a folder? [${BOLD}y${RESET}/${BOLD}n${RESET}]: "
     local codex_rm=""
     read -r codex_rm
     case "$(lower "${codex_rm}")" in
-      i|igen)
+      y|yes|i|igen)
         rm -f "${PROJECT_PATH}/.codex"
         ;;
       *)
-        error "Telepítés megszakítva. Töröld vagy nevezd át a .codex fájlt, majd futtasd újra."
+        error "Installation aborted. Delete or rename the .codex file, then run again."
         exit 1
         ;;
     esac
@@ -827,15 +827,15 @@ install_codex() {
 
   # ── Agents & Skills ──
   echo ""
-  echo -e "  ${BLUE}📦 Codex Subagent-ek (.codex/agents/) és Skill-ek (.agents/skills/) telepítése${RESET}"
+  echo -e "  ${BLUE}📦 Installing Codex subagents (.codex/agents/) and skills (.agents/skills/)${RESET}"
   separator
 
-  run_helper_install "Codex subagentek (TOML) és skillek sikeresen konfigurálva és másolva!"
+  run_helper_install "Codex subagents (TOML) and skills configured and copied successfully!"
 }
 
 # ── 3. lépés: Másolás és Konfigurálás (Orchestrator) ─────────────────────────
 install_platforms() {
-  step "3. lépés: Telepítés"
+  step "Step 3: Installation"
   echo ""
 
   if [[ "${PLATFORM_CHOICE}" == antigravity* ]]; then
@@ -857,110 +857,110 @@ show_summary() {
   separator
   echo ""
 
-  echo -e "  ${GREEN}${BOLD}🎉 Telepítés kész!${RESET}"
+  echo -e "  ${GREEN}${BOLD}🎉 Installation complete!${RESET}"
   echo ""
-  echo -e "  ${WHITE}Projekt:${RESET}  ${BOLD}${PROJECT_PATH}${RESET}"
+  echo -e "  ${WHITE}Project:${RESET}  ${BOLD}${PROJECT_PATH}${RESET}"
 
   # ── Nyelvi visszajelzés (12.3 / LG2) ──
   # Ez az EGYETLEN hely, ahol a felhasználó szembesül a nyelvi választásával:
   # a projektbe semmilyen nyelvi mező nem kerül (LG17), tehát utólag sehol nem
   # tudja megnézni, mit választott. Ezért nem elhagyható kozmetika.
-  echo -e "  ${WHITE}Prompt nyelve:${RESET}  ${BOLD}$(lang_label "${PROMPT_LANG_CHOICE}")${RESET} ${GRAY}(amit az ágens olvas)${RESET}"
-  echo -e "  ${WHITE}Projekt nyelve:${RESET} ${BOLD}$(lang_label "${PROJECT_LANG_CHOICE}")${RESET} ${GRAY}(amit az ágens ír: spec.md, plan.md, riportok, válaszok)${RESET}"
+  echo -e "  ${WHITE}Prompt language:${RESET}  ${BOLD}$(lang_label "${PROMPT_LANG_CHOICE}")${RESET} ${GRAY}(what the agent reads)${RESET}"
+  echo -e "  ${WHITE}Project language:${RESET} ${BOLD}$(lang_label "${PROJECT_LANG_CHOICE}")${RESET} ${GRAY}(what the agent writes: spec.md, plan.md, reports, answers)${RESET}"
   echo ""
-  echo -e "  ${YELLOW}⚠${RESET}  ${GRAY}Mindkét nyelv ${BOLD}bedrótozódott${RESET}${GRAY} a telepített promptokba."
-  echo -e "     A projektben nincs nyelvi beállítás, ezért a váltás csak ${BOLD}újratelepítéssel${RESET}${GRAY} lehetséges.${RESET}"
+  echo -e "  ${YELLOW}⚠${RESET}  ${GRAY}Both languages are ${BOLD}hard-wired${RESET}${GRAY} into the installed prompts."
+  echo -e "     The project has no language setting, so switching is only possible by ${BOLD}reinstalling${RESET}${GRAY}.${RESET}"
 
   # ── A ciklusvég üzemmódja ──
   # Ugyanaz a logika, mint a nyelveknél: a projektbe nem kerül `CI agent` mező,
   # tehát a felhasználó utólag sehol nem tudja megnézni, mit választott.
   if [[ "${SDD_MODE_CHOICE}" == "centralized" ]]; then
     echo ""
-    echo -e "  ${WHITE}Ciklusvég:${RESET} ${BOLD}központosított${RESET} ${GRAY}(a review és a merge a CI/CD-n fut)${RESET}"
-    echo -e "  ${WHITE}CI-ágens:${RESET}  ${BOLD}${CI_AGENT_CHOICE}${RESET} ${GRAY}(bedrótozva a ${BOLD}.ci/${RESET}${GRAY} belépőibe)${RESET}"
+    echo -e "  ${WHITE}Cycle end:${RESET} ${BOLD}centralized${RESET} ${GRAY}(the review and the merge run on CI/CD)${RESET}"
+    echo -e "  ${WHITE}CI agent:${RESET}  ${BOLD}${CI_AGENT_CHOICE}${RESET} ${GRAY}(hard-wired into the ${BOLD}.ci/${RESET}${GRAY} entry points)${RESET}"
     if [[ "${CI_AGENT_CHOICE}" == "antigravity" ]]; then
-      echo -e "  ${WHITE}Engedélyek:${RESET} ${BOLD}${CI_AGENT_PERMISSIONS_CHOICE:-rules}${RESET} ${GRAY}(a projekt parancsai: AS_CI_ALLOWED_COMMANDS)${RESET}"
+      echo -e "  ${WHITE}Permissions:${RESET} ${BOLD}${CI_AGENT_PERMISSIONS_CHOICE:-rules}${RESET} ${GRAY}(the commands of the project: AS_CI_ALLOWED_COMMANDS)${RESET}"
     fi
     echo ""
-    echo -e "  ${GRAY}A ${DIM}${PROJECT_PATH}/.ci/${RESET}${GRAY} mappa ${BOLD}keret-tulajdon${RESET}${GRAY} — újratelepítéskor felülíródik,"
-    echo -e "  ezért ne szerkeszd. Ami a tiéd (titkok, runner pool, szervezeti szabály),"
-    echo -e "  az a pipeline-fájlban él, amit a telepítő ${BOLD}soha nem ír felül${RESET}${GRAY}.${RESET}"
+    echo -e "  ${GRAY}The ${DIM}${PROJECT_PATH}/.ci/${RESET}${GRAY} folder is ${BOLD}owned by the framework${RESET}${GRAY} — it is overwritten on reinstall,"
+    echo -e "  so do not edit it. What is yours (secrets, runner pool, organization rules)"
+    echo -e "  lives in the pipeline file, which the installer ${BOLD}never overwrites${RESET}${GRAY}.${RESET}"
   fi
 
   if [[ "${PLATFORM_CHOICE}" == antigravity* ]]; then
     local agent_format="agent.md" agent_label="Google Antigravity CLI"
     if [[ "${PLATFORM_CHOICE}" == "antigravity-legacy" ]]; then
       agent_format="agent.json"
-      agent_label="Google Antigravity CLI — régi (deprecated)"
+      agent_label="Google Antigravity CLI — old (deprecated)"
     fi
     echo -e "  ${WHITE}Platform:${RESET} ${BOLD}${agent_label}${RESET}"
     echo ""
-    echo -e "  ${GRAY}A telepített struktúra:${RESET}"
+    echo -e "  ${GRAY}The installed structure:${RESET}"
     echo -e "  ${DIM}${PROJECT_PATH}/.agents/"
-    echo -e "  ├── agents/        ${CYAN}(<név>/${agent_format} — ágens-definíciók modell-konfigurációval)${RESET}${DIM}"
-    echo -e "  └── skills/        ${CYAN}(fázis-skillek, SKILL.md)${RESET}"
+    echo -e "  ├── agents/        ${CYAN}(<name>/${agent_format} — agent definitions with model configuration)${RESET}${DIM}"
+    echo -e "  └── skills/        ${CYAN}(phase skills, SKILL.md)${RESET}"
     echo ""
     separator
     echo ""
-    echo -e "  ${GRAY}Kezdéshez indítsd el az Antigravity CLI-t a projektedben,"
-    echo -e "  és kérd a ${CYAN}as-project-setup${GRAY} skill futtatását.${RESET}"
+    echo -e "  ${GRAY}To start, launch the Antigravity CLI in your project,"
+    echo -e "  and ask it to run the ${CYAN}as-project-setup${GRAY} skill.${RESET}"
   elif [[ "${PLATFORM_CHOICE}" == "claude" ]]; then
     echo -e "  ${WHITE}Platform:${RESET} ${BOLD}Claude Code${RESET}"
     echo ""
-    echo -e "  ${GRAY}A telepített struktúra:${RESET}"
+    echo -e "  ${GRAY}The installed structure:${RESET}"
     echo -e "  ${DIM}${PROJECT_PATH}/.claude/"
-    echo -e "  ├── agents/        ${CYAN}(agent MD fájlok modell-konfigurációval)${RESET}${DIM}"
-    echo -e "  └── skills/        ${CYAN}(fázis-skillek, SKILL.md)${RESET}"
+    echo -e "  ├── agents/        ${CYAN}(agent MD files with model configuration)${RESET}${DIM}"
+    echo -e "  └── skills/        ${CYAN}(phase skills, SKILL.md)${RESET}"
     echo ""
     separator
     echo ""
-    echo -e "  ${GRAY}Kezdéshez indítsd el a Claude Code-ot a projektedben,"
-    echo -e "  és futtasd a ${CYAN}as-project-setup${GRAY} skillt.${RESET}"
+    echo -e "  ${GRAY}To start, launch Claude Code in your project,"
+    echo -e "  and run the ${CYAN}as-project-setup${GRAY} skill.${RESET}"
   elif [[ "${PLATFORM_CHOICE}" == "cursor" ]]; then
     echo -e "  ${WHITE}Platform:${RESET} ${BOLD}Cursor${RESET}"
     echo ""
-    echo -e "  ${GRAY}A telepített struktúra:${RESET}"
+    echo -e "  ${GRAY}The installed structure:${RESET}"
     echo -e "  ${DIM}${PROJECT_PATH}/.cursor/"
-    echo -e "  ├── agents/        ${CYAN}(subagent MD fájlok model + effort + readonly konfigurációval)${RESET}${DIM}"
-    echo -e "  └── skills/        ${CYAN}(fázis-skillek, SKILL.md)${RESET}"
+    echo -e "  ├── agents/        ${CYAN}(subagent MD files with model + effort + readonly configuration)${RESET}${DIM}"
+    echo -e "  └── skills/        ${CYAN}(phase skills, SKILL.md)${RESET}"
     echo ""
-    echo -e "  ${DIM}${GRAY}Megjegyzés: a subagent \`model\` mezője natívan hat; az \`effort\`"
-    echo -e "  látható ajánlás (a Cursor a nem ismert frontmatter-kulcsot kihagyja).${RESET}"
+    echo -e "  ${DIM}${GRAY}Note: the \`model\` field of a subagent takes effect natively; \`effort\` is"
+    echo -e "  a visible recommendation (Cursor skips frontmatter keys it does not know).${RESET}"
     echo ""
     separator
     echo ""
-    echo -e "  ${GRAY}Kezdéshez indítsd el a Cursor Agent CLI-t (${CYAN}agent${GRAY}) a projektedben,"
-    echo -e "  és kérd a ${CYAN}as-project-setup${GRAY} skill futtatását.${RESET}"
+    echo -e "  ${GRAY}To start, launch the Cursor Agent CLI (${CYAN}agent${GRAY}) in your project,"
+    echo -e "  and ask it to run the ${CYAN}as-project-setup${GRAY} skill.${RESET}"
   elif [[ "${PLATFORM_CHOICE}" == "codex" ]]; then
     echo -e "  ${WHITE}Platform:${RESET} ${BOLD}Codex CLI${RESET}"
     echo ""
-    echo -e "  ${GRAY}A telepített struktúra:${RESET}"
+    echo -e "  ${GRAY}The installed structure:${RESET}"
     echo -e "  ${DIM}${PROJECT_PATH}/.codex/"
-    echo -e "  ├── agents/        ${CYAN}(subagent TOML fájlok model + reasoning-effort + sandbox konfigurációval)${RESET}${DIM}"
-    echo -e "  └── scripts/       ${CYAN}(helper scriptek)${RESET}${DIM}"
+    echo -e "  ├── agents/        ${CYAN}(subagent TOML files with model + reasoning-effort + sandbox configuration)${RESET}${DIM}"
+    echo -e "  └── scripts/       ${CYAN}(helper scripts)${RESET}${DIM}"
     echo -e "  ${PROJECT_PATH}/.agents/"
-    echo -e "  └── skills/        ${CYAN}(skill SKILL.md fájlok — a Codex innen olvassa a projekt-skilleket)${RESET}"
+    echo -e "  └── skills/        ${CYAN}(skill SKILL.md files — Codex reads the project skills from here)${RESET}"
     echo ""
-    echo -e "  ${DIM}${GRAY}Megjegyzés: a subagent \`model\` és \`model_reasoning_effort\` mezője"
-    echo -e "  natívan hat. A skillek az Antigravity-vel KÖZÖS .agents/skills/ mappát"
-    echo -e "  használják — ugyanabba a projektbe a kettő közül csak az egyik telepíthető.${RESET}"
+    echo -e "  ${DIM}${GRAY}Note: the \`model\` and \`model_reasoning_effort\` fields of a subagent"
+    echo -e "  take effect natively. The skills use the .agents/skills/ folder SHARED with"
+    echo -e "  Antigravity — only one of the two can be installed into the same project.${RESET}"
     echo ""
     separator
     echo ""
-    echo -e "  ${GRAY}Kezdéshez indítsd el a Codex CLI-t a projektedben,"
-    echo -e "  és kérd a ${CYAN}as-project-setup${GRAY} skill futtatását.${RESET}"
+    echo -e "  ${GRAY}To start, launch the Codex CLI in your project,"
+    echo -e "  and ask it to run the ${CYAN}as-project-setup${GRAY} skill.${RESET}"
   else
     echo -e "  ${WHITE}Platform:${RESET} ${BOLD}GitHub Copilot (CLI & IDE)${RESET}"
     echo ""
-    echo -e "  ${GRAY}A telepített struktúra:${RESET}"
+    echo -e "  ${GRAY}The installed structure:${RESET}"
     echo -e "  ${DIM}${PROJECT_PATH}/.github/"
-    echo -e "  ├── agents/        ${CYAN}(*.agent.md fájlok modell-konfigurációval)${RESET}${DIM}"
-    echo -e "  └── skills/        ${CYAN}(fázis-skillek, as-<név>/SKILL.md)${RESET}"
+    echo -e "  ├── agents/        ${CYAN}(*.agent.md files with model configuration)${RESET}${DIM}"
+    echo -e "  └── skills/        ${CYAN}(phase skills, as-<name>/SKILL.md)${RESET}"
     echo ""
     separator
     echo ""
-    echo -e "  ${GRAY}Kezdéshez a Copilot Chat ablakban vagy a Copilot CLI-ben"
-    echo -e "  hívd meg a ${CYAN}/as-project-setup${GRAY} skillt a kezdéshez!${RESET}"
+    echo -e "  ${GRAY}To start, in the Copilot Chat window or in the Copilot CLI"
+    echo -e "  call the ${CYAN}/as-project-setup${GRAY} skill!${RESET}"
   fi
   echo ""
 }
@@ -968,60 +968,61 @@ show_summary() {
 # ── Használat (LG20) ────────────────────────────────────────────────────────
 usage() {
   cat <<'USAGE'
-AleSpec telepítő
+AleSpec installer
 
-Használat:
-  ./install.sh                      interaktív mód (változatlan, ez a default)
-  ./install.sh [flagek]             nem interaktív / részlegesen előre kitöltött mód
+Usage:
+  ./install.sh                      interactive mode (unchanged, this is the default)
+  ./install.sh [options]            non-interactive / partly pre-filled mode
 
-Flagek:
-  --platform <név>       claude | codex | antigravity | cursor | copilot
-                         | antigravity-legacy (deprecated: agent.json, az agy
-                         1.2.11 előtti CLI-knek — csak --force mellett)
-  --prompt-lang <nyelv>  hu | en    — az ágens INSTRUKCIÓINAK nyelve   (default: en)
-  --project-lang <nyelv> hu | en    — amit az ágens ÍR a projektbe     (default: hu)
-  --path <útvonal>       a célprojekt könyvtára
-  --force                a helyben módosított keretfájlokat felülírja (enélkül nem
-                         interaktív módban MEGÁLL); a projekt saját, ütköző fájljait
-                         ezzel sem írja felül; az eltérő Copilot-modellt felülírja, a
-                         projekt által korábban megtartottat nem
+Options:
+  --platform <name>      claude | codex | antigravity | cursor | copilot
+                         | antigravity-legacy (deprecated: agent.json, for agy CLIs
+                         before 1.2.11 — only with --force)
+  --prompt-lang <lang>   hu | en    — the language of the agent INSTRUCTIONS (default: en)
+  --project-lang <lang>  hu | en    — what the agent WRITES into the project  (default: hu)
+  --path <path>          the folder of the target project
+  --force                overwrites the locally modified framework files (without it,
+                         non-interactive mode STOPS); it does not overwrite the
+                         conflicting files of the project either; it overwrites a different
+                         Copilot model, but not the one the project kept earlier
   --on-copilot-settings <overwrite|keep>
-                         a .github/copilot/settings.json eltérő model / effortLevel
-                         kulcsa: overwrite — a keret értéke (a megtartottat is), keep —
-                         a projekt értéke marad, tartósan; erősebb a --force-nál
-  --uninstall            a platform eltávolítása a fájllista alapján (a módosított
-                         keretfájlok és a projekt fájljai maradnak); a --platform és a
-                         --path nélkül interaktívan kérdez
-  --sdd-mode <mód>       isolated | centralized                       (default: isolated)
-                         `centralized` esetén jön létre a `.ci/` mappa
-  --ci-agent <név>       claude-code | cursor | copilot | antigravity | command
-                         KÖTELEZŐ `--sdd-mode centralized` mellett.
-                         Az `antigravity` az `agy` CLI (`agy -p`, 1.2.11+).
-  --ci-agent-command <s> a `command` ág parancs-sablonja, `{prompt}` helyőrzővel
-  --ci-agent-permissions <m>  rules | skip   (default: rules; csak `--ci-agent antigravity` mellett)
-                         rules: a futtató settings.json-jába összefésült szabálylista
-                         (a projekt parancsai: AS_CI_ALLOWED_COMMANDS env var);
-                         skip: --dangerously-skip-permissions — csak eldobható,
-                         izolált futtatón, szűk secret-körrel
-  --docs-base-url <URL>  a záró üzenetek dokumentáció-linkjének alapja
-                         (default: https://github.com/berkiadamalerant; környezeti
-                         változóval is: ALESPEC_DOCS_BASE_URL)
-  --docs-url-template <s> a teljes link-sablon, felülírja az alapból képzett GitHub-
-                         alakot: {ref}, {lang}, {page}, {anchor} helyőrzőkkel
-                         (pl. GitLab: https://gitlab.example/x/ale-spec/-/blob/{ref}/docs/{lang}/{page}.md#{anchor})
-  -h, --help             ez a súgó
+                         a different model / effortLevel key in .github/copilot/settings.json:
+                         overwrite — the framework value (the kept one too), keep —
+                         the project value stays, permanently; stronger than --force
+  --uninstall            removes the platform based on the file list (the modified
+                         framework files and the files of the project stay); without
+                         --platform and --path it asks interactively
+  --sdd-mode <mode>      isolated | centralized                       (default: isolated)
+                         `centralized` creates the `.ci/` folder
+  --ci-agent <name>      claude-code | cursor | copilot | antigravity | command
+                         REQUIRED with `--sdd-mode centralized`.
+                         `antigravity` is the `agy` CLI (`agy -p`, 1.2.11+).
+  --ci-agent-command <s> the command template of the `command` branch, with the `{prompt}` placeholder
+  --ci-agent-permissions <m>  rules | skip   (default: rules; only with `--ci-agent antigravity`)
+                         rules: a rule list merged into the settings.json of the runner
+                         (the commands of the project: AS_CI_ALLOWED_COMMANDS env var);
+                         skip: --dangerously-skip-permissions — only on a disposable,
+                         isolated runner, with a narrow set of secrets
+  --docs-base-url <URL>  the base of the documentation links in the closing messages
+                         (default: https://github.com/berkiadamalerant; also via the
+                         environment variable ALESPEC_DOCS_BASE_URL)
+  --docs-url-template <s> the full link template, overrides the GitHub form built from
+                         the base: with the {ref}, {lang}, {page}, {anchor} placeholders
+                         (e.g. GitLab: https://gitlab.example/x/ale-spec/-/blob/{ref}/docs/{lang}/{page}.md#{anchor})
+  -h, --help             this help
 
-Megjegyzés:
-  Ha EGYETLEN flaget sem adsz meg, a régi interaktív út fut változatlanul.
-  Ha csak néhányat adsz meg, a megadottakat használom, a többit megkérdezem.
+Notes:
+  If you give NO option at all, the old interactive path runs unchanged.
+  If you give only some, the given ones are used and the rest are asked.
 
-  A két nyelvi beállítás FÜGGETLEN, és a telepített promptokba BEDRÓTOZÓDIK —
-  utólag csak újratelepítéssel változtatható. Ugyanez igaz a CI-ágensre: a
-  parancsa a `.ci/` belépőibe drótozódik be, nem a `conventions.md`-ből olvassuk.
+  The two language settings are INDEPENDENT, and they are HARD-WIRED into the
+  installed prompts — they can only be changed later by reinstalling. The same
+  holds for the CI agent: its command is hard-wired into the `.ci/` entry points,
+  it is not read from `conventions.md`.
 
-Példa:
-  ./install.sh --platform claude --prompt-lang en --project-lang hu --path ~/projekt
-  ./install.sh --uninstall --platform claude --path ~/projekt
+Examples:
+  ./install.sh --platform claude --prompt-lang en --project-lang hu --path ~/project
+  ./install.sh --uninstall --platform claude --path ~/project
   ./install.sh --platform claude --path . --force \
                --sdd-mode centralized --ci-agent claude-code
 USAGE
@@ -1033,7 +1034,7 @@ validate_lang() {
   case "${value}" in
     hu|en) return 0 ;;
     *)
-      error "A(z) ${flag} értéke csak 'hu' vagy 'en' lehet (kaptam: '${value}')."
+      error "The value of ${flag} can only be 'hu' or 'en' (got: '${value}')."
       exit 2
       ;;
   esac
@@ -1043,66 +1044,66 @@ parse_args() {
   while [[ $# -gt 0 ]]; do
     case "$1" in
       --platform)
-        [[ -n "${2:-}" ]] || { error "A --platform után hiányzik az érték."; exit 2; }
+        [[ -n "${2:-}" ]] || { error "--platform is missing its value."; exit 2; }
         case "$2" in
           claude|codex|antigravity|antigravity-legacy|cursor|copilot) PLATFORM_CHOICE="$2" ;;
-          *) error "Ismeretlen platform: '$2'. Lehetséges: claude, codex, antigravity, antigravity-legacy (deprecated), cursor, copilot."; exit 2 ;;
+          *) error "Unknown platform: '$2'. Possible: claude, codex, antigravity, antigravity-legacy (deprecated), cursor, copilot."; exit 2 ;;
         esac
         NON_INTERACTIVE=1; shift 2 ;;
       --prompt-lang)
-        [[ -n "${2:-}" ]] || { error "A --prompt-lang után hiányzik az érték."; exit 2; }
+        [[ -n "${2:-}" ]] || { error "--prompt-lang is missing its value."; exit 2; }
         validate_lang "$2" "--prompt-lang"; PROMPT_LANG_CHOICE="$2"; NON_INTERACTIVE=1; shift 2 ;;
       --project-lang)
-        [[ -n "${2:-}" ]] || { error "A --project-lang után hiányzik az érték."; exit 2; }
+        [[ -n "${2:-}" ]] || { error "--project-lang is missing its value."; exit 2; }
         validate_lang "$2" "--project-lang"; PROJECT_LANG_CHOICE="$2"; NON_INTERACTIVE=1; shift 2 ;;
       --path)
-        [[ -n "${2:-}" ]] || { error "A --path után hiányzik az érték."; exit 2; }
+        [[ -n "${2:-}" ]] || { error "--path is missing its value."; exit 2; }
         PROJECT_PATH="$2"; NON_INTERACTIVE=1; shift 2 ;;
       --force)
         FORCE=1; NON_INTERACTIVE=1; shift ;;
       --uninstall)
         UNINSTALL=1; shift ;;
       --on-copilot-settings)
-        [[ -n "${2:-}" ]] || { error "A --on-copilot-settings után hiányzik az érték."; exit 2; }
+        [[ -n "${2:-}" ]] || { error "--on-copilot-settings is missing its value."; exit 2; }
         case "$2" in
           overwrite|keep) COPILOT_SETTINGS_CHOICE="$2" ;;
-          *) error "Ismeretlen --on-copilot-settings érték: '$2'. Lehetséges: overwrite, keep."; exit 2 ;;
+          *) error "Unknown --on-copilot-settings value: '$2'. Possible: overwrite, keep."; exit 2 ;;
         esac
         NON_INTERACTIVE=1; shift 2 ;;
       --sdd-mode)
-        [[ -n "${2:-}" ]] || { error "A --sdd-mode után hiányzik az érték."; exit 2; }
+        [[ -n "${2:-}" ]] || { error "--sdd-mode is missing its value."; exit 2; }
         case "$2" in
           isolated|centralized) SDD_MODE_CHOICE="$2" ;;
-          *) error "Ismeretlen SDD mode: '$2'. Lehetséges: isolated, centralized."; exit 2 ;;
+          *) error "Unknown SDD mode: '$2'. Possible: isolated, centralized."; exit 2 ;;
         esac
         NON_INTERACTIVE=1; shift 2 ;;
       --ci-agent)
-        [[ -n "${2:-}" ]] || { error "A --ci-agent után hiányzik az érték."; exit 2; }
+        [[ -n "${2:-}" ]] || { error "--ci-agent is missing its value."; exit 2; }
         case "$2" in
           claude-code|cursor|copilot|antigravity|command) CI_AGENT_CHOICE="$2" ;;
-          *) error "Ismeretlen CI agent: '$2'. Lehetséges: claude-code, cursor, copilot, antigravity, command."; exit 2 ;;
+          *) error "Unknown CI agent: '$2'. Possible: claude-code, cursor, copilot, antigravity, command."; exit 2 ;;
         esac
         NON_INTERACTIVE=1; shift 2 ;;
       --ci-agent-permissions)
-        [[ -n "${2:-}" ]] || { error "A --ci-agent-permissions után hiányzik az érték."; exit 2; }
+        [[ -n "${2:-}" ]] || { error "--ci-agent-permissions is missing its value."; exit 2; }
         case "$2" in
           rules|skip) CI_AGENT_PERMISSIONS_CHOICE="$2" ;;
-          *) error "Ismeretlen --ci-agent-permissions: '$2'. Lehetséges: rules, skip."; exit 2 ;;
+          *) error "Unknown --ci-agent-permissions: '$2'. Possible: rules, skip."; exit 2 ;;
         esac
         NON_INTERACTIVE=1; shift 2 ;;
       --ci-agent-command)
-        [[ -n "${2:-}" ]] || { error "A --ci-agent-command után hiányzik az érték."; exit 2; }
+        [[ -n "${2:-}" ]] || { error "--ci-agent-command is missing its value."; exit 2; }
         CI_AGENT_COMMAND_CHOICE="$2"; NON_INTERACTIVE=1; shift 2 ;;
       --docs-base-url)
-        [[ -n "${2:-}" ]] || { error "A --docs-base-url után hiányzik az érték."; exit 2; }
+        [[ -n "${2:-}" ]] || { error "--docs-base-url is missing its value."; exit 2; }
         DOCS_BASE_URL_CHOICE="$2"; shift 2 ;;
       --docs-url-template)
-        [[ -n "${2:-}" ]] || { error "A --docs-url-template után hiányzik az érték."; exit 2; }
+        [[ -n "${2:-}" ]] || { error "--docs-url-template is missing its value."; exit 2; }
         DOCS_URL_TEMPLATE_CHOICE="$2"; shift 2 ;;
       -h|--help)
         usage; exit 0 ;;
       *)
-        error "Ismeretlen kapcsoló: '$1'"; echo ""; usage; exit 2 ;;
+        error "Unknown option: '$1'"; echo ""; usage; exit 2 ;;
     esac
   done
 
@@ -1119,30 +1120,30 @@ parse_args() {
 
   # A hibát ITT kapjuk el, nem éles PR-en.
   if [[ "${SDD_MODE_CHOICE}" == "centralized" && -z "${CI_AGENT_CHOICE}" && "${NON_INTERACTIVE}" -eq 1 ]]; then
-    error "A --sdd-mode centralized mellett a --ci-agent kötelező (claude-code | cursor | copilot | antigravity | command)."
+    error "With --sdd-mode centralized, --ci-agent is required (claude-code | cursor | copilot | antigravity | command)."
     exit 2
   fi
   if [[ "${SDD_MODE_CHOICE}" != "centralized" && -n "${CI_AGENT_CHOICE}" ]]; then
-    error "A --ci-agent csak --sdd-mode centralized mellett értelmes."
+    error "--ci-agent only makes sense with --sdd-mode centralized."
     exit 2
   fi
   if [[ -n "${CI_AGENT_PERMISSIONS_CHOICE}" && -n "${CI_AGENT_CHOICE}" && "${CI_AGENT_CHOICE}" != "antigravity" ]]; then
-    error "A --ci-agent-permissions csak --ci-agent antigravity mellett értelmes."
+    error "--ci-agent-permissions only makes sense with --ci-agent antigravity."
     exit 2
   fi
   if [[ -n "${CI_AGENT_PERMISSIONS_CHOICE}" && "${SDD_MODE_CHOICE}" != "centralized" ]]; then
-    error "A --ci-agent-permissions csak --sdd-mode centralized --ci-agent antigravity mellett értelmes."
+    error "--ci-agent-permissions only makes sense with --sdd-mode centralized --ci-agent antigravity."
     exit 2
   fi
   if [[ "${CI_AGENT_CHOICE}" == "command" && -z "${CI_AGENT_COMMAND_CHOICE}" && "${NON_INTERACTIVE}" -eq 1 ]]; then
-    error "A --ci-agent command mellett a --ci-agent-command kötelező ({prompt} helyőrzővel)."
+    error "With --ci-agent command, --ci-agent-command is required (with the {prompt} placeholder)."
     exit 2
   fi
 
   # A `--path` ellenőrzése: nem interaktív módban nem kérdezhetünk vissza.
   if [[ -n "${PROJECT_PATH}" ]]; then
     if [[ ! -d "${PROJECT_PATH}" ]]; then
-      error "A megadott célprojekt nem létezik: ${PROJECT_PATH}"
+      error "The given target project does not exist: ${PROJECT_PATH}"
       exit 2
     fi
     PROJECT_PATH="$(cd "${PROJECT_PATH}" && pwd)"
@@ -1154,12 +1155,12 @@ parse_args() {
 # meglét nem elég — futtatva ellenőrizzük, a verzióval együtt.
 check_python() {
   if ! command -v python3 >/dev/null 2>&1; then
-    error "A Python nem található a rendszeren! A keret legalább Python 3.9-et kér (python3)."
+    error "Python was not found on the system! The framework needs at least Python 3.9 (python3)."
     exit 1
   fi
   local ver
   if ! ver="$(python3 -c 'import sys; print("%d.%d" % sys.version_info[:2]); sys.exit(0 if sys.version_info >= (3, 9) else 1)' 2>/dev/null)"; then
-    error "A Python túl régi vagy nem futtatható (python3: ${ver:-nem fut}) — a keret legalább Python 3.9-et kér."
+    error "Python is too old or cannot be run (python3: ${ver:-does not run}) — the framework needs at least Python 3.9."
     exit 1
   fi
 }

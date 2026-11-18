@@ -19,7 +19,7 @@
 ## C. Végrehajtás
 
 - [x] P3 — `install-helper.py`: a konzol-kimenet angolul, `load_status_keys(lang=)`; `alespec-version.py` `format_line`/`head_of(lang=)` + T0-eset `alespec-version/format-line-lang`; a helpert idéző T1/T1′ elvárások; `--level 0 --accept` (`L25-D8`)
-- [ ] P1 — `install.sh` + `install.bats`: a felület, `[y/N]`, a 3 választó (`L25-D9`), a `@case` sorok, a régi `i` és választó-betű esete
+- [x] P1 — `install.sh` + `install.bats`: a felület, `[y/N]`, a 3 választó (`L25-D9`), a `@case` sorok, a régi `i` és választó-betű esete
 - [ ] P2 — `install.ps1` + `install.Tests.ps1`: ugyanez (az ékezet nélküli súgó is), a `'i'` bemenetek `'y'`-ra, a választók öt bemenete, az esetek párja
 - [ ] P4 — az őr: `helpers.bash` csomagoló (bash-beépítettel, abszolút utakkal) + `teardown()`, a T1-080 archív futása, `Invoke-Install`; a negatív próba a Naplóba
 - [ ] P5 — dokumentáció (9. szakasz), `framework-development.md`, meta-prompt

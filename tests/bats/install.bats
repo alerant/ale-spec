@@ -16,18 +16,18 @@ load helpers
   [ ! -d "$PROJ/.ci" ]
 }
 
-# @case T1-002 switches=--platform errors="A --platform után hiányzik az érték."
+# @case T1-002 switches=--platform errors="--platform is missing its value."
 @test "T1-002 --platform érték nélkül → exit 2" {
   run "$INSTALL" --platform
   assert_status 2
-  assert_output_has "A --platform után hiányzik az érték."
+  assert_output_has "--platform is missing its value."
 }
 
-# @case T1-003 switches=--platform errors="Ismeretlen platform:"
+# @case T1-003 switches=--platform errors="Unknown platform:"
 @test "T1-003 --platform ismeretlen → exit 2" {
   run "$INSTALL" --platform nope --path "$PROJ"
   assert_status 2
-  assert_output_has "Ismeretlen platform: 'nope'"
+  assert_output_has "Unknown platform: 'nope'"
 }
 
 # @case T1-004 switches=--platform platforms=codex
@@ -56,11 +56,11 @@ load helpers
   [ -f "$PROJ/.github/skills/as-07-validate/SKILL.md" ]
 }
 
-# @case T1-008 switches=--platform errors="A régi Antigravity-sor (deprecated) csak --force mellett telepíthető." platforms=antigravity-legacy
+# @case T1-008 switches=--platform errors="The old Antigravity option (deprecated) can only be installed with --force." platforms=antigravity-legacy
 @test "T1-008 --platform antigravity-legacy --force nélkül → exit 2" {
   run "$INSTALL" --platform antigravity-legacy --path "$PROJ"
   assert_status 2
-  assert_output_has "A régi Antigravity-sor (deprecated) csak --force mellett telepíthető."
+  assert_output_has "The old Antigravity option (deprecated) can only be installed with --force."
   [ ! -d "$PROJ/.agents" ]
 }
 
@@ -79,32 +79,32 @@ load helpers
   grep -q 'Ciklus' "$PROJ/.claude/skills/as-cycle-status/SKILL.md"
 }
 
-# @case T1-011 switches=--prompt-lang errors="A --prompt-lang után hiányzik az érték."
+# @case T1-011 switches=--prompt-lang errors="--prompt-lang is missing its value."
 @test "T1-011 --prompt-lang érték nélkül → exit 2" {
   run "$INSTALL" --prompt-lang
   assert_status 2
-  assert_output_has "A --prompt-lang után hiányzik az érték."
+  assert_output_has "--prompt-lang is missing its value."
 }
 
-# @case T1-012 switches=--prompt-lang errors="A(z) --prompt-lang értéke csak 'hu' vagy 'en' lehet"
+# @case T1-012 switches=--prompt-lang errors="The value of --prompt-lang can only be 'hu' or 'en'"
 @test "T1-012 --prompt-lang de → exit 2" {
   run "$INSTALL" --prompt-lang de --platform claude --path "$PROJ"
   assert_status 2
-  assert_output_has "A(z) --prompt-lang értéke csak 'hu' vagy 'en' lehet (kaptam: 'de')."
+  assert_output_has "The value of --prompt-lang can only be 'hu' or 'en' (got: 'de')."
 }
 
-# @case T1-013 switches=--project-lang errors="A --project-lang után hiányzik az érték."
+# @case T1-013 switches=--project-lang errors="--project-lang is missing its value."
 @test "T1-013 --project-lang érték nélkül → exit 2" {
   run "$INSTALL" --project-lang
   assert_status 2
-  assert_output_has "A --project-lang után hiányzik az érték."
+  assert_output_has "--project-lang is missing its value."
 }
 
-# @case T1-014 switches=--project-lang errors="A(z) --project-lang értéke csak 'hu' vagy 'en' lehet"
+# @case T1-014 switches=--project-lang errors="The value of --project-lang can only be 'hu' or 'en'"
 @test "T1-014 --project-lang fr → exit 2" {
   run "$INSTALL" --project-lang fr --platform claude --path "$PROJ"
   assert_status 2
-  assert_output_has "A(z) --project-lang értéke csak 'hu' vagy 'en' lehet (kaptam: 'fr')."
+  assert_output_has "The value of --project-lang can only be 'hu' or 'en' (got: 'fr')."
 }
 
 # @case T1-015 switches=--platform,--path
@@ -116,21 +116,21 @@ load helpers
 
 # ── --path és --force ────────────────────────────────────────────────────────
 
-# @case T1-016 switches=--path errors="A --path után hiányzik az érték."
+# @case T1-016 switches=--path errors="--path is missing its value."
 @test "T1-016 --path érték nélkül → exit 2" {
   run "$INSTALL" --platform claude --path
   assert_status 2
-  assert_output_has "A --path után hiányzik az érték."
+  assert_output_has "--path is missing its value."
 }
 
-# @case T1-017 switches=--path errors="A megadott célprojekt nem létezik:"
+# @case T1-017 switches=--path errors="The given target project does not exist:"
 @test "T1-017 --path nem létező mappa → exit 2" {
   run "$INSTALL" --platform claude --path "$PROJ/nincs-ilyen"
   assert_status 2
-  assert_output_has "A megadott célprojekt nem létezik:"
+  assert_output_has "The given target project does not exist:"
 }
 
-# @case T1-018 switches=--force errors="Helyben módosított keretfájlok: nem interaktív módban nem írom felül őket." platforms=copilot
+# @case T1-018 switches=--force errors="Locally modified framework files: not overwritten in non-interactive mode." platforms=copilot
 @test "T1-018 helyben módosított keretfájl: --force nélkül megáll, a fájl nevével, érintetlen" {
   install_ok --platform claude
   # a változatlan fa újratelepítése nem kérdez és nem áll meg
@@ -138,7 +138,7 @@ load helpers
   echo "saját" > "$PROJ/.claude/skills/as-version/SKILL.md"
   run "$INSTALL" --platform claude --path "$PROJ"
   assert_status 1
-  assert_output_has "Helyben módosított keretfájlok: nem interaktív módban nem írom felül őket."
+  assert_output_has "Locally modified framework files: not overwritten in non-interactive mode."
   assert_output_has ".claude/skills/as-version/SKILL.md"
   grep -qx "saját" "$PROJ/.claude/skills/as-version/SKILL.md"
   # a megosztott keretfájl (a Claude nyilvántartásában) módosítva: a Copilot első telepítése is megáll
@@ -168,46 +168,46 @@ load helpers
   [ -f "$PROJ/.ci/ci-status.sh" ]
 }
 
-# @case T1-021 switches=--sdd-mode errors="A --sdd-mode után hiányzik az érték."
+# @case T1-021 switches=--sdd-mode errors="--sdd-mode is missing its value."
 @test "T1-021 --sdd-mode érték nélkül → exit 2" {
   run "$INSTALL" --sdd-mode
   assert_status 2
-  assert_output_has "A --sdd-mode után hiányzik az érték."
+  assert_output_has "--sdd-mode is missing its value."
 }
 
-# @case T1-022 switches=--sdd-mode errors="Ismeretlen SDD mode:"
+# @case T1-022 switches=--sdd-mode errors="Unknown SDD mode:"
 @test "T1-022 --sdd-mode ismeretlen → exit 2" {
   run "$INSTALL" --sdd-mode hybrid --platform claude --path "$PROJ"
   assert_status 2
-  assert_output_has "Ismeretlen SDD mode: 'hybrid'"
+  assert_output_has "Unknown SDD mode: 'hybrid'"
 }
 
-# @case T1-023 switches=--sdd-mode errors="A --sdd-mode centralized mellett a --ci-agent kötelező"
+# @case T1-023 switches=--sdd-mode errors="With --sdd-mode centralized, --ci-agent is required"
 @test "T1-023 centralized --ci-agent nélkül → exit 2" {
   run "$INSTALL" --platform claude --path "$PROJ" --sdd-mode centralized
   assert_status 2
-  assert_output_has "A --sdd-mode centralized mellett a --ci-agent kötelező"
+  assert_output_has "With --sdd-mode centralized, --ci-agent is required"
 }
 
-# @case T1-024 switches=--ci-agent errors="A --ci-agent után hiányzik az érték."
+# @case T1-024 switches=--ci-agent errors="--ci-agent is missing its value."
 @test "T1-024 --ci-agent érték nélkül → exit 2" {
   run "$INSTALL" --ci-agent
   assert_status 2
-  assert_output_has "A --ci-agent után hiányzik az érték."
+  assert_output_has "--ci-agent is missing its value."
 }
 
-# @case T1-025 switches=--ci-agent errors="Ismeretlen CI agent:"
+# @case T1-025 switches=--ci-agent errors="Unknown CI agent:"
 @test "T1-025 --ci-agent ismeretlen → exit 2" {
   run "$INSTALL" --platform claude --path "$PROJ" --sdd-mode centralized --ci-agent gemini
   assert_status 2
-  assert_output_has "Ismeretlen CI agent: 'gemini'"
+  assert_output_has "Unknown CI agent: 'gemini'"
 }
 
-# @case T1-026 switches=--ci-agent errors="A --ci-agent csak --sdd-mode centralized mellett értelmes."
+# @case T1-026 switches=--ci-agent errors="--ci-agent only makes sense with --sdd-mode centralized."
 @test "T1-026 --ci-agent izolált módban → exit 2" {
   run "$INSTALL" --platform claude --path "$PROJ" --ci-agent cursor
   assert_status 2
-  assert_output_has "A --ci-agent csak --sdd-mode centralized mellett értelmes."
+  assert_output_has "--ci-agent only makes sense with --sdd-mode centralized."
 }
 
 # @case T1-027 switches=--ci-agent ci=cursor
@@ -237,27 +237,27 @@ load helpers
   grep -q 'mytool run {prompt}' "$PROJ/.ci/ci-run-skill.sh"
 }
 
-# @case T1-031 switches=--ci-agent-command errors="A --ci-agent-command után hiányzik az érték."
+# @case T1-031 switches=--ci-agent-command errors="--ci-agent-command is missing its value."
 @test "T1-031 --ci-agent-command érték nélkül → exit 2" {
   run "$INSTALL" --ci-agent-command
   assert_status 2
-  assert_output_has "A --ci-agent-command után hiányzik az érték."
+  assert_output_has "--ci-agent-command is missing its value."
 }
 
-# @case T1-032 switches=--ci-agent-command errors="A --ci-agent command mellett a --ci-agent-command kötelező"
+# @case T1-032 switches=--ci-agent-command errors="With --ci-agent command, --ci-agent-command is required"
 @test "T1-032 --ci-agent command sablon nélkül → exit 2" {
   run "$INSTALL" --platform claude --path "$PROJ" --sdd-mode centralized --ci-agent command
   assert_status 2
-  assert_output_has "A --ci-agent command mellett a --ci-agent-command kötelező ({prompt} helyőrzővel)."
+  assert_output_has "With --ci-agent command, --ci-agent-command is required (with the {prompt} placeholder)."
 }
 
-# @case T1-033 switches=--ci-agent-command errors="Hiba történt a fájlok másolása során!"
+# @case T1-033 switches=--ci-agent-command errors="An error occurred while copying the files!"
 @test "T1-033 --ci-agent-command {prompt} nélkül → a telepítő megáll" {
   run "$INSTALL" --platform claude --path "$PROJ" --sdd-mode centralized --ci-agent command \
     --ci-agent-command 'mytool run'
   assert_status 1
   assert_output_has "has no \`{prompt}\` placeholder"
-  assert_output_has "Hiba történt a fájlok másolása során!"
+  assert_output_has "An error occurred while copying the files!"
 }
 
 # @case T1-034 switches=--ci-agent-permissions ci=antigravity
@@ -267,33 +267,33 @@ load helpers
   grep -q '^CI_AGENT_PERMISSIONS="skip"' "$PROJ/.ci/ci-run-skill.sh"
 }
 
-# @case T1-035 switches=--ci-agent-permissions errors="A --ci-agent-permissions után hiányzik az érték."
+# @case T1-035 switches=--ci-agent-permissions errors="--ci-agent-permissions is missing its value."
 @test "T1-035 --ci-agent-permissions érték nélkül → exit 2" {
   run "$INSTALL" --ci-agent-permissions
   assert_status 2
-  assert_output_has "A --ci-agent-permissions után hiányzik az érték."
+  assert_output_has "--ci-agent-permissions is missing its value."
 }
 
-# @case T1-036 switches=--ci-agent-permissions errors="Ismeretlen --ci-agent-permissions:"
+# @case T1-036 switches=--ci-agent-permissions errors="Unknown --ci-agent-permissions:"
 @test "T1-036 --ci-agent-permissions ismeretlen → exit 2" {
   run "$INSTALL" --ci-agent-permissions all
   assert_status 2
-  assert_output_has "Ismeretlen --ci-agent-permissions: 'all'"
+  assert_output_has "Unknown --ci-agent-permissions: 'all'"
 }
 
-# @case T1-037 switches=--ci-agent-permissions errors="A --ci-agent-permissions csak --ci-agent antigravity mellett értelmes."
+# @case T1-037 switches=--ci-agent-permissions errors="--ci-agent-permissions only makes sense with --ci-agent antigravity."
 @test "T1-037 --ci-agent-permissions nem antigravity ágon → exit 2" {
   run "$INSTALL" --platform claude --path "$PROJ" --sdd-mode centralized --ci-agent claude-code \
     --ci-agent-permissions skip
   assert_status 2
-  assert_output_has "A --ci-agent-permissions csak --ci-agent antigravity mellett értelmes."
+  assert_output_has "--ci-agent-permissions only makes sense with --ci-agent antigravity."
 }
 
-# @case T1-038 switches=--ci-agent-permissions errors="A --ci-agent-permissions csak --sdd-mode centralized --ci-agent antigravity mellett értelmes."
+# @case T1-038 switches=--ci-agent-permissions errors="--ci-agent-permissions only makes sense with --sdd-mode centralized --ci-agent antigravity."
 @test "T1-038 --ci-agent-permissions izolált módban → exit 2" {
   run "$INSTALL" --platform claude --path "$PROJ" --ci-agent-permissions rules
   assert_status 2
-  assert_output_has "A --ci-agent-permissions csak --sdd-mode centralized --ci-agent antigravity mellett értelmes."
+  assert_output_has "--ci-agent-permissions only makes sense with --sdd-mode centralized --ci-agent antigravity."
 }
 
 # ── a dokumentáció-linkek ────────────────────────────────────────────────────
@@ -304,11 +304,11 @@ load helpers
   grep -rq 'https://git.example.org/team/ale-spec/' "$PROJ/.claude/skills"
 }
 
-# @case T1-040 switches=--docs-base-url errors="A --docs-base-url után hiányzik az érték."
+# @case T1-040 switches=--docs-base-url errors="--docs-base-url is missing its value."
 @test "T1-040 --docs-base-url érték nélkül → exit 2" {
   run "$INSTALL" --docs-base-url
   assert_status 2
-  assert_output_has "A --docs-base-url után hiányzik az érték."
+  assert_output_has "--docs-base-url is missing its value."
 }
 
 # @case T1-041 switches=--docs-url-template
@@ -318,14 +318,14 @@ load helpers
   grep -rq 'https://gitlab.example/x/ale-spec/-/blob/' "$PROJ/.claude/skills"
 }
 
-# @case T1-042 switches=--docs-url-template errors="A --docs-url-template után hiányzik az érték."
+# @case T1-042 switches=--docs-url-template errors="--docs-url-template is missing its value."
 @test "T1-042 --docs-url-template érték nélkül → exit 2" {
   run "$INSTALL" --docs-url-template
   assert_status 2
-  assert_output_has "A --docs-url-template után hiányzik az érték."
+  assert_output_has "--docs-url-template is missing its value."
 }
 
-# @case T1-043 switches=--docs-url-template errors="Hiba történt a fájlok másolása során!"
+# @case T1-043 switches=--docs-url-template errors="An error occurred while copying the files!"
 @test "T1-043 --docs-url-template ismeretlen helyőrzővel → a telepítő megáll" {
   run "$INSTALL" --platform claude --path "$PROJ" --docs-url-template 'https://x/{nope}/{page}'
   assert_status 1
@@ -338,16 +338,16 @@ load helpers
 @test "T1-044 -h → a súgó, exit 0" {
   run "$INSTALL" -h
   assert_status 0
-  assert_output_has "AleSpec telepítő"
+  assert_output_has "AleSpec installer"
   assert_output_has "--ci-agent-permissions"
 }
 
-# @case T1-045 errors="Ismeretlen kapcsoló:"
+# @case T1-045 errors="Unknown option:"
 @test "T1-045 ismeretlen kapcsoló → exit 2 és a súgó" {
   run "$INSTALL" --nincs-ilyen
   assert_status 2
-  assert_output_has "Ismeretlen kapcsoló: '--nincs-ilyen'"
-  assert_output_has "Flagek:"
+  assert_output_has "Unknown option: '--nincs-ilyen'"
+  assert_output_has "Options:"
 }
 
 # ── interaktív menük (a válaszok a standard bemenetről) ──────────────────────
@@ -356,24 +356,24 @@ load helpers
 @test "T1-050 interaktív út: mappa, Claude Code, alapértelmezett nyelvek, izolált; history" {
   run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' | '$INSTALL'"
   assert_status 0
-  assert_output_has "Telepítés kész!"
+  assert_output_has "Installation complete!"
   [ -f "$PROJ/.claude/skills/as-07-validate/SKILL.md" ]
   grep -q "^LAST_PROJECT_PATH=$PROJ\$" "$SRC/history"
   grep -q '^LAST_PLATFORM=claude$' "$SRC/history"
 }
 
-# @case T1-051 errors="A mappa nem létezik:"
+# @case T1-051 errors="The folder does not exist:"
 @test "T1-051 interaktív: nem létező, majd létező mappa" {
   run bash -c "printf '%s\n' '$PROJ/nincs' '$PROJ' 4 '' '' '' | '$INSTALL'"
   assert_status 0
-  assert_output_has "A mappa nem létezik: $PROJ/nincs"
+  assert_output_has "The folder does not exist: $PROJ/nincs"
 }
 
-# @case T1-052 errors="Nem telepítheted az AleSpec-et önmagába!"
+# @case T1-052 errors="You cannot install AleSpec into itself!"
 @test "T1-052 interaktív: a keret saját mappája célként" {
   run bash -c "printf '%s\n' '$SRC' '$PROJ' 4 '' '' '' | '$INSTALL'"
   assert_status 0
-  assert_output_has "Nem telepítheted az AleSpec-et önmagába!"
+  assert_output_has "You cannot install AleSpec into itself!"
 }
 
 # @case T1-053
@@ -381,28 +381,28 @@ load helpers
   printf 'LAST_PROJECT_PATH=%s\n' "$PROJ" > "$SRC/history"
   run bash -c "printf '%s\n' '' 4 '' '' '' | '$INSTALL'"
   assert_status 0
-  assert_output_has "Legutóbbi telepítés helye: $PROJ"
+  assert_output_has "Last installation location: $PROJ"
   [ -d "$PROJ/.claude/skills" ]
   printf 'LAST_PROJECT_PATH=%s\n' "$PROJ/torolve" > "$SRC/history"
   rm -rf "$PROJ/.claude"
   run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' | '$INSTALL'"
   assert_status 0
-  assert_output_has "A legutóbbi telepítési hely már nem létezik"
+  assert_output_has "The last installation location no longer exists"
 }
 
 # @case T1-054
 @test "T1-054 interaktív: a Gemini CLI még nincs kész → exit 0, telepítés nélkül" {
   run bash -c "printf '%s\n' '$PROJ' 3 | '$INSTALL'"
   assert_status 0
-  assert_output_has "Még nincs implementálva."
+  assert_output_has "Not implemented yet."
   [ -z "$(ls -A "$PROJ")" ]
 }
 
 # @case T1-055 platforms=antigravity-legacy
 @test "T1-055 interaktív: a régi Antigravity-sor megerősítéssel; elutasítás után más platform" {
-  run bash -c "printf '%s\n' '$PROJ' 2 n 9 2 i '' '' '' | '$INSTALL'"
+  run bash -c "printf '%s\n' '$PROJ' 2 n 9 2 y '' '' '' | '$INSTALL'"
   assert_status 0
-  assert_output_has "Kérlek válassz 1-7 közötti számot."
+  assert_output_has "Please choose a number from 1 to 7."
   [ -f "$PROJ/.agents/agents/as-reviewer/agent.json" ]
 }
 
@@ -410,7 +410,7 @@ load helpers
 @test "T1-056 interaktív: magyar prompt, angol projekt (érvénytelen válasz után)" {
   run bash -c "printf '%s\n' '$PROJ' 4 x 2 2 '' | '$INSTALL'"
   assert_status 0
-  assert_output_has "Kérlek válassz 1 vagy 2 közül."
+  assert_output_has "Please choose 1 or 2."
   grep -q '"lang": "en"' "$PROJ/.claude/scripts/lang-keys.json"
 }
 
@@ -426,59 +426,59 @@ load helpers
 @test "T1-058 interaktív: command ág, a sablon {prompt} nélkül nem fogadható el" {
   run bash -c "printf '%s\n' '$PROJ' 4 '' '' 2 7 5 'tool run' 'tool run {prompt}' | '$INSTALL'"
   assert_status 0
-  assert_output_has "Kérlek válassz 1 és 5 közül."
-  assert_output_has "A sablonnak tartalmaznia kell a {prompt} helyőrzőt."
+  assert_output_has "Please choose from 1 to 5."
+  assert_output_has "The template must contain the {prompt} placeholder."
   grep -q 'tool run {prompt}' "$PROJ/.ci/ci-run-skill.sh"
 }
 
-# @case T1-059 errors="Telepítés megszakítva."
+# @case T1-059 errors="Installation aborted."
 @test "T1-059 interaktív, helyben módosított keretfájl: megtartás, megszakítás, felülírás" {
   install_ok --platform claude
   echo "saját" > "$PROJ/.claude/skills/as-version/SKILL.md"
-  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' t | '$INSTALL'"
+  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' k | '$INSTALL'"
   assert_status 0
   assert_output_has "Kept (locally modified framework file): .claude/skills/as-version/SKILL.md"
   grep -qx "saját" "$PROJ/.claude/skills/as-version/SKILL.md"
-  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' m | '$INSTALL'"
+  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' a | '$INSTALL'"
   assert_status 1
-  assert_output_has "Telepítés megszakítva."
-  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' f | '$INSTALL'"
+  assert_output_has "Installation aborted."
+  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' o | '$INSTALL'"
   assert_status 0
   ! grep -qx "saját" "$PROJ/.claude/skills/as-version/SKILL.md"
 }
 
-# @case T1-060 errors="Nem interaktív módban megállok. Adj meg --force-ot, ha tudatosan felülírod.|Telepítés megszakítva." platforms=codex,antigravity
+# @case T1-060 errors="Stopping in non-interactive mode. Pass --force if you overwrite on purpose.|Installation aborted." platforms=codex,antigravity
 @test "T1-060 Codex ↔ Antigravity kizárás: nem interaktívan megáll, --force-szal folytat, interaktívan kérdez" {
   install_ok --platform antigravity
   run "$INSTALL" --platform codex --path "$PROJ"
   assert_status 1
-  assert_output_has "Nem interaktív módban megállok. Adj meg --force-ot, ha tudatosan felülírod."
+  assert_output_has "Stopping in non-interactive mode. Pass --force if you overwrite on purpose."
   run bash -c "printf '%s\n' '$PROJ' 7 '' '' '' n | '$INSTALL'"
   assert_status 1
-  assert_output_has "Telepítés megszakítva."
+  assert_output_has "Installation aborted."
   install_ok --platform codex --force
   [ -f "$PROJ/.codex/agents/as-reviewer.toml" ]
 }
 
-# @case T1-061 errors="Telepítés megszakítva. Töröld vagy nevezd át a .codex fájlt, majd futtasd újra." platforms=codex
+# @case T1-061 errors="Installation aborted. Delete or rename the .codex file, then run again." platforms=codex
 @test "T1-061 .codex fájl (nem mappa): elutasítás → megáll; jóváhagyás → mappa lesz" {
   touch "$PROJ/.codex"
   run bash -c "printf '%s\n' '$PROJ' 7 '' '' '' n | '$INSTALL'"
   assert_status 1
-  assert_output_has "Töröld vagy nevezd át a .codex fájlt, majd futtasd újra."
-  run bash -c "printf '%s\n' '$PROJ' 7 '' '' '' i | '$INSTALL'"
+  assert_output_has "Delete or rename the .codex file, then run again."
+  run bash -c "printf '%s\n' '$PROJ' 7 '' '' '' y | '$INSTALL'"
   assert_status 0
   [ -d "$PROJ/.codex/agents" ]
 }
 
-# @case T1-062 errors="A Python túl régi vagy nem futtatható|A Python nem található a rendszeren! A keret legalább Python 3.9-et kér (python3)."
+# @case T1-062 errors="Python is too old or cannot be run|Python was not found on the system! The framework needs at least Python 3.9 (python3)."
 @test "T1-062 Python nélkül (vagy nem futtatható Pythonnal) → a telepítő megáll" {
   mkdir -p "$BATS_TEST_TMPDIR/bin"
   printf '#!/bin/sh\nexit 127\n' > "$BATS_TEST_TMPDIR/bin/python3"
   chmod +x "$BATS_TEST_TMPDIR/bin/python3"
   run env PATH="$BATS_TEST_TMPDIR/bin:$PATH" "$INSTALL" --platform claude --path "$PROJ"
   assert_status 1
-  assert_output_has "A Python túl régi vagy nem futtatható"
+  assert_output_has "Python is too old or cannot be run"
   mkdir -p "$BATS_TEST_TMPDIR/empty"
   ln -sf "$(command -v bash)" "$BATS_TEST_TMPDIR/empty/bash"
   for t in dirname cat sed grep tr mkdir uname printf; do
@@ -486,10 +486,10 @@ load helpers
   done
   run env PATH="$BATS_TEST_TMPDIR/empty" "$INSTALL" --platform claude --path "$PROJ"
   assert_status 1
-  assert_output_has "A Python nem található a rendszeren!"
+  assert_output_has "Python was not found on the system!"
 }
 
-# @case T1-063 errors="A Python túl régi vagy nem futtatható"
+# @case T1-063 errors="Python is too old or cannot be run"
 @test "T1-063 a 3.8-as Python elutasítva, a minimum megnevezve" {
   mkdir -p "$BATS_TEST_TMPDIR/bin"
   printf '#!/bin/sh\necho 3.8\nexit 1\n' > "$BATS_TEST_TMPDIR/bin/python3"
@@ -497,7 +497,7 @@ load helpers
   run env PATH="$BATS_TEST_TMPDIR/bin:$PATH" "$INSTALL" --platform claude --path "$PROJ"
   assert_status 1
   assert_output_has "python3: 3.8"
-  assert_output_has "legalább Python 3.9"
+  assert_output_has "at least Python 3.9"
 }
 
 # @case T1-064 platforms=claude
@@ -655,7 +655,7 @@ PY
   [ "$(reg .github/alespec-install.json "['files'].get('.ci/ci-status.sh') is not None")" = "True" ]
 }
 
-# @case T1-083 switches=--uninstall ci=claude-code platforms=copilot errors="Nincs mit eltávolítani"
+# @case T1-083 switches=--uninstall ci=claude-code platforms=copilot errors="Nothing to remove"
 @test "T1-083 --uninstall: a változatlan keretfájl törlődik; a módosított, a megosztott és a projekt fájljai maradnak" {
   install_ok --platform claude --sdd-mode centralized --ci-agent claude-code
   install_ok --platform copilot --sdd-mode centralized --ci-agent claude-code
@@ -686,10 +686,10 @@ PY
   grep -q 'Read(./.alespec-secrets/\*\*)' "$PROJ/.claude/settings.json"
   run "$INSTALL" --uninstall --platform copilot --path "$PROJ"
   assert_status 1
-  assert_output_has "Nincs mit eltávolítani"
+  assert_output_has "Nothing to remove"
 }
 
-# @case T1-084 errors="Ütköző fájlok: a keret a projekt saját fájljait nem írja felül, --force mellett sem."
+# @case T1-084 errors="Conflicting files: the framework does not overwrite files of the project, not even with --force."
 @test "T1-084 ütköző projektfájl a keret helyén: nem interaktívan megáll, --force-szal is; interaktívan kihagyható" {
   # a projekt saját, előtag nélküli `reviewer.md`-je nem ütközik a keret `as-reviewer.md`-jével
   mkdir -p "$PROJ/.claude/agents"
@@ -701,22 +701,22 @@ PY
   echo "saját" > "$PROJ/.claude/agents/as-reviewer.md"
   run "$INSTALL" --platform claude --path "$PROJ"
   assert_status 1
-  assert_output_has "Ütköző fájlok: a keret a projekt saját fájljait nem írja felül, --force mellett sem."
+  assert_output_has "Conflicting files: the framework does not overwrite files of the project, not even with --force."
   assert_output_has ".claude/agents/as-reviewer.md"
   run "$INSTALL" --platform claude --path "$PROJ" --force
   assert_status 1
   [ ! -e "$PROJ/.claude/alespec-install.json" ]
-  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' m | '$INSTALL'"
+  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' a | '$INSTALL'"
   assert_status 1
-  assert_output_has "Telepítés megszakítva."
-  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' k | '$INSTALL'"
+  assert_output_has "Installation aborted."
+  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' s | '$INSTALL'"
   assert_status 0
   assert_output_has "Skipped (files of the project"
   grep -qx "saját" "$PROJ/.claude/agents/as-reviewer.md"
   [ "$(reg .claude/alespec-install.json "['files'].get('.claude/agents/as-reviewer.md')")" = "None" ]
 }
 
-# @case T1-085 ci=claude-code errors="Régi telepítés (nincs fájllista): töröld a fenti keret-mappákat, majd telepíts újra."
+# @case T1-085 ci=claude-code errors="Old installation (no file list): delete the framework folders listed above, then install again."
 @test "T1-085 régi, fájllista nélküli telepítés: megáll a teendővel, semmit nem ír (centralizált --force mellett is)" {
   install_ok --platform claude
   python3 - "$PROJ/.claude/alespec-install.json" <<'PY'
@@ -727,12 +727,12 @@ PY
   before="$(cd "$PROJ" && find . -type f -exec sha256sum {} + | sort)"
   run "$INSTALL" --platform claude --path "$PROJ" --force --sdd-mode centralized --ci-agent claude-code
   assert_status 1
-  assert_output_has "Régi telepítés (nincs fájllista): töröld a fenti keret-mappákat, majd telepíts újra."
+  assert_output_has "Old installation (no file list): delete the framework folders listed above, then install again."
   assert_output_has ".claude/skills"
   assert_output_has "If these folders also hold skills or agents of the project, save them first."
   run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' | '$INSTALL'"
   assert_status 1
-  assert_output_has "Régi telepítés"
+  assert_output_has "Old installation"
   [ "$(cd "$PROJ" && find . -type f -exec sha256sum {} + | sort)" = "$before" ]
   # az ütköző projektfájl a centralizált --force-os újratelepítést is megállítja
   rm -rf "$PROJ/.claude"
@@ -740,7 +740,7 @@ PY
   echo "saját" > "$PROJ/.claude/agents/as-reviewer.md"
   run "$INSTALL" --platform claude --path "$PROJ" --force --sdd-mode centralized --ci-agent claude-code
   assert_status 1
-  assert_output_has "Ütköző fájlok"
+  assert_output_has "Conflicting files"
 }
 
 # @case T1-086 ci=claude-code,cursor platforms=claude,antigravity,copilot,codex
@@ -791,13 +791,13 @@ PY
   [ "$(reg .codex/alespec-install.json "['files'].get('.agents/skills/as-version/SKILL.md') is not None")" = "True" ]
 }
 
-# @case T1-087 switches=--uninstall errors="Eltávolítás megszakítva.|Régi telepítés (nincs fájllista): a fenti keret-mappákat kézzel töröld.|Hiba történt az eltávolítás során!"
+# @case T1-087 switches=--uninstall errors="Uninstall aborted.|Old installation (no file list): delete the framework folders listed above by hand.|An error occurred during the uninstall!"
 @test "T1-087 --uninstall interaktívan: lista, kérdés; régi telepítésen és helper-hibánál megáll" {
   install_ok --platform claude
   run bash -c "printf '%s\n' '$PROJ' 4 n | '$INSTALL' --uninstall"
   assert_status 1
   assert_output_has "To be deleted (unchanged framework file)"
-  assert_output_has "Eltávolítás megszakítva."
+  assert_output_has "Uninstall aborted."
   [ -f "$PROJ/.claude/alespec-install.json" ]
   # a helper hibája (pl. jogosultság) nem marad csendben
   mkdir -p "$BATS_TEST_TMPDIR/bin"
@@ -805,16 +805,16 @@ PY
   chmod +x "$BATS_TEST_TMPDIR/bin/python3"
   run env PATH="$BATS_TEST_TMPDIR/bin:$PATH" "$INSTALL" --uninstall --platform claude --path "$PROJ"
   assert_status 1
-  assert_output_has "Hiba történt az eltávolítás során!"
-  run bash -c "printf '%s\n' '$PROJ' 4 i | '$INSTALL' --uninstall"
+  assert_output_has "An error occurred during the uninstall!"
+  run bash -c "printf '%s\n' '$PROJ' 4 y | '$INSTALL' --uninstall"
   assert_status 0
-  assert_output_has "Eltávolítás kész."
+  assert_output_has "Uninstall complete."
   [ ! -e "$PROJ/.claude/alespec-install.json" ]
   install_ok --platform claude
   python3 -c 'import json,sys; p=sys.argv[1]; d=json.load(open(p)); d.pop("schema"); json.dump(d,open(p,"w"))' "$PROJ/.claude/alespec-install.json"
   run "$INSTALL" --uninstall --platform claude --path "$PROJ"
   assert_status 1
-  assert_output_has "Régi telepítés (nincs fájllista): a fenti keret-mappákat kézzel töröld."
+  assert_output_has "Old installation (no file list): delete the framework folders listed above by hand."
   assert_output_has "If these folders also hold skills or agents of the project, save them first."
 }
 
@@ -846,7 +846,7 @@ cs_seed() { mkdir -p "$PROJ/.github/copilot"; printf '%s\n' "$1" > "$PROJ/.githu
   cs_seed '{"model":"gpt-x","effortLevel":"medium","theme":"dark"}'
   run "$INSTALL" --platform copilot --path "$PROJ"
   assert_status 0
-  assert_output_has "Eltérő Copilot-modell: megtartom"
+  assert_output_has "Different Copilot model: kept"
   [ "$(csv model)" = "gpt-x" ]
   [ "$(csmark model)" = "framework" ]
   run "$INSTALL" --platform copilot --path "$PROJ" --force
@@ -896,30 +896,30 @@ PY
   [ "$(csv model)" = "gpt-x" ] && [ "$(csv effortLevel)" = "None" ]
 }
 
-# @case T1-092 errors="Telepítés megszakítva." platforms=copilot
-@test "T1-092 Copilot interaktívan: eltérő modell → kérdés; t = megtartás (project), f = felülírás" {
+# @case T1-092 errors="Installation aborted." platforms=copilot
+@test "T1-092 Copilot interaktívan: eltérő modell → kérdés; k = megtartás (project), o = felülírás" {
   install_ok --platform copilot
   cs_seed '{"model":"gpt-x","effortLevel":"medium"}'
-  run bash -c "printf '%s\n' '$PROJ' 6 '' '' '' t | '$INSTALL'"
+  run bash -c "printf '%s\n' '$PROJ' 6 '' '' '' k | '$INSTALL'"
   assert_status 0
   [ "$(csv model)" = "gpt-x" ] && [ "$(csmark model)" = "project" ]
-  run bash -c "printf '%s\n' '$PROJ' 6 '' '' '' f | '$INSTALL'"
+  run bash -c "printf '%s\n' '$PROJ' 6 '' '' '' o | '$INSTALL'"
   assert_status 0
   [ "$(csv model)" = "claude-haiku-5.5" ]
   cs_seed '{"model":"gpt-x","effortLevel":"medium"}'
   run bash -c "printf '%s\n' '$PROJ' 6 '' '' '' x | '$INSTALL'"
   assert_status 1
-  assert_output_has "Telepítés megszakítva."
+  assert_output_has "Installation aborted."
 }
 
-# @case T1-093 switches=--on-copilot-settings errors="A --on-copilot-settings után hiányzik az érték.|Ismeretlen --on-copilot-settings érték"
+# @case T1-093 switches=--on-copilot-settings errors="--on-copilot-settings is missing its value.|Unknown --on-copilot-settings value"
 @test "T1-093 --on-copilot-settings: hiányzó és ismeretlen érték" {
   run "$INSTALL" --platform copilot --path "$PROJ" --on-copilot-settings
   assert_status 2
-  assert_output_has "A --on-copilot-settings után hiányzik az érték."
+  assert_output_has "--on-copilot-settings is missing its value."
   run "$INSTALL" --platform copilot --path "$PROJ" --on-copilot-settings maybe
   assert_status 2
-  assert_output_has "Ismeretlen --on-copilot-settings érték"
+  assert_output_has "Unknown --on-copilot-settings value"
 }
 
 # ── a nyilvántartás nélküli régi telepítés és az életút platformonként ───────────
@@ -927,7 +927,7 @@ PY
 # A projekt fájljainak hash-e a nyilvántartások nélkül (az `installed_at` minden telepítéskor változik).
 tree_hash() { (cd "$PROJ" && find . -path ./.git -prune -o -type f ! -name alespec-install.json -exec sha256sum {} + | sort); }
 
-# @case T1-094 switches=--uninstall errors="Régi telepítés (nincs fájllista): töröld a fenti keret-mappákat, majd telepíts újra.|Régi telepítés (nincs fájllista): a fenti keret-mappákat kézzel töröld.|Nincs mit eltávolítani:" platforms=claude,codex,antigravity,copilot
+# @case T1-094 switches=--uninstall errors="Old installation (no file list): delete the framework folders listed above, then install again.|Old installation (no file list): delete the framework folders listed above by hand.|Nothing to remove:" platforms=claude,codex,antigravity,copilot
 @test "T1-094 nyilvántartás nélküli régi telepítés: legalább 5 keretfájl → régi telepítés; küszöb alatt ütközés; közös mappa; Copilot fájlmintája" {
   # (a) a mai telepítés, a nyilvántartás törölve → a telepítés régi telepítésnek látja, semmit nem ír
   install_ok --platform claude
@@ -937,13 +937,13 @@ tree_hash() { (cd "$PROJ" && find . -path ./.git -prune -o -type f ! -name alesp
   assert_status 1
   assert_output_has "the platform has no registry, but its framework folders hold"
   assert_output_has "If these folders also hold skills or agents of the project, save them first."
-  assert_output_has "Régi telepítés (nincs fájllista): töröld a fenti keret-mappákat, majd telepíts újra."
+  assert_output_has "Old installation (no file list): delete the framework folders listed above, then install again."
   assert_output_has ".claude/skills"
   # (b) az eltávolítás is: régi telepítés, nem „nincs telepítés”; semmit nem töröl
   run "$INSTALL" --uninstall --platform claude --path "$PROJ"
   assert_status 1
   assert_output_has "If these folders also hold skills or agents of the project"
-  assert_output_has "Régi telepítés (nincs fájllista): a fenti keret-mappákat kézzel töröld."
+  assert_output_has "Old installation (no file list): delete the framework folders listed above by hand."
   [ "$(tree_hash)" = "$before" ]
   # (c) négy saját, keret-nevű fájl nyilvántartás nélkül: a küszöb alatt ütköző fájlok
   rm -rf "$PROJ"/.claude "$PROJ"/.ci "$PROJ"/.alespec-*
@@ -953,10 +953,10 @@ tree_hash() { (cd "$PROJ" && find . -path ./.git -prune -o -type f ! -name alesp
   done
   run "$INSTALL" --platform claude --path "$PROJ"
   assert_status 1
-  assert_output_has "Ütköző fájlok"
+  assert_output_has "Conflicting files"
   run "$INSTALL" --uninstall --platform claude --path "$PROJ"
   assert_status 1
-  assert_output_has "Nincs mit eltávolítani:"
+  assert_output_has "Nothing to remove:"
   # (d) régi codex (nyilvántartás nélkül) egy mai antigravity mellett: a közös .agents/skills
   # nincs a törlendők között, egy sor megnevezi
   rm -rf "$PROJ"/.claude "$PROJ"/.alespec-*
@@ -1013,7 +1013,7 @@ scripts_dir() { case "$1" in claude) echo .claude ;; codex) echo .codex ;; antig
     files="$(reg "$d/alespec-install.json" "['files']")"
     run "$INSTALL" --platform "$p" --path "$PROJ" "${force[@]}"
     assert_status 0
-    ! printf '%s' "$output" | grep -q "Helyben módosított\|Ütköző fájlok\|Locally modified\|Conflicting files\|Overwritten"
+    ! printf '%s' "$output" | grep -q "Locally modified\|Conflicting files\|Overwritten"
     [ "$(tree_hash)" = "$before" ]
     [ "$(reg "$d/alespec-install.json" "['files']")" = "$files" ]
     # 3. eltávolítás: a lista minden fájlja és a nyilvántartás eltűnt, a projekt fájljai maradtak
@@ -1028,12 +1028,12 @@ scripts_dir() { case "$1" in claude) echo .claude ;; codex) echo .codex ;; antig
     before="$(tree_hash)"
     run "$INSTALL" --uninstall --platform "$p" --path "$PROJ" "${force[@]}"
     assert_status 1
-    assert_output_has "Nincs mit eltávolítani:"
+    assert_output_has "Nothing to remove:"
     [ "$(tree_hash)" = "$before" ]
     EMPTY="$BATS_TEST_TMPDIR/empty-$p"; mkdir -p "$EMPTY"
     run "$INSTALL" --uninstall --platform "$p" --path "$EMPTY" "${force[@]}"
     assert_status 1
-    assert_output_has "Nincs mit eltávolítani:"
+    assert_output_has "Nothing to remove:"
     [ -z "$(ls -A "$EMPTY")" ]
     # 5. nyilvántartás nélküli régi telepítés: a telepítés és az eltávolítás is megáll, semmit nem ír
     run "$INSTALL" --platform "$p" --path "$PROJ" "${force[@]}"
@@ -1042,11 +1042,11 @@ scripts_dir() { case "$1" in claude) echo .claude ;; codex) echo .codex ;; antig
     before="$(tree_hash)"
     run "$INSTALL" --platform "$p" --path "$PROJ" "${force[@]}"
     assert_status 1
-    assert_output_has "Régi telepítés (nincs fájllista): töröld a fenti keret-mappákat, majd telepíts újra."
+    assert_output_has "Old installation (no file list): delete the framework folders listed above, then install again."
     assert_output_has "If these folders also hold skills or agents of the project"
     run "$INSTALL" --uninstall --platform "$p" --path "$PROJ" "${force[@]}"
     assert_status 1
-    assert_output_has "Régi telepítés (nincs fájllista): a fenti keret-mappákat kézzel töröld."
+    assert_output_has "Old installation (no file list): delete the framework folders listed above by hand."
     [ "$(tree_hash)" = "$before" ]
   done
 }
@@ -1059,6 +1059,20 @@ scripts_dir() { case "$1" in claude) echo .claude ;; codex) echo .codex ;; antig
   run "$INSTALL" --platform claude --path "$PROJ" --force
   assert_status 0
   [ "$(grep -cx '.alespec-docs/\*' "$PROJ/.gitignore")" = "1" ]
+}
+
+# @case T1-098
+@test "T1-098 interaktív: a régi magyar válaszbetűk is elfogadva (t = megtartás, i = igen)" {
+  install_ok --platform claude
+  echo "saját" > "$PROJ/.claude/skills/as-version/SKILL.md"
+  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' t | '$INSTALL'"
+  assert_status 0
+  assert_output_has "Kept (locally modified framework file): .claude/skills/as-version/SKILL.md"
+  grep -qx "saját" "$PROJ/.claude/skills/as-version/SKILL.md"
+  run bash -c "printf '%s\n' '$PROJ' 4 i | '$INSTALL' --uninstall"
+  assert_status 0
+  assert_output_has "Uninstall complete."
+  [ ! -e "$PROJ/.claude/alespec-install.json" ]
 }
 
 # @case T1-096 switches=--path platforms=claude
