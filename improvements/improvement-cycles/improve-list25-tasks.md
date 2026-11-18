@@ -32,7 +32,7 @@
 - [x] E7 — a `PLAN …` sor bájtra azonos
 - [x] E8 — doksi-söprés és a négy kapu zöld
 - [x] E9 — `improvements/install.sh` változatlan
-- [ ] a kör végi keret-teszt (`--auto --plan`), a futás azonosítója a Naplóba
+- [x] a kör végi keret-teszt (`--auto --plan`), a futás azonosítója a Naplóba
 
 ## D. Beolvasztás
 
