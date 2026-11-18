@@ -62,8 +62,8 @@ Ha az **Antigravity** ágenst használod a fejlesztési ciklusok futtatására, 
 
 | Sor | Platform-kulcs | Ágens-formátum | Mikor |
 |---|---|---|---|
-| Google Antigravity CLI (agy 1.2.11 vagy újabb) | `antigravity` | `.agents/agents/<név>/agent.md` | az alapértelmezés |
-| Google Antigravity CLI — régi (deprecated) | `antigravity-legacy` | `.agents/agents/<név>/agent.json` | csak egy 1.2.11 előtti CLI-hez |
+| Google Antigravity CLI (agy 1.2.11 or newer) | `antigravity` | `.agents/agents/<név>/agent.md` | az alapértelmezés |
+| Google Antigravity CLI — legacy (deprecated) | `antigravity-legacy` | `.agents/agents/<név>/agent.json` | csak egy 1.2.11 előtti CLI-hez |
 
 A régi sor választásakor a telepítő figyelmeztet és megerősítést kér; nem-interaktívan (`--platform antigravity-legacy`) csak `--force` mellett telepít. **Ha az `agent.json`-t egy újabb CLI kapja,** a subagentek nem lesznek hívhatók, és a hívó skill ágense a promptjukat maga írja újra — mérve egy 77 KB-os prompt helyett 8 KB-os kivonatot, a szabályok nagy része nélkül. Ezért a skillek ilyenkor nem rögtönöznek: ha a platform nem ismeri a subagent nevét, a futás megáll, és újratelepítést kér.
 

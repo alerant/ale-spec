@@ -56,11 +56,11 @@ load helpers
   [ -f "$PROJ/.github/skills/as-07-validate/SKILL.md" ]
 }
 
-# @case T1-008 switches=--platform errors="The old Antigravity option (deprecated) can only be installed with --force." platforms=antigravity-legacy
+# @case T1-008 switches=--platform errors="The legacy Antigravity option (deprecated) can only be installed with --force." platforms=antigravity-legacy
 @test "T1-008 --platform antigravity-legacy --force nélkül → exit 2" {
   run "$INSTALL" --platform antigravity-legacy --path "$PROJ"
   assert_status 2
-  assert_output_has "The old Antigravity option (deprecated) can only be installed with --force."
+  assert_output_has "The legacy Antigravity option (deprecated) can only be installed with --force."
   [ ! -d "$PROJ/.agents" ]
 }
 

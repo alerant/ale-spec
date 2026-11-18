@@ -22,16 +22,16 @@
 - [x] P1 — `install.sh` + `install.bats`: a felület, `[y/N]`, a 3 választó (`L25-D9`), a `@case` sorok, a régi `i` és választó-betű esete
 - [x] P2 — `install.ps1` + `install.Tests.ps1`: ugyanez (az ékezet nélküli súgó is), a `'i'` bemenetek `'y'`-ra, a választók öt bemenete, az esetek párja
 - [x] P4 — az őr: `helpers.bash` csomagoló (bash-beépítettel, abszolút utakkal) + `teardown()`, a T1-080 archív futása, `Invoke-Install`; a negatív próba a Naplóba
-- [ ] P5 — dokumentáció (9. szakasz), `framework-development.md`, meta-prompt
+- [x] P5 — dokumentáció (9. szakasz), `framework-development.md`, meta-prompt
 - [ ] E1 — próba-telepítések (4 nyelvpár, `--uninstall`, `--help`, `-Help`): 0 ékezetes sor, a szólista 0
-- [ ] E2 — a megmaradt ékezetes / szólistás kódsorok minősítve a Naplóban
-- [ ] E3 — az igen/nem és a választó kérdések régi alakja 0, a régi válaszok esetei
+- [x] E2 — a megmaradt ékezetes / szólistás kódsorok minősítve a Naplóban
+- [x] E3 — az igen/nem és a választó kérdések régi alakja 0, a régi válaszok esetei
 - [ ] E4 — az őr negatív próbája (piros, majd zöld)
-- [ ] E5 — `T0/completeness` zöld
-- [ ] E6 — a referencia-jegyzékben csak az `alespec-version.py` 24 sora; az `/as-version` kimenete bájtra azonos
-- [ ] E7 — a `PLAN …` sor bájtra azonos
-- [ ] E8 — doksi-söprés és a négy kapu zöld
-- [ ] E9 — `improvements/install.sh` változatlan
+- [x] E5 — `T0/completeness` zöld
+- [x] E6 — a referencia-jegyzékben csak az `alespec-version.py` 24 sora; az `/as-version` kimenete bájtra azonos
+- [x] E7 — a `PLAN …` sor bájtra azonos
+- [x] E8 — doksi-söprés és a négy kapu zöld
+- [x] E9 — `improvements/install.sh` változatlan
 - [ ] a kör végi keret-teszt (`--auto --plan`), a futás azonosítója a Naplóba
 
 ## D. Beolvasztás

@@ -252,7 +252,7 @@ version_ge() {
 # A régi sor figyelmeztetése — interaktívan a képernyőre, nem-interaktívan a
 # standard hibakimenetre.
 legacy_antigravity_warning() {
-  echo -e "  ${YELLOW}⚠${RESET}  The old Antigravity format (agent.json) is not compatible from agy ${AGY_MD_MIN_VERSION}:"
+  echo -e "  ${YELLOW}⚠${RESET}  The legacy Antigravity format (agent.json) is not compatible from agy ${AGY_MD_MIN_VERSION}:"
   echo -e "    the CLI does not load it, the subagents will not be callable, and the agent rewrites"
   echo -e "    their prompts itself — shortened, with only part of the rules."
 }
@@ -264,10 +264,10 @@ check_legacy_antigravity_flag() {
   [[ "${PLATFORM_CHOICE}" == "antigravity-legacy" ]] || return 0
   legacy_antigravity_warning >&2
   if [[ "${FORCE}" -ne 1 ]]; then
-    error "The old Antigravity option (deprecated) can only be installed with --force." >&2
+    error "The legacy Antigravity option (deprecated) can only be installed with --force." >&2
     exit 2
   fi
-  warn "Continuing with the old option (--force)." >&2
+  warn "Continuing with the legacy option (--force)." >&2
 }
 
 # ── 2. lépés: Agent platform választó ───────────────────────────────────────
@@ -290,7 +290,7 @@ ask_agent_platform() {
   echo -e "  ${GRAY}Which AI agent platform do you use?${RESET}"
   echo ""
   echo -e "  ${CYAN}1)${RESET} ${GREEN}●${RESET} Google Antigravity CLI (agy ${AGY_MD_MIN_VERSION} or newer)${mark_new}"
-  echo -e "  ${CYAN}2)${RESET} ${GREEN}●${RESET} Google Antigravity CLI — old, before agy ${AGY_MD_MIN_VERSION} (deprecated)${mark_legacy}"
+  echo -e "  ${CYAN}2)${RESET} ${GREEN}●${RESET} Google Antigravity CLI — legacy, before agy ${AGY_MD_MIN_VERSION} (deprecated)${mark_legacy}"
   echo -e "  ${CYAN}3)${RESET} ${GRAY}○${RESET} Google Gemini CLI"
   echo -e "  ${CYAN}4)${RESET} ${GREEN}●${RESET} Claude Code"
   echo -e "  ${CYAN}5)${RESET} ${GREEN}●${RESET} Cursor"
@@ -311,7 +311,7 @@ ask_agent_platform() {
       2)
         echo ""
         legacy_antigravity_warning
-        echo -ne "  Do you really want the old version? [y/${BOLD}N${RESET}]: "
+        echo -ne "  Do you really want the legacy version? [y/${BOLD}N${RESET}]: "
         read -r confirm
         case "$(lower "${confirm}")" in
           y|yes|i|igen)
@@ -362,7 +362,7 @@ ask_agent_platform() {
   if [[ "${PLATFORM_CHOICE}" == "antigravity" ]]; then
     success "Platform: ${BOLD}Google Antigravity CLI${RESET}"
   elif [[ "${PLATFORM_CHOICE}" == "antigravity-legacy" ]]; then
-    success "Platform: ${BOLD}Google Antigravity CLI — old (deprecated)${RESET}"
+    success "Platform: ${BOLD}Google Antigravity CLI — legacy (deprecated)${RESET}"
   elif [[ "${PLATFORM_CHOICE}" == "claude" ]]; then
     success "Platform: ${BOLD}Claude Code${RESET}"
   elif [[ "${PLATFORM_CHOICE}" == "cursor" ]]; then
@@ -891,7 +891,7 @@ show_summary() {
     local agent_format="agent.md" agent_label="Google Antigravity CLI"
     if [[ "${PLATFORM_CHOICE}" == "antigravity-legacy" ]]; then
       agent_format="agent.json"
-      agent_label="Google Antigravity CLI — old (deprecated)"
+      agent_label="Google Antigravity CLI — legacy (deprecated)"
     fi
     echo -e "  ${WHITE}Platform:${RESET} ${BOLD}${agent_label}${RESET}"
     echo ""

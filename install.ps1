@@ -309,7 +309,7 @@ function Get-AgyVersion {
 function Write-LegacyAntigravityWarning {
     param([switch]$ToStdErr)
     $lines = @(
-        "  ⚠  The old Antigravity format (agent.json) is not compatible from agy ${AGY_MD_MIN_VERSION}:",
+        "  ⚠  The legacy Antigravity format (agent.json) is not compatible from agy ${AGY_MD_MIN_VERSION}:",
         "    the CLI does not load it, the subagents will not be callable, and the agent rewrites",
         "    their prompts itself — shortened, with only part of the rules."
     )
@@ -325,10 +325,10 @@ function Test-LegacyAntigravityParam {
     if ($script:PLATFORM_CHOICE -ne "antigravity-legacy") { return }
     Write-LegacyAntigravityWarning -ToStdErr
     if (-not $script:FORCE_OVERWRITE) {
-        [Console]::Error.WriteLine("  ✖  The old Antigravity option (deprecated) can only be installed with -Force.")
+        [Console]::Error.WriteLine("  ✖  The legacy Antigravity option (deprecated) can only be installed with -Force.")
         exit 2
     }
-    [Console]::Error.WriteLine("  ⚠  Continuing with the old option (-Force).")
+    [Console]::Error.WriteLine("  ⚠  Continuing with the legacy option (-Force).")
 }
 
 # ── 2. lépés: Agent platform választó ───────────────────────────────────────
@@ -352,7 +352,7 @@ function Ask-AgentPlatform {
     Write-Host "  ${GRAY}Which AI agent platform do you use?${RESET}"
     Write-Host ""
     Write-Host "  ${CYAN}1)${RESET} ${GREEN}●${RESET} Google Antigravity CLI (agy $AGY_MD_MIN_VERSION or newer)$mark_new"
-    Write-Host "  ${CYAN}2)${RESET} ${GREEN}●${RESET} Google Antigravity CLI — old, before agy $AGY_MD_MIN_VERSION (deprecated)$mark_legacy"
+    Write-Host "  ${CYAN}2)${RESET} ${GREEN}●${RESET} Google Antigravity CLI — legacy, before agy $AGY_MD_MIN_VERSION (deprecated)$mark_legacy"
     Write-Host "  ${CYAN}3)${RESET} ${GRAY}○${RESET} Google Gemini CLI"
     Write-Host "  ${CYAN}4)${RESET} ${GREEN}●${RESET} Claude Code"
     Write-Host "  ${CYAN}5)${RESET} ${GREEN}●${RESET} Cursor"
@@ -373,7 +373,7 @@ function Ask-AgentPlatform {
             "2" {
                 Write-Host ""
                 Write-LegacyAntigravityWarning
-                Write-Host -NoNewline "  Do you really want the old version? [y/${BOLD}N${RESET}]: "
+                Write-Host -NoNewline "  Do you really want the legacy version? [y/${BOLD}N${RESET}]: "
                 $confirm = Read-Host
                 if ("$confirm".ToLower() -in @("y", "yes", "i", "igen")) {
                     $script:PLATFORM_CHOICE = "antigravity-legacy"
@@ -422,7 +422,7 @@ function Ask-AgentPlatform {
     if ($script:PLATFORM_CHOICE -eq "antigravity") {
         Write-Success "Platform: ${BOLD}Google Antigravity CLI${RESET}"
     } elseif ($script:PLATFORM_CHOICE -eq "antigravity-legacy") {
-        Write-Success "Platform: ${BOLD}Google Antigravity CLI — old (deprecated)${RESET}"
+        Write-Success "Platform: ${BOLD}Google Antigravity CLI — legacy (deprecated)${RESET}"
     } elseif ($script:PLATFORM_CHOICE -eq "claude") {
         Write-Success "Platform: ${BOLD}Claude Code${RESET}"
     } elseif ($script:PLATFORM_CHOICE -eq "cursor") {
@@ -991,7 +991,7 @@ function Show-Summary {
         $agent_label = "Google Antigravity CLI"
         if ($script:PLATFORM_CHOICE -eq "antigravity-legacy") {
             $agent_format = "agent.json"
-            $agent_label = "Google Antigravity CLI — old (deprecated)"
+            $agent_label = "Google Antigravity CLI — legacy (deprecated)"
         }
         Write-Host "  ${WHITE}Platform:${RESET} ${BOLD}$agent_label${RESET}"
         Write-Host ""
