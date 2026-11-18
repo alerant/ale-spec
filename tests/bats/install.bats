@@ -154,7 +154,7 @@ load helpers
   install_ok --platform claude
   echo "saját" > "$PROJ/.claude/skills/as-version/SKILL.md"
   install_ok --platform claude --force
-  assert_output_has "Felülírva (helyben módosított keretfájl): .claude/skills/as-version/SKILL.md"
+  assert_output_has "Overwritten (locally modified framework file): .claude/skills/as-version/SKILL.md"
   ! grep -qx "saját" "$PROJ/.claude/skills/as-version/SKILL.md"
 }
 
@@ -256,7 +256,7 @@ load helpers
   run "$INSTALL" --platform claude --path "$PROJ" --sdd-mode centralized --ci-agent command \
     --ci-agent-command 'mytool run'
   assert_status 1
-  assert_output_has "nincs \`{prompt}\` helyőrző"
+  assert_output_has "has no \`{prompt}\` placeholder"
   assert_output_has "Hiba történt a fájlok másolása során!"
 }
 
@@ -329,7 +329,7 @@ load helpers
 @test "T1-043 --docs-url-template ismeretlen helyőrzővel → a telepítő megáll" {
   run "$INSTALL" --platform claude --path "$PROJ" --docs-url-template 'https://x/{nope}/{page}'
   assert_status 1
-  assert_output_has "ismeretlen helyőrzőt tartalmaz: {nope}"
+  assert_output_has "contains an unknown placeholder: {nope}"
 }
 
 # ── súgó és ismeretlen kapcsoló ──────────────────────────────────────────────
@@ -437,7 +437,7 @@ load helpers
   echo "saját" > "$PROJ/.claude/skills/as-version/SKILL.md"
   run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' t | '$INSTALL'"
   assert_status 0
-  assert_output_has "Megtartva (helyben módosított keretfájl): .claude/skills/as-version/SKILL.md"
+  assert_output_has "Kept (locally modified framework file): .claude/skills/as-version/SKILL.md"
   grep -qx "saját" "$PROJ/.claude/skills/as-version/SKILL.md"
   run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' m | '$INSTALL'"
   assert_status 1
@@ -645,8 +645,8 @@ PY
   echo "# saját" >> "$PROJ/.claude/scripts/round-log.py"
   rm "$SRC/prompts/scripts/round-log.py" "$SRC/prompts/scripts/dod-check.py" "$SRC/prompts/ci/ci-status.sh"
   install_ok --platform claude --sdd-mode centralized --ci-agent claude-code
-  assert_output_has "Eltávolítva (a forrásból megszűnt keretfájl): .claude/scripts/dod-check.py"
-  assert_output_has "Elárvult, helyben módosított keretfájl"
+  assert_output_has "Removed (framework file no longer in the source): .claude/scripts/dod-check.py"
+  assert_output_has "Orphaned, locally modified framework file"
   [ ! -e "$PROJ/.claude/scripts/dod-check.py" ]
   [ -f "$PROJ/.claude/scripts/round-log.py" ]
   # a .ci/ci-status.sh a Copilot nyilvántartásában is áll: marad, csak a Claude listájából kerül ki
@@ -667,7 +667,7 @@ PY
   echo "kérés" > "$PROJ/.alespec-requests/conventions-01.md"
   run "$INSTALL" --uninstall --platform claude --path "$PROJ"
   assert_status 0
-  assert_output_has "Megmaradt — helyben módosított keretfájl"
+  assert_output_has "Kept — locally modified framework file"
   [ ! -e "$PROJ/.claude/alespec-install.json" ]
   [ ! -e "$PROJ/.claude/skills/as-07-validate" ]
   [ -f "$PROJ/.claude/skills/as-version/SKILL.md" ]
@@ -711,7 +711,7 @@ PY
   assert_output_has "Telepítés megszakítva."
   run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' k | '$INSTALL'"
   assert_status 0
-  assert_output_has "Kihagyva (a projekt saját fájljai"
+  assert_output_has "Skipped (files of the project"
   grep -qx "saját" "$PROJ/.claude/agents/as-reviewer.md"
   [ "$(reg .claude/alespec-install.json "['files'].get('.claude/agents/as-reviewer.md')")" = "None" ]
 }
@@ -729,7 +729,7 @@ PY
   assert_status 1
   assert_output_has "Régi telepítés (nincs fájllista): töröld a fenti keret-mappákat, majd telepíts újra."
   assert_output_has ".claude/skills"
-  assert_output_has "Ha ezekben a mappákban a projekt saját skilljei vagy ágensei is állnak, előbb mentsd ki őket."
+  assert_output_has "If these folders also hold skills or agents of the project, save them first."
   run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' | '$INSTALL'"
   assert_status 1
   assert_output_has "Régi telepítés"
@@ -764,7 +764,7 @@ PY
   # egy eltérő CI-ágens felülírja a megosztott belépőt, naplósorral, és mindenhol az új hash áll
   run "$INSTALL" --platform claude --path "$PROJ" --sdd-mode centralized --ci-agent cursor
   assert_status 0
-  assert_output_has "Megosztott keretfájl új tartalommal (a többi platform nyilvántartásában is frissítve): .ci/ci-run-skill.sh"
+  assert_output_has "Shared framework file with new content (also updated in the registries of the other platforms): .ci/ci-run-skill.sh"
   new="$(sha256sum "$PROJ/.ci/ci-run-skill.sh" | cut -d' ' -f1)"
   [ "$(reg .agents/alespec-install.json "['files']['.ci/ci-run-skill.sh']")" = "$new" ]
   [ "$(reg .github/alespec-install.json "['files']['.ci/ci-run-skill.sh']")" = "$new" ]
@@ -796,7 +796,7 @@ PY
   install_ok --platform claude
   run bash -c "printf '%s\n' '$PROJ' 4 n | '$INSTALL' --uninstall"
   assert_status 1
-  assert_output_has "Törlődik (változatlan keretfájl)"
+  assert_output_has "To be deleted (unchanged framework file)"
   assert_output_has "Eltávolítás megszakítva."
   [ -f "$PROJ/.claude/alespec-install.json" ]
   # a helper hibája (pl. jogosultság) nem marad csendben
@@ -815,7 +815,7 @@ PY
   run "$INSTALL" --uninstall --platform claude --path "$PROJ"
   assert_status 1
   assert_output_has "Régi telepítés (nincs fájllista): a fenti keret-mappákat kézzel töröld."
-  assert_output_has "Ha ezekben a mappákban a projekt saját skilljei vagy ágensei is állnak, előbb mentsd ki őket."
+  assert_output_has "If these folders also hold skills or agents of the project, save them first."
 }
 
 # @case T1-088
@@ -863,7 +863,7 @@ cs_seed() { mkdir -p "$PROJ/.github/copilot"; printf '%s\n' "$1" > "$PROJ/.githu
   cs_seed '{"model":"gpt-x","effortLevel":"low"}'
   run "$INSTALL" --platform copilot --path "$PROJ" --force
   assert_status 0
-  assert_output_has "a projekt korábban megtartotta"
+  assert_output_has "the project kept it earlier"
   [ "$(csv model)" = "gpt-x" ] && [ "$(csv effortLevel)" = "medium" ]
   run "$INSTALL" --platform copilot --path "$PROJ" --force --on-copilot-settings keep
   assert_status 0
@@ -935,14 +935,14 @@ tree_hash() { (cd "$PROJ" && find . -path ./.git -prune -o -type f ! -name alesp
   before="$(tree_hash)"
   run "$INSTALL" --platform claude --path "$PROJ"
   assert_status 1
-  assert_output_has "a platformnak nincs nyilvántartása, de a keret mappáiban"
-  assert_output_has "Ha ezekben a mappákban a projekt saját skilljei vagy ágensei is állnak, előbb mentsd ki őket."
+  assert_output_has "the platform has no registry, but its framework folders hold"
+  assert_output_has "If these folders also hold skills or agents of the project, save them first."
   assert_output_has "Régi telepítés (nincs fájllista): töröld a fenti keret-mappákat, majd telepíts újra."
   assert_output_has ".claude/skills"
   # (b) az eltávolítás is: régi telepítés, nem „nincs telepítés”; semmit nem töröl
   run "$INSTALL" --uninstall --platform claude --path "$PROJ"
   assert_status 1
-  assert_output_has "Ha ezekben a mappákban a projekt saját skilljei vagy ágensei is állnak"
+  assert_output_has "If these folders also hold skills or agents of the project"
   assert_output_has "Régi telepítés (nincs fájllista): a fenti keret-mappákat kézzel töröld."
   [ "$(tree_hash)" = "$before" ]
   # (c) négy saját, keret-nevű fájl nyilvántartás nélkül: a küszöb alatt ütköző fájlok
@@ -970,7 +970,7 @@ tree_hash() { (cd "$PROJ" && find . -path ./.git -prune -o -type f ! -name alesp
   # a --force csak a telepítő közös-mappa kizárását lépi át (T1-086); a régi telepítést nem
   run "$INSTALL" --platform codex --path "$PROJ" --force
   assert_status 1
-  assert_output_has "A ${PROJ}/.agents/skills egy másik telepített platformé is (antigravity) — ezt ne töröld."
+  assert_output_has "${PROJ}/.agents/skills also belongs to another installed platform (antigravity) — do not delete it."
   assert_output_has "- ${PROJ}/.codex/agents"
   ! printf '%s' "$output" | grep -q -- "- ${PROJ}/.agents/skills$"
   # (e) Copilot nyilvántartás nélkül: a keret instruction-fájljai fájlmintaként, a saját nem
@@ -1013,7 +1013,7 @@ scripts_dir() { case "$1" in claude) echo .claude ;; codex) echo .codex ;; antig
     files="$(reg "$d/alespec-install.json" "['files']")"
     run "$INSTALL" --platform "$p" --path "$PROJ" "${force[@]}"
     assert_status 0
-    ! printf '%s' "$output" | grep -q "Helyben módosított\|Ütköző fájlok\|Felülírva"
+    ! printf '%s' "$output" | grep -q "Helyben módosított\|Ütköző fájlok\|Locally modified\|Conflicting files\|Overwritten"
     [ "$(tree_hash)" = "$before" ]
     [ "$(reg "$d/alespec-install.json" "['files']")" = "$files" ]
     # 3. eltávolítás: a lista minden fájlja és a nyilvántartás eltűnt, a projekt fájljai maradtak
@@ -1043,7 +1043,7 @@ scripts_dir() { case "$1" in claude) echo .claude ;; codex) echo .codex ;; antig
     run "$INSTALL" --platform "$p" --path "$PROJ" "${force[@]}"
     assert_status 1
     assert_output_has "Régi telepítés (nincs fájllista): töröld a fenti keret-mappákat, majd telepíts újra."
-    assert_output_has "Ha ezekben a mappákban a projekt saját skilljei vagy ágensei is állnak"
+    assert_output_has "If these folders also hold skills or agents of the project"
     run "$INSTALL" --uninstall --platform "$p" --path "$PROJ" "${force[@]}"
     assert_status 1
     assert_output_has "Régi telepítés (nincs fájllista): a fenti keret-mappákat kézzel töröld."

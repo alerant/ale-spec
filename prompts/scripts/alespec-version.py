@@ -94,9 +94,10 @@ def version_label(info):
     return f"{info.get('branch') or info['commit'][:7]} @ {info['commit'][:7]} (snapshot)"
 
 
-def head_of(info):
-    """A sor első fele: a forrás (verzió, branch, commit) — a platform és a dátum nélkül."""
-    t = _text(info.get("project_lang"))
+def head_of(info, lang=None):
+    """A sor első fele: a forrás (verzió, branch, commit) — a platform és a dátum nélkül.
+    A `lang` a projekt nyelve helyett egy adott nyelvet kér (a telepítő mindig angolul ír)."""
+    t = _text(lang or info.get("project_lang"))
     if info.get("source") == "no-git" or not info.get("commit"):
         version = info.get("version")
         if version and version != "unknown":
@@ -114,13 +115,14 @@ def head_of(info):
     return f"ale-spec {where}"
 
 
-def format_line(info):
-    """A telepített verzió egy sora — ezt írja ki az `as-version`, a telepítő és a stamp."""
-    t = _text(info.get("project_lang"))
+def format_line(info, lang=None):
+    """A telepített verzió egy sora — ezt írja ki az `as-version`, a telepítő és a stamp.
+    `lang` nélkül a projekt nyelvén; a telepítő `lang="en"`-nel hívja."""
+    t = _text(lang or info.get("project_lang"))
     date = (info.get("installed_at") or "")[:10] or "?"
     tail = (f"{t['installed']} {date}, {info.get('platform') or '?'}, "
             f"prompt: {info.get('prompt_lang') or '?'}, {t['project']}: {info.get('project_lang') or '?'}")
-    line = f"{head_of(info)} — {tail}"
+    line = f"{head_of(info, lang)} — {tail}"
     if info.get("dirty"):
         line += f", {t['dirty']}"
     return line
