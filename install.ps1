@@ -119,8 +119,8 @@ function Save-History {
     param([string]$Path, [string]$Platform)
     try {
         @(
-            "# AleSpec telepitesi elozmeny - automatikusan generalt, ne szerkeszd kezzel.",
-            "# Ebbol tolti ki a telepito az alapertelmezett celmappat ujrafuttataskor.",
+            "# AleSpec installation history - generated automatically, do not edit by hand.",
+            "# The installer fills in the default target folder from this on the next run.",
             "LAST_PROJECT_PATH=$Path",
             # Mindkét Antigravity-kulcs így kerül be. A mezőt a telepítő nem olvassa
             # vissza; ha egyszer visszaolvasnánk, a régi `antigravity` érték az új
@@ -129,7 +129,7 @@ function Save-History {
             "LAST_INSTALL=$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')"
         ) | Set-Content -Path $HISTORY_FILE -Encoding UTF8
     } catch {
-        Write-Warn "A telepitesi elozmenyt nem sikerult elmenteni ($HISTORY_FILE)."
+        Write-Warn "Could not save the installation history ($HISTORY_FILE)."
     }
 }
 
@@ -196,7 +196,7 @@ function Show-Logo {
     Write-Host "    ╚══════════════════════════════════════════════════════════════╝"
     Write-Host "${RESET}"
     Write-Host "  ${DIM}${WHITE}Spec-Driven Development Framework${RESET}"
-    Write-Host "  ${DIM}${GRAY}v1.2 · Telepítő${RESET}"
+    Write-Host "  ${DIM}${GRAY}v1.2 · Installer${RESET}"
     Write-Host ""
     Write-Separator
 }
@@ -204,40 +204,40 @@ function Show-Logo {
 # ── Üdvözlés ────────────────────────────────────────────────────────────────
 function Show-Welcome {
     Write-Host ""
-    Write-Host "  ${WHITE}${BOLD}Üdvözöllek az AleSpec telepítőben!${RESET}"
+    Write-Host "  ${WHITE}${BOLD}Welcome to the AleSpec installer!${RESET}"
     Write-Host ""
-    Write-Host "  ${GRAY}Ez a script beállítja az AleSpec agent-eket és skill-eket"
-    Write-Host "  a célprojektedben (a fájlokat a projektbe másolja).${RESET}"
+    Write-Host "  ${GRAY}This script sets up the AleSpec agents and skills"
+    Write-Host "  in your target project (it copies the files into the project).${RESET}"
     Write-Host ""
-    Write-Host "  ${DIM}AleSpec forrás: ${CYAN}${SCRIPT_DIR}${RESET}"
+    Write-Host "  ${DIM}AleSpec source: ${CYAN}${SCRIPT_DIR}${RESET}"
     Write-Host ""
     Write-Separator
 }
 
 # ── 1. lépés: Projekt mappa bekérése ────────────────────────────────────────
 function Ask-ProjectPath {
-    Write-Step "1. lépés: Projekt mappa"
+    Write-Step "Step 1: Project folder"
     Write-Host ""
-    Write-Host "  ${GRAY}Add meg a célprojekt gyökérmappáját."
-    Write-Host "  ${DIM}💡 Tipp: Az útvonal megadása során használhatod a ${BOLD}Tab${RESET}${DIM} billentyűt"
-    Write-Host "     az automatikus kiegészítéshez.${RESET}"
+    Write-Host "  ${GRAY}Enter the root folder of the target project."
+    Write-Host "  ${DIM}💡 Tip: while typing the path you can use the ${BOLD}Tab${RESET}${DIM} key"
+    Write-Host "     for completion.${RESET}"
     Write-Host ""
 
     $last_path = Get-LastProjectPath
     if (-not [string]::IsNullOrWhiteSpace($last_path)) {
         if (Test-Path $last_path -PathType Container) {
-            Write-Host "  ${GRAY}Legutóbbi telepítés helye: ${BOLD}${last_path}${RESET}"
-            Write-Host "  ${GRAY}Nyomj ${BOLD}Enter${RESET}${GRAY}-t az elfogadásához, vagy adj meg másikat.${RESET}"
+            Write-Host "  ${GRAY}Last installation location: ${BOLD}${last_path}${RESET}"
+            Write-Host "  ${GRAY}Press ${BOLD}Enter${RESET}${GRAY} to accept it, or enter another one.${RESET}"
             Write-Host ""
         } else {
-            Write-Host "  ${GRAY}A legutóbbi telepítési hely már nem létezik (${last_path}) — add meg az újat.${RESET}"
+            Write-Host "  ${GRAY}The last installation location no longer exists (${last_path}) — enter a new one.${RESET}"
             Write-Host ""
             $last_path = ""
         }
     }
 
     while ($true) {
-        Write-Host -NoNewline "  ${MAGENTA}❯${RESET} Projekt mappa: "
+        Write-Host -NoNewline "  ${MAGENTA}❯${RESET} Project folder: "
         $project_path = Read-Host
 
         # Üres bevitel = a legutóbbi telepítési hely elfogadása
@@ -261,13 +261,13 @@ function Ask-ProjectPath {
         }
 
         if ([string]::IsNullOrWhiteSpace($project_path)) {
-            Write-Warn "Kérlek adj meg egy útvonalat."
+            Write-Warn "Please enter a path."
             continue
         }
 
         if (-not (Test-Path $project_path -PathType Container)) {
-            Write-Error "A mappa nem létezik: ${project_path}"
-            Write-Host "  ${GRAY}Kérlek adj meg egy létező mappát.${RESET}"
+            Write-Error "The folder does not exist: ${project_path}"
+            Write-Host "  ${GRAY}Please enter an existing folder.${RESET}"
             continue
         }
 
@@ -275,12 +275,12 @@ function Ask-ProjectPath {
         $real_project_path = [System.IO.Path]::GetFullPath($project_path)
         $real_script_dir = [System.IO.Path]::GetFullPath($SCRIPT_DIR)
         if ($real_project_path -eq $real_script_dir) {
-            Write-Error "Nem telepítheted az AleSpec-et önmagába!"
+            Write-Error "You cannot install AleSpec into itself!"
             continue
         }
 
         Write-Host ""
-        Write-Success "Célprojekt: ${BOLD}${project_path}${RESET}"
+        Write-Success "Target project: ${BOLD}${project_path}${RESET}"
         break
     }
 
@@ -292,7 +292,7 @@ function Ask-ProjectPath {
 # Az `agy` 1.2.11-től tölti be megbízhatóan a projekt `.agents/agents/` Markdown-
 # ágenseit (`agent.md`); a régi `agent.json`-t mérve NEM (2026-10-06, agy 1.3.0).
 # Ezért két sor él: az új és a deprecated régi. A választást a felhasználó teszi;
-# ha az `agy` a PATH-on van, a verziójához illő sort „(ajánlott)” jelöléssel látjuk el.
+# ha az `agy` a PATH-on van, a verziójához illő sort „(recommended)” jelöléssel látjuk el.
 $AGY_MD_MIN_VERSION = "1.2.11"
 
 # Az `agy` verziója (pl. `1.3.0`), vagy üres, ha nem érhető el.
@@ -309,9 +309,9 @@ function Get-AgyVersion {
 function Write-LegacyAntigravityWarning {
     param([switch]$ToStdErr)
     $lines = @(
-        "  ⚠  A régi Antigravity-formátum (agent.json) az agy $AGY_MD_MIN_VERSION-től nem kompatibilis:",
-        "    a CLI nem tölti be, a subagentek nem lesznek hívhatók, és az ágens a promptjukat",
-        "    maga írja újra — rövidítve, a szabályok egy részével."
+        "  ⚠  The old Antigravity format (agent.json) is not compatible from agy ${AGY_MD_MIN_VERSION}:",
+        "    the CLI does not load it, the subagents will not be callable, and the agent rewrites",
+        "    their prompts itself — shortened, with only part of the rules."
     )
     foreach ($l in $lines) {
         if ($ToStdErr) { [Console]::Error.WriteLine($l) } else { Write-Host "${YELLOW}$l${RESET}" }
@@ -325,34 +325,34 @@ function Test-LegacyAntigravityParam {
     if ($script:PLATFORM_CHOICE -ne "antigravity-legacy") { return }
     Write-LegacyAntigravityWarning -ToStdErr
     if (-not $script:FORCE_OVERWRITE) {
-        [Console]::Error.WriteLine("  ✖  A régi Antigravity-sor (deprecated) csak -Force mellett telepíthető.")
+        [Console]::Error.WriteLine("  ✖  The old Antigravity option (deprecated) can only be installed with -Force.")
         exit 2
     }
-    [Console]::Error.WriteLine("  ⚠  Folytatás a régi sorral (-Force).")
+    [Console]::Error.WriteLine("  ⚠  Continuing with the old option (-Force).")
 }
 
 # ── 2. lépés: Agent platform választó ───────────────────────────────────────
 function Ask-AgentPlatform {
-    Write-Step "2. lépés: Agent platform kiválasztása"
+    Write-Step "Step 2: Choose the agent platform"
     Write-Host ""
 
     $mark_new = ""
     $mark_legacy = ""
     $agy_version = Get-AgyVersion
     if ($agy_version) {
-        Write-Host "  ${GRAY}Telepített Antigravity CLI: ${BOLD}agy $agy_version${RESET}"
+        Write-Host "  ${GRAY}Installed Antigravity CLI: ${BOLD}agy $agy_version${RESET}"
         if ([version]$agy_version -ge [version]$AGY_MD_MIN_VERSION) {
-            $mark_new = " ${GREEN}(ajánlott)${RESET}"
+            $mark_new = " ${GREEN}(recommended)${RESET}"
         } else {
-            $mark_legacy = " ${GREEN}(ajánlott)${RESET}"
+            $mark_legacy = " ${GREEN}(recommended)${RESET}"
         }
         Write-Host ""
     }
 
-    Write-Host "  ${GRAY}Melyik AI agent platformot használod?${RESET}"
+    Write-Host "  ${GRAY}Which AI agent platform do you use?${RESET}"
     Write-Host ""
-    Write-Host "  ${CYAN}1)${RESET} ${GREEN}●${RESET} Google Antigravity CLI (agy $AGY_MD_MIN_VERSION vagy újabb)$mark_new"
-    Write-Host "  ${CYAN}2)${RESET} ${GREEN}●${RESET} Google Antigravity CLI — régi, agy $AGY_MD_MIN_VERSION előtti (deprecated)$mark_legacy"
+    Write-Host "  ${CYAN}1)${RESET} ${GREEN}●${RESET} Google Antigravity CLI (agy $AGY_MD_MIN_VERSION or newer)$mark_new"
+    Write-Host "  ${CYAN}2)${RESET} ${GREEN}●${RESET} Google Antigravity CLI — old, before agy $AGY_MD_MIN_VERSION (deprecated)$mark_legacy"
     Write-Host "  ${CYAN}3)${RESET} ${GRAY}○${RESET} Google Gemini CLI"
     Write-Host "  ${CYAN}4)${RESET} ${GREEN}●${RESET} Claude Code"
     Write-Host "  ${CYAN}5)${RESET} ${GREEN}●${RESET} Cursor"
@@ -362,7 +362,7 @@ function Ask-AgentPlatform {
 
     $choice = ""
     while ($true) {
-        Write-Host -NoNewline "  ${MAGENTA}❯${RESET} Választás [1-7]: "
+        Write-Host -NoNewline "  ${MAGENTA}❯${RESET} Choice [1-7]: "
         $choice = Read-Host
 
         switch ($choice) {
@@ -373,9 +373,9 @@ function Ask-AgentPlatform {
             "2" {
                 Write-Host ""
                 Write-LegacyAntigravityWarning
-                Write-Host -NoNewline "  Biztosan a régi változat kell? [i/${BOLD}N${RESET}]: "
+                Write-Host -NoNewline "  Do you really want the old version? [y/${BOLD}N${RESET}]: "
                 $confirm = Read-Host
-                if ($confirm -eq "i" -or $confirm -eq "igen") {
+                if ("$confirm".ToLower() -in @("y", "yes", "i", "igen")) {
                     $script:PLATFORM_CHOICE = "antigravity-legacy"
                 } else {
                     Write-Host ""
@@ -402,17 +402,17 @@ function Ask-AgentPlatform {
                 Write-Host ""
                 Write-Separator
                 Write-Host ""
-                Write-Host "  ${ORANGE}🚧  Még nincs implementálva.${RESET}"
+                Write-Host "  ${ORANGE}🚧  Not implemented yet.${RESET}"
                 Write-Host ""
-                Write-Host "  ${GRAY}Jelenleg a ${GREEN}Google Antigravity CLI${GRAY}, a ${GREEN}Claude Code${GRAY}, a ${GREEN}Cursor${GRAY}, a ${GREEN}GitHub Copilot${GRAY} és a ${GREEN}Codex CLI${GRAY} támogatott."
-                Write-Host "  A többi platform hamarosan érkezik!${RESET}"
+                Write-Host "  ${GRAY}Currently ${GREEN}Google Antigravity CLI${GRAY}, ${GREEN}Claude Code${GRAY}, ${GREEN}Cursor${GRAY}, ${GREEN}GitHub Copilot${GRAY} and ${GREEN}Codex CLI${GRAY} are supported."
+                Write-Host "  The other platforms are coming soon!${RESET}"
                 Write-Host ""
                 Write-Separator
                 Write-Host ""
                 exit 0
             }
             default {
-                Write-Warn "Kérlek válassz 1-7 közötti számot."
+                Write-Warn "Please choose a number from 1 to 7."
             }
         }
         if ($script:PLATFORM_CHOICE) { break }
@@ -422,7 +422,7 @@ function Ask-AgentPlatform {
     if ($script:PLATFORM_CHOICE -eq "antigravity") {
         Write-Success "Platform: ${BOLD}Google Antigravity CLI${RESET}"
     } elseif ($script:PLATFORM_CHOICE -eq "antigravity-legacy") {
-        Write-Success "Platform: ${BOLD}Google Antigravity CLI — régi (deprecated)${RESET}"
+        Write-Success "Platform: ${BOLD}Google Antigravity CLI — old (deprecated)${RESET}"
     } elseif ($script:PLATFORM_CHOICE -eq "claude") {
         Write-Success "Platform: ${BOLD}Claude Code${RESET}"
     } elseif ($script:PLATFORM_CHOICE -eq "cursor") {
@@ -436,9 +436,9 @@ function Ask-AgentPlatform {
     # ── Codex ↔ Antigravity kölcsönös kizárás — előzetes figyelmeztetés ──
     if ($script:PLATFORM_CHOICE -eq "codex" -or $script:PLATFORM_CHOICE -like "antigravity*") {
         Write-Host ""
-        Write-Warn "A ${BOLD}Codex CLI${RESET} és a ${BOLD}Google Antigravity CLI${RESET} a közös ${BOLD}.agents/skills/${RESET} mappát használja."
-        Write-Host "  ${GRAY}Ezért egy projektbe gyakorlatilag csak az egyik telepíthető — ha ezt"
-        Write-Host "  telepíted, a másikat ugyanebbe a projektbe később már nem tudod.${RESET}"
+        Write-Warn "${BOLD}Codex CLI${RESET} and ${BOLD}Google Antigravity CLI${RESET} use the shared ${BOLD}.agents/skills/${RESET} folder."
+        Write-Host "  ${GRAY}So in practice only one of them can be installed into a project — if you install"
+        Write-Host "  this one, you cannot install the other one into the same project later.${RESET}"
     }
 }
 
@@ -447,7 +447,7 @@ function Get-LangLabel {
     param([string]$code)
     switch ($code) {
         "en" { return "English" }
-        "hu" { return "Magyar" }
+        "hu" { return "Hungarian" }
         default { return $code }
     }
 }
@@ -463,48 +463,48 @@ function Ask-Languages {
         return
     }
 
-    Write-Step "2/b. lépés: Nyelvek kiválasztása"
+    Write-Step "Step 2/b: Choose the languages"
     Write-Host ""
-    Write-Host "  ${GRAY}Két külön beállítás — nem ugyanaz, és nem is kell egyezniük.${RESET}"
+    Write-Host "  ${GRAY}Two separate settings — they are not the same, and they do not have to match.${RESET}"
     Write-Host ""
 
     if ([string]::IsNullOrWhiteSpace($script:PROMPT_LANG_CHOICE)) {
-        Write-Host "  ${WHITE}Milyen nyelvűek legyenek a PROMPTOK?${RESET}"
-        Write-Host "  ${GRAY}(amit az ágens olvas — a te dokumentumaidat nem érinti)${RESET}"
+        Write-Host "  ${WHITE}Which language should the PROMPTS be in?${RESET}"
+        Write-Host "  ${GRAY}(what the agent reads — it does not affect your documents)${RESET}"
         Write-Host ""
-        Write-Host "  ${CYAN}1)${RESET} English ${GRAY}[alapértelmezett]${RESET}"
-        Write-Host "  ${CYAN}2)${RESET} Magyar"
+        Write-Host "  ${CYAN}1)${RESET} English ${GRAY}[default]${RESET}"
+        Write-Host "  ${CYAN}2)${RESET} Hungarian"
         Write-Host ""
         while ($true) {
-            Write-Host -NoNewline "  ${MAGENTA}❯${RESET} Választás [1-2, Enter = 1]: "
+            Write-Host -NoNewline "  ${MAGENTA}❯${RESET} Choice [1-2, Enter = 1]: "
             $choice = Read-Host
             if ([string]::IsNullOrWhiteSpace($choice) -or $choice -eq "1") { $script:PROMPT_LANG_CHOICE = "en"; break }
             if ($choice -eq "2") { $script:PROMPT_LANG_CHOICE = "hu"; break }
-            Write-Warn "Kérlek válassz 1 vagy 2 közül."
+            Write-Warn "Please choose 1 or 2."
         }
         Write-Host ""
     }
 
     if ([string]::IsNullOrWhiteSpace($script:PROJECT_LANG_CHOICE)) {
-        Write-Host "  ${WHITE}Milyen nyelvű legyen a PROJEKT?${RESET}"
-        Write-Host "  ${GRAY}(amit az ágens ÍR: spec.md, plan.md, riportok, és amit neked válaszol)${RESET}"
+        Write-Host "  ${WHITE}Which language should the PROJECT be in?${RESET}"
+        Write-Host "  ${GRAY}(what the agent WRITES: spec.md, plan.md, reports, and its answers to you)${RESET}"
         Write-Host ""
-        Write-Host "  ${CYAN}1)${RESET} Magyar ${GRAY}[alapértelmezett]${RESET}"
+        Write-Host "  ${CYAN}1)${RESET} Hungarian ${GRAY}[default]${RESET}"
         Write-Host "  ${CYAN}2)${RESET} English"
         Write-Host ""
         while ($true) {
-            Write-Host -NoNewline "  ${MAGENTA}❯${RESET} Választás [1-2, Enter = 1]: "
+            Write-Host -NoNewline "  ${MAGENTA}❯${RESET} Choice [1-2, Enter = 1]: "
             $choice = Read-Host
             if ([string]::IsNullOrWhiteSpace($choice) -or $choice -eq "1") { $script:PROJECT_LANG_CHOICE = "hu"; break }
             if ($choice -eq "2") { $script:PROJECT_LANG_CHOICE = "en"; break }
-            Write-Warn "Kérlek válassz 1 vagy 2 közül."
+            Write-Warn "Please choose 1 or 2."
         }
         Write-Host ""
     }
 
     $pl = Get-LangLabel $script:PROMPT_LANG_CHOICE
     $jl = Get-LangLabel $script:PROJECT_LANG_CHOICE
-    Write-Success "Prompt nyelve: ${BOLD}$pl${RESET} · Projekt nyelve: ${BOLD}$jl${RESET}"
+    Write-Success "Prompt language: ${BOLD}$pl${RESET} · Project language: ${BOLD}$jl${RESET}"
 }
 
 # ── 2/c. lépés: A ciklusvég üzemmódja és a CI-ágens ────────────────
@@ -514,40 +514,40 @@ function Ask-Languages {
 function Ask-SddMode {
     if (-not [string]::IsNullOrWhiteSpace($script:SDD_MODE_CHOICE)) { return }
 
-    Write-Step "2/c. lépés: Hogyan zárul egy ciklus?"
+    Write-Step "Step 2/c: How does a cycle close?"
     Write-Host ""
-    Write-Host "  ${GRAY}Ez dönti el, hogy a kódreview és a merge a te gépeden fut-e, vagy a CI/CD-n.${RESET}"
+    Write-Host "  ${GRAY}This decides whether the code review and the merge run on your machine or on CI/CD.${RESET}"
     Write-Host ""
-    Write-Host "  ${CYAN}1)${RESET} Izolált ${GRAY}- minden a fejlesztő gépén fut [alapértelmezett]${RESET}"
-    Write-Host "  ${CYAN}2)${RESET} Központosított ${GRAY}- a PR feladása után a review és a merge a CI/CD-n fut${RESET}"
+    Write-Host "  ${CYAN}1)${RESET} Isolated ${GRAY}- everything runs on the developer machine [default]${RESET}"
+    Write-Host "  ${CYAN}2)${RESET} Centralized ${GRAY}- after the PR is submitted, the review and the merge run on CI/CD${RESET}"
     Write-Host ""
     while ($true) {
-        Write-Host -NoNewline "  ${MAGENTA}>${RESET} Választás [1-2, Enter = 1]: "
+        Write-Host -NoNewline "  ${MAGENTA}>${RESET} Choice [1-2, Enter = 1]: "
         $choice = Read-Host
         if ([string]::IsNullOrWhiteSpace($choice) -or $choice -eq "1") { $script:SDD_MODE_CHOICE = "isolated"; break }
         if ($choice -eq "2") { $script:SDD_MODE_CHOICE = "centralized"; break }
-        Write-Warn "Kérlek válassz 1 vagy 2 közül."
+        Write-Warn "Please choose 1 or 2."
     }
     Write-Host ""
 
     if ($script:SDD_MODE_CHOICE -ne "centralized") {
-        Write-Success "Ciklusvég: ${BOLD}izolált${RESET} ${GRAY}(a .ci/ mappa nem jön létre)${RESET}"
+        Write-Success "Cycle end: ${BOLD}isolated${RESET} ${GRAY}(the .ci/ folder is not created)${RESET}"
         return
     }
 
     if (-not [string]::IsNullOrWhiteSpace($script:CI_AGENT_CHOICE)) { return }
 
-    Write-Host "  ${WHITE}Melyik ágens fusson a CI-n?${RESET}"
-    Write-Host "  ${GRAY}(a parancsa BEDRÓTOZÓDIK a .ci/ belépőibe - váltani újratelepítéssel lehet)${RESET}"
+    Write-Host "  ${WHITE}Which agent should run on CI?${RESET}"
+    Write-Host "  ${GRAY}(its command is HARD-WIRED into the .ci/ entry points - to switch, reinstall)${RESET}"
     Write-Host ""
     Write-Host "  ${CYAN}1)${RESET} claude-code  ${GRAY}claude -p ... --permission-mode acceptEdits${RESET}"
     Write-Host "  ${CYAN}2)${RESET} cursor       ${GRAY}cursor-agent -p ... --force${RESET}"
     Write-Host "  ${CYAN}3)${RESET} copilot      ${GRAY}copilot -p ... --allow-all-tools${RESET}"
-    Write-Host "  ${CYAN}4)${RESET} antigravity  ${GRAY}agy -p ... --output-format stream-json (szabálylista a futtatón)${RESET}"
-    Write-Host "  ${CYAN}5)${RESET} command      ${GRAY}saját parancs (a platform esemény-vezérelt integrációja, stb.)${RESET}"
+    Write-Host "  ${CYAN}4)${RESET} antigravity  ${GRAY}agy -p ... --output-format stream-json (rule list on the runner)${RESET}"
+    Write-Host "  ${CYAN}5)${RESET} command      ${GRAY}your own command (an event-driven integration of the platform, etc.)${RESET}"
     Write-Host ""
     while ($true) {
-        Write-Host -NoNewline "  ${MAGENTA}>${RESET} Választás [1-5]: "
+        Write-Host -NoNewline "  ${MAGENTA}>${RESET} Choice [1-5]: "
         $choice = Read-Host
         switch ($choice) {
             "1" { $script:CI_AGENT_CHOICE = "claude-code" }
@@ -555,25 +555,25 @@ function Ask-SddMode {
             "3" { $script:CI_AGENT_CHOICE = "copilot" }
             "4" { $script:CI_AGENT_CHOICE = "antigravity" }
             "5" { $script:CI_AGENT_CHOICE = "command" }
-            default { Write-Warn "Kérlek válassz 1 és 5 közül." }
+            default { Write-Warn "Please choose from 1 to 5." }
         }
         if (-not [string]::IsNullOrWhiteSpace($script:CI_AGENT_CHOICE)) { break }
     }
     Write-Host ""
 
     if ($script:CI_AGENT_CHOICE -eq "antigravity" -and [string]::IsNullOrWhiteSpace($script:CI_AGENT_PERMISSIONS_CHOICE)) {
-        Write-Host "  ${WHITE}Az agy engedély-módja?${RESET}"
-        Write-Host "  ${CYAN}1)${RESET} rules  ${GRAY}szabálylista a futtató settings.json-jában (ajánlott)${RESET}"
-        Write-Host "  ${CYAN}2)${RESET} skip   ${GRAY}--dangerously-skip-permissions - csak eldobható, izolált futtatón${RESET}"
+        Write-Host "  ${WHITE}The permission mode of agy?${RESET}"
+        Write-Host "  ${CYAN}1)${RESET} rules  ${GRAY}rule list in the settings.json of the runner (recommended)${RESET}"
+        Write-Host "  ${CYAN}2)${RESET} skip   ${GRAY}--dangerously-skip-permissions - only on a disposable, isolated runner${RESET}"
         Write-Host ""
         while ($true) {
-            Write-Host -NoNewline "  ${MAGENTA}>${RESET} Választás [1-2]: "
+            Write-Host -NoNewline "  ${MAGENTA}>${RESET} Choice [1-2]: "
             $choice = Read-Host
             switch ($choice) {
                 "1" { $script:CI_AGENT_PERMISSIONS_CHOICE = "rules" }
                 ""  { $script:CI_AGENT_PERMISSIONS_CHOICE = "rules" }
                 "2" { $script:CI_AGENT_PERMISSIONS_CHOICE = "skip" }
-                default { Write-Warn "Kérlek válassz 1 és 2 közül." }
+                default { Write-Warn "Please choose 1 or 2." }
             }
             if (-not [string]::IsNullOrWhiteSpace($script:CI_AGENT_PERMISSIONS_CHOICE)) { break }
         }
@@ -581,19 +581,19 @@ function Ask-SddMode {
     }
 
     if ($script:CI_AGENT_CHOICE -eq "command") {
-        Write-Host "  ${WHITE}Mi legyen a parancs sablonja?${RESET}"
-        Write-Host "  ${GRAY}(a ${BOLD}{prompt}${RESET}${GRAY} helyőrző a skill-hívás szövegére oldódik)${RESET}"
+        Write-Host "  ${WHITE}What should the command template be?${RESET}"
+        Write-Host "  ${GRAY}(the ${BOLD}{prompt}${RESET}${GRAY} placeholder resolves to the text of the skill call)${RESET}"
         Write-Host ""
         while ($true) {
-            Write-Host -NoNewline "  ${MAGENTA}>${RESET} Sablon: "
+            Write-Host -NoNewline "  ${MAGENTA}>${RESET} Template: "
             $tmpl = Read-Host
             if ($tmpl -like "*{prompt}*") { $script:CI_AGENT_COMMAND_CHOICE = $tmpl; break }
-            Write-Warn "A sablonnak tartalmaznia kell a {prompt} helyőrzőt."
+            Write-Warn "The template must contain the {prompt} placeholder."
         }
         Write-Host ""
     }
 
-    Write-Success "Ciklusvég: ${BOLD}központosított${RESET} · CI-ágens: ${BOLD}$($script:CI_AGENT_CHOICE)${RESET}"
+    Write-Success "Cycle end: ${BOLD}centralized${RESET} · CI agent: ${BOLD}$($script:CI_AGENT_CHOICE)${RESET}"
 }
 
 # A CI-flagek átadása az install-helper.py-nak. A tömb SOHA nem üres (az
@@ -659,7 +659,7 @@ function Invoke-HelperPlan {
     $out = & $script:PYTHON_EXE @pre $helper_script @HelperArgs --plan
     if ($LASTEXITCODE -ne 0) {
         $out | ForEach-Object { Write-Host $_ }
-        Write-Error "Hiba történt a fájlok másolása során!"
+        Write-Error "An error occurred while copying the files!"
         exit 1
     }
     $plan = @{}
@@ -678,23 +678,23 @@ function Invoke-HelperInstall {
 
     $plan = Invoke-HelperPlan -HelperArgs $base
     if ($plan["legacy"] -ne "0") {
-        Write-Error "Régi telepítés (nincs fájllista): töröld a fenti keret-mappákat, majd telepíts újra."
+        Write-Error "Old installation (no file list): delete the framework folders listed above, then install again."
         exit 1
     }
 
     if ($plan["conflicts"] -ne "0") {
         if ($script:NON_INTERACTIVE) {
-            Write-Error "Ütköző fájlok: a keret a projekt saját fájljait nem írja felül, -Force mellett sem."
-            Write-Host "  ${GRAY}Nevezd át a fenti fájlokat (a keret neveit ő használja), vagy futtasd a"
-            Write-Host "  telepítőt interaktívan, és hagyd ki őket.${RESET}"
+            Write-Error "Conflicting files: the framework does not overwrite files of the project, not even with -Force."
+            Write-Host "  ${GRAY}Rename the files above (the framework uses their names), or run the"
+            Write-Host "  installer interactively and skip them.${RESET}"
             exit 1
         }
-        Write-Host -NoNewline "    ${YELLOW}?${RESET} Kihagyod ezeket (a keret többi része települ), vagy megszakítod? [${BOLD}k${RESET}/${BOLD}m${RESET}]: "
+        Write-Host -NoNewline "    ${YELLOW}?${RESET} Skip them (the rest of the framework is installed), or abort? [${BOLD}s${RESET}/${BOLD}a${RESET}]: "
         $answer = Read-Host
-        if ("$answer".ToLower() -in @("k", "kihagyás", "kihagyas")) {
+        if ("$answer".ToLower() -in @("s", "skip", "k", "kihagyás", "kihagyas")) {
             $decision += @("--on-conflict", "skip")
         } else {
-            Write-Error "Telepítés megszakítva."
+            Write-Error "Installation aborted."
             exit 1
         }
     }
@@ -702,22 +702,22 @@ function Invoke-HelperInstall {
     if ($plan["modified"] -ne "0") {
         if ($script:NON_INTERACTIVE) {
             if (-not $script:FORCE_OVERWRITE) {
-                Write-Error "Helyben módosított keretfájlok: nem interaktív módban nem írom felül őket."
-                Write-Host "  ${GRAY}Adj meg ${BOLD}-Force${RESET}${GRAY}-ot, ha tudatosan felülírod, vagy futtasd a"
-                Write-Host "  telepítőt interaktívan, és tartsd meg őket.${RESET}"
+                Write-Error "Locally modified framework files: not overwritten in non-interactive mode."
+                Write-Host "  ${GRAY}Pass ${BOLD}-Force${RESET}${GRAY} if you overwrite them on purpose, or run the"
+                Write-Host "  installer interactively and keep them.${RESET}"
                 exit 1
             }
-            Write-Warn "Felülírás (-Force): a fenti, helyben módosított keretfájlok."
+            Write-Warn "Overwriting (-Force): the locally modified framework files above."
             $decision += @("--on-modified", "overwrite")
         } else {
-            Write-Host -NoNewline "    ${YELLOW}?${RESET} Felülírod mindet, megtartod mindet (a többi frissül), vagy megszakítod? [${BOLD}f${RESET}/${BOLD}t${RESET}/${BOLD}m${RESET}]: "
+            Write-Host -NoNewline "    ${YELLOW}?${RESET} Overwrite all, keep all (the rest is updated), or abort? [${BOLD}o${RESET}/${BOLD}k${RESET}/${BOLD}a${RESET}]: "
             $answer = "$(Read-Host)".ToLower()
-            if ($answer -in @("f", "felülírás", "feluliras")) {
+            if ($answer -in @("o", "overwrite", "f", "felülírás", "feluliras")) {
                 $decision += @("--on-modified", "overwrite")
-            } elseif ($answer -in @("t", "megtartás", "megtartas")) {
+            } elseif ($answer -in @("k", "keep", "t", "megtartás", "megtartas")) {
                 $decision += @("--on-modified", "keep")
             } else {
-                Write-Error "Telepítés megszakítva."
+                Write-Error "Installation aborted."
                 exit 1
             }
         }
@@ -734,27 +734,27 @@ function Invoke-HelperInstall {
     } elseif (($cs_differ -and $cs_differ -ne "0") -or ($cs_project -and $cs_project -ne "0")) {
         if ($script:NON_INTERACTIVE) {
             if ($script:FORCE_OVERWRITE) {
-                Write-Warn "Felülírás (-Force): az eltérő Copilot-modell (a projekt által korábban megtartott marad; felülírni: -OnCopilotSettings overwrite)."
+                Write-Warn "Overwriting (-Force): the different Copilot model (the one kept earlier by the project stays; to overwrite: -OnCopilotSettings overwrite)."
                 $decision += @("--on-copilot-settings", "overwrite")
             } else {
-                Write-Warn "Eltérő Copilot-modell: megtartom (nem interaktív mód, -Force nélkül). Felülírni: -OnCopilotSettings overwrite vagy -Force."
+                Write-Warn "Different Copilot model: kept (non-interactive mode, without -Force). To overwrite: -OnCopilotSettings overwrite or -Force."
             }
         } else {
-            Write-Host "    A keret a Copilot fő munkamenetét olcsóbb modellel futtatja; a fenti kulcs(ok) mást mondanak."
-            Write-Host -NoNewline "    ${YELLOW}?${RESET} Felülírod a keret értékével (ajánlott), vagy megtartod a projektét? [${BOLD}f${RESET}/${BOLD}t${RESET}]: "
+            Write-Host "    The framework runs the main Copilot session with a cheaper model; the key(s) above say otherwise."
+            Write-Host -NoNewline "    ${YELLOW}?${RESET} Overwrite with the framework value (recommended), or keep the project value? [${BOLD}o${RESET}/${BOLD}k${RESET}]: "
             $answer = "$(Read-Host)".ToLower()
-            if ($answer -in @("", "f", "felülírás", "feluliras")) {
+            if ($answer -in @("", "o", "overwrite", "f", "felülírás", "feluliras")) {
                 $decision += @("--on-copilot-settings", "overwrite-project")
-            } elseif ($answer -in @("t", "megtartás", "megtartas")) {
+            } elseif ($answer -in @("k", "keep", "t", "megtartás", "megtartas")) {
                 $decision += @("--on-copilot-settings", "keep")
             } else {
-                Write-Error "Telepítés megszakítva."
+                Write-Error "Installation aborted."
                 exit 1
             }
         }
     }
 
-    Write-Info "Fájlok másolása és modellek konfigurálása..."
+    Write-Info "Copying files and configuring models..."
     $helper_script = Join-Path $SCRIPT_DIR "prompts/scripts/install-helper.py"
     # A splatting egyertelmu alakja: elobb lokalis valtozoba, aztan @all_args.
     $all_args = $base + $decision
@@ -764,7 +764,7 @@ function Invoke-HelperInstall {
         Write-Success $SuccessMessage
         $script:INSTALL_STATUS = "done"
     } else {
-        Write-Error "Hiba történt a fájlok másolása során!"
+        Write-Error "An error occurred while copying the files!"
         exit 1
     }
 }
@@ -775,22 +775,22 @@ function Invoke-HelperInstall {
 # megerősítés nélkül fut (csak újratelepítéssel visszahozható fájlt töröl).
 function Invoke-Uninstall {
     $base = @($script:PLATFORM_CHOICE, $SCRIPT_DIR, $script:PROJECT_PATH, "--uninstall")
-    Write-Step "Eltávolítás"
+    Write-Step "Uninstall"
     Write-Host ""
     $plan = Invoke-HelperPlan -HelperArgs $base
     if ($plan["missing"] -ne "0") {
-        Write-Error "Nincs mit eltávolítani: ehhez a platformhoz nincs ale-spec telepítés ebben a projektben."
+        Write-Error "Nothing to remove: there is no ale-spec installation for this platform in this project."
         exit 1
     }
     if ($plan["legacy"] -ne "0") {
-        Write-Error "Régi telepítés (nincs fájllista): a fenti keret-mappákat kézzel töröld."
+        Write-Error "Old installation (no file list): delete the framework folders listed above by hand."
         exit 1
     }
     if (-not $script:NON_INTERACTIVE) {
-        Write-Host -NoNewline "    ${YELLOW}?${RESET} Törlöd a fenti keretfájlokat? [${BOLD}i${RESET}/${BOLD}n${RESET}]: "
+        Write-Host -NoNewline "    ${YELLOW}?${RESET} Delete the framework files above? [${BOLD}y${RESET}/${BOLD}n${RESET}]: "
         $answer = Read-Host
-        if (-not ("$answer".ToLower() -in @("i", "igen"))) {
-            Write-Error "Eltávolítás megszakítva."
+        if (-not ("$answer".ToLower() -in @("y", "yes", "i", "igen"))) {
+            Write-Error "Uninstall aborted."
             exit 1
         }
     }
@@ -798,9 +798,9 @@ function Invoke-Uninstall {
     $pre = $script:PYTHON_PRE
     & $script:PYTHON_EXE @pre $helper_script @base
     if ($LASTEXITCODE -eq 0) {
-        Write-Success "Eltávolítás kész."
+        Write-Success "Uninstall complete."
     } else {
-        Write-Error "Hiba történt az eltávolítás során!"
+        Write-Error "An error occurred during the uninstall!"
         exit 1
     }
 }
@@ -817,24 +817,26 @@ function Check-MutualExclusion {
 
     if (Has-ExistingContent @($other_marker)) {
         Write-Host ""
-        Write-Warn "Úgy tűnik, a(z) ${BOLD}${other_name}${RESET} már telepítve van ebbe a projektbe."
-        Write-Host "  ${GRAY}A Codex és az Antigravity a közös ${BOLD}.agents/skills/${RESET}${GRAY} mappát használja,"
-        Write-Host "  ezért a folytatás felülírhatja a(z) ${other_name} skilljeit.${RESET}"
+        Write-Warn "It looks like ${BOLD}${other_name}${RESET} is already installed in this project."
+        Write-Host "  ${GRAY}Codex and Antigravity use the shared ${BOLD}.agents/skills/${RESET}${GRAY} folder,"
+        Write-Host "  so continuing may overwrite the skills of ${other_name}.${RESET}"
         if ($script:NON_INTERACTIVE) {
             if ($script:FORCE_OVERWRITE) {
-                Write-Warn "Folytatás (-Force)."
+                Write-Warn "Continuing (-Force)."
                 return
             }
-            Write-Error "Nem interaktív módban megállok. Adj meg -Force-ot, ha tudatosan felülírod."
+            Write-Error "Stopping in non-interactive mode. Pass -Force if you overwrite on purpose."
             exit 1
         }
-        Write-Host -NoNewline "    ${YELLOW}?${RESET} Biztosan folytatod? [${BOLD}i${RESET}/${BOLD}n${RESET}]: "
+        Write-Host -NoNewline "    ${YELLOW}?${RESET} Do you really want to continue? [${BOLD}y${RESET}/${BOLD}n${RESET}]: "
         $answer = Read-Host
         switch ($answer.ToLower()) {
+            "y" { return }
+            "yes" { return }
             "i" { return }
             "igen" { return }
             default {
-                Write-Error "Telepítés megszakítva."
+                Write-Error "Installation aborted."
                 exit 1
             }
         }
@@ -850,10 +852,10 @@ function Install-Antigravity {
 
     # Agents & Skills
     Write-Host ""
-    Write-Host "  ${BLUE}📦 Antigravity Agent-ek és Skill-ek telepítése${RESET}"
+    Write-Host "  ${BLUE}📦 Installing Antigravity agents and skills${RESET}"
     Write-Separator
 
-    Invoke-HelperInstall -SuccessMessage "Antigravity ágensek és skillek sikeresen konfigurálva és másolva!"
+    Invoke-HelperInstall -SuccessMessage "Antigravity agents and skills configured and copied successfully!"
 }
 
 # ── Claude Code Telepítés ─────────────────────────────────────
@@ -862,10 +864,10 @@ function Install-Claude {
 
     # Agents & Skills
     Write-Host ""
-    Write-Host "  ${BLUE}📦 Claude Agent-ek és Skill-ek telepítése (.claude/)${RESET}"
+    Write-Host "  ${BLUE}📦 Installing Claude agents and skills (.claude/)${RESET}"
     Write-Separator
 
-    Invoke-HelperInstall -SuccessMessage "Claude ágensek és skillek sikeresen konfigurálva és másolva!"
+    Invoke-HelperInstall -SuccessMessage "Claude agents and skills configured and copied successfully!"
 }
 
 # ── GitHub Copilot Telepítés ──────────────────────────────────
@@ -874,10 +876,10 @@ function Install-Copilot {
 
     # Agents & Skills
     Write-Host ""
-    Write-Host "  ${BLUE}📦 Copilot ágensek és skillek telepítése (.github/)${RESET}"
+    Write-Host "  ${BLUE}📦 Installing Copilot agents and skills (.github/)${RESET}"
     Write-Separator
 
-    Invoke-HelperInstall -SuccessMessage "Copilot ágensek és skillek sikeresen konfigurálva és másolva!"
+    Invoke-HelperInstall -SuccessMessage "Copilot agents and skills configured and copied successfully!"
 }
 
 # ── Cursor Telepítés ──────────────────────────────────────────
@@ -886,10 +888,10 @@ function Install-Cursor {
 
     # Agents & Skills
     Write-Host ""
-    Write-Host "  ${BLUE}📦 Cursor Subagent-ek és Skill-ek telepítése (.cursor/)${RESET}"
+    Write-Host "  ${BLUE}📦 Installing Cursor subagents and skills (.cursor/)${RESET}"
     Write-Separator
 
-    Invoke-HelperInstall -SuccessMessage "Cursor rule-ok és command-ok sikeresen konfigurálva és másolva!"
+    Invoke-HelperInstall -SuccessMessage "Cursor rules and commands configured and copied successfully!"
 }
 
 # ── Codex CLI Telepítés ───────────────────────────────────────
@@ -902,15 +904,17 @@ function Install-Codex {
 
     # .codex létezik, de nem mappa (stray fájl/hivatkozás)
     if ((Test-Path $codex_folder) -and -not (Test-Path $codex_folder -PathType Container)) {
-        Write-Warn "A ${DIM}$codex_folder${RESET} létezik, de nem mappa (fájl vagy hivatkozás)."
-        Write-Host "  ${GRAY}A Codex telepítéshez ennek mappának kell lennie.${RESET}"
-        Write-Host -NoNewline "    ${YELLOW}?${RESET} Eltávolítsam és mappaként hozzam létre? [${BOLD}i${RESET}/${BOLD}n${RESET}]: "
+        Write-Warn "${DIM}$codex_folder${RESET} exists, but it is not a folder (a file or a link)."
+        Write-Host "  ${GRAY}For the Codex installation it must be a folder.${RESET}"
+        Write-Host -NoNewline "    ${YELLOW}?${RESET} Remove it and create it as a folder? [${BOLD}y${RESET}/${BOLD}n${RESET}]: "
         $codex_rm = Read-Host
         switch ($codex_rm.ToLower()) {
+            "y" { Remove-Item -Force $codex_folder }
+            "yes" { Remove-Item -Force $codex_folder }
             "i" { Remove-Item -Force $codex_folder }
             "igen" { Remove-Item -Force $codex_folder }
             default {
-                Write-Error "Telepítés megszakítva. Töröld vagy nevezd át a .codex fájlt, majd futtasd újra."
+                Write-Error "Installation aborted. Delete or rename the .codex file, then run again."
                 exit 1
             }
         }
@@ -919,15 +923,15 @@ function Install-Codex {
 
     # Agents & Skills
     Write-Host ""
-    Write-Host "  ${BLUE}📦 Codex Subagent-ek (.codex/agents/) és Skill-ek (.agents/skills/) telepítése${RESET}"
+    Write-Host "  ${BLUE}📦 Installing Codex subagents (.codex/agents/) and skills (.agents/skills/)${RESET}"
     Write-Separator
 
-    Invoke-HelperInstall -SuccessMessage "Codex subagentek (TOML) és skillek sikeresen konfigurálva és másolva!"
+    Invoke-HelperInstall -SuccessMessage "Codex subagents (TOML) and skills configured and copied successfully!"
 }
 
 # ── 3. lépés: Másolás és Konfigurálás (Orchestrator) ─────────────────────────
 function Install-Platforms {
-    Write-Step "3. lépés: Telepítés"
+    Write-Step "Step 3: Installation"
     Write-Host ""
 
     if ($script:PLATFORM_CHOICE -like "antigravity*") {
@@ -949,37 +953,37 @@ function Show-Summary {
     Write-Separator
     Write-Host ""
 
-    Write-Host "  ${GREEN}${BOLD}🎉 Telepítés kész!${RESET}"
+    Write-Host "  ${GREEN}${BOLD}🎉 Installation complete!${RESET}"
     Write-Host ""
-    Write-Host "  ${WHITE}Projekt:${RESET}  ${BOLD}$($script:PROJECT_PATH)${RESET}"
+    Write-Host "  ${WHITE}Project:${RESET}  ${BOLD}$($script:PROJECT_PATH)${RESET}"
 
     # ── Nyelvi visszajelzés (12.3 / LG2) ──
     # Ez az EGYETLEN hely, ahol a felhasználó szembesül a nyelvi választásával:
     # a projektbe semmilyen nyelvi mező nem kerül (LG17).
     $pl = Get-LangLabel $script:PROMPT_LANG_CHOICE
     $jl = Get-LangLabel $script:PROJECT_LANG_CHOICE
-    Write-Host "  ${WHITE}Prompt nyelve:${RESET}  ${BOLD}$pl${RESET} ${GRAY}(amit az ágens olvas)${RESET}"
-    Write-Host "  ${WHITE}Projekt nyelve:${RESET} ${BOLD}$jl${RESET} ${GRAY}(amit az ágens ír: spec.md, plan.md, riportok, válaszok)${RESET}"
+    Write-Host "  ${WHITE}Prompt language:${RESET}  ${BOLD}$pl${RESET} ${GRAY}(what the agent reads)${RESET}"
+    Write-Host "  ${WHITE}Project language:${RESET} ${BOLD}$jl${RESET} ${GRAY}(what the agent writes: spec.md, plan.md, reports, answers)${RESET}"
     Write-Host ""
-    Write-Host "  ${YELLOW}⚠${RESET}  ${GRAY}Mindkét nyelv ${BOLD}bedrótozódott${RESET}${GRAY} a telepített promptokba."
-    Write-Host "     A projektben nincs nyelvi beállítás, ezért a váltás csak ${BOLD}újratelepítéssel${RESET}${GRAY} lehetséges.${RESET}"
+    Write-Host "  ${YELLOW}⚠${RESET}  ${GRAY}Both languages are ${BOLD}hard-wired${RESET}${GRAY} into the installed prompts."
+    Write-Host "     The project has no language setting, so switching is only possible by ${BOLD}reinstalling${RESET}${GRAY}.${RESET}"
 
     # ── A ciklusvég üzemmódja ──
     # Ugyanaz a logika, mint a nyelveknél: a projektbe nem kerül `CI agent` mező,
     # tehát a felhasználó utólag sehol nem tudja megnézni, mit választott.
     if ($script:SDD_MODE_CHOICE -eq "centralized") {
         Write-Host ""
-        Write-Host "  ${WHITE}Ciklusvég:${RESET} ${BOLD}központosított${RESET} ${GRAY}(a review és a merge a CI/CD-n fut)${RESET}"
-        Write-Host "  ${WHITE}CI-ágens:${RESET}  ${BOLD}$($script:CI_AGENT_CHOICE)${RESET} ${GRAY}(bedrótozva a ${BOLD}.ci/${RESET}${GRAY} belépőibe)${RESET}"
+        Write-Host "  ${WHITE}Cycle end:${RESET} ${BOLD}centralized${RESET} ${GRAY}(the review and the merge run on CI/CD)${RESET}"
+        Write-Host "  ${WHITE}CI agent:${RESET}  ${BOLD}$($script:CI_AGENT_CHOICE)${RESET} ${GRAY}(hard-wired into the ${BOLD}.ci/${RESET}${GRAY} entry points)${RESET}"
         if ($script:CI_AGENT_CHOICE -eq "antigravity") {
             $perm = $script:CI_AGENT_PERMISSIONS_CHOICE
             if ([string]::IsNullOrWhiteSpace($perm)) { $perm = "rules" }
-            Write-Host "  ${WHITE}Engedélyek:${RESET} ${BOLD}${perm}${RESET} ${GRAY}(a projekt parancsai: AS_CI_ALLOWED_COMMANDS)${RESET}"
+            Write-Host "  ${WHITE}Permissions:${RESET} ${BOLD}${perm}${RESET} ${GRAY}(the commands of the project: AS_CI_ALLOWED_COMMANDS)${RESET}"
         }
         Write-Host ""
-        Write-Host "  ${GRAY}A ${DIM}$($script:PROJECT_PATH)/.ci/${RESET}${GRAY} mappa ${BOLD}keret-tulajdon${RESET}${GRAY} - újratelepítéskor felülíródik,"
-        Write-Host "  ezért ne szerkeszd. Ami a tiéd (titkok, runner pool, szervezeti szabály),"
-        Write-Host "  az a pipeline-fájlban él, amit a telepítő ${BOLD}soha nem ír felül${RESET}${GRAY}.${RESET}"
+        Write-Host "  ${GRAY}The ${DIM}$($script:PROJECT_PATH)/.ci/${RESET}${GRAY} folder is ${BOLD}owned by the framework${RESET}${GRAY} - it is overwritten on reinstall,"
+        Write-Host "  so do not edit it. What is yours (secrets, runner pool, organization rules)"
+        Write-Host "  lives in the pipeline file, which the installer ${BOLD}never overwrites${RESET}${GRAY}.${RESET}"
     }
 
     if ($script:PLATFORM_CHOICE -like "antigravity*") {
@@ -987,76 +991,76 @@ function Show-Summary {
         $agent_label = "Google Antigravity CLI"
         if ($script:PLATFORM_CHOICE -eq "antigravity-legacy") {
             $agent_format = "agent.json"
-            $agent_label = "Google Antigravity CLI — régi (deprecated)"
+            $agent_label = "Google Antigravity CLI — old (deprecated)"
         }
         Write-Host "  ${WHITE}Platform:${RESET} ${BOLD}$agent_label${RESET}"
         Write-Host ""
-        Write-Host "  ${GRAY}A telepített struktúra:${RESET}"
+        Write-Host "  ${GRAY}The installed structure:${RESET}"
         Write-Host "  ${DIM}$($script:PROJECT_PATH)/.agents/"
-        Write-Host "  ├── agents/        ${CYAN}(<név>/$agent_format — ágens-definíciók modell-konfigurációval)${RESET}${DIM}"
-        Write-Host "  └── skills/        ${CYAN}(fázis-skillek, SKILL.md)${RESET}"
+        Write-Host "  ├── agents/        ${CYAN}(<name>/$agent_format — agent definitions with model configuration)${RESET}${DIM}"
+        Write-Host "  └── skills/        ${CYAN}(phase skills, SKILL.md)${RESET}"
         Write-Host ""
         Write-Separator
         Write-Host ""
-        Write-Host "  ${GRAY}Kezdéshez indítsd el az Antigravity CLI-t a projektedben,"
-        Write-Host "  és kérd a ${CYAN}as-project-setup${GRAY} skill futtatását.${RESET}"
+        Write-Host "  ${GRAY}To start, launch the Antigravity CLI in your project,"
+        Write-Host "  and ask it to run the ${CYAN}as-project-setup${GRAY} skill.${RESET}"
     } elseif ($script:PLATFORM_CHOICE -eq "claude") {
         Write-Host "  ${WHITE}Platform:${RESET} ${BOLD}Claude Code${RESET}"
         Write-Host ""
-        Write-Host "  ${GRAY}A telepített struktúra:${RESET}"
+        Write-Host "  ${GRAY}The installed structure:${RESET}"
         Write-Host "  ${DIM}$($script:PROJECT_PATH)/.claude/"
-        Write-Host "  ├── agents/        ${CYAN}(agent MD fájlok modell-konfigurációval)${RESET}${DIM}"
-        Write-Host "  └── skills/        ${CYAN}(fázis-skillek, SKILL.md)${RESET}"
+        Write-Host "  ├── agents/        ${CYAN}(agent MD files with model configuration)${RESET}${DIM}"
+        Write-Host "  └── skills/        ${CYAN}(phase skills, SKILL.md)${RESET}"
         Write-Host ""
         Write-Separator
         Write-Host ""
-        Write-Host "  ${GRAY}Kezdéshez indítsd el a Claude Code-ot a projektedben,"
-        Write-Host "  és futtasd a ${CYAN}as-project-setup${GRAY} skillt.${RESET}"
+        Write-Host "  ${GRAY}To start, launch Claude Code in your project,"
+        Write-Host "  and run the ${CYAN}as-project-setup${GRAY} skill.${RESET}"
     } elseif ($script:PLATFORM_CHOICE -eq "cursor") {
         Write-Host "  ${WHITE}Platform:${RESET} ${BOLD}Cursor${RESET}"
         Write-Host ""
-        Write-Host "  ${GRAY}A telepített struktúra:${RESET}"
+        Write-Host "  ${GRAY}The installed structure:${RESET}"
         Write-Host "  ${DIM}$($script:PROJECT_PATH)/.cursor/"
-        Write-Host "  ├── agents/        ${CYAN}(subagent MD fájlok model + effort + readonly konfigurációval)${RESET}${DIM}"
-        Write-Host "  └── skills/        ${CYAN}(fázis-skillek, SKILL.md)${RESET}"
+        Write-Host "  ├── agents/        ${CYAN}(subagent MD files with model + effort + readonly configuration)${RESET}${DIM}"
+        Write-Host "  └── skills/        ${CYAN}(phase skills, SKILL.md)${RESET}"
         Write-Host ""
-        Write-Host "  ${DIM}${GRAY}Megjegyzés: a subagent ``model`` mezője natívan hat; az ``effort``"
-        Write-Host "  látható ajánlás (a Cursor a nem ismert frontmatter-kulcsot kihagyja).${RESET}"
+        Write-Host "  ${DIM}${GRAY}Note: the ``model`` field of a subagent takes effect natively; ``effort`` is"
+        Write-Host "  a visible recommendation (Cursor skips frontmatter keys it does not know).${RESET}"
         Write-Host ""
         Write-Separator
         Write-Host ""
-        Write-Host "  ${GRAY}Kezdéshez indítsd el a Cursor Agent CLI-t (${CYAN}agent${GRAY}) a projektedben,"
-        Write-Host "  és kérd a ${CYAN}as-project-setup${GRAY} skill futtatását.${RESET}"
+        Write-Host "  ${GRAY}To start, launch the Cursor Agent CLI (${CYAN}agent${GRAY}) in your project,"
+        Write-Host "  and ask it to run the ${CYAN}as-project-setup${GRAY} skill.${RESET}"
     } elseif ($script:PLATFORM_CHOICE -eq "codex") {
         Write-Host "  ${WHITE}Platform:${RESET} ${BOLD}Codex CLI${RESET}"
         Write-Host ""
-        Write-Host "  ${GRAY}A telepített struktúra:${RESET}"
+        Write-Host "  ${GRAY}The installed structure:${RESET}"
         Write-Host "  ${DIM}$($script:PROJECT_PATH)/.codex/"
-        Write-Host "  ├── agents/        ${CYAN}(subagent TOML fájlok model + reasoning-effort + sandbox konfigurációval)${RESET}${DIM}"
-        Write-Host "  └── scripts/       ${CYAN}(helper scriptek)${RESET}${DIM}"
+        Write-Host "  ├── agents/        ${CYAN}(subagent TOML files with model + reasoning-effort + sandbox configuration)${RESET}${DIM}"
+        Write-Host "  └── scripts/       ${CYAN}(helper scripts)${RESET}${DIM}"
         Write-Host "  $($script:PROJECT_PATH)/.agents/"
-        Write-Host "  └── skills/        ${CYAN}(skill SKILL.md fájlok — a Codex innen olvassa a projekt-skilleket)${RESET}"
+        Write-Host "  └── skills/        ${CYAN}(skill SKILL.md files — Codex reads the project skills from here)${RESET}"
         Write-Host ""
-        Write-Host "  ${DIM}${GRAY}Megjegyzés: a subagent ``model`` és ``model_reasoning_effort`` mezője"
-        Write-Host "  natívan hat. A skillek az Antigravity-vel KÖZÖS .agents/skills/ mappát"
-        Write-Host "  használják — ugyanabba a projektbe a kettő közül csak az egyik telepíthető.${RESET}"
+        Write-Host "  ${DIM}${GRAY}Note: the ``model`` and ``model_reasoning_effort`` fields of a subagent"
+        Write-Host "  take effect natively. The skills use the .agents/skills/ folder SHARED with"
+        Write-Host "  Antigravity — only one of the two can be installed into the same project.${RESET}"
         Write-Host ""
         Write-Separator
         Write-Host ""
-        Write-Host "  ${GRAY}Kezdéshez indítsd el a Codex CLI-t a projektedben,"
-        Write-Host "  és kérd a ${CYAN}as-project-setup${GRAY} skill futtatását.${RESET}"
+        Write-Host "  ${GRAY}To start, launch the Codex CLI in your project,"
+        Write-Host "  and ask it to run the ${CYAN}as-project-setup${GRAY} skill.${RESET}"
     } else {
         Write-Host "  ${WHITE}Platform:${RESET} ${BOLD}GitHub Copilot (CLI & IDE)${RESET}"
         Write-Host ""
-        Write-Host "  ${GRAY}A telepített struktúra:${RESET}"
+        Write-Host "  ${GRAY}The installed structure:${RESET}"
         Write-Host "  ${DIM}$($script:PROJECT_PATH)/.github/"
-        Write-Host "  ├── agents/        ${CYAN}(*.agent.md fájlok modell-konfigurációval)${RESET}${DIM}"
-        Write-Host "  └── skills/        ${CYAN}(fázis-skillek, as-<név>/SKILL.md)${RESET}"
+        Write-Host "  ├── agents/        ${CYAN}(*.agent.md files with model configuration)${RESET}${DIM}"
+        Write-Host "  └── skills/        ${CYAN}(phase skills, as-<name>/SKILL.md)${RESET}"
         Write-Host ""
         Write-Separator
         Write-Host ""
-        Write-Host "  ${GRAY}Kezdéshez a Copilot Chat ablakban vagy a Copilot CLI-ben"
-        Write-Host "  hívd meg a ${CYAN}/as-project-setup${GRAY} skillt a kezdéshez!${RESET}"
+        Write-Host "  ${GRAY}To start, in the Copilot Chat window or in the Copilot CLI"
+        Write-Host "  call the ${CYAN}/as-project-setup${GRAY} skill!${RESET}"
     }
     Write-Host ""
 }
@@ -1065,57 +1069,58 @@ function Show-Summary {
 # ── Használat (LG20) ────────────────────────────────────────────────────────
 function Show-Usage {
     Write-Host @"
-AleSpec telepito
+AleSpec installer
 
-Hasznalat:
-  .\install.ps1                       interaktiv mod (valtozatlan, ez a default)
-  .\install.ps1 [parameterek]         nem interaktiv / reszlegesen elore kitoltott mod
+Usage:
+  .\install.ps1                       interactive mode (unchanged, this is the default)
+  .\install.ps1 [parameters]          non-interactive / partly pre-filled mode
 
-Parameterek:
-  -Platform <nev>        claude | codex | antigravity | cursor | copilot
-                         | antigravity-legacy (deprecated: agent.json, az agy
-                         1.2.11 elotti CLI-knek - csak -Force mellett)
-  -PromptLang <nyelv>    hu | en    - az agens INSTRUKCIOINAK nyelve   (default: en)
-  -ProjectLang <nyelv>   hu | en    - amit az agens IR a projektbe     (default: hu)
-  -Path <utvonal>        a celprojekt konyvtara
-  -Force                 a helyben modositott keretfajlokat felulirja (enelkul nem
-                         interaktiv modban MEGALL); a projekt sajat, utkozo fajljait
-                         ezzel sem irja felul; az eltero Copilot-modellt felulirja, a
-                         projekt altal korabban megtartottat nem
+Parameters:
+  -Platform <name>       claude | codex | antigravity | cursor | copilot
+                         | antigravity-legacy (deprecated: agent.json, for agy CLIs
+                         before 1.2.11 - only with -Force)
+  -PromptLang <lang>     hu | en    - the language of the agent INSTRUCTIONS (default: en)
+  -ProjectLang <lang>    hu | en    - what the agent WRITES into the project  (default: hu)
+  -Path <path>           the folder of the target project
+  -Force                 overwrites the locally modified framework files (without it,
+                         non-interactive mode STOPS); it does not overwrite the
+                         conflicting files of the project either; it overwrites a different
+                         Copilot model, but not the one the project kept earlier
   -OnCopilotSettings <overwrite|keep>
-                         a .github/copilot/settings.json eltero model / effortLevel
-                         kulcsa: overwrite - a keret erteke (a megtartottat is), keep -
-                         a projekt erteke marad, tartosan; erosebb a -Force-nal
-  -Uninstall             a platform eltavolitasa a fajllista alapjan (a modositott
-                         keretfajlok es a projekt fajljai maradnak); a -Platform es a
-                         -Path nelkul interaktivan kerdez
-  -SddMode <mod>         isolated | centralized                      (default: isolated)
-                         `centralized` eseten jon letre a `.ci/` mappa
-  -CiAgent <nev>         claude-code | cursor | copilot | antigravity | command
-                         KOTELEZO `-SddMode centralized` mellett.
-                         Az 'antigravity' az 'agy' CLI ('agy -p', 1.2.11+).
-  -CiAgentCommand <s>    a `command` ag parancs-sablonja, `{prompt}` helyorzovel
-  -CiAgentPermissions <m> rules | skip   (default: rules; csak '-CiAgent antigravity' mellett)
-                         rules: a futtato settings.json-jaba osszefesult szabalylista
-                         (a projekt parancsai: AS_CI_ALLOWED_COMMANDS env var);
-                         skip: --dangerously-skip-permissions - csak eldobhato,
-                         izolalt futtaton, szuk secret-korrel
-  -DocsBaseUrl <URL>     a zaro uzenetek dokumentacio-linkjenek alapja
-                         (default: https://github.com/berkiadamalerant; kornyezeti
-                         valtozoval is: ALESPEC_DOCS_BASE_URL)
-  -DocsUrlTemplate <s>   a teljes link-sablon, felulirja a GitHub-alakot:
-                         {ref}, {lang}, {page}, {anchor} helyorzokkel
-  -Help                  ez a sugo
+                         a different model / effortLevel key in .github/copilot/settings.json:
+                         overwrite - the framework value (the kept one too), keep -
+                         the project value stays, permanently; stronger than -Force
+  -Uninstall             removes the platform based on the file list (the modified
+                         framework files and the files of the project stay); without
+                         -Platform and -Path it asks interactively
+  -SddMode <mode>        isolated | centralized                      (default: isolated)
+                         `centralized` creates the `.ci/` folder
+  -CiAgent <name>        claude-code | cursor | copilot | antigravity | command
+                         REQUIRED with `-SddMode centralized`.
+                         'antigravity' is the 'agy' CLI ('agy -p', 1.2.11+).
+  -CiAgentCommand <s>    the command template of the `command` branch, with the `{prompt}` placeholder
+  -CiAgentPermissions <m> rules | skip   (default: rules; only with '-CiAgent antigravity')
+                         rules: a rule list merged into the settings.json of the runner
+                         (the commands of the project: AS_CI_ALLOWED_COMMANDS env var);
+                         skip: --dangerously-skip-permissions - only on a disposable,
+                         isolated runner, with a narrow set of secrets
+  -DocsBaseUrl <URL>     the base of the documentation links in the closing messages
+                         (default: https://github.com/berkiadamalerant; also via the
+                         environment variable ALESPEC_DOCS_BASE_URL)
+  -DocsUrlTemplate <s>   the full link template, overrides the GitHub form:
+                         with the {ref}, {lang}, {page}, {anchor} placeholders
+  -Help                  this help
 
-Megjegyzes:
-  Ha EGYETLEN parametert sem adsz meg, a regi interaktiv ut fut valtozatlanul.
-  A ket nyelvi beallitas FUGGETLEN, es a telepitett promptokba BEDROTOZODIK -
-  utolag csak ujratelepitessel valtoztathato. Ugyanez igaz a CI-agensre: a
-  parancsa a `.ci/` belepoibe drotozodik be, nem a `conventions.md`-bol olvassuk.
+Notes:
+  If you give NO parameter at all, the old interactive path runs unchanged.
+  The two language settings are INDEPENDENT, and they are HARD-WIRED into the
+  installed prompts - they can only be changed later by reinstalling. The same
+  holds for the CI agent: its command is hard-wired into the `.ci/` entry points,
+  it is not read from `conventions.md`.
 
-Pelda:
-  .\install.ps1 -Platform claude -PromptLang en -ProjectLang hu -Path C:\projekt
-  .\install.ps1 -Uninstall -Platform claude -Path C:\projekt
+Examples:
+  .\install.ps1 -Platform claude -PromptLang en -ProjectLang hu -Path C:\project
+  .\install.ps1 -Uninstall -Platform claude -Path C:\project
   .\install.ps1 -Platform claude -Path . -Force -SddMode centralized -CiAgent claude-code
 "@
 }
@@ -1137,7 +1142,7 @@ function Initialize-FromParams {
 
     if (-not [string]::IsNullOrWhiteSpace($Path)) {
         if (-not (Test-Path $Path -PathType Container)) {
-            Write-Error "A megadott celprojekt nem letezik: $Path"
+            Write-Error "The given target project does not exist: $Path"
             exit 2
         }
         $script:PROJECT_PATH = (Resolve-Path $Path).Path
@@ -1156,26 +1161,26 @@ function Initialize-FromParams {
     # A hibát ITT kapjuk el, nem éles PR-en.
     if ($script:SDD_MODE_CHOICE -eq "centralized" -and
         [string]::IsNullOrWhiteSpace($script:CI_AGENT_CHOICE) -and $script:NON_INTERACTIVE) {
-        Write-Error "A -SddMode centralized mellett a -CiAgent kotelezo (claude-code | cursor | copilot | antigravity | command)."
+        Write-Error "With -SddMode centralized, -CiAgent is required (claude-code | cursor | copilot | antigravity | command)."
         exit 2
     }
     if ($script:SDD_MODE_CHOICE -ne "centralized" -and
         -not [string]::IsNullOrWhiteSpace($script:CI_AGENT_CHOICE)) {
-        Write-Error "A -CiAgent csak -SddMode centralized mellett ertelmes."
+        Write-Error "-CiAgent only makes sense with -SddMode centralized."
         exit 2
     }
     if (-not [string]::IsNullOrWhiteSpace($script:CI_AGENT_PERMISSIONS_CHOICE) -and
         -not [string]::IsNullOrWhiteSpace($script:CI_AGENT_CHOICE) -and $script:CI_AGENT_CHOICE -ne "antigravity") {
-        Write-Error "A -CiAgentPermissions csak -CiAgent antigravity mellett ertelmes."
+        Write-Error "-CiAgentPermissions only makes sense with -CiAgent antigravity."
         exit 2
     }
     if (-not [string]::IsNullOrWhiteSpace($script:CI_AGENT_PERMISSIONS_CHOICE) -and $script:SDD_MODE_CHOICE -ne "centralized") {
-        Write-Error "A -CiAgentPermissions csak -SddMode centralized -CiAgent antigravity mellett ertelmes."
+        Write-Error "-CiAgentPermissions only makes sense with -SddMode centralized -CiAgent antigravity."
         exit 2
     }
     if ($script:CI_AGENT_CHOICE -eq "command" -and
         [string]::IsNullOrWhiteSpace($script:CI_AGENT_COMMAND_CHOICE) -and $script:NON_INTERACTIVE) {
-        Write-Error "A -CiAgent command mellett a -CiAgentCommand kotelezo ({prompt} helyorzovel)."
+        Write-Error "With -CiAgent command, -CiAgentCommand is required (with the {prompt} placeholder)."
         exit 2
     }
 }
@@ -1201,11 +1206,11 @@ function Select-Python {
         if ($ver) { $tooOld = "$cand -> $ver" }
     }
     if ($tooOld) {
-        Write-Error "A Python túl régi ($tooOld) — a keret legalább Python 3.9-et kér."
+        Write-Error "Python is too old ($tooOld) — the framework needs at least Python 3.9."
     } else {
-        Write-Error "A Python nem található a rendszeren!"
+        Write-Error "Python was not found on the system!"
     }
-    Write-Host "  ${GRAY}Kérlek telepítsd a Python-t (legalább 3.9) a folytatáshoz! A próbált parancsok: $($candidates -join ', ')${RESET}"
+    Write-Host "  ${GRAY}Please install Python (at least 3.9) to continue! The commands tried: $($candidates -join ', ')${RESET}"
     exit 1
 }
 
