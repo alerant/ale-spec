@@ -48,7 +48,7 @@
 | [`list24.2`](improvement-cycles/improve-list24.2.md) | `list24.2` — a validált kód és a commitolt kód eltérése már a `07`-ben, és a tesztfutás nem követett termékei | `Master merge kész` (2026-10-26) | `improve-list24.2` | 2026-10-22 | 2026-10-26 `8cca783` | `v3.1.0` (2026-10-26) | beolvasztva a `main`-be; release nélkül |
 | [`list24.3`](improvement-cycles/improve-list24.3.md) | `list24.3` — Dev deploy és dev-teszt a validálásban, a `conventions.md` feltételei szerint; önjáró dev-teszt hurok | `Master merge kész` (2026-10-26) | `improve-list24.3` | 2026-10-22 | 2026-10-26 `8e1f150` | `v3.1.0` (2026-10-26) | beolvasztva a `main`-be; kiadás: `v3.1.0` (a Felhasználó döntése) |
 | [`list24.4`](improvement-cycles/improve-list24.4.md) | `list24.4` — A hiba bejárata a brainstormból és a quick-flow-ból is a `/as-report-bug` | `Master merge kész` (2026-10-29) | `improve-list24.4` | 2026-10-27 | 2026-10-29 `97a68be` | `v3.2.0` (2026-10-29) | a P1–P12 és a P5 beolvasztva a `main`-be; a #14 és a #15 zárul |
-| [`list25`](improvement-cycles/improve-list25.md) | `list25` — A telepítő angolul beszél | `Specifikáció alatt` (2026-11-18) | `improve-list25` | 2026-10-13 | — | — | felvéve a 12-es brainstormból; a kérdések lezárva |
+| [`list25`](improvement-cycles/improve-list25.md) | `list25` — A telepítő angolul beszél | `Végrehajtásra kész` (2026-11-18) | `improve-list25` | 2026-10-13 | — | — | validálva két körben (15 + 10 lelet átvezetve), nincs nyitott kérdés |
 
 ## spec-kit átvétel
 

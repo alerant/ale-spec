@@ -1,6 +1,6 @@
 # `list25` — A telepítő angolul beszél
 
-> **Állapot:** `Specifikáció alatt` (2026-11-18) — felvéve a 12-es brainstormból; a kérdések lezárva
+> **Állapot:** `Végrehajtásra kész` (2026-11-18) — validálva két körben (15 + 10 lelet átvezetve), nincs nyitott kérdés
 > **Branch:** `improve-list25`
 >
 > **A cél** (a Felhasználó, 2026-11-18): *„Az ale-spec install scripteket szeretném angolosítani.”* A
@@ -18,6 +18,7 @@
   hibaüzenetek, a `--help` / `-Help`, a záró összefoglaló, a helper konzolra írt sorai (`HIBA:` / `Error:`
   jelölővel együtt), és a repó gyökerébe írt `history` fájl fejléce (`L25-D1`);
 - az igen/nem kérdések `[y/N]` alakra; a `y`/`yes` mellett a régi `i`/`igen` is igent jelent (`L25-D3`);
+- a három betűs választó angol betűkre (`[s/a]`, `[o/k/a]`, `[o/k]`), a régi betűk csendben elfogadva (`L25-D9`);
 - a T1 (`tests/bats/install.bats`) és a T1′ (`tests/pester/install.Tests.ps1`) elvárt szövegei és `# @case …
   errors="…"` sorai az új üzenetekhez;
 - kimenet-alapú őr: a T1 és a T1′ minden **telepítő-futás** kimenetén magyar ékezetes betűt keres (`L25-D5`);
@@ -30,7 +31,7 @@
 - a fejlesztői telepítő, `improvements/install.sh` (`L25-D4`);
 - a telepített tartalom (skillek, ágensek, `.alespec-*` README-k, scriptek) nyelve — azt továbbra is a
   projekt nyelve dönti el; a telepített scriptek kimenete sem változik — az `alespec-version.py` egy elhagyható
-  paramétert kap, de a projektben az `/as-version` kimenete ugyanaz marad (`L25-D8`);
+  paramétert kap (a `format_line` és a `head_of`), de a projektben az `/as-version` kimenete ugyanaz marad (`L25-D8`);
 - a helper és a telepítő közti gépi `PLAN …` sor (`L25-D6`) — ASCII, nem a felhasználónak szól.
 
 ## 2. A mért állapot (2026-11-18, `main` `32b1ac7`)
@@ -71,19 +72,39 @@ mérés nem fogja meg.
   telepítőben **ugyanaz**, amit a projektben az `/as-version` kiír (a docstring: *„ezt írja ki az
   `as-version`, a telepítő és a stamp”*). Ezt a brainstorm nem látta — `Q1`.
 - A `Nyelvek — prompt: EN, projekt: EN` sor (`:2728`) csak nem `hu-hu` párnál jelenik meg, és mindig magyar.
-- A helper hibajelölője vegyes: `HIBA:` (`:502`, `:572`) és `Error: a {field}.model\` értéke…` (`:317–330`).
+- A helper hibajelölője vegyes: `HIBA:` (`:502`, `:572`), `FIGYELEM:` (`:463`, `:574`, `:720`, `:2669`, `:2753`) és
+  `Error: a {field}.model\` értéke…` (`:317–330`), `Error: a --docs-base-url nem http(s) URL` (`:2613`).
+- **Ékezet nélküli magyar kimenet** (validálás #5; az ékezet-mérés és az őr nem látja): az `install.ps1`
+  `Show-Usage` súgója (`:1066–1124`, „AleSpec telepito”, „Hasznalat:”), a `.ps1` `history` fejléce (`:122–123`),
+  `Write-Warn` `:132`, `Write-Error` `:1140` („A megadott celprojekt nem letezik”), a „Projekt mappa: ” kérdés
+  (`install.sh:194`, `install.ps1:240`).
+- **A verzió-sor első fele** a `head_of(info)` (`alespec-version.py:97–114`), és az is a projekt nyelvét olvassa
+  (`:99`); a hívói a `format_line` (`:123`) és a `version_key` (`:201`): `(ismeretlen forrás, git nélkül)`, `(leválasztott HEAD)`. A T1/T1′ forrása git nélküli másolat
+  (`helpers.bash:10`), a projekt nyelve alapból `hu` — az őr enélkül szinte minden futáson piros lenne (validálás #2).
+- **A `sandbox.sh` két sora**: meglévő hooknál `hook_kept` (`install-helper.py:2526`, `hu`: „megtartva (a projekt
+  fájlja, …)”), újnál `hook_created` (`:2530`); mindkettő egy közös `load_status_keys(src_dir)` hívásból (`:2524`;
+  a függvény `:703–708`), amely a `PROJECT_LANG` szeletét adja, nyelv-paraméter nélkül; a `:386` és a `:735` hívó
+  a telepített tartalomhoz kéri
+  (validálás #3).
 - Az `install-helper.py` a célprojektbe nem települ (`ale-spec-directory-structure.md:139`); az
   `alespec-version.py` igen.
 
 ### 2.3 Az igen/nem kérdések
 
-- `install.sh`: `:314` „Biztosan a régi változat kell? [i/N]”, az elfogadás `i|igen)` a `:317`, `:692`,
-  `:741`, `:817` sorban.
+- `install.sh`: `:314` „Biztosan a régi változat kell? [i/N]”, a másik hármon `[i/n]` `${BOLD}` közé zárt
+  betűkkel (`:689`, `:737`, `:813`); az elfogadás `i|igen)` a `:317`, `:692`, `:741`, `:817` sorban.
 - `install.ps1`: `:376`/`:378` (`-eq "i" -or -eq "igen"`), `:792` (`-in @("i", "igen")`), `:834–835`, `:910–911`
-  (`switch` `"i"` / `"igen"` ágak).
-- **A T1′ beírja az `i`-t** — a brainstorm „a tesztek nem táplálnak be `i`-t” állítása nem igaz:
-  `install.Tests.ps1:464`, `:530`, `:863` (`Invoke-Install -Stdin @(…, 'i')`). A bats-ban nincs ilyen
-  (`grep` a `printf` bemenetekre).
+  (`switch` `"i"` / `"igen"` ágak); a kérdés szövege `:376` `[i/N]`, `:790`, `:831`, `:907` `[i/n]`.
+- **Három betűs választó** (validálás #4): ütköző fájlok `[k/m]` (`install.sh:601`, `:604`
+  `k|kihagyás|kihagyas`; `install.ps1:692`, `:694`), helyben módosított keretfájlok `[f/t/m]` (`install.sh:620`, `:623–624`;
+  `install.ps1:713`, `:715`, `:717`), eltérő Copilot-modell `[f/t]` (`install.sh:650`, `:653–654`; `install.ps1:744`,
+  `:746`, `:748`). A választók bemenetei: Pester `install.Tests.ps1:499` (`'t'`), `:506` (`'f'`), `:774` (`'k'`),
+  `:958` (`'t'`), `:962` (`'f'`); bats `install.bats:438` (`t`), `:445` (`f`), `:712` (`k`), `:903` (`t`), `:906` (`f`).
+  A megszakítás `m` bemenete: bats `:442`, `:709`, Pester `:503`, `:771` — ma a `*)` ág viszi (bármely más válasz
+  megszakít).
+- **A T1 és a T1′ is beírja a régi betűket** — a brainstorm „a tesztek nem táplálnak be `i`-t” állítása nem igaz:
+  Pester `install.Tests.ps1:464`, `:530`, `:863` (`'i'`); bats (a `printf` bemenetei idézőjel nélkül, ezért a
+  felvétel `'i'`-re szűrő `grep`-je nem látta — validálás 2. kör #1) `install.bats:403`, `:469`, `:809` (`i`).
 
 ### 2.4 A tesztek és a telepítő szövege
 
@@ -91,18 +112,28 @@ mérés nem fogja meg.
   `Write-Err(or) "…"` (`:14`) üzeneteit a forrásból olvassa, és mindegyikhez egy `# @case … errors="…"`
   sort kér a bats-ban és a Pesterben (`:51–75`). 85 `@case` sor fájlonként. Egy lefordított hibaüzenet tehát
   a `@case` sort is magával viszi — különben a T0 piros.
-- **T1**: 115 `run`; ebből 71 `run "$INSTALL"`, 24 `run bash -c "printf … | '$INSTALL'"`, a maradék a
-  telepített CI-scripteket hívja (`.ci/ci-status.sh`, `.ci/ci-run-skill.sh`, `:515–550`) — **azok kimenete a
-  projekt nyelvét követi, ezért az őr nem nézheti őket**. A közös előkészítés `tests/bats/helpers.bash`
-  `setup()` (`:5`); a bash 3.2-es futás már ma is egy csomagoló scriptet tesz az `$INSTALL` helyére (`:13–18`).
-  `teardown` nincs.
+- **T1**: 115 `run`; telepítő-futás az `$INSTALL`-on át 71 `run "$INSTALL"` + 24 `run bash -c "printf … |
+  '$INSTALL'"` + 4 `run env … "$INSTALL"` (`:479`, `:487`, `:497`, `:806`) + az `install_ok` segéd
+  (`helpers.bash:44–47`) 54 hívása — kb. 153; egy archív futás (`:606`, `run "$ARCH/install.sh"`, a T1-080: a
+  **mai forrás** `git archive`-ja, nem régi változat) nem az `$INSTALL`-on megy. A többi `run` a telepített
+  scripteket hívja (`.ci/*` `:515–589`, `write-scope-check.py` `:562–570`, `alespec-version.py --verify` `:756`,
+  `:777`, `:1009`) — **azok kimenete a projekt nyelvét követi, ezért az őr nem nézheti őket**. A `:487` szűk
+  `PATH`-szal futtatja a telepítőt: a `:482–486` csak a `bash dirname cat sed grep tr mkdir uname printf` eszközöket
+  linkeli be (`tee` nincs köztük). A közös előkészítés `helpers.bash`
+  `setup()` (`:5`); a bash 3.2-es futás már ma is egy csomagoló scriptet tesz az `$INSTALL` helyére (`:15–19`).
+  `teardown` nincs. *(A felvétel „95 telepítő-hívás” és „a maradék a CI-scripteket hívja” állítása hibás volt —
+  validálás #10.)*
+- **A tesztek a helper kiírását is idézik** (validálás #7): bats `install.bats:649` „Elárvult, helyben módosított
+  keretfájl”, `:670`, `:714`, `:799`, `:866`, `:938`; Pester `:713`, `:733`, `:920`, `:989`.
 - **T1′**: minden telepítő-futás az `Invoke-Install` függvényen megy át (`install.Tests.ps1:40–55`; az
   `$script:INSTALL` máshol nem fut, `:85`, `:682` csak beállítja); 155 hívás.
 - **T1′ egyezés**: a `.ps1` és a `.sh` bájtra azonos fát ad (`framework-development.md` 6.1) — a kimenet
   szövege ebben nem szerepel.
 - **Referencia-jegyzék**: a `tests/golden/manifest.txt` a telepített fájlok hash-e; a telepítő kimenete és a
-  `history` nincs benne (`grep -ci 'history\|stdout'` = 0). A telepített tartalom ebben a körben nem változik
-  — kivéve, ha a `Q1` az `alespec-version.py`-t érinti (az telepített script).
+  `history` nincs benne (`grep -ci 'history\|stdout'` = 0). A telepített `alespec-version.py` 24 sorban áll benne
+  (`grep -c alespec-version.py` = 24) — az `L25-D8` ezeket mozdítja.
+- **Az `alespec-version.py` T0-lefedése** ma a `tests/lib/t0.py` `T0/version-verify` (`:18`, `:700`); a
+  `t0scripts.py` `CASES`-ában nincs `alespec-version/…` eset (validálás #14).
 - **T0/static/shell-compat**: a `.ps1` ASCII vagy BOM-os — a mai fájl BOM-os (`efbbbf`); az angol szöveg ezen
   nem ront.
 
@@ -123,29 +154,32 @@ fájlok”, „Nincs mit eltávolítani”, `Projekt: …` …) a `docs/`, a nyi
 - `docs/en/installation.md:27` (a két Python-hiba magyarul, zárójeles fordítással), `:33` (a két Antigravity-
   menüsor magyarul, „the installer speaks Hungarian”, `(ajánlott)`, `[i/N]`);
 - `docs/en/upgrade.md:30–32`, `:34`, `:35`, `:37` (a telepítő üzenetei magyarul, zárójeles fordítással);
-- `docs/hu/installation.md:27`, `:33`, `:98` (`Projekt: …`); `docs/hu/upgrade.md:30–32`, `:34`, `:35`, `:37`;
+- `docs/hu/installation.md:27`, `:33`, `:98` (`Projekt: …`); `docs/en/installation.md:98` (`Projekt: …`, validálás
+  #12); `docs/hu/upgrade.md:30–32`, `:34`, `:35`, `:37`;
 - `docs/hu/platform-integration.md:65–66` (a menüsorok neve magyarul; az en párja már angol, `:65–66`);
 - **nem érintett, mérve** (a kulcsszó más jelentésben): `docs/hu/centralized-ci.md:190`,
-  `docs/hu/cycle-artifacts.md:211`, `docs/hu/troubleshooting.md:47`, `docs/hu/platform-integration.md:11`
-  (a platform verziója, nem menüsor — `(következtetés)`, a végrehajtás döntse el az en párral együtt);
+  `docs/hu/cycle-artifacts.md:211`, `docs/hu/troubleshooting.md:47`, `docs/{hu,en}/platform-integration.md:11`
+  (a doksi saját platform-táblája — `Antigravity (`agy` 1.2.11 vagy újabb)` —, nem a menüsor; az en párja „or
+  newer”; mérve, validálás #13);
   `docs/hu/upgrade.md:36` (az `/as-version --verify` sora — telepített script, a projekt nyelvén);
-  a meta-prompt `:427` (lezárt kör összefoglalója).
+  a meta-prompt `:427` és `:459` (`Projekt: <abszolút út>`) — lezárt körök összefoglalói.
 
 ## 3. Döntések
 
 - **L25-D1 — A telepítő csak angolul beszél** (brainstorm `D1`). Az `install.sh`, az `install.ps1` és az
   `install-helper.py` minden felhasználónak szóló kiírása, kérdése, hibaüzenete és súgója angol, a két nyelvi
-  választástól függetlenül; kétnyelvű felület és nyelvválasztó nincs. A `history` fejléce (`install.sh:111–112`
-  és az `.ps1` párja) is angol. A nyelvi címkék: `English` / `Hungarian` (ma `Magyar`). A helper hibajelölője
-  egységesen `Error:` / `Warning:`. A szöveg a keretet nem ismerő fejlesztőnek szól, természetes angolsággal —
+  választástól függetlenül; kétnyelvű felület és nyelvválasztó nincs — az **ékezet nélküli** magyar kimenet is
+  (2.2: a `.ps1` súgója, `:132`, `:1140`, „Projekt mappa: ”). A `history` fejléce (`install.sh:111–112`,
+  `install.ps1:122–123`) is angol. A nyelvi címkék: `English` / `Hungarian` (ma `Magyar`). A helper jelölői
+  (`HIBA:`, `FIGYELEM:`, `Error:`) egységesen `Error:` / `Warning:`. A szöveg a keretet nem ismerő fejlesztőnek szól, természetes angolsággal —
   a `docs/en` már meglévő fordításai (pl. `upgrade.md:30–37` zárójelei) kiindulásnak jók, de nem kötelezőek.
 - **L25-D2 — A kódmegjegyzések és a docstringek magyarok maradnak** (brainstorm `D2`; a `prompts/scripts/` 54
   scriptjéből 50 magyar megjegyzésű). A Python `argparse` súgói és a felhasználónak kiírt docstringek nem
   megjegyzések — ha egy docstring a kimenetre kerül (pl. `--help`), az `L25-D1` alá esik.
 - **L25-D3 — `[y/N]`, a régi `i`/`igen` csendben igen** (brainstorm `D3`). A kérdés `[y/N]`, az elfogadás
-  `y|yes|i|igen` (kis- és nagybetű a mai viselkedés szerint), mind a 8 helyen (2.3). A T1′ három `'i'` bemenete
-  `'y'`-ra vált, és egy eset a régi `'i'`-t is megtartja (a visszafelé kompatibilitás próbája) — a bats-ban
-  ugyanez az eset a párja azonos azonosítóval.
+  `y|yes|i|igen` (kis- és nagybetű a mai viselkedés szerint), mind a 8 helyen (2.3). A T1′ három (`:464`, `:530`, `:863`) és a
+  T1 három (`:403`, `:469`, `:809`) `i` bemenete `y`-ra vált, és egy új eset a régi `i`-t is megtartja (a visszafelé
+  kompatibilitás próbája) — a bats-ban és a Pesterben azonos azonosítóval.
 - **L25-D4 — Az `improvements/install.sh` nincs a hatókörben** (brainstorm `D4`; a fejlesztői eszköztár
   egynyelvű magyar, `framework-development.md:3`).
 - **L25-D5 — Kimenet-alapú őr a T1-ben és a T1′-ben** (brainstorm `D5`). Csak a telepítő futásait nézi, a
@@ -154,10 +188,14 @@ fájlok”, „Nincs mit eltávolítani”, `Projekt: …` …) a `docs/`, a nyi
     láncolva marad), amely a telepítő teljes kimenetét — stdout és stderr — egy, a teszt ideiglenes mappájában
     lévő naplóba is hozzáfűzi, a kilépő kódot és a bemenetet változatlanul továbbadva; egy új `teardown()` a
     naplóban magyar ékezetes betűt keres (`[áéíóöőúüűÁÉÍÓÖŐÚÜŰ]`), és találatnál a sorral együtt bukik. Így a
-    95 telepítő-hívás egyike sem változik.
+    telepítő-hívások (2.4, kb. 153) egyike sem változik. **Kötöttség:** a csomagoló külső eszközt (`tee`, `cat`)
+    nem hívhat a `PATH`-ból, mert a `:487` szűk `PATH`-szal fut (`tee` nincs benne) — bash-beépítettel naplóz (`while IFS= read -r`
+    + `printf`, a sorvég nélküli utolsó sort is), a shebangje és az értelmező útja abszolút (a `setup()`-ban
+    `command -v`-vel feloldva). A T1-080 archív futása (`:606`) után a teszt egy segéddel a `$output`-ot a
+    naplóhoz fűzi (a mai forrás, kivétel nem jár neki).
   - **T1′:** az `Invoke-Install` ugyanezt a mintát nézi a kimeneten (`$out`), és találatnál bukik.
   - A színkódok kiszűrve; a vizsgált minta a 18 ékezetes betű — az ékezet nélküli magyar szót az őr nem fogja
-    meg (elfogadott korlát, brainstorm `A4`).
+    meg (elfogadott korlát, brainstorm `A4`); a kör egyszeri átírásában ezt az `E1`/`E2` szólistája méri.
   - **Kivétel nincs** — a felhasználó adta útvonal sem tartalmaz ékezetet a tesztekben; ha egy jövőbeli eset
     ékezetes útvonalat próbál, az őr kivétele abban a csomagban, indokkal kerül be.
 - **L25-D6 — A gépi `PLAN …` sor nem változik** (2.5): a kulcsai és az alakja maradnak, mert két telepítő
@@ -166,40 +204,61 @@ fájlok”, „Nincs mit eltávolítani”, `Projekt: …` …) a `docs/`, a nyi
   zárójeles fordítások helyett az angol üzenetet idézi; a `docs/hu` az angol üzenetet idézi szó szerint (a
   felhasználó ezt látja a képernyőn), a magyarázó szöveg magyar marad; a „the installer speaks Hungarian”
   félmondat törlődik. A végrehajtás a doksi-idézetet a futó telepítő kimenetéből veszi, nem emlékezetből.
-- **L25-D8 — A három, ma a projekt nyelvét követő sor a telepítőben mindig angol** (`Q1` (a), a Felhasználó,
+- **L25-D8 — A ma a projekt nyelvét követő sorok a telepítőben mindig angol** (`Q1` (a), a Felhasználó,
   2026-11-18: *„1-es, mindig angol”*; mérés: 2.2):
   - a `.alespec-*/README.md` állapot-sora (`install-helper.py:2456–2458`): mindig `created` / `refreshed`;
-  - a `sandbox.sh` váz-sora (`:2530`): a helper az angol kulcsot olvassa (`status-keys.json` `en` → `ui.hook_created`),
-    a projekt nyelvétől függetlenül; a nyelvi tábla nem változik;
-  - a verzió-sor (`:2365`): az `alespec-version.py` `format_line(info, lang=None)` (`:117`) egy elhagyható
-    `lang` paramétert kap — `None` esetén a mai viselkedés (`info["project_lang"]`), a helper `lang="en"`-nel hívja;
+  - a `sandbox.sh` két sora (`:2526` `hook_kept`, `:2530` `hook_created`): a `load_status_keys(src_dir, lang=None)`
+    (`:703`) elhagyható `lang` paramétert kap (a gyorsítótár kulcsa `(src_dir, lang or PROJECT_LANG)`), a két sor
+    közös hívása (`:2524`) `lang="en"`-nel hív; a `:386` és a `:735` hívás változatlan; a nyelvi tábla nem változik;
+  - a verzió-sor (`:2365`): az `alespec-version.py` `format_line(info, lang=None)` (`:117`) és `head_of(info,
+    lang=None)` (`:97`) elhagyható `lang` paramétert kap — a `format_line` (`:123`) továbbadja a `head_of`-nak; `None` esetén
+    a mai viselkedés (`info["project_lang"]`), a helper `lang="en"`-nel hívja; a `version_key` (`:201`) hívása
+    változatlan (a stamp-összevetés kulcsa a projekt nyelvén marad);
     a sor címkéje `ale-spec version:`. A script négy saját hívása (`:229`, `:260`, `:263`, `:265`) változatlan,
     így az `/as-version` és a stamp a projekt nyelvén marad (`grep -n format_line prompts/scripts/*.py`: más hívó nincs).
   - Az őr (`L25-D5`) kivétel nélkül fut.
+
+- **L25-D9 — A három betűs választó angol betűkkel, a régiek csendben elfogadva** (`Q2` (a), a Felhasználó,
+  2026-11-18: *„1-es, angol betűk”*; mérés: 2.3). Ütköző fájlok `[s/a]` (skip/abort; a kihagyás `s|skip|k|kihagyás|kihagyas`),
+  helyben módosított keretfájlok `[o/k/a]` (overwrite/keep/abort; `o|overwrite|f|felülírás|feluliras`,
+  `k|keep|t|megtartás|megtartas`), eltérő Copilot-modell `[o/k]` (ugyanígy; az üres válasz ma is felülírás, ez marad).
+  A megszakítás ma is minden más válasz (`*)`, `install.sh:605`, `:625`, `:655`) — ez nem változik, az `a` betű csak
+  a kérdés szövegében jelenik meg, és a `*)` ág viszi. Egy kérdésen belül a régi és az új betűk nem ütköznek. A választók öt-öt
+  bemenete (Pester `:499`, `:506`, `:774`, `:958`, `:962`; bats `:438`, `:445`, `:712`, `:903`, `:906`) az új betűre
+  vált, a megszakítás `m` bemenete (bats `:442`, `:709`; Pester `:503`, `:771`) `a`-ra; egy új eset (bats és Pester,
+  azonos azonosítóval) egy régi betűt (`t`) is mér, az `L25-D3` esetével együtt.
 
 ## 4. Kérdések
 
 | kérdés | lehetőségek | állapot |
 |---|---|---|
 | ~~`Q1` — a három, ma a projekt nyelvét követő kimeneti sor (a `.alespec-*/README.md` állapota, a `sandbox.sh` váza, a verzió-sor)~~ | (a) a telepítőben mindig angol: a helper a README- és a váz-sort angolul írja, az `alespec-version.py` `format_line`-ja egy elhagyható `lang` paramétert kap, a helper `en`-nel hívja (az `/as-version` a projektben változatlan) · (b) a projekt nyelvét követik tovább, az őr ezt a három sort kivételként kezeli · (c) a verzió-sor a projekt nyelvén marad (az `/as-version`-nel azonos), a másik kettő angol | **lezárva (2026-11-18): (a)** — *„1-es, mindig angol”* (`L25-D8`, P3) |
+| ~~`Q2` — (validálás #4) a három betűs választó (`[k/m]`, `[f/t/m]`, `[f/t]`)~~ | (a) angol betűk, a régiek csendben elfogadva · (b) a betűk maradnak, csak a szöveg angol · (c) számozott választás | **lezárva (2026-11-18): (a)** — *„1-es, angol betűk”* (`L25-D9`, P1, P2) |
 
 ## 5. Végrehajtási csomagok
 
-- **P1** — `install.sh` (`L25-D1`, `D3`, `D6`): minden kiírás, kérdés, `warn`/`error`/`success`/`step` szöveg, a
+- **P1** — `install.sh` (`L25-D1`, `D3`, `D6`, `D9`): minden kiírás, kérdés, `warn`/`error`/`success`/`step` szöveg, a
   `usage()`, a `history` fejléce, a `lang_label` angolra; a 4 igen/nem kérdés `[y/N]`, az elfogadás
-  `y|yes|i|igen`; a megjegyzések nem változnak. `tests/bats/install.bats`: az `assert_output_has` szövegek és a
+  `y|yes|i|igen`; a 3 betűs választó `L25-D9` szerint; a megjegyzések nem változnak. `tests/bats/install.bats`: az `assert_output_has` szövegek és a
   `# @case … errors="…"` sorok az új üzenetekre; a tesztnevek (`@test "T1-…"`) magyar része maradhat (a teszt
-  neve nem kimenet) — egy új eset (`T1-<következő>`) a régi `i` elfogadására.
-- **P2** — `install.ps1` (`L25-D1`, `D3`, `D6`): ugyanez a `.ps1`-ben (a `Show-Usage`, a `Write-*` szövegek, a 4
-  igen/nem hely); a fájl BOM-os marad. `tests/pester/install.Tests.ps1`: a szövegek, a `@case` sorok, a `:464`,
-  `:530`, `:863` bemenete `'y'`, és a P1 új esetének párja azonos azonosítóval.
-- **P3** — `prompts/scripts/install-helper.py` (`L25-D1`, `D2`, `D6`, `Q1`): a konzolra írt sorok (`print`, a
-  `HIBA:` / `Error:` jelölők, a `Nyelvek — …` sor, az `AFTER_INSTALL` sorai, a telepített fa magyarázatai, ha
-  a helperből jönnek) angolra; a `PLAN …` sor érintetlen; a három projekt-nyelvű sor `L25-D8` szerint.
-  `prompts/scripts/alespec-version.py`: a `format_line` elhagyható `lang` paramétere (a megjegyzés magyar).
-  T0-eset (`tests/lib/t0scripts.py`, az `alespec-version` meglévő esetei mellé): egy `hu` projektű
-  `alespec-install.json`-ra a `format_line(info)` a mai magyar sort, a `format_line(info, lang="en")` az angolt
-  adja — az eset előbb, a változás nélkül piros (`framework-development.md` 6.7).
+  neve nem kimenet); a bemenetek `L25-D3` és `L25-D9` szerint (`:403`, `:469`, `:809`; `:438`, `:442`, `:445`, `:709`,
+  `:712`, `:903`, `:906`); új esetek (`T1-<következő>`) a régi `i` és egy régi választó-betű elfogadására.
+- **P2** — `install.ps1` (`L25-D1`, `D3`, `D6`, `D9`): ugyanez a `.ps1`-ben (a `Show-Usage` ékezet nélküli súgója,
+  a `history` fejléce `:122–123`, `:132`, `:1140`, `:240`, a `Write-*` szövegek, a 4 igen/nem hely, a 3 választó);
+  a fájl BOM-os marad. `tests/pester/install.Tests.ps1`: a szövegek, a `@case` sorok, a `:464`, `:530`, `:863`
+  bemenete `'y'`, a `:499`, `:506`, `:774`, `:958`, `:962` bemenete az új betű, a `:503`, `:771` `'m'`-je `'a'`, és a P1 új eseteinek párja azonos
+  azonosítóval.
+- **P3** — `prompts/scripts/install-helper.py` (`L25-D1`, `D2`, `D6`, `D8`): a konzolra írt sorok (`print`, a
+  `HIBA:` / `FIGYELEM:` / `Error:` jelölők, a `Nyelvek — …` sor, az `AFTER_INSTALL` sorai, a telepített fa
+  magyarázatai, ha a helperből jönnek) angolra; a `PLAN …` sor érintetlen; a projekt-nyelvű sorok `L25-D8` szerint
+  (a `load_status_keys` `lang` paramétere). `prompts/scripts/alespec-version.py`: a `format_line` és a `head_of`
+  elhagyható `lang` paramétere (a megjegyzés magyar). **Új T0-eset** a `tests/lib/t0scripts.py` `CASES`-ában:
+  `alespec-version/format-line-lang` — egy `hu` projektű infóra (git-es, `source: no-git` és `branch: null`
+  változatban) a `format_line(info)` a mai magyar sort, a `format_line(info, lang="en")` az angolt adja, ékezet
+  nélkül; az eset előbb, a változás nélkül piros (`framework-development.md` 6.7). **A tesztek a helper
+  kiírását is idézik** (2.4): a `tests/bats/install.bats` és a `tests/pester/install.Tests.ps1` ezen elvárásai
+  (`:649`, `:670`, `:714`, `:799`, `:866`, `:938`; Pester `:713`, `:733`, `:920`, `:989` — a végrehajtás a helper
+  minden átírt szövegére újramér) ugyanebben a commitban az új szövegre. A referencia-jegyzék: 8. szakasz 3. pont.
 - **P4** — az őr (`L25-D5`): a `helpers.bash` csomagolója és `teardown()`-ja, az `Invoke-Install` ellenőrzése.
   Előbb egy negatív próba: egy ideiglenesen visszaírt magyar üzenettel a T1 és a T1′ piros (a Naplóba), utána
   visszaállítva zöld; a próba nem kerül commitba.
@@ -212,23 +271,37 @@ fájlok”, „Nincs mit eltávolítani”, `Projekt: …` …) a `docs/`, a nyi
 - **E1** — Egy próba-telepítés mind a négy nyelvpáron (`./install.sh --platform claude --prompt-lang <hu|en>
   --project-lang <hu|en> --path <scratch> --force --sdd-mode isolated`, `NO_COLOR=1`) kimenetében nincs
   `[áéíóöőúüűÁÉÍÓÖŐÚÜŰ]` (`grep -cP` = 0); ugyanez `--uninstall`-lal és `--help`-pel. A `pwsh`-ra ugyanez a
-  T1′ konténerében (`-Help`, egy telepítés).
+  T1′ konténerében (`-Help`, egy telepítés). Ugyanezekben a kimenetekben az ékezet nélküli magyar szólista sem
+  talál: `grep -ciwE 'hasznalat|parameterek|telepito|nem|vagy|nincs|mappa|eseten|mellett|nelkul|FIGYELEM|HIBA|Magyar|oldal|horgony'`
+  = 0 (a `Magyar` nyelvi címke `install.sh:407`, `:425`, `:552`, `install.ps1:450`, `:476`, `:492` → `Hungarian`; a
+  `<oldal>` / `<horgony>` helyőrző `install-helper.py:2366` → angol). A `projekt` szó nincs a listában, mert a
+  próba-útvonal része lehet; a kimenetben a végrehajtás külön `grep -ci 'projekt'`-tel nézi, és a találatokat a
+  Naplóban minősíti (csak útvonal-rész maradhat).
 - **E2** — A három fájl nem-megjegyzés soraiban a megmaradt ékezetes sorok mind docstringek vagy sorvégi
   megjegyzések (`L25-D2`): a végrehajtás a `grep -nP` listáját a Naplóba írja, soronként minősítve
-  („docstring” / „sorvégi megjegyzés”), kimeneti szöveg nem maradhat köztük.
+  („docstring” / „sorvégi megjegyzés” / „régi válasz elfogadása” — `L25-D3`, `D9` `case`-mintái, pl. `kihagyás`),
+  kimeneti szöveg nem maradhat köztük; ugyanígy az `E1` szólistájának találatai a nem-megjegyzés sorokban.
 - **E3** — `grep -nE 'i\|igen|"igen"' install.sh install.ps1` mind a 8 helyen `y`/`yes` mellett áll; a kérdés
-  szövegében `[y/N]` (`grep -c '\[i/'` = 0 mindkét fájlban); a régi `i` elfogadását egy T1 és egy T1′ eset méri.
+  szövegében nincs régi alak: `grep -cE '\[(\$\{BOLD\})?i(\$\{RESET\})?/' install.sh install.ps1` = 0 mindkét fájlban,
+  és az új alak (`y` … `/` … `N`/`n`) fájlonként 4; a három választó (`L25-D9`) kérdésében `grep -cE
+  '\[(\$\{BOLD\})?(k|f)(\$\{RESET\})?/' install.sh install.ps1` = 0, és az új alak (`[s/a]`, `[o/k/a]`, `[o/k]`,
+  `${BOLD}`-dal vagy anélkül) fájlonként 3; a régi `i` és egy régi választó-betű elfogadását
+  egy-egy T1 és T1′ eset méri.
 - **E4** — Az őr fog: a P4 negatív próbája a T1-ben és a T1′-ben piros, visszaállítva zöld (a Napló két sora).
 - **E5** — A T0/completeness zöld (minden lefordított hibaüzenetnek van `@case` sora mindkét tesztkészletben).
-- **E6** — A referencia-jegyzékben (`--level 0 --accept`) csak a telepített `alespec-version.py` hash-e változik,
-  minden kombinációban; más eltérés nincs — az `accept.md` és a Napló ezt nevezi meg. A projektben az
-  `alespec-version.py` kimenete egy `hu` projekten a kör előtt és után bájtra azonos (E1 próba-telepítésén).
+- **E6** — A referencia-jegyzékben (`--level 0 --accept`) csak a telepített `alespec-version.py` 24 sora változik;
+  más eltérés nincs — az `accept.md` és a Napló ezt nevezi meg. Az `/as-version` változatlansága: ugyanarra az
+  `alespec-install.json`-ra (egy kör előtti `hu` próba-telepítésé, és egy `source: no-git` párja) a régi
+  (`git show 32b1ac7:prompts/scripts/alespec-version.py`) és az új script kimenete argumentum nélkül és a
+  `--stamp`-ágon bájtra azonos.
 - **E7** — A gépi `PLAN …` sor bájtra azonos (`install-helper.py … --plan` kimenete a kör előtt és után ugyanarra a
   projektre).
 - **E8** — Doksi-söprés: `grep -rnE 'speaks Hungarian|\[i/N\]|vagy újabb\)|\(ajánlott\)|Nincs mit
-  eltávolítani|Ütköző fájlok|Régi telepítés \(nincs|A Python nem található' docs README.md README-HU.md` —
+  eltávolítani|Ütköző fájlok|Régi telepítés \(nincs|A Python nem található|Projekt: |Helyben módosított
+  keretfájl|Eltérő Copilot-modell|Megtartva \(a projekt|Elárvult, helyben' docs README.md README-HU.md` —
   csak a 2.6-ban „nem érintett”-ként mért sorok maradnak; `docs-tree-check.py`, `lang-parity-check.py` (+
   `--strict`), `product-text-check.py --check`, `improvement-status.py --check` zöld.
+- **E9** — A fejlesztői telepítő nem változott (`L25-D4`): `git diff 32b1ac7 -- improvements/install.sh` üres a kör végén.
 
 ### 6.1 Tesztelés
 
@@ -259,7 +332,7 @@ Keret-teszt — típus: auto; terv: improvements/improvement-cycles/improve-list
 
 A becslés ezen a gépen **korábbi futásidők nélkül** készült: a `tests/results/` (és benne a
 `case-times.json`) nem létezik, a futtató az alapértékekkel számol. A `list24.4` ugyanilyen terve 738 esettel
-9,2 percet becsült mért időkkel (`framework-development.md` 6.4: T0 ~7, T1 ~1,5, T1′ ~5 perc). A végrehajtás
+9,2 percet becsült mért időkkel (`framework-development.md` 6.4: T0 ~7, T1 ~1,2, T1′ ~5 perc). A végrehajtás
 első csomag-szintű futása (`--level 1`) után a becslés újra kérhető; ha mért időkkel is 60 perc fölött marad,
 állj meg (8. szakasz).
 
@@ -271,6 +344,9 @@ első csomag-szintű futása (`--level 1`) után a becslés újra kérhető; ha 
 | 2026-11-18 | **Az állapot-tábla és a helyi ágak.** Ebben a klónban (és az `origin`-on) a `list20.1`–`list24.4` 14 beolvasztott ága nem létezik, ezért az `improvement-status.py` a merge- és a release-oszlopukat `—`-ra írta volna (`FIGYELMEZTETÉS: … az ág / commit nem található`). A helyi ág-hivatkozások visszaállítva a `main` merge-commitjainak második szülőjére (`git branch -f improve-listNN <merge>^2`; a `list20.1` a `0b3dac1`-re, a `list20.2` merge-ében, `a0b21d4`, olvadt be) — a tábla így a `main`-hez képest csak a `list25` sorával bővül. A script ezen nem változott. |
 | 2026-11-18 | **A `list25` „kezdet” oszlopa 2026-10-13** — nem e kör dátuma: egy korábbi, félbehagyott `improve-list25.md` tervezet (GitHub Projects board, `9e9652e`) a `list24` felvételekor törlődött (`addecad`, `improve-list24.md:207`), és az `improvement-status.py` `git log --follow --diff-filter=A` hívása (`:197`) a legelső létrehozó commitot adja. A tábla generált, kézzel nem javítjuk; a script hibája egy külön hibajavító kör tárgya lehet (`/asdev-report-bug`), e kör hatókörén kívül. |
 | 2026-11-18 | `Q1` lezárva: (a) — a három projekt-nyelvű sor a telepítőben mindig angol (`L25-D8`); a P3 az `alespec-version.py`-t és egy T0-esetet is visz; az E6 pontosítva. |
+| 2026-11-18 | **Validálás, 1. kör** (`improvement-validator`, `improve-list25-validation.md`): 15 lelet — 14 javítható, mind átvezetve (a mérések újramérve: `head_of` `:96–98`, `hook_kept` `:2526`, `load_status_keys` `:703–708`, a referencia-jegyzék 24 sora, az `install_ok` 54 hívása, a `:487` üres `PATH`-a, a `:606` archív futás, a választók sorai, a doksi `:98`); 1 döntés kell → `Q2` → `L25-D9`. |
+| 2026-11-18 | **Validálás, 2. kör**: 10 lelet, mind javítható, mind átvezetve, újramérve (a bats régi betű-bemenetei `:403`, `:438`, `:442`, `:445`, `:469`, `:709`, `:712`, `:809`, `:903`, `:906`; a `:2524` közös hívás; a `head_of` `:97`/`:99`, hívói `:123`, `:201`; a `:650`, `.ps1:692`; a `:482–486` szűk `PATH`; a `Magyar` címke és a `<oldal>` helyőrző; a `installation.md:88–91`). |
+| 2026-11-18 | **Validálva** — két kör, 25 lelet: 24 javítva, 1 kérdésből döntés (`Q2` → `L25-D9`); 3. kör nem kellett (a 2. kör leletei nem változtattak döntést). Állapot: `Végrehajtásra kész`. |
 
 ## 8. Végrehajtási utasítás
 
@@ -280,13 +356,16 @@ első csomag-szintű futása (`--level 1`) után a becslés újra kérhető; ha 
    doksi-sorai, mindkét nyelven; commit előtt a kötelező ellenőrzések (`framework-development.md` 1.) és a
    csomag tokenmentes szintje: P1 után `--type auto --level 1`, P2 után `--level 1p`, P3 és P4 után a teljes
    `--type auto`.
-3. A P1 és a P2 a `@case` sorokat ugyanabban a commitban viszi, mint az üzenetet (különben a T0 piros).
+3. A P1 és a P2 a `@case` sorokat ugyanabban a commitban viszi, mint az üzenetet (különben a T0 piros). A P3
+   commitja előtt `python3 tests/run-framework-test.py --type auto --level 0 --accept` (az `alespec-version.py`
+   24 sora, E6); az `accept.md` összegzése a Naplóba; utána a teljes `--type auto`.
 4. A P4 negatív próbája (E4) a Naplóba, commit nélkül.
 5. A kör végén `python3 tests/run-framework-test.py --auto --plan improvements/improvement-cycles/improve-list25.md`;
    a futás azonosítója a Naplóba; piros futással nincs zárás.
 6. **Megállás:** ha egy üzenet fordítása egy gépi szerződést érintene (egy script vagy CI a szövegét olvassa —
-   a 2.5 mérése szerint nincs ilyen), vagy ha a `format_line`-nak a mérésen túl más hívója is van: állj meg és
-   kérdezz.
+   a 2.5 mérése szerint nincs ilyen), vagy ha a `format_line` / `head_of` / `load_status_keys`-nek a mérésen túl más
+   hívója is van, vagy ha a `--auto --dry-run --plan` becslése az első `--level 1` futás mért időivel is 60 perc
+   fölött marad: állj meg és kérdezz.
 
 ## 9. Dokumentáció
 
@@ -300,10 +379,12 @@ fájlokon; és egy Python-mérés: a telepítő 193 ékezetes üzenetének szó 
 |---|---|---|---|---|
 | `docs/en/installation.md` | a lépések: Python-előfeltétel (`:27`), a platform-menü (`:33`) | a magyar idézetek és a zárójeles fordítások helyett az angol üzenetek; „the installer speaks Hungarian” törölve; `(ajánlott)` → az angol jelölés; `[i/N]` → `[y/N]` | `L25-D1`, `D3`, `D7` | P5 |
 | `docs/hu/installation.md` | ugyanott (`:27`, `:33`); a régi telepítés (`:98`, `Projekt: …`) | az idézett kimenet angolul, a magyarázat magyar | `L25-D1`, `D3`, `D7` | P5 |
+| `docs/en/installation.md` | a régi telepítés (`:98`, `Projekt: …`) | az idézett kimenet angolul (`Project: …` vagy a végrehajtás szerinti alak) | `L25-D1`, `D7` | P5 |
 | `docs/en/upgrade.md` | a telepítő üzeneteinek táblája (`:30–32`, `:34`, `:35`, `:37`) | az első oszlop az angol üzenet, a zárójeles fordítás nélkül | `L25-D1`, `D7` | P5 |
 | `docs/hu/upgrade.md` | ugyanaz a tábla (`:30–32`, `:34`, `:35`, `:37`) | az első oszlop az angol üzenet; a `:36` (`/as-version --verify`) nem változik | `L25-D1`, `D7` | P5 |
 | `docs/hu/platform-integration.md` | a menüsorok táblája (`:65–66`) | a „Sor” oszlop az angol menüsort idézi (az en pár `:65–66` már az) | `L25-D7` | P5 |
-| `docs/{hu,en}/platform-integration.md` | a platform-tábla (`:11`) | nem menüsor — ha a végrehajtás menü-idézetnek méri, mint a `:65`; különben nem változik | `L25-D7` | P5 |
+| `docs/{hu,en}/installation.md` | a három választó leírása (`:88–91`) | nem érintett, mérve (szóval írja le a választásokat, betűt nem idéz) | `L25-D9` | — |
+| `docs/{hu,en}/platform-integration.md` | a platform-tábla (`:11`) | nem érintett, mérve (a doksi saját platform-táblája, nem menü-idézet) | — | — |
 | `improvements/framework-development.md` | 6.1 (a T1/T1′ sora), 6.7 („új telepítő-kapcsoló vagy hibaüzenet”) | egy félmondat: a telepítő kimenete angol, az őr a T1/T1′-ben minden telepítő-futáson magyar ékezetet keres | `L25-D5` | P5 |
 | `improvements/meta-improve-prompts.md` | „A promptok aktuális állapota” | a kör összefoglaló bekezdése; az `install-helper.py` bekezdése (a scriptek táblája) egy félmondattal: a konzol-kimenet angol | `L25-D1`, `D5` | P5 |
 | `README.md`, `README-HU.md` | — | nem érintett, mérve (a telepítő kimenetét nem idézik) | — | — |
