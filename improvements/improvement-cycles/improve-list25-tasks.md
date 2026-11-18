@@ -23,10 +23,10 @@
 - [x] P2 — `install.ps1` + `install.Tests.ps1`: ugyanez (az ékezet nélküli súgó is), a `'i'` bemenetek `'y'`-ra, a választók öt bemenete, az esetek párja
 - [x] P4 — az őr: `helpers.bash` csomagoló (bash-beépítettel, abszolút utakkal) + `teardown()`, a T1-080 archív futása, `Invoke-Install`; a negatív próba a Naplóba
 - [x] P5 — dokumentáció (9. szakasz), `framework-development.md`, meta-prompt
-- [ ] E1 — próba-telepítések (4 nyelvpár, `--uninstall`, `--help`, `-Help`): 0 ékezetes sor, a szólista 0
+- [x] E1 — próba-telepítések (4 nyelvpár, `--uninstall`, `--help`, `-Help`): 0 ékezetes sor, a szólista 0
 - [x] E2 — a megmaradt ékezetes / szólistás kódsorok minősítve a Naplóban
 - [x] E3 — az igen/nem és a választó kérdések régi alakja 0, a régi válaszok esetei
-- [ ] E4 — az őr negatív próbája (piros, majd zöld)
+- [x] E4 — az őr negatív próbája (piros, majd zöld)
 - [x] E5 — `T0/completeness` zöld
 - [x] E6 — a referencia-jegyzékben csak az `alespec-version.py` 24 sora; az `/as-version` kimenete bájtra azonos
 - [x] E7 — a `PLAN …` sor bájtra azonos
