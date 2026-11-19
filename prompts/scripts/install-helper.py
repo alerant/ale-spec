@@ -314,21 +314,21 @@ def ci_agent_config(models, agent):
     field = f"models.json `{section}.ci_agent"
     if section == "antigravity":
         if model in ("pro", "flash", "auto"):
-            print(f"Error: a {field}.model` értéke tier ('{model}'), "
-                  "nem az `agy` CLI-modellazonosítója (pl. gemini-3.8-flash-medium; lásd: agy models).")
+            print(f"Error: the {field}.model` value is a tier ('{model}'), "
+                  "not an `agy` CLI model ID (e.g. gemini-3.8-flash-medium; see: agy models).")
             sys.exit(1)
         if effort:
-            print(f"Error: a {field}.effort` értéke '{effort}' — az `agy`-nál a gondolkodási szint a "
-                  "modell-azonosító része (-high / -medium / -low), az effort `null`.")
+            print(f"Error: the {field}.effort` value is '{effort}' — with `agy` the thinking level is part "
+                  "of the model ID (-high / -medium / -low); the effort is `null`.")
             sys.exit(1)
         return model, ""
     if effort and (not model or (section == "cursor" and model == "auto")):
-        print(f"Error: a {field}.effort` értéke '{effort}', de a modell '{model or '@inherit'}' — "
-              "modell nélkül (és a Cursor `auto` mellett) effort nem adható meg; az effort `null`.")
+        print(f"Error: the {field}.effort` value is '{effort}', but the model is '{model or '@inherit'}' — "
+              "without a model (and with Cursor `auto`) no effort can be given; the effort is `null`.")
         sys.exit(1)
     if effort and effort not in CI_AGENT_EFFORTS[section]:
-        print(f"Error: a {field}.effort` értéke érvénytelen ('{effort}') — megengedett: "
-              f"{' | '.join(CI_AGENT_EFFORTS[section])}, vagy null.")
+        print(f"Error: the {field}.effort` value is invalid ('{effort}') — allowed: "
+              f"{' | '.join(CI_AGENT_EFFORTS[section])}, or null.")
         sys.exit(1)
     return model, effort
 
@@ -369,12 +369,12 @@ def copy_ci_scripts(src_dir, dest_path):
         write_tracked(ci_dest / script_src.name, content, executable=True)
     extra = ""
     if CI_AGENT in CI_AGENT_SECTION:
-        extra = f", modell: {CI_AGENT_MODEL or '(a CLI alapértelmezése)'}"
+        extra = f", model: {CI_AGENT_MODEL or '(the CLI default)'}"
         if CI_AGENT_EFFORT:
             extra += f", effort: {CI_AGENT_EFFORT}"
     if CI_AGENT == "antigravity":
-        extra += f", engedélyek: {CI_AGENT_PERMISSIONS}"
-    AFTER_INSTALL.append(lambda: print(f"  CI-belépők: {ci_dest} (ágens: {CI_AGENT}{extra})"))
+        extra += f", permissions: {CI_AGENT_PERMISSIONS}"
+    AFTER_INSTALL.append(lambda: print(f"  CI entry points: {ci_dest} (agent: {CI_AGENT}{extra})"))
 
 
 def write_lang_keys(src_dir, scripts_dest):
@@ -460,8 +460,8 @@ def _resolve_include_path(src_dir, rel_path):
         fallback = Path(src_dir) / "prompts/lang/hu" / name
         if fallback.exists() and name not in _lang_fallback_warned:
             _lang_fallback_warned.add(name)
-            print(f"  FIGYELEM: a(z) '{name}' projekt-nyelvi blokk nincs meg "
-                  f"'{PROJECT_LANG}' nyelven — magyar változat kerül be.")
+            print(f"  Warning: the project-language block '{name}' does not exist "
+                  f"in '{PROJECT_LANG}' — the Hungarian version is installed.")
         return fallback
     if rel_path.startswith("shared/"):
         name = rel_path[len("shared/"):]
@@ -499,9 +499,9 @@ def _extract_anchor_section(text, anchor, include_path):
             start = i + 1
             break
     if start is None:
-        print(f"HIBA: a '{anchor}' horgony nincs meg a(z) {include_path} fájlban.",
+        print(f"Error: the anchor '{anchor}' does not exist in {include_path}.",
               file=sys.stderr)
-        print("       A nyelvi blokkok horgonyai: `<!-- ANCHOR:<szabály-ID>-<rövid-név> -->`.",
+        print("       The anchors of the language blocks: `<!-- ANCHOR:<rule-ID>-<short-name> -->`.",
               file=sys.stderr)
         sys.exit(1)
     end = len(lines)
@@ -569,10 +569,10 @@ def load_descriptions(src_dir):
     if not path.exists():
         fallback = Path(src_dir) / "prompts/lang/hu/descriptions.json"
         if not fallback.exists():
-            print(f"HIBA: nincs meg a {path} és a magyar tartalék sem.", file=sys.stderr)
+            print(f"Error: neither {path} nor the Hungarian fallback exists.", file=sys.stderr)
             sys.exit(1)
-        print(f"  FIGYELEM: a descriptions.json nincs meg '{PROJECT_LANG}' nyelven "
-              f"— magyar leírók kerülnek be.")
+        print(f"  Warning: descriptions.json does not exist in '{PROJECT_LANG}' "
+              f"— the Hungarian descriptions are installed.")
         path = fallback
     with open(path, 'r', encoding='utf-8') as f:
         data = json.load(f)
@@ -619,10 +619,10 @@ def _check_no_desc_marker(content, source_name):
         if line.strip() == '---':
             break
         if (line.startswith('description:') or line.startswith('role:')) and DESC_MARKER in line:
-            print(f"HIBA: a '{source_name}' telepített frontmatterében a leírás helyén a "
-                  f"jelölő maradt: {line.strip()}", file=sys.stderr)
-            print("       A szöveg a prompts/lang/<nyelv>/descriptions.json-ban él — "
-                  "javítsd ott, és telepíts újra.", file=sys.stderr)
+            print(f"Error: in the installed frontmatter of '{source_name}' the marker was left "
+                  f"in place of the description: {line.strip()}", file=sys.stderr)
+            print("       The text lives in prompts/lang/<language>/descriptions.json — "
+                  "fix it there, and install again.", file=sys.stderr)
             sys.exit(1)
 
 
@@ -649,15 +649,15 @@ def _substitute_lang_frontmatter(content, src_dir, kind, source_name):
     if not name:
         return content  # nincs frontmatter `name` — nincs mit illeszteni
     if name not in data:
-        print(f"HIBA: a '{name}' ({source_name}) nincs a projekt-nyelvi "
-              f"descriptions.json-ban.", file=sys.stderr)
-        print("       Minden skill és agent `name`-jéhez kell leíró (11.4 kapu).",
+        print(f"Error: '{name}' ({source_name}) is missing from the project-language "
+              f"descriptions.json.", file=sys.stderr)
+        print("       Every skill and agent `name` needs a description (gate 11.4).",
               file=sys.stderr)
         sys.exit(1)
     entry = data[name]
     if kind == 'agent':
         if not isinstance(entry, dict):
-            print(f"HIBA: a '{name}' agent-bejegyzésnek objektumnak kell lennie "
+            print(f"Error: the agent entry '{name}' must be an object "
                   f'({{"description": …, "role": …}}).', file=sys.stderr)
             sys.exit(1)
         content, _ = _replace_fm_field('\n'.join(lines), 'description', entry['description'])
@@ -700,25 +700,27 @@ _UI_REF_RE = re.compile(r"\[\[(?:(sec|field|status):)?([a-z0-9_]+)\]\]")
 _status_keys_cache = {}
 
 
-def load_status_keys(src_dir):
+def load_status_keys(src_dir, lang=None):
     """A `prompts/lang/status-keys.json` PROJEKT-nyelvi szelete, cache-elve.
     Hiányzó nyelvi szelet → `hu` tartalék + egyszeri figyelmeztetés (LG12);
     hiányzó fájl → megállunk, mert a tokenek feloldatlanul a telepített promptba
-    szivárognának, és egy gyenge modell szó szerint kiírná őket az artefaktumba."""
-    key = (str(src_dir), PROJECT_LANG)
+    szivárognának, és egy gyenge modell szó szerint kiírná őket az artefaktumba.
+    A `lang` a projekt nyelve helyett egy adott szeletet kér (a telepítő saját,
+    mindig angol kiírásához)."""
+    key = (str(src_dir), lang or PROJECT_LANG)
     if key in _status_keys_cache:
         return _status_keys_cache[key]
     path = Path(src_dir) / "prompts/lang/status-keys.json"
     if not path.exists():
-        print(f"HIBA: nincs meg a {path}.", file=sys.stderr)
+        print(f"Error: {path} does not exist.", file=sys.stderr)
         sys.exit(1)
     with open(path, 'r', encoding='utf-8') as f:
         data = json.load(f)
-    lang = PROJECT_LANG
+    lang = lang or PROJECT_LANG
     if lang not in data:
         if lang not in _lang_fallback_warned:
-            print(f"FIGYELEM: a status-keys.json nem tartalmaz '{lang}' szeletet — "
-                  f"magyar tartalékra esünk vissza.", file=sys.stderr)
+            print(f"Warning: status-keys.json has no '{lang}' slice — "
+                  f"falling back to Hungarian.", file=sys.stderr)
             _lang_fallback_warned.add(lang)
         lang = "hu"
     _status_keys_cache[key] = data[lang]
@@ -744,9 +746,9 @@ def resolve_lang_tokens(content, src_dir):
                     lambda m: keys[_LANG_TOKEN_GROUPS[m.group(1) or "ui"]][m.group(2)], value)
             return value
         except KeyError:
-            print(f"HIBA: a '{match.group(0)}' token kulcsa nincs meg a "
-                  f"status-keys.json '{PROJECT_LANG}' szeletének '{group}' "
-                  f"csoportjában.", file=sys.stderr)
+            print(f"Error: the key of the token '{match.group(0)}' is missing from "
+                  f"the '{group}' group of the '{PROJECT_LANG}' slice of "
+                  f"status-keys.json.", file=sys.stderr)
             sys.exit(1)
 
     return _LANG_TOKEN_RE.sub(_repl, content)
@@ -825,7 +827,7 @@ def check_no_doc_tokens(content, where):
     """A telepített skillben nem maradhat feloldatlan dokumentáció-token."""
     left = re.findall(r"<doc(?:-link)?:[^>\n]*>", content)
     if left:
-        print(f"HIBA: feloldatlan dokumentáció-token a telepített skillben ({where}): "
+        print(f"Error: unresolved documentation token in the installed skill ({where}): "
               + ", ".join(left[:3]), file=sys.stderr)
         sys.exit(1)
 
@@ -862,7 +864,7 @@ def expand_on_demand(content, src_dir, platform, where):
         try:
             block = _read_shared_include(src_dir, rel_path)
         except OSError:
-            print(f"HIBA: az igény szerinti blokk nincs meg: {rel_path} ({where})", file=sys.stderr)
+            print(f"Error: the on-demand block does not exist: {rel_path} ({where})", file=sys.stderr)
             sys.exit(1)
         block = inline_shared_includes(block, src_dir)
         block = resolve_lang_tokens(block, src_dir)
@@ -1332,7 +1334,7 @@ def _frontmatter_tools(content, source_name):
     m = re.match(r'^---\n(.*?)\n---', content, re.DOTALL)
     t = _FM_TOOLS_RE.search(m.group(1)) if m else None
     if not t:
-        print(f"HIBA: a(z) {source_name} frontmatterében nincs `tools:` lista.",
+        print(f"Error: the frontmatter of {source_name} has no `tools:` list.",
               file=sys.stderr)
         sys.exit(1)
     return json.loads(t.group(1))
@@ -1346,9 +1348,9 @@ def antigravity_tools(fm_tools, source_name, legacy=False):
     out = []
     for tool in fm_tools:
         if tool not in table:
-            print(f"HIBA: a(z) {source_name} `{tool}` eszközének nincs Antigravity-"
-                  f"megfelelője (ismert: {', '.join(table)}). Vedd fel a "
-                  f"leképezésbe, de csak mért regiszter-névvel.", file=sys.stderr)
+            print(f"Error: the `{tool}` tool of {source_name} has no Antigravity "
+                  f"equivalent (known: {', '.join(table)}). Add it to the "
+                  f"mapping, but only with a measured registry name.", file=sys.stderr)
             sys.exit(1)
         if legacy and tool == "Glob" and _agent_stem(source_name) in _ANTIGRAVITY_LEGACY_NO_GLOB:
             continue
@@ -1426,7 +1428,7 @@ def write_antigravity_legacy_agent(agent_dest_dir, src_dir, name, model, effort,
     állt), a `displayName` az ágens neve (nem fordítjuk, LG6)."""
     entry = load_descriptions(src_dir).get(name)
     if not isinstance(entry, dict):
-        print(f"HIBA: a '{name}' nincs a projekt-nyelvi descriptions.json-ban.",
+        print(f"Error: '{name}' is missing from the project-language descriptions.json.",
               file=sys.stderr)
         sys.exit(1)
     # `@inherit` (MA1) → az Antigravity saját `inherit` tierje.
@@ -1560,8 +1562,8 @@ def check_copilot_instructions(dest_path, listing):
     tölt be keretfájlt, az minden munkamenetbe beleöntődik, és a CLI el sem indulhat —
     a telepítő ezt nem hagyhatja csendben."""
     if listing is None:
-        return ["MEGJEGYZÉS (Copilot): a `copilot instruction list` nem futtatható (a CLI hiányzik "
-                "vagy nincs bejelentkezve) — a statikusan betöltött utasításfájlok nem ellenőrizhetők."]
+        return ["Note (Copilot): `copilot instruction list` cannot be run (the CLI is missing "
+                "or not logged in) — the statically loaded instruction files cannot be checked."]
     found = []
     for line in listing.splitlines():
         m = COPILOT_INSTRUCTION_FROM_RE.match(line)
@@ -1574,10 +1576,10 @@ def check_copilot_instructions(dest_path, listing):
             found.append(m.group(1))
     if not found:
         return []
-    return ["⚠️  FIGYELEM (Copilot): a `copilot instruction list` keretfájlt sorol statikusan "
-            "betöltött utasításként — a Copilot ezt minden munkamenetbe betölti, és a CLI a "
-            "kontextus-keret túllépése miatt el sem indulhat. Töröld ezeket (a keret skilljei a "
-            "`.github/skills/` alatt élnek), és telepíts újra: " + ", ".join(found)]
+    return ["⚠️  Warning (Copilot): `copilot instruction list` lists framework files as statically "
+            "loaded instructions — Copilot loads them into every session, and the CLI may not even "
+            "start because the context window is exceeded. Delete them (the framework skills live "
+            "under `.github/skills/`), and install again: " + ", ".join(found)]
 
 CURSOR_MODEL_LINE_RE = re.compile(r"^([A-Za-z0-9][A-Za-z0-9._\[\]=,-]*)\s+-\s+")
 
@@ -1610,15 +1612,15 @@ def check_cursor_models(named, available):
     if not named:
         return []
     if available is None:
-        return ["MEGJEGYZÉS (Cursor): a `cursor-agent --list-models` nem futtatható (a CLI hiányzik "
-                "vagy nincs bejelentkezve) — a nevesített modell-azonosítók nem ellenőrizhetők: "
+        return ["Note (Cursor): `cursor-agent --list-models` cannot be run (the CLI is missing "
+                "or not logged in) — the named model IDs cannot be checked: "
                 + ", ".join(sorted(named))]
     out = []
     for model in sorted(named):
         if model not in available:
-            out.append(f"⚠️  FIGYELEM (Cursor): a `{model}` modell-azonosító NINCS a "
-                       "`cursor-agent --list-models` listájában — a Cursor ilyenkor csendben más "
-                       "modellt választ. Javítsd a `models.json` `cursor` blokkjában, és telepíts újra.")
+            out.append(f"⚠️  Warning (Cursor): the model ID `{model}` is NOT in the "
+                       "`cursor-agent --list-models` list — Cursor then silently picks another "
+                       "model. Fix it in the `cursor` block of `models.json`, and install again.")
     return out
 
 
@@ -1717,7 +1719,7 @@ def write_tracked(path, content, executable=False):
     if COLLECT is not None:
         rel = Path(os.path.relpath(os.path.abspath(path), COLLECT_ROOT)).as_posix()
         if rel.startswith("../"):
-            raise SystemExit(f"Error: a telepítő a projekten kívülre írna: {path}")
+            raise SystemExit(f"Error: the installer would write outside the project: {path}")
         COLLECT[rel] = (data, executable)
         return
     path = Path(path)
@@ -1838,7 +1840,7 @@ def project_root(dest):
 def print_project(dest):
     """A célprojekt sora — minden olyan kimenet előtt, amely a projekt fájljait sorolja,
     hogy a felhasználó lássa, melyik mappát nézte a telepítő."""
-    print(f"  Projekt: {project_root(dest)}")
+    print(f"  Project: {project_root(dest)}")
 
 
 def print_legacy_removal(dest, plan):
@@ -1847,11 +1849,11 @@ def print_legacy_removal(dest, plan):
     root = project_root(dest)
     for folder in plan["legacy_folders"]:
         print(f"    - {root}/{folder}")
-    print("  Ha ezekben a mappákban a projekt saját skilljei vagy ágensei is állnak, előbb "
-          "mentsd ki őket.")
+    print("  If these folders also hold skills or agents of the project, save them "
+          "first.")
     for folder, owners in plan["legacy_shared"]:
-        print(f"  A {root}/{folder} egy másik telepített platformé is ({', '.join(owners)}) — "
-              "ezt ne töröld.")
+        print(f"  {root}/{folder} also belongs to another installed platform ({', '.join(owners)}) — "
+              "do not delete it.")
 
 
 def compute_plan(dest_path, platform, new_files):
@@ -1992,8 +1994,8 @@ def apply_copilot_settings(dest, models, own_registry, decision):
     path = Path(dest) / COPILOT_SETTINGS_REL
     data, ok = _read_copilot_settings(dest)
     if not ok:
-        print(f"  Figyelem: a {COPILOT_SETTINGS_REL} nem érvényes JSON — a munkamenet modelljét "
-              "nem írtam bele (a fájlhoz nem nyúltam).", file=sys.stderr)
+        print(f"  Warning: {COPILOT_SETTINGS_REL} is not valid JSON — the session model was "
+              "not written into it (the file was left untouched).", file=sys.stderr)
         return (own_registry or {}).get("copilot_settings")
     marks = dict((own_registry or {}).get("copilot_settings") or {})
     new = {}
@@ -2008,20 +2010,20 @@ def apply_copilot_settings(dest, models, own_registry, decision):
             new[key] = {"state": "framework", "value": want}
         elif state == "project" and decision != "overwrite-project":
             new[key] = {"state": "project", "value": cur}
-            print(f"  Megtartva (a projekt korábban megtartotta): {COPILOT_SETTINGS_REL} "
-                  f"{key} = {cur!r} (a keret értéke: {want!r}; felülírni: --on-copilot-settings overwrite)")
+            print(f"  Kept (the project kept it earlier): {COPILOT_SETTINGS_REL} "
+                  f"{key} = {cur!r} (the framework value: {want!r}; to overwrite: --on-copilot-settings overwrite)")
         elif decision in ("overwrite", "overwrite-project"):
             data[key], changed = want, True
             new[key] = {"state": "framework", "value": want}
-            print(f"  Felülírva: {COPILOT_SETTINGS_REL} {key} = {want!r} (a régi érték: {cur!r})")
+            print(f"  Overwritten: {COPILOT_SETTINGS_REL} {key} = {want!r} (the old value: {cur!r})")
         elif decision == "keep":
             new[key] = {"state": "project", "value": cur}
-            print(f"  Megtartva (tartósan): {COPILOT_SETTINGS_REL} {key} = {cur!r} (a keret értéke: {want!r})")
+            print(f"  Kept (permanently): {COPILOT_SETTINGS_REL} {key} = {cur!r} (the framework value: {want!r})")
         else:
             if entry:
                 new[key] = entry               # kézzel átírt keret-kulcs: a jelző marad
-            print(f"  Figyelem: megtartva (jelöletlenül): {COPILOT_SETTINGS_REL} {key} = {cur!r} — a keret "
-                  f"értéke {want!r}; a következő --force a keret értékére állítja.", file=sys.stderr)
+            print(f"  Warning: kept (unmarked): {COPILOT_SETTINGS_REL} {key} = {cur!r} — the framework "
+                  f"value is {want!r}; the next --force sets it to the framework value.", file=sys.stderr)
     if changed:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -2064,24 +2066,24 @@ def print_plan(dest, plan, platform, copilot=None):
         print_project(dest)
     if plan["legacy"]:
         if plan["legacy_reason"] == "no-registry":
-            print(f"  Régi telepítés: a platformnak nincs nyilvántartása, de a keret mappáiban "
-                  f"{plan['legacy_count']} keretfájl áll — egy fájllista előtti telepítés, ezért "
-                  "nem látszik, melyik fájlt módosítottad helyben.")
+            print(f"  Old installation: the platform has no registry, but its framework folders hold "
+                  f"{plan['legacy_count']} framework files — an installation from before the file list, so "
+                  "it cannot be seen which file you modified locally.")
         else:
-            print("  Régi telepítés: a platform nyilvántartásában nincs fájllista, ezért nem "
-                  "látszik, melyik fájlt módosítottad helyben.")
-        print("  Töröld a keret mappáit, és telepíts újra (a projekt fájljai — specs/, "
-              ".alespec-* — érintetlenek maradnak):")
+            print("  Old installation: the platform registry has no file list, so it cannot "
+                  "be seen which file you modified locally.")
+        print("  Delete the framework folders, and install again (the project files — specs/, "
+              ".alespec-* — are left untouched):")
         print_legacy_removal(dest, plan)
     else:
-        _print_list("Helyben módosított keretfájlok", plan["modified"])
-        _print_list("Ütköző fájlok — nem a keret telepítette őket", plan["conflicts"])
-        _print_list("Elárvult, helyben módosított keretfájlok (a forrásból megszűntek; "
-                    "megmaradnak, a keret nem tartja nyilván őket tovább)", plan["orphaned"])
-    _print_list(f"Eltérő Copilot-modell a {COPILOT_SETTINGS_REL}-ban (mostani → a keret értéke)",
+        _print_list("Locally modified framework files", plan["modified"])
+        _print_list("Conflicting files — not installed by the framework", plan["conflicts"])
+        _print_list("Orphaned, locally modified framework files (removed from the source; "
+                    "they stay, the framework no longer tracks them)", plan["orphaned"])
+    _print_list(f"Different Copilot model in {COPILOT_SETTINGS_REL} (current → the framework value)",
                 [f"{k}: {c!r} → {w!r}" for k, c, w in copilot["differ"]])
-    _print_list(f"A projekt által korábban megtartott Copilot-modell ({COPILOT_SETTINGS_REL}; "
-                "a --force sem írja felül)", [f"{k}: {c!r} (a keret értéke: {w!r})" for k, c, w in copilot["project"]])
+    _print_list(f"Copilot model kept earlier by the project ({COPILOT_SETTINGS_REL}; "
+                "not overwritten even by --force)", [f"{k}: {c!r} (the framework value: {w!r})" for k, c, w in copilot["project"]])
     print(f"PLAN legacy={int(plan['legacy'])} modified={len(plan['modified'])} "
           f"conflicts={len(plan['conflicts'])} orphaned={len(plan['orphaned'])} "
           f"remove={len(plan['remove'])} copilot_settings={len(copilot['differ'])} "
@@ -2094,11 +2096,11 @@ def apply_plan(dest_path, platform, new_files, plan, on_modified, on_conflict):
     keretfájl hash-ét átírja, a más platform listájában álló egyéb felülírt utat kiveszi."""
     dest = Path(dest_path)
     if plan["legacy"]:
-        raise SystemExit("Error: régi (fájllista nélküli) telepítés — előbb a --plan.")
+        raise SystemExit("Error: old installation (without a file list) — run --plan first.")
     if plan["conflicts"] and on_conflict != "skip":
-        raise SystemExit("Error: ütköző fájlok — a telepítő a projekt fájlját nem írja felül.")
+        raise SystemExit("Error: conflicting files — the installer does not overwrite files of the project.")
     if plan["modified"] and on_modified not in ("overwrite", "keep"):
-        raise SystemExit("Error: helyben módosított keretfájlok — döntés nélkül nem írom felül.")
+        raise SystemExit("Error: locally modified framework files — not overwritten without a decision.")
     skip = set(plan["conflicts"])
     if on_modified == "keep":
         skip |= set(plan["modified"])
@@ -2115,21 +2117,21 @@ def apply_plan(dest_path, platform, new_files, plan, on_modified, on_conflict):
         own_new[rel] = _sha256(data)
     if on_modified == "overwrite":
         for rel in plan["modified"]:
-            print(f"  Felülírva (helyben módosított keretfájl): {rel}")
+            print(f"  Overwritten (locally modified framework file): {rel}")
     else:
         for rel in plan["modified"]:
-            print(f"  Megtartva (helyben módosított keretfájl): {rel}")
+            print(f"  Kept (locally modified framework file): {rel}")
             if rel in plan["own_files"]:
                 own_new[rel] = plan["own_files"][rel]
     for rel in plan["remove"]:
         (dest / rel).unlink()
         _prune_empty_dirs(dest, rel)
-        print(f"  Eltávolítva (a forrásból megszűnt keretfájl): {rel}")
+        print(f"  Removed (framework file no longer in the source): {rel}")
     for rel in plan["orphaned"]:
-        print(f"  ⚠ Elárvult, helyben módosított keretfájl — megmarad, a keret nem tartja "
-              f"nyilván tovább: {rel}")
+        print(f"  ⚠ Orphaned, locally modified framework file — it stays, the framework no longer "
+              f"tracks it: {rel}")
     if plan["conflicts"]:
-        print("  Kihagyva (a projekt saját fájljai, a keret nem írta felül őket): "
+        print("  Skipped (files of the project, the framework did not overwrite them): "
               + ", ".join(plan["conflicts"]))
 
     changed_shared = set()
@@ -2152,13 +2154,13 @@ def apply_plan(dest_path, platform, new_files, plan, on_modified, on_conflict):
                 if rel not in displaced:
                     displaced.append(rel)
                 touched = True
-                print(f"  {rel}: kikerült a(z) {reg_rel} listájából (ez a telepítés írta felül)")
+                print(f"  {rel}: removed from the list of {reg_rel} (this installation overwrote it)")
         if touched:
             (dest / reg_rel).write_text(json.dumps(reg, ensure_ascii=False, indent=2) + "\n",
                                         encoding="utf-8")
     for rel in sorted(changed_shared):
-        print(f"  Megosztott keretfájl új tartalommal (a többi platform nyilvántartásában is "
-              f"frissítve): {rel}")
+        print(f"  Shared framework file with new content (also updated in the registries "
+              f"of the other platforms): {rel}")
     return own_new
 
 
@@ -2176,18 +2178,18 @@ def uninstall(dest_path, platform, plan_only, new_files=None):
     if own is None:
         found = unregistered_framework_files(dest, platform, new_files or {}, current)
         if len(found) < LEGACY_MIN_FRAMEWORK_FILES:
-            print(f"  Ehhez a platformhoz nincs ale-spec telepítés a {project_root(dest)} "
-                  f"projektben (nincs {own_rel}).")
+            print(f"  There is no ale-spec installation for this platform in the project "
+                  f"{project_root(dest)} (no {own_rel}).")
             print("PLAN missing=1 legacy=0 remove=0 kept=0", file=PLAN_OUT, flush=True)
             return
         print_project(dest)
-        print(f"  Régi telepítés: a platformnak nincs nyilvántartása, de a keret mappáiban "
-              f"{len(found)} keretfájl áll, ezért nem látszik, mi a kereté. Töröld kézzel a "
-              "keret mappáit:")
+        print(f"  Old installation: the platform has no registry, but its framework folders hold "
+              f"{len(found)} framework files, so it cannot be seen what belongs to the framework. "
+              "Delete the framework folders by hand:")
     elif not _is_current(own):
         print_project(dest)
-        print("  Régi telepítés: a nyilvántartásban nincs fájllista, ezért nem látszik, mi "
-              "a kereté. Töröld kézzel a keret mappáit:")
+        print("  Old installation: the registry has no file list, so it cannot be seen what "
+              "belongs to the framework. Delete the framework folders by hand:")
     if own is None or not _is_current(own):
         folders, shared = legacy_removal(dest, platform, current)
         print_legacy_removal(dest, {"legacy_folders": folders, "legacy_shared": shared})
@@ -2219,14 +2221,14 @@ def uninstall(dest_path, platform, plan_only, new_files=None):
         return out
     if plan_only:
         print_project(dest)
-        _print_list("Törlődik (változatlan keretfájl)", remove)
-        _print_list("Marad — helyben módosított keretfájl", modified)
-        _print_list("Marad — egy másik platform is nyilvántartja", shared)
-        _print_list("Marad — a projekt fájljai", kept_project())
-        print("  Marad: a .gitignore és a .claude/settings.json keret-sorai (a titkok "
-              "olvasási tilalma) — a megmaradó .alespec-secrets/-et védik.")
-        _print_list(f"Kikerül a {COPILOT_SETTINGS_REL}-ból (a keret értéke)", cs_out)
-        _print_list(f"Marad a {COPILOT_SETTINGS_REL}-ban (a projekt értéke)", cs_kept)
+        _print_list("To be deleted (unchanged framework file)", remove)
+        _print_list("Stays — locally modified framework file", modified)
+        _print_list("Stays — another platform also tracks it", shared)
+        _print_list("Stays — files of the project", kept_project())
+        print("  Stays: the framework lines of .gitignore and .claude/settings.json (the ban on "
+              "reading secrets) — they protect the remaining .alespec-secrets/.")
+        _print_list(f"To be removed from {COPILOT_SETTINGS_REL} (the framework value)", cs_out)
+        _print_list(f"Stays in {COPILOT_SETTINGS_REL} (the project value)", cs_kept)
         print(f"PLAN missing=0 legacy=0 remove={len(remove)} kept={len(modified) + len(shared)}",
               file=PLAN_OUT, flush=True)
         return
@@ -2239,12 +2241,12 @@ def uninstall(dest_path, platform, plan_only, new_files=None):
     (dest / own_rel).unlink()
     _prune_empty_dirs(dest, own_rel)
     print_project(dest)
-    print(f"  Eltávolítva: {len(remove)} keretfájl és a {own_rel}.")
-    _print_list("Megmaradt — helyben módosított keretfájl", modified)
-    _print_list("Megmaradt — egy másik platform is nyilvántartja", shared)
-    _print_list("Megmaradt — a projekt fájljai", kept)
-    _print_list(f"Kivéve a {COPILOT_SETTINGS_REL}-ból (a keret értéke)", cs_out)
-    _print_list(f"Megmaradt a {COPILOT_SETTINGS_REL}-ban (a projekt értéke)", cs_kept)
+    print(f"  Removed: {len(remove)} framework files and {own_rel}.")
+    _print_list("Kept — locally modified framework file", modified)
+    _print_list("Kept — another platform also tracks it", shared)
+    _print_list("Kept — files of the project", kept)
+    _print_list(f"Removed from {COPILOT_SETTINGS_REL} (the framework value)", cs_out)
+    _print_list(f"Kept in {COPILOT_SETTINGS_REL} (the project value)", cs_kept)
 
 
 def source_url(src_dir):
@@ -2362,10 +2364,10 @@ def print_install_version(src_dir, info):
         "alespec_version", Path(src_dir) / "prompts/scripts/alespec-version.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    print(f"  ale-spec verzió: {mod.format_line(info)}")
-    print(f"  dokumentáció-linkek: {doc_url(src_dir, '<oldal>', '<horgony>')}")
+    print(f"  ale-spec version: {mod.format_line(info, lang='en')}")
+    print(f"  documentation links: {doc_url(src_dir, '<page>', '<anchor>')}")
     if info.get("source") == "no-git" and info.get("version") == "unknown":
-        print("  (a forrás nem git-repó, és a `VERSION` fájl nincs kitöltve — a `version` mező `unknown`)")
+        print("  (the source is not a git repository, and the `VERSION` file is not filled in — the `version` field is `unknown`)")
 
 
 # ── a `.alespec-secrets/` és a `.alespec-env/` mappa a célprojektben ──────
@@ -2410,7 +2412,7 @@ def setup_secrets(src_dir, dest_path, platform):
             try:
                 data = json.loads(settings.read_text(encoding="utf-8"))
             except json.JSONDecodeError:
-                print(f"  Figyelem: {settings} nem érvényes JSON — a .alespec-secrets/ tiltást kézzel add hozzá.")
+                print(f"  Warning: {settings} is not valid JSON — add the .alespec-secrets/ ban by hand.")
                 return
         deny = data.setdefault("permissions", {}).setdefault("deny", [])
         for rule in _SECRETS_DENY:
@@ -2453,9 +2455,7 @@ def refresh_alespec_readmes(src_dir, dest_path):
         write_tracked(target, new)
         if old == new:
             continue
-        state = "létrehozva" if old is None else "frissítve"
-        if PROJECT_LANG == "en":
-            state = "created" if old is None else "refreshed"
+        state = "created" if old is None else "refreshed"
         AFTER_INSTALL.append(lambda f=folder, st=state: print(f"  {f}/README.md: {st}"))
 
 
@@ -2521,7 +2521,7 @@ def setup_hooks(src_dir, dest_path):
     src = Path(src_dir) / "prompts" / "hooks" / PROJECT_LANG / "sandbox.sh"
     if not src.is_file():
         src = Path(src_dir) / "prompts" / "hooks" / "hu" / "sandbox.sh"
-    keys = load_status_keys(src_dir)
+    keys = load_status_keys(src_dir, lang="en")
     if target.exists():
         print(f"  .alespec-hooks/sandbox.sh: {keys['ui']['hook_kept']}")
         return
@@ -2552,19 +2552,19 @@ def _parse_ci_flags(argv):
             allowed = ("keep", "overwrite", "overwrite-project")
             value = argv[i + 1].strip().lower() if i + 1 < len(argv) else ""
             if value not in allowed:
-                print(f"Error: a(z) {arg} értéke: {' | '.join(allowed)} (kaptam: '{value}').")
+                print(f"Error: the value of {arg}: {' | '.join(allowed)} (got: '{value}').")
                 sys.exit(1)
             ON_COPILOT_SETTINGS = value
             i += 2
             continue
         if arg in ("--on-modified", "--on-conflict"):
             if i + 1 >= len(argv):
-                print(f"Error: a(z) {arg} után hiányzik az érték.")
+                print(f"Error: {arg} is missing its value.")
                 sys.exit(1)
             value = argv[i + 1].strip().lower()
             allowed = ("overwrite", "keep") if arg == "--on-modified" else ("skip",)
             if value not in allowed:
-                print(f"Error: a(z) {arg} értéke: {' | '.join(allowed)} (kaptam: '{value}').")
+                print(f"Error: the value of {arg}: {' | '.join(allowed)} (got: '{value}').")
                 sys.exit(1)
             if arg == "--on-modified":
                 ON_MODIFIED = value
@@ -2574,7 +2574,7 @@ def _parse_ci_flags(argv):
             continue
         if arg == "--python-cmd":
             if i + 1 >= len(argv) or not argv[i + 1].strip():
-                print(f"Error: a(z) {arg} után hiányzik az érték.")
+                print(f"Error: {arg} is missing its value.")
                 sys.exit(1)
             PYTHON_CMD = " ".join(argv[i + 1].split())
             i += 2
@@ -2582,7 +2582,7 @@ def _parse_ci_flags(argv):
         if arg in ("--sdd-mode", "--ci-agent", "--ci-agent-command", "--ci-agent-permissions",
                    "--docs-base-url", "--docs-url-template"):
             if i + 1 >= len(argv):
-                print(f"Error: a(z) {arg} után hiányzik az érték.")
+                print(f"Error: {arg} is missing its value.")
                 sys.exit(1)
             value = argv[i + 1]
             if arg == "--sdd-mode":
@@ -2610,73 +2610,73 @@ def _validate_docs_flags():
     import string
     if not DOCS_URL_TEMPLATE:
         if not re.match(r"^https?://", DOCS_BASE_URL):
-            print(f"Error: a --docs-base-url nem http(s) URL: '{DOCS_BASE_URL}'")
+            print(f"Error: --docs-base-url is not an http(s) URL: '{DOCS_BASE_URL}'")
             sys.exit(1)
         return
     try:
         fields = [f for _t, f, _s, _c in string.Formatter().parse(DOCS_URL_TEMPLATE) if f is not None]
     except ValueError as exc:
-        print(f"Error: a --docs-url-template hibás: {exc}")
+        print(f"Error: --docs-url-template is malformed: {exc}")
         sys.exit(1)
     unknown = sorted(set(fields) - set(DOCS_TEMPLATE_FIELDS))
     if unknown:
-        print("Error: a --docs-url-template ismeretlen helyőrzőt tartalmaz: "
+        print("Error: --docs-url-template contains an unknown placeholder: "
               + ", ".join("{" + u + "}" for u in unknown)
-              + " (megengedett: " + ", ".join("{" + f + "}" for f in DOCS_TEMPLATE_FIELDS) + ")")
+              + " (allowed: " + ", ".join("{" + f + "}" for f in DOCS_TEMPLATE_FIELDS) + ")")
         sys.exit(1)
 
 
 def _validate_ci_flags():
     """A hibát ITT kell elkapni, nem éles PR-en."""
     if SDD_MODE not in SUPPORTED_SDD_MODES:
-        print(f"Error: ismeretlen SDD mode: '{SDD_MODE}' "
-              f"(támogatott: {', '.join(SUPPORTED_SDD_MODES)})")
+        print(f"Error: unknown SDD mode: '{SDD_MODE}' "
+              f"(supported: {', '.join(SUPPORTED_SDD_MODES)})")
         sys.exit(1)
 
     global CI_AGENT_PERMISSIONS
     if SDD_MODE != "centralized":
         if CI_AGENT:
-            print("Error: a --ci-agent csak `--sdd-mode centralized` mellett értelmes "
-                  "(izolált úton a CI nem futtat skillt).")
+            print("Error: --ci-agent only makes sense with `--sdd-mode centralized` "
+                  "(on the isolated path the CI runs no skill).")
             sys.exit(1)
         if CI_AGENT_PERMISSIONS:
-            print("Error: a --ci-agent-permissions csak `--sdd-mode centralized "
-                  "--ci-agent antigravity` mellett értelmes.")
+            print("Error: --ci-agent-permissions only makes sense with `--sdd-mode centralized "
+                  "--ci-agent antigravity`.")
             sys.exit(1)
         return
 
     if not CI_AGENT:
-        print("Error: `--sdd-mode centralized` mellett a --ci-agent KÖTELEZŐ "
-              f"(támogatott: {', '.join(SUPPORTED_CI_AGENTS)}).")
+        print("Error: with `--sdd-mode centralized` --ci-agent is REQUIRED "
+              f"(supported: {', '.join(SUPPORTED_CI_AGENTS)}).")
         sys.exit(1)
     if CI_AGENT not in SUPPORTED_CI_AGENTS:
-        print(f"Error: ismeretlen CI agent: '{CI_AGENT}' "
-              f"(támogatott: {', '.join(SUPPORTED_CI_AGENTS)}).")
+        print(f"Error: unknown CI agent: '{CI_AGENT}' "
+              f"(supported: {', '.join(SUPPORTED_CI_AGENTS)}).")
         sys.exit(1)
     # Az engedély-mód csak az `antigravity` ágé: a többi ág az engedélyeit a saját
     # parancsában adja (`--allowedTools`, `--force`, `--allow-all-tools`).
     if CI_AGENT_PERMISSIONS and CI_AGENT != "antigravity":
-        print(f"Error: a --ci-agent-permissions csak `--ci-agent antigravity` mellett értelmes "
-              f"(a(z) '{CI_AGENT}' ág az engedélyeit a saját parancsában adja).")
+        print(f"Error: --ci-agent-permissions only makes sense with `--ci-agent antigravity` "
+              f"(the '{CI_AGENT}' branch grants its permissions in its own command).")
         sys.exit(1)
     if CI_AGENT == "antigravity":
         CI_AGENT_PERMISSIONS = CI_AGENT_PERMISSIONS or "rules"
         if CI_AGENT_PERMISSIONS not in SUPPORTED_CI_AGENT_PERMISSIONS:
-            print(f"Error: ismeretlen --ci-agent-permissions: '{CI_AGENT_PERMISSIONS}' "
-                  f"(támogatott: {', '.join(SUPPORTED_CI_AGENT_PERMISSIONS)}).")
+            print(f"Error: unknown --ci-agent-permissions: '{CI_AGENT_PERMISSIONS}' "
+                  f"(supported: {', '.join(SUPPORTED_CI_AGENT_PERMISSIONS)}).")
             sys.exit(1)
         if CI_AGENT_PERMISSIONS == "skip":
-            print("  FIGYELEM: --ci-agent-permissions skip — az `agy` minden eszköz-hívást "
-                  "jóváhagy (--dangerously-skip-permissions). Csak eldobható, izolált futtatón, "
-                  "szűk secret-körrel; egy PR-tartalomba rejtett utasítás bármit futtathatna.",
+            print("  Warning: --ci-agent-permissions skip — `agy` approves every tool call "
+                  "(--dangerously-skip-permissions). Only on a disposable, isolated runner, "
+                  "with a narrow set of secrets; an instruction hidden in PR content could run anything.",
                   file=sys.stderr)
     if CI_AGENT == "command" and not CI_AGENT_COMMAND.strip():
-        print("Error: `--ci-agent command` mellett a --ci-agent-command KÖTELEZŐ "
-              "(a sablon a `{prompt}` helyőrzőt tartalmazza).")
+        print("Error: with `--ci-agent command` --ci-agent-command is REQUIRED "
+              "(the template contains the `{prompt}` placeholder).")
         sys.exit(1)
     if CI_AGENT_COMMAND.strip() and "{prompt}" not in CI_AGENT_COMMAND:
-        print("Error: a --ci-agent-command sablonban nincs `{prompt}` helyőrző — "
-              "enélkül az ágens nem kapná meg a skill-hívást.")
+        print("Error: the --ci-agent-command template has no `{prompt}` placeholder — "
+              "without it the agent would not receive the skill call.")
         sys.exit(1)
 
 
@@ -2691,8 +2691,8 @@ def main():
     if len(argv) < 3:
         print("Usage: install-helper.py <platform> <src_dir> <dest_path> "
               "[prompt_lang] [project_lang] "
-              "[--sdd-mode isolated|centralized] [--ci-agent <név>] "
-              "[--ci-agent-command <sablon>] [--ci-agent-permissions rules|skip] "
+              "[--sdd-mode isolated|centralized] [--ci-agent <name>] "
+              "[--ci-agent-command <template>] [--ci-agent-permissions rules|skip] "
               "[--plan] [--uninstall] [--on-modified overwrite|keep] [--on-conflict skip]")
         sys.exit(1)
 
@@ -2710,23 +2710,23 @@ def main():
     _validate_ci_flags()
     _validate_docs_flags()
 
-    for label, lang in (("prompt", PROMPT_LANG), ("projekt", PROJECT_LANG)):
+    for label, lang in (("prompt", PROMPT_LANG), ("project", PROJECT_LANG)):
         if lang not in SUPPORTED_LANGS:
-            print(f"Error: ismeretlen {label}-nyelv: '{lang}' "
-                  f"(támogatott: {', '.join(SUPPORTED_LANGS)})")
+            print(f"Error: unknown {label} language: '{lang}' "
+                  f"(supported: {', '.join(SUPPORTED_LANGS)})")
             sys.exit(1)
 
     # A prompt-nyelvhez tartozó forrás-fa létezés-ellenőrzése: jobb itt
     # megállni, mint egy üres skills/ mappával "sikeresen" telepíteni.
     for d in (skills_src_dir(src_dir), agents_src_dir(src_dir)):
         if not d.is_dir():
-            print(f"Error: a '{PROMPT_LANG}' prompt-nyelvhez tartozó forrásmappa "
-                  f"nem létezik: {d}")
+            print(f"Error: the source folder for the prompt language '{PROMPT_LANG}' "
+                  f"does not exist: {d}")
             sys.exit(1)
 
     if (PROMPT_LANG, PROJECT_LANG) != ("hu", "hu") and MODE == "install" and not PLAN_ONLY:
-        print(f"  Nyelvek — prompt: {PROMPT_LANG.upper()}, "
-              f"projekt: {PROJECT_LANG.upper()}")
+        print(f"  Languages — prompt: {PROMPT_LANG.upper()}, "
+              f"project: {PROJECT_LANG.upper()}")
     
     models_path = Path(src_dir) / "prompts/models.json"
     if not models_path.exists():
@@ -2750,8 +2750,8 @@ def main():
         process_antigravity(src_dir, dest_path, models)
     elif platform == "antigravity-legacy":
         if not PLAN_ONLY and MODE == "install":
-            print("  FIGYELEM: az `antigravity-legacy` (agent.json) deprecated — az agy "
-                  "1.2.11-től a CLI nem tölti be, a subagentek nem lesznek hívhatók.",
+            print("  Warning: `antigravity-legacy` (agent.json) is deprecated — from agy "
+                  "1.2.11 the CLI does not load it, the subagents will not be callable.",
                   file=sys.stderr)
         process_antigravity(src_dir, dest_path, models, legacy=True)
     elif platform == "claude":

@@ -557,6 +557,47 @@ def _install_ci_agent_effort(ctx):
     return done(ctx, problems)
 
 
+def _av_format_line_lang(ctx):
+    """Az `alespec-version.py` `format_line`-ja: `lang` nélkül a projekt nyelvén (a `hu`
+    projektű infóra a mai magyar sor — ezt írja az `/as-version` és a stamp), `lang="en"`-nel
+    angolul, ékezet nélkül (ezt írja a telepítő); git-es, `source: no-git` és `branch: null`
+    infóra."""
+    problems = []
+    probe = (
+        "import importlib.util, json, sys\n"
+        "sys.path.insert(0, sys.argv[1])\n"
+        "spec = importlib.util.spec_from_file_location('av', sys.argv[1] + '/alespec-version.py')\n"
+        "av = importlib.util.module_from_spec(spec); spec.loader.exec_module(av)\n"
+        "info = json.loads(sys.argv[2])\n"
+        "print(json.dumps([av.format_line(info), av.format_line(info, lang='en')], ensure_ascii=False))\n")
+    base = {"source": "https://example.invalid/ale-spec.git", "branch": "main", "commit": "0123456789abcdef",
+            "dirty": False, "version": "v1.0.0", "snapshot": False, "installed_at": "2026-11-18T10:00:00Z",
+            "platform": "claude", "prompt_lang": "hu", "project_lang": "hu"}
+    tail_hu = "telepítve 2026-11-18, claude, prompt: hu, projekt: hu"
+    tail_en = "installed 2026-11-18, claude, prompt: hu, project: hu"
+    variants = [
+        ("git", {}, "ale-spec v1.0.0 (main @ 0123456)", "ale-spec v1.0.0 (main @ 0123456)"),
+        ("no-git", {"source": "no-git", "branch": None, "commit": None},
+         "ale-spec v1.0.0 (ismeretlen forrás, git nélkül)", "ale-spec v1.0.0 (unknown source, without git)"),
+        ("detached", {"branch": None},
+         "ale-spec v1.0.0 (0123456, leválasztott HEAD)", "ale-spec v1.0.0 (0123456, detached HEAD)"),
+    ]
+    for label, patch, head_hu, head_en in variants:
+        r = ctx.run([sys.executable, "-c", probe, str(SCRIPTS), json.dumps(dict(base, **patch))],
+                    cwd=ctx.workdir, stdin_devnull=True, timeout=60)
+        if r.returncode != 0:
+            problems.append(f"{label}: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-240:]}")
+            continue
+        got_hu, got_en = json.loads(r.stdout)
+        if got_hu != f"{head_hu} — {tail_hu}":
+            problems.append(f"{label}: a lang nélküli sor: {got_hu!r}")
+        if got_en != f"{head_en} — {tail_en}":
+            problems.append(f"{label}: a lang='en' sor: {got_en!r}")
+        if re.search("[áéíóöőúüűÁÉÍÓÖŐÚÜŰ]", got_en):
+            problems.append(f"{label}: ékezet a lang='en' sorban: {got_en!r}")
+    return done(ctx, problems)
+
+
 # ── cycle-open — a roadmap: elkezdett és tervezett ciklusok ───────────────────
 
 def rm_block(num, title, done=False, pre="—", extra=""):
@@ -7395,6 +7436,7 @@ CASES = [
     ("round-log/open-wrong-form", _rl_open_wrong_form),
     ("run-tests/phase-folder-name", _rt_phase_folder),
     ("install/ci-agent-effort", _install_ci_agent_effort),
+    ("alespec-version/format-line-lang", _av_format_line_lang),
     ("cycle-open/planned-behind", _co_planned_behind),
     ("cycle-open/planned-refs", _co_planned_refs),
     ("cycle-open/check-renumber", _co_check_renumber),

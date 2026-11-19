@@ -17,7 +17,38 @@ setup() {
     printf '#!/bin/sh\nexec "%s" "%s" "$@"\n' "${ALESPEC_TEST_BASH}" "${SRC}/install.sh" > "${INSTALL}"
     chmod +x "${INSTALL}"
   fi
+  # Az őr: a telepítő minden futásának teljes kimenete (stdout és stderr) a naplóba is
+  # kerül, a `teardown` magyar ékezetes betűt keres benne — a telepítő felülete angol. A
+  # csomagoló csak bash-beépítettet használ (a T1-062 szűk `PATH`-szal futtatja), az
+  # értelmező útja abszolút; a kilépő kódot és a bemenetet változatlanul továbbadja.
+  INSTALL_LOG="${BATS_TEST_TMPDIR}/install-output.log"
+  local inner="${INSTALL}" bash_abs
+  bash_abs="$(command -v bash)"
+  INSTALL="${BATS_TEST_TMPDIR}/install-guarded.sh"
+  printf '#!%s\n"%s" "$@" 2>&1 | { while IFS= read -r l || [[ -n "$l" ]]; do printf '"'"'%%s\\n'"'"' "$l"; printf '"'"'%%s\\n'"'"' "$l" >> "%s"; done; }\nexit "${PIPESTATUS[0]}"\n' \
+    "${bash_abs}" "${inner}" "${INSTALL_LOG}" > "${INSTALL}"
+  chmod +x "${INSTALL}"
   export NO_COLOR=1
+}
+
+# Egy nem az `$INSTALL`-on futó telepítő kimenete (pl. egy `git archive`-ból bontott
+# forrásé) az őr naplójába.
+guard_output() {
+  printf '%s\n' "$1" >> "${INSTALL_LOG}"
+}
+
+# Az őr: a telepítő kimenetében nem állhat magyar ékezetes betű (a színkódok nélkül).
+teardown() {
+  [[ -f "${INSTALL_LOG}" ]] || return 0
+  python3 - "${INSTALL_LOG}" <<'PY'
+import re, sys
+lines = (re.sub(r"\x1b\[[0-9;]*m", "", l).rstrip("\n")
+         for l in open(sys.argv[1], encoding="utf-8", errors="replace"))
+hits = [(n, l) for n, l in enumerate(lines, 1) if re.search("[áéíóöőúüűÁÉÍÓÖŐÚÜŰ]", l)]
+for n, l in hits[:5]:
+    print(f"magyar szöveg a telepítő kimenetében ({n}. sor): {l}", file=sys.stderr)
+sys.exit(1 if hits else 0)
+PY
 }
 
 # A kimenet tartalmazza-e a szöveget (a színkódok nélkül).
