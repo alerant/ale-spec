@@ -15,6 +15,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 from .cases import Case, Result
@@ -1516,6 +1517,10 @@ def _rt_untracked_warning(ctx):
     root = project(ctx, conv, cycle="cycle-01-x", files={"src/a.py": "A = 1\n"})
     (root / "config" / "x").mkdir(parents=True)
     (root / "config" / "x" / "password").write_text("p\n", encoding="utf-8")
+    # a futás ELŐTTI fájl: a `run-tests.py` a kezdete − 0,05 s utáni módosítást „a futás írta”-nak veszi —
+    # egy közvetlenül előtte írt fájl gyors indulásnál ebbe az ablakba esne (ingadozó eset), ezért régebbi
+    old = time.time() - 10
+    os.utime(root / "config" / "x" / "password", (old, old))
     rd = "specs/cycle-01-x/test-report/validate/round-01"
     r = script(ctx, "run-tests.py", "conventions.md", "--table-source", "conventions", "--round-dir", rd, cwd=root)
     problems = []
@@ -7277,6 +7282,22 @@ def _glab_stub(ctx):
     r = gl("mr", "view", "1", "--output", "json", GLAB_STUB_MERGE_STATUS="not_approved")
     if r.returncode != 0 or json.loads(r.stdout).get("detailed_merge_status") != "not_approved":
         problems.append(f"mr view GLAB_STUB_MERGE_STATUS: {r.stdout[-200:]}")
+    # a REST MR-objektum (a `09b` ebből dönt): a `merge_status` itt áll; a 15.6 előtti GitLabon
+    # (`GLAB_STUB_GITLAB=14`, mérve a 14.3-on) nincs `detailed_merge_status`, a `mr view` üresen adja
+    r = gl("api", "projects/:id/merge_requests/1")
+    rest = json.loads(r.stdout) if r.returncode == 0 else {}
+    if (rest.get("merge_status"), rest.get("detailed_merge_status"), rest.get("has_conflicts")) != \
+            ("can_be_merged", "mergeable", False):
+        problems.append(f"api merge_requests/1: {rest}")
+    r = gl("api", "projects/:id/merge_requests/1", GLAB_STUB_GITLAB="14")
+    rest = json.loads(r.stdout) if r.returncode == 0 else {}
+    if "detailed_merge_status" in rest or rest.get("merge_status") != "can_be_merged":
+        problems.append(f"api merge_requests/1, GitLab 14: {rest}")
+    r = gl("mr", "view", "1", "-F", "json", GLAB_STUB_GITLAB="14")
+    if r.returncode != 0 or json.loads(r.stdout).get("detailed_merge_status") != "" or \
+            "merge_status" in json.loads(r.stdout):
+        problems.append(f"mr view, GitLab 14: {r.stdout[-200:]}")
+    want(gl("api", "projects/:id/merge_requests/99"), 1, "api merge_requests/99", "404")
     want(gl("mr", "note", "create", "1", stdin="a komment szövege\n"), 0, "mr note (stdin)")
     want(gl("mr", "note", "1", "-m", "rövid"), 0, "mr note -m")
     want(gl("api", "--method", "POST", f"projects/:id/statuses/{head}", "-f", "state=failure",

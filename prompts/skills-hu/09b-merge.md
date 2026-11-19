@@ -171,13 +171,15 @@ python3 <platform-scripts-mappa>/ds22-gate-check.py docs-generated/ --marker cyc
    - **`mergeStateStatus: UNKNOWN`** → a szolgáltató a push után még számol: kérdezd újra néhány másodpercenként, legfeljebb egy percig, és csak utána értékeld.
    - **bármi más** (nyitott change request, `REVIEW_REQUIRED`, `BLOCKED`, `DIRTY`, `BEHIND`, függő kötelező check, draft PR) → **STOP**: minden gépi kapu zöld, a PR jóváhagyásra vár. Enélkül az `RD8` nem áthelyeződne, hanem **eltűnne**.
 
-   **GitLab** (saját üzemeltetésű GitLabnál a `GITLAB_HOST` szerinti hoszton) — a merge request állapota:
+   **GitLab** (saját üzemeltetésű GitLabnál a `GITLAB_HOST` szerinti hoszton) — a merge request állapota a REST API-ból (a `glab mr view -F json` a `merge_status`-t nem adja, a `detailed_merge_status`-t pedig csak a GitLab 15.6-tól — régebbin üresen):
    ```bash
-   glab mr view feature/cycle-NN-<cycle-name> -F json   # state, draft, detailed_merge_status
+   IID=$(glab mr view feature/cycle-NN-<cycle-name> -F json | python3 -c 'import json,sys; print(json.load(sys.stdin)["iid"])')
+   glab api "projects/:id/merge_requests/$IID"   # state, draft, detailed_merge_status, merge_status, has_conflicts, blocking_discussions_resolved, head_pipeline
    ```
-   - **`state: opened` + `detailed_merge_status: mergeable`** → tovább a 4. lépésre: a szolgáltató kimondta, hogy a jóváhagyás és a kötelező pipeline teljesül.
-   - **`detailed_merge_status` `checking`, `unchecked`, `preparing` vagy `approvals_syncing`** → a szolgáltató még számol: kérdezd újra néhány másodpercenként, legfeljebb egy percig, és csak utána értékeld.
-   - **bármi más** (`not_approved`, `requested_changes`, `ci_must_pass`, `ci_still_running`, `conflict`, `need_rebase`, `draft_status`, `discussions_not_resolved`, `blocked_status`, `not_open` …) → **STOP**: minden gépi kapu zöld, a merge request jóváhagyásra (vagy javításra) vár — a hallgatás nem enged tovább.
+   - **`state` nem `opened`** → **STOP** (az MR lezárva vagy már beolvasztva).
+   - **Van nem üres `detailed_merge_status`** (GitLab 15.6+): `mergeable` → tovább a 4. lépésre (a szolgáltató kimondta, hogy a jóváhagyás és a kötelező pipeline teljesül); `checking`, `unchecked`, `preparing` vagy `approvals_syncing` → a szolgáltató még számol: kérdezd újra néhány másodpercenként, legfeljebb egy percig; **bármi más** (`not_approved`, `requested_changes`, `ci_must_pass`, `ci_still_running`, `conflict`, `need_rebase`, `draft_status`, `discussions_not_resolved`, `blocked_status` …) → **STOP**.
+   - **Nincs `detailed_merge_status`** (régebbi GitLab): tovább a 4. lépésre csak, ha **mind** teljesül — `draft: false`, `has_conflicts: false`, `merge_status: can_be_merged`, `blocking_discussions_resolved: true`, és a `head_pipeline` vagy nincs, vagy az állapota `success` / `skipped`. Ha a `merge_status` `unchecked` / `checking`, vagy a pipeline `created` / `pending` / `running` → kérdezd újra néhány másodpercenként, legfeljebb egy percig. **Bármi más** (draft, ütközés, `cannot_be_merged`, nyitott kötelező megbeszélés, bukott pipeline) → **STOP**. A kötelező jóváhagyást ilyenkor a szolgáltató a beolvasztáskor maga érvényesíti (4. lépés).
+   - A STOP szövege mindkét esetben: minden gépi kapu zöld, a merge request jóváhagyásra (vagy javításra) vár, a kiváltó mezővel — a hallgatás nem enged tovább.
 
 ---
 
@@ -194,6 +196,8 @@ gh pr merge feature/cycle-NN-<cycle-name> <--squash | --merge | --rebase> --dele
 ```bash
 glab mr merge feature/cycle-NN-<cycle-name> --yes --auto-merge=false [--squash | --rebase]
 ```
+
+Ha a `glab mr merge` hibát ad (például hiányzó kötelező jóváhagyás vagy bukott kötelező pipeline — régebbi GitLabon ezt a 3. lépés mezői nem mutatják), **STOP** a hibaüzenettel: a merge request jóváhagyásra (vagy javításra) vár.
 
 _(Bitbucket: a `conventions.md` access-parancsa. A merge típusa ott is a <field:f_merge_type> mezőből jön.)_
 

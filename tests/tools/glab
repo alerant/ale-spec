@@ -14,6 +14,7 @@ a tároló mellett egy JSON fájlban él (`<origin>.glab-stub.json`). A kapcsol�
     glab mr note [create] [<iid>|<ág>] [-m TEXT]        (-m nélkül a szöveg a standard bemenetről)
     glab api [-X|--method M] projects/:id/statuses/<sha> -f state=… -f name=… [-f target_url=…] [-f description=…]
     glab api projects/:id/repository/commits/<sha>/statuses
+    glab api projects/:id/merge_requests/<iid>              (a REST MR-objektum: merge_status, has_conflicts …)
 
 A `--yes` nélküli `mr create` / `mr merge` a valódi `glab`-ban megerősítést kérne: a csonk
 ilyenkor `exit 1`-gyel áll meg (a nem-interaktív futás ezt nem engedheti meg). A commit-státusz
@@ -22,7 +23,9 @@ ilyenkor `exit 1`-gyel áll meg (a nem-interaktív futás ezt nem engedheti meg)
 
 Környezet: `GLAB_STUB_MERGE_STATUS` a nyitott MR `detailed_merge_status`-át írja felül (alapból
 `mergeable`) — a beolvasztás megállási ágaihoz; `GLAB_STUB_AUTH=fail` mellett az `auth status`
-`exit 1` (nincs bejelentkezés).
+`exit 1` (nincs bejelentkezés); `GLAB_STUB_GITLAB=14` egy 15.6 előtti GitLabot utánoz (mérve a 14.3.0-n,
+2026-11-19): a REST MR-objektumban nincs `detailed_merge_status`, a `glab mr view -F json` üresen adja; a
+`merge_status` csak a REST-ben áll (a `glab mr view` nem hozza).
 
 Minden hívás a `<origin>.glab-stub.log`-ba kerül; ismeretlen alparancs → `exit 1`.
 """
@@ -117,10 +120,26 @@ def mr_fields(mr):
     full.setdefault("web_url", f"{WEB}/-/merge_requests/{mr['iid']}")
     full.setdefault("draft", False)
     full["project_id"] = full["target_project_id"]
-    if full["state"] == "opened":
+    if os.environ.get("GLAB_STUB_GITLAB") == "14":
+        full["detailed_merge_status"] = ""  # 15.6 előtt nincs: a `glab mr view` üresen adja (mérve)
+    elif full["state"] == "opened":
         full["detailed_merge_status"] = os.environ.get("GLAB_STUB_MERGE_STATUS") or "mergeable"
     else:
         full["detailed_merge_status"] = "not_open"
+    return full
+
+
+def mr_rest(mr):
+    """A REST MR-objektum (`projects/:id/merge_requests/<iid>`): a `merge_status` csak itt áll; 15.6 előtt
+    nincs `detailed_merge_status` kulcs."""
+    full = mr_fields(mr)
+    full["work_in_progress"] = full["draft"]
+    full.setdefault("has_conflicts", False)
+    full.setdefault("blocking_discussions_resolved", True)
+    full.setdefault("head_pipeline", None)
+    full["merge_status"] = "can_be_merged"
+    if os.environ.get("GLAB_STUB_GITLAB") == "14":
+        del full["detailed_merge_status"]
     return full
 
 
@@ -259,6 +278,14 @@ def cmd_api(args):
         st["statuses"].setdefault(parts[3], []).insert(0, entry)
         save(st)
         print(json.dumps(entry))
+        return 0
+    # GET projects/<id>/merge_requests/<iid>
+    if len(parts) == 4 and parts[0] == "projects" and parts[2] == "merge_requests" and method == "GET":
+        mr = next((m for m in st["mrs"] if str(m["iid"]) == parts[3]), None)
+        if mr is None:
+            sys.stderr.write("glab: 404 Not Found\n")
+            return 1
+        print(json.dumps(mr_rest(mr)))
         return 0
     # GET projects/<id>/repository/commits/<sha>/statuses
     if len(parts) == 6 and parts[2:4] == ["repository", "commits"] and parts[5] == "statuses":

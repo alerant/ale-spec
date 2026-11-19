@@ -728,6 +728,34 @@ mérve 17,4 perc, 1,59 USD). A végrehajtás első szint-futása után a becslé
   GitLab, a projekt-token, a gépen regisztrált runner); a pontos parancsokat a záró üzenet adja. A kör tesztje (E10,
   `type: e2e`, legfeljebb 2 USD) ezek **után** fut, mert egy GitLab-eltérés javítása (`fix: improve-list26 — …`) a
   végigfutás újrafuttatását kérné.
+- 2026-11-19 — **E8, parancs-szinten** (a Felhasználó kérdésére quick-flow ciklus nélkül, a céges GitLabon, a
+  `sdd-gitlab-test` próbaprojekten; a `00` a saját `feature/project-setup` ágát MR-rel integrálta vissza — !1, a
+  `Merge stratégia` szerint, tervezetten). Két próba (`e8-probe.sh`, `e8-probe2.sh`). **Igazolva:** a `glab` 1.131.0
+  bejelentkezve; a `09a` MR-nyitása (`--source-branch … --yes`, `</dev/null` mellett is, rc=0); a `09b` 4. lépése
+  (`glab mr merge 1 --yes --auto-merge=false` → `state: merged`); a `draft` mező vált; az MR-keresés (`glab mr list …
+  --all -F json`, `source_project_id` = `target_project_id` = 1032); az MR-komment a standard bemenetről (`glab mr note
+  create`); a commit-státusz POST / GET a `glab api`-n át (`id`, `name`, `status: failed`), és a kör pipája az MR
+  pipeline-jához kapcsolódik (a `head_pipeline.status` `skipped` → `failed`). **Cáfolva (K1):** a céges GitLab
+  **14.3.0** — a `detailed_merge_status` csak a 15.6-tól létezik: a REST MR-objektumban nincs ilyen kulcs, a `glab mr view
+  -F json` üresen (`''`) adja, és `merge_status` kulcsot sem hoz; a REST-ben van `merge_status: can_be_merged`,
+  `has_conflicts`, `draft` / `work_in_progress`, `blocking_discussions_resolved`, `head_pipeline`; a
+  `with_merge_status_recheck` nem változtat. A `L26-D6` blokk így GitLab 14-en minden MR-en STOP-ot adott volna.
+- 2026-11-19 — **javítás a mérés szerint (`L26-D6`, a 8.7 mintájára):** a `09b` 3. lépése (hu + en) a REST-ből olvas
+  (`IID` a `glab mr view`-ból, `glab api projects/:id/merge_requests/$IID`); nem `opened` → STOP; van nem üres
+  `detailed_merge_status` → a régi szabály; nincs (15.6 előtt) → tovább csak `draft: false`, `has_conflicts: false`,
+  `merge_status: can_be_merged`, `blocking_discussions_resolved: true` és `head_pipeline` nincs / `success` / `skipped`
+  mellett, `unchecked` / `checking` és `created` / `pending` / `running` → újrakérdez ≤ 1 perc, minden más STOP; a 4.
+  lépésben a `glab mr merge` hibája STOP (a kötelező jóváhagyást 14-en a szolgáltató a beolvasztáskor érvényesíti). A
+  `glab`-csonk: REST MR-végpont, `GLAB_STUB_GITLAB=14` (nincs `detailed_merge_status`, a `mr view` üresen adja), a
+  `T0/scripts/glab-stub/subcommands` ezeket is méri. Doksi: `full-flow.md`, `centralized-ci.md` „Korlátok és mért
+  tények” (hu + en), a meta-prompt `09b` sora és összefoglalója. **Ingadozó T0-eset javítva (csak a teszt):** a
+  `T0/scripts/run-tests/untracked-warning` közvetlenül a futás előtt írta a „futás előtti” fájlt, és a `run-tests.py`
+  a kezdete − 0,05 s utáni módosítást „a futás írta”-nak veszi (szándékosan) — gyors indulásnál a fájl az ablakba
+  esett (kétszer bukott ebben a körben); a teszt most 10 s-mal korábbra állítja az időbélyegét. Próbák: E1 újramérve (a
+  `09a` / `09b` törölt sorai továbbra is csak a GitLab-sorok); T0 `--accept` (`…153930Z-dev`): mind a 144
+  kombinációban három fájl — `as-09b-merge`, `.alespec-docs/centralized-ci.md`, `full-flow.md`; T0 461 pass kétszer
+  egymás után (`…154236Z-dev`, `…154503Z-dev`); paritás, doksi-fa, termék szövege, az E6 söprése zöld. **Az E8 nincs
+  pipálva:** a javított döntési logikát valódi GitLabon skill-szinten még nem futtatta senki.
 
 ## 8. Végrehajtási utasítás
 
