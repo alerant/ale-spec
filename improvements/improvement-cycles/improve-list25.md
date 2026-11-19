@@ -360,6 +360,7 @@ első csomag-szintű futása (`--level 1`) után a becslés újra kérhető; ha 
 | 2026-11-18 | **Végrehajtás kész.** A záró keret-teszt: `python3 tests/run-framework-test.py --auto --plan improvements/improvement-cycles/improve-list25.md` → **`tests/results/20261118T152615Z-auto`**, `type: auto`, rétegek T0 + T1 + T1′, **760/760 zöld**, 7,4 perc, tiszta munkafán (a `copilot` az nvm-mappából a `PATH` elé téve). Minden C-tétel pipálva. |
 | 2026-11-18 | **Pontosítás az előző sorhoz:** a `20261118T152615Z-auto` futás **nem** tiszta munkafán futott — a nem követett, nem gitignore-olt `.idea/` (a Felhasználó IDE-mappája) piszkosnak számított, ezért a `can-merge` nem fogadta el. A Felhasználó döntése: helyi kizárás — `.idea/` a `.git/info/exclude`-ba (nem commitolódik, a fájlokhoz nem nyúl). **Az érvényes záró futás: `tests/results/20261118T153741Z-auto`**, `type: auto`, T0 + T1 + T1′, **760/760 zöld**, 7,1 perc, `dirty: []`. |
 | 2026-11-19 | **Beolvasztva** a `main`-be (`--no-ff`, ütközés nélkül), a PR #17 jóváhagyása után (https://github.com/berkiadamalerant/ale-spec/pull/17). A kör forrása nem issue — lezárandó issue nincs. |
+| 2026-11-19 | **Release-döntés:** most nincs kiadás (a Felhasználó döntése); a `list25` a következő címkébe kerül (az ajánlat `v3.3.0` volt: visszafelé kompatibilis, de látható felület-változás). |
 
 ## 8. Végrehajtási utasítás
 
