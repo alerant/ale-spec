@@ -514,7 +514,7 @@ load helpers
   cd "$PROJ"
   run env -u GITHUB_ACTIONS -u TF_BUILD -u GH_TOKEN -u GITHUB_TOKEN PATH=/usr/bin:/bin bash .ci/ci-status.sh --query
   assert_status 2
-  assert_output_has "AS_PROVIDER=github|azure"
+  assert_output_has "AS_PROVIDER=github|gitlab|azure"
 }
 
 # @case T1-071 ci=claude-code

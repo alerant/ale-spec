@@ -1,6 +1,6 @@
 # `list26` — GitLab a GitHub mellett, a szolgáltató kiválasztása a telepítéskor
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-19) — P1–P4 kész (telepítő, 00, izolált út, `glab`-csonk)
+> **Állapot:** `Végrehajtás alatt` (2026-11-19) — P1–P5 kész (telepítő, 00, izolált út, `glab`-csonk, CI-scriptek)
 > **Branch:** `improve-list26`
 >
 > **A cél** (a Felhasználó, 2026-11-19): a keret a GitHub mellett GitLabon is teljes értékűen működjön; a
@@ -676,6 +676,32 @@ mérve 17,4 perc, 1,59 USD). A végrehajtás első szint-futása után a becslé
   `--auto-merge` alapértéke `true`, és futó pipeline mellett a `glab` beolvasztás helyett csak auto-merge-et állítana,
   a skill pedig beolvasztottnak hinné. T0 `--accept` (`…141353Z-dev`): mind a 144 kombinációban egyetlen fájl, az
   `as-09b-merge/SKILL.md`; utána T0 452 pass (`…141430Z-dev`).
+- 2026-11-19 — **P5 kész** (CI-scriptek). `ci-status.sh`: a felismerés `AS_PROVIDER` → `CI_PROVIDER` → `TF_BUILD` →
+  `GITHUB_ACTIONS` → `GITLAB_CI` → `gh` + token; GitLab-ág a `glab api`-n át (`projects/:id/statuses/<sha>`, a közös
+  `alespec/review-and-test-runner` névvel; `failure` → `failed`, a `--query` a `…/repository/commits/<sha>/statuses`
+  legfrissebb saját bejegyzéséből visszaképezve, `failed` / `canceled` → `failure`, `running` → `pending`); a futás
+  URL-je `CI_PIPELINE_URL`; a token: `GITLAB_TOKEN`, ennek híján a helyi `glab` bejelentkezés (`glab auth status`).
+  `ci-run-review-merge.sh`: a szolgáltató feloldása (`resolve_provider`, a `--local` alapértéke a bedrótozott
+  `CI_PROVIDER`, ennek híján a `gh`) a `ce_pre`-ből a `main`-be került, a `BASE` elé; a GitLab-futtató bemenetei
+  (`CI_MERGE_REQUEST_SOURCE_BRANCH_NAME` / `TARGET_BRANCH_NAME` / `IID`), a fork (`CI_MERGE_REQUEST_SOURCE_PROJECT_ID`
+  ≠ `CI_MERGE_REQUEST_PROJECT_ID`), az MR-keresés (`glab mr list --source-branch --target-branch --all -F json`, a
+  nyitott előre), az MR-komment (`glab mr note create <iid> < fájl`), a `--local` cél-ág (`glab mr view <ág> -F json` →
+  `target_branch`), a `CE-PRE` token-ága (`GITLAB_TOKEN`; `--local` alatt a `glab auth status`, a token változóba nem
+  kerül), a `GIT_DEPTH: 0` és a push-jog GitLab-tippje. `ci-run-skill.sh`: új `detect_provider` (azonos sorrend), az
+  `as-create-pr` kapuja a szolgáltató CLI-jével, felismerhetetlen szolgáltatónál a mai `gh` → `glab` sorrend.
+  `status-keys.json` (hu + en): `cist_219`–`223`, `cirm_203`–`210`; a `cist_215`, `cist_216`, `cist_usage`,
+  `cirm_105` felsorolása `github|gitlab|azure`. Új T0-esetek: `ci-status/gitlab-post`, `ci-status/gitlab-token`,
+  `ci-run-review-merge/gitlab-no-merge` (a csonk naplójában nincs `mr merge`), `…/gitlab-mr-comment` (a script
+  függvényei a `main` nélkül betöltve, `pr-round.py`-csonkkal — a kommentet csak a bukás-ág írja, oda olcsó T0-út
+  nincs), `…/gitlab-ci-inputs`, `…/gitlab-local-base`, `…/local-provider`, `…/github-compare` (`L26-D11`: `CI_PROVIDER=""`
+  és `"github"` ugyanazt a lépés-sort adja, a SHA-k normalizálva), `ci-run-skill/pr-exists-provider`. A T1-070 és a
+  Pester-párja: `AS_PROVIDER=github|gitlab|azure` (a lista kimondott kivétele). Próbák: **E5** — a
+  `git diff main -- prompts/ci/` hozzáadott soraiban nincs `curl`; az `az_*` hívó sorok bájtra változatlanok (a
+  `ci-status.sh` diszpécsere ezért `if/elif` maradt, nem `case`); az `azure`-t tartalmazó törölt sorok csak a
+  szolgáltató-felsorolások és megjegyzések. T0 `--accept` (`…142636Z-dev`, majd a diszpécser visszaírása után
+  újra): az izolált 24 kombinációban csak a `<platform>/scripts/lang-keys.json` (az új kulcsok), a központosított
+  120-ban a három `.ci/*.sh` és a `lang-keys.json`; T0 461 pass (`…143626Z-dev`), T1 239 pass (`…143816Z-dev`), T1′
+  101 pass (`…143029Z-dev`); paritás, doksi-fa, termék szövege zöld.
 
 ## 8. Végrehajtási utasítás
 

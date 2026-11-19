@@ -122,6 +122,21 @@ NO_FIX=0
 log()  { printf '%s\n' "$*"; }
 warn() { printf '%s\n' "$*" >&2; }
 
+# A szolgáltató felismerése — a `ci-status.sh` és a `ci-run-review-merge.sh` sorrendjével:
+# AS_PROVIDER → a bedrótozott CI_PROVIDER → a futtató (TF_BUILD · GITHUB_ACTIONS · GITLAB_CI)
+# → `gh` + token.
+detect_provider() {
+  if [ -n "${AS_PROVIDER:-}" ]; then printf '%s' "$AS_PROVIDER"; return 0; fi
+  if [ -n "${CI_PROVIDER:-}" ]; then printf '%s' "$CI_PROVIDER"; return 0; fi
+  if [ -n "${TF_BUILD:-}" ]; then printf 'azure'; return 0; fi
+  if [ -n "${GITHUB_ACTIONS:-}" ]; then printf 'github'; return 0; fi
+  if [ -n "${GITLAB_CI:-}" ]; then printf 'gitlab'; return 0; fi
+  if command -v gh >/dev/null 2>&1 && [ -n "${GH_TOKEN:-${GITHUB_TOKEN:-}}" ]; then
+    printf 'github'; return 0
+  fi
+  return 1
+}
+
 usage() {
   printf '%s\n' "$(ui_text cis_usage 'Használat:
   .ci/ci-run-skill.sh <skill-név> [<ciklus-útvonal>] [--folder <mappa>] [--no-fix]
@@ -757,9 +772,14 @@ run_gates() {
       # A PR MEGLÉTE a bizonyíték. Ha nincs elérhető szolgáltató-CLI, ezt nem
       # tudjuk gépiesen eldönteni — ilyenkor emberi döntés kell, nem vaktában
       # zöld: a csendes átengedés itt a legdrágább hiba.
-      if command -v gh >/dev/null 2>&1; then
+      # A CLI a szolgáltató szerint (a felismerés a másik két belépőével azonos); ha az nem
+      # deríthető ki, a mai sorrend: `gh`, aztán `glab`.
+      local provider; provider="$(detect_provider)" || provider=""
+      if [ "$provider" = "gitlab" ] && command -v glab >/dev/null 2>&1; then
+        glab mr view >/dev/null 2>&1 || rc=1
+      elif [ "$provider" != "gitlab" ] && command -v gh >/dev/null 2>&1; then
         gh pr view --json state >/dev/null 2>&1 || rc=1
-      elif command -v glab >/dev/null 2>&1; then
+      elif [ -z "$provider" ] && command -v glab >/dev/null 2>&1; then
         glab mr view >/dev/null 2>&1 || rc=1
       else
         warn "$(ui_text cis_018 'Nincs gh/glab a futtatón — a PR megléte gépiesen nem ellenőrizhető.')"

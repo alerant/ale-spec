@@ -98,14 +98,19 @@
 #   AS_BASE_REF · AS_HEAD_REF · AS_HEAD_SHA  a PR cél-ága, forrás-ága, forrás-commitja
 #   AS_PR_ID            a PR szolgáltató-oldali azonosítója (CE-ID) — Azure-on kötelező
 #   AS_PR_FROM_FORK     true | false — forkból nyitott-e a PR (alapból a futtató
-#                       környezetéből: GitHub esemény-fájl, Azure SYSTEM_PULLREQUEST_ISFORK)
-#   AS_PROVIDER         github | azure (alapból a futtató környezetéből)
+#                       környezetéből: GitHub esemény-fájl, Azure SYSTEM_PULLREQUEST_ISFORK,
+#                       GitLab CI_MERGE_REQUEST_SOURCE_PROJECT_ID ≠ CI_MERGE_REQUEST_PROJECT_ID)
+#   AS_PROVIDER         github | gitlab | azure (alapból a telepítéskor bedrótozott
+#                       CI_PROVIDER, aztán a futtató környezete)
+#   GitLab-futtatón az AS_HEAD_REF · AS_BASE_REF · AS_PR_ID üresen a CI_MERGE_REQUEST_SOURCE_BRANCH_NAME
+#   · CI_MERGE_REQUEST_TARGET_BRANCH_NAME · CI_MERGE_REQUEST_IID értékéből jön, a futás URL-je a
+#   CI_PIPELINE_URL; minden GitLab-hívás a `glab`-on át (GITLAB_TOKEN, GITLAB_HOST)
 #   AS_SCRIPTS_DIR · AS_CONVENTIONS · AS_PYTHON   felülbírálások
 #   AS_VALIDATE_TIMEOUT a teljes validálás időkorlátja másodpercben (alap: 10800 = 3 óra).
 #                       Becslés: egy teljes kör ideje × 4 (az első kör + három javítási
 #                       kísérlet), plusz tartalék. A pipeline job-időkorlátja ennél nagyobb.
 #   AS_CI_GIT_NAME · AS_CI_GIT_EMAIL   a CI commitjainak szerzője
-#   titkok (CE14): GH_TOKEN / SYSTEM_ACCESSTOKEN · az ágens kulcsa ·
+#   titkok (CE14): GH_TOKEN / GITLAB_TOKEN / SYSTEM_ACCESSTOKEN · az ágens kulcsa ·
 #                  a `Notification secret (env var)` által megnevezett változó · SONAR_TOKEN
 #   SONAR_HOST_URL · SONAR_PROJECT_KEY · SONAR_ORGANIZATION   a `Sonar mode in CI: remote`
 #                       szerver adatai — CSAK a futás környezetéből (GitHubon `vars.*`), a
@@ -118,7 +123,9 @@
 #
 # ── LOKÁLIS MÓD (`--local`) ──────────────────────────────────────────────────
 #   Ugyanaz a kör a fejlesztő gépéről, CI nélkül, a gép MEGLÉVŐ bejelentkezéseivel:
-#   · GH_TOKEN nélkül a `gh auth token` adja (a helyi `gh` login); AS_PROVIDER alapból github
+#   · a szolgáltató: AS_PROVIDER, ennek híján a bedrótozott CI_PROVIDER, ennek híján github,
+#     ha van `gh` a gépen; GH_TOKEN nélkül a `gh auth token` adja (a helyi `gh` login),
+#     GitLabon GITLAB_TOKEN nélkül a helyi `glab` bejelentkezés (glab auth status)
 #   · claude-code ágensnél nem kell ANTHROPIC_API_KEY / CLAUDE_CODE_OAUTH_TOKEN: a
 #     `claude auth status` igazolja a helyi bejelentkezést (más ágensnél marad a kulcs)
 #   · AS_HEAD_REF / AS_BASE_REF / AS_HEAD_SHA nélkül: az aktuális ág, az origin alapága
@@ -233,8 +240,10 @@ has_section() {
 
 detect_provider() {
   if [ -n "${AS_PROVIDER:-}" ]; then printf '%s' "$AS_PROVIDER"; return 0; fi
+  if [ -n "${CI_PROVIDER:-}" ]; then printf '%s' "$CI_PROVIDER"; return 0; fi
   if [ -n "${TF_BUILD:-}" ]; then printf 'azure'; return 0; fi
   if [ -n "${GITHUB_ACTIONS:-}" ]; then printf 'github'; return 0; fi
+  if [ -n "${GITLAB_CI:-}" ]; then printf 'gitlab'; return 0; fi
   if command -v gh >/dev/null 2>&1 && [ -n "${GH_TOKEN:-${GITHUB_TOKEN:-}}" ]; then
     printf 'github'; return 0
   fi
@@ -248,7 +257,42 @@ run_url() {
   elif [ -n "${BUILD_BUILDID:-}" ] && [ -n "${SYSTEM_COLLECTIONURI:-}" ]; then
     printf '%s%s/_build/results?buildId=%s' "$SYSTEM_COLLECTIONURI" \
       "${SYSTEM_TEAMPROJECT:-}" "$BUILD_BUILDID"
+  elif [ -n "${CI_PIPELINE_URL:-}" ]; then
+    printf '%s' "$CI_PIPELINE_URL"
   fi
+}
+
+# A szolgáltató feloldása — a `main`-ben, a cél-ág (BASE) kiszámítása ELŐTT, mert a `--local`
+# cél-ága már a szolgáltató CLI-jét hívja. A `--local` alapértéke: a bedrótozott CI_PROVIDER
+# (a `detect_provider` ezt veszi), csak ennek híján a gépen lévő `gh` → github.
+resolve_provider() {
+  if [ "$LOCAL" -eq 1 ] && [ -z "${AS_PROVIDER:-}" ] && [ -z "$CI_PROVIDER" ] \
+      && command -v gh >/dev/null 2>&1; then
+    export AS_PROVIDER=github
+  fi
+  PROVIDER="$(detect_provider)" || PROVIDER=""
+}
+
+# A GitLab-futtató bemenetei (a merge request pipeline előre definiált változói), ha a pipeline
+# az AS_* értékeket nem adta át.
+gitlab_inputs() {
+  [ "$PROVIDER" = "gitlab" ] || return 0
+  [ -z "${AS_HEAD_REF:-}" ] && [ -n "${CI_MERGE_REQUEST_SOURCE_BRANCH_NAME:-}" ] \
+    && export AS_HEAD_REF="$CI_MERGE_REQUEST_SOURCE_BRANCH_NAME"
+  [ -z "${AS_BASE_REF:-}" ] && [ -n "${CI_MERGE_REQUEST_TARGET_BRANCH_NAME:-}" ] \
+    && export AS_BASE_REF="$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+  [ -z "${AS_PR_ID:-}" ] && [ -n "${CI_MERGE_REQUEST_IID:-}" ] && export AS_PR_ID="$CI_MERGE_REQUEST_IID"
+  return 0
+}
+
+# Egy MR JSON-mezője a `glab mr view <ág> -F json` kimenetéből (üres, ha nincs).
+glab_mr_field() {
+  glab mr view "$1" -F json 2>/dev/null | "$PYTHON_BIN" -c 'import json, sys
+try:
+    v = json.load(sys.stdin).get(sys.argv[1])
+except ValueError:
+    v = None
+print("" if v is None else v, end="")' "$2" 2>/dev/null || true
 }
 
 remote_head() {
@@ -358,10 +402,19 @@ $(ui_text ci_run_url 'CI-futás: {url}' url="${url}")"
 # PR is lehet, a base nélküli lekérdezés ott kétértelmű.
 resolve_pr() {
   if [ -n "${AS_PR_ID:-}" ]; then printf '%s' "$AS_PR_ID"; return 0; fi
-  [ "$PROVIDER" = "github" ] || return 1
   local pr
-  pr="$(gh pr list --head "$HEAD_REF" --base "$BASE" --state all --json number,state \
-         --jq 'sort_by(if .state=="OPEN" then 0 else 1 end) | .[0].number // empty' 2>/dev/null)" || pr=""
+  case "$PROVIDER" in
+    github)
+      pr="$(gh pr list --head "$HEAD_REF" --base "$BASE" --state all --json number,state \
+             --jq 'sort_by(if .state=="OPEN" then 0 else 1 end) | .[0].number // empty' 2>/dev/null)" || pr="" ;;
+    gitlab)
+      # minden állapot, a nyitott előre — a `gh pr list --state all` párja
+      pr="$(glab mr list --source-branch "$HEAD_REF" --target-branch "$BASE" --all -F json 2>/dev/null \
+             | "$PYTHON_BIN" -c 'import json, sys
+mrs = sorted(json.load(sys.stdin), key=lambda m: 0 if m.get("state") == "opened" else 1)
+print(mrs[0]["iid"] if mrs else "", end="")' 2>/dev/null)" || pr="" ;;
+    *) return 1 ;;
+  esac
   [ -n "$pr" ] || return 1
   printf '%s' "$pr"
 }
@@ -392,6 +445,14 @@ pr_comment() {
         warn "$(ui_text cirm_066 '  ⚠ a PR-komment kiírása nem sikerült (#{pr}) — a szövege:' pr="${pr}")"
         sed 's/^/    | /' "$body" >&2
       fi ;;
+    gitlab)
+      local mr; mr="$(resolve_pr)" || { warn "$(ui_text cirm_065 '  ⚠ a PR nem azonosítható — a komment nem ment ki')"; return 1; }
+      if glab mr note create "$mr" < "$body" >/dev/null 2>&1; then
+        log "$(ui_text cirm_203 '  ✓ MR-komment a !{pr} merge requesten' pr="${mr}")"
+      else
+        warn "$(ui_text cirm_204 '  ⚠ az MR-komment kiírása nem sikerült (!{pr}) — a szövege:' pr="${mr}")"
+        sed 's/^/    | /' "$body" >&2
+      fi ;;
     *)
       log "$(ui_text cirm_067 '  · {provider}: a PR-komment még nem készült el ezen a szolgáltatón — a szövege:' provider="${PROVIDER}")"
       sed 's/^/    | /' "$body" ;;
@@ -407,6 +468,10 @@ detect_fork() {
   case "$(printf '%s' "${SYSTEM_PULLREQUEST_ISFORK:-}" | tr '[:upper:]' '[:lower:]')" in
     true) FORK=1; return 0 ;;
   esac
+  if [ -n "${CI_MERGE_REQUEST_SOURCE_PROJECT_ID:-}" ] && [ -n "${CI_MERGE_REQUEST_PROJECT_ID:-}" ]; then
+    [ "$CI_MERGE_REQUEST_SOURCE_PROJECT_ID" != "$CI_MERGE_REQUEST_PROJECT_ID" ] && FORK=1
+    return 0
+  fi
   if [ -n "${GITHUB_EVENT_PATH:-}" ] && [ -f "${GITHUB_EVENT_PATH}" ]; then
     local f
     f="$("$PYTHON_BIN" - "$GITHUB_EVENT_PATH" <<'PY' 2>/dev/null
@@ -483,6 +548,7 @@ ce1_workspace() {
   if [ "$(git rev-parse --is-shallow-repository 2>/dev/null)" = "true" ]; then
     warn "$(ui_text cirm_072 'HIBA: a checkout SEKÉLY (shallow) — a ciklus-feloldás, a CE4 és a kihagyás döntése teljes historyt kér.')"
     warn '      GitHub: actions/checkout `fetch-depth: 0` · Azure: `fetchDepth: 0`'
+    warn '      GitLab: `variables: GIT_DEPTH: 0`'
     exit 2
   fi
   # CE-ID: AS_HEAD_REF → az aktuális ág → exit 2 (detached HEAD-en nincs push-cél).
@@ -690,8 +756,7 @@ for key in ("review_and_merge", "notification"):
   fi
 
   if [ "$LOCAL" -eq 1 ]; then
-    [ -z "${AS_PROVIDER:-}" ] && command -v gh >/dev/null 2>&1 && export AS_PROVIDER=github
-    if [ "${AS_PROVIDER:-}" = "github" ] && [ -z "${GH_TOKEN:-${GITHUB_TOKEN:-}}" ] \
+    if [ "$PROVIDER" = "github" ] && [ -z "${GH_TOKEN:-${GITHUB_TOKEN:-}}" ] \
         && command -v gh >/dev/null 2>&1; then
       local t; t="$(gh auth token 2>/dev/null)" || t=""
       if [ -n "$t" ]; then
@@ -702,7 +767,8 @@ for key in ("review_and_merge", "notification"):
       fi
     fi
   fi
-  PROVIDER="$(detect_provider)" || PROVIDER=""
+  # GitHubon a helyi tokennel a felismerés újra (a `gh` + token sor), a többi szolgáltató már kész.
+  [ -n "$PROVIDER" ] || PROVIDER="$(detect_provider)" || PROVIDER=""
   case "$PROVIDER" in
     github)
       command -v gh >/dev/null 2>&1 || { warn "$(ui_text cirm_100 '  ✗ a `gh` CLI nem található a futtatón.')"; bad=1; }
@@ -712,12 +778,26 @@ for key in ("review_and_merge", "notification"):
         export GH_TOKEN="${GH_TOKEN:-${GITHUB_TOKEN:-}}"
         log "$(ui_text cirm_102 '  ✓ GH_TOKEN beállítva')"
       fi ;;
+    gitlab)
+      command -v glab >/dev/null 2>&1 || { warn "$(ui_text cirm_205 '  ✗ a `glab` CLI nem található a futtatón.')"; bad=1; }
+      if [ -n "${GITLAB_TOKEN:-}" ]; then
+        log "$(ui_text cirm_206 '  ✓ GITLAB_TOKEN beállítva')"
+      elif [ "$LOCAL" -eq 1 ]; then
+        # A token nem kerül változóba: minden hívás a `glab`-on megy, a helyi bejelentkezéssel.
+        if command -v glab >/dev/null 2>&1 && glab auth status >/dev/null 2>&1; then
+          log "$(ui_text cirm_207 '  · lokális mód: a helyi `glab` bejelentkezéssel (glab auth status)')"
+        else
+          warn "$(ui_text cirm_208 '  ✗ lokális mód: a `glab` nincs bejelentkezve (glab auth status) — futtasd: glab auth login')"; bad=1
+        fi
+      else
+        warn "$(ui_text cirm_209 '  ✗ hiányzik a GITLAB_TOKEN — CE7 pipa · MR-komment (projekt-token: `api`, `write_repository`)')"; bad=1
+      fi ;;
     azure)
       warn "$(ui_text cirm_103 '  ⚠ Azure DevOps: UNDER DEVELOPMENT — a PR-kezelés (a pipa és a komment) itt nem készült el.')"
       require_env SYSTEM_ACCESSTOKEN 'CE6 push · CE7 PR Status' || bad=1
       require_env AS_PR_ID "$(ui_text cirm_104 'Azure-on KÖTELEZŐ: a PR Status API {{id}}-vel címez (CE-ID)')" || bad=1 ;;
     *)
-      warn "$(ui_text cirm_105 '  ✗ a szolgáltató nem deríthető ki — AS_PROVIDER=github|azure')"; bad=1 ;;
+      warn "$(ui_text cirm_105 '  ✗ a szolgáltató nem deríthető ki — AS_PROVIDER=github|gitlab|azure')"; bad=1 ;;
   esac
 
   # Az ágens kulcsa — a CLI olvassa, nekünk csak a MEGLÉTE a dolgunk.
@@ -864,6 +944,7 @@ for key in ("review_and_merge", "notification"):
   else
     warn "$(ui_text cirm_130 '  ✗ a push-próba az origin/{head_ref} ágra bukott — GitHub: `contents: write` +' head_ref="${HEAD_REF}")"
     warn '    `persist-credentials: true` · Azure: Build Service „Contribute" + `persistCredentials`'
+    warn "$(ui_text cirm_210 '    GitLab: a projekt-token `write_repository` joggal, a push-cél a tokennel (lásd a pipeline-mintát)')"
     bad=1
   fi
 
@@ -1195,14 +1276,22 @@ main() {
   SCRATCH="$(mktemp -d "${TMPDIR:-/tmp}/alespec-pr-round.XXXXXX")" || { warn "$(ui_text cirm_x17 'HIBA: nincs ideiglenes mappa')"; exit 2; }
   trap 'rm -rf "$SCRATCH"' EXIT
 
+  resolve_provider
+  gitlab_inputs
   ce1_workspace
   ce2_install
   BASE="${AS_BASE_REF:-}"
   BASE="${BASE#refs/heads/}"
-  if [ -z "$BASE" ] && [ "$LOCAL" -eq 1 ] && command -v gh >/dev/null 2>&1 && [ -n "${HEAD_REF:-}" ]; then
+  if [ -z "$BASE" ] && [ "$LOCAL" -eq 1 ] && [ -n "${HEAD_REF:-}" ]; then
     # Lokálisan nincs a pipeline által adott cél-ág: a PR-ből olvassuk (az `origin/HEAD`
     # elavult vagy a feature ágra mutathat, és téves kihagyási döntést adna).
-    BASE="$(gh pr view "$HEAD_REF" --json baseRefName --jq .baseRefName 2>/dev/null || true)"
+    case "$PROVIDER" in
+      github)
+        command -v gh >/dev/null 2>&1 \
+          && BASE="$(gh pr view "$HEAD_REF" --json baseRefName --jq .baseRefName 2>/dev/null || true)" ;;
+      gitlab)
+        command -v glab >/dev/null 2>&1 && BASE="$(glab_mr_field "$HEAD_REF" target_branch)" ;;
+    esac
   fi
   if [ -z "$BASE" ]; then
     BASE="$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null || true)"

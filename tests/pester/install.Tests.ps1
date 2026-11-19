@@ -605,7 +605,7 @@ Describe 'install.ps1' {
         try { $out = & env -u GITHUB_ACTIONS -u TF_BUILD -u GH_TOKEN -u GITHUB_TOKEN PATH=/usr/bin:/bin bash .ci/ci-status.sh --query 2>&1 | Out-String; $code = $LASTEXITCODE }
         finally { Pop-Location }
         $code | Should -Be 2
-        $out | Should -Match 'AS_PROVIDER=github\|azure'
+        $out | Should -Match 'AS_PROVIDER=github\|gitlab\|azure'
     }
 
     # @case T1-071 ci=claude-code

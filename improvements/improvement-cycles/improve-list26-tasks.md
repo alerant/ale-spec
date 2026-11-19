@@ -30,7 +30,7 @@
 - [x] P2 — 00: a szolgáltató a telepítésből, a `frissítés` ága, a kereszt-ellenőrzés (hu + en)
 - [x] P3 — izolált út: `09a` (`glab auth status`, `glab mr create … --yes`), `09b` (`detailed_merge_status`, `glab mr merge`), `lang/*/09-merge.md#glab-belepes`
 - [x] P4 — `tests/tools/glab` csonk
-- [ ] P5 — CI-scriptek GitLab-ága (a `--local` szolgáltató-szabálya is), `ui` kulcsok, T0 `gitlab-*` és `local-provider` esetek, a GitHub-összevető eset, T1-070 + pár
+- [x] P5 — CI-scriptek GitLab-ága (a `--local` szolgáltató-szabálya is), `ui` kulcsok, T0 `gitlab-*` és `local-provider` esetek, a GitHub-összevető eset, T1-070 + pár
 - [ ] P6 — GitLab pipeline-minta, dokumentáció (9. szakasz), `framework-development.md`, meta-prompt
 - [ ] E1 — GitHub-regresszió
 - [ ] E2 — a telepítő
