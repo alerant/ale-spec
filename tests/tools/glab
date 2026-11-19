@@ -1,0 +1,302 @@
+#!/usr/bin/env python3
+"""A `glab` CLI csonkja a GitLab-ágak T0-eseteihez — hálózat és token nélkül.
+
+A `tests/tools/gh` párja. Egy helyi, csupasz `origin` tárolóval dolgozik (a projekt
+`git remote get-url origin` értéke), az állapota (merge requestek, jegyzetek, commit-státuszok)
+a tároló mellett egy JSON fájlban él (`<origin>.glab-stub.json`). A kapcsolók a valódi `glab`
+1.131.0 `--help`-jéből mérve (2026-11-19); a keret ennyit hív:
+
+    glab --version | glab auth status [--hostname H] | glab repo view [<repo>] [-F json]
+    glab mr create --source-branch S --target-branch T --title X --description D --yes
+    glab mr list [-s|--source-branch S] [-t|--target-branch T] [-A|--all | -M | -c] [-F|--output json]
+    glab mr view [<iid>|<ág>] [-F|--output json]
+    glab mr merge [<iid>|<ág>] --yes [--squash | --rebase] [--auto-merge=false]
+    glab mr note [create] [<iid>|<ág>] [-m TEXT]        (-m nélkül a szöveg a standard bemenetről)
+    glab api [-X|--method M] projects/:id/statuses/<sha> -f state=… -f name=… [-f target_url=…] [-f description=…]
+    glab api projects/:id/repository/commits/<sha>/statuses
+
+A `--yes` nélküli `mr create` / `mr merge` a valódi `glab`-ban megerősítést kérne: a csonk
+ilyenkor `exit 1`-gyel áll meg (a nem-interaktív futás ezt nem engedheti meg). A commit-státusz
+`state`-je csak a GitLab értékkészletéből való lehet (`pending` · `running` · `success` ·
+`failed` · `canceled`; a GitHub `failure`-je `400 Bad Request`).
+
+Környezet: `GLAB_STUB_MERGE_STATUS` a nyitott MR `detailed_merge_status`-át írja felül (alapból
+`mergeable`) — a beolvasztás megállási ágaihoz; `GLAB_STUB_AUTH=fail` mellett az `auth status`
+`exit 1` (nincs bejelentkezés).
+
+Minden hívás a `<origin>.glab-stub.log`-ba kerül; ismeretlen alparancs → `exit 1`.
+"""
+
+import json
+import os
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+PROJECT_ID = 1001
+NAMESPACE, REPO = "alespec", "fixture"
+WEB = f"https://gitlab.example.invalid/{NAMESPACE}/{REPO}"
+STATUS_STATES = ("pending", "running", "success", "failed", "canceled")
+# a kapcsolók, amelyeknek nincs értékük (a pozicionális argumentum keresésénél)
+BOOL_FLAGS = ("--yes", "-y", "--squash", "-s", "--rebase", "-r", "--all", "-A", "--merged", "-M",
+              "--closed", "-c", "--remove-source-branch", "-d", "--show-token", "-t")
+
+
+def git(*args, cwd=None, check=True):
+    r = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
+    if check and r.returncode != 0:
+        sys.stderr.write(r.stderr)
+        sys.exit(1)
+    return r.stdout.strip()
+
+
+def origin():
+    url = git("remote", "get-url", "origin", check=False)
+    if not url:
+        sys.stderr.write("glab-stub: no origin remote\n")
+        sys.exit(1)
+    return Path(url)
+
+
+def state_file():
+    return Path(str(origin()) + ".glab-stub.json")
+
+
+def load():
+    p = state_file()
+    st = json.loads(p.read_text()) if p.is_file() else {}
+    for k, v in (("mrs", []), ("statuses", {}), ("notes", [])):
+        st.setdefault(k, v)
+    return st
+
+
+def save(st):
+    state_file().write_text(json.dumps(st, indent=1))
+
+
+def opt(args, *names, default=None):
+    for i, a in enumerate(args):
+        for name in names:
+            if a == name and i + 1 < len(args):
+                return args[i + 1]
+            if a.startswith(name + "="):
+                return a.split("=", 1)[1]
+    return default
+
+
+def flags(args, *names):
+    out = []
+    for i, a in enumerate(args):
+        if a in names and i + 1 < len(args):
+            out.append(args[i + 1])
+    return out
+
+
+def positional(args, bool_flags=BOOL_FLAGS):
+    """Az első kapcsoló nélküli argumentum (a kapcsolók értékeit kihagyva)."""
+    skip = False
+    for a in args:
+        if skip:
+            skip = False
+            continue
+        if a.startswith("-"):
+            if "=" not in a and a not in bool_flags:
+                skip = True
+            continue
+        return a
+    return None
+
+
+def json_out(args):
+    return opt(args, "-F", "--output") == "json"
+
+
+def mr_fields(mr):
+    full = dict(mr)
+    full.setdefault("web_url", f"{WEB}/-/merge_requests/{mr['iid']}")
+    full.setdefault("draft", False)
+    full["project_id"] = full["target_project_id"]
+    if full["state"] == "opened":
+        full["detailed_merge_status"] = os.environ.get("GLAB_STUB_MERGE_STATUS") or "mergeable"
+    else:
+        full["detailed_merge_status"] = "not_open"
+    return full
+
+
+def find_mr(st, ref):
+    if ref is None:
+        ref = git("rev-parse", "--abbrev-ref", "HEAD")
+    for mr in reversed(st["mrs"]):
+        if str(mr["iid"]) == str(ref).lstrip("!") or mr["source_branch"] == ref:
+            return mr
+    return None
+
+
+def cmd_mr(args):
+    sub, rest = args[0], args[1:]
+    st = load()
+    if sub == "create":
+        if "--yes" not in rest and "-y" not in rest:
+            sys.stderr.write("glab-stub: `mr create` without --yes would prompt for confirmation\n")
+            return 1
+        source = opt(rest, "--source-branch", "-s") or git("rev-parse", "--abbrev-ref", "HEAD")
+        target = opt(rest, "--target-branch", "-b")
+        if not target:
+            sys.stderr.write("glab-stub: `mr create` without --target-branch would prompt\n")
+            return 1
+        iid = len(st["mrs"]) + 1
+        st["mrs"].append({"iid": iid, "id": 5000 + iid, "state": "opened", "source_branch": source,
+                          "target_branch": target, "title": opt(rest, "--title", "-t", default=""),
+                          "description": opt(rest, "--description", "-d", default=""),
+                          "source_project_id": PROJECT_ID, "target_project_id": PROJECT_ID,
+                          "sha": git("rev-parse", source, check=False)})
+        save(st)
+        print(f"{WEB}/-/merge_requests/{iid}")
+        return 0
+    if sub == "list":
+        source, target = opt(rest, "--source-branch", "-s"), opt(rest, "--target-branch", "-t")
+        if any(a in rest for a in ("--all", "-A")):
+            states = ("opened", "merged", "closed")
+        elif any(a in rest for a in ("--merged", "-M")):
+            states = ("merged",)
+        elif any(a in rest for a in ("--closed", "-c")):
+            states = ("closed",)
+        else:
+            states = ("opened",)
+        out = [mr_fields(m) for m in st["mrs"] if m["state"] in states
+               and (not source or m["source_branch"] == source) and (not target or m["target_branch"] == target)]
+        if json_out(rest):
+            print(json.dumps(out))
+        else:
+            for m in out:
+                print(f"!{m['iid']}\t{m['title']}\t({m['target_branch']}) ← ({m['source_branch']})")
+        return 0
+    if sub == "view":
+        mr = find_mr(st, positional(rest))
+        if mr is None:
+            sys.stderr.write("glab-stub: no merge request found\n")
+            return 1
+        full = mr_fields(mr)
+        print(json.dumps(full) if json_out(rest) else f"{full['title']} !{full['iid']}\n{full['state']}")
+        return 0
+    if sub == "merge":
+        if "--yes" not in rest and "-y" not in rest:
+            sys.stderr.write("glab-stub: `mr merge` without --yes would prompt for confirmation\n")
+            return 1
+        mr = find_mr(st, positional(rest))
+        if mr is None or mr["state"] != "opened":
+            sys.stderr.write("glab-stub: no open merge request\n")
+            return 1
+        mode = "--squash" if ("--squash" in rest or "-s" in rest) else \
+            "--rebase" if ("--rebase" in rest or "-r" in rest) else "--merge"
+        work = Path(tempfile.mkdtemp(prefix="glab-stub-"))
+        git("clone", "-q", str(origin()), str(work / "w"))
+        w = work / "w"
+        env_id = ["-c", "user.name=glab-stub", "-c", "user.email=glab-stub@example.invalid"]
+        git("checkout", "-q", mr["target_branch"], cwd=w)
+        if mode == "--squash":
+            git("merge", "--squash", f"origin/{mr['source_branch']}", cwd=w)
+            git(*env_id, "commit", "-q", "-m", mr["title"], cwd=w)
+        elif mode == "--rebase":
+            git(*env_id, "rebase", "-q", mr["target_branch"], f"origin/{mr['source_branch']}", cwd=w)
+            sha = git("rev-parse", "HEAD", cwd=w)
+            git("checkout", "-q", mr["target_branch"], cwd=w)
+            git("merge", "-q", "--ff-only", sha, cwd=w)
+        else:
+            git(*env_id, "merge", "-q", "--no-ff", "-m",
+                f"Merge branch '{mr['source_branch']}' into '{mr['target_branch']}'",
+                f"origin/{mr['source_branch']}", cwd=w)
+        git("push", "-q", "origin", mr["target_branch"], cwd=w)
+        mr["state"] = "merged"
+        mr["merge_mode"] = mode
+        save(st)
+        print(f"✓ Merged !{mr['iid']}")
+        return 0
+    if sub == "note":
+        if rest[:1] == ["create"]:
+            rest = rest[1:]
+        mr = find_mr(st, positional(rest))
+        if mr is None:
+            sys.stderr.write("glab-stub: no merge request found\n")
+            return 1
+        body = opt(rest, "-m", "--message")
+        if body is None:
+            body = sys.stdin.read()
+        st["notes"].append({"mr": mr["iid"], "body": body})
+        save(st)
+        print(f"{WEB}/-/merge_requests/{mr['iid']}#note_{len(st['notes'])}")
+        return 0
+    sys.stderr.write(f"glab-stub: unsupported: mr {sub}\n")
+    return 1
+
+
+def _field_value(raw):
+    if raw.startswith("@"):
+        src = raw[1:]
+        return sys.stdin.read() if src == "-" else Path(src).read_text(encoding="utf-8")
+    return raw
+
+
+def cmd_api(args):
+    path = (positional(args, BOOL_FLAGS + ("--paginate",)) or "").replace(":id", str(PROJECT_ID))
+    st = load()
+    fields = {}
+    for raw in flags(args, "-f", "--raw-field", "-F", "--field"):
+        if "=" in raw:
+            k, v = raw.split("=", 1)
+            fields[k] = _field_value(v)
+    method = (opt(args, "-X", "--method") or ("POST" if fields else "GET")).upper()
+    parts = path.strip("/").split("/")
+    # POST projects/<id>/statuses/<sha>
+    if len(parts) == 4 and parts[0] == "projects" and parts[2] == "statuses" and method == "POST":
+        if fields.get("state") not in STATUS_STATES:
+            sys.stderr.write(f"glab: 400 Bad Request: state does not have a valid value "
+                             f"({fields.get('state')!r})\n")
+            return 1
+        entry = {"sha": parts[3], "status": fields["state"], "name": fields.get("name", "default"),
+                 "target_url": fields.get("target_url"), "description": fields.get("description")}
+        st["statuses"].setdefault(parts[3], []).insert(0, entry)
+        save(st)
+        print(json.dumps(entry))
+        return 0
+    # GET projects/<id>/repository/commits/<sha>/statuses
+    if len(parts) == 6 and parts[2:4] == ["repository", "commits"] and parts[5] == "statuses":
+        print(json.dumps(st["statuses"].get(parts[4], [])))
+        return 0
+    sys.stderr.write(f"glab-stub: unsupported: api {method} {path}\n")
+    return 1
+
+
+def main():
+    args = sys.argv[1:]
+    try:
+        log = Path(str(origin()) + ".glab-stub.log")
+        with open(log, "a") as f:
+            f.write(" ".join(args) + "\n")
+    except SystemExit:
+        pass
+    if not args or args[0] in ("--version", "version"):
+        print("glab 1.131.0-stub")
+        return 0
+    if args[0] == "auth" and args[1:2] == ["status"]:
+        if os.environ.get("GLAB_STUB_AUTH") == "fail":
+            sys.stderr.write("  ! No token found (checked config file, keyring, and environment variables).\n")
+            return 1
+        print("gitlab.example.invalid\n  ✓ Logged in to gitlab.example.invalid as alespec-test")
+        return 0
+    if args[0] == "repo" and args[1:2] == ["view"]:
+        info = {"id": PROJECT_ID, "path_with_namespace": f"{NAMESPACE}/{REPO}", "default_branch": "main",
+                "web_url": WEB}
+        print(json.dumps(info) if json_out(args) else f"{NAMESPACE}/{REPO}")
+        return 0
+    if args[0] == "mr" and len(args) > 1:
+        return cmd_mr(args[1:])
+    if args[0] == "api":
+        return cmd_api(args[1:])
+    sys.stderr.write(f"glab-stub: unsupported: {' '.join(args)}\n")
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

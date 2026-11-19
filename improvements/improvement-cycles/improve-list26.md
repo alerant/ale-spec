@@ -1,6 +1,6 @@
 # `list26` — GitLab a GitHub mellett, a szolgáltató kiválasztása a telepítéskor
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-19) — P1–P3 kész; a P4 előtt megállt: a `glab` mérése kell
+> **Állapot:** `Végrehajtás alatt` (2026-11-19) — P1–P4 kész (telepítő, 00, izolált út, `glab`-csonk)
 > **Branch:** `improve-list26`
 >
 > **A cél** (a Felhasználó, 2026-11-19): a keret a GitHub mellett GitLabon is teljes értékűen működjön; a
@@ -646,6 +646,31 @@ mérve 17,4 perc, 1,59 USD). A végrehajtás első szint-futása után a becslé
   jelöltje `1.36.0-1ubuntu0.3`, telepítve nincs, a telepítéshez `sudo` kell). A csonk és a P5 GitLab-ága a valódi
   `glab` kapcsolóiból készül (a token-lekérés, az `mr view` / `mr list` JSON-kimenete, az `api`, a `note`) — ezek
   nem találhatók ki, ezért a Felhasználótól a `glab` telepítését kérem (azt a verziót, amellyel az E7–E9 is fut).
+- 2026-11-19 — a Felhasználó telepítette a `glab`-ot: **`glab 1.131.0 (206ebab4f)`**, `~/.local/bin/glab`; folytatás.
+  **A `--help`-mérés (8.5):** `mr list` `-s/--source-branch`, `-t/--target-branch`, `-A/--all`, `-M`, `-c`,
+  `-F/--output json`; `mr view [<id|branch>] -F json`; `mr create` `-s/--source-branch`, `-b/--target-branch`,
+  `--title`, `--description`, `-y/--yes` („Skip submission confirmation prompt”); `mr merge [<id|branch>]` `-y/--yes`,
+  `-s/--squash`, `-r/--rebase`, `-d/--remove-source-branch`, `--sha`, és **`--auto-merge` alapból `true`: ha pipeline
+  fut, a `glab` beolvasztás helyett auto-merge-et állít** („Pass `--auto-merge=false` to merge immediately”); `mr note`
+  alapból `create` (`glab mr note create <id|branch> -m …`, `-m` nélkül a szöveg a standard bemenetről); `api`
+  `-X/--method`, `-f/--raw-field`, `-F/--field` (`@fájl` a fájlból olvas), a `:id` helyőrző a munkakönyvtár tárolójából,
+  `--hostname`; `auth status` `--hostname`, `-t/--show-token`, `-F json` (a kettő nem kombinálható). **A token-lekérés:**
+  `glab auth token` alparancs nincs; a `glab auth login` alapból az OS kulcstartójába ment, onnan a `glab config get
+  token --host H` nem ad vissza semmit (eldobható `GLAB_CONFIG_DIR`-rel mérve: a konfig-fájlban tárolt tokent
+  visszaadja, a `--show-token` csak szövegesen, „Token found in …: <token>” alakban írja). Ezért a `--local` mód a
+  tokent **nem olvassa ki**: a `glab auth status` sikere igazolja a helyi bejelentkezést, és — mert minden hívás a
+  `glab`-on megy (`L26-D9`) — a token változóba sem kerül (a `gh auth token` párja így a `glab auth status`). A gépen a
+  `glab` nincs bejelentkezve (gitlab.com: „No token found”), így a valódi JSON-kimenet (`detailed_merge_status`,
+  `source_project_id`) itt nem mérhető — az E7–E9 igazolja.
+- 2026-11-19 — **P4 kész** (`glab`-csonk). `tests/tools/glab` (a `gh`-csonk mintájára, a mért kapcsolókkal): `auth
+  status` (`GLAB_STUB_AUTH=fail`), `repo view`, `mr create|list|view|merge|note`, `api` (statuses POST / GET); állapot
+  `<origin>.glab-stub.json`, napló `<origin>.glab-stub.log`; `GLAB_STUB_MERGE_STATUS`; a `--yes` nélküli `mr create` /
+  `mr merge` `exit 1` (a valódi megerősítést kérne); a commit-státusz csak GitLab-értéket fogad (`failure` → `400`);
+  ismeretlen alparancs `exit 1`. Önálló próbája: `T0/scripts/glab-stub/subcommands` (minden alparancs, a hibaágak, a
+  beolvasztás a távoli `main`-re). Próbák: T0 452 pass (`…141108Z-dev`); az előző futásban (`…140911Z-dev`) a
+  `T0/scripts/run-tests/untracked-warning` egyszer bukott (a futás előtti fájlt a futás utáni sor is sorolta), újra
+  futtatva zöld — a `run-tests.py` a körben nem változott, ingadozó eset. A referencia-jegyzék nem változik (a csonk
+  nem települ).
 
 ## 8. Végrehajtási utasítás
 

@@ -7220,6 +7220,90 @@ def _co_list_open_renamed_remote(ctx):
 
 
 
+# ── a `glab`-csonk (`tests/tools/glab`) önálló próbája ────────────────────────
+
+def _glab_stub(ctx):
+    """A csonk minden alparancsa egy eldobható tárolón: a `--yes` nélküli `mr create` / `mr merge`
+    megáll, az `mr list` szűr, a `GLAB_STUB_MERGE_STATUS` felülír, a jegyzet a standard bemenetről
+    is jön, a commit-státusz csak GitLab-értéket fogad (`failure` → 400), a beolvasztás a távoli
+    cél-ágra kerül, az ismeretlen alparancs `exit 1`, és minden hívás a naplóba megy."""
+    problems = []
+    root = ctx.workdir / "gl"
+    root.mkdir(parents=True, exist_ok=True)
+    bare = ctx.workdir / "gl.git"
+    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(bare)], check=True)
+    (root / "a.txt").write_text("a\n", encoding="utf-8")
+    for args in (("init", "-q", "-b", "main"), ("add", "-A"), ("commit", "-q", "-m", "init"),
+                 ("remote", "add", "origin", str(bare)), ("push", "-q", "origin", "main"),
+                 ("switch", "-q", "-c", "feature/cycle-01-x")):
+        git(root, *args)
+    (root / "b.txt").write_text("b\n", encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "b")
+    git(root, "push", "-q", "origin", "feature/cycle-01-x")
+    head = git(root, "rev-parse", "HEAD").stdout.strip()
+    stub = str(ROOT / "tests" / "tools" / "glab")
+
+    def gl(*argv, stdin=None, **extra):
+        env = {k: v for k, v in os.environ.items() if not k.startswith("GLAB_STUB")}
+        env.update(GIT_ENV, **extra)
+        return subprocess.run([stub, *argv], cwd=root, capture_output=True, text=True, env=env, input=stdin)
+
+    def want(r, code, label, needle=None):
+        if r.returncode != code:
+            problems.append(f"{label}: rc={r.returncode} (várt {code}) — {(r.stdout + r.stderr)[-200:]}")
+        elif needle and needle not in r.stdout + r.stderr:
+            problems.append(f"{label}: a kimenetben nincs {needle!r} — {(r.stdout + r.stderr)[-200:]}")
+
+    want(gl("auth", "status"), 0, "auth status")
+    want(gl("auth", "status", GLAB_STUB_AUTH="fail"), 1, "auth status, nincs belépés", "No token found")
+    mr = ("mr", "create", "--source-branch", "feature/cycle-01-x", "--target-branch", "main",
+          "--title", "cycle-01: x", "--description", "leírás")
+    want(gl(*mr), 1, "mr create --yes nélkül", "would prompt")
+    want(gl(*mr, "--yes"), 0, "mr create", "/-/merge_requests/1")
+    r = gl("mr", "list", "--source-branch", "feature/cycle-01-x", "--target-branch", "main", "--all", "-F", "json")
+    want(r, 0, "mr list")
+    items = json.loads(r.stdout or "[]") if r.returncode == 0 else []
+    if [m.get("iid") for m in items] != [1] or items[0].get("source_project_id") != items[0].get("project_id"):
+        problems.append(f"mr list: várt egy MR (iid 1, saját projektből) — {items}")
+    r = gl("mr", "list", "--source-branch", "mas-ag", "-F", "json")
+    if r.returncode != 0 or json.loads(r.stdout or "null") != []:
+        problems.append(f"mr list szűrés: várt üres lista — {r.stdout[-200:]}")
+    r = gl("mr", "view", "feature/cycle-01-x", "-F", "json")
+    view = json.loads(r.stdout) if r.returncode == 0 else {}
+    if (view.get("state"), view.get("detailed_merge_status"), view.get("target_branch")) != ("opened", "mergeable", "main"):
+        problems.append(f"mr view: {view}")
+    r = gl("mr", "view", "1", "--output", "json", GLAB_STUB_MERGE_STATUS="not_approved")
+    if r.returncode != 0 or json.loads(r.stdout).get("detailed_merge_status") != "not_approved":
+        problems.append(f"mr view GLAB_STUB_MERGE_STATUS: {r.stdout[-200:]}")
+    want(gl("mr", "note", "create", "1", stdin="a komment szövege\n"), 0, "mr note (stdin)")
+    want(gl("mr", "note", "1", "-m", "rövid"), 0, "mr note -m")
+    want(gl("api", "--method", "POST", f"projects/:id/statuses/{head}", "-f", "state=failure",
+            "-f", "name=alespec/review-and-test-runner"), 1, "status failure", "400 Bad Request")
+    want(gl("api", "--method", "POST", f"projects/:id/statuses/{head}", "-f", "state=success",
+            "-f", "name=alespec/review-and-test-runner", "-f", "target_url=https://x/1",
+            "-f", "description=zöld"), 0, "status success")
+    r = gl("api", f"projects/:id/repository/commits/{head}/statuses")
+    sts = json.loads(r.stdout) if r.returncode == 0 else []
+    if [(s.get("name"), s.get("status")) for s in sts] != [("alespec/review-and-test-runner", "success")]:
+        problems.append(f"api statuses GET: {sts}")
+    want(gl("mr", "merge", "1", "--squash"), 1, "mr merge --yes nélkül", "would prompt")
+    want(gl("mr", "merge", "1", "--yes", "--squash", "--auto-merge=false"), 0, "mr merge", "Merged !1")
+    files = subprocess.run(["git", "ls-tree", "--name-only", "main"], cwd=bare, capture_output=True,
+                           text=True).stdout.split()
+    if "b.txt" not in files:
+        problems.append(f"mr merge: a távoli main-en nincs b.txt — {files}")
+    want(gl("mr", "merge", "1", "--yes"), 1, "mr merge másodszor", "no open merge request")
+    want(gl("issue", "list"), 1, "ismeretlen alparancs", "unsupported")
+    st = json.loads(Path(str(bare) + ".glab-stub.json").read_text())
+    if st["mrs"][0]["state"] != "merged" or [n["body"] for n in st["notes"]] != ["a komment szövege\n", "rövid"]:
+        problems.append(f"az állapot: {st['mrs']} {st['notes']}")
+    log = Path(str(bare) + ".glab-stub.log").read_text()
+    if "mr merge 1 --yes --squash --auto-merge=false" not in log or "auth status" not in log:
+        problems.append(f"a napló: {log[-300:]}")
+    return done(ctx, problems)
+
+
 CASES = [
     ("main-ahead-check/old-format-add-cycles", _mac_old_format("as-add-cycles")),
     ("main-ahead-check/old-format-merge", _mac_old_format("as-merge")),
@@ -7490,6 +7574,7 @@ CASES = [
     ("main-ahead-check/pending-proposal", _mac_pending_proposal),
     ("review-diff/framework-files", _rdf_framework_files),
     ("framework-files/platform-dirs", _ff_platform_dirs),
+    ("glab-stub/subcommands", _glab_stub),
 ]
 
 
