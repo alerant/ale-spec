@@ -165,11 +165,19 @@ python3 <platform-scripts-mappa>/ds22-gate-check.py docs-generated/ --marker cyc
    ```bash
    gh pr view feature/cycle-NN-<cycle-name> --json state,reviewDecision,mergeStateStatus
    ```
-   _(GitLab: `glab mr view`; Bitbucket: the access command of `conventions.md`.)_
+   _(GitLab: the block below; Bitbucket: the access command of `conventions.md`.)_
    - **`reviewDecision: APPROVED` + no blocking check** → on to step 4.
    - **`reviewDecision` empty** (the repo has no required approval: no branch protection, or it asks for no review) **and `mergeStateStatus` is `CLEAN`, `HAS_HOOKS` or `UNSTABLE`** → on to step 4: the provider does not demand an approval, and it declared the PR mergeable. (This is the rule of the CI entry point too. You cannot approve your own PR anyway.)
    - **`mergeStateStatus: UNKNOWN`** → the provider is still computing after the push: ask again every few seconds, for at most a minute, and only then evaluate.
    - **anything else** (an open change request, `REVIEW_REQUIRED`, `BLOCKED`, `DIRTY`, `BEHIND`, a pending required check, a draft PR) → **STOP**: every machine gate is green, the PR is waiting for approval. Without this `RD8` would not be relocated but would **disappear**.
+
+   **GitLab** (with a self-managed GitLab, on the host given by `GITLAB_HOST`) — the state of the merge request:
+   ```bash
+   glab mr view feature/cycle-NN-<cycle-name> -F json   # state, draft, detailed_merge_status
+   ```
+   - **`state: opened` + `detailed_merge_status: mergeable`** → on to step 4: the provider has stated that the approval and the required pipeline are met.
+   - **`detailed_merge_status` `checking`, `unchecked`, `preparing` or `approvals_syncing`** → the provider is still computing: ask again every few seconds, for at most a minute, and only then evaluate.
+   - **anything else** (`not_approved`, `requested_changes`, `ci_must_pass`, `ci_still_running`, `conflict`, `need_rebase`, `draft_status`, `discussions_not_resolved`, `blocked_status`, `not_open` …) → **STOP**: every machine gate is green, the merge request waits for approval (or a fix) — silence does not let it through.
 
 ---
 
@@ -181,7 +189,13 @@ According to the **<field:f_provider>** and **<field:f_merge_type>** fields of `
 gh pr merge feature/cycle-NN-<cycle-name> <--squash | --merge | --rebase> --delete-branch=false
 ```
 
-_(GitLab: `glab mr merge`; Bitbucket: the access command of `conventions.md`. The merge type comes from the <field:f_merge_type> field there too.)_
+**On GitLab** the switch comes from the same field: `squash` → `--squash`, `merge commit` → no switch, `rebase` → `--rebase`; you do not ask for the source branch to be deleted (the branch policy decides — the pair of `--delete-branch=false` above):
+
+```bash
+glab mr merge feature/cycle-NN-<cycle-name> --yes [--squash | --rebase]
+```
+
+_(Bitbucket: the access command of `conventions.md`. The merge type comes from the <field:f_merge_type> field there too.)_
 
 > **Deleting the cycle branch is not the job of this step** — the branch policy of the provider decides about it. After the merge the cycle closes; what comes after it (dev deploy, dev test, release) belongs to the CI/CD of the project, outside the framework.
 >

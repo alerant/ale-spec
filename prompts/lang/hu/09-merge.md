@@ -62,6 +62,16 @@ _Hibajavító ciklusnál, ha a `bugfix-01/bug-report.md` `Felfüggesztett ciklus
 > /as-create-pr input: @specs/cycle-NN-<cycle-name>
 > ```"
 
+<!-- ANCHOR:glab-belepes -->
+> *"A merge request megnyitásához be kell lépned a `glab` CLI-vel — most nem vagy belépve (a `glab auth status` hibát adott). Nyiss egy **új terminált**, és futtasd (saját üzemeltetésű GitLabnál a `--hostname <host>` kapcsolóval):*
+> ```
+> glab auth login
+> ```
+> *Ha beléptél, futtasd újra:*
+> ```
+> /as-create-pr input: @specs/cycle-NN-<cycle-name>
+> ```"
+
 <!-- ANCHOR:deploy-megerosites -->
 > *"A ciklus a `<X.Y.Z>` verzióval (`<commit>`) készen áll a teszt-környezetre. **Mit:** a `feature/cycle-NN-<cycle-name>` ág csúcsa, `<csomag / image>:<X.Y.Z>`. **Hova:** `<cél-környezet>`. **Parancs:** `<a build és deploy parancs szó szerint>`. **Ha a dev-teszt bukik:** a diagnosztika után a javító hurok indul, emberi beavatkozás nélkül — a javított kódot a hurok körei a léptetett verzióval **újra telepítik** és dev-tesztelik, külön kérdés nélkül (ez a jóváhagyás a hurok köreire is szól); a `<visszaállító parancs>` csak a hurok megállásakor fut, a léptetés ilyenkor visszaáll, a `main` érintetlen marad. Telepíthetem?"*
 >

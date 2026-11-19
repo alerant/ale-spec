@@ -165,11 +165,19 @@ python3 <platform-scripts-mappa>/ds22-gate-check.py docs-generated/ --marker cyc
    ```bash
    gh pr view feature/cycle-NN-<cycle-name> --json state,reviewDecision,mergeStateStatus
    ```
-   _(GitLab: `glab mr view`; Bitbucket: a `conventions.md` access-parancsa.)_
+   _(GitLab: a lenti blokk; Bitbucket: a `conventions.md` access-parancsa.)_
    - **`reviewDecision: APPROVED` + nincs blokkoló check** → tovább a 4. lépésre.
    - **`reviewDecision` üres** (a repóban nincs kötelező jóváhagyás: nincs ágvédelem, vagy az nem kér review-t) **és `mergeStateStatus` `CLEAN`, `HAS_HOOKS` vagy `UNSTABLE`** → tovább a 4. lépésre: a szolgáltató nem követel jóváhagyást, a beolvaszthatóságot ő mondta ki. (Ez a CI-belépő szabálya is. A saját PR-t egyébként sem lehet jóváhagyni.)
    - **`mergeStateStatus: UNKNOWN`** → a szolgáltató a push után még számol: kérdezd újra néhány másodpercenként, legfeljebb egy percig, és csak utána értékeld.
    - **bármi más** (nyitott change request, `REVIEW_REQUIRED`, `BLOCKED`, `DIRTY`, `BEHIND`, függő kötelező check, draft PR) → **STOP**: minden gépi kapu zöld, a PR jóváhagyásra vár. Enélkül az `RD8` nem áthelyeződne, hanem **eltűnne**.
+
+   **GitLab** (saját üzemeltetésű GitLabnál a `GITLAB_HOST` szerinti hoszton) — a merge request állapota:
+   ```bash
+   glab mr view feature/cycle-NN-<cycle-name> -F json   # state, draft, detailed_merge_status
+   ```
+   - **`state: opened` + `detailed_merge_status: mergeable`** → tovább a 4. lépésre: a szolgáltató kimondta, hogy a jóváhagyás és a kötelező pipeline teljesül.
+   - **`detailed_merge_status` `checking`, `unchecked`, `preparing` vagy `approvals_syncing`** → a szolgáltató még számol: kérdezd újra néhány másodpercenként, legfeljebb egy percig, és csak utána értékeld.
+   - **bármi más** (`not_approved`, `requested_changes`, `ci_must_pass`, `ci_still_running`, `conflict`, `need_rebase`, `draft_status`, `discussions_not_resolved`, `blocked_status`, `not_open` …) → **STOP**: minden gépi kapu zöld, a merge request jóváhagyásra (vagy javításra) vár — a hallgatás nem enged tovább.
 
 ---
 
@@ -181,7 +189,13 @@ A `conventions.md` `## <sec:cv_merge_strategy>` **<field:f_provider>** és **<fi
 gh pr merge feature/cycle-NN-<cycle-name> <--squash | --merge | --rebase> --delete-branch=false
 ```
 
-_(GitLab: `glab mr merge`; Bitbucket: a `conventions.md` access-parancsa. A merge típusa ott is a <field:f_merge_type> mezőből jön.)_
+**GitLabon** a kapcsoló ugyanebből a mezőből: `squash` → `--squash`, `merge commit` → kapcsoló nélkül, `rebase` → `--rebase`; a forrás-ág törlését nem kéred (a branch policy dönt — a fenti `--delete-branch=false` párja):
+
+```bash
+glab mr merge feature/cycle-NN-<cycle-name> --yes [--squash | --rebase]
+```
+
+_(Bitbucket: a `conventions.md` access-parancsa. A merge típusa ott is a <field:f_merge_type> mezőből jön.)_
 
 > **A ciklus ágának törlése nem ennek a lépésnek a dolga** — a szolgáltató branch policy-je dönt róla. A merge után a ciklus lezárul; ami utána jön (dev deploy, dev-teszt, kiadás), az a projekt CI/CD-jéé, a kereten kívül.
 >

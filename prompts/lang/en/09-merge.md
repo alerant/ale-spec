@@ -62,6 +62,16 @@ _For a bugfix cycle, if the `Suspended cycle` field of `bugfix-01/bug-report.md`
 > /as-create-pr input: @specs/cycle-NN-<cycle-name>
 > ```"
 
+<!-- ANCHOR:glab-belepes -->
+> *"To open the merge request you have to be logged in with the `glab` CLI — you are not logged in now (`glab auth status` gave an error). Open a **new terminal**, and run (with a self-managed GitLab, with the `--hostname <host>` switch):*
+> ```
+> glab auth login
+> ```
+> *Once you are logged in, run again:*
+> ```
+> /as-create-pr input: @specs/cycle-NN-<cycle-name>
+> ```"
+
 <!-- ANCHOR:deploy-megerosites -->
 > *"The cycle is ready for the test environment as version `<X.Y.Z>` (`<commit>`). **What:** the tip of the `feature/cycle-NN-<cycle-name>` branch, `<package / image>:<X.Y.Z>`. **Where:** `<target environment>`. **Command:** `<the build and deploy command, verbatim>`. **If the dev test fails:** after the diagnostics the fix loop starts, without human intervention — the rounds of the loop **deploy the fixed code again** with the bumped version and run the dev test, without a separate question (this approval covers the rounds of the loop too); `<rollback command>` runs only when the loop stops, then the version bump is reverted, and `main` stays untouched. May I deploy?"*
 >

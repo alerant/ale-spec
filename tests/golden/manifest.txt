@@ -101,8 +101,8 @@ antigravity-legacy/en-en/isolated	.agents/skills/as-06-implement/SKILL.md	3bc36a
 antigravity-legacy/en-en/isolated	.agents/skills/as-07-validate/SKILL.md	f86adf3d742d521e5fa9beed3199ad5741ca7d8333ffb48f801d7ff363a60591
 antigravity-legacy/en-en/isolated	.agents/skills/as-08-doc-sync/SKILL.md	58e6fef0b5b028f2e2549f5426875371fac617164b8abc700653af382cc9aa0b
 antigravity-legacy/en-en/isolated	.agents/skills/as-09-merge-deploy-test/SKILL.md	c2bb32e98b31bf892f3626b4952a2213ce88f38a33f4e019a738120a54c6686a
-antigravity-legacy/en-en/isolated	.agents/skills/as-09a-create-pr/SKILL.md	3aa4599ab151b79fea7674b7140e5bc13df8ba19b7baf8d29408dc074831672e
-antigravity-legacy/en-en/isolated	.agents/skills/as-09b-merge/SKILL.md	0ab5c94a9348a5163500ca2e56e28a2eb974dcb36cb9163caade0e743c7237d6
+antigravity-legacy/en-en/isolated	.agents/skills/as-09a-create-pr/SKILL.md	fd6e9122716edb2780c0d568d0d3871060d3caec76185fcfa714b4a41dea09d7
+antigravity-legacy/en-en/isolated	.agents/skills/as-09b-merge/SKILL.md	5313e749ec2fc753285dba476abbd4508640094eba6009fca3f01cd24b1fb9da
 antigravity-legacy/en-en/isolated	.agents/skills/as-add-cycle-before-current/SKILL.md	d804f1a52f77d1507c04bce83cb9e667fa04a05795c084f3233a25ded731c785
 antigravity-legacy/en-en/isolated	.agents/skills/as-brainstorm/SKILL.md	f50da88293b71354a842f076216ddab56b10378dd7bb2d3f78d3c5429dc5f475
 antigravity-legacy/en-en/isolated	.agents/skills/as-cycle-status/SKILL.md	b20be27aad0d6f38b587c92fd49cb9b4f3af44a2865f0ab39c14ec3f742f13bf
@@ -126,7 +126,7 @@ antigravity-legacy/en-en/isolated	.alespec-docs/concepts.md	17a7597c0ab966510d25
 antigravity-legacy/en-en/isolated	.alespec-docs/conventions.md	054b0ce53128dcf7c7f2738a490b117953daa25db895b045377cf60f88dc44ef
 antigravity-legacy/en-en/isolated	.alespec-docs/cycle-artifacts.md	57965dd6f233f11c2e2854f1ae9802e7b63aa53307e16e4012e8f30fa253b1c5
 antigravity-legacy/en-en/isolated	.alespec-docs/existing-project.md	3b2b0deccf4ff2569fdc187cd41837913458813ef66f50fe1c52f990f8a8bf6b
-antigravity-legacy/en-en/isolated	.alespec-docs/full-flow.md	4b14887643a1e10ac94b8f453feb64d32f454beadd7e8284ab962fa5399e107e
+antigravity-legacy/en-en/isolated	.alespec-docs/full-flow.md	7bd00b5e87dd2fb2b025d5faa6009c3df4fe04cedd6eb0ecf2b739696bcc1b80
 antigravity-legacy/en-en/isolated	.alespec-docs/installation.md	da240cf8557a374b4896f8713c2fd5f2b3ad118a8097f395aa3530f1a7830cbe
 antigravity-legacy/en-en/isolated	.alespec-docs/lightweight-flow.md	39ba1648136a5401f249c11233a824fc419a19ff518a5e5eb458bacd6df2fef4
 antigravity-legacy/en-en/isolated	.alespec-docs/living-docs.md	1d7547db1ba81a9950cd281c52b0a513b72d51378438d9a784f8b04ce052b739
@@ -137,7 +137,7 @@ antigravity-legacy/en-en/isolated	.alespec-docs/quality-gates.md	e407d3e2c7fcaf1
 antigravity-legacy/en-en/isolated	.alespec-docs/quick-start.md	bc9ce2b454590f8108ca9a16a6c2d2d6c5d78a2983f3aec68c7f4938e602980c
 antigravity-legacy/en-en/isolated	.alespec-docs/routes.md	9bb1cee4e0babd90bdf92d947c03a858d4860a9f713d48dc1492bfa05dcbc762
 antigravity-legacy/en-en/isolated	.alespec-docs/self-healing-loops.md	345e2758f3f5772c5ac3f8e793eb62f8693526d275d3ff8241c936de10195ca9
-antigravity-legacy/en-en/isolated	.alespec-docs/skills-and-agents.md	de16771bb531f577c620b1edd7011eb773d9890d1643a5408a4026d7aaca548a
+antigravity-legacy/en-en/isolated	.alespec-docs/skills-and-agents.md	feb847591b46c4307ba677ed82f774c6bbb7b9ba69fae3f78ddfac7c4b8a4611
 antigravity-legacy/en-en/isolated	.alespec-docs/troubleshooting.md	e8fba26a429d97ba0f8b238a3c8e8e053dde4290e03887a91231854a04c690c8
 antigravity-legacy/en-en/isolated	.alespec-docs/upgrade.md	151335643c2979d8a57467f48777f60cbae8e89066a048464f4a21f5d576502f
 antigravity-legacy/en-en/isolated	.alespec-env/README.md	732d167fbc3a67ec35d91e0fdfe05caed1837fc2baa3294790dff2d4e00b83a2
@@ -247,8 +247,8 @@ antigravity-legacy/en-hu/isolated	.agents/skills/as-06-implement/SKILL.md	3456d8
 antigravity-legacy/en-hu/isolated	.agents/skills/as-07-validate/SKILL.md	c13aba3de438f5ff8b6decb1d81f0293f1582cdfada6a58fd4621811e5187cd6
 antigravity-legacy/en-hu/isolated	.agents/skills/as-08-doc-sync/SKILL.md	6b7e892862e6ad648c82f1c77d8fddeedf1c1e35bb55aa97782de814ddf6418d
 antigravity-legacy/en-hu/isolated	.agents/skills/as-09-merge-deploy-test/SKILL.md	cf869f2dea449578790b3ec0be908de5c7bf775598076525e5cb7bc22ebc9ea3
-antigravity-legacy/en-hu/isolated	.agents/skills/as-09a-create-pr/SKILL.md	6c10d44cd7615795448bb35bc504de1cf65e1faa79a8380eef20472426913eb9
-antigravity-legacy/en-hu/isolated	.agents/skills/as-09b-merge/SKILL.md	ccdbc47cf34bbc4edccdd77673bfcdc37d2f57a7d89404165ad471d4219caa80
+antigravity-legacy/en-hu/isolated	.agents/skills/as-09a-create-pr/SKILL.md	033230d08760c3c27b93c7157933962aab7e2cca02c9d5a48ba126ff05ada391
+antigravity-legacy/en-hu/isolated	.agents/skills/as-09b-merge/SKILL.md	f57c07b109262694417cac261a526c0c866c1798beba67ce32083ea941cbb340
 antigravity-legacy/en-hu/isolated	.agents/skills/as-add-cycle-before-current/SKILL.md	1ddc1656a479553b4bea9effbb52565139c00e744bbba4f2523c572ea2634369
 antigravity-legacy/en-hu/isolated	.agents/skills/as-brainstorm/SKILL.md	01d5fd52554ca90a182f5d3f1c4c8511654f544d67826b27531e2d4f7fa08268
 antigravity-legacy/en-hu/isolated	.agents/skills/as-cycle-status/SKILL.md	71d3e240b0a207cfedcd02caebfcb06abef2aa67e0d50ef704561f5b70e0ea7e
@@ -272,7 +272,7 @@ antigravity-legacy/en-hu/isolated	.alespec-docs/concepts.md	891e23699bb20dbff966
 antigravity-legacy/en-hu/isolated	.alespec-docs/conventions.md	2e760228fcc8511b1c723c7b665ee21d830f58f0f361ab71863ce6f5b439219b
 antigravity-legacy/en-hu/isolated	.alespec-docs/cycle-artifacts.md	847b817ae550bc93b95ee4f46cfeb0c761142ccb4edb3c821ad24b74c6a3d043
 antigravity-legacy/en-hu/isolated	.alespec-docs/existing-project.md	4180f137976cd423d9e75f5a911062ada90853741d6e07eb141aa307de712a6f
-antigravity-legacy/en-hu/isolated	.alespec-docs/full-flow.md	8232efbaaba2b2be13554fcda8f49d3b845b8f1c86515ea5fa7d8ac58e23009b
+antigravity-legacy/en-hu/isolated	.alespec-docs/full-flow.md	9c3f3544f19f07f26f0e04ddb80999d3f8889b7baf028ce47e87ed11e6abb659
 antigravity-legacy/en-hu/isolated	.alespec-docs/installation.md	afefa97bb245c12ea9fc921b1ec76b9a377d6f275f3cf2b918b09fd54e6e4837
 antigravity-legacy/en-hu/isolated	.alespec-docs/lightweight-flow.md	ddf0b5988e320de19e4f37faf6b6959aaeb45e5ff73d758d8254816bfbf46cbe
 antigravity-legacy/en-hu/isolated	.alespec-docs/living-docs.md	7bc596b4839d61f098dc4dbbe4ba0af7fefe3c82416c33572c8fb3415e97b4f3
@@ -283,7 +283,7 @@ antigravity-legacy/en-hu/isolated	.alespec-docs/quality-gates.md	abb26a64b81d086
 antigravity-legacy/en-hu/isolated	.alespec-docs/quick-start.md	9aa4d04a0c4922dd5cc4ede38288b239ca4eac9fc64a04d0cef959b7985b00b7
 antigravity-legacy/en-hu/isolated	.alespec-docs/routes.md	91b91f15181dbcfc63e065d6393bf5a70d962652707addca94ac12987834c2d4
 antigravity-legacy/en-hu/isolated	.alespec-docs/self-healing-loops.md	18c290cb86d60a94a56b7ade4e3736bb1f9d38c05b670be526cc2147d824e45c
-antigravity-legacy/en-hu/isolated	.alespec-docs/skills-and-agents.md	9da9b5f41cea42fcb8b0bb74a3e9635680c0a3bc125c4f6ee9b00a84df219274
+antigravity-legacy/en-hu/isolated	.alespec-docs/skills-and-agents.md	7df19ebb5ae8d30d6a4ffd8865c8ef73bdccb49d785c80afaf3c23dfb6b97c67
 antigravity-legacy/en-hu/isolated	.alespec-docs/troubleshooting.md	7ad7c0a0a11229e1f494f2548c73b22aa5a08bd2c33dfbef320480b7381ddd26
 antigravity-legacy/en-hu/isolated	.alespec-docs/upgrade.md	a3d708b13fca3bdade03d7a0d5630bab4c2802c4a8e1b588b9dd013644ef19a8
 antigravity-legacy/en-hu/isolated	.alespec-env/README.md	4aebac8b246926ef0de2cb83ac424e909a466991e2d4ccc04c2ab119662c29f3
@@ -393,8 +393,8 @@ antigravity-legacy/hu-en/isolated	.agents/skills/as-06-implement/SKILL.md	14d146
 antigravity-legacy/hu-en/isolated	.agents/skills/as-07-validate/SKILL.md	ae9eac149da1ea9aa795d340dc548f56a5e865d9deec1f9bdeb0cdc0dde37294
 antigravity-legacy/hu-en/isolated	.agents/skills/as-08-doc-sync/SKILL.md	13a98bf57ac54e9b51da7446502c3b47ac1e6f390a999cbaea13d6ad30ce669f
 antigravity-legacy/hu-en/isolated	.agents/skills/as-09-merge-deploy-test/SKILL.md	95282aa303e87cffe1609703ccbb14f0bca3d51c949f43a5d9e0ce0c02217dd7
-antigravity-legacy/hu-en/isolated	.agents/skills/as-09a-create-pr/SKILL.md	a111b73df27294ec037d9596393a2287eed7b16c6c26198a76278e3a03c66640
-antigravity-legacy/hu-en/isolated	.agents/skills/as-09b-merge/SKILL.md	8d2442f5bd98d51d65e69d646d4bc9d88ba48a0a3cbba09ce5e041a948c09139
+antigravity-legacy/hu-en/isolated	.agents/skills/as-09a-create-pr/SKILL.md	d0021a3b9dbacccc040ab9381c23eb02253df4ed7fe7282f33bd512c05b84346
+antigravity-legacy/hu-en/isolated	.agents/skills/as-09b-merge/SKILL.md	6047e99c91854daea8b29ca292a90cf9f4bfd612b336cacd3f03ece7df2c6f58
 antigravity-legacy/hu-en/isolated	.agents/skills/as-add-cycle-before-current/SKILL.md	9b2503f06189ae5093d92f5a23bffcba4b3fb3f9db3593e0e0796cda3179b56d
 antigravity-legacy/hu-en/isolated	.agents/skills/as-brainstorm/SKILL.md	3f4221e38f376581f877fa6390e23d935e9ea6fea97344ba7a61ca3cee6af9f5
 antigravity-legacy/hu-en/isolated	.agents/skills/as-cycle-status/SKILL.md	ecfd11644c117674ebb2d80bdfe3b79dd8e2c3ba10621886767dab2d7e7a0805
@@ -418,7 +418,7 @@ antigravity-legacy/hu-en/isolated	.alespec-docs/concepts.md	17a7597c0ab966510d25
 antigravity-legacy/hu-en/isolated	.alespec-docs/conventions.md	054b0ce53128dcf7c7f2738a490b117953daa25db895b045377cf60f88dc44ef
 antigravity-legacy/hu-en/isolated	.alespec-docs/cycle-artifacts.md	57965dd6f233f11c2e2854f1ae9802e7b63aa53307e16e4012e8f30fa253b1c5
 antigravity-legacy/hu-en/isolated	.alespec-docs/existing-project.md	3b2b0deccf4ff2569fdc187cd41837913458813ef66f50fe1c52f990f8a8bf6b
-antigravity-legacy/hu-en/isolated	.alespec-docs/full-flow.md	4b14887643a1e10ac94b8f453feb64d32f454beadd7e8284ab962fa5399e107e
+antigravity-legacy/hu-en/isolated	.alespec-docs/full-flow.md	7bd00b5e87dd2fb2b025d5faa6009c3df4fe04cedd6eb0ecf2b739696bcc1b80
 antigravity-legacy/hu-en/isolated	.alespec-docs/installation.md	da240cf8557a374b4896f8713c2fd5f2b3ad118a8097f395aa3530f1a7830cbe
 antigravity-legacy/hu-en/isolated	.alespec-docs/lightweight-flow.md	39ba1648136a5401f249c11233a824fc419a19ff518a5e5eb458bacd6df2fef4
 antigravity-legacy/hu-en/isolated	.alespec-docs/living-docs.md	1d7547db1ba81a9950cd281c52b0a513b72d51378438d9a784f8b04ce052b739
@@ -429,7 +429,7 @@ antigravity-legacy/hu-en/isolated	.alespec-docs/quality-gates.md	e407d3e2c7fcaf1
 antigravity-legacy/hu-en/isolated	.alespec-docs/quick-start.md	bc9ce2b454590f8108ca9a16a6c2d2d6c5d78a2983f3aec68c7f4938e602980c
 antigravity-legacy/hu-en/isolated	.alespec-docs/routes.md	9bb1cee4e0babd90bdf92d947c03a858d4860a9f713d48dc1492bfa05dcbc762
 antigravity-legacy/hu-en/isolated	.alespec-docs/self-healing-loops.md	345e2758f3f5772c5ac3f8e793eb62f8693526d275d3ff8241c936de10195ca9
-antigravity-legacy/hu-en/isolated	.alespec-docs/skills-and-agents.md	de16771bb531f577c620b1edd7011eb773d9890d1643a5408a4026d7aaca548a
+antigravity-legacy/hu-en/isolated	.alespec-docs/skills-and-agents.md	feb847591b46c4307ba677ed82f774c6bbb7b9ba69fae3f78ddfac7c4b8a4611
 antigravity-legacy/hu-en/isolated	.alespec-docs/troubleshooting.md	e8fba26a429d97ba0f8b238a3c8e8e053dde4290e03887a91231854a04c690c8
 antigravity-legacy/hu-en/isolated	.alespec-docs/upgrade.md	151335643c2979d8a57467f48777f60cbae8e89066a048464f4a21f5d576502f
 antigravity-legacy/hu-en/isolated	.alespec-env/README.md	732d167fbc3a67ec35d91e0fdfe05caed1837fc2baa3294790dff2d4e00b83a2
@@ -539,8 +539,8 @@ antigravity-legacy/hu-hu/isolated	.agents/skills/as-06-implement/SKILL.md	da0791
 antigravity-legacy/hu-hu/isolated	.agents/skills/as-07-validate/SKILL.md	43b6fb76555879c932a2449113cc6a5d701f75aa02d30cdab99c0fd875bc0bac
 antigravity-legacy/hu-hu/isolated	.agents/skills/as-08-doc-sync/SKILL.md	c9a25a988b75aaa8d708534aebde9e7512a7eada4e792798a493a69d26d35985
 antigravity-legacy/hu-hu/isolated	.agents/skills/as-09-merge-deploy-test/SKILL.md	97874572a69c7b01ca4c23b5bce8eaaaa313bfa4c662102a5c700187d8852cb1
-antigravity-legacy/hu-hu/isolated	.agents/skills/as-09a-create-pr/SKILL.md	f507f72571d90168bb9173c873f582a3aa11374cf81bf3e89ddb9fc14f5a3e74
-antigravity-legacy/hu-hu/isolated	.agents/skills/as-09b-merge/SKILL.md	9bb7f97f698457067ae872d83093e95884e42d4cac4b479a64d8f93ea16f3b04
+antigravity-legacy/hu-hu/isolated	.agents/skills/as-09a-create-pr/SKILL.md	f2694553085f8767c798a418436a41a9775184da774a7ec550e45b05514d06b8
+antigravity-legacy/hu-hu/isolated	.agents/skills/as-09b-merge/SKILL.md	c694d3301493e61554aee23c1cbf3153a3605a412fee27808eaeea2f7c4062ca
 antigravity-legacy/hu-hu/isolated	.agents/skills/as-add-cycle-before-current/SKILL.md	ef99ca2e32bcb5b502e079dba4165f9874e56d8a0fc9e49f5aef3034ffa92336
 antigravity-legacy/hu-hu/isolated	.agents/skills/as-brainstorm/SKILL.md	df76fec65110d2d9f6217e134fdd6ece4a5e7f80188261b32ff093f7575a5b1c
 antigravity-legacy/hu-hu/isolated	.agents/skills/as-cycle-status/SKILL.md	beca3f9c3a6b900cfa3ff3ddc2ee32a608e0bd21eb8cb61c5f3be434c48b5a27
@@ -564,7 +564,7 @@ antigravity-legacy/hu-hu/isolated	.alespec-docs/concepts.md	891e23699bb20dbff966
 antigravity-legacy/hu-hu/isolated	.alespec-docs/conventions.md	2e760228fcc8511b1c723c7b665ee21d830f58f0f361ab71863ce6f5b439219b
 antigravity-legacy/hu-hu/isolated	.alespec-docs/cycle-artifacts.md	847b817ae550bc93b95ee4f46cfeb0c761142ccb4edb3c821ad24b74c6a3d043
 antigravity-legacy/hu-hu/isolated	.alespec-docs/existing-project.md	4180f137976cd423d9e75f5a911062ada90853741d6e07eb141aa307de712a6f
-antigravity-legacy/hu-hu/isolated	.alespec-docs/full-flow.md	8232efbaaba2b2be13554fcda8f49d3b845b8f1c86515ea5fa7d8ac58e23009b
+antigravity-legacy/hu-hu/isolated	.alespec-docs/full-flow.md	9c3f3544f19f07f26f0e04ddb80999d3f8889b7baf028ce47e87ed11e6abb659
 antigravity-legacy/hu-hu/isolated	.alespec-docs/installation.md	afefa97bb245c12ea9fc921b1ec76b9a377d6f275f3cf2b918b09fd54e6e4837
 antigravity-legacy/hu-hu/isolated	.alespec-docs/lightweight-flow.md	ddf0b5988e320de19e4f37faf6b6959aaeb45e5ff73d758d8254816bfbf46cbe
 antigravity-legacy/hu-hu/isolated	.alespec-docs/living-docs.md	7bc596b4839d61f098dc4dbbe4ba0af7fefe3c82416c33572c8fb3415e97b4f3
@@ -575,7 +575,7 @@ antigravity-legacy/hu-hu/isolated	.alespec-docs/quality-gates.md	abb26a64b81d086
 antigravity-legacy/hu-hu/isolated	.alespec-docs/quick-start.md	9aa4d04a0c4922dd5cc4ede38288b239ca4eac9fc64a04d0cef959b7985b00b7
 antigravity-legacy/hu-hu/isolated	.alespec-docs/routes.md	91b91f15181dbcfc63e065d6393bf5a70d962652707addca94ac12987834c2d4
 antigravity-legacy/hu-hu/isolated	.alespec-docs/self-healing-loops.md	18c290cb86d60a94a56b7ade4e3736bb1f9d38c05b670be526cc2147d824e45c
-antigravity-legacy/hu-hu/isolated	.alespec-docs/skills-and-agents.md	9da9b5f41cea42fcb8b0bb74a3e9635680c0a3bc125c4f6ee9b00a84df219274
+antigravity-legacy/hu-hu/isolated	.alespec-docs/skills-and-agents.md	7df19ebb5ae8d30d6a4ffd8865c8ef73bdccb49d785c80afaf3c23dfb6b97c67
 antigravity-legacy/hu-hu/isolated	.alespec-docs/troubleshooting.md	7ad7c0a0a11229e1f494f2548c73b22aa5a08bd2c33dfbef320480b7381ddd26
 antigravity-legacy/hu-hu/isolated	.alespec-docs/upgrade.md	a3d708b13fca3bdade03d7a0d5630bab4c2802c4a8e1b588b9dd013644ef19a8
 antigravity-legacy/hu-hu/isolated	.alespec-env/README.md	4aebac8b246926ef0de2cb83ac424e909a466991e2d4ccc04c2ab119662c29f3
@@ -685,8 +685,8 @@ antigravity/en-en/isolated	.agents/skills/as-06-implement/SKILL.md	3bc36ac6ea875
 antigravity/en-en/isolated	.agents/skills/as-07-validate/SKILL.md	f86adf3d742d521e5fa9beed3199ad5741ca7d8333ffb48f801d7ff363a60591
 antigravity/en-en/isolated	.agents/skills/as-08-doc-sync/SKILL.md	58e6fef0b5b028f2e2549f5426875371fac617164b8abc700653af382cc9aa0b
 antigravity/en-en/isolated	.agents/skills/as-09-merge-deploy-test/SKILL.md	c2bb32e98b31bf892f3626b4952a2213ce88f38a33f4e019a738120a54c6686a
-antigravity/en-en/isolated	.agents/skills/as-09a-create-pr/SKILL.md	3aa4599ab151b79fea7674b7140e5bc13df8ba19b7baf8d29408dc074831672e
-antigravity/en-en/isolated	.agents/skills/as-09b-merge/SKILL.md	0ab5c94a9348a5163500ca2e56e28a2eb974dcb36cb9163caade0e743c7237d6
+antigravity/en-en/isolated	.agents/skills/as-09a-create-pr/SKILL.md	fd6e9122716edb2780c0d568d0d3871060d3caec76185fcfa714b4a41dea09d7
+antigravity/en-en/isolated	.agents/skills/as-09b-merge/SKILL.md	5313e749ec2fc753285dba476abbd4508640094eba6009fca3f01cd24b1fb9da
 antigravity/en-en/isolated	.agents/skills/as-add-cycle-before-current/SKILL.md	d804f1a52f77d1507c04bce83cb9e667fa04a05795c084f3233a25ded731c785
 antigravity/en-en/isolated	.agents/skills/as-brainstorm/SKILL.md	f50da88293b71354a842f076216ddab56b10378dd7bb2d3f78d3c5429dc5f475
 antigravity/en-en/isolated	.agents/skills/as-cycle-status/SKILL.md	b20be27aad0d6f38b587c92fd49cb9b4f3af44a2865f0ab39c14ec3f742f13bf
@@ -710,7 +710,7 @@ antigravity/en-en/isolated	.alespec-docs/concepts.md	17a7597c0ab966510d25f05d3ef
 antigravity/en-en/isolated	.alespec-docs/conventions.md	054b0ce53128dcf7c7f2738a490b117953daa25db895b045377cf60f88dc44ef
 antigravity/en-en/isolated	.alespec-docs/cycle-artifacts.md	57965dd6f233f11c2e2854f1ae9802e7b63aa53307e16e4012e8f30fa253b1c5
 antigravity/en-en/isolated	.alespec-docs/existing-project.md	3b2b0deccf4ff2569fdc187cd41837913458813ef66f50fe1c52f990f8a8bf6b
-antigravity/en-en/isolated	.alespec-docs/full-flow.md	4b14887643a1e10ac94b8f453feb64d32f454beadd7e8284ab962fa5399e107e
+antigravity/en-en/isolated	.alespec-docs/full-flow.md	7bd00b5e87dd2fb2b025d5faa6009c3df4fe04cedd6eb0ecf2b739696bcc1b80
 antigravity/en-en/isolated	.alespec-docs/installation.md	da240cf8557a374b4896f8713c2fd5f2b3ad118a8097f395aa3530f1a7830cbe
 antigravity/en-en/isolated	.alespec-docs/lightweight-flow.md	39ba1648136a5401f249c11233a824fc419a19ff518a5e5eb458bacd6df2fef4
 antigravity/en-en/isolated	.alespec-docs/living-docs.md	1d7547db1ba81a9950cd281c52b0a513b72d51378438d9a784f8b04ce052b739
@@ -721,7 +721,7 @@ antigravity/en-en/isolated	.alespec-docs/quality-gates.md	e407d3e2c7fcaf14f834b2
 antigravity/en-en/isolated	.alespec-docs/quick-start.md	bc9ce2b454590f8108ca9a16a6c2d2d6c5d78a2983f3aec68c7f4938e602980c
 antigravity/en-en/isolated	.alespec-docs/routes.md	9bb1cee4e0babd90bdf92d947c03a858d4860a9f713d48dc1492bfa05dcbc762
 antigravity/en-en/isolated	.alespec-docs/self-healing-loops.md	345e2758f3f5772c5ac3f8e793eb62f8693526d275d3ff8241c936de10195ca9
-antigravity/en-en/isolated	.alespec-docs/skills-and-agents.md	de16771bb531f577c620b1edd7011eb773d9890d1643a5408a4026d7aaca548a
+antigravity/en-en/isolated	.alespec-docs/skills-and-agents.md	feb847591b46c4307ba677ed82f774c6bbb7b9ba69fae3f78ddfac7c4b8a4611
 antigravity/en-en/isolated	.alespec-docs/troubleshooting.md	e8fba26a429d97ba0f8b238a3c8e8e053dde4290e03887a91231854a04c690c8
 antigravity/en-en/isolated	.alespec-docs/upgrade.md	151335643c2979d8a57467f48777f60cbae8e89066a048464f4a21f5d576502f
 antigravity/en-en/isolated	.alespec-env/README.md	732d167fbc3a67ec35d91e0fdfe05caed1837fc2baa3294790dff2d4e00b83a2
@@ -831,8 +831,8 @@ antigravity/en-hu/isolated	.agents/skills/as-06-implement/SKILL.md	3456d8577b464
 antigravity/en-hu/isolated	.agents/skills/as-07-validate/SKILL.md	c13aba3de438f5ff8b6decb1d81f0293f1582cdfada6a58fd4621811e5187cd6
 antigravity/en-hu/isolated	.agents/skills/as-08-doc-sync/SKILL.md	6b7e892862e6ad648c82f1c77d8fddeedf1c1e35bb55aa97782de814ddf6418d
 antigravity/en-hu/isolated	.agents/skills/as-09-merge-deploy-test/SKILL.md	cf869f2dea449578790b3ec0be908de5c7bf775598076525e5cb7bc22ebc9ea3
-antigravity/en-hu/isolated	.agents/skills/as-09a-create-pr/SKILL.md	6c10d44cd7615795448bb35bc504de1cf65e1faa79a8380eef20472426913eb9
-antigravity/en-hu/isolated	.agents/skills/as-09b-merge/SKILL.md	ccdbc47cf34bbc4edccdd77673bfcdc37d2f57a7d89404165ad471d4219caa80
+antigravity/en-hu/isolated	.agents/skills/as-09a-create-pr/SKILL.md	033230d08760c3c27b93c7157933962aab7e2cca02c9d5a48ba126ff05ada391
+antigravity/en-hu/isolated	.agents/skills/as-09b-merge/SKILL.md	f57c07b109262694417cac261a526c0c866c1798beba67ce32083ea941cbb340
 antigravity/en-hu/isolated	.agents/skills/as-add-cycle-before-current/SKILL.md	1ddc1656a479553b4bea9effbb52565139c00e744bbba4f2523c572ea2634369
 antigravity/en-hu/isolated	.agents/skills/as-brainstorm/SKILL.md	01d5fd52554ca90a182f5d3f1c4c8511654f544d67826b27531e2d4f7fa08268
 antigravity/en-hu/isolated	.agents/skills/as-cycle-status/SKILL.md	71d3e240b0a207cfedcd02caebfcb06abef2aa67e0d50ef704561f5b70e0ea7e
@@ -856,7 +856,7 @@ antigravity/en-hu/isolated	.alespec-docs/concepts.md	891e23699bb20dbff96624dff98
 antigravity/en-hu/isolated	.alespec-docs/conventions.md	2e760228fcc8511b1c723c7b665ee21d830f58f0f361ab71863ce6f5b439219b
 antigravity/en-hu/isolated	.alespec-docs/cycle-artifacts.md	847b817ae550bc93b95ee4f46cfeb0c761142ccb4edb3c821ad24b74c6a3d043
 antigravity/en-hu/isolated	.alespec-docs/existing-project.md	4180f137976cd423d9e75f5a911062ada90853741d6e07eb141aa307de712a6f
-antigravity/en-hu/isolated	.alespec-docs/full-flow.md	8232efbaaba2b2be13554fcda8f49d3b845b8f1c86515ea5fa7d8ac58e23009b
+antigravity/en-hu/isolated	.alespec-docs/full-flow.md	9c3f3544f19f07f26f0e04ddb80999d3f8889b7baf028ce47e87ed11e6abb659
 antigravity/en-hu/isolated	.alespec-docs/installation.md	afefa97bb245c12ea9fc921b1ec76b9a377d6f275f3cf2b918b09fd54e6e4837
 antigravity/en-hu/isolated	.alespec-docs/lightweight-flow.md	ddf0b5988e320de19e4f37faf6b6959aaeb45e5ff73d758d8254816bfbf46cbe
 antigravity/en-hu/isolated	.alespec-docs/living-docs.md	7bc596b4839d61f098dc4dbbe4ba0af7fefe3c82416c33572c8fb3415e97b4f3
@@ -867,7 +867,7 @@ antigravity/en-hu/isolated	.alespec-docs/quality-gates.md	abb26a64b81d08600e13c9
 antigravity/en-hu/isolated	.alespec-docs/quick-start.md	9aa4d04a0c4922dd5cc4ede38288b239ca4eac9fc64a04d0cef959b7985b00b7
 antigravity/en-hu/isolated	.alespec-docs/routes.md	91b91f15181dbcfc63e065d6393bf5a70d962652707addca94ac12987834c2d4
 antigravity/en-hu/isolated	.alespec-docs/self-healing-loops.md	18c290cb86d60a94a56b7ade4e3736bb1f9d38c05b670be526cc2147d824e45c
-antigravity/en-hu/isolated	.alespec-docs/skills-and-agents.md	9da9b5f41cea42fcb8b0bb74a3e9635680c0a3bc125c4f6ee9b00a84df219274
+antigravity/en-hu/isolated	.alespec-docs/skills-and-agents.md	7df19ebb5ae8d30d6a4ffd8865c8ef73bdccb49d785c80afaf3c23dfb6b97c67
 antigravity/en-hu/isolated	.alespec-docs/troubleshooting.md	7ad7c0a0a11229e1f494f2548c73b22aa5a08bd2c33dfbef320480b7381ddd26
 antigravity/en-hu/isolated	.alespec-docs/upgrade.md	a3d708b13fca3bdade03d7a0d5630bab4c2802c4a8e1b588b9dd013644ef19a8
 antigravity/en-hu/isolated	.alespec-env/README.md	4aebac8b246926ef0de2cb83ac424e909a466991e2d4ccc04c2ab119662c29f3
@@ -977,8 +977,8 @@ antigravity/hu-en/isolated	.agents/skills/as-06-implement/SKILL.md	14d1468035a0e
 antigravity/hu-en/isolated	.agents/skills/as-07-validate/SKILL.md	ae9eac149da1ea9aa795d340dc548f56a5e865d9deec1f9bdeb0cdc0dde37294
 antigravity/hu-en/isolated	.agents/skills/as-08-doc-sync/SKILL.md	13a98bf57ac54e9b51da7446502c3b47ac1e6f390a999cbaea13d6ad30ce669f
 antigravity/hu-en/isolated	.agents/skills/as-09-merge-deploy-test/SKILL.md	95282aa303e87cffe1609703ccbb14f0bca3d51c949f43a5d9e0ce0c02217dd7
-antigravity/hu-en/isolated	.agents/skills/as-09a-create-pr/SKILL.md	a111b73df27294ec037d9596393a2287eed7b16c6c26198a76278e3a03c66640
-antigravity/hu-en/isolated	.agents/skills/as-09b-merge/SKILL.md	8d2442f5bd98d51d65e69d646d4bc9d88ba48a0a3cbba09ce5e041a948c09139
+antigravity/hu-en/isolated	.agents/skills/as-09a-create-pr/SKILL.md	d0021a3b9dbacccc040ab9381c23eb02253df4ed7fe7282f33bd512c05b84346
+antigravity/hu-en/isolated	.agents/skills/as-09b-merge/SKILL.md	6047e99c91854daea8b29ca292a90cf9f4bfd612b336cacd3f03ece7df2c6f58
 antigravity/hu-en/isolated	.agents/skills/as-add-cycle-before-current/SKILL.md	9b2503f06189ae5093d92f5a23bffcba4b3fb3f9db3593e0e0796cda3179b56d
 antigravity/hu-en/isolated	.agents/skills/as-brainstorm/SKILL.md	3f4221e38f376581f877fa6390e23d935e9ea6fea97344ba7a61ca3cee6af9f5
 antigravity/hu-en/isolated	.agents/skills/as-cycle-status/SKILL.md	ecfd11644c117674ebb2d80bdfe3b79dd8e2c3ba10621886767dab2d7e7a0805
@@ -1002,7 +1002,7 @@ antigravity/hu-en/isolated	.alespec-docs/concepts.md	17a7597c0ab966510d25f05d3ef
 antigravity/hu-en/isolated	.alespec-docs/conventions.md	054b0ce53128dcf7c7f2738a490b117953daa25db895b045377cf60f88dc44ef
 antigravity/hu-en/isolated	.alespec-docs/cycle-artifacts.md	57965dd6f233f11c2e2854f1ae9802e7b63aa53307e16e4012e8f30fa253b1c5
 antigravity/hu-en/isolated	.alespec-docs/existing-project.md	3b2b0deccf4ff2569fdc187cd41837913458813ef66f50fe1c52f990f8a8bf6b
-antigravity/hu-en/isolated	.alespec-docs/full-flow.md	4b14887643a1e10ac94b8f453feb64d32f454beadd7e8284ab962fa5399e107e
+antigravity/hu-en/isolated	.alespec-docs/full-flow.md	7bd00b5e87dd2fb2b025d5faa6009c3df4fe04cedd6eb0ecf2b739696bcc1b80
 antigravity/hu-en/isolated	.alespec-docs/installation.md	da240cf8557a374b4896f8713c2fd5f2b3ad118a8097f395aa3530f1a7830cbe
 antigravity/hu-en/isolated	.alespec-docs/lightweight-flow.md	39ba1648136a5401f249c11233a824fc419a19ff518a5e5eb458bacd6df2fef4
 antigravity/hu-en/isolated	.alespec-docs/living-docs.md	1d7547db1ba81a9950cd281c52b0a513b72d51378438d9a784f8b04ce052b739
@@ -1013,7 +1013,7 @@ antigravity/hu-en/isolated	.alespec-docs/quality-gates.md	e407d3e2c7fcaf14f834b2
 antigravity/hu-en/isolated	.alespec-docs/quick-start.md	bc9ce2b454590f8108ca9a16a6c2d2d6c5d78a2983f3aec68c7f4938e602980c
 antigravity/hu-en/isolated	.alespec-docs/routes.md	9bb1cee4e0babd90bdf92d947c03a858d4860a9f713d48dc1492bfa05dcbc762
 antigravity/hu-en/isolated	.alespec-docs/self-healing-loops.md	345e2758f3f5772c5ac3f8e793eb62f8693526d275d3ff8241c936de10195ca9
-antigravity/hu-en/isolated	.alespec-docs/skills-and-agents.md	de16771bb531f577c620b1edd7011eb773d9890d1643a5408a4026d7aaca548a
+antigravity/hu-en/isolated	.alespec-docs/skills-and-agents.md	feb847591b46c4307ba677ed82f774c6bbb7b9ba69fae3f78ddfac7c4b8a4611
 antigravity/hu-en/isolated	.alespec-docs/troubleshooting.md	e8fba26a429d97ba0f8b238a3c8e8e053dde4290e03887a91231854a04c690c8
 antigravity/hu-en/isolated	.alespec-docs/upgrade.md	151335643c2979d8a57467f48777f60cbae8e89066a048464f4a21f5d576502f
 antigravity/hu-en/isolated	.alespec-env/README.md	732d167fbc3a67ec35d91e0fdfe05caed1837fc2baa3294790dff2d4e00b83a2
@@ -1123,8 +1123,8 @@ antigravity/hu-hu/isolated	.agents/skills/as-06-implement/SKILL.md	da0791ef3c9b4
 antigravity/hu-hu/isolated	.agents/skills/as-07-validate/SKILL.md	43b6fb76555879c932a2449113cc6a5d701f75aa02d30cdab99c0fd875bc0bac
 antigravity/hu-hu/isolated	.agents/skills/as-08-doc-sync/SKILL.md	c9a25a988b75aaa8d708534aebde9e7512a7eada4e792798a493a69d26d35985
 antigravity/hu-hu/isolated	.agents/skills/as-09-merge-deploy-test/SKILL.md	97874572a69c7b01ca4c23b5bce8eaaaa313bfa4c662102a5c700187d8852cb1
-antigravity/hu-hu/isolated	.agents/skills/as-09a-create-pr/SKILL.md	f507f72571d90168bb9173c873f582a3aa11374cf81bf3e89ddb9fc14f5a3e74
-antigravity/hu-hu/isolated	.agents/skills/as-09b-merge/SKILL.md	9bb7f97f698457067ae872d83093e95884e42d4cac4b479a64d8f93ea16f3b04
+antigravity/hu-hu/isolated	.agents/skills/as-09a-create-pr/SKILL.md	f2694553085f8767c798a418436a41a9775184da774a7ec550e45b05514d06b8
+antigravity/hu-hu/isolated	.agents/skills/as-09b-merge/SKILL.md	c694d3301493e61554aee23c1cbf3153a3605a412fee27808eaeea2f7c4062ca
 antigravity/hu-hu/isolated	.agents/skills/as-add-cycle-before-current/SKILL.md	ef99ca2e32bcb5b502e079dba4165f9874e56d8a0fc9e49f5aef3034ffa92336
 antigravity/hu-hu/isolated	.agents/skills/as-brainstorm/SKILL.md	df76fec65110d2d9f6217e134fdd6ece4a5e7f80188261b32ff093f7575a5b1c
 antigravity/hu-hu/isolated	.agents/skills/as-cycle-status/SKILL.md	beca3f9c3a6b900cfa3ff3ddc2ee32a608e0bd21eb8cb61c5f3be434c48b5a27
@@ -1148,7 +1148,7 @@ antigravity/hu-hu/isolated	.alespec-docs/concepts.md	891e23699bb20dbff96624dff98
 antigravity/hu-hu/isolated	.alespec-docs/conventions.md	2e760228fcc8511b1c723c7b665ee21d830f58f0f361ab71863ce6f5b439219b
 antigravity/hu-hu/isolated	.alespec-docs/cycle-artifacts.md	847b817ae550bc93b95ee4f46cfeb0c761142ccb4edb3c821ad24b74c6a3d043
 antigravity/hu-hu/isolated	.alespec-docs/existing-project.md	4180f137976cd423d9e75f5a911062ada90853741d6e07eb141aa307de712a6f
-antigravity/hu-hu/isolated	.alespec-docs/full-flow.md	8232efbaaba2b2be13554fcda8f49d3b845b8f1c86515ea5fa7d8ac58e23009b
+antigravity/hu-hu/isolated	.alespec-docs/full-flow.md	9c3f3544f19f07f26f0e04ddb80999d3f8889b7baf028ce47e87ed11e6abb659
 antigravity/hu-hu/isolated	.alespec-docs/installation.md	afefa97bb245c12ea9fc921b1ec76b9a377d6f275f3cf2b918b09fd54e6e4837
 antigravity/hu-hu/isolated	.alespec-docs/lightweight-flow.md	ddf0b5988e320de19e4f37faf6b6959aaeb45e5ff73d758d8254816bfbf46cbe
 antigravity/hu-hu/isolated	.alespec-docs/living-docs.md	7bc596b4839d61f098dc4dbbe4ba0af7fefe3c82416c33572c8fb3415e97b4f3
@@ -1159,7 +1159,7 @@ antigravity/hu-hu/isolated	.alespec-docs/quality-gates.md	abb26a64b81d08600e13c9
 antigravity/hu-hu/isolated	.alespec-docs/quick-start.md	9aa4d04a0c4922dd5cc4ede38288b239ca4eac9fc64a04d0cef959b7985b00b7
 antigravity/hu-hu/isolated	.alespec-docs/routes.md	91b91f15181dbcfc63e065d6393bf5a70d962652707addca94ac12987834c2d4
 antigravity/hu-hu/isolated	.alespec-docs/self-healing-loops.md	18c290cb86d60a94a56b7ade4e3736bb1f9d38c05b670be526cc2147d824e45c
-antigravity/hu-hu/isolated	.alespec-docs/skills-and-agents.md	9da9b5f41cea42fcb8b0bb74a3e9635680c0a3bc125c4f6ee9b00a84df219274
+antigravity/hu-hu/isolated	.alespec-docs/skills-and-agents.md	7df19ebb5ae8d30d6a4ffd8865c8ef73bdccb49d785c80afaf3c23dfb6b97c67
 antigravity/hu-hu/isolated	.alespec-docs/troubleshooting.md	7ad7c0a0a11229e1f494f2548c73b22aa5a08bd2c33dfbef320480b7381ddd26
 antigravity/hu-hu/isolated	.alespec-docs/upgrade.md	a3d708b13fca3bdade03d7a0d5630bab4c2802c4a8e1b588b9dd013644ef19a8
 antigravity/hu-hu/isolated	.alespec-env/README.md	4aebac8b246926ef0de2cb83ac424e909a466991e2d4ccc04c2ab119662c29f3
@@ -1193,7 +1193,7 @@ claude/en-en/isolated	.alespec-docs/concepts.md	17a7597c0ab966510d25f05d3ef85e33
 claude/en-en/isolated	.alespec-docs/conventions.md	054b0ce53128dcf7c7f2738a490b117953daa25db895b045377cf60f88dc44ef
 claude/en-en/isolated	.alespec-docs/cycle-artifacts.md	57965dd6f233f11c2e2854f1ae9802e7b63aa53307e16e4012e8f30fa253b1c5
 claude/en-en/isolated	.alespec-docs/existing-project.md	3b2b0deccf4ff2569fdc187cd41837913458813ef66f50fe1c52f990f8a8bf6b
-claude/en-en/isolated	.alespec-docs/full-flow.md	4b14887643a1e10ac94b8f453feb64d32f454beadd7e8284ab962fa5399e107e
+claude/en-en/isolated	.alespec-docs/full-flow.md	7bd00b5e87dd2fb2b025d5faa6009c3df4fe04cedd6eb0ecf2b739696bcc1b80
 claude/en-en/isolated	.alespec-docs/installation.md	da240cf8557a374b4896f8713c2fd5f2b3ad118a8097f395aa3530f1a7830cbe
 claude/en-en/isolated	.alespec-docs/lightweight-flow.md	39ba1648136a5401f249c11233a824fc419a19ff518a5e5eb458bacd6df2fef4
 claude/en-en/isolated	.alespec-docs/living-docs.md	1d7547db1ba81a9950cd281c52b0a513b72d51378438d9a784f8b04ce052b739
@@ -1204,7 +1204,7 @@ claude/en-en/isolated	.alespec-docs/quality-gates.md	e407d3e2c7fcaf14f834b20b388
 claude/en-en/isolated	.alespec-docs/quick-start.md	bc9ce2b454590f8108ca9a16a6c2d2d6c5d78a2983f3aec68c7f4938e602980c
 claude/en-en/isolated	.alespec-docs/routes.md	9bb1cee4e0babd90bdf92d947c03a858d4860a9f713d48dc1492bfa05dcbc762
 claude/en-en/isolated	.alespec-docs/self-healing-loops.md	345e2758f3f5772c5ac3f8e793eb62f8693526d275d3ff8241c936de10195ca9
-claude/en-en/isolated	.alespec-docs/skills-and-agents.md	de16771bb531f577c620b1edd7011eb773d9890d1643a5408a4026d7aaca548a
+claude/en-en/isolated	.alespec-docs/skills-and-agents.md	feb847591b46c4307ba677ed82f774c6bbb7b9ba69fae3f78ddfac7c4b8a4611
 claude/en-en/isolated	.alespec-docs/troubleshooting.md	e8fba26a429d97ba0f8b238a3c8e8e053dde4290e03887a91231854a04c690c8
 claude/en-en/isolated	.alespec-docs/upgrade.md	151335643c2979d8a57467f48777f60cbae8e89066a048464f4a21f5d576502f
 claude/en-en/isolated	.alespec-env/README.md	732d167fbc3a67ec35d91e0fdfe05caed1837fc2baa3294790dff2d4e00b83a2
@@ -1299,8 +1299,8 @@ claude/en-en/isolated	.claude/skills/as-06-implement/SKILL.md	241a3049d77f3e5e88
 claude/en-en/isolated	.claude/skills/as-07-validate/SKILL.md	c7aad281ed9bd252d1c8622c974554612e733e4469cdb7c2c60ee1d44d1574ec
 claude/en-en/isolated	.claude/skills/as-08-doc-sync/SKILL.md	0f1e42f775bbe60f06a1dda83cd0a4b9c8e70e7dde7cbeb85814673b623fdf89
 claude/en-en/isolated	.claude/skills/as-09-merge-deploy-test/SKILL.md	d4ff918616fe88443a848c205b18eda979974de0a1c48441ff93ca81791f1ea5
-claude/en-en/isolated	.claude/skills/as-09a-create-pr/SKILL.md	ee2ae853ba5549bcd380f8d2f22cb886dc349315ede3e5009d347197acecbce9
-claude/en-en/isolated	.claude/skills/as-09b-merge/SKILL.md	ddd24ad8f02595dc2fd275551334ce0070bb37d676c6c655c76a8685c206f2c5
+claude/en-en/isolated	.claude/skills/as-09a-create-pr/SKILL.md	95f34bf8ac34648634b2e816af44ded7cd91495f992c28f586870df7217f07ab
+claude/en-en/isolated	.claude/skills/as-09b-merge/SKILL.md	cb64d234bc36eff17aae216b870226d0d3552f6e5ceb41a4434873fc0005e7a1
 claude/en-en/isolated	.claude/skills/as-add-cycle-before-current/SKILL.md	ceb4f53bf723c1a0c4ae19de0bd45d55584a49f85671117334d126cae9ecfe79
 claude/en-en/isolated	.claude/skills/as-brainstorm/SKILL.md	7181309bae7f8a59dcaace8fec3323a36c721e310447ab457e58f3a637bf2033
 claude/en-en/isolated	.claude/skills/as-cycle-status/SKILL.md	f0aaf35d570cb3250eb5407240dd5a715032730dddcb1264fc6d7eb0b0018759
@@ -1340,7 +1340,7 @@ claude/en-hu/isolated	.alespec-docs/concepts.md	891e23699bb20dbff96624dff987d7e1
 claude/en-hu/isolated	.alespec-docs/conventions.md	2e760228fcc8511b1c723c7b665ee21d830f58f0f361ab71863ce6f5b439219b
 claude/en-hu/isolated	.alespec-docs/cycle-artifacts.md	847b817ae550bc93b95ee4f46cfeb0c761142ccb4edb3c821ad24b74c6a3d043
 claude/en-hu/isolated	.alespec-docs/existing-project.md	4180f137976cd423d9e75f5a911062ada90853741d6e07eb141aa307de712a6f
-claude/en-hu/isolated	.alespec-docs/full-flow.md	8232efbaaba2b2be13554fcda8f49d3b845b8f1c86515ea5fa7d8ac58e23009b
+claude/en-hu/isolated	.alespec-docs/full-flow.md	9c3f3544f19f07f26f0e04ddb80999d3f8889b7baf028ce47e87ed11e6abb659
 claude/en-hu/isolated	.alespec-docs/installation.md	afefa97bb245c12ea9fc921b1ec76b9a377d6f275f3cf2b918b09fd54e6e4837
 claude/en-hu/isolated	.alespec-docs/lightweight-flow.md	ddf0b5988e320de19e4f37faf6b6959aaeb45e5ff73d758d8254816bfbf46cbe
 claude/en-hu/isolated	.alespec-docs/living-docs.md	7bc596b4839d61f098dc4dbbe4ba0af7fefe3c82416c33572c8fb3415e97b4f3
@@ -1351,7 +1351,7 @@ claude/en-hu/isolated	.alespec-docs/quality-gates.md	abb26a64b81d08600e13c931510
 claude/en-hu/isolated	.alespec-docs/quick-start.md	9aa4d04a0c4922dd5cc4ede38288b239ca4eac9fc64a04d0cef959b7985b00b7
 claude/en-hu/isolated	.alespec-docs/routes.md	91b91f15181dbcfc63e065d6393bf5a70d962652707addca94ac12987834c2d4
 claude/en-hu/isolated	.alespec-docs/self-healing-loops.md	18c290cb86d60a94a56b7ade4e3736bb1f9d38c05b670be526cc2147d824e45c
-claude/en-hu/isolated	.alespec-docs/skills-and-agents.md	9da9b5f41cea42fcb8b0bb74a3e9635680c0a3bc125c4f6ee9b00a84df219274
+claude/en-hu/isolated	.alespec-docs/skills-and-agents.md	7df19ebb5ae8d30d6a4ffd8865c8ef73bdccb49d785c80afaf3c23dfb6b97c67
 claude/en-hu/isolated	.alespec-docs/troubleshooting.md	7ad7c0a0a11229e1f494f2548c73b22aa5a08bd2c33dfbef320480b7381ddd26
 claude/en-hu/isolated	.alespec-docs/upgrade.md	a3d708b13fca3bdade03d7a0d5630bab4c2802c4a8e1b588b9dd013644ef19a8
 claude/en-hu/isolated	.alespec-env/README.md	4aebac8b246926ef0de2cb83ac424e909a466991e2d4ccc04c2ab119662c29f3
@@ -1446,8 +1446,8 @@ claude/en-hu/isolated	.claude/skills/as-06-implement/SKILL.md	fa1df10132baac1cfb
 claude/en-hu/isolated	.claude/skills/as-07-validate/SKILL.md	d0d3268a5ac5b91094638a5de290fff1aa87dc41e544b3bf1fd82a3a1665df05
 claude/en-hu/isolated	.claude/skills/as-08-doc-sync/SKILL.md	4d235e5a6bb442d5f84800946698c4b358ac6fdab7e41db50b3dcd0b2c9b51f4
 claude/en-hu/isolated	.claude/skills/as-09-merge-deploy-test/SKILL.md	4311ab6fece864bc76c41b7d89f33ea07d5f24984623c416e94fad12dec5aa77
-claude/en-hu/isolated	.claude/skills/as-09a-create-pr/SKILL.md	c57d3fbc33a94eb380f5ff20709a016aad9f24487172fa72c87ca04fe740d3aa
-claude/en-hu/isolated	.claude/skills/as-09b-merge/SKILL.md	f5eae90cd17d34e222a0dc9320baa507b70aff7c4b503f8605f4c716d586dbf5
+claude/en-hu/isolated	.claude/skills/as-09a-create-pr/SKILL.md	dea0b45157160d6459ce343fc89dca7d92f33da4c94a3301fb835a5c60a767a5
+claude/en-hu/isolated	.claude/skills/as-09b-merge/SKILL.md	146798ab6d9d10db7e01eef29c2ff0a35f419000569e737a147ca11c4212bc5f
 claude/en-hu/isolated	.claude/skills/as-add-cycle-before-current/SKILL.md	ac2ff41331db8b4c5a4f410106d00c61cbe2d8798d29afd26ac19e7170e64580
 claude/en-hu/isolated	.claude/skills/as-brainstorm/SKILL.md	b7e63016cca0917f2f3292ed522059929f5a63702fb5b960a2984bd63c0ccdb8
 claude/en-hu/isolated	.claude/skills/as-cycle-status/SKILL.md	68980f6f375ba39238235324934fe5b1445000ecb7e4bfee95447ee7f638036f
@@ -1487,7 +1487,7 @@ claude/hu-en/isolated	.alespec-docs/concepts.md	17a7597c0ab966510d25f05d3ef85e33
 claude/hu-en/isolated	.alespec-docs/conventions.md	054b0ce53128dcf7c7f2738a490b117953daa25db895b045377cf60f88dc44ef
 claude/hu-en/isolated	.alespec-docs/cycle-artifacts.md	57965dd6f233f11c2e2854f1ae9802e7b63aa53307e16e4012e8f30fa253b1c5
 claude/hu-en/isolated	.alespec-docs/existing-project.md	3b2b0deccf4ff2569fdc187cd41837913458813ef66f50fe1c52f990f8a8bf6b
-claude/hu-en/isolated	.alespec-docs/full-flow.md	4b14887643a1e10ac94b8f453feb64d32f454beadd7e8284ab962fa5399e107e
+claude/hu-en/isolated	.alespec-docs/full-flow.md	7bd00b5e87dd2fb2b025d5faa6009c3df4fe04cedd6eb0ecf2b739696bcc1b80
 claude/hu-en/isolated	.alespec-docs/installation.md	da240cf8557a374b4896f8713c2fd5f2b3ad118a8097f395aa3530f1a7830cbe
 claude/hu-en/isolated	.alespec-docs/lightweight-flow.md	39ba1648136a5401f249c11233a824fc419a19ff518a5e5eb458bacd6df2fef4
 claude/hu-en/isolated	.alespec-docs/living-docs.md	1d7547db1ba81a9950cd281c52b0a513b72d51378438d9a784f8b04ce052b739
@@ -1498,7 +1498,7 @@ claude/hu-en/isolated	.alespec-docs/quality-gates.md	e407d3e2c7fcaf14f834b20b388
 claude/hu-en/isolated	.alespec-docs/quick-start.md	bc9ce2b454590f8108ca9a16a6c2d2d6c5d78a2983f3aec68c7f4938e602980c
 claude/hu-en/isolated	.alespec-docs/routes.md	9bb1cee4e0babd90bdf92d947c03a858d4860a9f713d48dc1492bfa05dcbc762
 claude/hu-en/isolated	.alespec-docs/self-healing-loops.md	345e2758f3f5772c5ac3f8e793eb62f8693526d275d3ff8241c936de10195ca9
-claude/hu-en/isolated	.alespec-docs/skills-and-agents.md	de16771bb531f577c620b1edd7011eb773d9890d1643a5408a4026d7aaca548a
+claude/hu-en/isolated	.alespec-docs/skills-and-agents.md	feb847591b46c4307ba677ed82f774c6bbb7b9ba69fae3f78ddfac7c4b8a4611
 claude/hu-en/isolated	.alespec-docs/troubleshooting.md	e8fba26a429d97ba0f8b238a3c8e8e053dde4290e03887a91231854a04c690c8
 claude/hu-en/isolated	.alespec-docs/upgrade.md	151335643c2979d8a57467f48777f60cbae8e89066a048464f4a21f5d576502f
 claude/hu-en/isolated	.alespec-env/README.md	732d167fbc3a67ec35d91e0fdfe05caed1837fc2baa3294790dff2d4e00b83a2
@@ -1593,8 +1593,8 @@ claude/hu-en/isolated	.claude/skills/as-06-implement/SKILL.md	b4b0718dfb7249d709
 claude/hu-en/isolated	.claude/skills/as-07-validate/SKILL.md	d72ee3b27f66a2c95524001061ff39cd20979a1d7489bdd2ecc733d41794b511
 claude/hu-en/isolated	.claude/skills/as-08-doc-sync/SKILL.md	f8adf57d715652c3cbb0965148025aa5482eb24526bed0ed3664cb880f29de62
 claude/hu-en/isolated	.claude/skills/as-09-merge-deploy-test/SKILL.md	157a963609c79acaaa01d59255b60a59aa27e393e51d1a8efc04d334c55e46db
-claude/hu-en/isolated	.claude/skills/as-09a-create-pr/SKILL.md	460f3831f55128bb00f2f83b914536b4e4ec5256ac4ba3e12bfc9cedd5fb50cf
-claude/hu-en/isolated	.claude/skills/as-09b-merge/SKILL.md	acb853f805ecff387899abccccccbd6935a6013d578da628f595921520e0abc6
+claude/hu-en/isolated	.claude/skills/as-09a-create-pr/SKILL.md	76a777e04408924c05fac6973c0a5c8bbd3953efb3c11ea92659173a82b13bd5
+claude/hu-en/isolated	.claude/skills/as-09b-merge/SKILL.md	227fe0442f2488df080b69d8507fb9d7e067040e159a4d2aea4d89cfa58e9da5
 claude/hu-en/isolated	.claude/skills/as-add-cycle-before-current/SKILL.md	d02a15e96a65386f920036d37255e2d8099a9a22e83c45fe8d3b409f0870ec07
 claude/hu-en/isolated	.claude/skills/as-brainstorm/SKILL.md	b37abe3ea8c8944710747f4fbcd71fe088838087a7f33201186059be1378e3ac
 claude/hu-en/isolated	.claude/skills/as-cycle-status/SKILL.md	aa5929dd27c66d7f21c9c1e53a5ef7560652c6771b5d11148bb38c62f11135b8
@@ -1634,7 +1634,7 @@ claude/hu-hu/isolated	.alespec-docs/concepts.md	891e23699bb20dbff96624dff987d7e1
 claude/hu-hu/isolated	.alespec-docs/conventions.md	2e760228fcc8511b1c723c7b665ee21d830f58f0f361ab71863ce6f5b439219b
 claude/hu-hu/isolated	.alespec-docs/cycle-artifacts.md	847b817ae550bc93b95ee4f46cfeb0c761142ccb4edb3c821ad24b74c6a3d043
 claude/hu-hu/isolated	.alespec-docs/existing-project.md	4180f137976cd423d9e75f5a911062ada90853741d6e07eb141aa307de712a6f
-claude/hu-hu/isolated	.alespec-docs/full-flow.md	8232efbaaba2b2be13554fcda8f49d3b845b8f1c86515ea5fa7d8ac58e23009b
+claude/hu-hu/isolated	.alespec-docs/full-flow.md	9c3f3544f19f07f26f0e04ddb80999d3f8889b7baf028ce47e87ed11e6abb659
 claude/hu-hu/isolated	.alespec-docs/installation.md	afefa97bb245c12ea9fc921b1ec76b9a377d6f275f3cf2b918b09fd54e6e4837
 claude/hu-hu/isolated	.alespec-docs/lightweight-flow.md	ddf0b5988e320de19e4f37faf6b6959aaeb45e5ff73d758d8254816bfbf46cbe
 claude/hu-hu/isolated	.alespec-docs/living-docs.md	7bc596b4839d61f098dc4dbbe4ba0af7fefe3c82416c33572c8fb3415e97b4f3
@@ -1645,7 +1645,7 @@ claude/hu-hu/isolated	.alespec-docs/quality-gates.md	abb26a64b81d08600e13c931510
 claude/hu-hu/isolated	.alespec-docs/quick-start.md	9aa4d04a0c4922dd5cc4ede38288b239ca4eac9fc64a04d0cef959b7985b00b7
 claude/hu-hu/isolated	.alespec-docs/routes.md	91b91f15181dbcfc63e065d6393bf5a70d962652707addca94ac12987834c2d4
 claude/hu-hu/isolated	.alespec-docs/self-healing-loops.md	18c290cb86d60a94a56b7ade4e3736bb1f9d38c05b670be526cc2147d824e45c
-claude/hu-hu/isolated	.alespec-docs/skills-and-agents.md	9da9b5f41cea42fcb8b0bb74a3e9635680c0a3bc125c4f6ee9b00a84df219274
+claude/hu-hu/isolated	.alespec-docs/skills-and-agents.md	7df19ebb5ae8d30d6a4ffd8865c8ef73bdccb49d785c80afaf3c23dfb6b97c67
 claude/hu-hu/isolated	.alespec-docs/troubleshooting.md	7ad7c0a0a11229e1f494f2548c73b22aa5a08bd2c33dfbef320480b7381ddd26
 claude/hu-hu/isolated	.alespec-docs/upgrade.md	a3d708b13fca3bdade03d7a0d5630bab4c2802c4a8e1b588b9dd013644ef19a8
 claude/hu-hu/isolated	.alespec-env/README.md	4aebac8b246926ef0de2cb83ac424e909a466991e2d4ccc04c2ab119662c29f3
@@ -1740,8 +1740,8 @@ claude/hu-hu/isolated	.claude/skills/as-06-implement/SKILL.md	ca24d8407e37a532b4
 claude/hu-hu/isolated	.claude/skills/as-07-validate/SKILL.md	705325665ad4c236321fce572cc7381bc1d5e3bac2ae6576ff95e2a1225cdd5e
 claude/hu-hu/isolated	.claude/skills/as-08-doc-sync/SKILL.md	f86c433aff785a63c01c4c4512d2826cba7f098b750fd7d727a03052d955d29c
 claude/hu-hu/isolated	.claude/skills/as-09-merge-deploy-test/SKILL.md	b23663c587b59afdbb0ffdd8c5c6d1889abe0896ac6b046e5740bb9aa7101935
-claude/hu-hu/isolated	.claude/skills/as-09a-create-pr/SKILL.md	5ef004b0ce2f43519cb43e22ec36af985a676b2ab111108cf310162852fc019d
-claude/hu-hu/isolated	.claude/skills/as-09b-merge/SKILL.md	7c90ec87c788cdfc8d2bfdda6edeac6177c6916b1cb3966d1280a34fc76850da
+claude/hu-hu/isolated	.claude/skills/as-09a-create-pr/SKILL.md	ec6536510ff8b299e18cf569b03c59b143c351985818f03ec590bdda5295714d
+claude/hu-hu/isolated	.claude/skills/as-09b-merge/SKILL.md	304418084798f9320ee4d587fbc34bd5989d3befbdcf4bfe0787aebd7c1dee88
 claude/hu-hu/isolated	.claude/skills/as-add-cycle-before-current/SKILL.md	c3bf1fd20e32f4c52a8c071530b0af6e9ade36870ab352af430400d97c10e1c4
 claude/hu-hu/isolated	.claude/skills/as-brainstorm/SKILL.md	8420e3adbf005d9782da7953582a5be53d6aba5373a4d715d1b5212a76d2e301
 claude/hu-hu/isolated	.claude/skills/as-cycle-status/SKILL.md	7c75b363290986acd708b4b02adbe92a88666a43dfe5c7376be8d9b59c22a166
@@ -1783,8 +1783,8 @@ codex/en-en/isolated	.agents/skills/as-06-implement/SKILL.md	c5498ec84646df0063f
 codex/en-en/isolated	.agents/skills/as-07-validate/SKILL.md	948a40744fbfe860388988dfbbbf78827e13cca295eef717d7ef23c1738b309b
 codex/en-en/isolated	.agents/skills/as-08-doc-sync/SKILL.md	78f4d408537b8779c1d7036b5c18afc2e85ab7ecf416b60f60c34256b1784403
 codex/en-en/isolated	.agents/skills/as-09-merge-deploy-test/SKILL.md	b9576619a7a63483ba724d79469213db5ec3ed9bb77fbcf3067135cd8ed9dd5d
-codex/en-en/isolated	.agents/skills/as-09a-create-pr/SKILL.md	867640eb49aeda135c7db252e03fe36e91acac3a4b20b897f6a3080401409f91
-codex/en-en/isolated	.agents/skills/as-09b-merge/SKILL.md	5400cdc1bd8472174f2e7c9367b67681d5573d57ff19baf9cbb4ca624a4b0a5d
+codex/en-en/isolated	.agents/skills/as-09a-create-pr/SKILL.md	548a48e19ebab5184e4f4671b2390bd7af02ad689111a35e9e4c7686888abf80
+codex/en-en/isolated	.agents/skills/as-09b-merge/SKILL.md	08566af8c0bb5df1c5745421283e02400317cd18f22be65bf290ed74643f1e33
 codex/en-en/isolated	.agents/skills/as-add-cycle-before-current/SKILL.md	c6a1517772a8978d50bfba5a83df10d14647dd8cf562a41827462444125aa155
 codex/en-en/isolated	.agents/skills/as-brainstorm/SKILL.md	321d0f9e7265b7e23664e485c07f8f6b189ca1a59b949984dacc540cf19b343f
 codex/en-en/isolated	.agents/skills/as-cycle-status/SKILL.md	c895b785570425a4d3e02f4b4209afd78eee55163bf7126ff275ca19a8cfe81c
@@ -1808,7 +1808,7 @@ codex/en-en/isolated	.alespec-docs/concepts.md	17a7597c0ab966510d25f05d3ef85e33e
 codex/en-en/isolated	.alespec-docs/conventions.md	054b0ce53128dcf7c7f2738a490b117953daa25db895b045377cf60f88dc44ef
 codex/en-en/isolated	.alespec-docs/cycle-artifacts.md	57965dd6f233f11c2e2854f1ae9802e7b63aa53307e16e4012e8f30fa253b1c5
 codex/en-en/isolated	.alespec-docs/existing-project.md	3b2b0deccf4ff2569fdc187cd41837913458813ef66f50fe1c52f990f8a8bf6b
-codex/en-en/isolated	.alespec-docs/full-flow.md	4b14887643a1e10ac94b8f453feb64d32f454beadd7e8284ab962fa5399e107e
+codex/en-en/isolated	.alespec-docs/full-flow.md	7bd00b5e87dd2fb2b025d5faa6009c3df4fe04cedd6eb0ecf2b739696bcc1b80
 codex/en-en/isolated	.alespec-docs/installation.md	da240cf8557a374b4896f8713c2fd5f2b3ad118a8097f395aa3530f1a7830cbe
 codex/en-en/isolated	.alespec-docs/lightweight-flow.md	39ba1648136a5401f249c11233a824fc419a19ff518a5e5eb458bacd6df2fef4
 codex/en-en/isolated	.alespec-docs/living-docs.md	1d7547db1ba81a9950cd281c52b0a513b72d51378438d9a784f8b04ce052b739
@@ -1819,7 +1819,7 @@ codex/en-en/isolated	.alespec-docs/quality-gates.md	e407d3e2c7fcaf14f834b20b3884
 codex/en-en/isolated	.alespec-docs/quick-start.md	bc9ce2b454590f8108ca9a16a6c2d2d6c5d78a2983f3aec68c7f4938e602980c
 codex/en-en/isolated	.alespec-docs/routes.md	9bb1cee4e0babd90bdf92d947c03a858d4860a9f713d48dc1492bfa05dcbc762
 codex/en-en/isolated	.alespec-docs/self-healing-loops.md	345e2758f3f5772c5ac3f8e793eb62f8693526d275d3ff8241c936de10195ca9
-codex/en-en/isolated	.alespec-docs/skills-and-agents.md	de16771bb531f577c620b1edd7011eb773d9890d1643a5408a4026d7aaca548a
+codex/en-en/isolated	.alespec-docs/skills-and-agents.md	feb847591b46c4307ba677ed82f774c6bbb7b9ba69fae3f78ddfac7c4b8a4611
 codex/en-en/isolated	.alespec-docs/troubleshooting.md	e8fba26a429d97ba0f8b238a3c8e8e053dde4290e03887a91231854a04c690c8
 codex/en-en/isolated	.alespec-docs/upgrade.md	151335643c2979d8a57467f48777f60cbae8e89066a048464f4a21f5d576502f
 codex/en-en/isolated	.alespec-env/README.md	732d167fbc3a67ec35d91e0fdfe05caed1837fc2baa3294790dff2d4e00b83a2
@@ -1929,8 +1929,8 @@ codex/en-hu/isolated	.agents/skills/as-06-implement/SKILL.md	a4f8d537b4c453875f1
 codex/en-hu/isolated	.agents/skills/as-07-validate/SKILL.md	0db8ef829535e5e92eed2b5434dd80b94e6bd29df6df2f8d306f98767c2b812a
 codex/en-hu/isolated	.agents/skills/as-08-doc-sync/SKILL.md	07518de1351c191eeac9e2c19c8956a7d78d54c7a63d8a61af2d62cdb6460153
 codex/en-hu/isolated	.agents/skills/as-09-merge-deploy-test/SKILL.md	d5d98311feccac38b7466b706646d25122f9ccd2315588fbd1b75db2eba47dae
-codex/en-hu/isolated	.agents/skills/as-09a-create-pr/SKILL.md	5cfe977f398602db8e958e3c71e4d9492dd860693e78dc8e8c9f27b164b4eb25
-codex/en-hu/isolated	.agents/skills/as-09b-merge/SKILL.md	55c1961b4622c8fdbfe0dfb2b555d750b3401dcdb4e69e7647c46c65d3f287c3
+codex/en-hu/isolated	.agents/skills/as-09a-create-pr/SKILL.md	3259f2f3700a452b922a4f752e49a0d5de7e77153218b53ff72e4e504e28d21e
+codex/en-hu/isolated	.agents/skills/as-09b-merge/SKILL.md	10c40904d84670959f703661b6c9ecd87043340ed6a00d6749089f225b014bed
 codex/en-hu/isolated	.agents/skills/as-add-cycle-before-current/SKILL.md	70bf46c1e88ed69da9f3b2055db90104725047a6ad50dc942a4dba93d8579f22
 codex/en-hu/isolated	.agents/skills/as-brainstorm/SKILL.md	558b59f46abaa4c5a6a1f48807071e7f287e3eebbd018ea2880f6270da98499a
 codex/en-hu/isolated	.agents/skills/as-cycle-status/SKILL.md	2958f39d19662276ebb75b084acd7c7a260255aa1af3d2613f0f2f745aae488c
@@ -1954,7 +1954,7 @@ codex/en-hu/isolated	.alespec-docs/concepts.md	891e23699bb20dbff96624dff987d7e17
 codex/en-hu/isolated	.alespec-docs/conventions.md	2e760228fcc8511b1c723c7b665ee21d830f58f0f361ab71863ce6f5b439219b
 codex/en-hu/isolated	.alespec-docs/cycle-artifacts.md	847b817ae550bc93b95ee4f46cfeb0c761142ccb4edb3c821ad24b74c6a3d043
 codex/en-hu/isolated	.alespec-docs/existing-project.md	4180f137976cd423d9e75f5a911062ada90853741d6e07eb141aa307de712a6f
-codex/en-hu/isolated	.alespec-docs/full-flow.md	8232efbaaba2b2be13554fcda8f49d3b845b8f1c86515ea5fa7d8ac58e23009b
+codex/en-hu/isolated	.alespec-docs/full-flow.md	9c3f3544f19f07f26f0e04ddb80999d3f8889b7baf028ce47e87ed11e6abb659
 codex/en-hu/isolated	.alespec-docs/installation.md	afefa97bb245c12ea9fc921b1ec76b9a377d6f275f3cf2b918b09fd54e6e4837
 codex/en-hu/isolated	.alespec-docs/lightweight-flow.md	ddf0b5988e320de19e4f37faf6b6959aaeb45e5ff73d758d8254816bfbf46cbe
 codex/en-hu/isolated	.alespec-docs/living-docs.md	7bc596b4839d61f098dc4dbbe4ba0af7fefe3c82416c33572c8fb3415e97b4f3
@@ -1965,7 +1965,7 @@ codex/en-hu/isolated	.alespec-docs/quality-gates.md	abb26a64b81d08600e13c931510e
 codex/en-hu/isolated	.alespec-docs/quick-start.md	9aa4d04a0c4922dd5cc4ede38288b239ca4eac9fc64a04d0cef959b7985b00b7
 codex/en-hu/isolated	.alespec-docs/routes.md	91b91f15181dbcfc63e065d6393bf5a70d962652707addca94ac12987834c2d4
 codex/en-hu/isolated	.alespec-docs/self-healing-loops.md	18c290cb86d60a94a56b7ade4e3736bb1f9d38c05b670be526cc2147d824e45c
-codex/en-hu/isolated	.alespec-docs/skills-and-agents.md	9da9b5f41cea42fcb8b0bb74a3e9635680c0a3bc125c4f6ee9b00a84df219274
+codex/en-hu/isolated	.alespec-docs/skills-and-agents.md	7df19ebb5ae8d30d6a4ffd8865c8ef73bdccb49d785c80afaf3c23dfb6b97c67
 codex/en-hu/isolated	.alespec-docs/troubleshooting.md	7ad7c0a0a11229e1f494f2548c73b22aa5a08bd2c33dfbef320480b7381ddd26
 codex/en-hu/isolated	.alespec-docs/upgrade.md	a3d708b13fca3bdade03d7a0d5630bab4c2802c4a8e1b588b9dd013644ef19a8
 codex/en-hu/isolated	.alespec-env/README.md	4aebac8b246926ef0de2cb83ac424e909a466991e2d4ccc04c2ab119662c29f3
@@ -2075,8 +2075,8 @@ codex/hu-en/isolated	.agents/skills/as-06-implement/SKILL.md	aa488f3858a939df2fb
 codex/hu-en/isolated	.agents/skills/as-07-validate/SKILL.md	8300a16fa7d8dbecbbba1c4ee7ccb3997593c8119ec90a1cc6c73602ab62bf09
 codex/hu-en/isolated	.agents/skills/as-08-doc-sync/SKILL.md	07db9ff3fec82a5503e718cea07901de18678ad98037aa0e5d96b38dfdb25af4
 codex/hu-en/isolated	.agents/skills/as-09-merge-deploy-test/SKILL.md	d64cd94d10c6f1d5972ca580198b3dd5f73fbba439eb83dedfff822c5d07c1af
-codex/hu-en/isolated	.agents/skills/as-09a-create-pr/SKILL.md	c5ac27939bd20c4673a1f8019b369fc51da1653ac8570d59b7e6eb48bcce99db
-codex/hu-en/isolated	.agents/skills/as-09b-merge/SKILL.md	956bb21bacac8dbbfa91b3dddb906d24b5c13f4da0ea6a32194c413d1087670a
+codex/hu-en/isolated	.agents/skills/as-09a-create-pr/SKILL.md	0445cd4397521dda6b03a178e181c6493b8f89580926a3eeac2557260720b013
+codex/hu-en/isolated	.agents/skills/as-09b-merge/SKILL.md	925f22c7353cd62c27a44f04d1d0b9add8447b18b99887b672aa2b61450338d8
 codex/hu-en/isolated	.agents/skills/as-add-cycle-before-current/SKILL.md	d14b733e666477569942299e8cb71caf71720954d32e3cf34663317bdebde8c6
 codex/hu-en/isolated	.agents/skills/as-brainstorm/SKILL.md	76a1840cec4e7b44819c92b91ea39954df8a2a514e6ad204544b158eb4367f54
 codex/hu-en/isolated	.agents/skills/as-cycle-status/SKILL.md	746268bcd8182c23aea7f22a7e83cbbcb6c8d277b0f9ec8ac6973e5157c6a1af
@@ -2100,7 +2100,7 @@ codex/hu-en/isolated	.alespec-docs/concepts.md	17a7597c0ab966510d25f05d3ef85e33e
 codex/hu-en/isolated	.alespec-docs/conventions.md	054b0ce53128dcf7c7f2738a490b117953daa25db895b045377cf60f88dc44ef
 codex/hu-en/isolated	.alespec-docs/cycle-artifacts.md	57965dd6f233f11c2e2854f1ae9802e7b63aa53307e16e4012e8f30fa253b1c5
 codex/hu-en/isolated	.alespec-docs/existing-project.md	3b2b0deccf4ff2569fdc187cd41837913458813ef66f50fe1c52f990f8a8bf6b
-codex/hu-en/isolated	.alespec-docs/full-flow.md	4b14887643a1e10ac94b8f453feb64d32f454beadd7e8284ab962fa5399e107e
+codex/hu-en/isolated	.alespec-docs/full-flow.md	7bd00b5e87dd2fb2b025d5faa6009c3df4fe04cedd6eb0ecf2b739696bcc1b80
 codex/hu-en/isolated	.alespec-docs/installation.md	da240cf8557a374b4896f8713c2fd5f2b3ad118a8097f395aa3530f1a7830cbe
 codex/hu-en/isolated	.alespec-docs/lightweight-flow.md	39ba1648136a5401f249c11233a824fc419a19ff518a5e5eb458bacd6df2fef4
 codex/hu-en/isolated	.alespec-docs/living-docs.md	1d7547db1ba81a9950cd281c52b0a513b72d51378438d9a784f8b04ce052b739
@@ -2111,7 +2111,7 @@ codex/hu-en/isolated	.alespec-docs/quality-gates.md	e407d3e2c7fcaf14f834b20b3884
 codex/hu-en/isolated	.alespec-docs/quick-start.md	bc9ce2b454590f8108ca9a16a6c2d2d6c5d78a2983f3aec68c7f4938e602980c
 codex/hu-en/isolated	.alespec-docs/routes.md	9bb1cee4e0babd90bdf92d947c03a858d4860a9f713d48dc1492bfa05dcbc762
 codex/hu-en/isolated	.alespec-docs/self-healing-loops.md	345e2758f3f5772c5ac3f8e793eb62f8693526d275d3ff8241c936de10195ca9
-codex/hu-en/isolated	.alespec-docs/skills-and-agents.md	de16771bb531f577c620b1edd7011eb773d9890d1643a5408a4026d7aaca548a
+codex/hu-en/isolated	.alespec-docs/skills-and-agents.md	feb847591b46c4307ba677ed82f774c6bbb7b9ba69fae3f78ddfac7c4b8a4611
 codex/hu-en/isolated	.alespec-docs/troubleshooting.md	e8fba26a429d97ba0f8b238a3c8e8e053dde4290e03887a91231854a04c690c8
 codex/hu-en/isolated	.alespec-docs/upgrade.md	151335643c2979d8a57467f48777f60cbae8e89066a048464f4a21f5d576502f
 codex/hu-en/isolated	.alespec-env/README.md	732d167fbc3a67ec35d91e0fdfe05caed1837fc2baa3294790dff2d4e00b83a2
@@ -2221,8 +2221,8 @@ codex/hu-hu/isolated	.agents/skills/as-06-implement/SKILL.md	7964389e11c925b8ca2
 codex/hu-hu/isolated	.agents/skills/as-07-validate/SKILL.md	064f95cda5fe5b849f21a2bac88c241820a88f3286b34520d0b80990e589f157
 codex/hu-hu/isolated	.agents/skills/as-08-doc-sync/SKILL.md	33957041afb3777cfff6d89f3b27611101c34414c5abf666a90203a54e3c1f1e
 codex/hu-hu/isolated	.agents/skills/as-09-merge-deploy-test/SKILL.md	789ae9270dfb7030067d2ea34a5339977595b14cb49393f3231e39fbf990b003
-codex/hu-hu/isolated	.agents/skills/as-09a-create-pr/SKILL.md	b84360b2a2794e6241917aa44dc735a2f493aac29f28e1f11ed9d6a6f74dbb39
-codex/hu-hu/isolated	.agents/skills/as-09b-merge/SKILL.md	d5fb1ad9ffea5feb514f2224c79fd9b171d85fcb8b119726bf391e7e29732403
+codex/hu-hu/isolated	.agents/skills/as-09a-create-pr/SKILL.md	1a68af2003cdf5cdc78d383863ef22e14e15a95422c131aec5a94f8a842d3959
+codex/hu-hu/isolated	.agents/skills/as-09b-merge/SKILL.md	a03f4aee7904d78376a1e7f3cdb4dba11682f133424d137cde3e4eed94c37bdf
 codex/hu-hu/isolated	.agents/skills/as-add-cycle-before-current/SKILL.md	c6684c30722fbe60683cb9487a227a963d0faa5ff84d09519c5b0e5363e920e3
 codex/hu-hu/isolated	.agents/skills/as-brainstorm/SKILL.md	f72781e0bb5c464a49136ef18125083b8915dc8e4a514e975c3510fceae948d7
 codex/hu-hu/isolated	.agents/skills/as-cycle-status/SKILL.md	99c75026830a0c0c0f79342cc662bb6a1146a740a2c8c5cfdbe323d8218e0706
@@ -2246,7 +2246,7 @@ codex/hu-hu/isolated	.alespec-docs/concepts.md	891e23699bb20dbff96624dff987d7e17
 codex/hu-hu/isolated	.alespec-docs/conventions.md	2e760228fcc8511b1c723c7b665ee21d830f58f0f361ab71863ce6f5b439219b
 codex/hu-hu/isolated	.alespec-docs/cycle-artifacts.md	847b817ae550bc93b95ee4f46cfeb0c761142ccb4edb3c821ad24b74c6a3d043
 codex/hu-hu/isolated	.alespec-docs/existing-project.md	4180f137976cd423d9e75f5a911062ada90853741d6e07eb141aa307de712a6f
-codex/hu-hu/isolated	.alespec-docs/full-flow.md	8232efbaaba2b2be13554fcda8f49d3b845b8f1c86515ea5fa7d8ac58e23009b
+codex/hu-hu/isolated	.alespec-docs/full-flow.md	9c3f3544f19f07f26f0e04ddb80999d3f8889b7baf028ce47e87ed11e6abb659
 codex/hu-hu/isolated	.alespec-docs/installation.md	afefa97bb245c12ea9fc921b1ec76b9a377d6f275f3cf2b918b09fd54e6e4837
 codex/hu-hu/isolated	.alespec-docs/lightweight-flow.md	ddf0b5988e320de19e4f37faf6b6959aaeb45e5ff73d758d8254816bfbf46cbe
 codex/hu-hu/isolated	.alespec-docs/living-docs.md	7bc596b4839d61f098dc4dbbe4ba0af7fefe3c82416c33572c8fb3415e97b4f3
@@ -2257,7 +2257,7 @@ codex/hu-hu/isolated	.alespec-docs/quality-gates.md	abb26a64b81d08600e13c931510e
 codex/hu-hu/isolated	.alespec-docs/quick-start.md	9aa4d04a0c4922dd5cc4ede38288b239ca4eac9fc64a04d0cef959b7985b00b7
 codex/hu-hu/isolated	.alespec-docs/routes.md	91b91f15181dbcfc63e065d6393bf5a70d962652707addca94ac12987834c2d4
 codex/hu-hu/isolated	.alespec-docs/self-healing-loops.md	18c290cb86d60a94a56b7ade4e3736bb1f9d38c05b670be526cc2147d824e45c
-codex/hu-hu/isolated	.alespec-docs/skills-and-agents.md	9da9b5f41cea42fcb8b0bb74a3e9635680c0a3bc125c4f6ee9b00a84df219274
+codex/hu-hu/isolated	.alespec-docs/skills-and-agents.md	7df19ebb5ae8d30d6a4ffd8865c8ef73bdccb49d785c80afaf3c23dfb6b97c67
 codex/hu-hu/isolated	.alespec-docs/troubleshooting.md	7ad7c0a0a11229e1f494f2548c73b22aa5a08bd2c33dfbef320480b7381ddd26
 codex/hu-hu/isolated	.alespec-docs/upgrade.md	a3d708b13fca3bdade03d7a0d5630bab4c2802c4a8e1b588b9dd013644ef19a8
 codex/hu-hu/isolated	.alespec-env/README.md	4aebac8b246926ef0de2cb83ac424e909a466991e2d4ccc04c2ab119662c29f3
@@ -2365,7 +2365,7 @@ copilot/en-en/isolated	.alespec-docs/concepts.md	17a7597c0ab966510d25f05d3ef85e3
 copilot/en-en/isolated	.alespec-docs/conventions.md	054b0ce53128dcf7c7f2738a490b117953daa25db895b045377cf60f88dc44ef
 copilot/en-en/isolated	.alespec-docs/cycle-artifacts.md	57965dd6f233f11c2e2854f1ae9802e7b63aa53307e16e4012e8f30fa253b1c5
 copilot/en-en/isolated	.alespec-docs/existing-project.md	3b2b0deccf4ff2569fdc187cd41837913458813ef66f50fe1c52f990f8a8bf6b
-copilot/en-en/isolated	.alespec-docs/full-flow.md	4b14887643a1e10ac94b8f453feb64d32f454beadd7e8284ab962fa5399e107e
+copilot/en-en/isolated	.alespec-docs/full-flow.md	7bd00b5e87dd2fb2b025d5faa6009c3df4fe04cedd6eb0ecf2b739696bcc1b80
 copilot/en-en/isolated	.alespec-docs/installation.md	da240cf8557a374b4896f8713c2fd5f2b3ad118a8097f395aa3530f1a7830cbe
 copilot/en-en/isolated	.alespec-docs/lightweight-flow.md	39ba1648136a5401f249c11233a824fc419a19ff518a5e5eb458bacd6df2fef4
 copilot/en-en/isolated	.alespec-docs/living-docs.md	1d7547db1ba81a9950cd281c52b0a513b72d51378438d9a784f8b04ce052b739
@@ -2376,7 +2376,7 @@ copilot/en-en/isolated	.alespec-docs/quality-gates.md	e407d3e2c7fcaf14f834b20b38
 copilot/en-en/isolated	.alespec-docs/quick-start.md	bc9ce2b454590f8108ca9a16a6c2d2d6c5d78a2983f3aec68c7f4938e602980c
 copilot/en-en/isolated	.alespec-docs/routes.md	9bb1cee4e0babd90bdf92d947c03a858d4860a9f713d48dc1492bfa05dcbc762
 copilot/en-en/isolated	.alespec-docs/self-healing-loops.md	345e2758f3f5772c5ac3f8e793eb62f8693526d275d3ff8241c936de10195ca9
-copilot/en-en/isolated	.alespec-docs/skills-and-agents.md	de16771bb531f577c620b1edd7011eb773d9890d1643a5408a4026d7aaca548a
+copilot/en-en/isolated	.alespec-docs/skills-and-agents.md	feb847591b46c4307ba677ed82f774c6bbb7b9ba69fae3f78ddfac7c4b8a4611
 copilot/en-en/isolated	.alespec-docs/troubleshooting.md	e8fba26a429d97ba0f8b238a3c8e8e053dde4290e03887a91231854a04c690c8
 copilot/en-en/isolated	.alespec-docs/upgrade.md	151335643c2979d8a57467f48777f60cbae8e89066a048464f4a21f5d576502f
 copilot/en-en/isolated	.alespec-env/README.md	732d167fbc3a67ec35d91e0fdfe05caed1837fc2baa3294790dff2d4e00b83a2
@@ -2472,8 +2472,8 @@ copilot/en-en/isolated	.github/skills/as-06-implement/SKILL.md	eeae8ae5faa34b39e
 copilot/en-en/isolated	.github/skills/as-07-validate/SKILL.md	def8a9b04f9489c3759f5e3544e42137d3e1d9555c89f7d6ac2d7ed049f2e48c
 copilot/en-en/isolated	.github/skills/as-08-doc-sync/SKILL.md	b592bf03baf4208ddaf6e881c437f7496ab5654586b199ab6a7b5062216ae661
 copilot/en-en/isolated	.github/skills/as-09-merge-deploy-test/SKILL.md	7998e0d454d05e22250bf3a45019c8347f773dd95f4f80e7a2543d106ab7b86c
-copilot/en-en/isolated	.github/skills/as-09a-create-pr/SKILL.md	e7f7f89b5bf0666f6ec6a8c83352b86b343e84d2a88b72de784cdfb7003857da
-copilot/en-en/isolated	.github/skills/as-09b-merge/SKILL.md	777f49d018af9fa738dec01feb7401c83850d572810603ca74c66212c0a97a56
+copilot/en-en/isolated	.github/skills/as-09a-create-pr/SKILL.md	8efe5973815af8b2a72259ffe3132df254d8cbd474c8fe40b772601accc8bcc2
+copilot/en-en/isolated	.github/skills/as-09b-merge/SKILL.md	4488ed73fd0abff6223a0b3aafc0436e146740f837bea7b028f66577484b2096
 copilot/en-en/isolated	.github/skills/as-add-cycle-before-current/SKILL.md	5379cc179bbb2752d6ef423a3bbc83afa182e4a7d60ca17b89b090697205c443
 copilot/en-en/isolated	.github/skills/as-brainstorm/SKILL.md	e97d41de35c04bc4c0fcac45cb7ccc13c9f7cb64e141af8fd81f796819e102e7
 copilot/en-en/isolated	.github/skills/as-cycle-status/SKILL.md	982542fa465810a7b6a4679232694a579df9185a1a1a4d0d1b0ca3a7e3dbb621
@@ -2513,7 +2513,7 @@ copilot/en-hu/isolated	.alespec-docs/concepts.md	891e23699bb20dbff96624dff987d7e
 copilot/en-hu/isolated	.alespec-docs/conventions.md	2e760228fcc8511b1c723c7b665ee21d830f58f0f361ab71863ce6f5b439219b
 copilot/en-hu/isolated	.alespec-docs/cycle-artifacts.md	847b817ae550bc93b95ee4f46cfeb0c761142ccb4edb3c821ad24b74c6a3d043
 copilot/en-hu/isolated	.alespec-docs/existing-project.md	4180f137976cd423d9e75f5a911062ada90853741d6e07eb141aa307de712a6f
-copilot/en-hu/isolated	.alespec-docs/full-flow.md	8232efbaaba2b2be13554fcda8f49d3b845b8f1c86515ea5fa7d8ac58e23009b
+copilot/en-hu/isolated	.alespec-docs/full-flow.md	9c3f3544f19f07f26f0e04ddb80999d3f8889b7baf028ce47e87ed11e6abb659
 copilot/en-hu/isolated	.alespec-docs/installation.md	afefa97bb245c12ea9fc921b1ec76b9a377d6f275f3cf2b918b09fd54e6e4837
 copilot/en-hu/isolated	.alespec-docs/lightweight-flow.md	ddf0b5988e320de19e4f37faf6b6959aaeb45e5ff73d758d8254816bfbf46cbe
 copilot/en-hu/isolated	.alespec-docs/living-docs.md	7bc596b4839d61f098dc4dbbe4ba0af7fefe3c82416c33572c8fb3415e97b4f3
@@ -2524,7 +2524,7 @@ copilot/en-hu/isolated	.alespec-docs/quality-gates.md	abb26a64b81d08600e13c93151
 copilot/en-hu/isolated	.alespec-docs/quick-start.md	9aa4d04a0c4922dd5cc4ede38288b239ca4eac9fc64a04d0cef959b7985b00b7
 copilot/en-hu/isolated	.alespec-docs/routes.md	91b91f15181dbcfc63e065d6393bf5a70d962652707addca94ac12987834c2d4
 copilot/en-hu/isolated	.alespec-docs/self-healing-loops.md	18c290cb86d60a94a56b7ade4e3736bb1f9d38c05b670be526cc2147d824e45c
-copilot/en-hu/isolated	.alespec-docs/skills-and-agents.md	9da9b5f41cea42fcb8b0bb74a3e9635680c0a3bc125c4f6ee9b00a84df219274
+copilot/en-hu/isolated	.alespec-docs/skills-and-agents.md	7df19ebb5ae8d30d6a4ffd8865c8ef73bdccb49d785c80afaf3c23dfb6b97c67
 copilot/en-hu/isolated	.alespec-docs/troubleshooting.md	7ad7c0a0a11229e1f494f2548c73b22aa5a08bd2c33dfbef320480b7381ddd26
 copilot/en-hu/isolated	.alespec-docs/upgrade.md	a3d708b13fca3bdade03d7a0d5630bab4c2802c4a8e1b588b9dd013644ef19a8
 copilot/en-hu/isolated	.alespec-env/README.md	4aebac8b246926ef0de2cb83ac424e909a466991e2d4ccc04c2ab119662c29f3
@@ -2620,8 +2620,8 @@ copilot/en-hu/isolated	.github/skills/as-06-implement/SKILL.md	84c29a3f6824e207a
 copilot/en-hu/isolated	.github/skills/as-07-validate/SKILL.md	0046d8b8430eb1665e033aa4b45b396e18d4c39758b4638e63d2867fc1a13a25
 copilot/en-hu/isolated	.github/skills/as-08-doc-sync/SKILL.md	d9782bc66fd71940b4a9d41cdacf20d1fdf206941cc1e2b6c4285da8649705ba
 copilot/en-hu/isolated	.github/skills/as-09-merge-deploy-test/SKILL.md	6df758441d13de794ffcb235a5e4459d4494902bde5512095c0bec00cfa22b7d
-copilot/en-hu/isolated	.github/skills/as-09a-create-pr/SKILL.md	bd5a9848e8a73a4a769c6fa290c17bac371300e5f2c09adc36cad82552fd8113
-copilot/en-hu/isolated	.github/skills/as-09b-merge/SKILL.md	0ee88272957625a03004ebac19a50ca15286545259442bd72a0fa9de13bc22fc
+copilot/en-hu/isolated	.github/skills/as-09a-create-pr/SKILL.md	02f83e01789d38086394787c69e6740573110d0e54d6523f0e39a270cd08bd77
+copilot/en-hu/isolated	.github/skills/as-09b-merge/SKILL.md	d352e03debb22ff269f03795f7a6ff7571edcf3cb37b09d954ada5e424143df8
 copilot/en-hu/isolated	.github/skills/as-add-cycle-before-current/SKILL.md	59dd42b312186dfddfe9cc72501917c6e0469939b274209cc03dd908502fcce1
 copilot/en-hu/isolated	.github/skills/as-brainstorm/SKILL.md	9b13882ee57f6d7b360064ebf243e06eb2b88f4991dfca6e86e2189235f5d50a
 copilot/en-hu/isolated	.github/skills/as-cycle-status/SKILL.md	0db5d9e66cd60a3b1267d4f18d36f06d117d39e61fcdb1977bcd448d57083efd
@@ -2661,7 +2661,7 @@ copilot/hu-en/isolated	.alespec-docs/concepts.md	17a7597c0ab966510d25f05d3ef85e3
 copilot/hu-en/isolated	.alespec-docs/conventions.md	054b0ce53128dcf7c7f2738a490b117953daa25db895b045377cf60f88dc44ef
 copilot/hu-en/isolated	.alespec-docs/cycle-artifacts.md	57965dd6f233f11c2e2854f1ae9802e7b63aa53307e16e4012e8f30fa253b1c5
 copilot/hu-en/isolated	.alespec-docs/existing-project.md	3b2b0deccf4ff2569fdc187cd41837913458813ef66f50fe1c52f990f8a8bf6b
-copilot/hu-en/isolated	.alespec-docs/full-flow.md	4b14887643a1e10ac94b8f453feb64d32f454beadd7e8284ab962fa5399e107e
+copilot/hu-en/isolated	.alespec-docs/full-flow.md	7bd00b5e87dd2fb2b025d5faa6009c3df4fe04cedd6eb0ecf2b739696bcc1b80
 copilot/hu-en/isolated	.alespec-docs/installation.md	da240cf8557a374b4896f8713c2fd5f2b3ad118a8097f395aa3530f1a7830cbe
 copilot/hu-en/isolated	.alespec-docs/lightweight-flow.md	39ba1648136a5401f249c11233a824fc419a19ff518a5e5eb458bacd6df2fef4
 copilot/hu-en/isolated	.alespec-docs/living-docs.md	1d7547db1ba81a9950cd281c52b0a513b72d51378438d9a784f8b04ce052b739
@@ -2672,7 +2672,7 @@ copilot/hu-en/isolated	.alespec-docs/quality-gates.md	e407d3e2c7fcaf14f834b20b38
 copilot/hu-en/isolated	.alespec-docs/quick-start.md	bc9ce2b454590f8108ca9a16a6c2d2d6c5d78a2983f3aec68c7f4938e602980c
 copilot/hu-en/isolated	.alespec-docs/routes.md	9bb1cee4e0babd90bdf92d947c03a858d4860a9f713d48dc1492bfa05dcbc762
 copilot/hu-en/isolated	.alespec-docs/self-healing-loops.md	345e2758f3f5772c5ac3f8e793eb62f8693526d275d3ff8241c936de10195ca9
-copilot/hu-en/isolated	.alespec-docs/skills-and-agents.md	de16771bb531f577c620b1edd7011eb773d9890d1643a5408a4026d7aaca548a
+copilot/hu-en/isolated	.alespec-docs/skills-and-agents.md	feb847591b46c4307ba677ed82f774c6bbb7b9ba69fae3f78ddfac7c4b8a4611
 copilot/hu-en/isolated	.alespec-docs/troubleshooting.md	e8fba26a429d97ba0f8b238a3c8e8e053dde4290e03887a91231854a04c690c8
 copilot/hu-en/isolated	.alespec-docs/upgrade.md	151335643c2979d8a57467f48777f60cbae8e89066a048464f4a21f5d576502f
 copilot/hu-en/isolated	.alespec-env/README.md	732d167fbc3a67ec35d91e0fdfe05caed1837fc2baa3294790dff2d4e00b83a2
@@ -2768,8 +2768,8 @@ copilot/hu-en/isolated	.github/skills/as-06-implement/SKILL.md	e893ddc5bc025e34a
 copilot/hu-en/isolated	.github/skills/as-07-validate/SKILL.md	3c49949a83cec20fcf3b9b6961bcee726773e696aa38b3ae73ef4cd1d9000c35
 copilot/hu-en/isolated	.github/skills/as-08-doc-sync/SKILL.md	b9815adb1dd5bf5446ed3e9e221b77b5ae16e3606f71209cb5135309a7185002
 copilot/hu-en/isolated	.github/skills/as-09-merge-deploy-test/SKILL.md	9456474100dc13970b8b1e1727f8e56473d205eb9c81518908a41c33a9111184
-copilot/hu-en/isolated	.github/skills/as-09a-create-pr/SKILL.md	a2b1a25872746c1bfae79e1b7c032db32e4da1265b9977c3d9f56092505407e4
-copilot/hu-en/isolated	.github/skills/as-09b-merge/SKILL.md	7521844b4c1b5b7f29bfc2781b7498df85d20d4107e7508ca1db10b5df610e3b
+copilot/hu-en/isolated	.github/skills/as-09a-create-pr/SKILL.md	03ec55f4c9a77a4b376dbdfd03ae58506a5702a46239aff24ca41c66e0029894
+copilot/hu-en/isolated	.github/skills/as-09b-merge/SKILL.md	d101dcb85592ec3e7daffed4c8be08d52221c5a404b7986fb29a2dd954237322
 copilot/hu-en/isolated	.github/skills/as-add-cycle-before-current/SKILL.md	aacd3ee03e572905a026cfe96416069255926ca6776eeab54828a3ed062b9409
 copilot/hu-en/isolated	.github/skills/as-brainstorm/SKILL.md	22c13d62c60cec2a297d311e05faafde32a2c98f1ee17e6cb6dc425c634a32bb
 copilot/hu-en/isolated	.github/skills/as-cycle-status/SKILL.md	6e3208daf13c8d700931417746eba6730a443c6c8d46f86a9b9b370f90a9ad98
@@ -2809,7 +2809,7 @@ copilot/hu-hu/isolated	.alespec-docs/concepts.md	891e23699bb20dbff96624dff987d7e
 copilot/hu-hu/isolated	.alespec-docs/conventions.md	2e760228fcc8511b1c723c7b665ee21d830f58f0f361ab71863ce6f5b439219b
 copilot/hu-hu/isolated	.alespec-docs/cycle-artifacts.md	847b817ae550bc93b95ee4f46cfeb0c761142ccb4edb3c821ad24b74c6a3d043
 copilot/hu-hu/isolated	.alespec-docs/existing-project.md	4180f137976cd423d9e75f5a911062ada90853741d6e07eb141aa307de712a6f
-copilot/hu-hu/isolated	.alespec-docs/full-flow.md	8232efbaaba2b2be13554fcda8f49d3b845b8f1c86515ea5fa7d8ac58e23009b
+copilot/hu-hu/isolated	.alespec-docs/full-flow.md	9c3f3544f19f07f26f0e04ddb80999d3f8889b7baf028ce47e87ed11e6abb659
 copilot/hu-hu/isolated	.alespec-docs/installation.md	afefa97bb245c12ea9fc921b1ec76b9a377d6f275f3cf2b918b09fd54e6e4837
 copilot/hu-hu/isolated	.alespec-docs/lightweight-flow.md	ddf0b5988e320de19e4f37faf6b6959aaeb45e5ff73d758d8254816bfbf46cbe
 copilot/hu-hu/isolated	.alespec-docs/living-docs.md	7bc596b4839d61f098dc4dbbe4ba0af7fefe3c82416c33572c8fb3415e97b4f3
@@ -2820,7 +2820,7 @@ copilot/hu-hu/isolated	.alespec-docs/quality-gates.md	abb26a64b81d08600e13c93151
 copilot/hu-hu/isolated	.alespec-docs/quick-start.md	9aa4d04a0c4922dd5cc4ede38288b239ca4eac9fc64a04d0cef959b7985b00b7
 copilot/hu-hu/isolated	.alespec-docs/routes.md	91b91f15181dbcfc63e065d6393bf5a70d962652707addca94ac12987834c2d4
 copilot/hu-hu/isolated	.alespec-docs/self-healing-loops.md	18c290cb86d60a94a56b7ade4e3736bb1f9d38c05b670be526cc2147d824e45c
-copilot/hu-hu/isolated	.alespec-docs/skills-and-agents.md	9da9b5f41cea42fcb8b0bb74a3e9635680c0a3bc125c4f6ee9b00a84df219274
+copilot/hu-hu/isolated	.alespec-docs/skills-and-agents.md	7df19ebb5ae8d30d6a4ffd8865c8ef73bdccb49d785c80afaf3c23dfb6b97c67
 copilot/hu-hu/isolated	.alespec-docs/troubleshooting.md	7ad7c0a0a11229e1f494f2548c73b22aa5a08bd2c33dfbef320480b7381ddd26
 copilot/hu-hu/isolated	.alespec-docs/upgrade.md	a3d708b13fca3bdade03d7a0d5630bab4c2802c4a8e1b588b9dd013644ef19a8
 copilot/hu-hu/isolated	.alespec-env/README.md	4aebac8b246926ef0de2cb83ac424e909a466991e2d4ccc04c2ab119662c29f3
@@ -2916,8 +2916,8 @@ copilot/hu-hu/isolated	.github/skills/as-06-implement/SKILL.md	90a59f18679f4303b
 copilot/hu-hu/isolated	.github/skills/as-07-validate/SKILL.md	aa73f13f43837f8a0f9a722812401172a9542ee0cabd69ead31c8f8e872b6581
 copilot/hu-hu/isolated	.github/skills/as-08-doc-sync/SKILL.md	99d0aced0f62d1d977710c56a7a5c6e07225c514cc6d2bdcd4d86dc8623a6aea
 copilot/hu-hu/isolated	.github/skills/as-09-merge-deploy-test/SKILL.md	07499bfe363249cc4ea015bdd5803d131f16cafefc5f3d045975da70625e4564
-copilot/hu-hu/isolated	.github/skills/as-09a-create-pr/SKILL.md	47d1a9b8ad6381366ba3122a3ec2ac295f3c6e406ffaab80418a01ae11cc207a
-copilot/hu-hu/isolated	.github/skills/as-09b-merge/SKILL.md	bbcb7877070c51850f8ff718e67987a9272dd29acb9a97cd0bafc83bbe702f98
+copilot/hu-hu/isolated	.github/skills/as-09a-create-pr/SKILL.md	19d2c26787c3bf19e080538ff81af87df01f97284de71219f1a4df9675f111aa
+copilot/hu-hu/isolated	.github/skills/as-09b-merge/SKILL.md	06f7e8af10d7f112877286a0eae2df7d2774f0ab9e0b5faeb96a6211944de578
 copilot/hu-hu/isolated	.github/skills/as-add-cycle-before-current/SKILL.md	2cebe19af5d08840f52eca8be6282a3ab5a054c705610097330fd6427d1529cf
 copilot/hu-hu/isolated	.github/skills/as-brainstorm/SKILL.md	4a78c69b3a309988a88a3f6f713203355a8179d852e207ca927262ebbc35d96f
 copilot/hu-hu/isolated	.github/skills/as-cycle-status/SKILL.md	ed3d028ddf664161a03044c2e49f54d0954e793d6d0ed8d9a67125a4292c3d7b
@@ -2957,7 +2957,7 @@ cursor/en-en/isolated	.alespec-docs/concepts.md	17a7597c0ab966510d25f05d3ef85e33
 cursor/en-en/isolated	.alespec-docs/conventions.md	054b0ce53128dcf7c7f2738a490b117953daa25db895b045377cf60f88dc44ef
 cursor/en-en/isolated	.alespec-docs/cycle-artifacts.md	57965dd6f233f11c2e2854f1ae9802e7b63aa53307e16e4012e8f30fa253b1c5
 cursor/en-en/isolated	.alespec-docs/existing-project.md	3b2b0deccf4ff2569fdc187cd41837913458813ef66f50fe1c52f990f8a8bf6b
-cursor/en-en/isolated	.alespec-docs/full-flow.md	4b14887643a1e10ac94b8f453feb64d32f454beadd7e8284ab962fa5399e107e
+cursor/en-en/isolated	.alespec-docs/full-flow.md	7bd00b5e87dd2fb2b025d5faa6009c3df4fe04cedd6eb0ecf2b739696bcc1b80
 cursor/en-en/isolated	.alespec-docs/installation.md	da240cf8557a374b4896f8713c2fd5f2b3ad118a8097f395aa3530f1a7830cbe
 cursor/en-en/isolated	.alespec-docs/lightweight-flow.md	39ba1648136a5401f249c11233a824fc419a19ff518a5e5eb458bacd6df2fef4
 cursor/en-en/isolated	.alespec-docs/living-docs.md	1d7547db1ba81a9950cd281c52b0a513b72d51378438d9a784f8b04ce052b739
@@ -2968,7 +2968,7 @@ cursor/en-en/isolated	.alespec-docs/quality-gates.md	e407d3e2c7fcaf14f834b20b388
 cursor/en-en/isolated	.alespec-docs/quick-start.md	bc9ce2b454590f8108ca9a16a6c2d2d6c5d78a2983f3aec68c7f4938e602980c
 cursor/en-en/isolated	.alespec-docs/routes.md	9bb1cee4e0babd90bdf92d947c03a858d4860a9f713d48dc1492bfa05dcbc762
 cursor/en-en/isolated	.alespec-docs/self-healing-loops.md	345e2758f3f5772c5ac3f8e793eb62f8693526d275d3ff8241c936de10195ca9
-cursor/en-en/isolated	.alespec-docs/skills-and-agents.md	de16771bb531f577c620b1edd7011eb773d9890d1643a5408a4026d7aaca548a
+cursor/en-en/isolated	.alespec-docs/skills-and-agents.md	feb847591b46c4307ba677ed82f774c6bbb7b9ba69fae3f78ddfac7c4b8a4611
 cursor/en-en/isolated	.alespec-docs/troubleshooting.md	e8fba26a429d97ba0f8b238a3c8e8e053dde4290e03887a91231854a04c690c8
 cursor/en-en/isolated	.alespec-docs/upgrade.md	151335643c2979d8a57467f48777f60cbae8e89066a048464f4a21f5d576502f
 cursor/en-en/isolated	.alespec-env/README.md	732d167fbc3a67ec35d91e0fdfe05caed1837fc2baa3294790dff2d4e00b83a2
@@ -3062,8 +3062,8 @@ cursor/en-en/isolated	.cursor/skills/as-06-implement/SKILL.md	cea8fedb6239ef769a
 cursor/en-en/isolated	.cursor/skills/as-07-validate/SKILL.md	a02431299942acad201f8b8fa24c6e14869cabb0d4ebebc92a1d86fb19b35508
 cursor/en-en/isolated	.cursor/skills/as-08-doc-sync/SKILL.md	3ac4d98784f60a1e816e40228ad3ce910996f846561a37a8c7d02dae8cbcf6ec
 cursor/en-en/isolated	.cursor/skills/as-09-merge-deploy-test/SKILL.md	63197f0da9de6cc4ef3c1b3cfa6dd8e7e419272ed23fece4c735cf1bec6c959a
-cursor/en-en/isolated	.cursor/skills/as-09a-create-pr/SKILL.md	f6b249e5d05a9fe6851404fc5be3656a9d99e7e8aff0ae4d8213e5598a324399
-cursor/en-en/isolated	.cursor/skills/as-09b-merge/SKILL.md	f908eeaed8b8a8adcaebf1c8ce4b022d925c7673a011957de149049384b85793
+cursor/en-en/isolated	.cursor/skills/as-09a-create-pr/SKILL.md	14f16066ad049eed5dce77a8473668e3894eda375cacc8458ef8a962dfb8d664
+cursor/en-en/isolated	.cursor/skills/as-09b-merge/SKILL.md	ecb44a480e9d559e311f0989292534358956b9007d40bc1a909c2d60130f054c
 cursor/en-en/isolated	.cursor/skills/as-add-cycle-before-current/SKILL.md	9e3417ff84a4a53390a235ef19c73597a014874058a5dfe4edcc0c41a2febd30
 cursor/en-en/isolated	.cursor/skills/as-brainstorm/SKILL.md	b958b37a79e1cbab3b74d64703e5f8a3f5c191fe8e35a7e96382ae5b2883eccb
 cursor/en-en/isolated	.cursor/skills/as-cycle-status/SKILL.md	9ac978fa944207dec56b31563a58296863ac392003de8013783f673abe256a11
@@ -3103,7 +3103,7 @@ cursor/en-hu/isolated	.alespec-docs/concepts.md	891e23699bb20dbff96624dff987d7e1
 cursor/en-hu/isolated	.alespec-docs/conventions.md	2e760228fcc8511b1c723c7b665ee21d830f58f0f361ab71863ce6f5b439219b
 cursor/en-hu/isolated	.alespec-docs/cycle-artifacts.md	847b817ae550bc93b95ee4f46cfeb0c761142ccb4edb3c821ad24b74c6a3d043
 cursor/en-hu/isolated	.alespec-docs/existing-project.md	4180f137976cd423d9e75f5a911062ada90853741d6e07eb141aa307de712a6f
-cursor/en-hu/isolated	.alespec-docs/full-flow.md	8232efbaaba2b2be13554fcda8f49d3b845b8f1c86515ea5fa7d8ac58e23009b
+cursor/en-hu/isolated	.alespec-docs/full-flow.md	9c3f3544f19f07f26f0e04ddb80999d3f8889b7baf028ce47e87ed11e6abb659
 cursor/en-hu/isolated	.alespec-docs/installation.md	afefa97bb245c12ea9fc921b1ec76b9a377d6f275f3cf2b918b09fd54e6e4837
 cursor/en-hu/isolated	.alespec-docs/lightweight-flow.md	ddf0b5988e320de19e4f37faf6b6959aaeb45e5ff73d758d8254816bfbf46cbe
 cursor/en-hu/isolated	.alespec-docs/living-docs.md	7bc596b4839d61f098dc4dbbe4ba0af7fefe3c82416c33572c8fb3415e97b4f3
@@ -3114,7 +3114,7 @@ cursor/en-hu/isolated	.alespec-docs/quality-gates.md	abb26a64b81d08600e13c931510
 cursor/en-hu/isolated	.alespec-docs/quick-start.md	9aa4d04a0c4922dd5cc4ede38288b239ca4eac9fc64a04d0cef959b7985b00b7
 cursor/en-hu/isolated	.alespec-docs/routes.md	91b91f15181dbcfc63e065d6393bf5a70d962652707addca94ac12987834c2d4
 cursor/en-hu/isolated	.alespec-docs/self-healing-loops.md	18c290cb86d60a94a56b7ade4e3736bb1f9d38c05b670be526cc2147d824e45c
-cursor/en-hu/isolated	.alespec-docs/skills-and-agents.md	9da9b5f41cea42fcb8b0bb74a3e9635680c0a3bc125c4f6ee9b00a84df219274
+cursor/en-hu/isolated	.alespec-docs/skills-and-agents.md	7df19ebb5ae8d30d6a4ffd8865c8ef73bdccb49d785c80afaf3c23dfb6b97c67
 cursor/en-hu/isolated	.alespec-docs/troubleshooting.md	7ad7c0a0a11229e1f494f2548c73b22aa5a08bd2c33dfbef320480b7381ddd26
 cursor/en-hu/isolated	.alespec-docs/upgrade.md	a3d708b13fca3bdade03d7a0d5630bab4c2802c4a8e1b588b9dd013644ef19a8
 cursor/en-hu/isolated	.alespec-env/README.md	4aebac8b246926ef0de2cb83ac424e909a466991e2d4ccc04c2ab119662c29f3
@@ -3208,8 +3208,8 @@ cursor/en-hu/isolated	.cursor/skills/as-06-implement/SKILL.md	18f7812c57a92978fc
 cursor/en-hu/isolated	.cursor/skills/as-07-validate/SKILL.md	825d33e12e78a33137c03f025120d99c1737d7a146ff017990bbdf76127331b5
 cursor/en-hu/isolated	.cursor/skills/as-08-doc-sync/SKILL.md	bd16c068e286173e57f3b3cf56a784620a1fbd4b6cce2121ddda23d90f0644c2
 cursor/en-hu/isolated	.cursor/skills/as-09-merge-deploy-test/SKILL.md	76a4e0c514d5d45cef2ff52069f08ae6a1bb2392737af176d94a68d4e45d283a
-cursor/en-hu/isolated	.cursor/skills/as-09a-create-pr/SKILL.md	feedb8eb10a2a901cadd32f962587371b697912203667ce10c6341f5e0bfc2ae
-cursor/en-hu/isolated	.cursor/skills/as-09b-merge/SKILL.md	6e6837f6f2fdebd83f3d4985851b2f6d9b46c915bd5b0d7c22574cb3870b3901
+cursor/en-hu/isolated	.cursor/skills/as-09a-create-pr/SKILL.md	43163d527e8860a10fd50539006ea6bab2200dd5d40f0db4fefab8e4f5d20086
+cursor/en-hu/isolated	.cursor/skills/as-09b-merge/SKILL.md	e4c017544925dfc6f8c3a2126fed023c9aa26d43967f2a4aa12b6482577b2120
 cursor/en-hu/isolated	.cursor/skills/as-add-cycle-before-current/SKILL.md	7a7226e71257f45a4d04409d4cd99a6a9de4b8eac32e41baca5605c6dea4abd2
 cursor/en-hu/isolated	.cursor/skills/as-brainstorm/SKILL.md	e1a1f36093356a410859379070569165f46d40a6d15dd9b83f8ca9fd59041924
 cursor/en-hu/isolated	.cursor/skills/as-cycle-status/SKILL.md	95afbd66876e19cf5892cfdda46c3c81739f54a8825591fea61fc108528e0101
@@ -3249,7 +3249,7 @@ cursor/hu-en/isolated	.alespec-docs/concepts.md	17a7597c0ab966510d25f05d3ef85e33
 cursor/hu-en/isolated	.alespec-docs/conventions.md	054b0ce53128dcf7c7f2738a490b117953daa25db895b045377cf60f88dc44ef
 cursor/hu-en/isolated	.alespec-docs/cycle-artifacts.md	57965dd6f233f11c2e2854f1ae9802e7b63aa53307e16e4012e8f30fa253b1c5
 cursor/hu-en/isolated	.alespec-docs/existing-project.md	3b2b0deccf4ff2569fdc187cd41837913458813ef66f50fe1c52f990f8a8bf6b
-cursor/hu-en/isolated	.alespec-docs/full-flow.md	4b14887643a1e10ac94b8f453feb64d32f454beadd7e8284ab962fa5399e107e
+cursor/hu-en/isolated	.alespec-docs/full-flow.md	7bd00b5e87dd2fb2b025d5faa6009c3df4fe04cedd6eb0ecf2b739696bcc1b80
 cursor/hu-en/isolated	.alespec-docs/installation.md	da240cf8557a374b4896f8713c2fd5f2b3ad118a8097f395aa3530f1a7830cbe
 cursor/hu-en/isolated	.alespec-docs/lightweight-flow.md	39ba1648136a5401f249c11233a824fc419a19ff518a5e5eb458bacd6df2fef4
 cursor/hu-en/isolated	.alespec-docs/living-docs.md	1d7547db1ba81a9950cd281c52b0a513b72d51378438d9a784f8b04ce052b739
@@ -3260,7 +3260,7 @@ cursor/hu-en/isolated	.alespec-docs/quality-gates.md	e407d3e2c7fcaf14f834b20b388
 cursor/hu-en/isolated	.alespec-docs/quick-start.md	bc9ce2b454590f8108ca9a16a6c2d2d6c5d78a2983f3aec68c7f4938e602980c
 cursor/hu-en/isolated	.alespec-docs/routes.md	9bb1cee4e0babd90bdf92d947c03a858d4860a9f713d48dc1492bfa05dcbc762
 cursor/hu-en/isolated	.alespec-docs/self-healing-loops.md	345e2758f3f5772c5ac3f8e793eb62f8693526d275d3ff8241c936de10195ca9
-cursor/hu-en/isolated	.alespec-docs/skills-and-agents.md	de16771bb531f577c620b1edd7011eb773d9890d1643a5408a4026d7aaca548a
+cursor/hu-en/isolated	.alespec-docs/skills-and-agents.md	feb847591b46c4307ba677ed82f774c6bbb7b9ba69fae3f78ddfac7c4b8a4611
 cursor/hu-en/isolated	.alespec-docs/troubleshooting.md	e8fba26a429d97ba0f8b238a3c8e8e053dde4290e03887a91231854a04c690c8
 cursor/hu-en/isolated	.alespec-docs/upgrade.md	151335643c2979d8a57467f48777f60cbae8e89066a048464f4a21f5d576502f
 cursor/hu-en/isolated	.alespec-env/README.md	732d167fbc3a67ec35d91e0fdfe05caed1837fc2baa3294790dff2d4e00b83a2
@@ -3354,8 +3354,8 @@ cursor/hu-en/isolated	.cursor/skills/as-06-implement/SKILL.md	51491f4381afbbfa77
 cursor/hu-en/isolated	.cursor/skills/as-07-validate/SKILL.md	841149ce9f85d08c4589001fecbd218a10b7c5e042e667056be9af1696d39cdd
 cursor/hu-en/isolated	.cursor/skills/as-08-doc-sync/SKILL.md	07f53b6f1ce608d7c54e06f31d1c5c1474c8b1f0fb2b2b41e0e20cc046dd0cb0
 cursor/hu-en/isolated	.cursor/skills/as-09-merge-deploy-test/SKILL.md	a54e216a7077e26d51c6d3d7db1497547b5bb3f444de755186c93435f9d56179
-cursor/hu-en/isolated	.cursor/skills/as-09a-create-pr/SKILL.md	4215794a32287a1b0273164bec06a03ed70bc615ac59004491e04a6246ba2dc1
-cursor/hu-en/isolated	.cursor/skills/as-09b-merge/SKILL.md	84885ce7860fe438ec2393aa823f30b617c106d482dcf607ef4e54a15922e0a1
+cursor/hu-en/isolated	.cursor/skills/as-09a-create-pr/SKILL.md	4481d11e358bfb52567c5151a4a7349b3f8bef03fa7d0b61461bc90582c7403b
+cursor/hu-en/isolated	.cursor/skills/as-09b-merge/SKILL.md	d591190fda73e41fc456001b14faa7b416bb9410e8cd4d9a0d91587ab7a58dd2
 cursor/hu-en/isolated	.cursor/skills/as-add-cycle-before-current/SKILL.md	1f8fdd3a80b249bc049e94f7ba01808f3a77133169a0257f75d02e6e2cf66c9a
 cursor/hu-en/isolated	.cursor/skills/as-brainstorm/SKILL.md	018d5677044bb25b507811f6b917b53f4f7ecaff43154c7742556c9e013e398b
 cursor/hu-en/isolated	.cursor/skills/as-cycle-status/SKILL.md	2a6af2b9c377024755cce716d108d34a20794470a3f830ad973318e0710d0729
@@ -3395,7 +3395,7 @@ cursor/hu-hu/isolated	.alespec-docs/concepts.md	891e23699bb20dbff96624dff987d7e1
 cursor/hu-hu/isolated	.alespec-docs/conventions.md	2e760228fcc8511b1c723c7b665ee21d830f58f0f361ab71863ce6f5b439219b
 cursor/hu-hu/isolated	.alespec-docs/cycle-artifacts.md	847b817ae550bc93b95ee4f46cfeb0c761142ccb4edb3c821ad24b74c6a3d043
 cursor/hu-hu/isolated	.alespec-docs/existing-project.md	4180f137976cd423d9e75f5a911062ada90853741d6e07eb141aa307de712a6f
-cursor/hu-hu/isolated	.alespec-docs/full-flow.md	8232efbaaba2b2be13554fcda8f49d3b845b8f1c86515ea5fa7d8ac58e23009b
+cursor/hu-hu/isolated	.alespec-docs/full-flow.md	9c3f3544f19f07f26f0e04ddb80999d3f8889b7baf028ce47e87ed11e6abb659
 cursor/hu-hu/isolated	.alespec-docs/installation.md	afefa97bb245c12ea9fc921b1ec76b9a377d6f275f3cf2b918b09fd54e6e4837
 cursor/hu-hu/isolated	.alespec-docs/lightweight-flow.md	ddf0b5988e320de19e4f37faf6b6959aaeb45e5ff73d758d8254816bfbf46cbe
 cursor/hu-hu/isolated	.alespec-docs/living-docs.md	7bc596b4839d61f098dc4dbbe4ba0af7fefe3c82416c33572c8fb3415e97b4f3
@@ -3406,7 +3406,7 @@ cursor/hu-hu/isolated	.alespec-docs/quality-gates.md	abb26a64b81d08600e13c931510
 cursor/hu-hu/isolated	.alespec-docs/quick-start.md	9aa4d04a0c4922dd5cc4ede38288b239ca4eac9fc64a04d0cef959b7985b00b7
 cursor/hu-hu/isolated	.alespec-docs/routes.md	91b91f15181dbcfc63e065d6393bf5a70d962652707addca94ac12987834c2d4
 cursor/hu-hu/isolated	.alespec-docs/self-healing-loops.md	18c290cb86d60a94a56b7ade4e3736bb1f9d38c05b670be526cc2147d824e45c
-cursor/hu-hu/isolated	.alespec-docs/skills-and-agents.md	9da9b5f41cea42fcb8b0bb74a3e9635680c0a3bc125c4f6ee9b00a84df219274
+cursor/hu-hu/isolated	.alespec-docs/skills-and-agents.md	7df19ebb5ae8d30d6a4ffd8865c8ef73bdccb49d785c80afaf3c23dfb6b97c67
 cursor/hu-hu/isolated	.alespec-docs/troubleshooting.md	7ad7c0a0a11229e1f494f2548c73b22aa5a08bd2c33dfbef320480b7381ddd26
 cursor/hu-hu/isolated	.alespec-docs/upgrade.md	a3d708b13fca3bdade03d7a0d5630bab4c2802c4a8e1b588b9dd013644ef19a8
 cursor/hu-hu/isolated	.alespec-env/README.md	4aebac8b246926ef0de2cb83ac424e909a466991e2d4ccc04c2ab119662c29f3
@@ -3500,8 +3500,8 @@ cursor/hu-hu/isolated	.cursor/skills/as-06-implement/SKILL.md	a8e3418566ba30f0f8
 cursor/hu-hu/isolated	.cursor/skills/as-07-validate/SKILL.md	f0c6aaa766d307d4402b34d0bfe7b19da3aa063a40d2a314bfd4edcaebdf0242
 cursor/hu-hu/isolated	.cursor/skills/as-08-doc-sync/SKILL.md	a363bdc504e42df356655bbc982506de405e3cd4191b39bf97d07e4a352a32f4
 cursor/hu-hu/isolated	.cursor/skills/as-09-merge-deploy-test/SKILL.md	72fbfb3dbe172695231ff59256e0e6c603af33998e6f3ac981e639c7a40748c6
-cursor/hu-hu/isolated	.cursor/skills/as-09a-create-pr/SKILL.md	d4a8f8d25951cec739f5760ab703f0019e6f9254ef2f30a0309d75b112d71c8d
-cursor/hu-hu/isolated	.cursor/skills/as-09b-merge/SKILL.md	4cd22a07aecb7b34ee70e51dec4a88809080b781fcdc63a1dfc2940c004513cc
+cursor/hu-hu/isolated	.cursor/skills/as-09a-create-pr/SKILL.md	5d1978b9365c1560b8055131683f8f9564423e07889bd5005a98e6971caf25f3
+cursor/hu-hu/isolated	.cursor/skills/as-09b-merge/SKILL.md	02582310fef62ac7a2e845d537a4d3943330c3dbce474cc2fc73e1b751b404c2
 cursor/hu-hu/isolated	.cursor/skills/as-add-cycle-before-current/SKILL.md	679c376fb08226130e7d6d2d370b418309bb16a8dbd83e7edaaa86995caf019d
 cursor/hu-hu/isolated	.cursor/skills/as-brainstorm/SKILL.md	cdbe9e7b66f393bc68f4d8b1c14ab006a0acfa40a54ba10af39c3a8c2f2347d4
 cursor/hu-hu/isolated	.cursor/skills/as-cycle-status/SKILL.md	1af1689ead72e2d4701da50c2e4eb3cbdcf085b55083a525ffb810fcf7289fd4

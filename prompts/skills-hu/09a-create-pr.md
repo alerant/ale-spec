@@ -55,6 +55,10 @@ Ez a ciklusvég **első lépése a két lépéses (PR-es) úton**: **9a-create-p
    <!-- INCLUDE:lang/09-merge.md#gh-belepes -->
    Más szolgáltatónál ez a pont kimarad. Nem-interaktív (CI) futásban a `GH_TOKEN` mellett a `gh auth status` zöld; ha mégsem, a lenti CI-szabály szerint a kérdés = STOP.
 
+1.d **GitLab-belépés — minden más munka előtt.** Ha a `## <sec:cv_merge_strategy>` szolgáltatója GitLab (a merge requestet — a GitLab PR-jét — a `glab mr create` nyitja): futtasd a `glab auth status` parancsot (saját üzemeltetésű GitLabnál a `GITLAB_HOST` szerinti hoszton). Nem nulla kilépő kód → **STOP**, a doc-sync próba, a fő branch behozása és a felküldés előtt — ne próbálj más tokennel vagy más úton belépni:
+   <!-- INCLUDE:lang/09-merge.md#glab-belepes -->
+   Bitbucketnél és lokális szolgáltatónál ez a pont kimarad. Nem-interaktív (CI) futásban a `GITLAB_TOKEN` mellett a `glab auth status` zöld; ha mégsem, a lenti CI-szabály szerint a kérdés = STOP.
+
 2. **Munkafa-ellenőrzés:** `git status --short`. <!-- INCLUDE:shared/commit-no-ask.md#worktree-check --> Itt **nem** váltunk branch-et: a ciklus saját ágán maradunk, azt küldjük fel.
 
 3. **Státusz-kapu:** `tasks.md` / `plan.md` / `spec.md` státusza `<status:done>`, és a `tasks.md`-n **nincs `[validate-loop]` marker**. Ha bármelyik nem teljesül, térj vissza a `07` fázishoz.
@@ -128,7 +132,7 @@ _A `main` helyére a `conventions.md` `## <sec:cv_git_conventions>` **<field:f_m
    ```
 3. **PR létrehozása** a `conventions.md` `## <sec:cv_merge_strategy>` szolgáltatója és target branche szerint. A PR description az utolsó (PASS-os) kör review-jának tartalma legyen (`test-report/validate/round-NN/code-review.md`, a konkrét kör-számmal):
    - **GitHub:** `gh pr create --base <target> --head feature/cycle-NN-<cycle-name> --title "cycle-NN: <cím>" --body-file specs/cycle-NN-<cycle-name>/test-report/validate/round-NN/code-review.md`
-   - **GitLab:** `glab mr create --target-branch <target> --title "cycle-NN: <cím>" --description "$(cat specs/cycle-NN-<cycle-name>/test-report/validate/round-NN/code-review.md)"`
+   - **GitLab:** `glab mr create --source-branch feature/cycle-NN-<cycle-name> --target-branch <target> --title "cycle-NN: <cím>" --description "$(cat specs/cycle-NN-<cycle-name>/test-report/validate/round-NN/code-review.md)" --yes` (a `--source-branch` és a `--yes` nélkül a `glab` interaktívan kérdezne)
    - **Bitbucket:** a `conventions.md` access-parancsa szerint, REST API-n vagy CLI-n keresztül.
 4. **A PR-t NE merge-eld**, és a fő branch-re **ne válts** — a beolvasztás izolált úton az `as-merge` dolga, központosított úton a PR-en az emberé; a PR elfogadása mindkét úton emberi döntés. A PR megnyitása után **ne commitolj és ne pusholj** a ciklus ágára: a PR-en minden push egy új CI-kört indít.
 

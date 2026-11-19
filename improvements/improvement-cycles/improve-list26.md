@@ -1,6 +1,6 @@
 # `list26` — GitLab a GitHub mellett, a szolgáltató kiválasztása a telepítéskor
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-19) — P1–P2 kész (telepítő, 00)
+> **Állapot:** `Végrehajtás alatt` (2026-11-19) — P1–P3 kész (telepítő, 00, izolált út)
 > **Branch:** `improve-list26`
 >
 > **A cél** (a Felhasználó, 2026-11-19): a keret a GitHub mellett GitLabon is teljes értékűen működjön; a
@@ -631,6 +631,17 @@ mérve 17,4 perc, 1,59 USD). A végrehajtás első szint-futása után a becslé
   `--accept`-et kér — nem csak a P1. A P1 `--accept`-je a P1 doksi-szerkesztése előtt futott, így a P1 commitjában az
   `installation.md` / `upgrade.md` jegyzék-sora hiányzott; ezt ez az elfogadás pótolja. A további csomagok
   ugyanígy: a csomag végén `--accept`, az `accept.md` összegzése ide.
+- 2026-11-19 — **P3 kész** (izolált út). `09a` (hu + en): új 1.d pont — GitLab-belépés (`glab auth status`, a
+  `GITLAB_HOST` szerint), STOP az új `lang/{hu,en}/09-merge.md#glab-belepes` szövegével (`glab auth login`, saját
+  hostnál `--hostname`); a GitLab PR-nyitó sora `--source-branch` és `--yes` kapcsolóval. `09b` (hu + en): a 3. lépés
+  GitHub-blokkja alatt saját GitLab-blokk (`glab mr view … -F json`, `detailed_merge_status`: `mergeable` → tovább;
+  `checking` / `unchecked` / `preparing` / `approvals_syncing` → újrakérdez legfeljebb egy percig; bármi más → STOP);
+  a 4. lépésben `glab mr merge … --yes` a `Merge típusa` leképezésével, forrás-ág-törlés nélkül. A GitLab-mezők
+  következtetések — az E8 igazolja. Doksi: `full-flow.md` (a PR-es ág), `skills-and-agents.md` (`/as-create-pr` sora),
+  mindkét nyelven. Próbák: **E1** — `git diff main -- …09a… …09b…` törölt sorai csak a három GitLab-sor nyelvenként (a
+  PR-nyitó sor, a 3. és a 4. lépés zárójeles GitLab-utalása), GitHub-sor nem változott; T0 `--accept`
+  (`…135508Z-dev`): mind a 144 kombinációban pontosan négy fájl — `as-09a-create-pr`, `as-09b-merge`, `.alespec-docs/`
+  `full-flow.md`, `skills-and-agents.md`; utána T0 451 pass (`…135545Z-dev`); paritás, doksi-fa, termék szövege zöld.
 
 ## 8. Végrehajtási utasítás
 
