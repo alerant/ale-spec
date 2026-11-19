@@ -1,6 +1,6 @@
 # `list26` — GitLab a GitHub mellett, a szolgáltató kiválasztása a telepítéskor
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-19) — P1 kész (telepítő: szolgáltató-menü, `--git-provider`)
+> **Állapot:** `Végrehajtás alatt` (2026-11-19) — P1–P2 kész (telepítő, 00)
 > **Branch:** `improve-list26`
 >
 > **A cél** (a Felhasználó, 2026-11-19): a keret a GitHub mellett GitLabon is teljes értékűen működjön; a
@@ -616,6 +616,21 @@ mérve 17,4 perc, 1,59 USD). A végrehajtás első szint-futása után a becslé
   háttér-munkamenet `PATH`-jából hiányzik az nvm Node-mappája (`~/.nvm/versions/node/v26.13.0/bin`), ahol a `copilot`
   CLI áll — az első T1-futás 24 `T1/selftest/*/copilot` esete ezen bukott (`--selftest rc=2`, a `copilot` nincs a
   `PATH`-on); a mappát a `PATH` elejére téve zöld. Ez környezeti, nem a kör hibája; a további futások így mennek.
+- 2026-11-19 — **P2 kész** (00). `skills-{hu,en}/00-project-setup.md`: a git-kérdésben a szolgáltató az
+  `alespec-version.py --json` `git_provider`-éből (a kötött értékre képezve, a projekt nyelvén), kérdés nélkül, egy
+  mondattal és az újratelepítés parancsával; `git_provider` nélkül kérdez, javaslattal (a meglévő mező, majd az
+  `origin` hostja); a `frissítés` új sora (a mező a telepítés értéke szerint); a 9. pont új STOP-ja (`centralized` +
+  nem GitHub/GitLab). `lang/{hu,en}/00-project-setup.md`: a Merge stratégia szakasz egy dőlt mondattal (a mező a
+  telepítésből jön). Doksi: `conventions.md` (hu + en) „Merge stratégia” és a kereszt-ellenőrzés;
+  `ale-spec-directory-structure.md` az `alespec-version.py` sora. Próbák: a telepített `as-00-project-setup` hu és en
+  fáján a négy szöveg megvan (E4 előpróba), a quick-flow 440 / 442 sor; T0 `--accept` (`…135029Z-dev`): mind a 144
+  kombinációban pontosan négy fájl — a platform `as-00-project-setup/SKILL.md`-je és a `.alespec-docs/`
+  `conventions.md`, `installation.md`, `upgrade.md`; utána T0 451 pass (`…135109Z-dev`); paritás, doksi-fa, termék
+  szövege zöld. **Kiderült (a lista 8.3 pontja pontatlan):** a referencia-jegyzék a telepített doksit
+  (`.alespec-docs/`) és a skilleket is méri, ezért minden csomag, amely telepített skillt vagy doksi-oldalt ír, saját
+  `--accept`-et kér — nem csak a P1. A P1 `--accept`-je a P1 doksi-szerkesztése előtt futott, így a P1 commitjában az
+  `installation.md` / `upgrade.md` jegyzék-sora hiányzott; ezt ez az elfogadás pótolja. A további csomagok
+  ugyanígy: a csomag végén `--accept`, az `accept.md` összegzése ide.
 
 ## 8. Végrehajtási utasítás
 

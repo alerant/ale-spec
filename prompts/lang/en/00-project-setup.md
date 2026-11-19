@@ -104,6 +104,8 @@ _**A single source of truth for back-integration (BD15):** this section states h
 
 _**The bound fields (`Provider`, `Merge type`):** only one of the listed values stands in the field, a comment goes into a separate line below the field — for example `- **Merge type:** merge commit`, below it the indented `_the cycle branch stays visible in the history_` line. The entry of the phases checks this (`conventions-check.py values`), and stops on a tail standing in the field (`merge commit, so that …`)._
 
+_**The `Provider` comes from the installation** (the `--git-provider` switch of the installer, or its menu): 00 does not ask again, it writes the value of the installation here; another provider needs a reinstall. If the installation did not decide it, 00 asks. The centralized path (`SDD mode: centralized`) needs `GitHub` or `GitLab`._
+
 - **Provider:** GitHub | Bitbucket Cloud | Bitbucket Server | GitLab | Local (no PR)
 - **Repository URL:** _(for Bitbucket on-prem, the API endpoint as well)_
 - **Authentication:** CLI (`gh` / `glab` / `bb`) | token (env var name) | SSH
