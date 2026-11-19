@@ -20,11 +20,13 @@
 - [x] `Q6` — (validálás 2. kör, 1. lelet) az örökölt érték a shellben (2026-11-19: (b), `--print-git-provider` a menü előtt — `L26-D1`–`D3`, `D10`)
 - [x] `Q7` — (validálás 2. kör, 7. lelet) visszalépés a „nincs döntés”-re (2026-11-19: (a), nincs — `L26-D1`, 9.)
 - [x] `Q8` — (validálás 3. kör, 1. lelet) a szolgáltató platformonként rögzített, a `.ci/` közös (2026-11-19: (a), minden nyilvántartásba — `L26-D2`, `D10`)
-- [ ] validálás (`/asdev-validate-improvement improve-list26`; 3 kör átvezetve, a `Q8` után új validálás)
+- [x] `Q9` — (validálás 4. kör, 1. lelet) a közös `.ci/` izolált telepítésnél (2026-11-19: (b), eltérésnél `exit 2` — `L26-D2`, `D10`)
+- [x] `Q10` — (validálás 5. kör, 4. lelet) a `Q9` interaktív útja (2026-11-19: (a), azonnali ellenőrzés, `exit 2` — `L26-D2`, `D10`)
+- [x] validálás (`/asdev-validate-improvement improve-list26`; hat kör, 39 lelet: 32 javítva, 7 → `Q4`–`Q10`; a 6. kör 0 lelet)
 
 ## C. Végrehajtás
 
-- [ ] P1 — telepítő: menü (2/c, Enter = nincs döntés), `--git-provider`, a `centralized` kereszt-hibája, `git_provider` a nyilvántartásban (feltételes kulcs), az öröklés és a `--print-git-provider` mód, `CI_PROVIDER` (`__BS_`) a `.ci/`-ben; T1 + T1′ esetek; a meglévő interaktív esetek `''` bemenete; `--level 0 --accept`
+- [ ] P1 — telepítő: menü (2/c, Enter = nincs döntés), `--git-provider`, a `centralized` kereszt-hibája és az izolált `.ci/`-őr (`Q9`, `Q10`), `git_provider` a nyilvántartásban (feltételes kulcs), az öröklés és a `--print-git-provider` mód, `CI_PROVIDER` (`__BS_`) a `.ci/`-ben; T1 + T1′ esetek; a meglévő interaktív esetek `''` bemenete; `--level 0 --accept`
 - [ ] P2 — 00: a szolgáltató a telepítésből, a `frissítés` ága, a kereszt-ellenőrzés (hu + en)
 - [ ] P3 — izolált út: `09a` (`glab auth status`, `glab mr create … --yes`), `09b` (`detailed_merge_status`, `glab mr merge`), `lang/*/09-merge.md#glab-belepes`
 - [ ] P4 — `tests/tools/glab` csonk
