@@ -671,6 +671,11 @@ mérve 17,4 perc, 1,59 USD). A végrehajtás első szint-futása után a becslé
   `T0/scripts/run-tests/untracked-warning` egyszer bukott (a futás előtti fájlt a futás utáni sor is sorolta), újra
   futtatva zöld — a `run-tests.py` a körben nem változott, ingadozó eset. A referencia-jegyzék nem változik (a csonk
   nem települ).
+- 2026-11-19 — **javítás a mérés szerint (`L26-D7`, a 8.7 mintájára):** a `09b` GitLab-beolvasztása
+  `glab mr merge … --yes --auto-merge=false [--squash | --rebase]` lett (hu + en, egy félmondat indokkal) — a mért
+  `--auto-merge` alapértéke `true`, és futó pipeline mellett a `glab` beolvasztás helyett csak auto-merge-et állítana,
+  a skill pedig beolvasztottnak hinné. T0 `--accept` (`…141353Z-dev`): mind a 144 kombinációban egyetlen fájl, az
+  `as-09b-merge/SKILL.md`; utána T0 452 pass (`…141430Z-dev`).
 
 ## 8. Végrehajtási utasítás
 

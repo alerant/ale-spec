@@ -189,10 +189,10 @@ A `conventions.md` `## <sec:cv_merge_strategy>` **<field:f_provider>** és **<fi
 gh pr merge feature/cycle-NN-<cycle-name> <--squash | --merge | --rebase> --delete-branch=false
 ```
 
-**GitLabon** a kapcsoló ugyanebből a mezőből: `squash` → `--squash`, `merge commit` → kapcsoló nélkül, `rebase` → `--rebase`; a forrás-ág törlését nem kéred (a branch policy dönt — a fenti `--delete-branch=false` párja):
+**GitLabon** a kapcsoló ugyanebből a mezőből: `squash` → `--squash`, `merge commit` → kapcsoló nélkül, `rebase` → `--rebase`; a forrás-ág törlését nem kéred (a branch policy dönt — a fenti `--delete-branch=false` párja); az `--auto-merge=false` nélkül a `glab` futó pipeline mellett beolvasztás helyett csak auto-merge-et állítana:
 
 ```bash
-glab mr merge feature/cycle-NN-<cycle-name> --yes [--squash | --rebase]
+glab mr merge feature/cycle-NN-<cycle-name> --yes --auto-merge=false [--squash | --rebase]
 ```
 
 _(Bitbucket: a `conventions.md` access-parancsa. A merge típusa ott is a <field:f_merge_type> mezőből jön.)_

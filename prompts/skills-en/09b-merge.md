@@ -189,10 +189,10 @@ According to the **<field:f_provider>** and **<field:f_merge_type>** fields of `
 gh pr merge feature/cycle-NN-<cycle-name> <--squash | --merge | --rebase> --delete-branch=false
 ```
 
-**On GitLab** the switch comes from the same field: `squash` → `--squash`, `merge commit` → no switch, `rebase` → `--rebase`; you do not ask for the source branch to be deleted (the branch policy decides — the pair of `--delete-branch=false` above):
+**On GitLab** the switch comes from the same field: `squash` → `--squash`, `merge commit` → no switch, `rebase` → `--rebase`; you do not ask for the source branch to be deleted (the branch policy decides — the pair of `--delete-branch=false` above); without `--auto-merge=false` `glab` would only set auto-merge instead of merging while a pipeline runs:
 
 ```bash
-glab mr merge feature/cycle-NN-<cycle-name> --yes [--squash | --rebase]
+glab mr merge feature/cycle-NN-<cycle-name> --yes --auto-merge=false [--squash | --rebase]
 ```
 
 _(Bitbucket: the access command of `conventions.md`. The merge type comes from the <field:f_merge_type> field there too.)_

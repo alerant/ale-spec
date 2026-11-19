@@ -102,7 +102,7 @@ antigravity-legacy/en-en/isolated	.agents/skills/as-07-validate/SKILL.md	f86adf3
 antigravity-legacy/en-en/isolated	.agents/skills/as-08-doc-sync/SKILL.md	58e6fef0b5b028f2e2549f5426875371fac617164b8abc700653af382cc9aa0b
 antigravity-legacy/en-en/isolated	.agents/skills/as-09-merge-deploy-test/SKILL.md	c2bb32e98b31bf892f3626b4952a2213ce88f38a33f4e019a738120a54c6686a
 antigravity-legacy/en-en/isolated	.agents/skills/as-09a-create-pr/SKILL.md	fd6e9122716edb2780c0d568d0d3871060d3caec76185fcfa714b4a41dea09d7
-antigravity-legacy/en-en/isolated	.agents/skills/as-09b-merge/SKILL.md	5313e749ec2fc753285dba476abbd4508640094eba6009fca3f01cd24b1fb9da
+antigravity-legacy/en-en/isolated	.agents/skills/as-09b-merge/SKILL.md	d223ada9ca786032aed0fee34b8c93f5d0b16e48e9773bb99a597ff16a18122e
 antigravity-legacy/en-en/isolated	.agents/skills/as-add-cycle-before-current/SKILL.md	d804f1a52f77d1507c04bce83cb9e667fa04a05795c084f3233a25ded731c785
 antigravity-legacy/en-en/isolated	.agents/skills/as-brainstorm/SKILL.md	f50da88293b71354a842f076216ddab56b10378dd7bb2d3f78d3c5429dc5f475
 antigravity-legacy/en-en/isolated	.agents/skills/as-cycle-status/SKILL.md	b20be27aad0d6f38b587c92fd49cb9b4f3af44a2865f0ab39c14ec3f742f13bf
@@ -248,7 +248,7 @@ antigravity-legacy/en-hu/isolated	.agents/skills/as-07-validate/SKILL.md	c13aba3
 antigravity-legacy/en-hu/isolated	.agents/skills/as-08-doc-sync/SKILL.md	6b7e892862e6ad648c82f1c77d8fddeedf1c1e35bb55aa97782de814ddf6418d
 antigravity-legacy/en-hu/isolated	.agents/skills/as-09-merge-deploy-test/SKILL.md	cf869f2dea449578790b3ec0be908de5c7bf775598076525e5cb7bc22ebc9ea3
 antigravity-legacy/en-hu/isolated	.agents/skills/as-09a-create-pr/SKILL.md	033230d08760c3c27b93c7157933962aab7e2cca02c9d5a48ba126ff05ada391
-antigravity-legacy/en-hu/isolated	.agents/skills/as-09b-merge/SKILL.md	f57c07b109262694417cac261a526c0c866c1798beba67ce32083ea941cbb340
+antigravity-legacy/en-hu/isolated	.agents/skills/as-09b-merge/SKILL.md	66befcacf9c09736778540b291fdb791b08a5070572b12710495f6f51bd6bff1
 antigravity-legacy/en-hu/isolated	.agents/skills/as-add-cycle-before-current/SKILL.md	1ddc1656a479553b4bea9effbb52565139c00e744bbba4f2523c572ea2634369
 antigravity-legacy/en-hu/isolated	.agents/skills/as-brainstorm/SKILL.md	01d5fd52554ca90a182f5d3f1c4c8511654f544d67826b27531e2d4f7fa08268
 antigravity-legacy/en-hu/isolated	.agents/skills/as-cycle-status/SKILL.md	71d3e240b0a207cfedcd02caebfcb06abef2aa67e0d50ef704561f5b70e0ea7e
@@ -394,7 +394,7 @@ antigravity-legacy/hu-en/isolated	.agents/skills/as-07-validate/SKILL.md	ae9eac1
 antigravity-legacy/hu-en/isolated	.agents/skills/as-08-doc-sync/SKILL.md	13a98bf57ac54e9b51da7446502c3b47ac1e6f390a999cbaea13d6ad30ce669f
 antigravity-legacy/hu-en/isolated	.agents/skills/as-09-merge-deploy-test/SKILL.md	95282aa303e87cffe1609703ccbb14f0bca3d51c949f43a5d9e0ce0c02217dd7
 antigravity-legacy/hu-en/isolated	.agents/skills/as-09a-create-pr/SKILL.md	d0021a3b9dbacccc040ab9381c23eb02253df4ed7fe7282f33bd512c05b84346
-antigravity-legacy/hu-en/isolated	.agents/skills/as-09b-merge/SKILL.md	6047e99c91854daea8b29ca292a90cf9f4bfd612b336cacd3f03ece7df2c6f58
+antigravity-legacy/hu-en/isolated	.agents/skills/as-09b-merge/SKILL.md	59852015d28fb3d4a2b0f77e6d6329b2600be5e56a7da25c380be97b74fbc35e
 antigravity-legacy/hu-en/isolated	.agents/skills/as-add-cycle-before-current/SKILL.md	9b2503f06189ae5093d92f5a23bffcba4b3fb3f9db3593e0e0796cda3179b56d
 antigravity-legacy/hu-en/isolated	.agents/skills/as-brainstorm/SKILL.md	3f4221e38f376581f877fa6390e23d935e9ea6fea97344ba7a61ca3cee6af9f5
 antigravity-legacy/hu-en/isolated	.agents/skills/as-cycle-status/SKILL.md	ecfd11644c117674ebb2d80bdfe3b79dd8e2c3ba10621886767dab2d7e7a0805
@@ -540,7 +540,7 @@ antigravity-legacy/hu-hu/isolated	.agents/skills/as-07-validate/SKILL.md	43b6fb7
 antigravity-legacy/hu-hu/isolated	.agents/skills/as-08-doc-sync/SKILL.md	c9a25a988b75aaa8d708534aebde9e7512a7eada4e792798a493a69d26d35985
 antigravity-legacy/hu-hu/isolated	.agents/skills/as-09-merge-deploy-test/SKILL.md	97874572a69c7b01ca4c23b5bce8eaaaa313bfa4c662102a5c700187d8852cb1
 antigravity-legacy/hu-hu/isolated	.agents/skills/as-09a-create-pr/SKILL.md	f2694553085f8767c798a418436a41a9775184da774a7ec550e45b05514d06b8
-antigravity-legacy/hu-hu/isolated	.agents/skills/as-09b-merge/SKILL.md	c694d3301493e61554aee23c1cbf3153a3605a412fee27808eaeea2f7c4062ca
+antigravity-legacy/hu-hu/isolated	.agents/skills/as-09b-merge/SKILL.md	13106c86b2415bd0db0c2b7b5c6d1aa6e2975200c5566810ac6ca6ee672fe221
 antigravity-legacy/hu-hu/isolated	.agents/skills/as-add-cycle-before-current/SKILL.md	ef99ca2e32bcb5b502e079dba4165f9874e56d8a0fc9e49f5aef3034ffa92336
 antigravity-legacy/hu-hu/isolated	.agents/skills/as-brainstorm/SKILL.md	df76fec65110d2d9f6217e134fdd6ece4a5e7f80188261b32ff093f7575a5b1c
 antigravity-legacy/hu-hu/isolated	.agents/skills/as-cycle-status/SKILL.md	beca3f9c3a6b900cfa3ff3ddc2ee32a608e0bd21eb8cb61c5f3be434c48b5a27
@@ -686,7 +686,7 @@ antigravity/en-en/isolated	.agents/skills/as-07-validate/SKILL.md	f86adf3d742d52
 antigravity/en-en/isolated	.agents/skills/as-08-doc-sync/SKILL.md	58e6fef0b5b028f2e2549f5426875371fac617164b8abc700653af382cc9aa0b
 antigravity/en-en/isolated	.agents/skills/as-09-merge-deploy-test/SKILL.md	c2bb32e98b31bf892f3626b4952a2213ce88f38a33f4e019a738120a54c6686a
 antigravity/en-en/isolated	.agents/skills/as-09a-create-pr/SKILL.md	fd6e9122716edb2780c0d568d0d3871060d3caec76185fcfa714b4a41dea09d7
-antigravity/en-en/isolated	.agents/skills/as-09b-merge/SKILL.md	5313e749ec2fc753285dba476abbd4508640094eba6009fca3f01cd24b1fb9da
+antigravity/en-en/isolated	.agents/skills/as-09b-merge/SKILL.md	d223ada9ca786032aed0fee34b8c93f5d0b16e48e9773bb99a597ff16a18122e
 antigravity/en-en/isolated	.agents/skills/as-add-cycle-before-current/SKILL.md	d804f1a52f77d1507c04bce83cb9e667fa04a05795c084f3233a25ded731c785
 antigravity/en-en/isolated	.agents/skills/as-brainstorm/SKILL.md	f50da88293b71354a842f076216ddab56b10378dd7bb2d3f78d3c5429dc5f475
 antigravity/en-en/isolated	.agents/skills/as-cycle-status/SKILL.md	b20be27aad0d6f38b587c92fd49cb9b4f3af44a2865f0ab39c14ec3f742f13bf
@@ -832,7 +832,7 @@ antigravity/en-hu/isolated	.agents/skills/as-07-validate/SKILL.md	c13aba3de438f5
 antigravity/en-hu/isolated	.agents/skills/as-08-doc-sync/SKILL.md	6b7e892862e6ad648c82f1c77d8fddeedf1c1e35bb55aa97782de814ddf6418d
 antigravity/en-hu/isolated	.agents/skills/as-09-merge-deploy-test/SKILL.md	cf869f2dea449578790b3ec0be908de5c7bf775598076525e5cb7bc22ebc9ea3
 antigravity/en-hu/isolated	.agents/skills/as-09a-create-pr/SKILL.md	033230d08760c3c27b93c7157933962aab7e2cca02c9d5a48ba126ff05ada391
-antigravity/en-hu/isolated	.agents/skills/as-09b-merge/SKILL.md	f57c07b109262694417cac261a526c0c866c1798beba67ce32083ea941cbb340
+antigravity/en-hu/isolated	.agents/skills/as-09b-merge/SKILL.md	66befcacf9c09736778540b291fdb791b08a5070572b12710495f6f51bd6bff1
 antigravity/en-hu/isolated	.agents/skills/as-add-cycle-before-current/SKILL.md	1ddc1656a479553b4bea9effbb52565139c00e744bbba4f2523c572ea2634369
 antigravity/en-hu/isolated	.agents/skills/as-brainstorm/SKILL.md	01d5fd52554ca90a182f5d3f1c4c8511654f544d67826b27531e2d4f7fa08268
 antigravity/en-hu/isolated	.agents/skills/as-cycle-status/SKILL.md	71d3e240b0a207cfedcd02caebfcb06abef2aa67e0d50ef704561f5b70e0ea7e
@@ -978,7 +978,7 @@ antigravity/hu-en/isolated	.agents/skills/as-07-validate/SKILL.md	ae9eac149da1ea
 antigravity/hu-en/isolated	.agents/skills/as-08-doc-sync/SKILL.md	13a98bf57ac54e9b51da7446502c3b47ac1e6f390a999cbaea13d6ad30ce669f
 antigravity/hu-en/isolated	.agents/skills/as-09-merge-deploy-test/SKILL.md	95282aa303e87cffe1609703ccbb14f0bca3d51c949f43a5d9e0ce0c02217dd7
 antigravity/hu-en/isolated	.agents/skills/as-09a-create-pr/SKILL.md	d0021a3b9dbacccc040ab9381c23eb02253df4ed7fe7282f33bd512c05b84346
-antigravity/hu-en/isolated	.agents/skills/as-09b-merge/SKILL.md	6047e99c91854daea8b29ca292a90cf9f4bfd612b336cacd3f03ece7df2c6f58
+antigravity/hu-en/isolated	.agents/skills/as-09b-merge/SKILL.md	59852015d28fb3d4a2b0f77e6d6329b2600be5e56a7da25c380be97b74fbc35e
 antigravity/hu-en/isolated	.agents/skills/as-add-cycle-before-current/SKILL.md	9b2503f06189ae5093d92f5a23bffcba4b3fb3f9db3593e0e0796cda3179b56d
 antigravity/hu-en/isolated	.agents/skills/as-brainstorm/SKILL.md	3f4221e38f376581f877fa6390e23d935e9ea6fea97344ba7a61ca3cee6af9f5
 antigravity/hu-en/isolated	.agents/skills/as-cycle-status/SKILL.md	ecfd11644c117674ebb2d80bdfe3b79dd8e2c3ba10621886767dab2d7e7a0805
@@ -1124,7 +1124,7 @@ antigravity/hu-hu/isolated	.agents/skills/as-07-validate/SKILL.md	43b6fb76555879
 antigravity/hu-hu/isolated	.agents/skills/as-08-doc-sync/SKILL.md	c9a25a988b75aaa8d708534aebde9e7512a7eada4e792798a493a69d26d35985
 antigravity/hu-hu/isolated	.agents/skills/as-09-merge-deploy-test/SKILL.md	97874572a69c7b01ca4c23b5bce8eaaaa313bfa4c662102a5c700187d8852cb1
 antigravity/hu-hu/isolated	.agents/skills/as-09a-create-pr/SKILL.md	f2694553085f8767c798a418436a41a9775184da774a7ec550e45b05514d06b8
-antigravity/hu-hu/isolated	.agents/skills/as-09b-merge/SKILL.md	c694d3301493e61554aee23c1cbf3153a3605a412fee27808eaeea2f7c4062ca
+antigravity/hu-hu/isolated	.agents/skills/as-09b-merge/SKILL.md	13106c86b2415bd0db0c2b7b5c6d1aa6e2975200c5566810ac6ca6ee672fe221
 antigravity/hu-hu/isolated	.agents/skills/as-add-cycle-before-current/SKILL.md	ef99ca2e32bcb5b502e079dba4165f9874e56d8a0fc9e49f5aef3034ffa92336
 antigravity/hu-hu/isolated	.agents/skills/as-brainstorm/SKILL.md	df76fec65110d2d9f6217e134fdd6ece4a5e7f80188261b32ff093f7575a5b1c
 antigravity/hu-hu/isolated	.agents/skills/as-cycle-status/SKILL.md	beca3f9c3a6b900cfa3ff3ddc2ee32a608e0bd21eb8cb61c5f3be434c48b5a27
@@ -1300,7 +1300,7 @@ claude/en-en/isolated	.claude/skills/as-07-validate/SKILL.md	c7aad281ed9bd252d1c
 claude/en-en/isolated	.claude/skills/as-08-doc-sync/SKILL.md	0f1e42f775bbe60f06a1dda83cd0a4b9c8e70e7dde7cbeb85814673b623fdf89
 claude/en-en/isolated	.claude/skills/as-09-merge-deploy-test/SKILL.md	d4ff918616fe88443a848c205b18eda979974de0a1c48441ff93ca81791f1ea5
 claude/en-en/isolated	.claude/skills/as-09a-create-pr/SKILL.md	95f34bf8ac34648634b2e816af44ded7cd91495f992c28f586870df7217f07ab
-claude/en-en/isolated	.claude/skills/as-09b-merge/SKILL.md	cb64d234bc36eff17aae216b870226d0d3552f6e5ceb41a4434873fc0005e7a1
+claude/en-en/isolated	.claude/skills/as-09b-merge/SKILL.md	bc6d8cca32e349afb77b951ca6577e63bae6490cf0f5873f7ca953aea823f350
 claude/en-en/isolated	.claude/skills/as-add-cycle-before-current/SKILL.md	ceb4f53bf723c1a0c4ae19de0bd45d55584a49f85671117334d126cae9ecfe79
 claude/en-en/isolated	.claude/skills/as-brainstorm/SKILL.md	7181309bae7f8a59dcaace8fec3323a36c721e310447ab457e58f3a637bf2033
 claude/en-en/isolated	.claude/skills/as-cycle-status/SKILL.md	f0aaf35d570cb3250eb5407240dd5a715032730dddcb1264fc6d7eb0b0018759
@@ -1447,7 +1447,7 @@ claude/en-hu/isolated	.claude/skills/as-07-validate/SKILL.md	d0d3268a5ac5b910946
 claude/en-hu/isolated	.claude/skills/as-08-doc-sync/SKILL.md	4d235e5a6bb442d5f84800946698c4b358ac6fdab7e41db50b3dcd0b2c9b51f4
 claude/en-hu/isolated	.claude/skills/as-09-merge-deploy-test/SKILL.md	4311ab6fece864bc76c41b7d89f33ea07d5f24984623c416e94fad12dec5aa77
 claude/en-hu/isolated	.claude/skills/as-09a-create-pr/SKILL.md	dea0b45157160d6459ce343fc89dca7d92f33da4c94a3301fb835a5c60a767a5
-claude/en-hu/isolated	.claude/skills/as-09b-merge/SKILL.md	146798ab6d9d10db7e01eef29c2ff0a35f419000569e737a147ca11c4212bc5f
+claude/en-hu/isolated	.claude/skills/as-09b-merge/SKILL.md	8278f2f4576e4732e0068d40ebae76c752e2b6e839e6a098732a1a1cb650189f
 claude/en-hu/isolated	.claude/skills/as-add-cycle-before-current/SKILL.md	ac2ff41331db8b4c5a4f410106d00c61cbe2d8798d29afd26ac19e7170e64580
 claude/en-hu/isolated	.claude/skills/as-brainstorm/SKILL.md	b7e63016cca0917f2f3292ed522059929f5a63702fb5b960a2984bd63c0ccdb8
 claude/en-hu/isolated	.claude/skills/as-cycle-status/SKILL.md	68980f6f375ba39238235324934fe5b1445000ecb7e4bfee95447ee7f638036f
@@ -1594,7 +1594,7 @@ claude/hu-en/isolated	.claude/skills/as-07-validate/SKILL.md	d72ee3b27f66a2c9552
 claude/hu-en/isolated	.claude/skills/as-08-doc-sync/SKILL.md	f8adf57d715652c3cbb0965148025aa5482eb24526bed0ed3664cb880f29de62
 claude/hu-en/isolated	.claude/skills/as-09-merge-deploy-test/SKILL.md	157a963609c79acaaa01d59255b60a59aa27e393e51d1a8efc04d334c55e46db
 claude/hu-en/isolated	.claude/skills/as-09a-create-pr/SKILL.md	76a777e04408924c05fac6973c0a5c8bbd3953efb3c11ea92659173a82b13bd5
-claude/hu-en/isolated	.claude/skills/as-09b-merge/SKILL.md	227fe0442f2488df080b69d8507fb9d7e067040e159a4d2aea4d89cfa58e9da5
+claude/hu-en/isolated	.claude/skills/as-09b-merge/SKILL.md	9eb6a81035184754f056dbdf152ab20931e17729dc9699e7ac9a4f8c5c5df1f7
 claude/hu-en/isolated	.claude/skills/as-add-cycle-before-current/SKILL.md	d02a15e96a65386f920036d37255e2d8099a9a22e83c45fe8d3b409f0870ec07
 claude/hu-en/isolated	.claude/skills/as-brainstorm/SKILL.md	b37abe3ea8c8944710747f4fbcd71fe088838087a7f33201186059be1378e3ac
 claude/hu-en/isolated	.claude/skills/as-cycle-status/SKILL.md	aa5929dd27c66d7f21c9c1e53a5ef7560652c6771b5d11148bb38c62f11135b8
@@ -1741,7 +1741,7 @@ claude/hu-hu/isolated	.claude/skills/as-07-validate/SKILL.md	705325665ad4c236321
 claude/hu-hu/isolated	.claude/skills/as-08-doc-sync/SKILL.md	f86c433aff785a63c01c4c4512d2826cba7f098b750fd7d727a03052d955d29c
 claude/hu-hu/isolated	.claude/skills/as-09-merge-deploy-test/SKILL.md	b23663c587b59afdbb0ffdd8c5c6d1889abe0896ac6b046e5740bb9aa7101935
 claude/hu-hu/isolated	.claude/skills/as-09a-create-pr/SKILL.md	ec6536510ff8b299e18cf569b03c59b143c351985818f03ec590bdda5295714d
-claude/hu-hu/isolated	.claude/skills/as-09b-merge/SKILL.md	304418084798f9320ee4d587fbc34bd5989d3befbdcf4bfe0787aebd7c1dee88
+claude/hu-hu/isolated	.claude/skills/as-09b-merge/SKILL.md	d337aa1d159b1d6a3439a89ed9175fa75a152ce93ab76385b5fd6627f0f59ab7
 claude/hu-hu/isolated	.claude/skills/as-add-cycle-before-current/SKILL.md	c3bf1fd20e32f4c52a8c071530b0af6e9ade36870ab352af430400d97c10e1c4
 claude/hu-hu/isolated	.claude/skills/as-brainstorm/SKILL.md	8420e3adbf005d9782da7953582a5be53d6aba5373a4d715d1b5212a76d2e301
 claude/hu-hu/isolated	.claude/skills/as-cycle-status/SKILL.md	7c75b363290986acd708b4b02adbe92a88666a43dfe5c7376be8d9b59c22a166
@@ -1784,7 +1784,7 @@ codex/en-en/isolated	.agents/skills/as-07-validate/SKILL.md	948a40744fbfe8603889
 codex/en-en/isolated	.agents/skills/as-08-doc-sync/SKILL.md	78f4d408537b8779c1d7036b5c18afc2e85ab7ecf416b60f60c34256b1784403
 codex/en-en/isolated	.agents/skills/as-09-merge-deploy-test/SKILL.md	b9576619a7a63483ba724d79469213db5ec3ed9bb77fbcf3067135cd8ed9dd5d
 codex/en-en/isolated	.agents/skills/as-09a-create-pr/SKILL.md	548a48e19ebab5184e4f4671b2390bd7af02ad689111a35e9e4c7686888abf80
-codex/en-en/isolated	.agents/skills/as-09b-merge/SKILL.md	08566af8c0bb5df1c5745421283e02400317cd18f22be65bf290ed74643f1e33
+codex/en-en/isolated	.agents/skills/as-09b-merge/SKILL.md	bb9461b961ea54901c8548b81807940138b409d0e9f2e85a11ac50c090ec75c3
 codex/en-en/isolated	.agents/skills/as-add-cycle-before-current/SKILL.md	c6a1517772a8978d50bfba5a83df10d14647dd8cf562a41827462444125aa155
 codex/en-en/isolated	.agents/skills/as-brainstorm/SKILL.md	321d0f9e7265b7e23664e485c07f8f6b189ca1a59b949984dacc540cf19b343f
 codex/en-en/isolated	.agents/skills/as-cycle-status/SKILL.md	c895b785570425a4d3e02f4b4209afd78eee55163bf7126ff275ca19a8cfe81c
@@ -1930,7 +1930,7 @@ codex/en-hu/isolated	.agents/skills/as-07-validate/SKILL.md	0db8ef829535e5e92eed
 codex/en-hu/isolated	.agents/skills/as-08-doc-sync/SKILL.md	07518de1351c191eeac9e2c19c8956a7d78d54c7a63d8a61af2d62cdb6460153
 codex/en-hu/isolated	.agents/skills/as-09-merge-deploy-test/SKILL.md	d5d98311feccac38b7466b706646d25122f9ccd2315588fbd1b75db2eba47dae
 codex/en-hu/isolated	.agents/skills/as-09a-create-pr/SKILL.md	3259f2f3700a452b922a4f752e49a0d5de7e77153218b53ff72e4e504e28d21e
-codex/en-hu/isolated	.agents/skills/as-09b-merge/SKILL.md	10c40904d84670959f703661b6c9ecd87043340ed6a00d6749089f225b014bed
+codex/en-hu/isolated	.agents/skills/as-09b-merge/SKILL.md	a29d57df2b01ea0883938ced0116d510cd4da9cfb8c1d91ea3ca3d598abf7982
 codex/en-hu/isolated	.agents/skills/as-add-cycle-before-current/SKILL.md	70bf46c1e88ed69da9f3b2055db90104725047a6ad50dc942a4dba93d8579f22
 codex/en-hu/isolated	.agents/skills/as-brainstorm/SKILL.md	558b59f46abaa4c5a6a1f48807071e7f287e3eebbd018ea2880f6270da98499a
 codex/en-hu/isolated	.agents/skills/as-cycle-status/SKILL.md	2958f39d19662276ebb75b084acd7c7a260255aa1af3d2613f0f2f745aae488c
@@ -2076,7 +2076,7 @@ codex/hu-en/isolated	.agents/skills/as-07-validate/SKILL.md	8300a16fa7d8dbecbbba
 codex/hu-en/isolated	.agents/skills/as-08-doc-sync/SKILL.md	07db9ff3fec82a5503e718cea07901de18678ad98037aa0e5d96b38dfdb25af4
 codex/hu-en/isolated	.agents/skills/as-09-merge-deploy-test/SKILL.md	d64cd94d10c6f1d5972ca580198b3dd5f73fbba439eb83dedfff822c5d07c1af
 codex/hu-en/isolated	.agents/skills/as-09a-create-pr/SKILL.md	0445cd4397521dda6b03a178e181c6493b8f89580926a3eeac2557260720b013
-codex/hu-en/isolated	.agents/skills/as-09b-merge/SKILL.md	925f22c7353cd62c27a44f04d1d0b9add8447b18b99887b672aa2b61450338d8
+codex/hu-en/isolated	.agents/skills/as-09b-merge/SKILL.md	f7f7d8c8afb64ccffd7a3156010a912bc17fd1a058958fcb73e28947a2295133
 codex/hu-en/isolated	.agents/skills/as-add-cycle-before-current/SKILL.md	d14b733e666477569942299e8cb71caf71720954d32e3cf34663317bdebde8c6
 codex/hu-en/isolated	.agents/skills/as-brainstorm/SKILL.md	76a1840cec4e7b44819c92b91ea39954df8a2a514e6ad204544b158eb4367f54
 codex/hu-en/isolated	.agents/skills/as-cycle-status/SKILL.md	746268bcd8182c23aea7f22a7e83cbbcb6c8d277b0f9ec8ac6973e5157c6a1af
@@ -2222,7 +2222,7 @@ codex/hu-hu/isolated	.agents/skills/as-07-validate/SKILL.md	064f95cda5fe5b849f21
 codex/hu-hu/isolated	.agents/skills/as-08-doc-sync/SKILL.md	33957041afb3777cfff6d89f3b27611101c34414c5abf666a90203a54e3c1f1e
 codex/hu-hu/isolated	.agents/skills/as-09-merge-deploy-test/SKILL.md	789ae9270dfb7030067d2ea34a5339977595b14cb49393f3231e39fbf990b003
 codex/hu-hu/isolated	.agents/skills/as-09a-create-pr/SKILL.md	1a68af2003cdf5cdc78d383863ef22e14e15a95422c131aec5a94f8a842d3959
-codex/hu-hu/isolated	.agents/skills/as-09b-merge/SKILL.md	a03f4aee7904d78376a1e7f3cdb4dba11682f133424d137cde3e4eed94c37bdf
+codex/hu-hu/isolated	.agents/skills/as-09b-merge/SKILL.md	bd7e45b090830ed978a928e841314c37769028106c621240fa4607a349f33c74
 codex/hu-hu/isolated	.agents/skills/as-add-cycle-before-current/SKILL.md	c6684c30722fbe60683cb9487a227a963d0faa5ff84d09519c5b0e5363e920e3
 codex/hu-hu/isolated	.agents/skills/as-brainstorm/SKILL.md	f72781e0bb5c464a49136ef18125083b8915dc8e4a514e975c3510fceae948d7
 codex/hu-hu/isolated	.agents/skills/as-cycle-status/SKILL.md	99c75026830a0c0c0f79342cc662bb6a1146a740a2c8c5cfdbe323d8218e0706
@@ -2473,7 +2473,7 @@ copilot/en-en/isolated	.github/skills/as-07-validate/SKILL.md	def8a9b04f9489c375
 copilot/en-en/isolated	.github/skills/as-08-doc-sync/SKILL.md	b592bf03baf4208ddaf6e881c437f7496ab5654586b199ab6a7b5062216ae661
 copilot/en-en/isolated	.github/skills/as-09-merge-deploy-test/SKILL.md	7998e0d454d05e22250bf3a45019c8347f773dd95f4f80e7a2543d106ab7b86c
 copilot/en-en/isolated	.github/skills/as-09a-create-pr/SKILL.md	8efe5973815af8b2a72259ffe3132df254d8cbd474c8fe40b772601accc8bcc2
-copilot/en-en/isolated	.github/skills/as-09b-merge/SKILL.md	4488ed73fd0abff6223a0b3aafc0436e146740f837bea7b028f66577484b2096
+copilot/en-en/isolated	.github/skills/as-09b-merge/SKILL.md	15e4f57a585a2b1d8eafea2b9942349fa6359f98d47f97670d86a347a40e6583
 copilot/en-en/isolated	.github/skills/as-add-cycle-before-current/SKILL.md	5379cc179bbb2752d6ef423a3bbc83afa182e4a7d60ca17b89b090697205c443
 copilot/en-en/isolated	.github/skills/as-brainstorm/SKILL.md	e97d41de35c04bc4c0fcac45cb7ccc13c9f7cb64e141af8fd81f796819e102e7
 copilot/en-en/isolated	.github/skills/as-cycle-status/SKILL.md	982542fa465810a7b6a4679232694a579df9185a1a1a4d0d1b0ca3a7e3dbb621
@@ -2621,7 +2621,7 @@ copilot/en-hu/isolated	.github/skills/as-07-validate/SKILL.md	0046d8b8430eb1665e
 copilot/en-hu/isolated	.github/skills/as-08-doc-sync/SKILL.md	d9782bc66fd71940b4a9d41cdacf20d1fdf206941cc1e2b6c4285da8649705ba
 copilot/en-hu/isolated	.github/skills/as-09-merge-deploy-test/SKILL.md	6df758441d13de794ffcb235a5e4459d4494902bde5512095c0bec00cfa22b7d
 copilot/en-hu/isolated	.github/skills/as-09a-create-pr/SKILL.md	02f83e01789d38086394787c69e6740573110d0e54d6523f0e39a270cd08bd77
-copilot/en-hu/isolated	.github/skills/as-09b-merge/SKILL.md	d352e03debb22ff269f03795f7a6ff7571edcf3cb37b09d954ada5e424143df8
+copilot/en-hu/isolated	.github/skills/as-09b-merge/SKILL.md	6e397190411270b4af03ef196a61557c224e15ab7ac3bf19643e3b891d93a67a
 copilot/en-hu/isolated	.github/skills/as-add-cycle-before-current/SKILL.md	59dd42b312186dfddfe9cc72501917c6e0469939b274209cc03dd908502fcce1
 copilot/en-hu/isolated	.github/skills/as-brainstorm/SKILL.md	9b13882ee57f6d7b360064ebf243e06eb2b88f4991dfca6e86e2189235f5d50a
 copilot/en-hu/isolated	.github/skills/as-cycle-status/SKILL.md	0db5d9e66cd60a3b1267d4f18d36f06d117d39e61fcdb1977bcd448d57083efd
@@ -2769,7 +2769,7 @@ copilot/hu-en/isolated	.github/skills/as-07-validate/SKILL.md	3c49949a83cec20fcf
 copilot/hu-en/isolated	.github/skills/as-08-doc-sync/SKILL.md	b9815adb1dd5bf5446ed3e9e221b77b5ae16e3606f71209cb5135309a7185002
 copilot/hu-en/isolated	.github/skills/as-09-merge-deploy-test/SKILL.md	9456474100dc13970b8b1e1727f8e56473d205eb9c81518908a41c33a9111184
 copilot/hu-en/isolated	.github/skills/as-09a-create-pr/SKILL.md	03ec55f4c9a77a4b376dbdfd03ae58506a5702a46239aff24ca41c66e0029894
-copilot/hu-en/isolated	.github/skills/as-09b-merge/SKILL.md	d101dcb85592ec3e7daffed4c8be08d52221c5a404b7986fb29a2dd954237322
+copilot/hu-en/isolated	.github/skills/as-09b-merge/SKILL.md	a6615df38a3fa45ce864ddd32e1103cdf785d2489d6bddf7e20c9580feb451fe
 copilot/hu-en/isolated	.github/skills/as-add-cycle-before-current/SKILL.md	aacd3ee03e572905a026cfe96416069255926ca6776eeab54828a3ed062b9409
 copilot/hu-en/isolated	.github/skills/as-brainstorm/SKILL.md	22c13d62c60cec2a297d311e05faafde32a2c98f1ee17e6cb6dc425c634a32bb
 copilot/hu-en/isolated	.github/skills/as-cycle-status/SKILL.md	6e3208daf13c8d700931417746eba6730a443c6c8d46f86a9b9b370f90a9ad98
@@ -2917,7 +2917,7 @@ copilot/hu-hu/isolated	.github/skills/as-07-validate/SKILL.md	aa73f13f43837f8a0f
 copilot/hu-hu/isolated	.github/skills/as-08-doc-sync/SKILL.md	99d0aced0f62d1d977710c56a7a5c6e07225c514cc6d2bdcd4d86dc8623a6aea
 copilot/hu-hu/isolated	.github/skills/as-09-merge-deploy-test/SKILL.md	07499bfe363249cc4ea015bdd5803d131f16cafefc5f3d045975da70625e4564
 copilot/hu-hu/isolated	.github/skills/as-09a-create-pr/SKILL.md	19d2c26787c3bf19e080538ff81af87df01f97284de71219f1a4df9675f111aa
-copilot/hu-hu/isolated	.github/skills/as-09b-merge/SKILL.md	06f7e8af10d7f112877286a0eae2df7d2774f0ab9e0b5faeb96a6211944de578
+copilot/hu-hu/isolated	.github/skills/as-09b-merge/SKILL.md	54a42870ebb3c0095435c59172b1ce02296aaafcd6cc58e54cb321fb2590a92d
 copilot/hu-hu/isolated	.github/skills/as-add-cycle-before-current/SKILL.md	2cebe19af5d08840f52eca8be6282a3ab5a054c705610097330fd6427d1529cf
 copilot/hu-hu/isolated	.github/skills/as-brainstorm/SKILL.md	4a78c69b3a309988a88a3f6f713203355a8179d852e207ca927262ebbc35d96f
 copilot/hu-hu/isolated	.github/skills/as-cycle-status/SKILL.md	ed3d028ddf664161a03044c2e49f54d0954e793d6d0ed8d9a67125a4292c3d7b
@@ -3063,7 +3063,7 @@ cursor/en-en/isolated	.cursor/skills/as-07-validate/SKILL.md	a02431299942acad201
 cursor/en-en/isolated	.cursor/skills/as-08-doc-sync/SKILL.md	3ac4d98784f60a1e816e40228ad3ce910996f846561a37a8c7d02dae8cbcf6ec
 cursor/en-en/isolated	.cursor/skills/as-09-merge-deploy-test/SKILL.md	63197f0da9de6cc4ef3c1b3cfa6dd8e7e419272ed23fece4c735cf1bec6c959a
 cursor/en-en/isolated	.cursor/skills/as-09a-create-pr/SKILL.md	14f16066ad049eed5dce77a8473668e3894eda375cacc8458ef8a962dfb8d664
-cursor/en-en/isolated	.cursor/skills/as-09b-merge/SKILL.md	ecb44a480e9d559e311f0989292534358956b9007d40bc1a909c2d60130f054c
+cursor/en-en/isolated	.cursor/skills/as-09b-merge/SKILL.md	09cb50b92c6da26d0a63d0b8b6c7a5ec0dbefd0cc50b7ded5deb2b881f03ec72
 cursor/en-en/isolated	.cursor/skills/as-add-cycle-before-current/SKILL.md	9e3417ff84a4a53390a235ef19c73597a014874058a5dfe4edcc0c41a2febd30
 cursor/en-en/isolated	.cursor/skills/as-brainstorm/SKILL.md	b958b37a79e1cbab3b74d64703e5f8a3f5c191fe8e35a7e96382ae5b2883eccb
 cursor/en-en/isolated	.cursor/skills/as-cycle-status/SKILL.md	9ac978fa944207dec56b31563a58296863ac392003de8013783f673abe256a11
@@ -3209,7 +3209,7 @@ cursor/en-hu/isolated	.cursor/skills/as-07-validate/SKILL.md	825d33e12e78a33137c
 cursor/en-hu/isolated	.cursor/skills/as-08-doc-sync/SKILL.md	bd16c068e286173e57f3b3cf56a784620a1fbd4b6cce2121ddda23d90f0644c2
 cursor/en-hu/isolated	.cursor/skills/as-09-merge-deploy-test/SKILL.md	76a4e0c514d5d45cef2ff52069f08ae6a1bb2392737af176d94a68d4e45d283a
 cursor/en-hu/isolated	.cursor/skills/as-09a-create-pr/SKILL.md	43163d527e8860a10fd50539006ea6bab2200dd5d40f0db4fefab8e4f5d20086
-cursor/en-hu/isolated	.cursor/skills/as-09b-merge/SKILL.md	e4c017544925dfc6f8c3a2126fed023c9aa26d43967f2a4aa12b6482577b2120
+cursor/en-hu/isolated	.cursor/skills/as-09b-merge/SKILL.md	ce713ac600107300179d656dbaf44150d55a22da55eac1aff0e5cd389c3583bb
 cursor/en-hu/isolated	.cursor/skills/as-add-cycle-before-current/SKILL.md	7a7226e71257f45a4d04409d4cd99a6a9de4b8eac32e41baca5605c6dea4abd2
 cursor/en-hu/isolated	.cursor/skills/as-brainstorm/SKILL.md	e1a1f36093356a410859379070569165f46d40a6d15dd9b83f8ca9fd59041924
 cursor/en-hu/isolated	.cursor/skills/as-cycle-status/SKILL.md	95afbd66876e19cf5892cfdda46c3c81739f54a8825591fea61fc108528e0101
@@ -3355,7 +3355,7 @@ cursor/hu-en/isolated	.cursor/skills/as-07-validate/SKILL.md	841149ce9f85d08c458
 cursor/hu-en/isolated	.cursor/skills/as-08-doc-sync/SKILL.md	07f53b6f1ce608d7c54e06f31d1c5c1474c8b1f0fb2b2b41e0e20cc046dd0cb0
 cursor/hu-en/isolated	.cursor/skills/as-09-merge-deploy-test/SKILL.md	a54e216a7077e26d51c6d3d7db1497547b5bb3f444de755186c93435f9d56179
 cursor/hu-en/isolated	.cursor/skills/as-09a-create-pr/SKILL.md	4481d11e358bfb52567c5151a4a7349b3f8bef03fa7d0b61461bc90582c7403b
-cursor/hu-en/isolated	.cursor/skills/as-09b-merge/SKILL.md	d591190fda73e41fc456001b14faa7b416bb9410e8cd4d9a0d91587ab7a58dd2
+cursor/hu-en/isolated	.cursor/skills/as-09b-merge/SKILL.md	7280df2b0bc29fb23ef4f05b963b22fb0dfcaa0ce6f651614fa241958a6f74ed
 cursor/hu-en/isolated	.cursor/skills/as-add-cycle-before-current/SKILL.md	1f8fdd3a80b249bc049e94f7ba01808f3a77133169a0257f75d02e6e2cf66c9a
 cursor/hu-en/isolated	.cursor/skills/as-brainstorm/SKILL.md	018d5677044bb25b507811f6b917b53f4f7ecaff43154c7742556c9e013e398b
 cursor/hu-en/isolated	.cursor/skills/as-cycle-status/SKILL.md	2a6af2b9c377024755cce716d108d34a20794470a3f830ad973318e0710d0729
@@ -3501,7 +3501,7 @@ cursor/hu-hu/isolated	.cursor/skills/as-07-validate/SKILL.md	f0c6aaa766d307d4402
 cursor/hu-hu/isolated	.cursor/skills/as-08-doc-sync/SKILL.md	a363bdc504e42df356655bbc982506de405e3cd4191b39bf97d07e4a352a32f4
 cursor/hu-hu/isolated	.cursor/skills/as-09-merge-deploy-test/SKILL.md	72fbfb3dbe172695231ff59256e0e6c603af33998e6f3ac981e639c7a40748c6
 cursor/hu-hu/isolated	.cursor/skills/as-09a-create-pr/SKILL.md	5d1978b9365c1560b8055131683f8f9564423e07889bd5005a98e6971caf25f3
-cursor/hu-hu/isolated	.cursor/skills/as-09b-merge/SKILL.md	02582310fef62ac7a2e845d537a4d3943330c3dbce474cc2fc73e1b751b404c2
+cursor/hu-hu/isolated	.cursor/skills/as-09b-merge/SKILL.md	f22818fe58f0286c10e320aa690d610914aeefa5630f851d5e851044b0188733
 cursor/hu-hu/isolated	.cursor/skills/as-add-cycle-before-current/SKILL.md	679c376fb08226130e7d6d2d370b418309bb16a8dbd83e7edaaa86995caf019d
 cursor/hu-hu/isolated	.cursor/skills/as-brainstorm/SKILL.md	cdbe9e7b66f393bc68f4d8b1c14ab006a0acfa40a54ba10af39c3a8c2f2347d4
 cursor/hu-hu/isolated	.cursor/skills/as-cycle-status/SKILL.md	1af1689ead72e2d4701da50c2e4eb3cbdcf085b55083a525ffb810fcf7289fd4
