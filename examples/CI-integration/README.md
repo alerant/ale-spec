@@ -5,13 +5,14 @@ Pipeline samples for **centralized SDD**: the developer opens the PR with `/as-c
 | provider | folder | status |
 |---|---|---|
 | GitHub Actions | [`github/`](github/README.md) | ✅ done — the full PR round has run with the `antigravity` sample |
+| GitLab CI/CD | [`gitlab/`](gitlab/README.md) | ✅ done — merge request pipeline, every GitLab call through `glab` |
 | Azure Pipelines | [`azure-devops/`](azure-devops/README.md) | 🚧 under development |
 
 **Every PR-round pipeline has the same five steps:**
 
 1. **check out the PR branch** with its full history (the main branch is merged in, and the skip decision compares commits);
 2. **install the tools** the validation needs: the agent CLI, Python, and the build and test tools of the project;
-3. **install the framework** from its repository with the same flags as the local installation, plus `--sdd-mode centralized --ci-agent <name>`;
+3. **install the framework** from its repository with the same flags as the local installation, plus `--sdd-mode centralized --ci-agent <name> --git-provider <github|gitlab>`;
 4. **run the PR round:** `bash .ci/ci-run-review-merge.sh` — exit `0` every machine gate is green (merging the PR is up to a human), `1` failed, `2` a human decision is needed;
 5. **always:** a red status if the main step died (`bash .ci/ci-status.sh failure --only-if-missing`), and the evidence (`test-report/pr-validate/`) as an artifact.
 
@@ -26,13 +27,14 @@ Pipeline-minták a **központosított SDD-hez**: a fejlesztő a `/as-create-pr`-
 | szolgáltató | mappa | állapot |
 |---|---|---|
 | GitHub Actions | [`github/`](github/README.md) | ✅ kész — az `antigravity`-mintával a teljes PR-kör lefutott |
+| GitLab CI/CD | [`gitlab/`](gitlab/README.md) | ✅ kész — merge request pipeline, minden GitLab-hívás a `glab`-on át |
 | Azure Pipelines | [`azure-devops/`](azure-devops/README.md) | 🚧 fejlesztés alatt |
 
 **Minden PR-kör pipeline öt lépésből áll:**
 
 1. **a PR ágának checkoutja** a teljes historyval (a fő ág behozása és a kihagyás döntése commitokat vet össze);
 2. **a validáláshoz kellő eszközök telepítése:** az ágens CLI-je, a Python, és a projekt build- és teszt-eszközei;
-3. **a keret telepítése** a repójából, ugyanazokkal a kapcsolókkal, mint helyben, plusz `--sdd-mode centralized --ci-agent <név>`;
+3. **a keret telepítése** a repójából, ugyanazokkal a kapcsolókkal, mint helyben, plusz `--sdd-mode centralized --ci-agent <név> --git-provider <github|gitlab>`;
 4. **a PR köre:** `bash .ci/ci-run-review-merge.sh` — exit `0` minden gépi kapu zöld (a PR beolvasztása az emberé), `1` bukás, `2` emberi döntés kell;
 5. **mindig:** piros pipa, ha a fő lépés elszállt (`bash .ci/ci-status.sh failure --only-if-missing`), és a bizonyíték (`test-report/pr-validate/`) artefaktumként.
 

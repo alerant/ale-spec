@@ -121,7 +121,7 @@ antigravity-legacy/en-en/isolated	.alespec-docs/00-START-HERE.md	6a4ddfc7e715ec2
 antigravity-legacy/en-en/isolated	.alespec-docs/README.md	89ef4bf87292b0c0073c147ca01010ff1f419d40f125bb2a4faa7075e4fcdfb3
 antigravity-legacy/en-en/isolated	.alespec-docs/alespec-sdlc.md	1463b9eddb2297a10757f49c49dc563e8d15bb5f28d10f54501944c89143d754
 antigravity-legacy/en-en/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5a99b8f67d352a3723b313a00df9d8315b11c42d3603a3a65f2f518d83bb40
-antigravity-legacy/en-en/isolated	.alespec-docs/centralized-ci.md	ed303c2c69ca0d0927bb2283c612305797e3c3c330f7bc47917ae3fad9ada4d3
+antigravity-legacy/en-en/isolated	.alespec-docs/centralized-ci.md	57214212e5ab4e18b79e92a302e41aeba10669ea44425202f45c6262def2de3d
 antigravity-legacy/en-en/isolated	.alespec-docs/concepts.md	17a7597c0ab966510d25f05d3ef85e33efccf26155f001413bed6f6794fd8733
 antigravity-legacy/en-en/isolated	.alespec-docs/conventions.md	054b0ce53128dcf7c7f2738a490b117953daa25db895b045377cf60f88dc44ef
 antigravity-legacy/en-en/isolated	.alespec-docs/cycle-artifacts.md	57965dd6f233f11c2e2854f1ae9802e7b63aa53307e16e4012e8f30fa253b1c5
@@ -267,7 +267,7 @@ antigravity-legacy/en-hu/isolated	.alespec-docs/00-KEZDD-ITT.md	c288a7b089e47791
 antigravity-legacy/en-hu/isolated	.alespec-docs/README.md	267bec0550048822391d637973a12e86560c34b6b1ac7bb4a027e87d9dfa285d
 antigravity-legacy/en-hu/isolated	.alespec-docs/alespec-sdlc.md	b4021050e206655a3c97d04628327876df1647c8defba7f27c510c50ae93f1f9
 antigravity-legacy/en-hu/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5a99b8f67d352a3723b313a00df9d8315b11c42d3603a3a65f2f518d83bb40
-antigravity-legacy/en-hu/isolated	.alespec-docs/centralized-ci.md	b06d8f94ac02bdab778355ed444b5456312c76138e32fe35a07ff4c564117366
+antigravity-legacy/en-hu/isolated	.alespec-docs/centralized-ci.md	520efa835626a1657d2d3e7d77a8e1c880b84af3e49bedd0ab572a562cf75363
 antigravity-legacy/en-hu/isolated	.alespec-docs/concepts.md	891e23699bb20dbff96624dff987d7e175dbdd4be06fe123d8867e4c459989d7
 antigravity-legacy/en-hu/isolated	.alespec-docs/conventions.md	2e760228fcc8511b1c723c7b665ee21d830f58f0f361ab71863ce6f5b439219b
 antigravity-legacy/en-hu/isolated	.alespec-docs/cycle-artifacts.md	847b817ae550bc93b95ee4f46cfeb0c761142ccb4edb3c821ad24b74c6a3d043
@@ -413,7 +413,7 @@ antigravity-legacy/hu-en/isolated	.alespec-docs/00-START-HERE.md	6a4ddfc7e715ec2
 antigravity-legacy/hu-en/isolated	.alespec-docs/README.md	89ef4bf87292b0c0073c147ca01010ff1f419d40f125bb2a4faa7075e4fcdfb3
 antigravity-legacy/hu-en/isolated	.alespec-docs/alespec-sdlc.md	1463b9eddb2297a10757f49c49dc563e8d15bb5f28d10f54501944c89143d754
 antigravity-legacy/hu-en/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5a99b8f67d352a3723b313a00df9d8315b11c42d3603a3a65f2f518d83bb40
-antigravity-legacy/hu-en/isolated	.alespec-docs/centralized-ci.md	ed303c2c69ca0d0927bb2283c612305797e3c3c330f7bc47917ae3fad9ada4d3
+antigravity-legacy/hu-en/isolated	.alespec-docs/centralized-ci.md	57214212e5ab4e18b79e92a302e41aeba10669ea44425202f45c6262def2de3d
 antigravity-legacy/hu-en/isolated	.alespec-docs/concepts.md	17a7597c0ab966510d25f05d3ef85e33efccf26155f001413bed6f6794fd8733
 antigravity-legacy/hu-en/isolated	.alespec-docs/conventions.md	054b0ce53128dcf7c7f2738a490b117953daa25db895b045377cf60f88dc44ef
 antigravity-legacy/hu-en/isolated	.alespec-docs/cycle-artifacts.md	57965dd6f233f11c2e2854f1ae9802e7b63aa53307e16e4012e8f30fa253b1c5
@@ -559,7 +559,7 @@ antigravity-legacy/hu-hu/isolated	.alespec-docs/00-KEZDD-ITT.md	c288a7b089e47791
 antigravity-legacy/hu-hu/isolated	.alespec-docs/README.md	267bec0550048822391d637973a12e86560c34b6b1ac7bb4a027e87d9dfa285d
 antigravity-legacy/hu-hu/isolated	.alespec-docs/alespec-sdlc.md	b4021050e206655a3c97d04628327876df1647c8defba7f27c510c50ae93f1f9
 antigravity-legacy/hu-hu/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5a99b8f67d352a3723b313a00df9d8315b11c42d3603a3a65f2f518d83bb40
-antigravity-legacy/hu-hu/isolated	.alespec-docs/centralized-ci.md	b06d8f94ac02bdab778355ed444b5456312c76138e32fe35a07ff4c564117366
+antigravity-legacy/hu-hu/isolated	.alespec-docs/centralized-ci.md	520efa835626a1657d2d3e7d77a8e1c880b84af3e49bedd0ab572a562cf75363
 antigravity-legacy/hu-hu/isolated	.alespec-docs/concepts.md	891e23699bb20dbff96624dff987d7e175dbdd4be06fe123d8867e4c459989d7
 antigravity-legacy/hu-hu/isolated	.alespec-docs/conventions.md	2e760228fcc8511b1c723c7b665ee21d830f58f0f361ab71863ce6f5b439219b
 antigravity-legacy/hu-hu/isolated	.alespec-docs/cycle-artifacts.md	847b817ae550bc93b95ee4f46cfeb0c761142ccb4edb3c821ad24b74c6a3d043
@@ -705,7 +705,7 @@ antigravity/en-en/isolated	.alespec-docs/00-START-HERE.md	6a4ddfc7e715ec2f0e0dc3
 antigravity/en-en/isolated	.alespec-docs/README.md	89ef4bf87292b0c0073c147ca01010ff1f419d40f125bb2a4faa7075e4fcdfb3
 antigravity/en-en/isolated	.alespec-docs/alespec-sdlc.md	1463b9eddb2297a10757f49c49dc563e8d15bb5f28d10f54501944c89143d754
 antigravity/en-en/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5a99b8f67d352a3723b313a00df9d8315b11c42d3603a3a65f2f518d83bb40
-antigravity/en-en/isolated	.alespec-docs/centralized-ci.md	ed303c2c69ca0d0927bb2283c612305797e3c3c330f7bc47917ae3fad9ada4d3
+antigravity/en-en/isolated	.alespec-docs/centralized-ci.md	57214212e5ab4e18b79e92a302e41aeba10669ea44425202f45c6262def2de3d
 antigravity/en-en/isolated	.alespec-docs/concepts.md	17a7597c0ab966510d25f05d3ef85e33efccf26155f001413bed6f6794fd8733
 antigravity/en-en/isolated	.alespec-docs/conventions.md	054b0ce53128dcf7c7f2738a490b117953daa25db895b045377cf60f88dc44ef
 antigravity/en-en/isolated	.alespec-docs/cycle-artifacts.md	57965dd6f233f11c2e2854f1ae9802e7b63aa53307e16e4012e8f30fa253b1c5
@@ -851,7 +851,7 @@ antigravity/en-hu/isolated	.alespec-docs/00-KEZDD-ITT.md	c288a7b089e477910e7978b
 antigravity/en-hu/isolated	.alespec-docs/README.md	267bec0550048822391d637973a12e86560c34b6b1ac7bb4a027e87d9dfa285d
 antigravity/en-hu/isolated	.alespec-docs/alespec-sdlc.md	b4021050e206655a3c97d04628327876df1647c8defba7f27c510c50ae93f1f9
 antigravity/en-hu/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5a99b8f67d352a3723b313a00df9d8315b11c42d3603a3a65f2f518d83bb40
-antigravity/en-hu/isolated	.alespec-docs/centralized-ci.md	b06d8f94ac02bdab778355ed444b5456312c76138e32fe35a07ff4c564117366
+antigravity/en-hu/isolated	.alespec-docs/centralized-ci.md	520efa835626a1657d2d3e7d77a8e1c880b84af3e49bedd0ab572a562cf75363
 antigravity/en-hu/isolated	.alespec-docs/concepts.md	891e23699bb20dbff96624dff987d7e175dbdd4be06fe123d8867e4c459989d7
 antigravity/en-hu/isolated	.alespec-docs/conventions.md	2e760228fcc8511b1c723c7b665ee21d830f58f0f361ab71863ce6f5b439219b
 antigravity/en-hu/isolated	.alespec-docs/cycle-artifacts.md	847b817ae550bc93b95ee4f46cfeb0c761142ccb4edb3c821ad24b74c6a3d043
@@ -997,7 +997,7 @@ antigravity/hu-en/isolated	.alespec-docs/00-START-HERE.md	6a4ddfc7e715ec2f0e0dc3
 antigravity/hu-en/isolated	.alespec-docs/README.md	89ef4bf87292b0c0073c147ca01010ff1f419d40f125bb2a4faa7075e4fcdfb3
 antigravity/hu-en/isolated	.alespec-docs/alespec-sdlc.md	1463b9eddb2297a10757f49c49dc563e8d15bb5f28d10f54501944c89143d754
 antigravity/hu-en/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5a99b8f67d352a3723b313a00df9d8315b11c42d3603a3a65f2f518d83bb40
-antigravity/hu-en/isolated	.alespec-docs/centralized-ci.md	ed303c2c69ca0d0927bb2283c612305797e3c3c330f7bc47917ae3fad9ada4d3
+antigravity/hu-en/isolated	.alespec-docs/centralized-ci.md	57214212e5ab4e18b79e92a302e41aeba10669ea44425202f45c6262def2de3d
 antigravity/hu-en/isolated	.alespec-docs/concepts.md	17a7597c0ab966510d25f05d3ef85e33efccf26155f001413bed6f6794fd8733
 antigravity/hu-en/isolated	.alespec-docs/conventions.md	054b0ce53128dcf7c7f2738a490b117953daa25db895b045377cf60f88dc44ef
 antigravity/hu-en/isolated	.alespec-docs/cycle-artifacts.md	57965dd6f233f11c2e2854f1ae9802e7b63aa53307e16e4012e8f30fa253b1c5
@@ -1143,7 +1143,7 @@ antigravity/hu-hu/isolated	.alespec-docs/00-KEZDD-ITT.md	c288a7b089e477910e7978b
 antigravity/hu-hu/isolated	.alespec-docs/README.md	267bec0550048822391d637973a12e86560c34b6b1ac7bb4a027e87d9dfa285d
 antigravity/hu-hu/isolated	.alespec-docs/alespec-sdlc.md	b4021050e206655a3c97d04628327876df1647c8defba7f27c510c50ae93f1f9
 antigravity/hu-hu/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5a99b8f67d352a3723b313a00df9d8315b11c42d3603a3a65f2f518d83bb40
-antigravity/hu-hu/isolated	.alespec-docs/centralized-ci.md	b06d8f94ac02bdab778355ed444b5456312c76138e32fe35a07ff4c564117366
+antigravity/hu-hu/isolated	.alespec-docs/centralized-ci.md	520efa835626a1657d2d3e7d77a8e1c880b84af3e49bedd0ab572a562cf75363
 antigravity/hu-hu/isolated	.alespec-docs/concepts.md	891e23699bb20dbff96624dff987d7e175dbdd4be06fe123d8867e4c459989d7
 antigravity/hu-hu/isolated	.alespec-docs/conventions.md	2e760228fcc8511b1c723c7b665ee21d830f58f0f361ab71863ce6f5b439219b
 antigravity/hu-hu/isolated	.alespec-docs/cycle-artifacts.md	847b817ae550bc93b95ee4f46cfeb0c761142ccb4edb3c821ad24b74c6a3d043
@@ -1188,7 +1188,7 @@ claude/en-en/isolated	.alespec-docs/00-START-HERE.md	6a4ddfc7e715ec2f0e0dc3dc3f5
 claude/en-en/isolated	.alespec-docs/README.md	89ef4bf87292b0c0073c147ca01010ff1f419d40f125bb2a4faa7075e4fcdfb3
 claude/en-en/isolated	.alespec-docs/alespec-sdlc.md	1463b9eddb2297a10757f49c49dc563e8d15bb5f28d10f54501944c89143d754
 claude/en-en/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5a99b8f67d352a3723b313a00df9d8315b11c42d3603a3a65f2f518d83bb40
-claude/en-en/isolated	.alespec-docs/centralized-ci.md	ed303c2c69ca0d0927bb2283c612305797e3c3c330f7bc47917ae3fad9ada4d3
+claude/en-en/isolated	.alespec-docs/centralized-ci.md	57214212e5ab4e18b79e92a302e41aeba10669ea44425202f45c6262def2de3d
 claude/en-en/isolated	.alespec-docs/concepts.md	17a7597c0ab966510d25f05d3ef85e33efccf26155f001413bed6f6794fd8733
 claude/en-en/isolated	.alespec-docs/conventions.md	054b0ce53128dcf7c7f2738a490b117953daa25db895b045377cf60f88dc44ef
 claude/en-en/isolated	.alespec-docs/cycle-artifacts.md	57965dd6f233f11c2e2854f1ae9802e7b63aa53307e16e4012e8f30fa253b1c5
@@ -1335,7 +1335,7 @@ claude/en-hu/isolated	.alespec-docs/00-KEZDD-ITT.md	c288a7b089e477910e7978ba60e8
 claude/en-hu/isolated	.alespec-docs/README.md	267bec0550048822391d637973a12e86560c34b6b1ac7bb4a027e87d9dfa285d
 claude/en-hu/isolated	.alespec-docs/alespec-sdlc.md	b4021050e206655a3c97d04628327876df1647c8defba7f27c510c50ae93f1f9
 claude/en-hu/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5a99b8f67d352a3723b313a00df9d8315b11c42d3603a3a65f2f518d83bb40
-claude/en-hu/isolated	.alespec-docs/centralized-ci.md	b06d8f94ac02bdab778355ed444b5456312c76138e32fe35a07ff4c564117366
+claude/en-hu/isolated	.alespec-docs/centralized-ci.md	520efa835626a1657d2d3e7d77a8e1c880b84af3e49bedd0ab572a562cf75363
 claude/en-hu/isolated	.alespec-docs/concepts.md	891e23699bb20dbff96624dff987d7e175dbdd4be06fe123d8867e4c459989d7
 claude/en-hu/isolated	.alespec-docs/conventions.md	2e760228fcc8511b1c723c7b665ee21d830f58f0f361ab71863ce6f5b439219b
 claude/en-hu/isolated	.alespec-docs/cycle-artifacts.md	847b817ae550bc93b95ee4f46cfeb0c761142ccb4edb3c821ad24b74c6a3d043
@@ -1482,7 +1482,7 @@ claude/hu-en/isolated	.alespec-docs/00-START-HERE.md	6a4ddfc7e715ec2f0e0dc3dc3f5
 claude/hu-en/isolated	.alespec-docs/README.md	89ef4bf87292b0c0073c147ca01010ff1f419d40f125bb2a4faa7075e4fcdfb3
 claude/hu-en/isolated	.alespec-docs/alespec-sdlc.md	1463b9eddb2297a10757f49c49dc563e8d15bb5f28d10f54501944c89143d754
 claude/hu-en/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5a99b8f67d352a3723b313a00df9d8315b11c42d3603a3a65f2f518d83bb40
-claude/hu-en/isolated	.alespec-docs/centralized-ci.md	ed303c2c69ca0d0927bb2283c612305797e3c3c330f7bc47917ae3fad9ada4d3
+claude/hu-en/isolated	.alespec-docs/centralized-ci.md	57214212e5ab4e18b79e92a302e41aeba10669ea44425202f45c6262def2de3d
 claude/hu-en/isolated	.alespec-docs/concepts.md	17a7597c0ab966510d25f05d3ef85e33efccf26155f001413bed6f6794fd8733
 claude/hu-en/isolated	.alespec-docs/conventions.md	054b0ce53128dcf7c7f2738a490b117953daa25db895b045377cf60f88dc44ef
 claude/hu-en/isolated	.alespec-docs/cycle-artifacts.md	57965dd6f233f11c2e2854f1ae9802e7b63aa53307e16e4012e8f30fa253b1c5
@@ -1629,7 +1629,7 @@ claude/hu-hu/isolated	.alespec-docs/00-KEZDD-ITT.md	c288a7b089e477910e7978ba60e8
 claude/hu-hu/isolated	.alespec-docs/README.md	267bec0550048822391d637973a12e86560c34b6b1ac7bb4a027e87d9dfa285d
 claude/hu-hu/isolated	.alespec-docs/alespec-sdlc.md	b4021050e206655a3c97d04628327876df1647c8defba7f27c510c50ae93f1f9
 claude/hu-hu/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5a99b8f67d352a3723b313a00df9d8315b11c42d3603a3a65f2f518d83bb40
-claude/hu-hu/isolated	.alespec-docs/centralized-ci.md	b06d8f94ac02bdab778355ed444b5456312c76138e32fe35a07ff4c564117366
+claude/hu-hu/isolated	.alespec-docs/centralized-ci.md	520efa835626a1657d2d3e7d77a8e1c880b84af3e49bedd0ab572a562cf75363
 claude/hu-hu/isolated	.alespec-docs/concepts.md	891e23699bb20dbff96624dff987d7e175dbdd4be06fe123d8867e4c459989d7
 claude/hu-hu/isolated	.alespec-docs/conventions.md	2e760228fcc8511b1c723c7b665ee21d830f58f0f361ab71863ce6f5b439219b
 claude/hu-hu/isolated	.alespec-docs/cycle-artifacts.md	847b817ae550bc93b95ee4f46cfeb0c761142ccb4edb3c821ad24b74c6a3d043
@@ -1803,7 +1803,7 @@ codex/en-en/isolated	.alespec-docs/00-START-HERE.md	6a4ddfc7e715ec2f0e0dc3dc3f56
 codex/en-en/isolated	.alespec-docs/README.md	89ef4bf87292b0c0073c147ca01010ff1f419d40f125bb2a4faa7075e4fcdfb3
 codex/en-en/isolated	.alespec-docs/alespec-sdlc.md	1463b9eddb2297a10757f49c49dc563e8d15bb5f28d10f54501944c89143d754
 codex/en-en/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5a99b8f67d352a3723b313a00df9d8315b11c42d3603a3a65f2f518d83bb40
-codex/en-en/isolated	.alespec-docs/centralized-ci.md	ed303c2c69ca0d0927bb2283c612305797e3c3c330f7bc47917ae3fad9ada4d3
+codex/en-en/isolated	.alespec-docs/centralized-ci.md	57214212e5ab4e18b79e92a302e41aeba10669ea44425202f45c6262def2de3d
 codex/en-en/isolated	.alespec-docs/concepts.md	17a7597c0ab966510d25f05d3ef85e33efccf26155f001413bed6f6794fd8733
 codex/en-en/isolated	.alespec-docs/conventions.md	054b0ce53128dcf7c7f2738a490b117953daa25db895b045377cf60f88dc44ef
 codex/en-en/isolated	.alespec-docs/cycle-artifacts.md	57965dd6f233f11c2e2854f1ae9802e7b63aa53307e16e4012e8f30fa253b1c5
@@ -1949,7 +1949,7 @@ codex/en-hu/isolated	.alespec-docs/00-KEZDD-ITT.md	c288a7b089e477910e7978ba60e8f
 codex/en-hu/isolated	.alespec-docs/README.md	267bec0550048822391d637973a12e86560c34b6b1ac7bb4a027e87d9dfa285d
 codex/en-hu/isolated	.alespec-docs/alespec-sdlc.md	b4021050e206655a3c97d04628327876df1647c8defba7f27c510c50ae93f1f9
 codex/en-hu/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5a99b8f67d352a3723b313a00df9d8315b11c42d3603a3a65f2f518d83bb40
-codex/en-hu/isolated	.alespec-docs/centralized-ci.md	b06d8f94ac02bdab778355ed444b5456312c76138e32fe35a07ff4c564117366
+codex/en-hu/isolated	.alespec-docs/centralized-ci.md	520efa835626a1657d2d3e7d77a8e1c880b84af3e49bedd0ab572a562cf75363
 codex/en-hu/isolated	.alespec-docs/concepts.md	891e23699bb20dbff96624dff987d7e175dbdd4be06fe123d8867e4c459989d7
 codex/en-hu/isolated	.alespec-docs/conventions.md	2e760228fcc8511b1c723c7b665ee21d830f58f0f361ab71863ce6f5b439219b
 codex/en-hu/isolated	.alespec-docs/cycle-artifacts.md	847b817ae550bc93b95ee4f46cfeb0c761142ccb4edb3c821ad24b74c6a3d043
@@ -2095,7 +2095,7 @@ codex/hu-en/isolated	.alespec-docs/00-START-HERE.md	6a4ddfc7e715ec2f0e0dc3dc3f56
 codex/hu-en/isolated	.alespec-docs/README.md	89ef4bf87292b0c0073c147ca01010ff1f419d40f125bb2a4faa7075e4fcdfb3
 codex/hu-en/isolated	.alespec-docs/alespec-sdlc.md	1463b9eddb2297a10757f49c49dc563e8d15bb5f28d10f54501944c89143d754
 codex/hu-en/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5a99b8f67d352a3723b313a00df9d8315b11c42d3603a3a65f2f518d83bb40
-codex/hu-en/isolated	.alespec-docs/centralized-ci.md	ed303c2c69ca0d0927bb2283c612305797e3c3c330f7bc47917ae3fad9ada4d3
+codex/hu-en/isolated	.alespec-docs/centralized-ci.md	57214212e5ab4e18b79e92a302e41aeba10669ea44425202f45c6262def2de3d
 codex/hu-en/isolated	.alespec-docs/concepts.md	17a7597c0ab966510d25f05d3ef85e33efccf26155f001413bed6f6794fd8733
 codex/hu-en/isolated	.alespec-docs/conventions.md	054b0ce53128dcf7c7f2738a490b117953daa25db895b045377cf60f88dc44ef
 codex/hu-en/isolated	.alespec-docs/cycle-artifacts.md	57965dd6f233f11c2e2854f1ae9802e7b63aa53307e16e4012e8f30fa253b1c5
@@ -2241,7 +2241,7 @@ codex/hu-hu/isolated	.alespec-docs/00-KEZDD-ITT.md	c288a7b089e477910e7978ba60e8f
 codex/hu-hu/isolated	.alespec-docs/README.md	267bec0550048822391d637973a12e86560c34b6b1ac7bb4a027e87d9dfa285d
 codex/hu-hu/isolated	.alespec-docs/alespec-sdlc.md	b4021050e206655a3c97d04628327876df1647c8defba7f27c510c50ae93f1f9
 codex/hu-hu/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5a99b8f67d352a3723b313a00df9d8315b11c42d3603a3a65f2f518d83bb40
-codex/hu-hu/isolated	.alespec-docs/centralized-ci.md	b06d8f94ac02bdab778355ed444b5456312c76138e32fe35a07ff4c564117366
+codex/hu-hu/isolated	.alespec-docs/centralized-ci.md	520efa835626a1657d2d3e7d77a8e1c880b84af3e49bedd0ab572a562cf75363
 codex/hu-hu/isolated	.alespec-docs/concepts.md	891e23699bb20dbff96624dff987d7e175dbdd4be06fe123d8867e4c459989d7
 codex/hu-hu/isolated	.alespec-docs/conventions.md	2e760228fcc8511b1c723c7b665ee21d830f58f0f361ab71863ce6f5b439219b
 codex/hu-hu/isolated	.alespec-docs/cycle-artifacts.md	847b817ae550bc93b95ee4f46cfeb0c761142ccb4edb3c821ad24b74c6a3d043
@@ -2360,7 +2360,7 @@ copilot/en-en/isolated	.alespec-docs/00-START-HERE.md	6a4ddfc7e715ec2f0e0dc3dc3f
 copilot/en-en/isolated	.alespec-docs/README.md	89ef4bf87292b0c0073c147ca01010ff1f419d40f125bb2a4faa7075e4fcdfb3
 copilot/en-en/isolated	.alespec-docs/alespec-sdlc.md	1463b9eddb2297a10757f49c49dc563e8d15bb5f28d10f54501944c89143d754
 copilot/en-en/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5a99b8f67d352a3723b313a00df9d8315b11c42d3603a3a65f2f518d83bb40
-copilot/en-en/isolated	.alespec-docs/centralized-ci.md	ed303c2c69ca0d0927bb2283c612305797e3c3c330f7bc47917ae3fad9ada4d3
+copilot/en-en/isolated	.alespec-docs/centralized-ci.md	57214212e5ab4e18b79e92a302e41aeba10669ea44425202f45c6262def2de3d
 copilot/en-en/isolated	.alespec-docs/concepts.md	17a7597c0ab966510d25f05d3ef85e33efccf26155f001413bed6f6794fd8733
 copilot/en-en/isolated	.alespec-docs/conventions.md	054b0ce53128dcf7c7f2738a490b117953daa25db895b045377cf60f88dc44ef
 copilot/en-en/isolated	.alespec-docs/cycle-artifacts.md	57965dd6f233f11c2e2854f1ae9802e7b63aa53307e16e4012e8f30fa253b1c5
@@ -2508,7 +2508,7 @@ copilot/en-hu/isolated	.alespec-docs/00-KEZDD-ITT.md	c288a7b089e477910e7978ba60e
 copilot/en-hu/isolated	.alespec-docs/README.md	267bec0550048822391d637973a12e86560c34b6b1ac7bb4a027e87d9dfa285d
 copilot/en-hu/isolated	.alespec-docs/alespec-sdlc.md	b4021050e206655a3c97d04628327876df1647c8defba7f27c510c50ae93f1f9
 copilot/en-hu/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5a99b8f67d352a3723b313a00df9d8315b11c42d3603a3a65f2f518d83bb40
-copilot/en-hu/isolated	.alespec-docs/centralized-ci.md	b06d8f94ac02bdab778355ed444b5456312c76138e32fe35a07ff4c564117366
+copilot/en-hu/isolated	.alespec-docs/centralized-ci.md	520efa835626a1657d2d3e7d77a8e1c880b84af3e49bedd0ab572a562cf75363
 copilot/en-hu/isolated	.alespec-docs/concepts.md	891e23699bb20dbff96624dff987d7e175dbdd4be06fe123d8867e4c459989d7
 copilot/en-hu/isolated	.alespec-docs/conventions.md	2e760228fcc8511b1c723c7b665ee21d830f58f0f361ab71863ce6f5b439219b
 copilot/en-hu/isolated	.alespec-docs/cycle-artifacts.md	847b817ae550bc93b95ee4f46cfeb0c761142ccb4edb3c821ad24b74c6a3d043
@@ -2656,7 +2656,7 @@ copilot/hu-en/isolated	.alespec-docs/00-START-HERE.md	6a4ddfc7e715ec2f0e0dc3dc3f
 copilot/hu-en/isolated	.alespec-docs/README.md	89ef4bf87292b0c0073c147ca01010ff1f419d40f125bb2a4faa7075e4fcdfb3
 copilot/hu-en/isolated	.alespec-docs/alespec-sdlc.md	1463b9eddb2297a10757f49c49dc563e8d15bb5f28d10f54501944c89143d754
 copilot/hu-en/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5a99b8f67d352a3723b313a00df9d8315b11c42d3603a3a65f2f518d83bb40
-copilot/hu-en/isolated	.alespec-docs/centralized-ci.md	ed303c2c69ca0d0927bb2283c612305797e3c3c330f7bc47917ae3fad9ada4d3
+copilot/hu-en/isolated	.alespec-docs/centralized-ci.md	57214212e5ab4e18b79e92a302e41aeba10669ea44425202f45c6262def2de3d
 copilot/hu-en/isolated	.alespec-docs/concepts.md	17a7597c0ab966510d25f05d3ef85e33efccf26155f001413bed6f6794fd8733
 copilot/hu-en/isolated	.alespec-docs/conventions.md	054b0ce53128dcf7c7f2738a490b117953daa25db895b045377cf60f88dc44ef
 copilot/hu-en/isolated	.alespec-docs/cycle-artifacts.md	57965dd6f233f11c2e2854f1ae9802e7b63aa53307e16e4012e8f30fa253b1c5
@@ -2804,7 +2804,7 @@ copilot/hu-hu/isolated	.alespec-docs/00-KEZDD-ITT.md	c288a7b089e477910e7978ba60e
 copilot/hu-hu/isolated	.alespec-docs/README.md	267bec0550048822391d637973a12e86560c34b6b1ac7bb4a027e87d9dfa285d
 copilot/hu-hu/isolated	.alespec-docs/alespec-sdlc.md	b4021050e206655a3c97d04628327876df1647c8defba7f27c510c50ae93f1f9
 copilot/hu-hu/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5a99b8f67d352a3723b313a00df9d8315b11c42d3603a3a65f2f518d83bb40
-copilot/hu-hu/isolated	.alespec-docs/centralized-ci.md	b06d8f94ac02bdab778355ed444b5456312c76138e32fe35a07ff4c564117366
+copilot/hu-hu/isolated	.alespec-docs/centralized-ci.md	520efa835626a1657d2d3e7d77a8e1c880b84af3e49bedd0ab572a562cf75363
 copilot/hu-hu/isolated	.alespec-docs/concepts.md	891e23699bb20dbff96624dff987d7e175dbdd4be06fe123d8867e4c459989d7
 copilot/hu-hu/isolated	.alespec-docs/conventions.md	2e760228fcc8511b1c723c7b665ee21d830f58f0f361ab71863ce6f5b439219b
 copilot/hu-hu/isolated	.alespec-docs/cycle-artifacts.md	847b817ae550bc93b95ee4f46cfeb0c761142ccb4edb3c821ad24b74c6a3d043
@@ -2952,7 +2952,7 @@ cursor/en-en/isolated	.alespec-docs/00-START-HERE.md	6a4ddfc7e715ec2f0e0dc3dc3f5
 cursor/en-en/isolated	.alespec-docs/README.md	89ef4bf87292b0c0073c147ca01010ff1f419d40f125bb2a4faa7075e4fcdfb3
 cursor/en-en/isolated	.alespec-docs/alespec-sdlc.md	1463b9eddb2297a10757f49c49dc563e8d15bb5f28d10f54501944c89143d754
 cursor/en-en/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5a99b8f67d352a3723b313a00df9d8315b11c42d3603a3a65f2f518d83bb40
-cursor/en-en/isolated	.alespec-docs/centralized-ci.md	ed303c2c69ca0d0927bb2283c612305797e3c3c330f7bc47917ae3fad9ada4d3
+cursor/en-en/isolated	.alespec-docs/centralized-ci.md	57214212e5ab4e18b79e92a302e41aeba10669ea44425202f45c6262def2de3d
 cursor/en-en/isolated	.alespec-docs/concepts.md	17a7597c0ab966510d25f05d3ef85e33efccf26155f001413bed6f6794fd8733
 cursor/en-en/isolated	.alespec-docs/conventions.md	054b0ce53128dcf7c7f2738a490b117953daa25db895b045377cf60f88dc44ef
 cursor/en-en/isolated	.alespec-docs/cycle-artifacts.md	57965dd6f233f11c2e2854f1ae9802e7b63aa53307e16e4012e8f30fa253b1c5
@@ -3098,7 +3098,7 @@ cursor/en-hu/isolated	.alespec-docs/00-KEZDD-ITT.md	c288a7b089e477910e7978ba60e8
 cursor/en-hu/isolated	.alespec-docs/README.md	267bec0550048822391d637973a12e86560c34b6b1ac7bb4a027e87d9dfa285d
 cursor/en-hu/isolated	.alespec-docs/alespec-sdlc.md	b4021050e206655a3c97d04628327876df1647c8defba7f27c510c50ae93f1f9
 cursor/en-hu/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5a99b8f67d352a3723b313a00df9d8315b11c42d3603a3a65f2f518d83bb40
-cursor/en-hu/isolated	.alespec-docs/centralized-ci.md	b06d8f94ac02bdab778355ed444b5456312c76138e32fe35a07ff4c564117366
+cursor/en-hu/isolated	.alespec-docs/centralized-ci.md	520efa835626a1657d2d3e7d77a8e1c880b84af3e49bedd0ab572a562cf75363
 cursor/en-hu/isolated	.alespec-docs/concepts.md	891e23699bb20dbff96624dff987d7e175dbdd4be06fe123d8867e4c459989d7
 cursor/en-hu/isolated	.alespec-docs/conventions.md	2e760228fcc8511b1c723c7b665ee21d830f58f0f361ab71863ce6f5b439219b
 cursor/en-hu/isolated	.alespec-docs/cycle-artifacts.md	847b817ae550bc93b95ee4f46cfeb0c761142ccb4edb3c821ad24b74c6a3d043
@@ -3244,7 +3244,7 @@ cursor/hu-en/isolated	.alespec-docs/00-START-HERE.md	6a4ddfc7e715ec2f0e0dc3dc3f5
 cursor/hu-en/isolated	.alespec-docs/README.md	89ef4bf87292b0c0073c147ca01010ff1f419d40f125bb2a4faa7075e4fcdfb3
 cursor/hu-en/isolated	.alespec-docs/alespec-sdlc.md	1463b9eddb2297a10757f49c49dc563e8d15bb5f28d10f54501944c89143d754
 cursor/hu-en/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5a99b8f67d352a3723b313a00df9d8315b11c42d3603a3a65f2f518d83bb40
-cursor/hu-en/isolated	.alespec-docs/centralized-ci.md	ed303c2c69ca0d0927bb2283c612305797e3c3c330f7bc47917ae3fad9ada4d3
+cursor/hu-en/isolated	.alespec-docs/centralized-ci.md	57214212e5ab4e18b79e92a302e41aeba10669ea44425202f45c6262def2de3d
 cursor/hu-en/isolated	.alespec-docs/concepts.md	17a7597c0ab966510d25f05d3ef85e33efccf26155f001413bed6f6794fd8733
 cursor/hu-en/isolated	.alespec-docs/conventions.md	054b0ce53128dcf7c7f2738a490b117953daa25db895b045377cf60f88dc44ef
 cursor/hu-en/isolated	.alespec-docs/cycle-artifacts.md	57965dd6f233f11c2e2854f1ae9802e7b63aa53307e16e4012e8f30fa253b1c5
@@ -3390,7 +3390,7 @@ cursor/hu-hu/isolated	.alespec-docs/00-KEZDD-ITT.md	c288a7b089e477910e7978ba60e8
 cursor/hu-hu/isolated	.alespec-docs/README.md	267bec0550048822391d637973a12e86560c34b6b1ac7bb4a027e87d9dfa285d
 cursor/hu-hu/isolated	.alespec-docs/alespec-sdlc.md	b4021050e206655a3c97d04628327876df1647c8defba7f27c510c50ae93f1f9
 cursor/hu-hu/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5a99b8f67d352a3723b313a00df9d8315b11c42d3603a3a65f2f518d83bb40
-cursor/hu-hu/isolated	.alespec-docs/centralized-ci.md	b06d8f94ac02bdab778355ed444b5456312c76138e32fe35a07ff4c564117366
+cursor/hu-hu/isolated	.alespec-docs/centralized-ci.md	520efa835626a1657d2d3e7d77a8e1c880b84af3e49bedd0ab572a562cf75363
 cursor/hu-hu/isolated	.alespec-docs/concepts.md	891e23699bb20dbff96624dff987d7e175dbdd4be06fe123d8867e4c459989d7
 cursor/hu-hu/isolated	.alespec-docs/conventions.md	2e760228fcc8511b1c723c7b665ee21d830f58f0f361ab71863ce6f5b439219b
 cursor/hu-hu/isolated	.alespec-docs/cycle-artifacts.md	847b817ae550bc93b95ee4f46cfeb0c761142ccb4edb3c821ad24b74c6a3d043

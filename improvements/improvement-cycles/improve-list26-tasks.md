@@ -31,13 +31,13 @@
 - [x] P3 — izolált út: `09a` (`glab auth status`, `glab mr create … --yes`), `09b` (`detailed_merge_status`, `glab mr merge`), `lang/*/09-merge.md#glab-belepes`
 - [x] P4 — `tests/tools/glab` csonk
 - [x] P5 — CI-scriptek GitLab-ága (a `--local` szolgáltató-szabálya is), `ui` kulcsok, T0 `gitlab-*` és `local-provider` esetek, a GitHub-összevető eset, T1-070 + pár
-- [ ] P6 — GitLab pipeline-minta, dokumentáció (9. szakasz), `framework-development.md`, meta-prompt
-- [ ] E1 — GitHub-regresszió
-- [ ] E2 — a telepítő
-- [ ] E3 — a `.ci/` bedrótozás
-- [ ] E4 — a 00
-- [ ] E5 — a `glab`-csonk és a GitLab-ágak
-- [ ] E6 — kapuk és söprés
+- [x] P6 — GitLab pipeline-minta, dokumentáció (9. szakasz), `framework-development.md`, meta-prompt
+- [x] E1 — GitHub-regresszió
+- [x] E2 — a telepítő
+- [x] E3 — a `.ci/` bedrótozás
+- [x] E4 — a 00
+- [x] E5 — a `glab`-csonk és a GitLab-ágak
+- [x] E6 — kapuk és söprés
 - [ ] E7 — valódi GitLab, `--local` (a Felhasználó)
 - [ ] E8 — valódi GitLab, izolált út (a Felhasználó)
 - [ ] E9 — valódi GitLab pipeline (a Felhasználó)

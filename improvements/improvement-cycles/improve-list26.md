@@ -1,6 +1,6 @@
 # `list26` — GitLab a GitHub mellett, a szolgáltató kiválasztása a telepítéskor
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-19) — P1–P5 kész (telepítő, 00, izolált út, `glab`-csonk, CI-scriptek)
+> **Állapot:** `Végrehajtás alatt` (2026-11-19) — P1–P6 kész, E1–E6 zöld; az E7–E9 (valódi GitLab) a Felhasználóra vár
 > **Branch:** `improve-list26`
 >
 > **A cél** (a Felhasználó, 2026-11-19): a keret a GitHub mellett GitLabon is teljes értékűen működjön; a
@@ -702,6 +702,32 @@ mérve 17,4 perc, 1,59 USD). A végrehajtás első szint-futása után a becslé
   újra): az izolált 24 kombinációban csak a `<platform>/scripts/lang-keys.json` (az új kulcsok), a központosított
   120-ban a három `.ci/*.sh` és a `lang-keys.json`; T0 461 pass (`…143626Z-dev`), T1 239 pass (`…143816Z-dev`), T1′
   101 pass (`…143029Z-dev`); paritás, doksi-fa, termék szövege zöld.
+- 2026-11-19 — **P6 kész** (minta + doksi). `examples/CI-integration/gitlab/gitlab-pr-round.example.yml` + `README.md`
+  (merge request pipeline, `GIT_DEPTH: "0"`, `glab` a futtatóképben, `GITLAB_TOKEN` maszkolt projekt-token, a push-cél
+  a tokennel, a telepítő `--git-provider gitlab`-bal, `alespec-red-check` job `when: always`-szel); a gyűjtő README
+  GitLab-sora és a telepítés lépése (`--git-provider`), két nyelven. `centralized-ci.md` (hu + en): a paraméter-táblák
+  (`AS_PROVIDER`, `GITLAB_TOKEN`), a GitLab-futtató bemenetei, a ④ lépés és a `ci-status.sh` ábrái, az `as-create-pr`
+  kapuja, a szolgáltatónál beállítandók GitLab-sora és -bekezdése, a titkok és a `--local` tábla, a pipeline-minták és a
+  telepítő-kapcsolók, a 7a. futtatási példa, a „Korlátok és mért tények” GitLab-bekezdése, négy hibakeresési sor.
+  `ale-spec-directory-structure.md` (`examples/`, a három CI-script, a minták), `framework-development.md` (6.6, 6.7: a
+  `glab`-csonk), a meta-prompt (a scriptek táblája, az `install-helper.py` bekezdése, a `00` / `09a` / `09b` sora, a kör
+  összefoglalója). A `troubleshooting.md` nem változott: a 9. szakasz szerint csak a valódi pipeline (E9) mért hibájával
+  kap sort. A futtatási példa címkéje `7a` lett (a `7/b` alakot a termék-szöveg kapuja, `PT4`, belső hivatkozásnak
+  látja). Próbák: T0 `--accept` (`…144631Z-dev`): mind a 144 kombinációban egyetlen fájl, a `.alespec-docs/centralized-ci.md`;
+  **a teljes tokenmentes készlet `--type auto`: 801 pass, 0 fail, 7,8 perc (`tests/results/20261119T144709Z-auto`)**.
+  **E1–E6 mérve:** E1 — a `09a` / `09b` GitHub-sorai bájtra változatlanok (P3), a meglévő CI-esetek és a T1-070–072 zöldek
+  (a T1-070 elvárása és a `''` bemenet a nevezett kivétel), az összevető eset zöld; E2 — T1-099–T1-112 (+ T1′) és a
+  P1 kézi próbái; E3 — `grep '^CI_PROVIDER="gitlab"' .ci/*.sh` 3 (T1-100), kapcsoló nélkül `CI_PROVIDER=""`; E4 — a
+  telepített `as-00-project-setup` hu / en: a négy szöveg megvan; E5 — a `gitlab-*`, `local-provider`,
+  `pr-exists-provider` zöld, a csonk naplójában nincs `mr merge`, a `prompts/ci/` hozzáadott soraiban nincs `curl`, az
+  `az_*` sorok változatlanok; E6 — paritás (+ `--strict`), doksi-fa, termék szövege, tábla zöld; a `centralized-ci.md`
+  minden `CI_*` / `GITLAB_*` neve előfordul a `prompts/ci/*.sh`-ban; a `github|azure`, `github | azure`,
+  `` `github` / `azure` `` felsorolás a `docs`, `prompts`, `examples` fán 0; a telepített `as-quick-flow` 440 (hu) /
+  442 (en) sor.
+- 2026-11-19 — **Megállás az E7–E9 előtt** (8.7): a valódi GitLab elleni próbák a Felhasználó kezét kérik (a céges
+  GitLab, a projekt-token, a gépen regisztrált runner); a pontos parancsokat a záró üzenet adja. A kör tesztje (E10,
+  `type: e2e`, legfeljebb 2 USD) ezek **után** fut, mert egy GitLab-eltérés javítása (`fix: improve-list26 — …`) a
+  végigfutás újrafuttatását kérné.
 
 ## 8. Végrehajtási utasítás
 

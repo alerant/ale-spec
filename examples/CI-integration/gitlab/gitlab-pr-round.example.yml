@@ -1,0 +1,109 @@
+# PÉLDA / EXAMPLE — a PR (merge request) köre GitLab CI/CD-n: `.ci/ci-run-review-merge.sh`.
+#
+# HU: A telepítő ezt a fájlt NEM másolja: a projekt CI-csapata másolja ki (vagy illeszti be)
+#     a `.gitlab-ci.yml`-be, és a sajátjaként szerkeszti. A kör: a fő branch behozása +
+#     verzió-léptetés → a validálás a `test-report/pr-validate/` mappába (ugyanaz a skill,
+#     mint a fejlesztő gépén, javító hurokkal) → bizonyíték push → pipa → a roadmap lezárása.
+#     A kör NEM olvaszt be: a zöld pipa után az MR-t ember olvasztja be (lásd a README-t).
+# EN: The installer does NOT copy this file: the CI team of the project copies it out (or merges
+#     it) into `.gitlab-ci.yml`, and edits it as its own. The round: bringing in the main branch
+#     + version bump → the validation into `test-report/pr-validate/` (the same skill as on the
+#     developer's machine, with the fix loop) → evidence push → status check → closing the
+#     roadmap. The round does NOT merge: after the green check a human merges the MR (see the
+#     README).
+#
+# A `glab` / `glab`:
+#   minden GitLab-hívás (a pipa, az MR-keresés, az MR-komment) a `glab` CLI-n át megy: a futtató
+#   képében kell lennie (`glab --version`). A hitelesítés a `GITLAB_TOKEN` (a `glab` maga
+#   olvassa), saját üzemeltetésű GitLabnál a host a `GITLAB_HOST`; saját tanúsítványnál a képben
+#   a CA legyen megbízható (vagy a `glab` `ca_cert` beállítása).
+#   every GitLab call (the status check, finding the MR, the MR comment) goes through the `glab`
+#   CLI: it has to be in the runner image (`glab --version`). The authentication is `GITLAB_TOKEN`
+#   (`glab` reads it itself); with a self-managed GitLab the host is `GITLAB_HOST`; with an own
+#   certificate the CA has to be trusted in the image (or the `ca_cert` setting of `glab`).
+#
+# A TOKEN / THE TOKEN:
+#   projekt-token (Settings → Access tokens), legalább Developer szerep, `api` + `write_repository`
+#   — a `CI_JOB_TOKEN` nem ír commit-státuszt és MR-kommentet, és alapból nem pusholhat. Maszkolt
+#   (és ha az MR ágai nem védettek, nem védett) CI-változóként: `GITLAB_TOKEN`.
+#   a project token (Settings → Access tokens), at least the Developer role, `api` +
+#   `write_repository` — `CI_JOB_TOKEN` writes no commit status and no MR comment, and cannot push
+#   by default. As a masked (and, if the MR branches are not protected, unprotected) CI variable:
+#   `GITLAB_TOKEN`.
+#
+# A JOB IDŐKORLÁTJA / THE JOB TIMEOUT:
+#   egy teljes validálási kör ideje × 4 + tartalék, és NAGYOBB, mint az AS_VALIDATE_TIMEOUT.
+#   the time of one full validation round × 4 + a reserve, and LARGER than AS_VALIDATE_TIMEOUT.
+#   Példa / example: egy teljes kör 25 perc → 120 perc; AS_VALIDATE_TIMEOUT = 6300 s.
+#
+# FORKBÓL NYITOTT MR / AN MR FROM A FORK:
+#   a javító hurok NEM indul (a forrás- és a cél-projekt azonosítója eltér); a fork MR pipeline-ja
+#   alapból a fork projektjében, a szülő titkai nélkül fut — a belépő a CE-PRE-ben megáll (exit 2).
+#   the fix loop does NOT start (the ids of the source and the target project differ); the
+#   pipeline of a fork MR runs in the fork project by default, without the secrets of the
+#   parent — the entry point stops in CE-PRE (exit 2).
+#
+# A `<…>` helyőrzőket a projekt tölti ki. / The `<…>` placeholders are filled in by the project.
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+
+stages:
+  - alespec
+  - alespec-post
+
+variables:
+  GIT_DEPTH: "0"              # a CE4 és a kihagyás döntése teljes historyt kér / full history
+  AS_PROVIDER: gitlab
+  AS_HEAD_REF: $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME
+  AS_BASE_REF: $CI_MERGE_REQUEST_TARGET_BRANCH_NAME
+  AS_PR_ID: $CI_MERGE_REQUEST_IID
+  AS_VALIDATE_TIMEOUT: "6300"
+  # saját üzemeltetésű GitLabnál / with a self-managed GitLab (a `glab` host-ja / the host of `glab`)
+  GITLAB_HOST: $CI_SERVER_URL
+  # GITLAB_TOKEN, ANTHROPIC_API_KEY: maszkolt CI-változók (Settings → CI/CD → Variables) /
+  # masked CI variables. `Sonar mode in CI: remote` mellett / with it: SONAR_HOST_URL,
+  # SONAR_PROJECT_KEY, SONAR_ORGANIZATION (változók / variables), SONAR_TOKEN (maszkolt / masked).
+
+# A keret telepítése — a fő job és a piros pipa jobja is ezt hívja.
+# Installing the framework — both the main job and the red-check job call it.
+.alespec-install: &alespec-install
+  - git clone --depth 1 <az-alespec-repó-url> "$CI_BUILDS_DIR/ale-spec"
+  - '"$CI_BUILDS_DIR/ale-spec/install.sh" --platform claude --prompt-lang <prompt-nyelv> --project-lang <projekt-nyelv>
+      --path . --force --sdd-mode centralized --ci-agent claude-code --git-provider gitlab'
+
+alespec-pr-round:
+  stage: alespec
+  # a képben: git, python3 (≥ 3.9), az ágens CLI-je, glab, és a projekt build- és teszt-eszközei
+  # in the image: git, python3 (≥ 3.9), the agent CLI, glab, and the build and test tools of the project
+  image: <futtatókép>
+  timeout: 2h                 # egy teljes kör × 4 + tartalék / one full round × 4 + reserve
+  rules:
+    - if: $CI_MERGE_REQUEST_DRAFT == "true"
+      when: never
+    - when: on_success
+  before_script:
+    # A push-cél a projekt-tokennel (a checkout a CI_JOB_TOKEN-nel jön, az nem pusholhat).
+    # The push target with the project token (the checkout comes with CI_JOB_TOKEN, which cannot push).
+    - git remote set-url origin "${CI_SERVER_PROTOCOL}://oauth2:${GITLAB_TOKEN}@${CI_SERVER_FQDN}/${CI_PROJECT_PATH}.git"
+    - npm install -g @anthropic-ai/claude-code
+    - *alespec-install
+  script:
+    - bash .ci/ci-run-review-merge.sh
+  artifacts:
+    when: always
+    paths:
+      - specs/*/test-report/pr-validate/
+
+# A piros pipa, ha a fő job elszállt (időkorlát, a futtató elvesztése) — a `--only-if-missing`
+# a kint lévő zöldet nem írja felül. A red check if the main job died (timeout, a lost runner) —
+# `--only-if-missing` does not overwrite a green one that is already posted.
+alespec-red-check:
+  stage: alespec-post
+  image: <futtatókép>
+  when: always
+  before_script:
+    - *alespec-install
+  script:
+    - bash .ci/ci-status.sh failure --only-if-missing --description "a job elszállt"
