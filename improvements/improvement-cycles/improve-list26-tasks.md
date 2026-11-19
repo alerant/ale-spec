@@ -19,7 +19,7 @@
 - [x] `Q5` — (validálás, 14. lelet) kapcsoló nélküli újratelepítés (2026-11-19: (b), öröklődik — `L26-D1`, `D2`, `D10`)
 - [x] `Q6` — (validálás 2. kör, 1. lelet) az örökölt érték a shellben (2026-11-19: (b), `--print-git-provider` a menü előtt — `L26-D1`–`D3`, `D10`)
 - [x] `Q7` — (validálás 2. kör, 7. lelet) visszalépés a „nincs döntés”-re (2026-11-19: (a), nincs — `L26-D1`, 9.)
-- [ ] `Q8` — (validálás 3. kör, 1. lelet) a szolgáltató platformonként rögzített, a `.ci/` közös
+- [x] `Q8` — (validálás 3. kör, 1. lelet) a szolgáltató platformonként rögzített, a `.ci/` közös (2026-11-19: (a), minden nyilvántartásba — `L26-D2`, `D10`)
 - [ ] validálás (`/asdev-validate-improvement improve-list26`; 3 kör átvezetve, a `Q8` után új validálás)
 
 ## C. Végrehajtás

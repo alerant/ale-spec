@@ -1,6 +1,6 @@
 # `list26` — GitLab a GitHub mellett, a szolgáltató kiválasztása a telepítéskor
 
-> **Állapot:** `Specifikáció alatt` (2026-11-19) — három validálási kör átvezetve; `Q8` nyitva
+> **Állapot:** `Specifikáció alatt` (2026-11-19) — három validálási kör átvezetve, a kérdések lezárva; újravalidálásra vár
 > **Branch:** `improve-list26`
 >
 > **A cél** (a Felhasználó, 2026-11-19): a keret a GitHub mellett GitLabon is teljes értékűen működjön; a
@@ -238,6 +238,13 @@ egészítette ki: `--sdd-mode`, `alespec-install.json`, `alespec-version` is.)
   figyelmeztet. A kapcsoló mindig felülírja. Az öröklés forrása csak a megmaradt nyilvántartás:
   platformváltáskor (eltávolítás, majd telepítés — az eltávolítás a nyilvántartást törli, `install-helper.py:2241`)
   a `--git-provider`-t újra meg kell adni.
+- **Egy projekt, egy szolgáltató** (`Q8` → (a), 2026-11-19): a végső érték (a kapcsolóé vagy az örökölt) a
+  projekt **minden** meglévő nyilvántartásába beíródik, nem csak a telepített platforméba — a helper a többi
+  platform nyilvántartását ma is írja (`install-helper.py:2138-2160`, a `plan["others"]` ciklusa), ide kerül a
+  `git_provider` frissítése is. Így a közös `.ci/` és minden platform `00`-ja ugyanazt látja, és egy kapcsoló
+  nélküli frissítés nem írhatja vissza csendben egy korábbi értékre; az ellentmondó értékek esete (fent) csak a
+  list26 előtti, kézzel összekevert telepítéseknél fordulhat elő. Szolgáltató nélküli futásnál (nincs kapcsoló,
+  nincs örökölt érték) a többi nyilvántartáshoz nem nyúl.
 - **A shell a menü előtt kérdezi le** (`Q6` → (b), 2026-11-19): a helper új, csak olvasó módja
   (`--print-git-provider <célmappa> <platform>`: az örökölt érték, vagy üres; az ellentmondás figyelmeztetése a
   hibakimenetre) a célmappa és a platform kiválasztása után, a 2/c lépés előtt fut, az `install.sh`-ban és az
@@ -378,7 +385,9 @@ futtató image-ében `glab` kell — a minta ezt adja (`L26-D12`). A saját üze
   mellett → az érték marad, a `[default]` sor megnevezi; az összefoglalóban a „(kept from the previous
   installation)” jelölés); a `--print-git-provider` mód (`Q6`: üres / örökölt érték); `--uninstall` után
   (egyplatformos projekt) kapcsoló nélkül újratelepítve → nincs `git_provider`; kétplatformos projektben az egyik
-  eltávolítása után az újratelepítése a másikból örököl; `--git-provider local`
+  eltávolítása után az újratelepítése a másikból örököl; két platform (`gitlab`-bal, a második örököl), majd a
+  második `--git-provider github`-bal → **mindkét** nyilvántartásban `github`, és az első kapcsoló nélküli
+  frissítése után is `github` marad a `.ci/`-ben (`Q8`); `--git-provider local`
   után `--sdd-mode centralized --ci-agent claude-code`, kapcsoló nélkül → `exit 2` (`L26-D3`);
   az `azure` és az ismeretlen érték hibája (a T1′-ben az ismeretlen érték a `ValidateSet` `does not belong to the
   set` hibája, a `T1-022` mintájára), a `centralized` × `bitbucket-*` / `local` hibája; az interaktív
@@ -435,7 +444,7 @@ futtatja (a céges hálózat, a token és a runner az övé); az eredmény a Nap
 | `Q5` | (validálás, 14. lelet) Kapcsoló nélküli újratelepítés, ha korábban volt szolgáltató: (a) elvész, a doksi kimondja, hogy a kapcsolót újra meg kell adni; (b) öröklődik a korábbi nyilvántartásból (és a `.ci/`-be is az kerül) — **ajánlás**: a frissítés ne ejtse el a `gitlab`-ot, és a `--local` ne álljon a gépen lévő `gh` miatt GitHubra | lezárva (2026-11-19) | **(b)** — „(b) Öröklődik” → `L26-D1`, `D2`, `D10`; 9. (`upgrade.md`, `installation.md`) |
 | `Q6` | (validálás 2. kör, 1. lelet) A shell (`install.sh` / `install.ps1`) a menüket a helper előtt futtatja, és a nyilvántartást nem olvassa — honnan tudja az örökölt értéket (`[default]` sor, „(kept …)”, a központosított × örökölt `bitbucket`/`local` hiba)? (a) a helper `PLAN` sora viszi, a menü nem nevezi meg; (b) a helper új, csak olvasó módja a menü előtt — **ajánlás**: a menü megnevezi, a 2/d szürkül, a hiba a shellben (a teljesség-kapu látja) | lezárva (2026-11-19) | **(b)** — „(b) Lekérdezés a menü előtt” → `L26-D1`, `D2`, `D3`, `D10`, P1 |
 | `Q7` | (validálás 2. kör, 7. lelet) Visszaállítható-e újratelepítéssel a „nincs döntés” állapot? (a) nem, kimondva — csak az eltávolítással; rossz érték a helyes kapcsolóval javítható — **ajánlás**; (b) új `--git-provider none` érték | lezárva (2026-11-19) | **(a)** — „(a) Nincs visszalépés” → `L26-D1`, 9. (`installation.md`) |
-| `Q8` | (validálás 3. kör, 1. lelet) A szolgáltató platformonként rögzített (`alespec-install.json`), a `.ci/` viszont közös: A `gitlab`-bal, B örököl, B-t `--git-provider github`-bal újratelepítik — A következő kapcsoló nélküli frissítése a `.ci/`-t csendben `gitlab`-ra írja vissza, és a két platform `00`-ja más szolgáltatót vesz át (az `alespec-version.py` csak a saját fájlt olvassa). (a) a végső érték a projekt **minden** nyilvántartásába beíródik (a helper a többit ma is írja, `install-helper.py:2138-2160`) — **ajánlás**: egy projekt, egy szolgáltató; (b) eltérő értéknél nincs öröklés, csak figyelmeztetés — a `Q5` céljával ellentétes; (c) a doksi kimondja, hogy szolgáltató-váltáskor minden platformot a kapcsolóval kell újratelepíteni | nyitva | — |
+| `Q8` | (validálás 3. kör, 1. lelet) A szolgáltató platformonként rögzített (`alespec-install.json`), a `.ci/` viszont közös: A `gitlab`-bal, B örököl, B-t `--git-provider github`-bal újratelepítik — A következő kapcsoló nélküli frissítése a `.ci/`-t csendben `gitlab`-ra írja vissza, és a két platform `00`-ja más szolgáltatót vesz át (az `alespec-version.py` csak a saját fájlt olvassa). (a) a végső érték a projekt **minden** nyilvántartásába beíródik (a helper a többit ma is írja, `install-helper.py:2138-2160`) — **ajánlás**: egy projekt, egy szolgáltató; (b) eltérő értéknél nincs öröklés, csak figyelmeztetés — a `Q5` céljával ellentétes; (c) a doksi kimondja, hogy szolgáltató-váltáskor minden platformot a kapcsolóval kell újratelepíteni | lezárva (2026-11-19) | **(a)** — „a) legyen” → `L26-D2`, `D10`, E2, 9. (`installation.md:100`) |
 
 ## 5. Végrehajtási csomagok
 
@@ -453,7 +462,7 @@ futtatja (a céges hálózat, a token és a runner az övé); az eredmény a Nap
 | # | próba | mérés |
 |---|---|---|
 | E1 | **GitHub-regresszió** | `git diff main -- prompts/skills-{hu,en}/09a-create-pr.md prompts/skills-{hu,en}/09b-merge.md`: a GitHub-sorok változatlanok, csak GitLab-sorok jöttek; a meglévő T0 `ci-run-review-merge/*` és `ci-run-skill/*`, a T1-070–072 (`ci-status.sh`) és a T1/T1′ CI-esetek zöldek (a T1-070 elvárása és az interaktív esetek `''` bemenete a Naplóban nevezett eltéréssel); a `L26-D11` összevető esete zöld |
-| E2 | **A telepítő** | próba-telepítések egy scratch-projektbe: minden `--git-provider` érték → a `git_provider` mező; `azure` és ismeretlen érték → `exit 2`, az üzenettel; `--sdd-mode centralized --git-provider local` → `exit 2`; kapcsoló nélkül (korábbi érték nélkül) a nyilvántartásban nincs `git_provider` kulcs; `gitlab` után kapcsoló nélkül újratelepítve a mező `gitlab` marad (`Q5`), egy másik platformé is örököl, ellentmondó értékeknél nincs öröklés és figyelmeztet; örökölt `local` + `--sdd-mode centralized` → `exit 2`; a záró összefoglalóban a szolgáltató sora (örökölt értéknél „(kept from the previous installation)”); interaktívan a 2/d központosított sora `local` mellett szürke; `--uninstall` után (egy platform) kapcsoló nélkül nincs `git_provider`, két platformnál a másikból örököl; a T1/T1′ interaktív esete: Enter → nincs érték (`Q4`), a szürke Azure újrakérdez |
+| E2 | **A telepítő** | próba-telepítések egy scratch-projektbe: minden `--git-provider` érték → a `git_provider` mező; `azure` és ismeretlen érték → `exit 2`, az üzenettel; `--sdd-mode centralized --git-provider local` → `exit 2`; kapcsoló nélkül (korábbi érték nélkül) a nyilvántartásban nincs `git_provider` kulcs; `gitlab` után kapcsoló nélkül újratelepítve a mező `gitlab` marad (`Q5`), egy másik platformé is örököl, ellentmondó értékeknél nincs öröklés és figyelmeztet; örökölt `local` + `--sdd-mode centralized` → `exit 2`; a záró összefoglalóban a szolgáltató sora (örökölt értéknél „(kept from the previous installation)”); interaktívan a 2/d központosított sora `local` mellett szürke; `--uninstall` után (egy platform) kapcsoló nélkül nincs `git_provider`, két platformnál a másikból örököl; két platformnál a második `--git-provider github`-bal → mindkét nyilvántartásban `github`, az első kapcsoló nélküli frissítése nem írja vissza (`Q8`); a T1/T1′ interaktív esete: Enter → nincs érték (`Q4`), a szürke Azure újrakérdez |
 | E3 | **A `.ci/` bedrótozás** | `--sdd-mode centralized --ci-agent claude-code --git-provider gitlab` → `grep '^CI_PROVIDER="gitlab"' .ci/*.sh` 3 találat; kapcsoló nélkül `CI_PROVIDER=""` |
 | E4 | **A 00** | a telepített `as-project-setup` (hu és en) a szolgáltatót az `alespec-version.py --json`-ból veszi; a `git_provider` nélküli ág (kérdez, javaslattal — `Q1` (a)) és a kereszt-ellenőrzés szövege megvan (`grep` a build kimenetén) |
 | E5 | **A `glab`-csonk és a GitLab-ágak** | a T0 `gitlab-*` esetek és a `ci-run-skill/pr-exists-provider` zöld (köztük a `ci-run-review-merge/local-provider`); a csonk naplójában `mr merge` nincs; a `git diff main -- prompts/ci/` hozzáadott sorai között nincs `curl` (`L26-D9`); a `git diff main -- prompts/ci/` az `azure` ágak sorait nem érinti (`L26-D14`) |
@@ -528,6 +537,8 @@ mérve 17,4 perc, 1,59 USD). A végrehajtás első szint-futása után a becslé
   doksi-hely); **1 döntés kell** (a szolgáltató platformonként rögzített, a `.ci/` közös — mérve: a helper a
   többi nyilvántartást ma is írja, `install-helper.py:2138-2160`). A skill három körös korlátja miatt a
   validálás itt megállt; a kör `Specifikáció alatt` marad.
+- 2026-11-19 — `Q8` lezárva: (a) — a végső szolgáltató a projekt minden nyilvántartásába beíródik (`L26-D2`,
+  `D10`, E2, 9.). Nyitott kérdés nincs; a `L26-D2` változása miatt újravalidálás kell.
 
 ## 8. Végrehajtási utasítás
 
@@ -574,7 +585,7 @@ eltér, ott jelölve.
 | `docs/{hu,en}/installation.md` | „A telepített verzió: `alespec-install.json`” (`:77-79`) | a `git_provider` mező (csak ha eldőlt), és hogy kapcsoló nélküli újratelepítéskor öröklődik | `L26-D2` | P1 |
 | `docs/{hu,en}/upgrade.md` | a teendők táblája: frissítés (`:13`), még egy platform (`:16`), platformváltás (`:20`) | `:13`: kapcsoló nélkül a korábban rögzített szolgáltató megmarad (öröklődik), ha nem volt, nincs (a `conventions.md` mezője marad); `--git-provider`-rel felülírható, a `/as-project-setup frissítés` a telepítés értékét javasolja; `:16`: a második platform a többi nyilvántartásból örököl; `:20`: platformváltáskor a `--git-provider` is kell (az eltávolítás a nyilvántartást törli) | `L26-D2`, `D4`, `Q5` | P1 |
 | `docs/{hu,en}/installation.md` | „Eltávolítás” (`:102`) | a nyilvántartással együtt a rögzített szolgáltató is törlődik; a „nincs döntés” állapot csak a projekt minden platformjának eltávolításával áll vissza (egy megmaradt platform nyilvántartásából az újratelepítés örököl) | `L26-D2`, `Q7` | P1 |
-| `docs/{hu,en}/installation.md` | „Több platform egy projektben” (`:100`) | a szolgáltató öröklése a platformok között (a 3. kör 1. leletének döntése szerint) | `L26-D2` | P1 |
+| `docs/{hu,en}/installation.md` | „Több platform egy projektben” (`:100`) | egy projektnek egy szolgáltatója van: a választás minden platform nyilvántartásába beíródik, a második platform örököl, és bármelyik platform `--git-provider`-es újratelepítése mindegyiknél átírja | `L26-D2`, `Q8` | P1 |
 | `ale-spec-directory-structure.md` | a telepítők sora (`:27`), a `.ci/` (`:198`), a nyilvántartás (`:242`) | a szolgáltató-kérdés, a `CI_PROVIDER` bedrótozás és a `git_provider` mező egy-egy félmondata | `L26-D1`, `D2` | P1 |
 | `ale-spec-directory-structure.md` | az `install-helper.py` sora (`:143`) | `--git-provider`, `--print-git-provider`, a `CI_PROVIDER` helyőrző | `L26-D1`, `D2` | P1 |
 | `ale-spec-directory-structure.md` | az `alespec-version.py` sora (`:189`) | olvasói közé a `00` | `L26-D4` | P2 |

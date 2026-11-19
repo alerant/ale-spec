@@ -132,7 +132,7 @@
 
 | # | eredmény |
 |---|---|
-| 1 | **nyitva — döntés kell** (a szolgáltató platformonként rögzített, a `.ci/` közös; mérve: `install-helper.py:2138-2160` a többi nyilvántartást ma is írja). A harmadik kör után maradt `döntés kell` lelet: a validálás a skill szabálya szerint megállt; a döntés után új validálás kell |
+| 1 | kérdés → `Q8` — (a) „a) legyen” (2026-11-19, a validálás megállása után): a végső érték minden nyilvántartásba (`L26-D2`), `D10`, E2, 9. (`installation.md:100`); a `L26-D2` változása miatt újravalidálás kell |
 | 2 | javítva — `L26-D1` (`Q7`: többplatformos projektben a projekt minden platformjának eltávolítása), `D10` és E2 (az eltávolítás utáni esetek), 9. (`installation.md` „Eltávolítás”) |
 | 3 | javítva (mérve: `install.ps1:18-48`, `:1164`) — `L26-D1` (`[ValidateSet]` az `azure`-ral; az ismeretlen érték a `ValidateSet` hibája), `L26-D3` (`-GitProvider` alak), `D10` (T1′ a `T1-022` mintájára) |
 | 4 | javítva — 9. (`ale-spec-directory-structure.md:143`, `installation.md:100`, meta-prompt `:199` + `--print-git-provider`) |
