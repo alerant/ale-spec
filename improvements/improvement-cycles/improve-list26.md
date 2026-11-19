@@ -1,6 +1,6 @@
 # `list26` — GitLab a GitHub mellett, a szolgáltató kiválasztása a telepítéskor
 
-> **Állapot:** `Specifikáció alatt` (2026-11-19) — felvéve a 14-es beszélgetésből; 3 nyitott kérdés
+> **Állapot:** `Specifikáció alatt` (2026-11-19) — a kérdések lezárva, validálásra vár
 > **Branch:** `improve-list26`
 >
 > **A cél** (a Felhasználó, 2026-11-19): a keret a GitHub mellett GitLabon is teljes értékűen működjön; a
@@ -178,13 +178,16 @@ angol). A `prompts/ci/`, a `09a`, a `09b` és a `09` nem változott.
   implemented yet.”*; ismeretlen érték → `exit 2` a lehetséges értékekkel (a `--sdd-mode` mintájára,
   `install.sh:1073-1078`). Flaggel megadott értéket a menü nem kérdez újra.
 - A záró összefoglaló egy sorban kiírja a választást (a nyelvek mintájára, `install.sh:868-875`).
-- A kapcsoló nélküli, nem interaktív telepítés és a frissítés: **`Q1`** (nyitva).
+- **A kapcsoló nélküli, nem interaktív telepítés és az újratelepítés** (`Q1` → (a), 2026-11-19): nincs
+  érték — a nyilvántartásba nem kerül `git_provider`, a `.ci/`-be üres `CI_PROVIDER`; a 00 kérdez, mint ma
+  (`L26-D4`). Így a meglévő projektek, a pipeline-ok és a tesztek viselkedése nem változik, és a „még nem
+  ismert” kimondott állapot (7/u). Interaktív futásban a menü mindig kérdez.
 
 **`L26-D2` — A választás helye: a telepítés nyilvántartása és a `.ci/` belépők.**
 
 - `alespec-install.json`: új `git_provider` mező (`github` · `gitlab` · `bitbucket-cloud` · `bitbucket-server`
   · `local`), a `prompt_lang` mellé (`install-helper.py:2341-2344`); a `schema` értéke nem változik (új,
-  elhagyható mező; a hiánya a `Q1` szerint értelmeződik). Az `/as-version` sora nem változik.
+  elhagyható mező; a hiánya: a szolgáltató nincs eldöntve — `Q1` (a)). Az `/as-version` sora nem változik.
 - Központosított úton a `.ci/` három belépőjébe egy új helyőrző bedrótozódik: `CI_PROVIDER=""` →
   `CI_PROVIDER="gitlab"` (a `_CI_AGENT_PLACEHOLDER` mintájára, `install-helper.py:280-290,358-371`). A
   felismerés sorrendje a scriptekben: `AS_PROVIDER` → `CI_PROVIDER` (a telepítésé) → `TF_BUILD` →
@@ -197,7 +200,8 @@ angol). A `prompts/ci/`, a `09a`, a `09b` és a `09` nem változott.
 a `--git-provider` csak `github` vagy `gitlab` lehet; `bitbucket-*` és `local` → `exit 2` (*„Centralized SDD
 needs GitHub or GitLab …”*) — a hibát a telepítéskor kapjuk el, nem egy éles PR-en (`install.sh:1121`
 elve). Interaktívan a 2/d lépés központosított opciója ilyenkor nem választható (a sor szürke, magyarázattal).
-A szolgáltató nélküli központosított telepítés (a `Q1` (a) változatában) a mai módon működik.
+A szolgáltató nélküli központosított telepítés (`Q1` (a)) a mai módon működik: a scriptek a futtatóból
+ismerik fel a szolgáltatót.
 
 **`L26-D4` — A 00 a telepítésből veszi a szolgáltatót** (az `SDD mode` mintájára, `00-project-setup.md:108`).
 
@@ -207,7 +211,9 @@ A szolgáltató nélküli központosított telepítés (a `Q1` (a) változatába
   / `Local (no PR)` — a `f_provider` értékei a projekt nyelvén), a mezőbe írja, egy mondatban közli, honnan
   jött, és hogy más szolgáltatóhoz újratelepítés kell (`--git-provider <érték>`). A hozzáférés-próba
   változatlanul fut (`lang/*/00-project-setup.md:115-120`); bukásnál a mai szabály (`:71`).
-- `git_provider` nélkül: **`Q1`** szerint.
+- `git_provider` nélkül (`Q1` (a)): a 00 kérdez, mint ma (`:71`), és javasol — a `conventions.md` meglévő
+  `Szolgáltató` mezőjéből, ennek híján az `origin` URL-jének hostjából (`github.com` → GitHub, `gitlab` a
+  hostban → GitLab, `bitbucket.org` → Bitbucket Cloud; más hostnál javaslat nélkül).
 - A `frissítés` ága (`:187` mintájára): a meglévő mezőt a telepítés értéke szerint javasolja; eltérésnél is.
 - Kereszt-ellenőrzés (a `:246-249` mellé): `SDD mode: centralized` + a `Szolgáltató` nem `GitHub`/`GitLab` →
   STOP, az újratelepítés parancsával.
@@ -294,7 +300,9 @@ futtató image-ében `glab` kell — a minta ezt adja (`L26-D12`). A saját üze
   felsorolásra.
 - A referencia-jegyzék (`tests/golden/manifest.txt`) a `.ci/` új helyőrzője miatt változik:
   `--level 0 --accept`, az `accept.md` összegzése a Naplóba.
-- A végigfutás: **`Q2`** (nyitva).
+- **A végigfutás** (`Q2` → (b), 2026-11-19): a kör `type: e2e`-vel zár; a meglévő öt ág változatlan, a PR-ág
+  (`09a` → `09b`, `gh`-csonkkal) a GitHub-utat a módosított skillekkel méri. Új GitLab-ág nincs — a skillek
+  GitLab-ágát a valódi GitLab méri (`L26-D13`).
 
 **`L26-D11` — A GitHub nem törhet el** (a Felhasználó kemény feltétele).
 
@@ -304,7 +312,8 @@ futtató image-ében `glab` kell — a minta ezt adja (`L26-D12`). A saját üze
   (T1-070 és párja: `github|azure` → `github|gitlab|azure`), a Naplóban megnevezve.
 - Új T0-eset: ugyanaz a `ci-run-review-merge.sh --local --dry-run` futás `CI_PROVIDER=""`-rel és
   `CI_PROVIDER="github"`-bal ugyanazt a lépés-sort adja (a bedrótozás nem vált ki eltérést).
-- Csomagonként a tokenmentes szint zöld (8. szakasz); a `Q2` szerint a végigfutás PR-ága is.
+- Csomagonként a tokenmentes szint zöld (8. szakasz); a kör végén a végigfutás (`type: e2e`, `Q2`) — a PR-ága a
+  `09a`/`09b` GitHub-útját a módosított szöveggel futtatja.
 
 **`L26-D12` — Minta és dokumentáció.**
 
@@ -319,7 +328,8 @@ futtató image-ében `glab` kell — a minta ezt adja (`L26-D12`). A saját üze
 (saját üzemeltetésű) GitLab personal próbaprojektjén, projekt-tokennel —
 (1) `ci-run-review-merge.sh --local` (MR-keresés, pipa, MR-komment, cél-ág) — E7;
 (2) egy pipeline a mintával, ezen a gépen regisztrált, csak a projekthez kötött runnerrel — E9.
-Az izolált út (`/as-create-pr`, `/as-merge`) valódi GitLabon: **`Q3`** (nyitva). Ezeket a Felhasználó
+(3) az izolált út: egy kis ciklus végén `/as-create-pr` → `/as-merge` izolált módban — E8 (`Q3` → (a),
+2026-11-19: a `09a`/`09b` GitLab-ága máshol nem fut valódi GitLab ellen). Ezeket a Felhasználó
 futtatja (a céges hálózat, a token és a runner az övé); az eredmény a Naplóba.
 
 **`L26-D14` — Az Azure DevOps csak szürke menüpont.** `--git-provider azure` → `exit 2`; a CI-scriptek
@@ -329,9 +339,9 @@ futtatja (a céges hálózat, a token és a runner az övé); az eredmény a Nap
 
 | # | kérdés | állapot | válasz → hová |
 |---|---|---|---|
-| `Q1` | A kapcsoló nélküli (nem interaktív) telepítés és a meglévő projekt újratelepítése: mi a szolgáltató, ha nincs `--git-provider`? (a) nincs érték: a nyilvántartásba nem kerül `git_provider`, a `.ci/`-be üres `CI_PROVIDER`, a 00 kérdez, mint ma (javaslat a `conventions.md` mezőjéből, ennek híján a `origin` URL-jéből) — **ajánlás**: a mai projektek, a pipeline-ok és a tesztek viselkedése nem változik, és a 7/u elve szerint a „még nem ismert” kimondott állapot; (b) a beszélgetés javaslata: a `conventions.md` mezőjéből, ennek híján GitHub, kérdés nélkül — a hallgatás GitHubot jelent, egy GitLab-projekt nem interaktív telepítése csendben GitHubra áll | nyitva | — |
-| `Q2` | A kör teszt-típusa. (a) `type: auto` (T0 + T1 + T1′, token nélkül); (b) `type: e2e` — a végigfutás PR-ága (`09a` → `09b`, `gh`-csonkkal) a GitHub-utat a skillek szintjén is méri, ≤ 2 USD, ~20 perc — **ajánlás**: a kör a `09a`/`09b` promptját írja, és a „GitHub nem törhet el” feltételt csak a végigfutás méri skill-szinten; (c) `e2e` + új GitLab PR-ág `glab`-csonkkal — a mért 1,59 USD-hez kb. +0,3 USD (következtetés), a 2 USD-s keret közelébe ér | nyitva | — |
-| `Q3` | Az elfogadás kiterjesztése az izolált útra: a céges GitLab próbaprojektjén egy kis ciklus `/as-create-pr` → `/as-merge` (izolált mód) — E8. (a) igen — **ajánlás**: a `09a`/`09b` GitLab-ága (`L26-D5`–`D7`) máshol nem fut valódi GitLab ellen, a K1 itt a legnagyobb; (b) nem — a két CI-próba marad | nyitva | — |
+| `Q1` | A kapcsoló nélküli (nem interaktív) telepítés és a meglévő projekt újratelepítése: mi a szolgáltató, ha nincs `--git-provider`? (a) nincs érték: a nyilvántartásba nem kerül `git_provider`, a `.ci/`-be üres `CI_PROVIDER`, a 00 kérdez, mint ma (javaslat a `conventions.md` mezőjéből, ennek híján a `origin` URL-jéből) — **ajánlás**: a mai projektek, a pipeline-ok és a tesztek viselkedése nem változik, és a 7/u elve szerint a „még nem ismert” kimondott állapot; (b) a beszélgetés javaslata: a `conventions.md` mezőjéből, ennek híján GitHub, kérdés nélkül — a hallgatás GitHubot jelent, egy GitLab-projekt nem interaktív telepítése csendben GitHubra áll | lezárva (2026-11-19) | **(a)** — „(a) Nincs érték” → `L26-D1`, `D2`, `D4` |
+| `Q2` | A kör teszt-típusa. (a) `type: auto` (T0 + T1 + T1′, token nélkül); (b) `type: e2e` — a végigfutás PR-ága (`09a` → `09b`, `gh`-csonkkal) a GitHub-utat a skillek szintjén is méri, ≤ 2 USD, ~20 perc — **ajánlás**: a kör a `09a`/`09b` promptját írja, és a „GitHub nem törhet el” feltételt csak a végigfutás méri skill-szinten; (c) `e2e` + új GitLab PR-ág `glab`-csonkkal — a mért 1,59 USD-hez kb. +0,3 USD (következtetés), a 2 USD-s keret közelébe ér | lezárva (2026-11-19) | **(b)** — „(b) e2e” → `L26-D10`, `D11`, 6.1 |
+| `Q3` | Az elfogadás kiterjesztése az izolált útra: a céges GitLab próbaprojektjén egy kis ciklus `/as-create-pr` → `/as-merge` (izolált mód) — E8. (a) igen — **ajánlás**: a `09a`/`09b` GitLab-ága (`L26-D5`–`D7`) máshol nem fut valódi GitLab ellen, a K1 itt a legnagyobb; (b) nem — a két CI-próba marad | lezárva (2026-11-19) | **(a)** — „(a) Igen, E8 is” → `L26-D13`, E8 |
 
 ## 5. Végrehajtási csomagok
 
@@ -351,24 +361,25 @@ futtatja (a céges hálózat, a token és a runner az övé); az eredmény a Nap
 | E1 | **GitHub-regresszió** | `git diff main -- prompts/skills-{hu,en}/09a-create-pr.md prompts/skills-{hu,en}/09b-merge.md`: a GitHub-sorok változatlanok, csak GitLab-sorok jöttek; a meglévő T0 `ci-run-review-merge/*`, `ci-status`, T1/T1′ CI-esetek zöldek (a T1-070 elvárása a Naplóban nevezett eltéréssel); a `L26-D11` összevető esete zöld |
 | E2 | **A telepítő** | próba-telepítések egy scratch-projektbe: minden `--git-provider` érték → a `git_provider` mező; `azure` és ismeretlen érték → `exit 2`, az üzenettel; `--sdd-mode centralized --git-provider local` → `exit 2`; a T1/T1′ interaktív esete: a szürke Azure újrakérdez |
 | E3 | **A `.ci/` bedrótozás** | `--sdd-mode centralized --ci-agent claude-code --git-provider gitlab` → `grep '^CI_PROVIDER="gitlab"' .ci/*.sh` 3 találat; kapcsoló nélkül `CI_PROVIDER=""` |
-| E4 | **A 00** | a telepített `as-project-setup` (hu és en) a szolgáltatót az `alespec-version.py --json`-ból veszi; a `Q1` szerinti ág és a kereszt-ellenőrzés szövege megvan (`grep` a build kimenetén) |
+| E4 | **A 00** | a telepített `as-project-setup` (hu és en) a szolgáltatót az `alespec-version.py --json`-ból veszi; a `git_provider` nélküli ág (kérdez, javaslattal — `Q1` (a)) és a kereszt-ellenőrzés szövege megvan (`grep` a build kimenetén) |
 | E5 | **A `glab`-csonk és a GitLab-ágak** | a T0 `gitlab-*` esetek és a `ci-run-skill/pr-exists-provider` zöld; a csonk naplójában `mr merge` nincs |
 | E6 | **Kapuk és söprés** | `lang-parity-check.py` (+ `--strict`), `docs-tree-check.py` (`DG10`: az új `AS_*`/`CI_*` hivatkozások), `product-text-check.py --check`, `improvement-status.py --check` zöld; `grep -rn 'github|azure' docs prompts` a szolgáltatót felsoroló helyeken 0 régi alak; a telepített `as-quick-flow` ≤ 445 sor (nem érintett, mérve) |
 | E7 | **Valódi GitLab, `--local`** (a Felhasználó) | a próbaprojekten egy MR-rel: `.ci/ci-run-review-merge.sh --local` → az MR megtalálva, a pipa kint (`alespec/review-and-test-runner`), az MR-komment kint, a cél-ág az MR-ből; a kimenet a Naplóba |
-| E8 | **Valódi GitLab, izolált út** (a Felhasználó; csak ha `Q3` = (a)) | `/as-create-pr` → MR nyílik kérdés nélkül; `/as-merge` → a `detailed_merge_status` értelmezése, megállás jóváhagyás nélkül, beolvasztás után `merged`; a mért mezők a Naplóba (eltérésnél a `L26-D6` blokk javul) |
+| E8 | **Valódi GitLab, izolált út** (a Felhasználó; `Q3` → (a)) | `/as-create-pr` → MR nyílik kérdés nélkül; `/as-merge` → a `detailed_merge_status` értelmezése, megállás jóváhagyás nélkül, beolvasztás után `merged`; a mért mezők a Naplóba (eltérésnél a `L26-D6` blokk javul) |
 | E9 | **Valódi GitLab pipeline** (a Felhasználó) | a minta a próbaprojektben, helyi, projekthez kötött runnerrel: MR-pipeline fut, a pipa kint, az MR-komment kint, a bizonyíték push-a `[skip ci]`-vel nem indít új pipeline-t, a beolvasztás az emberé |
-| E10 | **A kör tesztje** | `python3 tests/run-framework-test.py --auto --plan improvements/improvement-cycles/improve-list26.md` zöld; az azonosító a Naplóba |
+| E10 | **A kör tesztje** | `python3 tests/run-framework-test.py --auto --plan improvements/improvement-cycles/improve-list26.md` (`type: e2e`) zöld — a végigfutás PR-ága (`09a` → `09b`) is; az azonosító, a költség és az idő a Naplóba |
 
 ### 6.1 Tesztelés
 
 A kör a két telepítőt, a helpert, három CI-scriptet és négy skillt (`00`, `09a`, `09b` két nyelven) ír, és új
 csonkot vezet be. A telepítők ágait a T1/T1′, a telepített fát és a scriptek ágait (a `glab`-csonkkal) a T0
-méri, token nélkül. A `09a`/`09b` szövegét csak a végigfutás PR-ága futtatja — ezért a típus a **`Q2`**
-döntése; a felvételkor a blokk az alapértéket (`auto`) mutatja, és a `Q2` válasza írja át. Felmentett skip
-nincs.
+méri, token nélkül. A `09a`/`09b` szövegét csak a végigfutás PR-ága futtatja (`09a` → `09b`, `gh`-csonkkal),
+és a Felhasználó kemény feltétele, hogy a GitHub-út nem törhet el — ezért a kör **`type: e2e`**-vel zár (`Q2` →
+(b), a Felhasználó kérése, 2026-11-19): legfeljebb 2 USD, ~20 perc. GitLab-ág a végigfutásban nincs; a skillek
+GitLab-ágát a valódi GitLab méri (E7–E9). Felmentett skip nincs.
 
 ```framework-test
-type: auto
+type: e2e
 skip_exemptions: []
 ```
 
@@ -379,18 +390,25 @@ A `python3 tests/run-framework-test.py --auto --dry-run --plan improvements/impr
 kimenete (2026-11-19):
 
 ```
-Keret-teszt — típus: auto; terv: improvements/improvement-cycles/improve-list26.md (type: auto)
-  rétegek: T0; T1; T1′
+Keret-teszt — típus: e2e; terv: improvements/improvement-cycles/improve-list26.md (type: e2e)
+  rétegek: T0; T1; T1′; végigfutás (E2E)
   mátrix (T0, T1): 6 platform × 2 prompt-nyelv × 2 projekt-nyelv × (izolált + 5 CI-ágens) = 144
-  esetek: 760; becsült idő: 264.7 perc
+  esetek: 781; becsült idő: 264.8 perc
   ⚠ a becslés meghaladja a 60 percet — a futás a határidőnél leáll
+  végigfutás: hu-hu · modell: haiku, effort: low (a subagentek is) · keret: 2.00 USD a teljes futásra
+    1. fő lánc: 00-project-setup → run-tests → 01-add-cycles → 02-write-spec → 03a-write-code-plan → 03b-write-test-plan → 04-write-tasks → 05-analyze → 06-implement → 07-validate → 08-doc-sync → 09-merge-deploy-test
+    ág `pr` (a `08-doc-sync` után): 09a-create-pr → 09b-merge
+    ág `qf` (a `00-project-setup` után): quick-flow → validate-quick-flow
+    ág `sc` (a `00-project-setup` után): small-change
+    ág `sc-size` (a `00-project-setup` után): small-change.size
 ```
 
-A becslés a kör munkafájában **korábbi futásidők nélkül** készült (a gitignore-olt `tests/results/` és a
+A T0/T1/T1′ becslése a kör munkafájában **korábbi futásidők nélkül** készült (a gitignore-olt `tests/results/` és a
 `case-times.json` csak a fő munkapéldányban van), ezért az alapértékekkel számol. Ugyanezen a gépen a
 `list25` záró `auto` futása (756 eset) mért időkkel 4,7 perc becslés mellett **7,1 perc** volt
 (`tests/results/latest/summary.md`, 2026-11-18). A kör ~20–30 új esete ezt érdemben nem növeli
-(következtetés). A végrehajtás első szint-futása után a becslés újra kérhető (8. szakasz, 8. pont).
+(következtetés); a végigfutás ehhez ~20 percet és legfeljebb 2,00 USD-t ad (`framework-development.md` 6.4:
+mérve 17,4 perc, 1,59 USD). A végrehajtás első szint-futása után a becslés újra kérhető (8. szakasz, 8. pont).
 
 ## 7. Napló
 
@@ -398,6 +416,10 @@ A becslés a kör munkafájában **korábbi futásidők nélkül** készült (a 
   beszélgetéstől: a telepítő sorai a `list25` óta eltolódtak (2.2); a `09a` GitLab-parancsából hiányzik a
   `--source-branch` és a `--yes` (2.4); a választás helye a `lang-keys.json` helyett a telepítés nyilvántartása
   (`L26-D2`). Nyitott kérdés: `Q1`, `Q2`, `Q3`.
+- 2026-11-19 — `Q1` lezárva: (a) — kapcsoló nélkül nincs érték, a 00 kérdez, mint ma (`L26-D1`, `D2`, `D4`, a 9.
+  szakasz két sora).
+- 2026-11-19 — `Q2` lezárva: (b) — `type: e2e`, a meglévő ágakkal (`L26-D10`, `D11`, 6.1, E10).
+- 2026-11-19 — `Q3` lezárva: (a) — az elfogadás az izolált útra is kiterjed (`L26-D13`, E8). Nyitott kérdés nincs.
 
 ## 8. Végrehajtási utasítás
 
@@ -415,7 +437,11 @@ A becslés a kör munkafájában **korábbi futásidők nélkül** készült (a 
    `glab --help`-mérés rögzíti a Naplóban; ha a gépen nincs `glab`, a Felhasználótól kérd a telepítését
    (vagy a `--help` kimenetét) — a csonk nem találhat ki kapcsolót.
 6. A kör végén `python3 tests/run-framework-test.py --auto --plan improvements/improvement-cycles/improve-list26.md`;
-   a futás azonosítója (`e2e`-nél a költsége és ideje) a Naplóba; piros futással nincs zárás.
+   a futás azonosítója, a költsége és az ideje a Naplóba; piros futással nincs zárás. A végigfutás
+   `claude -p … --dangerously-skip-permissions` hívásait egy, az ágens parancsait engedélyeztető munkamenet
+   nem indíthatja magától — ilyenkor a Felhasználó futtatja (`framework-development.md` 6.2). A futás
+   ugyanabban a klónban (munkafában) legyen, ahol a végrehajtás és a `can-merge` (a `tests/results/`
+   gitignore-olt, 6.5).
 7. Az E7–E9 a Felhasználóé: a végrehajtás végén a pontos parancsokkal kérd; az eredmény a Naplóba. Ha a
    valódi GitLab egy döntés feltevését cáfolja (`L26-D6` mezői, `L26-D8` változói, a token-lekérés), a javítás
    ugyanebben a körben, egy `fix: improve-list26 — <mi>` commitban, és az érintett T0-eset a mért alakra.
@@ -431,9 +457,9 @@ Mérés (2026-11-19, `main` `7fbec5c`): `grep -i 'gitlab|glab|AS_PROVIDER|Szolg�
 
 | oldal | szakasz | változás | döntés | csomag |
 |---|---|---|---|---|
-| `docs/{hu,en}/installation.md` | a flag-tábla (`:48-58`) | új sor: `--git-provider` / `-GitProvider`, az értékek, az `azure` „not implemented”, alapérték a `Q1` szerint | `L26-D1`, `D14` | P1 |
+| `docs/{hu,en}/installation.md` | a flag-tábla (`:48-58`) | új sor: `--git-provider` / `-GitProvider`, az értékek, az `azure` „not implemented”, alapérték: „— (kérdezi; kapcsolós futásban nincs, a `/as-project-setup` kérdez)” | `L26-D1`, `D14` | P1 |
 | `docs/{hu,en}/installation.md` | „A ciklusvég üzemmódja és a CI-ágens” (`:64-75`) | egy bekezdés: a szolgáltató a telepítéskor dől el (menü, a nyilvántartás, a 00 átveszi); a központosított út csak GitHub/GitLab mellett; a példa-parancs `--git-provider`-rel | `L26-D1`–`D3` | P1 |
-| `docs/{hu,en}/upgrade.md` | a frissítés teendői (`:14-15`) | egy sor: meglévő projekt újratelepítése a `--git-provider`-rel (a `Q1` szerint: mi történik nélküle) | `L26-D2`, `Q1` | P1 |
+| `docs/{hu,en}/upgrade.md` | a frissítés teendői (`:14-15`) | egy sor: meglévő projekt újratelepítése — a `--git-provider` nélkül semmi nem változik (a `conventions.md` mezője marad), vele a `/as-project-setup` a telepítés értékét veszi át | `L26-D2`, `D4` | P1 |
 | `ale-spec-directory-structure.md` | a telepítők sora (`:27`), a `.ci/` (`:198`) | a szolgáltató-kérdés és a `CI_PROVIDER` bedrótozás egy-egy félmondata | `L26-D1`, `D2` | P1 |
 | `docs/{hu,en}/conventions.md` | „Merge stratégia” (`:23`), „Review and merge” (`:26`) | a `Szolgáltató` a telepítésből jön (a `SDD mode` mintájára), más szolgáltatóhoz újratelepítés; a központosított út szolgáltatói | `L26-D4`, `D3` | P2 |
 | `docs/{hu,en}/quality-gates.md` | a kötött mezők (`:197`) | nem érintett, mérve (az értékkészlet nem változik) | — | — |
@@ -450,5 +476,5 @@ Mérés (2026-11-19, `main` `7fbec5c`): `grep -i 'gitlab|glab|AS_PROVIDER|Szolg�
 | `docs/{hu,en}/platform-integration.md` | `:78` | nem érintett, mérve (az `agy` CI-ágens) | — | — |
 | `README.md`, `README-HU.md` | a CICD sor (`:308`) | nem érintett, mérve (szolgáltató-semleges); ha van támogatott-szolgáltató felsorolás, GitLabbal (a végrehajtás méri) | — | P6 |
 | `docs/{hu,en}/troubleshooting.md` | `:14` (GitHub-specifikus tünet) | egy GitLab-sor csak az E9 mért hibájával; különben nem érintett | `L26-D13` | P6 |
-| `improvements/framework-development.md` | 6.6 (a végigfutás, a `gh`-csonk), 6.7 (új teszteset) | a `glab`-csonk megemlítése a csonkok mellett; `Q2` (c) esetén az új ág | `L26-D10` | P6 |
+| `improvements/framework-development.md` | 6.6 (a végigfutás, a `gh`-csonk), 6.7 (új teszteset) | a `glab`-csonk megemlítése a `gh`-csonk mellett (a T0 CI-esetei használják; a végigfutás ága nem változik, `Q2` → (b)) | `L26-D10` | P6 |
 | `improvements/meta-improve-prompts.md` | a scriptek táblája (`ci/ci-status.sh`, `ci/ci-run-review-merge.sh`, `ci/ci-run-skill.sh` sorai), a `09a`/`09b`/`00` sorai, „A promptok aktuális állapota” | a GitLab-ág, a `--git-provider`, a `list26` összefoglalója | mind | P6 |

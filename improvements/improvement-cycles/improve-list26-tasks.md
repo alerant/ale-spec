@@ -12,9 +12,9 @@
 
 ## B. Specifikáció
 
-- [ ] `Q1` — a kapcsoló nélküli telepítés és az újratelepítés szolgáltatója
-- [ ] `Q2` — a kör teszt-típusa (`auto` / `e2e` / `e2e` + GitLab-ág)
-- [ ] `Q3` — az izolált út elfogadása valódi GitLabon (E8)
+- [x] `Q1` — a kapcsoló nélküli telepítés és az újratelepítés szolgáltatója (2026-11-19: (a), nincs érték, a 00 kérdez — `L26-D1`, `D2`, `D4`)
+- [x] `Q2` — a kör teszt-típusa (2026-11-19: (b), `type: e2e` a meglévő ágakkal — `L26-D10`, `D11`, 6.1)
+- [x] `Q3` — az izolált út elfogadása valódi GitLabon (2026-11-19: (a), E8 is — `L26-D13`)
 - [ ] validálás (`/asdev-validate-improvement improve-list26`)
 
 ## C. Végrehajtás
@@ -32,7 +32,7 @@
 - [ ] E5 — a `glab`-csonk és a GitLab-ágak
 - [ ] E6 — kapuk és söprés
 - [ ] E7 — valódi GitLab, `--local` (a Felhasználó)
-- [ ] E8 — valódi GitLab, izolált út (a Felhasználó; a `Q3` szerint)
+- [ ] E8 — valódi GitLab, izolált út (a Felhasználó)
 - [ ] E9 — valódi GitLab pipeline (a Felhasználó)
 - [ ] E10 — a kör tesztje (`--auto --plan`)
 
