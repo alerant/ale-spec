@@ -15,15 +15,20 @@
 - [x] `Q1` — a kapcsoló nélküli telepítés és az újratelepítés szolgáltatója (2026-11-19: (a), nincs érték, a 00 kérdez — `L26-D1`, `D2`, `D4`)
 - [x] `Q2` — a kör teszt-típusa (2026-11-19: (b), `type: e2e` a meglévő ágakkal — `L26-D10`, `D11`, 6.1)
 - [x] `Q3` — az izolált út elfogadása valódi GitLabon (2026-11-19: (a), E8 is — `L26-D13`)
-- [ ] validálás (`/asdev-validate-improvement improve-list26`)
+- [x] `Q4` — (validálás, 2. lelet) az Enter a szolgáltató-menüben (2026-11-19: (a), nincs döntés, a 00 kérdez — `L26-D1`, `D10`, `D11`)
+- [x] `Q5` — (validálás, 14. lelet) kapcsoló nélküli újratelepítés (2026-11-19: (b), öröklődik — `L26-D1`, `D2`, `D10`)
+- [x] `Q6` — (validálás 2. kör, 1. lelet) az örökölt érték a shellben (2026-11-19: (b), `--print-git-provider` a menü előtt — `L26-D1`–`D3`, `D10`)
+- [x] `Q7` — (validálás 2. kör, 7. lelet) visszalépés a „nincs döntés”-re (2026-11-19: (a), nincs — `L26-D1`, 9.)
+- [ ] `Q8` — (validálás 3. kör, 1. lelet) a szolgáltató platformonként rögzített, a `.ci/` közös
+- [ ] validálás (`/asdev-validate-improvement improve-list26`; 3 kör átvezetve, a `Q8` után új validálás)
 
 ## C. Végrehajtás
 
-- [ ] P1 — telepítő: menü (2/c), `--git-provider`, a `centralized` kereszt-hibája, `git_provider` a nyilvántartásban, `CI_PROVIDER` a `.ci/`-ben; T1 + T1′ + T0 esetek; `--level 0 --accept`
+- [ ] P1 — telepítő: menü (2/c, Enter = nincs döntés), `--git-provider`, a `centralized` kereszt-hibája, `git_provider` a nyilvántartásban (feltételes kulcs), az öröklés és a `--print-git-provider` mód, `CI_PROVIDER` (`__BS_`) a `.ci/`-ben; T1 + T1′ esetek; a meglévő interaktív esetek `''` bemenete; `--level 0 --accept`
 - [ ] P2 — 00: a szolgáltató a telepítésből, a `frissítés` ága, a kereszt-ellenőrzés (hu + en)
 - [ ] P3 — izolált út: `09a` (`glab auth status`, `glab mr create … --yes`), `09b` (`detailed_merge_status`, `glab mr merge`), `lang/*/09-merge.md#glab-belepes`
 - [ ] P4 — `tests/tools/glab` csonk
-- [ ] P5 — CI-scriptek GitLab-ága, `ui` kulcsok, T0 `gitlab-*` esetek, a GitHub-összevető eset, T1-070 + pár
+- [ ] P5 — CI-scriptek GitLab-ága (a `--local` szolgáltató-szabálya is), `ui` kulcsok, T0 `gitlab-*` és `local-provider` esetek, a GitHub-összevető eset, T1-070 + pár
 - [ ] P6 — GitLab pipeline-minta, dokumentáció (9. szakasz), `framework-development.md`, meta-prompt
 - [ ] E1 — GitHub-regresszió
 - [ ] E2 — a telepítő
