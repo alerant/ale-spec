@@ -1,6 +1,6 @@
 # `list26` — GitLab a GitHub mellett, a szolgáltató kiválasztása a telepítéskor
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-19) — P1–P3 kész (telepítő, 00, izolált út)
+> **Állapot:** `Végrehajtás alatt` (2026-11-19) — P1–P3 kész; a P4 előtt megállt: a `glab` mérése kell
 > **Branch:** `improve-list26`
 >
 > **A cél** (a Felhasználó, 2026-11-19): a keret a GitHub mellett GitLabon is teljes értékűen működjön; a
@@ -642,6 +642,10 @@ mérve 17,4 perc, 1,59 USD). A végrehajtás első szint-futása után a becslé
   PR-nyitó sor, a 3. és a 4. lépés zárójeles GitLab-utalása), GitHub-sor nem változott; T0 `--accept`
   (`…135508Z-dev`): mind a 144 kombinációban pontosan négy fájl — `as-09a-create-pr`, `as-09b-merge`, `.alespec-docs/`
   `full-flow.md`, `skills-and-agents.md`; utána T0 451 pass (`…135545Z-dev`); paritás, doksi-fa, termék szövege zöld.
+- 2026-11-19 — **Megállás a P4 előtt** (8.5): a gépen nincs `glab` (`command -v glab` üres, `find` sem talál; az apt
+  jelöltje `1.36.0-1ubuntu0.3`, telepítve nincs, a telepítéshez `sudo` kell). A csonk és a P5 GitLab-ága a valódi
+  `glab` kapcsolóiból készül (a token-lekérés, az `mr view` / `mr list` JSON-kimenete, az `api`, a `note`) — ezek
+  nem találhatók ki, ezért a Felhasználótól a `glab` telepítését kérem (azt a verziót, amellyel az E7–E9 is fut).
 
 ## 8. Végrehajtási utasítás
 
