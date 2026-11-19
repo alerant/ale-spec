@@ -69,6 +69,16 @@ CI_AGENT_COMMAND_CHOICE=""
 # Az `antigravity` ág engedély-módja: `rules` (a futtató settings.json-jába összefésült
 # szabálylista — az alap) vagy `skip` (--dangerously-skip-permissions). Más ágnál üres.
 CI_AGENT_PERMISSIONS_CHOICE=""
+# ── A git-szolgáltató ─────────────────────────────────────────────────────────
+# BUILD-TIME dől el, mint az `SDD mode`: a nyilvántartásba (`git_provider`) és a `.ci/`
+# belépőkbe (`CI_PROVIDER`) kerül, a `00-project-setup` onnan veszi át. Üres = még nincs
+# eldöntve (a 00 kérdez). A korábbi érték a helper lekérdezéséből jön (`--print-git-provider`,
+# a menü előtt): kapcsoló nélkül és Enterre az öröklődik.
+GIT_PROVIDER_CHOICE=""
+GIT_PROVIDER_KEPT=0     # 1, ha az érték a korábbi telepítésből öröklődött
+PROVIDER_INHERITED=""   # a korábbi nyilvántartás értéke
+PROVIDER_CI=""          # egy másik platform által tartott `.ci/` `CI_PROVIDER` sora
+PROVIDER_CI_AGENT=""    # … és a `CI_AGENT` sora — nem üres = egy másik platform tartja a `.ci/`-t
 # A dokumentáció-linkek alapja (a záró üzenetek a következő lépés leírására mutatnak).
 # Üresen az install-helper.py alapértéke (vagy az ALESPEC_DOCS_BASE_URL) érvényes.
 DOCS_BASE_URL_CHOICE=""
@@ -440,7 +450,137 @@ ask_languages() {
   success "Prompt language: ${BOLD}$(lang_label "${PROMPT_LANG_CHOICE}")${RESET} · Project language: ${BOLD}$(lang_label "${PROJECT_LANG_CHOICE}")${RESET}"
 }
 
-# ── 2/c. lépés: A ciklusvég üzemmódja és a CI-ágens ────────────────
+# ── 2/c. lépés: A git-szolgáltató ───────────────────────────────────────────
+# Szolgáltató-kód → ember-olvasható címke.
+provider_label() {
+  case "$1" in
+    github)           printf 'GitHub' ;;
+    gitlab)           printf 'GitLab' ;;
+    bitbucket-cloud)  printf 'Bitbucket Cloud' ;;
+    bitbucket-server) printf 'Bitbucket Server' ;;
+    local)            printf 'Local (no PR)' ;;
+    *)                printf '%s' "$1" ;;
+  esac
+}
+
+# A helper csak olvasó lekérdezése a menük előtt: a korábbi telepítés szolgáltatója és egy
+# másik platform által tartott `.ci/` bedrótozott értékei (`PROVIDER inherited=… ci=… ci_agent=…`).
+query_git_provider() {
+  local out="" line=""
+  if ! out="$(python3 "${SCRIPT_DIR}/prompts/scripts/install-helper.py" --print-git-provider "${PROJECT_PATH}" "${PLATFORM_CHOICE}")"; then
+    printf '%s\n' "${out}"
+    error "An error occurred while reading the previous installation!"
+    exit 1
+  fi
+  line="$(printf '%s\n' "${out}" | grep '^PROVIDER ' | tail -n 1)"
+  PROVIDER_INHERITED="$(plan_value "${line}" inherited)"
+  PROVIDER_CI="$(plan_value "${line}" ci)"
+  PROVIDER_CI_AGENT="$(plan_value "${line}" ci_agent)"
+}
+
+# A korábbi érték átvétele (kapcsoló nélkül, illetve interaktívan Enterre).
+keep_inherited_provider() {
+  if [[ -n "${PROVIDER_INHERITED}" ]]; then
+    GIT_PROVIDER_CHOICE="${PROVIDER_INHERITED}"
+    GIT_PROVIDER_KEPT=1
+  fi
+}
+
+ask_git_provider() {
+  # Flaggel megadott értéket nem kérdezünk újra (12.4); nem interaktívan a korábbi érték marad.
+  [[ -n "${GIT_PROVIDER_CHOICE}" ]] && return 0
+  if [[ "${NON_INTERACTIVE}" -eq 1 ]]; then
+    keep_inherited_provider
+    return 0
+  fi
+
+  step "Step 2/c: Where is the git repository hosted?"
+  echo ""
+  echo -e "  ${GRAY}The pull requests (merge requests), the CI status and the PR comments go here.${RESET}"
+  echo ""
+  echo -e "  ${CYAN}1)${RESET} ${GREEN}●${RESET} GitHub"
+  echo -e "  ${CYAN}2)${RESET} ${GREEN}●${RESET} GitLab"
+  echo -e "  ${CYAN}3)${RESET} ${GREEN}●${RESET} Bitbucket Cloud"
+  echo -e "  ${CYAN}4)${RESET} ${GREEN}●${RESET} Bitbucket Server"
+  echo -e "  ${CYAN}5)${RESET} ${GREEN}●${RESET} Local (no PR)"
+  echo -e "  ${CYAN}6)${RESET} ${GRAY}○${RESET} Azure DevOps"
+  if [[ -n "${PROVIDER_INHERITED}" ]]; then
+    echo -e "  ${GRAY}Enter: [default: keep ${PROVIDER_INHERITED}] — the value of the previous installation${RESET}"
+  else
+    echo -e "  ${GRAY}Enter: [default] not decided now — /as-project-setup asks${RESET}"
+  fi
+  echo ""
+
+  local choice=""
+  while true; do
+    echo -ne "  ${MAGENTA}❯${RESET} Choice [1-6, Enter = default]: "
+    read -r choice
+    case "${choice}" in
+      "") keep_inherited_provider; break ;;
+      1)  GIT_PROVIDER_CHOICE="github"; break ;;
+      2)  GIT_PROVIDER_CHOICE="gitlab"; break ;;
+      3)  GIT_PROVIDER_CHOICE="bitbucket-cloud"; break ;;
+      4)  GIT_PROVIDER_CHOICE="bitbucket-server"; break ;;
+      5)  GIT_PROVIDER_CHOICE="local"; break ;;
+      6)
+        # A szürke sor nem választható: a korábbi válaszok nem vesznek el, újra kérdezünk.
+        echo ""
+        echo -e "  ${ORANGE}🚧  Not implemented yet.${RESET}"
+        echo -e "  ${GRAY}Currently ${GREEN}GitHub${GRAY}, ${GREEN}GitLab${GRAY}, ${GREEN}Bitbucket Cloud${GRAY}, ${GREEN}Bitbucket Server${GRAY} and ${GREEN}Local${GRAY} are supported.${RESET}"
+        echo ""
+        ;;
+      *) warn "Please choose a number from 1 to 6, or press Enter." ;;
+    esac
+  done
+  echo ""
+  if [[ -n "${GIT_PROVIDER_CHOICE}" ]]; then
+    success "Git provider: ${BOLD}$(provider_label "${GIT_PROVIDER_CHOICE}")${RESET}"
+  else
+    success "Git provider: ${BOLD}not decided now${RESET} ${GRAY}(/as-project-setup asks)${RESET}"
+  fi
+}
+
+# A szolgáltató és a ciklusvég kereszt-ellenőrzése, mielőtt bármi íródna. Interaktívan kétszer
+# fut: a 2/c után (ekkor csak a már biztos hiba áll meg) és a 2/d után.
+check_git_provider() {
+  local final="${GIT_PROVIDER_CHOICE}"
+  [[ -n "${final}" ]] || return 0
+  if [[ "${SDD_MODE_CHOICE}" == "centralized" ]]; then
+    case "${final}" in
+      bitbucket-*|local)
+        error "Centralized SDD needs GitHub or GitLab as the git provider (got: ${final})."
+        if [[ "${GIT_PROVIDER_KEPT}" -eq 1 ]]; then
+          echo -e "  ${GRAY}The value was kept from the previous installation. Give ${BOLD}--git-provider github|gitlab${RESET}${GRAY}.${RESET}"
+        else
+          echo -e "  ${GRAY}Give ${BOLD}--git-provider github|gitlab${RESET}${GRAY}, or choose the isolated cycle end.${RESET}"
+        fi
+        exit 2
+        ;;
+    esac
+    return 0
+  fi
+  # Egy másik platform központosított `.ci/`-je mellett (a `.ci/` közös, izoláltan nem íródik).
+  [[ -n "${PROVIDER_CI_AGENT}" ]] || return 0
+  case "${final}" in
+    bitbucket-*|local)
+      error "The .ci/ folder of a centralized installation of another platform needs GitHub or GitLab: ${final} cannot be chosen next to it."
+      echo -e "  ${GRAY}Give ${BOLD}--git-provider github|gitlab${RESET}${GRAY}, or first reinstall the platform(s) holding .ci/ as isolated"
+      echo -e "  (or uninstall them) — that removes the .ci/ folder.${RESET}"
+      exit 2
+      ;;
+    *)
+      if [[ "${SDD_MODE_CHOICE}" == "isolated" && -n "${PROVIDER_CI}" && "${PROVIDER_CI}" != "${final}" ]]; then
+        local agent_args="--ci-agent ${PROVIDER_CI_AGENT}"
+        [[ "${PROVIDER_CI_AGENT}" == "command" ]] && agent_args+=" --ci-agent-command '<template>'"
+        error "The .ci/ folder of a centralized installation of another platform is wired to ${PROVIDER_CI}: an isolated installation cannot switch it to ${final}."
+        echo -e "  ${GRAY}Reinstall centralized: ${BOLD}--sdd-mode centralized ${agent_args} --git-provider ${final}${RESET}"
+        exit 2
+      fi
+      ;;
+  esac
+}
+
+# ── 2/d. lépés: A ciklusvég üzemmódja és a CI-ágens ────────────────
 # Két kérdés, a másodikat csak a központosított válasz nyitja meg. Izolált
 # válasznál a `.ci/` mappa NEM jön létre — a hiánya is információ: a
 # `00-project-setup` kereszt-ellenőrzése ezt veti össze az `SDD mode` mezővel.
@@ -450,12 +590,20 @@ ask_sdd_mode() {
     return 0
   fi
 
-  step "Step 2/c: How does a cycle close?"
+  # A központosított út csak PR-es, CI-támogatott szolgáltatóval él.
+  local no_central=0
+  case "${GIT_PROVIDER_CHOICE}" in bitbucket-*|local) no_central=1 ;; esac
+
+  step "Step 2/d: How does a cycle close?"
   echo ""
   echo -e "  ${GRAY}This decides whether the code review and the merge run on your machine or on CI/CD.${RESET}"
   echo ""
   echo -e "  ${CYAN}1)${RESET} Isolated ${GRAY}— everything runs on the developer machine [default]${RESET}"
-  echo -e "  ${CYAN}2)${RESET} Centralized ${GRAY}— after the PR is submitted, the review and the merge run on CI/CD${RESET}"
+  if [[ "${no_central}" -eq 1 ]]; then
+    echo -e "  ${CYAN}2)${RESET} ${GRAY}○ Centralized — needs GitHub or GitLab (the git provider: $(provider_label "${GIT_PROVIDER_CHOICE}"))${RESET}"
+  else
+    echo -e "  ${CYAN}2)${RESET} Centralized ${GRAY}— after the PR is submitted, the review and the merge run on CI/CD${RESET}"
+  fi
   echo ""
   local choice=""
   while true; do
@@ -463,7 +611,13 @@ ask_sdd_mode() {
     read -r choice
     case "${choice}" in
       ""|1) SDD_MODE_CHOICE="isolated"; break ;;
-      2)    SDD_MODE_CHOICE="centralized"; break ;;
+      2)
+        if [[ "${no_central}" -eq 1 ]]; then
+          warn "Centralized SDD needs GitHub or GitLab — choose 1, or reinstall with another git provider."
+        else
+          SDD_MODE_CHOICE="centralized"; break
+        fi
+        ;;
       *)    warn "Please choose 1 or 2." ;;
     esac
   done
@@ -540,6 +694,8 @@ build_helper_ci_args() {
   [[ -n "${CI_AGENT_CHOICE}" ]] && HELPER_CI_ARGS+=(--ci-agent "${CI_AGENT_CHOICE}")
   [[ -n "${CI_AGENT_COMMAND_CHOICE}" ]] && HELPER_CI_ARGS+=(--ci-agent-command "${CI_AGENT_COMMAND_CHOICE}")
   [[ -n "${CI_AGENT_PERMISSIONS_CHOICE}" ]] && HELPER_CI_ARGS+=(--ci-agent-permissions "${CI_AGENT_PERMISSIONS_CHOICE}")
+  # a végső érték (a kapcsolóé vagy az örökölt) — a helper telepítő ága maga nem örököl
+  [[ -n "${GIT_PROVIDER_CHOICE}" ]] && HELPER_CI_ARGS+=(--git-provider "${GIT_PROVIDER_CHOICE}")
   [[ -n "${DOCS_BASE_URL_CHOICE}" ]] && HELPER_CI_ARGS+=(--docs-base-url "${DOCS_BASE_URL_CHOICE}")
   [[ -n "${DOCS_URL_TEMPLATE_CHOICE}" ]] && HELPER_CI_ARGS+=(--docs-url-template "${DOCS_URL_TEMPLATE_CHOICE}")
   return 0
@@ -871,6 +1027,16 @@ show_summary() {
   echo -e "  ${YELLOW}⚠${RESET}  ${GRAY}Both languages are ${BOLD}hard-wired${RESET}${GRAY} into the installed prompts."
   echo -e "     The project has no language setting, so switching is only possible by ${BOLD}reinstalling${RESET}${GRAY}.${RESET}"
 
+  # ── A git-szolgáltató ──
+  echo ""
+  if [[ -n "${GIT_PROVIDER_CHOICE}" ]]; then
+    local kept=""
+    [[ "${GIT_PROVIDER_KEPT}" -eq 1 ]] && kept=" ${GRAY}(kept from the previous installation)${RESET}"
+    echo -e "  ${WHITE}Git provider:${RESET} ${BOLD}$(provider_label "${GIT_PROVIDER_CHOICE}")${RESET}${kept}"
+  else
+    echo -e "  ${WHITE}Git provider:${RESET} ${BOLD}not decided${RESET} ${GRAY}(/as-project-setup asks; to set it: --git-provider)${RESET}"
+  fi
+
   # ── A ciklusvég üzemmódja ──
   # Ugyanaz a logika, mint a nyelveknél: a projektbe nem kerül `CI agent` mező,
   # tehát a felhasználó utólag sehol nem tudja megnézni, mit választott.
@@ -998,6 +1164,11 @@ Options:
                          REQUIRED with `--sdd-mode centralized`.
                          `antigravity` is the `agy` CLI (`agy -p`, 1.2.11+).
   --ci-agent-command <s> the command template of the `command` branch, with the `{prompt}` placeholder
+  --git-provider <name>  github | gitlab | bitbucket-cloud | bitbucket-server | local
+                         where the git repository is hosted (azure: not implemented yet).
+                         Without it the value of the previous installation is kept; if
+                         there is none, it is not decided, and /as-project-setup asks.
+                         `--sdd-mode centralized` needs github or gitlab.
   --ci-agent-permissions <m>  rules | skip   (default: rules; only with `--ci-agent antigravity`)
                          rules: a rule list merged into the settings.json of the runner
                          (the commands of the project: AS_CI_ALLOWED_COMMANDS env var);
@@ -1024,7 +1195,7 @@ Examples:
   ./install.sh --platform claude --prompt-lang en --project-lang hu --path ~/project
   ./install.sh --uninstall --platform claude --path ~/project
   ./install.sh --platform claude --path . --force \
-               --sdd-mode centralized --ci-agent claude-code
+               --sdd-mode centralized --ci-agent claude-code --git-provider gitlab
 USAGE
 }
 
@@ -1094,6 +1265,14 @@ parse_args() {
       --ci-agent-command)
         [[ -n "${2:-}" ]] || { error "--ci-agent-command is missing its value."; exit 2; }
         CI_AGENT_COMMAND_CHOICE="$2"; NON_INTERACTIVE=1; shift 2 ;;
+      --git-provider)
+        [[ -n "${2:-}" ]] || { error "--git-provider is missing its value."; exit 2; }
+        case "$2" in
+          github|gitlab|bitbucket-cloud|bitbucket-server|local) GIT_PROVIDER_CHOICE="$2" ;;
+          azure) error "Azure DevOps is not implemented yet."; exit 2 ;;
+          *) error "Unknown git provider: '$2'. Possible: github, gitlab, bitbucket-cloud, bitbucket-server, local."; exit 2 ;;
+        esac
+        NON_INTERACTIVE=1; shift 2 ;;
       --docs-base-url)
         [[ -n "${2:-}" ]] || { error "--docs-base-url is missing its value."; exit 2; }
         DOCS_BASE_URL_CHOICE="$2"; shift 2 ;;
@@ -1180,8 +1359,12 @@ main() {
   show_welcome
   [[ -n "${PROJECT_PATH}" ]] || ask_project_path
   [[ -n "${PLATFORM_CHOICE}" ]] || ask_agent_platform
+  query_git_provider
   ask_languages
+  ask_git_provider
+  check_git_provider
   ask_sdd_mode
+  check_git_provider
   build_helper_ci_args
   install_platforms
   # A célmappa megjegyzése a következő futtatáshoz (lásd `history` fájl) — csak az

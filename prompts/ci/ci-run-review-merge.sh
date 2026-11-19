@@ -132,6 +132,10 @@
 
 set -u
 
+# A git-szolgáltató, BUILD-TIME bedrótozva (`--git-provider`): üresen a futtatóból ismerjük fel.
+CI_PROVIDER="__BS_CI_PROVIDER__"
+case "$CI_PROVIDER" in __BS_*) CI_PROVIDER="" ;; esac
+
 CI_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="${AS_PROJECT_ROOT:-$(cd "${CI_DIR}/.." && pwd)}"
 CONVENTIONS="${AS_CONVENTIONS:-conventions.md}"

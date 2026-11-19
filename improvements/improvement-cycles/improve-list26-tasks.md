@@ -26,7 +26,7 @@
 
 ## C. Végrehajtás
 
-- [ ] P1 — telepítő: menü (2/c, Enter = nincs döntés), `--git-provider`, a `centralized` kereszt-hibája és az izolált `.ci/`-őr (`Q9`, `Q10`), `git_provider` a nyilvántartásban (feltételes kulcs), az öröklés és a `--print-git-provider` mód, `CI_PROVIDER` (`__BS_`) a `.ci/`-ben; T1 + T1′ esetek; a meglévő interaktív esetek `''` bemenete; `--level 0 --accept`
+- [x] P1 — telepítő: menü (2/c, Enter = nincs döntés), `--git-provider`, a `centralized` kereszt-hibája és az izolált `.ci/`-őr (`Q9`, `Q10`), `git_provider` a nyilvántartásban (feltételes kulcs), az öröklés és a `--print-git-provider` mód, `CI_PROVIDER` (`__BS_`) a `.ci/`-ben; T1 + T1′ esetek; a meglévő interaktív esetek `''` bemenete; `--level 0 --accept`
 - [ ] P2 — 00: a szolgáltató a telepítésből, a `frissítés` ága, a kereszt-ellenőrzés (hu + en)
 - [ ] P3 — izolált út: `09a` (`glab auth status`, `glab mr create … --yes`), `09b` (`detailed_merge_status`, `glab mr merge`), `lang/*/09-merge.md#glab-belepes`
 - [ ] P4 — `tests/tools/glab` csonk

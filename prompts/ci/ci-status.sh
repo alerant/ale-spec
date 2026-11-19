@@ -51,6 +51,10 @@
 
 set -u
 
+# A git-szolgáltató, BUILD-TIME bedrótozva (`--git-provider`): üresen a futtatóból ismerjük fel.
+CI_PROVIDER="__BS_CI_PROVIDER__"
+case "$CI_PROVIDER" in __BS_*) CI_PROVIDER="" ;; esac
+
 STATUS_CONTEXT="alespec/review-and-test-runner"
 AZ_GENRE="alespec"
 AZ_NAME="review-and-test-runner"

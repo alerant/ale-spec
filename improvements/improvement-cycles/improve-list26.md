@@ -1,6 +1,6 @@
 # `list26` — GitLab a GitHub mellett, a szolgáltató kiválasztása a telepítéskor
 
-> **Állapot:** `Végrehajtásra kész` (2026-11-19) — hat validálási kör, 39 lelet átvezetve; Q1–Q10 lezárva
+> **Állapot:** `Végrehajtás alatt` (2026-11-19) — P1 kész (telepítő: szolgáltató-menü, `--git-provider`)
 > **Branch:** `improve-list26`
 >
 > **A cél** (a Felhasználó, 2026-11-19): a keret a GitHub mellett GitLabon is teljes értékűen működjön; a
@@ -599,6 +599,23 @@ mérve 17,4 perc, 1,59 USD). A végrehajtás első szint-futása után a becslé
 - 2026-11-19 — újravalidálás, 6. kör: 0 lelet; a validátor megjegyzése (a `.ci/` tartásának jele a nem üres
   `ci_agent=`) egy félmondatként a `L26-D2`-be került. **Összesen hat kör, 39 lelet: 32 javítva, 7 kérdésből
   döntés (`Q4`–`Q10`, a `Q8` a validálás megállása után).** Állapot: `Végrehajtásra kész`.
+- 2026-11-19 — **P1 kész** (telepítő). `install.sh` / `install.ps1`: a 2/c szolgáltató-menü (a szürke Azure
+  újrakérdez, Enter = nincs döntés / a korábbi érték, `[default: keep …]`), a ciklusvég lépése 2/d lett (a
+  központosított sora `bitbucket-*` / `local` mellett szürke), `--git-provider` / `-GitProvider` (`azure` → `exit 2`,
+  a `ValidateSet` az `azure`-t is tartja), a `--print-git-provider` lekérdezés a menük előtt, a kereszt-ellenőrzés
+  (`L26-D3`, `Q9` két ága, `Q10`: interaktívan a 2/c után és a 2/d után), az összefoglaló „Git provider:” sora. A
+  helper: `--git-provider`, `--print-git-provider`, a `CI_PROVIDER` helyőrző (a három `.ci/` belépőben új sorként,
+  `__BS_` jelölővel), a feltételes `git_provider` kulcs a `project_lang` után, a `sync_git_provider` (minden más
+  nyilvántartásba, a felülírás sorával). Új T1/T1′-esetek: T1-099–T1-112 (azonos azonosítóval, `# @case` sorral). A
+  meglévő interaktív esetek bemenete egy `''` sorral bővült (a lista kimondott kivétele, az elvárásuk változatlan):
+  T1-050–053, 055–061, 084, 085, 092, 098 — a T1′-ben és a `T1/bash32/*` alatt ugyanezek. Próbák: T1 239 pass
+  (`tests/results/20261119T133411Z-dev`), T1′ 101 pass (`…133533Z-dev`, a `.ps1` ↔ `.sh` fa-egyezéssel), T0
+  `--accept` (`…134028Z-dev`): 144-ből 120 kombináció változott, mind pontosan a három `.ci/*.sh` (a `CI_PROVIDER`
+  sor) — az izolált 24 változatlan; utána T0 451 pass (`…134109Z-dev`, a `T0/completeness` az új kapcsolókat és
+  üzeneteket lefedettnek látja); nyelvi paritás (+ `--strict`), doksi-fa, termék szövege zöld. **Kiderült:** a
+  háttér-munkamenet `PATH`-jából hiányzik az nvm Node-mappája (`~/.nvm/versions/node/v26.13.0/bin`), ahol a `copilot`
+  CLI áll — az első T1-futás 24 `T1/selftest/*/copilot` esete ezen bukott (`--selftest rc=2`, a `copilot` nincs a
+  `PATH`-on); a mappát a `PATH` elejére téve zöld. Ez környezeti, nem a kör hibája; a további futások így mennek.
 
 ## 8. Végrehajtási utasítás
 

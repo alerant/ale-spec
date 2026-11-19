@@ -188,6 +188,15 @@ CI_AGENT_EFFORT = ""
 CI_AGENT_PERMISSIONS = ""
 SUPPORTED_CI_AGENT_PERMISSIONS = ("rules", "skip")
 SUPPORTED_SDD_MODES = ("isolated", "centralized")
+# ── A git-szolgáltató (a PR / MR, a pipa és a PR-komment helye) ─────────────
+# Build-time dől el, mint az `SDD mode`: a telepítés nyilvántartásába (`git_provider`) és
+# központosított úton a `.ci/` belépőkbe (`CI_PROVIDER`) kerül; a `00-project-setup` a
+# nyilvántartásból veszi át. Üres = még nincs eldöntve (a 00 kérdez). A shell a végső értéket
+# (a kapcsolóét vagy az örököltet) mindig átadja — a telepítő ág maga nem örököl.
+GIT_PROVIDER = ""
+SUPPORTED_GIT_PROVIDERS = ("github", "gitlab", "bitbucket-cloud", "bitbucket-server", "local")
+# A központosított út csak PR-es, CI-támogatott szolgáltatóval él.
+CENTRALIZED_GIT_PROVIDERS = ("github", "gitlab")
 # Az `antigravity` az `agy` CLI print módja (`agy -p`, mérve 2026-10-06, agy 1.3.0:
 # kijelző, TTY és stdin nélkül is fut; az IDE-bináris `antigravity chat` GUI-sessiont
 # nyit, CI-ben nem használható). Saját ága van a `ci-run-skill.sh`-ban: a futtató
@@ -286,6 +295,8 @@ _CI_PROMPT_LANG_PLACEHOLDER = re.compile(r'^(CI_PROMPT_LANG=)".*"$', re.MULTILIN
 _CI_AGENT_MODEL_PLACEHOLDER = re.compile(r'^(CI_AGENT_MODEL=)".*"$', re.MULTILINE)
 _CI_AGENT_EFFORT_PLACEHOLDER = re.compile(r'^(CI_AGENT_EFFORT=)".*"$', re.MULTILINE)
 _CI_AGENT_PERMISSIONS_PLACEHOLDER = re.compile(r'^(CI_AGENT_PERMISSIONS=)".*"$', re.MULTILINE)
+# A git-szolgáltató — mindhárom belépőben; üresen a scriptek a futtatóból ismerik fel.
+_CI_PROVIDER_PLACEHOLDER = re.compile(r'^(CI_PROVIDER=)".*"$', re.MULTILINE)
 
 
 # A CI-ágens → a `models.json` szakasza; a `command` ágnak nincs (a sablon a projekté).
@@ -366,6 +377,8 @@ def copy_ci_scripts(src_dir, dest_path):
             lambda m: m.group(1) + _shell_double_quoted(CI_AGENT_EFFORT), content)
         content = _CI_AGENT_PERMISSIONS_PLACEHOLDER.sub(
             lambda m: m.group(1) + _shell_double_quoted(CI_AGENT_PERMISSIONS), content)
+        content = _CI_PROVIDER_PLACEHOLDER.sub(
+            lambda m: m.group(1) + _shell_double_quoted(GIT_PROVIDER), content)
         write_tracked(ci_dest / script_src.name, content, executable=True)
     extra = ""
     if CI_AGENT in CI_AGENT_SECTION:
@@ -2343,18 +2356,98 @@ def write_install_info(src_dir, dest_path, platform, files):
         "project_lang": PROJECT_LANG,
         "docs_base_url": DOCS_BASE_URL,
         "copilot_settings": COPILOT_SETTINGS_ENTRY,
+        "git_provider": GIT_PROVIDER,
     })
+    # a `copilot_settings` és a `git_provider` csak értékkel kerül be: a `git_provider` hiánya
+    # azt jelenti, hogy a szolgáltató még nincs eldöntve (a 00 kérdez)
     ordered = {k: info[k] for k in ("schema", "branch", "commit", "dirty", "version", "snapshot",
                                     "base_version", "commits_since", "source", "source_url",
                                     "installed_at", "platform", "prompt_lang", "project_lang",
-                                    "docs_base_url", "docs_ref", "copilot_settings", "files")
-               if k != "copilot_settings" or info.get(k)}
+                                    "git_provider", "docs_base_url", "docs_ref", "copilot_settings",
+                                    "files")
+               if k not in ("copilot_settings", "git_provider") or info.get(k)}
     target = Path(dest_path) / registry_rel(platform)
     target.parent.mkdir(parents=True, exist_ok=True)
     with open(target, "w", encoding="utf-8") as f:
         json.dump(ordered, f, ensure_ascii=False, indent=2)
         f.write("\n")
     return ordered
+
+
+def _with_git_provider(reg, value):
+    """A nyilvántartás új `git_provider` értékkel, a kulcs a helyén (a `project_lang` után)."""
+    out, placed = {}, False
+    for key, val in reg.items():
+        if key == "git_provider":
+            continue
+        out[key] = val
+        if key == "project_lang":
+            out["git_provider"], placed = value, True
+    if not placed:
+        out["git_provider"] = value
+    return out
+
+
+def sync_git_provider(dest_path, platform):
+    """Egy projekt, egy szolgáltató: a végső érték a projekt minden más nyilvántartásába is
+    beíródik (a közös `.ci/` és minden platform `00`-ja ugyanazt lássa); az eltérő régi
+    értékről egy sor szól. Szolgáltató nélküli futás a többi nyilvántartáshoz nem nyúl."""
+    if not GIT_PROVIDER:
+        return
+    dest = Path(dest_path)
+    for rel, reg in load_registries(dest).items():
+        if rel == registry_rel(platform) or not _is_current(reg):
+            continue
+        old = reg.get("git_provider") or ""
+        if old == GIT_PROVIDER:
+            continue
+        (dest / rel).write_text(json.dumps(_with_git_provider(reg, GIT_PROVIDER), ensure_ascii=False,
+                                           indent=2) + "\n", encoding="utf-8")
+        if old:
+            print(f"  {rel}: git_provider {old} → {GIT_PROVIDER}")
+
+
+_CI_LINE = re.compile(r'^([A-Z_]+)="([^"]*)"$', re.MULTILINE)
+
+
+def _ci_value(path, name):
+    """Egy bedrótozott `NAME="érték"` sor értéke a `.ci/` egy belépőjéből; a ki nem cserélt
+    helyőrző (`__BS_…`) és a hiányzó sor üres."""
+    try:
+        text = Path(path).read_text(encoding="utf-8")
+    except OSError:
+        return ""
+    for key, value in _CI_LINE.findall(text):
+        if key == name:
+            return "" if value.startswith("__BS_") else value
+    return ""
+
+
+def print_git_provider(dest_path, platform):
+    """A shell lekérdezése a menük előtt (csak olvas): `PROVIDER inherited=<érték> ci=<érték>
+    ci_agent=<érték>` a standard kimeneten. Az örökölt érték a platform saját nyilvántartásából
+    jön; ha annak nincs, a többi nyilvántartás egyetlen különböző értékéből (ellentmondó
+    értékeknél nincs öröklés, a figyelmeztetés a hibakimenetre). A `ci=` és a `ci_agent=` a
+    `.ci/` `CI_PROVIDER` és `CI_AGENT` sora — csak ha a `.ci/`-t egy másik platform
+    nyilvántartása is tartja (különben egy izolált újratelepítés amúgy is törli)."""
+    dest = Path(dest_path)
+    regs = load_registries(dest)
+    own = regs.pop(registry_rel(platform), None) or {}
+    inherited = own.get("git_provider") or ""
+    if not inherited:
+        values = sorted({reg.get("git_provider") for reg in regs.values() if reg.get("git_provider")})
+        if len(values) == 1:
+            inherited = values[0]
+        elif len(values) > 1:
+            print(f"  Warning: the registries of the project name different git providers "
+                  f"({', '.join(values)}) — none is kept; give --git-provider.", file=sys.stderr)
+    ci = ci_agent = ""
+    held = any(isinstance(reg.get("files"), dict) and any(rel.startswith(".ci/") for rel in reg["files"])
+               for reg in regs.values())
+    if held:
+        ci = _ci_value(dest / ".ci" / "ci-run-review-merge.sh", "CI_PROVIDER")
+        ci_agent = _ci_value(dest / ".ci" / "ci-run-skill.sh", "CI_AGENT")
+    print(f"PROVIDER inherited={inherited} ci={ci} ci_agent={ci_agent}")
 
 
 def print_install_version(src_dir, info):
@@ -2537,6 +2630,7 @@ def _parse_ci_flags(argv):
     hatodik-hetedik-nyolcadik pozíció már nem olvasható — és a `--ci-agent-command`
     értéke szabad szöveg, amit egy pozíció csendben félrevinne."""
     global SDD_MODE, CI_AGENT, CI_AGENT_COMMAND, CI_AGENT_PERMISSIONS, DOCS_BASE_URL, DOCS_URL_TEMPLATE
+    global GIT_PROVIDER
     global MODE, PLAN_ONLY, ON_MODIFIED, ON_CONFLICT, PYTHON_CMD, ON_COPILOT_SETTINGS
     rest, i = [], 0
     while i < len(argv):
@@ -2580,7 +2674,7 @@ def _parse_ci_flags(argv):
             i += 2
             continue
         if arg in ("--sdd-mode", "--ci-agent", "--ci-agent-command", "--ci-agent-permissions",
-                   "--docs-base-url", "--docs-url-template"):
+                   "--docs-base-url", "--docs-url-template", "--git-provider"):
             if i + 1 >= len(argv):
                 print(f"Error: {arg} is missing its value.")
                 sys.exit(1)
@@ -2595,6 +2689,8 @@ def _parse_ci_flags(argv):
                 DOCS_BASE_URL = value.strip()
             elif arg == "--docs-url-template":
                 DOCS_URL_TEMPLATE = value.strip()
+            elif arg == "--git-provider":
+                GIT_PROVIDER = value.strip().lower()
             else:
                 CI_AGENT_COMMAND = value
             i += 2
@@ -2631,6 +2727,16 @@ def _validate_ci_flags():
     if SDD_MODE not in SUPPORTED_SDD_MODES:
         print(f"Error: unknown SDD mode: '{SDD_MODE}' "
               f"(supported: {', '.join(SUPPORTED_SDD_MODES)})")
+        sys.exit(1)
+    if GIT_PROVIDER == "azure":
+        print("Error: Azure DevOps is not implemented yet.")
+        sys.exit(1)
+    if GIT_PROVIDER and GIT_PROVIDER not in SUPPORTED_GIT_PROVIDERS:
+        print(f"Error: unknown git provider: '{GIT_PROVIDER}' "
+              f"(supported: {', '.join(SUPPORTED_GIT_PROVIDERS)})")
+        sys.exit(1)
+    if SDD_MODE == "centralized" and GIT_PROVIDER and GIT_PROVIDER not in CENTRALIZED_GIT_PROVIDERS:
+        print(f"Error: centralized SDD needs GitHub or GitLab (got: '{GIT_PROVIDER}').")
         sys.exit(1)
 
     global CI_AGENT_PERMISSIONS
@@ -2684,6 +2790,14 @@ def main():
     global PROMPT_LANG, PROJECT_LANG, CI_AGENT_MODEL, CI_AGENT_EFFORT, COLLECT, COLLECT_ROOT, PLAN_OUT
     global COPILOT_SETTINGS_ENTRY
 
+    # A shell lekérdezése a menük előtt: csak olvas, a többi kapcsolót nem nézi.
+    if sys.argv[1:2] == ["--print-git-provider"]:
+        if len(sys.argv) != 4:
+            print("Usage: install-helper.py --print-git-provider <dest_path> <platform>")
+            sys.exit(1)
+        print_git_provider(sys.argv[2], sys.argv[3])
+        return
+
     argv = _parse_ci_flags(sys.argv[1:])
     if PLAN_ONLY:
         PLAN_OUT, sys.stdout = sys.stdout, sys.stderr
@@ -2693,6 +2807,7 @@ def main():
               "[prompt_lang] [project_lang] "
               "[--sdd-mode isolated|centralized] [--ci-agent <name>] "
               "[--ci-agent-command <template>] [--ci-agent-permissions rules|skip] "
+              "[--git-provider github|gitlab|bitbucket-cloud|bitbucket-server|local] "
               "[--plan] [--uninstall] [--on-modified overwrite|keep] [--on-conflict skip]")
         sys.exit(1)
 
@@ -2791,6 +2906,7 @@ def main():
 
     # 3. Kiírás a döntések szerint; utána a projekt- és a közös fájlok.
     files = apply_plan(dest_path, platform, new_files, plan, ON_MODIFIED, ON_CONFLICT)
+    sync_git_provider(dest_path, platform)
     setup_secrets(src_dir, dest_path, platform)
     setup_hooks(src_dir, dest_path)
     if platform == "copilot":

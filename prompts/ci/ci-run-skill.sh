@@ -112,6 +112,9 @@ CI_AGENT_PERMISSIONS="__BS_CI_AGENT_PERMISSIONS__"
 case "$CI_AGENT_MODEL" in __BS_*) CI_AGENT_MODEL="" ;; esac
 case "$CI_AGENT_EFFORT" in __BS_*) CI_AGENT_EFFORT="" ;; esac
 case "$CI_AGENT_PERMISSIONS" in __BS_*|"") CI_AGENT_PERMISSIONS="rules" ;; esac
+# A git-szolgáltató, BUILD-TIME bedrótozva (`--git-provider`): üresen a futtatóból ismerjük fel.
+CI_PROVIDER="__BS_CI_PROVIDER__"
+case "$CI_PROVIDER" in __BS_*) CI_PROVIDER="" ;; esac
 
 FOLDER=""
 NO_FIX=0
