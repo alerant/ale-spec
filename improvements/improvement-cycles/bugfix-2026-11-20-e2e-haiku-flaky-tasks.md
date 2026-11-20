@@ -12,9 +12,10 @@
 
 ## B. Specifikáció
 
-- [ ] `Q1` — a javítás iránya (újrapróbálás · effort · válaszlapok · modell)
-- [ ] `Q2` — az elfogadás (hány zöld végigfutás; a kör típusa)
-- [ ] validálás (`/asdev-validate-improvement bugfix-2026-11-20-e2e-haiku-flaky`)
+- [x] `Q1` — a javítás iránya (2026-11-20: (a), lépés-szintű ismétlés, külön +1 USD-s ismétlési kerettel — `BF-D1`–`BF-D3`)
+- [x] `Q2` — az elfogadás (2026-11-20: (a), két egymás utáni zöld végigfutás, `type: e2e` — E3, 6.1)
+- [x] `Q3` — (validálás, 2. kör, 10. lelet) az ismétlés tartós nyoma (2026-11-20: (ii), általános Napló-szabály — `BF-D2`, P2, 9.)
+- [x] validálás (`/asdev-validate-improvement bugfix-2026-11-20-e2e-haiku-flaky`; három kör, 37 lelet: 34 javítva, 3 → `Q1`–`Q3`)
 
 ## C. Végrehajtás
 
@@ -29,4 +30,4 @@
 
 - [ ] `can-merge` kapu, merge a `main`-be
 - [ ] `chore: improvement-status` a `main`-en
-- [ ] az `improve-list26` záró tesztje a javítással (`git merge main`, majd `--auto --plan`)
+- [ ] kiadási döntés

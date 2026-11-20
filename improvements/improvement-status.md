@@ -54,7 +54,7 @@
 
 | javítás | cím | státusz | branch | kezdet | merge | release | megjegyzés |
 |---|---|---|---|---|---|---|---|
-| [`bugfix-2026-11-20-e2e-haiku-flaky`](improvement-cycles/bugfix-2026-11-20-e2e-haiku-flaky.md) | `bugfix e2e-haiku-flaky` — a végigfutás Haikuval ingadozik | `Specifikáció alatt` (2026-11-20) | `bugfix/e2e-haiku-flaky` | 2026-11-20 | — | — | felvétel; Q1–Q2 nyitva |
+| [`bugfix-2026-11-20-e2e-haiku-flaky`](improvement-cycles/bugfix-2026-11-20-e2e-haiku-flaky.md) | `bugfix e2e-haiku-flaky` — a végigfutás Haikuval ingadozik | `Végrehajtásra kész` (2026-11-20) | `bugfix/e2e-haiku-flaky` | 2026-11-20 | — | — | három validálási kör, 37 lelet átvezetve; Q1–Q3 lezárva |
 
 ## spec-kit átvétel
 
