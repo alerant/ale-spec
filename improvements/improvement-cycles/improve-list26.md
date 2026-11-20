@@ -825,6 +825,16 @@ mérve 17,4 perc, 1,59 USD). A végrehajtás első szint-futása után a becslé
   hostjának egyezése). Próbák: T0 `--accept` (`…102118Z-dev`): mind a 144 kombinációban a
   `.alespec-docs/centralized-ci.md`; doksi-fa, termék szövege, paritás (+ `--strict`), az E6 söprése zöld, a YAML
   érvényes.
+- 2026-11-20 — **E10, 1. futás — piros** (`tests/results/20261120T102243Z-e2e`, a `5232d73`-on, tiszta munkafán; a
+  becslés 32,5 perc, a tényleges 12,2 perc; a végigfutás 1,13 USD, 16,1 perc): **814 pass, 8 fail**. A T0, a T1 és a
+  T1′ mind zöld; a végigfutásban a `00` → `04`, a quick-flow, a `validate-quick-flow`, a `small-change` és a
+  `small-change.size` zöld. **Bukott a `05-analyze`** (0,44 USD, 6,8 perc): a beültetett hibára a hurok három iterációt
+  futott, de a Haiku egyikben sem írt teljes riportot (`[RC5]` hiányzik a `##### Executability checks` tábla, `[RC4]`
+  az `AF-03`-nak nincs részletes blokkja, `[RC6]` az `AC-01` `Must fix` bizonyíték nélkül) — az `analyze-gate-check.py
+  --report-only` `rc=1`, a riportban nincs `PASS`; a lánc többi lépése (`06`–`09`, `09a`, `09b`) emiatt nem futott. A
+  `05` skill, az ágensei és a kapuja a körben nem változott; a kör `00`-módosítása sem érinti (a `00` és a róla induló
+  ágak zöldek) — a modell riport-pontossága egy változatlan fázisban. **Megállás:** az újrafuttatás újabb költség
+  (legfeljebb 2 USD), ezért a Felhasználó döntése.
 
 ## 8. Végrehajtási utasítás
 
