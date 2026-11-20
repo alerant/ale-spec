@@ -80,13 +80,15 @@ alespec-pr-round:
   image: <futtatókép>
   timeout: 2h                 # egy teljes kör × 4 + tartalék / one full round × 4 + reserve
   rules:
-    - if: $CI_MERGE_REQUEST_DRAFT == "true"
-      when: never
+    - if: $CI_MERGE_REQUEST_DRAFT == "true"   # újabb GitLabon; ahol a változó nincs, a draft MR-en is fut
+      when: never                              # newer GitLab; where the variable is missing, it runs on a draft MR too
     - when: on_success
   before_script:
     # A push-cél a projekt-tokennel (a checkout a CI_JOB_TOKEN-nel jön, az nem pusholhat).
     # The push target with the project token (the checkout comes with CI_JOB_TOKEN, which cannot push).
-    - git remote set-url origin "${CI_SERVER_PROTOCOL}://oauth2:${GITLAB_TOKEN}@${CI_SERVER_FQDN}/${CI_PROJECT_PATH}.git"
+    # (a CI_SERVER_HOST / CI_SERVER_PORT régebbi GitLabon is megvan — a CI_SERVER_FQDN csak a 16.10-től)
+    # (CI_SERVER_HOST / CI_SERVER_PORT exist on older GitLab too — CI_SERVER_FQDN only from 16.10)
+    - git remote set-url origin "${CI_SERVER_PROTOCOL}://oauth2:${GITLAB_TOKEN}@${CI_SERVER_HOST}:${CI_SERVER_PORT}/${CI_PROJECT_PATH}.git"
     - npm install -g @anthropic-ai/claude-code
     - *alespec-install
   script:

@@ -775,6 +775,11 @@ mérve 17,4 perc, 1,59 USD). A végrehajtás első szint-futása után a becslé
   vagy nincs specs/roadmap.md” → kézzel pótolandó): ez a `roadmap-close.py`, szolgáltató-független, a kör nem
   változtatta; a ciklusszám megvan a névben, tehát a projektben valószínűleg nincs `specs/roadmap.md` (quick-flow
   projekt) — ha mégis van, külön hibajelentés tárgya.
+- 2026-11-20 — **javítás az E9 előtt (a mért 14.3-as példány miatt):** a GitLab-minta push-célja a
+  `CI_SERVER_FQDN` helyett `${CI_SERVER_HOST}:${CI_SERVER_PORT}`-ot használ (a `CI_SERVER_FQDN` csak a GitLab 16.10-től
+  létezik, 14.3-on üres lenne); a `CI_MERGE_REQUEST_DRAFT` szabálya megjegyzést kapott (ahol a változó nincs, a job a
+  draft MR-en is fut). A minta nem települ, a referencia-jegyzék nem változik; doksi-fa, termék szövege zöld, a YAML
+  érvényes.
 
 ## 8. Végrehajtási utasítás
 
