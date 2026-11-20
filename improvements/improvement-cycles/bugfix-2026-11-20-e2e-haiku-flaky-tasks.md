@@ -23,8 +23,8 @@
 - [x] P2 — a leírás (`framework-development.md` 6., a 9. szakasz)
 - [x] E1 — a hibát reprodukáló próba (mérés)
 - [x] E2 — a választott mód tokenmentesen
-- [ ] E3 — a végigfutás a javítás után (`Q2`)
-- [ ] E4 — kapuk
+- [x] E3 — a végigfutás a javítás után (`Q2`)
+- [x] E4 — kapuk
 
 ## D. Beolvasztás
 
