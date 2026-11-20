@@ -54,7 +54,7 @@
 
 | javítás | cím | státusz | branch | kezdet | merge | release | megjegyzés |
 |---|---|---|---|---|---|---|---|
-| [`bugfix-2026-11-20-e2e-haiku-flaky`](improvement-cycles/bugfix-2026-11-20-e2e-haiku-flaky.md) | `bugfix e2e-haiku-flaky` — a végigfutás Haikuval ingadozik | `Végrehajtás alatt` (2026-11-20) | `bugfix/e2e-haiku-flaky` | 2026-11-20 | — | — | P1 kész (lépés-ismétlés, két keret, T0-esetek) |
+| [`bugfix-2026-11-20-e2e-haiku-flaky`](improvement-cycles/bugfix-2026-11-20-e2e-haiku-flaky.md) | `bugfix e2e-haiku-flaky` — a végigfutás Haikuval ingadozik | `Végrehajtás alatt` (2026-11-20) | `bugfix/e2e-haiku-flaky` | 2026-11-20 | — | — | P1–P2 kész; hátra az E3 (két zöld végigfutás) |
 
 ## spec-kit átvétel
 

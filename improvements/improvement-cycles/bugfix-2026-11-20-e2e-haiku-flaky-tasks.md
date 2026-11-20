@@ -20,7 +20,7 @@
 ## C. Végrehajtás
 
 - [x] P1 — a javítás (`tests/lib/e2e.py` …) + a T0-eset hamis `claude`-dal
-- [ ] P2 — a leírás (`framework-development.md` 6., a 9. szakasz)
+- [x] P2 — a leírás (`framework-development.md` 6., a 9. szakasz)
 - [x] E1 — a hibát reprodukáló próba (mérés)
 - [x] E2 — a választott mód tokenmentesen
 - [ ] E3 — a végigfutás a javítás után (`Q2`)
