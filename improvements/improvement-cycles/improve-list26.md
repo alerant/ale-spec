@@ -780,6 +780,27 @@ mérve 17,4 perc, 1,59 USD). A végrehajtás első szint-futása után a becslé
   létezik, 14.3-on üres lenne); a `CI_MERGE_REQUEST_DRAFT` szabálya megjegyzést kapott (ahol a változó nincs, a job a
   draft MR-en is fut). A minta nem települ, a referencia-jegyzék nem változik; doksi-fa, termék szövege zöld, a YAML
   érvényes.
+- 2026-11-20 — **E9, 1. futás — piros, a minta hibája** (a Felhasználó: saját shell runner a gépén, `gitlab-runner`
+  19.6.0, `sdd-local` tag, a közös runnerek kikapcsolva; `GITLAB_TOKEN` projekt-token és `CLAUDE_CODE_OAUTH_TOKEN`
+  maszkolt változóként; a minta a shell runnerhez igazítva — `tags`, az nvm-es `PATH`, a klón `file:///…ale-spec`
+  `--branch improve-list26-wt`; MR !7, pipeline a `refs/merge-requests/7/head`-en). **Igazolva valódi pipeline-ban:** a
+  keret a munkafa ágáról települt (`Git provider: GitLab`, `6330482`); a CE1 átállt a forrás-ágra; a `CE-PRE`
+  elfogadta a `GITLAB_TOKEN`-t és az ágens OAuth-tokenjét (`Sonar mode in CI: none`); a kihagyás helyesen döntött; a
+  **push a projekt-tokennel** működött (`d06c94f`); a bukás-ág (`CE-FAIL`) végigment, a bizonyíték artefaktumként
+  felkerült. **A hiba:** a CE7 pipája, a `CE-FAIL` piros pipája és az MR-komment is elbukott — „unable to expand
+  placeholder in path: none of the git remotes configured for this repository correspond to the GITLAB_HOST
+  environment variable … GITLAB_HOST is currently set to gitlab.alerant.hu … Configured remotes: gitlab.alerant.hu:443”.
+  Az ok a minta `before_script`-je: a `6330482` óta az `origin` `${CI_SERVER_HOST}:${CI_SERVER_PORT}` alakú (`:443`), a
+  `GITLAB_HOST` (`$CI_SERVER_URL`) viszont port nélküli — a `glab` a kettőt nem párosítja, a `:id`-t nem oldja fel.
+- 2026-11-20 — **javítás a mérés szerint:** a minta az `origin`-t a GitLab saját `CI_REPOSITORY_URL`-jéből állítja,
+  csak a hitelesítő részt cserélve (`sed "s#//[^@]*@#//oauth2:${GITLAB_TOKEN}@#"`), így a host pontosan olyan alakú,
+  mint a `GITLAB_HOST` (port csak nem alapértelmezettnél, mindkettőben) — minden verzión. A mért hiba a 9. szakasz
+  szerint a `troubleshooting.md`-be (hu + en, egy sor) és a `centralized-ci.md` „Hibakeresés” táblájába került (ott a
+  `CI_REPOSITORY_URL` neve nélkül, mert az E6 szerint a `centralized-ci.md` csak a scriptek által olvasott `CI_*`
+  neveket hordozhatja). Próbák: a helyettesítés kézzel kipróbálva (`https://ci-token:…@host/…` →
+  `https://oauth2:<token>@host/…`); YAML érvényes; T0 `--accept` (`…100055Z-dev`): mind a 144 kombinációban a
+  `.alespec-docs/centralized-ci.md` és a `troubleshooting.md`; T0 461 pass (`…100144Z-dev`); doksi-fa, termék szövege,
+  paritás, az E6 söprése zöld.
 
 ## 8. Végrehajtási utasítás
 

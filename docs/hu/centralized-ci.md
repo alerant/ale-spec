@@ -1132,7 +1132,8 @@ Bárhol megáll a kör — merge-ütközés a behozáskor, kimerült vagy nem ja
 | `CE-PRE`: „hiányzik a GITLAB_TOKEN” | a maszkolt változó nincs beállítva, vagy védett, miközben az MR ága nem az | *Settings → CI/CD → Variables*: `GITLAB_TOKEN`, a védettség az ágakhoz igazítva |
 | GitLabon a pipa vagy az MR-komment nem kerül ki (`403`) | a projekt-token hatóköre vagy szerepe kevés | projekt-token `api` + `write_repository` hatókörrel, legalább Developer szereppel |
 | GitLabon „a checkout SEKÉLY” | a job alapból sekély checkoutot kap | `variables: GIT_DEPTH: "0"` |
-| GitLabon a push-próba bukik | az `origin` a job beépített tokenjével jött, az nem pusholhat | a minta `before_script`-je: az `origin` a `GITLAB_TOKEN`-nel |
+| GitLabon a push-próba bukik | az `origin` a job beépített tokenjével jött, az nem pusholhat | a minta `before_script`-je: az `origin` a job saját klón-címéből, a `GITLAB_TOKEN`-nel |
+| GitLabon „unable to expand placeholder in path: none of the git remotes … correspond to the GITLAB_HOST” | az `origin` hostja más alakú, mint a `GITLAB_HOST` (például kézzel hozzáírt `:443`) — a `glab` a projektet nem találja | az `origin` a job saját klón-címéből, csak a hitelesítő rész cserélve (a minta `before_script`-je) |
 | a scripts-mappa nem található | a keret nincs telepítve ebbe a checkoutba, vagy szokatlan a layout | a pipeline 3. lépése lefutott-e; felülbírálás: `AS_SCRIPTS_DIR` |
 | a `00` STOP-ol: `centralized`, de nincs `.ci/` | a projekt `conventions.md`-je központosított utat mond, a telepítés viszont izolált volt | telepítő újrafuttatása a központosított flagekkel |
 | a Sonar „zöld", de gyanúsan | egy viszonyítási pont nélküli első elemzés — az „új kód” kapuja üres (`local` módban ezt az alap-scan zárja be) | `remote` módban a szerver „új kód”-beállítása; `local` módban, hogy a `static-checks.py` kimenetében szerepel-e az `alap-scan` sor és a `sonar.scm.disabled=true` |
