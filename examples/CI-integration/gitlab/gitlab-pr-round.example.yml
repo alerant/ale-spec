@@ -93,6 +93,10 @@ alespec-pr-round:
     - git remote set-url origin "$(printf '%s' "$CI_REPOSITORY_URL" | sed "s#//[^@]*@#//oauth2:${GITLAB_TOKEN}@#")"
     - npm install -g @anthropic-ai/claude-code
     - *alespec-install
+    # A projekt függőségei: a validálás a projekt tesztjeit futtatja — nélkülük környezeti hibával megáll.
+    # The dependencies of the project: the validation runs the project's tests — without them it stops with an
+    # environment error. (Pl. / e.g. `poetry install --no-interaction`, `npm ci`.)
+    - <a projekt függőségeinek telepítése>
   script:
     - bash .ci/ci-run-review-merge.sh
   artifacts:

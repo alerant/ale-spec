@@ -6,7 +6,7 @@
 |---|---|
 | [`gitlab-pr-round.example.yml`](gitlab-pr-round.example.yml) | the merge request round with the `claude-code` CI agent (`--ci-agent claude-code`), in a merge request pipeline (`$CI_PIPELINE_SOURCE == "merge_request_event"`) |
 
-**The runner image** needs `git`, Python (at least 3.9), the CLI of the agent, **`glab`** (every GitLab call of the entry points — the status check, finding the MR, the MR comment — goes through it), and the build and test tools of your project.
+**The runner image** needs `git`, Python (at least 3.9), the CLI of the agent, **`glab`** (every GitLab call of the entry points — the status check, finding the MR, the MR comment — goes through it), and the build and test tools of your project — with the dependencies of the project installed (the placeholder line at the end of the `before_script`, e.g. `poetry install --no-interaction`): the validation runs the project's tests, and without them it stops with an environment error.
 
 **CI/CD variables** (*Settings → CI/CD → Variables*):
 
@@ -41,7 +41,7 @@ The description of the round, the secrets, Sonar in the central CI and the troub
 |---|---|
 | [`gitlab-pr-round.example.yml`](gitlab-pr-round.example.yml) | a merge request köre a `claude-code` CI-ágenssel (`--ci-agent claude-code`), merge request pipeline-ban (`$CI_PIPELINE_SOURCE == "merge_request_event"`) |
 
-**A futtatókép** tartalmazza a `git`-et, a Pythont (legalább 3.9), az ágens CLI-jét, a **`glab`**-ot (a belépők minden GitLab-hívása — a pipa, az MR keresése, az MR-komment — ezen megy át), és a projekted build- és teszt-eszközeit.
+**A futtatókép** tartalmazza a `git`-et, a Pythont (legalább 3.9), az ágens CLI-jét, a **`glab`**-ot (a belépők minden GitLab-hívása — a pipa, az MR keresése, az MR-komment — ezen megy át), és a projekted build- és teszt-eszközeit — a projekt függőségeit telepítve (a `before_script` végén a helyőrző sor, pl. `poetry install --no-interaction`): a validálás a projekt tesztjeit futtatja, és nélkülük környezeti hibával megáll.
 
 **CI/CD-változók** (*Settings → CI/CD → Variables*):
 

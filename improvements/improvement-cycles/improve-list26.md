@@ -1,6 +1,6 @@
 # `list26` — GitLab a GitHub mellett, a szolgáltató kiválasztása a telepítéskor
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-19) — P1–P6 kész, E1–E8 zöld; az E9 (valódi GitLab pipeline) a Felhasználóra vár
+> **Állapot:** `Végrehajtás alatt` (2026-11-19) — P1–P6 kész, E1–E9 zöld (valódi GitLab 14.3); a záró teszt (E10) következik
 > **Branch:** `improve-list26`
 >
 > **A cél** (a Felhasználó, 2026-11-19): a keret a GitHub mellett GitLabon is teljes értékűen működjön; a
@@ -801,6 +801,30 @@ mérve 17,4 perc, 1,59 USD). A végrehajtás első szint-futása után a becslé
   `https://oauth2:<token>@host/…`); YAML érvényes; T0 `--accept` (`…100055Z-dev`): mind a 144 kombinációban a
   `.alespec-docs/centralized-ci.md` és a `troubleshooting.md`; T0 461 pass (`…100144Z-dev`); doksi-fa, termék szövege,
   paritás, az E6 söprése zöld.
+- 2026-11-20 — **E9, 2. futás — a GitLab-ág végig működik, a kör a projekt környezete miatt állt meg** (az `origin`
+  már a `CI_REPOSITORY_URL`-ből; a javítás a `main`-en, a `main` behozva a !7 ágába): a `glab` feloldotta a `:id`-t;
+  **a pipa kint** (`ci-status.sh — alespec/review-and-test-runner: failure → 51e58b01a854 (gitlab)`), **az
+  MR-komment kint** (`✓ MR-komment a !7 merge requesten`), a bizonyíték-push a projekt-tokennel; a kihagyás
+  helyesen `RUN`-t mondott (a fő ág előrement), a CI-ben elindult az ágens (`claude -p … --model claude-sonnet-5-5`,
+  `CLAUDE_CODE_OAUTH_TOKEN`). A validálás megállt: a runner munkamappájában a Poetry friss virtualenvet hozott létre
+  függőségek nélkül (`Command not found: pytest`) — az ágens helyesen környezeti hibának vette, nem javított, `exit 2`.
+  Ez a pipeline dolga (a projekt függőségei), nem a keret hibája.
+- 2026-11-20 — **E9 kész — 3. futás zöld** (a próbaprojekt `.gitlab-ci.yml`-je `poetry install`-lal; a `main`
+  behozva a !7 ágába). A fej-commit (`eaca2b4`, a `[skip ci]`-s bizonyíték) státusza: egyetlen
+  `alespec/review-and-test-runner: success` („a PR körének validálása zöld”) — a `when: always` piros-pipa job nem írta
+  felül; **az MR `head_pipeline`-ja: 10132 `success` `eaca2b44`**. Az MR pipeline-jai: 10132 success `eaca2b44`,
+  10130 success `91e07a5e` (a 3. futás jobja), 10129 failed `51e58b01`, 10127 failed `1a2625f1` (a 2. futás jobja),
+  10126 failed `f6803c94`, 10124 skipped `d06c94f1`, 10122 failed `050743ab` (az 1. futás jobja), 10131 skipped
+  `eaca2b44`. **A `[skip ci]` működik:** a bizonyíték-commitok jobot nem indítottak — a `d06c94f` és az `eaca2b4`
+  `skipped` pipeline-t kapott, a `f6803c9` és az `51e58b0` „failed”-je a kiírt piros státuszból jött (a commit-státusz
+  egy külső pipeline-t hoz létre), nem futó jobból; a kör zöld státusza az `eaca2b4`-re egy külső, `success`
+  pipeline-t adott (10132), és ez lett az MR feje — a *Pipelines must succeed* így a kör verdiktjét látja. A minta: a
+  `before_script` végén helyőrző sor a projekt függőségeinek (pl. `poetry install --no-interaction`), a README
+  egy mondattal; a `centralized-ci.md` (hu + en) mért tényei a pipeline-ról; a meta-prompt összefoglalója a valódi
+  GitLab-elfogadással és a két további tanulsággal (a 14.3 `detailed_merge_status`-a, a `GITLAB_HOST` és a remote
+  hostjának egyezése). Próbák: T0 `--accept` (`…102118Z-dev`): mind a 144 kombinációban a
+  `.alespec-docs/centralized-ci.md`; doksi-fa, termék szövege, paritás (+ `--strict`), az E6 söprése zöld, a YAML
+  érvényes.
 
 ## 8. Végrehajtási utasítás
 

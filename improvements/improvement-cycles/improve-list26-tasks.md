@@ -40,7 +40,7 @@
 - [x] E6 — kapuk és söprés
 - [x] E7 — valódi GitLab, `--local` (a Felhasználó)
 - [x] E8 — valódi GitLab, izolált út (a Felhasználó)
-- [ ] E9 — valódi GitLab pipeline (a Felhasználó)
+- [x] E9 — valódi GitLab pipeline (a Felhasználó)
 - [ ] E10 — a kör tesztje (`--auto --plan`)
 
 ## D. Beolvasztás
