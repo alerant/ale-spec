@@ -30,4 +30,4 @@
 
 - [x] `can-merge` kapu, merge a `main`-be
 - [x] `chore: improvement-status` a `main`-en
-- [ ] kiadási döntés
+- [x] kiadási döntés (2026-11-20: most nincs kiadás — a `v3.2.0` óta kiadatlan: `list25`, ez a javítás)
