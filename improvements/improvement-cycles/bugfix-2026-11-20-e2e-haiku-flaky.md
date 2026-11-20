@@ -1,6 +1,6 @@
 # `bugfix e2e-haiku-flaky` — a végigfutás Haikuval ingadozik
 
-> **Állapot:** `Végrehajtásra kész` (2026-11-20) — három validálási kör, 37 lelet átvezetve; Q1–Q3 lezárva
+> **Állapot:** `Végrehajtás alatt` (2026-11-20) — P1 kész (lépés-ismétlés, két keret, T0-esetek)
 > **Branch:** `bugfix/e2e-haiku-flaky`
 >
 > **A hiba** (a Felhasználó, 2026-11-20, az `improve-list26` záró tesztje után): a keret tesztjének végigfutása
@@ -191,6 +191,7 @@ számol; ugyanezen a gépen az `improve-list26` három végigfutása 7,8–14,6 
   előkészítés). A P1 végrehajthatóságát a validátor a `main` `7fbec5c` klónján scratch-próbával mérte (a régi kóddal
   az ellenpróba a lépés bukásával, kivétel nélkül piros), és a 6.6 új bekezdésének ütközésmentes `git merge
   improve-list26`-jét is. Állapot: `Végrehajtásra kész`.
+- 2026-11-20 — **P1** (`fix: bugfix-e2e-haiku-flaky P1`): a `tests/lib/e2e.py`-ban a lépés előtti másolat (`<munkaterület>.before` a `run.root` alatt + a `meta`), piros ellenőrzésnél visszaállítás és egy ismétlés az ismétlési keretből (`_attempts`, `_snapshot`, `_restore`; a `_run_step` (eredmény, ismételhető-e) párt ad — nem ismétlődik az előkészítés bukása, a keret elfogyása, a `skip`, és a kivételként jövő időtúllépés); `Run.retry_budget`, a `_total_case` két kerete (`cost_usd`, `retry_cost_usd`, `budget_usd`, `retry_budget_usd`, `retried`), a `--dry-run` sora; `config.E2E_RETRY_BUDGET_USD = 1.0`; a `run-framework-test.py` új `e2e_table(records)` függvénye (az ismételt lépés `↻ ismételve`, a két kísérlet költsége, az összesen sor `… (ebből ismétlés …)` a két kerettel, alatta az „ismételt lépések” sora). A T0-esetek a `tests/lib/t0.py`-ban (`T0/e2e-retry/first-red-then-green`, `twice-red`, `no-retry-budget`), a hamis `claude` az eset munkamappájában, a `ctx`-csomagolón át; a piros kísérlet `junk.txt`-t hagy, az ellenőrzés ezt tiltja — a második kísérlet csak visszaállított munkaterületen zöld. **E2:** mind a három zöld; a csonk kapott keretei `2.00`, `1.00`, `1.70` (a 2. lépés a fő keret maradékából); a `twice-red`-ben a lépés és a `total` piros (az ismétlés nem takarja el a determinisztikus hibát — megállásra nincs ok). **Az ellenpróba** (a repó scratch-másolata, benne a `7fbec5c` `e2e.py`-ja és `config.py`-ja): `first-red-then-green: fail — az első lépés fail (a csonk 1× hívva): 2 ellenőrzés bukott — ok.txt: hiányzik` — a lépés bukása, kivétel nélkül. A T0 (`--type auto --level 0`) zöld: 454 pass (`20261120T131406Z-dev`); a referencia-jegyzék nem változott. `lang-parity-check` (+ `--strict`), `docs-tree-check`, `product-text-check --check` zöld. **E1** a 2. szakasz mérése (futtatás nélkül, a Felhasználó döntése) — pipálva.
 
 ## 8. Végrehajtási utasítás
 

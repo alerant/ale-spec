@@ -177,6 +177,44 @@ def matches_exemption(case_id, plan):
     return None
 
 
+def e2e_table(records):
+    """A `summary.md` végigfutás-táblája: lépésenként és összesítve a költség és az idő. Az ismételt
+    lépés jelölve, a két kísérlet költségével; az összesen sor a futás teljes költsége (az első
+    kísérletek és az ismétlések kerete együtt), mellette az ismétlések része és a két keret."""
+    rows = [r for r in records if r["layer"] == "E2E" and "cost_usd" in (r.get("details") or {})]
+    if not rows:
+        return []
+    lines = ["## Végigfutás — költség és idő", "", "| lépés | állapot | USD | perc | modell |",
+             "|---|---|---|---|---|"]
+    retried = []
+    for r in rows:
+        d = r["details"]
+        if r["id"].endswith("/total"):
+            retry = d.get("retry_cost_usd")
+            name = "**összesen**"
+            if d.get("retry_budget_usd") is not None:
+                name += f" (keret: {d.get('budget_usd', 0):.2f} + {d['retry_budget_usd']:.2f} ismétlés)"
+            cost = (f"{d['cost_usd'] + retry:.2f} (ebből ismétlés {retry:.2f})" if retry is not None
+                    else f"{d['cost_usd']:.2f}")
+            lines.append(f"| {name} | {r['status']} | {cost} | {d['seconds'] / 60:.1f} | — |")
+            continue
+        attempts = d.get("attempts") or []
+        name, state, cost = f"`{r['id']}`", r["status"], f"{d['cost_usd']:.2f}"
+        if len(attempts) > 1:
+            parts = " + ".join(f"{a.get('cost_usd', 0):.2f}" for a in attempts)
+            name += " ↻ ismételve"
+            state += f" ({len(attempts)}. kísérlettel)" if r["status"] == "pass" else f" ({len(attempts)} kísérlet)"
+            cost += f" ({parts})"
+            retried.append(f"`{r['id'].rsplit('/', 1)[-1]}` ({r['status']}; {parts} USD)")
+        elif attempts:
+            state += " (ismétlés nem indult)"
+        lines.append(f"| {name} | {state} | {cost} | {d['seconds'] / 60:.1f} | "
+                     f"{', '.join(d.get('models', [])) or '—'} |")
+    lines.append("")
+    lines += [f"- **ismételt lépések:** {', '.join(retried) if retried else 'nincs'}", ""]
+    return lines
+
+
 def write_results(run_dir, data, records):
     (run_dir / "summary.json").write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n",
                                           encoding="utf-8")
@@ -198,17 +236,7 @@ def write_results(run_dir, data, records):
         lines += ["## A terv figyelmeztetései", ""] + [f"- {w}" for w in data["plan"]["warnings"]] + [""]
     if data["missing_layers"]:
         lines += [f"- **még nincs megírva:** {', '.join(data['missing_layers'])} (`fail`)", ""]
-    e2e_rows = [r for r in records if r["layer"] == "E2E" and "cost_usd" in (r.get("details") or {})]
-    if e2e_rows:
-        lines += ["## Végigfutás — költség és idő", "", "| lépés | állapot | USD | perc | modell |",
-                  "|---|---|---|---|---|"]
-        for r in e2e_rows:
-            d = r["details"]
-            total = r["id"].endswith("/total")
-            name = "**összesen**" if total else f"`{r['id']}`"
-            lines.append(f"| {name} | {r['status']} | {d['cost_usd']:.2f} | {d['seconds'] / 60:.1f} | "
-                         f"{', '.join(d.get('models', [])) or '—'} |")
-        lines.append("")
+    lines += e2e_table(records)
     bad = [r for r in records if r["status"] != "pass"]
     if bad:
         lines += ["## Nem zöld esetek", "", "| eset | állapot | ok | napló |", "|---|---|---|---|"]

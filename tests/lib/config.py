@@ -36,8 +36,12 @@ CASE_TIMEOUT = {
 E2E_MODEL = "haiku"
 E2E_MODEL_ID = "claude-haiku-5-5"
 E2E_EFFORT = "low"
-# A teljes futás költségkerete (USD); lépésenkénti keret nincs (a Felhasználó döntése, 2026-10-19).
+# A költségkeret két részből áll. Az első kísérletek kerete a teljes futásra szól, lépésenkénti
+# keret nincs (a Felhasználó döntése, 2026-10-19).
 E2E_BUDGET_USD = 2.0
+# A lépés-ismétlések külön kerete: egy piros lépés egyszer újra fut, a lépés előtti állapotról,
+# ebből a keretből (a Felhasználó döntése, 2026-11-20). Egy futás így legfeljebb a kettő összege.
+E2E_RETRY_BUDGET_USD = 1.0
 # Egy lépés időkorlátja; a lépés-esetek a szülőjükre várnak, ezért az eset kerete a futás határideje.
 E2E_STEP_TIMEOUT = 15 * 60
 # A becslés egy még nem mért lépésre (s).
