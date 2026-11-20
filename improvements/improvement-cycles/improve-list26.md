@@ -835,6 +835,15 @@ mérve 17,4 perc, 1,59 USD). A végrehajtás első szint-futása után a becslé
   `05` skill, az ágensei és a kapuja a körben nem változott; a kör `00`-módosítása sem érinti (a `00` és a róla induló
   ágak zöldek) — a modell riport-pontossága egy változatlan fázisban. **Megállás:** az újrafuttatás újabb költség
   (legfeljebb 2 USD), ezért a Felhasználó döntése.
+- 2026-11-20 — **E10, 2. futás (a Felhasználó kérésére, változtatás nélkül, az `ffc66d0`-n) — piros**
+  (`tests/results/20261120T103717Z-e2e`; 14,6 perc; a végigfutás 1,59 USD, 17,7 perc): **816 pass, 6 fail**. A
+  `05-analyze` most zöld (0,36 USD), a `06-implement` zöld; **bukott a `07-validate`** (0,46 USD, 2,7 perc): a
+  beültetett `slugify`-hibát az 1. kör megtalálta és a javító kijavította, a 2. (gyors) kör PASS, a 3. (teljes) körben
+  a kódreview egy spec-szintű kérdést vetett fel, és a Haiku a kört nem zárta, hanem a felhasználótól kért döntést —
+  a `spec.md` / `plan.md` / `tasks.md` státusza nem `kész`; a `08`, a `09`, a `09a` és a `09b` nem futott. A `07` skill,
+  az ágensei és a kapui a körben nem változtak. **Két egymás utáni futás két különböző, változatlan fázisban bukott
+  (a `05` és a `07` önjavító hurkában) — a modell viselkedése, nem a kör változása.** Az E10 eddig 2,72 USD. **Megállás:**
+  a következő lépés (harmadik futás, vagy a végigfutás ingadozásának külön kezelése) a Felhasználó döntése.
 
 ## 8. Végrehajtási utasítás
 
