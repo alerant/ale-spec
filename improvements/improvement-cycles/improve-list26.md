@@ -1,6 +1,6 @@
 # `list26` — GitLab a GitHub mellett, a szolgáltató kiválasztása a telepítéskor
 
-> **Állapot:** `Végrehajtás kész` (2026-11-20) — P1–P6 kész, E1–E10 zöld (valódi GitLab 14.3; az E10 a `main` lépés-ismétlésével)
+> **Állapot:** `Master merge kész` (2026-11-20) — GitLab a GitHub mellett, a szolgáltató a telepítéskor választható
 > **Branch:** `improve-list26`
 >
 > **A cél** (a Felhasználó, 2026-11-19): a keret a GitHub mellett GitLabon is teljes értékűen működjön; a
@@ -856,6 +856,7 @@ mérve 17,4 perc, 1,59 USD). A végrehajtás első szint-futása után a becslé
   `/asdev-report-bug`, a három futás azonosítójával); egy zöld E10 után ez a kör zárható.
 - 2026-11-20 — a `main` (`ca90e2b`) beolvasztva az ágba: benne a `bugfix-2026-11-20-e2e-haiku-flaky` (a végigfutás lépés-ismétlése külön 1 USD-s kerettel, a `small-change` ellenőrzése a `HEAD` / `origin/main` szerint) — ütközés nélkül (a validálója előre mérte); az állapot-tábla újragenerálva; `lang-parity-check` (+ `--strict`), `docs-tree-check`, `product-text-check --check`, `improvement-status.py --check` zöld. Utána az E10 újra.
 - 2026-11-20 — **E10, 4. futás — zöld** — **a kör záró futása** `tests/results/20261120T144753Z-e2e` (`4dd690f`, tiszta munkafán; `--auto --plan`, `type: e2e`): a futott rétegek T0 (464), T1 (239), T1′ (101), végigfutás (21) — 825 pass, 0 fail, 0 skip; 18,0 perc (a becslés 17,8). **A végigfutás költsége 1,66 USD** (a fő keret 2,00 USD-ből 1,66; az ismétlési kerete 1,00 USD-ből 0,00), a lépések ideje együtt 20,8 perc; **ismételt lépés nem volt**. A drága lépések: `07-validate` 0,48, `05-analyze` 0,40, `validate-quick-flow` 0,21. Az E10 négy futása együtt 3,19 + 1,66 = 4,85 USD. A futás a `PATH` elején a `~/.nvm/versions/node/v26.13.0/bin`-nel indult (a T1 `copilot`-selftestjéhez — az `nvm`-et nem töltő munkamenetben a `copilot` nincs a `PATH`-on). **Végrehajtás kész.**
+- 2026-11-20 — beolvasztás a `main`-be **PR-rel** (a Felhasználó kérése): a `can-merge` zöld volt (a záró futás `20261120T144753Z-e2e`, `4dd690f`); https://github.com/berkiadamalerant/ale-spec/pull/18, merge committal (`5c61ab0`). A `Master merge kész` fejléc, ez a sor és az állapot-tábla egy követő PR-ben (`chore/list26-status`), mert a GitHub merge commitja nem hordozhatja őket. Issue-forrás nincs (nincs `Forrás:` sor). Kiadás most nincs (a Felhasználó döntése; a `v3.2.0` óta kiadatlan: `list25`, `bugfix-e2e-haiku-flaky`, `list26` — az ajánlás `v3.3.0` volt).
 
 ## 8. Végrehajtási utasítás
 

@@ -45,6 +45,6 @@
 
 ## D. Beolvasztás
 
-- [ ] `can-merge` kapu, merge a `main`-be
-- [ ] `chore: improvement-status` a `main`-en
-- [ ] release-döntés
+- [x] `can-merge` kapu, merge a `main`-be (PR #18, `5c61ab0`)
+- [x] `chore: improvement-status` a `main`-en (követő PR, `chore/list26-status`)
+- [x] release-döntés (2026-11-20: most nincs kiadás — a `v3.2.0` óta kiadatlan: `list25`, `bugfix-e2e-haiku-flaky`, `list26`; ajánlás volt: `v3.3.0`)
