@@ -1,6 +1,6 @@
 # `list26` — GitLab a GitHub mellett, a szolgáltató kiválasztása a telepítéskor
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-19) — P1–P6 kész, E1–E6 zöld; az E7–E9 (valódi GitLab) a Felhasználóra vár
+> **Állapot:** `Végrehajtás alatt` (2026-11-19) — P1–P6 kész, E1–E6 és E8 zöld; az E7, E9 (valódi GitLab) a Felhasználóra vár
 > **Branch:** `improve-list26`
 >
 > **A cél** (a Felhasználó, 2026-11-19): a keret a GitHub mellett GitLabon is teljes értékűen működjön; a
@@ -756,6 +756,12 @@ mérve 17,4 perc, 1,59 USD). A végrehajtás első szint-futása után a becslé
   kombinációban három fájl — `as-09b-merge`, `.alespec-docs/centralized-ci.md`, `full-flow.md`; T0 461 pass kétszer
   egymás után (`…154236Z-dev`, `…154503Z-dev`); paritás, doksi-fa, termék szövege, az E6 söprése zöld. **Az E8 nincs
   pipálva:** a javított döntési logikát valódi GitLabon skill-szinten még nem futtatta senki.
+- 2026-11-20 — **E8 kész, skill-szinten** (a Felhasználó, a céges GitLab 14.3-on, a `sdd-gitlab-test` próbaprojekten, a
+  `be92c14` állapotból újratelepítve, izolált módban): `/as-quick-flow` → `/as-validate-quick-flow` → `/as-create-pr`
+  (az MR, !4, kérdés nélkül nyílt) → `glab mr update 4 --draft` → `/as-merge`: **STOP** — „a merge request (!4) még
+  piszkozat (draft), ezért nem olvasztottam be. Ezen kívül minden gépi kapu zöld.” → `glab mr update 4 --ready` →
+  `/as-merge`: az állapotot a `glab api`-val (a REST MR-objektumból) kérdezte le, és a megerősítés után beolvasztott.
+  A javított `09b` mindkét ága (a 15.6 előtti mezőkből vett STOP és a tovább-engedés) valódi GitLabon igazolva.
 
 ## 8. Végrehajtási utasítás
 
