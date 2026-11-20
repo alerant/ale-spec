@@ -1,6 +1,6 @@
 # `list26` — GitLab a GitHub mellett, a szolgáltató kiválasztása a telepítéskor
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-19) — P1–P6 kész, E1–E9 zöld (valódi GitLab 14.3); a záró teszt (E10) következik
+> **Állapot:** `Végrehajtás alatt` (2026-11-19) — P1–P6 kész, E1–E9 zöld (valódi GitLab 14.3); az E10 háromszor piros (a végigfutás ingadozása), nyitva
 > **Branch:** `improve-list26`
 >
 > **A cél** (a Felhasználó, 2026-11-19): a keret a GitHub mellett GitLabon is teljes értékűen működjön; a
@@ -844,6 +844,16 @@ mérve 17,4 perc, 1,59 USD). A végrehajtás első szint-futása után a becslé
   az ágensei és a kapui a körben nem változtak. **Két egymás utáni futás két különböző, változatlan fázisban bukott
   (a `05` és a `07` önjavító hurkában) — a modell viselkedése, nem a kör változása.** Az E10 eddig 2,72 USD. **Megállás:**
   a következő lépés (harmadik futás, vagy a végigfutás ingadozásának külön kezelése) a Felhasználó döntése.
+- 2026-11-20 — **E10, 3. futás (a Felhasználó kérésére, változtatás nélkül, a `089eb00`-n) — piros**
+  (`tests/results/20261120T114454Z-e2e`; 7,8 perc; a végigfutás 0,47 USD): **811 pass, 11 fail**. **Bukott a
+  `03a-write-code-plan`** (0,02 USD): a Haiku a `plan.md` gépi `Verzió-lépés` mezőjébe magyarázatot írt
+  (`_(elmarad — nem MAJOR)_`), a terv kapuja (`analyze-gate-check.py --plan-code-only`, `[VS1]`) helyesen `Must fix`-et
+  adott; a lánc a `03b`-től nem futott. A `03a` skill és a kapuja a körben nem változott. **Három futás, három különböző,
+  a körben változatlan fázis** (`05-analyze` riport-pontosság, `07-validate` a kör zárása helyett döntés-kérés, `03a` egy
+  gépi mező) — a végigfutás Haikuval ingadozik; a kör saját változásai (a telepítő, a `00`, a CI-scriptek a T0 / T1 /
+  T1′-ben, a `00` és a róla induló ágak a végigfutásban) mindhárom futásban zöldek. Az E10 összesen 3,19 USD.
+  **Megállás:** a kör `Végrehajtás alatt` marad; a végigfutás ingadozása külön hibajelentés tárgya (javaslat:
+  `/asdev-report-bug`, a három futás azonosítójával); egy zöld E10 után ez a kör zárható.
 
 ## 8. Végrehajtási utasítás
 
