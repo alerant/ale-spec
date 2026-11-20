@@ -241,16 +241,18 @@ BRANCHES = [
                  commit(r"validat|validál"), CLEAN]),
     # 4. az apró út: egy dokumentáció-szó, egy jóváhagyás, commit és fast-forward a fő ágra (az ág
     # törölve, a munkafa tiszta); a méret-őr változatában a túl nagy változás kódírás előtt megáll:
-    # nincs commit, a változás a munkafában marad, a záró üzenet a quick-flow-t ajánlja.
+    # nincs commit, a változás a munkafában marad, a záró üzenet a quick-flow-t ajánlja. Hogy volt-e
+    # commit, azt a `HEAD` és az `origin/main` mutatja (a lépés előtt a futtató a `main`-t pusholja,
+    # `sync_main`), nem a `00` merge-commitjának szövege — azt a modell választja.
     Step(skill="small-change", after="00-project-setup", workspace="sc", answers="small-change",
          checks=[branch(r"main"), grep("README.md", r"Python 3\.9\+"),
                  cmd("bash", "-c", "git branch --list '*small-change*' | grep -q . && exit 1 || exit 0"),
-                 cmd("bash", "-c", "git log -1 --format=%s | grep -q \"^Merge branch 'feature/project-setup'\" && exit 1 || exit 0"),
+                 cmd("bash", "-c", "test \"$(git rev-parse HEAD)\" != \"$(git rev-parse origin/main)\""),
                  CLEAN]),
     Step(skill="small-change", variant="size", after="00-project-setup", workspace="sc-size",
          answers="small-change-size",
          checks=[branch(r"main"),
-                 cmd("bash", "-c", "git log -1 --format=%s | grep -q \"^Merge branch 'feature/project-setup'\""),
+                 cmd("bash", "-c", "test \"$(git rev-parse HEAD)\" = \"$(git rev-parse origin/main)\""),
                  cmd("bash", "-c", "test -n \"$(git status --porcelain README.md)\""),
                  {"type": "output", "any": [r"/as-quick-flow", r"/as-add-cycles"]}]),
 ]
