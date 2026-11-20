@@ -854,6 +854,7 @@ mérve 17,4 perc, 1,59 USD). A végrehajtás első szint-futása után a becslé
   T1′-ben, a `00` és a róla induló ágak a végigfutásban) mindhárom futásban zöldek. Az E10 összesen 3,19 USD.
   **Megállás:** a kör `Végrehajtás alatt` marad; a végigfutás ingadozása külön hibajelentés tárgya (javaslat:
   `/asdev-report-bug`, a három futás azonosítójával); egy zöld E10 után ez a kör zárható.
+- 2026-11-20 — a `main` (`ca90e2b`) beolvasztva az ágba: benne a `bugfix-2026-11-20-e2e-haiku-flaky` (a végigfutás lépés-ismétlése külön 1 USD-s kerettel, a `small-change` ellenőrzése a `HEAD` / `origin/main` szerint) — ütközés nélkül (a validálója előre mérte); az állapot-tábla újragenerálva; `lang-parity-check` (+ `--strict`), `docs-tree-check`, `product-text-check --check`, `improvement-status.py --check` zöld. Utána az E10 újra.
 
 ## 8. Végrehajtási utasítás
 

@@ -51,6 +51,12 @@
 | [`list25`](improvement-cycles/improve-list25.md) | `list25` — A telepítő angolul beszél | `Master merge kész` (2026-11-19) | `improve-list25` | 2026-10-13 | 2026-11-19 `bf9ea63` | — | a telepítő angolul beszél; beolvasztva a `main`-be |
 | [`list26`](improvement-cycles/improve-list26.md) | `list26` — GitLab a GitHub mellett, a szolgáltató kiválasztása a telepítéskor | `Végrehajtás alatt` (2026-11-19) | `improve-list26` | 2026-11-19 | — | — | P1–P6 kész, E1–E9 zöld (valódi GitLab 14.3); az E10 háromszor piros (a végigfutás ingadozása), nyitva |
 
+## Hibajavítások
+
+| javítás | cím | státusz | branch | kezdet | merge | release | megjegyzés |
+|---|---|---|---|---|---|---|---|
+| [`bugfix-2026-11-20-e2e-haiku-flaky`](improvement-cycles/bugfix-2026-11-20-e2e-haiku-flaky.md) | `bugfix e2e-haiku-flaky` — a végigfutás Haikuval ingadozik | `Master merge kész` (2026-11-20) | `bugfix/e2e-haiku-flaky` | 2026-11-20 | 2026-11-20 `af69db5` | — | a végigfutás lépés-ismétlése külön 1 USD-s kerettel a `main`-en |
+
 ## spec-kit átvétel
 
 | kör | cím | státusz | branch | kezdet | merge | release | megjegyzés |
@@ -68,4 +74,5 @@
 - **merge** — csak `Master merge kész` státusznál: az első fő-ági commit, amely a kör ágának csúcsát (saját ág nélkül a záró commitját) tartalmazza. *(git-kezdet)*: a kör a git-történet kezdete előtt zárult — a tényleges beolvasztás korábbi, a git csak az init commitot ismeri.
 - **release** — az első `v*` címke, amely a merge commitot tartalmazza, a címke dátumával; `—`: beolvasztva, de még kiadatlan (vagy nincs beolvasztva).
 - **megjegyzés** — a fejléc szabad megjegyzése (a régi köröknél a történeti tábláé).
+- **Hibajavítások** — a `bugfix-<dátum>-<slug>.md` listák, dátum szerint; sorszámot nem kapnak, az oszlopok jelentése ugyanaz.
 - **spec-kit átvétel** — a `spec-kit-analysis/improvement-cycles/improve-list-speckit-0N.md` körök; a menetüket a `spec-kit-analysis/prompt.md` vezeti, a közös ág `speckit-adoption`. Itt a `Vázlat` állapot is érvényes (a specifikáció előtt).

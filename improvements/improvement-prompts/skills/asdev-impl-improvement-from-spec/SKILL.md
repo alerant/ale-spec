@@ -96,7 +96,7 @@ a kérdés kontextussal, és hogy a válasz után ugyanez a parancs folytatja.
    Piros futás → **nem** írsz `Végrehajtás kész`-t: javítod (a hozzá tartozó csomag mintájára,
    új commitban), és újrafuttatod; ha a javításhoz döntés kell, megállsz (4. szakasz).
 4. A zöld futás azonosítója (`tests/results/<mappa>`), a futott rétegek — `e2e`-nél a
-   végigfutás költsége és ideje is — a Naplóba; a fejléc `Végrehajtás kész`; a Naplóban a záró sor; a tábla
+   végigfutás költsége, ideje és az ismételt lépések is — a Naplóba; a fejléc `Végrehajtás kész`; a Naplóban a záró sor; a tábla
    újragenerálva, `--check` zöld.
 5. `git commit -m "docs: improve-listNN — Végrehajtás kész"` — ez a commit **csak a kör saját
    fájljait** írja (a lista, a `-tasks.md`, az állapot-tábla): a `can-merge` így a zöld futást

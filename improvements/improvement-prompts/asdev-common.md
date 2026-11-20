@@ -150,8 +150,9 @@ type: auto            # auto = T0 + T1 + T1′ (tokenmentes) | e2e = ugyanez + a
 skip_exemptions: []   # - name: <eset> / reason: <indok>
 ```
 
-A `type: e2e` csak a Felhasználó kérésére: a végigfutás tokenbe kerül (legfeljebb 2 USD, ~20
-perc), ezért a kör alapból a tokenmentes rétegekkel zár.
+A `type: e2e` csak a Felhasználó kérésére: a végigfutás tokenbe kerül (legfeljebb 2 USD, egy
+lépés ismétlésére további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes rétegekkel
+zár.
 ````
 
 **A `-tasks.md`** mindkettőnél:
