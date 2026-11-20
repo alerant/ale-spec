@@ -49,7 +49,7 @@
 | [`list24.3`](improvement-cycles/improve-list24.3.md) | `list24.3` — Dev deploy és dev-teszt a validálásban, a `conventions.md` feltételei szerint; önjáró dev-teszt hurok | `Master merge kész` (2026-10-26) | `improve-list24.3` | 2026-10-22 | 2026-10-26 `8e1f150` | `v3.1.0` (2026-10-26) | beolvasztva a `main`-be; kiadás: `v3.1.0` (a Felhasználó döntése) |
 | [`list24.4`](improvement-cycles/improve-list24.4.md) | `list24.4` — A hiba bejárata a brainstormból és a quick-flow-ból is a `/as-report-bug` | `Master merge kész` (2026-10-29) | `improve-list24.4` | 2026-10-27 | 2026-10-29 `97a68be` | `v3.2.0` (2026-10-29) | a P1–P12 és a P5 beolvasztva a `main`-be; a #14 és a #15 zárul |
 | [`list25`](improvement-cycles/improve-list25.md) | `list25` — A telepítő angolul beszél | `Master merge kész` (2026-11-19) | `improve-list25` | 2026-10-13 | 2026-11-19 `bf9ea63` | — | a telepítő angolul beszél; beolvasztva a `main`-be |
-| [`list26`](improvement-cycles/improve-list26.md) | `list26` — GitLab a GitHub mellett, a szolgáltató kiválasztása a telepítéskor | `Végrehajtás alatt` (2026-11-19) | `improve-list26` | 2026-11-19 | — | — | P1–P6 kész, E1–E6 és E8 zöld; az E7, E9 (valódi GitLab) a Felhasználóra vár |
+| [`list26`](improvement-cycles/improve-list26.md) | `list26` — GitLab a GitHub mellett, a szolgáltató kiválasztása a telepítéskor | `Végrehajtás alatt` (2026-11-19) | `improve-list26` | 2026-11-19 | — | — | P1–P6 kész, E1–E8 zöld; az E9 (valódi GitLab pipeline) a Felhasználóra vár |
 
 ## spec-kit átvétel
 

@@ -1,6 +1,6 @@
 # `list26` — GitLab a GitHub mellett, a szolgáltató kiválasztása a telepítéskor
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-19) — P1–P6 kész, E1–E6 és E8 zöld; az E7, E9 (valódi GitLab) a Felhasználóra vár
+> **Állapot:** `Végrehajtás alatt` (2026-11-19) — P1–P6 kész, E1–E8 zöld; az E9 (valódi GitLab pipeline) a Felhasználóra vár
 > **Branch:** `improve-list26`
 >
 > **A cél** (a Felhasználó, 2026-11-19): a keret a GitHub mellett GitLabon is teljes értékűen működjön; a
@@ -762,6 +762,19 @@ mérve 17,4 perc, 1,59 USD). A végrehajtás első szint-futása után a becslé
   piszkozat (draft), ezért nem olvasztottam be. Ezen kívül minden gépi kapu zöld.” → `glab mr update 4 --ready` →
   `/as-merge`: az állapotot a `glab api`-val (a REST MR-objektumból) kérdezte le, és a megerősítés után beolvasztott.
   A javított `09b` mindkét ága (a 15.6 előtti mezőkből vett STOP és a tovább-engedés) valódi GitLabon igazolva.
+- 2026-11-20 — **E7 kész** (a Felhasználó, ugyanazon a próbaprojekten, központosított újratelepítéssel — a `gitlab`
+  öröklődött —, `/as-project-setup review-and-merge`, egy új quick-flow ciklus `/as-create-pr`-ig, MR !6; a gépen a
+  `gh` is ott van). `bash .ci/ci-run-review-merge.sh --local --dry-run`: a terv sora „… cél-ág: main · szolgáltató:
+  gitlab”, a `CE-PRE`-ben „lokális mód: a helyi `glab` bejelentkezéssel (glab auth status)”, a kihagyás feltétele
+  `skip`, `exit 0`. A valódi `--local` kör: CE4 (a fő ág be van hozva), CE4/b (0.1.0 → 0.2.0), CE5 kihagyva
+  (`skipped.md`, a helyi zöld kör ugyanerre a kódra szól), CE6 bizonyíték-push (`8b5b181`), **CE7: `ci-status.sh —
+  alespec/review-and-test-runner: success → 8b5b181e9c0a (gitlab)`**, `exit 0` („a beolvasztás a PR-en az emberé”). A
+  `glab api …/commits/8b5b181…/statuses`: egy bejegyzés, `name: alespec/review-and-test-runner`, `status: success`,
+  `ref: refs/merge-requests/6/head`, `description: a PR körének validálása zöld`. Az MR-komment zöld körön tervezetten
+  nem megy ki (a komment parancsát az E8 első próbája igazolta). A CE7/b figyelmeztetett („nincs ciklusszám a névben
+  vagy nincs specs/roadmap.md” → kézzel pótolandó): ez a `roadmap-close.py`, szolgáltató-független, a kör nem
+  változtatta; a ciklusszám megvan a névben, tehát a projektben valószínűleg nincs `specs/roadmap.md` (quick-flow
+  projekt) — ha mégis van, külön hibajelentés tárgya.
 
 ## 8. Végrehajtási utasítás
 
