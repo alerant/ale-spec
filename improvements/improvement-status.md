@@ -54,7 +54,7 @@
 
 | javítás | cím | státusz | branch | kezdet | merge | release | megjegyzés |
 |---|---|---|---|---|---|---|---|
-| [`bugfix-2026-11-20-e2e-haiku-flaky`](improvement-cycles/bugfix-2026-11-20-e2e-haiku-flaky.md) | `bugfix e2e-haiku-flaky` — a végigfutás Haikuval ingadozik | `Master merge kész` (2026-11-20) | `bugfix/e2e-haiku-flaky` | 2026-11-20 | — | — | a végigfutás lépés-ismétlése külön 1 USD-s kerettel a `main`-en |
+| [`bugfix-2026-11-20-e2e-haiku-flaky`](improvement-cycles/bugfix-2026-11-20-e2e-haiku-flaky.md) | `bugfix e2e-haiku-flaky` — a végigfutás Haikuval ingadozik | `Master merge kész` (2026-11-20) | `bugfix/e2e-haiku-flaky` | 2026-11-20 | 2026-11-20 `af69db5` | — | a végigfutás lépés-ismétlése külön 1 USD-s kerettel a `main`-en |
 
 ## spec-kit átvétel
 
