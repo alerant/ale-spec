@@ -165,11 +165,21 @@ python3 <platform-scripts-mappa>/ds22-gate-check.py docs-generated/ --marker cyc
    ```bash
    gh pr view feature/cycle-NN-<cycle-name> --json state,reviewDecision,mergeStateStatus
    ```
-   _(GitLab: `glab mr view`; Bitbucket: the access command of `conventions.md`.)_
+   _(GitLab: the block below; Bitbucket: the access command of `conventions.md`.)_
    - **`reviewDecision: APPROVED` + no blocking check** → on to step 4.
    - **`reviewDecision` empty** (the repo has no required approval: no branch protection, or it asks for no review) **and `mergeStateStatus` is `CLEAN`, `HAS_HOOKS` or `UNSTABLE`** → on to step 4: the provider does not demand an approval, and it declared the PR mergeable. (This is the rule of the CI entry point too. You cannot approve your own PR anyway.)
    - **`mergeStateStatus: UNKNOWN`** → the provider is still computing after the push: ask again every few seconds, for at most a minute, and only then evaluate.
    - **anything else** (an open change request, `REVIEW_REQUIRED`, `BLOCKED`, `DIRTY`, `BEHIND`, a pending required check, a draft PR) → **STOP**: every machine gate is green, the PR is waiting for approval. Without this `RD8` would not be relocated but would **disappear**.
+
+   **GitLab** (with a self-managed GitLab, on the host given by `GITLAB_HOST`) — the state of the merge request from the REST API (`glab mr view -F json` does not give `merge_status`, and gives `detailed_merge_status` only from GitLab 15.6 — empty on older ones):
+   ```bash
+   IID=$(glab mr view feature/cycle-NN-<cycle-name> -F json | python3 -c 'import json,sys; print(json.load(sys.stdin)["iid"])')
+   glab api "projects/:id/merge_requests/$IID"   # state, draft, detailed_merge_status, merge_status, has_conflicts, blocking_discussions_resolved, head_pipeline
+   ```
+   - **`state` is not `opened`** → **STOP** (the MR is closed or already merged).
+   - **There is a non-empty `detailed_merge_status`** (GitLab 15.6+): `mergeable` → on to step 4 (the provider has stated that the approval and the required pipeline are met); `checking`, `unchecked`, `preparing` or `approvals_syncing` → the provider is still computing: ask again every few seconds, for at most a minute; **anything else** (`not_approved`, `requested_changes`, `ci_must_pass`, `ci_still_running`, `conflict`, `need_rebase`, `draft_status`, `discussions_not_resolved`, `blocked_status` …) → **STOP**.
+   - **There is no `detailed_merge_status`** (an older GitLab): on to step 4 only if **all** hold — `draft: false`, `has_conflicts: false`, `merge_status: can_be_merged`, `blocking_discussions_resolved: true`, and the `head_pipeline` is either absent or in state `success` / `skipped`. If `merge_status` is `unchecked` / `checking`, or the pipeline is `created` / `pending` / `running` → ask again every few seconds, for at most a minute. **Anything else** (draft, a conflict, `cannot_be_merged`, an open required discussion, a failed pipeline) → **STOP**. The required approval is then enforced by the provider itself at the merge (step 4).
+   - The STOP text in both cases: every machine gate is green, the merge request waits for approval (or a fix), with the field that caused it — silence does not let it through.
 
 ---
 
@@ -181,7 +191,15 @@ According to the **<field:f_provider>** and **<field:f_merge_type>** fields of `
 gh pr merge feature/cycle-NN-<cycle-name> <--squash | --merge | --rebase> --delete-branch=false
 ```
 
-_(GitLab: `glab mr merge`; Bitbucket: the access command of `conventions.md`. The merge type comes from the <field:f_merge_type> field there too.)_
+**On GitLab** the switch comes from the same field: `squash` → `--squash`, `merge commit` → no switch, `rebase` → `--rebase`; you do not ask for the source branch to be deleted (the branch policy decides — the pair of `--delete-branch=false` above); without `--auto-merge=false` `glab` would only set auto-merge instead of merging while a pipeline runs:
+
+```bash
+glab mr merge feature/cycle-NN-<cycle-name> --yes --auto-merge=false [--squash | --rebase]
+```
+
+If `glab mr merge` gives an error (for example a missing required approval or a failed required pipeline — on an older GitLab the fields of step 3 do not show these), **STOP** with the error message: the merge request waits for approval (or a fix).
+
+_(Bitbucket: the access command of `conventions.md`. The merge type comes from the <field:f_merge_type> field there too.)_
 
 > **Deleting the cycle branch is not the job of this step** — the branch policy of the provider decides about it. After the merge the cycle closes; what comes after it (dev deploy, dev test, release) belongs to the CI/CD of the project, outside the framework.
 >

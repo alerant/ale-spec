@@ -151,9 +151,9 @@ The **single entry point** of the PR round. Its contract in one sentence: *start
 | `AS_HEAD_SHA` | the source commit at the trigger — if the branch has moved on since, the run says so and evaluates the newer state | no | — | `github.event.pull_request.head.sha` · `System.PullRequest.SourceCommitId` · — |
 | `AS_PR_ID` | the number of the PR — the PR comment, the PR analysis of Sonar | **on Azure**, and for `Sonar mode in CI: remote` | on GitHub found by the pair of branches (`gh pr list`) | `github.event.pull_request.number` · `System.PullRequest.PullRequestId` · `gh pr list` |
 | `AS_PR_FROM_FORK` | `true` / `false` — a PR from a fork: the validation runs without fixing, no push or comment | no | from the runner | the GitHub event file · `SYSTEM_PULLREQUEST_ISFORK` · `false` |
-| `AS_PROVIDER` | `github` / `azure` | no | from the runner: `TF_BUILD` → azure, `GITHUB_ACTIONS` → github, else `gh` + token → github | the runner · the runner · `github` if `gh` is installed |
+| `AS_PROVIDER` | `github` / `gitlab` / `azure` | no | the `CI_PROVIDER` wired in at installation (`--git-provider`), then from the runner: `TF_BUILD` → azure, `GITHUB_ACTIONS` → github, `GITLAB_CI` → gitlab, else `gh` + token → github | the runner · the runner · the wired `CI_PROVIDER`, failing that `github` if `gh` is installed |
 | *secrets* | | | | |
-| `GH_TOKEN` / `GITHUB_TOKEN`, `SYSTEM_ACCESSTOKEN`, the agent key (`ANTHROPIC_API_KEY` / `CLAUDE_CODE_OAUTH_TOKEN`, `CURSOR_API_KEY`, `GEMINI_API_KEY`), the variable named by `Notification secret (env var)`, `SONAR_TOKEN` | the provider, the agent, the notification, Sonar | by the provider and the agent | — | see the table of [Secrets](#secrets) and its *Local mode* table |
+| `GH_TOKEN` / `GITHUB_TOKEN`, `GITLAB_TOKEN`, `SYSTEM_ACCESSTOKEN`, the agent key (`ANTHROPIC_API_KEY` / `CLAUDE_CODE_OAUTH_TOKEN`, `CURSOR_API_KEY`, `GEMINI_API_KEY`), the variable named by `Notification secret (env var)`, `SONAR_TOKEN` | the provider, the agent, the notification, Sonar | by the provider and the agent | — | see the table of [Secrets](#secrets) and its *Local mode* table |
 | *Sonar* | | | | |
 | `SONAR_HOST_URL`, `SONAR_PROJECT_KEY`, `SONAR_ORGANIZATION` | the server of `Sonar mode in CI: remote` — read **only from the environment** in the CI | with `remote` (the organization if the server asks for it) | — | CI variables (`vars.*`) · pipeline variables · on the developer's machine the cycle field decides, from `.alespec-env/` |
 | `AS_SONAR_SCAN_CMD` | gone: a value that is still set gets a warning and does not run — the scanner command is a row of the static checks list | — | — | — |
@@ -166,6 +166,8 @@ The **single entry point** of the PR round. Its contract in one sentence: *start
 | `AS_PYTHON` | the Python interpreter | no | `python3` | — |
 | `AS_VALIDATE_TIMEOUT` | the time limit of the whole validation, in seconds — keep the job timeout larger | no | `10800` (3 hours) | the `env:` block of the job |
 | `AS_CI_GIT_NAME` · `AS_CI_GIT_EMAIL` | the author of the CI's commits (merge, evidence, roadmap — all with `[skip ci]`) | no | `alespec CI` · `alespec-ci@users.noreply.github.com` | — |
+
+**On a GitLab runner** (merge request pipeline) `AS_HEAD_REF`, `AS_BASE_REF` and `AS_PR_ID`, when empty, come from `CI_MERGE_REQUEST_SOURCE_BRANCH_NAME`, `CI_MERGE_REQUEST_TARGET_BRANCH_NAME` and `CI_MERGE_REQUEST_IID`; an MR from a fork is signalled by `CI_MERGE_REQUEST_SOURCE_PROJECT_ID` differing from `CI_MERGE_REQUEST_PROJECT_ID`, the run link is `CI_PIPELINE_URL`. Without `AS_PR_ID` the MR id comes from `glab mr list` (the source and the target branch, every state, the open one first). The target branch of `--local` comes from the MR on GitLab (`glab mr view <branch> -F json` → `target_branch`), from the PR on GitHub (`gh pr view`) — by the provider, not by which CLI is on the machine.
 
 Two variables are set by the entry point itself, not by hand: `AS_SONAR_SCOPE` (`ci` in the CI, `cycle` under `--local` — the Sonar scripts know from it which field applies) and `AS_ENV_FROM_FILES` (which variable names came from the project's files). The secret store and the `--local` logins are not copied here: their tables are under [Secrets](#secrets). Where this reference and the header block of the script differ, the code decides.
 
@@ -284,7 +286,7 @@ flowchart TD
     subgraph PRE ["<b>CE-PRE</b> · ce_pre — every check runs, a failed one is marked ✗"]
         P1["① the format marker and the bound fields of conventions.md<br/><i>main-ahead-check.py --format-only</i>"]:::gate
         P2["② an undecided field (Review and merge, notification)<br/>③ PR submission: yes"]:::gate
-        P3["④ the provider and its token<br/><i>GH_TOKEN · on Azure SYSTEM_ACCESSTOKEN + AS_PR_ID ·<br/>under --local gh auth token</i>"]:::gate
+        P3["④ the provider and its token<br/><i>GH_TOKEN · on GitLab GITLAB_TOKEN · on Azure SYSTEM_ACCESSTOKEN + AS_PR_ID ·<br/>under --local gh auth token / glab auth status</i>"]:::gate
         P4["⑤ the key of the agent<br/><i>ANTHROPIC_API_KEY · CURSOR_API_KEY · GEMINI_API_KEY or the token file ·<br/>under --local claude auth status / agy models</i>"]:::gate
         P5["⑥ the static checks list<br/>⑦ Sonar by the effective mode<br/><i>sonar_common.py effective-mode · ensure-local · check · reachable</i>"]:::gate
         P6["⑧ the trial deploy hook <i>(run-tests.py --deploy-state)</i><br/>⑨ the notification probe <i>(notify.py --dry-run)</i><br/>⑩ the push probe <i>(git push --dry-run; not on a fork)</i>"]:::gate
@@ -452,7 +454,7 @@ flowchart TD
         G1{"an open or new question<br/>in *-questions.md?"}:::gate
         G2{"which skill?"}:::gate
         GV["<b>as-validate</b><br/><i>pr-round.py verdict (1 → exit 1, else → exit 2) ·<br/>validate-gate-check.py --folder --require-review</i>"]:::gate
-        GP["<b>as-create-pr</b><br/><i>gh pr view · glab mr view</i>"]:::gate
+        GP["<b>as-create-pr</b><br/><i>by the provider: gh pr view / glab mr view</i>"]:::gate
         G0 -- "yes" --> G1
         G1 -- "no" --> G2
         G2 --> GV
@@ -490,7 +492,7 @@ flowchart TD
     GP -- "the PR exists / not" --> E0
 ```
 
-The diagram draws the gate of `as-create-pr` with one arrow: green → `exit 0`, a failed gate → `exit 1`, a missing `gh` / `glab` → `exit 2`. The script checks the skill name **before** the cycle resolution and the agent: the CI runs no merging skill, and an unknown name does not start a paid agent. For the agents other than `antigravity` the agent-evaluation step is skipped (the arrow goes straight to the gates).
+The diagram draws the gate of `as-create-pr` with one arrow: green → `exit 0`, a failed gate → `exit 1`, a missing `gh` / `glab` → `exit 2`. The script checks the skill name **before** the cycle resolution and the agent: the CI runs no merging skill, and an unknown name does not start a paid agent. For the agents other than `antigravity` the agent-evaluation step is skipped (the arrow goes straight to the gates). Whether the PR exists is decided with the CLI of the provider — recognized the same way as by the other two entry points (`AS_PROVIDER` → the wired `CI_PROVIDER` → the runner): `glab mr view` on GitLab, `gh pr view` on GitHub; if the provider cannot be told, first `gh`, then `glab`.
 
 ### How `ci-status.sh` works inside
 
@@ -525,14 +527,15 @@ The diagram draws the gate of `as-create-pr` with one arrow: green → `exit 0`,
 
 | variable | what it is for | required | default | where it comes from (GitHub · Azure · `--local`) |
 |---|---|---|---|---|
-| `AS_PROVIDER` | `github` / `azure` | no | `TF_BUILD` → azure, `GITHUB_ACTIONS` → github, else `gh` + token → github | the runner · the runner · `gh` |
+| `AS_PROVIDER` | `github` / `gitlab` / `azure` | no | the wired `CI_PROVIDER`, `TF_BUILD` → azure, `GITHUB_ACTIONS` → github, `GITLAB_CI` → gitlab, else `gh` + token → github | the runner · the runner · the wired `CI_PROVIDER` or `gh` |
 | `AS_HEAD_REF` | the source branch — its remote tip is the default commit | no | without it the local `HEAD` | the job · the job · set by `ci-run-review-merge.sh` |
 | `AS_PR_ID` | the PR — the Azure PR Status API addresses it | **on Azure** | — | — · `System.PullRequest.PullRequestId` · — |
 | `GH_TOKEN` / `GITHUB_TOKEN` | the Commit Status API (`statuses: write`) | on GitHub | — | `secrets.GITHUB_TOKEN` · — · `gh auth token` |
+| `GITLAB_TOKEN` | the GitLab Commit Status API (through `glab api`; a project token: `api`, `write_repository`) | on GitLab | — | — · — · the local `glab` login (`glab auth status`) |
 | `SYSTEM_ACCESSTOKEN` | the Azure PR Status API | on Azure | — | — · `$(System.AccessToken)` · — |
 | `AS_PROJECT_ROOT` · `AS_SCRIPTS_DIR` · `AS_PYTHON` | the shared overrides (the texts in the project language come from the scripts folder) | no | as in the table of `ci-run-review-merge.sh` | — |
 
-It also reads the runner's own variables: `GITHUB_ACTIONS`, `TF_BUILD` (the provider), the variables of the run link, and on Azure `SYSTEM_COLLECTIONURI`, `SYSTEM_TEAMPROJECTID`, `BUILD_REPOSITORY_ID`. ⚠ **The Azure branch has not run against a real Azure DevOps organisation yet**: the call of the PR Status API is in place and keeps the contract, but it is 🚧 under development.
+On GitLab the check goes through `glab api` (`projects/:id/statuses/<sha>`, `:id` from the repository of the working directory): `failure` is `failed` there, and the query reads `failed` and `canceled` as `failure`, `running` as `pending`. It also reads the runner's own variables: `GITHUB_ACTIONS`, `TF_BUILD`, `GITLAB_CI` (the provider), the variables of the run link, and on Azure `SYSTEM_COLLECTIONURI`, `SYSTEM_TEAMPROJECTID`, `BUILD_REPOSITORY_ID`. ⚠ **The Azure branch has not run against a real Azure DevOps organisation yet**: the call of the PR Status API is in place and keeps the contract, but it is 🚧 under development.
 
 #### Step by step
 
@@ -546,14 +549,14 @@ flowchart TD
 
     ARGS["<b>main</b> · the arguments<br/><i>success · failure · pending · --query · --sha ·<br/>--url · --description · --only-if-missing</i>"]:::step
     MODE{"a state or --query given?"}:::gate
-    PROV["<b>detect_provider</b><br/><i>AS_PROVIDER → TF_BUILD → GITHUB_ACTIONS → gh + token</i>"]:::step
-    READY{"<b>gh_ready / az_ready</b><br/><i>GitHub: gh + GH_TOKEN ·<br/>Azure: SYSTEM_ACCESSTOKEN + AS_PR_ID + the variables of the run</i>"}:::gate
+    PROV["<b>detect_provider</b><br/><i>AS_PROVIDER → CI_PROVIDER → TF_BUILD → GITHUB_ACTIONS → GITLAB_CI → gh + token</i>"]:::step
+    READY{"<b>gh_ready / gl_ready / az_ready</b><br/><i>GitHub: gh + GH_TOKEN · GitLab: glab + GITLAB_TOKEN or glab auth status ·<br/>Azure: SYSTEM_ACCESSTOKEN + AS_PR_ID + the variables of the run</i>"}:::gate
     SHA["<b>resolve_sha</b><br/><i>--sha → the remote tip of AS_HEAD_REF → HEAD</i>"]:::step
     Q{"--query?"}:::gate
-    QRY["<b>gh_query / az_query</b><br/><i>prints: success · failure · pending · none</i>"]:::step
+    QRY["<b>gh_query / gl_query / az_query</b><br/><i>prints: success · failure · pending · none</i>"]:::step
     OIM{"--only-if-missing, and success<br/>or failure already out?"}:::gate
     DEF["<b>default_run_url</b> · the default description<br/><i>by the state, in the project language</i>"]:::step
-    POST["<b>gh_post / az_post</b><br/><i>context: alespec/review-and-test-runner</i>"]:::step
+    POST["<b>gh_post / gl_post / az_post</b><br/><i>context: alespec/review-and-test-runner</i>"]:::step
     E0(["<b>exit 0</b>"]):::out
     E1(["<b>exit 1</b><br/>an API error"]):::out
     E2(["<b>exit 2</b>"]):::out
@@ -629,6 +632,7 @@ Four things, and the framework can do none of them for you — plus a recommenda
 | | typically today | what is needed |
 |---|---|---|
 | **GitHub** | the workflow job itself is the check, on the triggering commit | branch protection on the **`alespec/review-and-test-runner` context name** (Commit Status API) |
+| **GitLab** | the pipeline running through (*Pipelines must succeed*) | the commit status of the round (`alespec/review-and-test-runner`, through `glab api`) belongs to the pipeline of the commit — *Pipelines must succeed* requires it too |
 | **Azure DevOps** | a *Build validation* policy | a **Status policy** (the status of an external service), with the `alespec` genre |
 
 This is exactly the mechanism these were invented for: **the external system states the verdict, not the fact that the build ran.** The status name can be identical on both platforms, and that is what goes into the policy.
@@ -650,6 +654,13 @@ The service principal / managed identity route was **deliberately rejected**: Az
 
 **4. "Branches up to date".** The round fetches on every run, so the merge is with the fresh main. On top of that the provider's *Require branches to be up to date* policy is **recommended**, because it also makes the lag visible on the PR page.
 
+**GitLab.** Four settings; the README of the sample lists them step by step ([`examples/CI-integration/gitlab/`](../../examples/CI-integration/gitlab/README.md)):
+
+- **a project access token** (*Settings → Access tokens*): at least the Developer role, the `api` and `write_repository` scopes, as the masked CI variable `GITLAB_TOKEN` — the check, the MR comment and the push all go with it; the job's own built-in token is not enough for these;
+- **a merge request pipeline**: the job runs on merge request events only, with full history (`GIT_DEPTH: 0`), the push target set with `GITLAB_TOKEN`;
+- **the merge condition**: *Pipelines must succeed*, and where the edition has it, a required approval with *Remove all approvals when commits are added to the source branch*; the main branch protected;
+- **a self-managed GitLab**: `GITLAB_HOST` is the address of the instance; with an own certificate the CA has to be trusted in the runner image (or the `ca_cert` setting of `glab`). On the developer's machine the `--local` round runs with the `glab auth login --hostname <host>` login: the token does not get into a variable, every call goes through `glab`.
+
 **Recommendation: two approvals, one from a Tester and one from a Developer.** The framework does **not enforce** this — mergeability is stated by the provider's policy — but it is worth writing two required approvals into the branch policy: one given by the **Tester** (through the eyes of tests and coverage), the other by a **Developer** (through the eyes of the code). The author of the PR, the host of the cycle, cannot approve their own PR on GitHub anyway; the framework only notifies them. Also switch on *Dismiss stale pull request approvals* — it is off by default — otherwise an approval given before the CI's fix commit stays valid after the fix. If you name the approving group with `CODEOWNERS`, note that it assigns owners to **files** only: it cannot express a required pair by the roles "Tester" and "Developer" — that has to come from the provider's team-level policy.
 
 ---
@@ -664,7 +675,7 @@ The service principal / managed identity route was **deliberately rejected**: Az
 
 | secret | what it is for | who reads it | the name |
 |---|---|---|---|
-| provider token | git push · writing the status · PR comment | the CI entry point | **fixed**: GitHub `GH_TOKEN` · Azure `SYSTEM_ACCESSTOKEN` |
+| provider token | git push · writing the status · PR comment | the CI entry point | **fixed**: GitHub `GH_TOKEN` · GitLab `GITLAB_TOKEN` · Azure `SYSTEM_ACCESSTOKEN` |
 | agent API key | the validation (review, fixing) | the agent CLI itself | **fixed**: `ANTHROPIC_API_KEY` · `CURSOR_API_KEY` · `GEMINI_API_KEY` (the `antigravity` branch, see below) · … |
 | Sonar | the static layer | `static-checks.py`, `sonar-gate.py` | **fixed**: `SONAR_TOKEN` — a secret only in `remote` mode. On the developer's machine (`Sonar mode in cycle: remote`) the address (`SONAR_HOST`, `SONAR_PORT`, `SONAR_SCHEME`) and `SONAR_PROJECT_KEY` are **not secrets**, they stand in the tracked `.alespec-env/sonar.env` (the `SONAR_HOST_URL` env var overrides them); in the central CI (`Sonar mode in CI: remote`) all four come **only from the environment of the job** — `SONAR_HOST_URL`, `SONAR_PROJECT_KEY`, `SONAR_ORGANIZATION` as CI variables, `SONAR_TOKEN` as a CI secret (see [Sonar in the central CI](#sonar-in-the-central-ci) below); in `local` mode no token is needed |
 | notification (Slack / Teams webhook) | the failure branch and the close after a fix | `notify.py` | **configurable**: the `Notification secret (env var)` field gives its NAME |
@@ -679,7 +690,8 @@ The service principal / managed identity route was **deliberately rejected**: Az
 
 | what an env var supplies on a CI | under `--local` |
 |---|---|
-| `GH_TOKEN` | if it is not set, `gh auth token` supplies it (the local `gh` login); `AS_PROVIDER` defaults to `github` |
+| `GH_TOKEN` | if it is not set, `gh auth token` supplies it (the local `gh` login); `AS_PROVIDER` defaults to the wired `CI_PROVIDER`, failing that to `github` |
+| `GITLAB_TOKEN` | if it is not set, the local `glab` login (`glab auth status`) — the token does not get into a variable, every GitLab call goes through `glab`. A logged-out `glab` → `exit 2` (`glab auth login`) |
 | `ANTHROPIC_API_KEY` / `CLAUDE_CODE_OAUTH_TOKEN` (the `claude-code` agent) | not needed: `claude auth status` confirms the local login, and `claude -p` runs with it. A logged-out `claude` → `exit 2` (`claude auth login`) |
 | `GEMINI_API_KEY` (the `antigravity` agent) | not needed if the token file is in place, or if `agy` is logged in on the machine (to the keyring too): `--local` accepts a successful `agy models` |
 | `AS_HEAD_REF` · `AS_BASE_REF` · `AS_HEAD_SHA` | not needed: the current branch, the base branch of origin (`main`), the head of the branch |
@@ -697,7 +709,7 @@ The service principal / managed identity route was **deliberately rejected**: Az
 **The security of the agent running in the CI.** The agent reads the content of the PR and runs shell commands in an environment full of secrets — this is the largest risk of the round.
 
 - **The fix loop starts only on a PR from the same repository.** On a PR opened from a fork the validation runs without fixing (see the *PR opened from a fork* paragraph under [How `ci-run-review-merge.sh` works inside](#how-ci-run-review-mergesh-works-inside) above): no push and no comment.
-- **The token runs with the narrowest rights.** On GitHub the example pipeline asks for `contents: write` (pushing the evidence and the fix), `statuses: write` (the check) and `pull-requests: write` (the comment), nothing else. On Azure: `Contribute` and `Contribute to pull requests` (see [What has to be set up at the provider](#what-has-to-be-set-up-at-the-provider)).
+- **The token runs with the narrowest rights.** On GitHub the example pipeline asks for `contents: write` (pushing the evidence and the fix), `statuses: write` (the check) and `pull-requests: write` (the comment), nothing else. On Azure: `Contribute` and `Contribute to pull requests` (see [What has to be set up at the provider](#what-has-to-be-set-up-at-the-provider)). On GitLab a project token with the `api` and `write_repository` scopes and the Developer role.
 - **Recommendation: a closed, disposable runner environment.** A container or single-use runner whose network is open only to the necessary endpoints (the provider, the agent's API, Sonar, the notification) and which has no access to anything outside the workspace. That way the damage of a misfired agent run stays on the runner.
 - **The remaining risk, stated plainly:** the agent sees the secrets of the job, and the text of the PR (a comment, the content of a file) can smuggle instructions to it. The write-scope gate and the contract guard protect the content of the **repository**, not the secrets. This is why we recommend the loop for repositories with trusted contributors.
 
@@ -723,7 +735,7 @@ The service principal / managed identity route was **deliberately rejected**: Az
 
 ## The pipeline templates
 
-> **The templates are files in the framework repository**, in the [`examples/CI-integration/`](../../examples/CI-integration/README.md) folder: [`github-pr-round.example.yml`](../../examples/CI-integration/github/github-pr-round.example.yml) (the PR round with the `claude-code` agent), [`github-pr-round-antigravity.example.yml`](../../examples/CI-integration/github/github-pr-round-antigravity.example.yml) (the same with the `antigravity` agent — the full round has run with it) and [`github-test-management.example.yml`](../../examples/CI-integration/github/github-test-management.example.yml) (a test-management upload outside the cycle); the [README](../../examples/CI-integration/github/README.md) of the folder lists the secrets and variables to set. The Azure Pipelines variant is 🚧 **under development** (because the PR handling — the check and the comment — has not run against a real Azure organization yet) — only among the [Run examples](#run-examples) below. The installer writes **no** pipeline file into the project: the pipeline file is **owned by the project** — copy the sample into `.github/workflows/` by hand and edit it as your own.
+> **The templates are files in the framework repository**, in the [`examples/CI-integration/`](../../examples/CI-integration/README.md) folder: [`github-pr-round.example.yml`](../../examples/CI-integration/github/github-pr-round.example.yml) (the PR round with the `claude-code` agent), [`github-pr-round-antigravity.example.yml`](../../examples/CI-integration/github/github-pr-round-antigravity.example.yml) (the same with the `antigravity` agent — the full round has run with it) and [`github-test-management.example.yml`](../../examples/CI-integration/github/github-test-management.example.yml) (a test-management upload outside the cycle); the [README](../../examples/CI-integration/github/README.md) of the folder lists the secrets and variables to set. The Azure Pipelines variant is 🚧 **under development** (because the PR handling — the check and the comment — has not run against a real Azure organization yet) — only among the [Run examples](#run-examples) below. The installer writes **no** pipeline file into the project: the pipeline file is **owned by the project** — copy the sample into `.github/workflows/` by hand and edit it as your own. The GitLab sample: [`gitlab-pr-round.example.yml`](../../examples/CI-integration/gitlab/gitlab-pr-round.example.yml) (a merge request pipeline with the `claude-code` agent; the [README](../../examples/CI-integration/gitlab/README.md) of the folder lists the variables and the merge settings).
 
 The pipeline itself is **short**, because all the orchestration lives in the `.ci/` entry point. It shrinks to four steps:
 
@@ -738,7 +750,7 @@ Plus a fifth one that **always runs**: an `always()` branch that writes the red 
 
 **`--force` does not overwrite everything.** The pipeline's reinstall overwrites the framework files modified locally, but it stops in two cases, with a clear message: if the target project has an **old installation without a file list** (no `"schema": 2` in the registry, or no registry at all, but at least five framework files in the framework folders), and if **the project's own file** stands in one of the framework's places (e.g. an own `.claude/agents/<name>.md`). Both are a one-off local task: deleting the framework folders of the old installation and a local reinstall committed, or renaming the own file — the details are in the troubleshooting of [Updating](upgrade.md). **The Copilot session model** is overwritten at the `--force` reinstall of the pipeline unless the project kept it deliberately; a value kept before (`--on-copilot-settings keep` or an interactive "keep") is not overwritten by `--force` either, the output warns — it can be overwritten with `--on-copilot-settings overwrite`.
 
-**The pipeline carries the installer's flags** (`--platform`, `--prompt-lang`, `--project-lang`, `--sdd-mode`, `--ci-agent`), separately at each of the four providers. By the ownership boundary this is fine, and it is **not logic duplication but configuration**; cloning, moreover, is declarative by nature, every CI expresses it natively, and `fetch-depth`/`ref`/`persist-credentials` can **only** be set there.
+**The pipeline carries the installer's flags** (`--platform`, `--prompt-lang`, `--project-lang`, `--sdd-mode`, `--ci-agent`, `--git-provider`), separately at each of the four providers. By the ownership boundary this is fine, and it is **not logic duplication but configuration**; cloning, moreover, is declarative by nature, every CI expresses it natively, and `fetch-depth`/`ref`/`persist-credentials` can **only** be set there.
 
 **Which framework version runs in CI.** A clone without a branch (`git clone --depth 1 <the-url-of-the-alespec-repo>`) takes the remote `HEAD`, i.e. the main branch of the framework (`main`). There is no version-pinning field in `conventions.md`. The consequence, stated plainly: the CI may run the cycle end with a **newer framework version** than the one the developer used for phases `00`–`08`. The protection is the framework's **backward compatibility**; whoever wants a pinned version names it in the clone: `git clone --depth 1 --branch <tag> <the-url-of-the-alespec-repo> …` (the example pipeline shows it in a comment). The version actually installed shows in the installed `alespec-install.json` and in the `ale-spec.version` file of the cycle folder.
 
@@ -851,6 +863,16 @@ bash .ci/ci-run-review-merge.sh
 export AS_PROVIDER=azure
 export AS_PR_ID=<the id of the PR>             # mandatory on Azure (CE-ID)
 export SYSTEM_ACCESSTOKEN=<the build token>
+bash .ci/ci-run-review-merge.sh
+```
+
+**7a. The GitLab variant** — in a merge request pipeline `AS_HEAD_REF`, `AS_BASE_REF` and `AS_PR_ID` come from the runner's variables; a `.ci/` installed with `--git-provider gitlab` knows the provider itself:
+
+```bash
+export AS_PROVIDER=gitlab                       # optional: the wired CI_PROVIDER or GITLAB_CI tells it too
+export GITLAB_TOKEN=<project token>             # api + write_repository: push · check · MR comment
+export GITLAB_HOST=<https://gitlab.example>     # with a self-managed GitLab
+export ANTHROPIC_API_KEY=<the agent key>        # the CE5 validation
 bash .ci/ci-run-review-merge.sh
 ```
 
@@ -1081,6 +1103,8 @@ Wherever the round stops — a merge conflict when bringing in, an exhausted or 
 
 **Azure DevOps is `under development`.** What **will be** ready: the pipeline template, the status writing and the plan for the mergeability question, the recipe for the machine identity. What is **not**: opening the PR in `09a` and merging in `09b` — that is, on the Azure branch the chain **stalls at `09a`**. This is why we do not simply write "CI/CD ready: GitHub and Azure DevOps": the reader would take it to mean that their Azure project runs through, and it would stop at the worst possible place — after they had already completed phases `00`–`08`.
 
+**The GitLab branch — measured facts and open points** (2026-11-19, `glab` 1.131.0). The switches are measured from the help of `glab`: `mr create` would ask for a confirmation without `--source-branch` and `--yes`; `mr merge` sets auto-merge by default while a pipeline runs (so the isolated route merges with `--auto-merge=false`); `glab auth login` stores into the keyring of the operating system by default, from where the token cannot be read out reliably — so the `--local` round does not ask for the token, the success of `glab auth status` is enough. Measured against a real, self-managed GitLab 14.3: opening the MR (`--source-branch … --yes`), the merge (`--yes --auto-merge=false`), finding the MR (`glab mr list … --all -F json`, with `source_project_id` and `target_project_id`), the MR comment from standard input and the commit status (`glab api`, `failed`) work, and the check of the round attaches to the pipeline of the MR (the state of `head_pipeline` became `failed` with the red check). **`detailed_merge_status` only exists from GitLab 15.6**: the REST API of 14.3 does not give it, `glab mr view -F json` gives it empty and does not bring `merge_status` either — so mergeability comes from the REST API (`glab api projects/:id/merge_requests/<iid>`), on an older GitLab by `merge_status`, `has_conflicts`, the draft mark, the discussions and the state of the pipeline. In a real merge request pipeline (with an own shell runner) the round ran through: the variables of the merge request pipeline give the source and the target branch and the MR number; the evidence commit with `[skip ci]` only gets a `skipped` pipeline, and the commit status of the round creates an external pipeline on the same commit — it becomes the `head_pipeline` of the MR, so *Pipelines must succeed* sees the verdict of the round (`success` on a green round). The pipeline has to install the dependencies of the project: without them the CI validation stops with an environment error, asking for a human decision.
+
 **The agent's exit code is NOT a verdict.** Measured on 2026-09-22: `cursor-agent` **exits with `0` even after an authentication failure** ("Authentication required…"). This is why the verdict of the phase comes from the **deterministic gates**, not from the agent. It is what makes the five CI branches acceptable: an obsolete switch then causes a **loud** failure rather than a quietly wrong result.
 
 **GitHub keeps at most one run pending per concurrency group.** If a third one arrives, it **drops** the one that was pending — so with three simultaneous PRs the middle round may be skipped. It is not dangerous (without the required check the PR stays blocked, and the pending expectation is visible on the PR page), but it **needs a re-run**. On Azure DevOps the pipeline queue is natively FIFO.
@@ -1106,6 +1130,11 @@ Wherever the round stops — a merge conflict when bringing in, an exhausted or 
 | `mkdir …/.gemini/config: permission denied` (`agy`, `exit 1`) | the runner's `~/.gemini` is not writable | the home of the runner user; the `~/.gemini` line of the selftest |
 | "agy … is too old" | an `agy` below 1.2.11 — it does not load the `agent.md` form of the subagents | update: `agy update` or the official installer |
 | `AGY_ERROR` `429` / `RESOURCE_EXHAUSTED` | a free key: the Pro does not run, the daily quota is too little | a paid key |
+| `CE-PRE`: "GITLAB_TOKEN is missing" | the masked variable is not set, or it is protected while the MR branch is not | *Settings → CI/CD → Variables*: `GITLAB_TOKEN`, its protection matched to the branches |
+| on GitLab the check or the MR comment does not go out (`403`) | the scope or the role of the project token is too small | a project token with the `api` + `write_repository` scopes, at least the Developer role |
+| on GitLab "the checkout is SHALLOW" | the job gets a shallow checkout by default | `variables: GIT_DEPTH: "0"` |
+| on GitLab the push probe fails | `origin` came with the job's built-in token, which cannot push | the `before_script` of the sample: `origin` from the job's own clone address, with `GITLAB_TOKEN` |
+| on GitLab "unable to expand placeholder in path: none of the git remotes … correspond to the GITLAB_HOST" | the host of `origin` has another form than `GITLAB_HOST` (for example an added `:443`) — `glab` does not find the project | `origin` from the job's own clone address, only the credentials replaced (the `before_script` of the sample) |
 | the scripts folder is not found | the framework is not installed into this checkout, or the layout is unusual | did step 3 of the pipeline run; override: `AS_SCRIPTS_DIR` |
 | `00` stops: `centralized` but no `.ci/` | the project's `conventions.md` says centralized while the installation was isolated | re-run the installer with the centralized flags |
 | Sonar is "green", but suspiciously so | a first analysis without a reference point — the gate of "new code" is empty (in `local` mode the base scan closes this) | in `remote` mode the "new code" setting of the server; in `local` mode whether the output of `static-checks.py` has the base-scan line (`alap-scan`) and `sonar.scm.disabled=true` |

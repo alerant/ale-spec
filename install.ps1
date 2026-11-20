@@ -63,6 +63,11 @@ param(
     [ValidateSet("rules", "skip")]
     [string]$CiAgentPermissions = "",
 
+    # A git-szolgáltató (a PR / MR, a pipa és a PR-komment helye). Az `azure` is a halmazban
+    # áll, hogy a saját üzenetével (és `exit 2`-vel) álljon meg, ne a paraméter-kötés hibájával.
+    [ValidateSet("github", "gitlab", "bitbucket-cloud", "bitbucket-server", "local", "azure")]
+    [string]$GitProvider = "",
+
     # A záró üzenetek dokumentáció-linkjének alapja (üresen: az install-helper.py
     # alapértéke, vagy az ALESPEC_DOCS_BASE_URL környezeti változó).
     [string]$DocsBaseUrl = "",
@@ -164,6 +169,16 @@ $CI_AGENT_CHOICE = ""
 $CI_AGENT_COMMAND_CHOICE = ""
 $CI_AGENT_PERMISSIONS_CHOICE = ""
 $HELPER_CI_ARGS = @()
+
+# ── A git-szolgáltató ─────────────────────────────────────────────────────────
+# BUILD-TIME dől el, mint az `SDD mode`: a nyilvántartásba (`git_provider`) és a `.ci/`
+# belépőkbe (`CI_PROVIDER`) kerül, a `00-project-setup` onnan veszi át. Üres = még nincs
+# eldöntve. A korábbi érték a helper lekérdezéséből jön (`--print-git-provider`, a menü előtt).
+$GIT_PROVIDER_CHOICE = ""
+$GIT_PROVIDER_KEPT = $false    # $true, ha az érték a korábbi telepítésből öröklődött
+$PROVIDER_INHERITED = ""       # a korábbi nyilvántartás értéke
+$PROVIDER_CI = ""              # egy másik platform által tartott `.ci/` `CI_PROVIDER` sora
+$PROVIDER_CI_AGENT = ""        # … és a `CI_AGENT` sora — nem üres = egy másik platform tartja
 
 $NON_INTERACTIVE = $false
 $FORCE_OVERWRITE = $false
@@ -511,21 +526,166 @@ function Ask-Languages {
 # Két kérdés, a másodikat csak a központosított válasz nyitja meg. Izolált
 # válasznál a `.ci/` mappa NEM jön létre — a hiánya is információ: a
 # `00-project-setup` kereszt-ellenőrzése ezt veti össze az `SDD mode` mezővel.
+# ── 2/c. lépés: A git-szolgáltató ───────────────────────────────────────────
+# Szolgáltató-kód → ember-olvasható címke.
+function Get-ProviderLabel {
+    param([string]$code)
+    switch ($code) {
+        "github" { return "GitHub" }
+        "gitlab" { return "GitLab" }
+        "bitbucket-cloud" { return "Bitbucket Cloud" }
+        "bitbucket-server" { return "Bitbucket Server" }
+        "local" { return "Local (no PR)" }
+        default { return $code }
+    }
+}
+
+# A helper csak olvasó lekérdezése a menük előtt: a korábbi telepítés szolgáltatója és egy
+# másik platform által tartott `.ci/` bedrótozott értékei (`PROVIDER inherited=… ci=… ci_agent=…`).
+function Get-ProviderQuery {
+    $helper_script = Join-Path $SCRIPT_DIR "prompts/scripts/install-helper.py"
+    $pre = $script:PYTHON_PRE
+    $out = & $script:PYTHON_EXE @pre $helper_script --print-git-provider $script:PROJECT_PATH $script:PLATFORM_CHOICE
+    if ($LASTEXITCODE -ne 0) {
+        $out | ForEach-Object { Write-Host $_ }
+        Write-Error "An error occurred while reading the previous installation!"
+        exit 1
+    }
+    $line = @($out | Where-Object { $_ -like "PROVIDER *" }) | Select-Object -Last 1
+    $values = @{}
+    foreach ($pair in ("$line" -split ' ')) {
+        if ($pair -match '^([a-z_]+)=(\S*)$') { $values[$Matches[1]] = $Matches[2] }
+    }
+    $script:PROVIDER_INHERITED = "$($values['inherited'])"
+    $script:PROVIDER_CI = "$($values['ci'])"
+    $script:PROVIDER_CI_AGENT = "$($values['ci_agent'])"
+}
+
+# A korábbi érték átvétele (paraméter nélkül, illetve interaktívan Enterre).
+function Use-InheritedProvider {
+    if (-not [string]::IsNullOrWhiteSpace($script:PROVIDER_INHERITED)) {
+        $script:GIT_PROVIDER_CHOICE = $script:PROVIDER_INHERITED
+        $script:GIT_PROVIDER_KEPT = $true
+    }
+}
+
+function Ask-GitProvider {
+    # Paraméterrel megadott értéket nem kérdezünk újra; nem interaktívan a korábbi érték marad.
+    if (-not [string]::IsNullOrWhiteSpace($script:GIT_PROVIDER_CHOICE)) { return }
+    if ($script:NON_INTERACTIVE) { Use-InheritedProvider; return }
+
+    Write-Step "Step 2/c: Where is the git repository hosted?"
+    Write-Host ""
+    Write-Host "  ${GRAY}The pull requests (merge requests), the CI status and the PR comments go here.${RESET}"
+    Write-Host ""
+    Write-Host "  ${CYAN}1)${RESET} ${GREEN}●${RESET} GitHub"
+    Write-Host "  ${CYAN}2)${RESET} ${GREEN}●${RESET} GitLab"
+    Write-Host "  ${CYAN}3)${RESET} ${GREEN}●${RESET} Bitbucket Cloud"
+    Write-Host "  ${CYAN}4)${RESET} ${GREEN}●${RESET} Bitbucket Server"
+    Write-Host "  ${CYAN}5)${RESET} ${GREEN}●${RESET} Local (no PR)"
+    Write-Host "  ${CYAN}6)${RESET} ${GRAY}○${RESET} Azure DevOps"
+    if (-not [string]::IsNullOrWhiteSpace($script:PROVIDER_INHERITED)) {
+        Write-Host "  ${GRAY}Enter: [default: keep $($script:PROVIDER_INHERITED)] — the value of the previous installation${RESET}"
+    } else {
+        Write-Host "  ${GRAY}Enter: [default] not decided now — /as-project-setup asks${RESET}"
+    }
+    Write-Host ""
+
+    $done = $false
+    while (-not $done) {
+        Write-Host -NoNewline "  ${MAGENTA}>${RESET} Choice [1-6, Enter = default]: "
+        $choice = Read-Host
+        $done = $true
+        switch ($choice) {
+            "" { Use-InheritedProvider }
+            "1" { $script:GIT_PROVIDER_CHOICE = "github" }
+            "2" { $script:GIT_PROVIDER_CHOICE = "gitlab" }
+            "3" { $script:GIT_PROVIDER_CHOICE = "bitbucket-cloud" }
+            "4" { $script:GIT_PROVIDER_CHOICE = "bitbucket-server" }
+            "5" { $script:GIT_PROVIDER_CHOICE = "local" }
+            "6" {
+                # A szürke sor nem választható: a korábbi válaszok nem vesznek el, újra kérdezünk.
+                Write-Host ""
+                Write-Host "  ${ORANGE}🚧  Not implemented yet.${RESET}"
+                Write-Host "  ${GRAY}Currently ${GREEN}GitHub${GRAY}, ${GREEN}GitLab${GRAY}, ${GREEN}Bitbucket Cloud${GRAY}, ${GREEN}Bitbucket Server${GRAY} and ${GREEN}Local${GRAY} are supported.${RESET}"
+                Write-Host ""
+                $done = $false
+            }
+            default { Write-Warn "Please choose a number from 1 to 6, or press Enter."; $done = $false }
+        }
+    }
+    Write-Host ""
+    if (-not [string]::IsNullOrWhiteSpace($script:GIT_PROVIDER_CHOICE)) {
+        Write-Success "Git provider: ${BOLD}$(Get-ProviderLabel $script:GIT_PROVIDER_CHOICE)${RESET}"
+    } else {
+        Write-Success "Git provider: ${BOLD}not decided now${RESET} ${GRAY}(/as-project-setup asks)${RESET}"
+    }
+}
+
+# A szolgáltató és a ciklusvég kereszt-ellenőrzése, mielőtt bármi íródna. Interaktívan kétszer
+# fut: a 2/c után (ekkor csak a már biztos hiba áll meg) és a 2/d után.
+function Test-GitProvider {
+    $final = $script:GIT_PROVIDER_CHOICE
+    if ([string]::IsNullOrWhiteSpace($final)) { return }
+    $unsupported = ($final -like "bitbucket-*" -or $final -eq "local")
+    if ($script:SDD_MODE_CHOICE -eq "centralized") {
+        if ($unsupported) {
+            Write-Error "Centralized SDD needs GitHub or GitLab as the git provider (got: $final)."
+            if ($script:GIT_PROVIDER_KEPT) {
+                Write-Host "  ${GRAY}The value was kept from the previous installation. Give ${BOLD}-GitProvider github|gitlab${RESET}${GRAY}.${RESET}"
+            } else {
+                Write-Host "  ${GRAY}Give ${BOLD}-GitProvider github|gitlab${RESET}${GRAY}, or choose the isolated cycle end.${RESET}"
+            }
+            exit 2
+        }
+        return
+    }
+    # Egy másik platform központosított `.ci/`-je mellett (a `.ci/` közös, izoláltan nem íródik).
+    if ([string]::IsNullOrWhiteSpace($script:PROVIDER_CI_AGENT)) { return }
+    if ($unsupported) {
+        Write-Error "The .ci/ folder of a centralized installation of another platform needs GitHub or GitLab: $final cannot be chosen next to it."
+        Write-Host "  ${GRAY}Give ${BOLD}-GitProvider github|gitlab${RESET}${GRAY}, or first reinstall the platform(s) holding .ci/ as isolated"
+        Write-Host "  (or uninstall them) — that removes the .ci/ folder.${RESET}"
+        exit 2
+    }
+    if ($script:SDD_MODE_CHOICE -eq "isolated" -and -not [string]::IsNullOrWhiteSpace($script:PROVIDER_CI) -and $script:PROVIDER_CI -ne $final) {
+        $agent_args = "-CiAgent $($script:PROVIDER_CI_AGENT)"
+        if ($script:PROVIDER_CI_AGENT -eq "command") { $agent_args += " -CiAgentCommand '<template>'" }
+        Write-Error "The .ci/ folder of a centralized installation of another platform is wired to $($script:PROVIDER_CI): an isolated installation cannot switch it to $final."
+        Write-Host "  ${GRAY}Reinstall centralized: ${BOLD}-SddMode centralized $agent_args -GitProvider $final${RESET}"
+        exit 2
+    }
+}
+
+# ── 2/d. lépés: A ciklusvég üzemmódja és a CI-ágens ────────────────
 function Ask-SddMode {
     if (-not [string]::IsNullOrWhiteSpace($script:SDD_MODE_CHOICE)) { return }
 
-    Write-Step "Step 2/c: How does a cycle close?"
+    # A központosított út csak PR-es, CI-támogatott szolgáltatóval él.
+    $no_central = ($script:GIT_PROVIDER_CHOICE -like "bitbucket-*" -or $script:GIT_PROVIDER_CHOICE -eq "local")
+
+    Write-Step "Step 2/d: How does a cycle close?"
     Write-Host ""
     Write-Host "  ${GRAY}This decides whether the code review and the merge run on your machine or on CI/CD.${RESET}"
     Write-Host ""
     Write-Host "  ${CYAN}1)${RESET} Isolated ${GRAY}- everything runs on the developer machine [default]${RESET}"
-    Write-Host "  ${CYAN}2)${RESET} Centralized ${GRAY}- after the PR is submitted, the review and the merge run on CI/CD${RESET}"
+    if ($no_central) {
+        Write-Host "  ${CYAN}2)${RESET} ${GRAY}○ Centralized - needs GitHub or GitLab (the git provider: $(Get-ProviderLabel $script:GIT_PROVIDER_CHOICE))${RESET}"
+    } else {
+        Write-Host "  ${CYAN}2)${RESET} Centralized ${GRAY}- after the PR is submitted, the review and the merge run on CI/CD${RESET}"
+    }
     Write-Host ""
     while ($true) {
         Write-Host -NoNewline "  ${MAGENTA}>${RESET} Choice [1-2, Enter = 1]: "
         $choice = Read-Host
         if ([string]::IsNullOrWhiteSpace($choice) -or $choice -eq "1") { $script:SDD_MODE_CHOICE = "isolated"; break }
-        if ($choice -eq "2") { $script:SDD_MODE_CHOICE = "centralized"; break }
+        if ($choice -eq "2") {
+            if ($no_central) {
+                Write-Warn "Centralized SDD needs GitHub or GitLab - choose 1, or reinstall with another git provider."
+                continue
+            }
+            $script:SDD_MODE_CHOICE = "centralized"; break
+        }
         Write-Warn "Please choose 1 or 2."
     }
     Write-Host ""
@@ -610,6 +770,10 @@ function Build-HelperCiArgs {
     }
     if (-not [string]::IsNullOrWhiteSpace($script:CI_AGENT_PERMISSIONS_CHOICE)) {
         $args_list += @("--ci-agent-permissions", $script:CI_AGENT_PERMISSIONS_CHOICE)
+    }
+    # a végső érték (a paraméteré vagy az örökölt) — a helper telepítő ága maga nem örököl
+    if (-not [string]::IsNullOrWhiteSpace($script:GIT_PROVIDER_CHOICE)) {
+        $args_list += @("--git-provider", $script:GIT_PROVIDER_CHOICE)
     }
     if (-not [string]::IsNullOrWhiteSpace($DocsBaseUrl)) {
         $args_list += @("--docs-base-url", $DocsBaseUrl)
@@ -968,6 +1132,16 @@ function Show-Summary {
     Write-Host "  ${YELLOW}⚠${RESET}  ${GRAY}Both languages are ${BOLD}hard-wired${RESET}${GRAY} into the installed prompts."
     Write-Host "     The project has no language setting, so switching is only possible by ${BOLD}reinstalling${RESET}${GRAY}.${RESET}"
 
+    # ── A git-szolgáltató ──
+    Write-Host ""
+    if (-not [string]::IsNullOrWhiteSpace($script:GIT_PROVIDER_CHOICE)) {
+        $kept = ""
+        if ($script:GIT_PROVIDER_KEPT) { $kept = " ${GRAY}(kept from the previous installation)${RESET}" }
+        Write-Host "  ${WHITE}Git provider:${RESET} ${BOLD}$(Get-ProviderLabel $script:GIT_PROVIDER_CHOICE)${RESET}$kept"
+    } else {
+        Write-Host "  ${WHITE}Git provider:${RESET} ${BOLD}not decided${RESET} ${GRAY}(/as-project-setup asks; to set it: -GitProvider)${RESET}"
+    }
+
     # ── A ciklusvég üzemmódja ──
     # Ugyanaz a logika, mint a nyelveknél: a projektbe nem kerül `CI agent` mező,
     # tehát a felhasználó utólag sehol nem tudja megnézni, mit választott.
@@ -1104,6 +1278,11 @@ Parameters:
                          (the commands of the project: AS_CI_ALLOWED_COMMANDS env var);
                          skip: --dangerously-skip-permissions - only on a disposable,
                          isolated runner, with a narrow set of secrets
+  -GitProvider <name>    github | gitlab | bitbucket-cloud | bitbucket-server | local
+                         where the git repository is hosted (azure: not implemented yet).
+                         Without it the value of the previous installation is kept; if
+                         there is none, it is not decided, and /as-project-setup asks.
+                         '-SddMode centralized' needs github or gitlab.
   -DocsBaseUrl <URL>     the base of the documentation links in the closing messages
                          (default: https://github.com/berkiadamalerant; also via the
                          environment variable ALESPEC_DOCS_BASE_URL)
@@ -1121,7 +1300,7 @@ Notes:
 Examples:
   .\install.ps1 -Platform claude -PromptLang en -ProjectLang hu -Path C:\project
   .\install.ps1 -Uninstall -Platform claude -Path C:\project
-  .\install.ps1 -Platform claude -Path . -Force -SddMode centralized -CiAgent claude-code
+  .\install.ps1 -Platform claude -Path . -Force -SddMode centralized -CiAgent claude-code -GitProvider gitlab
 "@
 }
 
@@ -1139,6 +1318,14 @@ function Initialize-FromParams {
     if (-not [string]::IsNullOrWhiteSpace($CiAgent))        { $script:CI_AGENT_CHOICE = $CiAgent;               $script:NON_INTERACTIVE = $true }
     if (-not [string]::IsNullOrWhiteSpace($CiAgentCommand)) { $script:CI_AGENT_COMMAND_CHOICE = $CiAgentCommand; $script:NON_INTERACTIVE = $true }
     if (-not [string]::IsNullOrWhiteSpace($CiAgentPermissions)) { $script:CI_AGENT_PERMISSIONS_CHOICE = $CiAgentPermissions; $script:NON_INTERACTIVE = $true }
+    if (-not [string]::IsNullOrWhiteSpace($GitProvider)) {
+        if ($GitProvider -eq "azure") {
+            Write-Error "Azure DevOps is not implemented yet."
+            exit 2
+        }
+        $script:GIT_PROVIDER_CHOICE = $GitProvider
+        $script:NON_INTERACTIVE = $true
+    }
 
     if (-not [string]::IsNullOrWhiteSpace($Path)) {
         if (-not (Test-Path $Path -PathType Container)) {
@@ -1235,8 +1422,12 @@ function Main {
     Show-Welcome
     if ([string]::IsNullOrWhiteSpace($script:PROJECT_PATH)) { Ask-ProjectPath }
     if ([string]::IsNullOrWhiteSpace($script:PLATFORM_CHOICE)) { Ask-AgentPlatform }
+    Get-ProviderQuery
     Ask-Languages
+    Ask-GitProvider
+    Test-GitProvider
     Ask-SddMode
+    Test-GitProvider
     Build-HelperCiArgs
     Install-Platforms
     # A célmappa megjegyzése a következő futtatáshoz (lásd `history` fájl) — csak az

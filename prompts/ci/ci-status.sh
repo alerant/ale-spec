@@ -13,7 +13,7 @@
 # `pending` · `none`) — a `ci-run-review-merge.sh` idempotencia-ága (CE9) ebből
 # dönti el, hogy a kör erre a commitra már lefutott-e.
 #
-# EGY közös pipa, mindkét szolgáltatón AZONOS névvel:
+# EGY közös pipa, minden szolgáltatón AZONOS névvel:
 #
 #     alespec/review-and-test-runner
 #
@@ -37,19 +37,30 @@
 # szolgáltató nem ismeri (422), a PR pedig a távoli csúcsot nézi. `AS_HEAD_REF`
 # nélkül (CI-n kívül) a lokális HEAD a becsületes válasz.
 #
-# SZOLGÁLTATÓ: `AS_PROVIDER` (github | azure), ennek hiányában a futtató
-# környezetéből (`TF_BUILD` → azure, `GITHUB_ACTIONS` → github), végül ha van
-# `gh` és `GH_TOKEN`/`GITHUB_TOKEN`, github.
+# SZOLGÁLTATÓ: `AS_PROVIDER` (github | gitlab | azure), ennek hiányában a telepítéskor
+# bedrótozott `CI_PROVIDER`, aztán a futtató környezete (`TF_BUILD` → azure,
+# `GITHUB_ACTIONS` → github, `GITLAB_CI` → gitlab), végül ha van `gh` és
+# `GH_TOKEN`/`GITHUB_TOKEN`, github.
+#
+# GITLAB: a Commit Status API a `glab api`-n át (`projects/:id/statuses/<sha>`, a `:id` a
+# munkakönyvtár tárolójából) — egy hitelesítés (`GITLAB_TOKEN`), egy host-kezelés
+# (`GITLAB_HOST`), a saját tanúsítvány a `glab` beállítása. A GitLab-állapotok: `success` ·
+# `failed` · `pending` (a `failure` itt `failed`, visszafelé a `failed`/`canceled` `failure`).
 #
 # ⚠ AZURE DEVOPS: UNDER DEVELOPMENT. A PR Status API hívása megvan és a
 # szerződést tartja (`genre: alespec` · `name: review-and-test-runner`, a PR
 # `{id}`-jával — `AS_PR_ID`), de valódi Azure szervezet ellen MÉG NEM FUTOTT.
 #
 # TITKOK (CE14): kizárólag környezeti változóból — GitHub `GH_TOKEN`/`GITHUB_TOKEN`,
+# GitLab `GITLAB_TOKEN` (a fejlesztő gépén ennek híján a helyi `glab` bejelentkezés),
 # Azure `SYSTEM_ACCESSTOKEN`. Parancssori argumentumként SOHA: a parancs szövege a
 # job-logba kerül.
 
 set -u
+
+# A git-szolgáltató, BUILD-TIME bedrótozva (`--git-provider`): üresen a futtatóból ismerjük fel.
+CI_PROVIDER="__BS_CI_PROVIDER__"
+case "$CI_PROVIDER" in __BS_*) CI_PROVIDER="" ;; esac
 
 STATUS_CONTEXT="alespec/review-and-test-runner"
 AZ_GENRE="alespec"
@@ -103,15 +114,17 @@ usage() {
                    [--description <szöveg>] [--only-if-missing]
   .ci/ci-status.sh --query [--sha <sha>]
 
-Env: AS_PROVIDER (github|azure) · AS_HEAD_REF · AS_PR_ID (Azure-on kötelező)
-     GH_TOKEN / GITHUB_TOKEN (GitHub) · SYSTEM_ACCESSTOKEN (Azure)
+Env: AS_PROVIDER (github|gitlab|azure) · AS_HEAD_REF · AS_PR_ID (Azure-on kötelező)
+     GH_TOKEN / GITHUB_TOKEN (GitHub) · GITLAB_TOKEN (GitLab) · SYSTEM_ACCESSTOKEN (Azure)
 Kilépő kód: 0 = kint van · 1 = API-hiba · 2 = használati/konfigurációs hiba')"
 }
 
 detect_provider() {
   if [ -n "${AS_PROVIDER:-}" ]; then printf '%s' "$AS_PROVIDER"; return 0; fi
+  if [ -n "${CI_PROVIDER:-}" ]; then printf '%s' "$CI_PROVIDER"; return 0; fi
   if [ -n "${TF_BUILD:-}" ]; then printf 'azure'; return 0; fi
   if [ -n "${GITHUB_ACTIONS:-}" ]; then printf 'github'; return 0; fi
+  if [ -n "${GITLAB_CI:-}" ]; then printf 'gitlab'; return 0; fi
   if command -v gh >/dev/null 2>&1 && [ -n "${GH_TOKEN:-${GITHUB_TOKEN:-}}" ]; then
     printf 'github'; return 0
   fi
@@ -126,6 +139,8 @@ default_run_url() {
   elif [ -n "${BUILD_BUILDID:-}" ] && [ -n "${SYSTEM_COLLECTIONURI:-}" ]; then
     printf '%s%s/_build/results?buildId=%s' "$SYSTEM_COLLECTIONURI" \
       "${SYSTEM_TEAMPROJECT:-}" "$BUILD_BUILDID"
+  elif [ -n "${CI_PIPELINE_URL:-}" ]; then
+    printf '%s' "$CI_PIPELINE_URL"
   fi
 }
 
@@ -176,6 +191,57 @@ gh_post() {
   [ -n "$url" ] && args+=(-f "target_url=${url}")
   out="$(gh api "${args[@]}" --jq '.state' 2>&1)" || {
     warn "$(ui_text cist_207 'HIBA: a GitHub Commit Status kiírása nem sikerült: {out}' out="${out}")"
+    return 1
+  }
+}
+
+# ── GitLab — Commit Status API a `glab api`-n át (a SHA-ra ír, nem az MR-re) ──
+gl_ready() {
+  if ! command -v glab >/dev/null 2>&1; then
+    warn "$(ui_text cist_219 'HIBA: a `glab` CLI nem található a futtatón — a GitLab Commit Status API-t ezzel hívjuk.')"
+    return 2
+  fi
+  # A CI-ben a GITLAB_TOKEN (a `glab` maga olvassa); a fejlesztő gépén a helyi bejelentkezés.
+  if [ -z "${GITLAB_TOKEN:-}" ] && ! glab auth status >/dev/null 2>&1; then
+    warn "$(ui_text cist_220 'HIBA: a GITLAB_TOKEN nincs beállítva, és a `glab` sincs bejelentkezve — a pipa nem írható ki.')"
+    warn "$(ui_text cist_221 '      A pipeline maszkolt CI-változóként adja át (projekt-token: `api`, `write_repository`).')"
+    return 2
+  fi
+}
+
+gl_query() {
+  local sha="$1" out
+  out="$(glab api "projects/:id/repository/commits/${sha}/statuses" 2>&1)" || {
+    warn "$(ui_text cist_222 'HIBA: a GitLab Commit Status lekérdezése nem sikerült: {out}' out="${out}")"
+    return 1
+  }
+  # A legfrissebb (a legnagyobb `id`) a mi nevünkkel; a GitLab-állapot a közös szótárra képezve.
+  printf '%s' "$out" | "$PYTHON_BIN" -c '
+import json, sys
+name = sys.argv[1]
+try:
+    vals = [s for s in json.load(sys.stdin) if s.get("name") == name]
+except ValueError:
+    vals = []
+if vals and all("id" in s for s in vals):
+    vals.sort(key=lambda s: s["id"], reverse=True)
+st = vals[0].get("status", "") if vals else ""
+print({"success": "success", "failed": "failure", "canceled": "failure",
+       "pending": "pending", "running": "pending"}.get(st, "none"), end="")
+' "$STATUS_CONTEXT"
+}
+
+gl_post() {
+  local sha="$1" state="$2" url="$3" desc="$4" gl_state out
+  case "$state" in
+    failure) gl_state="failed" ;;
+    *)       gl_state="$state" ;;
+  esac
+  local args=(--method POST "projects/:id/statuses/${sha}"
+              -f "state=${gl_state}" -f "name=${STATUS_CONTEXT}" -f "description=${desc}")
+  [ -n "$url" ] && args+=(-f "target_url=${url}")
+  out="$(glab api "${args[@]}" 2>&1)" || {
+    warn "$(ui_text cist_223 'HIBA: a GitLab Commit Status kiírása nem sikerült: {out}' out="${out}")"
     return 1
   }
 }
@@ -273,13 +339,14 @@ main() {
 
   local provider
   provider="$(detect_provider)" || {
-    warn "$(ui_text cist_215 'HIBA: a szolgáltató nem deríthető ki. Állítsd be: AS_PROVIDER=github|azure')"
+    warn "$(ui_text cist_215 'HIBA: a szolgáltató nem deríthető ki. Állítsd be: AS_PROVIDER=github|gitlab|azure')"
     exit 2
   }
   case "$provider" in
     github) gh_ready || exit $? ;;
+    gitlab) gl_ready || exit $? ;;
     azure)  az_ready || exit $? ;;
-    *) warn "$(ui_text cist_216 'HIBA: ismeretlen / nem támogatott szolgáltató: '\''{provider}'\'' (github | azure)' provider="${provider}")"; exit 2 ;;
+    *) warn "$(ui_text cist_216 'HIBA: ismeretlen / nem támogatott szolgáltató: '\''{provider}'\'' (github | gitlab | azure)' provider="${provider}")"; exit 2 ;;
   esac
 
   local sha
@@ -288,6 +355,7 @@ main() {
   if [ "$mode" = "query" ]; then
     local cur
     if [ "$provider" = "github" ]; then cur="$(gh_query "$sha")" || exit 1
+    elif [ "$provider" = "gitlab" ]; then cur="$(gl_query "$sha")" || exit 1
     else cur="$(az_query)" || exit 1; fi
     printf '%s\n' "$cur"
     exit 0
@@ -296,6 +364,7 @@ main() {
   if [ "$only_if_missing" -eq 1 ]; then
     local cur
     if [ "$provider" = "github" ]; then cur="$(gh_query "$sha")" || exit 1
+    elif [ "$provider" = "gitlab" ]; then cur="$(gl_query "$sha")" || exit 1
     else cur="$(az_query)" || exit 1; fi
     # A `pending` NEM végleges állapot: egy félúton elhalt kör pontosan ezt
     # hagyja maga után, és az `always()` ágnak épp ezt kell lezárnia.
@@ -315,6 +384,7 @@ main() {
   fi
 
   if [ "$provider" = "github" ]; then gh_post "$sha" "$state" "$url" "$desc" || exit 1
+  elif [ "$provider" = "gitlab" ]; then gl_post "$sha" "$state" "$url" "$desc" || exit 1
   else az_post "$sha" "$state" "$url" "$desc" || exit 1; fi
   log "ci-status.sh — ${STATUS_CONTEXT}: ${state} → ${sha:0:12} (${provider})"
   exit 0

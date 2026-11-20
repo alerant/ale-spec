@@ -55,6 +55,10 @@ This is the **first step of the end of the cycle on the two-step (PR) path**: **
    <!-- INCLUDE:lang/09-merge.md#gh-belepes -->
    With another provider this point is skipped. In a non-interactive (CI) run `gh auth status` is green next to `GH_TOKEN`; if it is not, by the CI rule below the question = STOP.
 
+1.d **GitLab login — before any other work.** If the provider of `## <sec:cv_merge_strategy>` is GitLab (the merge request — the GitLab PR — is opened by `glab mr create`): run `glab auth status` (with a self-managed GitLab, on the host given by `GITLAB_HOST`). A non-zero exit code → **STOP**, before the doc-sync probe, bringing in the main branch and the push — do not try to log in with another token or another way:
+   <!-- INCLUDE:lang/09-merge.md#glab-belepes -->
+   With Bitbucket and a local provider this point is skipped. In a non-interactive (CI) run `glab auth status` is green next to `GITLAB_TOKEN`; if it is not, by the CI rule below the question = STOP.
+
 2. **Working tree check:** `git status --short`. <!-- INCLUDE:shared/commit-no-ask.md#worktree-check --> We do **not** switch branches here: we stay on the own branch of the cycle, that is what we push.
 
 3. **Status gate:** the status of `tasks.md` / `plan.md` / `spec.md` is `<status:done>`, and there is **no `[validate-loop]` marker** on `tasks.md`. If any of these does not hold, return to phase `07`.
@@ -128,7 +132,7 @@ On a conflict the *Handling a merge conflict* rules of `as-merge-deploy-test` ap
    ```
 3. **Creating the PR** according to the provider and the target branch of the `## <sec:cv_merge_strategy>` section of `conventions.md`. Let the PR description be the content of the review of the last (PASS) round (`test-report/validate/round-NN/code-review.md`, with the concrete round number):
    - **GitHub:** `gh pr create --base <target> --head feature/cycle-NN-<cycle-name> --title "cycle-NN: <title>" --body-file specs/cycle-NN-<cycle-name>/test-report/validate/round-NN/code-review.md`
-   - **GitLab:** `glab mr create --target-branch <target> --title "cycle-NN: <title>" --description "$(cat specs/cycle-NN-<cycle-name>/test-report/validate/round-NN/code-review.md)"`
+   - **GitLab:** `glab mr create --source-branch feature/cycle-NN-<cycle-name> --target-branch <target> --title "cycle-NN: <title>" --description "$(cat specs/cycle-NN-<cycle-name>/test-report/validate/round-NN/code-review.md)" --yes` (without `--source-branch` and `--yes` `glab` would ask interactively)
    - **Bitbucket:** according to the access command of `conventions.md`, over the REST API or the CLI.
 4. **Do NOT merge the PR**, and do **not** switch to the main branch — on the isolated path the merge is the job of `as-merge`, on the centralized path it is up to a human on the PR; accepting the PR is a human decision on both paths. After the PR is opened, **do not commit and do not push** onto the cycle branch: every push on the PR starts a new CI round.
 

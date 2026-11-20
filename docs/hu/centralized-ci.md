@@ -151,9 +151,9 @@ A PR körének **egyetlen belépője**. A szerződése egy mondatban: *a PR-ből
 | `AS_HEAD_SHA` | a forrás-commit az indításkor — ha az ág azóta továbblépett, a futás kimondja, és a frissebb állapotot értékeli | nem | — | `github.event.pull_request.head.sha` · `System.PullRequest.SourceCommitId` · — |
 | `AS_PR_ID` | a PR száma — a PR-komment, a Sonar PR-elemzése | **Azure-on**, és `Sonar mode in CI: remote` mellett | GitHubon az ág-párból (`gh pr list`) | `github.event.pull_request.number` · `System.PullRequest.PullRequestId` · `gh pr list` |
 | `AS_PR_FROM_FORK` | `true` / `false` — forkból nyitott PR: a validálás javítás nélkül fut, push és komment nincs | nem | a futtatóból | a GitHub esemény-fájl · `SYSTEM_PULLREQUEST_ISFORK` · `false` |
-| `AS_PROVIDER` | `github` / `azure` | nem | a futtatóból: `TF_BUILD` → azure, `GITHUB_ACTIONS` → github, különben `gh` + token → github | a futtató · a futtató · `github`, ha van `gh` |
+| `AS_PROVIDER` | `github` / `gitlab` / `azure` | nem | a telepítéskor bedrótozott `CI_PROVIDER` (`--git-provider`), aztán a futtatóból: `TF_BUILD` → azure, `GITHUB_ACTIONS` → github, `GITLAB_CI` → gitlab, különben `gh` + token → github | a futtató · a futtató · a bedrótozott `CI_PROVIDER`, ennek híján `github`, ha van `gh` |
 | *titkok* | | | | |
-| `GH_TOKEN` / `GITHUB_TOKEN`, `SYSTEM_ACCESSTOKEN`, az ágens kulcsa (`ANTHROPIC_API_KEY` / `CLAUDE_CODE_OAUTH_TOKEN`, `CURSOR_API_KEY`, `GEMINI_API_KEY`), a `Notification secret (env var)` által megnevezett változó, `SONAR_TOKEN` | a szolgáltató, az ágens, az értesítés, a Sonar | a szolgáltató és az ágens szerint | — | lásd a [Titkok](#titkok) tábláját és a *Lokális mód* tábláját |
+| `GH_TOKEN` / `GITHUB_TOKEN`, `GITLAB_TOKEN`, `SYSTEM_ACCESSTOKEN`, az ágens kulcsa (`ANTHROPIC_API_KEY` / `CLAUDE_CODE_OAUTH_TOKEN`, `CURSOR_API_KEY`, `GEMINI_API_KEY`), a `Notification secret (env var)` által megnevezett változó, `SONAR_TOKEN` | a szolgáltató, az ágens, az értesítés, a Sonar | a szolgáltató és az ágens szerint | — | lásd a [Titkok](#titkok) tábláját és a *Lokális mód* tábláját |
 | *Sonar* | | | | |
 | `SONAR_HOST_URL`, `SONAR_PROJECT_KEY`, `SONAR_ORGANIZATION` | a `Sonar mode in CI: remote` szervere — a CI-ben **csak a környezetből** olvasva | `remote` mellett (a szervezet, ha a szerver kéri) | — | CI-változók (`vars.*`) · pipeline-változók · a fejlesztő gépén a ciklus-mező dönt, a `.alespec-env/`-ből |
 | `AS_SONAR_SCAN_CMD` | megszűnt: egy beállított érték figyelmeztetést kap, és nem fut — a scanner parancsa a statikus ellenőrzések listájának egy sora | — | — | — |
@@ -166,6 +166,8 @@ A PR körének **egyetlen belépője**. A szerződése egy mondatban: *a PR-ből
 | `AS_PYTHON` | a Python-értelmező | nem | `python3` | — |
 | `AS_VALIDATE_TIMEOUT` | a teljes validálás időkorlátja másodpercben — a job időkorlátja legyen nagyobb | nem | `10800` (3 óra) | a job `env:` blokkja |
 | `AS_CI_GIT_NAME` · `AS_CI_GIT_EMAIL` | a CI commitjainak szerzője (behozás, bizonyíték, roadmap — mind `[skip ci]`-vel) | nem | `alespec CI` · `alespec-ci@users.noreply.github.com` | — |
+
+**GitLab-futtatón** (merge request pipeline) az `AS_HEAD_REF`, az `AS_BASE_REF` és az `AS_PR_ID` üresen a `CI_MERGE_REQUEST_SOURCE_BRANCH_NAME`, a `CI_MERGE_REQUEST_TARGET_BRANCH_NAME` és a `CI_MERGE_REQUEST_IID` értékéből jön; a forkból nyitott MR-t a `CI_MERGE_REQUEST_SOURCE_PROJECT_ID` és a `CI_MERGE_REQUEST_PROJECT_ID` eltérése jelzi, a futás linkje a `CI_PIPELINE_URL`. Az MR azonosítója `AS_PR_ID` nélkül a `glab mr list` (a forrás- és a cél-ág, minden állapot, a nyitott előre). A `--local` mód cél-ága GitLabon az MR-ből jön (`glab mr view <ág> -F json` → `target_branch`), GitHubon a PR-ből (`gh pr view`) — a szolgáltató szerint, nem aszerint, hogy melyik CLI van a gépen.
 
 Két változót maga a belépő állít, kézzel nem kell: az `AS_SONAR_SCOPE`-ot (a CI-ben `ci`, `--local` alatt `cycle` — a Sonar-scriptek ebből tudják, melyik mező érvényes) és az `AS_ENV_FROM_FILES`-t (mely változónevek jöttek a projekt fájljaiból). A titok-tárat és a `--local` bejelentkezéseit ez a referencia nem másolja át: a tábláik a [Titkok](#titkok) alatt állnak. Ahol ez a referencia és a script fejléc-blokkja eltér, a kód dönt.
 
@@ -284,7 +286,7 @@ flowchart TD
     subgraph PRE ["<b>CE-PRE</b> · ce_pre — minden próba lefut, a bukott ✗ jelet kap"]
         P1["① a conventions.md formátum-jelölője és kötött mezői<br/><i>main-ahead-check.py --format-only</i>"]:::gate
         P2["② el nem döntött mező (Review and merge, értesítés)<br/>③ PR submission: yes"]:::gate
-        P3["④ a szolgáltató és a tokenje<br/><i>GH_TOKEN · Azure-on SYSTEM_ACCESSTOKEN + AS_PR_ID ·<br/>--local alatt gh auth token</i>"]:::gate
+        P3["④ a szolgáltató és a tokenje<br/><i>GH_TOKEN · GitLabon GITLAB_TOKEN · Azure-on SYSTEM_ACCESSTOKEN + AS_PR_ID ·<br/>--local alatt gh auth token / glab auth status</i>"]:::gate
         P4["⑤ az ágens kulcsa<br/><i>ANTHROPIC_API_KEY · CURSOR_API_KEY · GEMINI_API_KEY vagy a tokenfájl ·<br/>--local alatt claude auth status / agy models</i>"]:::gate
         P5["⑥ a statikus ellenőrzések listája<br/>⑦ a Sonar az effektív mód szerint<br/><i>sonar_common.py effective-mode · ensure-local · check · reachable</i>"]:::gate
         P6["⑧ a próba-telepítés hookja <i>(run-tests.py --deploy-state)</i><br/>⑨ az értesítés próbája <i>(notify.py --dry-run)</i><br/>⑩ a push-próba <i>(git push --dry-run; forkon nem)</i>"]:::gate
@@ -451,7 +453,7 @@ flowchart TD
         G1{"nyitott vagy új kérdés<br/>a *-questions.md-ben?"}:::gate
         G2{"melyik skill?"}:::gate
         GV["<b>as-validate</b><br/><i>pr-round.py verdict (1 → exit 1, más → exit 2) ·<br/>validate-gate-check.py --folder --require-review</i>"]:::gate
-        GP["<b>as-create-pr</b><br/><i>gh pr view · glab mr view</i>"]:::gate
+        GP["<b>as-create-pr</b><br/><i>a szolgáltató szerint: gh pr view / glab mr view</i>"]:::gate
         G0 -- "igen" --> G1
         G1 -- "nem" --> G2
         G2 --> GV
@@ -489,7 +491,7 @@ flowchart TD
     GP -- "van PR / nincs" --> E0
 ```
 
-Az ábra az `as-create-pr` kapuját egy nyíllal rajzolja: zöld → `exit 0`, bukott kapu → `exit 1`, hiányzó `gh` / `glab` → `exit 2`. A skill nevét a script a ciklus feloldása és az ágens **előtt** méri: a CI nem futtat beolvasztó skillt, és egy ismeretlen név nem indít fizetős ágenst. Az `antigravity`-n kívüli ágenseknél az ágens-kiértékelés lépése kimarad (a nyíl egyenesen a kapukhoz megy).
+Az ábra az `as-create-pr` kapuját egy nyíllal rajzolja: zöld → `exit 0`, bukott kapu → `exit 1`, hiányzó `gh` / `glab` → `exit 2`. A skill nevét a script a ciklus feloldása és az ágens **előtt** méri: a CI nem futtat beolvasztó skillt, és egy ismeretlen név nem indít fizetős ágenst. Az `antigravity`-n kívüli ágenseknél az ágens-kiértékelés lépése kimarad (a nyíl egyenesen a kapukhoz megy). A PR megléte a szolgáltató CLI-jével dől el — a felismerés ugyanaz, mint a másik két belépőé (`AS_PROVIDER` → a bedrótozott `CI_PROVIDER` → a futtató): GitLabon a `glab mr view`, GitHubon a `gh pr view`; ha a szolgáltató nem deríthető ki, előbb a `gh`, aztán a `glab`.
 
 ### A `ci-status.sh` belső működése
 
@@ -524,14 +526,15 @@ Az ábra az `as-create-pr` kapuját egy nyíllal rajzolja: zöld → `exit 0`, b
 
 | változó | mire való | kötelező | alapérték | honnan jön (GitHub · Azure · `--local`) |
 |---|---|---|---|---|
-| `AS_PROVIDER` | `github` / `azure` | nem | `TF_BUILD` → azure, `GITHUB_ACTIONS` → github, különben `gh` + token → github | a futtató · a futtató · `gh` |
+| `AS_PROVIDER` | `github` / `gitlab` / `azure` | nem | a bedrótozott `CI_PROVIDER`, `TF_BUILD` → azure, `GITHUB_ACTIONS` → github, `GITLAB_CI` → gitlab, különben `gh` + token → github | a futtató · a futtató · a bedrótozott `CI_PROVIDER` vagy `gh` |
 | `AS_HEAD_REF` | a forrás-ág — a távoli csúcsa az alapértelmezett commit | nem | nélküle a helyi `HEAD` | a job · a job · a `ci-run-review-merge.sh` állítja |
 | `AS_PR_ID` | a PR — az Azure PR Status API ezzel címez | **Azure-on** | — | — · `System.PullRequest.PullRequestId` · — |
 | `GH_TOKEN` / `GITHUB_TOKEN` | a Commit Status API (`statuses: write`) | GitHubon | — | `secrets.GITHUB_TOKEN` · — · `gh auth token` |
+| `GITLAB_TOKEN` | a GitLab Commit Status API (a `glab api`-n át; projekt-token: `api`, `write_repository`) | GitLabon | — | — · — · a helyi `glab` bejelentkezés (`glab auth status`) |
 | `SYSTEM_ACCESSTOKEN` | az Azure PR Status API | Azure-on | — | — · `$(System.AccessToken)` · — |
 | `AS_PROJECT_ROOT` · `AS_SCRIPTS_DIR` · `AS_PYTHON` | a közös felülbírálások (a projekt nyelvén írt szövegek a scripts-mappából jönnek) | nem | mint a `ci-run-review-merge.sh` táblájában | — |
 
-A futtató saját változóit is olvassa: `GITHUB_ACTIONS`, `TF_BUILD` (a szolgáltató), a futás-link változóit, Azure-on a `SYSTEM_COLLECTIONURI`-t, a `SYSTEM_TEAMPROJECTID`-t és a `BUILD_REPOSITORY_ID`-t. ⚠ **Az Azure-ág valódi Azure DevOps szervezet ellen még nem futott**: a PR Status API hívása megvan, és tartja a szerződést, de 🚧 fejlesztés alatt áll.
+GitLabon a pipa a `glab api`-n át megy (`projects/:id/statuses/<sha>`, a `:id` a munkakönyvtár tárolójából): a `failure` ott `failed`, a lekérdezés a `failed`-et és a `canceled`-et `failure`-nek, a `running`-ot `pending`-nek olvassa. A futtató saját változóit is olvassa: `GITHUB_ACTIONS`, `TF_BUILD`, `GITLAB_CI` (a szolgáltató), a futás-link változóit, Azure-on a `SYSTEM_COLLECTIONURI`-t, a `SYSTEM_TEAMPROJECTID`-t és a `BUILD_REPOSITORY_ID`-t. ⚠ **Az Azure-ág valódi Azure DevOps szervezet ellen még nem futott**: a PR Status API hívása megvan, és tartja a szerződést, de 🚧 fejlesztés alatt áll.
 
 #### Lépésről lépésre
 
@@ -545,14 +548,14 @@ flowchart TD
 
     ARGS["<b>main</b> · az argumentumok<br/><i>success · failure · pending · --query · --sha ·<br/>--url · --description · --only-if-missing</i>"]:::step
     MODE{"van állapot vagy --query?"}:::gate
-    PROV["<b>detect_provider</b><br/><i>AS_PROVIDER → TF_BUILD → GITHUB_ACTIONS → gh + token</i>"]:::step
-    READY{"<b>gh_ready / az_ready</b><br/><i>GitHub: gh + GH_TOKEN ·<br/>Azure: SYSTEM_ACCESSTOKEN + AS_PR_ID + a futás változói</i>"}:::gate
+    PROV["<b>detect_provider</b><br/><i>AS_PROVIDER → CI_PROVIDER → TF_BUILD → GITHUB_ACTIONS → GITLAB_CI → gh + token</i>"]:::step
+    READY{"<b>gh_ready / gl_ready / az_ready</b><br/><i>GitHub: gh + GH_TOKEN · GitLab: glab + GITLAB_TOKEN vagy glab auth status ·<br/>Azure: SYSTEM_ACCESSTOKEN + AS_PR_ID + a futás változói</i>"}:::gate
     SHA["<b>resolve_sha</b><br/><i>--sha → az AS_HEAD_REF távoli csúcsa → HEAD</i>"]:::step
     Q{"--query?"}:::gate
-    QRY["<b>gh_query / az_query</b><br/><i>kiírja: success · failure · pending · none</i>"]:::step
+    QRY["<b>gh_query / gl_query / az_query</b><br/><i>kiírja: success · failure · pending · none</i>"]:::step
     OIM{"--only-if-missing, és már kint<br/>van success vagy failure?"}:::gate
     DEF["<b>default_run_url</b> · az alapértelmezett leírás<br/><i>az állapot szerint, a projekt nyelvén</i>"]:::step
-    POST["<b>gh_post / az_post</b><br/><i>context: alespec/review-and-test-runner</i>"]:::step
+    POST["<b>gh_post / gl_post / az_post</b><br/><i>context: alespec/review-and-test-runner</i>"]:::step
     E0(["<b>exit 0</b>"]):::out
     E1(["<b>exit 1</b><br/>API-hiba"]):::out
     E2(["<b>exit 2</b>"]):::out
@@ -628,6 +631,7 @@ Négy dolog, és egyiket sem tudja a keret magáért elvégezni — plusz egy aj
 | | ma tipikusan | ehhez kell |
 |---|---|---|
 | **GitHub** | a workflow-job maga a check, a kiváltó commiton | branch protection az **`alespec/review-and-test-runner` context-névre** (Commit Status API) |
+| **GitLab** | a pipeline lefutása (*Pipelines must succeed*) | a kör commit-státusza (`alespec/review-and-test-runner`, a `glab api`-n át) a commit pipeline-jához tartozik — a *Pipelines must succeed* ezt is megköveteli |
 | **Azure DevOps** | *Build validation* policy | **Status policy** (külső szolgáltatás státusza), `alespec` genre-rel |
 
 Ez pont az a mechanizmus, amire ezeket kitalálták: **a külső rendszer mondja ki a verdiktet, nem a build lefutásának ténye.** A státusznév mindkét platformon azonos lehet, és ez kerül a policy-be.
@@ -649,6 +653,13 @@ A service principal / managed identity utat **szándékosan elvetettük**: az Az
 
 **4. „Branches up to date".** A kör minden futásban `git fetch`-el, tehát az egyesítés a friss mainnel történik. A szolgáltatói *Require branches to be up to date* policy ezen felül **ajánlott**, mert a PR felületén is láthatóvá teszi az elmaradást.
 
+**GitLab.** Négy beállítás, a minta README-je lépésenként sorolja ([`examples/CI-integration/gitlab/`](../../examples/CI-integration/gitlab/README.md)):
+
+- **projekt-token** (*Settings → Access tokens*): legalább Developer szerep, `api` és `write_repository` hatókör, maszkolt CI-változóként `GITLAB_TOKEN` — a pipa, az MR-komment és a push mind ezzel megy; a job saját, beépített tokenje ezekre nem elég;
+- **merge request pipeline**: a job csak merge request eseményre fusson, teljes historyval (`GIT_DEPTH: 0`), a push-célt a `GITLAB_TOKEN`-nel állítva;
+- **a beolvasztás feltétele**: *Pipelines must succeed*, és ahol a kiadás tudja, kötelező jóváhagyás a *Remove all approvals when commits are added to the source branch* beállítással; a fő ág védett;
+- **saját üzemeltetésű GitLab**: a `GITLAB_HOST` a példány címe, saját tanúsítványnál a CA a futtatóképben legyen megbízható (vagy a `glab` `ca_cert` beállítása). A fejlesztő gépén a `--local` kör a `glab auth login --hostname <host>` bejelentkezéssel fut: a token nem kerül változóba, minden hívás a `glab`-on megy.
+
 **Ajánlás: két jóváhagyás, egy Tesztelőtől és egy Fejlesztőtől.** A keret ezt **nem kényszeríti ki** — a beolvaszthatóságot a szolgáltató policy-je mondja ki —, de a branch policy-be érdemes két kötelező jóváhagyást írni: az egyiket a **Tesztelő** adja (a tesztek és a lefedettség szemével), a másikat egy **Fejlesztő** (a kód szemével). A PR szerzője, a ciklus gazdája a GitHubon a saját PR-jét úgysem hagyhatja jóvá; őt a keret csak értesíti. Kapcsold be mellé a *Dismiss stale pull request approvals* (régi jóváhagyások elvetése új commitnál) beállítást is — alapból ki van kapcsolva —, különben a CI javító commitja előtt adott jóváhagyás a javítás után is érvényes marad. Ha a jóváhagyó csoportot `CODEOWNERS`-szel adod meg, tudd, hogy az csak a **fájlokhoz** rendel tulajdonost: a „Tesztelő” és a „Fejlesztő” szerep szerinti kötelező párt a `CODEOWNERS` nem fejezi ki, azt a szolgáltató csapat-szintű policy-jének kell megadnia.
 
 ---
@@ -663,7 +674,7 @@ A service principal / managed identity utat **szándékosan elvetettük**: az Az
 
 | titok | mire kell | ki olvassa | a név |
 |---|---|---|---|
-| provider token | git push · státusz-kiírás · PR-komment | a CI-belépő | **fix**: GitHub `GH_TOKEN` · Azure `SYSTEM_ACCESSTOKEN` |
+| provider token | git push · státusz-kiírás · PR-komment | a CI-belépő | **fix**: GitHub `GH_TOKEN` · GitLab `GITLAB_TOKEN` · Azure `SYSTEM_ACCESSTOKEN` |
 | ágens API-kulcs | a validálás (review, javítás) | maga az ágens CLI | **fix**: `ANTHROPIC_API_KEY` · `CURSOR_API_KEY` · `GEMINI_API_KEY` (az `antigravity` ág, lásd lent) · … |
 | Sonar | a statikus réteg | `static-checks.py`, `sonar-gate.py` | **fix**: `SONAR_TOKEN` — csak `remote` módban titok. A fejlesztő gépén (`Sonar mode in cycle: remote`) a cím (`SONAR_HOST`, `SONAR_PORT`, `SONAR_SCHEME`) és a `SONAR_PROJECT_KEY` **nem titok**, a követett `.alespec-env/sonar.env`-ben áll (a `SONAR_HOST_URL` env var felülírja); a központi CI-ben (`Sonar mode in CI: remote`) mind a négy **csak a job környezetéből** jön — a `SONAR_HOST_URL`, a `SONAR_PROJECT_KEY` és a `SONAR_ORGANIZATION` CI-változóként, a `SONAR_TOKEN` CI-titokként (lásd lent: [Sonar a központi CI-ben](#sonar-a-központi-ci-ben)); `local` módban token nem kell |
 | értesítés (Slack / Teams webhook) | a bukás-ág és a javítás utáni zárás | `notify.py` | **konfigurálható**: a `Notification secret (env var)` mező adja a NEVÉT |
@@ -678,7 +689,8 @@ A service principal / managed identity utat **szándékosan elvetettük**: az Az
 
 | amit a CI-ben env var ad | `--local` alatt |
 |---|---|
-| `GH_TOKEN` | ha nincs beállítva, a `gh auth token` adja (a helyi `gh` bejelentkezés); az `AS_PROVIDER` alapból `github` |
+| `GH_TOKEN` | ha nincs beállítva, a `gh auth token` adja (a helyi `gh` bejelentkezés); az `AS_PROVIDER` alapból a bedrótozott `CI_PROVIDER`, ennek híján `github` |
+| `GITLAB_TOKEN` | ha nincs beállítva, a helyi `glab` bejelentkezés (`glab auth status`) — a token nem kerül változóba, minden GitLab-hívás a `glab`-on megy. Kijelentkezett `glab` → `exit 2` (`glab auth login`) |
 | `ANTHROPIC_API_KEY` / `CLAUDE_CODE_OAUTH_TOKEN` (`claude-code` ágens) | nem kell: a `claude auth status` igazolja a helyi bejelentkezést, és a `claude -p` azzal fut. Kijelentkezett `claude` → `exit 2` (`claude auth login`) |
 | `GEMINI_API_KEY` (`antigravity` ágens) | nem kell, ha a tokenfájl a helyén van, vagy ha az `agy` a gépen be van jelentkezve (a kulcstartóba is): a `--local` az `agy models` sikerét elfogadja |
 | `AS_HEAD_REF` · `AS_BASE_REF` · `AS_HEAD_SHA` | nem kell: az aktuális ág, az origin alapága (`main`), az ág feje |
@@ -696,7 +708,7 @@ A service principal / managed identity utat **szándékosan elvetettük**: az Az
 **A CI-ben futó ágens biztonsága.** Az ágens a PR tartalmát olvassa és shell-parancsokat futtat a titkokkal teli környezetben — ez a kör legnagyobb kockázata.
 
 - **A javító hurok csak saját ágú PR-en indul.** Forkból nyitott PR-en a validálás javítás nélkül fut (lásd fent a *Forkból nyitott PR* bekezdést, [A `ci-run-review-merge.sh` belső működése](#a-ci-run-review-mergesh-belső-működése) alatt): nincs push és nincs komment.
-- **A token a legszűkebb jogokkal fut.** GitHubon a példa-pipeline a `contents: write` (a bizonyíték és a javítás push-olása), a `statuses: write` (a pipa) és a `pull-requests: write` (a komment) jogot kéri, mást nem. Azure-on a `Contribute` és a `Contribute to pull requests` (lásd: [Amit a szolgáltatónál be kell állítani](#amit-a-szolgáltatónál-be-kell-állítani)).
+- **A token a legszűkebb jogokkal fut.** GitHubon a példa-pipeline a `contents: write` (a bizonyíték és a javítás push-olása), a `statuses: write` (a pipa) és a `pull-requests: write` (a komment) jogot kéri, mást nem. Azure-on a `Contribute` és a `Contribute to pull requests` (lásd: [Amit a szolgáltatónál be kell állítani](#amit-a-szolgáltatónál-be-kell-állítani)). GitLabon a projekt-token `api` és `write_repository` hatókörrel, Developer szereppel.
 - **Ajánlás: bezárt, eldobható futtató környezet.** Konténer vagy egyszer használatos runner, amelynek a hálózata csak a szükséges végpontokra (a szolgáltató, az ágens API-ja, a Sonar, az értesítés) van nyitva, és amely a munkaterületen kívül semmihez nem fér hozzá. Így egy félresikerült ágens-futás kára a futtatóra korlátozódik.
 - **A maradék kockázat kimondva:** az ágens látja a job titkait, és a PR szövege (egy komment, egy fájl tartalma) utasítást csempészhet neki. Az írás-hatókör kapu és a szerződés-őr a **repó** tartalmát védi, a titkokat nem. A hurkot ezért megbízható közreműködőkkel dolgozó repóban ajánljuk.
 
@@ -722,7 +734,7 @@ A service principal / managed identity utat **szándékosan elvetettük**: az Az
 
 ## A pipeline-minták
 
-> **A minták fájlok a keret repójában**, az [`examples/CI-integration/`](../../examples/CI-integration/README.md) mappában: [`github-pr-round.example.yml`](../../examples/CI-integration/github/github-pr-round.example.yml) (a PR köre a `claude-code` ágenssel), [`github-pr-round-antigravity.example.yml`](../../examples/CI-integration/github/github-pr-round-antigravity.example.yml) (ugyanez az `antigravity` ágenssel — a teljes kör lefutott vele) és [`github-test-management.example.yml`](../../examples/CI-integration/github/github-test-management.example.yml) (teszt-menedzsment feltöltés a cikluson kívül); a mappa [README-je](../../examples/CI-integration/github/README.md) sorolja a beállítandó titkokat és változókat. Az Azure Pipelines változat 🚧 **under development** (mert a PR-kezelés — a pipa és a komment — valódi Azure szervezet ellen még nem futott) — csak lent, a [Futtatási példák](#futtatási-példák) között. A telepítő pipeline-fájlt **nem ír** a projektbe: a pipeline-fájl a **projekt tulajdona** — a mintát kézzel másold a `.github/workflows/` alá, és a sajátodként szerkeszd.
+> **A minták fájlok a keret repójában**, az [`examples/CI-integration/`](../../examples/CI-integration/README.md) mappában: [`github-pr-round.example.yml`](../../examples/CI-integration/github/github-pr-round.example.yml) (a PR köre a `claude-code` ágenssel), [`github-pr-round-antigravity.example.yml`](../../examples/CI-integration/github/github-pr-round-antigravity.example.yml) (ugyanez az `antigravity` ágenssel — a teljes kör lefutott vele) és [`github-test-management.example.yml`](../../examples/CI-integration/github/github-test-management.example.yml) (teszt-menedzsment feltöltés a cikluson kívül); a mappa [README-je](../../examples/CI-integration/github/README.md) sorolja a beállítandó titkokat és változókat. Az Azure Pipelines változat 🚧 **under development** (mert a PR-kezelés — a pipa és a komment — valódi Azure szervezet ellen még nem futott) — csak lent, a [Futtatási példák](#futtatási-példák) között. A telepítő pipeline-fájlt **nem ír** a projektbe: a pipeline-fájl a **projekt tulajdona** — a mintát kézzel másold a `.github/workflows/` alá, és a sajátodként szerkeszd. A GitLab-minta: [`gitlab-pr-round.example.yml`](../../examples/CI-integration/gitlab/gitlab-pr-round.example.yml) (merge request pipeline, a `claude-code` ágenssel; a mappa [README-je](../../examples/CI-integration/gitlab/README.md) a változókat és a beolvasztás beállításait sorolja).
 
 A pipeline maga **rövid**, mert az egész vezénylés a `.ci/` belépőben él. Négy lépésre zsugorodik:
 
@@ -737,7 +749,7 @@ Plusz egy ötödik, ami **mindig lefut**: egy `always()` ág, ami kiteszi a piro
 
 **A `--force` nem ír felül mindent.** A pipeline újratelepítése a helyben módosított keretfájlokat felülírja, de két esetben megáll, érthető üzenettel: ha a célprojektben egy **régi, fájllista nélküli** telepítés áll (a nyilvántartásban nincs `"schema": 2`, vagy nyilvántartás sincs, de a keret mappáiban legalább öt keretfájl áll), és ha a keret egyik helyén **a projekt saját fájlja** áll (pl. egy saját `.claude/agents/<név>.md`). Mindkettő egyszeri, helyi teendő: a régi telepítés keret-mappáinak törlése és egy helyi újratelepítés commitolva, illetve a saját fájl átnevezése — a részletek a [Frissítés](upgrade.md) hibaelhárításában. **A Copilot munkamenet-modellje** a pipeline `--force`-os újratelepítésénél felülíródik, ha a projekt nem tartotta meg tudatosan; a korábban megtartott (`--on-copilot-settings keep` vagy interaktív „megtartás”) értéket a `--force` sem írja felül, a kimenet figyelmeztet — felülírni `--on-copilot-settings overwrite`-tal lehet.
 
-**A telepítő flagjeit a pipeline hordozza** (`--platform`, `--prompt-lang`, `--project-lang`, `--sdd-mode`, `--ci-agent`), négy szolgáltatónál külön. Ez a tulajdon-határ szerint rendben van, és **nem logika-duplikáció, hanem konfiguráció**; a klónozás pedig eleve deklaratív, minden CI natívan fejezi ki, és a `fetch-depth`/`ref`/`persist-credentials` **csak ott** állítható.
+**A telepítő flagjeit a pipeline hordozza** (`--platform`, `--prompt-lang`, `--project-lang`, `--sdd-mode`, `--ci-agent`, `--git-provider`), négy szolgáltatónál külön. Ez a tulajdon-határ szerint rendben van, és **nem logika-duplikáció, hanem konfiguráció**; a klónozás pedig eleve deklaratív, minden CI natívan fejezi ki, és a `fetch-depth`/`ref`/`persist-credentials` **csak ott** állítható.
 
 **Melyik keretverzió fut a CI-ben.** Ág nélküli klón (`git clone --depth 1 <az-alespec-repó-url>`) a távoli `HEAD`-et, vagyis a keret fő ágát (`main`) hozza. Nincs verzió-rögzítő mező a `conventions.md`-ben. A következmény kimondva: a CI **frissebb keretverzióval** futtathatja a ciklusvéget, mint amivel a fejlesztő a `00`–`08` fázisokat végigvitte. A védelem a keret **visszafelé kompatibilitása**; aki rögzített változatot akar, a klónban nevezi meg: `git clone --depth 1 --branch <címke> <az-alespec-repó-url> …` (a minta-pipeline megjegyzésben mutatja). A ténylegesen telepített verzió a telepített `alespec-install.json`-ban és a ciklus mappájának `ale-spec.version` fájljában látszik.
 
@@ -850,6 +862,16 @@ bash .ci/ci-run-review-merge.sh
 export AS_PROVIDER=azure
 export AS_PR_ID=<a PR azonosítója>             # Azure-on kötelező (CE-ID)
 export SYSTEM_ACCESSTOKEN=<a build tokene>
+bash .ci/ci-run-review-merge.sh
+```
+
+**7a. GitLab változat** — merge request pipeline-ban az `AS_HEAD_REF`, az `AS_BASE_REF` és az `AS_PR_ID` a futtató változóiból jön; a szolgáltatót a `--git-provider gitlab`-bal telepített `.ci/` maga is tudja:
+
+```bash
+export AS_PROVIDER=gitlab                       # elhagyható: a bedrótozott CI_PROVIDER vagy a GITLAB_CI is megmondja
+export GITLAB_TOKEN=<projekt-token>             # api + write_repository: push · pipa · MR-komment
+export GITLAB_HOST=<https://gitlab.example>     # saját üzemeltetésű GitLabnál
+export ANTHROPIC_API_KEY=<az ágens kulcsa>      # a CE5 validálás
 bash .ci/ci-run-review-merge.sh
 ```
 
@@ -1080,6 +1102,8 @@ Bárhol megáll a kör — merge-ütközés a behozáskor, kimerült vagy nem ja
 
 **A Azure DevOps `under development`.** Ami **kész lesz**: a pipeline-minta, a státusz-kiírás és a beolvaszthatóság-kérdés terve, a gépi identitás receptje. Ami **nem**: a `09a` PR-nyitása és a `09b` beolvasztása — vagyis a lánc az Azure-ágon **a `09a`-nál elakad**. Ezért nem azt írjuk, hogy „CI/CD ready: GitHub és Azure DevOps", pont: az olvasó ebből azt értené, hogy az Azure-os projektje végigfut, és a legrosszabb helyen állna meg — azután, hogy a `00`–`08` fázisokat már végigcsinálta.
 
+**A GitLab-ág — mért tények és nyitott pontok** (2026-11-19, `glab` 1.131.0). A kapcsolók a `glab` súgójából mérve: az `mr create` a `--source-branch` és a `--yes` nélkül megerősítést kérne; az `mr merge` alapból auto-merge-et állít, ha pipeline fut (ezért az izolált út `--auto-merge=false`-szal olvaszt); a `glab auth login` alapból az operációs rendszer kulcstartójába ment, ahonnan a token nem olvasható ki megbízhatóan — ezért a `--local` kör a tokent nem kéri ki, a `glab auth status` sikere elég. Egy valódi, saját üzemeltetésű GitLab 14.3 ellen mérve: az MR-nyitás (`--source-branch … --yes`), a beolvasztás (`--yes --auto-merge=false`), az MR-keresés (`glab mr list … --all -F json`, benne a `source_project_id` és a `target_project_id`), az MR-komment a standard bemenetről és a commit-státusz (`glab api`, `failed`) működik, a kör pipája az MR pipeline-jához kapcsolódik (a `head_pipeline` állapota a piros pipával `failed` lett). **A `detailed_merge_status` csak a GitLab 15.6-tól létezik**: a 14.3 REST-je nem adja, a `glab mr view -F json` üresen adja, és a `merge_status`-t sem hozza — ezért a beolvaszthatóság a REST-ből (`glab api projects/:id/merge_requests/<iid>`) jön, régebbi GitLabon a `merge_status`, a `has_conflicts`, a draft-jelölés, a megbeszélések és a pipeline állapota szerint. Egy valódi merge request pipeline-ban (saját shell runnerrel) a kör végigfutott: a merge request pipeline változói a forrás- és a cél-ágat, valamint az MR számát adják; a `[skip ci]`-s bizonyíték-commit csak `skipped` pipeline-t kap, és a kör commit-státusza ugyanarra a commitra egy külső pipeline-t hoz létre — ez lesz az MR `head_pipeline`-ja, így a *Pipelines must succeed* a kör verdiktjét látja (zöld körnél `success`). A projekt függőségeit a pipeline-nak kell telepítenie: nélkülük a CI-validálás környezeti hibával, emberi döntést kérve megáll.
+
 **Az ágens kilépő kódja NEM verdikt.** Mérve 2026-09-22-én: a `cursor-agent` **hitelesítési hiba után is `exit 0`-val lép ki** („Authentication required…"). Ezért jön a fázis verdiktje a **determinisztikus kapuktól**, nem az ágenstől. Ez teszi az öt CI-ágat vállalhatóvá: egy elavult kapcsoló így **hangos** bukást okoz, nem csendben rossz eredményt.
 
 **A GitHub egy konkurencia-csoportban legfeljebb egy futást tart függőben.** Ha egy harmadik érkezik, a korábban függőben lévőt **eldobja** — három egyidejű PR mellett a középső köre elmaradhat. Nem veszélyes (a kötelező check hiányában a PR blokkolva marad, és a PR felületén látszik a függőben lévő elvárás), de **újrafuttatást igényel**. Azure DevOps-on a pipeline-sor natívan FIFO.
@@ -1105,6 +1129,11 @@ Bárhol megáll a kör — merge-ütközés a behozáskor, kimerült vagy nem ja
 | `mkdir …/.gemini/config: permission denied` (`agy`, `exit 1`) | a futtató `~/.gemini`-je nem írható | a futtató felhasználójának home-ja; a selftest `~/.gemini` sora |
 | „az agy … túl régi” | 1.2.11 alatti `agy` — a subagentek `agent.md`-alakját nem tölti be | frissítés: `agy update` vagy a hivatalos telepítő |
 | `AGY_ERROR` `429` / `RESOURCE_EXHAUSTED` | ingyenes kulcs: a Pro nem fut, a napi keret kevés | fizetős kulcs |
+| `CE-PRE`: „hiányzik a GITLAB_TOKEN” | a maszkolt változó nincs beállítva, vagy védett, miközben az MR ága nem az | *Settings → CI/CD → Variables*: `GITLAB_TOKEN`, a védettség az ágakhoz igazítva |
+| GitLabon a pipa vagy az MR-komment nem kerül ki (`403`) | a projekt-token hatóköre vagy szerepe kevés | projekt-token `api` + `write_repository` hatókörrel, legalább Developer szereppel |
+| GitLabon „a checkout SEKÉLY” | a job alapból sekély checkoutot kap | `variables: GIT_DEPTH: "0"` |
+| GitLabon a push-próba bukik | az `origin` a job beépített tokenjével jött, az nem pusholhat | a minta `before_script`-je: az `origin` a job saját klón-címéből, a `GITLAB_TOKEN`-nel |
+| GitLabon „unable to expand placeholder in path: none of the git remotes … correspond to the GITLAB_HOST” | az `origin` hostja más alakú, mint a `GITLAB_HOST` (például kézzel hozzáírt `:443`) — a `glab` a projektet nem találja | az `origin` a job saját klón-címéből, csak a hitelesítő rész cserélve (a minta `before_script`-je) |
 | a scripts-mappa nem található | a keret nincs telepítve ebbe a checkoutba, vagy szokatlan a layout | a pipeline 3. lépése lefutott-e; felülbírálás: `AS_SCRIPTS_DIR` |
 | a `00` STOP-ol: `centralized`, de nincs `.ci/` | a projekt `conventions.md`-je központosított utat mond, a telepítés viszont izolált volt | telepítő újrafuttatása a központosított flagekkel |
 | a Sonar „zöld", de gyanúsan | egy viszonyítási pont nélküli első elemzés — az „új kód” kapuja üres (`local` módban ezt az alap-scan zárja be) | `remote` módban a szerver „új kód”-beállítása; `local` módban, hogy a `static-checks.py` kimenetében szerepel-e az `alap-scan` sor és a `sonar.scm.disabled=true` |

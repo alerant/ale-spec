@@ -67,6 +67,30 @@ BeforeAll {
                 ForEach-Object { "$($_.FullName) $((Get-FileHash -Algorithm SHA256 $_.FullName).Hash)" }) -join "`n"
     }
 
+    # A nyilvántartás `git_provider` mezője (`nincs`, ha a kulcs hiányzik).
+    function Get-Provider([string]$Rel) {
+        $d = Get-Reg $Rel
+        if ($d.PSObject.Properties.Name -contains 'git_provider') { return $d.git_provider }
+        return 'nincs'
+    }
+
+    # Hány `.ci/` belépőben áll pontosan ez a `CI_PROVIDER` sor.
+    function Get-CiProviderCount([string]$Value) {
+        return @(Get-ChildItem (Join-Path $script:PROJ '.ci') -Filter '*.sh' |
+                 Where-Object { (Get-Content $_.FullName) -contains "CI_PROVIDER=`"$Value`"" }).Count
+    }
+
+    # Egy szöveg cseréje egy fájlban (a kézi szerkesztés próbáihoz).
+    function Edit-File([string]$Rel, [string]$Pattern, [string]$Replacement) {
+        $p = Join-Path $script:PROJ $Rel
+        Set-Content -Path $p -NoNewline -Value ((Get-Content $p -Raw) -replace $Pattern, $Replacement)
+    }
+
+    # A helper csak olvasó lekérdezése (`PROVIDER inherited=… ci=… ci_agent=…`).
+    function Get-ProviderLine([string]$Platform) {
+        return ((& python3 (Join-Path $script:SRC 'prompts/scripts/install-helper.py') --print-git-provider $script:PROJ $Platform) | Out-String).Trim()
+    }
+
     # A projekt fájljainak hash-e a nyilvántartások nélkül (az `installed_at` minden telepítéskor változik).
     function Get-ProjHash([string]$Dir) {
         return (Get-ChildItem -Recurse -File -Force $Dir | Where-Object { $_.Name -ne 'alespec-install.json' } |
@@ -422,7 +446,7 @@ Describe 'install.ps1' {
 
     # @case T1-050 platforms=claude
     It 'T1-050 interaktív út; history' {
-        $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '')
+        $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '', '')
         $r.Code | Should -Be 0
         Join-Path $PROJ '.claude/skills/as-07-validate/SKILL.md' | Should -Exist
         Get-Content (Join-Path $SRC 'history') -Raw | Should -Match ([regex]::Escape("LAST_PROJECT_PATH=$PROJ"))
@@ -430,14 +454,14 @@ Describe 'install.ps1' {
 
     # @case T1-051 errors="The folder does not exist:"
     It 'T1-051 interaktív: nem létező, majd létező mappa' {
-        $r = Invoke-Install -Stdin @((Join-Path $PROJ 'nincs'), $PROJ, '4', '', '', '')
+        $r = Invoke-Install -Stdin @((Join-Path $PROJ 'nincs'), $PROJ, '4', '', '', '', '')
         $r.Code | Should -Be 0
         $r.Out | Should -Match 'The folder does not exist:'
     }
 
     # @case T1-052 errors="You cannot install AleSpec into itself!"
     It 'T1-052 interaktív: a keret saját mappája célként' {
-        $r = Invoke-Install -Stdin @($SRC, $PROJ, '4', '', '', '')
+        $r = Invoke-Install -Stdin @($SRC, $PROJ, '4', '', '', '', '')
         $r.Code | Should -Be 0
         $r.Out | Should -Match 'You cannot install AleSpec into itself!'
     }
@@ -445,13 +469,13 @@ Describe 'install.ps1' {
     # @case T1-053
     It 'T1-053 history: Enter = a legutóbbi hely; a megszűnt hely jelezve' {
         Set-Content (Join-Path $SRC 'history') "LAST_PROJECT_PATH=$PROJ"
-        $r = Invoke-Install -Stdin @('', '4', '', '', '')
+        $r = Invoke-Install -Stdin @('', '4', '', '', '', '')
         $r.Code | Should -Be 0
         $r.Out | Should -Match 'Last installation location'
         Join-Path $PROJ '.claude/skills' | Should -Exist
         Set-Content (Join-Path $SRC 'history') "LAST_PROJECT_PATH=$(Join-Path $PROJ 'torolve')"
         Remove-Item -Recurse -Force (Join-Path $PROJ '.claude')
-        $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '')
+        $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '', '')
         $r.Code | Should -Be 0
         $r.Out | Should -Match 'The last installation location no longer exists'
     }
@@ -465,7 +489,7 @@ Describe 'install.ps1' {
 
     # @case T1-055 platforms=antigravity-legacy
     It 'T1-055 interaktív: a régi Antigravity-sor megerősítéssel' {
-        $r = Invoke-Install -Stdin @($PROJ, '2', 'n', '9', '2', 'y', '', '', '')
+        $r = Invoke-Install -Stdin @($PROJ, '2', 'n', '9', '2', 'y', '', '', '', '')
         $r.Code | Should -Be 0
         $r.Out | Should -Match 'Please choose a number from 1 to 7.'
         Join-Path $PROJ '.agents/agents/as-reviewer/agent.json' | Should -Exist
@@ -473,7 +497,7 @@ Describe 'install.ps1' {
 
     # @case T1-056
     It 'T1-056 interaktív: magyar prompt, angol projekt' {
-        $r = Invoke-Install -Stdin @($PROJ, '4', 'x', '2', '2', '')
+        $r = Invoke-Install -Stdin @($PROJ, '4', 'x', '2', '2', '', '')
         $r.Code | Should -Be 0
         $r.Out | Should -Match 'Please choose 1 or 2.'
         Get-Content (Join-Path $PROJ '.claude/scripts/lang-keys.json') -Raw | Should -Match '"lang": "en"'
@@ -481,7 +505,7 @@ Describe 'install.ps1' {
 
     # @case T1-057 ci=antigravity
     It 'T1-057 interaktív: központosított, antigravity, skip engedély' {
-        $r = Invoke-Install -Stdin @($PROJ, '1', '', '', '2', '4', '2')
+        $r = Invoke-Install -Stdin @($PROJ, '1', '', '', '', '2', '4', '2')
         $r.Code | Should -Be 0
         $body = Get-Content (Join-Path $PROJ '.ci/ci-run-skill.sh') -Raw
         $body | Should -Match '(?m)^CI_AGENT="antigravity"'
@@ -490,7 +514,7 @@ Describe 'install.ps1' {
 
     # @case T1-058 ci=command
     It 'T1-058 interaktív: command ág, a sablon {prompt} nélkül nem fogadható el' {
-        $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '2', '7', '5', 'tool run', 'tool run {prompt}')
+        $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '', '2', '7', '5', 'tool run', 'tool run {prompt}')
         $r.Code | Should -Be 0
         $r.Out | Should -Match 'The template must contain the \{prompt\} placeholder.'
         Get-Content (Join-Path $PROJ '.ci/ci-run-skill.sh') -Raw | Should -Match 'tool run \{prompt\}'
@@ -500,14 +524,14 @@ Describe 'install.ps1' {
     It 'T1-059 interaktív, helyben módosított keretfájl: megtartás, megszakítás, felülírás' {
         Install-Ok @('-Platform', 'claude') | Out-Null
         Set-Content (Join-Path $PROJ '.claude/skills/as-version/SKILL.md') 'saját'
-        $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '', 'k')
+        $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '', '', 'k')
         $r.Code | Should -Be 0
         $r.Out | Should -Match ([regex]::Escape('Kept (locally modified framework file): .claude/skills/as-version/SKILL.md'))
         (Get-Content (Join-Path $PROJ '.claude/skills/as-version/SKILL.md') -Raw).Trim() | Should -Be 'saját'
-        $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '', 'a')
+        $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '', '', 'a')
         $r.Code | Should -Be 1
         $r.Out | Should -Match 'Installation aborted.'
-        $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '', 'o')
+        $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '', '', 'o')
         $r.Code | Should -Be 0
         (Get-Content (Join-Path $PROJ '.claude/skills/as-version/SKILL.md') -Raw).Trim() | Should -Not -Be 'saját'
     }
@@ -518,7 +542,7 @@ Describe 'install.ps1' {
         $r = Invoke-Install -ArgList @('-Platform', 'codex', '-Path', $PROJ)
         $r.Code | Should -Be 1
         $r.Out | Should -Match 'Stopping in non-interactive mode.'
-        $r = Invoke-Install -Stdin @($PROJ, '7', '', '', '', 'n')
+        $r = Invoke-Install -Stdin @($PROJ, '7', '', '', '', '', 'n')
         $r.Code | Should -Be 1
         $r.Out | Should -Match 'Installation aborted.'
         Install-Ok @('-Platform', 'codex', '-Force') | Out-Null
@@ -528,10 +552,10 @@ Describe 'install.ps1' {
     # @case T1-061 errors="Installation aborted. Delete or rename the .codex file, then run again." platforms=codex
     It 'T1-061 .codex fájl (nem mappa)' {
         New-Item -ItemType File -Path (Join-Path $PROJ '.codex') | Out-Null
-        $r = Invoke-Install -Stdin @($PROJ, '7', '', '', '', 'n')
+        $r = Invoke-Install -Stdin @($PROJ, '7', '', '', '', '', 'n')
         $r.Code | Should -Be 1
         $r.Out | Should -Match 'Delete or rename the .codex file'
-        $r = Invoke-Install -Stdin @($PROJ, '7', '', '', '', 'y')
+        $r = Invoke-Install -Stdin @($PROJ, '7', '', '', '', '', 'y')
         $r.Code | Should -Be 0
         Join-Path $PROJ '.codex/agents' | Should -Exist
     }
@@ -581,7 +605,7 @@ Describe 'install.ps1' {
         try { $out = & env -u GITHUB_ACTIONS -u TF_BUILD -u GH_TOKEN -u GITHUB_TOKEN PATH=/usr/bin:/bin bash .ci/ci-status.sh --query 2>&1 | Out-String; $code = $LASTEXITCODE }
         finally { Pop-Location }
         $code | Should -Be 2
-        $out | Should -Match 'AS_PROVIDER=github\|azure'
+        $out | Should -Match 'AS_PROVIDER=github\|gitlab\|azure'
     }
 
     # @case T1-071 ci=claude-code
@@ -772,10 +796,10 @@ Describe 'install.ps1' {
         $r = Invoke-Install -ArgList @('-Platform', 'claude', '-Path', $PROJ, '-Force')
         $r.Code | Should -Be 1
         Join-Path $PROJ '.claude/alespec-install.json' | Should -Not -Exist
-        $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '', 'a')
+        $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '', '', 'a')
         $r.Code | Should -Be 1
         $r.Out | Should -Match 'Installation aborted.'
-        $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '', 's')
+        $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '', '', 's')
         $r.Code | Should -Be 0
         $r.Out | Should -Match 'Skipped \(files of the project'
         (Get-Content (Join-Path $PROJ '.claude/agents/as-reviewer.md') -Raw).Trim() | Should -Be 'saját'
@@ -795,7 +819,7 @@ Describe 'install.ps1' {
         $r.Out | Should -Match ([regex]::Escape('Old installation (no file list): delete the framework folders listed above, then install again.'))
         $r.Out | Should -Match ([regex]::Escape('.claude/skills'))
         $r.Out | Should -Match ([regex]::Escape('If these folders also hold skills or agents of the project, save them first.'))
-        $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '')
+        $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '', '')
         $r.Code | Should -Be 1
         $r.Out | Should -Match 'Old installation'
         Get-TreeHash $PROJ | Should -Be $before
@@ -959,15 +983,15 @@ Describe 'install.ps1' {
     It 'T1-092 Copilot interaktívan: eltérő modell → kérdés; k = megtartás, o = felülírás' {
         Install-Ok @('-Platform', 'copilot') | Out-Null
         Set-Cs '{"model":"gpt-x","effortLevel":"medium"}'
-        $r = Invoke-Install -Stdin @($PROJ, '6', '', '', '', 'k')
+        $r = Invoke-Install -Stdin @($PROJ, '6', '', '', '', '', 'k')
         $r.Code | Should -Be 0
         Get-Cs 'model' | Should -Be 'gpt-x'
         Get-CsMark 'model' | Should -Be 'project'
-        $r = Invoke-Install -Stdin @($PROJ, '6', '', '', '', 'o')
+        $r = Invoke-Install -Stdin @($PROJ, '6', '', '', '', '', 'o')
         $r.Code | Should -Be 0
         Get-Cs 'model' | Should -Be 'claude-haiku-5.5'
         Set-Cs '{"model":"gpt-x","effortLevel":"medium"}'
-        $r = Invoke-Install -Stdin @($PROJ, '6', '', '', '', 'x')
+        $r = Invoke-Install -Stdin @($PROJ, '6', '', '', '', '', 'x')
         $r.Code | Should -Be 1
         $r.Out | Should -Match 'Installation aborted.'
     }
@@ -1116,7 +1140,7 @@ Describe 'install.ps1' {
     It 'T1-098 interaktív: a régi magyar válaszbetűk is elfogadva (t = megtartás, i = igen)' {
         Install-Ok @('-Platform', 'claude') | Out-Null
         Set-Content (Join-Path $PROJ '.claude/skills/as-version/SKILL.md') 'saját'
-        $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '', 't')
+        $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '', '', 't')
         $r.Code | Should -Be 0
         $r.Out | Should -Match ([regex]::Escape('Kept (locally modified framework file): .claude/skills/as-version/SKILL.md'))
         (Get-Content (Join-Path $PROJ '.claude/skills/as-version/SKILL.md') -Raw).Trim() | Should -Be 'saját'
@@ -1137,5 +1161,213 @@ Describe 'install.ps1' {
         $r = Invoke-Install -ArgList @('-Platform', 'claude', '-Path', $PROJ, '-Force')
         $r.Code | Should -Be 0
         (Get-FileHash $hist -Algorithm SHA256).Hash | Should -Be $before
+    }
+
+    # ── a git-szolgáltató: paraméter, nyilvántartás, öröklés, a .ci/ bedrótozása ──
+
+    # @case T1-099 switches=GitProvider errors="Azure DevOps is not implemented yet." platforms=claude
+    It 'T1-099 -GitProvider: minden érték a nyilvántartásba; azure, ismeretlen és hiányzó érték → hiba' {
+        foreach ($v in 'github', 'gitlab', 'bitbucket-cloud', 'bitbucket-server', 'local') {
+            Install-Ok @('-Platform', 'claude', '-Force', '-GitProvider', $v) | Out-Null
+            Get-Provider '.claude/alespec-install.json' | Should -Be $v
+        }
+        Remove-Item -Recurse -Force (Join-Path $PROJ '.claude')
+        $r = Invoke-Install -ArgList @('-Platform', 'claude', '-Path', $PROJ, '-GitProvider', 'azure')
+        $r.Code | Should -Be 2
+        $r.Out | Should -Match 'Azure DevOps is not implemented yet.'
+        $r = Invoke-Install -ArgList @('-Platform', 'claude', '-Path', $PROJ, '-GitProvider', 'gitea')
+        $r.Code | Should -Not -Be 0
+        $r.Out | Should -Match 'does not belong to the set'
+        $r = Invoke-Install -ArgList @('-GitProvider')
+        $r.Code | Should -Not -Be 0
+        $r.Out | Should -Match "Missing an argument for parameter 'GitProvider'"
+        Join-Path $PROJ '.claude' | Should -Not -Exist
+    }
+
+    # @case T1-100 switches=GitProvider,SddMode,CiAgent ci=claude-code platforms=claude
+    It 'T1-100 paraméter nélkül nincs git_provider kulcs, üres CI_PROVIDER; gitlab-bal a három belépőben gitlab' {
+        $r = Install-Ok @('-Platform', 'claude', '-SddMode', 'centralized', '-CiAgent', 'claude-code')
+        Get-Provider '.claude/alespec-install.json' | Should -Be 'nincs'
+        Get-CiProviderCount '' | Should -Be 3
+        $r.Out | Should -Match 'Git provider: not decided'
+        $r = Install-Ok @('-Platform', 'claude', '-Force', '-SddMode', 'centralized', '-CiAgent', 'claude-code', '-GitProvider', 'gitlab')
+        Get-CiProviderCount 'gitlab' | Should -Be 3
+        $r.Out | Should -Match 'Git provider: GitLab'
+        $keys = @((Get-Reg '.claude/alespec-install.json').PSObject.Properties.Name)
+        [array]::IndexOf($keys, 'git_provider') | Should -Be ([array]::IndexOf($keys, 'project_lang') + 1)
+    }
+
+    # @case T1-101 switches=GitProvider,SddMode,CiAgent errors="Centralized SDD needs GitHub or GitLab as the git provider" ci=claude-code platforms=claude
+    It 'T1-101 központosított út csak GitHub/GitLab mellett: paraméterrel és örökölt értékkel is exit 2, írás nélkül' {
+        foreach ($v in 'local', 'bitbucket-cloud', 'bitbucket-server') {
+            $r = Invoke-Install -ArgList @('-Platform', 'claude', '-Path', $PROJ, '-SddMode', 'centralized', '-CiAgent', 'claude-code', '-GitProvider', $v)
+            $r.Code | Should -Be 2
+            $r.Out | Should -Match ([regex]::Escape("Centralized SDD needs GitHub or GitLab as the git provider (got: $v)."))
+        }
+        Join-Path $PROJ '.claude' | Should -Not -Exist
+        Install-Ok @('-Platform', 'claude', '-GitProvider', 'local') | Out-Null
+        $before = Get-TreeHash $PROJ
+        $r = Invoke-Install -ArgList @('-Platform', 'claude', '-Path', $PROJ, '-Force', '-SddMode', 'centralized', '-CiAgent', 'claude-code')
+        $r.Code | Should -Be 2
+        $r.Out | Should -Match ([regex]::Escape('The value was kept from the previous installation. Give -GitProvider github|gitlab.'))
+        Get-TreeHash $PROJ | Should -Be $before
+    }
+
+    # @case T1-102 switches=GitProvider,Force ci=claude-code platforms=claude
+    It 'T1-102 öröklés: paraméter nélküli újratelepítés megtartja (a .ci/-ben is), a paraméter felülírja' {
+        Install-Ok @('-Platform', 'claude', '-SddMode', 'centralized', '-CiAgent', 'claude-code', '-GitProvider', 'gitlab') | Out-Null
+        $r = Install-Ok @('-Platform', 'claude', '-Force', '-SddMode', 'centralized', '-CiAgent', 'claude-code')
+        Get-Provider '.claude/alespec-install.json' | Should -Be 'gitlab'
+        Get-CiProviderCount 'gitlab' | Should -Be 3
+        $r.Out | Should -Match ([regex]::Escape('Git provider: GitLab (kept from the previous installation)'))
+        Install-Ok @('-Platform', 'claude', '-Force', '-SddMode', 'centralized', '-CiAgent', 'claude-code', '-GitProvider', 'github') | Out-Null
+        Get-Provider '.claude/alespec-install.json' | Should -Be 'github'
+        Get-CiProviderCount 'github' | Should -Be 3
+    }
+
+    # @case T1-103 switches=GitProvider ci=claude-code platforms=claude,cursor
+    It 'T1-103 egy projekt, egy szolgáltató: a második platform örököl, a paraméter minden nyilvántartást átír' {
+        Install-Ok @('-Platform', 'claude', '-SddMode', 'centralized', '-CiAgent', 'claude-code', '-GitProvider', 'gitlab') | Out-Null
+        Install-Ok @('-Platform', 'cursor', '-SddMode', 'centralized', '-CiAgent', 'claude-code') | Out-Null
+        Get-Provider '.cursor/alespec-install.json' | Should -Be 'gitlab'
+        $r = Install-Ok @('-Platform', 'cursor', '-Force', '-SddMode', 'centralized', '-CiAgent', 'claude-code', '-GitProvider', 'github')
+        $r.Out | Should -Match ([regex]::Escape('.claude/alespec-install.json: git_provider gitlab → github'))
+        Get-Provider '.claude/alespec-install.json' | Should -Be 'github'
+        Get-Provider '.cursor/alespec-install.json' | Should -Be 'github'
+        Install-Ok @('-Platform', 'claude', '-Force', '-SddMode', 'centralized', '-CiAgent', 'claude-code') | Out-Null
+        Get-CiProviderCount 'github' | Should -Be 3
+        Get-Provider '.cursor/alespec-install.json' | Should -Be 'github'
+        Edit-File '.cursor/alespec-install.json' '"git_provider": "github"' '"git_provider": "gitlab"'
+        $r = Install-Ok @('-Platform', 'claude', '-Force', '-SddMode', 'centralized', '-CiAgent', 'claude-code')
+        $r.Out | Should -Match ([regex]::Escape('.cursor/alespec-install.json: git_provider gitlab → github'))
+        Get-Provider '.cursor/alespec-install.json' | Should -Be 'github'
+    }
+
+    # @case T1-104 switches=GitProvider platforms=claude,copilot,cursor
+    It 'T1-104 szolgáltató nélküli futás a többi nyilvántartáshoz nem nyúl; ellentmondó értékeknél nincs öröklés' {
+        Install-Ok @('-Platform', 'claude') | Out-Null
+        $reg = Join-Path $PROJ '.claude/alespec-install.json'
+        $before = (Get-FileHash $reg -Algorithm SHA256).Hash
+        Install-Ok @('-Platform', 'copilot') | Out-Null
+        (Get-FileHash $reg -Algorithm SHA256).Hash | Should -Be $before
+        Install-Ok @('-Platform', 'claude', '-Force', '-GitProvider', 'gitlab') | Out-Null
+        Edit-File '.github/alespec-install.json' '"git_provider": "gitlab"' '"git_provider": "github"'
+        $r = Install-Ok @('-Platform', 'cursor')
+        $r.Out | Should -Match ([regex]::Escape('the registries of the project name different git providers (github, gitlab)'))
+        Get-Provider '.cursor/alespec-install.json' | Should -Be 'nincs'
+    }
+
+    # @case T1-105 switches=Uninstall,GitProvider platforms=claude,copilot
+    It 'T1-105 eltávolítás után: egy platformnál nincs öröklés, két platformnál a megmaradtból örököl' {
+        Install-Ok @('-Platform', 'claude', '-GitProvider', 'gitlab') | Out-Null
+        (Invoke-Install -ArgList @('-Uninstall', '-Platform', 'claude', '-Path', $PROJ)).Code | Should -Be 0
+        Install-Ok @('-Platform', 'claude') | Out-Null
+        Get-Provider '.claude/alespec-install.json' | Should -Be 'nincs'
+        Install-Ok @('-Platform', 'claude', '-Force', '-GitProvider', 'gitlab') | Out-Null
+        Install-Ok @('-Platform', 'copilot') | Out-Null
+        Get-Provider '.github/alespec-install.json' | Should -Be 'gitlab'
+        (Invoke-Install -ArgList @('-Uninstall', '-Platform', 'claude', '-Path', $PROJ)).Code | Should -Be 0
+        Install-Ok @('-Platform', 'claude') | Out-Null
+        Get-Provider '.claude/alespec-install.json' | Should -Be 'gitlab'
+    }
+
+    # @case T1-106 switches=GitProvider,SddMode errors="The .ci/ folder of a centralized installation of another platform is wired to|The .ci/ folder of a centralized installation of another platform needs GitHub or GitLab:" ci=claude-code platforms=claude,copilot
+    It 'T1-106 egy másik platform központosított .ci/-je mellett: izoláltan eltérő vagy local érték → exit 2, írás nélkül; paraméter nélkül átmegy' {
+        Install-Ok @('-Platform', 'claude', '-SddMode', 'centralized', '-CiAgent', 'claude-code', '-GitProvider', 'gitlab') | Out-Null
+        Install-Ok @('-Platform', 'copilot', '-SddMode', 'centralized', '-CiAgent', 'claude-code') | Out-Null
+        $before = Get-TreeHash $PROJ
+        $r = Invoke-Install -ArgList @('-Platform', 'copilot', '-Path', $PROJ, '-Force', '-GitProvider', 'github')
+        $r.Code | Should -Be 2
+        $r.Out | Should -Match ([regex]::Escape('The .ci/ folder of a centralized installation of another platform is wired to gitlab: an isolated installation cannot switch it to github.'))
+        $r.Out | Should -Match ([regex]::Escape('Reinstall centralized: -SddMode centralized -CiAgent claude-code -GitProvider github'))
+        Get-TreeHash $PROJ | Should -Be $before
+        $r = Invoke-Install -ArgList @('-Platform', 'copilot', '-Path', $PROJ, '-Force', '-GitProvider', 'local')
+        $r.Code | Should -Be 2
+        $r.Out | Should -Match ([regex]::Escape('needs GitHub or GitLab: local cannot be chosen next to it.'))
+        Get-TreeHash $PROJ | Should -Be $before
+        $ci = Get-TreeHash (Join-Path $PROJ '.ci')
+        Install-Ok @('-Platform', 'cursor') | Out-Null
+        Get-Provider '.cursor/alespec-install.json' | Should -Be 'gitlab'
+        Get-TreeHash (Join-Path $PROJ '.ci') | Should -Be $ci
+    }
+
+    # @case T1-107 switches=GitProvider,SddMode ci=claude-code platforms=claude,copilot
+    It 'T1-107 sor nélküli és üres CI_PROVIDER mellett az eltérő github átmegy, a local nem; egyplatformos .ci/ izoláltan törlődik' {
+        Install-Ok @('-Platform', 'claude', '-SddMode', 'centralized', '-CiAgent', 'claude-code') | Out-Null
+        Install-Ok @('-Platform', 'copilot', '-GitProvider', 'github') | Out-Null
+        Get-Provider '.github/alespec-install.json' | Should -Be 'github'
+        (Invoke-Install -ArgList @('-Platform', 'copilot', '-Path', $PROJ, '-Force', '-GitProvider', 'local')).Code | Should -Be 2
+        Edit-File '.ci/ci-run-review-merge.sh' '(?m)^CI_PROVIDER=.*\n' ''
+        Install-Ok @('-Platform', 'copilot', '-Force', '-GitProvider', 'gitlab') | Out-Null
+        (Invoke-Install -ArgList @('-Platform', 'copilot', '-Path', $PROJ, '-Force', '-GitProvider', 'bitbucket-server')).Code | Should -Be 2
+        Remove-Item -Recurse -Force $PROJ; New-Item -ItemType Directory $PROJ | Out-Null
+        Install-Ok @('-Platform', 'claude', '-SddMode', 'centralized', '-CiAgent', 'claude-code', '-GitProvider', 'gitlab') | Out-Null
+        Install-Ok @('-Platform', 'claude', '-Force', '-GitProvider', 'bitbucket-cloud') | Out-Null
+        Join-Path $PROJ '.ci' | Should -Not -Exist
+        Get-Provider '.claude/alespec-install.json' | Should -Be 'bitbucket-cloud'
+    }
+
+    # @case T1-108 ci=claude-code platforms=claude,copilot
+    It 'T1-108 --print-git-provider: az örökölt érték, és a .ci/ értékei csak egy másik platform .ci/-je mellett' {
+        Get-ProviderLine 'claude' | Should -Be 'PROVIDER inherited= ci= ci_agent='
+        Install-Ok @('-Platform', 'claude', '-SddMode', 'centralized', '-CiAgent', 'claude-code', '-GitProvider', 'gitlab') | Out-Null
+        Get-ProviderLine 'claude' | Should -Be 'PROVIDER inherited=gitlab ci= ci_agent='
+        Get-ProviderLine 'copilot' | Should -Be 'PROVIDER inherited=gitlab ci=gitlab ci_agent=claude-code'
+        Edit-File '.ci/ci-run-review-merge.sh' '(?m)^CI_PROVIDER=.*\n' ''
+        Get-ProviderLine 'copilot' | Should -Be 'PROVIDER inherited=gitlab ci= ci_agent=claude-code'
+    }
+
+    # @case T1-109 platforms=claude
+    It 'T1-109 interaktív szolgáltató-menü: Enter = nincs döntés; a szürke Azure újrakérdez; Enter a korábbi értéket tartja' {
+        $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '', '')
+        $r.Code | Should -Be 0
+        $r.Out | Should -Match ([regex]::Escape('Enter: [default] not decided now'))
+        Get-Provider '.claude/alespec-install.json' | Should -Be 'nincs'
+        $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '6', '9', '2', '')
+        $r.Code | Should -Be 0
+        $r.Out | Should -Match 'Not implemented yet.'
+        $r.Out | Should -Match ([regex]::Escape('Please choose a number from 1 to 6, or press Enter.'))
+        Get-Provider '.claude/alespec-install.json' | Should -Be 'gitlab'
+        $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '', '')
+        $r.Code | Should -Be 0
+        $r.Out | Should -Match ([regex]::Escape('Enter: [default: keep gitlab]'))
+        $r.Out | Should -Match ([regex]::Escape('Git provider: GitLab (kept from the previous installation)'))
+        Get-Provider '.claude/alespec-install.json' | Should -Be 'gitlab'
+    }
+
+    # @case T1-110 platforms=claude
+    It 'T1-110 interaktív: local mellett a 2/d központosított sora szürke, nem választható' {
+        $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '5', '2', '')
+        $r.Code | Should -Be 0
+        $r.Out | Should -Match ([regex]::Escape('Centralized - needs GitHub or GitLab (the git provider: Local (no PR))'))
+        $r.Out | Should -Match ([regex]::Escape('Centralized SDD needs GitHub or GitLab - choose 1'))
+        Join-Path $PROJ '.ci' | Should -Not -Exist
+        Get-Provider '.claude/alespec-install.json' | Should -Be 'local'
+    }
+
+    # @case T1-111 ci=claude-code platforms=claude,copilot
+    It 'T1-111 interaktív, egy másik platform .ci/-je mellett: local azonnal exit 2; eltérő github izoláltan exit 2, központosítottan átmegy' {
+        Install-Ok @('-Platform', 'claude', '-SddMode', 'centralized', '-CiAgent', 'claude-code', '-GitProvider', 'gitlab') | Out-Null
+        $before = Get-TreeHash $PROJ
+        $r = Invoke-Install -Stdin @($PROJ, '6', '', '', '5')
+        $r.Code | Should -Be 2
+        $r.Out | Should -Match ([regex]::Escape('needs GitHub or GitLab: local cannot be chosen next to it.'))
+        $r = Invoke-Install -Stdin @($PROJ, '6', '', '', '1', '')
+        $r.Code | Should -Be 2
+        $r.Out | Should -Match ([regex]::Escape('is wired to gitlab: an isolated installation cannot switch it to github.'))
+        Get-TreeHash $PROJ | Should -Be $before
+        $r = Invoke-Install -Stdin @($PROJ, '6', '', '', '1', '2', '1')
+        $r.Code | Should -Be 0
+        Get-CiProviderCount 'github' | Should -Be 3
+        Get-Provider '.claude/alespec-install.json' | Should -Be 'github'
+    }
+
+    # @case T1-112 errors="An error occurred while reading the previous installation!" platforms=claude
+    It 'T1-112 a korábbi telepítés lekérdezése hibával: exit 1, írás nélkül' {
+        Set-Content -Path (Join-Path $SRC 'prompts/scripts/install-helper.py') -Value "import sys`nsys.exit(3)"
+        $r = Invoke-Install -ArgList @('-Platform', 'claude', '-Path', $PROJ)
+        $r.Code | Should -Be 1
+        $r.Out | Should -Match 'An error occurred while reading the previous installation!'
+        @(Get-ChildItem -Force $PROJ).Count | Should -Be 0
     }
 }

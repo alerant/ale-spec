@@ -104,6 +104,8 @@ _**Egyetlen igazságforrás a visszaintegrálásra (BD15):** ez a szekció adja 
 
 _**A kötött mezők (`Szolgáltató`, `Merge típusa`):** a mezőben csak a felsorolt értékek egyike áll, a megjegyzés a mező alatti külön sorba kerül — például `- **Merge típusa:** merge commit`, alatta a behúzott `_a ciklus ága a történetben is látsszon_` sor. A fázisok belépője ezt ellenőrzi (`conventions-check.py values`), és a mezőben álló farkon (`merge commit, hogy …`) megáll._
 
+_**A `Szolgáltató` a telepítésből jön** (az installer `--git-provider` kapcsolója, illetve a menüje): a 00 nem kérdezi újra, hanem a telepítés értékét írja ide; más szolgáltatóhoz újratelepítés kell. Ha a telepítés nem döntötte el, a 00 kérdez. A központosított úthoz (`SDD mode: centralized`) csak `GitHub` vagy `GitLab` lehet._
+
 - **Szolgáltató:** GitHub | Bitbucket Cloud | Bitbucket Server | GitLab | Lokális (nincs PR)
 - **Repository URL:** _(Bitbucket on-prem esetén az API endpoint is)_
 - **Authentication:** CLI (`gh` / `glab` / `bb`) | token (env var név) | SSH

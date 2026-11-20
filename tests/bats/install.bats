@@ -354,7 +354,7 @@ load helpers
 
 # @case T1-050 platforms=claude
 @test "T1-050 interaktív út: mappa, Claude Code, alapértelmezett nyelvek, izolált; history" {
-  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' | '$INSTALL'"
+  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' '' | '$INSTALL'"
   assert_status 0
   assert_output_has "Installation complete!"
   [ -f "$PROJ/.claude/skills/as-07-validate/SKILL.md" ]
@@ -364,14 +364,14 @@ load helpers
 
 # @case T1-051 errors="The folder does not exist:"
 @test "T1-051 interaktív: nem létező, majd létező mappa" {
-  run bash -c "printf '%s\n' '$PROJ/nincs' '$PROJ' 4 '' '' '' | '$INSTALL'"
+  run bash -c "printf '%s\n' '$PROJ/nincs' '$PROJ' 4 '' '' '' '' | '$INSTALL'"
   assert_status 0
   assert_output_has "The folder does not exist: $PROJ/nincs"
 }
 
 # @case T1-052 errors="You cannot install AleSpec into itself!"
 @test "T1-052 interaktív: a keret saját mappája célként" {
-  run bash -c "printf '%s\n' '$SRC' '$PROJ' 4 '' '' '' | '$INSTALL'"
+  run bash -c "printf '%s\n' '$SRC' '$PROJ' 4 '' '' '' '' | '$INSTALL'"
   assert_status 0
   assert_output_has "You cannot install AleSpec into itself!"
 }
@@ -379,13 +379,13 @@ load helpers
 # @case T1-053
 @test "T1-053 history: Enter = a legutóbbi hely; a megszűnt hely jelezve" {
   printf 'LAST_PROJECT_PATH=%s\n' "$PROJ" > "$SRC/history"
-  run bash -c "printf '%s\n' '' 4 '' '' '' | '$INSTALL'"
+  run bash -c "printf '%s\n' '' 4 '' '' '' '' | '$INSTALL'"
   assert_status 0
   assert_output_has "Last installation location: $PROJ"
   [ -d "$PROJ/.claude/skills" ]
   printf 'LAST_PROJECT_PATH=%s\n' "$PROJ/torolve" > "$SRC/history"
   rm -rf "$PROJ/.claude"
-  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' | '$INSTALL'"
+  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' '' | '$INSTALL'"
   assert_status 0
   assert_output_has "The last installation location no longer exists"
 }
@@ -400,7 +400,7 @@ load helpers
 
 # @case T1-055 platforms=antigravity-legacy
 @test "T1-055 interaktív: a régi Antigravity-sor megerősítéssel; elutasítás után más platform" {
-  run bash -c "printf '%s\n' '$PROJ' 2 n 9 2 y '' '' '' | '$INSTALL'"
+  run bash -c "printf '%s\n' '$PROJ' 2 n 9 2 y '' '' '' '' | '$INSTALL'"
   assert_status 0
   assert_output_has "Please choose a number from 1 to 7."
   [ -f "$PROJ/.agents/agents/as-reviewer/agent.json" ]
@@ -408,7 +408,7 @@ load helpers
 
 # @case T1-056
 @test "T1-056 interaktív: magyar prompt, angol projekt (érvénytelen válasz után)" {
-  run bash -c "printf '%s\n' '$PROJ' 4 x 2 2 '' | '$INSTALL'"
+  run bash -c "printf '%s\n' '$PROJ' 4 x 2 2 '' '' | '$INSTALL'"
   assert_status 0
   assert_output_has "Please choose 1 or 2."
   grep -q '"lang": "en"' "$PROJ/.claude/scripts/lang-keys.json"
@@ -416,7 +416,7 @@ load helpers
 
 # @case T1-057 ci=antigravity
 @test "T1-057 interaktív: központosított, antigravity, skip engedély" {
-  run bash -c "printf '%s\n' '$PROJ' 1 '' '' 2 4 2 | '$INSTALL'"
+  run bash -c "printf '%s\n' '$PROJ' 1 '' '' '' 2 4 2 | '$INSTALL'"
   assert_status 0
   grep -q '^CI_AGENT="antigravity"' "$PROJ/.ci/ci-run-skill.sh"
   grep -q '^CI_AGENT_PERMISSIONS="skip"' "$PROJ/.ci/ci-run-skill.sh"
@@ -424,7 +424,7 @@ load helpers
 
 # @case T1-058 ci=command
 @test "T1-058 interaktív: command ág, a sablon {prompt} nélkül nem fogadható el" {
-  run bash -c "printf '%s\n' '$PROJ' 4 '' '' 2 7 5 'tool run' 'tool run {prompt}' | '$INSTALL'"
+  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' 2 7 5 'tool run' 'tool run {prompt}' | '$INSTALL'"
   assert_status 0
   assert_output_has "Please choose from 1 to 5."
   assert_output_has "The template must contain the {prompt} placeholder."
@@ -435,14 +435,14 @@ load helpers
 @test "T1-059 interaktív, helyben módosított keretfájl: megtartás, megszakítás, felülírás" {
   install_ok --platform claude
   echo "saját" > "$PROJ/.claude/skills/as-version/SKILL.md"
-  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' k | '$INSTALL'"
+  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' '' k | '$INSTALL'"
   assert_status 0
   assert_output_has "Kept (locally modified framework file): .claude/skills/as-version/SKILL.md"
   grep -qx "saját" "$PROJ/.claude/skills/as-version/SKILL.md"
-  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' a | '$INSTALL'"
+  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' '' a | '$INSTALL'"
   assert_status 1
   assert_output_has "Installation aborted."
-  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' o | '$INSTALL'"
+  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' '' o | '$INSTALL'"
   assert_status 0
   ! grep -qx "saját" "$PROJ/.claude/skills/as-version/SKILL.md"
 }
@@ -453,7 +453,7 @@ load helpers
   run "$INSTALL" --platform codex --path "$PROJ"
   assert_status 1
   assert_output_has "Stopping in non-interactive mode. Pass --force if you overwrite on purpose."
-  run bash -c "printf '%s\n' '$PROJ' 7 '' '' '' n | '$INSTALL'"
+  run bash -c "printf '%s\n' '$PROJ' 7 '' '' '' '' n | '$INSTALL'"
   assert_status 1
   assert_output_has "Installation aborted."
   install_ok --platform codex --force
@@ -463,10 +463,10 @@ load helpers
 # @case T1-061 errors="Installation aborted. Delete or rename the .codex file, then run again." platforms=codex
 @test "T1-061 .codex fájl (nem mappa): elutasítás → megáll; jóváhagyás → mappa lesz" {
   touch "$PROJ/.codex"
-  run bash -c "printf '%s\n' '$PROJ' 7 '' '' '' n | '$INSTALL'"
+  run bash -c "printf '%s\n' '$PROJ' 7 '' '' '' '' n | '$INSTALL'"
   assert_status 1
   assert_output_has "Delete or rename the .codex file, then run again."
-  run bash -c "printf '%s\n' '$PROJ' 7 '' '' '' y | '$INSTALL'"
+  run bash -c "printf '%s\n' '$PROJ' 7 '' '' '' '' y | '$INSTALL'"
   assert_status 0
   [ -d "$PROJ/.codex/agents" ]
 }
@@ -514,7 +514,7 @@ load helpers
   cd "$PROJ"
   run env -u GITHUB_ACTIONS -u TF_BUILD -u GH_TOKEN -u GITHUB_TOKEN PATH=/usr/bin:/bin bash .ci/ci-status.sh --query
   assert_status 2
-  assert_output_has "AS_PROVIDER=github|azure"
+  assert_output_has "AS_PROVIDER=github|gitlab|azure"
 }
 
 # @case T1-071 ci=claude-code
@@ -707,10 +707,10 @@ PY
   run "$INSTALL" --platform claude --path "$PROJ" --force
   assert_status 1
   [ ! -e "$PROJ/.claude/alespec-install.json" ]
-  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' a | '$INSTALL'"
+  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' '' a | '$INSTALL'"
   assert_status 1
   assert_output_has "Installation aborted."
-  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' s | '$INSTALL'"
+  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' '' s | '$INSTALL'"
   assert_status 0
   assert_output_has "Skipped (files of the project"
   grep -qx "saját" "$PROJ/.claude/agents/as-reviewer.md"
@@ -731,7 +731,7 @@ PY
   assert_output_has "Old installation (no file list): delete the framework folders listed above, then install again."
   assert_output_has ".claude/skills"
   assert_output_has "If these folders also hold skills or agents of the project, save them first."
-  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' | '$INSTALL'"
+  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' '' | '$INSTALL'"
   assert_status 1
   assert_output_has "Old installation"
   [ "$(cd "$PROJ" && find . -type f -exec sha256sum {} + | sort)" = "$before" ]
@@ -901,14 +901,14 @@ PY
 @test "T1-092 Copilot interaktívan: eltérő modell → kérdés; k = megtartás (project), o = felülírás" {
   install_ok --platform copilot
   cs_seed '{"model":"gpt-x","effortLevel":"medium"}'
-  run bash -c "printf '%s\n' '$PROJ' 6 '' '' '' k | '$INSTALL'"
+  run bash -c "printf '%s\n' '$PROJ' 6 '' '' '' '' k | '$INSTALL'"
   assert_status 0
   [ "$(csv model)" = "gpt-x" ] && [ "$(csmark model)" = "project" ]
-  run bash -c "printf '%s\n' '$PROJ' 6 '' '' '' o | '$INSTALL'"
+  run bash -c "printf '%s\n' '$PROJ' 6 '' '' '' '' o | '$INSTALL'"
   assert_status 0
   [ "$(csv model)" = "claude-haiku-5.5" ]
   cs_seed '{"model":"gpt-x","effortLevel":"medium"}'
-  run bash -c "printf '%s\n' '$PROJ' 6 '' '' '' x | '$INSTALL'"
+  run bash -c "printf '%s\n' '$PROJ' 6 '' '' '' '' x | '$INSTALL'"
   assert_status 1
   assert_output_has "Installation aborted."
 }
@@ -1066,7 +1066,7 @@ scripts_dir() { case "$1" in claude) echo .claude ;; codex) echo .codex ;; antig
 @test "T1-098 interaktív: a régi magyar válaszbetűk is elfogadva (t = megtartás, i = igen)" {
   install_ok --platform claude
   echo "saját" > "$PROJ/.claude/skills/as-version/SKILL.md"
-  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' t | '$INSTALL'"
+  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' '' t | '$INSTALL'"
   assert_status 0
   assert_output_has "Kept (locally modified framework file): .claude/skills/as-version/SKILL.md"
   grep -qx "saját" "$PROJ/.claude/skills/as-version/SKILL.md"
@@ -1086,4 +1086,234 @@ scripts_dir() { case "$1" in claude) echo .claude ;; codex) echo .codex ;; antig
   run "$INSTALL" --platform claude --path "$PROJ" --force
   assert_status 0
   [ "$(cksum < "$SRC/history")" = "$before" ]
+}
+
+# ── a git-szolgáltató: kapcsoló, nyilvántartás, öröklés, a .ci/ bedrótozása ────
+
+# A projekt minden fájljának hash-e, a nyilvántartásokkal együtt (a „semmi nem íródott” próbához).
+full_hash() { (cd "$PROJ" && find . -path ./.git -prune -o -type f -exec sha256sum {} + | sort); }
+
+# A helper csak olvasó lekérdezése (`PROVIDER inherited=… ci=… ci_agent=…`).
+provider_query() { python3 "$SRC/prompts/scripts/install-helper.py" --print-git-provider "$PROJ" "$1"; }
+
+# @case T1-099 switches=--git-provider errors="--git-provider is missing its value.|Azure DevOps is not implemented yet.|Unknown git provider:" platforms=claude
+@test "T1-099 --git-provider: minden érték a nyilvántartásba; azure, ismeretlen és hiányzó érték → exit 2" {
+  for v in github gitlab bitbucket-cloud bitbucket-server local; do
+    install_ok --platform claude --force --git-provider "$v"
+    [ "$(reg .claude/alespec-install.json "['git_provider']")" = "$v" ]
+  done
+  rm -rf "$PROJ"/.claude "$PROJ"/.alespec-*
+  run "$INSTALL" --platform claude --path "$PROJ" --git-provider azure
+  assert_status 2
+  assert_output_has "Azure DevOps is not implemented yet."
+  run "$INSTALL" --platform claude --path "$PROJ" --git-provider gitea
+  assert_status 2
+  assert_output_has "Unknown git provider: 'gitea'. Possible: github, gitlab, bitbucket-cloud, bitbucket-server, local."
+  run "$INSTALL" --platform claude --path "$PROJ" --git-provider
+  assert_status 2
+  assert_output_has "--git-provider is missing its value."
+  [ ! -e "$PROJ/.claude" ]
+}
+
+# @case T1-100 switches=--git-provider,--sdd-mode,--ci-agent ci=claude-code platforms=claude
+@test "T1-100 kapcsoló nélkül nincs git_provider kulcs, üres CI_PROVIDER; gitlab-bal a három belépőben gitlab" {
+  install_ok --platform claude --sdd-mode centralized --ci-agent claude-code
+  [ "$(reg .claude/alespec-install.json "['git_provider'] if 'git_provider' in d else 'nincs'")" = "nincs" ]
+  [ "$(grep -c '^CI_PROVIDER=""$' "$PROJ"/.ci/*.sh | grep -c ':1$')" = "3" ]
+  assert_output_has "Git provider: not decided"
+  install_ok --platform claude --force --sdd-mode centralized --ci-agent claude-code --git-provider gitlab
+  [ "$(cat "$PROJ"/.ci/*.sh | grep -c '^CI_PROVIDER="gitlab"$')" = "3" ]
+  assert_output_has "Git provider: GitLab"
+  # a kulcs a helyén: a project_lang után
+  python3 -c 'import json,sys; k=list(json.load(open(sys.argv[1]))); assert k.index("git_provider")==k.index("project_lang")+1, k' \
+    "$PROJ/.claude/alespec-install.json"
+}
+
+# @case T1-101 switches=--git-provider,--sdd-mode,--ci-agent errors="Centralized SDD needs GitHub or GitLab as the git provider" ci=claude-code platforms=claude
+@test "T1-101 központosított út csak GitHub/GitLab mellett: kapcsolóval és örökölt értékkel is exit 2, írás nélkül" {
+  for v in local bitbucket-cloud bitbucket-server; do
+    run "$INSTALL" --platform claude --path "$PROJ" --sdd-mode centralized --ci-agent claude-code --git-provider "$v"
+    assert_status 2
+    assert_output_has "Centralized SDD needs GitHub or GitLab as the git provider (got: $v)."
+  done
+  [ ! -e "$PROJ/.claude" ]
+  install_ok --platform claude --git-provider local
+  before="$(full_hash)"
+  run "$INSTALL" --platform claude --path "$PROJ" --force --sdd-mode centralized --ci-agent claude-code
+  assert_status 2
+  assert_output_has "Centralized SDD needs GitHub or GitLab as the git provider (got: local)."
+  assert_output_has "The value was kept from the previous installation. Give --git-provider github|gitlab."
+  [ "$(full_hash)" = "$before" ]
+}
+
+# @case T1-102 switches=--git-provider,--force ci=claude-code platforms=claude
+@test "T1-102 öröklés: kapcsoló nélküli újratelepítés megtartja (a .ci/-ben is), a kapcsoló felülírja" {
+  install_ok --platform claude --sdd-mode centralized --ci-agent claude-code --git-provider gitlab
+  install_ok --platform claude --force --sdd-mode centralized --ci-agent claude-code
+  [ "$(reg .claude/alespec-install.json "['git_provider']")" = "gitlab" ]
+  [ "$(cat "$PROJ"/.ci/*.sh | grep -c '^CI_PROVIDER="gitlab"$')" = "3" ]
+  assert_output_has "Git provider: GitLab (kept from the previous installation)"
+  install_ok --platform claude --force --sdd-mode centralized --ci-agent claude-code --git-provider github
+  [ "$(reg .claude/alespec-install.json "['git_provider']")" = "github" ]
+  [ "$(cat "$PROJ"/.ci/*.sh | grep -c '^CI_PROVIDER="github"$')" = "3" ]
+}
+
+# @case T1-103 switches=--git-provider ci=claude-code platforms=claude,cursor
+@test "T1-103 egy projekt, egy szolgáltató: a második platform örököl, a kapcsoló minden nyilvántartást átír" {
+  install_ok --platform claude --sdd-mode centralized --ci-agent claude-code --git-provider gitlab
+  install_ok --platform cursor --sdd-mode centralized --ci-agent claude-code
+  [ "$(reg .cursor/alespec-install.json "['git_provider']")" = "gitlab" ]
+  install_ok --platform cursor --force --sdd-mode centralized --ci-agent claude-code --git-provider github
+  assert_output_has ".claude/alespec-install.json: git_provider gitlab → github"
+  [ "$(reg .claude/alespec-install.json "['git_provider']")" = "github" ]
+  [ "$(reg .cursor/alespec-install.json "['git_provider']")" = "github" ]
+  # az első platform kapcsoló nélküli frissítése nem írja vissza
+  install_ok --platform claude --force --sdd-mode centralized --ci-agent claude-code
+  [ "$(cat "$PROJ"/.ci/*.sh | grep -c '^CI_PROVIDER="github"$')" = "3" ]
+  [ "$(reg .cursor/alespec-install.json "['git_provider']")" = "github" ]
+  # kézzel átírt eltérő érték: a kapcsoló nélküli frissítés a sajátjára írja, egy sorral
+  sed -i 's/"git_provider": "github"/"git_provider": "gitlab"/' "$PROJ/.cursor/alespec-install.json"
+  install_ok --platform claude --force --sdd-mode centralized --ci-agent claude-code
+  assert_output_has ".cursor/alespec-install.json: git_provider gitlab → github"
+  [ "$(reg .cursor/alespec-install.json "['git_provider']")" = "github" ]
+}
+
+# @case T1-104 switches=--git-provider platforms=claude,copilot,cursor
+@test "T1-104 szolgáltató nélküli futás a többi nyilvántartáshoz nem nyúl; ellentmondó értékeknél nincs öröklés" {
+  install_ok --platform claude
+  before="$(sha256sum < "$PROJ/.claude/alespec-install.json")"
+  install_ok --platform copilot
+  [ "$(sha256sum < "$PROJ/.claude/alespec-install.json")" = "$before" ]
+  # ellentmondás csak kézzel áll elő
+  install_ok --platform claude --force --git-provider gitlab
+  sed -i 's/"git_provider": "gitlab"/"git_provider": "github"/' "$PROJ/.github/alespec-install.json"
+  install_ok --platform cursor
+  assert_output_has "the registries of the project name different git providers (github, gitlab)"
+  [ "$(reg .cursor/alespec-install.json "['git_provider'] if 'git_provider' in d else 'nincs'")" = "nincs" ]
+}
+
+# @case T1-105 switches=--uninstall,--git-provider platforms=claude,copilot
+@test "T1-105 eltávolítás után: egy platformnál nincs öröklés, két platformnál a megmaradtból örököl" {
+  install_ok --platform claude --git-provider gitlab
+  run "$INSTALL" --uninstall --platform claude --path "$PROJ"
+  assert_status 0
+  install_ok --platform claude
+  [ "$(reg .claude/alespec-install.json "['git_provider'] if 'git_provider' in d else 'nincs'")" = "nincs" ]
+  install_ok --platform claude --force --git-provider gitlab
+  install_ok --platform copilot
+  [ "$(reg .github/alespec-install.json "['git_provider']")" = "gitlab" ]
+  run "$INSTALL" --uninstall --platform claude --path "$PROJ"
+  assert_status 0
+  install_ok --platform claude
+  [ "$(reg .claude/alespec-install.json "['git_provider']")" = "gitlab" ]
+}
+
+# @case T1-106 switches=--git-provider,--sdd-mode errors="The .ci/ folder of a centralized installation of another platform is wired to|The .ci/ folder of a centralized installation of another platform needs GitHub or GitLab:" ci=claude-code platforms=claude,copilot
+@test "T1-106 egy másik platform központosított .ci/-je mellett: izoláltan eltérő vagy local érték → exit 2, írás nélkül; kapcsoló nélkül átmegy" {
+  install_ok --platform claude --sdd-mode centralized --ci-agent claude-code --git-provider gitlab
+  install_ok --platform copilot --sdd-mode centralized --ci-agent claude-code
+  before="$(full_hash)"
+  run "$INSTALL" --platform copilot --path "$PROJ" --force --git-provider github
+  assert_status 2
+  assert_output_has "The .ci/ folder of a centralized installation of another platform is wired to gitlab: an isolated installation cannot switch it to github."
+  assert_output_has "Reinstall centralized: --sdd-mode centralized --ci-agent claude-code --git-provider github"
+  [ "$(full_hash)" = "$before" ]
+  run "$INSTALL" --platform copilot --path "$PROJ" --force --git-provider local
+  assert_status 2
+  assert_output_has "needs GitHub or GitLab: local cannot be chosen next to it."
+  assert_output_has "first reinstall the platform(s) holding .ci/ as isolated"
+  [ "$(full_hash)" = "$before" ]
+  # a „még egy platform” út: kapcsolók nélkül átmegy, a .ci/ bájtra változatlan
+  ci_before="$(cat "$PROJ"/.ci/*.sh | sha256sum)"
+  install_ok --platform cursor
+  [ "$(reg .cursor/alespec-install.json "['git_provider']")" = "gitlab" ]
+  [ "$(cat "$PROJ"/.ci/*.sh | sha256sum)" = "$ci_before" ]
+}
+
+# @case T1-107 switches=--git-provider,--sdd-mode ci=claude-code platforms=claude,copilot
+@test "T1-107 sor nélküli és üres CI_PROVIDER mellett az eltérő github átmegy, a local nem; egyplatformos .ci/ izoláltan törlődik" {
+  install_ok --platform claude --sdd-mode centralized --ci-agent claude-code
+  install_ok --platform copilot --git-provider github
+  [ "$(reg .github/alespec-install.json "['git_provider']")" = "github" ]
+  run "$INSTALL" --platform copilot --path "$PROJ" --force --git-provider local
+  assert_status 2
+  # a list26 előtti .ci/: nincs CI_PROVIDER sor
+  sed -i '/^CI_PROVIDER=/d' "$PROJ/.ci/ci-run-review-merge.sh"
+  install_ok --platform copilot --force --git-provider gitlab
+  run "$INSTALL" --platform copilot --path "$PROJ" --force --git-provider bitbucket-server
+  assert_status 2
+  # egyplatformos központosított gitlab, izoláltan bitbucket-cloud: a .ci/ törlődik, nincs mitől eltérni
+  rm -rf "$PROJ"; mkdir -p "$PROJ"
+  install_ok --platform claude --sdd-mode centralized --ci-agent claude-code --git-provider gitlab
+  install_ok --platform claude --force --git-provider bitbucket-cloud
+  [ ! -e "$PROJ/.ci" ]
+  [ "$(reg .claude/alespec-install.json "['git_provider']")" = "bitbucket-cloud" ]
+}
+
+# @case T1-108 ci=claude-code platforms=claude,copilot
+@test "T1-108 --print-git-provider: az örökölt érték, és a .ci/ értékei csak egy másik platform .ci/-je mellett" {
+  run provider_query claude
+  [ "$output" = "PROVIDER inherited= ci= ci_agent=" ]
+  install_ok --platform claude --sdd-mode centralized --ci-agent claude-code --git-provider gitlab
+  run provider_query claude
+  [ "$output" = "PROVIDER inherited=gitlab ci= ci_agent=" ]
+  run provider_query copilot
+  [ "$output" = "PROVIDER inherited=gitlab ci=gitlab ci_agent=claude-code" ]
+  sed -i '/^CI_PROVIDER=/d' "$PROJ/.ci/ci-run-review-merge.sh"
+  run provider_query copilot
+  [ "$output" = "PROVIDER inherited=gitlab ci= ci_agent=claude-code" ]
+}
+
+# @case T1-109 platforms=claude
+@test "T1-109 interaktív szolgáltató-menü: Enter = nincs döntés; a szürke Azure újrakérdez; Enter a korábbi értéket tartja" {
+  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' '' | '$INSTALL'"
+  assert_status 0
+  assert_output_has "Enter: [default] not decided now"
+  [ "$(reg .claude/alespec-install.json "['git_provider'] if 'git_provider' in d else 'nincs'")" = "nincs" ]
+  run bash -c "printf '%s\n' '$PROJ' 4 '' '' 6 9 2 '' | '$INSTALL'"
+  assert_status 0
+  assert_output_has "Not implemented yet."
+  assert_output_has "Please choose a number from 1 to 6, or press Enter."
+  [ "$(reg .claude/alespec-install.json "['git_provider']")" = "gitlab" ]
+  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' '' | '$INSTALL'"
+  assert_status 0
+  assert_output_has "Enter: [default: keep gitlab]"
+  assert_output_has "Git provider: GitLab (kept from the previous installation)"
+  [ "$(reg .claude/alespec-install.json "['git_provider']")" = "gitlab" ]
+}
+
+# @case T1-110 platforms=claude
+@test "T1-110 interaktív: local mellett a 2/d központosított sora szürke, nem választható" {
+  run bash -c "printf '%s\n' '$PROJ' 4 '' '' 5 2 '' | '$INSTALL'"
+  assert_status 0
+  assert_output_has "Centralized — needs GitHub or GitLab (the git provider: Local (no PR))"
+  assert_output_has "Centralized SDD needs GitHub or GitLab — choose 1"
+  [ ! -e "$PROJ/.ci" ]
+  [ "$(reg .claude/alespec-install.json "['git_provider']")" = "local" ]
+}
+
+# @case T1-111 ci=claude-code platforms=claude,copilot
+@test "T1-111 interaktív, egy másik platform .ci/-je mellett: local azonnal exit 2; eltérő github izoláltan exit 2, központosítottan átmegy" {
+  install_ok --platform claude --sdd-mode centralized --ci-agent claude-code --git-provider gitlab
+  before="$(full_hash)"
+  run bash -c "printf '%s\n' '$PROJ' 6 '' '' 5 | '$INSTALL'"
+  assert_status 2
+  assert_output_has "needs GitHub or GitLab: local cannot be chosen next to it."
+  run bash -c "printf '%s\n' '$PROJ' 6 '' '' 1 '' | '$INSTALL'"
+  assert_status 2
+  assert_output_has "is wired to gitlab: an isolated installation cannot switch it to github."
+  [ "$(full_hash)" = "$before" ]
+  run bash -c "printf '%s\n' '$PROJ' 6 '' '' 1 2 1 | '$INSTALL'"
+  assert_status 0
+  [ "$(cat "$PROJ"/.ci/*.sh | grep -c '^CI_PROVIDER="github"$')" = "3" ]
+  [ "$(reg .claude/alespec-install.json "['git_provider']")" = "github" ]
+}
+
+# @case T1-112 errors="An error occurred while reading the previous installation!" platforms=claude
+@test "T1-112 a korábbi telepítés lekérdezése hibával: exit 1, írás nélkül" {
+  printf 'import sys\nsys.exit(3)\n' > "$SRC/prompts/scripts/install-helper.py"
+  run "$INSTALL" --platform claude --path "$PROJ"
+  assert_status 1
+  assert_output_has "An error occurred while reading the previous installation!"
+  [ -z "$(ls -A "$PROJ")" ]
 }

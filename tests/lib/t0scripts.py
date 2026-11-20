@@ -15,6 +15,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 from .cases import Case, Result
@@ -1516,6 +1517,10 @@ def _rt_untracked_warning(ctx):
     root = project(ctx, conv, cycle="cycle-01-x", files={"src/a.py": "A = 1\n"})
     (root / "config" / "x").mkdir(parents=True)
     (root / "config" / "x" / "password").write_text("p\n", encoding="utf-8")
+    # a futás ELŐTTI fájl: a `run-tests.py` a kezdete − 0,05 s utáni módosítást „a futás írta”-nak veszi —
+    # egy közvetlenül előtte írt fájl gyors indulásnál ebbe az ablakba esne (ingadozó eset), ezért régebbi
+    old = time.time() - 10
+    os.utime(root / "config" / "x" / "password", (old, old))
     rd = "specs/cycle-01-x/test-report/validate/round-01"
     r = script(ctx, "run-tests.py", "conventions.md", "--table-source", "conventions", "--round-dir", rd, cwd=root)
     problems = []
@@ -3020,9 +3025,10 @@ def _ci_skip_undecided(ctx):
     return done(ctx, problems)
 
 
-def _ce_setup(ctx, problems, name, conv, sonar_mode="local"):
+def _ce_setup(ctx, problems, name, conv, sonar_mode="local", install_args=()):
     """Egy központosított, telepített (`claude`, hu-hu) projekt a CI-belépő `--dry-run`-jához:
-    (gyökér, PATH a hamis `podman` / `docker`-rel). A `conv` a `conventions.md` szövege."""
+    (gyökér, PATH a hamis `podman` / `docker`-rel). A `conv` a `conventions.md` szövege, az
+    `install_args` a telepítő további kapcsolói (pl. `--git-provider gitlab`)."""
     from . import layout
     from .matrix import Combo
     root = ctx.workdir / name
@@ -3044,7 +3050,7 @@ def _ce_setup(ctx, problems, name, conv, sonar_mode="local"):
     (root / "specs" / "cycle-01-x").mkdir(parents=True, exist_ok=True)
     (root / "specs" / "cycle-01-x" / "plan.md").write_text("# Terv\n", encoding="utf-8")
     res = layout.install(Combo("claude", "hu", "hu"), root,
-                         extra_args=["--sdd-mode", "centralized", "--ci-agent", "claude-code"])
+                         extra_args=["--sdd-mode", "centralized", "--ci-agent", "claude-code", *install_args])
     if res.returncode != 0:
         problems.append(f"{name}: a telepítés bukott (rc={res.returncode})")
     git(root, "add", "-A")
@@ -7220,6 +7226,402 @@ def _co_list_open_renamed_remote(ctx):
 
 
 
+# ── a `glab`-csonk (`tests/tools/glab`) önálló próbája ────────────────────────
+
+def _glab_stub(ctx):
+    """A csonk minden alparancsa egy eldobható tárolón: a `--yes` nélküli `mr create` / `mr merge`
+    megáll, az `mr list` szűr, a `GLAB_STUB_MERGE_STATUS` felülír, a jegyzet a standard bemenetről
+    is jön, a commit-státusz csak GitLab-értéket fogad (`failure` → 400), a beolvasztás a távoli
+    cél-ágra kerül, az ismeretlen alparancs `exit 1`, és minden hívás a naplóba megy."""
+    problems = []
+    root = ctx.workdir / "gl"
+    root.mkdir(parents=True, exist_ok=True)
+    bare = ctx.workdir / "gl.git"
+    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(bare)], check=True)
+    (root / "a.txt").write_text("a\n", encoding="utf-8")
+    for args in (("init", "-q", "-b", "main"), ("add", "-A"), ("commit", "-q", "-m", "init"),
+                 ("remote", "add", "origin", str(bare)), ("push", "-q", "origin", "main"),
+                 ("switch", "-q", "-c", "feature/cycle-01-x")):
+        git(root, *args)
+    (root / "b.txt").write_text("b\n", encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "b")
+    git(root, "push", "-q", "origin", "feature/cycle-01-x")
+    head = git(root, "rev-parse", "HEAD").stdout.strip()
+    stub = str(ROOT / "tests" / "tools" / "glab")
+
+    def gl(*argv, stdin=None, **extra):
+        env = {k: v for k, v in os.environ.items() if not k.startswith("GLAB_STUB")}
+        env.update(GIT_ENV, **extra)
+        return subprocess.run([stub, *argv], cwd=root, capture_output=True, text=True, env=env, input=stdin)
+
+    def want(r, code, label, needle=None):
+        if r.returncode != code:
+            problems.append(f"{label}: rc={r.returncode} (várt {code}) — {(r.stdout + r.stderr)[-200:]}")
+        elif needle and needle not in r.stdout + r.stderr:
+            problems.append(f"{label}: a kimenetben nincs {needle!r} — {(r.stdout + r.stderr)[-200:]}")
+
+    want(gl("auth", "status"), 0, "auth status")
+    want(gl("auth", "status", GLAB_STUB_AUTH="fail"), 1, "auth status, nincs belépés", "No token found")
+    mr = ("mr", "create", "--source-branch", "feature/cycle-01-x", "--target-branch", "main",
+          "--title", "cycle-01: x", "--description", "leírás")
+    want(gl(*mr), 1, "mr create --yes nélkül", "would prompt")
+    want(gl(*mr, "--yes"), 0, "mr create", "/-/merge_requests/1")
+    r = gl("mr", "list", "--source-branch", "feature/cycle-01-x", "--target-branch", "main", "--all", "-F", "json")
+    want(r, 0, "mr list")
+    items = json.loads(r.stdout or "[]") if r.returncode == 0 else []
+    if [m.get("iid") for m in items] != [1] or items[0].get("source_project_id") != items[0].get("project_id"):
+        problems.append(f"mr list: várt egy MR (iid 1, saját projektből) — {items}")
+    r = gl("mr", "list", "--source-branch", "mas-ag", "-F", "json")
+    if r.returncode != 0 or json.loads(r.stdout or "null") != []:
+        problems.append(f"mr list szűrés: várt üres lista — {r.stdout[-200:]}")
+    r = gl("mr", "view", "feature/cycle-01-x", "-F", "json")
+    view = json.loads(r.stdout) if r.returncode == 0 else {}
+    if (view.get("state"), view.get("detailed_merge_status"), view.get("target_branch")) != ("opened", "mergeable", "main"):
+        problems.append(f"mr view: {view}")
+    r = gl("mr", "view", "1", "--output", "json", GLAB_STUB_MERGE_STATUS="not_approved")
+    if r.returncode != 0 or json.loads(r.stdout).get("detailed_merge_status") != "not_approved":
+        problems.append(f"mr view GLAB_STUB_MERGE_STATUS: {r.stdout[-200:]}")
+    # a REST MR-objektum (a `09b` ebből dönt): a `merge_status` itt áll; a 15.6 előtti GitLabon
+    # (`GLAB_STUB_GITLAB=14`, mérve a 14.3-on) nincs `detailed_merge_status`, a `mr view` üresen adja
+    r = gl("api", "projects/:id/merge_requests/1")
+    rest = json.loads(r.stdout) if r.returncode == 0 else {}
+    if (rest.get("merge_status"), rest.get("detailed_merge_status"), rest.get("has_conflicts")) != \
+            ("can_be_merged", "mergeable", False):
+        problems.append(f"api merge_requests/1: {rest}")
+    r = gl("api", "projects/:id/merge_requests/1", GLAB_STUB_GITLAB="14")
+    rest = json.loads(r.stdout) if r.returncode == 0 else {}
+    if "detailed_merge_status" in rest or rest.get("merge_status") != "can_be_merged":
+        problems.append(f"api merge_requests/1, GitLab 14: {rest}")
+    r = gl("mr", "view", "1", "-F", "json", GLAB_STUB_GITLAB="14")
+    if r.returncode != 0 or json.loads(r.stdout).get("detailed_merge_status") != "" or \
+            "merge_status" in json.loads(r.stdout):
+        problems.append(f"mr view, GitLab 14: {r.stdout[-200:]}")
+    want(gl("api", "projects/:id/merge_requests/99"), 1, "api merge_requests/99", "404")
+    want(gl("mr", "note", "create", "1", stdin="a komment szövege\n"), 0, "mr note (stdin)")
+    want(gl("mr", "note", "1", "-m", "rövid"), 0, "mr note -m")
+    want(gl("api", "--method", "POST", f"projects/:id/statuses/{head}", "-f", "state=failure",
+            "-f", "name=alespec/review-and-test-runner"), 1, "status failure", "400 Bad Request")
+    want(gl("api", "--method", "POST", f"projects/:id/statuses/{head}", "-f", "state=success",
+            "-f", "name=alespec/review-and-test-runner", "-f", "target_url=https://x/1",
+            "-f", "description=zöld"), 0, "status success")
+    r = gl("api", f"projects/:id/repository/commits/{head}/statuses")
+    sts = json.loads(r.stdout) if r.returncode == 0 else []
+    if [(s.get("name"), s.get("status")) for s in sts] != [("alespec/review-and-test-runner", "success")]:
+        problems.append(f"api statuses GET: {sts}")
+    want(gl("mr", "merge", "1", "--squash"), 1, "mr merge --yes nélkül", "would prompt")
+    want(gl("mr", "merge", "1", "--yes", "--squash", "--auto-merge=false"), 0, "mr merge", "Merged !1")
+    files = subprocess.run(["git", "ls-tree", "--name-only", "main"], cwd=bare, capture_output=True,
+                           text=True).stdout.split()
+    if "b.txt" not in files:
+        problems.append(f"mr merge: a távoli main-en nincs b.txt — {files}")
+    want(gl("mr", "merge", "1", "--yes"), 1, "mr merge másodszor", "no open merge request")
+    want(gl("issue", "list"), 1, "ismeretlen alparancs", "unsupported")
+    st = json.loads(Path(str(bare) + ".glab-stub.json").read_text())
+    if st["mrs"][0]["state"] != "merged" or [n["body"] for n in st["notes"]] != ["a komment szövege\n", "rövid"]:
+        problems.append(f"az állapot: {st['mrs']} {st['notes']}")
+    log = Path(str(bare) + ".glab-stub.log").read_text()
+    if "mr merge 1 --yes --squash --auto-merge=false" not in log or "auth status" not in log:
+        problems.append(f"a napló: {log[-300:]}")
+    return done(ctx, problems)
+
+
+# ── a CI-belépők GitLab-ága (a `glab`-csonkkal) ───────────────────────────────
+
+GLAB_STUB = ROOT / "tests" / "tools"
+
+
+def _ci_env(path, **extra):
+    """A futtató titkai és a szolgáltató-jelzői nélküli környezet (a GitLab-futtató változóit is
+    kivéve), a megadott `PATH`-szal."""
+    drop = ("SONAR_", "AS_", "GH_STUB", "GLAB_STUB", "CI_", "GITLAB_", "GITHUB_", "TF_BUILD", "GH_TOKEN")
+    env = {k: v for k, v in os.environ.items() if not k.startswith(drop)}
+    env.update(GIT_ENV, PATH=path, **extra)
+    return env
+
+
+def _glab(root, path, *argv):
+    return subprocess.run([str(GLAB_STUB / "glab"), *argv], cwd=root, capture_output=True, text=True,
+                          env=dict(os.environ, **GIT_ENV, PATH=path))
+
+
+def _gl_setup(ctx, problems, name, install_args=()):
+    """A GitLab-esetek közös projektje: a központosított telepítés, a `glab`- és a `gh`-csonk a
+    `PATH` elején, egy nyitott MR a `feature/cycle-01-x` → `main` irányban. (gyökér, PATH, a
+    csonk állapot- és naplófájlja)."""
+    conv = _ce_conv("none — a felhasználó utasítása, 2026-10-14", "none") + MS.format(
+        provider="GitLab", merge="merge commit")
+    root, path = _ce_setup(ctx, problems, name, conv, "none", install_args=install_args)
+    path = f"{GLAB_STUB}{os.pathsep}{path}"
+    r = _glab(root, path, "mr", "create", "--source-branch", "feature/cycle-01-x", "--target-branch", "main",
+              "--title", "cycle-01: x", "--description", "d", "--yes")
+    if r.returncode != 0:
+        problems.append(f"a csonk előkészítése bukott: mr create — {r.stderr[-200:]}")
+    bare = ctx.workdir / f"{name}.git"
+    return root, path, Path(str(bare) + ".glab-stub.json"), Path(str(bare) + ".glab-stub.log")
+
+
+def _cst_gitlab_post(ctx):
+    """A `ci-status.sh` GitLab-ága: a pipa a `glab api`-n át a SHA-ra kerül a közös névvel, a
+    `failure` GitLabon `failed`, a `--query` visszaképezi (`failure`), a `--only-if-missing` nem
+    írja felül; a szolgáltató a `GITLAB_CI`-ből és a bedrótozott `CI_PROVIDER`-ből is felismerve,
+    a futás URL-je a `CI_PIPELINE_URL`."""
+    problems = []
+    root, path, state, _log = _gl_setup(ctx, problems, "cst-gl")
+    head = git(root, "rev-parse", "HEAD").stdout.strip()
+
+    def run(*args, **extra):
+        return ctx.run(["bash", str(root / ".ci" / "ci-status.sh"), *args], cwd=root,
+                       env=_ci_env(path, GITLAB_TOKEN="t0", **extra), stdin_devnull=True, timeout=120)
+
+    expect(run("failure", "--sha", head, AS_PROVIDER="gitlab"), 0, "(gitlab)", problems=problems,
+           label="failure kiírás")
+    r = run("--query", "--sha", head, AS_PROVIDER="gitlab")
+    expect(r, 0, problems=problems, label="--query")
+    if (r.stdout or "").strip() != "failure":
+        problems.append(f"--query: várt `failure` — {(r.stdout or '').strip()!r}")
+    expect(run("success", "--sha", head, "--only-if-missing", AS_PROVIDER="gitlab"), 0, "--only-if-missing",
+           problems=problems, label="--only-if-missing")
+    expect(run("success", "--sha", head, GITLAB_CI="true", CI_PIPELINE_URL="https://gl.example/p/1"), 0,
+           "(gitlab)", problems=problems, label="GITLAB_CI")
+    st = json.loads(state.read_text())["statuses"].get(head, [])
+    got = [(s["name"], s["status"], s.get("target_url")) for s in st]
+    want = [("alespec/review-and-test-runner", "success", "https://gl.example/p/1"),
+            ("alespec/review-and-test-runner", "failed", None)]
+    if got != want:
+        problems.append(f"a csonk státuszai: {got} (várt {want})")
+    # a telepítéskor bedrótozott CI_PROVIDER — futtató-jelző és AS_PROVIDER nélkül
+    ci = root / ".ci" / "ci-status.sh"
+    ci.write_text(ci.read_text(encoding="utf-8").replace('CI_PROVIDER=""', 'CI_PROVIDER="gitlab"', 1),
+                  encoding="utf-8")
+    expect(run("--query", "--sha", head), 0, "success", problems=problems, label="bedrótozott CI_PROVIDER")
+    return done(ctx, problems)
+
+
+def _cst_gitlab_token(ctx):
+    """A `ci-status.sh` GitLab-ágának előfeltételei: `glab` nélkül és token nélkül (a `glab`
+    sincs bejelentkezve) `exit 2`, a hiány megnevezve; token nélkül, de bejelentkezett `glab`-bal
+    (a fejlesztő gépe) kint a pipa."""
+    problems = []
+    root, path, _state, _log = _gl_setup(ctx, problems, "cst-gl-tok")
+    head = git(root, "rev-parse", "HEAD").stdout.strip()
+
+    def run(p, **extra):
+        return ctx.run(["bash", str(root / ".ci" / "ci-status.sh"), "success", "--sha", head], cwd=root,
+                       env=_ci_env(p, AS_PROVIDER="gitlab", **extra), stdin_devnull=True, timeout=120)
+
+    # a gépen lévő valódi `glab` is kimarad — csak így mérhető a hiánya
+    no_glab = os.pathsep.join(d for d in path.split(os.pathsep) if d and not (Path(d) / "glab").exists())
+    expect(run(no_glab, GITLAB_TOKEN="t0"), 2, "a `glab` CLI nem található", problems=problems, label="glab nélkül")
+    expect(run(path, GLAB_STUB_AUTH="fail"), 2, "GITLAB_TOKEN nincs beállítva", "write_repository",
+           problems=problems, label="token nélkül")
+    expect(run(path), 0, "(gitlab)", problems=problems, label="helyi bejelentkezéssel")
+    return done(ctx, problems)
+
+
+def _ci_gitlab_no_merge(ctx):
+    """A `no-merge` GitLab-párja: a head SHA-n kint lévő zöld pipa mellett a CE9 `exit 0`-val zár
+    a „beolvasztás a PR-en az emberé” sorral — a CI-ben (`GITLAB_TOKEN`) és a `--local` körben (a
+    helyi `glab` bejelentkezéssel, token nélkül) —, a csonk naplójában nincs `mr merge`, az MR
+    nyitva marad."""
+    problems = []
+    root, path, state, log_file = _gl_setup(ctx, problems, "ci-gl")
+    head = git(root, "rev-parse", "HEAD").stdout.strip()
+    r = _glab(root, path, "api", "--method", "POST", f"projects/:id/statuses/{head}", "-f", "state=success",
+              "-f", "name=alespec/review-and-test-runner")
+    if r.returncode != 0:
+        problems.append(f"a csonk előkészítése bukott: api — {r.stderr[-200:]}")
+
+    def run(*args, **extra):
+        env = _ci_env(path, AS_HEAD_REF="feature/cycle-01-x", AS_BASE_REF="main", AS_PROVIDER="gitlab",
+                      ANTHROPIC_API_KEY="t0", **extra)
+        return ctx.run(["bash", str(root / ".ci" / "ci-run-review-merge.sh"), *args], cwd=root, env=env,
+                       stdin_devnull=True, timeout=300)
+
+    for label, args, extra, needle in (
+            ("CI", (), {"GITLAB_TOKEN": "t0"}, "GITLAB_TOKEN"),
+            ("--local", ("--local",), {"GLAB_STUB_MERGE_STATUS": "not_approved"}, "glab auth status")):
+        r = run(*args, **extra)
+        expect(r, 0, "CE9", "a beolvasztás a PR-en az emberé", needle, problems=problems, label=label)
+        log = log_file.read_text() if log_file.exists() else ""
+        if re.search(r"^mr merge\b", log, re.M):
+            problems.append(f"{label}: `glab mr merge` a csonk naplójában — {log[-300:]}")
+        mrs = json.loads(state.read_text())["mrs"]
+        if not mrs or any(m.get("state") != "opened" for m in mrs):
+            problems.append(f"{label}: az MR nem `opened` — {mrs}")
+    return done(ctx, problems)
+
+
+def _ci_gitlab_mr_comment(ctx):
+    """Az MR-keresés és az MR-komment (a script függvényei a `main` nélkül betöltve, a
+    `pr-round.py` csonkkal): `AS_PR_ID` nélkül a `glab mr list` a nyitott MR-t választja egy
+    korábbi, beolvasztott elé; a komment a komment-fájl tartalmával kerül ki
+    (`glab mr note create`); forkból nyitott MR-en nem megy ki, a szövege a naplóba."""
+    problems = []
+    root, path, state, _log = _gl_setup(ctx, problems, "ci-gl-note")
+    # egy korábbi, beolvasztott MR ugyanerről az ágról — a nyitott az újabb (iid 2)
+    st = json.loads(state.read_text())
+    st["mrs"][0]["state"] = "merged"
+    state.write_text(json.dumps(st))
+    _glab(root, path, "mr", "create", "--source-branch", "feature/cycle-01-x", "--target-branch", "main",
+          "--title", "cycle-01: x", "--description", "d", "--yes")
+    fake = ctx.workdir / "fake-scripts"
+    fake.mkdir(exist_ok=True)
+    (fake / "pr-round.py").write_text(
+        "import sys\nout = sys.argv[sys.argv.index('--out') + 1]\n"
+        "open(out, 'w', encoding='utf-8').write('a kör összefoglalója\\n')\n", encoding="utf-8")
+    script = root / ".ci" / "ci-run-review-merge.sh"
+    body = script.read_text(encoding="utf-8")
+    lib = ctx.workdir / "rm-lib.sh"
+    lib.write_text(body[:body.rindex('main "$@"')], encoding="utf-8")
+    probe = (f'source "{lib}"; SCRIPT_DIR="{fake}"; PYTHON_BIN=python3; SCRATCH="$(mktemp -d)"; '
+             'PROVIDER=gitlab; HEAD_REF=feature/cycle-01-x; BASE=main; CYCLE=specs/cycle-01-x; '
+             'PRE_VALIDATE_SHA=x; SKIPPED=0; FORK="$1"; echo "pr=$(resolve_pr)"; pr_comment')
+    for fork in ("0", "1"):
+        r = ctx.run(["bash", "-c", probe, "probe", fork], cwd=root, env=_ci_env(path, GITLAB_TOKEN="t0"),
+                    stdin_devnull=True, timeout=120)
+        text = (r.stdout or "") + (r.stderr or "")
+        if "pr=2" not in text:
+            problems.append(f"fork={fork}: az MR-keresés nem a nyitott MR-t adta — {text[-300:]}")
+        notes = json.loads(state.read_text())["notes"]
+        if fork == "0":
+            expect(r, 0, "MR-komment a !2 merge requesten", problems=problems, label="komment")
+            if notes != [{"mr": 2, "body": "a kör összefoglalója\n"}]:
+                problems.append(f"komment: a csonk jegyzetei {notes}")
+        else:
+            expect(r, 0, "forkból nyitott PR", "| a kör összefoglalója", problems=problems, label="fork")
+            if len(notes) != 1:
+                problems.append(f"fork: új jegyzet került ki — {notes}")
+    return done(ctx, problems)
+
+
+def _ci_gitlab_ci_inputs(ctx):
+    """A GitLab-futtató bemenetei: `AS_*` nélkül a `GITLAB_CI` és a `CI_MERGE_REQUEST_*` változók
+    adják a szolgáltatót, a forrás- és a cél-ágat (a terv sora); a forrás- és a cél-projekt eltérő
+    azonosítója forkos MR."""
+    problems = []
+    root, path, _state, _log = _gl_setup(ctx, problems, "ci-gl-in")
+    base = dict(GITLAB_CI="true", GITLAB_TOKEN="t0", ANTHROPIC_API_KEY="t0", AS_PR_ID="",
+                CI_MERGE_REQUEST_SOURCE_BRANCH_NAME="feature/cycle-01-x",
+                CI_MERGE_REQUEST_TARGET_BRANCH_NAME="main", CI_MERGE_REQUEST_IID="1",
+                CI_MERGE_REQUEST_PROJECT_ID="1001")
+
+    def run(**extra):
+        return ctx.run(["bash", str(root / ".ci" / "ci-run-review-merge.sh"), "--dry-run"], cwd=root,
+                       env=_ci_env(path, **dict(base, **extra)), stdin_devnull=True, timeout=300)
+
+    plan = "forrás-ág: feature/cycle-01-x · cél-ág: main · szolgáltató: gitlab"
+    r = run(CI_MERGE_REQUEST_SOURCE_PROJECT_ID="1001")
+    expect(r, 0, plan, problems=problems, label="saját projekt")
+    if "forkos PR" in (r.stdout or "") + (r.stderr or ""):
+        problems.append("saját projekt: forkosnak látszik")
+    expect(run(CI_MERGE_REQUEST_SOURCE_PROJECT_ID="2002"), 0, plan, "forkos PR", problems=problems, label="fork")
+    return done(ctx, problems)
+
+
+def _ci_local_gitlab(ctx, name, target):
+    """Bedrótozott `CI_PROVIDER="gitlab"` (a telepítő `--git-provider gitlab`-ja), a `gh`-csonk is
+    a `PATH`-on, `AS_PROVIDER` és cél-ág nélkül: a `--local --dry-run` terve."""
+    problems = []
+    root, path, state, _log = _gl_setup(ctx, problems, name, install_args=("--git-provider", "gitlab"))
+    if target != "main":
+        st = json.loads(state.read_text())
+        st["mrs"][0]["target_branch"] = target
+        state.write_text(json.dumps(st))
+    env = _ci_env(path, ANTHROPIC_API_KEY="t0")
+    r = ctx.run(["bash", str(root / ".ci" / "ci-run-review-merge.sh"), "--local", "--dry-run"], cwd=root, env=env,
+                stdin_devnull=True, timeout=300)
+    gh_log = Path(str(ctx.workdir / f"{name}.git") + ".gh-stub.log")
+    return problems, r, gh_log
+
+
+def _ci_local_provider(ctx):
+    """A `--local` szolgáltatója: bedrótozott `CI_PROVIDER="gitlab"` mellett a gépen lévő `gh` sem
+    állítja GitHubra — a terv sorában `gitlab`, és a `gh`-csonkot senki nem hívta."""
+    problems, r, gh_log = _ci_local_gitlab(ctx, "ci-lp", "main")
+    expect(r, 0, "szolgáltató: gitlab", "glab auth status", problems=problems, label="--local")
+    if gh_log.exists() and gh_log.read_text().strip():
+        problems.append(f"a `gh`-csonk hívva: {gh_log.read_text()[-200:]}")
+    return done(ctx, problems)
+
+
+def _ci_gitlab_local_base(ctx):
+    """A `--local` cél-ága GitLabon az MR-ből jön (`glab mr view … -F json` → `target_branch`),
+    nem az `origin/HEAD`-ből — a `gh` a `PATH`-on van, de a feloldás sorrendje a szolgáltatóé."""
+    problems, r, _gh_log = _ci_local_gitlab(ctx, "ci-lb", "release")
+    expect(r, 0, "cél-ág: release · szolgáltató: gitlab", problems=problems, label="--local")
+    return done(ctx, problems)
+
+
+def _ci_github_compare(ctx):
+    """A GitHub nem törik el: ugyanaz a `--local --dry-run` futás `CI_PROVIDER=""`-rel (szolgáltató
+    nélküli telepítés) és `CI_PROVIDER="github"`-bal ugyanazt a lépés-sort adja."""
+    problems = []
+    outs = {}
+    for label, args in (("üres", ()), ("github", ("--git-provider", "github"))):
+        conv = _ce_conv("none — a felhasználó utasítása, 2026-10-14", "none") + MS.format(
+            provider="GitHub", merge="merge commit")
+        name = "cmp-" + ("e" if not args else "g")
+        root, path = _ce_setup(ctx, problems, name, conv, "none", install_args=args)
+        path = f"{GLAB_STUB}{os.pathsep}{path}"
+        subprocess.run([str(GLAB_STUB / "gh"), "pr", "create", "--base", "main", "--head", "feature/cycle-01-x",
+                        "--title", "t", "--body", "b"], cwd=root, capture_output=True, text=True,
+                       env=dict(os.environ, **GIT_ENV, PATH=path))
+        r = ctx.run(["bash", str(root / ".ci" / "ci-run-review-merge.sh"), "--local", "--dry-run"], cwd=root,
+                    env=_ci_env(path, ANTHROPIC_API_KEY="t0"), stdin_devnull=True, timeout=300)
+        expect(r, 0, "szolgáltató: github", problems=problems, label=label)
+        text = ((r.stdout or "") + (r.stderr or "")).replace(str(root), "<proj>").replace(name, "<n>")
+        outs[label] = re.sub(r"\b[0-9a-f]{7,40}\b", "<sha>", text)
+    if outs.get("üres") != outs.get("github"):
+        problems.append("a két futás lépés-sora eltér: " + " | ".join(
+            line for line in outs.get("github", "").splitlines() if line not in outs.get("üres", ""))[:300])
+    return done(ctx, problems)
+
+
+def _cis_pr_exists_provider(ctx):
+    """Az `as-create-pr` kapuja (a PR megléte) a szolgáltató szerint: GitLabon a `glab`, GitHubon a
+    `gh` dönt, akkor is, ha mindkét CLI a `PATH`-on van; a bedrótozott `CI_PROVIDER` is
+    szolgáltató; felismerhetetlen szolgáltatónál a mai sorrend (`gh` előbb)."""
+    from . import layout
+    from .matrix import Combo
+    problems = []
+    root = project(ctx, conventions(), cycle="cycle-01-x", files={"specs/cycle-01-x/plan.md": "# Terv\n"},
+                   branch="feature/cycle-01-x")
+    res = layout.install(Combo("claude", "hu", "hu"), root,
+                         extra_args=["--sdd-mode", "centralized", "--ci-agent", "command",
+                                     "--ci-agent-command", "true {prompt}"])
+    if res.returncode != 0:
+        problems.append(f"a telepítés bukott — {(res.stdout + res.stderr)[-300:]}")
+        return done(ctx, problems)
+    bin_dir = ctx.workdir / "cli-bin"
+    bin_dir.mkdir(exist_ok=True)
+    for cli, code in (("gh", 1), ("glab", 0)):  # a `gh` szerint nincs PR, a `glab` szerint van MR
+        f = bin_dir / cli
+        f.write_text(f"#!/bin/sh\nexit {code}\n", encoding="utf-8")
+        f.chmod(0o755)
+    path = f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}"
+
+    def run(**extra):
+        return ctx.run(["bash", str(root / ".ci" / "ci-run-skill.sh"), "as-create-pr", "specs/cycle-01-x"],
+                       cwd=root, env=_ci_env(path, **extra), stdin_devnull=True, timeout=120)
+
+    def check(label, ok, **extra):
+        r = run(**extra)
+        if (r.returncode == 0) != ok:
+            problems.append(f"{label}: rc={r.returncode} (várt {'0' if ok else 'nem 0'}) — "
+                            f"{((r.stdout or '') + (r.stderr or ''))[-200:]}")
+
+    check("AS_PROVIDER=gitlab", True, AS_PROVIDER="gitlab")
+    check("GITLAB_CI", True, GITLAB_CI="true")
+    check("AS_PROVIDER=github", False, AS_PROVIDER="github")
+    check("felismerhetetlen (a gh előbb)", False)
+    ci = root / ".ci" / "ci-run-skill.sh"
+    ci.write_text(ci.read_text(encoding="utf-8").replace('CI_PROVIDER=""', 'CI_PROVIDER="gitlab"', 1),
+                  encoding="utf-8")
+    check("bedrótozott CI_PROVIDER=gitlab", True)
+    return done(ctx, problems)
+
+
 CASES = [
     ("main-ahead-check/old-format-add-cycles", _mac_old_format("as-add-cycles")),
     ("main-ahead-check/old-format-merge", _mac_old_format("as-merge")),
@@ -7490,6 +7892,16 @@ CASES = [
     ("main-ahead-check/pending-proposal", _mac_pending_proposal),
     ("review-diff/framework-files", _rdf_framework_files),
     ("framework-files/platform-dirs", _ff_platform_dirs),
+    ("glab-stub/subcommands", _glab_stub),
+    ("ci-status/gitlab-post", _cst_gitlab_post),
+    ("ci-status/gitlab-token", _cst_gitlab_token),
+    ("ci-run-review-merge/gitlab-no-merge", _ci_gitlab_no_merge),
+    ("ci-run-review-merge/gitlab-mr-comment", _ci_gitlab_mr_comment),
+    ("ci-run-review-merge/gitlab-ci-inputs", _ci_gitlab_ci_inputs),
+    ("ci-run-review-merge/gitlab-local-base", _ci_gitlab_local_base),
+    ("ci-run-review-merge/local-provider", _ci_local_provider),
+    ("ci-run-review-merge/github-compare", _ci_github_compare),
+    ("ci-run-skill/pr-exists-provider", _cis_pr_exists_provider),
 ]
 
 
