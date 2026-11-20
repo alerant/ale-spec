@@ -22,6 +22,9 @@ Esetek:
   `$as-…`, másutt `/as-…` alakot ír;
 - `T0/scripts/<script>/<eset>` — a keret scriptjeinek ágai eldobható git-tárolóban, token
   nélkül (`t0scripts.py`): a kimenet kódja, és megállásnál a javaslat és a parancs;
+- `T0/e2e-retry/<eset>` — a végigfutás lépés-ismétlése egy hamis `claude`-dal, token nélkül: egy
+  két lépéses, mesterséges lánc a végigfutás futtatóján (`first-red-then-green`, `twice-red`,
+  `no-retry-budget`); a két keret, a visszaállított munkaterület és a `summary.md` táblája;
 - `T0/completeness` — minden platformnak, CI-ágensnek, telepítő-kapcsolónak és hibaüzenetnek
   van T1/T1′-esete, a scripteknek T0-esete (felmentő lista nincs).
 """
@@ -675,6 +678,184 @@ def _codex_commands(ctx):
     return Result("fail", problems[0][:300]) if problems else Result("pass")
 
 
+# ── a végigfutás lépés-ismétlése, hamis `claude`-dal ───────────────────────────
+#
+# A hamis `claude` az eset munkamappájában él (a `tests/tools/` a végigfutás `PATH`-ján áll, ott a
+# valódit is elfogná; az `os.environ` közös a párhuzamos esetekkel): az eset `ctx`-csomagolója a
+# `claude` nevű hívást a csonk abszolút útjára írja át. A csonk hívásonként a forgatókönyv
+# következő elemét játssza: `red` → `junk.txt` a projektbe, `ok.txt` nélkül; `green` → `ok.txt`.
+# Az első lépés ellenőrzése: `ok.txt` van, `junk.txt` nincs — így a második kísérlet csak egy
+# visszaállított munkaterületen lehet zöld. Az eset csak a régi kódban is meglévő felületet hívja
+# (`Run(lang, model)`, `_step_case`, `_total_case`): a javítás előtti kóddal a lépés bukik, nem
+# kivétel.
+
+E2E_RETRY_SCENARIOS = {
+    # név: (a csonk hívásonként, az ismétlési keret elfogyott-e előre)
+    "first-red-then-green": (["red", "green", "green"], False),
+    "twice-red": (["red", "red"], False),
+    "no-retry-budget": (["red"], True),
+}
+E2E_RETRY_COSTS = {"red": 0.30, "green": 0.40}
+
+_FAKE_CLAUDE = r'''#!/usr/bin/env python3
+import json, sys
+from pathlib import Path
+state = Path(__file__).with_name("state.json")
+st = json.loads(state.read_text())
+n = len(st["calls"])
+mode = st["plan"][n] if n < len(st["plan"]) else "green"
+argv = sys.argv[1:]
+budget = argv[argv.index("--max-budget-usd") + 1] if "--max-budget-usd" in argv else None
+cost = st["costs"][mode] if n < st["first_step_calls"] else 0.0
+st["calls"].append({"mode": mode, "budget": budget, "cwd": str(Path.cwd())})
+state.write_text(json.dumps(st))
+Path("ok.txt" if mode == "green" else "junk.txt").write_text(mode + "\n")
+model = st["model"]
+for ev in ({"type": "system", "subtype": "init", "model": model},
+           {"type": "assistant", "parent_tool_use_id": None, "message": {"model": model}},
+           {"type": "result", "subtype": "success", "total_cost_usd": cost, "modelUsage": {model: {}}}):
+    print(json.dumps(ev))
+'''
+
+
+class _StubClaudeCtx:
+    """Az eset `ctx`-e, amelynek `run`-ja a `claude` nevű hívást a csonkra írja át."""
+
+    def __init__(self, ctx, stub):
+        self._ctx = ctx
+        self._stub = str(stub)
+
+    def __getattr__(self, name):
+        return getattr(self._ctx, name)
+
+    def run(self, argv, *args, **kwargs):
+        argv = list(argv)
+        if argv and argv[0] == "claude":
+            argv[0] = self._stub
+        return self._ctx.run(argv, *args, **kwargs)
+
+
+class _DescribeSelection:
+    skills = set()
+    e2e_lang = None
+    model = None
+
+
+def _e2e_retry_case(name):
+    def go(ctx):
+        from . import e2e
+        from .config import E2E_BUDGET_USD, E2E_MODEL_ID
+        plan, exhaust = E2E_RETRY_SCENARIOS[name]
+        stub_dir = ctx.workdir / "stub"
+        stub_dir.mkdir()
+        stub = stub_dir / "claude"
+        stub.write_text(_FAKE_CLAUDE, encoding="utf-8")
+        stub.chmod(0o755)
+        state = stub_dir / "state.json"
+        # az első lépés legfeljebb két hívása kerül pénzbe; a második lépésé 0 — így a total
+        # `cost_usd`-je az első, a `retry_cost_usd`-je a második kísérlet költsége
+        state.write_text(json.dumps({"plan": plan, "calls": [], "costs": E2E_RETRY_COSTS,
+                                     "first_step_calls": 2, "model": E2E_MODEL_ID}),
+                         encoding="utf-8")
+        sctx = _StubClaudeCtx(ctx, stub)
+
+        run = e2e.Run("hu", None)
+        run.root = ctx.workdir / "e2e"
+        proj, remote = run.proj("main"), run.remote("main")
+        proj.mkdir(parents=True)
+        (proj / "README.md").write_text("fixture\n", encoding="utf-8")
+        e2e.run_git(["init", "-q", "-b", "main"], cwd=proj)
+        e2e.run_git(["add", "-A"], cwd=proj)
+        e2e.run_git(["commit", "-q", "-m", "fixture"], cwd=proj)
+        e2e.run_git(["init", "-q", "--bare", "-b", "main", str(remote)], cwd=run.root)
+        e2e.run_git(["remote", "add", "origin", str(remote)], cwd=proj)
+        e2e.run_git(["push", "-q", "-u", "origin", "main"], cwd=proj)
+        run.meta["main"] = {"cycle": ""}
+        run.finish("env", True)
+        if exhaust:
+            run.retry_budget.spent = run.retry_budget.total
+
+        first = e2e.Step(skill="02-write-spec", checks=[e2e.file("ok.txt"), e2e.file("junk.txt", exists=False)])
+        second = e2e.Step(skill="04-write-tasks", after="02-write-spec", checks=[e2e.file("ok.txt")])
+        r1 = e2e._step_case(run, first, [])(sctx)
+        r2 = e2e._step_case(run, second, [])(sctx)
+        rt = e2e._total_case(run, [first.name, second.name])(sctx)
+        calls = json.loads(state.read_text(encoding="utf-8"))["calls"]
+        budgets = [c["budget"] for c in calls]
+        ctx.log(f"[{name}] a csonk hívásai: {calls}")
+        ctx.log(f"[{name}] 1. lépés: {r1.status} — {r1.reason}; 2. lépés: {r2.status} — {r2.reason}; "
+                f"total: {rt.status} — {rt.reason}")
+
+        problems = []
+        main_budget = f"{E2E_BUDGET_USD:.2f}"
+        if name == "first-red-then-green":
+            if r1.status != "pass":
+                problems.append(f"az első lépés {r1.status} (a csonk {len(calls)}× hívva): {r1.reason}")
+            if len(calls) != 3:
+                problems.append(f"a csonk {len(calls)}× hívva (várt: 3 — piros, ismétlés, a 2. lépés)")
+            want_retry = f"{getattr(getattr(run, 'retry_budget', None), 'total', 1.0):.2f}"
+            if budgets[:2] != [main_budget, want_retry]:
+                problems.append(f"a kapott keretek: {budgets[:2]} (várt: {main_budget}, majd {want_retry})")
+            if r2.status != "pass" or rt.status != "pass":
+                problems.append(f"a 2. lépés {r2.status}, a total {rt.status}: {r2.reason or rt.reason}")
+            att = (r1.details or {}).get("attempts") or []
+            if [a.get("status") for a in att] != ["fail", "pass"]:
+                problems.append(f"a lépés `attempts`-e: {[a.get('status') for a in att]} (várt: fail, pass)")
+            red, green = E2E_RETRY_COSTS["red"], E2E_RETRY_COSTS["green"]
+            if abs((r1.details or {}).get("cost_usd", 0) - (red + green)) > 1e-6:
+                problems.append(f"a lépés költsége {(r1.details or {}).get('cost_usd')} (várt: {red + green})")
+            td = rt.details or {}
+            for key, want in (("cost_usd", red), ("retry_cost_usd", green), ("budget_usd", E2E_BUDGET_USD),
+                              ("retry_budget_usd", 1.0)):
+                if td.get(key) is None or abs(td.get(key) - want) > 1e-6:
+                    problems.append(f"a total `{key}`-ja {td.get(key)!r} (várt: {want})")
+            if first.name not in (td.get("retried") or []):
+                problems.append(f"a total `retried`-je: {td.get('retried')!r}")
+            records = [{"id": f"E2E/hu-hu/{s.name}", "layer": "E2E", "status": r.status, "details": r.details}
+                       for s, r in ((first, r1), (second, r2))]
+            records.append({"id": "E2E/hu-hu/total", "layer": "E2E", "status": rt.status, "details": td})
+            table = "\n".join(_runner_module().e2e_table(records))
+            ctx.log(table)
+            for want in ("ismételve", f"{red:.2f} + {green:.2f}", f"ebből ismétlés {green:.2f}",
+                         f"keret: {E2E_BUDGET_USD:.2f} + 1.00", "**ismételt lépések:** `02-write-spec`"):
+                if want not in table:
+                    problems.append(f"a `summary.md` táblájában nincs: {want!r}")
+            line = e2e.describe(_DescribeSelection())[0]
+            if main_budget not in line or "1.00" not in line:
+                problems.append(f"a `--dry-run` keret-sora nem mutatja a két keretet: {line!r}")
+        elif name == "twice-red":
+            if len(calls) != 2:
+                problems.append(f"a csonk {len(calls)}× hívva (várt: 2 — piros, piros ismétlés)")
+            if budgets[:2] != [main_budget, "1.00"]:
+                problems.append(f"a kapott keretek: {budgets[:2]} (várt: {main_budget}, majd 1.00)")
+            if r1.status != "fail" or rt.status != "fail":
+                problems.append(f"a lépés {r1.status}, a total {rt.status} — a kétszer piros lépés eltakarva")
+            if r2.status != "fail" or "előtte bukott" not in r2.reason:
+                problems.append(f"a 2. lépés {r2.status}: {r2.reason} (várt: nem futott le)")
+        else:  # no-retry-budget
+            if len(calls) != 1:
+                problems.append(f"a csonk {len(calls)}× hívva (várt: 1 — az ismétlési keret elfogyott)")
+            if r1.status != "fail" or "ismétlési keret" not in r1.reason:
+                problems.append(f"a lépés {r1.status}: {r1.reason} (várt: piros, az ismétlési keret elfogyott)")
+            if rt.status != "fail":
+                problems.append(f"a total {rt.status}")
+        for p in problems:
+            ctx.log("✗ " + p)
+        return Result("fail", problems[0][:300]) if problems else Result("pass")
+    return go
+
+
+@lru_cache(maxsize=1)
+def _runner_module():
+    """A `tests/run-framework-test.py` modulként (a `summary.md` táblájának függvénye kell)."""
+    import importlib.util
+    path = ROOT / "tests" / "run-framework-test.py"
+    spec = importlib.util.spec_from_file_location("alespec_run_framework_test", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def _completeness(ctx):
     from . import catalog
     problems = catalog.completeness_problems()
@@ -699,6 +880,8 @@ def cases(selection):
         out.append(Case(id="T0/static/pr-open-single-push", layer="T0", run=_pr_open_single_push))
         out.append(Case(id="T0/version-verify", layer="T0", run=_version_verify))
         out.append(Case(id="T0/codex-commands", layer="T0", run=_codex_commands))
+        for name in E2E_RETRY_SCENARIOS:
+            out.append(Case(id=f"T0/e2e-retry/{name}", layer="T0", run=_e2e_retry_case(name)))
         from . import t0scripts
         out.extend(t0scripts.cases())
         out.append(Case(id="T0/completeness", layer="T0", run=_completeness))

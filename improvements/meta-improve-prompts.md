@@ -523,14 +523,14 @@ A skill fájlok a `prompts/skills-{hu,en}/`, a specialista ágensek a `prompts/a
 > **Az elv:** a kör a tokenmentes rétegekkel zár — T0 (a telepítési mátrix minden platformon és
 > nyelvpáron, a scriptek ágai), T1/T1′ (a telepítők ágai) —; a **végigfutás** (egy teljes
 > fejlesztési ciklus a `claude`-dal, Haikuval, a futás idejére épített projektben, öt ággal,
-> legfeljebb 2 USD) **csak a Felhasználó kérésére** fut. Egy futás legfeljebb 1 óra. **A
-> specifikáció része a teszt-terv:** minden lista „6. Elfogadási próbák” szakasza alatt egy
+> legfeljebb 2 USD, egy lépés ismétlésére további legfeljebb 1 USD) **csak a Felhasználó
+> kérésére** fut. Egy futás legfeljebb 1 óra. **A specifikáció része a teszt-terv:** minden lista „6. Elfogadási próbák” szakasza alatt egy
 > `### 6.1 Tesztelés` alszakasz áll, benne a ```` ```framework-test ```` blokk (`type: auto | e2e`,
 > `skip_exemptions`) és az indoklás: melyik típus és miért, mely `skip` van felmentve; a rétegeket
 > és a becslést a `tests/run-framework-test.py --auto --dry-run --plan <lista>` adja. **A kör
 > végén** az ágens lefuttatja a `tests/run-framework-test.py --auto --plan <lista>`-t; az eredmény
-> azonosítója és a futott rétegek — `e2e`-nél a költség és az idő is — a kör Naplójába kerülnek, és
-> **piros futással a kör nem zárható le** (a `can-merge` a terv típusa szerinti zöld futást kér).
+> azonosítója és a futott rétegek — `e2e`-nél a költség, az idő és az ismételt lépések is — a kör
+> Naplójába kerülnek, és **piros futással a kör nem zárható le** (a `can-merge` a terv típusa szerinti zöld futást kér).
 > Új telepítő-kapcsolónál, CI-ágensnél vagy scriptnél a hozzá tartozó teszteset is a kör része;
 > egy új fázis-skill vagy ág a végigfutás egy lépése. A részletek: a `framework-development.md` 6.
 > szakasza.

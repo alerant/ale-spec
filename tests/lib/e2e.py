@@ -11,8 +11,17 @@ Minden lépés egy eset (`E2E/<pár>/<lépés>`); a lépés a szülője végére
 elágazási pontjának másolatán indul. A fő munkamenet `claude -p … --model haiku --effort low
 --max-budget-usd <a megmaradt keret>`; a futtató a CLI eseményeiből olvassa ki a ténylegesen
 futó modelleket (a fő munkamenet és a subagentek), és bukik, ha bármelyik nem
-`config.E2E_MODEL_ID`. A költség a lépések `total_cost_usd`-jének összege; a keret
-(`config.E2E_BUDGET_USD`) a teljes futásra szól. Az `E2E/<pár>/total` összesít.
+`config.E2E_MODEL_ID`. A költség a lépések `total_cost_usd`-jének összege; két keret van: az
+első kísérleteké (`config.E2E_BUDGET_USD`) a teljes futásra szól, a lépés-ismétléseké
+(`config.E2E_RETRY_BUDGET_USD`) külön. Az `E2E/<pár>/total` összesít, a két keret költségét
+külön is.
+
+A lépés-ismétlés: egy lépés, amelynek hívása lefutott, de az ellenőrzése piros, egyszer újra fut —
+a lépés előtt készült másolatról visszaállítva (a munkaterület-mappa egésze: a projekt, a távoli
+és a `gh`-csonk állapota; és a lépés `meta`-ja), az előkészítés és a beültetett hiba újra, a hívás
+az ismétlési keretből. Nem ismétlődik az előkészítés bukása, a keret elfogyása, a `skip` és az
+időtúllépés. Ha a második kísérlet is piros, a lépés és a futás piros; a kísérletek a lépés
+`details`-ében (`attempts`).
 
 Az `E2E/model-check` tokenmentes: a modell-ellenőrzőt egy rögzített eseményfolyamon próbálja.
 """
@@ -29,8 +38,8 @@ from pathlib import Path
 
 from . import deps, layout, matrix
 from .cases import Case, Result
-from .config import (E2E_BUDGET_USD, E2E_EFFORT, E2E_MODEL, E2E_MODEL_ID, E2E_STEP_TIMEOUT, FIXTURE,
-                     HARD_DEADLINE_SECONDS, ROOT, TESTS)
+from .config import (E2E_BUDGET_USD, E2E_EFFORT, E2E_MODEL, E2E_MODEL_ID, E2E_RETRY_BUDGET_USD,
+                     E2E_STEP_TIMEOUT, FIXTURE, HARD_DEADLINE_SECONDS, ROOT, TESTS)
 
 ANSWERS = TESTS / "answers"
 TOOLS = TESTS / "tools"
@@ -232,16 +241,18 @@ BRANCHES = [
                  commit(r"validat|validál"), CLEAN]),
     # 4. az apró út: egy dokumentáció-szó, egy jóváhagyás, commit és fast-forward a fő ágra (az ág
     # törölve, a munkafa tiszta); a méret-őr változatában a túl nagy változás kódírás előtt megáll:
-    # nincs commit, a változás a munkafában marad, a záró üzenet a quick-flow-t ajánlja.
+    # nincs commit, a változás a munkafában marad, a záró üzenet a quick-flow-t ajánlja. Hogy volt-e
+    # commit, azt a `HEAD` és az `origin/main` mutatja (a lépés előtt a futtató a `main`-t pusholja,
+    # `sync_main`), nem a `00` merge-commitjának szövege — azt a modell választja.
     Step(skill="small-change", after="00-project-setup", workspace="sc", answers="small-change",
          checks=[branch(r"main"), grep("README.md", r"Python 3\.9\+"),
                  cmd("bash", "-c", "git branch --list '*small-change*' | grep -q . && exit 1 || exit 0"),
-                 cmd("bash", "-c", "git log -1 --format=%s | grep -q \"^Merge branch 'feature/project-setup'\" && exit 1 || exit 0"),
+                 cmd("bash", "-c", "test \"$(git rev-parse HEAD)\" != \"$(git rev-parse origin/main)\""),
                  CLEAN]),
     Step(skill="small-change", variant="size", after="00-project-setup", workspace="sc-size",
          answers="small-change-size",
          checks=[branch(r"main"),
-                 cmd("bash", "-c", "git log -1 --format=%s | grep -q \"^Merge branch 'feature/project-setup'\""),
+                 cmd("bash", "-c", "test \"$(git rev-parse HEAD)\" = \"$(git rev-parse origin/main)\""),
                  cmd("bash", "-c", "test -n \"$(git status --porcelain README.md)\""),
                  {"type": "output", "any": [r"/as-quick-flow", r"/as-add-cycles"]}]),
 ]
@@ -322,8 +333,8 @@ def result_event(events):
 
 
 class Budget:
-    """A teljes futás költségkerete; minden hívás a megmaradt keretet kapja, a párhuzamosan
-    futó lépések között egyenlően osztva."""
+    """Egy költségkeret a teljes futásra (az első kísérleteké vagy az ismétléseké); minden hívás
+    a megmaradt keretet kapja, a párhuzamosan futó lépések között egyenlően osztva."""
 
     def __init__(self, total):
         self.total = total
@@ -357,6 +368,7 @@ class Run:
         self.model = model or E2E_MODEL
         self.dev_model = bool(model)
         self.budget = Budget(E2E_BUDGET_USD)
+        self.retry_budget = Budget(E2E_RETRY_BUDGET_USD)
         self.root = None
         self.done = {}            # lépés neve → threading.Event
         self.ok = {}              # lépés neve → bool
@@ -478,11 +490,13 @@ def step_env():
     return env
 
 
-def call_claude(ctx, run, step, proj, meta):
-    """A skill futása; (CompletedProcess, események, költség, a kapott keret)."""
+def call_claude(ctx, run, step, proj, meta, budget=None):
+    """A skill futása a megadott keretből (alapból az első kísérleteké); (CompletedProcess,
+    események, költség, a kapott keret)."""
+    budget = budget or run.budget
     prompt = build_prompt(step, run.lang, meta)
     ctx.log("[prompt]\n" + prompt)
-    allowance = run.budget.start()
+    allowance = budget.start()
     cost = 0.0
     try:
         if allowance < 0.01:
@@ -499,7 +513,7 @@ def call_claude(ctx, run, step, proj, meta):
                 time.sleep(20 * (attempt + 1))
         return r, events, cost, allowance
     finally:
-        run.budget.finish(cost)
+        budget.finish(cost)
 
 
 # ── az ellenőrzések ──────────────────────────────────────────────────────────
@@ -805,8 +819,10 @@ def _step_case(run, step, forks):
             run.finish(step.name, False)
             return Result("fail", blocked)
         ok = False
+        snap = None
         try:
-            res = _run_step(ctx, run, step)
+            snap = _snapshot(run, step)
+            res = _attempts(ctx, run, step, snap)
             ok = res.status == "pass"
             if ok:
                 for ws in forks:
@@ -816,11 +832,76 @@ def _step_case(run, step, forks):
                 ctx.log(f"[munkaterület megtartva: {run.ws(step.workspace)}]")
             return res
         finally:
+            if snap is not None:
+                shutil.rmtree(snap[0], ignore_errors=True)
             run.finish(step.name, ok)
     return go
 
 
-def _run_step(ctx, run, step):
+def _snapshot(run, step):
+    """A lépés előtti állapot: a munkaterület-mappa egésze (a projekt, a távoli és a `gh`-csonk
+    mellette álló állapotfájljai) a `run.root` alatt, és a lépés `meta`-ja."""
+    src = run.ws(step.workspace)
+    dst = run.root / f"{step.workspace}.before"
+    shutil.rmtree(dst, ignore_errors=True)
+    shutil.copytree(src, dst, symlinks=True)
+    return dst, dict(run.meta.get(step.workspace, {"cycle": ""}))
+
+
+def _restore(run, step, snap):
+    """A lépés előtti állapot vissza — ugyanarra az útra (a projekt `origin`-je abszolút út)."""
+    src, meta = snap
+    ws = run.ws(step.workspace)
+    shutil.rmtree(ws)
+    shutil.copytree(src, ws, symlinks=True)
+    run.meta[step.workspace] = dict(meta)
+
+
+def _attempt_info(res):
+    d = res.details or {}
+    return {"status": res.status, "reason": res.reason, "cost_usd": d.get("cost_usd", 0.0),
+            "seconds": d.get("seconds", 0.0), "budget_given_usd": d.get("budget_given_usd"),
+            "models": d.get("models", [])}
+
+
+def _attempts(ctx, run, step, snap):
+    """Az első kísérlet; ha a hívás lefutott, de az ellenőrzése piros, egy ismétlés a lépés előtti
+    állapotról, az ismétlési keretből. A visszatérés a lépés eredménye, a kísérletekkel."""
+    first, retryable = _run_step(ctx, run, step, run.budget)
+    if first.status != "fail" or not retryable:
+        return first
+    attempts = [_attempt_info(first)]
+    if run.retry_budget.remaining < 0.01:
+        ctx.log(f"[ismétlés: nem indul — az ismétlési keret elfogyott: "
+                f"{run.retry_budget.spent:.2f} / {run.retry_budget.total:.2f} USD]")
+        details = {**(first.details or {}), "attempts": attempts}
+        run.steps[step.name] = details
+        return Result("fail", f"{first.reason} (ismétlés nem indult: az ismétlési keret elfogyott)"[:400],
+                      details=details)
+    ctx.log(f"[ismétlés: az 1. kísérlet piros ({first.reason[:200]}) — a lépés előtti állapot "
+            f"visszaállítva, 2. kísérlet az ismétlési keretből]")
+    _restore(run, step, snap)
+    second, _ = _run_step(ctx, run, step, run.retry_budget)
+    attempts.append(_attempt_info(second))
+    details = {**(second.details or {}),
+               "cost_usd": round(sum(a["cost_usd"] for a in attempts), 4),
+               "seconds": round(sum(a["seconds"] for a in attempts), 1),
+               "models": sorted({m for a in attempts for m in a["models"]}),
+               "budget_given_usd": attempts[0]["budget_given_usd"],
+               "attempts": attempts}
+    run.steps[step.name] = details
+    if second.status == "pass":
+        ctx.log("[ismétlés: a 2. kísérlet zöld]")
+        return Result("pass", details=details)
+    return Result(second.status, f"a 2. kísérlet is {second.status}: {second.reason}"[:400], details=details)
+
+
+def _run_step(ctx, run, step, budget=None):
+    """Egy kísérlet; (eredmény, ismételhető-e): ismételhető a lefutott hívás piros ellenőrzése —
+    nem az előkészítés bukása, a keret elfogyása és a `skip`."""
+    budget = budget or run.budget
+    retry = budget is not run.budget
+    label = "az ismétlési keret" if retry else "a költségkeret"
     proj = run.proj(step.workspace)
     meta = run.meta.setdefault(step.workspace, {"cycle": ""})
     ctx.log(f"[projekt: {proj}]")
@@ -831,20 +912,20 @@ def _run_step(ctx, run, step):
         if step.name in INJECT:
             INJECT[step.name](ctx, proj, meta, run.lang)
     except RuntimeError as exc:
-        return Result("fail", f"az előkészítés bukott: {exc}")
+        return Result("fail", f"az előkészítés bukott: {exc}"), False
     started = time.monotonic()
-    r, events, cost, allowance = call_claude(ctx, run, step, proj, meta)
+    r, events, cost, allowance = call_claude(ctx, run, step, proj, meta, budget)
     seconds = time.monotonic() - started
     models = sorted({m for m, _ in models_used(events)})
     info = {"cost_usd": round(cost, 4), "seconds": round(seconds, 1), "models": models,
             "budget_given_usd": round(allowance, 2)}
     run.steps[step.name] = info
     if r is None:
-        return Result("fail", f"a költségkeret elfogyott: {run.budget.spent:.2f} / {E2E_BUDGET_USD:.2f} USD, "
-                              f"`{step.name}` előtt", details=info)
+        return Result("fail", f"{label} elfogyott: {budget.spent:.2f} / {budget.total:.2f} USD, "
+                              f"`{step.name}` előtt", details=info), False
     text = (r.stderr or "") + (r.stdout or "")
     if r.returncode != 0 and AUTH_MISSING.search(r.stderr or ""):
-        return Result("skip", "a `claude` nincs hitelesítve ezen a gépen", details=info)
+        return Result("skip", "a `claude` nincs hitelesítve ezen a gépen", details=info), False
     res = result_event(events)
     for e in events:
         if e.get("type") == "system" and e.get("subtype") == "init":
@@ -852,11 +933,12 @@ def _run_step(ctx, run, step):
                                                                if "effort" in k.lower()) + "]")
             break
     ctx.log(f"[költség: {cost:.4f} USD · {seconds:.0f} s · modellek: {', '.join(models) or '—'} · "
-            f"a kapott keret: {allowance:.2f} USD · result: {res.get('subtype')}]")
+            f"a kapott keret: {allowance:.2f} USD{' (ismétlés)' if retry else ''} · result: {res.get('subtype')}]")
     meta["cycle"] = find_cycle(proj) or meta.get("cycle", "")
     problems = []
-    if "budget" in str(res.get("subtype", "")) or run.budget.remaining <= 0:
-        problems.append(f"a költségkeret elfogyott: {run.budget.spent:.2f} / {E2E_BUDGET_USD:.2f} USD, `{step.name}`")
+    exhausted = "budget" in str(res.get("subtype", "")) or budget.remaining <= 0
+    if exhausted:
+        problems.append(f"{label} elfogyott: {budget.spent:.2f} / {budget.total:.2f} USD, `{step.name}`")
     if run.dev_model:
         distinct = sorted({m for m, _ in models_used(events)})
         if len(distinct) > 1:
@@ -871,23 +953,31 @@ def _run_step(ctx, run, step):
     for p in problems:
         ctx.log("✗ " + p)
     if problems:
-        return Result("fail", f"{len(problems)} ellenőrzés bukott — {problems[0]}"[:400], details=info)
-    return Result("pass", details=info)
+        return Result("fail", f"{len(problems)} ellenőrzés bukott — {problems[0]}"[:400], details=info), not exhausted
+    return Result("pass", details=info), False
 
 
 def _total_case(run, names):
     def go(ctx):
         for name in ["env"] + names:
             run.event(name).wait(timeout=ctx.remaining())
-        spent = run.budget.spent
+        spent, retry_spent = run.budget.spent, run.retry_budget.spent
         seconds = sum(s["seconds"] for s in run.steps.values())
         not_run = [n for n in names if n not in run.steps]
-        details = {"cost_usd": round(spent, 4), "seconds": round(seconds, 1),
-                   "budget_usd": E2E_BUDGET_USD, "steps": run.steps, "not_run": not_run,
+        retried = [n for n in names if len((run.steps.get(n) or {}).get("attempts", [])) > 1]
+        details = {"cost_usd": round(spent, 4), "retry_cost_usd": round(retry_spent, 4),
+                   "seconds": round(seconds, 1), "budget_usd": run.budget.total,
+                   "retry_budget_usd": run.retry_budget.total, "retried": retried,
+                   "steps": run.steps, "not_run": not_run,
                    "workspace": str(run.root) if run.root else None}
         ctx.log(json.dumps(details, indent=1, ensure_ascii=False))
-        if spent > E2E_BUDGET_USD:
-            return Result("fail", f"a költségkeret elfogyott: {spent:.2f} / {E2E_BUDGET_USD:.2f} USD"
+        over = []
+        if spent > run.budget.total:
+            over.append(f"a költségkeret elfogyott: {spent:.2f} / {run.budget.total:.2f} USD")
+        if retry_spent > run.retry_budget.total:
+            over.append(f"az ismétlési keret elfogyott: {retry_spent:.2f} / {run.retry_budget.total:.2f} USD")
+        if over:
+            return Result("fail", "; ".join(over)
                                   + (f"; le nem futott: {', '.join(not_run)}" if not_run else ""), details=details)
         if all(run.ok.get(n) for n in ["env"] + names):
             if run.root:
@@ -956,7 +1046,8 @@ def describe(selection):
     steps = selected_steps(selection)
     model = getattr(selection, "model", None) or E2E_MODEL
     lines = [f"végigfutás: {lang}-{lang} · modell: {model}, effort: {E2E_EFFORT} (a subagentek is) · "
-             f"keret: {E2E_BUDGET_USD:.2f} USD a teljes futásra"]
+             f"keret: {E2E_BUDGET_USD:.2f} USD a teljes futásra + {E2E_RETRY_BUDGET_USD:.2f} USD a "
+             f"lépés-ismétlésekre"]
     main = [s.name for s in steps if s.workspace == "main"]
     lines.append("  1. fő lánc: " + " → ".join(main))
     for ws in sorted({s.workspace for s in steps} - {"main"}):
