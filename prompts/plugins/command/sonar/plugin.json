@@ -6,7 +6,9 @@
     "hu": "SonarQube / SonarCloud kódelemzés: a keret helyi konténere (`local`) vagy egy távoli szerver (`remote`), a Quality Gate ítéletével.",
     "en": "SonarQube / SonarCloud code analysis: the framework's local container (`local`) or a remote server (`remote`), with the Quality Gate verdict."
   },
-  "phases": ["validate"],
+  "phases": [
+    "validate"
+  ],
   "analyzer": true,
   "hooks": {
     "check": "hooks/check.py",
@@ -16,11 +18,24 @@
     "teardown": "hooks/teardown.py",
     "forget-cycle": "hooks/forget-cycle.py"
   },
-  "items": {"fixer": "as-implement-fixer", "blocking": true},
+  "items": {
+    "fixer": "as-implement-fixer",
+    "blocking": true
+  },
   "settings": {
     "conventions_section": "cv_sonar",
     "env_file": ".alespec-env/sonar.env",
-    "secrets": ["SONAR_TOKEN"],
-    "ci_variables": ["SONAR_HOST_URL", "SONAR_PROJECT_KEY", "SONAR_ORGANIZATION"]
+    "secrets": [
+      "SONAR_TOKEN"
+    ],
+    "ci_variables": [
+      "SONAR_HOST_URL",
+      "SONAR_PROJECT_KEY",
+      "SONAR_ORGANIZATION"
+    ]
+  },
+  "texts": {
+    "setup_interview": "lang/{lang}/setup-interview.md",
+    "conventions_section": "lang/{lang}/conventions-section.md"
   }
 }

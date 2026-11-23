@@ -1,6 +1,6 @@
 # `list27` — A Sonar kiköltözik a magból: a keret első plugin-fajtája (`command`) és az általános kódelemző-pont
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-23) — P1–P3 kész (a plugin-váz, a Sonar-plugin, a telepítő)
+> **Állapot:** `Végrehajtás alatt` (2026-11-23) — P1–P4 kész (a plugin-váz, a Sonar-plugin, a telepítő, a `00` és a `conventions.md`)
 > **Branch:** `improve-list27`
 >
 > **A cél** (a Felhasználó, 2026-11-20 – 2026-11-23, `improvements/brainstorm/16-plugin-egyszerusites.md`,
@@ -680,6 +680,37 @@ legfeljebb 1 USD, ~20 perc.
   `PATH`-tal az nvm `bin`-nel újrafuttatva 239 pass, 0 fail (`20261123T112831Z-dev`). **A közbülső megállópont (8.2)
   zöld:** a P2 7 CI-belépő esete (`ce-pre-sonar`, `no-merge`, `gitlab-*`, `local-provider`, `github-compare`) a
   telepített `plugins/` fával zöld; a Sonar-esetek az új utakon (`E2`), a telepítés minden kombinációban (`E3`).
+- 2026-11-23 — **P4 kész** (a `00` és a `conventions.md`): új szakasz és mező a nyelvi táblában (`cv_code_analysis`
+  „Kódelemzés” / „Code analysis”, `f_code_analyzer` „Kódelemző” / „Code analyzer”); `CONVENTIONS_FORMAT = 6`; a
+  `conventions-check.py values` a `Kódelemző` mezőt is méri (a sor léte, a `validate` fázis, `plugin: <név>`
+  kódelemző pluginnal vagy `sarif: …`; a kilépő kódos sor, a nem-kódelemző plugin, az üres `none`-indok, az
+  `undecided` és a hiányzó szakasz hiba, a `/as-project-setup code-analysis` paranccsal); **új alparancs: `conventions-check.py
+  upgrade [--json] [--apply] [--analyzer]`** — a `6`-os formátum tételei (a `sonar-gate` cella → `plugin: sonar`; az új
+  szakasz a `L27-D11` szabályával — a Sonar sora, ha bármelyik Sonar-mező nem `none` / `n/a`, az `undecided` is,
+  különben `none — <a régi indok>`; a jelölő `6`, csak `5`-ös fájlon). *A lista ezt a scriptet nem nevezte meg — a
+  `frissítés` 6-os tételeit (`E5`, `L27-D15` „a frissítés 6-os formátuma … három esettel”) tokenmentesen csak egy
+  script mérheti, a `00` a tételeit ebből teszi a táblába (a „többi literál” tétel mintájára).* A Sonar-plugin két
+  nyelvi fájlja (hu + en): `lang/<L>/setup-interview.md` (a régi `#sonar-interju`, `#sonar-ci-kerdes`,
+  `#sonar-ci-remote-teendo` és a `00` Sonar-szabályai — `Q4`: a CI-kérdés a pluginé, csak `SDD mode: centralized`
+  mellett) és `lang/<L>/conventions-section.md` (a régi `## Sonar minőségellenőrzés` sablon, a plugin útjaival);
+  a `plugin.json` `texts` mezője. A `00` sablonja (`lang/{hu,en}/00-project-setup.md`): jelölő `6`, a Sonar-szakasz és
+  a három Sonar-horgony kikerült, a statikus tábla példasora `plugin: <név>`, új `## Kódelemzés` szakasz, új
+  `#kodelemzo-kerdes` horgony; a `00` skill (hu + en): a mag 5. témája „kódelemzés” (a felajánlás a
+  `plugin_loader.py list`-ből, a plugin interjúja a `plugin_loader.py text <név> setup_interview`-ból, a
+  szakasz-sablon a `conventions_section`-ből, SARIF-eszköz plugin nélkül, `none — <indok>`), a T05 sora és bekezdése
+  kikerült (a T06–T14 sorszáma marad), a szakasz-szavak (`code-analysis` / `kódelemzés`, `review-and-merge` = T03–T04),
+  a `frissítés` 6-os tétele, a próbák és a lezárás (4.d — a `Kódelemző`; a mag listája). A végigfutás:
+  `tests/fixture/.alespec-plugins/command/fake-analyzer/` (mindig `PASS`), a `00` válaszlapjai (hu + en: a
+  kódelemző, a statikus sor, a T05 kikerült), a `00` ellenőrzése (jelölő `6`, a `## Kódelemzés`, a mező, a statikus
+  sor, `static-checks.py --check`) és a `07`-é (a kör `plugins/fake-analyzer/result.json`-ja `PASS`; a `cmd`
+  ellenőrzés a `{cycle}`-t is kitölti); a `tests/t0-data/after-03b-hu/conventions.md` a `conventions-check.py upgrade
+  --apply`-jal `6`-os (`Kódelemző: none — …`). T0: a `MARKER` és az `ISSUE_CONV` jelölője `6`, a minta-`conventions.md`
+  `## Kódelemzés` szakaszt kapott; új `conventions-check/code-analyzer` (a `L27-D15` „a mag” esetei) és
+  `conventions-check/upgrade-6` (a három eset + az `undecided`, utána a `values` zöld és a második futás üres; az
+  5-ös fájl a belépőn megáll, a 6-os nem); a `main-ahead-check/format-only` az 5-öt is régi jelölőnek veszi. A próbák:
+  `lang-parity-check.py` default és `--strict` (a pluginokban 2 fájlpár), `product-text-check.py` (380 fájl, 0),
+  `docs-tree-check.py` zöld; a referencia-jegyzék `--accept` (144: a `00` szövege és a plugin nyelvi fájljai); a
+  teljes T0 474 pass, 0 fail. A végigfutás a kör zárásakor (`E7`).
 
 ## 8. Végrehajtási utasítás
 

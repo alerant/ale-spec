@@ -1491,8 +1491,10 @@ _FORMAT_LABELS = ("Konvenciók formátuma", "Conventions format")
 # (`Sonar mode in cycle`, `Sonar mode in CI`) a régi `Sonar mode` / `Sonar in CI` helyén; `4` — a
 # `## Teszt-riportolás` tábla `Futtatási kategóriák` oszlopa (a riport-kapu csak a lefutott
 # kategóriák sorait kéri számon); `5` — a `## Telepítést érintő változások` feltétel-táblája és a
-# két dev-deploy mező (a `Telepítési fájlok` mező helyén).
-CONVENTIONS_FORMAT = 5
+# két dev-deploy mező (a `Telepítési fájlok` mező helyén); `6` — a `## Kódelemzés` szakasz
+# (`Kódelemző`) és a statikus tábla `plugin: <név>` cellája (a régi `sonar-gate` helyén; a
+# `conventions-check.py upgrade` vezeti át).
+CONVENTIONS_FORMAT = 6
 
 
 def format_marker(conventions_text):

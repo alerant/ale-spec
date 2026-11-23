@@ -148,7 +148,8 @@
       "ai_open": "8. Nyitott kérdések",
       "cv_alespec_issue": "Ale-spec hibajelentés",
       "plan_key_parity": "Kulcs-paritás",
-      "roadmap_deleted": "Törölt ciklusok"
+      "roadmap_deleted": "Törölt ciklusok",
+      "cv_code_analysis": "Kódelemzés"
     },
     "fields": {
       "f_status": "Státusz",
@@ -350,7 +351,8 @@
       "f_bug_severity": "Súlyosság",
       "f_bug_suspect_path": "Gyanús kódút",
       "f_repro_test_name": "Reprodukáló teszt neve",
-      "f_small_change_limit": "Apró út határa"
+      "f_small_change_limit": "Apró út határa",
+      "f_code_analyzer": "Kódelemző"
     },
     "status": {
       "draft": "Piszkozat",
@@ -3056,7 +3058,28 @@
       "sg_reason_finding": "a Quality Gate bukott — {n} blokkoló találat (BLOCKER / CRITICAL / MAJOR)",
       "sg_reason_threshold": "a Quality Gate küszöbre bukott, blokkoló találat nélkül ({n} feltétel) — a javítás útja a plugin javítási útmutatója",
       "stc_legacy_sonar_cell": "FIGYELEM: a(z) {names} sor `Bukás` cellája a régi `sonar-gate` alak — most `plugin: sonar`-nak számít. Javaslat: a `conventions.md` átvezetése; parancs: `/as-project-setup frissítés`",
-      "rcl_forget_failed": "· a bekötött pluginok ciklus-adatai most nem törölhetők: {exc}"
+      "rcl_forget_failed": "· a bekötött pluginok ciklus-adatai most nem törölhetők: {exc}",
+      "cc_h_upgrade": "a 6-os formátum tételei egy régebbi conventions.md-ben (a `frissítés` táblájához)",
+      "cc_h_apply": "a tételek beírása (a jóváhagyás után)",
+      "cc_h_analyzer": "a `Kódelemző` mező jóváhagyott értéke (ha eltér a javaslattól)",
+      "cc_an_no_section": "hiányzik a `## {v1}` szakasz — a `{v2}` mező a projekt magja (egy statikus ellenőrzés sorának neve, vagy `none — <ki, mikor, miért>`). Parancs: `{cmd}` (régi formátumú fájlnál: `/as-project-setup frissítés`)",
+      "cc_an_empty": "a `{v1}` mező üres (`## {v2}`) — egy statikus ellenőrzés sorának neve, vagy `none — <ki, mikor, miért>`. Parancs: `{cmd}`",
+      "cc_an_undecided": "a `{v1}` a projekt magja — itt `undecided` nem állhat. Javaslat: döntsd el most; parancs: `{cmd}`",
+      "cc_an_none_reason": "a `{v1}: none` indok nélkül áll — írd mögé, ki, mikor és miért mondta ki (`none — <ki, mikor, miért>`). Parancs: `{cmd}`",
+      "cc_an_no_table": "a `{v1}` mező egy sort nevez meg, de nincs `## {v2}` tábla. Parancs: `{cmd}`",
+      "cc_an_no_row": "a `{v1}` mező a `{row}` sort nevezi meg, de a `## {v2}` táblában nincs ilyen sor (a sorok: {rows}). Parancs: `{cmd}`",
+      "cc_an_phase": "a `{v1}` mező a `{row}` sort nevezi meg, de a sor `Fázis`-a nem tartalmazza a `validate`-et — a kódelemző a validálásban fut. Parancs: `{cmd}`",
+      "cc_an_plugin": "a `{v1}` mező a `{row}` sort nevezi meg, de a sor pluginja nem tölthető be: {err}. Parancs: `{cmd}`",
+      "cc_an_not_analyzer": "a `{v1}` mező a `{row}` sort nevezi meg, de a `{plugin}` plugin nem kódelemző (a `plugin.json`-ban nincs `\"analyzer\": true`). Parancs: `{cmd}`",
+      "cc_an_exit_code": "a `{v1}` mező a `{row}` sort nevezi meg, de a sor ítélete a kilépő kód — a kódelemző sora `plugin: <név>` (kódelemző plugin) vagy `sarif: <fájl> ≥ <súlyosság>`. Parancs: `{cmd}`",
+      "cc_up_section_note": "A validálás kódelemzője: a statikus ellenőrzések táblájának egy (vagy vesszővel több) sora, `plugin: <név>` vagy `sarif: …` ítélettel, `validate` fázisban — vagy kimondva `none — <ki, mikor, miért>`. A projekt magja: `undecided` nem lehet.",
+      "cc_up_reason_missing": "<ki, mikor, miért>",
+      "cc_up_none": "a `conventions.md` már a {n}-os formátumban áll — nincs mit átvezetni",
+      "cc_up_items": "a {v}-os formátum {n} tétele (a `/as-project-setup frissítés` egy jóváhagyással vezeti át, az `--apply`-jal):",
+      "cc_up_cell": "a statikus tábla `{row}` sorának `Bukás` cellája: {found} → `plugin: sonar`",
+      "cc_up_section": "új `## {v1}` szakasz — `{v2}:` {value}",
+      "cc_up_marker": "a formátum-jelölő: {found} → {new}",
+      "cc_up_older": "FIGYELEM: a fájl a {v}-os formátumban áll — a jelölő nem változott; a régebbi formátum többi tételét a `/as-project-setup frissítés` vezeti át, és ő írja a jelölőt."
     }
   },
   "en": {
@@ -3208,7 +3231,8 @@
       "ai_open": "8. Open questions",
       "cv_alespec_issue": "Ale-spec issue reporting",
       "plan_key_parity": "Key parity",
-      "roadmap_deleted": "Deleted cycles"
+      "roadmap_deleted": "Deleted cycles",
+      "cv_code_analysis": "Code analysis"
     },
     "fields": {
       "f_status": "Status",
@@ -3410,7 +3434,8 @@
       "f_bug_severity": "Severity",
       "f_bug_suspect_path": "Suspect code path",
       "f_repro_test_name": "Reproducing test name",
-      "f_small_change_limit": "Small-change limit"
+      "f_small_change_limit": "Small-change limit",
+      "f_code_analyzer": "Code analyzer"
     },
     "status": {
       "draft": "Draft",
@@ -6116,7 +6141,28 @@
       "sg_reason_finding": "the Quality Gate failed — {n} blocking findings (BLOCKER / CRITICAL / MAJOR)",
       "sg_reason_threshold": "the Quality Gate failed on a threshold, without a blocking finding ({n} conditions) — the way to fix is the plugin's fix guide",
       "stc_legacy_sonar_cell": "WARNING: the `Failure` cell of the {names} row is the old `sonar-gate` form — it counts as `plugin: sonar` now. Suggestion: migrate the `conventions.md`; command: `/as-project-setup update`",
-      "rcl_forget_failed": "· the cycle data of the bound plugins cannot be deleted now: {exc}"
+      "rcl_forget_failed": "· the cycle data of the bound plugins cannot be deleted now: {exc}",
+      "cc_h_upgrade": "the items of format 6 in an older conventions.md (for the table of `update`)",
+      "cc_h_apply": "write the items (after the approval)",
+      "cc_h_analyzer": "the approved value of the `Code analyzer` field (if it differs from the suggestion)",
+      "cc_an_no_section": "the `## {v1}` section is missing — the `{v2}` field is the core of the project (the name of a static check row, or `none — <who, when, why>`). Command: `{cmd}` (for an old-format file: `/as-project-setup update`)",
+      "cc_an_empty": "the `{v1}` field is empty (`## {v2}`) — the name of a static check row, or `none — <who, when, why>`. Command: `{cmd}`",
+      "cc_an_undecided": "the `{v1}` is the core of the project — `undecided` cannot stand here. Suggestion: decide it now; command: `{cmd}`",
+      "cc_an_none_reason": "`{v1}: none` stands without a reason — write after it who said it, when and why (`none — <who, when, why>`). Command: `{cmd}`",
+      "cc_an_no_table": "the `{v1}` field names a row, but there is no `## {v2}` table. Command: `{cmd}`",
+      "cc_an_no_row": "the `{v1}` field names the `{row}` row, but the `## {v2}` table has no such row (the rows: {rows}). Command: `{cmd}`",
+      "cc_an_phase": "the `{v1}` field names the `{row}` row, but the `Phase` of the row does not contain `validate` — the code analyzer runs in the validation. Command: `{cmd}`",
+      "cc_an_plugin": "the `{v1}` field names the `{row}` row, but the plugin of the row cannot be loaded: {err}. Command: `{cmd}`",
+      "cc_an_not_analyzer": "the `{v1}` field names the `{row}` row, but the `{plugin}` plugin is not a code analyzer (there is no `\"analyzer\": true` in its `plugin.json`). Command: `{cmd}`",
+      "cc_an_exit_code": "the `{v1}` field names the `{row}` row, but the verdict of the row is the exit code — the row of the code analyzer is `plugin: <name>` (a code analyzer plugin) or `sarif: <file> ≥ <severity>`. Command: `{cmd}`",
+      "cc_up_section_note": "The code analyzer of the validation: one (or, with commas, several) rows of the static checks table, with a `plugin: <name>` or `sarif: …` verdict, in the `validate` phase — or explicitly `none — <who, when, why>`. The core of the project: it cannot be `undecided`.",
+      "cc_up_reason_missing": "<who, when, why>",
+      "cc_up_none": "`conventions.md` is already in format {n} — there is nothing to migrate",
+      "cc_up_items": "{n} items of format {v} (`/as-project-setup update` migrates them with one approval, with `--apply`):",
+      "cc_up_cell": "the `Failure` cell of the `{row}` row of the static table: {found} → `plugin: sonar`",
+      "cc_up_section": "new `## {v1}` section — `{v2}:` {value}",
+      "cc_up_marker": "the format marker: {found} → {new}",
+      "cc_up_older": "WARNING: the file is in format {v} — the marker did not change; the other items of the older format are migrated by `/as-project-setup update`, and it writes the marker."
     }
   }
 }

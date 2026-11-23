@@ -27,7 +27,7 @@ GIT_ENV = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAM
 
 # ── a minta-`conventions.md` darabjai ────────────────────────────────────────
 
-MARKER = "**Konvenciók formátuma:** 5\n\n"
+MARKER = "**Konvenciók formátuma:** 6\n\n"
 GIT = "## Git és branching konvenciók\n\n- **Verziókezelő:** git\n- **Fő branch:** `main`\n" \
       "- **Branch-elnevezési stratégia (BD8):** `feature/cycle-NN-<name>`\n\n"
 NO_VCS = "## Git és branching konvenciók\n\n- **Verziókezelő:** NINCS verziókezelő (se GIT, se más), " \
@@ -47,7 +47,8 @@ TESTS = ("## Teszt-futtatás\n\n**Teszt-kategóriák:** unit\n\n")
 # A mai sablon többi nem-mag szakasza: a jelölővel bíró fájlból hiányzó szakasz el nem
 # döntött, ezért a minta mindet hordozza (egy eset a `rest=""`-tel hagyja el őket).
 REST = ("## Teszt-riportolás\n\nnincs előírás\n\n## Verziózás\n\n**Verzió-szinkron parancs:** nincs\n\n"
-        "## Projekt referenciák\n\nnincs\n\n## Ale-spec hibajelentés\n\n**Cél:** helyben\n\n")
+        "## Projekt referenciák\n\nnincs\n\n## Ale-spec hibajelentés\n\n**Cél:** helyben\n\n"
+        "## Kódelemzés\n\n- **Kódelemző:** none — a T0 mintája, kódelemző nélkül (2026-11-23)\n\n")
 
 
 def conventions(marker=True, vcs=True, arch=ARCH, pr="no", skip="no", dev="not-needed — nincs",
@@ -3339,6 +3340,95 @@ def _install_plugins_upgrade(ctx):
     return done(ctx, problems)
 
 
+# ── a `## Kódelemzés` szakasz és a `6`-os formátum ─────────────────────────────
+
+def _analyzer_conv(value, rows):
+    """A minta `conventions.md` a megadott `Kódelemző` értékkel és statikus sorokkal."""
+    return plugin_conv(rows).replace("- **Kódelemző:** none — a T0 mintája, kódelemző nélkül (2026-11-23)",
+                                     f"- **Kódelemző:** {value}")
+
+
+def _cc_analyzer(ctx):
+    """A `Kódelemző` mező a `conventions-check.py values`-ban: egy sor, több sor, `none — <indok>`
+    zöld; üres indok, nem létező sor, kilépő-kódos sor, nem-kódelemző plugin, `implement`-fázisú
+    sor, `undecided` és a hiányzó szakasz piros (a `/as-project-setup code-analysis` paranccsal)."""
+    problems = []
+    rows = (FAKE_ROW, ("semgrep", "true", "`sarif: {round}/s.sarif ≥ high`", "validate"),
+            ("lint", "true", "kilépő kód ≠ 0", "implement, validate"),
+            ("gyors", "true", "`sarif: {round}/g.sarif ≥ high`", "implement"))
+    cases = (("egy sor", "`fake-analyzer`", 0, None),
+             ("több sor", "`fake-analyzer`, `semgrep`", 0, None),
+             ("none — indokkal", "none — a csapat döntése, 2026-11-23: nincs elemző", 0, None),
+             ("none — üres indok", "none", 1, "indok nélkül"),
+             ("nem létező sor", "`nincs-ilyen`", 1, "nincs ilyen sor"),
+             ("kilépő-kódos sor", "`lint`", 1, "a kilépő kód"),
+             ("implement-fázisú sor", "`gyors`", 1, "`validate`"),
+             ("undecided", "undecided", 1, "`undecided` nem állhat"))
+    for i, (label, value, code, needle) in enumerate(cases):
+        root = ctx.workdir / f"an{i}"
+        root.mkdir(parents=True, exist_ok=True)
+        (root / "conventions.md").write_text(_analyzer_conv(value, rows), encoding="utf-8")
+        fake_plugin(root)
+        r = script(ctx, "conventions-check.py", "values", "--conventions", "conventions.md", cwd=root)
+        expect(r, code, *([needle, "/as-project-setup code-analysis"] if needle else []), problems=problems, label=label)
+    root = ctx.workdir / "an-not-analyzer"
+    root.mkdir(parents=True, exist_ok=True)
+    (root / "conventions.md").write_text(_analyzer_conv("`fake-analyzer`", rows), encoding="utf-8")
+    fake_plugin(root, manifest={"analyzer": False})
+    r = script(ctx, "conventions-check.py", "values", "--conventions", "conventions.md", cwd=root)
+    expect(r, 1, "nem kódelemző", problems=problems, label="nem-kódelemző plugin")
+    root = ctx.workdir / "an-no-section"
+    root.mkdir(parents=True, exist_ok=True)
+    (root / "conventions.md").write_text(re.sub(r"## Kódelemzés\n\n[^\n]*\n\n", "", plugin_conv(rows)),
+                                         encoding="utf-8")
+    r = script(ctx, "conventions-check.py", "values", "--conventions", "conventions.md", cwd=root)
+    expect(r, 1, "hiányzik a `## Kódelemzés` szakasz", "/as-project-setup frissítés", problems=problems,
+           label="hiányzó szakasz")
+    return done(ctx, problems)
+
+
+def _cc_upgrade(ctx):
+    """A `5` → `6` átvezetés (`conventions-check.py upgrade --apply`), a három esettel: a Sonar a
+    ciklusban (`local`) → `Kódelemző: sonar`; csak a CI-ben (`cycle: none`, `CI: remote`, és
+    `undecided`) → `Kódelemző: sonar`; mindkettő `none` → `none — <a régi indok>`; a `sonar-gate`
+    cella `plugin: sonar`, a `## Sonar` szakasz marad, a jelölő `6`, és utána a `values` zöld. A
+    frissítés nélküli `5`-ös fájlon a fázis belépője megáll (`frissítés`), a `6`-oson nem."""
+    problems = []
+    old_reason = "none — a felhasználó utasítása, 2026-10-14"
+    for label, cycle, ci, want in (("Sonar a ciklusban", "local", "n/a", "`sonar`"),
+                                   ("csak a CI-ben (remote)", old_reason, "remote", "`sonar`"),
+                                   ("csak a CI-ben (undecided)", old_reason, "undecided", "`sonar`"),
+                                   ("mindkettő none", old_reason, "n/a", "none — a felhasználó utasítása, 2026-10-14")):
+        root = ctx.workdir / ("up-" + re.sub(r"\W+", "-", label))
+        root.mkdir(parents=True, exist_ok=True)
+        conv = set_marker(sonar_conv(cycle, ci, sdd="centralized", static=SONAR_ROW_OLD.format(cmd=SCAN)), 5)
+        conv = re.sub(r"## Kódelemzés\n\n[^\n]*\n\n", "", conv)
+        (root / "conventions.md").write_text(conv, encoding="utf-8")
+        r = script(ctx, "conventions-check.py", "upgrade", "--conventions", "conventions.md", cwd=root)
+        expect(r, 1, "→ `plugin: sonar`", "5 → 6", problems=problems, label=f"{label}: a tételek")
+        r = script(ctx, "conventions-check.py", "upgrade", "--apply", "--conventions", "conventions.md", cwd=root)
+        expect(r, 0, problems=problems, label=f"{label}: --apply")
+        text = (root / "conventions.md").read_text(encoding="utf-8")
+        for needle in ("**Konvenciók formátuma:** 6", f"- **Kódelemző:** {want}", "| `plugin: sonar` |",
+                       "## Sonar minőségellenőrzés"):
+            if needle not in text:
+                problems.append(f"{label}: az átvezetett fájlban nincs: {needle!r}")
+        if "sonar-gate" in text:
+            problems.append(f"{label}: a `sonar-gate` cella megmaradt")
+        r = script(ctx, "conventions-check.py", "values", "--conventions", "conventions.md", cwd=root)
+        expect(r, 0, problems=problems, label=f"{label}: values az átvezetés után")
+        r = script(ctx, "conventions-check.py", "upgrade", "--conventions", "conventions.md", cwd=root)
+        expect(r, 0, "már a 6-os formátumban", problems=problems, label=f"{label}: második futás")
+    root = project(ctx, set_marker(conventions(), 5))
+    r = script(ctx, "main-ahead-check.py", "--skill", "as-write-spec", cwd=root)
+    expect(r, 1, "/as-project-setup frissítés", problems=problems, label="az 5-ös fájl a belépőn")
+    (root / "conventions.md").write_text(conventions(), encoding="utf-8")
+    r = script(ctx, "main-ahead-check.py", "--skill", "as-write-spec", cwd=root)
+    if "frissítés" in (r.stdout or "") + (r.stderr or ""):
+        problems.append(f"a 6-os fájl a belépőn: {(r.stdout or '')[-200:]}")
+    return done(ctx, problems)
+
+
 def _mac_suspended(vcs):
     def run(ctx):
         cyc = "cycle-03-x"
@@ -3637,8 +3727,8 @@ def _ci_pre_format(ctx):
 
 
 def _mac_format_only(ctx):
-    """`--format-only`: önálló mód, kivétel nélkül csak a jelölő — régi (`2`, `3`, `4`) `exit 1` a CI-re
-    szabott szöveggel, a mai (`5`) `exit 0` és a jelölő értéke, előrement fő ág és `undecided`
+    """`--format-only`: önálló mód, kivétel nélkül csak a jelölő — régi (`2`, `3`, `4`, `5`) `exit 1` a
+    CI-re szabott szöveggel, a mai (`6`) `exit 0` és a jelölő értéke, előrement fő ág és `undecided`
     mező mellett is; `conventions.md` nélkül `exit 2`."""
     problems = []
     base = conventions(pr="undecided")
@@ -3654,12 +3744,15 @@ def _mac_format_only(ctx):
     r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
     expect(r, 1, "régi formátumú", "`4`", "/as-project-setup frissítés", problems=problems, label="jelölő 4")
     (root / "conventions.md").write_text(set_marker(base, 5), encoding="utf-8")
+    r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
+    expect(r, 1, "régi formátumú", "`5`", "/as-project-setup frissítés", problems=problems, label="jelölő 5")
+    (root / "conventions.md").write_text(set_marker(base, 6), encoding="utf-8")
     git(root, "switch", "-q", "main")
     git(root, "commit", "-q", "--allow-empty", "-m", "előre")
     git(root, "push", "-q", "origin", "main")
     git(root, "switch", "-q", "feature/cycle-01-x")
     r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
-    expect(r, 0, "5", problems=problems, label="jelölő 5, előrement fő ág, undecided mező")
+    expect(r, 0, "6", problems=problems, label="jelölő 6, előrement fő ág, undecided mező")
     (root / "conventions.md").unlink()
     r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
     expect(r, 2, "conventions.md", problems=problems, label="conventions.md nélkül")
@@ -5155,7 +5248,7 @@ def _pcm_request_file(ctx):
 
 # ── alespec-issue — az ügyféladat-szűrés (`scan --strict`, a `send` kapuja) ───
 
-ISSUE_CONV = ("# K\n\n**Konvenciók formátuma:** 5\n\n## Ale-spec hibajelentés\n\n"
+ISSUE_CONV = ("# K\n\n**Konvenciók formátuma:** 6\n\n## Ale-spec hibajelentés\n\n"
               "**Hibajelentés célja:** `{target}`\n**Projekt-kód:** PRJ-42\n{terms}"
               "**Hibajelentés parancs:** cp {{file}} ../sent-issue.md\n")
 ISSUE_FULL = ("# A keret elakadt az apps/acme-bank/login modulon\n\n**Érintett ciklus:** cycle-03-login\n"
@@ -8205,6 +8298,8 @@ CASES = [
     ("static-checks/plugin-modes", _pl_modes),
     ("framework-files/alespec-plugins", _pl_project_owned),
     ("install-helper/plugins-upgrade", _install_plugins_upgrade),
+    ("conventions-check/code-analyzer", _cc_analyzer),
+    ("conventions-check/upgrade-6", _cc_upgrade),
     ("main-ahead-check/suspended", _mac_suspended(True)),
     ("main-ahead-check/suspended-no-vcs", _mac_suspended(False)),
     ("main-ahead-check/undecided-required", _mac_undecided),
