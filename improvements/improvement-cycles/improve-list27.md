@@ -1,6 +1,6 @@
 # `list27` — A Sonar kiköltözik a magból: a keret első plugin-fajtája (`command`) és az általános kódelemző-pont
 
-> **Állapot:** `Végrehajtásra kész` (2026-11-23) — validálva két körben (39 lelet: 31 javítva, 8 döntés `Q3`–`Q10`)
+> **Állapot:** `Végrehajtás alatt` (2026-11-23) — P1 kész (a plugin-váz)
 > **Branch:** `improve-list27`
 >
 > **A cél** (a Felhasználó, 2026-11-20 – 2026-11-23, `improvements/brainstorm/16-plugin-egyszerusites.md`,
@@ -582,6 +582,38 @@ legfeljebb 1 USD, ~20 perc.
   a `Q7` próbái, az `E1` `.alespec-plugins/`-esetei, a `--fail-on` söprése és kulcsai, az `AS_RUN` forrása,
   három sorszám, a 6.1 szó szerinti kimenete, apró maradványok), 1 döntés → `Q10`, lezárva. A `Q10` egy szűk,
   telepítő-oldali kiegészítés, más döntést nem érint — 3. kör nem kell.
+- 2026-11-23 — végrehajtás, a P1 előtt: a mai Sonar-esetek (`sonar-common/*`, `static-checks/ci-remote`,
+  `static-checks/sonar-targets`, `sonar-gate/ci-modes`, `ci-run-review-merge/ce-pre-sonar`, `cycle-ids/priority-tag`,
+  `cycle-renumber/insert-twice`, `phase-commit/secret-exception`, `roadmap-close/subcycle-*`,
+  `sonar_common/subcycle-folder`) lefuttatva, mind a 14 zöld; a kimenetük (minden script-hívás kódja és szövege)
+  rögzítve a végrehajtó gép scratchpadjében — ehhez mér az `E2`.
+- 2026-11-23 — **P1 kész** (a plugin-váz): új `prompts/scripts/plugin_loader.py` (a két hely, a `plugin.json`
+  ellenőrzése, a hookok futtatása az `AS_*` környezettel, a `result.json` írása és ellenőrzése, a beépített ítéletek
+  — a SARIF-olvasás a `static-checks.py`-ból ide költözött —, `cycle_token`, `run_kind`; CLI: `list`, `show`,
+  `text`); a `static-checks.py` `plugin: <név>` ága (`check` → `command` → `setup` → parancs → `verdict`), minden
+  sor `result.json`-t ír (a beépített ítéletek is), a számláló-sorok a blokkoló tételek `id`-jéből; `--check
+  [--ci|--local]`, `--teardown`, `--forget-cycle`, `--local`, a `--round-dir` csak a futtató módban kötelező;
+  `.alespec-plugins/` a `PROJECT_OWNED`-ban, a `VALIDATE_DENY`-ban és a `PROJECT_KEPT`-ben, a docstringek
+  (`framework_files.py`, `review-diff.py`, `pr-round.py`); a repó kapui a `prompts/plugins/` fára
+  (`product-text-check.py` `TREES`, `lang-parity-check.py` új 11.14-e, `docs-tree-check.py` DG10 a
+  `…/scripts/plugins/<fajta>/<név>/hooks/<x>.py` alakra); 55 új `ui` kulcs mindkét nyelven. **A végrehajtás
+  pontosításai:** (1) a `sonar-gate` cella átmeneti elfogadása a P2-be került — a P1-ben a Sonar-plugin még nem
+  létezik, ezért a régi Sonar-út a P1-ben érintetlen (a Sonar-esetek így zöldek maradtak); (2) a kör mappájában a
+  plugin mappája a **sor** nevéből képződik (`plugins/<sor>/result.json`; a próba-pluginnál és a Sonarnál a sor neve
+  = a plugin neve), mert egy plugin több sorba is köthető; (3) a plugin `builtin:sarif` ítéletéhez a `plugin.json`
+  egy `sarif` mezőt kap (`file`, `threshold`) — a `D3` táblája ezt nem mondta, a beépített ítélet enélkül nem tudná,
+  melyik fájlt olvassa; (4) a pluginok `check` hookja minden sor futtatása előtt fut, és a `2` / `4` kódja semmit
+  nem futtat (a mai Sonar-előellenőrzés viselkedése); (5) a dokumentáció-sorok (9.) a P7-ben — a csomag-tábla a
+  dokumentációt a P7-re osztja; a csomagok a kapuk által megkövetelt doksi-javítást viszik. T0: új
+  `plugin-loader/errors` (ismeretlen és nem támogatott fajta, `kind`/`name` ≠ mappa, ütközés két fajta-mappa között
+  — a beépítettel való ütközés a P2-ben, amikor a `sonar` megvan —, hiányzó plugin és hook, rossz fázis, `builtin:`
+  rossz helyen, `sarif` mező nélkül), `static-checks/plugin-contract` (PASS, FAIL, review-javító, küszöb, ENV,
+  SKIPPED a `check`-ből és a `verdict`-ből, érvénytelen és hiányzó `result.json`, a hook környezete, a `command`
+  hook), `static-checks/plugin-builtin-verdicts`, `static-checks/plugin-modes`, `framework-files/alespec-plugins`
+  (`review-diff.py` + `VALIDATE_DENY`). A próbák: `lang-parity-check.py` default és `--strict` zöld,
+  `product-text-check.py` 368 fájl 0 találat, `docs-tree-check.py` zöld; a referencia-jegyzék `--accept`-tel
+  elfogadva (144 kombináció változott: mindegyikben az új `plugin_loader.py`); a teljes T0 (`--type auto --level 0`)
+  469 pass, 0 fail.
 
 ## 8. Végrehajtási utasítás
 

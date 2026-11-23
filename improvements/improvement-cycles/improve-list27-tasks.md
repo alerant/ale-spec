@@ -26,7 +26,7 @@
 
 ## C. Végrehajtás
 
-- [ ] P1 — a plugin-váz: `plugin_loader.py`, `result.json`, a `static-checks.py` `plugin:` ága, a beépített ítéletek, `--teardown`/`--check`/`--forget-cycle`, a `sonar-gate` átmenete; T0
+- [x] P1 — a plugin-váz: `plugin_loader.py`, `result.json`, a `static-checks.py` `plugin:` ága, a beépített ítéletek, `--teardown`/`--check`/`--forget-cycle`, a `sonar-gate` átmenete; T0
 - [ ] P2 — a Sonar-plugin (`prompts/plugins/command/sonar/`), a `sonar_common.py`/`sonar-gate.py` megszüntetése, `roadmap-close`/`cycle-renumber` a `--forget-cycle`-on át; T0 Sonar-esetek az új utakon
 - [ ] P3 — a telepítő: a `plugins/` fa, nyelv, token, futtatható hookok, eltávolítás; a CI jelenlét-listája; `golden` + `script-calls`
 - [ ] P4 — a `00` és a `conventions.md`: `## Kódelemzés`, a Sonar-interjú és -sablon a pluginba, T05, újrafuttatás, lezáró kapuk, `frissítés` 6, `conventions-check.py`; T0

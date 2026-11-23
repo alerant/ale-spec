@@ -521,11 +521,14 @@ def check_agent_callers(rep, root, docs_dir, langs):
 
 # ── DG10 ──────────────────────────────────────────────────────────────────────
 # A keretrendszer-script hívása egy kódsorban. A `<platform-scripts-mappa>/x.py`
-# és a `.claude/scripts/x.py` alak egyaránt a `prompts/scripts/x.py`-ra mutat.
+# és a `.claude/scripts/x.py` alak egyaránt a `prompts/scripts/x.py`-ra mutat; a beépített
+# plugin hookja (`…/scripts/plugins/<fajta>/<név>/hooks/<x>.py`) a
+# `prompts/plugins/<fajta>/<név>/hooks/<x>.py`-ra.
 SCRIPT_CALL_RE = re.compile(
     r"(?:(?<![\w.-])\.ci/(?P<ci>[\w-]+\.sh)"
     r"|(?<![\w-])(?P<inst>install\.sh)"
-    r"|(?:/scripts|<platform-scripts-(?:mappa|folder)>)/(?P<py>[\w-]+\.(?:py|sh)))(?![\w.-])")
+    r"|(?:/scripts|<platform-scripts-(?:mappa|folder)>)/(?:plugins/(?P<plug>[\w-]+/[\w-]+/hooks)/)?"
+    r"(?P<py>[\w-]+\.(?:py|sh)))(?![\w.-])")
 OPTION_RE = re.compile(r"(?<![\w-])--([a-z][a-z0-9-]*)")
 ENV_RE = re.compile(r"(?<![\w])(AS_[A-Z0-9_]*[A-Z0-9])(?![\w])")
 PLACEHOLDER_RE = re.compile(r"<[^<>\n]*>")
@@ -578,6 +581,9 @@ def script_source(root, m):
         return root / "prompts" / "ci" / m.group("ci"), m.group("ci")
     if m.group("inst"):
         return root / "install.sh", "install.sh"
+    if m.group("plug"):
+        rel = f"{m.group('plug')}/{m.group('py')}"
+        return root / "prompts" / "plugins" / rel, f"plugins/{rel}"
     return root / "prompts" / "scripts" / m.group("py"), m.group("py")
 
 
@@ -594,7 +600,8 @@ def check_doc_script_calls(rep, root, docs_dir, langs):
     """DG10 — a doksi-példák script-hívásai és `AS_*` változói a scriptekhez mérve."""
     targets = [(p, False) for lang in langs for p in sorted((docs_dir / lang).glob("*.md"))]
     targets += [(p, True) for p in sorted((root / "examples" / "CI-integration").rglob("*.example.yml"))]
-    readers = sorted((root / "prompts" / "ci").glob("*.sh")) + sorted((root / "prompts" / "scripts").glob("*.py"))
+    readers = (sorted((root / "prompts" / "ci").glob("*.sh")) + sorted((root / "prompts" / "scripts").glob("*.py"))
+               + sorted((root / "prompts" / "plugins").glob("*/*/hooks/*.py")))
     reader_text = "\n".join(p.read_text(encoding="utf-8") for p in readers)
     src_cache = {}
     for path, whole in targets:

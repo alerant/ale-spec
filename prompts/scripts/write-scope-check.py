@@ -117,7 +117,7 @@ TABLE_ROW_RE = re.compile(r"^\s*\|")
 TABLE_SEP_RE = re.compile(r"^\s*\|[\s:|-]+\|\s*$")
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.*\S)\s*$")
 VALIDATE_DENY = ["conventions.md", "specs/test-conventions.md", ".ci/**", "VERSION", ".alespec-env/**",
-                 ".alespec-hooks/**", "docs-generated/**",
+                 ".alespec-hooks/**", ".alespec-plugins/**", "docs-generated/**",
                  ".github/workflows/**", "azure-pipelines*.yml", ".azure-pipelines/**",
                  ".gitlab-ci.yml", "Jenkinsfile", "bitbucket-pipelines.yml"]
 

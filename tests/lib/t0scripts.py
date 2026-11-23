@@ -2840,6 +2840,337 @@ def _sq_reachable_404(ctx):
     return done(ctx, problems)
 
 
+# ── plugin_loader + static-checks — a plugin-váz ────────────────────────────
+
+# A próba-plugin hookjai: a viselkedést a repó gyökerében álló `fake-mode` / `check-mode`
+# fájl választja; a hookok a kapott környezetet és argumentumokat fájlba írják.
+FAKE_VERDICT = r"""import json, os, sys
+from pathlib import Path
+mode = Path("fake-mode").read_text().strip() if Path("fake-mode").is_file() else "pass"
+Path("hook-env.json").write_text(json.dumps({k: v for k, v in os.environ.items() if k.startswith("AS_")}))
+out = Path(os.environ["AS_OUT_DIR"])
+res = {"plugin": os.environ["AS_PLUGIN_NAME"], "verdict": "PASS", "items": []}
+if mode == "fail":
+    res.update(verdict="FAIL", reason="két találat", items=[
+        {"id": "fake: R1 src/a.py:3 (HIGH)", "title": "R1", "blocking": True, "evidence": os.environ["AS_LOG"]},
+        {"id": "fake: R2 src/b.py:9 (LOW)", "title": "R2", "blocking": False}])
+elif mode == "review":
+    res.update(verdict="FAIL", reason="stílus", items=[{"id": "fake: S1 src/a.py:1 (MAJOR)", "title": "S1",
+                                                       "fixer": "as-review-fixer"}])
+elif mode == "threshold":
+    res.update(verdict="FAIL", reason="lefedettség", items=[{"id": "Fake QG: coverage 50 < 80", "title": "coverage",
+                                                            "blocking": True, "threshold": True}])
+elif mode == "env":
+    print("a fake szerver nem érhető el", file=sys.stderr)
+    sys.exit(4)
+elif mode == "skip":
+    print("fake mode: none")
+    sys.exit(10)
+elif mode == "bad":
+    res.update(verdict="FAIL", reason="x", items=[{"id": "x", "title": "x", "blocking": False}])
+elif mode == "nofile":
+    sys.exit(0)
+(out / "result.json").write_text(json.dumps(res))
+"""
+FAKE_CHECK = r"""import os, sys
+from pathlib import Path
+with open("check-args.txt", "a") as f:
+    f.write(" ".join(sys.argv[1:]) + " run=" + os.environ.get("AS_RUN", "") + " round=" + os.environ.get("AS_ROUND_DIR", "") + "\n")
+mode = Path("check-mode").read_text().strip() if Path("check-mode").is_file() else "ok"
+if mode == "config":
+    print("hiányzik a FAKE_URL", file=sys.stderr)
+    sys.exit(2)
+if mode == "env":
+    print("a fake szerver nem érhető el", file=sys.stderr)
+    sys.exit(4)
+if mode == "skip":
+    print("fake mode: none")
+    sys.exit(10)
+"""
+FAKE_COMMAND = r"""import sys
+cmd = sys.stdin.read().strip()
+print(cmd + " --fake-extra")
+"""
+FAKE_TEARDOWN = r"""import os
+from pathlib import Path
+Path("teardown-called").write_text(os.environ.get("AS_ROUND_DIR", "") + "\n")
+"""
+FAKE_FORGET = r"""import os, sys
+from pathlib import Path
+Path("forget.txt").write_text(os.environ.get("AS_CYCLE", "") + "\n")
+if Path("forget-fail").exists():
+    print("a fake szerver nem érhető el", file=sys.stderr)
+    sys.exit(4)
+"""
+PLUGIN_ROUND = "specs/cycle-01-x/test-report/validate/round-01"
+
+
+def fake_plugin(root, name="fake-analyzer", kind="command", folder=None, manifest=None, hooks=None):
+    """Egy projekt-plugin a `.alespec-plugins/<fajta>/<név>/` alá; a `hooks` {hook: forrás}."""
+    d = root / ".alespec-plugins" / (folder or kind) / name
+    (d / "hooks").mkdir(parents=True, exist_ok=True)
+    hooks = {"verdict": FAKE_VERDICT, "check": FAKE_CHECK} if hooks is None else hooks
+    data = {"name": name, "kind": kind, "version": "0.1.0",
+            "description": {"hu": "próba-kódelemző", "en": "test analyzer"},
+            "phases": ["validate"], "analyzer": True,
+            "hooks": {h: f"hooks/{h}.py" for h in hooks}}
+    data.update(manifest or {})
+    for h, src in hooks.items():
+        (d / "hooks" / f"{h}.py").write_text(src, encoding="utf-8")
+    (d / "plugin.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    return d
+
+
+def plugin_conv(rows):
+    table = "".join(f"| {n} | `{c}` | {f} | {ph} |\n" for n, c, f, ph in rows)
+    return (conventions() + "## Statikus és biztonsági ellenőrzések\n\n| Ellenőrzés | Parancs | Bukás | Fázis |\n"
+            "|---|---|---|---|\n" + table + "\n")
+
+
+FAKE_ROW = ("fake-analyzer", "echo analyse", "`plugin: fake-analyzer`", "validate")
+
+
+def _plugin_project(ctx, rows=(FAKE_ROW,), name="proj", **kw):
+    root = ctx.workdir / name
+    root.mkdir(parents=True, exist_ok=True)
+    (root / "conventions.md").write_text(plugin_conv(rows), encoding="utf-8")
+    (root / "specs" / "cycle-01-x").mkdir(parents=True, exist_ok=True)
+    git(root, "init", "-q", "-b", "main")
+    fake_plugin(root, **kw)
+    return root
+
+
+def _stc(ctx, root, *args, env=None):
+    return script(ctx, "static-checks.py", "--round-dir", PLUGIN_ROUND, *args, cwd=root, env=env)
+
+
+def _result(root, row="fake-analyzer"):
+    p = root / PLUGIN_ROUND / "plugins" / row / "result.json"
+    return json.loads(p.read_text(encoding="utf-8")) if p.is_file() else None
+
+
+def _pl_loader_errors(ctx):
+    """A betöltő hibaágai (`exit 2` a várt üzenettel): ismeretlen fajta, nem támogatott fajta
+    (`agent`), `kind` ≠ a szülőmappa, `name` ≠ a mappa, névütközés, hiányzó plugin, rossz fázis;
+    a `plugin_loader.py list` a hibás plugint is sorolja."""
+    problems = []
+    cases = [
+        ("ismeretlen fajta", dict(folder="widget"), FAKE_ROW, "ismeretlen plugin-fajta: `widget`"),
+        ("agent", dict(kind="agent"), FAKE_ROW, "még nem támogatott: agent"),
+        ("kind ≠ mappa", dict(manifest={"kind": "tool"}), FAKE_ROW, "`kind` mezője (`tool`)"),
+        ("name ≠ mappa", dict(manifest={"name": "masik"}), FAKE_ROW, "`name` mezője (`masik`)"),
+        ("hiányzó plugin", {}, ("x", "echo x", "`plugin: nincs-ilyen`", "validate"), "nincs ilyen plugin: `nincs-ilyen`"),
+        ("rossz fázis", {}, ("fake-analyzer", "echo x", "`plugin: fake-analyzer`", "implement, validate"),
+         "csak ezekben futhat: validate"),
+        ("hiányzó hook", dict(manifest={"hooks": {"verdict": "hooks/nincs.py"}}), FAKE_ROW, "nem létezik"),
+        ("ismeretlen hook", dict(manifest={"hooks": {"elotte": "hooks/check.py"}}), FAKE_ROW, "ismeretlen hook: `elotte`"),
+        ("builtin nem a verdict-nél", dict(manifest={"hooks": {"check": "builtin:exit-code"}}), FAKE_ROW,
+         "csak a `verdict`-nél"),
+        ("builtin:sarif sarif-mező nélkül", dict(manifest={"hooks": {"verdict": "builtin:sarif"}}), FAKE_ROW,
+         "`sarif` mezője kell"),
+    ]
+    for i, (label, kw, row, needle) in enumerate(cases):
+        root = _plugin_project(ctx, rows=(row,), name=f"err{i}", **kw)
+        r = _stc(ctx, root)
+        expect(r, 2, needle, problems=problems, label=label)
+        if (root / "fake-mode").exists() or (root / "hook-env.json").exists():
+            problems.append(f"{label}: a hook a betöltési hiba ellenére lefutott")
+    root = _plugin_project(ctx, name="conflict")
+    fake_plugin(root, kind="tool")
+    r = _stc(ctx, root)
+    expect(r, 2, "két helyen áll", ".alespec-plugins/command/fake-analyzer",
+           ".alespec-plugins/tool/fake-analyzer", problems=problems, label="névütközés")
+    r = script(ctx, "plugin_loader.py", "list", cwd=root)
+    expect(r, 0, "fake-analyzer", "két helyen áll", problems=problems, label="list (ütközéssel)")
+    root = _plugin_project(ctx, name="show")
+    r = script(ctx, "plugin_loader.py", "show", "fake-analyzer", "--json", cwd=root)
+    expect(r, 0, '"analyzer": true', '"source": "project"', problems=problems, label="show")
+    r = script(ctx, "plugin_loader.py", "show", "Rossz_Nev", cwd=root)
+    expect(r, 2, "érvénytelen plugin-név", problems=problems, label="show, rossz név")
+    return done(ctx, problems)
+
+
+def _pl_contract(ctx):
+    """A `result.json` szerződése egy projekt-pluginnal (`.alespec-plugins/command/fake-analyzer/`,
+    saját `verdict` hookkal) — a csere bizonyítéka, a Sonar nélkül: PASS (`exit 0`), FAIL a
+    blokkoló tételek `id`-jével a számlálónak (a nem blokkoló kimarad), a review-javító tétele,
+    küszöb-tétel, ENV (`exit 4`), SKIPPED a `check` és a `verdict` hookból (`exit 0`, „nem fut —
+    <ok>”, tétel nélkül), érvénytelen és hiányzó `result.json` (`exit 2`); a hook környezete
+    (`AS_*`) és a `command` hook parancsa."""
+    problems = []
+    root = _plugin_project(ctx, hooks={"verdict": FAKE_VERDICT, "check": FAKE_CHECK, "command": FAKE_COMMAND})
+    r = _stc(ctx, root)
+    expect(r, 0, "EREDMÉNY: OK", "echo analyse --fake-extra", problems=problems, label="PASS")
+    res = _result(root)
+    if not res or res.get("verdict") != "PASS" or res.get("row") != "fake-analyzer":
+        problems.append(f"PASS: a result.json {res!r}")
+    env = json.loads((root / "hook-env.json").read_text(encoding="utf-8")) if (root / "hook-env.json").is_file() else {}
+    want = {"AS_PLUGIN_NAME": "fake-analyzer", "AS_ROUND_DIR": PLUGIN_ROUND, "AS_CYCLE": "cycle-01",
+            "AS_PHASE": "validate", "AS_RUN": "local", "AS_ROW": "fake-analyzer", "AS_EXIT": "0",
+            "AS_OUT_DIR": PLUGIN_ROUND + "/plugins/fake-analyzer"}
+    for k, v in want.items():
+        if env.get(k) != v:
+            problems.append(f"a hook környezete: {k}={env.get(k)!r} (várt {v!r})")
+    for k in ("AS_PLUGIN_DIR", "AS_CONVENTIONS", "AS_LANG", "AS_SCRIPTS_DIR", "AS_LOG"):
+        if not env.get(k):
+            problems.append(f"a hook környezetéből hiányzik: {k}")
+    sc = json.loads((root / PLUGIN_ROUND / "static-checks.json").read_text(encoding="utf-8"))
+    if not sc["results"] or sc["results"][0].get("plugin") != "fake-analyzer" or not sc["results"][0].get("result"):
+        problems.append(f"static-checks.json: {sc!r}")
+    for mode, code, needles, absent in (
+            ("fail", 1, ['failure-counter --failed-item: "fake: R1 src/a.py:3 (HIGH)"', "EREDMÉNY: BUKOTT"],
+             ["fake: R2"]),
+            ("review", 1, ['failure-counter --failed-item: "fake: S1 src/a.py:1 (MAJOR)"'], []),
+            ("threshold", 1, ['failure-counter --failed-item: "Fake QG: coverage 50 < 80"'], []),
+            ("env", 4, ["a fake szerver nem érhető el", "AZ ELEMZÉS NEM INDULT EL"], ["failure-counter"]),
+            ("skip", 0, ["fake-analyzer: nem fut — fake mode: none"], ["failure-counter", "BUKOTT"]),
+            ("bad", 2, ["érvénytelen", "blokkoló tétel nélkül"], ["failure-counter"]),
+            ("nofile", 2, ["nem írt `result.json`-t"], ["failure-counter"])):
+        (root / "fake-mode").write_text(mode, encoding="utf-8")
+        r = _stc(ctx, root)
+        expect(r, code, *needles, problems=problems, label=mode)
+        text = (r.stdout or "") + (r.stderr or "")
+        for a in absent:
+            if a in text:
+                problems.append(f"{mode}: a kimenetben ott a {a!r}")
+        res = _result(root) or {}
+        if mode == "review" and (res.get("items") or [{}])[0].get("fixer") != "as-review-fixer":
+            problems.append(f"review: a tétel javítója {res!r}")
+        if mode == "fail" and (res.get("items") or [{}])[0].get("fixer") != "as-implement-fixer":
+            problems.append(f"fail: a javító alapértéke {res!r}")
+        if mode in ("env", "skip") and res.get("verdict") != {"env": "ENV", "skip": "SKIPPED"}[mode]:
+            problems.append(f"{mode}: a result.json {res!r}")
+    (root / "fake-mode").unlink()
+    for mode, code, needle in (("skip", 0, "fake-analyzer: nem fut — fake mode: none"),
+                               ("env", 4, "AZ ELEMZÉS NEM INDULT EL"),
+                               ("config", 2, "hiányzik a FAKE_URL")):
+        (root / "check-mode").write_text(mode, encoding="utf-8")
+        (root / "hook-env.json").unlink(missing_ok=True)
+        r = _stc(ctx, root)
+        expect(r, code, needle, problems=problems, label=f"check: {mode}")
+        if (root / "hook-env.json").exists():
+            problems.append(f"check: {mode}: a verdict hook mégis lefutott")
+    return done(ctx, problems)
+
+
+def _pl_builtin_verdicts(ctx):
+    """A beépített ítéletek `result.json`-ja (eddig nem volt rájuk eset): a kilépő kód sora
+    (`static: <név>` tétel), a `sarif:` sora (a küszöb feletti találat tételenként, a küszöb alatti
+    csak riport), a zöld sor PASS-a; és egy plugin `builtin:sarif` ítélete a `sarif` mezőből."""
+    problems = []
+    sarif = {"runs": [{"tool": {"driver": {"rules": []}}, "results": [
+        {"ruleId": "R-HIGH", "level": "error", "message": {"text": "magas"},
+         "locations": [{"physicalLocation": {"artifactLocation": {"uri": "src/a.py"}, "region": {"startLine": 3}}}]},
+        {"ruleId": "R-LOW", "level": "note", "message": {"text": "alacsony"},
+         "locations": [{"physicalLocation": {"artifactLocation": {"uri": "src/b.py"}, "region": {"startLine": 7}}}]}]}]}
+    rows = (("lint", "false", "kilépő kód ≠ 0", "validate"),
+            ("ok", "true", "kilépő kód ≠ 0", "validate"),
+            ("semgrep", "cp scan.sarif {round}/semgrep.sarif", "`sarif: {round}/semgrep.sarif ≥ high`", "validate"))
+    root = _plugin_project(ctx, rows=rows, hooks={})
+    (root / "scan.sarif").write_text(json.dumps(sarif), encoding="utf-8")
+    r = _stc(ctx, root)
+    expect(r, 1, 'failure-counter --failed-item: "static: lint"',
+           'failure-counter --failed-item: "static: semgrep: R-HIGH src/a.py:3 (high)"', problems=problems,
+           label="kilépő kód + sarif")
+    if "R-LOW" in (r.stdout or "").split("failure-counter", 1)[-1]:
+        problems.append("a küszöb alatti találat a számlálóba került")
+    lint, ok, sem = _result(root, "lint"), _result(root, "ok"), _result(root, "semgrep")
+    if not lint or lint["verdict"] != "FAIL" or [i["id"] for i in lint["items"]] != ["static: lint"]:
+        problems.append(f"lint: {lint!r}")
+    if not ok or ok["verdict"] != "PASS" or ok["items"]:
+        problems.append(f"ok: {ok!r}")
+    if not sem or sem["verdict"] != "FAIL" or [i["id"] for i in sem["items"]] != \
+            ["static: semgrep: R-HIGH src/a.py:3 (high)"] or sem["items"][0].get("severity") != "high":
+        problems.append(f"semgrep: {sem!r}")
+    root2 = _plugin_project(ctx, name="plugin-sarif",
+                            rows=(("fake-analyzer", "cp scan.sarif {round}/fake.sarif", "`plugin: fake-analyzer`",
+                                   "validate"),),
+                            hooks={}, manifest={"hooks": {"verdict": "builtin:sarif"},
+                                                "sarif": {"file": "{round}/fake.sarif", "threshold": "low"},
+                                                "items": {"fixer": "as-review-fixer"}})
+    (root2 / "scan.sarif").write_text(json.dumps(sarif), encoding="utf-8")
+    r = _stc(ctx, root2)
+    expect(r, 1, 'static: fake-analyzer: R-HIGH src/a.py:3 (high)', 'static: fake-analyzer: R-LOW src/b.py:7 (low)',
+           problems=problems, label="plugin builtin:sarif")
+    res = _result(root2) or {}
+    if {i.get("fixer") for i in res.get("items", [])} != {"as-review-fixer"}:
+        problems.append(f"plugin builtin:sarif: a javító alapértéke {res!r}")
+    return done(ctx, problems)
+
+
+def _pl_modes(ctx):
+    """A futtatás nélküli módok: `--check` (a `check` hook `--ci` / `--local` kapcsolóval és
+    `AS_RUN`-nal, a round-dir nélkül; `2` → `exit 2`), `--teardown` (a `teardown` hook, a
+    `--round-dir` választható), `--forget-cycle` (a `forget-cycle` hook az `AS_CYCLE`-lal; a
+    hibája figyelmeztetés, `exit 0`); a futtató mód `--round-dir` nélkül `exit 2`."""
+    problems = []
+    hooks = {"verdict": FAKE_VERDICT, "check": FAKE_CHECK, "teardown": FAKE_TEARDOWN, "forget-cycle": FAKE_FORGET}
+    root = _plugin_project(ctx, hooks=hooks)
+    r = script(ctx, "static-checks.py", cwd=root)
+    expect(r, 2, "--round-dir", problems=problems, label="futtató mód --round-dir nélkül")
+    r = script(ctx, "static-checks.py", "--check", cwd=root)
+    expect(r, 0, "a beállítás rendben", problems=problems, label="--check")
+    r = script(ctx, "static-checks.py", "--check", "--ci", cwd=root)
+    expect(r, 0, problems=problems, label="--check --ci")
+    r = script(ctx, "static-checks.py", "--check", "--local", cwd=root, env={"AS_CI_RUN": "1"})
+    expect(r, 0, problems=problems, label="--check --local (CI-ben)")
+    args = (root / "check-args.txt").read_text(encoding="utf-8").splitlines() if (root / "check-args.txt").is_file() else []
+    if args != ["--local run=local round=", "--ci run=ci round=", "--local run=local round="]:
+        problems.append(f"a check hook argumentumai: {args!r}")
+    (root / "check-mode").write_text("config", encoding="utf-8")
+    r = script(ctx, "static-checks.py", "--check", cwd=root)
+    expect(r, 2, "hiányzik a FAKE_URL", problems=problems, label="--check, konfigurációs hiba")
+    (root / "check-mode").write_text("skip", encoding="utf-8")
+    r = script(ctx, "static-checks.py", "--check", cwd=root)
+    expect(r, 0, "nem fut — fake mode: none", problems=problems, label="--check, SKIPPED")
+    r = script(ctx, "static-checks.py", "--teardown", cwd=root)
+    expect(r, 0, problems=problems, label="--teardown")
+    if not (root / "teardown-called").is_file():
+        problems.append("--teardown: a hook nem futott")
+    r = script(ctx, "static-checks.py", "--teardown", "--round-dir", PLUGIN_ROUND, cwd=root)
+    if (root / "teardown-called").read_text(encoding="utf-8").strip() != PLUGIN_ROUND:
+        problems.append("--teardown --round-dir: a hook nem kapta meg a kör mappáját")
+    r = script(ctx, "static-checks.py", "--forget-cycle", "specs/cycle-03_priority_x", cwd=root)
+    expect(r, 0, problems=problems, label="--forget-cycle")
+    got = (root / "forget.txt").read_text(encoding="utf-8").strip() if (root / "forget.txt").is_file() else None
+    if got != "cycle-03-priority":
+        problems.append(f"--forget-cycle: AS_CYCLE={got!r}")
+    (root / "forget-fail").write_text("", encoding="utf-8")
+    r = script(ctx, "static-checks.py", "--forget-cycle", "cycle-04", cwd=root)
+    expect(r, 0, "a futást nem állítja meg", problems=problems, label="--forget-cycle, a hook hibája")
+    root2 = _plugin_project(ctx, name="no-plugin", rows=(("lint", "true", "kilépő kód ≠ 0", "validate"),), hooks={})
+    for mode in ("--check", "--teardown"):
+        r = script(ctx, "static-checks.py", mode, cwd=root2)
+        expect(r, 0, "nincs `plugin:` sor", problems=problems, label=f"{mode}, plugin nélkül")
+    return done(ctx, problems)
+
+
+def _pl_project_owned(ctx):
+    """A `.alespec-plugins/` a projekt kódja: a `review-diff.py` a ciklus diffjébe veszi (a
+    `.alespec-env/` kimarad), a validálás javító körének változtatása benne a
+    `write-scope-check.py`-ban sértés (`VALIDATE_DENY`)."""
+    problems = []
+    files = {".alespec-plugins/command/x/hooks/verdict.py": "A = 1\n", ".alespec-env/x.env": "X=1\n"}
+    root = project(ctx, conventions(), files=files, branch="feature/cycle-01-x", cycle="cycle-01-x")
+    for rel, text in {".alespec-plugins/command/x/hooks/verdict.py": "A = 2\n", ".alespec-env/x.env": "X=2\n"}.items():
+        (root / rel).write_text(text, encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "cycle-01: 06-implement")
+    r = script(ctx, "review-diff.py", "--target", "main", "--out", RDF_OUT, cwd=root)
+    expect(r, 0, problems=problems, label="review-diff")
+    heads = _rdf_heads((root / RDF_OUT).read_text(encoding="utf-8")) if (root / RDF_OUT).is_file() else []
+    if heads != [".alespec-plugins/command/x/hooks/verdict.py"]:
+        problems.append(f"review-diff: a diff fájljai {heads}")
+    snap = "specs/cycle-01-x/test-report/validate/round-01/scope-before.json"
+    r = script(ctx, "write-scope-check.py", "specs/cycle-01-x", "--snapshot", snap, cwd=root)
+    expect(r, 0, problems=problems, label="--snapshot")
+    (root / ".alespec-plugins/command/x/hooks/verdict.py").write_text("A = 3  # a javító zöldre írta\n", encoding="utf-8")
+    r = script(ctx, "write-scope-check.py", "specs/cycle-01-x", "--compare", snap, cwd=root)
+    expect(r, 1, "VERDICT: OUTSIDE", ".alespec-plugins/command/x/hooks/verdict.py", problems=problems,
+           label="--compare (VALIDATE_DENY)")
+    return done(ctx, problems)
+
+
 def _mac_suspended(vcs):
     def run(ctx):
         cyc = "cycle-03-x"
@@ -7694,6 +8025,11 @@ CASES = [
     ("static-checks/ci-remote", _stc_ci_remote),
     ("static-checks/sonar-targets", _stc_targets),
     ("sonar-gate/ci-modes", _sg_ci),
+    ("plugin-loader/errors", _pl_loader_errors),
+    ("static-checks/plugin-contract", _pl_contract),
+    ("static-checks/plugin-builtin-verdicts", _pl_builtin_verdicts),
+    ("static-checks/plugin-modes", _pl_modes),
+    ("framework-files/alespec-plugins", _pl_project_owned),
     ("main-ahead-check/suspended", _mac_suspended(True)),
     ("main-ahead-check/suspended-no-vcs", _mac_suspended(False)),
     ("main-ahead-check/undecided-required", _mac_undecided),

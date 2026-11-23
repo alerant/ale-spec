@@ -1713,8 +1713,8 @@ FIXED_FRAMEWORK_PATHS = (".ci/*.sh", ".alespec-env/README.md", ".alespec-secrets
                          ".alespec-docs/*.md", ".alespec-docs/assets/*")
 
 # A projekt fájljai, amelyeket az eltávolítás érintetlenül hagy (a kimenet listázza őket).
-PROJECT_KEPT = (".alespec-hooks", ".alespec-secrets", ".alespec-env", ".alespec-issues",
-                ".alespec-tls", ".alespec-requests", "specs", "docs-generated")
+PROJECT_KEPT = (".alespec-hooks", ".alespec-plugins", ".alespec-secrets", ".alespec-env",
+                ".alespec-issues", ".alespec-tls", ".alespec-requests", "specs", "docs-generated")
 
 COLLECT = None          # a gyűjtés alatt: {relatív út: (bájtok, futtatható)}
 # A `--plan` összesítő sora (`PLAN …`) a standard kimenetre megy, a listák a hibakimenetre:
