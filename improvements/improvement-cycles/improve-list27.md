@@ -1,6 +1,6 @@
 # `list27` — A Sonar kiköltözik a magból: a keret első plugin-fajtája (`command`) és az általános kódelemző-pont
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-23) — P1–P6 kész (a plugin-váz, a Sonar-plugin, a telepítő, a `00`, a validálás, a CI)
+> **Állapot:** `Végrehajtás alatt` (2026-11-23) — P1–P7 kész; hátra a kör tesztje (`E7`)
 > **Branch:** `improve-list27`
 >
 > **A cél** (a Felhasználó, 2026-11-20 – 2026-11-23, `improvements/brainstorm/16-plugin-egyszerusites.md`,
@@ -744,6 +744,55 @@ legfeljebb 1 USD, ~20 perc.
   (`ci-run-review-merge/*`, `ci-run-skill/*`, `ci-status/*`) zöldek; `product-text-check.py` (382, 0),
   `docs-tree-check.py` (a DG10 a minták hívásait is méri) zöld; a referencia-jegyzék `--accept` (a centralizált
   kombinációk `.ci/` fájlja); a teljes T0 474 pass, 0 fail.
+- 2026-11-23 — **P7 kész** (dokumentáció, meta-prompt, `ale-spec-directory-structure.md`, söprés): a 9. szakasz minden sora
+  átvezetve, mindkét nyelven — új `docs/{hu,en}/plugins.md` (a fajták, a két hely, a `plugin.json` mezői, a hookok, a
+  környezet és a kilépő kódok, a `result.json`, a bekötés, a beépített Sonar-plugin röviden, egy teljes projekt-plugin
+  példa — `ruff` —, amelynek `result.json`-ja a `plugin_loader.read_result`-on, `plugin.json`-ja a `plugin_loader.py
+  show`-n átment), az oldalindex és a nyitólapok „Documentation” tartalomjegyzéke (a nyitólapok 320 sorosak; a
+  telepített Python-fájlok elavult számát — már a kör előtt elavult — a mai készletre javították: 40 script + 8 modul),
+  `quality-gates.md` (új „Kódelemzés” szakasz, „A Sonar mint beépített plugin” alszakasz a megfeleltetéssel, a
+  `--fail-on` mondata kikerült, a 6-os jelölő), `centralized-ci.md` (a Sonar-változók a Sonar-plugin változóiként, a
+  Mermaid-csomópont és az előellenőrzés `static-checks.py --check --ci`, a futtatási példák jelölője `6`, a kimeneti
+  részletek egy valódi `--check` futásból), `self-healing-loops.md`, `full-flow.md`, `conventions.md`,
+  `process-diagram.md`, `skills-and-agents.md`, `alespec-sdlc.md`, `cycle-artifacts.md`, `upgrade.md` (a 6-os formátum,
+  a `frissítés` minden projektben, a `conventions-check.py upgrade`), `troubleshooting.md` (a `QG1` a Sonar-plugin
+  fogalma; új sorok: nem támogatott fajta, névütközés, érvénytelen `result.json`; a `.alespec-plugins/` kivétel),
+  `installation.md`, `existing-project.md`, `model-selection.md`; az `examples/` a P6-ban. A doksi-oldalakat három
+  párhuzamos ágens írta a kör listája és egy tény-összefoglaló alapján, diszjunkt fájlokon; a munkájukat a kapukkal és
+  greppel ellenőriztem. `ale-spec-directory-structure.md`: az `00`, `07`, az ágensek sorai, a `doc_parsers.py`
+  (`CONVENTIONS_FORMAT = 6`), a `framework_files.py` és a `write-scope-check.py` (`.alespec-plugins/`), a
+  `static-checks.py` sora újraírva, új `plugin_loader.py` sor, a `sonar_common.py` és a `sonar-gate.py` sora kikerült,
+  a `roadmap-close.py` / `cycle-renumber.py` (`--forget-cycle`), új `### 1.6.b prompts/plugins/` alszakasz, a 2.1 (a
+  telepített `plugins/` fa), a 2.2 (a `.alespec-plugins/` a fában és a táblában), a kör mappája
+  (`plugins/<sor>/result.json`), a §3 (`.alespec-plugins/**` követett). A meta-prompt: a 07 leírása, a `00`-sor, az
+  ágensek, a `prompts/` fa, a script-tábla (új `plugin_loader.py` sor, a két Sonar-sor kikerült, `list27`-jegyzetek a
+  `static-checks.py`, `write-scope-check.py`, `conventions-check.py`, `cycle-renumber.py`, `framework_files.py`, a CI-belépő,
+  a `roadmap-close.py`, a `doc_parsers.py`, a `secrets_env.py` sorában), a repó-karbantartó eszközök, a
+  `validate-steps.md` sora, a 7/d és a 10. elv; a „A promptok aktuális állapota” záró bekezdése. **A söprés gépi:** a
+  `product-text-check.py` új `PT13` szabálya a teljes termék-szövegen (a `sonar-gate.py`, a scriptek közvetlen
+  `sonar_common.py`-ja, az `as-test-runner` „Sonar: kihagyva” utasítása, a `--fail-on`, a régi DoD-mondat), a
+  `RETIRED`-ben ugyanezek a leírásokra — *a lista csak a `RETIRED`-et nevezte meg, az viszont csak a
+  `descriptions.json`-t nézi; a söprés így lett gépi (`E6`)*; a kapu megtalálta és javítva: a `status-keys.json` három
+  szövege (`dp_c054`, `sqc_c175`, az angol `sqc_doc`) és a `run-tests.py` egy megjegyzése; a kör 13 árvává vált `ui`
+  kulcsa törölve (`ci_pre_no_sonar`, `cirm_120`, `cirm_125`, `crn_sonar_failed`, `sg_h159`–`161`, `sg_h_desc`,
+  `sg_skipped_report`, `stc_c191`, `stc_skipped`, `stc_sonar_implement`, `stc_sonar_implement_tail`). A `sonar-gate` szó a
+  termékben már csak az átmenet szabályaként áll (a régi cella `plugin: sonar`-nak számít — `static-checks.py`,
+  `conventions-check.py upgrade`, a `stc_legacy_sonar_cell` szöveg, a doksi átmenet-mondatai). **Az `E4` söprése**
+  (`grep -rn -i sonar` a `prompts/skills-*`, `shared-*`, `agents-*`, `lang/{hu,en}/*.md` és a `prompts/ci/` fán; minden
+  sor hu + en párral): `03b` — a G7 lint (`L27-D8`); `06-implement` — „például `implement` fázisú `sonar` sor”;
+  `add-cycle-before-current`, `08-doc-sync`, `conventions-change`, `validate-steps` (4: a `local` konténer, a
+  küszöb-tétel, a `--teardown`, a beépített plugin) — „például a Sonar” jellegű utalás a beépített pluginra; `help`,
+  `conventions-redirect` — a `sonar` szakasz-szó (a bekötött Sonar-plugin szakasza); `validate-loop` (3) — a `NOSONAR`
+  minta (`L27-D8`), „például Sonar-szabály”, „például a Sonar” konfigja; `00-project-setup` skill (10) — a
+  repó-felderítés `sonar-project.properties`-e, a Sonar-plugin szakasza, a 3-as és a 6-os formátum `frissítés`-tétele, a
+  régi alak (`Sonar mode: central`), a 4.b; `lang/*/00-project-setup.md` (4) — a kódelemző-példák; `env-readme` (2) — a
+  Sonar-plugin `sonar.env`-je és a `SONAR_PROJECT_KEY` kivétel (`L27-D8`, `secrets_env.py`); `secrets-readme` (2) — a
+  token mint példa és a `SONAR_TOKEN` sora; `lang/*/07-validate.md` (1) — a minta-sor `sonar` kódelemzője;
+  `ci-run-review-merge.sh` (17) — az `AS_SONAR_SCOPE` beállítása és fejléc-leírása, a fejléc `SONAR_*` sorai (a
+  Sonar-plugin változói, `L27-D14`), a régi `AS_SONAR_SCAN_CMD` figyelmeztetése, megjegyzések a Sonar-pluginról. A
+  próbák: `docs-tree-check.py` (46 oldal, 23 fájlpár) zöld, `product-text-check.py` (384 fájl, 0), `lang-parity-check.py`
+  default és `--strict` zöld; a referencia-jegyzék `--accept` (144: a telepített `.alespec-docs/`); a teljes T0 474 pass,
+  0 fail.
 
 ## 8. Végrehajtási utasítás
 

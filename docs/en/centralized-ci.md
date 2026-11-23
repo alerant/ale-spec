@@ -9,7 +9,7 @@
 > | the `.ci/` file class · wiring the CI agent in at build time · installer flags | ✅ **done** |
 > | the `ci-run-skill.sh` adapter (running one skill + the gates + cycle resolution from the PR diff) | ✅ **done** |
 > | `ci-run-review-merge.sh` (the entry point of the PR round) · `ci-status.sh` (the status check) | ✅ **done, for GitHub** — measured locally (throwaway repository, `gh` stub); **not yet run on a real CI runner** |
-> | two Sonar fields: `Sonar mode in cycle` (`local` · `remote` · `none`, the developer's machine) and `Sonar mode in CI` (`local` · `remote` · `none`, the PR round in the central CI) | ✅ **done** — the entry point, `static-checks.py` and `sonar-gate.py` decide from the field of the run; the data of the cycle field in `.alespec-env/`, that of the CI field on the CI platform; a missing field is `exit 2` |
+> | the two fields of the Sonar plugin (the framework's built-in code analyzer): `Sonar mode in cycle` (`local` · `remote` · `none`, the developer's machine) and `Sonar mode in CI` (`local` · `remote` · `none`, the PR round in the central CI) | ✅ **done** — the plugin decides from the field of the run, both in the pre-check of the CI (`static-checks.py --check --ci`) and in the static step of the validation; the data of the cycle field in `.alespec-env/`, that of the CI field on the CI platform; a missing field is `exit 2` |
 > | the GitHub Actions and Azure Pipelines templates | 🚧 **under development** |
 > | PR handling on Azure DevOps (`09a` opening a PR, `09b` merging) | 🚧 **under development** |
 
@@ -149,14 +149,14 @@ The **single entry point** of the PR round. Its contract in one sentence: *start
 | `AS_BASE_REF` | the target branch of the PR — the main branch brought in, the base of the cycle resolution | no | `origin/HEAD`, then `main` | `github.base_ref` · `System.PullRequest.TargetBranch` · the base branch of the PR from `gh pr view` |
 | `AS_HEAD_REF` | the source branch of the PR — the checkout, the evidence push, the status check | on a detached HEAD | the current branch | `github.head_ref` · `System.PullRequest.SourceBranch` · the current branch |
 | `AS_HEAD_SHA` | the source commit at the trigger — if the branch has moved on since, the run says so and evaluates the newer state | no | — | `github.event.pull_request.head.sha` · `System.PullRequest.SourceCommitId` · — |
-| `AS_PR_ID` | the number of the PR — the PR comment, the PR analysis of Sonar | **on Azure**, and for `Sonar mode in CI: remote` | on GitHub found by the pair of branches (`gh pr list`) | `github.event.pull_request.number` · `System.PullRequest.PullRequestId` · `gh pr list` |
+| `AS_PR_ID` | the number of the PR — the PR comment, the PR analysis of the Sonar plugin | **on Azure**, and, if the code analyzer is Sonar, for `Sonar mode in CI: remote` | on GitHub found by the pair of branches (`gh pr list`) — the entry point resolves and exports it before the pre-check of the plugins | `github.event.pull_request.number` · `System.PullRequest.PullRequestId` · `gh pr list` |
 | `AS_PR_FROM_FORK` | `true` / `false` — a PR from a fork: the validation runs without fixing, no push or comment | no | from the runner | the GitHub event file · `SYSTEM_PULLREQUEST_ISFORK` · `false` |
 | `AS_PROVIDER` | `github` / `gitlab` / `azure` | no | the `CI_PROVIDER` wired in at installation (`--git-provider`), then from the runner: `TF_BUILD` → azure, `GITHUB_ACTIONS` → github, `GITLAB_CI` → gitlab, else `gh` + token → github | the runner · the runner · the wired `CI_PROVIDER`, failing that `github` if `gh` is installed |
 | *secrets* | | | | |
-| `GH_TOKEN` / `GITHUB_TOKEN`, `GITLAB_TOKEN`, `SYSTEM_ACCESSTOKEN`, the agent key (`ANTHROPIC_API_KEY` / `CLAUDE_CODE_OAUTH_TOKEN`, `CURSOR_API_KEY`, `GEMINI_API_KEY`), the variable named by `Notification secret (env var)`, `SONAR_TOKEN` | the provider, the agent, the notification, Sonar | by the provider and the agent | — | see the table of [Secrets](#secrets) and its *Local mode* table |
-| *Sonar* | | | | |
-| `SONAR_HOST_URL`, `SONAR_PROJECT_KEY`, `SONAR_ORGANIZATION` | the server of `Sonar mode in CI: remote` — read **only from the environment** in the CI | with `remote` (the organization if the server asks for it) | — | CI variables (`vars.*`) · pipeline variables · on the developer's machine the cycle field decides, from `.alespec-env/` |
-| `AS_SONAR_SCAN_CMD` | gone: a value that is still set gets a warning and does not run — the scanner command is a row of the static checks list | — | — | — |
+| `GH_TOKEN` / `GITHUB_TOKEN`, `GITLAB_TOKEN`, `SYSTEM_ACCESSTOKEN`, the agent key (`ANTHROPIC_API_KEY` / `CLAUDE_CODE_OAUTH_TOKEN`, `CURSOR_API_KEY`, `GEMINI_API_KEY`), the variable named by `Notification secret (env var)`, `SONAR_TOKEN` | the provider, the agent, the notification, the Sonar plugin (if the code analyzer is Sonar) | by the provider and the agent | — | see the table of [Secrets](#secrets) and its *Local mode* table |
+| *the Sonar plugin (only if the code analyzer is Sonar)* | | | | |
+| `SONAR_HOST_URL`, `SONAR_PROJECT_KEY`, `SONAR_ORGANIZATION` | the variables of the Sonar plugin: the server of `Sonar mode in CI: remote` — read **only from the environment** in the CI | if the code analyzer is Sonar, with `remote` (the organization if the server asks for it) | — | CI variables (`vars.*`) · pipeline variables · on the developer's machine the cycle field decides, from `.alespec-env/` |
+| `AS_SONAR_SCAN_CMD` | not used: a value that is set gets a warning and does not run — the scanner command is the `sonar` row of the static checks list | — | — | — |
 | *the agent* | | | | |
 | `AS_CI_ALLOWED_COMMANDS` · `AS_CI_ALLOWED_TOOLS` | the project's own commands on the allowlist of the agent (`antigravity` in `rules` mode · `claude-code`) — read by `ci-run-skill.sh` | no | — | the `env:` block of the job |
 | *overrides* | | | | |
@@ -169,7 +169,7 @@ The **single entry point** of the PR round. Its contract in one sentence: *start
 
 **On a GitLab runner** (merge request pipeline) `AS_HEAD_REF`, `AS_BASE_REF` and `AS_PR_ID`, when empty, come from `CI_MERGE_REQUEST_SOURCE_BRANCH_NAME`, `CI_MERGE_REQUEST_TARGET_BRANCH_NAME` and `CI_MERGE_REQUEST_IID`; an MR from a fork is signalled by `CI_MERGE_REQUEST_SOURCE_PROJECT_ID` differing from `CI_MERGE_REQUEST_PROJECT_ID`, the run link is `CI_PIPELINE_URL`. Without `AS_PR_ID` the MR id comes from `glab mr list` (the source and the target branch, every state, the open one first). The target branch of `--local` comes from the MR on GitLab (`glab mr view <branch> -F json` → `target_branch`), from the PR on GitHub (`gh pr view`) — by the provider, not by which CLI is on the machine.
 
-Two variables are set by the entry point itself, not by hand: `AS_SONAR_SCOPE` (`ci` in the CI, `cycle` under `--local` — the Sonar scripts know from it which field applies) and `AS_ENV_FROM_FILES` (which variable names came from the project's files). The secret store and the `--local` logins are not copied here: their tables are under [Secrets](#secrets). Where this reference and the header block of the script differ, the code decides.
+Two variables are set by the entry point itself, not by hand: `AS_SONAR_SCOPE` (`ci` in the CI, `cycle` under `--local` — the run kind of the plugins is computed from it, and the Sonar plugin knows from it which field applies) and `AS_ENV_FROM_FILES` (which variable names came from the project's files). The secret store and the `--local` logins are not copied here: their tables are under [Secrets](#secrets). Where this reference and the header block of the script differ, the code decides.
 
 **The steps.** The log and the error messages of the script refer to the steps by short step identifiers ([Troubleshooting](troubleshooting.md#glossary) lists the step identifiers seen in the CI log); the diagram below carries them too. What each step does:
 
@@ -177,7 +177,7 @@ Two variables are set by the entry point itself, not by hand: `AS_SONAR_SCOPE` (
 |---|---|
 | workspace | taking over the pipeline's checkout (source branch, full history) |
 | installation | **the pipeline does it**, the script only checks |
-| preconditions | before the expensive step — **first** the format marker of `conventions.md` (`main-ahead-check.py --format-only`; an old or missing marker is `exit 2`, with the to-do: `/as-project-setup update` on the developer's machine, commit, push onto the PR branch), then the env vars (their **names**, never their values), the push probe, the notification probe, the list of static checks · the trial deploy hook: filled in / skeleton (a skeleton next to a `ready` trial deploy is `exit 2`) · a field of `## Review and merge` or of the notification that is not decided yet (`undecided`): the CI does not make up a value instead (no silent `no`), it stops — with the name of the field, a recommendation and the command to fill it in (`/as-project-setup review-and-merge` / `notification`) |
+| preconditions | before the expensive step — **first** the format marker of `conventions.md` (`main-ahead-check.py --format-only`; an old or missing marker is `exit 2`, with the to-do: `/as-project-setup update` on the developer's machine, commit, push onto the PR branch), then the env vars (their **names**, never their values), the push probe, the notification probe, the list of static checks · the settings of the bound plugins (`static-checks.py --check --ci`, `--local` under `--local`; the Sonar plugin by the field of the run — it also stops on the `undecided` value of `Sonar mode in CI`, with the command to fill it in: `/as-project-setup sonar`) · the trial deploy hook: filled in / skeleton (a skeleton next to a `ready` trial deploy is `exit 2`) · a field of `## Review and merge` or of the notification that is not decided yet (`undecided`): the CI does not make up a value instead (no silent `no`), it stops — with the name of the field, a recommendation and the command to fill it in (`/as-project-setup review-and-merge` / `notification`) |
 | idempotency | if the green check is already out on the head SHA, the round is done and waits for the merge (`exit 0`); it does not restart on a commit of the CI's own that has already failed |
 | bringing in the main branch | merging it into the cycle branch (`git merge`, not rebase: a rebase would need a force push), the merge commit with `[skip ci]`; a conflict → `exit 2` |
 | version bump | `version-bump.py` runs **before** the validation, so that the round measures what lands |
@@ -204,7 +204,7 @@ flowchart TD
 
     subgraph PREP ["<b>① SETUP</b>"]
         CE12["<b>CE1–CE2</b> · TAKING OVER the pipeline's checkout and<br/>the installed framework<br/><i>source branch · full history · .ci/ in place</i>"]:::step
-        CEPRE["<b>CE-PRE</b> · preconditions<br/><i>the format and the bound fields of conventions.md · tokens and keys ·<br/>Sonar · hook · notification · push probe</i>"]:::gate
+        CEPRE["<b>CE-PRE</b> · preconditions<br/><i>the format and the bound fields of conventions.md · tokens and keys ·<br/>plugins · hook · notification · push probe</i>"]:::gate
         CE9{"<b>CE9</b> · is there already a green<br/>check on this commit?"}:::gate
         CE12 --> CEPRE --> CE9
     end
@@ -288,7 +288,7 @@ flowchart TD
         P2["② an undecided field (Review and merge, notification)<br/>③ PR submission: yes"]:::gate
         P3["④ the provider and its token<br/><i>GH_TOKEN · on GitLab GITLAB_TOKEN · on Azure SYSTEM_ACCESSTOKEN + AS_PR_ID ·<br/>under --local gh auth token / glab auth status</i>"]:::gate
         P4["⑤ the key of the agent<br/><i>ANTHROPIC_API_KEY · CURSOR_API_KEY · GEMINI_API_KEY or the token file ·<br/>under --local claude auth status / agy models</i>"]:::gate
-        P5["⑥ the static checks list<br/>⑦ Sonar by the effective mode<br/><i>sonar_common.py effective-mode · ensure-local · check · reachable</i>"]:::gate
+        P5["⑥ the static checks list<br/>⑦ the settings of the bound plugins (the code analyzer)<br/><i>static-checks.py --check --ci · --local under --local</i>"]:::gate
         P6["⑧ the trial deploy hook <i>(run-tests.py --deploy-state)</i><br/>⑨ the notification probe <i>(notify.py --dry-run)</i><br/>⑩ the push probe <i>(git push --dry-run; not on a fork)</i>"]:::gate
         P1 --> P2 --> P3 --> P4 --> P5 --> P6
     end
@@ -598,7 +598,7 @@ sequenceDiagram
     IN->>SC: writes out the gate scripts
     PL->>CI: bash .ci/ci-run-review-merge.sh
     Note over CI: the FRESH copy is already running
-    CI->>SC: run-tests · sonar-gate · report-gate
+    CI->>SC: run-tests · static-checks (with the code analyzer plugin) · report-gate
     SC-->>CI: exit 0 / 1 / 2
     CI-->>PL: verdict
 ```
@@ -671,13 +671,13 @@ The service principal / managed identity route was **deliberately rejected**: Az
 
 **The secret lives in an environment variable and the script reads it itself — never as a command-line argument.** The agent runs shell commands, and the **text** of the command ends up in the transcript, in `check-log.md` and in the CI log: a webhook URL passed as a command-line argument would leak into three places, and it cannot be pulled back from there. On a CI this is **worse**, not milder: the job log is often readable by anyone in the organisation.
 
-**Only the NAME goes into `conventions.md`, never the VALUE.** Locally the secrets live in the **`.alespec-secrets/`** folder at the project root (`NAME=value` lines, gitignored): the scripts (`sonar-gate.py`, `notify.py`, `static-checks.py`, `ci-run-review-merge.sh`) read it **as text** on startup (not `source`), an already set env var **wins** (in CI the secret store injects it, with no file), and they print only the name, never the value. The framework's **non-secret** machine settings (the Sonar host, port, scheme, project key) live in the **tracked** `.alespec-env/` folder — on the CI it is the same file as on the developer's machine; the order: environment variable → `.alespec-secrets/` → `.alespec-env/`. **Old layout** (the framework's old `secrets/` folder without the new one): the CI entry point stops with `exit 2` and lists the manual steps.
+**Only the NAME goes into `conventions.md`, never the VALUE.** Locally the secrets live in the **`.alespec-secrets/`** folder at the project root (`NAME=value` lines, gitignored): the scripts (`notify.py`, `static-checks.py` and the hooks of the plugins — the Sonar plugin's too —, `ci-run-review-merge.sh`) read it **as text** on startup (not `source`), an already set env var **wins** (in CI the secret store injects it, with no file), and they print only the name, never the value. The framework's **non-secret** machine settings (for example the data of the Sonar plugin: the Sonar host, port, scheme, project key) live in the **tracked** `.alespec-env/` folder — on the CI it is the same file as on the developer's machine; the order: environment variable → `.alespec-secrets/` → `.alespec-env/`. **Old layout** (the framework's old `secrets/` folder without the new one): the CI entry point stops with `exit 2` and lists the manual steps.
 
 | secret | what it is for | who reads it | the name |
 |---|---|---|---|
 | provider token | git push · writing the status · PR comment | the CI entry point | **fixed**: GitHub `GH_TOKEN` · GitLab `GITLAB_TOKEN` · Azure `SYSTEM_ACCESSTOKEN` |
 | agent API key | the validation (review, fixing) | the agent CLI itself | **fixed**: `ANTHROPIC_API_KEY` · `CURSOR_API_KEY` · `GEMINI_API_KEY` (the `antigravity` branch, see below) · … |
-| Sonar | the static layer | `static-checks.py`, `sonar-gate.py` | **fixed**: `SONAR_TOKEN` — a secret only in `remote` mode. On the developer's machine (`Sonar mode in cycle: remote`) the address (`SONAR_HOST`, `SONAR_PORT`, `SONAR_SCHEME`) and `SONAR_PROJECT_KEY` are **not secrets**, they stand in the tracked `.alespec-env/sonar.env` (the `SONAR_HOST_URL` env var overrides them); in the central CI (`Sonar mode in CI: remote`) all four come **only from the environment of the job** — `SONAR_HOST_URL`, `SONAR_PROJECT_KEY`, `SONAR_ORGANIZATION` as CI variables, `SONAR_TOKEN` as a CI secret (see [Sonar in the central CI](#sonar-in-the-central-ci) below); in `local` mode no token is needed |
+| Sonar (if the code analyzer is the Sonar plugin) | the code analyzer | the hooks of the Sonar plugin (called by `static-checks.py`) | **fixed**: `SONAR_TOKEN` — a secret only in `remote` mode. On the developer's machine (`Sonar mode in cycle: remote`) the address (`SONAR_HOST`, `SONAR_PORT`, `SONAR_SCHEME`) and `SONAR_PROJECT_KEY` are **not secrets**, they stand in the tracked `.alespec-env/sonar.env` (the `SONAR_HOST_URL` env var overrides them); in the central CI (`Sonar mode in CI: remote`) all four come **only from the environment of the job** — `SONAR_HOST_URL`, `SONAR_PROJECT_KEY`, `SONAR_ORGANIZATION` as CI variables, `SONAR_TOKEN` as a CI secret (see [Sonar in the central CI](#sonar-in-the-central-ci) below); in `local` mode no token is needed |
 | notification (Slack / Teams webhook) | the failure branch and the close after a fix | `notify.py` | **configurable**: the `Notification secret (env var)` field gives its NAME |
 
 > **Two different authentications, easy to confuse:** the **git push** goes through the credential helper, the **API call** (status, PR state, merge) through the token. The same token may serve both, but setting them up is a **separate step**.
@@ -696,15 +696,15 @@ The service principal / managed identity route was **deliberately rejected**: Az
 | `GEMINI_API_KEY` (the `antigravity` agent) | not needed if the token file is in place, or if `agy` is logged in on the machine (to the keyring too): `--local` accepts a successful `agy models` |
 | `AS_HEAD_REF` · `AS_BASE_REF` · `AS_HEAD_SHA` | not needed: the current branch, the base branch of origin (`main`), the head of the branch |
 | authentication of the git push | the machine's own credential helper or SSH key |
-| `SONAR_TOKEN` (`Sonar mode in cycle: local`) | not needed: the framework's container runs without a token. A `--local` round runs on the developer's machine, so the **cycle field** decides, not the CI field: in `local` mode the entry point starts (or creates) the framework's labelled container before the expensive step; with `Sonar mode in cycle: remote` the token is mandatory under `--local` too |
+| `SONAR_TOKEN` (`Sonar mode in cycle: local`) | not needed: the framework's container runs without a token. A `--local` round runs on the developer's machine, so the **cycle field** decides, not the CI field: in `local` mode the pre-check of the entry point (the `check` of the Sonar plugin, `static-checks.py --check --local`) starts (or creates) the framework's labelled container before the expensive step; with `Sonar mode in cycle: remote` the token is mandatory under `--local` too |
 
 **Two guards that run only locally**, because a CI gets a fresh checkout and the developer's machine does not: the tracked files **must have no uncommitted change**, and the local branch **must not be ahead of origin** — otherwise a half-done local change would reach the PR with the evidence commit, and the review would evaluate something other than what is on the PR. Both are `exit 2`, with what to do.
 
 **Otherwise the round is identical**: review, merging in, tests, evidence push, status check and **merge** — with an open PR on GitHub. For a trial use `--local --dry-run`. For agents other than `claude-code` and `antigravity` (`cursor`, …) the key stays mandatory locally as well: the script cannot check their local login, and `cursor-agent` exits with `0` even without a key.
 
-**The static checks come from the list in `conventions.md`, the environment from the pipeline.** The static step of the validation runs the list "Static and security checks" of `conventions.md` verbatim — locally and on the CI alike (`static-checks.py`); starting the Sonar analysis belongs in this list as well. The pipeline supplies only the environment: the runner image (with the scanner in it), the network and the secrets. `sonar-gate.py` asks the API for the Quality Gate — it does not run the analysis. If the section of the list is missing, the round does not even start (`exit 2`); in `remote` mode `SONAR_TOKEN` is mandatory. `AS_SONAR_SCAN_CMD` is gone: a value that is still set gets a warning and does not run.
+**The static checks come from the list in `conventions.md`, the environment from the pipeline.** The static step of the validation runs the list "Static and security checks" of `conventions.md` verbatim — locally and on the CI alike (`static-checks.py`); the code analyzer is a row of this list as well (named by the `Code analyzer` field of the `## Code analysis` section — for Sonar the `sonar` row, with the verdict `plugin: sonar`). The pipeline supplies only the environment: the runner image (with the scanner in it), the network and the secrets. After the command of the row (the scanner) the Sonar plugin asks the API for the Quality Gate, in the same `static-checks.py` call. If the section of the list is missing, the round does not even start (`exit 2`); in the `remote` mode of Sonar `SONAR_TOKEN` is mandatory. `AS_SONAR_SCAN_CMD` is not used: a value that is set gets a warning and does not run.
 
-**Sonar's mode is two explicit fields, with no implicit fallback.** The Sonar section holds two independent fields, each with three values (`local` · `remote` · `none`): **`Sonar mode in cycle`** is the analysis on the developer's machine (the cycle, and the PR round run on the machine — `/as-merge` with isolated SDD, and the `--local` round of the entry point too), **`Sonar mode in CI`** is the PR round in the central CI. Which one applies is decided by the run, not by guessing: in the central CI the CI field, everywhere else the cycle field. `local` = **the framework manages** the server: one own container per project, labelled `ale-spec.managed=local`, with a persistent volume, bound to `127.0.0.1`, without a token — the validation starts and stops it; a base scan before the first analysis of the cycle, every scan with `-Dsonar.scm.disabled=true` and a fixed version (in the CI field: the runner starts this container for a single run — podman or docker-in-docker and network are needed —, so **the base scan runs in every run**, and "new code" is still exactly the change of the cycle). `remote` = every server not managed by the framework — the organisation's central Sonar, SonarCloud, or a tokened Sonar running permanently on the developer's machine. `none` = the layer is skipped, and this shows in the report. The command of the `sonar` row holds the `{sonar_url}` and `{sonar_key}` placeholders, and `static-checks.py` fills them in by the mode of the run: on the developer's machine the key is separate per cycle (`<project-key>-cycle-NN`), in the central CI it is the constant `SONAR_PROJECT_KEY`. A missing or unknown value is `exit 2`; so is the old settings layout and an old field name (with the manual steps or `/as-project-setup update`, see the [Troubleshooting](#troubleshooting) table below). **The CI field is mandatory with `SDD mode: centralized`** — `00` asks in advance, and the CI does not guess: with a missing, `undecided` or `n/a` field the PR round asks for a human decision with `exit 2`, naming the field.
+**The Sonar plugin's mode is two explicit fields, with no implicit fallback.** The Sonar section (present only if the code analyzer is Sonar) holds two independent fields, each with three values (`local` · `remote` · `none`): **`Sonar mode in cycle`** is the analysis on the developer's machine (the cycle, and the PR round run on the machine — `/as-merge` with isolated SDD, and the `--local` round of the entry point too), **`Sonar mode in CI`** is the PR round in the central CI. Which one applies is decided by the run, not by guessing: in the central CI the CI field, everywhere else the cycle field. `local` = **the framework manages** the server: one own container per project, labelled `ale-spec.managed=local`, with a persistent volume, bound to `127.0.0.1`, without a token — the validation starts and stops it; a base scan before the first analysis of the cycle, every scan with `-Dsonar.scm.disabled=true` and a fixed version (in the CI field: the runner starts this container for a single run — podman or docker-in-docker and network are needed —, so **the base scan runs in every run**, and "new code" is still exactly the change of the cycle). `remote` = every server not managed by the framework — the organisation's central Sonar, SonarCloud, or a tokened Sonar running permanently on the developer's machine. `none` = the layer is skipped, and this shows in the report. The command of the `sonar` row holds the `{sonar_url}` and `{sonar_key}` placeholders, and the Sonar plugin fills them in by the mode of the run: on the developer's machine the key is separate per cycle (`<project-key>-cycle-NN`), in the central CI it is the constant `SONAR_PROJECT_KEY`. A missing or unknown value is `exit 2`; so is the old settings layout and an old field name (with the manual steps or `/as-project-setup update`, see the [Troubleshooting](#troubleshooting) table below). **The CI field is mandatory with `SDD mode: centralized`** — `00` asks it in the setup interview of the Sonar plugin (to fill it in: `/as-project-setup sonar`), and the CI does not guess: with a missing, `undecided` or `n/a` field the pre-check of the CI (`static-checks.py --check --ci`) asks for a human decision with `exit 2`, naming the field. The skills running on the developer's machine are not stopped by `undecided` — they only warn that the PR round in the central CI stops on it.
 
 **The security of the agent running in the CI.** The agent reads the content of the PR and runs shell commands in an environment full of secrets — this is the largest risk of the round.
 
@@ -715,7 +715,9 @@ The service principal / managed identity route was **deliberately rejected**: Az
 
 ### Sonar in the central CI
 
-**With `Sonar mode in CI: remote` the repository holds only the decision — every parameter lives on the CI platform.** The address, the project key, the organization and the token are not written into `conventions.md` or `.alespec-env/`: on this branch the scripts read them **only from the environment of the job** — the files of the developer's machine (`.alespec-env/sonar.env`, `.alespec-secrets/`) do not count here, so a forgotten CI variable does not silently send the analysis to the `127.0.0.1` of the cycle field. On GitHub: *Settings → Secrets and variables → Actions* — on the **Variables** tab `SONAR_HOST_URL` (for example `https://sonarcloud.io`), `SONAR_PROJECT_KEY` and, if the server asks for it (SonarCloud), `SONAR_ORGANIZATION`; on the **Secrets** tab `SONAR_TOKEN`. All four go into the `env:` block of the job (the sample pipelines already hold them):
+This section belongs to the **Sonar plugin**, the framework's built-in code analyzer: it applies if the code analyzer of the project is Sonar (the `Code analyzer` field of the `## Code analysis` section names the `plugin: sonar` row of the static table). With another code analyzer the `SONAR_*` variables are not needed.
+
+**With `Sonar mode in CI: remote` the repository holds only the decision — every parameter lives on the CI platform.** The address, the project key, the organization and the token are not written into `conventions.md` or `.alespec-env/`: on this branch the Sonar plugin reads them **only from the environment of the job** — the files of the developer's machine (`.alespec-env/sonar.env`, `.alespec-secrets/`) do not count here, so a forgotten CI variable does not silently send the analysis to the `127.0.0.1` of the cycle field. On GitHub: *Settings → Secrets and variables → Actions* — on the **Variables** tab `SONAR_HOST_URL` (for example `https://sonarcloud.io`), `SONAR_PROJECT_KEY` and, if the server asks for it (SonarCloud), `SONAR_ORGANIZATION`; on the **Secrets** tab `SONAR_TOKEN`. All four go into the `env:` block of the job (the sample pipelines already hold them):
 
 ```yaml
     env:
@@ -725,8 +727,10 @@ The service principal / managed identity route was **deliberately rejected**: Az
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 ```
 
-- **A missing variable stops the round before the expensive agent run:** the entry point names it and its place on GitHub (`exit 2`); `static-checks.py` and `sonar-gate.py` stop the same way. A missing `SONAR_ORGANIZATION` is not an error in itself — the server says whether it needs it.
-- **The analysis is a PR analysis:** `static-checks.py` adds the organization and the three PR flags (`sonar.pullrequest.key`, `.branch`, `.base`, from `AS_PR_ID`, `AS_HEAD_REF`, `AS_BASE_REF`) to the `sonar` row, and `sonar-gate.py` reads the Quality Gate of the PR. "New code" is the change of the PR; the analysis of the main branch stays untouched. If the server refuses the PR analysis (for example its plan does not allow it), the scanner fails with `exit 4`, with the server's message in the log.
+- **A missing variable stops the round before the expensive agent run:** the pre-check of the entry point (`static-checks.py --check --ci`, with the `check` of the Sonar plugin in it) names it and its place on GitHub (`exit 2`); the static step of the validation stops the same way. A missing `SONAR_ORGANIZATION` is not an error in itself — the server says whether it needs it.
+- **Beyond the variables, the pre-check** also looks at whether the server is reachable with the constant key, and whether the id of the PR (`AS_PR_ID`) can be found out — either missing stops the round, before the expensive step.
+- **The other values of the CI field:** with `local` the pre-check starts the framework's container on the runner (podman or docker-in-docker and network are needed; if it cannot start, the round stops, with the to-do); with `none` it says that Sonar does not run in this run ("does not run — …"), and does not stop; with `undecided` (or a missing field, `n/a`) it stops, with the command to fill it in: `/as-project-setup sonar` — the CI question is asked by the setup interview of the Sonar plugin.
+- **The analysis is a PR analysis:** the Sonar plugin adds the organization and the three PR flags (`sonar.pullrequest.key`, `.branch`, `.base`, from `AS_PR_ID`, `AS_HEAD_REF`, `AS_BASE_REF`) to the `sonar` row, and reads the Quality Gate of the PR. "New code" is the change of the PR; the analysis of the main branch stays untouched. If the server refuses the PR analysis (for example its plan does not allow it), the scanner fails with `exit 4`, with the server's message in the log.
 - **The project must already exist** with the constant key: a `404` here is an error, not "no project yet" — a private project answers `404` to an unauthorized request too, so check the key, the organization and the right of the token.
 - **On a SonarCloud project switch off the automatic analysis** (*Administration → Analysis Method*): it cannot run next to an analysis from CI.
 - **Azure Pipelines:** the same names are needed as pipeline variables (`SONAR_HOST_URL`, `SONAR_PROJECT_KEY`, `SONAR_ORGANIZATION`), the token as a secret variable, bound into the environment of the job; there is no recipe or template for it yet (the Azure route is 🚧).
@@ -827,7 +831,7 @@ bash .ci/ci-run-review-merge.sh --dry-run
 ── The cycle
   ✓ resolved from the PR diff: specs/cycle-05-demo
 ── CE-PRE — preconditions (before the expensive step)
-  ✓ the format of conventions.md: 5
+  ✓ the format of conventions.md: 6
   ✓ GH_TOKEN is set
   ✓ push right on the origin/feature/cycle-05-demo branch (dry-run)
 ── DRY-RUN — the plan
@@ -840,9 +844,11 @@ bash .ci/ci-run-review-merge.sh --dry-run
 
 With a missing token the same stops with `exit 2`, naming the **variable** and the steps that need it — the status check and the PR comment ([Troubleshooting](troubleshooting.md#glossary) lists the step identifiers seen in the CI log).
 
-**5. With Sonar (`remote`)** — the command of the Sonar analysis stands in the list "Static and security checks" of `conventions.md`, and the scanner can be called from the pipeline's image; the address of the server is in `.alespec-env/sonar.env` (or the `SONAR_HOST_URL` env var), the entry point asks the API for the Quality Gate, for which the token is **mandatory** (otherwise `exit 2`):
+**5. With Sonar (`Sonar mode in CI: remote`)** — if the code analyzer of the project is the Sonar plugin: the command of the Sonar analysis stands in the `sonar` row of the list "Static and security checks" of `conventions.md` (`plugin: sonar`), and the scanner can be called from the pipeline's image. In the CI the data of the server come **only from the environment of the job** (see [Sonar in the central CI](#sonar-in-the-central-ci)); the pre-check of the entry point (`static-checks.py --check --ci`) looks at the variables, the reachability and the id of the PR before the expensive step, and the Sonar plugin asks the API for the Quality Gate — the token is **mandatory** (otherwise `exit 2`):
 
 ```bash
+export SONAR_HOST_URL=<the address of the Sonar server>
+export SONAR_PROJECT_KEY=<the constant key of the project>
 export SONAR_TOKEN=<the Sonar token>
 bash .ci/ci-run-review-merge.sh
 ```
@@ -906,7 +912,7 @@ With the Copilot agent, `--selftest` also checks that `copilot instruction list`
       AS_VALIDATE_TIMEOUT: '6300'
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-      # + the four Sonar lines with Sonar mode in CI: remote (see Sonar in the central CI)
+      # + the four lines of the Sonar plugin, if the code analyzer is Sonar and Sonar mode in CI: remote (see Sonar in the central CI)
     steps:
       - uses: actions/checkout@v4      # ref: head_ref · fetch-depth: 0 · persist-credentials: true
       - run: npm install -g @anthropic-ai/claude-code
@@ -978,7 +984,7 @@ ci-run-review-merge.sh — /…/proj (local mode)
   ✓ source branch: feature/cycle-05-demo @ 2614789 · full history
   ✓ local mode: clean worktree, the local branch matches origin
 ── CE-PRE — preconditions (before the expensive step)
-  ✓ the format of conventions.md: 5
+  ✓ the format of conventions.md: 6
   · local mode: GH_TOKEN from the local `gh` login (gh auth token)
   ✓ GH_TOKEN is set
   ✓ local mode: claude-code runs with the local login (claude auth status)
@@ -994,7 +1000,7 @@ bash .ci/ci-run-review-merge.sh --local
 
 Without `--local` the script runs in CI mode and asks for the key of the `claude-code` agent from an env var (`✗ ANTHROPIC_API_KEY (or CLAUDE_CODE_OAUTH_TOKEN) is missing`) — it does not look at the local login.
 
-**13. A local run with a local Sonar (podman)** — `Sonar mode in cycle: local` in the Sonar section of `conventions.md`, the scanner command in the list of static checks. **(A) The framework's container (`local`).** `/as-project-setup` (or `sonar_common.py init-local --project-key <key>`) picks a free port, and writes the name of the container and the volume into `.alespec-env/sonar.env`; the entry point (and `static-checks.py`) creates and starts the container itself — no hand-written `podman run` is needed:
+**13. A local run with a local Sonar (podman)** — the code analyzer is the Sonar plugin: `Sonar mode in cycle: local` in the Sonar section of `conventions.md`, the scanner command in the `sonar` row of the list of static checks (`plugin: sonar`). **(A) The framework's container (`local`).** `/as-project-setup` (or the Sonar plugin's `sonar_common.py init-local --project-key <key>`) picks a free port, and writes the name of the container and the volume into `.alespec-env/sonar.env`; the pre-check of the entry point (the `check` of the Sonar plugin, `static-checks.py --check --local`) and the validation create and start the container themselves — no hand-written `podman run` is needed:
 
 ```bash
 python3 .claude/scripts/plugins/command/sonar/hooks/sonar_common.py init-local --project-key shop
@@ -1004,12 +1010,14 @@ bash .ci/ci-run-review-merge.sh --local --dry-run
 ```text
 ── CE-PRE — preconditions (before the expensive step)
   ✓ the list of static checks: “Static and security checks”
-  ✓ Sonar (local): the local Sonar server is running (`ale-spec-sonar-shop`, http://127.0.0.1:9100)
+  · Sonar mode in cycle: local
+  · ✓ Sonar (local): the local Sonar server is running (`ale-spec-sonar-shop`, http://127.0.0.1:9100)
+  · - sonar (`sonar`): ✓ the settings are fine
   …
   ✓ every precondition is present — exit 0
 ```
 
-The container carries the `ale-spec.managed=local` label, is bound to `127.0.0.1`, with a persistent volume; at the end of the validation `sonar_common.py stop-local` stops it. The framework does not touch a container without the label (for example an old, hand-started `sonarqube`).
+The container carries the `ale-spec.managed=local` label, is bound to `127.0.0.1`, with a persistent volume; at the end of the validation the `teardown` of the Sonar plugin (`static-checks.py --teardown`) stops it, if that run started it. The framework does not touch a container without the label (for example an old, hand-started `sonarqube`).
 
 **(B) A tokened local Sonar managed by the user (`remote`).** If you use your own Sonar running permanently on your machine (the framework does not start and stop it), that is `remote`: its address goes into `.alespec-env/sonar.env`, its token into `.alespec-secrets/` (the scanner command refers to it with `-Dsonar.token=$SONAR_TOKEN`):
 
@@ -1021,11 +1029,14 @@ bash .ci/ci-run-review-merge.sh --local --dry-run
 
 ```text
   · .alespec-secrets/ + .alespec-env/: SONAR_TOKEN, SONAR_MODE, SONAR_HOST, SONAR_PORT, SONAR_SCHEME, SONAR_PROJECT_KEY
-  ✓ Sonar (remote): the address is in .alespec-env/, the token is present
+  …
+  · Sonar mode in cycle: remote
+  · - sonar (`sonar`): ✓ the settings are fine
+  …
   ✓ every precondition is present — exit 0
 ```
 
-If a `remote` server pointing to the local machine is not running, the validation does not start it by itself, it asks. **Good to know:** in `local` mode a base scan runs before the first analysis, so the gate of "new code" measures from the first round; on an SELinux machine the volume of the scanner is `":/usr/src:z"`; `sonar-gate.py` waits for the background processing of the server before it queries the Quality Gate.
+If a `remote` server pointing to the local machine is not running, the validation does not start it by itself, it asks. **Good to know:** in `local` mode a base scan runs before the first analysis, so the gate of "new code" measures from the first round; on an SELinux machine the volume of the scanner is `":/usr/src:z"`; the Sonar plugin waits for the background processing of the server before it queries the Quality Gate.
 
 **14. The exit codes in the pipeline** — `0` every machine gate is green, the check is out, the PR waits for the merge · `1` failure (the three fix attempts ran out, or on a fork PR it failed without fixing; the evidence is up, the red check is out, the notification went) · `2` a human decision is needed (conflict, missing plan, a drift proposal, an open `*-questions.md`, a missing precondition):
 
@@ -1087,7 +1098,7 @@ Wherever the round stops — a merge conflict when bringing in, an exhausted or 
 
 **A question means STOP.** If the skill wanted to ask something, the question goes into the `*-questions.md` file of the cycle folder, the notification goes out, and the adapter returns `exit 2`. What counts as a question: an open `- [ ]` item, or a questions file that was created or changed during the agent's run; an earlier, closed question (`[x]`) stays in the file by the rule of the framework, and does not stop the run. The PR stays open and the developer continues on their own machine. **An invented answer goes unnoticed in a machine run** — there is no human in the loop to notice it.
 
-**If `conventions.md` is missing**, the installation check does not report an installation error: the file is written by the project setup (`/as-project-setup`) and must be committed on the source branch of the PR — the installer does not create it. For a missing `.ci/` file or script, the message points to the installation command of the run examples above. If `conventions.md` has no Sonar section, the precondition check says so in a warning line (the Sonar layer is skipped, the project setup adds it) and does not stop.
+**If `conventions.md` is missing**, the installation check does not report an installation error: the file is written by the project setup (`/as-project-setup`) and must be committed on the source branch of the PR — the installer does not create it. For a missing `.ci/` file or script, the message points to the installation command of the run examples above. The pre-check of the bound plugins (`static-checks.py --check --ci`) looks at the `plugin:` rows of the static table: if there is no such row, it says so in one line and does not stop; if the `sonar` row is bound but `conventions.md` has no Sonar section, the round stops (`exit 2`, to fill it in: `/as-project-setup sonar`).
 
 **On a merge conflict the framework does not guess:** `exit 2` and a question. This rule is not CI-specific, it is merely most important here.
 
@@ -1140,7 +1151,9 @@ Wherever the round stops — a merge conflict when bringing in, an exhausted or 
 | Sonar is "green", but suspiciously so | a first analysis without a reference point — the gate of "new code" is empty (in `local` mode the base scan closes this) | in `remote` mode the "new code" setting of the server; in `local` mode whether the output of `static-checks.py` has the base-scan line (`alap-scan`) and `sonar.scm.disabled=true` |
 | the entry point or `static-checks.py` returns `exit 2`: "the old settings layout of the framework" | the project uses the old layout: the framework's old `secrets/` folder without `.alespec-secrets/`, the old `central` value of the Sonar field, or the Sonar address in `conventions.md` without `.alespec-env/sonar.env` — the scripts do not read the old place | the manual steps of the error message (renaming the folder, the lines of `.gitignore` and `permissions.deny`, the Sonar data into `.alespec-env/sonar.env`, `central` → `remote`), or re-running `/as-project-setup` |
 | `exit 2`: "the Sonar section of `conventions.md` holds an old field name" | the project still uses the one-field Sonar section (the field `Sonar mode`, and next to it `Sonar in CI` with the values `container` / `none`) — today there are two fields: `Sonar mode in cycle` (the developer's machine) and `Sonar mode in CI` (the central CI) | `/as-project-setup update` on the developer's machine: it shows the two fields in one table with the carried-over values (`container` → `local`), one approval; commit and push |
-| `CE-PRE`: "`Sonar mode in CI: remote` — missing from the CI environment" | a Sonar variable or the token is not bound into the `env:` block of the job, or is not set on the CI platform | set it under *Settings → Secrets and variables → Actions*, and bind it into the job (see [Sonar in the central CI](#sonar-in-the-central-ci)) |
+| `CE-PRE`: "`Sonar mode in CI: remote` — missing from the CI environment" | the pre-check of the Sonar plugin (`static-checks.py --check --ci`): a Sonar variable or the token is not bound into the `env:` block of the job, or is not set on the CI platform | set it under *Settings → Secrets and variables → Actions*, and bind it into the job (see [Sonar in the central CI](#sonar-in-the-central-ci)) |
+| `CE-PRE`: "the Sonar server is not reachable" or "the id of the PR (AS_PR_ID) cannot be found out" | the pre-check of the Sonar plugin asks the server with the constant key, and a PR analysis needs the id of the PR | `SONAR_HOST_URL` and the network from the runner; the key, the organization and the rights of the token (a `404` is an error here); on Azure `AS_PR_ID` in the environment of the job |
+| `CE-PRE`: "the value of the `Sonar mode in CI` field is `undecided`" | the Sonar decision of the central CI was left open — only a warning locally, a stop in the CI | `/as-project-setup sonar` on the developer's machine (the interview of the Sonar plugin), commit and push onto the PR branch |
 | `exit 2` in `CE-PRE`: "`Trial deploy mode: sandbox`, but the hook … skeleton" | the `Trial deploy status` is `ready`, so the project states a trial target, but `.alespec-hooks/sandbox.sh` is still the installer's skeleton | fill in the hook (`/as-project-setup deploy`), or set the status back to `planned` (the hook is not built yet) or to `not-needed — <reason>` |
 | `CE-PRE`: "`conventions.md` is in the old format … the PR round does not start, the agent does not run" (`exit 2`) | the format marker at the top of `conventions.md` is missing or older than what the installed framework expects — typically after a framework update in CI, before the project was carried over | on the developer's machine, on the PR branch: `/as-project-setup update` (one approval), then commit and push onto the PR branch — the PR round restarts |
 | `CE-PRE`: a field of `conventions.md` is `undecided` (e.g. `PR submission`, `Skip PR validation if unchanged`, `Notification channel`) | the decision is still open, and the CI does not make up a value instead | decide the field with the printed command (`/as-project-setup review-and-merge` / `notification`), commit, and run the PR round again |

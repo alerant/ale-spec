@@ -20,6 +20,10 @@ Amit a termék szövegében tilt (FAIL):
        szó és minden szomszédos szópár (elválasztó nélkül összefűzve) `sha256`-át a
        `CUSTOMER_HASHES` halmazzal veti össze — így a kötőjeles, a szóközös és a nagybetűs
        alak is fennakad, a tiltott név pedig a scriptben sem áll olvashatóan
+  PT13 a megszűnt Sonar-alakok (a Sonar a keret beépített pluginja): a `sonar-gate.py`, a
+       scriptek közvetlen `sonar_common.py`-ja (a `…/plugins/command/sonar/hooks/` út nélkül), az
+       `as-test-runner` régi „Sonar: kihagyva” utasítása, a `--fail-on` kapcsoló és a régi DoD-mondat
+       („a Sonar és a kódreview is átment”) — a `RETIRED` ugyanezt a leírásokon is nézi
   PT9  visszaküldés specifikálni / tervezni a validálásból („a hibaleírás a tervezési
        fázishoz irányítja”, „a `02`-nek vagy a `03b`-nek szól”, egy hibaleírásra mutató
        `/as-write-spec input:`) — a jóváhagyott spec / terv tartalmi kérdése drift
@@ -81,6 +85,10 @@ RULES = [
     # másról szól, a minta nem fogja meg)
     ("PT10", re.compile(r"CI-ágensként\W{0,4}nincs\W{0,4}bekötve|nincs\W{0,4}bekötve\W{0,4}CI-ágensként|"
                         r"not\W{0,4}wired\W{0,4}in\W{0,4}as\W{0,4}a\W{0,4}CI\W{0,4}agent", re.IGNORECASE)),
+    # PT13 — a megszűnt Sonar-alakok (a Sonar a keret beépített `command` pluginja)
+    ("PT13", re.compile(r"sonar-gate\.py|(?:/scripts|<platform-scripts-(?:mappa|folder)>)/sonar_common\.py|"
+                        r"Sonar: (?:kihagyva ebben a körben|fusson)|Sonar: (?:skipped in this round|should run)|"
+                        r"--fail-on\b|a Sonar és a kódreview is átment|Sonar and the code review passed")),
 ]
 
 # PT6 — megszűnt nevek: (minta, indok). Amelyik kör megszüntet egy skillt, ágenst
@@ -111,6 +119,13 @@ RETIRED = [
     (re.compile(r"CI-ágensként\W{0,4}nincs\W{0,4}bekötve|nincs\W{0,4}bekötve\W{0,4}CI-ágensként|"
                         r"not\W{0,4}wired\W{0,4}in\W{0,4}as\W{0,4}a\W{0,4}CI\W{0,4}agent", re.IGNORECASE),
      "az `antigravity` CI-ágens az `agy` CLI-vel be van kötve (`--ci-agent antigravity`)"),
+    (re.compile(r"sonar-gate\.py"),
+     "a `sonar-gate.py` megszűnt: a Sonar ítéletét a Sonar-plugin `verdict` hookja adja a `static-checks.py` futásában"),
+    (re.compile(r"(?:/scripts|<platform-scripts-(?:mappa|folder)>)/sonar_common\.py"),
+     "a scriptek közvetlen `sonar_common.py`-ja megszűnt: a modul a Sonar-plugin hookjai mellett él "
+     "(`<platform-scripts-mappa>/plugins/command/sonar/hooks/sonar_common.py`)"),
+    (re.compile(r"Sonar: (?:kihagyva ebben a körben|fusson)|Sonar: (?:skipped in this round|should run)"),
+     "az `as-test-runner` Sonar-útja megszűnt: csak teszteket futtat, a kódelemző a `static-checks.py`-é"),
 ]
 
 # PT7 — a leírásban megnevezett skill-név (kis- és nagybetű-érzékeny)

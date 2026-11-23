@@ -32,13 +32,13 @@
 - [x] P4 — a `00` és a `conventions.md`: `## Kódelemzés`, a Sonar-interjú és -sablon a pluginba, T05, újrafuttatás, lezáró kapuk, `frissítés` 6, `conventions-check.py`; T0
 - [x] P5 — a validálási promptok, az ágensek, a DoD, a többi skill (hu + en)
 - [x] P6 — a CI: `ce_pre` a `static-checks.py --check`-kel, minták, README-k
-- [ ] P7 — dokumentáció (9.), meta-prompt, `ale-spec-directory-structure.md`, söprés
+- [x] P7 — dokumentáció (9.), meta-prompt, `ale-spec-directory-structure.md`, söprés
 - [x] E1 — a váz
 - [x] E2 — a Sonar változatlan
 - [x] E3 — a telepítés
-- [ ] E4 — a mag Sonar-mentes
+- [x] E4 — a mag Sonar-mentes
 - [x] E5 — a `frissítés`
-- [ ] E6 — kapuk és söprés
+- [x] E6 — kapuk és söprés
 - [ ] E7 — a kör tesztje (`--auto --plan`)
 
 ## D. Beolvasztás

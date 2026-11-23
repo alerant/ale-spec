@@ -119,7 +119,7 @@ flowchart LR
         direction TB
         C1["<b>9b</b> Validation<br/>(with a fix loop,<br/>with a trial deploy)"]:::ci
         C2["<b>9b</b> Merge"]:::ci
-        SONC["Remote<br/>Sonar"]:::ext
+        SONC["Remote code analyzer<br/>(e.g. Sonar)"]:::ext
         C1 --> C2
         C2 -.-> SONC
     end
@@ -134,7 +134,7 @@ flowchart LR
         L3["<b>6–7</b> Implementation · tests · code review<br/>· trial deploy"]:::loc
         L4["<b>8</b> Documentation sync"]:::loc
         L5["<b>9a</b> Opening the PR"]:::loc
-        SONL["Local<br/>Sonar"]:::ext
+        SONL["Local code analyzer<br/>(e.g. Sonar)"]:::ext
         L2 --> L3 --> L4 --> L5
         L3 -.-> SONL
     end
@@ -163,9 +163,9 @@ The documentation separately records the **deviations of the implemented system 
 
 ### A deterministic machine — the verdict comes from scripts
 
-The framework installs **scripts** alongside the prompts, and at the phase boundaries it is these that pronounce PASS/FAIL: quality gates (cross-phase consistency, acceptance criterion ↔ evidence, report artifacts, documentation consistency, test inventory), running and evaluation (tests from the machine-readable table of the plan, Sonar from the API, round log and failure counters), defences (catching a modification of the tested contract, tests without substance) and helper tooling (cycle status, out-of-cycle runs, PDF export, worktrees).
+The framework installs **scripts** alongside the prompts, and at the phase boundaries it is these that pronounce PASS/FAIL: quality gates (cross-phase consistency, acceptance criterion ↔ evidence, report artifacts, documentation consistency, test inventory), running and evaluation (tests from the machine-readable table of the plan, the verdict of the code analyzer (e.g. Sonar, swappable as a plugin), round log and failure counters), defences (catching a modification of the tested contract, tests without substance) and helper tooling (cycle status, out-of-cycle runs, PDF export, worktrees).
 
-**44 Python files are installed** into the target project (39 standalone scripts — among them `phase-commit.py`, which closes a phase in one call, and `phase-close.py`, which writes the tail of the closing message — and 5 shared modules: `doc_parsers`, `lang_keys`, `round_report`, `secrets_env`, `sonar_common`), next to them two data files generated at installation (`lang-keys.json`, `phase-close-links.json`); the remaining scripts of the repository are maintainer tools that do not ship. Together they are what makes the process rest on something other than the model's self-assessment.
+**48 Python files are installed** into the target project (40 standalone scripts — among them `phase-commit.py`, which closes a phase in one call, and `phase-close.py`, which writes the tail of the closing message — and 8 shared modules, among them `plugin_loader`, which loads the plugins), next to them two data files generated at installation (`lang-keys.json`, `phase-close-links.json`) and the framework's built-in plugins (`plugins/`, today the Sonar — [Plugins](docs/en/plugins.md)); the remaining scripts of the repository are maintainer tools that do not ship. Together they are what makes the process rest on something other than the model's self-assessment.
 
 ### Fitting into the team's tooling
 
@@ -227,9 +227,9 @@ flowchart TD
 | **4. Task list** | Breaking the plan down into measurable tasks. It adds nothing new. | `tasks.md` |
 | **5. Consistency analysis** | Cross-check: do the specification, the plan and the tasks **talk about the same thing**? On a divergence a self-healing loop starts. | analysis report + fix list |
 | **6. Implementation** | Writing the code from the plan and the task list, tracking the progress. | code + a ticked task list |
-| **7. Validation and code review** | Fast tests → static analysis (Sonar + AI code review) → heavy tests and regression (for a deployable project also the `package-smoke`: does the built package start with the deployment configuration) → if the cycle affects deployment, a trial deploy (the project's hook deploys into a trial target, smoke-tests and tears down), and, if the project asks for it, a dev deploy and dev test on the shared dev environment → checking the acceptance criteria. On a failure a self-healing loop, with fixed stopping limits. An error of the approved spec or plan does not lead back to a design phase: the validation fixes a mechanical error in place, and a content gap becomes an approved drift. | validation report + code review |
+| **7. Validation and code review** | Fast tests → static analysis (the code analyzer — e.g. Sonar, swappable as a plugin — + AI code review) → heavy tests and regression (for a deployable project also the `package-smoke`: does the built package start with the deployment configuration) → if the cycle affects deployment, a trial deploy (the project's hook deploys into a trial target, smoke-tests and tears down), and, if the project asks for it, a dev deploy and dev test on the shared dev environment → checking the acceptance criteria. On a failure a self-healing loop, with fixed stopping limits. An error of the approved spec or plan does not lead back to a design phase: the validation fixes a mechanical error in place, and a content gap becomes an approved drift. | validation report + code review |
 | **8. Documentation sync** | Keeping the living system documentation current with the code that was actually built: behaviour description, architecture, changelog, component descriptions. | `docs-generated/` |
-| **9. Merge** | The integration back. In isolated mode on the developer's machine, in one step (version bump → deploy and dev test, if the deploy is `ready`, with a self-healing loop without intervention, with Sonar and the code review, on a failure → merge); in centralized mode PR opening (9a) → the PR round (9b: validation with a self-healing loop → green check), in the CI/CD; a human merges the PR. | merged branch / PR + closed roadmap |
+| **9. Merge** | The integration back. In isolated mode on the developer's machine, in one step (version bump → deploy and dev test, if the deploy is `ready`, with a self-healing loop without intervention, with the code analyzer and the code review, on a failure → merge); in centralized mode PR opening (9a) → the PR round (9b: validation with a self-healing loop → green check), in the CI/CD; a human merges the PR. | merged branch / PR + closed roadmap |
 | *After the merge — outside the framework* | On the PR branch the real dev deploy and the dev test in an integrated environment (without a PR this is part of step 9), test management, tagging and release: the **project's CI/CD** does these, alespec gives no skill or script for them ([The Ale-spec SDLC](docs/en/alespec-sdlc.md)). | — |
 
 The detailed description of the phases: [The full alespec flow](docs/en/full-flow.md) · [The self-healing loops](docs/en/self-healing-loops.md) · [The detailed process diagram](docs/en/process-diagram.md).
@@ -263,7 +263,7 @@ flowchart LR
 
 **The PR round** is the gate **before** the code reaches the main branch on the PR route: we bring the main branch into the cycle branch and run the same validation on the *combined* state, the trial deploy through the same hook (skippable if the local green round covers the same code). It proves that the work is **correct merged with the main branch too** — this is the class of failure that a green test on an isolated branch never sees. On the PR-less route the local validation is the quality gate, so there is no pre-merge test round.
 
-The result of both rounds goes into the cycle folder as a report, and a failure writes a description and sends a notification. **The dev test** — real end-to-end tests in an integrated environment, after a deployment, only against the deployed instance (no local test may run in it) — proves that the system **works together with its real dependencies too**; without a PR `/as-merge-deploy-test` runs it before the merge — first checking that the validation ran on today's main branch (if the main branch moved, it sends you to the synchronisation and the re-validation) —, and on a failure fixes it with a self-running loop, without intervention (the round of the validation runs with Sonar and the code review again, makes a trial deploy of the bumped version, deploys onto the dev environment and runs the dev test; after the green loop there is no further question — [the dev-test loop of the cycle end](docs/en/self-healing-loops.md#dev-test-loop)); with a PR it runs **after the merge, in the project's CI/CD**, outside the framework ([The Ale-spec SDLC](docs/en/alespec-sdlc.md)).
+The result of both rounds goes into the cycle folder as a report, and a failure writes a description and sends a notification. **The dev test** — real end-to-end tests in an integrated environment, after a deployment, only against the deployed instance (no local test may run in it) — proves that the system **works together with its real dependencies too**; without a PR `/as-merge-deploy-test` runs it before the merge — first checking that the validation ran on today's main branch (if the main branch moved, it sends you to the synchronisation and the re-validation) —, and on a failure fixes it with a self-running loop, without intervention (the round of the validation runs with the code analyzer and the code review again, makes a trial deploy of the bumped version, deploys onto the dev environment and runs the dev test; after the green loop there is no further question — [the dev-test loop of the cycle end](docs/en/self-healing-loops.md#dev-test-loop)); with a PR it runs **after the merge, in the project's CI/CD**, outside the framework ([The Ale-spec SDLC](docs/en/alespec-sdlc.md)).
 
 ## Full cycle vs quick flow
 
@@ -289,7 +289,7 @@ Details: [Full cycle vs quick flow](docs/en/routes.md) · [Simplified flow](docs
 - **An auditable trail.** From the requirement to the test evidence every step lives in a committed document — afterwards you can answer why a decision was made, and what proves that it works.
 - **Interruptible work.** The state is on disk, not in the memory of a conversation: after a `/clear`, a crash or a return days later the process continues from where it stopped.
 - **Controlled cost.** The expensive model is used only where it is genuinely needed — the larger part of the work runs on a cheap model, at low effort.
-- **It fits the existing processes.** PR-based review, a protected main branch, CI/CD, Sonar, an integrated test environment, Slack/Teams notification, test management — the framework **fits into these, it does not come instead of them**.
+- **It fits the existing processes.** PR-based review, a protected main branch, CI/CD, a code analyzer (e.g. Sonar, swappable as a plugin), an integrated test environment, Slack/Teams notification, test management — the framework **fits into these, it does not come instead of them**.
 
 ## Documentation
 
@@ -314,6 +314,7 @@ The detailed description lives one topic per page in the [`docs/en/`](docs/en/RE
 | [conventions.md — Project conventions](docs/en/conventions.md) | The project conventions file, the branching strategy, worktrees, and the phase-closing commit. |
 | [The artifact files of a cycle](docs/en/cycle-artifacts.md) | What a cycle leaves behind, the handover between phases, the tables of `plan.md`, question handling, and the `Done` status lifecycle. |
 | [docs-generated/ — living documentation](docs/en/living-docs.md) | The living system documentation, the test conventions, the PDF export, and out-of-cycle test runs. |
-| [Quality gates, decision log and review](docs/en/quality-gates.md) | The Sonar check, the decision log, the validation report, and the as-reviewer agent. |
+| [Quality gates, decision log and review](docs/en/quality-gates.md) | The code analysis (the Sonar plugin), the decision log, the validation report, and the as-reviewer agent. |
+| [Plugins](docs/en/plugins.md) | What a plugin is, where it lives, its `plugin.json`, hooks and `result.json`, how `conventions.md` binds it — and how to write your own. |
 | [Agent-specific integration](docs/en/platform-integration.md) | The platform limits: running commands in subagents, Antigravity CLI, Codex CLI. |
 | [The detailed process diagram](docs/en/process-diagram.md) | The full process diagram of phases 00–09 in one picture. |
