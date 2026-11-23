@@ -2,7 +2,8 @@
 """A telepített scriptek rögzített hívás-listája — a kimenet nyelvének ellenőrzéséhez.
 
 Egy friss telepítésben (`claude`, a megadott nyelvpár, centralizált mód a `.ci/`-hez)
-minden telepített script kap egy hibás-argumentumos hívást és egy `--help`-et; mellette a
+minden telepített script — a beépített pluginok hookjai is — kap egy hibás-argumentumos hívást és
+egy `--help`-et; mellette a
 `cycle-status.py` a minta-projekten, a `.ci/ci-run-skill.sh --selftest` és a
 `.ci/ci-run-review-merge.sh --local --dry-run`. A kimenetben a telepítési útvonal, az
 időbélyeg, a dátum és a commit-azonosító helyőrzőre cserélődik.
@@ -60,7 +61,8 @@ def normalise(text, dest):
 
 def calls(dest):
     scripts = sorted((dest / ".claude" / "scripts").glob("*.py")) + \
-        sorted((dest / ".claude" / "scripts").glob("*.sh"))
+        sorted((dest / ".claude" / "scripts").glob("*.sh")) + \
+        sorted((dest / ".claude" / "scripts" / "plugins").glob("*/*/hooks/*.py"))
     out = []
     for s in scripts:
         rel = s.relative_to(dest).as_posix()

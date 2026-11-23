@@ -270,11 +270,45 @@ def copy_helper_scripts(src_dir, scripts_dest):
         write_tracked(scripts_dest / script_src.name, script_src.read_bytes(), executable=True)
     write_lang_keys(src_dir, scripts_dest)
     write_phase_close_links(src_dir, scripts_dest)
+    copy_plugins(src_dir, scripts_dest)
     # Az `alespec-issue.py next` ebből hozza létre a `.alespec-issues/README.md`-t, amikor
     # az első elemzés a mappát megnyitja (a telepítő a mappát előre nem hozza létre).
     readme = Path(src_dir) / "prompts" / "lang" / PROJECT_LANG / "issues-readme.md"
     if readme.is_file():
         write_tracked(scripts_dest / "issues-readme.md", readme.read_bytes())
+
+
+# ── A keret beépített pluginjai: `prompts/plugins/` → `<scripts>/plugins/` ─────────────
+# Minden platformon a scriptek mellé, rekurzívan, a fájllistában (sha256; a már nem szállított
+# fájl frissítéskor törlődik). A hookok futtathatók. A `lang/<nyelv>/` alól csak a választott
+# nyelv települ: ami a projektbe kerül vagy a felhasználóhoz szól (a beállító interjú, a
+# `conventions.md` szakasz-sablonja), a projekt nyelvén; a javító ágens útmutatója a prompt
+# nyelvén — a token-csere (`<sec:…>`, `<field:…>`, `<platform-scripts-mappa>`, `<doc:…>`)
+# ugyanaz, mint a promptokban.
+PLUGIN_PROMPT_LANG_TEXTS = ("fix-guide.md",)
+
+
+def copy_plugins(src_dir, scripts_dest):
+    root = Path(src_dir) / "prompts" / "plugins"
+    if not root.is_dir():
+        return
+    scripts_rel = "/".join(Path(scripts_dest).parts[-2:])
+    for f in sorted(p for p in root.rglob("*") if p.is_file()):
+        rel = f.relative_to(root)
+        if "__pycache__" in rel.parts or f.suffix == ".pyc":
+            continue
+        parts = rel.parts
+        if len(parts) >= 5 and parts[2] == "lang":
+            want = PROMPT_LANG if parts[-1] in PLUGIN_PROMPT_LANG_TEXTS else PROJECT_LANG
+            if parts[3] != want:
+                continue
+            text = resolve_doc_tokens(resolve_lang_tokens(f.read_text(encoding="utf-8"), src_dir), src_dir)
+            if PYTHON_CMD != "python3":
+                text = text.replace(f"python3 {_SCRIPTS_DIR_PLACEHOLDER}/", f"{PYTHON_CMD} {_SCRIPTS_DIR_PLACEHOLDER}/")
+            write_tracked(scripts_dest / "plugins" / rel, text.replace(_SCRIPTS_DIR_PLACEHOLDER, scripts_rel))
+            continue
+        write_tracked(scripts_dest / "plugins" / rel, f.read_bytes(),
+                      executable=len(parts) >= 4 and parts[2] == "hooks")
 
 
 # ── `prompts/ci/*.sh` → `<projekt>/.ci/` (CE13) ──────────────────────────────
@@ -1710,6 +1744,7 @@ INSTALL_SCHEMA = 2
 FIXED_FRAMEWORK_PATHS = (".ci/*.sh", ".alespec-env/README.md", ".alespec-secrets/README.md",
                          ".alespec-hooks/README.md", ".alespec-tls/README.md",
                          ".alespec-issues/README.md", ".alespec-requests/README.md",
+                         ".alespec-plugins/README.md",
                          ".alespec-docs/*.md", ".alespec-docs/assets/*")
 
 # A projekt fájljai, amelyeket az eltávolítás érintetlenül hagy (a kimenet listázza őket).
@@ -2518,7 +2553,7 @@ def setup_secrets(src_dir, dest_path, platform):
 # A `.alespec-*` mappák README-je a KERETÉ (nyilvántartott keretfájl, rögzített úton): minden
 # telepítéskor frissül (a mappa többi fájljához a telepítő nem nyúl). Az első sora ezt ki is
 # mondja. A telepítő az `ALESPEC_ALWAYS_CREATED` mappáit maga hozza létre; a többi (a
-# `.alespec-issues/`) README-je akkor települ, ha a mappa már létezik.
+# `.alespec-issues/`, a `.alespec-plugins/`) README-je akkor települ, ha a mappa már létezik.
 ALESPEC_READMES = {
     ".alespec-env": "env-readme.md",
     ".alespec-secrets": "secrets-readme.md",
@@ -2526,6 +2561,7 @@ ALESPEC_READMES = {
     ".alespec-tls": "tls-readme.md",
     ".alespec-issues": "issues-readme.md",
     ".alespec-requests": "requests-readme.md",
+    ".alespec-plugins": "plugins-readme.md",
 }
 
 

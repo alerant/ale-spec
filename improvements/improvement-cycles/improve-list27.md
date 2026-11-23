@@ -1,6 +1,6 @@
 # `list27` — A Sonar kiköltözik a magból: a keret első plugin-fajtája (`command`) és az általános kódelemző-pont
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-23) — P1, P2 kész (a plugin-váz, a Sonar-plugin)
+> **Állapot:** `Végrehajtás alatt` (2026-11-23) — P1–P3 kész (a plugin-váz, a Sonar-plugin, a telepítő)
 > **Branch:** `improve-list27`
 >
 > **A cél** (a Felhasználó, 2026-11-20 – 2026-11-23, `improvements/brainstorm/16-plugin-egyszerusites.md`,
@@ -658,6 +658,28 @@ legfeljebb 1 USD, ~20 perc.
   T0 464 pass, **7 fail — mind a CI-belépő telepített projekten** (`ce-pre-sonar`, `no-merge`, `gitlab-*`,
   `local-provider`, `github-compare`): a telepítésben még nincs `plugins/` fa, a `sonar` plugin nem tölthető be —
   ezt a P3 telepítője hozza, a 8.2 szerint a közbülső megállópont a P3 vége.
+- 2026-11-23 — **P3 kész** (a telepítő): az `install-helper.py` új `copy_plugins` lépése (a `copy_helper_scripts`-ből,
+  minden platformon) a `prompts/plugins/` fát rekurzívan a `<platform-scripts-mappa>/plugins/` alá írja
+  `write_tracked`-dal (sha256 a nyilvántartásban; a már nem szállított fájl frissítéskor törlődik), a hookok
+  futtathatók; a `lang/<nyelv>/` alól a projekt nyelve, a `fix-guide.md`-ből a prompt nyelve települ, a
+  token-cserével (`<sec:…>`, `<field:…>`, `<doc:…>`, `<platform-scripts-mappa>`, a Python-hívás előtagja); a
+  `plugin_loader.text_path` a prompt nyelvén települő szöveget (`fix_guide`) tartalék-figyelmeztetés nélkül
+  találja meg. A `.alespec-plugins/` README-je (`Q10`): új `prompts/lang/{hu,en}/plugins-readme.md`, az
+  `ALESPEC_READMES` és a `FIXED_FRAMEWORK_PATHS` sora — csak a meglévő mappába, a mappát nem hozza létre. A CI
+  jelenlét-listája a P2-ben került át. T0: a telepítés-ellenőrzés (`check_install`, mind a 144 kombináció) a
+  `plugins/` fát is méri (minden forrás-plugin ott van, a hookok futtathatók, a `lang/` csak a választott nyelvé,
+  kibontatlan token nélkül); új `install-helper/plugins-upgrade` (a plugin a scriptek mellett; a régi telepítés
+  nyilvántartott `sonar_common.py` / `sonar-gate.py`-ja frissítéskor eltávolítva; a `.alespec-plugins/` README-je
+  csak a meglévő mappában, nyilvántartva). A script-hívás mérés (`tests/script_calls.py`) a hookokat is hívja; a két
+  alapvonal (`baseline-hu-hu.txt`, `baseline-en-hu.txt`) újra felvéve — a mérés nem része a T0-nak, és a régi
+  alapvonal a korábbi körök változásait (pl. a `conventions-check.py`, a `cycle-open.py` mai kapcsolói) sem
+  tartalmazta. A próbák: `lang-parity-check.py` default és `--strict`, `product-text-check.py`,
+  `docs-tree-check.py` zöld; a referencia-jegyzék `--accept` (144: a `plugins/` fa); a teljes tokenmentes készlet
+  (`--type auto`, `tests/results/20261123T112040Z-auto`): 788 pass, 24 fail — mind a `T1/selftest/*/copilot`, mert a
+  munkamenet `PATH`-jában nem volt az nvm `bin` mappája (a `copilot` CLI a gépen megvan); a T1 ugyanazzal a
+  `PATH`-tal az nvm `bin`-nel újrafuttatva 239 pass, 0 fail (`20261123T112831Z-dev`). **A közbülső megállópont (8.2)
+  zöld:** a P2 7 CI-belépő esete (`ce-pre-sonar`, `no-merge`, `gitlab-*`, `local-provider`, `github-compare`) a
+  telepített `plugins/` fával zöld; a Sonar-esetek az új utakon (`E2`), a telepítés minden kombinációban (`E3`).
 
 ## 8. Végrehajtási utasítás
 

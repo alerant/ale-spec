@@ -217,10 +217,15 @@ def load(name, root="."):
     return _validate(name, kind, directory, source)
 
 
+# A prompt nyelvén települő szövegek (a javító ágens utasítása): a telepítésben a projekt
+# nyelvétől eltérő nyelvi mappában is állhatnak — ez nem tartalék-eset.
+PROMPT_LANG_TEXTS = ("fix_guide",)
+
+
 def text_path(plugin, key, language=None):
     """A plugin egy nyelvi szövegének útja (`texts[key]`, a `{lang}` a projekt nyelve); ha a
-    projekt nyelvén nincs, a plugin egyetlen meglévő nyelvéből (második elem: igaz). None, ha
-    a plugin ilyen szöveget nem ad."""
+    projekt nyelvén nincs, a plugin meglévő nyelvéből (második elem: igaz — a prompt nyelvén
+    települő szövegnél nem). None, ha a plugin ilyen szöveget nem ad."""
     rel = plugin.texts.get(key)
     if not rel:
         return None, False
@@ -231,7 +236,7 @@ def text_path(plugin, key, language=None):
     for other in sorted((plugin.dir / "lang").glob("*")) if (plugin.dir / "lang").is_dir() else []:
         q = plugin.dir / rel.replace("{lang}", other.name)
         if q.is_file():
-            return q, True
+            return q, key not in PROMPT_LANG_TEXTS
     return None, False
 
 

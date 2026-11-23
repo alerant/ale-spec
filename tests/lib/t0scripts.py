@@ -3292,6 +3292,53 @@ def _pl_project_owned(ctx):
     return done(ctx, problems)
 
 
+def _install_plugins_upgrade(ctx):
+    """A telepítő a beépített pluginokat a scriptek mellé hozza (`plugins/command/sonar/`, a
+    hookok futtathatók), és frissítéskor a régi telepítés `sonar_common.py` / `sonar-gate.py`
+    scriptjét — a nyilvántartásban állt, a keret már nem szállítja — eltávolítja; a
+    `.alespec-plugins/` README-je csak a meglévő mappába kerül (a mappát nem hozza létre)."""
+    import hashlib
+    from . import layout
+    from .matrix import Combo
+    problems = []
+    root = ctx.workdir / "proj"
+    root.mkdir(parents=True, exist_ok=True)
+    combo = Combo("claude", "hu", "hu")
+    res = layout.install(combo, root)
+    if res.returncode != 0:
+        return done(ctx, [f"az első telepítés bukott: {res.stderr[-300:]}"])
+    sdir = root / ".claude" / "scripts"
+    for rel in ("plugins/command/sonar/plugin.json", "plugins/command/sonar/hooks/verdict.py"):
+        if not (sdir / rel).is_file():
+            problems.append(f"hiányzik: .claude/scripts/{rel}")
+    if (sdir / "plugins/command/sonar/hooks/check.py").is_file() and \
+            not os.access(sdir / "plugins/command/sonar/hooks/check.py", os.X_OK):
+        problems.append("a check.py hook nem futtatható")
+    if (root / ".alespec-plugins").exists():
+        problems.append("a telepítő létrehozta a .alespec-plugins/ mappát")
+    reg_path = root / ".claude" / "alespec-install.json"
+    reg = json.loads(reg_path.read_text(encoding="utf-8"))
+    for name in ("sonar_common.py", "sonar-gate.py"):
+        data = f"# a régi telepítés {name}\n".encode()
+        (sdir / name).write_bytes(data)
+        reg["files"][f".claude/scripts/{name}"] = hashlib.sha256(data).hexdigest()
+    reg_path.write_text(json.dumps(reg, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (root / ".alespec-plugins" / "command").mkdir(parents=True)
+    res = layout.install(combo, root, extra_args=["--force"])
+    if res.returncode != 0:
+        return done(ctx, [f"az újratelepítés bukott: {res.stderr[-300:]}"])
+    for name in ("sonar_common.py", "sonar-gate.py"):
+        if (sdir / name).exists():
+            problems.append(f"frissítés után megmaradt: .claude/scripts/{name}")
+    readme = root / ".alespec-plugins" / "README.md"
+    if not readme.is_file() or "plugin.json" not in readme.read_text(encoding="utf-8"):
+        problems.append("a meglévő .alespec-plugins/ mappába nem került README")
+    reg = json.loads(reg_path.read_text(encoding="utf-8"))
+    if ".alespec-plugins/README.md" not in reg.get("files", {}):
+        problems.append("a .alespec-plugins/README.md nincs a nyilvántartásban")
+    return done(ctx, problems)
+
+
 def _mac_suspended(vcs):
     def run(ctx):
         cyc = "cycle-03-x"
@@ -8157,6 +8204,7 @@ CASES = [
     ("static-checks/plugin-builtin-verdicts", _pl_builtin_verdicts),
     ("static-checks/plugin-modes", _pl_modes),
     ("framework-files/alespec-plugins", _pl_project_owned),
+    ("install-helper/plugins-upgrade", _install_plugins_upgrade),
     ("main-ahead-check/suspended", _mac_suspended(True)),
     ("main-ahead-check/suspended-no-vcs", _mac_suspended(False)),
     ("main-ahead-check/undecided-required", _mac_undecided),
