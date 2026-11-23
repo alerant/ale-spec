@@ -1,0 +1,26 @@
+{
+  "name": "sonar",
+  "kind": "command",
+  "version": "1.0.0",
+  "description": {
+    "hu": "SonarQube / SonarCloud kódelemzés: a keret helyi konténere (`local`) vagy egy távoli szerver (`remote`), a Quality Gate ítéletével.",
+    "en": "SonarQube / SonarCloud code analysis: the framework's local container (`local`) or a remote server (`remote`), with the Quality Gate verdict."
+  },
+  "phases": ["validate"],
+  "analyzer": true,
+  "hooks": {
+    "check": "hooks/check.py",
+    "command": "hooks/command.py",
+    "setup": "hooks/setup.py",
+    "verdict": "hooks/verdict.py",
+    "teardown": "hooks/teardown.py",
+    "forget-cycle": "hooks/forget-cycle.py"
+  },
+  "items": {"fixer": "as-implement-fixer", "blocking": true},
+  "settings": {
+    "conventions_section": "cv_sonar",
+    "env_file": ".alespec-env/sonar.env",
+    "secrets": ["SONAR_TOKEN"],
+    "ci_variables": ["SONAR_HOST_URL", "SONAR_PROJECT_KEY", "SONAR_ORGANIZATION"]
+  }
+}

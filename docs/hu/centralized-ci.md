@@ -996,7 +996,7 @@ bash .ci/ci-run-review-merge.sh --local
 **13. Lokális futás helyi Sonarral (podman)** — a `conventions.md` Sonar-szekciójában `Sonar mode in cycle: local`, a scanner parancsa a statikus ellenőrzések listájában. **(A) A keret konténere (`local`).** Az `/as-project-setup` (vagy `sonar_common.py init-local --project-key <kulcs>`) szabad portot választ, és a `.alespec-env/sonar.env`-be írja a konténer és a kötet nevét; a konténert a belépő (és a `static-checks.py`) maga hozza létre és indítja — kézzel nem kell `podman run`:
 
 ```bash
-python3 .claude/scripts/sonar_common.py init-local --project-key shop
+python3 .claude/scripts/plugins/command/sonar/hooks/sonar_common.py init-local --project-key shop
 bash .ci/ci-run-review-merge.sh --local --dry-run
 ```
 

@@ -2565,6 +2565,10 @@ def _wts_alespec_docs(ctx):
 
 
 # ── sonar_common — a két Sonar-mező és a futás effektív módja ────────────────
+# A Sonar a keret beépített pluginja: a modul és a hookok a `prompts/plugins/command/sonar/hooks/`
+# alatt (a `script()` a `prompts/scripts/`-hez képest kapja az utat).
+SONAR_HOOKS = "../plugins/command/sonar/hooks/"
+SONAR_CLI = SONAR_HOOKS + "sonar_common.py"
 
 def sonar_section(cycle="none — a felhasználó utasítása, 2026-10-14", ci="n/a", old=False):
     if old:
@@ -2585,7 +2589,7 @@ def _sq_old_fields(ctx):
     root = project(ctx, sonar_conv(cycle="local", ci="container", old=True))
     problems = []
     for cmd in ("mode", "check", "effective-mode"):
-        r = script(ctx, "sonar_common.py", cmd, "conventions.md", cwd=root)
+        r = script(ctx, SONAR_CLI, cmd, "conventions.md", cwd=root)
         expect(r, 2, "/as-project-setup frissítés", "Sonar mode in cycle", "`Sonar in CI`",
                problems=problems, label=cmd)
     return done(ctx, problems)
@@ -2604,28 +2608,28 @@ def _sq_effective_mode(ctx):
             root.mkdir(parents=True, exist_ok=True)
             (root / "conventions.md").write_text(sonar_conv(cyc_text, ci, sdd="centralized"), encoding="utf-8")
             for run, env in runs.items():
-                r = script(ctx, "sonar_common.py", "effective-mode", "conventions.md", cwd=root, env=env)
+                r = script(ctx, SONAR_CLI, "effective-mode", "conventions.md", cwd=root, env=env)
                 want = ci if run.startswith("CI") else cyc
                 got = (r.stdout or "").strip()
                 if r.returncode != 0 or got != want:
                     problems.append(f"ciklus {cyc} × CI {ci} × {run}: rc={r.returncode}, {got!r} (várt {want!r})")
-            r = script(ctx, "sonar_common.py", "effective-mode", "--ci", "conventions.md", cwd=root)
+            r = script(ctx, SONAR_CLI, "effective-mode", "--ci", "conventions.md", cwd=root)
             if (r.stdout or "").strip() != ci:
                 problems.append(f"ciklus {cyc} × CI {ci} × --ci: {(r.stdout or '').strip()!r}")
-    for ci, needle in (("undecided", "/as-project-setup review-and-merge"), ("n/a", "`n/a`")):
+    for ci, needle in (("undecided", "/as-project-setup sonar"), ("n/a", "`n/a`")):
         root = ctx.workdir / f"eff-{ci.replace('/', '')}"
         root.mkdir(parents=True, exist_ok=True)
         (root / "conventions.md").write_text(sonar_conv("local", ci), encoding="utf-8")
-        r = script(ctx, "sonar_common.py", "effective-mode", "conventions.md", cwd=root, env={"AS_CI_RUN": "1"})
+        r = script(ctx, SONAR_CLI, "effective-mode", "conventions.md", cwd=root, env={"AS_CI_RUN": "1"})
         expect(r, 2, "Sonar mode in CI", needle, problems=problems, label=f"CI {ci}")
-        r = script(ctx, "sonar_common.py", "effective-mode", "conventions.md", cwd=root)
+        r = script(ctx, SONAR_CLI, "effective-mode", "conventions.md", cwd=root)
         expect(r, 0, "local", problems=problems, label=f"CI {ci}, helyben")
     root = ctx.workdir / "eff-missing"
     root.mkdir(parents=True, exist_ok=True)
     (root / "conventions.md").write_text(conventions() + "## Sonar minőségellenőrzés\n\n- **Sonar mode in cycle:** "
                                          "local\n\n", encoding="utf-8")
-    r = script(ctx, "sonar_common.py", "effective-mode", "conventions.md", cwd=root, env={"AS_CI_RUN": "1"})
-    expect(r, 2, "Sonar mode in CI", "/as-project-setup review-and-merge", problems=problems, label="CI-mező nélkül")
+    r = script(ctx, SONAR_CLI, "effective-mode", "conventions.md", cwd=root, env={"AS_CI_RUN": "1"})
+    expect(r, 2, "Sonar mode in CI", "/as-project-setup sonar", problems=problems, label="CI-mező nélkül")
     return done(ctx, problems)
 
 
@@ -2641,13 +2645,15 @@ def _sq_check_ci_field(ctx):
         root = ctx.workdir / label.replace(" ", "").replace("+", "-").replace("/", "")
         root.mkdir(parents=True, exist_ok=True)
         (root / "conventions.md").write_text(conv, encoding="utf-8")
-        r = script(ctx, "sonar_common.py", "check", "conventions.md", cwd=root)
+        r = script(ctx, SONAR_CLI, "check", "conventions.md", cwd=root)
         expect(r, code, needle, problems=problems, label=label)
     return done(ctx, problems)
 
 
 SONAR_ROW = ("## Statikus és biztonsági ellenőrzések\n\n| Ellenőrzés | Parancs | Bukás | Fázis |\n|---|---|---|---|\n"
-             "| sonar | `{cmd}` | `sonar-gate.py` küszöbei | validate |\n\n")
+             "| sonar | `{cmd}` | `plugin: sonar` | validate |\n\n")
+# a régi alak (a `sonar-gate` cella) — a `static-checks.py` átmenetileg `plugin: sonar`-nak veszi
+SONAR_ROW_OLD = SONAR_ROW.replace("`plugin: sonar`", "`sonar-gate.py` küszöbei")
 SCAN = "echo SCAN -Dsonar.projectKey={sonar_key} -Dsonar.host.url={sonar_url}"
 CI_ENV = {"AS_CI_RUN": "1", "SONAR_HOST_URL": "https://sonar.example.test", "SONAR_PROJECT_KEY": "acme_demo",
           "SONAR_TOKEN": "t0-token", "SONAR_ORGANIZATION": "acme", "AS_PR_ID": "7",
@@ -2675,79 +2681,16 @@ def _sonar_project(ctx, name, cycle="local", ci="remote", cmd=SCAN):
     return root, {"PATH": f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}"}
 
 
-def _static(ctx, root, env):
+def _static(ctx, root, env, *args):
     return script(ctx, "static-checks.py", "--round-dir", "specs/cycle-01-x/test-report/pr-validate/round-01",
-                  cwd=root, env=env)
-
-
-def _stc_ci_remote(ctx):
-    """CI-futás, `Sonar mode in CI: remote` (ciklus `local`): nincs konténer és alap-scan, a cím
-    és az ÁLLANDÓ kulcs a környezetből, a szervezet és a PR-elemzés kapcsolói a parancsban; a
-    hiányzó változó (a `.alespec-env/`-ben álló is) `exit 2` a nevével, a `127.0.0.1` nélkül."""
-    problems = []
-    root, path = _sonar_project(ctx, "stc-ci-remote")
-    r = _static(ctx, root, dict(CI_ENV, **path))
-    expect(r, 0, "-Dsonar.projectKey=acme_demo -Dsonar.host.url=https://sonar.example.test",
-           "-Dsonar.organization=acme", "-Dsonar.pullrequest.key=7",
-           "-Dsonar.pullrequest.branch=feature/cycle-01-x", "-Dsonar.pullrequest.base=main",
-           problems=problems, label="CI remote")
-    out = (r.stdout or "") + (r.stderr or "")
-    for bad in ("127.0.0.1", "-cycle-", "scm.disabled", "alap-scan"):
-        if bad in out:
-            problems.append(f"CI remote: a kimenetben ott a(z) {bad!r}")
-    if (root / "runner-called").exists():
-        problems.append("CI remote: konténer-futtató hívás történt")
-    for drop, label in (("SONAR_HOST_URL", "cím nélkül"), ("SONAR_PROJECT_KEY", "kulcs nélkül (a fájlban van)"),
-                        ("SONAR_TOKEN", "token nélkül"), ("AS_PR_ID", "PR-azonosító nélkül")):
-        env = {k: v for k, v in CI_ENV.items() if k != drop}
-        env.update(path)
-        r = _static(ctx, root, env)
-        expect(r, 2, drop, problems=problems, label=label)
-        if "127.0.0.1" in (r.stdout or "") + (r.stderr or ""):
-            problems.append(f"{label}: a `127.0.0.1` a kimenetben")
-    root2, path2 = _sonar_project(ctx, "stc-ci-fixed", cmd="echo SCAN -Dsonar.host.url=http://127.0.0.1:9123 "
-                                                           "-Dsonar.projectKey=filekey")
-    r = _static(ctx, root2, dict(CI_ENV, **path2))
-    expect(r, 2, "{sonar_url}", "/as-project-setup frissítés", problems=problems, label="beírt cím a CI-ben")
-    return done(ctx, problems)
-
-
-def _stc_targets(ctx):
-    """A `{sonar_url}` / `{sonar_key}` kitöltése az effektív mód szerint: helyben (`local`) a
-    konténer címe és a `-cycle-NN` kulcs; a ciklus `remote`-ja a `.alespec-env/` címe és a
-    `-cycle-NN` kulcs; CI-ben (`Sonar mode in CI: none`) a sor kimarad."""
-    problems = []
-    root, path = _sonar_project(ctx, "stc-targets")
-    probe = ("import sys; sys.path.insert(0, sys.argv[1]); from secrets_env import load_secrets; load_secrets(quiet=True); "
-             "from sonar_common import run_target, scan_command; "
-             "t = run_target('conventions.md', sys.argv[2], sys.argv[3] == 'ci', 'cycle-01'); "
-             "print(scan_command(sys.argv[4], t)); print(t['missing'])")
-    for mode, scope, want in (("local", "cycle", "-Dsonar.projectKey=filekey-cycle-01 -Dsonar.host.url=http://127.0.0.1:9123"),
-                              ("local", "ci", "-Dsonar.projectKey=filekey-cycle-01 -Dsonar.host.url=http://127.0.0.1:9123")):
-        r = ctx.run([sys.executable, "-c", probe, str(SCRIPTS), mode, scope, SCAN], cwd=root,
-                    env={k: v for k, v in os.environ.items() if not k.startswith(("SONAR_", "AS_"))},
-                    stdin_devnull=True, timeout=60)
-        if want not in (r.stdout or ""):
-            problems.append(f"{mode}/{scope}: {(r.stdout or '') + (r.stderr or '')!r}")
-    (root / ".alespec-env" / "sonar.env").write_text(
-        "SONAR_MODE=remote\nSONAR_HOST=sonar.example.test\nSONAR_PORT=443\nSONAR_SCHEME=https\n"
-        "SONAR_PROJECT_KEY=acme\n", encoding="utf-8")
-    (root / "conventions.md").write_text(sonar_conv("remote", "none", sdd="centralized",
-                                                    static=SONAR_ROW.format(cmd=SCAN)), encoding="utf-8")
-    env = dict(path, SONAR_TOKEN="t0-token")
-    r = _static(ctx, root, env)
-    expect(r, 0, "-Dsonar.projectKey=acme-cycle-01 -Dsonar.host.url=https://sonar.example.test:443",
-           problems=problems, label="ciklus remote, helyben")
-    r = _static(ctx, root, dict(env, AS_CI_RUN="1"))
-    expect(r, 0, "sonar: kihagyva (Sonar mode in CI: none)", problems=problems, label="CI none")
-    return done(ctx, problems)
+                  *args, cwd=root, env=env)
 
 
 class _SonarStub:
-    """Egy helyi ál-Sonar a kapu-esetekhez: `UP`, a Quality Gate (vagy 404), a találatok;
-    a kérések útvonalát és paramétereit megjegyzi."""
+    """Egy helyi ál-Sonar a kapu-esetekhez: `UP`, a Quality Gate (vagy egy hibakód), a bukott
+    feltételek és a találatok; a kérések útvonalát és paramétereit megjegyzi."""
 
-    def __init__(self, gate_status=200):
+    def __init__(self, gate_status=200, gate="OK", conditions=(), issues=()):
         import http.server
         import threading
         stub = self
@@ -2768,9 +2711,11 @@ class _SonarStub:
                         self.send_response(gate_status)
                         self.end_headers()
                         return
-                    body = {"projectStatus": {"status": "OK", "conditions": []}}
+                    body = {"projectStatus": {"status": gate, "conditions": list(conditions)}}
                 elif self.path.startswith("/api/issues/search"):
-                    body = {"issues": [], "total": 0}
+                    body = {"issues": list(issues), "total": len(issues)}
+                elif self.path.startswith("/api/components/show"):
+                    body = {"component": {}}
                 else:
                     self.send_response(404)
                     self.end_headers()
@@ -2790,19 +2735,112 @@ class _SonarStub:
         self.server.server_close()
 
 
-def _sg_ci(ctx):
-    """`sonar-gate.py` CI-ben: `Sonar mode in CI: none` → `VERDICT: SKIPPED`; `remote` → a
-    környezet címe, ÁLLANDÓ kulcs, a PR Quality Gate-je (`pullRequest=<AS_PR_ID>`); a hiányzó
-    változó és `AS_PR_ID` `exit 2`."""
+def _stc_ci_remote(ctx):
+    """CI-futás, `Sonar mode in CI: remote` (ciklus `local`), a Sonar-plugin útján: nincs konténer
+    és alap-scan, a cím és az ÁLLANDÓ kulcs a környezetből, a szervezet és a PR-elemzés kapcsolói a
+    parancsban, a kapu a PR Quality Gate-je (`PASS`); a hiányzó változó (a `.alespec-env/`-ben
+    álló is) `exit 2` a nevével, a `127.0.0.1` nélkül; a beírt cím `exit 2`."""
     problems = []
-    out = "specs/cycle-01-x/test-report/pr-validate/round-01/sonar-report.md"
+    root, path = _sonar_project(ctx, "stc-ci-remote")
+    stub = _SonarStub()
+    try:
+        r = _static(ctx, root, dict(CI_ENV, SONAR_HOST_URL=stub.url, **path))
+        expect(r, 0, f"-Dsonar.projectKey=acme_demo -Dsonar.host.url={stub.url}",
+               "-Dsonar.organization=acme", "-Dsonar.pullrequest.key=7",
+               "-Dsonar.pullrequest.branch=feature/cycle-01-x", "-Dsonar.pullrequest.base=main",
+               "VERDICT: PASS", "pull request: 7", problems=problems, label="CI remote")
+        out = (r.stdout or "") + (r.stderr or "")
+        for bad in ("-cycle-", "scm.disabled", "alap-scan", "9123"):
+            if bad in out:
+                problems.append(f"CI remote: a kimenetben ott a(z) {bad!r}")
+        if (root / "runner-called").exists():
+            problems.append("CI remote: konténer-futtató hívás történt")
+        res = root / "specs/cycle-01-x/test-report/pr-validate/round-01/plugins/sonar/result.json"
+        if not res.is_file() or json.loads(res.read_text(encoding="utf-8")).get("verdict") != "PASS":
+            problems.append("CI remote: a result.json nem PASS")
+    finally:
+        stub.close()
+    for drop, label in (("SONAR_HOST_URL", "cím nélkül"), ("SONAR_PROJECT_KEY", "kulcs nélkül (a fájlban van)"),
+                        ("SONAR_TOKEN", "token nélkül"), ("AS_PR_ID", "PR-azonosító nélkül")):
+        env = {k: v for k, v in CI_ENV.items() if k != drop}
+        env.update(path)
+        r = _static(ctx, root, env)
+        expect(r, 2, drop, problems=problems, label=label)
+        if "127.0.0.1" in (r.stdout or "") + (r.stderr or ""):
+            problems.append(f"{label}: a `127.0.0.1` a kimenetben")
+    root2, path2 = _sonar_project(ctx, "stc-ci-fixed", cmd="echo SCAN -Dsonar.host.url=http://127.0.0.1:9123 "
+                                                           "-Dsonar.projectKey=filekey")
+    r = _static(ctx, root2, dict(CI_ENV, **path2))
+    expect(r, 2, "{sonar_url}", "/as-project-setup frissítés", problems=problems, label="beírt cím a CI-ben")
+    return done(ctx, problems)
+
+
+def _stc_targets(ctx):
+    """A `{sonar_url}` / `{sonar_key}` kitöltése az effektív mód szerint: helyben (`local`) a
+    konténer címe és a `-cycle-NN` kulcs; a ciklus `remote`-ja a `.alespec-env/` címe és a
+    `-cycle-NN` kulcs; CI-ben (`Sonar mode in CI: none`) a sor nem fut („nem fut — … none”); a régi
+    `sonar-gate` cella figyelmeztetéssel `plugin: sonar`."""
+    problems = []
+    root, path = _sonar_project(ctx, "stc-targets")
+    probe = ("import sys; sys.path.insert(0, sys.argv[1]); import sonar_common as sc; "
+             "from secrets_env import load_secrets; load_secrets(quiet=True); "
+             "t = sc.run_target('conventions.md', sys.argv[2], sys.argv[3] == 'ci', 'cycle-01'); "
+             "print(sc.scan_command(sys.argv[4], t)); print(t['missing'])")
+    for mode, scope, want in (("local", "cycle", "-Dsonar.projectKey=filekey-cycle-01 -Dsonar.host.url=http://127.0.0.1:9123"),
+                              ("local", "ci", "-Dsonar.projectKey=filekey-cycle-01 -Dsonar.host.url=http://127.0.0.1:9123")):
+        r = ctx.run([sys.executable, "-c", probe, str(SCRIPTS / SONAR_HOOKS), mode, scope, SCAN], cwd=root,
+                    env={k: v for k, v in os.environ.items() if not k.startswith(("SONAR_", "AS_"))},
+                    stdin_devnull=True, timeout=60)
+        if want not in (r.stdout or ""):
+            problems.append(f"{mode}/{scope}: {(r.stdout or '') + (r.stderr or '')!r}")
+    stub = _SonarStub()
+    port = stub.url.rsplit(":", 1)[1]
+    try:
+        (root / ".alespec-env" / "sonar.env").write_text(
+            f"SONAR_MODE=remote\nSONAR_HOST=127.0.0.1\nSONAR_PORT={port}\nSONAR_SCHEME=http\n"
+            "SONAR_PROJECT_KEY=acme\n", encoding="utf-8")
+        (root / "conventions.md").write_text(sonar_conv("remote", "none", sdd="centralized",
+                                                        static=SONAR_ROW.format(cmd=SCAN)), encoding="utf-8")
+        env = dict(path, SONAR_TOKEN="t0-token")
+        r = _static(ctx, root, env)
+        expect(r, 0, f"-Dsonar.projectKey=acme-cycle-01 -Dsonar.host.url=http://127.0.0.1:{port}", "VERDICT: PASS",
+               problems=problems, label="ciklus remote, helyben")
+        r = _static(ctx, root, dict(env, AS_CI_RUN="1"))
+        expect(r, 0, "sonar: nem fut — Sonar mode in CI: none", problems=problems, label="CI none")
+        (root / "conventions.md").write_text(sonar_conv("remote", "none", sdd="centralized",
+                                                        static=SONAR_ROW_OLD.format(cmd=SCAN)), encoding="utf-8")
+        r = _static(ctx, root, env)
+        expect(r, 0, "a régi `sonar-gate` alak", "/as-project-setup frissítés", "VERDICT: PASS",
+               problems=problems, label="a régi sonar-gate cella")
+    finally:
+        stub.close()
+    return done(ctx, problems)
+
+
+def _sonar_verdict(ctx, root, out, env):
+    """A Sonar-plugin `verdict` hookja közvetlenül, a betöltő környezetével (a scanner lefutott)."""
+    full = {"AS_OUT_DIR": out, "AS_RUN": "ci" if env.get("AS_CI_RUN") == "1" else "local",
+            "AS_CYCLE": "cycle-01", "AS_EXIT": "0", "AS_CONVENTIONS": "conventions.md", "AS_ROW": "sonar",
+            "AS_PLUGIN_NAME": "sonar", "AS_ROUND_DIR": out.rsplit("/plugins/", 1)[0], "AS_SONAR_WAIT": "1"}
+    full.update(env)
+    (root / out).mkdir(parents=True, exist_ok=True)
+    return script(ctx, SONAR_HOOKS + "verdict.py", cwd=root, env=full)
+
+
+def _sg_ci(ctx):
+    """A Sonar-plugin `verdict` hookja CI-ben (a régi `sonar-gate.py` esetei, a megfeleltetés
+    szerint): `Sonar mode in CI: none` → `10` (a régi `0` + `VERDICT: SKIPPED`); `remote` → a
+    környezet címe, ÁLLANDÓ kulcs, a PR Quality Gate-je (`pullRequest=<AS_PR_ID>`), `PASS` a
+    `result.json`-ban (a régi `0`); a hiányzó változó és `AS_PR_ID` `2`."""
+    problems = []
+    out = "specs/cycle-01-x/test-report/pr-validate/round-01/plugins/sonar"
     root, path = _sonar_project(ctx, "sg-ci-none", ci="none")
-    r = script(ctx, "sonar-gate.py", "--out", out, cwd=root, env={"AS_CI_RUN": "1"})
-    expect(r, 0, "VERDICT: SKIPPED — Sonar mode in CI: none", problems=problems, label="CI none")
+    r = _sonar_verdict(ctx, root, out, {"AS_CI_RUN": "1"})
+    expect(r, 10, "Sonar: kihagyva (Sonar mode in CI: none)", problems=problems, label="CI none")
     root, path = _sonar_project(ctx, "sg-ci-remote")
     stub = _SonarStub()
     try:
-        r = script(ctx, "sonar-gate.py", "--out", out, cwd=root, env=dict(CI_ENV, SONAR_HOST_URL=stub.url))
+        r = _sonar_verdict(ctx, root, out, dict(CI_ENV, SONAR_HOST_URL=stub.url))
         expect(r, 0, "VERDICT: PASS", "pull request: 7", problems=problems, label="CI remote")
         gates = [q for q in stub.requests if q.startswith("/api/qualitygates/project_status")]
         if not gates or "projectKey=acme_demo" not in gates[0] or "pullRequest=7" not in gates[0]:
@@ -2810,12 +2848,90 @@ def _sg_ci(ctx):
         issues = [q for q in stub.requests if q.startswith("/api/issues/search")]
         if not issues or "pullRequest=7" not in issues[0] or "organization=acme" not in issues[0]:
             problems.append(f"CI remote: a találatok kérése {issues!r}")
+        res = json.loads((root / out / "result.json").read_text(encoding="utf-8"))
+        if res.get("verdict") != "PASS" or not (root / out / "sonar-report.md").is_file():
+            problems.append(f"CI remote: a result.json / riport {res!r}")
     finally:
         stub.close()
     for drop in ("SONAR_HOST_URL", "AS_PR_ID"):
-        r = script(ctx, "sonar-gate.py", "--out", out, cwd=root,
-                   env={k: v for k, v in CI_ENV.items() if k != drop})
+        r = _sonar_verdict(ctx, root, out, {k: v for k, v in CI_ENV.items() if k != drop})
         expect(r, 2, drop, problems=problems, label=f"{drop} nélkül")
+    return done(ctx, problems)
+
+
+def _sv_verdicts(ctx):
+    """A Sonar-plugin ítéletei a `result.json`-ban (a régi `sonar-gate.py` kódjainak
+    megfeleltetése): blokkoló találat (régi `1`) → `FAIL`, tételenként `Sonar: <szabály>
+    <fájl>:<sor> (<SEVERITY>)` (a MINOR kimarad, a bukott feltétel nem blokkoló küszöb-tétel);
+    küszöb blokkoló találat nélkül (régi `3`, QG1) → `FAIL` `threshold: true` `Sonar QG: …`
+    tétellel; API-hiba (régi `2`) → `4`; a scanner nem nulla kódja → `4`. A teljes út
+    (`static-checks.py`) a számláló sorait a tételekből írja."""
+    problems = []
+    out = "specs/cycle-01-x/test-report/pr-validate/round-01/plugins/sonar"
+    root, path = _sonar_project(ctx, "sv", ci="remote")
+    cond = {"status": "ERROR", "metricKey": "new_coverage", "actualValue": "71.2", "comparator": "LT",
+            "errorThreshold": "80"}
+    major = {"severity": "MAJOR", "component": "acme:src/a.py", "line": 3, "message": "rossz", "rule": "py:S1"}
+    minor = {"severity": "MINOR", "component": "acme:src/b.py", "line": 9, "message": "apró", "rule": "py:S2"}
+    stub = _SonarStub(gate="ERROR", conditions=[cond], issues=[major, minor])
+    try:
+        r = _sonar_verdict(ctx, root, out, dict(CI_ENV, SONAR_HOST_URL=stub.url))
+        expect(r, 0, "VERDICT: FAIL-FINDING", problems=problems, label="finding")
+        res = json.loads((root / out / "result.json").read_text(encoding="utf-8"))
+        ids = [(i["id"], i.get("blocking"), bool(i.get("threshold"))) for i in res.get("items", [])]
+        want = [("Sonar: py:S1 src/a.py:3 (MAJOR)", True, False),
+                ("Sonar QG: new_coverage: 71.2 (küszöb: < 80)", False, True)]
+        if res.get("verdict") != "FAIL" or ids != want:
+            problems.append(f"finding: {res.get('verdict')} {ids!r}")
+        r = _static(ctx, root, dict(CI_ENV, SONAR_HOST_URL=stub.url, **path))
+        expect(r, 1, 'failure-counter --failed-item: "Sonar: py:S1 src/a.py:3 (MAJOR)"', problems=problems,
+               label="finding a static-checks.py útján")
+        if "Sonar QG:" in (r.stdout or "").split("failure-counter", 1)[-1]:
+            problems.append("finding: a nem blokkoló küszöb-tétel a számlálóba került")
+    finally:
+        stub.close()
+    stub = _SonarStub(gate="ERROR", conditions=[cond], issues=[minor])
+    try:
+        r = _sonar_verdict(ctx, root, out, dict(CI_ENV, SONAR_HOST_URL=stub.url))
+        expect(r, 0, "VERDICT: FAIL-THRESHOLD (QG1)", problems=problems, label="QG1")
+        res = json.loads((root / out / "result.json").read_text(encoding="utf-8"))
+        items = res.get("items", [])
+        if res.get("verdict") != "FAIL" or [(i["id"], i.get("blocking"), i.get("threshold")) for i in items] != \
+                [("Sonar QG: new_coverage: 71.2 (küszöb: < 80)", True, True)]:
+            problems.append(f"QG1: {res!r}")
+    finally:
+        stub.close()
+    stub = _SonarStub(gate_status=500)
+    try:
+        r = _sonar_verdict(ctx, root, out, dict(CI_ENV, SONAR_HOST_URL=stub.url))
+        expect(r, 4, "500", problems=problems, label="API-hiba")
+    finally:
+        stub.close()
+    r = _sonar_verdict(ctx, root, out, dict(CI_ENV, AS_EXIT="3"))
+    expect(r, 4, "kilépő kód 3", problems=problems, label="a scanner bukása")
+    return done(ctx, problems)
+
+
+def _sv_q4_undecided(ctx):
+    """`Q4` — a `Sonar mode in CI: undecided` a Sonar-pluginé (szándékolt viselkedés-változás): a
+    `static-checks.py --check --ci` `exit 2` a `/as-project-setup sonar` paranccsal, helyben a
+    `--check` csak figyelmeztet (`exit 0`); a fázis belépője (`main-ahead-check.py`) a hét helyi
+    skillt ezen a mezőn nem állítja meg."""
+    problems = []
+    root, path = _sonar_project(ctx, "q4", cycle="none — a felhasználó utasítása, 2026-11-23", ci="undecided")
+    (root / ".alespec-env" / "sonar.env").write_text(SONAR_ENV.replace("SONAR_MODE=local", "SONAR_MODE=none"),
+                                                     encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "init")
+    r = script(ctx, "static-checks.py", "--check", "--ci", cwd=root, env=path)
+    expect(r, 2, "undecided", "/as-project-setup sonar", problems=problems, label="--check --ci")
+    r = script(ctx, "static-checks.py", "--check", cwd=root, env=path)
+    expect(r, 0, "undecided", "/as-project-setup sonar", "nem fut", problems=problems, label="--check helyben")
+    for skill in ("as-write-code-plan", "as-quick-flow", "as-small-change", "as-doc-sync", "as-merge-deploy-test",
+                  "as-create-pr", "as-merge"):
+        r = script(ctx, "main-ahead-check.py", "--skill", skill, cwd=root, env=path)
+        if "Sonar mode in CI" in (r.stdout or "") + (r.stderr or ""):
+            problems.append(f"{skill}: a belépő a `Sonar mode in CI` mezőn megállt — {(r.stdout or '')[-200:]}")
     return done(ctx, problems)
 
 
@@ -2829,10 +2945,10 @@ def _sq_reachable_404(ctx):
         encoding="utf-8")
     stub = _SonarStub(gate_status=404)
     try:
-        r = script(ctx, "sonar_common.py", "reachable", "conventions.md", cwd=root,
+        r = script(ctx, SONAR_CLI, "reachable", "conventions.md", cwd=root,
                    env=dict(CI_ENV, SONAR_HOST_URL=stub.url))
         expect(r, 2, "`acme_demo`", "404", problems=problems, label="CI remote, 404")
-        r = script(ctx, "sonar_common.py", "reachable", "conventions.md", cwd=root,
+        r = script(ctx, SONAR_CLI, "reachable", "conventions.md", cwd=root,
                    env={"SONAR_HOST_URL": stub.url, "SONAR_TOKEN": "t0-token"})
         expect(r, 0, problems=problems, label="ciklus remote, 404")
     finally:
@@ -2982,6 +3098,11 @@ def _pl_loader_errors(ctx):
            ".alespec-plugins/tool/fake-analyzer", problems=problems, label="névütközés")
     r = script(ctx, "plugin_loader.py", "list", cwd=root)
     expect(r, 0, "fake-analyzer", "két helyen áll", problems=problems, label="list (ütközéssel)")
+    root = _plugin_project(ctx, name="builtin-conflict", rows=(("sonar", "echo x", "`plugin: sonar`", "validate"),))
+    fake_plugin(root, name="sonar")
+    r = _stc(ctx, root)
+    expect(r, 2, "két helyen áll", "plugins/command/sonar", ".alespec-plugins/command/sonar", problems=problems,
+           label="ütközés a beépített pluginnal")
     root = _plugin_project(ctx, name="show")
     r = script(ctx, "plugin_loader.py", "show", "fake-analyzer", "--json", cwd=root)
     expect(r, 0, '"analyzer": true', '"source": "project"', problems=problems, label="show")
@@ -4178,7 +4299,8 @@ ws = load("write-scope-check")
 check("saját ciklus", [ws.own_cycle("cycle-12.1_bugfix_x", (12, 1)), ws.own_cycle("cycle-12-a", (12, 1))], [True, False])
 """,
     "sonar_common": """
-sc = load("sonar_common")
+sys.path.insert(0, os.path.join(sys.argv[1], "..", "plugins", "command", "sonar", "hooks"))
+import sonar_common as sc
 check("a Sonar-kulcs ciklusa", [sc.cycle_token("specs/cycle-12.1_bugfix_x"), sc.cycle_token("specs/cycle-12-a")],
       ["cycle-12.1", "cycle-12"])
 """,
@@ -7150,12 +7272,14 @@ def _branches(root):
 def _cids_priority_tag(ctx):
     """A `_priority` címke: bontás, mappanév, nem `PATCH` (a `version-bump.py` lépése `MINOR`), a
     Sonar-kulcs `…-cycle-13-priority`."""
-    probe = ("import sys; sys.path.insert(0, sys.argv[1]); import cycle_ids as c, sonar_common as s\n"
+    probe = ("import sys; sys.path.insert(0, sys.argv[1]); sys.path.insert(0, sys.argv[2]); "
+             "import cycle_ids as c, sonar_common as s\n"
              "x = c.split('cycle-13_priority_quick-flow_x')\n"
              "print(x['id'], x['priority'], x['quick_flow'], x['bugfix'], x['slug'])\n"
              "print(c.folder((13,), 'x', priority=True), c.is_bugfix_tagged('cycle-13_priority_x'))\n"
              "print(s.project_key_for('acme', s.cycle_token('specs/cycle-13_priority_x')))\n")
-    r = ctx.run([sys.executable, "-c", probe, str(SCRIPTS)], stdin_devnull=True, timeout=60)
+    r = ctx.run([sys.executable, "-c", probe, str(SCRIPTS), str(SCRIPTS / SONAR_HOOKS)], stdin_devnull=True,
+                timeout=60)
     want = "(13,) True True False x\ncycle-13_priority_x False\nacme-cycle-13-priority\n"
     problems = [] if r.stdout == want else [f"cycle_ids/sonar: {r.stdout!r} {r.stderr[-200:]!r}"]
     root = project(ctx, conventions(), files={"VERSION": "1.4.0\n", "specs/cycle-13_priority_x/plan.md": "# P\n"})
@@ -7226,7 +7350,8 @@ def _crn_insert_twice(ctx):
     eredeti `15`; a régi `-cycle-13-priority` Sonar-kulcs törlési kísérlete a kimenetben; az első beszúrás
     után a fő ágról nyitott tervezési ág a teljes naplót viseli, eltolt roadmappal; az új ág roadmapja és
     naplója a futó ág változata; a beolvasztások során a naplón és a roadmapon nincs ütközés."""
-    root = project(ctx, sonar_conv("local", "none"), files={"specs/roadmap.md": RN_ROADMAP.split("## Cycle 14")[0].rstrip() + "\n",
+    root = project(ctx, sonar_conv("local", "none", static=SONAR_ROW.format(cmd=SCAN)),
+                   files={"specs/roadmap.md": RN_ROADMAP.split("## Cycle 14")[0].rstrip() + "\n",
                                                              ".alespec-env/sonar.env": SONAR_ENV})
     _rn_cycle(root, "feature/cycle-13-fut", "cycle-13-fut", ["cycle-13: 05-analyze"], code=True)
     problems = []
@@ -8024,7 +8149,9 @@ CASES = [
     ("sonar-common/reachable-strict-404", _sq_reachable_404),
     ("static-checks/ci-remote", _stc_ci_remote),
     ("static-checks/sonar-targets", _stc_targets),
-    ("sonar-gate/ci-modes", _sg_ci),
+    ("sonar-plugin/verdict-ci-modes", _sg_ci),
+    ("sonar-plugin/verdicts", _sv_verdicts),
+    ("sonar-plugin/q4-undecided", _sv_q4_undecided),
     ("plugin-loader/errors", _pl_loader_errors),
     ("static-checks/plugin-contract", _pl_contract),
     ("static-checks/plugin-builtin-verdicts", _pl_builtin_verdicts),

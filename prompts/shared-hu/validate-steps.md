@@ -73,45 +73,26 @@ Ha a `run-tests.py` `exit 2`-t adott (nincs gépi tábla), hívd az `as-test-run
 >
 > **Az ellenőrzések eredményét EGYÜTT értékeled** — lásd a 2/c pontot. Ne indíts javítást a statikus ellenőrzések vagy a Sonar findingjeire, amíg a review is le nem futott ugyanabban a körben.
 
-#### 2/a. Statikus ellenőrzések és a Sonar Quality Gate — `static-checks.py` + `sonar-gate.py` (ne riportot olvass)
+#### 2/a. Statikus ellenőrzések és a kódelemző — `static-checks.py` (ne riportot olvass)
 
-**Egy lista, helyben és a PR körében is.** A statikus és biztonsági ellenőrzéseket (a Sonar-elemzés indítása, lint, típus-ellenőrzés, függőség- és titok-szkenner) a `conventions.md` `## <sec:cv_static_checks>` táblája sorolja fel, soronként a parancs szó szerint — a pipeline csak a környezetet adja, a parancsot nem. A futtatás és az ítélet gépi:
+**Egy lista, helyben és a PR körében is.** A statikus és biztonsági ellenőrzéseket (a kódelemző, lint, típus-ellenőrzés, függőség- és titok-szkenner) a `conventions.md` `## <sec:cv_static_checks>` táblája sorolja fel, soronként a parancs szó szerint — a pipeline csak a környezetet adja, a parancsot nem. A kódelemzőt egy `plugin: <név>` cellájú sor köti be (a keret beépített pluginja, pl. a Sonar, vagy a projekt saját pluginja): a plugin a saját beállításából dönti el, fut-e ebben a futásban, és az ítéletét ugyanez a hívás adja. A futtatás és az ítélet gépi:
 
 ```bash
 python3 <platform-scripts-mappa>/static-checks.py \
   --round-dir specs/cycle-NN-<cycle-name>/test-report/<val-mappa>/round-NN
 ```
 
-- **`exit 0`** → minden ellenőrzés zöld, és az elemzések (a `Bukás` oszlopban `sonar-gate`) elindultak;
-- **`exit 1`** → legalább egy ellenőrzés bukott: a kiírt `static: <név>` itemek a kör bukott elemei (`Must fix`), a napló a kör mappájában (`static-<név>.log`) — ezt a javító ágens kapja, te nem olvasod el;
-- **`exit 4`** → egy elemzés **el sem indult** (a parancsa nem nulla kóddal tért vissza, egy SARIF-ot adó eszköz nem adott SARIF-ot, vagy a `local` módú Sonar szerver nem indítható — a script a keret saját, címkés konténerét kérdés nélkül elindítja vagy létrehozza, ha nem fut, és a ciklus első elemzése előtt alap-scant futtat; egy hitelesítést követelő vagy címke nélküli konténer is ez az eset —, vagy a helyi gépre mutató `remote` Sonar nem fut: annak elindításáról a felhasználót kérdezed, nem indítod magadtól): ez környezeti hiba, nem a kód bukása — **a hurok megáll** (VD5, a 2. nem javítható eset);
+- **`exit 0`** → minden ellenőrzés zöld; egy `<név>: nem fut — <ok>` sor kimondott kihagyás (pl. a plugin módja ebben a futásban `none`): nem bukás és nem tétel, a riportba úgy kerül, ahogy a script kiírta;
+- **`exit 1`** → legalább egy ellenőrzés bukott: a kiírt `failure-counter --failed-item` sorok a kör bukott elemei (`Must fix`) — a sor `result.json`-jának (`<kör-mappa>/plugins/<sor>/result.json`) blokkoló tételei, azonosítóval, javítóval és bizonyítékkal; a napló a kör mappájában (`static-<név>.log`) — ezt a javító ágens kapja, te nem olvasod el;
+- **`exit 4`** → egy elemzés **el sem indult** (a parancsa nem nulla kóddal tért vissza, egy SARIF-ot adó eszköz nem adott SARIF-ot, vagy a kódelemző szervere nem indítható, nem érhető el — a Sonar `local` módjában a keret saját, címkés konténerét a plugin kérdés nélkül indítja; a helyi gépre mutató, nem a keret kezelte szerver elindításáról a felhasználót kérdezed, nem indítod magadtól): ez környezeti hiba, nem a kód bukása — **a hurok megáll** (VD5, a 2. nem javítható eset);
 - **SARIF-küszöbös sor** (`sarif: <fájl> ≥ <súlyosság>`): a küszöb feletti találat **tételenként** bukott elem (`static: <név>: <szabály> <fájl:sor> (<súlyosság>)`), a küszöb alatti csak a riportba kerül; a javító ágens a tételeket kapja, nem a nyers naplót;
-- **`exit 2`** → a `conventions.md`-ben **nincs ilyen szekció**: ez projekt-konfigurációs hiány — a statikus lépés nem találgat parancsot. **STOP + humán**: kérd a szekció pótlását a `00-project-setup` sablonja szerint (ha a projektnek nincs ilyen ellenőrzése, egy kimondottan üres listával). Magad ne írd át a `conventions.md`-t.
+- **`exit 2`** → konfigurációs hiba: a `conventions.md`-ben **nincs ilyen szekció**, egy plugin nem tölthető be, vagy a beállítása hiányos (a kiírt sor megnevezi a hiányt és a parancsot) — a statikus lépés nem találgat. **STOP + humán**: a pótlás a `/as-project-setup` dolga (ha a projektnek nincs ilyen ellenőrzése, egy kimondottan üres listával). Magad ne írd át a `conventions.md`-t.
 
-**A keret helyi Sonar-konténere (`local` mód) a validálás végén leáll** — a PASS és a megállás ágán is, a lezáró commit előtt: `python3 <platform-scripts-mappa>/sonar_common.py stop-local conventions.md` (csak akkor állítja le, ha ez a futás indította; a tár megmarad, a következő validálás `start`-tal indítja, alap-scan nélkül).
+**Küszöb-tétel** (a `result.json` tétele `threshold: true` — pl. a Sonar Quality Gate-je küszöbre bukott, blokkoló találat nélkül): a kaput nem kód-találat, hanem egy **küszöb** buktatta (lefedettség, duplikáció, az új kód minőségi kapuja). A plugin javítási útmutatója mondja meg az utat: a **kód-oldalon javítható** küszöb (tipikusan hiányzó teszt-lefedettség az új kódon) konkrét munkatétel a tétel azonosítójával; a **ciklus hatókörén kívüli** küszöb (örökölt duplikáció, projekt-szintű küszöb) nem kód-bug: **a hurok megáll** (VD5, a 7. nem javítható eset). **Üres munkalistával javító nem indul** — a hurok üresben forogna.
 
-Ha a lista tartalmaz Sonar-elemzést, utána a kaput a `sonar-gate.py` értékeli az API-ból — a `sonar-report.md`/`.html` bizonyítéknak marad, de **nem olvasod el**:
+**A pluginok a validálás végén zárnak** — a PASS és a megállás ágán is, a lezáró commit előtt: `python3 <platform-scripts-mappa>/static-checks.py --teardown` (a Sonar-plugin a keret helyi konténerét állítja le, ha ez a futás indította; a tár megmarad).
 
-```bash
-python3 <platform-scripts-mappa>/sonar-gate.py \
-  --out specs/cycle-NN-<cycle-name>/test-report/<val-mappa>/round-NN/sonar-report.md
-```
-
-A kilépő kód dönt, nem a saját ítéleted:
-- **`0`** → Quality Gate OK (a `MINOR`/`INFO` találatok nem blokkolnak);
-- **`1`** → QG FAIL **finding miatt** — a kiírt `BLOCKER`/`CRITICAL`/`MAJOR` lista a javító-taskok forrása (a szűrés már megtörtént, nem neked kell);
-- **`3`** → QG FAIL **küszöb miatt, blokkoló finding nélkül** — ez a **QG1 ág** (lásd lent): tilos üres hibalistával fixert indítani;
-- **`0` és `VERDICT: SKIPPED`** → a futásban döntő mező (a fejlesztő gépén a `Sonar mode in cycle`, a központi CI-ben a `Sonar mode in CI`) `none`-t mond, a réteg nem fut: ez **nem** zöld Quality Gate (a riport is ezt mondja), tételt nem vesz fel;
-- **`2`** → használati hiba (nincs URL/projectKey/token, vagy a döntő Sonar-mező hiányzik/ismeretlen) → a kapu az `as-test-runner` subagenten keresztül fut, a régi módon; ha így sem kérdezhető le, az környezeti hiba — **a hurok megáll** (VD5, a 2. nem javítható eset).
-
-> **A Sonarról az `as-test-runner` hívásában is rendelkezz** — a subagent nem találgat: ha nem mondod meg, **futtatja**. Mivel az elemzést a statikus lépés indítja, az `as-test-runner` hívásában írd ki explicit, hogy *„Sonar: kihagyva ebben a körben"* — kivéve, ha a `sonar-gate.py` `exit 2`-je miatt épp rá bízod a kaput (akkor *„Sonar: fusson"*). A jelentésben ilyenkor `kihagyva (a hívó kérésére)` áll, ami **nem** PASS és **nem** N/A: a kör értékelésénél ne minősítsd zöldnek, és ne is vegyél fel rá javítandó tételt.
-
-A subagent jelentése alapján:
-- **Quality Gate PASS / N/A:** a kör-mappába került `sonar-report.html` és `.md` riportok tájékoztató jellegű `MINOR`/`INFO` találatai nem akadályozzák a validálást.
-- **Quality Gate FAIL vagy bármelyik gyors teszt FAIL:** **ne indítsd el a 3. lépést (nehéz tesztek)** — a kör eredménye FAIL, lépj a naplózásra, majd a hurok FAIL ágára. A javítás munkalistájának összeállításakor csak a `BLOCKER`, `CRITICAL` és `MAJOR` szintű Sonar-találatokat tekintsd kötelezően javítandó akadálynak (a subagent az összeset jelenti, a szűrés itt, nálad történik).
-- **Quality Gate FAIL, de nincs `BLOCKER`/`CRITICAL`/`MAJOR` találat (QG1 — a `sonar-gate.py` `exit 3`-a):** a kaput nem finding, hanem **küszöb** buktatta (lefedettség, duplikáció, új kód minőségi kapuja) — a szkript kiírja, melyik feltétel és milyen értékkel. Ilyenkor **tilos** üres hibalistával fixert indítani — a hurok üresben forogna. Teendő:
-  - Ha a `sonar-report.md`-ből egyértelmű a bukott feltétel és az **kód-oldalon javítható** (tipikusan: hiányzó teszt-lefedettség az új kódon) → vedd fel konkrét tételként a munkalistára (pl. *„Fedd le tesztekkel a `<fájl>` új ágait — a QG coverage küszöbe X% alatt van"*), és a `--failed-item` neve a bukott feltétel legyen (pl. `Sonar QG: coverage on new code`).
-  - Ha a bukott feltétel **nem a ciklus hatókörében** javítható (pl. örökölt duplikáció, projekt-szintű küszöb) → ez nem kód-bug: **a hurok megáll** (VD5, a 7. nem javítható eset), a hibaleírás megnevezi a bukott feltételt, és két javaslatot ad (a küszöb felülvizsgálata a `conventions.md`-ben, vagy külön ciklus). Ne indíts javítást.
+- **Bármelyik statikus ellenőrzés vagy gyors teszt FAIL:** **ne indítsd el a 3. lépést (nehéz tesztek)** — a kör eredménye FAIL, lépj a naplózásra, majd a hurok FAIL ágára.
 
 #### 2/b. Kódreview — `as-reviewer` subagent (RV1)
 

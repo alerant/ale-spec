@@ -3,11 +3,10 @@
 
 A `09b` a merge-kapu zöld eredménye UTÁN, a beolvasztás ELŐTT hívja, hogy a lezárás
 a PR része legyen (és a `main`-en is ott legyen). Idempotens: a már lezárt
-címsort nem írja át. Ha a futás effektív Sonar-módja `local` (a keret konténere —
-`sonar_common.effective_mode`: a központi CI-ben a `Sonar mode in CI`, máshol a
-`Sonar mode in cycle`), a lezárás a ciklus Sonar-kulcsát is törli a keret szerveréről
-(`sonar_common.delete_cycle_key`; ha a konténer nem fut, egy sor — a lezárást nem
-akasztja meg).
+címsort nem írja át. A lezárás után a bekötött pluginok ciklus-adatai is törlődnek
+(`static-checks.py --forget-cycle <ciklus>` — a pluginok `forget-cycle` hookja; a Sonar-plugin
+effektív `local` módban a ciklus kulcsát törli a keret szerveréről). Hibatűrő: a hibája
+egy sor, a lezárást nem akasztja meg.
 
   exit 0 — a címsor lezárva (most, vagy már korábban)
   exit 1 — a roadmapban nincs a ciklushoz tartozó címsor (a hívó jelzi, nem találgat)
@@ -19,21 +18,25 @@ Használat (a projekt gyökeréből):
 """
 
 import re
+import subprocess
 import sys
 from pathlib import Path
 from lang_keys import ui, doc  # noqa: E402
 
 
-def _delete_sonar_key(name):
-    """Effektív `local` módban a lezárt ciklus Sonar-kulcsa törlődik (best-effort). A kulcs a
-    mappanévből (`sonar_common.cycle_token`): az előrevett ciklusé `cycle-NN-priority`."""
+def forget_cycle(name, cwd=None):
+    """A bekötött pluginok ciklus-adatainak törlése (`static-checks.py --forget-cycle`; a
+    ciklus a mappanévből — az előrevett ciklusé `cycle-NN-priority`). Best-effort: a kimenet
+    sorai a hívónak, a hiba egy sor."""
+    script = Path(__file__).resolve().parent / "static-checks.py"
+    if not script.is_file() or not Path(cwd or ".", "conventions.md").is_file():
+        return []
     try:
-        sys.path.insert(0, str(Path(__file__).resolve().parent))
-        from sonar_common import cycle_token, delete_cycle_key
-        if Path("conventions.md").is_file():
-            delete_cycle_key("conventions.md", cycle_token(name))
-    except (ImportError, SystemExit, Exception) as exc:   # a lezárást nem akasztja meg
-        print(ui("rcl_sonar_key_kept", exc=exc))
+        r = subprocess.run([sys.executable, str(script), "--forget-cycle", name], cwd=cwd,
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300)
+        return [ln for ln in ((r.stdout or "") + (r.stderr or "")).splitlines() if ln.strip()]
+    except (OSError, subprocess.SubprocessError) as exc:   # a lezárást nem akasztja meg
+        return [ui("rcl_forget_failed", exc=exc)]
 
 
 def main(argv):
@@ -59,7 +62,8 @@ def main(argv):
         lines[i] = line.rstrip("\r\n") + " ✅" + nl
         roadmap.write_text("".join(lines), encoding="utf-8")
         print(ui("rcl_closed", v1=lines[i].strip()))
-        _delete_sonar_key(Path(argv[1]).name)
+        for line in forget_cycle(Path(argv[1]).name):
+            print(line)
         return 0
     print(ui("rcl_no_heading", num=num), file=sys.stderr)
     return 1

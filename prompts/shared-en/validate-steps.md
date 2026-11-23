@@ -73,45 +73,26 @@ If `run-tests.py` returned `exit 2` (there is no machine table), call the `as-te
 >
 > **You evaluate the result of the checks TOGETHER** — see point 2/c. Do not start a fix on the findings of the static checks or of Sonar until the review has also run in the same round.
 
-#### 2/a. The static checks and the Sonar Quality Gate — `static-checks.py` + `sonar-gate.py` (do not read a report)
+#### 2/a. The static checks and the code analyzer — `static-checks.py` (do not read a report)
 
-**One list, locally and in the PR round as well.** The static and security checks (starting the Sonar analysis, lint, type check, dependency and secret scanner) are listed by the `## <sec:cv_static_checks>` table of `conventions.md`, per row with the command verbatim — the pipeline only provides the environment, not the command. The run and the verdict are machine-made:
+**One list, locally and in the PR round as well.** The static and security checks (the code analyzer, lint, type check, dependency and secret scanner) are listed by the `## <sec:cv_static_checks>` table of `conventions.md`, per row with the command verbatim — the pipeline only provides the environment, not the command. The code analyzer is bound by a row with a `plugin: <name>` cell (a built-in plugin of the framework, e.g. Sonar, or the project's own plugin): the plugin decides from its own setting whether it runs in this run, and its verdict comes from the same call. The run and the verdict are machine-made:
 
 ```bash
 python3 <platform-scripts-mappa>/static-checks.py \
   --round-dir specs/cycle-NN-<cycle-name>/test-report/<val-folder>/round-NN
 ```
 
-- **`exit 0`** → every check is green, and the analyses (`sonar-gate` in the `Failure` column) started;
-- **`exit 1`** → at least one check failed: the printed `static: <name>` items are failed items of the round (`Must fix`), the log is in the round folder (`static-<name>.log`) — the fixer agent gets this, you do not read it;
-- **`exit 4`** → an analysis **did not even start** (its command returned with a non-zero code, a tool giving SARIF gave no SARIF, or the Sonar server of the `local` mode cannot be started — the script starts or creates the framework's own labelled container without asking if it does not run, and runs a base scan before the first analysis of the cycle; a container that requires authentication or carries no label is this case too —, or a `remote` Sonar pointing to the local machine does not run: you ask the user about starting it, you do not start it yourself): this is an error of the environment, not a failure of the code — **the loop stops** (VD5, the 2nd non-fixable case);
+- **`exit 0`** → every check is green; a `<name>: does not run — <reason>` line is an explicit skip (e.g. the plugin's mode is `none` in this run): not a failure and not an item, it goes into the report the way the script printed it;
+- **`exit 1`** → at least one check failed: the printed `failure-counter --failed-item` lines are failed items of the round (`Must fix`) — the blocking items of the row's `result.json` (`<round-folder>/plugins/<row>/result.json`), with an identifier, a fixer and evidence; the log is in the round folder (`static-<name>.log`) — the fixer agent gets this, you do not read it;
+- **`exit 4`** → an analysis **did not even start** (its command returned with a non-zero code, a tool giving SARIF gave no SARIF, or the server of the code analyzer cannot be started or reached — in the `local` mode of Sonar the plugin starts the framework's own labelled container without asking; about starting a server that points to the local machine and is not managed by the framework you ask the user, you do not start it yourself): this is an error of the environment, not a failure of the code — **the loop stops** (VD5, the 2nd non-fixable case);
 - **a row with a SARIF threshold** (`sarif: <file> ≥ <severity>`): a finding above the threshold is a failed item **one by one** (`static: <name>: <rule> <file:line> (<severity>)`), one below goes into the report only; the fixer agent gets the items, not the raw log;
-- **`exit 2`** → there is **no such section** in `conventions.md`: this is a project configuration deficiency — the static step does not guess a command. **STOP + human**: ask for the section to be added according to the template of `00-project-setup` (if the project has no such check, with an explicitly empty list). Do not rewrite `conventions.md` yourself.
+- **`exit 2`** → a configuration error: there is **no such section** in `conventions.md`, a plugin cannot be loaded, or its setting is incomplete (the printed line names the gap and the command) — the static step does not guess. **STOP + human**: filling it in is the job of `/as-project-setup` (if the project has no such check, with an explicitly empty list). Do not rewrite `conventions.md` yourself.
 
-**The framework's local Sonar container (`local` mode) stops at the end of the validation** — on the PASS and on the stop branch too, before the closing commit: `python3 <platform-scripts-mappa>/sonar_common.py stop-local conventions.md` (it stops it only if this run started it; the storage stays, the next validation starts it with `start`, without a base scan).
+**A threshold item** (an item of `result.json` with `threshold: true` — e.g. the Sonar Quality Gate failed on a threshold, without a blocking finding): the gate was failed not by a code finding but by a **threshold** (coverage, duplication, the quality gate on new code). The plugin's fix guide tells the way: a threshold **that can be fixed on the code side** (typically missing test coverage on the new code) is a concrete work item with the item's identifier; a threshold **outside the scope of the cycle** (inherited duplication, a project-level threshold) is not a code bug: **the loop stops** (VD5, the 7th non-fixable case). **No fixer starts with an empty worklist** — the loop would spin idle.
 
-If the list contains a Sonar analysis, after it the gate is evaluated by `sonar-gate.py` from the API — `sonar-report.md`/`.html` stays as evidence, but you **do not read it**:
+**The plugins close at the end of the validation** — on the PASS and on the stop branch too, before the closing commit: `python3 <platform-scripts-mappa>/static-checks.py --teardown` (the Sonar plugin stops the framework's local container if this run started it; the storage stays).
 
-```bash
-python3 <platform-scripts-mappa>/sonar-gate.py \
-  --out specs/cycle-NN-<cycle-name>/test-report/<val-folder>/round-NN/sonar-report.md
-```
-
-The exit code decides, not your own judgement:
-- **`0`** → the Quality Gate is OK (the `MINOR`/`INFO` hits do not block);
-- **`1`** → QG FAIL **because of a finding** — the printed `BLOCKER`/`CRITICAL`/`MAJOR` list is the source of the fixing tasks (the filtering has already happened, you do not have to do it);
-- **`3`** → QG FAIL **because of a threshold, without a blocking finding** — this is the **QG1 branch** (see below): starting a fixer with an empty failure list is forbidden;
-- **`0` and `VERDICT: SKIPPED`** → the field deciding in the run (on the developer's machine `Sonar mode in cycle`, in the central CI `Sonar mode in CI`) says `none`, the layer does not run: this is **not** a green Quality Gate (the report says so too), and it adds no item;
-- **`2`** → a usage error (there is no URL/projectKey/token, or the deciding Sonar field is missing/unknown) → the gate runs through the `as-test-runner` subagent, the old way; if it cannot be queried that way either, that is an error of the environment — **the loop stops** (VD5, the 2nd non-fixable case).
-
-> **Give an instruction about Sonar in the call of the `as-test-runner` too** — the subagent does not guess: if you do not tell it, it **runs it**. Since the analysis is started by the static step, write out explicitly in the call of the `as-test-runner` that *"Sonar: skipped in this round"* — unless, because of an `exit 2` of `sonar-gate.py`, you are just handing the gate to it (then *"Sonar: should run"*). In the report `skipped (at the request of the caller)` then stands, which is **not** a PASS and **not** an N/A: when evaluating the round do not qualify it as green, and do not add an item to fix for it either.
-
-Based on the report of the subagent:
-- **Quality Gate PASS / N/A:** the informative `MINOR`/`INFO` hits of the `sonar-report.html` and `.md` reports that got into the round folder do not obstruct the validation.
-- **Quality Gate FAIL or any fast test FAIL:** **do not start step 3 (the heavy tests)** — the result of the round is a FAIL, move on to the logging, then to the FAIL branch of the loop. When putting together the fix worklist, consider only the `BLOCKER`, `CRITICAL` and `MAJOR` level Sonar hits as obstacles that must be fixed (the subagent reports all of them, the filtering happens here, at you).
-- **Quality Gate FAIL, but there is no `BLOCKER`/`CRITICAL`/`MAJOR` hit (QG1 — the `exit 3` of `sonar-gate.py`):** the gate was failed not by a finding but by a **threshold** (coverage, duplication, the quality gate on new code) — the script prints which condition and with what value. In that case starting a fixer with an empty failure list is **forbidden** — the loop would spin idle. What to do:
-  - If the failed condition is unambiguous from `sonar-report.md` and it **can be fixed on the code side** (typically: missing test coverage on the new code) → add it as a concrete item to the worklist (e.g. *"Cover the new branches of `<file>` with tests — the coverage threshold of the QG is below X%"*), and let the name of the `--failed-item` be the failed condition (e.g. `Sonar QG: coverage on new code`).
-  - If the failed condition **cannot be fixed within the scope of the cycle** (e.g. inherited duplication, a project-level threshold) → this is not a code bug: **the loop stops** (VD5, the 7th non-fixable case), the failure description names the failed condition, and gives two suggestions (reviewing the threshold in `conventions.md`, or a separate cycle). Do not start a fix.
+- **Any static check or fast test FAIL:** **do not start step 3 (the heavy tests)** — the result of the round is a FAIL, move on to the logging, then to the FAIL branch of the loop.
 
 #### 2/b. The code review — the `as-reviewer` subagent (RV1)
 

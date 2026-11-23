@@ -997,7 +997,7 @@ Without `--local` the script runs in CI mode and asks for the key of the `claude
 **13. A local run with a local Sonar (podman)** — `Sonar mode in cycle: local` in the Sonar section of `conventions.md`, the scanner command in the list of static checks. **(A) The framework's container (`local`).** `/as-project-setup` (or `sonar_common.py init-local --project-key <key>`) picks a free port, and writes the name of the container and the volume into `.alespec-env/sonar.env`; the entry point (and `static-checks.py`) creates and starts the container itself — no hand-written `podman run` is needed:
 
 ```bash
-python3 .claude/scripts/sonar_common.py init-local --project-key shop
+python3 .claude/scripts/plugins/command/sonar/hooks/sonar_common.py init-local --project-key shop
 bash .ci/ci-run-review-merge.sh --local --dry-run
 ```
 

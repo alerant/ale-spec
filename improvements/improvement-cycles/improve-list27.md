@@ -1,6 +1,6 @@
 # `list27` — A Sonar kiköltözik a magból: a keret első plugin-fajtája (`command`) és az általános kódelemző-pont
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-23) — P1 kész (a plugin-váz)
+> **Állapot:** `Végrehajtás alatt` (2026-11-23) — P1, P2 kész (a plugin-váz, a Sonar-plugin)
 > **Branch:** `improve-list27`
 >
 > **A cél** (a Felhasználó, 2026-11-20 – 2026-11-23, `improvements/brainstorm/16-plugin-egyszerusites.md`,
@@ -614,6 +614,50 @@ legfeljebb 1 USD, ~20 perc.
   `product-text-check.py` 368 fájl 0 találat, `docs-tree-check.py` zöld; a referencia-jegyzék `--accept`-tel
   elfogadva (144 kombináció változott: mindegyikben az új `plugin_loader.py`); a teljes T0 (`--type auto --level 0`)
   469 pass, 0 fail.
+- 2026-11-23 — **P2 kész** (a Sonar-plugin): `prompts/plugins/command/sonar/` — `plugin.json` (`phases:
+  ["validate"]`, `analyzer: true`, `items.fixer: as-implement-fixer`, `settings`), `hooks/sonar_common.py` (a régi
+  modul `git mv`-vel, a két értékkészlet a `doc_parsers.py`-ból ide; `hook_context`; a kézi CLI marad), `check.py`,
+  `command.py`, `setup.py`, `verdict.py` (a régi `sonar-gate.py` `git mv`-vel, a `--fail-on` nélkül — `Q5`),
+  `teardown.py`, `forget-cycle.py`; a `prompts/scripts/sonar_common.py` és `sonar-gate.py` megszűnt; a
+  `static-checks.py` régi Sonar-ága megszűnt, a `sonar-gate` cella figyelmeztetéssel `plugin: sonar` (a P1-ből ide
+  került átmenet); a `doc_parsers.py`-ból a `SONAR_*`, a két `BOUND_FIELDS`-sor és az `UNDECIDED_FIELDS` Sonar-sora
+  kikerült (`Q4`: a CI-mező `undecided`-je `--ci` alatt `exit 2`, helyben figyelmeztetés, a hibaszöveg a
+  `/as-project-setup sonar`-t adja); a `roadmap-close.py` és a `cycle-renumber.py` a `static-checks.py
+  --forget-cycle`-t hívja (`roadmap-close.forget_cycle`; a `--teardown` / `--forget-cycle` tábla nélkül csendben
+  `0`). **Előrehozva, mert a régi scriptek itt szűnnek meg** (a T0 a telepített promptok script-hivatkozásait méri,
+  a CI a jelenlétüket): a `validate-steps.md` 2/a lépése (hu + en: egy `static-checks.py`-hívás, a `result.json`
+  tételei, a küszöb-tétel általános szabálya, a `--teardown`; a `as-test-runner`-nek szóló Sonar-utasítás kikerült
+  — `Q2`), a `00` 4.b lezáró kapuja (`static-checks.py --check`) és a `lang/*/00-project-setup.md` két
+  `sonar_common.py`-hívásának útja (a plugin útja), a CI `ce_pre`-je (`static-checks.py --check --ci|--local`, a PR
+  adatai előtte exportálva — `L27-D14`) és a CI jelenlét-listája (`plugin_loader.py` a két régi helyett —
+  `L27-D10`), a `docs/{hu,en}/centralized-ci.md` egy `sonar_common.py`-példája (a DG10 kérte). Az `E2`
+  megfeleltetése (a régi `sonar-gate.py` → a `verdict` hook; a régi `static-checks.py` Sonar-sora → a plugin sora):
+
+  | régi | új |
+  |---|---|
+  | `sonar-gate.py` `0` (QG OK) | `verdict` `0`, `result.json` `PASS` |
+  | `sonar-gate.py` `1` (blokkoló találat) | `FAIL`, tételenként `Sonar: <szabály> <fájl>:<sor> (<SEVERITY>)`; a bukott feltétel nem blokkoló küszöb-tétel mellette |
+  | `sonar-gate.py` `3` (QG1) | `FAIL`, `Sonar QG: <feltétel>` tétel, `threshold: true`, blokkoló |
+  | `sonar-gate.py` `0` + `VERDICT: SKIPPED` | `10` (SKIPPED); a `static-checks.py` sora „sonar: nem fut — <mező>: none”, a régi „sonar: kihagyva (<mező>: none)” helyett |
+  | `sonar-gate.py` `2` (hiányzó adat, cím, kulcs, token, ciklus, PR) | `2` |
+  | `sonar-gate.py` `2` (API-hiba, elérhetetlen API) | `4` (ENV) |
+  | `static-checks.py` Sonar-sor: elindult (`0`) | a sor ítélete a Quality Gate-é (a scanner + a kapu egy hívásban) |
+  | `static-checks.py` Sonar-sor: a scanner nem nulla (`4`) | `verdict` `4`, a sor ENV, `exit 4` |
+
+  A szöveg-változások mind a helyváltozás következményei (a SKIPPED sor alakja a `D5` általános sora; a
+  `Q4` hibaszövege a `/as-project-setup sonar`-t adja). T0: a Sonar-esetek az új utakon (`sonar-common/*` a
+  plugin CLI-jén; `static-checks/ci-remote` és `sonar-targets` a teljes plugin-úton, ál-Sonarral — a régi út a
+  scannert indította csak, az új a kaput is futtatja; `sonar-plugin/verdict-ci-modes` a régi `sonar-gate/ci-modes`
+  helyén; új `sonar-plugin/verdicts` — blokkoló találat, QG1, API-hiba, a scanner bukása — és
+  `sonar-plugin/q4-undecided`; `plugin-loader/errors` + ütközés a beépített `sonar`-ral; a `sonar_common/subcycle-
+  folder`, a `cycle-ids/priority-tag` és a `cycle-renumber/insert-twice` a plugin útján — az utóbbi projektje a
+  `plugin: sonar` sort is kapta, mert a kulcstörlés a bekötött pluginokon át fut). Hiba a próbában: a `forget-cycle`
+  hook a kapott tokent újra tokenizálta (a `-priority` elveszett) — javítva. A `static_text` (a script-üzenetek
+  kapuja) a plugin hookjait is méri. A próbák: `lang-parity-check.py` default és `--strict`, `product-text-check.py`
+  (374 fájl, 0), `docs-tree-check.py` zöld; a referencia-jegyzék `--accept` (a két régi script kiesett); a teljes
+  T0 464 pass, **7 fail — mind a CI-belépő telepített projekten** (`ce-pre-sonar`, `no-merge`, `gitlab-*`,
+  `local-provider`, `github-compare`): a telepítésben még nincs `plugins/` fa, a `sonar` plugin nem tölthető be —
+  ezt a P3 telepítője hozza, a 8.2 szerint a közbülső megállópont a P3 vége.
 
 ## 8. Végrehajtási utasítás
 
