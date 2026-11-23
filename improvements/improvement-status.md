@@ -50,7 +50,7 @@
 | [`list24.4`](improvement-cycles/improve-list24.4.md) | `list24.4` — A hiba bejárata a brainstormból és a quick-flow-ból is a `/as-report-bug` | `Master merge kész` (2026-10-29) | `improve-list24.4` | 2026-10-27 | 2026-10-29 `97a68be` | `v3.2.0` (2026-10-29) | a P1–P12 és a P5 beolvasztva a `main`-be; a #14 és a #15 zárul |
 | [`list25`](improvement-cycles/improve-list25.md) | `list25` — A telepítő angolul beszél | `Master merge kész` (2026-11-19) | `improve-list25` | 2026-10-13 | 2026-11-19 `bf9ea63` | — | a telepítő angolul beszél; beolvasztva a `main`-be |
 | [`list26`](improvement-cycles/improve-list26.md) | `list26` — GitLab a GitHub mellett, a szolgáltató kiválasztása a telepítéskor | `Master merge kész` (2026-11-20) | `improve-list26` | 2026-11-19 | 2026-11-20 `5c61ab0` | — | GitLab a GitHub mellett, a szolgáltató a telepítéskor választható |
-| [`list27`](improvement-cycles/improve-list27.md) | `list27` — A Sonar kiköltözik a magból: a keret első plugin-fajtája (`command`) és az általános kódelemző-pont | `Specifikáció alatt` (2026-11-23) | `improve-list27` | 2026-11-23 | — | — | felvétel a brainstorm 16-ból; a kérdések lezárva, validálásra vár |
+| [`list27`](improvement-cycles/improve-list27.md) | `list27` — A Sonar kiköltözik a magból: a keret első plugin-fajtája (`command`) és az általános kódelemző-pont | `Végrehajtásra kész` (2026-11-23) | `improve-list27` | 2026-11-23 | — | — | validálva két körben (39 lelet: 31 javítva, 8 döntés `Q3`–`Q10`) |
 
 ## Hibajavítások
 

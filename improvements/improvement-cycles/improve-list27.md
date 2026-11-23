@@ -1,6 +1,6 @@
 # `list27` — A Sonar kiköltözik a magból: a keret első plugin-fajtája (`command`) és az általános kódelemző-pont
 
-> **Állapot:** `Specifikáció alatt` (2026-11-23) — felvétel a brainstorm 16-ból; a kérdések lezárva, validálásra vár
+> **Állapot:** `Végrehajtásra kész` (2026-11-23) — validálva két körben (39 lelet: 31 javítva, 8 döntés `Q3`–`Q10`)
 > **Branch:** `improve-list27`
 >
 > **A cél** (a Felhasználó, 2026-11-20 – 2026-11-23, `improvements/brainstorm/16-plugin-egyszerusites.md`,
@@ -17,24 +17,25 @@
 
 **Benne van:**
 
-1. **A plugin-váz** — a plugin egy mappa (`plugins/<fajta>/<név>/`), benne `plugin.json`, kampó-scriptek
+1. **A plugin-váz** — a plugin egy mappa (`plugins/<fajta>/<név>/`), benne `plugin.json`, hook-scriptek
    (`hooks/`), nyelvi szövegek (`lang/<nyelv>/`); a futás egységes eredménye a `result.json`. A négy fajta
    (`command`, `agent`, `skill`, `tool`) a sémában létezik; **ebben a körben csak a `command` működik**, a
    többit a betöltő érthető üzenettel utasítja el.
 2. **A betöltő** két helyről olvas: a keret beépített pluginjai (a telepítő hozza) és a projekt saját
-   pluginjai (`.alespec/plugins/command/<név>/`, kézzel bemásolva, commitolva). Névütközés = hiba.
+   pluginjai (`.alespec-plugins/command/<név>/`, kézzel bemásolva, commitolva). Névütközés = hiba.
 3. **A Sonar a keret beépített `command` pluginja** — a `sonar_common.py` és a `sonar-gate.py` logikája a
-   plugin kampói mögé kerül, **viselkedés-változás nélkül** (local/remote, ciklus/CI, alap-scan, QG1,
+   plugin hookjai mögé kerül, **viselkedés-változás nélkül** (local/remote, ciklus/CI, alap-scan, QG1,
    `stop-local`, a ciklus-kulcsok törlése).
 4. **A bekötés** a meglévő statikus táblában: a `Bukás` cella `plugin: <név>`; a `static-checks.py` a plugin
-   kampóit hívja; a beépített ítéletek (kilépő kód, `sarif:`) is ugyanazt az eredmény-alakot adják.
+   hookjait hívja; a beépített ítéletek (kilépő kód, `sarif:`) is ugyanazt az eredmény-alakot adják.
 5. **A mag Sonar-mentesen** — a `conventions.md` új, kötelező `## Kódelemzés` szakasza egy mezővel:
    `Kódelemző: <a statikus tábla sorának neve> | none — <ki, mikor, miért>`; a `## Sonar minőségellenőrzés`
    szakasz a plugin sablonjából jön, csak ha a Sonar be van kötve; a DoD, a validálási promptok, az ágensek és
    a `00` „a kódelemzőről” beszélnek; a javító ágenst a tétel `fixer` mezője választja.
-6. **Átvezetés** — a `00` `frissítés` ága (6-os formátum); a régi `sonar-gate` cella átmenetileg
-   figyelmeztetéssel elfogadott.
-7. **CI** — a központi CI belépője a plugin ellenőrző kampóján át végzi a mai Sonar-előellenőrzést.
+6. **Átvezetés** — a `00` `frissítés` ága (6-os formátum); a régi `sonar-gate` cella a `static-checks.py`
+   közvetlen hívásában figyelmeztetéssel elfogadott; a fázisok és a CI a formátum-kapun a `frissítés`-ig
+   megállnak (`Q3`).
+7. **CI** — a központi CI belépője a plugin ellenőrző hookján át végzi a mai Sonar-előellenőrzést.
 8. **Tesztek** (T0) és **dokumentáció** mindkét nyelven, új oldal a pluginokról.
 
 **Nincs benne** (a brainstorm döntései szerint):
@@ -53,17 +54,17 @@ A brainstorm (16) tényei újramérve. A `tmp/plugin-example/` vázlat **gitigno
 
 ### 2.1 A Sonar szórása
 
-- `grep -rlic sonar` a teszt-eredmények, a körök, a brainstorm és a `tmp/` nélkül: **131 fájl, 1416 sor**
+- `grep -rlic sonar` a `main` `104a0e4`-en, a teszt-eredmények, a körök, a brainstorm és a `tmp/` nélkül: **131 fájl, 1416 sor**
   (ugyanannyi, mint 2026-11-20-án). A `docs/`, a nyitólapok, az `ale-spec-directory-structure.md`, az
   `examples/` és a meta-prompt „plugin” szót egyszer sem tartalmaz (a fogalom-oldal nincs); a `prompts/`-ban
-  csak a teszt-terv „egyedi komponens (plugin/SPI)” példája (`prompts/skills-hu/03b-write-test-plan.md:409`).
+  csak a teszt-terv „egyedi komponens (plugin/SPI)” példája (`prompts/skills-{hu,en}/03b-write-test-plan.md:258,409`, `prompts/lang/hu/quality-check-plan.md:110`, `lang/en/…:115`).
 - A `hu` és az `en` fa soronként azonos darabszámú Sonar-említést hordoz (fájlonként mérve).
 
 ### 2.2 A scriptek
 
 - **`static-checks.py`** (442 sor): a táblát saját kóddal olvassa (`parse_checks` 157–192, a szakasz a
   `sec("cv_static_checks")` fejléc, `SEP_RE` 98); a Sonar-sort a `"sonar-gate" in failure.lower()` jelöli
-  (189). A `sonar_common`-ból 15 nevet importál (91–96). Sonar-ágak: `implement` fázisú sonar-sor → `exit 2`
+  (189). A `sonar_common`-ból 16 nevet importál (93–96; a 91–92. sor a `lang_keys`/`secrets_env`). Sonar-ágak: `implement` fázisú sonar-sor → `exit 2`
   (254–259); az effektív mód és a hiányzó szakasz (279–287); a CI `remote` hiányzó változói és a beírt cím
   (288–301, `stc_hardcoded_target`); `none` → a sor kimarad (302–308); `local` → konténer indítás, bukás
   `exit 4` (309–315); helyi `remote` elérhetetlen → `exit 4` (316–325); a helyőrzők kitöltése (330–347,
@@ -74,13 +75,13 @@ A brainstorm (16) tényei újramérve. A `tmp/plugin-example/` vázlat **gitigno
 - **`sonar_common.py`** (803 sor): CLI-alparancsok `mode`, `reachable`, `check`, `effective-mode`,
   `ensure-local`, `stop-local`, `init-local`, `delete-key` (706–799); importálja a `static-checks.py:93`, a
   `sonar-gate.py:53,105`, a `roadmap-close.py:32` (a lezárt ciklus kulcsának törlése, 27–36, 62), a
-  `cycle-renumber.py:397` (régi kulcsok törlése, 369–401, 418–419), a `tests/lib/t0scripts.py:2722,6822`;
+  `cycle-renumber.py:397` (régi kulcsok törlése, 369–401, 418–419), a `tests/lib/t0scripts.py:2722,3849–3850,6822`;
   a CI-belépő CLI-ként hívja.
 - **`sonar-gate.py`** (303 sor): kilépő kódok 0 (PASS vagy `VERDICT: SKIPPED`, 184–190), 1 (blokkoló
   finding, 287–297), 3 (`VERDICT: FAIL-THRESHOLD (QG1)`, 298–299), 2 (használati/API hiba); csak a
   `--out` riportot írja (`sonar-report.md`, 117–138); `failed-item` sort **nem** ír — a `Sonar QG: …`
   tétel-név csak a promptban él (`prompts/shared-hu/validate-steps.md:70`).
-- **Más scriptek Sonar-része:** `doc_parsers.py` — `SONAR_MODES`/`SONAR_CI_VALUES`/`SONAR_LEGACY_MODES`
+- **Más scriptek Sonar-része:** `doc_parsers.py` — `SKILL_REQUIRED_FIELDS` (1443–1458), `SONAR_MODES`/`SONAR_CI_VALUES`/`SONAR_LEGACY_MODES`
   (1658–1661), `BOUND_FIELDS` `sonar-mode`/`sonar-ci-mode` (1697–1699), `UNDECIDED_FIELDS` a `Sonar mode in
   CI`-re (1430), a G7 szabály (Sonar-parancs a teszt-futtatási táblában, 1241–1273, 1309),
   `CONVENTIONS_FORMAT = 5` (1496); `secrets_env.py` — a régi Sonar-alak üzenetei (62–105), a
@@ -96,7 +97,7 @@ A brainstorm (16) tényei újramérve. A `tmp/plugin-example/` vázlat **gitigno
 
 ### 2.3 A telepítő
 
-- Az `install.sh`/`install.ps1` csak az `install-helper.py`-t hívja (`install.sh:741,831`). A
+- Az `install.sh`/`install.ps1` csak az `install-helper.py`-t hívja (`install.sh:470` `--print-git-provider`, 741, 831). A
   `copy_helper_scripts` (`install-helper.py:255–277`) a `prompts/scripts/*.py` és `*.sh` fájlokat másolja,
   **nem rekurzívan** — egy almappa ma nem települne. Cél: `SCRIPTS_DIR_BY_PLATFORM` (418–425, pl.
   `.claude/scripts`). Minden fájl a `write_tracked`-on át (1728–1742) kerül az `alespec-install.json`-ba
@@ -107,17 +108,18 @@ A brainstorm (16) tényei újramérve. A `tmp/plugin-example/` vázlat **gitigno
 
 ### 2.4 A promptok
 
-- **`prompts/shared-hu/validate-steps.md`** (26 Sonar-sor): a 2. lépés címe és indoka (64–66), a gyors kör
+- **`prompts/shared-hu/validate-steps.md`** (26 Sonar-sor): a fejléc-megjegyzés (2), az 1. lépés (9), a
+  `sonar-report.*` a kör mappájában (47), a futtatónak adott Sonar-parancsok (49), a 2. lépés címe és indoka (64–66), a gyors kör
   Sonar-szabálya (70), a 2/a lépés (`static-checks.py` + `sonar-gate.py`, 76–114: kilépő kódok, a mód
   mezői, `stop-local` a végén 91, az `as-test-runner`-nek szóló Sonar-utasítás 107, a QG1-ág 112–114), a
   review-kapu (149), az összevonás útválasztása (156), a DoD (236: „minden teszt, a Sonar és a kódreview is
   átment”).
-- **`validate-loop.md`** (11): a kör elemei (13, 17), a VD5 nem javítható esetei (70, 75), a szerződés-őr
-  (132, 140), a munkalista (150), **az útválasztás** (153, 193–196), a FAIL-ág (232). **`validate-round.md`**
+- **`validate-loop.md`** (11): a kör elemei (13, 17), a VD5 nem javítható esetei (70, 75), a VD3 („a KÓDOT igazítja a teszthez / Sonarhoz …”, 88), a szerződés-őr (132, 140), a VD10 gyors köre (175), a munkalista (150), **az útválasztás** (153, 193–196), a FAIL-ág (232). **`validate-round.md`**
   (5): 36, 40–41, 56, 77. **`fix-mode-implement.md`** (4): 9, 22, 30, 41. Egy-egy említés:
   `write-boundary.md:41`, `quality-check-plan-code.md:53`, `quality-check-tasks.md:75`,
   `conventions-change.md:13`.
-- **`prompts/skills-hu/00-project-setup.md`** (17): a mag 5. témája „Sonar” (64), a Sonar-interjú
+- **`prompts/skills-hu/00-project-setup.md`** (17): az újrafuttatás példája (22), a repó-felderítés
+  `sonar-project.properties`-e (47), a T08 Sonar-token hasonlata (114), a mag 5. témája „Sonar” (64), a Sonar-interjú
   (`INCLUDE #sonar-interju`, 75), a statikus tábla Sonar-sora (76), a T05 (`Sonar mode in CI`, 90, 110), a
   próbák és a „`Sonar mode in cycle` a mag része” (132), a szakasz-újrafuttatás listája (170, `sonar`,
   `static-checks`, 172 a magyar alias), a `frissítés` formátumai (174–192: **a mai formátum 5**; a 3-as a
@@ -140,10 +142,9 @@ A brainstorm (16) tényei újramérve. A `tmp/plugin-example/` vázlat **gitigno
   `as-review-fixer.md:32`, `as-reviewer.md:24`.
 - **`prompts/lang/status-keys.json`:** a szakasz `cv_sonar` (hu 100 / en 3099), a mezők `f_sonar_mode`,
   `f_sonar_in_ci`, `f_sonar_scanner_settings`, `f_sonar_special` (hu 273–284 / en 3272–3283);
-  `cv_static_checks` (101 / 3100), `cv_references` (76 / 3075); szövegkulcsok: `sg_` 24, `sqc_` 57, `stc_`
-  42 (ebből 9 nevében is Sonar), további 13 Sonar-kulcs (`ci_pre_no_sonar`, `rcl_sonar_key_kept`,
+  `cv_static_checks` (101 / 3100), `cv_references` (76 / 3075); szövegkulcsok: `sg_` 24, `sqc_` 57, `stc_` 42 (ebből 3 nevében, 9 nevében vagy szövegében Sonar), további 13 Sonar-kulcs (`ci_pre_no_sonar`, `rcl_sonar_key_kept`,
   `cirm_118/120/124/125`, `cirm_sonar_*`, `cg_pat_nosonar`, `dp_sonar_advice`, `crn_sonar_failed`, …) —
-  nyelvenként azonos számban, nem összefüggő blokkban.
+  a `hu`-ban 13, az `en`-ben 14 (az `rcl_doc` angol szövege is említi, `status-keys.json:5259`); nem összefüggő blokkban.
 
 ### 2.5 A CI
 
@@ -157,7 +158,7 @@ A brainstorm (16) tényei újramérve. A `tmp/plugin-example/` vázlat **gitigno
 ### 2.6 A tesztek
 
 - `tests/lib/t0scripts.py`: Sonar-esetek — `sonar-common/old-field-names`, `effective-mode`,
-  `check-ci-field`, `reachable-strict-404`, `subcycle-folder`; `static-checks/ci-remote`,
+  `check-ci-field`, `reachable-strict-404`; `sonar_common/subcycle-folder` (7878); `static-checks/ci-remote`,
   `static-checks/sonar-targets`; `sonar-gate/ci-modes` (`_SonarStub` 2746–2792);
   `ci-run-review-merge/ce-pre-sonar` (3082–3108); érintőlegesen `cycle-ids/priority-tag`,
   `cycle-renumber/insert-twice`, `phase-commit/secret-exception`. **A `static-checks.py` nem-Sonar ágaira
@@ -180,8 +181,12 @@ A 9. szakasz méri oldalanként. Röviden: `docs/{hu,en}/centralized-ci.md` (47,
   T0-esettel védettek; a kiköltöztetés után ugyanezeknek az eseteknek zöldnek kell maradniuk (`E2`).
 - **A számláló szó szerinti egyezése** — ha a tétel-nevek megváltoznak, a leállási számláló a régi körökkel
   nem egyezik; a nevek ezért változatlanok (`L27-D4`).
-- **Frissítés meglévő projektben** — a régi `conventions.md` a `frissítés` nélkül is fusson (a CI-ben is):
-  a `sonar-gate` cella és a hiányzó `## Kódelemzés` átmenetileg elfogadott (`L27-D11`).
+- **Frissítés meglévő projektben** — a formátum-kapu (`main-ahead-check.py`: `FORMAT_EXEMPT` 137, `format_gate`
+  407–420; a CI `ce_pre` `--format-only` próbája, `check_format_only` 371–389, `ci-run-review-merge.sh:716`)
+  minden fázis belépőjén megáll, ha a `conventions.md` jelölője kisebb a `CONVENTIONS_FORMAT`-nál (kivétel a
+  `project-setup` és a `synchronize-cycle`; a `cycle-status` csak figyelmeztet, 154) — a 3-as, 4-es, 5-ös
+  formátum is így vezetődött át. A 6-os formátum után tehát minden projektben a `frissítés` az első lépés
+  (`Q3`, `L27-D11`).
 
 ## 3. Döntések
 
@@ -195,11 +200,26 @@ töltődik be; `agent`/`skill`/`tool` → `exit 2` „ebben a keret-verzióban m
 **`L27-D2` — Helyek és betöltés.**
 - A keret beépített pluginjai a forrásban `prompts/plugins/<fajta>/<név>/`, a célprojektben
   `<platform-scripts-mappa>/plugins/<fajta>/<név>/` (a telepítő hozza, `L27-D10`).
-- A projekt saját pluginjai: `.alespec/plugins/<fajta>/<név>/` (követett, kézzel bemásolva; `plugin add`
+- A betöltő a beépített pluginokat a `plugin_loader.py` mappájához képest a `plugins/` alatt keresi
+  (telepítve), ennek hiányában a `../plugins/` alatt (a forrásfa — a T0 innen futtat,
+  `tests/lib/t0scripts.py:24`).
+- A projekt saját pluginjai: `.alespec-plugins/<fajta>/<név>/` (követett, kézzel bemásolva; `plugin add`
   nincs).
+- **A mappa neve `.alespec-plugins/`** (`Q6`), a keret többi mappája szerint (`.alespec-env/`, `.alespec-hooks/`
+  …). A `framework_files.py` `PROJECT_OWNED` listájába kerül (54–56, mint a `.alespec-hooks`): a projekt kódja —
+  review-zott, a ciklus kódjába és az ujjlenyomatba számít; a `write-scope-check.py` `VALIDATE_DENY`-ba is
+  (egy javító ne írhassa át az ítélet-hookot). T0-esettel mindkettő. A szabályt kimondó szövegek is: „a `.alespec-*` mappák a `.alespec-hooks/` és a
+  `.alespec-plugins/` kivételével (a projekt kódja)” — a docstringek (`framework_files.py:17`, `review-diff.py:6`,
+  `pr-round.py:24`), a promptok (`shared-{hu,en}/validate-steps.md:126`, `review-checklist.md:10`,
+  `fix-mode-implement.md:23`), a telepítő `PROJECT_KEPT` listája (`install-helper.py:1716`, az eltávolítás ezeket
+  hagyja meg) és a doksi (9.).
+- **A `.alespec-plugins/` README-je** (`Q10`), mint a `.alespec-issues/`-é: ha a mappa létezik, a telepítő
+  generált README-t ír bele (a mappa-táblába — `install-helper.py:2525–2543` — és a `FIXED_FRAMEWORK_PATHS`-ba,
+  1710–1713, kerül; új `prompts/lang/{hu,en}/plugins-readme.md`: mi a mappa, a `plugin.json` minimuma, hol a
+  leírás); a mappát nem hozza létre. T0-eset: létező mappa → README, hiányzó → nincs mappa.
 - A név a két hely között egyedi: ütközés → `exit 2` a két úttal (felülírás nincs). Név: `[a-z0-9-]`.
 - A betöltő egy közös modul (`prompts/scripts/plugin_loader.py`): keresés, `plugin.json` ellenőrzés (`kind`,
-  kötelező mezők, `requires_framework` a telepített verzióval), a kampók feloldása; minden fogyasztó
+  kötelező mezők), a hookok feloldása; minden fogyasztó
   (`static-checks.py`, `conventions-check.py`, a `00`, a CI-belépő) ezt használja — egy olvasó, nem több
   (a 7/t elve).
 
@@ -208,7 +228,6 @@ töltődik be; `agent`/`skill`/`tool` → `exit 2` „ebben a keret-verzióban m
 | mező | kötelező | jelentés |
 |---|---|---|
 | `name`, `kind`, `version` | igen | a név = a mappa neve; `kind` = a szülőmappa |
-| `requires_framework` | nem | pl. `">=4.0.0"`; nem teljesül → `exit 2` |
 | `description` | igen | `{ "hu": …, "en": … }` (legalább egy nyelv) |
 | `phases` | nem | a megengedett fázisok (`implement`, `validate`); alap: `["validate"]`; a tábla `Fázis` oszlopa ezek közül választ, más érték → `exit 2` (a mai `stc_sonar_implement` általánosítva) |
 | `analyzer` | nem | `true` = kódelemző: a `Kódelemző` mező megnevezheti (`L27-D6`) |
@@ -217,24 +236,27 @@ töltődik be; `agent`/`skill`/`tool` → `exit 2` „ebben a keret-verzióban m
 | `settings` | nem | a beállítások helye: `conventions_section` (a szakasz neve), `env_file` (`.alespec-env/<név>.env`), `secrets` (változónevek), `ci_variables` (nevek) |
 | `texts` | nem | `setup_interview`, `conventions_section`, `fix_guide` → `lang/{lang}/…` |
 
-A tmp-vázlatból **kimarad**: `stage`, `order`, `after`, `light_round`, `points`, `run.command_from`, a
-`settings` mezőnkénti érték-sémája (az érték-ellenőrzés a plugin `check` kampója), `setup_interview` külön
+A tmp-vázlatból **kimarad**: `requires_framework` (`Q9`: a `plugin add`-dal tér vissza, amikor idegen plugin
+érkezik; ma minden plugin a kerettel települ vagy a projekté), `stage`, `order`, `after`, `light_round`, `points`, `run.command_from`, a
+`settings` mezőnkénti érték-sémája (az érték-ellenőrzés a plugin `check` hookja), `setup_interview` külön
 blokkja, `requirements`.
 
-**`L27-D4` — A kampók és a `result.json` szerződése.**
-- **Hívás:** minden kampó külön folyamat (`python3 <script>` a `.py`-ra, egyébként végrehajtható fájl), a
+**`L27-D4` — A hookok és a `result.json` szerződése.**
+- **Hívás:** minden hook külön folyamat (`python3 <script>` a `.py`-ra, egyébként végrehajtható fájl), a
   repó gyökeréből, környezeti változókkal: `AS_PLUGIN_DIR`, `AS_PLUGIN_NAME`, `AS_ROUND_DIR`, `AS_OUT_DIR`
-  (`<kör-mappa>/plugins/<név>/`, a betöltő hozza létre), `AS_CYCLE`, `AS_PHASE`, `AS_RUN` (`local` | `ci`),
-  `AS_CONVENTIONS`, `AS_ROW` (a tábla sorának neve), `AS_LANG` (a prompt-nyelv), `AS_SCRIPTS_DIR`.
-- **Kilépő kódok (minden kampónál):** `0` rendben · `2` konfigurációs hiba (a kör → `exit 2`, STOP + ember)
+  (`<kör-mappa>/plugins/<név>/`, a betöltő hozza létre), `AS_CYCLE`, `AS_PHASE`, `AS_RUN` (`local` | `ci` — a betöltő számolja a mai szabállyal: `ci`, ha `--ci`, `AS_CI_RUN=1` vagy
+  `AS_SONAR_SCOPE=ci`; `local`, ha `AS_SONAR_SCOPE=cycle` — a CI `--local` köre — vagy egyik sincs),
+  `AS_CONVENTIONS`, `AS_ROW` (a tábla sorának neve), `AS_LANG` (a projekt nyelve — a felhasználónak szóló üzenetek nyelve), `AS_SCRIPTS_DIR`.
+- **Kilépő kódok (minden hooknál):** `0` rendben · `2` konfigurációs hiba (a kör → `exit 2`, STOP + ember)
   · `4` környezeti hiba (→ `exit 4`, a hurok megáll, nem tétel) · `10` nem fut (SKIPPED, pl. a plugin módja
   `none`).
 - **`check`** — a beállítás ellenőrzése (a `00` lezáró kapuja, a CI előellenőrzése, a futás eleje);
-  `--ci`/`--local` kapcsolóval. **`setup`** — a sor előtt egyszer (konténer, alap-scan). **`command`** —
-  stdin-en a tábla `Parancs` cellája, stdout-on a futtatandó parancs (helyőrzők, kiegészítő kapcsolók).
+  `--ci`/`--local` kapcsolóval. **`command`** — stdin-en a tábla `Parancs` cellája, stdout-on a futtatandó
+  parancs (helyőrzők, kiegészítő kapcsolók). **`setup`** — a sor előtt egyszer; stdin-en a `command` hook
+  kimenetét (a végleges parancsot) kapja (alap-scan).
   **`verdict`** — a parancs kilépő kódját (`AS_EXIT`) és naplóját (`AS_LOG`) kapja, a `result.json`-t írja.
   **`teardown`** — a validálás végén, a PASS és a megállás ágán is (`static-checks.py --teardown`).
-  **`forget-cycle`** — egy ciklus azonosítójának visszavonásakor (lezárás, átszámozás), legjobb igyekezettel.
+  **`forget-cycle`** — egy ciklus azonosítójának visszavonásakor (lezárás, átszámozás), hibatűrően: a hibája nem akasztja meg a lezárást (mint ma a `rcl_sonar_key_kept`).
 - **`result.json`** (`<kör-mappa>/plugins/<név>/result.json`): `plugin`, `verdict` (`PASS` · `FAIL` · `ENV`
   · `STOP` · `SKIPPED`), `reason` (a nem-PASS ítéletnél kötelező, egy mondat), `items[]` — kötelező `id`
   (stabil, körről körre azonos: a számláló erre egyezik), `title`, `blocking`, `fixer` (`as-implement-fixer`
@@ -243,8 +265,9 @@ blokkja, `requirements`.
   érvénytelen (`exit 2`).
 - **A beépített ítéletek** is `result.json`-t írnak: `builtin:exit-code` → egy tétel `static: <név>`;
   `builtin:sarif` → tételenként a mai `static: <név>: <szabály> <fájl:sor> (<súlyosság>)` alak.
-- **A tétel-nevek változatlanok:** `static: <név>…`, a Sonar-tételek a mai `Sonar QG: <feltétel>` (küszöb)
-  és a finding-tételek a mai riport-alak szerint — a leállási számláló szó szerinti egyezése így a
+- **A tétel-nevek változatlanok:** `static: <név>…`, a Sonar küszöb-tétele a mai `Sonar QG: <feltétel>`;
+  a Sonar finding-tételnek ma nincs gépi neve (a `sonar-gate.py` csak riport-sort ír, 273–277), az új `id`
+  `Sonar: <szabály> <fájl>:<sor> (<SEVERITY>)` (`L27-D7`) — a leállási számláló szó szerinti egyezése így a
   frissítés előtti körökkel is működik.
 - Projekt-plugin **csak** ezt a szerződést használhatja; a beépített plugin importálhatja a keret moduljait
   (`lang_keys`, `secrets_env`, `doc_parsers`), mert vele együtt települ és frissül.
@@ -253,14 +276,20 @@ blokkja, `requirements`.
 - A `## Statikus és biztonsági ellenőrzések` tábla oszlopai változatlanok (`Ellenőrzés | Parancs | Bukás |
   Fázis`); a `Bukás` cella új értéke `plugin: <név>`. A sorrend a tábla sorrendje.
 - A `static-checks.py` `plugin:` sornál: betölti a plugint (`L27-D2`), a fázist ellenőrzi, `check` →
-  `setup` → `command` → a parancs futtatása (`static-<név>.log`) → `verdict`; a `result.json`-t a
+  `command` → `setup` → a parancs futtatása (`static-<név>.log`) → `verdict`; a `result.json`-t a
   `static-checks.json` sorába is felveszi. A `failure-counter --failed-item` sorokat a `result.json`
   blokkoló tételeiből írja ki.
-- A kilépő kódok változatlanok (0/1/2/4); a SKIPPED sor kiírva („<név>: nem fut — <reason>”), nem zöld.
+- A kilépő kódok változatlanok (0/1/2/4); a SKIPPED sor kiírva („<név>: nem fut — <reason>”). A SKIPPED nem
+  bukás és nem tétel (`Q7`, a mai `VERDICT: SKIPPED` viselkedése): a riport kimondja, hogy az elemzés nem
+  futott, a DoD ettől teljesülhet.
 - Új kapcsolók: `--teardown` (minden betöltött plugin `teardown`-ja), `--check [--ci|--local]` (a bekötött
-  pluginok `check`-je, futtatás nélkül), `--forget-cycle <azonosító>` (a `forget-cycle` kampók).
-- **Átmeneti elfogadás:** a régi `sonar-gate` szót tartalmazó cella = `plugin: sonar`, figyelmeztetéssel és a
-  `/as-project-setup frissítés` ajánlásával (mint a háromoszlopos tábla esetén ma).
+  pluginok `check`-je, futtatás nélkül), `--forget-cycle <azonosító>` (a `forget-cycle` hookok). A
+  `--round-dir` (ma `required=True`, `static-checks.py:213`) csak a futtató módban kötelező; `--check` és
+  `--forget-cycle` mellett az `AS_ROUND_DIR` és az `AS_OUT_DIR` üres, a hook nem ír `result.json`-t; a
+  `--teardown` a `--round-dir`-t választhatóan kapja.
+- **Átmeneti elfogadás (biztonsági háló):** a régi `sonar-gate` szót tartalmazó cella = `plugin: sonar`,
+  figyelmeztetéssel és a `/as-project-setup frissítés` ajánlásával (mint a háromoszlopos tábla esetén ma) — csak
+  a `static-checks.py` közvetlen hívására; a fázisok és a CI a formátum-kapun már előbb megállnak (`Q3`).
 
 **`L27-D6` — A mag mezője: `## Kódelemzés`.**
 - Új kötelező szakasz (status-keys: `cv_code_analysis` „Kódelemzés” / „Code analysis”), egy mező
@@ -272,7 +301,9 @@ blokkja, `requirements`.
 - A futási mód (local/remote, ciklus/CI) a plugin beállítása (a Sonarnál a `## Sonar minőségellenőrzés`
   két mezője változatlanul).
 - A DoD szövege: „minden teszt, **a kódelemző** (ha nem `none`) és a kódreview is átment”; `none` esetén a
-  validálási riport kiírja: „kódelemzés: nincs (kimondva: <indok>)”.
+  validálási riport kiírja: „kódelemzés: nincs (kimondva: <indok>)”. Ha a bekötött kódelemző ebben a futásban
+  `SKIPPED`, mert a plugin módja `none` (pl. csak a CI-ben futó Sonar a fejlesztő gépén), az nem bukás: a
+  riport kiírja („kódelemzés: nem futott — <mező>: none”), a DoD teljesülhet (`Q7`).
 - *Forrás: brainstorm 16 — „kell kódelemző, de kimondva lehet none”, „egy mező, a mód a pluginé”.*
 
 **`L27-D7` — A Sonar-plugin: `prompts/plugins/command/sonar/`.**
@@ -280,10 +311,16 @@ blokkja, `requirements`.
   `conventions_section: cv_sonar`, `env_file: .alespec-env/sonar.env`, `secrets: [SONAR_TOKEN]`,
   `ci_variables: [SONAR_HOST_URL, SONAR_PROJECT_KEY, SONAR_ORGANIZATION]`.
 - `hooks/sonar_common.py` (a mai modul, a plugin-mappába költözve), `hooks/check.py` (a mai `sonar_common.py
-  check`/`effective-mode`/`reachable` + a CI-mező szabályai a `doc_parsers.py`-ból), `hooks/setup.py`
-  (`ensure-local`, alap-scan), `hooks/command.py` (`run_target` + `scan_command`, a beírt cím tilalma),
+  check`/`effective-mode`/`reachable` + a CI-mező szabályai a `doc_parsers.py`-ból; `local` módban az `ensure-local` is, mint ma a `ce_pre`-ben és
+  a `00` indítás-próbájában; a hiányzó PR-azonosító `exit 2` a `cirm_sonar_no_pr` szövegével),
+  `hooks/setup.py` (csak az alap-scan; a konténert a `check` már elindította), `hooks/command.py` (`run_target` + `scan_command`, a beírt cím tilalma),
   `hooks/verdict.py` (a mai `sonar-gate.py` logikája; a riport `sonar-report.md`/`.html` az `AS_OUT_DIR`-be;
-  QG1 → `FAIL` `threshold: true` tételekkel `Sonar QG: <feltétel>`, a blokkoló findingok tételenként),
+  QG1 → `FAIL` `threshold: true` tételekkel `Sonar QG: <feltétel>`, a blokkoló findingok tételenként;
+  a megfeleltetés a mai `sonar-gate.py` kódjaira: QG OK → `PASS`; blokkoló finding (`1`) → `FAIL`; QG1
+  (`3`) → `FAIL` `threshold: true` tételekkel; `VERDICT: SKIPPED` → `10`; konfigurációs hiba (hiányzó mező,
+  cím, kulcs, token, ciklus, PR-azonosító) → `2`; API-hiba vagy elérhetetlen szerver (`sg_api_code`,
+  `sg_api_unreachable`) → `4` (ENV); a finding-tétel `id`-je `Sonar: <szabály> <fájl>:<sor> (<SEVERITY>)`
+  — a SARIF-tétel mintájára, üzenet nélkül, a számláló erre egyezik),
   `hooks/teardown.py` (`stop-local`), `hooks/forget-cycle.py` (`delete-key`). A kézi CLI (`mode`,
   `init-local`, …) a `hooks/sonar_common.py`-ban marad, a `00` a plugin útján hívja.
 - `lang/{hu,en}/`: `setup-interview.md` (a mai `#sonar-interju`, `#sonar-ci-kerdes`,
@@ -294,6 +331,8 @@ blokkja, `requirements`.
   `2.3`); a `roadmap-close.py` és a `cycle-renumber.py` a `static-checks.py --forget-cycle`-t hívja, nem a
   Sonar-modult; az `add-cycle-before-current` szövege „a bekötött pluginok ciklus-adatai”.
 - **Viselkedés-változás nincs:** a mai T0 Sonar-esetek az új utakon zöldek (`E2`).
+  Egy kimondott kivétel (`Q5`): a `sonar-gate.py --fail-on` kézi kapcsolója (`sonar-gate.py:171–172` a kapcsoló, 283–292 az ága,
+  `docs/{hu,en}/quality-gates.md:24`) megszűnik — a validálás ma sem adta át (`validate-steps.md:96–97`).
 
 **`L27-D8` — Ami a magban Sonar-nevű marad (kimondott kivétel).** A `contract-guard.py` `NOSONAR` mintája és
 a Sonar-konfig fájlnevei (általános elnyomás-felismerés, nem integráció); a `doc_parsers.py` G7 szabálya (egy
@@ -304,40 +343,51 @@ domain-listája. A záró söprés (`E6`) ezeket kivétel-listával engedi, más
 **`L27-D9` — A Sonar szövegkulcsai a `status-keys.json`-ban maradnak.** A beépített plugin a keret
 `lang_keys` modulját használja (`L27-D4`); a kulcsok kiköltöztetése egy plugin-saját nyelvi fájlba külön
 nyelvi infrastruktúrát kérne (telepítés, paritás-ellenőrzés) — ez nem a kör célja. A `cv_sonar` és a
-`f_sonar_*` kulcs a plugin sablonjának tokene marad. A **projekt** pluginja a saját szövegét a saját
+`f_sonar_*` kulcs a plugin sablonjának tokene marad. A `--fail-on` két kulcsa (`sg_h162`, `sg_verdict_severity`) törlődik (`Q5`). A **projekt** pluginja a saját szövegét a saját
 `lang/`-jában hordozza, tokenek nélkül.
 
 **`L27-D10` — A telepítő.**
 - Új lépés az `install-helper.py`-ban: a `prompts/plugins/` fa rekurzív telepítése a
   `<platform-scripts-mappa>/plugins/` alá, minden platformon, `write_tracked`-dal (sha256, frissítéskor a
   megszűnt fájl eltávolítása).
-- A nyelv: a `lang/<prompt-nyelv>/` szövegei (`setup-interview.md`, `fix-guide.md`) és a
-  `lang/<projekt-nyelv>/conventions-section.md` települ, a meglévő token-cserével
+- A nyelv a keret szabálya szerint (`install-helper.py:158–164`: ami a projektbe kerül vagy a felhasználóhoz
+  szól, projekt-nyelvű): a `lang/<projekt-nyelv>/setup-interview.md` és `conventions-section.md`, valamint a
+  `lang/<prompt-nyelv>/fix-guide.md` (a javító ágens utasítása) települ, a meglévő token-cserével
   (`<sec:…>`, `<field:…>`, `<platform-scripts-mappa>`); a többi nyelv nem.
-- A kampó-scriptek futtathatók (`executable=True`).
+- A hook-scriptek futtathatók (`executable=True`).
 - A CI-belépő (`ci-run-review-merge.sh:622–626`) jelenlét-listájából a `sonar-gate.py` és a
   `sonar_common.py` kikerül, a `plugin_loader.py` bekerül.
 
 **`L27-D11` — Átvezetés: `frissítés`, 6-os formátum.**
 - `CONVENTIONS_FORMAT = 6` (`doc_parsers.py:1496`), a sablon `Konvenciók formátuma: 6`.
-- A `frissítés` ága: (a) a `sonar-gate` cellából `plugin: sonar`; (b) új `## Kódelemzés` szakasz — `Kódelemző:
-  sonar`, ha a `Sonar mode in cycle` nem `none`, különben `Kódelemző: none — <a régi indok>` és a `## Sonar
+- A `frissítés` ága: (a) a `sonar-gate` cellából `plugin: sonar`; (b) új `## Kódelemzés` szakasz — `Kódelemző:` + a `sonar-gate` vagy `plugin: sonar` cellájú sor
+  neve (a sablon szerint `sonar`), ha a `Sonar mode in cycle` és a `Sonar mode in CI` közül bármelyik nem `none`/`n/a` (az `undecided` is
+  ide tartozik) (`Q7` — így a csak a
+  CI-ben futó Sonar is számon kért marad), különben `Kódelemző: none — <a régi indok>` és a `## Sonar
   minőségellenőrzés` szakasz megtartva (a módját a plugin akkor is olvassa); (c) a jóváhagyás a meglévő
   pending-fájllal.
-- Az 5-ös formátumú `conventions.md` a frissítés nélkül is fut: a hiányzó `## Kódelemzés` a validálásban
-  figyelmeztetés (a `sonar` sor bekötése alapján `Kódelemző: sonar`-ként értelmezve), a `00` lezáró kapuja és a
-  `conventions-check.py` viszont hibát ad, a `/as-project-setup frissítés` ajánlásával.
+- **A formátum-kapu marad** (`Q3`): az 5-ös (vagy régebbi) `conventions.md` mellett minden fázis belépője és
+  a CI `ce_pre` `--format-only` próbája megáll (`main-ahead-check.py`, a mai mechanizmus, változatlanul — csak a
+  `CONVENTIONS_FORMAT` nő), a `/as-project-setup frissítés` ajánlásával; a `00` és a `synchronize-cycle`
+  kivétel marad. A `static-checks.py` közvetlen hívása 5-ös fájllal a `sonar-gate` cellát `L27-D5` szerint
+  átmenetileg elfogadja; a hiányzó `## Kódelemzés`-t ott sem pótolja (a `conventions-check.py` hibát ad).
 
 **`L27-D12` — A `00`.**
 - A mag 5. témája „Sonar” → „Kódelemzés” (`skills-hu/00-project-setup.md:64`): a kérdés a felajánlással — a
-  keret beépített analyzer-pluginjai (Sonar), a projekt saját pluginjai (`.alespec/plugins/command/`), egy
+  keret beépített analyzer-pluginjai (Sonar), a projekt saját pluginjai (`.alespec-plugins/command/`), egy
   SARIF-ot adó eszköz plugin nélkül (a `statikus-ellenorzes-kerdes` mintái), vagy `none — <indok>`.
 - Plugin választásakor a `00` a plugin `setup-interview.md`-jét járja végig (a beépítettnél a telepített
-  útról), a `## Sonar minőségellenőrzés` szakaszt a plugin `conventions-section.md`-jéből írja, a sort a
-  statikus táblába `plugin: sonar` cellával.
-- A T05 (`Sonar mode in CI`) a Sonar-plugin interjújába költözik; a T-tábla sora megszűnik vagy
-  „a kódelemző CI-módja (ha a plugin kéri)” lesz (a végrehajtás dönti el a tábla szerkezete szerint, a 4.b
-  kapuval együtt).
+  útról; a projekt-pluginnál a projekt nyelvének `lang/` mappájából, ha nincs, a plugin egyetlen nyelvéből,
+  figyelmeztetéssel), a sort a statikus táblába `plugin: <név>` cellával írja; ha a plugin `settings.conventions_section`-t és
+  `texts.conventions_section`-t ad, a szakaszt abból (a Sonarnál a `## Sonar minőségellenőrzés`), különben
+  szakasz nélkül.
+- **A T05 a pluginé** (`Q4`): a T-tábla sora („Sonar a központi CI-ben”, `skills-hu/00-project-setup.md:90,110`)
+  megszűnik, a kérdés a Sonar-plugin `setup-interview.md`-jébe költözik (csak Sonar és `SDD mode: centralized`
+  mellett). A `doc_parsers.py` `UNDECIDED_FIELDS["review_and_merge"]` `("cv_sonar", "Sonar mode in CI")`
+  bejegyzése (1425–1430) kikerül; az `undecided` értéket a Sonar-plugin `check` hookja jelzi — `--ci` alatt
+  `exit 2` (a CI `ce_pre` megáll), helyben csak figyelmeztetés. **Szándékolt viselkedés-változás:** a hét helyi
+  skill (`SKILL_REQUIRED_FIELDS`, 1443–1458: `write-code-plan`, `quick-flow`, `small-change`, `doc-sync`,
+  `merge-deploy-test`, `create-pr`, `merge`) ezen a mezőn nem áll meg többé. A T05 sora kimarad, a többi sorszám (T06–T12) nem változik.
 - A szakasz-újrafuttatás: új `code-analysis` (magyar alias `kódelemzés`); a `sonar` megmarad (a bekötött
   plugin szakaszának újrafuttatása).
 - A lezáró kapuk: a 4.b `sonar_common.py check` → `conventions-check.py` (a `Kódelemző` mező, `L27-D6`) +
@@ -365,33 +415,45 @@ nyelvi infrastruktúrát kérne (telepítés, paritás-ellenőrzés) — ez nem 
   futtat. A `descriptions.json` (`as-test-runner`: „Tesztek/Sonar/E2E”) ennek megfelelően.
 - A DoD és a lépés-tábla (`07-validate.md:387–393`, `validate-quick-flow.md:283–289`,
   `validate-steps.md:236`, `lang/*/manual-test-plan.md:80`): „a kódelemző (vagy `none`)”.
-- Minden más Sonar-említés (`2.4`) általánosítva („a kódelemző”, „a plugin riportja”), mindkét nyelven.
+- Minden más Sonar-említés — a `grep -ni sonar` mérése szerint, nem csak a `2.4` felsorolt sorai —
+  általánosítva („a kódelemző”, „a plugin riportja”), mindkét nyelven.
 
 **`L27-D14` — A CI.** A `ce_pre` Sonar-blokkja (`ci-run-review-merge.sh:854–911`) helyett `static-checks.py
---check --ci` (`--local` alatt `--local`); a viselkedés a Sonar-plugin `check` kampójában ugyanaz (PR-változók,
-elérhetőség, `local` → konténer). Az `AS_SONAR_SCOPE` a plugin belső változója marad (a belépő továbbra is
-beállítja, `AS_RUN`-nal együtt). A `cv_sonar` szakasz hiánya nem figyelmeztetés többé — a `Kódelemző` dönt.
+--check --ci` (`--local` alatt `--local`); a viselkedés a Sonar-plugin `check` hookjában ugyanaz (PR-változók,
+elérhetőség, `local` → konténer). A belépő a `static-checks.py --check --ci` előtt, mint ma, exportálja az
+`AS_HEAD_REF`/`AS_BASE_REF`/`AS_PR_ID`-t (`resolve_pr`, `ci-run-review-merge.sh:894–906`). Az
+`AS_SONAR_SCOPE` a plugin belső változója marad (a belépő továbbra is beállítja; az `AS_RUN`-t a betöltő ebből számolja; a
+fejléc `SONAR_*` sorai a Sonar-plugin változóiként maradnak). A `cv_sonar` szakasz hiánya nem figyelmeztetés többé — a `Kódelemző` dönt.
 
 **`L27-D15` — Tesztek.** T0, tokenmentesen:
 - **a betöltő:** ismeretlen fajta, nem támogatott fajta (`agent`), `kind` ≠ mappa, névütközés, hiányzó
-  plugin, `requires_framework`, rossz fázis → `exit 2` a várt üzenettel;
-- **a szerződés:** egy projekt-plugin (`.alespec/plugins/command/fake-analyzer/`, saját `verdict` kampóval)
+  plugin, rossz fázis → `exit 2` a várt üzenettel;
+- **a szerződés:** egy projekt-plugin (`.alespec-plugins/command/fake-analyzer/`, saját `verdict` hookkal)
   PASS / FAIL tételekkel / `threshold` / ENV (`exit 4`) / SKIPPED (`10`) / érvénytelen `result.json` — a
   csere bizonyítéka; a `builtin:exit-code` és `builtin:sarif` `result.json`-ja (eddig nem volt rájuk eset);
-- **a Sonar-plugin:** a mai Sonar-esetek (`2.6`) az új utakon, változatlan elvárással;
+- **a Sonar-plugin:** a mai Sonar-esetek (`2.6`) az új utakon, változatlan elvárással; kimondott kivétel
+  (`Q4`): `Sonar mode in CI: undecided` → a `main-ahead-check.py` a hét skillt nem állítja meg;
+  `static-checks.py --check --ci` → `exit 2`; helyben `--check` → figyelmeztetés, `exit 0`;
 - **a mag:** `Kódelemző` — sor, több sor, `none — <indok>`, üres indok, nem létező sor, kilépő-kódos sor →
-  `conventions-check.py`; a `sonar-gate` cella átmeneti elfogadása; a `frissítés` 6-os formátuma (5 → 6
-  Sonarral és `none`-nal); `--teardown`, `--check`, `--forget-cycle`;
-- **a telepítő:** a `plugins/` fa minden platformon és nyelvpáron, a nyelv-szelekció, a futtatható kampók; a
+  `conventions-check.py`; a `sonar-gate` cella átmeneti elfogadása; a `frissítés` 6-os formátuma (5 → 6 három
+  esettel: Sonar a ciklusban; csak a CI-ben — `cycle: none`, `CI: remote` vagy `undecided` → `Kódelemző:
+  <sor>`; mindkettő `none` → `Kódelemző: none — <indok>`); `--teardown`, `--check`, `--forget-cycle`;
+- **a telepítő:** a `plugins/` fa minden platformon és nyelvpáron, a nyelv-szelekció, a futtatható hookok; a
   régi `sonar_common.py`/`sonar-gate.py` frissítéskor eltávolítva; a `tests/golden/manifest.txt` és a
-  `tests/script-calls/baseline-*.txt` újra elfogadva (a kampók is bekerülnek a script-hívás mérésbe);
-- **a végigfutás** (`Q1`): a `tests/answers/00-project-setup.{hu,en}.md` a `Kódelemző: none — …` válasszal, a
-  `tests/lib/e2e.py` `00` és `07` lépésének ellenőrzése a `## Kódelemzés` szakaszra és a statikus lépés
-  kimenetére (a `tests/t0-data/after-03b-hu/conventions.md` fixture 6-os formátumra igazítva).
+  `tests/script-calls/baseline-*.txt` újra elfogadva (a hookok is bekerülnek a script-hívás mérésbe);
+- **a végigfutás** (`Q1`, `Q8`): a próba-plugin a `tests/fixture/.alespec-plugins/command/fake-analyzer/` alatt
+  (a kezdő commit része, a `00` előtt látható — a `tests/lib/e2e.py` 443–451 a fixture másolatából épít):
+  `plugin.json` `kind: command`, `analyzer: true`, `phases: ["validate"]`, `verdict` hook → mindig `PASS`;
+  a válaszlapok (hu + en): a 6. sor → „Kódelemző: fake-analyzer (a projekt saját pluginja)”, a 7. sor →
+  „Statikus ellenőrzések: egy sor, `fake-analyzer`, Parancs `true`, Bukás `plugin: fake-analyzer`, Fázis
+  `validate`”, a 13. sorból a T05 kikerül (`Q4`); a `tests/answers/00-project-setup.{hu,en}.md` a
+  `Kódelemző: fake-analyzer` válasszal; a `00` és a `07` lépés ellenőrzése a `## Kódelemzés` szakaszra, a statikus
+  tábla `plugin: fake-analyzer` sorára és a kör `plugins/fake-analyzer/result.json`-jára (`PASS`); a `tests/t0-data/after-03b-hu/conventions.md` fixture 6-os formátumra igazítva; a `tests/lib/t0scripts.py`
+  `MARKER` (30) és `ISSUE_CONV` (4658) jelölője → 6.
 
 **`L27-D16` — A kiadás (javaslat, a beolvasztáskor dől el).** Új kötelező mező és formátum (6) → **MAJOR**
-(`v4.0.0`, a meta-prompt verzió-szabálya). A kiadási jegyzet: `/as-project-setup frissítés` minden projektben;
-a saját statikus tábla `sonar-gate` cellája figyelmeztetéssel fut tovább.
+(`v4.0.0`, a meta-prompt verzió-szabálya). A kiadási jegyzet: `/as-project-setup frissítés` minden projektben — a
+frissítés nélkül a fázisok és a CI a formátum-kapun megállnak (`Q3`).
 
 ## 4. Kérdések
 
@@ -399,39 +461,59 @@ a saját statikus tábla `sonar-gate` cellája figyelmeztetéssel fut tovább.
 |---|---|---|---|
 | `Q1` | A kör teszt-típusa: `auto` (T0 + T1 + T1′) vagy `e2e` (+ a végigfutás: a `00` és a `07` promptja érdemben változik)? | lezárva (2026-11-23) | „(b), legyen e2e” → 6.1 (`type: e2e`), `L27-D15`, P4 |
 | `Q2` | Az `as-test-runner` régi Sonar-útja (a `sonar-gate.py` `exit 2`-jére az ágens futtatja a Sonart, `validate-steps.md:105`, `as-test-runner.md:78–83`): megszűnik (a plugin `exit 2`-je STOP + ember), vagy marad általánosítva? | lezárva (2026-11-23) | „Megszűnik” → `L27-D13`, P5, 9. (`skills-and-agents.md`) |
+| `Q3` | (validálás, 1. lelet) A 6-os formátum és a mai formátum-kapu (`main-ahead-check.py`): megáll minden 5-ös projekt a `frissítés`-ig, vagy a küszöb 5 marad? | lezárva (2026-11-23) | „(a) Megáll, frissítés kell” → `L27-D5`, `D11`, `D16`, 2.8, E5, P4 |
+| `Q4` | (validálás, 2. lelet) A T05 (`Sonar mode in CI`) és az `UNDECIDED_FIELDS` sorsa | lezárva (2026-11-23) | „(a) A pluginé lesz” — a hét helyi skill nem áll meg rajta → `L27-D12`, P2 |
+| `Q5` | (validálás, 3. lelet) A `sonar-gate.py --fail-on` kézi kapcsolója | lezárva (2026-11-23) | „(a) Kimondva megszűnik” → `L27-D7`, 9. (`quality-gates.md:24`) |
+| `Q6` | (validálás, 4. lelet) A projekt-pluginok mappája: `.alespec-plugins/` vagy `.alespec/plugins/` | lezárva (2026-11-23) | „(a) `.alespec-plugins/`” — `PROJECT_OWNED` + `VALIDATE_DENY` → `L27-D2`, P1, mindenhol |
+| `Q7` | (validálás, 5. lelet) Bekötött kódelemző, de a futásban a plugin módja `none` | lezárva (2026-11-23) | „(a) SKIPPED nem bukás” — a `frissítés` bármelyik Sonar-mezőt nézi → `L27-D5`, `D6`, `D11` |
+| `Q8` | (validálás, 6. lelet) Mit mér a végigfutás | lezárva (2026-11-23) | „(c) Zöld próba-plugin” (`fake-analyzer`), az útválasztást a T0 méri → 6.1, `L27-D15` |
+| `Q9` | (validálás, 14. lelet) A `requires_framework` összevetése | lezárva (2026-11-23) | „(b) Kimarad, a `plugin add`-dal jön” → `L27-D3` (a `D2` és a `D15` belőle kivéve) |
+| `Q10` | (validálás 2. kör, 2. lelet) A `.alespec-plugins/` README-je és létrehozása | lezárva (2026-11-23) | „(b) Mint a `.alespec-issues/`” — README, ha a mappa létezik → `L27-D2`, P3, 9. (`installation.md`) |
 
 ## 5. Végrehajtási csomagok
 
 | csomag | mit | döntések |
 |---|---|---|
-| **P1** | a plugin-váz: `plugin_loader.py`, a `result.json` írása/ellenőrzése, a `static-checks.py` `plugin:` ága, a beépített ítéletek `result.json`-ja, `--teardown`/`--check`/`--forget-cycle`, a `sonar-gate` átmeneti elfogadása; T0: betöltő, szerződés, projekt-plugin, beépített ítéletek | D1–D5 |
-| **P2** | a Sonar-plugin: `prompts/plugins/command/sonar/` (kampók, `plugin.json`), a `sonar_common.py`/`sonar-gate.py` megszüntetése, a `doc_parsers.py` Sonar-mezői a plugin `check`-jébe, a `roadmap-close.py`/`cycle-renumber.py` a `--forget-cycle`-on át; T0: a Sonar-esetek az új utakon | D7, D8 |
-| **P3** | a telepítő: a `plugins/` fa, nyelv-szelekció, token-csere, futtatható kampók, eltávolítás frissítéskor; a CI-belépő jelenlét-listája; T0 telepítési ellenőrzés, `golden` + `script-calls` újra elfogadva | D10 |
-| **P4** | a `00` és a `conventions.md`: `## Kódelemzés` (`cv_code_analysis`, `f_code_analyzer`), a sablon, a Sonar-interjú és a `## Sonar` sablon a plugin `lang/`-jába, a T05, a szakasz-újrafuttatás, a lezáró kapuk, a `frissítés` 6, a `conventions-check.py`; T0: a `Kódelemző` esetei, a `frissítés`; a végigfutás válaszai, ellenőrzései és fixture-je | D6, D9, D11, D12, D15 |
-| **P5** | a validálási promptok, az ágensek (az `as-test-runner` Sonar-útja megszűnik), a DoD, a `lang/*/07-validate.md`, `descriptions.json`, a többi skill Sonar-említése (hu + en) | D13 |
+| **P1** | a plugin-váz: `plugin_loader.py`, a `result.json` írása/ellenőrzése, a `static-checks.py` `plugin:` ága, a beépített ítéletek `result.json`-ja, `--teardown`/`--check`/`--forget-cycle`, a `sonar-gate` átmeneti elfogadása; a repó kapui a `prompts/plugins/` fára (`product-text-check.py` `TREES`, 151–153; `lang-parity-check.py`: a `prompts/plugins/*/*/lang/{hu,en}` fájlhalmaz- és fejléc-paritása; `docs-tree-check.py` DG10: a `…/scripts/plugins/<fajta>/<név>/hooks/<x>.py` alak a forrásra); a `.alespec-plugins/` a `framework_files.py` `PROJECT_OWNED`-jába (`Q6`; a docstringek `framework_files.py:17`, `review-diff.py:6`, `pr-round.py:24`, és az `install-helper.py:1716` `PROJECT_KEPT`) és a `write-scope-check.py` `VALIDATE_DENY`-jába (119–122 — egy javító ne írhassa át az ítélet-hookot); T0: betöltő, szerződés, projekt-plugin, beépített ítéletek, a `VALIDATE_DENY` sértése | D1–D5, D15 (betöltő, szerződés) |
+| **P2** | a Sonar-plugin: `prompts/plugins/command/sonar/` (hookok, `plugin.json`), a `sonar_common.py`/`sonar-gate.py` megszüntetése, a `doc_parsers.py` Sonar-mezői (`SONAR_*`, `BOUND_FIELDS`, az `UNDECIDED_FIELDS` Sonar-bejegyzése — `Q4`) a plugin `check`-jébe, a `roadmap-close.py`/`cycle-renumber.py` a `--forget-cycle`-on át; T0: a Sonar-esetek az új utakon | D7, D8, D15 (Sonar) |
+| **P3** | a telepítő: a `plugins/` fa, nyelv-szelekció, token-csere, futtatható hookok, eltávolítás frissítéskor; a CI-belépő jelenlét-listája; T0 telepítési ellenőrzés, `golden` + `script-calls` újra elfogadva ; a `.alespec-plugins/` README-je, ha a mappa létezik (`Q10`, új `lang/{hu,en}/plugins-readme.md`) | D2, D10, D15 (telepítő) |
+| **P4** | a `00` és a `conventions.md`: `## Kódelemzés` (`cv_code_analysis`, `f_code_analyzer`), a sablon, a Sonar-interjú és a `## Sonar` sablon a plugin `lang/`-jába, a T05, a szakasz-újrafuttatás, a lezáró kapuk, a `frissítés` 6 (`CONVENTIONS_FORMAT = 6`; a T0 jelölői `t0scripts.py:30` `MARKER`, `:4658` `ISSUE_CONV` → 6; a `main-ahead-check.py` formátum-kapuja változatlanul ehhez mér — T0: 5-ös fájl → megállás, 6-os → tovább), a `conventions-check.py`; T0: a `Kódelemző` esetei, a `frissítés`; a végigfutás válaszai, ellenőrzései és fixture-je | D6, D9, D11, D12, D15 |
+| **P5** | a validálási promptok, az ágensek (az `as-test-runner` Sonar-útja megszűnik), a DoD, a `lang/*/07-validate.md`, `descriptions.json`, a többi skill Sonar-említése (hu + en); a `.alespec-hooks/` kivételt kimondó sorok a `.alespec-plugins/`-zal (`validate-steps.md:126`, `review-checklist.md:10`, `fix-mode-implement.md:23`, hu + en) | D13 |
 | **P6** | a CI: `ce_pre` a `static-checks.py --check`-kel, a minták és README-k | D14 |
-| **P7** | dokumentáció (9.), a meta-prompt, `ale-spec-directory-structure.md`, a söprés | 9. |
+| **P7** | dokumentáció (9.), a meta-prompt, `ale-spec-directory-structure.md`, a söprés ; a `product-text-check.py` `RETIRED` listája: `sonar-gate\.py` (a Sonar ítéletét a Sonar-plugin `verdict` hookja adja a `static-checks.py` futásában), a `scripts/sonar_common.py` / `<platform-scripts-mappa>/sonar_common.py` alak (a `plugins/…/hooks/` út nélkül), az `as-test-runner` „Sonar: kihagyva” utasítása | 9., D13 |
+
+`L27-D16` (a kiadás) — a beolvasztáskor (`-tasks.md` D).
 
 ## 6. Elfogadási próbák
 
 - **E1 — A váz.** A `T0/scripts/plugin-loader/*` és `T0/scripts/static-checks/plugin-*` esetek zöldek; egy
-  `.alespec/plugins/command/fake-analyzer/` plugin a statikus táblába kötve `Kódelemző: fake-analyzer`-rel
-  egy teljes `static-checks.py` futást ad a Sonar nélkül (PASS, FAIL tételekkel, ENV).
+  `.alespec-plugins/command/fake-analyzer/` plugin a statikus táblába kötve `Kódelemző: fake-analyzer`-rel
+  egy teljes `static-checks.py` futást ad a Sonar nélkül (PASS, FAIL tételekkel, ENV, SKIPPED — `exit 0`, a
+  riport-sor „nem fut — <reason>”, tétel nélkül). A `.alespec-plugins/` esetei is zöldek: a `review-diff.py` a ciklus kódjának veszi
+  (`PROJECT_OWNED`), a javító változtatása benne a `write-scope-check.py`-ban sértés (`VALIDATE_DENY`).
 - **E2 — A Sonar változatlan.** A `2.6` minden Sonar-esete az új utakon zöld, a várt kilépő kóddal és
-  üzenettel; a `ce-pre-sonar` eset a `static-checks.py --check --ci`-n át zöld.
+  üzenettel (a `sonar-gate/ci-modes` elvárásai a `L27-D7` megfeleltetése szerint — a régi és az új kód a
+  Naplóban táblázatban; kimondott kivétel a `Q4` viselkedés-változása, `L27-D15`); a `ce-pre-sonar` eset a `static-checks.py --check --ci`-n át zöld.
 - **E3 — A telepítés.** Mind a 144 telepítési kombinációban a `<platform-scripts-mappa>/plugins/command/sonar/`
-  ott van, a kampók futtathatók, a `lang/` csak a választott nyelvé, kibontatlan token nincs; frissítéskor a
+  ott van, a hookok futtathatók, a `lang/` csak a választott nyelvé, kibontatlan token nincs; frissítéskor a
   régi `sonar_common.py`/`sonar-gate.py` eltávolítva.
 - **E4 — A mag.** `grep -rn -i sonar` a `prompts/skills-*`, `prompts/shared-*`, `prompts/agents-*`,
   `prompts/lang/{hu,en}/*.md` (a `00-project-setup.md` statikus-ellenőrzés példáin kívül) és a
-  `prompts/ci/` fán: csak a `L27-D8` kivételei és a „például a Sonar” jellegű, a beépített pluginra mutató
-  említések maradnak — a lista a végrehajtáskor a Naplóba kerül, soronként indokkal.
-- **E5 — A `frissítés`.** Egy 5-ös formátumú `conventions.md` (Sonarral, illetve `none`-nal) → a
+  `prompts/ci/` fán: csak a `L27-D8` kivételei, a „például a Sonar” jellegű, a beépített pluginra mutató
+  említések, valamint a `ci-run-review-merge.sh` `AS_SONAR_SCOPE`-beállítása a fejléc-leírásával és a fejléc
+  `SONAR_*` sorai (a Sonar-plugin változói, `L27-D14`) maradnak — a lista a végrehajtáskor a Naplóba kerül, soronként indokkal.
+- **E5 — A `frissítés`.** Egy 5-ös formátumú `conventions.md` (Sonar a ciklusban; csak a CI-ben — `cycle: none`, `CI: remote`
+  vagy `undecided`; mindkettő `none`) → a
   `frissítés` után 6-os, `## Kódelemzés` helyes értékkel, `plugin: sonar` cellával; a `conventions-check.py`
-  zöld. A frissítés nélküli 5-ös `conventions.md`-vel a `static-checks.py` fut (figyelmeztetéssel).
+  zöld. A frissítés nélküli 5-ös `conventions.md`-vel a fázis belépője és a CI `--format-only` próbája
+  megáll (`main-ahead-check.py`, a `frissítés` ajánlásával); a `static-checks.py` közvetlen hívása a `sonar-gate`
+  cellát figyelmeztetéssel elfogadja. A `L27-D15`
+  „a mag” `Kódelemző`-esetei (sor, több sor, `none — <indok>`, üres indok, nem létező sor, kilépő-kódos sor)
+  a `conventions-check.py`-on zöldek.
 - **E6 — Kapuk és söprés.** `lang-parity-check.py` (default + `--strict`), `product-text-check.py`,
-  `docs-tree-check.py` zöld; a 9. szakasz minden sora átvezetve; a megszűnt fogalmak (`sonar-gate.py`,
-  `sonar_common.py stop-local`, „a Sonar és a kódreview is átment”) a `docs/` és a `prompts/` fában nincsenek
+  `docs-tree-check.py` zöld, és mindhárom a `prompts/plugins/` fát is méri; a `RETIRED` új sorai (P7) a
+  söprést gépivé teszik; a 9. szakasz minden sora átvezetve; a megszűnt fogalmak (`sonar-gate.py`,
+  `sonar_common.py stop-local`, `--fail-on`, „a Sonar és a kódreview is átment”) a `docs/` és a `prompts/` fában nincsenek
   (a `L27-D8` kivételein kívül).
 - **E7 — A kör tesztje.** `python3 tests/run-framework-test.py --auto --plan
   improvements/improvement-cycles/improve-list27.md` zöld, a végigfutással (`type: e2e`); a Naplóba az
@@ -443,31 +525,39 @@ A kör script-, telepítő- és prompt-változás: új modul (`plugin_loader.py`
 Sonar-logika áthelyezése, a telepítő új lépése, és a `00`/`07` promptjainak érdemi átírása. A tokenmentes
 rétegek ezt nagyrészt fedik: a T0 a telepítési mátrixot (a `plugins/` fa minden kombinációban), a scriptek
 ágait (a betöltő, a szerződés, a Sonar-esetek, a `frissítés`) és a referencia-jegyzéket; a T1/T1′ a
-telepítők ágait (új kapcsoló nincs, de a fa változik). **A terv `e2e`** (`Q1`, a Felhasználó, 2026-11-23: „(b), legyen e2e”): a végigfutás a `00` új
-kódelemző-kérdését (a fixture válaszából `Kódelemző: none — <indok>`), a `07` új statikus lépését (egy
-`static-checks.py`-hívás, a `--teardown`) és a `result.json` szerinti javító-útválasztást egy valódi ciklusban
-méri. Ehhez a `tests/answers/00-project-setup.{hu,en}.md` válasza a `Kódelemző` alakra igazodik (P4), és a
-végigfutás ellenőrzései a `## Kódelemzés` szakaszt is nézik.
+telepítők ágait (új kapcsoló nincs, de a fa változik). **A terv `e2e`** (`Q1`, a Felhasználó, 2026-11-23: „(b), legyen e2e”): a végigfutás projektje egy
+zöld próba-plugint kap (`.alespec-plugins/command/fake-analyzer/`, mindig `PASS`; `Q8`), a `00` válasza
+`Kódelemző: fake-analyzer`. Így a végigfutás a `00` új kódelemző-kérdését (egy projekt-plugin bekötésével), a
+`## Kódelemzés` szakaszt és a `07` új statikus lépését (egy `static-checks.py`-hívás valódi `result.json`-nal,
+a `--teardown`) egy valódi ciklusban, modellel méri — második beültetett hiba nélkül. **A `result.json` szerinti
+javító-útválasztást a T0 méri** (`L27-D15` szerződés-esetei), a végigfutás nem (a `07` beültetett hibája
+egységteszt-bukás, ma is az `as-implement-fixer`-é).
 
 A `python3 tests/run-framework-test.py --auto --dry-run --plan improvements/improvement-cycles/improve-list27.md`
-kimenete (2026-11-23):
+kimenete (2026-11-23, a `Q1` után):
 
 ```
-Keret-teszt — típus: auto; terv: improvements/improvement-cycles/improve-list27.md (type: auto)
-  rétegek: T0; T1; T1′
+Keret-teszt — típus: e2e; terv: improvements/improvement-cycles/improve-list27.md (type: e2e)
+  rétegek: T0; T1; T1′; végigfutás (E2E)
   mátrix (T0, T1): 6 platform × 2 prompt-nyelv × 2 projekt-nyelv × (izolált + 5 CI-ágens) = 144
-  esetek: 804; becsült idő: 5.0 perc
+  esetek: 825; becsült idő: 17.8 perc
+  végigfutás: hu-hu · modell: haiku, effort: low (a subagentek is) · keret: 2.00 USD a teljes futásra + 1.00 USD a lépés-ismétlésekre
+    1. fő lánc: 00-project-setup → run-tests → 01-add-cycles → 02-write-spec → 03a-write-code-plan → 03b-write-test-plan → 04-write-tasks → 05-analyze → 06-implement → 07-validate → 08-doc-sync → 09-merge-deploy-test
+    ág `pr` (a `08-doc-sync` után): 09a-create-pr → 09b-merge
+    ág `qf` (a `00-project-setup` után): quick-flow → validate-quick-flow
+    ág `sc` (a `00-project-setup` után): small-change
+    ág `sc-size` (a `00-project-setup` után): small-change.size
 ```
 
-Felmentett `skip` nincs. (A kimenet a `type: auto` tervvel készült; a `Q1` után újramérve: lásd a Naplót.)
+Felmentett `skip` nincs.
 
 ```framework-test
 type: e2e
 skip_exemptions: []
 ```
 
-A `type: e2e` csak a Felhasználó kérésére: a végigfutás tokenbe kerül (legfeljebb 2 USD, egy lépés
-ismétlésére további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes rétegekkel zár.
+A `type: e2e` a Felhasználó kérésére (`Q1`): a végigfutás legfeljebb 2 USD, egy lépés ismétlésére további
+legfeljebb 1 USD, ~20 perc.
 
 ## 7. Napló
 
@@ -481,6 +571,17 @@ ismétlésére további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a to
   `sc`, `sc-size` — a `07-validate` és a `validate-quick-flow` is benne.
 - 2026-11-23 — `Q2` lezárva: „Megszűnik” — az `as-test-runner` régi Sonar-útja kikerül, a plugin `exit 2`-je
   STOP + ember → `L27-D13`, P5, 9. Nyitott kérdés nincs; a specifikáció validálásra kész.
+- 2026-11-23 — validálás, 1. kör (`improve-list27-validation.md`): 26 lelet — 19 javítható (átvezetve: a
+  hookok sorrendje, a `verdict` kód-megfeleltetése és a finding-`id`, a `--round-dir`, a forrásfa-keresés, a
+  nyelv-szelekció, a repó-kapuk a `prompts/plugins/`-ra, `VALIDATE_DENY`, `RETIRED`, `E4`/`D14`, a doksi-sorok, a
+  mért számok, a 6.1 kimenete, a csomag-besorolás, „kampó” → „hook”), 7 döntés → `Q3`–`Q9`, lezárva. A döntések
+  érdemben változtattak (T05, mappa, végigfutás) → 2. validálási kör.
+- 2026-11-23 — validálás, 2. kör: 13 lelet — 12 javítható (átvezetve: a `.alespec-hooks/` kivételt kimondó
+  szövegek a `.alespec-plugins/`-zal, a formátum-jelölő 6 a doksiban és a T0-ban, a `Q4` doksi- és teszt-sorai,
+  a T-tábla számozása, a végigfutás próba-pluginjának helye és válaszlapjai, a `D12` általános plugin-bekötése,
+  a `Q7` próbái, az `E1` `.alespec-plugins/`-esetei, a `--fail-on` söprése és kulcsai, az `AS_RUN` forrása,
+  három sorszám, a 6.1 szó szerinti kimenete, apró maradványok), 1 döntés → `Q10`, lezárva. A `Q10` egy szűk,
+  telepítő-oldali kiegészítés, más döntést nem érint — 3. kör nem kell.
 
 ## 8. Végrehajtási utasítás
 
@@ -496,25 +597,30 @@ ismétlésére további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a to
 
 ## 9. Dokumentáció
 
-Mérés: `grep -rn -i 'sonar\|statikus ellenőrzés\|static check'` a `docs/hu`, `docs/en` fában, a nyitólapokon,
+Mérés: `grep -rn -i 'sonar\|statikus ellenőrzés\|static check'`, a formátum-jelölőre
+`grep -rn 'formátuma:\*\* 5\|format:\*\* 5\|formátuma: 5\|CONVENTIONS_FORMAT'`, a mappa-kivételre
+`grep -rn 'alespec-hooks'` a `docs/hu`, `docs/en` fában, a nyitólapokon,
 az `ale-spec-directory-structure.md`-ben, a `framework-development.md`-ben és a meta-promptban (2026-11-23).
 
 | oldal (hu + en) | szakasz | változás | döntés |
 |---|---|---|---|
-| **új:** `docs/{hu,en}/plugins.md` | — | a plugin-fogalom: a négy fajta (ebben a verzióban a `command`), a helyek, a `plugin.json`, a kampók, a `result.json`, egy projekt-plugin példája; a `docs/README.md` és a `docs-tree-check` listájába | D1–D5 |
-| `quality-gates.md` | „Sonar minőségellenőrzés” (5–35), „Validációs riport” (51), „Reviewer agent” (101), „A terv kapui” (190) | „Kódelemzés” szakasz (a `Kódelemző` mező, `none`), a Sonar mint beépített plugin alszakasz; QG1 a plugin útmutatójára | D6, D7, D13 |
-| `centralized-ci.md` | „Paraméterek és környezeti változók” (133), „Titkok” (669), „Sonar a központi CI-ben” (715–734), „Futtatási példák” (788), „Hibakezelés”, „Hibakeresés” | a Sonar-változók a Sonar-plugin beállításaiként; az előellenőrzés a `static-checks.py --check --ci`; a többi változatlan | D14 |
+| **új:** `docs/{hu,en}/plugins.md` | — | a plugin-fogalom: a négy fajta (ebben a verzióban a `command`), a helyek, a `plugin.json`, a hookok, a `result.json`, egy projekt-plugin példája; a `docs/{hu,en}/README.md` oldalindexébe és a nyitólapok „Documentation” tartalomjegyzékébe (DG4) | D1–D5 |
+| `quality-gates.md` | „Sonar minőségellenőrzés” (5–35), „Validációs riport” (51), „Reviewer agent” (101; „A diff, amit kap” 105, en 104: a `.alespec-plugins/` kivétel), „undecided” (29: a CI-kérdést a Sonar-plugin interjúja teszi fel, `D12`), „A terv kapui” (190; 196: `Konvenciók formátuma: 6`) | „Kódelemzés” szakasz (a `Kódelemző` mező, `none`), a Sonar mint beépített plugin alszakasz; QG1 a plugin útmutatójára; a `--fail-on` mondata (24) kikerül (`Q5`) | D6, D7, D13 |
+| `centralized-ci.md` | a bevezető állapot-tábla (12), „Paraméterek és környezeti változók” (133), „Lépésről lépésre” (265; Mermaid 277, 291: `sonar_common.py effective-mode · ensure-local · check · reachable`), „Ki mit csinál a felálláskor” (579; 600: `run-tests · sonar-gate · report-gate`), „Titkok” (669), „Sonar a központi CI-ben” (715–734), „Futtatási példák” (788; 996–1027, a `.claude/scripts/sonar_common.py init-local` hívás 999), „Hibakezelés”, „Hibakeresés”; a futtatási példák `formátuma: 5` sora (829, 980; en 830, 981) → 6 | a Sonar-változók a Sonar-plugin beállításaiként; az előellenőrzés és a Mermaid-csomópontok a `static-checks.py --check --ci`-re; a futtatási példák `sonar_common.py` hívása a plugin útjára | D14 |
 | `self-healing-loops.md` | „Az 07-validate önjavító hurok” (103, a `sonar-gate.py` sor és a Mermaid), „ciklusvég” (247), „közös konvenciók” (263) | a kódelemző, a `result.json` `fixer` mezője az útválasztásban | D5, D13 |
 | `full-flow.md` | „Magas szintű összefoglalás” (Mermaid), „Tesztelési pontok”, „írási határa”, „Példa prompt-folyam” | „kódelemző” | D13 |
-| `conventions.md` | a „Sonar minőségellenőrzés (kötelező szekció)” leírás (18) és a többi említés | a `## Kódelemzés` kötelező, a `## Sonar` csak Sonar-pluginnal; a `plugin:` cella | D5, D6 |
+| `conventions.md` | a formátum-jelölő (9 → 6), a „Sonar minőségellenőrzés (kötelező szekció)” leírás (18), az `undecided` mezők (31: a `Sonar mode in CI` kikerül a mag-mezők közül; „a projekt magja — a `Kódelemző` és a statikus ellenőrzések listája”), a szakasz-szavak listája (33) és a többi említés | a `## Kódelemzés` kötelező, a `## Sonar` csak Sonar-pluginnal; a `plugin:` cella; a `/as-project-setup` szakasz-szavai: + `code-analysis` (`kódelemzés`) | D5, D6, D11, D12 |
 | `process-diagram.md` | Mermaid 57, 59, 127, 137, 168 | „Tesztek & kódelemző”, a javító útválasztása | D13 |
-| `skills-and-agents.md` | Skill-index, Agent-index, Frontmatter | az `as-test-runner` leírása Sonar nélkül (csak tesztek), a javítók leírása | D13 |
+| `skills-and-agents.md` | Skill-index (a `/as-project-setup` sora, 11), Agent-index, Frontmatter | a szakasz-szavak: + `code-analysis` (`kódelemzés`); az `as-test-runner` leírása Sonar nélkül (csak tesztek), a javítók leírása | D12, D13 |
 | `alespec-sdlc.md`, `cycle-artifacts.md` | „Hol van kódreview…” (258); a kör mappája (37), `[validate-loop]` (311) | „kódelemző”; a kör mappájában `plugins/<név>/result.json` | D4, D13 |
 | `upgrade.md` | (14) | a 6-os formátum, `/as-project-setup frissítés`, a `sonar-gate` cella átmenete | D11 |
-| `troubleshooting.md` | szójegyzék `QG1` (84) | QG1 a Sonar-plugin fogalma; új bejegyzés: „plugin nem támogatott”, névütközés | D1, D2, D7 |
-| `installation.md`, `model-selection.md`, `docs/README.md` | 116; 29; 28 | a telepített `plugins/` fa; „kódelemző”; az új oldal a listában | D10 |
+| `troubleshooting.md` | szójegyzék `QG1` (84); 16 (a `.alespec-*` kivételek) | QG1 a Sonar-plugin fogalma; új bejegyzés: „plugin nem támogatott”, névütközés; a 16. sor: + `.alespec-plugins/` | D1, D2, D7 |
+| `installation.md`, `docs/README.md` | 116; 124 (a `.alespec-*` README-k, `Q10`); 28 | a telepített `plugins/` fa; a 124. sor felsorolásában a `.alespec-plugins/` („ha már létezik”, mint a `.alespec-issues/`); az új oldal az oldalindexben | D10 |
+| `model-selection.md` | 29 („tesztek/Sonar/E2E”) | az `as-test-runner` csak teszteket futtat | D13 |
+| `existing-project.md` | a rövid beállítás leírása (9) | a repó-javaslatok között a kódelemző is | D12 |
+| `lightweight-flow.md`, `concepts.md`, `quick-start.md` | 9, 74, 134, 152; 12; 141 | **nem érintett** (mérve: a statikus ellenőrzés általános említése, Sonar és kapcsoló nélkül) | — |
 | `README.md`, `README-HU.md` | „Full SDLC” (107), „A deterministic machine” (164), „The process” (176), „Where we test” (237), „What this means in practice” (286), „Documentation” (294) | „kódelemző (pl. Sonar, pluginként cserélhető)”; az új oldal | D6 |
-| `ale-spec-directory-structure.md` | 1.2, 1.3, 1.6 (scriptek: a megszűnő `sonar_*`), 1.6.a, 2.2, 2.3, §3 | új: `prompts/plugins/`, a telepített `plugins/`, a projekt `.alespec/plugins/`, a kör `plugins/<név>/` | D2, D7, D10 |
+| `ale-spec-directory-structure.md` | 1.2, 1.3 (77: az `as-reviewer` `.alespec-*` kivétele + `.alespec-plugins/`), 1.6 (147: `CONVENTIONS_FORMAT = 6` — `6`: a `## Kódelemzés` és a `plugin:` cella; 156 `framework_files.py`, 164 `write-scope-check.py`: + `.alespec-plugins/`), 1.6 (scriptek: a megszűnő `sonar_*`), 1.6.a, 2.2, 2.3, §3 | új: `prompts/plugins/`, a telepített `plugins/`, a projekt `.alespec-plugins/`, a kör `plugins/<név>/` | D2, D7, D10 |
 | `examples/CI-integration/` | README-k, `github-pr-round*.example.yml`, `gitlab-pr-round.example.yml` | a `SONAR_*` változók megjegyzése: „a Sonar-plugin (ha a kódelemző)” | D14 |
-| `improvements/meta-improve-prompts.md` | „A workflow felépítése” (07), „A prompt fájlok”, „Determinisztikus … scriptek” (a `sonar-gate.py`, `sonar_common.py` sorok → plugin), „Közös blokkok”, „Tervezési elvek” (Sonar-példák), „A promptok aktuális állapota” | a plugin-váz leírása, a scriptek listája, a `list27` állapot-bekezdés | mind |
+| `improvements/meta-improve-prompts.md` | „A workflow felépítése” (07), „A prompt fájlok”, „Determinisztikus … scriptek” (a `sonar-gate.py`, `sonar_common.py` sorok → plugin; a `write-scope-check.py` (155) és a `framework_files.py` (171) sora + `.alespec-plugins/`; a `doc_parsers.py` sora (192): `CONVENTIONS_FORMAT = 6`, az `UNDECIDED_FIELDS` Sonar-bejegyzése nélkül), „Közös blokkok”, „Tervezési elvek” (Sonar-példák), „A promptok aktuális állapota” | a plugin-váz leírása, a scriptek listája, a `list27` állapot-bekezdés | mind |
 | `improvements/framework-development.md` | — | **nem érintett** (mérve: 0 Sonar-, 0 plugin-említés; a tesztelés módja nem változik) | — |
