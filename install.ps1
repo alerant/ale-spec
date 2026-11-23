@@ -1381,7 +1381,8 @@ function Select-Python {
         $pre = @()
         if ($parts.Count -gt 1) { $pre = $parts[1..($parts.Count - 1)] }
         if (-not (Get-Command $exe -ErrorAction SilentlyContinue)) { continue }
-        $probe = 'import sys; print("%d.%d" % sys.version_info[:2]); sys.exit(0 if sys.version_info >= (3, 9) else 1)'
+        # Nincs benne dupla idézőjel: a Windows PowerShell 5.1 kiveszi a natív parancs argumentumából.
+        $probe = 'import sys; print(str(sys.version_info[0]) + chr(46) + str(sys.version_info[1])); sys.exit(0 if sys.version_info >= (3, 9) else 1)'
         $ver = ""
         try { $ver = (& $exe @pre -c $probe 2>$null | Out-String).Trim() } catch { continue }
         if ($LASTEXITCODE -eq 0) {
