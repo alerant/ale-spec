@@ -39,7 +39,7 @@
 - [x] E4 — a mag Sonar-mentes
 - [x] E5 — a `frissítés`
 - [x] E6 — kapuk és söprés
-- [ ] E7 — a kör tesztje (`--auto --plan`)
+- [x] E7 — a kör tesztje (`--auto --plan`)
 
 ## D. Beolvasztás
 

@@ -1,6 +1,6 @@
 # `list27` — A Sonar kiköltözik a magból: a keret első plugin-fajtája (`command`) és az általános kódelemző-pont
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-23) — P1–P7 kész; hátra a kör tesztje (`E7`)
+> **Állapot:** `Végrehajtás kész` (2026-11-23) — P1–P7 kész, a kör tesztje zöld (`e2e`, 835 pass, 1,73 USD)
 > **Branch:** `improve-list27`
 >
 > **A cél** (a Felhasználó, 2026-11-20 – 2026-11-23, `improvements/brainstorm/16-plugin-egyszerusites.md`,
@@ -793,6 +793,17 @@ legfeljebb 1 USD, ~20 perc.
   próbák: `docs-tree-check.py` (46 oldal, 23 fájlpár) zöld, `product-text-check.py` (384 fájl, 0), `lang-parity-check.py`
   default és `--strict` zöld; a referencia-jegyzék `--accept` (144: a telepített `.alespec-docs/`); a teljes T0 474 pass,
   0 fail.
+- 2026-11-23 — **A kör tesztje (`E7`) zöld:** `python3 tests/run-framework-test.py --auto --plan
+  improvements/improvement-cycles/improve-list27.md`, tiszta munkafán (`aafbceb`) — `tests/results/20261123T120954Z-e2e`,
+  típus `e2e`, rétegek T0 (474) + T1 (239) + T1′ (101) + végigfutás (21 eset, `hu-hu`, minden hívás
+  `claude-haiku-5-5`): **835 pass, 0 fail, 0 skip**, 16,9 perc falióra. A végigfutás költsége **1,73 USD** (a 2,00 USD-s
+  keretből; az ismétlési keretből 0,00), a lépések ideje összesen 20,3 perc; **ismételt lépés nincs**. A drága lépések: a
+  `07-validate` 0,47 USD (a beültetett hiba javító hurka, a `fake-analyzer` próba-plugin a statikus lépésben — a kör
+  `plugins/fake-analyzer/result.json`-ja `PASS`), a `05-analyze` 0,34, a `validate-quick-flow` 0,22, a `03b` 0,14, a `00`
+  0,12 (a `## Kódelemzés`, a `Kódelemző: fake-analyzer` és a statikus sor `plugin: fake-analyzer`, a `static-checks.py
+  --check` zöld). A futtatáshoz a munkamenet `PATH`-jába az nvm `bin` mappája került (a `copilot` CLI a T1 selftestjeihez).
+- 2026-11-23 — **Végrehajtás kész.** P1–P7 és `E1`–`E7` pipálva; a beolvasztás és a kiadás-döntés (javaslat:
+  `v4.0.0`, `L27-D16`) a `/asdev-merge-and-release`-é.
 
 ## 8. Végrehajtási utasítás
 
