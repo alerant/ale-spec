@@ -63,8 +63,9 @@ variables:
   # saját üzemeltetésű GitLabnál / with a self-managed GitLab (a `glab` host-ja / the host of `glab`)
   GITLAB_HOST: $CI_SERVER_URL
   # GITLAB_TOKEN, ANTHROPIC_API_KEY: maszkolt CI-változók (Settings → CI/CD → Variables) /
-  # masked CI variables. `Sonar mode in CI: remote` mellett / with it: SONAR_HOST_URL,
-  # SONAR_PROJECT_KEY, SONAR_ORGANIZATION (változók / variables), SONAR_TOKEN (maszkolt / masked).
+  # masked CI variables. A Sonar-plugin változói (ha a kódelemző a Sonar, `Sonar mode in CI: remote`) /
+  # the Sonar plugin's variables (if the code analyzer is Sonar, with `Sonar mode in CI: remote`):
+  # SONAR_HOST_URL, SONAR_PROJECT_KEY, SONAR_ORGANIZATION (változók / variables), SONAR_TOKEN (maszkolt / masked).
 
 # A keret telepítése — a fő job és a piros pipa jobja is ezt hívja.
 # Installing the framework — both the main job and the red-check job call it.

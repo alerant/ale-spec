@@ -17,8 +17,8 @@
 | `GEMINI_API_KEY` | secret | `github-pr-round-antigravity` | a paid Gemini key of the `agy` CLI |
 | `ALESPEC_REPO_URL` | variable | `github-pr-round-antigravity` | the https address of the framework repository |
 | `ALESPEC_REPO_TOKEN` | secret | `github-pr-round-antigravity` | read-only access to a private framework repository (not needed for a public one) |
-| `SONAR_HOST_URL`, `SONAR_PROJECT_KEY`, `SONAR_ORGANIZATION` | variables | both PR rounds, with `Sonar mode in CI: remote` | the Sonar server, the constant project key, and the organization if the server asks for it (SonarCloud) |
-| `SONAR_TOKEN` | secret | both PR rounds, with `Sonar mode in CI: remote` | the token of the Sonar server |
+| `SONAR_HOST_URL`, `SONAR_PROJECT_KEY`, `SONAR_ORGANIZATION` | variables | both PR rounds, if the code analyzer is the Sonar plugin and `Sonar mode in CI: remote` | the Sonar server, the constant project key, and the organization if the server asks for it (SonarCloud) |
+| `SONAR_TOKEN` | secret | both PR rounds, if the code analyzer is the Sonar plugin and `Sonar mode in CI: remote` | the token of the Sonar server |
 | `TESTDINO_TOKEN` | secret | `github-test-management` | the token of the test manager |
 
 **The placeholders:** `<az-alespec-repó-url>` (the framework repository), `<prompt-nyelv>` / `<projekt-nyelv>` (the language pair of your installation — `hu` or `en`, as in `alespec-install.json`), and in the test-management sample the deploy command and the Playwright project. The install step of the samples installs the framework from its main branch; for a pinned version see the note in `github-pr-round.example.yml`. The `npm ci` step of the `antigravity` sample is an example of the project's own dependencies — replace it with yours.
@@ -54,8 +54,8 @@ The description of the round, the secrets, Sonar in the central CI and the troub
 | `GEMINI_API_KEY` | titok | `github-pr-round-antigravity` | az `agy` CLI fizetős Gemini-kulcsa |
 | `ALESPEC_REPO_URL` | változó | `github-pr-round-antigravity` | a keret-repó https-címe |
 | `ALESPEC_REPO_TOKEN` | titok | `github-pr-round-antigravity` | csak olvasási jog a privát keret-repóra (nyilvánosnál nem kell) |
-| `SONAR_HOST_URL`, `SONAR_PROJECT_KEY`, `SONAR_ORGANIZATION` | változók | mindkét PR-kör, `Sonar mode in CI: remote` mellett | a Sonar-szerver, az állandó projekt-kulcs, és a szervezet, ha a szerver kéri (SonarCloud) |
-| `SONAR_TOKEN` | titok | mindkét PR-kör, `Sonar mode in CI: remote` mellett | a Sonar-szerver tokenje |
+| `SONAR_HOST_URL`, `SONAR_PROJECT_KEY`, `SONAR_ORGANIZATION` | változók | mindkét PR-kör, ha a kódelemző a Sonar-plugin, és `Sonar mode in CI: remote` | a Sonar-szerver, az állandó projekt-kulcs, és a szervezet, ha a szerver kéri (SonarCloud) |
+| `SONAR_TOKEN` | titok | mindkét PR-kör, ha a kódelemző a Sonar-plugin, és `Sonar mode in CI: remote` | a Sonar-szerver tokenje |
 | `TESTDINO_TOKEN` | titok | `github-test-management` | a teszt-menedzser tokenje |
 
 **A helyőrzők:** `<az-alespec-repó-url>` (a keret-repó), `<prompt-nyelv>` / `<projekt-nyelv>` (a telepítésed nyelvpárja — `hu` vagy `en`, ahogy az `alespec-install.json`-ban áll), a teszt-menedzsment mintában pedig a deploy parancsa és a Playwright-projekt. A minták telepítő lépése a keretet a fő ágáról telepíti; rögzített verzióhoz lásd a `github-pr-round.example.yml` megjegyzését. Az `antigravity`-minta `npm ci` lépése a projekt saját függőségeinek példája — cseréld a sajátodra.

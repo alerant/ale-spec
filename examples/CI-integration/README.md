@@ -16,7 +16,7 @@ Pipeline samples for **centralized SDD**: the developer opens the PR with `/as-c
 4. **run the PR round:** `bash .ci/ci-run-review-merge.sh` — exit `0` every machine gate is green (merging the PR is up to a human), `1` failed, `2` a human decision is needed;
 5. **always:** a red status if the main step died (`bash .ci/ci-status.sh failure --only-if-missing`), and the evidence (`test-report/pr-validate/`) as an artifact.
 
-The secrets (the provider token, the agent key, Sonar) come from the secret store of the CI platform into the environment of the job — never into the repository. The details — the steps of the entry point, the secrets, Sonar in the central CI, the run examples and the troubleshooting table — are on the [Centralized CI](../../docs/en/centralized-ci.md) page.
+The secrets (the provider token, the agent key, the code analyzer — for example Sonar) come from the secret store of the CI platform into the environment of the job — never into the repository. The details — the steps of the entry point, the secrets, Sonar in the central CI, the run examples and the troubleshooting table — are on the [Centralized CI](../../docs/en/centralized-ci.md) page.
 
 ---
 
@@ -38,4 +38,4 @@ Pipeline-minták a **központosított SDD-hez**: a fejlesztő a `/as-create-pr`-
 4. **a PR köre:** `bash .ci/ci-run-review-merge.sh` — exit `0` minden gépi kapu zöld (a PR beolvasztása az emberé), `1` bukás, `2` emberi döntés kell;
 5. **mindig:** piros pipa, ha a fő lépés elszállt (`bash .ci/ci-status.sh failure --only-if-missing`), és a bizonyíték (`test-report/pr-validate/`) artefaktumként.
 
-A titkok (a szolgáltató tokenje, az ágens kulcsa, a Sonar) a CI-platform titok-tárából kerülnek a job környezetébe — soha nem a repóba. A részletek — a belépő lépései, a titkok, a Sonar a központi CI-ben, a futtatási példák és a hibakeresés táblája — a [Központosított CI](../../docs/hu/centralized-ci.md) oldalon.
+A titkok (a szolgáltató tokenje, az ágens kulcsa, a kódelemző — például a Sonar) a CI-platform titok-tárából kerülnek a job környezetébe — soha nem a repóba. A részletek — a belépő lépései, a titkok, a Sonar a központi CI-ben, a futtatási példák és a hibakeresés táblája — a [Központosított CI](../../docs/hu/centralized-ci.md) oldalon.

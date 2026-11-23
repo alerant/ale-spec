@@ -1,6 +1,6 @@
 # `list27` — A Sonar kiköltözik a magból: a keret első plugin-fajtája (`command`) és az általános kódelemző-pont
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-23) — P1–P5 kész (a plugin-váz, a Sonar-plugin, a telepítő, a `00`, a validálás)
+> **Állapot:** `Végrehajtás alatt` (2026-11-23) — P1–P6 kész (a plugin-váz, a Sonar-plugin, a telepítő, a `00`, a validálás, a CI)
 > **Branch:** `improve-list27`
 >
 > **A cél** (a Felhasználó, 2026-11-20 – 2026-11-23, `improvements/brainstorm/16-plugin-egyszerusites.md`,
@@ -734,6 +734,16 @@ legfeljebb 1 USD, ~20 perc.
   a P7-ben, soronként). A próbák: `lang-parity-check.py` default és `--strict` (a pluginokban 3 fájlpár),
   `product-text-check.py` (380, 0), `docs-tree-check.py` zöld; a quick-flow 440 / 442 sor; a referencia-jegyzék
   `--accept` (144); a teljes T0 474 pass, 0 fail.
+- 2026-11-23 — **P6 kész** (a CI): a `ce_pre` a P2-ben állt át (`static-checks.py --check --ci|--local`, a PR adatai
+  előtte exportálva); most a `ci-run-review-merge.sh` fejléce és megjegyzései (a `CE-PRE` leírása a bekötött
+  pluginokkal; a `SONAR_*` sorok a Sonar-plugin változóiként, „ha a kódelemző a Sonar”; az `AS_SONAR_SCOPE` a pluginok
+  `AS_RUN`-jának forrása) — a viselkedés nem változott; a minták (`github-pr-round*.example.yml`,
+  `gitlab-pr-round.example.yml`: a `SONAR_*` sorok megjegyzése „a Sonar-plugin változói — csak ha a kódelemző a
+  Sonar”, a futtatókép „a kódelemző scannere”), a README-k (`github/`, `gitlab/`, a közös: a tábla feltétele és a
+  titkok mondata, hu + en; az `azure-devops/` README nem említ Sonart, mérve). A próbák: a CI-belépő T0-esetei
+  (`ci-run-review-merge/*`, `ci-run-skill/*`, `ci-status/*`) zöldek; `product-text-check.py` (382, 0),
+  `docs-tree-check.py` (a DG10 a minták hívásait is méri) zöld; a referencia-jegyzék `--accept` (a centralizált
+  kombinációk `.ci/` fájlja); a teljes T0 474 pass, 0 fail.
 
 ## 8. Végrehajtási utasítás
 
