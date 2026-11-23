@@ -12,8 +12,8 @@
 
 ## B. Specifikáció
 
-- [ ] `Q1` — a kör teszt-típusa (`auto` / `e2e`)
-- [ ] `Q2` — az `as-test-runner` régi Sonar-útja
+- [x] `Q1` — a kör teszt-típusa (2026-11-23: (b), `type: e2e` — 6.1, `L27-D15`, P4, E7)
+- [x] `Q2` — az `as-test-runner` régi Sonar-útja (2026-11-23: megszűnik — `L27-D13`, P5, 9.)
 - [ ] validálás (`/asdev-validate-improvement improve-list27`)
 
 ## C. Végrehajtás

@@ -1,6 +1,6 @@
 # `list27` — A Sonar kiköltözik a magból: a keret első plugin-fajtája (`command`) és az általános kódelemző-pont
 
-> **Állapot:** `Specifikáció alatt` (2026-11-23) — felvétel a brainstorm 16-ból, nyitott kérdésekkel
+> **Állapot:** `Specifikáció alatt` (2026-11-23) — felvétel a brainstorm 16-ból; a kérdések lezárva, validálásra vár
 > **Branch:** `improve-list27`
 >
 > **A cél** (a Felhasználó, 2026-11-20 – 2026-11-23, `improvements/brainstorm/16-plugin-egyszerusites.md`,
@@ -355,8 +355,14 @@ nyelvi infrastruktúrát kérne (telepítés, paritás-ellenőrzés) — ez nem 
   (a review-tételeké `as-review-fixer`, mint ma); az ágens indítása e mező szerint; a „csak review-tétel /
   mindkettő” sorrend-szabály marad.
 - Az ágensek: `as-implement-fixer` a bizonyítékot a tétel `evidence`-éből kapja (nem név szerint
-  `sonar-report.md`), a plugin `fix-guide.md`-jét a hívó adja át; `as-test-runner` 3. szakasza (`<sec:cv_sonar>`)
-  → `Q2`; `as-reviewer`, `as-review-fixer` szövege „a kódelemző”.
+  `sonar-report.md`), a plugin `fix-guide.md`-jét a hívó adja át; `as-reviewer`, `as-review-fixer` szövege
+  „a kódelemző”.
+- **Az `as-test-runner` régi Sonar-útja megszűnik** (`Q2`): a plugin `exit 2`-je STOP + ember a
+  `/as-project-setup` javaslatával, mint minden más konfigurációs hiba (`validate-steps.md:105` tartalék-ága
+  kikerül); az `as-test-runner.md` 3. szakasza (`<sec:cv_sonar>`, 78–83), a Sonar-szabályok (122–126), a
+  jelentés Sonar-blokkja (138–141), a bemenetek és a frontmatter Sonar-sorai (9, 13, 25, 32, 34, 47)
+  kikerülnek; a „Sonar: kihagyva” utasítás a hívásokból (`validate-steps.md:107`) is. Az ágens csak teszteket
+  futtat. A `descriptions.json` (`as-test-runner`: „Tesztek/Sonar/E2E”) ennek megfelelően.
 - A DoD és a lépés-tábla (`07-validate.md:387–393`, `validate-quick-flow.md:283–289`,
   `validate-steps.md:236`, `lang/*/manual-test-plan.md:80`): „a kódelemző (vagy `none`)”.
 - Minden más Sonar-említés (`2.4`) általánosítva („a kódelemző”, „a plugin riportja”), mindkét nyelven.
@@ -378,7 +384,10 @@ beállítja, `AS_RUN`-nal együtt). A `cv_sonar` szakasz hiánya nem figyelmezte
   Sonarral és `none`-nal); `--teardown`, `--check`, `--forget-cycle`;
 - **a telepítő:** a `plugins/` fa minden platformon és nyelvpáron, a nyelv-szelekció, a futtatható kampók; a
   régi `sonar_common.py`/`sonar-gate.py` frissítéskor eltávolítva; a `tests/golden/manifest.txt` és a
-  `tests/script-calls/baseline-*.txt` újra elfogadva (a kampók is bekerülnek a script-hívás mérésbe).
+  `tests/script-calls/baseline-*.txt` újra elfogadva (a kampók is bekerülnek a script-hívás mérésbe);
+- **a végigfutás** (`Q1`): a `tests/answers/00-project-setup.{hu,en}.md` a `Kódelemző: none — …` válasszal, a
+  `tests/lib/e2e.py` `00` és `07` lépésének ellenőrzése a `## Kódelemzés` szakaszra és a statikus lépés
+  kimenetére (a `tests/t0-data/after-03b-hu/conventions.md` fixture 6-os formátumra igazítva).
 
 **`L27-D16` — A kiadás (javaslat, a beolvasztáskor dől el).** Új kötelező mező és formátum (6) → **MAJOR**
 (`v4.0.0`, a meta-prompt verzió-szabálya). A kiadási jegyzet: `/as-project-setup frissítés` minden projektben;
@@ -388,8 +397,8 @@ a saját statikus tábla `sonar-gate` cellája figyelmeztetéssel fut tovább.
 
 | # | kérdés | állapot | válasz → hová |
 |---|---|---|---|
-| `Q1` | A kör teszt-típusa: `auto` (T0 + T1 + T1′) vagy `e2e` (+ a végigfutás: a `00` és a `07` promptja érdemben változik)? | nyitva | → 6.1 |
-| `Q2` | Az `as-test-runner` régi Sonar-útja (a `sonar-gate.py` `exit 2`-jére az ágens futtatja a Sonart, `validate-steps.md:105`, `as-test-runner.md:78–83`): megszűnik (a plugin `exit 2`-je STOP + ember), vagy marad általánosítva? | nyitva | → `L27-D13` |
+| `Q1` | A kör teszt-típusa: `auto` (T0 + T1 + T1′) vagy `e2e` (+ a végigfutás: a `00` és a `07` promptja érdemben változik)? | lezárva (2026-11-23) | „(b), legyen e2e” → 6.1 (`type: e2e`), `L27-D15`, P4 |
+| `Q2` | Az `as-test-runner` régi Sonar-útja (a `sonar-gate.py` `exit 2`-jére az ágens futtatja a Sonart, `validate-steps.md:105`, `as-test-runner.md:78–83`): megszűnik (a plugin `exit 2`-je STOP + ember), vagy marad általánosítva? | lezárva (2026-11-23) | „Megszűnik” → `L27-D13`, P5, 9. (`skills-and-agents.md`) |
 
 ## 5. Végrehajtási csomagok
 
@@ -398,8 +407,8 @@ a saját statikus tábla `sonar-gate` cellája figyelmeztetéssel fut tovább.
 | **P1** | a plugin-váz: `plugin_loader.py`, a `result.json` írása/ellenőrzése, a `static-checks.py` `plugin:` ága, a beépített ítéletek `result.json`-ja, `--teardown`/`--check`/`--forget-cycle`, a `sonar-gate` átmeneti elfogadása; T0: betöltő, szerződés, projekt-plugin, beépített ítéletek | D1–D5 |
 | **P2** | a Sonar-plugin: `prompts/plugins/command/sonar/` (kampók, `plugin.json`), a `sonar_common.py`/`sonar-gate.py` megszüntetése, a `doc_parsers.py` Sonar-mezői a plugin `check`-jébe, a `roadmap-close.py`/`cycle-renumber.py` a `--forget-cycle`-on át; T0: a Sonar-esetek az új utakon | D7, D8 |
 | **P3** | a telepítő: a `plugins/` fa, nyelv-szelekció, token-csere, futtatható kampók, eltávolítás frissítéskor; a CI-belépő jelenlét-listája; T0 telepítési ellenőrzés, `golden` + `script-calls` újra elfogadva | D10 |
-| **P4** | a `00` és a `conventions.md`: `## Kódelemzés` (`cv_code_analysis`, `f_code_analyzer`), a sablon, a Sonar-interjú és a `## Sonar` sablon a plugin `lang/`-jába, a T05, a szakasz-újrafuttatás, a lezáró kapuk, a `frissítés` 6, a `conventions-check.py`; T0: a `Kódelemző` esetei, a `frissítés` | D6, D9, D11, D12 |
-| **P5** | a validálási promptok, az ágensek, a DoD, a `lang/*/07-validate.md`, `descriptions.json`, a többi skill Sonar-említése (hu + en) | D13, (`Q2`) |
+| **P4** | a `00` és a `conventions.md`: `## Kódelemzés` (`cv_code_analysis`, `f_code_analyzer`), a sablon, a Sonar-interjú és a `## Sonar` sablon a plugin `lang/`-jába, a T05, a szakasz-újrafuttatás, a lezáró kapuk, a `frissítés` 6, a `conventions-check.py`; T0: a `Kódelemző` esetei, a `frissítés`; a végigfutás válaszai, ellenőrzései és fixture-je | D6, D9, D11, D12, D15 |
+| **P5** | a validálási promptok, az ágensek (az `as-test-runner` Sonar-útja megszűnik), a DoD, a `lang/*/07-validate.md`, `descriptions.json`, a többi skill Sonar-említése (hu + en) | D13 |
 | **P6** | a CI: `ce_pre` a `static-checks.py --check`-kel, a minták és README-k | D14 |
 | **P7** | dokumentáció (9.), a meta-prompt, `ale-spec-directory-structure.md`, a söprés | 9. |
 
@@ -425,7 +434,8 @@ a saját statikus tábla `sonar-gate` cellája figyelmeztetéssel fut tovább.
   `sonar_common.py stop-local`, „a Sonar és a kódreview is átment”) a `docs/` és a `prompts/` fában nincsenek
   (a `L27-D8` kivételein kívül).
 - **E7 — A kör tesztje.** `python3 tests/run-framework-test.py --auto --plan
-  improvements/improvement-cycles/improve-list27.md` zöld.
+  improvements/improvement-cycles/improve-list27.md` zöld, a végigfutással (`type: e2e`); a Naplóba az
+  azonosító, a költség, az idő és az ismételt lépések.
 
 ### 6.1 Tesztelés
 
@@ -433,8 +443,11 @@ A kör script-, telepítő- és prompt-változás: új modul (`plugin_loader.py`
 Sonar-logika áthelyezése, a telepítő új lépése, és a `00`/`07` promptjainak érdemi átírása. A tokenmentes
 rétegek ezt nagyrészt fedik: a T0 a telepítési mátrixot (a `plugins/` fa minden kombinációban), a scriptek
 ágait (a betöltő, a szerződés, a Sonar-esetek, a `frissítés`) és a referencia-jegyzéket; a T1/T1′ a
-telepítők ágait (új kapcsoló nincs, de a fa változik). A végigfutás a `00` új kódelemző-kérdését és a `07`
-új statikus lépését mérné — erről a `Q1` dönt; addig a terv `auto`.
+telepítők ágait (új kapcsoló nincs, de a fa változik). **A terv `e2e`** (`Q1`, a Felhasználó, 2026-11-23: „(b), legyen e2e”): a végigfutás a `00` új
+kódelemző-kérdését (a fixture válaszából `Kódelemző: none — <indok>`), a `07` új statikus lépését (egy
+`static-checks.py`-hívás, a `--teardown`) és a `result.json` szerinti javító-útválasztást egy valódi ciklusban
+méri. Ehhez a `tests/answers/00-project-setup.{hu,en}.md` válasza a `Kódelemző` alakra igazodik (P4), és a
+végigfutás ellenőrzései a `## Kódelemzés` szakaszt is nézik.
 
 A `python3 tests/run-framework-test.py --auto --dry-run --plan improvements/improvement-cycles/improve-list27.md`
 kimenete (2026-11-23):
@@ -446,10 +459,10 @@ Keret-teszt — típus: auto; terv: improvements/improvement-cycles/improve-list
   esetek: 804; becsült idő: 5.0 perc
 ```
 
-Felmentett `skip` nincs.
+Felmentett `skip` nincs. (A kimenet a `type: auto` tervvel készült; a `Q1` után újramérve: lásd a Naplót.)
 
 ```framework-test
-type: auto
+type: e2e
 skip_exemptions: []
 ```
 
@@ -462,6 +475,12 @@ ismétlésére további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a to
   újramérve a `main` `104a0e4`-en (két mérő ágens: scriptek/CI/telepítő/tesztek; promptok/dokumentáció);
   sorszám `next-number` → 27, a Felhasználó: fő sorszám. A `tmp/plugin-example/` gitignore-olt — a váz
   döntései a listába kerültek (`L27-D1`–`D5`). Nyitott: `Q1`, `Q2`.
+- 2026-11-23 — `Q1` lezárva: „(b), legyen e2e” → 6.1 `type: e2e`, `L27-D15` (a végigfutás válaszai és
+  ellenőrzései), P4, E7. A `--auto --dry-run` újra: rétegek T0, T1, T1′, végigfutás (E2E, `hu-hu`, Haiku,
+  2 + 1 USD); 825 eset, becsült idő 17,8 perc; a fő lánc `00` → … → `09-merge-deploy-test`, ágak `pr`, `qf`,
+  `sc`, `sc-size` — a `07-validate` és a `validate-quick-flow` is benne.
+- 2026-11-23 — `Q2` lezárva: „Megszűnik” — az `as-test-runner` régi Sonar-útja kikerül, a plugin `exit 2`-je
+  STOP + ember → `L27-D13`, P5, 9. Nyitott kérdés nincs; a specifikáció validálásra kész.
 
 ## 8. Végrehajtási utasítás
 
@@ -489,7 +508,7 @@ az `ale-spec-directory-structure.md`-ben, a `framework-development.md`-ben és a
 | `full-flow.md` | „Magas szintű összefoglalás” (Mermaid), „Tesztelési pontok”, „írási határa”, „Példa prompt-folyam” | „kódelemző” | D13 |
 | `conventions.md` | a „Sonar minőségellenőrzés (kötelező szekció)” leírás (18) és a többi említés | a `## Kódelemzés` kötelező, a `## Sonar` csak Sonar-pluginnal; a `plugin:` cella | D5, D6 |
 | `process-diagram.md` | Mermaid 57, 59, 127, 137, 168 | „Tesztek & kódelemző”, a javító útválasztása | D13 |
-| `skills-and-agents.md` | Skill-index, Agent-index, Frontmatter | az `as-test-runner` és a javítók leírása | D13, `Q2` |
+| `skills-and-agents.md` | Skill-index, Agent-index, Frontmatter | az `as-test-runner` leírása Sonar nélkül (csak tesztek), a javítók leírása | D13 |
 | `alespec-sdlc.md`, `cycle-artifacts.md` | „Hol van kódreview…” (258); a kör mappája (37), `[validate-loop]` (311) | „kódelemző”; a kör mappájában `plugins/<név>/result.json` | D4, D13 |
 | `upgrade.md` | (14) | a 6-os formátum, `/as-project-setup frissítés`, a `sonar-gate` cella átmenete | D11 |
 | `troubleshooting.md` | szójegyzék `QG1` (84) | QG1 a Sonar-plugin fogalma; új bejegyzés: „plugin nem támogatott”, névütközés | D1, D2, D7 |
