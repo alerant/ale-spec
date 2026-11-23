@@ -33,12 +33,12 @@ A validáció bármikor megszakadhat. Újraindítás (ismételt futtatás) eset�
 
 > **Nem minden kör teljes.** A hurok költségének nagy részét a nehéz tesztek (stack fel/le, E2E, regresszió) adják; ezeket **javítás után azonnal újrafuttatni pazarlás**, mert a javítás jellemzően egyetlen itemre irányult, és gyakran nem is sikerül elsőre.
 >
-> **A teljes kör lépéssorrendje is ezt szolgálja (VD13): olcsó → statikus → drága.** A Sonar és a kódreview stack nélkül fut, és a findingjaik javítása **megváltoztatja a kódot** — ezért mindkettő a nehéz tesztek **elé** kerül. Fordítva minden statikus finding ára egy eldobott E2E-futás lenne.
+> **A teljes kör lépéssorrendje is ezt szolgálja (VD13): olcsó → statikus → drága.** A statikus ellenőrzések (a kódelemző) és a kódreview stack nélkül futnak, és a tételeik javítása **megváltoztatja a kódot** — ezért mindkettő a nehéz tesztek **elé** kerül. Fordítva minden statikus finding ára egy eldobott E2E-futás lenne.
 
 | Kör-típus | Mikor | Mi fut |
 |---|---|---|
-| **Teljes kör** | (a) a fázis **első** köre; (b) a **záró megerősítő** kör | 1. gyors tesztek → 2. **statikus réteg: statikus ellenőrzések, Sonar + kódreview** (csak ha 1. zöld) → 3. nehéz tesztek + regresszió (csak ha 1–2. zöld) → 3/b. **próba-telepítés**, ha a ciklus a telepítést érinti (csak ha 1–3. zöld) → 3/c. **dev deploy**, ha a projekt a validálásban kéri (csak ha 1–3/b. zöld) → 4. DoD/tasks/riport-kapu, és ha a hívó skillben van, a végén a tesztek átnézése |
-| **Gyors kör** | minden **javítás utáni** kör, amíg zöld nem lesz | **a teljes gyors teszt-készlet** (unit/typecheck) + **kizárólag az(ok) a bukott item(ek)**, ami(k) nehéz teszt, statikus ellenőrzés, Sonar vagy review-finding volt(ak) — semmi más. Review-tételnél az `as-reviewer` gyors körös futása: az előző kör nyitott tételeit és a javítás diffjét nézi, és a saját kör-mappájába ír (RV2). **A próba-telepítés és a dev deploy gyors körben nem fut** — egy bukott próba-telepítés vagy dev deploy javítását a következő teljes kör igazolja vissza |
+| **Teljes kör** | (a) a fázis **első** köre; (b) a **záró megerősítő** kör | 1. gyors tesztek → 2. **statikus réteg: statikus ellenőrzések a kódelemzővel + kódreview** (csak ha 1. zöld) → 3. nehéz tesztek + regresszió (csak ha 1–2. zöld) → 3/b. **próba-telepítés**, ha a ciklus a telepítést érinti (csak ha 1–3. zöld) → 3/c. **dev deploy**, ha a projekt a validálásban kéri (csak ha 1–3/b. zöld) → 4. DoD/tasks/riport-kapu, és ha a hívó skillben van, a végén a tesztek átnézése |
+| **Gyors kör** | minden **javítás utáni** kör, amíg zöld nem lesz | **a teljes gyors teszt-készlet** (unit/typecheck) + **kizárólag az(ok) a bukott item(ek)**, ami(k) nehéz teszt, statikus ellenőrzés (a kódelemző tétele is) vagy review-finding volt(ak) — semmi más. Review-tételnél az `as-reviewer` gyors körös futása: az előző kör nyitott tételeit és a javítás diffjét nézi, és a saját kör-mappájába ír (RV2). **A próba-telepítés és a dev deploy gyors körben nem fut** — egy bukott próba-telepítés vagy dev deploy javítását a következő teljes kör igazolja vissza |
 
 **A hurok menete:**
 
@@ -53,7 +53,7 @@ A validáció bármikor megszakadhat. Újraindítás (ismételt futtatás) eset�
 
 1. **PASS kizárólag teljes körből adható**, amelyben a **kódreview is lefutott és tiszta** (RV1). Egy zöld gyors kör **nem** validálás — utána **azonnal** teljes megerősítő kör indul, ugyanabban a menetben, javítás nélkül. („Zöld volt a unit, biztos jó" → tilos.)
 2. **A gyors kör is EGY kör** (VD4a): a végén pontosan egy `failure-counter.py` bejegyzés készül, ugyanazokkal az item-nevekkel. A bukott gyors kör után ugyanúgy javítás jön, ugyanazon a közös számlálón; a zöld gyors kör nem nullázza a számlálót.
-3. **Ha a bukás nehéz teszt, Sonar vagy review-finding volt**, azt az **egy** itemet a gyors körben is vissza kell igazolni (review-tételnél az `as-reviewer` gyors körös futásával, amely az előző kör nyitott tételeit nézi), azaz le kell futtatni (különben nem lehet visszaigazolni a javítást) — de csak azt, nem a teljes nehéz készletet. Egyetlen E2E teszteset futtatásához a stack felhúzása is kell; ha ez nem oldható meg részlegesen (a plan szerint csak a teljes készlet futtatható), akkor **az a kör teljes lesz** — jelöld így a riportban.
+3. **Ha a bukás nehéz teszt, statikus ellenőrzés (a kódelemző tétele) vagy review-finding volt**, azt az **egy** itemet a gyors körben is vissza kell igazolni (review-tételnél az `as-reviewer` gyors körös futásával, amely az előző kör nyitott tételeit nézi), azaz le kell futtatni (különben nem lehet visszaigazolni a javítást) — de csak azt, nem a teljes nehéz készletet. Egyetlen E2E teszteset futtatásához a stack felhúzása is kell; ha ez nem oldható meg részlegesen (a plan szerint csak a teljes készlet futtatható), akkor **az a kör teljes lesz** — jelöld így a riportban.
 4. **A gyors készletet nem szűkítjük.** A gyors körben a **teljes** unit/typecheck suite fut (nem csak a bukott tesztfájl) — másodpercekbe kerül, viszont elkapja, ha a javítás máshol tört el valamit. Teszt-fájl kiválogatás nem a te dolgod.
 5. **A stack életciklusa változatlan:** minden nehéz-teszt futás tiszta indítás + takarítás. Az inkrementális hurokkal ez tipikusan csak 2× történik meg egy validálásban.
 6. **A kör típusa a `## <sec:round> N` blokk fejlécében áll**: `— <status:round_type_full>` vagy `— <status:round_type_light>` (a `round-log.py open --type teljes|gyors` írja). A riport eleje egy mondatban elmagyarázza a két típust — ezt a szkript írja a fájl létrehozásakor.
@@ -74,7 +74,7 @@ specs/cycle-NN-<cycle-name>/test-report/
 │   ├── validation-report.md      ← a te riportod: körönként egy fejezet, APPEND-ONLY (soha nem írod felül egyben)
 │   ├── failure-counter.json      ← a bukás-számláló (a failure-counter.py írja — kézzel nem szerkeszted)
 │   ├── failed-validation-01.md   ← hibaleírás, ha a validálás emberre várt (sorszámozva, sosem újrahasznosítva)
-│   ├── round-01/                 ← az 1. kör ÖSSZES artefaktuma (allure/unit/coverage/sonar-report.*, results.json)
+│   ├── round-01/                 ← az 1. kör ÖSSZES artefaktuma (allure/unit/coverage, plugins/<sor>/, results.json)
 │   │   ├── code-review.md        ← az 1. kör review-ja (RV1) — az as-reviewer írja, te értékeled
 │   │   ├── test-review.md        ← a tesztek átnézése — csak a zöld teljes kör végén, az as-test-reviewer írja
 │   │   ├── validate-task.md      ← a javítás munkalistája — csak bukott kör után, te írod

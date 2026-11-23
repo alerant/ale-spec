@@ -22,7 +22,6 @@ scripts:
   - "scripts/round-log.py — opening/closing the `## <sec:round> N` block + the round-NN folder"
   - "scripts/run-tests.py — running the tests from the project-level table of conventions.md (--table-source conventions --only …)"
   - "scripts/static-checks.py — the static and security checks from the list in conventions.md"
-  - "scripts/sonar-gate.py — the Sonar Quality Gate from the API"
   - "scripts/contract-guard.py — the contract integrity gate"
   - "scripts/failure-counter.py — the run log and the stop: at most three fix attempts"
   - "scripts/write-scope-check.py — the write scope of the fix (validation mode: snapshot + comparison)"
@@ -44,7 +43,7 @@ shared:
 
 ---
 
-This is the validation of the simplified (quick-flow) cycles: the sibling of `07` (`/as-validate`), **built from the same shared parts** — the same round (fast tests → the static layer: static checks, Sonar and code review → heavy tests), the same round-type rule (a PASS only from a full round), the same self-healing loop, the same stop and the same halt. It is the mandatory closing step of Phase 3 of the quick-flow, and it runs the same way in the PR round; between the two only the round folder differs. **How it differs from `07`:**
+This is the validation of the simplified (quick-flow) cycles: the sibling of `07` (`/as-validate`), **built from the same shared parts** — the same round (fast tests → the static layer: static checks with the code analyzer and code review → heavy tests), the same round-type rule (a PASS only from a full round), the same self-healing loop, the same stop and the same halt. It is the mandatory closing step of Phase 3 of the quick-flow, and it runs the same way in the PR round; between the two only the round folder differs. **How it differs from `07`:**
 
 | | `/as-validate` (`07`) | `/as-validate-quick-flow` |
 |---|---|---|
@@ -151,7 +150,7 @@ Check that the implementation of the cycle is complete, correct **and has passed
 3. **`tasks.md`**: is every task in `[x]` status?
 4. **The `as-reviewer` subagent — the code review**: did any open `<status:must_fix>` item remain in the diff of the cycle?
 
-**Your role is a deterministic checker until a PASS, and an orchestrator in case of a FAIL.** If the validation finds a FAIL, you do **not** simply hand control back to the user, but **conduct a self-healing loop** (a fixer agent → the write-scope and the contract integrity gate → a re-validation), until there is a PASS — **for at most three fix attempts, on one shared counter**; in a non-fixable case you stop at once, and write a **failure description** for the quick-flow. The fixing is not done by you: for a test/static/Sonar failure the `as-implement-fixer`, for a review item the `as-review-fixer` subagent, from the worklist in the round folder.
+**Your role is a deterministic checker until a PASS, and an orchestrator in case of a FAIL.** If the validation finds a FAIL, you do **not** simply hand control back to the user, but **conduct a self-healing loop** (a fixer agent → the write-scope and the contract integrity gate → a re-validation), until there is a PASS — **for at most three fix attempts, on one shared counter**; in a non-fixable case you stop at once, and write a **failure description** for the quick-flow. The fixing is not done by you: according to the `fixer:` field of the item — for a test and by default a static (code analyzer) failure the `as-implement-fixer`, for a review item the `as-review-fixer` subagent, from the worklist in the round folder.
 
 > **Why it is mandatory here too:** the three phases of the quick-flow run the tests step by step, but without a review, a static check and machine evidence. This skill adds the same quality gate that the full flow has in `07` — the size of the quick-flow does not grow because of it, since the validation lives in a separate skill and is only loaded when it runs.
 
@@ -182,7 +181,7 @@ Part of the sections below (the round handling, the validation steps, the self-h
 
 ## Context loading rules
 
-> **🔴 The principle: if there is a script for it, do not read a file.** The statuses, the open tasks, the round blocks, the Sonar gate, the diff of the protected paths and the test counts all come from scripts. The raw test log, `sonar-report.md` and the `git diff` **must never get into the main context**, unless a gate explicitly directs you there.
+> **🔴 The principle: if there is a script for it, do not read a file.** The statuses, the open tasks, the round blocks, the verdict of the static checks, the diff of the protected paths and the test counts all come from scripts. The raw test log, the code analyzer's report and the `git diff` **must never get into the main context**, unless a gate explicitly directs you there.
 
 - Read `spec-plan.md` — it is short, and here it is the spec and the plan in one: you need the goal, the technical outline, the testing strategy and the <sec:test_categories> section from it.
 - Read `tasks.md`.
@@ -280,13 +279,13 @@ At the end of your answer you must place a direct, clickable link to `validation
 
 ## Status handling
 
-> **The PASS is automatic, because it is based on deterministic checks (tests + static checks + Sonar + review). A user confirmation is NOT needed — do not ask for a confirmation before switching to `<status:done>` status.**
+> **The PASS is automatic, because it is based on deterministic checks (tests + static checks with the code analyzer + review). A user confirmation is NOT needed — do not ask for a confirmation before switching to `<status:done>` status.**
 
 ### PASS
 
-Every test of the listed categories passed (with evidence, in the `results.json` of the round), every task is `[x]`, the static checks are green, the Sonar Quality Gate is a PASS (or N/A), **the code review ran, and there is no open `<status:must_fix>` in the "<sec:round_findings>" table of the round**, and the two gates were clean after every fix.
+Every test of the listed categories passed (with evidence, in the `results.json` of the round), every task is `[x]`, the static checks are green (the code analyzer too — with `Code analyzer: none`, or if it did not run in the run, the report says so), **the code review ran, and there is no open `<status:must_fix>` in the "<sec:round_findings>" table of the round**, and the two gates were clean after every fix.
 
-> **🔴 The source of the PASS can only be a full round.** If the last round was **quick**, there is **no PASS**: start a full confirming round, and decide from its result. The check: `— <status:round_type_full>` stands in the header of the `## <sec:round> N` block to be closed, and the heavy test (or the reason of leaving it out), Sonar (or `N/A`) **and the code review that ran** appear in the step table.
+> **🔴 The source of the PASS can only be a full round.** If the last round was **quick**, there is **no PASS**: start a full confirming round, and decide from its result. The check: `— <status:round_type_full>` stands in the header of the `## <sec:round> N` block to be closed, and the heavy test (or the reason of leaving it out), the static checks **and the code review that ran** appear in the step table.
 
 What to do:
 1. **Close the `## <sec:round> N` block of the round** in `validation-report.md` according to **step 5**, with the `--final "PASS"` switch, then log: `failure-counter.py ... --result PASS --round-type full --timestamp "..."` (without a `--failed-item`). This closes the validation in the counter.

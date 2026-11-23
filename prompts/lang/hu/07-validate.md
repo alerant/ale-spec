@@ -32,14 +32,13 @@ _Mit mutat ez a táblázat: a kör lépéseit a végrehajtás sorrendjében — 
 | # | Idő | Lépés | Mit futtatott | Eredmény |
 |---|---|---|---|---|
 | 1 | 10:32 | Teszt-kategória: `unit` (local · implement, validate) | `run-tests.py … --type gyors` | ✓ minden gyors teszt átment — 43 passed / 0 failed / 0 skipped |
-| 2 | 10:33 | statikus ellenőrzések | `static-checks.py --round-dir …/round-01` | ✓ a lint és a függőség-ellenőrzés zöld, a Sonar-elemzés elindult |
-| 3 | 10:34 | Sonar minőségi kapu | `sonar-gate.py --out …/round-01/sonar-report.md` | ✓ a kapu átment — blokkoló találat nincs (MINOR: 3) |
-| 4 | 10:41 | kódreview | `as-reviewer` — a teljes diff (`main…cycle-07`) | ✗ a review blokkoló tételt talált — lásd a Megállapításokat |
-| 5 | — | nehéz tesztek | — | kihagyva — a statikus réteg bukott |
-| 6 | — | Teszt-kategória: `rest-e2e` (remote · validate, dev-test) | — | kihagyva — nincs VPN ebben a körben |
-| 7 | 10:42 | teszt-riportok ellenőrzése | `report-gate-check.py … --report-subdir test-report/validate/round-01` | ✓ minden előírt riport elkészült — `unit-report.html` (88 KB) |
-| 8 | 10:42 | Definition of done | `dod-check.py … --apply` | ✗ nem minden pont teljesül — lásd a Megállapításokat |
-| 9 | — | a tesztek átnézése | — | kihagyva — a kör nem zöld (csak a zöld teljes kör végén fut) |
+| 2 | 10:33 | statikus ellenőrzések | `static-checks.py --round-dir …/round-01` | ✓ a lint, a függőség-ellenőrzés és a kódelemző (`sonar`: a Quality Gate átment, blokkoló találat nincs — MINOR: 3) zöld |
+| 3 | 10:41 | kódreview | `as-reviewer` — a teljes diff (`main…cycle-07`) | ✗ a review blokkoló tételt talált — lásd a Megállapításokat |
+| 4 | — | nehéz tesztek | — | kihagyva — a statikus réteg bukott |
+| 5 | — | Teszt-kategória: `rest-e2e` (remote · validate, dev-test) | — | kihagyva — nincs VPN ebben a körben |
+| 6 | 10:42 | teszt-riportok ellenőrzése | `report-gate-check.py … --report-subdir test-report/validate/round-01` | ✓ minden előírt riport elkészült — `unit-report.html` (88 KB) |
+| 7 | 10:42 | Definition of done | `dod-check.py … --apply` | ✗ nem minden pont teljesül — lásd a Megállapításokat |
+| 8 | — | a tesztek átnézése | — | kihagyva — a kör nem zöld (csak a zöld teljes kör végén fut) |
 
 _Az eredmény-cella előbb a következtetést mondja ki, utána jön — ha kell — a technikai részlet; egy kilépő kód önmagában nem eredmény. Egy lépés egy sor: ami még fut, „elindult, még fut", és a befejezéskor ez a sor íródik felül._
 
@@ -95,7 +94,7 @@ FAIL → javítás (N/3), utána gyors kör. Javította: as-implement-fixer, as-
 
 ## Kör 2 — YYYY-MM-DD HH:MM — gyors kör — FAIL
 
-_(ugyanaz a szerkezet; a lépés-táblában a nehéz tesztek és a Sonar sora „kihagyva — gyors kör", a review csak az előző kör nyitott tételeit nézi)_
+_(ugyanaz a szerkezet; a lépés-táblában a nehéz tesztek sora „kihagyva — gyors kör", a statikus ellenőrzésekből csak a bukott sor fut, a review csak az előző kör nyitott tételeit nézi)_
 
 ---
 

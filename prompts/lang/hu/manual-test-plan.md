@@ -77,7 +77,7 @@ Content-Type: application/json
 
 | DoD-NN | Miért nem tesztelhető kézzel | Mi fedi |
 |---|---|---|
-| DoD-05 | ... | `...` automata teszt / Sonar kapu |
+| DoD-05 | ... | `...` automata teszt / a kódelemző |
 
 ## 5. <sec:mt_coverage>
 

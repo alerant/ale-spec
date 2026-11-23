@@ -36,6 +36,7 @@
   },
   "texts": {
     "setup_interview": "lang/{lang}/setup-interview.md",
-    "conventions_section": "lang/{lang}/conventions-section.md"
+    "conventions_section": "lang/{lang}/conventions-section.md",
+    "fix_guide": "lang/{lang}/fix-guide.md"
   }
 }

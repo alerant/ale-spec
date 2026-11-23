@@ -26,7 +26,6 @@ scripts:
   - "scripts/round-log.py — opening/closing the `## <sec:round> N` block + the round-NN folder (VD9, TR5)"
   - "scripts/run-tests.py — running the tests from the machine-readable table of the plan, with machine counts (TR1/TR2)"
   - "scripts/static-checks.py — the static and security checks from the list of conventions.md"
-  - "scripts/sonar-gate.py — the Sonar Quality Gate from the API (with the QG1 distinction)"
   - "scripts/dod-check.py — the DoD ↔ evidence join (DI1)"
   - "scripts/test-substance-check.py — the vacuous test-body (TB1) and selector-existence (TB2) gate"
   - "scripts/validate-gate-check.py — the status/task/DoD/IP1/review/round-block/CK1/RUN1/SK1/RL1/RL2 collective gate"
@@ -178,9 +177,9 @@ Check that the implementation of the cycle is complete, correct **and has passed
 4. **The `as-reviewer` subagent — the code review (RV1)**: did any open `<status:must_fix>` item remain in the diff of the cycle?
 5. **The `as-test-reviewer` subagent — the test review**: at the end of the green full round, do the tests meet `test-conventions.md`, the spec and the plan?
 
-**Your role is a deterministic checker until a PASS, and an orchestrator in case of a FAIL.** If the validation finds a FAIL — be it a test/static check/Sonar/DoD, or a review or test-review item —, you do **not** simply hand control back to the user ("run 06 again"), but **conduct a self-healing loop** (a fixer agent → the write-scope and the contract integrity gate → a re-validation), until there is a PASS — **for at most three fix attempts, on one shared counter**; in a non-fixable case you stop at once, and write a **failure description** for the receiving phase. The fixing is not done by you: for a test/static/Sonar/DoD failure the `as-implement-fixer`, for a review or test-review item the `as-review-fixer` subagent (both = the Fix mode of 06), from the worklist in the round folder. See "The self-healing loop (the orchestrator loop)".
+**Your role is a deterministic checker until a PASS, and an orchestrator in case of a FAIL.** If the validation finds a FAIL — be it a test/static check (the code analyzer too)/DoD, or a review or test-review item —, you do **not** simply hand control back to the user ("run 06 again"), but **conduct a self-healing loop** (a fixer agent → the write-scope and the contract integrity gate → a re-validation), until there is a PASS — **for at most three fix attempts, on one shared counter**; in a non-fixable case you stop at once, and write a **failure description** for the receiving phase. The fixing is not done by you: according to the `fixer:` field of the item — for a test, DoD and by default a static (code analyzer) failure the `as-implement-fixer`, for a review or test-review item the `as-review-fixer` subagent (both = the Fix mode of 06), from the worklist in the round folder. See "The self-healing loop (the orchestrator loop)".
 
-> **Why one phase (RV1)?** A review fix **may break a test**, therefore after the fix everything has to be tested again anyway — this used to be the own "re-validate" branch of `09`, repeating the whole machinery of 07. In one loop, the review is simply **step 2 of the full round** (half of the static layer, next to Sonar): it only runs if the fast tests are green, and its findings go into the same log, with the same stopping limits. This way `09` is only the merge.
+> **Why one phase (RV1)?** A review fix **may break a test**, therefore after the fix everything has to be tested again anyway — this used to be the own "re-validate" branch of `09`, repeating the whole machinery of 07. In one loop, the review is simply **step 2 of the full round** (half of the static layer, next to the static checks — the code analyzer): it only runs if the fast tests are green, and its findings go into the same log, with the same stopping limits. This way `09` is only the merge.
 
 ---
 
@@ -210,7 +209,7 @@ Part of the sections below (the round handling, the validation steps, the self-h
 
 ## Context loading rules
 
-> **🔴 The basic principle (VD11/b): if there is a script for it, do not read a file.** For the deterministic questions of the phase (statuses, open tasks/DoD ticks, round blocks, report artifacts, the Sonar gate, the diff of the protected paths, test counts) there **is a script for all of them** — their output is your input, not the content of the files. The raw test log, `sonar-report.md` and the `git diff` should **never** get into the main context, unless a gate explicitly directs you there.
+> **🔴 The basic principle (VD11/b): if there is a script for it, do not read a file.** For the deterministic questions of the phase (statuses, open tasks/DoD ticks, round blocks, report artifacts, the verdict of the static checks and the code analyzer, the diff of the protected paths, test counts) there **is a script for all of them** — their output is your input, not the content of the files. The raw test log, the code analyzer's report and the `git diff` should **never** get into the main context, unless a gate explicitly directs you there.
 
 - Read the `spec.md` <sec:definition_of_done> section.
 - **Do NOT read `plan.md` into the main context (VD11).** The cycle-specific runtime source of truth is the input of the `as-test-runner` subagent — it reads the `<sec:testing_strategy>` / `<sec:regression_impact>` / `<sec:e2e_infrastructure>` sections of the plan, not you. The input of the main agent is the **report of the runner**. Two exceptions, both **targeted** (`Grep`, not a full read):
@@ -386,13 +385,13 @@ After an interruption the start drift gate lists your drift (`exit 1`): this is 
 
 ## Status handling
 
-> **The PASS is automatic, because it is based on deterministic checks (tests + Sonar + DoD). A user confirmation is NOT needed — do not ask for a confirmation before switching to `<status:done>` status. The result can be checked afterwards in `validation-report.md` (VD9: one chapter per round, with the step table and the "<sec:round_findings>" table).**
+> **The PASS is automatic, because it is based on deterministic checks (tests + static checks with the code analyzer + DoD). A user confirmation is NOT needed — do not ask for a confirmation before switching to `<status:done>` status. The result can be checked afterwards in `validation-report.md` (VD9: one chapter per round, with the step table and the "<sec:round_findings>" table).**
 
 ### PASS
 
-Every test passed (with evidence — TR1/TR2), every item of the DoD is fulfilled, every task is `[x]`, the static checks are green, the Sonar Quality Gate is a PASS (or N/A), **the test report gate (TR3) is `exit 0`**, **the code review and the test review ran, and there is no open `<status:must_fix>` in the "<sec:round_findings>" table of the round (RV1)**, and the two gates (VD3a) were clean after every fix.
+Every test passed (with evidence — TR1/TR2), every item of the DoD is fulfilled, every task is `[x]`, the static checks are green (the code analyzer too — with `Code analyzer: none`, or if it did not run in the run, the report says so), **the test report gate (TR3) is `exit 0`**, **the code review and the test review ran, and there is no open `<status:must_fix>` in the "<sec:round_findings>" table of the round (RV1)**, and the two gates (VD3a) were clean after every fix.
 
-> **🔴 The source of the PASS can only be a full round (VD10/1).** If the last round was **quick** (only the fast tests ran), part of the conditions above cannot even be measured — in that case there is **no PASS**: start a full confirming round, and decide from its result. The check: `— <status:round_type_full>` stands in the header of the `## <sec:round> N` block to be closed, and the heavy test, Sonar (or `N/A` according to the plan) **and the code review that ran** appear in the step table.
+> **🔴 The source of the PASS can only be a full round (VD10/1).** If the last round was **quick** (only the fast tests ran), part of the conditions above cannot even be measured — in that case there is **no PASS**: start a full confirming round, and decide from its result. The check: `— <status:round_type_full>` stands in the header of the `## <sec:round> N` block to be closed, and the heavy test, the static checks with the code analyzer **and the code review that ran** appear in the step table.
 
 What to do:
 1. **Close the `## <sec:round> N` block of the round** in `validation-report.md` according to **step 5** (if the block does not exist — because 0/b was left out —, **add it now**, from the evidence of the round), and update the header + the `## <sec:closing_summary>` section (VD9), then log: `failure-counter.py ... --result PASS --round-type full --timestamp "..."` (without a `--failed-item`). This closes the validation in the counter.

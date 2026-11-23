@@ -32,14 +32,13 @@ _What this table shows: the steps of the round in the order of execution — wha
 | # | Time | Step | What it ran | Result |
 |---|---|---|---|---|
 | 1 | 10:32 | Test category: `unit` (local · implement, validate) | `run-tests.py … --type gyors` | ✓ every fast test passed — 43 passed / 0 failed / 0 skipped |
-| 2 | 10:33 | static checks | `static-checks.py --round-dir …/round-01` | ✓ the lint and the dependency check are green, the Sonar analysis started |
-| 3 | 10:34 | Sonar quality gate | `sonar-gate.py --out …/round-01/sonar-report.md` | ✓ the gate passed — no blocking finding (MINOR: 3) |
-| 4 | 10:41 | code review | `as-reviewer` — the complete diff (`main…cycle-07`) | ✗ the review found a blocking item — see the Findings |
-| 5 | — | heavy tests | — | skipped — the static layer failed |
-| 6 | — | Test category: `rest-e2e` (remote · validate, dev-test) | — | skipped — no VPN in this round |
-| 7 | 10:42 | test report check | `report-gate-check.py … --report-subdir test-report/validate/round-01` | ✓ every required report was produced — `unit-report.html` (88 KB) |
-| 8 | 10:42 | Definition of done | `dod-check.py … --apply` | ✗ not every item is fulfilled — see the Findings |
-| 9 | — | the test review | — | skipped — the round is not green (it runs only at the end of the green full round) |
+| 2 | 10:33 | static checks | `static-checks.py --round-dir …/round-01` | ✓ the lint, the dependency check and the code analyzer (`sonar`: the Quality Gate passed, no blocking finding — MINOR: 3) are green |
+| 3 | 10:41 | code review | `as-reviewer` — the complete diff (`main…cycle-07`) | ✗ the review found a blocking item — see the Findings |
+| 4 | — | heavy tests | — | skipped — the static layer failed |
+| 5 | — | Test category: `rest-e2e` (remote · validate, dev-test) | — | skipped — no VPN in this round |
+| 6 | 10:42 | test report check | `report-gate-check.py … --report-subdir test-report/validate/round-01` | ✓ every required report was produced — `unit-report.html` (88 KB) |
+| 7 | 10:42 | Definition of done | `dod-check.py … --apply` | ✗ not every item is fulfilled — see the Findings |
+| 8 | — | the test review | — | skipped — the round is not green (it runs only at the end of the green full round) |
 
 _The result cell states the conclusion first, then — if needed — the technical detail; an exit code alone is not a result. One step is one row: what is still running reads "started, still running", and on completion this row is overwritten._
 
@@ -95,7 +94,7 @@ FAIL → fix (N/3), then a quick round. Fixed by: as-implement-fixer, as-review-
 
 ## Round 2 — YYYY-MM-DD HH:MM — quick round — FAIL
 
-_(the same structure; in the step table the rows of the heavy tests and of Sonar read "skipped — quick round", the review only looks at the open items of the previous round)_
+_(the same structure; in the step table the row of the heavy tests reads "skipped — quick round", of the static checks only the failed row runs, the review only looks at the open items of the previous round)_
 
 ---
 

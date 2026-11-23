@@ -30,7 +30,7 @@
 - [x] P2 — a Sonar-plugin (`prompts/plugins/command/sonar/`), a `sonar_common.py`/`sonar-gate.py` megszüntetése, `roadmap-close`/`cycle-renumber` a `--forget-cycle`-on át; T0 Sonar-esetek az új utakon
 - [x] P3 — a telepítő: a `plugins/` fa, nyelv, token, futtatható hookok, eltávolítás; a CI jelenlét-listája; `golden` + `script-calls`
 - [x] P4 — a `00` és a `conventions.md`: `## Kódelemzés`, a Sonar-interjú és -sablon a pluginba, T05, újrafuttatás, lezáró kapuk, `frissítés` 6, `conventions-check.py`; T0
-- [ ] P5 — a validálási promptok, az ágensek, a DoD, a többi skill (hu + en)
+- [x] P5 — a validálási promptok, az ágensek, a DoD, a többi skill (hu + en)
 - [ ] P6 — a CI: `ce_pre` a `static-checks.py --check`-kel, minták, README-k
 - [ ] P7 — dokumentáció (9.), meta-prompt, `ale-spec-directory-structure.md`, söprés
 - [x] E1 — a váz

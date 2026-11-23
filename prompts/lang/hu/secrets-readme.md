@@ -12,7 +12,7 @@ Ez a mappa a **helyi** futtatáshoz szükséges titkokat tartalmazza (például 
 
 ## Ki tölti be?
 
-A keret scriptjei (`sonar-gate.py`, `notify.py`, `static-checks.py`, `run-tests.py`, `ci-run-review-merge.sh` …) az indulásukkor betöltik. Két szabály:
+A keret scriptjei (`static-checks.py` és a pluginjai, `notify.py`, `run-tests.py`, `ci-run-review-merge.sh` …) az indulásukkor betöltik. Két szabály:
 
 1. Ha a változó már be van állítva a környezetben (például CI-ben a titok-tárból), **az nyer** — a fájl nem írja felül. A sorrend: környezeti változó → `.alespec-secrets/` → `.alespec-env/` (a keret követett, nem titkos beállításai).
 2. Csak a változó **neve** jelenik meg a kimenetben, az értéke soha.
@@ -38,5 +38,5 @@ _A használt változók **nevei**, egy-egy mondatos leírással (érték nélkü
 
 | Név | Mire kell |
 |-----|-----------|
-| `SONAR_TOKEN` | a Sonar elérése (csak `Sonar mode in cycle: remote`: a központi szerver, vagy a felhasználó kezelte, tokenes helyi Sonar; a központi CI-ben futó elemzés tokenje nem ide, hanem a CI-platform titkai közé kerül) |
+| `SONAR_TOKEN` | a Sonar elérése (ha a kódelemző a Sonar-plugin, és `Sonar mode in cycle: remote`: a központi szerver, vagy a felhasználó kezelte, tokenes helyi Sonar; a központi CI-ben futó elemzés tokenje nem ide, hanem a CI-platform titkai közé kerül) |
 | `ALESPEC_ISSUE_GITHUB_TOKEN` | a keret-hibajelentések küldése (`alespec-issue.env`; `alespec-repo` célnál): GitHub-token, csak a cél-repóra, `Issues: Read and write` joggal. Ha van, a küldés a GitHub API-n megy, `gh` nélkül |

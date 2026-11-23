@@ -86,7 +86,7 @@ Commitolatlan munkával az átszámozás nem indul (a script ágat vált).
 python3 <platform-scripts-mappa>/cycle-renumber.py --insert <név> [--flow quick-flow] [--running NN] --json
 ```
 
-A script minden eltolódó ciklust a **saját ágán** számoz át (mappa, ág, a roadmap és a `specs/renumber-log.md` napló, a futó ciklusnál a `suspended.md` az `<field:f_priority_cycle>` mezővel, egy `cycle-<új>: renumber (…)` commit), a régi Sonar-kulcsokat `local` módban törli, végül visszavált a fő ágra, és megnyitja az új ciklus ágát — a roadmapot és a naplót a futó ciklus ágáról veszi át. A kimenetében az `opened` (`folder`, `branch`, `roadmap_insert_before`). Kézzel ne nevezz át ágat vagy mappát.
+A script minden eltolódó ciklust a **saját ágán** számoz át (mappa, ág, a roadmap és a `specs/renumber-log.md` napló, a futó ciklusnál a `suspended.md` az `<field:f_priority_cycle>` mezővel, egy `cycle-<új>: renumber (…)` commit), a bekötött pluginok régi ciklus-adatait törli (például a Sonar-plugin régi kulcsait `local` módban), végül visszavált a fő ágra, és megnyitja az új ciklus ágát — a roadmapot és a naplót a futó ciklus ágáról veszi át. A kimenetében az `opened` (`folder`, `branch`, `roadmap_insert_before`). Kézzel ne nevezz át ágat vagy mappát.
 
 - **Pusholt ágak** (`pushed`): a távolin a régi néven állnak. A kimenet kódblokkjának parancsait (`git push -u origin <új ág>`, `git push origin --delete <régi ág>`) **egy külön jóváhagyás után** futtatod — push nélkül a régi távoli ágat a keret kihagyja (`cycle-open.py --list-open`), de a csapat a régi néven látja.
 - **Munkafás ág** (`worktrees`): ott számozódott át; a munkafa mappájának átnevezését (`git worktree move`) csak a felhasználó jóváhagyásával.

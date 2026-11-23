@@ -1,6 +1,6 @@
 # `list27` — A Sonar kiköltözik a magból: a keret első plugin-fajtája (`command`) és az általános kódelemző-pont
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-23) — P1–P4 kész (a plugin-váz, a Sonar-plugin, a telepítő, a `00` és a `conventions.md`)
+> **Állapot:** `Végrehajtás alatt` (2026-11-23) — P1–P5 kész (a plugin-váz, a Sonar-plugin, a telepítő, a `00`, a validálás)
 > **Branch:** `improve-list27`
 >
 > **A cél** (a Felhasználó, 2026-11-20 – 2026-11-23, `improvements/brainstorm/16-plugin-egyszerusites.md`,
@@ -711,6 +711,29 @@ legfeljebb 1 USD, ~20 perc.
   `lang-parity-check.py` default és `--strict` (a pluginokban 2 fájlpár), `product-text-check.py` (380 fájl, 0),
   `docs-tree-check.py` zöld; a referencia-jegyzék `--accept` (144: a `00` szövege és a plugin nyelvi fájljai); a
   teljes T0 474 pass, 0 fail. A végigfutás a kör zárásakor (`E7`).
+- 2026-11-23 — **P5 kész** (a validálási promptok, az ágensek, a DoD, a többi skill — hu + en): a `validate-steps.md`
+  (a 2/a a P2-ben; most a gyors kör plugin-szabálya — `--only <sor>` —, az összevonás a tétel javítójával, a review-kapu
+  és a DoD: „minden teszt, a kódelemző (ha nem `none`) és a kódreview”, a riport „kódelemzés: nincs (kimondva: …)” /
+  „nem futott — …” sora; a `.alespec-plugins/` kivétel), a `validate-loop.md` (a kör elemei, a VD5 2. és 7. esete, a
+  VD3, a szerződés-őr, a munkalista, **az útválasztás a tétel `javító:` mezőjéből** — a plugin tételéé a
+  `result.json` `fixer`-e, a `none` nem javítható —, a VD10, a javítók táblája a tétel `evidence`-ével és a plugin
+  javítási útmutatójával: `plugin_loader.py text <plugin> fix_guide`), a `validate-round.md`, a `fix-mode-implement.md`
+  (+ `.alespec-plugins/**` a hook mellett), a `review-checklist.md`, a `write-boundary.md`,
+  `quality-check-plan-code.md`, `quality-check-tasks.md`, `conventions-change.md` (a kapu-tábla sora); a skillek:
+  `07-validate` és `validate-quick-flow` (a frontmatter `sonar-gate.py` sora kikerült, az útválasztás, a PASS
+  feltétele), `06`, `03a`, `03b`, `05`, `08`, `09`, `09b`, `quick-flow` (a telepített méret 440 / 442 sor),
+  `help`, `add-cycle-before-current`; az ágensek: az `as-test-runner` Sonar-útja megszűnt (`Q2`: a frontmatter, a
+  bemenet, a TR4-tábla, a 3. pont — „a statikus ellenőrzéseket és a kódelemzőt nem te futtatod” —, a „SOHA” lista
+  és a jelentés Sonar-blokkja), az `as-implement-fixer` (a bizonyíték a tétel `evidence`-éből, az útmutatót a hívó
+  adja), az `as-review-fixer`, az `as-reviewer`; `lang/*`: a `07-validate.md` lépés-táblájának mintája (a régi
+  `sonar-gate.py` sor kikerült, a sorszámok igazítva), a `secrets-readme.md`, az `env-readme.md`, a
+  `descriptions.json` négy leírása (≤ 150 karakter), a `conventions-redirect.md` (`code-analysis`), a
+  `quality-check-plan.md`, a `manual-test-plan.md`; új `prompts/plugins/command/sonar/lang/{hu,en}/fix-guide.md` (a
+  találat-tétel, a küszöb-tétel két útja, a súlyossági szűrés, a riport mint bizonyíték), a `plugin.json`
+  `texts.fix_guide`. A megmaradt Sonar-említések a `L27-D8` kivételei vagy „például a Sonar” jellegűek (a záró söprés
+  a P7-ben, soronként). A próbák: `lang-parity-check.py` default és `--strict` (a pluginokban 3 fájlpár),
+  `product-text-check.py` (380, 0), `docs-tree-check.py` zöld; a quick-flow 440 / 442 sor; a referencia-jegyzék
+  `--accept` (144); a teljes T0 474 pass, 0 fail.
 
 ## 8. Végrehajtási utasítás
 

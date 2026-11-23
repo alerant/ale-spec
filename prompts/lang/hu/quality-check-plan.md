@@ -31,7 +31,7 @@
        és hozzáférési előfeltételek. Placeholder és üres cella nincs; ami nem
        értelmezhető, ott `—` áll. Az `analyze-gate-check.py` `C6` checkje 0.
 [ ] 4. GC1 — KAPU-KONFIGURÁCIÓ: ha a ciklus kapu-olvasott konvenciót érint
-       (riport-artefaktum/útvonal-alap, Sonar, teszt-parancs, port, merge),
+       (riport-artefaktum/útvonal-alap, kódelemző, teszt-parancs, port, merge),
        a `conventions.md` érintett szekciója a `Tervezett módosítások`-ban van,
        konkrét új tartalommal. A `test-conventions.md` nem helyettesíti.
 [ ] 5. KX3 — CSONKÍTÁS-MENTESSÉG: a spec MINDEN kidolgozott artefaktuma
