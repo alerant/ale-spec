@@ -897,6 +897,19 @@ checkout `tests/results/20261125T112215Z-e2e/summary.md:9`, `:34`). A végrehajt
   összefoglalója. A `--dry-run` a hatodik ágat mutatja; a becslés a munkafa `case-times.json`-jával 66
   perc volt (a T1′ és az új lépések mért ideje nélkül), a fő checkout mért idejeivel **17,4 perc** (862
   eset). Próbák: termék-szöveg, doksi-fa zöld; T0 (`tests/results/20261125T163636Z-dev`): 496 pass, 0 fail.
+- 2026-11-25 — **P11, megállás — a záró keret-teszt piros** (`tests/results/20261125T163930Z-e2e`, `type: e2e`,
+  tiszta munkafán, `71df03a`, a felhasználói `PATH`-szal): 860 pass, 2 fail, 17,9 perc falióra (a lépések
+  összege 23,0 perc), **1,81 USD** (ebből ismétlés 0,05; keret 2,00 + 1,00). A T0, T1, T1′ zöld; a
+  végigfutás review-ágának mind az öt lépése zöld (együtt 0,08 USD: 0,02 + 0,01 + 0,01 + 0,02 + 0,02).
+  **A bukás:** `validate-quick-flow` (ismételve, 0,13 + 0,05 USD) — a megelőző, zöld `quick-flow` lépés a
+  `spec-plan.md`-be a `Validálási kategóriák` mezőt listaelemként írta (`- Validálási kategóriák: `unit``),
+  nem a kötelező `**Validálási kategóriák:**` alakban; a `validate-gate-check.py --stage start` ezen áll meg,
+  és a lépés-ismétlés a `quick-flow` kimenetét nem írja újra, ezért a 2. kísérlet is piros. **Nem a kör
+  változása:** a `quick-flow` skill ebben a körben nem változott (csak a beemelt `context-check` egy
+  tagmondata), és a mezőt a quick-flow 1. fázisának zárásán ma semmi nem méri (csak a validálás belépője) —
+  egy meglévő rés, a Haiku nem-determinizmusával. A javítása a kör hatókörén kívül esik (a quick-flow
+  kizárva, 1. szakasz), ezért a Felhasználó dönt: újrafuttatás változatlanul, vagy a rés javítása (külön
+  hibajavító körben, vagy a hatókör bővítésével).
 
 ## 8. Végrehajtási utasítás
 
