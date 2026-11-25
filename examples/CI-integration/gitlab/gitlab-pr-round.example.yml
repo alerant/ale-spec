@@ -80,6 +80,10 @@ alespec-pr-round:
   # in the image: git, python3 (≥ 3.9), the agent CLI, glab, and the build and test tools of the project
   image: <futtatókép>
   timeout: 2h                 # egy teljes kör × 4 + tartalék / one full round × 4 + reserve
+  # Cél-ág szűrés szándékosan nincs: a „Pipelines must succeed” beállítás a pipeline nélküli MR-t sem engedi
+  # beolvasztani — a spec / terv külső review-MR-jén (a ciklus ágára) a futtató az elején zölden kilép.
+  # No target-branch filter on purpose: "Pipelines must succeed" does not let an MR without a pipeline be merged
+  # either — on the external review MR of a spec / plan (to the cycle branch) the runner exits green at once.
   rules:
     - if: $CI_MERGE_REQUEST_DRAFT == "true"   # újabb GitLabon; ahol a változó nincs, a draft MR-en is fut
       when: never                              # newer GitLab; where the variable is missing, it runs on a draft MR too

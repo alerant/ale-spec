@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """A fázis belépője — a közös `context-check` blokk hívja minden fázis-skill elején,
-LLM nélkül, egyetlen hívással. Hat vizsgálat, ebben a sorrendben:
+LLM nélkül, egyetlen hívással. Hét vizsgálat, ebben a sorrendben:
 
   1. a `conventions.md` formátum-jelölője (`Konvenciók formátuma: 5`): hiányzik vagy
      régebbi → `exit 1`, a `/as-project-setup frissítés` (en: `update`) paranccsal.
@@ -40,6 +40,14 @@ LLM nélkül, egyetlen hívással. Hat vizsgálat, ebben a sorrendben:
      → újrahívás `--keep <fájl>`-lal · az ágensé → visszaállítás az alapra). A mérés a
      `write-scope-check.py` tervezési módja (a fázis-commit szabálya); annak `exit 2`-je itt is
      `exit 2`. CI-ben elmarad, No-VCS-ben csak a `RESUME:` sor fut;
+  4b. csak a `02` / `03a` / `03b` belépőjén (a skill nevéből): a fázis külső review-ja
+     (PR / MR) — `external-review-check.py status --phase <fázis>`: a fázis kivonat-fájlja
+     (`external-review/pr-<N>-*.md`) nélkül, vagy elfogadott, lezárt review mellett kimenet és
+     szolgáltató-hívás nélkül tovább; különben a terelés sora — `exit 1` (új visszajelzés,
+     lezárt PR, várakozás, elutasított review) → STOP a paranccsal; `exit 0` és ⚠ (elfogadva,
+     a szerző saját beolvasztása, nyitott tétel) → a fázis a saját szabálya szerint viszi
+     tovább; `exit 2` → STOP. CI-ben elmarad. Az `as-external-review-process` a fő ág
+     előresietését nem nézi (a review-ágon fut, a kivonat a PR-ről szól);
   5. csak ezek után a fő branch előresietése (a lenti `EXEMPT`, CI-, No-VCS- és
      fő-ág-kilépéssel).
 
@@ -140,6 +148,9 @@ VALUES_EXEMPT = {"project-setup", "report-bug", "synchronize-cycle"}
 # ő oldja fel · a hibát akkor is rögzíteni kell · épp egy futó ciklus mellett, annak ágán fut
 SUSPENSION_EXEMPT = {"synchronize-cycle", "report-bug", "add-cycle-before-current"}
 
+# A külső review terelése a tervezési fázisok belépőjén: a skill normalizált neve → a fázis.
+REVIEW_PHASE = {"write-spec": "02", "write-code-plan": "03a", "write-test-plan": "03b"}
+
 # A kivételek a skill normalizált nevével (`as-` és a fázisszám nélkül):
 EXEMPT = {
     "synchronize-cycle",                    # ő oldja fel
@@ -150,6 +161,7 @@ EXEMPT = {
     "brainstorm", "report-bug", "export-doc", "run-tests", "help",  # cikluson kívül
     "add-cycle-before-current",             # a futó ciklus ágán indul, az elé szúrt ciklus a fő ágról
     "small-change",                         # cikluson kívül, a fő branch-ről indul
+    "external-review-process",              # a review-ágon is fut: a kivonat a PR-ről szól, nem a fő ágról
 }
 WARN_ONLY = {"cycle-status"}                # nem áll meg, csak kijelzi
 
@@ -560,6 +572,36 @@ def quick_flow_gate(skill, args, root, conventions):
     return 2
 
 
+def review_gate(skill, args, root, conventions):
+    """6. lépés — a `02` / `03a` / `03b` külső review-ja (`external-review-check.py status`). A fázis
+    kivonat-fájlja nélkül kimenet és szolgáltató-hívás nélkül megy tovább. (kilépő kód | None)."""
+    phase = REVIEW_PHASE.get(skill)
+    if not phase or in_ci(args.ci):
+        return None
+    cycle = known_cycle(args.cycle, root)
+    if not cycle or not (root / cycle).is_dir():
+        return None
+    script = Path(__file__).resolve().parent / "external-review-check.py"
+    if not script.is_file():
+        print(ui("mac_review_script_missing"))
+        return 2
+    try:
+        r = subprocess.run([sys.executable or "python3", str(script), "status", "--cycle", cycle, "--phase", phase,
+                            "--conventions", str(conventions)], cwd=root, capture_output=True, text=True,
+                           encoding="utf-8", errors="replace", timeout=300)
+    except subprocess.TimeoutExpired:
+        print(ui("mac_review_failed", error="timeout"))
+        return 2
+    text = "\n".join(x for x in ((r.stdout or "").rstrip(), (r.stderr or "").rstrip()) if x)
+    if text:
+        print(text)
+    if r.returncode == 1:
+        return 1
+    if r.returncode != 0:
+        return 2
+    return None
+
+
 def known_cycle(explicit, root):
     """A ciklus mappája a gyökérhez képest, ha ismert (a `--cycle`, vagy az ág neve)."""
     if explicit:
@@ -614,6 +656,9 @@ def main():
     if rc:
         return rc
     rc = quick_flow_gate(skill, args, root, conventions)
+    if rc:
+        return rc
+    rc = review_gate(skill, args, root, conventions)
     if rc:
         return rc
 

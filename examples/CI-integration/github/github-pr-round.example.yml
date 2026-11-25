@@ -63,6 +63,11 @@ name: alespec PR round
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
+    # csak a fő ágra nyitott PR (a `conventions.md` `PR target branch` mezője); a spec / terv külső
+    # review-jának PR-je a ciklus ágára megy, és nem indít PR-kört
+    # only a PR to the main branch (the `PR target branch` field of `conventions.md`); the PR of the
+    # external review of a spec / plan goes to the cycle branch, and starts no PR round
+    branches: [<PR target branch>]
 
 # A token legszűkebb jogai / the narrowest rights of the token:
 permissions:

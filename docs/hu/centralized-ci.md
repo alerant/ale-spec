@@ -33,6 +33,8 @@ Az SDD **a PR beolvasztásáig tart**. A merge után a keret nem ír több ciklu
 
 A `/as-create-pr` GitHubon a `gh` CLI-vel nyitja a PR-t, ezért a fejlesztő gépén `gh` belépés kell: nélküle rögtön az elején, minden más munka előtt megáll, és megadja a parancsot (`gh auth login` egy új terminálban, utána újra a skill). A `GITHUB_TOKEN` környezeti változó felülírja a `gh` belépését — ha egy másik fiókhoz tartozik, vedd ki abból a terminálból. A `/as-create-pr` után a **PR feladása az indító esemény**. Onnantól három szereplő van, és mindegyik mást dönt el.
 
+**A spec / terv külső review-ja nem indít PR-kört.** A tervezés közben kért review PR-je (`/as-external-review-create`, forrás `<a ciklus ága>--review-<fázis>`, cél a ciklus ága) nem a ciklus PR-je: GitHubon a minta `branches:` szűrője el sem indítja, GitLabon a job elindul (a *Pipelines must succeed* a pipeline nélküli MR-t sem engedné beolvasztani), és a futtató az elején zölden kilép.
+
 ```mermaid
 flowchart TD
     classDef dev   fill:#e0f2fe,stroke:#2563eb,color:#1e293b;
@@ -147,7 +149,7 @@ A PR körének **egyetlen belépője**. A szerződése egy mondatban: *a PR-ből
 |---|---|---|---|---|
 | *a PR azonosítása* | | | | |
 | `AS_BASE_REF` | a PR cél-ága — a behozott fő ág, a ciklus-feloldás alapja | nem | `origin/HEAD`, majd `main` | `github.base_ref` · `System.PullRequest.TargetBranch` · a PR alapága a `gh pr view`-ból |
-| `AS_HEAD_REF` | a PR forrás-ága — a checkout, a bizonyíték push-olása, a pipa | leválasztott HEAD mellett | az aktuális ág | `github.head_ref` · `System.PullRequest.SourceBranch` · az aktuális ág |
+| `AS_HEAD_REF` | a PR forrás-ága — a checkout, a bizonyíték push-olása, a pipa; ha `--review-02` / `--review-03a` / `--review-03b` végű, és a cél-ág (`AS_BASE_REF`) pontosan a végződés nélküli ág, a futtató egy sorral és `exit 0`-val kilép (a spec / terv külső review-ja) | leválasztott HEAD mellett | az aktuális ág | `github.head_ref` · `System.PullRequest.SourceBranch` · az aktuális ág |
 | `AS_HEAD_SHA` | a forrás-commit az indításkor — ha az ág azóta továbblépett, a futás kimondja, és a frissebb állapotot értékeli | nem | — | `github.event.pull_request.head.sha` · `System.PullRequest.SourceCommitId` · — |
 | `AS_PR_ID` | a PR száma — a PR-komment, a Sonar-plugin PR-elemzése | **Azure-on**, és ha a kódelemző a Sonar, `Sonar mode in CI: remote` mellett | GitHubon az ág-párból (`gh pr list`) — a belépő a pluginok előellenőrzése előtt feloldja és exportálja | `github.event.pull_request.number` · `System.PullRequest.PullRequestId` · `gh pr list` |
 | `AS_PR_FROM_FORK` | `true` / `false` — forkból nyitott PR: a validálás javítás nélkül fut, push és komment nincs | nem | a futtatóból | a GitHub esemény-fájl · `SYSTEM_PULLREQUEST_ISFORK` · `false` |
@@ -177,6 +179,7 @@ Két változót maga a belépő állít, kézzel nem kell: az `AS_SONAR_SCOPE`-o
 |---|---|
 | munkaterület | a pipeline checkoutjának átvétele (forrás-ág, teljes history) |
 | telepítés | **a pipeline végzi**, a script csak ellenőrzi |
+| PR-cél szűrő | a spec / terv külső review-jának PR-je (forrás `<a ciklus ága>--review-<fázis>`, cél pontosan a ciklus ága) → egy sor és `exit 0`, a ciklus feloldása, a token és az ágens ellenőrzése előtt — ágens, pipa, komment és értesítés nélkül; a `PR target branch` mezőt nem olvassa |
 | előfeltételek | a drága lépés előtt — **elsőként** a `conventions.md` formátum-jelölője (`main-ahead-check.py --format-only`; régi vagy hiányzó jelölő `exit 2`, a teendővel: a fejlesztő gépén `/as-project-setup frissítés`, commit, push a PR ágára), utána az env varok (a **nevük**, sosem az értékük), a push-próba, az értesítés-próba, a statikus ellenőrzések listája · a bekötött pluginok beállítása (`static-checks.py --check --ci`, `--local` alatt `--local`; a Sonar-plugin a futás mezője szerint — a `Sonar mode in CI` `undecided` értékén is megáll, a pótlás parancsával: `/as-project-setup sonar`) · a próba-telepítés hookja: kitöltve / váz (a `ready` próba-telepítés mellett álló váz `exit 2`) · a `## Review and merge` és az értesítés még el nem döntött (`undecided`) mezője: a CI nem talál ki helyette értéket (nincs csendes `no`), hanem megáll — a mező nevével, ajánlással és a pótlás parancsával (`/as-project-setup review-and-merge` / `notification`) |
 | idempotencia | ha a zöld pipa már kint van a head SHA-n, a kör kész, beolvasztásra vár (`exit 0`); a CI saját, már bukott commitjára nem indul újra |
 | a fő branch behozása | egyesítés a ciklus ágába (`git merge`, nem rebase: a rebase force pusht kérne), a merge-commit `[skip ci]`-vel; ütközés → `exit 2` |
@@ -656,7 +659,7 @@ A service principal / managed identity utat **szándékosan elvetettük**: az Az
 **GitLab.** Négy beállítás, a minta README-je lépésenként sorolja ([`examples/CI-integration/gitlab/`](../../examples/CI-integration/gitlab/README.md)):
 
 - **projekt-token** (*Settings → Access tokens*): legalább Developer szerep, `api` és `write_repository` hatókör, maszkolt CI-változóként `GITLAB_TOKEN` — a pipa, az MR-komment és a push mind ezzel megy; a job saját, beépített tokenje ezekre nem elég;
-- **merge request pipeline**: a job csak merge request eseményre fusson, teljes historyval (`GIT_DEPTH: 0`), a push-célt a `GITLAB_TOKEN`-nel állítva;
+- **merge request pipeline**: a job csak merge request eseményre fusson, teljes historyval (`GIT_DEPTH: 0`), a push-célt a `GITLAB_TOKEN`-nel állítva; A spec / terv külső review-MR-jére (a ciklus ágára) is fut — cél-ág szűrést ne írjatok a `rules`-ba: a futtató azonnal zölden kilép, így a *Pipelines must succeed* nem blokkolja.
 - **a beolvasztás feltétele**: *Pipelines must succeed*, és ahol a kiadás tudja, kötelező jóváhagyás a *Remove all approvals when commits are added to the source branch* beállítással; a fő ág védett;
 - **saját üzemeltetésű GitLab**: a `GITLAB_HOST` a példány címe, saját tanúsítványnál a CA a futtatóképben legyen megbízható (vagy a `glab` `ca_cert` beállítása). A fejlesztő gépén a `--local` kör a `glab auth login --hostname <host>` bejelentkezéssel fut: a token nem kerül változóba, minden hívás a `glab`-on megy.
 
@@ -748,6 +751,8 @@ A pipeline maga **rövid**, mert az egész vezénylés a `.ci/` belépőben él.
 3. install.sh … --force --sdd-mode centralized --ci-agent …
 4. bash .ci/ci-run-review-merge.sh
 ```
+
+**A GitHub-minták `branches:` szűrője:** a PR-kör csak a fő ágra (a `conventions.md` `PR target branch` mezője) nyitott PR-en indul; a spec / terv külső review-jának PR-je a ciklus ágára megy. Egy régi, szűrő nélküli pipeline sem fut le rajta: a futtató az elején felismeri, és zölden kilép.
 
 Plusz egy ötödik, ami **mindig lefut**: egy `always()` ág, ami kiteszi a piros pipát, ha a fő script elszállt (timeout, OOM, runner-vesztés). Enélkül a PR a státusznévre kötött policy miatt **örökre, némán várna**. Ez a kiírás ezért **önálló scriptben** él (`.ci/ci-status.sh`) — ha abban a scriptben lenne, ami épp meghalt, nem lenne mivel kitenni. A `--only-if-missing` kapcsoló gondoskodik róla, hogy ez az ág ne írja felül a már kint lévő zöld pipát.
 
@@ -1037,7 +1042,7 @@ bash .ci/ci-run-review-merge.sh --local --dry-run
 
 Ha egy helyi gépre mutató `remote` szerver nem fut, a validálás nem indítja el magától, hanem rákérdez. **Tudnivalók:** `local` módban az első elemzés előtt alap-scan fut, így az „új kód” kapuja az első körtől mér; SELinuxos gépen a scanner kötete `":/usr/src:z"`; a Sonar-plugin megvárja a szerver háttérfeldolgozását, mielőtt a Quality Gate-et lekérdezi.
 
-**14. A kilépő kódok a pipeline-ban** — `0` minden gépi kapu zöld, a pipa kint van, a PR beolvasztásra vár · `1` bukás (elfogyott a három javítási kísérlet, vagy forkos PR-en javítás nélkül bukott; a bizonyíték fent, a piros pipa kint, az értesítés elment) · `2` emberi döntés kell (ütközés, hiányzó terv, drift-javaslat, nyitott `*-questions.md`, hiányzó előfeltétel):
+**14. A kilépő kódok a pipeline-ban** — `0` minden gépi kapu zöld, a pipa kint van, a PR beolvasztásra vár · `1` bukás (elfogyott a három javítási kísérlet, vagy forkos PR-en javítás nélkül bukott; a bizonyíték fent, a piros pipa kint, az értesítés elment) · `2` emberi döntés kell (ütközés, hiányzó terv, drift-javaslat, nyitott `*-questions.md`, hiányzó előfeltétel): A spec / terv külső review-jának PR-jén a `0` nem a kör zöldje: a futtató a kör előtt lépett ki (a naplóban egy sor mondja).
 
 ```bash
 set +e
@@ -1132,6 +1137,7 @@ Bárhol megáll a kör — merge-ütközés a behozáskor, kimerült vagy nem ja
 | tünet | valószínű ok | mit nézz |
 |---|---|---|
 | a PR „Expected — Waiting for status to be reported"-nál áll | a pipa nem került ki: a job elszállt, vagy az `always()` ág hiányzik a pipeline-ból | a job-log vége; van-e `ci-status.sh` hívás az `always()` ágon |
+| a review-PR-en a job egy sorral zölden zár, validálás nélkül | ez a spec / terv külső review-jának PR-je (`…--review-<fázis>` → a ciklus ága) — szándékos | ha a ciklus PR-jén történik, a forrás-ág neve `--review-…`-ra végződik: nevezd át az ágat |
 | a kör zöld, de a PR nem beolvasztható | a branch policy **más néven** vár pipát, mint amit a job kiír | a policy-ben a státusznév pontosan `alespec/review-and-test-runner`-e |
 | `exit 2` rögtön az elején, változónévvel | hiányzó titok vagy hiányzó push-jog | az előfeltétel-ellenőrzés által kiírt **változónév**; a gépi identitás Contribute joga |
 | „a CI-ágens NINCS bedrótozva ebbe a scriptbe" | a `.ci/` nem a telepítőtől származik (kézzel másolt vagy régi példány) | futtassátok újra a telepítőt `--sdd-mode centralized --ci-agent <név>`-vel |

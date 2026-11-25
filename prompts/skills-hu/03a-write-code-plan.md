@@ -119,6 +119,8 @@ _Megjegyzés: ha a spec `<status:ready_for_plan>`, a `specs/roadmap.md` implicit
 
 <!-- INCLUDE-ON-DEMAND:shared/reopen-on-input.md | a dokumentumod már lezárt státuszon áll, és a ciklusban nyitott bemenet vár (hibaleírás, hibajegy, drift, visszaküldött tétel — `*-input-from-next.md`) -->
 
+<!-- INCLUDE-ON-DEMAND:shared/external-review-input.md | a belépő a fázisod külső review-járól írt egy sort, vagy a ciklus mappájában `external-review/pr-*.md` kivonat áll (a piszkozat PR / MR-en van átnézésen) -->
+
 ---
 ---
 
@@ -178,7 +180,7 @@ Az új kérdést mindig a lista végére fűzd, a következő szekvenciális `Kn
 
 3. **Folytatás:** csak akkor kezdj plan szekciókat írni, ha a `plan-questions.md` minden kérdése `[x]` státuszban van.
 
-4. **Lezárás:** Ha minden szekció kész, minden kérdés lezárt és a minőségellenőrzés átment, tedd fel a kérdést a felhasználónak: <!-- INCLUDE:lang/03a-write-code-plan.md#statusz-megerosites --> — Ne állítsd át a státuszt a megerősítés előtt. **A válasz végén helyezd el a `plan.md` közvetlen, kattintható linkjét.**
+4. **Lezárás:** Ha minden szekció kész, minden kérdés lezárt és a minőségellenőrzés átment, tedd fel a kérdést a felhasználónak: <!-- INCLUDE:lang/03a-write-code-plan.md#statusz-megerosites --> — Ne állítsd át a státuszt a megerősítés előtt. **A válasz végén helyezd el a `plan.md` közvetlen, kattintható linkjét.** **Külső review (opt-in):** a megerősítés helyett a felhasználó a kész piszkozatra külső review-t is kérhet (`/as-external-review-create` — PR / MR a ciklus ágára); akkor a fázis csak az elfogadás után, a ciklus ágán zár, a *Külső review a piszkozatra* szerint (a lezárás után a helyi review-ág törlése, a záró üzenetben egy sor a távoli review-ágról). Ha nem kér, a mai út a megerősítés.
 
 5. **Újraindítás új kontextusban:** ha a plan fázis megszakad és új sessionban folytatódik, az első lépés a `plan-questions.md` beolvasása (ha létezik). Menj végig az összes kérdésen sorban — a `[x]`-eket átugorhatod, a `[ ]`-eket egy kérdezési körben tisztázd a fentiek szerint. Ha egy már lezárt kérdés (`[x]`) áttekintésekor új kérdés merül fel, vedd fel a lista végére új `Knn` számmal, és tisztázd, mielőtt továbblépnél.
 

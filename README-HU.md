@@ -165,7 +165,7 @@ A dokumentáció külön nyilvántartja a megvalósult rendszer **eltéréseit a
 
 A keret a promptok mellé **scripteket** telepít, és a fázishatárokon ezek mondják ki a PASS/FAIL-t: minőségi kapuk (kereszt-fázisos konzisztencia, elfogadási kritérium ↔ bizonyíték, riport-artefaktumok, doksi-konzisztencia, teszt-leltár), futtatás és kiértékelés (tesztek a terv gépi táblájából, a kódelemző ítélete (pl. Sonar, pluginként cserélhető), kör-napló és bukás-számlálók), védelmek (a tesztelt szerződés módosításának kiszűrése, tartalom nélküli tesztek) és segédeszközök (ciklus-státusz, cikluson kívüli futtatás, PDF-export, worktree).
 
-A célprojektbe **48 Python-fájl települ** (40 önálló script — köztük a fázist egy hívásban lezáró `phase-commit.py` és a záró üzenet farkát író `phase-close.py` — és 8 közös modul, köztük a pluginokat betöltő `plugin_loader`), mellettük két telepítéskor generált adatfájl (`lang-keys.json`, `phase-close-links.json`) és a keret beépített pluginjai (`plugins/`, ma a Sonar — [Pluginok](docs/hu/plugins.md)); a repó további scriptjei karbantartó eszközök, amelyek nem kerülnek ki. Ezek együtt adják azt, hogy a folyamat nem a modell önértékelésén áll.
+A célprojektbe **49 Python-fájl települ** (41 önálló script — köztük a fázist egy hívásban lezáró `phase-commit.py` és a záró üzenet farkát író `phase-close.py` — és 8 közös modul, köztük a pluginokat betöltő `plugin_loader`), mellettük két telepítéskor generált adatfájl (`lang-keys.json`, `phase-close-links.json`) és a keret beépített pluginjai (`plugins/`, ma a Sonar — [Pluginok](docs/hu/plugins.md)); a repó további scriptjei karbantartó eszközök, amelyek nem kerülnek ki. Ezek együtt adják azt, hogy a folyamat nem a modell önértékelésén áll.
 
 ### Illeszkedés a csapat eszközeihez
 

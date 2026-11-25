@@ -45,6 +45,7 @@ flowchart TD
     Int1(["User interviews"]):::userInput
     Int2(["User interviews"]):::userInput
     Int3(["User interview"]):::userInput
+    RV(["External review — PR / MR on the draft (optional)"]):::review
 
     %% Starting connections
     Start1 --> 0
@@ -67,6 +68,8 @@ flowchart TD
 
     3 --> 4
     3 <--> Int3
+    2 -.-> RV
+    3 -.-> RV
 
     4 --> 5
 
@@ -219,6 +222,8 @@ A script guards the boundary: before committing, the `phase-commit.py` call that
 
 **The deployment in the plan.** If the `Dev deploy` cell of a row of the `Configuration lifecycle` table names a source injected at deploy time (environment variable, secret, ConfigMap/Secret, template parameter, Helm value, mount), the cell must hold a `[P-…]` reference that changes the deployment template, or the file of the existing template (`file` or `file:line`) — otherwise the setting would exist only locally. The form is guarded by the mechanical gate of `05` (`Must fix`), the content by `as-analyzer-exec`: does the `[P-…]` really change the template, and for a secret, is its name in the `Required secrets` field of the deploy section.
 
+**External review on the draft (optional).** On the complete, but not yet set to done draft of `02`, `03a` and `03b` the user can ask for a PR (on GitLab an MR) (`/as-external-review-create`): the draft goes onto a review branch (`<the cycle branch>--review-<phase>`), the PR is opened to the cycle branch, and the phase does not close until someone other than the author has accepted the PR. The review branch is not a cycle branch: the list of open cycles skips it. From the comments `/as-external-review-process` writes a digest into the folder of the cycle (`external-review/pr-<N>-<spec|plan>.md`) and decides with the user what to change; the phase incorporates the items on the review branch, commits and pushes the fix to the same PR (`phase-commit.py --phase external-review`, with the write boundary of the phase), and does not close. After the acceptance it closes on the cycle branch, the usual way; it deletes the local review branch, the remote one is deleted by the provider's "delete source branch" setting. The details: [The files of a cycle](cycle-artifacts.md).
+
 ## Failure descriptions, reopening and a main branch that moved ahead
 
 **The cause of a failure description: verified or an assumption.** A failure description does not inherit the cause of its predecessor, and its header states whether the cause is verified (an output of a check in the evidence folder or a `file:line` proves it) or an assumption (then the first task is verifying it) — the `failed-validation.py check` gate measures it before the commit.
@@ -232,7 +237,7 @@ A script guards the boundary: before committing, the `phase-commit.py` call that
 
 ## A change to the approved spec and plan: a mechanical fix or a drift
 
-The spec and the plan go through a serious approval, so after the approval **no phase sends the user back** to the spec or the planning phase. There are two routes:
+The spec and the plan go through a serious approval, so after the approval **no phase sends the user back** to the spec or the planning phase. **The approval** is the user's explicit confirmation — and if they asked for an external review on the draft, the accepted review too: the PR merged into the cycle branch, and someone other than the author merged or approved it (the author's own merge can be accepted only with the user's explicit override, with who and why). After the acceptance the content of the document does not change until the closing — only the closing lines of its header —; a change is a new review round (the closing commit measures this). There are two routes:
 
 - **A mechanical error** — what does not change what the cycle has to deliver, what we test and what the expected result is: a typo, a cross-reference, a command cell of the machine-readable run table, a difference between two documents in favour of the approved value, and adding a run prerequisite proven during the run (an environment variable, a start flag, a port) to the `E2E infrastructure` / `Environment coordinates` section of the plan, if it does not change the behaviour. Any phase fixes it in place without asking (`05`, `06`, `07` and its fix round too), and `tasks.md` at any time. Whether the fix really was mechanical is decided by a machine: `contract-guard.py` compares the **structure** of the old and the new document (the `DoD` rows, the expected result of the `TS-NN` blocks, the content columns of the run table and the selector of the command), with the same parsers the gates read with.
 - **A content change** — something cannot be implemented the way we designed it; something was missed; a new requirement came. This is a **drift**: a numbered (`drift-NN`, cycle-level), reason-categorised (`not feasible` · `missed` · `new requirement`) change approved by the user in order (spec → plan → tasks). The drift files (`spec-drift-NN.md`, `plan-drift-NN.md`, the `## drift-NN` section of `tasks.md`) live separately until the approval; after it the change is incorporated in place in the document with a `(drift-NN)` marker, with a `Changes` log at the end of the document — so every script reads the fresh state. A `DoD` weakening is stated by the drift file in a highlighted line.
@@ -265,6 +270,10 @@ Run the command: `/as-write-spec input: @specs/roadmap.md`
    → the phase's own sentence with the link of spec.md, then the closing message (the output of phase-close.py, the end of the answer): the commit line → the description of the next step:
      The description of `/as-write-code-plan`: https://github.com/berkiadamalerant/ale-spec/blob/<tag>/docs/en/skills-and-agents.md#as-write-code-plan
      → /clear, then /as-write-code-plan …
+
+#     (optional) external review on the draft of the spec, instead of the confirmation:
+#     /as-external-review-create → a PR to the cycle branch; after feedback /as-external-review-process pr: <N>
+#     → /as-write-spec (the items on the review branch) → after acceptance /as-write-spec closes on the cycle branch
 
 # ④  03a — Writing the code plan
 Run the command: `/as-write-code-plan input: @specs/cycle-02-oidc-login/spec.md`
