@@ -1,6 +1,6 @@
 # `list27` — A Sonar kiköltözik a magból: a keret első plugin-fajtája (`command`) és az általános kódelemző-pont
 
-> **Állapot:** `Végrehajtás kész` (2026-11-25) — P1–P7 kész, a Sonar-oldal pótolva, a kör tesztje zöld (`e2e`, 835 pass, 1,64 USD)
+> **Állapot:** `Végrehajtás alatt` (2026-11-25) — P1–P7 kész, a Sonar-oldal pótolva; a `00` kódelemző-kérdésének javítása után a kör tesztje újra fut
 > **Branch:** `improve-list27`
 >
 > **A cél** (a Felhasználó, 2026-11-20 – 2026-11-23, `improvements/brainstorm/16-plugin-egyszerusites.md`,
@@ -830,6 +830,18 @@ legfeljebb 1 USD, ~20 perc.
   `05-analyze` 0,38, a `validate-quick-flow` 0,20, a `03b` 0,13 USD.
 - 2026-11-25 — **Végrehajtás kész (újra).** A Sonar-oldal pótlása és a végigfutás javítása után; a beolvasztás és a
   kiadás-döntés (javaslat: `v4.0.0`) a `/asdev-merge-and-release`-é.
+- 2026-11-25 — **Javítás a Felhasználó próbája alapján, a beolvasztás előtt** (*„ezek a kérdések, nincs sonar
+  plugin”*; *„most, a merge előtt javítsd”*): egy új projekt `/as-project-setup`-jában a kódelemző-kérdés opciói
+  „Sonar local módban” · „Sonar remote” · SARIF voltak — az ágens a plugin beállító interjújának első kérdését (a mód)
+  a kódelemző-kérdésbe vonta, és a „plugin” szó sehol nem látszott; a sablon ezt nem tiltotta kifejezetten. Javítás
+  mindkét nyelven: a `lang/{hu,en}/00-project-setup.md` `kodelemzo-kerdes` horgonya soronként a telepített
+  kódelemző pluginokat kínálja a nevükkel és leírásukkal (`sonar` — a keret beépített pluginja; a projekt pluginjai
+  „a projekt saját pluginja” jelöléssel), a plugin beállító kérdései a választás után, külön jönnek; a
+  `skills-{hu,en}/00-project-setup.md` kódelemzés-sora kimondja: „a kérdés a plugint választatja, nem a
+  beállítását” (a plugin interjújának kérdései nem kerülnek az opciók közé; a beállítást is megadó választ
+  elfogadja, csak a hiányzót kérdezi). Próbák: `lang-parity-check.py` default és `--strict`, `product-text-check.py
+  --check`, `docs-tree-check.py` zöld; T0: a 144 telepítési eset a telepített `as-00-project-setup/SKILL.md` miatt
+  tért el a referencia-jegyzéktől — szándékolt, `--level 0 --accept`, utána 474 pass. A kör tesztje újra fut.
 
 ## 8. Végrehajtási utasítás
 
