@@ -766,6 +766,20 @@ checkout `tests/results/20261125T112215Z-e2e/summary.md:9`, `:34`). A végrehajt
   (default, `--strict`), termék-szöveg, doksi-fa zöld; T0 (`tests/results/20261125T155001Z-dev`):
   342 pass, 145 fail — 144 a referencia-jegyzék várt eltérése (az új script, a `lang-keys.json`, a
   `platform-integration.md`), 1 a `gitlab-mr-comment` (javítva, újrafuttatva zöld).
+- 2026-11-25 — **P3**: `phase-commit.py` — új sor `external-review` (`{review}-review{pr}`, a fázis írási
+  határa — a `write-scope-check` a `--review-of` fázis tagjével fut —, stage `cycle`, záró üzenet
+  nélkül), `--review-of 02|03a|03b` (ennél a sornál kötelező, `exit 2`) és `--pr N`; a review-ágon
+  kívül `exit 1`; a `02` / `03a` / `03b` záró commitja előtt, a 2/b3 előtt az
+  `external-review-check.py can-close` (`exit 1` commit nélkül, a `can-close` sorával; más kód →
+  `exit 2`); a docstring fázistáblája és a kapu leírása; 5 új `ui`-kulcs (`pcm_h_review_of`,
+  `pcm_h_pr`, `pcm_review_of_required`, `pcm_review_branch`, `pcm_review_open`). Doksi:
+  `conventions.md` „Fázis-záró commit” (hu, en), `ale-spec-directory-structure.md` 1.6
+  (`phase-commit.py` sora). T0: `phase-commit/external-review-github|-gitlab` (a review-commitok
+  tárgya, a `cycle_ids.py --commit … 02-spec` egyiket sem találja, a ciklus ágán `exit 1`, a tiltás
+  érvényes `Kapu` bélyeggel és bélyeg nélkül is a `can-close` üzenetével, elfogadás után a ciklus ágán
+  `cycle-01: 02-spec`, a kivonat a záró commitban). Próbák: paritás (default, `--strict`),
+  termék-szöveg, doksi-fa zöld; T0 (`tests/results/20261125T155457Z-dev`): 345 pass, 144 fail — mind a
+  referencia-jegyzék várt eltérése; a meglévő `phase-commit` esetek zöldek.
 
 ## 8. Végrehajtási utasítás
 

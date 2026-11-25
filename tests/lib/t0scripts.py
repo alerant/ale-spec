@@ -8808,6 +8808,72 @@ def _glab_stub_review(ctx):
     return done(ctx, problems)
 
 
+
+def _pcm_external_review(provider):
+    def run(ctx):
+        """A `phase-commit.py` és a külső review: a review-commitok tárgya (`cycle-01: 02-review`,
+        `cycle-01: 02-review (PR #1)`), amelyeket a `cycle_ids.py --commit … 02-spec` nem talál;
+        `--phase external-review` a ciklus ágán `exit 1`; a `02` záró commitja nyitott review
+        mellett `exit 1`, commit nélkül, a `can-close` üzenetével — érvényes `Kapu` bélyeggel és
+        bélyeg nélkül is (nem a `Kapu`-őr áll meg); elfogadott review után a ciklus ágán zöld."""
+        problems = []
+        root, path = _er_project(ctx, provider)
+        cyc = root / ER_CYCLE
+        pcm = lambda *a: script(ctx, "phase-commit.py", *a, "--cycle", ER_CYCLE, cwd=root,  # noqa: E731
+                                env={"PATH": path})
+        expect(pcm("--phase", "external-review", "--review-of", "02"), 1, "--review-02", problems=problems,
+               label="external-review a ciklus ágán")
+        git(root, "switch", "-q", "-c", f"{ER_BRANCH}--review-02")
+        spec = cyc / "spec.md"
+        spec.write_text(spec.read_text(encoding="utf-8") + "\nPiszkozat-mondat a review-hoz.\n", encoding="utf-8")
+        expect(pcm("--phase", "external-review", "--review-of", "02"), 0, "cycle-01: 02-review", problems=problems,
+               label="a piszkozat commitja")
+        git(root, "push", "-q", "-u", "origin", f"{ER_BRANCH}--review-02")
+        if provider == "GitHub":
+            _er_tool(root, path, provider, "pr", "create", "--base", ER_BRANCH, "--head", f"{ER_BRANCH}--review-02",
+                     "--title", "review", "--body", "x")
+        else:
+            _er_tool(root, path, provider, "mr", "create", "--source-branch", f"{ER_BRANCH}--review-02",
+                     "--target-branch", ER_BRANCH, "--title", "review", "--description", "x", "--yes")
+        ext = cyc / "external-review" / "pr-1-spec.md"
+        ext.parent.mkdir()
+        ext.write_text(_er_extract(1, "02", f"{ER_BRANCH}--review-02", git(root, "rev-parse", "HEAD").stdout.strip()),
+                       encoding="utf-8")
+        expect(pcm("--phase", "external-review", "--review-of", "02", "--pr", "1"), 0, "cycle-01: 02-review (PR #1)",
+               problems=problems, label="a kivonat-fejléc commitja")
+        subjects = git(root, "log", "--format=%s", "-2").stdout.split("\n")[:2]
+        if subjects != ["cycle-01: 02-review (PR #1)", "cycle-01: 02-review"]:
+            problems.append(f"a review-commitok tárgya: {subjects}")
+        r = script(ctx, "cycle_ids.py", "--commit", ER_CYCLE, "02-spec", cwd=root)
+        if (r.stdout or "").strip():
+            problems.append(f"cycle_ids --commit 02-spec egy review-commitot talált: {r.stdout.strip()}")
+        git(root, "push", "-q", "origin", f"{ER_BRANCH}--review-02")
+        _er_close_doc(cyc, "02")
+        expect(pcm("--phase", "02"), 1, "nem `Elfogadva`", problems=problems,
+               label="02 záró commit nyitott review mellett (érvényes Kapu bélyeggel)")
+        _er_field_line(spec, "Kapu", "—")
+        r = pcm("--phase", "02")
+        expect(r, 1, "nem `Elfogadva`", problems=problems, label="02 záró commit nyitott review mellett, bélyeg nélkül")
+        if "Kapu" in (r.stderr or "") and "nem `Elfogadva`" not in (r.stdout or ""):
+            problems.append("bélyeg nélkül a Kapu-őr állt meg, nem a review kapuja")
+        if git(root, "log", "-1", "--format=%s").stdout.strip() != "cycle-01: 02-review (PR #1)":
+            problems.append("a megállás után mégis commit készült")
+        git(root, "checkout", "-q", "--", ".")
+        _er_act(root, path, provider, "approve")
+        _er_act(root, path, provider, "merge", mode="squash")
+        git(root, "switch", "-q", ER_BRANCH)
+        git(root, "pull", "-q", "--ff-only", "origin", ER_BRANCH)
+        ext.write_text(ext.read_text(encoding="utf-8").replace("**Státusz:** Várakozik", "**Státusz:** Elfogadva"),
+                       encoding="utf-8")
+        _er_close_doc(cyc, "02")
+        expect(pcm("--phase", "02"), 0, "cycle-01: 02-spec", problems=problems, label="02 záró commit elfogadott review után")
+        r = git(root, "show", "--name-only", "--format=", "HEAD")
+        if f"{ER_CYCLE}/external-review/pr-1-spec.md" not in r.stdout:
+            problems.append(f"a záró commit nem vitte a kivonatot: {r.stdout}")
+        return done(ctx, problems)
+    return run
+
+
 CASES = [
     ("main-ahead-check/old-format-add-cycles", _mac_old_format("as-add-cycles")),
     ("main-ahead-check/old-format-merge", _mac_old_format("as-merge")),
@@ -9117,6 +9183,8 @@ CASES += [
     ("external-review-check/can-create", _er_can_create),
     ("external-review-check/no-provider", _er_no_provider),
     ("external-review-check/phase-03a-gitlab", _er_phase_03a),
+    ("phase-commit/external-review-github", _pcm_external_review("GitHub")),
+    ("phase-commit/external-review-gitlab", _pcm_external_review("GitLab")),
     ("gh-stub/review", _gh_stub_review),
     ("glab-stub/review", _glab_stub_review),
 ]

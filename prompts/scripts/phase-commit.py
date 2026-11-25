@@ -96,6 +96,11 @@ Fázistábla (`cycle-NN: <tag>`, ha nincs `--message`):
   report-bug-fix     report-bug XX        csak a bugfix-XX/ (`--bugfix XX`, vagy az egyetlen
                                           változott bugfix-mappa)
   report-bug-new     report-bug           az új mappa + specs/roadmap.md
+  external-review    <fázis>-review [(PR #N)]  a spec / terv külső review-jának commitja a
+                                          review-ágon (`--review-of 02|03a|03b`, kötelező;
+                                          `--pr N` → ` (PR #N)`): a mappa · a fázis írási
+                                          határa · záró üzenet nélkül; megáll, ha a `HEAD` nem
+                                          `<a ciklus ága>--review-<fázis>`
   add-cycle-before-current  add-cycle-before-current  az előrevett ciklus mappája + specs/roadmap.md
                                           + specs/renumber-log.md (a `cycle-renumber.py` után)
   small-change       --message            ciklusmappa nélkül (`--cycle` nem kell): a munkafa
@@ -112,6 +117,13 @@ Fázistábla (`cycle-NN: <tag>`, ha nincs `--message`):
                                           apró út mintájára `PR submission: no` mellett
                                           `--ff-only` a fő ágra és az ág törlése; PR-rel az ág
                                           marad, a push parancsát kiírja
+
+A `02` / `03a` / `03b` záró commitja előtt (a `02` `Kapu`-bélyegének őre előtt) a külső review
+kapuja: `external-review-check.py can-close --phase <fázis>` — a fázis kivonat-fájlja
+(`external-review/pr-<N>-*.md`) mellett csak elfogadott review-val (a ciklus ágán, a beolvasztó
+commit a `HEAD` alatt, a dokumentum a beolvasztás óta csak a fejléc lezáró soraiban változott,
+nyitott tétel nélkül) megy tovább; `exit 1` commit nélkül, az okkal és a paranccsal; a
+szolgáltató hibája `exit 2`. Kivonat-fájl nélkül a mai út, szolgáltató-hívás nélkül.
 
 Kilépő kódok: 0 = commitolva (vagy No-VCS) · 1 = megállás commit nélkül (`OUTSIDE`, titok,
 fő ágon áll, az önellenőrzés eltérése, bukott git-lépés) — a kimenet a javasolt lépéssel és
@@ -157,6 +169,7 @@ PHASES = {
     "report-bug-suspend": ("suspended (report-bug)", False, "suspended", None, None),
     "report-bug-fix": ("report-bug {bugfix}", False, "bugfix", "report-bug", None),
     "report-bug-new": ("report-bug", False, "cycle+roadmap", "report-bug", None),
+    "external-review": ("{review}-review{pr}", True, "cycle", None, None),
     "add-cycle-before-current": ("add-cycle-before-current", False, "cycle+roadmap+log",
                                  "add-cycle-before-current", None),
     "small-change": (None, False, "small-change", "small-change", None),
@@ -170,6 +183,9 @@ LOOP_MARKERS = ("[analyze-loop]", "[validate-loop]")
 # méri (a `run-tests.py` `results.json`-ja, a review, a DoD, a számláló) — egy kézzel írt riport
 # és kézzel `Kész`-re állított státusz különben fázis-commitot kapna.
 CLOSE_GATE_PHASES = ("07", "validate-quick-flow")
+# A tervezési fázisok, amelyekre külső review (PR / MR) kérhető: a záró commitjuk előtt az
+# `external-review-check.py can-close` dönt (a fázis kivonat-fájlja nélkül nem hív szolgáltatót).
+REVIEW_PHASES = ("02", "03a", "03b")
 
 
 def git(args, cwd=None):
@@ -517,6 +533,8 @@ def main():
     ap.add_argument("--rerun", action="store_true", help=ui("pcm_h_rerun"))
     ap.add_argument("--no-close", action="store_true", help=ui("pcm_h_no_close"))
     ap.add_argument("--bugfix", help=ui("pcm_h_bugfix"))
+    ap.add_argument("--review-of", choices=REVIEW_PHASES, help=ui("pcm_h_review_of"))
+    ap.add_argument("--pr", type=int, help=ui("pcm_h_pr"))
     ap.add_argument("--conventions", default="conventions.md")
     ap.add_argument("--folder", default="validate", help=ui("pcm_h_folder"))
     args = ap.parse_args()
@@ -533,6 +551,8 @@ def main():
         return stop(2, ui("pcm_cycle_required", phase=args.phase))
     if tag is None and not args.message:
         return stop(2, ui("pcm_message_required", phase=args.phase))
+    if args.phase == "external-review" and not args.review_of:
+        return stop(2, ui("pcm_review_of_required"))
 
     top = out(["rev-parse", "--show-toplevel"])
     # 1. No-VCS: commit nincs, a záró üzenet jön.
@@ -558,10 +578,13 @@ def main():
     branch = (out(["symbolic-ref", "--quiet", "--short", "HEAD"], root) or "").strip()
     if branch and branch == main_branch(args.conventions):
         return stop(1, ui("pcm_on_main", branch=branch))
+    if args.phase == "external-review" and not branch.endswith(f"--review-{args.review_of}"):
+        return stop(1, ui("pcm_review_branch", branch=branch or "—", phase=args.review_of))
 
     # 2. Az írási határ.
     if scope_check:
-        scope_phase = "quick-flow" if args.phase.startswith("quick-flow") else tag
+        scope_phase = "quick-flow" if args.phase.startswith("quick-flow") else (
+            PHASES[args.review_of][0] if args.phase == "external-review" else tag)
         argv = [cycle.as_posix(), "--phase", scope_phase, "--conventions", args.conventions]
         for k in args.keep:
             argv += ["--keep", k]
@@ -609,6 +632,20 @@ def main():
         left = [p for p in changed_paths(root) if not code_excluded(p, frame)]
         if left:
             return stop(1, ui("pcm_implement_code_left", files=", ".join(left[:8]) + (" …" if len(left) > 8 else "")))
+
+    # 2/b2r. A külső review kapuja (a `02` / `03a` / `03b` lezárása): a fázis kivonat-fájlja
+    # mellett csak elfogadott review-val — a 2/b3 előtt, hogy egy nyitott review a saját okával álljon meg.
+    if args.phase in REVIEW_PHASES:
+        if not (HERE / "external-review-check.py").is_file():
+            return stop(2, ui("pcm_script_missing", v1="external-review-check.py"))
+        r = run_script("external-review-check.py", "can-close", "--cycle", cycle.as_posix(), "--phase", args.phase,
+                       "--conventions", args.conventions, cwd=root)
+        if r.returncode == 1:
+            say("\n".join(x for x in ((r.stdout or "").rstrip(), (r.stderr or "").rstrip()) if x))
+            return stop(1, ui("pcm_review_open", phase=args.phase, cycle=cycle.as_posix()))
+        if r.returncode != 0:
+            return stop(2, ui("pcm_step_failed", step="external-review-check.py can-close",
+                              v1=(r.stderr or r.stdout or "").strip()[-300:]))
 
     # 2/b3. A `02` lezárása: a `Tervezésre kész` spec `Kapu` sora a két gépi ellenőrzés bélyegét
     # hordozza — a `03a` belépője erre épít, és egy kitöltetlen sorral a spec ellenőrizetlenül zárna.
@@ -715,7 +752,8 @@ def stage_and_commit(args, rule, cycle, root, num, tag, paths, tracked, fp_check
             restore_index(real_index, backup, root)
             return stop(1, "\n".join(lines))
     nn = fmt(num) if num else ""
-    message = args.message or f"cycle-{nn}: " + tag.format(bugfix=args.bugfix or "")
+    message = args.message or f"cycle-{nn}: " + tag.format(
+        bugfix=args.bugfix or "", review=args.review_of or "", pr=f" (PR #{args.pr})" if args.pr else "")
     if args.rerun and args.phase == "08":
         message += " " + ui("pcm_rerun_suffix")
     if os.environ.get("AS_CI_RUN") == "1" and "[skip ci]" not in message:
