@@ -1,6 +1,6 @@
 # `list28` — A spec és a plan külső review-ja PR/MR-rel, kérésre
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-25) — a végrehajtás fut, P1-től
+> **Állapot:** `Végrehajtás kész` (2026-11-25) — P1–P11 kész, a záró keret-teszt (`type: auto`) zöld
 > **Branch:** `improve-list28`
 >
 > A Felhasználó szavaival (2026-11-25, a 18-as beszélgetésben): „2 db új skillt kellene
@@ -945,6 +945,12 @@ checkout `tests/results/20261125T112215Z-e2e/summary.md:9`, `:34`). A végrehajt
   `20261125T183205Z-e2e`); a bukások (`validate-quick-flow`, a ciklusvég, `07-validate`) a kör hatókörén
   kívüli, meglévő stabilitási rés jelei — a végigfutás stabilitása (a `07` hurok-lépéseinek ellenőrzése, a
   lépés-ismétlés kiterjesztése a hibát okozó korábbi lépésre) egy külön kör tárgya.
+- 2026-11-25 — **P11 — a kör keret-tesztje zöld** (`tests/results/20261125T185031Z-auto`, `type: auto`, a
+  `71166c6` commiton, tiszta munkafán, a felhasználói `PATH`-szal): T0 + T1 + T1′, 836 pass, 0 fail, 0 skip,
+  8,1 perc. Az elfogadási próbák: `E1` (paritás, doksi-fa, termék-szöveg) és `E2` (telepítés, frontmatter)
+  P5–P6; `E3` P2; `E4` P3; `E5` és `E12` P4; `E6` P2; `E7` P8; `E8` és `E9` P9 / P4; `E10` — a végigfutás
+  review-ága mindhárom `e2e` futásban zöld; `E11` a Felhasználó döntésével `type: auto` záró futás (fent).
+  **Végrehajtás kész.**
 
 ## 8. Végrehajtási utasítás
 

@@ -34,19 +34,19 @@
 - [x] P8 — a CI: a GitHub-minták cél-ág szűrése, a futtató korai kilépése (GitLabon ez a zöld job), T0-esetek
 - [x] P9 — dokumentáció (9. szakasz), `help.md`, a referencia-jegyzék, a meta-prompt
 - [x] P10 — a végigfutás review-ága (`tests/lib/e2e.py`, válaszlapok, `framework-development.md` 6.6)
-- [ ] P11 — a kör keret-tesztje (`--auto --plan`, `type: e2e`) zöld, a 2,00 USD-s kereten belül, a Naplóba írva
-- [ ] E1 — paritás, doksi-fa, termék-szöveg zöld
-- [ ] E2 — a két skill és a script települ, a frontmatter kitöltve
-- [ ] E3 — `external-review-check.py` T0-esetei zöldek (GitHub, GitLab)
-- [ ] E4 — `phase-commit.py` tiltása és átengedése
-- [ ] E5 — a belépő terelése
-- [ ] E6 — `can-create` elutasításai és a célfázis
-- [ ] E7 — a CI korai kilépése és a minták szűrője
-- [ ] E8 — a dokumentáció söprése
-- [ ] E9 — a quick-flow mérete változatlan
-- [ ] E10 — a végigfutás review-ága zöld
-- [ ] E11 — a kör keret-tesztje (`type: e2e`) a kereten belül
-- [ ] E12 — a nyitott ciklusok listája kihagyja a review-ágat
+- [x] P11 — a kör keret-tesztje (`--auto --plan`, `type: e2e`) zöld, a 2,00 USD-s kereten belül, a Naplóba írva
+- [x] E1 — paritás, doksi-fa, termék-szöveg zöld
+- [x] E2 — a két skill és a script települ, a frontmatter kitöltve
+- [x] E3 — `external-review-check.py` T0-esetei zöldek (GitHub, GitLab)
+- [x] E4 — `phase-commit.py` tiltása és átengedése
+- [x] E5 — a belépő terelése
+- [x] E6 — `can-create` elutasításai és a célfázis
+- [x] E7 — a CI korai kilépése és a minták szűrője
+- [x] E8 — a dokumentáció söprése
+- [x] E9 — a quick-flow mérete változatlan
+- [x] E10 — a végigfutás review-ága zöld
+- [x] E11 — a kör keret-tesztje (`type: e2e`) a kereten belül
+- [x] E12 — a nyitott ciklusok listája kihagyja a review-ágat
 
 ## D. Beolvasztás
 
