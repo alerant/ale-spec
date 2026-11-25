@@ -268,15 +268,21 @@ def split_folder(folder):
     return (parts["ident"], parts["slug"]) if parts else (folder, "")
 
 
+# A spec / terv külső review-jának ága (`<a ciklus ága>--review-<fázis>`) nem ciklus: a ciklus
+# ágáról ágazik le, és a ciklus ágába olvad — sem a számozásban, sem a nyitott ciklusok között nem áll.
+REVIEW_BRANCH_RE = re.compile(r"--review-(02|03a|03b)$")
+
+
 def cycle_names(root, vcs):
-    """A ciklusmappák és a ciklus-ágak nevei (`specs/`, helyi és távoli-követő ágak)."""
+    """A ciklusmappák és a ciklus-ágak nevei (`specs/`, helyi és távoli-követő ágak; a külső
+    review ága nélkül)."""
     names = []
     specs = root / "specs"
     if specs.is_dir():
         names += [d.name for d in specs.iterdir() if d.is_dir()]
     if vcs:
         names += (out(["for-each-ref", "--format=%(refname:short)", "refs/heads/", "refs/remotes/"], root) or "").split()
-    return [n for n in names if parse(n) is not None]
+    return [n for n in names if parse(n) is not None and not REVIEW_BRANCH_RE.search(n)]
 
 
 def branch_name(template, folder, jira):
@@ -297,7 +303,7 @@ def main_branch(text):
 
 def list_open(root, text, vcs):
     """A fő ágba be nem olvasztott ciklus-ágak: [{branch, ref, remote_only, folder, suspended,
-    was_suspended, bugfix}]."""
+    was_suspended, bugfix}]. A külső review ága (`…--review-<fázis>`) nem nyitott ciklus."""
     main = main_branch(text)
     if not vcs:
         return main, []
@@ -323,7 +329,8 @@ def list_open(root, text, vcs):
             name, remote = ref[len("refs/heads/"):], False
         else:
             name, remote = ref[len("refs/remotes/origin/"):], True
-        if name == "HEAD" or parse(name) is None or (remote and name in found) or name in gone:
+        if name == "HEAD" or parse(name) is None or (remote and name in found) or name in gone \
+                or REVIEW_BRANCH_RE.search(name):
             continue
         if remote and name in renamed:
             continue

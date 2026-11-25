@@ -8874,6 +8874,111 @@ def _pcm_external_review(provider):
     return run
 
 
+
+def _mac_external_review(ctx):
+    """A belépő terelése (`main-ahead-check.py --skill as-write-spec`) a külső review minden
+    esetében: (e) várakozás → a PR URL-je (`exit 1`); (d) új visszajelzés → a `process` parancsa
+    (`exit 1`); (c) nyitott tétel → bedolgozás (`exit 0` ⚠), a ciklus ágán előbb a váltás; (a)
+    elfogadva, a `HEAD` a review-ágon → a váltás; elfogadva, nyitott tétellel → a tételek zárása;
+    elfogadva és lezárva → a mai kimenet. Egy `Elfogadva` `02`-kivonat mellett a
+    `--skill as-write-code-plan` `gh` nélküli `PATH`-szal a mai kimenetet adja."""
+    problems = []
+    root, path = _er_project(ctx, "GitHub")
+    cyc = root / ER_CYCLE
+    mac = lambda skill, p=path: script(ctx, "main-ahead-check.py", "--skill", skill, "--cycle", ER_CYCLE,  # noqa: E731
+                                       cwd=root, env={"PATH": p})
+    r = mac("as-write-spec")
+    expect(r, 0, problems=problems, label="kivonat nélkül")
+    if "külső review" in (r.stdout + r.stderr):
+        problems.append(f"kivonat nélkül is terelt: {r.stdout[-200:]}")
+    r0, review, base, ext = _er_open_pr(ctx, root, path, "GitHub")
+    expect(mac("as-write-spec"), 1, "a reviewerre vár", "https://example.invalid/pr/1", problems=problems,
+           label="(e) várakozás")
+    _er_act(root, path, "GitHub", "comment", body="Kérdés a DoD-hoz.")
+    expect(mac("as-write-spec"), 1, "/as-external-review-process pr: 1", problems=problems, label="(d) új visszajelzés")
+    fb = json.loads(_er_run(ctx, root, path, "feedback", "--pr", "1", "--json").stdout or "{}")
+    ids = [f["id"] for f in fb.get("feedback", [])]
+    ext.write_text(ext.read_text(encoding="utf-8").replace("**Státusz:** Várakozik", "**Státusz:** Változtatást kér")
+                   + _er_round(1, ids, "- [ ] R01 — pontosítás (← reviewer)\n"), encoding="utf-8")
+    git(root, "commit", "-q", "-am", "cycle-01: 02-review (PR #1)")
+    git(root, "push", "-q", "origin", review)
+    expect(mac("as-write-spec"), 0, "⚠", "R01", problems=problems, label="(c) nyitott tétel a review-ágon")
+    git(root, "switch", "-q", base)
+    expect(mac("as-write-spec"), 0, f"git switch {review}", problems=problems, label="(c) a ciklus ágán")
+    git(root, "switch", "-q", review)
+    _er_act(root, path, "GitHub", "approve")
+    _er_act(root, path, "GitHub", "merge", mode="squash")
+    expect(mac("as-write-spec"), 0, f"git switch {base}", "R01", "elvetve", problems=problems,
+           label="(a) elfogadva, a HEAD a review-ágon, nyitott tétellel")
+    git(root, "switch", "-q", base)
+    git(root, "pull", "-q", "--ff-only", "origin", base)
+    ext.write_text(ext.read_text(encoding="utf-8").replace("**Státusz:** Változtatást kér", "**Státusz:** Elfogadva")
+                   .replace("- [ ] R01 — pontosítás (← reviewer)",
+                            "- [x] R01 — pontosítás (← reviewer) → elvetve: a PR javítás nélkül elfogadva"),
+                   encoding="utf-8")
+    r = mac("as-write-spec")
+    expect(r, 0, problems=problems, label="elfogadva és lezárva")
+    if "külső review" in (r.stdout + r.stderr):
+        problems.append(f"a lezárt review után is terelt: {r.stdout[-200:]}")
+    r = mac("as-write-code-plan", _er_bin(ctx))
+    expect(r, 0, problems=problems, label="Elfogadva 02-kivonat, 03a belépő, gh nélkül")
+    if "külső review" in (r.stdout + r.stderr) or "`gh`" in (r.stdout + r.stderr):
+        problems.append(f"a 03a belépője a 02 review-ját nézte: {r.stdout[-200:]}")
+    return done(ctx, problems)
+
+
+def _mac_external_review_rejected(ctx):
+    """A belépő a lezárt PR-nél: (b′) beolvasztás nélkül lezárva → a `process` parancsa;
+    `Elutasítva`, minden tétel lezárva (d′) → a `create` parancsa és a ciklus elvetése; a szerző
+    saját beolvasztása (b) → a felülbírálás felajánlása (`exit 0` ⚠)."""
+    problems = []
+    root, path = _er_project(ctx, "GitLab")
+    mac = lambda: script(ctx, "main-ahead-check.py", "--skill", "as-write-spec", "--cycle", ER_CYCLE,  # noqa: E731
+                         cwd=root, env={"PATH": path})
+    r0, review, base, ext = _er_open_pr(ctx, root, path, "GitLab")
+    _er_act(root, path, "GitLab", "close")
+    expect(mac(), 1, "/as-external-review-process pr: 1", problems=problems, label="(b′) lezárva")
+    ext.write_text(ext.read_text(encoding="utf-8").replace("**Státusz:** Várakozik", "**Státusz:** Elutasítva")
+                   + _er_round(1, [], "- [x] R01 — átdolgozás → beépítve: spec.md\n", state="lezárva beolvasztás nélkül"),
+                   encoding="utf-8")
+    expect(mac(), 1, "/as-external-review-create", "/as-add-cycles elvetés: NN", problems=problems,
+           label="(d′) elutasítva")
+    root2, path2 = _er_project(ctx, "GitLab", name="proj2")
+    mac2 = lambda: script(ctx, "main-ahead-check.py", "--skill", "as-write-spec", "--cycle", ER_CYCLE,  # noqa: E731
+                          cwd=root2, env={"PATH": path2})
+    _er_open_pr(ctx, root2, path2, "GitLab")
+    _er_act(root2, path2, "GitLab", "merge", who=None)
+    expect(mac2(), 0, "⚠", "csak a szerzője", problems=problems, label="(b) a szerző saját beolvasztása")
+    return done(ctx, problems)
+
+
+def _co_review_branch(ctx):
+    """`cycle-open.py --list-open --json` egy nyitott review-ág (helyi és távoli-követő) mellett
+    egyetlen nyitott ciklust ad — a review-ág nincs benne."""
+    problems = []
+    root = ctx.workdir / "proj"
+    shutil.copytree(ROOT / "tests" / "t0-data" / "after-03b-hu", root)
+    bare = ctx.workdir / "proj.git"
+    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(bare)], check=True)
+    for args in (("init", "-q", "-b", "main"), ("add", "conventions.md"), ("commit", "-q", "-m", "init"),
+                 ("remote", "add", "origin", str(bare)), ("push", "-q", "origin", "main"),
+                 ("switch", "-q", "-c", ER_BRANCH), ("add", "-A"), ("commit", "-q", "-m", "cycle-01: 03b-test-plan"),
+                 ("push", "-q", "origin", ER_BRANCH), ("switch", "-q", "-c", f"{ER_BRANCH}--review-02"),
+                 ("commit", "-q", "--allow-empty", "-m", "cycle-01: 02-review"),
+                 ("push", "-q", "origin", f"{ER_BRANCH}--review-02"), ("fetch", "-q", "origin")):
+        git(root, *args)
+    r = script(ctx, "cycle-open.py", "--list-open", "--json", cwd=root)
+    try:
+        data = json.loads(r.stdout)
+    except ValueError:
+        data = None
+    rows = data.get("open", data) if isinstance(data, dict) else data
+    branches = sorted(x.get("branch") for x in rows or [])
+    if r.returncode != 0 or branches != [ER_BRANCH]:
+        problems.append(f"--list-open: várt [{ER_BRANCH}] — rc={r.returncode} {r.stdout[-300:]} {r.stderr[-200:]}")
+    return done(ctx, problems)
+
+
 CASES = [
     ("main-ahead-check/old-format-add-cycles", _mac_old_format("as-add-cycles")),
     ("main-ahead-check/old-format-merge", _mac_old_format("as-merge")),
@@ -9185,6 +9290,9 @@ CASES += [
     ("external-review-check/phase-03a-gitlab", _er_phase_03a),
     ("phase-commit/external-review-github", _pcm_external_review("GitHub")),
     ("phase-commit/external-review-gitlab", _pcm_external_review("GitLab")),
+    ("main-ahead-check/external-review", _mac_external_review),
+    ("main-ahead-check/external-review-rejected", _mac_external_review_rejected),
+    ("cycle-open/review-branch", _co_review_branch),
     ("gh-stub/review", _gh_stub_review),
     ("glab-stub/review", _glab_stub_review),
 ]

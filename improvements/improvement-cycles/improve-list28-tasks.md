@@ -27,7 +27,7 @@
 - [x] P1 — a kivonat-fájl alakja és a fogadó szabálya (`status-keys.json`, sablon, `shared/external-review-input.md`)
 - [x] P2 — `external-review-check.py`, a `gh` / `glab` csonk bővítése, T0-esetek
 - [x] P3 — `phase-commit.py`: az `external-review` sor és a `02` / `03a` / `03b` záró commitjának tiltása
-- [ ] P4 — `main-ahead-check.py`: a review terelése a belépőn
+- [x] P4 — `main-ahead-check.py`: a review terelése a belépőn
 - [ ] P5 — `as-external-review-create` (hu / en, leírás, argumentum-minta)
 - [ ] P6 — `as-external-review-process` (hu / en, leírás, argumentum-minta)
 - [ ] P7 — a fogadó oldal a `02` / `03a` / `03b`-ben

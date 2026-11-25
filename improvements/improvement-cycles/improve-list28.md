@@ -780,6 +780,23 @@ checkout `tests/results/20261125T112215Z-e2e/summary.md:9`, `:34`). A végrehajt
   `cycle-01: 02-spec`, a kivonat a záró commitban). Próbák: paritás (default, `--strict`),
   termék-szöveg, doksi-fa zöld; T0 (`tests/results/20261125T155457Z-dev`): 345 pass, 144 fail — mind a
   referencia-jegyzék várt eltérése; a meglévő `phase-commit` esetek zöldek.
+- 2026-11-25 — **P4**: `main-ahead-check.py` — új 4b. lépés (`review_gate`): a `write-spec` / `write-code-plan`
+  / `write-test-plan` belépőjén az `external-review-check.py status --phase <fázis>` (CI-ben elmarad;
+  `exit 1` → `exit 1`, `exit 0` ⚠ → tovább, más → `exit 2`), a docstring „Hét vizsgálat”; az
+  `external-review-process` a fő-ág-előresietés alól kivéve (`EXEMPT` — a review-ágon fut), a `create`
+  a teljes belépőt futtatja; 2 új `ui`-kulcs. `cycle-open.py`: a `cycle_names` és a `list_open`
+  kihagyja a `--review-(02|03a|03b)` végű ágakat (`REVIEW_BRANCH_RE`, docstring). A közös
+  `context-check` (hu, en) „hét dolgot néz” — egy tagmondat a meglévő felsorolásban, új sor nélkül;
+  a telepített quick-flow 440 / 442 sor (változatlan, `E9`). Doksi: `skills-and-agents.md:41` (a
+  belépő bekezdése), `alespec-sdlc.md:188` (en `:195`), `ale-spec-directory-structure.md` 1.4
+  (`context-check.md`), 1.6 (`main-ahead-check.py`, `cycle-open.py`). T0:
+  `main-ahead-check/external-review` (kivonat nélkül néma; (e), (d), (c) a review-ágon és a ciklus
+  ágán, (a) nyitott tétellel a review-ágon, elfogadva-lezárva néma; egy `Elfogadva` `02`-kivonat
+  mellett a `03a` belépője `gh` nélkül néma), `main-ahead-check/external-review-rejected` ((b′), (d′),
+  (b)), `cycle-open/review-branch` (`E12`; a fixture a ciklus mappáját a `main`-re teszi, ezért az
+  eset saját tárolót épít, ahol a mappa csak a ciklus ágán áll). Próbák: paritás, termék-szöveg,
+  doksi-fa zöld; T0 (`tests/results/20261125T160004Z-dev`): 348 pass, 144 fail — mind a
+  referencia-jegyzék várt eltérése.
 
 ## 8. Végrehajtási utasítás
 
