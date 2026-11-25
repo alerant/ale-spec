@@ -1,6 +1,6 @@
 # `list28` — A spec és a plan külső review-ja PR/MR-rel, kérésre
 
-> **Állapot:** `Specifikáció alatt` (2026-11-25) — két új skill a spec / plan külső review-jára
+> **Állapot:** `Végrehajtásra kész` (2026-11-25) — validálva, három körben, 62 lelet átvezetve
 > **Branch:** `improve-list28`
 >
 > A Felhasználó szavaival (2026-11-25, a 18-as beszélgetésben): „2 db új skillt kellene
@@ -38,7 +38,7 @@
    `phase-commit.py` tiltása a `02` / `03a` / `03b` záró commitja előtt.
 5. **A CI:** a GitHub PR-kör minták cél-ág szűrése; a `ci-run-review-merge.sh` korai kilépése
    (GitLabon ez adja a review-MR zöld jobját).
-6. **Tesztek:** a `gh` / `glab` csonk bővítése, T0- és T1-esetek.
+6. **Tesztek:** a `gh` / `glab` csonk bővítése, T0-esetek, a végigfutás egy új ága.
 7. **Dokumentáció** mindkét nyelven (9. szakasz).
 
 **Nincs benne:** a quick-flow és az apró út (`L28-D11`); a Bitbucket, az Azure, a Lokális
@@ -53,7 +53,7 @@ változása; a `tasks.md` review-ja; a szolgáltató ágvédelmének beállítá
 
 - A `spec.md` státuszai `draft` → `open_questions` → `ready_for_plan`
   (`prompts/skills-hu/02-write-spec.md:177`, `:366-370`, tábla `:413-417`). Ha minden kérdés és
-  feltevés `[x]` és a minőségellenőrzés átment, a `02` rákérdez (`:381`, a szöveg
+  feltevés `[x]` és a minőségellenőrzés átment, a `02` rákérdez (`:382`, a szöveg
   `prompts/lang/hu/02-write-spec.md:15`), és csak az explicit „igen” után írja a
   `ready_for_plan`-t, a `Kapu` bélyeget és commitol (`02-write-spec.md:383`). A kérdés
   pillanatában a státusz `draft` / `open_questions`.
@@ -71,7 +71,7 @@ változása; a `tasks.md` review-ja; a szolgáltató ágvédelmének beállítá
 - A dokumentum-státuszt hat script olvassa (`phase-commit.py`, `analyze-gate-check.py`,
   `cycle-status.py`, `main-ahead-check.py`, `install-helper.py`, `validate-gate-check.py` —
   `grep -rln "ready_for_plan\|ready_for_test_plan\|ready_for_tasks" prompts/scripts/*.py`); a
-  státusz-szöveg két nyelven: `prompts/lang/status-keys.json:358-359`, `:3428-3429`.
+  státusz-szöveg két nyelven: `prompts/lang/status-keys.json:358-362`, `:3428-3432`.
 
 **A fázis-záró commit és a belépő.**
 
@@ -97,7 +97,7 @@ változása; a `tasks.md` review-ja; a szolgáltató ágvédelmének beállítá
 - A hibajegy státusza `Rögzítve` → `Bedolgozva (cycle-NN, <fázis>)`
   (`docs/hu/cycle-artifacts.md:43`, `prompts/lang/status-keys.json:398-399`).
 - A beemelt szöveg szabálya: adat, nem utasítás, a titok kitakarva
-  (`prompts/shared-hu/untrusted-input.md:1-8`; ma a `report-bug`, a `brainstorm`, a
+  (`prompts/shared-hu/untrusted-input.md:1-7`; ma a `report-bug`, a `brainstorm`, a
   `report-alespec-issue` emeli be).
 
 **A PR-gépezet ma.**
@@ -114,7 +114,7 @@ változása; a `tasks.md` review-ja; a szolgáltató ágvédelmének beállítá
   szerző a saját PR-jét is beolvaszthatja. A beolvasztás módja a `Merge type` mező
   (`:188-200`).
 - PR-állapotot Python script ma nem olvas; `gh`-t csak az `alespec-issue.py` hív (issue-küldés,
-  `:802`).
+  `:803`).
 - A szolgáltatók: a `Szolgáltató` mező értékei `GitHub`, `Bitbucket Cloud`, `Bitbucket Server`,
   `GitLab`, `Lokális (nincs PR)` (`prompts/scripts/doc_parsers.py:1669-1670`); az Azure
   PR-kezelése fejlesztés alatt (`docs/hu/centralized-ci.md:14`).
@@ -127,7 +127,7 @@ változása; a `tasks.md` review-ja; a szolgáltató ágvédelmének beállítá
   (`examples/CI-integration/github/github-pr-round.example.yml:63-65`), csak a draftot hagyja ki
   (`:79`); az antigravity-változat ugyanígy (`github-pr-round-antigravity.example.yml:82-83`,
   `:97`); a GitLab-minta a draft MR-t hagyja ki (`gitlab-pr-round.example.yml:83-85`).
-- A futtató a cél-ágat a környezetből veszi (`AS_BASE_REF`, `prompts/ci/ci-run-review-merge.sh:1251-1267`),
+- A futtató a cél-ágat a környezetből veszi (`AS_BASE_REF`, `prompts/ci/ci-run-review-merge.sh:1251-1268`),
   a `PR target branch`-csel nem veti össze; a ciklust a PR diffjéből oldja fel — pontosan egy
   `specs/cycle-*/` mappa változhat (`:651`, `ci-run-skill.sh --resolve-cycle`). Egy review-PR
   (csak `spec.md` / `plan.md`) így ciklus-PR-nek látszana, és a teljes validálás indulna
@@ -147,7 +147,7 @@ változása; a `tasks.md` review-ja; a szolgáltató ágvédelmének beállítá
   Minden `prompts/scripts/*.py` települ (kivétel öt karbantartó eszköz, `:255-268`).
 - **Kötelező, két nyelven:** `prompts/lang/{hu,en}/descriptions.json` (a kulcs a `name`, a
   forrás-frontmatter `description: "(descriptions.json)"`; hiányzó kulcsnál a telepítés megáll,
-  `install-helper.py:704-709`; a `lang-parity-check` 11.4, `:344-402`; a `product-text-check`
+  `install-helper.py:697-703`; a `lang-parity-check` 11.4, `:344-402`; a `product-text-check`
   PT12 ≤ 150 karakter, PT7: minden `as-…` token létező skill — `product-text-check.py:131-132`,
   `:186-245`; az „alespec” szó kell a Copilot-ellenőrzéshez, `install-helper.py:1163-1170`) és
   `argument-hints.json` (nem üres, 11.4/b, `lang-parity-check.py:405-434`; a T0 a claude / copilot
@@ -155,16 +155,18 @@ változása; a `tasks.md` review-ja; a szolgáltató ágvédelmének beállítá
 - **A segéd-skill frontmattere** a `report-bug.md:1-16` mintája (`name`, `description`, `output`,
   `next`, `scripts`, `shared`); a `scripts:` csak dokumentáció, a T0 a törzsben hivatkozott
   `scripts/<x>.py` létezését méri (`tests/lib/t0.py:81`, `:425-431`).
-- **A skill-index:** `docs/{hu,en}/skills-and-agents.md:5-37` — soronként egy `<a id="as-…">`
+- **A skill-index:** `docs/{hu,en}/skills-and-agents.md:11-37` — soronként egy `<a id="as-…">`
   horgony; ebből épül a `phase-close-links.json` (`install-helper.py:838-870`); a `help.md`
   „A térkép” táblája (`prompts/skills-hu/help.md:23-38`); az
-  `ale-spec-directory-structure.md` minden skillt (`:35-62`) és minden scriptet a hívóival
+  `ale-spec-directory-structure.md` minden skillt (`:35-68`) és minden scriptet a hívóival
   (`:137-192`) sorol.
 - **A belépő:** a `main-ahead-check.py` a skill nevét normalizálja, és a kivétel-listákon
   (`EXEMPT` / `WARN_ONLY` / `VALUES_EXEMPT` / `SUSPENSION_EXEMPT`) kívül minden belépő-ellenőrzést
   futtat (`prompts/scripts/main-ahead-check.py:137-161`).
-- **A `phase-commit.py` / `phase-close.py`** `--phase` választásai beégetettek
-  (`phase-close.py:60-61`, `:631-633`; `phase-commit.py:94-98`, `:156-159`).
+- **A `phase-commit.py` `--phase` választásai a `PHASES` táblából jönnek** (`:139-164`,
+  `choices=sorted(PHASES)` `:510`) — egy új sor magától érvényes; a docstring használati táblája
+  (`:70-110`) kap egy sort. A `phase-close.py` `--phase` listája beégetett (`:60-61`,
+  `:631-633`), de az `external-review` sor `--no-close`, ezért oda nem kell új érték.
 - **Az új script üzenetei** `ui("<kulcs>")`-on át, a kulcs mindkét nyelvi szeletben
   (`prompts/lang/status-keys.json:458` hu, `:3528` en); a `T0/static_text` az ékezetes literálon
   bukik (`tests/lib/static_text.py:1-14`, `:67-74`).
@@ -184,8 +186,8 @@ változása; a `tasks.md` review-ja; a szolgáltató ágvédelmének beállítá
   (`:158-175`), `mr list` (`:176-193`), `mr view -F json` (`:194-201`), `mr merge` (`:202-234`),
   `mr note` (csak írás, `:235-248`), `api GET …/merge_requests/<iid>` (`:132-144`, `:282-289`);
   **hiányzik:** `author`, `merged_by`, `mr close`, `mr approve`, `api …/approvals`, `…/notes`
-  (GET), `…/discussions` („unsupported api”, `exit 1`, `:294`). A csonkok saját próbája
-  `T0/scripts/glab-stub/subcommands` (`tests/lib/t0scripts.py:7903-8035`).
+  (GET), `…/discussions` („unsupported api”, `exit 1`, `:295-296`). A csonkok saját próbája
+  `T0/scripts/glab-stub/subcommands` (`tests/lib/t0scripts.py:7905-8007`).
 
 ## 3. Döntések
 
@@ -195,7 +197,9 @@ A 18-as brainstorm döntései (a Felhasználó szavaival ott rögzítve), a mai 
   `as-external-review-process`; review-kérés nélkül minden a mai úton megy (a `02`/`03a`/`03b`
   menete, a státuszok, a commitok változatlanok).
 - **`L28-D2` — A `create` belépője gépi feltételeket ellenőriz, különben elutasít, okkal.** A
-  ciklus a teljes folyamaté (van `spec.md`; nem `cycle-NN_quick-flow_…`); a projekt VCS-es, a
+  ciklus a teljes folyamaté (`cycle_ids.is_quick_flow(<mappanév>)` hamis — `cycle_ids.py:137`,
+  ez a `priority` és a `bugfix` quick-flow neveket is fedi —, és van `plan.md` vagy nincs
+  `spec-plan.md` — `validate-gate-check.py:1340`, az átnevezés előtti quick-flow ciklusok miatt); a projekt VCS-es, a
   `Szolgáltató` `GitHub` vagy `GitLab`; a célfázis `02` / `03a` / `03b`, és a dokumentuma nem
   készre állított (`spec.md` nem `ready_for_plan` / `done`; `03a`-nál a `plan.md` nem
   `ready_for_test_plan` / `ready_for_tasks` / `done`; `03b`-nél `ready_for_test_plan` vagy
@@ -213,18 +217,37 @@ A 18-as brainstorm döntései (a Felhasználó szavaival ott rögzítve), a mai 
   a brainstorm munkaneve (`--spec-review` / `--plan-review`) pontosítva, mert a `03a` és a `03b`
   is plan-review, és egy beolvasztott `03a`-review-ág neve a `03b`-ben ütközne. A `create`:
   átvált a review-ágra (a munkafa piszkozata vele megy), commitolja a fázis piszkozatát (a
-  `phase-commit.py` új sorával, `L28-D13`), felküldi a ciklus ágát (ha még nincs fent) és a
+  `phase-commit.py` új sorával, `L28-D13`), felküldi a ciklus ágát fast-forwarddal (ha nincs
+  fent, vagy ha a távoli mögötte jár; ha a távoli előrébb jár vagy elágazott, a `can-create` okkal
+  elutasít — a `03a` / `03b` review-jánál a `02` záró commitja különben csak helyben volna, és
+  squash után a `pull --ff-only` elbukna) és a
   review-ágat, PR-t nyit a ciklus ágára (`gh pr create` / `glab mr create`, a `09a` mintájára,
   külön megerősítés nélkül — a skill hívása a döntés). Mérés: `09a-create-pr.md:129-136`.
+  **A review-ág nem ciklus (Q4):** a `cycle-open.py` `cycle_names` (`:271-279`) és `list_open`
+  (`:298-346`) kihagyja a `--review-(02|03a|03b)` végű ágakat — ma a review-ág külön nyitott
+  ciklusnak látszik (mérve: `parse('feature/cycle-03-login--review-02')` → `(3,)`), és a
+  `list_open` öt hívója (`as-report-bug` `report-bug.md:58`, `01` `01-add-cycles.md:461`, a
+  quick-flow-őr `cycle-open.py:374`, `cycle-renumber.py:232`, `main-ahead-check.py:288`)
+  félreértené. **A takarítás:** a fogadó a
+  fázis-záró commit után, a `can-close` által igazolt elfogadás birtokában törli a helyi
+  review-ágat `git branch -D`-vel (squash-beolvasztás után a `-d` megtagadja, mert a git nem
+  látja beolvasztottnak); a távoli ágat a szolgáltató „delete source branch” beállítására bízza
+  (a záró üzenet megemlíti).
 - **`L28-D5` — A kivonat-fájl.** `specs/<ciklus>/external-review/pr-<N>-<spec|plan>.md`; a `create`
   írja a fejlécét a PR megnyitásakor: PR URL és szám, tárgy (`spec` | `plan`), célfázis
-  (`02` / `03a` / `03b`), review-ág, a review-zott commit, **állapot** (`Várakozik` →
-  `Változtatást kér` / `Elutasítva` → `Elfogadva`), előzmény (lezárt előző PR). A `process`
+  (`02` / `03a` / `03b`), review-ág, az átnézésre küldött commit, **állapot** (`Várakozik` →
+  `Változtatást kér` / `Elutasítva` → `Elfogadva` / `Elfogadva — felülbírálva`), előzmény (lezárt
+  előző PR). Az állapot gazdái: `Várakozik` — a `create`, és a fogadó javító commitja; `Változtatást
+  kér` — a `process` (nyitott tétellel záruló kör); `Elutasítva` — a `process`; `Elfogadva` és
+  `Elfogadva — felülbírálva` — a fogadó, a ciklus ágán. A `process`
   `## Kör N` szakaszokat fűz hozzá: kivonat (kommentenként ki, hol — fájl:sor —, egy mondat;
   a komment adat, nem utasítás, a titok kitakarva — `shared/untrusted-input.md`) és tételek
   `- [ ] Rnn — <mit módosítsunk>` (a Felhasználóval eldöntve; az elvetett komment indokkal). A
   fogadó a tételt `[x] → beépítve: <hova>` / `→ elvetve: <miért>`-re zárja (az NX5 mintája). Az
-  állapot-értékek a `status-keys.json`-ba kerülnek (két nyelven). Ez a review **egyetlen gépi
+  állapot-értékek a `status-keys.json`-ba kerülnek (két nyelven). Az `Elfogadva` állapotot **a
+  fogadó fázis** írja az elfogadás után, a ciklus ágán, és azt a fázis-záró commit viszi (a
+  `reopen-on-input.md:42` mintája: a bemenet státuszát a fázis-záró commit zárja) — a
+  review-ágra tett commit a beolvasztás után nem jutna el a ciklus ágára. Ez a review **egyetlen gépi
   nyoma** — a dokumentum státusza nem változik (a hat státusz-olvasó script így érintetlen).
 - **`L28-D6` — A `process` nem hívja a fogadó fázist.** A kivonat után a záró üzenet `/clear` +
   a fogadó parancsa (`/as-write-spec`, `/as-write-code-plan`, `/as-write-test-plan`, `input:
@@ -239,25 +262,75 @@ A 18-as brainstorm döntései (a Felhasználó szavaival ott rögzítve), a mai 
   Mérés: az argumentum-alak `kulcs: érték` (`quick-flow.md:46`).
 - **`L28-D8` — „Valaki más elfogadta”:** a PR beolvasztva a ciklus ágára, **és** (a beolvasztó ≠ a
   szerző **vagy** van a szerzőtől különböző jóváhagyó) — a szolgáltató adataiból (GitHub
-  `author`, `mergedBy`, `reviews`; GitLab `author`, `merged_by`, `…/approvals`), ágvédelem
-  nélkül is. Mérés: 2. szakasz, „A PR-gépezet ma”.
+  `author`, `mergedBy`, `reviews`; GitLab `author`, `merge_user` — ha hiányzik: a REST API által
+  elavultnak jelölt `merged_by` —, `…/approvals`), ágvédelem
+  nélkül is. Mérés: 2. szakasz, „A PR-gépezet ma”. **Kivétel — a szerző saját beolvasztása
+  (Q6):** ha a PR beolvasztva, de sem a beolvasztó, sem egy jóváhagyó nem más, mint a szerző
+  (ágvédelem nélkül lehetséges, `09b-merge.md:170`; utólagos jóváhagyás GitLabon nem adható —
+  docs.gitlab.com, *Merge request approvals*), a fázis csak a Felhasználó **kifejezett
+  felülbírálásával** zárható: a fogadó a kivonatba írja `Elfogadva — felülbírálva: <ki>, <miért>`
+  (a Felhasználó szavaival), a `can-close` ezt elfogadja, és a nyom a fázis-záró commitban
+  látszik. Megelőzés: a `create` PR-leírása és záró üzenete kimondja, hogy a szerző ne olvassza
+  be a saját review-PR-jét.
 - **`L28-D9` — A kapu két rétegű.** (1) **A belépő terel:** a `02` / `03a` / `03b` belépőjén a
-  `main-ahead-check.py` (az `external-review-check.py`-on át) kimondja a fázis review-jának
-  állapotát: `Várakozik` → a PR URL-je, STOP; változtatást kér vagy lezárva →
-  `/as-external-review-process pr: <N>`; nyitott kivonat-tétel → bedolgozás; beolvasztva és
-  elfogadva → váltás a ciklus ágára, `pull --ff-only`, a fázis a megerősítéssel folytatódik. (2)
-  **A záró commit tilt:** a `phase-commit.py` a `02` / `03a` / `03b` záró commitja előtt (a 2/b3
-  mintájára) megáll, ha a fázisnak van kivonat-fájlja, és a review nincs elfogadva (`L28-D8`),
-  vagy a `HEAD` nem a ciklus ága, vagy a beolvasztott PR feje nem őse a `HEAD`-nek. A szolgáltató
-  elérhetetlenségénél a kapu `exit 2`, okkal — nem enged át. Mérés: `phase-commit.py:613-618`,
-  `main-ahead-check.py:2`.
+  `main-ahead-check.py` az `external-review-check.py status --phase <a fázis>`-t hívja (a fázist a
+  skill nevéből adja át); csak **a fázis saját kivonat-fájljai** számítanak (a fejléc célfázisa
+  szerint), és a fázis érvényes review-ja a legutolsó közülük. Ha a fázisnak nincs kivonat-fájlja,
+  vagy a legutolsó lezárt (`Elfogadva` / `Elfogadva — felülbírálva`) és nincs nyitott tétel, a
+  szolgáltatót nem hívja, és a mai kimenetet adja (`L28-D1`). Egyébként **ebben a sorrendben**
+  (az első illeszkedő dönt; zárójelben a `status` kódja — `exit 0` + `⚠` sor: a fázis a saját
+  szabálya szerint viszi tovább, `prompts/shared-hu/context-check.md:30`; `exit 1`: STOP):
+  - (a) beolvasztva és elfogadva (a szolgáltatónál, vagy a kivonatban érvényes `Elfogadva —
+    felülbírálva` sor) → váltás a ciklus ágára, `pull --ff-only`, a fejléc `Elfogadva`, a nyitott
+    tételek `[x] → elvetve: a PR javítás nélkül elfogadva` (`L28-D10`); a fázis a megerősítéssel
+    folytatódik (`exit 0`, `⚠`);
+  - (b) beolvasztva, de nem elfogadva (a szerző saját beolvasztása) → a fogadó egyszer
+    megkérdezi a Felhasználót; kifejezett felülbírálásnál (ki, miért, a Felhasználó szavaival) a
+    ciklus ágára vált, beírja az `Elfogadva — felülbírálva: <ki>, <miért>` sort, és innen (a)
+    szerint halad; különben STOP (`exit 0`, `⚠`; `L28-D8`, Q6);
+  - (b′) lezárva beolvasztás nélkül, a kivonat még nem `Elutasítva` → `/as-external-review-process
+    pr: <N>` (`exit 1`);
+  - (c) nyitott `Rnn` tétel → bedolgozás **a review-ágon** (`<ciklus-ág>--review-<fázis>`; ha a
+    `HEAD` nem az, előbb átvált) (`exit 0`, `⚠`);
+  - (d) a legutóbbi `## Kör N` óta új visszajelzés → `/as-external-review-process pr: <N>`
+    (`exit 1`); **visszajelzés** = a szerzőtől különböző felhasználó nem-rendszer kommentje
+    (GitLab `system: false`) vagy változtatást kérő / kommentelő review-ja; a jóváhagyás nem
+    visszajelzés;
+  - (d′) `Elutasítva`, minden tétel `[x]` → `/as-external-review-create` (új PR), vagy a ciklus
+    elhagyása / újratervezése a `01` eszközeivel (`exit 1`);
+  - (e) minden tétel `[x]`, új visszajelzés nincs → várakozás, a PR URL-je; jóváhagyva, de még
+    nincs beolvasztva → „jóváhagyva, beolvasztásra vár” (`exit 1`).
+
+  (2) **A záró commit tilt:** a `phase-commit.py` a `02` / `03a` / `03b` záró commitja előtt (a 2/b3
+  mintájára, **a 2/b3 előtt**) az `external-review-check.py can-close --phase <a fázis>`-t hívja;
+  a fázis kivonat-fájlja nélkül a mai út, szolgáltató-hívás nélkül. A fájl mellett zöld, ha
+  mind teljesül: (i) a review elfogadva a szolgáltatónál (`L28-D8`) **vagy** a kivonatban érvényes
+  `Elfogadva — felülbírálva: <ki>, <miért>` sor áll; (ii) a fejléc állapota `Elfogadva` /
+  `Elfogadva — felülbírálva`; (iii) a `HEAD` a ciklus ága; (iv) a PR **beolvasztó commitja** a
+  `HEAD` őse (GitHub `mergeCommit.oid`; GitLab `merge_commit_sha`, squash-nál
+  `squash_commit_sha`, fast-forwardnál `sha` — a review-ág feje squash- és rebase-beolvasztásnál
+  nem kerül a ciklus ágára); (v) **a fázis dokumentuma a beolvasztó commit óta csak a fejléc
+  lezáró soraiban változott** (Q7: `git diff <beolvasztó commit> HEAD -- <dokumentum>`;
+  megengedett a státusz-sor és a fázis saját bélyeg-sora — `02`: `f_gate` a `spec.md`-ben; `03a`:
+  `f_gate_code`; `03b`: `f_gate` a `plan.md`-ben, az `f_gate_code` alatt; a mezőnevek a
+  `status-keys.json`-ból: `f_status` `:155`, `f_gate` `:236`, `f_gate_code` `:237`; más változásnál
+  `exit 1`, egy új review-kör parancsával — a ciklus ágára csak átnézett tartalom kerül,
+  `L28-D10`); (vi) nincs nyitott `Rnn` tétel (`L28-D10`, Q3); a korábbi `Elutasítva` kivonat
+  csak nyitott tétellel állít meg. A szolgáltató elérhetetlenségénél a kapu `exit 2`, okkal —
+  nem enged át. Mérés: `phase-commit.py:613-618`, `main-ahead-check.py:2`,
+  `context-check.md:30`, `03a-write-code-plan.md:675`, `03b-write-test-plan.md:749-752`.
 - **`L28-D10` — Elfogadott PR után nincs javítás; beolvasztás nélkül lezárt PR = elutasítás.** A
   változtatást kérő, nyitva maradó PR a rendes `process`-út (kivonat → fogadó javít → push
   ugyanarra a review-ágra → újranézés). A lezárt PR: a tiltás marad; a `process` „elutasítva”
   jelöléssel dolgozza fel (a kommentek és a lezárás oka); a fogadó átdolgoz; a `create`
   újrahívása **új PR-t** nyit ugyanarról a review-ágról, új kivonat-fájllal és hivatkozással az
   előzőre; a szerző tévedéséből lezárt PR újranyitható. A záró üzenet a másik utat is megemlíti:
-  a ciklus elhagyása / újratervezése a `01` eszközeivel.
+  a ciklus elhagyása / újratervezése a `01` eszközeivel. **A határeset (Q3):** ha a PR elfogadva
+  (beolvasztva), de a kivonatban még nyitott `Rnn` tétel áll (a reviewer a javítás előtt
+  olvasztott be), a fogadó a ciklus ágán, a záró commit előtt zárja a tételeket: `[x] → elvetve:
+  a PR javítás nélkül elfogadva` — a ciklus ágára így csak átnézett tartalom kerül; ha a
+  Felhasználó mégis változtatna, az új review-kör (`/as-external-review-create`). A `can-close`
+  nyitott tétel mellett nem enged.
 - **`L28-D11` — A quick-flow nincs benne.** A `create` quick-flow ciklusban elutasít, és a teljes
   folyamatra váltást ajánlja (a `quick-flow.md:31-38` mintájára). Indok (7/o, 7/q): a quick-flow
   egy-ülés modell; ha valaki külső review-t akar rá, az a túlnövés jele — és a quick-flow mérete
@@ -266,17 +339,24 @@ A 18-as brainstorm döntései (a Felhasználó szavaival ott rögzítve), a mai 
   projektben a `create` elutasít, okkal (mérés: `doc_parsers.py:1669-1670`,
   `09a-create-pr.md:134-136`, `centralized-ci.md:14`).
 - **`L28-D13` — A commitok a `phase-commit.py`-on át.** A `create` piszkozat-commitja és a fogadó
-  javító commitja egy új fázistábla-sorral (munkanév `external-review`, `--no-close`, az írási
-  határ `cycle`, a titok-védelem a scriptből; a commit-üzenet `cycle-NN: <fázis>-review
-  (PR #<N>)` — a `cycle-NN: <fázis-tag>` záró commitokkal nem téveszthető össze, a `07`/`09`
-  ezekre nem keres vissza). Mérés: `phase-commit.py:139-163`, 12. elv.
+  javító commitja egy új fázistábla-sorral (munkanév `external-review`, `--no-close`; az írási
+  határ be, a stage-szabály `cycle` — `phase-commit.py:136-137`; a titok-védelem a scriptből; két
+  új kapcsoló: `--review-of <02|03a|03b>` és `--pr <N>`; a commit-üzenet a **fázisszámmal**, nem a taggal: a PR előtti első commit `cycle-NN:
+  02-review` (a szám ekkor még nem ismert), a többi `cycle-NN: 02-review (PR #<N>)`; ugyanígy
+  `03a-review` / `03b-review` — a `cycle-NN: 02-spec` alakú záró commitokkal így nem
+  téveszthető össze: a `cycle_ids.find_commits` regexe a tag után nem zár (`cycle_ids.py:241`),
+  egy `02-spec-review` tárgyat záró commitnak találna). Mérés: `phase-commit.py:139-163`, 12. elv.
 - **`L28-D14` — A CI: GitHubon minta-szűrés, mindenütt korai kilépés** (a Q2 után pontosítva). A
   GitHub-minta (és az antigravity-változat) `on: pull_request: branches: [<PR target branch>]`;
   **a GitLab-minta nem szűr a cél-ágra** (Q2: a „Pipelines must succeed” a pipeline nélküli MR
   beolvasztását is tiltja — a review-MR-re futnia kell egy zöld jobnak); a
-  `ci-run-review-merge.sh` a belépés elején összeveti a cél-ágat a `conventions.md` `PR target
-  branch` mezőjével, és eltérésnél kiírja, hogy ez nem a ciklus PR-je, majd `exit 0` — ágens,
-  pipa, komment és értesítés nélkül; GitLabon ez adja a review-MR zöld pipeline-ját, GitHubon
+  `ci-run-review-merge.sh` a belépés elején a **review-PR-t ismeri fel** (Q5): ha a forrás-ág
+  (`HEAD_REF`) `--review-(02|03a|03b)`-re végződik, **és** a cél-ág (`BASE`) pontosan ez az ág a
+  végződés nélkül (a ciklus ága), kiírja, hogy ez egy spec / terv review-PR, nem a ciklus PR-je,
+  majd `exit 0` — ágens, pipa, komment és értesítés nélkül. A `PR target branch` mezőt nem
+  használja (szabad szöveg, nem kötött mező, a sablon alapértéke `master` —
+  `00-project-setup.md:112`, `doc_parsers.py:1671`; egy hibás érték minden ciklus-PR-t
+  validálatlanul engedne át); egy tévesen a fő ágra nyitott review-PR a teljes validálást kapja; GitLabon ez adja a review-MR zöld pipeline-ját, GitHubon
   biztosíték a nem frissített pipeline-ra. A frissítési útmutató kimondja: GitHubon a szűrő
   beírása (vagy a YAML újramásolása), GitLabon csak a `.ci/` frissítése (újratelepítés). A draft review-PR nem kiút: az elfogadás
   beolvasztás (`L28-D8`), a draft nem olvasztható be, a „ready” jelölés pedig indítja a mintát
@@ -286,13 +366,14 @@ A 18-as brainstorm döntései (a Felhasználó szavaival ott rögzítve), a mai 
   egy változata, amely a megerősítés kérdésénél megáll (piszkozat kész, nincs lezárás) → az
   `external-review-create` (PR nyitva, a kivonat-fájl `Várakozik`, a `phase-commit.py --phase 02`
   `exit 1`) → előkészítés: a csonkban egy másik felhasználó változtatást kér, egy kommenttel →
-  az `external-review-process` (`## Kör 1`, legalább egy `Rnn`) → előkészítés: a csonkban a másik
-  felhasználó jóváhagy és beolvaszt → a `02` lezár a ciklus ágán (`ready_for_plan`,
-  `cycle-NN: 02-spec`, a tétel `[x]`). Mérés: a lépés-szerkezet (`tests/lib/e2e.py:82-121`, az
+  az `external-review-process` (`## Kör 1`, legalább egy `Rnn`) → a `02` fogadó-lépése (Q3: a
+  tétel bedolgozva, `[x] → beépítve`, javító commit és push a review-ágra, a fázis nem zár) →
+  előkészítés: a csonkban a másik felhasználó jóváhagy és beolvaszt → a `02` lezár a ciklus ágán
+  (`ready_for_plan`, `cycle-NN: 02-spec`, a kivonat-fájl `Elfogadva`). Mérés: a lépés-szerkezet (`tests/lib/e2e.py:82-121`, az
   ágak `:225-266`, az előkészítés `pr_mode` mintája `:644-667`, a válaszlapok `tests/answers/`).
   **A költségkeret szoros:** a mai végigfutás 1,88 USD a 2,00-ból (`tests/results/20261125T112215Z-e2e/summary.md:34`
   a fő checkoutban), a `02` lépés 0,02, a `09a` / `09b` 0,01 USD (`:19`, `:28-29`) — az új ág
-  becsült 0,08–0,10 USD-je belefér, de tartalék alig marad; ha a kör futása a keretet túllépi, a
+  becsült 0,10–0,12 USD-je (öt lépés, a Q3 fogadó-lépésével) a keret határán van; ha a kör futása a keretet túllépi, a
   végrehajtás megáll, és a keret emelése a Felhasználó döntése (a 2,00 USD az ő döntése,
   `framework-development.md` 6.4).
 
@@ -302,102 +383,190 @@ A 18-as brainstorm döntései (a Felhasználó szavaival ott rögzítve), a mai 
 |---|---|---|---|
 | Q1 | Kapjon-e a review-út végigfutás-ágat (a `tests/lib/e2e.py` egy új ága — a meta-prompt ellenőrzési listájának 13. pontja: „egy új fázis-skill vagy ág a végigfutás egy lépése”), vagy elég a T0 (a script és a csonkok) — a tervezett `type: auto` mellett? | lezárva (2026-11-25) | „C legyen” — új végigfutás-ág, és a kör `type: e2e`-vel zár → `L28-D15`, P10, 6.1 |
 | Q2 | GitLabon a projekt „Pipelines must succeed” beállítása mellett beolvasztható-e egy review-MR, amelyre a `L28-D14` szerint **nem indul** pipeline? Ha nem, a GitLab-minta cél-ág szűrése (`rules`) helyett a futtató korai kilépése (zöld job) kell. | lezárva (2026-11-25) | Mérve: **nem** — a GitLab dokumentációja szerint a beállítás a pipeline nélküli MR beolvasztását is tiltja, a „Skipped pipelines are considered successful” csak a kihagyott pipeline-ra szól (docs.gitlab.com: *Auto-merge*, *Customize pipeline configuration*, *Troubleshooting merge request pipelines*). Döntés: „A legyen” — GitLabon nincs cél-ág szűrés, a futtató korai kilépése adja a zöld jobot; GitHubon marad a szűrő → `L28-D14`, P8, `E7` |
+| Q3 | (validálás, 10. lelet) Ha a PR elfogadva (beolvasztva), de a kivonatban még nyitott `Rnn` tétel áll — a végigfutás így tervezte (`L28-D15`), és a valóságban is előfordul, ha a reviewer a javítás előtt beolvaszt —, mi a szabály? (a) a végigfutás kap egy fogadó-lépést a beolvasztás előtt (a valódi út, de ~+0,02 USD a szoros keretben); (b) új szabály: a fogadó a ciklus ágán, a záró commit előtt zárja a tételeket (bedolgozás vagy „elvetve: a PR elfogadva”), az `L28-D10` „nincs javítás” mondata pontosítva. | lezárva (2026-11-25) | „c” — mindkettő: a végigfutás fogadó-lépést kap a beolvasztás előtt (`L28-D15`, P10, `E10`), és a határeset szabálya: elfogadott PR mellett a nyitott tétel `elvetve: a PR javítás nélkül elfogadva`, a változtatás új review-kör; a `can-close` nyitott tétel mellett nem enged (`L28-D10`, P1, P2, `E4`) |
+| Q4 | (validálás, 12. lelet) A review-ág a `cycle-open.py --list-open` listájában külön nyitott ciklusnak látszik (mérve: `parse('feature/cycle-03-login--review-02')` → `(3,)`, `cycle-open.py:271`, `:298-347`) — az `as-report-bug`, az `01` és a quick-flow-őr félreérti. (a) a `list_open` / `cycle_names` kihagyja a `--review-(02\|03a\|03b)` végű ágakat (T0-esettel); (b) a fogadó az elfogadás után törli a helyi review-ágat; (c) mindkettő. | lezárva (2026-11-25) | „C” — szűrés a `cycle_names` / `list_open`-ban (T0) és a helyi review-ág törlése `git branch -D`-vel a fázis-záró commit után (squash miatt nem `-d`); a távoli ág a szolgáltatóé → `L28-D4`, P1, P4, P7, `E10`, `E12` |
+| Q5 | (validálás, 13. lelet) A CI korai kilépése a szabad szövegű, nem kötött `PR target branch` mezőre épül (`00-project-setup.md:112`, nincs a `BOUND_FIELDS`-ben, `doc_parsers.py:1671`) — rossz vagy hiányzó értéknél minden valódi ciklus-PR validálás nélkül zöld. (a) a kilépés feltétele a forrás-ág `--review-(02\|03a\|03b)` végződése; (b) marad a cél-ág összevetése, de hiányzó / helyőrző / `undecided` mezőnél `exit 2`; (c) mindkettő. | lezárva (2026-11-25) | „c” — a forrás-ág `--review-<fázis>` végződése **és** a cél-ág a végződés nélküli ciklus-ág; a `PR target branch` mezőt a futtató nem használja (mérve: a futtatóban a `HEAD_REF` és a `BASE` a `resolve_cycle` / `ce_pre` előtt ismert, `ci-run-review-merge.sh:1251-1270`) → `L28-D14`, P8, `E7` |
+| Q6 | (validálás 2. kör, 7. lelet) A szerző maga olvasztja be a review-PR-t jóváhagyó nélkül (ágvédelem nélkül lehetséges, `09b-merge.md:170`): a `can-close` nem enged, ugyanarról a review-ágról új PR nem nyitható (nincs eltérés). Mi a kiút? Mérve: GitLabon beolvasztás után a jóváhagyás nem módosítható (docs.gitlab.com, *Merge request approvals*); GitHubra hivatalos állítás nincs. | lezárva (2026-11-25) | „A” — kifejezett felülbírálás nyommal: `Elfogadva — felülbírálva: <ki>, <miért>` a kivonatban, a `can-close` elfogadja, a záró commitban látszik; megelőzés a `create` PR-leírásában → `L28-D8`, `L28-D9` (1) (b), P1, P2, P5, `E3` |
+| Q7 | (validálás 2. kör, 11. lelet) „A ciklus ágára csak átnézett tartalom kerül” (`L28-D10`) — gépi őr méri-e: (a) a `can-close` a dokumentum diffjét a beolvasztó commit óta (csak a státusz- és a `Kapu`-sor változhat), vagy (b) szövegszabály marad, őr nélkül? | lezárva (2026-11-25) | „A” — a `can-close` gépi őre: a `git diff <beolvasztó commit> HEAD -- <dokumentum>` csak a státusz- és a bélyeg-sorokban mutathat változást, különben `exit 1` az új review-kör parancsával → `L28-D9` (2), P1, P2, `E4` |
 
 ## 5. Végrehajtási csomagok
 
 Minden csomag mindkét prompt-nyelvi fán (`-hu` és `-en`), a hozzá tartozó dokumentációval
 (9. szakasz) és tesztekkel, egy commitban.
 
-- **P1 — A kivonat-fájl alakja és a fogadó szabálya** (`L28-D5`, `L28-D6`). Az állapot-értékek
-  (`Várakozik` · `Változtatást kér` · `Elutasítva` · `Elfogadva`; a tételek `beépítve` /
-  `elvetve`; a mezők: PR, tárgy, célfázis, review-ág, review-zott commit, előzmény) a
-  `prompts/lang/status-keys.json`-ba, két nyelven; a fájl sablonja a `prompts/lang/{hu,en}/`
-  alá (horgonyokkal — a `create` és a `process` emeli be); új közös blokk
-  `prompts/shared-{hu,en}/external-review-input.md` — a fogadó (`02` / `03a` / `03b`) szabálya az
-  NX5 mintájára: a nyitott kivonat a fázis saját bemenete (nem újranyitás — a dokumentum még nem
-  kész), a tételek bedolgozása a fázis szabályai szerint, a lezárás `[x] → beépítve / elvetve`
-  (elvetés indokkal és a Felhasználó jóváhagyásával), utána a javító commit (`L28-D13`) és push
-  a review-ágra; a záró üzenet a PR URL-je és a várakozás. A beemelt szöveg szabálya
-  (`shared/untrusted-input.md`) a kivonatra is érvényes.
+- **P1 — A kivonat-fájl alakja és a fogadó szabálya** (`L28-D5`, `L28-D6`, `L28-D9`, `L28-D10`).
+  Az állapot-értékek (`Várakozik` · `Változtatást kér` · `Elutasítva` · `Elfogadva` · `Elfogadva —
+  felülbírálva` (ki, miért; `L28-D8`, Q6); a tételek `beépítve` / `elvetve`; a mezők: PR, tárgy,
+  célfázis, review-ág, az átnézésre küldött commit, előzmény) a `prompts/lang/status-keys.json`-ba,
+  két nyelven; a fájl sablonja a `prompts/lang/{hu,en}/` alá (horgonyokkal — a `create` és a
+  `process` emeli be). Új közös blokk `prompts/shared-{hu,en}/external-review-input.md` — a fogadó
+  (`02` / `03a` / `03b`) szabálya, a `L28-D9` (1) eseteinek folytatása:
+  - (c) a nyitott kivonat a fázis saját bemenete (nem újranyitás — a dokumentum még nem kész),
+    **a review-ágon**; a tételek bedolgozása a fázis szabályai szerint, lezárás `[x] → beépítve /
+    elvetve` (elvetés indokkal és a Felhasználó jóváhagyásával); a javító commit a fejlécet
+    `Várakozik`-ra írja (ugyanabban a commitban, `phase-commit.py --phase external-review
+    --review-of <fázis> --pr <N>`), push a review-ágra; a záró üzenet a PR URL-je és a
+    várakozás;
+  - (a) elfogadás után a ciklus ágán: a fejléc `Elfogadva`, a nyitott tételek `elvetve: a PR
+    javítás nélkül elfogadva` (Q3); a dokumentum tartalmán ekkor már nem változtat — csak a
+    fejléc lezáró sorain; a változtatás új review-kör (`L28-D9` (2) (v), Q7); ezt a fázis-záró
+    commit viszi;
+  - (b) a szerző saját beolvasztásánál egy kérdés a felülbírálásról (`L28-D8`);
+  - (d′) `Elutasítva` állapotban a záró üzenet a `create` parancsát adja (új PR), és a ciklus
+    elhagyásának útját — nem a várakozást;
+  - a fázis-záró commit után a helyi review-ág törlése (`git branch -D`, `L28-D4`, Q4) — előtte
+    a helyi review-ág feje és a beolvasztott PR feje (GitHub `headRefOid`, GitLab `sha`)
+    összevetve; eltérésnél megáll, és a hiányzó kivonatot a ciklus ágára veszi át.
+
+  A beemelt szöveg szabálya (`shared/untrusted-input.md`) a kivonatra is érvényes.
 - **P2 — `external-review-check.py`** (`L28-D2`, `L28-D7`–`L28-D10`). Módok (munkanevek):
-  `status --cycle <út> [--pr <N>]` (a ciklus review-jai a kivonat-fájlokból + a szolgáltatótól:
-  állapot, célfázis, a teendő parancsa; `exit 0` nincs nyitott / elfogadva · `1` vár /
-  változtatást kér / elutasítva · `2` szolgáltató elérhetetlen, hibás fájl, idegen PR);
-  `can-create --cycle <út> --phase <02|03a|03b>` (a `create` belépő-feltételei, okkal);
-  `can-close --cycle <út> --phase <…>` (a `phase-commit.py` hívja: elfogadva + a `HEAD` a ciklus
-  ága + a beolvasztott fej a `HEAD` őse). GitHub: `gh pr view --json
-  state,author,mergedBy,reviews,url,baseRefName,headRefName,mergeCommit` és `gh api` a
-  kommentekhez; GitLab: `glab api projects/:id/merge_requests/<iid>` (`author`, `merged_by`),
-  `…/approvals`, `…/notes`. Az üzenetek `ui()`-kulcsokon. **Csonkok:** a `tests/tools/gh`
-  `pr view` mezői (`author`, `mergedBy`, `reviews`, `latestReviews`, `comments`, `mergeCommit`),
-  `pr close`, `pr review --approve|--request-changes`, `api …/pulls/<n>/reviews|comments`, és az
-  ismeretlen `api` út hibával (ne `{}` / `exit 0`); a `tests/tools/glab` `author`, `merged_by`,
-  `mr close`, `mr approve`, `api …/approvals`, `…/notes` (GET) — a „másik felhasználó” a
-  csonk állapotában állítható. **T0:** `T0/scripts/external-review-check/<eset>` (nincs review ·
-  vár · változtatást kér · elutasítva · elfogadva más jóváhagyóval · a szerző saját
-  beolvasztása jóváhagyó nélkül → nem elfogadott · idegen PR · szolgáltató hiba → `exit 2` ·
-  GitHub és GitLab), a `REQUIRED_SCRIPT_CASES`-be felvéve; a csonkok saját próbája
-  (`T0/scripts/glab-stub/subcommands` + egy `gh`-párja).
-- **P3 — `phase-commit.py`** (`L28-D9` (2), `L28-D13`). Új fázistábla-sor (`external-review`,
-  `--no-close`, írási határ `cycle`, a commit-üzenet `cycle-NN: <fázis>-review (PR #<N>)`); a
-  `02` / `03a` / `03b` záró commitja előtt, a 2/b3 mintájára, az `external-review-check.py
-  can-close` (`exit 1`, commit nélkül, az okkal és a parancssal; a szolgáltató hibája →
-  `exit 2`). T0-esetek: tiltás nyitott review mellett, átengedés elfogadott review mellett,
-  átengedés kivonat-fájl nélkül (a mai út változatlan).
+  - `status --cycle <út> --phase <02|03a|03b> [--pr <N>]` — a `L28-D9` (1) eseteit adja, a
+    kódjaival: `exit 0` (nincs review vagy lezárt, kimenet nélkül; (a), (b), (c) egy `⚠` sorral) ·
+    `exit 1` ((b′), (d), (d′), (e), egy sorral és a parancssal) · `exit 2` (szolgáltató
+    elérhetetlen, hibás fájl, idegen PR). Csak a fázis saját kivonat-fájljai számítanak; lezárt
+    vagy hiányzó fájlnál nincs szolgáltató-hívás (Bitbucket-, Lokális, No-VCS projektben és
+    hálózat nélkül is). **A feldolgozott visszajelzés jele:** a `## Kör N` rögzíti az utolsó
+    feldolgozott review / komment azonosítóját (GitHub review- és komment-`id`, GitLab
+    note-`id`); a „visszajelzés” a `L28-D9` (1) (d) szerint (a szerzőé, a rendszer-jegyzet és a
+    jóváhagyás nem az). **Több kivonat-fájl:** a legutolsó dönt; a korábbi `Elutasítva` csak
+    nyitott tétellel állít meg.
+  - `can-create --cycle <út> --phase <02|03a|03b>` — a `create` belépő-feltételei (`L28-D2`),
+    okkal; elutasít, ha az előző, lezárt kivonatban nyitott `Rnn` áll, vagy a távoli ciklus-ág
+    előrébb jár / elágazott (`L28-D4`).
+  - `can-close --cycle <út> --phase <02|03a|03b>` — a `phase-commit.py` hívja; a feltételei a
+    `L28-D9` (2) (i)–(vi) pontjai.
+
+  A szolgáltató: GitHub `gh pr view --json
+  state,author,mergedBy,reviews,url,baseRefName,headRefName,headRefOid,mergeCommit` és `gh api` a
+  kommentekhez; GitLab `glab api projects/:id/merge_requests/<iid>` (`author`, `merge_user` —
+  hiányában `merged_by` —, `merge_commit_sha`, `squash_commit_sha`, `sha`), `…/approvals`,
+  `…/notes` (`system` mező). Az üzenetek `ui()`-kulcsokon.
+
+  **Csonkok:** a `tests/tools/gh` `pr view` mezői (`author`, `mergedBy`, `reviews`,
+  `latestReviews`, `comments`, `mergeCommit`, `headRefOid`), `pr close`, `pr review
+  --approve|--request-changes`, `api …/pulls/<n>/reviews|comments`, és az ismeretlen `api` út
+  hibával (ne `{}` / `exit 0`); a `tests/tools/glab` `author`, `merge_user`, `merged_by`,
+  `merge_commit_sha`, `squash_commit_sha`, `mr close`, `mr approve`, `api …/approvals`, `…/notes`
+  (GET, rendszer-jegyzettel is) — a „másik felhasználó” a csonk állapotában állítható.
+
+  **T0** (`T0/scripts/external-review-check/<eset>`, GitHub és GitLab, a
+  `REQUIRED_SCRIPT_CASES`-be felvéve): a `status` minden esete (a)–(e) a kódjával; a `process`
+  után a bedolgozás (c), a javító commit után a várakozás (e) és a fejléc `Várakozik`; GitLab
+  rendszer-jegyzet a javító push után → (e), nem (d); GitHub `APPROVED` beolvasztás nélkül → (e)
+  „jóváhagyva, beolvasztásra vár”; a szerző saját beolvasztása → (b), `exit 0` `⚠`-tel, a
+  felülbírálás sora után (a); egy `Elfogadva` `02`-kivonat mellett a `--phase 03a` szolgáltató
+  nélkül `exit 0`; kivonat-fájl nélkül, `gh` / `glab` nélküli `PATH`-szal `exit 0`, kimenet
+  nélkül; a `can-close` (i)–(vi) minden tagadó ága `exit 1` (köztük: a felülbírálás ki / miért
+  nélkül; a fejléc még `Változtatást kér`; egy tartalmi mondat változott; egy `f_gate` sor a
+  `03a`-review után), és zöld squash- és merge-commit beolvasztással, valamint két kivonat-fájl
+  (`Elutasítva` + `Elfogadva`) mellett; a `can-create` elutasít nyitott tétellel az `Elutasítva`
+  fájlban és elágazott távoli ciklus-ágnál; idegen PR és szolgáltató-hiba → `exit 2`. A csonkok
+  saját próbája (`T0/scripts/glab-stub/subcommands` + egy `gh`-párja).
+- **P3 — `phase-commit.py`** (`L28-D9` (2), `L28-D13`). Új fázistábla-sor
+  `"external-review": ("{review}-review{pr}", True, "cycle", None, None)` és két új kapcsoló:
+  `--review-of <02|03a|03b>` (ennél a sornál kötelező) és `--pr <N>` (megadva: ` (PR #<N>)`) —
+  a tárgy-sablon ma csak a `{bugfix}`-et ismeri (`phase-commit.py:718`, `:158`); a
+  docstring használati táblája (`:70-110`) egy sort kap. Az `external-review` sor `exit 1`-gyel
+  megáll, ha a `HEAD` nem `<ciklus-ág>--review-<fázis>`. A `02` / `03a` / `03b` záró commitja
+  előtt — **a 2/b3 előtt** — az `external-review-check.py can-close --phase <fázis>` (`exit 1`,
+  commit nélkül, az okkal és a parancssal; a szolgáltató hibája → `exit 2`). T0-esetek: tiltás
+  nyitott review mellett, a `can-close` saját üzenetével (a spec érvényes `Kapu` bélyeggel, hogy
+  csak a review-kapu állíthasson meg); `Kapu` bélyeg nélküli spec nyitott review mellett → a
+  `can-close` üzenete, nem a 2/b3-é; átengedés elfogadott review mellett; átengedés a fázis
+  kivonat-fájlja nélkül (a mai út változatlan); a review-commitok tárgya `cycle-NN: 02-review`
+  és `cycle-NN: 02-review (PR #1)`, és a `cycle_ids.py --commit <mappa> 02-spec` egyiket sem
+  találja; `--phase external-review` a ciklus ágán → `exit 1`.
 - **P4 — `main-ahead-check.py`** (`L28-D9` (1)). A `02` / `03a` / `03b` belépőjén az
-  `external-review-check.py status` hívása és a terelés sora (vár → URL, STOP; változtatást kér
-  / elutasítva → `/as-external-review-process pr: <N>`; nyitott kivonat-tétel → bedolgozás;
-  elfogadva, de a `HEAD` a review-ágon → váltás a ciklus ágára és `pull --ff-only`). A két új
+  `external-review-check.py status --phase <a fázis>` hívása (a fázist a skill nevéből adja át) és
+  a terelés sora, a `L28-D9` (1) sorrendjében: (a), (b), (b′), (c), (d), (d′), (e). A két új
   skill normalizált neve a kivétel-listák szerint (`main-ahead-check.py:137-161`): a `create` a
-  teljes belépőt futtatja; a `process` a review-ágon is fusson. T0-esetek.
+  teljes belépőt futtatja; a `process` a review-ágon is fusson. A közös `context-check` blokk
+  (`prompts/shared-{hu,en}/context-check.md:29-30`: ma hat vizsgálat, `exit 1` → STOP, „a kiírt
+  parancs munkáját… nem végzed el”) a hetedik vizsgálattal bővül — **egy tagmondat a meglévő
+  felsorolásban, új sor nélkül**, mert a quick-flow is beemeli (`quick-flow.md:20`; a telepített
+  quick-flow ma 440 / 442 sor, a korlát 445); a kimenetek és a folytatás szabálya (a ciklus ágára
+  váltás, a `pull`, a tételek bedolgozása vagy `elvetve` zárása a fogadó saját lépése) a
+  `shared/external-review-input.md`-be kerül, amelyet csak a `02` / `03a` / `03b` emel be; a
+  `main-ahead-check.py` docstringje („Hat vizsgálat”) ugyanígy. **A `cycle-open.py`** (`L28-D4`,
+  Q4): a `cycle_names` és a `list_open` kihagyja a `--review-(02|03a|03b)` végű ágakat (helyi és
+  távoli-követő), a docstring kimondja. T0-esetek (a belépő terelése; a `--list-open` egy
+  review-ág mellett egyetlen nyitott ciklust ad).
 - **P5 — `as-external-review-create`** (`L28-D1`–`L28-D4`, `L28-D10`–`L28-D12`). Új skill
   (`prompts/skills-{hu,en}/external-review-create.md`, a `report-bug.md` frontmatter-mintájára),
-  `descriptions.json` (≤ 150 karakter, „alespec” szóval) és `argument-hints.json` két nyelven. A
-  menet: a belépő (`main-ahead-check.py`) → `external-review-check.py can-create` (elutasításkor
+  `descriptions.json` (≤ 150 karakter, „alespec” szóval) és `argument-hints.json` két nyelven;
+  `doc_parsers.SKILL_REQUIRED_FIELDS` (`doc_parsers.py:1442-1458`) két új sora:
+  `external-review-create` és `external-review-process` → `review_and_merge` (a `Szolgáltató` ott
+  áll), T0-esettel. A menet: a belépő (`main-ahead-check.py`) → `external-review-check.py can-create` (elutasításkor
   az ok; quick-flow-nál a flow-váltás, Bitbucket / Lokális / No-VCS-nél a szolgáltató) → a
-  review-ág (`<ciklus-ág>--review-<fázis>`; lezárt előző PR után ugyanaz az ág) → a piszkozat
-  és a kivonat-fájl fejléce (`Várakozik`, előzménnyel) egy commitban
-  (`phase-commit.py --phase external-review`) → push (a ciklus ága, ha nincs fent; a review-ág)
-  → `gh pr create` / `glab mr create` a ciklus ágára (a leírás egy rövid útmutató a reviewernek:
-  mit nézzen, hogyan fogadja el) → a PR száma a kivonat-fájl nevébe és fejlécébe (a PR szám a
-  létrehozás után ismert: a fájl a commit előtt ideiglenes névvel, utána átnevezve, egy második
-  commitban — a végrehajtás méri, melyik az egyszerűbb) → záró üzenet: a PR URL-je, a teendők
+  review-ág (`<ciklus-ág>--review-<fázis>`; lezárt előző PR után ugyanaz az ág) → (1) a
+  piszkozat commitja (`phase-commit.py --phase external-review --review-of <fázis>`, tárgy
+  `cycle-NN: <fázis>-review`)
+  → push (a ciklus ága fast-forwarddal, `L28-D4`; a review-ág) → `gh pr create` / `glab mr create` a ciklus ágára (a leírás egy rövid
+  útmutató a reviewernek: mit nézzen, hogyan fogadja el — és hogy a szerző nem olvaszthatja be
+  maga, `L28-D8`; a leírás egy horgonyos szöveg a `prompts/lang/{hu,en}/external-review-create.md`-ben,
+  nem a modell saját szövege) → (2) a `pr-<N>-<spec|plan>.md` fejléce
+  (`Várakozik`, előzménnyel) egy második commitban (`--review-of <fázis> --pr <N>`), push a
+  review-ágra — a PR száma csak a
+  létrehozás után ismert, ideiglenes fájlnév nincs → záró üzenet: a PR URL-je, a teendők
   (a reviewer jóváhagy / beolvaszt; változtatáskor `/as-external-review-process pr: <N>`;
   elfogadás után a fázis parancsa).
 - **P6 — `as-external-review-process`** (`L28-D5`–`L28-D7`, `L28-D10`). Új skill, ugyanígy
-  regisztrálva. A menet: a belépő → `external-review-check.py status [--pr <N>]` (idegen PR
-  elutasítva) → a kommentek és az állapot a szolgáltatótól → kivonat (adat, titok kitakarva) →
-  a kérdések a Felhasználónak (egyszerre egy, kontextussal, ajánlással) → `## Kör N` a
-  kivonat-fájlban (`- [ ] Rnn`; lezárt PR-nél `Elutasítva`; elfogadottnál `Elfogadva`, tétel
-  nélkül) → commit a review-ágon (`--phase external-review`) → záró üzenet: `/clear` + a
-  fogadó parancsa; lezárt PR-nél a ciklus elhagyásának útja is.
+  regisztrálva. A menet: a belépő → `external-review-check.py status --phase <a kivonat
+  célfázisa> [--pr <N>]` (idegen PR elutasítva) → a kommentek és az állapot a szolgáltatótól →
+  kivonat (adat, titok kitakarva; csak a `L28-D9` (1) (d) szerinti visszajelzés) → a kérdések a
+  Felhasználónak (egyszerre egy, kontextussal, ajánlással) → `## Kör N` a kivonat-fájlban (az
+  utolsó feldolgozott azonosítóval; `- [ ] Rnn`; ha nincs mit tételesíteni, tétel nélkül is) →
+  a fejléc: nyitott tétellel záruló körnél `Változtatást kér`, lezárt PR-nél `Elutasítva`;
+  elfogadott PR-nél nem ír, hanem a fogadó parancsát adja (az `Elfogadva` a fogadóé, `L28-D5`) →
+  commit és push a review-ágra (`--phase external-review --review-of <fázis> --pr <N>`) → záró
+  üzenet: `/clear` + a fogadó parancsa; lezárt PR-nél a ciklus elhagyásának útja is.
 - **P7 — A fogadó oldal a `02` / `03a` / `03b`-ben** (`L28-D6`, `L28-D9`). A három skill (és a
   `prompts/lang/{hu,en}/` szövegei) beemelik a `shared/external-review-input.md`-t; a
-  megerősítés előtti lépésben (`02-write-spec.md:381`, a `03a` / `03b` megfelelője) egy mondat:
+  megerősítés előtti lépésben (`02-write-spec.md:382`, a `03a` / `03b` megfelelője) egy mondat:
   a review kérhető a `/as-external-review-create`-tel (opt-in; a mai út a megerősítés);
-  elfogadott review után a ciklus ágán a mai lezárás. Az ágensek (`as-spec-fixer`,
+  elfogadott review után a ciklus ágán a mai lezárás, utána a helyi review-ág törlése
+  (`git branch -D`, a `shared/external-review-input.md` szerint), a záró üzenetben egy sor a
+  távoli ágról. Az ágensek (`as-spec-fixer`,
   `as-plan-fixer`) `called_by`-ja nem változik (a kivonat a fő fázis bemenete) — a végrehajtás
   méri.
 - **P8 — A CI** (`L28-D14`). A `github-pr-round.example.yml` és az antigravity-változat
   `on: pull_request: branches: [<PR target branch>]`; a `gitlab-pr-round.example.yml` **nem**
   kap cél-ág szűrést (egy megjegyzés-sor a mintában: miért — a „Pipelines must succeed”); a
-  `ci-run-review-merge.sh` belépője a `conventions.md` `PR target branch` mezőjével veti össze a
-  cél-ágat, eltérésnél `exit 0` egy sorral, ágens, pipa, komment és értesítés nélkül
-  (`ui`-kulcs) — a lépés minden előfeltétel-ellenőrzés előtt fut, hogy a GitLab review-MR job
-  titkok és ágens nélkül is zöld legyen. T1-eset (a CI-scriptek determinisztikus esetei között):
-  a cél-ág ≠ `PR target branch` → `exit 0`, az ágens- és a szolgáltató-csonk hívása nélkül.
+  `ci-run-review-merge.sh` belépője a review-PR-t a forrás- és a cél-ág párjából ismeri fel
+  (`<ciklus-ág>--review-<fázis>` → `<ciklus-ág>`, `L28-D14`, Q5), ekkor `exit 0` egy sorral, ágens,
+  pipa, komment és értesítés nélkül
+  (`ui`-kulcs) — a lépés a cél-ág feloldása után (`ci-run-review-merge.sh:1251-1268`), a
+  `resolve_cycle` (`:1269`) és a `ce_pre` (`:1271`, a token és az ágens ellenőrzése) előtt fut,
+  hogy a GitLab review-MR job ágens és token nélkül is zöld legyen (a `load_secrets` `:1242` token
+  nélkül nem áll meg; a forrás-ág a `ce1_workspace`-ben, `:557-568`, a cél-ág a `:1251-1268`
+  blokkban dől el — a `conventions.md` a felismeréshez nem kell). T0-eset (a futtató csonkos esetei a T0-ban élnek: `T0/scripts/ci-run-review-merge/<eset>`,
+  `tests/lib/t0scripts.py:8411-8589`): `review-pr-skip` (GitHub és GitLab — a review-PR → `exit 0`,
+  a `gh` / `glab`-csonk naplójában nincs írás, ágens-hívás nincs); `review-pr-wrong-base` (a
+  review-ág a fő ágra nyitva — nincs korai kilépés); `cycle-pr-bad-target-field` (valódi
+  ciklus-PR hibás `PR target branch` mezővel — nincs korai kilépés).
 - **P9 — Dokumentáció, regisztráció, referencia-jegyzék.** A 9. szakasz minden sora, mindkét
   nyelven; a `help.md` térképe; a `skills-and-agents` két új sora (és az `as-cycle-status` sor
-  záró `|`-a — mellék-lelet, ugyanabban a táblában); `tests/golden/manifest.txt` újraírva
+  javítása — mellék-lelet, ugyanabban a táblában: a 4. és az 5. cella összevonása, záró `|`); `tests/golden/manifest.txt` újraírva
   (`--type auto --level 0 --accept`, a Naplóban megnevezve, mi magyarázza); a meta-prompt.
-- **P10 — A végigfutás review-ága** (`L28-D15`). Az ág a `tests/lib/e2e.py`-ban (a lépések, a
-  két előkészítés — „változtatást kér” és „jóváhagy és beolvaszt” egy másik felhasználó nevében,
-  a csonk állapotában —, az ellenőrzések: a PR állapota, a kivonat-fájl állapota és tételei, a
-  `phase-commit.py --phase 02` kódja nyitott és elfogadott review mellett, a záró commit, tiszta
-  munkafa); a válaszlapok mindkét projekt-nyelven (`tests/answers/02-write-spec-review.*.md`,
-  `external-review-create.*.md`, `external-review-process.*.md`); a `framework-development.md`
-  6.6 „Az ágak” listája (a hatodik ág) — ez a keret fejlesztői dokumentációja, a 9. szakasz
-  sora.
+- **P10 — A végigfutás review-ága** (`L28-D15`). Az ág a `tests/lib/e2e.py`-ban, az
+  `01-add-cycles` kimenetéről (`workspace="review"`):
+  - **előkészítés `review_mode`** az ág első lépése elé, a `pr_mode` mintájára (`e2e.py:644-667`):
+    `Szolgáltató` GitHub, `Repository URL`, `PR target branch` `main`, `Merge típusa` squash, a
+    ciklus ágának push-a — a `00` utáni projekt távoli szolgáltató nélküli
+    (`tests/answers/00-project-setup.hu.md:2`), és enélkül a `create` elutasít;
+  - **lépések:** `02-write-spec.review` (a megerősítés kérdésénél megáll) →
+    `external-review-create` → előkészítés „változtatást kér” (egy másik felhasználó, egy
+    kommenttel, a csonk állapotában) → `external-review-process` → `02-write-spec.review-fix`
+    (Q3: bedolgozás, javító commit és push a review-ágra, a fázis nem zár) → előkészítés
+    „jóváhagy és beolvaszt” (a másik felhasználó, squash) → `02-write-spec.review-close`;
+  - **ellenőrzések:** a PR állapota és ágai, a kivonat-fájl állapota és tételei, a review-commitok
+    tárgya, a `phase-commit.py --phase 02` kódja és üzenete nyitott és elfogadott review mellett,
+    a záró commit, tiszta munkafa (`E10`);
+  - **válaszlapok** mindkét projekt-nyelven: `tests/answers/02-write-spec-review.*.md`,
+    `02-write-spec-review-fix.*.md`, `02-write-spec-review-close.*.md` (a megerősítésre „igen”),
+    `external-review-create.*.md`, `external-review-process.*.md`;
+  - a `framework-development.md` 6.6 „Az ágak” listája (a hatodik ág) — a keret fejlesztői
+    dokumentációja, a 9. szakasz sora.
 - **P11 — A kör zárása.** `python3 tests/run-framework-test.py --auto --plan
   improvements/improvement-cycles/improve-list28.md` (`type: e2e`) zöld; az azonosító, a
   költség, az idő és az ismételt lépések a Naplóba. Ha a fő keret (2,00 USD) elfogy: megállás,
@@ -407,33 +576,65 @@ Minden csomag mindkét prompt-nyelvi fán (`-hu` és `-en`), a hozzá tartozó d
 
 - **E1** — `lang-parity-check.py` és `--strict`, a `docs-tree-check.py`, a
   `product-text-check.py --check` zöld.
-- **E2** — a telepítés (`install.sh --platform claude --prompt-lang hu --project-lang hu`, majd
-  `en`) a `.claude/skills/as-external-review-create/SKILL.md`,
-  `…/as-external-review-process/SKILL.md` és a `scripts/external-review-check.py` fájlt adja; a
-  frontmatterben a `description` és az `argument-hint` kitöltve.
+- **E2** — a telepítés (`./install.sh --platform claude --prompt-lang hu --project-lang hu --path
+  <scratch> --force --sdd-mode isolated`, majd `en`) a
+  `<scratch>/.claude/skills/as-external-review-{create,process}/SKILL.md` és a
+  `<scratch>/.claude/scripts/external-review-check.py` fájlt adja; a frontmatterben a
+  `description` és az `argument-hint` kitöltve.
 - **E3** — az `external-review-check.py` T0-esetei zöldek mindkét szolgáltatóra; köztük: a
-  szerző saját beolvasztása jóváhagyó nélkül **nem** elfogadott; a szolgáltató hibája `exit 2`.
-- **E4** — `phase-commit.py --phase 02` nyitott review mellett `exit 1`, commit nélkül;
-  elfogadott review után, a ciklus ágán zöld; kivonat-fájl nélkül a mai viselkedés (a meglévő
+  szerző saját beolvasztása jóváhagyó nélkül **nem** elfogadott, `Elfogadva — felülbírálva: <ki>,
+  <miért>` sorral elfogadott, ki / miért nélkül nem; a szolgáltató hibája `exit 2`.
+- **E4** — `phase-commit.py --phase 02` (a spec érvényes `Kapu` bélyeggel) nyitott review
+  mellett `exit 1`, commit nélkül, a `can-close` saját üzenetével; elfogadott review, de a `HEAD` a
+  review-ágon → `exit 1`; a beolvasztó commit nem őse a `HEAD`-nek → `exit 1`; elfogadva, de
+  nyitott `Rnn` tétel → `exit 1`; a dokumentum tartalma a beolvasztás óta változott (nem csak a
+  fejléc lezáró sorai) → `exit 1`; elfogadott review, de a fejléc még `Változtatást kér` → `exit 1`; elfogadott review
+  után, a ciklus ágán zöld (squash- és merge-commit beolvasztással is); kivonat-fájl nélkül a mai viselkedés (a meglévő
   `phase-commit` T0-esetek változatlanul zöldek).
-- **E5** — `main-ahead-check.py --skill as-write-spec` nyitott review mellett a terelés sorát
-  írja (a PR URL-jével, illetve a `process` parancsával).
+- **E5** — `main-ahead-check.py --skill as-write-spec` a `L28-D9` (1) minden esetében a terelés
+  sorát írja: (a) elfogadva, a `HEAD` a review-ágon → a váltás; elfogadva, nyitott tétellel → a
+  tételek zárásának módja; (b) a szerző saját beolvasztása → a felülbírálás felajánlása
+  (`exit 0`, `⚠`), a felülbírálás sora után (a); (b′) lezárt PR → a `process` parancsa; (c)
+  nyitott tétel → bedolgozás, a `HEAD` a ciklus ágán → előbb a váltás a review-ágra; (d) új
+  visszajelzés → a `process` parancsa; (d′) `Elutasítva`, minden tétel `[x]` → a `create`
+  parancsa; (e) várakozás → a PR URL-je. Kivonat-fájl nélkül, és egy `Elfogadva` `02`-kivonat
+  mellett a `--skill as-write-code-plan` is, `gh` / `glab` nélküli `PATH`-szal a mai kimenet; a
+  meglévő belépő-esetek változatlanul zöldek.
 - **E6** — `external-review-check.py can-create` elutasít: quick-flow ciklusban, Bitbucket /
   Lokális / No-VCS projektben, nyitott kérdés mellett, bukó zárókapu mellett, már nyitott
-  review mellett, készre állított dokumentumnál.
-- **E7** — a `ci-run-review-merge.sh` olyan PR-en, amelynek cél-ága nem a `PR target branch`,
-  `exit 0`-val, pipa, komment és ágens-hívás nélkül lép ki, az előfeltételek (token, ágens)
-  hiányában is (T1); a GitHub-minták `branches:` szűrője megvan, a GitLab-mintában nincs
-  cél-ág szűrő (`grep -n 'branches:\|TARGET_BRANCH' examples/CI-integration/*/*.yml`).
-- **E8** — a régi fogalmak söprése: a 9. szakasz minden sora átvezetve, mindkét nyelven; `grep
-  -rn "spec-review\|plan-review" docs prompts` → üres (a végleges ágnév `--review-<fázis>`).
-- **E9** — a quick-flow telepített mérete változatlan (≤ 445 sor, mindkét nyelven; 7/q).
-- **E10** — a végigfutás review-ága zöld: a `create` után a PR `OPEN` és a `phase-commit.py
-  --phase 02` `exit 1`; a `process` után a kivonat-fájlban `## Kör 1` és legalább egy `Rnn`; a
-  beolvasztás után a `spec.md` `ready_for_plan`, a `cycle-NN: 02-spec` commit a ciklus ágán, a
-  tételek `[x]`, tiszta munkafa.
+  review mellett, készre állított dokumentumnál; enged és a célfázist adja (a spec nem kész →
+  `02`; a spec kész, a plan piszkozat → `03a`; a plan `ready_for_test_plan` → `03b`); elutasított
+  előző PR mellett enged, de nem, ha annak kivonatában nyitott `Rnn` áll; elágazott távoli
+  ciklus-ág mellett `exit 1`.
+- **E7** — a `ci-run-review-merge.sh` review-PR-en (forrás `<ciklus-ág>--review-02`, cél a ciklus
+  ága) `exit 0`-val, pipa, komment és ágens-hívás nélkül lép ki, a token és az ágens hiányában is
+  (T0, `review-pr-skip`); ugyanez a review-ág a fő ágra nyitva **nem** lép ki korán, és egy
+  valódi ciklus-PR egy hibás `PR target branch` mező mellett sem (T0, `review-pr-wrong-base`,
+  `cycle-pr-bad-target-field`); `grep -n 'branches:'
+  examples/CI-integration/github/github-pr-round*.example.yml` → mindkét fájlban egy sor a
+  `pull_request:` alatt; `grep -n 'CI_MERGE_REQUEST_TARGET_BRANCH_NAME'
+  examples/CI-integration/gitlab/gitlab-pr-round.example.yml` → csak a `variables:` `AS_BASE_REF`
+  sora, `rules:` feltételben nem.
+- **E8** — a dokumentáció söprése: a 9. tábla minden `docs/` oldala mindkét nyelven tartalmazza
+  az `external-review` szót (`grep -rlc "external-review" docs/hu docs/en` → a tábla oldalai,
+  mindkét fán ugyanazok), a `skills-and-agents.md` mindkét új horgonya megvan; őrként `grep -rn
+  "spec-review\|plan-review" docs prompts` → üres (a végleges ágnév `--review-<fázis>`).
+- **E9** — a quick-flow telepített mérete ≤ 445 sor mindkét nyelven (7/q; ma 440 / 442), a `P4`
+  (a `context-check.md` bővítése) után is mérve.
+- **E10** — a végigfutás review-ága zöld: a `create` után a PR `OPEN`, `gh pr view 1 --json
+  baseRefName,headRefName` → a ciklus ága, illetve `<ciklus-ág>--review-02`; két review-commit
+  (`cycle-NN: 02-review` és `cycle-NN: 02-review (PR #1)`); a `gh pr view 1 --json body` a
+  sablon tilalom-mondatát tartalmazza (a szerző nem olvasztja be); a `phase-commit.py --phase 02` `exit 1` a `can-close`
+  üzenetével; a `process` után a kivonat-fájlban `## Kör 1` és legalább egy `Rnn`; a fogadó-lépés
+  után a tétel `[x] → beépítve`, egy javító review-commit a review-ágon (a távolin is), a
+  `spec.md` nem `ready_for_plan`; a beolvasztás
+  után a `spec.md` `ready_for_plan`, a `cycle-NN: 02-spec` commit a ciklus ágán, a tételek `[x]`,
+  a kivonat-fájl állapota `Elfogadva` (a záró commitban), a helyi review-ág törölve (`git branch
+  --list '*--review-02'` üres), tiszta munkafa.
 - **E11** — a kör terve szerinti keret-teszt futás (`type: e2e`) zöld, a 2,00 USD-s fő kereten
   belül (P11).
+- **E12** — `cycle-open.py --list-open --json` egy nyitott review-ág (helyi és távoli-követő)
+  mellett egyetlen nyitott ciklust ad, a review-ág nincs benne (T0).
 
 ### 6.1 Tesztelés
 
@@ -441,7 +642,7 @@ Minden csomag mindkét prompt-nyelvi fán (`-hu` és `-en`), a hozzá tartozó d
 tokenmentesen mérhető: az új script és a két módosult script (`phase-commit.py`,
 `main-ahead-check.py`) T0-esetekkel, a bővített `gh` / `glab` csonkokon (P2–P4); a két új skill
 telepítése, frontmattere és a hivatkozott script létezése a T0 mátrixában magától (2/b); a
-`ci-run-review-merge.sh` korai kilépése T1-esettel (P8); a referencia-jegyzék újraírva (P9). A
+`ci-run-review-merge.sh` korai kilépése T0-esettel (P8); a referencia-jegyzék újraírva (P9). A
 két új skill **viselkedését** (a modell a skill szövegét követi-e, a fogadó `02` bedolgozza-e a
 kivonatot) csak a végigfutás méri — ezért kap a review-út egy hatodik ágat (P10), és ezért zár
 a kör `e2e`-vel. Felmentett `skip` nincs. A költségkeret szoros (`L28-D15`).
@@ -472,15 +673,16 @@ Keret-teszt — típus: e2e; terv: improvements/improvement-cycles/improve-list2
 ```
 
 A P10 után egy hatodik ág jelenik meg: `review` (az `01-add-cycles` után): `02-write-spec.review` →
-`external-review-create` → `external-review-process` → `02-write-spec.review-close`.
+`external-review-create` → `external-review-process` → `02-write-spec.review-fix` →
+`02-write-spec.review-close`.
 
 **A becslés ebben a futásban nem mérvadó:** a futtató a korábbi futásidőkből becsül
 (`tests/results/case-times.json`, gitignore-olt); a felvétel egy friss worktree-ben futott, ahol
 ez a fájl nincs (`ls tests/results` → nincs ilyen mappa; a fő checkoutban megvan), ezért
 alapértékekkel számolt. Ugyanez a készlet a `list27`-ben 825 esettel 17,8 percet becsült
 (`improve-list27.md:543`), és a mért `e2e` futások 15,5–20,3 perc falióra alatt zártak
-(`:799`, `:828`, `:851`); a mai végigfutás 20,9 perc, 1,88 USD (a fő checkout
-`tests/results/20261125T112215Z-e2e/summary.md:34`). A végrehajtás a P11 előtt a fő checkoutban
+(`:799`, `:828`, `:851`); a mai futás 17,6 perc falióra (a végigfutás lépéseinek összege 20,9 perc), 1,88 USD (a fő
+checkout `tests/results/20261125T112215Z-e2e/summary.md:9`, `:34`). A végrehajtás a P11 előtt a fő checkoutban
 (vagy a `case-times.json` mellett) újrafuttatja a `--dry-run`-t, és a valós becslést a Naplóba
 írja.
 
@@ -496,6 +698,34 @@ alapértékekkel számolt. Ugyanez a készlet a `list27`-ben 825 esettel 17,8 pe
   pipeline nélküli MR-t sem engedi beolvasztani; „A legyen” → `L28-D14` pontosítva (GitLabon
   nincs cél-ág szűrés, a futtató korai kilépése a zöld job; GitHubon marad a szűrő), P8, `E7`,
   a 9. szakasz három sora. Nyitott kérdés nincs.
+- 2026-11-25 — validálás (1. kör, `improve-list28-validation.md`): 29 lelet — 26 javítható,
+  átvezetve (a mérések közül a 4., 8., 12., 20., 27. és az 5. egy része újramérve); 3 döntés kell →
+  Q3 (10.), Q4 (12.), Q5 (13.).
+- 2026-11-25 — Q3 lezárva: „c” → a végigfutás fogadó-lépése (`02-write-spec.review-fix`) és a
+  határeset szabálya (elfogadott PR mellett a nyitott tétel `elvetve`, a `can-close` nyitott tételnél
+  nem enged); `L28-D10`, `L28-D15`, P1, P2, P10, `E4`, `E10`; a végigfutás-ág becslése 0,10–0,12 USD.
+- 2026-11-25 — Q4 lezárva: „C” → a `cycle-open.py` kiszűri a review-ágakat (öt hívó: `report-bug`,
+  `01`, a quick-flow-őr, `cycle-renumber.py`, `main-ahead-check.py`), a fogadó a záró commit után `git branch -D`-vel
+  törli a helyi review-ágat; `L28-D4`, P1, P4, P7, `E10`, `E12`, a 9. szakasz egy sora.
+- 2026-11-25 — Q5 lezárva: „c” → a futtató a review-PR-t a forrás- és a cél-ág párjából ismeri
+  fel (`<ciklus-ág>--review-<fázis>` → `<ciklus-ág>`), a `PR target branch` mezőt nem olvassa;
+  `L28-D14`, P8, `E7` (két új T0-eset), a 9. szakasz két sora. Nyitott kérdés nincs.
+- 2026-11-25 — validálás, 2. kör: 19 lelet — 17 javítható, átvezetve (újramérve: a futtató
+  sorszámai `:1251-1271`, az ötödik `list_open`-hívó `cycle-open.py:374`, a quick-flow
+  `context-check` beemelése `quick-flow.md:20`); 2 döntés kell → Q6 (7.), Q7 (11.).
+- 2026-11-25 — Q6 lezárva: „A” → a szerző saját beolvasztása után a fázis a Felhasználó kifejezett
+  felülbírálásával zárható (`Elfogadva — felülbírálva: <ki>, <miért>`), megelőzés a PR-leírásban;
+  `L28-D8`, `L28-D9` (1) (b), P1, P2, P5, `E3`, a 9. szakasz egy sora.
+- 2026-11-25 — Q7 lezárva: „A” → a `can-close` a dokumentum diffjét a beolvasztó commit óta méri
+  (csak a fejléc lezáró sorai változhatnak); `L28-D9` (2), P1, P2, `E4`. Nyitott kérdés nincs.
+- 2026-11-25 — validálás, 3. kör: 14 lelet, mind javítható, átvezetve (újramérve: `status-keys.json:155`,
+  `:236`, `:237`; `phase-commit.py:718`; `03b-write-test-plan.md:749-752`; `context-check.md:30`);
+  a `L28-D9`, a `P1`, `P2`, `P3`, `P6` egészben újraírva (a terelés (a)–(e) a (b′) és (d′)
+  esettel, a kódokkal; a `status --phase`; a `can-close` (i)–(vi); a `--review-of` / `--pr`
+  kapcsoló). Döntést igénylő lelet nincs.
+- 2026-11-25 — **Validálva** (`improve-list28-validation.md`, három kör): 62 lelet — 1. kör 29
+  (26 javítva, 3 kérdés → Q3–Q5), 2. kör 19 (17 javítva, 2 kérdés → Q6–Q7), 3. kör 14 (mind
+  javítva); nyitott kérdés nincs. Állapot: `Végrehajtásra kész`.
 
 ## 8. Végrehajtási utasítás
 
@@ -516,26 +746,28 @@ Mérve (2026-11-25, 748461e): `grep -rnc -E 'spec-questions|plan-questions|input
 
 | oldal (hu + en) | szakasz | változás | döntés |
 |---|---|---|---|
-| `docs/{hu,en}/skills-and-agents.md:5-38` | Skill-index | 2 új sor (`<a id="as-external-review-create">`, `…-process`), a `:28` (`as-report-bug`) sor mintájára; az `as-cycle-status` sor (`:35`) záró `\|`-a (mellék-lelet: ma 5 cella a 4 oszlopos táblában) | D1, P9 |
+| `docs/{hu,en}/skills-and-agents.md:11-37` | Skill-index | 2 új sor (`<a id="as-external-review-create">`, `…-process`), a `:28` (`as-report-bug`) sor mintájára; az `as-cycle-status` sor (`:35`) javítása (mellék-lelet: ma 5 cella a 4 oszlopos táblában, záró `\|` nélkül): a 4. és az 5. cella összevonása (az „A `--write` módban…” előtti `\|` helyére szóköz) és a záró `\|` | D1, P9 |
 | `docs/{hu,en}/skills-and-agents.md:13-15` | `as-write-spec` / `-code-plan` / `-test-plan` sora | új bemenet: `external-review/pr-<N>-*.md`; a lezárás feltétele: elfogadott review | D5, D9 |
 | `docs/{hu,en}/skills-and-agents.md:41` | a `main-ahead-check.py` bekezdés | a review terelése | D9 |
 | `docs/{hu,en}/cycle-artifacts.md:7-46` | a ciklus fájljai (tábla) | új sor `external-review/pr-<N>-<spec\|plan>.md` a `:23-24` után | D5 |
 | `docs/{hu,en}/cycle-artifacts.md:100-118` | Visszaküldés | mellé új alszakasz: a külső review kivonata (`Rnn`, ki írja, ki fogyasztja, az állapotok) | D5, D6 |
-| `docs/{hu,en}/cycle-artifacts.md:302-317` | a `Kész` státusz-lifecycle | a `Tervezésre kész` / `Teszt-tervezésre kész` / `Task írásra kész` feltételében az elfogadott review | D9 |
+| `docs/{hu,en}/cycle-artifacts.md:12`, `:14` | a fájltábla `spec-questions.md` / `plan-questions.md` sora („csak akkor `Tervezésre kész`, ha…”) | a lezárás feltételében az elfogadott review (ha kért) | D9 |
+| `docs/{hu,en}/cycle-artifacts.md:302-304` | Kérdéskezelés (a státusz-tábla) | ugyanez a feltétel | D9 |
+| `docs/{hu,en}/cycle-artifacts.md:315-321` | Egységes `Kész` státusz-lifecycle | a `Tervezésre kész` / `Teszt-tervezésre kész` / `Task írásra kész` feltételében az elfogadott review | D9 |
 | `docs/{hu,en}/full-flow.md:31-32`, `:66-70` | Magas szintű összefoglalás (diagram) | opcionális külső review a `02` és a `03a` / `03b` mellett | D1 |
 | `docs/{hu,en}/full-flow.md:204-220` | A tervezési fázisok írási határa | a review-ág, a javító commit és a push | D4, D13 |
-| `docs/{hu,en}/full-flow.md:233-242` | A jóváhagyott spec és terv változása | a jóváhagyás: a felhasználó megerősítése + (ha kért) az elfogadott review | D9 |
+| `docs/{hu,en}/full-flow.md:233-242` | A jóváhagyott spec és terv változása | a jóváhagyás: a felhasználó megerősítése + (ha kért) az elfogadott review; az elfogadás után a dokumentum tartalma nem változik (csak a fejléc lezáró sorai), a változás új review-kör; a szerző saját beolvasztása csak kifejezett felülbírálással zárható | D8, D9 |
 | `docs/{hu,en}/full-flow.md:262-276` | Példa prompt-folyam ③④⑤ | opcionális `/as-external-review-create` → `/as-external-review-process` lépés | D1, D6 |
 | `docs/{hu,en}/process-diagram.md:30-40`, `:96-104` | Tervezési fázis | külső review csomópont | D1 |
 | `docs/{hu,en}/quick-start.md:55-96` | Specifikáció; a terv két oldala | egy mondat az opcionális külső review-ról | D1 |
-| `docs/{hu,en}/conventions.md:24` | Merge stratégia | a `PR target branch` a CI szűrője; a review-PR célja a ciklus ága | D14 |
-| `docs/{hu,en}/conventions.md:36-49` | Branching stratégia | a review-ág neve `<ciklus-ág>--review-<fázis>` | D4 |
-| `docs/{hu,en}/conventions.md:100-104` | Fázis-záró commit | a review-commit (`cycle-NN: <fázis>-review (PR #N)`) és a záró commit tiltása | D9, D13 |
-| `docs/hu/quality-gates.md:200-239` (en `:199-238`) | A terv kapui és a drift őrei | új bekezdés az `external-review-check.py`-ról (a `:239` visszaküldés mintájára); a belépő (`:204-226`) terelése; a skill → mező tábla (`:211-222`) két új sora | D2, D9 |
-| `docs/{hu,en}/troubleshooting.md:7-58` | Tünet, ok, teendő | új sorok: a fázis nem zár (a review nincs elfogadva / a szerző maga olvasztotta be); a `create` elutasít (quick-flow, szolgáltató, nyitott kérdés); a CI a review-PR-en kilép | D2, D8, D14 |
+| `docs/{hu,en}/conventions.md:24` | Merge stratégia | a `PR target branch` a GitHub-minta szűrőjébe kerül (a futtató nem olvassa); a review-PR célja a ciklus ága | D14 |
+| `docs/{hu,en}/conventions.md:36-49` | Branching stratégia | a review-ág neve `<ciklus-ág>--review-<fázis>`; nem ciklus-ág (a nyitott ciklusok listája kihagyja); a fogadó az elfogadás után törli a helyit, a távolit a szolgáltató „delete source branch” beállítása | D4 |
+| `docs/{hu,en}/conventions.md:100-104` | Fázis-záró commit | a review-commit (`cycle-NN: 02-review` a PR megnyitása előtt, utána `cycle-NN: 02-review (PR #N)`; ugyanígy `03a-review` / `03b-review`) és a záró commit tiltása | D9, D13 |
+| `docs/hu/quality-gates.md:200-239` (en `:199-238`) | A terv kapui és a drift őrei | új bekezdés az `external-review-check.py`-ról (a `:239` visszaküldés mintájára) — a záró commit review-kapuja: elfogadás vagy felülbírálás, a beolvasztó commit, a dokumentum diffje; a belépő (`:204-226`) terelése; a skill → mező tábla (`:211-222`) két új sora | D2, D9 |
+| `docs/{hu,en}/troubleshooting.md:7-58` | Tünet, ok, teendő | új sorok: a fázis nem zár (a review nincs elfogadva / a szerző maga olvasztotta be — a kiút a kifejezett felülbírálás, nyommal); a `create` elutasít (quick-flow, szolgáltató, nyitott kérdés); a CI a review-PR-en kilép | D2, D8, D14 |
 | `docs/{hu,en}/troubleshooting.md:63-103` | Szójegyzék | csak ha a végrehajtás új, a felhasználónak látszó szabály-azonosítót vezet be | — |
 | `docs/{hu,en}/centralized-ci.md:32-78` | A lánc végig | a ciklus ágára nyitott review-PR nem indít PR-kört | D14 |
-| `docs/{hu,en}/centralized-ci.md:149` | Paraméterek (`AS_BASE_REF`) | a cél-ág ≠ `PR target branch` → korai `exit 0` | D14 |
+| `docs/{hu,en}/centralized-ci.md:149-150` | Paraméterek (`AS_BASE_REF`, `AS_HEAD_REF`) | a review-PR (forrás `<ciklus-ág>--review-<fázis>`, cél a ciklus ága) → korai `exit 0` | D14 |
 | `docs/{hu,en}/centralized-ci.md:176-195`, `:265+` | a lépés-tábla; a lépésről lépésre diagram | új „PR-cél szűrő” lépés az előfeltételek előtt | D14 |
 | `docs/{hu,en}/centralized-ci.md:629`, `:659`, `:663` | Amit a szolgáltatónál be kell állítani | GitLabon a review-MR-re is fut a job (a „Pipelines must succeed” miatt), a futtató azonnal zölden kilép; a jóváhagyás ajánlása a review-PR-re | D14, Q2 |
 | `docs/{hu,en}/centralized-ci.md:739-758`, `:901-925`, `:1040`, `:1067`, `:1130` | A pipeline-minták; GitHub job; kilépő kódok; antigravity; Hibakeresés | a `branches:` szűrő; a korai `0` jelentése; új hibakeresési sor | D14 |
@@ -548,7 +780,12 @@ Mérve (2026-11-25, 748461e): `grep -rnc -E 'spec-questions|plan-questions|input
 | `examples/CI-integration/github/README.md:3-9`, `:26-32` (en), `:40-46`, `:63-69` (hu) | fájltábla; Branch protection | a szűrő; a review-PR a ciklus ágára megy, a szerzőn kívüli elfogadást a keret ellenőrzi | D8, D14 |
 | `examples/CI-integration/gitlab/README.md:7`, `:24-30` (en), `:42`, `:59-65` (hu) | merge_request_event; Merging | a review-MR-re is fut a job, és azonnal zöld (a futtató korai kilépése) — a „Pipelines must succeed” így nem blokkolja; cél-ág szűrést ne írjanak a `rules`-ba | D14, Q2 |
 | `prompts/skills-{hu,en}/help.md:23-38` | A térkép | a két új parancs | D1 |
-| `improvements/framework-development.md` 6.6 (`:187-197`, „Az ágak”) és 6.4 (`:171`, a mért értékek) | A végigfutás | a hatodik ág (a review-út); a mért értékek a kör futása után | D15, P10 |
+| `improvements/framework-development.md` 6.6 (`:187-197`, „Az ágak”), 6.1 (`:130`, „öt ággal”), 6.4 (`:165`, „a 2–4. ág a közös pontjáról párhuzamosan”; `:171`, a mért értékek) | A végigfutás | a hatodik ág (a review-út); „hat ággal”; a párhuzamos ágak száma; a mért értékek a kör futása után | D15, P10 |
+| `improvements/meta-improve-prompts.md:530` | Feladatod (a tesztek elve) | „öt ággal” → „hat ággal” | D15, P10 |
+| `ale-spec-directory-structure.md` 1.4 `:92` | `context-check.md` | hét vizsgálat, a review terelése | D9, P4 |
+| `ale-spec-directory-structure.md` 1.6 `:183` | `cycle-open.py` | a review-ág nem nyitott ciklus | D4, P4 |
+| `docs/hu/alespec-sdlc.md:188` (en `:195`) | „Megkeresi a futó ciklust” | a review-ág nem szerepel a nyitott ciklusok között | D4 |
+| `docs/{hu,en}/platform-integration.md:41` | a fő ágens által futtatott, gitet és hálózatot hívó scriptek | az `external-review-check.py` (`gh pr view`, `glab api`; a `phase-commit.py` is hívja) | D9, P2 |
 | `improvements/meta-improve-prompts.md` `:19-31`, `:96-122` (`:112-114`, `:121`), `:140-200` (`:161`, `:168`, `:184`), `:204-240`, `:408-500` | segédparancsok; skill-fájlok; scriptek; shared; az állapot | a két skill, a script, a shared blokk, a módosult scriptek; a `list28` bejegyzése | P9 |
 
-**Nem érintett, mérve** (a fenti grep és `grep -n -E 'as-report-bug|as-cycle-status|as-create-pr|create-pr'`): `docs/{hu,en}/installation.md`, `living-docs.md`, `platform-integration.md`, `plugins.md`, `sonar-plugin.md`, `existing-project.md`, `self-healing-loops.md` (a PR-kör javító hurka nem változik), `docs/{hu,en}/README.md` (új oldal nincs), `model-selection.md` (a két skill a `default` sorba esik), `routes.md` és `lightweight-flow.md` (a quick-flow nem kap review-t — `L28-D11`; legfeljebb egy mondat, ha a végrehajtás szükségesnek méri), `examples/README.md`, `examples/CI-integration/azure-devops/README.md`, `README*.md:66-81` (a leggyakoribb parancsok).
+**Nem érintett, mérve** (a fenti grep és `grep -n -E 'as-report-bug|as-cycle-status|as-create-pr|create-pr'`): `docs/{hu,en}/installation.md`, `living-docs.md`, `plugins.md`, `sonar-plugin.md`, `existing-project.md`, `self-healing-loops.md` (a PR-kör javító hurka nem változik), `docs/{hu,en}/README.md` (új oldal nincs), `model-selection.md` (a két skill a `default` sorba esik), `routes.md` és `lightweight-flow.md` (a quick-flow nem kap review-t — `L28-D11`; legfeljebb egy mondat, ha a végrehajtás szükségesnek méri), `examples/README.md`, `examples/CI-integration/azure-devops/README.md`, `README*.md:66-81` (a leggyakoribb parancsok).

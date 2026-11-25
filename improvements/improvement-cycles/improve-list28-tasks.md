@@ -15,7 +15,12 @@
 
 - [x] Q1 — kapjon-e a review-út végigfutás-ágat → C: új ág, a kör `type: e2e` (`L28-D15`)
 - [x] Q2 — GitLab „Pipelines must succeed” mellett beolvasztható-e a pipeline nélküli review-MR → nem; A: GitLabon a futtató korai kilépése a zöld job, GitHubon szűrő (`L28-D14`)
-- [ ] Validálás (`/asdev-validate-improvement improve-list28`)
+- [x] Q3 — elfogadott PR mellett nyitott kivonat-tétel → c: fogadó-lépés a végigfutásban + a nyitott tétel `elvetve`, a `can-close` nem enged (`L28-D10`, `L28-D15`)
+- [x] Q4 — a review-ág a nyitott ciklusok listájában → C: szűrés a `cycle-open.py`-ban + a helyi review-ág törlése (`L28-D4`)
+- [x] Q5 — a CI korai kilépésének feltétele → c: a forrás-ág `--review-<fázis>` + a cél-ág a ciklus ága, mező nélkül (`L28-D14`)
+- [x] Q6 — a szerző saját beolvasztása jóváhagyó nélkül → A: kifejezett felülbírálás nyommal (`L28-D8`)
+- [x] Q7 — „csak átnézett tartalom” → A: a `can-close` a dokumentum diffjét méri a beolvasztó commit óta (`L28-D9` (2))
+- [x] Validálás (`/asdev-validate-improvement improve-list28`) — három kör, 62 lelet átvezetve, `improve-list28-validation.md`
 
 ## C. Végrehajtás
 
@@ -26,10 +31,22 @@
 - [ ] P5 — `as-external-review-create` (hu / en, leírás, argumentum-minta)
 - [ ] P6 — `as-external-review-process` (hu / en, leírás, argumentum-minta)
 - [ ] P7 — a fogadó oldal a `02` / `03a` / `03b`-ben
-- [ ] P8 — a CI: a GitHub-minták cél-ág szűrése, a futtató korai kilépése (GitLabon ez a zöld job), T1-eset
+- [ ] P8 — a CI: a GitHub-minták cél-ág szűrése, a futtató korai kilépése (GitLabon ez a zöld job), T0-esetek
 - [ ] P9 — dokumentáció (9. szakasz), `help.md`, a referencia-jegyzék, a meta-prompt
 - [ ] P10 — a végigfutás review-ága (`tests/lib/e2e.py`, válaszlapok, `framework-development.md` 6.6)
 - [ ] P11 — a kör keret-tesztje (`--auto --plan`, `type: e2e`) zöld, a 2,00 USD-s kereten belül, a Naplóba írva
+- [ ] E1 — paritás, doksi-fa, termék-szöveg zöld
+- [ ] E2 — a két skill és a script települ, a frontmatter kitöltve
+- [ ] E3 — `external-review-check.py` T0-esetei zöldek (GitHub, GitLab)
+- [ ] E4 — `phase-commit.py` tiltása és átengedése
+- [ ] E5 — a belépő terelése
+- [ ] E6 — `can-create` elutasításai és a célfázis
+- [ ] E7 — a CI korai kilépése és a minták szűrője
+- [ ] E8 — a dokumentáció söprése
+- [ ] E9 — a quick-flow mérete változatlan
+- [ ] E10 — a végigfutás review-ága zöld
+- [ ] E11 — a kör keret-tesztje (`type: e2e`) a kereten belül
+- [ ] E12 — a nyitott ciklusok listája kihagyja a review-ágat
 
 ## D. Beolvasztás
 
