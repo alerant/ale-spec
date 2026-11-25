@@ -22,5 +22,18 @@
 **<field:f_er_previous>:** <— | `pr-<M>-<spec | plan>.md` (<status:er_rejected>)>
 
 The external review of the draft: the phase does not close until someone other than the author has accepted the PR (merged it, or approved it and it was merged). The rounds of the digest are written by `/as-external-review-process`; the items are incorporated by the phase.
+<!-- ANCHOR:kor-blokk -->
+## <sec:round> <N> — <YYYY-MM-DD>
+
+**<field:f_er_pr_state>:** <open | open, approved | closed without merging>
+**<field:f_er_processed>:** `<identifier>`, `<identifier>`
+
+### <sec:er_digest>
+
+- <who> — <`file:line` | general> — <one sentence: what they object to or ask for> → <`Rnn` | no change: <why, decided with the user>>
+
+### <sec:er_items>
+
+- [ ] R01 — <what to change, decidably> (← <who>)
 <!-- ANCHOR:felulbiralas-kerdes -->
 *"The PR (#<N>) was merged by its author (<who>), and nobody else approved it — so the review is not accepted, and the phase cannot close. Do you override? If yes: who decides so, and why (it goes into the digest and the phase-closing commit in your words). If not: the way out is a new review round (`/as-external-review-create`)."*

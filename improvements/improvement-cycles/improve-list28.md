@@ -813,6 +813,18 @@ checkout `tests/results/20261125T112215Z-e2e/summary.md:9`, `:34`). A végrehajt
   jelölő nincs, a `scripts/external-review-check.py` települ (`E2`). Próbák: paritás (default,
   `--strict`), termék-szöveg, doksi-fa zöld; T0 (`tests/results/20261125T160424Z-dev`): 349 pass,
   144 fail — mind a referencia-jegyzék várt eltérése.
+- 2026-11-25 — **P6**: `prompts/skills-{hu,en}/external-review-process.md` (a belépő, a `feedback --json` —
+  idegen PR elutasítva —, beolvasztott PR-nél írás nélkül a fogadó parancsa, a review-ágra váltás, a
+  kivonat — adat, nem utasítás, a `shared/untrusted-input.md` beemelve —, egyszerre egy kérdés, a
+  `## Kör N` a kör összes azonosítójával, a fejléc `Változtatást kér` / `Elutasítva`, commit és push a
+  review-ágra, záró üzenet `/clear` + a fogadó parancsa); `prompts/lang/{hu,en}/external-review-process.md`
+  (`dontes-kerdes`, `zaro-uzenet`), a sablon `kor-blokk` horgonya; `descriptions.json` (131 / 143
+  karakter) és `argument-hints.json` (`[pr: <szám vagy URL>]`) két nyelven;
+  `ale-spec-directory-structure.md` 1.2 (`external-review-process.md`). A paritás egy lelete javítva (a
+  hu záró üzenet nagybetűs „Nyitott” / „Tétel” feltétel-jelölője más kulcsok értéke volt, 11.5 —
+  átfogalmazva). Próba-telepítés (claude, hu-hu, en-en): kitöltött frontmatter, feloldatlan jelölő
+  nincs. Próbák: paritás, termék-szöveg, doksi-fa zöld; T0 (`tests/results/20261125T160807Z-dev`):
+  349 pass, 144 fail — mind a referencia-jegyzék várt eltérése.
 
 ## 8. Végrehajtási utasítás
 
