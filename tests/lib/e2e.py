@@ -47,7 +47,8 @@ QUEUE = "e2e"
 # A `.alespec-requests/` egészében: a telepítő `.gitignore`-ja (`!.alespec-requests/README.md`)
 # egy fájl-szintű kizárást felülírna (a `.gitignore` erősebb az `info/exclude`-nál), a mappáét nem.
 FRAMEWORK_DIRS = (".claude/", ".alespec-env/", ".alespec-hooks/", ".alespec-secrets/", ".alespec-tls/",
-                  ".alespec-issues/README.md", ".alespec-requests/", ".alespec-docs/", ".ci/",
+                  ".alespec-issues/README.md", ".alespec-plugins/README.md", ".alespec-requests/",
+                  ".alespec-docs/", ".ci/",
                   ".gitignore.alespec")
 GIT_ENV = {"GIT_AUTHOR_NAME": "alespec-test", "GIT_AUTHOR_EMAIL": "alespec-test@example.invalid",
            "GIT_COMMITTER_NAME": "alespec-test", "GIT_COMMITTER_EMAIL": "alespec-test@example.invalid"}

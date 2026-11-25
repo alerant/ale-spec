@@ -815,6 +815,13 @@ legfeljebb 1 USD, ~20 perc.
   és `--strict` zöld, `product-text-check.py --check` zöld; T0: a 144 telepítési eset a telepített `.alespec-docs/`
   öt fájlja miatt tért el a referencia-jegyzéktől — szándékolt, `--level 0 --accept`, utána 474 pass. A kör tesztje
   ezért újra fut (`e2e`).
+- 2026-11-25 — **A kör tesztje piros, a tesztkörnyezet hiánya miatt:** `tests/results/20261125T082856Z-e2e` — T0 474,
+  T1 239, T1′ 101 zöld, a végigfutás a `00-project-setup`-on megállt (két kísérlet, 0,17 USD): „commitolatlan változás
+  maradt: ?? .alespec-plugins/README.md”. A telepítő a fixture `.alespec-plugins/` mappájába a generált README-t írja
+  (szándékolt, `Q10`); a végigfutás a keret generált fájljait a `tests/lib/e2e.py` `FRAMEWORK_DIRS` listájával zárja
+  ki az ellenőrzésből, és ebből ez az egy hiányzott (P3 óta). A 11-23-i zöld futásban az ágens a fájlt a saját
+  commitjába vette — ezért nem látszott. Javítás: a `.alespec-plugins/README.md` a listába, a `.alespec-issues/README.md`
+  mellé. A termék nem változott; a kör tesztje újra fut.
 
 ## 8. Végrehajtási utasítás
 
