@@ -910,6 +910,18 @@ checkout `tests/results/20261125T112215Z-e2e/summary.md:9`, `:34`). A végrehajt
   egy meglévő rés, a Haiku nem-determinizmusával. A javítása a kör hatókörén kívül esik (a quick-flow
   kizárva, 1. szakasz), ezért a Felhasználó dönt: újrafuttatás változatlanul, vagy a rés javítása (külön
   hibajavító körben, vagy a hatókör bővítésével).
+- 2026-11-25 — A Felhasználó döntése: „a — futtasd újra a keret-tesztet”. **A második záró futás is piros**
+  (`tests/results/20261125T170203Z-e2e`, `088b3c0`, tiszta munkafán): 858 pass, 4 fail, 24,5 perc falióra,
+  **2,43 USD** (ebből ismétlés 0,48; a fő keret 1,95 / 2,00). A T0, T1, T1′ zöld; a review-ág mind az öt
+  lépése ismét zöld (0,09 USD); a `validate-quick-flow` most zöld. Ismételt lépések: `01-add-cycles` (zöld a
+  2. kísérlettel, 0,02 + 0,01), `07-validate` (zöld a 2. kísérlettel, 0,30 + 0,44), `09-merge-deploy-test` és
+  `09a-create-pr` (mindkettő piros, 0,02 + 0,01, illetve 0,01 + 0,01); a `09b-merge` nem futott. **A bukás:**
+  a megelőző, zöld `08-doc-sync` lépés nem írta meg és nem commitolta a ciklus `doc-sync-plan.md`-jét, és
+  a `09` / `09a` doc-sync kapuja ezen helyesen megáll; a lépés-ismétlés a `08` kimenetét nem írja újra. A
+  kör kapui ezekben a lépésekben zöldek (`main-ahead-check`, drift, RV1); a `08` / `09` / `09a` ebben a
+  körben nem változott, és a `08` lépés ellenőrzése a `doc-sync-plan.md`-t ma nem méri — ugyanaz a
+  mintázat, mint az első futásban (egy korábbi lépés Haiku-kimenetének hiánya, amelyet a saját
+  ellenőrzése nem fog meg). Megállás: a Felhasználó dönt.
 
 ## 8. Végrehajtási utasítás
 
