@@ -34,3 +34,19 @@
 - spec-et és plantt hogy lehet cross revview-zatni? pr-ke? külön branch? 
 
 - Report bug: automatikus featautre flag felajánlás. 
+- multi repó kezelése
+  - hogyan kezel több repót
+  - hogyan kell ezeket egy SDD-be szervezni 
+  - pl. backend, bff, frontend
+
+- dev teszt javítás után is PR ágba kell visszamenjünk. 
+
+- dependency check és más security használata már a plan fázisban vizsgálandó. itt tud már olyat választani ami nem fog később fent akadni. 
+
+- kérdés, ha hiba van, egy csomagban és nincs kis költségű helyettesítése, akkor mi legyen? mire cserélje ha a fél app-ot át kéne írni
+- tehát előre tudom venni, nem utólag sopánkodni. 
+
+
+
+
+- egy app-ban mindig van maga az app forráskódja és egy rakat teszt app, és segéd script, ami a teszelésre, mockolsára szolgál. A validációt kizárólag a fő app-a szabad futtatni !! amikor csak a környezet módusul akkor a verzió léptetés sem értelmezhető. 
