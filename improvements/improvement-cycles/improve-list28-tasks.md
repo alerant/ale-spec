@@ -52,4 +52,4 @@
 
 - [x] `can-merge` kapu, merge a `main`-be
 - [x] `chore: improvement-status`
-- [ ] Release-döntés (új képesség → MINOR; a CI-minta szűrése a meglévő pipeline-ok átírását kéri — a jegyzet „frissítés” szakaszában)
+- [x] Release-döntés (új képesség → MINOR; a CI-minta szűrése a meglévő pipeline-ok átírását kéri — a jegyzet „frissítés” szakaszában) → most nincs kiadás (2026-11-25, a Felhasználó döntése); a kör a következő címkével megy ki
