@@ -2858,6 +2858,44 @@ def _stc_path_prefix(ctx):
     return done(ctx, problems)
 
 
+def _stc_default_port(ctx):
+    """`remote` módban a hiányzó `SONAR_PORT` a sémából jön (`https` → 443, `http` → 80), az
+    előtaggal együtt is; a hiányzó adat neve pontos — séma nélkül a `SONAR_SCHEME`, host nélkül a
+    `SONAR_HOST` (a sor kitöltése is ezt mondja, nem mindig a hostot); `local` módban a port
+    továbbra is kötelező."""
+    problems = []
+    root, _path = _sonar_project(ctx, "stc-default-port")
+    probe = ("import sys; sys.path.insert(0, sys.argv[1]); import sonar_common as sc; "
+             "from secrets_env import load_secrets; load_secrets(quiet=True); m = sys.argv[2]; "
+             "print(sc.settings('conventions.md', m)['url']); "
+             "print(','.join(n for n, _ in sc.missing_settings('conventions.md', m))); "
+             "print(','.join(sc.run_target('conventions.md', m, False, 'cycle-01')['missing']))")
+    clean = dict({k: v for k, v in os.environ.items() if not k.startswith(("SONAR_", "AS_"))},
+                 SONAR_TOKEN="t0-token")
+    env_file = root / ".alespec-env" / "sonar.env"
+    cases = (
+        ("remote", "SONAR_SCHEME=https\nSONAR_HOST=sonar.example.invalid\nSONAR_PATH=/sonar\n",
+         ["https://sonar.example.invalid:443/sonar", "", ""]),
+        ("remote", "SONAR_SCHEME=http\nSONAR_HOST=sonar.example.invalid\n",
+         ["http://sonar.example.invalid:80", "", ""]),
+        ("remote", "SONAR_SCHEME=https\nSONAR_HOST=sonar.example.invalid\nSONAR_PORT=8443\n",
+         ["https://sonar.example.invalid:8443", "", ""]),
+        ("remote", "SONAR_HOST=sonar.example.invalid\n", ["None", "SONAR_SCHEME", "SONAR_SCHEME"]),
+        ("remote", "SONAR_SCHEME=https\n", ["None", "SONAR_HOST", "SONAR_HOST"]),
+        ("local", "SONAR_SCHEME=http\nSONAR_HOST=127.0.0.1\n", ["None", "SONAR_PORT", "SONAR_PORT"]),
+    )
+    for mode, data, want in cases:
+        env_file.write_text(f"SONAR_MODE={mode}\nSONAR_PROJECT_KEY=acme\n" + data, encoding="utf-8")
+        (root / "conventions.md").write_text(sonar_conv(mode, "none", static=SONAR_ROW.format(cmd=SCAN)),
+                                             encoding="utf-8")
+        r = ctx.run([sys.executable, "-c", probe, str(SCRIPTS / SONAR_HOOKS), mode], cwd=root, env=clean,
+                    stdin_devnull=True, timeout=60)
+        got = (r.stdout or "").split("\n")[:3]
+        if got != want:
+            problems.append(f"{mode} {data.strip()!r}: {got!r} ≠ {want!r} {(r.stderr or '')[-300:]!r}")
+    return done(ctx, problems)
+
+
 def _sonar_verdict(ctx, root, out, env):
     """A Sonar-plugin `verdict` hookja közvetlenül, a betöltő környezetével (a scanner lefutott)."""
     full = {"AS_OUT_DIR": out, "AS_RUN": "ci" if env.get("AS_CI_RUN") == "1" else "local",
@@ -8330,6 +8368,7 @@ CASES = [
     ("static-checks/ci-remote", _stc_ci_remote),
     ("static-checks/sonar-targets", _stc_targets),
     ("static-checks/sonar-path-prefix", _stc_path_prefix),
+    ("static-checks/sonar-default-port", _stc_default_port),
     ("sonar-plugin/verdict-ci-modes", _sg_ci),
     ("sonar-plugin/verdicts", _sv_verdicts),
     ("sonar-plugin/q4-undecided", _sv_q4_undecided),

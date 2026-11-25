@@ -97,6 +97,7 @@ LEGACY_MODES = ("central",)
 OLD_FIELDS = ("Sonar mode", "Sonar in CI")      # a két mező régi neve (formátum 2)
 _OLD_FIELD_RE = re.compile(r"\*\*(" + "|".join(re.escape(f) for f in OLD_FIELDS) + r"):\*\*")
 CI_VARS = ("SONAR_HOST_URL", "SONAR_PROJECT_KEY", "SONAR_TOKEN")
+DEFAULT_PORTS = {"https": "443", "http": "80"}   # `remote`: a hiányzó `SONAR_PORT` a sémából
 LABEL = "ale-spec.managed=local"
 IMAGE = "docker.io/library/sonarqube:community"
 STARTED_MARK = "alespec-sonar-started"     # a `.git/` alatt: a futás indította-e a konténert
@@ -202,6 +203,7 @@ def settings(conventions_path, mode):
     container, volume}. A `SONAR_HOST_URL` env var (CI) felülírja a hármasból képzett URL-t.
     `remote` módban a választható `SONAR_PATH` (például `/sonar`) a szerver útvonal-előtagja:
     a cím `<séma>://<host>:<port><útvonal>`; a keret konténere (`local`) előtag nélkül fut.
+    `remote` módban a hiányzó `SONAR_PORT` a sémából jön (`https` → 443, `http` → 80).
     `local` módban nincs token: a keret konténere token nélkül fut, és egy másik szerverhez
     való (pl. a `.alespec-secrets/`-ben maradt) token ott 401-et adna."""
     start = Path(conventions_path).resolve().parent
@@ -214,6 +216,8 @@ def settings(conventions_path, mode):
     else:
         path = (get("SONAR_PATH") or "").strip("/")
         path = f"/{path}" if path else ""
+        if not port and scheme:
+            port = DEFAULT_PORTS.get(scheme.lower())
     url = os.environ.get("SONAR_HOST_URL") or (f"{scheme}://{host}:{port}{path}" if host and port and scheme else None)
     name = re.sub(r"[^a-z0-9_.-]+", "-", root.name.lower()).strip("-") or "project"
     return {"url": url, "host": host, "port": port, "scheme": scheme, "path": path, "key": get("SONAR_PROJECT_KEY"),
@@ -227,7 +231,9 @@ def missing_settings(conventions_path, mode):
     out = []
     if mode == "remote":
         if not os.environ.get("SONAR_HOST_URL"):
-            for name, val in (("SONAR_HOST", s["host"]), ("SONAR_PORT", s["port"]), ("SONAR_SCHEME", s["scheme"])):
+            # a port csak akkor hiányzik, ha a sémából sem jön (ismeretlen séma); séma nélkül a séma hiányzik
+            for name, val in (("SONAR_HOST", s["host"]), ("SONAR_SCHEME", s["scheme"]),
+                              ("SONAR_PORT", s["port"] or not s["scheme"])):
                 if not val:
                     out.append((name, ".alespec-env/sonar.env"))
         if not s["token"]:
@@ -328,7 +334,9 @@ def run_target(conventions_path, mode, in_ci, cycle):
         out["organization"] = (read_env_value("SONAR_ORGANIZATION",
                                               Path(conventions_path).resolve().parent) or "").strip() or None
     if not s["url"]:
-        out["missing"].append("SONAR_PORT" if mode == "local" else "SONAR_HOST")
+        names = [n for n, _ in missing_settings(conventions_path, mode)
+                 if n in ("SONAR_HOST", "SONAR_SCHEME", "SONAR_PORT")]
+        out["missing"] += names or ["SONAR_PORT" if mode == "local" else "SONAR_HOST"]
     if not s["key"]:
         out["missing"].append("SONAR_PROJECT_KEY")
     return out

@@ -61,7 +61,7 @@ A `Sonar mode in cycle` mező a fejlesztő gépén futó elemzésé (a ciklus, �
 | mód | mit jelent | mi kell hozzá |
 |---|---|---|
 | `local` | **a keret kezeli a szervert**: projektenként egy saját, `ale-spec.managed=local` címkés konténer (`docker.io/library/sonarqube:community`), tartós nevesített kötettel, csak a `127.0.0.1:<port>` címen, token nélkül. A validálás indítja (ha nincs, létrehozza), a végén leállítja — csak azt, amelyet ő indított. | `podman` vagy `docker`; a `.alespec-env/sonar.env` (`SONAR_PORT`, `SONAR_PROJECT_KEY`) |
-| `remote` | **minden szerver, amelyet nem a keret kezel**: céges SonarQube, SonarCloud, vagy a gépeden tartósan futó, saját, tokenes konténer. A keret nem indítja és nem állítja le. | a cím (`SONAR_SCHEME`, `SONAR_HOST`, `SONAR_PORT`), a `SONAR_PROJECT_KEY` és a `SONAR_TOKEN` |
+| `remote` | **minden szerver, amelyet nem a keret kezel**: céges SonarQube, SonarCloud, vagy a gépeden tartósan futó, saját, tokenes konténer. A keret nem indítja és nem állítja le. | a cím (`SONAR_SCHEME`, `SONAR_HOST`, és ha nem a séma alapértéke, `SONAR_PORT`; útvonal-előtagnál `SONAR_PATH`), a `SONAR_PROJECT_KEY` és a `SONAR_TOKEN` |
 | `none — <ki, mikor>` | a Sonar a futásban nem fut (`sonar: nem fut — …`); nem bukás, de nem is zöld Quality Gate. Csak a felhasználó kifejezett utasítására, indoklással. | — |
 
 A `Sonar mode in CI` mező a központi CI-ben futó PR-köré: `remote` · `local` · `none` · `undecided`, és `n/a`, ha a PR köre nem a központi CI-ben fut. A két mező független. **Hogy egy futásban melyik érvényes:** a központi CI-ben a CI-mező, minden más futásban (a CI-belépő `--local` köre is) a ciklus-mező. A CI-mező `undecided` értéke csak a központi CI előellenőrzését állítja meg; a fejlesztő gépén figyelmeztetés.
@@ -75,7 +75,7 @@ A `Sonar mode in CI` mező a központi CI-ben futó PR-köré: `remote` · `loca
 | `Sonar mode in cycle` | `conventions.md`, `## Sonar minőségellenőrzés` | mindig | `local` · `remote` · `none — <ki, mikor>` |
 | `Sonar mode in CI` | ugyanott | központosított SDD-nél | `remote` · `local` · `none` · `undecided`; különben `n/a` |
 | `SONAR_MODE` | `.alespec-env/sonar.env` | ha áll | egyeznie kell a `Sonar mode in cycle` értékével — az eltérés `exit 2` |
-| `SONAR_SCHEME`, `SONAR_HOST`, `SONAR_PORT` | `.alespec-env/sonar.env` | `remote`: mind; `local`: a port | a cím: `<séma>://<host>:<port>` |
+| `SONAR_SCHEME`, `SONAR_HOST`, `SONAR_PORT` | `.alespec-env/sonar.env` | `remote`: a séma és a host, a port csak akkor, ha nem a séma alapértéke (`https` → 443, `http` → 80); `local`: a port | a cím: `<séma>://<host>:<port>` |
 | `SONAR_PATH` | `.alespec-env/sonar.env` | `remote`, ha a szerver útvonal-előtag alatt fut | az előtag, például `/sonar` — a cím ekkor `<séma>://<host>:<port>/sonar`; a perjelek mindegy, hogy állnak; `local` módban nem számít |
 | `SONAR_PROJECT_KEY` | `.alespec-env/sonar.env` | `local`, `remote` | az alapkulcs — a gépeden ciklusonként `<kulcs>-cycle-NN` lesz belőle |
 | `SONAR_ORGANIZATION` | `.alespec-env/sonar.env` | ha a szerver kéri (SonarCloud) | a plugin `-Dsonar.organization`-ként fűzi a parancshoz |

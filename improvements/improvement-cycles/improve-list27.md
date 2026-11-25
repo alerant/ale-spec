@@ -1,6 +1,6 @@
 # `list27` — A Sonar kiköltözik a magból: a keret első plugin-fajtája (`command`) és az általános kódelemző-pont
 
-> **Állapot:** `Végrehajtás kész` (2026-11-25) — P1–P7 kész, a Sonar-oldal, a `00` kódelemző-kérdése és a `SONAR_PATH` pótolva, a kör tesztje zöld (`e2e`, 836 pass, 1,75 USD)
+> **Állapot:** `Végrehajtás alatt` (2026-11-25) — P1–P7 kész, a Sonar-oldal, a `00` kódelemző-kérdése és a `SONAR_PATH` pótolva; a port alapértéke után a kör tesztje újra fut
 > **Branch:** `improve-list27`
 >
 > **A cél** (a Felhasználó, 2026-11-20 – 2026-11-23, `improvements/brainstorm/16-plugin-egyszerusites.md`,
@@ -875,6 +875,19 @@ legfeljebb 1 USD, ~20 perc.
   `validate-quick-flow` 0,27, `03b` 0,15 USD.
 - 2026-11-25 — **Végrehajtás kész (újra).** A beolvasztás és a kiadás-döntés (javaslat: `v4.0.0`) a
   `/asdev-merge-and-release`-é.
+- 2026-11-25 — **Pótlás a Felhasználó kérésére, a beolvasztás előtt** (*„ha nincs sonar port akkor mi van?”* —
+  *„igen, legyen benne a merge előtt”*): `remote` módban a `SONAR_PORT` kötelező volt; hiányában a `--check` helyesen
+  `SONAR_PORT`-ot nevezett meg, a sor kitöltése viszont mindig `SONAR_HOST`-ot (a `run_target` a `remote` ágon a
+  hostot írta, bármelyik adat hiányzott). Javítás a `sonar_common.py`-ban: `remote` módban a hiányzó `SONAR_PORT` a
+  sémából jön (`https` → 443, `http` → 80; `DEFAULT_PORTS`), így egy `https://<szerver>/sonar` alakú szerverhez a
+  séma, a host és a `SONAR_PATH` elég; a hiányzó adat neve pontos (séma nélkül a `SONAR_SCHEME`, host nélkül a
+  `SONAR_HOST` — a `--check` és a sor kitöltése ugyanazt mondja); `local` módban a port továbbra is kötelező. A
+  plugin `setup-interview.md` és `conventions-section.md` (hu + en), a `docs/{hu,en}/sonar-plugin.md`,
+  `quality-gates.md`, `centralized-ci.md` és `conventions.md` a port alapértékét kimondja. T0: új eset
+  `static-checks/sonar-default-port` (443 előtaggal, 80, explicit 8443, a hiányzó séma, a hiányzó host, `local`
+  port nélkül); a referencia-jegyzék szándékoltan változott — `--level 0 --accept`, utána 476 pass. Kapuk:
+  `lang-parity-check.py` default és `--strict`, `product-text-check.py --check`, `docs-tree-check.py` zöld. A kör
+  tesztje újra fut.
 
 ## 8. Végrehajtási utasítás
 

@@ -61,7 +61,7 @@ The `Sonar mode in cycle` field is for the analysis that runs on the developer's
 | mode | what it means | what it needs |
 |---|---|---|
 | `local` | **the framework manages the server**: one own container per project, labelled `ale-spec.managed=local` (`docker.io/library/sonarqube:community`), with a persistent named volume, only on `127.0.0.1:<port>`, without a token. The validation starts it (creates it if there is none) and stops it at the end — only the one it started. | `podman` or `docker`; `.alespec-env/sonar.env` (`SONAR_PORT`, `SONAR_PROJECT_KEY`) |
-| `remote` | **every server the framework does not manage**: a company SonarQube, SonarCloud, or your own persistent, token-based container on your machine. The framework neither starts nor stops it. | the address (`SONAR_SCHEME`, `SONAR_HOST`, `SONAR_PORT`), `SONAR_PROJECT_KEY` and `SONAR_TOKEN` |
+| `remote` | **every server the framework does not manage**: a company SonarQube, SonarCloud, or your own persistent, token-based container on your machine. The framework neither starts nor stops it. | the address (`SONAR_SCHEME`, `SONAR_HOST`, and if it is not the scheme's default, `SONAR_PORT`; with a path prefix `SONAR_PATH`), `SONAR_PROJECT_KEY` and `SONAR_TOKEN` |
 | `none — <who, when>` | Sonar does not run in the run (`sonar: not running — …`); not a failure, but not a green Quality Gate either. Only on the user's explicit instruction, with the reason. | — |
 
 The `Sonar mode in CI` field is for the PR round run in the central CI: `remote` · `local` · `none` · `undecided`, and `n/a` if the PR round does not run in the central CI. The two fields are independent. **Which one applies in a run:** in the central CI the CI field, in every other run (the `--local` round of the CI entry too) the cycle field. The `undecided` value of the CI field stops only the pre-check of the central CI; on the developer's machine it is a warning.
@@ -75,7 +75,7 @@ The `Sonar mode in CI` field is for the PR round run in the central CI: `remote`
 | `Sonar mode in cycle` | `conventions.md`, `## Sonar quality check` | always | `local` · `remote` · `none — <who, when>` |
 | `Sonar mode in CI` | same place | with centralized SDD | `remote` · `local` · `none` · `undecided`; otherwise `n/a` |
 | `SONAR_MODE` | `.alespec-env/sonar.env` | if present | must match the value of `Sonar mode in cycle` — a mismatch is `exit 2` |
-| `SONAR_SCHEME`, `SONAR_HOST`, `SONAR_PORT` | `.alespec-env/sonar.env` | `remote`: all; `local`: the port | the address: `<scheme>://<host>:<port>` |
+| `SONAR_SCHEME`, `SONAR_HOST`, `SONAR_PORT` | `.alespec-env/sonar.env` | `remote`: the scheme and the host, the port only if it is not the scheme's default (`https` → 443, `http` → 80); `local`: the port | the address: `<scheme>://<host>:<port>` |
 | `SONAR_PATH` | `.alespec-env/sonar.env` | `remote`, if the server runs under a path prefix | the prefix, for example `/sonar` — the address is then `<scheme>://<host>:<port>/sonar`; the slashes do not matter; it does not count in `local` mode |
 | `SONAR_PROJECT_KEY` | `.alespec-env/sonar.env` | `local`, `remote` | the base key — on your machine it becomes `<key>-cycle-NN` per cycle |
 | `SONAR_ORGANIZATION` | `.alespec-env/sonar.env` | if the server asks for it (SonarCloud) | the plugin appends it to the command as `-Dsonar.organization` |
