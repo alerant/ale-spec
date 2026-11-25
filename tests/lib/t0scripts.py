@@ -2691,7 +2691,7 @@ class _SonarStub:
     """Egy helyi ál-Sonar a kapu-esetekhez: `UP`, a Quality Gate (vagy egy hibakód), a bukott
     feltételek és a találatok; a kérések útvonalát és paramétereit megjegyzi."""
 
-    def __init__(self, gate_status=200, gate="OK", conditions=(), issues=()):
+    def __init__(self, gate_status=200, gate="OK", conditions=(), issues=(), prefix=""):
         import http.server
         import threading
         stub = self
@@ -2703,6 +2703,11 @@ class _SonarStub:
 
             def do_GET(self):
                 stub.requests.append(self.path)
+                if prefix and not self.path.startswith(prefix + "/"):
+                    self.send_response(404)
+                    self.end_headers()
+                    return
+                self.path = self.path[len(prefix):]
                 if self.path.startswith("/api/system/status"):
                     body = {"status": "UP"}
                 elif self.path.startswith("/api/ce/component"):
@@ -2813,6 +2818,41 @@ def _stc_targets(ctx):
         r = _static(ctx, root, env)
         expect(r, 0, "a régi `sonar-gate` alak", "/as-project-setup frissítés", "VERDICT: PASS",
                problems=problems, label="a régi sonar-gate cella")
+    finally:
+        stub.close()
+    return done(ctx, problems)
+
+
+def _stc_path_prefix(ctx):
+    """A `SONAR_PATH` — a szerver útvonal-előtagja (`remote`): a `{sonar_url}` és a Web API is
+    `<séma>://<host>:<port>/<előtag>` alatt megy (a perjelek normalizálva); a keret konténere
+    (`local`) előtag nélkül fut, akkor is, ha a fájlban áll."""
+    problems = []
+    root, path = _sonar_project(ctx, "stc-path-prefix")
+    probe = ("import sys; sys.path.insert(0, sys.argv[1]); import sonar_common as sc; "
+             "from secrets_env import load_secrets; load_secrets(quiet=True); "
+             "print(sc.settings('conventions.md', sys.argv[2])['url'])")
+    clean = {k: v for k, v in os.environ.items() if not k.startswith(("SONAR_", "AS_"))}
+    env_file = root / ".alespec-env" / "sonar.env"
+    env_file.write_text(SONAR_ENV + "SONAR_PATH=/sonar\n", encoding="utf-8")
+    r = ctx.run([sys.executable, "-c", probe, str(SCRIPTS / SONAR_HOOKS), "local"], cwd=root, env=clean,
+                stdin_devnull=True, timeout=60)
+    if (r.stdout or "").strip() != "http://127.0.0.1:9123":
+        problems.append(f"local + SONAR_PATH: {(r.stdout or '') + (r.stderr or '')!r}")
+    stub = _SonarStub(prefix="/sonar")
+    port = stub.url.rsplit(":", 1)[1]
+    try:
+        for raw in ("/sonar", "sonar/"):
+            stub.requests.clear()
+            env_file.write_text(f"SONAR_MODE=remote\nSONAR_HOST=127.0.0.1\nSONAR_PORT={port}\nSONAR_SCHEME=http\n"
+                                f"SONAR_PROJECT_KEY=acme\nSONAR_PATH={raw}\n", encoding="utf-8")
+            (root / "conventions.md").write_text(sonar_conv("remote", "none", sdd="centralized",
+                                                            static=SONAR_ROW.format(cmd=SCAN)), encoding="utf-8")
+            r = _static(ctx, root, dict(path, SONAR_TOKEN="t0-token"))
+            expect(r, 0, f"-Dsonar.host.url=http://127.0.0.1:{port}/sonar", "VERDICT: PASS",
+                   problems=problems, label=f"remote, SONAR_PATH={raw}")
+            if not stub.requests or not all(q.startswith("/sonar/api/") for q in stub.requests):
+                problems.append(f"remote, SONAR_PATH={raw}: a Web API nem az előtag alatt ment: {stub.requests[:4]}")
     finally:
         stub.close()
     return done(ctx, problems)
@@ -8289,6 +8329,7 @@ CASES = [
     ("sonar-common/reachable-strict-404", _sq_reachable_404),
     ("static-checks/ci-remote", _stc_ci_remote),
     ("static-checks/sonar-targets", _stc_targets),
+    ("static-checks/sonar-path-prefix", _stc_path_prefix),
     ("sonar-plugin/verdict-ci-modes", _sg_ci),
     ("sonar-plugin/verdicts", _sv_verdicts),
     ("sonar-plugin/q4-undecided", _sv_q4_undecided),

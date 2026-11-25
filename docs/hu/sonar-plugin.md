@@ -76,6 +76,7 @@ A `Sonar mode in CI` mező a központi CI-ben futó PR-köré: `remote` · `loca
 | `Sonar mode in CI` | ugyanott | központosított SDD-nél | `remote` · `local` · `none` · `undecided`; különben `n/a` |
 | `SONAR_MODE` | `.alespec-env/sonar.env` | ha áll | egyeznie kell a `Sonar mode in cycle` értékével — az eltérés `exit 2` |
 | `SONAR_SCHEME`, `SONAR_HOST`, `SONAR_PORT` | `.alespec-env/sonar.env` | `remote`: mind; `local`: a port | a cím: `<séma>://<host>:<port>` |
+| `SONAR_PATH` | `.alespec-env/sonar.env` | `remote`, ha a szerver útvonal-előtag alatt fut | az előtag, például `/sonar` — a cím ekkor `<séma>://<host>:<port>/sonar`; a perjelek mindegy, hogy állnak; `local` módban nem számít |
 | `SONAR_PROJECT_KEY` | `.alespec-env/sonar.env` | `local`, `remote` | az alapkulcs — a gépeden ciklusonként `<kulcs>-cycle-NN` lesz belőle |
 | `SONAR_ORGANIZATION` | `.alespec-env/sonar.env` | ha a szerver kéri (SonarCloud) | a plugin `-Dsonar.organization`-ként fűzi a parancshoz |
 | `SONAR_CONTAINER`, `SONAR_VOLUME` | `.alespec-env/sonar.env` | `local` | a keret konténerének és kötetének neve (alapból `ale-spec-sonar-<repó>` és `ale-spec-sonar-<repó>-data`) |
@@ -96,7 +97,7 @@ A scanner parancsába **ne írj címet és kulcsot**: a `{sonar_url}` és a `{so
 | futás | cím | kulcs |
 |---|---|---|
 | a gépeden, `local` | `http://127.0.0.1:<SONAR_PORT>` | `<SONAR_PROJECT_KEY>-cycle-NN` |
-| a gépeden, `remote` | a `.alespec-env/sonar.env` címe | `<SONAR_PROJECT_KEY>-cycle-NN` |
+| a gépeden, `remote` | a `.alespec-env/sonar.env` címe (a `SONAR_PATH` előtaggal) | `<SONAR_PROJECT_KEY>-cycle-NN` |
 | a központi CI-ben, `remote` | a job `SONAR_HOST_URL` változója | a job `SONAR_PROJECT_KEY` változója — **állandó**, utótag nélkül; PR-elemzés |
 
 A beírt cím (például `-Dsonar.host.url=http://127.0.0.1:9100`) a központi CI-ben rossz szerverre elemezne — ott a futás megáll.
@@ -265,6 +266,7 @@ A Sonar-plugin közös modulja (`hooks/sonar_common.py`) kézi parancssort is ad
 | `STOP`: a `SONAR_MODE` eltér a `Sonar mode in cycle` értékétől | A `.alespec-env/sonar.env` és a `conventions.md` mást mond. | Igazítsd egymáshoz — vagy futtasd újra a beállítást: `/as-project-setup sonar`. |
 | `ENV`: a keret konténere nem indul — címke nélküli konténer ugyanezen a néven | Egy nem a keret által létrehozott konténer foglalja a nevet; a keret ehhez nem nyúl. | Adj más nevet (`SONAR_CONTAINER` a `.alespec-env/sonar.env`-ben), vagy használd a meglévőt `remote`-ként, tokennel. |
 | `ENV`: a keret konténere hitelesítést követel | A `local` konténeren a token nélküli hozzáférés nem kapcsolható be (például átírták az admin jelszavát). | Ha a konténer tartalma nem kell, töröld a kötetével együtt (a keret újra létrehozza), vagy vedd fel `remote`-ként, tokennel. |
+| `ENV`: a szerver nem érhető el, vagy `404` jön az API-ra, pedig a böngészőben a Sonar a `…/sonar` címen él | A szerver útvonal-előtag alatt fut, a cím viszont előtag nélkül áll. | Írd a `.alespec-env/sonar.env`-be: `SONAR_PATH=/sonar` (a portba vagy a hostba ne írj előtagot). |
 | `ENV`: nincs `podman` / `docker` | `local` módban konténer-futtató kell. | Telepíts egyet, vagy használj `remote` szervert. |
 | `FAIL`: `Sonar QG: new_coverage …`, pedig vannak tesztek | A Sonar nem látja a lefedettséget: a tesztparancs nem ír riportot, más úton írja, mint ahol a Sonar keresi, vagy abszolút utakkal. | Lásd fent: [A tesztek és a lefedettség](#a-tesztek-és-a-lefedettség). |
 | `remote` módban a ciklus első köre zöld, a második bukik | Az első elemzésnek nem volt viszonyítási pontja, az „új kód” feltételei üresek voltak. | Ez a szerver „new code” beállításából következik ([fent](#az-új-kód-és-a-korábbi-futások)); a második kör már mér. |

@@ -76,6 +76,7 @@ The `Sonar mode in CI` field is for the PR round run in the central CI: `remote`
 | `Sonar mode in CI` | same place | with centralized SDD | `remote` · `local` · `none` · `undecided`; otherwise `n/a` |
 | `SONAR_MODE` | `.alespec-env/sonar.env` | if present | must match the value of `Sonar mode in cycle` — a mismatch is `exit 2` |
 | `SONAR_SCHEME`, `SONAR_HOST`, `SONAR_PORT` | `.alespec-env/sonar.env` | `remote`: all; `local`: the port | the address: `<scheme>://<host>:<port>` |
+| `SONAR_PATH` | `.alespec-env/sonar.env` | `remote`, if the server runs under a path prefix | the prefix, for example `/sonar` — the address is then `<scheme>://<host>:<port>/sonar`; the slashes do not matter; it does not count in `local` mode |
 | `SONAR_PROJECT_KEY` | `.alespec-env/sonar.env` | `local`, `remote` | the base key — on your machine it becomes `<key>-cycle-NN` per cycle |
 | `SONAR_ORGANIZATION` | `.alespec-env/sonar.env` | if the server asks for it (SonarCloud) | the plugin appends it to the command as `-Dsonar.organization` |
 | `SONAR_CONTAINER`, `SONAR_VOLUME` | `.alespec-env/sonar.env` | `local` | the name of the framework's container and volume (by default `ale-spec-sonar-<repo>` and `ale-spec-sonar-<repo>-data`) |
@@ -96,7 +97,7 @@ The `Sonar mode in CI` field is for the PR round run in the central CI: `remote`
 | run | address | key |
 |---|---|---|
 | on your machine, `local` | `http://127.0.0.1:<SONAR_PORT>` | `<SONAR_PROJECT_KEY>-cycle-NN` |
-| on your machine, `remote` | the address of `.alespec-env/sonar.env` | `<SONAR_PROJECT_KEY>-cycle-NN` |
+| on your machine, `remote` | the address of `.alespec-env/sonar.env` (with the `SONAR_PATH` prefix) | `<SONAR_PROJECT_KEY>-cycle-NN` |
 | in the central CI, `remote` | the job's `SONAR_HOST_URL` variable | the job's `SONAR_PROJECT_KEY` variable — **constant**, without a suffix; PR analysis |
 
 A written-in address (for example `-Dsonar.host.url=http://127.0.0.1:9100`) would analyze to the wrong server in the central CI — the run stops there.
@@ -265,6 +266,7 @@ The shared module of the Sonar plugin (`hooks/sonar_common.py`) gives a manual c
 | `STOP`: `SONAR_MODE` differs from the value of `Sonar mode in cycle` | `.alespec-env/sonar.env` and `conventions.md` say different things. | Align them — or run the setup again: `/as-project-setup sonar`. |
 | `ENV`: the framework's container does not start — an unlabelled container with the same name | A container not created by the framework holds the name; the framework does not touch it. | Give another name (`SONAR_CONTAINER` in `.alespec-env/sonar.env`), or use the existing one as `remote`, with a token. |
 | `ENV`: the framework's container demands authentication | Token-less access cannot be switched on on the `local` container (for example the admin password was changed). | If the container's content is not needed, delete it together with its volume (the framework creates it again), or take it as `remote`, with a token. |
+| `ENV`: the server cannot be reached, or the API gives `404`, although in the browser Sonar lives at `…/sonar` | The server runs under a path prefix, but the address stands without it. | Write into `.alespec-env/sonar.env`: `SONAR_PATH=/sonar` (do not write a prefix into the port or the host). |
 | `ENV`: no `podman` / `docker` | `local` mode needs a container runner. | Install one, or use a `remote` server. |
 | `FAIL`: `Sonar QG: new_coverage …`, although there are tests | Sonar does not see the coverage: the test command writes no report, writes it to another path than where Sonar looks, or with absolute paths. | See above: [Tests and coverage](#tests-and-coverage). |
 | in `remote` mode the cycle's first round is green, the second fails | The first analysis had no reference point, the "new code" conditions were empty. | This follows from the server's "new code" setting ([above](#new-code-and-earlier-runs)); the second round already measures. |

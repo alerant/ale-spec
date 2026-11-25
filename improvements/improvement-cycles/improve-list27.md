@@ -1,6 +1,6 @@
 # `list27` — A Sonar kiköltözik a magból: a keret első plugin-fajtája (`command`) és az általános kódelemző-pont
 
-> **Állapot:** `Végrehajtás kész` (2026-11-25) — P1–P7 kész, a Sonar-oldal és a `00` kódelemző-kérdése javítva, a kör tesztje zöld (`e2e`, 835 pass, 1,81 USD)
+> **Állapot:** `Végrehajtás alatt` (2026-11-25) — P1–P7 kész, a Sonar-oldal és a `00` kódelemző-kérdése javítva; a `SONAR_PATH` után a kör tesztje újra fut
 > **Branch:** `improve-list27`
 >
 > **A cél** (a Felhasználó, 2026-11-20 – 2026-11-23, `improvements/brainstorm/16-plugin-egyszerusites.md`,
@@ -853,6 +853,21 @@ legfeljebb 1 USD, ~20 perc.
   `05-analyze` 0,37, `validate-quick-flow` 0,26, `03b` 0,15, `00` 0,12 USD.
 - 2026-11-25 — **Végrehajtás kész (újra).** A beolvasztás és a kiadás-döntés (javaslat: `v4.0.0`) a
   `/asdev-merge-and-release`-é.
+- 2026-11-25 — **Pótlás a Felhasználó próbája alapján, a beolvasztás előtt** (*„csak sonar path legyen meg”*): egy
+  új projekt beállítása egy útvonal-előtag alatt futó SonarQube-bal (`http://<szerver>/sonar`) azt mutatta, hogy a
+  beállító interjú csak a `SONAR_SCHEME` / `SONAR_HOST` / `SONAR_PORT` hármast ismeri — az ágens kerülőt választott
+  (`SONAR_PORT=80/sonar`). A `SONAR_HOST_URL` (a fájlban is) ma is megadja a teljes címet, de minden módban felülír —
+  egy `local` CI-módnál a keret konténere helyett a távoli szerverre küldene —, ezért nem ez a megoldás. Új,
+  választható adat: **`SONAR_PATH`** a `.alespec-env/sonar.env`-ben (például `/sonar`, a perjelek normalizálva);
+  csak `remote` módban számít: a cím `<séma>://<host>:<port><útvonal>` — a `{sonar_url}` és a Web API is ez alatt
+  megy; a keret konténere (`local`) előtag nélkül fut. Változott: `sonar_common.py` `settings()`; a plugin
+  `setup-interview.md` (a címnél az előtagot is kérdezi, a `SONAR_PATH`-ba írja, a portba és a hostba nem) és
+  `conventions-section.md` (hu + en); a `docs/{hu,en}/sonar-plugin.md` (a beállítás-tábla, a cím-tábla, a
+  hibaelhárítás). T0: új eset `static-checks/sonar-path-prefix` (az ál-Sonar `/sonar` előtag alatt fogad: a parancs
+  címe és minden API-kérés az előtag alatt, `/sonar` és `sonar/` alakkal is; `local` módban az előtag nem számít);
+  a referencia-jegyzék (a telepített `sonar_common.py`, a két nyelvi szöveg, a `.alespec-docs/sonar-plugin.md`)
+  szándékoltan változott — `--level 0 --accept`, utána 475 pass. Kapuk: `lang-parity-check.py` default és
+  `--strict`, `product-text-check.py --check`, `docs-tree-check.py` zöld. A kör tesztje újra fut.
 
 ## 8. Végrehajtási utasítás
 
