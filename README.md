@@ -316,5 +316,6 @@ The detailed description lives one topic per page in the [`docs/en/`](docs/en/RE
 | [docs-generated/ — living documentation](docs/en/living-docs.md) | The living system documentation, the test conventions, the PDF export, and out-of-cycle test runs. |
 | [Quality gates, decision log and review](docs/en/quality-gates.md) | The code analysis (the Sonar plugin), the decision log, the validation report, and the as-reviewer agent. |
 | [Plugins](docs/en/plugins.md) | What a plugin is, where it lives, its `plugin.json`, hooks and `result.json`, how `conventions.md` binds it — and how to write your own. |
+| [Setting up the Sonar plugin](docs/en/sonar-plugin.md) | Sonar as the code analyzer: the three modes, where the address, the key and the token live, the per-language scanner setup, coverage, "new code", and what to do when it stops. |
 | [Agent-specific integration](docs/en/platform-integration.md) | The platform limits: running commands in subagents, Antigravity CLI, Codex CLI. |
 | [The detailed process diagram](docs/en/process-diagram.md) | The full process diagram of phases 00–09 in one picture. |

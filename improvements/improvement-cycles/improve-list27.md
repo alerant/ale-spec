@@ -804,6 +804,17 @@ legfeljebb 1 USD, ~20 perc.
   --check` zöld). A futtatáshoz a munkamenet `PATH`-jába az nvm `bin` mappája került (a `copilot` CLI a T1 selftestjeihez).
 - 2026-11-23 — **Végrehajtás kész.** P1–P7 és `E1`–`E7` pipálva; a beolvasztás és a kiadás-döntés (javaslat:
   `v4.0.0`, `L27-D16`) a `/asdev-merge-and-release`-é.
+- 2026-11-25 — **Pótlás a Felhasználó kérésére, a beolvasztás előtt** (*„a sonar beállítási doksit ebben a körben
+  kellene még hozzátenni. Arról is legyen egy md a docs alatt”*): a Sonar-plugin próbája egy meglévő projekten azt
+  mutatta, hogy a beállítás tudnivalói (a módok, a cím, a kulcs és a token helye, a jelszó kérdése, a scanner
+  nyelvenkénti beállítása, a lefedettség útja, az „új kód” és a `remote` mód első elemzésének üres kapuja) három
+  oldalon szétszórva állnak. Új oldal: `docs/{hu,en}/sonar-plugin.md` („A Sonar-plugin beállítása”), az oldalindexben
+  (`docs/{hu,en}/README.md`, `README.md`, `README-HU.md`), és link rá a `plugins.md` Sonar-szakaszából, a
+  `quality-gates.md` „A Sonar mint beépített plugin” szakaszából és a `centralized-ci.md` „Sonar a központi CI-ben”
+  szakaszából. Viselkedés nem változott. Próbák: `docs-tree-check.py` zöld (48 oldal), `lang-parity-check.py` default
+  és `--strict` zöld, `product-text-check.py --check` zöld; T0: a 144 telepítési eset a telepített `.alespec-docs/`
+  öt fájlja miatt tért el a referencia-jegyzéktől — szándékolt, `--level 0 --accept`, utána 474 pass. A kör tesztje
+  ezért újra fut (`e2e`).
 
 ## 8. Végrehajtási utasítás
 

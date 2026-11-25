@@ -27,5 +27,6 @@ A keretrendszer referencia-dokumentációja, témánként egy oldal. Az angol fa
 | [docs-generated/ — élő dokumentáció](living-docs.md) | Az élő rendszerdokumentáció, a teszt-konvenciók, a PDF-export és a cikluson kívüli teszt-futtatás. |
 | [Minőségi kapuk, döntési napló és review](quality-gates.md) | A kódelemzés (a Sonar-plugin), a döntési napló, a validációs riport és az as-reviewer ágens. |
 | [Pluginok](plugins.md) | Mi a plugin, hol él, a `plugin.json`, a hookok és a `result.json`, hogyan köti be a `conventions.md` — és hogyan írsz sajátot. |
+| [A Sonar-plugin beállítása](sonar-plugin.md) | A Sonar mint kódelemző: a három mód, hol él a cím, a kulcs és a token, a scanner nyelvenkénti beállítása, a lefedettség, az „új kód”, és ha megáll. |
 | [Ágens-specifikus integráció](platform-integration.md) | A platform-korlátok: parancs-futtatás a subagentekben, Antigravity CLI, Codex CLI. |
 | [A részletes folyamatábra](process-diagram.md) | A 00–09 fázisok teljes folyamatábrája egy képben. |

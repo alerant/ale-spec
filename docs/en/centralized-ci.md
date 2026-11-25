@@ -715,7 +715,7 @@ The service principal / managed identity route was **deliberately rejected**: Az
 
 ### Sonar in the central CI
 
-This section belongs to the **Sonar plugin**, the framework's built-in code analyzer: it applies if the code analyzer of the project is Sonar (the `Code analyzer` field of the `## Code analysis` section names the `plugin: sonar` row of the static table). With another code analyzer the `SONAR_*` variables are not needed.
+This section belongs to the **Sonar plugin**, the framework's built-in code analyzer: it applies if the code analyzer of the project is Sonar (the `Code analyzer` field of the `## Code analysis` section names the `plugin: sonar` row of the static table). With another code analyzer the `SONAR_*` variables are not needed. Setting up Sonar on the developer's machine and in the CI, in one place: [Setting up the Sonar plugin](sonar-plugin.md).
 
 **With `Sonar mode in CI: remote` the repository holds only the decision — every parameter lives on the CI platform.** The address, the project key, the organization and the token are not written into `conventions.md` or `.alespec-env/`: on this branch the Sonar plugin reads them **only from the environment of the job** — the files of the developer's machine (`.alespec-env/sonar.env`, `.alespec-secrets/`) do not count here, so a forgotten CI variable does not silently send the analysis to the `127.0.0.1` of the cycle field. On GitHub: *Settings → Secrets and variables → Actions* — on the **Variables** tab `SONAR_HOST_URL` (for example `https://sonarcloud.io`), `SONAR_PROJECT_KEY` and, if the server asks for it (SonarCloud), `SONAR_ORGANIZATION`; on the **Secrets** tab `SONAR_TOKEN`. All four go into the `env:` block of the job (the sample pipelines already hold them):
 

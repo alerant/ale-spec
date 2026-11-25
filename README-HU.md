@@ -316,5 +316,6 @@ A részletes leírás témánként egy-egy oldalon él a [`docs/hu/`](docs/hu/RE
 | [docs-generated/ — élő dokumentáció](docs/hu/living-docs.md) | Az élő rendszerdokumentáció, a teszt-konvenciók, a PDF-export és a cikluson kívüli teszt-futtatás. |
 | [Minőségi kapuk, döntési napló és review](docs/hu/quality-gates.md) | A kódelemzés (a Sonar-plugin), a döntési napló, a validációs riport és az as-reviewer ágens. |
 | [Pluginok](docs/hu/plugins.md) | Mi a plugin, hol él, a `plugin.json`, a hookok és a `result.json`, hogyan köti be a `conventions.md` — és hogyan írsz sajátot. |
+| [A Sonar-plugin beállítása](docs/hu/sonar-plugin.md) | A Sonar mint kódelemző: a három mód, hol él a cím, a kulcs és a token, a scanner nyelvenkénti beállítása, a lefedettség, az „új kód”, és ha megáll. |
 | [Ágens-specifikus integráció](docs/hu/platform-integration.md) | A platform-korlátok: parancs-futtatás a subagentekben, Antigravity CLI, Codex CLI. |
 | [A részletes folyamatábra](docs/hu/process-diagram.md) | A 00–09 fázisok teljes folyamatábrája egy képben. |

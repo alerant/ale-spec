@@ -714,7 +714,7 @@ A service principal / managed identity utat **szándékosan elvetettük**: az Az
 
 ### Sonar a központi CI-ben
 
-Ez a szakasz a **Sonar-pluginé**, a keret beépített kódelemzőjéé: akkor érvényes, ha a projekt kódelemzője a Sonar (a `## Kódelemzés` szakasz `Kódelemző` mezője a statikus tábla `plugin: sonar` sorát nevezi meg). Más kódelemzőnél a `SONAR_*` változók nem kellenek.
+Ez a szakasz a **Sonar-pluginé**, a keret beépített kódelemzőjéé: akkor érvényes, ha a projekt kódelemzője a Sonar (a `## Kódelemzés` szakasz `Kódelemző` mezője a statikus tábla `plugin: sonar` sorát nevezi meg). Más kódelemzőnél a `SONAR_*` változók nem kellenek. A Sonar beállítása a fejlesztő gépén és a CI-ben egy helyen: [A Sonar-plugin beállítása](sonar-plugin.md).
 
 **`Sonar mode in CI: remote` mellett a repóban csak a döntés áll — minden paraméter a CI-platformon él.** A cím, a projekt-kulcs, a szervezet és a token nem kerül a `conventions.md`-be és a `.alespec-env/`-be: ezen az ágon a Sonar-plugin **csak a job környezetéből** olvassa őket — a fejlesztő gépének fájljai (`.alespec-env/sonar.env`, `.alespec-secrets/`) itt nem számítanak, így egy elfelejtett CI-változó nem küldi csendben a ciklus-mező `127.0.0.1`-ére az elemzést. GitHubon: *Settings → Secrets and variables → Actions* — a **Variables** fülön a `SONAR_HOST_URL` (például `https://sonarcloud.io`), a `SONAR_PROJECT_KEY` és, ha a szerver kéri (SonarCloud), a `SONAR_ORGANIZATION`; a **Secrets** fülön a `SONAR_TOKEN`. Mind a négy a job `env:` blokkjába kerül (a minta-pipeline-okban már benne van):
 
