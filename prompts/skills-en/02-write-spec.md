@@ -74,6 +74,8 @@ This is **phase 2 (0–9)** of the process: 0-init · 1-cycles · **2-spec ←**
 
 <!-- INCLUDE-ON-DEMAND:shared/reopen-on-input.md | your document already stands at a closed status, and an open input waits in the cycle (a failure description, a bug ticket, a drift, a sent-back item — `*-input-from-next.md`) -->
 
+<!-- INCLUDE-ON-DEMAND:shared/external-review-input.md | the entry wrote a line about the external review of your phase, or an `external-review/pr-*.md` digest stands in the folder of the cycle (the draft is under review in a PR / MR) -->
+
 ---
 
 ## What you have to do
@@ -379,7 +381,7 @@ Always append a new question to the end of the list, with the next sequential `Q
 2. If the question got answered: mark it with `[x]` in `spec-questions.md`, write a one-line summary next to it (`→ ...`), and carry the decision over into the appropriate section of `spec.md`. **Carry the decision into its place in the document:** replace the sentence the answer made invalid, do not write the new one next to it; when a concept is renamed, mark it once at the first occurrence: "(formerly: X)".
 3. If the answer opens a new question: add it immediately to the end of the `spec-questions.md` list with the next `Qnn` number, before you continue.
 4. Iterate until every question and every assumption has an `[x]` status.
-5. If every question and assumption is closed, run the quality check. If it passed, **put the question to the user**: <!-- INCLUDE:lang/02-write-spec.md#statusz-megerosites --> — Do not switch the status before the confirmation. **At the end of the answer, place the direct, clickable link of `spec.md`.**
+5. If every question and assumption is closed, run the quality check. If it passed, **put the question to the user**: <!-- INCLUDE:lang/02-write-spec.md#statusz-megerosites --> — Do not switch the status before the confirmation. **At the end of the answer, place the direct, clickable link of `spec.md`.** **External review (opt-in):** instead of the confirmation the user may also ask for an external review on the complete draft (`/as-external-review-create` — a PR / MR to the cycle branch); then the phase closes only after the acceptance, on the cycle branch, by *External review on the draft* (after the closing the local review branch is deleted, the closing message gives one line about the remote review branch). If they do not ask, the usual way is the confirmation.
 6. If the user confirms explicitly (e.g. "yes", "done", "go ahead"), set the status of `spec.md` to `<status:ready_for_plan>`, write the trace of the two machine checks into the `**<field:f_gate>:**` line of the header — `analyze-gate-check --paths-only, --temp-only — PASS (YYYY-MM-DD)`, only if both gave `0` at the closing; without the stamp `phase-commit.py --phase 02` stops —, **and commit immediately** — see the *Phase-closing commit* section below (`<PHASE-TAG>` = `02-spec`). Confirmation → writing the status → commit: this is a single sequence of steps; the *write boundary check* (below, WB3) runs after the confirmation, before the status write.
 
 Every iteration can be started with a new context: the current state of `spec.md` and `spec-questions.md` + this prompt is enough. At a restart, read `spec-questions.md`, and continue from the first question with a `[ ]` status.

@@ -30,7 +30,7 @@
 - [x] P4 — `main-ahead-check.py`: a review terelése a belépőn
 - [x] P5 — `as-external-review-create` (hu / en, leírás, argumentum-minta)
 - [x] P6 — `as-external-review-process` (hu / en, leírás, argumentum-minta)
-- [ ] P7 — a fogadó oldal a `02` / `03a` / `03b`-ben
+- [x] P7 — a fogadó oldal a `02` / `03a` / `03b`-ben
 - [ ] P8 — a CI: a GitHub-minták cél-ág szűrése, a futtató korai kilépése (GitLabon ez a zöld job), T0-esetek
 - [ ] P9 — dokumentáció (9. szakasz), `help.md`, a referencia-jegyzék, a meta-prompt
 - [ ] P10 — a végigfutás review-ága (`tests/lib/e2e.py`, válaszlapok, `framework-development.md` 6.6)

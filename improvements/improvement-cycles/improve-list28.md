@@ -825,6 +825,16 @@ checkout `tests/results/20261125T112215Z-e2e/summary.md:9`, `:34`). A végrehajt
   átfogalmazva). Próba-telepítés (claude, hu-hu, en-en): kitöltött frontmatter, feloldatlan jelölő
   nincs. Próbák: paritás, termék-szöveg, doksi-fa zöld; T0 (`tests/results/20261125T160807Z-dev`):
   349 pass, 144 fail — mind a referencia-jegyzék várt eltérése.
+- 2026-11-25 — **P7**: a `02`, `03a`, `03b` skill (hu, en) az újranyitás blokkja után igény szerint beemeli a
+  `shared/external-review-input.md`-t (feltétel: a belépő a fázis külső review-járól írt egy sort, vagy
+  `external-review/pr-*.md` kivonat áll), és a megerősítés-kérdés lépése egy mondattal ajánlja az opt-in
+  review-t (a lezárás után a helyi review-ág törlése, a záró üzenetben egy sor a távoli ágról). Mérve:
+  az `as-spec-fixer` / `as-plan-fixer` `called_by`-ja nem változik — a kivonatot a fő fázis olvassa, a
+  javító ágensek nem. Doksi: `skills-and-agents.md` a `02` / `03a` / `03b` sora (hu, en — új bemenet, a
+  lezárás feltétele), `ale-spec-directory-structure.md` 1.4 (`external-review-input.md`). Próba-telepítés:
+  az `alespec-blocks/external-review-input.md` létrejön, a `02` a feltételével hivatkozik rá. Próbák:
+  paritás, termék-szöveg, doksi-fa zöld; T0 (`tests/results/20261125T161213Z-dev`): 349 pass, 144 fail —
+  mind a referencia-jegyzék várt eltérése.
 
 ## 8. Végrehajtási utasítás
 
