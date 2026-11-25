@@ -264,6 +264,8 @@ phases itself**. The phases are separate skills with their own entry gates; the 
 
 ## Where code review and tests live
 
+**Human review during planning — on request.** On the complete draft of the spec and the plan, in phases `02`, `03a`, `03b`, a PR (on GitLab an MR) to the cycle branch can be requested (`/as-external-review-create`); the phase does not close until someone other than the author has accepted the PR (merged it, or approved it and it was merged). The digest of the comments and what to change go into the folder of the cycle (`/as-external-review-process`), the fix goes to the same PR. Without a request planning closes the usual way; the code PR at the cycle end (`09a` / `09b`) is independent of it.
+
 Testing starts on the developer's machine and continues along the two branches of the cycle end.
 
 **The `07-validate` round — the quality gate.** On the cycle branch, before the merge. Four steps, cheapest first:

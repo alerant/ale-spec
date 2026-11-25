@@ -364,6 +364,8 @@ specs/cycle-NN-<cycle-name>/
 ├── validate-input-from-prev.md
 ├── spec-input-from-next.md        # only after a send-back (03a, 03b → 02)
 ├── plan-input-from-next.md        # only after a send-back (03b, 04 → 03a / 03b)
+├── external-review/              # only after /as-external-review-create (02, 03a, 03b)
+│   └── pr-<N>-<spec|plan>.md     # the digest of the external review: header + `## Round N` + `- [ ] Rnn`
 ├── analyze/
 │   ├── analyze-report.md
 │   ├── iter-01/

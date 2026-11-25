@@ -854,6 +854,30 @@ checkout `tests/results/20261125T112215Z-e2e/summary.md:9`, `:34`). A végrehajt
   referencia-jegyzék várt eltérése, 24 a `T1/selftest/*/copilot` „a `copilot` parancs nem található a
   PATH-on”: **környezeti** — a `copilot` CLI telepítve van (`~/.nvm/versions/node/v26.13.0/bin`), csak a
   háttér-munkamenet `PATH`-ján nincs; a további futások a felhasználói shell `PATH`-jával (nvm bin elöl).
+- 2026-11-25 — **P9**: a 9. szakasz hátralévő sorai, mindkét nyelven — `cycle-artifacts.md` (a fájltábla
+  `external-review/` sora, a kérdés-fájlok lezárási feltétele, új alszakasz *Külső review a piszkozatra*
+  a lépés-táblával, az elfogadás szabályával, az őrökkel és egy kivonat-mintával, a státusz-tábla és a
+  `Kész` lifecycle feltétele), `full-flow.md` (a diagram `RV` csomópontja, a tervezési írási határ
+  bekezdése, a jóváhagyás definíciója, a példa prompt-folyam opcionális lépése), `process-diagram.md`
+  (az `ExtRev` csomópont), `quick-start.md`, `concepts.md`, `alespec-sdlc.md` (*Emberi review a
+  tervezésben*), `quality-gates.md` (a belépő hét lépése — az új 6. —, a skill → mező tábla sora, *A
+  külső review kapuja* bekezdés), `troubleshooting.md` (négy új tünet-sor; új szabály-azonosító nincs,
+  a szójegyzék nem változik), `conventions.md` Branching (a review-ág), `help.md` térképe (hu, en), a
+  ciklusfa (`ale-spec-directory-structure.md` 2.3), a meta-prompt (segédparancsok, skill-tábla, a
+  `02` / `03a` / `03b` sora, a script-tábla `external-review-check.py` sora és a `main-ahead-check.py` /
+  `cycle-open.py` / `phase-commit.py` / `ci-run-review-merge.sh` / `context-check.md` sorai, a közös
+  blokk sora — a meta-promptban nincs `reopen-on-input.md` sor, az új sor az `input-from-next.md` után
+  áll). `E8`: az `external-review` szó a 9. tábla mind a 13 `docs/` oldalán, mindkét fán (az
+  `upgrade.md` és a `process-diagram.md` a parancs nevét kapta), a két új horgony megvan, `grep -rn
+  "spec-review\|plan-review" docs prompts` üres. A referencia-jegyzék elfogadva (`--type auto --level 0
+  --accept`, `tests/results/20261125T163004Z-dev`, 144 kombináció, egyenként 43–44 fájl): mind a kör
+  változása — az új `external-review-check.py`, a két új skill és a közös blokk
+  (`alespec-blocks/external-review-input.md`), a módosult `phase-commit.py` / `main-ahead-check.py` /
+  `cycle-open.py` / `doc_parsers.py`, a `lang-keys.json` (az új kulcsok), a `phase-close-links.json` (a két
+  új horgony), a `02` / `03a` / `03b` és a `context-check`-et beemelő skillek, a `.alespec-docs/` oldalai, a
+  centralizált telepítésben a `.ci/ci-run-review-merge.sh`. Próbák: paritás (default, `--strict`),
+  termék-szöveg, doksi-fa zöld; T0 + T1 (`tests/results/20261125T163122Z-dev`, a felhasználói
+  `PATH`-szal): 735 pass, 0 fail.
 
 ## 8. Végrehajtási utasítás
 

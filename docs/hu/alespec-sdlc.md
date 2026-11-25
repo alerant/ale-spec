@@ -257,6 +257,8 @@ fázist a fejlesztő futtatja.
 
 ## Hol van kódreview és hol vannak tesztek
 
+**Emberi review a tervezésben — kérésre.** A spec és a terv kész piszkozatára a `02`, `03a`, `03b` fázisban PR (GitLabon MR) kérhető a ciklus ágára (`/as-external-review-create`); a fázis addig nem zár, amíg a PR-t a szerzőn kívül valaki el nem fogadta (beolvasztotta, vagy jóváhagyta és beolvasztották). A kommentek kivonata és a módosítandók a ciklus mappájába kerülnek (`/as-external-review-process`), a javítás ugyanarra a PR-re megy. Kérés nélkül a tervezés a mai úton zár; a ciklusvégi kód-PR (`09a` / `09b`) ettől független.
+
 A tesztelés a fejlesztő gépén kezdődik, és a ciklusvég két ága szerint folytatódik.
 
 **A `07-validate` köre — a minőségi kapu.** A ciklus ágán, a merge előtt. Négy lépés, olcsótól a drágáig:

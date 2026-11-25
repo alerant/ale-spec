@@ -62,6 +62,8 @@ The spec describes the behavior in decidable statements: examples (`"Hello, Worl
 
 **Made:** `spec.md` (`Ready for planning`), `spec-questions.md`.
 
+**Optional external review:** instead of the confirmation you can ask a colleague for a PR (on GitLab an MR) on the complete draft — `/as-external-review-create`; the phase then closes after the acceptance ([The files of a cycle](cycle-artifacts.md)). The same holds for the two sides of the plan.
+
 ```text
 The spec is done. We can continue with step 3 (plan).
 

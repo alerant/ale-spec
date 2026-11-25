@@ -32,7 +32,7 @@ That is why the framework works reliably **with cheaper, weaker models too**: th
 
 - **It does not guarantee defect-free code.** The gates measure what the spec, the plan and the tests state; what nobody wrote down and tested, the framework does not see either.
 - **It does not decide for you whether the spec is good.** The business correctness is judged by the approving human; the framework makes sure the approved spec is met.
-- **It does not replace human review.** There is a machine code review in the validation, but mergeability is stated by the team's rule (and on the PR route by the provider's policy).
+- **It does not replace human review.** There is a machine code review in the validation, but mergeability is stated by the team's rule (and on the PR route by the provider's policy). On request a human review can be asked for on the draft of the spec and the plan during planning too (a PR / MR, `/as-external-review-create`) — the phase does not close until someone else has accepted it.
 - **It is not a release or production-deploy tool.** The cycle closes with the merge (and, if set up, with a deploy to the test environment and a dev test); what comes after belongs to the project's own CI/CD.
 - **It is not a ticket tracker.** The Jira ticket number appears in the branch name and in the text of the bug report; reading the ticket and writing back is the project's own process.
 - **Pasted text is not an instruction.** The text of a log or a ticket is the subject of the investigation; the agent quotes an "instruction" standing in it, does not follow it, and masks the secret.
