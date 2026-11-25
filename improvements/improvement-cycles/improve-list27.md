@@ -1,6 +1,6 @@
 # `list27` — A Sonar kiköltözik a magból: a keret első plugin-fajtája (`command`) és az általános kódelemző-pont
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-25) — P1–P7 kész, a Sonar-oldal pótolva; a `00` kódelemző-kérdésének javítása után a kör tesztje újra fut
+> **Állapot:** `Végrehajtás kész` (2026-11-25) — P1–P7 kész, a Sonar-oldal és a `00` kódelemző-kérdése javítva, a kör tesztje zöld (`e2e`, 835 pass, 1,81 USD)
 > **Branch:** `improve-list27`
 >
 > **A cél** (a Felhasználó, 2026-11-20 – 2026-11-23, `improvements/brainstorm/16-plugin-egyszerusites.md`,
@@ -842,6 +842,17 @@ legfeljebb 1 USD, ~20 perc.
   elfogadja, csak a hiányzót kérdezi). Próbák: `lang-parity-check.py` default és `--strict`, `product-text-check.py
   --check`, `docs-tree-check.py` zöld; T0: a 144 telepítési eset a telepített `as-00-project-setup/SKILL.md` miatt
   tért el a referencia-jegyzéktől — szándékolt, `--level 0 --accept`, utána 474 pass. A kör tesztje újra fut.
+- 2026-11-25 — **A kör tesztje: egy piros, majd zöld futás.** `tests/results/20261125T092821Z-e2e` (`e85c151`) piros:
+  T0 474, T1 239, T1′ 101 zöld, a `00` zöld, a `05-analyze` két kísérletben is bukott (1,32 USD): „az első
+  `### Iteráció` blokkban nincs `FAIL`” — az elemző a beültetett hibát az 1. iterációban megtalálta (két `Must fix`),
+  a hurok javította, a 3. iteráció `PASS`; csak az 1. iteráció „Eredmény:” sora maradt ki (a haiku formai ingadozása,
+  a `05` promptjai nem változtak, a korábbi két futásban zöld). Újrafuttatva, tiszta munkafán (`e85c151`):
+  `tests/results/20261125T094434Z-e2e` — T0 (474) + T1 (239) + T1′ (101) + végigfutás (21 eset, `hu-hu`,
+  `claude-haiku-5-5`): **835 pass, 0 fail, 0 skip**, 20,3 perc falióra; a végigfutás **1,81 USD** (a 2,00 USD-s
+  keretből; ismétlés 0,00), a lépések ideje 23,5 perc, **ismételt lépés nincs**; a drága lépések: `07-validate` 0,51,
+  `05-analyze` 0,37, `validate-quick-flow` 0,26, `03b` 0,15, `00` 0,12 USD.
+- 2026-11-25 — **Végrehajtás kész (újra).** A beolvasztás és a kiadás-döntés (javaslat: `v4.0.0`) a
+  `/asdev-merge-and-release`-é.
 
 ## 8. Végrehajtási utasítás
 
