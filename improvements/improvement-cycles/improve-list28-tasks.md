@@ -51,5 +51,5 @@
 ## D. Beolvasztás
 
 - [x] `can-merge` kapu, merge a `main`-be
-- [ ] `chore: improvement-status`
+- [x] `chore: improvement-status`
 - [ ] Release-döntés (új képesség → MINOR; a CI-minta szűrése a meglévő pipeline-ok átírását kéri — a jegyzet „frissítés” szakaszában)
