@@ -835,6 +835,25 @@ checkout `tests/results/20261125T112215Z-e2e/summary.md:9`, `:34`). A végrehajt
   az `alespec-blocks/external-review-input.md` létrejön, a `02` a feltételével hivatkozik rá. Próbák:
   paritás, termék-szöveg, doksi-fa zöld; T0 (`tests/results/20261125T161213Z-dev`): 349 pass, 144 fail —
   mind a referencia-jegyzék várt eltérése.
+- 2026-11-25 — **P8**: `ci-run-review-merge.sh` — a cél-ág feloldása után, a `resolve_cycle` és a `ce_pre` előtt a
+  review-PR felismerése (a forrás-ág `--review-(02|03a|03b)` végű, **és** a cél-ág pontosan a végződés
+  nélküli ág) → egy sor (`cirm_review_pr_skip`, két nyelven) és `exit 0`, ágens, pipa, komment és
+  értesítés nélkül; a `PR target branch` mezőt nem olvassa. A két GitHub-minta `on: pull_request:` alatt
+  `branches: [<PR target branch>]` (kétnyelvű megjegyzéssel); a GitLab-minta szűrő nélkül, egy
+  megjegyzéssel (*Pipelines must succeed*). T0: `ci-run-review-merge/review-pr-skip` (GitHub és
+  GitLab, token és ágens nélkül `exit 0`, a csonk naplójában írás nincs, a hamis `claude` nem indul),
+  `review-pr-wrong-base` (a fő ágra nyitott review-PR a `--dry-run` tervéig jut), `cycle-pr-bad-target-field`
+  (hibás `PR target branch` mező mellett sincs korai kilépés). `E7` grep-próbái: a `branches:` mindkét
+  GitHub-mintában egy sor a `pull_request:` alatt; a GitLab-mintában a `CI_MERGE_REQUEST_TARGET_BRANCH_NAME`
+  csak a `variables:` `AS_BASE_REF` sorában. Doksi: `centralized-ci.md` (hu, en: a lánc bekezdése, az
+  `AS_HEAD_REF` paraméter, a lépés-tábla „PR-cél szűrő” sora, a GitLab merge request pipeline, a minták
+  szűrője, a kilépő kódok, a hibakeresés sora), `upgrade.md` (új sor), `conventions.md` Merge stratégia
+  (a `PR target branch` szerepe), `examples/CI-integration/README.md`, `github/README.md`,
+  `gitlab/README.md` (en + hu), `ale-spec-directory-structure.md` 1.6.a. Próbák: paritás, termék-szöveg,
+  doksi-fa zöld; T0 + T1 (`tests/results/20261125T161621Z-dev`): 567 pass, 168 fail — 144 a
+  referencia-jegyzék várt eltérése, 24 a `T1/selftest/*/copilot` „a `copilot` parancs nem található a
+  PATH-on”: **környezeti** — a `copilot` CLI telepítve van (`~/.nvm/versions/node/v26.13.0/bin`), csak a
+  háttér-munkamenet `PATH`-ján nincs; a további futások a felhasználói shell `PATH`-jával (nvm bin elöl).
 
 ## 8. Végrehajtási utasítás
 

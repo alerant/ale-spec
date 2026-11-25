@@ -33,6 +33,8 @@ SDD lasts **until the PR is merged**. After the merge the framework writes no mo
 
 `/as-create-pr` opens the PR on GitHub with the `gh` CLI, so it needs a `gh` login on the developer's machine: without one it stops right at the start, before any other work, and gives the command (`gh auth login` in a new terminal, then the skill again). A `GITHUB_TOKEN` environment variable overrides the login of `gh` — if it belongs to another account, take it out of that terminal. After `/as-create-pr` the **submission of the PR is the triggering event**. From there on there are three actors, and each decides something different.
 
+**The external review of a spec / plan starts no PR round.** The PR of a review requested during planning (`/as-external-review-create`, source `<the cycle branch>--review-<phase>`, target the cycle branch) is not the PR of the cycle: on GitHub the `branches:` filter of the sample does not even start it, on GitLab the job starts (*Pipelines must succeed* would not let an MR without a pipeline be merged either), and the runner exits green at the start.
+
 ```mermaid
 flowchart TD
     classDef dev   fill:#e0f2fe,stroke:#2563eb,color:#1e293b;
@@ -147,7 +149,7 @@ The **single entry point** of the PR round. Its contract in one sentence: *start
 |---|---|---|---|---|
 | *identifying the PR* | | | | |
 | `AS_BASE_REF` | the target branch of the PR — the main branch brought in, the base of the cycle resolution | no | `origin/HEAD`, then `main` | `github.base_ref` · `System.PullRequest.TargetBranch` · the base branch of the PR from `gh pr view` |
-| `AS_HEAD_REF` | the source branch of the PR — the checkout, the evidence push, the status check | on a detached HEAD | the current branch | `github.head_ref` · `System.PullRequest.SourceBranch` · the current branch |
+| `AS_HEAD_REF` | the source branch of the PR — the checkout, the evidence push, the status check; if it ends in `--review-02` / `--review-03a` / `--review-03b`, and the target branch (`AS_BASE_REF`) is exactly the branch without the suffix, the runner exits with one line and `exit 0` (the external review of a spec / plan) | on a detached HEAD | the current branch | `github.head_ref` · `System.PullRequest.SourceBranch` · the current branch |
 | `AS_HEAD_SHA` | the source commit at the trigger — if the branch has moved on since, the run says so and evaluates the newer state | no | — | `github.event.pull_request.head.sha` · `System.PullRequest.SourceCommitId` · — |
 | `AS_PR_ID` | the number of the PR — the PR comment, the PR analysis of the Sonar plugin | **on Azure**, and, if the code analyzer is Sonar, for `Sonar mode in CI: remote` | on GitHub found by the pair of branches (`gh pr list`) — the entry point resolves and exports it before the pre-check of the plugins | `github.event.pull_request.number` · `System.PullRequest.PullRequestId` · `gh pr list` |
 | `AS_PR_FROM_FORK` | `true` / `false` — a PR from a fork: the validation runs without fixing, no push or comment | no | from the runner | the GitHub event file · `SYSTEM_PULLREQUEST_ISFORK` · `false` |
@@ -177,6 +179,7 @@ Two variables are set by the entry point itself, not by hand: `AS_SONAR_SCOPE` (
 |---|---|
 | workspace | taking over the pipeline's checkout (source branch, full history) |
 | installation | **the pipeline does it**, the script only checks |
+| PR target filter | the PR of the external review of a spec / plan (source `<the cycle branch>--review-<phase>`, target exactly the cycle branch) → one line and `exit 0`, before resolving the cycle and checking the token and the agent — without an agent, a check, a comment and a notification; it does not read the `PR target branch` field |
 | preconditions | before the expensive step — **first** the format marker of `conventions.md` (`main-ahead-check.py --format-only`; an old or missing marker is `exit 2`, with the to-do: `/as-project-setup update` on the developer's machine, commit, push onto the PR branch), then the env vars (their **names**, never their values), the push probe, the notification probe, the list of static checks · the settings of the bound plugins (`static-checks.py --check --ci`, `--local` under `--local`; the Sonar plugin by the field of the run — it also stops on the `undecided` value of `Sonar mode in CI`, with the command to fill it in: `/as-project-setup sonar`) · the trial deploy hook: filled in / skeleton (a skeleton next to a `ready` trial deploy is `exit 2`) · a field of `## Review and merge` or of the notification that is not decided yet (`undecided`): the CI does not make up a value instead (no silent `no`), it stops — with the name of the field, a recommendation and the command to fill it in (`/as-project-setup review-and-merge` / `notification`) |
 | idempotency | if the green check is already out on the head SHA, the round is done and waits for the merge (`exit 0`); it does not restart on a commit of the CI's own that has already failed |
 | bringing in the main branch | merging it into the cycle branch (`git merge`, not rebase: a rebase would need a force push), the merge commit with `[skip ci]`; a conflict → `exit 2` |
@@ -657,7 +660,7 @@ The service principal / managed identity route was **deliberately rejected**: Az
 **GitLab.** Four settings; the README of the sample lists them step by step ([`examples/CI-integration/gitlab/`](../../examples/CI-integration/gitlab/README.md)):
 
 - **a project access token** (*Settings → Access tokens*): at least the Developer role, the `api` and `write_repository` scopes, as the masked CI variable `GITLAB_TOKEN` — the check, the MR comment and the push all go with it; the job's own built-in token is not enough for these;
-- **a merge request pipeline**: the job runs on merge request events only, with full history (`GIT_DEPTH: 0`), the push target set with `GITLAB_TOKEN`;
+- **a merge request pipeline**: the job runs on merge request events only, with full history (`GIT_DEPTH: 0`), the push target set with `GITLAB_TOKEN`; It runs on the external review MR of a spec / plan (to the cycle branch) too — do not write a target branch filter into `rules`: the runner exits green at once, so *Pipelines must succeed* does not block it.
 - **the merge condition**: *Pipelines must succeed*, and where the edition has it, a required approval with *Remove all approvals when commits are added to the source branch*; the main branch protected;
 - **a self-managed GitLab**: `GITLAB_HOST` is the address of the instance; with an own certificate the CA has to be trusted in the runner image (or the `ca_cert` setting of `glab`). On the developer's machine the `--local` round runs with the `glab auth login --hostname <host>` login: the token does not get into a variable, every call goes through `glab`.
 
@@ -749,6 +752,8 @@ The pipeline itself is **short**, because all the orchestration lives in the `.c
 3. install.sh … --force --sdd-mode centralized --ci-agent …
 4. bash .ci/ci-run-review-merge.sh
 ```
+
+**The `branches:` filter of the GitHub samples:** the PR round starts only on a PR opened to the main branch (the `PR target branch` field of `conventions.md`); the PR of the external review of a spec / plan goes to the cycle branch. An old pipeline without the filter does not run on it either: the runner recognizes it at the start, and exits green.
 
 Plus a fifth one that **always runs**: an `always()` branch that writes the red check if the main script died (timeout, OOM, losing the runner). Without it, because of the policy bound to the status name, the PR would wait **forever, silently**. This is why writing the status lives in **its own script** (`.ci/ci-status.sh`) — if it lived inside the script that just died, there would be nothing left to write it with. The `--only-if-missing` switch makes sure this branch does not overwrite a green check that is already out.
 
@@ -1038,7 +1043,7 @@ bash .ci/ci-run-review-merge.sh --local --dry-run
 
 If a `remote` server pointing to the local machine is not running, the validation does not start it by itself, it asks. **Good to know:** in `local` mode a base scan runs before the first analysis, so the gate of "new code" measures from the first round; on an SELinux machine the volume of the scanner is `":/usr/src:z"`; the Sonar plugin waits for the background processing of the server before it queries the Quality Gate.
 
-**14. The exit codes in the pipeline** — `0` every machine gate is green, the check is out, the PR waits for the merge · `1` failure (the three fix attempts ran out, or on a fork PR it failed without fixing; the evidence is up, the red check is out, the notification went) · `2` a human decision is needed (conflict, missing plan, a drift proposal, an open `*-questions.md`, a missing precondition):
+**14. The exit codes in the pipeline** — `0` every machine gate is green, the check is out, the PR waits for the merge · `1` failure (the three fix attempts ran out, or on a fork PR it failed without fixing; the evidence is up, the red check is out, the notification went) · `2` a human decision is needed (conflict, missing plan, a drift proposal, an open `*-questions.md`, a missing precondition): On the PR of the external review of a spec / plan the `0` is not the green of a round: the runner exited before the round (one line in the log says so).
 
 ```bash
 set +e
@@ -1133,6 +1138,7 @@ Wherever the round stops — a merge conflict when bringing in, an exhausted or 
 | symptom | likely cause | what to look at |
 |---|---|---|
 | the PR sits at "Expected — Waiting for status to be reported" | the check was not written: the job died, or the `always()` branch is missing from the pipeline | the end of the job log; is there a `ci-status.sh` call on the `always()` branch |
+| on a review PR the job closes green with one line, without validation | this is the PR of the external review of a spec / plan (`…--review-<phase>` → the cycle branch) — on purpose | if it happens on the PR of the cycle, the name of the source branch ends in `--review-…`: rename the branch |
 | the round is green but the PR is not mergeable | the branch policy waits for a check under a **different name** than the one the job writes | is the status name in the policy exactly `alespec/review-and-test-runner` |
 | `exit 2` right at the start, with a variable name | a missing secret or a missing push permission | the **variable name** printed by the precondition check; the Contribute permission of the machine identity |
 | "the CI agent is NOT wired into this script" | `.ci/` does not come from the installer (a hand-copied or stale copy) | re-run the installer with `--sdd-mode centralized --ci-agent <name>` |

@@ -8996,6 +8996,89 @@ def _mac_review_skill_fields(ctx):
     return done(ctx, problems)
 
 
+
+REVIEW_SKIP = "nem a ciklus PR-je"
+
+
+def _ci_review_setup(ctx, problems, name, provider, target_field=None):
+    """A központosított projekt egy review-ággal (`feature/cycle-01-x--review-02`, feltolva), a
+    csonkokkal és egy hamis `claude`-dal, amely a hívását egy jelölő-fájlba írja."""
+    conv = _ce_conv("none — a felhasználó utasítása, 2026-10-14", "none") + MS.format(
+        provider="GitHub" if provider == "github" else "GitLab", merge="squash")
+    if target_field:
+        conv = conv.replace("- **PR submission:** yes", f"- **PR submission:** yes\n- **PR target branch:** `{target_field}`")
+    root, path = _ce_setup(ctx, problems, name, conv, "none",
+                           install_args=() if provider == "github" else ("--git-provider", "gitlab"))
+    git(root, "switch", "-q", "-c", "feature/cycle-01-x--review-02")
+    (root / "specs" / "cycle-01-x" / "spec.md").write_text("# Spec\n\n**Státusz:** `Piszkozat`\n", encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "cycle-01: 02-review")
+    git(root, "push", "-q", "origin", "feature/cycle-01-x--review-02")
+    fake = ctx.workdir / f"{name}-agent"
+    fake.mkdir(exist_ok=True)
+    marker = ctx.workdir / f"{name}-agent-called"
+    (fake / "claude").write_text(f"#!/bin/sh\ntouch '{marker}'\nexit 0\n", encoding="utf-8")
+    (fake / "claude").chmod(0o755)
+    return root, f"{fake}{os.pathsep}{GLAB_STUB}{os.pathsep}{path}", marker
+
+
+def _ci_review_run(ctx, root, path, provider, head, base, *args, secrets=True):
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("SONAR_", "AS_", "GH_STUB", "GLAB_STUB",
+                                                                    "CI_", "GITLAB_", "GITHUB_", "GH_TOKEN"))}
+    env.update(GIT_ENV, PATH=path, AS_HEAD_REF=head, AS_BASE_REF=base, AS_PROVIDER=provider)
+    if secrets:
+        env.update(GH_TOKEN="t0", GITLAB_TOKEN="t0", ANTHROPIC_API_KEY="t0")
+    else:
+        env.pop("ANTHROPIC_API_KEY", None)
+    return ctx.run(["bash", str(root / ".ci" / "ci-run-review-merge.sh"), *args], cwd=root, env=env,
+                   stdin_devnull=True, timeout=300)
+
+
+def _ci_review_pr_skip(ctx):
+    """A spec / terv külső review-jának PR-je (`feature/cycle-01-x--review-02` → `feature/cycle-01-x`)
+    GitHubon és GitLabon: a futtató token és ágens nélkül is `exit 0`-val, egy sorral kilép — a
+    csonk naplójában nincs írás (komment, státusz), ágens-hívás nincs."""
+    problems = []
+    for provider in ("github", "gitlab"):
+        root, path, marker = _ci_review_setup(ctx, problems, f"rv-{provider}", provider)
+        r = _ci_review_run(ctx, root, path, provider, "feature/cycle-01-x--review-02", "feature/cycle-01-x",
+                           secrets=False)
+        expect(r, 0, REVIEW_SKIP, problems=problems, label=f"{provider}: review-PR")
+        if marker.exists():
+            problems.append(f"{provider}: az ágens elindult a review-PR-en")
+        tool = "gh" if provider == "github" else "glab"
+        log = Path(str(ctx.workdir / f"rv-{provider}.git") + f".{tool}-stub.log")
+        text = log.read_text(encoding="utf-8") if log.is_file() else ""
+        if any(w in text for w in ("comment", "note", "statuses", "merge")):
+            problems.append(f"{provider}: írás a csonkon a review-PR-en — {text[-300:]}")
+    return done(ctx, problems)
+
+
+def _ci_review_pr_wrong_base(ctx):
+    """A review-ág a fő ágra nyitva (`feature/cycle-01-x--review-02` → `main`): nincs korai kilépés,
+    a futtató a teljes utat járja (a `--dry-run` terve)."""
+    problems = []
+    root, path, marker = _ci_review_setup(ctx, problems, "rv-wb", "github")
+    r = _ci_review_run(ctx, root, path, "github", "feature/cycle-01-x--review-02", "main", "--dry-run")
+    if REVIEW_SKIP in (r.stdout or "") + (r.stderr or ""):
+        problems.append("a fő ágra nyitott review-PR korán kilépett")
+    expect(r, 0, "DRY-RUN", problems=problems, label="review-ág → main")
+    return done(ctx, problems)
+
+
+def _ci_cycle_pr_bad_target(ctx):
+    """Egy valódi ciklus-PR (`feature/cycle-01-x` → `main`) egy hibás `PR target branch` mező mellett
+    sem lép ki korán: a felismerés a forrás- és a cél-ág párjából jön, a mezőt nem olvassa."""
+    problems = []
+    root, path, marker = _ci_review_setup(ctx, problems, "rv-bt", "github", target_field="feature/cycle-01-x")
+    git(root, "switch", "-q", "feature/cycle-01-x")
+    r = _ci_review_run(ctx, root, path, "github", "feature/cycle-01-x", "main", "--dry-run")
+    if REVIEW_SKIP in (r.stdout or "") + (r.stderr or ""):
+        problems.append("a ciklus-PR korán kilépett a hibás mező mellett")
+    expect(r, 0, "DRY-RUN", problems=problems, label="ciklus-PR, hibás PR target branch")
+    return done(ctx, problems)
+
+
 CASES = [
     ("main-ahead-check/old-format-add-cycles", _mac_old_format("as-add-cycles")),
     ("main-ahead-check/old-format-merge", _mac_old_format("as-merge")),
@@ -9311,6 +9394,9 @@ CASES += [
     ("main-ahead-check/external-review-rejected", _mac_external_review_rejected),
     ("cycle-open/review-branch", _co_review_branch),
     ("main-ahead-check/review-skill-fields", _mac_review_skill_fields),
+    ("ci-run-review-merge/review-pr-skip", _ci_review_pr_skip),
+    ("ci-run-review-merge/review-pr-wrong-base", _ci_review_pr_wrong_base),
+    ("ci-run-review-merge/cycle-pr-bad-target-field", _ci_cycle_pr_bad_target),
     ("gh-stub/review", _gh_stub_review),
     ("glab-stub/review", _glab_stub_review),
 ]
