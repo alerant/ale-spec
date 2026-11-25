@@ -261,6 +261,58 @@ BRANCHES = [
                  cmd("bash", "-c", "test \"$(git rev-parse HEAD)\" = \"$(git rev-parse origin/main)\""),
                  cmd("bash", "-c", "test -n \"$(git status --porcelain README.md)\""),
                  {"type": "output", "any": [r"/as-quick-flow", r"/as-add-cycles"]}]),
+    # 6. a spec külső review-ja (PR / MR): az `01` utáni állapotról, GitHub-szolgáltatóval (`review_mode`).
+    # A `02` a megerősítés kérdésénél megáll (a piszkozat kész, nincs lezárás) → a `create` PR-t nyit a
+    # ciklus ágára → a csonkban egy másik felhasználó változtatást kér (`review_changes`) → a `process`
+    # kivonatot ír → a `02` a review-ágon bedolgozza (javító commit és push, a fázis nem zár) → a másik
+    # felhasználó jóváhagy és beolvaszt (`review_merge`) → a `02` a ciklus ágán lezár.
+    Step(skill="02-write-spec", variant="review", after="01-add-cycles", workspace="review",
+         answers="02-write-spec-review", prepare="review_mode",
+         checks=[fld("{cycle}/spec.md", "f_status", ["draft", "open_questions"]),
+                 gate("external-review-check.py", "can-create", "--cycle", "{cycle}")]),
+    Step(skill="external-review-create", after="02-write-spec.review", workspace="review",
+         answers="external-review-create",
+         checks=[cmd("gh", "pr", "view", "1", "--json", "state", "--jq", ".state", stdout=r"OPEN"),
+                 cmd("gh", "pr", "view", "1", "--json", "baseRefName", "--jq", ".baseRefName",
+                     stdout=r"^feature/cycle-01-\S+(?<!--review-02)$"),
+                 cmd("gh", "pr", "view", "1", "--json", "headRefName", "--jq", ".headRefName",
+                     stdout=r"--review-02$"),
+                 cmd("gh", "pr", "view", "1", "--json", "body", "--jq", ".body",
+                     stdout=r"ne olvassza be|does not merge their own"),
+                 file("{cycle}/external-review/pr-1-spec.md"),
+                 fld("{cycle}/external-review/pr-1-spec.md", "f_status", "er_waiting"),
+                 commit(r"02-review$"), commit(r"02-review \(PR #1\)$"),
+                 cmd("bash", "-c", "python3 .claude/scripts/phase-commit.py --phase 02 --cycle {cycle} 2>&1 "
+                     "| grep -qE 'nem zárhat|may not close'"),
+                 cmd("git", "log", "-1", "--format=%s", stdout=r"02-review \(PR #1\)"),
+                 branch(r".*--review-02"), CLEAN]),
+    Step(skill="external-review-process", after="external-review-create", workspace="review", args="pr: 1",
+         answers="external-review-process", prepare="review_changes",
+         checks=[grep("{cycle}/external-review/pr-1-spec.md", r"^##\s+{sec:round}\s+1\b"),
+                 grep("{cycle}/external-review/pr-1-spec.md", r"^\s*- \[ \] R\d+"),
+                 fld("{cycle}/external-review/pr-1-spec.md", "f_status", "er_changes_requested"),
+                 fld("{cycle}/spec.md", "f_status", ["draft", "open_questions"]),
+                 cmd("bash", "-c", "test \"$(git rev-parse HEAD)\" = \"$(git rev-parse @{u})\""),
+                 CLEAN]),
+    Step(skill="02-write-spec", variant="review-fix", after="external-review-process", workspace="review",
+         answers="02-write-spec-review-fix",
+         checks=[grep("{cycle}/external-review/pr-1-spec.md", r"^\s*- \[ \] R\d+", present=False),
+                 grep("{cycle}/external-review/pr-1-spec.md", r"^\s*- \[x\] R\d+.*(beépítve|incorporated)"),
+                 fld("{cycle}/external-review/pr-1-spec.md", "f_status", "er_waiting"),
+                 fld("{cycle}/spec.md", "f_status", ["draft", "open_questions"]),
+                 branch(r".*--review-02"),
+                 cmd("bash", "-c", "test \"$(git rev-parse HEAD)\" = \"$(git rev-parse @{u})\""),
+                 cmd("bash", "-c", "test \"$(git log --format=%s @{u} | grep -c '02-review (PR #1)')\" -ge 2"),
+                 CLEAN]),
+    Step(skill="02-write-spec", variant="review-close", after="02-write-spec.review-fix", workspace="review",
+         answers="02-write-spec-review-close", prepare="review_merge",
+         checks=[fld("{cycle}/spec.md", "f_status", "ready_for_plan"),
+                 fld("{cycle}/external-review/pr-1-spec.md", "f_status", "er_accepted"),
+                 grep("{cycle}/external-review/pr-1-spec.md", r"^\s*- \[ \] R\d+", present=False),
+                 cmd("git", "log", "-1", "--format=%s", stdout=r"02-spec$"),
+                 branch(r"feature/cycle-01-[^-]\S*(?<!--review-02)"),
+                 cmd("bash", "-c", "test -z \"$(git branch --list '*--review-02')\""),
+                 CLEAN]),
 ]
 
 PREPARE = {}            # előkészítő lépések: név → függvény(ctx, proj, meta, lang) — lent töltve
@@ -665,6 +717,60 @@ def pr_mode(ctx, proj, meta, lang):
 
 
 PREPARE.update({"pr_mode": pr_mode})
+
+
+def review_mode(ctx, proj, meta, lang):
+    """A spec külső review-jának előkészítése az `01` után: a szolgáltató GitHub (a `gh` a csonk),
+    squash, a `PR target branch` `main` — a `00` utáni projekt távoli szolgáltató nélküli, és enélkül
+    az `as-external-review-create` elutasítana. A módosítás az `01` commitjába kerül (`--amend`), és
+    a ciklus ága felkerül a távolira."""
+    k = status_keys(lang)["fields"]
+    conv = Path(proj) / "conventions.md"
+    text = conv.read_text(encoding="utf-8")
+    text = _set_field(text, k["f_provider"], "GitHub")
+    text = _set_field(text, k["f_merge_type"], "squash")
+    text = _set_field(text, "Repository URL", "https://github.com/alespec/fixture")
+    text = _set_field(text, "Authentication", "`gh` CLI (GH_TOKEN)")
+    text = _set_field(text, "PR target branch", "main")
+    access = "Access test command" if "**Access test command:**" in text else "Access teszt parancs"
+    text = _set_field(text, access, "gh repo view")
+    text = _drop_notes(text, {"Merge strategy"})
+    conv.write_text(text, encoding="utf-8")
+    run_git(["commit", "-q", "--amend", "--no-edit", "conventions.md"], cwd=proj)
+    head = run_git(["rev-parse", "--abbrev-ref", "HEAD"], cwd=proj).stdout.strip()
+    run_git(["push", "-q", "-f", "-u", "origin", head], cwd=proj)
+
+
+REVIEW_CHANGES = {
+    "hu": "Kérlek, a Definition of done-ba vegyél fel egy példát az egymás utáni elválasztókra is: "
+          "`slugify(\"a---b\")` → `\"a-b\"`.",
+    "en": "Please add an example for repeated separators to the Definition of done too: "
+          "`slugify(\"a---b\")` → `\"a-b\"`.",
+}
+
+
+def _gh_as(ctx, proj, user, *argv):
+    env = {**step_env(), "GH_STUB_USER": user}
+    r = ctx.run(["gh", *argv], cwd=proj, env=env, stdin_devnull=True, timeout=120)
+    if r.returncode != 0:
+        raise RuntimeError(f"gh {' '.join(argv)} ({user}): rc={r.returncode} — {(r.stderr or '')[-200:]}")
+    return r
+
+
+def review_changes(ctx, proj, meta, lang):
+    """A `process` előtt: egy másik felhasználó (`reviewer`) változtatást kér a PR-en, egy
+    konkrét, eldönthető kéréssel."""
+    _gh_as(ctx, proj, "reviewer", "pr", "review", "1", "--request-changes", "--body", REVIEW_CHANGES[lang])
+
+
+def review_merge(ctx, proj, meta, lang):
+    """A záró `02` előtt: a másik felhasználó jóváhagyja és (squash) beolvasztja a PR-t a ciklus
+    ágára."""
+    _gh_as(ctx, proj, "reviewer", "pr", "review", "1", "--approve")
+    _gh_as(ctx, proj, "reviewer", "pr", "merge", "1", "--squash")
+
+
+PREPARE.update({"review_mode": review_mode, "review_changes": review_changes, "review_merge": review_merge})
 
 
 # ── a beültetett hibák (a javító hurkok indítói) ─────────────────────────────

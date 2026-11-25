@@ -878,6 +878,25 @@ checkout `tests/results/20261125T112215Z-e2e/summary.md:9`, `:34`). A végrehajt
   centralizált telepítésben a `.ci/ci-run-review-merge.sh`. Próbák: paritás (default, `--strict`),
   termék-szöveg, doksi-fa zöld; T0 + T1 (`tests/results/20261125T163122Z-dev`, a felhasználói
   `PATH`-szal): 735 pass, 0 fail.
+- 2026-11-25 — **P10**: `tests/lib/e2e.py` — a hatodik ág (`review`, az `01-add-cycles` után):
+  `02-write-spec.review` (a megerősítésnél megáll; ellenőrzés: a spec nem kész, a `can-create` zöld) →
+  `external-review-create` (a PR `OPEN`, bázisa a ciklus ága, feje a `--review-02` ág, a leírásban a
+  tilalom-mondat, a kivonat `Várakozik`, a két review-commit, a `phase-commit.py --phase 02` a
+  review-kapun áll meg, az utolsó commit a fejlécé, tiszta munkafa) → `external-review-process`
+  (`## Kör 1`, nyitott `Rnn`, `Változtatást kér`, a spec nem kész, push) → `02-write-spec.review-fix` (nincs
+  nyitott tétel, `[x] → beépítve`, `Várakozik`, a review-ágon, push, legalább két `02-review (PR #1)` commit
+  a távolin) → `02-write-spec.review-close` (`Tervezésre kész`, a kivonat `Elfogadva`, nyitott tétel
+  nélkül, `cycle-NN: 02-spec`, a ciklus ágán, a helyi review-ág törölve, tiszta munkafa); három
+  előkészítés: `review_mode` (GitHub, squash, `PR target branch: main`, a ciklus ágának push-a),
+  `review_changes` (a `reviewer` változtatást kér a csonkon), `review_merge` (a `reviewer` jóváhagy és
+  squash-sal beolvaszt). Válaszlapok mindkét nyelven: `02-write-spec-review`, `external-review-create`,
+  `external-review-process`, `02-write-spec-review-fix`, `02-write-spec-review-close` (a review-lépés
+  válaszlapja a megerősítést kifejezetten kiveszi az előszó „minden megerősítést magad hagyj jóvá”
+  szabálya alól). Doksi: `framework-development.md` 6.1 („hat ággal”), 6.4 (a 2–4. és a 6. ág
+  párhuzamosan), 6.6 (a hatodik ág); a meta-prompt („hat ággal”) és „A promptok aktuális állapota”
+  összefoglalója. A `--dry-run` a hatodik ágat mutatja; a becslés a munkafa `case-times.json`-jával 66
+  perc volt (a T1′ és az új lépések mért ideje nélkül), a fő checkout mért idejeivel **17,4 perc** (862
+  eset). Próbák: termék-szöveg, doksi-fa zöld; T0 (`tests/results/20261125T163636Z-dev`): 496 pass, 0 fail.
 
 ## 8. Végrehajtási utasítás
 
