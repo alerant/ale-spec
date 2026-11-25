@@ -45,4 +45,4 @@
 
 - [x] `can-merge` kapu, merge a `main`-be
 - [x] `chore: improvement-status` a `main`-en
-- [ ] release-döntés (javaslat: `v4.0.0`, `L27-D16`)
+- [x] release-döntés: `v4.0.0` (2026-11-25, a Felhasználó döntése)
