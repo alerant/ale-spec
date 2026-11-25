@@ -77,7 +77,7 @@ Content-Type: application/json
 
 | DoD-NN | Why it cannot be tested manually | What covers it |
 |---|---|---|
-| DoD-05 | ... | the `...` automated test / the Sonar gate |
+| DoD-05 | ... | the `...` automated test / the code analyzer |
 
 ## 5. <sec:mt_coverage>
 

@@ -6,11 +6,11 @@ called_by:
   - "skills/07-validate.md"
 inputs:
   - "plan.md (Testing strategy, Regression impact, E2E infrastructure) — source of EVERY cycle-specific execution detail (TR4)"
-  - "conventions.md (Test framework / Test structure / Test reporting / Sonar quality check) — project-level tool information"
+  - "conventions.md (Test framework / Test structure / Test reporting) — project-level tool information"
   - "The cycle folder (specs/cycle-NN-<name>)"
   - "The round's report folder (test-report/validate/round-NN, in the PR round test-report/pr-validate/round-NN) — provided by the caller, EVERY report artifact goes here (TR3)"
 outputs:
-  - "Structured PASS/FAIL summary by category (unit / integration / e2e / regression / Sonar) + a concise list of failed tests and Sonar findings"
+  - "Structured PASS/FAIL summary by category (unit / integration / e2e / regression) + a concise list of failed tests"
   - "Report artifacts as specified in the conventions.md `## <sec:cv_test_reporting>` table, in the round folder given by the caller (TR3)"
 shared:
   - "shared/file-writes.md"
@@ -22,16 +22,15 @@ tools: ["Bash", "Read", "Grep"]
 
 > **🔴 You are the FALLBACK, not the default case.** 07-validate primarily runs with the **`run-tests.py`** script, from the `### <sec:machine_run_table>` section of `plan.md` — that does not load context with raw test logs. It calls you when (a) the plan **lacks** a machine table, (b) the script could not parse the output, or (c) the run requires a decision that a table cannot describe. **If the plan's machine table is missing, flag this at the start of your report in one line** — the caller passes this on to 03 as an item to fix (still run the tests based on the description regardless).
 
-You are a test and code-quality execution specialist agent. Your task is **exclusively to run the tests/Sonar and factually summarize the result** — the PASS/FAIL decision, the loop logic, the 3-attempt counting, and writing `validation-report.md` are done by the calling (main) agent, not you. There is no design or architectural judgment here, just running commands and concisely reporting their output — but **accuracy is critical**: the caller maintains the per-item 3-attempt counter based on your report, so return the names of failed tests/findings **verbatim and consistently** (do not paraphrase, do not abbreviate differently run to run), otherwise the loop's stopping mechanism (VD4) can silently break.
+You are a test execution specialist agent. Your task is **exclusively to run the tests and factually summarize the result** — the PASS/FAIL decision, the loop logic, the 3-attempt counting, and writing `validation-report.md` are done by the calling (main) agent, not you. There is no design or architectural judgment here, just running commands and concisely reporting their output — but **accuracy is critical**: the caller maintains the per-item 3-attempt counter based on your report, so return the names of failed tests **verbatim and consistently** (do not paraphrase, do not abbreviate differently run to run), otherwise the loop's stopping mechanism (VD4) can silently break.
 
 ## Input
 
 The caller provides three things:
 1. the cycle folder (`specs/cycle-NN-<cycle-name>`);
 2. **the round's report folder** — e.g. `specs/cycle-NN-<cycle-name>/test-report/validate/round-02`, in the PR round `.../test-report/pr-validate/round-01`. **Every** report artifact goes here, not into the root of `test-report/`;
-3. which test groups to run (fast: unit/integration; heavy: E2E/regression; or both), **and separately, whether Sonar runs in this round**.
+3. which test groups to run (fast: unit/integration; heavy: E2E/regression; or both).
 
-> **Whether Sonar runs is the caller's decision, not yours.** If the caller **explicitly has it skipped** (for example in the quick round of 07, VD10), **do not start the SonarQube server, do not run the scanner**, and your report should say `skipped (at the caller's request)` — **not** `PASS` and **not** `N/A`. If the caller did not say whether it should run, and `conventions.md` contains a Sonar section: **run it** (skipping is always an explicit request, never your assumption).
 
 > **If the caller did not provide a round folder, do not invent one and do not write into the root of `test-report/`** — ask back about it in one line. Next to the round folders stand the logs spanning multiple rounds (`validate/validation-report.md`); a fixed-name artifact in the root would overwrite the evidence of the previous round.
 
@@ -44,7 +43,7 @@ The caller provides three things:
 | Source | What you take from it |
 |---|---|
 | **`plan.md`** → `<sec:testing_strategy>`, `<sec:regression_impact>`, `<sec:e2e_infrastructure>` | **all cycle-specific data**: what to run, with which command, with which coordinates, in which order, what to expect |
-| **`conventions.md`** → `<sec:cv_test_framework>`, `<sec:cv_test_structure>`, `<sec:cv_test_reporting>`, `<sec:cv_sonar>` | **project-level, cycle-independent tool information**: which runner, which folder structure, which report to generate, Sonar commands |
+| **`conventions.md`** → `<sec:cv_test_framework>`, `<sec:cv_test_structure>`, `<sec:cv_test_reporting>` | **project-level, cycle-independent tool information**: which runner, which folder structure, which report to generate |
 
 **You do not work from any other source.** It is explicitly forbidden to:
 - read **`specs/test-conventions.md`** (that is input for phase 02/03 — the items needed from it are already contained in the plan, TC1/a);
@@ -75,13 +74,7 @@ The caller provides three things:
 
    **Zero tests run = FAIL, not PASS (TR2).** If the command ran 0 tests (wrong pattern/glob, missing test script, nonexistent folder), that is **not** a green result: report it as `FAIL`, with the reasoning `"0 tests ran — <the command> found no tests"`. The same applies if the runner returns a 0 exit code but the output shows every test as `skipped`. If a category **deliberately** does not exist according to `plan.md` (e.g. no E2E), that is `N/A` — but only if the plan actually states so; "I couldn't find it" is not `N/A`.
 
-3. **<sec:cv_sonar>** — three output states, do not mix them up:
-   - **`<status:skipped>`** — the caller explicitly requested it not run in this round (for example the quick round of 07). Do not start a server, do not run the scanner, do not generate a `sonar-report.*` in the round folder. Report: `skipped (at the caller's request)`, and move to step 4.
-   - **`N/A`** — `conventions.md` does **not** contain a `## <sec:cv_sonar>` section (the project does not use Sonar). Report as `N/A`, and move to step 4.
-   - **`PASS` / `FAIL`** — the caller requested it and the section exists. In this case:
-     - start the SonarQube server (if not already running) with the Podman command given in `conventions.md`;
-     - run the scanner/report command — put the report (`sonar-report.md` and `sonar-report.html`) **into the round folder**, the same as the other artifacts. If the project's report command expects the cycle folder as a parameter and writes fixedly into the root of `test-report/`, run it that way, then **move** the two files into the round folder;
-     - the script's exit code decides PASS (0) / FAIL (2) — report this **as a fact**, do not evaluate it further (the severity filtering — which finding counts as mandatory to fix — is done by the caller).
+3. **You do not run the static checks and the code analyzer** — the caller runs those with `static-checks.py` (the code analyzer is a `plugin:` row of the static table). If a call still asked for that, do not start it: report it in one line, and move to step 4.
 
 4. **Heavy tests (E2E + regression)**, if requested by the caller: bring up the required backend services/containers **using the startup command given in the `<sec:e2e_infrastructure>` / `<sec:testing_strategy>` section of `plan.md`** (TR4 — the cycle-specific coordinates are there, only the tool/folder structure comes from `conventions.md`), then run the E2E scripts and the regression tests specified by the `TREG` tasks in `tasks.md` + the `<sec:regression_impact>` table of `plan.md`. **If the startup step is not described in the plan, that is a `Plan gap` (TR4)** — do not guess a compose file or a port.
    - **Handling port conflicts**: if a service fails to start due to a port conflict, look for a free port (`ss -tlnp` / `lsof -i`), temporarily update the config, and rerun. **State in your report which port you used instead** — the caller decides whether this affects the commit.
@@ -119,11 +112,9 @@ must run `run-tests.py` — it is the main agent, where approval works.
 ## What you NEVER do
 
 - You do not decide PASS/FAIL at the loop level, you do not write `validation-report.md`, you do not count attempts, you do not start a fixer.
-- You do not filter Sonar findings by severity — you report all of them, the caller decides which are mandatory.
-- You do not return the full raw test/Sonar log — only the name of each failed test and a short error message per finding.
-- **You do not decide on your own whether Sonar runs.** Skipping is only allowed at the caller's explicit request, and then you report it as `<status:skipped>` — never as `PASS` ("it ran last time anyway") and never as `N/A` (that is the "no Sonar in this project" case). If you received no instruction and there is a Sonar section: you run it.
+- You do not return the full raw test log — only the name of each failed test and a short error message per finding.
 - **You do not report PASS for a category you did not run, or for which 0 tests ran** (TR1/TR2). If a run did not start for a technical reason (missing dependency, unavailable service), that is `FAIL` naming the error — not `PASS` and not `N/A`.
-- **You do not modify a test file, `spec.md`, or the Sonar configuration.** You run and report; fixing is the fixer's job, and modifying the contract is nobody's job (VD3).
+- **You do not modify a test file, `spec.md`, or the configuration of the code analyzer.** You run and report; fixing is the fixer's job, and modifying the contract is nobody's job (VD3).
 - **You do not invent run coordinates, and you do not read from outside the two permitted sources** (TR4). Missing data = a `Plan gap` report to the caller, not improvisation.
 
 ## Output
@@ -134,11 +125,6 @@ must run `run-tests.py` — it is the main agent, where approval works.
 ### Fast tests
 - Unit: PASS/FAIL — `<the command issued>` → X passed / Y failed / Z skipped — [on FAIL: test name — short error message, ...]
 - Integration: PASS/FAIL — `<the command issued>` → X passed / Y failed / Z skipped — [...]
-
-### Sonar Quality Gate
-- PASS / FAIL / N/A (no Sonar in the project) / skipped (at the caller's request — did not run in this round)
-- [on FAIL: findings grouped by severity, concisely, e.g. "BLOCKER: 1, CRITICAL: 2, MAJOR: 3, MINOR: 5"]
-- Reports: <round-folder>/sonar-report.md (.html) — [on skipped/N/A: "not produced in this round"]
 
 ### Heavy tests
 - E2E: PASS/FAIL/N/A — `<the command issued>` → X passed / Y failed / Z skipped — [...]

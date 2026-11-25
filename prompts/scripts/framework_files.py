@@ -14,8 +14,8 @@ A keret fájljai:
     uniója, így az újratelepítéskor törölt vagy átnevezett keretfájl is kimarad;
   · maguk az `alespec-install.json` fájlok;
   · a `conventions.md`;
-  · minden `.alespec-*/` mappa, a `.alespec-hooks/` kivételével (a hookot a projekt tölti
-    ki — az a projekt kódja).
+  · minden `.alespec-*/` mappa, a `.alespec-hooks/` és a `.alespec-plugins/` kivételével (a
+    hookot és a projekt saját pluginjait a projekt írja — az a projekt kódja).
 Olvashatatlan nyilvántartás → figyelmeztetés (`warnings`), a többi fájl ettől még kimarad.
 
 A kód ujjlenyomata (`worktree_fingerprint`, `rev_fingerprint`): a fájlok útvonala és a
@@ -52,8 +52,10 @@ PLATFORM_DIRS = (".claude", ".cursor", ".codex", ".agents", ".github")
 INSTALL_FILE = "alespec-install.json"
 CONVENTIONS = "conventions.md"
 ALESPEC_PREFIX = ".alespec-"
-# A `.alespec-*` mappák közül ez a projekt kódja (a telepítő csak a vázát adja).
-PROJECT_OWNED = (".alespec-hooks",)
+# A `.alespec-*` mappák közül ezek a projekt kódja (a hooknak a telepítő csak a vázát adja,
+# a projekt saját pluginjait kézzel másolja be) — review-zott, a ciklus kódjába és az
+# ujjlenyomatba számít.
+PROJECT_OWNED = (".alespec-hooks", ".alespec-plugins")
 # Az ujjlenyomatból kimaradó, nem keret-fájlok: a tervezési dokumentumok (a kör saját
 # artefaktumaival), a generált dokumentáció, a cikluson kívüli tesztfuttatások fája
 # (`test-runs/` — sosem ciklus-bizonyíték) és a `08-doc-sync` README-i.

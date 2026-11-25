@@ -21,8 +21,8 @@ Alparancsok:
             (`git merge-base --is-ancestor <ref> <commit>`), és
         (b) azóta nincs kódváltozás (`git diff <commit> HEAD`; a `specs/`, a
             `docs-generated/` és a keret fájljai — `framework_files.py`: a telepített
-            keretfájlok, a `conventions.md`, a `.alespec-*/` mappák a `.alespec-hooks/`
-            nélkül — nem számítanak).
+            keretfájlok, a `conventions.md`, a `.alespec-*/` mappák a `.alespec-hooks/` és a
+            `.alespec-plugins/` nélkül — nem számítanak).
       Ha a kör `results.json`-ja hordoz kód-ujjlenyomatot (`code_fingerprint`, a
       `run-tests.py` írja), a tiszta munkafa és a (b) helyett az dönt: a `HEAD` kódja
       egyezik-e a köréével — így a javító hurok commitolatlan javításain futott

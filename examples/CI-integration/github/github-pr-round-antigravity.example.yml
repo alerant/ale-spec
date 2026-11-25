@@ -108,7 +108,9 @@ jobs:
       # AS_CI_ALLOWED_COMMANDS: 'command(python -m pytest)'   # csak rules módban / only in rules mode
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-      # `Sonar mode in CI: remote` — a szerver adatai a CI-platformon élnek, nem a repóban
+      # A Sonar-plugin változói — csak ha a kódelemző a Sonar és `Sonar mode in CI: remote` /
+      # the Sonar plugin's variables — only if the code analyzer is Sonar and `Sonar mode in CI: remote`.
+      # A szerver adatai a CI-platformon élnek, nem a repóban
       # (változó `vars.*`, titok `secrets.*`); a `.alespec-env/` itt nem számít. A
       # `SONAR_ORGANIZATION` csak ha a szerver kéri (SonarCloud); `local` / `none` mellett a négy
       # sor maradhat, üres értékkel.

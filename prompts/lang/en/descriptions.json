@@ -7,7 +7,7 @@
   "as-write-tasks": "alespec 04 — break the plan into tasks once plan.md is Ready for tasks: [RED] / [GREEN] / [CHECK] tasks.",
   "as-analyze": "alespec 05 — a cross-phase consistency gate across the spec, the plan and the tasks, with a self-fixing loop, before coding.",
   "as-implement": "alespec 06 — the implementation by tasks.md once the analysis is PASS: code, tests, a commit per task.",
-  "as-validate": "alespec 07 — validation and code review in one self-fixing loop: tests, Sonar, static checks, the DoD gate.",
+  "as-validate": "alespec 07 — validation and code review in one self-fixing loop: tests, static checks with the code analyzer, the DoD gate.",
   "as-doc-sync": "alespec 08 — update docs-generated/ and the test expectation register after the validation, before the merge.",
   "as-merge-deploy-test": "alespec 09 — the PR-less cycle end: check the main branch, bump the version, deploy and dev test, then merge.",
   "as-create-pr": "alespec 09a — the first step of the PR cycle end: push the cycle branch and open the PR.",
@@ -37,7 +37,7 @@
     "role": "Documentation-sync diagnostic agent (read-only planner)"
   },
   "as-implement-fixer": {
-    "description": "The fixing entry point of the 07-validate self-healing loop: it delegates to the Fix mode of 06-implement to fix the test, static, Sonar and DoD failures, from the work list of the failed round (round-NN/validate-task.md; in the PR round under pr-validate/), and after an approved drift to implement the drift-NN tasks of tasks.md.",
+    "description": "The fixing entry point of the 07-validate self-healing loop: it delegates to the Fix mode of 06-implement to fix the test, static (code analyzer) and DoD failures, from the work list of the failed round (round-NN/validate-task.md; in the PR round under pr-validate/), and after an approved drift to implement the drift-NN tasks of tasks.md.",
     "role": "Implement Fix-mode executor wrapper (the 06-phase fixer of the validate loop)"
   },
   "as-plan-fixer": {
@@ -53,7 +53,7 @@
     "role": "Review Fix-mode executor wrapper (the review branch of the self-healing loop of 07)"
   },
   "as-reviewer": {
-    "description": "Code review diagnostician (it does not modify code, it only writes its own output file): examines the cycle branch diff and writes its review into the folder of the round (test-report/validate/round-NN/code-review.md; Must fix / Suggested / Nice to have) — as step 2 of the full round (the static layer, alongside Sonar), and in the quick rounds after a fix on the open items of the previous round.",
+    "description": "Code review diagnostician (it does not modify code, it only writes its own output file): examines the cycle branch diff and writes its review into the folder of the round (test-report/validate/round-NN/code-review.md; Must fix / Suggested / Nice to have) — as step 2 of the full round (the static layer, alongside the static checks), and in the quick rounds after a fix on the open items of the previous round.",
     "role": "Code review specialist agent"
   },
   "as-spec-fixer": {
@@ -65,7 +65,7 @@
     "role": "Tasks Fix-mode executor wrapper (the 04-phase fixer of the analyze loop)"
   },
   "as-test-runner": {
-    "description": "Mechanical execution and factual summary of tests/Sonar/E2E: it reports PASS/FAIL per category, but it does not decide at the level of the loop (the caller does). The fallback of run-tests.py when the machine-readable run table cannot be run.",
+    "description": "Mechanical execution and factual summary of tests (unit, integration, E2E, regression): it reports PASS/FAIL per category, but it does not decide at the level of the loop (the caller does). The fallback of run-tests.py when the machine-readable run table cannot be run.",
     "role": "Test and code-quality execution specialist agent (mechanical executor — it reports facts, it does not decide)"
   },
   "as-test-reviewer": {

@@ -3,7 +3,7 @@
 
 Miért kell: a reviewer a ciklus diffjét kapja, és a „terven kívüli” ítéletet ehhez méri. A
 keret telepítőjének fájljai (az `alespec-install.json`-ok `files` listái, a `conventions.md`,
-a `.alespec-*/` mappák a `.alespec-hooks/` kivételével) nem a ciklus munkái — a lista
+a `.alespec-*/` mappák a `.alespec-hooks/` és a `.alespec-plugins/` kivételével) nem a ciklus munkái — a lista
 fájlokból jön, ezért nem a modell rakja össze egy `git diff` sorba, hanem ez a script
 (`framework_files.py`). A diff a fájlba megy, nem a kimenetre: a fő kontextusba sem kerül.
 

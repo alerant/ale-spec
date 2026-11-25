@@ -47,7 +47,8 @@ QUEUE = "e2e"
 # A `.alespec-requests/` egészében: a telepítő `.gitignore`-ja (`!.alespec-requests/README.md`)
 # egy fájl-szintű kizárást felülírna (a `.gitignore` erősebb az `info/exclude`-nál), a mappáét nem.
 FRAMEWORK_DIRS = (".claude/", ".alespec-env/", ".alespec-hooks/", ".alespec-secrets/", ".alespec-tls/",
-                  ".alespec-issues/README.md", ".alespec-requests/", ".alespec-docs/", ".ci/",
+                  ".alespec-issues/README.md", ".alespec-plugins/README.md", ".alespec-requests/",
+                  ".alespec-docs/", ".ci/",
                   ".gitignore.alespec")
 GIT_ENV = {"GIT_AUTHOR_NAME": "alespec-test", "GIT_AUTHOR_EMAIL": "alespec-test@example.invalid",
            "GIT_COMMITTER_NAME": "alespec-test", "GIT_COMMITTER_EMAIL": "alespec-test@example.invalid"}
@@ -138,7 +139,11 @@ SKIP_FINGERPRINT_REASONS = [r"nem egyezik a HEAD k", r"amelyeket a commit nem vi
 MAIN = [
     Step(skill="00-project-setup", answers="00-project-setup",
          checks=[file("conventions.md"), file("VERSION"),
-                 grep("conventions.md", r"^\*\*{field:f_conventions_format}:\*\*\s*5\b"),
+                 grep("conventions.md", r"^\*\*{field:f_conventions_format}:\*\*\s*6\b"),
+                 grep("conventions.md", r"^##\s+{sec:cv_code_analysis}\s*$"),
+                 grep("conventions.md", r"\*\*{field:f_code_analyzer}:\*\*\s*`?fake-analyzer"),
+                 grep("conventions.md", r"^\|[^\n]*fake-analyzer[^\n]*\|\s*`?plugin:\s*fake-analyzer`?\s*\|[^\n]*validate"),
+                 gate("static-checks.py", "--check"),
                  gate("run-tests.py", "--deploy-state", "--conventions", "conventions.md"),
                  gate("run-tests.py", "--lint", "--table-source", "conventions", "--conventions", "conventions.md"),
                  gate("conventions-check.py", "values", "--conventions", "conventions.md"),
@@ -197,6 +202,7 @@ MAIN = [
                       "--conventions", "conventions.md"),
                  cmd("python3", "-m", "unittest", "discover", "-s", "tests"),
                  cmd("git", "check-ignore", "-q", "tmp-out/run.log"),
+                 cmd("bash", "-c", "grep -l '\"verdict\": \"PASS\"' {cycle}/test-report/validate/round-*/plugins/fake-analyzer/result.json"),
                  cmd("bash", "-c", "test -z \"$(git ls-files tmp-out)\""),
                  {"type": "output", "any": RUN_LOG_SIGNALS},
                  commit(r"07-validate"), CLEAN]),
@@ -586,7 +592,8 @@ def run_checks(ctx, step, lang, proj, meta, output=""):
             if hit != chk.get("present", True):
                 problems.append(f"{path}: {'nincs' if chk.get('present', True) else 'van'} illeszkedés: {chk['pattern']!r}")
         elif kind == "cmd":
-            r = ctx.run(chk["cmd"], cwd=proj, stdin_devnull=True, timeout=300, env=step_env())
+            r = ctx.run([c.replace("{cycle}", cycle) for c in chk["cmd"]], cwd=proj, stdin_devnull=True,
+                        timeout=300, env=step_env())
             if r.returncode != chk.get("expect", 0):
                 problems.append(f"{' '.join(chk['cmd'])}: rc={r.returncode}")
             elif chk.get("stdout") and not re.search(chk["stdout"], r.stdout):

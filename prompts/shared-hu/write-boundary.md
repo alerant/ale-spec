@@ -38,7 +38,7 @@ A válaszodban mondd ki, mit tettél — ezzel a mondattal, a helyőrzőket kit�
 
 **Ha nem egyértelmű, hogy a kérés a ciklus része-e** (lehet, hogy egy későbbi ciklusé, vagy a felhasználó csak gondolkodik), ne dönts helyette: kérdezz rá, egyetlen kérdésben. Ha egy későbbi ciklusé, a roadmapba kerül, csak hozzáfűzéssel (IP1 5. szabálya); ha a következő ciklusnak szóló, részletgazdag tétel, a saját ciklusod `spec-input-for-upcoming.md`-jébe, a roadmapba egysoros mutatóval (IP1 8. szabálya).
 
-**Ha a kérés a `conventions.md`-t érinti** (egy kapu-beállítás, a Sonar-küszöb, egy teszt-parancs), előbb egy kérdéssel eldönteted az útját: <!-- INCLUDE:lang/conventions-redirect.md#ket-ut-kerdes --> **A ciklus része** → a fenti tábla szerint a tervbe kerül (a `conventions.md` frissítése a ciklus része: a terv rögzíti, a `06` hajtja végre), a WB2 mondatával. **Projekt-konvenció** → a tervbe nem írod, a `conventions.md`-hez nem nyúlsz, és a válaszodban ez áll: <!-- INCLUDE:lang/conventions-redirect.md#parancs --> A hosszú kérés fájlját a WB1 kivétele szerint írod.
+**Ha a kérés a `conventions.md`-t érinti** (egy kapu-beállítás, a kódelemző küszöbe, egy teszt-parancs), előbb egy kérdéssel eldönteted az útját: <!-- INCLUDE:lang/conventions-redirect.md#ket-ut-kerdes --> **A ciklus része** → a fenti tábla szerint a tervbe kerül (a `conventions.md` frissítése a ciklus része: a terv rögzíti, a `06` hajtja végre), a WB2 mondatával. **Projekt-konvenció** → a tervbe nem írod, a `conventions.md`-hez nem nyúlsz, és a válaszodban ez áll: <!-- INCLUDE:lang/conventions-redirect.md#parancs --> A hosszú kérés fájlját a WB1 kivétele szerint írod.
 
 <!-- ANCHOR:wb-check -->
 ### Az írási határ ellenőrzése — a fázis-záró commit része (WB3)

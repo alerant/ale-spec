@@ -34,7 +34,7 @@ A lint szabályai:
         hibája helyettesíti)
     G7  Sonar-parancs a gépi tesztfuttatási táblában (`sonar`, `sonar-scanner`,
         `sonar:sonar`, `-Dsonar.…`) — a Sonar a statikus ellenőrzések útján fut
-        (`static-checks.py` + `sonar-gate.py`), a tesztfuttatásba nem kerül
+        (`static-checks.py`, a Sonar-plugin), a tesztfuttatásba nem kerül
   heurisztika (javaslat):
     G3  idézőjelen kívüli ékezetes szó (útvonalnak látszó token nem számít)
     G4  stopszó (`zöld`, `kész`, `pl.`, `green`, `ready` …)
@@ -1426,8 +1426,7 @@ UNDECIDED_FIELDS = {
     "architecture": ("architecture", [("cv_architecture", None)]),
     "test_report": ("test-report", [("cv_test_reporting", None)]),
     "review_and_merge": ("review-and-merge", [("cv_review_and_merge", "PR submission"),
-                                              ("cv_review_and_merge", "Skip PR validation if unchanged"),
-                                              ("cv_sonar", "Sonar mode in CI")]),
+                                              ("cv_review_and_merge", "Skip PR validation if unchanged")]),
     "notification": ("notification", [("cv_review_and_merge", "Notification channel"),
                                       ("cv_review_and_merge", "Notification secret (env var)"),
                                       ("cv_review_and_merge", "Notification command")]),
@@ -1492,8 +1491,10 @@ _FORMAT_LABELS = ("Konvenciók formátuma", "Conventions format")
 # (`Sonar mode in cycle`, `Sonar mode in CI`) a régi `Sonar mode` / `Sonar in CI` helyén; `4` — a
 # `## Teszt-riportolás` tábla `Futtatási kategóriák` oszlopa (a riport-kapu csak a lefutott
 # kategóriák sorait kéri számon); `5` — a `## Telepítést érintő változások` feltétel-táblája és a
-# két dev-deploy mező (a `Telepítési fájlok` mező helyén).
-CONVENTIONS_FORMAT = 5
+# két dev-deploy mező (a `Telepítési fájlok` mező helyén); `6` — a `## Kódelemzés` szakasz
+# (`Kódelemző`) és a statikus tábla `plugin: <név>` cellája (a régi `sonar-gate` helyén; a
+# `conventions-check.py upgrade` vezeti át).
+CONVENTIONS_FORMAT = 6
 
 
 def format_marker(conventions_text):
@@ -1655,10 +1656,8 @@ def version_step_valid(value):
 # külön sorba kerül. A fázis belépője (`main-ahead-check.py`), a `conventions-check.py` és
 # a CI ugyanebből a listából mér.
 #
-# A Sonar két értékkészlete itt él; a `sonar_common` innen veszi.
-SONAR_MODES = ("local", "remote", "none")
-SONAR_CI_VALUES = ("local", "remote", "none", "undecided", "n/a")
-SONAR_LEGACY_MODES = ("central",)
+# A Sonar két mezője nincs itt: a Sonar a keret beépített pluginja, a mezői értékét a plugin
+# `check` hookja méri (a `00` lezáró kapuja, a CI előellenőrzése és a futás eleje).
 
 # A mező fajtája:
 #   strict  — csak az érték (kis-nagybetűtől és a backticktől függetlenül), `n/a` is, ha `na`
@@ -1694,9 +1693,6 @@ BOUND_FIELDS = {
                          "deploy", None),
     "https-everywhere": ("own", "cv_tls", "f_https_everywhere", YES_WORDS + NO_WORDS + (UNDECIDED,), False,
                          "https", "word"),
-    "sonar-mode": ("own", "cv_sonar", "f_sonar_mode", SONAR_MODES + (UNDECIDED,) + SONAR_LEGACY_MODES, False,
-                   "sonar", "token"),
-    "sonar-ci-mode": ("own", "cv_sonar", "f_sonar_in_ci", SONAR_CI_VALUES, False, "sonar", "token"),
 }
 
 _BOUND_LINE_RE = re.compile(r"^\s*[-*]?\s*\*\*(?P<name>[^*]+?):\*\*[ \t]*(?P<val>.*)$")

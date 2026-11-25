@@ -31,9 +31,10 @@
 #            --format-only`: régi alakon exit 2, a `frissítés`
 #            teendőjével); env varok (a
 #            NEVÜK, sosem az értékük), push-próba, értesítés-próba,
-#            a statikus ellenőrzések listája, a Sonar a futás effektív
-#            módja szerint (a CI-ben a `Sonar mode in CI`, `--local`
-#            alatt a `Sonar mode in cycle`; a CI `remote` ága a
+#            a statikus ellenőrzések listája, a bekötött pluginok
+#            beállítása (`static-checks.py --check --ci`, `--local`
+#            alatt `--local`; a Sonar-plugin a `Sonar mode in CI` /
+#            `Sonar mode in cycle` szerint, a CI `remote` ágán a
 #            hiányzó CI-változót a nevével és a GitHub-helyével
 #            jelzi), a próba-telepítés hookja
 #            (`.alespec-hooks/sandbox.sh`: kitöltve / váz; a váz a
@@ -112,12 +113,14 @@
 #   AS_CI_GIT_NAME · AS_CI_GIT_EMAIL   a CI commitjainak szerzője
 #   titkok (CE14): GH_TOKEN / GITLAB_TOKEN / SYSTEM_ACCESSTOKEN · az ágens kulcsa ·
 #                  a `Notification secret (env var)` által megnevezett változó · SONAR_TOKEN
-#   SONAR_HOST_URL · SONAR_PROJECT_KEY · SONAR_ORGANIZATION   a `Sonar mode in CI: remote`
-#                       szerver adatai — CSAK a futás környezetéből (GitHubon `vars.*`), a
-#                       `.alespec-env/` itt nem számít; a token a `SONAR_TOKEN` titok
+#   SONAR_HOST_URL · SONAR_PROJECT_KEY · SONAR_ORGANIZATION   a Sonar-plugin változói (ha a
+#                       kódelemző a Sonar, és `Sonar mode in CI: remote`): a szerver adatai —
+#                       CSAK a futás környezetéből (GitHubon `vars.*`), a `.alespec-env/` itt
+#                       nem számít; a token a `SONAR_TOKEN` titok
 #   AS_SONAR_SCOPE      ci | cycle — ezt a belépő állítja (a CI-ben `ci`, `--local` alatt
-#                       `cycle`): a Sonar-scriptek ebből tudják, melyik mező érvényes
-#   A statikus ellenőrzések (a Sonar-elemzés indítása is) a `conventions.md`
+#                       `cycle`): a pluginok futás-fajtája (`AS_RUN`) ebből számolódik, a
+#                       Sonar-plugin ebből tudja, melyik mező érvényes
+#   A statikus ellenőrzések (a kódelemző is) a `conventions.md`
 #   „Statikus és biztonsági ellenőrzések" listájából futnak, helyben és itt is —
 #   a pipeline csak a környezetet adja (futtatókép, hálózat, titkok).
 #
@@ -619,10 +622,10 @@ ce2_install() {
     warn "$(ui_text cirm_089 '      .agents/scripts, .codex/scripts, .github/scripts). Felülbírálás: AS_SCRIPTS_DIR')"
     missing=1
   else
-    for f in run-tests.py sonar-gate.py static-checks.py report-gate-check.py \
+    for f in run-tests.py static-checks.py plugin_loader.py report-gate-check.py \
              validate-gate-check.py write-scope-check.py failed-validation.py pr-round.py \
              ds22-gate-check.py version-bump.py notify.py cycle-status.py lang_keys.py \
-             secrets_env.py secrets-check.py sonar_common.py roadmap-close.py roadmap-merge.py \
+             secrets_env.py secrets-check.py roadmap-close.py roadmap-merge.py \
              main-ahead-check.py doc_parsers.py framework_files.py review-diff.py; do
       [ -f "${SCRIPT_DIR}/${f}" ] || { warn "$(ui_text cirm_090 'HIBA: hiányzó script: {script_dir}/{f}' script_dir="${SCRIPT_DIR}" f="${f}")"; missing=1; }
     done
@@ -839,7 +842,7 @@ for key in ("review_and_merge", "notification"):
   esac
 
   # A statikus és biztonsági ellenőrzések listája: a validálás helyben és itt is
-  # ebből futtat (a Sonar-elemzés indítását is) — a pipeline csak a környezetet adja.
+  # ebből futtat (a kódelemzőt is) — a pipeline csak a környezetet adja.
   if ! has_section "$(lang_sec cv_static_checks)"; then
     warn "$(ui_text cirm_115 '  ✗ a conventions.md-ben nincs „{v1}” szekció — a validálás' v1="$(lang_sec cv_static_checks)")"
     warn "$(ui_text cirm_116 '    statikus lépése ebből futtat (az üres tábla is kimondott válasz; a `00` sablonja szerint)')"
@@ -851,62 +854,26 @@ for key in ("review_and_merge", "notification"):
     log "$(ui_text cirm_118 '  ⚠ az AS_SONAR_SCAN_CMD megszűnt, és nem fut: a Sonar-elemzés parancsa a statikus')"
     log "$(ui_text cirm_119 '    ellenőrzések listájába tartozik (a scanner a pipeline képéből is hívható onnan)')"
   fi
-  if ! has_section "$(lang_sec cv_sonar)"; then
-    log "  ⚠ $(ui_text ci_pre_no_sonar 'nincs Sonar-szakasz a conventions.md-ben — a Sonar-réteg kimarad; a projekt-beállítás pótolja (/as-project-setup)')"
+  # A bekötött pluginok előellenőrzése (`static-checks.py --check`) a drága ágens-futás ELŐTT:
+  # a CI-ben `--ci` (a Sonar-pluginnál a `Sonar mode in CI`: a CI-változók, az elérés, a PR
+  # azonosítója; `local` → a keret konténere a futtatón), a fejlesztő gépén (`--local`) a
+  # ciklus-mező szerint. A PR adatai a belépő feloldott értékeiből — a plugin a környezetből olvas.
+  export AS_HEAD_REF="${AS_HEAD_REF:-${HEAD_REF:-}}" AS_BASE_REF="${AS_BASE_REF:-${BASE:-}}"
+  if [ "$LOCAL" -ne 1 ] && [ -z "${AS_PR_ID:-}" ]; then
+    local prid; prid="$(resolve_pr)" || prid=""
+    [ -n "$prid" ] && export AS_PR_ID="$prid"
+  fi
+  local pmsg pflag pline
+  if [ "$LOCAL" -eq 1 ]; then pflag="--local"; else pflag="--ci"; fi
+  if pmsg="$("$PYTHON_BIN" "${SCRIPT_DIR}/static-checks.py" --check "$pflag" --conventions "$CONVENTIONS" 2>&1)"; then
+    while IFS= read -r pline; do [ -n "$pline" ] && log "  · $pline"; done <<EOF_PLUGINS
+$pmsg
+EOF_PLUGINS
   else
-    # A futás effektív Sonar-módja (`sonar_common.py effective-mode`): a CI-ben a
-    # `Sonar mode in CI`, a fejlesztő gépén (`--local`) a `Sonar mode in cycle` — a belépő
-    # az `AS_SONAR_SCOPE`-ot a main-ben állítja. A mező hiánya vagy `undecided` értéke a
-    # CI-ben emberi döntés (a CI nem találgat).
-    local sonar_mode sfield
-    if [ "$LOCAL" -eq 1 ]; then sfield="Sonar mode in cycle"; else sfield="Sonar mode in CI"; fi
-    if ! sonar_mode="$("$PYTHON_BIN" "${SCRIPT_DIR}/sonar_common.py" effective-mode "$CONVENTIONS" 2>&1)"; then
-      warn "  ✗ $(no_err_prefix "${sonar_mode##*$'\n'}")"; bad=1
-    else
-      sonar_mode="${sonar_mode##*$'\n'}"
-      case "$sonar_mode" in
-        ""|none) log "$(ui_text cirm_120 '  · {v1}: none — a Sonar-réteg kimarad' v1="${sfield}")" ;;
-        local)
-          # A keret kezelte helyi Sonar (a CI-ben a futtatón). A `static-checks.py` a keret
-          # címkés konténerét magától indítja — itt csak a drága ágens-futás ELŐTT derül ki,
-          # ha ez nem lehetséges. A CI friss konténerén a ciklus kulcsa nincs meg, ezért az
-          # alap-scan minden futásban lefut.
-          local smsg
-          if smsg="$("$PYTHON_BIN" "${SCRIPT_DIR}/sonar_common.py" ensure-local "$CONVENTIONS" 2>&1)"; then
-            log "  ✓ Sonar (local): ${smsg##*$'\n'}"
-          else
-            warn "  ✗ Sonar (local): ${smsg##*$'\n'}"
-            warn "$(ui_text cirm_124 '    Teendő: a futtatón podman vagy docker-in-docker és hálózat kell a Sonar-konténerhez,')"
-            warn "$(ui_text cirm_x12 '    vagy a `{v1}: none`.' v1="${sfield}")"
-            bad=1
-          fi ;;
-        remote)
-          local cmsg
-          if [ "$LOCAL" -eq 1 ]; then
-            # A fejlesztő gépén: a keret által nem kezelt szerver, a címe a `.alespec-env/`-ben,
-            # a token titok — a hiányzó adatot a `sonar_common.py check` a nevével írja ki.
-            if cmsg="$("$PYTHON_BIN" "${SCRIPT_DIR}/sonar_common.py" check "$CONVENTIONS" 2>&1)"; then
-              log "$(ui_text cirm_125 '  ✓ Sonar (remote): a cím a .alespec-env/-ben, a token megvan')"
-            else
-              warn "  ✗ $(no_err_prefix "${cmsg}")"; bad=1
-            fi
-          else
-            # A CI-ben: minden a CI környezetéből (a `.alespec-env/` itt nem számít), állandó
-            # kulccsal, PR-elemzéssel — a PR adatai a belépő feloldott értékeiből.
-            export AS_HEAD_REF="${AS_HEAD_REF:-${HEAD_REF:-}}" AS_BASE_REF="${AS_BASE_REF:-${BASE:-}}"
-            if [ -z "${AS_PR_ID:-}" ]; then
-              local prid; prid="$(resolve_pr)" || prid=""
-              [ -n "$prid" ] && export AS_PR_ID="$prid"
-            fi
-            if cmsg="$("$PYTHON_BIN" "${SCRIPT_DIR}/sonar_common.py" reachable "$CONVENTIONS" 2>&1)"; then
-              log "$(ui_text cirm_sonar_ci_ok '  ✓ Sonar (CI remote): {v1}' v1="${cmsg##*$'\n'}")"
-            else
-              warn "  ✗ $(no_err_prefix "${cmsg##*$'\n'}")"; bad=1
-            fi
-            [ -n "${AS_PR_ID:-}" ] || { warn "$(ui_text cirm_sonar_no_pr '  ✗ a PR azonosítója (AS_PR_ID) nem deríthető ki — a CI-ben futó Sonar-elemzés PR-elemzés, enélkül nem indul')"; bad=1; }
-          fi ;;
-      esac
-    fi
+    while IFS= read -r pline; do [ -n "$pline" ] && warn "  ✗ $(no_err_prefix "$pline")"; done <<EOF_PLUGINS
+$pmsg
+EOF_PLUGINS
+    bad=1
   fi
 
   # A próba-telepítés hookja: a PR körének teljes köre telepítést érintő ciklusnál a
@@ -1268,8 +1235,9 @@ main() {
   done
 
   cd "$PROJECT_ROOT" || { warn "$(ui_text cirm_188 'HIBA: a projekt gyökere nem elérhető: {project_root}' project_root="${PROJECT_ROOT}")"; exit 2; }
-  # A Sonar-scriptek ebből tudják, melyik mező érvényes: a CI-ben a `Sonar mode in CI`,
-  # a fejlesztő gépén (`--local`) a `Sonar mode in cycle` — az ágens-futás is örökli.
+  # A pluginok futás-fajtája (`AS_RUN`) ebből számolódik — a Sonar-plugin ebből tudja, melyik
+  # mező érvényes: a CI-ben a `Sonar mode in CI`, a fejlesztő gépén (`--local`) a
+  # `Sonar mode in cycle`. Az ágens-futás is örökli.
   if [ "$LOCAL" -eq 1 ]; then export AS_SONAR_SCOPE=cycle; else export AS_SONAR_SCOPE=ci; fi
   load_secrets
   log "$(ui_text cirm_189 'ci-run-review-merge.sh — {project_root}{v1}' project_root="${PROJECT_ROOT}" v1="$([ "$LOCAL" -eq 1 ] && ui_text ci_local_mode ' (lokális mód)')")"

@@ -1,6 +1,6 @@
 # Projekt konvenciók
 
-**Konvenciók formátuma:** 5
+**Konvenciók formátuma:** 6
 
 _A fenti sor gépi jelölő: a keret ebből ismeri fel, hogy ez a fájl a mai formátumban áll. Ne írd át kézzel; egy régebbi formátumot a `/as-project-setup frissítés` vezet át. A nem-mag mezők értéke lehet `undecided` (angol literál, fordítás nélkül): még nincs eldöntve — a fázis, amelynek a mező kell, megáll rajta, és a pótlás parancsát adja (`/as-project-setup <szakasz>`)._
 
@@ -254,6 +254,12 @@ _A fejlesztő kimondott válasza (2026-10-12): a projektnek nincs statikus és b
 
 | Ellenőrzés | Parancs | Bukás | Fázis |
 |---|---|---|---|
+
+## Kódelemzés
+
+_A validálás kódelemzője: a statikus ellenőrzések táblájának egy (vagy vesszővel több) sora, `plugin: <név>` vagy `sarif: …` ítélettel, `validate` fázisban — vagy kimondva `none — <ki, mikor, miért>`. A projekt magja: `undecided` nem lehet._
+
+- **Kódelemző:** none — a tesztelő kimondott utasítása (2026-10-12): ez a fixture Sonar nélkül fut
 
 ## Kockázatok és ismert korlátok
 

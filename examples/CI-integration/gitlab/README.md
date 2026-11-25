@@ -14,8 +14,8 @@
 |---|---|---|
 | `GITLAB_TOKEN` | masked variable | a **project access token** (*Settings → Access tokens*), at least the Developer role, scopes `api` and `write_repository`: the status check, the MR comment, and the push of the evidence and the fix commits onto the MR branch. `CI_JOB_TOKEN` is not enough — it cannot post a commit status or an MR comment, and cannot push by default. If the MR branches are not protected, do not mark the variable protected either |
 | `ANTHROPIC_API_KEY` | masked variable | the key of the `claude-code` agent |
-| `SONAR_HOST_URL`, `SONAR_PROJECT_KEY`, `SONAR_ORGANIZATION` | variables | with `Sonar mode in CI: remote`: the Sonar server, the constant project key, and the organization if the server asks for it |
-| `SONAR_TOKEN` | masked variable | with `Sonar mode in CI: remote`: the token of the Sonar server |
+| `SONAR_HOST_URL`, `SONAR_PROJECT_KEY`, `SONAR_ORGANIZATION` | variables | if the code analyzer is the Sonar plugin and `Sonar mode in CI: remote`: the Sonar server, the constant project key, and the organization if the server asks for it |
+| `SONAR_TOKEN` | masked variable | if the code analyzer is the Sonar plugin and `Sonar mode in CI: remote`: the token of the Sonar server |
 
 **A self-managed GitLab:** the sample sets `GITLAB_HOST` to the address of the instance (`$CI_SERVER_URL`), so `glab` talks to it; with an own certificate, make the CA trusted in the runner image (or use the `ca_cert` setting of `glab`). On the developer's machine `glab auth login --hostname <host>` does the same once.
 
@@ -49,8 +49,8 @@ The description of the round, the secrets, Sonar in the central CI and the troub
 |---|---|---|
 | `GITLAB_TOKEN` | maszkolt változó | **projekt-token** (*Settings → Access tokens*), legalább Developer szerep, `api` és `write_repository` hatókör: a pipa, az MR-komment, és a bizonyíték meg a javító commitok push-a az MR ágára. A `CI_JOB_TOKEN` nem elég — nem ír commit-státuszt és MR-kommentet, és alapból nem pusholhat. Ha az MR ágai nem védettek, a változót se jelöld védettnek |
 | `ANTHROPIC_API_KEY` | maszkolt változó | a `claude-code` ágens kulcsa |
-| `SONAR_HOST_URL`, `SONAR_PROJECT_KEY`, `SONAR_ORGANIZATION` | változók | `Sonar mode in CI: remote` mellett: a Sonar-szerver, az állandó projekt-kulcs, és a szervezet, ha a szerver kéri |
-| `SONAR_TOKEN` | maszkolt változó | `Sonar mode in CI: remote` mellett: a Sonar-szerver tokenje |
+| `SONAR_HOST_URL`, `SONAR_PROJECT_KEY`, `SONAR_ORGANIZATION` | változók | ha a kódelemző a Sonar-plugin, és `Sonar mode in CI: remote`: a Sonar-szerver, az állandó projekt-kulcs, és a szervezet, ha a szerver kéri |
+| `SONAR_TOKEN` | maszkolt változó | ha a kódelemző a Sonar-plugin, és `Sonar mode in CI: remote`: a Sonar-szerver tokenje |
 
 **Saját üzemeltetésű GitLab:** a minta a `GITLAB_HOST`-ot a példány címére állítja (`$CI_SERVER_URL`), így a `glab` azzal beszél; saját tanúsítványnál a CA legyen megbízható a futtatóképben (vagy a `glab` `ca_cert` beállítása). A fejlesztő gépén ugyanezt egyszer a `glab auth login --hostname <host>` végzi.
 

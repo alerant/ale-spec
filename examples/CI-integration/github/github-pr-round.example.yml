@@ -89,7 +89,9 @@ jobs:
       AS_VALIDATE_TIMEOUT: '6300'
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-      # `Sonar mode in CI: remote` — a szerver adatai a CI-platformon élnek, nem a repóban
+      # A Sonar-plugin változói — csak ha a kódelemző a Sonar és `Sonar mode in CI: remote` /
+      # the Sonar plugin's variables — only if the code analyzer is Sonar and `Sonar mode in CI: remote`.
+      # A szerver adatai a CI-platformon élnek, nem a repóban
       # (Settings → Secrets and variables → Actions: változó `vars.*`, titok `secrets.*`); a
       # `.alespec-env/` itt nem számít. A `SONAR_ORGANIZATION` csak ha a szerver kéri (SonarCloud);
       # `local` / `none` mellett a négy sor maradhat, üres értékkel.
@@ -108,9 +110,9 @@ jobs:
           persist-credentials: true
 
       # A futtatókép adja a környezetet (a tesztek és a statikus ellenőrzések eszközeit, pl. a
-      # Sonar-scannert); a parancsokat a `conventions.md` listái adják, nem a pipeline.
+      # kódelemző scannerét); a parancsokat a `conventions.md` listái adják, nem a pipeline.
       # The runner image provides the environment (the tools of the tests and of the static
-      # checks, e.g. the Sonar scanner); the commands come from the lists of `conventions.md`.
+      # checks, e.g. the code analyzer's scanner); the commands come from the lists of `conventions.md`.
       - name: Az ágens CLI-je / the agent CLI
         run: npm install -g @anthropic-ai/claude-code
 

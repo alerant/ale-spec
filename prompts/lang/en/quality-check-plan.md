@@ -32,7 +32,7 @@
        something is not applicable, `—` stands. The `C6` check of
        `analyze-gate-check.py` is 0.
 [ ] 4. GC1 — GATE CONFIGURATION: if the cycle touches a gate-read convention
-       (report artifact/path base, Sonar, test command, port, merge), the affected
+       (report artifact/path base, code analyzer, test command, port, merge), the affected
        section of `conventions.md` is in the `Planned changes`, with concrete new
        content. `test-conventions.md` is not a substitute for it.
 [ ] 5. KX3 — NO TRUNCATION: EVERY elaborated artifact of the spec (OpenAPI/JSON/

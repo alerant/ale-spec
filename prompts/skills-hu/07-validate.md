@@ -26,7 +26,6 @@ scripts:
   - "scripts/round-log.py — a `## <sec:round> N` blokk nyitása/zárása + a round-NN mappa (VD9, TR5)"
   - "scripts/run-tests.py — tesztfuttatás a plan gépi táblájából, gépi darabszámokkal (TR1/TR2)"
   - "scripts/static-checks.py — a statikus és biztonsági ellenőrzések a conventions.md listájából"
-  - "scripts/sonar-gate.py — Sonar Quality Gate az API-ból (QG1 megkülönböztetéssel)"
   - "scripts/dod-check.py — DoD ↔ bizonyíték join (DI1)"
   - "scripts/test-substance-check.py — vacuous teszt-törzs (TB1) és szelektor-létezés (TB2)"
   - "scripts/validate-gate-check.py — státusz/task/DoD/IP1/review/kör-blokk/CK1/RUN1/SK1/RL1/RL2 gyűjtőkapu"
@@ -178,9 +177,9 @@ Ellenőrizd, hogy a ciklus implementációja teljes, helyes **és review-n átme
 4. **`as-reviewer` subagent — kódreview (RV1)**: maradt-e nyitott `<status:must_fix>` tétel a ciklus diffjében?
 5. **`as-test-reviewer` subagent — a tesztek átnézése**: a zöld teljes kör végén a tesztek megfelelnek-e a `test-conventions.md`-nek, a spec-nek és a plannek?
 
-**Szereped PASS-ig determinisztikus ellenőrző, FAIL esetén orchestrátor.** Ha a validálás FAIL-t talál — akár teszt/statikus ellenőrzés/Sonar/DoD, akár review- vagy teszt-átnézési tétel —, **nem** adod vissza egyszerűen a vezérlést a felhasználónak („futtasd újra a 06-ot"), hanem **levezényelsz egy önjavító hurkot** (javító ágens → írás-hatókör és szerződés-integritás kapu → újra-validálás), amíg PASS nem lesz — **legfeljebb három javítási kísérletig, egy közös számlálón**; egy nem javítható esetben azonnal megállsz, és **hibaleírást** írsz a fogadó fázisnak. A javítást nem te végzed: teszt-/statikus/Sonar-/DoD-bukásra az `as-implement-fixer`, review- és teszt-átnézési tételre az `as-review-fixer` subagent (mindkettő = a 06 Fix-módja), a kör mappájában lévő munkalistából. Lásd „Az önjavító hurok (orchestrátor-hurok)".
+**Szereped PASS-ig determinisztikus ellenőrző, FAIL esetén orchestrátor.** Ha a validálás FAIL-t talál — akár teszt/statikus ellenőrzés (a kódelemző is)/DoD, akár review- vagy teszt-átnézési tétel —, **nem** adod vissza egyszerűen a vezérlést a felhasználónak („futtasd újra a 06-ot"), hanem **levezényelsz egy önjavító hurkot** (javító ágens → írás-hatókör és szerződés-integritás kapu → újra-validálás), amíg PASS nem lesz — **legfeljebb három javítási kísérletig, egy közös számlálón**; egy nem javítható esetben azonnal megállsz, és **hibaleírást** írsz a fogadó fázisnak. A javítást nem te végzed: a tétel `javító:` mezője szerint — teszt-, DoD- és alapból a statikus (kódelemző-) bukásra az `as-implement-fixer`, review- és teszt-átnézési tételre az `as-review-fixer` subagent (mindkettő = a 06 Fix-módja), a kör mappájában lévő munkalistából. Lásd „Az önjavító hurok (orchestrátor-hurok)".
 
-> **Miért egy fázis (RV1)?** A review-javítás **elronthat egy tesztet**, ezért a fix után úgyis újra kell tesztelni — ez korábban a `09` saját „re-validate" ága volt, a 07 teljes gépezetének megismétlésével. Egy hurokban a review egyszerűen a **teljes kör 2. lépése** (a statikus réteg fele, a Sonar mellett): csak akkor fut, ha a gyors tesztek zöldek, és a findingjei ugyanabba a naplóba, ugyanazokkal a leállási korlátokkal kerülnek. A `09` így már csak a merge.
+> **Miért egy fázis (RV1)?** A review-javítás **elronthat egy tesztet**, ezért a fix után úgyis újra kell tesztelni — ez korábban a `09` saját „re-validate" ága volt, a 07 teljes gépezetének megismétlésével. Egy hurokban a review egyszerűen a **teljes kör 2. lépése** (a statikus réteg fele, a statikus ellenőrzések — a kódelemző — mellett): csak akkor fut, ha a gyors tesztek zöldek, és a findingjei ugyanabba a naplóba, ugyanazokkal a leállási korlátokkal kerülnek. A `09` így már csak a merge.
 
 ---
 
@@ -208,7 +207,7 @@ Az alábbi szakaszok egy része (a kör kezelése, a validálási lépések, az 
 
 ## Kontextus betöltési szabályok
 
-> **🔴 Alapelv (VD11/b): ha van rá szkript, ne olvass fájlt.** A fázis determinisztikus kérdéseire (státuszok, nyitott taskok/DoD-pipák, kör-blokkok, riport-artefaktumok, Sonar-kapu, védett útvonalak diffje, teszt-darabszámok) **mind van szkript** — azok kimenete a bemeneted, nem a fájlok tartalma. A nyers teszt-log, a `sonar-report.md` és a `git diff` **soha ne kerüljön a fő kontextusba**, hacsak egy kapu kifejezetten oda nem irányít.
+> **🔴 Alapelv (VD11/b): ha van rá szkript, ne olvass fájlt.** A fázis determinisztikus kérdéseire (státuszok, nyitott taskok/DoD-pipák, kör-blokkok, riport-artefaktumok, a statikus ellenőrzések és a kódelemző ítélete, védett útvonalak diffje, teszt-darabszámok) **mind van szkript** — azok kimenete a bemeneted, nem a fájlok tartalma. A nyers teszt-log, a kódelemző riportja és a `git diff` **soha ne kerüljön a fő kontextusba**, hacsak egy kapu kifejezetten oda nem irányít.
 
 - Olvasd be a `spec.md` <sec:definition_of_done> szekciót.
 - **A `plan.md`-t NE olvasd be a fő kontextusba (VD11).** A ciklus-specifikus futtatási igazságforrás az `as-test-runner` subagent bemenete — ő olvassa a plan `<sec:testing_strategy>` / `<sec:regression_impact>` / `<sec:e2e_infrastructure>` szekcióit, nem te. A fő ágensnek a **runner jelentése** az input. Két kivétel, mindkettő **célzott** (`Grep`, nem teljes beolvasás):
@@ -384,13 +383,13 @@ Megszakadás után az indulási drift-kapu a te driftedet sorolja (`exit 1`): ez
 
 ## Státusz kezelés
 
-> **A PASS automatikus, mert determinisztikus ellenőrzéseken alapul (tesztek + Sonar + DoD). Felhasználói megerősítés NEM szükséges — ne kérj megerősítést a `<status:done>` státuszra váltás előtt. Az eredmény utólag is ellenőrizhető a `validation-report.md`-ben (VD9: körönként egy fejezet, a lépés-táblával és a „<sec:round_findings>” táblával).**
+> **A PASS automatikus, mert determinisztikus ellenőrzéseken alapul (tesztek + statikus ellenőrzések a kódelemzővel + DoD). Felhasználói megerősítés NEM szükséges — ne kérj megerősítést a `<status:done>` státuszra váltás előtt. Az eredmény utólag is ellenőrizhető a `validation-report.md`-ben (VD9: körönként egy fejezet, a lépés-táblával és a „<sec:round_findings>” táblával).**
 
 ### PASS
 
-Minden teszt átment (bizonyítékkal — TR1/TR2), a DoD minden pontja teljesül, minden task `[x]`, a statikus ellenőrzések zöldek, a Sonar Quality Gate PASS (vagy N/A), **a teszt-riport kapu (TR3) `exit 0`**, **a kódreview és a tesztek átnézése lefutott, és a kör „<sec:round_findings>” táblájában nincs nyitott `<status:must_fix>` (RV1)**, és a két kapu (VD3a) tiszta volt minden javítás után.
+Minden teszt átment (bizonyítékkal — TR1/TR2), a DoD minden pontja teljesül, minden task `[x]`, a statikus ellenőrzések zöldek (a kódelemző is — `Kódelemző: none` mellett, vagy ha a futásban nem futott, a riport kimondja), **a teszt-riport kapu (TR3) `exit 0`**, **a kódreview és a tesztek átnézése lefutott, és a kör „<sec:round_findings>” táblájában nincs nyitott `<status:must_fix>` (RV1)**, és a két kapu (VD3a) tiszta volt minden javítás után.
 
-> **🔴 A PASS forrása kizárólag teljes kör lehet (VD10/1).** Ha az utolsó kör **gyors** volt (csak gyors tesztek futottak), a fenti feltételek egy része nem is mérhető — ilyenkor **nincs PASS**: indíts egy teljes megerősítő kört, és annak az eredményéből dönts. Ellenőrzés: a lezárandó `## <sec:round> N` blokk fejlécében `— <status:round_type_full>` áll, és a lépés-táblában szerepel a nehéz teszt, a Sonar (vagy `N/A` a plan szerint) **és a lefutott kódreview**.
+> **🔴 A PASS forrása kizárólag teljes kör lehet (VD10/1).** Ha az utolsó kör **gyors** volt (csak gyors tesztek futottak), a fenti feltételek egy része nem is mérhető — ilyenkor **nincs PASS**: indíts egy teljes megerősítő kört, és annak az eredményéből dönts. Ellenőrzés: a lezárandó `## <sec:round> N` blokk fejlécében `— <status:round_type_full>` áll, és a lépés-táblában szerepel a nehéz teszt, a statikus ellenőrzések a kódelemzővel **és a lefutott kódreview**.
 
 Teendők:
 1. **Zárd le a kör `## <sec:round> N` blokkját** a `validation-report.md`-ben az **5. lépés** szerint (ha a blokk nem létezik — mert a 0/b kimaradt —, **most pótold**, a kör bizonyítékaiból), és frissítsd a fejlécet + az `## <sec:closing_summary>` szekciót (VD9), majd naplózz: `failure-counter.py ... --result PASS --round-type teljes --timestamp "..."` (`--failed-item` nélkül). Ez zárja le a validálást a számlálóban.

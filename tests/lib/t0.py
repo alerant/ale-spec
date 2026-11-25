@@ -303,6 +303,7 @@ def check_install(combo, dest):
                 problems.append(f"{f.relative_to(dest)}: `effort:` a `reasoning-effort:` helyett")
     elif "phase-effort.json" in have_scripts:
         problems.append(f"{layout.SCRIPTS_DIR[plat]}/phase-effort.json: csak Copilot-telepítésben állhat")
+    problems += _check_plugins(combo, dest, sdir)
     lk = sdir / "lang-keys.json"
     if lk.is_file():
         try:
@@ -331,6 +332,42 @@ def check_install(combo, dest):
     for d in sorted(dest.glob(".alespec-*")):
         if d.is_dir() and not (d / "README.md").is_file():
             problems.append(f"{d.name}/README.md: hiányzik")
+    return problems
+
+
+# A pluginok prompt-nyelvű szövegei (a javító ágens utasítása) — a többi a projekt nyelvén.
+PLUGIN_PROMPT_LANG_TEXTS = ("fix-guide.md",)
+
+
+def _check_plugins(combo, dest, sdir):
+    """A keret beépített pluginjai a scriptek mellett: minden forrás-plugin ott van, a hookok
+    futtathatók, a `lang/` alatt csak a választott nyelv (a projektbe kerülő szöveg a projekt
+    nyelvén, a javító ágens útmutatója a prompt nyelvén), kibontatlan token nélkül."""
+    import os
+    problems = []
+    src_root = ROOT / "prompts" / "plugins"
+    for manifest in sorted(src_root.glob("*/*/plugin.json")):
+        rel = manifest.parent.relative_to(src_root).as_posix()
+        inst = sdir / "plugins" / rel
+        where = f"{sdir.relative_to(dest).as_posix()}/plugins/{rel}"
+        if not (inst / "plugin.json").is_file():
+            problems.append(f"{where}: hiányzik")
+            continue
+        for hook in sorted((manifest.parent / "hooks").glob("*.py")):
+            ih = inst / "hooks" / hook.name
+            if not ih.is_file():
+                problems.append(f"{where}/hooks/{hook.name}: hiányzik")
+            elif not os.access(ih, os.X_OK):
+                problems.append(f"{where}/hooks/{hook.name}: nem futtatható")
+        for src in sorted((manifest.parent / "lang").glob("*/*.md")):
+            want = combo.prompt_lang if src.name in PLUGIN_PROMPT_LANG_TEXTS else combo.project_lang
+            if src.parent.name == want and not (inst / "lang" / want / src.name).is_file():
+                problems.append(f"{where}/lang/{want}/{src.name}: hiányzik")
+        for f in sorted((inst / "lang").glob("*/*.md")) if (inst / "lang").is_dir() else []:
+            want = combo.prompt_lang if f.name in PLUGIN_PROMPT_LANG_TEXTS else combo.project_lang
+            if f.parent.name != want:
+                problems.append(f"{f.relative_to(dest)}: nem a választott nyelv ({want})")
+            problems += _placeholders(f, dest, f.read_text(encoding="utf-8"))
     return problems
 
 

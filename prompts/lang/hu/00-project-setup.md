@@ -14,7 +14,7 @@
 
 # Projekt konvenciók
 
-**Konvenciók formátuma:** 5
+**Konvenciók formátuma:** 6
 
 _A fenti sor gépi jelölő: a keret ebből ismeri fel, hogy ez a fájl a mai formátumban áll. Ne írd át kézzel; egy régebbi formátumot a `/as-project-setup frissítés` vezet át. A nem-mag mezők értéke lehet `undecided` (angol literál, fordítás nélkül): még nincs eldöntve — a fázis, amelynek a mező kell, megáll rajta, és a pótlás parancsát adja (`/as-project-setup <szakasz>`)._
 
@@ -365,36 +365,22 @@ _Az alkalmazás komponenseinek portjai. Például:_
 
 _A titkok helye a projekt gyökerének `.alespec-secrets/` mappája (`NÉV=érték` sorok, gitignore-olt; a `.alespec-secrets/README.md` leírja). Ide csak a kötelező változók **nevei** kerülnek, egy-egy mondatos leírással — érték soha._
 
-## Sonar minőségellenőrzés
-
-_(A szekció nem hagyható ki: az `00` Sonar-interjúja tölti ki, és a lezáró kapuja (`sonar_common.py check`) nézi. **Két mező, két hely:** a `Sonar mode in cycle` a fejlesztő gépén futó elemzésé (a ciklus és a gépen futó PR-kör), a `Sonar mode in CI` a központi CI-ben futó PR-köré. A szekció a **döntéseket** tartja (a mód és az indoka, a küszöbök, a scanner-beállítások helye); az **adatokat** (cím, port, séma, projekt-kulcs, a helyi konténer és kötet neve) a követett `.alespec-env/sonar.env` — a scriptek onnan olvassák, nem ebből a szövegből —, a tokent a gitignore-olt `.alespec-secrets/`. Sonar nélkül a projekt csak a felhasználó kifejezett utasítására fut: `none — <ki és mikor mondta ki>`.)_
-
-- **Sonar mode in cycle:** `local` _(a fejlesztő gépén; a három érték egyike, kötelező: `local` = **a keret kezeli** a szervert — projektenként egy saját, `ale-spec.managed=local` címkés konténer, tartós nevesített kötettel, csak a helyi csatolón (`127.0.0.1:<port>`), token nélkül; a validálás `sonar` lépése előtt a keret elindítja (ha nincs, létrehozza), a validálás végén leállítja · `remote` = minden szerver, amelyet **nem a keret kezel** — a központi szerver, és a fejlesztő gépén tartósan futó, előre beállított, tokenes konténer is; kötelező adatai a `.alespec-env/`-ben (`SONAR_HOST`, `SONAR_PORT`, `SONAR_SCHEME`) és a token a `.alespec-secrets/`-ben · `none — <a felhasználó utasítása, dátum>` = a Sonar-réteg kimarad — csak kifejezett utasításra, és ez látszik a riportban)_
-- **Az adatok helye:** `.alespec-env/sonar.env` (`SONAR_MODE`, `SONAR_HOST`, `SONAR_PORT`, `SONAR_SCHEME`, `SONAR_PROJECT_KEY`, `local` módban `SONAR_CONTAINER`, `SONAR_VOLUME`) — a `local` módé az `sonar_common.py init-local --project-key <kulcs>` írja (szabad portot választ a 9100–9399 tartományból). A sorrend: környezeti változó → `.alespec-secrets/` → `.alespec-env/`.
-- **Projekt-kulcs és cím:** a `sonar` sor parancsában a `{sonar_key}` és a `{sonar_url}` helyőrző áll — a `static-checks.py` a futás módja szerint tölti ki, és a `sonar-gate.py` ugyanabból a szabályból képzi a címet és a kulcsot. A fejlesztő gépén (mindkét ciklus-módban) a kulcs ciklusonként külön: `<projekt-kulcs>-cycle-NN`, a cím `local` módban `http://127.0.0.1:<SONAR_PORT>`, `remote` módban a `.alespec-env/` címe; a `Sonar mode in CI: remote` futás a CI környezetének címével és **állandó** kulcsával (`SONAR_PROJECT_KEY`, utótag nélkül) **PR-elemzést** végez. A ciklus lezárása a keret konténerén (`local`) törli a ciklus kulcsát.
-- **Az „új kód” mérése `local` módban:** a ciklus első elemzése előtt egy alap-scan fut a ciklus kiinduló állapotán (a fő ággal közös pont, önálló helyi klónban), és minden scan `-Dsonar.scm.disabled=true`-val és rögzített `sonar.projectVersion`-nel fut — mindhármat a `static-checks.py` adja a `sonar` sorhoz, a projekt parancsába nem kell beírni. Így az „új kód” pontosan a ciklus változása; a tár tartós, ezért az alap-scan ciklusonként egyszer fut.
-- **Scanner futtatás:** a parancs a `## Statikus és biztonsági ellenőrzések` lista `sonar` sorába kerül, szó szerint — például:
-  - TypeScript/JavaScript: `podman run --rm --network=host -v ".:/usr/src" -e SONAR_TOKEN docker.io/sonarsource/sonar-scanner-cli -Dsonar.projectKey={sonar_key} -Dsonar.host.url={sonar_url}` _(SELinuxos gépen a kötet `":/usr/src:z"` legyen; a `local` konténer token nélkül fut, a `remote` szerver a `SONAR_TOKEN` változót olvassa — a token értéke sosem kerül a parancsba)_
-  - Java (Maven): `mvn sonar:sonar -Dsonar.projectKey={sonar_key} -Dsonar.host.url={sonar_url}` _(`remote` módban a token: `-Dsonar.token=$SONAR_TOKEN`)_
-  - _a cím és a kulcs mindig helyőrző — a beírt cím (`-Dsonar.host.url=http://127.0.0.1:…`) a központi CI-ben a rossz szerverre elemezne, ezért ott a futás megáll; a szervezetet (`-Dsonar.organization`) és a PR-elemzés kapcsolóit a `static-checks.py` maga fűzi hozzá_
-  - _(további nyelvek: scanner parancsot a projekt struktúrájához igazítva tölts ki)_
-- **Sonar mode in CI:** `n/a` _(a központi CI-ben futó PR-kör; csak `SDD mode: centralized` mellett, ott kötelező: `remote` = egy távoli szerver (SonarCloud vagy céges SonarQube) — **minden adata a CI-platformon él, nem a repóban**: a `SONAR_HOST_URL`, a `SONAR_PROJECT_KEY` és (ha a szerver kéri) a `SONAR_ORGANIZATION` változó, a `SONAR_TOKEN` titok; a `.alespec-env/` itt nem számít, a kulcs állandó, az elemzés PR-elemzés · `local` = a CI a keret konténerét indítja a futtatón (podman vagy docker-in-docker és hálózat kell; a friss konténeren az alap-scan minden futásban lefut) · `none` = a PR körében a Sonar kimarad · `undecided`; minden más esetben `n/a`. A két mező független: `Sonar mode in cycle: local` mellett is lehet `remote`)_
-- **Scanner-beállítások helye:** _(hol élnek a projekt-specifikus scanner-beállítások — `build.gradle` `sonar { }`, `sonar-project.properties`, `pom.xml`, vagy a scanner-parancs kapcsolói —, a fájl megnevezésével)_
-- **Speciális beállítások:** _(kizárások, **a lefedettségi riport útvonala** — nélküle az alap Quality Gate `new_coverage` feltétele `0.0`-t lát, és egy valós ciklusban bukik —, Quality Gate / profil, nyelvi beállítások — mindegyik a forrásfájl megnevezésével; vagy `nincs`)_
-- **Token:** csak `remote` módban; a változó neve `SONAR_TOKEN` _(a tokent SOHA ne írd ide és a `.alespec-env/`-be se — a fejlesztő gépén az értéke a `.alespec-secrets/` mappába vagy a környezetbe kerül, a központi CI-ben a CI-platform titkai közé)_
-- **Quality Gate elvárás:** PASSED — a `07-validate` fázisban blokkol, amíg nem teljesül. A kaput a `sonar-gate.py` értékeli az API-ból (QG státusz + bukott feltételek + BLOCKER/CRITICAL/MAJOR findingek), nem a riport LLM-es elolvasásával
-- **Sonar riport helye:** a validálási kör mappája — `specs/cycle-NN-<cycle-name>/test-report/validate/round-NN/sonar-report.md` (+ `.html`); automatikusan generálódik a validálás során, körönként külön (TR5). **A Sonar-riportot csak a `sonar-gate.py` állítja elő** (`--out`): saját Sonar-riport generátor nem kerül a riport-táblába, és a gépi tesztfuttatási táblába sem kerül Sonar-parancs
-
 ## Statikus és biztonsági ellenőrzések
 
-_A validálás statikus lépése ebből a listából futtat — a fejlesztő gépén és a PR körében is ugyanebből; a pipeline csak a környezetet adja (futtatókép, hálózat, titkok env varban), a parancsot nem. Soronként egy ellenőrzés, a parancs **szó szerint**. A `Bukás` oszlop: `kilépő kód ≠ 0`, vagy a Sonar-elemzés sorában a `sonar-gate.py` küszöbei — ez a sor csak elindítja az elemzést, az ítéletet a `sonar-gate.py` adja. A parancsban a `{round}` helyőrző a validálási kör mappája (oda írhat riportot). A `Bukás` harmadik alakja a SARIF-küszöb: `sarif: <fájl> ≥ <súlyosság>` (`low` · `medium` · `high` · `critical`) — a küszöb feletti találat tételenként a kör bukott eleme, az alatti csak a riportba kerül. A `Fázis` oszlop (`implement`, `validate`, vesszős felsorolás) mondja meg, ki futtatja: az `implement` sort a `06` a fázis végén (csak gyors, szerver nélküli ellenőrzés: lint, típus-ellenőrzés, gyors titok-szkenner), a `validate` sort a validálás; a `sonar` sor és a nehéz szkennerek csak `validate`. Ha a projektnek nincs ilyen ellenőrzése, a tábla maradjon üresen — ez kimondott válasz._
+_A validálás statikus lépése ebből a listából futtat — a fejlesztő gépén és a PR körében is ugyanebből; a pipeline csak a környezetet adja (futtatókép, hálózat, titkok env varban), a parancsot nem. Soronként egy ellenőrzés, a parancs **szó szerint**. A `Bukás` oszlop: `kilépő kód ≠ 0`, vagy `plugin: <név>` — a sort egy plugin futtatja és ítéli meg (a keret beépített pluginja, például a Sonar, vagy a projekt saját, `.alespec-plugins/command/<név>/` pluginja; a kódelemző sora jellemzően ilyen). A parancsban a `{round}` helyőrző a validálási kör mappája (oda írhat riportot). A `Bukás` harmadik alakja a SARIF-küszöb: `sarif: <fájl> ≥ <súlyosság>` (`low` · `medium` · `high` · `critical`) — a küszöb feletti találat tételenként a kör bukott eleme, az alatti csak a riportba kerül. A `Fázis` oszlop (`implement`, `validate`, vesszős felsorolás) mondja meg, ki futtatja: az `implement` sort a `06` a fázis végén (csak gyors, szerver nélküli ellenőrzés: lint, típus-ellenőrzés, gyors titok-szkenner), a `validate` sort a validálás; a kódelemző sora és a nehéz szkennerek csak `validate`. Ha a projektnek nincs ilyen ellenőrzése, a tábla maradjon üresen — ez kimondott válasz._
 
 | Ellenőrzés | Parancs | Bukás | Fázis |
 |---|---|---|---|
-| sonar | `<a Sonar-scanner parancsa, a fenti Sonar-szekció szerint>` | `sonar-gate.py` küszöbei | validate |
+| <kódelemző> | `<a kódelemző parancsa — a pluginja szerint (a Sonarnál a Sonar-plugin szakasza)>` | `plugin: <név>` | validate |
 | lint | `<a lint parancsa>` | kilépő kód ≠ 0 | implement, validate |
 | függőségek | `<a függőség-szkenner parancsa, pl. npm audit --audit-level=high>` | kilépő kód ≠ 0 | validate |
 | semgrep | `<pl. podman run --rm -v "$PWD:/src" docker.io/semgrep/semgrep semgrep scan --config auto --sarif -o /src/{round}/semgrep.sarif>` | `sarif: {round}/semgrep.sarif ≥ high` | validate |
+
+## Kódelemzés
+
+_A validálás kódelemzője — a projekt magja, `undecided` nem lehet. A mező a fenti tábla egy (vagy vesszővel több) sorának neve: a sor ítélete `plugin: <név>` kódelemző pluginnal (a keret beépített pluginja, például a Sonar, vagy a projekt `.alespec-plugins/command/<név>/` pluginja `"analyzer": true` jelöléssel), vagy `sarif: <fájl> ≥ <súlyosság>`, és a `Fázis`-a `validate`. Ha nincs kódelemző, kimondva: `none — <ki, mikor, miért>`. A `conventions-check.py values` ellenőrzi; a validálás DoD-ja ehhez méri, hogy a kódelemző átment-e (`none` mellett a riport kimondja, hogy nem volt)._
+
+- **Kódelemző:** `<a sor neve>`
 
 ## Kockázatok és ismert korlátok
 
@@ -407,30 +393,13 @@ _Projekt szintű technikai korlátok, elfogadott POC határok._
 „NINCS verziókezelő (se GIT, se más), és nem is lesz."
 
 <!-- ANCHOR:statikus-ellenorzes-kerdes -->
-*„Milyen statikus és biztonsági ellenőrzések fussanak minden validálásban (a fejlesztő gépén és a PR körében is ugyanezek)? Például a Sonar-elemzés, lint, típus-ellenőrzés, függőség- és titok-szkenner — mindegyikhez a **szó szerinti parancsot** kérem, és hogy mi számít bukásnak. Ha egy sincs, mondd ki: akkor a lista üresen marad."*
+*„Milyen statikus és biztonsági ellenőrzések fussanak minden validálásban (a fejlesztő gépén és a PR körében is ugyanezek)? Például lint, típus-ellenőrzés, függőség- és titok-szkenner (a kódelemzőről külön kérdezek) — mindegyikhez a **szó szerinti parancsot** kérem, és hogy mi számít bukásnak. Ha egy sincs, mondd ki: akkor a lista üresen marad."*
 
-<!-- ANCHOR:sonar-interju -->
-*„A Sonarról egyenként kérdezek: (1) **Ki kezeli a Sonar szervert?** Ha van **központi szerver**, vagy a gépeden tartósan fut egy saját, tokenes Sonar, az `remote`: kérem a címét (host, port, `http` / `https`) és a token env-változójának nevét — a token értékét a `.alespec-secrets/`-be teszed, nem nekem mondod. Ha nincs ilyen, **a keret kezeli** (`local`): a projektnek saját, címkés konténere lesz, tartós tárral, csak a gépedről elérhetően, token nélkül — a validálás indítja és állítja le. Ha kifejezetten egy tartós, tokenes helyi Sonart kérsz, amelyet nem a keret indít, azt most létrehozom, és `remote`-ként vesszük fel. (2) Hol élnek a **scanner-beállítások** (`build.gradle` `sonar { }`, `sonar-project.properties`, `pom.xml`, vagy a scanner-parancs kapcsolói)? (3) Van-e **speciális beállítás** — kizárás, a lefedettségi riport útvonala (enélkül az új kód lefedettségi feltétele bukik), Quality Gate / profil, nyelvi beállítás?"*
-
-_`local` módban a válasz után: `python3 <platform-scripts-mappa>/sonar_common.py init-local --project-key <kulcs>` (szabad port, a `.alespec-env/sonar.env`), majd `python3 <platform-scripts-mappa>/sonar_common.py ensure-local conventions.md` próbaként (a végén `stop-local`). Ha a gépen már áll egy **címke nélküli** Sonar-konténer (például egy régi, kézzel indított `sonarqube`), azt a keret soha nem indítja, nem állítja le és nem törli — legfeljebb felajánlod, hogy `remote`-ként, tokennel használjuk. Ha a projekt **címkés** konténere hitelesítést követel, `local` módban nem használható: kérdezd meg, törölheted-e (a kötettel együtt), vagy legyen `remote`. Ha a választott port foglalt, a `init-local` másikat választ. **A régi alak** (`Sonar mode: central`, a Sonar címe a `conventions.md`-ben, a régi `secrets/` mappa) átvezetése ugyanitt: `central` → `remote`, az adatok a `.alespec-env/sonar.env`-be, a titokfájlok a `.alespec-secrets/`-be — a titkok tartalmát nem olvasod._
+<!-- ANCHOR:kodelemzo-kerdes -->
+*„Mi legyen a projekt kódelemzője a validálásban? A telepített kódelemző pluginok közül választhatsz: <soronként egy opció a plugin nevével és egy mondatos leírásával — a keret beépített pluginjai, például „`sonar` — a keret beépített pluginja: SonarQube / SonarCloud kódelemzés”, és a projekt saját pluginjai a `.alespec-plugins/command/` alól, „a projekt saját pluginja” jelöléssel>; plugin nélkül: <egy SARIF-ot adó eszköz (például `semgrep`)> · `none` — kódelemző nélkül, a döntés indokával. Az ajánlásom: <a repó alapján — például `sonar-project.properties` vagy egy Sonar-szerver → a `sonar` plugin>. A választott plugin saját beállító kérdéseit (a Sonarnál például: ki kezeli a szervert) a választás után, külön teszem fel.”*
 
 <!-- ANCHOR:biztonsagi-szkenner-kerdes -->
-*„A Sonar mellett fusson-e további biztonsági ellenőrzés? A projekt stackje alapján ezeket ajánlom (mind választható, a parancs lehetőleg konténerből, hogy ne kelljen telepíteni): <a stackhez illő lista — függőség-sebezhetőség: `npm audit` / OWASP Dependency-Check / `trivy fs` · SAST: `semgrep` · titok-szkenner: `gitleaks` · konténer-image: `trivy image`>. Amelyiket kéred, ahhoz a bukási küszöböt is megkérdezem (SARIF-nál a súlyosság: `high`, `critical` …)."*
-
-<!-- ANCHOR:sonar-ci-kerdes -->
-*„A PR köre a központi CI-ben fut. Milyen Sonar fusson ott? (a) **`remote`** — egy távoli szerver (SonarCloud vagy céges SonarQube): a címét, a projekt-kulcsát és a tokenjét **a CI-platformon** állítod be, nem a repóban; a CI a PR-t elemzi, a fő ág elemzése érintetlen. (b) **`local`** — a CI a keret Sonar-konténerét indítja a futtatón (podman vagy docker-in-docker és hálózat kell; a friss konténeren az alap-scan minden futásban lefut). (c) **`none`** — a PR körében a Sonar kimarad. Az ajánlásom: <ha van távoli szerver — a ciklus-mező `remote`-ja, vagy egy SonarCloud-projekt —, `remote`; ha nincs, és a ciklus-mező `local`, `local`; különben `none`>."*
-
-<!-- ANCHOR:sonar-ci-remote-teendo -->
-_`remote` válasznál a teendő a CI-platformon (a tokent nem kéred el, nem írod és nem olvasod). GitHubon: *Settings → Secrets and variables → Actions* — a **Variables** fülön a `SONAR_HOST_URL` (például `https://sonarcloud.io`), a `SONAR_PROJECT_KEY` és, ha a szerver kéri (SonarCloud), a `SONAR_ORGANIZATION`; a **Secrets** fülön a `SONAR_TOKEN`. A workflow job `env:` blokkjába ezt a négy sort kell tenni (a minta-pipeline már tartalmazza):_
-
-```yaml
-      SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL }}
-      SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY }}
-      SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION }}
-      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-```
-
-_A SonarCloud-projekten az automatikus elemzést ki kell kapcsolni (a CI-ből futó elemzés mellett nem mehet). A hiányzó változót a CI-belépő a drága ágens-futás előtt a nevével és a helyével jelzi._
+*„A kódelemző mellett fusson-e további biztonsági ellenőrzés? A projekt stackje alapján ezeket ajánlom (mind választható, a parancs lehetőleg konténerből, hogy ne kelljen telepíteni): <a stackhez illő lista — függőség-sebezhetőség: `npm audit` / OWASP Dependency-Check / `trivy fs` · SAST: `semgrep` · titok-szkenner: `gitleaks` · konténer-image: `trivy image`>. Amelyiket kéred, ahhoz a bukási küszöböt is megkérdezem (SARIF-nál a súlyosság: `high`, `critical` …)."*
 
 <!-- ANCHOR:teszt-stack-kerdes -->
 *„A javasolt teszt stack: <default>. Megfelelő, vagy mást szeretnél?"*

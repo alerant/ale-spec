@@ -2188,7 +2188,7 @@ _RUN = {}
 def run_table(args):
     """A tábla futtatása (a kör vagy a dev-teszt): a `main` argumentumaival."""
     # A `.alespec-secrets/` mappa titkai a cellák `${VAR}` hivatkozásaihoz — az env var nyer,
-    # csak a név íródik ki (a `sonar-gate.py` / `static-checks.py` mintája).
+    # csak a név íródik ki (a `static-checks.py` mintája).
     from_secrets = set(load_secrets())
     # A kör KEZDETE — a report-gate-check.py frissesség-padlója (TR7) ebből dolgozik:
     # a results.json a futás VÉGÉN íródik, tehát a saját mtime-ja padlóként

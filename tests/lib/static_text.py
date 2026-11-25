@@ -70,6 +70,7 @@ def installed_scripts():
         if p.suffix in (".py", ".sh") and p.name not in NOT_INSTALLED:
             out.append(p)
     out += sorted((ROOT / "prompts" / "ci").glob("*.sh"))
+    out += sorted((ROOT / "prompts" / "plugins").glob("*/*/hooks/*.py"))
     return out
 
 

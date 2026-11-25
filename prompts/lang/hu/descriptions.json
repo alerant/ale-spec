@@ -7,7 +7,7 @@
   "as-write-tasks": "alespec 04 — a terv feladatokra bontása, ha a plan.md Task írásra kész: [RED] / [GREEN] / [CHECK] taskok.",
   "as-analyze": "alespec 05 — kereszt-fázisos konzisztencia-kapu a spec, a terv és a taskok között, önjavító hurokkal, az implementáció előtt.",
   "as-implement": "alespec 06 — az implementáció a tasks.md szerint, ha az analízis PASS: kód, tesztek, taskonkénti commit.",
-  "as-validate": "alespec 07 — validálás és kódreview egy önjavító hurokban: tesztek, Sonar, statikus ellenőrzések, DoD-kapu.",
+  "as-validate": "alespec 07 — validálás és kódreview egy önjavító hurokban: tesztek, statikus ellenőrzések a kódelemzővel, DoD-kapu.",
   "as-doc-sync": "alespec 08 — a docs-generated/ és a teszt-elvárás regiszter frissítése a validálás után, a merge előtt.",
   "as-merge-deploy-test": "alespec 09 — PR nélküli ciklusvég: a fő ág ellenőrzése, verzió-léptetés, deploy és dev-teszt, majd a merge.",
   "as-create-pr": "alespec 09a — a PR-es ciklusvég első lépése: a ciklus ágának felküldése és a PR megnyitása.",
@@ -37,7 +37,7 @@
     "role": "Dokumentáció-szinkron diagnoszta ágens (read-only tervkészítő)"
   },
   "as-implement-fixer": {
-    "description": "A 07-validate önjavító hurok javító belépője: a 06-implement Fix-módjára delegál a teszt-, statikus, Sonar- és DoD-hibák javításához, a bukott kör munkalistájából (round-NN/validate-task.md; a PR körében a pr-validate/ alatt), illetve egy jóváhagyott drift után a tasks.md drift-NN taskjainak megvalósításához.",
+    "description": "A 07-validate önjavító hurok javító belépője: a 06-implement Fix-módjára delegál a teszt-, statikus (kódelemző-) és DoD-hibák javításához, a bukott kör munkalistájából (round-NN/validate-task.md; a PR körében a pr-validate/ alatt), illetve egy jóváhagyott drift után a tasks.md drift-NN taskjainak megvalósításához.",
     "role": "Implement Fix-mód végrehajtó wrapper (a validate-hurok 06-fázis javítója)"
   },
   "as-plan-fixer": {
@@ -53,7 +53,7 @@
     "role": "Review Fix-mód végrehajtó wrapper (a 07 önjavító hurkának review-ága)"
   },
   "as-reviewer": {
-    "description": "Kód-review diagnoszta (kódot nem módosít, csak a saját kimeneti fájlját írja): a cycle branch diffjét vizsgálja, és a kör mappájába írja a review-ját (test-report/validate/round-NN/code-review.md; Must fix / Suggested / Nice to have) — a teljes kör 2. lépéseként (statikus réteg, a Sonar mellett), és a javítás utáni gyors körökben az előző kör nyitott tételeire.",
+    "description": "Kód-review diagnoszta (kódot nem módosít, csak a saját kimeneti fájlját írja): a cycle branch diffjét vizsgálja, és a kör mappájába írja a review-ját (test-report/validate/round-NN/code-review.md; Must fix / Suggested / Nice to have) — a teljes kör 2. lépéseként (statikus réteg, a statikus ellenőrzések mellett), és a javítás utáni gyors körökben az előző kör nyitott tételeire.",
     "role": "Kód-review specialista ágens"
   },
   "as-spec-fixer": {
@@ -65,7 +65,7 @@
     "role": "Tasks Fix-mód végrehajtó wrapper (az analyze-hurok 04-fázis javítója)"
   },
   "as-test-runner": {
-    "description": "Tesztek/Sonar/E2E mechanikus futtatása és tényszerű összegzése: kategóriánként PASS/FAIL-t jelent, de a hurok szintjén nem dönt (azt a hívó teszi). A run-tests.py tartaléka, ha a gépi futtatási tábla nem futtatható.",
+    "description": "Tesztek (unit, integrációs, E2E, regresszió) mechanikus futtatása és tényszerű összegzése: kategóriánként PASS/FAIL-t jelent, de a hurok szintjén nem dönt (azt a hívó teszi). A run-tests.py tartaléka, ha a gépi futtatási tábla nem futtatható.",
     "role": "Teszt- és kódminőség-futtató specialista ágens (mechanikus végrehajtó — tényeket jelent, nem dönt)"
   },
   "as-test-reviewer": {

@@ -12,7 +12,7 @@ This folder holds the secrets needed for **local** runs (for example the Sonar t
 
 ## Who loads it?
 
-The framework's scripts (`sonar-gate.py`, `notify.py`, `static-checks.py`, `run-tests.py`, `ci-run-review-merge.sh` …) load it on startup. Two rules:
+The framework's scripts (`static-checks.py` and its plugins, `notify.py`, `run-tests.py`, `ci-run-review-merge.sh` …) load it on startup. Two rules:
 
 1. If the variable is already set in the environment (for example in CI, from the secret store), **the environment wins** — the file does not overwrite it. The order: environment variable → `.alespec-secrets/` → `.alespec-env/` (the framework's tracked, non-secret settings).
 2. Only the variable **name** appears in the output, never its value.
@@ -38,5 +38,5 @@ _The **names** of the variables in use, with a one-sentence description (no valu
 
 | Name | What it is for |
 |------|----------------|
-| `SONAR_TOKEN` | access to Sonar (only `Sonar mode in cycle: remote`: the central server, or a tokened local Sonar managed by the user; the token of the analysis in the central CI does not go here, but among the secrets of the CI platform) |
+| `SONAR_TOKEN` | access to Sonar (if the code analyzer is the Sonar plugin, and `Sonar mode in cycle: remote`: the central server, or a tokened local Sonar managed by the user; the token of the analysis in the central CI does not go here, but among the secrets of the CI platform) |
 | `ALESPEC_ISSUE_GITHUB_TOKEN` | sending the framework issue reports (`alespec-issue.env`; with the `alespec-repo` target): a GitHub token, only for the target repo, with `Issues: Read and write`. If it is set, the report goes through the GitHub API, without `gh` |

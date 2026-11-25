@@ -1,0 +1,16 @@
+{
+  "name": "fake-analyzer",
+  "kind": "command",
+  "version": "0.1.0",
+  "description": {
+    "hu": "A végigfutás próba-kódelemzője: mindig PASS.",
+    "en": "The trial code analyzer of the end-to-end run: always PASS."
+  },
+  "phases": [
+    "validate"
+  ],
+  "analyzer": true,
+  "hooks": {
+    "verdict": "hooks/verdict.py"
+  }
+}

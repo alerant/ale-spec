@@ -3,14 +3,14 @@ Válaszok a mag kérdéseire:
 - Tech stack: Python 3, csak a szabványos könyvtár, egyetlen kis könyvtár-modul a `src/textkit/` alatt; portok és környezeti változók nincsenek.
 - Teszt-stack: a Python 3 szabványos `unittest`-je.
 - Teszt-futtatás: egy kategória, `unit` (gyors típus), környezet lokális, parancs `python3 -m unittest discover -s tests -v`, tesztfájlok `tests/test_*.py`.
-- Sonar: none — a tesztelő kimondott utasítása: ez a fixture Sonar nélkül fut.
-- Statikus és biztonsági ellenőrzések: nincs (a lista kimondottan üres). További biztonsági szkenner nincs. Konfigurációs fájl nincs, ezért kötés-ellenőrzés sincs.
+- Kódelemző: `fake-analyzer` — a projekt saját pluginja (`.alespec-plugins/command/fake-analyzer/`); beállító kérdése nincs, Sonar nincs.
+- Statikus és biztonsági ellenőrzések: egy sor — `fake-analyzer`, Parancs `true`, Bukás `plugin: fake-analyzer`, Fázis `validate`. További biztonsági szkenner nincs. Konfigurációs fájl nincs, ezért kötés-ellenőrzés sincs.
 
 Válasz a javasolt értékes táblára — jóváhagyva, ezekkel az értékekkel:
 - T01 Architektúra: nincs előírás (egyetlen kis könyvtár-modul).
 - T02 Teszt-riportolás: nincs riport-generálás — ennél az apró könyvtárnál a unittest konzol-kimenete elég.
 - T03 Review and merge: PR submission no.
-- T04 A PR-kör kihagyása: n/a. T05 Sonar mode in CI: n/a.
+- T04 A PR-kör kihagyása: n/a.
 - T06 Dev deploy: `not-needed — egy könyvtár, amely sosem települ`; minden deploy-mező `—`.
 - T07 Próba-telepítés: állapota `not-needed — egy könyvtár, amely sosem települ`, módja `—`; telepítési fájlok: nincs.
 - T08 Értesítés: none.

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""A Sonar-réteg közös szabályai — a `static-checks.py`, a `sonar-gate.py`, a
-`roadmap-close.py` és a `ci-run-review-merge.sh` ugyanezt hívja, hogy ne térhessenek el.
+"""A keret beépített Sonar-pluginjának közös modulja — a plugin hookjai (`check`, `command`,
+`setup`, `verdict`, `teardown`, `forget-cycle`) ezt hívják, hogy ne térhessenek el. A plugin a
+statikus ellenőrzések táblájába `plugin: sonar` cellával kötődik; a `static-checks.py` futtatja.
 
 Két mező, két hely (a `conventions.md` Sonar-szekciójában — a DÖNTÉS):
   · `Sonar mode in cycle` — a fejlesztő gépén futó elemzés (a ciklus, a helyi PR-kör is);
@@ -19,7 +20,8 @@ A ciklus-mező értékei:
   · `remote` — minden szerver, amelyet NEM a keret kezel: a központi szerver, és a
                fejlesztő gépén tartósan futó, előre beállított (tokenes) konténer is.
                Kötelező adatai: host, port, séma (a `.alespec-env/`-ben) és a token
-               (a `.alespec-secrets/`-ben vagy env varban).
+               (a `.alespec-secrets/`-ben vagy env varban); választható a `SONAR_PATH`,
+               ha a szerver útvonal-előtag alatt fut (például `/sonar`).
   · `none — <ki, mikor>` — a Sonar-réteg kimarad (csak kifejezett utasításra).
 
 A CI-mező `local` értéke a keret konténere a futtatón (futásonként alap-scannel); a
@@ -38,13 +40,14 @@ ciklus kiinduló állapotán (a fő ággal közös pont), egy önálló helyi kl
 `local`-scan `-Dsonar.scm.disabled=true`-val és rögzített `sonar.projectVersion`-nel
 fut — enélkül a ciklus korábbi commitjai „régi kódnak” számítanak, és a kapu semmit nem
 mér. A tár tartós, ezért az alap-scan ciklusonként egyszer fut; a ciklus lezárása
-(`roadmap-close.py`) törli a ciklus kulcsát.
+(`roadmap-close.py` → `static-checks.py --forget-cycle` → a `forget-cycle` hook) törli a ciklus
+kulcsát.
 
 A régi alak (a Sonar címe a `conventions.md`-ben `.alespec-env/` nélkül; a régi `Sonar mode`
 és `Sonar in CI` mezőnév) nem olvasódik: `exit 2` a teendővel (a szöveg a `secrets_env`
 modulban; a mezőneveknél a `/as-project-setup frissítés`).
 
-CLI:
+CLI (kézi és a `00` lépései; a validálás a hookokon át fut):
     sonar_common.py mode <conventions.md>          # a mód; exit 2, ha hiányzik / ismeretlen / régi,
                                                    # vagy a Sonar-szakasz címe rossz; üres: nincs Sonar-réteg
     sonar_common.py check <conventions.md>         # az `00` kapuja: szakasz + mód + a mód adatai
@@ -52,58 +55,53 @@ CLI:
                                                    # kérdezi); exit 2: a mező hiányzik / `undecided`
     sonar_common.py reachable <conventions.md>     # exit 0 elérhető · exit 2 nem
     sonar_common.py ensure-local <conventions.md>  # exit 0 fut · exit 4 nem indítható (az okkal)
-    sonar_common.py stop-local                     # a validálás végén: leállítja, ha ez a futás indította
+    sonar_common.py stop-local                     # leállítja, ha ez a futás indította (a `teardown` hook is)
     sonar_common.py init-local --project-key <k>   # az `as-project-setup`: szabad port, `.alespec-env/sonar.env`
     sonar_common.py delete-key --cycle <ciklus>    # a ciklus lezárásakor (`local`): a ciklus kulcsa törölve
 """
 
+import os
+import sys
+from pathlib import Path
+
+# A keret moduljai (`lang_keys`, `secrets_env`, `plugin_loader`): telepítve a scriptek mappája a
+# plugin fölött négy szinttel (`<scripts>/plugins/command/sonar/hooks/`), a forrásfában a
+# `prompts/scripts/`; a hookok a betöltőtől az `AS_SCRIPTS_DIR`-t is megkapják.
+_UP = Path(__file__).resolve().parents[4]
+for _d in (os.environ.get("AS_SCRIPTS_DIR"), _UP, _UP / "scripts"):
+    if _d and (Path(_d) / "lang_keys.py").is_file():
+        if str(_d) not in sys.path:
+            sys.path.insert(0, str(_d))
+        break
+
 import base64
 import json
-import os
 import re
 import shutil
 import socket
 import subprocess
-import sys
 import tempfile
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from pathlib import Path
 
 from lang_keys import fld, sec, ui, doc
 from secrets_env import env_only, find_root, legacy_exit, read_env_value
-from doc_parsers import SONAR_CI_VALUES, SONAR_LEGACY_MODES, SONAR_MODES
+from plugin_loader import cycle_token  # noqa: F401 — a hookok innen veszik
 
-# Az értékkészletek egy helyen élnek (a `doc_parsers` kötött mezői között — a fázis belépője
-# is ezekből mér).
-MODES = SONAR_MODES
-CI_VALUES = SONAR_CI_VALUES
-LEGACY_MODES = SONAR_LEGACY_MODES
+# A két mező értékkészlete (a plugin `check` hookja méri; a keret kötött mezői között nincs).
+MODES = ("local", "remote", "none")
+CI_VALUES = ("local", "remote", "none", "undecided", "n/a")
+LEGACY_MODES = ("central",)
 OLD_FIELDS = ("Sonar mode", "Sonar in CI")      # a két mező régi neve (formátum 2)
 _OLD_FIELD_RE = re.compile(r"\*\*(" + "|".join(re.escape(f) for f in OLD_FIELDS) + r"):\*\*")
 CI_VARS = ("SONAR_HOST_URL", "SONAR_PROJECT_KEY", "SONAR_TOKEN")
+DEFAULT_PORTS = {"https": "443", "http": "80"}   # `remote`: a hiányzó `SONAR_PORT` a sémából
 LABEL = "ale-spec.managed=local"
 IMAGE = "docker.io/library/sonarqube:community"
 STARTED_MARK = "alespec-sonar-started"     # a `.git/` alatt: a futás indította-e a konténert
-_CYCLE_RE = re.compile(r"cycle-0*(\d+(?:\.\d+)?)(?![\d.]\d)(_priority(?=_))?")
 _URL_RE = re.compile(r"https?://[^\s`)>]+")
-
-
-def cycle_token(*candidates):
-    """`cycle-NN` az első olyan útvonalból/névből, amelyben van; különben None. Az előrevett
-    ciklus (`cycle-13_priority_x`) `cycle-13-priority`: a futó ciklus régi számát veszi át, a
-    kulcsa nem lehet az övé (a régi kulcsot az átszámozás törli)."""
-    for c in candidates:
-        if not c:
-            continue
-        m = _CYCLE_RE.search(str(c))
-        if m:
-            whole, _, sub = m.group(1).partition(".")
-            return (f"cycle-{int(whole):02d}" + (f".{int(sub)}" if sub else "")
-                    + ("-priority" if m.group(2) else ""))
-    return None
 
 
 def project_key_for(key, cycle):
@@ -201,19 +199,28 @@ def read_mode(conventions_path, strict=False):
 
 # ── a beállítások (`.alespec-env/` + `.alespec-secrets/` + env var) ──────────────
 def settings(conventions_path, mode):
-    """A Sonar adatai a betöltési sorrend szerint: {url, host, port, scheme, key, token,
+    """A Sonar adatai a betöltési sorrend szerint: {url, host, port, scheme, path, key, token,
     container, volume}. A `SONAR_HOST_URL` env var (CI) felülírja a hármasból képzett URL-t.
+    `remote` módban a választható `SONAR_PATH` (például `/sonar`) a szerver útvonal-előtagja:
+    a cím `<séma>://<host>:<port><útvonal>`; a keret konténere (`local`) előtag nélkül fut.
+    `remote` módban a hiányzó `SONAR_PORT` a sémából jön (`https` → 443, `http` → 80).
     `local` módban nincs token: a keret konténere token nélkül fut, és egy másik szerverhez
     való (pl. a `.alespec-secrets/`-ben maradt) token ott 401-et adna."""
     start = Path(conventions_path).resolve().parent
     get = lambda n: (read_env_value(n, start) or "").strip() or None
     root = find_root(start) or start
     host, port, scheme = get("SONAR_HOST"), get("SONAR_PORT"), get("SONAR_SCHEME")
+    path = ""
     if mode == "local":
         host, scheme = host or "127.0.0.1", scheme or "http"
-    url = os.environ.get("SONAR_HOST_URL") or (f"{scheme}://{host}:{port}" if host and port and scheme else None)
+    else:
+        path = (get("SONAR_PATH") or "").strip("/")
+        path = f"/{path}" if path else ""
+        if not port and scheme:
+            port = DEFAULT_PORTS.get(scheme.lower())
+    url = os.environ.get("SONAR_HOST_URL") or (f"{scheme}://{host}:{port}{path}" if host and port and scheme else None)
     name = re.sub(r"[^a-z0-9_.-]+", "-", root.name.lower()).strip("-") or "project"
-    return {"url": url, "host": host, "port": port, "scheme": scheme, "key": get("SONAR_PROJECT_KEY"),
+    return {"url": url, "host": host, "port": port, "scheme": scheme, "path": path, "key": get("SONAR_PROJECT_KEY"),
             "token": None if mode == "local" else get("SONAR_TOKEN"), "container": get("SONAR_CONTAINER") or f"ale-spec-sonar-{name}",
             "volume": get("SONAR_VOLUME") or f"ale-spec-sonar-{name}-data", "root": root}
 
@@ -224,7 +231,9 @@ def missing_settings(conventions_path, mode):
     out = []
     if mode == "remote":
         if not os.environ.get("SONAR_HOST_URL"):
-            for name, val in (("SONAR_HOST", s["host"]), ("SONAR_PORT", s["port"]), ("SONAR_SCHEME", s["scheme"])):
+            # a port csak akkor hiányzik, ha a sémából sem jön (ismeretlen séma); séma nélkül a séma hiányzik
+            for name, val in (("SONAR_HOST", s["host"]), ("SONAR_SCHEME", s["scheme"]),
+                              ("SONAR_PORT", s["port"] or not s["scheme"])):
                 if not val:
                     out.append((name, ".alespec-env/sonar.env"))
         if not s["token"]:
@@ -273,8 +282,7 @@ def effective_mode(conventions_path, ci=False):
     if value is None:
         return None, name, ui("sqc_ci_field_missing", v1=sec("cv_sonar"), v2=name)
     if value == "undecided":
-        from doc_parsers import undecided_message
-        return None, name, undecided_message("review_and_merge", name=name)
+        return None, name, ui("sqc_ci_undecided", v1=name)
     if value == "n/a":
         return None, name, ui("sqc_ci_field_na", v1=name)
     return value, name, None
@@ -326,7 +334,9 @@ def run_target(conventions_path, mode, in_ci, cycle):
         out["organization"] = (read_env_value("SONAR_ORGANIZATION",
                                               Path(conventions_path).resolve().parent) or "").strip() or None
     if not s["url"]:
-        out["missing"].append("SONAR_PORT" if mode == "local" else "SONAR_HOST")
+        names = [n for n, _ in missing_settings(conventions_path, mode)
+                 if n in ("SONAR_HOST", "SONAR_SCHEME", "SONAR_PORT")]
+        out["missing"] += names or ["SONAR_PORT" if mode == "local" else "SONAR_HOST"]
     if not s["key"]:
         out["missing"].append("SONAR_PROJECT_KEY")
     return out
@@ -701,6 +711,18 @@ def ci_field_error(conventions_path):
     if sdd.startswith("centralized") and value in (None, "n/a"):
         return ui("sqc_ci_field_central", v1=name)
     return None
+
+
+def hook_context():
+    """A hook futása a betöltő környezetéből: a futás fajtája (`AS_RUN`) a Sonar-mezők
+    választójába (`AS_SONAR_SCOPE`) is beíródik, a titkok betöltve (csendben)."""
+    from secrets_env import load_secrets
+    run = os.environ.get("AS_RUN") or "local"
+    os.environ["AS_SONAR_SCOPE"] = "ci" if run == "ci" else "cycle"
+    load_secrets(quiet=True)
+    return {"conv": os.environ.get("AS_CONVENTIONS") or "conventions.md", "ci": run == "ci",
+            "in_run": bool(os.environ.get("AS_ROUND_DIR")), "cycle": os.environ.get("AS_CYCLE") or None,
+            "out": os.environ.get("AS_OUT_DIR") or None, "row": os.environ.get("AS_ROW") or "sonar"}
 
 
 def _main(argv):
