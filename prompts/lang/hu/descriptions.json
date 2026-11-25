@@ -14,6 +14,7 @@
   "as-merge": "alespec 09b — a PR-es ciklusvég második lépése: a fő branch behozása, léptetés, a PR validálása, beolvasztás.",
   "as-brainstorm": "alespec segédparancs — feltáró ötletelés a spec előtt, munkafájlba, alternatívákkal; átadás a /as-add-cycles-nak.",
   "as-report-bug": "alespec segédparancs — soron kívüli hiba rögzítése és irányítása: hibajegy a futó ciklusba, vagy új hibajavító ciklus.",
+  "as-external-review-create": "alespec segédparancs — külső review (PR / MR) a spec vagy a terv kész piszkozatára (02, 03a, 03b); a fázis csak az elfogadás után zár.",
   "as-add-cycle-before-current": "alespec segédparancs — egy sürgős, nem hiba jellegű ciklus a futó elé: a futó és a mögötte állók eggyel hátrébb, a futó felfüggesztve.",
   "as-report-alespec-issue": "alespec segédparancs — elemzés a keret elakadásáról a keret fejlesztőinek; kifelé ügyféladat nélkül, jóváhagyással.",
   "as-synchronize-cycle": "alespec segédparancs — a ciklus szinkronja: a friss fő branch, a felfüggesztés feloldása, a hibajavítás bedolgozása.",

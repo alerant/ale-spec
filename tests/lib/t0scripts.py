@@ -8979,6 +8979,23 @@ def _co_review_branch(ctx):
     return done(ctx, problems)
 
 
+
+def _mac_review_skill_fields(ctx):
+    """A két review-skill szükséges mezője a `Review and merge` szakasz (`SKILL_REQUIRED_FIELDS`):
+    `PR submission: undecided` mellett a belépő `exit 1`-gyel, a `/as-project-setup
+    review-and-merge` paranccsal áll meg; eldöntött mezővel továbbmegy."""
+    problems = []
+    root = project(ctx, conventions(pr="undecided"), cycle="cycle-01-x", branch="feature/cycle-01-x")
+    for skill in ("as-external-review-create", "as-external-review-process"):
+        r = script(ctx, "main-ahead-check.py", "--skill", skill, "--cycle", "specs/cycle-01-x", cwd=root)
+        expect(r, 1, "/as-project-setup review-and-merge", problems=problems, label=f"{skill}, undecided")
+    (root / "conventions.md").write_text(conventions(pr="yes"), encoding="utf-8")
+    for skill in ("as-external-review-create", "as-external-review-process"):
+        r = script(ctx, "main-ahead-check.py", "--skill", skill, "--cycle", "specs/cycle-01-x", cwd=root)
+        expect(r, 0, problems=problems, label=f"{skill}, eldöntve")
+    return done(ctx, problems)
+
+
 CASES = [
     ("main-ahead-check/old-format-add-cycles", _mac_old_format("as-add-cycles")),
     ("main-ahead-check/old-format-merge", _mac_old_format("as-merge")),
@@ -9293,6 +9310,7 @@ CASES += [
     ("main-ahead-check/external-review", _mac_external_review),
     ("main-ahead-check/external-review-rejected", _mac_external_review_rejected),
     ("cycle-open/review-branch", _co_review_branch),
+    ("main-ahead-check/review-skill-fields", _mac_review_skill_fields),
     ("gh-stub/review", _gh_stub_review),
     ("glab-stub/review", _glab_stub_review),
 ]

@@ -797,6 +797,22 @@ checkout `tests/results/20261125T112215Z-e2e/summary.md:9`, `:34`). A végrehajt
   eset saját tárolót épít, ahol a mappa csak a ciklus ágán áll). Próbák: paritás, termék-szöveg,
   doksi-fa zöld; T0 (`tests/results/20261125T160004Z-dev`): 348 pass, 144 fail — mind a
   referencia-jegyzék várt eltérése.
+- 2026-11-25 — **P5**: `prompts/skills-{hu,en}/external-review-create.md` (a `report-bug.md` frontmatter-mintájára;
+  a belépő, a `can-create --json`, a review-ág — maradás / átváltás / `switch -C` a helyi commitok szerint
+  —, a piszkozat commitja, a ciklus ágának és a review-ágnak a push-a, a PR / MR, a kivonat-fájl a
+  második commitban, a záró üzenet), `prompts/lang/{hu,en}/external-review-create.md` (`pr-cim`,
+  `pr-leiras` — benne „a szerző ne olvassza be a saját review-PR-jét” —, `zaro-uzenet`), a sablon
+  `kivonat-fejlec` horgonya (`lang/{hu,en}/external-review.md`); `descriptions.json` (134 / 144
+  karakter, „alespec”) és `argument-hints.json` két nyelven; `doc_parsers.SKILL_REQUIRED_FIELDS`:
+  `external-review-create` és `external-review-process` → `review_and_merge`, T0-esettel
+  (`main-ahead-check/review-skill-fields`). Doksi: `skills-and-agents.md` a két új index-sor (hu,
+  en — a `process` sora is, mert a `create` záró üzenete a horgonyára linkel, DG7 / DG8),
+  `ale-spec-directory-structure.md` 1.2 (`external-review-create.md`). A paritás egy lelete javítva
+  (az angol helyőrző kanonikus alakja `<the cycle folder>`, 11.5). Próba-telepítés (claude, hu-hu,
+  en-en): a `SKILL.md` frontmatterében a `description` és az `argument-hint` kitöltve, feloldatlan
+  jelölő nincs, a `scripts/external-review-check.py` települ (`E2`). Próbák: paritás (default,
+  `--strict`), termék-szöveg, doksi-fa zöld; T0 (`tests/results/20261125T160424Z-dev`): 349 pass,
+  144 fail — mind a referencia-jegyzék várt eltérése.
 
 ## 8. Végrehajtási utasítás
 

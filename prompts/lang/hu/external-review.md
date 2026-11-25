@@ -10,5 +10,17 @@
   FIGYELEM: ebbe a vezető jegyzetbe ne kerüljön komment-lezáró szekvencia.
 -->
 
+<!-- ANCHOR:kivonat-fejlec -->
+# Külső review — PR #<N> (<spec | plan>)
+
+**<field:f_status>:** <status:er_waiting>
+**<field:f_er_pr>:** <a PR / MR URL-je> (#<N>)
+**<field:f_er_subject>:** <spec | plan>
+**<field:f_er_phase>:** <02 | 03a | 03b>
+**<field:f_er_branch>:** `<a ciklus ága>--review-<fázis>`
+**<field:f_er_commit>:** `<a review-ág feje a PR megnyitásakor>`
+**<field:f_er_previous>:** <— | `pr-<M>-<spec | plan>.md` (<status:er_rejected>)>
+
+A piszkozat külső review-ja: a fázis addig nem zár, amíg a PR-t a szerzőn kívül valaki el nem fogadta (beolvasztotta, vagy jóváhagyta és beolvasztották). A kivonat köreit az `/as-external-review-process` írja; a tételeket a fázis dolgozza be.
 <!-- ANCHOR:felulbiralas-kerdes -->
 *„A PR-t (#<N>) a szerzője (<ki>) maga olvasztotta be, és más nem hagyta jóvá — a review így nincs elfogadva, a fázis nem zárhat. Felülbírálod? Ha igen: ki dönt így, és miért (a te szavaiddal kerül a kivonatba és a fázis-záró commitba). Ha nem: a kiút egy új review-kör (`/as-external-review-create`)."*
