@@ -1,6 +1,6 @@
 # `list27` — A Sonar kiköltözik a magból: a keret első plugin-fajtája (`command`) és az általános kódelemző-pont
 
-> **Állapot:** `Végrehajtás kész` (2026-11-23) — P1–P7 kész, a kör tesztje zöld (`e2e`, 835 pass, 1,73 USD)
+> **Állapot:** `Végrehajtás kész` (2026-11-25) — P1–P7 kész, a Sonar-oldal pótolva, a kör tesztje zöld (`e2e`, 835 pass, 1,64 USD)
 > **Branch:** `improve-list27`
 >
 > **A cél** (a Felhasználó, 2026-11-20 – 2026-11-23, `improvements/brainstorm/16-plugin-egyszerusites.md`,
@@ -822,6 +822,14 @@ legfeljebb 1 USD, ~20 perc.
   ki az ellenőrzésből, és ebből ez az egy hiányzott (P3 óta). A 11-23-i zöld futásban az ágens a fájlt a saját
   commitjába vette — ezért nem látszott. Javítás: a `.alespec-plugins/README.md` a listába, a `.alespec-issues/README.md`
   mellé. A termék nem változott; a kör tesztje újra fut.
+- 2026-11-25 — **A kör tesztje (`E7`) újra zöld:** `python3 tests/run-framework-test.py --auto --plan
+  improvements/improvement-cycles/improve-list27.md`, tiszta munkafán (`4252920`) — `tests/results/20261125T083731Z-e2e`,
+  típus `e2e`, rétegek T0 (474) + T1 (239) + T1′ (101) + végigfutás (21 eset, `hu-hu`, `claude-haiku-5-5`): **835 pass,
+  0 fail, 0 skip**, 15,5 perc falióra. A végigfutás költsége **1,64 USD** (a 2,00 USD-s keretből; az ismétlési keretből
+  0,00), a lépések ideje összesen 18,6 perc; **ismételt lépés nincs**. A drága lépések: a `07-validate` 0,43, a
+  `05-analyze` 0,38, a `validate-quick-flow` 0,20, a `03b` 0,13 USD.
+- 2026-11-25 — **Végrehajtás kész (újra).** A Sonar-oldal pótlása és a végigfutás javítása után; a beolvasztás és a
+  kiadás-döntés (javaslat: `v4.0.0`) a `/asdev-merge-and-release`-é.
 
 ## 8. Végrehajtási utasítás
 
