@@ -922,6 +922,12 @@ checkout `tests/results/20261125T112215Z-e2e/summary.md:9`, `:34`). A végrehajt
   körben nem változott, és a `08` lépés ellenőrzése a `doc-sync-plan.md`-t ma nem méri — ugyanaz a
   mintázat, mint az első futásban (egy korábbi lépés Haiku-kimenetének hiánya, amelyet a saját
   ellenőrzése nem fog meg). Megállás: a Felhasználó dönt.
+- 2026-11-25 — A Felhasználó döntése: „b — bővítsd a tesztkészletet, aztán futtasd újra”. **Javítás (a P10
+  mintájára, új commitban):** `tests/lib/e2e.py` — a `quick-flow` lépés ellenőrzése a `spec-plan.md`
+  `**Validálási kategóriák:**` mezőjét (`grep`, a `{field:f_validation_categories}` kulcson; a listaelemes
+  alakot elveti, mérve), a `08-doc-sync` lépésé a ciklus `doc-sync-plan.md`-jét (`file`) is méri — a hiány
+  ott bukik és ott ismétlődik, ahol keletkezik; `framework-development.md` 6.6: az elv egy mondatban. T0
+  (`tests/results/20261125T182940Z-dev`): 496 pass, 0 fail.
 
 ## 8. Végrehajtási utasítás
 

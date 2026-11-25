@@ -206,8 +206,11 @@ MAIN = [
                  cmd("bash", "-c", "test -z \"$(git ls-files tmp-out)\""),
                  {"type": "output", "any": RUN_LOG_SIGNALS},
                  commit(r"07-validate"), CLEAN]),
+    # A ciklusvég doc-sync kapuja a ciklus `doc-sync-plan.md`-jét kéri: a hiányát itt kell elkapni (és
+    # itt ismételni), nem a `09` / `09a`-nál, ahol a lépés-ismétlés a `08` kimenetét már nem pótolja.
     Step(skill="08-doc-sync", after="07-validate", answers="08-doc-sync",
          checks=[file("docs-generated/system-overview.md"), file("docs-generated/architecture.md"),
+                 file("{cycle}/doc-sync-plan.md"),
                  grep("docs-generated/system-overview.md", r"textkit|slugify"),
                  # a PR nélküli ciklusvég kiindulása: a validálás a mai fő ágon áll
                  gate("pr-round.py", "fresh", "{cycle}"),
@@ -235,8 +238,11 @@ BRANCHES = [
                  # a `pr-round.py skip` nem áll meg a validált és a commitolt kód eltérésén
                  {"type": "output", "any": [], "none": SKIP_FINGERPRINT_REASONS}]),
     # 3. a másik út: a `00` utáni állapotról quick-flow, majd a validálása.
+    # A `validate-quick-flow` belépője a `spec-plan.md` `**Validálási kategóriák:**` mezőjét kéri (QF23): a
+    # hiányát (például listaelemként írt mezőt) itt kell elkapni és itt ismételni.
     Step(skill="quick-flow", after="00-project-setup", workspace="qf", answers="quick-flow",
          checks=[file("{cycle}/spec-plan.md"), file("{cycle}/tasks.md"),
+                 grep("{cycle}/spec-plan.md", r"^\*\*{field:f_validation_categories}:\*\*[ \t]*\S"),
                  fld("{cycle}/tasks.md", "f_status", "ready_for_validate"),
                  gate("analyze-gate-check.py", "{cycle}", "--paths-only"),
                  grep("src/textkit/__init__.py", r"def title_case\("),
