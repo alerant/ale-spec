@@ -44,5 +44,5 @@
 ## D. Beolvasztás
 
 - [x] `can-merge` kapu, merge a `main`-be
-- [ ] `chore: improvement-status` a `main`-en
+- [x] `chore: improvement-status` a `main`-en
 - [ ] release-döntés (javaslat: `v4.0.0`, `L27-D16`)
