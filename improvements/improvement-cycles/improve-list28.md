@@ -928,6 +928,16 @@ checkout `tests/results/20261125T112215Z-e2e/summary.md:9`, `:34`). A végrehajt
   alakot elveti, mérve), a `08-doc-sync` lépésé a ciklus `doc-sync-plan.md`-jét (`file`) is méri — a hiány
   ott bukik és ott ismétlődik, ahol keletkezik; `framework-development.md` 6.6: az elv egy mondatban. T0
   (`tests/results/20261125T182940Z-dev`): 496 pass, 0 fail.
+- 2026-11-25 — **A harmadik záró futás is piros** (`tests/results/20261125T183205Z-e2e`, `4e0bed8`, tiszta
+  munkafán): 856 pass, 6 fail, 15,0 perc falióra, **1,96 USD** (ebből ismétlés 0,34). A T0, T1, T1′ zöld; a
+  review-ág mind az öt lépése harmadszor is zöld (0,08 USD); a `quick-flow` (az új mező-ellenőrzéssel) és a
+  `validate-quick-flow` zöld. **A bukás:** `07-validate` (0,60 + 0,34 USD), utána a `08`–`09b` nem futott. Az
+  1. kísérletben a hurok a bukott 3. körben is lefuttatta a teszt-átnézést (`round-03/test-review.md`), és a
+  záró kapu (`validate-gate-check --stage close`) ezt helyesen elutasította; a 2. kísérletben a modell a
+  kör-naplót rossz sorrendben vezette (a 2. kört a javítás rögzítése előtt nyitotta), és megállt. A `07`
+  skill és a záró kapuja ebben a körben nem változott, a kör kapui (a belépő, a drift) zöldek voltak — a
+  harmadik, mindháromszor más lépésben jelentkező Haiku-nem-determinizmus, most a fő javító hurokban, amelyet
+  a lépés-szintű kimenet-ellenőrzés nem fog meg. A három futás együtt 6,20 USD. Megállás: a Felhasználó dönt.
 
 ## 8. Végrehajtási utasítás
 
