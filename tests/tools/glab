@@ -12,9 +12,19 @@ a tároló mellett egy JSON fájlban él (`<origin>.glab-stub.json`). A kapcsol�
     glab mr view [<iid>|<ág>] [-F|--output json]
     glab mr merge [<iid>|<ág>] --yes [--squash | --rebase] [--auto-merge=false]
     glab mr note [create] [<iid>|<ág>] [-m TEXT]        (-m nélkül a szöveg a standard bemenetről)
+    glab mr close [<iid>|<ág>]
+    glab mr approve [<iid>|<ág>]
     glab api [-X|--method M] projects/:id/statuses/<sha> -f state=… -f name=… [-f target_url=…] [-f description=…]
     glab api projects/:id/repository/commits/<sha>/statuses
     glab api projects/:id/merge_requests/<iid>              (a REST MR-objektum: merge_status, has_conflicts …)
+    glab api projects/:id/merge_requests/<iid>/approvals    (approved_by)
+    glab api [--paginate] projects/:id/merge_requests/<iid>/notes[?per_page=N]   (a jegyzetek, `system` mezővel)
+
+**A felhasználó:** a hívás a `GLAB_STUB_USER` nevében fut (alapból `alespec-test`, ő a saját MR-jeinek
+szerzője). Az MR REST-objektuma a `author`, `merge_user`, `merged_by`, `merge_commit_sha`,
+`squash_commit_sha`, `sha` mezőt is adja; a jóváhagyás, a lezárás és a beolvasztás a GitLab
+mintájára egy rendszer-jegyzetet (`system: true`) is ír, a cselekvő nevében. A szerző a saját MR-jét
+nem hagyhatja jóvá (`401`).
 
 A `--yes` nélküli `mr create` / `mr merge` a valódi `glab`-ban megerősítést kérne: a csonk
 ilyenkor `exit 1`-gyel áll meg (a nem-interaktív futás ezt nem engedheti meg). A commit-státusz
@@ -44,6 +54,24 @@ STATUS_STATES = ("pending", "running", "success", "failed", "canceled")
 # a kapcsolók, amelyeknek nincs értékük (a pozicionális argumentum keresésénél)
 BOOL_FLAGS = ("--yes", "-y", "--squash", "-s", "--rebase", "-r", "--all", "-A", "--merged", "-M",
               "--closed", "-c", "--remove-source-branch", "-d", "--show-token", "-t")
+
+
+def user():
+    return os.environ.get("GLAB_STUB_USER") or "alespec-test"
+
+
+def note_id(st):
+    st["seq"] = st.get("seq", 7000) + 1
+    return st["seq"]
+
+
+def system_note(st, mr, body):
+    st["notes"].append({"mr": mr["iid"], "id": note_id(st), "body": body, "author": user(), "system": True})
+
+
+def remote_head(branch):
+    return git("--git-dir", str(origin()), "rev-parse", "--verify", "--quiet", f"refs/heads/{branch}",
+               check=False) or None
 
 
 def git(*args, cwd=None, check=True):
@@ -133,6 +161,13 @@ def mr_rest(mr):
     """A REST MR-objektum (`projects/:id/merge_requests/<iid>`): a `merge_status` csak itt áll; 15.6 előtt
     nincs `detailed_merge_status` kulcs."""
     full = mr_fields(mr)
+    full["author"] = {"username": mr.get("author") or "alespec-test"}
+    full["merge_user"] = {"username": mr["merged_by"]} if mr.get("merged_by") else None
+    full["merged_by"] = full["merge_user"]
+    full.setdefault("merge_commit_sha", None)
+    full.setdefault("squash_commit_sha", None)
+    if mr["state"] == "opened":
+        full["sha"] = remote_head(mr["source_branch"]) or mr.get("sha")
     full["work_in_progress"] = full["draft"]
     full.setdefault("has_conflicts", False)
     full.setdefault("blocking_discussions_resolved", True)
@@ -169,6 +204,7 @@ def cmd_mr(args):
                           "target_branch": target, "title": opt(rest, "--title", "-t", default=""),
                           "description": opt(rest, "--description", "-d", default=""),
                           "source_project_id": PROJECT_ID, "target_project_id": PROJECT_ID,
+                          "author": user(), "approved_by": [],
                           "sha": git("rev-parse", source, check=False)})
         save(st)
         print(f"{WEB}/-/merge_requests/{iid}")
@@ -214,21 +250,27 @@ def cmd_mr(args):
         w = work / "w"
         env_id = ["-c", "user.name=glab-stub", "-c", "user.email=glab-stub@example.invalid"]
         git("checkout", "-q", mr["target_branch"], cwd=w)
+        mr["sha"] = remote_head(mr["source_branch"]) or mr.get("sha")
         if mode == "--squash":
             git("merge", "--squash", f"origin/{mr['source_branch']}", cwd=w)
             git(*env_id, "commit", "-q", "-m", mr["title"], cwd=w)
+            mr["squash_commit_sha"] = git("rev-parse", "HEAD", cwd=w)
         elif mode == "--rebase":
             git(*env_id, "rebase", "-q", mr["target_branch"], f"origin/{mr['source_branch']}", cwd=w)
             sha = git("rev-parse", "HEAD", cwd=w)
             git("checkout", "-q", mr["target_branch"], cwd=w)
             git("merge", "-q", "--ff-only", sha, cwd=w)
+            mr["sha"] = sha
         else:
             git(*env_id, "merge", "-q", "--no-ff", "-m",
                 f"Merge branch '{mr['source_branch']}' into '{mr['target_branch']}'",
                 f"origin/{mr['source_branch']}", cwd=w)
+            mr["merge_commit_sha"] = git("rev-parse", "HEAD", cwd=w)
         git("push", "-q", "origin", mr["target_branch"], cwd=w)
         mr["state"] = "merged"
         mr["merge_mode"] = mode
+        mr["merged_by"] = user()
+        system_note(st, mr, "merged")
         save(st)
         print(f"✓ Merged !{mr['iid']}")
         return 0
@@ -242,9 +284,31 @@ def cmd_mr(args):
         body = opt(rest, "-m", "--message")
         if body is None:
             body = sys.stdin.read()
-        st["notes"].append({"mr": mr["iid"], "body": body})
+        nid = note_id(st)
+        st["notes"].append({"mr": mr["iid"], "id": nid, "body": body, "author": user(), "system": False})
         save(st)
-        print(f"{WEB}/-/merge_requests/{mr['iid']}#note_{len(st['notes'])}")
+        print(f"{WEB}/-/merge_requests/{mr['iid']}#note_{nid}")
+        return 0
+    if sub in ("close", "approve"):
+        mr = find_mr(st, positional(rest))
+        if mr is None or mr["state"] != "opened":
+            sys.stderr.write("glab-stub: no open merge request\n")
+            return 1
+        if sub == "close":
+            mr["sha"] = remote_head(mr["source_branch"]) or mr.get("sha")
+            mr["state"] = "closed"
+            system_note(st, mr, "closed")
+            save(st)
+            print(f"- Closed !{mr['iid']}")
+            return 0
+        if user() == mr.get("author"):
+            sys.stderr.write("glab: 401 Unauthorized (the author cannot approve the merge request)\n")
+            return 1
+        if user() not in mr.setdefault("approved_by", []):
+            mr["approved_by"].append(user())
+        system_note(st, mr, "approved this merge request")
+        save(st)
+        print(f"✓ Approved !{mr['iid']}")
         return 0
     sys.stderr.write(f"glab-stub: unsupported: mr {sub}\n")
     return 1
@@ -258,7 +322,7 @@ def _field_value(raw):
 
 
 def cmd_api(args):
-    path = (positional(args, BOOL_FLAGS + ("--paginate",)) or "").replace(":id", str(PROJECT_ID))
+    path = (positional(args, BOOL_FLAGS + ("--paginate",)) or "").replace(":id", str(PROJECT_ID)).split("?", 1)[0]
     st = load()
     fields = {}
     for raw in flags(args, "-f", "--raw-field", "-F", "--field"):
@@ -286,6 +350,23 @@ def cmd_api(args):
             sys.stderr.write("glab: 404 Not Found\n")
             return 1
         print(json.dumps(mr_rest(mr)))
+        return 0
+    # GET projects/<id>/merge_requests/<iid>/approvals | /notes
+    if len(parts) == 5 and parts[0] == "projects" and parts[2] == "merge_requests" and method == "GET" \
+            and parts[4] in ("approvals", "notes"):
+        mr = next((m for m in st["mrs"] if str(m["iid"]) == parts[3]), None)
+        if mr is None:
+            sys.stderr.write("glab: 404 Not Found\n")
+            return 1
+        if parts[4] == "approvals":
+            by = [{"user": {"username": u}} for u in mr.get("approved_by", [])]
+            print(json.dumps({"iid": mr["iid"], "approved": bool(by), "approved_by": by}))
+            return 0
+        notes = [dict({"id": n.get("id"), "body": n["body"], "author": {"username": n.get("author") or "alespec-test"},
+                       "system": bool(n.get("system"))},
+                      **({"position": n["position"], "type": "DiffNote"} if n.get("position") else {}))
+                 for n in st["notes"] if n.get("mr") == mr["iid"]]
+        print(json.dumps(notes))
         return 0
     # GET projects/<id>/repository/commits/<sha>/statuses
     if len(parts) == 6 and parts[2:4] == ["repository", "commits"] and parts[5] == "statuses":

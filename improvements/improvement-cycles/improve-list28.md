@@ -742,6 +742,30 @@ checkout `tests/results/20261125T112215Z-e2e/summary.md:9`, `:34`). A végrehajt
   --check`, `docs-tree-check` zöld; T0 (`--type auto --level 0`, `tests/results/20261125T153756Z-dev`):
   332 pass, 144 fail — mind a referencia-jegyzék egyetlen várt eltérése
   (`<platform>/scripts/lang-keys.json`, az új kulcsok); az elfogadás a P9-ben.
+- 2026-11-25 — **P2**: `prompts/scripts/external-review-check.py` (`status` · `can-create` · `can-close` ·
+  `feedback`, `--json`; üzenetek az `erc_*` `ui`-kulcsokon, két nyelven); a `gh`-csonk (`GH_STUB_USER`,
+  a `pr view` `author` / `mergedBy` / `reviews` / `latestReviews` / `comments` / `mergeCommit` /
+  `headRefOid` mezői, `pr close`, `pr review`, `api …/pulls|issues/<n>/comments|reviews`, az
+  ismeretlen `api` út `HTTP 404`-gyel `exit 1`) és a `glab`-csonk (`GLAB_STUB_USER`, `author`,
+  `merge_user` / `merged_by`, `merge_commit_sha` / `squash_commit_sha` / `sha`, `mr close`,
+  `mr approve`, `…/approvals`, `…/notes` `system` mezővel; a jóváhagyás, a lezárás és a
+  beolvasztás rendszer-jegyzetet ír); 11 T0-eset (`external-review-check/flow-github|flow-gitlab|
+  self-merge-*|rejected-*|can-create|no-provider|phase-03a-gitlab`, `gh-stub/review`,
+  `glab-stub/review`), a `REQUIRED_SCRIPT_CASES`-ben; doksi: a nyitólapok script-száma (49 / 41),
+  `platform-integration.md:41` (két nyelven), `ale-spec-directory-structure.md` 1.6. **Mérés
+  szerinti kiegészítések:** (1) a kivonat a review-ágon születik — a script a ciklus helyi
+  review-ágán álló kivonatot is beolvassa (`git show`), különben a ciklus ágára váltva a nyitott
+  review eltűnne a belépő és a záró kapu elől; (2) a feldolgozott visszajelzés jele a `## Kör N`
+  `Feldolgozott visszajelzés` sorában a kör összes azonosítója (halmaz — a GitHub review-, komment-
+  és inline-azonosítók nem rendezhetők egy sorba); (3) új `feedback` mód: a `process` ebből olvassa
+  a még fel nem dolgozott visszajelzést (a csonkon mérhetően, platformfüggetlenül); (4) a `can-close`
+  (v) a beolvasztó commitot a munkafához méri (`git diff <commit> -- <dok>`): a záró commit előtt a
+  státusz és a bélyeg még commitolatlan; az üres sor nem tartalmi változás. A
+  `glab-stub/subcommands` és a `ci-run-review-merge/gitlab-mr-comment` eset a jegyzetek közül csak a
+  nem-rendszer jegyzetet / a `mr` + `body` mezőt méri (a csonk új mezői miatt). Próbák: paritás
+  (default, `--strict`), termék-szöveg, doksi-fa zöld; T0 (`tests/results/20261125T155001Z-dev`):
+  342 pass, 145 fail — 144 a referencia-jegyzék várt eltérése (az új script, a `lang-keys.json`, a
+  `platform-integration.md`), 1 a `gitlab-mr-comment` (javítva, újrafuttatva zöld).
 
 ## 8. Végrehajtási utasítás
 
