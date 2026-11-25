@@ -13,8 +13,8 @@
 
 ## B. Specifikáció
 
-- [ ] Q1 — kapjon-e a review-út végigfutás-ágat (E2E), vagy elég a T0
-- [ ] Q2 — GitLab „Pipelines must succeed” mellett beolvasztható-e a pipeline nélküli review-MR
+- [x] Q1 — kapjon-e a review-út végigfutás-ágat → C: új ág, a kör `type: e2e` (`L28-D15`)
+- [x] Q2 — GitLab „Pipelines must succeed” mellett beolvasztható-e a pipeline nélküli review-MR → nem; A: GitLabon a futtató korai kilépése a zöld job, GitHubon szűrő (`L28-D14`)
 - [ ] Validálás (`/asdev-validate-improvement improve-list28`)
 
 ## C. Végrehajtás
@@ -26,9 +26,10 @@
 - [ ] P5 — `as-external-review-create` (hu / en, leírás, argumentum-minta)
 - [ ] P6 — `as-external-review-process` (hu / en, leírás, argumentum-minta)
 - [ ] P7 — a fogadó oldal a `02` / `03a` / `03b`-ben
-- [ ] P8 — a CI: a minták cél-ág szűrése, a futtató korai kilépése, T1-eset
+- [ ] P8 — a CI: a GitHub-minták cél-ág szűrése, a futtató korai kilépése (GitLabon ez a zöld job), T1-eset
 - [ ] P9 — dokumentáció (9. szakasz), `help.md`, a referencia-jegyzék, a meta-prompt
-- [ ] P10 — a kör keret-tesztje (`--auto --plan`) zöld, a Naplóba írva
+- [ ] P10 — a végigfutás review-ága (`tests/lib/e2e.py`, válaszlapok, `framework-development.md` 6.6)
+- [ ] P11 — a kör keret-tesztje (`--auto --plan`, `type: e2e`) zöld, a 2,00 USD-s kereten belül, a Naplóba írva
 
 ## D. Beolvasztás
 

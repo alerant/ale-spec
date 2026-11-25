@@ -36,7 +36,8 @@
    commitja és push a review-ágra, elfogadás után a ciklus ágán a mai lezárás.
 4. **A kapu:** új `external-review-check.py`; a közös belépő (`main-ahead-check.py`) terelése; a
    `phase-commit.py` tiltása a `02` / `03a` / `03b` záró commitja előtt.
-5. **A CI:** a PR-kör minták cél-ág szűrése; a `ci-run-review-merge.sh` korai kilépése.
+5. **A CI:** a GitHub PR-kör minták cél-ág szűrése; a `ci-run-review-merge.sh` korai kilépése
+   (GitLabon ez adja a review-MR zöld jobját).
 6. **Tesztek:** a `gh` / `glab` csonk bővítése, T0- és T1-esetek.
 7. **Dokumentáció** mindkét nyelven (9. szakasz).
 
@@ -269,21 +270,38 @@ A 18-as brainstorm döntései (a Felhasználó szavaival ott rögzítve), a mai 
   határ `cycle`, a titok-védelem a scriptből; a commit-üzenet `cycle-NN: <fázis>-review
   (PR #<N>)` — a `cycle-NN: <fázis-tag>` záró commitokkal nem téveszthető össze, a `07`/`09`
   ezekre nem keres vissza). Mérés: `phase-commit.py:139-163`, 12. elv.
-- **`L28-D14` — A CI: minta-szűrés + korai kilépés.** A GitHub-minta (és az antigravity-változat)
-  `on: pull_request: branches: [<PR target branch>]`, a GitLab-minta a
-  `$CI_MERGE_REQUEST_TARGET_BRANCH_NAME`-re szűr; a `ci-run-review-merge.sh` a belépés elején
-  összeveti a cél-ágat a `conventions.md` `PR target branch` mezőjével, és eltérésnél kiírja,
-  hogy ez nem a ciklus PR-je, majd `exit 0` — ágens, pipa, komment és értesítés nélkül; a
-  frissítési útmutató kimondja a pipeline szűrését. A draft review-PR nem kiút: az elfogadás
+- **`L28-D14` — A CI: GitHubon minta-szűrés, mindenütt korai kilépés** (a Q2 után pontosítva). A
+  GitHub-minta (és az antigravity-változat) `on: pull_request: branches: [<PR target branch>]`;
+  **a GitLab-minta nem szűr a cél-ágra** (Q2: a „Pipelines must succeed” a pipeline nélküli MR
+  beolvasztását is tiltja — a review-MR-re futnia kell egy zöld jobnak); a
+  `ci-run-review-merge.sh` a belépés elején összeveti a cél-ágat a `conventions.md` `PR target
+  branch` mezőjével, és eltérésnél kiírja, hogy ez nem a ciklus PR-je, majd `exit 0` — ágens,
+  pipa, komment és értesítés nélkül; GitLabon ez adja a review-MR zöld pipeline-ját, GitHubon
+  biztosíték a nem frissített pipeline-ra. A frissítési útmutató kimondja: GitHubon a szűrő
+  beírása (vagy a YAML újramásolása), GitLabon csak a `.ci/` frissítése (újratelepítés). A draft review-PR nem kiút: az elfogadás
   beolvasztás (`L28-D8`), a draft nem olvasztható be, a „ready” jelölés pedig indítja a mintát
   (`github-pr-round.example.yml:65`).
+- **`L28-D15` — A review-út végigfutás-ágat kap, és a kör `type: e2e`-vel zár** (Q1, „C legyen”).
+  A `tests/lib/e2e.py` egy új ága az `01-add-cycles` kimenetéről (`workspace="review"`): a `02`
+  egy változata, amely a megerősítés kérdésénél megáll (piszkozat kész, nincs lezárás) → az
+  `external-review-create` (PR nyitva, a kivonat-fájl `Várakozik`, a `phase-commit.py --phase 02`
+  `exit 1`) → előkészítés: a csonkban egy másik felhasználó változtatást kér, egy kommenttel →
+  az `external-review-process` (`## Kör 1`, legalább egy `Rnn`) → előkészítés: a csonkban a másik
+  felhasználó jóváhagy és beolvaszt → a `02` lezár a ciklus ágán (`ready_for_plan`,
+  `cycle-NN: 02-spec`, a tétel `[x]`). Mérés: a lépés-szerkezet (`tests/lib/e2e.py:82-121`, az
+  ágak `:225-266`, az előkészítés `pr_mode` mintája `:644-667`, a válaszlapok `tests/answers/`).
+  **A költségkeret szoros:** a mai végigfutás 1,88 USD a 2,00-ból (`tests/results/20261125T112215Z-e2e/summary.md:34`
+  a fő checkoutban), a `02` lépés 0,02, a `09a` / `09b` 0,01 USD (`:19`, `:28-29`) — az új ág
+  becsült 0,08–0,10 USD-je belefér, de tartalék alig marad; ha a kör futása a keretet túllépi, a
+  végrehajtás megáll, és a keret emelése a Felhasználó döntése (a 2,00 USD az ő döntése,
+  `framework-development.md` 6.4).
 
 ## 4. Kérdések
 
 | # | kérdés | állapot | válasz → hová |
 |---|---|---|---|
-| Q1 | Kapjon-e a review-út végigfutás-ágat (a `tests/lib/e2e.py` egy új ága — a meta-prompt ellenőrzési listájának 13. pontja: „egy új fázis-skill vagy ág a végigfutás egy lépése”), vagy elég a T0 (a script és a csonkok) — a tervezett `type: auto` mellett? | nyitva | — |
-| Q2 | GitLabon a projekt „Pipelines must succeed” beállítása mellett beolvasztható-e egy review-MR, amelyre a `L28-D14` szerint **nem indul** pipeline? Ha nem, a GitLab-minta cél-ág szűrése (`rules`) helyett a futtató korai kilépése (zöld job) kell. A szolgáltató viselkedése nincs mérve (a dokumentáció-mérés lelete). | nyitva | — |
+| Q1 | Kapjon-e a review-út végigfutás-ágat (a `tests/lib/e2e.py` egy új ága — a meta-prompt ellenőrzési listájának 13. pontja: „egy új fázis-skill vagy ág a végigfutás egy lépése”), vagy elég a T0 (a script és a csonkok) — a tervezett `type: auto` mellett? | lezárva (2026-11-25) | „C legyen” — új végigfutás-ág, és a kör `type: e2e`-vel zár → `L28-D15`, P10, 6.1 |
+| Q2 | GitLabon a projekt „Pipelines must succeed” beállítása mellett beolvasztható-e egy review-MR, amelyre a `L28-D14` szerint **nem indul** pipeline? Ha nem, a GitLab-minta cél-ág szűrése (`rules`) helyett a futtató korai kilépése (zöld job) kell. | lezárva (2026-11-25) | Mérve: **nem** — a GitLab dokumentációja szerint a beállítás a pipeline nélküli MR beolvasztását is tiltja, a „Skipped pipelines are considered successful” csak a kihagyott pipeline-ra szól (docs.gitlab.com: *Auto-merge*, *Customize pipeline configuration*, *Troubleshooting merge request pipelines*). Döntés: „A legyen” — GitLabon nincs cél-ág szűrés, a futtató korai kilépése adja a zöld jobot; GitHubon marad a szűrő → `L28-D14`, P8, `E7` |
 
 ## 5. Végrehajtási csomagok
 
@@ -360,18 +378,30 @@ Minden csomag mindkét prompt-nyelvi fán (`-hu` és `-en`), a hozzá tartozó d
   elfogadott review után a ciklus ágán a mai lezárás. Az ágensek (`as-spec-fixer`,
   `as-plan-fixer`) `called_by`-ja nem változik (a kivonat a fő fázis bemenete) — a végrehajtás
   méri.
-- **P8 — A CI** (`L28-D14`, a Q2 szerint). A `github-pr-round.example.yml` és az
-  antigravity-változat `on: pull_request: branches: [<PR target branch>]`; a
-  `gitlab-pr-round.example.yml` `rules` cél-ág feltétele (a Q2 válasza szerint); a
+- **P8 — A CI** (`L28-D14`). A `github-pr-round.example.yml` és az antigravity-változat
+  `on: pull_request: branches: [<PR target branch>]`; a `gitlab-pr-round.example.yml` **nem**
+  kap cél-ág szűrést (egy megjegyzés-sor a mintában: miért — a „Pipelines must succeed”); a
   `ci-run-review-merge.sh` belépője a `conventions.md` `PR target branch` mezőjével veti össze a
   cél-ágat, eltérésnél `exit 0` egy sorral, ágens, pipa, komment és értesítés nélkül
-  (`ui`-kulcs). T1-eset (a CI-scriptek determinisztikus esetei között).
+  (`ui`-kulcs) — a lépés minden előfeltétel-ellenőrzés előtt fut, hogy a GitLab review-MR job
+  titkok és ágens nélkül is zöld legyen. T1-eset (a CI-scriptek determinisztikus esetei között):
+  a cél-ág ≠ `PR target branch` → `exit 0`, az ágens- és a szolgáltató-csonk hívása nélkül.
 - **P9 — Dokumentáció, regisztráció, referencia-jegyzék.** A 9. szakasz minden sora, mindkét
   nyelven; a `help.md` térképe; a `skills-and-agents` két új sora (és az `as-cycle-status` sor
   záró `|`-a — mellék-lelet, ugyanabban a táblában); `tests/golden/manifest.txt` újraírva
   (`--type auto --level 0 --accept`, a Naplóban megnevezve, mi magyarázza); a meta-prompt.
-- **P10 — A kör zárása.** `python3 tests/run-framework-test.py --auto --plan
-  improvements/improvement-cycles/improve-list28.md` zöld; az azonosító a Naplóba.
+- **P10 — A végigfutás review-ága** (`L28-D15`). Az ág a `tests/lib/e2e.py`-ban (a lépések, a
+  két előkészítés — „változtatást kér” és „jóváhagy és beolvaszt” egy másik felhasználó nevében,
+  a csonk állapotában —, az ellenőrzések: a PR állapota, a kivonat-fájl állapota és tételei, a
+  `phase-commit.py --phase 02` kódja nyitott és elfogadott review mellett, a záró commit, tiszta
+  munkafa); a válaszlapok mindkét projekt-nyelven (`tests/answers/02-write-spec-review.*.md`,
+  `external-review-create.*.md`, `external-review-process.*.md`); a `framework-development.md`
+  6.6 „Az ágak” listája (a hatodik ág) — ez a keret fejlesztői dokumentációja, a 9. szakasz
+  sora.
+- **P11 — A kör zárása.** `python3 tests/run-framework-test.py --auto --plan
+  improvements/improvement-cycles/improve-list28.md` (`type: e2e`) zöld; az azonosító, a
+  költség, az idő és az ismételt lépések a Naplóba. Ha a fő keret (2,00 USD) elfogy: megállás,
+  a Felhasználó dönt (`L28-D15`).
 
 ## 6. Elfogadási próbák
 
@@ -392,25 +422,32 @@ Minden csomag mindkét prompt-nyelvi fán (`-hu` és `-en`), a hozzá tartozó d
   Lokális / No-VCS projektben, nyitott kérdés mellett, bukó zárókapu mellett, már nyitott
   review mellett, készre állított dokumentumnál.
 - **E7** — a `ci-run-review-merge.sh` olyan PR-en, amelynek cél-ága nem a `PR target branch`,
-  `exit 0`-val, pipa és komment nélkül lép ki (T1); a minták szűrője mérve (`grep -n
-  'branches:\|rules:' examples/CI-integration/*/*.yml`).
+  `exit 0`-val, pipa, komment és ágens-hívás nélkül lép ki, az előfeltételek (token, ágens)
+  hiányában is (T1); a GitHub-minták `branches:` szűrője megvan, a GitLab-mintában nincs
+  cél-ág szűrő (`grep -n 'branches:\|TARGET_BRANCH' examples/CI-integration/*/*.yml`).
 - **E8** — a régi fogalmak söprése: a 9. szakasz minden sora átvezetve, mindkét nyelven; `grep
   -rn "spec-review\|plan-review" docs prompts` → üres (a végleges ágnév `--review-<fázis>`).
 - **E9** — a quick-flow telepített mérete változatlan (≤ 445 sor, mindkét nyelven; 7/q).
-- **E10** — a kör terve szerinti keret-teszt futás zöld (P10).
+- **E10** — a végigfutás review-ága zöld: a `create` után a PR `OPEN` és a `phase-commit.py
+  --phase 02` `exit 1`; a `process` után a kivonat-fájlban `## Kör 1` és legalább egy `Rnn`; a
+  beolvasztás után a `spec.md` `ready_for_plan`, a `cycle-NN: 02-spec` commit a ciklus ágán, a
+  tételek `[x]`, tiszta munkafa.
+- **E11** — a kör terve szerinti keret-teszt futás (`type: e2e`) zöld, a 2,00 USD-s fő kereten
+  belül (P11).
 
 ### 6.1 Tesztelés
 
-**Típus: `auto`** (T0 + T1 + T1′, tokenmentes) — a kör alapértéke; a `type: e2e` csak a
-Felhasználó kérésére (Q1). A kör változásai tokenmentesen mérhetők: az új script és a két
-módosult script (`phase-commit.py`, `main-ahead-check.py`) T0-esetekkel, a bővített `gh` /
-`glab` csonkokon (P2–P4); a két új skill telepítése, frontmattere és a hivatkozott script
-létezése a T0 mátrixában magától (2/b); a `ci-run-review-merge.sh` korai kilépése T1-esettel
-(P8); a referencia-jegyzék újraírva (P9). A skillek **viselkedését** (a modell a skill
-szövegét követi-e) tokenmentesen semmi nem méri — erről szól a Q1. Felmentett `skip` nincs.
+**Típus: `e2e`** — a Felhasználó kérésére (Q1, „C legyen”, `L28-D15`). A gépezet
+tokenmentesen mérhető: az új script és a két módosult script (`phase-commit.py`,
+`main-ahead-check.py`) T0-esetekkel, a bővített `gh` / `glab` csonkokon (P2–P4); a két új skill
+telepítése, frontmattere és a hivatkozott script létezése a T0 mátrixában magától (2/b); a
+`ci-run-review-merge.sh` korai kilépése T1-esettel (P8); a referencia-jegyzék újraírva (P9). A
+két új skill **viselkedését** (a modell a skill szövegét követi-e, a fogadó `02` bedolgozza-e a
+kivonatot) csak a végigfutás méri — ezért kap a review-út egy hatodik ágat (P10), és ezért zár
+a kör `e2e`-vel. Felmentett `skip` nincs. A költségkeret szoros (`L28-D15`).
 
 ```framework-test
-type: auto
+type: e2e
 skip_exemptions: []
 ```
 
@@ -418,36 +455,54 @@ A `type: e2e` csak a Felhasználó kérésére: a végigfutás tokenbe kerül (l
 lépés ismétlésére további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes
 rétegekkel zár.
 
-A `python3 tests/run-framework-test.py --auto --dry-run --plan improvements/improvement-cycles/improve-list28.md` kimenete:
+A `python3 tests/run-framework-test.py --auto --dry-run --plan improvements/improvement-cycles/improve-list28.md` kimenete (`type: e2e`, a review-ág még nélkül — azt a P10 adja hozzá):
 
 ```
-Keret-teszt — típus: auto; terv: improvements/improvement-cycles/improve-list28.md (type: auto)
-  rétegek: T0; T1; T1′
+Keret-teszt — típus: e2e; terv: improvements/improvement-cycles/improve-list28.md (type: e2e)
+  rétegek: T0; T1; T1′; végigfutás (E2E)
   mátrix (T0, T1): 6 platform × 2 prompt-nyelv × 2 projekt-nyelv × (izolált + 5 CI-ágens) = 144
-  esetek: 816; becsült idő: 286.6 perc
+  esetek: 837; becsült idő: 286.6 perc
   ⚠ a becslés meghaladja a 60 percet — a futás a határidőnél leáll
+  végigfutás: hu-hu · modell: haiku, effort: low (a subagentek is) · keret: 2.00 USD a teljes futásra + 1.00 USD a lépés-ismétlésekre
+    1. fő lánc: 00-project-setup → run-tests → 01-add-cycles → 02-write-spec → 03a-write-code-plan → 03b-write-test-plan → 04-write-tasks → 05-analyze → 06-implement → 07-validate → 08-doc-sync → 09-merge-deploy-test
+    ág `pr` (a `08-doc-sync` után): 09a-create-pr → 09b-merge
+    ág `qf` (a `00-project-setup` után): quick-flow → validate-quick-flow
+    ág `sc` (a `00-project-setup` után): small-change
+    ág `sc-size` (a `00-project-setup` után): small-change.size
 ```
+
+A P10 után egy hatodik ág jelenik meg: `review` (az `01-add-cycles` után): `02-write-spec.review` →
+`external-review-create` → `external-review-process` → `02-write-spec.review-close`.
 
 **A becslés ebben a futásban nem mérvadó:** a futtató a korábbi futásidőkből becsül
 (`tests/results/case-times.json`, gitignore-olt); a felvétel egy friss worktree-ben futott, ahol
 ez a fájl nincs (`ls tests/results` → nincs ilyen mappa; a fő checkoutban megvan), ezért
 alapértékekkel számolt. Ugyanez a készlet a `list27`-ben 825 esettel 17,8 percet becsült
-(`improve-list27.md:543`), és a mért futások 15,5–20,3 perc falióra alatt zártak
-(`:799`, `:828`, `:851` — azok `e2e`-vel). A végrehajtás a P10 előtt a fő checkoutban (vagy a
-`case-times.json` mellett) újrafuttatja a `--dry-run`-t, és a valós becslést a Naplóba írja.
+(`improve-list27.md:543`), és a mért `e2e` futások 15,5–20,3 perc falióra alatt zártak
+(`:799`, `:828`, `:851`); a mai végigfutás 20,9 perc, 1,88 USD (a fő checkout
+`tests/results/20261125T112215Z-e2e/summary.md:34`). A végrehajtás a P11 előtt a fő checkoutban
+(vagy a `case-times.json` mellett) újrafuttatja a `--dry-run`-t, és a valós becslést a Naplóba
+írja.
 
 ## 7. Napló
 
 - 2026-11-25 — felvétel a 18-as brainstormból (`brainstorm: 18`); ág `improve-list28` az
   `origin/main` 748461e-ről (a helyi `main` a fő checkoutban, ebből a munkamenetből nem
   léptethető — fast-forward, csak az `improvements/jegyzet.md` változott).
+- 2026-11-25 — Q1 lezárva: „C legyen” → `L28-D15` (a review-út végigfutás-ága, a kör `type:
+  e2e`); mérve a lépés-szerkezet és a mai végigfutás költsége (1,88 / 2,00 USD); P10 (az ág),
+  P11 (a zárás), `E10`–`E11`, a 6.1 és a 9. szakasz egy sora.
+- 2026-11-25 — Q2 lezárva: mérve (a GitLab dokumentációja) — a „Pipelines must succeed” a
+  pipeline nélküli MR-t sem engedi beolvasztani; „A legyen” → `L28-D14` pontosítva (GitLabon
+  nincs cél-ág szűrés, a futtató korai kilépése a zöld job; GitHubon marad a szűrő), P8, `E7`,
+  a 9. szakasz három sora. Nyitott kérdés nincs.
 
 ## 8. Végrehajtási utasítás
 
-1. Csak `Végrehajtásra kész` listán, a `can-implement` kapu után, a Felhasználó jelére; a
-   nyitott kérdések (Q1, Q2) lezárva.
-2. Sorrend: **P1 → P2 → P3 → P4 → P5 → P6 → P7 → P8 → P9 → P10** (a formátum előbb, mert a
-   script olvassa; a script előbb, mert a `phase-commit`, a belépő és a skillek hívják).
+1. Csak `Végrehajtásra kész` listán, a `can-implement` kapu után, a Felhasználó jelére.
+2. Sorrend: **P1 → P2 → P3 → P4 → P5 → P6 → P7 → P8 → P9 → P10 → P11** (a formátum előbb,
+   mert a script olvassa; a script előbb, mert a `phase-commit`, a belépő és a skillek hívják;
+   a végigfutás-ág a skillek után).
 3. Csomagonként egy commit: `feat|fix|docs: improve-list28 Pk — <egy félmondat>`; előtte a
    kötelező ellenőrzések (`framework-development.md` 1.) és a csomag T0-szintje.
 4. Megállás: ha egy mérés a döntésnek ellentmond (pl. a szolgáltató a jóváhagyókat nem adja
@@ -482,17 +537,18 @@ Mérve (2026-11-25, 748461e): `grep -rnc -E 'spec-questions|plan-questions|input
 | `docs/{hu,en}/centralized-ci.md:32-78` | A lánc végig | a ciklus ágára nyitott review-PR nem indít PR-kört | D14 |
 | `docs/{hu,en}/centralized-ci.md:149` | Paraméterek (`AS_BASE_REF`) | a cél-ág ≠ `PR target branch` → korai `exit 0` | D14 |
 | `docs/{hu,en}/centralized-ci.md:176-195`, `:265+` | a lépés-tábla; a lépésről lépésre diagram | új „PR-cél szűrő” lépés az előfeltételek előtt | D14 |
-| `docs/{hu,en}/centralized-ci.md:629`, `:659`, `:663` | Amit a szolgáltatónál be kell állítani | a GitLab `rules` cél-ág szűrése (Q2); a jóváhagyás ajánlása a review-PR-re | D14, Q2 |
+| `docs/{hu,en}/centralized-ci.md:629`, `:659`, `:663` | Amit a szolgáltatónál be kell állítani | GitLabon a review-MR-re is fut a job (a „Pipelines must succeed” miatt), a futtató azonnal zölden kilép; a jóváhagyás ajánlása a review-PR-re | D14, Q2 |
 | `docs/{hu,en}/centralized-ci.md:739-758`, `:901-925`, `:1040`, `:1067`, `:1130` | A pipeline-minták; GitHub job; kilépő kódok; antigravity; Hibakeresés | a `branches:` szűrő; a korai `0` jelentése; új hibakeresési sor | D14 |
-| `docs/{hu,en}/upgrade.md:7-22` | Mit szeretnél? | új sor: a PR-kör pipeline cél-ág szűrése (a YAML újramásolása vagy a szűrő beírása) — ma a pipeline-frissítésről nincs útmutatás (`:41` csak a telepítési megállásról szól) | D14 |
+| `docs/{hu,en}/upgrade.md:7-22` | Mit szeretnél? | új sor: GitHubon a PR-kör pipeline cél-ág szűrése (a YAML újramásolása vagy a `branches:` beírása), GitLabon csak a `.ci/` frissítése — ma a pipeline-frissítésről nincs útmutatás (`:41` csak a telepítési megállásról szól) | D14 |
 | `docs/hu/alespec-sdlc.md:258-281` (en `:265-288`) | Hol van kódreview és hol vannak tesztek | emberi spec / terv review PR-en, a tervezés közben (opt-in) | D1 |
 | `docs/{hu,en}/concepts.md:34-35` | Mit nem állít az ale-spec | a „nem helyettesíti az emberi review-t” sor kiegészítése: a tervezésben kérhető | D1 |
 | `README.md:168`, `README-HU.md:168` | A determinisztikus gép | a script-szám (48 / 40 → 49 / 41) | P2 |
 | `ale-spec-directory-structure.md` 1.2 (`:62-64` minta), 1.4 (`:98`), 1.6 (új sor; `:157` `phase-commit.py`, `:159` `main-ahead-check.py`), 1.6.a (`:202`, `:205`), 2.3 (`:352-362`, `:408-431`) | skill-tábla; shared; scriptek; CI; a ciklusfa | +2 skill, +1 shared blokk, +1 script, a módosult scriptek és a CI-minták; az `external-review/` mappa | P1–P8 |
 | `examples/CI-integration/README.md:3-17` (en), `:23+` (hu) | az öt lépés | a korai `exit 0` | D14 |
 | `examples/CI-integration/github/README.md:3-9`, `:26-32` (en), `:40-46`, `:63-69` (hu) | fájltábla; Branch protection | a szűrő; a review-PR a ciklus ágára megy, a szerzőn kívüli elfogadást a keret ellenőrzi | D8, D14 |
-| `examples/CI-integration/gitlab/README.md:7`, `:24-30` (en), `:42`, `:59-65` (hu) | merge_request_event; Merging | a `rules` cél-ág feltétele; a „Pipelines must succeed” és a review-MR (Q2) | D14, Q2 |
+| `examples/CI-integration/gitlab/README.md:7`, `:24-30` (en), `:42`, `:59-65` (hu) | merge_request_event; Merging | a review-MR-re is fut a job, és azonnal zöld (a futtató korai kilépése) — a „Pipelines must succeed” így nem blokkolja; cél-ág szűrést ne írjanak a `rules`-ba | D14, Q2 |
 | `prompts/skills-{hu,en}/help.md:23-38` | A térkép | a két új parancs | D1 |
+| `improvements/framework-development.md` 6.6 (`:187-197`, „Az ágak”) és 6.4 (`:171`, a mért értékek) | A végigfutás | a hatodik ág (a review-út); a mért értékek a kör futása után | D15, P10 |
 | `improvements/meta-improve-prompts.md` `:19-31`, `:96-122` (`:112-114`, `:121`), `:140-200` (`:161`, `:168`, `:184`), `:204-240`, `:408-500` | segédparancsok; skill-fájlok; scriptek; shared; az állapot | a két skill, a script, a shared blokk, a módosult scriptek; a `list28` bejegyzése | P9 |
 
-**Nem érintett, mérve** (a fenti grep és `grep -n -E 'as-report-bug|as-cycle-status|as-create-pr|create-pr'`): `docs/{hu,en}/installation.md`, `living-docs.md`, `platform-integration.md`, `plugins.md`, `sonar-plugin.md`, `existing-project.md`, `self-healing-loops.md` (a PR-kör javító hurka nem változik), `docs/{hu,en}/README.md` (új oldal nincs), `model-selection.md` (a két skill a `default` sorba esik), `routes.md` és `lightweight-flow.md` (a quick-flow nem kap review-t — `L28-D11`; legfeljebb egy mondat, ha a végrehajtás szükségesnek méri), `examples/README.md`, `examples/CI-integration/azure-devops/README.md`, `improvements/framework-development.md` (a 6.7 recept alkalmazandó, a szöveg nem változik), `README*.md:66-81` (a leggyakoribb parancsok).
+**Nem érintett, mérve** (a fenti grep és `grep -n -E 'as-report-bug|as-cycle-status|as-create-pr|create-pr'`): `docs/{hu,en}/installation.md`, `living-docs.md`, `platform-integration.md`, `plugins.md`, `sonar-plugin.md`, `existing-project.md`, `self-healing-loops.md` (a PR-kör javító hurka nem változik), `docs/{hu,en}/README.md` (új oldal nincs), `model-selection.md` (a két skill a `default` sorba esik), `routes.md` és `lightweight-flow.md` (a quick-flow nem kap review-t — `L28-D11`; legfeljebb egy mondat, ha a végrehajtás szükségesnek méri), `examples/README.md`, `examples/CI-integration/azure-devops/README.md`, `README*.md:66-81` (a leggyakoribb parancsok).
