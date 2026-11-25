@@ -1,6 +1,6 @@
 # `list27` — A Sonar kiköltözik a magból: a keret első plugin-fajtája (`command`) és az általános kódelemző-pont
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-25) — P1–P7 kész, a Sonar-oldal és a `00` kódelemző-kérdése javítva; a `SONAR_PATH` után a kör tesztje újra fut
+> **Állapot:** `Végrehajtás kész` (2026-11-25) — P1–P7 kész, a Sonar-oldal, a `00` kódelemző-kérdése és a `SONAR_PATH` pótolva, a kör tesztje zöld (`e2e`, 836 pass, 1,75 USD)
 > **Branch:** `improve-list27`
 >
 > **A cél** (a Felhasználó, 2026-11-20 – 2026-11-23, `improvements/brainstorm/16-plugin-egyszerusites.md`,
@@ -868,6 +868,13 @@ legfeljebb 1 USD, ~20 perc.
   a referencia-jegyzék (a telepített `sonar_common.py`, a két nyelvi szöveg, a `.alespec-docs/sonar-plugin.md`)
   szándékoltan változott — `--level 0 --accept`, utána 475 pass. Kapuk: `lang-parity-check.py` default és
   `--strict`, `product-text-check.py --check`, `docs-tree-check.py` zöld. A kör tesztje újra fut.
+- 2026-11-25 — **A kör tesztje (`E7`) zöld:** tiszta munkafán (`44e9e18`) — `tests/results/20261125T103915Z-e2e`,
+  típus `e2e`, rétegek T0 (475) + T1 (239) + T1′ (101) + végigfutás (21 eset, `hu-hu`, `claude-haiku-5-5`): **836 pass,
+  0 fail, 0 skip**, 19,4 perc falióra; a végigfutás **1,75 USD** (a 2,00 USD-s keretből; ismétlés 0,00), a lépések
+  ideje 23,6 perc, **ismételt lépés nincs**; a drága lépések: `07-validate` 0,45, `05-analyze` 0,42,
+  `validate-quick-flow` 0,27, `03b` 0,15 USD.
+- 2026-11-25 — **Végrehajtás kész (újra).** A beolvasztás és a kiadás-döntés (javaslat: `v4.0.0`) a
+  `/asdev-merge-and-release`-é.
 
 ## 8. Végrehajtási utasítás
 
