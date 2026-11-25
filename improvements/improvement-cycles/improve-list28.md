@@ -648,7 +648,7 @@ kivonatot) csak a végigfutás méri — ezért kap a review-út egy hatodik ág
 a kör `e2e`-vel. Felmentett `skip` nincs. A költségkeret szoros (`L28-D15`).
 
 ```framework-test
-type: e2e
+type: auto
 skip_exemptions: []
 ```
 
@@ -938,6 +938,13 @@ checkout `tests/results/20261125T112215Z-e2e/summary.md:9`, `:34`). A végrehajt
   skill és a záró kapuja ebben a körben nem változott, a kör kapui (a belépő, a drift) zöldek voltak — a
   harmadik, mindháromszor más lépésben jelentkező Haiku-nem-determinizmus, most a fő javító hurokban, amelyet
   a lépés-szintű kimenet-ellenőrzés nem fog meg. A három futás együtt 6,20 USD. Megállás: a Felhasználó dönt.
+- 2026-11-25 — **A Felhasználó döntése: „b — zárd le a kört type: auto-val”.** A 6.1 `framework-test` blokkja
+  `type: e2e` → `type: auto` (a Felhasználó kifejezett döntésével; a 6.1 indoklása és a `L28-D15` szövege a
+  felvételkori tervet rögzíti, változatlanul). A review-út viselkedésének bizonyítéka a három végigfutás:
+  a `review` ág mind az öt lépése mindháromszor zöld (`20261125T163930Z-e2e`, `20261125T170203Z-e2e`,
+  `20261125T183205Z-e2e`); a bukások (`validate-quick-flow`, a ciklusvég, `07-validate`) a kör hatókörén
+  kívüli, meglévő stabilitási rés jelei — a végigfutás stabilitása (a `07` hurok-lépéseinek ellenőrzése, a
+  lépés-ismétlés kiterjesztése a hibát okozó korábbi lépésre) egy külön kör tárgya.
 
 ## 8. Végrehajtási utasítás
 
