@@ -1,6 +1,6 @@
 # `list28` — A spec és a plan külső review-ja PR/MR-rel, kérésre
 
-> **Állapot:** `Végrehajtásra kész` (2026-11-25) — validálva, három körben, 62 lelet átvezetve
+> **Állapot:** `Végrehajtás alatt` (2026-11-25) — a végrehajtás fut, P1-től
 > **Branch:** `improve-list28`
 >
 > A Felhasználó szavaival (2026-11-25, a 18-as beszélgetésben): „2 db új skillt kellene
@@ -726,6 +726,22 @@ checkout `tests/results/20261125T112215Z-e2e/summary.md:9`, `:34`). A végrehajt
 - 2026-11-25 — **Validálva** (`improve-list28-validation.md`, három kör): 62 lelet — 1. kör 29
   (26 javítva, 3 kérdés → Q3–Q5), 2. kör 19 (17 javítva, 2 kérdés → Q6–Q7), 3. kör 14 (mind
   javítva); nyitott kérdés nincs. Állapot: `Végrehajtásra kész`.
+- 2026-11-25 — **P1** (végrehajtás): a `status-keys.json` két nyelven — mezők (`f_er_pr`, `f_er_subject`,
+  `f_er_phase`, `f_er_branch`, `f_er_commit`, `f_er_previous`, `f_er_processed`, `f_er_pr_state`),
+  állapotok (`er_waiting` … `er_accepted_override`, `er_dropped_accepted`), szakaszok (`er_digest`,
+  `er_items`; a kör címe a meglévő `round`); `prompts/lang/{hu,en}/external-review.md` (a
+  felülbírálás kérdése); `prompts/shared-{hu,en}/external-review-input.md` (a fogadó szabálya: (a)
+  elfogadva, (b) a szerző saját beolvasztása, (c) nyitott tétel a review-ágon, az `exit 1` esetek;
+  a helyi review-ág törlése `git branch -D`-vel, fej-összevetés után). **Eltérés a listától, mérés
+  szerint:** (1) a tétel-lezáró szavak literálok, a visszaküldés (NX5) mintájára (`beépítve` /
+  `elvetve`, angolul `incorporated` / `discarded`) — külön állapot-kulcsként a `lang-parity-check`
+  11.5 a meglévő `drift_rejected` („elvetve”) miatt ütközést jelzett; (2) a mező neve `Előző PR` /
+  `Previous PR` (az „Előzmény” a `07-validate` szövegében ütközött, 11.5); (3) a kivonat-fejléc és
+  a kör-blokk horgonya a P5 / P6-tal kerül a sablonba, az első hivatkozójukkal (hivatkozás nélkül
+  11.3 „árva horgony”). Próbák: `lang-parity-check` (default, `--strict`), `product-text-check
+  --check`, `docs-tree-check` zöld; T0 (`--type auto --level 0`, `tests/results/20261125T153756Z-dev`):
+  332 pass, 144 fail — mind a referencia-jegyzék egyetlen várt eltérése
+  (`<platform>/scripts/lang-keys.json`, az új kulcsok); az elfogadás a P9-ben.
 
 ## 8. Végrehajtási utasítás
 

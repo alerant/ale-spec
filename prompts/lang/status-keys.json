@@ -149,7 +149,9 @@
       "cv_alespec_issue": "Ale-spec hibajelentés",
       "plan_key_parity": "Kulcs-paritás",
       "roadmap_deleted": "Törölt ciklusok",
-      "cv_code_analysis": "Kódelemzés"
+      "cv_code_analysis": "Kódelemzés",
+      "er_digest": "Kivonat",
+      "er_items": "Tételek"
     },
     "fields": {
       "f_status": "Státusz",
@@ -352,7 +354,15 @@
       "f_bug_suspect_path": "Gyanús kódút",
       "f_repro_test_name": "Reprodukáló teszt neve",
       "f_small_change_limit": "Apró út határa",
-      "f_code_analyzer": "Kódelemző"
+      "f_code_analyzer": "Kódelemző",
+      "f_er_pr": "PR",
+      "f_er_subject": "Tárgy",
+      "f_er_phase": "Célfázis",
+      "f_er_branch": "Review-ág",
+      "f_er_commit": "Átnézésre küldött commit",
+      "f_er_previous": "Előző PR",
+      "f_er_processed": "Feldolgozott visszajelzés",
+      "f_er_pr_state": "A PR állapota"
     },
     "status": {
       "draft": "Piszkozat",
@@ -453,7 +463,13 @@
       "fv_cause_assumed": "feltevés",
       "fv_prior_same": "ugyanaz",
       "fv_prior_other": "más ok",
-      "fv_prior_unexamined": "nem vizsgált"
+      "fv_prior_unexamined": "nem vizsgált",
+      "er_waiting": "Várakozik",
+      "er_changes_requested": "Változtatást kér",
+      "er_rejected": "Elutasítva",
+      "er_accepted": "Elfogadva",
+      "er_accepted_override": "Elfogadva — felülbírálva",
+      "er_dropped_accepted": "a PR javítás nélkül elfogadva"
     },
     "ui": {
       "cs_title": "CIKLUS STÁTUSZ",
@@ -3219,7 +3235,9 @@
       "cv_alespec_issue": "Ale-spec issue reporting",
       "plan_key_parity": "Key parity",
       "roadmap_deleted": "Deleted cycles",
-      "cv_code_analysis": "Code analysis"
+      "cv_code_analysis": "Code analysis",
+      "er_digest": "Digest",
+      "er_items": "Items"
     },
     "fields": {
       "f_status": "Status",
@@ -3422,7 +3440,15 @@
       "f_bug_suspect_path": "Suspect code path",
       "f_repro_test_name": "Reproducing test name",
       "f_small_change_limit": "Small-change limit",
-      "f_code_analyzer": "Code analyzer"
+      "f_code_analyzer": "Code analyzer",
+      "f_er_pr": "PR",
+      "f_er_subject": "Subject",
+      "f_er_phase": "Target phase",
+      "f_er_branch": "Review branch",
+      "f_er_commit": "Commit sent for review",
+      "f_er_previous": "Previous PR",
+      "f_er_processed": "Processed feedback",
+      "f_er_pr_state": "PR state"
     },
     "status": {
       "draft": "Draft",
@@ -3523,7 +3549,13 @@
       "fv_cause_assumed": "assumption",
       "fv_prior_same": "the same",
       "fv_prior_other": "a different cause",
-      "fv_prior_unexamined": "not examined"
+      "fv_prior_unexamined": "not examined",
+      "er_waiting": "Waiting",
+      "er_changes_requested": "Changes requested",
+      "er_rejected": "Rejected",
+      "er_accepted": "Accepted",
+      "er_accepted_override": "Accepted — overridden",
+      "er_dropped_accepted": "the PR was accepted without the fix"
     },
     "ui": {
       "cs_title": "CYCLE STATUS",
