@@ -63,7 +63,7 @@
 - [x] `P2` — a pont-futtató, `plugin-run.py` (a három validate-pont és a 09-es `after` pontok; `command` / `mcp` / `agent`)
 - [x] `P3` — a validate bekötése (promptok, DoD, CI, `as-test-runner`)
 - [x] `P4` — a `conventions.md` plugin-tartalmának megszűnése, az átvezetés
-- [ ] `P5` — a telepítő (`install-plugin.sh` / `.ps1`, nyilvántartás)
+- [x] `P5` — a telepítő (`install-plugin.sh` / `.ps1`, nyilvántartás)
 - [x] `P6` — a Sonar átírása
 - [ ] `P9` — az `/as-project-setup` (plugin-fa, beállítás, sorrend)
 - [x] `P7` — a többi gyári plugin

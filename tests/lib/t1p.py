@@ -4,7 +4,8 @@ A `pwsh` MINDIG a `tests/Containerfile` képéből fut (akkor is, ha a gépen va
 `pwsh`), így a futás gépenként azonos. `podman` vagy a kép nélkül az eset `fail`, a kiírt
 teendővel — a T1′ sosem `skip`.
 
-- `T1p/pester/<T1-NNN>` — a `tests/pester/install.Tests.ps1` esetei, egyenként;
+- `T1p/pester/<T1-NNN>` — a `tests/pester/install.Tests.ps1` és az
+  `install-plugin.Tests.ps1` (az `install-plugin.ps1`) esetei, egyenként;
 - `T1p/ps51-read` — a termék `.ps1` fájljai úgy dekódolva, ahogy a Windows PowerShell 5.1
   olvassa (`shellcompat.ps51_text`), a `pwsh` parserével hiba nélkül értelmezhetők;
 - `T1p/equal` — a mátrix minden kombinációja `install.ps1`-gyel (a konténerben) és
@@ -27,6 +28,9 @@ from .config import ROOT, TESTS
 
 CONTAINERFILE = TESTS / "Containerfile"
 PESTER_FILE = TESTS / "pester" / "install.Tests.ps1"
+# a telepítő-szkript → a Pester-fájlja (az eset-azonosító a bats-páré)
+PESTER_FILES = {"install.ps1": PESTER_FILE,
+                "install-plugin.ps1": TESTS / "pester" / "install-plugin.Tests.ps1"}
 _CASE = re.compile(r"^\s*# @case (T1-\d{3})(.*)$", re.MULTILINE)
 _ATTR = re.compile(r'(\w+)=("[^"]*"|\S+)')
 _build_lock = threading.Lock()
@@ -61,9 +65,9 @@ def ensure_image(ctx, containerfile=CONTAINERFILE, name="alespec-pwsh"):
         return None
 
 
-def parse_annotations():
+def parse_annotations(path=PESTER_FILE):
     out = {}
-    for m in _CASE.finditer(PESTER_FILE.read_text(encoding="utf-8")):
+    for m in _CASE.finditer(path.read_text(encoding="utf-8")):
         attrs = {"switches": set(), "errors": set(), "platforms": set(), "ci": set()}
         for key, raw in _ATTR.findall(m.group(2)):
             raw = raw.strip('"')
@@ -75,14 +79,30 @@ def parse_annotations():
     return out
 
 
+def case_files():
+    """{eset: a Pester-fájlja}."""
+    out = {}
+    for path in PESTER_FILES.values():
+        for case_id in parse_annotations(path):
+            out[case_id] = path
+    return out
+
+
 def catalog():
+    """Az `install.ps1` lefedettsége a fő kulcsokon; az `install-plugin.ps1`-é a
+    `plugin_switches` / `plugin_errors` kulcson."""
     ann = parse_annotations()
-    cat = {"switches": set(), "errors": set(), "platforms": set(), "ci_agents": set(), "cases": set(ann)}
+    pann = parse_annotations(PESTER_FILES["install-plugin.ps1"])
+    cat = {"switches": set(), "errors": set(), "platforms": set(), "ci_agents": set(),
+           "cases": set(ann) | set(pann), "plugin_switches": set(), "plugin_errors": set()}
     for a in ann.values():
         cat["switches"] |= a["switches"]
         cat["errors"] |= a["errors"]
         cat["platforms"] |= a["platforms"]
         cat["ci_agents"] |= a["ci"]
+    for a in pann.values():
+        cat["plugin_switches"] |= a["switches"]
+        cat["plugin_errors"] |= a["errors"]
     return cat
 
 
@@ -116,13 +136,13 @@ def _podman_run(ctx, args, volumes, timeout=None):
     return ctx.run(argv, stdin_devnull=True, timeout=timeout)
 
 
-def _pester_case(case_id):
+def _pester_case(case_id, path=PESTER_FILE):
     def run(ctx):
         err = ensure_image(ctx)
         if err:
             return Result("fail", err)
         script = ("$c = New-PesterConfiguration; "
-                  "$c.Run.Path = '/repo/tests/pester/install.Tests.ps1'; "
+                  f"$c.Run.Path = '/repo/tests/pester/{path.name}'; "
                   f"$c.Filter.FullName = '*{case_id} *'; "
                   "$c.Output.Verbosity = 'Detailed'; $c.Run.PassThru = $true; "
                   "$r = Invoke-Pester -Configuration $c; "
@@ -220,8 +240,9 @@ def _ps_args(c):
 
 def cases(selection):
     out = []
-    for case_id in sorted(parse_annotations()):
-        out.append(Case(id=f"T1p/pester/{case_id}", layer="T1p", run=_pester_case(case_id)))
+    files = case_files()
+    for case_id in sorted(files):
+        out.append(Case(id=f"T1p/pester/{case_id}", layer="T1p", run=_pester_case(case_id, files[case_id])))
     out.append(Case(id="T1p/ps51-read", layer="T1p", run=_ps51_read_case))
     out.append(Case(id="T1p/equal", layer="T1p", run=_equal_case(selection.combos()), timeout=600))
     return out

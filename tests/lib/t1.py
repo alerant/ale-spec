@@ -1,8 +1,8 @@
 """T1 — az `install.sh` ágai (`bats`), és a CI-belépők tokenköltség nélküli esetei.
 
-- `T1/bats/<T1-NNN>` — a `tests/bats/install.bats` esetei, egyenként (`bats -f`); a
-  lefedettséget a `# @case` sor mondja meg (kapcsolók, hibaüzenetek, platformok,
-  CI-ágensek);
+- `T1/bats/<T1-NNN>` — a `tests/bats/install.bats` és az `install-plugin.bats` (az
+  `install-plugin.sh`) esetei, egyenként (`bats -f`); a lefedettséget a `# @case` sor mondja
+  meg (kapcsolók, hibaüzenetek, platformok, CI-ágensek);
 - `T1/bash32/<T1-NNN>` — a telepítőt a standard bemenetről hajtó (interaktív) esetek még
   egyszer, a `tests/Containerfile.bash32` képében: a telepítőt bash 3.2 futtatja (a macOS
   gyári bash-e), a `bats` a kép bash 5-ével fut;
@@ -21,6 +21,9 @@ from .cases import Case, Result
 from .config import ROOT, TESTS
 
 BATS_DIR = TESTS / "bats"
+# a telepítő-szkript → a bats-fájlja (az eset-azonosítók a fájlok közt egyediek)
+BATS_FILES = {"install.sh": BATS_DIR / "install.bats",
+              "install-plugin.sh": BATS_DIR / "install-plugin.bats"}
 BASH32_CONTAINERFILE = TESTS / "Containerfile.bash32"
 BASH32_IMAGE = "alespec-bash32"
 _CASE = re.compile(r"^# @case (T1-\d{3})(.*)$", re.MULTILINE)
@@ -42,24 +45,40 @@ def parse_annotations(path):
     return out
 
 
+def case_files():
+    """{eset: a bats-fájlja}."""
+    out = {}
+    for path in BATS_FILES.values():
+        for case_id in parse_annotations(path):
+            out[case_id] = path
+    return out
+
+
 def catalog():
-    ann = parse_annotations(BATS_DIR / "install.bats")
-    cat = {"switches": set(), "errors": set(), "platforms": set(), "ci_agents": set(), "cases": set(ann)}
+    """Az `install.sh` lefedettsége a fő kulcsokon; az `install-plugin.sh`-é a
+    `plugin_switches` / `plugin_errors` kulcson."""
+    ann = parse_annotations(BATS_FILES["install.sh"])
+    pann = parse_annotations(BATS_FILES["install-plugin.sh"])
+    cat = {"switches": set(), "errors": set(), "platforms": set(), "ci_agents": set(),
+           "cases": set(ann) | set(pann), "plugin_switches": set(), "plugin_errors": set()}
     for a in ann.values():
         cat["switches"] |= a["switches"]
         cat["errors"] |= a["errors"]
         cat["platforms"] |= a["platforms"]
         cat["ci_agents"] |= a["ci"]
+    for a in pann.values():
+        cat["plugin_switches"] |= a["switches"]
+        cat["plugin_errors"] |= a["errors"]
     # a selftest minden platform × CI-ágens kombinációt lefed
     cat["ci_agents"] |= set(matrix.ci_agents())
     return cat
 
 
-def _bats_case(case_id):
+def _bats_case(case_id, path):
     def run(ctx):
         if not shutil.which("bats"):
             return Result("fail", "a `bats` nincs telepítve (dnf/apt install bats)")
-        r = ctx.run(["bats", "--tap", "-f", f"^{case_id} ", str(BATS_DIR / "install.bats")],
+        r = ctx.run(["bats", "--tap", "-f", f"^{case_id} ", str(path)],
                     cwd=TESTS, stdin_devnull=True)
         if r.returncode == 0 and re.search(r"^ok \d+ ", r.stdout, re.MULTILINE):
             return Result("pass")
@@ -69,18 +88,20 @@ def _bats_case(case_id):
 
 
 def interactive_cases(path=None):
-    """Az esetek, amelyek a telepítőt a standard bemenetről hajtják (`… | '$INSTALL'`)."""
-    text = (path or BATS_DIR / "install.bats").read_text(encoding="utf-8")
-    marks = list(_CASE.finditer(text))
+    """Az esetek, amelyek a telepítőt a standard bemenetről hajtják (`… | '$INSTALL'`,
+    `… | '$PLUGIN'`)."""
     out = []
-    for i, m in enumerate(marks):
-        body = text[m.end():marks[i + 1].start() if i + 1 < len(marks) else len(text)]
-        if "| '$INSTALL'" in body:
-            out.append(m.group(1))
+    for p in ([path] if path else BATS_FILES.values()):
+        text = p.read_text(encoding="utf-8")
+        marks = list(_CASE.finditer(text))
+        for i, m in enumerate(marks):
+            body = text[m.end():marks[i + 1].start() if i + 1 < len(marks) else len(text)]
+            if "| '$INSTALL'" in body or "| '$PLUGIN'" in body:
+                out.append(m.group(1))
     return out
 
 
-def _bash32_case(case_id):
+def _bash32_case(case_id, path):
     def run(ctx):
         err = t1p.ensure_image(ctx, BASH32_CONTAINERFILE, BASH32_IMAGE)
         if err:
@@ -92,7 +113,7 @@ def _bash32_case(case_id):
         if not v.stdout.startswith("3.2"):
             return Result("fail", f"a kép bash-e nem 3.2: {v.stdout.strip() or v.stderr.strip()}"[:300])
         r = ctx.run(base + ["PATH=/bin:/usr/bin:/sbin:/usr/sbin", "ALESPEC_TEST_BASH=/usr/local/bin/bash",
-                            "bats", "--tap", "-f", f"^{case_id} ", "/repo/tests/bats/install.bats"],
+                            "bats", "--tap", "-f", f"^{case_id} ", f"/repo/tests/bats/{path.name}"],
                     stdin_devnull=True)
         if r.returncode == 0 and re.search(r"^ok \d+ ", r.stdout, re.MULTILINE):
             return Result("pass")
@@ -136,10 +157,11 @@ def _selftest_case(combo):
 
 def cases(selection):
     out = []
-    for case_id in sorted(parse_annotations(BATS_DIR / "install.bats")):
-        out.append(Case(id=f"T1/bats/{case_id}", layer="T1", run=_bats_case(case_id)))
+    files = case_files()
+    for case_id in sorted(files):
+        out.append(Case(id=f"T1/bats/{case_id}", layer="T1", run=_bats_case(case_id, files[case_id])))
     for case_id in interactive_cases():
-        out.append(Case(id=f"T1/bash32/{case_id}", layer="T1", run=_bash32_case(case_id)))
+        out.append(Case(id=f"T1/bash32/{case_id}", layer="T1", run=_bash32_case(case_id, files[case_id])))
     for combo in selection.combos():
         if combo.ci_agent:
             out.append(Case(id=f"T1/selftest/{combo.key}", layer="T1", run=_selftest_case(combo),

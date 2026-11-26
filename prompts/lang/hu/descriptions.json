@@ -1,5 +1,5 @@
 {
-  "as-project-setup": "alespec 00 — projekt-beállítás: a conventions.md létrehozása, egy szakasza (/as-project-setup <szakasz> <kérés>), a régi alak frissítése.",
+  "as-project-setup": "alespec 00 — projekt-beállítás: a conventions.md, egy szakasza (/as-project-setup <szakasz> <kérés>), a plugin-példányok (plugins), frissítés.",
   "as-add-cycles": "alespec 01 — a ciklusok (roadmap) tervezése: új ciklus, egy tervezett tétel indítása, egy ciklus elvetése; HLD/LLD-ből vagy brainstormból.",
   "as-write-spec": "alespec 02 — a ciklus spec.md-je a roadmapból: üzleti viselkedés, DoD, tesztesetek; kérdésekkel és feltevésekkel.",
   "as-write-code-plan": "alespec 03a — a terv kód-fele, ha a spec.md Tervezésre kész: koordináták, tervezett módosítások, architektúra, konfiguráció.",
@@ -73,5 +73,17 @@
     "role": "Teszt-átnéző specialista ágens"
   },
   "as-version": "alespec segédparancs — a telepített ale-spec verziója egy sorban; --verify: a telepített fájlok, --check: újabb kiadás.",
-  "as-help": "alespec segédparancs — kérdés a keret használatáról (parancsok, beállítások, conventions.md, hibajavítás, CI/CD), a helyi doksiból."
+  "as-help": "alespec segédparancs — kérdés a keret használatáról (parancsok, beállítások, conventions.md, hibajavítás, CI/CD), a helyi doksiból.",
+  "as-plugin-agent-high": {
+    "description": "Egy `agent` plugin-példány alágense (magas szint): a gyári `agent` szabálya és a példány feladata szerint a ciklus fájljaiból ítél; parancsot nem futtat, csak az `out_dir`-be ír (result.json).",
+    "role": "Plugin-alágens (magas)"
+  },
+  "as-plugin-agent-low": {
+    "description": "Egy `agent` plugin-példány alágense (alacsony szint): a gyári `agent` szabálya és a példány feladata szerint a ciklus fájljaiból ítél; parancsot nem futtat, csak az `out_dir`-be ír (result.json).",
+    "role": "Plugin-alágens (alacsony)"
+  },
+  "as-plugin-agent-medium": {
+    "description": "Egy `agent` plugin-példány alágense (közepes szint): a gyári `agent` szabálya és a példány feladata szerint a ciklus fájljaiból ítél; parancsot nem futtat, csak az `out_dir`-be ír (result.json).",
+    "role": "Plugin-alágens (közepes)"
+  }
 }

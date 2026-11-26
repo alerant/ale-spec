@@ -335,39 +335,46 @@ def check_install(combo, dest):
     return problems
 
 
-# A pluginok prompt-nyelvű szövegei (a javító ágens utasítása) — a többi a projekt nyelvén.
-PLUGIN_PROMPT_LANG_TEXTS = ("fix-guide.md",)
+# A keret telepítője alapból ezeknek a gyári pluginoknak a kódját hozza (példány nélkül); a
+# többit az `install-plugin.sh` / `.ps1` telepíti.
+DEFAULT_PLUGINS = ("agent", "mcp", "sonar-local")
 
 
 def _check_plugins(combo, dest, sdir):
-    """A keret beépített pluginjai a scriptek mellett: minden forrás-plugin ott van, a hookok
-    futtathatók, a `lang/` alatt csak a választott nyelv (a projektbe kerülő szöveg a projekt
-    nyelvén, a javító ágens útmutatója a prompt nyelvén), kibontatlan token nélkül."""
-    import os
+    """A plugin-kód a scriptek mellett: pontosan az alap-pluginok (`DEFAULT_PLUGINS`), mind a
+    forrás fájljaival bájtra azonosan (`__pycache__` nélkül); a nyilvántartás `plugins` mezője
+    `{név: a forrás verziója}`; a telepítő példányt nem hoz létre (`.alespec-plugins/`)."""
     problems = []
     src_root = ROOT / "prompts" / "plugins"
-    for manifest in sorted(src_root.glob("*/*/plugin.json")):
-        rel = manifest.parent.relative_to(src_root).as_posix()
-        inst = sdir / "plugins" / rel
-        where = f"{sdir.relative_to(dest).as_posix()}/plugins/{rel}"
-        if not (inst / "plugin.json").is_file():
-            problems.append(f"{where}: hiányzik")
+    base = sdir / "plugins"
+    where = f"{sdir.relative_to(dest).as_posix()}/plugins"
+    got = sorted(d.name for d in base.iterdir() if d.is_dir()) if base.is_dir() else []
+    if got != sorted(DEFAULT_PLUGINS):
+        problems.append(f"{where}: a telepített pluginok {got}, várt: {sorted(DEFAULT_PLUGINS)}")
+    want_reg = {}
+    for name in DEFAULT_PLUGINS:
+        src = src_root / name
+        if not (src / "plugin.json").is_file():
+            problems.append(f"prompts/plugins/{name}: az alap-plugin hiányzik a forrásból")
             continue
-        for hook in sorted((manifest.parent / "hooks").glob("*.py")):
-            ih = inst / "hooks" / hook.name
-            if not ih.is_file():
-                problems.append(f"{where}/hooks/{hook.name}: hiányzik")
-            elif not os.access(ih, os.X_OK):
-                problems.append(f"{where}/hooks/{hook.name}: nem futtatható")
-        for src in sorted((manifest.parent / "lang").glob("*/*.md")):
-            want = combo.prompt_lang if src.name in PLUGIN_PROMPT_LANG_TEXTS else combo.project_lang
-            if src.parent.name == want and not (inst / "lang" / want / src.name).is_file():
-                problems.append(f"{where}/lang/{want}/{src.name}: hiányzik")
-        for f in sorted((inst / "lang").glob("*/*.md")) if (inst / "lang").is_dir() else []:
-            want = combo.prompt_lang if f.name in PLUGIN_PROMPT_LANG_TEXTS else combo.project_lang
-            if f.parent.name != want:
-                problems.append(f"{f.relative_to(dest)}: nem a választott nyelv ({want})")
-            problems += _placeholders(f, dest, f.read_text(encoding="utf-8"))
+        want_reg[name] = json.loads((src / "plugin.json").read_text(encoding="utf-8"))["version"]
+        for f in sorted(p for p in src.rglob("*") if p.is_file() and "__pycache__" not in p.parts):
+            rel = f.relative_to(src).as_posix()
+            inst = base / name / rel
+            if not inst.is_file():
+                problems.append(f"{where}/{name}/{rel}: hiányzik")
+            elif inst.read_bytes() != f.read_bytes():
+                problems.append(f"{where}/{name}/{rel}: eltér a forrástól")
+    info_file = sdir.parent / "alespec-install.json"
+    if info_file.is_file():
+        try:
+            reg = json.loads(info_file.read_text(encoding="utf-8")).get("plugins")
+        except ValueError:
+            reg = None
+        if reg != want_reg:
+            problems.append(f"{info_file.relative_to(dest).as_posix()}: a `plugins` mező {reg!r}, várt: {want_reg!r}")
+    if (dest / ".alespec-plugins").exists():
+        problems.append(".alespec-plugins/: a telepítő nem hozhat létre példányt")
     return problems
 
 

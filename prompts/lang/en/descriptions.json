@@ -1,5 +1,5 @@
 {
-  "as-project-setup": "alespec 00 — project setup: create conventions.md, change one section (/as-project-setup <section> <request>), update the old form.",
+  "as-project-setup": "alespec 00 — project setup: conventions.md, one section (/as-project-setup <section> <request>), the plugin instances (plugins), update.",
   "as-add-cycles": "alespec 01 — plan the cycles (roadmap): a new cycle, starting a planned item, abandoning a cycle; from an HLD/LLD or a brainstorm.",
   "as-write-spec": "alespec 02 — the spec.md of a cycle from the roadmap: business behavior, DoD, test cases; with questions and assumptions.",
   "as-write-code-plan": "alespec 03a — the code half of the plan once spec.md is Ready for planning: coordinates, planned changes, architecture, config.",
@@ -73,5 +73,17 @@
     "role": "Test-review specialist agent"
   },
   "as-version": "alespec helper — the installed ale-spec version in one line; --verify: the installed files, --check: a newer release.",
-  "as-help": "alespec helper — a question about using the framework (commands, settings, conventions.md, bug fixing, CI/CD), from the local docs."
+  "as-help": "alespec helper — a question about using the framework (commands, settings, conventions.md, bug fixing, CI/CD), from the local docs.",
+  "as-plugin-agent-high": {
+    "description": "The subagent of an `agent` plugin instance (high level): it judges from the cycle's files by the factory `agent` rule and the instance's task; it runs no commands, it writes only into `out_dir` (result.json).",
+    "role": "Plugin subagent (high)"
+  },
+  "as-plugin-agent-low": {
+    "description": "The subagent of an `agent` plugin instance (low level): it judges from the cycle's files by the factory `agent` rule and the instance's task; it runs no commands, it writes only into `out_dir` (result.json).",
+    "role": "Plugin subagent (low)"
+  },
+  "as-plugin-agent-medium": {
+    "description": "The subagent of an `agent` plugin instance (medium level): it judges from the cycle's files by the factory `agent` rule and the instance's task; it runs no commands, it writes only into `out_dir` (result.json).",
+    "role": "Plugin subagent (medium)"
+  }
 }

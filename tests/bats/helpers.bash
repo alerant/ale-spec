@@ -7,28 +7,36 @@ setup() {
   SRC="${BATS_TEST_TMPDIR}/src"
   PROJ="${BATS_TEST_TMPDIR}/proj"
   mkdir -p "${SRC}" "${PROJ}"
-  tar -C "${REPO}" --exclude='__pycache__' -cf - prompts docs install.sh install.ps1 VERSION .gitattributes | tar -C "${SRC}" -xf -
-  INSTALL="${SRC}/install.sh"
-  # A bash 3.2-es futás (`tests/Containerfile.bash32`): a `bats` maga a kép bash 5-ével
-  # fut (a bash 3.2 a nem ASCII tesztneveket nem kezeli), a telepítőt viszont a
-  # megadott shell futtatja — a macOS gyári bash-ével azonos 3.2.
-  if [[ -n "${ALESPEC_TEST_BASH:-}" ]]; then
-    INSTALL="${BATS_TEST_TMPDIR}/install-under-test.sh"
-    printf '#!/bin/sh\nexec "%s" "%s" "$@"\n' "${ALESPEC_TEST_BASH}" "${SRC}/install.sh" > "${INSTALL}"
-    chmod +x "${INSTALL}"
-  fi
-  # Az őr: a telepítő minden futásának teljes kimenete (stdout és stderr) a naplóba is
-  # kerül, a `teardown` magyar ékezetes betűt keres benne — a telepítő felülete angol. A
-  # csomagoló csak bash-beépítettet használ (a T1-062 szűk `PATH`-szal futtatja), az
-  # értelmező útja abszolút; a kilépő kódot és a bemenetet változatlanul továbbadja.
+  tar -C "${REPO}" --exclude='__pycache__' -cf - prompts docs install.sh install.ps1 install-plugin.sh install-plugin.ps1 VERSION .gitattributes | tar -C "${SRC}" -xf -
   INSTALL_LOG="${BATS_TEST_TMPDIR}/install-output.log"
-  local inner="${INSTALL}" bash_abs
-  bash_abs="$(command -v bash)"
-  INSTALL="${BATS_TEST_TMPDIR}/install-guarded.sh"
-  printf '#!%s\n"%s" "$@" 2>&1 | { while IFS= read -r l || [[ -n "$l" ]]; do printf '"'"'%%s\\n'"'"' "$l"; printf '"'"'%%s\\n'"'"' "$l" >> "%s"; done; }\nexit "${PIPESTATUS[0]}"\n' \
-    "${bash_abs}" "${inner}" "${INSTALL_LOG}" > "${INSTALL}"
-  chmod +x "${INSTALL}"
+  INSTALL="$(guarded_installer install.sh)"
+  # Az `install-plugin.sh` (`tests/bats/install-plugin.bats`) ugyanígy, ugyanazzal az őrrel.
+  PLUGIN="$(guarded_installer install-plugin.sh)"
   export NO_COLOR=1
+}
+
+# Egy telepítő (`install.sh`, `install-plugin.sh`) a forrásmásolatból, az őrrel csomagolva; a
+# csomagoló útját írja ki.
+# A bash 3.2-es futás (`tests/Containerfile.bash32`): a `bats` maga a kép bash 5-ével
+# fut (a bash 3.2 a nem ASCII tesztneveket nem kezeli), a telepítőt viszont a
+# megadott shell futtatja — a macOS gyári bash-ével azonos 3.2.
+# Az őr: a telepítő minden futásának teljes kimenete (stdout és stderr) a naplóba is
+# kerül, a `teardown` magyar ékezetes betűt keres benne — a telepítő felülete angol. A
+# csomagoló csak bash-beépítettet használ (a T1-062 szűk `PATH`-szal futtatja), az
+# értelmező útja abszolút; a kilépő kódot és a bemenetet változatlanul továbbadja.
+guarded_installer() {
+  local script="$1" inner="${SRC}/$1" base="${1%.sh}" bash_abs
+  if [[ -n "${ALESPEC_TEST_BASH:-}" ]]; then
+    inner="${BATS_TEST_TMPDIR}/${base}-under-test.sh"
+    printf '#!/bin/sh\nexec "%s" "%s" "$@"\n' "${ALESPEC_TEST_BASH}" "${SRC}/${script}" > "${inner}"
+    chmod +x "${inner}"
+  fi
+  bash_abs="$(command -v bash)"
+  local out="${BATS_TEST_TMPDIR}/${base}-guarded.sh"
+  printf '#!%s\n"%s" "$@" 2>&1 | { while IFS= read -r l || [[ -n "$l" ]]; do printf '"'"'%%s\\n'"'"' "$l"; printf '"'"'%%s\\n'"'"' "$l" >> "%s"; done; }\nexit "${PIPESTATUS[0]}"\n' \
+    "${bash_abs}" "${inner}" "${INSTALL_LOG}" > "${out}"
+  chmod +x "${out}"
+  printf '%s' "${out}"
 }
 
 # Egy nem az `$INSTALL`-on futó telepítő kimenete (pl. egy `git archive`-ból bontott

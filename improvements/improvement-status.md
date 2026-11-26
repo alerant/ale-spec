@@ -51,7 +51,7 @@
 | [`list25`](improvement-cycles/improve-list25.md) | `list25` — A telepítő angolul beszél | `Master merge kész` (2026-11-19) | `improve-list25` | 2026-10-13 | 2026-11-19 `bf9ea63` | `v4.0.0` (2026-11-25) | a telepítő angolul beszél; beolvasztva a `main`-be |
 | [`list26`](improvement-cycles/improve-list26.md) | `list26` — GitLab a GitHub mellett, a szolgáltató kiválasztása a telepítéskor | `Master merge kész` (2026-11-20) | `improve-list26` | 2026-11-19 | 2026-11-20 `5c61ab0` | `v4.0.0` (2026-11-25) | GitLab a GitHub mellett, a szolgáltató a telepítéskor választható |
 | [`list27`](improvement-cycles/improve-list27.md) | `list27` — A Sonar kiköltözik a magból: a keret első plugin-fajtája (`command`) és az általános kódelemző-pont | `Master merge kész` (2026-11-25) | `improve-list27` | 2026-11-23 | 2026-11-25 `ba2c9f0` | `v4.0.0` (2026-11-25) | a Sonar a keret első pluginja (`command`), a mag Sonar-mentes; a kör tesztje zöld (`e2e`, 837 pass) |
-| [`list28`](improvement-cycles/improve-list28.md) | `list28` — Fekete doboz pluginok a validate három pontján, külön plugin-telepítővel; a Sonar az első gyári plugin (alapból `local`, `remote`-ra állítható) | `Végrehajtás alatt` (2026-11-26) | `improve-list28` | 2026-11-25 | — | — | P1–P4, P6, P7 kész; a P5 (telepítő) következik |
+| [`list28`](improvement-cycles/improve-list28.md) | `list28` — Fekete doboz pluginok a validate három pontján, külön plugin-telepítővel; a Sonar az első gyári plugin (alapból `local`, `remote`-ra állítható) | `Végrehajtás alatt` (2026-11-26) | `improve-list28` | 2026-11-25 | — | — | P1–P7 kész; a P9 következik |
 
 ## Hibajavítások
 

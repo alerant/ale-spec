@@ -1,28 +1,29 @@
 > Generált fájl — a telepítő minden futáskor felülírja; a saját jegyzetet tedd másik fájlba.
 
-# `.alespec-plugins/` — a projekt saját pluginjai
+# `.alespec-plugins/` — a projekt plugin-példányai
 
-Ez a mappa a **projekté**, és **követett**: ide kerülnek a projekt saját pluginjai, kézzel bemásolva (`plugin add` parancs ebben a keret-verzióban nincs). Egy plugin egy mappa: `.alespec-plugins/<fajta>/<név>/`. Ma a `command` fajta működik — egy külső eszköz (például egy kódelemző) egy ponton, a validálás statikus lépésében.
+Ez a mappa a **projekté**, és **követett**: a projekt plugin-**példányai** állnak benne, a telepített platformok közösen használják. Egy mappa egy példány: `.alespec-plugins/<NN>-<név>/config.json` (például `01-sonar-local/config.json`); az `mcp` és az `agent` példány mellett az `instructions.md` is itt áll.
 
-## Hogyan kötődik be
+## Kód és példány
 
-A `conventions.md` `## Statikus és biztonsági ellenőrzések` táblájában egy sor, amelynek `Bukás` cellája `plugin: <név>`; ha a plugin a kódelemző, a `## Kódelemzés` szakasz `Kódelemző` mezője ezt a sort nevezi meg. A sort a `static-checks.py` futtatja: a plugin hookjai (`check` → `command` → `setup` → a parancs → `verdict`) a sor ítéletét a kör mappájába írják (`plugins/<sor>/result.json`).
+- **A plugin kódja** nem itt van: minden telepített platform plugin-mappájában áll (`<platform-scripts-folder>/plugins/<kód>/`). A keret gyári pluginjai közül az `install-plugin.sh <kód>` telepíti (Windowson `install-plugin.ps1 <kód>`), az ale-spec repóból futtatva; az `install-plugin.sh --list` felsorolja őket, a `--uninstall <kód>` eltávolít egy kódot (a rá épülő példányok maradnak). A keret telepítője alapból a `sonar-local`, az `mcp` és az `agent` kódját telepíti. Saját plugin-kódja a projektnek nincs.
+- **A példányt** az `/as-project-setup plugins` hozza létre, állítja be, kapcsolja be és ki, és törli (egy meglévőt az `/as-project-setup <példány>`) — kézzel ne írd. Egy kódból több példány is lehet (két MCP-szerver, két `command`-ellenőrzés).
 
-## A `plugin.json` minimuma
+## A `config.json`
 
 ```json
 {
-  "name": "<név>",
-  "kind": "command",
-  "version": "0.1.0",
-  "description": {"hu": "<egy mondat>", "en": "<one sentence>"},
-  "analyzer": true,
-  "hooks": {"verdict": "hooks/verdict.py"}
+  "plugin": "<kód>",
+  "enabled": true,
+  "run": [{"point": "validate_scan", "priority": 10}],
+  "teardown": [],
+  "timeout": 1800,
+  "plugin_settings": {}
 }
 ```
 
-A `name` a mappa neve, a `kind` a szülőmappa. A név a keret beépített pluginjai között is egyedi (ütközésnél a futás megáll). A teljes leírás (a hookok, a kilépő kódok, a `result.json` mezői, egy példa): a keret dokumentációjának „Pluginok” oldala (`.alespec-docs/plugins.md`), vagy kérdezd az `/as-help`-et.
+A `plugin` a telepített kódot nevezi meg; a `run` és a `teardown` köti a példányt a fázisok pontjaihoz; a `plugin_settings` a pluginé. Titok sosem kerül ide — csak a változó neve, az érték a `.alespec-secrets/`-ben él. A teljes leírás (a pontok, a plugin válasza, a gyári pluginok): a keret dokumentációjának „Pluginok” oldala (`.alespec-docs/plugins.md`), vagy kérdezd az `/as-help`-et.
 
 ## A kód része
 
-A mappa a projekt kódja: a kódreview látja, a ciklus kódjának ujjlenyomatába számít, és a validálás javító köre nem írhatja át (egy javító nem változtathatja meg az ítéletet adó hookot).
+A mappa a projekt kódja: a kódreview látja, a ciklus kódjának ujjlenyomatába számít, és a validálás javító köre nem írhatja át.

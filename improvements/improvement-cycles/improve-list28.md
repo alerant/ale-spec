@@ -1,6 +1,6 @@
 # `list28` — Fekete doboz pluginok a validate három pontján, külön plugin-telepítővel; a Sonar az első gyári plugin (alapból `local`, `remote`-ra állítható)
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-26) — P1–P4, P6, P7 kész; a P5 (telepítő) következik
+> **Állapot:** `Végrehajtás alatt` (2026-11-26) — P1–P7 kész; a P9 következik
 > **Branch:** `improve-list28`
 >
 > **A cél** (a Felhasználó, 2026-11-25, `improvements/brainstorm/12-sonar-remote-k8s-szerver.md`, lezárva):
@@ -1030,6 +1030,29 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
 
 ## 7. Napló
 
+- 2026-11-26 — P5: a telepítő. Az `install-helper.py`-ban a `copy_plugins` helyén a gyári pluginok telepítése
+  (`DEFAULT_PLUGINS`: `sonar-local`, `mcp`, `agent`; újratelepítéskor a nyilvántartás `plugins` kulcsának minden
+  pluginja frissül, az eltávolított nem tér vissza; telepítés előtt `validate_code` + önteszt), és egy közös mag a két
+  burkolónak (`install-helper.py --plugin list|names|install|uninstall`; kódok: `0` · `1` használati hiba / ismeretlen
+  plugin · `2` az ellenőrzés vagy az önteszt elutasította, semmit nem írt · `3` nincs telepített keret). Az
+  `alespec-install.json` új kulcsa: `"plugins": {név: verzió}`. Új: `install-plugin.sh` (bash 3.2) és
+  `install-plugin.ps1` (UTF-8 BOM, PowerShell 5.1), angolul: interaktív mód (a `history` célmappája, a lista
+  platformonkénti `installed` jelöléssel, kiválasztás számmal / `a` / Enter / `q`), `--list`, `<név>… --path`,
+  `--uninstall` (a példányokat felsorolja és meghagyja), `--help`; a `--from` hiba. A három plugin-alágens
+  (`as-plugin-agent-low` / `-medium` / `-high`, hu + en, `tools: Read, Write, Grep, Glob` — parancs nélkül; a
+  `models.json` platformonként saját sora; az `AGENT_MODEL_KEYS`-ben a `low` a `research_agent`, a `high` a
+  `deep_reasoning_agent` tier, a `medium` a `default`), a `descriptions.json` soraik (hu + en); a `plugins-readme`
+  az új modellre írva. **Eltérések** (az ágens döntései): a csak néhány platformon telepített plugin az interaktív
+  módban kiválasztható (a hiányzó platformokra települ); a `--path` nevek nélkül interaktív módot indít; a keret
+  telepítésekor az ellenőrzésen bukó gyári plugin egy sorral kimarad, a telepítés nem áll meg; a konfigurációfüggő
+  pluginok (üres alapértékek) önteszt-figyelmeztetéssel települnek. A vegyes fájlok: a `descriptions.json` ebben a
+  commitban viszi a P9 `as-project-setup`-leírását is. Tesztek: `tests/bats/install-plugin.bats` és
+  `tests/pester/install-plugin.Tests.ps1` (`T1-201`–`T1-213`, `fake_plugin.py` a forrásmásolatban), a `catalog.py`
+  az `install-plugin` kapcsolóit és hibaüzeneteit is számon kéri, a `shellcompat` az `install-plugin.sh`-t is méri;
+  a T0 `_check_plugins` (pontosan a három alap-plugin, a forrással bájtra egyezve, a nyilvántartás verzióival), a
+  `framework-files/alespec-plugins` és az `install-helper/plugins-upgrade` az új modellre. Próbák: `--level 1` 255/255,
+  `--level 1p` az új 13 eset zöld (a `T1p/equal` a futás közben változó doksi miatt bukott), `--level 0` a telepítési
+  esetek a referencia-jegyzéken buktak (a közben írt doksi — a jegyzéket a P10 végén újra elfogadom).
 - 2026-11-26 — P7 (a P5 elé véve, mint a P6): a `command`, a `semgrep`, az `mcp` és az `agent` gyári plugin
   (`prompts/plugins/<név>/`, angolul, `lang/` nélkül). `command`: `plugin_settings.cmd` a projekt gyökeréből, `0` →
   `PASS`, más → `FAIL_FIXABLE` egy tétellel (`cmd:<példány>:<a parancssor sha1-ének 8 jele>`), a teljes kimenet a
