@@ -1,6 +1,6 @@
 # `list28` — Fekete doboz pluginok a validate három pontján, külön plugin-telepítővel; a Sonar az első gyári plugin (alapból `local`, `remote`-ra állítható)
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-26) — P1–P7 kész; a P9 következik
+> **Állapot:** `Végrehajtás alatt` (2026-11-26) — P1–P7, P9 kész; a P12 következik
 > **Branch:** `improve-list28`
 >
 > **A cél** (a Felhasználó, 2026-11-25, `improvements/brainstorm/12-sonar-remote-k8s-szerver.md`, lezárva):
@@ -1030,6 +1030,20 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
 
 ## 7. Napló
 
+- 2026-11-26 — P9: az `/as-project-setup` új szakasza, „Pluginok — a plugin-példányok kezelése” (hu + en): kód és
+  példány; az első futáskor a `01-sonar-local` kérdés nélkül, a kód alapértékeiből, utána `check` (a `FAIL_FATAL`
+  utasítását továbbadja), majd a validálás további ellenőrzéseinek ajánlása; a `plugins [szabad szöveg]` és a
+  `<példány> [szabad szöveg]` argumentum (a kódnév nem argumentum); a plugin-fa (`plugin_loader.py list` / `--json` /
+  `catalog`); hét művelet — új példány (`<NN>-<név>`, a sorszám a legnagyobb + 1, ≤ 40 karakter, egyedi; az első
+  config a `defaults`-ból; `mcp` / `agent` mellé `instructions.md`), a Sonar-váltás, beállítás a `setup_plugin.md`
+  interjújával (a titok neve `<PÉLDÁNY>_<NN>_<NÉV>`, érték soha; a végén `plugin-run.py --check`; alapérték nélküli
+  új mezőnél csak az az egy kérdés), bekötés és sorrend (csak megvalósított pont; `mcp` / `agent` a modell nélküli
+  `after_merge`-re figyelmeztetéssel; beolvasztáshoz kötött példány `skip_in_ci`-vel), be- és kikapcsolás,
+  átnevezés (a sorszám és a titoknevek maradnak), törlés (a fölösleges titoknevek kiírva); kódot nem telepít és nem
+  távolít el. A szakasz-argumentumok listájában `plugins` / `<példány>`; a `descriptions.json` (a P5 commitjában) és
+  az `argument-hints.json` sora (hu 142 / en 136 karakter). A két `00-project-setup.md` ebben a commitban a P13
+  értesítés-kivezetését is viszi (a T08, a `notification` szakasz-szó, a próba-értesítés, a `jira` hibajelentés-cél).
+  Próbák: a négy szöveg-ellenőrző zöld.
 - 2026-11-26 — P5: a telepítő. Az `install-helper.py`-ban a `copy_plugins` helyén a gyári pluginok telepítése
   (`DEFAULT_PLUGINS`: `sonar-local`, `mcp`, `agent`; újratelepítéskor a nyilvántartás `plugins` kulcsának minden
   pluginja frissül, az eltávolított nem tér vissza; telepítés előtt `validate_code` + önteszt), és egy közös mag a két
