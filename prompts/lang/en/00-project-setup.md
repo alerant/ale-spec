@@ -367,20 +367,11 @@ _Secrets live in the `.alespec-secrets/` folder at the project root (`NAME=value
 
 ## Static and security checks
 
-_The static step of the validation runs from this list — on the developer's machine and in the PR round as well from this same one; the pipeline only provides the environment (the runner image, the network, the secrets in env vars), not the command. One check per row, the command **verbatim**. The `Failure` column: `exit code ≠ 0`, or `plugin: <name>` — the row is run and judged by a plugin (a built-in plugin of the framework, for example Sonar, or the project's own `.alespec-plugins/command/<name>/` plugin; the row of the code analyzer is typically such). In the command the `{round}` placeholder is the folder of the validation round (it may write a report there). The third form of `Failure` is the SARIF threshold: `sarif: <file> ≥ <severity>` (`low` · `medium` · `high` · `critical`) — a finding above the threshold is a failed item of the round one by one, one below goes into the report only. The `Phase` column (`implement`, `validate`, a comma-separated list) says who runs it: an `implement` row is run by `06` at the end of the phase (only a quick check without a server: lint, type check, a quick secret scanner), a `validate` row by the validation; the row of the code analyzer and the heavy scanners are `validate` only. If the project has no such check, leave the table empty — that is an explicit answer._
+_The list of the quick static checks: `06` runs it at the end of the phase (`small-change`, `quick-flow` and the fixer's self-check too) — only quick checks without a server (lint, type check, a quick secret scanner). One check per row, the command **verbatim**; the `Failure` is `exit code ≠ 0`, the `Phase` is `implement`. In the command the `{round}` placeholder is the round folder (it may write a report there). **The validation's checks (code analysis, security scanner, a lint in the validation) do not go here:** they are plugin instances at the `validate_scan` anchor (`.alespec-plugins/<NN>-<name>/config.json`, set up with `/as-project-setup plugins`). If the project has no such quick check, leave the table empty — that is an explicit answer._
 
 | Check | Command | Failure | Phase |
 |---|---|---|---|
-| <code analyzer> | `<the command of the code analyzer — according to its plugin (for Sonar, the Sonar plugin's section)>` | `plugin: <name>` | validate |
-| lint | `<the lint command>` | exit code ≠ 0 | implement, validate |
-| dependencies | `<the dependency scanner command, e.g. npm audit --audit-level=high>` | exit code ≠ 0 | validate |
-| semgrep | `<e.g. podman run --rm -v "$PWD:/src" docker.io/semgrep/semgrep semgrep scan --config auto --sarif -o /src/{round}/semgrep.sarif>` | `sarif: {round}/semgrep.sarif ≥ high` | validate |
-
-## Code analysis
-
-_The code analyzer of the validation — the core of the project, it cannot be `undecided`. The field is the name of one (or, with commas, several) rows of the table above: the verdict of the row is `plugin: <name>` with a code analyzer plugin (a built-in plugin of the framework, for example Sonar, or the project's `.alespec-plugins/command/<name>/` plugin marked `"analyzer": true`), or `sarif: <file> ≥ <severity>`, and its `Phase` is `validate`. If there is no code analyzer, explicitly: `none — <who, when, why>`. `conventions-check.py values` checks it; the DoD of the validation measures against it whether the code analyzer passed (with `none` the report says there was none)._
-
-- **Code analyzer:** `<the name of the row>`
+| lint | `<the lint command>` | exit code ≠ 0 | implement |
 
 ## Risks and known limitations
 
@@ -393,13 +384,11 @@ _Project-level technical limitations, accepted POC boundaries._
 "NO version control (neither GIT nor anything else), and none is planned."
 
 <!-- ANCHOR:statikus-ellenorzes-kerdes -->
-*"Which static and security checks should run in every validation (the same ones on the developer's machine and in the PR round)? For example lint, type check, dependency and secret scanner (I ask about the code analyzer separately) — for each I ask for the **verbatim command**, and what counts as a failure. If there is none, say so: then the list stays empty."*
+*"Which quick static checks should run at the end of the implementation (lint, type check, a quick secret scanner — without a server, in seconds)? For each I ask for the **verbatim command**; a non-zero exit code is a failure. If there is none, say so: then the list stays empty. (The validation's checks — code analysis, security scanner — are plugin instances; I recommend those separately.)"*
 
-<!-- ANCHOR:kodelemzo-kerdes -->
-*"What should be the code analyzer of the project in the validation? You can choose from the installed code analyzer plugins: <one option per line with the plugin's name and a one-sentence description — the framework's built-in plugins, for example "`sonar` — the framework's built-in plugin: SonarQube / SonarCloud code analysis", and the project's own plugins from `.alespec-plugins/command/`, marked "the project's own plugin">; without a plugin: <a tool giving SARIF (for example `semgrep`)> · `none` — without a code analyzer, with the reason of the decision. My recommendation: <based on the repository — for example `sonar-project.properties` or a Sonar server → the `sonar` plugin>. I ask the chosen plugin's own setup questions (for Sonar, for example: who manages the server) after the choice, separately."*
 
 <!-- ANCHOR:biztonsagi-szkenner-kerdes -->
-*"Besides the code analyzer, should a further security check run? Based on the stack of the project I recommend these (all optional, the command preferably from a container, so nothing has to be installed): <a list fitting the stack — dependency vulnerabilities: `npm audit` / OWASP Dependency-Check / `trivy fs` · SAST: `semgrep` · secret scanner: `gitleaks` · container image: `trivy image`>. For the one you ask for I also ask the failure threshold (for SARIF the severity: `high`, `critical` …)."*
+*"In the validation (at the `validate_scan` anchor) the code analysis is the framework's local Sonar container by default (`01-sonar-local`). Should a further check run next to it, as a plugin instance? Based on the stack of the project I recommend these (all optional, preferably from a container): <a list fitting the stack — SAST: `semgrep` (`owasp-top-ten`) · a lint or dependency scanner in the validation: an instance of the `command` factory plugin (`npm audit --audit-level=high`, `trivy fs` …)>. For an existing Sonar server: `sonar-remote`."*
 
 <!-- ANCHOR:teszt-stack-kerdes -->
 *"The suggested test stack: <default>. Is it suitable, or would you like something else?"*

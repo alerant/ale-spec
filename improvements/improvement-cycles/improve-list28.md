@@ -1,6 +1,6 @@
 # `list28` — Fekete doboz pluginok a validate három pontján, külön plugin-telepítővel; a Sonar az első gyári plugin (alapból `local`, `remote`-ra állítható)
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-26) — P1–P3 kész: a szerződés, a pont-futtató, a validate bekötése
+> **Állapot:** `Végrehajtás alatt` (2026-11-26) — P1–P4 kész: a szerződés, a pont-futtató, a validate bekötése, a `conventions.md`
 > **Branch:** `improve-list28`
 >
 > **A cél** (a Felhasználó, 2026-11-25, `improvements/brainstorm/12-sonar-remote-k8s-szerver.md`, lezárva):
@@ -1030,6 +1030,20 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
 
 ## 7. Napló
 
+- 2026-11-26 — P4: a `conventions.md` plugin-tartalma megszűnt — a sablon statikus táblája csak `implement` sorokat
+  tart (a `Bukás` `kilépő kód ≠ 0`), a `## Kódelemzés` szakasz és a kódelemző-kérdés (`kodelemzo-kerdes`) törölve, a
+  statikus- és a biztonsági-szkenner-kérdés a gyors ellenőrzésekre, illetve a `validate_scan` plugin-példányaira
+  (alapból `01-sonar-local`, ajánlásként `semgrep`, `command`, `sonar-remote`); a `00` magja 5 kérdés, a `code-analysis`
+  és a `sonar` szakasz-szó a `00`-ból, a `help`-ből és a `conventions-redirect`-ből kikerült; a `frissítés` 3-as és
+  6-os Sonar- / kódelemző-tétele törölve (a 6-os formátum tétele már csak a jelölő; a régi plugin-sorokat a
+  felhasználóval kell törölni — átvezetés nincs), a 4.b–4.d lezáró pont a plugin-példányok `check`-jére; a
+  `conventions-check.py` `Kódelemző`-mérése (`analyzer_errors`) és az `upgrade` Sonar-tételei törölve (`--analyzer`
+  is); a `cv_code_analysis` / `f_code_analyzer` kulcs és 15 elárvult `cc_` üzenet törölve; a `conventions-change`, a
+  08, a 03a, a 05, a két minőségellenőrző és a `write-boundary` kódelemző-említése igazítva; a T0 `conventions()`
+  mintájából és a `tests/t0-data/after-03b-hu/conventions.md`-ből a `## Kódelemzés` törölve; a
+  `conventions-check/code-analyzer` eset törölve, az `upgrade-6` az új viselkedésre írva. A formátum-jelölő marad `6`
+  (a régi szakasz ártalmatlan; a `plugin:` sort a `static-checks.py` megállítja). Próbák: a `conventions-check`, a
+  `main-ahead-check` és a `static-checks` 29 T0-esete zöld; a négy szöveg-ellenőrző zöld.
 - 2026-11-26 — P3: a validate bekötése mindkét nyelven — a `validate-steps` statikus rétege a `validate_scan` pont
   (`plugin-run.py`, a négy kilépő kód, az `exit 3`-as modell-hívás és a `--resume`, a plugin utasítása adatként, a
   hatókörön kívüli tétel VD5/7), a `validate-round` új 0/c lépése a `before_validate` (csak az első körben), a

@@ -20,21 +20,12 @@ Használat:
         1 = legalább egy mező értéke nem megengedett
         2 = nincs `conventions.md`
 
-  A `values` a `## Kódelemzés` szakasz `Kódelemző` mezőjét is méri (a projekt magja): a statikus
-  tábla egy vagy több (vesszővel) sorának neve, amelynek `Fázis`-a tartalmazza a `validate`-et,
-  és ítélete `plugin: <név>` kódelemző pluginnal (`"analyzer": true`) vagy `sarif: …` — a kilépő
-  kódos sor nem kódelemző —, vagy `none — <ki, mikor, miért>` (nem üres indokkal); `undecided`
-  nem lehet.
-
-  conventions-check.py upgrade [--conventions conventions.md] [--json] [--apply] [--analyzer <érték>]
-      A `6`-os formátum tételei egy régebbi `conventions.md`-ben (a `/as-project-setup frissítés`
-      táblájához): a statikus tábla régi `sonar-gate` cellája → `plugin: sonar`; az új
-      `## Kódelemzés` szakasz — `Kódelemző:` a Sonar sorának neve, ha a `Sonar mode in cycle` és a
-      `Sonar mode in CI` közül bármelyik nem `none` / `n/a` (az `undecided` is ide tartozik),
-      különben `none — <a régi indok>` (a `## Sonar` szakasz mindkét esetben marad); a jelölő `6`.
-      Az `--apply` a jóváhagyás után írja (a `--analyzer` a mező jóváhagyott értéke, ha a
-      felhasználó mást mondott); a jelölőt csak `5`-ös fájlon emeli (a régebbi formátum többi
-      tételét a `frissítés` maga vezeti át).
+  conventions-check.py upgrade [--conventions conventions.md] [--json] [--apply]
+      A `6`-os formátum tétele egy régebbi `conventions.md`-ben (a `/as-project-setup frissítés`
+      táblájához): a jelölő `6`-ra emelése. A régi plugin-tartalmat (a statikus tábla `plugin:` és
+      `validate` sorai, a `Kódelemzés` és a Sonar-szakasz) nem vezeti át: a validálás ellenőrzései
+      plugin-példányok (`.alespec-plugins/`). Az `--apply` a jóváhagyás után írja; a jelölőt csak
+      `5`-ös fájlon emeli (a régebbi formátum többi tételét a `frissítés` maga vezeti át).
         0 = nincs tétel (a fájl már `6`-os), vagy az `--apply` lefutott
         1 = van tétel (`--apply` nélkül)
         2 = nincs `conventions.md`
@@ -50,13 +41,12 @@ Használat:
   notification-channel, issue-target, deploy-state, trial-deploy-state, trial-deploy-mode,
   dev-deploy-validate, dev-deploy-route, https-everywhere. A `values` a
   `## Telepítést érintő változások` feltétel-táblájának sorait is méri (üres sor, ismeretlen fajta
-  vagy `config` érték). A bekötött pluginok mezőit (a Sonarét is) a plugin `check` hookja méri
-  (`static-checks.py --check`).
+  vagy `config` érték). A plugin-példányok beállítását a példány `check`-je méri
+  (`plugin-run.py --check <példány>`).
 
 A `--conventions` alapja: a git gyökér `conventions.md`-je, git nélkül a munkakönyvtáré.
 """
 import argparse
-import importlib.util
 import json
 import re
 import subprocess
@@ -64,20 +54,11 @@ import sys
 from pathlib import Path
 
 sys.dont_write_bytecode = True
-from lang_keys import commands, fld, sec, ui  # noqa: E402
+from lang_keys import fld, ui  # noqa: E402
 from doc_parsers import (BOUND_FIELDS, CONVENTIONS_FORMAT, bound_error_line, bound_field_errors,  # noqa: E402
-                         bound_field_value, format_marker, section_body)
-import plugin_loader as pl  # noqa: E402
+                         bound_field_value, format_marker)
 
 _HERE = Path(__file__).resolve().parent
-
-
-def _static_checks():
-    """A `static-checks.py` modulként (a táblát ugyanaz a parser olvassa, mint a futtatót)."""
-    spec = importlib.util.spec_from_file_location("_static_checks", _HERE / "static-checks.py")
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
 
 
 def conventions_path(explicit):
@@ -92,96 +73,9 @@ def conventions_path(explicit):
     return (Path(top) if top else Path.cwd()) / "conventions.md"
 
 
-# ── a `## Kódelemzés` szakasz ─────────────────────────────────────────────────
-_FIELD_LINE = r"^\s*[-*]?\s*\*\*{name}:\*\*[ \t]*(?P<val>.*)$"
-
-
-def analyzer_field(text):
-    """(sorszám, nyers érték) a `## Kódelemzés` szakasz `Kódelemző` mezőjéből; (None, None), ha a
-    szakasz hiányzik; (sor, "") — a szakasz megvan, a mező nincs vagy üres."""
-    title, name = sec("cv_code_analysis"), fld("f_code_analyzer")
-    lines = (text or "").splitlines()
-    start = None
-    for i, line in enumerate(lines):
-        if re.match(r"^##\s+" + re.escape(title) + r"\s*$", line, re.IGNORECASE):
-            start = i
-            break
-    if start is None:
-        return None, None
-    rx = re.compile(_FIELD_LINE.format(name=re.escape(name)), re.IGNORECASE)
-    for i in range(start + 1, len(lines)):
-        if re.match(r"^##\s", lines[i]):
-            break
-        m = rx.match(lines[i])
-        if m:
-            return i + 1, m.group("val").strip()
-    return start + 1, ""
-
-
-def _none_reason(value):
-    """A `none — <indok>` indoka (üres, ha nincs); None, ha az érték nem `none`."""
-    word = value.replace("`", "").strip()
-    if not re.match(r"^none\b", word, re.IGNORECASE):
-        return None
-    return re.sub(r"^[\s`*_—–:-]+", "", word[4:]).strip()
-
-
-def analyzer_errors(path):
-    """A `Kódelemző` mező hibái (a `values` tételeinek alakjában, `message`-dzsel)."""
-    try:
-        text = Path(path).read_text(encoding="utf-8")
-    except (OSError, TypeError):
-        return []
-    title, name = sec("cv_code_analysis"), fld("f_code_analyzer")
-    cmd = commands("/as-project-setup code-analysis")
-
-    def err(line, found, msg):
-        return {"key": "code-analyzer", "field": name, "section": title, "line": line, "found": found,
-                "allowed": [], "suggestion": None, "command": cmd, "message": msg}
-
-    line, value = analyzer_field(text)
-    if line is None:
-        return [err(0, "", ui("cc_an_no_section", v1=title, v2=name, cmd=cmd))]
-    if not value.replace("`", "").strip():
-        return [err(line, "", ui("cc_an_empty", v1=name, v2=title, cmd=cmd))]
-    word = value.replace("`", "").strip()
-    if re.match(r"^undecided\b", word, re.IGNORECASE):
-        return [err(line, word, ui("cc_an_undecided", v1=name, cmd=cmd))]
-    reason = _none_reason(value)
-    if reason is not None:
-        return [] if len(reason) >= 8 else [err(line, word, ui("cc_an_none_reason", v1=name, cmd=cmd))]
-    names = [n.strip(" `*") for n in word.split(",") if n.strip(" `*")]
-    rows = _static_checks().parse_checks(text)
-    if rows is None:
-        return [err(line, word, ui("cc_an_no_table", v1=name, v2=sec("cv_static_checks"), cmd=cmd))]
-    by_name = {r["name"].lower(): r for r in rows}
-    out = []
-    root = Path(path).resolve().parent
-    for n in names:
-        row = by_name.get(n.lower())
-        if not row:
-            out.append(err(line, word, ui("cc_an_no_row", v1=name, row=n, v2=sec("cv_static_checks"),
-                                          rows=", ".join(f"`{r['name']}`" for r in rows) or "—", cmd=cmd)))
-        elif "validate" not in (row["phases"] or []):
-            out.append(err(line, word, ui("cc_an_phase", v1=name, row=n, cmd=cmd)))
-        elif row["plugin"]:
-            try:
-                plugin = pl.load(row["plugin"], root)
-            except pl.PluginError as e:
-                out.append(err(line, word, ui("cc_an_plugin", v1=name, row=n, err=e, cmd=cmd)))
-                continue
-            if not plugin.analyzer:
-                out.append(err(line, word, ui("cc_an_not_analyzer", v1=name, row=n, plugin=plugin.name, cmd=cmd)))
-        elif not pl.sarif_rule(row["failure"]):
-            out.append(err(line, word, ui("cc_an_exit_code", v1=name, row=n, cmd=cmd)))
-    return out
-
-
 def cmd_values(args):
     path = conventions_path(args.conventions)
     errors = bound_field_errors(path)
-    if errors is not None:
-        errors = errors + analyzer_errors(path)
     if errors is None:
         print(ui("cc_no_conventions", path=path), file=sys.stderr)
         return 2
@@ -198,86 +92,22 @@ def cmd_values(args):
     return 1
 
 
-# ── a `6`-os formátum tételei (`upgrade`) ───────────────────────────────────────
-def _sonar_word(block, field_key):
-    """(szó, farok) egy Sonar-mezőből; ("", "") ha a mező nincs."""
-    m = re.search(r"\*\*" + re.escape(fld(field_key)) + r":\*\*[ \t]*`?([^\s`]*)`?(.*)$", block or "",
-                  re.MULTILINE)
-    if not m:
-        return "", ""
-    return m.group(1).strip().lower(), re.sub(r"^[\s`*_—–-]+", "", m.group(2) or "").strip()
-
-
+# ── a `6`-os formátum tétele (`upgrade`) ────────────────────────────────────────
 def upgrade_items(text):
-    """A `6`-os formátum tételei: {"items": […], "analyzer": a javasolt érték, "insert_after": a
-    statikus szakasz címe}."""
-    sc = _static_checks()
-    rows = sc.parse_checks(text) or []
+    """A `6`-os formátum tétele: a jelölő. {"items": […], "format": a mostani jelölő}."""
     items = []
-    lines = text.splitlines()
-    static_title = sec("cv_static_checks")
-    for row in rows:
-        if not row.get("legacy_sonar"):
-            continue
-        n = next((i + 1 for i, ln in enumerate(lines) if ln.strip().startswith("|")
-                  and re.search(r"(?<![\w-])" + re.escape(row["name"]) + r"(?![\w-])", ln)
-                  and "sonar-gate" in ln.lower()), 0)
-        items.append({"what": "cell", "row": row["name"], "line": n, "found": row["failure"],
-                      "new": "`plugin: sonar`"})
-    analyzer = None
-    line, value = analyzer_field(text)
-    if line is None:
-        block = section_body(text, sec("cv_sonar"))
-        cycle, cycle_tail = _sonar_word(block, "f_sonar_mode")
-        ci, _ = _sonar_word(block, "f_sonar_in_ci")
-        sonar_rows = [r["name"] for r in rows if r.get("plugin") == "sonar"]
-        if block.strip() and not (cycle in ("none", "") and ci in ("none", "n/a", "")):
-            analyzer = f"`{sonar_rows[0] if sonar_rows else 'sonar'}`"
-        elif block.strip() and cycle == "none":
-            analyzer = "none — " + (cycle_tail or ui("cc_up_reason_missing"))
-        else:
-            analyzer = None
-        items.append({"what": "section", "section": sec("cv_code_analysis"), "field": fld("f_code_analyzer"),
-                      "new": analyzer, "after": static_title})
     marker = format_marker(text)
     if marker is None or marker < CONVENTIONS_FORMAT:
         items.append({"what": "marker", "found": marker, "new": CONVENTIONS_FORMAT})
-    return {"items": items, "analyzer": analyzer, "format": marker}
+    return {"items": items, "format": marker}
 
 
-def apply_upgrade(text, plan, analyzer_override=None):
-    """A tételek a szövegen; a jelölő csak az előző formátumról (`CONVENTIONS_FORMAT - 1`)."""
-    cells = {it["line"] for it in plan["items"] if it["what"] == "cell"}
-    lines = text.splitlines(keepends=True)
-    for i in sorted(cells):
-        if not i:
-            continue
-        raw = lines[i - 1]
-        body = raw.rstrip("\r\n")
-        nl = raw[len(body):]
-        parts = re.split(r"(?<!\\)\|", body)
-        # | név | parancs | bukás | fázis |  →  ["", " név ", " parancs ", " bukás ", " fázis ", ""]
-        if len(parts) >= 4 and "sonar-gate" in parts[3].lower():
-            parts[3] = " `plugin: sonar` "
-            lines[i - 1] = "|".join(parts) + nl
-    out = "".join(lines)
-    for it in plan["items"]:
-        if it["what"] != "section":
-            continue
-        value = analyzer_override or it["new"] or "none — <indok>"
-        body = (f"## {it['section']}\n\n_{ui('cc_up_section_note')}_\n\n"
-                f"- **{it['field']}:** {value}\n\n")
-        m = re.search(r"^##\s+" + re.escape(it["after"]) + r"\s*$", out, re.MULTILINE | re.IGNORECASE)
-        if m:
-            nxt = re.search(r"^##\s", out[m.end():], re.MULTILINE)
-            pos = m.end() + nxt.start() if nxt else len(out)
-            out = out[:pos].rstrip("\n") + "\n\n" + body + out[pos:]
-        else:
-            out = out.rstrip("\n") + "\n\n" + body
+def apply_upgrade(text, plan):
+    """A jelölő csak az előző formátumról (`CONVENTIONS_FORMAT - 1`)."""
     if plan["format"] == CONVENTIONS_FORMAT - 1:
-        out = re.sub(r"(\*\*" + re.escape(fld("f_conventions_format")) + r":\*\*[ \t]*`?)\d+",
-                     lambda m: m.group(1) + str(CONVENTIONS_FORMAT), out, count=1)
-    return out
+        text = re.sub(r"(\*\*" + re.escape(fld("f_conventions_format")) + r":\*\*[ \t]*`?)\d+",
+                      lambda m: m.group(1) + str(CONVENTIONS_FORMAT), text, count=1)
+    return text
 
 
 def cmd_upgrade(args):
@@ -299,19 +129,15 @@ def cmd_upgrade(args):
         for it in plan["items"]:
             print("  - " + _upgrade_line(it))
         return 1
-    path.write_text(apply_upgrade(text, plan, args.analyzer), encoding="utf-8")
+    path.write_text(apply_upgrade(text, plan), encoding="utf-8")
     for it in plan["items"]:
-        print("  ✓ " + _upgrade_line(it, args.analyzer))
+        print("  ✓ " + _upgrade_line(it))
     if plan["format"] not in (None, CONVENTIONS_FORMAT - 1) and plan["format"] < CONVENTIONS_FORMAT:
         print(ui("cc_up_older", v=plan["format"]))
     return 0
 
 
-def _upgrade_line(it, override=None):
-    if it["what"] == "cell":
-        return ui("cc_up_cell", row=it["row"], found=it["found"])
-    if it["what"] == "section":
-        return ui("cc_up_section", v1=it["section"], v2=it["field"], value=override or it["new"] or "none — <indok>")
+def _upgrade_line(it):
     return ui("cc_up_marker", found=it["found"] if it["found"] is not None else "—", new=it["new"])
 
 
@@ -340,7 +166,6 @@ def main():
     u.add_argument("--conventions", help=ui("cc_h_conventions"))
     u.add_argument("--json", action="store_true", help=ui("cc_h_json"))
     u.add_argument("--apply", action="store_true", help=ui("cc_h_apply"))
-    u.add_argument("--analyzer", default=None, help=ui("cc_h_analyzer"))
     args = ap.parse_args()
     return {"values": cmd_values, "get": cmd_get, "upgrade": cmd_upgrade}[args.mode](args)
 

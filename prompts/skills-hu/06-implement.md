@@ -370,7 +370,7 @@ python3 <platform-scripts-mappa>/static-checks.py --phase implement \
 
 - **`exit 0`** → zöld (vagy a táblában nincs `implement` fázisú sor) — tovább;
 - **`exit 1`** → a kiírt `static: <név>` tétel a **saját kódod** hibája: javítsd, ugyanúgy, mint egy PH1 tesztbukást (3-próba szabály, a napló a `test-report/implement/` mappába kerül), és futtasd újra;
-- **`exit 2`** → a tábla hibás (ismeretlen `Fázis` érték, egy plugin sora olyan fázisban, amelyet a plugin nem enged — például `implement` fázisú `sonar` sor) — ez a projekt-konfiguráció hiánya: jelezd egy sorban a fázis záró üzenetében, a `<szakasz>` helyén `static-checks`-szel: <!-- INCLUDE:lang/conventions-redirect.md#parancs -->
+- **`exit 2`** → a tábla hibás (ismeretlen `Fázis` érték, vagy egy megszűnt `plugin:` sor — a plugin ma plugin-példány) — ez a projekt-konfiguráció hiánya: jelezd egy sorban a fázis záró üzenetében, a `<szakasz>` helyén `static-checks`-szel: <!-- INCLUDE:lang/conventions-redirect.md#parancs -->
 - **`exit 4`** → egy ellenőrzés el sem indult (környezeti hiba): jelezd, és a fázis lezárható — a validálás újra futtatja.
 
 ## Teszt-tartalom kapu (TB1) — a fázis lezárása előtt

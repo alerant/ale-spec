@@ -367,20 +367,11 @@ _A titkok helye a projekt gyökerének `.alespec-secrets/` mappája (`NÉV=ért�
 
 ## Statikus és biztonsági ellenőrzések
 
-_A validálás statikus lépése ebből a listából futtat — a fejlesztő gépén és a PR körében is ugyanebből; a pipeline csak a környezetet adja (futtatókép, hálózat, titkok env varban), a parancsot nem. Soronként egy ellenőrzés, a parancs **szó szerint**. A `Bukás` oszlop: `kilépő kód ≠ 0`, vagy `plugin: <név>` — a sort egy plugin futtatja és ítéli meg (a keret beépített pluginja, például a Sonar, vagy a projekt saját, `.alespec-plugins/command/<név>/` pluginja; a kódelemző sora jellemzően ilyen). A parancsban a `{round}` helyőrző a validálási kör mappája (oda írhat riportot). A `Bukás` harmadik alakja a SARIF-küszöb: `sarif: <fájl> ≥ <súlyosság>` (`low` · `medium` · `high` · `critical`) — a küszöb feletti találat tételenként a kör bukott eleme, az alatti csak a riportba kerül. A `Fázis` oszlop (`implement`, `validate`, vesszős felsorolás) mondja meg, ki futtatja: az `implement` sort a `06` a fázis végén (csak gyors, szerver nélküli ellenőrzés: lint, típus-ellenőrzés, gyors titok-szkenner), a `validate` sort a validálás; a kódelemző sora és a nehéz szkennerek csak `validate`. Ha a projektnek nincs ilyen ellenőrzése, a tábla maradjon üresen — ez kimondott válasz._
+_A gyors statikus ellenőrzések listája: a `06` a fázis végén futtatja (a `small-change`, a `quick-flow` és a javító önellenőrzése is) — csak gyors, szerver nélküli ellenőrzés (lint, típus-ellenőrzés, gyors titok-szkenner). Soronként egy ellenőrzés, a parancs **szó szerint**; a `Bukás` a `kilépő kód ≠ 0`, a `Fázis` az `implement`. A parancsban a `{round}` helyőrző a kör mappája (oda írhat riportot). **A validálás ellenőrzései (kódelemzés, biztonsági szkenner, lint a validálásban) nem ide kerülnek:** a `validate_scan` pont plugin-példányai (`.alespec-plugins/<NN>-<név>/config.json`, beállítás: `/as-project-setup plugins`). Ha a projektnek nincs ilyen gyors ellenőrzése, a tábla maradjon üresen — ez kimondott válasz._
 
 | Ellenőrzés | Parancs | Bukás | Fázis |
 |---|---|---|---|
-| <kódelemző> | `<a kódelemző parancsa — a pluginja szerint (a Sonarnál a Sonar-plugin szakasza)>` | `plugin: <név>` | validate |
-| lint | `<a lint parancsa>` | kilépő kód ≠ 0 | implement, validate |
-| függőségek | `<a függőség-szkenner parancsa, pl. npm audit --audit-level=high>` | kilépő kód ≠ 0 | validate |
-| semgrep | `<pl. podman run --rm -v "$PWD:/src" docker.io/semgrep/semgrep semgrep scan --config auto --sarif -o /src/{round}/semgrep.sarif>` | `sarif: {round}/semgrep.sarif ≥ high` | validate |
-
-## Kódelemzés
-
-_A validálás kódelemzője — a projekt magja, `undecided` nem lehet. A mező a fenti tábla egy (vagy vesszővel több) sorának neve: a sor ítélete `plugin: <név>` kódelemző pluginnal (a keret beépített pluginja, például a Sonar, vagy a projekt `.alespec-plugins/command/<név>/` pluginja `"analyzer": true` jelöléssel), vagy `sarif: <fájl> ≥ <súlyosság>`, és a `Fázis`-a `validate`. Ha nincs kódelemző, kimondva: `none — <ki, mikor, miért>`. A `conventions-check.py values` ellenőrzi; a validálás DoD-ja ehhez méri, hogy a kódelemző átment-e (`none` mellett a riport kimondja, hogy nem volt)._
-
-- **Kódelemző:** `<a sor neve>`
+| lint | `<a lint parancsa>` | kilépő kód ≠ 0 | implement |
 
 ## Kockázatok és ismert korlátok
 
@@ -393,13 +384,11 @@ _Projekt szintű technikai korlátok, elfogadott POC határok._
 „NINCS verziókezelő (se GIT, se más), és nem is lesz."
 
 <!-- ANCHOR:statikus-ellenorzes-kerdes -->
-*„Milyen statikus és biztonsági ellenőrzések fussanak minden validálásban (a fejlesztő gépén és a PR körében is ugyanezek)? Például lint, típus-ellenőrzés, függőség- és titok-szkenner (a kódelemzőről külön kérdezek) — mindegyikhez a **szó szerinti parancsot** kérem, és hogy mi számít bukásnak. Ha egy sincs, mondd ki: akkor a lista üresen marad."*
+*„Milyen gyors statikus ellenőrzések fussanak az implementálás végén (lint, típus-ellenőrzés, gyors titok-szkenner — szerver nélkül, másodpercek alatt)? Mindegyikhez a **szó szerinti parancsot** kérem; bukás a nem nulla kilépő kód. Ha egy sincs, mondd ki: akkor a lista üresen marad. (A validálás ellenőrzései — kódelemzés, biztonsági szkenner — plugin-példányok, azokat külön ajánlom.)"*
 
-<!-- ANCHOR:kodelemzo-kerdes -->
-*„Mi legyen a projekt kódelemzője a validálásban? A telepített kódelemző pluginok közül választhatsz: <soronként egy opció a plugin nevével és egy mondatos leírásával — a keret beépített pluginjai, például „`sonar` — a keret beépített pluginja: SonarQube / SonarCloud kódelemzés”, és a projekt saját pluginjai a `.alespec-plugins/command/` alól, „a projekt saját pluginja” jelöléssel>; plugin nélkül: <egy SARIF-ot adó eszköz (például `semgrep`)> · `none` — kódelemző nélkül, a döntés indokával. Az ajánlásom: <a repó alapján — például `sonar-project.properties` vagy egy Sonar-szerver → a `sonar` plugin>. A választott plugin saját beállító kérdéseit (a Sonarnál például: ki kezeli a szervert) a választás után, külön teszem fel.”*
 
 <!-- ANCHOR:biztonsagi-szkenner-kerdes -->
-*„A kódelemző mellett fusson-e további biztonsági ellenőrzés? A projekt stackje alapján ezeket ajánlom (mind választható, a parancs lehetőleg konténerből, hogy ne kelljen telepíteni): <a stackhez illő lista — függőség-sebezhetőség: `npm audit` / OWASP Dependency-Check / `trivy fs` · SAST: `semgrep` · titok-szkenner: `gitleaks` · konténer-image: `trivy image`>. Amelyiket kéred, ahhoz a bukási küszöböt is megkérdezem (SARIF-nál a súlyosság: `high`, `critical` …)."*
+*„A validálásban (a `validate_scan` ponton) a kódelemzés alapból a keret helyi Sonar-konténere (`01-sonar-local`). Fusson-e mellette további ellenőrzés plugin-példányként? A projekt stackje alapján ezeket ajánlom (mind választható, lehetőleg konténerből): <a stackhez illő lista — SAST: `semgrep` (`owasp-top-ten`) · egy lint vagy függőség-szkenner a validálásban: a `command` gyári plugin egy példánya (`npm audit --audit-level=high`, `trivy fs` …)>. Egy meglévő Sonar-szerverhez: `sonar-remote`."*
 
 <!-- ANCHOR:teszt-stack-kerdes -->
 *„A javasolt teszt stack: <default>. Megfelelő, vagy mást szeretnél?"*

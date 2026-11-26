@@ -10,7 +10,7 @@
 | `conventions.md` section | Who reads it | What breaks if it does not move along |
 |---|---|---|
 | `## <sec:cv_test_reporting>` (artifacts, path base, report phases, report commands) | `report-gate-check.py` (TR3/TR6, 06 + 07) | the gate looks for the report on the old path, or demands it in the wrong phase → FAIL |
-| `## <sec:cv_static_checks>`, `## <sec:cv_code_analysis>` and the section of the code analyzer's plugin (for example `## Sonar`: project key, thresholds) | `static-checks.py` and the plugin (07) | the code analyzer runs for the wrong project / threshold, or its named row is missing |
+| `## <sec:cv_static_checks>` (the quick `implement` rows) | `static-checks.py` (06) | the quick check runs with a wrong command, or is missing |
 | `## <sec:cv_test_tools>` / test commands | `run-tests.py`, `as-test-runner` (07) | it runs a command that does not exist |
 | `## <sec:cv_merge_strategy>` | the merge branch of the cycle end (`09`/`09a`–`09b`) | the merge branch tries the wrong path |
 | `## <sec:cv_review_and_merge>` | the cycle-closing skill family (`09`/`09a`–`09b`) | the wrong topology: bypassing the PR or a superfluous PR; the validation of the PR round is skipped or runs needlessly |

@@ -370,7 +370,7 @@ python3 <platform-scripts-mappa>/static-checks.py --phase implement \
 
 - **`exit 0`** → green (or the table has no `implement` row) — go on;
 - **`exit 1`** → the printed `static: <name>` item is an error of **your own code**: fix it, the same way as a PH1 test failure (the 3-attempt rule, the log goes into the `test-report/implement/` folder), and run it again;
-- **`exit 2`** → the table is wrong (an unknown `Phase` value, a plugin row in a phase the plugin does not allow — for example a `sonar` row with `implement`) — a gap of the project configuration: report it in one line in the closing message of the phase, with `static-checks` in place of `<section>`: <!-- INCLUDE:lang/conventions-redirect.md#parancs -->
+- **`exit 2`** → the table is wrong (an unknown `Phase` value, or a retired `plugin:` row — a plugin is a plugin instance today) — a gap of the project configuration: report it in one line in the closing message of the phase, with `static-checks` in place of `<section>`: <!-- INCLUDE:lang/conventions-redirect.md#parancs -->
 - **`exit 4`** → a check did not even start (an environment error): report it, and the phase can close — the validation runs it again.
 
 ## Test-substance gate (TB1) — before closing the phase

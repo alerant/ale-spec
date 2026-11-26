@@ -255,12 +255,6 @@ _A fejlesztő kimondott válasza (2026-10-12): a projektnek nincs statikus és b
 | Ellenőrzés | Parancs | Bukás | Fázis |
 |---|---|---|---|
 
-## Kódelemzés
-
-_A validálás kódelemzője: a statikus ellenőrzések táblájának egy (vagy vesszővel több) sora, `plugin: <név>` vagy `sarif: …` ítélettel, `validate` fázisban — vagy kimondva `none — <ki, mikor, miért>`. A projekt magja: `undecided` nem lehet._
-
-- **Kódelemző:** none — a tesztelő kimondott utasítása (2026-10-12): ez a fixture Sonar nélkül fut
-
 ## Kockázatok és ismert korlátok
 
 - Nincs statikus elemzés és Sonar: a minőségi kapu a `unittest` tesztkészlet és a kódreview.
