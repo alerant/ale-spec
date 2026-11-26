@@ -54,7 +54,8 @@
 - [x] `Q40` — az `/as-project-setup` argumentuma (2026-11-26: `plugins` / `<példány>`, szabad szöveggel — `L28-D9`)
 - [x] `Q41` — az `after_merge` jelentése a CI-ben (2026-11-26: a PR körének zárása; ábra a `plugins.md`-be — `L28-D2`)
 - [x] `Q42` — az `after_merge_deploy_test` mappája (2026-11-26: külön `merge-deploy-test/` — `L28-D4`)
-- [x] validálás (`/asdev-validate-improvement improve-list28`, 2026-11-26: három kör, 41 lelet — 34 javítva, 7 kérdésből döntés)
+- [x] `Q43` — a pont-katalógus és az érvénytelen pont (2026-11-26: a teljes katalógus; ismeretlen → hiba, nem megvalósított → figyelmeztetés — `L28-D2`)
+- [x] validálás (`/asdev-validate-improvement improve-list28`, 2026-11-26: három kör + újravalidálás a `Q43` után, 48 lelet — 41 javítva, 7 kérdésből döntés)
 
 ## C. Végrehajtás
 
@@ -102,6 +103,7 @@
 - [ ] `E20` — `/asdev-create-plugin` kör-felvétel
 - [ ] `E21` — a gyári pluginok angolok, nincs `lang/`
 - [ ] `E22` — az `/as-project-setup` plugin-argumentumai
+- [ ] `E24` — a pont-katalógus, ismeretlen és még nem megvalósított pont
 - [ ] `E23` — `plugin-run.py`, `static-checks.py` plugin-ág nélkül, a CI `after_merge`-hívásai
 - [ ] a keret-teszt a kör tervével (`--auto --plan`, tokenmentes: T0, T1, T1′; `e2e` nincs), az azonosító a Naplóba
 

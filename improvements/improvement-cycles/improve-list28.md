@@ -1,6 +1,6 @@
 # `list28` — Fekete doboz pluginok a validate három pontján, külön plugin-telepítővel; a Sonar az első gyári plugin (alapból `local`, `remote`-ra állítható)
 
-> **Állapot:** `Végrehajtásra kész` (2026-11-26) — validálva három körben; 41 lelet: 34 javítva, 7 kérdésből döntés (`Q36`–`Q42`)
+> **Állapot:** `Végrehajtásra kész` (2026-11-26) — validálva három körben és a `Q43` után újra; 48 lelet: 41 javítva, 7 kérdésből döntés (`Q36`–`Q42`); `Q43` a Felhasználó kérése
 > **Branch:** `improve-list28`
 >
 > **A cél** (a Felhasználó, 2026-11-25, `improvements/brainstorm/12-sonar-remote-k8s-szerver.md`, lezárva):
@@ -210,8 +210,8 @@ ponton futás), `teardown` (takarítás) vagy `check` (a beállítás próbája,
   példányban áll. Mindig ott van, a példányt létrehozó `/as-project-setup` írja (`Q20`; pl. a `sonar-local` példány:
   `"plugin": "sonar-local"`, a `lint` példány: `"plugin": "command"`). Ha a kód a futó platformon hiányzik, a példány
   `FAIL_FATAL` („a kód hiányzik: `install-plugin command`”). A config és a kód kapcsolata így nem a mappanév egyezése.
-- **`teardown: after_validate`** — a validálás végén, **egyszer**, a keret `action: "teardown"`, `point.anchor:
-  "after"` bemenettel hívja a plugint. **A validálás minden kimenetén fut** — a `PASS`-on és minden megálláson is
+- **`teardown: after_validate`** — a validálás végén, **egyszer**, a keret `action: "teardown"`, `point.name:
+  "after_validate"` bemenettel hívja a plugint. **A validálás minden kimenetén fut** — a `PASS`-on és minden megálláson is
   (a mai `--teardown` helye, `prompts/shared-hu/validate-steps.md:93`) —, az `after_validate` `run` pluginjai után;
   **az `after_<fázis>` `run` pluginjai is a fázis minden kimenetén futnak, egyszer, a fázis zárásakor** (`Q24`) — a
   sikeren és a megálláson is; a megállás ágán a válaszuk már nem állít meg semmit (a `FAIL_*` figyelmeztető sor, mint a
@@ -232,7 +232,8 @@ ponton futás), `teardown` (takarítás) vagy `check` (a beállítás próbája,
 teardown = after_validate”; „de kell külön cycle_close is?”; „az after_validate csak egyszer fut le”).*
 
 **`L28-D2` — Pontok.** A modell minden fázisra két pontot ismer: `before_<fázis>` (a fázis elején) és
-`after_<fázis>` (a záró commit előtt); a validate-ben ezen felül `validate_scan` (a mai statikus réteg helye, a gyors
+`after_<fázis>` (a záró commit előtt); ahol a fázisnak van természetes belső lépése, ott ezen felül fázison belüli
+pontot is (a teljes lista a lenti pont-katalógus, `Q43`), a validate-ben `validate_scan` (a mai statikus réteg helye, a gyors
 és a nehéz tesztek között, a javító hurkon belül). **Ebben a körben a `before_validate`, a `validate_scan`, az
 `after_validate`, és a 09-es fázisok `after` pontjai készülnek el: `after_merge_deploy_test` (`/as-merge-deploy-test`),
 `after_create_pr` (`/as-create-pr`), `after_merge` (`/as-merge`, a PR köre) — `L28-D16`, `Q25`.** Egy ponton tetszőleges számú plugin fut, sorrendben: **a `priority` szám** a plugin configjában (a kisebb előbb,
@@ -240,9 +241,48 @@ alapértéke `10`), egyenlő számnál a plugin nevének ábécésorrendje (`Q3`
 prioritása** (`teardown: [{ point, priority }]`), ugyanezzel a szabállyal; a pont takarításai a `run` pluginjai
 után futnak.
 
+**A pont-katalógus** (`Q43`, a Felhasználó kérése). A keret minden pont nevét most rögzíti — a következő körök
+nem nevezik át őket, csak megvalósítják; a katalógust a `plugin_loader.py` tartja (egy lista), és a `plugins.md` ábrája
+ezt mutatja fázisonként, a megvalósítottakat kiemelve. A név `before_<fázis>` / `after_<fázis>`; a fázis rövid neve a
+skill nevéből, az `as-` és a `write-` előtag nélkül, kötőjel helyett aláhúzással (`spec`, `plan_code`, `plan_test`,
+`tasks`, `analyze`, `implement`, `validate`, `doc_sync`, `merge_deploy_test`, `create_pr`, `merge`); a fázison belüli pont a fázis neve + a lépés. ✅ = ebben a körben megvalósul.
+
+| fázis (skill) | pont | hol fut | példa |
+|---|---|---|---|
+| ciklusnyitás (`cycle-open.py --create` — bármelyik skill nyitja: `/as-add-cycles`, `quick-flow`, `small-change`, `/as-report-bug`, a 02) | `after_cycle_open` | az ág és a mappa létrejötte után | Jira-jegy „In Progress” |
+| 02 `/as-write-spec` | `before_spec` · `spec_review` · `after_spec` | elején · a vázlat kész, jóváhagyás előtt · záráskor | Jira-jegy a bemenetbe · irányelv-ellenőrzés · komment |
+| 03a `/as-write-code-plan` | `before_plan_code` · `plan_code_review` · `after_plan_code` | ugyanígy | ADR-ek · architektúra-ellenőrzés (`agent`) · értesítés |
+| 03b `/as-write-test-plan` | `before_plan_test` · `plan_test_review` · `after_plan_test` | ugyanígy | a meglévő tesztkészlet · lefedettség-terv · értesítés |
+| 04 `/as-write-tasks` | `before_tasks` · `after_tasks` | elején · záráskor | — · Jira-aljegyek a taskokból |
+| 05 `/as-analyze` | `before_analyze` · `analyze_scan` · `after_analyze` | elején · az elemzés közben (tételei az analyze riportjába) · záráskor | — · saját konzisztencia-ellenőrzés · értesítés |
+| 06 `/as-implement` | `before_implement` · `implement_check` · `after_implement` | elején · minden task `[CHECK]`-je után (új pont; a mai `implement` statikus sorok — a fázis végén, egyszer — utódja az `after_implement`, `L28-D8`) · záráskor | adatbázis indítása · lint taskonként · gyors Sonar |
+| 07 `/as-validate` | `before_validate` ✅ · `validate_scan` ✅ · `after_validate` ✅ | `L28-D2`, `D6` | — |
+| 08 `/as-doc-sync` | `before_doc_sync` · `doc_sync_scan` · `after_doc_sync` | elején · a szinkron után, a zárás előtt · záráskor | — · doksi-linter, linkek · publikálás |
+| 09 `/as-merge-deploy-test` | `before_merge_deploy_test` · `before_deploy` · `after_deploy` · `after_merge_deploy_test` ✅ | elején · léptetés után, deploy előtt · health-check után, dev-teszt előtt · záráskor | — · release notes · DAST (OWASP ZAP), smoke · értesítés |
+| 09a `/as-create-pr` | `before_create_pr` · `after_create_pr` ✅ | elején · a PR létrejötte után | — · értesítés |
+| 09b `/as-merge` (CI: a PR köre) | `before_merge` · `after_merge` ✅ | elején · a PR körének zárása (`Q41`) | — · értesítés, Jira |
+
+A `quick-flow` és a `small-change` nem kap saját pontot: ugyanazokat a lépéseket futtatják, az `implement_check` és a
+validate-pontok szolgálják ki őket. `cycle_close` nincs (`Q2`). A `*_scan`, a `*_review` és az `implement_check`
+válasza a `validate_scan` mintájára javítható tételeket ad (a pont-következményük a megvalósító körben dől el).
+
+**Érvénytelen pont a configban** (`Q43`). A betöltő (`plugin_loader.py`) a példány `run` / `teardown` pontjait a
+katalógushoz méri:
+- **ismeretlen név** (elírás, kitalált pont — pl. `after_validte`): **hiba** — a példány `FAIL_FATAL` minden ponton
+  („unknown anchor `after_validte` in `.alespec-plugins/03-lint/config.json`; valid: …”, a legközelebbi névvel
+  javaslatként); a plugin-fában hibaként jelölve, a `--preflight` megáll rajta; az `/as-project-setup` ilyet nem ír,
+  és a kézzel szerkesztett configot a plugin-fa kirajzolásakor jelzi;
+- **a katalógusban van, de még nincs megvalósítva** (pl. `after_spec`): **figyelmeztetés** — a példány többi pontja
+  rendesen fut, ez a bekötés nem fut („anchor `after_spec` is not implemented yet — this binding never runs”); a
+  plugin-fában „még nem fut” jelöléssel, a pont-futtató és a `plugin_loader.py list` kimenetében egy figyelmeztető
+  sorral; az `/as-project-setup` ilyen pontot nem kínál fel.
+*Forrás: a Felhasználó, 2026-11-26 (`Q43`: „legyen egy ábra, ahol ott van az összes anchor pont … az összes olyan
+anchort találjuk ki, ami értelmes lehet az adott fázisban”; „legyen hibaüzenet, figyelmeztetés, ha a plugin configba
+olyan anchor kerül, ami nem valid”).*
+
 **A pont-futtató: `prompts/scripts/plugin-run.py`** (`Q39`) — `--point`, `--resume`, `--no-model`, `--preflight`,
 `--teardown`, `--check`. A `plugin_loader.py` a betöltő marad, újraírva (a config, a kód, a séma, a példánynév, a
-plugin-fa `list`-je); a `static-checks.py` ezután csak a `conventions.md` tábla `implement` sorait futtatja (átmenet,
+plugin-fa `list`-je, a pont-katalógus és a pontok ellenőrzése, `Q43`); a `static-checks.py` ezután csak a `conventions.md` tábla `implement` sorait futtatja (átmenet,
 `L28-D8`), plugin-ága nincs. A lista „pont-futtató” szava ezt a scriptet jelenti.
 
 **Vegyes típusok egy ponton: szakaszos futás** (`Q29`). A pont-futtató a pont pluginjait sorrendben veszi: a `command`
@@ -291,7 +331,7 @@ a típus a `plugin.json` mezője. *Forrás: a Felhasználó, 2026-11-25 („ok�
 {
   "contract": 1,
   "plugin": { "name": "<név>", "type": "command | mcp | agent", "version": "<verzió>" },
-  "point":  { "phase": "validate", "anchor": "before | validate_scan | after" },
+  "point":  { "phase": "validate", "name": "before_validate | validate_scan | after_validate | … (a katalógus neve)" },
   "action": "run | teardown | check",
   "project_root": "<abszolút út>",
   "out_dir":      "<relatív út a project_root-tól — a pont rögzített mappája>",
@@ -601,13 +641,19 @@ podman, az fatal hiba a local pluginben, ha meg nem éri el a remote sonart, az 
 plugin belügye amúgy”).*
 
 **`L28-D14` — A plugin-fa.** Egy parancs (az `/as-project-setup plugins` és a `plugin_loader.py list`) kirajzolja: fázis → pont →
-pluginok sorrendben, típussal; a kikapcsolt plugin „kikapcsolva” jelöléssel:
+pluginok sorrendben, típussal, a katalógus pontneveivel; a kikapcsolt plugin „kikapcsolva”, a még nem megvalósított
+pontra kötött „még nem fut”, az ismeretlen pont „hibás pont” jelöléssel (`Q43`):
 
 ```
 VALIDATE
-  before:        —
-  validate_scan: 1. 01-sonar-local (sonar-local, command)
-  after:         —
+  before_validate: —
+  validate_scan:   1. 01-sonar-local (sonar-local, command)
+                   2. 03-lint (command, command) — kikapcsolva
+  after_validate:  teardown: 01-sonar-local
+SPEC
+  after_spec:      02-jira-comment (jira, command) — még nem fut
+?
+  after_validte:   03-lint — hibás pont (after_validate?)
 ```
 
 *Forrás: a Felhasználó, 2026-11-25 (7. pont).*
@@ -831,6 +877,7 @@ pipálni … Legyen help szöveg is és legyen angol az egész”).*
 | `Q40` | (validálás, 16. lelet) Az `/as-project-setup` plugin-argumentuma: `plugins` + `<példány>`, vagy `<kód>` + `<példány>`? | lezárva (2026-11-26) | `plugins` + `<példány>`, mindkettő után szabad szöveggel (a Felhasználó: „de lehessen szabad szövegesen is megadni, hogy mit akarok csinálni”) → `L28-D9`, `D13`, `D14`, P9 |
 | `Q41` | (validálás 2. kör, 1. lelet; a `Q37` helyett) A CI-ben nincs merge: az `after_merge` ott a PR körének zárása, vagy a CI-ben nem fut? | lezárva (2026-11-26) | a PR körének zárása: a CI-ben a shell a futás végén egyszer, minden kimeneten hívja; beolvasztáshoz kötött példány `skip_in_ci`-vel; a Felhasználó kérésére a `plugins.md`-be ábra a pontokról fázisonként → `L28-D2`, `D6`, P12, E15, E23, 9. |
 | `Q42` | (validálás 2. kör, 4. lelet) Az `after_merge_deploy_test` mappája: külön `merge-deploy-test/`, vagy a `dev-test/` alatt? | lezárva (2026-11-26) | külön `merge-deploy-test/`; a `dev-test/` csak deploy mellett készül, mint ma → `L28-D4`, 9. (`cycle-artifacts.md`) |
+| `Q43` | (a Felhasználó kérése, a validálás után) A teljes pont-katalógus a nevekkel, és mi legyen az érvénytelen pontból a configban? | lezárva (2026-11-26) | a katalógus rögzítve (ciklusnyitás, 02–09; ✅ a hat megvalósított); ismeretlen pont → hiba (`FAIL_FATAL`, javasolt névvel), katalógusbeli, de még nem megvalósított → figyelmeztetés → `L28-D2`, P1, P2, P9, E24, 9. (`plugins.md` ábra), `improve-list28-for-nextcycle.md` |
 | `Q9` | Egy kör vagy kettő: (A) a modell + validate-pontok + telepítő + Sonar; (B) `/as-create-plugin` + a többi gyári plugin? | lezárva (2026-11-26) | (a) egy kör, P1–P11; ágensfuttatásos teszt nincs → 6.1 |
 
 ## 5. Végrehajtási csomagok
@@ -839,16 +886,16 @@ A csomagok a kérdések lezárásakor pontosodnak; a sorrend a függőségeket k
 
 | csomag | mit | döntések |
 |---|---|---|
-| **P1** | a szerződés: `input.json` / `result.json` JSON-séma, `contract: 1`; a nyilvános `alespec_plugin.py` (a beállítás olvasása a `defaults.plugin_settings`-szel kiegészítve, `Q31`); az új `plugin.json` (`L28-D15`: szerződés, név, típus, verzió, leírás, alap-bekötés; a `run.py` és a `setup_plugin.md` rögzített név); a betöltő (`plugin_loader.py`, `Q39`) újraírása (a telepített pluginok a platform plugin-mappájából, a config a `.alespec-plugins/<név>/config.json`-ból, a kód a config `plugin` mezője szerint, a belső-import tilalom, az önteszt); a `product-text-check.py` `RETIRED` bővítése, minden bejegyzés indokkal: `notify.py` (az értesítés a `webhook` / `command` példánya a 09-es `after` pontokon), `sonar-plugin.md` (a `plugins.md` Sonar-alfejezete), `Sonar mode in cycle` / `Sonar mode in CI` és `SONAR_MODE` (a `sonar-local` / `sonar-remote`), `Kódelemző` / `Code analyzer` (a `validate_scan` pont), `forget-cycle` (a takarítás az `after_validate`-en), `builtin:exit-code` / `builtin:sarif` (a `command` / `semgrep`), `fix_guide` (az `instructions`), `Notification channel` (a `webhook`), és a meglévő Sonar-bejegyzések (`Sonar in CI`, `sonar_common.py`, `sonar-gate.py`) üzenete az új helyettesítőre igazítva; a `lang-parity-check.py` plugin-ága (`check_plugins`) megszűnik, a plugin angol (`L28-D15`) | D1, D3–D5, D7, D12, D15 |
-| **P2** | a pont-futtató, `prompts/scripts/plugin-run.py` (`Q39`; a `static-checks.py` plugin-ága megszűnik, csak az `implement` sorok maradnak; a CI másolt-script listája `:625–627`, a T0 `REQUIRED_SCRIPT_CASES` és `PRODUCT_SCRIPTS`): a három validate-pont és a 09-es `after` pontok (a `static-checks.py` plugin-ága helyett; `L28-D16`), a szakaszos futás `--resume`-mal (`Q29`), a `--no-model` (`Q30`), a `--preflight` (`Q34`), az `agent` példány bemenetei (`input/diff.patch`, `input/changed-files.txt`, `Q35`), `command` futtatás időkorláttal; `mcp`/`agent`: a futtató előkészíti a bemenetet és kiírja a modellnek szóló hívást, utána a választ ellenőrzi; a pont-következmények (`L28-D6`); `--check`; a takarítás (`Q2`); a `roadmap-close.py` `forget_cycle`-je (`:27–39`, hívása `:65`) és a `cycle-renumber.py` hívása (`:399`) megszűnik, a hozzájuk tartozó `lang-keys` kulcsokkal (`rcl_forget_failed` és társai) | D1, D2, D3, D6 |
+| **P1** | a szerződés: `input.json` / `result.json` JSON-séma, `contract: 1`; a nyilvános `alespec_plugin.py` (a beállítás olvasása a `defaults.plugin_settings`-szel kiegészítve, `Q31`); az új `plugin.json` (`L28-D15`: szerződés, név, típus, verzió, leírás, alap-bekötés; a `run.py` és a `setup_plugin.md` rögzített név); a betöltő (`plugin_loader.py`, `Q39`) újraírása (a pont-katalógus és a configok pontjainak ellenőrzése: ismeretlen → hiba, még nem megvalósított → figyelmeztetés, `Q43`; a telepített pluginok a platform plugin-mappájából, a config a `.alespec-plugins/<név>/config.json`-ból, a kód a config `plugin` mezője szerint, a belső-import tilalom, az önteszt); a `product-text-check.py` `RETIRED` bővítése, minden bejegyzés indokkal: `notify.py` (az értesítés a `webhook` / `command` példánya a 09-es `after` pontokon), `sonar-plugin.md` (a `plugins.md` Sonar-alfejezete), `Sonar mode in cycle` / `Sonar mode in CI` és `SONAR_MODE` (a `sonar-local` / `sonar-remote`), `Kódelemző` / `Code analyzer` (a `validate_scan` pont), `forget-cycle` (a takarítás az `after_validate`-en), `builtin:exit-code` / `builtin:sarif` (a `command` / `semgrep`), `fix_guide` (az `instructions`), `Notification channel` (a `webhook`), és a meglévő Sonar-bejegyzések (`Sonar in CI`, `sonar_common.py`, `sonar-gate.py`) üzenete az új helyettesítőre igazítva; a `lang-parity-check.py` plugin-ága (`check_plugins`) megszűnik, a plugin angol (`L28-D15`) | D1, D2, D3–D5, D7, D12, D15 |
+| **P2** | a pont-futtató, `prompts/scripts/plugin-run.py` (`Q39`; a `Q43` része: ismeretlen pontú példány `FAIL_FATAL`, a `--preflight` megáll rajta, a még nem megvalósított pontra kötött bekötés figyelmeztető sora; a `static-checks.py` plugin-ága megszűnik, csak az `implement` sorok maradnak; a CI másolt-script listája `:625–627`, a T0 `REQUIRED_SCRIPT_CASES` és `PRODUCT_SCRIPTS`): a három validate-pont és a 09-es `after` pontok (a `static-checks.py` plugin-ága helyett; `L28-D16`), a szakaszos futás `--resume`-mal (`Q29`), a `--no-model` (`Q30`), a `--preflight` (`Q34`), az `agent` példány bemenetei (`input/diff.patch`, `input/changed-files.txt`, `Q35`), `command` futtatás időkorláttal; `mcp`/`agent`: a futtató előkészíti a bemenetet és kiírja a modellnek szóló hívást, utána a választ ellenőrzi; a pont-következmények (`L28-D6`); `--check`; a takarítás (`Q2`); a `roadmap-close.py` `forget_cycle`-je (`:27–39`, hívása `:65`) és a `cycle-renumber.py` hívása (`:399`) megszűnik, a hozzájuk tartozó `lang-keys` kulcsokkal (`rcl_forget_failed` és társai) | D1, D2, D3, D6 |
 | **P3** | a validate bekötése: `07-validate`, `validate-quick-flow`, `validate-steps`, `validate-loop`, `round-log`, a DoD, a javító útválasztása, a CI jelenlét-listája (`ci-run-review-merge.sh:625`; a `:857–868` előellenőrzés a P12-é), az `as-test-runner`; az `as-implement-fixer` és az `as-review-fixer` szerződése (a plugin-tétel `javító:` / `fixer`, `evidence`, `fix_guide` helyett a tételek, az `instructions` és a `reports`; a `called_by` változatlan); a quick-flow legfeljebb 3 sorral nő (2.5); hu + en | D2, D5, D6 |
 | **P4** | a `conventions.md`: a plugin-tartalom megszűnik (`conventions-check.py`, `doc_parsers.py`, a `00` sablonja és kérdései, `lang/*/00-project-setup.md`, a `code-analysis` szakasz-szó megszűnése), az `implement` sorok átmenete; a `frissítés` Sonar- és kódelemző-tételei megszűnnek (átvezetés nincs, `Q6`) | D8 |
 | **P5** | a telepítő: `install-plugin.sh` / `.ps1` (angol; interaktív mód: célmappa a `history`-ból, lista `installed` jelöléssel, kiválasztás; `--list`, `--help`, `L28-D17`; `<név>`, `--uninstall`; `--from` nincs, `Q21`; csak kód, config nincs, `Q20`), az `alespec-install.json` plugin-nyilvántartása, az `install.sh`/`.ps1` alapból `sonar-local`, `mcp`, `agent`, és minden platformra az `as-plugin-agent-low` / `-medium` / `-high` alágens (a keret alágense, ezért hu + en, a `prompts/agents-hu` és `agents-en`-ben, a `models.json` három új sorával, az `AGENT_MODEL_KEYS`-ben, `Q23`), a három alágens `descriptions.json`-sora (hu + en), a `called_by` (a pont-futtató hívását követő fázis-promptok: `07-validate`, `validate-quick-flow`, `09`, `09a`, `09b`), a `tools:` (olvasás + `Write`, parancs nélkül, `Q35`) az `install-helper.py` `ANTIGRAVITY_TOOL_MAP`-jével ellenőrizve; a `copy_plugins` megszűnése; T1/T1′ esetek | D9, D10, D12, D15, D17 |
 | **P6** | a Sonar két pluginja: `sonar-local` (alapból telepítve) és `sonar-remote` (`run.py`, config, `setup_plugin.md`, angolul — `L28-D15`; `Q5`); a mai `prompts/plugins/command/sonar/` megszűnik | D13 |
 | **P7** | a `command`, az `mcp` és az `agent` (több példány az `/as-project-setup`-ban, `Q20`; az `mcp` és az `agent` alapból telepítve, `Q18`, `Q19`) és a `semgrep` (`owasp-top-ten`, SARIF → tételek) gyári plugin; a `builtin:exit-code` / `builtin:sarif` megszűnése | D10, D15 |
 | **P8** | `/asdev-create-plugin` (fejlesztői skill az ale-spec repóban, `improvements/improvement-prompts/skills/asdev-create-plugin/SKILL.md`, a telepítése az `improvements/install.sh`-val: kör-felvétel plugin-szabásra, `Q22` — a plugin kérdései, a lista szokásos csomagjai; `templates/` a plugin mintájával; a meta-prompt skill-listája és workflow-ja, a `framework-development.md`) | D11 |
-| **P9** | az `/as-project-setup`: a plugin-fa (példányok; a telepített, példány nélküli kód külön), a példányosítás (új példány egy telepített kódból, a `defaults`-ból; a `sonar-local` alap-példánya kérdés nélkül, `Q20`), a példány beállítása (`setup_plugin.md`, a végén `action: check`), be- és kikapcsolása (`enabled`), törlése, sorrend (`Q3`); kód telepítése és eltávolítása nincs; a `descriptions.json` és az `argument-hints.json` `as-project-setup` sora (hu + en; ≤ 150 karakter, `PT12`) az új szakasz-szavakhoz (`plugins`, `<példány>`, szabad szöveg, `Q40`); hu + en | D9, D14 |
-| **P10** | a tesztek: a T0 plugin-esetek újraírva (2.6), új esetek (szerződés, séma, belső import, önteszt, a pont-következmények, `install-plugin`); a végigfutás próba-pluginja az új modellen; a `tests/t0-data/*/conventions.md` plugin-tartalma (`## Kódelemzés`, `plugin:` sorok) az új formára; a referencia-jegyzék (`tests/golden/manifest.txt`) elfogadása (`--level 0 --accept`) a Naplóban indokolva | mind |
+| **P9** | az `/as-project-setup`: a plugin-fa (a hibás és a még nem futó pont jelölése, `Q43`; csak megvalósított pont kínálható; példányok; a telepített, példány nélküli kód külön), a példányosítás (új példány egy telepített kódból, a `defaults`-ból; a `sonar-local` alap-példánya kérdés nélkül, `Q20`), a példány beállítása (`setup_plugin.md`, a végén `action: check`), be- és kikapcsolása (`enabled`), törlése, sorrend (`Q3`); kód telepítése és eltávolítása nincs; a `descriptions.json` és az `argument-hints.json` `as-project-setup` sora (hu + en; ≤ 150 karakter, `PT12`) az új szakasz-szavakhoz (`plugins`, `<példány>`, szabad szöveg, `Q40`); hu + en | D9, D14 |
+| **P10** | a tesztek: a T0 plugin-esetek újraírva (2.6); az E24 esetei (ismeretlen pont, még nem megvalósított pont, a katalógus és a `plugins.md` ábrájának egyezése), új esetek (szerződés, séma, belső import, önteszt, a pont-következmények, `install-plugin`); a végigfutás próba-pluginja az új modellen; a `tests/t0-data/*/conventions.md` plugin-tartalma (`## Kódelemzés`, `plugin:` sorok) az új formára; a referencia-jegyzék (`tests/golden/manifest.txt`) elfogadása (`--level 0 --accept`) a Naplóban indokolva | mind |
 | **P12** | a 09-es fázisok `after` pontjai: `after_merge_deploy_test`, `after_create_pr`, `after_merge` — a `09`, `09a`, `09b` promptjai (hu + en) a `notify.py`-hívások helyén a pont-futtatóval; a `ci-run-review-merge.sh` (a `notify()` (`:393–401`) megszűnik; a két hívása (`:526` a `ce_fail`-ben, `:1317–1321` a zöld ágon) helyén a `plugin-run.py --point after_merge --no-model`, a CI-futás végén egyszer, minden kimeneten, a `FIXES` feltétel nélkül, a zöld ágon a CE7 / CE7b pipa után és a `ce_done` előtt, egy jelzővel a `ce_fail` második hívása ellen; nem hív a `--dry-run`, a CE9 ismételt futása és a verseny miatti kilépés (`:1309`) — `Q30`, `Q41`; az ágens előtti `--preflight` a `:857–868` `static-checks.py --check`, a `notify.py --dry-run` (`:899`) és a Sonar CI-változóinak ellenőrzése helyett, `Q34`; a másolt scriptek listája `:627`) | D2, D16 |
 | **P13** | a `webhook` és a `jira` gyári plugin (`command`; a `jira` `read` / `comment` / `transition`; mindkettő `plugin_settings`-ében `skip_in_ci` (és `only_in_ci`) a `sonar-local` mintájára, a `jira` `setup_plugin.md`-je a `transition`-höz a `skip_in_ci`-t ajánlja, `Q41`); a `notify.py` megszűnése, a `Notification …` mezők a `doc_parsers`-ből, a `00` sablonjából és kérdéséből (hu + en), a `secrets-readme`, a `status-keys.json`; az `alespec-issue.py` Jira-célja (`send_jira`, a mezők, a `00` `Issue target` értékkészlete, hu + en); a `notification` szakasz-szó megszűnése a `00`-ban; a tesztkészlet hivatkozásai: a `tests/lib/t0scripts.py` `PRODUCT_SCRIPTS`-ből a `notify`, a `tests/script-calls/baseline-*` alapvonalai, a `tests/t0-data/*/conventions.md` `Notification …` mezői; T0-esetek hamis HTTP-szerverrel | D10, D16 |
 | **P11** | a dokumentáció (9.), a meta-prompt, a `framework-development.md` (ha érintett) | mind |
@@ -892,7 +939,7 @@ A csomagok a kérdések lezárásakor pontosodnak; a sorrend a függőségeket k
   `FAIL_FATAL` `instructions`-szel, a config változatlan; rendben → `PASS` (T0, a `sonar-local` és a `command`).
 - **E5d** — A config `plugin` mezője köti a kódhoz: a `lint` példány (`"plugin": "command"`) a `command` kódját
   futtatja; egy hiányzó kódra (másik platformon nem telepített) `FAIL_FATAL`, az `install-plugin` parancsával (T0).
-- **E5** — Friss telepítés és projekt-beállítás után a plugin-fa: `validate_scan: 1. 01-sonar-local (sonar-local, command)` (a
+- **E5** — Friss telepítés és projekt-beállítás után a plugin-fa: `validate_scan:   1. 01-sonar-local (sonar-local, command)` (a
   példányt az `/as-project-setup` hozta létre, kérdés nélkül); az `mcp` és az `agent` „nincs példánya”; a `conventions.md`-ben nincs
   plugin-tartalom (T0).
 - **E11** — Az `after_<fázis>` `run` pluginja a megállás ágán is lefut, egyszer; a megállás ágán a `FAIL_*` nem állít
@@ -941,6 +988,10 @@ A csomagok a kérdések lezárásakor pontosodnak; a sorrend a függőségeket k
   példányt nyitja; egy szabad szöveges kérés (`plugins hozz létre egy sonar-remote példányt …`) a megfelelő művelettel
   kezd; egy kódnév önmagában nem argumentum; a `descriptions.json` / `argument-hints.json` sora hu + en ≤ 150 karakter
   (a skill szövege, `PT12`, `Q40`).
+- **E24** — Pont-katalógus: egy ismeretlen pont (`after_validte`) a configban → a példány `FAIL_FATAL` a javasolt
+  névvel, a `--preflight` megáll; egy katalógusbeli, még nem megvalósított pont (`after_spec`) → figyelmeztető sor, a
+  példány `validate_scan`-je rendesen fut; a plugin-fa mindkettőt jelöli; a `plugin_loader.py` katalógusának
+  nevei egyeznek a `plugins.md` ábrájának neveivel (hu + en; T0).
 - **E23** — A `static-checks.py`-ban nincs plugin-ág (csak a `conventions.md` `implement` sorai); a CI jelenlét-listájában
   a `plugin-run.py` van, a `notify.py` nincs; a `plugin-run.py` kapcsolói (`--point`, `--resume`, `--no-model`,
   `--preflight`, `--teardown`, `--check`) T0-esettel; a `ci-run-review-merge.sh` a `ce_fail`-ben és a zöld ágon
@@ -979,6 +1030,12 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
 
 ## 7. Napló
 
+- 2026-11-26 — újravalidálás (`Q43`): 7 javítható lelet, javítva (a `L28-D2` nyitómondata, az `implement_check` helye,
+  a névadási szabály, az `after_cycle_open` minden ciklusnyitón, az `input.json` `point.name`-je és a plugin-fa mintája,
+  a P2, a P10 és az E24). Döntés kell lelet nincs; végrehajtásra kész.
+- 2026-11-26 — a validálás után a Felhasználó kérése (`Q43`): a teljes pont-katalógus (ciklusnyitás, 02–09, a fázison
+  belüli pontokkal) a `L28-D2`-be és a `plugins.md` ábrájába; ismeretlen pont a configban hiba, a még nem megvalósított
+  figyelmeztetés (P1, P2, P9, E24); újravalidálás.
 - 2026-11-26 — validálás, 3. kör (a `Q41` / `Q42` ellenőrzése): 2 javítható lelet, javítva — a CI `after_merge`-hívása
   pontosan egyszer (a zöld ágon a pipa után, jelző a `ce_fail` ellen, a kivételek: `--dry-run`, CE9, verseny); a
   `skip_in_ci` a `webhook` és a `jira` pluginban (P13, E10). Döntés kell lelet nincs; végrehajtásra kész.
@@ -1123,7 +1180,7 @@ Mérve: grep a `plugin`, `Kódelemző|Code analyzer`, `plugin: `, `sonar-plugin.
 
 | oldal | szakasz | változás | döntés |
 |---|---|---|---|
-| `plugins.md` | egész | **teljesen újraírva** (`Q28`, a Felhasználó), öt fő fejezettel: **(1) hogyan épül fel** — a fekete doboz, egy belépési pont (`run.py` / `mcp.md` / `agent.md`), a `plugin.json`, a `setup_plugin.md`, az `input.json` és a `result.json`, a négy státusz, a pontok (`before_` / `validate_scan` / `after_`) és a pont-következmények — **egy ábrán fázisonként szemléletesen, hol vannak a pontok** (a fázis lépései közt a `before_` / `validate_scan` / `after_` horgonyok; a mostani körben megvalósítottak kiemelve; a CI-ben az `after_merge` helye, `Q41`), a pontok `out_dir`-je (`L28-D4` táblája), a három művelet (`run` / `teardown` / `check`), a kompatibilitás; a „hook” szó első előfordulásnál definiálva, elválasztva a `.alespec-hooks/`-tól; **(2) hogyan települ — kód és példány** — a kód az ágens mappájában (`install-plugin`: interaktív, `--list`, `--help`, csak kód, minden platformra), a példány a projekt `.alespec-plugins/<példány>/` mappájában (`config.json`, `plugin_settings`, titok-nevek), a különbség egy ábrán, mi települ alapból; **(3) hogyan példányosítható** — az `/as-project-setup`: új példány egy telepített kódból, beállítás, `check`, bekötés és sorrend, be- és kikapcsolás, törlés, a plugin-fa; egy kódból több példány (két MCP-szerver, két Sonar-futtatás); **(4) hogyan írható új** — a projekt saját igénye példánnyal (`command` / `mcp` / `agent`); új gyári plugin csak az ale-spec repóban, az `/asdev-create-plugin`-nel (kör-felvétel), a szerződés és a minta; **(5) a gyári pluginok** — mind a nyolc (`sonar-local`, `sonar-remote`, `command`, `semgrep`, `mcp`, `agent`, `webhook`, `jira`) egy-egy alfejezetben: mire való, melyik ponton érdemes, a `plugin_settings`, a titkok, egy kész példány-config, és a jellemző hibák teendővel; a `sonar-local` / `sonar-remote` alfejezet veszi át a `sonar-plugin.md` tartalmát (a scanner nyelvenkénti beállítása, a lefedettség, az „új kód”, CI), az `mcp` a NotebookLM-, az `agent` az `acceptance-check`-példával | D1–D17 |
+| `plugins.md` | egész | **teljesen újraírva** (`Q28`, a Felhasználó), öt fő fejezettel: **(1) hogyan épül fel** — a fekete doboz, egy belépési pont (`run.py` / `mcp.md` / `agent.md`), a `plugin.json`, a `setup_plugin.md`, az `input.json` és a `result.json`, a négy státusz, a pontok (`before_` / `validate_scan` / `after_`) és a pont-következmények — **egy ábrán fázisonként szemléletesen, hol vannak a pontok** — a teljes pont-katalógus (`L28-D2`, `Q43`), a fázis lépései közt minden horgony; a mostani körben megvalósított hat kiemelve, a többi „következő kör” jelöléssel; a CI-ben az `after_merge` helye (`Q41`); az érvénytelen és a még nem megvalósított pont üzenete, a pontok `out_dir`-je (`L28-D4` táblája), a három művelet (`run` / `teardown` / `check`), a kompatibilitás; a „hook” szó első előfordulásnál definiálva, elválasztva a `.alespec-hooks/`-tól; **(2) hogyan települ — kód és példány** — a kód az ágens mappájában (`install-plugin`: interaktív, `--list`, `--help`, csak kód, minden platformra), a példány a projekt `.alespec-plugins/<példány>/` mappájában (`config.json`, `plugin_settings`, titok-nevek), a különbség egy ábrán, mi települ alapból; **(3) hogyan példányosítható** — az `/as-project-setup`: új példány egy telepített kódból, beállítás, `check`, bekötés és sorrend, be- és kikapcsolás, törlés, a plugin-fa; egy kódból több példány (két MCP-szerver, két Sonar-futtatás); **(4) hogyan írható új** — a projekt saját igénye példánnyal (`command` / `mcp` / `agent`); új gyári plugin csak az ale-spec repóban, az `/asdev-create-plugin`-nel (kör-felvétel), a szerződés és a minta; **(5) a gyári pluginok** — mind a nyolc (`sonar-local`, `sonar-remote`, `command`, `semgrep`, `mcp`, `agent`, `webhook`, `jira`) egy-egy alfejezetben: mire való, melyik ponton érdemes, a `plugin_settings`, a titkok, egy kész példány-config, és a jellemző hibák teendővel; a `sonar-local` / `sonar-remote` alfejezet veszi át a `sonar-plugin.md` tartalmát (a scanner nyelvenkénti beállítása, a lefedettség, az „új kód”, CI), az `mcp` a NotebookLM-, az `agent` az `acceptance-check`-példával | D1–D17 |
 | `sonar-plugin.md` | egész | **megszűnik**; a 10 hivatkozás a `plugins.md` Sonar-horgonyára | D13 |
 | `README.md`, `README-HU.md` | minden plugin-, Sonar- és értesítés-említés (EN: `:122`, `:137`, `:142`, `:166`, `:168`, `:174`, `:230`, `:251`, `:266`, `:292`, `:317–319`; a HU ugyanazokon a sorokon) | a „swappable as a plugin” helyett a `validate_scan` pont gyári pluginjai (alapból a `sonar-local`); a `:168` bekezdés: a `plugin_loader` helyett az új betöltő / pont-futtató, „a keret beépített pluginjai (ma a Sonar)” helyett a nyolc gyári plugin, az `install-plugin` és a példány (`/as-project-setup`); az értesítés (`:142`, `:174`, `:251`, `:266`, `:292`): a `notify.py` helyett a 09-es `after` pontok `webhook` / `jira` / `command` példányai; a `:147` (a `CICD -. failure .-> NOTIF` él) és a `:168` „48 Python files” száma a telepített Python-fájlok újraszámolt számára; a dokumentáció-tábla: a **Plugins** sor új leírása (felépítés, kód és példány, példányosítás, új plugin, a gyári pluginok), a `quality-gates.md` sorából „(the Sonar plugin)” ki, a **„Setting up the Sonar plugin” / „A Sonar-plugin beállítása” sor törölve** (`Q28`) | D9, D10, D13, D16, D17 |
 | `docs/{hu,en}/README.md` | oldalindex | a `sonar-plugin.md` kikerül | D13 |
