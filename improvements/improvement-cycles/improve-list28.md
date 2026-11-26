@@ -1,6 +1,6 @@
 # `list28` — Fekete doboz pluginok a validate három pontján, külön plugin-telepítővel; a Sonar az első gyári plugin (alapból `local`, `remote`-ra állítható)
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-26) — P1–P7, P9, P12, P13 kész; a P8 következik
+> **Állapot:** `Végrehajtás alatt` (2026-11-26) — P1–P9, P12, P13 kész; a P10 következik
 > **Branch:** `improve-list28`
 >
 > **A cél** (a Felhasználó, 2026-11-25, `improvements/brainstorm/12-sonar-remote-k8s-szerver.md`, lezárva):
@@ -1030,6 +1030,14 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
 
 ## 7. Napló
 
+- 2026-11-26 — P8: az `/asdev-create-plugin` fejlesztői skill (`improvements/improvement-prompts/skills/asdev-create-plugin/`:
+  `SKILL.md` — egy kör felvétele plugin-szabásra, az `/asdev-create-improvement-spec` 1–4. és 5–6. lépésére építve;
+  előbb a típus: új gyári plugin csak `command`, egy `mcp` / `agent` / egyszerű parancs igény példány, kör nélkül; a
+  plugin nyolc kérdése; a szokásos csomagok — és `templates/`: `plugin.json`, `run.py`, `setup_plugin.md`,
+  `t0_cases.py`); az `improvements/install.sh` az `asdev-*` mappákat magától linkeli. A „hét” skill → nyolc az
+  `improvements/README.md`-ben (az ábra és a tábla új sora), az `asdev-common.md`-ben (a specifikáló skillek közt is)
+  és a `framework-development.md` 5. szakaszában (az ábra, a tábla); a 6.7 új pontja: új gyári plugin. (Javítás az
+  előző sorokhoz: a `notify.py` törlése a `git rm` miatt már a P5 commitjába került.)
 - 2026-11-26 — P13: a `webhook` és a `jira` gyári plugin (`command`, angolul). `webhook`: `format` (`slack` |
   `teams`), `url_env`, `text` / `title` sablon (`{cycle}`, `{point}`, `{branch}`, `{outcome}`, `{where}`, `{run_url}` …),
   `skip_in_ci` / `only_in_ci`; a kimenetet a ciklus fájljaiból veszi (a pont mappája, a legújabb

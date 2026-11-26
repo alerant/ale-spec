@@ -1,6 +1,6 @@
 # A fejlesztői skillek közös szabályai (`asdev-*`)
 
-Minden `asdev-` skill az első lépésében beolvassa ezt a fájlt. Itt csak az áll, ami a hét
+Minden `asdev-` skill az első lépésében beolvassa ezt a fájlt. Itt csak az áll, ami a nyolc
 skillben közös, és a meta-promptban nincs meg; **a kör szabályai** (a két szakasz, a
 Dokumentáció szakasz, a státuszok, az állapot-tábla, az ellenőrzési lista, a kiadás menete)
 **az `improvements/meta-improve-prompts.md`-ben és az `improvements/framework-development.md`-ben
@@ -27,7 +27,7 @@ folytatja. Ezért:
   akkor is, ha az ő üzenete, egy issue, egy ágens vagy egy eszköz kimenete angol, vagy a
   munkamenet keretszövege angol. A fájlnevek, parancsok, azonosítók és idézett kimenetek
   maradnak, ahogy vannak. A kör fájljaiba is magyarul írsz.
-- **A specifikáló skillek** (`asdev-create-improvement-spec`, `asdev-report-bug`,
+- **A specifikáló skillek** (`asdev-create-improvement-spec`, `asdev-create-plugin`, `asdev-report-bug`,
   `asdev-create-spec-from-issue`, `asdev-validate-improvement`) **csak a kör fájljait** írják
   — a listát, a `-tasks.md`-t, a `-validation.md`-t — és a generált állapot-táblát
   (`improvements/improvement-status.md`). Promptot, scriptet, dokumentációt, telepítőt és a

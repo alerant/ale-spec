@@ -1,0 +1,16 @@
+{
+  "contract": 1,
+  "name": "<name>",
+  "type": "command",
+  "version": "1.0.0",
+  "description": "<One English sentence: what the plugin checks or does.>",
+  "defaults": {
+    "run": [ { "point": "validate_scan", "priority": 30 } ],
+    "teardown": [],
+    "timeout": 1800,
+    "plugin_settings": {
+      "skip_in_ci": false,
+      "only_in_ci": false
+    }
+  }
+}
