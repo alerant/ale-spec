@@ -16,17 +16,30 @@
 - [x] Q4 — a lista iránya → `L29-D1`, `L29-D7`, `L29-D8`
 - [x] Q5 — a már követett `.alespec-docs/` → nincs a körben
 - [x] Q6 — az oldaltábla sorrendje és alakja → `L29-D10`, `L29-D11`
-- [ ] validálás (`/asdev-validate-improvement improve-list29`)
+- [x] Q7 — a léptetett fájlok kizárása (validálás, 14. lelet) → `L29-D3`
+- [x] Q8 — a `conventions.md` változása (validálás, 15. lelet) → `L29-D3`
+- [x] Q9 — segédkód-kör gyors teszt-kategória nélkül (validálás, 16. lelet) → `L29-D4`
+- [x] Q10 — végigfutás-lépés a segédkód-körhöz (validálás, 17. lelet) → `P3`
+- [x] Q11 — a végigfutás-ág és a költségkeret (validálás 2. kör) → `P3`
+- [x] validálás (`/asdev-validate-improvement improve-list29`) — három kör, 43 lelet, `Q7`–`Q11`
 
 ## C. Végrehajtás
 
-- [ ] P1 — a döntési pont (`run-tests.py --product-change`, `doc_parsers.py`) + T0-esetek
+- [ ] P1 — a döntési pont (`run-tests.py --product-change`, `doc_parsers.py`, a `code_excluded`) + T0-esetek
 - [ ] P2 — a `## Tesztelési segédkód` szakasz, a setup javaslata, a `values` mérése, a `support-code` szó, a `03a` sora + T0-eset
-- [ ] P3 — a segédkód-kör (`round-log.py`, `validate-gate-check.py`, `pr-round.py`, `07`, `validate-quick-flow`) + T0-esetek
+- [ ] P3 — a segédkód-kör (`round_report.py`, `round-log.py`, `failure-counter.py`, `validate-gate-check.py`, `pr-round.py`, `phase-close.py`, a megosztott blokkok, `07`, `validate-quick-flow`) + T0-esetek, a `t0chain` esete, az új végigfutás-ág és a 2,30 USD keret
 - [ ] P4 — a ciklusvég léptetés nélkül (`version-bump.py` `NONE`, `cycle-status.py`, `09`, `09b`, CI `CE4/b`) + T0-esetek
 - [ ] P5 — a T1 dokumentációja (a 9. szakasz T1-sorai, a meta-prompt)
 - [ ] P6 — az oldaltábla új sorrendje, a `DG13` + T0-eset, a leírások
 - [ ] P7 — zárás: a referencia-jegyzék, a quick-flow mérete, a keret-teszt (`--auto --plan`), a söprés, `Végrehajtás kész`
+- [ ] E1 — a döntési pont (`run-tests --product-change`)
+- [ ] E2 — a segédkód szakasza (sablon, `values`, a `support-code` szó a `conventions-redirect`-ben és a `help`-ben, a GC1 helyei és a 4. feltétel kivétele)
+- [ ] E3 — a segédkód-kör (T0: `round-log`, `validate-gate-check`, `pr-round`, `failure-counter`, `phase-close`, `fingerprint-chain`; a `07` és a `validate-quick-flow` szövege)
+- [ ] E4 — nincs léptetés (`version-bump` `NONE`, `cycle-status`, `09`, `09b`, `CE4/b`)
+- [ ] E5 — a mai viselkedés megmarad (szakasz nélkül)
+- [ ] E6 — az oldaltábla sorrendje és a `DG13`
+- [ ] E7 — a kapuk zöldek
+- [ ] E8 — a söprés
 
 ## D. Beolvasztás
 

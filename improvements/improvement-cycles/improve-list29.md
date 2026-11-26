@@ -1,6 +1,6 @@
 # `list29` — Validálás csak a fő alkalmazásra; a dokumentáció oldaltáblájának sorrendje
 
-> **Állapot:** `Specifikáció alatt` (2026-11-26) — felvétel a 19-es brainstormból (T1 + T3)
+> **Állapot:** `Végrehajtásra kész` (2026-11-26) — validálva, három kör (43 lelet), öt döntés (Q7–Q11)
 > **Branch:** `improve-list29`
 >
 > A kör a Felhasználó két kisebb fejlesztési kérését viszi végig (a `improvements/brainstorm/19-tobb-kisebb-fejlesztes.md`
@@ -50,8 +50,11 @@
 
 ### 2.1 T1 — a validálás és a ciklusvég ma nem különbözteti meg a terméket a segédkódtól
 
-- **A keret „kód”-fogalma:** minden, ami nem `specs/`, nem `docs-generated/`, nem keretfájl és nem gitignore-olt —
-  `prompts/scripts/pr-round.py:309-319` (`_code_diff`, a `framework_files.py`-jal). A mock, a teszt-app és a segédscript
+- **A keret „kód”-fogalma:** minden, ami nem `specs/`, nem `docs-generated/`, nem keretfájl és nem `.gitignore` fájl —
+  `prompts/scripts/pr-round.py:309-319` (`_code_diff`; a `GITIGNORE_RE` a `.gitignore` fájlokat zárja ki,
+  `framework_files.py:65`). A validált kód ujjlenyomata és a `phase-commit.py:630` bővebb közös kizárót használ:
+  `framework_files.code_excluded(path, frame)` (`:154-158` — `specs/`, `docs-generated/`, `test-runs/`, `README*`,
+  `.gitignore`, keretfájlok; `:231`, `:298`); a nem követett kódfájlokat az `untracked_code()` (`:325`) adja. A mock, a teszt-app és a segédscript
   kódváltozásnak számít.
 - **A verzióléptetés minden ciklusvégen lép:** `prompts/scripts/version-bump.py:12-16` — a `plan.md` (quick-flow-ban a
   `spec-plan.md`) `Verzió-lépés: major` mezője → `MAJOR`, a `bugfix` tag → `PATCH`, egyébként `MINOR`; a változott
@@ -61,32 +64,48 @@
   a CI `CE4/b` (`prompts/ci/ci-run-review-merge.sh:1003-1022` — a `CHANGED` sorokat általánosan gyűjti), a
   `cycle-status.py` (`--dry-run`, `prompts/scripts/cycle-status.py:629-646`).
 - **A validálás belépője már ma illeszti a ciklus diffjét `conventions.md`-globokra:** a `validate-gate-check.py --stage
-  start` a `## Telepítést érintő változások` `files` mintáira (`prompts/skills-hu/07-validate.md:110`,
-  `prompts/scripts/validate-gate-check.py:990` → `rt.cycle_deploy_affected`). A segédfüggvények a `run-tests.py`-ban:
-  `cycle_deploy_affected` (`:1347`), `changed_paths_since_main` (`:1360-1381` — a `merge-base` az `origin/main` /
-  `main` / `origin/master` / `master` közül az elsővel, a munkafa változásaival), a CLI `--deploy-affected <ciklus>`
+  start` a `## Telepítést érintő változások` `files` mintáira (`prompts/skills-hu/07-validate.md:111`,
+  `prompts/scripts/validate-gate-check.py:1384-1410` — `check_deploy_drift`, a `rt.changed_paths_since_main` és a
+  `deploy_affected_by_paths` hívásával, `:1406`). A segédfüggvények a `run-tests.py`-ban: `cycle_deploy_affected`
+  (`:1347` — teljes flow-ban a terv `Telepítést érint` mezője dönt, quick-flow-ban a diff: `quick_flow_deploy_affected`,
+  `:1384`), `changed_paths_since_main` (`:1360-1381` — a `merge-base` a **beégetett** `origin/main` / `main` /
+  `origin/master` / `master` közül az elsővel (`:1364`), a munkafa változásaival), a CLI `--deploy-affected <ciklus>`
   (`:2101`; a `validate-quick-flow` így hívja: `prompts/skills-hu/validate-quick-flow.md:106`). A glob-illesztő:
   `prompts/scripts/doc_parsers.py:1066-1075` (`deploy_affected_by_paths`); a feltétel-tábla olvasója: `:678-700`.
-- **A kör-típus két értékű, és PASS csak teljes körből adható:** `prompts/scripts/round-log.py:175-177` (`teljes` /
-  `gyors`), `:642-648` (egy zöld gyors kör `folyamatban` marad); a záró kapu teljes kört kér
+- **A kör-típus két értékű, és PASS csak teljes körből adható:** a kör-típus olvasója a `prompts/scripts/round_report.py`
+  (`:78-120`: `full_words` / `light_words`, a `rounds()` csak `full` / `light` típust ad; importálja a `round-log`, a
+  `validate-gate-check`, a `pr-round`, a `cycle-status`, a `phase-close` és a `contract-guard`);
+  `prompts/scripts/round-log.py:175-177` (`teljes` / `gyors`), `:642-648` (egy zöld gyors kör `folyamatban` marad); a
+  `failure-counter.py:183` (`ROUND_TYPES`), `:356-366` (zöld nem-teljes kör → `fcn_green_quick`); a
+  `validate-gate-check.py:722-726` (az utolsó PASS futás `round_type`-ja nem teljes → `vg_last_pass_type`); a
+  `phase-close.py:573-581` (`validated()`: csak `full` + `pass`); a `cycle-status.py:737-753` (teljes / gyors bontás); a
+  `pr-round.py:292` (`green_round_without_fingerprint`). A szabályt a megosztott blokkok mondják ki:
+  `prompts/shared-hu/validate-round.md:32-60` (a „Kör-típusok” tábla; `:54`: „PASS kizárólag teljes körből adható”),
+  `validate-loop.md:13`, `:175`, `validate-steps.md:9`, `:72`, `:160`, `:184`, és a `07-validate.md:311`, `:392`. A záró kapu teljes kört kér
   (`validate-gate-check.py:590`, `:650`); a RUN1 a teljes körök `results.json`-ját nézi (`:1006-1029`); a `pr-round.py`
   `_green_round` csak zöld teljes kört fogad el (`:205-221`) — ebből dolgozik a `fresh` (a PR nélküli ciklusvég) és a
-  `skip` (a PR köre). A `07`-ben nincs „nincs termék-változás” ág (`grep -n -i "nincs kódváltoz|automatikusan|nem
+  `skip` (a PR köre). A `07`-ben nincs „nincs termék-változás” ág (`grep -n -i -E "nincs kódváltoz|automatikusan|nem
   változott kód" prompts/skills-hu/07-validate.md` üres).
 - **A `conventions.md`:** a szakasz-címek a `prompts/lang/status-keys.json` `cv_*` kulcsai (pl. `cv_deploy_conditions`:
   „Telepítést érintő változások”); a `## Projekt struktúra` szabad szöveg (`prompts/lang/hu/00-project-setup.md:46-54`);
   a `### Tesztfájl-helyek` a tesztfájlok globjai, a `test-inventory-check.py` egyetlen bemenete (`:334-345`) — a
   tesztfájlt írja le, nem a segédkódot. A kötött mezők táblája: `doc_parsers.py:1670-1697` (`BOUND_FIELDS`, a
   `/as-project-setup` szakasz-szava a 6. elem). A nem-mag szakasz hiánya ma `undecided`-nek számít, és megállít
-  (`docs/hu/conventions.md` „Architektúra” bekezdése: „a hiányzó szakasz eldöntetlen beállítás”).
+  (`docs/hu/conventions.md:16`, az „Architektúra” sor: „a hiányzó szakasz el nem döntött beállítás”; a nem-mag szakaszok
+  felsorolása ugyanott; az `undecided` szabálya: `:32`). A szakasz-szavak listái: `prompts/lang/{hu,en}/conventions-redirect.md`
+  (`#parancs`), `prompts/skills-{hu,en}/help.md:42`, `docs/{hu,en}/conventions.md:34`, `docs/{hu,en}/skills-and-agents.md:11`;
+  a magyar szakasz-szó a szakasz magyar címéből képződik (`prompts/skills-hu/00-project-setup.md:170`).
 - **A setup a repó átnézéséből javasol** kérdezés előtt (`prompts/skills-hu/00-project-setup.md:45`), a mag 2. kérdése
   (tech stack) a struktúrát is lefedi (`:61`); a telepítést érintő `files` sorokra már így javasol (`:124`, T14).
-- **Menet közben** a terv `Kapu-konfiguráció` sora viszi a `conventions.md` frissítését, ha a ciklus egy kapu által
+- **Menet közben** a GC1 kanonikus helye a `prompts/shared-{hu,en}/conventions-change.md` „Amit kapu olvas a
+  `conventions.md`-ből” táblája (`:8-17`; a 4. feltétel: `:23`, hu és en — „a 07 TELJES köre a frissített `conventions.md`-vel
+  validál”), ugyanez a felsorolás a `shared-{hu,en}/quality-check-plan-code.md:53`-on és a `quality-check-tasks.md:75`-ön;
+  a `conventions-change.md`-t a quick-flow is beemeli (`prompts/skills-hu/quick-flow.md:86`). A terv `Kapu-konfiguráció` sora viszi a `conventions.md` frissítését, ha a ciklus egy kapu által
   olvasott beállítást változtat (`prompts/skills-hu/03a-write-code-plan.md:68`, GC1); a többi fázis az
   `/as-project-setup <szakasz>` parancsát adja (`prompts/lang/hu/conventions-redirect.md`, a szakasz-szavak listája a
   `#parancs` horgonyban).
-- **Névütközés:** a „környezet” szó a keretben foglalt — „környezeti hiba” 86 előfordulás a `prompts/skills-hu`,
-  `prompts/lang/hu`, `docs/hu` fában; `Környezet` oszlop (`f_environment`); `## Környezeti változók` (`cv_env_vars`). A
+- **Névütközés:** a „környezet” szó a keretben foglalt — a „környezeti hiba” (ragozott alakjaival) 86 előfordulás
+  (`grep -r -o -i "környezeti hib"`) a `prompts/skills-hu`, `prompts/lang/hu`, `docs/hu` fában; `Környezet` oszlop (`f_environment`); `## Környezeti változók` (`cv_env_vars`). A
   „segédkód” 1 előfordulás, a „support code” 0 (`grep -r -o -i`).
 - **Tesztek ma:** T0-esetek a `tests/lib/t0scripts.py`-ban — `version-bump` 2, `pr-round` 17, `validate-gate-check` 5,
   `run-tests` 21, `conventions-check` 6 (köztük `deploy-conditions`), `round-log` 2; a `REQUIRED_SCRIPT_CASES` (`:9406`).
@@ -122,23 +141,48 @@
   felsorolva, termék — egy elfelejtett sor csak felesleges teljes kört okoz, sosem kihagyott validálást (zárt irány,
   `7/i`: a biztonságos irány az alapértelmezés). Modulonkénti Teszt/Review/Scan oszlop nincs.
 - **`L29-D2` — a név: „tesztelési segédkód”**, nem „környezet” (2.1 — a „környezeti hiba”, a `Környezet` oszlop és a
-  `## Környezeti változók` ütközése). A kör-típus neve „segédkód-kör” / „support-code round”, a termék-változás jele
-  „termék-változás” / „product change”. A D1–D4 brainstorm-döntés tartalmát nem érinti.
-- **`L29-D3` — egy döntési pont:** a `run-tests.py` új függvénye (`cycle_product_change(cycle, conventions, repo)`) és
+  `## Környezeti változók` ütközése). A kör-típus neve „segédkód-kör” / „support-code round”, a ciklusé — ha csak
+  segédkód változott — „segédkód-ciklus” / „support-code cycle”, a jel „termék-változás” / „product change”. Rövidebb alak
+  („segédkör”, „segédciklus”) a termékben nem áll. A D1–D4 brainstorm-döntés tartalmát nem érinti.
+- **`L29-D3` — egy döntési pont:** a `run-tests.py` új függvénye (`cycle_product_change(cycle, conventions_path,
+  repo=".", base=None)` — `base=None` → a `conventions.md` fő ága, `origin/<név>`, majd `<név>`, majd a beégetett lista) és
   CLI-kapcsolója (`--product-change <ciklus>`, a `--deploy-affected` mintájára), kimenete
   `PRODUCT-CHANGE: yes|no — <ok>`, és `no`-nál a változott segédkód-fájlok listája. A bemenet a `changed_paths_since_main`
-  (2.1), **ebből kimarad**: `specs/`, `docs-generated/`, a keretfájlok és a gitignore-olt utak (a `pr-round.py`
-  `_code_diff` kizárásai, közös segédfüggvénybe emelve), a `VERSION` és a ciklus `version-bump.json`-jának `changed`
-  fájljai (a `09b`/CI a validálás **előtt** léptet — a szinkron-parancs fájlja, pl. `pom.xml`, különben hamis
-  termék-változás lenne). `yes`, ha (a) egy megmaradó fájl egyik segédkód-globra sem esik (**vegyes diff = termék-ciklus**),
+  (2.1) **és a nem követett, nem gitignore-olt fájlok** (`git ls-files --others --exclude-standard` — a validált kód ezeket
+  is tartalmazza, `framework_files.untracked_code()`), a `changed_paths_since_main` új `base=None` paramétert kap (a
+  `cycle_product_change` `base`-e, lásd fent); a két meglévő hívója (`check_deploy_drift`, `validate-gate-check.py:1406`, és
+  `quick_flow_deploy_affected`, `run-tests.py:1394`) változatlanul a beégetett listával mér (`E5`). **Ebből kimarad**, amit a meglévő
+  `framework_files.code_excluded(p, FrameworkFiles(".", revs=(<base>, "HEAD")))` kizár — ugyanaz a készlet, mint a
+  validált kód ujjlenyomatáé (`specs/`, `docs-generated/`, `test-runs/`, `README*`, `.gitignore`, keretfájlok; így a
+  `08` által frissített komponens-README sem fordítja `yes`-re a `09` újramérését, `L29-D9`); a `_code_diff` nem
+  változik (`E5`), és a **tisztán léptetett** fájlok: egy út csak akkor marad ki, ha a ciklus
+  `version-bump.json`-jának `changed` listájában áll, **és** a ciklus a léptetés előtt nem változtatta (a fő ághoz mért
+  diffje a nyom `head` commitjáig üres — a `head` mező ma is megvan, `version-bump.py:427`). A `09b`/CI a validálás
+  **előtt** léptet, ezért kizárás nélkül minden PR-es ciklus termék-változás lenne; a ciklus saját `pom.xml`-változása
+  viszont termék marad, és teljes kört kap (a Felhasználó döntése, `Q7`). **A `conventions.md`** keretfájlként kimarad
+  (`framework_files.py:16`), **de** ha a fő ági és a mostani `conventions.md` a `## Tesztelési segédkód` szakaszon kívül
+  bármely szakaszban eltér (szakaszonkénti összevetés a `doc_parsers` szakasz-olvasójával), az termék-változás → `yes`:
+  így a GC1 4. feltétele (`shared/conventions-change.md:23` — a `07` teljes köre a frissített `conventions.md`-vel)
+  érvényes marad, a segédkód-sor felvétele viszont nem okoz teljes kört és léptetést (a Felhasználó döntése, `Q8`). `yes`, ha (a) egy megmaradó fájl egyik segédkód-globra sem esik (**vegyes diff = termék-ciklus**),
   vagy (b) egy változott fájl a `## Telepítést érintő változások` `files` mintájára esik (**a telepítés-érintettség felülír**);
   `no`, ha a szakasz kitöltött, a megmaradó diff nem üres, és minden fájl segédkód. **Hiányzó vagy üres szakasz, és
-  üres megmaradó diff → `yes`** (a mai viselkedés). Ugyanezt a függvényt hívja a `validate-gate-check.py`, a `pr-round.py`,
-  a `version-bump.py` és — a `--product-change` kapcsolón át — a skillek és a CI; senki nem számolja újra.
+  üres megmaradó diff → `yes`** (a mai viselkedés). Ugyanezt a függvényt hívja a `validate-gate-check.py` (a belépő
+  `PRODUCT-CHANGE` / `QUICK-CATEGORY` sora, a záró kapu), a `pr-round.py` és a `version-bump.py`. A skillek a belépő
+  sorából, a `09` / `09b` / CI a `VERSION_STEP=NONE`-ból dönt; a `--product-change` kapcsoló a kézi diagnózisé — senki
+  nem számolja újra.
 - **`L29-D4` — segédkód-ciklusban a validálás csak a gyors teszteket futtatja** (a Felhasználó döntése, „b”). Új
   kör-típus: `support` (`round_type_support`: „segédkód-kör” / „support-code round”), a `round-log.py open --type support`.
   A kör lépései: `run-tests.py … --type gyors` → ítélet; nincs statikus lépés, kódreview, nehéz teszt, DoD-, riport-kapu és
-  tesztek átnézése — a lépés-tábla ezeket „kihagyva — nincs termék-változás” sorral mondja ki. Zöld gyors tesztnél a kör
+  tesztek átnézése — a lépés-tábla ezeket „kihagyva — nincs termék-változás” sorral mondja ki. **Ha nincs futtatható gyors kategória**, a segédkód-kör nem
+  indul. Ezt a belépő (`validate-gate-check.py --stage start`) mondja ki a `PRODUCT-CHANGE` mellett egy második sorban
+  (`QUICK-CATEGORY: yes|no — <ok>`): a `07`-ben a terv futtatási táblájában van-e `validate` fázisú (`rt.row_phases`,
+  `validate-gate-check.py:966-968`) `gyors` sor (a `07` gyors lépése `--type gyors --phase validate`-tel fut,
+  `shared-hu/validate-steps.md:17-20`); a quick-flow-ban a
+  `Validálási kategóriák` mező (`quick-flow.md:152`) kategóriái közt van-e a `conventions.md` táblájában `gyors` típusú;
+  `nincs`, üres metszet vagy hiányzó gépi tábla → `no`. A skillek ebből a sorból döntenek, **nem** a `run-tests.py`
+  kilépő kódjából (a `07`-ben az `exit 2` a „nincs gépi tábla” esetét is jelenti — `shared-hu/validate-steps.md:40`; a
+  `validate-quick-flow` `--only`-val fut, ott a `--type` nem szűr — `validate-quick-flow.md:208`). `no`-nál a mai teljes kör fut, és a lépés-tábla első sora kimondja, hogy a ciklus segédkód-ciklus lenne, de gyors teszt
+  nincs (a biztonságos irány, `7/i`; a Felhasználó döntése, `Q9`). Zöld gyors tesztnél a kör
   **PASS** (a `round-log.py` a segédkód-kört PASS-képesnek veszi), a státuszok `Kész`; piros tesztnél a szokásos javító hurok
   (`as-implement-fixer`, a közös számlálóval), utána újra segédkód-kör. A belépő (`validate-gate-check.py --stage start`)
   kiírja a `PRODUCT-CHANGE` sort; a `07` és a `validate-quick-flow` ebből dönt; a PR köre (`round-folder: pr-validate`)
@@ -150,21 +194,28 @@
   `vg_run1_no_round` ág helyett kimondott „segédkód-kör” sor).
 - **`L29-D6` — a ciklusvég segédkód-ciklusban nem léptet:** a `version-bump.py` a `cycle_product_change`-et kérdezi;
   `no`-nál `VERSION_STEP=NONE`, `VERSION_NEXT` = `VERSION_FROM`, a `VERSION` és a szinkron-parancs nem fut, a nyom
-  (`version-bump.json`, `step: NONE`) megíródik — a `--restore` ebből üres műveletet végez, No-VCS-ben a kettős
-  futás ellen is őr; a `--dry-run` (és így a `cycle-status.py`) „nincs léptetés — nincs termék-változás”-t mutat. A
+  (`version-bump.json`, `step: NONE`) megíródik — a `--restore` ebből üres műveletet végez. No-VCS-ben nincs diff, a
+  döntés mindig `yes`: a segédkód-szakasz ott hatástalan (a doksiban kimondva); a `--dry-run` (és így a `cycle-status.py`) „nincs léptetés — nincs termék-változás”-t mutat. A
   `CHANGED` sor csak a nyom. A `09`: a léptetés commitja csak a nyomot viszi (`cycle-NN: 09 - verzió <X.Y.Z> (nincs
   léptetés)`), a deploy és a dev-teszt **kimarad**, kimondva (a `DEPLOY_LAST_SUCCESS` nem változik), a beolvasztás a
   szokásos megerősítéssel jön. A `09b` és a CI `CE4/b`: ugyanaz a `NONE` ág (a CI egy naplósort ír, a `CHANGED`
   gyűjtése változatlan). A `--small-change` ág nem változik.
 - **`L29-D7` — a kitöltés:** az `/as-project-setup` a repó átnézéséből javasol segédkód-globokat (mock, stub, fixture,
   teszt-app, segédscript mappák) a javasolt értékes táblában, egy sorként (`undecided` nem kell: az üres tábla kimondott
-  „nincs segédkód” — a mai viselkedés); szakasz-szó: `support-code` (a `conventions-redirect.md` listájába is). A szakasz
+  „nincs segédkód” — a mai viselkedés); szakasz-szó: `support-code`, magyarul `tesztelési-segédkód` (a szakasz magyar címéből, `00-project-setup.md:170`); mind a
+  négy szó-listába (2.1). A szakasz
   hiánya **nem** állítja meg a fázisokat (nem kerül a „hiányzó nem-mag szakasz = `undecided`” körbe), és a
   `conventions.md` formátum-jelölője nem lép: új, opcionális szakasz, meglévő struktúra jelentése nem változik (`7/d`
   migrációs őre csak jelentés-váltásnál kell). A `conventions-check.py values` méri: üres `Glob` cella, abszolút út,
   `..`-t tartalmazó minta, ismétlődő sor → hiba a sor helyével és a `/as-project-setup support-code` paranccsal.
-- **`L29-D8` — menet közben a terv tartja naprakészen:** a `03a` `Kapu-konfiguráció` sorának felsorolása kiegészül a
-  segédkód globjaival (új mock-/teszt-app-mappát hozó ciklus → a `conventions.md` sora task-kal, GC1). Más fázis nem írja
+- **`L29-D8` — menet közben a terv tartja naprakészen:** a GC1 táblája (`shared/conventions-change.md:8-17`) új sort kap
+  (`## Tesztelési segédkód` · `run-tests.py` `cycle_product_change` (a `07` belépője, a `09` / `09b` / CI léptetése, a
+  `pr-round`) · egy fel nem vett mock-mappa felesleges
+  teljes kört és léptetést okoz), és ugyanígy a `quality-check-plan-code.md:53`, a `quality-check-tasks.md:75` és a `03a`
+  `Kapu-konfiguráció` sorának felsorolása (új mock-/teszt-app-mappát hozó ciklus → a `conventions.md` sora task-kal). A
+  GC1 4. feltétele (`conventions-change.md:23`, hu és en — „a 07 TELJES köre a frissített `conventions.md`-vel
+  validál”) kivételt kap: ha a ciklus a `conventions.md`-ből csak a `## Tesztelési segédkód` szakaszt, a kódból csak
+  segédkódot változtat, a segédkód-kör validál (`Q8`). Más fázis nem írja
   (a `conventions-redirect.md` `#parancs` útja).
 - **`L29-D9` — a `08-doc-sync` segédkód-ciklusban változatlan:** a generált dokumentáció (köztük a teszt-leltár) a
   segédkódról is szólhat; a fázis a mai módon fut.
@@ -195,47 +246,90 @@
 | Q4 | Melyik irányba írjuk a listát (termék vagy segédkód)? | lezárva (2026-11-26, brainstorm) | a segédkód globjai, minden más termék („b”) → `L29-D1`, `L29-D7`, `L29-D8` |
 | Q5 | A már követett `.alespec-docs/` kezelése | lezárva (2026-11-26, brainstorm) | nem foglalkozunk vele („a”) → 1., 2.3 |
 | Q6 | Az oldaltábla sorrendje és alakja | lezárva (2026-11-26, brainstorm) | a javasolt sorrend csoportsorokkal + sorrend-kapu („b”) → `L29-D10`, `L29-D11` |
+| Q7 | A léptetett fájlok kizárása a termék-változásból (validálás, 14. lelet) | lezárva (2026-11-26) | „b”: csak a tisztán léptetett fájl marad ki (a nyom `changed` listája és `head` commitja) → `L29-D3`, `P1` |
+| Q8 | A `conventions.md` változása termék-változás-e (validálás, 15. lelet) | lezárva (2026-11-26) | „c”: csak a segédkód-szakaszon kívüli szakasz változása termék-változás → `L29-D3`, `P1` |
+| Q9 | Segédkód-kör gyors teszt-kategória nélkül (validálás, 16. lelet) | lezárva (2026-11-26) | „a”: a mai teljes kör fut, kimondva → `L29-D4`, `P3` |
+| Q10 | Végigfutás-lépés a segédkód-körhöz (validálás, 17. lelet) | lezárva (2026-11-26) | „a”: új `e2e.py`-lépés, a terv `type: auto` marad → `P3`, 6.1 |
+| Q11 | A végigfutás-ág és a költségkeret (validálás 2. kör, 5. lelet) | lezárva (2026-11-26) | „b”: az ág marad, a fő keret 2,30 USD → `P3`, 6.1, 9. |
 
 Nyitott kérdés nincs.
 
 ## 5. Végrehajtási csomagok
 
-- **P1 — a döntési pont** (`L29-D3`). `prompts/scripts/doc_parsers.py`: a `## Tesztelési segédkód` táblájának olvasója
+- **P1 — a döntési pont** (`L29-D3`). A kizárás a meglévő `framework_files.code_excluded` (új függvény nem kell).
+  `prompts/scripts/doc_parsers.py`: a `## Tesztelési segédkód` táblájának olvasója
   (`support_code_globs(conventions_text)` — a `_conditions_rows` mintájára, szerkezetből), a glob-illesztés a meglévő
-  `_glob_regex`-szel. `prompts/scripts/run-tests.py`: `cycle_product_change(cycle, conventions_path, repo)` és a
-  `--product-change <ciklus>` kapcsoló (kimenet, kilépő kód 0; hibás `conventions.md` → `exit 2`); a kizárások
-  (`specs/`, `docs-generated/`, keretfájlok, gitignore-olt utak) a `pr-round.py` `_code_diff`-jével közös
-  segédfüggvényből, a `VERSION` és a `version-bump.json` `changed` fájljai. Az új UI-szövegek a nyelvi táblában (hu/en).
+  `_glob_regex`-szel. `prompts/scripts/run-tests.py`: `cycle_product_change(cycle, conventions_path, repo=".", base=None)` és a
+  `--product-change <ciklus> [--base <ref>]` kapcsoló (kimenet, kilépő kód 0; hibás `conventions.md` → `exit 2`); a
+  `changed_paths_since_main` `base` paramétert kap (2.1, `:1364`). Az új UI-szövegek a nyelvi táblában (hu/en).
   T0: `run-tests/product-change-none` (nincs szakasz → `yes`), `-support-only` (`no` + a fájllista), `-mixed` (`yes`),
-  `-deploy-override` (segédkód-fájl a `files` mintán → `yes`), `-version-bump-excluded` (csak `VERSION` + szinkronfájl
-  + segédkód → `no`). Commit: `feat: improve-list29 P1 — a termék-változás egy döntési pontja (run-tests --product-change)`.
+  `-deploy-override` (segédkód-fájl a `files` mintán → `yes`), `-base` (nem `main` nevű fő ág a `conventions.md`-ben →
+  a diff ehhez mér), `-bump-only-excluded` (a léptetés módosította a `VERSION`-t és a `pom.xml`-t, a ciklus csak
+  `mocks/`-ot → `no`), `-bump-and-cycle-change` (a ciklus a léptetés előtt maga is módosította a `pom.xml`-t → `yes`),
+  `-untracked` (`mocks/` módosítva, új, nem követett `src/b.py` → `yes`), `-readme` (`mocks/` + egy komponens
+  `README.md` → `no`), `-conventions-support-only` (a `conventions.md`-ben csak a segédkód-szakasz + `mocks/` → `no`),
+  `-conventions-other-section` (a `conventions.md` egy teszt-parancsa + `mocks/` → `yes`). A szakaszonkénti összevetés a
+  `doc_parsers.py` új függvénye (`conventions_changed_outside(old_text, new_text, keep=("cv_support_code",))`). Commit: `feat: improve-list29 P1 — a termék-változás egy döntési pontja (run-tests --product-change)`.
 - **P2 — a `conventions.md` szakasza és a kitöltése** (`L29-D1`, `L29-D2`, `L29-D7`, `L29-D8`).
   `prompts/lang/status-keys.json` (`cv_support_code`, hu/en); `prompts/lang/{hu,en}/00-project-setup.md` (a sablon új
   szakasza a `## Telepítést érintő változások` után, dőlt magyarázattal: mi számít segédkódnak, a zárt irány, az üres
   tábla jelentése); `prompts/skills-{hu,en}/00-project-setup.md` (a javasolt értékes tábla sora a repó-átnézés
   javaslatával; a szakasz-szó `support-code`); `prompts/scripts/conventions-check.py` + `doc_parsers.py` (`values`: a
-  `L29-D7` hibái); `prompts/lang/{hu,en}/conventions-redirect.md` (`#parancs`: a `support-code` szó);
-  `prompts/skills-{hu,en}/03a-write-code-plan.md:68` (`Kapu-konfiguráció`: a segédkód globjai). T0:
+  `L29-D7` hibái); `prompts/lang/{hu,en}/conventions-redirect.md` (`#parancs`) és `prompts/skills-{hu,en}/help.md:42`: a `support-code` /
+  `tesztelési-segédkód` szó; a GC1: `prompts/shared-{hu,en}/conventions-change.md` (`:8-17` új sora; a 4. feltétel kivétele, `:23` hu és en),
+  `quality-check-plan-code.md:53`, `quality-check-tasks.md:75`, `prompts/skills-{hu,en}/03a-write-code-plan.md:68`. T0:
   `conventions-check/support-code` (jó tábla, üres cella, abszolút út, `..`, ismétlés; hiányzó szakasz → nincs hiba).
   Commit: `feat: improve-list29 P2 — a tesztelési segédkód szakasza a conventions.md-ben`.
-- **P3 — a validálás segédkód-köre** (`L29-D4`, `L29-D5`). `prompts/lang/status-keys.json` (`round_type_support`);
+- **P3 — a validálás segédkód-köre** (`L29-D4`, `L29-D5`). `prompts/lang/status-keys.json` (`round_type_support`; a
+  `vr_round_types_note` — `:538` hu, `:3685` en, a `round-log.py:131` minden riport fejlécébe írja — és a
+  `vg_last_pass_type` — `:1662`, `:4809` — szövege a harmadik kör-típussal); `prompts/lang/{hu,en}/07-validate.md:19`
+  (a riport-sablon bevezetője);
+  `prompts/scripts/round_report.py` (`support_words()`, a `rounds()` `support` típusa — a kör-típus egyetlen olvasója);
   `prompts/scripts/round-log.py` (`open --type support`, PASS-képes; a riport összegzése a segédkód-köröket külön számolja);
-  `prompts/scripts/validate-gate-check.py` (`--stage start`: a `PRODUCT-CHANGE` sor; a záró kapu: segédkód-kör mellett
-  újramér, DoD/RUN1/riport-kapu helyett a kimondott sor); `prompts/scripts/pr-round.py` (`_green_round`: a segédkód-kör
-  újraméréssel); `prompts/skills-{hu,en}/07-validate.md` (a belépő 3. lépése után az elágazás; a segédkód-kör lépései; a
-  javító hurok változatlan), `prompts/lang/{hu,en}/07-validate.md` (a riport-sablon bevezetője: a harmadik kör-típus),
+  `prompts/scripts/failure-counter.py` (`ROUND_TYPES` + a segédkód-kör PASS-a lezáró PASS, `:183`, `:356-366`);
+  `prompts/scripts/phase-close.py` (`validated()`, `:573-581`); `prompts/scripts/cycle-status.py` (a bontás harmadik
+  száma, `:737-753`);
+  `prompts/scripts/validate-gate-check.py` (`--stage start`: a `PRODUCT-CHANGE` és a `QUICK-CATEGORY` sor; a záró kapu: segédkód-kör mellett
+  újramér, DoD/RUN1/riport-kapu helyett a kimondott sor; `:722-726` `vg_last_pass_type`: a segédkód-kör PASS-a elfogadott,
+  újraméréssel); `prompts/scripts/pr-round.py` (`_green_round` és `:292`: a segédkód-kör újraméréssel);
+  `prompts/shared-{hu,en}/validate-round.md` (a „Kör-típusok” tábla harmadik sora; a `:54` szabály kivétele; `:59` és
+  `:133` a `--type` értékei, `:201`, `:263` a „Körök” sor harmadik száma), `prompts/skills-{hu,en}/validate-quick-flow.md:46`,
+  `:288` (a kivétel); `status-keys.json`: `vg_not_full` (`:1703` hu, `:4850` en), `vg_run1_no_round` (`:1627`, `:4774`);
+  `round-log.py` `normalize_type` (`:170-178`): `support` / `segédkód` / `segédkód-kör` / `support-code round`;
+  `validate-loop.md` (`:13`, `:175`), `validate-steps.md` (a „Körtípus” bekezdések, `:9`, `:72`, `:160`, `:184`: segédkód-körben
+  csak az 1. lépés); `prompts/skills-{hu,en}/07-validate.md` (a belépő 3. lépése után az elágazás; a segédkód-kör lépései;
+  a `:311` és a `:392` kivétele; a javító hurok változatlan), `prompts/lang/{hu,en}/07-validate.md` (a riport-sablon bevezetője: a harmadik kör-típus),
   `prompts/skills-{hu,en}/validate-quick-flow.md` (ugyanez a belépőn). T0: `round-log/support-round-pass`,
   `validate-gate-check/support-round-pass`, `validate-gate-check/support-round-product-since` (a kör után
-  termék-változás → bukik), `pr-round/fresh-support-round`, `pr-round/skip-support-round`; ha a `t0chain` `G1`–`G3`
-  invariánsai a kör-típust olvassák, egy `SCENARIOS`-eset a segédkód-körrel. Commit:
+  termék-változás → bukik), `validate-gate-check/support-no-quick-category` (segédkód-ciklus, `gyors` kategória nélkül →
+  `QUICK-CATEGORY: no`, teljes kör), `validate-gate-check/support-quick-dev-test-only` (a terv egyetlen `gyors` sora `dev-test` fázisú →
+  `QUICK-CATEGORY: no`, teljes kör), `validate-gate-check/support-qf-no-categories` (quick-flow, `Validálási kategóriák:
+  nincs` → teljes kör), `pr-round/fresh-support-round`, `pr-round/skip-support-round`, `failure-counter/support-round-pass`,
+  `phase-close/support-round`; a `t0chain`-ben (a típust olvassa: `tests/lib/t0chain.py:267`, `pr-round.py:210`) egy
+  `SCENARIOS`-eset: `conventions.md` segédkód-szakasszal, egy `mocks/` változás → segédkód-kör PASS → `fresh` zöld; utána egy
+  `src/` változás → a `fresh` megáll (`G2`). **Végigfutás-lépés** (`framework-development.md` 6.7; a Felhasználó döntései,
+  `Q10`, `Q11`): új, hetedik ág a `tests/lib/e2e.py`-ban a `00` utáni állapot másolatán, saját munkaterülettel
+  (`variant="support"`) — egy új előkészítő lépés (`PREPARE`, `support_mode`, a `pr_mode` mintájára,
+  `tests/lib/e2e.py:324`, `:701-725`) a `00` utáni `conventions.md`-be a `## Tesztelési segédkód` táblát írja
+  `| mocks/** | … |` sorral, commitolja és a `main`-t pusholja (így a quick-flow ciklus diffje csak a `mocks/` fájl), a `quick-flow` egy `mocks/` fájl módosítását
+  viszi végig, a `validate-quick-flow` segédkód-körrel PASS-ra zár; az ellenőrzés: a `validation-report.md` utolsó köre
+  segédkód-kör, `PASS`, a `results.json` csak gyors kategóriát nevez, tiszta munkafa. Új válaszlap:
+  `tests/answers/quick-flow-support.{hu,en}.md` (a feladat: egy `mocks/` fájl módosítása — a meglévő
+  `quick-flow.{hu,en}.md` termék-változást kér). **A fő költségkeret 2,00 → 2,30 USD** (`tests/lib/config.py:41`
+  `E2E_BUDGET_USD`; a legutóbbi három végigfutás fő keret-fogyasztása 1,76 / 1,95 / 1,62 USD, a quick-flow ág két lépése
+  ~0,25 USD — a validálás 2. körének mérése; a Felhasználó döntése, `Q11`); a T0 a konstansból számol (`tests/lib/t0.py:827`). Commit:
   `feat: improve-list29 P3 — segédkód-ciklusban a validálás csak a gyors teszteket futtatja`.
 - **P4 — a ciklusvég léptetés nélkül** (`L29-D6`). `prompts/scripts/version-bump.py` (`NONE` ág, nyom, `--restore`,
   `--dry-run`, No-VCS); `prompts/scripts/cycle-status.py` (a `NONE` kiírása); `prompts/skills-{hu,en}/09-merge-deploy-test.md`
-  (a 2. szakasz `NONE` ága: a commit, a deploy és a dev-teszt kimaradása kimondva); `prompts/skills-{hu,en}/09b-merge.md`
-  (a `NONE` ág); `prompts/ci/ci-run-review-merge.sh` (`CE4/b`: a `NONE` naplósora, `ui_text` kulccsal); a
+  (a 2. szakasz `NONE` ága: a commit, a deploy és a dev-teszt kimaradása kimondva; az 1. szakasz folytatási
+  bekezdése, `:127`: `step: NONE` nyomnál a folytatás a 4. lépés); `prompts/skills-{hu,en}/09b-merge.md`
+  (a `NONE` ág); `prompts/lang/{hu,en}/09-merge.md:18` (a záró üzenet: segédkód-ciklusban a kódreview kimaradt);
+  `prompts/shared-{hu,en}/version-major.md:3` (a segédkód-ciklus nem léptet); `prompts/ci/ci-run-review-merge.sh` (`CE4/b`: a `NONE` naplósora, `ui_text` kulccsal); a
   `prompts/lang/{hu,en}/00-project-setup.md` `## Verziózás` dőlt magyarázata (a segédkód-ciklus nem léptet). T0:
   `version-bump/no-product-change` (`VERSION` érintetlen, `VERSION_STEP=NONE`, a nyom `step: NONE`, a `--restore` üres,
-  a `--dry-run` kiírása), `cycle-status/no-bump`. Commit: `feat: improve-list29 P4 — segédkód-ciklusban nincs verzióléptetés,
+  a `--dry-run` kiírása), `cycle-status/no-bump`, `ci-run-review-merge/ce4b-none` (segédkód-szakasz + csak `mocks/`
+  változás → a `CE4/b` naplósora, a `VERSION` érintetlen, a `VERSION_PATHS` csak a nyom; a T0 a CI-scriptet eldobható
+  tárolóban futtatja: `tests/lib/t0scripts.py:335`, `:3687`, `:8113`). Commit: `feat: improve-list29 P4 — segédkód-ciklusban nincs verzióléptetés,
   deploy és dev-teszt`.
 - **P5 — a T1 dokumentációja** (`L29-D1`–`L29-D9`): a 9. szakasz T1-sorai, mindkét nyelven; a meta-prompt script-táblája
   (`run-tests.py`, `version-bump.py`, `round-log.py`, `validate-gate-check.py`, `pr-round.py`, `conventions-check.py`) és
@@ -247,8 +341,9 @@ Nyitott kérdés nincs.
   `ale-spec-directory-structure.md:148` `DG13`-mal. Commit: `feat: improve-list29 P6 — a dokumentáció oldaltáblájának új
   sorrendje és a DG13`.
 - **P7 — zárás.** A referencia-jegyzék elfogadása (`--type auto --level 0 --accept`; a Napló megnevezi, mi magyarázza az
-  eltérést); a quick-flow mérete (`wc -l`, ≤ 445, mindkét nyelven — a kör nem nyúl hozzá, mérve); a `run-framework-test.py
-  --auto --plan` zöld futása, az azonosítója a Naplóba; a régi fogalmak söprése (E8). Státusz `Végrehajtás kész`.
+  eltérést); a quick-flow mérete (`wc -l`, ≤ 445, mindkét nyelven — a `conventions-change.md` beemelése miatt mérve, `L29-D8`); a `run-framework-test.py
+  --auto --plan` zöld futása, az azonosítója a Naplóba; a régi fogalmak söprése (E8). Státusz `Végrehajtás kész`. Commit:
+  `docs: improve-list29 P7 — zárás, a referencia-jegyzék és a keret-teszt, Végrehajtás kész`.
 
 ## 6. Elfogadási próbák
 
@@ -257,12 +352,16 @@ Nyitott kérdés nincs.
   `mocks/a.py`-t módosító ág → `PRODUCT-CHANGE: no`; egy `src/` fájl hozzáadása → `yes`.
 - **E2 — a szakasz** (P2): a telepített `conventions.md`-sablonban (hu és en) a `## Tesztelési segédkód` / `## Test
   support code` szakasz áll; a `conventions-check.py values` a hibás sorra bukik, a hiányzó szakaszra nem; `grep -n
-  "support-code" prompts/lang/{hu,en}/conventions-redirect.md` találat; a `03a` `Kapu-konfiguráció` sora nevezi a segédkódot.
-- **E3 — a segédkód-kör** (P3): a T0 `round-log/support-round-pass`, `validate-gate-check/support-round-*`,
-  `pr-round/*-support-round` zöld; a `07` és a `validate-quick-flow` telepített szövegében az elágazás a `--product-change`
-  kimenetére hivatkozik (`grep`), és a segédkód-kör lépés-táblájában a kihagyott lépések kimondva állnak.
+  "support-code" prompts/lang/{hu,en}/conventions-redirect.md prompts/skills-{hu,en}/help.md` találat; a `## Tesztelési
+  segédkód` sor a `shared-{hu,en}/conventions-change.md` táblájában, a 4. feltétel kivétele, és a `quality-check-plan-code.md`,
+  `quality-check-tasks.md` felsorolásában; a `03a` `Kapu-konfiguráció` sora nevezi a segédkódot.
+- **E3 — a segédkód-kör** (P3): a `python3 tests/run-framework-test.py --type e2e --dry-run` kimenetében az új ág
+  (`quick-flow.support → validate-quick-flow.support`) áll, és a kimenetben `keret: 2.30 USD a teljes futásra`; a T0 `round-log/support-round-pass`, `validate-gate-check/support-*`,
+  `pr-round/*-support-round`, `failure-counter/support-round-pass`, `phase-close/support-round` és a `fingerprint-chain`
+  új esete zöld; a `07` és a `validate-quick-flow` telepített szövegében az elágazás a belépő `PRODUCT-CHANGE` és
+  `QUICK-CATEGORY` sorára hivatkozik (`grep`), és a segédkód-kör lépés-táblájában a kihagyott lépések kimondva állnak.
 - **E4 — nincs léptetés** (P4): a T0 `version-bump/no-product-change` és `cycle-status/no-bump` zöld; a `09` és a `09b`
-  telepített szövegében a `NONE` ág áll; a CI `CE4/b` `NONE`-nál nem bukik (a `bash -n` és a T1 CI-esetei zöldek).
+  telepített szövegében a `NONE` ág áll; a CI `CE4/b` `NONE`-nál nem bukik (a `bash -n` zöld, a T0 `ci-run-review-merge/ce4b-none` zöld).
 - **E5 — a mai viselkedés megmarad**: szakasz nélküli `conventions.md`-vel a meglévő T0-esetek (`run-tests`, `pr-round`,
   `validate-gate-check`, `version-bump`, `t0chain`) változatlanul zöldek.
 - **E6 — a sorrend** (P6): a négy táblában az oldalak sorozata a `L29-D10` szerinti (`python3 prompts/scripts/docs-tree-check.py`
@@ -270,17 +369,22 @@ Nyitott kérdés nincs.
   a T0 `docs-tree-check/index-order` zöld; a nyitólapok ≤ 400 sor.
 - **E7 — a kapuk**: `lang-parity-check.py` (default + `--strict`), `docs-tree-check.py`, `product-text-check.py --check`,
   `improvement-status.py --check` zöld.
-- **E8 — söprés**: `grep -r -n -i "PASS csak teljes körből\|PASS only from a full round" docs prompts README*.md` — minden
-  találat kimondja a segédkód-kör kivételét, vagy nem a validálás PASS-áról szól; a „minden ciklusvég léptet” típusú
-  állítás (`grep -n -i "normál ciklus → .MINOR" docs prompts`) mellett a segédkód-ciklus kivétele áll.
+- **E8 — söprés**: `grep -r -n -i -E "PASS.? (csak|kizárólag)|PASS.? (can )?only|PASS forrása kizárólag|only a full round" docs prompts README*.md`
+  és `grep -r -n -i -E "normál ciklus → .MINOR|normal cycle → .MINOR|pontosan \*\*?egy\*\*? verzió|exactly \*\*?one\*\*? version|minden ciklusnak van verziója|every cycle has a version" docs prompts README*.md`
+  (mérve 2026-11-26: az első minta 36, a második 10 találat; „nem erről szól” pl. a `05-analyze.md:508`, az `analyze-gate-check.py:4009` és az `ag_check_not_run`) — minden találat kimondja a segédkód-ciklus kivételét, vagy nem
+  erről szól.
 
 ### 6.1 Tesztelés
 
-A kör **`type: auto`**-val zár: a változás scriptekben (`run-tests.py`, `doc_parsers.py`, `round-log.py`,
-`validate-gate-check.py`, `pr-round.py`, `version-bump.py`, `cycle-status.py`, `conventions-check.py`,
-`docs-tree-check.py`), a CI-scriptben, skill-szövegekben és a doksiban van; minden új script-ágnak T0-esete van
-(P1–P4, P6), a telepített fát a T0 referencia-jegyzéke méri (P7 `--accept`), a CI-scriptet a T1. A végigfutás
-(`e2e`) a Felhasználó kérése nélkül nem fut; a termék-ciklus útja változatlan (`E5`), az új ágat a T0-esetek fedik.
+A kör **`type: auto`**-val zár: a változás scriptekben (`run-tests.py`, `doc_parsers.py`, `round_report.py`,
+`round-log.py`, `failure-counter.py`, `phase-close.py`, `validate-gate-check.py`, `pr-round.py`, `version-bump.py`,
+`cycle-status.py`, `conventions-check.py`, `docs-tree-check.py`), a CI-scriptben, skill-szövegekben, a doksiban, a
+`tests/lib/e2e.py`-ban, a `tests/lib/config.py`-ban és egy új válaszlapban (`tests/answers/quick-flow-support.{hu,en}.md`) van; minden új script-ágnak T0-esete van
+(P1–P4, P6), a telepített fát a T0 referencia-jegyzéke méri (P7 `--accept`), a CI-script `CE4/b` ágát a T0
+(`ci-run-review-merge/ce4b-none`). A végigfutás
+(`e2e`) a Felhasználó kérése nélkül nem fut; a termék-ciklus útja változatlan (`E5`), az új ágat a T0-esetek fedik, és a
+6.7 szerint egy új végigfutás-ág is készül (`P3`, `Q10`), a fő keret 2,30 USD-re emelésével (`Q11`) — az a
+következő `e2e` futáson fut le, ez a kör `auto`-val zár.
 Felmentett `skip` nincs.
 
 ```framework-test
@@ -298,12 +402,15 @@ Keret-teszt — típus: auto; terv: improvements/improvement-cycles/improve-list
   esetek: 836; becsült idő: 5.1 perc
 ```
 
-A becslés a mai esetszámra szól; a P1–P4 és a P6 új T0-esetei (kb. 15) ezt néhány másodperccel növelik.
+A becslés a mai esetszámra szól; a P1–P4 és a P6 új T0-esetei (kb. 25, egy `t0chain` forgatókönyvvel) ezt néhány másodperccel növelik.
 
 ## 7. Napló
 
 - 2026-11-26: felvétel a `improvements/brainstorm/19-tobb-kisebb-fejlesztes.md` alapján (T1 + T3; a T2 kész a `main`-en);
   a tények újramérve a `main` `5e0c200`-on; a „környezet” név helyett „tesztelési segédkód” (`L29-D2`, mérés: 2.1). A `--auto --dry-run`: T0 + T1 + T1′, 836 eset, ~5,1 perc.
+- 2026-11-26: validálás (`improvement-validator`), három kör: 1. kör 21 lelet (17 javítva, 4 kérdés → `Q7`–`Q10`), 2. kör
+  14 lelet (13 javítva, 1 kérdés → `Q11`), 3. kör 8 lelet (mind javítva); az átvezetés a `-validation.md` három
+  „Átvezetés” szakaszában. Nyitott kérdés nincs.
 
 ## 8. Végrehajtási utasítás
 
@@ -330,24 +437,38 @@ A megváltozó fogalmak (`grep -l -i -E` a 2026-11-26-i `main`-en): „verzió-l
 | oldal | szakasz | változás | döntés |
 |---|---|---|---|
 | `docs/{hu,en}/conventions.md` | „Telepítést érintő változások” (`:221`) után új szakasz | a `## Tesztelési segédkód`: mi számít segédkódnak, a zárt irány, a termék-változás döntése (a kizárások, a vegyes diff, a telepítés felülírása), az üres / hiányzó szakasz, a kitöltés és a `support-code` szó, menet közben a terv | `L29-D1`–`L29-D3`, `L29-D7`, `L29-D8` |
-| `docs/{hu,en}/conventions.md` | a nem-mag szakaszok hiánya (az „Architektúra” bekezdés) | kimondva: a segédkód-szakasz hiánya nem `undecided`, nem állít meg | `L29-D7` |
+| `docs/{hu,en}/conventions.md` | a nem-mag szakaszok hiánya (az „Architektúra” sor, `:16`; az `undecided` szabálya, `:32`) | kimondva: a segédkód-szakasz hiánya nem `undecided`, nem állít meg | `L29-D7` |
+| `docs/{hu,en}/conventions.md` | „A `conventions.md` módosítása” (`:34`, a szakasz-szavak) | a `support-code` / `tesztelési-segédkód` szó | `L29-D7` |
+| `docs/{hu,en}/conventions.md` | „Verziózás” (`:23`: „normál ciklus → `MINOR`”) | segédkód-ciklusban nincs léptetés | `L29-D6` |
 | `docs/{hu,en}/self-healing-loops.md` | „Az 07-validate önjavító hurok (részletes)” (`:103`) és a közös konvenciók (`:263`) | a harmadik kör-típus (segédkód-kör): mikor, mit futtat, PASS-képes, a javító hurok ugyanaz | `L29-D4`, `L29-D5` |
 | `docs/{hu,en}/self-healing-loops.md` | „A ciklusvég dev-teszt hurka” (`:247`) | segédkód-ciklusban nincs deploy és dev-teszt | `L29-D6` |
 | `docs/{hu,en}/quality-gates.md` | „Validációs riport” (`:60`) | a riport harmadik kör-típusa és a kihagyott lépések sorai | `L29-D4` |
 | `docs/{hu,en}/full-flow.md` | „Tesztelési pontok” (`:130`), a magas szintű összefoglalás (`:99`, `:111`) | a `07` belépője és a `09` léptetése segédkód-ciklusban | `L29-D4`, `L29-D6` |
+| `docs/{hu,en}/alespec-sdlc.md` | „A ciklus a fejlesztés egysége” (`:29-35`: „minden ciklus pontosan egy verziót termel”, „minden ciklusnak van verziója”) | a segédkód-ciklus kivétele | `L29-D6` |
+| `docs/{hu,en}/concepts.md` | a „ciklus” sora (`:20`: „saját ággal, mappával és verzióval”) | „… verzióval (a segédkód-ciklus nem léptet)” | `L29-D6` |
 | `docs/{hu,en}/alespec-sdlc.md` | „Melyik számjegy mozog” (`:41`), „Hol van kódreview és hol vannak tesztek” (`:258`) | segédkód-ciklus: nincs léptetés; a validálás csak gyors teszt | `L29-D4`, `L29-D6` |
 | `docs/{hu,en}/cycle-artifacts.md` | a fájl-tábla `version-bump.json` sora (`:43`) | `step: NONE` | `L29-D6` |
+| `docs/{hu,en}/cycle-artifacts.md` | a `validation-report.md` sora (`:37`: „`PASS` csak teljes körből adható”) | PASS teljes körből vagy segédkód-körből | `L29-D4` |
+| `docs/{hu,en}/quality-gates.md` | „Validációs riport” (`:64` hu / `:63` en: „PASS csak ilyen körből adható”) | a segédkód-kör kivétele | `L29-D4` |
 | `docs/{hu,en}/centralized-ci.md` | „A PR köre — a validálás” (`:81`), a `CE4/b` sorai (`:186`, `:218`), „Futtatási példák” (`:1060`) | a PR köre segédkód-ciklusban; a `CE4/b` `NONE` ága | `L29-D4`, `L29-D6` |
+| `docs/{hu,en}/skills-and-agents.md` | a skill-index `as-project-setup` sora (`:11`, a szakasz-szavak) | a `support-code` / `tesztelési-segédkód` szó | `L29-D7` |
+| `docs/{hu,en}/skills-and-agents.md` | a `DG9` említése (`:100`) | **mérve, nem érintett** (a `DG9` nem változik) | — |
 | `docs/{hu,en}/skills-and-agents.md` | a skill-index `as-validate`, `as-validate-quick-flow`, `as-merge-deploy-test`, `as-merge` sora (`:11`–`:26`) | a segédkód-kör és a `NONE` léptetés egy-egy félmondata | `L29-D4`, `L29-D6` |
 | `docs/{hu,en}/lightweight-flow.md` | „A kötelező validálás, a bemenetek és az írási határ” (`:139`) | a `validate-quick-flow` segédkód-köre | `L29-D4` |
-| `docs/{hu,en}/troubleshooting.md` | a tünet-tábla | „a validálás csak gyors tesztet futtatott” / „nem lépett a verzió” → a `--product-change` kimenete és a `## Tesztelési segédkód` | `L29-D3` |
+| `docs/{hu,en}/troubleshooting.md` | a tünet-tábla | „a validálás csak gyors tesztet futtatott” / „nem lépett a verzió” → a `--product-change` kimenete és a `## Tesztelési segédkód`; fordítva: „csak segédkód változott, mégis teljes kör futott” → `QUICK-CATEGORY: no` vagy vegyes diff (a `--product-change` fájllistája) | `L29-D3`, `L29-D4` |
 | `docs/{hu,en}/README.md` | az oldalindex (`:8`–`:32`) | új sorrend, hat csoportsor | `L29-D10` |
 | `README.md`, `README-HU.md` | `## Documentation` / `## Dokumentáció` (`:294`–`:321`) | új sorrend, hat csoportsor (a `.alespec-docs/` sor nélkül) | `L29-D10` |
 | `README.md`, `README-HU.md` | a többi szakasz (a verzió-léptetés 1-1 említése, a „teljes kör” 1-1) | **mérve, nem érintett**: a ciklusvég általános leírása; a segédkód-ciklus a részletes oldalakon áll | — |
-| `ale-spec-directory-structure.md` | a `version-bump.json` sora (`:435`), a `docs-tree-check.py` sora (`:148`), a `README.md`/`docs/` sorai (`:22`, `:31`) | `step: NONE`; `DG13`; az oldaltábla csoportjai | `L29-D6`, `L29-D10`, `L29-D11` |
+| `ale-spec-directory-structure.md` | a `version-bump.json` sora (`:435`), a `docs-tree-check.py` sora (`:148`), a `README.md`/`docs/` sorai (`:22`, `:31` — ma „20 pages per branch”, valójában 22) | `step: NONE`; `DG13`; az oldaltábla csoportjai; „22 pages” | `L29-D6`, `L29-D10`, `L29-D11` |
+| `ale-spec-directory-structure.md` | a `validation-report.md` sora (`:423`: „full round … or a quick round”); a `doc_parsers.py` (`:150`), a `failure-counter.py` (`:155`), a `framework_files.py` (`:159`) sora | a harmadik kör-típus; az új olvasók (`support_code_globs`, `conventions_changed_outside`), a `support` típus, a `code_excluded` új hívója | `L29-D3`, `L29-D4` |
+| `ale-spec-directory-structure.md` | a script-tábla: `run-tests.py` (`:153`), `round-log.py` (`:154`), `pr-round.py` (`:157` — „a green full round”), `conventions-check.py` (`:163`), `validate-gate-check.py` (`:177`), `cycle-status.py` (`:191`), `version-bump.py` (`:193` — a lépés-típusok) | a `--product-change`, a segédkód-kör, a `NONE` | `L29-D3`–`L29-D7` |
 | `improvements/framework-development.md` | 1. „Kötelező ellenőrzések”, a `docs-tree-check.py` sora (`:27`) | a `DG13` (a négy oldaltábla sorrendje) | `L29-D11` |
+| `improvements/framework-development.md` | 6.1 a rétegek táblája (`:130`: „hat ággal”), 6.4 (`:165`: „a 2–4. és a 6. ág”; `:169`: „legfeljebb 2 USD … legfeljebb 3 USD”), 6.6 az ágak listája (`:187-198`) | „hét ággal”; a 7. ág párhuzamos; 2,30 USD / 3,30 USD; a 7. ág leírása | `Q10`, `Q11` |
 | `improvements/framework-development.md` | a többi szakasz | **mérve, nem érintett**: a T1 a termék viselkedése, a kör menetét nem változtatja | — |
+| `improvements/improvement-prompts/asdev-common.md` | 6. a lista sablonja, a `6.1 Tesztelés` mintája (`:153`: „legfeljebb 2 USD”) | 2,30 USD (a fejlesztői skillek igazak maradnak — meta-prompt 12. pont) | `Q11` |
 | `improvements/meta-improve-prompts.md` | a script-tábla (`:144`–`:208`): `run-tests.py`, `version-bump.py`, `round-log.py`, `validate-gate-check.py`, `pr-round.py`, `conventions-check.py`, `docs-tree-check.py` (`:207`) | az új kapcsoló, a `NONE` ág, a harmadik kör-típus, a `values` szabálya, a `DG13` | `L29-D3`–`L29-D7`, `L29-D11` |
+| `improvements/meta-improve-prompts.md` | a `failure-counter.py` (`:164`), a `framework_files.py` (`:177`), a `phase-close.py` (`:178` — `validated()`: „zöld teljes kör”), a `doc_parsers.py` (`:198`) leírása | a `support` kör-típus, a `code_excluded` új hívója, a segédkód-kör mint validált állapot, az új olvasók | `L29-D3`, `L29-D4` |
+| `improvements/meta-improve-prompts.md` | „Feladatod” (`:538-539`: „hat ággal, legfeljebb 2 USD”) | „hét ággal, legfeljebb 2,30 USD” | `Q10`, `Q11` |
 | `improvements/meta-improve-prompts.md` | „A promptok aktuális állapota” (`:414`) | a `list29` bekezdése | mind |
 | `docs/{hu,en}/process-diagram.md` | a `07` ábrája (`:131`–`:153`) | egy új él a belépőtől: „nincs termék-változás → segédkód-kör (gyors tesztek) → PASS / javító hurok”; a `09` ága (`:173`): segédkód-ciklusban nincs deploy és dev-teszt | `L29-D4`, `L29-D6` |
-| `docs/{hu,en}/` többi oldala (`installation`, `upgrade`, `concepts`, `existing-project`, `quick-start`, `model-selection`, `plugins`, `sonar-plugin`, `platform-integration`, `routes`, `living-docs`) | — | **mérve, nem érintett**: a T1 fogalmai nem, vagy csak általános „teljes kör” említéssel szerepelnek (`installation` 1, `living-docs` 1), amelyet a kör nem változtat; a T3 csak az oldalindexet rendezi | — |
+| `docs/{hu,en}/` többi oldala (`installation`, `upgrade`, `existing-project`, `quick-start`, `model-selection`, `plugins`, `sonar-plugin`, `platform-integration`, `routes`, `living-docs`) | — | **mérve, nem érintett**: a T1 fogalmai nem, vagy csak általános „teljes kör” említéssel szerepelnek (`installation` 1, `living-docs` 1), amelyet a kör nem változtat; a T3 csak az oldalindexet rendezi | — |
