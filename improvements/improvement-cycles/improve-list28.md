@@ -1030,6 +1030,13 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
 
 ## 7. Napló
 
+- 2026-11-26 — a keret második tesztje (`tests/results/20261126T205329Z-auto`): 726 pass, 144 fail — mind a 144
+  telepítési eset a referencia-jegyzéken bukott, egyetlen eltéréssel: a `plugin_loader.py` (az önteszt-javítás után a
+  jegyzéket nem fogadtam el újra). Elfogadva (`--type auto --level 0 --accept`, 144 kombináció, csak a
+  `scripts/plugin_loader.py` hash-e változott). (`claude` Opus 5.5 `/asdev-create-plugin` egy gitleaks-igénnyel egy
+  eldobható klónban: `improve-list29` ág, lista és `-tasks.md` a plugin kérdéseivel, felvételi commit; mérésből egy
+  nyitott kérdést is hagyott — a hurok alatt nincs commit, a `gitleaks git <base>..<head>` a javítást nem látná —, ez
+  a gitleaks saját körére tartozik.)
 - 2026-11-26 — a keret első tesztje (`tests/results/20261126T201950Z-auto`, `type: auto`): 868 pass, 2 fail — a
   `T1p/equal` a futás közben módosított `plugin_loader.py` miatt (a két telepítő két pillanatban másolt), a
   `T0/scripts/ci-status/gitlab-token` egy régi tesztkészlet-hiba (a „`glab` nélküli” PATH a `glab` mappáját — itt a

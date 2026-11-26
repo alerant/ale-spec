@@ -74,7 +74,7 @@ antigravity-legacy/en-en/isolated	.agents/scripts/phase-commit.py	e4462143d03e2d
 antigravity-legacy/en-en/isolated	.agents/scripts/plugin-input.schema.json	5e38d263e41032894ac1b0513777a629c13434c05617f53e2a4f886cafaa341f
 antigravity-legacy/en-en/isolated	.agents/scripts/plugin-result.schema.json	d02c56c23e6308e7e8f10b1148a67d6f7a427fc7fe4a0cecb6e3f887a1ccf06b
 antigravity-legacy/en-en/isolated	.agents/scripts/plugin-run.py	fb4473fdf36e7a6bade77370f64d81574ceeb9d9045d52dddc82830fcc941c34
-antigravity-legacy/en-en/isolated	.agents/scripts/plugin_loader.py	26eb29eaaa5dd9b25ed13c155a4971bb6a40bc97a5e97de0903ccc930d71c9fb
+antigravity-legacy/en-en/isolated	.agents/scripts/plugin_loader.py	32313f0f781e11c67c77a19f5022b3edc4bc079cdb1b6482cd75a1baf5283777
 antigravity-legacy/en-en/isolated	.agents/scripts/plugins/agent/agent.md	dcb9f0ea6e312f1e81b2cc4ed5badc59f2a30be8e34ab34fbfc5a14b67860bd8
 antigravity-legacy/en-en/isolated	.agents/scripts/plugins/agent/plugin.json	aeeb0ab62fcf773a142bcd2b3e2c9e86d50a9744af26a87d51ff03f6eccf6532
 antigravity-legacy/en-en/isolated	.agents/scripts/plugins/agent/setup_plugin.md	560f6ed6574df32972dd92d3c00525deb8a6da5f9e19ac91cd734ffff207ee0e
@@ -235,7 +235,7 @@ antigravity-legacy/en-hu/isolated	.agents/scripts/phase-commit.py	e4462143d03e2d
 antigravity-legacy/en-hu/isolated	.agents/scripts/plugin-input.schema.json	5e38d263e41032894ac1b0513777a629c13434c05617f53e2a4f886cafaa341f
 antigravity-legacy/en-hu/isolated	.agents/scripts/plugin-result.schema.json	d02c56c23e6308e7e8f10b1148a67d6f7a427fc7fe4a0cecb6e3f887a1ccf06b
 antigravity-legacy/en-hu/isolated	.agents/scripts/plugin-run.py	fb4473fdf36e7a6bade77370f64d81574ceeb9d9045d52dddc82830fcc941c34
-antigravity-legacy/en-hu/isolated	.agents/scripts/plugin_loader.py	26eb29eaaa5dd9b25ed13c155a4971bb6a40bc97a5e97de0903ccc930d71c9fb
+antigravity-legacy/en-hu/isolated	.agents/scripts/plugin_loader.py	32313f0f781e11c67c77a19f5022b3edc4bc079cdb1b6482cd75a1baf5283777
 antigravity-legacy/en-hu/isolated	.agents/scripts/plugins/agent/agent.md	dcb9f0ea6e312f1e81b2cc4ed5badc59f2a30be8e34ab34fbfc5a14b67860bd8
 antigravity-legacy/en-hu/isolated	.agents/scripts/plugins/agent/plugin.json	aeeb0ab62fcf773a142bcd2b3e2c9e86d50a9744af26a87d51ff03f6eccf6532
 antigravity-legacy/en-hu/isolated	.agents/scripts/plugins/agent/setup_plugin.md	560f6ed6574df32972dd92d3c00525deb8a6da5f9e19ac91cd734ffff207ee0e
@@ -396,7 +396,7 @@ antigravity-legacy/hu-en/isolated	.agents/scripts/phase-commit.py	e4462143d03e2d
 antigravity-legacy/hu-en/isolated	.agents/scripts/plugin-input.schema.json	5e38d263e41032894ac1b0513777a629c13434c05617f53e2a4f886cafaa341f
 antigravity-legacy/hu-en/isolated	.agents/scripts/plugin-result.schema.json	d02c56c23e6308e7e8f10b1148a67d6f7a427fc7fe4a0cecb6e3f887a1ccf06b
 antigravity-legacy/hu-en/isolated	.agents/scripts/plugin-run.py	fb4473fdf36e7a6bade77370f64d81574ceeb9d9045d52dddc82830fcc941c34
-antigravity-legacy/hu-en/isolated	.agents/scripts/plugin_loader.py	26eb29eaaa5dd9b25ed13c155a4971bb6a40bc97a5e97de0903ccc930d71c9fb
+antigravity-legacy/hu-en/isolated	.agents/scripts/plugin_loader.py	32313f0f781e11c67c77a19f5022b3edc4bc079cdb1b6482cd75a1baf5283777
 antigravity-legacy/hu-en/isolated	.agents/scripts/plugins/agent/agent.md	dcb9f0ea6e312f1e81b2cc4ed5badc59f2a30be8e34ab34fbfc5a14b67860bd8
 antigravity-legacy/hu-en/isolated	.agents/scripts/plugins/agent/plugin.json	aeeb0ab62fcf773a142bcd2b3e2c9e86d50a9744af26a87d51ff03f6eccf6532
 antigravity-legacy/hu-en/isolated	.agents/scripts/plugins/agent/setup_plugin.md	560f6ed6574df32972dd92d3c00525deb8a6da5f9e19ac91cd734ffff207ee0e
@@ -557,7 +557,7 @@ antigravity-legacy/hu-hu/isolated	.agents/scripts/phase-commit.py	e4462143d03e2d
 antigravity-legacy/hu-hu/isolated	.agents/scripts/plugin-input.schema.json	5e38d263e41032894ac1b0513777a629c13434c05617f53e2a4f886cafaa341f
 antigravity-legacy/hu-hu/isolated	.agents/scripts/plugin-result.schema.json	d02c56c23e6308e7e8f10b1148a67d6f7a427fc7fe4a0cecb6e3f887a1ccf06b
 antigravity-legacy/hu-hu/isolated	.agents/scripts/plugin-run.py	fb4473fdf36e7a6bade77370f64d81574ceeb9d9045d52dddc82830fcc941c34
-antigravity-legacy/hu-hu/isolated	.agents/scripts/plugin_loader.py	26eb29eaaa5dd9b25ed13c155a4971bb6a40bc97a5e97de0903ccc930d71c9fb
+antigravity-legacy/hu-hu/isolated	.agents/scripts/plugin_loader.py	32313f0f781e11c67c77a19f5022b3edc4bc079cdb1b6482cd75a1baf5283777
 antigravity-legacy/hu-hu/isolated	.agents/scripts/plugins/agent/agent.md	dcb9f0ea6e312f1e81b2cc4ed5badc59f2a30be8e34ab34fbfc5a14b67860bd8
 antigravity-legacy/hu-hu/isolated	.agents/scripts/plugins/agent/plugin.json	aeeb0ab62fcf773a142bcd2b3e2c9e86d50a9744af26a87d51ff03f6eccf6532
 antigravity-legacy/hu-hu/isolated	.agents/scripts/plugins/agent/setup_plugin.md	560f6ed6574df32972dd92d3c00525deb8a6da5f9e19ac91cd734ffff207ee0e
@@ -718,7 +718,7 @@ antigravity/en-en/isolated	.agents/scripts/phase-commit.py	e4462143d03e2d4eea008
 antigravity/en-en/isolated	.agents/scripts/plugin-input.schema.json	5e38d263e41032894ac1b0513777a629c13434c05617f53e2a4f886cafaa341f
 antigravity/en-en/isolated	.agents/scripts/plugin-result.schema.json	d02c56c23e6308e7e8f10b1148a67d6f7a427fc7fe4a0cecb6e3f887a1ccf06b
 antigravity/en-en/isolated	.agents/scripts/plugin-run.py	fb4473fdf36e7a6bade77370f64d81574ceeb9d9045d52dddc82830fcc941c34
-antigravity/en-en/isolated	.agents/scripts/plugin_loader.py	26eb29eaaa5dd9b25ed13c155a4971bb6a40bc97a5e97de0903ccc930d71c9fb
+antigravity/en-en/isolated	.agents/scripts/plugin_loader.py	32313f0f781e11c67c77a19f5022b3edc4bc079cdb1b6482cd75a1baf5283777
 antigravity/en-en/isolated	.agents/scripts/plugins/agent/agent.md	dcb9f0ea6e312f1e81b2cc4ed5badc59f2a30be8e34ab34fbfc5a14b67860bd8
 antigravity/en-en/isolated	.agents/scripts/plugins/agent/plugin.json	aeeb0ab62fcf773a142bcd2b3e2c9e86d50a9744af26a87d51ff03f6eccf6532
 antigravity/en-en/isolated	.agents/scripts/plugins/agent/setup_plugin.md	560f6ed6574df32972dd92d3c00525deb8a6da5f9e19ac91cd734ffff207ee0e
@@ -879,7 +879,7 @@ antigravity/en-hu/isolated	.agents/scripts/phase-commit.py	e4462143d03e2d4eea008
 antigravity/en-hu/isolated	.agents/scripts/plugin-input.schema.json	5e38d263e41032894ac1b0513777a629c13434c05617f53e2a4f886cafaa341f
 antigravity/en-hu/isolated	.agents/scripts/plugin-result.schema.json	d02c56c23e6308e7e8f10b1148a67d6f7a427fc7fe4a0cecb6e3f887a1ccf06b
 antigravity/en-hu/isolated	.agents/scripts/plugin-run.py	fb4473fdf36e7a6bade77370f64d81574ceeb9d9045d52dddc82830fcc941c34
-antigravity/en-hu/isolated	.agents/scripts/plugin_loader.py	26eb29eaaa5dd9b25ed13c155a4971bb6a40bc97a5e97de0903ccc930d71c9fb
+antigravity/en-hu/isolated	.agents/scripts/plugin_loader.py	32313f0f781e11c67c77a19f5022b3edc4bc079cdb1b6482cd75a1baf5283777
 antigravity/en-hu/isolated	.agents/scripts/plugins/agent/agent.md	dcb9f0ea6e312f1e81b2cc4ed5badc59f2a30be8e34ab34fbfc5a14b67860bd8
 antigravity/en-hu/isolated	.agents/scripts/plugins/agent/plugin.json	aeeb0ab62fcf773a142bcd2b3e2c9e86d50a9744af26a87d51ff03f6eccf6532
 antigravity/en-hu/isolated	.agents/scripts/plugins/agent/setup_plugin.md	560f6ed6574df32972dd92d3c00525deb8a6da5f9e19ac91cd734ffff207ee0e
@@ -1040,7 +1040,7 @@ antigravity/hu-en/isolated	.agents/scripts/phase-commit.py	e4462143d03e2d4eea008
 antigravity/hu-en/isolated	.agents/scripts/plugin-input.schema.json	5e38d263e41032894ac1b0513777a629c13434c05617f53e2a4f886cafaa341f
 antigravity/hu-en/isolated	.agents/scripts/plugin-result.schema.json	d02c56c23e6308e7e8f10b1148a67d6f7a427fc7fe4a0cecb6e3f887a1ccf06b
 antigravity/hu-en/isolated	.agents/scripts/plugin-run.py	fb4473fdf36e7a6bade77370f64d81574ceeb9d9045d52dddc82830fcc941c34
-antigravity/hu-en/isolated	.agents/scripts/plugin_loader.py	26eb29eaaa5dd9b25ed13c155a4971bb6a40bc97a5e97de0903ccc930d71c9fb
+antigravity/hu-en/isolated	.agents/scripts/plugin_loader.py	32313f0f781e11c67c77a19f5022b3edc4bc079cdb1b6482cd75a1baf5283777
 antigravity/hu-en/isolated	.agents/scripts/plugins/agent/agent.md	dcb9f0ea6e312f1e81b2cc4ed5badc59f2a30be8e34ab34fbfc5a14b67860bd8
 antigravity/hu-en/isolated	.agents/scripts/plugins/agent/plugin.json	aeeb0ab62fcf773a142bcd2b3e2c9e86d50a9744af26a87d51ff03f6eccf6532
 antigravity/hu-en/isolated	.agents/scripts/plugins/agent/setup_plugin.md	560f6ed6574df32972dd92d3c00525deb8a6da5f9e19ac91cd734ffff207ee0e
@@ -1201,7 +1201,7 @@ antigravity/hu-hu/isolated	.agents/scripts/phase-commit.py	e4462143d03e2d4eea008
 antigravity/hu-hu/isolated	.agents/scripts/plugin-input.schema.json	5e38d263e41032894ac1b0513777a629c13434c05617f53e2a4f886cafaa341f
 antigravity/hu-hu/isolated	.agents/scripts/plugin-result.schema.json	d02c56c23e6308e7e8f10b1148a67d6f7a427fc7fe4a0cecb6e3f887a1ccf06b
 antigravity/hu-hu/isolated	.agents/scripts/plugin-run.py	fb4473fdf36e7a6bade77370f64d81574ceeb9d9045d52dddc82830fcc941c34
-antigravity/hu-hu/isolated	.agents/scripts/plugin_loader.py	26eb29eaaa5dd9b25ed13c155a4971bb6a40bc97a5e97de0903ccc930d71c9fb
+antigravity/hu-hu/isolated	.agents/scripts/plugin_loader.py	32313f0f781e11c67c77a19f5022b3edc4bc079cdb1b6482cd75a1baf5283777
 antigravity/hu-hu/isolated	.agents/scripts/plugins/agent/agent.md	dcb9f0ea6e312f1e81b2cc4ed5badc59f2a30be8e34ab34fbfc5a14b67860bd8
 antigravity/hu-hu/isolated	.agents/scripts/plugins/agent/plugin.json	aeeb0ab62fcf773a142bcd2b3e2c9e86d50a9744af26a87d51ff03f6eccf6532
 antigravity/hu-hu/isolated	.agents/scripts/plugins/agent/setup_plugin.md	560f6ed6574df32972dd92d3c00525deb8a6da5f9e19ac91cd734ffff207ee0e
@@ -1392,7 +1392,7 @@ claude/en-en/isolated	.claude/scripts/phase-commit.py	e4462143d03e2d4eea008e27d1
 claude/en-en/isolated	.claude/scripts/plugin-input.schema.json	5e38d263e41032894ac1b0513777a629c13434c05617f53e2a4f886cafaa341f
 claude/en-en/isolated	.claude/scripts/plugin-result.schema.json	d02c56c23e6308e7e8f10b1148a67d6f7a427fc7fe4a0cecb6e3f887a1ccf06b
 claude/en-en/isolated	.claude/scripts/plugin-run.py	fb4473fdf36e7a6bade77370f64d81574ceeb9d9045d52dddc82830fcc941c34
-claude/en-en/isolated	.claude/scripts/plugin_loader.py	26eb29eaaa5dd9b25ed13c155a4971bb6a40bc97a5e97de0903ccc930d71c9fb
+claude/en-en/isolated	.claude/scripts/plugin_loader.py	32313f0f781e11c67c77a19f5022b3edc4bc079cdb1b6482cd75a1baf5283777
 claude/en-en/isolated	.claude/scripts/plugins/agent/agent.md	dcb9f0ea6e312f1e81b2cc4ed5badc59f2a30be8e34ab34fbfc5a14b67860bd8
 claude/en-en/isolated	.claude/scripts/plugins/agent/plugin.json	aeeb0ab62fcf773a142bcd2b3e2c9e86d50a9744af26a87d51ff03f6eccf6532
 claude/en-en/isolated	.claude/scripts/plugins/agent/setup_plugin.md	560f6ed6574df32972dd92d3c00525deb8a6da5f9e19ac91cd734ffff207ee0e
@@ -1554,7 +1554,7 @@ claude/en-hu/isolated	.claude/scripts/phase-commit.py	e4462143d03e2d4eea008e27d1
 claude/en-hu/isolated	.claude/scripts/plugin-input.schema.json	5e38d263e41032894ac1b0513777a629c13434c05617f53e2a4f886cafaa341f
 claude/en-hu/isolated	.claude/scripts/plugin-result.schema.json	d02c56c23e6308e7e8f10b1148a67d6f7a427fc7fe4a0cecb6e3f887a1ccf06b
 claude/en-hu/isolated	.claude/scripts/plugin-run.py	fb4473fdf36e7a6bade77370f64d81574ceeb9d9045d52dddc82830fcc941c34
-claude/en-hu/isolated	.claude/scripts/plugin_loader.py	26eb29eaaa5dd9b25ed13c155a4971bb6a40bc97a5e97de0903ccc930d71c9fb
+claude/en-hu/isolated	.claude/scripts/plugin_loader.py	32313f0f781e11c67c77a19f5022b3edc4bc079cdb1b6482cd75a1baf5283777
 claude/en-hu/isolated	.claude/scripts/plugins/agent/agent.md	dcb9f0ea6e312f1e81b2cc4ed5badc59f2a30be8e34ab34fbfc5a14b67860bd8
 claude/en-hu/isolated	.claude/scripts/plugins/agent/plugin.json	aeeb0ab62fcf773a142bcd2b3e2c9e86d50a9744af26a87d51ff03f6eccf6532
 claude/en-hu/isolated	.claude/scripts/plugins/agent/setup_plugin.md	560f6ed6574df32972dd92d3c00525deb8a6da5f9e19ac91cd734ffff207ee0e
@@ -1716,7 +1716,7 @@ claude/hu-en/isolated	.claude/scripts/phase-commit.py	e4462143d03e2d4eea008e27d1
 claude/hu-en/isolated	.claude/scripts/plugin-input.schema.json	5e38d263e41032894ac1b0513777a629c13434c05617f53e2a4f886cafaa341f
 claude/hu-en/isolated	.claude/scripts/plugin-result.schema.json	d02c56c23e6308e7e8f10b1148a67d6f7a427fc7fe4a0cecb6e3f887a1ccf06b
 claude/hu-en/isolated	.claude/scripts/plugin-run.py	fb4473fdf36e7a6bade77370f64d81574ceeb9d9045d52dddc82830fcc941c34
-claude/hu-en/isolated	.claude/scripts/plugin_loader.py	26eb29eaaa5dd9b25ed13c155a4971bb6a40bc97a5e97de0903ccc930d71c9fb
+claude/hu-en/isolated	.claude/scripts/plugin_loader.py	32313f0f781e11c67c77a19f5022b3edc4bc079cdb1b6482cd75a1baf5283777
 claude/hu-en/isolated	.claude/scripts/plugins/agent/agent.md	dcb9f0ea6e312f1e81b2cc4ed5badc59f2a30be8e34ab34fbfc5a14b67860bd8
 claude/hu-en/isolated	.claude/scripts/plugins/agent/plugin.json	aeeb0ab62fcf773a142bcd2b3e2c9e86d50a9744af26a87d51ff03f6eccf6532
 claude/hu-en/isolated	.claude/scripts/plugins/agent/setup_plugin.md	560f6ed6574df32972dd92d3c00525deb8a6da5f9e19ac91cd734ffff207ee0e
@@ -1878,7 +1878,7 @@ claude/hu-hu/isolated	.claude/scripts/phase-commit.py	e4462143d03e2d4eea008e27d1
 claude/hu-hu/isolated	.claude/scripts/plugin-input.schema.json	5e38d263e41032894ac1b0513777a629c13434c05617f53e2a4f886cafaa341f
 claude/hu-hu/isolated	.claude/scripts/plugin-result.schema.json	d02c56c23e6308e7e8f10b1148a67d6f7a427fc7fe4a0cecb6e3f887a1ccf06b
 claude/hu-hu/isolated	.claude/scripts/plugin-run.py	fb4473fdf36e7a6bade77370f64d81574ceeb9d9045d52dddc82830fcc941c34
-claude/hu-hu/isolated	.claude/scripts/plugin_loader.py	26eb29eaaa5dd9b25ed13c155a4971bb6a40bc97a5e97de0903ccc930d71c9fb
+claude/hu-hu/isolated	.claude/scripts/plugin_loader.py	32313f0f781e11c67c77a19f5022b3edc4bc079cdb1b6482cd75a1baf5283777
 claude/hu-hu/isolated	.claude/scripts/plugins/agent/agent.md	dcb9f0ea6e312f1e81b2cc4ed5badc59f2a30be8e34ab34fbfc5a14b67860bd8
 claude/hu-hu/isolated	.claude/scripts/plugins/agent/plugin.json	aeeb0ab62fcf773a142bcd2b3e2c9e86d50a9744af26a87d51ff03f6eccf6532
 claude/hu-hu/isolated	.claude/scripts/plugins/agent/setup_plugin.md	560f6ed6574df32972dd92d3c00525deb8a6da5f9e19ac91cd734ffff207ee0e
@@ -2067,7 +2067,7 @@ codex/en-en/isolated	.codex/scripts/phase-commit.py	e4462143d03e2d4eea008e27d127
 codex/en-en/isolated	.codex/scripts/plugin-input.schema.json	5e38d263e41032894ac1b0513777a629c13434c05617f53e2a4f886cafaa341f
 codex/en-en/isolated	.codex/scripts/plugin-result.schema.json	d02c56c23e6308e7e8f10b1148a67d6f7a427fc7fe4a0cecb6e3f887a1ccf06b
 codex/en-en/isolated	.codex/scripts/plugin-run.py	fb4473fdf36e7a6bade77370f64d81574ceeb9d9045d52dddc82830fcc941c34
-codex/en-en/isolated	.codex/scripts/plugin_loader.py	26eb29eaaa5dd9b25ed13c155a4971bb6a40bc97a5e97de0903ccc930d71c9fb
+codex/en-en/isolated	.codex/scripts/plugin_loader.py	32313f0f781e11c67c77a19f5022b3edc4bc079cdb1b6482cd75a1baf5283777
 codex/en-en/isolated	.codex/scripts/plugins/agent/agent.md	dcb9f0ea6e312f1e81b2cc4ed5badc59f2a30be8e34ab34fbfc5a14b67860bd8
 codex/en-en/isolated	.codex/scripts/plugins/agent/plugin.json	aeeb0ab62fcf773a142bcd2b3e2c9e86d50a9744af26a87d51ff03f6eccf6532
 codex/en-en/isolated	.codex/scripts/plugins/agent/setup_plugin.md	560f6ed6574df32972dd92d3c00525deb8a6da5f9e19ac91cd734ffff207ee0e
@@ -2228,7 +2228,7 @@ codex/en-hu/isolated	.codex/scripts/phase-commit.py	e4462143d03e2d4eea008e27d127
 codex/en-hu/isolated	.codex/scripts/plugin-input.schema.json	5e38d263e41032894ac1b0513777a629c13434c05617f53e2a4f886cafaa341f
 codex/en-hu/isolated	.codex/scripts/plugin-result.schema.json	d02c56c23e6308e7e8f10b1148a67d6f7a427fc7fe4a0cecb6e3f887a1ccf06b
 codex/en-hu/isolated	.codex/scripts/plugin-run.py	fb4473fdf36e7a6bade77370f64d81574ceeb9d9045d52dddc82830fcc941c34
-codex/en-hu/isolated	.codex/scripts/plugin_loader.py	26eb29eaaa5dd9b25ed13c155a4971bb6a40bc97a5e97de0903ccc930d71c9fb
+codex/en-hu/isolated	.codex/scripts/plugin_loader.py	32313f0f781e11c67c77a19f5022b3edc4bc079cdb1b6482cd75a1baf5283777
 codex/en-hu/isolated	.codex/scripts/plugins/agent/agent.md	dcb9f0ea6e312f1e81b2cc4ed5badc59f2a30be8e34ab34fbfc5a14b67860bd8
 codex/en-hu/isolated	.codex/scripts/plugins/agent/plugin.json	aeeb0ab62fcf773a142bcd2b3e2c9e86d50a9744af26a87d51ff03f6eccf6532
 codex/en-hu/isolated	.codex/scripts/plugins/agent/setup_plugin.md	560f6ed6574df32972dd92d3c00525deb8a6da5f9e19ac91cd734ffff207ee0e
@@ -2389,7 +2389,7 @@ codex/hu-en/isolated	.codex/scripts/phase-commit.py	e4462143d03e2d4eea008e27d127
 codex/hu-en/isolated	.codex/scripts/plugin-input.schema.json	5e38d263e41032894ac1b0513777a629c13434c05617f53e2a4f886cafaa341f
 codex/hu-en/isolated	.codex/scripts/plugin-result.schema.json	d02c56c23e6308e7e8f10b1148a67d6f7a427fc7fe4a0cecb6e3f887a1ccf06b
 codex/hu-en/isolated	.codex/scripts/plugin-run.py	fb4473fdf36e7a6bade77370f64d81574ceeb9d9045d52dddc82830fcc941c34
-codex/hu-en/isolated	.codex/scripts/plugin_loader.py	26eb29eaaa5dd9b25ed13c155a4971bb6a40bc97a5e97de0903ccc930d71c9fb
+codex/hu-en/isolated	.codex/scripts/plugin_loader.py	32313f0f781e11c67c77a19f5022b3edc4bc079cdb1b6482cd75a1baf5283777
 codex/hu-en/isolated	.codex/scripts/plugins/agent/agent.md	dcb9f0ea6e312f1e81b2cc4ed5badc59f2a30be8e34ab34fbfc5a14b67860bd8
 codex/hu-en/isolated	.codex/scripts/plugins/agent/plugin.json	aeeb0ab62fcf773a142bcd2b3e2c9e86d50a9744af26a87d51ff03f6eccf6532
 codex/hu-en/isolated	.codex/scripts/plugins/agent/setup_plugin.md	560f6ed6574df32972dd92d3c00525deb8a6da5f9e19ac91cd734ffff207ee0e
@@ -2550,7 +2550,7 @@ codex/hu-hu/isolated	.codex/scripts/phase-commit.py	e4462143d03e2d4eea008e27d127
 codex/hu-hu/isolated	.codex/scripts/plugin-input.schema.json	5e38d263e41032894ac1b0513777a629c13434c05617f53e2a4f886cafaa341f
 codex/hu-hu/isolated	.codex/scripts/plugin-result.schema.json	d02c56c23e6308e7e8f10b1148a67d6f7a427fc7fe4a0cecb6e3f887a1ccf06b
 codex/hu-hu/isolated	.codex/scripts/plugin-run.py	fb4473fdf36e7a6bade77370f64d81574ceeb9d9045d52dddc82830fcc941c34
-codex/hu-hu/isolated	.codex/scripts/plugin_loader.py	26eb29eaaa5dd9b25ed13c155a4971bb6a40bc97a5e97de0903ccc930d71c9fb
+codex/hu-hu/isolated	.codex/scripts/plugin_loader.py	32313f0f781e11c67c77a19f5022b3edc4bc079cdb1b6482cd75a1baf5283777
 codex/hu-hu/isolated	.codex/scripts/plugins/agent/agent.md	dcb9f0ea6e312f1e81b2cc4ed5badc59f2a30be8e34ab34fbfc5a14b67860bd8
 codex/hu-hu/isolated	.codex/scripts/plugins/agent/plugin.json	aeeb0ab62fcf773a142bcd2b3e2c9e86d50a9744af26a87d51ff03f6eccf6532
 codex/hu-hu/isolated	.codex/scripts/plugins/agent/setup_plugin.md	560f6ed6574df32972dd92d3c00525deb8a6da5f9e19ac91cd734ffff207ee0e
@@ -2686,7 +2686,7 @@ copilot/en-en/isolated	.github/scripts/phase-effort.json	5f538b7d92eac70737d9982
 copilot/en-en/isolated	.github/scripts/plugin-input.schema.json	5e38d263e41032894ac1b0513777a629c13434c05617f53e2a4f886cafaa341f
 copilot/en-en/isolated	.github/scripts/plugin-result.schema.json	d02c56c23e6308e7e8f10b1148a67d6f7a427fc7fe4a0cecb6e3f887a1ccf06b
 copilot/en-en/isolated	.github/scripts/plugin-run.py	fb4473fdf36e7a6bade77370f64d81574ceeb9d9045d52dddc82830fcc941c34
-copilot/en-en/isolated	.github/scripts/plugin_loader.py	26eb29eaaa5dd9b25ed13c155a4971bb6a40bc97a5e97de0903ccc930d71c9fb
+copilot/en-en/isolated	.github/scripts/plugin_loader.py	32313f0f781e11c67c77a19f5022b3edc4bc079cdb1b6482cd75a1baf5283777
 copilot/en-en/isolated	.github/scripts/plugins/agent/agent.md	dcb9f0ea6e312f1e81b2cc4ed5badc59f2a30be8e34ab34fbfc5a14b67860bd8
 copilot/en-en/isolated	.github/scripts/plugins/agent/plugin.json	aeeb0ab62fcf773a142bcd2b3e2c9e86d50a9744af26a87d51ff03f6eccf6532
 copilot/en-en/isolated	.github/scripts/plugins/agent/setup_plugin.md	560f6ed6574df32972dd92d3c00525deb8a6da5f9e19ac91cd734ffff207ee0e
@@ -2849,7 +2849,7 @@ copilot/en-hu/isolated	.github/scripts/phase-effort.json	5f538b7d92eac70737d9982
 copilot/en-hu/isolated	.github/scripts/plugin-input.schema.json	5e38d263e41032894ac1b0513777a629c13434c05617f53e2a4f886cafaa341f
 copilot/en-hu/isolated	.github/scripts/plugin-result.schema.json	d02c56c23e6308e7e8f10b1148a67d6f7a427fc7fe4a0cecb6e3f887a1ccf06b
 copilot/en-hu/isolated	.github/scripts/plugin-run.py	fb4473fdf36e7a6bade77370f64d81574ceeb9d9045d52dddc82830fcc941c34
-copilot/en-hu/isolated	.github/scripts/plugin_loader.py	26eb29eaaa5dd9b25ed13c155a4971bb6a40bc97a5e97de0903ccc930d71c9fb
+copilot/en-hu/isolated	.github/scripts/plugin_loader.py	32313f0f781e11c67c77a19f5022b3edc4bc079cdb1b6482cd75a1baf5283777
 copilot/en-hu/isolated	.github/scripts/plugins/agent/agent.md	dcb9f0ea6e312f1e81b2cc4ed5badc59f2a30be8e34ab34fbfc5a14b67860bd8
 copilot/en-hu/isolated	.github/scripts/plugins/agent/plugin.json	aeeb0ab62fcf773a142bcd2b3e2c9e86d50a9744af26a87d51ff03f6eccf6532
 copilot/en-hu/isolated	.github/scripts/plugins/agent/setup_plugin.md	560f6ed6574df32972dd92d3c00525deb8a6da5f9e19ac91cd734ffff207ee0e
@@ -3012,7 +3012,7 @@ copilot/hu-en/isolated	.github/scripts/phase-effort.json	5f538b7d92eac70737d9982
 copilot/hu-en/isolated	.github/scripts/plugin-input.schema.json	5e38d263e41032894ac1b0513777a629c13434c05617f53e2a4f886cafaa341f
 copilot/hu-en/isolated	.github/scripts/plugin-result.schema.json	d02c56c23e6308e7e8f10b1148a67d6f7a427fc7fe4a0cecb6e3f887a1ccf06b
 copilot/hu-en/isolated	.github/scripts/plugin-run.py	fb4473fdf36e7a6bade77370f64d81574ceeb9d9045d52dddc82830fcc941c34
-copilot/hu-en/isolated	.github/scripts/plugin_loader.py	26eb29eaaa5dd9b25ed13c155a4971bb6a40bc97a5e97de0903ccc930d71c9fb
+copilot/hu-en/isolated	.github/scripts/plugin_loader.py	32313f0f781e11c67c77a19f5022b3edc4bc079cdb1b6482cd75a1baf5283777
 copilot/hu-en/isolated	.github/scripts/plugins/agent/agent.md	dcb9f0ea6e312f1e81b2cc4ed5badc59f2a30be8e34ab34fbfc5a14b67860bd8
 copilot/hu-en/isolated	.github/scripts/plugins/agent/plugin.json	aeeb0ab62fcf773a142bcd2b3e2c9e86d50a9744af26a87d51ff03f6eccf6532
 copilot/hu-en/isolated	.github/scripts/plugins/agent/setup_plugin.md	560f6ed6574df32972dd92d3c00525deb8a6da5f9e19ac91cd734ffff207ee0e
@@ -3175,7 +3175,7 @@ copilot/hu-hu/isolated	.github/scripts/phase-effort.json	5f538b7d92eac70737d9982
 copilot/hu-hu/isolated	.github/scripts/plugin-input.schema.json	5e38d263e41032894ac1b0513777a629c13434c05617f53e2a4f886cafaa341f
 copilot/hu-hu/isolated	.github/scripts/plugin-result.schema.json	d02c56c23e6308e7e8f10b1148a67d6f7a427fc7fe4a0cecb6e3f887a1ccf06b
 copilot/hu-hu/isolated	.github/scripts/plugin-run.py	fb4473fdf36e7a6bade77370f64d81574ceeb9d9045d52dddc82830fcc941c34
-copilot/hu-hu/isolated	.github/scripts/plugin_loader.py	26eb29eaaa5dd9b25ed13c155a4971bb6a40bc97a5e97de0903ccc930d71c9fb
+copilot/hu-hu/isolated	.github/scripts/plugin_loader.py	32313f0f781e11c67c77a19f5022b3edc4bc079cdb1b6482cd75a1baf5283777
 copilot/hu-hu/isolated	.github/scripts/plugins/agent/agent.md	dcb9f0ea6e312f1e81b2cc4ed5badc59f2a30be8e34ab34fbfc5a14b67860bd8
 copilot/hu-hu/isolated	.github/scripts/plugins/agent/plugin.json	aeeb0ab62fcf773a142bcd2b3e2c9e86d50a9744af26a87d51ff03f6eccf6532
 copilot/hu-hu/isolated	.github/scripts/plugins/agent/setup_plugin.md	560f6ed6574df32972dd92d3c00525deb8a6da5f9e19ac91cd734ffff207ee0e
@@ -3336,7 +3336,7 @@ cursor/en-en/isolated	.cursor/scripts/phase-commit.py	e4462143d03e2d4eea008e27d1
 cursor/en-en/isolated	.cursor/scripts/plugin-input.schema.json	5e38d263e41032894ac1b0513777a629c13434c05617f53e2a4f886cafaa341f
 cursor/en-en/isolated	.cursor/scripts/plugin-result.schema.json	d02c56c23e6308e7e8f10b1148a67d6f7a427fc7fe4a0cecb6e3f887a1ccf06b
 cursor/en-en/isolated	.cursor/scripts/plugin-run.py	fb4473fdf36e7a6bade77370f64d81574ceeb9d9045d52dddc82830fcc941c34
-cursor/en-en/isolated	.cursor/scripts/plugin_loader.py	26eb29eaaa5dd9b25ed13c155a4971bb6a40bc97a5e97de0903ccc930d71c9fb
+cursor/en-en/isolated	.cursor/scripts/plugin_loader.py	32313f0f781e11c67c77a19f5022b3edc4bc079cdb1b6482cd75a1baf5283777
 cursor/en-en/isolated	.cursor/scripts/plugins/agent/agent.md	dcb9f0ea6e312f1e81b2cc4ed5badc59f2a30be8e34ab34fbfc5a14b67860bd8
 cursor/en-en/isolated	.cursor/scripts/plugins/agent/plugin.json	aeeb0ab62fcf773a142bcd2b3e2c9e86d50a9744af26a87d51ff03f6eccf6532
 cursor/en-en/isolated	.cursor/scripts/plugins/agent/setup_plugin.md	560f6ed6574df32972dd92d3c00525deb8a6da5f9e19ac91cd734ffff207ee0e
@@ -3497,7 +3497,7 @@ cursor/en-hu/isolated	.cursor/scripts/phase-commit.py	e4462143d03e2d4eea008e27d1
 cursor/en-hu/isolated	.cursor/scripts/plugin-input.schema.json	5e38d263e41032894ac1b0513777a629c13434c05617f53e2a4f886cafaa341f
 cursor/en-hu/isolated	.cursor/scripts/plugin-result.schema.json	d02c56c23e6308e7e8f10b1148a67d6f7a427fc7fe4a0cecb6e3f887a1ccf06b
 cursor/en-hu/isolated	.cursor/scripts/plugin-run.py	fb4473fdf36e7a6bade77370f64d81574ceeb9d9045d52dddc82830fcc941c34
-cursor/en-hu/isolated	.cursor/scripts/plugin_loader.py	26eb29eaaa5dd9b25ed13c155a4971bb6a40bc97a5e97de0903ccc930d71c9fb
+cursor/en-hu/isolated	.cursor/scripts/plugin_loader.py	32313f0f781e11c67c77a19f5022b3edc4bc079cdb1b6482cd75a1baf5283777
 cursor/en-hu/isolated	.cursor/scripts/plugins/agent/agent.md	dcb9f0ea6e312f1e81b2cc4ed5badc59f2a30be8e34ab34fbfc5a14b67860bd8
 cursor/en-hu/isolated	.cursor/scripts/plugins/agent/plugin.json	aeeb0ab62fcf773a142bcd2b3e2c9e86d50a9744af26a87d51ff03f6eccf6532
 cursor/en-hu/isolated	.cursor/scripts/plugins/agent/setup_plugin.md	560f6ed6574df32972dd92d3c00525deb8a6da5f9e19ac91cd734ffff207ee0e
@@ -3658,7 +3658,7 @@ cursor/hu-en/isolated	.cursor/scripts/phase-commit.py	e4462143d03e2d4eea008e27d1
 cursor/hu-en/isolated	.cursor/scripts/plugin-input.schema.json	5e38d263e41032894ac1b0513777a629c13434c05617f53e2a4f886cafaa341f
 cursor/hu-en/isolated	.cursor/scripts/plugin-result.schema.json	d02c56c23e6308e7e8f10b1148a67d6f7a427fc7fe4a0cecb6e3f887a1ccf06b
 cursor/hu-en/isolated	.cursor/scripts/plugin-run.py	fb4473fdf36e7a6bade77370f64d81574ceeb9d9045d52dddc82830fcc941c34
-cursor/hu-en/isolated	.cursor/scripts/plugin_loader.py	26eb29eaaa5dd9b25ed13c155a4971bb6a40bc97a5e97de0903ccc930d71c9fb
+cursor/hu-en/isolated	.cursor/scripts/plugin_loader.py	32313f0f781e11c67c77a19f5022b3edc4bc079cdb1b6482cd75a1baf5283777
 cursor/hu-en/isolated	.cursor/scripts/plugins/agent/agent.md	dcb9f0ea6e312f1e81b2cc4ed5badc59f2a30be8e34ab34fbfc5a14b67860bd8
 cursor/hu-en/isolated	.cursor/scripts/plugins/agent/plugin.json	aeeb0ab62fcf773a142bcd2b3e2c9e86d50a9744af26a87d51ff03f6eccf6532
 cursor/hu-en/isolated	.cursor/scripts/plugins/agent/setup_plugin.md	560f6ed6574df32972dd92d3c00525deb8a6da5f9e19ac91cd734ffff207ee0e
@@ -3819,7 +3819,7 @@ cursor/hu-hu/isolated	.cursor/scripts/phase-commit.py	e4462143d03e2d4eea008e27d1
 cursor/hu-hu/isolated	.cursor/scripts/plugin-input.schema.json	5e38d263e41032894ac1b0513777a629c13434c05617f53e2a4f886cafaa341f
 cursor/hu-hu/isolated	.cursor/scripts/plugin-result.schema.json	d02c56c23e6308e7e8f10b1148a67d6f7a427fc7fe4a0cecb6e3f887a1ccf06b
 cursor/hu-hu/isolated	.cursor/scripts/plugin-run.py	fb4473fdf36e7a6bade77370f64d81574ceeb9d9045d52dddc82830fcc941c34
-cursor/hu-hu/isolated	.cursor/scripts/plugin_loader.py	26eb29eaaa5dd9b25ed13c155a4971bb6a40bc97a5e97de0903ccc930d71c9fb
+cursor/hu-hu/isolated	.cursor/scripts/plugin_loader.py	32313f0f781e11c67c77a19f5022b3edc4bc079cdb1b6482cd75a1baf5283777
 cursor/hu-hu/isolated	.cursor/scripts/plugins/agent/agent.md	dcb9f0ea6e312f1e81b2cc4ed5badc59f2a30be8e34ab34fbfc5a14b67860bd8
 cursor/hu-hu/isolated	.cursor/scripts/plugins/agent/plugin.json	aeeb0ab62fcf773a142bcd2b3e2c9e86d50a9744af26a87d51ff03f6eccf6532
 cursor/hu-hu/isolated	.cursor/scripts/plugins/agent/setup_plugin.md	560f6ed6574df32972dd92d3c00525deb8a6da5f9e19ac91cd734ffff207ee0e
