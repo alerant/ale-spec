@@ -33,12 +33,12 @@ A validáció bármikor megszakadhat. Újraindítás (ismételt futtatás) eset�
 
 > **Nem minden kör teljes.** A hurok költségének nagy részét a nehéz tesztek (stack fel/le, E2E, regresszió) adják; ezeket **javítás után azonnal újrafuttatni pazarlás**, mert a javítás jellemzően egyetlen itemre irányult, és gyakran nem is sikerül elsőre.
 >
-> **A teljes kör lépéssorrendje is ezt szolgálja (VD13): olcsó → statikus → drága.** A statikus ellenőrzések (a kódelemző) és a kódreview stack nélkül futnak, és a tételeik javítása **megváltoztatja a kódot** — ezért mindkettő a nehéz tesztek **elé** kerül. Fordítva minden statikus finding ára egy eldobott E2E-futás lenne.
+> **A teljes kör lépéssorrendje is ezt szolgálja (VD13): olcsó → statikus → drága.** A `validate_scan` pluginjai (kódelemzés, lint, szkennerek) és a kódreview stack nélkül futnak, és a tételeik javítása **megváltoztatja a kódot** — ezért mindkettő a nehéz tesztek **elé** kerül. Fordítva minden statikus finding ára egy eldobott E2E-futás lenne.
 
 | Kör-típus | Mikor | Mi fut |
 |---|---|---|
-| **Teljes kör** | (a) a fázis **első** köre; (b) a **záró megerősítő** kör | 1. gyors tesztek → 2. **statikus réteg: statikus ellenőrzések a kódelemzővel + kódreview** (csak ha 1. zöld) → 3. nehéz tesztek + regresszió (csak ha 1–2. zöld) → 3/b. **próba-telepítés**, ha a ciklus a telepítést érinti (csak ha 1–3. zöld) → 3/c. **dev deploy**, ha a projekt a validálásban kéri (csak ha 1–3/b. zöld) → 4. DoD/tasks/riport-kapu, és ha a hívó skillben van, a végén a tesztek átnézése |
-| **Gyors kör** | minden **javítás utáni** kör, amíg zöld nem lesz | **a teljes gyors teszt-készlet** (unit/typecheck) + **kizárólag az(ok) a bukott item(ek)**, ami(k) nehéz teszt, statikus ellenőrzés (a kódelemző tétele is) vagy review-finding volt(ak) — semmi más. Review-tételnél az `as-reviewer` gyors körös futása: az előző kör nyitott tételeit és a javítás diffjét nézi, és a saját kör-mappájába ír (RV2). **A próba-telepítés és a dev deploy gyors körben nem fut** — egy bukott próba-telepítés vagy dev deploy javítását a következő teljes kör igazolja vissza |
+| **Teljes kör** | (a) a fázis **első** köre; (b) a **záró megerősítő** kör | 1. gyors tesztek → 2. **statikus réteg: a `validate_scan` pluginjai + kódreview** (csak ha 1. zöld) → 3. nehéz tesztek + regresszió (csak ha 1–2. zöld) → 3/b. **próba-telepítés**, ha a ciklus a telepítést érinti (csak ha 1–3. zöld) → 3/c. **dev deploy**, ha a projekt a validálásban kéri (csak ha 1–3/b. zöld) → 4. DoD/tasks/riport-kapu, és ha a hívó skillben van, a végén a tesztek átnézése |
+| **Gyors kör** | minden **javítás utáni** kör, amíg zöld nem lesz | **a teljes gyors teszt-készlet** (unit/typecheck) + **kizárólag az(ok) a bukott item(ek)**, ami(k) nehéz teszt, plugin-tétel (csak a bukott példány: `--only <példány>`) vagy review-finding volt(ak) — semmi más. Review-tételnél az `as-reviewer` gyors körös futása: az előző kör nyitott tételeit és a javítás diffjét nézi, és a saját kör-mappájába ír (RV2). **A próba-telepítés és a dev deploy gyors körben nem fut** — egy bukott próba-telepítés vagy dev deploy javítását a következő teljes kör igazolja vissza |
 
 **A hurok menete:**
 
@@ -53,7 +53,7 @@ A validáció bármikor megszakadhat. Újraindítás (ismételt futtatás) eset�
 
 1. **PASS kizárólag teljes körből adható**, amelyben a **kódreview is lefutott és tiszta** (RV1). Egy zöld gyors kör **nem** validálás — utána **azonnal** teljes megerősítő kör indul, ugyanabban a menetben, javítás nélkül. („Zöld volt a unit, biztos jó" → tilos.)
 2. **A gyors kör is EGY kör** (VD4a): a végén pontosan egy `failure-counter.py` bejegyzés készül, ugyanazokkal az item-nevekkel. A bukott gyors kör után ugyanúgy javítás jön, ugyanazon a közös számlálón; a zöld gyors kör nem nullázza a számlálót.
-3. **Ha a bukás nehéz teszt, statikus ellenőrzés (a kódelemző tétele) vagy review-finding volt**, azt az **egy** itemet a gyors körben is vissza kell igazolni (review-tételnél az `as-reviewer` gyors körös futásával, amely az előző kör nyitott tételeit nézi), azaz le kell futtatni (különben nem lehet visszaigazolni a javítást) — de csak azt, nem a teljes nehéz készletet. Egyetlen E2E teszteset futtatásához a stack felhúzása is kell; ha ez nem oldható meg részlegesen (a plan szerint csak a teljes készlet futtatható), akkor **az a kör teljes lesz** — jelöld így a riportban.
+3. **Ha a bukás nehéz teszt, plugin-tétel vagy review-finding volt**, azt az **egy** itemet a gyors körben is vissza kell igazolni (review-tételnél az `as-reviewer` gyors körös futásával, amely az előző kör nyitott tételeit nézi), azaz le kell futtatni (különben nem lehet visszaigazolni a javítást) — de csak azt, nem a teljes nehéz készletet. Egyetlen E2E teszteset futtatásához a stack felhúzása is kell; ha ez nem oldható meg részlegesen (a plan szerint csak a teljes készlet futtatható), akkor **az a kör teljes lesz** — jelöld így a riportban.
 4. **A gyors készletet nem szűkítjük.** A gyors körben a **teljes** unit/typecheck suite fut (nem csak a bukott tesztfájl) — másodpercekbe kerül, viszont elkapja, ha a javítás máshol tört el valamit. Teszt-fájl kiválogatás nem a te dolgod.
 5. **A stack életciklusa változatlan:** minden nehéz-teszt futás tiszta indítás + takarítás. Az inkrementális hurokkal ez tipikusan csak 2× történik meg egy validálásban.
 6. **A kör típusa a `## <sec:round> N` blokk fejlécében áll**: `— <status:round_type_full>` vagy `— <status:round_type_light>` (a `round-log.py open --type teljes|gyors` írja). A riport eleje egy mondatban elmagyarázza a két típust — ezt a szkript írja a fájl létrehozásakor.
@@ -152,6 +152,19 @@ python3 <platform-scripts-mappa>/round-log.py step \
 - **Egy tudatosan kihagyott teszt-kategória** a lépés-tábla „kihagyva” sora, indokkal: `round-log.py step … --skip-category "<kategória>|<miért>"` (pl. „nincs VPN ebben a körben”). A kör-lefedettség kapuja (RUN1) ezt a sort fogadja el felmentésként — indok nélkül nem. **A kihagyott kategória sorát csak a `--skip-category` írhatja:** egy kézzel beírt „<status:skipped>” sor nem felmentés.
 
 Így egy megszakadt futás után is látszik, meddig jutott (lásd „Megszakított futás kezelése").
+
+#### 0/c. A validálás eleje — a `before_validate` pont (csak az első körben)
+
+**A validálás első körének megnyitása után, a tesztek előtt, egyszer** a pont-futtató a `before_validate` pont pluginjait futtatja (például egy adatbázis indítása, egy Jira-jegy beolvasása) — gyors és megerősítő körben nem:
+
+```bash
+python3 <platform-scripts-mappa>/plugin-run.py --point before_validate \
+  --round-dir specs/cycle-NN-<cycle-name>/test-report/<val-mappa>/round-01
+```
+
+- **`exit 0`** → tovább az 1. lépésre; nincs bekötött példány → egy sor mondja ki;
+- **`exit 2`** → **a validálás nem indul**: egy plugin `FAIL_*`-t adott, vagy egy példány hibás — STOP + humán (VD5), a teendő a kiírt sorokban; utána a megállás ága, köztük az `after_validate` (`--stopped`);
+- **`exit 3`** → egy `mcp` / `agent` példány hívása (lásd a statikus réteg 2/a pontját), utána a kiírt `--resume`.
 
 <!-- ANCHOR:round-close-report -->
 ### 5. A kör LEZÁRÁSA a `validation-report.md`-ben (VD9 — kötelező, a naplózó szkript ELŐTT)

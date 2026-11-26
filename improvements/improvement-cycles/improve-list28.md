@@ -1,6 +1,6 @@
 # `list28` — Fekete doboz pluginok a validate három pontján, külön plugin-telepítővel; a Sonar az első gyári plugin (alapból `local`, `remote`-ra állítható)
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-26) — P1–P2 kész: a szerződés, a betöltő, a pont-futtató
+> **Állapot:** `Végrehajtás alatt` (2026-11-26) — P1–P3 kész: a szerződés, a pont-futtató, a validate bekötése
 > **Branch:** `improve-list28`
 >
 > **A cél** (a Felhasználó, 2026-11-25, `improvements/brainstorm/12-sonar-remote-k8s-szerver.md`, lezárva):
@@ -1030,6 +1030,20 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
 
 ## 7. Napló
 
+- 2026-11-26 — P3: a validate bekötése mindkét nyelven — a `validate-steps` statikus rétege a `validate_scan` pont
+  (`plugin-run.py`, a négy kilépő kód, az `exit 3`-as modell-hívás és a `--resume`, a plugin utasítása adatként, a
+  hatókörön kívüli tétel VD5/7), a `validate-round` új 0/c lépése a `before_validate` (csak az első körben), a
+  `validate-loop` új szakasza az `after_validate` (egyszer, minden kimeneten, a megállás ágán `--stopped`), a PASS
+  teendői közt a 07-ben és a `validate-quick-flow`-ban a 3.b lépés, a DoD-mondat („a `validate_scan` minden
+  pluginja `PASS` vagy `SKIPPED`”), a javító útválasztása (plugin-tétel → `as-implement-fixer`, a PR körében
+  `as-review-fixer`; a `fixer`, `evidence`, `fix_guide` helyett a tételek, az utasítás szó szerint és a riportok
+  útja), az `as-test-runner`, az `as-implement-fixer`, az `as-review-fixer`, az `as-reviewer`, a `fix-mode-implement`,
+  a 03b, a 09, a 09b és a quick-flow egy-egy említése, a két leírás (`descriptions.json`, hu 116 / en 125 karakter).
+  Eltérés a listától: a futtató új kapcsolót kapott, **`--only <példány>`** — a gyors kör ma is csak a bukott sort
+  futtatja újra (VD10), e nélkül a Sonar minden gyors körben újra elemezne. A `contract-guard.py` védett
+  konfigurációi közé a `.alespec-plugins/` (a javító nem gyengítheti a plugin beállítását). A betöltő a kód
+  mappáját abszolútra oldja (a P13-ágens jelezte: a `selftest` relatív úttal nem találta a `run.py`-t). Próbák: a
+  négy szöveg-ellenőrző zöld, a quick-flow 440 (hu) / 442 (en) sor — nem nőtt; a `t0plugins` 11 esete zöld.
 - 2026-11-26 — P2: a `plugin-run.py` (a pont mappája és az `out_dir` a `L28-D4` táblája szerint; a sorrend
   `priority`, majd név; a takarítás a `run` után, a `teardown/` almappába; a szakaszos futás `exit 3`-mal és
   `--resume`-mal, az állapot a pont mappájának `plugin-run.json`-jában; `--no-model`, `--preflight`, `--teardown`,

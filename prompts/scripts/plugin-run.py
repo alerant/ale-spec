@@ -42,6 +42,7 @@ Használat:
   plugin-run.py --point <pont> (--round-dir <kör> | --cycle-dir <ciklus>) [--stopped] [--no-model]
   plugin-run.py --point <pont> … --resume       # a modell hívása után: a válasz ellenőrzése, tovább
   plugin-run.py --point <pont> … --teardown     # csak a pont takarításai
+  plugin-run.py --point validate_scan … --only <példány>   # a gyors kör: csak a bukott példány
   plugin-run.py --preflight [--points <p1,p2>]  # a bekapcsolt `command` példányok `check`-je
   plugin-run.py --check <példány>               # egy példány `check`-je (az `/as-project-setup`)
 
@@ -209,11 +210,12 @@ def save_state(pdir, state):
     pl.write_json(pdir / STATE, state)
 
 
-def plan(insts, point, teardown_only):
+def plan(insts, point, teardown_only, only=()):
     out = []
     if not teardown_only:
-        out += [{"instance": i.name, "kind": "run"} for i in pl.bound(insts, point, "run")]
-    if point in pl.TEARDOWN_IMPLEMENTED:
+        out += [{"instance": i.name, "kind": "run"} for i in pl.bound(insts, point, "run")
+                if not only or i.name in only]
+    if point in pl.TEARDOWN_IMPLEMENTED and not only:
         out += [{"instance": i.name, "kind": "teardown"} for i in pl.bound(insts, point, "teardown")]
     return out
 
@@ -226,6 +228,8 @@ def resume_cmd(args):
     for flag, on in (("--stopped", args.stopped), ("--no-model", args.no_model), ("--teardown", args.teardown)):
         if on:
             parts.append(flag)
+    for name in args.only:
+        parts += ["--only", name]
     return " ".join(parts + ["--resume"])
 
 
@@ -251,7 +255,7 @@ def run_point(args):
     if not state:
         cycle = cycle_info(root, cdir, rdir, args.point, args.target)
         state = {"point": args.point, "stopped": args.stopped, "no_model": args.no_model,
-                 "cycle": cycle, "order": plan(list(insts.values()), args.point, args.teardown),
+                 "cycle": cycle, "order": plan(list(insts.values()), args.point, args.teardown, args.only),
                  "results": {}, "pending": None, "done": False}
     cycle = state["cycle"]
     if args.resume:
@@ -454,6 +458,7 @@ def main(argv=None):
     ap.add_argument("--no-model", action="store_true", help=ui("plr_h_no_model"))
     ap.add_argument("--stopped", action="store_true", help=ui("plr_h_stopped"))
     ap.add_argument("--teardown", action="store_true", help=ui("plr_h_teardown"))
+    ap.add_argument("--only", action="append", default=[], metavar="INSTANCE", help=ui("plr_h_only"))
     ap.add_argument("--preflight", action="store_true", help=ui("plr_h_preflight"))
     ap.add_argument("--points", help=ui("plr_h_points"))
     ap.add_argument("--check", metavar="INSTANCE", help=ui("plr_h_check"))
@@ -478,6 +483,9 @@ def main(argv=None):
         return STOP
     if args.point not in pl.POINT_NAMES:
         die(ui("pl_point_unknown", point=args.point, where="--point", hint="", valid=", ".join(pl.IMPLEMENTED)))
+    unknown = [n for n in args.only if not (pl.project_root() / pl.PROJECT_DIR / n).is_dir()]
+    if unknown:
+        die(ui("pl_no_instance", name=", ".join(unknown)))
     if args.point not in pl.IMPLEMENTED:
         print(ui("pl_point_not_impl", point=args.point, field="--point", where="plugin-run.py"), file=sys.stderr)
         return CONTINUE

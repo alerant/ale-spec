@@ -3108,7 +3108,8 @@
       "plr_h_check": "egy példány `check`-je (az `/as-project-setup` a beállítás végén)",
       "stc_plugin_row_gone": "HIBA: `plugin:` sor a statikus táblában: {names} — a plugin a táblából kikerült; a helye egy plugin-példány (`.alespec-plugins/<NN>-<név>/config.json`), beállítás: `/as-project-setup plugins`",
       "stc_validate_row_gone": "⚠ a `validate` fázisú sor nem fut: {names} — a validálás ellenőrzése egy `command` plugin-példány a `validate_scan` ponton (`/as-project-setup plugins`)",
-      "stc_timeout_short": "⚠ nem futott le — időtúllépés ({timeout} s)"
+      "stc_timeout_short": "⚠ nem futott le — időtúllépés ({timeout} s)",
+      "plr_h_only": "csak ezek a példányok (ismételhető) — a gyors kör: a bukott példány fut újra, a takarítás nem"
     }
   },
   "en": {
@@ -6220,7 +6221,8 @@
       "plr_h_check": "the `check` of one instance (`/as-project-setup` at the end of the setup)",
       "stc_plugin_row_gone": "ERROR: `plugin:` row in the static table: {names} — plugins left the table; its place is a plugin instance (`.alespec-plugins/<NN>-<name>/config.json`), set it up with `/as-project-setup plugins`",
       "stc_validate_row_gone": "⚠ a `validate` phase row does not run: {names} — a validation check is a `command` plugin instance at the `validate_scan` anchor (`/as-project-setup plugins`)",
-      "stc_timeout_short": "⚠ did not finish — timeout ({timeout} s)"
+      "stc_timeout_short": "⚠ did not finish — timeout ({timeout} s)",
+      "plr_h_only": "only these instances (repeatable) — the quick round: the failed instance runs again, no teardown"
     }
   }
 }

@@ -123,7 +123,7 @@ Futtasd a ciklus típusa szerinti validáló skillt a PR körének mappájával 
 
 _(quick-flow ciklusban — `spec-plan.md` van, `plan.md` nincs: `/as-validate-quick-flow input: @specs/cycle-NN_quick-flow_<cycle-name> kör-mappa: pr-validate`; hibajavító ciklusnál a mappa `cycle-NN.M_bugfix_quick-flow_<cycle-name>`.)_
 
-- A skill a saját szabályai szerint fut: gyors tesztek → statikus réteg (statikus ellenőrzések a kódelemzővel, kódreview) → nehéz tesztek; bukásnál javító hurok, legfeljebb **három javítási kísérlettel egy közös számlálón**; nem javítható esetben azonnal megáll, és hibaleírást ír (`test-report/pr-validate/failed-validation-NN.md`). A részletek a skillben.
+- A skill a saját szabályai szerint fut: gyors tesztek → statikus réteg (a `validate_scan` pluginjai, kódreview) → nehéz tesztek; bukásnál javító hurok, legfeljebb **három javítási kísérlettel egy közös számlálón**; nem javítható esetben azonnal megáll, és hibaleírást ír (`test-report/pr-validate/failed-validation-NN.md`). A részletek a skillben.
 - **Ha a platformod skillből nem tud skillt indítani**, állj meg, és add a felhasználónak a fenti parancsot; a validálás után futtasd újra ezt a skillt. Ha a `pr-validate/` utolsó lezárt köre zöld teljes kör, és utána csak a validálás saját lezáró commitja jött, a validálást **ne futtasd újra** — a 3. lépés kapuja ellenőrzi.
 - **A validálás megállt** (hibaleírás készült) → a *Megállás* szakasz.
 

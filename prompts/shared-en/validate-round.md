@@ -33,12 +33,12 @@ The validation may be interrupted at any time. At a restart (a repeated run):
 
 > **Not every round is full.** Most of the cost of the loop comes from the heavy tests (the stack up/down, E2E, regression); re-running these immediately after a fix is a waste, because the fix typically targeted a single item, and often does not succeed on the first attempt.
 >
-> **The step order of the full round serves this too (VD13): cheap → static → expensive.** The static checks (the code analyzer) and the code review run without a stack, and fixing their items **changes the code** — therefore both come **before** the heavy tests. The other way round, the price of every static finding would be a discarded E2E run.
+> **The step order of the full round serves this too (VD13): cheap → static → expensive.** The plugins of `validate_scan` (code analysis, lint, scanners) and the code review run without a stack, and fixing their items **changes the code** — therefore both come **before** the heavy tests. The other way round, the price of every static finding would be a discarded E2E run.
 
 | Round type | When | What runs |
 |---|---|---|
-| **A full round** | (a) the **first** round of the phase; (b) the **closing confirming** round | 1. the fast tests → 2. **the static layer: the static checks with the code analyzer + the code review** (only if 1 is green) → 3. the heavy tests + the regression (only if 1–2 are green) → 3/b. the **trial deploy**, if the cycle affects the deployment (only if 1–3 are green) → 3/c. the **dev deploy**, if the project asks for it during validation (only if 1–3/b are green) → 4. the DoD/tasks/report gate, and, if the calling skill has it, the test review at the end |
-| **A quick round** | every round **after a fix**, until it is green | **the complete fast test set** (unit/typecheck) + **exclusively the failed item(s)** that were a heavy test, a static check (an item of the code analyzer too) or a review finding — nothing else. For a review item the quick-round run of the `as-reviewer`: it looks at the open items of the previous round and the diff of the fix, and writes into its own round folder (RV2). **The trial deploy and the dev deploy do not run in a quick round** — the next full round confirms the fix of a failed trial deploy or dev deploy |
+| **A full round** | (a) the **first** round of the phase; (b) the **closing confirming** round | 1. the fast tests → 2. **the static layer: the plugins of `validate_scan` + the code review** (only if 1 is green) → 3. the heavy tests + the regression (only if 1–2 are green) → 3/b. the **trial deploy**, if the cycle affects the deployment (only if 1–3 are green) → 3/c. the **dev deploy**, if the project asks for it during validation (only if 1–3/b are green) → 4. the DoD/tasks/report gate, and, if the calling skill has it, the test review at the end |
+| **A quick round** | every round **after a fix**, until it is green | **the complete fast test set** (unit/typecheck) + **exclusively the failed item(s)** that were a heavy test, a plugin item (only the failed instance: `--only <instance>`) or a review finding — nothing else. For a review item the quick-round run of the `as-reviewer`: it looks at the open items of the previous round and the diff of the fix, and writes into its own round folder (RV2). **The trial deploy and the dev deploy do not run in a quick round** — the next full round confirms the fix of a failed trial deploy or dev deploy |
 
 **The course of the loop:**
 
@@ -53,7 +53,7 @@ round 4     full round   → PASS (or FAIL → the loop continues)
 
 1. **A PASS can only be given from a full round** in which the **code review also ran and is clean** (RV1). A green quick round is **not** a validation — after it a full confirming round starts **immediately**, in the same run, without a fix. ("The unit tests were green, it must be fine" → forbidden.)
 2. **A quick round is also ONE round** (VD4a): at its end exactly one `failure-counter.py` entry is produced, with the same item names. After a failed quick round a fix comes the same way, on the same shared counter; a green quick round does not reset the counter.
-3. **If the failure was a heavy test, a static check (an item of the code analyzer) or a review finding**, that **one** item has to be confirmed in the quick round as well (for a review item with the quick-round run of the `as-reviewer`, which looks at the open items of the previous round), that is, it has to be run (otherwise the fix cannot be confirmed) — but only that, not the whole heavy set. Running a single E2E test case also requires bringing up the stack; if this cannot be solved partially (according to the plan only the whole set can be run), then **that round will be full** — mark it so in the report.
+3. **If the failure was a heavy test, a plugin item or a review finding**, that **one** item has to be confirmed in the quick round as well (for a review item with the quick-round run of the `as-reviewer`, which looks at the open items of the previous round), that is, it has to be run (otherwise the fix cannot be confirmed) — but only that, not the whole heavy set. Running a single E2E test case also requires bringing up the stack; if this cannot be solved partially (according to the plan only the whole set can be run), then **that round will be full** — mark it so in the report.
 4. **We do not narrow the fast set.** In a quick round the **complete** unit/typecheck suite runs (not only the failed test file) — it costs seconds, but it catches it if the fix broke something elsewhere. Selecting test files is not your business.
 5. **The lifecycle of the stack is unchanged:** every heavy-test run is a clean start + cleanup. With the incremental loop this typically happens only 2× in a validation.
 6. **The type of the round stands in the header of the `## <sec:round> N` block**: `— <status:round_type_full>` or `— <status:round_type_light>` (written by `round-log.py open --type full|quick`). The beginning of the report explains the two types in one sentence — the script writes it when it creates the file.
@@ -152,6 +152,19 @@ python3 <platform-scripts-mappa>/round-log.py step \
 - **A test category left out deliberately** is a "skipped" row of the step table, with a reason: `round-log.py step … --skip-category "<category>|<why>"` (e.g. "no VPN in this round"). The round coverage gate (RUN1) accepts this row as an exemption — without a reason it does not. **Only `--skip-category` may write the row of a skipped category:** a "<status:skipped>" row typed in by hand is not an exemption.
 
 This way, even after an interrupted run, it is visible how far it got (see "Handling an interrupted run").
+
+#### 0/c. The start of the validation — the `before_validate` anchor (only in the first round)
+
+**After opening the validation's first round, before the tests, once** the anchor runner runs the plugins of the `before_validate` anchor (for example starting a database, reading a Jira issue) — not in a quick or a confirming round:
+
+```bash
+python3 <platform-scripts-mappa>/plugin-run.py --point before_validate \
+  --round-dir specs/cycle-NN-<cycle-name>/test-report/<val-folder>/round-01
+```
+
+- **`exit 0`** → on to step 1; no bound instance → one line says so;
+- **`exit 2`** → **the validation does not start**: a plugin gave `FAIL_*`, or an instance is invalid — STOP + human (VD5), the fix is in the printed lines; then the stop branch, the `after_validate` (`--stopped`) included;
+- **`exit 3`** → a call of an `mcp` / `agent` instance (see point 2/a of the static layer), then the printed `--resume`.
 
 <!-- ANCHOR:round-close-report -->
 ### 5. CLOSING the round in `validation-report.md` (VD9 — mandatory, BEFORE the logging script)

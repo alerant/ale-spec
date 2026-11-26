@@ -123,7 +123,7 @@ Run the validating skill of the cycle type with the folder of the PR round — t
 
 _(in a quick-flow cycle — there is `spec-plan.md`, there is no `plan.md`: `/as-validate-quick-flow input: @specs/cycle-NN_quick-flow_<cycle-name> round-folder: pr-validate`; for a bugfix cycle the folder is `cycle-NN.M_bugfix_quick-flow_<cycle-name>`.)_
 
-- The skill runs by its own rules: fast tests → the static layer (static checks with the code analyzer, code review) → heavy tests; on a failure the fix loop, with at most **three fix attempts on one shared counter**; in a non-fixable case it stops at once and writes a failure description (`test-report/pr-validate/failed-validation-NN.md`). The details are in the skill.
+- The skill runs by its own rules: fast tests → the static layer (the plugins of `validate_scan`, code review) → heavy tests; on a failure the fix loop, with at most **three fix attempts on one shared counter**; in a non-fixable case it stops at once and writes a failure description (`test-report/pr-validate/failed-validation-NN.md`). The details are in the skill.
 - **If your platform cannot start a skill from a skill**, stop and give the user the command above; after the validation run this skill again. If the last closed round of `pr-validate/` is a green full round, and only the closing commit of the validation itself came after it, **do not run** the validation again — the gate of step 3 checks it.
 - **The validation stopped** (a failure description was written) → the *Halt* section.
 

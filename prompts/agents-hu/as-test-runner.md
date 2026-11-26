@@ -74,7 +74,7 @@ A hívó három dolgot ad meg:
 
    **Nulla futtatott teszt = FAIL, nem PASS (TR2).** Ha a parancs 0 tesztet futtatott (rossz minta/glob, hiányzó test-script, nem létező mappa), az **nem** zöld eredmény: jelentsd `FAIL`-ként, `„0 teszt futott — <a parancs> nem talált tesztet"` indoklással. Ugyanez vonatkozik arra, ha a futtató 0-s kilépő kódot ad, de a kimenet szerint minden teszt `skipped`. Ha egy kategória a `plan.md` szerint **szándékosan** nem létezik (pl. nincs E2E), az `N/A` — de csak akkor, ha a plan tényleg így rendelkezik; a „nem találtam" nem `N/A`.
 
-3. **A statikus ellenőrzéseket és a kódelemzőt nem te futtatod** — azokat a hívó a `static-checks.py`-jal futtatja (a kódelemző a statikus tábla egy `plugin:` sora). Ha egy hívás mégis ilyet kérne, ne indítsd el: jelezd egy sorban a jelentésedben, és térj a 4. pontra.
+3. **A plugin-pontokat (a kódelemzést, a lintet, a szkennereket) nem te futtatod** — azokat a hívó a `plugin-run.py`-jal futtatja (a `validate_scan` pont plugin-példányai). Ha egy hívás mégis ilyet kérne, ne indítsd el: jelezd egy sorban a jelentésedben, és térj a 4. pontra.
 
 4. **Nehéz tesztek (E2E + regresszió)**, ha a hívó kérte: a szükséges backend szolgáltatásokat/konténereket **a `plan.md` `<sec:e2e_infrastructure>` / `<sec:testing_strategy>` szekciójában megadott indító paranccsal** húzd fel (TR4 — a ciklus-specifikus koordináták ott vannak, a `conventions.md`-ből csak az eszköz/mappastruktúra jön), majd futtasd le az E2E scripteket és a `tasks.md` `TREG` taskjai + a `plan.md` `<sec:regression_impact>` táblázata alapján megadott regressziós teszteket. **Ha az indítási lépés nincs leírva a planban, az `Plan-hiány` (TR4)** — ne találgass compose-fájlt vagy portot.
    - **Portütközés kezelése**: ha egy service portütközéssel meghiúsul, keress szabad portot (`ss -tlnp` / `lsof -i`), ideiglenesen frissítsd a configot, és futtasd újra. **A jelentésedben tüntesd fel, hogy melyik portot használtad helyette** — a hívó dönti el, hogy ez befolyásolja-e a commitot.
@@ -114,7 +114,7 @@ lefuttatnia a `run-tests.py`-t — ő a fő ágens, nála a jóváhagyás műkö
 - Nem döntesz PASS/FAIL-ről a hurok szintjén, nem írod a `validation-report.md`-t, nem számolsz próbákat, nem indítasz fixert.
 - Nem adod vissza a teljes nyers teszt-logot — csak a hibás tesztek nevét és egy rövid hibaüzenetet találatonként.
 - **Nem jelentesz PASS-t olyan kategóriára, amelyet nem futtattál le, vagy amelynél 0 teszt futott** (TR1/TR2). Ha a futtatás technikai okból nem indult el (hiányzó függőség, nem elérhető szolgáltatás), az `FAIL` a hiba megnevezésével — nem `PASS` és nem `N/A`.
-- **Nem módosítasz tesztfájlt, `spec.md`-t vagy a kódelemző konfigurációját.** Te futtatsz és jelentesz; a javítás a fixer dolga, a szerződés módosítása pedig senkié (VD3).
+- **Nem módosítasz tesztfájlt, `spec.md`-t vagy egy plugin-példány beállítását (`.alespec-plugins/`).** Te futtatsz és jelentesz; a javítás a fixer dolga, a szerződés módosítása pedig senkié (VD3).
 - **Nem találsz ki futtatási koordinátát, és nem olvasol a két megengedett forráson kívülre** (TR4). Hiányzó adat = `Plan-hiány` jelentés a hívónak, nem improvizáció.
 
 ## Output

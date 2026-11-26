@@ -32,7 +32,7 @@ _Mit mutat ez a táblázat: a kör lépéseit a végrehajtás sorrendjében — 
 | # | Idő | Lépés | Mit futtatott | Eredmény |
 |---|---|---|---|---|
 | 1 | 10:32 | Teszt-kategória: `unit` (local · implement, validate) | `run-tests.py … --type gyors` | ✓ minden gyors teszt átment — 43 passed / 0 failed / 0 skipped |
-| 2 | 10:33 | statikus ellenőrzések | `static-checks.py --round-dir …/round-01` | ✓ a lint, a függőség-ellenőrzés és a kódelemző (`sonar`: a Quality Gate átment, blokkoló találat nincs — MINOR: 3) zöld |
+| 2 | 10:33 | a `validate_scan` pluginjai | `plugin-run.py --point validate_scan --round-dir …/round-01` | ✓ a lint, a függőség-ellenőrzés és a kódelemzés (`01-sonar-local`: a Quality Gate átment, blokkoló találat nincs) zöld |
 | 3 | 10:41 | kódreview | `as-reviewer` — a teljes diff (`main…cycle-07`) | ✗ a review blokkoló tételt talált — lásd a Megállapításokat |
 | 4 | — | nehéz tesztek | — | kihagyva — a statikus réteg bukott |
 | 5 | — | Teszt-kategória: `rest-e2e` (remote · validate, dev-test) | — | kihagyva — nincs VPN ebben a körben |

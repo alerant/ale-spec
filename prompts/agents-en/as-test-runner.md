@@ -74,7 +74,7 @@ The caller provides three things:
 
    **Zero tests run = FAIL, not PASS (TR2).** If the command ran 0 tests (wrong pattern/glob, missing test script, nonexistent folder), that is **not** a green result: report it as `FAIL`, with the reasoning `"0 tests ran — <the command> found no tests"`. The same applies if the runner returns a 0 exit code but the output shows every test as `skipped`. If a category **deliberately** does not exist according to `plan.md` (e.g. no E2E), that is `N/A` — but only if the plan actually states so; "I couldn't find it" is not `N/A`.
 
-3. **You do not run the static checks and the code analyzer** — the caller runs those with `static-checks.py` (the code analyzer is a `plugin:` row of the static table). If a call still asked for that, do not start it: report it in one line, and move to step 4.
+3. **You do not run the plugin anchors (code analysis, lint, scanners)** — the caller runs those with `plugin-run.py` (the plugin instances of the `validate_scan` anchor). If a call still asked for that, do not start it: report it in one line, and move to step 4.
 
 4. **Heavy tests (E2E + regression)**, if requested by the caller: bring up the required backend services/containers **using the startup command given in the `<sec:e2e_infrastructure>` / `<sec:testing_strategy>` section of `plan.md`** (TR4 — the cycle-specific coordinates are there, only the tool/folder structure comes from `conventions.md`), then run the E2E scripts and the regression tests specified by the `TREG` tasks in `tasks.md` + the `<sec:regression_impact>` table of `plan.md`. **If the startup step is not described in the plan, that is a `Plan gap` (TR4)** — do not guess a compose file or a port.
    - **Handling port conflicts**: if a service fails to start due to a port conflict, look for a free port (`ss -tlnp` / `lsof -i`), temporarily update the config, and rerun. **State in your report which port you used instead** — the caller decides whether this affects the commit.
@@ -114,7 +114,7 @@ must run `run-tests.py` — it is the main agent, where approval works.
 - You do not decide PASS/FAIL at the loop level, you do not write `validation-report.md`, you do not count attempts, you do not start a fixer.
 - You do not return the full raw test log — only the name of each failed test and a short error message per finding.
 - **You do not report PASS for a category you did not run, or for which 0 tests ran** (TR1/TR2). If a run did not start for a technical reason (missing dependency, unavailable service), that is `FAIL` naming the error — not `PASS` and not `N/A`.
-- **You do not modify a test file, `spec.md`, or the configuration of the code analyzer.** You run and report; fixing is the fixer's job, and modifying the contract is nobody's job (VD3).
+- **You do not modify a test file, `spec.md`, or the setting of a plugin instance (`.alespec-plugins/`).** You run and report; fixing is the fixer's job, and modifying the contract is nobody's job (VD3).
 - **You do not invent run coordinates, and you do not read from outside the two permitted sources** (TR4). Missing data = a `Plan gap` report to the caller, not improvisation.
 
 ## Output

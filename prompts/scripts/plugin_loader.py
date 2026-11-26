@@ -219,7 +219,7 @@ def _bindings_problems(entries, where, kind):
 
 def validate_code(directory):
     """A kód ellenőrzése: `Code`, vagy `PluginError` a hiba megnevezésével."""
-    directory = Path(directory)
+    directory = Path(directory).resolve()
     path = directory / "plugin.json"
     if not path.is_file():
         raise PluginError(ui("pl_no_manifest", path=path.as_posix()))

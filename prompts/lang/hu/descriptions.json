@@ -7,7 +7,7 @@
   "as-write-tasks": "alespec 04 — a terv feladatokra bontása, ha a plan.md Task írásra kész: [RED] / [GREEN] / [CHECK] taskok.",
   "as-analyze": "alespec 05 — kereszt-fázisos konzisztencia-kapu a spec, a terv és a taskok között, önjavító hurokkal, az implementáció előtt.",
   "as-implement": "alespec 06 — az implementáció a tasks.md szerint, ha az analízis PASS: kód, tesztek, taskonkénti commit.",
-  "as-validate": "alespec 07 — validálás és kódreview egy önjavító hurokban: tesztek, statikus ellenőrzések a kódelemzővel, DoD-kapu.",
+  "as-validate": "alespec 07 — validálás és kódreview egy önjavító hurokban: tesztek, a validate_scan pluginjai (pl. Sonar), DoD-kapu.",
   "as-doc-sync": "alespec 08 — a docs-generated/ és a teszt-elvárás regiszter frissítése a validálás után, a merge előtt.",
   "as-merge-deploy-test": "alespec 09 — PR nélküli ciklusvég: a fő ág ellenőrzése, verzió-léptetés, deploy és dev-teszt, majd a merge.",
   "as-create-pr": "alespec 09a — a PR-es ciklusvég első lépése: a ciklus ágának felküldése és a PR megnyitása.",
@@ -37,7 +37,7 @@
     "role": "Dokumentáció-szinkron diagnoszta ágens (read-only tervkészítő)"
   },
   "as-implement-fixer": {
-    "description": "A 07-validate önjavító hurok javító belépője: a 06-implement Fix-módjára delegál a teszt-, statikus (kódelemző-) és DoD-hibák javításához, a bukott kör munkalistájából (round-NN/validate-task.md; a PR körében a pr-validate/ alatt), illetve egy jóváhagyott drift után a tasks.md drift-NN taskjainak megvalósításához.",
+    "description": "A 07-validate önjavító hurok javító belépője: a 06-implement Fix-módjára delegál a teszt-, plugin- és DoD-hibák javításához, a bukott kör munkalistájából (round-NN/validate-task.md; a PR körében a pr-validate/ alatt), illetve egy jóváhagyott drift után a tasks.md drift-NN taskjainak megvalósításához.",
     "role": "Implement Fix-mód végrehajtó wrapper (a validate-hurok 06-fázis javítója)"
   },
   "as-plan-fixer": {

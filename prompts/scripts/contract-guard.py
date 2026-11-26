@@ -93,7 +93,9 @@ TEST_PATH_HINTS = ["test/", "tests/", "spec/", "specs/__tests__/", "__tests__/",
 TEST_FILE_RE = re.compile(r"(\.test\.|\.spec\.|_test\.py$|_test\.go$|Test\.java$|Tests?\.cs$|test_.*\.py$)")
 CONFIG_HINTS = ["sonar-project.properties", "sonar-project.js", ".eslintrc", "eslint.config",
                 "ruff.toml", ".flake8", "pyproject.toml", "tslint.json", "checkstyle.xml",
-                "sonar.properties", ".sonarcloud.properties"]
+                "sonar.properties", ".sonarcloud.properties",
+                # a plugin-példányok beállítása (a kódelemzés, a szkennerek küszöbei)
+                ".alespec-plugins/"]
 
 
 def git(args, cwd=None):
