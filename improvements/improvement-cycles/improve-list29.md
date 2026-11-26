@@ -1030,6 +1030,7 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
 
 ## 7. Napló
 
+- 2026-11-27 — **a `main` beolvasztva az ágba** (`83635b7`; a párhuzamos `list28` — a spec és a plan külső review-ja): 15 fájl ütközése feloldva (mindkét kör változása megtartva; a `README` 51 Python-fájlt mond), a T0-jegyzék frissítve. A záró teszt újra a kör tervével (`--auto --plan`, `type: auto`), tiszta munkafán: `tests/results/20261126T225020Z-auto` — rétegek T0, T1, T1′; **890 pass · 0 fail · 0 skip**, 13,0 perc.
 - 2026-11-26 — **átszámozva `list28` → `list29`.** A beolvasztáskor derült ki, hogy a 28-as sorszámot egy párhuzamos kör (a spec és a plan külső review-ja, `d1a45a5`) 2026-11-25-én már beolvasztotta; a kör fájljai, az ág (`improve-list29`), a döntés-azonosítók (`L29-D…`) és a meta-prompt / tesztek hivatkozásai átírva. A kör korábbi commitjainak üzenete `improve-list28`-at mond.
 - 2026-11-26 — **a végrehajtás kész.** A keret tesztje a kör tervével (`--auto --plan`, `type: auto`), tiszta munkafán,
   a `72d414a`-n: `tests/results/20261126T210816Z-auto` — rétegek T0, T1, T1′; **870 pass · 0 fail · 0 skip**, 12,9 perc.
