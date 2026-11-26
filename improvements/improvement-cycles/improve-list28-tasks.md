@@ -66,7 +66,7 @@
 - [ ] `P5` — a telepítő (`install-plugin.sh` / `.ps1`, nyilvántartás)
 - [x] `P6` — a Sonar átírása
 - [ ] `P9` — az `/as-project-setup` (plugin-fa, beállítás, sorrend)
-- [ ] `P7` — a többi gyári plugin
+- [x] `P7` — a többi gyári plugin
 - [ ] `P12` — a 09-es fázisok `after` pontjai (promptok, CI)
 - [ ] `P13` — a `webhook` és a `jira` gyári plugin; a `notify.py` megszűnése
 - [ ] `P8` — `/asdev-create-plugin` (fejlesztői skill)

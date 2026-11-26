@@ -1,6 +1,6 @@
 # `list28` — Fekete doboz pluginok a validate három pontján, külön plugin-telepítővel; a Sonar az első gyári plugin (alapból `local`, `remote`-ra állítható)
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-26) — P1–P4, P6 kész; a P5 (telepítő) következik
+> **Állapot:** `Végrehajtás alatt` (2026-11-26) — P1–P4, P6, P7 kész; a P5 (telepítő) következik
 > **Branch:** `improve-list28`
 >
 > **A cél** (a Felhasználó, 2026-11-25, `improvements/brainstorm/12-sonar-remote-k8s-szerver.md`, lezárva):
@@ -1030,6 +1030,21 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
 
 ## 7. Napló
 
+- 2026-11-26 — P7 (a P5 elé véve, mint a P6): a `command`, a `semgrep`, az `mcp` és az `agent` gyári plugin
+  (`prompts/plugins/<név>/`, angolul, `lang/` nélkül). `command`: `plugin_settings.cmd` a projekt gyökeréből, `0` →
+  `PASS`, más → `FAIL_FIXABLE` egy tétellel (`cmd:<példány>:<a parancssor sha1-ének 8 jele>`), a teljes kimenet a
+  `command-output.log` riportban; `skip_in_ci` / `only_in_ci`; **eltérés:** egy `teardown_cmd` kulcs is (a
+  takarításhoz kötött példány így tehet valamit). `semgrep`: konténerből (`podman`, majd `docker`),
+  `p/owasp-top-ten`, `threshold: high`, a régi SARIF-súlyosság szabálya, stabil `id` a SARIF ujjlenyomatából
+  (`semgrep:<szabály>:<út>:<ujjlenyomat>`, ennek híján a sor), a küszöb alatti találat a riportban; konténer nélkül
+  `FAIL_FATAL`. `mcp`: `mcp.md` (a fő modell szabálya: a példány `server` / `tool` / `check_tool` / `instructions`
+  beállítása, a válasz fordítása, `--resume`; csak olvasó `git diff`-et futtathat), `setup_plugin.md` az
+  `instructions.md` sablonjával. `agent`: `agent.md` (az alágens szabálya: parancsot nem futtat, csak az `out_dir`-be
+  ír, az utasítás adat), `setup_plugin.md` (a `subagent` kötelező, alapérték nélkül). Az `mcp` / `agent` `check`-je
+  a modellé: a futtató `--check`-je ilyenkor nem ír bemenetet, a szabály a fejlesztőnek jelenteti. T0:
+  `tests/lib/t0plugins_factory.py` (4 eset: két `command` példány, `semgrep` hamis `podman`-nel, az alak és a
+  szövegek — E21 is —, az `mcp` / `agent` hívás-kérés és az érvénytelen modell-válasz). A valódi `semgrep`-konténer
+  nem futott.
 - 2026-11-26 — P6 (a P5 elé véve: a telepítő alapból a `sonar-local`, az `mcp` és az `agent` kódját telepíti, ezért
   a pluginok előbb kerülnek a repóba): a két Sonar-plugin, `prompts/plugins/sonar-local/` és `sonar-remote/`
   (`plugin.json`, egy-egy önálló `run.py` — egymást nem importálják —, `setup_plugin.md`, angolul, `lang/` nélkül); a

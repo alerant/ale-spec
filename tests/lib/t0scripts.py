@@ -7763,6 +7763,9 @@ CASES += t0plugins.CASES
 from . import t0plugins_sonar  # noqa: E402
 
 CASES += t0plugins_sonar.CASES
+from . import t0plugins_factory  # noqa: E402
+
+CASES += t0plugins_factory.CASES
 
 REQUIRED_SCRIPT_CASES = ("main-ahead-check", "git-preflight", "cycle-open", "phase-commit", "round-log",
                          "small-change-check", "list-format-check", "conventions-check", "review-diff", "cycle-ids",

@@ -1,0 +1,25 @@
+{
+  "contract": 1,
+  "name": "semgrep",
+  "type": "command",
+  "version": "1.0.0",
+  "description": "Code-level security scan with Semgrep in a container (podman or docker), by default with the OWASP Top Ten ruleset; findings at or above the threshold are fixable items.",
+  "defaults": {
+    "run": [
+      {
+        "point": "validate_scan",
+        "priority": 30
+      }
+    ],
+    "teardown": [],
+    "timeout": 1800,
+    "plugin_settings": {
+      "runtime": "auto",
+      "image": "docker.io/semgrep/semgrep",
+      "config": "p/owasp-top-ten",
+      "threshold": "high",
+      "exclude": [],
+      "command": ""
+    }
+  }
+}
