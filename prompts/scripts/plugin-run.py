@@ -24,7 +24,8 @@ után is folytatható. `--no-model` mellett (a CI shell-lépése) az `mcp` / `ag
   after_create_pr                                    <ciklus>/test-report/create-pr/plugins/<példány>/
   after_merge                                        <ciklus>/test-report/merge/plugins/<példány>/
 
-A takarítás a példány mappájának `teardown/` almappájába ír.
+A takarítás a példány mappájának `teardown/` almappájába ír. A 09-es pontok mappája elrejti magát
+a git elől (`.gitignore` = `*`): a fázis a pont után már nem commitol.
 
 **A következmény** (a pont adja, nem a plugin):
 
@@ -236,6 +237,13 @@ def resume_cmd(args):
 def run_point(args):
     root = pl.project_root()
     pdir, cdir, rdir = point_dir(args, root)
+    if args.point in NINE_POINTS:
+        # a 09-es fázisok a pont után már nem commitolnak (a merge / a PR megtörtént): a pont
+        # mappája elrejti magát a git elől, a fő ágon nem marad commitolatlan fájl
+        pdir.mkdir(parents=True, exist_ok=True)
+        ignore = pdir / ".gitignore"
+        if not ignore.is_file():
+            ignore.write_text("*\n", encoding="utf-8")
     state = load_state(pdir)
     if args.resume:
         if not state or not state.get("pending"):

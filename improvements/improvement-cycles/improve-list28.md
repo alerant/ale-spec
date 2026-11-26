@@ -1,6 +1,6 @@
 # `list28` — Fekete doboz pluginok a validate három pontján, külön plugin-telepítővel; a Sonar az első gyári plugin (alapból `local`, `remote`-ra állítható)
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-26) — P1–P7, P9 kész; a P12 következik
+> **Állapot:** `Végrehajtás alatt` (2026-11-26) — P1–P7, P9, P12 kész; a P13 következik
 > **Branch:** `improve-list28`
 >
 > **A cél** (a Felhasználó, 2026-11-25, `improvements/brainstorm/12-sonar-remote-k8s-szerver.md`, lezárva):
@@ -1030,6 +1030,25 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
 
 ## 7. Napló
 
+- 2026-11-26 — P12: a 09-es fázisok `after` pontjai. A `09` / `09a` / `09b` (hu + en) a `notify.py` helyén a
+  pont-futtatót hívja: a megállás ágán `--stopped`-dal (a `09` 5., a `09b` 3. lépése, a `09a` nem-interaktív
+  kérdés-STOP-ja), a sikeres ágon a záró üzenet előtt (`after_merge_deploy_test` a beolvasztás után, `after_create_pr`
+  a PR megnyitása után, `after_merge` a beolvasztás után). **Eltérés:** a 09-es pontok mappája elrejti magát a git
+  elől (a futtató `.gitignore` = `*`-ot ír bele) — a fázis a pont után már nem commitol, a fő ágon így nem marad
+  commitolatlan fájl. A CI-belépő: a `notify()` és a `run_url()` törölve; `after_merge_point` (egyszer, jelzővel;
+  `ce_fail`-ben `--stopped`, a verseny ágán nem; a zöld ágon a CE7 / CE7b után, a `ce_done` előtt; a `--dry-run`, a
+  CE9 és a CE-PRE megállása nem hívja — a CE-PRE ma sem futtatja a `ce_fail`-t); az előellenőrzésben a
+  `plugin-run.py --preflight` a `static-checks.py --check`, a `notify.py --dry-run` és az `AS_SONAR_SCAN_CMD`
+  figyelmeztetés helyett; az `AS_SONAR_SCOPE` megszűnt; a jelenlét-listából a `static-checks.py` és a `notify.py`
+  kikerült. A P11-ágens jelezte, hogy a `--local` kör a plugin-példányoknak CI-futásnak látszik (az ágens
+  `AS_CI_RUN=1`-et kap), és a `sonar-local` ott `SKIPPED` lenne: a belépő `--local` alatt `AS_CI_LOCAL=1`-et ad, az
+  `alespec_plugin.in_ci()` ezt nem veszi CI-nek. A `validate-round` zárt mappa-listája a három új 09-es mappával. A
+  vegyes fájlok: a `ci-run-review-merge.sh` és a `status-keys.json` a P13 értesítés-kivezetését is viszi (a
+  `notification` kulcs, az `nt_` üzenetek, a Jira-mezők), a `t0scripts.py` a P13 eseteit is (`alespec-issue/no-jira-target`,
+  a `webhook` / `jira` esetek bekötése). T0: `ci-run-review-merge/ce-pre-plugins` (a hiányzó titok a névvel, a titok
+  értéke nem látszik) és `ci-run-review-merge/after-merge` (a `--dry-run` és a CE-PRE nem hívja; az ágens bukása után
+  a megállás ágán pontosan egyszer, `--stopped` + `--no-model`, a mappa rejtett; a CE9 ismételt futása nem hívja; a
+  zöld ágon a hívás helye a szövegből); a régi `ce-pre-sonar` törölve. Próbák: a 12 `ci-run-review-merge/*` eset zöld.
 - 2026-11-26 — P9: az `/as-project-setup` új szakasza, „Pluginok — a plugin-példányok kezelése” (hu + en): kód és
   példány; az első futáskor a `01-sonar-local` kérdés nélkül, a kód alapértékeiből, utána `check` (a `FAIL_FATAL`
   utasítását továbbadja), majd a validálás további ellenőrzéseinek ajánlása; a `plugins [szabad szöveg]` és a

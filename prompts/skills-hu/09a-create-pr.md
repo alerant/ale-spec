@@ -15,7 +15,7 @@ prev: as-doc-sync
 next: as-merge
 scripts:
   - "scripts/cycle-status.py — a generált cycle-status.md (--write)"
-  - "scripts/notify.py — értesítés, ha a PR nyitása nem-interaktív módban megáll"
+  - "scripts/plugin-run.py — az after_create_pr pont plugin-példányai (értesítés, Jira)"
   - "scripts/drift-check.py — a függő drift kapuja és a beépítés ellenőrzése"
 shared:
   - "shared/drift.md"
@@ -136,11 +136,13 @@ _A `main` helyére a `conventions.md` `## <sec:cv_git_conventions>` **<field:f_m
    - **Bitbucket:** a `conventions.md` access-parancsa szerint, REST API-n vagy CLI-n keresztül.
 4. **A PR-t NE merge-eld**, és a fő branch-re **ne válts** — a beolvasztás izolált úton az `as-merge` dolga, központosított úton a PR-en az emberé; a PR elfogadása mindkét úton emberi döntés. A PR megnyitása után **ne commitolj és ne pusholj** a ciklus ágára: a PR-en minden push egy új CI-kört indít.
 
-> **Nem-interaktív (CI) futtatás:** ha a skill ebben a módban kérdezni akarna (hiányzó target branch, kétértelmű szolgáltató-konfiguráció), **a kérdés = STOP**: írd a kérdést a `specs/cycle-NN-<cycle-name>/create-pr-questions.md` fájlba, küldj értesítést (`notify.py`), és az adapter `exit 2`-vel tér vissza. Ne találj ki választ.
+> **Nem-interaktív (CI) futtatás:** ha a skill ebben a módban kérdezni akarna (hiányzó target branch, kétértelmű szolgáltató-konfiguráció), **a kérdés = STOP**: írd a kérdést a `specs/cycle-NN-<cycle-name>/create-pr-questions.md` fájlba, futtasd az `after_create_pr` pontot a megállás ágán (`plugin-run.py --point after_create_pr --cycle-dir specs/cycle-NN-<cycle-name> --stopped` — a plugin-példányai, például egy értesítés, a kérdés-fájlból tudják, mi történt), és az adapter `exit 2`-vel tér vissza. Ne találj ki választ.
 
 ---
 
 ## 4. Lezárás és átadás
+
+**Az `after_create_pr` pont — a PR megnyitása után, a záró üzenet előtt:** `python3 <platform-scripts-mappa>/plugin-run.py --point after_create_pr --cycle-dir specs/cycle-NN-<cycle-name>` — egyszer; a plugin-példányai (például egy `webhook` értesítés, egy `jira` komment) a ciklus fájljaiból tudják, mi történt. A `FAIL_*` itt csak figyelmeztető sor a záró üzenetben (a fázis munkája már megtörtént); `exit 3` → egy `mcp` / `agent` példány hívása, utána a kiírt `--resume`. A pont mappája (`test-report/<…>/plugins/`) elrejti magát a git elől — commit nem kell.
 
 1. A roadmap-hez **még NE nyúlj**: a roadmap-lezárást (`✅`) a `09b` végzi: a merge-kapu zöld eredménye után, a beolvasztás előtt, a ciklus ágán.
 2. Jelezd a felhasználónak a PR linkjét és a következő lépést. A záró farkat a `phase-close.py` a `conventions.md` `SDD mode` mezője szerint adja: izolált úton a következő parancs az `/as-merge`, központosított úton nincs helyi parancs és `/clear` sem — a PR körét a CI viszi, a zöld pipa után a PR-t a fejlesztő olvasztja be. **Hibajavító vagy előrevett ciklusnál, központosított úton** (a név `bugfix` vagy `priority` tagje), ha egy felfüggesztett ciklus vár rá, a farok annak a folytatását is adja: a felfüggesztett ciklusra való visszatérést a `phase-close.py` farka adja (a figyelmeztetés, az ág, a fázis, ahol megállt, a fő ágon állva a váltás parancsa, a szinkron parancsa és a várható folytatás) — ne írd át, és ne tegyél mellé saját `git switch` sort. Ha a farok utolsó sora a visszaváltás kérdése, várd meg a választ: igenre, ha a munkafa tiszta (`git status --porcelain` üres), futtasd a `git switch <ág>`-at, és mondd ki, hogy most `/clear`, majd a farok parancsa következik; ha a munkafa nem tiszta, ne válts — mondd meg, mely fájlok nem tiszták. Nemre nem váltasz. Ha a farokban `cd` sor áll (az ág egy másik munkafában van), kérdés nincs: a felhasználó ott, új munkamenetben folytat. CI-futásban a farokban nincs kérdés, és nem váltasz ágat.

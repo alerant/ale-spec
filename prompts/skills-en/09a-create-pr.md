@@ -15,7 +15,7 @@ prev: as-doc-sync
 next: as-merge
 scripts:
   - "scripts/cycle-status.py — the generated cycle-status.md (--write)"
-  - "scripts/notify.py — notification if opening the PR stops in non-interactive mode"
+  - "scripts/plugin-run.py — the plugin instances of the after_create_pr anchor (notification, Jira)"
   - "scripts/drift-check.py — the gate of a pending drift and the check of the incorporation"
 shared:
   - "shared/drift.md"
@@ -136,11 +136,13 @@ On a conflict the *Handling a merge conflict* rules of `as-merge-deploy-test` ap
    - **Bitbucket:** according to the access command of `conventions.md`, over the REST API or the CLI.
 4. **Do NOT merge the PR**, and do **not** switch to the main branch — on the isolated path the merge is the job of `as-merge`, on the centralized path it is up to a human on the PR; accepting the PR is a human decision on both paths. After the PR is opened, **do not commit and do not push** onto the cycle branch: every push on the PR starts a new CI round.
 
-> **A non-interactive (CI) run:** if the skill would want to ask something in this mode (a missing target branch, an ambiguous provider configuration), **the question = STOP**: write the question into `specs/cycle-NN-<cycle-name>/create-pr-questions.md`, send a notification (`notify.py`), and the adapter returns with `exit 2`. Do not invent an answer.
+> **A non-interactive (CI) run:** if the skill would want to ask something in this mode (a missing target branch, an ambiguous provider configuration), **the question = STOP**: write the question into `specs/cycle-NN-<cycle-name>/create-pr-questions.md`, run the `after_create_pr` anchor on the stop branch (`plugin-run.py --point after_create_pr --cycle-dir specs/cycle-NN-<cycle-name> --stopped` — its plugin instances, for example a notification, learn from the question file what happened), and the adapter returns with `exit 2`. Do not invent an answer.
 
 ---
 
 ## 4. Closing and handover
+
+**The `after_create_pr` anchor — after opening the PR, before the closing message:** `python3 <platform-scripts-mappa>/plugin-run.py --point after_create_pr --cycle-dir specs/cycle-NN-<cycle-name>` — once; its plugin instances (for example a `webhook` notification, a `jira` comment) learn from the cycle's files what happened. A `FAIL_*` is only a warning line in the closing message here (the phase's work has already happened); `exit 3` → a call of an `mcp` / `agent` instance, then the printed `--resume`. The anchor's folder (`test-report/<…>/plugins/`) hides itself from git — no commit is needed.
 
 1. Do **NOT** touch the roadmap yet: the roadmap closing (`✅`) is done by `09b`: after the green result of the merge gate, before the merge, on the cycle's branch.
 2. Give the user the PR link and the next step. `phase-close.py` gives the closing tail according to the `SDD mode` field of `conventions.md`: on the isolated path the next command is `/as-merge`, on the centralized path there is no local command and no `/clear` — the CI runs the PR round, and after the green check the developer merges the PR. **For a bugfix or a priority cycle, on the centralized path** (the `bugfix` or `priority` tag of the name), if a suspended cycle waits for it, the tail gives its continuation too: the return to the suspended cycle is given by the tail of `phase-close.py` (the warning, the branch, the phase where it stopped, standing on the main branch the switch command, the synchronization command and the expected continuation) — do not rewrite it, and do not add your own `git switch` line. If the last line of the tail is the switch-back question, wait for the answer: on yes, if the worktree is clean (`git status --porcelain` is empty), run `git switch <branch>`, and say that `/clear` comes now, then the command of the tail; if the worktree is not clean, do not switch — say which files are not clean. On no you do not switch. If the tail has a `cd` line (the branch is in another worktree), there is no question: the user continues there, in a new session. In a CI run the tail has no question, and you do not switch branches.

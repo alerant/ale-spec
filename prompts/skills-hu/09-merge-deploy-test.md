@@ -22,7 +22,7 @@ scripts:
   - "scripts/failed-validation.py — a dev-teszt hibaleírásának sorszáma és lezárása (--folder dev-test), és a dev-teszt kihagyásának feltétele (env-open)"
   - "scripts/pr-round.py — a fő ág ellenőrzése (fresh), a dev-teszt javító hurkának ítélete (verdict --folder dev-test) és a ds22 hibaleírása (describe)"
   - "scripts/ds22-gate-check.py — a generált dokumentáció kapuja a hurok javítása után"
-  - "scripts/notify.py — értesítés bukásnál"
+  - "scripts/plugin-run.py — az after_merge_deploy_test pont plugin-példányai (értesítés, Jira)"
   - "scripts/cycle-status.py — a generált cycle-status.md (--write)"
   - "scripts/drift-check.py — a függő drift kapuja és a beépítés ellenőrzése"
   - "scripts/contract-guard.py — a gépi tábla helyben javított cellája tényleg mechanikus-e"
@@ -353,13 +353,11 @@ A bukás **nem visszanyitás**, hanem a még nyitott ciklus folytatása — és 
    git add specs/cycle-NN-<cycle-name>/test-report/dev-test specs/cycle-NN-<cycle-name>/cycle-status.md VERSION <a 2. lépés CHANGED sorainak fájljai>
    git commit -m "cycle-NN: 09 - dev-teszt bukott (failed-validation-NN)"
    ```
-5. **Értesítés:**
+5. **Az `after_merge_deploy_test` pont a megállás ágán** — egyszer, a plugin-példányai (értesítés, Jira) a ciklus fájljaiból tudják, mi történt; a `FAIL_*` itt csak figyelmeztet:
    ```bash
-   python3 <platform-scripts-mappa>/notify.py --phase dev-test \
-     --cycle specs/cycle-NN-<cycle-name> --status fail \
-     --body "<a bukás oka> — test-report/dev-test/failed-validation-NN.md"
+   python3 <platform-scripts-mappa>/plugin-run.py --point after_merge_deploy_test --cycle-dir specs/cycle-NN-<cycle-name> --stopped
    ```
-   Ha a `Notification channel` `none`, ez a lépés kimarad.
+   `exit 3` → egy `mcp` / `agent` példány hívása (a kiírt szabály szerint), utána a kiírt `--resume`. Nincs bekötött példány → egy sor mondja ki.
 6. **A folytatás a felhasználó szeme elé:** írd ki szó szerint ezt az üzenetet, és állj meg:
    <!-- INCLUDE:lang/09-merge.md#dev-teszt-bukas-uzenet -->
 
@@ -438,6 +436,8 @@ Ha a merge során ütközés (merge conflict) lép fel:
 ---
 
 ## 5. Záró üzenet
+
+**Az `after_merge_deploy_test` pont — a beolvasztás után, a záró üzenet előtt:** `python3 <platform-scripts-mappa>/plugin-run.py --point after_merge_deploy_test --cycle-dir specs/cycle-NN-<cycle-name>` — egyszer; a plugin-példányai (például egy `webhook` értesítés, egy `jira` komment) a ciklus fájljaiból tudják, mi történt. A `FAIL_*` itt csak figyelmeztető sor a záró üzenetben (a fázis munkája már megtörtént); `exit 3` → egy `mcp` / `agent` példány hívása, utána a kiírt `--resume`. A pont mappája (`test-report/<…>/plugins/`) elrejti magát a git elől — commit nem kell.
 
 **A ciklust PR nélkül a zöld dev-teszt és a merge zárja** (deploy-szekció nélkül a merge): a roadmap-lezárás és a `cycle-status.md` a beolvasztás előtt, a ciklus ágán már megtörtént (4. lépés, 0/b), a merge a lezárt roadmapot hozta. A `cycle-status.md` **generált fájl, nem kézzel írt**: rendering a bizonyítékból, sosem forrás — kapu soha nem olvassa.
 

@@ -452,8 +452,8 @@ SCRIPT_MESSAGE_PREFIXES = (
 )
 SCRIPT_MESSAGE_KEYS = {
     "ci_empty", "ci_see_failure_desc", "ci_not_fixable_see_desc", "ci_ds22_close_desc",
-    "ci_ds22_fixed", "ci_local_mode", "ci_fork_pr", "ci_run_url", "ci_fail_desc",
-    "ci_fail_resume", "ci_commit_merge_base", "ci_commit_roadmap_closed",
+    "ci_ds22_fixed", "ci_local_mode", "ci_fork_pr",
+    "ci_commit_merge_base", "ci_commit_roadmap_closed",
 }
 
 

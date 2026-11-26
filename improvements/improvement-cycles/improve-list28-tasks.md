@@ -67,7 +67,7 @@
 - [x] `P6` — a Sonar átírása
 - [x] `P9` — az `/as-project-setup` (plugin-fa, beállítás, sorrend)
 - [x] `P7` — a többi gyári plugin
-- [ ] `P12` — a 09-es fázisok `after` pontjai (promptok, CI)
+- [x] `P12` — a 09-es fázisok `after` pontjai (promptok, CI)
 - [ ] `P13` — a `webhook` és a `jira` gyári plugin; a `notify.py` megszűnése
 - [ ] `P8` — `/asdev-create-plugin` (fejlesztői skill)
 - [ ] `P10` — a tesztek

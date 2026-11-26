@@ -34,7 +34,7 @@ NO_VCS = "## Git és branching konvenciók\n\n- **Verziókezelő:** NINCS verzi�
          "és nem is lesz.\n\n"
 ARCH = "## Architektúra\n\nnincs előírás\n\n"
 RM = ("## Review and merge\n\n- **PR submission:** {pr}\n- **SDD mode:** isolated\n"
-      "- **Skip PR validation if unchanged:** {skip}\n- **Notification channel:** none\n\n")
+      "- **Skip PR validation if unchanged:** {skip}\n\n")
 DEPLOY = ("## Deploy a teszt-környezetre\n\n**Deploy állapota:** `{dev}`\n\n### Próba-telepítés\n\n"
           "**Próba-telepítés állapota:** `{trial}`\n"
           "**Próba-telepítés módja:** {mode}\n\n"
@@ -2565,36 +2565,39 @@ def _wts_alespec_docs(ctx):
 
 
 def _pl_project_owned(ctx):
-    """A `.alespec-plugins/` a projekt kódja: a `review-diff.py` a ciklus diffjébe veszi (a
-    `.alespec-env/` kimarad), a validálás javító körének változtatása benne a
-    `write-scope-check.py`-ban sértés (`VALIDATE_DENY`)."""
+    """A `.alespec-plugins/` a projekt kódja (a példányok: `<NN>-<név>/config.json`): a
+    `review-diff.py` a ciklus diffjébe veszi (a `.alespec-env/` kimarad), a validálás javító
+    körének változtatása benne a `write-scope-check.py`-ban sértés (`VALIDATE_DENY`)."""
     problems = []
-    files = {".alespec-plugins/command/x/hooks/verdict.py": "A = 1\n", ".alespec-env/x.env": "X=1\n"}
+    cfg = ".alespec-plugins/01-lint/config.json"
+    files = {cfg: '{"plugin": "command", "enabled": true}\n', ".alespec-env/x.env": "X=1\n"}
     root = project(ctx, conventions(), files=files, branch="feature/cycle-01-x", cycle="cycle-01-x")
-    for rel, text in {".alespec-plugins/command/x/hooks/verdict.py": "A = 2\n", ".alespec-env/x.env": "X=2\n"}.items():
+    for rel, text in {cfg: '{"plugin": "command", "enabled": false}\n', ".alespec-env/x.env": "X=2\n"}.items():
         (root / rel).write_text(text, encoding="utf-8")
     git(root, "add", "-A")
     git(root, "commit", "-q", "-m", "cycle-01: 06-implement")
     r = script(ctx, "review-diff.py", "--target", "main", "--out", RDF_OUT, cwd=root)
     expect(r, 0, problems=problems, label="review-diff")
     heads = _rdf_heads((root / RDF_OUT).read_text(encoding="utf-8")) if (root / RDF_OUT).is_file() else []
-    if heads != [".alespec-plugins/command/x/hooks/verdict.py"]:
+    if heads != [cfg]:
         problems.append(f"review-diff: a diff fájljai {heads}")
     snap = "specs/cycle-01-x/test-report/validate/round-01/scope-before.json"
     r = script(ctx, "write-scope-check.py", "specs/cycle-01-x", "--snapshot", snap, cwd=root)
     expect(r, 0, problems=problems, label="--snapshot")
-    (root / ".alespec-plugins/command/x/hooks/verdict.py").write_text("A = 3  # a javító zöldre írta\n", encoding="utf-8")
+    (root / cfg).write_text('{"plugin": "command", "enabled": true, "run": []}\n', encoding="utf-8")
     r = script(ctx, "write-scope-check.py", "specs/cycle-01-x", "--compare", snap, cwd=root)
-    expect(r, 1, "VERDICT: OUTSIDE", ".alespec-plugins/command/x/hooks/verdict.py", problems=problems,
-           label="--compare (VALIDATE_DENY)")
+    expect(r, 1, "VERDICT: OUTSIDE", cfg, problems=problems, label="--compare (VALIDATE_DENY)")
     return done(ctx, problems)
 
 
 def _install_plugins_upgrade(ctx):
-    """A telepítő a beépített pluginokat a scriptek mellé hozza (`plugins/command/sonar/`, a
-    hookok futtathatók), és frissítéskor a régi telepítés `sonar_common.py` / `sonar-gate.py`
-    scriptjét — a nyilvántartásban állt, a keret már nem szállítja — eltávolítja; a
-    `.alespec-plugins/` README-je csak a meglévő mappába kerül (a mappát nem hozza létre)."""
+    """A keret telepítője a plugin-kódból csak az alap hármast hozza (`agent`, `mcp`,
+    `sonar-local`, példány és `.alespec-plugins/` nélkül), a nyilvántartás `plugins` mezőjébe
+    írva; az `install-plugin` magja (`install-helper.py --plugin`) egy továbbit telepít és egyet
+    eltávolít; az újratelepítés a nyilvántartás pluginjait megtartja (az eltávolított nem jön
+    vissza), és a régi telepítés `sonar_common.py` / `sonar-gate.py` scriptjét — a
+    nyilvántartásban állt, a keret már nem szállítja — eltávolítja; a `.alespec-plugins/`
+    README-je csak a meglévő mappába kerül, az új (példány-) modell szövegével."""
     import hashlib
     from . import layout
     from .matrix import Combo
@@ -2606,31 +2609,44 @@ def _install_plugins_upgrade(ctx):
     if res.returncode != 0:
         return done(ctx, [f"az első telepítés bukott: {res.stderr[-300:]}"])
     sdir = root / ".claude" / "scripts"
-    for rel in ("plugins/command/sonar/plugin.json", "plugins/command/sonar/hooks/verdict.py"):
-        if not (sdir / rel).is_file():
-            problems.append(f"hiányzik: .claude/scripts/{rel}")
-    if (sdir / "plugins/command/sonar/hooks/check.py").is_file() and \
-            not os.access(sdir / "plugins/command/sonar/hooks/check.py", os.X_OK):
-        problems.append("a check.py hook nem futtatható")
+    reg_path = root / ".claude" / "alespec-install.json"
+
+    def installed():
+        return sorted(d.name for d in (sdir / "plugins").iterdir() if d.is_dir())
+
+    def registered():
+        return sorted(json.loads(reg_path.read_text(encoding="utf-8")).get("plugins") or {})
+
+    if installed() != ["agent", "mcp", "sonar-local"] or registered() != installed():
+        problems.append(f"az első telepítés pluginjai: {installed()}, nyilvántartva: {registered()}")
     if (root / ".alespec-plugins").exists():
         problems.append("a telepítő létrehozta a .alespec-plugins/ mappát")
-    reg_path = root / ".claude" / "alespec-install.json"
+    helper = [sys.executable, str(SCRIPTS / "install-helper.py"), "--plugin"]
+    for args in (["install", str(ROOT), str(root), "semgrep"],
+                 ["uninstall", str(ROOT), str(root), "sonar-local"]):
+        r = ctx.run(helper + args, stdin_devnull=True, timeout=120)
+        if r.returncode != 0:
+            problems.append(f"--plugin {args[0]}: rc={r.returncode} — {(r.stdout + r.stderr)[-240:]}")
     reg = json.loads(reg_path.read_text(encoding="utf-8"))
+    if not any(rel.startswith(".claude/scripts/plugins/semgrep/") for rel in reg["files"]):
+        problems.append("a semgrep fájljai nincsenek a nyilvántartás `files` listájában")
     for name in ("sonar_common.py", "sonar-gate.py"):
         data = f"# a régi telepítés {name}\n".encode()
         (sdir / name).write_bytes(data)
         reg["files"][f".claude/scripts/{name}"] = hashlib.sha256(data).hexdigest()
     reg_path.write_text(json.dumps(reg, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    (root / ".alespec-plugins" / "command").mkdir(parents=True)
+    (root / ".alespec-plugins" / "01-lint").mkdir(parents=True)
     res = layout.install(combo, root, extra_args=["--force"])
     if res.returncode != 0:
         return done(ctx, [f"az újratelepítés bukott: {res.stderr[-300:]}"])
+    if installed() != ["agent", "mcp", "semgrep"] or registered() != installed():
+        problems.append(f"újratelepítés után a pluginok: {installed()}, nyilvántartva: {registered()}")
     for name in ("sonar_common.py", "sonar-gate.py"):
         if (sdir / name).exists():
             problems.append(f"frissítés után megmaradt: .claude/scripts/{name}")
     readme = root / ".alespec-plugins" / "README.md"
-    if not readme.is_file() or "plugin.json" not in readme.read_text(encoding="utf-8"):
-        problems.append("a meglévő .alespec-plugins/ mappába nem került README")
+    if not readme.is_file() or "config.json" not in readme.read_text(encoding="utf-8"):
+        problems.append("a meglévő .alespec-plugins/ mappába nem került (az új) README")
     reg = json.loads(reg_path.read_text(encoding="utf-8"))
     if ".alespec-plugins/README.md" not in reg.get("files", {}):
         problems.append("a .alespec-plugins/README.md nincs a nyilvántartásban")
@@ -2924,30 +2940,101 @@ def _ce_conv(cycle, ci):
             .replace("**PR submission:** no", "**PR submission:** yes"))
 
 
-def _ci_pre_sonar(ctx):
-    """A CI-belépő `CE-PRE`-je a futás effektív Sonar-módja szerint: a CI-ben a
-    `Sonar mode in CI: remote` hiányzó változója a nevével és a GitHub-helyével áll meg (a
-    `.alespec-env/` `127.0.0.1`-e nem segít), `local`-nál a konténer-ág fut; `--local` alatt
-    a ciklus-mező (`none`) dönt, a CI-változókat nem kéri. A mai jelölőn a formátum-próba
-    `✓` sora is kiíródik."""
+def _ce_instance(root, name, code, point, settings):
+    """Egy plugin-példány a CI-esetekhez (`.alespec-plugins/<név>/config.json`)."""
+    d = root / ".alespec-plugins" / name
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "config.json").write_text(json.dumps({"plugin": code, "enabled": True,
+                                               "run": [{"point": point, "priority": 10}],
+                                               "plugin_settings": settings}), encoding="utf-8")
+
+
+CODES = str(ROOT / "prompts" / "plugins")
+
+
+def _ci_pre_plugins(ctx):
+    """A CI-belépő `CE-PRE`-je a plugin-példányokra (`plugin-run.py --preflight`): egy hiányzó
+    titok (`JIRA_COMMENT_02_TOKEN`) a nevével és a teendővel az ágens indítása előtt megállít; a
+    titokkal tovább; a modell nélkül nem ellenőrizhető `agent` példány kimarad. A mai jelölőn a
+    formátum-próba `✓` sora is kiíródik."""
     problems = []
-    root, path = _ce_setup(ctx, problems, "ce-remote", _ce_conv("local", "remote"), "local")
-    r = _ce_run(ctx, root, path, AS_PR_ID="7")
-    expect(r, 2, "`SONAR_HOST_URL`", "`SONAR_PROJECT_KEY`", "`SONAR_TOKEN`",
-           "Settings → Secrets and variables → Actions", problems=problems, label="CI remote, változók nélkül")
-    if any("127.0.0.1" in ln for ln in ((r.stdout or "") + (r.stderr or "")).splitlines() if "Sonar" in ln):
-        problems.append("CI remote: a Sonar-sorban a `127.0.0.1`")
-    r = _ce_run(ctx, root, path, "--local")
-    expect(r, 2, "Sonar (local)", problems=problems, label="--local, ciklus local")
-    if "SONAR_HOST_URL" in (r.stdout or "") + (r.stderr or ""):
-        problems.append("--local: a CI-változókat kéri")
-    root, path = _ce_setup(ctx, problems, "ce-local",
-                           _ce_conv("none — a felhasználó utasítása, 2026-10-14", "local"), "none")
-    r = _ce_run(ctx, root, path, AS_PR_ID="7")
-    expect(r, 2, "Sonar (local)", "Sonar mode in CI: none", problems=problems, label="CI local")
-    r = _ce_run(ctx, root, path, "--local")
-    expect(r, 0, "Sonar mode in cycle: none", "✓ a conventions.md formátuma:", problems=problems,
-           label="--local, ciklus none")
+    conv = _ce_conv("none", "none")
+    root, path = _ce_setup(ctx, problems, "ce-plugins", conv, "none")
+    _ce_instance(root, "02-jira-comment", "jira", "after_merge",
+                 {"operation": "comment", "base_url": "https://jira.example.test", "deployment": "datacenter",
+                  "token_env": "JIRA_COMMENT_02_TOKEN"})
+    _ce_instance(root, "03-acc", "agent", "validate_scan", {"subagent": "low"})
+    r = _ce_run(ctx, root, path, AS_PR_ID="7", AS_PLUGIN_CODE_DIR=CODES)
+    expect(r, 2, "JIRA_COMMENT_02_TOKEN", "03-acc (agent): kimarad", problems=problems, label="hiányzó titok")
+    r = _ce_run(ctx, root, path, AS_PR_ID="7", AS_PLUGIN_CODE_DIR=CODES, JIRA_COMMENT_02_TOKEN="t0-token")
+    expect(r, 0, "előellenőrzése rendben", "✓ a conventions.md formátuma:", problems=problems, label="titokkal")
+    if "t0-token" in (r.stdout or "") + (r.stderr or ""):
+        problems.append("a titok értéke a kimenetben")
+    return done(ctx, problems)
+
+
+def _ci_after_merge(ctx):
+    """Az `after_merge` pont a CI-ben (a PR körének zárása, `--no-model`): a megállás ágán
+    (`ce_fail`, az ágens előtti megálláskor is) **egyszer** fut, `--stopped`-dal; a `--dry-run`
+    nem hívja; a CE9 ismételt futása (a zöld pipa már kint van) nem hívja; a zöld ágon a pipa és a
+    roadmap-lezárás után, a `ce_done` előtt hívja (a script szövege); a pont mappája elrejti
+    magát a git elől."""
+    problems = []
+    conv = _ce_conv("none", "none") + MS.format(provider="GitHub", merge="merge commit")
+    root, path = _ce_setup(ctx, problems, "ce-am", conv, "none")
+    stub = ROOT / "tests" / "tools"
+    path = f"{stub}{os.pathsep}{path}"
+    log = root / "after.log"
+    _ce_instance(root, "01-hook", "command", "after_merge", {"cmd": f"echo ran >> {log}"})
+    _ce_instance(root, "02-need", "webhook", "after_merge", {"format": "slack", "url_env": "TEAM_SLACK_02_WEBHOOK_URL"})
+    genv = dict(os.environ, **GIT_ENV, PATH=path)
+    subprocess.run([str(stub / "gh"), "pr", "create", "--base", "main", "--head", "feature/cycle-01-x",
+                    "--title", "t", "--body", "b"], cwd=root, capture_output=True, text=True, env=genv)
+
+    def run(*args):
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("SONAR_", "AS_", "GH_STUB"))}
+        env.update(GIT_ENV, PATH=path, AS_HEAD_REF="feature/cycle-01-x", AS_BASE_REF="main", AS_PROVIDER="github",
+                   GH_TOKEN="t0", ANTHROPIC_API_KEY="t0", AS_PR_ID="1", AS_PLUGIN_CODE_DIR=CODES)
+        return ctx.run(["bash", str(root / ".ci" / "ci-run-review-merge.sh"), *args], cwd=root, env=env,
+                       stdin_devnull=True, timeout=300)
+
+    r = run("--dry-run")
+    expect(r, 2, "TEAM_SLACK_02_WEBHOOK_URL", problems=problems, label="--dry-run")
+    r = run()
+    expect(r, 2, "TEAM_SLACK_02_WEBHOOK_URL", problems=problems, label="CE-PRE megállás")
+    if log.exists():
+        problems.append("--dry-run / CE-PRE: az after_merge lefutott (a CE-PRE megállása nem a ce_fail)")
+    (root / ".alespec-plugins" / "02-need" / "config.json").unlink()
+    (root / ".alespec-plugins" / "02-need").rmdir()
+    fake = ctx.workdir / "fake-claude"
+    fake.mkdir()
+    (fake / "claude").write_text("#!/bin/sh\necho 'a hamis ágens hibával áll le' >&2\nexit 1\n", encoding="utf-8")
+    (fake / "claude").chmod(0o755)
+    path = f"{fake}{os.pathsep}{path}"
+    r = run()
+    if r.returncode == 0:
+        problems.append("az ágens bukása után a kör nem állt meg")
+    lines = log.read_text().splitlines() if log.exists() else []
+    if lines != ["ran"]:
+        problems.append(f"a megállás ágán az after_merge nem pontosan egyszer futott: {lines}")
+    pdir = root / "specs/cycle-01-x/test-report/merge/plugins"
+    if not (pdir / ".gitignore").is_file():
+        problems.append("a pont mappája nem rejti el magát a git elől")
+    st = json.loads((pdir / "plugin-run.json").read_text()) if (pdir / "plugin-run.json").is_file() else {}
+    if not st.get("stopped") or not st.get("no_model"):
+        problems.append(f"a megállás ágán nem --stopped / --no-model: {st}")
+    head = git(root, "rev-parse", "HEAD").stdout.strip()
+    subprocess.run([str(stub / "gh"), "api", f"repos/{{owner}}/{{repo}}/statuses/{head}", "-f", "state=success",
+                    "-f", "context=alespec/review-and-test-runner"], cwd=root, capture_output=True, text=True, env=genv)
+    log.unlink(missing_ok=True)
+    r = run()
+    expect(r, 0, "CE9", problems=problems, label="CE9 ismételt futás")
+    if log.exists():
+        problems.append("CE9: az after_merge lefutott")
+    text = (root / ".ci" / "ci-run-review-merge.sh").read_text(encoding="utf-8")
+    tail = text[text.index("  ce7b_close_roadmap\n"):]
+    if not re.search(r"ce7b_close_roadmap\n(?:.*\n){0,3}\s*after_merge_point\n\n\s*ce_done\n}", tail):
+        problems.append("a zöld ágon az after_merge_point nem a roadmap-lezárás után, a ce_done előtt áll")
     return done(ctx, problems)
 
 
@@ -4521,6 +4608,20 @@ def _issue_repo(ctx, target="command", terms=TERMS):
     return root
 
 
+def _ai_no_jira(ctx):
+    """A Jira-cél megszűnt: `Hibajelentés célja: jira` → `exit 2` az ismeretlen céllal és a
+    megmaradt célokkal (`alespec-repo` · `command` · `helyben`); Jira-jegy a `command` célon át
+    nyitható (a `jira` gyári plugin a ciklus pontjain dolgozik, nem a keret-hibajelentésen)."""
+    problems = []
+    root = _issue_repo(ctx, target="jira")
+    r = script(ctx, "alespec-issue.py", "send", ".alespec-issues/01-x.md", "--body", ".alespec-issues/01-x.public.md",
+               "--dry-run", cwd=root)
+    expect(r, 2, "jira", "alespec-repo · command", problems=problems, label="jira cél")
+    if "· jira ·" in (r.stdout or "") + (r.stderr or ""):
+        problems.append("a megengedett célok közt még ott a `jira`")
+    return done(ctx, problems)
+
+
 def _ai_scan_strict(ctx):
     """`scan --strict`: a 2.3 mintáinak szerkezete kitalált nevekkel — kötőjeles, aláhúzásos,
     szóközös, nagybetűs alak is — `exit 1`; a küldhető változat tiszta; a projekt-kód nem
@@ -5366,7 +5467,7 @@ def _python_prefix(ctx):
 
 
 PRODUCT_SCRIPTS = ("alespec-version", "cycle-status", "local-tls", "main-ahead-check", "roadmap-close",
-                   "roadmap-merge", "secrets-check", "notify", "version-bump", "worktree-setup",
+                   "roadmap-merge", "secrets-check", "version-bump", "worktree-setup",
                    "write-scope-check", "cycle-open", "git-preflight", "phase-commit", "small-change-check",
                    "plugin-run")
 
@@ -7569,7 +7670,8 @@ CASES = [
     ("readers/sandbox-needed", _sandbox_open("needed")),
     ("readers/sandbox-planned", _sandbox_open("planned")),
     ("readers/ci-skip-undecided", _ci_skip_undecided),
-    ("ci-run-review-merge/ce-pre-sonar", _ci_pre_sonar),
+    ("ci-run-review-merge/ce-pre-plugins", _ci_pre_plugins),
+    ("ci-run-review-merge/after-merge", _ci_after_merge),
     ("ci-run-review-merge/ce-pre-format", _ci_pre_format),
     ("git-preflight/branches", _gp_branches),
     ("git-preflight/no-vcs", _gp_no_vcs),
@@ -7620,6 +7722,7 @@ CASES = [
     ("alespec-issue/scan-strict", _ai_scan_strict),
     ("alespec-issue/send-gate", _ai_send_gate),
     ("alespec-issue/github-labels", _ai_github_labels),
+    ("alespec-issue/no-jira-target", _ai_no_jira),
     ("product-text-check/customer-names", _pt11),
     ("phase-close/copilot-effort", _phase_close_effort),
     ("improvement-gate/issues", _gate_issues),
@@ -7766,6 +7869,9 @@ CASES += t0plugins_sonar.CASES
 from . import t0plugins_factory  # noqa: E402
 
 CASES += t0plugins_factory.CASES
+from . import t0plugins_notify  # noqa: E402
+
+CASES += t0plugins_notify.CASES
 
 REQUIRED_SCRIPT_CASES = ("main-ahead-check", "git-preflight", "cycle-open", "phase-commit", "round-log",
                          "small-change-check", "list-format-check", "conventions-check", "review-diff", "cycle-ids",

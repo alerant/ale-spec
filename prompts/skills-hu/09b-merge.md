@@ -18,7 +18,7 @@ scripts:
   - "scripts/pr-round.py — a PR-kör kihagyásának feltétele (skip), a generált dokumentáció kapujának hibaleírása (describe)"
   - "scripts/ds22-gate-check.py — a generált dokumentáció kapuja, ha a validálás javított"
   - "scripts/validate-gate-check.py --review-only --folder pr-validate — a merge-kapu"
-  - "scripts/notify.py — értesítés megálláskor"
+  - "scripts/plugin-run.py — az after_merge pont plugin-példányai (értesítés, Jira)"
   - "scripts/cycle-status.py — a generált cycle-status.md (--write)"
   - "scripts/roadmap-close.py — a ciklus lezárása a roadmapban (✅), a beolvasztás előtt"
   - "scripts/secrets-check.py — a lezáró commit előtt: nincs követett titokfájl a .alespec-secrets/ alatt"
@@ -213,11 +213,11 @@ _(Bitbucket: a `conventions.md` access-parancsa. A merge típusa ott is a <field
    python3 <platform-scripts-mappa>/version-bump.py specs/cycle-NN-<cycle-name> --restore
    ```
 2. **A bizonyíték a helyén van — ne töröld, ne írd felül.** Commitold és küldd fel a ciklus ágára (a `test-report/pr-validate/` mappát és a hibaleírást): a PR-en így látszik. A fő branch érintetlen, a PR nyitva marad.
-3. **Értesítés** a hibaleírás útvonalával:
+3. **Az `after_merge` pont a megállás ágán** — egyszer, a plugin-példányai (értesítés, Jira) a ciklus fájljaiból tudják, mi történt; a `FAIL_*` itt csak figyelmeztet:
    ```bash
-   python3 <platform-scripts-mappa>/notify.py --phase pr-validate --status fail \
-     --cycle specs/cycle-NN-<cycle-name> --body "<a megállás oka> — <a hibaleírás útvonala>"
+   python3 <platform-scripts-mappa>/plugin-run.py --point after_merge --cycle-dir specs/cycle-NN-<cycle-name> --stopped
    ```
+   `exit 3` → egy `mcp` / `agent` példány hívása (a kiírt szabály szerint), utána a kiírt `--resume`. Nincs bekötött példány → egy sor mondja ki.
 4. **A folytatás a hibaleírásé:** a *Hogyan folytasd* szakasza adja a pontos parancsot (`input: @…/test-report/pr-validate/failed-validation-NN.md`). Írd ki a felhasználónak szó szerint. Kódhibánál a `06` folytatja, és a lánc onnan tér vissza ide; **drift-javaslatnál** (a PR köre egy tartalmi hiányt talált) a felhasználó dönt a `drift-NN`-ről — jóváhagyás után a helyi `/as-validate` viszi végig (beépítés, a drift taskjai, teljes kör), és a PR köre újra fut. Ha a bukás **nem ehhez a ciklushoz tartozik** (másik ciklus regressziója, környezeti hiba), a leírás nem javasol fázist: a döntés emberi (új ciklus indulhat rá).
 
 Gépi futtatásban a CI-belépő ugyanezt teszi, és a folytatás a PR-kommentbe is bekerül.
@@ -225,6 +225,8 @@ Gépi futtatásban a CI-belépő ugyanezt teszi, és a folytatás a PR-kommentbe
 ---
 
 ## 5. Lezárás
+
+**Az `after_merge` pont — a beolvasztás után, a záró üzenet előtt:** `python3 <platform-scripts-mappa>/plugin-run.py --point after_merge --cycle-dir specs/cycle-NN-<cycle-name>` — egyszer; a plugin-példányai (például egy `webhook` értesítés, egy `jira` komment) a ciklus fájljaiból tudják, mi történt. A `FAIL_*` itt csak figyelmeztető sor a záró üzenetben (a fázis munkája már megtörtént); `exit 3` → egy `mcp` / `agent` példány hívása, utána a kiírt `--resume`. A pont mappája (`test-report/<…>/plugins/`) elrejti magát a git elől — commit nem kell.
 
 A roadmap és a `cycle-status.md` a beolvasztás előtt, a 3. lépés 2. pontjában lezárult (ott a helye: a lezárás a PR része). Itt már csak a következő lépés jelzése van:
 

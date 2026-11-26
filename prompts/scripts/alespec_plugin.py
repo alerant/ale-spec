@@ -87,7 +87,10 @@ def _env_file(folder):
 
 
 def in_ci():
-    """True on a CI runner (`CI=true` or the framework's `AS_CI_RUN=1`)."""
+    """True on a CI runner (`CI=true` or the framework's `AS_CI_RUN=1`) — but not in the PR round
+    run on the developer's machine (`ci-run-review-merge.sh --local` sets `AS_CI_LOCAL=1`)."""
+    if os.environ.get("AS_CI_LOCAL") == "1":
+        return False
     return (os.environ.get("CI", "").strip().lower() in ("1", "true", "yes")
             or os.environ.get("AS_CI_RUN") == "1")
 
