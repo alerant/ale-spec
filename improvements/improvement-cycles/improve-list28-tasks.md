@@ -70,7 +70,7 @@
 - [x] `P12` — a 09-es fázisok `after` pontjai (promptok, CI)
 - [x] `P13` — a `webhook` és a `jira` gyári plugin; a `notify.py` megszűnése
 - [x] `P8` — `/asdev-create-plugin` (fejlesztői skill)
-- [ ] `P10` — a tesztek
+- [x] `P10` — a tesztek
 - [ ] `P11` — a dokumentáció, a meta-prompt
 - [ ] `E1` — a `validate_scan` javító hurka, ismétlés-számláló
 - [ ] `E2` — a `before_validate` / `after_validate` megállása

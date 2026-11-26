@@ -1,6 +1,6 @@
 # `list28` — Fekete doboz pluginok a validate három pontján, külön plugin-telepítővel; a Sonar az első gyári plugin (alapból `local`, `remote`-ra állítható)
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-26) — P1–P9, P12, P13 kész; a P10 következik
+> **Állapot:** `Végrehajtás alatt` (2026-11-26) — P1–P10, P12, P13 kész; a P11 következik
 > **Branch:** `improve-list28`
 >
 > **A cél** (a Felhasználó, 2026-11-25, `improvements/brainstorm/12-sonar-remote-k8s-szerver.md`, lezárva):
@@ -1030,6 +1030,19 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
 
 ## 7. Napló
 
+- 2026-11-26 — P10: a tesztek maradéka. A végigfutás próba-pluginja az új modellre: a `tests/fixture/.alespec-plugins/`
+  (a régi, hookos `fake-analyzer` projekt-plugin) törölve; a környezet építése a telepítés után
+  `install-plugin.sh command --path <projekt>`; a `00` válaszlapja (hu + en) a `01-sonar-local` példányt kikapcsoltatja
+  (a futtatón nincs Sonar), és egy `02-fake-check` `command` példányt kér (`cmd: true`, `validate_scan`, `priority` 20);
+  a `00` ellenőrzései a két config és a `plugin-run.py --check 02-fake-check`, a `07`-é a
+  `…/round-*/plugins/validate_scan/02-fake-check/result.json` `"status": "PASS"`-a (a régi `Kódelemzés`-,
+  `plugin:`-sor- és `static-checks.py --check`-ellenőrzés helyett); a T08 sor a válaszlapról törölve. A
+  `framework-development.md` 6.6 a lépést leírja. Az E24 a `plugins.md` ```` ```anchors ```` ábráját kötelezőnek veszi
+  (mindkét nyelv, a katalógus minden neve). A végigfutás ebben a körben nem fut (`Q9`); a környezet építését kézzel
+  próbáltam (telepítés + `install-plugin.sh command` egy fixture-másolatba: a négy kód a helyén). A korábbi
+  csomagok T0-esetei: `t0plugins` (P2), `t0plugins_sonar` (P6), `t0plugins_factory` (P7), `t0plugins_notify` (P13), a CI
+  esetei (P12), a telepítő T1/T1′-esetei (P5). A referencia-jegyzék elfogadása és a `tests/script-calls/` alapvonalai a
+  P11 commitjában (a doksi változása a telepített `.alespec-docs/`-ot is érinti).
 - 2026-11-26 — P8: az `/asdev-create-plugin` fejlesztői skill (`improvements/improvement-prompts/skills/asdev-create-plugin/`:
   `SKILL.md` — egy kör felvétele plugin-szabásra, az `/asdev-create-improvement-spec` 1–4. és 5–6. lépésére építve;
   előbb a típus: új gyári plugin csak `command`, egy `mcp` / `agent` / egyszerű parancs igény példány, kör nélkül; a

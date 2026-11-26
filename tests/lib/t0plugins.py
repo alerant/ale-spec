@@ -10,6 +10,7 @@ viselkedését a példány `plugin_settings`-éből veszi: `status`, `items`, `i
 
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -326,10 +327,13 @@ def _catalog(ctx):
     for doc in ("docs/hu/plugins.md", "docs/en/plugins.md"):
         p = Path(__file__).resolve().parents[2] / doc
         text = p.read_text(encoding="utf-8")
-        if "```anchors" in text:
-            missing = [n for n in names if n not in text]
-            if missing:
-                problems.append(f"{doc}: a pont-ábrából hiányzik: {missing}")
+        m = re.search(r"```anchors\n(.*?)```", text, re.S)
+        if not m:
+            problems.append(f"{doc}: nincs ```anchors pont-ábra")
+            continue
+        missing = [n for n in names if n not in m.group(1)]
+        if missing:
+            problems.append(f"{doc}: a pont-ábrából hiányzik: {missing}")
     return done(ctx, problems)
 
 

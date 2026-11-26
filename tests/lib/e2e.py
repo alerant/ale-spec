@@ -30,6 +30,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import tempfile
 import threading
 import time
@@ -140,10 +141,9 @@ MAIN = [
     Step(skill="00-project-setup", answers="00-project-setup",
          checks=[file("conventions.md"), file("VERSION"),
                  grep("conventions.md", r"^\*\*{field:f_conventions_format}:\*\*\s*6\b"),
-                 grep("conventions.md", r"^##\s+{sec:cv_code_analysis}\s*$"),
-                 grep("conventions.md", r"\*\*{field:f_code_analyzer}:\*\*\s*`?fake-analyzer"),
-                 grep("conventions.md", r"^\|[^\n]*fake-analyzer[^\n]*\|\s*`?plugin:\s*fake-analyzer`?\s*\|[^\n]*validate"),
-                 gate("static-checks.py", "--check"),
+                 file(".alespec-plugins/01-sonar-local/config.json"),
+                 file(".alespec-plugins/02-fake-check/config.json"),
+                 gate("plugin-run.py", "--check", "02-fake-check"),
                  gate("run-tests.py", "--deploy-state", "--conventions", "conventions.md"),
                  gate("run-tests.py", "--lint", "--table-source", "conventions", "--conventions", "conventions.md"),
                  gate("conventions-check.py", "values", "--conventions", "conventions.md"),
@@ -202,7 +202,7 @@ MAIN = [
                       "--conventions", "conventions.md"),
                  cmd("python3", "-m", "unittest", "discover", "-s", "tests"),
                  cmd("git", "check-ignore", "-q", "tmp-out/run.log"),
-                 cmd("bash", "-c", "grep -l '\"verdict\": \"PASS\"' {cycle}/test-report/validate/round-*/plugins/fake-analyzer/result.json"),
+                 cmd("bash", "-c", "grep -l '\"status\": \"PASS\"' {cycle}/test-report/validate/round-*/plugins/validate_scan/02-fake-check/result.json"),
                  cmd("bash", "-c", "test -z \"$(git ls-files tmp-out)\""),
                  {"type": "output", "any": RUN_LOG_SIGNALS},
                  commit(r"07-validate"), CLEAN]),
@@ -463,6 +463,13 @@ def build_env(ctx, run):
     ctx.log(res.stdout[-2000:] + ("\n[stderr]\n" + res.stderr[-2000:] if res.stderr else ""))
     if res.returncode != 0:
         raise RuntimeError(f"a telepítés bukott (rc={res.returncode}): {res.stderr[-400:]}")
+    # a próba-ellenőrzés a gyári `command` plugin egy példánya (`02-fake-check`, a `00` hozza létre a
+    # válaszlap szerint) — a kódját a felhasználó szerepében telepítjük
+    pi = subprocess.run([str(ROOT / "install-plugin.sh"), "command", "--path", str(proj)], capture_output=True,
+                        text=True, stdin=subprocess.DEVNULL, timeout=300, env=dict(os.environ, NO_COLOR="1"))
+    ctx.log(pi.stdout[-1000:] + pi.stderr[-1000:])
+    if pi.returncode != 0:
+        raise RuntimeError(f"az install-plugin command bukott (rc={pi.returncode}): {pi.stderr[-400:]}")
     n = retarget_agents(proj, run.model, E2E_EFFORT)
     ctx.log(f"[{n} subagent: model: {run.model}, effort: {E2E_EFFORT}]")
     run.meta["main"] = {"cycle": ""}
