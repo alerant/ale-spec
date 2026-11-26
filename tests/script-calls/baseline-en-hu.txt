@@ -51,6 +51,16 @@ options:
   --phase PHASE   a lezárt fázis neve a `--stamp` sorához
 --- stderr
 
+=== .claude/scripts/alespec_plugin.py --no-such-option-xyz
+[rc=0]
+--- stdout
+--- stderr
+
+=== .claude/scripts/alespec_plugin.py --help
+[rc=0]
+--- stdout
+--- stderr
+
 === .claude/scripts/analyze-gate-check.py --no-such-option-xyz
 [rc=2]
 --- stdout
@@ -211,34 +221,37 @@ options:
 [rc=2]
 --- stdout
 --- stderr
-usage: conventions-check.py [-h] {values,get} ...
+usage: conventions-check.py [-h] {values,get,upgrade} ...
 conventions-check.py: error: the following arguments are required: mode
 
 === .claude/scripts/conventions-check.py --help
 [rc=0]
 --- stdout
-usage: conventions-check.py [-h] {values,get} ...
+usage: conventions-check.py [-h] {values,get,upgrade} ...
 
 A conventions.md kötött értékű mezőinek ellenőrzése (values) és olvasása
 (get).
 
 positional arguments:
-  {values,get}
-    values      a teljes fájl kötött mezői: 0 = rendben, 1 = hibás érték, 2 =
-                nincs conventions.md
-    get         egy kötött mező normalizált értéke (0), vagy a hiba sora (1)
+  {values,get,upgrade}
+    values              a teljes fájl kötött mezői: 0 = rendben, 1 = hibás
+                        érték, 2 = nincs conventions.md
+    get                 egy kötött mező normalizált értéke (0), vagy a hiba
+                        sora (1)
+    upgrade             a 6-os formátum tételei egy régebbi conventions.md-ben
+                        (a `frissítés` táblájához)
 
 options:
-  -h, --help    show this help message and exit
+  -h, --help            show this help message and exit
 --- stderr
 
 === .claude/scripts/cycle-open.py --no-such-option-xyz
 [rc=2]
 --- stdout
 --- stderr
-usage: cycle-open.py [-h]
-                     (--next | --create NÉV | --list-open | --check-roadmap | --renumber | --drop-planned NN | --abandon NN)
-                     [--reason REASON] [--planned NN]
+usage: cycle-open.py [-h] (--next | --create NÉV | --list-open |
+                     --check-roadmap | --renumber | --drop-planned NN |
+                     --abandon NN) [--reason REASON] [--planned NN]
                      [--flow {quick-flow,small-change}] [--bugfix]
                      [--before NN] [--priority] [--jira JIRA]
                      [--conventions CONVENTIONS] [--dry-run] [--json]
@@ -248,9 +261,9 @@ cycle-open.py: error: one of the arguments --next --create --list-open --check-r
 === .claude/scripts/cycle-open.py --help
 [rc=0]
 --- stdout
-usage: cycle-open.py [-h]
-                     (--next | --create NÉV | --list-open | --check-roadmap | --renumber | --drop-planned NN | --abandon NN)
-                     [--reason REASON] [--planned NN]
+usage: cycle-open.py [-h] (--next | --create NÉV | --list-open |
+                     --check-roadmap | --renumber | --drop-planned NN |
+                     --abandon NN) [--reason REASON] [--planned NN]
                      [--flow {quick-flow,small-change}] [--bugfix]
                      [--before NN] [--priority] [--jira JIRA]
                      [--conventions CONVENTIONS] [--dry-run] [--json]
@@ -939,49 +952,12 @@ options:
                         a repó gyökere az MG8 útvonal-feloldásához (alap: .)
 --- stderr
 
-=== .claude/scripts/notify.py --no-such-option-xyz
-[rc=2]
---- stdout
---- stderr
-usage: notify.py [-h] [--channel {slack,teams,command,none}] [--phase PHASE]
-                 [--cycle CYCLE] [--status {fail,pass,info}] [--title TITLE]
-                 [--body BODY] [--run-url RUN_URL] [--conventions CONVENTIONS]
-                 [--dry-run]
-notify.py: error: unrecognized arguments: --no-such-option-xyz
-
-=== .claude/scripts/notify.py --help
-[rc=0]
---- stdout
-usage: notify.py [-h] [--channel {slack,teams,command,none}] [--phase PHASE]
-                 [--cycle CYCLE] [--status {fail,pass,info}] [--title TITLE]
-                 [--body BODY] [--run-url RUN_URL] [--conventions CONVENTIONS]
-                 [--dry-run]
-
-Értesítés a ciklusvég bukásairól (CS6).
-
-options:
-  -h, --help            show this help message and exit
-  --channel {slack,teams,command,none}
-                        felülbírálja a conventions.md `Notification channel`
-                        mezőjét
-  --phase PHASE         melyik fázis szól (pr-validate / merge)
-  --cycle CYCLE         a ciklus mappája
-  --status {fail,pass,info}
-  --title TITLE         az üzenet címe (alapból generált)
-  --body BODY           az üzenet törzse (alapból generált)
-  --run-url RUN_URL     a bukott kör futás-URL-je (pl. a CI job) — így az
-                        értesítés KATTINTHATÓ a bukott körre
-  --conventions CONVENTIONS
-  --dry-run             mindent ellenőriz és kiír, de NEM küld (a 00 próba-
-                        értesítése)
---- stderr
-
 === .claude/scripts/phase-close.py --no-such-option-xyz
 [rc=2]
 --- stdout
 --- stderr
-usage: phase-close.py [-h] --phase
-                      {00,01,02,03a,03b,04,05,06,07,08,09,09a,09b,quick-flow,validate-quick-flow,report-bug,synchronize-cycle,small-change,add-cycle-before-current}
+usage: phase-close.py [-h]
+                      --phase {00,01,02,03a,03b,04,05,06,07,08,09,09a,09b,quick-flow,validate-quick-flow,report-bug,synchronize-cycle,small-change,add-cycle-before-current}
                       --result {pass,stop} [--cycle CYCLE]
                       [--failure-description FAILURE_DESCRIPTION]
                       [--conventions CONVENTIONS]
@@ -990,8 +966,8 @@ phase-close.py: error: the following arguments are required: --phase, --result
 === .claude/scripts/phase-close.py --help
 [rc=0]
 --- stdout
-usage: phase-close.py [-h] --phase
-                      {00,01,02,03a,03b,04,05,06,07,08,09,09a,09b,quick-flow,validate-quick-flow,report-bug,synchronize-cycle,small-change,add-cycle-before-current}
+usage: phase-close.py [-h]
+                      --phase {00,01,02,03a,03b,04,05,06,07,08,09,09a,09b,quick-flow,validate-quick-flow,report-bug,synchronize-cycle,small-change,add-cycle-before-current}
                       --result {pass,stop} [--cycle CYCLE]
                       [--failure-description FAILURE_DESCRIPTION]
                       [--conventions CONVENTIONS]
@@ -1012,8 +988,8 @@ options:
 [rc=2]
 --- stdout
 --- stderr
-usage: phase-commit.py [-h] --phase
-                       {01,01-repair,02,03a,03b,04,05,06,07,08,abandon,add-cycle-before-current,manual-test-plan,quick-flow-1,quick-flow-2,quick-flow-impl,report-bug-fix,report-bug-new,report-bug-presuspend,report-bug-suspend,small-change,synchronize-cycle,validate-quick-flow}
+usage: phase-commit.py [-h]
+                       --phase {01,01-repair,02,03a,03b,04,05,06,07,08,abandon,add-cycle-before-current,manual-test-plan,quick-flow-1,quick-flow-2,quick-flow-impl,report-bug-fix,report-bug-new,report-bug-presuspend,report-bug-suspend,small-change,synchronize-cycle,validate-quick-flow}
                        [--cycle CYCLE] [--keep KEEP] [--add ADD]
                        [--message MESSAGE] [--result {pass,stop}]
                        [--failure-description FAILURE_DESCRIPTION] [--rerun]
@@ -1024,8 +1000,8 @@ phase-commit.py: error: the following arguments are required: --phase
 === .claude/scripts/phase-commit.py --help
 [rc=0]
 --- stdout
-usage: phase-commit.py [-h] --phase
-                       {01,01-repair,02,03a,03b,04,05,06,07,08,abandon,add-cycle-before-current,manual-test-plan,quick-flow-1,quick-flow-2,quick-flow-impl,report-bug-fix,report-bug-new,report-bug-presuspend,report-bug-suspend,small-change,synchronize-cycle,validate-quick-flow}
+usage: phase-commit.py [-h]
+                       --phase {01,01-repair,02,03a,03b,04,05,06,07,08,abandon,add-cycle-before-current,manual-test-plan,quick-flow-1,quick-flow-2,quick-flow-impl,report-bug-fix,report-bug-new,report-bug-presuspend,report-bug-suspend,small-change,synchronize-cycle,validate-quick-flow}
                        [--cycle CYCLE] [--keep KEEP] [--add ADD]
                        [--message MESSAGE] [--result {pass,stop}]
                        [--failure-description FAILURE_DESCRIPTION] [--rerun]
@@ -1057,31 +1033,80 @@ options:
                         validate`, `dev-test`
 --- stderr
 
+=== .claude/scripts/plugin-run.py --no-such-option-xyz
+[rc=2]
+--- stdout
+--- stderr
+usage: plugin-run.py [-h] [--point POINT] [--round-dir ROUND_DIR]
+                     [--cycle-dir CYCLE_DIR] [--target TARGET] [--resume]
+                     [--no-model] [--stopped] [--teardown] [--only INSTANCE]
+                     [--preflight] [--points POINTS] [--check INSTANCE]
+plugin-run.py: error: unrecognized arguments: --no-such-option-xyz
+
+=== .claude/scripts/plugin-run.py --help
+[rc=0]
+--- stdout
+usage: plugin-run.py [-h] [--point POINT] [--round-dir ROUND_DIR]
+                     [--cycle-dir CYCLE_DIR] [--target TARGET] [--resume]
+                     [--no-model] [--stopped] [--teardown] [--only INSTANCE]
+                     [--preflight] [--points POINTS] [--check INSTANCE]
+
+A pont-futtató: egy pont bekötött plugin-példányai sorrendben, és a pont
+következménye.
+
+options:
+  -h, --help            show this help message and exit
+  --point POINT         a pont neve (a katalógusból, megvalósított)
+  --round-dir ROUND_DIR
+                        a validálási kör mappája (a validate pontjainál)
+  --cycle-dir CYCLE_DIR
+                        a ciklus mappája (a 09-es pontoknál; a validate-nél a
+                        kör mappájából számolódik)
+  --target TARGET       a fő ág (a ciklus kiinduló commitja ehhez mérve; alap:
+                        a `conventions.md` fő ága)
+  --resume              folytatás egy `mcp` / `agent` hívás után: a válasz
+                        ellenőrzése, tovább
+  --no-model            modell nélküli futás (a CI shell-lépése): az `mcp` /
+                        `agent` példány SKIPPED
+  --stopped             a fázis megállás-ága: a `FAIL_*` csak figyelmeztet
+  --teardown            csak a pont takarításai
+  --only INSTANCE       csak ezek a példányok (ismételhető) — a gyors kör: a
+                        bukott példány fut újra, a takarítás nem
+  --preflight           előellenőrzés: a bekapcsolt `command` példányok
+                        `check`-je (a CI az ágens előtt)
+  --points POINTS       az előellenőrzés pontjai, vesszővel (alap: a CI
+                        pontjai)
+  --check INSTANCE      egy példány `check`-je (az `/as-project-setup` a
+                        beállítás végén)
+--- stderr
+
 === .claude/scripts/plugin_loader.py --no-such-option-xyz
 [rc=2]
 --- stdout
 --- stderr
-usage: plugin_loader.py [-h] {list,show,text} ...
+usage: plugin_loader.py [-h] {list,show,catalog,validate,selftest} ...
 plugin_loader.py: error: unrecognized arguments: --no-such-option-xyz
 
 === .claude/scripts/plugin_loader.py --help
 [rc=0]
 --- stdout
-usage: plugin_loader.py [-h] {list,show,text} ...
+usage: plugin_loader.py [-h] {list,show,catalog,validate,selftest} ...
 
-A keret pluginjainak betöltője: a látható pluginok, egy plugin ellenőrzött
-leírása, a nyelvi szövegei.
+A pluginok betöltője: a kód (a platform plugin-mappája) és a példány
+(`.alespec-plugins/<NN>-<név>/config.json`).
 
 positional arguments:
-  {list,show,text}
-    list            a látható pluginok (a keret beépítettjei és a projekt
-                    `.alespec-plugins/`-je)
-    show            egy plugin ellenőrzött leírása (hibánál exit 2)
-    text            a plugin egy nyelvi szövegének útja a projekt nyelvén (pl.
-                    `setup_interview`)
+  {list,show,catalog,validate,selftest}
+    list                a plugin-fa: fázis → pont → példányok sorrendben
+    show                egy példány ellenőrzött leírása
+    catalog             a pont-katalógus (a megvalósítottak jelölve)
+    validate            egy plugin-kód ellenőrzése (adatlap, belépési pont,
+                        import)
+    selftest            egy plugin-kód öntesztje (`action: check` a
+                        `defaults`-szal)
 
 options:
-  -h, --help        show this help message and exit
+  -h, --help            show this help message and exit
 --- stderr
 
 === .claude/scripts/pr-round.py --no-such-option-xyz
@@ -1609,23 +1634,20 @@ options:
 [rc=2]
 --- stdout
 --- stderr
-usage: static-checks.py [-h] [--conventions CONVENTIONS]
-                        [--round-dir ROUND_DIR] [--only ONLY] [--cycle CYCLE]
-                        [--timeout TIMEOUT] [--phase {implement,validate}]
-                        [--ci] [--local]
-                        [--check | --teardown | --forget-cycle CYCLE]
-static-checks.py: error: unrecognized arguments: --no-such-option-xyz
+usage: static-checks.py [-h] [--conventions CONVENTIONS] --round-dir ROUND_DIR
+                        [--only ONLY] [--cycle CYCLE] [--timeout TIMEOUT]
+                        [--phase {implement}]
+static-checks.py: error: the following arguments are required: --round-dir
 
 === .claude/scripts/static-checks.py --help
 [rc=0]
 --- stdout
-usage: static-checks.py [-h] [--conventions CONVENTIONS]
-                        [--round-dir ROUND_DIR] [--only ONLY] [--cycle CYCLE]
-                        [--timeout TIMEOUT] [--phase {implement,validate}]
-                        [--ci] [--local]
-                        [--check | --teardown | --forget-cycle CYCLE]
+usage: static-checks.py [-h] [--conventions CONVENTIONS] --round-dir ROUND_DIR
+                        [--only ONLY] [--cycle CYCLE] [--timeout TIMEOUT]
+                        [--phase {implement}]
 
-Statikus és biztonsági ellenőrzések a conventions.md listájából.
+A gyors statikus ellenőrzések a conventions.md táblájának `implement`
+soraiból.
 
 options:
   -h, --help            show this help message and exit
@@ -1638,22 +1660,8 @@ options:
   --cycle CYCLE         a ciklus mappája vagy neve (`{cycle}` helyőrző);
                         alapból a --round-dir-ből
   --timeout TIMEOUT     ellenőrzésenként, másodpercben
-  --phase {implement,validate}
-                        melyik fázis sorai fussanak (a tábla `Fázis` oszlopa
-                        szerint): a `06` a fázis végén `implement`, a
-                        validálás `validate` (alap)
-  --ci                  a futás a központi CI-ben megy: a `Sonar mode in CI`
-                        mező dönt (enélkül az `AS_SONAR_SCOPE` / `AS_CI_RUN=1`
-                        szerint)
-  --local               a futás a fejlesztő gépén megy (a CI `--local` köre
-                        is): a pluginok `AS_RUN=local`-t kapnak
-  --check               csak a bekötött pluginok `check` hookja, a sorok
-                        futtatása nélkül (a `00` lezáró kapuja, a CI
-                        előellenőrzése)
-  --teardown            a bekötött pluginok `teardown` hookja — a validálás
-                        végén, a PASS és a megállás ágán is
-  --forget-cycle CYCLE  a bekötött pluginok `forget-cycle` hookja a megadott
-                        ciklusra (lezárás, átszámozás) — hibatűrő
+  --phase {implement}   a fázis: csak `implement` (a validálás ellenőrzései a
+                        `validate_scan` pont plugin-példányai)
 --- stderr
 
 === .claude/scripts/tc8-gate-check.py --no-such-option-xyz
@@ -2038,200 +2046,6 @@ options:
                         --scope-json` olvassa
 --- stderr
 
-=== .claude/scripts/plugins/command/sonar/hooks/check.py --no-such-option-xyz
-[rc=2]
---- stdout
---- stderr
-HIBA: a `conventions.md` nem olvasható
-
-=== .claude/scripts/plugins/command/sonar/hooks/check.py --help
-[rc=2]
---- stdout
---- stderr
-HIBA: a `conventions.md` nem olvasható
-
-=== .claude/scripts/plugins/command/sonar/hooks/command.py --no-such-option-xyz
-[rc=0]
---- stdout
-
---- stderr
-
-=== .claude/scripts/plugins/command/sonar/hooks/command.py --help
-[rc=0]
---- stdout
-
---- stderr
-
-=== .claude/scripts/plugins/command/sonar/hooks/forget-cycle.py --no-such-option-xyz
-[rc=0]
---- stdout
---- stderr
-
-=== .claude/scripts/plugins/command/sonar/hooks/forget-cycle.py --help
-[rc=0]
---- stdout
---- stderr
-
-=== .claude/scripts/plugins/command/sonar/hooks/setup.py --no-such-option-xyz
-[rc=0]
---- stdout
---- stderr
-
-=== .claude/scripts/plugins/command/sonar/hooks/setup.py --help
-[rc=0]
---- stdout
---- stderr
-
-=== .claude/scripts/plugins/command/sonar/hooks/sonar_common.py --no-such-option-xyz
-[rc=2]
---- stdout
---- stderr
-A keret beépített Sonar-pluginjának közös modulja — a plugin hookjai (`check`, `command`,
-`setup`, `verdict`, `teardown`, `forget-cycle`) ezt hívják, hogy ne térhessenek el. A plugin a
-statikus ellenőrzések táblájába `plugin: sonar` cellával kötődik; a `static-checks.py` futtatja.
-
-Két mező, két hely (a `conventions.md` Sonar-szekciójában — a DÖNTÉS):
-  · `Sonar mode in cycle` — a fejlesztő gépén futó elemzés (a ciklus, a helyi PR-kör is);
-  · `Sonar mode in CI`    — a központi CI-ben futó PR-kör (`none` · `local` · `remote` ·
-                            `undecided`; `n/a`, ha a PR köre nem a központi CI-ben fut).
-Hogy egy futásban melyik érvényes, azt az `effective_mode` mondja meg (a futás effektív
-Sonar-módja): a központi CI-ben (`AS_CI_RUN=1`, a `--ci` kapcsoló, vagy a CI-belépő
-`AS_SONAR_SCOPE=ci`-je) a CI-mező, minden más futásban — a `--local` PR-kör is — a ciklus-mező.
-
-A ciklus-mező értékei:
-  · `local`  — a szervert **a keret kezeli**: projektenként egy saját, címkés
-               (`ale-spec.managed=local`) konténer, tartós nevesített kötettel, csak a
-               helyi csatolón (`127.0.0.1:<port>`), token nélkül. A validálás `sonar`
-               lépése előtt a keret elindítja (ha nincs, létrehozza; ha leállt, `start`),
-               és a validálás végén leállítja — csak azt, amelyet ő indított el.
-  · `remote` — minden szerver, amelyet NEM a keret kezel: a központi szerver, és a
-               fejlesztő gépén tartósan futó, előre beállított (tokenes) konténer is.
-               Kötelező adatai: host, port, séma (a `.alespec-env/`-ben) és a token
-               (a `.alespec-secrets/`-ben vagy env varban).
-  · `none — <ki, mikor>` — a Sonar-réteg kimarad (csak kifejezett utasításra).
-
-A CI-mező `local` értéke a keret konténere a futtatón (futásonként alap-scannel); a
-`remote` értéknél MINDEN adat a CI környezetéből jön (`SONAR_HOST_URL`, `SONAR_PROJECT_KEY`,
-`SONAR_TOKEN`, ha a szerver kéri, `SONAR_ORGANIZATION`) — a `.alespec-secrets/` és a
-`.alespec-env/` itt nem számít (`secrets_env.env_only`), és a projekt-kulcs állandó.
-
-Az ADATOK (cím, port, kulcs, a konténer és a kötet neve) a követett `.alespec-env/`
-mappában állnak (`sonar.env`), nem a markdownban; a betöltési sorrend: env var →
-`.alespec-secrets/` → `.alespec-env/` (`secrets_env.read_env_value`). A projekt-kulcs
-ciklusonként külön (`<projekt-kulcs>-cycle-NN`, a `{cycle}` helyőrző) mindkét módban.
-
-A `local` mód „új kód”-mérése: a ciklus első elemzése előtt egy **alap-scan** fut a
-ciklus kiinduló állapotán (a fő ággal közös pont), egy önálló helyi klónban (a
-`git worktree` és a `--shared` klón a scanner-konténerben nem nyitható meg); minden
-`local`-scan `-Dsonar.scm.disabled=true`-val és rögzített `sonar.projectVersion`-nel
-fut — enélkül a ciklus korábbi commitjai „régi kódnak” számítanak, és a kapu semmit nem
-mér. A tár tartós, ezért az alap-scan ciklusonként egyszer fut; a ciklus lezárása
-(`roadmap-close.py` → `static-checks.py --forget-cycle` → a `forget-cycle` hook) törli a ciklus
-kulcsát.
-
-A régi alak (a Sonar címe a `conventions.md`-ben `.alespec-env/` nélkül; a régi `Sonar mode`
-és `Sonar in CI` mezőnév) nem olvasódik: `exit 2` a teendővel (a szöveg a `secrets_env`
-modulban; a mezőneveknél a `/as-project-setup frissítés`).
-
-CLI (kézi és a `00` lépései; a validálás a hookokon át fut):
-    sonar_common.py mode <conventions.md>          # a mód; exit 2, ha hiányzik / ismeretlen / régi,
-                                                   # vagy a Sonar-szakasz címe rossz; üres: nincs Sonar-réteg
-    sonar_common.py check <conventions.md>         # az `00` kapuja: szakasz + mód + a mód adatai
-    sonar_common.py effective-mode [--ci] <conv.>  # a futás effektív módja (a CI-belépő is ezt
-                                                   # kérdezi); exit 2: a mező hiányzik / `undecided`
-    sonar_common.py reachable <conventions.md>     # exit 0 elérhető · exit 2 nem
-    sonar_common.py ensure-local <conventions.md>  # exit 0 fut · exit 4 nem indítható (az okkal)
-    sonar_common.py stop-local                     # leállítja, ha ez a futás indította (a `teardown` hook is)
-    sonar_common.py init-local --project-key <k>   # az `as-project-setup`: szabad port, `.alespec-env/sonar.env`
-    sonar_common.py delete-key --cycle <ciklus>    # a ciklus lezárásakor (`local`): a ciklus kulcsa törölve
-
-
-=== .claude/scripts/plugins/command/sonar/hooks/sonar_common.py --help
-[rc=2]
---- stdout
---- stderr
-A keret beépített Sonar-pluginjának közös modulja — a plugin hookjai (`check`, `command`,
-`setup`, `verdict`, `teardown`, `forget-cycle`) ezt hívják, hogy ne térhessenek el. A plugin a
-statikus ellenőrzések táblájába `plugin: sonar` cellával kötődik; a `static-checks.py` futtatja.
-
-Két mező, két hely (a `conventions.md` Sonar-szekciójában — a DÖNTÉS):
-  · `Sonar mode in cycle` — a fejlesztő gépén futó elemzés (a ciklus, a helyi PR-kör is);
-  · `Sonar mode in CI`    — a központi CI-ben futó PR-kör (`none` · `local` · `remote` ·
-                            `undecided`; `n/a`, ha a PR köre nem a központi CI-ben fut).
-Hogy egy futásban melyik érvényes, azt az `effective_mode` mondja meg (a futás effektív
-Sonar-módja): a központi CI-ben (`AS_CI_RUN=1`, a `--ci` kapcsoló, vagy a CI-belépő
-`AS_SONAR_SCOPE=ci`-je) a CI-mező, minden más futásban — a `--local` PR-kör is — a ciklus-mező.
-
-A ciklus-mező értékei:
-  · `local`  — a szervert **a keret kezeli**: projektenként egy saját, címkés
-               (`ale-spec.managed=local`) konténer, tartós nevesített kötettel, csak a
-               helyi csatolón (`127.0.0.1:<port>`), token nélkül. A validálás `sonar`
-               lépése előtt a keret elindítja (ha nincs, létrehozza; ha leállt, `start`),
-               és a validálás végén leállítja — csak azt, amelyet ő indított el.
-  · `remote` — minden szerver, amelyet NEM a keret kezel: a központi szerver, és a
-               fejlesztő gépén tartósan futó, előre beállított (tokenes) konténer is.
-               Kötelező adatai: host, port, séma (a `.alespec-env/`-ben) és a token
-               (a `.alespec-secrets/`-ben vagy env varban).
-  · `none — <ki, mikor>` — a Sonar-réteg kimarad (csak kifejezett utasításra).
-
-A CI-mező `local` értéke a keret konténere a futtatón (futásonként alap-scannel); a
-`remote` értéknél MINDEN adat a CI környezetéből jön (`SONAR_HOST_URL`, `SONAR_PROJECT_KEY`,
-`SONAR_TOKEN`, ha a szerver kéri, `SONAR_ORGANIZATION`) — a `.alespec-secrets/` és a
-`.alespec-env/` itt nem számít (`secrets_env.env_only`), és a projekt-kulcs állandó.
-
-Az ADATOK (cím, port, kulcs, a konténer és a kötet neve) a követett `.alespec-env/`
-mappában állnak (`sonar.env`), nem a markdownban; a betöltési sorrend: env var →
-`.alespec-secrets/` → `.alespec-env/` (`secrets_env.read_env_value`). A projekt-kulcs
-ciklusonként külön (`<projekt-kulcs>-cycle-NN`, a `{cycle}` helyőrző) mindkét módban.
-
-A `local` mód „új kód”-mérése: a ciklus első elemzése előtt egy **alap-scan** fut a
-ciklus kiinduló állapotán (a fő ággal közös pont), egy önálló helyi klónban (a
-`git worktree` és a `--shared` klón a scanner-konténerben nem nyitható meg); minden
-`local`-scan `-Dsonar.scm.disabled=true`-val és rögzített `sonar.projectVersion`-nel
-fut — enélkül a ciklus korábbi commitjai „régi kódnak” számítanak, és a kapu semmit nem
-mér. A tár tartós, ezért az alap-scan ciklusonként egyszer fut; a ciklus lezárása
-(`roadmap-close.py` → `static-checks.py --forget-cycle` → a `forget-cycle` hook) törli a ciklus
-kulcsát.
-
-A régi alak (a Sonar címe a `conventions.md`-ben `.alespec-env/` nélkül; a régi `Sonar mode`
-és `Sonar in CI` mezőnév) nem olvasódik: `exit 2` a teendővel (a szöveg a `secrets_env`
-modulban; a mezőneveknél a `/as-project-setup frissítés`).
-
-CLI (kézi és a `00` lépései; a validálás a hookokon át fut):
-    sonar_common.py mode <conventions.md>          # a mód; exit 2, ha hiányzik / ismeretlen / régi,
-                                                   # vagy a Sonar-szakasz címe rossz; üres: nincs Sonar-réteg
-    sonar_common.py check <conventions.md>         # az `00` kapuja: szakasz + mód + a mód adatai
-    sonar_common.py effective-mode [--ci] <conv.>  # a futás effektív módja (a CI-belépő is ezt
-                                                   # kérdezi); exit 2: a mező hiányzik / `undecided`
-    sonar_common.py reachable <conventions.md>     # exit 0 elérhető · exit 2 nem
-    sonar_common.py ensure-local <conventions.md>  # exit 0 fut · exit 4 nem indítható (az okkal)
-    sonar_common.py stop-local                     # leállítja, ha ez a futás indította (a `teardown` hook is)
-    sonar_common.py init-local --project-key <k>   # az `as-project-setup`: szabad port, `.alespec-env/sonar.env`
-    sonar_common.py delete-key --cycle <ciklus>    # a ciklus lezárásakor (`local`): a ciklus kulcsa törölve
-
-
-=== .claude/scripts/plugins/command/sonar/hooks/teardown.py --no-such-option-xyz
-[rc=0]
---- stdout
---- stderr
-
-=== .claude/scripts/plugins/command/sonar/hooks/teardown.py --help
-[rc=0]
---- stdout
---- stderr
-
-=== .claude/scripts/plugins/command/sonar/hooks/verdict.py --no-such-option-xyz
-[rc=2]
---- stdout
---- stderr
-HIBA: a `conventions.md` nem olvasható
-
-=== .claude/scripts/plugins/command/sonar/hooks/verdict.py --help
-[rc=2]
---- stdout
---- stderr
-HIBA: a `conventions.md` nem olvasható
-
 === cycle-status.py specs/cycle-01-hello
 [rc=0]
 --- stdout
@@ -2264,7 +2078,7 @@ ci-run-skill.sh --selftest
   · CI agent (build-time bedrótozva): claude-code
   · modell: claude-sonnet-5-5 · effort: medium
   · a felépített parancs: claude -p /as-validate\ input:\ @specs/cycle-00-selftest --permission-mode acceptEdits --allowedTools Read\,Edit\,Write\,Glob\,Grep\,Bash\(python3\ \*\)\,Bash\(git\ status\*\)\,Bash\(git\ diff\*\)\,Bash\(git\ log\*\)\,Bash\(git\ show\*\)\,Bash\(git\ add\ \*\)\,Bash\(git\ commit\ \*\)\,Bash\(git\ rev-parse\*\)\,Bash\(git\ ls-files\*\) --model claude-sonnet-5-5 --effort medium
-  ✓ a(z) 'claude' elérhető: /home/igabor/.local/bin/claude
+  ✓ a(z) 'claude' elérhető: /home/adam/.local/bin/claude
   ✓ scripts-mappa: <PROJ>/.claude/scripts
   ✓ kapu-script: validate-gate-check.py
   ✓ kapu-script: report-gate-check.py

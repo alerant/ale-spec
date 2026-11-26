@@ -71,40 +71,40 @@
 - [x] `P13` — a `webhook` és a `jira` gyári plugin; a `notify.py` megszűnése
 - [x] `P8` — `/asdev-create-plugin` (fejlesztői skill)
 - [x] `P10` — a tesztek
-- [ ] `P11` — a dokumentáció, a meta-prompt
-- [ ] `E1` — a `validate_scan` javító hurka, ismétlés-számláló
-- [ ] `E2` — a `before_validate` / `after_validate` megállása
-- [ ] `E2b` — a takarítás minden kimeneten, egyszer; nincs `forget-cycle`
-- [ ] `E3` — érvénytelen válaszok → `FAIL_FATAL`
-- [ ] `E3b` — az `instructions` szó szerint, a keretet nem írja felül
-- [ ] `E4` — `install-plugin`: belső import, séma, `contract`, környezeti `FAIL_FATAL`, `timeout`
-- [ ] `E5` — a plugin-fa friss telepítés után
-- [ ] `E5b` — a `command` két példánya, a `semgrep`
-- [ ] `E5c` — kikapcsolt példány
-- [ ] `E5d` — a config `plugin` mezője, hiányzó kód
-- [ ] `E5e` — `action: check`
-- [ ] `E5f` — a gyári `mcp`
-- [ ] `E5g` — a gyári `agent`, a három plugin-alágens
-- [ ] `E5h` — kód és példány szereposztása, a Sonar-váltás
-- [ ] `E6` — `sonar-local` / `sonar-remote`
-- [ ] `E7` — a régi fogalmak söprése, `RETIRED`
-- [ ] `E8` — szöveg-ellenőrzők, quick-flow ≤ 445 sor
-- [ ] `E9` — a 09-es `after` pontok a `notify.py` helyén
-- [ ] `E10` — `webhook`, `jira`, hamis HTTP-szerver
-- [ ] `E11` — az `after` minden kimeneten, az `out_dir`
-- [ ] `E12` — `install-plugin` kezelése (T1, T1′)
-- [ ] `E13` — titoknév, maszkolás
-- [ ] `E14` — vegyes pont, `--resume`
-- [ ] `E15` — `--no-model`
-- [ ] `E16` — plugin-frissítés, régi config
-- [ ] `E17` — példánynév
-- [ ] `E18` — `--preflight`
-- [ ] `E19` — az `agent` példány bemenetei
-- [ ] `E20` — `/asdev-create-plugin` kör-felvétel
-- [ ] `E21` — a gyári pluginok angolok, nincs `lang/`
-- [ ] `E22` — az `/as-project-setup` plugin-argumentumai
-- [ ] `E24` — a pont-katalógus, ismeretlen és még nem megvalósított pont
-- [ ] `E23` — `plugin-run.py`, `static-checks.py` plugin-ág nélkül, a CI `after_merge`-hívásai
+- [x] `P11` — a dokumentáció, a meta-prompt
+- [x] `E1` — a `validate_scan` javító hurka, ismétlés-számláló
+- [x] `E2` — a `before_validate` / `after_validate` megállása
+- [x] `E2b` — a takarítás minden kimeneten, egyszer; nincs `forget-cycle`
+- [x] `E3` — érvénytelen válaszok → `FAIL_FATAL`
+- [x] `E3b` — az `instructions` szó szerint, a keretet nem írja felül
+- [x] `E4` — `install-plugin`: belső import, séma, `contract`, környezeti `FAIL_FATAL`, `timeout`
+- [x] `E5` — a plugin-fa friss telepítés után
+- [x] `E5b` — a `command` két példánya, a `semgrep`
+- [x] `E5c` — kikapcsolt példány
+- [x] `E5d` — a config `plugin` mezője, hiányzó kód
+- [x] `E5e` — `action: check`
+- [x] `E5f` — a gyári `mcp`
+- [x] `E5g` — a gyári `agent`, a három plugin-alágens
+- [x] `E5h` — kód és példány szereposztása, a Sonar-váltás
+- [x] `E6` — `sonar-local` / `sonar-remote`
+- [x] `E7` — a régi fogalmak söprése, `RETIRED`
+- [x] `E8` — szöveg-ellenőrzők, quick-flow ≤ 445 sor
+- [x] `E9` — a 09-es `after` pontok a `notify.py` helyén
+- [x] `E10` — `webhook`, `jira`, hamis HTTP-szerver
+- [x] `E11` — az `after` minden kimeneten, az `out_dir`
+- [x] `E12` — `install-plugin` kezelése (T1, T1′)
+- [x] `E13` — titoknév, maszkolás
+- [x] `E14` — vegyes pont, `--resume`
+- [x] `E15` — `--no-model`
+- [x] `E16` — plugin-frissítés, régi config
+- [x] `E17` — példánynév
+- [x] `E18` — `--preflight`
+- [x] `E19` — az `agent` példány bemenetei
+- [x] `E20` — `/asdev-create-plugin` kör-felvétel
+- [x] `E21` — a gyári pluginok angolok, nincs `lang/`
+- [x] `E22` — az `/as-project-setup` plugin-argumentumai
+- [x] `E24` — a pont-katalógus, ismeretlen és még nem megvalósított pont
+- [x] `E23` — `plugin-run.py`, `static-checks.py` plugin-ág nélkül, a CI `after_merge`-hívásai
 - [ ] a keret-teszt a kör tervével (`--auto --plan`, tokenmentes: T0, T1, T1′; `e2e` nincs), az azonosító a Naplóba
 
 ## D. Beolvasztás

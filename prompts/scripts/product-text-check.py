@@ -21,7 +21,7 @@ Amit a termék szövegében tilt (FAIL):
        `CUSTOMER_HASHES` halmazzal veti össze — így a kötőjeles, a szóközös és a nagybetűs
        alak is fennakad, a tiltott név pedig a scriptben sem áll olvashatóan
   PT13 a megszűnt Sonar-alakok (a Sonar két gyári plugin: `sonar-local`, `sonar-remote`): a
-       `sonar-gate.py`, a `sonar_common.py`, az
+       `sonar-gate.py`, a `sonar_common.py` (bármely úton), az
        `as-test-runner` régi „Sonar: kihagyva” utasítása, a `--fail-on` kapcsoló és a régi DoD-mondat
        („a Sonar és a kódreview is átment”) — a `RETIRED` ugyanezt a leírásokon is nézi
   PT9  visszaküldés specifikálni / tervezni a validálásból („a hibaleírás a tervezési
@@ -86,7 +86,7 @@ RULES = [
     ("PT10", re.compile(r"CI-ágensként\W{0,4}nincs\W{0,4}bekötve|nincs\W{0,4}bekötve\W{0,4}CI-ágensként|"
                         r"not\W{0,4}wired\W{0,4}in\W{0,4}as\W{0,4}a\W{0,4}CI\W{0,4}agent", re.IGNORECASE)),
     # PT13 — a megszűnt Sonar-alakok (a Sonar két gyári plugin: `sonar-local`, `sonar-remote`)
-    ("PT13", re.compile(r"sonar-gate\.py|(?:/scripts|<platform-scripts-(?:mappa|folder)>)/sonar_common\.py|"
+    ("PT13", re.compile(r"sonar-gate\.py|sonar_common\.py|"
                         r"Sonar: (?:kihagyva ebben a körben|fusson)|Sonar: (?:skipped in this round|should run)|"
                         r"--fail-on\b|a Sonar és a kódreview is átment|Sonar and the code review passed")),
 ]

@@ -673,7 +673,7 @@ load_secrets() {
     done
   done
   [ -n "$loaded" ] && log "  · .alespec-secrets/ + .alespec-env/: ${loaded}"
-  # a fájlból jött nevek: a `Sonar mode in CI: remote` ága ezeket nem veszi a CI környezetének
+  # a fájlból jött nevek: egy CI-változót kérő plugin (pl. a `sonar-remote`) ezeket nem veszi a CI környezetének
   [ -n "${AS_ENV_FROM_FILES:-}" ] && export AS_ENV_FROM_FILES
   return 0
 }

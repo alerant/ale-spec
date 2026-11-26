@@ -286,7 +286,7 @@ Before closing, check:
     bash .ci/ci-run-skill.sh --selftest
     ```
 
-    If the selftest reports an error (missing CLI, an obsolete switch, a missing env var), **do not close `conventions.md`** — either fix it, or the user chooses another agent / the `command` branch / `Notification channel: none`. A missing env var is a **speaking error**, not a silent skip: a silent notifier is worse than none.
+    If the selftest reports an error (missing CLI, an obsolete switch, a missing env var), **do not close `conventions.md`** — either fix it, or the user chooses another agent / the `command` branch. A missing env var is a **speaking error**, not a silent skip.
 11. **Does `VERSION` exist, is it a semver, and is the <field:f_version_sync_command> filled in (or `—`)? — or is the versioning row `undecided` (then there is no `VERSION`, the field is `undecided`).** If there is a command, **run it once with the current version** (`{version}` replaced by the value of `VERSION`): it has to run successfully, and the version in the native file must not change — this shows at once that the command works and that the initial value matches the native version. If the native file changed, the initial value is wrong: ask back.
 
 If any of these is not, complete it before closing.

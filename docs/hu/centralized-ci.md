@@ -9,7 +9,7 @@
 > | `.ci/` fájlosztály · a CI-ágens build-time bedrótozása · telepítő-flagek | ✅ **kész** |
 > | `ci-run-skill.sh` adapter (egy skill futtatása + kapuk + ciklus-feloldás a PR diffjéből) | ✅ **kész** |
 > | `ci-run-review-merge.sh` (a PR körének belépője) · `ci-status.sh` (a pipa) | ✅ **kész, GitHubra** — helyben mérve (eldobható repó, `gh`-csonk); **valódi CI-futtatón még nem futott** |
-> | a Sonar-plugin (a keret beépített kódelemzője) két mezője: `Sonar mode in cycle` (`local` · `remote` · `none`, a fejlesztő gépe) és `Sonar mode in CI` (`local` · `remote` · `none`, a PR köre a központi CI-ben) | ✅ **kész** — a plugin a futás mezőjéből dönt, a CI előellenőrzésében (`static-checks.py --check --ci`) és a validálás statikus lépésében is; a ciklus-mező adatai a `.alespec-env/`-ben, a CI-mezőé a CI-platformon; a hiányzó mező `exit 2` |
+> | a Sonar a PR körében: plugin-példányok (`sonar-local` a fejlesztő gépén, `sonar-remote` a központi CI-ben), a `validate_scan` ponton | ✅ **kész** — mindkét plugin maga dönti el, hol fut (`skip_in_ci` / `only_in_ci`); a CI az ágens előtt ellenőrzi a bekapcsolt `command` példányokat (`plugin-run.py --preflight`); a `sonar-remote` a CI-ben a job környezetéből olvas |
 > | GitHub Actions és Azure Pipelines minta | 🚧 **under development** |
 > | a PR-kezelés Azure DevOps-on (`09a` PR-nyitás, `09b` beolvasztás) | 🚧 **under development** |
 
@@ -97,7 +97,7 @@ A végén **egyetlen gépi pipa** kerül a PR-re:
 alespec/review-and-test-runner    ✓ / ✗
 ```
 
-**Miért egy és nem kettő.** Mert két pipa körkörösségbe futna: a tesztek pipája kellene a beolvaszthatósághoz, de a tesztek csak akkor indulhatnának, ha a PR már beolvasztható. Egy közös pipa ezt megszünteti — és ez teszi lehetővé, hogy **a pipa a bizonyíték UTÁN kerüljön ki**. Az ára, kimondva: a PR felületén nem látszik külön, melyik fele bukott; a riport, a job-log és az értesítés viszont megmondja.
+**Miért egy és nem kettő.** Mert két pipa körkörösségbe futna: a tesztek pipája kellene a beolvaszthatósághoz, de a tesztek csak akkor indulhatnának, ha a PR már beolvasztható. Egy közös pipa ezt megszünteti — és ez teszi lehetővé, hogy **a pipa a bizonyíték UTÁN kerüljön ki**. Az ára, kimondva: a PR felületén nem látszik külön, melyik fele bukott; a riport, a job-log és a PR-komment viszont megmondja.
 
 > **A CI-kör FORMÁLIS biztonsági kapu, nem az elsődleges minőségi kapu.** A fejlesztő gépén ugyanez a validálás már lefutott, és `PASS` csak zöld teljes körből adható. Ha a ciklus ága a helyi validálás előtt a friss fő branch-csel szinkronban volt, a CI-kör nem talál újat — rendes körülmények között tehát **nem javít és nem buktat**. Az ellen véd, amikor a fejlesztő a validálást nem futtatta le, a riportot kézzel írta tisztára, vagy a fő branch közben továbbment, és a behozott kód más eredményt ad. Ha mégis javítania kell, az azt jelzi, hogy a helyi validálás hiányos volt. Részletek: [Az önjavító hurkok](self-healing-loops.md).
 
@@ -115,7 +115,7 @@ A hívási lánc: a pipeline → `ci-run-review-merge.sh` → `ci-run-skill.sh` 
 
 ### A `ci-run-review-merge.sh` belső működése
 
-A PR körének **egyetlen belépője**. A szerződése egy mondatban: *a PR-ből kiindulva végigviszi a ciklusvéget — a fő branch behozása, validálás javító hurokkal, bizonyíték, pipa, a roadmap lezárása —, és bárhol megállva **értesít, nyomot hagy, és megáll**.* **Nem olvaszt be:** a zöld pipa után a PR-t az ember olvasztja be a szolgáltatónál.
+A PR körének **egyetlen belépője**. A szerződése egy mondatban: *a PR-ből kiindulva végigviszi a ciklusvéget — a fő branch behozása, validálás javító hurokkal, bizonyíték, pipa, a roadmap lezárása —, és bárhol megállva **nyomot hagy, lefuttatja a kör záró pontját (`after_merge`), és megáll**.* **Nem olvaszt be:** a zöld pipa után a PR-t az ember olvasztja be a szolgáltatónál.
 
 ```
 .ci/ci-run-review-merge.sh [--cycle <út>] [--dry-run] [--local]
@@ -149,14 +149,13 @@ A PR körének **egyetlen belépője**. A szerződése egy mondatban: *a PR-ből
 | `AS_BASE_REF` | a PR cél-ága — a behozott fő ág, a ciklus-feloldás alapja | nem | `origin/HEAD`, majd `main` | `github.base_ref` · `System.PullRequest.TargetBranch` · a PR alapága a `gh pr view`-ból |
 | `AS_HEAD_REF` | a PR forrás-ága — a checkout, a bizonyíték push-olása, a pipa | leválasztott HEAD mellett | az aktuális ág | `github.head_ref` · `System.PullRequest.SourceBranch` · az aktuális ág |
 | `AS_HEAD_SHA` | a forrás-commit az indításkor — ha az ág azóta továbblépett, a futás kimondja, és a frissebb állapotot értékeli | nem | — | `github.event.pull_request.head.sha` · `System.PullRequest.SourceCommitId` · — |
-| `AS_PR_ID` | a PR száma — a PR-komment, a Sonar-plugin PR-elemzése | **Azure-on**, és ha a kódelemző a Sonar, `Sonar mode in CI: remote` mellett | GitHubon az ág-párból (`gh pr list`) — a belépő a pluginok előellenőrzése előtt feloldja és exportálja | `github.event.pull_request.number` · `System.PullRequest.PullRequestId` · `gh pr list` |
+| `AS_PR_ID` | a PR száma — a PR-komment, a `sonar-remote` példány PR-elemzése | **Azure-on**, és ha a CI-ben `sonar-remote` példány fut | GitHubon az ág-párból (`gh pr list`) — a belépő a plugin-példányok előellenőrzése előtt feloldja és exportálja | `github.event.pull_request.number` · `System.PullRequest.PullRequestId` · `gh pr list` |
 | `AS_PR_FROM_FORK` | `true` / `false` — forkból nyitott PR: a validálás javítás nélkül fut, push és komment nincs | nem | a futtatóból | a GitHub esemény-fájl · `SYSTEM_PULLREQUEST_ISFORK` · `false` |
 | `AS_PROVIDER` | `github` / `gitlab` / `azure` | nem | a telepítéskor bedrótozott `CI_PROVIDER` (`--git-provider`), aztán a futtatóból: `TF_BUILD` → azure, `GITHUB_ACTIONS` → github, `GITLAB_CI` → gitlab, különben `gh` + token → github | a futtató · a futtató · a bedrótozott `CI_PROVIDER`, ennek híján `github`, ha van `gh` |
 | *titkok* | | | | |
-| `GH_TOKEN` / `GITHUB_TOKEN`, `GITLAB_TOKEN`, `SYSTEM_ACCESSTOKEN`, az ágens kulcsa (`ANTHROPIC_API_KEY` / `CLAUDE_CODE_OAUTH_TOKEN`, `CURSOR_API_KEY`, `GEMINI_API_KEY`), a `Notification secret (env var)` által megnevezett változó, `SONAR_TOKEN` | a szolgáltató, az ágens, az értesítés, a Sonar-plugin (ha a kódelemző a Sonar) | a szolgáltató és az ágens szerint | — | lásd a [Titkok](#titkok) tábláját és a *Lokális mód* tábláját |
-| *a Sonar-plugin (csak ha a kódelemző a Sonar)* | | | | |
-| `SONAR_HOST_URL`, `SONAR_PROJECT_KEY`, `SONAR_ORGANIZATION` | a Sonar-plugin változói: a `Sonar mode in CI: remote` szervere — a CI-ben **csak a környezetből** olvasva | ha a kódelemző a Sonar, `remote` mellett (a szervezet, ha a szerver kéri) | — | CI-változók (`vars.*`) · pipeline-változók · a fejlesztő gépén a ciklus-mező dönt, a `.alespec-env/`-ből |
-| `AS_SONAR_SCAN_CMD` | nem használt: egy beállított érték figyelmeztetést kap, és nem fut — a scanner parancsa a statikus ellenőrzések listájának `sonar` sora | — | — | — |
+| `GH_TOKEN` / `GITHUB_TOKEN`, `GITLAB_TOKEN`, `SYSTEM_ACCESSTOKEN`, az ágens kulcsa (`ANTHROPIC_API_KEY` / `CLAUDE_CODE_OAUTH_TOKEN`, `CURSOR_API_KEY`, `GEMINI_API_KEY`), a plugin-példányok configjában megnevezett titkok (például egy `webhook` példány `url_env`-je, egy `sonar-remote` példány `token_env`-je vagy a `SONAR_TOKEN`) | a szolgáltató, az ágens, a plugin-példányok | a szolgáltató és az ágens szerint; a példányoké, ha a példány a CI-ben fut | — | lásd a [Titkok](#titkok) tábláját és a *Lokális mód* tábláját |
+| *a `sonar-remote` plugin (csak ha a projekt ilyen példányt köt be)* | | | | |
+| `SONAR_HOST_URL`, `SONAR_PROJECT_KEY`, `SONAR_ORGANIZATION` | a `sonar-remote` példány CI-változói: a CI-ben felülírják a példány configjának címét, kulcsát és szervezetét — a plugin maga olvassa őket | ha a CI-ben `sonar-remote` példány fut, és a config nem adja (a szervezet, ha a szerver kéri) | a példány configja | CI-változók (`vars.*`) · pipeline-változók · — |
 | *az ágens* | | | | |
 | `AS_CI_ALLOWED_COMMANDS` · `AS_CI_ALLOWED_TOOLS` | a projekt saját parancsai az ágens engedélylistáján (`antigravity` `rules` módban · `claude-code`) — a `ci-run-skill.sh` olvassa | nem | — | a job `env:` blokkja |
 | *felülbírálások* | | | | |
@@ -169,7 +168,7 @@ A PR körének **egyetlen belépője**. A szerződése egy mondatban: *a PR-ből
 
 **GitLab-futtatón** (merge request pipeline) az `AS_HEAD_REF`, az `AS_BASE_REF` és az `AS_PR_ID` üresen a `CI_MERGE_REQUEST_SOURCE_BRANCH_NAME`, a `CI_MERGE_REQUEST_TARGET_BRANCH_NAME` és a `CI_MERGE_REQUEST_IID` értékéből jön; a forkból nyitott MR-t a `CI_MERGE_REQUEST_SOURCE_PROJECT_ID` és a `CI_MERGE_REQUEST_PROJECT_ID` eltérése jelzi, a futás linkje a `CI_PIPELINE_URL`. Az MR azonosítója `AS_PR_ID` nélkül a `glab mr list` (a forrás- és a cél-ág, minden állapot, a nyitott előre). A `--local` mód cél-ága GitLabon az MR-ből jön (`glab mr view <ág> -F json` → `target_branch`), GitHubon a PR-ből (`gh pr view`) — a szolgáltató szerint, nem aszerint, hogy melyik CLI van a gépen.
 
-Két változót maga a belépő állít, kézzel nem kell: az `AS_SONAR_SCOPE`-ot (a CI-ben `ci`, `--local` alatt `cycle` — ebből számolódik a pluginok futás-fajtája, és a Sonar-plugin ebből tudja, melyik mező érvényes) és az `AS_ENV_FROM_FILES`-t (mely változónevek jöttek a projekt fájljaiból). A titok-tárat és a `--local` bejelentkezéseit ez a referencia nem másolja át: a tábláik a [Titkok](#titkok) alatt állnak. Ahol ez a referencia és a script fejléc-blokkja eltér, a kód dönt.
+Egy változót maga a belépő állít, kézzel nem kell: az `AS_ENV_FROM_FILES`-t (mely változónevek jöttek a projekt fájljaiból). A titok-tárat és a `--local` bejelentkezéseit ez a referencia nem másolja át: a tábláik a [Titkok](#titkok) alatt állnak. Ahol ez a referencia és a script fejléc-blokkja eltér, a kód dönt.
 
 **A lépések.** A script naplója és a hibaüzenetei rövid lépés-azonosítókkal hivatkoznak a lépésekre (a CI naplójában látott lépés-azonosítók: [Hibaelhárítás](troubleshooting.md#szójegyzék)); a lenti ábra is ezeket viseli. Mit csinál az egyes lépés:
 
@@ -177,7 +176,7 @@ Két változót maga a belépő állít, kézzel nem kell: az `AS_SONAR_SCOPE`-o
 |---|---|
 | munkaterület | a pipeline checkoutjának átvétele (forrás-ág, teljes history) |
 | telepítés | **a pipeline végzi**, a script csak ellenőrzi |
-| előfeltételek | a drága lépés előtt — **elsőként** a `conventions.md` formátum-jelölője (`main-ahead-check.py --format-only`; régi vagy hiányzó jelölő `exit 2`, a teendővel: a fejlesztő gépén `/as-project-setup frissítés`, commit, push a PR ágára), utána az env varok (a **nevük**, sosem az értékük), a push-próba, az értesítés-próba, a statikus ellenőrzések listája · a bekötött pluginok beállítása (`static-checks.py --check --ci`, `--local` alatt `--local`; a Sonar-plugin a futás mezője szerint — a `Sonar mode in CI` `undecided` értékén is megáll, a pótlás parancsával: `/as-project-setup sonar`) · a próba-telepítés hookja: kitöltve / váz (a `ready` próba-telepítés mellett álló váz `exit 2`) · a `## Review and merge` és az értesítés még el nem döntött (`undecided`) mezője: a CI nem talál ki helyette értéket (nincs csendes `no`), hanem megáll — a mező nevével, ajánlással és a pótlás parancsával (`/as-project-setup review-and-merge` / `notification`) |
+| előfeltételek | a drága lépés előtt — **elsőként** a `conventions.md` formátum-jelölője (`main-ahead-check.py --format-only`; régi vagy hiányzó jelölő `exit 2`, a teendővel: a fejlesztő gépén `/as-project-setup frissítés`, commit, push a PR ágára), utána az env varok (a **nevük**, sosem az értékük), a push-próba, a statikus ellenőrzések listája · a plugin-példányok előellenőrzése (`plugin-run.py --preflight`: minden bekapcsolt `command` példány `check`-je azokon a pontokon, amelyek a CI-ben futnak — a validálás három pontja és az `after_merge`; a hiányzó titkot a nevével és a teendővel jelzi; az `mcp` / `agent` példány itt kimarad, modell nélkül nem ellenőrizhető) · a próba-telepítés hookja: kitöltve / váz (a `ready` próba-telepítés mellett álló váz `exit 2`) · a `## Review and merge` még el nem döntött (`undecided`) mezője: a CI nem talál ki helyette értéket (nincs csendes `no`), hanem megáll — a mező nevével, ajánlással és a pótlás parancsával (`/as-project-setup review-and-merge`) |
 | idempotencia | ha a zöld pipa már kint van a head SHA-n, a kör kész, beolvasztásra vár (`exit 0`); a CI saját, már bukott commitjára nem indul újra |
 | a fő branch behozása | egyesítés a ciklus ágába (`git merge`, nem rebase: a rebase force pusht kérne), a merge-commit `[skip ci]`-vel; ütközés → `exit 2` |
 | verzió-léptetés | a `version-bump.py` fut a validálás **előtt**, hogy a kör azt mérje, ami landol |
@@ -185,8 +184,8 @@ Két változót maga a belépő állít, kézzel nem kell: az `AS_SONAR_SCOPE`-o
 | bizonyíték | commit + push a forrás-ágra `[skip ci]`-vel; ha a feltolandó fej-commit nem hordozza (egy ágens a keret commit-scriptjét megkerülve commitolt), a push előtt egy üres `[skip ci]` commit kerül rá |
 | pipa | zöld pipa a friss head SHA-ra |
 | a roadmap lezárása | a roadmap sora `✅`-t kap, frissül a `cycle-status.md`: commit + push a forrás-ágra `[skip ci]`-vel, a zöld pipa az **új** head SHA-ra is kikerül — a lezárás a PR része |
-| a kör vége | `exit 0` a zöld pipával — **beolvasztás nincs**: a PR-t az ember olvasztja be a szolgáltatónál, a beolvaszthatóságot a branch policy mondja ki |
-| bukás-ág | bármely megállás: a léptetés visszaállítása → bizonyíték → piros pipa → PR-komment a folytatással → értesítés → `exit 1` vagy `2` |
+| a kör vége | az `after_merge` pont (a PR körének zárása, lent), majd `exit 0` a zöld pipával — **beolvasztás nincs**: a PR-t az ember olvasztja be a szolgáltatónál, a beolvaszthatóságot a branch policy mondja ki |
+| bukás-ág | bármely megállás: a léptetés visszaállítása → bizonyíték → piros pipa → PR-komment a folytatással → az `after_merge` pont → `exit 1` vagy `2` |
 | a PR azonosítása | `AS_PR_ID`, különben a forrás- és a cél-ág párja |
 | vállalt duplikáció | a lépések sorrendje a `09b-merge` skillben is le van írva (lásd: [Korlátok és mért tények](#korlátok-és-mért-tények)) |
 | a CI-belépők helye | a projekt gyökerének `.ci/` mappája |
@@ -205,7 +204,7 @@ flowchart TD
     subgraph PREP ["<b>① ELŐKÉSZÍTÉS</b>"]
         CE12["<b>CE1–CE2</b> · a pipeline checkoutjának és a<br/>telepített keretnek az ÁTVÉTELE<br/><i>forrás-ág · teljes history · .ci/ a helyén</i>"]:::step
         CE9{"<b>CE9</b> · van már zöld<br/>pipa erre a commitra?"}:::gate
-        CEPRE["<b>CE-PRE</b> · előfeltételek<br/><i>a conventions.md formátuma és kötött mezői · tokenek és kulcsok ·<br/>pluginok · hook · értesítés · push-próba</i>"]:::gate
+        CEPRE["<b>CE-PRE</b> · előfeltételek<br/><i>a conventions.md formátuma és kötött mezői · tokenek és kulcsok ·<br/>plugin-példányok · hook · push-próba</i>"]:::gate
         CE12 --> CEPRE --> CE9
     end
 
@@ -231,7 +230,7 @@ flowchart TD
         CE6 --> CE7 --> CE7b
     end
 
-    FAIL["<b>CE-FAIL</b><br/>① a léptetés visszaállítása<br/>② bizonyíték commit + push<br/>③ PIROS pipa · PR-komment<br/>④ notify.py (Slack / Teams)"]:::fail
+    FAIL["<b>CE-FAIL</b><br/>① a léptetés visszaállítása<br/>② bizonyíték commit + push<br/>③ PIROS pipa · PR-komment<br/>④ after_merge pont (plugin-példányok)"]:::fail
     OK(["<b>exit 0</b><br/>a zöld pipa kint · a beolvasztás a PR-en az emberé"]):::out
     E12(["<b>exit 1</b> bukás /<br/><b>exit 2</b> emberi döntés kell"]):::out
     SKIP(["<b>exit 0</b><br/><i>a kör már le van futtatva, a pipa kint van</i>"]):::out
@@ -255,7 +254,7 @@ flowchart TD
 **Amit az ábra kimond** — ezek a félreértés-pontok:
 
 - **a validálás az egyetlen ágens-lépés** — minden más determinisztikus; a bukás-ág sem ágenst hív;
-- **a bukás-ág mindig hagy nyomot ÉS értesít** — nem csak kilép;
+- **a bukás-ág mindig hagy nyomot, és lefuttatja az `after_merge` pontot** (rajta például egy értesítő példányt) — nem csak kilép;
 - **a pipa a bizonyíték-commit UTÁN kerül ki** — előbb bizonyíték, aztán verdikt;
 - **a CI nem olvaszt be** — a kör vége a zöld pipa; a PR-t az ember olvasztja be, a beolvaszthatóságot a szolgáltató mondja meg;
 - **a zöld pipa `exit 0`** — minden gépi kapu zöld, nincs hiba, a PR beolvasztásra vár;
@@ -274,7 +273,7 @@ flowchart TD
     classDef fail  fill:#ffedd5,stroke:#ea580c,color:#7c2d12;
     classDef out   fill:#f1f5f9,stroke:#64748b,color:#1e293b;
 
-    ARGS["<b>argumentumok</b><br/><i>--cycle · --dry-run · --local · -h → exit 2</i><br/>AS_SONAR_SCOPE = ci, --local alatt cycle"]:::step
+    ARGS["<b>argumentumok</b><br/><i>--cycle · --dry-run · --local · -h → exit 2</i>"]:::step
     SEC["<b>load_secrets</b><br/><i>env var → .alespec-secrets/ → .alespec-env/</i><br/>a régi secrets/ alak → exit 2"]:::step
     CE1["<b>CE1</b> · ce1_workspace<br/><i>git munkafa teljes historyval · AS_HEAD_REF vagy az aktuális ág ·<br/>a távoli forrás-ág checkoutja · az AS_HEAD_SHA összevetve</i>"]:::step
     LG{"--local?"}:::gate
@@ -285,11 +284,11 @@ flowchart TD
     FORK["<b>detect_fork</b><br/><i>AS_PR_FROM_FORK → SYSTEM_PULLREQUEST_ISFORK →<br/>a GitHub esemény-fájl</i>"]:::step
     subgraph PRE ["<b>CE-PRE</b> · ce_pre — minden próba lefut, a bukott ✗ jelet kap"]
         P1["① a conventions.md formátum-jelölője és kötött mezői<br/><i>main-ahead-check.py --format-only</i>"]:::gate
-        P2["② el nem döntött mező (Review and merge, értesítés)<br/>③ PR submission: yes"]:::gate
+        P2["② el nem döntött mező (Review and merge)<br/>③ PR submission: yes"]:::gate
         P3["④ a szolgáltató és a tokenje<br/><i>GH_TOKEN · GitLabon GITLAB_TOKEN · Azure-on SYSTEM_ACCESSTOKEN + AS_PR_ID ·<br/>--local alatt gh auth token / glab auth status</i>"]:::gate
         P4["⑤ az ágens kulcsa<br/><i>ANTHROPIC_API_KEY · CURSOR_API_KEY · GEMINI_API_KEY vagy a tokenfájl ·<br/>--local alatt claude auth status / agy models</i>"]:::gate
-        P5["⑥ a statikus ellenőrzések listája<br/>⑦ a bekötött pluginok (a kódelemző) beállítása<br/><i>static-checks.py --check --ci · --local alatt --local</i>"]:::gate
-        P6["⑧ a próba-telepítés hookja <i>(run-tests.py --deploy-state)</i><br/>⑨ az értesítés próbája <i>(notify.py --dry-run)</i><br/>⑩ a push-próba <i>(git push --dry-run; forkon nem)</i>"]:::gate
+        P5["⑥ a statikus ellenőrzések listája<br/>⑦ a plugin-példányok előellenőrzése<br/><i>plugin-run.py --preflight — a command példányok check-je</i>"]:::gate
+        P6["⑧ a próba-telepítés hookja <i>(run-tests.py --deploy-state)</i><br/>⑨ a push-próba <i>(git push --dry-run; forkon nem)</i>"]:::gate
         P1 --> P2 --> P3 --> P4 --> P5 --> P6
     end
     PREOK{"minden előfeltétel<br/>megvan?"}:::gate
@@ -312,10 +311,10 @@ flowchart TD
     CE6["<b>CE6</b> · secrets-check.py · cycle-status.py --write ·<br/>push_evidence <i>(commit + push a forrás-ágra; a [skip ci] nélküli fejre üres [skip ci] commit)</i>"]:::step
     PUSHED{"felment?"}:::gate
     MOVED{"a forrás-ág közben<br/>továbblépett?"}:::gate
-    NOTE["javítás után: pr_comment + notify info"]:::step
+    NOTE["javítás után: pr_comment"]:::step
     CE7["<b>CE7</b> · ci-status.sh success --sha HEAD"]:::step
-    CE7B["<b>CE7/b</b> · ce7b_close_roadmap<br/><i>roadmap-close.py · commit + push · ci-status.sh success</i>"]:::step
-    FAIL["<b>CE-FAIL</b> · ce_fail<br/>version-bump.py --restore · a bizonyíték push-olva ·<br/>ci-status.sh failure · pr_comment · notify fail"]:::fail
+    CE7B["<b>CE7/b</b> · ce7b_close_roadmap<br/><i>roadmap-close.py · commit + push · ci-status.sh success ·<br/>after_merge: plugin-run.py --no-model</i>"]:::step
+    FAIL["<b>CE-FAIL</b> · ce_fail<br/>version-bump.py --restore · a bizonyíték push-olva ·<br/>ci-status.sh failure · pr_comment · after_merge --stopped"]:::fail
     TERM["<b>on_term</b><br/><i>TERM vagy INT a futás közben</i>"]:::fail
     E0(["<b>exit 0</b> · ce_done<br/>a zöld pipa kint · a beolvasztás a PR-en az emberé"]):::out
     E1(["<b>exit 1</b>"]):::out
@@ -372,7 +371,9 @@ flowchart TD
 
 **Az írás-hatókör kapu.** A javító ágens tág jogosultsággal fut, ezért a script minden validálás után ellenőrzi, hogy mit írt (`write-scope-check.py`, pillanatkép-összevetés — nem abszolút allowlist, mert a telepítés maga is módosít fájlokat). **Tilos:** a `spec.md`, a `plan.md`, a `tasks.md`, más kör és más ciklus mappája, a `conventions.md`, a `test-conventions.md`, a `.ci/`, a pipeline-fájl és a `VERSION`. Sértésnél a validálás commitjai visszakerülnek, a hibaleírás megnevezi a fájlokat, és a script `exit 2`-vel áll meg. Enélkül a tesztek egy olyan kódon futnának zöldre, ami **sosem jut a mainre** — és ezt senki nem venné észre, mert nincs ember a hurokban. A tesztet a javító ágens **írhat, de gyengíteni nem**: a szerződés-őr (`contract-guard.py`) a gyanús változást megállítja, a tesztek átnézését (`as-test-reviewer`, csak teljes flow-ban) pedig a validálás zöld teljes köre után a skill futtatja.
 
-**Javítás után.** Ha a körben javítás történt, a script a zöld zárásnál is **PR-kommentet** tesz ki és **értesít** a ciklus gazdájának (a PR szerzőjének): hány javítási kísérlet kellett, mit javítottak, módosult-e teszt, és hol a bizonyíték. Javítás nélküli zöld futásról nem megy külön értesítés. A kommentben szerepel a teendő is: **mielőtt a fejlesztő helyben folytatja, futtasson `git pull`-t**, mert a CI javító commitja a PR ágán van, a helyi ág pedig lemaradt. Ha a javítás a generált dokumentációt is érintette (vagy egy korábbi `ds22` hibaleírás még nyitott), a pipa előtt lefut a `ds22-gate-check.py`; bukásnál a `08` fázisnak szóló hibaleírás készül, és `exit 2`.
+**Javítás után.** Ha a körben javítás történt, a script a zöld zárásnál is **PR-kommentet** tesz ki a ciklus gazdájának (a PR szerzőjének): hány javítási kísérlet kellett, mit javítottak, módosult-e teszt, és hol a bizonyíték. Javítás nélküli zöld futásról nem megy külön komment. A kommentben szerepel a teendő is: **mielőtt a fejlesztő helyben folytatja, futtasson `git pull`-t**, mert a CI javító commitja a PR ágán van, a helyi ág pedig lemaradt. Ha a javítás a generált dokumentációt is érintette (vagy egy korábbi `ds22` hibaleírás még nyitott), a pipa előtt lefut a `ds22-gate-check.py`; bukásnál a `08` fázisnak szóló hibaleírás készül, és `exit 2`.
+
+**A kör zárása: az `after_merge` pont.** A PR körének végén — a zöld ágon a pipa és a roadmap lezárása után, és a bukás-ágban is — a shell **egyszer** lefuttatja az `after_merge` pont plugin-példányait (`plugin-run.py --point after_merge --no-model`, a megállás ágán `--stopped`-dal). A központi CI-ben ez a pont **a PR körének zárása, beolvasztás nélkül**: a beolvasztást a zöld pipa után az ember végzi. Modell itt nincs, ezért az `mcp` / `agent` példány `SKIPPED` („no model in this context”); értesítésre egy `webhook` vagy `command` példány való. A pont hibája csak figyelmeztető sor, a kör eredményét nem változtatja meg. Egy beolvasztáshoz kötött példányt (például egy „Done”-ra váltó `jira`) `skip_in_ci`-vel kell beállítani. A pont nem fut a `--dry-run` alatt, az ismételt futásban, amikor a pipa már kint van (a kör már lezárult), és akkor sem, ha a forrás-ág közben továbblépett (az új futás zár). A részletek: [Pluginok — az `after_merge` a CI-ben](plugins.md#ci-after-merge).
 
 **Idempotens és újrafuttatható.** Ha a zöld pipa már kint van az aktuális head SHA-ra, a script átugorja a behozástól a pipáig tartó lépéseket, és `exit 0`-val zár (a PR beolvasztásra vár). Ha a fő branch már be van hozva, a behozás üres menet. Ha viszont a behozás **új commitot hozott**, a validálás **kötelezően újrafut**, hacsak a kihagyás feltételei nem teljesülnek — új egyesített állapot, új bizonyíték. A CI saját, már bukott commitjára a kör nem indul újra (`exit 1`, új push kell): ez töri meg a pipeline-szintű végtelen hurkot.
 
@@ -597,7 +598,7 @@ sequenceDiagram
     IN->>SC: kiírja a kapu-scripteket
     PL->>CI: bash .ci/ci-run-review-merge.sh
     Note over CI: MÁR a friss példány fut
-    CI->>SC: run-tests · static-checks (a kódelemző pluginnal) · report-gate
+    CI->>SC: run-tests · plugin-run (a validate_scan pont példányai) · report-gate
     SC-->>CI: exit 0 / 1 / 2
     CI-->>PL: verdikt
 ```
@@ -670,20 +671,20 @@ A service principal / managed identity utat **szándékosan elvetettük**: az Az
 
 **A titok környezeti változóban él, és a script olvassa ki — soha nem parancssori argumentumként.** Az ágens shell-parancsokat futtat, és a parancs **szövege** bekerül a transzkriptbe, a `check-log.md`-be és a CI-naplóba: egy webhook-URL parancssori argumentumként három helyre szivárogna ki, és onnan nem szedhető vissza. CI-ben ez **súlyosabb**, nem enyhébb: a job-log gyakran a szervezet bármely tagjának olvasható.
 
-**A `conventions.md`-be csak a NÉV kerül, az ÉRTÉK soha.** Lokálisan a titkok a projekt gyökerének **`.alespec-secrets/`** mappájában élnek (`NÉV=érték` sorok, gitignore-olt): a scriptek (`notify.py`, `static-checks.py` és a pluginok hookjai — a Sonar-pluginé is —, `ci-run-review-merge.sh`) az indulásukkor **szövegként** beolvassák (nem `source`), a már beállított env var **nyer** (CI-ben a titok-tár injektál, fájl nélkül), és csak a nevet írják ki, az értéket soha. A keret **nem titkos** gépi beállításai (például a Sonar-plugin adatai: a Sonar címe, portja, sémája, a projekt-kulcs) a **követett** `.alespec-env/` mappában állnak — a CI-ben ugyanaz a fájl, mint a fejlesztő gépén; a sorrend: környezeti változó → `.alespec-secrets/` → `.alespec-env/`. **Régi alak** (a keret régi `secrets/` mappája az új nélkül): a CI-belépő `exit 2`-vel megáll, és felsorolja a kézi lépéseket.
+**A `conventions.md`-be csak a NÉV kerül, az ÉRTÉK soha.** Lokálisan a titkok a projekt gyökerének **`.alespec-secrets/`** mappájában élnek (`NÉV=érték` sorok, gitignore-olt): a scriptek (a `ci-run-review-merge.sh` és a plugin-példányok a nyilvános `alespec_plugin.py` segédmodulon át) az indulásukkor **szövegként** beolvassák (nem `source`), a már beállított env var **nyer** (CI-ben a titok-tár injektál, fájl nélkül), és csak a nevet írják ki, az értéket soha. Egy plugin-példány configjába (`.alespec-plugins/<példány>/config.json`, követett) is csak a titok **neve** kerül. A **nem titkos** gépi beállítások a **követett** `.alespec-env/` mappában állhatnak — a CI-ben ugyanaz a fájl, mint a fejlesztő gépén; a sorrend: környezeti változó → `.alespec-secrets/` → `.alespec-env/`. **Régi alak** (a keret régi `secrets/` mappája az új nélkül): a CI-belépő `exit 2`-vel megáll, és felsorolja a kézi lépéseket.
 
 | titok | mire kell | ki olvassa | a név |
 |---|---|---|---|
 | provider token | git push · státusz-kiírás · PR-komment | a CI-belépő | **fix**: GitHub `GH_TOKEN` · GitLab `GITLAB_TOKEN` · Azure `SYSTEM_ACCESSTOKEN` |
 | ágens API-kulcs | a validálás (review, javítás) | maga az ágens CLI | **fix**: `ANTHROPIC_API_KEY` · `CURSOR_API_KEY` · `GEMINI_API_KEY` (az `antigravity` ág, lásd lent) · … |
-| Sonar (ha a kódelemző a Sonar-plugin) | a kódelemző | a Sonar-plugin hookjai (a `static-checks.py` hívja őket) | **fix**: `SONAR_TOKEN` — csak `remote` módban titok. A fejlesztő gépén (`Sonar mode in cycle: remote`) a cím (`SONAR_HOST`, `SONAR_PORT`, `SONAR_SCHEME`; a `SONAR_PORT` elhagyható, ha a séma alapértéke — `https` → 443, `http` → 80) és a `SONAR_PROJECT_KEY` **nem titok**, a követett `.alespec-env/sonar.env`-ben áll (a `SONAR_HOST_URL` env var felülírja); a központi CI-ben (`Sonar mode in CI: remote`) mind a négy **csak a job környezetéből** jön — a `SONAR_HOST_URL`, a `SONAR_PROJECT_KEY` és a `SONAR_ORGANIZATION` CI-változóként, a `SONAR_TOKEN` CI-titokként (lásd lent: [Sonar a központi CI-ben](#sonar-a-központi-ci-ben)); `local` módban token nem kell |
-| értesítés (Slack / Teams webhook) | a bukás-ág és a javítás utáni zárás | `notify.py` | **konfigurálható**: a `Notification secret (env var)` mező adja a NEVÉT |
+| Sonar-szerver tokenje (ha a projekt `sonar-remote` példányt köt be) | a `validate_scan` pont kódelemzése | a `sonar-remote` plugin | **konfigurálható**: a példány `token_env` beállítása adja a NEVÉT (például `SONAR_REMOTE_02_TOKEN`); a CI-ben a `SONAR_TOKEN` tartalékként is jó. A cím és a kulcs nem titok, a példány configjában áll — a CI-ben a `SONAR_HOST_URL`, a `SONAR_PROJECT_KEY` és a `SONAR_ORGANIZATION` felülírja (lásd lent: [Sonar a központi CI-ben](#sonar-a-központi-ci-ben)); a `sonar-local` példánynak nincs tokene |
+| értesítés (Slack / Teams webhook) | az `after_merge` pont egy `webhook` példánya | a `webhook` plugin | **konfigurálható**: a példány `url_env` beállítása adja a NEVÉT (például `TEAM_SLACK_03_WEBHOOK_URL`) |
 
 > **Két különböző hitelesítés, könnyű összekeverni:** a **git push** a credential helperen megy, az **API-hívás** (státusz, PR-állapot, merge) a tokenen. Ugyanaz a token szolgálhatja mindkettőt, de a beállításuk **külön lépés**.
 
 **Az `antigravity` ág hitelesítése — két út.** Elsődleges a **`GEMINI_API_KEY`** (CI-secret; helyben a `.alespec-secrets/`-ből is, a `ci-run-review-merge.sh` betölti): a kulcs önmagában nem elég, a CLI mellé `modelProvider: "gemini"` beállítást kér — ezt a `ci-run-skill.sh` írja a futtató `settings.json`-jába. Kulccsal csak Gemini-modellek érhetők el; **ingyenes kulccsal a választható Pro nem fut** (`429`, `limit: 0`), és a napi keret (az alapmodellnél, a `gemini-3.8-flash-medium`-nál is) (modellenként 20 kérés) egy validálási futáshoz is kevés — fizetős kulcs kell. **Tartalék a tokenfájl** (`~/.gemini/antigravity-cli/antigravity-oauth-token`, a pipeline teszi a helyére; csak olvashatóan csatolva is működik): egy személyes fiók tokenje, ezért csak tartalék. A tokenfájl csak kulcstartó (D-Bus) nélküli gépen keletkezik — egy fejlesztői gépen a CLI a rendszer kulcstartójába jelentkezik be —, ezért a CI-hez szánt fájl egy D-Bus nélküli konténerben, megőrzött `~/.gemini` kötettel végzett bejelentkezésből jön. Ha mindkettő megvan, a kulcs nyer (a selftest kiírja). A futtató `~/.gemini`-je legyen írható: a CLI ott hoz létre projekt-beállítást.
 
-**Előfeltétel-ellenőrzés a drága lépés előtt.** Az ágens-futás **előtt** a script megnézi, hogy minden szükséges változó jelen van-e — nem az érvényességüket, csak a meglétüket —, plusz egy írás nélküli `git push --dry-run` próbával azt, hogy a push-jog tényleg megvan. Hiányzó változó → `exit 2`, beszédes hibával, ami a **változó nevét** írja ki, az értékét soha. Ha épp az **értesítés** titka hiányzik, nincs mivel szólni — ilyenkor a hangos job-log a becsületes válasz. **A néma átlépés a legrosszabb:** a fejlesztő azt hinné, értesülne, ha baj lenne.
+**Előfeltétel-ellenőrzés a drága lépés előtt.** Az ágens-futás **előtt** a script megnézi, hogy minden szükséges változó jelen van-e — nem az érvényességüket, csak a meglétüket —, plusz egy írás nélküli `git push --dry-run` próbával azt, hogy a push-jog tényleg megvan. Hiányzó változó → `exit 2`, beszédes hibával, ami a **változó nevét** írja ki, az értékét soha. A plugin-példányok titkait a `plugin-run.py --preflight` nézi ugyanitt: minden bekapcsolt `command` példány `check`-je, amely a CI-ben futó pontra (a validálás három pontja, `after_merge`) van kötve — egy értesítő `webhook` példány hiányzó titka így az ágens indítása előtt állítja meg a kört, nem a végén marad néma. **A néma átlépés a legrosszabb:** a fejlesztő azt hinné, értesülne, ha baj lenne.
 
 **Lokális mód (`--local`) — ugyanaz a kör a fejlesztő gépéről, CI nélkül.** A gépen általában már megvan mindkét bejelentkezés, amit a CI-ben titokként kell átadni. A `--local` ezeket fogadja el:
 
@@ -695,28 +696,28 @@ A service principal / managed identity utat **szándékosan elvetettük**: az Az
 | `GEMINI_API_KEY` (`antigravity` ágens) | nem kell, ha a tokenfájl a helyén van, vagy ha az `agy` a gépen be van jelentkezve (a kulcstartóba is): a `--local` az `agy models` sikerét elfogadja |
 | `AS_HEAD_REF` · `AS_BASE_REF` · `AS_HEAD_SHA` | nem kell: az aktuális ág, az origin alapága (`main`), az ág feje |
 | a git push hitelesítése | a gép saját credential helpere vagy SSH-kulcsa |
-| `SONAR_TOKEN` (`Sonar mode in cycle: local`) | nem kell: a keret konténere token nélkül fut. A `--local` kör a fejlesztő gépén fut, ezért a **ciklus-mező** dönt, nem a CI-mező: `local` módban a belépő előellenőrzése (a Sonar-plugin `check`-je, `static-checks.py --check --local`) a drága lépés előtt elindítja (vagy létrehozza) a keret címkés konténerét; `Sonar mode in cycle: remote` esetén a token `--local` alatt is kötelező |
+| a Sonar tokene | a `sonar-local` példánynak nem kell: a keret konténere token nélkül fut. A `--local` kör a fejlesztő gépén fut, ezért a példányok a gépre szóló beállításuk szerint futnak (`skip_in_ci` / `only_in_ci`); egy `sonar-remote` példány tokene `--local` alatt is kötelező, ha a példány a gépen is fut |
 
 **Két védelem, ami csak lokálisan fut**, mert a CI friss checkoutot kap, a fejlesztő gépe nem: a követett fájlokban **nem lehet commitolatlan módosítás**, és a helyi ág **nem járhat az origin előtt** — különben egy félkész helyi változás a bizonyíték-committal a PR-re kerülne, a review pedig mást értékelne, mint ami a PR-en van. Mindkettő `exit 2`, a teendővel.
 
 **A kör egyébként azonos**: a fő branch behozása, validálás, bizonyíték-push és pipa — **beolvasztás nincs**, a PR nyitva marad a GitHubon. Próbához `--local --dry-run`. A `claude-code`-on és az `antigravity`-n kívüli ágensnél (`cursor`, …) a kulcs lokálisan is kötelező marad: a helyi bejelentkezésüket a script nem tudja ellenőrizni, és a `cursor-agent` kulcs nélkül is `exit 0`-val lép ki.
 
-**A statikus ellenőrzéseket a `conventions.md` listája adja, a környezetet a pipeline.** A validálás statikus lépése a `conventions.md` „Statikus és biztonsági ellenőrzések” listájából futtat, szó szerint — helyben és a CI-ben is (`static-checks.py`); a kódelemző is ennek a listának egy sora (a `## Kódelemzés` szakasz `Kódelemző` mezője nevezi meg — Sonarnál a `sonar` sor, `plugin: sonar` ítélettel). A pipeline csak a környezetet adja: a futtatóképet (benne a scanner), a hálózatot és a titkokat. A Sonar-plugin a sor parancsa (a scanner) után a Quality Gate-et az API-ból kérdezi, ugyanabban a `static-checks.py`-hívásban. Ha a lista szekciója hiányzik, a kör el sem indul (`exit 2`); a Sonar `remote` módjában a `SONAR_TOKEN` kötelező. Az `AS_SONAR_SCAN_CMD` nem használt: egy beállított érték figyelmeztetést kap, és nem fut.
+**A validálás ellenőrzéseit a plugin-példányok adják, a környezetet a pipeline.** A kódelemzés és a szkennerek a `validate_scan` pont plugin-példányai (`.alespec-plugins/`), helyben és a CI-ben is ugyanazok — a validálás a pont-futtatón (`plugin-run.py`) át hívja őket; a `conventions.md` „Statikus és biztonsági ellenőrzések” listája ma csak az `implement` fázis gyors ellenőrzéseit tartja (ha a szekció hiányzik, a kör el sem indul, `exit 2`). A pipeline csak a környezetet adja: a futtatóképet (a konténer-futtatót, ha egy példány konténerben elemez), a hálózatot és a titkokat. A pontokról, a példányokról és a gyári pluginokról: [Pluginok](plugins.md#anchors).
 
-**A Sonar-plugin üzemmódja két kimondott mező, nincs implicit fallback.** A Sonar-szekció (csak akkor áll, ha a kódelemző a Sonar) két, egymástól független mezőt tart, mindkettő három értékkel (`local` · `remote` · `none`): a **`Sonar mode in cycle`** a fejlesztő gépén futó elemzésé (a ciklus, és a gépen futó PR-kör — izolált SDD-nél az `/as-merge`, és a belépő `--local` köre is), a **`Sonar mode in CI`** a PR köréé a központi CI-ben. Hogy melyik érvényes, a futás dönti el, nem találgatás: a központi CI-ben a CI-mező, minden más futásban a ciklus-mező. `local` = **a keret kezeli** a szervert: projektenként egy saját, `ale-spec.managed=local` címkés konténer, tartós kötettel, `127.0.0.1`-re kötve, token nélkül — a validálás indítja és állítja le; a ciklus első elemzése előtt alap-scan, minden scan `-Dsonar.scm.disabled=true`-val és rögzített verzióval (a CI-mezőben: a futtató egyetlen futásra indítja ezt a konténert — podman vagy docker-in-docker és hálózat kell —, ezért **az alap-scan minden futásban lefut**, és az „új kód” így is pontosan a ciklus változása). `remote` = minden szerver, amelyet nem a keret kezel — a szervezet központi Sonarja, a SonarCloud, vagy a fejlesztő gépén tartósan futó, tokenes Sonar. `none` = a réteg kimarad, és ez látszik a riportban. A `sonar` sor parancsa a `{sonar_url}` és a `{sonar_key}` helyőrzőt hordozza, a Sonar-plugin a futás módja szerint tölti ki: a fejlesztő gépén a kulcs ciklusonként külön (`<projekt-kulcs>-cycle-NN`), a központi CI-ben az állandó `SONAR_PROJECT_KEY`. Hiányzó vagy ismeretlen érték `exit 2`; a régi beállítás-alak és a régi mezőnév is (a kézi lépésekkel vagy `/as-project-setup frissítés`, lásd lent a [Hibakeresés](#hibakeresés) tábláját). **A CI-mező `SDD mode: centralized` mellett kötelező** — az `00` a Sonar-plugin beállító interjújában kérdezi meg (pótlása: `/as-project-setup sonar`), és a CI nem találgat: hiányzó, `undecided` vagy `n/a` mezőnél a CI előellenőrzése (`static-checks.py --check --ci`) `exit 2`-vel emberi döntést kér, a mező nevével. A fejlesztő gépén futó skilleket az `undecided` nem állítja meg — csak figyelmeztet, hogy a központi CI-ben futó PR-kör ezen megáll.
+**A Sonar két külön plugin, nem két mód.** A `sonar-local` a keret saját konténere (`ale-spec.managed=local` címke, `127.0.0.1`, token nélkül, alap-scannel; a validálás végén a takarítása leállítja) — ez az alap-példány, `01-sonar-local`, alapból `skip_in_ci: true`, mert egy CI-futtatón ritkán van elég memóriájú konténer-futtató. A `sonar-remote` egy meglévő szerver (céges SonarQube, SonarCloud, útvonal-előtag alatti szerver); a CI-ben PR-elemzést végez. A szokásos céges beállítás: a gépen a `sonar-local`, a CI-ben egy `sonar-remote` példány `only_in_ci: true`-val. Mindkét plugin maga dönti el a környezetéből (`CI=true`), hogy neki szól-e a futás; ha nem, `SKIPPED`-et ad, az okkal. A beállításuk: [Pluginok — `sonar-local`](plugins.md#sonar-local) és [`sonar-remote`](plugins.md#sonar-remote).
 
 **A CI-ben futó ágens biztonsága.** Az ágens a PR tartalmát olvassa és shell-parancsokat futtat a titkokkal teli környezetben — ez a kör legnagyobb kockázata.
 
 - **A javító hurok csak saját ágú PR-en indul.** Forkból nyitott PR-en a validálás javítás nélkül fut (lásd fent a *Forkból nyitott PR* bekezdést, [A `ci-run-review-merge.sh` belső működése](#a-ci-run-review-mergesh-belső-működése) alatt): nincs push és nincs komment.
 - **A token a legszűkebb jogokkal fut.** GitHubon a példa-pipeline a `contents: write` (a bizonyíték és a javítás push-olása), a `statuses: write` (a pipa) és a `pull-requests: write` (a komment) jogot kéri, mást nem. Azure-on a `Contribute` és a `Contribute to pull requests` (lásd: [Amit a szolgáltatónál be kell állítani](#amit-a-szolgáltatónál-be-kell-állítani)). GitLabon a projekt-token `api` és `write_repository` hatókörrel, Developer szereppel.
-- **Ajánlás: bezárt, eldobható futtató környezet.** Konténer vagy egyszer használatos runner, amelynek a hálózata csak a szükséges végpontokra (a szolgáltató, az ágens API-ja, a Sonar, az értesítés) van nyitva, és amely a munkaterületen kívül semmihez nem fér hozzá. Így egy félresikerült ágens-futás kára a futtatóra korlátozódik.
+- **Ajánlás: bezárt, eldobható futtató környezet.** Konténer vagy egyszer használatos runner, amelynek a hálózata csak a szükséges végpontokra (a szolgáltató, az ágens API-ja, a Sonar, egy értesítő webhook) van nyitva, és amely a munkaterületen kívül semmihez nem fér hozzá. Így egy félresikerült ágens-futás kára a futtatóra korlátozódik.
 - **A maradék kockázat kimondva:** az ágens látja a job titkait, és a PR szövege (egy komment, egy fájl tartalma) utasítást csempészhet neki. Az írás-hatókör kapu és a szerződés-őr a **repó** tartalmát védi, a titkokat nem. A hurkot ezért megbízható közreműködőkkel dolgozó repóban ajánljuk.
 
 ### Sonar a központi CI-ben
 
-Ez a szakasz a **Sonar-pluginé**, a keret beépített kódelemzőjéé: akkor érvényes, ha a projekt kódelemzője a Sonar (a `## Kódelemzés` szakasz `Kódelemző` mezője a statikus tábla `plugin: sonar` sorát nevezi meg). Más kódelemzőnél a `SONAR_*` változók nem kellenek. A Sonar beállítása a fejlesztő gépén és a CI-ben egy helyen: [A Sonar-plugin beállítása](sonar-plugin.md).
+Ez a szakasz a **`sonar-remote` plugin** egy példányáé: akkor érvényes, ha a projekt a PR körében a központi CI-ben Sonar-elemzést kér. Ehhez egy `sonar-remote` példány kell (`/as-project-setup plugins`, a kódja: `install-plugin.sh sonar-remote`), jellemzően `only_in_ci: true`-val, mellette a gépen futó `01-sonar-local` a saját `skip_in_ci: true` alapértékével. Sonar-példány nélkül a `SONAR_*` változók nem kellenek. A két Sonar-plugin beállítása a fejlesztő gépén és a CI-ben egy helyen: [Pluginok — a Sonar a CI-ben](plugins.md#sonar-ci).
 
-**`Sonar mode in CI: remote` mellett a repóban csak a döntés áll — minden paraméter a CI-platformon él.** A cím, a projekt-kulcs, a szervezet és a token nem kerül a `conventions.md`-be és a `.alespec-env/`-be: ezen az ágon a Sonar-plugin **csak a job környezetéből** olvassa őket — a fejlesztő gépének fájljai (`.alespec-env/sonar.env`, `.alespec-secrets/`) itt nem számítanak, így egy elfelejtett CI-változó nem küldi csendben a ciklus-mező `127.0.0.1`-ére az elemzést. GitHubon: *Settings → Secrets and variables → Actions* — a **Variables** fülön a `SONAR_HOST_URL` (például `https://sonarcloud.io`), a `SONAR_PROJECT_KEY` és, ha a szerver kéri (SonarCloud), a `SONAR_ORGANIZATION`; a **Secrets** fülön a `SONAR_TOKEN`. Mind a négy a job `env:` blokkjába kerül (a minta-pipeline-okban már benne van):
+**A CI-ben a job környezete felülírja a példány configját.** A cím, a projekt-kulcs és a szervezet a példány configjában is állhat (nem titok); a CI-ben a plugin a `SONAR_HOST_URL`, a `SONAR_PROJECT_KEY` és a `SONAR_ORGANIZATION` változót veszi előbbre, a tokent a példány `token_env`-jében megnevezett változóból, ennek híján a `SONAR_TOKEN`-ből olvassa. GitHubon: *Settings → Secrets and variables → Actions* — a **Variables** fülön a `SONAR_HOST_URL` (például `https://sonarcloud.io`), a `SONAR_PROJECT_KEY` és, ha a szerver kéri (SonarCloud), a `SONAR_ORGANIZATION`; a **Secrets** fülön a token. Mind a job `env:` blokkjába kerül (a minta-pipeline-okban már benne van):
 
 ```yaml
     env:
@@ -726,10 +727,10 @@ Ez a szakasz a **Sonar-pluginé**, a keret beépített kódelemzőjéé: akkor �
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 ```
 
-- **A hiányzó változó a drága ágens-futás előtt megállítja a kört:** a belépő előellenőrzése (`static-checks.py --check --ci`, benne a Sonar-plugin `check`-je) a nevével és a GitHub-beli helyével nevezi meg (`exit 2`); a validálás statikus lépése ugyanígy áll meg. A hiányzó `SONAR_ORGANIZATION` önmagában nem hiba — a szerver mondja meg, kell-e.
-- **Az előellenőrzés a változókon túl** azt is nézi, hogy a szerver az állandó kulccsal elérhető-e, és hogy a PR azonosítója (`AS_PR_ID`) kideríthető-e — bármelyik hiánya megállítja a kört, a drága lépés előtt.
-- **A CI-mező többi értéke:** `local` mellett az előellenőrzés a futtatón elindítja a keret konténerét (podman vagy docker-in-docker és hálózat kell; ha nem indítható, a kör megáll, a teendővel); `none` mellett kimondja, hogy a Sonar ebben a futásban nem fut („nem fut — …”), és nem áll meg; `undecided` (vagy hiányzó, `n/a`) mellett megáll, a pótlás parancsával: `/as-project-setup sonar` — a CI-kérdést a Sonar-plugin beállító interjúja teszi fel.
-- **Az elemzés PR-elemzés:** a Sonar-plugin a `sonar` sorhoz fűzi a szervezetet és a PR három kapcsolóját (`sonar.pullrequest.key`, `.branch`, `.base`, az `AS_PR_ID`, `AS_HEAD_REF`, `AS_BASE_REF` értékéből), és a PR Quality Gate-jét olvassa. Az „új kód” a PR változása; a fő ág elemzése érintetlen marad. Ha a szerver a PR-elemzést elutasítja (például a csomagja nem engedi), a scanner `exit 4`-gyel bukik, a naplóban a szerver üzenetével.
+- **A hiányzó változó a drága ágens-futás előtt megállítja a kört:** a belépő előellenőrzése (`plugin-run.py --preflight`, benne a `sonar-remote` példány `check`-je) a nevével és a teendővel nevezi meg (`exit 2`). A hiányzó `SONAR_ORGANIZATION` önmagában nem hiba — a szerver mondja meg, kell-e.
+- **Az előellenőrzés a változókon túl** azt is nézi, hogy a szerver válaszol-e és elfogadja-e a tokent; a PR azonosítóját (`AS_PR_ID`) a belépő az előellenőrzés előtt feloldja és exportálja.
+- **A `sonar-local` a CI-ben:** alapból `SKIPPED` (`skip_in_ci: true`). Ha a futtatón van podman vagy docker-in-docker és elég memória, a `skip_in_ci: false` mellett ott is fut — ekkor az alap-scan minden futásban lefut, mert a konténer egyetlen futásra indul.
+- **Az elemzés PR-elemzés:** a `sonar-remote` a scanner parancsához fűzi a szervezetet és a PR három kapcsolóját (`sonar.pullrequest.key`, `.branch`, `.base`, az `AS_PR_ID`, `AS_HEAD_REF`, `AS_BASE_REF` értékéből), és a PR Quality Gate-jét olvassa; a kulcs itt állandó, ciklus-utótag nélkül, alap-scan nincs. Az „új kód” a PR változása; a fő ág elemzése érintetlen marad. Ha a szerver a PR-elemzést elutasítja (például a csomagja nem engedi), a scanner `exit 4`-gyel bukik, a naplóban a szerver üzenetével.
 - **A projektnek már léteznie kell** az állandó kulccsal: a `404` itt hiba, nem „még nincs projekt” — egy privát projekt jogosulatlan kérésre is `404`-et ad, ezért a kulcsot, a szervezetet és a token jogát is nézd meg.
 - **SonarCloud-projekten kapcsold ki az automatikus elemzést** (*Administration → Analysis Method*): a CI-ből futó elemzés mellett nem futhat.
 - **Azure Pipelines:** ugyanezek a nevek kellenek pipeline-változóként (`SONAR_HOST_URL`, `SONAR_PROJECT_KEY`, `SONAR_ORGANIZATION`), a token titkos változóként, a job környezetébe kötve; recept és minta még nincs hozzá (az Azure-út 🚧).
@@ -843,7 +844,7 @@ bash .ci/ci-run-review-merge.sh --dry-run
 
 Hiányzó tokennél ugyanez `exit 2`-vel áll meg, a változó **nevével** és azzal, melyik lépéshez kell — a pipához és a PR-kommenthez (a CI naplójában látott lépés-azonosítók: [Hibaelhárítás](troubleshooting.md#szójegyzék)).
 
-**5. Sonarral (`Sonar mode in CI: remote`)** — ha a projekt kódelemzője a Sonar-plugin: a Sonar-elemzés parancsa a `conventions.md` „Statikus és biztonsági ellenőrzések” listájának `sonar` sorában áll (`plugin: sonar`), a scanner a pipeline képéből hívható. A CI-ben a szerver adatai **csak a job környezetéből** jönnek (lásd [Sonar a központi CI-ben](#sonar-a-központi-ci-ben)); a belépő előellenőrzése (`static-checks.py --check --ci`) a változókat, az elérést és a PR azonosítóját a drága lépés előtt nézi, a Sonar-plugin a Quality Gate-et az API-ból kérdezi — a token **kötelező** (különben `exit 2`):
+**5. Sonarral (egy `sonar-remote` példány, `only_in_ci: true`)** — a scanner parancsa a példány `scanner_command` beállítása (alapból a hivatalos scanner-konténer, ehhez a futtatón podman vagy docker kell). A CI-ben a szerver adatai a job környezetéből felülírják a példány configját (lásd [Sonar a központi CI-ben](#sonar-a-központi-ci-ben)); a belépő előellenőrzése (`plugin-run.py --preflight`) a változókat és az elérést a drága lépés előtt nézi, a plugin a Quality Gate-et az API-ból kérdezi — a token **kötelező** (különben `exit 2`):
 
 ```bash
 export SONAR_HOST_URL=<a Sonar szerver címe>
@@ -911,7 +912,7 @@ Copilot-ágensnél a `--selftest` azt is ellenőrzi, hogy a `copilot instruction
       AS_VALIDATE_TIMEOUT: '6300'
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-      # + a Sonar-plugin négy sora, ha a kódelemző a Sonar és Sonar mode in CI: remote (lásd Sonar a központi CI-ben)
+      # + a sonar-remote példány négy sora, ha a CI-ben ilyen példány fut (lásd Sonar a központi CI-ben)
     steps:
       - uses: actions/checkout@v4      # ref: head_ref · fetch-depth: 0 · persist-credentials: true
       - run: npm install -g @anthropic-ai/claude-code
@@ -970,7 +971,7 @@ steps:
 
 _A `refs/heads/` előtagot a belépő maga levágja; a `refs/pull/N/merge` detached checkoutról a munkaterület-lépés áll át a forrás-ágra._
 
-**12. Lokális futás CI nélkül** — a fejlesztő gépén, a ciklus **felküldött** ágán (tiszta munkafa, minden commit push-olva), a gép meglévő `gh` és `claude` bejelentkezésével. `GH_TOKEN`, `ANTHROPIC_API_KEY` / `CLAUDE_CODE_OAUTH_TOKEN` és git push token nem kell, és `Sonar mode in cycle: local` mellett a Sonarhoz sem — a `--local` kör a ciklus-mezőt követi (lásd *Lokális mód* a [Titkok](#titkok) szakaszban, és a 13. példát):
+**12. Lokális futás CI nélkül** — a fejlesztő gépén, a ciklus **felküldött** ágán (tiszta munkafa, minden commit push-olva), a gép meglévő `gh` és `claude` bejelentkezésével. `GH_TOKEN`, `ANTHROPIC_API_KEY` / `CLAUDE_CODE_OAUTH_TOKEN` és git push token nem kell, és a `01-sonar-local` példányhoz sem — az a gépen token nélkül fut (lásd *Lokális mód* a [Titkok](#titkok) szakaszban, és a 13. példát):
 
 ```bash
 gh auth status && claude auth status --text      # egyszer: mindkettő be van jelentkezve?
@@ -999,45 +1000,35 @@ bash .ci/ci-run-review-merge.sh --local
 
 `--local` nélkül a script CI-módban fut, és a `claude-code` ágens kulcsát env varból kéri (`✗ hiányzik az ANTHROPIC_API_KEY (vagy CLAUDE_CODE_OAUTH_TOKEN)`) — a helyi bejelentkezést nem nézi.
 
-**13. Lokális futás helyi Sonarral (podman)** — a kódelemző a Sonar-plugin: a `conventions.md` Sonar-szekciójában `Sonar mode in cycle: local`, a scanner parancsa a statikus ellenőrzések listájának `sonar` sorában (`plugin: sonar`). **(A) A keret konténere (`local`).** Az `/as-project-setup` (vagy a Sonar-plugin `sonar_common.py init-local --project-key <kulcs>` parancsa) szabad portot választ, és a `.alespec-env/sonar.env`-be írja a konténer és a kötet nevét; a konténert a belépő előellenőrzése (a Sonar-plugin `check`-je, `static-checks.py --check --local`) és a validálás maga hozza létre és indítja — kézzel nem kell `podman run`:
+**13. Lokális futás helyi Sonarral (podman)** — a Sonar egy plugin-példány a `validate_scan` ponton. **(A) A keret konténere: a `01-sonar-local` példány.** Az `/as-project-setup` a projekt beállításakor kérdés nélkül létrehozza; a szabad portot (9100–9399), a konténer és a kötet nevét az első futás választja, és a példány gépenkénti állapotában tartja (`.alespec-env/local/<példány>.json` — a `local/` mappa elrejti magát a git elől); kézzel nem kell `podman run`. A beállítás próbája és a `--local` előellenőrzése:
 
 ```bash
-python3 .claude/scripts/plugins/command/sonar/hooks/sonar_common.py init-local --project-key shop
+python3 .claude/scripts/plugin-run.py --check 01-sonar-local
 bash .ci/ci-run-review-merge.sh --local --dry-run
 ```
 
 ```text
 ── CE-PRE — előfeltételek (a drága lépés előtt)
   ✓ a statikus ellenőrzések listája: „Statikus és biztonsági ellenőrzések”
-  · Sonar mode in cycle: local
-  · ✓ Sonar (local): a helyi Sonar szerver fut (`ale-spec-sonar-shop`, http://127.0.0.1:9100)
-  · - sonar (`sonar`): ✓ a beállítás rendben
+  ·   01-sonar-local (sonar-local): PASS — podman is installed; the container is created on the first run; project key `shop`
+  · a plugin-példányok előellenőrzése rendben (1 `check`)
   …
   ✓ minden előfeltétel megvan — exit 0
 ```
 
-A konténer `ale-spec.managed=local` címkét visel, `127.0.0.1`-re kötött, tartós kötettel; a validálás végén a Sonar-plugin `teardown`-ja (`static-checks.py --teardown`) leállítja, ha az a futás indította. Egy címke nélküli (például régi, kézzel indított `sonarqube`) konténerhez a keret nem nyúl.
+A konténer `ale-spec.managed=local` címkét visel, `127.0.0.1`-re kötött, tartós kötettel; a validálás végén a példány takarítása (az `after_validate` ponton) leállítja, ha ő indította, és törli a ciklus Sonar-projektjét. Egy címke nélküli (például régi, kézzel indított `sonarqube`) konténerhez a plugin nem nyúl. A `--local` kör a fejlesztő gépén fut, ezért a plugin-példányok nem veszik CI-futásnak (a belépő `AS_CI_LOCAL=1`-et ad): a `01-sonar-local` a `skip_in_ci: true` alapértékkel is fut, egy `only_in_ci: true` `sonar-remote` pedig `SKIPPED`.
 
-**(B) A felhasználó kezelte, tokenes helyi Sonar (`remote`).** Ha a gépeden tartósan futó, saját Sonart használsz (nem a keret indítja és állítja le), az `remote`: a címe a `.alespec-env/sonar.env`-be kerül, a tokene a `.alespec-secrets/`-be (a scanner parancsa `-Dsonar.token=$SONAR_TOKEN`-nel hivatkozik rá):
+**(B) A felhasználó kezelte, tokenes helyi Sonar: egy `sonar-remote` példány.** Ha a gépeden tartósan futó, saját Sonart használsz (nem a keret indítja és állítja le), az egy `sonar-remote` példány (`/as-project-setup plugins`): a configjában a cím (`scheme: http`, `host: 127.0.0.1`, `port: 9000`), a kulcs és a token **neve** (`token_env`, például `SONAR_REMOTE_02_TOKEN`); az értéket te írod a `.alespec-secrets/` egy fájljába:
 
 ```bash
-printf 'SONAR_MODE=remote\nSONAR_HOST=127.0.0.1\nSONAR_PORT=9000\nSONAR_SCHEME=http\nSONAR_PROJECT_KEY=shop\n' > .alespec-env/sonar.env
-printf 'SONAR_TOKEN=%s\n' "<a tokened>" > .alespec-secrets/local.env
+printf 'SONAR_REMOTE_02_TOKEN=%s\n' "<a tokened>" > .alespec-secrets/local.env
+python3 .claude/scripts/plugin-run.py --check 02-sonar-remote
 bash .ci/ci-run-review-merge.sh --local --dry-run
 ```
 
-```text
-  · .alespec-secrets/ + .alespec-env/: SONAR_TOKEN, SONAR_MODE, SONAR_HOST, SONAR_PORT, SONAR_SCHEME, SONAR_PROJECT_KEY
-  …
-  · Sonar mode in cycle: remote
-  · - sonar (`sonar`): ✓ a beállítás rendben
-  …
-  ✓ minden előfeltétel megvan — exit 0
-```
+Ha a szerver nem fut vagy a tokent elutasítja, a `check` `FAIL_FATAL`, a teendővel; a plugin a szervert nem indítja el. **Tudnivalók:** a `sonar-local` az első elemzés előtt alap-scant futtat, így az „új kód” kapuja az első körtől mér; SELinuxos gépen a scanner kötete `":/usr/src:z"`; mindkét plugin megvárja a szerver háttérfeldolgozását, mielőtt a Quality Gate-et lekérdezi. A részletek: [Pluginok — a Sonar](plugins.md#sonar).
 
-Ha egy helyi gépre mutató `remote` szerver nem fut, a validálás nem indítja el magától, hanem rákérdez. **Tudnivalók:** `local` módban az első elemzés előtt alap-scan fut, így az „új kód” kapuja az első körtől mér; SELinuxos gépen a scanner kötete `":/usr/src:z"`; a Sonar-plugin megvárja a szerver háttérfeldolgozását, mielőtt a Quality Gate-et lekérdezi.
-
-**14. A kilépő kódok a pipeline-ban** — `0` minden gépi kapu zöld, a pipa kint van, a PR beolvasztásra vár · `1` bukás (elfogyott a három javítási kísérlet, vagy forkos PR-en javítás nélkül bukott; a bizonyíték fent, a piros pipa kint, az értesítés elment) · `2` emberi döntés kell (ütközés, hiányzó terv, drift-javaslat, nyitott `*-questions.md`, hiányzó előfeltétel):
+**14. A kilépő kódok a pipeline-ban** — `0` minden gépi kapu zöld, a pipa kint van, a PR beolvasztásra vár · `1` bukás (elfogyott a három javítási kísérlet, vagy forkos PR-en javítás nélkül bukott; a bizonyíték fent, a piros pipa kint, az `after_merge` pont lefutott) · `2` emberi döntés kell (ütközés, hiányzó terv, drift-javaslat, nyitott `*-questions.md`, hiányzó előfeltétel):
 
 ```bash
 set +e
@@ -1062,7 +1053,7 @@ esac
       # … utána az „A fő branch behozása, validálás, pipa” lépés — a CE4/b ebben fut
 ```
 
-Bukott szinkronnál a léptetés visszaáll, a validálás és a merge nem fut, és a bukás-ág viszi a bizonyítékot, a piros pipát és az értesítést. A **tagelés és a kiadás** a projekt CI/CD-jéé, a merge után, a kereten kívül.
+Bukott szinkronnál a léptetés visszaáll, a validálás és a merge nem fut, és a bukás-ág viszi a bizonyítékot, a piros pipát és az `after_merge` pontot. A **tagelés és a kiadás** a projekt CI/CD-jéé, a merge után, a kereten kívül.
 
 **16. Az `antigravity` CI-ág (az `agy` CLI)** — a teljes GitHub Actions job a [`github-pr-round-antigravity.example.yml`](../../examples/CI-integration/github/github-pr-round-antigravity.example.yml) minta; a lényeg:
 
@@ -1092,18 +1083,18 @@ Bárhol megáll a kör — merge-ütközés a behozáskor, kimerült vagy nem ja
 0. a verzió-léptetés visszaállítása (a `main` érintetlen marad);
 1. a **bizonyíték commitolása és push-olása** a forrás-ágra — a bukott kör riportja a fontosabb, és a ciklus ágába kell kerülnie;
 2. **piros pipa** a friss head SHA-ra, és egy **PR-komment** a folytatással;
-3. **értesítés** a `notify.py`-val (Slack / Teams / saját parancs, a `conventions.md` szerint), az eset nevével és a hibaleírás útvonalával;
+3. az **`after_merge` pont** plugin-példányai, a megállás ágán (`--stopped`) — ha a projekt beállított rajta egy értesítő `webhook` vagy `command` példányt, ez küldi az üzenetet; egy példány hibája itt csak figyelmeztetés;
 4. kilépés `1`-gyel (bukás) vagy `2`-vel (emberi döntés).
 
-**A kérdés = STOP.** Ha a skill kérdezni akarna, a kérdés a ciklusmappa `*-questions.md` fájljába kerül, megy az értesítés, és az adapter `exit 2`-vel tér vissza. Kérdésnek számít a nyitott `- [ ]` tétel, és az a kérdésfájl, amely az ágens futása alatt keletkezett vagy változott; a korábbi, lezárt kérdés (`[x]`) a keret szabálya szerint bent marad a fájlban, és nem állítja meg a futást. A PR nyitva marad, a fejlesztő a saját gépén folytatja. **Kitalált válasz gépi futtatásban észrevétlen marad** — nincs ember a hurokban, aki észrevegye.
+**A kérdés = STOP.** Ha a skill kérdezni akarna, a kérdés a ciklusmappa `*-questions.md` fájljába kerül, lefut az `after_merge` pont (rajta egy esetleges értesítő példány), és az adapter `exit 2`-vel tér vissza. Kérdésnek számít a nyitott `- [ ]` tétel, és az a kérdésfájl, amely az ágens futása alatt keletkezett vagy változott; a korábbi, lezárt kérdés (`[x]`) a keret szabálya szerint bent marad a fájlban, és nem állítja meg a futást. A PR nyitva marad, a fejlesztő a saját gépén folytatja. **Kitalált válasz gépi futtatásban észrevétlen marad** — nincs ember a hurokban, aki észrevegye.
 
-**Ha a `conventions.md` hiányzik**, a telepítést ellenőrző lépés nem telepítési hibát jelez: a fájlt a projekt-beállítás (`/as-project-setup`) írja, és a PR forrás-ágán commitolva kell lennie — a telepítő nem hozza létre. Hiányzó `.ci/` fájl vagy script esetén az üzenet a fenti futtatási példák telepítési parancsára mutat. A bekötött pluginok előellenőrzése (`static-checks.py --check --ci`) a statikus tábla `plugin:` sorait nézi: ha nincs ilyen sor, ezt egy sorban kimondja, és nem áll meg; ha a `sonar` sor be van kötve, de a `conventions.md`-ben nincs Sonar-szakasz, a kör megáll (`exit 2`, pótlása: `/as-project-setup sonar`).
+**Ha a `conventions.md` hiányzik**, a telepítést ellenőrző lépés nem telepítési hibát jelez: a fájlt a projekt-beállítás (`/as-project-setup`) írja, és a PR forrás-ágán commitolva kell lennie — a telepítő nem hozza létre. Hiányzó `.ci/` fájl vagy script esetén az üzenet a fenti futtatási példák telepítési parancsára mutat. A plugin-példányok előellenőrzése (`plugin-run.py --preflight`) a `.alespec-plugins/` bekapcsolt példányait nézi: ha nincs a CI pontjaira kötött példány, ezt egy sorban kimondja, és nem áll meg; egy hibás példány (ismeretlen pont a configban, hiányzó kód, hiányzó titok) megállítja a kört (`exit 2`, a teendővel — jellemzően `/as-project-setup <példány>`).
 
 **Merge-ütközésnél a keret nem találgat:** `exit 2` és kérdés. Ez a szabály nem CI-specifikus, csak itt a legfontosabb.
 
-**Az értesítés a központosított út EGYETLEN visszacsatolása**, amikor nincs ember a képernyő előtt. Ha az némán bukik, a bukott ciklusról **senki nem tud**. Ezért a hiányzó env var beszédes hiba, nem néma átlépés, és ezért próbálja ki a `00-project-setup` a csatornát a projekt indításakor.
+**Az értesítés a központosított út EGYETLEN visszacsatolása**, amikor nincs ember a képernyő előtt — ezért érdemes az `after_merge` pontra egy `webhook` (vagy egy `command`) példányt kötni. Ha az némán bukik, a bukott ciklusról **senki nem tud**. Ezért a hiányzó titok beszédes hiba az előellenőrzésben, nem néma átlépés, és ezért futtatja le az `/as-project-setup` a példány `check`-jét a beállítás végén.
 
-**A javítást a hurok végzi, a megállást hibaleírás kíséri.** A kimerült vagy nem javítható validálás a `test-report/pr-validate/failed-validation-NN.md` hibaleírást írja (mappánként számozva, a következő zöld futás zárja le). Ebben szerepel, **miért állt meg** a kör, és hogyan folytasd: melyik fázisnak szól (`Javasolt fázis`), és a kész parancs — kódhibánál `/as-implement input: @…/failed-validation-NN.md`; a spec / `DoD` szintű kérdés nem parancs, hanem a drift-javaslat (`drift-NN`), amelyről a felhasználó dönt. A validálás nem küld vissza specifikálni vagy tervezni. A PR-kommentben ugyanez áll szó szerint, az értesítés pedig a leírás útvonalával a kommentre mutat. A javító commit a PR ágán van, ezért a fejlesztő **helyben előbb `git pull`-t futtat**, és csak utána folytatja a fázist.
+**A javítást a hurok végzi, a megállást hibaleírás kíséri.** A kimerült vagy nem javítható validálás a `test-report/pr-validate/failed-validation-NN.md` hibaleírást írja (mappánként számozva, a következő zöld futás zárja le). Ebben szerepel, **miért állt meg** a kör, és hogyan folytasd: melyik fázisnak szól (`Javasolt fázis`), és a kész parancs — kódhibánál `/as-implement input: @…/failed-validation-NN.md`; a spec / `DoD` szintű kérdés nem parancs, hanem a drift-javaslat (`drift-NN`), amelyről a felhasználó dönt. A validálás nem küld vissza specifikálni vagy tervezni. A PR-kommentben ugyanez áll szó szerint, egy értesítő példány üzenete pedig a leírás útvonalát hordozza. A javító commit a PR ágán van, ezért a fejlesztő **helyben előbb `git pull`-t futtat**, és csak utána folytatja a fázist.
 
 ---
 
@@ -1147,15 +1138,15 @@ Bárhol megáll a kör — merge-ütközés a behozáskor, kimerült vagy nem ja
 | GitLabon „unable to expand placeholder in path: none of the git remotes … correspond to the GITLAB_HOST” | az `origin` hostja más alakú, mint a `GITLAB_HOST` (például kézzel hozzáírt `:443`) — a `glab` a projektet nem találja | az `origin` a job saját klón-címéből, csak a hitelesítő rész cserélve (a minta `before_script`-je) |
 | a scripts-mappa nem található | a keret nincs telepítve ebbe a checkoutba, vagy szokatlan a layout | a pipeline 3. lépése lefutott-e; felülbírálás: `AS_SCRIPTS_DIR` |
 | a `00` STOP-ol: `centralized`, de nincs `.ci/` | a projekt `conventions.md`-je központosított utat mond, a telepítés viszont izolált volt | telepítő újrafuttatása a központosított flagekkel |
-| a Sonar „zöld", de gyanúsan | egy viszonyítási pont nélküli első elemzés — az „új kód” kapuja üres (`local` módban ezt az alap-scan zárja be) | `remote` módban a szerver „új kód”-beállítása; `local` módban, hogy a `static-checks.py` kimenetében szerepel-e az `alap-scan` sor és a `sonar.scm.disabled=true` |
-| a belépő vagy a `static-checks.py` `exit 2`: „a keret régi beállítás-alakja” | a projekt a régi alakot használja: a keret régi `secrets/` mappája `.alespec-secrets/` nélkül, a Sonar-mező régi `central` értéke, vagy a Sonar címe a `conventions.md`-ben `.alespec-env/sonar.env` nélkül — a scriptek a régi helyről nem olvasnak | a hibaüzenet kézi lépései (a mappa átnevezése, a `.gitignore` és a `permissions.deny` sorai, a Sonar-adatok a `.alespec-env/sonar.env`-be, `central` → `remote`), vagy a `/as-project-setup` újrafuttatása |
-| `exit 2`: „a `conventions.md` Sonar-szakaszában a régi mezőnév áll” | a projekt még az egymezős Sonar-szakaszt használja (a `Sonar mode` mező, mellette a `Sonar in CI` a `container` / `none` értékkel) — ma két mező van: `Sonar mode in cycle` (a fejlesztő gépe) és `Sonar mode in CI` (a központi CI) | `/as-project-setup frissítés` a fejlesztő gépén: a két mezőt egy táblában mutatja az átvitt értékekkel (`container` → `local`), egy jóváhagyással; commit és push |
-| `CE-PRE`: „`Sonar mode in CI: remote` — a CI környezetéből hiányzik” | a Sonar-plugin előellenőrzése (`static-checks.py --check --ci`): egy Sonar-változó vagy a token nincs a job `env:` blokkjába kötve, vagy nincs beállítva a CI-platformon | állítsd be a *Settings → Secrets and variables → Actions* alatt, és kösd a jobba (lásd [Sonar a központi CI-ben](#sonar-a-központi-ci-ben)) |
-| `CE-PRE`: „a Sonar szerver nem érhető el” vagy „a PR azonosítója (AS_PR_ID) nem deríthető ki” | a Sonar-plugin előellenőrzése az állandó kulccsal kérdezi a szervert, és PR-elemzéshez a PR azonosítója kell | a `SONAR_HOST_URL` és a hálózat a futtatóról; a kulcs, a szervezet és a token joga (a `404` itt hiba); Azure-on az `AS_PR_ID` a job környezetében |
-| `CE-PRE`: „a `Sonar mode in CI` mező értéke `undecided`” | a központi CI Sonar-döntése nyitva maradt — helyben csak figyelmeztetés, a CI-ben megállás | a fejlesztő gépén `/as-project-setup sonar` (a Sonar-plugin interjúja), commit és push a PR ágára |
+| a Sonar „zöld", de gyanúsan | egy viszonyítási pont nélküli első elemzés — az „új kód” kapuja üres (a fejlesztő gépén ezt az alap-scan zárja be) | a CI PR-elemzésénél a szerver „új kód”-beállítása és a fő ág elemzése a szerveren; a gépen, hogy a plugin riportjában szerepel-e az alap-scan |
+| a belépő `exit 2`: „a keret régi beállítás-alakja” | a projekt a régi alakot használja: a keret régi `secrets/` mappája `.alespec-secrets/` nélkül — a scriptek a régi helyről nem olvasnak | a hibaüzenet kézi lépései (a mappa átnevezése, a `.gitignore` és a `permissions.deny` sorai), vagy a `/as-project-setup` újrafuttatása |
+| `CE-PRE`: „MEGÁLLÁS az ágens indítása előtt: egy plugin-példány nincs beállítva”, fölötte egy példány `FAIL_FATAL`-ja egy hiányzó titok nevével | a `plugin-run.py --preflight`: egy CI-ben futó `command` példány (például egy `sonar-remote` vagy egy `webhook`) titka nincs a job `env:` blokkjába kötve, vagy nincs beállítva a CI-platformon | a kiírt nevű titok a CI-platformon (*Settings → Secrets and variables → Actions*), a jobba kötve (lásd [Sonar a központi CI-ben](#sonar-a-központi-ci-ben)); ha a példány nem a CI-nek szól: `skip_in_ci: true` (`/as-project-setup <példány>`) |
+| `CE-PRE`: egy `sonar-remote` példány `FAIL_FATAL`-ja: a szerver nem érhető el, vagy `401` | a `SONAR_HOST_URL` (vagy a config címe) rossz, a futtató nem éri el a szervert, vagy a token rossz | a cím és a hálózat a futtatóról; a kulcs, a szervezet és a token joga (a `404` itt hiba); Azure-on az `AS_PR_ID` a job környezetében |
+| `CE-PRE`: „ismeretlen pont: `<név>` a `.alespec-plugins/<példány>/config.json`-ben” | egy példány configjában elírt vagy nem létező pontnév áll | a javasolt pontnévre javítva (`/as-project-setup plugins`), commit és push a PR ágára |
+| `CE-PRE`: „a kód hiányzik: `<kód>`” | a példány kódja nincs telepítve a CI-ben használt platformra | `install-plugin.sh <kód> --path <projekt>` a keret repójából, commit és push — vagy a példány törlése, kikapcsolása |
 | `exit 2` a `CE-PRE`-ben: „`Próba-telepítés módja: sandbox`, de a hook … váz” | a `Próba-telepítés állapota` `ready`, tehát a projekt próba-célt mond, de a `.alespec-hooks/sandbox.sh` még a telepítő váza | a hook kitöltése (`/as-project-setup deploy`), vagy az állapot visszaállítása `planned`-re (a hook még nincs megépítve) vagy `not-needed — <indok>`-ra |
 | `CE-PRE`: „a `conventions.md` régi formátumú … a PR köre nem indul, az ágens nem fut” (`exit 2`) | a `conventions.md` elején a formátum-jelölő hiányzik, vagy régebbi annál, amit a telepített keret vár — jellemzően egy keret-frissítés után a CI-ben, a projekt átvezetése előtt | a fejlesztő gépén, a PR ágán: `/as-project-setup frissítés` (egy jóváhagyással), utána commit és push a PR ágára — a PR köre újraindul |
-| `CE-PRE`: a `conventions.md` egy mezője `undecided` (pl. `PR submission`, `Skip PR validation if unchanged`, `Notification channel`) | a döntés még nyitott, és a CI nem talál ki helyette értéket | a mező eldöntése a kiírt paranccsal (`/as-project-setup review-and-merge` / `notification`), commit, és a PR köre újra |
+| `CE-PRE`: a `conventions.md` egy mezője `undecided` (pl. `PR submission`, `Skip PR validation if unchanged`) | a döntés még nyitott, és a CI nem talál ki helyette értéket | a mező eldöntése a kiírt paranccsal (`/as-project-setup review-and-merge`), commit, és a PR köre újra |
 | a riportban „a próba-telepítés kimaradt — a hook nincs kitöltve” | a hook váz (`exit 3`), és a mód nem próba-cél | rendben van, ha szándékos (a `package-smoke` véd); különben a hook kitöltése |
 | a ciklus-feloldás `exit 2` | a PR diffje nem érint `specs/cycle-*/` útvonalat — nem SDD-ciklus PR-je | kézi hotfix vagy SDD-n kívüli módosítás; a következő ciklus preflightja is figyelmeztet rá |
 

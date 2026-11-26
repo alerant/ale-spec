@@ -1,6 +1,6 @@
 # `list28` — Fekete doboz pluginok a validate három pontján, külön plugin-telepítővel; a Sonar az első gyári plugin (alapból `local`, `remote`-ra állítható)
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-26) — P1–P10, P12, P13 kész; a P11 következik
+> **Állapot:** `Végrehajtás alatt` (2026-11-26) — minden csomag kész; a keret tesztje következik
 > **Branch:** `improve-list28`
 >
 > **A cél** (a Felhasználó, 2026-11-25, `improvements/brainstorm/12-sonar-remote-k8s-szerver.md`, lezárva):
@@ -1030,6 +1030,36 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
 
 ## 7. Napló
 
+- 2026-11-26 — P11: a dokumentáció a 9. szakasz minden során, mindkét nyelven (egy ágens, a Napló sorai és a kód
+  alapján): a `plugins.md` teljesen újraírva öt fejezettel (a ```` ```anchors ```` pont-ábra a katalógus minden
+  nevével, a hat megvalósított kiemelve; kód és példány ábrával; a nyolc gyári plugin egy-egy alfejezetben, a
+  Sonaréi a `sonar-plugin.md` tartalmával), a `sonar-plugin.md` törölve és a hivatkozásai átírva; a README-k (a
+  Python-fájlok száma 48 → 50: a scriptek 49 telepített `.py`-ja + a `sonar-local/run.py`; a „Setting up the Sonar
+  plugin” sor törölve), a `quality-gates`, a `conventions`, a `centralized-ci`, a `concepts`, az `alespec-sdlc`, a
+  `self-healing-loops`, az `installation`, az `upgrade` (nincs átvezetés, újra-beállítás), a `troubleshooting` (15 új
+  plugin-tünet a valódi üzenetszövegekkel), a `skills-and-agents` (a három plugin-alágens sora, `DG9` zöld), a
+  `full-flow`, a `process-diagram`, a `cycle-artifacts` (a három új 09-es mappa, rejtve), az `existing-project`, a
+  `model-selection` és az `ale-spec-directory-structure.md`. Az ágens három termékhibát jelzett, mindhárom javítva (a
+  P12-ben: a `--local` kör `AS_CI_LOCAL`-ja, a `validate-round` mappa-listája; a `00` újrafuttatási példája az
+  `Értesítés` helyett a pluginokat hozza). A meta-prompt: a script-tábla (`plugin-run.py`, `alespec_plugin.py` új sor;
+  `plugin_loader.py`, `static-checks.py`, `notify.py`, `secrets_env.py`, `roadmap-close.py`, `validate-steps.md`
+  `list28`-jegyzettel), a `07` leírása, a `7/d`, és a kör összefoglaló bekezdése. A régi fogalmak söprése (E7): a
+  `PT13` mostantól minden `sonar_common.py`-t fog; a `secrets_env.py` régi Sonar-üzenetei (`sonar_central`,
+  `sonar_url`, `sonar_fields`, a kézi lépések 4. pontja) törölve, a CI és a `doc_parsers` egy-egy megjegyzése
+  igazítva; a sweep (`Kódelemző`, `plugin: `, `Sonar mode in`, `sonar-plugin.md`, `notify.py`, `Notification
+  channel`, `fix_guide`, `builtin:`, `forget-cycle`, `SONAR_MODE`) a termékben csak kimondott helyen talál: a
+  `conventions.md` (hu + en) és a `00` `frissítés`-sora („a régi `plugin:` sor megállít — töröld”), a `doc_parsers`
+  formátum-történeti megjegyzése, a `product-text-check.py` `RETIRED` listája. A referencia-jegyzék elfogadva
+  (`--type auto --level 0 --accept`, 144/144 kombináció változott: a `scripts/plugins/` új fája — `agent`, `mcp`,
+  `sonar-local` —, a nyilvántartás `plugins` kulcsa, a három plugin-alágens, az új scriptek és sémák, a `notify.py`
+  és a régi Sonar-hookok hiánya, a promptok és a `.alespec-docs/` változásai); a `tests/script-calls/` két alapvonala
+  újrarögzítve. Az elfogadási próbák (C szakasz) lefedése: E1, E2, E2b, E3, E3b, E5c, E5d, E11, E13, E14, E15, E16,
+  E17, E18, E19, E24 — `t0plugins`; E4 — `plugin-loader/selftest` és `T1-209`/`T1-210`; E5, E5g, E5h — a T0
+  `_check_plugins`, `install-helper/plugins-upgrade`, `T1-204`/`T1-205`, a skill szövege; E5b, E5e, E5f, E21 —
+  `t0plugins_factory`; E6 — `t0plugins_sonar`; E7 — a fenti sweep és a `RETIRED`; E8 — a négy szöveg-ellenőrző és a
+  quick-flow (440 / 442 sor); E9, E23 — `ci-run-review-merge/after-merge`, `ce-pre-plugins`, `static-checks/implement-only`;
+  E10 — `t0plugins_notify`, `alespec-issue/no-jira-target`; E12 — `T1-201`–`T1-213` (bash és PowerShell); E20, E22 —
+  az `/asdev-create-plugin` és az `/as-project-setup` szövege.
 - 2026-11-26 — P10: a tesztek maradéka. A végigfutás próba-pluginja az új modellre: a `tests/fixture/.alespec-plugins/`
   (a régi, hookos `fake-analyzer` projekt-plugin) törölve; a környezet építése a telepítés után
   `install-plugin.sh command --path <projekt>`; a `00` válaszlapja (hu + en) a `01-sonar-local` példányt kikapcsoltatja

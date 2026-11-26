@@ -1488,8 +1488,9 @@ _FORMAT_LABELS = ("Konvenciók formátuma", "Conventions format")
 # `## Teszt-riportolás` tábla `Futtatási kategóriák` oszlopa (a riport-kapu csak a lefutott
 # kategóriák sorait kéri számon); `5` — a `## Telepítést érintő változások` feltétel-táblája és a
 # két dev-deploy mező (a `Telepítési fájlok` mező helyén); `6` — a `## Kódelemzés` szakasz
-# (`Kódelemző`) és a statikus tábla `plugin: <név>` cellája (a régi `sonar-gate` helyén; a
-# `conventions-check.py upgrade` vezeti át).
+# (`Kódelemző`) és a statikus tábla `plugin: <név>` cellája — a plugin-modell újraírásával ez a
+# tartalom megszűnt (a plugin-példányok a `.alespec-plugins/`-ben); a jelölő `6` maradt, a
+# `conventions-check.py upgrade` ma csak a jelölőt emeli.
 CONVENTIONS_FORMAT = 6
 
 
