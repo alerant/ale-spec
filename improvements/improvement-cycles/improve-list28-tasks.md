@@ -105,7 +105,7 @@
 - [x] `E22` — az `/as-project-setup` plugin-argumentumai
 - [x] `E24` — a pont-katalógus, ismeretlen és még nem megvalósított pont
 - [x] `E23` — `plugin-run.py`, `static-checks.py` plugin-ág nélkül, a CI `after_merge`-hívásai
-- [ ] a keret-teszt a kör tervével (`--auto --plan`, tokenmentes: T0, T1, T1′; `e2e` nincs), az azonosító a Naplóba
+- [x] a keret-teszt a kör tervével (`--auto --plan`, tokenmentes: T0, T1, T1′; `e2e` nincs), az azonosító a Naplóba
 
 ## D. Beolvasztás
 

@@ -1,6 +1,6 @@
 # `list28` — Fekete doboz pluginok a validate három pontján, külön plugin-telepítővel; a Sonar az első gyári plugin (alapból `local`, `remote`-ra állítható)
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-26) — minden csomag kész; a keret tesztje következik
+> **Állapot:** `Végrehajtás kész` (2026-11-26) — 13 csomag; a keret tesztje zöld (T0 + T1 + T1′, 870 eset)
 > **Branch:** `improve-list28`
 >
 > **A cél** (a Felhasználó, 2026-11-25, `improvements/brainstorm/12-sonar-remote-k8s-szerver.md`, lezárva):
@@ -1030,6 +1030,11 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
 
 ## 7. Napló
 
+- 2026-11-26 — **a végrehajtás kész.** A keret tesztje a kör tervével (`--auto --plan`, `type: auto`), tiszta munkafán,
+  a `72d414a`-n: `tests/results/20261126T210816Z-auto` — rétegek T0, T1, T1′; **870 pass · 0 fail · 0 skip**, 12,9 perc.
+  Végigfutás (`e2e`) a terv szerint és a Felhasználó kérésére nem futott; helyette a fenti szűk, kézi `claude`-próbák.
+  A következő körök tételei: `improve-list28-for-nextcycle.md` (köztük a gitleaks, ahol a felvételi próba a hurok és a
+  commit viszonyát már kérdésként hozta).
 - 2026-11-26 — a keret második tesztje (`tests/results/20261126T205329Z-auto`): 726 pass, 144 fail — mind a 144
   telepítési eset a referencia-jegyzéken bukott, egyetlen eltéréssel: a `plugin_loader.py` (az önteszt-javítás után a
   jegyzéket nem fogadtam el újra). Elfogadva (`--type auto --level 0 --accept`, 144 kombináció, csak a
