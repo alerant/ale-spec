@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# T1 — az `install-plugin.sh` ágai (L28-D9, D12, D17; E4, E5h, E5g, E12). Minden eset fölött
+# T1 — az `install-plugin.sh` ágai (L29-D9, D12, D17; E4, E5h, E5g, E12). Minden eset fölött
 # egy `# @case` sor mondja meg, mit fed le (a `T0/completeness` ebből számol az
 # `install-plugin.sh` kapcsolóira és hibaüzeneteire): switches= kapcsolók · errors= a
 # hibaüzenet állandó eleje (`|`-vel több). Az eset-azonosító a T1′ (Pester,
