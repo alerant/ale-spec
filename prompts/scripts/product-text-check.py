@@ -20,8 +20,8 @@ Amit a termék szövegében tilt (FAIL):
        szó és minden szomszédos szópár (elválasztó nélkül összefűzve) `sha256`-át a
        `CUSTOMER_HASHES` halmazzal veti össze — így a kötőjeles, a szóközös és a nagybetűs
        alak is fennakad, a tiltott név pedig a scriptben sem áll olvashatóan
-  PT13 a megszűnt Sonar-alakok (a Sonar a keret beépített pluginja): a `sonar-gate.py`, a
-       scriptek közvetlen `sonar_common.py`-ja (a `…/plugins/command/sonar/hooks/` út nélkül), az
+  PT13 a megszűnt Sonar-alakok (a Sonar két gyári plugin: `sonar-local`, `sonar-remote`): a
+       `sonar-gate.py`, a `sonar_common.py`, az
        `as-test-runner` régi „Sonar: kihagyva” utasítása, a `--fail-on` kapcsoló és a régi DoD-mondat
        („a Sonar és a kódreview is átment”) — a `RETIRED` ugyanezt a leírásokon is nézi
   PT9  visszaküldés specifikálni / tervezni a validálásból („a hibaleírás a tervezési
@@ -85,7 +85,7 @@ RULES = [
     # másról szól, a minta nem fogja meg)
     ("PT10", re.compile(r"CI-ágensként\W{0,4}nincs\W{0,4}bekötve|nincs\W{0,4}bekötve\W{0,4}CI-ágensként|"
                         r"not\W{0,4}wired\W{0,4}in\W{0,4}as\W{0,4}a\W{0,4}CI\W{0,4}agent", re.IGNORECASE)),
-    # PT13 — a megszűnt Sonar-alakok (a Sonar a keret beépített `command` pluginja)
+    # PT13 — a megszűnt Sonar-alakok (a Sonar két gyári plugin: `sonar-local`, `sonar-remote`)
     ("PT13", re.compile(r"sonar-gate\.py|(?:/scripts|<platform-scripts-(?:mappa|folder)>)/sonar_common\.py|"
                         r"Sonar: (?:kihagyva ebben a körben|fusson)|Sonar: (?:skipped in this round|should run)|"
                         r"--fail-on\b|a Sonar és a kódreview is átment|Sonar and the code review passed")),
@@ -111,21 +111,36 @@ RETIRED = [
      "a subagentek `as-` előtagot kaptak (`as-reviewer`, `as-researcher` …): a régi, előtag nélküli "
      "név nem települ, egy projekt saját ágensével ütközne"),
     (re.compile(r"Sonar mode:?\s*`?central\b|`central`\s+(mód|mode)|\bcentral\s+Sonar\b"),
-     "a `Sonar mode: central` érték megszűnt: a keret által nem kezelt szerver a `remote`"),
+     "a `Sonar mode: central` érték megszűnt: a keret által nem kezelt szerver a `sonar-remote` plugin"),
     (re.compile(r"\bSonar in CI\b"),
-     "a `Sonar in CI` mező megszűnt: a helyén a `Sonar mode in CI` (`none` · `local` · `remote`)"),
+     "a `Sonar in CI` mező megszűnt: a CI-beli Sonar a `sonar-remote` plugin példánya (`only_in_ci`)"),
     (re.compile(r"Sonar (?:mode )?in CI\W{0,6}container\b"),
-     "a CI-mező `container` értéke megszűnt: a keret konténere a futtatón a `Sonar mode in CI: local`"),
+     "a CI-mező `container` értéke megszűnt: a keret konténere a `sonar-local` plugin, a CI-beli Sonar a `sonar-remote`"),
     (re.compile(r"CI-ágensként\W{0,4}nincs\W{0,4}bekötve|nincs\W{0,4}bekötve\W{0,4}CI-ágensként|"
                         r"not\W{0,4}wired\W{0,4}in\W{0,4}as\W{0,4}a\W{0,4}CI\W{0,4}agent", re.IGNORECASE),
      "az `antigravity` CI-ágens az `agy` CLI-vel be van kötve (`--ci-agent antigravity`)"),
     (re.compile(r"sonar-gate\.py"),
-     "a `sonar-gate.py` megszűnt: a Sonar ítéletét a Sonar-plugin `verdict` hookja adja a `static-checks.py` futásában"),
-    (re.compile(r"(?:/scripts|<platform-scripts-(?:mappa|folder)>)/sonar_common\.py"),
-     "a scriptek közvetlen `sonar_common.py`-ja megszűnt: a modul a Sonar-plugin hookjai mellett él "
-     "(`<platform-scripts-mappa>/plugins/command/sonar/hooks/sonar_common.py`)"),
+     "a `sonar-gate.py` megszűnt: a Sonar ítéletét a `sonar-local` / `sonar-remote` plugin adja a `validate_scan` ponton"),
+    (re.compile(r"(?:/scripts|<platform-scripts-(?:mappa|folder)>)/sonar_common\.py|\bsonar_common\.py"),
+     "a `sonar_common.py` megszűnt: a Sonar két gyári plugin (`sonar-local`, `sonar-remote`), mindkettő egy `run.py`"),
     (re.compile(r"Sonar: (?:kihagyva ebben a körben|fusson)|Sonar: (?:skipped in this round|should run)"),
-     "az `as-test-runner` Sonar-útja megszűnt: csak teszteket futtat, a kódelemző a `static-checks.py`-é"),
+     "az `as-test-runner` Sonar-útja megszűnt: csak teszteket futtat, a kódelemzés a `validate_scan` pont pluginjaié"),
+    (re.compile(r"\bnotify\.py\b"),
+     "a `notify.py` megszűnt: az értesítés a `webhook` (vagy egy `command`) plugin példánya a 09-es fázisok `after` pontjain"),
+    (re.compile(r"sonar-plugin\.md"),
+     "a `sonar-plugin.md` megszűnt: a Sonar a `plugins.md` gyári pluginjai között (`sonar-local`, `sonar-remote`)"),
+    (re.compile(r"Sonar mode in (?:cycle|CI)|\bSONAR_MODE\b"),
+     "a Sonar módja megszűnt: helyben a `sonar-local`, egy meglévő szerveren a `sonar-remote` plugin példánya"),
+    (re.compile(r"\bKódelemző\b|\bCode analyzer\b"),
+     "a `Kódelemző` / `Code analyzer` mező megszűnt: a kódelemzés a `validate_scan` pont pluginjaié"),
+    (re.compile(r"forget-cycle"),
+     "a `forget-cycle` hook megszűnt: a takarítás az `after_validate` ponton fut (`action: teardown`)"),
+    (re.compile(r"builtin:(?:exit-code|sarif)"),
+     "a beépített ítéletek megszűntek: a kilépő kódot a `command`, a SARIF-ot a `semgrep` plugin értékeli"),
+    (re.compile(r"\bfix_guide\b"),
+     "a `fix_guide` megszűnt: a plugin válaszának `instructions` mezője viszi a javítónak szóló útmutatást"),
+    (re.compile(r"Notification channel|Értesítési csatorna"),
+     "a `Notification channel` mező megszűnt: az értesítés a `webhook` plugin példánya a 09-es fázisok `after` pontjain"),
 ]
 
 # PT7 — a leírásban megnevezett skill-név (kis- és nagybetű-érzékeny)

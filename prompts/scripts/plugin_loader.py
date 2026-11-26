@@ -1,292 +1,139 @@
 #!/usr/bin/env python3
-"""A keret pluginjainak betöltője — egy olvasó minden fogyasztónak (a `static-checks.py`, a
-`conventions-check.py`, a `00` és a CI-belépő is ezt hívja, hogy ne térhessenek el).
+"""A pluginok betöltője — egy olvasó minden fogyasztónak (a `plugin-run.py`, az
+`install-plugin`, az `/as-project-setup` plugin-fája).
 
-Egy plugin egy mappa: `plugins/<fajta>/<név>/`, benne a `plugin.json`, a hookok (`hooks/`) és a
-nyelvi szövegek (`lang/<nyelv>/`). A négy fajta (`command` — külső eszköz egy ponton,
-életciklussal; `agent`, `skill`, `tool`) a sémában létezik; ebben a keret-verzióban csak a
-`command` töltődik be, a többi érthető üzenettel `exit 2`.
+**Kód és példány.** A plugin *kódja* a platform plugin-mappájában áll
+(`<platform-scripts-mappa>/plugins/<kód>/`, a forrásfában `prompts/plugins/<kód>/`; az
+`install-plugin` teszi oda): `plugin.json` (az adatlap) és a típus belépési pontja —
+`run.py` (`command`), `mcp.md` (`mcp`), `agent.md` (`agent`) —, választhatóan
+`setup_plugin.md` (a beállítási interjú). A *példány* a projekté:
+`.alespec-plugins/<NN>-<név>/config.json` (követett, a platformok közt közös):
 
-Két hely, a név a kettő között egyedi (ütközés → `exit 2`, felülírás nincs):
-  · a keret beépített pluginjai — telepítve a scriptek mellett (`<scripts>/plugins/`), a
-    forrásfában a `prompts/plugins/` (a modul mappájához képest `plugins/`, ennek híján
-    `../plugins/`);
-  · a projekt saját pluginjai — `.alespec-plugins/<fajta>/<név>/` a repó gyökerében (követett,
-    kézzel bemásolva).
+    {"plugin": "<kód>", "enabled": true,
+     "run":      [{"point": "validate_scan", "priority": 10}],
+     "teardown": [{"point": "after_validate", "priority": 10}],
+     "timeout":  1800,
+     "plugin_settings": {...}}
 
-A `plugin.json` (a `command` fajtához): `name` (= a mappa), `kind` (= a szülőmappa),
-`version`, `description` (`{"hu": …, "en": …}`, legalább egy nyelv) kötelező; `phases`
-(`implement`, `validate`; alap `["validate"]`), `analyzer` (kódelemző-e), `hooks`
-(`check`, `setup`, `command`, `verdict`, `teardown`, `forget-cycle` → a plugin mappájához
-képesti út, vagy a `verdict`-nél `builtin:exit-code` / `builtin:sarif`; hiányzó `verdict` =
-`builtin:exit-code`), `sarif` (`{"file": …, "threshold": …}` a `builtin:sarif`-hez),
-`items` (a tételek alapértéke: `fixer`, `blocking`), `settings`, `texts` választható.
+A keret csak a saját mezőit olvassa (`plugin`, `enabled`, `run`, `teardown`, `timeout`); a
+`plugin_settings` a pluginé.
 
-A hookok: külön folyamat a repó gyökeréből (`python3 <hook>` a `.py`-ra, egyébként a
-futtatható fájl), környezeti változókkal (`AS_PLUGIN_DIR`, `AS_PLUGIN_NAME`, `AS_ROUND_DIR`,
-`AS_OUT_DIR`, `AS_CYCLE`, `AS_PHASE`, `AS_RUN` — `local` | `ci` —, `AS_CONVENTIONS`, `AS_ROW`,
-`AS_LANG`, `AS_SCRIPTS_DIR`; a `verdict`-nek `AS_EXIT` és `AS_LOG` is). Kilépő kód minden
-hooknál: `0` rendben · `2` konfigurációs hiba (STOP) · `4` környezeti hiba · `10` nem fut
-(SKIPPED).
+**A pont-katalógus** (`POINTS`): minden fázis `before_<fázis>` / `after_<fázis>` pontja és a
+fázison belüli pontok; a nevek rögzítettek. Megvalósítva: `IMPLEMENTED`. A configban egy
+ismeretlen pont hiba (a példány minden ponton `FAIL_FATAL`, javasolt névvel); egy
+katalógusbeli, de még nem megvalósított pont figyelmeztetés (a bekötés nem fut).
 
-A `result.json` (`<kör-mappa>/plugins/<sor>/result.json`): `plugin`, `verdict` (`PASS` ·
-`FAIL` · `ENV` · `STOP` · `SKIPPED`), `reason` (a nem-PASS ítéletnél kötelező), `items[]`
-(`id` — stabil, a leállási számláló erre egyezik —, `title`, `blocking`, `fixer`;
-választható `severity`, `location`, `evidence` — a kör mappáján belül —, `threshold`),
-`artifacts[]`. `FAIL` blokkoló tétel nélkül érvénytelen.
+**A szerződés** (`contract: 1`): a bemenet `input.json`, a válasz `<out_dir>/result.json` —
+a séma a scriptek mellett (`plugin-input.schema.json`, `plugin-result.schema.json`); a
+`check_result` ugyanezt méri. A `command` plugin a keretből csak az `alespec_plugin.py`-t
+importálhatja (`forbidden_imports`).
 
 CLI:
-    plugin_loader.py list [--json]              # a látható pluginok: név, fajta, hely
-    plugin_loader.py show <név> [--json]        # egy plugin ellenőrzött leírása; hibánál exit 2
-    plugin_loader.py text <név> <szöveg>        # a plugin nyelvi szövegének útja (pl.
-                                                # `setup_interview`) a projekt nyelvén
+    plugin_loader.py list [--json]          # a plugin-fa: fázis → pont → példányok sorrendben
+    plugin_loader.py show <példány> [--json] # egy példány ellenőrzött leírása; hibánál exit 2
+    plugin_loader.py catalog [--json]       # a pont-katalógus (a megvalósítottak jelölve)
+    plugin_loader.py validate <kód-mappa>   # a kód ellenőrzése (adatlap, belépési pont, import)
+    plugin_loader.py selftest <kód-mappa>   # a kód öntesztje: `action: check` a `defaults`-szal
+
+Kilépő kód: 0 = rendben (a `selftest`-nél a környezet miatti `FAIL_FATAL` is, figyelmeztető
+sorral) · 2 = hiba (a hiba megnevezésével).
 """
 
+import ast
+import difflib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
-from lang_keys import lang, ui
+from lang_keys import ui
 
-KINDS = ("command", "agent", "skill", "tool")
-SUPPORTED = ("command",)
-HOOKS = ("check", "setup", "command", "verdict", "teardown", "forget-cycle")
-BUILTIN_VERDICTS = ("builtin:exit-code", "builtin:sarif")
-PHASES = ("implement", "validate")
-VERDICTS = ("PASS", "FAIL", "ENV", "STOP", "SKIPPED")
-FIXERS = ("as-implement-fixer", "as-review-fixer", "none")
-REQUIRED = ("name", "kind", "version", "description")
-NAME_RE = re.compile(r"^[a-z0-9-]+$")
+CONTRACT = 1
+KINDS = ("command", "mcp", "agent")
+ENTRY = {"command": "run.py", "mcp": "mcp.md", "agent": "agent.md"}
+SETUP_FILE = "setup_plugin.md"
+STATUSES = ("PASS", "SKIPPED", "FAIL_FIXABLE", "FAIL_FATAL")
+ACTIONS = ("run", "teardown", "check")
 PROJECT_DIR = ".alespec-plugins"
-# a hookok kilépő kódjai
-OK, CONFIG, ENV, SKIP = 0, 2, 4, 10
-SEVERITIES = ("info", "low", "medium", "high", "critical")
+CONFIG_NAME = "config.json"
+RESULT_NAME = "result.json"
+CODE_NAME_RE = re.compile(r"^[a-z][a-z0-9-]*$")
+INSTANCE_RE = re.compile(r"^(\d{2})-([a-z][a-z0-9-]*)$")
+INSTANCE_MAX = 40
+DEFAULT_PRIORITY = 10
+DEFAULT_TIMEOUT = 1800
+SELFTEST_TIMEOUT = 120
+FRAMEWORK_FIELDS = ("plugin", "enabled", "run", "teardown", "timeout", "plugin_settings")
+
+# ── a pont-katalógus ────────────────────────────────────────────────────────────
+# (fázis, pont) a futás sorrendjében; a nevek rögzítettek — a következő körök nem nevezik át
+# őket, csak megvalósítják. A `plugins.md` ábrája ugyanezeket a neveket mutatja.
+POINTS = (
+    ("cycle_open", "after_cycle_open"),
+    ("spec", "before_spec"), ("spec", "spec_review"), ("spec", "after_spec"),
+    ("plan_code", "before_plan_code"), ("plan_code", "plan_code_review"), ("plan_code", "after_plan_code"),
+    ("plan_test", "before_plan_test"), ("plan_test", "plan_test_review"), ("plan_test", "after_plan_test"),
+    ("tasks", "before_tasks"), ("tasks", "after_tasks"),
+    ("analyze", "before_analyze"), ("analyze", "analyze_scan"), ("analyze", "after_analyze"),
+    ("implement", "before_implement"), ("implement", "implement_check"), ("implement", "after_implement"),
+    ("validate", "before_validate"), ("validate", "validate_scan"), ("validate", "after_validate"),
+    ("doc_sync", "before_doc_sync"), ("doc_sync", "doc_sync_scan"), ("doc_sync", "after_doc_sync"),
+    ("merge_deploy_test", "before_merge_deploy_test"), ("merge_deploy_test", "before_deploy"),
+    ("merge_deploy_test", "after_deploy"), ("merge_deploy_test", "after_merge_deploy_test"),
+    ("create_pr", "before_create_pr"), ("create_pr", "after_create_pr"),
+    ("merge", "before_merge"), ("merge", "after_merge"),
+)
+POINT_NAMES = tuple(p for _, p in POINTS)
+PHASE_OF = {p: ph for ph, p in POINTS}
+IMPLEMENTED = ("before_validate", "validate_scan", "after_validate",
+               "after_merge_deploy_test", "after_create_pr", "after_merge")
+# a takarítás: ebben a keret-verzióban az `after_validate`-en fut
+TEARDOWN_IMPLEMENTED = ("after_validate",)
 
 _HERE = Path(__file__).resolve().parent
 
 
 class PluginError(Exception):
-    """Konfigurációs hiba a plugin betöltésekor (a hívó `exit 2`-vel áll meg)."""
+    """A kód vagy a példány hibája (a hívó `exit 2`-vel áll meg)."""
 
 
 # ── a helyek ────────────────────────────────────────────────────────────────────
 
-def builtin_root():
-    """A keret beépített pluginjainak gyökere: telepítve a scriptek mellett, a forrásfában
-    a `prompts/plugins/`; None, ha egyik sincs."""
+def scripts_dir():
+    """A scriptek mappája (az `alespec_plugin.py` itt áll — a plugin `PYTHONPATH`-ja)."""
+    return _HERE
+
+
+def code_root():
+    """A futó platform plugin-mappája: telepítve a scriptek mellett (`<scripts>/plugins/`), a
+    forrásfában a `prompts/plugins/`; az `AS_PLUGIN_CODE_DIR` felülírja (tesztek)."""
+    env = os.environ.get("AS_PLUGIN_CODE_DIR")
+    if env:
+        return Path(env)
     for d in (_HERE / "plugins", _HERE.parent / "plugins"):
         if d.is_dir():
             return d
-    return None
+    return _HERE / "plugins"
 
 
-def project_root(conventions="conventions.md"):
-    """A repó gyökere: a `conventions.md` mappája."""
-    return Path(conventions).resolve().parent
+def project_root(start=None):
+    """A projekt gyökere: a munkakönyvtárból felfelé az első mappa, amelyben a
+    `conventions.md`, a `.alespec-plugins/` vagy a `.git` áll; ennek híján a munkakönyvtár."""
+    here = Path(start or Path.cwd()).resolve()
+    for d in (here, *here.parents):
+        if (d / "conventions.md").is_file() or (d / PROJECT_DIR).is_dir() or (d / ".git").exists():
+            return d
+    return here
 
 
-def _places(root):
-    out = []
-    b = builtin_root()
-    if b:
-        out.append(("builtin", b))
-    out.append(("project", Path(root) / PROJECT_DIR))
-    return out
-
-
-def _candidates(name, root):
-    """[(hely, fajta-mappa neve, mappa)] — minden olyan mappa, amelynek a neve `name`."""
-    out = []
-    for source, base in _places(root):
-        if not base.is_dir():
-            continue
-        for kind_dir in sorted(p for p in base.iterdir() if p.is_dir()):
-            d = kind_dir / name
-            if d.is_dir():
-                out.append((source, kind_dir.name, d))
-    return out
-
-
-def discover(root):
-    """{név: [(hely, fajta, mappa)]} — minden látható plugin-mappa, ellenőrzés nélkül."""
-    found = {}
-    for source, base in _places(root):
-        if not base.is_dir():
-            continue
-        for kind_dir in sorted(p for p in base.iterdir() if p.is_dir()):
-            for d in sorted(p for p in kind_dir.iterdir() if p.is_dir()):
-                found.setdefault(d.name, []).append((source, kind_dir.name, d))
-    return found
-
-
-# ── a `plugin.json` ellenőrzése ─────────────────────────────────────────────────
-
-class Plugin:
-    def __init__(self, name, kind, directory, source, manifest):
-        self.name, self.kind, self.dir, self.source, self.manifest = name, kind, directory, source, manifest
-        self.phases = list(manifest.get("phases") or ["validate"])
-        self.analyzer = bool(manifest.get("analyzer"))
-        items = manifest.get("items") or {}
-        self.item_defaults = {"fixer": items.get("fixer", "as-implement-fixer"),
-                              "blocking": items.get("blocking", True)}
-        self.settings = manifest.get("settings") or {}
-        self.texts = manifest.get("texts") or {}
-        self.sarif = manifest.get("sarif") or {}
-        hooks = dict(manifest.get("hooks") or {})
-        hooks.setdefault("verdict", "builtin:exit-code")
-        self.hooks = hooks
-
-    def hook_path(self, hook):
-        value = self.hooks.get(hook)
-        if not value or value.startswith("builtin:"):
-            return None
-        return self.dir / value
-
-    def describe(self):
-        return {"name": self.name, "kind": self.kind, "source": self.source, "dir": self.dir.as_posix(),
-                "version": self.manifest.get("version"), "phases": self.phases, "analyzer": self.analyzer,
-                "hooks": self.hooks, "items": self.item_defaults, "settings": self.settings,
-                "texts": self.texts, "description": self.manifest.get("description")}
-
-
-def _validate(name, kind, directory, source):
-    path = directory / "plugin.json"
-    if kind not in KINDS:
-        raise PluginError(ui("pl_unknown_kind", kind=kind, path=directory.as_posix(), kinds=" · ".join(KINDS)))
-    if not path.is_file():
-        raise PluginError(ui("pl_no_manifest", path=path.as_posix()))
-    try:
-        manifest = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as e:
-        raise PluginError(ui("pl_bad_json", path=path.as_posix(), err=e))
-    if not isinstance(manifest, dict):
-        raise PluginError(ui("pl_bad_json", path=path.as_posix(), err="{…}"))
-    for field in REQUIRED:
-        if not manifest.get(field):
-            raise PluginError(ui("pl_missing_field", field=field, path=path.as_posix()))
-    if manifest["name"] != name:
-        raise PluginError(ui("pl_name_mismatch", got=manifest["name"], want=name, path=path.as_posix()))
-    if manifest["kind"] != kind:
-        raise PluginError(ui("pl_kind_mismatch", got=manifest["kind"], want=kind, path=path.as_posix()))
-    desc = manifest["description"]
-    if not isinstance(desc, dict) or not any(isinstance(desc.get(k), str) and desc[k].strip()
-                                             for k in ("hu", "en")):
-        raise PluginError(ui("pl_bad_description", path=path.as_posix()))
-    if kind not in SUPPORTED:
-        raise PluginError(ui("pl_unsupported", kind=kind, name=name))
-    for phase in manifest.get("phases") or []:
-        if phase not in PHASES:
-            raise PluginError(ui("pl_bad_phase", phase=phase, path=path.as_posix()))
-    for hook, value in (manifest.get("hooks") or {}).items():
-        if hook not in HOOKS:
-            raise PluginError(ui("pl_bad_hook", hook=hook, hooks=", ".join(HOOKS), path=path.as_posix()))
-        if not isinstance(value, str) or not value.strip():
-            raise PluginError(ui("pl_hook_missing", hook=hook, file=str(value)))
-        if value.startswith("builtin:"):
-            if hook != "verdict" or value not in BUILTIN_VERDICTS:
-                raise PluginError(ui("pl_bad_builtin", hook=hook, value=value))
-            continue
-        if not (directory / value).is_file():
-            raise PluginError(ui("pl_hook_missing", hook=hook, file=(directory / value).as_posix()))
-    if (manifest.get("hooks") or {}).get("verdict") == "builtin:sarif":
-        sarif = manifest.get("sarif") or {}
-        if not sarif.get("file") or str(sarif.get("threshold", "")).lower() not in SEVERITIES:
-            raise PluginError(ui("pl_sarif_missing", path=path.as_posix()))
-    fixer = (manifest.get("items") or {}).get("fixer")
-    if fixer is not None and fixer not in FIXERS:
-        raise PluginError(ui("pl_bad_fixer", fixer=fixer, where=path.as_posix()))
-    return Plugin(name, kind, directory, source, manifest)
-
-
-def load(name, root="."):
-    """Az ellenőrzött plugin; hibánál `PluginError` (a hívó `exit 2`)."""
-    if not NAME_RE.match(name or ""):
-        raise PluginError(ui("pl_bad_name", name=name))
-    found = _candidates(name, root)
-    if not found:
-        places = ", ".join(f"`{p.as_posix()}/<fajta>/{name}`" if src == "builtin" else
-                           f"`{PROJECT_DIR}/<fajta>/{name}`" for src, p in _places(root))
-        raise PluginError(ui("pl_not_found", name=name, places=places))
-    if len(found) > 1:
-        a, b = found[0][2], found[1][2]
-        raise PluginError(ui("pl_conflict", name=name, a=a.as_posix(), b=b.as_posix()))
-    source, kind, directory = found[0]
-    return _validate(name, kind, directory, source)
-
-
-# A prompt nyelvén települő szövegek (a javító ágens utasítása): a telepítésben a projekt
-# nyelvétől eltérő nyelvi mappában is állhatnak — ez nem tartalék-eset.
-PROMPT_LANG_TEXTS = ("fix_guide",)
-
-
-def text_path(plugin, key, language=None):
-    """A plugin egy nyelvi szövegének útja (`texts[key]`, a `{lang}` a projekt nyelve); ha a
-    projekt nyelvén nincs, a plugin meglévő nyelvéből (második elem: igaz — a prompt nyelvén
-    települő szövegnél nem). None, ha a plugin ilyen szöveget nem ad."""
-    rel = plugin.texts.get(key)
-    if not rel:
-        return None, False
-    language = language or lang() or "hu"
-    p = plugin.dir / rel.replace("{lang}", language)
-    if p.is_file():
-        return p, False
-    for other in sorted((plugin.dir / "lang").glob("*")) if (plugin.dir / "lang").is_dir() else []:
-        q = plugin.dir / rel.replace("{lang}", other.name)
-        if q.is_file():
-            return q, key not in PROMPT_LANG_TEXTS
-    return None, False
-
-
-# ── a futás ─────────────────────────────────────────────────────────────────────
-
-def run_kind(ci=False, local=False):
-    """`ci` | `local` — a mai szabály: `ci`, ha `--ci`, `AS_CI_RUN=1` vagy `AS_SONAR_SCOPE=ci`;
-    `local`, ha `--local`, `AS_SONAR_SCOPE=cycle` (a CI `--local` köre), vagy egyik sincs."""
-    if local:
-        return "local"
-    scope = os.environ.get("AS_SONAR_SCOPE", "").strip().lower()
-    if scope in ("ci", "cycle"):
-        return "ci" if scope == "ci" else "local"
-    return "ci" if ci or os.environ.get("AS_CI_RUN") == "1" else "local"
-
-
-def hook_env(plugin, ctx):
-    """A hook környezete: a futás env-je + az `AS_*` változók + a scriptek mappája a
-    `PYTHONPATH` elején (a beépített plugin a keret moduljait importálhatja)."""
-    env = dict(os.environ)
-    base = {"AS_PLUGIN_DIR": plugin.dir.as_posix(), "AS_PLUGIN_NAME": plugin.name,
-            "AS_ROUND_DIR": "", "AS_OUT_DIR": "", "AS_CYCLE": "", "AS_PHASE": "", "AS_RUN": "local",
-            "AS_CONVENTIONS": "conventions.md", "AS_ROW": plugin.name, "AS_LANG": lang() or "",
-            "AS_SCRIPTS_DIR": _HERE.as_posix()}
-    base.update({k: ("" if v is None else str(v)) for k, v in (ctx or {}).items()})
-    env.update(base)
-    env["PYTHONPATH"] = _HERE.as_posix() + (os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
-    return env
-
-
-def run_hook(plugin, hook, ctx, cwd, args=(), stdin=None, timeout=1800):
-    """(kód, stdout, stderr), vagy None, ha a pluginnek nincs ilyen hookja. A nem szerződés
-    szerinti kód (pl. egy elszállt script `1`-e) környezeti hiba (`4`)."""
-    path = plugin.hook_path(hook)
-    if path is None:
-        return None
-    argv = ([sys.executable, str(path)] if path.suffix == ".py" else [str(path)]) + list(args)
-    try:
-        proc = subprocess.run(argv, cwd=cwd, env=hook_env(plugin, ctx), input=stdin, capture_output=True,
-                              text=True, encoding="utf-8", errors="replace", timeout=timeout)
-    except subprocess.TimeoutExpired:
-        return ENV, "", ui("pl_hook_timeout", hook=hook, name=plugin.name, timeout=timeout)
-    except OSError as e:
-        return ENV, "", ui("pl_hook_failed", hook=hook, name=plugin.name, err=e)
-    code = proc.returncode
-    out, err = proc.stdout or "", proc.stderr or ""
-    if code not in (OK, CONFIG, ENV, SKIP):
-        err = (err + "\n" if err else "") + ui("pl_hook_bad_code", hook=hook, name=plugin.name, code=code)
-        code = ENV
-    return code, out, err
+def framework_modules():
+    """A keret belső Python-moduljai (a scriptek mappájának `.py` fájljai) — a plugin ezek
+    közül csak az `alespec_plugin`-t importálhatja."""
+    return {p.stem.replace("-", "_") for p in _HERE.glob("*.py")} - {"alespec_plugin"}
 
 
 _CYCLE_RE = re.compile(r"cycle-0*(\d+(?:\.\d+)?)(?![\d.]\d)(_priority(?=_))?")
@@ -294,8 +141,7 @@ _CYCLE_RE = re.compile(r"cycle-0*(\d+(?:\.\d+)?)(?![\d.]\d)(_priority(?=_))?")
 
 def cycle_token(*candidates):
     """`cycle-NN` az első olyan útvonalból/névből, amelyben van; különben None. Az előrevett
-    ciklus (`cycle-13_priority_x`) `cycle-13-priority`: a futó ciklus régi számát veszi át, a
-    saját adatai (pl. egy elemző kulcsa) nem lehetnek az övéi."""
+    ciklus (`cycle-13_priority_x`) `cycle-13-priority`."""
     for c in candidates:
         if not c:
             continue
@@ -307,80 +153,288 @@ def cycle_token(*candidates):
     return None
 
 
-def last_line(*texts):
-    for text in texts:
-        lines = [ln.strip() for ln in (text or "").splitlines() if ln.strip()]
-        if lines:
-            return lines[-1]
-    return ""
+# ── a kód ───────────────────────────────────────────────────────────────────────
+
+class Code:
+    """Egy telepített (vagy forrásbeli) plugin kódja, ellenőrizve."""
+
+    def __init__(self, directory, manifest):
+        self.dir = Path(directory)
+        self.manifest = manifest
+        self.name = manifest["name"]
+        self.type = manifest["type"]
+        self.version = str(manifest["version"])
+        self.description = manifest["description"]
+        self.defaults = manifest.get("defaults") or {}
+        self.entry = self.dir / ENTRY[self.type]
+        self.has_setup = (self.dir / SETUP_FILE).is_file()
+
+    def default_timeout(self):
+        t = self.defaults.get("timeout")
+        return t if isinstance(t, int) and t > 0 else DEFAULT_TIMEOUT
+
+    def default_config(self):
+        """Egy új példány első `config.json`-ja (az `/as-project-setup` és az önteszt)."""
+        d = self.defaults
+        cfg = {"plugin": self.name, "enabled": True,
+               "run": [dict(x) for x in d.get("run") or []],
+               "teardown": [dict(x) for x in d.get("teardown") or []]}
+        if isinstance(d.get("timeout"), int):
+            cfg["timeout"] = d["timeout"]
+        cfg["plugin_settings"] = dict(d.get("plugin_settings") or {})
+        return cfg
+
+    def describe(self):
+        return {"name": self.name, "type": self.type, "version": self.version,
+                "description": self.description, "dir": self.dir.as_posix(),
+                "setup": self.has_setup, "defaults": self.defaults}
 
 
-# ── a `result.json` ─────────────────────────────────────────────────────────────
+def _bindings_problems(entries, where, kind):
+    """(hibák, figyelmeztetések) egy `run` / `teardown` listára."""
+    errors, warnings = [], []
+    if entries is None:
+        return errors, warnings
+    if not isinstance(entries, list):
+        return [ui("pl_bind_not_list", field=kind, where=where)], warnings
+    for n, e in enumerate(entries, 1):
+        if not isinstance(e, dict) or not isinstance(e.get("point"), str):
+            errors.append(ui("pl_bind_bad", field=kind, n=n, where=where))
+            continue
+        pr = e.get("priority", DEFAULT_PRIORITY)
+        if not isinstance(pr, int) or isinstance(pr, bool):
+            errors.append(ui("pl_bind_priority", field=kind, n=n, where=where))
+        point = e["point"]
+        if point not in POINT_NAMES:
+            near = difflib.get_close_matches(point, POINT_NAMES, n=1)
+            errors.append(ui("pl_point_unknown", point=point, where=where,
+                             hint=(ui("pl_point_hint", name=near[0]) if near else ""),
+                             valid=", ".join(IMPLEMENTED)))
+            continue
+        implemented = TEARDOWN_IMPLEMENTED if kind == "teardown" else IMPLEMENTED
+        if point not in implemented:
+            warnings.append(ui("pl_point_not_impl", point=point, field=kind, where=where))
+    return errors, warnings
 
-VERDICT_OF_CODE = {CONFIG: "STOP", ENV: "ENV", SKIP: "SKIPPED"}
+
+def validate_code(directory):
+    """A kód ellenőrzése: `Code`, vagy `PluginError` a hiba megnevezésével."""
+    directory = Path(directory)
+    path = directory / "plugin.json"
+    if not path.is_file():
+        raise PluginError(ui("pl_no_manifest", path=path.as_posix()))
+    try:
+        m = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        raise PluginError(ui("pl_bad_json", path=path.as_posix(), err=e))
+    if not isinstance(m, dict):
+        raise PluginError(ui("pl_bad_json", path=path.as_posix(), err="{…}"))
+    contract = m.get("contract")
+    if contract != CONTRACT:
+        raise PluginError(ui("pl_contract", path=path.as_posix(), got=contract, want=CONTRACT))
+    for field in ("name", "type", "version", "description"):
+        if not isinstance(m.get(field), str) or not m[field].strip():
+            raise PluginError(ui("pl_missing_field", field=field, path=path.as_posix()))
+    if not CODE_NAME_RE.match(m["name"]):
+        raise PluginError(ui("pl_bad_name", name=m["name"]))
+    if m["name"] != directory.name:
+        raise PluginError(ui("pl_name_mismatch", got=m["name"], want=directory.name, path=path.as_posix()))
+    if m["type"] not in KINDS:
+        raise PluginError(ui("pl_unknown_type", type=m["type"], path=path.as_posix(), types=" · ".join(KINDS)))
+    if not m["description"].isascii():
+        raise PluginError(ui("pl_desc_ascii", path=path.as_posix()))
+    d = m.get("defaults", {})
+    if not isinstance(d, dict):
+        raise PluginError(ui("pl_bad_defaults", path=path.as_posix(), why="defaults"))
+    for kind in ("run", "teardown"):
+        errors, _ = _bindings_problems(d.get(kind), path.as_posix(), kind)
+        if errors:
+            raise PluginError(errors[0])
+    if "timeout" in d and (not isinstance(d["timeout"], int) or d["timeout"] <= 0):
+        raise PluginError(ui("pl_bad_defaults", path=path.as_posix(), why="timeout"))
+    if not isinstance(d.get("plugin_settings", {}), dict):
+        raise PluginError(ui("pl_bad_defaults", path=path.as_posix(), why="plugin_settings"))
+    entry = directory / ENTRY[m["type"]]
+    if not entry.is_file():
+        raise PluginError(ui("pl_no_entry", type=m["type"], file=entry.as_posix()))
+    others = [ENTRY[k] for k in KINDS if k != m["type"] and (directory / ENTRY[k]).is_file()]
+    if others:
+        raise PluginError(ui("pl_extra_entry", type=m["type"], files=", ".join(others), path=directory.as_posix()))
+    if (directory / "lang").is_dir():
+        raise PluginError(ui("pl_lang_dir", path=(directory / "lang").as_posix()))
+    bad = forbidden_imports(directory)
+    if bad:
+        f, line, mod = bad[0]
+        raise PluginError(ui("pl_internal_import", file=f, line=line, module=mod))
+    return Code(directory, m)
 
 
-def make_result(plugin_name, verdict, reason=None, items=(), artifacts=(), row=None):
-    out = {"plugin": plugin_name, "verdict": verdict}
-    if row:
-        out["row"] = row
-    if reason:
-        out["reason"] = reason
-    out["items"] = list(items)
-    out["artifacts"] = list(artifacts)
+def forbidden_imports(directory):
+    """[(fájl, sor, modul)] — a plugin `.py` fájljaiban a keret belső moduljainak importja."""
+    banned = framework_modules()
+    out = []
+    for f in sorted(Path(directory).rglob("*.py")):
+        if "__pycache__" in f.parts:
+            continue
+        try:
+            tree = ast.parse(f.read_text(encoding="utf-8"), filename=str(f))
+        except (SyntaxError, OSError, UnicodeDecodeError) as e:
+            out.append((f.as_posix(), getattr(e, "lineno", 0) or 0, f"<syntax: {e}>"))
+            continue
+        for node in ast.walk(tree):
+            mods = []
+            if isinstance(node, ast.Import):
+                mods = [a.name.split(".")[0] for a in node.names]
+            elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
+                mods = [node.module.split(".")[0]]
+            elif (isinstance(node, ast.Call) and getattr(node.func, "attr", getattr(node.func, "id", ""))
+                  in ("import_module", "__import__") and node.args
+                  and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str)):
+                mods = [node.args[0].value.split(".")[0]]
+            for mod in mods:
+                if mod in banned:
+                    out.append((f.as_posix(), node.lineno, mod))
     return out
 
 
-def write_result(path, data):
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+def installed_codes(root=None):
+    """{név: Code vagy PluginError} — a futó platform plugin-mappájának kódjai."""
+    base = Path(root) if root else code_root()
+    out = {}
+    if not base.is_dir():
+        return out
+    for d in sorted(p for p in base.iterdir() if p.is_dir() and not p.name.startswith((".", "_"))):
+        try:
+            out[d.name] = validate_code(d)
+        except PluginError as e:
+            out[d.name] = e
+    return out
 
 
-def read_result(path, name, defaults=None, round_dir=None):
-    """(adat, hiba) — a `result.json` ellenőrizve; a tétel hiányzó `fixer` / `blocking`
-    mezője a plugin alapértékéből. Hiba: a szöveg (a hívó `exit 2`)."""
-    path = Path(path)
+def load_code(name, root=None):
+    base = Path(root) if root else code_root()
+    d = base / name
+    if not d.is_dir():
+        raise PluginError(ui("pl_code_missing", code=name))
+    return validate_code(d)
+
+
+# ── a példány ───────────────────────────────────────────────────────────────────
+
+class Instance:
+    """Egy példány (`.alespec-plugins/<NN>-<név>/`): a config, a kód, a hibák és a
+    figyelmeztetések. A hibás példány minden ponton `FAIL_FATAL`."""
+
+    def __init__(self, directory):
+        self.dir = Path(directory)
+        self.name = self.dir.name
+        self.config = {}
+        self.code = None
+        self.errors, self.warnings = [], []
+        self.enabled = False
+        self.timeout = DEFAULT_TIMEOUT
+
+    @property
+    def number(self):
+        m = INSTANCE_RE.match(self.name)
+        return m.group(1) if m else None
+
+    def bindings(self, kind):
+        out = []
+        for e in self.config.get(kind) or []:
+            if isinstance(e, dict) and isinstance(e.get("point"), str):
+                pr = e.get("priority", DEFAULT_PRIORITY)
+                out.append((e["point"], pr if isinstance(pr, int) and not isinstance(pr, bool)
+                            else DEFAULT_PRIORITY))
+        return out
+
+    def points(self, kind):
+        return [p for p, _ in self.bindings(kind)]
+
+    def priority(self, point, kind="run"):
+        for p, pr in self.bindings(kind):
+            if p == point:
+                return pr
+        return DEFAULT_PRIORITY
+
+    @property
+    def type(self):
+        return self.code.type if self.code else None
+
+    @property
+    def code_name(self):
+        return self.config.get("plugin") if isinstance(self.config.get("plugin"), str) else None
+
+    def describe(self):
+        return {"name": self.name, "dir": self.dir.as_posix(), "code": self.code_name,
+                "type": self.type, "enabled": self.enabled, "run": self.bindings("run"),
+                "teardown": self.bindings("teardown"), "timeout": self.timeout,
+                "errors": self.errors, "warnings": self.warnings}
+
+
+def load_instance(directory, codes_root=None):
+    inst = Instance(directory)
+    where = (Path(PROJECT_DIR) / inst.name / CONFIG_NAME).as_posix()
+    if not INSTANCE_RE.match(inst.name) or len(inst.name) > INSTANCE_MAX:
+        inst.errors.append(ui("pl_instance_name", name=inst.name, max=INSTANCE_MAX))
+    path = inst.dir / CONFIG_NAME
     if not path.is_file():
-        return None, ui("pl_result_missing", name=name, path=path.as_posix())
+        inst.errors.append(ui("pl_no_config", path=where))
+        return inst
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
+        cfg = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as e:
-        return None, ui("pl_result_bad", name=name, path=path.as_posix(), why=e)
+        inst.errors.append(ui("pl_bad_json", path=where, err=e))
+        return inst
+    if not isinstance(cfg, dict):
+        inst.errors.append(ui("pl_bad_json", path=where, err="{…}"))
+        return inst
+    inst.config = cfg
+    enabled = cfg.get("enabled", True)
+    if not isinstance(enabled, bool):
+        inst.errors.append(ui("pl_cfg_field", field="enabled", where=where, want="true | false"))
+        enabled = False
+    inst.enabled = enabled
+    code = cfg.get("plugin")
+    if not isinstance(code, str) or not CODE_NAME_RE.match(code):
+        inst.errors.append(ui("pl_cfg_field", field="plugin", where=where, want="<code name>"))
+    else:
+        try:
+            inst.code = load_code(code, codes_root)
+        except PluginError as e:
+            inst.errors.append(str(e))
+    for kind in ("run", "teardown"):
+        errs, warns = _bindings_problems(cfg.get(kind) or [], where, kind)
+        inst.errors += errs
+        inst.warnings += warns
+    t = cfg.get("timeout")
+    if t is None:
+        inst.timeout = inst.code.default_timeout() if inst.code else DEFAULT_TIMEOUT
+    elif isinstance(t, int) and not isinstance(t, bool) and t > 0:
+        inst.timeout = t
+    else:
+        inst.errors.append(ui("pl_cfg_field", field="timeout", where=where, want="<seconds>"))
+    if not isinstance(cfg.get("plugin_settings", {}), dict):
+        inst.errors.append(ui("pl_cfg_field", field="plugin_settings", where=where, want="{…}"))
+    return inst
 
-    def bad(why):
-        return None, ui("pl_result_bad", name=name, path=path.as_posix(), why=why)
 
-    if not isinstance(data, dict):
-        return bad("{…}")
-    verdict = data.get("verdict")
-    if verdict not in VERDICTS:
-        return bad(ui("pl_why_verdict", v=verdict, all=" · ".join(VERDICTS)))
-    if verdict != "PASS" and not str(data.get("reason") or "").strip():
-        return bad(ui("pl_why_reason"))
-    items = data.get("items") or []
-    if not isinstance(items, list):
-        return bad(ui("pl_why_items"))
-    defaults = defaults or {"fixer": "as-implement-fixer", "blocking": True}
-    for n, item in enumerate(items, 1):
-        if not isinstance(item, dict):
-            return bad(ui("pl_why_item", n=n, field="{…}"))
-        item.setdefault("fixer", defaults["fixer"])
-        item.setdefault("blocking", defaults["blocking"])
-        for field in ("id", "title"):
-            if not str(item.get(field) or "").strip():
-                return bad(ui("pl_why_item", n=n, field=field))
-        if item["fixer"] not in FIXERS:
-            return bad(ui("pl_bad_fixer", fixer=item["fixer"], where=f"items[{n}]"))
-        ev = item.get("evidence")
-        if ev and round_dir and not _inside(ev, round_dir):
-            return bad(ui("pl_why_evidence", path=ev))
-    if verdict == "FAIL" and not any(i.get("blocking") for i in items):
-        return bad(ui("pl_why_fail_nonblocking"))
-    data["items"] = items
-    data.setdefault("artifacts", [])
-    return data, None
+def instances(root=None, codes_root=None):
+    """A projekt példányai, a mappanév sorrendjében."""
+    base = Path(root or project_root()) / PROJECT_DIR
+    if not base.is_dir():
+        return []
+    return [load_instance(d, codes_root) for d in sorted(p for p in base.iterdir() if p.is_dir()
+                                                         and not p.name.startswith("."))]
 
+
+def bound(insts, point, kind="run"):
+    """A pont bekötött, bekapcsolt példányai a futás sorrendjében: `priority`, majd a név."""
+    out = [i for i in insts if i.enabled and point in i.points(kind)]
+    return sorted(out, key=lambda i: (i.priority(point, kind), i.name))
+
+
+# ── a válasz ellenőrzése ────────────────────────────────────────────────────────
 
 def _inside(path, folder):
     try:
@@ -390,85 +444,208 @@ def _inside(path, folder):
         return False
 
 
-# ── a beépített ítéletek ────────────────────────────────────────────────────────
-
-def builtin_exit_code(row, code, log, defaults=None, plugin=None):
-    """`builtin:exit-code` — a `0` PASS, minden más egy tétel: `static: <sor>`."""
-    defaults = defaults or {"fixer": "as-implement-fixer", "blocking": True}
-    name = plugin or "builtin:exit-code"
-    if code == 0:
-        return make_result(name, "PASS", row=row)
-    item = {"id": f"static: {row}", "title": ui("pl_item_exit", row=row, code=code),
-            "blocking": defaults["blocking"], "fixer": defaults["fixer"], "evidence": str(log)}
-    return make_result(name, "FAIL", reason=ui("pl_reason_exit", code=code), items=[item], row=row)
-
-
-def sarif_rule(failure):
-    """(fájl, küszöb) a `sarif: <fájl> ≥ <súlyosság>` alakból, vagy None."""
-    m = re.search(r"sarif:\s*`?([^`≥>]+?)`?\s*(?:≥|>=)\s*([A-Za-z]+)", failure or "", re.IGNORECASE)
-    if not m or m.group(2).lower() not in SEVERITIES:
-        return None
-    return m.group(1).strip(), m.group(2).lower()
-
-
-def _severity(result, rules):
-    props = result.get("properties") or {}
-    rule = rules.get(result.get("ruleId"), {})
-    score = props.get("security-severity") or (rule.get("properties") or {}).get("security-severity")
+def check_result(path, out_dir):
+    """(adat, hiba) — a `result.json` a szerződéshez mérve (`plugin-result.schema.json`); a
+    hiba szövege a megnevezés (az érvénytelen válasz `FAIL_FATAL`)."""
+    path = Path(path)
+    if not path.is_file():
+        return None, ui("pl_res_missing", path=path.as_posix())
     try:
-        score = float(score) if score is not None else None
-    except (TypeError, ValueError):
-        score = None
-    if score is not None:
-        return ("critical" if score >= 9 else "high" if score >= 7 else
-                "medium" if score >= 4 else "low" if score > 0 else "info")
-    level = (result.get("level") or (rule.get("defaultConfiguration") or {}).get("level")
-             or "warning").lower()
-    return {"error": "high", "warning": "medium", "note": "low", "none": "info"}.get(level, "medium")
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        return None, ui("pl_res_json", path=path.as_posix(), err=e)
+    if not isinstance(data, dict):
+        return None, ui("pl_res_json", path=path.as_posix(), err="{…}")
+    if data.get("contract") != CONTRACT:
+        return None, ui("pl_res_contract", got=data.get("contract"), want=CONTRACT)
+    status = data.get("status")
+    if status not in STATUSES:
+        return None, ui("pl_res_status", got=status, all=" · ".join(STATUSES))
+    if not isinstance(data.get("message"), str) or not data["message"].strip():
+        return None, ui("pl_res_message")
+    items = data.get("items", [])
+    if not isinstance(items, list):
+        return None, ui("pl_res_items")
+    for n, it in enumerate(items, 1):
+        if not isinstance(it, dict):
+            return None, ui("pl_res_item", n=n, field="{…}")
+        for f in ("id", "text"):
+            if not isinstance(it.get(f), str) or not it[f].strip():
+                return None, ui("pl_res_item", n=n, field=f)
+    if status in ("PASS", "SKIPPED") and items:
+        return None, ui("pl_res_items_on_pass", status=status)
+    if status == "FAIL_FIXABLE" and not items:
+        return None, ui("pl_res_fixable_empty")
+    reports = data.get("reports", [])
+    if not isinstance(reports, list) or not all(isinstance(r, str) and r for r in reports):
+        return None, ui("pl_res_reports")
+    for r in reports:
+        if Path(r).is_absolute() or not _inside(Path(out_dir) / r, out_dir):
+            return None, ui("pl_res_report_outside", path=r)
+    if "instructions" in data and not isinstance(data["instructions"], str):
+        return None, ui("pl_res_instructions")
+    data["items"], data["reports"] = items, reports
+    return data, None
 
 
-def sarif_findings(path):
-    """[(szabály, fájl:sor, súlyosság, üzenet)] egy SARIF-fájlból; None, ha nem olvasható."""
-    try:
-        data = json.loads(Path(path).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return None
-    out = []
-    for run in data.get("runs", []) or []:
-        rules = {r.get("id"): r for r in (((run.get("tool") or {}).get("driver") or {})
-                                          .get("rules") or [])}
-        for res in run.get("results", []) or []:
-            loc = ((res.get("locations") or [{}])[0].get("physicalLocation") or {})
-            uri = (loc.get("artifactLocation") or {}).get("uri", "?")
-            line = (loc.get("region") or {}).get("startLine", "?")
-            msg = ((res.get("message") or {}).get("text") or "").strip().splitlines()
-            out.append((res.get("ruleId") or "?", f"{uri}:{line}", _severity(res, rules),
-                        (msg[0] if msg else "")[:120]))
+def fatal(message, instructions=None):
+    """A keret által előállított `FAIL_FATAL` válasz (a plugin nem futott, vagy érvénytelen
+    választ adott)."""
+    out = {"contract": CONTRACT, "status": "FAIL_FATAL", "message": message, "items": [], "reports": []}
+    if instructions:
+        out["instructions"] = instructions
     return out
 
 
-def builtin_sarif(row, sarif_path, threshold, code, defaults=None, plugin=None):
-    """`builtin:sarif` — a küszöb feletti találat tételenként (`static: <sor>: <szabály>
-    <fájl:sor> (<súlyosság>)`), a küszöb alatti csak a riportba; olvashatatlan SARIF → ENV
-    (az elemzés el sem indult). Visszaad: (result, a találatok listája vagy None)."""
-    defaults = defaults or {"fixer": "as-implement-fixer", "blocking": True}
-    name = plugin or "builtin:sarif"
-    found = sarif_findings(sarif_path)
-    if found is None:
-        return make_result(name, "ENV", reason=ui("stc_c194", v1=Path(sarif_path).as_posix(), code=code),
-                           row=row), None
-    limit = SEVERITIES.index(threshold)
-    above = [f for f in found if SEVERITIES.index(f[2]) >= limit]
-    items = [{"id": f"static: {row}: {rule} {where} ({sev})", "title": msg or f"{rule} {where} ({sev})",
-              "severity": sev,
-              "location": where, "blocking": defaults["blocking"], "fixer": defaults["fixer"],
-              "evidence": Path(sarif_path).as_posix()} for rule, where, sev, msg in above]
-    artifacts = [Path(sarif_path).as_posix()]
-    if items:
-        below = len(found) - len(above)
-        return make_result(name, "FAIL", reason=ui("stc_c197", v1=len(above), v2=threshold, v3=below),
-                           items=items, artifacts=artifacts, row=row), found
-    return make_result(name, "PASS", items=[], artifacts=artifacts, row=row), found
+def write_json(path, data):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+# ── a `command` futtatása ───────────────────────────────────────────────────────
+
+def plugin_env(input_path):
+    env = dict(os.environ)
+    env["AS_INPUT"] = Path(input_path).resolve().as_posix()
+    env["PYTHONPATH"] = scripts_dir().as_posix() + (os.pathsep + env["PYTHONPATH"]
+                                                    if env.get("PYTHONPATH") else "")
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
+    env.setdefault("PYTHONIOENCODING", "utf-8")
+    return env
+
+
+def run_command(code, input_path, cwd, timeout):
+    """A `run.py` ugyanazzal a Pythonnal. (kilépő kód vagy None időtúllépésnél, kimenet)."""
+    try:
+        proc = subprocess.run([sys.executable, str(code.entry)], cwd=str(cwd), env=plugin_env(input_path),
+                              capture_output=True, text=True, encoding="utf-8", errors="replace",
+                              timeout=timeout, stdin=subprocess.DEVNULL)
+    except subprocess.TimeoutExpired as e:
+        out = (e.stdout or "") if isinstance(e.stdout, str) else ""
+        return None, out
+    except OSError as e:
+        return -1, str(e)
+    return proc.returncode, (proc.stdout or "") + (proc.stderr or "")
+
+
+# ── az önteszt ──────────────────────────────────────────────────────────────────
+
+def selftest(directory):
+    """(rendben?, sor) — `action: check` a `defaults`-szal, egy ideiglenes projektben. A
+    kód bukik: érvénytelen válasz, összeomlás, időtúllépés, belső import, régi szerződés.
+    A környezet miatti `FAIL_FATAL` nem bukás — a sor a figyelmeztetés az `instructions`-szel.
+    Az `mcp` és az `agent` típusnak futó önteszt nincs (a script nem hívhatja): az alak a mérce."""
+    try:
+        code = validate_code(directory)
+    except PluginError as e:
+        return False, str(e)
+    if code.type != "command":
+        return True, ui("pl_selftest_shape", name=code.name, type=code.type)
+    tmp = Path(tempfile.mkdtemp(prefix="alespec-selftest-"))
+    try:
+        out_rel = "selftest-out"
+        cfg = code.default_config()
+        data = {"contract": CONTRACT,
+                "plugin": {"name": code.name, "code": code.name, "type": code.type, "version": code.version},
+                "action": "check", "project_root": tmp.as_posix(), "out_dir": out_rel,
+                "code_dir": code.dir.resolve().as_posix(), "config": cfg}
+        (tmp / out_rel).mkdir(parents=True)
+        inp = tmp / out_rel / "input.json"
+        write_json(inp, data)
+        rc, output = run_command(code, inp, tmp, SELFTEST_TIMEOUT)
+        if rc is None:
+            return False, ui("pl_selftest_timeout", name=code.name, timeout=SELFTEST_TIMEOUT)
+        res, problem = check_result(tmp / out_rel / RESULT_NAME, tmp / out_rel)
+        if problem:
+            tail = "\n".join(output.strip().splitlines()[-5:])
+            return False, ui("pl_selftest_invalid", name=code.name, why=problem) + (f"\n{tail}" if tail else "")
+        if res["status"] == "FAIL_FIXABLE":
+            return False, ui("pl_selftest_fixable", name=code.name)
+        if res["status"] == "FAIL_FATAL":
+            return True, ui("pl_selftest_env", name=code.name, message=res["message"],
+                            instructions=res.get("instructions") or "—")
+        return True, ui("pl_selftest_ok", name=code.name, status=res["status"], message=res["message"])
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+# ── a plugin-fa ─────────────────────────────────────────────────────────────────
+
+def tree(root=None, codes_root=None):
+    """A plugin-fa szövege: fázis → pont → példányok sorrendben (példány (kód, típus)), a
+    kikapcsolt, a még nem futó és a hibás pont jelölésével; alatta a példány nélküli kódok."""
+    insts = instances(root, codes_root)
+    codes = installed_codes(codes_root)
+    lines = []
+
+    def label(i):
+        return f"{i.name} ({i.code_name or '?'}, {i.type or '?'})"
+
+    def marks(i, point, kind):
+        m = []
+        if not i.enabled:
+            m.append(ui("pl_tree_disabled"))
+        if i.errors:
+            m.append(ui("pl_tree_error"))
+        impl = TEARDOWN_IMPLEMENTED if kind == "teardown" else IMPLEMENTED
+        if point in POINT_NAMES and point not in impl:
+            m.append(ui("pl_tree_not_running"))
+        return (" — " + ", ".join(m)) if m else ""
+
+    used_points = {p for i in insts for k in ("run", "teardown") for p in i.points(k)}
+    for phase in dict.fromkeys(ph for ph, _ in POINTS):
+        pts = [p for ph, p in POINTS if ph == phase]
+        shown = [p for p in pts if p in IMPLEMENTED or p in used_points]
+        if not shown:
+            continue
+        lines.append(phase.upper())
+        width = max(len(p) for p in shown) + 2
+        for p in shown:
+            run = sorted([i for i in insts if p in i.points("run")], key=lambda i: (i.priority(p), i.name))
+            td = sorted([i for i in insts if p in i.points("teardown")],
+                        key=lambda i: (i.priority(p, "teardown"), i.name))
+            head = f"  {p + ':':<{width}}"
+            if not run and not td:
+                lines.append(head + "—")
+                continue
+            first = True
+            for n, i in enumerate(run, 1):
+                lines.append((head if first else " " * len(head)) + f"{n}. {label(i)}{marks(i, p, 'run')}")
+                first = False
+            for i in td:
+                lines.append((head if first else " " * len(head)) + f"teardown: {label(i)}"
+                             + marks(i, p, "teardown"))
+                first = False
+    unknown = [(i, p) for i in insts for k in ("run", "teardown") for p in i.points(k) if p not in POINT_NAMES]
+    if unknown:
+        lines.append("?")
+        for i, p in unknown:
+            near = difflib.get_close_matches(p, POINT_NAMES, n=1)
+            lines.append(f"  {p}:  {i.name} — {ui('pl_tree_bad_point')}" + (f" ({near[0]}?)" if near else ""))
+    unbound = [i for i in insts if not i.points("run") and not i.points("teardown")]
+    if unbound:
+        lines.append(ui("pl_tree_unbound"))
+        for i in unbound:
+            lines.append(f"  {label(i)}" + (" — " + ui("pl_tree_disabled") if not i.enabled else ""))
+    for i in insts:
+        for e in i.errors:
+            lines.append(f"✗ {i.name}: {e}")
+        for w in i.warnings:
+            lines.append(f"⚠ {i.name}: {w}")
+    used_codes = {i.code_name for i in insts}
+    free = [n for n, c in codes.items() if n not in used_codes]
+    if free:
+        lines.append(ui("pl_tree_codes"))
+        for n in free:
+            c = codes[n]
+            if isinstance(c, PluginError):
+                lines.append(f"  {n} — ✗ {c}")
+            else:
+                lines.append(f"  {n} ({c.type}, {c.version}) — {ui('pl_tree_no_instance')}")
+    if not lines:
+        lines.append(ui("pl_tree_empty"))
+    return "\n".join(lines)
 
 
 # ── CLI ─────────────────────────────────────────────────────────────────────────
@@ -482,51 +659,62 @@ def _main(argv):
     p_show = sub.add_parser("show", help=ui("pl_h_show"))
     p_show.add_argument("name")
     p_show.add_argument("--json", action="store_true")
-    p_text = sub.add_parser("text", help=ui("pl_h_text"))
-    p_text.add_argument("name")
-    p_text.add_argument("key")
-    for p in (p_list, p_show, p_text):
-        p.add_argument("--conventions", default="conventions.md")
+    p_cat = sub.add_parser("catalog", help=ui("pl_h_catalog"))
+    p_cat.add_argument("--json", action="store_true")
+    p_val = sub.add_parser("validate", help=ui("pl_h_validate"))
+    p_val.add_argument("dir")
+    p_st = sub.add_parser("selftest", help=ui("pl_h_selftest"))
+    p_st.add_argument("dir")
     args = ap.parse_args(argv)
     if not args.cmd:
         ap.print_help(sys.stderr)
         return 2
-    root = project_root(args.conventions)
-    if args.cmd == "list":
-        rows, problems = [], []
-        for name, places in sorted(discover(root).items()):
-            try:
-                p = load(name, root)
-                rows.append(p.describe())
-            except PluginError as e:
-                problems.append(str(e))
-                rows.append({"name": name, "kind": places[0][1], "source": places[0][0],
-                             "dir": places[0][2].as_posix(), "error": str(e)})
+    if args.cmd == "catalog":
+        rows = [{"phase": ph, "point": p, "implemented": p in IMPLEMENTED} for ph, p in POINTS]
         if args.json:
-            print(json.dumps(rows, ensure_ascii=False, indent=2))
+            print(json.dumps(rows, indent=2))
         else:
             for r in rows:
-                flag = " analyzer" if r.get("analyzer") else ""
-                print(f"{r['name']}\t{r['kind']}\t{r['source']}{flag}\t{r['dir']}"
-                      + (f"\t✗ {r['error']}" if r.get("error") else ""))
+                print(f"{r['phase']}\t{r['point']}" + ("\t✓" if r["implemented"] else ""))
         return 0
-    try:
-        p = load(args.name, root)
-    except PluginError as e:
-        print(ui("pl_error_prefix") + str(e), file=sys.stderr)
-        return 2
-    if args.cmd == "show":
-        print(json.dumps(p.describe(), ensure_ascii=False, indent=2) if args.json else
-              f"{p.name}\t{p.kind}\t{p.source}\t{p.dir.as_posix()}")
+    if args.cmd == "validate":
+        try:
+            c = validate_code(args.dir)
+        except PluginError as e:
+            print(ui("pl_error_prefix") + str(e), file=sys.stderr)
+            return 2
+        print(ui("pl_valid", name=c.name, type=c.type, version=c.version))
         return 0
-    path, fallback = text_path(p, args.key)
-    if path is None:
-        print(ui("pl_no_text", name=p.name, key=args.key), file=sys.stderr)
+    if args.cmd == "selftest":
+        ok, line = selftest(args.dir)
+        print(line, file=sys.stdout if ok else sys.stderr)
+        return 0 if ok else 2
+    root = project_root()
+    if args.cmd == "list":
+        insts = instances(root)
+        if args.json:
+            print(json.dumps({"instances": [i.describe() for i in insts],
+                              "codes": {n: (c.describe() if isinstance(c, Code) else {"error": str(c)})
+                                        for n, c in installed_codes().items()}},
+                             ensure_ascii=False, indent=2))
+        else:
+            print(tree(root))
+        return 0
+    d = root / PROJECT_DIR / args.name
+    if not d.is_dir():
+        print(ui("pl_error_prefix") + ui("pl_no_instance", name=args.name), file=sys.stderr)
         return 2
-    if fallback:
-        print(ui("pl_text_fallback", name=p.name, path=path.as_posix()), file=sys.stderr)
-    print(path.as_posix())
-    return 0
+    inst = load_instance(d)
+    if args.json:
+        print(json.dumps(inst.describe(), ensure_ascii=False, indent=2))
+    else:
+        print(f"{inst.name}\t{inst.code_name}\t{inst.type}\t"
+              + (ui("pl_tree_disabled") if not inst.enabled else ui("pl_tree_enabled")))
+        for e in inst.errors:
+            print(f"✗ {e}")
+        for w in inst.warnings:
+            print(f"⚠ {w}")
+    return 2 if inst.errors else 0
 
 
 if __name__ == "__main__":

@@ -59,7 +59,7 @@
 
 ## C. Végrehajtás
 
-- [ ] `P1` — a szerződés, a segédmodul, a `plugin.json`, a betöltő
+- [x] `P1` — a szerződés, a segédmodul, a `plugin.json`, a betöltő
 - [ ] `P2` — a pont-futtató, `plugin-run.py` (a három validate-pont és a 09-es `after` pontok; `command` / `mcp` / `agent`)
 - [ ] `P3` — a validate bekötése (promptok, DoD, CI, `as-test-runner`)
 - [ ] `P4` — a `conventions.md` plugin-tartalmának megszűnése, az átvezetés

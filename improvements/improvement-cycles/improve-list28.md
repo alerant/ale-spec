@@ -1,6 +1,6 @@
 # `list28` — Fekete doboz pluginok a validate három pontján, külön plugin-telepítővel; a Sonar az első gyári plugin (alapból `local`, `remote`-ra állítható)
 
-> **Állapot:** `Végrehajtásra kész` (2026-11-26) — validálva három körben és a `Q43` után újra; 48 lelet: 41 javítva, 7 kérdésből döntés (`Q36`–`Q42`); `Q43` a Felhasználó kérése
+> **Állapot:** `Végrehajtás alatt` (2026-11-26) — P1 kész: a szerződés, a segédmodul, a betöltő
 > **Branch:** `improve-list28`
 >
 > **A cél** (a Felhasználó, 2026-11-25, `improvements/brainstorm/12-sonar-remote-k8s-szerver.md`, lezárva):
@@ -1030,6 +1030,19 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
 
 ## 7. Napló
 
+- 2026-11-26 — P1: az `alespec_plugin.py` (a bemenet, a `plugin_settings` a `defaults`-szal kiegészítve, a titok
+  env → `.alespec-secrets/` → `.alespec-env/` sorrendben és a maszkolás, a válasz írása), a két séma
+  (`plugin-input.schema.json`, `plugin-result.schema.json`; a telepítő a `*.schema.json`-t is a scriptek mellé
+  másolja), a `plugin_loader.py` újraírva (a pont-katalógus, a kód és a példány ellenőrzése, a plugin-fa, a válasz
+  ellenőrzése, a belső-import tilalom, az önteszt, `catalog` / `validate` / `selftest`); a `lang-parity-check.py`
+  plugin-ága törölve, a `RETIRED` bővítve, a `docs-tree-check.py` és a `static_text` a `prompts/plugins/<név>/`
+  elrendezésre. Eltérés a listától: az `input.json` két mezővel bővült — `plugin.code` (a kód neve a példány neve
+  mellett) és `code_dir` (a telepített kód mappája; a segédmodul ebből olvassa a `defaults`-ot, `Q31`), az
+  önteszt-bemenetben `config` is (példány nincs). A `plugins.md` régi hook-táblája és a régi példa kivéve (a
+  `docs-tree-check` `DG10`-e a már senki által nem olvasott `AS_*` változókra bukott); az oldal újraírása a P11.
+  Próbák: `plugin_loader.py list` / `selftest` / `validate` egy próba-kódon (ismeretlen pont javasolt névvel, még
+  nem futó pont, kikapcsolt példány, belső import, `contract: 0`); a négy szöveg-ellenőrző zöld. A régi plugin-
+  és Sonar-esetek a T0-ban a P2–P6 után, a P10-ben íródnak újra.
 - 2026-11-26 — újravalidálás (`Q43`): 7 javítható lelet, javítva (a `L28-D2` nyitómondata, az `implement_check` helye,
   a névadási szabály, az `after_cycle_open` minden ciklusnyitón, az `input.json` `point.name`-je és a plugin-fa mintája,
   a P2, a P10 és az E24). Döntés kell lelet nincs; végrehajtásra kész.

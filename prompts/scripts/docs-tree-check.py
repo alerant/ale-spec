@@ -521,13 +521,12 @@ def check_agent_callers(rep, root, docs_dir, langs):
 
 # ── DG10 ──────────────────────────────────────────────────────────────────────
 # A keretrendszer-script hívása egy kódsorban. A `<platform-scripts-mappa>/x.py`
-# és a `.claude/scripts/x.py` alak egyaránt a `prompts/scripts/x.py`-ra mutat; a beépített
-# plugin hookja (`…/scripts/plugins/<fajta>/<név>/hooks/<x>.py`) a
-# `prompts/plugins/<fajta>/<név>/hooks/<x>.py`-ra.
+# és a `.claude/scripts/x.py` alak egyaránt a `prompts/scripts/x.py`-ra mutat; a gyári
+# plugin kódja (`…/scripts/plugins/<név>/<x>.py`) a `prompts/plugins/<név>/<x>.py`-ra.
 SCRIPT_CALL_RE = re.compile(
     r"(?:(?<![\w.-])\.ci/(?P<ci>[\w-]+\.sh)"
     r"|(?<![\w-])(?P<inst>install\.sh)"
-    r"|(?:/scripts|<platform-scripts-(?:mappa|folder)>)/(?:plugins/(?P<plug>[\w-]+/[\w-]+/hooks)/)?"
+    r"|(?:/scripts|<platform-scripts-(?:mappa|folder)>)/(?:plugins/(?P<plug>[\w-]+)/)?"
     r"(?P<py>[\w-]+\.(?:py|sh)))(?![\w.-])")
 OPTION_RE = re.compile(r"(?<![\w-])--([a-z][a-z0-9-]*)")
 ENV_RE = re.compile(r"(?<![\w])(AS_[A-Z0-9_]*[A-Z0-9])(?![\w])")
@@ -601,7 +600,7 @@ def check_doc_script_calls(rep, root, docs_dir, langs):
     targets = [(p, False) for lang in langs for p in sorted((docs_dir / lang).glob("*.md"))]
     targets += [(p, True) for p in sorted((root / "examples" / "CI-integration").rglob("*.example.yml"))]
     readers = (sorted((root / "prompts" / "ci").glob("*.sh")) + sorted((root / "prompts" / "scripts").glob("*.py"))
-               + sorted((root / "prompts" / "plugins").glob("*/*/hooks/*.py")))
+               + sorted((root / "prompts" / "plugins").glob("*/*.py")))
     reader_text = "\n".join(p.read_text(encoding="utf-8") for p in readers)
     src_cache = {}
     for path, whole in targets:

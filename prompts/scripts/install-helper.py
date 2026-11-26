@@ -254,7 +254,9 @@ def agents_src_dir(src_dir):
 # process_* függvényt külön bővíteni.
 def copy_helper_scripts(src_dir, scripts_dest):
     scripts_src_dir = Path(src_dir) / "prompts/scripts"
-    sources = sorted(scripts_src_dir.glob("*.py")) + sorted(scripts_src_dir.glob("*.sh"))
+    # a `*.schema.json`: a plugin-szerződés sémái (az `input.json` és a `result.json`)
+    sources = (sorted(scripts_src_dir.glob("*.py")) + sorted(scripts_src_dir.glob("*.sh"))
+               + sorted(scripts_src_dir.glob("*.schema.json")))
     for script_src in sources:
         # A repó-karbantartó szkriptek nem a célprojekt eszközei
         if script_src.name in ("install-helper.py", "lang-parity-check.py",
@@ -267,7 +269,8 @@ def copy_helper_scripts(src_dir, scripts_dest):
                                # elavult (LG19) — nem a célprojekt eszköze
                                "init-project.sh"):
             continue
-        write_tracked(scripts_dest / script_src.name, script_src.read_bytes(), executable=True)
+        write_tracked(scripts_dest / script_src.name, script_src.read_bytes(),
+                      executable=script_src.suffix in (".py", ".sh"))
     write_lang_keys(src_dir, scripts_dest)
     write_phase_close_links(src_dir, scripts_dest)
     copy_plugins(src_dir, scripts_dest)
