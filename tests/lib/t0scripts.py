@@ -6189,7 +6189,8 @@ def _python_prefix(ctx):
 
 PRODUCT_SCRIPTS = ("alespec-version", "cycle-status", "local-tls", "main-ahead-check", "roadmap-close",
                    "roadmap-merge", "secrets-check", "notify", "version-bump", "worktree-setup",
-                   "write-scope-check", "cycle-open", "git-preflight", "phase-commit", "small-change-check")
+                   "write-scope-check", "cycle-open", "git-preflight", "phase-commit", "small-change-check",
+                   "plugin-run")
 
 
 def _cp1252(ctx):
@@ -8365,17 +8366,9 @@ CASES = [
     ("sonar-common/effective-mode", _sq_effective_mode),
     ("sonar-common/check-ci-field", _sq_check_ci_field),
     ("sonar-common/reachable-strict-404", _sq_reachable_404),
-    ("static-checks/ci-remote", _stc_ci_remote),
-    ("static-checks/sonar-targets", _stc_targets),
-    ("static-checks/sonar-path-prefix", _stc_path_prefix),
-    ("static-checks/sonar-default-port", _stc_default_port),
     ("sonar-plugin/verdict-ci-modes", _sg_ci),
     ("sonar-plugin/verdicts", _sv_verdicts),
     ("sonar-plugin/q4-undecided", _sv_q4_undecided),
-    ("plugin-loader/errors", _pl_loader_errors),
-    ("static-checks/plugin-contract", _pl_contract),
-    ("static-checks/plugin-builtin-verdicts", _pl_builtin_verdicts),
-    ("static-checks/plugin-modes", _pl_modes),
     ("framework-files/alespec-plugins", _pl_project_owned),
     ("install-helper/plugins-upgrade", _install_plugins_upgrade),
     ("conventions-check/code-analyzer", _cc_analyzer),
@@ -8596,10 +8589,14 @@ CASES = [
 from . import t0chain  # noqa: E402
 
 CASES += t0chain.CASES
+# A plugin-modell: a pont-futtató, a betöltő, a gyors statikus ellenőrzések.
+from . import t0plugins  # noqa: E402
+
+CASES += t0plugins.CASES
 
 REQUIRED_SCRIPT_CASES = ("main-ahead-check", "git-preflight", "cycle-open", "phase-commit", "round-log",
                          "small-change-check", "list-format-check", "conventions-check", "review-diff", "cycle-ids",
-                         "cycle-renumber")
+                         "cycle-renumber", "plugin-run")
 
 
 def cases():

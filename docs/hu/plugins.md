@@ -106,7 +106,7 @@ Az érték a statikus tábla egy (vagy vesszővel több) sorának neve — a sor
 **Az előellenőrzés.** A bekötött pluginok `check` hookját futtatás nélkül is meghívhatod — ugyanezt teszi az `/as-project-setup` lezáró kapuja és a központi CI előellenőrzése:
 
 ```bash
-python3 .claude/scripts/static-checks.py --check
+python3 .claude/scripts/plugin-run.py --preflight
 ```
 
 A központi CI ugyanezt `--ci`-vel hívja (a plugin ilyenkor a CI beállításait nézi — a Sonar például a `Sonar mode in CI` mezőt és a CI-változókat); a kilépő kód a hookoké (`0` · `2` · `4`), a `10` itt „nem fut” sor, nem hiba.

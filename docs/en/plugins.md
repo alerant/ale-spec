@@ -106,7 +106,7 @@ The value is the name of one (or, with commas, several) rows of the static table
 **The pre-check.** You can call the `check` hook of the bound plugins without running them — the closing gate of `/as-project-setup` and the pre-check of the central CI do the same:
 
 ```bash
-python3 .claude/scripts/static-checks.py --check
+python3 .claude/scripts/plugin-run.py --preflight
 ```
 
 The central CI calls the same with `--ci` (the plugin then looks at the CI's settings — Sonar, for example, at the `Sonar mode in CI` field and the CI variables); the exit code is that of the hooks (`0` · `2` · `4`), and `10` is a "not run" line here, not an error.

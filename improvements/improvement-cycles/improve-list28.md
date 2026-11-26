@@ -1,6 +1,6 @@
 # `list28` — Fekete doboz pluginok a validate három pontján, külön plugin-telepítővel; a Sonar az első gyári plugin (alapból `local`, `remote`-ra állítható)
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-26) — P1 kész: a szerződés, a segédmodul, a betöltő
+> **Állapot:** `Végrehajtás alatt` (2026-11-26) — P1–P2 kész: a szerződés, a betöltő, a pont-futtató
 > **Branch:** `improve-list28`
 >
 > **A cél** (a Felhasználó, 2026-11-25, `improvements/brainstorm/12-sonar-remote-k8s-szerver.md`, lezárva):
@@ -1030,6 +1030,23 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
 
 ## 7. Napló
 
+- 2026-11-26 — P2: a `plugin-run.py` (a pont mappája és az `out_dir` a `L28-D4` táblája szerint; a sorrend
+  `priority`, majd név; a takarítás a `run` után, a `teardown/` almappába; a szakaszos futás `exit 3`-mal és
+  `--resume`-mal, az állapot a pont mappájának `plugin-run.json`-jában; `--no-model`, `--preflight`, `--teardown`,
+  `--check`; az `agent` példány előtt az `input/diff.patch` és az `input/changed-files.txt`; a pont-következmények;
+  egy pont egy mappában egyszer fut). Eltérés a listától: a megállás-ág jelzője új kapcsoló, **`--stopped`** (a
+  lista kapcsoló-felsorolásában nincs; nélküle a futtató nem tudná, hogy az `after_validate` a megállás ágán fut-e —
+  ott a `FAIL_*` csak figyelmeztet); a `--teardown` jelentése: csak a pont takarításai. Az `agent` példány
+  alágensének nevét a futtató a `plugin_settings.subagent`-ből olvassa (a keret egyetlen `plugin_settings`-olvasása:
+  a modellnek meg kell mondani, melyik alágenst hívja). A `static-checks.py` csak az `implement` sorokat futtatja
+  (`plugin:` sor → `exit 2`, `validate` sor → figyelmeztetés; `--check` / `--teardown` / `--forget-cycle` törölve);
+  a `roadmap-close.py` és a `cycle-renumber.py` `forget-cycle`-hívása törölve; 54 elárvult `pl_` / `stc_` /
+  `rcl_forget` kulcs törölve (a régi Sonar-hookok kulcsai a P6-ig maradnak); a CI jelenlét-listájába a
+  `plugin-run.py` és az `alespec_plugin.py`. Új T0-modul: `tests/lib/t0plugins.py` (11 eset: E1, E2, E2b, E3,
+  E3b, E5c, E5d, E11, E13, E14, E15, E16, E17 a betöltőben, E18, E19, E23 a `static-checks`-re, E24, E4 a
+  betöltő öntesztjére); a `plugin-run` a `REQUIRED_SCRIPT_CASES`-ben és a `PRODUCT_SCRIPTS`-ben; a régi
+  `plugin-loader/errors`, `static-checks/plugin-*` és `static-checks/sonar-*` / `ci-remote` esetek kivéve (a Sonar
+  új esetei a P6-ban). Próbák: a 11 új eset zöld, a `script-messages` és a `completeness` zöld.
 - 2026-11-26 — P1: az `alespec_plugin.py` (a bemenet, a `plugin_settings` a `defaults`-szal kiegészítve, a titok
   env → `.alespec-secrets/` → `.alespec-env/` sorrendben és a maszkolás, a válasz írása), a két séma
   (`plugin-input.schema.json`, `plugin-result.schema.json`; a telepítő a `*.schema.json`-t is a scriptek mellé

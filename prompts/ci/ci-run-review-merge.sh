@@ -622,7 +622,7 @@ ce2_install() {
     warn "$(ui_text cirm_089 '      .agents/scripts, .codex/scripts, .github/scripts). Felülbírálás: AS_SCRIPTS_DIR')"
     missing=1
   else
-    for f in run-tests.py static-checks.py plugin_loader.py report-gate-check.py \
+    for f in run-tests.py static-checks.py plugin_loader.py plugin-run.py alespec_plugin.py report-gate-check.py \
              validate-gate-check.py write-scope-check.py failed-validation.py pr-round.py \
              ds22-gate-check.py version-bump.py notify.py cycle-status.py lang_keys.py \
              secrets_env.py secrets-check.py roadmap-close.py roadmap-merge.py \

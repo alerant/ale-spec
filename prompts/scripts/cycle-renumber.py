@@ -32,9 +32,7 @@ A menet:
      futó ciklusnál a `suspended.md` (`Előrevett ciklus` mezővel), egy commit
      (`cycle-<új>: renumber (cycle-<régi> → cycle-<új>)`), és `git branch -m`. Egy csak távoli
      ág helyi követő ágat kap (`git switch`); egy másik munkafában kivett ág ott dolgozódik fel
-     (a munkafa mappájának neve a régi számot viseli — `git worktree move`, a felhasználóval).
-     A bekötött pluginok régi ciklus-adatai törlődnek (`static-checks.py --forget-cycle`; a
-     Sonar-plugin `local` módban a régi kulcsot);
+     (a munkafa mappájának neve a régi számot viseli — `git worktree move`, a felhasználóval);
   3. az új ciklus: vissza a fő ágra, a roadmapot és a naplót a futó ciklus ágáról veszi át, és a
      `cycle-open.py --create <név> --priority --before NN [--flow quick-flow]` nyitja az ágát
      (a roadmap-szakasz helye: `roadmap_insert_before`; a szakaszt a skill írja).
@@ -80,7 +78,6 @@ def _load(name, file):
 
 
 CO = _load("_cycle_open", "cycle-open.py")
-RC = _load("_roadmap_close", "roadmap-close.py")
 
 
 def git(args, cwd):
@@ -368,7 +365,7 @@ def main():
     if args.dry_run:
         return emit(args, data, [ui("crn_dry")] + lines)
 
-    pushed, wt_notes, forgotten = [], [], []
+    pushed, wt_notes = [], []
     if not vcs:
         # No-VCS-ben egy munkafa van: a roadmap és a napló egyszer tolódik, a mappák egyenként
         apply_on_tree(root, {"from_folder": None}, rows, new_row, mapping, None, vcs=False)
@@ -394,9 +391,6 @@ def main():
                     pushed.append({"old": s["from_branch"], "new": s["to_branch"]})
                 if s["worktree"]:
                     wt_notes.append(ui("crn_worktree", path=s["worktree"], branch=s["to_branch"]))
-                if s["from_folder"] and conv.is_file():
-                    # a bekötött pluginok régi ciklus-adatai (a Sonar-kulcs) — nem akasztja meg
-                    forgotten += RC.forget_cycle(s["from_folder"], cwd=str(conv.resolve().parent))
             must(["switch", "-q", main], root)
             run = next(s for s in data["shifts"] if s["running"])
             must(["checkout", run["to_branch"], "--", "specs/roadmap.md", cycle_ids.LOG_REL], root) \
@@ -413,8 +407,8 @@ def main():
         opened = json.loads(r.stdout)
     except ValueError:
         opened = {"error": (r.stdout + r.stderr).strip()[-400:]}
-    data.update({"opened": opened, "pushed": pushed, "worktrees": wt_notes, "forgotten": forgotten})
-    lines += forgotten + wt_notes
+    data.update({"opened": opened, "pushed": pushed, "worktrees": wt_notes})
+    lines += wt_notes
     if pushed:
         lines.append(ui("crn_pushed"))
         lines.append("```")
