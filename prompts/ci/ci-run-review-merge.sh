@@ -1230,6 +1230,19 @@ main() {
     BASE="${BASE#origin/}"
     BASE="${BASE:-main}"
   fi
+  # A spec / terv külső review-jának PR-je (`<a ciklus ága>--review-<fázis>` → a ciklus ága) nem a
+  # ciklus PR-je: a PR-kör a ciklus PR-jén fut. A felismerés a forrás- és a cél-ág párjából (a
+  # `PR target branch` mezőt nem olvassa — egy hibás érték így sem enged át validálatlanul egy
+  # ciklus-PR-t); a ciklus feloldása és az előfeltételek (token, ágens) előtt, hogy a GitLab
+  # review-MR jobja ágens és token nélkül is zöld legyen. A fő ágra nyitott review-PR a teljes
+  # validálást kapja.
+  case "${HEAD_REF:-}" in
+    *--review-02|*--review-03a|*--review-03b)
+      if [ "$BASE" = "${HEAD_REF%--review-*}" ]; then
+        log "$(ui_text cirm_review_pr_skip 'ez a spec / terv külső review-jának PR-je ({head_ref} → {base}), nem a ciklus PR-je — a PR-kör itt nem fut (a ciklus PR-jén fut); a job zölden zár' head_ref="${HEAD_REF}" base="${BASE}")"
+        exit 0
+      fi ;;
+  esac
   resolve_cycle
   detect_fork
   ce_pre

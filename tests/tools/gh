@@ -11,8 +11,13 @@ fájlban él (`<origin>.gh-stub.json`). A keret ennyit hív:
     gh pr view [<szám>|<ág>] --json … [--jq …]
     gh pr merge [<szám>|<ág>] --squash|--merge|--rebase [--delete-branch=…] [--match-head-commit SHA]
     gh pr comment <szám> --body … | --body-file F
+    gh pr close <szám> [--comment …]
+    gh pr review <szám> --approve | --request-changes | --comment [--body …]
     gh api repos/{owner}/{repo}/statuses/<sha> -f state=… [-f context=…] …
     gh api repos/{owner}/{repo}/commits/<sha>/statuses [--jq …]
+    gh api repos/{owner}/{repo}/pulls/<n>/comments [-f body=… -f path=… -F line=…]   (POST a mezőkkel)
+    gh api repos/{owner}/{repo}/pulls/<n>/reviews
+    gh api repos/{owner}/{repo}/issues/<n>/comments
     gh label list -R R [--limit N] [--json name] [-q .[].name]
     gh label create NAME --color C --description D -R R
     gh issue create -R R --title T --body-file F [--label L …]
@@ -20,10 +25,16 @@ fájlban él (`<origin>.gh-stub.json`). A keret ennyit hív:
 A `GH_STUB_MERGE_STATE` (`CLEAN` · `DIRTY` · `BEHIND` …) a nyitott PR `mergeStateStatus`-át
 írja felül — a beolvasztás megállási ágaihoz.
 
+**A felhasználó:** a hívás a `GH_STUB_USER` nevében fut (alapból `alespec-test`, ő a saját PR-jeinek
+szerzője) — egy másik felhasználó review-ja, kommentje és beolvasztása így állítható elő. A
+`pr view --json` a `author`, `mergedBy`, `reviews`, `latestReviews`, `comments`, `mergeCommit`,
+`headRefOid` mezőket is adja (a nyitott PR feje a távoli ágról élőben, a beolvasztotté rögzítve).
+
 A `label create` a `GH_STUB_DENY_LABEL_CREATE=1` mellett `HTTP 403`-mal bukik (a token
 jogának hiánya); a címkék és az issue-k a `labels` és az `issues` kulcs alatt.
 
-Minden hívás a `<origin>.gh-stub.log`-ba kerül; ismeretlen alparancs → `exit 1`.
+Minden hívás a `<origin>.gh-stub.log`-ba kerül; ismeretlen alparancs és ismeretlen `api` út →
+`exit 1` (`HTTP 404`) — egy kitalált út ne adjon csendben üres választ.
 """
 
 import json
@@ -35,6 +46,19 @@ import tempfile
 from pathlib import Path
 
 OWNER, REPO = "alespec", "fixture"
+
+
+def user():
+    return os.environ.get("GH_STUB_USER") or "alespec-test"
+
+
+def next_id(st):
+    st["seq"] = st.get("seq", 1000) + 1
+    return st["seq"]
+
+
+def remote_head(branch):
+    return git("--git-dir", str(origin()), "rev-parse", "--verify", "--quiet", f"refs/heads/{branch}", check=False) or None
 
 
 def git(*args, cwd=None, check=True):
@@ -193,6 +217,16 @@ def pr_fields(pr, wanted):
     full.setdefault("isDraft", False)
     full["baseRefName"] = pr["base"]
     full["headRefName"] = pr["head"]
+    full["author"] = {"login": pr.get("author") or "alespec-test"}
+    full["mergedBy"] = {"login": pr["mergedBy"]} if pr.get("mergedBy") else None
+    full["mergeCommit"] = {"oid": pr["mergeCommit"]} if pr.get("mergeCommit") else None
+    full["headRefOid"] = pr.get("headRefOid") if pr.get("state") != "OPEN" else remote_head(pr["head"])
+    full["reviews"] = [dict(r, author={"login": r["author"]}) for r in pr.get("reviews", [])]
+    latest = {}
+    for r in full["reviews"]:
+        latest[r["author"]["login"]] = r
+    full["latestReviews"] = list(latest.values())
+    full["comments"] = [dict(c, author={"login": c["author"]}) for c in pr.get("issueComments", [])]
     if os.environ.get("GH_STUB_MERGE_STATE") and full.get("state") == "OPEN":
         full["mergeStateStatus"] = os.environ["GH_STUB_MERGE_STATE"]
     if not wanted:
@@ -221,8 +255,8 @@ def cmd_pr(args):
             body = Path(opt(rest, "--body-file")).read_text(encoding="utf-8")
         num = len(st["prs"]) + 1
         pr = {"number": num, "state": "OPEN", "base": base, "head": head,
-              "title": opt(rest, "--title", ""), "body": body,
-              "reviewDecision": "", "mergeStateStatus": "CLEAN"}
+              "title": opt(rest, "--title", ""), "body": body, "author": user(),
+              "reviewDecision": "", "mergeStateStatus": "CLEAN", "reviews": [], "issueComments": [], "inline": []}
         st["prs"].append(pr)
         save(st)
         print(f"https://github.com/{OWNER}/{REPO}/pull/{num}")
@@ -264,7 +298,10 @@ def cmd_pr(args):
         else:
             git(*env_id, "merge", "-q", "--no-ff", "-m", f"Merge pull request #{pr['number']}",
                 f"origin/{pr['head']}", cwd=w)
+        pr["headRefOid"] = remote_head(pr["head"])
         git("push", "-q", "origin", pr["base"], cwd=w)
+        pr["mergeCommit"] = git("rev-parse", "HEAD", cwd=w)
+        pr["mergedBy"] = user()
         pr["state"] = "MERGED"
         save(st)
         print(f"✓ Merged pull request #{pr['number']}")
@@ -275,8 +312,45 @@ def cmd_pr(args):
         if opt(rest, "--body-file"):
             body = Path(opt(rest, "--body-file")).read_text(encoding="utf-8")
         st["comments"].append({"pr": pr["number"] if pr else None, "body": body})
+        if pr is not None:
+            pr.setdefault("issueComments", []).append({"id": next_id(st), "author": user(), "body": body})
         save(st)
         print(f"https://github.com/{OWNER}/{REPO}/pull/{pr['number'] if pr else 0}#issuecomment-1")
+        return 0
+    if sub == "close":
+        pr = find_pr(st, positional(rest))
+        if pr is None or pr["state"] != "OPEN":
+            sys.stderr.write("gh-stub: no open pull request\n")
+            return 1
+        if opt(rest, "--comment"):
+            pr.setdefault("issueComments", []).append({"id": next_id(st), "author": user(),
+                                                       "body": opt(rest, "--comment")})
+        pr["headRefOid"] = remote_head(pr["head"])
+        pr["state"] = "CLOSED"
+        save(st)
+        print(f"✓ Closed pull request #{pr['number']}")
+        return 0
+    if sub == "review":
+        pr = find_pr(st, positional(rest))
+        if pr is None:
+            sys.stderr.write("no pull requests found\n")
+            return 1
+        state = ("APPROVED" if "--approve" in rest or "-a" in rest else
+                 "CHANGES_REQUESTED" if "--request-changes" in rest or "-r" in rest else
+                 "COMMENTED" if "--comment" in rest or "-c" in rest else None)
+        if state is None:
+            sys.stderr.write("gh-stub: `pr review` needs --approve, --request-changes or --comment\n")
+            return 1
+        if user() == pr.get("author") and state != "COMMENTED":
+            sys.stderr.write("GraphQL: Can not approve your own pull request (addPullRequestReview)\n")
+            return 1
+        body = opt(rest, "--body") or opt(rest, "-b") or ""
+        pr.setdefault("reviews", []).append({"id": f"PRR_{next_id(st)}", "author": user(), "state": state,
+                                             "body": body, "submittedAt": "2026-11-25T10:00:00Z"})
+        if state in ("APPROVED", "CHANGES_REQUESTED"):
+            pr["reviewDecision"] = state
+        save(st)
+        print(f"✓ Reviewed pull request #{pr['number']}")
         return 0
     sys.stderr.write(f"gh-stub: unsupported: pr {sub}\n")
     return 1
@@ -349,8 +423,28 @@ def cmd_api(args):
     if len(parts) >= 6 and parts[3] == "commits" and parts[5] == "statuses":
         emit(st["statuses"].get(parts[4], []), args)
         return 0
-    emit({}, args)
-    return 0
+    if len(parts) == 6 and parts[3] in ("pulls", "issues") and parts[5] in ("comments", "reviews"):
+        pr = find_pr(st, parts[4])
+        if pr is None:
+            sys.stderr.write("gh: Not Found (HTTP 404)\n")
+            return 1
+        if parts[3] == "issues" and parts[5] == "comments":
+            emit([dict(c, user={"login": c["author"]}) for c in pr.get("issueComments", [])], args)
+            return 0
+        if parts[5] == "reviews":
+            emit([dict(r, user={"login": r["author"]}) for r in pr.get("reviews", [])], args)
+            return 0
+        if fields:
+            entry = {"id": next_id(st), "author": user(), "body": fields.get("body", ""),
+                     "path": fields.get("path"), "line": int(fields["line"]) if fields.get("line") else None}
+            pr.setdefault("inline", []).append(entry)
+            save(st)
+            emit(dict(entry, user={"login": entry["author"]}), args)
+            return 0
+        emit([dict(c, user={"login": c["author"]}) for c in pr.get("inline", [])], args)
+        return 0
+    sys.stderr.write(f"gh: Not Found (HTTP 404) — gh-stub: unsupported api path: {path}\n")
+    return 1
 
 
 def main():

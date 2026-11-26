@@ -46,6 +46,7 @@ flowchart TD
     Int1(["Felhasználói interjúk"]):::userInput
     Int2(["Felhasználói interjúk"]):::userInput
     Int3(["Felhasználói interjú"]):::userInput
+    RV(["Külső review — PR / MR a piszkozatra (opcionális)"]):::review
 
     %% Kezdő kapcsolatok
     Start1 --> 0
@@ -68,6 +69,8 @@ flowchart TD
 
     3 --> 4
     3 <--> Int3
+    2 -.-> RV
+    3 -.-> RV
 
     4 --> 5
 
@@ -219,6 +222,8 @@ A határt gép őrzi: a fázist lezáró `phase-commit.py` hívás a commit elő
 
 **A telepítés a tervben.** Ha a `Konfiguráció-életút` tábla egy sorának `Dev deploy` cellája telepítéskor beadott forrást nevez meg (környezeti változó, titok, ConfigMap/Secret, sablon-paraméter, Helm-érték, mount), a cellában ott kell lennie a telepítési sablont módosító `[P-…]` hivatkozásnak vagy a meglévő sablon fájljának (`fájl` vagy `fájl:sor`) — különben a beállítás csak lokálisan létezne. A formát az `05` gépi kapuja (`Must fix`) őrzi, a tartalmat az `as-analyzer-exec`: tényleg a sablont módosítja-e a `[P-…]`, és titok esetén szerepel-e a neve a deploy-szekció `Szükséges titkok` mezőjében.
 
+**Külső review a piszkozatra (opcionális).** A `02`, a `03a` és a `03b` kész, de még nem készre állított piszkozatára a felhasználó PR-t (GitLabon MR-t) kérhet (`/as-external-review-create`): a piszkozat egy review-ágra (`<a ciklus ága>--review-<fázis>`) kerül, a PR a ciklus ágára nyílik, és a fázis addig nem zár, amíg a PR-t a szerzőn kívül valaki el nem fogadta. A review-ág nem ciklus-ág: a nyitott ciklusok listája kihagyja. A kommentekből az `/as-external-review-process` kivonatot ír a ciklus mappájába (`external-review/pr-<N>-<spec|plan>.md`), a módosítandókat a felhasználóval eldönti; a fázis a tételeket a review-ágon dolgozza be, a javítást ugyanerre a PR-re commitolja és pusholja (`phase-commit.py --phase external-review`, a fázis írási határával), és nem zár. Elfogadás után a ciklus ágán zár, a szokásos módon; a helyi review-ágat törli, a távolit a szolgáltató „delete source branch” beállítása. A részletek: [A ciklus fájljai](cycle-artifacts.md).
+
 ## Hibaleírás, újranyitás és az előrébb járó fő branch
 
 **A hibaleírás oka: ellenőrzött vagy feltevés.** A hibaleírás nem örökli az előzménye okát, és a fejléce kimondja, hogy az ok ellenőrzött (a bizonyíték-mappában egy ellenőrzés kimenete vagy egy `fájl:sor` igazolja) vagy feltevés (akkor az első teendő az ellenőrzése) — a `failed-validation.py check` kapu ezt a commit előtt méri.
@@ -232,7 +237,7 @@ A határt gép őrzi: a fázist lezáró `phase-commit.py` hívás a commit elő
 
 ## A jóváhagyott spec és terv változása: mechanikus javítás vagy drift
 
-A spec és a terv komoly jóváhagyáson megy át, ezért a jóváhagyás után **egyetlen fázis sem küldi vissza a felhasználót** a spec- vagy a tervezési fázisba. Két út van:
+A spec és a terv komoly jóváhagyáson megy át, ezért a jóváhagyás után **egyetlen fázis sem küldi vissza a felhasználót** a spec- vagy a tervezési fázisba. **A jóváhagyás** a felhasználó kifejezett megerősítése — és ha a piszkozatra külső review-t kért, az elfogadott review is: a PR beolvasztva a ciklus ágára, és a szerzőn kívül valaki beolvasztotta vagy jóváhagyta (a szerző saját beolvasztása csak a felhasználó kifejezett, ki-és-miért felülbírálásával fogadható el). Az elfogadás után a dokumentum tartalma a lezárásig nem változik — csak a fejléc lezáró sorai —; a változás egy új review-kör (a záró commit ezt méri). Két út van:
 
 - **Mechanikus hiba** — ami nem változtat azon, mit kell a ciklusnak teljesítenie, mit tesztelünk és mi az elvárt eredmény: egy elírás, egy kereszthivatkozás, a gépi futtatási tábla egy parancs-cellája, két dokumentum eltérése a jóváhagyott érték javára, és egy futás közben igazolt futtatási előfeltétel (környezeti változó, indító flag, port) pótlása a terv `E2E infrastruktúra` / `Környezeti koordináták` szakaszában, ha a viselkedést nem változtatja. Ezt bármelyik fázis kérdés nélkül, helyben javítja (az `05`, a `06`, a `07` és a javító köre is), a `tasks.md`-t pedig bármikor. Hogy a javítás tényleg mechanikus volt-e, azt gép dönti el: a `contract-guard.py` a régi és az új dokumentum **szerkezetét** veti össze (a `DoD`-sorok, a `TS-NN` blokkok elvárt eredménye, a futtatási tábla tartalmi oszlopai és a parancs szelektora), ugyanazokkal a parserekkel, amelyekkel a kapuk olvasnak.
 - **Tartalmi változás** — valami nem valósítható meg úgy, ahogy kitaláltuk; valami kimaradt; új igény jött. Ez **drift**: sorszámozott (`drift-NN`, ciklusszintű), ok-kategóriás (`nem megvalósítható` · `kimaradt` · `új igény`), a felhasználó által sorban (spec → plan → tasks) jóváhagyott módosítás. A drift-fájlok (`spec-drift-NN.md`, `plan-drift-NN.md`, a `tasks.md` `## drift-NN` szekciója) a jóváhagyásig élnek külön; utána a változás a dokumentum helyére épül `(drift-NN)` jelöléssel, a dokumentum végén `Módosítások` naplóval — így minden script a friss állapotot olvassa. A `DoD`-gyengítést a drift-fájl kiemelt sorban mondja ki.
@@ -265,6 +270,10 @@ Futtasd a parancsot: `/as-write-spec input: @specs/roadmap.md`
    → a fázis saját mondata a spec.md linkjével, utána a záró üzenet (a phase-close.py kimenete, ez a válasz vége): a commit sora → a következő lépés leírása:
      A(z) `/as-write-code-plan` leírása: https://github.com/berkiadamalerant/ale-spec/blob/<címke>/docs/hu/skills-and-agents.md#as-write-code-plan
      → /clear, majd /as-write-code-plan …
+
+#     (opcionális) külső review a spec piszkozatára, a megerősítés helyett:
+#     /as-external-review-create → PR a ciklus ágára; visszajelzés után /as-external-review-process pr: <N>
+#     → /as-write-spec (a tételek a review-ágon) → elfogadás után /as-write-spec zár a ciklus ágán
 
 # ④  03a — Kód-terv írás
 Futtasd a parancsot: `/as-write-code-plan input: @specs/cycle-02-oidc-login/spec.md`

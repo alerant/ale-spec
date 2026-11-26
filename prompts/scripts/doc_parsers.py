@@ -1451,6 +1451,8 @@ SKILL_REQUIRED_FIELDS = {
     "merge-deploy-test": ("review_and_merge", "versioning", "https"),
     "create-pr": ("review_and_merge", "versioning"),
     "merge": ("review_and_merge", "versioning"),
+    "external-review-create": ("review_and_merge",),     # a `Szolgáltató` a Merge stratégia mezője, a PR-é
+    "external-review-process": ("review_and_merge",),
 }
 
 _UNDECIDED_LINE_RE = re.compile(

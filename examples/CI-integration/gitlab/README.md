@@ -25,7 +25,7 @@
 
 **Merging — the human decision.** The round does not merge: it ends with the green `alespec/review-and-test-runner` commit status, and a human merges the MR. That the merge needs it is set in the project, not in the pipeline (*Settings → Merge requests*):
 
-- **Pipelines must succeed** — a merge request can only be merged with a green pipeline; the commit status of the round belongs to the pipeline of the commit;
+- **Pipelines must succeed** — a merge request can only be merged with a green pipeline; the commit status of the round belongs to the pipeline of the commit; The external review MR of a spec / plan (to the cycle branch) gets a job too, and the runner exits green at once — so do not add a target-branch filter to `rules`, or the review MR could not be merged.
 - **Merge request approvals** (where your GitLab edition has them): at least 1 approval (recommended: 2, one from a Tester and one from a Developer), and **Remove all approvals when commits are added to the source branch** — an approval given before the CI's fix commit does not count;
 - protect the main branch (*Settings → Repository → Protected branches*): nobody pushes to it directly.
 
@@ -60,7 +60,7 @@ The description of the round, the secrets, Sonar in the central CI and the troub
 
 **A beolvasztás — az emberi döntés.** A kör nem olvaszt be: a zöld `alespec/review-and-test-runner` commit-státusszal zár, és az MR-t ember olvasztja be. Hogy a beolvasztáshoz ez kelljen, azt a projektben kell beállítani, nem a pipeline-ban (*Settings → Merge requests*):
 
-- **Pipelines must succeed** — merge request csak zöld pipeline-nal olvasztható be; a kör commit-státusza a commit pipeline-jához tartozik;
+- **Pipelines must succeed** — merge request csak zöld pipeline-nal olvasztható be; a kör commit-státusza a commit pipeline-jához tartozik; A spec / terv külső review-MR-je (a ciklus ágára) is kap jobot, és a futtató azonnal zölden kilép — ezért ne tegyetek cél-ág szűrést a `rules`-ba, mert a review-MR nem volna beolvasztható.
 - **Merge request approvals** (ahol a GitLab-kiadásod tudja): legalább 1 jóváhagyás (ajánlott: 2, egy Tesztelőtől és egy Fejlesztőtől), és **Remove all approvals when commits are added to the source branch** — a CI javító commitja előtt adott jóváhagyás nem számít;
 - a fő ág védett legyen (*Settings → Repository → Protected branches*): közvetlenül senki nem pushol rá.
 

@@ -38,6 +38,7 @@ flowchart TD
         P03_Loop{"Vannak még kérdések? (plan-questions.md)"}:::decision
         DocPlan["specs/cycle-NN-*/plan.md (Státusz: Task írásra kész)"]:::doc
         In03(["User Input: Tervezési válaszok"]):::userInput
+        ExtRev(["Külső review — PR / MR a piszkozatra (opcionális, /as-external-review-create)"]):::userInput
 
         P04["04 — Tasks írás"]:::design
         DocTasks["specs/cycle-NN-*/tasks.md (Státusz: Implementálásra kész)"]:::doc
@@ -102,6 +103,10 @@ flowchart TD
     P03b --> P03_Loop
     P03_Loop -- "Igen" --> P03b
     P03_Loop -- "Nem" --> DocPlan
+    P02_Loop -. "külső review (opcionális)" .-> ExtRev
+    P03_Loop -. "külső review (opcionális)" .-> ExtRev
+    ExtRev -. "elfogadva" .-> DocSpec
+    ExtRev -. "elfogadva" .-> DocPlan
 
     DocPlan --> P04
     P04 --> DocTasks

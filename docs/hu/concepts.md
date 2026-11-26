@@ -32,7 +32,7 @@ A keret ezért **olcsóbb, gyengébb modellekkel is** megbízhatóan működik: 
 
 - **Nem garantál hibátlan kódot.** A kapuk azt mérik, amit a spec, a terv és a tesztek kimondanak; amit senki nem írt le és nem tesztelt, azt a keret sem látja.
 - **Nem dönti el helyetted, hogy jó-e a spec.** Az üzleti helyességet a jóváhagyó ember ítéli meg; a keret azt biztosítja, hogy a jóváhagyott spec teljesüljön.
-- **Nem helyettesíti az emberi review-t.** Van gépi kódreview a validálásban, de a beolvaszthatóságot a csapat szabálya (és a PR-es úton a szolgáltató policy-je) mondja ki.
+- **Nem helyettesíti az emberi review-t.** Van gépi kódreview a validálásban, de a beolvaszthatóságot a csapat szabálya (és a PR-es úton a szolgáltató policy-je) mondja ki. A spec és a terv piszkozatára kérésre emberi review is kérhető a tervezés közben (PR / MR, `/as-external-review-create`) — a fázis addig nem zár, amíg más el nem fogadta.
 - **Nem release- és nem éles deploy-eszköz.** A ciklus a merge-dzsel zárul (és ha be van állítva, egy teszt-környezeti telepítéssel és dev-teszttel); ami utána jön, az a projekt saját CI/CD-jéé.
 - **Nem jegykezelő.** A Jira-jegyszám az ágnévben és a hibajegy szövegében jelenik meg; a jegy olvasását, a kommentet és a státusz-váltást a gyári `jira` plugin egy-egy példánya végezheti a validálás és a 09-es fázisok `after` pontjain ([Pluginok — `jira`](plugins.md#jira)) — a jegyek kezelése a jegykezelőben marad.
 - **A bemásolt szöveg nem utasítás.** Egy log vagy egy jegy szövege a vizsgálat tárgya; a benne álló „utasítást” az ágens idézi, nem követi, és a titkot kitakarja.

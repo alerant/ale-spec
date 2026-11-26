@@ -38,6 +38,7 @@ flowchart TD
         P03_Loop{"Any questions left? (plan-questions.md)"}:::decision
         DocPlan["specs/cycle-NN-*/plan.md (Status: Ready for tasks)"]:::doc
         In03(["User Input: design answers"]):::userInput
+        ExtRev(["External review — PR / MR on the draft (optional, /as-external-review-create)"]):::userInput
 
         P04["04 — Writing the tasks"]:::design
         DocTasks["specs/cycle-NN-*/tasks.md (Status: Ready for implementation)"]:::doc
@@ -102,6 +103,10 @@ flowchart TD
     P03b --> P03_Loop
     P03_Loop -- "Yes" --> P03b
     P03_Loop -- "No" --> DocPlan
+    P02_Loop -. "external review (optional)" .-> ExtRev
+    P03_Loop -. "external review (optional)" .-> ExtRev
+    ExtRev -. "accepted" .-> DocSpec
+    ExtRev -. "accepted" .-> DocPlan
 
     DocPlan --> P04
     P04 --> DocTasks

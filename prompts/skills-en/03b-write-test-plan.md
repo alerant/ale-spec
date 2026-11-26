@@ -143,6 +143,8 @@ This is **phase 3b (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3a-
 
 <!-- INCLUDE-ON-DEMAND:shared/reopen-on-input.md | your document already stands at a closed status, and an open input waits in the cycle (a failure description, a bug ticket, a drift, a sent-back item — `*-input-from-next.md`) -->
 
+<!-- INCLUDE-ON-DEMAND:shared/external-review-input.md | the entry wrote a line about the external review of your phase, or an `external-review/pr-*.md` digest stands in the folder of the cycle (the draft is under review in a PR / MR) -->
+
 <!-- INCLUDE-ON-DEMAND:shared/drift.md#drift-rules | a change of the approved spec or plan comes up (a mechanical fix or a drift) -->
 
 ---
@@ -199,7 +201,7 @@ The question of the E2E test strategy is always the first question of the round.
 
 **The workflow:** put the questions in one question round. When the answer arrives: mark it `[x]`, and write a one-line summary of the decision next to it (`→ ...`). **Carry the decision into its place in the document:** replace the sentence the answer made invalid, do not write the new one next to it; when a concept is renamed, mark it once at the first occurrence: "(formerly: X)". If a new question comes up from the answer, add it to the end of the list immediately. **Every time you ask a question or ask for an approval, place a direct, clickable markdown link to the file concerned at the end of your answer.**
 
-**Closing:** if every test section is done, every question is closed and the quality check passed, put the question to the user: <!-- INCLUDE:lang/03b-write-test-plan.md#statusz-megerosites --> — Do not switch the status before the confirmation. **Place the direct, clickable link of `plan.md` at the end of the answer.**
+**Closing:** if every test section is done, every question is closed and the quality check passed, put the question to the user: <!-- INCLUDE:lang/03b-write-test-plan.md#statusz-megerosites --> — Do not switch the status before the confirmation. **Place the direct, clickable link of `plan.md` at the end of the answer.** **External review (opt-in):** instead of the confirmation the user may also ask for an external review on the complete draft (`/as-external-review-create` — a PR / MR to the cycle branch); then the phase closes only after the acceptance, on the cycle branch, by *External review on the draft* (after the closing the local review branch is deleted, the closing message gives one line about the remote review branch). If they do not ask, the usual way is the confirmation.
 
 ---
 

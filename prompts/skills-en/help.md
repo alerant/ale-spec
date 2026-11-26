@@ -32,6 +32,7 @@ This is **not a phase** but a helper command: the developer working in the proje
 | the framework got stuck or behaved wrongly | `troubleshooting.md` | `/as-report-alespec-issue` |
 | the meaning of a stop or an error message | `troubleshooting.md` (symptom table, glossary) | the action of the symptom's row |
 | the cycle end, PR, merge, deploy | `full-flow.md`, `centralized-ci.md` | `/as-merge-deploy-test` · `/as-create-pr` → `/as-merge` |
+| a human review on the draft of the spec / plan (PR / MR) | `cycle-artifacts.md`, `full-flow.md` | `/as-external-review-create` → `/as-external-review-process pr: <N>` |
 | CI/CD, the centralized route | `centralized-ci.md` | — |
 | models, effort, cost | `model-selection.md`, `platform-integration.md` | — |
 | the files of the cycle folder | `cycle-artifacts.md` | `/as-cycle-status` |
