@@ -34,6 +34,12 @@
 - [x] `Q20` — kód és példány (2026-11-26: `install-plugin` = kód; `/as-project-setup` = példány — `L28-D9`)
 - [x] `Q21` — a plugin létrehozása (2026-11-26: csak az ale-spec repóban, `/asdev-create-plugin` — `L28-D11`)
 - [x] `Q22` — az `/asdev-create-plugin` és a körök (2026-11-26: (a) kör-felvétel plugin-szabásra — `L28-D11`)
+- [x] `Q23` — az `agent` példány modellje (2026-11-26: három előre telepített alágens, `subagent: low|medium|high` — `L28-D15`)
+- [x] `Q24` — az `after` és a kimenet (2026-11-26: a fázis zárásakor, minden kimeneten; a plugin az artifaktokból olvas — `L28-D1`)
+- [x] `Q25` — a beépített értesítés és Jira kivezetése (2026-11-26: (a) most, a 09-es `after` pontokkal — `L28-D16`)
+- [x] `Q26` — az `install-plugin` kezelése (2026-11-26: angol, interaktív, `--list`, `--help` — `L28-D17`)
+- [x] `Q27` — a titok neve (2026-11-26: `<PÉLDÁNY>_<NN>_<NÉV>` — `L28-D7`)
+- [x] `Q28` — a dokumentáció: README-k, `plugins.md` (2026-11-26: öt fejezet; a Sonar-sor törölve — 9.)
 - [ ] validálás (`/asdev-validate-improvement improve-list28`)
 
 ## C. Végrehajtás
@@ -48,6 +54,8 @@
 - [ ] `P8` — `/asdev-create-plugin` (fejlesztői skill)
 - [ ] `P9` — az `/as-project-setup` (plugin-fa, beállítás, sorrend)
 - [ ] `P10` — a tesztek
+- [ ] `P12` — a 09-es fázisok `after` pontjai (promptok, CI)
+- [ ] `P13` — a `webhook` és a `jira` gyári plugin; a `notify.py` megszűnése
 - [ ] `P11` — a dokumentáció, a meta-prompt
 - [ ] a keret-teszt a kör tervével (`--auto --plan`, tokenmentes: T0, T1, T1′; `e2e` nincs), az azonosító a Naplóba
 
