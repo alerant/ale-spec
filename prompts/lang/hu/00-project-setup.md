@@ -123,14 +123,11 @@ _Access validáció szolgáltatónként (a 00 fázis futtatja, sikeres exit/HTTP
 
 ## Review and merge
 
-_**A ciklus utolsó fázisát ez a szekció vezérli (RM8):** van-e PR, hol fut a review és a merge, kihagyható-e a PR körének validálása, hogyan értesül a fejlesztő, és mit hív a CI. **A szekciónév, a mezőnevek és az értékek angol literálok** — ezeket gép olvassa, ezért nyelvfüggetlenek (ugyanaz a szabály, mint a `[local]`/`[remote]` jelöléseknél és a teszt-kategória-azonosítóknál); a magyarázó szöveg a projekt nyelvén marad. **A kötött mezőkben** (`PR submission`, `SDD mode`, `Skip PR validation if unchanged`, `Notification channel`) **csak a felsorolt értékek egyike áll** (a nem alkalmazható mezőben `n/a`, az `SDD mode` kivételével), a megjegyzés a mező alatti külön sorba kerül — a fázisok belépője ezt ellenőrzi, és a mezőben álló farkon megáll._
+_**A ciklus utolsó fázisát ez a szekció vezérli (RM8):** van-e PR, hol fut a review és a merge, kihagyható-e a PR körének validálása, és mit hív a CI. **A szekciónév, a mezőnevek és az értékek angol literálok** — ezeket gép olvassa, ezért nyelvfüggetlenek (ugyanaz a szabály, mint a `[local]`/`[remote]` jelöléseknél és a teszt-kategória-azonosítóknál); a magyarázó szöveg a projekt nyelvén marad. **A kötött mezőkben** (`PR submission`, `SDD mode`, `Skip PR validation if unchanged`) **csak a felsorolt értékek egyike áll** (a nem alkalmazható mezőben `n/a`, az `SDD mode` kivételével), a megjegyzés a mező alatti külön sorba kerül — a fázisok belépője ezt ellenőrzi, és a mezőben álló farkon megáll._
 
 - **PR submission:** yes | no | undecided
 - **SDD mode:** isolated | centralized _(a telepítésből, nem kérdés: a projekt gyökerében álló `.ci/` mappa → `centralized`, nélküle `isolated`; más üzemmódhoz újratelepítés kell: `./install.sh … --force --sdd-mode <mód>`)_
 - **Skip PR validation if unchanged:** yes | no | undecided
-- **Notification channel:** slack | teams | command | none | undecided
-- **Notification secret (env var):** AS_NOTIFY_WEBHOOK
-- **Notification command:** _(csak ha a csatorna `command`)_
 - **CI agent command:** _(opcionális — a bedrótozott CI-ágens parancs-sablonjának FELÜLBÍRÁLÁSA, `{prompt}` helyőrzővel)_
 
 _**Melyik skill fut — a `PR submission` dönti el, nem az `SDD mode`:**_
@@ -143,14 +140,11 @@ _**Skip PR validation if unchanged.** `yes` esetén a PR köre kihagyja a valid�
 
 _**A ciklust a merge zárja** — PR-es úton a PR körének validálásával együtt. Ami a merge után jön — dev deploy, dev-teszt egy integrált környezetben, kiadás —, az a **projekt CI/CD-jéé**, a kereten kívül: ebben a szekcióban nincs mezője._
 
-_**Notification.** A titok **kizárólag környezeti változóban** él, a szekcióba csak a változó NEVE kerül (ugyanaz a szabály, mint a `## Merge stratégia` `Authentication: token (env var név)` mezőjénél) — egy webhook-URL parancssori argumentumként a transzkriptbe, a `check-log.md`-be és a CI-naplóba is beszivárogna. A `none` **legitim, kimondott válasz** (egyszemélyes PoC), de nem az, ami hallgatásból következik. Az e-mail külön backendet nem kap: a `command` érték lefedi (`msmtp`, `sendmail`, céges script), ahogy a Jirát vagy a PagerDutyt is._
 
 _**CI agent — BUILD-TIME dől el, és ezért NINCS mezője.** A központosított úton a CI a `.ci/ci-run-skill.sh <skill> <ciklus-útvonal>` adaptert hívja; hogy mögötte melyik ágens fut, azt a **telepítő drótozza be** (`./install.sh --sdd-mode centralized --ci-agent <claude-code|cursor|copilot|antigravity|command>`), nem egy futásidőben olvasott mező. Ami build-time eldől, az nem marad mezőként (`LG2`/`LG17`): egy átformázott markdown-szekcióból a régi mező-parszolás **némán üres** értéket adott volna vissza — pont a CI legdrágább pontján. **Az ágenst a projekt indításakor ki is próbáljuk** (`.ci/ci-run-skill.sh --selftest`), ugyanúgy, ahogy a merge-szolgáltató access-ét: egy nem-interaktív futtatás, ami először éles PR-en derül ki, hogy nem megy, a legrosszabb helyen bukik el. **Az `antigravity` ág az `agy` CLI-t hívja** (`agy -p`): a selftest a verzióját (legalább 1.2.11), a hitelesítését (`GEMINI_API_KEY` vagy tokenfájl), a modelljét és az engedély-módját (`--ci-agent-permissions rules|skip`) is ellenőrzi; a projekt saját parancsai (teszt, build) `rules` módban az `AS_CI_ALLOWED_COMMANDS` env varban kellenek a CI-n. A `CI agent command` mező **megmarad, felülbírálásként**: egy megváltozott CI-recept ne igényeljen újratelepítést._
 
 _**Érvényességi szabályok** (a `00` a beíráskor ellenőrzi, mert konfigurációs hibát ott olcsóbb elkapni, mint minden ciklus végén):_
 - _`SDD mode: centralized` + `PR submission: no` → **elutasítva** (a központosított út definíció szerint PR-triggerelt);_
-- _`Notification channel` ≠ `none` esetén a `Notification secret (env var)` **kötelező**;_
-- _`Notification channel: command` esetén a `Notification command` **kötelező**;_
 - _`SDD mode: centralized`, de a projekt gyökerében **nincs `.ci/` mappa** → **STOP**: a keret nem központosított módban lett telepítve, tehát a CI-nek nincs mit hívnia. Futtassátok újra a telepítőt `--sdd-mode centralized --ci-agent <név>`-vel. Fordítva (`isolated` + létező `.ci/`) csak **figyelmeztetés**: a belépő ott van, de a folyamat nem használja;_
 - _**No-VCS projektben az egész szekció `n/a`**: a `08-doc-sync` után az `as-merge-deploy-test` `n/a` ága zárja a ciklust (verzió-léptetés, roadmap `✅`, záró üzenet) — az `as-create-pr` és az `as-merge` nem fut, deploy és beolvasztás nincs._
 
@@ -237,11 +231,11 @@ _**Enterprise környezetben a tanúsítvány-kezelés a telepítés egyik leggya
 
 ## Ale-spec hibajelentés
 
-**Hibajelentés célja:** `alespec-repo` _(`alespec-repo` · `jira` · `command` · `helyben` · `undecided`)_
+**Hibajelentés célja:** `alespec-repo` _(`alespec-repo` · `command` · `helyben` · `undecided`)_
 **Projekt-kód:** — _(rövid, egyedi azonosító, pl. `PRJ-42` — minden célnál kötelező; ne ügyfél- vagy alkalmazásnév: a jelentés címében kifelé megy)_
 **Ügyfél-kifejezések:** — _(vesszővel: az ügyfél- és alkalmazásnevek, domainek, klaszter- és környezetnevek, amelyek a kifelé menő jelentésben nem állhatnak; ha nincs ilyen: `nincs — <indok>`; a `helyben` célon kívül kötelező)_
 
-_Amikor a keret a projektben elakad (megáll, kimerül a javító hurka, kézi kerülőút kell) vagy rosszul viselkedik, a `/as-report-alespec-issue` elemzést ír a `.alespec-issues/` mappába, és jóváhagyás után ide továbbítja: `alespec-repo` — issue a cél-repóban (a címe a `.alespec-env/alespec-issue.env` `ALESPEC_ISSUE_REPO` sorában, a tokenje a `.alespec-secrets/alespec-issue.env` `ALESPEC_ISSUE_GITHUB_TOKEN` sorában; token nélkül a bejelentkezett `gh` küld; a címben a projekt-kód, címkékkel); `jira` — a `Jira projekt`, a `Jira cím` és a `Jira token (env var)` mező kell (a token a `.alespec-secrets/`-ben); `command` — a `Hibajelentés parancs` mező, `{file}` és `{title}` helyőrzővel; `helyben` — nincs továbbítás. A küldés előtt a parancs egy küldhető változatot ír (a projekt nevei és útvonalai helyettesítővel), azt géppel (az érzékeny elemek és az `Ügyfél-kifejezések`) és egy friss szemű ágenssel is átnézi, megmutatja a címet, a törzs elejét és a leleteket, és jóváhagyást kér — a jelentés kifelé megy, ügyféladat nem lehet benne._
+_Amikor a keret a projektben elakad (megáll, kimerül a javító hurka, kézi kerülőút kell) vagy rosszul viselkedik, a `/as-report-alespec-issue` elemzést ír a `.alespec-issues/` mappába, és jóváhagyás után ide továbbítja: `alespec-repo` — issue a cél-repóban (a címe a `.alespec-env/alespec-issue.env` `ALESPEC_ISSUE_REPO` sorában, a tokenje a `.alespec-secrets/alespec-issue.env` `ALESPEC_ISSUE_GITHUB_TOKEN` sorában; token nélkül a bejelentkezett `gh` küld; a címben a projekt-kód, címkékkel); `command` — a `Hibajelentés parancs` mező, `{file}` és `{title}` helyőrzővel (például egy Jira-jegy nyitása a csapat saját scriptjével); `helyben` — nincs továbbítás. A küldés előtt a parancs egy küldhető változatot ír (a projekt nevei és útvonalai helyettesítővel), azt géppel (az érzékeny elemek és az `Ügyfél-kifejezések`) és egy friss szemű ágenssel is átnézi, megmutatja a címet, a törzs elejét és a leleteket, és jóváhagyást kér — a jelentés kifelé megy, ügyféladat nem lehet benne._
 
 ## Teszt struktúra
 
@@ -434,13 +428,10 @@ _a vázlat a telepítő váza fejlécének szerződését tartja: a `up` a végl
 *„Enterprise környezetben minden komponens HTTPS-en fut, és a tanúsítvány-kezelés a telepítés egyik leggyakoribb hibája: ha a helyi tesztek sima HTTP-n futnak, a kliensek tanúsítvány-konfigurációját semmi nem próbálja ki, és a hiba csak a telepített környezetben, a valódi tanúsítványlánccal derül ki. Ezért a keret alapból **mindenhol HTTPS-t** vár — a fejlesztett alkalmazáson, **minden mockon és segédkomponensen** is —, a helyi tanúsítványokat egy segéd (`local-tls.py`) futásonként generálja, és minden HTTPS-kapcsolathoz pozitív és negatív teszt készül. Marad az alapérték, vagy van indok, amiért ebben a projektben nem így lesz?”*
 
 <!-- ANCHOR:alespec-hibajelentes-kerdes -->
-*„Ha az ale-spec keret ebben a projektben elakad vagy rosszul viselkedik, a `/as-report-alespec-issue` elemzést ír róla — hova továbbítsuk a keret fejlesztőinek? Alapból issue egy GitHub-repóban (`alespec-repo`) — melyikben (a címe; üresen a keret saját repója)? A küldéshez egy, csak erre a repóra szóló token kell (`Issues: Read and write`), amit te írsz a `.alespec-secrets/alespec-issue.env` fájlba, vagy a bejelentkezett `gh`; lehet Jira (`jira`), egy saját parancs (`command`), vagy csak helyben (`helyben`). És mi legyen a projekt rövid kódja (pl. `ACME-PAY`) — ebből látszik, honnan jött a jelentés?”*
+*„Ha az ale-spec keret ebben a projektben elakad vagy rosszul viselkedik, a `/as-report-alespec-issue` elemzést ír róla — hova továbbítsuk a keret fejlesztőinek? Alapból issue egy GitHub-repóban (`alespec-repo`) — melyikben (a címe; üresen a keret saját repója)? A küldéshez egy, csak erre a repóra szóló token kell (`Issues: Read and write`), amit te írsz a `.alespec-secrets/alespec-issue.env` fájlba, vagy a bejelentkezett `gh`; lehet egy saját parancs (`command`), vagy csak helyben (`helyben`). És mi legyen a projekt rövid kódja (pl. `ACME-PAY`) — ebből látszik, honnan jött a jelentés?”*
 
 <!-- ANCHOR:VS1-verzio-kerdes -->
 *„Milyen verzión áll most a termék? **Új projektnél `0.0.0`** — még semmi nincs leszállítva, az első ciklus merge-e `0.1.0`-t ad. Ha a keret egy **élő termékre** kerül, a mostani verziót add meg (pl. a `pom.xml`-ből: `2.3.1`) — különben az első merge visszaléptetné a natív verziót. És van-e **natív verzió-fájl** (`pom.xml`, `package.json`, `.csproj`, `gradle.properties`), amit a `VERSION`-nel együtt kell léptetni? Ha igen, milyen paranccsal (a `{version}` helyőrző az új verzió)?"*
-
-<!-- ANCHOR:CS6-ertesites-kerdes -->
-*„Ha a PR köre megáll, vagy javítás után zöldre zár, **hogyan értesüljön róla a fejlesztő**? (`slack` / `teams` / szabad `command` / `none`.) A titok soha nem kerül a `conventions.md`-be — csak a környezeti változó NEVE. A `none` legitim válasz egyszemélyes projektben, de **kimondott** válasz legyen, ne hallgatás."*
 
 <!-- ANCHOR:zaro-uzenet -->
    **A záró üzenet:** a fázis saját mondata, utána a `phase-close.py` kimenete — futtasd, és **szó szerint** add tovább; utána semmi. A script a commit sorát, a következő lépés leírásának linkjét, a `/clear` felszólítást és a parancsot adja, ebben a sorrendben:

@@ -35,7 +35,7 @@ Alparancsok:
         egészít-e ki újraírás helyett, és a záró üzenet ebből emlékeztet.
   send <fájl> [--body <küldhető változat>] [--dry-run] [--conventions conventions.md]
         továbbítás a `conventions.md` hibajelentés-szakasza szerint
-        (`alespec-repo` | `jira` | `command` | `helyben`/`local`). A törzs a
+        (`alespec-repo` | `command` | `helyben`/`local`; Jira-jegy a `command` célon át). A törzs a
         `--body` fájl (az elemzés átírt, küldhető változata, `NN-<név>.public.md`;
         nélküle maga az elemzés): a címe `[<projekt-kód>] <a törzs első H1 sora>`,
         a gépi fejléc-tábla (projekt, ciklus, fázis, ágens, ale-spec verzió,
@@ -66,7 +66,6 @@ Kilépő kód: 0 = rendben · 1 = a küldés más okból bukott; `scan --strict`
             4 = hiányzó eszköz vagy hozzáférés (gh, bejelentkezés, jogosultság, token)
 """
 import argparse
-import base64
 import json
 import os
 import re
@@ -97,13 +96,10 @@ FIELDS = {
     "target": {"hu": "Hibajelentés célja", "en": "Issue target"},
     "code": {"hu": "Projekt-kód", "en": "Project code"},
     "repo": {"hu": "Ale-spec repó", "en": "Ale-spec repo"},
-    "jira_project": {"hu": "Jira projekt", "en": "Jira project"},
-    "jira_url": {"hu": "Jira cím", "en": "Jira URL"},
-    "jira_token": {"hu": "Jira token (env var)", "en": "Jira token (env var)"},
     "command": {"hu": "Hibajelentés parancs", "en": "Issue command"},
     "terms": {"hu": "Ügyfél-kifejezések", "en": "Customer terms"},
 }
-TARGETS = {"alespec-repo": "alespec-repo", "jira": "jira", "command": "command",
+TARGETS = {"alespec-repo": "alespec-repo", "command": "command",
            "helyben": "local", "local": "local"}
 
 # Az elemzés saját fejléc-mezői — mindkét nyelven elfogadva.
@@ -129,8 +125,7 @@ def _sync_with_lang_keys():
             return
         SECTION_TITLES[lang] = keys["sections"].get("cv_alespec_issue", SECTION_TITLES[lang])
         for key, fk in (("target", "f_ai_target"), ("code", "f_ai_project_code"), ("repo", "f_ai_repo"),
-                        ("jira_project", "f_ai_jira_project"), ("jira_url", "f_ai_jira_url"),
-                        ("jira_token", "f_ai_jira_token"), ("command", "f_ai_command"),
+                        ("command", "f_ai_command"),
                         ("terms", "f_ai_customer_terms")):
             FIELDS[key][lang] = keys["fields"].get(fk, FIELDS[key][lang])
         FORWARDED[lang] = keys["fields"].get("f_ai_forwarded", FORWARDED[lang])
@@ -152,7 +147,7 @@ _MSG = {
         "already": "már továbbítva: {url}",
         "no_section": "MEGJEGYZÉS: a `conventions.md`-ben nincs `## {title}` szakasz — a cél az alapértelmezett `alespec-repo`.",
         "no_code": "HIBA: hiányzik a `{field}` mező (conventions.md → `## {title}`) — minden célhoz kötelező.",
-        "bad_target": "HIBA: ismeretlen hibajelentés-cél: {value!r} — érvényes: alespec-repo · jira · command · helyben/local (`{field}`).",
+        "bad_target": "HIBA: ismeretlen hibajelentés-cél: {value!r} — érvényes: alespec-repo · command · helyben/local (`{field}`).",
         "undecided": ("HIBA: a `conventions.md` `{field}` mezője még nincs eldöntve (`undecided`) — a jelentés helyben "
                       "maradt, nem találunk ki helyette célt. Javaslat: döntsd el most; parancs: `{cmd}`"),
         "no_repo": ("HIBA: a hibajelentések repója nem állapítható meg (az `alespec-install.json` forrása nem GitHub-cím) — "
@@ -180,9 +175,6 @@ _MSG = {
         "dropped": "A repóban nem létező, és létre sem hozható (nincs jog) címkék kimaradtak: {labels}",
         "created": "A repóban létrehozott címkék: {labels}",
         "sent": "Továbbítva: {url}",
-        "jira_http": "HIBA: a Jira HTTP {code} — {err}",
-        "jira_access": "HIBA: a Jira elutasította a tokent vagy a jogosultságot (HTTP {code}) — a fájl helyben marad.",
-        "jira_net": "HIBA: a Jira nem érhető el: {err}",
         "cmd_failed": "HIBA: a hibajelentés-parancs `exit {code}` — {out}",
         "cmd_missing": "HIBA: a hibajelentés-parancs nem futtatható (exit {code}) — {out}",
         "local": "A célja `helyben`: az elemzés nem megy tovább.",
@@ -214,7 +206,7 @@ _MSG = {
         "already": "already forwarded: {url}",
         "no_section": "NOTE: `conventions.md` has no `## {title}` section — the target is the default `alespec-repo`.",
         "no_code": "ERROR: the `{field}` field is missing (conventions.md → `## {title}`) — it is mandatory for every target.",
-        "bad_target": "ERROR: unknown issue target: {value!r} — valid: alespec-repo · jira · command · helyben/local (`{field}`).",
+        "bad_target": "ERROR: unknown issue target: {value!r} — valid: alespec-repo · command · helyben/local (`{field}`).",
         "undecided": ("ERROR: the `{field}` field of `conventions.md` is not decided yet (`undecided`) — the report stays "
                       "local, we do not make up a target for it. Recommendation: decide it now; command: `{cmd}`"),
         "no_repo": ("ERROR: the repo of the issue reports cannot be determined (the source in `alespec-install.json` is not a GitHub URL) — "
@@ -242,9 +234,6 @@ _MSG = {
         "dropped": "Labels that do not exist in the repo and could not be created (no permission) were dropped: {labels}",
         "created": "Labels created in the repo: {labels}",
         "sent": "Forwarded: {url}",
-        "jira_http": "ERROR: Jira HTTP {code} — {err}",
-        "jira_access": "ERROR: Jira rejected the token or the permission (HTTP {code}) — the file stays local.",
-        "jira_net": "ERROR: Jira cannot be reached: {err}",
         "cmd_failed": "ERROR: the issue command `exit {code}` — {out}",
         "cmd_missing": "ERROR: the issue command cannot be run (exit {code}) — {out}",
         "local": "The target is `local`: the analysis goes no further.",
@@ -911,51 +900,6 @@ def send_github_api(repo, title, body, labels, token, dry_run):
     return 0, (data or {}).get("html_url") or "github"
 
 
-def send_jira(cfg, title, body, labels, dry_run):
-    for key in ("jira_url", "jira_project", "jira_token"):
-        if not cfg.get(key):
-            err("missing_field", target="jira", field=fname(key), title=SECTION_TITLES[project_lang()])
-            return 2, None
-    try:
-        from secrets_env import load_secrets
-        load_secrets(quiet=True)
-    except ImportError:
-        pass
-    env = cfg["jira_token"]
-    token = os.environ.get(env, "")
-    if not token:
-        err("no_token", env=env)
-        return 4, None
-    url = cfg["jira_url"].rstrip("/") + "/rest/api/2/issue"
-    payload = {"fields": {"project": {"key": cfg["jira_project"]}, "summary": title,
-                          "description": body, "issuetype": {"name": "Task"},
-                          "labels": [re.sub(r"\s+", "-", lb) for lb in labels]}}
-    if dry_run:
-        shown = json.loads(json.dumps(payload))
-        shown["fields"]["description"] = f"<{len(body)} chars>"
-        print(f"{msg('request')}: POST {url}  (token: ${env})")
-        print(json.dumps(shown, ensure_ascii=False, indent=2))
-        return 0, None
-    # Jira Cloud: `<e-mail>:<token>` → Basic; Data Center / Server PAT → Bearer
-    auth = ("Basic " + base64.b64encode(token.encode()).decode()) if ":" in token else f"Bearer {token}"
-    req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"), method="POST",
-                                 headers={"Content-Type": "application/json", "Authorization": auth})
-    try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            data = json.loads(resp.read().decode("utf-8", "replace") or "{}")
-    except urllib.error.HTTPError as exc:
-        if exc.code in (401, 403):
-            err("jira_access", code=exc.code)
-            return 4, None
-        err("jira_http", code=exc.code, err=str(exc.reason).replace(token, "…"))
-        return 1, None
-    except (urllib.error.URLError, OSError, ValueError) as exc:
-        err("jira_net", err=str(exc).replace(token, "…"))
-        return 1, None
-    key = data.get("key")
-    return 0, (f"{cfg['jira_url'].rstrip('/')}/browse/{key}" if key else data.get("self", "jira"))
-
-
 def send_command(cfg, title, body, path, dry_run):
     command = cfg.get("command")
     if not command:
@@ -1097,8 +1041,6 @@ def cmd_send(args):
             rc, url = send_github_api(repo, title, body, labels, token, args.dry_run)
         else:
             rc, url = send_github(repo, title, body, labels, path, args.dry_run)
-    elif target == "jira":
-        rc, url = send_jira(cfg, title, body, labels, args.dry_run)
     else:
         rc, url = send_command(cfg, title, body, body_path, args.dry_run)
 

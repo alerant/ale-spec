@@ -7,7 +7,7 @@ angol projektben angolul szólnak. A kapu két dolgot mér:
 1. **kiíró hívásban nincs a táblán kívüli ékezetes szöveg** — Pythonban a `print`,
    `SystemExit`, `sys.exit`, `parser.error`, az argparse súgói, a kapuk saját kiíró
    segédjei (`add`, `bad`, `info` …) és a curses-kiírás argumentumai; shellben az
-   `echo`/`printf`/`warn`/`log`/`step`/`ce_fail`/`notify` sorai. A megjegyzés és a kód
+   `echo`/`printf`/`warn`/`log`/`step`/`ce_fail` sorai. A megjegyzés és a kód
    nem számít; a `ui_text` tartalék-szövege nem hiba, ha szó szerint egyezik a tábla `hu`
    értékével;
 2. **minden hivatkozott `ui` kulcs megvan mindkét nyelvi szeletben** — egy hiányzó kulcs
@@ -55,7 +55,7 @@ OUTPUT_ATTRS = {"add", "suggest", "note", "ok", "info", "bad", "error", "warn", 
 ARGPARSE = {"add_argument", "add_parser", "ArgumentParser", "add_argument_group",
             "add_mutually_exclusive_group", "add_subparsers"}
 ARGPARSE_KW = {"help", "description", "epilog", "metavar", "title", "usage"}
-SH_OUTPUT = re.compile(r"\b(echo|printf|warn|log|step|error|ce_fail|notify|require_env)\b")
+SH_OUTPUT = re.compile(r"\b(echo|printf|warn|log|step|error|ce_fail|require_env)\b")
 # `ui_text <kulcs> '<tartalék>'` (több soros is lehet) vagy `ui_text <kulcs> "<tartalék>"` —
 # a kettős idézőjeles tartalék már a behelyettesített értékeket viseli, ezért csak a kulcs
 # létezését nézzük

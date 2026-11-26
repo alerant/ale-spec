@@ -93,9 +93,6 @@ _**A ciklus utolsó fázisát ez a szekció vezérli (RM8).** A szekciónév, a 
 - **PR submission:** no
 - **SDD mode:** isolated
 - **Skip PR validation if unchanged:** n/a
-- **Notification channel:** none
-- **Notification secret (env var):** —
-- **Notification command:** —
 - **CI agent command:** —
 
 _`PR submission: no` → a ciklust egyetlen skill zárja: `/as-merge-deploy-test` (09). A `none` értesítés kimondott döntés (a tesztelő utasítása, 2026-10-12): egyszemélyes fixture-projekt, PR-kör nincs._

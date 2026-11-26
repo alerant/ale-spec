@@ -38,7 +38,7 @@ Használat:
         2 = ismeretlen mező-kulcs
 
   A mező-kulcsok: provider, merge-type, pr-submission, sdd-mode, skip-pr-validation,
-  notification-channel, issue-target, deploy-state, trial-deploy-state, trial-deploy-mode,
+  issue-target, deploy-state, trial-deploy-state, trial-deploy-mode,
   dev-deploy-validate, dev-deploy-route, https-everywhere. A `values` a
   `## Telepítést érintő változások` feltétel-táblájának sorait is méri (üres sor, ismeretlen fajta
   vagy `config` érték). A plugin-példányok beállítását a példány `check`-je méri

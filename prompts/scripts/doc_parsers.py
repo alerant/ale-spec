@@ -23,7 +23,7 @@ Tartalom:
   · `cell_variables` — a cellák `${VAR}` / `$VAR` hivatkozásai;
   · `read_review_and_merge`, `flag_on`, `pr_submission` — a `conventions.md`
     `## Review and merge` szekciója (a `cycle-status.py`, az `analyze-gate-check.py`,
-    a `notify.py` és a `phase-close.py` közös olvasója).
+    és a `phase-close.py` közös olvasója).
 
 A lint szabályai:
   biztos (kötelező javítás):
@@ -1019,13 +1019,12 @@ def tls_connections(plan_text):
 
 
 AI_FIELD_KEYS = {"target": "f_ai_target", "code": "f_ai_project_code", "repo": "f_ai_repo",
-                 "jira_project": "f_ai_jira_project", "jira_url": "f_ai_jira_url",
-                 "jira_token": "f_ai_jira_token", "command": "f_ai_command"}
+                 "command": "f_ai_command"}
 
 
 def alespec_issue_settings(conventions_text):
     """A `conventions.md` „Ale-spec hibajelentés” szakasza: {"present": bool, kulcs: érték|None}
-    (a kulcsok: `target`, `code`, `repo`, `jira_project`, `jira_url`, `jira_token`, `command`)."""
+    (a kulcsok: `target`, `code`, `repo`, `command`)."""
     body = section_body(conventions_text or "", sec("cv_alespec_issue"))
     out = {"present": bool(body)}
     for key, fk in AI_FIELD_KEYS.items():
@@ -1427,9 +1426,6 @@ UNDECIDED_FIELDS = {
     "test_report": ("test-report", [("cv_test_reporting", None)]),
     "review_and_merge": ("review-and-merge", [("cv_review_and_merge", "PR submission"),
                                               ("cv_review_and_merge", "Skip PR validation if unchanged")]),
-    "notification": ("notification", [("cv_review_and_merge", "Notification channel"),
-                                      ("cv_review_and_merge", "Notification secret (env var)"),
-                                      ("cv_review_and_merge", "Notification command")]),
     "https": ("https", [("cv_tls", None)]),
     "issue_report": ("issue-report", [("cv_alespec_issue", None)]),
     "versioning": ("versioning", [("cv_versioning", None)]),
@@ -1453,8 +1449,8 @@ SKILL_REQUIRED_FIELDS = {
     "small-change": ("review_and_merge",),
     "doc-sync": ("references", "review_and_merge", "test_report"),
     "merge-deploy-test": ("review_and_merge", "versioning", "https"),
-    "create-pr": ("review_and_merge", "notification", "versioning"),
-    "merge": ("review_and_merge", "notification", "versioning"),
+    "create-pr": ("review_and_merge", "versioning"),
+    "merge": ("review_and_merge", "versioning"),
 }
 
 _UNDECIDED_LINE_RE = re.compile(
@@ -1678,10 +1674,8 @@ BOUND_FIELDS = {
                  False, "review-and-merge", None),
     "skip-pr-validation": ("strict", "cv_review_and_merge", "=Skip PR validation if unchanged",
                            ("yes", "no", "undecided"), True, "review-and-merge", None),
-    "notification-channel": ("strict", "cv_review_and_merge", "=Notification channel",
-                             ("slack", "teams", "command", "none", "undecided"), True, "notification", None),
     "issue-target": ("strict", "cv_alespec_issue", "f_ai_target",
-                     ("alespec-repo", "jira", "command", "helyben", "local", "undecided"), False,
+                     ("alespec-repo", "command", "helyben", "local", "undecided"), False,
                      "issue-report", None),
     "deploy-state": ("own", "cv_deploy", "f_deploy_state", DEPLOY_VALUES, False, "deploy", "split"),
     "trial-deploy-state": ("own", "cv_deploy", "f_trial_deploy_status", DEPLOY_VALUES, False, "deploy", "split"),

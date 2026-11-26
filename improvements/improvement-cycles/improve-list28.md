@@ -1,6 +1,6 @@
 # `list28` — Fekete doboz pluginok a validate három pontján, külön plugin-telepítővel; a Sonar az első gyári plugin (alapból `local`, `remote`-ra állítható)
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-26) — P1–P7, P9, P12 kész; a P13 következik
+> **Állapot:** `Végrehajtás alatt` (2026-11-26) — P1–P7, P9, P12, P13 kész; a P8 következik
 > **Branch:** `improve-list28`
 >
 > **A cél** (a Felhasználó, 2026-11-25, `improvements/brainstorm/12-sonar-remote-k8s-szerver.md`, lezárva):
@@ -1030,6 +1030,25 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
 
 ## 7. Napló
 
+- 2026-11-26 — P13: a `webhook` és a `jira` gyári plugin (`command`, angolul). `webhook`: `format` (`slack` |
+  `teams`), `url_env`, `text` / `title` sablon (`{cycle}`, `{point}`, `{branch}`, `{outcome}`, `{where}`, `{run_url}` …),
+  `skip_in_ci` / `only_in_ci`; a kimenetet a ciklus fájljaiból veszi (a pont mappája, a legújabb
+  `failed-validation-*.md` a riporthoz mérve; a CI `after_merge`-én „PR-kör zárva, beolvasztás nélkül”); hibánál
+  `SKIPPED` az okkal; **eltérés:** a Teams a Workflows-webhook Adaptive Card alakját kapja (a régi `MessageCard`-os
+  O365-csatlakozók megszűntek). `jira`: `operation` (`read` → `issue.json` + `issue.md` riport, `comment`,
+  `transition` névvel), `base_url`, `deployment` (`cloud`: Basic `<e-mail>:<token>`, `datacenter`: PAT Bearer),
+  `user_env`, `token_env`, `issue_pattern` (a jegyszám az ágnévből, ennek híján a ciklus mappanevéből);
+  hibánál `SKIPPED`; a `check` a Jirát nem hívja, a beállítás és a titok meglétét nézi. A `notify.py` törölve; a
+  `doc_parsers` `notification` mezője, a `Notification …` kötött mező és a `create-pr` / `merge` szükséges mezője
+  kivezetve; az `alespec-issue.py` Jira-célja (`send_jira`, a három mező) törölve — a célok `alespec-repo` ·
+  `command` · `helyben`; a `00` sablonja és kérdései (a `Notification …` mezők, az érvényességi szabályok, a
+  `CS6-ertesites-kerdes`, a `jira` cél), a `conventions-redirect`, a `help`, a `secrets-readme` (a plugin-példányok
+  titoknevei), az `env-readme` (a `local/` gépállapot a `sonar.env` helyett), a `static_text` (`notify` a shell-kiírók
+  közül) igazítva; a T0 mintájából és a `tests/t0-data/after-03b-hu/conventions.md`-ből a `Notification …` sorok
+  törölve; a `PRODUCT_SCRIPTS`-ből a `notify`. T0: `tests/lib/t0plugins_notify.py` (12 eset, hamis HTTP-szerverrel:
+  a Slack- és a Teams-üzenet alakja, a `jira` három művelete mindkét hitelesítéssel, a maszkolás, a `skip_in_ci`, az
+  elérhetetlen szerver, a hiányzó titok a `--check`-ben és a `--preflight`-ban) és `alespec-issue/no-jira-target`.
+  A `tests/script-calls/` alapvonalai (kézi eszköz, nem T0) a P10-ben íródnak újra. Próbák: 45 érintett eset zöld.
 - 2026-11-26 — P12: a 09-es fázisok `after` pontjai. A `09` / `09a` / `09b` (hu + en) a `notify.py` helyén a
   pont-futtatót hívja: a megállás ágán `--stopped`-dal (a `09` 5., a `09b` 3. lépése, a `09a` nem-interaktív
   kérdés-STOP-ja), a sikeres ágon a záró üzenet előtt (`after_merge_deploy_test` a beolvasztás után, `after_create_pr`
