@@ -23,6 +23,17 @@
 - [x] `Q9` — egy kör vagy kettő (2026-11-26: (a) egy kör; ágensfuttatásos teszt nincs — 6.1)
 - [x] `Q10` — a gép és a központi CI (2026-11-26: (a), a plugin belügye — `L28-D13`)
 - [x] `Q11` — a config és a kód kapcsolata (2026-11-26: (a) `"plugin": "<név>"` — `L28-D1`)
+- [x] `Q12` — a `plugin.json` tartalma (2026-11-26: (a) kicsi adatlap, rögzített `run.py` / `setup_plugin.md` — `L28-D15`)
+- [x] `Q13` — az `mcp` / `agent` belépési pontja (2026-11-26: (a) `mcp.json`, `agent.md` — `L28-D15`)
+- [x] `Q14` — a plugin saját beállítása (2026-11-26: (a) `plugin_settings` — `L28-D7`)
+- [x] `Q15` — a plugin nyelve (2026-11-26: minden angol, nincs `lang/` — `L28-D15`)
+- [x] `Q16` — a beállítás próbája (2026-11-26: (a) `action: check` — `L28-D4`)
+- [x] `Q17` — az `mcp` belépési pontja egy kész szerverhez (2026-11-26: (a) `mcp.json` + `mcp.md` — `L28-D15`)
+- [x] `Q18` — az `mcp` egyetlen gyári plugin (2026-11-26: (a) alapból, példány nélkül, `--as` — `L28-D10`, `D15`)
+- [x] `Q19` — az `agent` egyetlen gyári plugin (2026-11-26: (a) — `L28-D10`, `D11`, `D15`)
+- [x] `Q20` — kód és példány (2026-11-26: `install-plugin` = kód; `/as-project-setup` = példány — `L28-D9`)
+- [x] `Q21` — a plugin létrehozása (2026-11-26: csak az ale-spec repóban, `/asdev-create-plugin` — `L28-D11`)
+- [x] `Q22` — az `/asdev-create-plugin` és a körök (2026-11-26: (a) kör-felvétel plugin-szabásra — `L28-D11`)
 - [ ] validálás (`/asdev-validate-improvement improve-list28`)
 
 ## C. Végrehajtás
@@ -34,7 +45,7 @@
 - [ ] `P5` — a telepítő (`install-plugin.sh` / `.ps1`, nyilvántartás)
 - [ ] `P6` — a Sonar átírása
 - [ ] `P7` — a többi gyári plugin
-- [ ] `P8` — `/as-create-plugin`
+- [ ] `P8` — `/asdev-create-plugin` (fejlesztői skill)
 - [ ] `P9` — az `/as-project-setup` (plugin-fa, beállítás, sorrend)
 - [ ] `P10` — a tesztek
 - [ ] `P11` — a dokumentáció, a meta-prompt
