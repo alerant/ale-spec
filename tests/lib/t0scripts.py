@@ -7358,8 +7358,12 @@ def _cst_gitlab_token(ctx):
     root, path, _state, _log = _gl_setup(ctx, problems, "cst-gl-tok")
     head = git(root, "rev-parse", "HEAD").stdout.strip()
 
+    # a `bash` abszolút úttal: a `glab` nélküli PATH a `glab` mappáját (gyakran a `/usr/bin`-t)
+    # egészében kiveszi, a `bash` ott sem tűnhet el
+    bash = shutil.which("bash") or "bash"
+
     def run(p, **extra):
-        return ctx.run(["bash", str(root / ".ci" / "ci-status.sh"), "success", "--sha", head], cwd=root,
+        return ctx.run([bash, str(root / ".ci" / "ci-status.sh"), "success", "--sha", head], cwd=root,
                        env=_ci_env(p, AS_PROVIDER="gitlab", **extra), stdin_devnull=True, timeout=120)
 
     # a gépen lévő valódi `glab` is kimarad — csak így mérhető a hiánya

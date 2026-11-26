@@ -547,7 +547,7 @@ def selftest(directory):
         out_rel = "selftest-out"
         cfg = code.default_config()
         data = {"contract": CONTRACT,
-                "plugin": {"name": code.name, "code": code.name, "type": code.type, "version": code.version},
+                "plugin": {"name": "<instance>", "code": code.name, "type": code.type, "version": code.version},
                 "action": "check", "project_root": tmp.as_posix(), "out_dir": out_rel,
                 "code_dir": code.dir.resolve().as_posix(), "config": cfg}
         (tmp / out_rel).mkdir(parents=True)

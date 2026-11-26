@@ -1030,6 +1030,24 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
 
 ## 7. Napló
 
+- 2026-11-26 — a keret első tesztje (`tests/results/20261126T201950Z-auto`, `type: auto`): 868 pass, 2 fail — a
+  `T1p/equal` a futás közben módosított `plugin_loader.py` miatt (a két telepítő két pillanatban másolt), a
+  `T0/scripts/ci-status/gitlab-token` egy régi tesztkészlet-hiba (a „`glab` nélküli” PATH a `glab` mappáját — itt a
+  `/usr/bin`-t — egészében kivette, vele a `bash`-t is): javítva, a `bash` abszolút úttal. A Felhasználó kérésére
+  (2026-11-26: „ne fusson agentic teszt … csak annyira, hogy claude-al teszteld”) szűk, kézi `claude`-próbák:
+  (1) az `install-plugin` teljes körűen — a 13 bats-eset zöld; kézzel egy `claude` + `codex` projekten a `--list`
+  platformonként, az interaktív mód (csak a nem telepített jelölhető, minden platformra telepít), `--uninstall` (a
+  példány marad, megnevezve; a plugin-fa „a kód hiányzik”), a keret újratelepítése (a nyilvántartás pluginjai
+  maradnak), a `--from` hiba — hibát egyet talált: a telepítéskori önteszt a kód nevével hívta a plugint, így a
+  figyelmeztetés `/as-project-setup webhook`-ot írt; javítva, az önteszt példányneve `<instance>`; (2) `claude`
+  (Sonnet) `/as-project-setup plugins` szabad szöveges kéréssel: három példány három kódból (`02-lint` command
+  `before_validate` + `validate_scan`, `03-team-slack` webhook `after_validate` + `after_merge_deploy_test`,
+  `04-acceptance` agent `validate_scan`), a configok, az angol `instructions.md`, a titok csak névvel, a `check`, a
+  plugin-fa és a commit a kérés szerint; (3) `claude` (Sonnet) a négy pontot futtatta: a `validate_scan` `exit 3`
+  után az `as-plugin-agent-low` alágenssel, `--resume` után `FAIL_FIXABLE` a stabil `ac-deleted:tests/test_textkit.py`
+  tétellel (a törölt teszt), a `webhook` mindkét ponton üzenetet küldött a hamis Slack-szervernek, a 09-es mappa
+  rejtett; (4) `claude` (Opus 5.5) `/asdev-create-plugin` egy `mcp`-igényre: kör nélkül megállt, a gyári `mcp` egy
+  példányát ajánlotta a teendőkkel.
 - 2026-11-26 — P11: a dokumentáció a 9. szakasz minden során, mindkét nyelven (egy ágens, a Napló sorai és a kód
   alapján): a `plugins.md` teljesen újraírva öt fejezettel (a ```` ```anchors ```` pont-ábra a katalógus minden
   nevével, a hat megvalósított kiemelve; kód és példány ábrával; a nyolc gyári plugin egy-egy alfejezetben, a
