@@ -1,6 +1,6 @@
 # `list28` — Fekete doboz pluginok a validate három pontján, külön plugin-telepítővel; a Sonar az első gyári plugin (alapból `local`, `remote`-ra állítható)
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-26) — P1–P4 kész: a szerződés, a pont-futtató, a validate bekötése, a `conventions.md`
+> **Állapot:** `Végrehajtás alatt` (2026-11-26) — P1–P4, P6 kész; a P5 (telepítő) következik
 > **Branch:** `improve-list28`
 >
 > **A cél** (a Felhasználó, 2026-11-25, `improvements/brainstorm/12-sonar-remote-k8s-szerver.md`, lezárva):
@@ -1030,6 +1030,25 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
 
 ## 7. Napló
 
+- 2026-11-26 — P6 (a P5 elé véve: a telepítő alapból a `sonar-local`, az `mcp` és az `agent` kódját telepíti, ezért
+  a pluginok előbb kerülnek a repóba): a két Sonar-plugin, `prompts/plugins/sonar-local/` és `sonar-remote/`
+  (`plugin.json`, egy-egy önálló `run.py` — egymást nem importálják —, `setup_plugin.md`, angolul, `lang/` nélkül); a
+  régi `prompts/plugins/command/sonar/` törölve. A `sonar-local` a keret címkés konténere (szabad port 9100–9399,
+  token nélkül, alap-scan a `base_commit` klónjából, `teardown` az `after_validate`-en: a ciklus kulcsának törlése, a
+  saját maga indította konténer leállítása, címke nélküli konténerhez nem nyúl), `skip_in_ci: true`; a `sonar-remote`
+  útvonal-előtaggal, alapportokkal, `token_env`-vel (a CI-ben a `SONAR_TOKEN` tartalék), PR-elemzéssel a CI-ben,
+  alap-scannel a CI-n kívül. Stabil `id`: `<szabály>:<fájl>:<a Sonar sor-hash első 12 jele>`, a QG-feltételé
+  `qg:<metrika>`. **Eltérés a listától:** a `.alespec-env/` **követett** mappa (a lista 13. döntése gitignore-oltnak
+  mondta — tévesen); a `sonar-local` gépenkénti állapota ezért a `.alespec-env/local/<példány>.json`-ba kerül, a
+  `local/` mappa a saját `.gitignore`-jával (`*`) elrejti magát (a `review-input/` mintájára). Az ágens további
+  döntései: a CI PR-elemzése alap-scan nélkül (a PR maga adja az új kódot); a CI-változók csak a CI-ben írják felül a
+  configot; `QG: NONE` a várakozás után `FAIL_FATAL`; a CI-n kívül a találatok `inNewCodePeriod=true`-val; a
+  `sonar-local` `check`-je nem indít konténert. T0: `tests/lib/t0plugins_sonar.py` (13 eset, hamis Sonar-szerverrel,
+  scannerrel és `podman`-nel — valódi SonarQube ellen nem futott), a régi `sonar-common/*`, `sonar-plugin/*`,
+  `sonar_common/subcycle-folder` esetek és segédeik törölve, a `cycle-ids/priority-tag` a `cycle_token`-re, a
+  `cycle-renumber/insert-twice` a „plugint nem hív” állításra írva; 85 elárvult Sonar-üzenetkulcs törölve. A
+  `PT13` kiterjesztése (minden `sonar_common.py`) a P11-ig vár (a doksi még említi). Ismert, a P12-ig piros: a
+  `ci-run-review-merge/*` esetek (a CI-belépő még a P2-ben megszűnt `static-checks.py --check`-et hívja).
 - 2026-11-26 — P4: a `conventions.md` plugin-tartalma megszűnt — a sablon statikus táblája csak `implement` sorokat
   tart (a `Bukás` `kilépő kód ≠ 0`), a `## Kódelemzés` szakasz és a kódelemző-kérdés (`kodelemzo-kerdes`) törölve, a
   statikus- és a biztonsági-szkenner-kérdés a gyors ellenőrzésekre, illetve a `validate_scan` plugin-példányaira

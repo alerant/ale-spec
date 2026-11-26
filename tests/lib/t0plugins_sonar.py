@@ -1,0 +1,867 @@
+"""T0/scripts — a két gyári Sonar-plugin (`sonar-local`, `sonar-remote`), token nélkül.
+
+A pluginok a pont-futtatón (`plugin-run.py`) át futnak, egy eldobható git-projektben (a `main`-en a
+`version.txt` „base”, a ciklus ágán „head”), a kódjuk egy ideiglenes plugin-mappába másolva
+(`AS_PLUGIN_CODE_DIR`). A kellékek önálló scriptek a munkamappában:
+
+  · ál-Sonar (`stub.py`) — a Web API azon része, amelyet a pluginok hívnak (`system/status`,
+    `ce/component`, `qualitygates/project_status`, `issues/search`, `components/show`,
+    `users/current`, `permissions/add_group`, `projects/delete`); a viselkedését a `conf.json`
+    adja (kérésenként újraolvasva), a projektjeit és a névtelen jogot a `state.json` őrzi (a
+    „tartós kötet”), a kéréseket a `requests.jsonl` naplózza;
+  · ál-scanner (`scanner.py`) — a `-D` kapcsolóit, a munkamappáját és a `version.txt`-t a
+    `scans.jsonl`-be írja, és a projektet „létrehozza” az ál-Sonaron;
+  · ál-`podman` — a konténerek állapota egy JSON-fájlban; a `run` / `start` egy ál-Sonart indít a
+    kért `127.0.0.1:<port>`-on, a `stop` leállítja.
+"""
+
+import hashlib
+import json
+import os
+import shutil
+import signal
+import socket
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+from .config import ROOT
+from .t0scripts import CI_ENV_KEYS, GIT_ENV, SCRIPTS, done, expect, git
+from .t0plugins import _instance, _result
+
+PLUGINS = ROOT / "prompts" / "plugins"
+ROUND = "specs/cycle-01-x/test-report/validate/round-{:02d}"
+LOCAL = "01-sonar-local"
+REMOTE = "02-sonar-remote"
+TOKEN_NAME = "SONAR_REMOTE_02_TOKEN"
+TOKEN = "t0-secret-token-value"
+
+STUB_PY = r'''
+import base64, json, os, sys, threading, urllib.parse
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+conf_dir = Path(sys.argv[1]); port = int(sys.argv[2])
+lock = threading.Lock()
+
+def conf():
+    try:
+        return json.loads((conf_dir / "conf.json").read_text())
+    except (OSError, ValueError):
+        return {}
+
+def state(update=None):
+    p = conf_dir / "state.json"
+    with lock:
+        try:
+            st = json.loads(p.read_text())
+        except (OSError, ValueError):
+            st = {"projects": [], "anon": [], "deleted": []}
+        if update:
+            update(st)
+            p.write_text(json.dumps(st))
+        return st
+
+class H(BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def answer(self, code, body=None):
+        data = json.dumps(body if body is not None else {}).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def handle_any(self, method):
+        c = conf()
+        auth = self.headers.get("Authorization") or ""
+        user = base64.b64decode(auth[6:]).decode() if auth.startswith("Basic ") else None
+        length = int(self.headers.get("Content-Length") or 0)
+        form = urllib.parse.parse_qs(self.rfile.read(length).decode()) if length else {}
+        with lock:
+            with open(conf_dir / "requests.jsonl", "a") as fh:
+                fh.write(json.dumps({"m": method, "path": self.path, "user": user,
+                                     "form": {k: v[0] for k, v in form.items()}}) + "\n")
+        prefix = c.get("prefix") or ""
+        if prefix and not self.path.startswith(prefix + "/"):
+            return self.answer(404)
+        u = urllib.parse.urlparse(self.path[len(prefix):])
+        q = {k: v[0] for k, v in urllib.parse.parse_qs(u.query).items()}
+        path = u.path
+        if path == "/api/system/status":
+            return self.answer(200, {"status": "UP"})
+        if path == "/t0/register":
+            return self.answer(200, state(lambda st: st["projects"].append(q["key"])))
+        admin = user == "admin:admin"
+        if c.get("token") and not admin and user != c["token"] + ":":
+            return self.answer(401)
+        if path == "/api/ce/component":
+            return self.answer(200, {"queue": []})
+        if path == "/api/qualitygates/project_status":
+            if c.get("gate_status", 200) != 200:
+                return self.answer(c["gate_status"])
+            if q.get("projectKey") not in state()["projects"]:
+                return self.answer(404)
+            return self.answer(200, {"projectStatus": {"status": c.get("gate", "OK"),
+                                                       "conditions": c.get("conditions", [])}})
+        if path == "/api/issues/search":
+            issues = c.get("issues", [])
+            return self.answer(200, {"issues": issues, "total": len(issues)})
+        if path == "/api/components/show":
+            return self.answer(200 if q.get("component") in state()["projects"] else 404, {"component": {}})
+        if path == "/api/users/current":
+            return self.answer(200, {"permissions": {"global": state()["anon"]}})
+        if path == "/api/permissions/add_group" and method == "POST":
+            if not admin:
+                return self.answer(401)
+            return self.answer(204, state(lambda st: st["anon"].append(form["permission"][0])))
+        if path == "/api/projects/delete" and method == "POST":
+            if not admin:
+                return self.answer(401)
+            key = form["project"][0]
+            if key not in state()["projects"]:
+                return self.answer(404)
+            def drop(st):
+                st["projects"] = [p for p in st["projects"] if p != key]
+                st["deleted"].append(key)
+            state(drop)
+            return self.answer(204)
+        return self.answer(404)
+
+    def do_GET(self):
+        self.handle_any("GET")
+
+    def do_POST(self):
+        self.handle_any("POST")
+
+srv = ThreadingHTTPServer(("127.0.0.1", port), H)
+(conf_dir / f"port-{os.getpid()}").write_text(str(srv.server_address[1]))
+srv.serve_forever()
+'''
+
+SCANNER_PY = r'''
+import json, os, sys, urllib.parse, urllib.request
+from pathlib import Path
+log = Path(sys.argv[1])
+props = dict(a[2:].split("=", 1) for a in sys.argv[2:] if a.startswith("-D") and "=" in a)
+version = Path("version.txt").read_text().strip() if Path("version.txt").is_file() else None
+with open(log / "scans.jsonl", "a") as fh:
+    fh.write(json.dumps({"props": props, "cwd": os.getcwd(), "version": version,
+                         "token": os.environ.get("SONAR_TOKEN")}) + "\n")
+rc = int((log / "scanner-rc").read_text()) if (log / "scanner-rc").is_file() else 0
+if rc:
+    print("ERROR: the scanner failed on purpose")
+    sys.exit(rc)
+key = urllib.parse.quote(props["sonar.projectKey"])
+urllib.request.urlopen(props["sonar.host.url"].rstrip("/") + "/t0/register?key=" + key, timeout=10).read()
+print("ANALYSIS SUCCESSFUL")
+'''
+
+RUNTIME_PY = r'''
+import json, subprocess, sys, os, signal
+from pathlib import Path
+base = Path(__BASE__)
+stub, conf_dir = __STUB__, __CONF__
+st_path = base / "runtime.json"
+st = json.loads(st_path.read_text()) if st_path.is_file() else {"containers": {}}
+args = sys.argv[1:]
+with open(base / "runtime-calls.log", "a") as fh:
+    fh.write(" ".join(args) + "\n")
+
+def spawn(port):
+    p = subprocess.Popen([sys.executable, stub, conf_dir, str(port)], stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    return p.pid
+
+def save():
+    st_path.write_text(json.dumps(st, indent=1))
+
+cs = st["containers"]
+if args[:2] == ["container", "inspect"]:
+    c = cs.get(args[2])
+    if not c:
+        print("Error: no such container " + args[2], file=sys.stderr)
+        sys.exit(125)
+    print(json.dumps([{"Config": {"Labels": c["labels"]}, "State": {"Running": c["running"]}}]))
+elif args[:1] == ["run"]:
+    name = args[args.index("--name") + 1]
+    labels = dict(args[i + 1].split("=", 1) for i, a in enumerate(args) if a == "--label")
+    port = int(args[args.index("-p") + 1].split(":")[1])
+    cs[name] = {"labels": labels, "running": True, "port": port, "pid": spawn(port), "args": args}
+    save()
+    print("0123456789ab")
+elif args[:1] == ["start"]:
+    c = cs[args[1]]
+    c.update(running=True, pid=spawn(c["port"]))
+    save()
+elif args[:1] == ["stop"]:
+    c = cs[args[1]]
+    if c.get("pid"):
+        try:
+            os.kill(c["pid"], signal.SIGTERM)
+        except OSError:
+            pass
+    c.update(running=False, pid=None)
+    save()
+'''
+
+
+# ── a kellékek ──────────────────────────────────────────────────────────────────
+
+def _free_port():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+class _Kit:
+    """Egy eset kellékei: a munkamappa scriptjei, az ál-Sonar(ok) és a takarítás."""
+
+    def __init__(self, ctx):
+        self.ctx = ctx
+        self.dir = ctx.workdir / "kit"
+        self.conf = self.dir / "sonar"
+        self.conf.mkdir(parents=True, exist_ok=True)
+        self.stub = self.dir / "stub.py"
+        self.stub.write_text(STUB_PY, encoding="utf-8")
+        self.scanner = self.dir / "scanner.py"
+        self.scanner.write_text(SCANNER_PY, encoding="utf-8")
+        self.procs = []
+        self.set_conf()
+
+    def set_conf(self, **conf):
+        (self.conf / "conf.json").write_text(json.dumps(conf), encoding="utf-8")
+
+    def set_state(self, **st):
+        base = {"projects": [], "anon": [], "deleted": []}
+        base.update(st)
+        (self.conf / "state.json").write_text(json.dumps(base), encoding="utf-8")
+
+    def state(self):
+        try:
+            return json.loads((self.conf / "state.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return {"projects": [], "anon": [], "deleted": []}
+
+    def start_stub(self):
+        """Egy ál-Sonar a teszt indításában (a `sonar-remote` esetei): a portja."""
+        proc = subprocess.Popen([sys.executable, str(self.stub), str(self.conf), "0"], stdin=subprocess.DEVNULL,
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        self.procs.append(proc.pid)
+        f = self.conf / f"port-{proc.pid}"
+        for _ in range(100):
+            if f.is_file() and f.read_text().strip():
+                return int(f.read_text())
+            time.sleep(0.05)
+        raise RuntimeError("az ál-Sonar nem indult el")
+
+    def fake_runtime(self, name="podman"):
+        """Egy ál-`podman` egy saját bin-mappában: (a PATH eleje)."""
+        b = self.dir / "bin"
+        b.mkdir(exist_ok=True)
+        code = RUNTIME_PY.replace("__BASE__", repr(str(self.dir))).replace("__STUB__", repr(str(self.stub))) \
+            .replace("__CONF__", repr(str(self.conf)))
+        f = b / name
+        f.write_text(f"#!{sys.executable}\n" + code, encoding="utf-8")
+        f.chmod(0o755)
+        return str(b)
+
+    def runtime_state(self):
+        p = self.dir / "runtime.json"
+        return json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {"containers": {}}
+
+    def seed_runtime(self, containers):
+        (self.dir / "runtime.json").write_text(json.dumps({"containers": containers}), encoding="utf-8")
+
+    def calls(self):
+        p = self.dir / "runtime-calls.log"
+        return p.read_text(encoding="utf-8").splitlines() if p.is_file() else []
+
+    def scans(self):
+        p = self.dir / "scans.jsonl"
+        return [json.loads(x) for x in p.read_text(encoding="utf-8").splitlines()] if p.is_file() else []
+
+    def requests(self):
+        p = self.conf / "requests.jsonl"
+        return [json.loads(x) for x in p.read_text(encoding="utf-8").splitlines()] if p.is_file() else []
+
+    def scanner_cmd(self):
+        return (f'"{sys.executable}" "{self.scanner}" "{self.dir}" -Dsonar.projectKey={{sonar_key}} '
+                f'-Dsonar.host.url={{sonar_url}} -Dt0.scandir={{scan_dir}}')
+
+    def close(self):
+        pids = list(self.procs) + [c.get("pid") for c in self.runtime_state()["containers"].values()]
+        for pid in pids:
+            if pid:
+                try:
+                    os.kill(pid, signal.SIGKILL)
+                except OSError:
+                    pass
+
+
+def _project(ctx, name, cycle_dir="cycle-01-x"):
+    """Egy próba-projekt: (gyökér, kód-mappa). A `main` `version.txt`-je „base”, a ciklus ágáé „head”."""
+    root = ctx.workdir / name
+    root.mkdir(parents=True, exist_ok=True)
+    (root / "conventions.md").write_text("# Projekt konvenciók\n\n- **Fő branch:** `main`\n", encoding="utf-8")
+    (root / ".gitignore").write_text("specs/*/test-report/\n.alespec-secrets/\n", encoding="utf-8")
+    git(root, "init", "-q", "-b", "main")
+    (root / "version.txt").write_text("base\n", encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "base")
+    git(root, "switch", "-q", "-c", f"feature/{cycle_dir}")
+    (root / "version.txt").write_text("head\n", encoding="utf-8")
+    git(root, "commit", "-q", "-am", "head")
+    codes = ctx.workdir / f"{name}-codes"
+    for code in ("sonar-local", "sonar-remote"):
+        shutil.copytree(PLUGINS / code, codes / code)
+    return root, codes
+
+
+def _plugin_run(ctx, root, codes, *args, env=None, path=None):
+    full = dict(os.environ, **GIT_ENV)
+    for k in CI_ENV_KEYS + ("SONAR_TOKEN", "SONAR_HOST_URL", "SONAR_PROJECT_KEY", "SONAR_ORGANIZATION",
+                            "AS_PR_ID", "AS_HEAD_REF", "AS_BASE_REF", TOKEN_NAME):
+        full.pop(k, None)
+    full["AS_PLUGIN_CODE_DIR"] = str(codes)
+    if path:
+        full["PATH"] = path
+    full.update(env or {})
+    return ctx.run([sys.executable, str(SCRIPTS / "plugin-run.py"), *args], cwd=root, env=full,
+                   stdin_devnull=True, timeout=120)
+
+
+def _scan(ctx, root, codes, n, env=None, path=None, cycle_dir="cycle-01-x"):
+    rd = f"specs/{cycle_dir}/test-report/validate/round-{n:02d}"
+    (root / rd).mkdir(parents=True, exist_ok=True)
+    return _plugin_run(ctx, root, codes, "--point", "validate_scan", "--round-dir", rd, env=env, path=path), rd
+
+
+def _teardown(ctx, root, codes, n, env=None, path=None):
+    rd = ROUND.format(n)
+    (root / rd).mkdir(parents=True, exist_ok=True)
+    return _plugin_run(ctx, root, codes, "--point", "after_validate", "--round-dir", rd, env=env, path=path), rd
+
+
+def _res(root, rd, inst, point="validate_scan", sub=""):
+    p = root / rd / "plugins" / point / inst / sub / "result.json"
+    return _result(root, p.relative_to(root).as_posix()) if p.is_file() else {}
+
+
+def _only_git_path(ctx):
+    """Egy PATH, amelyen csak a `git` áll (nincs `podman` / `docker`)."""
+    b = ctx.workdir / "only-git"
+    b.mkdir(exist_ok=True)
+    real = shutil.which("git")
+    if real and not (b / "git").exists():
+        (b / "git").symlink_to(real)
+    return str(b)
+
+
+def _local_instance(root, kit, **settings):
+    s = {"project_key": "acme", "scanner_command": kit.scanner_cmd(), "startup_timeout": 30, "analysis_wait": 5}
+    s.update(settings)
+    _instance(root, LOCAL, "sonar-local", run=[("validate_scan", 10)], teardown=[("after_validate", 10)], settings=s)
+
+
+def _remote_instance(root, kit, server_port, **settings):
+    s = {"scheme": "http", "host": "127.0.0.1", "port": str(server_port), "path_prefix": "", "project_key": "acme",
+         "organization": "", "token_env": TOKEN_NAME, "scanner_command": kit.scanner_cmd(), "analysis_wait": 5}
+    s.update(settings)
+    _instance(root, REMOTE, "sonar-remote", run=[("validate_scan", 10)], settings=s)
+
+
+def _secret(root, value=TOKEN):
+    d = root / ".alespec-secrets"
+    d.mkdir(exist_ok=True)
+    (d / "sonar.env").write_text(f"{TOKEN_NAME}={value}\n", encoding="utf-8")
+
+
+def _out(r):
+    return (r.stdout or "") + (r.stderr or "")
+
+
+def _cfg_bytes(root, inst):
+    return (root / ".alespec-plugins" / inst / "config.json").read_bytes()
+
+
+# ── sonar-local ─────────────────────────────────────────────────────────────────
+
+def _sl_no_runtime(ctx):
+    """E6 / E5e — konténer-futtató nélkül (a PATH-on csak a `git`) a `sonar-local` a
+    `validate_scan`-en `FAIL_FATAL` (`exit 2`), az `instructions` a teendővel (podman / docker vagy
+    `sonar-remote`); a `--check` ugyanígy; a config változatlan, gépállapot nem keletkezik."""
+    problems = []
+    kit = _Kit(ctx)
+    root, codes = _project(ctx, "sl-noruntime")
+    _local_instance(root, kit)
+    before = _cfg_bytes(root, LOCAL)
+    path = _only_git_path(ctx)
+    r, rd = _scan(ctx, root, codes, 1, path=path)
+    expect(r, 2, "FAIL_FATAL", "no container runtime", "sonar-remote", problems=problems, label="validate_scan")
+    res = _res(root, rd, LOCAL)
+    if res.get("status") != "FAIL_FATAL" or "podman" not in (res.get("instructions") or "") \
+            or "sonar-remote" not in (res.get("instructions") or ""):
+        problems.append(f"a válasz: {res!r}")
+    r = _plugin_run(ctx, root, codes, "--check", LOCAL, path=path)
+    expect(r, 2, "FAIL_FATAL", "podman", "sonar-remote", problems=problems, label="--check")
+    if _cfg_bytes(root, LOCAL) != before:
+        problems.append("a config megváltozott")
+    if (root / ".alespec-env" / "local" / f"{LOCAL}.json").exists():
+        problems.append("futtató nélkül gépállapot keletkezett")
+    return done(ctx, problems)
+
+
+def _sl_lifecycle(ctx):
+    """E6 / E2b — a konténer életciklusa ál-`podman`-nal: az első kör szabad portot választ
+    (9100–9399), létrehozza a címkés konténert (`127.0.0.1:<port>`, tartós kötet), engedélyezi a
+    token nélküli elemzést (`admin:admin`), az alap-scan a ciklus kiinduló commitján fut egy külön
+    klónban (`-Dsonar.scm.disabled=true`, `sonar.projectVersion=cycle-01`), utána az elemzés a
+    projektben; a gépállapot a `.alespec-env/`-ben, a config változatlan. A második kör a futó
+    konténert használja, alap-scan nélkül. A takarítás (`after_validate`) törli az `acme-cycle-01`
+    projektet és leállítja a konténert; a következő kör `start`-tal indítja, és újra alap-scannel."""
+    problems = []
+    kit = _Kit(ctx)
+    root, codes = _project(ctx, "sl-life")
+    try:
+        path = kit.fake_runtime() + os.pathsep + os.environ.get("PATH", "")
+        _local_instance(root, kit)
+        before = _cfg_bytes(root, LOCAL)
+        r, rd = _scan(ctx, root, codes, 1, path=path)
+        expect(r, 0, "PASS", "Quality Gate OK on acme-cycle-01", problems=problems, label="1. kör")
+        st_file = root / ".alespec-env" / "local" / f"{LOCAL}.json"
+        st = json.loads(st_file.read_text(encoding="utf-8")) if st_file.is_file() else {}
+        name = "ale-spec-sonar-sl-life"
+        port = st.get("port")
+        if st.get("container") != name or st.get("volume") != f"{name}-data" or not (
+                isinstance(port, int) and 9100 <= port <= 9399):
+            problems.append(f"a gépállapot: {st!r}")
+        runs = [c for c in kit.calls() if c.startswith("run ")]
+        want = f"run -d --name {name} --label ale-spec.managed=local -p 127.0.0.1:{port}:9000"
+        if len(runs) != 1 or not runs[0].startswith(want) or f"-v {name}-data:/opt/sonarqube/data" not in runs[0]:
+            problems.append(f"a `run` hívás: {runs!r}")
+        grants = [q for q in kit.requests() if q["path"].startswith("/api/permissions/add_group")]
+        if len(grants) != 2 or any(q["user"] != "admin:admin" for q in grants):
+            problems.append(f"a token nélküli elemzés engedélye: {grants!r}")
+        scans = kit.scans()
+        if len(scans) != 2:
+            problems.append(f"az 1. kör scanjei: {len(scans)} (várt 2: alap + elemzés)")
+        else:
+            b, a = scans
+            for label, sc, ver, in_root in (("alap-scan", b, "base", False), ("elemzés", a, "head", True)):
+                p = sc["props"]
+                if sc["version"] != ver or (Path(sc["cwd"]).resolve() == root.resolve()) != in_root \
+                        or p.get("sonar.projectKey") != "acme-cycle-01" \
+                        or p.get("sonar.host.url") != f"http://127.0.0.1:{port}" \
+                        or p.get("sonar.scm.disabled") != "true" or p.get("sonar.projectVersion") != "cycle-01" \
+                        or sc.get("token") or p.get("t0.scandir") != sc["cwd"]:
+                    problems.append(f"{label}: {sc!r}")
+        if not (root / rd / "plugins/validate_scan" / LOCAL / "sonar-report.md").is_file():
+            problems.append("nincs sonar-report.md")
+        if _cfg_bytes(root, LOCAL) != before:
+            problems.append("a config megváltozott")
+        # 2. kör: a futó konténer, alap-scan nélkül
+        n_calls = len(kit.calls())
+        r, rd = _scan(ctx, root, codes, 2, path=path)
+        expect(r, 0, "PASS", problems=problems, label="2. kör")
+        new = [c for c in kit.calls()[n_calls:] if c.split()[0] in ("run", "start", "stop")]
+        if new or len(kit.scans()) != 3:
+            problems.append(f"2. kör: hívások {new!r}, scanek {len(kit.scans())} (várt 3)")
+        # takarítás
+        r, rd = _teardown(ctx, root, codes, 2, path=path)
+        expect(r, 0, "[teardown]", "deleted", "stopped", problems=problems, label="takarítás")
+        dels = [q for q in kit.requests() if q["path"].startswith("/api/projects/delete")]
+        if len(dels) != 1 or dels[0]["user"] != "admin:admin" or dels[0]["form"].get("project") != "acme-cycle-01":
+            problems.append(f"a kulcs törlése: {dels!r}")
+        if f"stop {name}" not in kit.calls():
+            problems.append(f"a konténer nem állt le: {kit.calls()[-3:]!r}")
+        if _res(root, rd, LOCAL, "after_validate", "teardown").get("status") != "PASS":
+            problems.append("a takarítás válasza nem PASS (a teardown/ almappában)")
+        # 3. kör: start + újra alap-scan
+        r, rd = _scan(ctx, root, codes, 3, path=path)
+        expect(r, 0, "PASS", problems=problems, label="3. kör")
+        if f"start {name}" not in kit.calls() or len(kit.scans()) != 5:
+            problems.append(f"3. kör: start? {kit.calls()[-4:]!r}, scanek {len(kit.scans())} (várt 5)")
+    finally:
+        kit.close()
+    return done(ctx, problems)
+
+
+def _sl_unlabelled(ctx):
+    """A címke nélküli konténerhez a `sonar-local` soha nem nyúl: a foglalt nevet kihagyja
+    (`<név>-2`), és a takarítás csak a sajátját állítja le; ha a megjegyzett név alatt címke nélküli
+    konténer áll, `FAIL_FATAL` a teendővel, a takarítás pedig érintetlenül hagyja."""
+    problems = []
+    kit = _Kit(ctx)
+    root, codes = _project(ctx, "sl-foreign")
+    try:
+        path = kit.fake_runtime() + os.pathsep + os.environ.get("PATH", "")
+        name = "ale-spec-sonar-sl-foreign"
+        kit.seed_runtime({name: {"labels": {}, "running": True, "port": 9000, "pid": None}})
+        _local_instance(root, kit)
+        (root / ".alespec-env" / "local").mkdir(parents=True, exist_ok=True)
+        (root / ".alespec-env" / "local" / f"{LOCAL}.json").write_text(json.dumps({"port": _free_port()}), encoding="utf-8")
+        r, rd = _scan(ctx, root, codes, 1, path=path)
+        expect(r, 0, "PASS", problems=problems, label="foglalt név")
+        st = json.loads((root / ".alespec-env" / "local" / f"{LOCAL}.json").read_text(encoding="utf-8"))
+        if st.get("container") != f"{name}-2":
+            problems.append(f"a választott név: {st.get('container')!r}")
+        r, _ = _teardown(ctx, root, codes, 1, path=path)
+        expect(r, 0, f"stopped", problems=problems, label="takarítás")
+        touched = [c for c in kit.calls() if c.split()[0] in ("start", "stop", "rm") and c.split()[-1] == name]
+        if touched or f"stop {name}-2" not in kit.calls():
+            problems.append(f"hívások: {kit.calls()!r}")
+        # a megjegyzett név alatt címke nélküli konténer
+        (root / ".alespec-env" / "local" / f"{LOCAL}.json").write_text(
+            json.dumps({"container": name, "volume": f"{name}-data", "port": _free_port(), "started": True}),
+            encoding="utf-8")
+        n = len(kit.calls())
+        r, rd = _scan(ctx, root, codes, 2, path=path)
+        expect(r, 2, "FAIL_FATAL", "without the ale-spec.managed=local label", problems=problems, label="címke nélkül")
+        r, _ = _teardown(ctx, root, codes, 2, path=path)
+        expect(r, 0, "left untouched", problems=problems, label="takarítás címke nélkül")
+        touched = [c for c in kit.calls()[n:] if c.split()[0] in ("run", "start", "stop", "rm")]
+        if touched:
+            problems.append(f"a címke nélküli konténerhez nyúlt: {touched!r}")
+    finally:
+        kit.close()
+    return done(ctx, problems)
+
+
+def _sl_fixable(ctx):
+    """A `sonar-local` ítélete: a bukott Quality Gate `FAIL_FIXABLE` (`exit 1`), a blokkoló találat
+    és a bukott feltétel tételként, stabil azonosítóval; a MINOR nem tétel; a `sonar-report.md` a
+    `reports`-ban."""
+    problems = []
+    kit = _Kit(ctx)
+    root, codes = _project(ctx, "sl-fix")
+    try:
+        path = kit.fake_runtime() + os.pathsep + os.environ.get("PATH", "")
+        kit.set_conf(gate="ERROR", conditions=[COND], issues=[MAJOR, MINOR])
+        _local_instance(root, kit)
+        (root / ".alespec-env" / "local").mkdir(parents=True, exist_ok=True)
+        (root / ".alespec-env" / "local" / f"{LOCAL}.json").write_text(json.dumps({"port": _free_port()}), encoding="utf-8")
+        r, rd = _scan(ctx, root, codes, 1, path=path)
+        expect(r, 1, f'failure-counter --failed-item: "{LOCAL}: {MAJOR_ID}"',
+               f'failure-counter --failed-item: "{LOCAL}: qg:new_coverage"', problems=problems, label="QG bukás")
+        res = _res(root, rd, LOCAL)
+        if [i["id"] for i in res.get("items", [])] != [MAJOR_ID, "qg:new_coverage"] \
+                or "sonar-report.md" not in res.get("reports", []) or "NOSONAR" not in (res.get("instructions") or ""):
+            problems.append(f"a válasz: {res!r}")
+    finally:
+        kit.close()
+    return done(ctx, problems)
+
+
+def _sl_skip_in_ci(ctx):
+    """`Q10` — a `sonar-local` alapból `skip_in_ci: true`: a CI-ben (`CI=true`) `SKIPPED` az okkal,
+    konténer-hívás nélkül; a `--check` is `SKIPPED` (`exit 0`)."""
+    problems = []
+    kit = _Kit(ctx)
+    root, codes = _project(ctx, "sl-ci")
+    path = kit.fake_runtime() + os.pathsep + os.environ.get("PATH", "")
+    _instance(root, LOCAL, "sonar-local", run=[("validate_scan", 10)], teardown=[("after_validate", 10)])
+    r, rd = _scan(ctx, root, codes, 1, env={"CI": "true"}, path=path)
+    expect(r, 0, "SKIPPED", "skip_in_ci", problems=problems, label="CI")
+    r = _plugin_run(ctx, root, codes, "--check", LOCAL, env={"CI": "true"}, path=path)
+    expect(r, 0, "SKIPPED", "skip_in_ci", problems=problems, label="--check a CI-ben")
+    if kit.calls():
+        problems.append(f"konténer-hívás a CI-ben: {kit.calls()!r}")
+    return done(ctx, problems)
+
+
+# ── sonar-remote ────────────────────────────────────────────────────────────────
+
+COND = {"status": "ERROR", "metricKey": "new_coverage", "actualValue": "71.2", "comparator": "LT",
+        "errorThreshold": "80"}
+MAJOR = {"severity": "MAJOR", "component": "acme:src/a.py", "project": "acme", "line": 3, "message": "bad",
+         "rule": "py:S1", "hash": "abc123def4567890ffff"}
+MAJOR_ID = "py:S1:src/a.py:abc123def456"
+MINOR = {"severity": "MINOR", "component": "acme:src/b.py", "line": 9, "message": "tiny", "rule": "py:S2",
+         "hash": "0000"}
+
+
+def _sr_path_prefix(ctx):
+    """E6 — `sonar-remote` útvonal-előtaggal (`path_prefix: "sonar/"` → `/sonar`): a `{sonar_url}`
+    és MINDEN Web API kérés az előtag alatt; a cél és a kulcs (`acme-cycle-01`) a configból; a ciklus
+    első elemzése előtt alap-scan (`Q5`) a kiinduló commitból, külön klónban; a token a
+    `.alespec-secrets/`-ből, a scanner a `SONAR_TOKEN` változóban kapja, a válaszban és a riportokban
+    maszkolva; a szerveren semmit nem töröl. A második kör alap-scan nélkül."""
+    problems = []
+    kit = _Kit(ctx)
+    root, codes = _project(ctx, "sr-prefix")
+    try:
+        kit.set_conf(prefix="/sonar", token=TOKEN)
+        port = kit.start_stub()
+        _remote_instance(root, kit, port, path_prefix="sonar/")
+        _secret(root)
+        r, rd = _scan(ctx, root, codes, 1)
+        expect(r, 0, "PASS", "Quality Gate OK on acme-cycle-01", problems=problems, label="1. kör")
+        scans = kit.scans()
+        url = f"http://127.0.0.1:{port}/sonar"
+        if len(scans) != 2 or [s["version"] for s in scans] != ["base", "head"] \
+                or any(s["props"].get("sonar.host.url") != url or s["props"].get("sonar.projectKey") != "acme-cycle-01"
+                       or s["props"].get("sonar.scm.disabled") != "true" or s.get("token") != TOKEN for s in scans):
+            problems.append(f"a scanek: {scans!r}")
+        reqs = kit.requests()
+        bad = [q["path"] for q in reqs if not q["path"].startswith("/sonar/")]
+        if not reqs or bad:
+            problems.append(f"előtag nélküli kérés: {bad[:4]!r}")
+        if any("/api/projects/delete" in q["path"] for q in reqs):
+            problems.append("a sonar-remote törölt a szerveren")
+        out_dir = root / rd / "plugins/validate_scan" / REMOTE
+        leaked = [p.name for p in out_dir.rglob("*") if p.is_file() and TOKEN in p.read_text(encoding="utf-8")]
+        if leaked or TOKEN in _out(r):
+            problems.append(f"a token értéke kiszivárgott: {leaked!r}")
+        if not (out_dir / "sonar-report.md").is_file():
+            problems.append("nincs sonar-report.md")
+        r, rd = _scan(ctx, root, codes, 2)
+        expect(r, 0, "PASS", problems=problems, label="2. kör")
+        if len(kit.scans()) != 3:
+            problems.append(f"2. kör: {len(kit.scans())} scan (várt 3 — alap-scan nélkül)")
+    finally:
+        kit.close()
+    return done(ctx, problems)
+
+
+def _sr_default_port(ctx):
+    """A cím összerakása (`--check`): a hiányzó port a sémából (`https` → 443, `http` → 80), az
+    előtaggal együtt is; a megadott port marad; a hiányzó `host` és a rossz `scheme` a nevével
+    `FAIL_FATAL`; a hiányzó token a titok nevével."""
+    problems = []
+    kit = _Kit(ctx)
+    root, codes = _project(ctx, "sr-port")
+    _secret(root)
+    host = "sonar.example.invalid"
+    cases = (({"scheme": "https", "port": "", "path_prefix": "/sonar"}, f"https://{host}:443/sonar"),
+             ({"scheme": "http", "port": ""}, f"http://{host}:80"),
+             ({"scheme": "https", "port": "8443"}, f"https://{host}:8443"),
+             ({"host": ""}, "`host`"),
+             ({"scheme": "ftp"}, "`scheme`"))
+    for settings, want in cases:
+        _remote_instance(root, kit, "", **dict({"host": host}, **settings))
+        r = _plugin_run(ctx, root, codes, "--check", REMOTE)
+        expect(r, 2, want, problems=problems, label=f"{settings}")
+    (root / ".alespec-secrets" / "sonar.env").unlink()
+    _remote_instance(root, kit, "", host=host)
+    r = _plugin_run(ctx, root, codes, "--check", REMOTE)
+    expect(r, 2, f"`{TOKEN_NAME}` has no value", ".alespec-secrets/", problems=problems, label="token nélkül")
+    return done(ctx, problems)
+
+
+CI_ENV = {"CI": "true", "SONAR_PROJECT_KEY": "acme_demo", "SONAR_ORGANIZATION": "acme",
+          "SONAR_TOKEN": "t0-ci-token-value", "AS_PR_ID": "7", "AS_HEAD_REF": "feature/cycle-01-x",
+          "AS_BASE_REF": "main"}
+
+
+def _sr_ci_pr(ctx):
+    """A CI ága (`CI=true`): a CI változói (`SONAR_HOST_URL`, `SONAR_PROJECT_KEY`,
+    `SONAR_ORGANIZATION`, `SONAR_TOKEN`) felülírják a configot; az ÁLLANDÓ kulccsal PR-elemzés — a
+    szervezet és a három `sonar.pullrequest.*` kapcsoló a parancsban, alap-scan, `scm.disabled` és
+    `-cycle-` nélkül; a kapu és a találatok a PR-é (`pullRequest=7`, `organization=acme`). A hiányzó
+    token és `AS_PR_ID` `FAIL_FATAL` a nevével; a parancsba beírt cím `FAIL_FATAL`."""
+    problems = []
+    kit = _Kit(ctx)
+    root, codes = _project(ctx, "sr-ci")
+    try:
+        kit.set_conf(token=CI_ENV["SONAR_TOKEN"])
+        kit.set_state(projects=["acme_demo"])
+        port = kit.start_stub()
+        _remote_instance(root, kit, 1, project_key="filekey")
+        env = dict(CI_ENV, SONAR_HOST_URL=f"http://127.0.0.1:{port}")
+        r, rd = _scan(ctx, root, codes, 1, env=env)
+        expect(r, 0, "PASS", "pull request 7", problems=problems, label="CI PR")
+        scans = kit.scans()
+        want = {"sonar.projectKey": "acme_demo", "sonar.host.url": f"http://127.0.0.1:{port}",
+                "sonar.organization": "acme", "sonar.pullrequest.key": "7",
+                "sonar.pullrequest.branch": "feature/cycle-01-x", "sonar.pullrequest.base": "main"}
+        if len(scans) != 1 or any(scans[0]["props"].get(k) != v for k, v in want.items()) \
+                or "sonar.scm.disabled" in scans[0]["props"] or "sonar.projectVersion" in scans[0]["props"]:
+            problems.append(f"a scan: {scans!r}")
+        gate = [q["path"] for q in kit.requests() if q["path"].startswith("/api/qualitygates/project_status")]
+        issues = [q["path"] for q in kit.requests() if q["path"].startswith("/api/issues/search")]
+        if not gate or "projectKey=acme_demo" not in gate[-1] or "pullRequest=7" not in gate[-1]:
+            problems.append(f"a kapu kérése: {gate!r}")
+        if not issues or "pullRequest=7" not in issues[0] or "organization=acme" not in issues[0] \
+                or "inNewCodePeriod" in issues[0]:
+            problems.append(f"a találatok kérése: {issues!r}")
+        for n, drop in ((2, "SONAR_TOKEN"), (3, "AS_PR_ID")):
+            r, _ = _scan(ctx, root, codes, n, env={k: v for k, v in env.items() if k != drop})
+            expect(r, 2, "FAIL_FATAL", drop, problems=problems, label=f"{drop} nélkül")
+        _remote_instance(root, kit, 1, scanner_command=kit.scanner_cmd().replace(
+            "{sonar_url}", "http://127.0.0.1:9123"))
+        r, _ = _scan(ctx, root, codes, 4, env=env)
+        expect(r, 2, "FAIL_FATAL", "{sonar_url}", problems=problems, label="beírt cím")
+    finally:
+        kit.close()
+    return done(ctx, problems)
+
+
+def _sr_verdicts(ctx):
+    """A Quality Gate ítéletei: bukás blokkoló találattal → `FAIL_FIXABLE`, a tételek
+    `<szabály>:<fájl>:<ujjlenyomat>` és `qg:<metrika>` (a MINOR nem tétel); ugyanaz a találat más
+    soron ugyanazt az azonosítót kapja; `hash` nélkül az üzenet ujjlenyomata; bukás blokkoló találat
+    nélkül → csak a feltétel-tétel; API-hiba (500) és a scanner bukása → `FAIL_FATAL`; `OK` → `PASS`."""
+    problems = []
+    kit = _Kit(ctx)
+    root, codes = _project(ctx, "sr-verdicts")
+    try:
+        kit.set_state(projects=["acme-cycle-01"])
+        kit.set_conf(gate="ERROR", conditions=[COND], issues=[MAJOR, MINOR])
+        port = kit.start_stub()
+        _remote_instance(root, kit, port)
+        _secret(root)
+        r, rd = _scan(ctx, root, codes, 1)
+        expect(r, 1, f'failure-counter --failed-item: "{REMOTE}: {MAJOR_ID}"',
+               f'failure-counter --failed-item: "{REMOTE}: qg:new_coverage"', problems=problems, label="találat")
+        res = _res(root, rd, REMOTE)
+        if res.get("status") != "FAIL_FIXABLE" or [i["id"] for i in res.get("items", [])] != [MAJOR_ID, "qg:new_coverage"]:
+            problems.append(f"találat: {res!r}")
+        if "sonar-report.md" not in res.get("reports", []):
+            problems.append("a riport nincs a reports-ban")
+        moved = dict(MAJOR, line=30)
+        nohash = {"severity": "CRITICAL", "component": "acme:src/c.py", "line": 1, "message": "no hash", "rule": "py:S3"}
+        kit.set_conf(gate="ERROR", conditions=[COND], issues=[moved, nohash])
+        r, rd = _scan(ctx, root, codes, 2)
+        want = [MAJOR_ID, "py:S3:src/c.py:" + hashlib.sha1(b"no hash").hexdigest()[:12], "qg:new_coverage"]
+        got = [i["id"] for i in _res(root, rd, REMOTE).get("items", [])]
+        if got != want:
+            problems.append(f"stabil azonosító: {got!r} ≠ {want!r}")
+        kit.set_conf(gate="ERROR", conditions=[COND], issues=[MINOR])
+        r, rd = _scan(ctx, root, codes, 3)
+        expect(r, 1, f'"{REMOTE}: qg:new_coverage"', problems=problems, label="küszöb")
+        if [i["id"] for i in _res(root, rd, REMOTE).get("items", [])] != ["qg:new_coverage"]:
+            problems.append(f"küszöb: {_res(root, rd, REMOTE)!r}")
+        kit.set_conf(gate_status=500)
+        r, rd = _scan(ctx, root, codes, 4)
+        expect(r, 2, "FAIL_FATAL", "HTTP 500", problems=problems, label="API-hiba")
+        kit.set_conf(gate="OK")
+        (kit.dir / "scanner-rc").write_text("3")
+        r, rd = _scan(ctx, root, codes, 5)
+        expect(r, 2, "FAIL_FATAL", "scanner failed (exit 3)", problems=problems, label="a scanner bukása")
+        if "scanner.log" not in _res(root, rd, REMOTE).get("reports", []):
+            problems.append("a scanner bukásánál nincs scanner.log a reports-ban")
+        (kit.dir / "scanner-rc").unlink()
+        r, rd = _scan(ctx, root, codes, 6)
+        expect(r, 0, "PASS", "Quality Gate OK", problems=problems, label="OK")
+    finally:
+        kit.close()
+    return done(ctx, problems)
+
+
+def _sr_unreachable(ctx):
+    """E6 — elérhetetlen szerver (zárt port) → a futás és a `--check` `FAIL_FATAL` az `instructions`
+    teendőjével; a `401` (rossz token) → `FAIL_FATAL` a titok nevével, a rossz érték maszkolva."""
+    problems = []
+    kit = _Kit(ctx)
+    root, codes = _project(ctx, "sr-down")
+    try:
+        _secret(root)
+        _remote_instance(root, kit, _free_port())
+        r, rd = _scan(ctx, root, codes, 1)
+        expect(r, 2, "FAIL_FATAL", "not reachable", "curl", problems=problems, label="zárt port")
+        if not _res(root, rd, REMOTE).get("instructions"):
+            problems.append("elérhetetlen: nincs instructions")
+        r = _plugin_run(ctx, root, codes, "--check", REMOTE)
+        expect(r, 2, "FAIL_FATAL", "not reachable", problems=problems, label="--check, zárt port")
+        kit.set_conf(token="the-right-token")
+        port = kit.start_stub()
+        _remote_instance(root, kit, port)
+        r, rd = _scan(ctx, root, codes, 2)
+        expect(r, 2, "FAIL_FATAL", "HTTP 401", TOKEN_NAME, problems=problems, label="401")
+        if TOKEN in _out(r) or TOKEN in json.dumps(_res(root, rd, REMOTE)):
+            problems.append("401: a token értéke a kimenetben")
+        if kit.scans():
+            problems.append("401: a scanner mégis elindult")
+    finally:
+        kit.close()
+    return done(ctx, problems)
+
+
+def _sr_where(ctx):
+    """`Q10` — `only_in_ci: true` a fejlesztő gépén `SKIPPED` az okkal (a `--check` is, csak a
+    beállítás alakját nézve); `skip_in_ci: true` a CI-ben `SKIPPED`; egyik sem futtat scannert."""
+    problems = []
+    kit = _Kit(ctx)
+    root, codes = _project(ctx, "sr-where")
+    _secret(root)
+    _remote_instance(root, kit, 1, only_in_ci=True)
+    r, _ = _scan(ctx, root, codes, 1)
+    expect(r, 0, "SKIPPED", "only_in_ci", problems=problems, label="only_in_ci helyben")
+    r = _plugin_run(ctx, root, codes, "--check", REMOTE)
+    expect(r, 0, "SKIPPED", "only_in_ci", problems=problems, label="--check only_in_ci helyben")
+    _remote_instance(root, kit, 1, only_in_ci=True, project_key="")
+    r = _plugin_run(ctx, root, codes, "--check", REMOTE)
+    expect(r, 2, "`project_key`", problems=problems, label="--check only_in_ci, hiányos beállítás")
+    _remote_instance(root, kit, 1, skip_in_ci=True)
+    r, _ = _scan(ctx, root, codes, 2, env=dict(CI_ENV, SONAR_HOST_URL="http://127.0.0.1:1"))
+    expect(r, 0, "SKIPPED", "skip_in_ci", problems=problems, label="skip_in_ci a CI-ben")
+    if kit.scans():
+        problems.append("a scanner elindult")
+    return done(ctx, problems)
+
+
+def _sr_subcycle(ctx):
+    """Az alciklus (`specs/cycle-12.1_bugfix_x/`) kulcsa `acme-cycle-12.1` (a `cycle.id` a
+    bemenetből; a régi `sonar_common/subcycle-folder` eset utódja)."""
+    problems = []
+    kit = _Kit(ctx)
+    root, codes = _project(ctx, "sr-sub", cycle_dir="cycle-12.1_bugfix_x")
+    try:
+        port = kit.start_stub()
+        _remote_instance(root, kit, port)
+        _secret(root)
+        r, _ = _scan(ctx, root, codes, 1, cycle_dir="cycle-12.1_bugfix_x")
+        expect(r, 0, "PASS", "acme-cycle-12.1", problems=problems, label="alciklus")
+        if {s["props"].get("sonar.projectKey") for s in kit.scans()} != {"acme-cycle-12.1"}:
+            problems.append(f"a kulcs: {kit.scans()!r}")
+    finally:
+        kit.close()
+    return done(ctx, problems)
+
+
+# ── a két kód: ellenőrzés és önteszt ────────────────────────────────────────────
+
+def _codes_selftest(ctx):
+    """E4 — mindkét kód átmegy a `plugin_loader.py validate`-en és a `selftest`-en; a konténer-futtató
+    nélküli `sonar-local` öntesztje környezeti `FAIL_FATAL`, de rendben (figyelmeztető sor); a két
+    plugin egymást nem importálja, `lang/` mappájuk nincs, a régi `command/sonar/` megszűnt."""
+    problems = []
+    loader = [sys.executable, str(SCRIPTS / "plugin_loader.py")]
+    for code in ("sonar-local", "sonar-remote"):
+        d = PLUGINS / code
+        for cmd in ("validate", "selftest"):
+            r = ctx.run(loader + [cmd, str(d)], stdin_devnull=True, timeout=150)
+            if r.returncode != 0:
+                problems.append(f"{code} {cmd}: rc={r.returncode} — {_out(r)[-300:]}")
+        if (d / "lang").exists():
+            problems.append(f"{code}: van lang/ mappája")
+        other = "sonar_remote" if code == "sonar-local" else "sonar_local"
+        src = (d / "run.py").read_text(encoding="utf-8")
+        if other in src or "sonar_common" in src:
+            problems.append(f"{code}: a másik pluginra / a régi modulra hivatkozik")
+    env = dict(os.environ, PATH=_only_git_path(ctx))
+    r = ctx.run(loader + ["selftest", str(PLUGINS / "sonar-local")], env=env, stdin_devnull=True, timeout=150)
+    expect(r, 0, "no container runtime", "sonar-remote", problems=problems, label="önteszt futtató nélkül")
+    if (PLUGINS / "command" / "sonar").exists():
+        problems.append("a régi prompts/plugins/command/sonar/ még megvan")
+    return done(ctx, problems)
+
+
+CASES = [
+    ("sonar-local/no-runtime", _sl_no_runtime),
+    ("sonar-local/lifecycle", _sl_lifecycle),
+    ("sonar-local/unlabelled-container", _sl_unlabelled),
+    ("sonar-local/fixable", _sl_fixable),
+    ("sonar-local/skip-in-ci", _sl_skip_in_ci),
+    ("sonar-remote/path-prefix-baseline", _sr_path_prefix),
+    ("sonar-remote/default-port", _sr_default_port),
+    ("sonar-remote/ci-pr", _sr_ci_pr),
+    ("sonar-remote/verdicts", _sr_verdicts),
+    ("sonar-remote/unreachable", _sr_unreachable),
+    ("sonar-remote/only-skip-ci", _sr_where),
+    ("sonar-remote/subcycle-key", _sr_subcycle),
+    ("sonar-plugins/selftest", _codes_selftest),
+]

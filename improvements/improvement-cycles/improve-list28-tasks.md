@@ -64,7 +64,7 @@
 - [x] `P3` — a validate bekötése (promptok, DoD, CI, `as-test-runner`)
 - [x] `P4` — a `conventions.md` plugin-tartalmának megszűnése, az átvezetés
 - [ ] `P5` — a telepítő (`install-plugin.sh` / `.ps1`, nyilvántartás)
-- [ ] `P6` — a Sonar átírása
+- [x] `P6` — a Sonar átírása
 - [ ] `P9` — az `/as-project-setup` (plugin-fa, beállítás, sorrend)
 - [ ] `P7` — a többi gyári plugin
 - [ ] `P12` — a 09-es fázisok `after` pontjai (promptok, CI)
