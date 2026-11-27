@@ -1,6 +1,6 @@
 # `list29` — Validálás csak a fő alkalmazásra; a dokumentáció oldaltáblájának sorrendje
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-27) — P1–P6 kész: a segédkód-ciklus és az oldaltábla új sorrendje; hátra a zárás
+> **Állapot:** `Végrehajtás alatt` (2026-11-27) — P1–P7 kész; hátra a keret tesztje
 > **Branch:** `improve-list29`
 >
 > A kör a Felhasználó két kisebb fejlesztési kérését viszi végig (a `improvements/brainstorm/19-tobb-kisebb-fejlesztes.md`
@@ -501,6 +501,16 @@ A becslés a mai esetszámra szól; a P1–P4 és a P6 új T0-esetei (kb. 25, eg
   csere a valódi fán (a `README-HU.md` két táblasora felcserélve) → `DG13`, visszaállítva zöld; `docs-tree-check`,
   `product-text-check`, nyelvi paritás (default, `--strict`) zöld; a teljes T0 a P5 sorában (379 zöld, 144 piros —
   csak a referencia-jegyzék; az utána írt sorok nem telepített fájlokban állnak).
+- 2026-11-27: **P7** — a referencia-jegyzék elfogadva (`--type auto --level 0 --accept`, `tests/results/20261127T091019Z-dev`:
+  144 kombináció, mind változott, kombinációnként 46–47 fájl — a megváltozott scriptek és a `lang-keys.json` (P1–P4,
+  P6), a `00`, `03a`, `07`, `09`, `09b`, `validate-quick-flow`, `help` skill, a `quick-flow` (a `conventions-change`
+  beemelése), az `alespec-blocks/` és az `as-plan-fixer` / `as-tasks-fixer` (a GC1 felsorolásai, P2–P4), és a
+  telepített `.alespec-docs/` oldalai (P5, P6) — a kör szándékolt változása); a telepített quick-flow 441 (hu) / 443
+  (en) sor (≤ 445); az E8 söprés: az első minta maradék találatai az `05-analyze`-ról szólnak, a második minta minden
+  találata kimondja a segédkód-ciklus kivételét (ugyanabban a szakaszban); a meta-prompt „A promptok aktuális
+  állapota” `list29`-bekezdése. A lista P7-je a zárást egy commitba írja („… Végrehajtás kész”); a skill szerint a
+  záró commit csak a kör saját fájljait viheti a zöld keret-teszt után, ezért kettéválik: ez a P7 commit, utána a
+  keret tesztje, végül a `docs: improve-list29 — Végrehajtás kész` commit.
 
 ## 8. Végrehajtási utasítás
 

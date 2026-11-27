@@ -36,10 +36,10 @@
 - [x] E2 — a segédkód szakasza (sablon, `values`, a `support-code` szó a `conventions-redirect`-ben és a `help`-ben, a GC1 helyei és a 4. feltétel kivétele)
 - [x] E3 — a segédkód-kör (T0: `round-log`, `validate-gate-check`, `pr-round`, `failure-counter`, `phase-close`, `fingerprint-chain`; a `07` és a `validate-quick-flow` szövege)
 - [x] E4 — nincs léptetés (`version-bump` `NONE`, `cycle-status`, `09`, `09b`, `CE4/b`)
-- [ ] E5 — a mai viselkedés megmarad (szakasz nélkül)
+- [x] E5 — a mai viselkedés megmarad (szakasz nélkül)
 - [x] E6 — az oldaltábla sorrendje és a `DG13`
-- [ ] E7 — a kapuk zöldek
-- [ ] E8 — a söprés
+- [x] E7 — a kapuk zöldek
+- [x] E8 — a söprés
 
 ## D. Beolvasztás
 
