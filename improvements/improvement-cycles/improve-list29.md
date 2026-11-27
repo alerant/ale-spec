@@ -1,6 +1,6 @@
 # `list29` — Validálás csak a fő alkalmazásra; a dokumentáció oldaltáblájának sorrendje
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-27) — P1–P7 kész; hátra a keret tesztje
+> **Állapot:** `Végrehajtás kész` (2026-11-27) — P1–P7 kész, a keret tesztje zöld (`20261127T092043Z-auto`)
 > **Branch:** `improve-list29`
 >
 > A kör a Felhasználó két kisebb fejlesztési kérését viszi végig (a `improvements/brainstorm/19-tobb-kisebb-fejlesztes.md`
@@ -511,6 +511,14 @@ A becslés a mai esetszámra szól; a P1–P4 és a P6 új T0-esetei (kb. 25, eg
   állapota” `list29`-bekezdése. A lista P7-je a zárást egy commitba írja („… Végrehajtás kész”); a skill szerint a
   záró commit csak a kör saját fájljait viheti a zöld keret-teszt után, ezért kettéválik: ez a P7 commit, utána a
   keret tesztje, végül a `docs: improve-list29 — Végrehajtás kész` commit.
+- 2026-11-27: **a keret tesztje** a kör tervével (`--auto --plan`, `type: auto` → T0 + T1 + T1′), tiszta munkafán, a
+  `788a67f`-en. Az első futás (`tests/results/20261127T091202Z-auto`): 839 zöld, 24 piros — mind a
+  `T1/selftest/*/copilot` „a `copilot` parancs nem található a PATH-on”: **környezeti** (a `copilot` CLI telepítve van,
+  `~/.nvm/versions/node/v26.13.0/bin`, csak a háttér-munkamenet `PATH`-ján nincs — ugyanaz, mint a `list28`-ban).
+  Az ismétlés a felhasználói `PATH`-szal (nvm bin elöl), változatlan kódon: **`tests/results/20261127T092043Z-auto` —
+  863 zöld, 0 piros, 0 skip, 8,2 perc**. A végigfutás (`e2e`) a terv szerint nem futott; az új `qf-support` ág és a
+  2,30 USD-s keret a következő `e2e` futáson fut le.
+- 2026-11-27: **Végrehajtás kész** — mind a hét csomag és mind a nyolc elfogadási próba kész; nyitott tétel nincs.
 
 ## 8. Végrehajtási utasítás
 

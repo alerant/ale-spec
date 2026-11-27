@@ -31,7 +31,7 @@
 - [x] P4 — a ciklusvég léptetés nélkül (`version-bump.py` `NONE`, `cycle-status.py`, `09`, `09b`, CI `CE4/b`) + T0-esetek
 - [x] P5 — a T1 dokumentációja (a 9. szakasz T1-sorai, a meta-prompt)
 - [x] P6 — az oldaltábla új sorrendje, a `DG13` + T0-eset, a leírások
-- [ ] P7 — zárás: a referencia-jegyzék, a quick-flow mérete, a keret-teszt (`--auto --plan`), a söprés, `Végrehajtás kész`
+- [x] P7 — zárás: a referencia-jegyzék, a quick-flow mérete, a keret-teszt (`--auto --plan`), a söprés, `Végrehajtás kész`
 - [x] E1 — a döntési pont (`run-tests --product-change`)
 - [x] E2 — a segédkód szakasza (sablon, `values`, a `support-code` szó a `conventions-redirect`-ben és a `help`-ben, a GC1 helyei és a 4. feltétel kivétele)
 - [x] E3 — a segédkód-kör (T0: `round-log`, `validate-gate-check`, `pr-round`, `failure-counter`, `phase-close`, `fingerprint-chain`; a `07` és a `validate-quick-flow` szövege)
