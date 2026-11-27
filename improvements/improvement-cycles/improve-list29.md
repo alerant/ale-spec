@@ -1,6 +1,6 @@
 # `list29` — Validálás csak a fő alkalmazásra; a dokumentáció oldaltáblájának sorrendje
 
-> **Állapot:** `Végrehajtásra kész` (2026-11-26) — validálva, három kör (43 lelet), öt döntés (Q7–Q11)
+> **Állapot:** `Végrehajtás alatt` (2026-11-27) — P1 kész: a termék-változás döntési pontja
 > **Branch:** `improve-list29`
 >
 > A kör a Felhasználó két kisebb fejlesztési kérését viszi végig (a `improvements/brainstorm/19-tobb-kisebb-fejlesztes.md`
@@ -411,6 +411,17 @@ A becslés a mai esetszámra szól; a P1–P4 és a P6 új T0-esetei (kb. 25, eg
 - 2026-11-26: validálás (`improvement-validator`), három kör: 1. kör 21 lelet (17 javítva, 4 kérdés → `Q7`–`Q10`), 2. kör
   14 lelet (13 javítva, 1 kérdés → `Q11`), 3. kör 8 lelet (mind javítva); az átvezetés a `-validation.md` három
   „Átvezetés” szakaszában. Nyitott kérdés nincs.
+- 2026-11-27: **P1** kész — `doc_parsers.py`: `support_code` / `support_code_globs` / `support_code_errors` (a
+  `## Tesztelési segédkód` táblája; üres cella, abszolút út, `..`, ismétlés → hiba a sor helyével és a
+  `/as-project-setup support-code` paranccsal) és `conventions_changed_outside`; `run-tests.py`:
+  `cycle_product_change`, `--product-change <ciklus> [--base <ref>]`, a `changed_paths_since_main` `base`
+  paramétere (a két régi hívó változatlan). A `cv_support_code` szakasz-kulcs (a lista P2-ben sorolja) és a
+  sorhibák `dp_sc_*` szövegei már itt kellettek, mert az olvasó és az `exit 2` ebből dolgozik. A telepítési
+  `files` találatot a kizárások utáni fájlokon méri (egy tisztán léptetett `pom.xml` így nem fordít `yes`-re).
+  Próbák: E1 kézi (scratchpad: csak `mocks/` → `no` + a fájllista, új `src/b.py` → `yes`, abszolút minta →
+  `exit 2`); a 11 új T0-eset zöld; nyelvi paritás (default, `--strict`), `docs-tree-check`, `product-text-check`
+  zöld; a teljes T0: 363 zöld, 144 piros — mind a referencia-jegyzék várt eltérése (`doc_parsers.py`,
+  `run-tests.py`, `lang-keys.json`; a P7 fogadja el).
 
 ## 8. Végrehajtási utasítás
 

@@ -2134,6 +2134,176 @@ def _rt_quick_flow_deploy_conditions(ctx):
     return done(ctx, problems)
 
 
+# ── run-tests --product-change — a termék-változás döntési pontja ───────────
+
+SUPPORT = ("## Tesztelési segédkód\n\n| Glob | Miért |\n|---|---|\n"
+           "| `mocks/**` | a mock szerverek |\n\n")
+PC_CYCLE = "specs/cycle-01-x"
+
+
+def _pc_project(ctx, support=SUPPORT, main="main"):
+    """Egy projekt a ciklus ágán: `mocks/a.py`, `src/s.py`, `VERSION`, `pom.xml` a fő ágon."""
+    conv = conventions(rest=REST + support)
+    if main != "main":
+        conv = conv.replace("**Fő branch:** `main`", f"**Fő branch:** `{main}`")
+    root = project(ctx, conv, cycle="cycle-01-x",
+                   files={"mocks/a.py": "A = 1\n", "src/s.py": "S = 1\n", "VERSION": "1.0.0\n",
+                          "pom.xml": "<version>1.0.0</version>\n", f"{PC_CYCLE}/plan.md": "# Terv\n"})
+    if main != "main":
+        git(root, "branch", "-m", main)
+    git(root, "switch", "-q", "-c", "feature/cycle-01-x")
+    return root
+
+
+def _pc_commit(root, files, msg="ciklus"):
+    for rel, text in files.items():
+        f = root / rel
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(text, encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", msg)
+
+
+def _pc(ctx, root, *extra):
+    return script(ctx, "run-tests.py", "--product-change", PC_CYCLE, *extra, cwd=root)
+
+
+def _pc_bump(root):
+    """A ciklusvég léptetése (a `09b` / CI a validálás előtt): `VERSION` + `pom.xml` és a nyom."""
+    head = git(root, "rev-parse", "HEAD").stdout.strip()
+    (root / "VERSION").write_text("1.1.0\n", encoding="utf-8")
+    (root / "pom.xml").write_text("<version>1.1.0</version>\n", encoding="utf-8")
+    trace = {"from": "1.0.0", "to": "1.1.0", "step": "MINOR", "changed": ["VERSION", "pom.xml"], "head": head}
+    (root / PC_CYCLE / "version-bump.json").write_text(json.dumps(trace), encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "cycle-01: verzió 1.1.0")
+
+
+def _pc_none(ctx):
+    """Szakasz nélküli `conventions.md` (a mai viselkedés): egy `mocks/` változás is termék-változás."""
+    problems = []
+    root = _pc_project(ctx, support="")
+    _pc_commit(root, {"mocks/a.py": "A = 2\n"})
+    expect(_pc(ctx, root), 0, "PRODUCT-CHANGE: yes", "Tesztelési segédkód", problems=problems, label="nincs szakasz")
+    return done(ctx, problems)
+
+
+def _pc_support_only(ctx):
+    """Csak `mocks/` változott → `no`, alatta a segédkód-fájl; a munkafa változása is számít."""
+    problems = []
+    root = _pc_project(ctx)
+    _pc_commit(root, {"mocks/a.py": "A = 2\n"})
+    (root / "mocks" / "b.py").write_text("B = 1\n", encoding="utf-8")
+    expect(_pc(ctx, root), 0, "PRODUCT-CHANGE: no", "segédkód: `mocks/a.py`", "segédkód: `mocks/b.py`",
+           problems=problems, label="csak segédkód")
+    return done(ctx, problems)
+
+
+def _pc_mixed(ctx):
+    """Vegyes diff (`mocks/` + `src/`) → `yes`, a termékfájl nevével."""
+    problems = []
+    root = _pc_project(ctx)
+    _pc_commit(root, {"mocks/a.py": "A = 2\n", "src/s.py": "S = 2\n"})
+    r = _pc(ctx, root)
+    expect(r, 0, "PRODUCT-CHANGE: yes", "`src/s.py`", problems=problems, label="vegyes diff")
+    if "segédkód: `mocks/a.py`" in (r.stdout or ""):
+        problems.append("vegyes diff: a segédkód-fájllista csak `no`-nál áll")
+    return done(ctx, problems)
+
+
+def _pc_deploy_override(ctx):
+    """Egy segédkód-fájl a `## Telepítést érintő változások` `files` mintáján → `yes` (a telepítés felülír)."""
+    problems = []
+    root = _pc_project(ctx, support=SUPPORT.replace("| `mocks/**` |", "| `deploy/mocks/**` | x |\n| `mocks/**` |"))
+    _pc_commit(root, {"deploy/mocks/stub.yaml": "a: 1\n"})
+    expect(_pc(ctx, root), 0, "PRODUCT-CHANGE: yes", "Telepítést érintő változások", "`deploy/mocks/stub.yaml`",
+           problems=problems, label="telepítési files találat")
+    return done(ctx, problems)
+
+
+def _pc_base(ctx):
+    """A fő ág a `conventions.md`-ből (`trunk`), nem a beégetett `main`: egy elavult `main` ág mellett is a
+    `trunk`-hoz mér (`no`); `--base main`-nel a régi ág óta a `src/` is változott (`yes`)."""
+    problems = []
+    root = _pc_project(ctx, main="trunk")
+    git(root, "switch", "-q", "trunk")
+    git(root, "branch", "main")
+    _pc_commit(root, {"src/s.py": "S = 2\n"}, msg="termék a trunkon")
+    git(root, "switch", "-q", "-C", "feature/cycle-01-x")
+    _pc_commit(root, {"mocks/a.py": "A = 2\n"})
+    expect(_pc(ctx, root), 0, "PRODUCT-CHANGE: no", "`trunk` óta", problems=problems, label="Fő branch: trunk")
+    expect(_pc(ctx, root, "--base", "main"), 0, "PRODUCT-CHANGE: yes", "`src/s.py`", problems=problems,
+           label="--base main")
+    return done(ctx, problems)
+
+
+def _pc_bump_only_excluded(ctx):
+    """A léptetés módosította a `VERSION`-t és a `pom.xml`-t, a ciklus csak a `mocks/`-ot → `no`."""
+    problems = []
+    root = _pc_project(ctx)
+    _pc_commit(root, {"mocks/a.py": "A = 2\n"})
+    _pc_bump(root)
+    r = _pc(ctx, root)
+    expect(r, 0, "PRODUCT-CHANGE: no", "segédkód: `mocks/a.py`", problems=problems, label="csak léptetés + mocks")
+    if "pom.xml" in (r.stdout or "") or "VERSION" in (r.stdout or ""):
+        problems.append("csak léptetés: a léptetett fájl a listában")
+    return done(ctx, problems)
+
+
+def _pc_bump_and_cycle_change(ctx):
+    """A ciklus a léptetés előtt maga is módosította a `pom.xml`-t → termék marad (`yes`)."""
+    problems = []
+    root = _pc_project(ctx)
+    _pc_commit(root, {"mocks/a.py": "A = 2\n", "pom.xml": "<version>1.0.0</version><dep/>\n"})
+    _pc_bump(root)
+    expect(_pc(ctx, root), 0, "PRODUCT-CHANGE: yes", "`pom.xml`", problems=problems, label="saját pom.xml + léptetés")
+    return done(ctx, problems)
+
+
+def _pc_untracked(ctx):
+    """`mocks/` módosítva, új, nem követett `src/b.py` → `yes` (a validált kód a nem követett fájlt is tartalmazza)."""
+    problems = []
+    root = _pc_project(ctx)
+    _pc_commit(root, {"mocks/a.py": "A = 2\n"})
+    (root / "src" / "b.py").write_text("B = 1\n", encoding="utf-8")
+    expect(_pc(ctx, root), 0, "PRODUCT-CHANGE: yes", "`src/b.py`", problems=problems, label="nem követett termékfájl")
+    return done(ctx, problems)
+
+
+def _pc_readme(ctx):
+    """`mocks/` + egy komponens `README.md` (a `08` írja) → `no`: a README nem kód."""
+    problems = []
+    root = _pc_project(ctx)
+    _pc_commit(root, {"mocks/a.py": "A = 2\n", "src/README.md": "# src\n"})
+    expect(_pc(ctx, root), 0, "PRODUCT-CHANGE: no", problems=problems, label="komponens README")
+    return done(ctx, problems)
+
+
+def _pc_conventions_support_only(ctx):
+    """A `conventions.md`-ben csak a segédkód-szakasz változott (új sor) + `mocks/` → `no`."""
+    problems = []
+    root = _pc_project(ctx)
+    conv = (root / "conventions.md").read_text(encoding="utf-8")
+    _pc_commit(root, {"conventions.md": conv.replace("| `mocks/**` | a mock szerverek |",
+                                                     "| `mocks/**` | a mock szerverek |\n| `test-apps/**` | x |"),
+                      "mocks/a.py": "A = 2\n", "test-apps/t.py": "T = 1\n"})
+    expect(_pc(ctx, root), 0, "PRODUCT-CHANGE: no", "segédkód: `test-apps/t.py`", problems=problems,
+           label="csak a segédkód-szakasz")
+    return done(ctx, problems)
+
+
+def _pc_conventions_other_section(ctx):
+    """A `conventions.md` egy másik szakasza (a teszt-futtatás) változott + `mocks/` → `yes`, a szakasz nevével."""
+    problems = []
+    root = _pc_project(ctx)
+    conv = (root / "conventions.md").read_text(encoding="utf-8")
+    _pc_commit(root, {"conventions.md": conv.replace("**Teszt-kategóriák:** unit", "**Teszt-kategóriák:** unit, e2e"),
+                      "mocks/a.py": "A = 2\n"})
+    expect(_pc(ctx, root), 0, "PRODUCT-CHANGE: yes", "`## Teszt-futtatás`", problems=problems,
+           label="más szakasz változott")
+    return done(ctx, problems)
+
+
 DD_DT_ROUND = "specs/cycle-01-x/test-report/dev-test/round-01"
 
 
@@ -9130,6 +9300,17 @@ CASES = [
     ("run-tests/dev-deploy-pr-validate-skip", _dd_pr_validate_skip),
     ("validate-gate-check/diff-deploy-drift", _vg_diff_deploy_drift),
     ("run-tests/quick-flow-deploy-conditions", _rt_quick_flow_deploy_conditions),
+    ("run-tests/product-change-none", _pc_none),
+    ("run-tests/product-change-support-only", _pc_support_only),
+    ("run-tests/product-change-mixed", _pc_mixed),
+    ("run-tests/product-change-deploy-override", _pc_deploy_override),
+    ("run-tests/product-change-base", _pc_base),
+    ("run-tests/product-change-bump-only-excluded", _pc_bump_only_excluded),
+    ("run-tests/product-change-bump-and-cycle-change", _pc_bump_and_cycle_change),
+    ("run-tests/product-change-untracked", _pc_untracked),
+    ("run-tests/product-change-readme", _pc_readme),
+    ("run-tests/product-change-conventions-support-only", _pc_conventions_support_only),
+    ("run-tests/product-change-conventions-other-section", _pc_conventions_other_section),
     ("run-tests/dev-deploy-dev-test-folder", _dd_dev_test_folder),
     ("run-tests/dev-deploy-attempt-block", _dd_attempt_block),
     ("run-tests/deploy-failure-no-rollback", _dd_deploy_failure_no_rollback),
