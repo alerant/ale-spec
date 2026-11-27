@@ -16,6 +16,8 @@ _On the branch of skipping the dev test — this question is always asked:_
 
 <!-- ANCHOR:zaro-uzenet -->
 > *"Validation and code review succeeded in 07, the doc-sync gate is green, and I closed the cycle according to the Merge strategy in `conventions.md` (`<local merge: squash | merge commit | rebase — by the Merge type` / `PR created>`). The cycle closed successfully, and it produced version `<X.Y.Z>` (`VERSION`). The main-branch check (`pr-round.py fresh`): `<the OK line of its output>`. `<on the branch of skipping the dev test: “We skipped the dev test because of an environment error (<the reason>; test-report/dev-test/failed-validation-NN.md): the cycle was merged without a dev test.”>`"*
+>
+> *In a support-code cycle (the bump `VERSION_STEP=NONE`) instead of the first two sentences: "The validation closed with a support-code round (only the fast tests — the cycle has no product change, so the code review was skipped), the doc-sync gate is green, and I closed the cycle according to the Merge strategy in `conventions.md`. The version did not change (`<X.Y.Z>`), there was no deploy and no dev test."*
 
 Then the output of `phase-close.py`, **verbatim** — the script chooses the next step from the roadmap (is there a next, still open cycle; for a bugfix cycle, if a suspended cycle waits for it, its continuation). If the last line of the output is the switch-back question, wait for the answer — this is the only exception to “verbatim, nothing after”:
 

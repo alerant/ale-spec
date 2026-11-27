@@ -653,6 +653,8 @@ def cycle_version(cycle_path):
                 if line.startswith("VERSION_") and "=" in line)
     if not vals.get("VERSION_NEXT"):
         return None
+    if vals.get("VERSION_STEP") == "NONE":
+        return f"{vals['VERSION_NEXT']} — {ui('cs_version_none')}"
     return (f"{vals['VERSION_NEXT']} — {ui('cs_version_expected')} "
             f"({vals.get('VERSION_STEP', '?')}, {ui('cs_version_from')}: {vals.get('VERSION_FROM', '?')})")
 

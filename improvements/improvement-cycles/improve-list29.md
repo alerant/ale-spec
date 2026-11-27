@@ -1,6 +1,6 @@
 # `list29` — Validálás csak a fő alkalmazásra; a dokumentáció oldaltáblájának sorrendje
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-27) — P1–P3 kész: a döntési pont, a segédkód-szakasz és a segédkód-kör
+> **Állapot:** `Végrehajtás alatt` (2026-11-27) — P1–P4 kész: a döntési pont, a segédkód-szakasz, a segédkód-kör és a léptetés nélküli ciklusvég
 > **Branch:** `improve-list29`
 >
 > A kör a Felhasználó két kisebb fejlesztési kérését viszi végig (a `improvements/brainstorm/19-tobb-kisebb-fejlesztes.md`
@@ -459,6 +459,21 @@ A becslés a mai esetszámra szól; a P1–P4 és a P6 új T0-esetei (kb. 25, eg
   zöld. A teljes T0 első futása a `T0/static/script-messages`-en bukott (a `round-log.py --type` súgójában
   ékezetes szó a nyelvi táblán kívül) — ékezet nélkülire javítva; utána 375 zöld, 144 piros, mind a
   referencia-jegyzék várt eltérése (a P7 fogadja el).
+- 2026-11-27: **P4** kész — `version-bump.py`: a `cycle_product_change` `no`-jára (a fő ág a `--base`-ből) `NONE`
+  ág — `VERSION_NEXT` = `VERSION_FROM`, a `VERSION` és a szinkron-parancs nem fut, a nyom `step: NONE` (`changed:
+  []`), a `CHANGED` csak a nyom, a `--dry-run` „nincs léptetés” sort ír, a `--restore` `NONE` nyomnál csak a nyomot
+  törli; No-VCS-ben (a `vcs` ágon kívül) mindig léptet; a döntés hibája léptetést ad (a mai viselkedés).
+  `cycle-status.py`: a Verzió-sor „nincs léptetés — nincs termék-változás”; a CI `CE4/b` `VERSION_STEP=NONE`-nál egy
+  naplósort ír (`cirm_bump_none`, `ui_text`), a `VERSION_PATHS` gyűjtése változatlan. A `09` (a 2. lépés `NONE` ága: a
+  nyom commitja `cycle-NN: 09 - verzió <X.Y.Z> (nincs léptetés)`, a deploy és a dev-teszt kimarad, a
+  `DEPLOY_LAST_SUCCESS` nem változik, folytatás a 4. lépéssel; az 1. szakasz folytatási bekezdése `step: NONE`
+  nyomnál a 4. lépéssel folytat), a `09b` (`NONE` ág: a PR köre segédkód-kör), a `09-merge.md` záró üzenete, a
+  `version-major.md` és a sablon `## Verziózás` magyarázata, mindkét nyelven. Próbák: a `version-bump/no-product-change`,
+  `cycle-status/no-bump`, `ci-run-review-merge/ce4b-none` (a `ce4b_version_bump` a CI-belépőből kivágva, a
+  `push-skip-guard` mintájára) és a többi `version-bump` / `cycle-status` eset zöld; `bash -n` zöld; a nyelvi
+  paritás először bukott (a magyar záró üzenet „kimaradt” szava egy státusz-érték, az angolban nincs párja) —
+  átfogalmazva zöld; `docs-tree-check`, `product-text-check` zöld; a teljes T0: 378 zöld, 144 piros, mind a
+  referencia-jegyzék várt eltérése.
 
 ## 8. Végrehajtási utasítás
 

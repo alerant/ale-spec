@@ -2508,6 +2508,76 @@ def _vg_support_qf_no_categories(ctx):
     return done(ctx, problems)
 
 
+# ── a ciklusvég léptetés nélkül (`VERSION_STEP=NONE`) ────────────────────────
+
+def _vb_no_product_change(ctx):
+    """Segédkód-ciklus (csak `mocks/`): a `--dry-run` `VERSION_STEP=NONE`, `VERSION_NEXT` = `VERSION_FROM`; a
+    léptetés a `VERSION`-hez nem nyúl, a nyom `step: NONE`, a `CHANGED` csak a nyom; a `--restore` üres művelet;
+    egy `src/` változás után `MINOR`."""
+    problems = []
+    root = _pc_project(ctx)
+    _pc_commit(root, {"mocks/a.py": "A = 2\n"})
+    vb = lambda *a: script(ctx, "version-bump.py", PC_CYCLE, *a, cwd=root)  # noqa: E731
+    expect(vb("--dry-run"), 0, "VERSION_STEP=NONE", "VERSION_NEXT=1.0.0", "nincs léptetés", problems=problems,
+           label="--dry-run")
+    r = vb()
+    expect(r, 0, "VERSION_STEP=NONE", f"CHANGED\t{PC_CYCLE}/version-bump.json", problems=problems, label="léptetés")
+    changed = [l for l in (r.stdout or "").splitlines() if l.startswith("CHANGED")]
+    if len(changed) != 1:
+        problems.append(f"a CHANGED sorok: {changed}")
+    if (root / "VERSION").read_text().strip() != "1.0.0":
+        problems.append("a VERSION megváltozott")
+    trace = root / PC_CYCLE / "version-bump.json"
+    if not trace.is_file() or json.loads(trace.read_text()).get("step") != "NONE":
+        problems.append("a nyom nem `step: NONE`")
+    expect(vb("--restore"), 0, "léptetés nélküli nyom", problems=problems, label="--restore")
+    if trace.exists() or (root / "VERSION").read_text().strip() != "1.0.0":
+        problems.append("--restore: a nyom megmaradt, vagy a VERSION változott")
+    _pc_commit(root, {"src/s.py": "S = 2\n"})
+    expect(vb("--dry-run"), 0, "VERSION_STEP=MINOR", "VERSION_NEXT=1.1.0", problems=problems, label="termék-változás")
+    return done(ctx, problems)
+
+
+def _cs_no_bump(ctx):
+    """`cycle-status.py`: a segédkód-ciklus Verzió-sora „nincs léptetés — nincs termék-változás”."""
+    problems = []
+    root = _pc_project(ctx)
+    (root / "specs" / "roadmap.md").write_text("# Roadmap\n\n## Cycle 01 — x\n\n- x\n", encoding="utf-8")
+    _pc_commit(root, {"mocks/a.py": "A = 2\n"})
+    r = script(ctx, "cycle-status.py", PC_CYCLE, cwd=root)
+    if r.returncode not in (0, 1) or "nincs léptetés — nincs termék-változás" not in (r.stdout or ""):
+        problems.append(f"rc={r.returncode} — {(r.stdout + r.stderr)[-400:]}")
+    return done(ctx, problems)
+
+
+def _ci_ce4b_none(ctx):
+    """A CI `CE4/b` (`ce4b_version_bump`, a CI-belépőből kivágva) segédkód-ciklusban: a naplósor (nincs
+    verzió-léptetés), `exit 0`, a `VERSION` érintetlen, a `VERSION_PATHS` csak a nyom."""
+    problems = []
+    conv = conventions(rest=REST + SUPPORT)
+    root = project(ctx, conv, cycle="cycle-01-x", remote=True, branch="feature/cycle-01-x",
+                   files={"mocks/a.py": "A = 1\n", "VERSION": "1.0.0\n", f"{PC_CYCLE}/plan.md": "# Terv\n"})
+    _pc_commit(root, {"mocks/a.py": "A = 2\n"})
+    src = (ROOT / "prompts" / "ci" / "ci-run-review-merge.sh").read_text(encoding="utf-8")
+    m = re.search(r"^ce4b_version_bump\(\) \{.*?^\}$", src, re.M | re.S)
+    if not m:
+        problems.append("a `ce4b_version_bump` függvény nincs a CI-belépőben")
+        return done(ctx, problems)
+    harness = ctx.workdir / "ce4b.sh"
+    harness.write_text("log() { printf '%s\\n' \"$*\"; }\nstep() { printf '── %s\\n' \"$*\"; }\n"
+                       "ui_text() { printf '%s' \"$2\"; }\nce_fail() { echo \"CE_FAIL $1 $2\"; exit \"$1\"; }\n"
+                       + m.group(0) + "\nce4b_version_bump\nprintf 'VP %s\\n' \"${VERSION_PATHS[@]}\"\n",
+                       encoding="utf-8")
+    env = dict(os.environ, **GIT_ENV, CYCLE=PC_CYCLE, BASE="main", CONVENTIONS="conventions.md",
+               SCRIPT_DIR=str(SCRIPTS), PYTHON_BIN=sys.executable)
+    r = ctx.run(["bash", str(harness)], cwd=root, env=env, stdin_devnull=True, timeout=60)
+    expect(r, 0, "nincs verzió-léptetés", f"VP {PC_CYCLE}/version-bump.json", problems=problems, label="CE4/b NONE")
+    vps = [l for l in (r.stdout or "").splitlines() if l.startswith("VP ")]
+    if len(vps) != 1 or (root / "VERSION").read_text().strip() != "1.0.0":
+        problems.append(f"a VERSION_PATHS: {vps}, a VERSION: {(root / 'VERSION').read_text().strip()}")
+    return done(ctx, problems)
+
+
 DD_DT_ROUND = "specs/cycle-01-x/test-report/dev-test/round-01"
 
 
@@ -9530,6 +9600,9 @@ CASES = [
     ("run-tests/dev-deploy-pr-validate-skip", _dd_pr_validate_skip),
     ("validate-gate-check/diff-deploy-drift", _vg_diff_deploy_drift),
     ("run-tests/quick-flow-deploy-conditions", _rt_quick_flow_deploy_conditions),
+    ("version-bump/no-product-change", _vb_no_product_change),
+    ("cycle-status/no-bump", _cs_no_bump),
+    ("ci-run-review-merge/ce4b-none", _ci_ce4b_none),
     ("round-log/support-round-pass", _rl_support_round_pass),
     ("failure-counter/support-round-pass", _fc_support_round_pass),
     ("phase-close/support-round", _pcl_support_round),
