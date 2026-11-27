@@ -655,7 +655,7 @@ def check_test_review(cycle, rep, stage, require):
     path = rr.test_review_path(cycle, last["num"], BASE)
     rel = path.relative_to(cycle).as_posix()
     if last["type"] != "full":
-        return                      # a review-kapu már bukatta (PASS csak teljes körből)
+        return                      # gyors kör: a review-kapu már bukatta; segédkód-kör: nincs tesztek átnézése
     text = read(path)
     if text is None:
         rep.bad(ui("vg_no_test_review", label=label, rel=rel))

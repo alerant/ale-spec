@@ -1,6 +1,6 @@
 # `list29` — Validálás csak a fő alkalmazásra; a dokumentáció oldaltáblájának sorrendje
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-27) — P1–P4 kész: a döntési pont, a segédkód-szakasz, a segédkód-kör és a léptetés nélküli ciklusvég
+> **Állapot:** `Végrehajtás alatt` (2026-11-27) — P1–P5 kész: a segédkód-ciklus a scriptekben, a promptokban és a dokumentációban
 > **Branch:** `improve-list29`
 >
 > A kör a Felhasználó két kisebb fejlesztési kérését viszi végig (a `improvements/brainstorm/19-tobb-kisebb-fejlesztes.md`
@@ -474,6 +474,20 @@ A becslés a mai esetszámra szól; a P1–P4 és a P6 új T0-esetei (kb. 25, eg
   paritás először bukott (a magyar záró üzenet „kimaradt” szava egy státusz-érték, az angolban nincs párja) —
   átfogalmazva zöld; `docs-tree-check`, `product-text-check` zöld; a teljes T0: 378 zöld, 144 piros, mind a
   referencia-jegyzék várt eltérése.
+- 2026-11-27: **P5** kész — a 9. szakasz T1-sorai mindkét nyelven: `conventions.md` (új `## Tesztelési segédkód:
+  ami nem a termék` szakasz — a zárt irány, a termék-változás döntése a kizárásokkal, a vegyes diff, a telepítés
+  felülírása, a `conventions.md` más szakaszának változása, az újramérés, a No-VCS hatástalansága, a sorhibák, a
+  kitöltés és a menet közbeni frissítés; a nem-mag szakaszok kivétele; a `Verziózás` `NONE`-ja; a szakasz-szavak),
+  `self-healing-loops.md`, `quality-gates.md`, `full-flow.md`, `alespec-sdlc.md`, `concepts.md`,
+  `cycle-artifacts.md`, `centralized-ci.md`, `skills-and-agents.md`, `lightweight-flow.md`, `troubleshooting.md`
+  (három új tünet-sor), `process-diagram.md` (a `07` új éle, a `09` `NONE` ága, a mermaid-paritás megmaradt); az
+  `ale-spec-directory-structure.md` script- és fájl-sorai; a meta-prompt script-táblájának 10 sora (`list29`
+  bejegyzés). A „Promptok aktuális állapota” `list29`-bekezdése a P7-be került (a skill szerint az utolsó csomag
+  commitjába, a keret tesztje elé — a P6-ot is összefoglalja). Mellékjavítás: a `validate-gate-check.py` egy elavult
+  megjegyzése („PASS csak teljes körből”). A munkát egy fork írta a P6-tal párhuzamosan (diszjunkt fájlokon), én
+  átnéztem és mértem. Próbák: `docs-tree-check` (az új `DG13`-mal is), `product-text-check --check`, nyelvi paritás
+  `--strict` zöld; az E8 söprés `docs/` találatai mind kimondják a kivételt vagy nem erről szólnak; a teljes T0 (a P6
+  folyamatban lévő munkafáján futott): 379 zöld, 144 piros, mind a referencia-jegyzék várt eltérése.
 
 ## 8. Végrehajtási utasítás
 
