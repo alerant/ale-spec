@@ -228,6 +228,13 @@ _**Mikor érinti egy ciklus a telepítést** — a keret egyetlen forrása erre 
 
 _**A két mező.** **Dev deploy a validálásban:** ha egy feltétel teljesül, a validálás (`/as-validate`, `/as-validate-quick-flow`) teljes köre a próba-telepítés után a ciklus kódját **a közös dev-környezetre is telepíti** (a `## Deploy a teszt-környezetre` parancsaival, a ciklus-címkével mint verzióval), health-checket és dev-tesztet futtat — `yes`; `no — <indok>`: nem, a dev deploy csak a ciklusvégen fut; `undecided`: még nincs eldöntve — a validálás kimondja a kihagyást, és a pótlás parancsát adja (`/as-project-setup deploy`). A lépés a futás elején egyszer kér megerősítést; bukáskor a javító hurok újra telepíthet, a `Visszaállító parancs` csak a hurok megállásakor fut. A dev deploy csak `Deploy állapota: ready` mellett indul. **Dev deploy útvonala:** melyik ciklusvég-úton fut a validálás dev deployja — `all`: a PR-es és a PR nélküli úton is, `no-pr`: csak PR nélkül (`PR submission: no`). A dev deploy mindig a fejlesztő gépén, a helyi validálásban fut; a PR köre (`pr-validate`) nem telepít a dev-környezetre. A `## Deploy a teszt-környezetre` `ready` állapota vagy `ready` próba-telepítés mellett a táblában legalább egy `files` sor kell._
 
+## Tesztelési segédkód
+
+_**Mi nem a termék** — a projekt tesztelési segédkódja: mock- és stub-szerverek, fixture-generátorok, teszt-appok, a teszteléshez és a mockoláshoz írt segédscriptek. Soronként egy glob-minta a repó gyökeréhez képest (`mocks/**`, `test-apps/**`, `scripts/mock-*.sh`); **ami nincs felsorolva, az termék** — egy elfelejtett sor csak egy felesleges teljes validálási kört okoz, sosem kihagyott validálást. Ha a ciklus változása (a fő ág óta, a `specs/`, a generált dokumentáció, a `README`-k és a keret fájljai nélkül) csak segédkódot érint, a validálás csak a gyors teszteket futtatja (kódelemzés, kódreview, nehéz tesztek és DoD-kapu nélkül), és a ciklusvég nem léptet verziót, nem telepít és nem dev-tesztel. Termék-változás: a vegyes változás, egy `## Telepítést érintő változások` `files` mintájára eső fájl, és a `conventions.md` e szakaszon kívüli változása. Az üres tábla a kimondott „nincs segédkód” — minden változás termék, mint a szakasz hiányakor; verziókezelő nélkül a szakasz hatástalan. A döntést a `run-tests.py --product-change <ciklus>` mutatja meg. Üres `Glob` cella, abszolút út, `..`-t tartalmazó minta és ismétlődő sor hiba (`conventions-check.py values`); a táblát a `/as-project-setup support-code` állítja be, és az a ciklus frissíti, amelyik új mock- vagy teszt-app-mappát hoz._
+
+| Glob | Miért |
+|---|---|
+
 ## HTTPS és tanúsítványok
 
 **HTTPS mindenhol:** igen _(`igen` · `nem — <indok>` · `undecided`)_

@@ -3777,6 +3777,32 @@ def _deploy_state_no_files_row(ctx):
     return done(ctx, problems)
 
 
+def _cc_support_code(ctx):
+    """A `## Tesztelési segédkód` tábla a `conventions-check.py values`-ban: a jó tábla és a hiányzó szakasz
+    tiszta; az üres `Glob` cella, az abszolút út, a `..`-t tartalmazó minta és az ismétlődő sor `exit 1` a sor
+    helyével és a `/as-project-setup support-code` paranccsal."""
+    problems = []
+    good = ("## Tesztelési segédkód\n\n| Glob | Miért |\n|---|---|\n| `mocks/**` | a mockok |\n"
+            "| `test-apps/**` | a teszt-appok |\n\n")
+    root = project(ctx, bound_conventions() + good)
+    expect(script(ctx, "conventions-check.py", "values", cwd=root), 0, "rendben", problems=problems, label="jó tábla")
+    (root / "conventions.md").write_text(bound_conventions(), encoding="utf-8")
+    expect(script(ctx, "conventions-check.py", "values", cwd=root), 0, "rendben", problems=problems,
+           label="hiányzó szakasz")
+    bad = [("| — | x |", "üres a `Glob` cella", "üres cella"),
+           ("| `/opt/mocks/**` | x |", "abszolút út", "abszolút út"),
+           ("| `../shared/**` | x |", "`..`-t tartalmaz", "dotdot"),
+           ("| `mocks/**` | újra |", "ismétlődik", "ismétlés")]
+    for row, needle, label in bad:
+        text = bound_conventions() + good.replace("| `test-apps/**` | a teszt-appok |\n",
+                                                  "| `test-apps/**` | a teszt-appok |\n" + row + "\n")
+        (root / "conventions.md").write_text(text, encoding="utf-8")
+        line = next(i for i, l in enumerate(text.splitlines(), 1) if l == row)
+        expect(script(ctx, "conventions-check.py", "values", cwd=root), 1, f"conventions.md:{line}", needle,
+               "/as-project-setup support-code", problems=problems, label=label)
+    return done(ctx, problems)
+
+
 def _cc_deploy_conditions(ctx):
     """A feltétel-tábla és a két mező a `conventions-check.py`-ban és a `--deploy-state`-ben: az
     üres minta, az ismeretlen fajta és az ismeretlen `config` érték `values` `exit 1` a sor
@@ -9481,6 +9507,7 @@ CASES = [
     ("conventions-check/json", _cc_json),
     ("conventions-check/get", _cc_get),
     ("conventions-check/deploy-conditions", _cc_deploy_conditions),
+    ("conventions-check/support-code", _cc_support_code),
     ("main-ahead-check/format-4", _mac_format_4),
     ("main-ahead-check/bad-value", _mac_bad_value),
     ("ci-run-review-merge/ce-pre-values", _ci_pre_values),

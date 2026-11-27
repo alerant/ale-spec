@@ -1,6 +1,6 @@
 # `list29` — Validálás csak a fő alkalmazásra; a dokumentáció oldaltáblájának sorrendje
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-27) — P1 kész: a termék-változás döntési pontja
+> **Állapot:** `Végrehajtás alatt` (2026-11-27) — P1–P2 kész: a döntési pont és a segédkód-szakasz
 > **Branch:** `improve-list29`
 >
 > A kör a Felhasználó két kisebb fejlesztési kérését viszi végig (a `improvements/brainstorm/19-tobb-kisebb-fejlesztes.md`
@@ -422,6 +422,18 @@ A becslés a mai esetszámra szól; a P1–P4 és a P6 új T0-esetei (kb. 25, eg
   `exit 2`); a 11 új T0-eset zöld; nyelvi paritás (default, `--strict`), `docs-tree-check`, `product-text-check`
   zöld; a teljes T0: 363 zöld, 144 piros — mind a referencia-jegyzék várt eltérése (`doc_parsers.py`,
   `run-tests.py`, `lang-keys.json`; a P7 fogadja el).
+- 2026-11-27: **P2** kész — a sablon `## Tesztelési segédkód` / `## Test support code` szakasza a
+  `## Telepítést érintő változások` után (üres `| Glob | Miért |` tábla, a dőlt magyarázatban a zárt irány, az
+  üres tábla és a No-VCS jelentése); a `00` javasolt értékes táblájának `T15` sora és magyarázó pontja (repó-átnézés:
+  mock-, stub-, fixture-, teszt-app-, segédscript-mappák), a szakasz-szó `support-code` / `tesztelési-segédkód`
+  a `00` két listájában, a `conventions-redirect.md#parancs`-ban és a `help.md`-ben; a `conventions-check.py
+  values` a tábla sorhibáit is méri — a `bound_field_errors`-ba szándékosan nem került, mert azt minden fázis
+  belépője futtatja, és a lista nem kér új, fázist megállító kaput; a GC1 táblájának új sora, a 4. feltétel
+  kivétele, a `quality-check-plan-code` / `quality-check-tasks` felsorolása és a `03a` `Kapu-konfiguráció` sora
+  (mindkét nyelven). Próbák: a `conventions-check/support-code` és a többi 6 `conventions-check` eset zöld; a
+  telepített `as-00-project-setup` mindkét nyelven hordozza a szakaszt (scratch-telepítés); a telepített quick-flow
+  441 (hu) / 443 (en) sor (≤ 445); nyelvi paritás (default, `--strict`), `docs-tree-check`, `product-text-check`
+  zöld; a teljes T0: 364 zöld, 144 piros — mind a referencia-jegyzék várt eltérése (a P7 fogadja el).
 
 ## 8. Végrehajtási utasítás
 

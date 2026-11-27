@@ -15,12 +15,13 @@ A `conventions.md` a **projekt** szintű igazságforrás, és a `00-project-setu
 | `## <sec:cv_merge_strategy>` | a ciklusvég merge-ága (`09`/`09a`–`09b`) | a merge-ág rossz úton próbálkozik |
 | `## <sec:cv_review_and_merge>` | a ciklusvég skill-családja (`09`/`09a`–`09b`) | rossz topológia: a PR megkerülése vagy felesleges PR; a PR körének validálása kimarad vagy fölöslegesen fut |
 | `## <sec:cv_ports>`, `## <sec:cv_env_vars_short>` | 06/07 futtatás | a teszt más konfigurációval fut, mint a fejlesztés |
+| `## <sec:cv_support_code>` | `run-tests.py` termék-változás döntése (a 07 belépője, a `09` / `09b` / CI léptetése, a PR köre) | egy fel nem vett mock- vagy teszt-app-mappa felesleges teljes kört és verzióléptetést okoz |
 
 **Hogyan módosít egy ciklus konvenciót — a négy feltétel:**
 1. **Explicit döntés,** nem melléktermék: a `spec.md`-ben legyen rá `DoD-NN` pont (vagy legalább a plan `<sec:goal_and_approach>` szekciójában kimondott döntés), hogy a ciklus a konvenciót is megváltoztatja.
 2. **A plan tervezi:** a `conventions.md` érintett szekciója szerepel a `<sec:planned_changes>`-ban, a **konkrét új tartalommal** (nem „frissítjük a konvenciókat" jelleggel).
 3. **Van rá task:** a `tasks.md`-ben külön task szerkeszti a `conventions.md`-t. A marker `[GREEN]` (repo-fájlt módosít), **nem** `[OPS]`.
-4. **A kapu ugyanebben a ciklusban újra fut:** a 07 TELJES köre a frissített `conventions.md`-vel validál — így a változás bizonyítottan működik, nem a következő ciklusra hagyott adósság.
+4. **A kapu ugyanebben a ciklusban újra fut:** a 07 TELJES köre a frissített `conventions.md`-vel validál — így a változás bizonyítottan működik, nem a következő ciklusra hagyott adósság. Kivétel: ha a ciklus a `conventions.md`-ből csak a `## <sec:cv_support_code>` szakaszt, a kódból csak tesztelési segédkódot változtat, a 07 segédkód-köre validál (csak a gyors tesztek).
 
 > **Mikor NEM a ciklus dolga:** ha a kérdés az, hogy a **projekt-konvenció maga** helyes-e (más teszt-eszköz, más merge-stratégia, más naming), az **emberi döntés**, és a `conventions.md`-hez a fázis nem nyúl — a felhasználónak ezt mondja: <!-- INCLUDE:lang/conventions-redirect.md#parancs --> (A `05-analyze` súlyos konvenció-ütközés ága ugyanígy a `00`-ra irányít.) A GC1 arról szól, amikor a döntés **már megvan**, és a ciklus végrehajtja: azt nem kell a `00`-ba visszatolni.
 

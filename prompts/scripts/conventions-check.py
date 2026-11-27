@@ -50,7 +50,8 @@ Használat:
   notification-channel, issue-target, deploy-state, trial-deploy-state, trial-deploy-mode,
   dev-deploy-validate, dev-deploy-route, https-everywhere. A `values` a
   `## Telepítést érintő változások` feltétel-táblájának sorait is méri (üres sor, ismeretlen fajta
-  vagy `config` érték). A bekötött pluginok mezőit (a Sonarét is) a plugin `check` hookja méri
+  vagy `config` érték), és az opcionális `## Tesztelési segédkód` tábláját (üres `Glob` cella, abszolút
+  út, `..`-t tartalmazó minta, ismétlődő sor; a hiányzó szakasz nem hiba). A bekötött pluginok mezőit (a Sonarét is) a plugin `check` hookja méri
   (`static-checks.py --check`).
 
 A `--conventions` alapja: a git gyökér `conventions.md`-je, git nélkül a munkakönyvtáré.
@@ -66,7 +67,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 from lang_keys import commands, fld, sec, ui  # noqa: E402
 from doc_parsers import (BOUND_FIELDS, CONVENTIONS_FORMAT, bound_error_line, bound_field_errors,  # noqa: E402
-                         bound_field_value, format_marker, section_body)
+                         bound_field_value, format_marker, section_body, support_code_errors)
 import plugin_loader as pl  # noqa: E402
 
 _HERE = Path(__file__).resolve().parent
@@ -181,7 +182,7 @@ def cmd_values(args):
     path = conventions_path(args.conventions)
     errors = bound_field_errors(path)
     if errors is not None:
-        errors = errors + analyzer_errors(path)
+        errors = errors + analyzer_errors(path) + support_code_errors(Path(path).read_text(encoding="utf-8"))
     if errors is None:
         print(ui("cc_no_conventions", path=path), file=sys.stderr)
         return 2
