@@ -520,6 +520,7 @@ A becslés a mai esetszámra szól; a P1–P4 és a P6 új T0-esetei (kb. 25, eg
   2,30 USD-s keret a következő `e2e` futáson fut le.
 - 2026-11-27: **Végrehajtás kész** — mind a hét csomag és mind a nyolc elfogadási próba kész; nyitott tétel nincs.
 - 2026-11-27: **Master merge kész** — `can-merge` zöld (`20261127T092043Z-auto`, `788a67f`); a `main` (`5e0c200`) nem mozdult az ág óta, a `--no-ff` beolvasztás ütközés nélkül; a beolvasztás a fő munkafában (a `main` ott van kicsekkolva).
+- 2026-11-27: **release-döntés** — most nincs kiadás (a Felhasználó döntése); az ajánlat `v4.1.0` volt (a `list28` és a `list29` visszafelé kompatibilis új képesség).
 
 ## 8. Végrehajtási utasítás
 

@@ -44,4 +44,4 @@
 ## D. Beolvasztás
 
 - [x] merge a `main`-be (`can-merge`), `chore: improvement-status`
-- [ ] release-döntés
+- [x] release-döntés — most nincs kiadás (a Felhasználó döntése, 2026-11-27)
