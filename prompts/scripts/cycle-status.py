@@ -736,7 +736,8 @@ def validation_rounds(cycle_path):
         return None
     full = sum(1 for b in blocks if b["type"] == "full")
     light = sum(1 for b in blocks if b["type"] == "light")
-    return ui("cs_rounds_breakdown").format(total=len(blocks), full=full, light=light,
+    support = sum(1 for b in blocks if b["type"] == "support")
+    return ui("cs_rounds_breakdown").format(total=len(blocks), full=full, light=light, support=support,
                                             last=blocks[-1]["result"].upper())
 
 
@@ -751,7 +752,8 @@ def dev_test_loop(cycle_path):
         return None
     full = sum(1 for b in blocks if b["type"] == "full")
     light = sum(1 for b in blocks if b["type"] == "light")
-    return ui("cs_rounds_breakdown").format(total=len(blocks), full=full, light=light,
+    support = sum(1 for b in blocks if b["type"] == "support")
+    return ui("cs_rounds_breakdown").format(total=len(blocks), full=full, light=light, support=support,
                                             last=blocks[-1]["result"].upper())
 
 

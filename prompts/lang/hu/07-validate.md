@@ -16,7 +16,7 @@
 **Utolsó frissítés:** YYYY-MM-DD HH:MM
 **Újravalidálás:** Újravalidálás a `dev-test/failed-validation-01.md` bedolgozása után (`drift-03`). _(csak egy hibaleírás bedolgozása utáni validálásban — a `round-log.py open --revalidation` írja, a kör döntésének első mondatába is)_
 
-_Teljes kör: minden teszt, a statikus ellenőrzések, teljes kódreview, a Definition of done és a végén a tesztek átnézése — PASS csak ilyen körből adható. Gyors kör: egy javítás után csak a gyors tesztek, a bukott elem és a javítás review-ja fut. Egy validálásban legfeljebb három javítási kísérlet van._
+_Teljes kör: minden teszt, a statikus ellenőrzések, teljes kódreview, a Definition of done és a végén a tesztek átnézése — PASS ilyen körből adható. Gyors kör: egy javítás után csak a gyors tesztek, a bukott elem és a javítás review-ja fut. Segédkód-kör: ha a ciklusban nincs termék-változás (csak tesztelési segédkód változott), csak a gyors tesztek futnak — ebből is adható PASS. Egy validálásban legfeljebb három javítási kísérlet van._
 
 ---
 

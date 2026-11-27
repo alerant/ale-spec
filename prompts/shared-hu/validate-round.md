@@ -39,6 +39,7 @@ A validáció bármikor megszakadhat. Újraindítás (ismételt futtatás) eset�
 |---|---|---|
 | **Teljes kör** | (a) a fázis **első** köre; (b) a **záró megerősítő** kör | 1. gyors tesztek → 2. **statikus réteg: statikus ellenőrzések a kódelemzővel + kódreview** (csak ha 1. zöld) → 3. nehéz tesztek + regresszió (csak ha 1–2. zöld) → 3/b. **próba-telepítés**, ha a ciklus a telepítést érinti (csak ha 1–3. zöld) → 3/c. **dev deploy**, ha a projekt a validálásban kéri (csak ha 1–3/b. zöld) → 4. DoD/tasks/riport-kapu, és ha a hívó skillben van, a végén a tesztek átnézése |
 | **Gyors kör** | minden **javítás utáni** kör, amíg zöld nem lesz | **a teljes gyors teszt-készlet** (unit/typecheck) + **kizárólag az(ok) a bukott item(ek)**, ami(k) nehéz teszt, statikus ellenőrzés (a kódelemző tétele is) vagy review-finding volt(ak) — semmi más. Review-tételnél az `as-reviewer` gyors körös futása: az előző kör nyitott tételeit és a javítás diffjét nézi, és a saját kör-mappájába ír (RV2). **A próba-telepítés és a dev deploy gyors körben nem fut** — egy bukott próba-telepítés vagy dev deploy javítását a következő teljes kör igazolja vissza |
+| **Segédkód-kör** | a ciklusban nincs termék-változás — csak tesztelési segédkód változott (a belépő `PRODUCT-CHANGE: no` és `QUICK-CATEGORY: yes` sora); a fázis minden köre ilyen | **csak a gyors tesztek** (1.) — a statikus réteg, a nehéz tesztek, a próba-telepítés, a dev deploy, a DoD-, a tasks- és a riport-kapu, és a tesztek átnézése kimarad, a lépés-táblában `<status:skipped> — nincs termék-változás` sorral. Zöld → PASS; piros → a szokásos javító hurok, utána újra segédkód-kör. Ha közben termék-változás jön, a kör nem érvényes (a záró kapu és a ciklusvég újramér) |
 
 **A hurok menete:**
 
@@ -51,12 +52,12 @@ A validáció bármikor megszakadhat. Újraindítás (ismételt futtatás) eset�
 
 **Kötelező szabályok:**
 
-1. **PASS kizárólag teljes körből adható**, amelyben a **kódreview is lefutott és tiszta** (RV1). Egy zöld gyors kör **nem** validálás — utána **azonnal** teljes megerősítő kör indul, ugyanabban a menetben, javítás nélkül. („Zöld volt a unit, biztos jó" → tilos.)
+1. **PASS kizárólag teljes körből adható**, amelyben a **kódreview is lefutott és tiszta** (RV1). Egy zöld gyors kör **nem** validálás — utána **azonnal** teljes megerősítő kör indul, ugyanabban a menetben, javítás nélkül. („Zöld volt a unit, biztos jó" → tilos.) **Kivétel a segédkód-kör:** termék-változás nélküli ciklusban a zöld segédkód-kör PASS — review nélkül, mert nincs termékkód, amit nézni kellene.
 2. **A gyors kör is EGY kör** (VD4a): a végén pontosan egy `failure-counter.py` bejegyzés készül, ugyanazokkal az item-nevekkel. A bukott gyors kör után ugyanúgy javítás jön, ugyanazon a közös számlálón; a zöld gyors kör nem nullázza a számlálót.
 3. **Ha a bukás nehéz teszt, statikus ellenőrzés (a kódelemző tétele) vagy review-finding volt**, azt az **egy** itemet a gyors körben is vissza kell igazolni (review-tételnél az `as-reviewer` gyors körös futásával, amely az előző kör nyitott tételeit nézi), azaz le kell futtatni (különben nem lehet visszaigazolni a javítást) — de csak azt, nem a teljes nehéz készletet. Egyetlen E2E teszteset futtatásához a stack felhúzása is kell; ha ez nem oldható meg részlegesen (a plan szerint csak a teljes készlet futtatható), akkor **az a kör teljes lesz** — jelöld így a riportban.
 4. **A gyors készletet nem szűkítjük.** A gyors körben a **teljes** unit/typecheck suite fut (nem csak a bukott tesztfájl) — másodpercekbe kerül, viszont elkapja, ha a javítás máshol tört el valamit. Teszt-fájl kiválogatás nem a te dolgod.
 5. **A stack életciklusa változatlan:** minden nehéz-teszt futás tiszta indítás + takarítás. Az inkrementális hurokkal ez tipikusan csak 2× történik meg egy validálásban.
-6. **A kör típusa a `## <sec:round> N` blokk fejlécében áll**: `— <status:round_type_full>` vagy `— <status:round_type_light>` (a `round-log.py open --type teljes|gyors` írja). A riport eleje egy mondatban elmagyarázza a két típust — ezt a szkript írja a fájl létrehozásakor.
+6. **A kör típusa a `## <sec:round> N` blokk fejlécében áll**: `— <status:round_type_full>`, `— <status:round_type_light>` vagy `— <status:round_type_support>` (a `round-log.py open --type teljes|gyors|support` írja). A riport eleje egy mondatban elmagyarázza a három típust — ezt a szkript írja a fájl létrehozásakor.
 
 ---
 
@@ -130,7 +131,7 @@ python3 <platform-scripts-mappa>/round-log.py open \
 ```
 
 - A `--timestamp` konkrét string: egy külön `date '+%Y-%m-%d %H:%M'` hívással kérdezd le, és a kiírt értéket írd be — ne `$(date …)`-vel (lásd a hurok időbélyeg-szabályát).
-- A `--type` értéke `teljes` vagy `gyors` (lásd „Kör-típusok"), a `--trigger` a kör indítója érthető szavakkal (a 07-validate első futása / a N. javítás után / megerősítő kör / egy megszakadt futás folytatása).
+- A `--type` értéke `teljes`, `gyors` vagy `support` (segédkód-kör; lásd „Kör-típusok"), a `--trigger` a kör indítója érthető szavakkal (a 07-validate első futása / a N. javítás után / megerősítő kör / egy megszakadt futás folytatása).
 - A kimenet utolsó sora a **`round-subdir:`** — ezt az útvonalat add át a `run-tests.py`-nak, az `as-test-runner`-nek és a riport-kapunak.
 - **Megszakadt futás folytatásakor** add hozzá a `--reuse-open` kapcsolót: ha az utolsó kör még `folyamatban`, nem nyit újat.
 - **Újravalidálás egy hibaleírás bedolgozása után** (a belépő felismerte, lásd a skill belépőjét): az első kör megnyitásakor add hozzá a `--revalidation <mappa>/failed-validation-NN.md` kapcsolót (és ha a bedolgozás driftet épített be, a `--revalidation-drift drift-NN`-t) — a szkript a riport fejlécébe és a kör döntésének első mondatába írja, miért fut újra a validálás.
@@ -198,7 +199,7 @@ Egy tétel `state` mezője — az `<field:f_state>` — a négy alak egyike (egy
 
 A blokk tartalmi elvárásai (amit a fájl `steps` / `findings` / `dod` / `decision` mezőivel töltesz):
 
-1. **Fejléc-sor**: a `— folyamatban` helyére a kör eredménye (`— PASS` / `— FAIL` / `— <status:round_interrupted>`); a kör típusa (`<status:round_type_full>` / `<status:round_type_light>`) maradjon.
+1. **Fejléc-sor**: a `— folyamatban` helyére a kör eredménye (`— PASS` / `— FAIL` / `— <status:round_interrupted>`); a kör típusa (`<status:round_type_full>` / `<status:round_type_light>` / `<status:round_type_support>`) maradjon.
 2. **`### <sec:round_steps>`** — egy lépés egy sor, a végrehajtás sorrendjében, a kezdés idejével; az eredményben előbb a következtetés, utána az `as-test-runner` **szó szerinti bizonyítéka** (kiadott parancs + `X passed / Y failed / Z skipped`); a **kihagyott** lépésnél az indok (`kihagyva — az 1. lépés bukott`, `kihagyva — a statikus réteg bukott`, `kihagyva — gyors kör`, `kihagyva — a terv nem írja le, hogyan fut`).
 3. **`### <sec:round_findings>`** — minden találat, a fenti tábla szerint. Külön „bukott elemek” és „kódreview” szakasz nincs: a review eredménye a lépés-tábla egy sora (egy szó és egy mondat, a tételek felsorolása nélkül), a tételek ebben a táblában állnak.
 4. **`### <sec:definition_of_done>`** tábla, **`### Teszt-riportok`**, **`### Tasks elvégzettsége`**, és ha volt javítás: **`### <sec:round_fixed_items>`** (tételenként: `<field:f_fixed_item>` · `<field:f_what_changed>` · `<field:f_files>` — a `round-log.py fix` írja a javító ágensek tételenkénti jelentéséből, és a fájllistát az írás-hatókör kapu ténylegesen változott fájljai ellen ellenőrzi).
@@ -260,6 +261,6 @@ Amit ezen felül mér:
 4. **A találatok és az állapotuk** — a „<sec:round_findings>” tábla minden találattal, és az `<field:f_state>` oszlopban az állapotuk a kör lezárásakor (`<status:finding_new>` · `<status:finding_open>`, hányadszor bukik egymás után · `<status:finding_closed>` · `<status:finding_wontfix>`, indokkal). A `<status:suggested>` és a `<status:nice_to_have>` tétel sorsa is itt látszik.
 5. **A javítás nyoma** — a „<sec:round_fixed_items>” tábla: tételenként mi változott, melyik fájlban (a változásból, nem a javító szabad összefoglalójából); a „<sec:round_verdict>” szakaszban a javítók és a két kapu (VD3a) ítélete. Ha a kapu gyengítést talált, **az érintett fájl és a visszaállítás ténye is** kerüljön be (a megállás hibaleírásába).
 6. **A kör döntése egy mondatban** — miért indult új kör, vagy miért állt meg a hurok.
-7. **A kör típusa (VD10)** — a `## <sec:round> N` fejlécben `<status:round_type_full>` vagy `<status:round_type_light>`, és a lépés-táblában a kihagyott lépéseknél az indok: „<status:skipped> — gyors kör". Az `## <sec:closing_summary>` **Körök** sora bontsa: hány teljes, hány gyors. Enélkül utólag nem ellenőrizhető, hogy a PASS teljes körből származik-e.
+7. **A kör típusa (VD10)** — a `## <sec:round> N` fejlécben `<status:round_type_full>`, `<status:round_type_light>` vagy `<status:round_type_support>`, és a lépés-táblában a kihagyott lépéseknél az indok: „<status:skipped> — gyors kör" (segédkód-körben „<status:skipped> — nincs termék-változás"). Az `## <sec:closing_summary>` **Körök** sora bontsa: hány teljes, hány gyors, hány segédkód-kör. Enélkül utólag nem ellenőrizhető, hogy a PASS teljes körből (vagy termék-változás nélküli segédkód-körből) származik-e.
 
 > **A review körei is ide kerülnek** (RV1): a `validation-report.md` a ciklus **teljes** minőségi története — tesztek és review egyaránt. A kör review-ja (`round-NN/code-review.md`) a tételek teljes leírása, nem napló: a tételek sorsát a riport kör-táblája, a próbaszámokat és a leállási korlátokat a bukás-számláló tartja nyilván.

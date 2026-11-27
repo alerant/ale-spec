@@ -2304,6 +2304,210 @@ def _pc_conventions_other_section(ctx):
     return done(ctx, problems)
 
 
+# ── a segédkód-kör (termék-változás nélküli ciklus: csak a gyors tesztek) ────
+
+SUP_REPORT = "# Validálási riport\n\n## Kör 1 — 2026-10-15 10:00 — segédkód-kör — PASS\n\nzöld\n"
+SUP_ROW = "| unit | gyors | — | `python3 -m unittest` | junit.xml | junit | — | lokális | {phase} |\n"
+
+
+def _sup_plan(rows):
+    return ("# Terv\n\n**Telepítést érint:** nem — könyvtár\n\n## Gépi futtatási tábla\n\n" + DT_HEAD
+            + "".join(rows))
+
+
+def _sup_repo(ctx, quick=False, rows=(SUP_ROW.format(phase="validate"),), report=SUP_REPORT, qf_cats="unit",
+              conv_table=False):
+    """A ciklus ága, amely csak a `mocks/`-ot változtatta, egy zöld segédkód-körrel (a `07` commitjával és —
+    teljes flow-ban — a `08` commitjával); a `conventions.md` `## Tesztelési segédkód` táblája `mocks/**`."""
+    conv = conventions(rest=REST + SUPPORT)
+    if conv_table:
+        conv = conv.replace("**Teszt-kategóriák:** unit\n\n", "**Teszt-kategóriák:** unit\n\n" + DT_HEAD
+                            + SUP_ROW.format(phase="—") + "\n")
+    root = project(ctx, conv, cycle="cycle-01-x", branch="feature/cycle-01-x",
+                   files={"src/a.py": "A = 1\n", "mocks/m.py": "M = 1\n", "README.md": "# x\n"})
+    c = root / FR_CYCLE
+    if quick:
+        (c / "spec-plan.md").write_text(f"# Spec-terv\n\n**Státusz:** Kész\n\n**Validálási kategóriák:** {qf_cats}\n",
+                                        encoding="utf-8")
+    else:
+        (c / "plan.md").write_text(_sup_plan(rows), encoding="utf-8")
+    (root / "mocks" / "m.py").write_text("M = 2\n", encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "cycle-01: 06-implement - done")
+    sha = git(root, "rev-parse", "HEAD").stdout.strip()
+    v = c / "test-report" / "validate"
+    (v / "round-01").mkdir(parents=True)
+    (v / "validation-report.md").write_text(report, encoding="utf-8")
+    (v / "round-01" / "results.json").write_text(json.dumps({"commit": sha, "dirty": False, "results": [
+        {"kategoria": "unit", "tipus": "gyors", "status": "PASS"}]}), encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "cycle-01: 07-validate")
+    if not quick:
+        (root / "docs-generated").mkdir()
+        (root / "docs-generated" / "system-overview.md").write_text("# x\n", encoding="utf-8")
+        (c / "doc-sync-plan.md").write_text("# terv\n", encoding="utf-8")
+        git(root, "add", "-A")
+        git(root, "commit", "-q", "-m", "cycle-01: 08-doc-sync")
+    return root
+
+
+def _sup_start(ctx, root):
+    return script(ctx, "validate-gate-check.py", FR_CYCLE, "--stage", "start", "--folder", "validate",
+                  "--conventions", "conventions.md", cwd=root)
+
+
+def _sup_close(ctx, root):
+    return script(ctx, "validate-gate-check.py", FR_CYCLE, "--stage", "close", "--folder", "validate",
+                  "--require-review", "--conventions", "conventions.md", cwd=root)
+
+
+def _rl_support_round_pass(ctx):
+    """`round-log.py open --type support`: a fejlécben `segédkód-kör`; a zöld zárás a riport állapotát
+    `PASS`-ra írja (egy zöld gyors kör `folyamatban` maradna), a számlálónak `support` típust ad, és az
+    összegzés a segédkód-köröket külön számolja."""
+    root = ctx.workdir / "proj"
+    rep = "specs/cycle-01-x/test-report/validate/validation-report.md"
+    (root / "specs/cycle-01-x/test-report/validate").mkdir(parents=True)
+    problems = []
+    r = script(ctx, "round-log.py", "open", rep, "--type", "support", "--timestamp", "2026-11-27 10:00", cwd=root)
+    expect(r, 0, problems=problems, label="open --type support")
+    r = script(ctx, "round-log.py", "close", rep, "--result", "PASS", "--timestamp", "2026-11-27 10:05", cwd=root)
+    expect(r, 0, "failure-counter --round-type: support", problems=problems, label="close PASS")
+    text = (root / rep).read_text(encoding="utf-8") if (root / rep).is_file() else ""
+    for want in ("— segédkód-kör — PASS", "**Jelenlegi státusz:** PASS", "1 segédkód", "Segédkód-kör:"):
+        if want not in text:
+            problems.append(f"a riportból hiányzik: {want!r} — {text[:400]}")
+    return done(ctx, problems)
+
+
+def _fc_support_round_pass(ctx):
+    """`failure-counter.py --result PASS --round-type support`: lezáró PASS (a számláló lezárul), mint a
+    zöld teljes kör — nem a gyors kör „még hátra van” sora."""
+    c = "specs/cycle-01-x"
+    root = project(ctx, conventions(), cycle="cycle-01-x", files={f"{c}/test-report/validate/.keep": ""})
+    problems = []
+    r = script(ctx, "failure-counter.py", c, "--result", "FAIL", "--round-type", "support", "--failed-item", "unit",
+               "--timestamp", "2026-11-27 10:00", cwd=root)
+    expect(r, 0, problems=problems, label="bukott segédkód-kör")
+    r = script(ctx, "failure-counter.py", c, "--result", "PASS", "--round-type", "segédkód-kör",
+               "--timestamp", "2026-11-27 10:10", cwd=root)
+    expect(r, 0, "Zöld segédkód-kör", "számláló lezárult", problems=problems, label="zöld segédkód-kör")
+    r = script(ctx, "failure-counter.py", c, "--status", cwd=root)
+    expect(r, 0, "segédkód-kör", problems=problems, label="--status")
+    return done(ctx, problems)
+
+
+def _pcl_support_round(ctx):
+    """A szinkron átadása: a `validate/` utolsó köre zöld segédkód-kör → a ciklus validált
+    (`/as-validate`), nem újraelemzés."""
+    problems = []
+    root = _sup_repo(ctx)
+    (root / FR_CYCLE / "analyze").mkdir(exist_ok=True)
+    (root / FR_CYCLE / "analyze" / "analyze-report.md").write_text("# Analízis\n\n**Státusz:** PASS\n",
+                                                                  encoding="utf-8")
+    r = script(ctx, "phase-close.py", "--phase", "synchronize-cycle", "--result", "pass", "--cycle", FR_CYCLE,
+               cwd=root)
+    expect(r, 0, "/as-validate input: @specs/cycle-01-x", problems=problems, label="segédkód-kör")
+    if "/as-analyze" in (r.stdout or ""):
+        problems.append("a zöld segédkód-körös ciklus újraelemzésre ment")
+    return done(ctx, problems)
+
+
+def _fr_fresh_support_round(ctx):
+    """`pr-round.py fresh`: a zöld segédkód-kör elfogad, ha most sincs termék-változás (`exit 0`); egy
+    utólagos `src/` változás után a segédkód-kör nem érvényes — a validálás parancsa, az okkal."""
+    problems = []
+    root = _sup_repo(ctx)
+    expect(_fr(ctx, root), 0, "OK:", problems=problems, label="segédkód-kör, nincs termék-változás")
+    _fr_commit(root, "src/a.py", "A = 9\n", "kézi javítás")
+    expect(_fr(ctx, root), 1, "segédkód-kör", "termék-változás", "/as-validate input: @specs/cycle-01-x",
+           problems=problems, label="utólagos termék-változás")
+    return done(ctx, problems)
+
+
+def _fr_skip_support_round(ctx):
+    """`pr-round.py skip`: a zöld segédkód-kör a PR körének kihagyását is adja (`SKIP:`), ha most sincs
+    termék-változás; termék-változás után `RUN:` az okkal."""
+    problems = []
+    root = _sup_repo(ctx)
+    skip = lambda: script(ctx, "pr-round.py", "skip", FR_CYCLE, "--base", "main", cwd=root)  # noqa: E731
+    expect(skip(), 0, "SKIP:", problems=problems, label="segédkód-kör")
+    _fr_commit(root, "src/a.py", "A = 9\n", "termék")
+    expect(skip(), 1, "RUN:", "segédkód-kör", problems=problems, label="termék-változás után")
+    return done(ctx, problems)
+
+
+def _vg_support_round_pass(ctx):
+    """A belépő `PRODUCT-CHANGE: no` + `QUICK-CATEGORY: yes` sora (a terv `validate` fázisú `gyors` sora);
+    a záró kapu a zöld segédkód-kört újraméréssel elfogadja: nincs „nem teljes kör” hiba, a RUN1 és a
+    DoD-pipák ellenőrzése kimondva kimarad."""
+    problems = []
+    root = _sup_repo(ctx)
+    (root / FR_CYCLE / "spec.md").write_text("# Spec\n\n## Definition of done\n\n- [ ] DoD-01 x\n",
+                                             encoding="utf-8")
+    r = _sup_start(ctx, root)
+    expect(r, r.returncode, "PRODUCT-CHANGE: no", "QUICK-CATEGORY: yes", problems=problems, label="belépő")
+    r = _sup_close(ctx, root)
+    out = r.stdout or ""
+    for want in ("segédkód-kör, és a ciklusban most sincs termék-változás", "a RUN1 join kimarad",
+                 "DoD-pipák ellenőrzése kimarad"):
+        if want not in out:
+            problems.append(f"záró kapu: hiányzik {want!r} — {out[-500:]}")
+    for bad in ("nem teljes kör", "most termék-változás van", "DoD-01"):
+        if any(bad in l and "✗" in l for l in out.splitlines()):
+            problems.append(f"záró kapu: hamis hiba {bad!r} — {out[-500:]}")
+    return done(ctx, problems)
+
+
+def _vg_support_round_product_since(ctx):
+    """A segédkód-kör után termék-változás jött (`src/`): a belépő `PRODUCT-CHANGE: yes`, a záró kapu bukik
+    (a segédkód-kör nem érvényes)."""
+    problems = []
+    root = _sup_repo(ctx)
+    _fr_commit(root, "src/a.py", "A = 9\n", "termék")
+    r = _sup_start(ctx, root)
+    expect(r, r.returncode, "PRODUCT-CHANGE: yes", "`src/a.py`", problems=problems, label="belépő")
+    if "QUICK-CATEGORY" in (r.stdout or ""):
+        problems.append("termék-változásnál QUICK-CATEGORY sor áll")
+    r = _sup_close(ctx, root)
+    expect(r, 1, "most termék-változás van", problems=problems, label="záró kapu")
+    return done(ctx, problems)
+
+
+def _vg_support_no_quick_category(ctx):
+    """Segédkód-ciklus, a terv gépi táblájában csak `nehéz` sor: `QUICK-CATEGORY: no` (a teljes kör fut)."""
+    problems = []
+    row = SUP_ROW.format(phase="validate").replace("| unit | gyors |", "| e2e | nehéz |")
+    root = _sup_repo(ctx, rows=(row,))
+    r = _sup_start(ctx, root)
+    expect(r, r.returncode, "PRODUCT-CHANGE: no", "QUICK-CATEGORY: no", problems=problems, label="nincs gyors sor")
+    return done(ctx, problems)
+
+
+def _vg_support_quick_dev_test_only(ctx):
+    """A terv egyetlen `gyors` sora `dev-test` fázisú: a `07` gyors lépése nem futtatná — `QUICK-CATEGORY: no`."""
+    problems = []
+    root = _sup_repo(ctx, rows=(SUP_ROW.format(phase="dev-test"),
+                                SUP_ROW.format(phase="validate").replace("| unit | gyors |", "| e2e | nehéz |")))
+    r = _sup_start(ctx, root)
+    expect(r, r.returncode, "PRODUCT-CHANGE: no", "QUICK-CATEGORY: no", problems=problems, label="csak dev-test gyors")
+    return done(ctx, problems)
+
+
+def _vg_support_qf_no_categories(ctx):
+    """Quick-flow, `Validálási kategóriák: nincs` → `QUICK-CATEGORY: no`; `unit` (a `conventions.md`
+    táblájában `gyors`) → `yes`."""
+    problems = []
+    root = _sup_repo(ctx, quick=True, qf_cats="nincs")
+    r = _sup_start(ctx, root)
+    expect(r, r.returncode, "PRODUCT-CHANGE: no", "QUICK-CATEGORY: no", problems=problems, label="nincs")
+    shutil.rmtree(root)
+    root = _sup_repo(ctx, quick=True, qf_cats="unit", conv_table=True)
+    r = _sup_start(ctx, root)
+    expect(r, r.returncode, "QUICK-CATEGORY: yes", problems=problems, label="unit")
+    return done(ctx, problems)
+
+
 DD_DT_ROUND = "specs/cycle-01-x/test-report/dev-test/round-01"
 
 
@@ -9326,6 +9530,16 @@ CASES = [
     ("run-tests/dev-deploy-pr-validate-skip", _dd_pr_validate_skip),
     ("validate-gate-check/diff-deploy-drift", _vg_diff_deploy_drift),
     ("run-tests/quick-flow-deploy-conditions", _rt_quick_flow_deploy_conditions),
+    ("round-log/support-round-pass", _rl_support_round_pass),
+    ("failure-counter/support-round-pass", _fc_support_round_pass),
+    ("phase-close/support-round", _pcl_support_round),
+    ("pr-round/fresh-support-round", _fr_fresh_support_round),
+    ("pr-round/skip-support-round", _fr_skip_support_round),
+    ("validate-gate-check/support-round-pass", _vg_support_round_pass),
+    ("validate-gate-check/support-round-product-since", _vg_support_round_product_since),
+    ("validate-gate-check/support-no-quick-category", _vg_support_no_quick_category),
+    ("validate-gate-check/support-quick-dev-test-only", _vg_support_quick_dev_test_only),
+    ("validate-gate-check/support-qf-no-categories", _vg_support_qf_no_categories),
     ("run-tests/product-change-none", _pc_none),
     ("run-tests/product-change-support-only", _pc_support_only),
     ("run-tests/product-change-mixed", _pc_mixed),

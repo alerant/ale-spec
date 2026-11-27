@@ -1,6 +1,6 @@
 # `list29` — Validálás csak a fő alkalmazásra; a dokumentáció oldaltáblájának sorrendje
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-27) — P1–P2 kész: a döntési pont és a segédkód-szakasz
+> **Állapot:** `Végrehajtás alatt` (2026-11-27) — P1–P3 kész: a döntési pont, a segédkód-szakasz és a segédkód-kör
 > **Branch:** `improve-list29`
 >
 > A kör a Felhasználó két kisebb fejlesztési kérését viszi végig (a `improvements/brainstorm/19-tobb-kisebb-fejlesztes.md`
@@ -434,6 +434,31 @@ A becslés a mai esetszámra szól; a P1–P4 és a P6 új T0-esetei (kb. 25, eg
   telepített `as-00-project-setup` mindkét nyelven hordozza a szakaszt (scratch-telepítés); a telepített quick-flow
   441 (hu) / 443 (en) sor (≤ 445); nyelvi paritás (default, `--strict`), `docs-tree-check`, `product-text-check`
   zöld; a teljes T0: 364 zöld, 144 piros — mind a referencia-jegyzék várt eltérése (a P7 fogadja el).
+- 2026-11-27: **P3** kész — a `support` kör-típus (`round_type_support`: „segédkód-kör” / „support-code round”):
+  `round_report.py` (`support_words`, a `rounds()` `support` típusa), `round-log.py` (`open --type support`, a
+  zöld segédkód-kör `PASS`-ra írja a riportot, `failure-counter --round-type: support`, az összegzés harmadik
+  száma), `failure-counter.py` (lezáró PASS, `fcn_green_support`), `phase-close.py` (`validated()`),
+  `cycle-status.py` (a bontás harmadik száma); `validate-gate-check.py --stage start`: a `PRODUCT-CHANGE` és —
+  `no`-nál — a `QUICK-CATEGORY` sor (a `07`-ben a terv `validate` fázisú `gyors` sora, quick-flow-ban a
+  `Validálási kategóriák` metszete a `conventions.md` táblájának `gyors` soraival; a `dev-test` mappán nem fut);
+  a záró kapu a zöld segédkód-kört újraméréssel fogadja (review-kapu, az utolsó PASS futás típusa, a RUN1 és a
+  DoD-pipák kimondott sorral), termék-változásnál bukik; `pr-round.py` `_green_round` (`fresh`, `skip`, és így a
+  `phase-commit.py` záró összevetése) ugyanígy, `support_round_product`-tal. A hibás segédkód-tábla a belépőn
+  termék-változás (a biztonságos irány). A megosztott blokkok (`validate-round`: a harmadik sor, a PASS-szabály
+  kivétele, a `--type` értékei, a fejléc és a Körök sor; `validate-loop`, `validate-steps`), a `07` és a
+  `validate-quick-flow` belépője (a két sor és a segédkód-kör menete), a PASS-forrás és a riport-kapu kivétele,
+  a riport-sablon bevezetője, mindkét nyelven. A végigfutás hetedik ága (`qf-support`: `support_mode` előkészítés,
+  `quick-flow.support` → `validate-quick-flow.support`, a `support_round` ellenőrzés, válaszlapok), a fő keret
+  2,30 USD (`config.E2E_BUDGET_USD`), a `framework-development.md` 6.1 / 6.4 / 6.6, az `asdev-common.md` és a
+  meta-prompt „Feladatod” sora (Q10, Q11); a `run-framework-test.py` docstringje is („hét ággal” — az „öt ággal”
+  elavult volt). Próbák: a 10 új T0-eset és a `fingerprint-chain/support-round` zöld (a forgatókönyv a régi
+  scriptekkel — `--old main` — piros: a `fresh` a segédkód-kört nem fogadta el); a `round-log`,
+  `failure-counter`, `phase-close`, `pr-round`, `validate-gate-check` mind az 57 esete zöld (E5); a `--type e2e
+  --dry-run`: `keret: 2.30 USD a teljes futásra`, ``ág `qf-support` … quick-flow.support →
+  validate-quick-flow.support``; nyelvi paritás (default, `--strict`), `docs-tree-check`, `product-text-check`
+  zöld. A teljes T0 első futása a `T0/static/script-messages`-en bukott (a `round-log.py --type` súgójában
+  ékezetes szó a nyelvi táblán kívül) — ékezet nélkülire javítva; utána 375 zöld, 144 piros, mind a
+  referencia-jegyzék várt eltérése (a P7 fogadja el).
 
 ## 8. Végrehajtási utasítás
 

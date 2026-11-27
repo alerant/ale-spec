@@ -181,7 +181,9 @@ def consecutive_fail_runs(prior_runs):
 
 # ── a validálás szabálya (JSON-mód): javítási kísérletek egy közös számlálón ──
 ROUND_TYPES = {"teljes": "full", "teljes kör": "full", "full": "full", "full round": "full",
-               "gyors": "quick", "gyors kör": "quick", "quick": "quick", "quick round": "quick"}
+               "gyors": "quick", "gyors kör": "quick", "quick": "quick", "quick round": "quick",
+               "support": "support", "segédkód": "support", "segédkód-kör": "support",
+               "support-code round": "support"}
 
 
 def normalize_round_type(value):
@@ -189,7 +191,7 @@ def normalize_round_type(value):
 
 
 def current_validation(runs):
-    """Az aktuális validálás futásai: az utolsó zöld TELJES kör vagy az utolsó
+    """Az aktuális validálás futásai: az utolsó zöld TELJES kör (vagy zöld segédkód-kör) vagy az utolsó
     megállás (STOP) utániak. A típus nélküli régi PASS-bejegyzés teljes körnek számít."""
     start = 0
     for idx, run in enumerate(runs):
@@ -213,7 +215,8 @@ def print_json_status(runs, max_fixes, max_recur):
         print(ui("fcn_empty_log"))
         return 0
     last = runs[-1]
-    kind = {"full": ui("fcn_d_full"), "quick": ui("fcn_d_quick")}.get(last.get("type"), "")
+    kind = {"full": ui("fcn_d_full"), "quick": ui("fcn_d_quick"),
+            "support": ui("fcn_d_support")}.get(last.get("type"), "")
     print(ui("fcn_last_run", v1=last['num'], v2=last['ts'], v3=last['result'])
           + (f" — {kind}" if kind else ""))
     window = current_validation(runs)
@@ -353,7 +356,7 @@ def json_main(args, path, prior_runs):
         print(ui("fcn_log_unwritable", exc=exc), file=sys.stderr)
         return 1
 
-    kind = {"full": ui("fcn_d_full"), "quick": ui("fcn_d_quick")}.get(rtype, "")
+    kind = {"full": ui("fcn_d_full"), "quick": ui("fcn_d_quick"), "support": ui("fcn_d_support")}.get(rtype, "")
     print(ui("fcn_logged", run_num=run_num, result=args.result) + (f" ({kind})" if kind else "") + f" → {path}")
     if args.result == "STOP":
         print(ui("fcn_closed_human"))
@@ -361,6 +364,8 @@ def json_main(args, path, prior_runs):
     if args.result == "PASS":
         if rtype == "full":
             print(ui("fcn_green_full"))
+        elif rtype == "support":
+            print(ui("fcn_green_support"))
         else:
             used = fix_attempts(window)
             print(ui("fcn_green_quick", used=used, max_fixes=args.max_fixes))

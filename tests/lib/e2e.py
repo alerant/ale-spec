@@ -225,7 +225,7 @@ MAIN = [
                  CLEAN]),
 ]
 
-# A 2–4. ág: mindegyik a fő lánc egy lépésének kimenetéről, a saját munkaterületén.
+# A 2–7. ág: mindegyik a fő lánc egy lépésének kimenetéről, a saját munkaterületén.
 BRANCHES = [
     # 2. a központosított lezárás: a `08` utáni állapot PR-es ciklusvégre állítva; a PR-t a `09a`
     # nyitja, a `09b` a `09a` kimenetén olvasztja be (a csonk első PR-je: `1`).
@@ -267,6 +267,23 @@ BRANCHES = [
                  cmd("bash", "-c", "test \"$(git rev-parse HEAD)\" = \"$(git rev-parse origin/main)\""),
                  cmd("bash", "-c", "test -n \"$(git status --porcelain README.md)\""),
                  {"type": "output", "any": [r"/as-quick-flow", r"/as-add-cycles"]}]),
+    # 7. a segédkód-ciklus: a `00` utáni állapotról; a `conventions.md` `## Tesztelési segédkód` táblája a
+    # `mocks/**`-t sorolja (`support_mode`), a quick-flow csak egy `mocks/` fájlt módosít, és a validálás
+    # segédkód-körrel (csak a gyors tesztek) zár PASS-ra — a termék-változás döntésének végigfutása.
+    Step(skill="quick-flow", variant="support", after="00-project-setup", workspace="qf-support",
+         answers="quick-flow-support", prepare="support_mode",
+         checks=[file("{cycle}/spec-plan.md"), file("{cycle}/tasks.md"),
+                 grep("{cycle}/spec-plan.md", r"^\*\*{field:f_validation_categories}:\*\*[ \t]*\S"),
+                 fld("{cycle}/tasks.md", "f_status", "ready_for_validate"),
+                 grep("mocks/fake_store.py", r"def delete\("),
+                 cmd("python3", ".claude/scripts/run-tests.py", "--product-change", "{cycle}",
+                     stdout=r"PRODUCT-CHANGE: no"),
+                 CLEAN]),
+    Step(skill="validate-quick-flow", variant="support", after="quick-flow.support", workspace="qf-support",
+         args="{cycle}", answers="07-validate",
+         checks=[fld("{cycle}/tasks.md", "f_status", "done"),
+                 file("{cycle}/test-report/validate/validation-report.md"),
+                 commit(r"validat|validál"), CLEAN]),
     # 6. a spec külső review-ja (PR / MR): az `01` utáni állapotról, GitHub-szolgáltatóval (`review_mode`).
     # A `02` a megerősítés kérdésénél megáll (a piszkozat kész, nincs lezárás) → a `create` PR-t nyit a
     # ciklus ágára → a csonkban egy másik felhasználó változtatást kér (`review_changes`) → a `process`
@@ -779,6 +796,47 @@ def review_merge(ctx, proj, meta, lang):
 PREPARE.update({"review_mode": review_mode, "review_changes": review_changes, "review_merge": review_merge})
 
 
+SUPPORT_WHY = {"hu": "a teszteléshez írt mock-tár", "en": "the mock store written for testing"}
+SUPPORT_HEADER = {"hu": "| Glob | Miért |", "en": "| Glob | Why |"}
+MOCK_STORE = ('"""Memóriában tartott kulcs-érték tár — a tesztek mockja (nem a termék része)."""\n\n\n'
+              "class FakeStore:\n    def __init__(self):\n        self.data = {}\n\n"
+              "    def put(self, key, value):\n        self.data[key] = value\n\n"
+              "    def get(self, key):\n        return self.data.get(key)\n")
+
+
+def support_mode(ctx, proj, meta, lang):
+    """A segédkód-ág előkészítése a `00` után: a `conventions.md` `## Tesztelési segédkód` táblája egyetlen
+    `mocks/**` sort kap (a sablon üres tábláját, vagy egy hiányzó szakaszt a végén), a `mocks/fake_store.py`
+    létrejön, mindkettő egy commitban a `main`-en, és a `main` felkerül a távolira — így a quick-flow
+    ciklus diffje csak a `mocks/` fájl."""
+    title = status_keys(lang)["sections"]["cv_support_code"]
+    conv = Path(proj) / "conventions.md"
+    text = conv.read_text(encoding="utf-8")
+    table = f"{SUPPORT_HEADER[lang]}\n|---|---|\n| `mocks/**` | {SUPPORT_WHY[lang]} |\n"
+    rx = re.compile(r"^## " + re.escape(title) + r"[ \t]*\n(.*?)(?=^## |\Z)", re.MULTILINE | re.DOTALL)
+    m = rx.search(text)
+    if m:
+        body = m.group(1)
+        notes = "".join(l for l in body.splitlines(keepends=True) if not l.lstrip().startswith("|"))
+        notes = notes.rstrip("\n") + "\n\n" if notes.strip() else "\n"
+        text = text[:m.start(1)] + notes + table + "\n" + text[m.end(1):]
+    else:
+        text = text.rstrip("\n") + f"\n\n## {title}\n\n" + table
+    conv.write_text(text, encoding="utf-8")
+    store = Path(proj) / "mocks" / "fake_store.py"
+    store.parent.mkdir(parents=True, exist_ok=True)
+    store.write_text(MOCK_STORE, encoding="utf-8")
+    head = run_git(["rev-parse", "--abbrev-ref", "HEAD"], cwd=proj).stdout.strip()
+    if head != "main":
+        raise RuntimeError(f"a `00` után nem a `main`-en állunk: {head}")
+    run_git(["add", "conventions.md", "mocks/fake_store.py"], cwd=proj)
+    run_git(["commit", "-q", "-m", "test: mock-tár és a tesztelési segédkód táblája"], cwd=proj)
+    run_git(["push", "-q", "origin", "main"], cwd=proj)
+
+
+PREPARE.update({"support_mode": support_mode})
+
+
 # ── a beültetett hibák (a javító hurkok indítói) ─────────────────────────────
 
 TASK_ROW = re.compile(r"^- \[[ x]\] (T\d+)\b.*$", re.MULTILINE)
@@ -892,6 +950,41 @@ def validate_loop(proj, meta, lang):
 
 
 LOOP_CHECKS.update({"05-analyze": analyze_loop, "07-validate": validate_loop})
+
+
+def support_round(proj, meta, lang):
+    """A segédkód-ág validálása: a `validation-report.md` utolsó köre segédkód-kör, `PASS`, és a kör
+    `results.json`-ja csak `gyors` típusú kategóriát nevez (statikus lépés, nehéz teszt nincs)."""
+    keys = status_keys(lang)
+    base = Path(proj) / meta.get("cycle", "") / "test-report" / "validate"
+    report = base / "validation-report.md"
+    title = keys["sections"]["round"]
+    support = keys["status"].get("round_type_support") or ("segédkód-kör" if lang == "hu" else "support-code round")
+    rx = re.compile(r"^## " + re.escape(title) + r" (\d+) — (.*)$", re.MULTILINE)
+    heads = list(rx.finditer(report.read_text(encoding="utf-8"))) if report.is_file() else []
+    if not heads:
+        return [f"a validation-report.md-ben nincs `## {title} N` blokk"]
+    num, header = int(heads[-1].group(1)), heads[-1].group(2)
+    problems = []
+    parts = [p.strip().lower() for p in header.split(" — ")]
+    if support.lower() not in parts:
+        problems.append(f"az utolsó kör nem segédkód-kör: `{heads[-1].group(0).strip()}` (várt: `{support}`)")
+    if not parts or "pass" not in parts[-1]:
+        problems.append(f"az utolsó kör nem PASS: `{heads[-1].group(0).strip()}`")
+    results = base / f"round-{num:02d}" / "results.json"
+    try:
+        entries = json.loads(results.read_text(encoding="utf-8")).get("results", [])
+    except (OSError, ValueError):
+        return problems + [f"{results.relative_to(proj)}: hiányzik vagy olvashatatlan"]
+    if not entries:
+        problems.append(f"{results.relative_to(proj)}: egy kategória sem futott")
+    heavy = [e.get("kategoria") for e in entries if not str(e.get("tipus", "")).lower().startswith("gyor")]
+    if heavy:
+        problems.append(f"{results.relative_to(proj)}: nem gyors kategória is futott: {', '.join(map(str, heavy))}")
+    return problems
+
+
+LOOP_CHECKS.update({"validate-quick-flow.support": support_round})
 
 
 # ── az esetek ────────────────────────────────────────────────────────────────

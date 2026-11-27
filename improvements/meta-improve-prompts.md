@@ -535,8 +535,8 @@ A skill fájlok a `prompts/skills-{hu,en}/`, a specialista ágensek a `prompts/a
 > **🔴 Minden kör meghatározza és lefuttatja a saját tesztjeit — alapból tokenmentesen.**
 > **Az elv:** a kör a tokenmentes rétegekkel zár — T0 (a telepítési mátrix minden platformon és
 > nyelvpáron, a scriptek ágai), T1/T1′ (a telepítők ágai) —; a **végigfutás** (egy teljes
-> fejlesztési ciklus a `claude`-dal, Haikuval, a futás idejére épített projektben, hat ággal,
-> legfeljebb 2 USD, egy lépés ismétlésére további legfeljebb 1 USD) **csak a Felhasználó
+> fejlesztési ciklus a `claude`-dal, Haikuval, a futás idejére épített projektben, hét ággal,
+> legfeljebb 2,30 USD, egy lépés ismétlésére további legfeljebb 1 USD) **csak a Felhasználó
 > kérésére** fut. Egy futás legfeljebb 1 óra. **A specifikáció része a teszt-terv:** minden lista „6. Elfogadási próbák” szakasza alatt egy
 > `### 6.1 Tesztelés` alszakasz áll, benne a ```` ```framework-test ```` blokk (`type: auto | e2e`,
 > `skip_exemptions`) és az indoklás: melyik típus és miért, mely `skip` van felmentve; a rétegeket

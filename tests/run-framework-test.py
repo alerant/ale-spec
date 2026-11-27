@@ -7,7 +7,7 @@ Rétegek:
   T1   az `install.sh` ágai (bats); T1′ az `install.ps1` ágai (Pester, podman-konténerben)
        — tokenmentes
   E2E  a végigfutás: egy fejlesztési ciklus a `claude` CLI-vel, Haikuval, alacsony
-       effort-tal, a futás idejére épített eldobható projektben, öt ággal — tokenes
+       effort-tal, a futás idejére épített eldobható projektben, hét ággal — tokenes
 
 Típusok: `auto` = T0 + T1 + T1′; `e2e` = ugyanez + a végigfutás.
 

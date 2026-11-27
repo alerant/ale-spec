@@ -6,7 +6,7 @@
      mutat. Egy helyen szerkeszd. -->
 ### 1. Gyors tesztek — a legolcsóbb kapu (`run-tests.py`, fallback: `as-test-runner`)
 
-> **Körtípus (VD10):** a **teljes gyors készlet minden körben fut** — teljes és gyors körben egyaránt (VD10/4) —, mert másodpercekbe kerül, és elkapja, ha egy javítás máshol tört el valamit. **A kódelemző itt nem fut** (az a 2. lépés).
+> **Körtípus (VD10):** a **teljes gyors készlet minden körben fut** — teljes és gyors körben egyaránt (VD10/4) —, mert másodpercekbe kerül, és elkapja, ha egy javítás máshol tört el valamit. **A kódelemző itt nem fut** (az a 2. lépés). **Segédkód-körben** ez a kör egyetlen lépése: a 2–4. lépés kimarad, a lépés-táblába `<status:skipped> — nincs termék-változás` sorral.
 >
 > **Ha ez a lépés bukik, a kör itt véget ér:** sem a statikus réteg (2.), sem a nehéz tesztek (3.) nem indulnak el. Nem fordítunk review-t és E2E-stacket olyan kódra, ami a unit-tesztek szintjén törött.
 
@@ -69,7 +69,7 @@ Ha a `run-tests.py` `exit 2`-t adott (nincs gépi tábla), hívd az `as-test-run
 > - statikus ellenőrzés bukása (`static: <név>`) → csak az az ellenőrzés fut újra (`--only <név>`);
 > - egy plugin tételének bukása (a kódelemzőé is: a tétel azonosítója a `result.json`-ból) → csak a plugin sora fut újra (`--only <sor>`), a review nem;
 > - review-tétel (`MF-NN`) → az `as-reviewer` gyors körös futása: megkapja az előző kör review-ját és a javítás diffjét, és az előző kör nyitott tételeiről mondja meg, lezárultak-e (a teljes diff újra-review-ja tilos);
-> - egyébként a lépés **kimarad**, a lépés-táblába `<status:skipped> — gyors kör` sor kerül.
+> - egyébként a lépés **kimarad**, a lépés-táblába `<status:skipped> — gyors kör` sor kerül (segédkód-körben `<status:skipped> — nincs termék-változás`).
 >
 > **Az ellenőrzések eredményét EGYÜTT értékeled** — lásd a 2/c pontot. Ne indíts javítást a statikus ellenőrzések (a kódelemző) tételeire, amíg a review is le nem futott ugyanabban a körben.
 
@@ -157,7 +157,7 @@ A tábla `<field:f_preparation>` oszlopa (a tábla végén) indítja a stacket �
 
 ### 3/b. A próba-telepítés — ha a ciklus a telepítést érinti
 
-> **Körtípus (VD10):** csak **teljes** körben fut, a nehéz tesztek **után**, a DoD- és a riport-kapuk **előtt**. **Gyors** körben kimarad (a következő teljes kör újra telepít).
+> **Körtípus (VD10):** csak **teljes** körben fut, a nehéz tesztek **után**, a DoD- és a riport-kapuk **előtt**. **Gyors** körben kimarad (a következő teljes kör újra telepít), **segédkód-körben** is (nincs termék-változás).
 
 Csak akkor futtasd, ha az 1–3. lépés zöld volt. A lépés a projekt hookját hívja (`.alespec-hooks/sandbox.sh`), egy **próba-célba** telepít — a közös fejlesztői környezet futó példányához **nem nyúl** —, és maga dönti el, kell-e futnia (a ciklus érinti-e a telepítést: teljes flow-ban a terv **<field:f_deploy_affected>** mezője, quick-flow-ban a ciklus diffje a `conventions.md` `## <sec:cv_deploy_conditions>` táblájának `files` mintáira; és a próba-telepítés **<field:f_trial_deploy_status>** és **<field:f_trial_deploy_mode>** mezője):
 
@@ -181,7 +181,7 @@ A próba-telepítés a `.alespec-env/deploy.env` `DEPLOY_LAST_SUCCESS` sorát **
 
 ### 3/c. A dev deploy — ha a ciklus a telepítést érinti, és a projekt kéri
 
-> **Körtípus (VD10):** csak **teljes** körben fut, a próba-telepítés **után**, a DoD- és a riport-kapuk **előtt**. **Gyors** körben kimarad (a következő teljes kör újra telepít).
+> **Körtípus (VD10):** csak **teljes** körben fut, a próba-telepítés **után**, a DoD- és a riport-kapuk **előtt**. **Gyors** körben kimarad (a következő teljes kör újra telepít), **segédkód-körben** is (nincs termék-változás).
 
 Csak akkor futtasd, ha az 1–3/b. lépés zöld volt. A lépés a ciklus kódját a **közös dev-környezetre** telepíti (a `conventions.md` `## <sec:cv_deploy>` parancsaival), health-checket és dev-tesztet futtat, és maga dönti el, kell-e futnia: a ciklus a `## <sec:cv_deploy_conditions>` feltételei szerint érinti-e a telepítést (teljes flow-ban a terv **<field:f_deploy_affected>** mezője, quick-flow-ban a ciklus diffje a `files` mintákra), a **<field:f_dev_deploy_validate>** `yes`-e, a **<field:f_dev_deploy_route>** illik-e a projekt útjára, és a **<field:f_deploy_state>** `ready`-e. A PR körében (`pr-validate`) nem telepít; a ciklusvég javító hurkában (`dev-test` kör-mappa) `ready` deploy mellett mindig fut, a léptetett verzióval:
 
