@@ -30,14 +30,14 @@
 - [x] P3 — a segédkód-kör (`round_report.py`, `round-log.py`, `failure-counter.py`, `validate-gate-check.py`, `pr-round.py`, `phase-close.py`, a megosztott blokkok, `07`, `validate-quick-flow`) + T0-esetek, a `t0chain` esete, az új végigfutás-ág és a 2,30 USD keret
 - [x] P4 — a ciklusvég léptetés nélkül (`version-bump.py` `NONE`, `cycle-status.py`, `09`, `09b`, CI `CE4/b`) + T0-esetek
 - [x] P5 — a T1 dokumentációja (a 9. szakasz T1-sorai, a meta-prompt)
-- [ ] P6 — az oldaltábla új sorrendje, a `DG13` + T0-eset, a leírások
+- [x] P6 — az oldaltábla új sorrendje, a `DG13` + T0-eset, a leírások
 - [ ] P7 — zárás: a referencia-jegyzék, a quick-flow mérete, a keret-teszt (`--auto --plan`), a söprés, `Végrehajtás kész`
 - [x] E1 — a döntési pont (`run-tests --product-change`)
 - [x] E2 — a segédkód szakasza (sablon, `values`, a `support-code` szó a `conventions-redirect`-ben és a `help`-ben, a GC1 helyei és a 4. feltétel kivétele)
 - [x] E3 — a segédkód-kör (T0: `round-log`, `validate-gate-check`, `pr-round`, `failure-counter`, `phase-close`, `fingerprint-chain`; a `07` és a `validate-quick-flow` szövege)
 - [x] E4 — nincs léptetés (`version-bump` `NONE`, `cycle-status`, `09`, `09b`, `CE4/b`)
 - [ ] E5 — a mai viselkedés megmarad (szakasz nélkül)
-- [ ] E6 — az oldaltábla sorrendje és a `DG13`
+- [x] E6 — az oldaltábla sorrendje és a `DG13`
 - [ ] E7 — a kapuk zöldek
 - [ ] E8 — a söprés
 

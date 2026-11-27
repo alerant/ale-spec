@@ -1,6 +1,6 @@
 # `list29` — Validálás csak a fő alkalmazásra; a dokumentáció oldaltáblájának sorrendje
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-27) — P1–P5 kész: a segédkód-ciklus a scriptekben, a promptokban és a dokumentációban
+> **Állapot:** `Végrehajtás alatt` (2026-11-27) — P1–P6 kész: a segédkód-ciklus és az oldaltábla új sorrendje; hátra a zárás
 > **Branch:** `improve-list29`
 >
 > A kör a Felhasználó két kisebb fejlesztési kérését viszi végig (a `improvements/brainstorm/19-tobb-kisebb-fejlesztes.md`
@@ -488,6 +488,19 @@ A becslés a mai esetszámra szól; a P1–P4 és a P6 új T0-esetei (kb. 25, eg
   átnéztem és mértem. Próbák: `docs-tree-check` (az új `DG13`-mal is), `product-text-check --check`, nyelvi paritás
   `--strict` zöld; az E8 söprés `docs/` találatai mind kimondják a kivételt vagy nem erről szólnak; a teljes T0 (a P6
   folyamatban lévő munkafáján futott): 379 zöld, 144 piros, mind a referencia-jegyzék várt eltérése.
+- 2026-11-27: **P6** kész — a négy oldaltábla (`README.md`, `README-HU.md`, `docs/{en,hu}/README.md`) a döntés szerinti
+  sorrendben, hat csoportsorral (`| **Kezdés** | |` … `| **Üzemeltetés** | |`, angolul *Getting started* …
+  *Operations*), a `.alespec-docs/` sor csak az oldalindexben (a Kezdés csoportban); a nyitólapok 327 sorosak.
+  `docs-tree-check.py`: `DG13` (az oldalindex linkelt oldalainak sorozata ≡ a saját nyelvű nyitólap oldaltáblájáé —
+  az a tábla, amelynek `docs/<lang>/` link-halmaza a mappa oldalai —, és minden nyelv oldalindexe ≡ a referencia-
+  nyelvé; a link nélküli sor nem számít), a docstring `DG1`–`DG13`; a `framework-development.md:27`, a meta-prompt
+  `docs-tree-check.py` leírása és az `ale-spec-directory-structure.md` (`:148`, a `README.md` és a `docs/` sora —
+  „22 pages”, a csoportsorok, `DG1`–`DG13`). Próbák: a `docs-tree-check/index-order` T0-eset zöld (egyező fa →
+  nincs `DG13`, a csoportsor és a link nélküli sor nem számít; nyitólap ≢ oldalindex → `DG13`; en ≢ hu → `DG13`;
+  az eset az eldobható fán csak a `DG13` sorokat méri, mert a fa `prompts/` nélkül a `DG7`–`DG10`-en bukna); a kézi
+  csere a valódi fán (a `README-HU.md` két táblasora felcserélve) → `DG13`, visszaállítva zöld; `docs-tree-check`,
+  `product-text-check`, nyelvi paritás (default, `--strict`) zöld; a teljes T0 a P5 sorában (379 zöld, 144 piros —
+  csak a referencia-jegyzék; az utána írt sorok nem telepített fájlokban állnak).
 
 ## 8. Végrehajtási utasítás
 

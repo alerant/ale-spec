@@ -2578,6 +2578,47 @@ def _ci_ce4b_none(ctx):
     return done(ctx, problems)
 
 
+# ── docs-tree-check DG13 — az oldaltáblák sorrendje ───────────────────────────
+
+def _dg_tree(root, order_en, order_hu, root_en=None, root_hu=None):
+    """Egy eldobható doksi-fa: `docs/{en,hu}` három oldallal, oldalindex és nyitólap egy csoportsorral és egy
+    link nélküli sorral; a sorrendek oldalnév-listák."""
+    for lang, order, rorder in (("en", order_en, root_en or order_en), ("hu", order_hu, root_hu or order_hu)):
+        d = root / "docs" / lang
+        d.mkdir(parents=True, exist_ok=True)
+        for n in "abc":
+            (d / f"{n}.md").write_text(f"# {n}\n\nx\n", encoding="utf-8")
+        rows = "".join(f"| [{n.upper()}]({n}.md) | x |\n" for n in order)
+        (d / "README.md").write_text("# Index\n\n| page | what |\n|---|---|\n| **G** | |\n"
+                                     "| *(in the project)* `x/` | link nélkül |\n" + rows, encoding="utf-8")
+        rrows = "".join(f"| [{n.upper()}](docs/{lang}/{n}.md) | x |\n" for n in rorder)
+        page = "README.md" if lang == "en" else "README-HU.md"
+        (root / page).write_text(f"# R\n\nLásd [docs](docs/{lang}/README.md).\n\n## Docs\n\n| page | what |\n"
+                                 "|---|---|\n| **G** | |\n" + rrows, encoding="utf-8")
+
+
+def _dg_index_order(ctx):
+    """`docs-tree-check.py --root` egy eldobható fán: egyező sorrend → nincs `DG13` (a csoportsor és a link
+    nélküli sor nem számít); a nyitólap ≢ az oldalindex → `DG13`; az en ≢ a hu oldalindex → `DG13`."""
+    problems = []
+
+    def dg13(order_en, order_hu, root_en=None, root_hu=None):
+        root = ctx.workdir / f"tree-{len(list(ctx.workdir.iterdir()))}"
+        _dg_tree(root, order_en, order_hu, root_en, root_hu)
+        r = script(ctx, "docs-tree-check.py", "--root", str(root), cwd=root)
+        return [l.strip() for l in (r.stdout or "").splitlines() if "[DG13]" in l]
+
+    if dg13("abc", "abc"):
+        problems.append(f"egyező fa: DG13 sor: {dg13('abc', 'abc')}")
+    lines = dg13("abc", "abc", root_hu="bac")
+    if not any("README-HU.md" in l and "sorrendje eltér" in l for l in lines):
+        problems.append(f"nyitólap ≢ oldalindex: nincs DG13 — {lines}")
+    lines = dg13("abc", "acb", root_hu="acb")
+    if not any("docs/hu/README.md" in l and "oldalindex sorrendje eltér" in l for l in lines):
+        problems.append(f"en ≢ hu: nincs DG13 — {lines}")
+    return done(ctx, problems)
+
+
 DD_DT_ROUND = "specs/cycle-01-x/test-report/dev-test/round-01"
 
 
@@ -9600,6 +9641,7 @@ CASES = [
     ("run-tests/dev-deploy-pr-validate-skip", _dd_pr_validate_skip),
     ("validate-gate-check/diff-deploy-drift", _vg_diff_deploy_drift),
     ("run-tests/quick-flow-deploy-conditions", _rt_quick_flow_deploy_conditions),
+    ("docs-tree-check/index-order", _dg_index_order),
     ("version-bump/no-product-change", _vb_no_product_change),
     ("cycle-status/no-bump", _cs_no_bump),
     ("ci-run-review-merge/ce4b-none", _ci_ce4b_none),
