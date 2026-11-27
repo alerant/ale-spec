@@ -297,25 +297,31 @@ The detailed description lives one topic per page in the [`docs/en/`](docs/en/RE
 
 | page | what it answers |
 |---|---|
+| **Getting started** | |
+| [Quick start](docs/en/quick-start.md) | One whole cycle walked through on a small example: per step the command, the file made and the closing message — plus a small change and a bug report. |
+| [Installation](docs/en/installation.md) | The full install: the steps, the five supported platforms, the two language axes, and what lands in the project. |
+| [Existing codebase](docs/en/existing-project.md) | Introducing ale-spec into a working codebase: the setup from the code, the bounded first cycle, the first take of the documentation, and what not to do first. |
+| **Understanding** | |
+| [Concepts](docs/en/concepts.md) | Why spec-driven development, the important words in one table, and what the framework does not claim. |
 | [The Ale-spec SDLC](docs/en/alespec-sdlc.md) | How development actually runs: cycles and versions, roll-forward and in-app versioning, the bugfix route, and where the framework ends. |
 | [Full cycle vs quick flow](docs/en/routes.md) | Which route fits the task — the decision table, the small-change path, and the `/as-brainstorm` antechamber before either one. |
-| [Installation](docs/en/installation.md) | The full install: the steps, the five supported platforms, the two language axes, and what lands in the project. |
-| [Updating, uninstalling, troubleshooting](docs/en/upgrade.md) | What a reinstall does with modified and conflicting files, how to uninstall or switch platforms, and what to do when the installer stops. |
-| [Troubleshooting](docs/en/troubleshooting.md) | When a phase or a script stops: symptom → cause → action, and the glossary of the identifiers seen in script output. |
-| [Concepts](docs/en/concepts.md) | Why spec-driven development, the important words in one table, and what the framework does not claim. |
-| [Existing codebase](docs/en/existing-project.md) | Introducing ale-spec into a working codebase: the setup from the code, the bounded first cycle, the first take of the documentation, and what not to do first. |
-| [Quick start](docs/en/quick-start.md) | One whole cycle walked through on a small example: per step the command, the file made and the closing message — plus a small change and a bug report. |
-| [CICD in ale-spec](docs/en/centralized-ci.md) | The machine round after the PR is submitted: the chain, the `.ci/` entry points, the provider setup, the secrets and troubleshooting. |
+| **The process** | |
 | [The full alespec flow (00–09)](docs/en/full-flow.md) | The many-phase route: the high-level diagram, the test points, and an example prompt flow through one cycle. |
-| [Automatic selection of models and effort levels](docs/en/model-selection.md) | Which step runs on which model at which effort, and how `models.json` controls it. |
-| [The self-healing loops](docs/en/self-healing-loops.md) | The `05-analyze` and `07-validate` loops in detail, plus the conventions they share. |
 | [Simplified (lightweight) flow](docs/en/lightweight-flow.md) | The three-phase route: flowchart, loop breakers, optional agents, starter prompt. |
-| [Skills, agents and the frontmatter schema](docs/en/skills-and-agents.md) | The skill index, the agent index, and the frontmatter every prompt file carries. |
-| [conventions.md — Project conventions](docs/en/conventions.md) | The project conventions file, the branching strategy, worktrees, and the phase-closing commit. |
+| [The self-healing loops](docs/en/self-healing-loops.md) | The `05-analyze` and `07-validate` loops in detail, plus the conventions they share. |
 | [The artifact files of a cycle](docs/en/cycle-artifacts.md) | What a cycle leaves behind, the handover between phases, the tables of `plan.md`, question handling, and the `Done` status lifecycle. |
-| [docs-generated/ — living documentation](docs/en/living-docs.md) | The living system documentation, the test conventions, the PDF export, and out-of-cycle test runs. |
 | [Quality gates, decision log and review](docs/en/quality-gates.md) | The code analysis (the Sonar plugin), the decision log, the validation report, and the as-reviewer agent. |
+| [docs-generated/ — living documentation](docs/en/living-docs.md) | The living system documentation, the test conventions, the PDF export, and out-of-cycle test runs. |
+| **Setup and integration** | |
+| [conventions.md — Project conventions](docs/en/conventions.md) | The project conventions file, the branching strategy, worktrees, and the phase-closing commit. |
+| [Automatic selection of models and effort levels](docs/en/model-selection.md) | Which step runs on which model at which effort, and how `models.json` controls it. |
 | [Plugins](docs/en/plugins.md) | What a plugin is, where it lives, its `plugin.json`, hooks and `result.json`, how `conventions.md` binds it — and how to write your own. |
 | [Setting up the Sonar plugin](docs/en/sonar-plugin.md) | Sonar as the code analyzer: the three modes, where the address, the key and the token live, the per-language scanner setup, coverage, "new code", and what to do when it stops. |
+| [CICD in ale-spec](docs/en/centralized-ci.md) | The machine round after the PR is submitted: the chain, the `.ci/` entry points, the provider setup, the secrets and troubleshooting. |
 | [Agent-specific integration](docs/en/platform-integration.md) | The platform limits: running commands in subagents, Antigravity CLI, Codex CLI. |
+| **Reference** | |
+| [Skills, agents and the frontmatter schema](docs/en/skills-and-agents.md) | The skill index, the agent index, and the frontmatter every prompt file carries. |
 | [The detailed process diagram](docs/en/process-diagram.md) | The full process diagram of phases 00–09 in one picture. |
+| **Operations** | |
+| [Updating, uninstalling, troubleshooting](docs/en/upgrade.md) | What a reinstall does with modified and conflicting files, how to uninstall or switch platforms, and what to do when the installer stops. |
+| [Troubleshooting](docs/en/troubleshooting.md) | When a phase or a script stops: symptom → cause → action, and the glossary of the identifiers seen in script output. |

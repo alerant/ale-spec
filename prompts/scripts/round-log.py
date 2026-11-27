@@ -74,6 +74,7 @@ _SEC_ROUND = sec("round")
 _IN_PROGRESS = st("in_progress").lower()
 _TYPE_FULL = st("round_type_full")
 _TYPE_LIGHT = st("round_type_light")
+_TYPE_SUPPORT = st("round_type_support")
 _INTERRUPTED = st("round_interrupted")
 _STARTED = st("step_started")
 ROUND_RE = re.compile(r"^## " + re.escape(_SEC_ROUND) + r" (\d+) —", re.MULTILINE)
@@ -176,6 +177,8 @@ def normalize_type(value):
         return _TYPE_FULL
     if v in ("gyors", "gyors kör", "quick", "quick round", "könnyű", "konnyu", "light"):
         return _TYPE_LIGHT
+    if v in ("support", "segédkód", "segédkód-kör", "segedkod", "support-code round", "support code round"):
+        return _TYPE_SUPPORT
     return None
 
 
@@ -550,12 +553,13 @@ def rebuild_summary(head):
     total = len(rounds)
     full = sum(1 for r in rounds if r["type"] == "full")
     light = sum(1 for r in rounds if r["type"] == "light")
+    support = sum(1 for r in rounds if r["type"] == "support")
     last = rounds[-1]["header"].rsplit(" — ", 1)[-1].strip()
     summary = (
         f"## {sec('closing_summary')}\n\n"
         f"- **{fld('f_final_result')}:** {last} — {ui('vr_after_rounds').format(n=total)}\n"
         f"- **{fld('f_rounds')}:** "
-        f"{ui('vr_rounds_split').format(total=total, full=full, light=light)}\n"
+        f"{ui('vr_rounds_split').format(total=total, full=full, light=light, support=support)}\n"
     )
     head = re.sub(r"\n## " + re.escape(sec("closing_summary")) + r"\n.*?(?=\n## |\Z)",
                   "\n", head, flags=re.DOTALL)
@@ -639,13 +643,16 @@ def cmd_close(args):
     lines[0] = re.sub(r"— " + re.escape(_IN_PROGRESS) + r"$", f"— {result}", lines[0])
     # A kör típusa a BLOKK fejlécéből jön, még a fej átírása előtt: az `update_header`
     # megváltoztatja a fej hosszát, így a `start` eltolás utána már elcsúszott.
-    rtype = "teljes" if f"— {_TYPE_FULL} —" in lines[0] else "gyors"
+    rtype = ("teljes" if f"— {_TYPE_FULL} —" in lines[0]
+             else "support" if f"— {_TYPE_SUPPORT} —" in lines[0] else "gyors")
     block = "\n".join(lines) + "\n\n" + build_sections(args, rows) + "\n---\n\n"
 
     head = head[:start] + block + head[end:].lstrip("\n")
     status = {"PASS": "PASS", "FAIL": _IN_PROGRESS, "INTERRUPTED": _IN_PROGRESS}[args.result]
-    if args.result == "PASS" and rtype != "teljes":
+    if args.result == "PASS" and rtype == "gyors":
         status = _IN_PROGRESS     # egy zöld gyors kör nem validálás: a megerősítő teljes kör még hátra van
+    # a zöld segédkód-kör (termék-változás nélküli ciklus, csak gyors tesztek) PASS — a záró kapu és a
+    # ciklusvég újramér: ha közben termék-változás jött, a kör nem érvényes
     if args.final:
         status = normalize_final(args.final)
     head = update_header(head, status=status, rounds=n, timestamp=args.timestamp)
@@ -896,7 +903,7 @@ def main():
     p_open.add_argument("report_file")
     # A `--type` és a `--timestamp` kötelező, de a hiányukat a `cmd_open` mondja ki — a
     # usage helyett a pontos, kimásolható helyes hívással (`open_wrong_form`).
-    p_open.add_argument("--type", default=None, help="teljes (full) | gyors (quick)")
+    p_open.add_argument("--type", default=None, help="teljes (full) | gyors (quick) | support (support-code round)")
     p_open.add_argument("--timestamp", default=None, help="YYYY-MM-DD HH:MM")
     p_open.add_argument("--folder", default=None, help=ui("rl_h_folder"))
     p_open.add_argument("--trigger", default="07-validate",

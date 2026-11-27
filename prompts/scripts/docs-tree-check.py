@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A kétnyelvű `docs/` dokumentáció-fa determinisztikus kapuja (`DG1`–`DG12`).
+"""A kétnyelvű `docs/` dokumentáció-fa determinisztikus kapuja (`DG1`–`DG13`).
 
 Miért kell: a `lang-parity-check.py` docstringje pontosan ezt a hibaosztályt írja
 le a prompt-fákra — a kézzel tartott kétnyelvű fák CSENDBEN szétcsúsznak. A
@@ -46,6 +46,12 @@ Amit ellenőriz:
                                nevével vagy egy félmondattal szerepel. Kivétel (`RULE_ID_EXEMPT`):
                                a markdown-címsorszint (`H1`), és a nullával kitöltött sorszám
                                (`K02`, `T01`, `P00`) — az példa- vagy sor-azonosító, nem szabály
+  DG13 az oldaltáblák sorrendje — a négy oldaltábla (a `docs/<lang>/README.md` oldalindexe és a
+                               nyitólap oldaltáblája — az a tábla, amelynek link-halmaza a `DG4`
+                               halmaza, nyelvfüggetlenül, szerkezetből) linkelt oldalainak SOROZATA
+                               egyezik: az oldalindex ≡ a saját nyelvű nyitólap, és minden nyelv
+                               oldalindexe ≡ a referencia-nyelvé. A link nélküli sorok
+                               (csoportsor, a projektbe telepített mappa sora) nem számítanak
 
 Amit NEM ellenőriz: a fordítás jelentés-helyességét (ugyanaz a korlát, mint a
 `lang-parity-check.py` 11.11-nél), a szövegek minőségét és a külső (http) linkek
@@ -324,6 +330,77 @@ def _diff(rep, where, actual, listed, what):
         rep.fail("DG4", where, f"a `{name}` oldal hiányzik {what}")
     for name in sorted(listed - actual):
         rep.fail("DG4", where, f"a `{name}` bejegyzés mögött nincs oldal ({what} elavult)")
+
+
+# ── DG13 ──────────────────────────────────────────────────────────────────────
+def _index_sequence(lang_dir):
+    """Az oldalindex linkelt oldalainak sorozata (első előfordulás szerint, az index nélkül)."""
+    lines = strip_fences((lang_dir / INDEX_NAME).read_text(encoding="utf-8"))
+    seq = []
+    for _n, target in links(lines):
+        name = target.partition("#")[0]
+        if "/" not in name and name.endswith(".md") and name != INDEX_NAME and name not in seq:
+            seq.append(name)
+    return seq
+
+
+def _root_table_sequence(page, lang, actual):
+    """A nyitólap oldaltáblájának sorozata: az a markdown-tábla, amelynek `docs/<lang>/` link-halmaza a
+    mappa oldalainak halmaza (a tábla a szerkezetéből, nem a címéből) — vagy None, ha nincs ilyen."""
+    prefix = f"docs/{lang}/"
+    tables, cur = [], []
+    for line in strip_fences(page.read_text(encoding="utf-8")) + [""]:
+        if line.lstrip().startswith("|"):
+            cur.append(line)
+        elif cur:
+            tables.append(cur)
+            cur = []
+    for table in tables:
+        seq = []
+        for _n, target in links(table):
+            name = target.partition("#")[0]
+            if name.startswith(prefix) and name.endswith(".md"):
+                name = name[len(prefix):]
+                if name != INDEX_NAME and name not in seq:
+                    seq.append(name)
+        if seq and set(seq) == actual:
+            return seq
+    return None
+
+
+def _first_diff(a, b):
+    for i, (x, y) in enumerate(zip(a, b), start=1):
+        if x != y:
+            return i, x, y
+    return min(len(a), len(b)) + 1, (a[len(b)] if len(a) > len(b) else "—"), (b[len(a)] if len(b) > len(a) else "—")
+
+
+def check_index_order(rep, root, docs_dir, langs, ref):
+    """DG13 — a négy oldaltábla oldal-sorrendje egyezik (az oldalindex ≡ a nyitólap, és az en ≡ a hu)."""
+    seqs = {}
+    for lang in langs:
+        lang_dir = docs_dir / lang
+        if not (lang_dir / INDEX_NAME).exists():
+            continue
+        seqs[lang] = _index_sequence(lang_dir)
+        page = root / root_page(lang)
+        if not page.exists():
+            continue
+        table = _root_table_sequence(page, lang, page_set(lang_dir))
+        if table is None:
+            rep.fail("DG13", root_page(lang), "nincs olyan tábla, amelynek linkjei a mappa oldalai (a DG4 halmaza)")
+        elif table != seqs[lang]:
+            i, x, y = _first_diff(seqs[lang], table)
+            rep.fail("DG13", root_page(lang),
+                     f"az oldaltábla sorrendje eltér a `docs/{lang}/{INDEX_NAME}` oldalindexétől "
+                     f"({i}. hely: az indexben `{x}`, itt `{y}`)")
+    if ref in seqs:
+        for lang, seq in seqs.items():
+            if lang != ref and seq != seqs[ref]:
+                i, x, y = _first_diff(seqs[ref], seq)
+                rep.fail("DG13", f"docs/{lang}/{INDEX_NAME}",
+                         f"az oldalindex sorrendje eltér a `docs/{ref}/{INDEX_NAME}`-étől "
+                         f"({i}. hely: ott `{x}`, itt `{y}`)")
 
 
 # ── DG11 · DG12 ───────────────────────────────────────────────────────────────
@@ -688,6 +765,7 @@ def main():
     check_links(rep, root, scanned)
     check_headings_and_rule_ids(rep, root, scanned)
     check_indexes(rep, root, docs_dir, langs)
+    check_index_order(rep, root, docs_dir, langs, ref)
     check_root_pages(rep, root, langs)
     check_doc_tokens(rep, root, docs_dir, langs)
     check_doc_link_required(rep, root)

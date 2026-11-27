@@ -493,7 +493,9 @@ def check_dod(cycle, rep, stage):
     if dupes:
         rep.info(ui("vg_dod_dup", v1='/'.join(sorted(dupes))))
     rep.ok(ui("vg_dod_ids_ok", v1=len(set(ids))))
-    if stage == "close":
+    if stage == "close" and support_last_round(cycle)[0] is not None and not support_last_round(cycle)[1]:
+        rep.info(ui("vg_dod_support"))
+    elif stage == "close":
         open_dod = [l.strip() for l in lines if re.match(r"^\s*- \[ \]", l)]
         if open_dod:
             rep.bad(ui("vg_dod_unticked", v1=len(open_dod))
@@ -587,7 +589,12 @@ def check_review(cycle, rep, stage, require_review):
                 rep.ok(ui("vg_no_open_table", label=label, v1=st('must_fix'), v2=sec('round_findings')))
             if strict:
                 review = rr.review_path(cycle, last["num"], BASE)
-                if last["type"] != "full":
+                sup, product, why = support_last_round(cycle)
+                if sup is not None and not product:
+                    rep.ok(ui("vg_support_round_ok", label=label))
+                elif sup is not None:
+                    rep.bad(ui("vg_support_round_product", label=label, why=why))
+                elif last["type"] != "full":
                     rep.bad(ui("vg_not_full", label=label, v1=st('round_type_full')))
                 elif not review.exists():
                     rep.bad(ui("vg_no_review", label=label, v1=review.relative_to(cycle).as_posix()))
@@ -648,7 +655,7 @@ def check_test_review(cycle, rep, stage, require):
     path = rr.test_review_path(cycle, last["num"], BASE)
     rel = path.relative_to(cycle).as_posix()
     if last["type"] != "full":
-        return                      # a review-kapu már bukatta (PASS csak teljes körből)
+        return                      # gyors kör: a review-kapu már bukatta; segédkód-kör: nincs tesztek átnézése
     text = read(path)
     if text is None:
         rep.bad(ui("vg_no_test_review", label=label, rel=rel))
@@ -722,7 +729,12 @@ def check_report(cycle, rep, stage):
     real_runs = [r for r in runs if str(r.get("result", "")).upper() not in ("STOP", "DRIFT")]
     if real_runs and str(real_runs[-1].get("result", "")).upper() == "PASS":
         rtype = str(real_runs[-1].get("round_type", "")).strip().lower()
-        if rtype and rtype not in ("full", "teljes", "teljes kör", "full round"):
+        support = rtype in ("support", "segédkód", "segédkód-kör", "support-code round")
+        if support:
+            sup, product, why = support_last_round(cycle)
+            if sup is None or product:
+                rep.bad(ui("vg_last_pass_support", log_label=log_label, why=why or rtype))
+        elif rtype and rtype not in ("full", "teljes", "teljes kör", "full round"):
             rep.bad(ui("vg_last_pass_type", log_label=log_label, rtype=rtype))
     missing = [n for n in rounds if not rr.round_dir(cycle, n, BASE).is_dir()]
     if missing:
@@ -889,6 +901,91 @@ def _load_run_tests_module():
     return module
 
 
+_SUPPORT_CACHE = {}
+
+
+def support_last_round(cycle):
+    """(az utolsó lezárt kör, ha zöld segédkód-kör, különben None; van-e most termék-változás; az ok) — a
+    fogadó oldal újramér: a segédkód-kör csak akkor zárja le a validálást, ha a ciklusban most sincs
+    termék-változás (a `run-tests.py` `cycle_product_change`-e)."""
+    key = (str(cycle), BASE)
+    if key in _SUPPORT_CACHE:
+        return _SUPPORT_CACHE[key]
+    closed = rr.closed_rounds(read(rr.report_path(cycle, BASE)))
+    last = closed[-1] if closed else None
+    if not last or last["type"] != "support" or "pass" not in last["result"]:
+        out = (None, False, "")
+    else:
+        product, why = product_change(cycle)
+        out = (last, product, why)
+    _SUPPORT_CACHE[key] = out
+    return out
+
+
+def product_change(cycle):
+    """(van-e termék-változás, az ok) — a hibás segédkód-tábla és a mérés hibája termék-változás."""
+    rt = _load_run_tests_module()
+    if rt is None:
+        return True, ui("vg_no_runtests_pc")
+    try:
+        res = rt.cycle_product_change(cycle, CONVENTIONS, ".")
+    except Exception as exc:   # noqa: BLE001 — a döntés hibája a teljes kör
+        return True, str(exc)
+    if res["errors"]:
+        return True, ui("vg_pc_errors", v1=sec("cv_support_code"))
+    return res["product_change"], res["reason"]
+
+
+def quick_category(cycle):
+    """(van-e futtatható gyors kategória, az ok): a `07`-ben a terv gépi táblájának `validate` fázisú
+    `gyors` sora; a quick-flow-ban a `Validálási kategóriák` mező kategóriái közt a `conventions.md`
+    táblájában `gyors` típusú. `nincs`, üres metszet vagy hiányzó gépi tábla → nincs."""
+    rt = _load_run_tests_module()
+    if rt is None:
+        return False, ui("vg_no_runtests_pc")
+    if is_quick_flow(cycle):
+        cats, raw = quick_flow_categories(cycle)
+        name = fld("f_validation_categories")
+        if not cats:
+            return False, ui("vg_qc_qf_no", v1=name, raw=raw or "—")
+        try:
+            matrix = rt.parse_matrix(Path(CONVENTIONS).read_text(encoding="utf-8"), sec("cv_test_execution"))
+        except (OSError, Exception):   # noqa: BLE001
+            matrix = []
+        if not matrix:
+            return False, ui("vg_qc_no_table")
+        wanted = {_norm_category(c) for c in cats}
+        hits = [r["kategoria"] for r in matrix
+                if _norm_category(r["kategoria"]) in wanted and r["tipus"].startswith("gyor")]
+        if not hits:
+            return False, ui("vg_qc_qf_no", v1=name, raw=raw or "—")
+        return True, ui("vg_qc_qf_yes", v1=name, v2=", ".join(f"`{h}`" for h in hits))
+    plan_text = read(cycle / "plan.md")
+    try:
+        matrix = rt.parse_matrix(plan_text or "")
+    except Exception:   # noqa: BLE001
+        matrix = []
+    if not matrix:
+        return False, ui("vg_qc_no_table")
+    hits = [r["kategoria"] for r in matrix if r["tipus"].startswith("gyor") and "validate" in rt.row_phases(r)]
+    if not hits:
+        return False, ui("vg_qc_plan_no")
+    return True, ui("vg_qc_plan_yes", v1=", ".join(f"`{h}`" for h in hits))
+
+
+def check_product_change(cycle, rep, folder):
+    """A belépő két sora: `PRODUCT-CHANGE: yes|no — <ok>`, és `no`-nál `QUICK-CATEGORY: yes|no — <ok>`.
+    A skill ebből dönt: `no` + `yes` → segédkód-kör (csak a gyors tesztek); minden más → a teljes kör.
+    A ciklusvég javító hurka (`dev-test`) kivétel: ott mindig teljes kör fut."""
+    if folder == "dev-test":
+        return
+    product, why = product_change(cycle)
+    print(ui("rt_pc_line", v1="yes" if product else "no", why=why))
+    if not product:
+        quick, qwhy = quick_category(cycle)
+        print(ui("vg_qc_line", v1="yes" if quick else "no", why=qwhy))
+
+
 def _norm_category(value):
     """Kategória-név normalizálás a joinhoz: a plan celláiban `` `R06` `` és
     `**e2e**` alak is előfordul, a `results.json`-ban a nyers név áll."""
@@ -1003,6 +1100,10 @@ def check_run_coverage(cycle, rep, stage):
     # A kör-blokkok: `## <Kör> N — <dátum> — <kör-típus> — <eredmény>` (a régebbi,
     # más nyelven vagy régi szóval nyitott riportokat is felismeri — round_report).
     blocks = rr.rounds(report_text)
+    sup, product, _why = support_last_round(cycle)
+    if sup is not None and not product:
+        rep.info(ui("vg_run1_support", v1=sup["num"]))
+        return
     full_rounds = [b for b in blocks if b["type"] == "full"]
     if not full_rounds:
         rep.info(ui("vg_run1_no_round", v1=st('round_type_full')))
@@ -1524,6 +1625,7 @@ def main():
         check_start_statuses(cycle, rep)
         check_env_variables(cycle, rep, args.conventions)
         check_deploy_drift(cycle, rep, args.folder)
+        check_product_change(cycle, rep, args.folder)
     check_tasks(cycle, rep, args.stage, args.folder)
     if args.stage == "start":
         check_fingerprint(cycle, rep, args.folder)

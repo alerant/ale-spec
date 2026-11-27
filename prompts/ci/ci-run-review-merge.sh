@@ -1020,6 +1020,11 @@ ce4b_version_bump() {
   while IFS= read -r p; do
     [ -n "$p" ] && VERSION_PATHS+=("$p")
   done < <(printf '%s\n' "$out" | awk -F'\t' '$1 == "CHANGED" { print $2 }')
+  # Segédkód-ciklus (nincs termék-változás): a `version-bump.py` nem léptet (`VERSION_STEP=NONE`), a
+  # `VERSION_PATHS` csak a nyom; a CI egy naplósort ír, és megy tovább.
+  if printf '%s\n' "$out" | grep -qx 'VERSION_STEP=NONE'; then
+    log "  $(ui_text cirm_bump_none 'CE4/b — nincs verzió-léptetés: a ciklusban nincs termék-változás (csak tesztelési segédkód változott)')"
+  fi
 }
 
 # ── a kihagyás döntése (CE5 eleje) ───────────────────────────────────────────

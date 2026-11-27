@@ -16,7 +16,7 @@
 **Last updated:** YYYY-MM-DD HH:MM
 **Re-validation:** Re-validation after incorporating `dev-test/failed-validation-01.md` (`drift-03`). _(only in a validation after incorporating a failure description — `round-log.py open --revalidation` writes it, also into the first sentence of the verdict of the round)_
 
-_Full round: every test, the static checks, a complete code review, the Definition of done and at the end the test review — a PASS can only come from such a round. Quick round: after a fix only the fast tests, the failed item and the review of the fix run. A validation has at most three fix attempts._
+_Full round: every test, the static checks, a complete code review, the Definition of done and at the end the test review — a PASS can come from such a round. Quick round: after a fix only the fast tests, the failed item and the review of the fix run. Support-code round: if the cycle has no product change (only test support code changed), only the fast tests run — a PASS can come from it too. A validation has at most three fix attempts._
 
 ---
 

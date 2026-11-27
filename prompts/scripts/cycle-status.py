@@ -653,6 +653,8 @@ def cycle_version(cycle_path):
                 if line.startswith("VERSION_") and "=" in line)
     if not vals.get("VERSION_NEXT"):
         return None
+    if vals.get("VERSION_STEP") == "NONE":
+        return f"{vals['VERSION_NEXT']} — {ui('cs_version_none')}"
     return (f"{vals['VERSION_NEXT']} — {ui('cs_version_expected')} "
             f"({vals.get('VERSION_STEP', '?')}, {ui('cs_version_from')}: {vals.get('VERSION_FROM', '?')})")
 
@@ -736,7 +738,8 @@ def validation_rounds(cycle_path):
         return None
     full = sum(1 for b in blocks if b["type"] == "full")
     light = sum(1 for b in blocks if b["type"] == "light")
-    return ui("cs_rounds_breakdown").format(total=len(blocks), full=full, light=light,
+    support = sum(1 for b in blocks if b["type"] == "support")
+    return ui("cs_rounds_breakdown").format(total=len(blocks), full=full, light=light, support=support,
                                             last=blocks[-1]["result"].upper())
 
 
@@ -751,7 +754,8 @@ def dev_test_loop(cycle_path):
         return None
     full = sum(1 for b in blocks if b["type"] == "full")
     light = sum(1 for b in blocks if b["type"] == "light")
-    return ui("cs_rounds_breakdown").format(total=len(blocks), full=full, light=light,
+    support = sum(1 for b in blocks if b["type"] == "support")
+    return ui("cs_rounds_breakdown").format(total=len(blocks), full=full, light=light, support=support,
                                             last=blocks[-1]["result"].upper())
 
 

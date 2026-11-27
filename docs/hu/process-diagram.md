@@ -128,6 +128,8 @@ flowchart TD
 
     DocTasksReady --> P07
     P07 --> P07_Run
+    P07 -- "PRODUCT-CHANGE: no + QUICK-CATEGORY: yes<br/>(csak tesztelési segédkód változott)" --> P07_Support["segédkód-kör: csak a gyors tesztek<br/>(statikus réteg, kódreview, nehéz tesztek, DoD nélkül)<br/>zöld → PASS · piros → a javító hurok, utána újra segédkód-kör"]:::dev
+    P07_Support --> DocReport
     P07_Run -- "zöld (teljes kör 1-3. lépés)" --> P07_Review
     P07_Run -. "bukott teszt / kódelemző / DoD<br/>(a review nem is fut)" .-> DocReport
     P07_Review --> DocReport
@@ -178,6 +180,7 @@ flowchart TD
     P09_Skip --> End
     MergePR -. "megáll / emberre vár → failed-validation-NN.md (pr-validate/)" .-> P07_Stop
     Merge --> End([Ciklus befejezve])
+    Merge -. "segédkód-ciklus (VERSION_STEP=NONE): nincs léptetés,<br/>deploy és dev-teszt — a nyom commitja után a merge" .-> End
     MergePR --> End
     End -. "a merge után (csak a PR-es ág)" .-> DevTest["Dev deploy + dev-teszt<br/>projekt CI/CD — a kereten kívül"]:::out
 ```

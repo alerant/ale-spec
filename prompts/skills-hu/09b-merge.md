@@ -90,6 +90,7 @@ python3 <platform-scripts-mappa>/version-bump.py specs/cycle-NN-<cycle-name> --b
 
 - **A cél mindig a `main` `VERSION`-jéből számolódik, nem a munkafáéból** — az újrafuttatás sosem léptet kétszer. Lépés-típus: a `plan.md` (quick-flow ciklusban a `spec-plan.md`) **<field:f_version_step>** mezőjének `major` értéke → `MAJOR`; a ciklusnév `bugfix` tagje (`cycle-NN.M_bugfix_…`, a régi `bugfix-for-MM` is) → `PATCH`; egyébként `MINOR`.
 - **`exit 0`** → a `VERSION` és a **<field:f_version_sync_command>** által módosított fájlok (a kimenet `CHANGED` sorai, a `version-bump.json` nyommal) a validálás bizonyítékával **együtt** kerülnek commitba és a ciklus ágára — így a léptetés a merge-commit része (PE1).
+- **`exit 0` és `VERSION_STEP=NONE`** → **segédkód-ciklus:** a ciklusban nincs termék-változás (a `conventions.md` `## <sec:cv_support_code>` táblája szerint), **nincs léptetés** — a `VERSION` és a szinkron-parancs nem futott, a `CHANGED` sor csak a nyom, amely a validálás bizonyítékával együtt kerül commitba. A PR körének validálása ilyenkor a segédkód-kör (csak a gyors tesztek), ugyanannak a döntésnek az alapján; a beolvasztás a szokásos.
 - **`exit 1`** → a szinkron-parancs bukott, a léptetés **visszaállítva**: **STOP** a kimenettel, a validálás és a merge nem fut.
 - **`exit 2`** → nincs `VERSION` a `main`-en, vagy nem semver alak — **STOP** (a `VERSION`-t a `00` hozza létre).
 

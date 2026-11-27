@@ -15,12 +15,13 @@
 | `## <sec:cv_merge_strategy>` | the merge branch of the cycle end (`09`/`09a`–`09b`) | the merge branch tries the wrong path |
 | `## <sec:cv_review_and_merge>` | the cycle-closing skill family (`09`/`09a`–`09b`) | the wrong topology: bypassing the PR or a superfluous PR; the validation of the PR round is skipped or runs needlessly |
 | `## <sec:cv_ports>`, `## <sec:cv_env_vars_short>` | 06/07 execution | the test runs with a different configuration than the development |
+| `## <sec:cv_support_code>` | the product-change decision of `run-tests.py` (the entry of 07, the bump of `09` / `09b` / CI, the PR round) | a mock or test-app folder not listed causes an unnecessary full round and version bump |
 
 **How a cycle modifies a convention — the four conditions:**
 1. **An explicit decision,** not a by-product: there should be a `DoD-NN` item for it in `spec.md` (or at least a decision stated in the `<sec:goal_and_approach>` section of the plan) that the cycle also changes the convention.
 2. **The plan plans it:** the affected section of `conventions.md` appears in the `<sec:planned_changes>`, with the **concrete new content** (not in a "we will update the conventions" manner).
 3. **There is a task for it:** a separate task in `tasks.md` edits `conventions.md`. The marker is `[GREEN]` (it modifies a repo file), **not** `[OPS]`.
-4. **The gate runs again in the same cycle:** the FULL round of 07 validates with the updated `conventions.md` — this way the change is proven to work, it is not a debt left to the next cycle.
+4. **The gate runs again in the same cycle:** the FULL round of 07 validates with the updated `conventions.md` — this way the change is proven to work, it is not a debt left to the next cycle. Exception: if the cycle changes only the `## <sec:cv_support_code>` section of `conventions.md`, and only test support code in the code, the support-code round of 07 validates (the quick tests only).
 
 > **When it is NOT the cycle's business:** if the question is whether the **project convention itself** is correct (a different test tool, a different merge strategy, a different naming), that is a **human decision**, and the phase does not touch `conventions.md` — it tells the user: <!-- INCLUDE:lang/conventions-redirect.md#parancs --> (The severe convention-conflict branch of `05-analyze` directs it to `00` the same way.) GC1 is about the case when the decision **is already made** and the cycle carries it out: that need not be pushed back into `00`.
 

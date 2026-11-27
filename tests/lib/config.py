@@ -37,8 +37,8 @@ E2E_MODEL = "haiku"
 E2E_MODEL_ID = "claude-haiku-5-5"
 E2E_EFFORT = "low"
 # A költségkeret két részből áll. Az első kísérletek kerete a teljes futásra szól, lépésenkénti
-# keret nincs (a Felhasználó döntése, 2026-10-19).
-E2E_BUDGET_USD = 2.0
+# keret nincs (a Felhasználó döntése, 2026-10-19; 2,00 → 2,30 USD a hetedik, segédkód-ággal, 2026-11-26).
+E2E_BUDGET_USD = 2.3
 # A lépés-ismétlések külön kerete: egy piros lépés egyszer újra fut, a lépés előtti állapotról,
 # ebből a keretből (a Felhasználó döntése, 2026-11-20). Egy futás így legfeljebb a kettő összege.
 E2E_RETRY_BUDGET_USD = 1.0
