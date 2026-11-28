@@ -30,86 +30,130 @@ The folder of a plugin (`prompts/plugins/<name>/` in the framework repository, i
 
 ### The anchors
 
-A plugin runs at **anchors**. An anchor is a fixed place between the steps of a phase; elsewhere such a place is often called a hook. This "hook" is **not** the project's `.alespec-hooks/` folder: that holds the project's own shell scripts (for example the trial deploy's `sandbox.sh`), which the framework calls in one step or another — they are not plugins, and they do not run through the anchor runner.
+A plugin runs at **anchors**. An anchor is a fixed place between the steps of a phase; elsewhere such a place is often called a hook. This "hook" is **not** the project's `.alespec-hooks/` folder: that holds the project's own shell scripts (for example the `sandbox.sh` of the trial deploy), which the framework calls in a step — they are not plugins, and they do not run through the anchor runner.
 
-Every phase has two anchors, `before_<phase>` (at the start of the phase) and `after_<phase>` (when the phase closes); where the phase has a natural inner step, an in-phase anchor too (`validate_scan`, `spec_review`, `implement_check` …). The anchor names are fixed: the framework has laid out every anchor in advance, and later versions rename none of them, they only implement them. **Six anchors run today** (marked ★); an instance can be bound to the others too, but that binding does not run yet — the framework warns about it.
+Every phase has two anchors, `before_<phase>` (at the start of the phase) and `after_<phase>` (when the phase closes); where the phase has a natural inner step, an in-phase anchor too (`spec_review`, `analyze_scan`, `implement_check`, `validate_scan` …). The anchors' names are fixed, and **all 32 anchors run**: an instance can be bound to any of them, for running and for teardown.
 
 ```anchors
-PHASE                        ANCHORS BETWEEN THE STEPS OF THE PHASE                      (★ = runs today)
+PHASE                        ANCHORS BETWEEN THE STEPS OF THE PHASE
 
-cycle opening                [branch + folder] → after_cycle_open
+cycle opening                [branch + folder] → after_cycle_open → [closing commit]
 02  /as-write-spec           before_spec → [draft] → spec_review → [approval] → after_spec
-03a /as-write-code-plan      before_plan_code → [plan] → plan_code_review → [approval] → after_plan_code
-03b /as-write-test-plan      before_plan_test → [plan] → plan_test_review → [approval] → after_plan_test
-04  /as-write-tasks          before_tasks → [tasks] → after_tasks
-05  /as-analyze              before_analyze → [analysis] → analyze_scan → after_analyze
-06  /as-implement            before_implement → [task + CHECK] → implement_check (per task) → after_implement
-07  /as-validate             ★ before_validate → [quick tests] → ★ validate_scan → [review, heavy tests]
-                             → ★ after_validate (once, on every exit; then the teardowns)
-08  /as-doc-sync             before_doc_sync → [sync] → doc_sync_scan → after_doc_sync
-09  /as-merge-deploy-test    before_merge_deploy_test → [version bump, merge] → before_deploy → [deploy, health check]
-                             → after_deploy → [dev test] → ★ after_merge_deploy_test
-09a /as-create-pr            before_create_pr → [opening the PR] → ★ after_create_pr
-09b /as-merge                before_merge → [merge] → ★ after_merge
-    (central CI: the PR round) … [validation, check mark] → ★ after_merge = the close of the PR round, no merge
+03a /as-write-code-plan      before_plan_code → [plan, machine gate] → plan_code_review → [approval] → after_plan_code
+03b /as-write-test-plan      before_plan_test → [plan, machine gate] → plan_test_review → [approval] → after_plan_test
+04  /as-write-tasks          before_tasks → [tasks, machine gate, approval] → after_tasks
+05  /as-analyze              before_analyze → [every iteration of the loop: machine gate + analyze_scan + analysis] → after_analyze
+06  /as-implement            before_implement → [tasks + CHECK, the phase's tests] → implement_check → after_implement
+07  /as-validate             before_validate → [fast tests] → validate_scan → [review, heavy tests]
+                             → after_validate (once, on every outcome; then the teardowns)
+08  /as-doc-sync             before_doc_sync → [sync, consistency gate] → doc_sync_scan → after_doc_sync
+09  /as-merge-deploy-test    before_merge_deploy_test → [bump, merge] → before_deploy → [deploy, health check]
+                             → after_deploy → [dev test] → after_merge_deploy_test
+09a /as-create-pr            before_create_pr → [opening the PR] → after_create_pr
+09b /as-merge                before_merge → [merge] → after_merge
+    (central CI: the PR round) before_merge → [validation, check mark] → after_merge = closing the PR round, no merge
 ```
 
-`quick-flow` and `small-change` get no anchors of their own: they run the same steps, and the validate anchors serve them too. Where exactly the six implemented anchors run:
+**`quick-flow` and `small-change` run only `implement_check`** (`validate-quick-flow` the validate anchors too); the other anchors run only on the full path. `small-change` calls `implement_check` strictly: there a check that did not even start is a stop too.
 
-| anchor | where it runs |
-|---|---|
-| `before_validate` | after the first round of the validation opens, before the tests, once (not in a quick or a confirming round) |
-| `validate_scan` | in every validation round, after the quick tests and before the review and the heavy tests — inside the fix loop; in a quick round only the failed instance runs again |
-| `after_validate` | when the validation closes, once, on the PASS branch and on every stop, before the closing commit; then the anchor's teardowns |
-| `after_merge_deploy_test` | when `/as-merge-deploy-test` closes (after the deploy and the dev test, or when it stops) |
-| `after_create_pr` | in `/as-create-pr` after the PR is opened (or when it stops) |
-| `after_merge` | in `/as-merge` after the merge (or when it stops); in the central CI at the end of the PR round |
+<a id="point-reference"></a>
 
-Any number of instances run at an anchor, in order: by the **`priority`** number of their config (the smaller first, default `10`), and for an equal number in the alphabetical order of the instance names. The anchor's teardowns run after its `run` instances, by the same rule. An anchor runs once in a folder: called again after an interrupted session, it gives the recorded result.
+#### The anchor reference — all 32 anchors
 
-**An invalid anchor in the config.** The loader measures every binding of an instance against the anchor catalog:
+In the order of the catalogue (`plugin_loader.py catalog`). `<c>` = `specs/cycle-NN-<name>`; the "quick-flow" column means the `quick-flow` / `small-change` path, the "CI" column the PR round of the central CI. The anchor gives the consequence of a `FAIL_*`, not the plugin ([The anchor's consequence](#consequences)); on the phase's stop branch the `after_` anchor runs with `--stopped`, and there every `FAIL_*` only warns.
 
-- **an unknown name** (a typo, a made-up anchor): **an error** — the instance is `FAIL_FATAL` at every anchor, marked "invalid anchor" in the plugin tree, with the nearest name as a suggestion; the CI preflight stops on it too. The message: "unknown anchor `after_validte` in `.alespec-plugins/03-lint/config.json` (did you mean `after_validate`?) — the anchors that run in this framework version: …";
-- **in the catalog, but not running yet** (for example `after_spec`): **a warning** — the instance's other bindings run normally, this one does not; marked "not running yet" in the plugin tree. The message: "anchor `after_spec` (`run`) is not implemented yet — this binding never runs (…)".
+| anchor | phase | when it runs | `FAIL_FIXABLE` | `FAIL_FATAL` | folder (`out_dir`) | quick-flow | CI | example |
+|---|---|---|---|---|---|---|---|---|
+| `after_cycle_open` | `/as-add-cycles` | after the cycle folder is created, before the phase-closing commit (a new roadmap, a new cycle, fixing a cycle) | stop, without a commit | stop | `<c>/plugins/after_cycle_open/` | no | no | opening a ticket (`jira`), a notification |
+| `before_spec` | `/as-write-spec` | at the start of the phase, once (a re-entry gets the recorded result) | stop | stop | `<c>/plugins/before_spec/` | no | no | reading the ticket (`jira`) |
+| `spec_review` | `/as-write-spec` | at every quality check (after the items of an external review too), every call a new run | the phase fixes, only the failed instance runs again, at most 3 attempts; next to an accepted external review a stop | stop | `<c>/plugins/spec_review/run-NN/attempt-NN/` | no | no | an `agent` instance reviewing the spec |
+| `after_spec` | `/as-write-spec` | after the confirmation, before writing the status and the closing commit; only at the real closing; `--stopped` on the stop branch | stop (no status change) | stop | `<c>/plugins/after_spec/` | no | no | a notification (`webhook`) |
+| `before_plan_code` | `/as-write-code-plan` | at the start of the phase, once | stop | stop | `<c>/plugins/before_plan_code/` | no | no | reading an architecture rule |
+| `plan_code_review` | `/as-write-code-plan` | after the `0` of the machine gate before closing, at every quality check | the phase fixes, at most 3 attempts; next to an accepted external review a stop | stop | `<c>/plugins/plan_code_review/run-NN/attempt-NN/` | no | no | an `agent` instance reviewing the plan |
+| `after_plan_code` | `/as-write-code-plan` | after the confirmation, before writing the status and the closing commit; `--stopped` on the stop branch | stop | stop | `<c>/plugins/after_plan_code/` | no | no | a notification |
+| `before_plan_test` | `/as-write-test-plan` | at the start of the phase, once | stop | stop | `<c>/plugins/before_plan_test/` | no | no | checking the test environment (`command`) |
+| `plan_test_review` | `/as-write-test-plan` | after the `0` of the machine gate before closing, at every quality check | the phase fixes, at most 3 attempts; next to an accepted external review a stop | stop | `<c>/plugins/plan_test_review/run-NN/attempt-NN/` | no | no | an `agent` instance reviewing the test plan |
+| `after_plan_test` | `/as-write-test-plan` | after the confirmation, before writing the status and the closing commit; `--stopped` on the stop branch | stop | stop | `<c>/plugins/after_plan_test/` | no | no | a notification |
+| `before_tasks` | `/as-write-tasks` | at the start of the phase, once | stop | stop | `<c>/plugins/before_tasks/` | no | no | — |
+| `after_tasks` | `/as-write-tasks` | after the machine gate and the confirmation, before the closing commit; `--stopped` on the stop branch | stop | stop | `<c>/plugins/after_tasks/` | no | no | carrying the tasks into an issue tracker |
+| `before_analyze` | `/as-analyze` | at the start of the phase, once | stop | stop | `<c>/plugins/before_analyze/` | no | no | — |
+| `analyze_scan` | `/as-analyze` | at the start of every iteration of the self-healing loop, next to the machine gate | into the loop's worklist (`<instance>: <id>`), to the fixer of the spec, the plan or the tasks, within the loop's limit (3 iterations) | stop | `<c>/analyze/iter-NN/plugins/analyze_scan/` | no | no | an own plan checker (`command`) |
+| `after_analyze` | `/as-analyze` | after the report gate: on the PASS branch before the closing commit; on the FAIL branch `--stopped` | stop (on the PASS branch) | stop | `<c>/plugins/after_analyze/` | no | no | a notification |
+| `before_implement` | `/as-implement` | before the first task, once | stop | stop | `<c>/plugins/before_implement/` | no | no | reaching a dependency mirror (`command`) |
+| `implement_check` | `/as-implement` | after the phase's tests, before the test-substance gate; per attempt | the phase fixes, only the failed instance runs again, at most 3 attempts; in `small-change` a stop | a warning, the phase may close (the validation does not make up for it); in `small-change` a stop | `<c>/test-report/implement/plugins/implement_check/attempt-NN/` (in the fixer's self-check `<round>/self-check/plugins/implement_check/`, in `small-change` `test-runs/small-change/<UTC>/plugins/implement_check/`) | yes | yes (in the fixer's self-check) | lint, type check (`command`) |
+| `after_implement` | `/as-implement` | when every task is done, before writing the status and the closing commit; `--stopped` on the stop branch | stop | stop | `<c>/plugins/after_implement/` | no | no | a notification |
+| `before_validate` | `/as-validate` | after opening the first round of the validation, before the tests, once | stop: the validation does not start | stop | `<c>/test-report/validate/round-NN/plugins/before_validate/` | yes (in `validate-quick-flow`) | yes | starting a database (`command`) |
+| `validate_scan` | `/as-validate` | in every round, after the fast tests, before the review and the heavy tests; in a fast round only the failed instance | the fix loop of the validation | stop | `<c>/test-report/validate/round-NN/plugins/validate_scan/` | yes | yes | Sonar, `semgrep`, `gitleaks`, `trivy-fs` |
+| `after_validate` | `/as-validate` | when the validation closes, once, on every outcome (`--stopped` on the stop branch); then the teardowns | stop: the validation does not close with PASS | stop | `<c>/test-report/validate/round-NN/plugins/after_validate/` | yes | yes | the Sonar teardown |
+| `before_doc_sync` | `/as-doc-sync` | at the start of the phase, once | stop | stop | `<c>/plugins/before_doc_sync/` | no | no | — |
+| `doc_sync_scan` | `/as-doc-sync` | after the documentation consistency gate | stop: the items go to the human-led fix | stop | `<c>/plugins/doc_sync_scan/` | no | no | a link checker (`command`) |
+| `after_doc_sync` | `/as-doc-sync` | after the green gate, before the closing commit; `--stopped` on the stop branch | stop | stop | `<c>/plugins/after_doc_sync/` | no | no | publishing the documentation |
+| `before_merge_deploy_test` | `/as-merge-deploy-test` | at the start of the phase | stop | stop | `<c>/test-report/merge-deploy-test/plugins/before_merge_deploy_test/` | no | no | checking a release window |
+| `before_deploy` | `/as-merge-deploy-test` | before the deploy, per deployment (not on a skipped deployment) | stop: no deploy | stop | `<c>/test-report/merge-deploy-test/plugins/before_deploy/attempt-NN/` | no | no | an approval gate (`command`) |
+| `after_deploy` | `/as-merge-deploy-test` | after the green health check, before the dev test, per deployment; once more after the green fix loop | stop: no dev test | stop | `<c>/test-report/merge-deploy-test/plugins/after_deploy/attempt-NN/` | no | no | `zap` |
+| `after_merge_deploy_test` | `/as-merge-deploy-test` | when the phase closes (`--stopped` on the stop branch) | a warning | a warning | `<c>/test-report/merge-deploy-test/plugins/after_merge_deploy_test/` | no | no | a notification (`webhook`), `jira` |
+| `before_create_pr` | `/as-create-pr` | at the start of the phase | stop | stop | `<c>/test-report/create-pr/plugins/before_create_pr/` | no | yes (pre-checked before the agent) | checking a mandatory ticket reference |
+| `after_create_pr` | `/as-create-pr` | after opening the PR (`--stopped` on the stop branch) | a warning | a warning | `<c>/test-report/create-pr/plugins/after_create_pr/` | no | yes | a notification (`webhook`), `jira` |
+| `before_merge` | `/as-merge` | at the start of the phase; in the CI at the start of the PR round, before bringing in the main branch | stop (in the CI the round's failure branch) | stop | `<c>/test-report/merge/plugins/before_merge/` | no | yes | checking a change freeze |
+| `after_merge` | `/as-merge` | after the merge; in the CI closing the PR round (`--stopped` on the stop branch) | a warning | a warning | `<c>/test-report/merge/plugins/after_merge/` | no | yes | a notification (`webhook`), `jira` |
 
-`/as-project-setup` never writes such an anchor into a config; it flags a hand-edited config when it draws the plugin tree.
+**During an external review (a PR / MR on a draft)** the anchors of `02`, `03a` and `03b`: `before_` runs once (a re-entry gets the recorded result); the review anchor at every quality check — on the review branch after working in the items too —, and every call is a new run (`run-NN/`); at the closing after the acceptance a fixable item of the review anchor is a stop too (the document may no longer change — a new review round is needed); `after_` only at the real closing, on the cycle branch.
+
+Any number of instances run at an anchor, in order: by the **`priority`** number of their config (the smaller first, default `10`), at an equal number in the alphabetical order of the instance's name. The anchor's teardowns (`teardown`) run after the `run` instances, by the same rule. An anchor runs once in a folder: if it is called again after an interrupted session, it gives the recorded result. The exception: an anchor that ended with a stop (after the fix) and an anchor that ran on the stop branch (at the real closing) run again when called again; on the attempt anchors (`implement_check`, `before_deploy`, `after_deploy`, the review anchors) every attempt gets its own `attempt-NN/` folder.
+
+**An invalid anchor in the config.** The loader measures every binding of the instance against the anchor catalogue: an **unknown name** (a typo, an invented anchor) is an **error** — the instance is `FAIL_FATAL` at every anchor, marked "invalid anchor" in the plugin tree, with the closest name as a suggestion; the pre-check of the CI stops on it too. The message: "unknown anchor `after_validte` in `.alespec-plugins/03-lint/config.json` (did you mean `after_validate`?) — the anchors that run in this framework version: …".
+
+`/as-project-setup` does not write such an anchor into the config; it flags a hand-edited config when it draws the plugin tree.
 
 <a id="ci-after-merge"></a>
 
-#### `after_merge` in the central CI
+#### The anchors in the central CI
 
-The central CI ([Centralized CI](centralized-ci.md)) runs the PR round but **does not merge**: after the green check mark a human merges the PR at the provider. So in the CI `after_merge` means **the close of the PR round**. The shell of the CI entry point calls it, once, **on every exit** — at the end of the green branch after the check mark, and on the stop branch too (also when it stops before the agent) —, **without a model** (`--no-model`): `command` instances run normally, `mcp` and `agent` instances are `SKIPPED` ("no model in this context"). It is not called by `--dry-run`, by a repeated run of an already closed round, or by the exit on a race (the source branch moved on meanwhile — the new run closes).
+The central CI ([Centralized CI](centralized-ci.md)) runs the PR round, but **does not merge**: after the green check mark a human merges the PR at the provider. These anchors run in the CI:
+
+- **the validate anchors** (`before_validate`, `validate_scan`, `after_validate`) in the validation of the PR round, and in it, in the fixer's self-check, **`implement_check`**;
+- **`before_merge`** at the start of the PR round: the shell of the CI entry point calls it, after the check of a repeated run, before bringing in the main branch, **without a model** — its stop is the round's failure branch (a red check mark); `--dry-run` does not call it;
+- **`after_merge`** means in the CI: **closing the PR round**. The shell of the CI entry point calls it, once, **on every outcome** — at the end of the green branch after the check mark, and on the stop branch too (also on a stop before the agent) —, **without a model** (`--no-model`): the `command` instances run as usual, the `mcp` and `agent` instances are `SKIPPED` ("no model in this context"). `--dry-run`, a repeated run of an already closed round and the exit because of a race (the source branch moved on meanwhile — the new run closes) do not call it;
+- **`before_create_pr`** and **`after_create_pr`**, if the CI runs the PR opening too (`ci-run-skill.sh as-create-pr`).
+
+**The pre-check, per run, for its own anchors:** the PR round (`ci-run-review-merge.sh`) checks the `command` instances (`check`) of the validate anchors, `implement_check`, `before_merge` and `after_merge`, the PR opening (`ci-run-skill.sh as-create-pr`) those of the two create-pr anchors — before starting the agent; a missing secret thus surfaces before the expensive agent run, and a secret needed only for opening the PR does not fail the review round.
 
 ```mermaid
 flowchart LR
     classDef step fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e;
     classDef point fill:#dcfce7,stroke:#16a34a,color:#14532d;
     classDef fail fill:#ffedd5,stroke:#ea580c,color:#7c2d12;
-    PRE["preflight<br/><i>plugin-run.py --preflight</i>"]:::step --> RUN["the PR round<br/><i>validation, fix loop</i>"]:::step
+    PRE["pre-check<br/><i>plugin-run.py --preflight</i>"]:::step --> BM["before_merge<br/><i>--no-model</i>"]:::point
+    BM --> RUN["the PR round<br/><i>validation, fix loop</i>"]:::step
     RUN --> OK["green check mark"]:::step --> AM["after_merge<br/><i>--no-model</i>"]:::point
     PRE -- stop --> F["stop branch<br/><i>red check mark, PR comment</i>"]:::fail
+    BM -- stop --> F
     RUN -- stop --> F
     F --> AMS["after_merge<br/><i>--no-model --stopped</i>"]:::point
 ```
 
-The plugin learns what happened from the cycle's files and its environment (`CI=true`). **A merge-bound instance** (for example a `jira` instance that moves the issue to "Done") must therefore be set up with `skip_in_ci: true` — in the CI there is nothing to move to "Done". For notifications in the CI a `command` or `webhook` instance is the right tool; `/as-project-setup` warns if you bind an `mcp` / `agent` instance to an anchor that also runs without a model.
+The plugin knows from the cycle's files and its environment (`CI=true`) what happened. **An instance bound to a merge** (for example a `jira` instance switching to "Done") must therefore be set with `skip_in_ci: true` — in the CI there is nothing to switch to "Done". For a notification in the CI a `command` or `webhook` instance is right; `/as-project-setup` warns if you bind an `mcp` / `agent` instance to an anchor that also runs without a model.
 
 <a id="consequences"></a>
 
 ### The anchor's consequence
 
-The answer is one of four statuses: **`PASS`** (fine), **`SKIPPED`** (did not run, with the reason — for example "runs only in CI"), **`FAIL_FIXABLE`** (fixable problems, with items), **`FAIL_FATAL`** (cannot run: a missing tool, an unreachable server, a wrong setting). **What a status means is decided by the anchor, not by the plugin:**
+The answer is one of four statuses: **`PASS`** (in order), **`SKIPPED`** (did not run, with the reason — for example "runs only in CI"), **`FAIL_FIXABLE`** (fixable problems, with items), **`FAIL_FATAL`** (cannot run: a missing tool, an unreachable server, a wrong setting). **What a status means is decided by the anchor, not by the plugin:**
 
 | anchor | `PASS` / `SKIPPED` | `FAIL_FIXABLE` | `FAIL_FATAL` |
 |---|---|---|---|
+| the phases' `before_` and `after_` anchors in `01`–`08`, `after_cycle_open`, `before_merge_deploy_test`, `before_deploy`, `after_deploy`, `before_create_pr`, `before_merge`, `doc_sync_scan` | go on | stop, a human decides | the same |
+| `spec_review`, `plan_code_review`, `plan_test_review` | go on | the phase fixes, and runs only the failed instance again, as a new attempt (`--attempt <n> --only <instance>`), at most 3 attempts, then a stop; next to an accepted external review of the phase a stop | stop |
+| `implement_check` | go on | the phase fixes (at most 3 attempts, then a stop); in `small-change` a stop; in the fixer's self-check within the validation's loop | a warning: the phase may close, the closing message says which check did not run (the validation does not make up for it); in `small-change` a stop |
+| `analyze_scan` | go on | the self-healing loop of the analysis: the items into the loop's worklist, within the loop's limit; an item that fits nowhere is a stop | stop |
 | `before_validate` | go on | stop: the validation does not start, a human decides | the same |
 | `validate_scan` | go on | the validation's fix loop fixes it: the fixer (`as-implement-fixer`, in the PR round `as-review-fixer`) gets the items, the plugin's instructions verbatim and the paths of its reports | the validation stops, a human decides |
-| `after_validate` | close | stop: the validation does not close with PASS, a human decides | the same |
-| `after_merge_deploy_test`, `after_create_pr`, `after_merge` | close | a warning line in the report and in the output, the phase closes | the same |
+| `after_validate` | closing | stop: the validation does not close with PASS, a human decides | the same |
+| `after_merge_deploy_test`, `after_create_pr`, `after_merge` | closing | a warning line in the report and in the output, the phase closes | the same |
 
-At the `after` anchors of the 09 phases the phase's work (the deploy, the PR, the merge) is already done: a stop could not undo anything, it would only hold up closing the cycle because of a broken notifier — so there an error only warns. Every teardown and an `after` anchor run on the phase's stop branch (the runner's `--stopped` switch) warn in the same way.
+At the `after` anchors of the 09 phases the phase's work (the deploy, the PR, the merge) has already happened: a stop could undo nothing, it would only hold up the closing of the cycle because of a broken notifier — so there an error only warns. Every teardown and the `after` anchor running on the phase's stop branch (the runner's `--stopped` switch) warn the same way. **The stop branch:** if an anchor stops the phase, the phase's `after_` anchor runs with `--stopped`, and the phase closes by its own stop rule; after the fix the stopped anchor runs again when called again.
 
-**The validation's DoD:** "every plugin of `validate_scan` is `PASS` or `SKIPPED`". The items enter the loop's repeat counter by their stable `id` (`<instance>: <id>`): if the same item comes back after the fix, the loop stops after the fixed limit ([Self-healing loops](self-healing-loops.md)).
+**The DoD of the validation:** "every plugin of `validate_scan` is `PASS` or `SKIPPED`". The items go into the loop's repetition counter with their stable `id` (`<instance>: <id>`): if the same item comes back after the fix, the loop stops after the fixed limit ([The self-healing loops](self-healing-loops.md)).
 
 <a id="contract"></a>
 
@@ -162,19 +206,20 @@ The answer (`<out_dir>/result.json`) is the plugin's, also in one structure for 
 
 ### The `out_dir` — where the plugin writes
 
-The `out_dir` is **a fixed property of the anchor**: the framework computes one place per anchor in the cycle's `test-report/` folder, and passes it on as a relative path (from the project root). The plugin writes its answer and its reports there. The anchor name is part of the path, because one instance can run at several anchors (Sonar runs at `validate_scan` and tears down at `after_validate`), and the two runs must not overwrite each other. (`<c>` = `specs/cycle-NN-<name>/test-report`)
+The `out_dir` is **a fixed property of the anchor**: the framework computes one place per anchor in the cycle folder, and passes it on as a relative path (from the project root) — every anchor's folder stands in the "folder" column of the anchor reference ([The anchor reference](#point-reference)). The plugin writes its answer and its reports there. The anchor name is part of the path, because one instance can run at several anchors (Sonar runs at `validate_scan` and tears down at `after_validate`), and the two runs must not overwrite each other. By group (`<c>` = `specs/cycle-NN-<name>`):
 
-| anchor | `out_dir` |
+| anchors | `out_dir` |
 |---|---|
-| `before_validate` | `<c>/validate/round-NN/plugins/before_validate/<instance>/` (the first round of the validation) |
-| `validate_scan` | `<c>/validate/round-NN/plugins/validate_scan/<instance>/` (the current round) |
-| `after_validate` | `<c>/validate/round-NN/plugins/after_validate/<instance>/` (the last round of the validation) |
-| the PR round | the same under `<c>/pr-validate/` |
-| `after_merge_deploy_test` | `<c>/merge-deploy-test/plugins/<instance>/` |
-| `after_create_pr` | `<c>/create-pr/plugins/<instance>/` |
-| `after_merge` | `<c>/merge/plugins/<instance>/` |
+| the `before_` / `after_` anchors of `01`–`08`, `after_cycle_open`, `doc_sync_scan` | `<c>/plugins/<anchor>/<instance>/` — goes into git with the phase's closing commit |
+| `spec_review`, `plan_code_review`, `plan_test_review` | `<c>/plugins/<anchor>/run-NN/attempt-NN/<instance>/` — every quality check a new `run-NN/`, in it every attempt a new `attempt-NN/` |
+| `analyze_scan` | `<c>/analyze/iter-NN/plugins/analyze_scan/<instance>/` (the iteration of the analysis) |
+| `implement_check` | `<c>/test-report/implement/plugins/implement_check/attempt-NN/<instance>/`; in the fixer's self-check `<round>/self-check/plugins/implement_check/attempt-NN/<instance>/`; in `small-change` `test-runs/small-change/<UTC>/plugins/implement_check/attempt-NN/<instance>/` (gitignored) |
+| `before_validate`, `validate_scan`, `after_validate` | `<c>/test-report/validate/round-NN/plugins/<anchor>/<instance>/` (the first, the current, or the last round); in the PR round the same under `<c>/test-report/pr-validate/` |
+| the anchors of `09`, `09a`, `09b` | `<c>/test-report/<merge-deploy-test · create-pr · merge>/plugins/<anchor>/<instance>/`; `before_deploy` and `after_deploy` per deployment `…/<anchor>/attempt-NN/<instance>/` |
 
-A teardown writes into the `teardown/` subfolder of the instance folder, so at one anchor the run and the teardown do not overwrite each other either. The state of the anchor's run (where it is, which call is waiting) is in the `plugin-run.json` of the anchor folder. The folders of the 09 anchors hide themselves from git (their own `.gitignore` is `*`): the phase no longer commits after the anchor. The evidence of the dev test stays in `dev-test/`; `merge-deploy-test/` belongs to the phase's plugins ([Cycle artifacts](cycle-artifacts.md)).
+On the attempt anchors the first run goes into `attempt-01/` too; the phase opens a new attempt with the `--attempt <n>` switch.
+
+A teardown writes into the `teardown/` subfolder of the instance folder, so at one anchor the run and the teardown do not overwrite each other either. The state of the anchor's run (where it is, which call is waiting) is in the `plugin-run.json` of the anchor folder (for an attempt anchor, of the attempt folder). The folders of the 09 anchors hide themselves from git (their own `.gitignore` is `*`): the phase no longer commits after the anchor. The evidence of the dev test stays in `dev-test/`; `merge-deploy-test/` belongs to the phase's plugins ([Cycle artifacts](cycle-artifacts.md)).
 
 <a id="actions"></a>
 
@@ -183,7 +228,7 @@ A teardown writes into the `teardown/` subfolder of the instance folder, so at o
 The `action` field of the input says what the framework asks for:
 
 - **`run`** — the plugin runs at the anchor it is bound to.
-- **`teardown`** — cleaning up: the plugin removes what it created itself (for example Sonar stops its own container). It asks for it in the config: `"teardown": [{"point": "after_validate", "priority": 10}]` — today teardowns run at `after_validate`, on every exit of the validation, once. **A teardown never stops anything:** a `FAIL_*` is a warning line, together with the instructions.
+- **`teardown`** — cleaning up: the plugin removes what it created itself (for example Sonar stops its own container). It asks for it in the config: `"teardown": [{"point": "after_validate", "priority": 10}]` — a teardown can be bound to any anchor, and runs there after the `run` instances, once (Sonar tears down at `after_validate`, on every exit of the validation). **A teardown never stops anything:** a `FAIL_*` is a warning line, together with the instructions.
 - **`check`** — a test of the setup: the plugin looks at its settings and its environment (the tool, the reachability, whether the secret is set), and answers in the same structure (`PASS` or `FAIL_FATAL` with the instructions). It does not write the config. It is called by `/as-project-setup` at the end of an instance's setup, by the central CI's preflight (`--preflight`), and by the installer's self-test.
 
 You can call the anchor runner by hand too (the examples use the Claude Code path; on another platform, the platform's scripts folder):
@@ -195,11 +240,15 @@ python3 .claude/scripts/plugin-run.py --point validate_scan \
   --round-dir specs/cycle-04-login/test-report/validate/round-02       # run one anchor
 python3 .claude/scripts/plugin-run.py --point validate_scan --only 03-lint \
   --round-dir specs/cycle-04-login/test-report/validate/round-03       # one instance only (quick round)
+python3 .claude/scripts/plugin-run.py --point implement_check --attempt 2 --only 03-lint \
+  --round-dir specs/cycle-04-login/test-report/implement              # the failed instance in a new attempt
+python3 .claude/scripts/plugin-run.py --point before_spec \
+  --cycle-dir specs/cycle-04-login                                     # a cycle-level anchor
 python3 .claude/scripts/plugin-run.py --point after_merge \
   --cycle-dir specs/cycle-04-login --no-model                          # without a model (CI)
 ```
 
-The exit code: `0` = go on · `1` = fixable items (only at `validate_scan`) · `2` = stop, a human decides (naming the error) · `3` = the model has to call an `mcp` / `agent` instance — the runner prints whom ("CALL NEEDED …": the plugin's rule, the instance's task, the input, where the answer goes, for `agent` the subagent), and after the call the model continues with the printed `--resume` command. This keeps the `priority` order exact regardless of the type. The phase prompts run this loop themselves.
+The exit code: `0` = go on · `1` = fixable items (at the fixable anchors: `spec_review`, `plan_code_review`, `plan_test_review`, `analyze_scan`, `implement_check`, `validate_scan`) · `2` = stop, a human decides (naming the error) · `3` = the model has to call an `mcp` / `agent` instance — the runner prints whom ("CALL NEEDED …": the plugin's rule, the instance's task, the input, where the answer goes, for `agent` the subagent), and after the call the model continues with the printed `--resume` command. This keeps the `priority` order exact regardless of the type. The phase prompts run this loop themselves.
 
 <a id="compatibility"></a>
 
@@ -303,7 +352,7 @@ In the free text you can say what you want, and the skill starts with that: `/as
 
 1. **A new instance from installed code.** If the code is not installed, the skill tells you the `install-plugin` command and stops. The name is `<NN>-<name>` (proposed: the code name); the first config comes from the defaults of the code's `plugin.json`, and for an `mcp` / `agent` instance the English `instructions.md` too, by the template of `setup_plugin.md`.
 2. **Setup.** The code's `setup_plugin.md` interview, in the project's language, with a recommendation per question; the answers go under `plugin_settings`, the secret's name into the config, its value into `.alespec-secrets/` (you write that). **At the end the `check`** (`plugin-run.py --check <instance>`; for an `mcp` / `agent` instance the model does it by the plugin's rule). With a `FAIL_FATAL` the config stays, and the skill passes on the printed next step.
-3. **Binding and order:** the anchors of `run` and `teardown` — the skill offers only implemented anchors —, and the `priority`.
+3. **Binding and order:** the anchors of `run` and `teardown` — the skill offers the anchors of the catalogue, with the description of the anchor reference —, and the `priority`.
 4. **Enabling and disabling:** the `enabled` field. A disabled instance runs at none of its anchors, not even its teardown.
 5. **Renaming:** only the `<name>` part changes; the number and the secret names in the config stay.
 6. **Deleting:** the folder is deleted after an approval, with the list of the secret names left over.
@@ -322,36 +371,34 @@ The setup writes `.alespec-plugins/`; the change goes into the setup's commit (i
 ### The plugin tree
 
 ```bash
-python3 .claude/scripts/plugin_loader.py list           # phase → anchor → instances in order
+python3 .claude/scripts/plugin_loader.py list           # phase → anchor → instances in order (only the anchors in use)
 python3 .claude/scripts/plugin_loader.py list --json    # the installed codes (name, type, version)
 python3 .claude/scripts/plugin_loader.py show 03-lint   # the checked description of one instance (exit 2 on an error)
-python3 .claude/scripts/plugin_loader.py catalog        # the anchor catalog (✓ = runs today)
+python3 .claude/scripts/plugin_loader.py catalog        # the anchor catalog, all 32 anchors ✓
 ```
 
 ```text
 SPEC
-  after_spec:       1. 02-jira-comment (jira, command) — not running yet
+  after_spec: 1. 02-jira-comment (jira, command)
+IMPLEMENT
+  implement_check: 1. 03-lint (command, command)
+                   2. 06-typecheck (command, command) — disabled, invalid instance
 VALIDATE
-  before_validate:  —
-  validate_scan:    1. 01-sonar-local (sonar-local, command)
-                    2. 03-lint (command, command) — disabled
-                    3. 05-notebooklm-review (mcp, mcp)
-  after_validate:   teardown: 01-sonar-local (sonar-local, command)
+  validate_scan:  1. 01-sonar-local (sonar-local, command)
+                  2. 05-notebooklm-review (mcp, mcp)
+  after_validate: teardown: 01-sonar-local (sonar-local, command)
 MERGE_DEPLOY_TEST
-  after_merge_deploy_test:  —
-CREATE_PR
-  after_create_pr:  —
+  after_deploy: 1. 07-zap (zap, command)
 MERGE
-  after_merge:      1. 04-team-slack (webhook, command)
+  after_merge: 1. 04-team-slack (webhook, command)
 ?
   after_validte:  06-typecheck — invalid anchor (after_validate?)
 ✗ 06-typecheck: unknown anchor `after_validte` in `.alespec-plugins/06-typecheck/config.json` (did you mean `after_validate`?) — …
-⚠ 02-jira-comment: anchor `after_spec` (`run`) is not implemented yet — this binding never runs (…)
 INSTALLED CODE WITHOUT AN INSTANCE
   agent (agent, 1.0.0) — no instance
 ```
 
-A row reads `instance (code, type)`. The tree marks a disabled instance, one bound to an anchor that does not run yet, an invalid anchor (with a suggested name), an invalid instance (`✗`, with the error) and code without an instance.
+A row reads `instance (code, type)`. The tree shows the anchors in use, by phase; it marks a disabled instance, an invalid anchor (with a suggested name), an invalid instance (`✗`, with the error) and code without an instance.
 
 <a id="new-plugin"></a>
 
@@ -377,6 +424,9 @@ A row reads `instance (code, type)`. The tree marks a disabled instance, one bou
 | [`sonar-remote`](#sonar-remote) | `command` | Sonar analysis on an existing server (company SonarQube, SonarCloud) | `validate_scan` (10) | no |
 | [`command`](#command) | `command` | one command line from the settings; `0` → `PASS`, anything else → one fixable item | `validate_scan` (20) | no |
 | [`semgrep`](#semgrep) | `command` | a code-level security scan in a container, by default with the OWASP Top Ten ruleset | `validate_scan` (30) | no |
+| [`gitleaks`](#gitleaks) | `command` | a secret scan in a container: the working tree and the commits of the cycle; every finding is an item (remove and rotate) | `validate_scan` (25) | no |
+| [`trivy-fs`](#trivy-fs) | `command` | the known vulnerabilities of the dependencies from the lock files, in a container; a fixable vulnerability at or above the threshold is an item | `validate_scan` (40) | no |
+| [`zap`](#zap) | `command` | OWASP ZAP baseline (passive) against a running instance, in a container; a `FAIL`-level alert is an item | `after_deploy` (10) | no |
 | [`mcp`](#mcp) | `mcp` | a call to one tool of an MCP server, by the instance's task | none | yes (no instance) |
 | [`agent`](#agent) | `agent` | a read-only subagent with the instance's task | none | yes (no instance) |
 | [`webhook`](#webhook) | `command` | a message to a Slack or Teams webhook | none (for the 09 `after` anchors) | no |
@@ -425,6 +475,8 @@ The subsections list the important keys of `plugin_settings`; the full list and 
 
 **What it is for.** Sonar code analysis on an **existing** server — a company SonarQube, SonarCloud, or a server running under a path prefix (for example `https://k8s.example.com/sonar`). The plugin neither starts, stops nor deletes anything on the server.
 
+**The cycle projects stay.** On the developer's machine (and in CI against a Community server) **one `<project_key>-cycle-NN` project per cycle stays** on the server — the plugin does not delete it: deleting is only housekeeping (the project list and the storage grow, on a paid edition it also counts against the lines-of-code licence), it is not needed for the work, and the token typically has no right to it. **The cleanup is manual, or a rule of the server's admin:** whoever has the right can delete the projects of closed cycles on the Sonar UI (*Administration → Projects → Management*, filtered on the `<project_key>-cycle-` prefix) or with a scheduled housekeeping rule.
+
 **Anchor.** `run: validate_scan` (10); no teardown.
 
 **`plugin_settings`:**
@@ -432,7 +484,7 @@ The subsections list the important keys of `plugin_settings`; the full list and 
 | key | meaning |
 |---|---|
 | `scheme`, `host`, `port`, `path_prefix` | the address: `https` (default) or `http`; the bare host name; the port only if it is not the scheme's default (443 / 80); the prefix if the server runs under a path (`/sonar`) — then the address is `<scheme>://<host>:<port>/sonar` |
-| `project_key` | the base key; on the developer's machine `<project_key>-cycle-NN` per cycle, constant in the CI |
+| `project_key` | the base key; on the developer's machine `<project_key>-cycle-NN` per cycle, constant in the CI (pull request analysis) — against a Community server the CI analyses the `<project_key>-cycle-NN` cycle project too |
 | `organization` | only for SonarCloud (or if the server asks for it) |
 | `token_env` | the **name** of the variable holding the token, for example `SONAR_REMOTE_02_TOKEN` |
 | `scanner_command` | the scanner command, as for `sonar-local`; the token reaches the scanner in the `SONAR_TOKEN` environment variable (in a container `-e SONAR_TOKEN`), never on the command line |
@@ -536,7 +588,7 @@ If the report is missing or on a wrong path, Sonar sees `0%` coverage, and the c
 
 - **On the developer's machine a separate Sonar project per cycle** (`<key>-cycle-NN`): within a cycle the rounds' analyses build on each other. **Before the cycle's first analysis a baseline scan runs** from the cycle's starting commit (the common point with the main branch), in a separate local clone — with both plugins. Every such scan runs with `-Dsonar.scm.disabled=true` and a fixed `sonar.projectVersion`, so "new code" is exactly the cycle's change, and the new-code conditions of the first round are not empty either. The baseline scan's clone has no coverage report — only the starting state is needed there.
 - **`sonar-local`** deletes the cycle's project in its `after_validate` teardown; **`sonar-remote`** deletes nothing — you can delete the trial projects by hand on the Sonar UI.
-- **In the CI a pull request analysis** runs, with the constant key, without a baseline scan: the reference is the main branch's analysis on the server, which the project's own CI has to produce.
+- **In the CI a pull request analysis** runs, with the constant key, without a baseline scan: the reference is the main branch's analysis on the server, which the project's own CI has to produce. **Against a Community server** (its edition does not allow the pull request analysis) the CI analyses the cycle project too, as on the developer's machine: `<project_key>-cycle-NN`, with a baseline scan.
 
 **The items.** `FAIL_FIXABLE` for every finding of a blocking severity on new code (`id`: `<rule>:<file>:<Sonar's line hash>` — independent of the line number) and for every failed Quality Gate condition (`id`: `qg:<metric>`). The report is in the instance's `out_dir`: `sonar-report.md` (the Quality Gate, the failed conditions, the open findings by severity). The fixer gets it: switching off the rule, silencing the line with `NOSONAR` or weakening the Sonar settings is not a fix.
 
@@ -564,7 +616,7 @@ If the report is missing or on a wrong path, Sonar sees `0%` coverage, and the c
 
 **What it is for.** The general plugin. It runs one command line from its settings, in the project root, by the system shell (pipes and `&&` work). Exit code `0` → `PASS`; anything else → `FAIL_FIXABLE` with one item, the full output in the `command-output.log` report. A linter, a type check, `npm audit`, the project's own script belong here — and an e-mail notification (`msmtp`, `sendmail`). One instance = one command: a linter and a type check need two instances.
 
-**Anchor.** `validate_scan` (20) by default; it can be bound to any implemented anchor (to the 09 `after` anchors too, for example for an e-mail). The quick checks of the `implement` phase are still in the static table of `conventions.md` ([conventions.md](conventions.md)).
+**Anchor.** `validate_scan` (20) by default; it can be bound to any anchor. **The quick checks of the `implement` phase** (lint, type check, a quick secret scanner) are `command` instances at the `implement_check` anchor — `06` runs them after its tests and fixes a failure itself; an e-mail can be bound to the 09 `after` anchors. Two placeholders in the command: `{out_dir}` (the instance's output folder, relative to the project root — it may write a report there) and `{cycle}` (the cycle id, `cycle-NN`; empty in `small-change`). The quick checks of the `implement` phase are still in the static table of `conventions.md` ([conventions.md](conventions.md)).
 
 **`plugin_settings`:** `cmd` (required — the command must not change files, an `--fix`-like switch does not belong in it: the fix loop works on the items), `teardown_cmd` (optional: the teardown's command, if the instance is bound to a teardown too), `skip_in_ci` / `only_in_ci` (both `false` by default, never both `true`).
 
@@ -628,6 +680,102 @@ The item's `id` is `semgrep:<rule>:<path>:<fingerprint>` (from the SARIF fingerp
 | `FAIL_FATAL`: no `podman` / `docker` | the container needs a runtime — on the CI runner too | install one, or give a local `semgrep` in the `command` key |
 | `FAIL_FATAL`: no readable SARIF | the image cannot be pulled (network, mirror), or the own command wrote no SARIF | the run's log in the report; fix `image` or `command` |
 | too many items, many fix rounds | the threshold is low, or generated code is scanned too | raise `threshold` or extend `exclude` — when justified, not to get green |
+
+### `gitleaks`
+
+**What it is for.** A secret scan (a token, a key, a password in the code) with [Gitleaks](https://github.com/gitleaks/gitleaks), in a container (`podman`, then `docker`): the **working tree** (only the files git tracks or could track — the gitignored `.alespec-secrets/` is where a secret belongs, not a finding) and the **commits of the cycle** (from the cycle's base commit to its head). Every finding is a fixable item: the fix is to **remove the secret and rotate it** — a secret that reached a commit stays in the history, so it is compromised.
+
+**Anchor.** `validate_scan` (25).
+
+**`plugin_settings`:** `runtime` (`auto` · `podman` · `docker`), `image` (default `docker.io/zricethezav/gitleaks`), `config` (optional: the path of a `.gitleaks.toml` in the project — own rules, a justified allowlist for known test values), `scan_commits` (default `true`; with `false` the working tree only), `command` (optional: an own command instead of the container, which writes the Gitleaks JSON report to the path in `AS_GITLEAKS_REPORT`; the mode is in `AS_GITLEAKS_MODE` — `dir` / `git` —, the commit range in `AS_GITLEAKS_LOG_OPTS`).
+
+**Secret:** none.
+
+**A ready instance:**
+
+```json
+{
+  "plugin":   "gitleaks",
+  "enabled":  true,
+  "run":      [ { "point": "validate_scan", "priority": 25 } ],
+  "teardown": [],
+  "plugin_settings": { "runtime": "auto", "scan_commits": true }
+}
+```
+
+The item's `id` is `gitleaks:<rule>:<file>:<fingerprint>` — the fingerprint is a hash of the secret itself (not the secret), so it does not depend on the line or the commit: the same secret in the working tree and in a commit is one item. **The secret value goes neither into the answer nor into the output folder:** Gitleaks' raw report goes into a temporary folder outside the project, and only its copy without the secret stays.
+
+**Typical errors:**
+
+| symptom | cause | what to do |
+|---|---|---|
+| `FAIL_FATAL`: no `podman` / `docker` | the container needs a runtime — on the CI runner too | install one, or give a local `gitleaks` in the `command` key |
+| the item stays after the secret is deleted | the secret is in a commit of the cycle, in the history | rotate the secret (the new value into `.alespec-secrets/`), and rewrite the cycle branch before the merge; a human decision |
+| a false finding on a test value | a deliberate, non-secret pattern | a `.gitleaks.toml` allowlist, with a reason (`config`) — never for a real secret |
+
+### `trivy-fs`
+
+**What it is for.** The known vulnerabilities of the dependencies with [Trivy](https://trivy.dev) (`trivy fs`, vulnerabilities only), in a container (`podman`, then `docker`), from the project's lock files (`package-lock.json`, `poetry.lock`, `go.sum`, `pom.xml`, `Cargo.lock` …). A vulnerability at or above the threshold — by default only one that already has a fixed version — is a fixable item: the fix is upgrading the package.
+
+**Anchor.** `validate_scan` (40).
+
+**`plugin_settings`:** `runtime` (`auto` · `podman` · `docker`), `image` (default `docker.io/aquasec/trivy`), `threshold` (`critical` · `high` · `medium` · `low` · `unknown`, default `high`), `ignore_unfixed` (default `true`: a vulnerability without a fixed version only in the report; with `false` it is an item too, and a human decides about it), `skip_dirs` (folders to skip: vendored or generated trees — never skip the project's own lock file to get green), `cache_volume` (the container volume of the vulnerability database, default `alespec-trivy-cache`; empty: every run downloads it again), `command` (optional: an own command instead of the container, which writes the Trivy JSON report to the path in `AS_TRIVY_REPORT`).
+
+**Secret:** none. Trivy downloads its database from the network on the first run.
+
+**A ready instance:**
+
+```json
+{
+  "plugin":   "trivy-fs",
+  "enabled":  true,
+  "run":      [ { "point": "validate_scan", "priority": 40 } ],
+  "teardown": [],
+  "plugin_settings": { "threshold": "high", "ignore_unfixed": true, "skip_dirs": ["examples/"] }
+}
+```
+
+The item's `id` is `trivy:<CVE>:<package>:<lock file>` — it does not depend on the installed version, so the item keeps its id until the upgrade removes it.
+
+**Typical errors:**
+
+| symptom | cause | what to do |
+|---|---|---|
+| `FAIL_FATAL`: no readable report | the image or the database cannot be downloaded (network, mirror) | the run's log in the report; point `image` to a mirror, or a local `trivy` in the `command` key |
+| the item stays after the upgrade | the lock file did not change (only the manifest) | upgrade with the package manager so the lock file changes too |
+| a critical vulnerability without a fix | with `ignore_unfixed: true` it stands only in the report | a human decides: another package, a workaround, or accepting the risk |
+
+### `zap`
+
+**What it is for.** The **baseline** scan of [OWASP ZAP](https://www.zaproxy.org) — passive: spidering and passive rules, no attack — in a container (`podman`, then `docker`), against a **running** instance. A `FAIL`-level alert is an item: a missing security header, an unsafe cookie, an information leak.
+
+**Anchor.** `after_deploy` (10) — after the deployment of `merge-deploy-test`, after the green health check, before the dev test, **per deployment** (`attempt-NN/`), and once more after the green fix loop, against the fixed instance. At this anchor every `FAIL_*` is a stop: a human decides.
+
+**`plugin_settings`:** `target_url` (**required**: the address of the running instance — `/as-project-setup` recommends the dev address of `conventions.md`; empty, the `check` is `FAIL_FATAL`), `fail_risk` (`high` · `medium` · `low` · `informational` · `none`, default `high`: an alert of at least this risk is `FAIL`-level even without a rules file; `none` = only the rules file decides), `rules_file` (optional: a ZAP baseline rules file in the project, with `<rule id> TAB <IGNORE|WARN|FAIL>` lines — `zap-baseline.py -g` generates one; its `FAIL` rule is an item, its `IGNORE` rule never), `spider_minutes` (default 1), `network` (default `host`, so a target running on `localhost` is reachable; empty for the runtime's default network), `runtime`, `image` (default `ghcr.io/zaproxy/zaproxy:stable`), `command` (optional: an own command instead of the container, which writes the ZAP JSON report to the path in `AS_ZAP_REPORT`; the target is in `AS_ZAP_TARGET`).
+
+**Secret:** none.
+
+**A ready instance:**
+
+```json
+{
+  "plugin":   "zap",
+  "enabled":  true,
+  "run":      [ { "point": "after_deploy", "priority": 10 } ],
+  "teardown": [],
+  "plugin_settings": { "target_url": "https://dev.example.com", "fail_risk": "high", "network": "" }
+}
+```
+
+The item's `id` is `zap:<rule id>` (the ZAP rule); the item's text lists the first affected URLs.
+
+**Typical errors:**
+
+| symptom | cause | what to do |
+|---|---|---|
+| `FAIL_FATAL`: no `target_url` | the instance is not set up | `/as-project-setup <instance>` — the address of the running instance |
+| `FAIL_FATAL`: no readable report | the target is not reachable from the container, or the image cannot be pulled | the `network` (`host` for a local target), the address, the mirror |
+| too many items | a low `fail_risk` | raise `fail_risk`, or justified `WARN` / `IGNORE` rows in a rules file — not to get green |
 
 ### `mcp`
 

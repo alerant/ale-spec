@@ -68,13 +68,14 @@ feltolt fej-commitja így nem indít új PR-kört.
 
 Fázistábla (`cycle-NN: <tag>`, ha nincs `--message`):
   01                 01-cycles            specs/roadmap.md + <ciklus>/cycle-design-input.md
-  01-repair          01-cycles            specs/roadmap.md
+                                          + <ciklus>/plugins/ (az `after_cycle_open` mappája)
+  01-repair          01-cycles            specs/roadmap.md (+ <ciklus>/plugins/, `--cycle`-lal)
   02                 02-spec              a mappa (+ specs/roadmap.md, ha a spec `TMP-NN` sort
                                           deklarál) · írási határ
   03a / 03b / 04     03a-code-plan / 03b-test-plan / 04-tasks   a mappa · írási határ
   05                 05-analyze           a mappa
   06                 --message            tasks.md, cycle-status.md, ale-spec.version,
-                                          test-report/implement/
+                                          test-report/implement/, plugins/ (a pontok mappái)
   07                 07-validate          a mappa + a módosított követett fájlok + --add
   08                 08-doc-sync          előtte `alespec-version --stamp`; a mappa,
                                           docs-generated/, a módosított README-k,
@@ -343,9 +344,10 @@ def stage_list(args, rule, cycle, root):
     c = cycle.as_posix()
     paths, tracked = [], False
     if rule == "roadmap+design":
-        paths = ["specs/roadmap.md", f"{c}/cycle-design-input.md"]
+        paths = ["specs/roadmap.md", f"{c}/cycle-design-input.md", f"{c}/plugins"]
     elif rule == "roadmap":
-        paths = ["specs/roadmap.md"]
+        # a `01-repair` (a C ág) az `after_cycle_open` pont mappáját is viszi
+        paths = ["specs/roadmap.md"] + ([f"{c}/plugins"] if args.cycle and args.phase == "01-repair" else [])
     elif rule == "cycle":
         paths = [c]
     elif rule == "cycle+tmp":
@@ -362,7 +364,7 @@ def stage_list(args, rule, cycle, root):
         paths, tracked = [c], True
     elif rule == "implement":
         paths = [f"{c}/tasks.md", f"{c}/cycle-status.md", f"{c}/ale-spec.version",
-                 f"{c}/test-report/implement"]
+                 f"{c}/test-report/implement", f"{c}/plugins"]
     elif rule == "doc-sync":
         paths = [c, "docs-generated"]
         if (root / "specs" / "test-conventions.md").is_file():

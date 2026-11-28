@@ -242,6 +242,8 @@ Close every `[ ]` item: either you took it into account during the validation (`
 
 <!-- INCLUDE:shared/validate-steps.md -->
 
+<!-- INCLUDE-ON-DEMAND:shared/plugin-point.md | a `plugin-run.py` call does not return `exit 0`, or you interpret its output (the exit codes, the model call, `--resume`, the re-run) -->
+
 ### 4. The DoD, tasks and report gate checks
 
 #### A. Checking the <sec:definition_of_done> — **with a script first** (`dod-check.py`)

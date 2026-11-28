@@ -968,6 +968,17 @@ main() {
     *)
       if [ -n "$FOLDER" ] || [ "$NO_FIX" -eq 1 ]; then
         warn "$(ui_text cis_046 'HIBA: a --folder és a --no-fix csak a validálásnak szól (as-validate)')"; exit 2
+      fi
+      # A PR-nyitás plugin-pontjainak előellenőrzése az ágens indítása ELŐTT: egy hiányzó titok
+      # (a `before_create_pr` / `after_create_pr` egy `command` példányáé) így nem egy drága
+      # ágens-futás közepén derül ki — és egy csak a PR-nyitáshoz kellő titok a review kört
+      # (`ci-run-review-merge.sh --preflight`) nem bukatja el.
+      if [ "$skill" = "as-create-pr" ]; then
+        log "$(ui_text cis_preflight 'as-create-pr — a plugin-példányok előellenőrzése (before_create_pr, after_create_pr)')"
+        if ! "$PYTHON_BIN" "${SCRIPT_DIR}/plugin-run.py" --preflight --points before_create_pr,after_create_pr; then
+          warn "$(ui_text cis_preflight_stop 'MEGÁLLÁS az ágens indítása előtt: a PR-nyitás egy plugin-példánya nincs beállítva (a fenti sorok a teendővel) — exit 2')"
+          exit 2
+        fi
       fi ;;
   esac
   [ -n "$FOLDER" ] || FOLDER=validate

@@ -199,7 +199,8 @@ def _shape(ctx):
     for name, typ in (("command", "command"), ("semgrep", "command"), ("mcp", "mcp"), ("agent", "agent")):
         d = PLUGINS / name
         r = _run(ctx, ctx.workdir, PLUGINS, "validate", str(d), script="plugin_loader.py")
-        expect(r, 0, f"`{name}` ({typ}, 1.0.0)", problems=problems, label=f"validate {name}")
+        version = json.loads((d / "plugin.json").read_text(encoding="utf-8"))["version"]
+        expect(r, 0, f"`{name}` ({typ}, {version})", problems=problems, label=f"validate {name}")
         r = _run(ctx, ctx.workdir, PLUGINS, "selftest", str(d), script="plugin_loader.py")
         expect(r, 0, *(["az alak rendben"] if typ != "command" else []), problems=problems, label=f"selftest {name}")
         if not (d / "setup_plugin.md").is_file():

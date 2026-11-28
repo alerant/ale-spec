@@ -1,5 +1,5 @@
-"""T0/scripts — a plugin-modell: a pont-futtató (`plugin-run.py`), a betöltő (`plugin_loader.py`)
-és a gyors statikus ellenőrzések (`static-checks.py`), token nélkül.
+"""T0/scripts — a plugin-modell: a pont-futtató (`plugin-run.py`) és a betöltő (`plugin_loader.py`),
+token nélkül.
 
 A próba-kódok egy ideiglenes plugin-mappában állnak (`AS_PLUGIN_CODE_DIR`), a példányok a
 próba-projekt `.alespec-plugins/<NN>-<név>/config.json`-jában. A próba-kód (`probe`) a
@@ -182,7 +182,7 @@ def _teardown_once(ctx):
         problems.append(f"a futások sorrendje / helye: {log}")
     for name in ("roadmap-close.py", "cycle-renumber.py"):
         text = (SCRIPTS / name).read_text(encoding="utf-8")
-        if "plugin-run" in text or "static-checks" in text or "forget" in text:
+        if "plugin-run" in text or "forget" in text:
             problems.append(f"{name}: plugint hív")
     return done(ctx, problems)
 
@@ -266,8 +266,8 @@ def _no_model(ctx):
     r = _run(ctx, root, codes, "--point", "after_merge", "--cycle-dir", "specs/cycle-01-x", "--no-model")
     expect(r, 0, "01-hook (probe, command): PASS", "02-acc (agent, agent): SKIPPED — no model in this context",
            problems=problems, label="--no-model")
-    if not (root / "specs/cycle-01-x/test-report/merge/plugins/01-hook/result.json").is_file():
-        problems.append("az `after_merge` out_dir-je nem a `test-report/merge/plugins/<példány>/`")
+    if not (root / "specs/cycle-01-x/test-report/merge/plugins/after_merge/01-hook/result.json").is_file():
+        problems.append("az `after_merge` out_dir-je nem a `test-report/merge/plugins/after_merge/<példány>/`")
     return done(ctx, problems)
 
 
@@ -298,9 +298,10 @@ def _preflight(ctx):
 
 def _catalog(ctx):
     """E24, E5c, E5d, E17 — ismeretlen pont: a példány `FAIL_FATAL` a javasolt névvel, a
-    `--preflight` megáll; még nem megvalósított pont: figyelmeztetés, a példány többi pontja
-    fut; kikapcsolt példány nem fut (a takarítása sem); hiányzó kód: `FAIL_FATAL` az
-    `install-plugin` parancsával; rossz példánynév: hiba; a plugin-fa mindet jelöli."""
+    `--preflight` megáll; minden katalógusbeli pont fut (a „még nincs megvalósítva”
+    figyelmeztetés nem jön elő, a `catalog` mind a 32 pontot ✓-gal mutatja); kikapcsolt példány
+    nem fut (a takarítása sem); hiányzó kód: `FAIL_FATAL` az `install-plugin` parancsával; rossz
+    példánynév: hiba; a plugin-fa mindet jelöli."""
     problems = []
     root, codes = _project(ctx)
     _instance(root, "01-typo", "probe", run=[("validate_scan", 10)], teardown=[("after_validte", 10)])
@@ -309,9 +310,11 @@ def _catalog(ctx):
     _instance(root, "04-gone", "semgrep", run=[("validate_scan", 40)])
     _instance(root, "Rossz_Nev", "probe", run=[("validate_scan", 50)])
     r = _run(ctx, root, codes, "--point", "validate_scan", "--round-dir", ROUND)
-    expect(r, 2, "01-typo (probe, command): FAIL_FATAL", "after_validate", "még nincs megvalósítva a pont: `after_spec`",
+    expect(r, 2, "01-typo (probe, command): FAIL_FATAL", "after_validate",
            "02-later (probe, command): PASS", "04-gone (semgrep, ?): FAIL_FATAL", "install-plugin.sh semgrep",
            problems=problems, label="validate_scan")
+    if "még nincs megvalósítva" in r.stdout + r.stderr:
+        problems.append("egy katalógusbeli pontra (`after_spec`) még jön a „nincs megvalósítva” figyelmeztetés")
     if any(ln.startswith("03-off") for ln in _log(root)):
         problems.append("a kikapcsolt példány futott")
     r = _run(ctx, root, codes, "--point", "after_validate", "--round-dir", ROUND)
@@ -320,8 +323,14 @@ def _catalog(ctx):
     r = _run(ctx, root, codes, "--preflight")
     expect(r, 2, "after_validte", problems=problems, label="--preflight")
     r = _run(ctx, root, codes, "list", script="plugin_loader.py")
-    expect(r, 0, "hibás pont (after_validate?)", "kikapcsolva", "még nem fut", "a kód hiányzik: `semgrep`",
+    expect(r, 0, "hibás pont (after_validate?)", "kikapcsolva", "a kód hiányzik: `semgrep`",
            "érvénytelen példánynév: `Rossz_Nev`", problems=problems, label="plugin-fa")
+    if "még nem fut" in r.stdout:
+        problems.append("a plugin-fa még „nem fut” jelölést mutat")
+    r = _run(ctx, root, codes, "catalog", script="plugin_loader.py")
+    rows = [ln.split("\t") for ln in r.stdout.splitlines() if ln.strip()]
+    if len(rows) != 32 or any(len(row) != 3 or row[2] != "✓" for row in rows):
+        problems.append(f"a `catalog`: nem mind a 32 pont ✓ ({len(rows)} sor)")
     r = _run(ctx, root, codes, "catalog", "--json", script="plugin_loader.py")
     names = [row["point"] for row in json.loads(r.stdout or "[]")]
     for doc in ("docs/hu/plugins.md", "docs/en/plugins.md"):
@@ -382,26 +391,259 @@ def _selftest(ctx):
     return done(ctx, problems)
 
 
-def _static_implement_only(ctx):
-    """E23 — a `static-checks.py` csak az `implement` sorokat futtatja; a `plugin:` sor hiba, a
-    `validate` sor figyelmeztetés; plugin-ága nincs (`--check`, `--teardown`, `--forget-cycle`
-    ismeretlen kapcsoló)."""
+# ── a pontok (a teljes katalógus) ───────────────────────────────────────────────
+
+CYCLE = "specs/cycle-01-x"
+# a `--cycle-dir`-es, nem 09-es, nem review pontok: `<ciklus>/plugins/<pont>/<példány>/`
+CYCLE_POINTS = ("after_cycle_open", "before_spec", "after_spec", "before_plan_code", "after_plan_code",
+                "before_plan_test", "after_plan_test", "before_tasks", "after_tasks", "before_analyze",
+                "after_analyze", "before_implement", "after_implement", "before_doc_sync", "doc_sync_scan",
+                "after_doc_sync")
+NINE = {"before_merge_deploy_test": "merge-deploy-test", "after_merge_deploy_test": "merge-deploy-test",
+        "before_create_pr": "create-pr", "after_create_pr": "create-pr", "before_merge": "merge",
+        "after_merge": "merge"}
+STAGE_PROBE = r"""
+import importlib.util, json, sys
+from argparse import Namespace
+sys.path.insert(0, sys.argv[1])
+spec = importlib.util.spec_from_file_location("pc", sys.argv[1] + "/phase-commit.py")
+m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+from pathlib import Path
+args = Namespace(phase=sys.argv[2], cycle=sys.argv[3], add=[], bugfix=None)
+print(json.dumps(m.stage_list(args, m.PHASES[sys.argv[2]][2], Path(sys.argv[3]), Path("."))[0]))
+"""
+
+
+def _points_folders(ctx):
+    """E2 — pontonként a mappa és a következmény: a 01–08. fázis pontjai `<ciklus>/plugins/<pont>/`
+    alá, `FAIL_*` → megállás (`exit 2`), `--stopped` → figyelmeztetés; a 09-es pontok pontonként
+    külön mappába (egy fázis második pontja nem kapja a „már lefutott” választ); az
+    `analyze_scan` az `iter-NN/plugins/analyze_scan/`-ba, `FAIL_FIXABLE` → `exit 1`; a
+    `small-change` `implement_check`-je a `test-runs/small-change/<UTC>/plugins/implement_check/`
+    alá, ciklus-azonosító nélkül; a `01` és a `06` stage-listája a pont mappáját viszi; a megállással
+    zárt pont és a `--stopped` futás utáni valódi zárás újra fut, a zöld pont nem."""
     problems = []
-    root = ctx.workdir / "st"
-    root.mkdir()
-    table = ("# K\n\n## Statikus és biztonsági ellenőrzések\n\n| Ellenőrzés | Parancs | Bukás | Fázis |\n"
-             "|---|---|---|---|\n| lint | `echo lint` | kilépő kód ≠ 0 | implement |\n"
-             "| audit | `exit 3` | kilépő kód ≠ 0 | validate |\n")
-    (root / "conventions.md").write_text(table, encoding="utf-8")
-    r = _run(ctx, root, ctx.workdir, "--round-dir", "r", script="static-checks.py")
-    expect(r, 0, "lint", "a `validate` fázisú sor nem fut: audit", problems=problems, label="implement")
-    (root / "conventions.md").write_text(table + "| sonar | `x` | `plugin: sonar` | validate |\n", encoding="utf-8")
-    r = _run(ctx, root, ctx.workdir, "--round-dir", "r", script="static-checks.py")
-    expect(r, 2, "`plugin:` sor", problems=problems, label="plugin: sor")
-    for flag in ("--check", "--teardown", "--forget-cycle"):
-        r = _run(ctx, root, ctx.workdir, "--round-dir", "r", flag, script="static-checks.py")
-        if r.returncode != 2 or "unrecognized" not in (r.stderr + r.stdout):
-            problems.append(f"{flag}: a kapcsoló még létezik (rc={r.returncode})")
+    root, codes = _project(ctx)
+    _instance(root, "01-p", "probe", run=[(p, 10) for p in CYCLE_POINTS + tuple(NINE)])
+    for point in CYCLE_POINTS:
+        r = _run(ctx, root, codes, "--point", point, "--cycle-dir", CYCLE)
+        expect(r, 0, f"rendben a pont: `{point}`", problems=problems, label=point)
+        if not (root / CYCLE / "plugins" / point / "01-p" / "result.json").is_file():
+            problems.append(f"{point}: a mappa nem a `<ciklus>/plugins/{point}/01-p/`")
+    for point, phase in NINE.items():
+        r = _run(ctx, root, codes, "--point", point, "--cycle-dir", CYCLE)
+        expect(r, 0, f"rendben a pont: `{point}`", problems=problems, label=point)
+        if "már lefutott" in r.stdout:
+            problems.append(f"{point}: a fázis második pontja a „már lefutott” választ kapta")
+        if not (root / CYCLE / "test-report" / phase / "plugins" / point / "01-p" / "result.json").is_file():
+            problems.append(f"{point}: a mappa nem a `test-report/{phase}/plugins/{point}/01-p/`")
+    root2, codes2 = _project(ctx, "stop")
+    bad = {"status": "FAIL_FIXABLE", "items": [{"id": "x", "text": "y"}]}
+    _instance(root2, "01-bad", "probe", run=[("before_spec", 10), ("doc_sync_scan", 10), ("before_deploy", 10),
+                                            ("after_deploy", 10), ("after_tasks", 10)], settings=bad)
+    for point in ("before_spec", "doc_sync_scan", "before_deploy", "after_deploy"):
+        r = _run(ctx, root2, codes2, "--point", point, "--cycle-dir", CYCLE)
+        expect(r, 2, "MEGÁLLÁS", point, problems=problems, label=f"{point} FAIL_FIXABLE")
+    r = _run(ctx, root2, codes2, "--point", "after_tasks", "--cycle-dir", CYCLE, "--stopped")
+    expect(r, 0, "figyelmeztetés", problems=problems, label="after_tasks --stopped")
+    n = len(_log(root2))
+    r = _run(ctx, root2, codes2, "--point", "after_tasks", "--cycle-dir", CYCLE)
+    expect(r, 2, "most újra fut", problems=problems, label="after_tasks a --stopped futás után")
+    if len(_log(root2)) != n + 1:
+        problems.append("a --stopped futás utáni valódi zárás nem futtatta újra a pontot")
+    _instance(root2, "01-bad", "probe", run=[("before_spec", 10), ("doc_sync_scan", 10), ("before_deploy", 10),
+                                            ("after_deploy", 10), ("after_tasks", 10)])
+    r = _run(ctx, root2, codes2, "--point", "before_spec", "--cycle-dir", CYCLE)
+    expect(r, 0, "most újra fut", "rendben a pont", problems=problems, label="before_spec a megállás és a teendő után")
+    r = _run(ctx, root2, codes2, "--point", "before_spec", "--cycle-dir", CYCLE)
+    expect(r, 0, "már lefutott", problems=problems, label="before_spec a zöld futás után")
+    _instance(root2, "01-bad", "probe", run=[("before_spec", 10), ("doc_sync_scan", 10), ("before_deploy", 10),
+                                            ("after_deploy", 10), ("after_tasks", 10)], settings=bad)
+    _instance(root2, "02-fatal", "probe", run=[("after_spec", 10)], settings={"status": "FAIL_FATAL"})
+    r = _run(ctx, root2, codes2, "--point", "after_spec", "--cycle-dir", CYCLE)
+    expect(r, 2, "MEGÁLLÁS", problems=problems, label="after_spec FAIL_FATAL")
+    _instance(root2, "03-scan", "probe", run=[("analyze_scan", 10)], settings=bad)
+    it = f"{CYCLE}/analyze/iter-01"
+    r = _run(ctx, root2, codes2, "--point", "analyze_scan", "--round-dir", it)
+    expect(r, 1, 'fixable-item: "03-scan: x"', problems=problems, label="analyze_scan FAIL_FIXABLE")
+    if not (root2 / it / "plugins/analyze_scan/03-scan/result.json").is_file():
+        problems.append("az `analyze_scan` mappája nem az `iter-NN/plugins/analyze_scan/<példány>/`")
+    inp = root2 / it / "plugins/analyze_scan/03-scan/input.json"
+    if inp.is_file() and json.loads(inp.read_text(encoding="utf-8"))["cycle"]["id"] != "cycle-01":
+        problems.append("az `analyze_scan` bemenetében nem a ciklus azonosítója áll")
+    _instance(root2, "04-lint", "probe", run=[("implement_check", 10)])
+    sc = "test-runs/small-change/20261128T120000Z"
+    r = _run(ctx, root2, codes2, "--point", "implement_check", "--round-dir", sc, "--strict")
+    expect(r, 0, "rendben a pont", problems=problems, label="small-change implement_check")
+    inp = root2 / sc / "plugins/implement_check/attempt-01/04-lint/input.json"
+    if not inp.is_file():
+        problems.append("a `small-change` mappája nem a `test-runs/small-change/<UTC>/plugins/implement_check/attempt-01/<példány>/`")
+    elif json.loads(inp.read_text(encoding="utf-8"))["cycle"]["id"] is not None:
+        problems.append("a `small-change` bemenetében ciklus-azonosító áll")
+    for phase, want in (("01", f"{CYCLE}/plugins"), ("06", f"{CYCLE}/plugins")):
+        r = ctx.run([sys.executable, "-c", STAGE_PROBE, str(SCRIPTS), phase, CYCLE], cwd=root,
+                    env=dict(os.environ, **GIT_ENV), stdin_devnull=True, timeout=60)
+        staged = json.loads(r.stdout or "[]") if r.returncode == 0 else []
+        if want not in staged:
+            problems.append(f"a `{phase}` stage-listájában nincs a pont mappája: {staged} {r.stderr[-300:]}")
+    return done(ctx, problems)
+
+
+def _implement_attempts(ctx):
+    """E3 — az `implement_check`: `FAIL_FIXABLE` → `exit 1`, az első futás `attempt-01/`;
+    `--attempt 2 --only <példány>` új almappába, a többi példány nem fut újra; a `FAIL_FATAL`
+    figyelmeztetés (`exit 0`), `--strict`-tel `exit 2`; az `--only` és az `--attempt` csak a
+    saját pontjain."""
+    problems = []
+    root, codes = _project(ctx)
+    rd = f"{CYCLE}/test-report/implement"
+    _instance(root, "01-lint", "probe", run=[("implement_check", 10)],
+              settings={"status": "FAIL_FIXABLE", "items": [{"id": "E501:app.py", "text": "line too long"}]})
+    _instance(root, "02-types", "probe", run=[("implement_check", 20)])
+    r = _run(ctx, root, codes, "--point", "implement_check", "--round-dir", rd)
+    expect(r, 1, 'fixable-item: "01-lint: E501:app.py"', problems=problems, label="FAIL_FIXABLE")
+    base = root / rd / "plugins/implement_check"
+    if not (base / "attempt-01/01-lint/result.json").is_file() or not (base / "attempt-01/02-types").is_dir():
+        problems.append("az első futás nem az `attempt-01/`-be került")
+    _instance(root, "01-lint", "probe", run=[("implement_check", 10)])
+    before = len(_log(root))
+    r = _run(ctx, root, codes, "--point", "implement_check", "--round-dir", rd, "--attempt", "2", "--only", "01-lint")
+    expect(r, 0, "rendben a pont", problems=problems, label="--attempt 2 --only")
+    again = _log(root)[before:]
+    if [ln.split()[0] for ln in again] != ["01-lint"] or "attempt-02/01-lint" not in again[0]:
+        problems.append(f"a második kísérlet: {again}")
+    _instance(root, "03-fatal", "probe", run=[("implement_check", 30)], settings={"status": "FAIL_FATAL"})
+    r = _run(ctx, root, codes, "--point", "implement_check", "--round-dir", rd, "--attempt", "3")
+    expect(r, 0, "03-fatal", "FAIL_FATAL", "a fázis lezárható", problems=problems, label="FAIL_FATAL figyelmeztetés")
+    r = _run(ctx, root, codes, "--point", "implement_check", "--round-dir", rd, "--attempt", "4", "--strict")
+    expect(r, 2, "MEGÁLLÁS", problems=problems, label="FAIL_FATAL --strict")
+    _instance(root, "04-gate", "probe", run=[("before_spec", 10)])
+    r = _run(ctx, root, codes, "--point", "before_spec", "--cycle-dir", CYCLE, "--only", "04-gate")
+    expect(r, 2, "--only", problems=problems, label="--only nem javítható ponton")
+    r = _run(ctx, root, codes, "--point", "before_spec", "--cycle-dir", CYCLE, "--attempt", "2")
+    expect(r, 2, "--attempt", problems=problems, label="--attempt nem kísérletes ponton")
+    return done(ctx, problems)
+
+
+def _review_runs(ctx):
+    """E14 — a `spec_review`: `FAIL_FIXABLE` → `exit 1` a `run-01/attempt-01/`-ben; a második
+    hívás új `run-02/`-be; az `--attempt 2` a legutolsó futásban; a fázis elfogadott külső
+    review-ja mellett a `FAIL_FIXABLE` → `exit 2` (új review-kör)."""
+    problems = []
+    root, codes = _project(ctx)
+    _instance(root, "01-style", "probe", run=[("spec_review", 10)],
+              settings={"status": "FAIL_FIXABLE", "items": [{"id": "S1", "text": "vague"}]})
+    r = _run(ctx, root, codes, "--point", "spec_review", "--cycle-dir", CYCLE)
+    expect(r, 1, 'fixable-item: "01-style: S1"', problems=problems, label="első futás")
+    base = root / CYCLE / "plugins/spec_review"
+    if not (base / "run-01/attempt-01/01-style/result.json").is_file():
+        problems.append("az első futás nem a `run-01/attempt-01/`-be került")
+    r = _run(ctx, root, codes, "--point", "spec_review", "--cycle-dir", CYCLE, "--attempt", "2", "--only", "01-style")
+    if not (base / "run-01/attempt-02/01-style/result.json").is_file():
+        problems.append("az `--attempt 2` nem a legutolsó futásban (`run-01/attempt-02/`) fut")
+    r = _run(ctx, root, codes, "--point", "spec_review", "--cycle-dir", CYCLE)
+    expect(r, 1, problems=problems, label="második minőségellenőrzés")
+    if "már lefutott" in r.stdout or not (base / "run-02/attempt-01/01-style/result.json").is_file():
+        problems.append("a második hívás nem új `run-02/`-be került")
+    ext = root / CYCLE / "external-review"
+    ext.mkdir(parents=True, exist_ok=True)
+    (ext / "pr-1-spec.md").write_text(
+        "# Külső review — PR #1 (spec)\n\n**Státusz:** Elfogadva\n**PR:** https://example.invalid/pr/1 (#1)\n"
+        "**Tárgy:** spec\n**Célfázis:** 02\n**Review-ág:** `feature/cycle-01-x--review-02`\n"
+        "**Átnézésre küldött commit:** `abc1234`\n**Előző PR:** —\n\nA piszkozat külső review-ja.\n",
+        encoding="utf-8")
+    r = _run(ctx, root, codes, "--point", "spec_review", "--cycle-dir", CYCLE)
+    expect(r, 2, "/as-external-review-create", "MEGÁLLÁS", problems=problems, label="elfogadott review")
+    return done(ctx, problems)
+
+
+def _deploy_attempts(ctx):
+    """E17 — a `before_deploy` / `after_deploy` telepítésenként: az első futás `attempt-01/`, az
+    újrahívás ugyanazzal a számmal a rögzített eredményt adja, a `--attempt 2` új almappába fut,
+    és újra futtatja a példányt."""
+    problems = []
+    root, codes = _project(ctx)
+    _instance(root, "01-zap", "probe", run=[("before_deploy", 10), ("after_deploy", 10)])
+    for point in ("before_deploy", "after_deploy"):
+        base = root / CYCLE / "test-report/merge-deploy-test/plugins" / point
+        r = _run(ctx, root, codes, "--point", point, "--cycle-dir", CYCLE)
+        expect(r, 0, problems=problems, label=f"{point} első")
+        r = _run(ctx, root, codes, "--point", point, "--cycle-dir", CYCLE)
+        expect(r, 0, "már lefutott", problems=problems, label=f"{point} újrahívás")
+        n = len(_log(root))
+        r = _run(ctx, root, codes, "--point", point, "--cycle-dir", CYCLE, "--attempt", "2")
+        expect(r, 0, problems=problems, label=f"{point} --attempt 2")
+        if "már lefutott" in r.stdout or len(_log(root)) != n + 1:
+            problems.append(f"{point}: a `--attempt 2` nem futtatta újra a példányt")
+        for a in ("attempt-01", "attempt-02"):
+            if not (base / a / "01-zap/result.json").is_file():
+                problems.append(f"{point}: hiányzik a `{a}/01-zap/`")
+    return done(ctx, problems)
+
+
+# ── a pontok a telepített skillekben ────────────────────────────────────────────
+
+SKILL_OF_PHASE = {"cycle_open": "01-add-cycles", "spec": "02-write-spec", "plan_code": "03a-write-code-plan",
+                  "plan_test": "03b-write-test-plan", "tasks": "04-write-tasks", "analyze": "05-analyze",
+                  "implement": "06-implement", "validate": "07-validate", "doc_sync": "08-doc-sync",
+                  "merge_deploy_test": "09-merge-deploy-test", "create_pr": "09a-create-pr", "merge": "09b-merge"}
+CLOSE_HEAD = {"hu": "### Fázis-záró commit", "en": "### Phase-closing commit"}
+
+
+def _phase_calls(ctx):
+    """E7, E14, E15, E17 — a telepített fában (hu-hu, en-en): minden katalógusbeli pont hívása
+    (`plugin-run.py --point <pont>`) a fázisa skilljében áll, az `after_` pontoknál a `--stopped`
+    ág is; a 02 `after_spec`-je a fázis-záró commit előtt áll, és a külső review blokkjában nincs
+    `after_` hívás; az `as-validate` és az `as-validate-quick-flow` nem hívja a deploy-pontokat; az
+    `as-quick-flow` és az `as-small-change` csak az `implement_check`-et (és a validate-pontokat), a
+    `small-change` `--strict`-tel; a 09-ben az `after_deploy` a 3/c után és a zöld hurok után is
+    `--attempt`-tel, a `--deploy-skip` ág kimondja, hogy a két deploy-pont ott nem fut."""
+    from . import layout
+    from .matrix import Combo
+    sys.path.insert(0, str(SCRIPTS))
+    import plugin_loader as pl  # noqa: E402
+    problems = []
+    for lang in ("hu", "en"):
+        root = ctx.workdir / f"inst-{lang}"
+        root.mkdir()
+        res = layout.install(Combo("claude", lang, lang), root, extra_args=["--sdd-mode", "isolated"])
+        if res.returncode != 0:
+            problems.append(f"{lang}: a telepítés bukott — {(res.stdout + res.stderr)[-300:]}")
+            continue
+        sk = lambda name: (root / ".claude" / "skills" / f"as-{name}" / "SKILL.md").read_text(encoding="utf-8")  # noqa: E731
+        for phase, point in pl.POINTS:
+            text = sk(SKILL_OF_PHASE[phase])
+            if f"plugin-run.py --point {point}" not in text:
+                problems.append(f"{lang}: `{point}` hívása nincs az `as-{SKILL_OF_PHASE[phase]}` skillben")
+            # az `after_cycle_open`-nek nincs megállás-ága (a 01-ben nincs előtte pont)
+            if point.startswith("after_") and point != "after_cycle_open" and "--stopped" not in text:
+                problems.append(f"{lang}: az `as-{SKILL_OF_PHASE[phase]}` skillben nincs `--stopped` ág ({point})")
+        spec = sk("02-write-spec")
+        if spec.find("--point after_spec") < 0 or spec.find("--point after_spec") > spec.find(CLOSE_HEAD[lang]):
+            problems.append(f"{lang}: a 02-ben az `after_spec` nem a fázis-záró commit előtt áll")
+        er = root / ".claude" / "alespec-blocks" / "external-review-input.md"
+        if er.is_file() and "plugin-run.py --point after_" in er.read_text(encoding="utf-8"):
+            problems.append(f"{lang}: a külső review blokkja `after_` pontot hív")
+        for name in ("07-validate", "validate-quick-flow"):
+            text = sk(name)
+            if "before_deploy" in text or "after_deploy" in text:
+                problems.append(f"{lang}: az `as-{name}` deploy-pontot említ")
+        allowed = {"implement_check", "before_validate", "validate_scan", "after_validate"}
+        for name in ("quick-flow", "small-change"):
+            found = set(re.findall(r"plugin-run\.py --point (\w+)", sk(name)))
+            if not found or found - allowed:
+                problems.append(f"{lang}: az `as-{name}` pontjai: {sorted(found)}")
+        if "--point implement_check --strict" not in sk("small-change"):
+            problems.append(f"{lang}: a small-change nem `--strict`-tel hívja az `implement_check`-et")
+        nine = sk("09-merge-deploy-test")
+        if nine.count("--point after_deploy --cycle-dir specs/cycle-NN-<cycle-name> --attempt <N>") < 2:
+            problems.append(f"{lang}: a 09-ben az `after_deploy` nem fut a 3/c után és a zöld hurok után is")
+        if nine.count("--point before_deploy --cycle-dir specs/cycle-NN-<cycle-name> --attempt <N>") != 1:
+            problems.append(f"{lang}: a 09-ben a `before_deploy` hívása nem pontosan egy helyen áll")
+        skip = "A kihagyott telepítésnél a `before_deploy` és az `after_deploy` nem fut" if lang == "hu" else \
+            "On the skipped deployment `before_deploy` and `after_deploy` do not run"
+        if skip not in nine:
+            problems.append(f"{lang}: a 09 `--deploy-skip` ága nem mondja ki, hogy a deploy-pontok nem futnak")
     return done(ctx, problems)
 
 
@@ -416,5 +658,9 @@ CASES = [
     ("plugin-run/catalog-and-tree", _catalog),
     ("plugin-run/settings-defaults", _settings_defaults),
     ("plugin-loader/selftest", _selftest),
-    ("static-checks/implement-only", _static_implement_only),
+    ("plugin-run/points-folders", _points_folders),
+    ("plugin-run/implement-check-attempts", _implement_attempts),
+    ("plugin-run/review-runs", _review_runs),
+    ("plugin-run/deploy-attempts", _deploy_attempts),
+    ("plugin-run/phase-calls", _phase_calls),
 ]

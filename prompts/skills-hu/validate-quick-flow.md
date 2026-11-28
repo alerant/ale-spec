@@ -221,6 +221,8 @@ A közös lépések (1/a gyors tesztek, 3. nehéz tesztek) a `<terv-fájl>` gép
 
 <!-- INCLUDE:shared/validate-steps.md -->
 
+<!-- INCLUDE-ON-DEMAND:shared/plugin-point.md | egy `plugin-run.py` hívás nem `exit 0`-val tér vissza, vagy a kimenetét értelmezed (a kilépő kódok, a modell-hívás, a `--resume`, az újrafuttatás) -->
+
 ### 4. A tasks és a kör kapui (DoD-kapu nélkül)
 
 Nyitott taskok, nyitott `<status:must_fix>` a kör „<sec:round_findings>” táblájában, a kör-blokk ↔ `round-NN/` mappa egyezése, és a kör-lefedettség (RUN1: a `<field:f_validation_categories>` minden kategóriája a teljes kör `results.json`-jában) — egyetlen hívással:

@@ -234,7 +234,7 @@ python3 <platform-scripts-mappa>/plugin-run.py --point after_validate --stopped 
 
 - **`exit 0`** → tovább a lezárásra; a takarítás figyelmeztető sora (`⚠ … figyelmeztetés`) a riportba kerül, nem állít meg semmit;
 - **`exit 2`** (csak a PASS ágán) → a validálás **nem zárul PASS-szal**: egy plugin `FAIL_*`-t adott (például egy elfogadási ellenőrzés bukott) — a megállás ága jön (VD5), a pont már lefutott, újra nem hívod;
-- **`exit 3`** → egy `mcp` / `agent` példány hívása (lásd a statikus réteg 2/a pontját), utána a kiírt `--resume`.
+- **`exit 3`** → egy `mcp` / `agent` példány hívása (a plugin-pontok közös leírása szerint), utána a kiírt `--resume`.
 
 A pont egy mappában egyszer fut: ha egy megszakadt futás után újra hívod, a rögzített eredményt adja.
 

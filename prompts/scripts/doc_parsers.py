@@ -37,8 +37,8 @@ A lint szabályai:
     S1  a cella nem érvényes shell-parancs (`sh -n`; Windowson a `shlex`
         hibája helyettesíti)
     G7  Sonar-parancs a gépi tesztfuttatási táblában (`sonar`, `sonar-scanner`,
-        `sonar:sonar`, `-Dsonar.…`) — a Sonar a statikus ellenőrzések útján fut
-        (`static-checks.py`, a Sonar-plugin), a tesztfuttatásba nem kerül
+        `sonar:sonar`, `-Dsonar.…`) — a Sonar egy plugin-példány (`sonar-local`,
+        `sonar-remote`), a tesztfuttatásba nem kerül
   heurisztika (javaslat):
     G3  idézőjelen kívüli ékezetes szó (útvonalnak látszó token nem számít)
     G4  stopszó (`zöld`, `kész`, `pl.`, `green`, `ready` …)
@@ -1591,9 +1591,11 @@ _FORMAT_LABELS = ("Konvenciók formátuma", "Conventions format")
 # kategóriák sorait kéri számon); `5` — a `## Telepítést érintő változások` feltétel-táblája és a
 # két dev-deploy mező (a `Telepítési fájlok` mező helyén); `6` — a `## Kódelemzés` szakasz
 # (`Kódelemző`) és a statikus tábla `plugin: <név>` cellája — a plugin-modell újraírásával ez a
-# tartalom megszűnt (a plugin-példányok a `.alespec-plugins/`-ben); a jelölő `6` maradt, a
-# `conventions-check.py upgrade` ma csak a jelölőt emeli.
-CONVENTIONS_FORMAT = 6
+# tartalom megszűnt (a plugin-példányok a `.alespec-plugins/`-ben); `7` — a `## Statikus és
+# biztonsági ellenőrzések` tábla megszűnt: a gyors ellenőrzések az `implement_check` pont
+# `command` példányai (a `conventions-check.py upgrade --apply` a tábla soraiból példányt hoz
+# létre, és törli a szakaszt).
+CONVENTIONS_FORMAT = 7
 
 
 def format_marker(conventions_text):

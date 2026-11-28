@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A kétnyelvű `docs/` dokumentáció-fa determinisztikus kapuja (`DG1`–`DG13`).
+"""A kétnyelvű `docs/` dokumentáció-fa determinisztikus kapuja (`DG1`–`DG14`).
 
 Miért kell: a `lang-parity-check.py` docstringje pontosan ezt a hibaosztályt írja
 le a prompt-fákra — a kézzel tartott kétnyelvű fák CSENDBEN szétcsúsznak. A
@@ -52,6 +52,12 @@ Amit ellenőriz:
                                egyezik: az oldalindex ≡ a saját nyelvű nyitólap, és minden nyelv
                                oldalindexe ≡ a referencia-nyelvé. A link nélküli sorok
                                (csoportsor, a projektbe telepített mappa sora) nem számítanak
+  DG14 a pont-referencia      — a `docs/<lang>/plugins.md` `<a id="point-reference"></a>` horgonya
+                               utáni első táblája a pont-katalógus (`plugin_loader.py` `POINTS`)
+                               MINDEN pontját sorolja, a katalógus sorrendjében, és nincs benne
+                               katalóguson kívüli név; minden sorban kitöltött a fázis, a hely,
+                               a két következmény, a mappa, a quick-flow és a CI oszlop (`—` nem
+                               kitöltés) — egy új pont így nem maradhat le a dokumentációból
 
 Amit NEM ellenőriz: a fordítás jelentés-helyességét (ugyanaz a korlát, mint a
 `lang-parity-check.py` 11.11-nél), a szövegek minőségét és a külső (http) linkek
@@ -401,6 +407,66 @@ def check_index_order(rep, root, docs_dir, langs, ref):
                 rep.fail("DG13", f"docs/{lang}/{INDEX_NAME}",
                          f"az oldalindex sorrendje eltér a `docs/{ref}/{INDEX_NAME}`-étől "
                          f"({i}. hely: ott `{x}`, itt `{y}`)")
+
+
+# ── DG14 ──────────────────────────────────────────────────────────────────────
+POINT_REF_ANCHOR = '<a id="point-reference"></a>'
+POINT_PAIR_RE = re.compile(r'\(\s*"(\w+)"\s*,\s*"(\w+)"\s*\)')
+POINT_REF_FILLED = 8      # a pont, a fázis, a hely, a két következmény, a mappa, a quick-flow, a CI
+
+
+def catalog_points(root):
+    """A `plugin_loader.py` `POINTS` pontnevei a katalógus sorrendjében (a forrásból olvasva,
+    import nélkül); None, ha nem olvasható."""
+    try:
+        text = (root / "prompts" / "scripts" / "plugin_loader.py").read_text(encoding="utf-8")
+    except OSError:
+        return None
+    m = re.search(r"^POINTS = \((.*?)^\)", text, re.MULTILINE | re.DOTALL)
+    return [p for _, p in POINT_PAIR_RE.findall(m.group(1))] if m else None
+
+
+def check_point_reference(rep, root, docs_dir, langs):
+    """DG14 — a `plugins.md` pont-referenciája a teljes katalógust sorolja, kitöltve."""
+    points = catalog_points(root)
+    if not points:
+        rep.fail("DG14", "prompts/scripts/plugin_loader.py", "a `POINTS` katalógus nem olvasható")
+        return
+    for lang in langs:
+        label = f"docs/{lang}/plugins.md"
+        path = docs_dir / lang / "plugins.md"
+        if not path.is_file():
+            continue
+        text = path.read_text(encoding="utf-8")
+        if POINT_REF_ANCHOR not in text:
+            rep.fail("DG14", label, f"nincs pont-referencia (`{POINT_REF_ANCHOR}`)")
+            continue
+        rows, started = [], False
+        for line in text[text.index(POINT_REF_ANCHOR):].splitlines():
+            s = line.strip()
+            if s.startswith("|"):
+                started = True
+                cells = [c.strip() for c in re.split(r"(?<!\\)\|", s.strip("|"))]
+                if cells and not re.fullmatch(r":?-{3,}:?", cells[0]):
+                    rows.append(cells)
+            elif started:
+                break
+        body = rows[1:]
+        names = [re.sub(r"[`*]", "", r[0]).strip() for r in body]
+        missing = [p for p in points if p not in names]
+        extra = [n for n in names if n not in points]
+        if missing:
+            rep.fail("DG14", label, "a pont-referenciából hiányzik: " + ", ".join(missing))
+        if extra:
+            rep.fail("DG14", label, "a pont-referenciában katalóguson kívüli név: " + ", ".join(extra))
+        if not missing and not extra and names != points:
+            rep.fail("DG14", label, "a pont-referencia sorrendje nem a katalógusé")
+        for name, cells in zip(names, body):
+            empty = [i for i in range(1, POINT_REF_FILLED)
+                     if i >= len(cells) or cells[i] in ("", "—", "-")]
+            if empty:
+                rep.fail("DG14", label, f"a `{name}` sorában üres oszlop: " + ", ".join(
+                    (rows[0][i] if i < len(rows[0]) else str(i + 1)) for i in empty))
 
 
 # ── DG11 · DG12 ───────────────────────────────────────────────────────────────
@@ -770,6 +836,7 @@ def main():
     check_doc_link_required(rep, root)
     check_agent_callers(rep, root, docs_dir, langs)
     check_doc_script_calls(rep, root, docs_dir, langs)
+    check_point_reference(rep, root, docs_dir, langs)
 
     print(f"DOCS-TREE — nyelvi ágak: {', '.join(langs)} (referencia: {ref}) · "
           f"{len(scanned)} oldal · {pairs} fájlpár ellenőrizve")

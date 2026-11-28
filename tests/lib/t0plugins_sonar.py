@@ -99,6 +99,8 @@ class H(BaseHTTPRequestHandler):
             return self.answer(401)
         if path == "/api/ce/component":
             return self.answer(200, {"queue": []})
+        if path == "/api/navigation/global":
+            return self.answer(200, {"edition": c["edition"]} if c.get("edition") else {})
         if path == "/api/qualitygates/project_status":
             if c.get("gate_status", 200) != 200:
                 return self.answer(c["gate_status"])
@@ -699,6 +701,46 @@ def _sr_ci_pr(ctx):
     return done(ctx, problems)
 
 
+def _sr_ci_community(ctx):
+    """E8 — a CI ága a szerver kiadása szerint: `community` kiadásnál a PR-elemzés helyett a
+    ciklus-projekt (`<project_key>-cycle-NN`, a példány `project_key`-éből — egy eltérő
+    `SONAR_PROJECT_KEY` mellett is), PR-kapcsoló nélkül, előtte alap-scan (a projekt még nincs a
+    szerveren), és a válasz kimondja; `developer` kiadásnál a PR-elemzés marad."""
+    problems = []
+    kit = _Kit(ctx)
+    root, codes = _project(ctx, "sr-cc")
+    try:
+        kit.set_conf(token=CI_ENV["SONAR_TOKEN"], edition="community")
+        kit.set_state(projects=["acme_demo"])
+        port = kit.start_stub()
+        _remote_instance(root, kit, 1, project_key="filekey")
+        env = dict(CI_ENV, SONAR_HOST_URL=f"http://127.0.0.1:{port}")
+        r, rd = _scan(ctx, root, codes, 1, env=env)
+        expect(r, 0, "PASS", "filekey-cycle-01",
+               "Community edition: cycle project analysis instead of pull request analysis",
+               problems=problems, label="community")
+        scans = kit.scans()
+        keys = [s["props"].get("sonar.projectKey") for s in scans]
+        if keys != ["filekey-cycle-01", "filekey-cycle-01"]:
+            problems.append(f"community: az alap-scan és az elemzés kulcsa: {keys}")
+        if any(k.startswith("sonar.pullrequest") for s in scans for k in s["props"]) \
+                or any(s["props"].get("sonar.scm.disabled") != "true" for s in scans):
+            problems.append(f"community: PR-kapcsoló, vagy hiányzó scm.disabled: {scans!r}")
+        kit.set_conf(token=CI_ENV["SONAR_TOKEN"], edition="developer")
+        before = len(kit.scans())
+        r, _ = _scan(ctx, root, codes, 2, env=env)
+        expect(r, 0, "PASS", "pull request 7", problems=problems, label="developer")
+        new = kit.scans()[before:]
+        if len(new) != 1 or new[0]["props"].get("sonar.projectKey") != "acme_demo" \
+                or new[0]["props"].get("sonar.pullrequest.key") != "7":
+            problems.append(f"developer: a scan: {new!r}")
+        if "Community edition" in (r.stdout or ""):
+            problems.append("developer: a válasz a Community-ágat mondja")
+    finally:
+        kit.close()
+    return done(ctx, problems)
+
+
 def _sr_verdicts(ctx):
     """A Quality Gate ítéletei: bukás blokkoló találattal → `FAIL_FIXABLE`, a tételek
     `<szabály>:<fájl>:<ujjlenyomat>` és `qg:<metrika>` (a MINOR nem tétel); ugyanaz a találat más
@@ -859,6 +901,7 @@ CASES = [
     ("sonar-remote/path-prefix-baseline", _sr_path_prefix),
     ("sonar-remote/default-port", _sr_default_port),
     ("sonar-remote/ci-pr", _sr_ci_pr),
+    ("sonar-remote/ci-community", _sr_ci_community),
     ("sonar-remote/verdicts", _sr_verdicts),
     ("sonar-remote/unreachable", _sr_unreachable),
     ("sonar-remote/only-skip-ci", _sr_where),

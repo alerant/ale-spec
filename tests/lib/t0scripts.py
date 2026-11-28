@@ -27,7 +27,7 @@ GIT_ENV = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAM
 
 # ── a minta-`conventions.md` darabjai ────────────────────────────────────────
 
-MARKER = "**Konvenciók formátuma:** 6\n\n"
+MARKER = "**Konvenciók formátuma:** 7\n\n"
 GIT = "## Git és branching konvenciók\n\n- **Verziókezelő:** git\n- **Fő branch:** `main`\n" \
       "- **Branch-elnevezési stratégia (BD8):** `feature/cycle-NN-<name>`\n\n"
 NO_VCS = "## Git és branching konvenciók\n\n- **Verziókezelő:** NINCS verziókezelő (se GIT, se más), " \
@@ -391,7 +391,8 @@ def _cis_no_merge_skill(ctx):
     """A CI nem futtat beolvasztó skillt: a `command` ággal telepített `.ci/ci-run-skill.sh
     as-merge <ciklus>` és ciklus-út nélkül is `exit 2` a `cis_x00` sorral, a ciklus feloldása
     nélkül, és a csonk-ágens (a sablonja egy jelzőfájlt írna) nem fut; ellenpróba: az
-    `as-create-pr` mellett a csonk-ágens lefut (a jelzőfájl létrejön)."""
+    `as-create-pr` mellett a csonk-ágens lefut (a jelzőfájl létrejön). Az `as-create-pr` előtt a
+    két create-pr pont példányainak előellenőrzése: hiányzó titoknál az ágens nem indul."""
     from . import layout
     from .matrix import Combo
     problems = []
@@ -422,6 +423,26 @@ def _cis_no_merge_skill(ctx):
     run("as-create-pr", "specs/cycle-01-x")
     if not marker.exists():
         problems.append("ellenpróba (as-create-pr): a csonk-ágens nem futott — a jelzőfájl nem jelez")
+    # E10 — az `as-create-pr` előellenőrzése a két create-pr pontra, az ágens indítása ELŐTT: egy
+    # hiányzó titok megállít (`exit 2`, a csonk-ágens nem fut); a review kör pontjai nem számítanak.
+    marker.unlink()
+    d = root / ".alespec-plugins" / "02-pr-hook"
+    d.mkdir(parents=True)
+    (d / "config.json").write_text(json.dumps({"plugin": "webhook", "enabled": True,
+                                               "run": [{"point": "before_create_pr", "priority": 10}],
+                                               "plugin_settings": {"format": "slack",
+                                                                   "url_env": "TEAM_SLACK_02_WEBHOOK_URL"}}),
+                                   encoding="utf-8")
+    env["AS_PLUGIN_CODE_DIR"] = str(ROOT / "prompts" / "plugins")
+    r = run("as-create-pr", "specs/cycle-01-x")
+    expect(r, 2, "TEAM_SLACK_02_WEBHOOK_URL", "az ágens indítása előtt", problems=problems,
+           label="as-create-pr: a before_create_pr példányának hiányzó titka")
+    if marker.exists():
+        problems.append("as-create-pr: a hiányzó titok mellett is elindult az ágens")
+    env["TEAM_SLACK_02_WEBHOOK_URL"] = "https://hooks.example.invalid/t0"
+    run("as-create-pr", "specs/cycle-01-x")
+    if not marker.exists():
+        problems.append("as-create-pr: a titokkal az ágens nem indult el")
     return done(ctx, problems)
 
 
@@ -2618,6 +2639,41 @@ def _dg_index_order(ctx):
     return done(ctx, problems)
 
 
+def _dg_point_reference(ctx):
+    """E13 — `DG14`: a valódi `docs/` fa másolatán (a `plugin_loader.py`-val) nincs `DG14`; egy
+    kitörölt pont-sor (`before_tasks`) és egy kiürített mappa-cella (`after_tasks`) `DG14`-hibát ad, a
+    katalóguson kívüli név is."""
+    import shutil
+    problems = []
+    root = ctx.workdir / "dg14"
+    (root / "prompts" / "scripts").mkdir(parents=True)
+    shutil.copytree(ROOT / "docs", root / "docs")
+    for name in ("README.md", "README-HU.md"):
+        shutil.copyfile(ROOT / name, root / name)
+    shutil.copyfile(SCRIPTS / "plugin_loader.py", root / "prompts" / "scripts" / "plugin_loader.py")
+
+    def dg14():
+        r = script(ctx, "docs-tree-check.py", "--root", str(root), cwd=root)
+        return [l.strip() for l in (r.stdout or "").splitlines() if "[DG14]" in l]
+
+    if dg14():
+        problems.append(f"a valódi fa másolatán DG14: {dg14()}")
+    for lang in ("hu", "en"):
+        p = root / "docs" / lang / "plugins.md"
+        text = p.read_text(encoding="utf-8")
+        text = re.sub(r"^\| `before_tasks` \|.*\n", "", text, count=1, flags=re.M)
+        text = re.sub(r"(^\| `after_tasks` \|(?:[^|]*\|){5})[^|]*\|", r"\1 — |", text, count=1, flags=re.M)
+        text = text.replace("| `after_merge` |", "| `after_mergee` |", 1)
+        p.write_text(text, encoding="utf-8")
+    lines = dg14()
+    for lang in ("hu", "en"):
+        mine = [l for l in lines if f"docs/{lang}/plugins.md" in l]
+        if not any("hiányzik: before_tasks" in l for l in mine) or not any("after_tasks" in l and "üres" in l for l in mine) \
+                or not any("katalóguson kívüli név: after_mergee" in l for l in mine):
+            problems.append(f"{lang}: a hibás pont-referencia DG14 sorai: {mine}")
+    return done(ctx, problems)
+
+
 DD_DT_ROUND = "specs/cycle-01-x/test-report/dev-test/round-01"
 
 
@@ -3140,38 +3196,70 @@ def _install_plugins_upgrade(ctx):
 
 # ── a `6`-os formátum ─────────────────────────────────────────────────────────
 
+STATIC_TABLE = ("\n## Statikus és biztonsági ellenőrzések\n\n| Ellenőrzés | Parancs | Bukás | Fázis |\n"
+                "|---|---|---|---|\n")
+
+
 def _cc_upgrade(ctx):
-    """A `5` → `6` átvezetés (`conventions-check.py upgrade --apply`): csak a jelölő emelkedik; a
-    régi plugin-tartalom (`plugin:` sor, `## Kódelemzés`) átvezetés nélkül, változatlanul marad;
-    utána a `values` zöld, a második futás tétel nélküli. A frissítés nélküli `5`-ös fájlon a fázis
-    belépője megáll (`frissítés`), a `6`-oson nem."""
+    """E5 — a `6` → `7` átvezetés (`conventions-check.py upgrade --apply`): a statikus tábla két
+    sorából két `command` példány az `implement_check` ponton (a sor neve, a parancs szó szerint, a
+    `{round}` `{out_dir}`-re írva, a `priority` a sorrendben), a `plugin:` sor kimarad
+    (figyelmeztetés), a szakasz törölve, a jelölő `7`; a `command` plugin a `{out_dir}`-t
+    behelyettesíti; a második futás tétel nélküli; üres táblánál csak a szakasz törlődik; a régi
+    (`6`-os) jelölőn a fázis belépője megáll (`frissítés`), a `7`-esen nem."""
     problems = []
     root = ctx.workdir / "up"
     root.mkdir(parents=True, exist_ok=True)
-    old = ("\n## Statikus és biztonsági ellenőrzések\n\n| Ellenőrzés | Parancs | Bukás | Fázis |\n|---|---|---|---|\n"
-           "| sonar | `x` | `plugin: sonar` | validate |\n")
-    conv = set_marker(conventions(), 5) + old
+    (root / ".alespec-plugins" / "01-sonar-local").mkdir(parents=True)
+    old = (STATIC_TABLE + "| lint | `echo lint > {round}/lint.txt` | kilépő kód ≠ 0 | implement |\n"
+           "| Type Check | `true` | kilépő kód ≠ 0 | implement |\n"
+           "| sonar | `x` | `plugin: sonar` | validate |\n\n## Kockázatok\n\nnincs\n")
+    conv = set_marker(conventions(), 6) + old
     (root / "conventions.md").write_text(conv, encoding="utf-8")
     r = script(ctx, "conventions-check.py", "upgrade", "--conventions", "conventions.md", cwd=root)
-    expect(r, 1, "5 → 6", problems=problems, label="a tétel")
-    if "plugin: sonar" in (r.stdout or ""):
-        problems.append("az upgrade a régi plugin-sort is tételként hozza")
+    expect(r, 1, "6 → 7", "02-lint", "03-type-check", "`plugin:` sor", problems=problems, label="a tételek")
     r = script(ctx, "conventions-check.py", "upgrade", "--apply", "--conventions", "conventions.md", cwd=root)
-    expect(r, 0, problems=problems, label="--apply")
+    expect(r, 0, "plugin-run.py --check 02-lint", problems=problems, label="--apply")
     text = (root / "conventions.md").read_text(encoding="utf-8")
-    if "**Konvenciók formátuma:** 6" not in text or "| `plugin: sonar` |" not in text:
-        problems.append("az átvezetés után: a jelölő nem 6, vagy a régi sor megváltozott")
+    if "**Konvenciók formátuma:** 7" not in text or "Statikus és biztonsági" in text or "## Kockázatok" not in text:
+        problems.append("az átvezetés után: a jelölő nem 7, a szakasz maradt, vagy a következő szakasz sérült")
+    for name, cmd, prio in (("02-lint", "echo lint > {out_dir}/lint.txt", 10), ("03-type-check", "true", 20)):
+        cfg_path = root / ".alespec-plugins" / name / "config.json"
+        cfg = json.loads(cfg_path.read_text(encoding="utf-8")) if cfg_path.is_file() else {}
+        if cfg.get("plugin") != "command" or cfg.get("run") != [{"point": "implement_check", "priority": prio}] \
+                or (cfg.get("plugin_settings") or {}).get("cmd") != cmd:
+            problems.append(f"{name}: a példány configja: {cfg}")
+    if any("sonar" in d.name and d.name != "01-sonar-local" for d in (root / ".alespec-plugins").iterdir()):
+        problems.append("a `plugin:` sorból is példány lett")
     r = script(ctx, "conventions-check.py", "values", "--conventions", "conventions.md", cwd=root)
     expect(r, 0, problems=problems, label="values az átvezetés után")
     r = script(ctx, "conventions-check.py", "upgrade", "--conventions", "conventions.md", cwd=root)
-    expect(r, 0, "már a 6-os formátumban", problems=problems, label="második futás")
-    root = project(ctx, set_marker(conventions(), 5))
+    expect(r, 0, "már a `7` formátumban", problems=problems, label="második futás")
+    git(root, "init", "-q", "-b", "main")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "init")
+    env = dict(os.environ, AS_PLUGIN_CODE_DIR=str(SCRIPTS.parent / "plugins"))
+    rd = "specs/cycle-01-x/test-report/implement"
+    r = script(ctx, "plugin-run.py", "--point", "implement_check", "--round-dir", rd, cwd=root, env=env)
+    expect(r, 0, "02-lint (command, command): PASS", problems=problems, label="a példány fut")
+    out = root / rd / "plugins/implement_check/attempt-01/02-lint/lint.txt"
+    if not out.is_file():
+        problems.append("a `{out_dir}` helyőrző nincs behelyettesítve (nincs `lint.txt` a példány mappájában)")
+    root2 = ctx.workdir / "empty"
+    root2.mkdir()
+    (root2 / "conventions.md").write_text(set_marker(conventions(), 6) + STATIC_TABLE, encoding="utf-8")
+    r = script(ctx, "conventions-check.py", "upgrade", "--apply", "--conventions", "conventions.md", cwd=root2)
+    expect(r, 0, problems=problems, label="üres tábla --apply")
+    text = (root2 / "conventions.md").read_text(encoding="utf-8")
+    if "Statikus és biztonsági" in text or (root2 / ".alespec-plugins").exists() or "formátuma:** 7" not in text:
+        problems.append("üres táblánál: nem csak a szakasz törlődött (és a jelölő)")
+    root = project(ctx, set_marker(conventions(), 6))
     r = script(ctx, "main-ahead-check.py", "--skill", "as-write-spec", cwd=root)
-    expect(r, 1, "/as-project-setup frissítés", problems=problems, label="az 5-ös fájl a belépőn")
+    expect(r, 1, "/as-project-setup frissítés", problems=problems, label="a 6-os fájl a belépőn")
     (root / "conventions.md").write_text(conventions(), encoding="utf-8")
     r = script(ctx, "main-ahead-check.py", "--skill", "as-write-spec", cwd=root)
     if "frissítés" in (r.stdout or "") + (r.stderr or ""):
-        problems.append(f"a 6-os fájl a belépőn: {(r.stdout or '')[-200:]}")
+        problems.append(f"a 7-es fájl a belépőn: {(r.stdout or '')[-200:]}")
     return done(ctx, problems)
 
 
@@ -3388,8 +3476,7 @@ def _ci_skip_undecided(ctx):
 
 # A CI-esetek régi segédei — a Sonar a plugin-modellben nem a `conventions.md`-é; a P12 írja át őket.
 SCAN = "echo SCAN"
-SONAR_ROW = ("## Statikus és biztonsági ellenőrzések\n\n| Ellenőrzés | Parancs | Bukás | Fázis |\n"
-             "|---|---|---|---|\n")
+SONAR_ROW = ""
 SONAR_ENV = ""
 
 
@@ -3484,6 +3571,81 @@ def _ci_pre_plugins(ctx):
     return done(ctx, problems)
 
 
+def _ci_pre_points(ctx):
+    """E10 — a review kör előellenőrzése (`ci-run-review-merge.sh`, `CE-PRE`) a saját pontjaira: az
+    `implement_check` és a `before_merge` példányának `check`-je is lefut (a hiányzó program
+    megállít), a `before_create_pr`-é nem; a `7`-es jelölőjű, statikus szakasz nélküli
+    `conventions.md`-vel a `CE-PRE` zöld."""
+    problems = []
+    conv = _ce_conv("none", "none")
+    if "Statikus és biztonsági" in conv:
+        problems.append("a CI-esetek conventions.md-jében még áll a statikus szakasz")
+    root, path = _ce_setup(ctx, problems, "ce-points", conv, "none")
+    r = _ce_run(ctx, root, path, AS_PR_ID="7", AS_PLUGIN_CODE_DIR=CODES)
+    expect(r, 0, "előellenőrzése rendben", problems=problems, label="7-es jelölő, statikus szakasz nélkül")
+    _ce_instance(root, "04-pr-note", "command", "before_create_pr", {"cmd": "no-such-tool-t0 --x"})
+    r = _ce_run(ctx, root, path, AS_PR_ID="7", AS_PLUGIN_CODE_DIR=CODES)
+    expect(r, 0, problems=problems, label="a before_create_pr példánya nem a review köré")
+    if "04-pr-note" in (r.stdout or "") + (r.stderr or ""):
+        problems.append("a review kör előellenőrzése a before_create_pr példányát is nézte")
+    for name, point in (("02-lint", "implement_check"), ("03-gate", "before_merge")):
+        _ce_instance(root, name, "command", point, {"cmd": "no-such-tool-t0 --x"})
+        r = _ce_run(ctx, root, path, AS_PR_ID="7", AS_PLUGIN_CODE_DIR=CODES)
+        expect(r, 2, name, "no-such-tool-t0", problems=problems, label=f"{point} a CE-PRE-ben")
+        (root / ".alespec-plugins" / name / "config.json").unlink()
+        (root / ".alespec-plugins" / name).rmdir()
+    return done(ctx, problems)
+
+
+def _ci_before_merge(ctx):
+    """E10 — a `before_merge` pont a CI-ben: a `--dry-run` nem hívja; a megállása (`exit 2`) a kör
+    bukás-ágára visz (`ce_fail`: az `after_merge` `--stopped`-dal fut, a kör nem zöld), a fő ág
+    behozása előtt; a script szövegében a CE9 után, a `ce4_merge_base` előtt áll."""
+    problems = []
+    conv = _ce_conv("none", "none") + MS.format(provider="GitHub", merge="merge commit")
+    root, path = _ce_setup(ctx, problems, "ce-bm", conv, "none")
+    stub = ROOT / "tests" / "tools"
+    path = f"{stub}{os.pathsep}{path}"
+    log = root / "after.log"
+    gate = root / "gate.log"
+    _ce_instance(root, "01-hook", "command", "after_merge", {"cmd": f"echo ran >> {log}"})
+    _ce_instance(root, "02-gate", "command", "before_merge", {"cmd": f"echo gate >> {gate} && false"})
+    genv = dict(os.environ, **GIT_ENV, PATH=path)
+    subprocess.run([str(stub / "gh"), "pr", "create", "--base", "main", "--head", "feature/cycle-01-x",
+                    "--title", "t", "--body", "b"], cwd=root, capture_output=True, text=True, env=genv)
+
+    def run(*args):
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("SONAR_", "AS_", "GH_STUB"))}
+        env.update(GIT_ENV, PATH=path, AS_HEAD_REF="feature/cycle-01-x", AS_BASE_REF="main", AS_PROVIDER="github",
+                   GH_TOKEN="t0", ANTHROPIC_API_KEY="t0", AS_PR_ID="1", AS_PLUGIN_CODE_DIR=CODES)
+        return ctx.run(["bash", str(root / ".ci" / "ci-run-review-merge.sh"), *args], cwd=root, env=env,
+                       stdin_devnull=True, timeout=300)
+
+    r = run("--dry-run")
+    if gate.exists():
+        problems.append("a --dry-run a before_merge pontot is futtatta")
+    head_before = git(root, "rev-parse", "HEAD").stdout.strip()
+    r = run()
+    expect(r, 2, "before_merge", problems=problems, label="a before_merge megállása")
+    if not gate.exists():
+        problems.append("a before_merge pont nem futott")
+    lines = log.read_text().splitlines() if log.exists() else []
+    if lines != ["ran"]:
+        problems.append(f"a bukás-ágon az after_merge nem pontosan egyszer futott: {lines}")
+    st_file = root / "specs/cycle-01-x/test-report/merge/plugins/after_merge/plugin-run.json"
+    st = json.loads(st_file.read_text()) if st_file.is_file() else {}
+    if not st.get("stopped"):
+        problems.append(f"a bukás-ágon az after_merge nem --stopped: {st}")
+    merged = git(root, "log", "--merges", "--oneline", f"{head_before}..HEAD").stdout.strip()
+    if merged:
+        problems.append(f"a before_merge megállása után a fő ág mégis bejött: {merged}")
+    text = (root / ".ci" / "ci-run-review-merge.sh").read_text(encoding="utf-8")
+    main_body = text[text.index("step 'CE9 — idempotencia'"):]
+    if not re.search(r"esac\n\n\s*before_merge_point\n\s*ce4_merge_base\n", main_body):
+        problems.append("a before_merge_point nem a CE9 után, közvetlenül a ce4_merge_base előtt áll")
+    return done(ctx, problems)
+
+
 def _ci_after_merge(ctx):
     """Az `after_merge` pont a CI-ben (a PR körének zárása, `--no-model`): a megállás ágán
     (`ce_fail`, az ágens előtti megálláskor is) **egyszer** fut, `--stopped`-dal; a `--dry-run`
@@ -3531,7 +3693,8 @@ def _ci_after_merge(ctx):
     pdir = root / "specs/cycle-01-x/test-report/merge/plugins"
     if not (pdir / ".gitignore").is_file():
         problems.append("a pont mappája nem rejti el magát a git elől")
-    st = json.loads((pdir / "plugin-run.json").read_text()) if (pdir / "plugin-run.json").is_file() else {}
+    st_file = pdir / "after_merge" / "plugin-run.json"
+    st = json.loads(st_file.read_text()) if st_file.is_file() else {}
     if not st.get("stopped") or not st.get("no_model"):
         problems.append(f"a megállás ágán nem --stopped / --no-model: {st}")
     head = git(root, "rev-parse", "HEAD").stdout.strip()
@@ -3581,8 +3744,8 @@ def _ci_pre_format(ctx):
 
 
 def _mac_format_only(ctx):
-    """`--format-only`: önálló mód, kivétel nélkül csak a jelölő — régi (`2`, `3`, `4`, `5`) `exit 1` a
-    CI-re szabott szöveggel, a mai (`6`) `exit 0` és a jelölő értéke, előrement fő ág és `undecided`
+    """`--format-only`: önálló mód, kivétel nélkül csak a jelölő — régi (`2`, `3`, `4`, `5`, `6`) `exit 1` a
+    CI-re szabott szöveggel, a mai (`7`) `exit 0` és a jelölő értéke, előrement fő ág és `undecided`
     mező mellett is; `conventions.md` nélkül `exit 2`."""
     problems = []
     base = conventions(pr="undecided")
@@ -3601,12 +3764,15 @@ def _mac_format_only(ctx):
     r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
     expect(r, 1, "régi formátumú", "`5`", "/as-project-setup frissítés", problems=problems, label="jelölő 5")
     (root / "conventions.md").write_text(set_marker(base, 6), encoding="utf-8")
+    r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
+    expect(r, 1, "régi formátumú", "`6`", "/as-project-setup frissítés", problems=problems, label="jelölő 6")
+    (root / "conventions.md").write_text(set_marker(base, 7), encoding="utf-8")
     git(root, "switch", "-q", "main")
     git(root, "commit", "-q", "--allow-empty", "-m", "előre")
     git(root, "push", "-q", "origin", "main")
     git(root, "switch", "-q", "feature/cycle-01-x")
     r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
-    expect(r, 0, "6", problems=problems, label="jelölő 6, előrement fő ág, undecided mező")
+    expect(r, 0, "7", problems=problems, label="jelölő 7, előrement fő ág, undecided mező")
     (root / "conventions.md").unlink()
     r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
     expect(r, 2, "conventions.md", problems=problems, label="conventions.md nélkül")
@@ -5102,7 +5268,7 @@ def _pcm_request_file(ctx):
 
 # ── alespec-issue — az ügyféladat-szűrés (`scan --strict`, a `send` kapuja) ───
 
-ISSUE_CONV = ("# K\n\n**Konvenciók formátuma:** 6\n\n## Ale-spec hibajelentés\n\n"
+ISSUE_CONV = ("# K\n\n**Konvenciók formátuma:** 7\n\n## Ale-spec hibajelentés\n\n"
               "**Hibajelentés célja:** `{target}`\n**Projekt-kód:** PRJ-42\n{terms}"
               "**Hibajelentés parancs:** cp {{file}} ../sent-issue.md\n")
 ISSUE_FULL = ("# A keret elakadt az apps/acme-bank/login modulon\n\n**Érintett ciklus:** cycle-03-login\n"
@@ -8924,6 +9090,7 @@ CASES = [
     ("validate-gate-check/diff-deploy-drift", _vg_diff_deploy_drift),
     ("run-tests/quick-flow-deploy-conditions", _rt_quick_flow_deploy_conditions),
     ("docs-tree-check/index-order", _dg_index_order),
+    ("docs-tree-check/point-reference", _dg_point_reference),
     ("version-bump/no-product-change", _vb_no_product_change),
     ("cycle-status/no-bump", _cs_no_bump),
     ("ci-run-review-merge/ce4b-none", _ci_ce4b_none),
@@ -8964,7 +9131,7 @@ CASES = [
     ("run-tests/dev-test-local-phase", _dt_phase),
     ("framework-files/alespec-plugins", _pl_project_owned),
     ("install-helper/plugins-upgrade", _install_plugins_upgrade),
-    ("conventions-check/upgrade-6", _cc_upgrade),
+    ("conventions-check/upgrade-7", _cc_upgrade),
     ("main-ahead-check/suspended", _mac_suspended(True)),
     ("main-ahead-check/suspended-no-vcs", _mac_suspended(False)),
     ("main-ahead-check/undecided-required", _mac_undecided),
@@ -8995,6 +9162,8 @@ CASES = [
     ("readers/ci-skip-undecided", _ci_skip_undecided),
     ("ci-run-review-merge/ce-pre-plugins", _ci_pre_plugins),
     ("ci-run-review-merge/after-merge", _ci_after_merge),
+    ("ci-run-review-merge/preflight-points", _ci_pre_points),
+    ("ci-run-review-merge/before-merge", _ci_before_merge),
     ("ci-run-review-merge/ce-pre-format", _ci_pre_format),
     ("git-preflight/branches", _gp_branches),
     ("git-preflight/no-vcs", _gp_no_vcs),
@@ -9206,7 +9375,7 @@ CASES += [
 ]
 
 CASES += t0chain.CASES
-# A plugin-modell: a pont-futtató, a betöltő, a gyors statikus ellenőrzések.
+# A plugin-modell: a pont-futtató és a betöltő.
 from . import t0plugins  # noqa: E402
 
 CASES += t0plugins.CASES
@@ -9219,6 +9388,15 @@ CASES += t0plugins_factory.CASES
 from . import t0plugins_notify  # noqa: E402
 
 CASES += t0plugins_notify.CASES
+from . import t0plugins_gitleaks  # noqa: E402
+
+CASES += t0plugins_gitleaks.CASES
+from . import t0plugins_trivy_fs  # noqa: E402
+
+CASES += t0plugins_trivy_fs.CASES
+from . import t0plugins_zap  # noqa: E402
+
+CASES += t0plugins_zap.CASES
 
 REQUIRED_SCRIPT_CASES = ("main-ahead-check", "git-preflight", "cycle-open", "phase-commit", "round-log",
                          "small-change-check", "list-format-check", "conventions-check", "review-diff", "cycle-ids",

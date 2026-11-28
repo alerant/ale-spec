@@ -238,7 +238,7 @@ positional arguments:
                         érték, 2 = nincs conventions.md
     get                 egy kötött mező normalizált értéke (0), vagy a hiba
                         sora (1)
-    upgrade             a 6-os formátum tételei egy régebbi conventions.md-ben
+    upgrade             a 7-es formátum tételei egy régebbi conventions.md-ben
                         (a `frissítés` táblájához)
 
 options:
@@ -578,6 +578,40 @@ options:
                         (hibakereséshez)
   --dry-run             csak kiírja, mit készítene, nem futtat pandocot
   --check               csak a függőségeket ellenőrzi, majd kilép
+--- stderr
+
+=== .claude/scripts/external-review-check.py --no-such-option-xyz
+[rc=2]
+--- stdout
+--- stderr
+usage: external-review-check.py [-h] --cycle CYCLE [--phase {02,03a,03b}]
+                                [--pr PR] [--conventions CONVENTIONS] [--json]
+                                {status,can-create,can-close,feedback}
+external-review-check.py: error: the following arguments are required: mode, --cycle
+
+=== .claude/scripts/external-review-check.py --help
+[rc=0]
+--- stdout
+usage: external-review-check.py [-h] --cycle CYCLE [--phase {02,03a,03b}]
+                                [--pr PR] [--conventions CONVENTIONS] [--json]
+                                {status,can-create,can-close,feedback}
+
+A spec és a terv külső review-jának (PR / MR) kapuja — LLM nélkül.
+
+positional arguments:
+  {status,can-create,can-close,feedback}
+                        status: a belépő terelése · can-create: a review
+                        kérhető-e · can-close: a fázis zárható-e · feedback: a
+                        fel nem dolgozott visszajelzések
+
+options:
+  -h, --help            show this help message and exit
+  --cycle CYCLE         a ciklus mappája (specs/cycle-NN-<név>)
+  --phase {02,03a,03b}  a fázis: 02, 03a vagy 03b (can-close mellett kötelező)
+  --pr PR               a PR / MR száma vagy URL-je (csak a ciklus saját
+                        review-ja)
+  --conventions CONVENTIONS
+  --json                a kimenet JSON-ban
 --- stderr
 
 === .claude/scripts/failed-validation.py --no-such-option-xyz
@@ -989,11 +1023,12 @@ options:
 --- stdout
 --- stderr
 usage: phase-commit.py [-h]
-                       --phase {01,01-repair,02,03a,03b,04,05,06,07,08,abandon,add-cycle-before-current,manual-test-plan,quick-flow-1,quick-flow-2,quick-flow-impl,report-bug-fix,report-bug-new,report-bug-presuspend,report-bug-suspend,small-change,synchronize-cycle,validate-quick-flow}
+                       --phase {01,01-repair,02,03a,03b,04,05,06,07,08,abandon,add-cycle-before-current,external-review,manual-test-plan,quick-flow-1,quick-flow-2,quick-flow-impl,report-bug-fix,report-bug-new,report-bug-presuspend,report-bug-suspend,small-change,synchronize-cycle,validate-quick-flow}
                        [--cycle CYCLE] [--keep KEEP] [--add ADD]
                        [--message MESSAGE] [--result {pass,stop}]
                        [--failure-description FAILURE_DESCRIPTION] [--rerun]
                        [--no-close] [--bugfix BUGFIX]
+                       [--review-of {02,03a,03b}] [--pr PR]
                        [--conventions CONVENTIONS] [--folder FOLDER]
 phase-commit.py: error: the following arguments are required: --phase
 
@@ -1001,11 +1036,12 @@ phase-commit.py: error: the following arguments are required: --phase
 [rc=0]
 --- stdout
 usage: phase-commit.py [-h]
-                       --phase {01,01-repair,02,03a,03b,04,05,06,07,08,abandon,add-cycle-before-current,manual-test-plan,quick-flow-1,quick-flow-2,quick-flow-impl,report-bug-fix,report-bug-new,report-bug-presuspend,report-bug-suspend,small-change,synchronize-cycle,validate-quick-flow}
+                       --phase {01,01-repair,02,03a,03b,04,05,06,07,08,abandon,add-cycle-before-current,external-review,manual-test-plan,quick-flow-1,quick-flow-2,quick-flow-impl,report-bug-fix,report-bug-new,report-bug-presuspend,report-bug-suspend,small-change,synchronize-cycle,validate-quick-flow}
                        [--cycle CYCLE] [--keep KEEP] [--add ADD]
                        [--message MESSAGE] [--result {pass,stop}]
                        [--failure-description FAILURE_DESCRIPTION] [--rerun]
                        [--no-close] [--bugfix BUGFIX]
+                       [--review-of {02,03a,03b}] [--pr PR]
                        [--conventions CONVENTIONS] [--folder FOLDER]
 
 A fázis zárása egy hívásban: írási határ → felsorolások → titok-védelem →
@@ -1013,7 +1049,7 @@ A fázis zárása egy hívásban: írási határ → felsorolások → titok-vé
 
 options:
   -h, --help            show this help message and exit
-  --phase {01,01-repair,02,03a,03b,04,05,06,07,08,abandon,add-cycle-before-current,manual-test-plan,quick-flow-1,quick-flow-2,quick-flow-impl,report-bug-fix,report-bug-new,report-bug-presuspend,report-bug-suspend,small-change,synchronize-cycle,validate-quick-flow}
+  --phase {01,01-repair,02,03a,03b,04,05,06,07,08,abandon,add-cycle-before-current,external-review,manual-test-plan,quick-flow-1,quick-flow-2,quick-flow-impl,report-bug-fix,report-bug-new,report-bug-presuspend,report-bug-suspend,small-change,synchronize-cycle,validate-quick-flow}
                         a fázistábla egy sora
   --cycle CYCLE         a ciklus mappája (specs/<ciklus>)
   --keep KEEP           a felhasználó saját fájlja a ciklus mappáján kívül —
@@ -1027,6 +1063,11 @@ options:
                         végződést kap)
   --no-close            a záró üzenet farka nélkül (a hurok feladó ága)
   --bugfix BUGFIX       a bugfix-mappa száma (report-bug-fix)
+  --review-of {02,03a,03b}
+                        a külső review célfázisa (`external-review`): 02, 03a
+                        vagy 03b
+  --pr PR               a PR / MR száma (`external-review`): a tárgy végére `
+                        (PR #N)`
   --conventions CONVENTIONS
   --folder FOLDER       a validálás kör-mappája a záró kapuhoz (`07`,
                         `validate-quick-flow`): `validate` (alap), `pr-
@@ -1040,7 +1081,8 @@ options:
 usage: plugin-run.py [-h] [--point POINT] [--round-dir ROUND_DIR]
                      [--cycle-dir CYCLE_DIR] [--target TARGET] [--resume]
                      [--no-model] [--stopped] [--teardown] [--only INSTANCE]
-                     [--preflight] [--points POINTS] [--check INSTANCE]
+                     [--attempt N] [--strict] [--preflight] [--points POINTS]
+                     [--check INSTANCE]
 plugin-run.py: error: unrecognized arguments: --no-such-option-xyz
 
 === .claude/scripts/plugin-run.py --help
@@ -1049,19 +1091,21 @@ plugin-run.py: error: unrecognized arguments: --no-such-option-xyz
 usage: plugin-run.py [-h] [--point POINT] [--round-dir ROUND_DIR]
                      [--cycle-dir CYCLE_DIR] [--target TARGET] [--resume]
                      [--no-model] [--stopped] [--teardown] [--only INSTANCE]
-                     [--preflight] [--points POINTS] [--check INSTANCE]
+                     [--attempt N] [--strict] [--preflight] [--points POINTS]
+                     [--check INSTANCE]
 
 A pont-futtató: egy pont bekötött plugin-példányai sorrendben, és a pont
 következménye.
 
 options:
   -h, --help            show this help message and exit
-  --point POINT         a pont neve (a katalógusból, megvalósított)
+  --point POINT         a pont neve (a katalógusból)
   --round-dir ROUND_DIR
-                        a validálási kör mappája (a validate pontjainál)
+                        a kör mappája (a validate pontjai, az `analyze_scan`,
+                        az `implement_check`)
   --cycle-dir CYCLE_DIR
-                        a ciklus mappája (a 09-es pontoknál; a validate-nél a
-                        kör mappájából számolódik)
+                        a ciklus mappája (a `--round-dir` nélküli pontoknál; a
+                        kör mappájából is számolódik)
   --target TARGET       a fő ág (a ciklus kiinduló commitja ehhez mérve; alap:
                         a `conventions.md` fő ága)
   --resume              folytatás egy `mcp` / `agent` hívás után: a válasz
@@ -1070,8 +1114,13 @@ options:
                         `agent` példány SKIPPED
   --stopped             a fázis megállás-ága: a `FAIL_*` csak figyelmeztet
   --teardown            csak a pont takarításai
-  --only INSTANCE       csak ezek a példányok (ismételhető) — a gyors kör: a
-                        bukott példány fut újra, a takarítás nem
+  --only INSTANCE       csak ezek a példányok (ismételhető; csak a javítható
+                        pontokon) — az újrafuttatás: a bukott példány fut
+                        újra, a takarítás nem
+  --attempt N           a kísérlet sorszáma (a kísérletes pontokon: `attempt-
+                        NN/` almappa; alap 1)
+  --strict              az `implement_check` `FAIL_FATAL`-ja is megállás (a
+                        small-change)
   --preflight           előellenőrzés: a bekapcsolt `command` példányok
                         `check`-je (a CI az ágens előtt)
   --points POINTS       az előellenőrzés pontjai, vesszővel (alap: a CI
@@ -1422,7 +1471,8 @@ usage: run-tests.py [-h] [--table-source {plan,conventions}]
                     [--deploy-failure MAPPA] [--no-rollback]
                     [--deploy-skip OK] [--deploy-dir MAPPA]
                     [--dev-test-attempt MAPPA] [--user-skip OK] [--dev-deploy]
-                    [--sandbox] [--deploy-affected CIKLUS] [--version VERSION]
+                    [--sandbox] [--deploy-affected CIKLUS]
+                    [--product-change CIKLUS] [--base REF] [--version VERSION]
                     [--require-env] [--append]
                     [plan_file]
 run-tests.py: error: unrecognized arguments: --no-such-option-xyz
@@ -1439,7 +1489,8 @@ usage: run-tests.py [-h] [--table-source {plan,conventions}]
                     [--deploy-failure MAPPA] [--no-rollback]
                     [--deploy-skip OK] [--deploy-dir MAPPA]
                     [--dev-test-attempt MAPPA] [--user-skip OK] [--dev-deploy]
-                    [--sandbox] [--deploy-affected CIKLUS] [--version VERSION]
+                    [--sandbox] [--deploy-affected CIKLUS]
+                    [--product-change CIKLUS] [--base REF] [--version VERSION]
                     [--require-env] [--append]
                     [plan_file]
 
@@ -1554,6 +1605,16 @@ options:
                         (a fő branch óta) és a `spec-plan.md` útvonalai a
                         `Telepítést érintő változások` tábla `files` mintáira;
                         exit 0 igen · 1 nem
+  --product-change CIKLUS
+                        van-e a ciklusban termék-változás: a fő ág óta
+                        változott fájlok (a munkafával, a nem követett
+                        fájlokkal; a `specs/`, a keret fájljai és a tisztán
+                        léptetett fájlok nélkül) a `Tesztelési segédkód` tábla
+                        globjaihoz mérve; kimenet `PRODUCT-CHANGE: yes|no —
+                        <ok>`, exit 0 (hibás `conventions.md`: 2)
+  --base REF            a `--product-change` alapja (a fő ág ref-je); alapból
+                        a `conventions.md` `Fő branch` mezője (`origin/<név>`,
+                        majd `<név>`)
   --version VERSION     a `--sandbox` telepítendő verziója (alap: ciklus-címke
                         `<VERSION>-cycle-NN-<rövid commit>`; a ciklusvég hurka
                         a léptetett verziót adja)
@@ -1628,40 +1689,6 @@ options:
   --conventions CONVENTIONS
                         a conventions.md útja
   --json                gépi (JSON) kimenet
---- stderr
-
-=== .claude/scripts/static-checks.py --no-such-option-xyz
-[rc=2]
---- stdout
---- stderr
-usage: static-checks.py [-h] [--conventions CONVENTIONS] --round-dir ROUND_DIR
-                        [--only ONLY] [--cycle CYCLE] [--timeout TIMEOUT]
-                        [--phase {implement}]
-static-checks.py: error: the following arguments are required: --round-dir
-
-=== .claude/scripts/static-checks.py --help
-[rc=0]
---- stdout
-usage: static-checks.py [-h] [--conventions CONVENTIONS] --round-dir ROUND_DIR
-                        [--only ONLY] [--cycle CYCLE] [--timeout TIMEOUT]
-                        [--phase {implement}]
-
-A gyors statikus ellenőrzések a conventions.md táblájának `implement`
-soraiból.
-
-options:
-  -h, --help            show this help message and exit
-  --conventions CONVENTIONS
-  --round-dir ROUND_DIR
-                        a kör mappája (repó-gyökér bázisú útvonal) — ide
-                        kerülnek a naplók
-  --only ONLY           csak ez az ellenőrzés fusson (ismételhető — gyors
-                        körben a bukott elem)
-  --cycle CYCLE         a ciklus mappája vagy neve (`{cycle}` helyőrző);
-                        alapból a --round-dir-ből
-  --timeout TIMEOUT     ellenőrzésenként, másodpercben
-  --phase {implement}   a fázis: csak `implement` (a validálás ellenőrzései a
-                        `validate_scan` pont plugin-példányai)
 --- stderr
 
 === .claude/scripts/tc8-gate-check.py --no-such-option-xyz

@@ -2,7 +2,10 @@
 """command — the general plugin: one command line from the instance settings.
 
 Settings (`plugin_settings`, defaults in plugin.json):
-  cmd           the command line, run by the system shell in the project root (required)
+  cmd           the command line, run by the system shell in the project root (required);
+                two placeholders: `{out_dir}` = the instance's output folder (relative to the
+                project root), `{cycle}` = the cycle id from the input (`cycle-NN`; empty
+                outside a cycle, e.g. in a small change)
   teardown_cmd  optional: the command line for `action: teardown` (empty: nothing to tear down)
   skip_in_ci    true: SKIPPED on a CI runner (CI=true or AS_CI_RUN=1)
   only_in_ci    true: SKIPPED outside CI
@@ -12,7 +15,7 @@ output in `command-output.log`; no `cmd` -> FAIL_FATAL (`/as-project-setup <inst
 `action: check`: `cmd` is set and its program is found (on PATH, or as a path) -> PASS.
 
 Stable id: `cmd:<instance>:<8 hex of the command line's sha1>` — it depends on the instance
-and the command, never on the output, so the same failing command keeps its id in every round.
+and the command as configured (before the placeholders are filled in), never on the output, so the same failing command keeps its id in every round.
 Two instances of this plugin (e.g. 03-lint and 04-typecheck) are independent: each has its own
 config, out_dir, id and report.
 """
@@ -77,6 +80,12 @@ def run_line(ctx, cmd):
         return -1, str(e)
 
 
+def expand(ctx, cmd):
+    """The two placeholders of the command line: `{out_dir}` and `{cycle}`."""
+    return (cmd.replace("{out_dir}", ctx.out_dir_rel or ".")
+               .replace("{cycle}", str((ctx.cycle or {}).get("id") or "")))
+
+
 def item_id(ctx, cmd):
     return f"cmd:{ctx.instance or 'command'}:{hashlib.sha1(cmd.encode('utf-8')).hexdigest()[:8]}"
 
@@ -101,6 +110,7 @@ def main():
                                      f"with {setup_hint(ctx)}."))
         ctx.finish(ap.PASS, f"command line set, `{prog}` found")
 
+    raw, cmd = cmd, expand(ctx, cmd)
     if flag(s.get("skip_in_ci")) and ap.in_ci():
         ctx.finish(ap.SKIPPED, "skipped in CI (skip_in_ci)")
     if flag(s.get("only_in_ci")) and not ap.in_ci():
@@ -113,7 +123,7 @@ def main():
     tail = "\n".join(output.rstrip().splitlines()[-TAIL_LINES:])
     text = f"`{cmd}` exited with code {code}." + (f" Last lines of the output:\n{tail}" if tail else "")
     ctx.finish(ap.FAIL_FIXABLE, f"command failed with exit code {code}",
-               items=[{"id": item_id(ctx, cmd), "text": text}], reports=[LOG_NAME],
+               items=[{"id": item_id(ctx, raw), "text": text}], reports=[LOG_NAME],
                instructions=(f"The full output is in {LOG_NAME}. Fix the code so that `{cmd}` exits "
                              "with 0; do not change the command, its configuration or the checks it runs."))
 

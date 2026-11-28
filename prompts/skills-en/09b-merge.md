@@ -18,7 +18,7 @@ scripts:
   - "scripts/pr-round.py — the condition for skipping the PR round (skip), the failure description of the generated documentation gate (describe)"
   - "scripts/ds22-gate-check.py — the gate of the generated documentation, if the validation fixed something"
   - "scripts/validate-gate-check.py --review-only --folder pr-validate — the merge gate"
-  - "scripts/plugin-run.py — the plugin instances of the after_merge anchor (notification, Jira)"
+  - "scripts/plugin-run.py — the phase's plugin anchors (before_merge, after_merge)"
   - "scripts/cycle-status.py — the generated cycle-status.md (--write)"
   - "scripts/roadmap-close.py — closing the cycle in the roadmap (✅), before the merge"
   - "scripts/secrets-check.py — before the closing commit: no tracked secret file under .alespec-secrets/"
@@ -52,6 +52,23 @@ This is the **second and last step of the end of the cycle on the PR path**: 9a-
 2. **Status gate:** in the full flow `tasks.md` / `plan.md` / `spec.md` = `<status:done>`, in a quick-flow cycle `tasks.md` = `<status:done>` — without the `[validate-loop]` marker. The report of the local validation (`test-report/validate/validation-report.md`) closed with a green full round.
 
 3. **Doc-sync gate (only in the full flow):** `doc-sync-plan.md` exists, every item of it is ticked, there is no open question in `doc-sync-questions.md`.
+
+---
+
+## Plugin anchors
+
+At the phase's two anchors the project's plugin instances run (`.alespec-plugins/`; the anchor runner is `plugin-run.py`; their folder is `test-report/merge/plugins/<anchor>/`, hidden from git). No bound instance → one line, and go on.
+
+- **`before_merge`** — **now**, after the prerequisites, before the work:
+
+  ```bash
+  python3 <platform-scripts-mappa>/plugin-run.py --point before_merge --cycle-dir specs/cycle-NN-<cycle-name>
+  ```
+
+  `exit 2` → stop, a human decides: the phase does not start working, `after_merge` runs with `--stopped` (there every `FAIL_*` only warns). In the central CI the merging script runs it too (without a model), before bringing in the main branch.
+- **`after_merge`** — after the phase's work, before the closing message (below); a `FAIL_*` only warns here.
+
+<!-- INCLUDE-ON-DEMAND:shared/plugin-point.md | a `plugin-run.py` call does not return `exit 0`, or you interpret its output (the exit codes, the model call, `--resume`, the re-run) -->
 
 ---
 

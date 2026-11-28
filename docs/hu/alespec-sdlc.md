@@ -285,7 +285,7 @@ A zöld teljes kör végén az **`as-test-reviewer`** ágens összeveti a teszte
 **Cikluson kívül** a `/as-run-tests` futtat tesztet, a projekt-szintű futtatási táblából. Ennek az
 eredménye **soha nem ciklus-bizonyíték** — a kapuk gépiesen visszautasítják. Ugyanígy cikluson
 kívül fut **az apró út** (`/as-small-change`) ellenőrzése: a projekt-szintű tábla `gyors` tesztjei és
-a statikus lista `implement` sorai, a `test-runs/small-change/` alá, **kódreview nélkül** — ezért
+az `implement_check` pont gyors ellenőrzései, a `test-runs/small-change/` alá, **kódreview nélkül** — ezért
 csak nagyon apró, viselkedést nem érintő változásra való.
 
 ## Ami a kereten túl van

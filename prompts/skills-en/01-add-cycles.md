@@ -49,6 +49,22 @@ This is **phase 1 (0–9)** of the process: 0-init · **1-cycles ←** · 2-spec
 
 ---
 
+## Plugin anchor: `after_cycle_open`
+
+After creating the cycle folder, **before the phase-closing commit** (in the closing of modes A, B and C) the anchor runner runs the plugin instances of the `after_cycle_open` anchor (for example opening a ticket, a notification):
+
+```bash
+python3 <platform-scripts-mappa>/plugin-run.py --point after_cycle_open --cycle-dir specs/cycle-NN-<cycle-name>
+```
+
+- `exit 0` → on to the closing commit (the anchor's output, `specs/cycle-NN-<cycle-name>/plugins/after_cycle_open/`, is part of the commit); no bound instance → one line.
+- `exit 2` → **stop, without a commit**: a human decides, the fix is in the printed lines; after the fix the anchor can be called again (it runs again), then the closing commit.
+- `exit 3` → a call of an `mcp` / `agent` instance, then the printed `--resume`.
+
+It runs on the no-VCS branch too (only the commit is left out).
+
+<!-- INCLUDE-ON-DEMAND:shared/plugin-point.md | a `plugin-run.py` call does not return `exit 0`, or you interpret its output (the exit codes, the model call, `--resume`, the re-run) -->
+
 ## Resuming after an interrupted run
 
 If phase 01 was interrupted and continues in a new session:
@@ -284,6 +300,7 @@ If every question is `[x]` and the validation check passed, ask the user:
 If the user confirms:
 - Set the status of `specs/roadmap.md` to `<status:done>`.
 - Create the **first cycle's** directory (`mkdir -p specs/cycle-01-<name>/`, if it doesn't exist yet) and the `cycle-design-input.md` template in it, per the *"Cycle design input (CD1)"* section. **Don't** create the other cycles' folders in advance — they get their own during their own 01 run (mode B).
+- **First the `after_cycle_open` anchor runs** (see *Plugin anchor: `after_cycle_open`*); on `exit 2` there is no commit.
 - **The phase-closing commit is done by the `phase-commit.py --phase 01` call of the closing message** — **on the already created cycle branch** (BD4/BQ1), not on `main`: the script commits `specs/roadmap.md` and `cycle-design-input.md`, with the message `cycle-NN: 01-cycles` (`NN` is the number of the first cycle). **On the No-VCS branch the commit is skipped** (BI8). `exit 1` → it stopped without a commit: carry out what the output says (for a foreign, untracked `specs/` path a deletion; `--keep <path>` only with the user's approval), and call it again.
 - Indicate: <!-- INCLUDE:lang/01-add-cycles.md#A-mod-zaro-uzenet --> — **the clickable link to `cycle-design-input.md` goes into the phase's own sentence, before the output of `phase-commit.py`** (the script's output is the end of the answer).
 
@@ -358,7 +375,8 @@ If any answer is "no": fix it or ask about it before appending.
    - Set the roadmap's status to `<status:done>`.
    - Create the cycle's directory: `mkdir -p specs/cycle-NN-<cycle-name>/` (the **folder name** without a prefix, plainly `cycle-NN-<name>` — BD3).
    - Create the **cycle design input template** in the folder: `specs/cycle-NN-<cycle-name>/cycle-design-input.md` — see the *"Cycle design input (CD1)"* section below.
-   - **The phase-closing commit is done by the `phase-commit.py --phase 01` call of the closing message** — **on the cycle's feature branch** (BD4), not on `main`: the script commits `specs/roadmap.md` and `cycle-design-input.md`, with the message `cycle-NN: 01-cycles` (`NN` is the number of the cycle just added). **On the No-VCS branch, the branch opening and the commit are skipped** — only the `mkdir` + roadmap writing + creating the template happen (BI8). `exit 1` → it stopped without a commit: carry out what the output says (for a foreign, untracked `specs/` path a deletion; `--keep <path>` only with the user's approval), and call it again.
+   - **First the `after_cycle_open` anchor runs** (see *Plugin anchor: `after_cycle_open`*); on `exit 2` there is no commit.
+- **The phase-closing commit is done by the `phase-commit.py --phase 01` call of the closing message** — **on the cycle's feature branch** (BD4), not on `main`: the script commits `specs/roadmap.md` and `cycle-design-input.md`, with the message `cycle-NN: 01-cycles` (`NN` is the number of the cycle just added). **On the No-VCS branch, the branch opening and the commit are skipped** — only the `mkdir` + roadmap writing + creating the template happen (BI8). `exit 1` → it stopped without a commit: carry out what the output says (for a foreign, untracked `specs/` path a deletion; `--keep <path>` only with the user's approval), and call it again.
    - Indicate the next step — **together with offering the design input**:
 
 <!-- INCLUDE:lang/01-add-cycles.md#B-mod-zaro-uzenet -->
@@ -446,7 +464,7 @@ When the **current cycle's** roadmap block is missing or incorrect (`specs/roadm
 <!-- INCLUDE:lang/01-add-cycles.md#BQ5-C-mod-jelzes -->
    > **Place the direct, clickable link to `specs/roadmap.md` at the end of the response.** Don't proceed before confirmation.
 
-5. **Closing (after confirmation):** one call **on the cycle's feature branch** (BD4) — the script commits only `specs/roadmap.md` (`cycle-NN: 01-cycles`), and gives the next step at the end; pass its output on verbatim:
+5. **Closing (after confirmation):** first the `after_cycle_open` anchor (see *Plugin anchor: `after_cycle_open`*; on `exit 2` there is no commit), then one call **on the cycle's feature branch** (BD4) — the script commits only `specs/roadmap.md` (`cycle-NN: 01-cycles`), and gives the next step at the end; pass its output on verbatim:
    ```bash
    python3 <platform-scripts-mappa>/phase-commit.py --phase 01-repair --cycle specs/cycle-NN-<cycle-name>
    ```

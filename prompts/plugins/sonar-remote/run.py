@@ -25,6 +25,15 @@ Settings (`plugin_settings`, defaults in plugin.json):
 In CI (`CI=true` or `AS_CI_RUN=1`) the CI variables override the settings: SONAR_HOST_URL,
 SONAR_PROJECT_KEY, SONAR_ORGANIZATION, SONAR_TOKEN; the analysis is a pull request analysis
 (AS_PR_ID, AS_HEAD_REF, AS_BASE_REF -> the three sonar.pullrequest.* switches) with the constant key.
+The plugin first asks the server for its edition (`/api/navigation/global`, `edition`): a Community
+server cannot analyse a pull request, so there the CI run analyses the cycle's project instead, as
+on a developer machine — the key is `<project_key>-<cycle id>` from the instance's `project_key`
+(SONAR_PROJECT_KEY does not count on this branch), with a baseline scan first if the project does
+not exist yet; the answer's message says so ("Community edition: cycle project analysis instead of
+pull request analysis"). On a paid edition (or an unknown answer) the pull request analysis stays.
+
+The plugin does not delete the per-cycle projects (`<project_key>-<cycle id>`): one project stays per
+cycle on the server; clean them up by hand or with a housekeeping rule of the server's admin.
 
 Outside CI, before the first analysis of a cycle (the cycle's project does not exist yet on the
 server), a baseline scan runs from `cycle.base_commit` in a separate local clone; every such scan
@@ -61,6 +70,7 @@ DEFAULT_PORTS = {"http": "80", "https": "443"}
 PR_VARS = (("AS_PR_ID", "sonar.pullrequest.key"), ("AS_HEAD_REF", "sonar.pullrequest.branch"),
            ("AS_BASE_REF", "sonar.pullrequest.base"))
 RUNTIMES = ("podman", "docker")
+COMMUNITY_NOTE = "Community edition: cycle project analysis instead of pull request analysis"
 REPORT_NAME = "sonar-report.md"
 LOG_NAME = "scanner.log"
 
@@ -114,15 +124,17 @@ def build_url(ctx, s):
     return f"{scheme}://{host}:{port}" + (f"/{prefix}" if prefix else "")
 
 
-def resolve(ctx, s, need_cycle):
-    """The target of this run: {url, key, base_key, organization, token, token_name, pr, ci}."""
+def resolve(ctx, s, need_cycle, community=False):
+    """The target of this run: {url, key, base_key, organization, token, token_name, pr, ci, community}.
+    `community`: a CI run against a Community server — the cycle project of the instance's
+    `project_key` instead of the pull request analysis."""
     ci = ap.in_ci()
     env = lambda n: (os.environ.get(n) or "").strip()  # noqa: E731
     url = (env("SONAR_HOST_URL") if ci else "") or build_url(ctx, s)
-    base_key = (env("SONAR_PROJECT_KEY") if ci else "") or text(s, "project_key")
+    base_key = (env("SONAR_PROJECT_KEY") if ci and not community else "") or text(s, "project_key")
     if not base_key:
-        raise Fatal("setting `project_key` is empty" + (" and SONAR_PROJECT_KEY is not set" if ci else ""),
-                    setup_hint(ctx))
+        raise Fatal("setting `project_key` is empty" + (" and SONAR_PROJECT_KEY is not set" if ci and not community
+                                                        else ""), setup_hint(ctx))
     organization = (env("SONAR_ORGANIZATION") if ci else "") or text(s, "organization") or None
     token_name = text(s, "token_env")
     token = ctx.secret(token_name) if token_name else None
@@ -140,7 +152,7 @@ def resolve(ctx, s, need_cycle):
                     "Generate the token on the Sonar UI: My Account -> Security.")
     pr = None
     key = base_key
-    if ci:
+    if ci and not community:
         pr = {n: env(n) for n, _ in PR_VARS}
         missing = [n for n, v in pr.items() if not v]
         if missing and need_cycle:
@@ -154,7 +166,19 @@ def resolve(ctx, s, need_cycle):
                         "Run the plugin through plugin-run.py with the round folder of a cycle.")
         key = f"{base_key}-{cycle_id}"
     return {"url": url, "key": key, "base_key": base_key, "organization": organization, "token": token,
-            "token_name": token_name, "pr": pr, "ci": ci, "wait": int(s.get("analysis_wait") or 300)}
+            "token_name": token_name, "pr": pr, "ci": ci, "community": community,
+            "wait": int(s.get("analysis_wait") or 300)}
+
+
+def server_edition(t):
+    """The server's edition (`community`, `developer`, `enterprise`, `datacenter` …), lower case;
+    None when the server does not tell (SonarCloud, an old server, an error)."""
+    try:
+        data = http(t["url"], "/api/navigation/global", token=t["token"], timeout=15)
+    except Exception:  # noqa: BLE001 — no answer: the pull request analysis stays
+        return None
+    edition = data.get("edition") if isinstance(data, dict) else None
+    return str(edition).strip().lower() if edition else None
 
 
 # ── HTTP ────────────────────────────────────────────────────────────────────────
@@ -485,7 +509,8 @@ def verdict(ctx, s, t, notes):
     blocking = [i for i in issues if str(i.get("severity") or "").upper() in blocking_sev]
     write_report(ctx, t, status, failed, issues, blocking, notes)
     reports = [REPORT_NAME, LOG_NAME]
-    where = f"{t['key']}" + (f" (pull request {t['pr']['AS_PR_ID']})" if t["pr"] else "")
+    where = f"{t['key']}" + (f" (pull request {t['pr']['AS_PR_ID']})" if t["pr"] else "") + \
+        (f" — {COMMUNITY_NOTE}" if t.get("community") else "")
     if status == "OK":
         ctx.finish(ap.PASS, f"Quality Gate OK on {where}: {plural(len(blocking), 'blocking finding')}, "
                             f"{plural(len(issues) - len(blocking), 'other open finding')}", reports=reports)
@@ -536,11 +561,14 @@ def do_run(ctx, s):
     if reason:
         ctx.finish(ap.SKIPPED, f"Sonar (remote) did not run: {reason}")
     tpl = check_template(ctx, s)
-    t = resolve(ctx, s, need_cycle=True)
-    probe(t, strict=t["ci"])
+    community = False
+    if ap.in_ci():
+        community = server_edition(resolve(ctx, s, need_cycle=False)) == "community"
+    t = resolve(ctx, s, need_cycle=True, community=community)
+    probe(t, strict=t["ci"] and not community)
     cycle_id = (ctx.cycle or {}).get("id")
     switches = scan_switches(t, cycle_id)
-    notes = []
+    notes = [COMMUNITY_NOTE] if community else []
     if not t["pr"] and not project_exists(t):
         base = baseline_scan(ctx, tpl, t, switches)
         notes.append(f"baseline scan of the cycle's base commit {base[:10]} ran first (new project `{t['key']}`)")

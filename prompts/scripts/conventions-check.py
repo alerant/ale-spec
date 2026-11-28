@@ -21,12 +21,17 @@ Használat:
         2 = nincs `conventions.md`
 
   conventions-check.py upgrade [--conventions conventions.md] [--json] [--apply]
-      A `6`-os formátum tétele egy régebbi `conventions.md`-ben (a `/as-project-setup frissítés`
-      táblájához): a jelölő `6`-ra emelése. A régi plugin-tartalmat (a statikus tábla `plugin:` és
-      `validate` sorai, a `Kódelemzés` és a Sonar-szakasz) nem vezeti át: a validálás ellenőrzései
-      plugin-példányok (`.alespec-plugins/`). Az `--apply` a jóváhagyás után írja; a jelölőt csak
-      `5`-ös fájlon emeli (a régebbi formátum többi tételét a `frissítés` maga vezeti át).
-        0 = nincs tétel (a fájl már `6`-os), vagy az `--apply` lefutott
+      A `7`-es formátum tételei egy régebbi `conventions.md`-ben (a `/as-project-setup frissítés`
+      táblájához): a `## Statikus és biztonsági ellenőrzések` tábla minden sora egy gyári `command`
+      plugin-példány lesz az `implement_check` ponton (`.alespec-plugins/<NN>-<név>/config.json`: a
+      sor neve, a parancsa szó szerint — a `{round}` helyőrző `{out_dir}`-re írva —, a `priority` a
+      sorok sorrendjében), a szakasz törlődik (a kimondottan üres táblánál csak ez), és a jelölő
+      `7`-re emelkedik. Egy `plugin:` sor nem példány (a régi plugin-modell maradéka): a sor
+      kimarad, és egy figyelmeztető sor mondja ki. A régi plugin-tartalmat (a `Kódelemzés` és a
+      Sonar-szakasz) nem vezeti át. Az `--apply` a jóváhagyás után írja; a jelölőt csak `6`-os
+      fájlon emeli (a régebbi formátum többi tételét a `frissítés` maga vezeti át); a létrehozott
+      példányok `check`-jét a `frissítés` futtatja (`plugin-run.py --check <példány>`).
+        0 = nincs tétel (a fájl már `7`-es), vagy az `--apply` lefutott
         1 = van tétel (`--apply` nélkül)
         2 = nincs `conventions.md`
 
@@ -55,7 +60,7 @@ import sys
 from pathlib import Path
 
 sys.dont_write_bytecode = True
-from lang_keys import fld, ui  # noqa: E402
+from lang_keys import fld, sec, ui  # noqa: E402
 from doc_parsers import (BOUND_FIELDS, CONVENTIONS_FORMAT, bound_error_line, bound_field_errors,  # noqa: E402
                          bound_field_value, format_marker, support_code_errors)
 
@@ -95,18 +100,93 @@ def cmd_values(args):
     return 1
 
 
-# ── a `6`-os formátum tétele (`upgrade`) ────────────────────────────────────────
-def upgrade_items(text):
-    """A `6`-os formátum tétele: a jelölő. {"items": […], "format": a mostani jelölő}."""
+# ── a `7`-es formátum tételei (`upgrade`) ───────────────────────────────────────
+SEP_RE = re.compile(r"^\s*\|[\s:|-]+\|\s*$")
+EMPTY = {"", "-", "–", "—", "n/a", "nincs", "none"}
+PLUGINS_DIR = ".alespec-plugins"
+INSTANCE_RE = re.compile(r"^(\d{2})-[a-z][a-z0-9-]*$")
+INSTANCE_MAX = 40
+
+
+def static_section(text):
+    """(kezdet, vég, sorok) — a régi `## Statikus és biztonsági ellenőrzések` szakasz helye a
+    szövegben és a táblájának sorai ({name, command, plugin}); None, ha nincs szakasz."""
+    title = sec("cv_static_checks")
+    m = re.search(r"^##[ \t]+" + re.escape(title) + r"[ \t]*\n", text, re.MULTILINE | re.IGNORECASE)
+    if not m:
+        return None
+    nxt = re.search(r"^##\s", text[m.end():], re.MULTILINE)
+    end = m.end() + nxt.start() if nxt else len(text)
+    rows, in_table = [], False
+    for line in text[m.end():end].splitlines():
+        if SEP_RE.match(line):
+            in_table = True
+            continue
+        if not in_table or not line.strip().startswith("|"):
+            continue
+        cells = [c.replace("\\|", "|").strip() for c in re.split(r"(?<!\\)\|", line.strip().strip("|"))]
+        cells += [""] * (3 - len(cells))
+        name, command, failure = cells[0].strip("`* "), cells[1].strip(), cells[2]
+        if command.startswith("`") and command.endswith("`"):
+            command = command[1:-1].strip()
+        if name.lower() in EMPTY or command.lower() in EMPTY:
+            continue
+        rows.append({"name": name, "command": command,
+                     "plugin": bool(re.match(r"^\s*`?\s*plugin:", failure or "", re.IGNORECASE))})
+    return m.start(), end, rows
+
+
+def instance_slug(name):
+    s = re.sub(r"[^a-z0-9]+", "-", name.strip().lower()).strip("-") or "check"
+    if not s[0].isalpha():
+        s = "check-" + s
+    return s[:INSTANCE_MAX - 3].rstrip("-")
+
+
+def upgrade_items(text, plugins_dir=None):
+    """A `7`-es formátum tételei: a statikus tábla sorai (példány), a szakasz törlése, a jelölő.
+    {"items": […], "format": a mostani jelölő, "section": (kezdet, vég) | None}."""
     items = []
     marker = format_marker(text)
+    found = static_section(text)
+    if found:
+        used = set()
+        if plugins_dir and Path(plugins_dir).is_dir():
+            for d in Path(plugins_dir).iterdir():
+                mm = INSTANCE_RE.match(d.name)
+                if mm and d.is_dir():
+                    used.add(int(mm.group(1)))
+        nn = max(used, default=0)
+        prio = 0
+        for row in found[2]:
+            if row["plugin"]:
+                items.append({"what": "plugin_row", "name": row["name"]})
+                continue
+            nn += 1
+            prio += 10
+            items.append({"what": "instance", "name": row["name"],
+                          "instance": f"{nn:02d}-{instance_slug(row['name'])}",
+                          "command": row["command"].replace("{round}", "{out_dir}"), "priority": prio})
+        items.append({"what": "section", "title": sec("cv_static_checks")})
     if marker is None or marker < CONVENTIONS_FORMAT:
         items.append({"what": "marker", "found": marker, "new": CONVENTIONS_FORMAT})
-    return {"items": items, "format": marker}
+    return {"items": items, "format": marker, "section": found[:2] if found else None}
 
 
-def apply_upgrade(text, plan):
-    """A jelölő csak az előző formátumról (`CONVENTIONS_FORMAT - 1`)."""
+def apply_upgrade(text, plan, root):
+    """A példányok kiírása, a szakasz törlése, a jelölő (csak az előző formátumról)."""
+    for it in plan["items"]:
+        if it["what"] != "instance":
+            continue
+        d = Path(root) / PLUGINS_DIR / it["instance"]
+        d.mkdir(parents=True, exist_ok=True)
+        cfg = {"plugin": "command", "enabled": True,
+               "run": [{"point": "implement_check", "priority": it["priority"]}], "teardown": [],
+               "plugin_settings": {"cmd": it["command"]}}
+        (d / "config.json").write_text(json.dumps(cfg, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    if plan["section"]:
+        start, end = plan["section"]
+        text = text[:start] + text[end:].lstrip("\n")
     if plan["format"] == CONVENTIONS_FORMAT - 1:
         text = re.sub(r"(\*\*" + re.escape(fld("f_conventions_format")) + r":\*\*[ \t]*`?)\d+",
                       lambda m: m.group(1) + str(CONVENTIONS_FORMAT), text, count=1)
@@ -120,7 +200,8 @@ def cmd_upgrade(args):
     except OSError:
         print(ui("cc_no_conventions", path=path), file=sys.stderr)
         return 2
-    plan = upgrade_items(text)
+    root = path.resolve().parent
+    plan = upgrade_items(text, root / PLUGINS_DIR)
     if args.json and not args.apply:
         print(json.dumps(dict(plan, conventions=str(path)), ensure_ascii=False, indent=2))
         return 1 if plan["items"] else 0
@@ -132,15 +213,24 @@ def cmd_upgrade(args):
         for it in plan["items"]:
             print("  - " + _upgrade_line(it))
         return 1
-    path.write_text(apply_upgrade(text, plan), encoding="utf-8")
+    path.write_text(apply_upgrade(text, plan, root), encoding="utf-8")
     for it in plan["items"]:
-        print("  ✓ " + _upgrade_line(it))
+        print(("  ⚠ " if it["what"] == "plugin_row" else "  ✓ ") + _upgrade_line(it))
+    made = [it["instance"] for it in plan["items"] if it["what"] == "instance"]
+    if made:
+        print(ui("cc_up_check", cmds="\n".join(f"  plugin-run.py --check {n}" for n in made)))
     if plan["format"] not in (None, CONVENTIONS_FORMAT - 1) and plan["format"] < CONVENTIONS_FORMAT:
         print(ui("cc_up_older", v=plan["format"]))
     return 0
 
 
 def _upgrade_line(it):
+    if it["what"] == "instance":
+        return ui("cc_up_instance", name=it["name"], instance=it["instance"], cmd=it["command"])
+    if it["what"] == "plugin_row":
+        return ui("cc_up_plugin_row", name=it["name"])
+    if it["what"] == "section":
+        return ui("cc_up_section", title=it["title"])
     return ui("cc_up_marker", found=it["found"] if it["found"] is not None else "—", new=it["new"])
 
 

@@ -15,7 +15,7 @@ prev: as-doc-sync
 next: as-merge
 scripts:
   - "scripts/cycle-status.py — a generált cycle-status.md (--write)"
-  - "scripts/plugin-run.py — az after_create_pr pont plugin-példányai (értesítés, Jira)"
+  - "scripts/plugin-run.py — a fázis plugin-pontjai (before_create_pr, after_create_pr)"
   - "scripts/drift-check.py — a függő drift kapuja és a beépítés ellenőrzése"
 shared:
   - "shared/drift.md"
@@ -66,6 +66,23 @@ Ez a ciklusvég **első lépése a két lépéses (PR-es) úton**: **9a-create-p
 4. **Review-kapu (RV1):** a `validate-gate-check.py specs/cycle-NN-<cycle-name> --review-only` `exit 0`-t ad: a validálási riport utolsó lezárt köre teljes kör, a review-ja megvan (`test-report/validate/round-NN/code-review.md`), és a kör „<sec:round_findings>” táblájában nincs nyitott `<status:must_fix>`. Ha nem így van, **STOP**, vissza a `07`-re — a PR leírása a kör review-jából készül, egy nyitott Must fix-szel nyitott PR a review-t hitelteleníti.
 
 5. **Doc-sync kapu:** a `doc-sync-plan.md` létezik, nincs benne elvégzetlen `[ ]` tétel, nincs nyitott `doc-sync-questions.md` kérdés, a DS22 kapu zöld (`python3 <platform-scripts-mappa>/ds22-gate-check.py docs-generated/` — a generált dokumentáció mappájára, nem a ciklus mappájára). Ha nem, vissza a `08`-ra.
+
+---
+
+## Plugin-pontok
+
+A fázis két pontján a projekt plugin-példányai futnak (`.alespec-plugins/`; a pont-futtató a `plugin-run.py`; a mappájuk a `test-report/create-pr/plugins/<pont>/`, a git elől rejtve). Nincs bekötött példány → egy sor, és tovább.
+
+- **`before_create_pr`** — **most**, az előfeltételek után, a munka előtt:
+
+  ```bash
+  python3 <platform-scripts-mappa>/plugin-run.py --point before_create_pr --cycle-dir specs/cycle-NN-<cycle-name>
+  ```
+
+  `exit 2` → megállás, ember dönt: a fázis nem kezd munkába, az `after_create_pr` `--stopped`-dal fut (ott minden `FAIL_*` csak figyelmeztet). A központi CI-ben is fut (a CI a PR-nyitást is futtathatja); a CI a két pont példányait az ágens indítása előtt előellenőrzi.
+- **`after_create_pr`** — a fázis munkája után, a záró üzenet előtt (lent); a `FAIL_*` itt csak figyelmeztet.
+
+<!-- INCLUDE-ON-DEMAND:shared/plugin-point.md | egy `plugin-run.py` hívás nem `exit 0`-val tér vissza, vagy a kimenetét értelmezed (a kilépő kódok, a modell-hívás, a `--resume`, az újrafuttatás) -->
 
 ---
 

@@ -15,7 +15,7 @@ prev: as-doc-sync
 next: as-merge
 scripts:
   - "scripts/cycle-status.py — the generated cycle-status.md (--write)"
-  - "scripts/plugin-run.py — the plugin instances of the after_create_pr anchor (notification, Jira)"
+  - "scripts/plugin-run.py — the phase's plugin anchors (before_create_pr, after_create_pr)"
   - "scripts/drift-check.py — the gate of a pending drift and the check of the incorporation"
 shared:
   - "shared/drift.md"
@@ -66,6 +66,23 @@ This is the **first step of the end of the cycle on the two-step (PR) path**: **
 4. **Review gate (RV1):** `validate-gate-check.py specs/cycle-NN-<cycle-name> --review-only` gives `exit 0`: the last closed round of the validation report is a full round, its review exists (`test-report/validate/round-NN/code-review.md`), and there is no open `<status:must_fix>` in the "<sec:round_findings>" table of the round. If this is not so, **STOP**, back to `07` — the description of the PR is built from the review of the round, and a PR opened with an open Must fix discredits the review.
 
 5. **Doc-sync gate:** `doc-sync-plan.md` exists, has no unfinished `[ ]` item, there is no open `doc-sync-questions.md` question, and the DS22 gate is green (`python3 <platform-scripts-mappa>/ds22-gate-check.py docs-generated/` — on the folder of the generated documentation, not on the folder of the cycle). If not, back to `08`.
+
+---
+
+## Plugin anchors
+
+At the phase's two anchors the project's plugin instances run (`.alespec-plugins/`; the anchor runner is `plugin-run.py`; their folder is `test-report/create-pr/plugins/<anchor>/`, hidden from git). No bound instance → one line, and go on.
+
+- **`before_create_pr`** — **now**, after the prerequisites, before the work:
+
+  ```bash
+  python3 <platform-scripts-mappa>/plugin-run.py --point before_create_pr --cycle-dir specs/cycle-NN-<cycle-name>
+  ```
+
+  `exit 2` → stop, a human decides: the phase does not start working, `after_create_pr` runs with `--stopped` (there every `FAIL_*` only warns). It runs in the central CI too (the CI may run the PR opening as well); the CI pre-checks the instances of both anchors before starting the agent.
+- **`after_create_pr`** — after the phase's work, before the closing message (below); a `FAIL_*` only warns here.
+
+<!-- INCLUDE-ON-DEMAND:shared/plugin-point.md | a `plugin-run.py` call does not return `exit 0`, or you interpret its output (the exit codes, the model call, `--resume`, the re-run) -->
 
 ---
 

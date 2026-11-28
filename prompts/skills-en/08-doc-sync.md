@@ -84,6 +84,24 @@ Your working files:
 
 ---
 
+## Plugin anchors
+
+At the phase's anchors the project's plugin instances run (`.alespec-plugins/`; the anchor runner is `plugin-run.py`, with the cycle folder). No bound instance → one line, and go on. The anchors' output (`specs/cycle-NN-<cycle-name>/plugins/<anchor>/`) goes into git with the phase's closing commit. After a stop (`exit 2`), once the fix is done, the anchor can be called again — it runs again.
+
+- **`before_doc_sync`** — **now**, after the prerequisites, before the work:
+
+  ```bash
+  python3 <platform-scripts-mappa>/plugin-run.py --point before_doc_sync --cycle-dir specs/cycle-NN-<cycle-name>
+  ```
+
+  It runs once: a re-entry gets the recorded result. `exit 2` → stop, a human decides: the phase does not start working.
+- **`doc_sync_scan`** — after the DS22 core gate (Layer 1), the same way (`plugin-run.py --point doc_sync_scan --cycle-dir …`). Every `FAIL_*` is a stop (`exit 2`): the items go into `doc-sync-questions.md` as new `Knn`, and the human-led fix (DS10) works on them — the doc-sync is not a self-healing loop; after the fix the anchor can be called again.
+- **`after_doc_sync`** — after the green gate, before the closing commit (`plugin-run.py --point after_doc_sync --cycle-dir …`). `exit 2` → no commit: a human decides; after the fix the anchor can be called again.
+
+On the stop branch (a stop of `before_doc_sync`, or the phase stops before the gate is green) `after_doc_sync` runs with `--stopped` before the phase ends — there every `FAIL_*` only warns —, then the phase stops.
+
+<!-- INCLUDE-ON-DEMAND:shared/plugin-point.md | a `plugin-run.py` call does not return `exit 0`, or you interpret its output (the exit codes, the model call, `--resume`, the re-run) -->
+
 ## Skill-level file mandate (DS13 — genericity)
 
 The skill names **only two files as mandatory**, which the doc-sync produces and maintains even if the user does not create them explicitly:
@@ -96,7 +114,7 @@ The skill names **only two files as mandatory**, which the doc-sync produces and
 
 **One further file outside `docs-generated/` is owned by the doc-sync:** **`specs/test-conventions.md`** (next to `specs/roadmap.md`, **not** in `docs-generated/`). This is **outside the scope** of the folder walk (DS11) and of the DS22 folder-index set equality — it has its own rules, see "Maintaining `specs/test-conventions.md` (TC1–TC11)".
 
-> **The boundary towards `conventions.md` (TC1/c) — what the doc-sync does NOT write.** The `conventions.md` in the root of the project is the property of `00-project-setup`, and **deterministic gates read it**: the `## <sec:cv_test_reporting>` (report artifacts, `**<field:f_artifact_path_base>:**`, report-generating commands) belongs to the TR3 gate, the `## <sec:cv_static_checks>` to the quick static step of `06` (the settings of the plugin instances in `.alespec-plugins/` belong to the plugins). The doc-sync does **not touch** these. What goes into `test-conventions.md` are the **recipes and coordinates** (how the stack starts, which call, which test user) — the **report paths do not**. If a cycle restructures the reporting, that has to be carried over in `conventions.md`, with the cycle's own task (GC1, see `03a-write-code-plan`) — updating `test-conventions.md` is not a substitute for it, and the doc-sync does not make up for it either. If the doc-sync sees an error or an outdated point of `conventions.md`, it does not fix it; in the closing message: <!-- INCLUDE:lang/conventions-redirect.md#parancs -->
+> **The boundary towards `conventions.md` (TC1/c) — what the doc-sync does NOT write.** The `conventions.md` in the root of the project is the property of `00-project-setup`, and **deterministic gates read it**: the `## <sec:cv_test_reporting>` (report artifacts, `**<field:f_artifact_path_base>:**`, report-generating commands) belongs to the TR3 gate (the settings of the quick checks and the other plugin instances in `.alespec-plugins/` belong to the plugins). The doc-sync does **not touch** these. What goes into `test-conventions.md` are the **recipes and coordinates** (how the stack starts, which call, which test user) — the **report paths do not**. If a cycle restructures the reporting, that has to be carried over in `conventions.md`, with the cycle's own task (GC1, see `03a-write-code-plan`) — updating `test-conventions.md` is not a substitute for it, and the doc-sync does not make up for it either. If the doc-sync sees an error or an outdated point of `conventions.md`, it does not fix it; in the closing message: <!-- INCLUDE:lang/conventions-redirect.md#parancs -->
 
 ---
 
@@ -734,6 +752,8 @@ The script fully covers 3 of the 4 original checks (a hard PASS/FAIL):
 
 The exit code of the script (`0` = all three hard checks PASS, `1` = at least one FAIL) + your own check of point 2 decide together whether the gate is a PASS overall.
 
+**The `doc_sync_scan` anchor** runs after the green core gate (see *Plugin anchors*); its `FAIL_*` goes to the human-led fix below.
+
 ### Layer 2 — a conditional, declaration-driven cross-check
 
 **IF** the `## <sec:cv_references>` section of `conventions.md` gives an API descriptor (openapi/swagger/etc.), **THEN** the doc-sync compares the generated interface/endpoint inventory against it. **If it is not declared → you SKIP this check, it does not block.** (This is why the "endpoint inventory" section of `system-overview.md` is conditional as well.)
@@ -912,6 +932,7 @@ Every item is one line + (for the `<status:op_reconciliation>`/`<status:op_new>`
 
 After the gate runs green — **and only if the answer to the TC12 promotion offer has arrived** (the phase cannot be closed with an open `[ ]` promotion question):
 
+0. **The `after_doc_sync` anchor** (see *Plugin anchors*; on `exit 2` no commit, a human decides).
 1. **Commit** — done by the `phase-commit.py --phase 08` call of the closing message, per the *Phase-closing commit*: before it the version stamp (`alespec-version.py --stamp … --phase 08-doc-sync`), then `docs-generated/`, the modified READMEs, `specs/test-conventions.md` (if it exists) and the files of the cycle folder, with the message `cycle-NN: 08-doc-sync`; on a re-run `--rerun` (the message: `cycle-NN: 08-doc-sync (re-run)`). A moved or bootstrap file the script does not see, give with `--add <file>`. `exit 1` → it stopped without a commit: carry out what the output says (for a foreign, untracked `specs/` path a deletion; `--keep <path>` only with the user's approval), and call it again.
 
 2. **Tell the user the next step:**

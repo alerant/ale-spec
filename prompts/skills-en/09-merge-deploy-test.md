@@ -22,7 +22,7 @@ scripts:
   - "scripts/failed-validation.py — the number and the closing of the dev-test failure description (--folder dev-test), and the condition of skipping the dev test (env-open)"
   - "scripts/pr-round.py — the main-branch check (fresh), the verdict of the fix loop of the dev test (verdict --folder dev-test) and the failure description of ds22 (describe)"
   - "scripts/ds22-gate-check.py — the gate of the generated documentation after a fix of the loop"
-  - "scripts/plugin-run.py — the plugin instances of the after_merge_deploy_test anchor (notification, Jira)"
+  - "scripts/plugin-run.py — the phase's plugin anchors (before_merge_deploy_test, before_deploy, after_deploy, after_merge_deploy_test)"
   - "scripts/cycle-status.py — the generated cycle-status.md (--write)"
   - "scripts/drift-check.py — the gate of a pending drift and the check of the incorporation"
   - "scripts/contract-guard.py — whether a cell of the machine table fixed in place really is mechanical"
@@ -86,6 +86,24 @@ This is **phase 9 of the process (0–9)**: 0-init · 1-cycles · 2-spec · 3-pl
 4. **Review gate (RV1):** `validate-gate-check.py specs/cycle-NN-<cycle-name> --review-only` gives `exit 0`: the last closed round of the validation report is a full round, its review exists (`test-report/validate/round-NN/code-review.md`), and the "<sec:round_findings>" table of the round has no open `<status:must_fix>`. If not, the review gate of 07 has not closed — **STOP**, go back to phase `07`. **Do not merge without a review**, and do not run the review here "quickly": that is the job of 07, with its own fixing loop and stopping limits.
 
 5. **Doc-sync gate (full flow only):** the `08-doc-sync` phase must have run on the validated code. Check that the `doc-sync-plan.md` of the cycle exists, has no unfinished `[ ]` item, has no open `doc-sync-questions.md` question, and the DS22 gate was green. If this is not true, go back to the `08-doc-sync` phase. **Pre-merge doc-sync check (DS23.2):** that no code changed since the closing commit of `08` is measured mechanically by step 1 (on a code change it gives the command of the validation, then of the doc sync) — you do not look at code here. `08-doc-sync` and the review gate of `07` are independent gates: as-reviewer gives code items only, the correctness of the generated documentation is ensured by the DS22 gate of `08`. It is **forbidden** to produce any code finding here or to turn the doc sync into a review.
+
+---
+
+## Plugin anchors
+
+At the phase's four anchors the project's plugin instances run (`.alespec-plugins/`; the anchor runner is `plugin-run.py`; their folder is `test-report/merge-deploy-test/plugins/<anchor>/`, hidden from git). No bound instance → one line, and go on.
+
+- **`before_merge_deploy_test`** — **now**, after the prerequisites, before the work:
+
+  ```bash
+  python3 <platform-scripts-mappa>/plugin-run.py --point before_merge_deploy_test --cycle-dir specs/cycle-NN-<cycle-name>
+  ```
+
+  `exit 2` → stop, a human decides: the cycle end does not start (`after_merge_deploy_test` runs with `--stopped`).
+- **`before_deploy`** and **`after_deploy`** — **per deployment**, before the deploy of 3/b and after the green health check of 3/c (below), with the current `## Attempt N` number of the dev test report (`--attempt <N>`: every deployment gets its own `attempt-NN/` subfolder); after the green fix loop `after_deploy` once more, against the running instance (item 5 of *Failure of the dev test*). `exit 2` → stop, a human decides: after `before_deploy` there is no deploy, after `after_deploy` no dev test; you close by steps 4–6 of *Stop* (commit onto the cycle branch, `after_merge_deploy_test --stopped`, the continuation message) — without a failure description, the fix is in the anchor's printed lines. When the deployment of 3/a is skipped (`--deploy-skip`) the two anchors do not run.
+- **`after_merge_deploy_test`** — after the merge, before the closing message; on the stop branch with `--stopped` (below). A `FAIL_*` only warns here.
+
+<!-- INCLUDE-ON-DEMAND:shared/plugin-point.md | a `plugin-run.py` call does not return `exit 0`, or you interpret its output (the exit codes, the model call, `--resume`, the re-run) -->
 
 ---
 
@@ -211,7 +229,7 @@ python3 <platform-scripts-mappa>/run-tests.py --conventions conventions.md \
   --deploy-skip "<the plan's field: quote | the user's decision>" \
   --deploy-dir specs/cycle-NN-<cycle-name>/test-report/dev-test
 ```
-After that 3/c (health check) and 3/d (dev test) run the same way, on the running instance; a failure goes into the fix loop — the rounds of the loop deploy the fixed code with the bumped version (the skip does not apply to the loop), and after a green loop 3/e comes, with `--deploy-success` (the bumped version is deployed by then). Without a failure the `--deploy-success` call is left out in 3/e.
+After that 3/c (health check) and 3/d (dev test) run the same way, on the running instance; a failure goes into the fix loop — the rounds of the loop deploy the fixed code with the bumped version (the skip does not apply to the loop), and after a green loop 3/e comes, with `--deploy-success` (the bumped version is deployed by then). Without a failure the `--deploy-success` call is left out in 3/e. On the skipped deployment `before_deploy` and `after_deploy` do not run; the `after_deploy` after the green loop (item 5 of *Failure of the dev test*) does, because the loop deployed.
 
 ### 3/b. Deploy
 
@@ -221,6 +239,14 @@ After that 3/c (health check) and 3/d (dev test) run the same way, on the runnin
 python3 <platform-scripts-mappa>/run-tests.py --conventions conventions.md \
   --dev-test-attempt specs/cycle-NN-<cycle-name>/test-report/dev-test
 ```
+
+**The `before_deploy` anchor** — after the attempt block, before the deploy (`<N>` is the number of the `## Attempt N` just opened):
+
+```bash
+python3 <platform-scripts-mappa>/plugin-run.py --point before_deploy --cycle-dir specs/cycle-NN-<cycle-name> --attempt <N>
+```
+
+`exit 2` → no deploy: stop (see *Plugin anchors*).
 
 Then run the **<field:f_deploy_command>** field **verbatim** (the value of `VERSION` in place of `{version}`), from the project root, saving its output into the evidence folder:
 
@@ -236,6 +262,14 @@ A non-zero exit code → the *Failure of the dev test* section.
 ### 3/c. Health check — until it is green, the dev test does not start
 
 Run the **<field:f_deploy_health_check>** command repeatedly (with a few seconds' pauses) until it is green, for at most the time of the **<field:f_deploy_rollout_timeout>**. Write the result (the time of the first green answer, or the expiry of the timeout with the last output) into the *Health check* part of the attempt block. If the <field:f_deploy_health_check> gives an **expected result**, compare the output with it. If the <field:f_deploy_running_version> field is filled in, run it, and record: does the running version match the tag and `VERSION` (a wrong version turns up before the dev test fails). **An expired timeout or a different running version** → *Failure of the dev test*.
+
+**The `after_deploy` anchor** — after the green health check, before the dev test, against the running instance (for example a `zap` security scanner), with the same `<N>`:
+
+```bash
+python3 <platform-scripts-mappa>/plugin-run.py --point after_deploy --cycle-dir specs/cycle-NN-<cycle-name> --attempt <N>
+```
+
+`exit 2` → no dev test: stop (see *Plugin anchors*).
 
 ### 3/d. Dev test
 
@@ -324,7 +358,7 @@ A failure is **not a reopening**, it is the continuation of the still open cycle
      python3 <platform-scripts-mappa>/pr-round.py verdict specs/cycle-NN-<cycle-name> --folder dev-test
      ```
      `PASS` → point 5; `exit 1` (the three attempts ran out) or `exit 2` (not fixable, a human decision) → *Stop*.
-5. **After a green loop:** in the full flow the gate of the generated documentation (the code changed) — `python3 <platform-scripts-mappa>/ds22-gate-check.py docs-generated/ --marker cycle-NN --spec-file specs/cycle-NN-<cycle-name>/spec.md --plan-file specs/cycle-NN-<cycle-name>/plan.md`; `exit 1` → you do not fix the generated documentation: a failure description for `08` (`python3 <platform-scripts-mappa>/pr-round.py describe specs/cycle-NN-<cycle-name> --kind ds22 --folder dev-test --details-file <the file of the output>`), and *Stop* — `08` processes it on its re-run-after-a-closed-phase branch. After a green gate **step 3/e** comes — without a new confirmation and a new deploy: the last, green round of the loop has already deployed and dev-tested the fixed code (the last attempt block of `dev-test-report.md` is `PASS`, the result in the root of the folder). Step 3/e continues with the report gate, `DEPLOY_LAST_SUCCESS` (with the bumped version) and the closing of the open failure descriptions of `dev-test/`.
+5. **After a green loop:** in the full flow the gate of the generated documentation (the code changed) — `python3 <platform-scripts-mappa>/ds22-gate-check.py docs-generated/ --marker cycle-NN --spec-file specs/cycle-NN-<cycle-name>/spec.md --plan-file specs/cycle-NN-<cycle-name>/plan.md`; `exit 1` → you do not fix the generated documentation: a failure description for `08` (`python3 <platform-scripts-mappa>/pr-round.py describe specs/cycle-NN-<cycle-name> --kind ds22 --folder dev-test --details-file <the file of the output>`), and *Stop* — `08` processes it on its re-run-after-a-closed-phase branch. After a green gate **step 3/e** comes — without a new confirmation and a new deploy: the last, green round of the loop has already deployed and dev-tested the fixed code (the last attempt block of `dev-test-report.md` is `PASS`, the result in the root of the folder). **Before 3/e the `after_deploy` anchor once more**, against the running, fixed instance — `09` does not deploy here, so `before_deploy` does not run: `python3 <platform-scripts-mappa>/plugin-run.py --point after_deploy --cycle-dir specs/cycle-NN-<cycle-name> --attempt <N>`, where `<N>` is the last `## Attempt N` number of `dev-test-report.md` (the loop opens a new block too; on the `--deploy-skip` branch this is the first run of a deploy anchor); `exit 2` → stop (see *Plugin anchors*). Step 3/e continues with the report gate, `DEPLOY_LAST_SUCCESS` (with the bumped version) and the closing of the open failure descriptions of `dev-test/`.
 
 ### Stop — the loop ran out, not fixable, or an environment error
 

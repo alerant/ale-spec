@@ -240,6 +240,8 @@ Minden `[ ]` tételt zárj le: vagy figyelembe vetted a validálás során (`→
 
 <!-- INCLUDE:shared/validate-steps.md -->
 
+<!-- INCLUDE-ON-DEMAND:shared/plugin-point.md | egy `plugin-run.py` hívás nem `exit 0`-val tér vissza, vagy a kimenetét értelmezed (a kilépő kódok, a modell-hívás, a `--resume`, az újrafuttatás) -->
+
 ### 4. DoD, tasks és riport-kapu ellenőrzések
 
 #### A. <sec:definition_of_done> ellenőrzése — **előbb szkripttel** (`dod-check.py`)

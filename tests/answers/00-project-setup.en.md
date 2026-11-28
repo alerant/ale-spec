@@ -3,7 +3,7 @@ Answers to the core questions:
 - Tech stack: Python 3, standard library only, a single small library module under `src/textkit/`; no ports, no environment variables.
 - Test stack: Python 3 standard library `unittest`.
 - Test execution: one category `unit` (quick type), environment local, command `python3 -m unittest discover -s tests -v`, test files `tests/test_*.py`.
-- Quick static checks (`implement`): none — the table is explicitly empty. No configuration file, so no binding check.
+- Quick checks (the `command` instances of the `implement_check` anchor): none — explicitly not one. No configuration file, so no binding check.
 - Plugins: let the `01-sonar-local` instance be created (as the setup does without asking), but **disable it** (`enabled: false`) — no Sonar runs on this machine. Create a `02-fake-check` instance from the installed `command` code: `cmd` = `true`, at the `validate_scan` anchor, `priority` 20; no other plugin is needed. At the end `plugin-run.py --check 02-fake-check` is green.
 
 Answer to the table of proposed values — approved with these values:

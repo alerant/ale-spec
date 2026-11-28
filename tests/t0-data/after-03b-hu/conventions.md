@@ -1,6 +1,6 @@
 # Projekt konvenciók
 
-**Konvenciók formátuma:** 6
+**Konvenciók formátuma:** 7
 
 _A fenti sor gépi jelölő: a keret ebből ismeri fel, hogy ez a fájl a mai formátumban áll. Ne írd át kézzel; egy régebbi formátumot a `/as-project-setup frissítés` vezet át. A nem-mag mezők értéke lehet `undecided` (angol literál, fordítás nélkül): még nincs eldöntve — a fázis, amelynek a mező kell, megáll rajta, és a pótlás parancsát adja (`/as-project-setup <szakasz>`)._
 
@@ -244,13 +244,6 @@ Nincsenek kötelező környezeti változók.
 - **Token:** —
 - **Quality Gate elvárás:** — (Sonar-réteg nincs)
 - **Sonar riport helye:** — (Sonar-réteg nincs)
-
-## Statikus és biztonsági ellenőrzések
-
-_A fejlesztő kimondott válasza (2026-10-12): a projektnek nincs statikus és biztonsági ellenőrzése, további biztonsági szkenner sincs, és konfigurációs fájl híján kötés-ellenőrzés sincs. A tábla ezért szándékosan üres._
-
-| Ellenőrzés | Parancs | Bukás | Fázis |
-|---|---|---|---|
 
 ## Kockázatok és ismert korlátok
 

@@ -1,0 +1,26 @@
+{
+  "contract": 1,
+  "name": "trivy-fs",
+  "type": "command",
+  "version": "1.0.0",
+  "description": "Dependency vulnerability scan with Trivy in a container (podman or docker) from the lock files; vulnerabilities at or above the threshold with a fixed version are fixable items.",
+  "defaults": {
+    "run": [
+      {
+        "point": "validate_scan",
+        "priority": 40
+      }
+    ],
+    "teardown": [],
+    "timeout": 1800,
+    "plugin_settings": {
+      "runtime": "auto",
+      "image": "docker.io/aquasec/trivy",
+      "threshold": "high",
+      "ignore_unfixed": true,
+      "skip_dirs": [],
+      "cache_volume": "alespec-trivy-cache",
+      "command": ""
+    }
+  }
+}

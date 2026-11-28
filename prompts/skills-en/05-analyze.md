@@ -142,6 +142,29 @@ If you need a helper file for the analysis (a note, an intermediate list), it go
 
 ---
 
+## Plugin anchors
+
+At the phase's anchors the project's plugin instances run (`.alespec-plugins/`; the anchor runner is `plugin-run.py`, with the cycle folder). No bound instance → one line, and go on. The anchors' output (`specs/cycle-NN-<cycle-name>/plugins/<anchor>/`) goes into git with the phase's closing commit. After a stop (`exit 2`), once the fix is done, the anchor can be called again — it runs again.
+
+- **`before_analyze`** — **now**, after the prerequisites, before the work:
+
+  ```bash
+  python3 <platform-scripts-mappa>/plugin-run.py --point before_analyze --cycle-dir specs/cycle-NN-<cycle-name>
+  ```
+
+  It runs once: a re-entry gets the recorded result. `exit 2` → stop, a human decides: the phase does not start working.
+- **`analyze_scan`** — in step 0 of every iteration of the loop (with the diagnosis, next to the mechanical gate), with the iteration's folder:
+
+  ```bash
+  python3 <platform-scripts-mappa>/plugin-run.py --point analyze_scan \
+    --round-dir specs/cycle-NN-<cycle-name>/analyze/iter-NN
+  ```
+
+  `exit 1` → the printed `fixable-item: "<instance>: <id>"` items are `<status:must_fix>` items: they go into the report's table and onto the iteration's task list (their id is `<instance>: <id>`), the item's text decides the target phase (an error of the spec, the plan or the tasks → `as-spec-fixer` / `as-plan-fixer` / `as-tasks-fixer`), within the loop's limit (`max X`); if an item fits none of them, stop (a human decides). `exit 2` → stop, a human decides (the FAIL branch).
+- **`after_analyze`** — before the closing, after the report's gate: on the PASS branch before the closing commit (`plugin-run.py --point after_analyze --cycle-dir …`); on the FAIL branch with `--stopped` (there every `FAIL_*` only warns). `exit 2` on the PASS branch → no closing commit: a human decides; after the fix the anchor can be called again.
+
+<!-- INCLUDE-ON-DEMAND:shared/plugin-point.md | a `plugin-run.py` call does not return `exit 0`, or you interpret its output (the exit codes, the model call, `--resume`, the re-run) -->
+
 ## Continuing after an interrupted run
 
 **The first diagnosis of the continuation starts WITHOUT a verification list** — you cannot know where the fixing was interrupted, so there is no meaningful "previous iteration". The diagnosis — as always — is full, and the mechanical gate (step 0) runs as well.
@@ -457,7 +480,7 @@ In case of FAIL you do **not** simply hand control back to the user. Instead, yo
 
 ### One iteration of the loop
 
-0. **Diagnosis.** The mechanical gate with `--emit-slices --iteration <N>` (step 0), then the four analyses in a single message (see "The four analyses"). You merge the result, and write the subsection of the iteration (see "Live report (AR1)"). If the report does not exist yet, **create it now** with an `IN_PROGRESS` status — BEFORE the first fixer is started. Do not start a fixer without a report: the user would have nothing to read about what the loop is working on.
+0. **Diagnosis.** The mechanical gate with `--emit-slices --iteration <N>` (step 0), next to it the `analyze_scan` anchor with the iteration's folder (see *Plugin anchors*; its fixable items are items of the task list), then the four analyses in a single message (see "The four analyses"). You merge the result, and write the subsection of the iteration (see "Live report (AR1)"). If the report does not exist yet, **create it now** with an `IN_PROGRESS` status — BEFORE the first fixer is started. Do not start a fixer without a report: the user would have nothing to read about what the loop is working on.
 0.a **The gate of the report + the decision of the user.** Run: `analyze-gate-check.py specs/cycle-NN-<cycle-name> --report-only`. Put a `<status:must_fix>` item to re-classify (RC6) into `<status:suggested>`, fix the other flagged errors in the report, and run it again until it is clean. The `[RC11]` warning of the gate (a `<status:must_fix>` that looks like an assumption, without evidence in the repo) is not an error: the item stays `<status:must_fix>`, but you show it to the user together with the warning at the decision. You fix an error according to the output of the gate — the output names the faulty place and the missing element —, you do not read the source of the scripts of the framework: reverse-engineering is more expensive and less precise than one more run. After that ask the user about the new `<status:suggested>` / `<status:nice_to_have>` items (see "The decision of the user"), write the decision into the table, and write the task list of the iteration. **If the task list is empty** (there is no `<status:must_fix>`, and the user asked for nothing) → this is the closing iteration: jump to "Status handling → PASS".
 1. **Determining the target phase.** From the categories of the **open** items of the task list of the iteration (according to the mapping above), determine the **earliest affected target phase** (02/03/04). This is the entry point of the fixer. Every further point of the loop works **exclusively with the open items of the task list**.
 1.a **Local fix batch — PARALLEL start (LF1).** Before you step onto the sequential path, classify the open items of the task list:
@@ -653,7 +676,7 @@ Steps **in order**:
    ```
    **If it gives a `<status:must_fix>`, do not continue with point 2** — add the missing rows, blocks, fields in the report, and run it again until it is clean. This is not a new iteration (it does not consume `X`): the report is your writing, not that of the fixers.
 2. **Take off the `[analyze-loop]` marker** from every affected document — the fixers gave the real closing status of the phase (`<status:ready_for_plan>` / `<status:ready_for_tasks>` / `<status:ready_for_implement>`); check that this stands on each of them.
-3. **One single closing commit** (there was no interim commit during the loop) — **mandatory**: done by the `phase-commit.py --phase 05` call of the closing message in point 5 below, per the *Phase-closing commit* section (the folder, `cycle-NN: 05-analyze`).
+3. **First the `after_analyze` anchor** (see *Plugin anchors*; on `exit 2` no commit, a human decides). **One single closing commit** (there was no interim commit during the loop) — **mandatory**: done by the `phase-commit.py --phase 05` call of the closing message in point 5 below, per the *Phase-closing commit* section (the folder, `cycle-NN: 05-analyze`).
 4. **If the user did not ask for some suggestions:** say in one sentence how many, and that they can be found in the tables of the report with a `[ ]` cell — the `PASS` was born alongside consciously accepted suggestions.
 5. Tell the user the next step and the starting command of the phase:
 <!-- INCLUDE:lang/05-analyze.md#zaro-uzenet -->
@@ -671,7 +694,7 @@ Steps **in order**:
    ```
    Next to a `FAIL` the open items of the last iteration deliberately stay open (RC3 looks only at a closed iteration) — but the completeness of the table, the detailed blocks and the text floor count here too: the `FAIL` report too has to remain a human-readable, fixable diagnosis for the continuation.
 2. **Leave the `[analyze-loop]` marker** on the affected documents — this way the user (or a next session) sees that the loop reopened them, and where it got stuck.
-3. **One single closing commit** — **mandatory** (the FAIL branch is no exception), per the *Phase-closing commit* section; here without the closing tail, because the phase closes with a question, it does not send on to the next phase:
+3. **First the `after_analyze` anchor with `--stopped`** (see *Plugin anchors*; a `FAIL_*` only warns here). **One single closing commit** — **mandatory** (the FAIL branch is no exception), per the *Phase-closing commit* section; here without the closing tail, because the phase closes with a question, it does not send on to the next phase:
    ```bash
    python3 <platform-scripts-mappa>/phase-commit.py --phase 05 --cycle specs/cycle-NN-<cycle-name> --no-close
    ```

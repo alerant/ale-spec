@@ -149,6 +149,24 @@ This is **phase 3b (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3a-
 
 ---
 
+## Plugin anchors
+
+At the phase's anchors the project's plugin instances run (`.alespec-plugins/`; the anchor runner is `plugin-run.py`, with the cycle folder). No bound instance → one line, and go on. The anchors' output (`specs/cycle-NN-<cycle-name>/plugins/<anchor>/`) goes into git with the phase's closing commit. After a stop (`exit 2`), once the fix is done, the anchor can be called again — it runs again.
+
+- **`before_plan_test`** — **now**, after the prerequisites, before the work:
+
+  ```bash
+  python3 <platform-scripts-mappa>/plugin-run.py --point before_plan_test --cycle-dir specs/cycle-NN-<cycle-name>
+  ```
+
+  It runs once: a re-entry (after an external review, on the review branch or after the acceptance) gets the recorded result. `exit 2` → stop, a human decides: the phase does not start working.
+- **`plan_test_review`** — part of the quality check (after the `0` of the *Mechanical gate before closing* (`analyze-gate-check.py --plan-only`)): it runs at every quality check — after working in the items of an external review too —, and every call is a new run (`plugin-run.py --point plan_test_review --cycle-dir …`). `exit 1` → the printed items are points of the plan to fix: fix them, and run only the failed instance again (`--attempt <n> --only <instance>`, at most 3 attempts; then stop). Next to an **accepted** external review of the phase a fixable item is a stop too (`exit 2`): the document may no longer change — the next step is a new review round (`/as-external-review-create`).
+- **`after_plan_test`** — after the user's confirmation, **before writing the status and the closing commit** (`plugin-run.py --point after_plan_test --cycle-dir …`) — only at the real closing, on the cycle branch (not before a fixing commit on the external review branch). `exit 2` → no status change and no commit: a human decides; after the fix the anchor can be called again.
+
+On the stop branch (a stop of `before_plan_test` or `plan_test_review`) `after_plan_test` runs with `--stopped` before the phase ends — there every `FAIL_*` only warns —, then the phase stops.
+
+<!-- INCLUDE-ON-DEMAND:shared/plugin-point.md | a `plugin-run.py` call does not return `exit 0`, or you interpret its output (the exit codes, the model call, `--resume`, the re-run) -->
+
 ## Continuing after an interrupted run
 
 If the test-plan phase is interrupted and continues in a new session:
@@ -740,7 +758,7 @@ python3 <platform-scripts-mappa>/analyze-gate-check.py specs/cycle-NN-<cycle-nam
 
 **What it covers in this mode:** the format and uniqueness of the `[P-…]` identifiers (P1), the presence of the mandatory plan tables (S1), the `[P-…]` identifier in the rows of `<sec:reverse_coverage>` (S3) and their spec source (`SC2`), every planned `[P-…]` section in the table (`SC3`), the traceability of every `DoD-NN` to a plan capability (C1), the TP1 completeness of `<sec:spec_coverage>` (C3), the empty and `→ 03b`-marked cells of `<sec:config_lifecycle>` (C4), the placeholders and empty cells of `<sec:environment_coords>` (C6, KO1), the content floor of the test scenarios (TS1–TS8), the test-file data sheets (TA1), the namespace of the test identifiers (TI1), the run phase (PH1), the runnable cells in every row of the table (PH2), the `TS-NN` references of the spec coverage (TS7), the `path:line` anchors of the plan (A2/A2b), the hard floor of the artifact voice (A3) and the `DoD-NN` identifiers in the spec (D2). **This is the gate of the full plan** — it measures the checks of the code half again as well. The tasks side runs at the closing of `04`.
 
-- **`0`** → the closing can continue.
+- **`0`** → the `plan_test_review` anchor (see *Plugin anchors*); if it lets the phase on too, the closing can continue.
 - **`1`** → **no status change.** Fix the `<ui:mk_target_phase>: 03` items **now** — but **only the test-side ones**. A `<ui:mk_target_phase>: 03b` item is always yours (for example an `http://` address in a test section: `https://`, or onto the `<sec:plan_http_exceptions_test>` list with a reason). If the finding falls on the code half (a coordinate, a `[P-…]` purpose, a configuration), that is a `Qnn` question or a send-back to `03a` (`plan-input-from-next.md`, NX3). Send the `<ui:mk_target_phase>: 02` items back to `02` according to *Spec critique* (`spec-input-from-next.md`, NX3) — you do not write the spec yourself.
 - **`2`** → a usage error → report it, do not guess.
 
@@ -760,6 +778,7 @@ python3 <platform-scripts-mappa>/analyze-gate-check.py specs/cycle-NN-<cycle-nam
 
 
 If the user confirms:
+- **First the `after_plan_test` anchor runs** (see *Plugin anchors*); on `exit 2` no status change and no commit.
 - Set the status of `plan.md` to `<status:ready_for_tasks>`.
 - **Before the status change run every item of the *Closing gate (TP2-test)***, and print the ticked list in your answer. With any `[ ]` there is no status change.
 - **Before the status change the *Mechanical gate* (see above) returned `0` as well.**

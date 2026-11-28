@@ -20,7 +20,7 @@ scripts:
   - "scripts/secrets-check.py — before the closing commit: no tracked secret file under .alespec-secrets/"
   - "scripts/cycle-status.py — the generated cycle-status.md (--write) in the closing commit"
   - "scripts/drift-check.py — the gate of a pending drift and the check of the incorporation"
-  - "scripts/static-checks.py — the quick static checks at the end of the phase (--phase implement)"
+  - "scripts/plugin-run.py — the phase's plugin anchors (before_implement, implement_check, after_implement)"
 shared:
   - "shared/targeted-reading.md"
   - "shared/parallel-cycles.md"
@@ -86,6 +86,32 @@ If reality (permissions, an unavailable image, a cluster limit, the user's decis
 - **information meant for a later cycle** (what you do not solve in this cycle, or what the user postpones to the next cycle) is not a drift: you append it to the `### <sec:roadmap_input_from_prev>` subsection of the target cycle in the roadmap, naming the source (if the target cycle is not in the roadmap yet, to the `## <sec:roadmap_input_future>` section), and the next task commit carries it. If the item is meant for the **next** cycle and carries more concrete data than one sentence (a field list, error cases, an example request / response, a verbatim constraint of the user), the detail goes to the end of the `spec-input-for-upcoming.md` of your own cycle, and only a one-line pointer into the roadmap (rule 8 of IP1 — `06` may write this file).
 
 <!-- INCLUDE:shared/drift.md#drift-rules -->
+
+---
+
+## Plugin anchors
+
+At the phase's three anchors the project's plugin instances run (`.alespec-plugins/`; the anchor runner is `plugin-run.py`). No bound instance → one line, and go on. The anchors' output goes into git with the phase's closing commit.
+
+- **`before_implement`** — **now**, after the prerequisites (and the gate of the parallel cycle), before the first task:
+
+  ```bash
+  python3 <platform-scripts-mappa>/plugin-run.py --point before_implement --cycle-dir specs/cycle-NN-<cycle-name>
+  ```
+
+  It runs once: a continuation (an interruption, a re-run) gets the recorded result. `exit 2` → stop, a human decides: the phase does not start working.
+- **`implement_check`** — after the PH1 tests, before the TB1 gate: see *Quick checks — the `implement_check` anchor* (`plugin-run.py --point implement_check --round-dir …/test-report/implement`).
+- **`after_implement`** — when every task is `[x]`, after TB1, the write boundary and TR6, **before writing the status and the closing commit**:
+
+  ```bash
+  python3 <platform-scripts-mappa>/plugin-run.py --point after_implement --cycle-dir specs/cycle-NN-<cycle-name>
+  ```
+
+  `exit 2` → no status change and no commit: a human decides; after the fix the anchor can be called again.
+
+**On the stop branch** (a stop of `before_implement`, or `implement_check` still failing after three attempts) `after_implement` runs with `--stopped` before the phase stops — there every `FAIL_*` only warns.
+
+<!-- INCLUDE-ON-DEMAND:shared/plugin-point.md | a `plugin-run.py` call does not return `exit 0`, or you interpret its output (the exit codes, the model call, `--resume`, the re-run) -->
 
 ---
 
@@ -242,10 +268,11 @@ If any of the following is met while implementing, **STOP — stop and inform th
 - Completing the task would require modifying a file that is not named in the task description — **except for a forced consequential change (IM3), see below**.
 - A task assumes the result of an earlier task, but that one is not yet done.
 - **A `[CHECK]` task has failed three times in a row** (see rule 8).
+- **A plugin anchor stops** (`exit 2`, or `implement_check` still failing after three attempts — see *Plugin anchors*).
 
 In every case, ask only **one** question, wait for the response, then continue. **IM2 applies before a stop as well:** first the tick + commit, or the `imp-decision.md` entry about the suspension, and only then the question.
 
-> **This list is exhaustive (IM1).** The phase is stopped exclusively by the four cases listed here, plus item 3 of the *Execution rules* (an unmet `> **Machine prerequisite:**` block) and item 4 (an infrastructure-dependent task). Anything else — including "the task is done and committed" — is a **continuation**, not a stop.
+> **This list is exhaustive (IM1).** The phase is stopped exclusively by the five cases listed here, plus item 3 of the *Execution rules* (an unmet `> **Machine prerequisite:**` block) and item 4 (an infrastructure-dependent task). Anything else — including "the task is done and committed" — is a **continuation**, not a stop.
 
 ### A forced consequential change (IM3) — the exception to the "file not named" rule
 
@@ -359,19 +386,21 @@ python3 <platform-scripts-mappa>/run-tests.py \
 
 > 🔴 **The `--round-dir` may NEVER point under the `test-runs/` tree.** That is the place of the out-of-cycle, convenience run of `/as-run-tests`, and the result produced there is **not cycle evidence**: `dod-check.py` and `report-gate-check.py` reject a path under `test-runs/` with `exit 2`. The evidence of the phase goes into the `test-report/<phase>/` folder of the cycle — where `07` looks for it.
 
-## Quick static checks — at the end of the phase, after the PH1 tests
+## Quick checks — the `implement_check` anchor, after the PH1 tests
 
-The `implement` rows of the `## <sec:cv_static_checks>` table of `conventions.md` (quick checks without a server: lint, type check, a quick secret scanner) run **once**, after the PH1 tests — the code analyzer and the heavy scanners do not (those belong to the validation):
+The plugin instances of the `implement_check` anchor (quick checks without a server: lint, type check, a quick secret scanner — the project's `command` instances) run **once**, after the PH1 tests — the code analyzer and the heavy scanners do not (those belong to the validation):
 
 ```bash
-python3 <platform-scripts-mappa>/static-checks.py --phase implement \
+python3 <platform-scripts-mappa>/plugin-run.py --point implement_check \
   --round-dir specs/cycle-NN-<cycle-name>/test-report/implement
 ```
 
-- **`exit 0`** → green (or the table has no `implement` row) — go on;
-- **`exit 1`** → the printed `static: <name>` item is an error of **your own code**: fix it, the same way as a PH1 test failure (the 3-attempt rule, the log goes into the `test-report/implement/` folder), and run it again;
-- **`exit 2`** → the table is wrong (an unknown `Phase` value, or a retired `plugin:` row — a plugin is a plugin instance today) — a gap of the project configuration: report it in one line in the closing message of the phase, with `static-checks` in place of `<section>`: <!-- INCLUDE:lang/conventions-redirect.md#parancs -->
-- **`exit 4`** → a check did not even start (an environment error): report it, and the phase can close — the validation runs it again.
+- **`exit 0`** → green (or no instance is bound) — go on. A `⚠ … FAIL_FATAL` warning (a check did not even start: a missing tool, a wrong setting) does not stop: the phase may close, but the closing message **says** which check did not run and what to do about it (the printed instructions). The validation's `validate_scan` does **not** make up for it: the check runs next in the fixer's self-check — if it is needed in the validation too, the instance can be bound to `validate_scan` as well (`/as-project-setup <instance>`);
+- **`exit 1`** → the printed `fixable-item: "<instance>: <id>"` item is an error of **your own code**: fix it, the same way as a PH1 test failure, and run **only the failed instance** again, as a new attempt: the same call with `--attempt 2 --only <instance>` (then `--attempt 3`); **at most 3 attempts** — an item still left after that → STOP + human, the stop branch (below: `after_implement --stopped`);
+- **`exit 2`** → an instance is invalid (unknown anchor, missing code, invalid config) — a gap of the project setup: STOP + human, with the printed fix (for example `/as-project-setup <instance>`);
+- **`exit 3`** → a call of an `mcp` / `agent` instance, then the printed `--resume`.
+
+<!-- INCLUDE-ON-DEMAND:shared/plugin-point.md | a `plugin-run.py` call does not return `exit 0`, or you interpret its output (the exit codes, the model call, `--resume`, the re-run) -->
 
 ## Test-substance gate (TB1) — before closing the phase
 
@@ -437,7 +466,7 @@ python3 <platform-scripts-mappa>/report-gate-check.py \
 
 ## Status handling
 
-- If every task is `[x]`: update the status of `tasks.md` to `<status:ready_for_validate>`, and **commit this state change** (the final status should be recorded separately) — together with the last entries of `check-log.md`: it is done by the `phase-commit.py --phase 06 --message "cycle-NN: 06-implement - kész, validálásra kész"` call of the closing message, per the *Phase-closing commit* (`tasks.md`, `cycle-status.md`, `ale-spec.version` and `test-report/implement/`; before it the secret protection and generating `cycle-status.md`). The code does not go in this commit but in the tasks' own commits: if uncommitted code changes are left, the script stops with the names of the files (`exit 1`), without a commit. `exit 1` → it stopped without a commit: carry out what the output says (for a foreign, untracked `specs/` path a deletion; `--keep <path>` only with the user's approval), and call it again.
+- If every task is `[x]`: first the `after_implement` anchor runs (see *Plugin anchors*; on `exit 2` no status change), then update the status of `tasks.md` to `<status:ready_for_validate>`, and **commit this state change** (the final status should be recorded separately) — together with the last entries of `check-log.md`: it is done by the `phase-commit.py --phase 06 --message "cycle-NN: 06-implement - kész, validálásra kész"` call of the closing message, per the *Phase-closing commit* (`tasks.md`, `cycle-status.md`, `ale-spec.version` and `test-report/implement/`; before it the secret protection and generating `cycle-status.md`). The code does not go in this commit but in the tasks' own commits: if uncommitted code changes are left, the script stops with the names of the files (`exit 1`), without a commit. `exit 1` → it stopped without a commit: carry out what the output says (for a foreign, untracked `specs/` path a deletion; `--keep <path>` only with the user's approval), and call it again.
   **Check before the status change:** the *Test-substance gate (TB1)* section has run (`exit 0`) and the *Report phase (TR6)* section has run (the `--phases` query, and if `implement` is a report phase, the gate with `exit 0`); `check-log.md` exists, and every group-closing `[CHECK]` has at least one line for it in the log. If a group is `[x]` but the log has no entry for it, the evidence is missing — add the missing log line based on the actual run (not from memory: if you do not know, re-run the `[CHECK]`).
 
 If the status is `<status:ready_for_validate>`, stop. _(On a later rerun, with an open input, the section *If your document is already done: reopening on an open input* applies.)_ Inform the user of the next step and the phase's launch command, for example:

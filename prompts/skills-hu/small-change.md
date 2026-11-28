@@ -9,7 +9,7 @@ scripts:
   - "scripts/git-preflight.py --json — a fő branch-en, tiszta munkafával indul"
   - "scripts/small-change-check.py — a méret-őr"
   - "scripts/run-tests.py --table-source conventions --type gyors — a gyors tesztek"
-  - "scripts/static-checks.py --phase implement — a gyors statikus ellenőrzések"
+  - "scripts/plugin-run.py --point implement_check --strict — a gyors ellenőrzések"
   - "scripts/cycle-open.py --create <slug> --flow small-change — a rövid ág"
   - "scripts/version-bump.py --small-change — PATCH-léptetés, csak kifejezett kérésre"
   - "scripts/phase-commit.py --phase small-change — a commit, a titok-védelem és a beolvasztás"
@@ -91,18 +91,18 @@ python3 <platform-scripts-mappa>/small-change-check.py
 
 ## 4. Az ellenőrzések
 
-A `conventions.md` teszt-táblájának minden `gyors` sora és a statikus lista `implement` sorai — egy közös, gitignore-olt futás-mappába (`<UTC>` = `date -u +%Y-%m-%dT%H-%MZ`):
+A `conventions.md` teszt-táblájának minden `gyors` sora és az `implement_check` pont plugin-példányai (a gyors ellenőrzések) — egy közös, gitignore-olt futás-mappába (`<UTC>` = `date -u +%Y-%m-%dT%H-%MZ`):
 
 ```bash
 python3 <platform-scripts-mappa>/run-tests.py --table-source conventions --conventions conventions.md \
   --type gyors --round-dir test-runs/small-change/<UTC>/local
-python3 <platform-scripts-mappa>/static-checks.py --phase implement \
-  --round-dir test-runs/small-change/<UTC>/static
+python3 <platform-scripts-mappa>/plugin-run.py --point implement_check --strict \
+  --round-dir test-runs/small-change/<UTC>
 ```
 
 - Mindkettő `exit 0` → tovább.
 - A `run-tests.py` `exit 2` azzal, hogy nincs `gyors` sor → nem bukás: a jóváhagyás kérdésében kimondod, hogy gyors teszt nem futott, és miért.
-- Bármely más nem nulla kód (bukott teszt, bukott statikus ellenőrzés, tábla- vagy környezeti hiba) → **STOP**, a kimenet lényegével. **Nincs commit, a változás a munkafában marad**; ajánlj a méret-őr szintje szerint: <!-- INCLUDE:lang/small-change.md#megallas -->
+- Bármely más nem nulla kód (bukott teszt, bukott vagy el sem indult gyors ellenőrzés, tábla-, példány- vagy környezeti hiba; egy `mcp` / `agent` példány hívása: a kiírt hívás, utána a `--resume`, és a kódja dönt) → **STOP**, a kimenet lényegével. **Nincs commit, a változás a munkafában marad**; ajánlj a méret-őr szintje szerint: <!-- INCLUDE:lang/small-change.md#megallas -->
 
 Az itt keletkező eredmény **nem ciklus-bizonyíték** (a `test-runs/` alatt áll); kódreview nincs.
 

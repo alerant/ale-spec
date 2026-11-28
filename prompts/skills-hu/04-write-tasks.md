@@ -70,6 +70,23 @@ Ez a folyamat **4. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3-plan �
 
 ---
 
+## Plugin-pontok
+
+A fázis pontjain a projekt plugin-példányai futnak (`.alespec-plugins/`; a pont-futtató a `plugin-run.py`, a ciklus mappájával). Nincs bekötött példány → egy sor, és tovább. A pontok kimenete (`specs/cycle-NN-<cycle-name>/plugins/<pont>/`) a fázis záró commitjával kerül a gitbe. Egy megállás (`exit 2`) után, a teendő elvégzése után a pont újrahívható — újra fut.
+
+- **`before_tasks`** — **most**, az előfeltételek után, a munka előtt:
+
+  ```bash
+  python3 <platform-scripts-mappa>/plugin-run.py --point before_tasks --cycle-dir specs/cycle-NN-<cycle-name>
+  ```
+
+  Egyszer fut: egy újrabelépés a rögzített eredményt kapja. `exit 2` → megállás, ember dönt: a fázis nem kezd munkába.
+- **`after_tasks`** — a felhasználó megerősítése után, **a státuszírás és a záró commit előtt** (`plugin-run.py --point after_tasks --cycle-dir …`). `exit 2` → nincs státuszváltás és commit: ember dönt; a teendő után a pont újrahívható.
+
+A megállás-ágon (a `before_tasks` megállása) a fázis lezárása előtt az `after_tasks` `--stopped`-dal fut — ott minden `FAIL_*` csak figyelmeztet —, utána a fázis megáll.
+
+<!-- INCLUDE-ON-DEMAND:shared/plugin-point.md | egy `plugin-run.py` hívás nem `exit 0`-val tér vissza, vagy a kimenetét értelmezed (a kilépő kódok, a modell-hívás, a `--resume`, az újrafuttatás) -->
+
 ## Folytatás megszakított futás után
 
 Ha a tasks.md írása félbeszakadt és új sessionban folytatódik:
@@ -322,6 +339,7 @@ Ha a lista teljes, a minőségellenőrzés átment **és a mechanikus kapu `0`-t
 <!-- INCLUDE:lang/04-write-tasks.md#statusz-megerosites --> — Ne állítsd át a státuszt a megerősítés előtt. **A válasz végén helyezd el a `tasks.md` közvetlen, kattintható linkjét.**
 
 Ha a felhasználó megerősíti:
+- **Előbb az `after_tasks` pont fut** (lásd *Plugin-pontok*); `exit 2`-nél nincs státuszváltás és commit.
 - **Az *írási határt* a záró hívás ellenőrzi, a commit előtt (lent, WB3)** — `OUTSIDE` esetén commit nélkül áll meg.
 - Állítsd a `tasks.md` státuszát `<status:ready_for_implement>`-re.
 - **Azonnal commitolj** a lenti *Fázis-záró commit* szerint (`<FÁZIS-TAG>` = `04-tasks`). Megerősítés → státuszírás → commit: ez egyetlen lépéssor, ne szakítsd meg.

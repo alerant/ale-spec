@@ -1,0 +1,24 @@
+{
+  "contract": 1,
+  "name": "gitleaks",
+  "type": "command",
+  "version": "1.0.0",
+  "description": "Secret scan with Gitleaks in a container (podman or docker): the working tree and the commits of the cycle; every finding is a fixable item - remove the secret and rotate it.",
+  "defaults": {
+    "run": [
+      {
+        "point": "validate_scan",
+        "priority": 25
+      }
+    ],
+    "teardown": [],
+    "timeout": 1800,
+    "plugin_settings": {
+      "runtime": "auto",
+      "image": "docker.io/zricethezav/gitleaks",
+      "config": "",
+      "scan_commits": true,
+      "command": ""
+    }
+  }
+}

@@ -165,7 +165,7 @@ python3 <platform-scripts-mappa>/plugin-run.py --point before_validate \
 
 - **`exit 0`** → tovább az 1. lépésre; nincs bekötött példány → egy sor mondja ki;
 - **`exit 2`** → **a validálás nem indul**: egy plugin `FAIL_*`-t adott, vagy egy példány hibás — STOP + humán (VD5), a teendő a kiírt sorokban; utána a megállás ága, köztük az `after_validate` (`--stopped`);
-- **`exit 3`** → egy `mcp` / `agent` példány hívása (lásd a statikus réteg 2/a pontját), utána a kiírt `--resume`.
+- **`exit 3`** → egy `mcp` / `agent` példány hívása (a plugin-pontok közös leírása szerint), utána a kiírt `--resume`.
 
 <!-- ANCHOR:round-close-report -->
 ### 5. A kör LEZÁRÁSA a `validation-report.md`-ben (VD9 — kötelező, a naplózó szkript ELŐTT)

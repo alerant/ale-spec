@@ -78,6 +78,24 @@ Ez a folyamat **2. fázisa (0–9)**: 0-init · 1-ciklusok · **2-spec ←** · 
 
 ---
 
+## Plugin-pontok
+
+A fázis pontjain a projekt plugin-példányai futnak (`.alespec-plugins/`; a pont-futtató a `plugin-run.py`, a ciklus mappájával). Nincs bekötött példány → egy sor, és tovább. A pontok kimenete (`specs/cycle-NN-<cycle-name>/plugins/<pont>/`) a fázis záró commitjával kerül a gitbe. Egy megállás (`exit 2`) után, a teendő elvégzése után a pont újrahívható — újra fut.
+
+- **`before_spec`** — **most**, az előfeltételek után, a munka előtt:
+
+  ```bash
+  python3 <platform-scripts-mappa>/plugin-run.py --point before_spec --cycle-dir specs/cycle-NN-<cycle-name>
+  ```
+
+  Egyszer fut: egy újrabelépés (a külső review után, a review-ágon vagy az elfogadás után) a rögzített eredményt kapja. `exit 2` → megállás, ember dönt: a fázis nem kezd munkába.
+- **`spec_review`** — a minőségellenőrzés része (*Feladatod* 5.): minden minőségellenőrzéskor fut — a külső review tételeinek bedolgozása után is —, és minden hívás új futás (`plugin-run.py --point spec_review --cycle-dir …`). `exit 1` → a kiírt tételek a spec javítandó pontjai: javítsd őket, és futtasd újra csak a bukott példányt (`--attempt <n> --only <példány>`, legfeljebb 3 kísérlet; utána megállás). A fázis **elfogadott** külső review-ja mellett a javítható tétel is megállás (`exit 2`): a dokumentum már nem változhat — a teendő egy új review-kör (`/as-external-review-create`).
+- **`after_spec`** — a felhasználó megerősítése után, **a státuszírás és a záró commit előtt** (`plugin-run.py --point after_spec --cycle-dir …`) — csak a valódi zárásnál, a ciklus ágán (a külső review-ág javító commitja előtt nem). `exit 2` → nincs státuszváltás és commit: ember dönt; a teendő után a pont újrahívható.
+
+A megállás-ágon (a `before_spec` vagy a `spec_review` megállása) a fázis lezárása előtt az `after_spec` `--stopped`-dal fut — ott minden `FAIL_*` csak figyelmeztet —, utána a fázis megáll.
+
+<!-- INCLUDE-ON-DEMAND:shared/plugin-point.md | egy `plugin-run.py` hívás nem `exit 0`-val tér vissza, vagy a kimenetét értelmezed (a kilépő kódok, a modell-hívás, a `--resume`, az újrafuttatás) -->
+
 ## Feladatod
 
 **Ha már létezik `spec.md` a `specs/cycle-NN-<cycle-name>/` mappában:** olvasd be a `spec.md`-t és a `spec-questions.md`-t (ha létezik). **Nézd meg a `cycle-design-input.md`-t is** — a felhasználó az előző kör óta írhatott bele vagy bővíthette; a benne lévő, a spec-ben még nem tükröződő tételeket a CD1 szabályai szerint dolgozd fel. **Futtasd le a koordináta-kiszűrést (KX)** a meglévő szövegen — egy korábbi futás (vagy egy másik ágens) hagyhatott bent környezeti koordinátát vagy deploy-eljárást; ezeket most helyezd át a `plan-input-from-prev.md`-be. Utána futtasd le a minőségellenőrzést. Ha hiányosságot vagy problémát találsz, vedd fel kérdésként a `spec-questions.md`-be, és állítsd vissza a `spec.md` státuszát a valódi állapotnak megfelelően (`<status:open_questions>` vagy `<status:draft>`). Utána az iterációs szabályok szerint folytatd.
@@ -381,8 +399,8 @@ Az új kérdést mindig a lista végére fűzd, a következő szekvenciális `Kn
 2. Ha a kérdés megválaszolódott: jelöld `[x]`-szel a `spec-questions.md`-ben, írj mellé egy soros összefoglalót (`→ ...`), és vezessük át a döntést a `spec.md` megfelelő szekciójába. **A döntést a dokumentum helyére vezesd:** a válasz miatt érvénytelenné vált mondatot cseréld ki, ne írd mellé az újat; egy fogalom átnevezésénél az első előfordulásnál egyszer jelöld: „(korábban: X)”.
 3. Ha a válasz új kérdést nyit meg: azonnal vedd fel a `spec-questions.md` lista végére a következő `Knn` számmal, mielőtt folytatnád.
 4. Addig iterálj, amíg minden kérdés és minden feltevés `[x]` státuszban van.
-5. Ha minden kérdés és feltevés lezárt, futtasd le a minőségellenőrzést. Ha átment, **tedd fel a kérdést a felhasználónak**: <!-- INCLUDE:lang/02-write-spec.md#statusz-megerosites --> — Ne állítsd át a státuszt a megerősítés előtt. **A válasz végén helyezd el a `spec.md` közvetlen, kattintható linkjét.** **Külső review (opt-in):** a megerősítés helyett a felhasználó a kész piszkozatra külső review-t is kérhet (`/as-external-review-create` — PR / MR a ciklus ágára); akkor a fázis csak az elfogadás után, a ciklus ágán zár, a *Külső review a piszkozatra* szerint (a lezárás után a helyi review-ág törlése, a záró üzenetben egy sor a távoli review-ágról). Ha nem kér, a mai út a megerősítés.
-6. Ha a felhasználó explicit megerősíti (pl. "igen", "kész", "mehet"), állítsd a `spec.md` státuszát `<status:ready_for_plan>`-re, a fejléc `**<field:f_gate>:**` sorába írd a két gépi ellenőrzés nyomát — `analyze-gate-check --paths-only, --temp-only — PASS (ÉÉÉÉ-HH-NN)`, csak ha a lezáráskor mindkettő `0`-t adott; a bélyeg nélkül a `phase-commit.py --phase 02` megáll —, **és azonnal commitolj** — lásd a lenti *Fázis-záró commit* szekciót (`<FÁZIS-TAG>` = `02-spec`). Megerősítés → státuszírás → commit: ez egyetlen lépéssor; az *írási határ ellenőrzése* (lent, WB3) a megerősítés után, a státuszírás előtt fut.
+5. Ha minden kérdés és feltevés lezárt, futtasd le a minőségellenőrzést (része a `spec_review` pont — lásd *Plugin-pontok*). Ha átment, **tedd fel a kérdést a felhasználónak**: <!-- INCLUDE:lang/02-write-spec.md#statusz-megerosites --> — Ne állítsd át a státuszt a megerősítés előtt. **A válasz végén helyezd el a `spec.md` közvetlen, kattintható linkjét.** **Külső review (opt-in):** a megerősítés helyett a felhasználó a kész piszkozatra külső review-t is kérhet (`/as-external-review-create` — PR / MR a ciklus ágára); akkor a fázis csak az elfogadás után, a ciklus ágán zár, a *Külső review a piszkozatra* szerint (a lezárás után a helyi review-ág törlése, a záró üzenetben egy sor a távoli review-ágról). Ha nem kér, a mai út a megerősítés.
+6. Ha a felhasználó explicit megerősíti (pl. "igen", "kész", "mehet"), előbb az `after_spec` pont fut (lásd *Plugin-pontok*; `exit 2`-nél nincs státuszváltás), utána állítsd a `spec.md` státuszát `<status:ready_for_plan>`-re, a fejléc `**<field:f_gate>:**` sorába írd a két gépi ellenőrzés nyomát — `analyze-gate-check --paths-only, --temp-only — PASS (ÉÉÉÉ-HH-NN)`, csak ha a lezáráskor mindkettő `0`-t adott; a bélyeg nélkül a `phase-commit.py --phase 02` megáll —, **és azonnal commitolj** — lásd a lenti *Fázis-záró commit* szekciót (`<FÁZIS-TAG>` = `02-spec`). Megerősítés → státuszírás → commit: ez egyetlen lépéssor; az *írási határ ellenőrzése* (lent, WB3) a megerősítés után, a státuszírás előtt fut.
 
 Minden iteráció indítható új kontextussal: elég a `spec.md` és a `spec-questions.md` aktuális állapota + ez a prompt. Újraindításkor olvasd be a `spec-questions.md`-t, és folytasd az első `[ ]` státuszú kérdéstől.
 
