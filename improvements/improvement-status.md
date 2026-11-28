@@ -54,7 +54,7 @@
 | [`list28`](improvement-cycles/improve-list28.md) | `list28` — A spec és a plan külső review-ja PR/MR-rel, kérésre | `Master merge kész` (2026-11-25) | `improve-list28` | 2026-11-25 | 2026-11-25 `d1a45a5` | — | beolvasztva a main-be |
 | [`list29`](improvement-cycles/improve-list29.md) | `list29` — Validálás csak a fő alkalmazásra; a dokumentáció oldaltáblájának sorrendje | `Master merge kész` (2026-11-27) | `improve-list29` | 2026-11-25 | 2026-11-27 `f308ff0` | — | beolvasztva a main-be; segédkód-ciklus és az oldaltábla új sorrendje |
 | [`list30`](improvement-cycles/improve-list30.md) | `list30` — Fekete doboz pluginok a validate három pontján, külön plugin-telepítővel; a Sonar az első gyári plugin (alapból `local`, `remote`-ra állítható) | `Master merge kész` (2026-11-28) | `improve-list30` | 2026-11-25 | 2026-11-28 `7f2fb56` | — | beolvasztva a main-be; 13 csomag, a keret tesztje zöld (917 eset) |
-| [`list31`](improvement-cycles/improve-list31.md) | `list31` — A plugin-pontok minden fázisban; a statikus tábla helyén az `implement` pontja; a `sonar-remote` két gyengesége; három új gyári plugin | `Végrehajtás alatt` (2026-11-28) | `improve-list31` | 2026-11-28 | — | — | csomagonként, `P1`-től |
+| [`list31`](improvement-cycles/improve-list31.md) | `list31` — A plugin-pontok minden fázisban; a statikus tábla helyén az `implement` pontja; a `sonar-remote` két gyengesége; három új gyári plugin | `Végrehajtás kész` (2026-11-28) | `improve-list31` | 2026-11-28 | — | — | P1–P11, a záró teszt zöld (auto, 928 pass) |
 
 ## Hibajavítások
 

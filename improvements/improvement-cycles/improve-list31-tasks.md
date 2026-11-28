@@ -58,7 +58,7 @@
 - [x] `E9` — a három új plugin
 - [x] `E10` — a CI `--preflight` (T1)
 - [x] `E11` — paritás, doksi-fa, termék-szöveg, állapot-tábla
-- [ ] `E12` — a záró teszt zöld
+- [x] `E12` — a záró teszt zöld
 - [x] `E13` — `DG14`
 - [x] `E14` — T0: a külső review és a review-pontok
 - [x] `E15` — a validálás és a quick-flow / `small-change` pontjai
