@@ -78,6 +78,24 @@ This is **phase 2 (0–9)** of the process: 0-init · 1-cycles · **2-spec ←**
 
 ---
 
+## Plugin anchors
+
+At the phase's anchors the project's plugin instances run (`.alespec-plugins/`; the anchor runner is `plugin-run.py`, with the cycle folder). No bound instance → one line, and go on. The anchors' output (`specs/cycle-NN-<cycle-name>/plugins/<anchor>/`) goes into git with the phase's closing commit. After a stop (`exit 2`), once the fix is done, the anchor can be called again — it runs again.
+
+- **`before_spec`** — **now**, after the prerequisites, before the work:
+
+  ```bash
+  python3 <platform-scripts-mappa>/plugin-run.py --point before_spec --cycle-dir specs/cycle-NN-<cycle-name>
+  ```
+
+  It runs once: a re-entry (after an external review, on the review branch or after the acceptance) gets the recorded result. `exit 2` → stop, a human decides: the phase does not start working.
+- **`spec_review`** — part of the quality check (*What you have to do* 5.): it runs at every quality check — after working in the items of an external review too —, and every call is a new run (`plugin-run.py --point spec_review --cycle-dir …`). `exit 1` → the printed items are points of the spec to fix: fix them, and run only the failed instance again (`--attempt <n> --only <instance>`, at most 3 attempts; then stop). Next to an **accepted** external review of the phase a fixable item is a stop too (`exit 2`): the document may no longer change — the next step is a new review round (`/as-external-review-create`).
+- **`after_spec`** — after the user's confirmation, **before writing the status and the closing commit** (`plugin-run.py --point after_spec --cycle-dir …`) — only at the real closing, on the cycle branch (not before a fixing commit on the external review branch). `exit 2` → no status change and no commit: a human decides; after the fix the anchor can be called again.
+
+On the stop branch (a stop of `before_spec` or `spec_review`) `after_spec` runs with `--stopped` before the phase ends — there every `FAIL_*` only warns —, then the phase stops.
+
+<!-- INCLUDE-ON-DEMAND:shared/plugin-point.md | a `plugin-run.py` call does not return `exit 0`, or you interpret its output (the exit codes, the model call, `--resume`, the re-run) -->
+
 ## What you have to do
 
 **If a `spec.md` already exists in the `specs/cycle-NN-<cycle-name>/` folder:** read `spec.md` and `spec-questions.md` (if it exists). **Look at `cycle-design-input.md` as well** — the user may have written into it or extended it since the previous round; process the items in it that are not yet reflected in the spec according to the rules of CD1. **Run the coordinate filtering (KX)** on the existing text — an earlier run (or another agent) may have left an environment coordinate or a deploy procedure in it; move these into `plan-input-from-prev.md` now. Then run the quality check. If you find a deficiency or a problem, add it as a question to `spec-questions.md`, and set the status of `spec.md` back according to the real state (`<status:open_questions>` or `<status:draft>`). Then continue according to the iteration rules.
@@ -381,8 +399,8 @@ Always append a new question to the end of the list, with the next sequential `Q
 2. If the question got answered: mark it with `[x]` in `spec-questions.md`, write a one-line summary next to it (`→ ...`), and carry the decision over into the appropriate section of `spec.md`. **Carry the decision into its place in the document:** replace the sentence the answer made invalid, do not write the new one next to it; when a concept is renamed, mark it once at the first occurrence: "(formerly: X)".
 3. If the answer opens a new question: add it immediately to the end of the `spec-questions.md` list with the next `Qnn` number, before you continue.
 4. Iterate until every question and every assumption has an `[x]` status.
-5. If every question and assumption is closed, run the quality check. If it passed, **put the question to the user**: <!-- INCLUDE:lang/02-write-spec.md#statusz-megerosites --> — Do not switch the status before the confirmation. **At the end of the answer, place the direct, clickable link of `spec.md`.** **External review (opt-in):** instead of the confirmation the user may also ask for an external review on the complete draft (`/as-external-review-create` — a PR / MR to the cycle branch); then the phase closes only after the acceptance, on the cycle branch, by *External review on the draft* (after the closing the local review branch is deleted, the closing message gives one line about the remote review branch). If they do not ask, the usual way is the confirmation.
-6. If the user confirms explicitly (e.g. "yes", "done", "go ahead"), set the status of `spec.md` to `<status:ready_for_plan>`, write the trace of the two machine checks into the `**<field:f_gate>:**` line of the header — `analyze-gate-check --paths-only, --temp-only — PASS (YYYY-MM-DD)`, only if both gave `0` at the closing; without the stamp `phase-commit.py --phase 02` stops —, **and commit immediately** — see the *Phase-closing commit* section below (`<PHASE-TAG>` = `02-spec`). Confirmation → writing the status → commit: this is a single sequence of steps; the *write boundary check* (below, WB3) runs after the confirmation, before the status write.
+5. If every question and assumption is closed, run the quality check (the `spec_review` anchor is part of it — see *Plugin anchors*). If it passed, **put the question to the user**: <!-- INCLUDE:lang/02-write-spec.md#statusz-megerosites --> — Do not switch the status before the confirmation. **At the end of the answer, place the direct, clickable link of `spec.md`.** **External review (opt-in):** instead of the confirmation the user may also ask for an external review on the complete draft (`/as-external-review-create` — a PR / MR to the cycle branch); then the phase closes only after the acceptance, on the cycle branch, by *External review on the draft* (after the closing the local review branch is deleted, the closing message gives one line about the remote review branch). If they do not ask, the usual way is the confirmation.
+6. If the user confirms explicitly (e.g. "yes", "done", "go ahead"), first the `after_spec` anchor runs (see *Plugin anchors*; on `exit 2` no status change), then set the status of `spec.md` to `<status:ready_for_plan>`, write the trace of the two machine checks into the `**<field:f_gate>:**` line of the header — `analyze-gate-check --paths-only, --temp-only — PASS (YYYY-MM-DD)`, only if both gave `0` at the closing; without the stamp `phase-commit.py --phase 02` stops —, **and commit immediately** — see the *Phase-closing commit* section below (`<PHASE-TAG>` = `02-spec`). Confirmation → writing the status → commit: this is a single sequence of steps; the *write boundary check* (below, WB3) runs after the confirmation, before the status write.
 
 Every iteration can be started with a new context: the current state of `spec.md` and `spec-questions.md` + this prompt is enough. At a restart, read `spec-questions.md`, and continue from the first question with a `[ ]` status.
 

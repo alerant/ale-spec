@@ -124,6 +124,24 @@ _A note: if the spec is `<status:ready_for_plan>`, `specs/roadmap.md` is implici
 ---
 ---
 
+## Plugin anchors
+
+At the phase's anchors the project's plugin instances run (`.alespec-plugins/`; the anchor runner is `plugin-run.py`, with the cycle folder). No bound instance → one line, and go on. The anchors' output (`specs/cycle-NN-<cycle-name>/plugins/<anchor>/`) goes into git with the phase's closing commit. After a stop (`exit 2`), once the fix is done, the anchor can be called again — it runs again.
+
+- **`before_plan_code`** — **now**, after the prerequisites, before the work:
+
+  ```bash
+  python3 <platform-scripts-mappa>/plugin-run.py --point before_plan_code --cycle-dir specs/cycle-NN-<cycle-name>
+  ```
+
+  It runs once: a re-entry (after an external review, on the review branch or after the acceptance) gets the recorded result. `exit 2` → stop, a human decides: the phase does not start working.
+- **`plan_code_review`** — part of the quality check (after the `0` of the *Mechanical gate before closing* (`analyze-gate-check.py --plan-code-only`)): it runs at every quality check — after working in the items of an external review too —, and every call is a new run (`plugin-run.py --point plan_code_review --cycle-dir …`). `exit 1` → the printed items are points of the plan to fix: fix them, and run only the failed instance again (`--attempt <n> --only <instance>`, at most 3 attempts; then stop). Next to an **accepted** external review of the phase a fixable item is a stop too (`exit 2`): the document may no longer change — the next step is a new review round (`/as-external-review-create`).
+- **`after_plan_code`** — after the user's confirmation, **before writing the status and the closing commit** (`plugin-run.py --point after_plan_code --cycle-dir …`) — only at the real closing, on the cycle branch (not before a fixing commit on the external review branch). `exit 2` → no status change and no commit: a human decides; after the fix the anchor can be called again.
+
+On the stop branch (a stop of `before_plan_code` or `plan_code_review`) `after_plan_code` runs with `--stopped` before the phase ends — there every `FAIL_*` only warns —, then the phase stops.
+
+<!-- INCLUDE-ON-DEMAND:shared/plugin-point.md | a `plugin-run.py` call does not return `exit 0`, or you interpret its output (the exit codes, the model call, `--resume`, the re-run) -->
+
 ## Continuing after an interrupted run
 
 If the plan phase is interrupted and continues in a new session:
@@ -663,7 +681,7 @@ python3 <platform-scripts-mappa>/analyze-gate-check.py specs/cycle-NN-<cycle-nam
 
 > **The test-side checks deliberately do NOT run in this mode** (`TS1–TS8`, `TA1`, `TI1`, `PH1`, `TS7`, the coverage chain and the presence of `<sec:machine_run_table>`) — those are measured by the closing of `03b` with the full `--plan-only` mode. A `DoD-NN` proven exclusively by a test **cannot yet** be covered here; measuring these now would make the gate give a false FAIL. The **form** of the `<sec:reverse_coverage>` table, however, belongs to the code half, so it is measured here too: every row names a `[P-…]` section (`S3`) — `03b` cannot rewrite the rows of the code half.
 
-- **`0`** → the closing can continue.
+- **`0`** → the `plan_code_review` anchor (see *Plugin anchors*); if it lets the phase on too, the closing can continue.
 - **`1`** → **no status change.** Fix the `<ui:mk_target_phase>: 03` items **now**, then run the gate again; send the `<ui:mk_target_phase>: 02` items back to `02` according to *Spec critique* / *Stopping rules* (`spec-input-from-next.md`, NX3) — you do not write the spec yourself.
 - **`2`** → a usage error → report it, do not guess.
 
@@ -683,6 +701,7 @@ python3 <platform-scripts-mappa>/analyze-gate-check.py specs/cycle-NN-<cycle-nam
 
 
 If the user confirms:
+- **First the `after_plan_code` anchor runs** (see *Plugin anchors*); on `exit 2` no status change and no commit.
 - Set the status of `plan.md` to `<status:ready_for_test_plan>`.
 - **Before the status change run every item of the *Closing gate (TP2-code)***, and print the ticked list in your answer. With any `[ ]` there is no status change.
 - **Before the status change the *Mechanical gate* (see above) returned `0` as well.**

@@ -70,6 +70,23 @@ This is **phase 4 (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3-pl
 
 ---
 
+## Plugin anchors
+
+At the phase's anchors the project's plugin instances run (`.alespec-plugins/`; the anchor runner is `plugin-run.py`, with the cycle folder). No bound instance → one line, and go on. The anchors' output (`specs/cycle-NN-<cycle-name>/plugins/<anchor>/`) goes into git with the phase's closing commit. After a stop (`exit 2`), once the fix is done, the anchor can be called again — it runs again.
+
+- **`before_tasks`** — **now**, after the prerequisites, before the work:
+
+  ```bash
+  python3 <platform-scripts-mappa>/plugin-run.py --point before_tasks --cycle-dir specs/cycle-NN-<cycle-name>
+  ```
+
+  It runs once: a re-entry gets the recorded result. `exit 2` → stop, a human decides: the phase does not start working.
+- **`after_tasks`** — after the user's confirmation, **before writing the status and the closing commit** (`plugin-run.py --point after_tasks --cycle-dir …`). `exit 2` → no status change and no commit: a human decides; after the fix the anchor can be called again.
+
+On the stop branch (a stop of `before_tasks`) `after_tasks` runs with `--stopped` before the phase ends — there every `FAIL_*` only warns —, then the phase stops.
+
+<!-- INCLUDE-ON-DEMAND:shared/plugin-point.md | a `plugin-run.py` call does not return `exit 0`, or you interpret its output (the exit codes, the model call, `--resume`, the re-run) -->
+
 ## Continuing after an interrupted run
 
 If writing tasks.md was interrupted and continues in a new session:
@@ -322,6 +339,7 @@ If the list is complete, the quality check passed **and the mechanical gate retu
 <!-- INCLUDE:lang/04-write-tasks.md#statusz-megerosites --> — Do not switch the status before the confirmation. **At the end of the answer, place the direct, clickable link of `tasks.md`.**
 
 If the user confirms:
+- **First the `after_tasks` anchor runs** (see *Plugin anchors*); on `exit 2` no status change and no commit.
 - **The *write boundary* is checked by the closing call, before the commit (below, WB3)** — on `OUTSIDE` it stops without a commit.
 - Set the status of `tasks.md` to `<status:ready_for_implement>`.
 - **Commit immediately** according to the *Phase-closing commit* below (`<PHASE-TAG>` = `04-tasks`). Confirmation → writing the status → commit: this is a single sequence of steps, do not interrupt it.

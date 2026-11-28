@@ -124,6 +124,24 @@ _Megjegyzés: ha a spec `<status:ready_for_plan>`, a `specs/roadmap.md` implicit
 ---
 ---
 
+## Plugin-pontok
+
+A fázis pontjain a projekt plugin-példányai futnak (`.alespec-plugins/`; a pont-futtató a `plugin-run.py`, a ciklus mappájával). Nincs bekötött példány → egy sor, és tovább. A pontok kimenete (`specs/cycle-NN-<cycle-name>/plugins/<pont>/`) a fázis záró commitjával kerül a gitbe. Egy megállás (`exit 2`) után, a teendő elvégzése után a pont újrahívható — újra fut.
+
+- **`before_plan_code`** — **most**, az előfeltételek után, a munka előtt:
+
+  ```bash
+  python3 <platform-scripts-mappa>/plugin-run.py --point before_plan_code --cycle-dir specs/cycle-NN-<cycle-name>
+  ```
+
+  Egyszer fut: egy újrabelépés (a külső review után, a review-ágon vagy az elfogadás után) a rögzített eredményt kapja. `exit 2` → megállás, ember dönt: a fázis nem kezd munkába.
+- **`plan_code_review`** — a minőségellenőrzés része (a *Mechanikus kapu a lezárás előtt* `0`-ja után (`analyze-gate-check.py --plan-code-only`)): minden minőségellenőrzéskor fut — a külső review tételeinek bedolgozása után is —, és minden hívás új futás (`plugin-run.py --point plan_code_review --cycle-dir …`). `exit 1` → a kiírt tételek a terv javítandó pontjai: javítsd őket, és futtasd újra csak a bukott példányt (`--attempt <n> --only <példány>`, legfeljebb 3 kísérlet; utána megállás). A fázis **elfogadott** külső review-ja mellett a javítható tétel is megállás (`exit 2`): a dokumentum már nem változhat — a teendő egy új review-kör (`/as-external-review-create`).
+- **`after_plan_code`** — a felhasználó megerősítése után, **a státuszírás és a záró commit előtt** (`plugin-run.py --point after_plan_code --cycle-dir …`) — csak a valódi zárásnál, a ciklus ágán (a külső review-ág javító commitja előtt nem). `exit 2` → nincs státuszváltás és commit: ember dönt; a teendő után a pont újrahívható.
+
+A megállás-ágon (a `before_plan_code` vagy a `plan_code_review` megállása) a fázis lezárása előtt az `after_plan_code` `--stopped`-dal fut — ott minden `FAIL_*` csak figyelmeztet —, utána a fázis megáll.
+
+<!-- INCLUDE-ON-DEMAND:shared/plugin-point.md | egy `plugin-run.py` hívás nem `exit 0`-val tér vissza, vagy a kimenetét értelmezed (a kilépő kódok, a modell-hívás, a `--resume`, az újrafuttatás) -->
+
 ## Folytatás megszakított futás után
 
 Ha a plan fázis megszakad és új sessionban folytatódik:
@@ -663,7 +681,7 @@ python3 <platform-scripts-mappa>/analyze-gate-check.py specs/cycle-NN-<cycle-nam
 
 > **A teszt-oldali checkek ebben a módban szándékosan NEM futnak** (`TS1–TS8`, `TA1`, `TI1`, `PH1`, `TS7`, a lefedettségi lánc és a `<sec:machine_run_table>` megléte) — azokat a `03b` lezárása méri a teljes `--plan-only` móddal. Egy kizárólag teszttel igazolt `DoD-NN` itt még **nem lehet** lefedve; ha ezeket most mérnénk, a kapu hamis FAIL-t adna. A `<sec:reverse_coverage>` tábla **formája** viszont a kód-félé, ezért itt is mérve van: minden sor egy `[P-…]` szekciót nevez meg (`S3`) — a `03b` a kód-fél sorait nem írhatja át.
 
-- **`0`** → folytatható a lezárás.
+- **`0`** → a `plan_code_review` pont (lásd *Plugin-pontok*); ha az is továbbenged, folytatható a lezárás.
 - **`1`** → **nincs státuszváltás.** A `<ui:mk_target_phase>: 03` tételeket **most javítsd**, majd futtasd újra a kaput; a `<ui:mk_target_phase>: 02` tételeket a *Spec kritika* / *Megállási szabályok* szerint küldd vissza a `02`-nek (`spec-input-from-next.md`, NX3) — a spec-et magad nem írod.
 - **`2`** → használati hiba → jelezd, ne találgass.
 
@@ -683,6 +701,7 @@ python3 <platform-scripts-mappa>/analyze-gate-check.py specs/cycle-NN-<cycle-nam
 
 
 Ha a felhasználó megerősíti:
+- **Előbb az `after_plan_code` pont fut** (lásd *Plugin-pontok*); `exit 2`-nél nincs státuszváltás és commit.
 - Állítsd a `plan.md` státuszát `<status:ready_for_test_plan>`-re.
 - **A státuszváltás előtt futtasd le a *Lezárási kapu (TP2-code)* minden pontját**, és a kipipált listát írd ki a válaszodban. Bármely `[ ]` esetén nincs státuszváltás.
 - **A státuszváltás előtt a *Mechanikus kapu* (lásd fent) is `0`-t adott.**

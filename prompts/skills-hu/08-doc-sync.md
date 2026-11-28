@@ -84,6 +84,24 @@ A munkafájljaid:
 
 ---
 
+## Plugin-pontok
+
+A fázis pontjain a projekt plugin-példányai futnak (`.alespec-plugins/`; a pont-futtató a `plugin-run.py`, a ciklus mappájával). Nincs bekötött példány → egy sor, és tovább. A pontok kimenete (`specs/cycle-NN-<cycle-name>/plugins/<pont>/`) a fázis záró commitjával kerül a gitbe. Egy megállás (`exit 2`) után, a teendő elvégzése után a pont újrahívható — újra fut.
+
+- **`before_doc_sync`** — **most**, az előfeltételek után, a munka előtt:
+
+  ```bash
+  python3 <platform-scripts-mappa>/plugin-run.py --point before_doc_sync --cycle-dir specs/cycle-NN-<cycle-name>
+  ```
+
+  Egyszer fut: egy újrabelépés a rögzített eredményt kapja. `exit 2` → megállás, ember dönt: a fázis nem kezd munkába.
+- **`doc_sync_scan`** — a DS22 magkapu (Réteg 1) után, ugyanígy (`plugin-run.py --point doc_sync_scan --cycle-dir …`). Minden `FAIL_*` megállás (`exit 2`): a tételek a `doc-sync-questions.md`-be kerülnek új `Knn`-ként, és az ember vezette javítás (DS10) dolgozik rajtuk — a doc-sync nem önjavító hurok; a javítás után a pont újrahívható.
+- **`after_doc_sync`** — a zöld kapu után, a záró commit előtt (`plugin-run.py --point after_doc_sync --cycle-dir …`). `exit 2` → nincs commit: ember dönt; a teendő után a pont újrahívható.
+
+A megállás-ágon (a `before_doc_sync` megállása, vagy a fázis megáll, mielőtt a kapu zöld lenne) a fázis lezárása előtt az `after_doc_sync` `--stopped`-dal fut — ott minden `FAIL_*` csak figyelmeztet —, utána a fázis megáll.
+
+<!-- INCLUDE-ON-DEMAND:shared/plugin-point.md | egy `plugin-run.py` hívás nem `exit 0`-val tér vissza, vagy a kimenetét értelmezed (a kilépő kódok, a modell-hívás, a `--resume`, az újrafuttatás) -->
+
 ## Skill-szintű fájl-mandátum (DS13 — generikusság)
 
 A skill **csak két fájlt nevez meg kötelezőként**, amelyet a doc-sync akkor is legyárt és karbantart, ha a felhasználó nem hozza létre explicit:
@@ -734,6 +752,8 @@ A **2. pontot** (minden forrásbeli ábra átkerült-e — DS7) a szkript csak i
 
 A szkript kilépő kódja (`0` = mindhárom kemény check PASS, `1` = legalább egy FAIL) + a 2. pont saját ellenőrzésed alapján dől el, hogy a kapu összességében PASS-e.
 
+**A `doc_sync_scan` pont** a magkapu zöldje után fut (lásd *Plugin-pontok*); a `FAIL_*`-ja a lenti ember vezette javításhoz kerül.
+
 ### Réteg 2 — feltételes, deklaráció-vezérelt kereszt-ellenőrzés
 
 **HA** a `conventions.md` `## <sec:cv_references>` szekciója megad egy API-leírót (openapi/swagger/stb.), **AKKOR** a doc-sync összeveti vele a generált interfész/endpoint-leltárt. **Ha nincs deklarálva → ezt a check-et KIHAGYOD, nem blokkol.** (Ezért a `system-overview.md` „endpoint-leltár" szekciója is feltételes.)
@@ -912,6 +932,7 @@ Minden tétel egy sor + (a `<status:op_reconciliation>`/`<status:op_new>` tétel
 
 A kapu zöldre futása után — **és csak akkor, ha a TC12 promóciós ajánlatra megjött a válasz** (nyitott `[ ]` promóciós kérdéssel a fázis nem zárható le):
 
+0. **Az `after_doc_sync` pont** (lásd *Plugin-pontok*; `exit 2`-nél nincs commit, ember dönt).
 1. **Commit** — a záró üzenet `phase-commit.py --phase 08` hívása végzi, a *Fázis-záró commit* szerint: előtte a verzió-bélyeg (`alespec-version.py --stamp … --phase 08-doc-sync`), utána a `docs-generated/`, a módosított README-k, a `specs/test-conventions.md` (ha létezik) és a ciklus mappájának fájljai, `cycle-NN: 08-doc-sync` üzenettel; újrafuttatásnál `--rerun` (az üzenet: `cycle-NN: 08-doc-sync (újrafuttatás)`). Az áthelyezett vagy bootstrap-fájlt, amelyet a script nem lát, `--add <fájl>`-lal add meg. `exit 1` → commit nélkül állt meg: a kimenet teendőjét hajtsd végre (egy idegen, nem követett `specs/` útnál törlés; `--keep <út>` csak a felhasználó jóváhagyásával), és hívd újra.
 
 2. **Jelezd a felhasználónak a következő lépést:**

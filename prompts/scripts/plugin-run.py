@@ -53,7 +53,9 @@ mappája elrejti magát a git elől (`.gitignore` = `*`): a fázis a pont után 
   `--stopped` (a fázis megállás-ága) és a takarítás: FAIL_* → figyelmeztető sor, exit 0
 
 Egy pont egy mappában egyszer fut: a kész pont újrahívása a rögzített eredményt adja (a
-kísérletes pontokon kísérletenként; a review-pontokon minden új hívás új `run-NN/`).
+kísérletes pontokon kísérletenként; a review-pontokon minden új hívás új `run-NN/`). Kivétel a
+megállással (exit 2) zárt pont: az újrahívása — a teendő elvégzése után — újra futtatja; és a
+megállás-ágon (`--stopped`) futott pont: a `--stopped` nélküli hívás (a valódi zárás) újra futtatja.
 
 Használat:
 
@@ -333,6 +335,11 @@ def run_point(args):
     if args.resume:
         if not state or not state.get("pending"):
             die(ui("plr_nothing_pending", point=args.point))
+    elif state and state.get("done") and not args.stopped and (state.get("exit") == STOP or state.get("stopped")):
+        # a megállással zárt pont újrahívása (a teendő elvégzése után), és a megállás-ágon
+        # (`--stopped`) futott pont a valódi záráskor újra fut
+        print(ui("plr_rerun_after_stop", point=args.point))
+        state = None
     elif state and state.get("done"):
         print(ui("plr_already_done", point=args.point, path=rel(pdir / STATE, root)))
         return report(state, args, root, pdir, cdir)
@@ -396,7 +403,10 @@ def run_point(args):
         save_state(pdir, state)
     state["done"] = True
     save_state(pdir, state)
-    return report(state, args, root, pdir, cdir)
+    code = report(state, args, root, pdir, cdir)
+    state["exit"] = code
+    save_state(pdir, state)
+    return code
 
 
 def key(step):

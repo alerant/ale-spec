@@ -142,6 +142,29 @@ Ha egy analízis-segédfájlra szükséged van (jegyzet, köztes lista), az is *
 
 ---
 
+## Plugin-pontok
+
+A fázis pontjain a projekt plugin-példányai futnak (`.alespec-plugins/`; a pont-futtató a `plugin-run.py`, a ciklus mappájával). Nincs bekötött példány → egy sor, és tovább. A pontok kimenete (`specs/cycle-NN-<cycle-name>/plugins/<pont>/`) a fázis záró commitjával kerül a gitbe. Egy megállás (`exit 2`) után, a teendő elvégzése után a pont újrahívható — újra fut.
+
+- **`before_analyze`** — **most**, az előfeltételek után, a munka előtt:
+
+  ```bash
+  python3 <platform-scripts-mappa>/plugin-run.py --point before_analyze --cycle-dir specs/cycle-NN-<cycle-name>
+  ```
+
+  Egyszer fut: egy újrabelépés a rögzített eredményt kapja. `exit 2` → megállás, ember dönt: a fázis nem kezd munkába.
+- **`analyze_scan`** — a hurok minden iterációjának 0. lépésében (a diagnózissal, a mechanikus kapu mellett), az iteráció mappájával:
+
+  ```bash
+  python3 <platform-scripts-mappa>/plugin-run.py --point analyze_scan \
+    --round-dir specs/cycle-NN-<cycle-name>/analyze/iter-NN
+  ```
+
+  `exit 1` → a kiírt `fixable-item: "<példány>: <id>"` tételek `<status:must_fix>` tételek: a riport táblájába és az iteráció task-listájára kerülnek (az azonosítójuk `<példány>: <id>`), a célfázist a tétel szövege dönti el (a spec, a terv vagy a tasks hibája → `as-spec-fixer` / `as-plan-fixer` / `as-tasks-fixer`), a hurok korlátjával (`max X`); ha egy tétel egyikhez sem sorolható, megállás (ember dönt). `exit 2` → megállás, ember dönt (a FAIL ág).
+- **`after_analyze`** — a lezárás előtt, a riport kapuja után: a PASS ágon a záró commit előtt (`plugin-run.py --point after_analyze --cycle-dir …`); a FAIL ágon `--stopped`-dal (ott minden `FAIL_*` csak figyelmeztet). `exit 2` a PASS ágon → nincs záró commit: ember dönt; a teendő után a pont újrahívható.
+
+<!-- INCLUDE-ON-DEMAND:shared/plugin-point.md | egy `plugin-run.py` hívás nem `exit 0`-val tér vissza, vagy a kimenetét értelmezed (a kilépő kódok, a modell-hívás, a `--resume`, az újrafuttatás) -->
+
 ## Folytatás megszakított futás után
 
 **A folytatás első diagnózisa ellenőrző lista NÉLKÜL indul** — nem tudhatod, hol szakadt meg a javítás, így nincs értelmes „előző iteráció". A diagnózis — mint mindig — teljes, és a mechanikus kapu (0. lépés) is fut.
@@ -455,7 +478,7 @@ FAIL esetén **nem** adod vissza egyszerűen a vezérlést a felhasználónak. H
 
 ### A hurok egy iterációja
 
-0. **Diagnózis.** Mechanikus kapu `--emit-slices --iteration <N>`-nel (0. lépés), majd a négy elemzés egyetlen üzenetben (lásd „A négy elemzés"). Az eredményt összefésülöd, és megírod az iteráció alfejezetét (lásd „Élő riport (AR1)"). Ha a riport még nem létezik, **most hozd létre** `IN_PROGRESS` státusszal — az első fixer indítása ELŐTT. Riport nélkül ne indíts fixert: a felhasználónak nem lenne mit elolvasnia arról, min dolgozik a hurok.
+0. **Diagnózis.** Mechanikus kapu `--emit-slices --iteration <N>`-nel (0. lépés), mellette az `analyze_scan` pont az iteráció mappájával (lásd *Plugin-pontok*; a javítható tételei a task-lista tételei), majd a négy elemzés egyetlen üzenetben (lásd „A négy elemzés"). Az eredményt összefésülöd, és megírod az iteráció alfejezetét (lásd „Élő riport (AR1)"). Ha a riport még nem létezik, **most hozd létre** `IN_PROGRESS` státusszal — az első fixer indítása ELŐTT. Riport nélkül ne indíts fixert: a felhasználónak nem lenne mit elolvasnia arról, min dolgozik a hurok.
 0.a **A riport kapuja + a felhasználó döntése.** Futtasd: `analyze-gate-check.py specs/cycle-NN-<cycle-name> --report-only`. A visszasorolandó `<status:must_fix>` tételt (RC6) tedd `<status:suggested>`-be, a többi jelzett hibát javítsd a riportban, és futtasd újra, amíg tiszta. A kapu `[RC11]` figyelmeztetése (feltételezésnek tűnő `<status:must_fix>`, repó-bizonyíték nélkül) nem hiba: a tétel `<status:must_fix>` marad, de a felhasználónak a döntésnél a jelzéssel együtt mutatod. A hibát a kapu kimenete szerint javítod — a kimenet megnevezi a hibás helyet és a hiányzó elemet —, a keret scriptjeinek forrását nem olvasod: a visszafejtés drágább és pontatlanabb, mint egy újabb futtatás. Utána kérdezd meg a felhasználót az új `<status:suggested>` / `<status:nice_to_have>` tételekről (lásd „A felhasználó döntése"), írd a döntést a táblába, és írd meg az iteráció task-listáját. **Ha a task-lista üres** (nincs `<status:must_fix>`, és a felhasználó semmit nem kért) → ez a lezáró iteráció: ugrás a „Státusz kezelés → PASS"-ra.
 1. **Célfázis meghatározása.** Az iteráció task-listájának **nyitott** tételeinek kategóriáiból (a fenti leképezés szerint) határozd meg a **legkorábbi érintett célfázist** (02/03/04). Ez a fixer belépési pontja. A hurok minden további pontja **kizárólag a task-lista nyitott tételeivel** dolgozik.
 1.a **Lokális fix-batch — PÁRHUZAMOS indítás (LF1).** Mielőtt a szekvenciális útra lépnél, osztályozd a task-lista nyitott tételeit:
@@ -651,7 +674,7 @@ Teendők **sorban**:
    ```
    **Ha `<status:must_fix>`-et ad, ne folytasd a 2. ponttal** — pótold a hiányzó sorokat, blokkokat, mezőket a riportban, és futtasd újra, amíg tiszta. Ez nem új iteráció (nem fogyaszt `X`-et): a riport a te írásod, nem a fixereké.
 2. **Vedd le a `[analyze-loop]` markert** minden érintett dokumentumról — a fixerek a fázis valódi záró-státuszát adták (`<status:ready_for_plan>` / `<status:ready_for_tasks>` / `<status:ready_for_implement>`); ellenőrizd, hogy ez áll-e mindegyiken.
-3. **Egyetlen lezáró commit** (a hurok alatt nem volt köztes commit) — **kötelező**: a lenti 5. pont záró üzenetének `phase-commit.py --phase 05` hívása végzi, a *Fázis-záró commit* szekció szerint (a mappa, `cycle-NN: 05-analyze`).
+3. **Előbb az `after_analyze` pont** (lásd *Plugin-pontok*; `exit 2`-nél nincs commit, ember dönt). **Egyetlen lezáró commit** (a hurok alatt nem volt köztes commit) — **kötelező**: a lenti 5. pont záró üzenetének `phase-commit.py --phase 05` hívása végzi, a *Fázis-záró commit* szekció szerint (a mappa, `cycle-NN: 05-analyze`).
 4. **Ha a felhasználó javaslatokat nem kért:** egy mondatban mondd meg, hányat, és hogy a riport tábláiban `[ ]` cellával visszakereshetők — a `PASS` tudatosan elfogadott javaslatok mellett született.
 5. Jelezd a felhasználónak a következő lépést és a fázis indító parancsát:
 <!-- INCLUDE:lang/05-analyze.md#zaro-uzenet -->
@@ -669,7 +692,7 @@ Teendők **sorban**:
    ```
    `FAIL` mellett az utolsó iteráció nyitott tételei szándékosan nyitottak maradnak (RC3 csak a lezárt iterációt nézi) — de a tábla teljessége, a részletes blokkok és a szöveg-padló itt is számít: a `FAIL` riport is ember által olvasható, javítható diagnózis kell hogy maradjon a folytatáshoz.
 2. **Hagyd rajta a `[analyze-loop]` markert** az érintett dokumentumokon — így a felhasználó (vagy egy következő session) látja, hogy a hurok nyitotta vissza őket, és hol akadt el.
-3. **Egyetlen lezáró commit** — **kötelező** (a FAIL ág sem kivétel), a *Fázis-záró commit* szekció szerint; itt a záró farok nélkül, mert a fázis kérdéssel zárul, nem a következő fázisra küld:
+3. **Előbb az `after_analyze` pont `--stopped`-dal** (lásd *Plugin-pontok*; a `FAIL_*` itt csak figyelmeztet). **Egyetlen lezáró commit** — **kötelező** (a FAIL ág sem kivétel), a *Fázis-záró commit* szekció szerint; itt a záró farok nélkül, mert a fázis kérdéssel zárul, nem a következő fázisra küld:
    ```bash
    python3 <platform-scripts-mappa>/phase-commit.py --phase 05 --cycle specs/cycle-NN-<cycle-name> --no-close
    ```

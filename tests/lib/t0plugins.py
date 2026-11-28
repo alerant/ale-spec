@@ -420,7 +420,8 @@ def _points_folders(ctx):
     külön mappába (egy fázis második pontja nem kapja a „már lefutott” választ); az
     `analyze_scan` az `iter-NN/plugins/analyze_scan/`-ba, `FAIL_FIXABLE` → `exit 1`; a
     `small-change` `implement_check`-je a `test-runs/small-change/<UTC>/plugins/implement_check/`
-    alá, ciklus-azonosító nélkül; a `01` és a `06` stage-listája a pont mappáját viszi."""
+    alá, ciklus-azonosító nélkül; a `01` és a `06` stage-listája a pont mappáját viszi; a megállással
+    zárt pont és a `--stopped` futás utáni valódi zárás újra fut, a zöld pont nem."""
     problems = []
     root, codes = _project(ctx)
     _instance(root, "01-p", "probe", run=[(p, 10) for p in CYCLE_POINTS + tuple(NINE)])
@@ -445,6 +446,19 @@ def _points_folders(ctx):
         expect(r, 2, "MEGÁLLÁS", point, problems=problems, label=f"{point} FAIL_FIXABLE")
     r = _run(ctx, root2, codes2, "--point", "after_tasks", "--cycle-dir", CYCLE, "--stopped")
     expect(r, 0, "figyelmeztetés", problems=problems, label="after_tasks --stopped")
+    n = len(_log(root2))
+    r = _run(ctx, root2, codes2, "--point", "after_tasks", "--cycle-dir", CYCLE)
+    expect(r, 2, "most újra fut", problems=problems, label="after_tasks a --stopped futás után")
+    if len(_log(root2)) != n + 1:
+        problems.append("a --stopped futás utáni valódi zárás nem futtatta újra a pontot")
+    _instance(root2, "01-bad", "probe", run=[("before_spec", 10), ("doc_sync_scan", 10), ("before_deploy", 10),
+                                            ("after_deploy", 10), ("after_tasks", 10)])
+    r = _run(ctx, root2, codes2, "--point", "before_spec", "--cycle-dir", CYCLE)
+    expect(r, 0, "most újra fut", "rendben a pont", problems=problems, label="before_spec a megállás és a teendő után")
+    r = _run(ctx, root2, codes2, "--point", "before_spec", "--cycle-dir", CYCLE)
+    expect(r, 0, "már lefutott", problems=problems, label="before_spec a zöld futás után")
+    _instance(root2, "01-bad", "probe", run=[("before_spec", 10), ("doc_sync_scan", 10), ("before_deploy", 10),
+                                            ("after_deploy", 10), ("after_tasks", 10)], settings=bad)
     _instance(root2, "02-fatal", "probe", run=[("after_spec", 10)], settings={"status": "FAIL_FATAL"})
     r = _run(ctx, root2, codes2, "--point", "after_spec", "--cycle-dir", CYCLE)
     expect(r, 2, "MEGÁLLÁS", problems=problems, label="after_spec FAIL_FATAL")

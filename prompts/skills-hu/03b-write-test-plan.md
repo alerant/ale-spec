@@ -149,6 +149,24 @@ Ez a folyamat **3b. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3a-kód
 
 ---
 
+## Plugin-pontok
+
+A fázis pontjain a projekt plugin-példányai futnak (`.alespec-plugins/`; a pont-futtató a `plugin-run.py`, a ciklus mappájával). Nincs bekötött példány → egy sor, és tovább. A pontok kimenete (`specs/cycle-NN-<cycle-name>/plugins/<pont>/`) a fázis záró commitjával kerül a gitbe. Egy megállás (`exit 2`) után, a teendő elvégzése után a pont újrahívható — újra fut.
+
+- **`before_plan_test`** — **most**, az előfeltételek után, a munka előtt:
+
+  ```bash
+  python3 <platform-scripts-mappa>/plugin-run.py --point before_plan_test --cycle-dir specs/cycle-NN-<cycle-name>
+  ```
+
+  Egyszer fut: egy újrabelépés (a külső review után, a review-ágon vagy az elfogadás után) a rögzített eredményt kapja. `exit 2` → megállás, ember dönt: a fázis nem kezd munkába.
+- **`plan_test_review`** — a minőségellenőrzés része (a *Mechanikus kapu a lezárás előtt* `0`-ja után (`analyze-gate-check.py --plan-only`)): minden minőségellenőrzéskor fut — a külső review tételeinek bedolgozása után is —, és minden hívás új futás (`plugin-run.py --point plan_test_review --cycle-dir …`). `exit 1` → a kiírt tételek a terv javítandó pontjai: javítsd őket, és futtasd újra csak a bukott példányt (`--attempt <n> --only <példány>`, legfeljebb 3 kísérlet; utána megállás). A fázis **elfogadott** külső review-ja mellett a javítható tétel is megállás (`exit 2`): a dokumentum már nem változhat — a teendő egy új review-kör (`/as-external-review-create`).
+- **`after_plan_test`** — a felhasználó megerősítése után, **a státuszírás és a záró commit előtt** (`plugin-run.py --point after_plan_test --cycle-dir …`) — csak a valódi zárásnál, a ciklus ágán (a külső review-ág javító commitja előtt nem). `exit 2` → nincs státuszváltás és commit: ember dönt; a teendő után a pont újrahívható.
+
+A megállás-ágon (a `before_plan_test` vagy a `plan_test_review` megállása) a fázis lezárása előtt az `after_plan_test` `--stopped`-dal fut — ott minden `FAIL_*` csak figyelmeztet —, utána a fázis megáll.
+
+<!-- INCLUDE-ON-DEMAND:shared/plugin-point.md | egy `plugin-run.py` hívás nem `exit 0`-val tér vissza, vagy a kimenetét értelmezed (a kilépő kódok, a modell-hívás, a `--resume`, az újrafuttatás) -->
+
 ## Folytatás megszakított futás után
 
 Ha a teszt-terv fázis megszakad és új sessionban folytatódik:
@@ -740,7 +758,7 @@ python3 <platform-scripts-mappa>/analyze-gate-check.py specs/cycle-NN-<cycle-nam
 
 **Mit fed le ebben a módban:** `[P-…]` azonosítók formátuma és egyedisége (P1), a kötelező plan-táblák megléte (S1), a `<sec:reverse_coverage>` sorainak `[P-…]` azonosítója (S3) és spec-forrása (`SC2`), minden tervezett `[P-…]` szekció a táblában (`SC3`), minden `DoD-NN` visszavezethetősége plan-képességre (C1), a `<sec:spec_coverage>` TP1-teljessége (C3), a `<sec:config_lifecycle>` üres és `→ 03b` jelölésű cellái (C4), a `<sec:environment_coords>` placeholderei és üres cellái (C6, KO1), a teszt-forgatókönyvek tartalmi padlója (TS1–TS8), a tesztfájl-adatlapok (TA1), a teszt-azonosítók névtere (TI1), a futtatási fázis (PH1), a futtatható cellák a tábla minden során (PH2), a spec-lefedettség `TS-NN` hivatkozásai (TS7), a plan `path:sor` horgonyai (A2/A2b), az a dokumentum hangja kemény padlója (A3) és a `DoD-NN` azonosítók a specben (D2). **Ez a teljes plan kapuja** — a kód-fél checkjeit is újra méri. A task-oldal a `04` lezárásakor fut.
 
-- **`0`** → folytatható a lezárás.
+- **`0`** → a `plan_test_review` pont (lásd *Plugin-pontok*); ha az is továbbenged, folytatható a lezárás.
 - **`1`** → **nincs státuszváltás.** A `<ui:mk_target_phase>: 03` tételeket **most javítsd** — de **csak a teszt-oldaliakat**. A `<ui:mk_target_phase>: 03b` tétel mindig a tiéd (például egy teszt-szakaszbeli `http://` cím: `https://`, vagy a `<sec:plan_http_exceptions_test>` listára indokkal). Ha a megállapítás a kód-félre esik (koordináta, `[P-…]` cél, konfiguráció), az `Knn` kérdés vagy visszaküldés a `03a`-nak (`plan-input-from-next.md`, NX3). A `<ui:mk_target_phase>: 02` tételeket a *Spec kritika* szerint küldd vissza a `02`-nek (`spec-input-from-next.md`, NX3) — a spec-et magad nem írod.
 - **`2`** → használati hiba → jelezd, ne találgass.
 
@@ -760,6 +778,7 @@ python3 <platform-scripts-mappa>/analyze-gate-check.py specs/cycle-NN-<cycle-nam
 
 
 Ha a felhasználó megerősíti:
+- **Előbb az `after_plan_test` pont fut** (lásd *Plugin-pontok*); `exit 2`-nél nincs státuszváltás és commit.
 - Állítsd a `plan.md` státuszát `<status:ready_for_tasks>`-re.
 - **A státuszváltás előtt futtasd le a *Lezárási kapu (TP2-test)* minden pontját**, és a kipipált listát írd ki a válaszodban. Bármely `[ ]` esetén nincs státuszváltás.
 - **A státuszváltás előtt a *Mechanikus kapu* (lásd fent) is `0`-t adott.**

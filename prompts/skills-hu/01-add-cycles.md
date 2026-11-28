@@ -49,6 +49,22 @@ Ez a folyamat **1. fázisa (0–9)**: 0-init · **1-ciklusok ←** · 2-spec · 
 
 ---
 
+## Plugin-pont: `after_cycle_open`
+
+A ciklus mappájának létrehozása után, **a fázis-záró commit előtt** (az A, a B és a C mód lezárásában) a pont-futtató az `after_cycle_open` pont plugin-példányait futtatja (például egy jegy nyitása, egy értesítés):
+
+```bash
+python3 <platform-scripts-mappa>/plugin-run.py --point after_cycle_open --cycle-dir specs/cycle-NN-<cycle-name>
+```
+
+- `exit 0` → tovább a záró commitra (a pont kimenete, `specs/cycle-NN-<cycle-name>/plugins/after_cycle_open/`, a commit része); nincs bekötött példány → egy sor.
+- `exit 2` → **megállás, commit nélkül**: ember dönt, a teendő a kiírt sorokban; a teendő után a pont újrahívható (újra fut), utána a záró commit.
+- `exit 3` → egy `mcp` / `agent` példány hívása, utána a kiírt `--resume`.
+
+No-VCS ágon is fut (csak a commit marad ki).
+
+<!-- INCLUDE-ON-DEMAND:shared/plugin-point.md | egy `plugin-run.py` hívás nem `exit 0`-val tér vissza, vagy a kimenetét értelmezed (a kilépő kódok, a modell-hívás, a `--resume`, az újrafuttatás) -->
+
 ## Folytatás megszakított futás után
 
 Ha a 01 fázis félbeszakadt és új sessionban folytatódik:
@@ -283,6 +299,7 @@ Ha minden kérdés `[x]` és a validációs ellenőrzés átment, tedd fel a ké
 Ha a felhasználó megerősíti:
 - Állítsd a `specs/roadmap.md` státuszát `<status:done>`-re.
 - Hozd létre az **első ciklus** könyvtárát (`mkdir -p specs/cycle-01-<name>/`, ha még nem létezik) és benne a `cycle-design-input.md` sablont a *„Ciklus design input (CD1)"* szekció szerint. A többi ciklus mappáját **ne** hozd létre előre — azok a saját 01-futásukkor (B. mód) kapják meg a sajátjukat.
+- **Előbb az `after_cycle_open` pont fut** (lásd *Plugin-pont: `after_cycle_open`*); `exit 2`-nél nincs commit.
 - **A fázis-záró commitot a záró üzenet `phase-commit.py --phase 01` hívása végzi** — **a már létrehozott ciklus-ágon** (BD4/BQ1), nem `main`-en: a script a `specs/roadmap.md`-t és a `cycle-design-input.md`-t commitolja, `cycle-NN: 01-cycles` üzenettel (`NN` az első ciklus száma). **No-VCS ágon a commit kimarad** (BI8). `exit 1` → commit nélkül állt meg: a kimenet teendőjét hajtsd végre (egy idegen, nem követett `specs/` útnál törlés; `--keep <út>` csak a felhasználó jóváhagyásával), és hívd újra.
 - Jelezd: <!-- INCLUDE:lang/01-add-cycles.md#A-mod-zaro-uzenet --> — **a `cycle-design-input.md` kattintható linkje a fázis saját mondatába kerül, a `phase-commit.py` kimenete elé** (a script kimenete a válasz vége).
 
@@ -357,7 +374,8 @@ Ha bármelyikre "nem": javítsd vagy kérdezz rá, mielőtt hozzáfűzöd.
    - Állítsd a roadmap státuszát `<status:done>`-re.
    - Hozd létre a ciklus könyvtárát: `mkdir -p specs/cycle-NN-<cycle-name>/` (a **mappanév** prefix nélkül, tisztán `cycle-NN-<name>` — BD3).
    - Hozd létre a **ciklus design input sablont** a mappában: `specs/cycle-NN-<cycle-name>/cycle-design-input.md` — lásd a lenti *„Ciklus design input (CD1)"* szekciót.
-   - **A fázis-záró commitot a záró üzenet `phase-commit.py --phase 01` hívása végzi** — a **ciklus feature branch-én** (BD4), nem `main`-en: a script a `specs/roadmap.md`-t és a `cycle-design-input.md`-t commitolja, `cycle-NN: 01-cycles` üzenettel (`NN` az éppen hozzáadott ciklus száma). **No-VCS ágon az ágnyitás és a commit kimarad** — csak a `mkdir` + roadmap-írás + a sablon létrehozása történik (BI8). `exit 1` → commit nélkül állt meg: a kimenet teendőjét hajtsd végre (egy idegen, nem követett `specs/` útnál törlés; `--keep <út>` csak a felhasználó jóváhagyásával), és hívd újra.
+   - **Előbb az `after_cycle_open` pont fut** (lásd *Plugin-pont: `after_cycle_open`*); `exit 2`-nél nincs commit.
+- **A fázis-záró commitot a záró üzenet `phase-commit.py --phase 01` hívása végzi** — a **ciklus feature branch-én** (BD4), nem `main`-en: a script a `specs/roadmap.md`-t és a `cycle-design-input.md`-t commitolja, `cycle-NN: 01-cycles` üzenettel (`NN` az éppen hozzáadott ciklus száma). **No-VCS ágon az ágnyitás és a commit kimarad** — csak a `mkdir` + roadmap-írás + a sablon létrehozása történik (BI8). `exit 1` → commit nélkül állt meg: a kimenet teendőjét hajtsd végre (egy idegen, nem követett `specs/` útnál törlés; `--keep <út>` csak a felhasználó jóváhagyásával), és hívd újra.
    - Jelezd a következő lépést — **a design input felajánlásával együtt**:
 
 <!-- INCLUDE:lang/01-add-cycles.md#B-mod-zaro-uzenet -->
@@ -445,7 +463,7 @@ Akkor, ha az **aktuális ciklus** roadmap-blokkja hiányzik vagy hibás (a `spec
 <!-- INCLUDE:lang/01-add-cycles.md#BQ5-C-mod-jelzes -->
    > **A válasz végén helyezd el a `specs/roadmap.md` közvetlen, kattintható linkjét.** Ne lépj tovább a megerősítés előtt.
 
-5. **Lezárás (megerősítés után):** egy hívás a **ciklus feature branch-én** (BD4) — a script csak a `specs/roadmap.md`-t commitolja (`cycle-NN: 01-cycles`), és a végén a következő lépést adja; a kimenetét szó szerint add tovább:
+5. **Lezárás (megerősítés után):** előbb az `after_cycle_open` pont (lásd *Plugin-pont: `after_cycle_open`*; `exit 2`-nél nincs commit), utána egy hívás a **ciklus feature branch-én** (BD4) — a script csak a `specs/roadmap.md`-t commitolja (`cycle-NN: 01-cycles`), és a végén a következő lépést adja; a kimenetét szó szerint add tovább:
    ```bash
    python3 <platform-scripts-mappa>/phase-commit.py --phase 01-repair --cycle specs/cycle-NN-<cycle-name>
    ```
