@@ -247,6 +247,38 @@ kilépő kód, az `exit 3`-as modell-hívás és a `--resume`) **egy** közös b
 a fázisok egy-egy sorral hivatkoznak rá; a validate-pontok mai szövege ehhez igazodik. Az `analyze_scan` tételeit a 05
 hurka a tétel szövege alapján sorolja a `spec` / `plan` / `tasks` javítóhoz; ha nem sorolható, megállás.
 
+**`L31-D13` — a dokumentációban a teljes pont-lista, és minden érintett oldal bővítve** (a Felhasználó,
+2026-11-28: *„fontos, hogy a dokumentációba bekerüljön a teljes anchor lista, bővítsd vele a doksi minden
+szükséges pontját”*). Mérés (2026-11-28): a `docs/hu/plugins.md` „A pontok” szakasza (`:31–77`) a 33 pontot csak
+a fázis-ábrán sorolja (`anchors` blokk, `:37–55`, a futók ★-gal); a pontonkénti „hol fut” tábla (`:59–66`) csak
+a hat futó pontot írja le; a következmény (`:99`), az `out_dir` (`:163`) és a takarítás (`:181`) szakasza a hat
+pontra szól.
+
+1. **A pont-referencia** — a `docs/{hu,en}/plugins.md`-ben egy tábla **mind a 33 pontról**, a katalógus sorrendjében
+   (`plugin_loader.py` `POINTS`), pontonként: a fázis és a skill; **pontosan mikor fut** (melyik lépés után, mi
+   előtt; egyszer vagy körönként / kísérletenként); a `FAIL_FIXABLE` és a `FAIL_FATAL` következménye
+   (`L31-D1`); a pont mappája (`out_dir`, `L31-D11`); fut-e a quick-flow-ban / `small-change`-ben (`L31-D4`) és a
+   központi CI-ben (`L31-D9`); a `--stopped` ág (az `after_` pontoknál); egy tipikus felhasználás (például
+   `implement_check` — lint; `after_deploy` — `zap`; `after_merge` — `webhook`). Az ábra (`anchors` blokk)
+   megmarad, a ★ jelölés megszűnik (minden pont fut); a „Ma hat pont fut” mondat és a „még nem fut” figyelmeztetés
+   leírása (`:35`, `:70–73`) átírva.
+2. **A pont-specifikus szakaszok** a `plugins.md`-ben: „A pont következménye” (`:99`) a teljes `L31-D1` táblával;
+   „Az `out_dir`” (`:163`) minden pont mappájával és az `attempt-NN/` almappával; „A három művelet” (`:181`) a
+   takarítással minden ponton; a plugin-fa és a `catalog` példái (`:322–356`) az új állapottal; „Az `after_merge`
+   a központi CI-ben” (`:79`) mellett az `implement_check` a CI-ben.
+3. **A fázisokat leíró oldalak** — ahol egy fázis lépései le vannak írva, ott a fázis pontjai is, a
+   pont-referenciára linkelve: `full-flow.md`, `process-diagram.md`, `self-healing-loops.md` (a 05 hurkában az
+   `analyze_scan`, a 07-ében a validate-pontok, a fázison belüli kísérletek), `lightweight-flow.md` (a quick-flow
+   és a `small-change`: csak az `implement_check`), `skills-and-agents.md` (a skill-indexben fázisonként a pontok),
+   `cycle-artifacts.md` (a pontok mappái a ciklus-mappában: `plugins/<pont>/`, `analyze/iter-NN/plugins/`,
+   `test-report/implement/plugins/`), `quality-gates.md` (az ellenőrzések pontjai), `centralized-ci.md` (a CI-ben
+   futó pontok, az előellenőrzés), `conventions.md` (a statikus tábla megszűnése, a formátum-jelölő 7),
+   `upgrade.md` (az átvezetés lépései), `troubleshooting.md` (az új üzenetek: a pont megállása, a kísérletek, az
+   átvezetés), `installation.md` és a két nyitólap (a gyári pluginok listája az új hárommal).
+4. **Gépi őr:** a `docs-tree-check.py` új szabálya (`DG14`): a `plugin_loader.py` `POINTS` minden pontneve
+   szerepel a `docs/{hu,en}/plugins.md` pont-referencia táblájában (a táblát egy horgony jelöli:
+   `<a id="point-reference"></a>`), és a táblában nincs a katalógusban nem szereplő név.
+
 ## 4. Kérdések
 
 | # | kérdés | állapot | válasz → hová |
@@ -275,7 +307,7 @@ hurka a tétel szövege alapján sorolja a `spec` / `plan` / `tasks` javítóhoz
 | `P7` | `gitleaks` gyári plugin (kód, `setup_plugin.md`, leírás, `install-plugin` listája, önteszt, T0 hamis futtatóval) | D8 |
 | `P8` | `trivy-fs` gyári plugin (ugyanígy) | D8 |
 | `P9` | `zap` gyári plugin (ugyanígy; a `target_url` `check`-je) | D8 |
-| `P10` | a dokumentáció (9., hu + en) — a `sonar-remote` takarításának mondata (`L31-D6`) is | mind |
+| `P10` | a dokumentáció (9., hu + en): a pont-referencia (33 pont) és a pont-specifikus szakaszok a `plugins.md`-ben, a fázisokat leíró oldalak bővítése (`L31-D13` 1–3.), a `sonar-remote` takarításának mondata (`L31-D6`); a `docs-tree-check.py` `DG14` szabálya (`L31-D13` 4.) | D13, mind |
 | `P11` | zárás: a meta-prompt („A promptok aktuális állapota”, a script-tábla), az `ale-spec-directory-structure.md`, a referencia-jegyzék (`--level 0 --accept`), a záró teszt | mind |
 
 ## 6. Elfogadási próbák
@@ -293,6 +325,7 @@ hurka a tétel szövege alapján sorolja a `spec` / `plan` / `tasks` javítóhoz
 | `E9` | a három új plugin: `plugin_loader.py validate` és `selftest` zöld; T0 hamis konténer-futtatóval: találat → `FAIL_FIXABLE` stabil `id`-vel, tiszta → `PASS`, nincs futtató → `FAIL_FATAL`; a `zap` üres `target_url`-lel `FAIL_FATAL` | D8 |
 | `E10` | `ci-run-review-merge.sh --preflight` az `implement_check` példányait is ellenőrzi (T1) | D9 |
 | `E11` | `lang-parity-check.py --strict`, `docs-tree-check.py`, `product-text-check.py --check`, `improvement-status.py --check` zöld | 9. |
+| `E13` | `docs-tree-check.py` `DG14`: a `POINTS` mind a 33 neve a `plugins.md` pont-referenciájában, mindkét nyelven; egy kitörölt sor (próba a scratchpadben) `DG14`-hibát ad; a táblában minden sorban kitöltött a hely, a két következmény, a mappa, a quick-flow és a CI oszlop | D13 |
 | `E12` | a záró teszt (`--auto --plan`) zöld | D10 |
 
 ### 6.1 Tesztelés
@@ -318,6 +351,7 @@ Keret-teszt — típus: auto; terv: improvements/improvement-cycles/improve-list
 
 ## 7. Napló
 
+- 2026-11-28 — a Felhasználó kérése: a teljes pont-lista a dokumentációba, és a doksi minden érintett pontja bővítve → `L31-D13`, a 9. szakasz újramérve és bővítve, `P10`, `E13` (új `DG14` őr).
 - 2026-11-28 — specifikáció: `Q1`–`Q10` lezárva (`L31-D1`–`D12`); a csomagok (`P1`–`P11`), a próbák (`E1`–`E12`), a
   végrehajtási utasítás. Mérve még: a fázis-commit írási határa (`phase-commit.py:365`, `:403–409`), az analyze
   iterációinak mappája (`analyze/iter-NN/`), az `--only` ma csak a `validate_scan`-en.
@@ -340,17 +374,29 @@ Keret-teszt — típus: auto; terv: improvements/improvement-cycles/improve-list
 
 ## 9. Dokumentáció
 
+A tartalmi követelmény: `L31-D13`. Mérés: `grep` a pont-nevekre, a `static-checks`-re, a statikus tábla címére,
+a `sonar-remote`-ra és az új pluginok nevére a `docs/{hu,en}`, a nyitólapok, az `ale-spec-directory-structure.md`,
+a `framework-development.md` és a meta-prompt fájljaiban (2026-11-28).
+
 | oldal | szakasz | változás | döntés |
 |---|---|---|---|
-| `docs/{hu,en}/plugins.md` | a pontok (`:35` „Ma hat pont fut”, `:57` quick-flow / small-change, `:70–73` a nem futó pont), a plugin-fa és a `catalog` példái (`:328`, `:349`), a gyári pluginok (`:567` „Az `implement` fázis gyors ellenőrzései még a `conventions.md` statikus táblájában állnak”), a `sonar-remote` alfejezet | minden pont fut; a pontonkénti következmény-tábla; a három új gyári plugin alfejezete; a `sonar-remote` takarítása és CI-viselkedése | Q1–Q9 |
-| `docs/{hu,en}/conventions.md` | a `Statikus és biztonsági ellenőrzések` szakasz; az `implement_check` / `after_implement` említése | a szakasz megszűnik (vagy átírva), a formátum-jelölő | Q2, Q3 |
-| `docs/{hu,en}/quality-gates.md` | a statikus ellenőrzések, a `sonar-remote` | átírva a pontokra | Q2, Q6, Q7 |
-| `docs/{hu,en}/centralized-ci.md` | a statikus ellenőrzések listája, a Sonar PR-elemzés Community szerveren (`exit 4`) | átírva | Q7, Q9 |
-| `docs/{hu,en}/lightweight-flow.md`, `troubleshooting.md`, `skills-and-agents.md` | a `static-checks` említései; a hibák szójegyzéke | átírva | Q2, Q4 |
-| `docs/{hu,en}/upgrade.md`, `existing-project.md` | a `sonar-remote`; az átvezetés | a frissítés lépései | Q3, Q6 |
-| `docs/en/installation.md` | a pont-katalógus említése | igazítva | Q1 |
-| `README.md`, `README-HU.md` | a `sonar-remote`, a gyári pluginok száma | igazítva | Q8 |
-| `ale-spec-directory-structure.md` | a `static-checks.py`, a `plugin-run.py`, a `plugin_loader.py` sora, a gyári pluginok | igazítva | mind |
+| `docs/{hu,en}/plugins.md` | „A pontok” (`:31–77`: az ábra ★-gal, „Ma hat pont fut”, a hat pontos „hol fut” tábla, a „még nem fut” figyelmeztetés) | **a pont-referencia: mind a 33 pont** (hely, két következmény, mappa, quick-flow, CI, `--stopped`, példa), horgony `point-reference`; az ábra ★ nélkül; a quick-flow / `small-change` mondata (`:57`) az `implement_check`-re | D13 1., D1, D4, D9, D11 |
+| `docs/{hu,en}/plugins.md` | „A pont következménye” (`:99`), „Az `out_dir`” (`:163`), „A három művelet” (`:181`), a plugin-fa és a `catalog` (`:322–356`), „Az `after_merge` a központi CI-ben” (`:79`) | a teljes következmény-tábla, minden pont mappája és az `attempt-NN/`, takarítás minden ponton, a példák az új állapottal, az `implement_check` a CI-ben | D13 2., D1, D9, D11 |
+| `docs/{hu,en}/plugins.md` | „A gyári pluginok” (`:372`), `command` (`:563–567`: „Az `implement` fázis gyors ellenőrzései még a `conventions.md` statikus táblájában állnak”), `sonar-remote` (`:424`) | három új alfejezet (`gitleaks`, `trivy-fs`, `zap`); a `command` a lint példájával az `implement_check`-en; a `sonar-remote`: a ciklus-projektek megmaradnak és a kézi takarítás, a CI Community szerveren | D2, D6, D7, D8 |
+| `docs/{hu,en}/full-flow.md` | a fázisok leírása (10 fázis-említés) | fázisonként a pontok, link a pont-referenciára | D13 3. |
+| `docs/{hu,en}/process-diagram.md` | a részletes ábra | a pontok az ábrán (vagy egy mondat + link, ha az ábra nem bírja) | D13 3. |
+| `docs/{hu,en}/self-healing-loops.md` | a 05 és a 07 hurka | az `analyze_scan` a 05 hurkában (a tételek a javítókhoz); a fázison belüli kísérletek (`spec_review` … `implement_check`, legfeljebb 3) | D1, D13 3. |
+| `docs/{hu,en}/lightweight-flow.md` | a quick-flow, a `small-change`; a `static-checks` említése | csak az `implement_check` (a tábla helyén) | D2, D4 |
+| `docs/{hu,en}/skills-and-agents.md` | a skill-index; a `static-checks` említése | fázisonként a pontok (link); a `/as-project-setup` sora: a statikus tábla helyett a példányok, a `frissítés` átvezetése | D2, D3, D13 3. |
+| `docs/{hu,en}/cycle-artifacts.md` | a ciklus-mappa fája | `plugins/<pont>/`, `analyze/iter-NN/plugins/`, `test-report/implement/plugins/`, `attempt-NN/` | D11, D13 3. |
+| `docs/{hu,en}/conventions.md` | „Statikus és biztonsági ellenőrzések”; a formátum-jelölő; az `implement_check` / `after_implement` említése | a szakasz megszűnik (egy mondat: a gyors ellenőrzések az `implement_check` példányai), a jelölő 7 | D2, D3 |
+| `docs/{hu,en}/quality-gates.md` | a statikus ellenőrzések, a `sonar-remote` | az ellenőrzések pontjai; az `implement_check` | D2, D7, D13 3. |
+| `docs/{hu,en}/centralized-ci.md` | a statikus ellenőrzések listája, az előellenőrzés, a Sonar PR-elemzés Community szerveren (`exit 4`) | az `implement_check` a CI-ben és a `--preflight`-ban; a Community-ág | D7, D9 |
+| `docs/{hu,en}/upgrade.md`, `existing-project.md` | a frissítés; a `sonar-remote` | az átvezetés (tábla → példányok, jelölő 7) lépései | D3, D6 |
+| `docs/{hu,en}/troubleshooting.md` | a `static-checks` üzenetei, a szójegyzék | a régi üzenetek ki; az új: a pont megállása (`exit 2`) pontonként, a kísérletek kifogyása, az átvezetés, a `zap` üres `target_url`-je | D1, D3, D8, D13 3. |
+| `docs/en/installation.md`, `docs/hu/installation.md` | a pont-katalógus említése, az `install-plugin` listája | minden pont fut; a három új plugin | D8, D11 |
+| `README.md`, `README-HU.md`, `docs/{hu,en}/README.md` | a gyári pluginok, a `plugins.md` sora | 11 gyári plugin; a `plugins.md` leírása a pont-referenciával | D8, D13 |
+| `ale-spec-directory-structure.md` | a `static-checks.py` (törlődik), a `plugin-run.py`, a `plugin_loader.py`, a `phase-commit.py`, a `docs-tree-check.py` (`DG14`) sora, a gyári pluginok | igazítva | mind |
 | `improvements/meta-improve-prompts.md` | „A promptok aktuális állapota”, a script-tábla | a kör összefoglalója | mind |
-| `improvements/framework-development.md` | 6.6 (a végigfutás próba-pluginja) | ha a végigfutás ága változik | Q10 |
-| a többi `docs/` oldal | — | a véglegesítéskor újramérve | — |
+| `improvements/framework-development.md` | 1. (a kötelező ellenőrzések táblája: a `docs-tree-check.py` sora `DG13`-ig) | `DG14` | D13 4. |
+| a többi `docs/` oldal (`concepts.md`, `living-docs.md`, `model-selection.md`, `platform-integration.md`, `routes.md`, `quick-start.md`, `alespec-sdlc.md`) | — | a végrehajtáskor újramérve (`grep` a pont-nevekre és a `static-checks`-re); ma pont-tartalmuk nincs vagy csak említés | — |
