@@ -378,6 +378,7 @@ A row reads `instance (code, type)`. The tree marks a disabled instance, one bou
 | [`command`](#command) | `command` | one command line from the settings; `0` → `PASS`, anything else → one fixable item | `validate_scan` (20) | no |
 | [`semgrep`](#semgrep) | `command` | a code-level security scan in a container, by default with the OWASP Top Ten ruleset | `validate_scan` (30) | no |
 | [`gitleaks`](#gitleaks) | `command` | a secret scan in a container: the working tree and the commits of the cycle; every finding is an item (remove and rotate) | `validate_scan` (25) | no |
+| [`trivy-fs`](#trivy-fs) | `command` | the known vulnerabilities of the dependencies from the lock files, in a container; a fixable vulnerability at or above the threshold is an item | `validate_scan` (40) | no |
 | [`mcp`](#mcp) | `mcp` | a call to one tool of an MCP server, by the instance's task | none | yes (no instance) |
 | [`agent`](#agent) | `agent` | a read-only subagent with the instance's task | none | yes (no instance) |
 | [`webhook`](#webhook) | `command` | a message to a Slack or Teams webhook | none (for the 09 `after` anchors) | no |
@@ -663,6 +664,38 @@ The item's `id` is `gitleaks:<rule>:<file>:<fingerprint>` — the fingerprint is
 | `FAIL_FATAL`: no `podman` / `docker` | the container needs a runtime — on the CI runner too | install one, or give a local `gitleaks` in the `command` key |
 | the item stays after the secret is deleted | the secret is in a commit of the cycle, in the history | rotate the secret (the new value into `.alespec-secrets/`), and rewrite the cycle branch before the merge; a human decision |
 | a false finding on a test value | a deliberate, non-secret pattern | a `.gitleaks.toml` allowlist, with a reason (`config`) — never for a real secret |
+
+### `trivy-fs`
+
+**What it is for.** The known vulnerabilities of the dependencies with [Trivy](https://trivy.dev) (`trivy fs`, vulnerabilities only), in a container (`podman`, then `docker`), from the project's lock files (`package-lock.json`, `poetry.lock`, `go.sum`, `pom.xml`, `Cargo.lock` …). A vulnerability at or above the threshold — by default only one that already has a fixed version — is a fixable item: the fix is upgrading the package.
+
+**Anchor.** `validate_scan` (40).
+
+**`plugin_settings`:** `runtime` (`auto` · `podman` · `docker`), `image` (default `docker.io/aquasec/trivy`), `threshold` (`critical` · `high` · `medium` · `low` · `unknown`, default `high`), `ignore_unfixed` (default `true`: a vulnerability without a fixed version only in the report; with `false` it is an item too, and a human decides about it), `skip_dirs` (folders to skip: vendored or generated trees — never skip the project's own lock file to get green), `cache_volume` (the container volume of the vulnerability database, default `alespec-trivy-cache`; empty: every run downloads it again), `command` (optional: an own command instead of the container, which writes the Trivy JSON report to the path in `AS_TRIVY_REPORT`).
+
+**Secret:** none. Trivy downloads its database from the network on the first run.
+
+**A ready instance:**
+
+```json
+{
+  "plugin":   "trivy-fs",
+  "enabled":  true,
+  "run":      [ { "point": "validate_scan", "priority": 40 } ],
+  "teardown": [],
+  "plugin_settings": { "threshold": "high", "ignore_unfixed": true, "skip_dirs": ["examples/"] }
+}
+```
+
+The item's `id` is `trivy:<CVE>:<package>:<lock file>` — it does not depend on the installed version, so the item keeps its id until the upgrade removes it.
+
+**Typical errors:**
+
+| symptom | cause | what to do |
+|---|---|---|
+| `FAIL_FATAL`: no readable report | the image or the database cannot be downloaded (network, mirror) | the run's log in the report; point `image` to a mirror, or a local `trivy` in the `command` key |
+| the item stays after the upgrade | the lock file did not change (only the manifest) | upgrade with the package manager so the lock file changes too |
+| a critical vulnerability without a fix | with `ignore_unfixed: true` it stands only in the report | a human decides: another package, a workaround, or accepting the risk |
 
 ### `mcp`
 

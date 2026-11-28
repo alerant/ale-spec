@@ -40,7 +40,7 @@
 - [x] `P5` — a 06 és a 09-esek pontjai
 - [x] `P6` — a `sonar-remote` Community-ága a CI-ben
 - [x] `P7` — `gitleaks`
-- [ ] `P8` — `trivy-fs`
+- [x] `P8` — `trivy-fs`
 - [ ] `P9` — `zap`
 - [ ] `P10` — a dokumentáció
 - [ ] `P11` — zárás: meta-prompt, könyvtárszerkezet, referencia-jegyzék, záró teszt

@@ -378,6 +378,7 @@ A sor alakja `példány (kód, típus)`. A fa jelöli a kikapcsolt példányt, a
 | [`command`](#command) | `command` | egy parancssor a beállításból; `0` → `PASS`, más → egy javítható tétel | `validate_scan` (20) | nem |
 | [`semgrep`](#semgrep) | `command` | kódszintű biztonsági elemzés konténerből, alapból az OWASP Top Ten szabálykészlettel | `validate_scan` (30) | nem |
 | [`gitleaks`](#gitleaks) | `command` | titok-szkennelés konténerből: a munkafa és a ciklus commitjai; minden találat egy tétel (eltávolítás és csere) | `validate_scan` (25) | nem |
+| [`trivy-fs`](#trivy-fs) | `command` | a függőségek ismert sebezhetőségei a lock-fájlokból, konténerből; a küszöb fölötti, javítható sebezhetőség egy tétel | `validate_scan` (40) | nem |
 | [`mcp`](#mcp) | `mcp` | egy MCP-szerver egy eszközének hívása, a példány feladata szerint | nincs | igen (példány nélkül) |
 | [`agent`](#agent) | `agent` | egy csak olvasó alágens a példány feladatával | nincs | igen (példány nélkül) |
 | [`webhook`](#webhook) | `command` | üzenet Slack- vagy Teams-webhookra | nincs (a 09-es `after` pontokra) | nem |
@@ -663,6 +664,38 @@ A tétel `id`-je `gitleaks:<szabály>:<fájl>:<ujjlenyomat>` — az ujjlenyomat 
 | `FAIL_FATAL`: nincs `podman` / `docker` | a konténerhez futtató kell — a CI futtatóján is | telepíts egyet, vagy adj meg egy helyi `gitleaks`-et a `command` kulcsban |
 | a tétel a titok törlése után is megmarad | a titok a ciklus egy commitjában áll, a történetben | a titok cseréje (az új érték a `.alespec-secrets/`-be), és a ciklus ágának átírása a beolvasztás előtt; ez emberi döntés |
 | hamis találat egy tesztértékre | egy szándékos, nem titkos minta | egy `.gitleaks.toml` kivétel-lista, indokkal (`config`) — valódi titokra soha |
+
+### `trivy-fs`
+
+**Mire való.** A függőségek ismert sebezhetőségei a [Trivy](https://trivy.dev)-vel (`trivy fs`, csak sebezhetőség), konténerből (`podman`, utána `docker`), a projekt lock-fájljaiból (`package-lock.json`, `poetry.lock`, `go.sum`, `pom.xml`, `Cargo.lock` …). A küszöb fölötti — alapból csak a már javított verzióval bíró — sebezhetőség egy javítható tétel: a javítás a csomag frissítése.
+
+**Pont.** `validate_scan` (40).
+
+**`plugin_settings`:** `runtime` (`auto` · `podman` · `docker`), `image` (alap `docker.io/aquasec/trivy`), `threshold` (`critical` · `high` · `medium` · `low` · `unknown`, alap `high`), `ignore_unfixed` (alap `true`: a javított verzió nélküli sebezhetőség csak a riportban; `false`-nál az is tétel, akkor ember dönt róla), `skip_dirs` (kihagyott mappák: beemelt vagy generált fák — a projekt saját lock-fájlját kihagyni a zöldért nem szabad), `cache_volume` (a sebezhetőségi adatbázis konténer-kötete, alap `alespec-trivy-cache`; üresen minden futás újra letölti), `command` (választható: a konténer helyett egy saját parancs, amely az `AS_TRIVY_REPORT` útra írja a Trivy JSON-riportját).
+
+**Titok:** nincs. A Trivy az első futáskor a hálózatról tölti le az adatbázisát.
+
+**Egy kész példány:**
+
+```json
+{
+  "plugin":   "trivy-fs",
+  "enabled":  true,
+  "run":      [ { "point": "validate_scan", "priority": 40 } ],
+  "teardown": [],
+  "plugin_settings": { "threshold": "high", "ignore_unfixed": true, "skip_dirs": ["examples/"] }
+}
+```
+
+A tétel `id`-je `trivy:<CVE>:<csomag>:<lock-fájl>` — a telepített verziótól független, így a tétel addig ugyanaz, amíg a frissítés el nem tünteti.
+
+**Jellemző hibák:**
+
+| tünet | ok | teendő |
+|---|---|---|
+| `FAIL_FATAL`: nincs olvasható riport | a kép vagy az adatbázis nem tölthető le (hálózat, tükör) | a riportban a futás naplója; az `image` tükörre, vagy egy helyi `trivy` a `command` kulcsban |
+| a tétel a frissítés után is megmarad | a lock-fájl nem változott (csak a manifeszt) | a csomagkezelővel frissíts, hogy a lock-fájl is változzon |
+| egy javítás nélküli kritikus sebezhetőség | `ignore_unfixed: true` mellett csak a riportban áll | ember dönt: másik csomag, kerülő megoldás, vagy kockázat-elfogadás |
 
 ### `mcp`
 
