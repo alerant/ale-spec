@@ -184,3 +184,5 @@ flowchart TD
     MergePR --> End
     End -. "a merge után (csak a PR-es ág)" .-> DevTest["Dev deploy + dev-teszt<br/>projekt CI/CD — a kereten kívül"]:::out
 ```
+
+**A plugin-pontok.** Az ábra a validálás `validate_scan` pontját mutatja; ezen kívül minden fázisnak van egy `before_` és egy `after_` pontja, és több fázisnak egy belső pontja is (például a `spec_review`, az `analyze_scan`, az `implement_check`, a `doc_sync_scan`, a 09-ben a `before_deploy` és az `after_deploy`), ahol a projekt plugin-példányai futnak. Hogy melyik pont a fázis melyik lépésénél fut, és mi a bukás következménye: [A plugin-pontok fázisonként](full-flow.md#a-plugin-pontok-fázisonként) és [Pluginok — a pontok referenciája](plugins.md#point-reference).

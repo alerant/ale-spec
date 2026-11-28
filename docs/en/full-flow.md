@@ -170,6 +170,25 @@ flowchart LR
 
 > *The earlier, full detailed process diagram lives on on its own page: [The detailed process diagram](process-diagram.md).*
 
+## The plugin anchors by phase
+
+Certain steps of the phases are **anchors**: the project's plugin instances (`.alespec-plugins/<NN>-<name>/config.json`) can be bound to them, and the anchor runner (`plugin-run.py`) runs them. All 32 anchors of the catalogue run. Every phase has a `before_` anchor (at its start) and an `after_` anchor (before it closes), and where the phase has a natural inner step, an in-phase anchor too. Per anchor, where it is called, its folder and its consequence: [Plugins — the anchor reference](plugins.md#point-reference).
+
+- **01 — managing cycles:** `after_cycle_open` — after the cycle folder is created, before the phase-closing commit; if it stops, no commit is made.
+- **02 — spec:** `before_spec` once at the start of the phase; `spec_review` as part of the quality check (every check is a new run; the phase fixes a fixable item and re-runs only the failed instance, with at most 3 attempts); `after_spec` after the user's confirmation, before the status write and the closing commit.
+- **03a — code plan and 03b — test plan:** `before_plan_code` / `before_plan_test` at the start; `plan_code_review` / `plan_test_review` after the mechanical gate passes, the same way as `spec_review`; `after_plan_code` / `after_plan_test` before the close.
+- **04 — tasks:** `before_tasks` and `after_tasks`.
+- **05 — analyze:** `before_analyze`; `analyze_scan` at the start of every iteration of the self-healing loop, next to the mechanical gate — its fixable items go into the iteration's task list; `after_analyze` on success before the commit, on failure on the stop branch.
+- **06 — implementation:** `before_implement`; `implement_check` after the phase's tests, before the test-substance gate — the quick checks (lint, type check, quick secret scanner) as `command` instances; on a fixable item the phase fixes and re-runs the failed instance (at most 3 attempts); a check that did not even start (`FAIL_FATAL`) is only a warning: the phase may close, and validation does not make up for it; `after_implement`.
+- **07 — validation:** `before_validate`, `validate_scan` and `after_validate`, in the [validation loop](self-healing-loops.md).
+- **08 — doc-sync:** `before_doc_sync`; `doc_sync_scan` after the doc consistency gate — every failure is a stop, and a human leads the fix (not a self-healing loop); `after_doc_sync`.
+- **09 — merge, deploy, dev test:** `before_merge_deploy_test`; `before_deploy` before the deploy command, `after_deploy` after the green health check, before the dev test (for example the `zap` security scanner) — both run per deployment, and after a green fix loop `after_deploy` runs once more against the fixed instance; neither runs on a skipped deployment or in validation's trial and dev deploys; `after_merge_deploy_test` only warns.
+- **09a — opening the PR:** `before_create_pr`, and `after_create_pr`, which only warns. **09b — merge:** `before_merge`, and `after_merge`, which only warns.
+
+**The consequence.** At the `before_` and `after_` anchors, and at `doc_sync_scan`, `before_deploy` and `after_deploy`, every failure is a stop, and a human decides (except the `after_` anchors of the 09 phases marked above). When a phase stops, its `after_` anchor runs on the stop branch, where a failure only warns. A stopped anchor runs again when the phase is called again after the fix. Quick-flow and the small-change path run only `implement_check` ([Lightweight flow](lightweight-flow.md)).
+
+**During an external review** (a PR / MR on the draft of the spec or a plan): the `before_` anchor runs once, and re-entry gets its recorded result; the review anchor runs at every quality check, on the review branch too, always as a new run; once the review is accepted, a fixable item at the review anchor is a stop — the document may no longer change, the next step is a new review round (`/as-external-review-create`); the `after_` anchor runs only at the real close on the cycle branch, not before the review branch's fix commit.
+
 ## The bugfix route — a bug that arrives out of turn
 <a id="bugfix-route"></a>
 
@@ -295,7 +314,7 @@ Run the command: `/as-analyze input: @specs/cycle-02-oidc-login`
 
 # ⑧  06 — Implementation
 Run the command: `/as-implement input: @specs/cycle-02-oidc-login/tasks.md`
-   → code + progress in tasks.md → tasks.md (Ready for validation)
+   → code + progress in tasks.md → the phase's tests + implement_check anchor (quick checks, plugin instances) → tasks.md (Ready for validation)
 
 # (at any time after 05, an unnumbered step) — the manual test plan
 # Run the command: `/as-manual-test-plan input: @specs/cycle-02-oidc-login`
@@ -313,7 +332,7 @@ Run the command: `/as-doc-sync input: @specs/cycle-02-oidc-login`
 # ⑪  09 — Merge and deploy test  (the PR-less path; with a PR on the isolated route: /as-create-pr → /as-merge, on the centralized route: /as-create-pr → the CI)
 Run the command: `/as-merge-deploy-test input: @specs/cycle-02-oidc-login`
    → gates (status + clean review + doc-sync) → check the main branch (moved: a stop with the synchronisation and validation commands) + version bump
-   → deploy to the test environment (if the `Deploy status` is `ready`; the first run of the chain is flagged) + dev test
+   → before_deploy anchor → deploy to the test environment (if the `Deploy status` is `ready`; the first run of the chain is flagged) → health check → after_deploy anchor → dev test
      three choices at the confirmation: deploy · no · the deploy is skipped, the dev test runs on the running instance
        (the running version printed; if the plan says "The cycle deploys itself: yes", the skip is recommended —
         the trace in dev-test-report.md, DEPLOY_LAST_SUCCESS is not written)

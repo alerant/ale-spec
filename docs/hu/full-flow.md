@@ -170,6 +170,25 @@ flowchart LR
 
 > *A korábbi, teljes részletes folyamatábra saját oldalon él tovább: [A részletes folyamatábra](process-diagram.md).*
 
+## A plugin-pontok fázisonként
+
+A fázisok meghatározott lépései **pontok**: a projekt plugin-példányai (`.alespec-plugins/<NN>-<név>/config.json`) ezekre köthetők, és a pont-futtató (`plugin-run.py`) futtatja őket. A katalógus mind a 32 pontja fut. Minden fázisnak van egy `before_` pontja (a fázis elején) és egy `after_` pontja (a zárás előtt), és ahol a fázisnak természetes belső lépése van, ott egy fázison belüli pontja is. Pontonként a hívás helye, a mappa és a következmény: [Pluginok — a pontok referenciája](plugins.md#point-reference).
+
+- **01 — ciklusok kezelése:** `after_cycle_open` — a ciklus mappájának létrejötte után, a fázis-záró commit előtt; ha megáll, commit sem készül.
+- **02 — spec:** `before_spec` a fázis elején egyszer; `spec_review` a minőségellenőrzés része (minden ellenőrzés új futás; a javítható tételt a fázis javítja, és csak a bukott példányt futtatja újra, legfeljebb 3 kísérlettel); `after_spec` a felhasználó megerősítése után, a státusz írása és a záró commit előtt.
+- **03a — kód-terv és 03b — teszt-terv:** `before_plan_code` / `before_plan_test` az elején; `plan_code_review` / `plan_test_review` a mechanikus kapu zöld eredménye után, úgy, mint a `spec_review`; `after_plan_code` / `after_plan_test` a zárás előtt.
+- **04 — tasks:** `before_tasks` és `after_tasks`.
+- **05 — analyze:** `before_analyze`; `analyze_scan` az önjavító hurok minden iterációjának elején, a mechanikus kapu mellett — a javítható tételei az iteráció munkalistájába kerülnek; `after_analyze` sikernél a commit előtt, bukásnál a megállás-ágon.
+- **06 — implementálás:** `before_implement`; `implement_check` a fázis tesztjei után, a teszt-tartalom kapuja előtt — a gyors ellenőrzések (lint, típusellenőrzés, gyors titokkereső) `command` példányokként; javítható tételnél a fázis javít, és a bukott példányt futtatja újra (legfeljebb 3 kísérlet); ha egy ellenőrzés el sem indult (`FAIL_FATAL`), az csak figyelmeztetés: a fázis lezárható, és a validálás nem pótolja; `after_implement`.
+- **07 — validálás:** `before_validate`, `validate_scan` és `after_validate`, a [validálás hurkában](self-healing-loops.md).
+- **08 — doc-sync:** `before_doc_sync`; `doc_sync_scan` a doksi-konzisztencia kapuja után — minden bukása megállás, a javítást ember vezeti (nem önjavító hurok); `after_doc_sync`.
+- **09 — merge, deploy, dev-teszt:** `before_merge_deploy_test`; `before_deploy` a deploy parancsa előtt, `after_deploy` a zöld health-check után, a dev-teszt előtt (például a `zap` biztonsági szkennere) — mindkettő telepítésenként fut, és a zöld javító hurok után az `after_deploy` a javított példány ellen még egyszer; kihagyott telepítésnél és a validálás próba- és dev-telepítéseinél nem fut; `after_merge_deploy_test` csak figyelmeztet.
+- **09a — PR nyitása:** `before_create_pr`, és az `after_create_pr`, amely csak figyelmeztet. **09b — merge:** `before_merge`, és az `after_merge`, amely csak figyelmeztet.
+
+**A következmény.** A `before_` és az `after_` pontokon, valamint a `doc_sync_scan`, a `before_deploy` és az `after_deploy` ponton minden bukás megállás, és ember dönt (kivétel a 09-es fázisok fent jelölt `after_` pontjai). Ha egy fázis megáll, az `after_` pontja a megállás-ágon fut, és ott a bukás csak figyelmeztet. A megállt pont a teendő elvégzése után, a fázis újrahívásakor újra fut. A quick-flow és az apró út csak az `implement_check` pontot futtatja ([Könnyített folyamat](lightweight-flow.md)).
+
+**Külső review alatt** (PR / MR a spec vagy a terv piszkozatára): a `before_` pont egyszer fut, az újrabelépés a rögzített eredményét kapja; a review-pont minden minőségellenőrzésnél, a review-ágon is fut, mindig új futásként; az elfogadott review után a review-pont javítható tétele megállás — a dokumentum már nem változhat, a teendő egy új review-kör (`/as-external-review-create`); az `after_` pont csak a valódi záráskor fut a ciklus ágán, a review-ág javító commitja előtt nem.
+
 ## A hibajavítás útja — egy soron kívül érkező hiba
 <a id="bugfix-route"></a>
 
@@ -295,7 +314,7 @@ Futtasd a parancsot: `/as-analyze input: @specs/cycle-02-oidc-login`
 
 # ⑧  06 — Implementálás
 Futtasd a parancsot: `/as-implement input: @specs/cycle-02-oidc-login/tasks.md`
-   → kód + tasks.md haladás → tasks.md (Validálásra kész)
+   → kód + tasks.md haladás → a fázis tesztjei + implement_check pont (gyors ellenőrzések, plugin-példányok) → tasks.md (Validálásra kész)
 
 # (bármikor az 05 után, nem számozott lépés) — kézi tesztterv
 # Futtasd a parancsot: `/as-manual-test-plan input: @specs/cycle-02-oidc-login`
@@ -313,7 +332,7 @@ Futtasd a parancsot: `/as-doc-sync input: @specs/cycle-02-oidc-login`
 # ⑪  09 — Merge and deploy test  (PR nélküli út; PR esetén izolált úton: /as-create-pr → /as-merge, központosított úton: /as-create-pr → a CI)
 Futtasd a parancsot: `/as-merge-deploy-test input: @specs/cycle-02-oidc-login`
    → kapuk (státusz + tiszta review + doc-sync) → a fő ág ellenőrzése (mozdult: megállás a szinkron és a validálás parancsával) + verzió-léptetés
-   → deploy a teszt-környezetre (ha a `Deploy állapota` `ready`; a lánc első futását külön jelzi) + dev-teszt
+   → before_deploy pont → deploy a teszt-környezetre (ha a `Deploy állapota` `ready`; a lánc első futását külön jelzi) → health-check → after_deploy pont → dev-teszt
      a megerősítés három választása: telepítés · nem · a deploy kimarad, a dev-teszt a futó példányon fut
        (a futó verzió kiírva; ha a terv „A ciklus maga telepít: igen”, a kihagyás az ajánlott —
         a nyom a dev-test-report.md-ben, a DEPLOY_LAST_SUCCESS nem íródik)

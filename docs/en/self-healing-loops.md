@@ -23,6 +23,8 @@ There are three shortcut branches in it, because these deliver the bulk of the p
 
 **The folder of the analysis.** Every file of the analysis lives in the cycle's `analyze/` subfolder: `analyze-report.md` (the report of the whole analysis, growing continuously during the iterations), `iter-NN/analyze-task.md` (the approved fix list of that iteration — the fixers work only from this; the list of a closed iteration is never rewritten), the `slices/` cut out by the gate (gitignored) and every helper file. The root of the cycle thus stays for the design documents.
 
+**The `analyze_scan` anchor.** At the start of every iteration (in step 0), next to the mechanical gate, the anchor runner also runs the plugin instances of the `analyze_scan` anchor (`plugin-run.py --point analyze_scan`, the output in the `analyze/iter-NN/plugins/analyze_scan/<instance>/` folder). An instance's fixable item goes onto the iteration's fix list as a `Must fix`, and the spec, plan or tasks fixer gets it by the item's text — within the same three-iteration limit, without a counter of its own. A non-fixable failure (`FAIL_FATAL`) stops the loop, and a human decides. The anchors by phase: [Plugins — the anchor reference](plugins.md#point-reference).
+
 ```mermaid
 flowchart TD
     classDef orch fill:#e0f2fe,stroke:#0d9488,stroke-width:2px,color:#1e293b;
@@ -254,13 +256,17 @@ The run is confirmed by a simulated run of `failure-counter.py`: all six rounds 
 
 **Confirmation: once.** The end of the cycle asks a single question, before the first deploy, and the question states that on a failure the fixed code is deployed again onto the dev environment in the rounds of the loop. This approval covers every round of the loop: there is no further question during the loop.
 
-**After a green loop** the end of the cycle does not deploy again and does not ask again: the last, green round of the loop has already deployed and dev-tested the fixed code. In the full flow the gate of the generated documentation comes (the code changed), then the report gate, `DEPLOY_LAST_SUCCESS` and the merge.
+**After a green loop** the end of the cycle does not deploy again and does not ask again: the last, green round of the loop has already deployed and dev-tested the fixed code. The `after_deploy` anchor (for example a `zap` scanner) does run once more, against the running, fixed instance. In the full flow the gate of the generated documentation comes (the code changed), then the report gate, `DEPLOY_LAST_SUCCESS` and the merge.
 
 **The limits** are the same as those of the local validation: at most three fix attempts on one shared counter (`test-report/dev-test/failure-counter.json`), an error that comes back after two fixes stops, and the verdict of the loop comes from a mechanical call (`pr-round.py verdict --folder dev-test`).
 
 **What stops it.** Running out of attempts, a non-fixable case, an environment error (a failed prerequisite check, an unreachable target, an environment error of the dev test) and a failure of the first run of the deploy chain (then the chain is at fault, not the cycle — the loop does not even start): fixing the code does not help with these. At the stop the rollback runs (`run-tests.py --deploy-failure test-report/dev-test`: the diagnostics, then the `Rollback command`), the version bump is reverted, the failure description goes into the `dev-test/` folder, and only then comes the manual way (the receiving phase of the failure description → … → `/as-merge-deploy-test`). During the loop the dev environment stands on the failed version — this is deliberate: the next round deploys again anyway.
 
 **A platform limit.** If the platform cannot start a skill from a skill, the end of the cycle stops, and the closing message gives the exact command of the validation; after the validation a re-run of `/as-merge-deploy-test` continues from the verdict of the loop.
+
+## Fixing inside the phase: the attempt anchors
+
+Not every fix is a loop. The three review anchors (`spec_review`, `plan_code_review`, `plan_test_review`) and `implement_check` are the phase's own steps: when an instance returns a fixable item, **the phase fixes it itself** — without a subagent, an iteration or a counter file — and then re-runs only the failed instance, as a new attempt (`plugin-run.py … --attempt <n> --only <instance>`, the output in an `attempt-NN/` subfolder). **At most 3 attempts** are allowed; if items remain after the third, the phase stops, and a human decides. At the review anchors every quality check of the phase is a new run (`run-NN/`), and the three attempts start over inside it. `implement_check` does not stop on a check that did not even start (`FAIL_FATAL`), it only warns — validation does not make up for it ([Troubleshooting](troubleshooting.md)).
 
 ## Self-healing loops (analyze + validate) — shared conventions
 

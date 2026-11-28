@@ -315,7 +315,7 @@ The detailed description lives one topic per page in the [`docs/en/`](docs/en/RE
 | **Setup and integration** | |
 | [conventions.md — Project conventions](docs/en/conventions.md) | The project conventions file, the branching strategy, worktrees, and the phase-closing commit. |
 | [Automatic selection of models and effort levels](docs/en/model-selection.md) | Which step runs on which model at which effort, and how `models.json` controls it. |
-| [Plugins](docs/en/plugins.md) | How a plugin is built (the anchors, the input and the answer), code and instance, instancing with `/as-project-setup`, a new plugin — and the eight factory plugins (Sonar among them). |
+| [Plugins](docs/en/plugins.md) | How a plugin is built (the anchors and the reference of all 32 anchors, the input and the answer), code and instance, instancing with `/as-project-setup`, a new plugin — and the eleven factory plugins (Sonar, `gitleaks`, `trivy-fs` and `zap` among them). |
 | [CICD in ale-spec](docs/en/centralized-ci.md) | The machine round after the PR is submitted: the chain, the `.ci/` entry points, the provider setup, the secrets and troubleshooting. |
 | [Agent-specific integration](docs/en/platform-integration.md) | The platform limits: running commands in subagents, Antigravity CLI, Codex CLI. |
 | **Reference** | |

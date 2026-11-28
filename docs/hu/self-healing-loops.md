@@ -23,6 +23,8 @@ Három rövidítő ág van benne, mert ezek adják a fázis megtakarításának 
 
 **Az analízis mappája.** Az analízis minden fájlja a ciklus `analyze/` almappájában él: `analyze-report.md` (az egész elemzés riportja, az iterációk alatt folyamatosan bővül), `iter-NN/analyze-task.md` (az adott iteráció jóváhagyott javítási listája — a fixerek kizárólag ezen dolgoznak; egy lezárt iteráció listája nem íródik át), a kapu által kimetszett `slices/` (gitignore-olt) és minden segédfájl. A ciklus gyökere így a tervezési dokumentumoké marad.
 
+**Az `analyze_scan` pont.** Minden iteráció elején (a 0. lépésben), a mechanikus kapu mellett a pont-futtató az `analyze_scan` pont plugin-példányait is lefuttatja (`plugin-run.py --point analyze_scan`, a kimenet az `analyze/iter-NN/plugins/analyze_scan/<példány>/` mappában). Egy példány javítható tétele az iteráció javítási listájára `Must fix`-ként kerül, és a tétel szövege alapján a spec, a terv vagy a tasks fixere kapja — ugyanazon a három iterációs korláton belül, külön számláló nélkül. Egy nem javítható bukás (`FAIL_FATAL`) megállítja a hurkot, és ember dönt. A pontok fázisonként: [Pluginok — a pontok referenciája](plugins.md#point-reference).
+
 ```mermaid
 flowchart TD
     classDef orch fill:#e0f2fe,stroke:#0d9488,stroke-width:2px,color:#1e293b;
@@ -254,13 +256,17 @@ A menetet a `failure-counter.py` szimulált futása igazolja: a hat kör mind `e
 
 **Megerősítés: egyszer.** A ciklusvég egyetlen kérdést tesz fel, az első deploy előtt, és a kérdés kimondja, hogy bukás esetén a hurok köreiben a javított kód újra települ a dev-környezetre. Ez a jóváhagyás a hurok minden körére szól: a hurok közben nincs újabb kérdés.
 
-**Zöld hurok után** a ciklusvég nem telepít újra, és nem kérdez újra: a hurok utolsó, zöld köre már a javított kódot telepítette és dev-tesztelte. Teljes flow-ban a generált dokumentáció kapuja jön (a kód változott), utána a riport-kapu, a `DEPLOY_LAST_SUCCESS` és a beolvasztás.
+**Zöld hurok után** a ciklusvég nem telepít újra, és nem kérdez újra: a hurok utolsó, zöld köre már a javított kódot telepítette és dev-tesztelte. Az `after_deploy` pont (például egy `zap` szkenner) viszont még egyszer fut, a futó, javított példány ellen. Teljes flow-ban a generált dokumentáció kapuja jön (a kód változott), utána a riport-kapu, a `DEPLOY_LAST_SUCCESS` és a beolvasztás.
 
 **A korlátok** ugyanazok, mint a helyi validálásé: legfeljebb három javítási kísérlet egy közös számlálón (`test-report/dev-test/failure-counter.json`), a két javítás után is visszatérő hiba megállít, és a hurok ítéletét gépi hívás adja (`pr-round.py verdict --folder dev-test`).
 
 **Mi állítja meg.** A kimerülés, a nem javítható eset, a környezeti hiba (bukott előfeltétel-ellenőrzés, elérhetetlen cél, a dev-teszt környezeti hibája) és a deploy-lánc első futásának bukása (ilyenkor a lánc a hibás, nem a ciklus — a hurok el sem indul): ezeken a kód javítása nem segít. A megálláskor fut a visszaállítás (`run-tests.py --deploy-failure test-report/dev-test`: diagnosztika, utána a `Visszaállító parancs`), a verzió-léptetés visszaáll, a hibaleírás a `dev-test/` mappába kerül, és csak ezután jön a kézi út (a hibaleírás fogadó fázisa → … → `/as-merge-deploy-test`). A hurok alatt a dev-környezet a bukott verzión áll — ez szándékos: a következő kör úgyis újra telepít.
 
 **Platform-korlát.** Ha a platform skillből nem tud skillt indítani, a ciklusvég megáll, és a záró üzenet a validálás pontos parancsát adja; a validálás után a `/as-merge-deploy-test` újrafuttatása a hurok ítéletétől folytatja.
+
+## Javítás a fázison belül: a kísérletes pontok
+
+Nem minden javítás hurok. A három review-pont (`spec_review`, `plan_code_review`, `plan_test_review`) és az `implement_check` a fázis saját lépése: ha egy példány javítható tételt ad, **a fázis maga javít** — subagent, iteráció és számláló-fájl nélkül —, és utána csak a bukott példányt futtatja újra, új kísérletként (`plugin-run.py … --attempt <n> --only <példány>`, a kimenet `attempt-NN/` almappában). **Legfeljebb 3 kísérlet** jár; ha a harmadik után is marad tétel, a fázis megáll, és ember dönt. A review-pontokon a fázis minden minőségellenőrzése új futás (`run-NN/`), és benne kezdődik újra a három kísérlet. Az `implement_check` egy el sem indult ellenőrzésre (`FAIL_FATAL`) nem áll meg, csak figyelmeztet — ezt a validálás nem pótolja ([Hibaelhárítás](troubleshooting.md)).
 
 ## Önjavító hurkok (analyze + validate) — közös konvenciók
 

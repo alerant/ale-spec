@@ -31,7 +31,7 @@ importálhatja (`forbidden_imports`).
 CLI:
     plugin_loader.py list [--json]          # a plugin-fa: fázis → pont → példányok sorrendben
     plugin_loader.py show <példány> [--json] # egy példány ellenőrzött leírása; hibánál exit 2
-    plugin_loader.py catalog [--json]       # a pont-katalógus (a megvalósítottak jelölve)
+    plugin_loader.py catalog [--json]       # a pont-katalógus (minden pont fut, ✓)
     plugin_loader.py validate <kód-mappa>   # a kód ellenőrzése (adatlap, belépési pont, import)
     plugin_loader.py selftest <kód-mappa>   # a kód öntesztje: `action: check` a `defaults`-szal
 

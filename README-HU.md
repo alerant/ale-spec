@@ -315,7 +315,7 @@ A részletes leírás témánként egy-egy oldalon él a [`docs/hu/`](docs/hu/RE
 | **Beállítás és integráció** | |
 | [conventions.md — Projekt konvenciók](docs/hu/conventions.md) | A projekt konvenciós fájlja, a branching stratégia, a worktree-k és a fázis-záró commit. |
 | [Modellek és effort-szintek automatikus választása](docs/hu/model-selection.md) | Melyik lépés melyik modellen, mekkora efforton fut, és hogy ezt a `models.json` hogyan vezérli. |
-| [Pluginok](docs/hu/plugins.md) | Hogyan épül fel egy plugin (a pontok, a bemenet és a válasz), a kód és a példány, a példányosítás az `/as-project-setup`-pal, az új plugin — és a nyolc gyári plugin (köztük a Sonar). |
+| [Pluginok](docs/hu/plugins.md) | Hogyan épül fel egy plugin (a pontok és mind a 32 pont referenciája, a bemenet és a válasz), a kód és a példány, a példányosítás az `/as-project-setup`-pal, az új plugin — és a tizenegy gyári plugin (köztük a Sonar, a `gitleaks`, a `trivy-fs` és a `zap`). |
 | [CICD](docs/hu/centralized-ci.md) | A PR feladása utáni gépi kör: a lánc, a `.ci/` belépők, a szolgáltatói beállítások, a titkok és a hibakeresés. |
 | [Ágens-specifikus integráció](docs/hu/platform-integration.md) | A platform-korlátok: parancs-futtatás a subagentekben, Antigravity CLI, Codex CLI. |
 | **Referencia** | |

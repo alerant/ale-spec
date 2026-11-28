@@ -184,3 +184,5 @@ flowchart TD
     MergePR --> End
     End -. "after the merge (PR branch only)" .-> DevTest["Dev deploy + dev-test<br/>project CI/CD — outside the framework"]:::out
 ```
+
+**The plugin anchors.** The diagram shows validation's `validate_scan` anchor; besides it, every phase has a `before_` and an `after_` anchor, and several phases an inner anchor too (for example `spec_review`, `analyze_scan`, `implement_check`, `doc_sync_scan`, and in 09 `before_deploy` and `after_deploy`), where the project's plugin instances run. Which anchor runs at which step of the phase, and what a failure leads to: [The plugin anchors by phase](full-flow.md#the-plugin-anchors-by-phase) and [Plugins — the anchor reference](plugins.md#point-reference).

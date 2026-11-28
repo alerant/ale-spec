@@ -42,7 +42,7 @@
 - [x] `P7` — `gitleaks`
 - [x] `P8` — `trivy-fs`
 - [x] `P9` — `zap`
-- [ ] `P10` — a dokumentáció
+- [x] `P10` — a dokumentáció
 - [ ] `P11` — zárás: meta-prompt, könyvtárszerkezet, referencia-jegyzék, záró teszt
 
 ### Elfogadási próbák
@@ -59,7 +59,7 @@
 - [x] `E10` — a CI `--preflight` (T1)
 - [ ] `E11` — paritás, doksi-fa, termék-szöveg, állapot-tábla
 - [ ] `E12` — a záró teszt zöld
-- [ ] `E13` — `DG14`
+- [x] `E13` — `DG14`
 - [x] `E14` — T0: a külső review és a review-pontok
 - [x] `E15` — a validálás és a quick-flow / `small-change` pontjai
 - [x] `E16` — a `sonar-remote` takarítási mondata

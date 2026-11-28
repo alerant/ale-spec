@@ -2639,6 +2639,41 @@ def _dg_index_order(ctx):
     return done(ctx, problems)
 
 
+def _dg_point_reference(ctx):
+    """E13 — `DG14`: a valódi `docs/` fa másolatán (a `plugin_loader.py`-val) nincs `DG14`; egy
+    kitörölt pont-sor (`before_tasks`) és egy kiürített mappa-cella (`after_tasks`) `DG14`-hibát ad, a
+    katalóguson kívüli név is."""
+    import shutil
+    problems = []
+    root = ctx.workdir / "dg14"
+    (root / "prompts" / "scripts").mkdir(parents=True)
+    shutil.copytree(ROOT / "docs", root / "docs")
+    for name in ("README.md", "README-HU.md"):
+        shutil.copyfile(ROOT / name, root / name)
+    shutil.copyfile(SCRIPTS / "plugin_loader.py", root / "prompts" / "scripts" / "plugin_loader.py")
+
+    def dg14():
+        r = script(ctx, "docs-tree-check.py", "--root", str(root), cwd=root)
+        return [l.strip() for l in (r.stdout or "").splitlines() if "[DG14]" in l]
+
+    if dg14():
+        problems.append(f"a valódi fa másolatán DG14: {dg14()}")
+    for lang in ("hu", "en"):
+        p = root / "docs" / lang / "plugins.md"
+        text = p.read_text(encoding="utf-8")
+        text = re.sub(r"^\| `before_tasks` \|.*\n", "", text, count=1, flags=re.M)
+        text = re.sub(r"(^\| `after_tasks` \|(?:[^|]*\|){5})[^|]*\|", r"\1 — |", text, count=1, flags=re.M)
+        text = text.replace("| `after_merge` |", "| `after_mergee` |", 1)
+        p.write_text(text, encoding="utf-8")
+    lines = dg14()
+    for lang in ("hu", "en"):
+        mine = [l for l in lines if f"docs/{lang}/plugins.md" in l]
+        if not any("hiányzik: before_tasks" in l for l in mine) or not any("after_tasks" in l and "üres" in l for l in mine) \
+                or not any("katalóguson kívüli név: after_mergee" in l for l in mine):
+            problems.append(f"{lang}: a hibás pont-referencia DG14 sorai: {mine}")
+    return done(ctx, problems)
+
+
 DD_DT_ROUND = "specs/cycle-01-x/test-report/dev-test/round-01"
 
 
@@ -9055,6 +9090,7 @@ CASES = [
     ("validate-gate-check/diff-deploy-drift", _vg_diff_deploy_drift),
     ("run-tests/quick-flow-deploy-conditions", _rt_quick_flow_deploy_conditions),
     ("docs-tree-check/index-order", _dg_index_order),
+    ("docs-tree-check/point-reference", _dg_point_reference),
     ("version-bump/no-product-change", _vb_no_product_change),
     ("cycle-status/no-bump", _cs_no_bump),
     ("ci-run-review-merge/ce4b-none", _ci_ce4b_none),
