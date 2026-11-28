@@ -33,7 +33,7 @@
 
 ## C. Végrehajtás
 
-- [ ] `P1` — a pont-futtató és a betöltő (a 27 pont, mappák, következmény, `--attempt`, `CI_POINTS`, írási határ)
+- [x] `P1` — a pont-futtató és a betöltő (a 27 pont, mappák, következmény, `--attempt`, `CI_POINTS`, írási határ)
 - [ ] `P2` — a közös `plugin-point.md` blokk
 - [ ] `P3` — a statikus tábla megszűnése, az `implement_check`, az átvezetés (formátum 7)
 - [ ] `P4` — a 01–05 és a 08 fázis pontjai
@@ -47,9 +47,9 @@
 
 ### Elfogadási próbák
 
-- [ ] `E1` — a `catalog`: mind a 33 pont ✓
-- [ ] `E2` — T0: pontonként mappa és következmény; a 09-es pontok külön mappája; a stage-szabályok; a `small-change` mappája
-- [ ] `E3` — T0: `implement_check` kísérletek, `--only`, a `FAIL_FATAL` figyelmeztetés
+- [x] `E1` — a `catalog`: mind a 33 pont ✓
+- [x] `E2` — T0: pontonként mappa és következmény; a 09-es pontok külön mappája; a stage-szabályok; a `small-change` mappája
+- [x] `E3` — T0: `implement_check` kísérletek, `--only`, a `FAIL_FATAL` figyelmeztetés
 - [ ] `E4` — `static-checks` grep: nincs találat
 - [ ] `E5` — T0: az átvezetés (6 → 7, `{round}` → `{out_dir}`, üres tábla)
 - [ ] `E6` — a quick-flow ≤ 445 sor

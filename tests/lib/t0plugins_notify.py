@@ -122,7 +122,7 @@ def _point(ctx, root, point, env=None):
 def _out(root, point, inst):
     sub = {"after_merge_deploy_test": "merge-deploy-test", "after_create_pr": "create-pr",
            "after_merge": "merge"}[point]
-    return root / REPORT / sub / "plugins" / inst
+    return root / REPORT / sub / "plugins" / point / inst
 
 
 def _no_leak(root, r, secret, problems, label):

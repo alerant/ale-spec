@@ -3531,7 +3531,8 @@ def _ci_after_merge(ctx):
     pdir = root / "specs/cycle-01-x/test-report/merge/plugins"
     if not (pdir / ".gitignore").is_file():
         problems.append("a pont mappája nem rejti el magát a git elől")
-    st = json.loads((pdir / "plugin-run.json").read_text()) if (pdir / "plugin-run.json").is_file() else {}
+    st_file = pdir / "after_merge" / "plugin-run.json"
+    st = json.loads(st_file.read_text()) if st_file.is_file() else {}
     if not st.get("stopped") or not st.get("no_model"):
         problems.append(f"a megállás ágán nem --stopped / --no-model: {st}")
     head = git(root, "rev-parse", "HEAD").stdout.strip()

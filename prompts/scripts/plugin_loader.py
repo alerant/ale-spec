@@ -19,9 +19,9 @@ A keret csak a saját mezőit olvassa (`plugin`, `enabled`, `run`, `teardown`, `
 `plugin_settings` a pluginé.
 
 **A pont-katalógus** (`POINTS`): minden fázis `before_<fázis>` / `after_<fázis>` pontja és a
-fázison belüli pontok; a nevek rögzítettek. Megvalósítva: `IMPLEMENTED`. A configban egy
-ismeretlen pont hiba (a példány minden ponton `FAIL_FATAL`, javasolt névvel); egy
-katalógusbeli, de még nem megvalósított pont figyelmeztetés (a bekötés nem fut).
+fázison belüli pontok; a nevek rögzítettek, és minden pont fut (a futásra és a takarításra is
+köthető). A configban egy ismeretlen pont hiba (a példány minden ponton `FAIL_FATAL`, javasolt
+névvel).
 
 **A szerződés** (`contract: 1`): a bemenet `input.json`, a válasz `<out_dir>/result.json` —
 a séma a scriptek mellett (`plugin-input.schema.json`, `plugin-result.schema.json`); a
@@ -89,10 +89,6 @@ POINTS = (
 )
 POINT_NAMES = tuple(p for _, p in POINTS)
 PHASE_OF = {p: ph for ph, p in POINTS}
-IMPLEMENTED = ("before_validate", "validate_scan", "after_validate",
-               "after_merge_deploy_test", "after_create_pr", "after_merge")
-# a takarítás: ebben a keret-verzióban az `after_validate`-en fut
-TEARDOWN_IMPLEMENTED = ("after_validate",)
 
 _HERE = Path(__file__).resolve().parent
 
@@ -209,11 +205,7 @@ def _bindings_problems(entries, where, kind):
             near = difflib.get_close_matches(point, POINT_NAMES, n=1)
             errors.append(ui("pl_point_unknown", point=point, where=where,
                              hint=(ui("pl_point_hint", name=near[0]) if near else ""),
-                             valid=", ".join(IMPLEMENTED)))
-            continue
-        implemented = TEARDOWN_IMPLEMENTED if kind == "teardown" else IMPLEMENTED
-        if point not in implemented:
-            warnings.append(ui("pl_point_not_impl", point=point, field=kind, where=where))
+                             valid=", ".join(POINT_NAMES)))
     return errors, warnings
 
 
@@ -588,15 +580,12 @@ def tree(root=None, codes_root=None):
             m.append(ui("pl_tree_disabled"))
         if i.errors:
             m.append(ui("pl_tree_error"))
-        impl = TEARDOWN_IMPLEMENTED if kind == "teardown" else IMPLEMENTED
-        if point in POINT_NAMES and point not in impl:
-            m.append(ui("pl_tree_not_running"))
         return (" — " + ", ".join(m)) if m else ""
 
     used_points = {p for i in insts for k in ("run", "teardown") for p in i.points(k)}
     for phase in dict.fromkeys(ph for ph, _ in POINTS):
         pts = [p for ph, p in POINTS if ph == phase]
-        shown = [p for p in pts if p in IMPLEMENTED or p in used_points]
+        shown = [p for p in pts if p in used_points]
         if not shown:
             continue
         lines.append(phase.upper())
@@ -670,7 +659,7 @@ def _main(argv):
         ap.print_help(sys.stderr)
         return 2
     if args.cmd == "catalog":
-        rows = [{"phase": ph, "point": p, "implemented": p in IMPLEMENTED} for ph, p in POINTS]
+        rows = [{"phase": ph, "point": p, "implemented": True} for ph, p in POINTS]
         if args.json:
             print(json.dumps(rows, indent=2))
         else:
