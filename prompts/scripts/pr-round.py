@@ -100,6 +100,7 @@ Alparancsok:
 Kilépő kódok: lásd alparancsonként; 2 = használati hiba mindenhol.
 """
 import argparse
+import importlib.util
 import datetime
 import json
 import re
@@ -201,14 +202,35 @@ def _deploy_affected(cycle):
     return why if yes else ""
 
 
+def support_round_product(cycle):
+    """A segédkód-kör újramérése (a fogadó oldal): (van-e most termék-változás, az ok) a `run-tests.py`
+    `cycle_product_change`-éből; a döntés hibája termék-változás (a biztonságos irány)."""
+    try:
+        path = Path(__file__).resolve().parent / "run-tests.py"
+        spec = importlib.util.spec_from_file_location("_rt_product", path)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        res = mod.cycle_product_change(Path(cycle), "conventions.md")
+    except Exception as exc:   # noqa: BLE001 — a mérés hibája nem ad zöldet
+        return True, str(exc)
+    if res["errors"]:
+        return True, res["errors"][0]
+    return res["product_change"], res["reason"]
+
+
 def _green_round(cycle, folder="validate"):
-    """A `<folder>/` (alap: `validate/`) utolsó lezárt köre zöld teljes kör, a `results.json`-ja
-    olvasható és commitot nevez meg → (kör, adat, commit, None), különben (…, az ok szövege)."""
+    """A `<folder>/` (alap: `validate/`) utolsó lezárt köre zöld teljes kör — vagy zöld segédkód-kör, ha a
+    ciklusban most sincs termék-változás —, a `results.json`-ja olvasható és commitot nevez meg →
+    (kör, adat, commit, None), különben (…, az ok szövege)."""
     last = last_closed_round(cycle, folder)
     if last is None:
         return None, None, None, ui("prr_run_no_round")
-    if last["type"] != "full" or "pass" not in last["result"]:
+    if last["type"] not in ("full", "support") or "pass" not in last["result"]:
         return last, None, None, ui("prr_run_not_green", v1=last['num'])
+    if last["type"] == "support":
+        product, why = support_round_product(cycle)
+        if product:
+            return last, None, None, ui("prr_run_support_product", v1=last['num'], why=why)
     results = rr.round_dir(cycle, last["num"], folder) / "results.json"
     try:
         data = json.loads(results.read_text(encoding="utf-8"))
@@ -289,7 +311,7 @@ def green_round_without_fingerprint(cycle):
     """A `validate/` utolsó lezárt köre zöld teljes kör, és a `results.json`-jában nincs
     `code_fingerprint` → a kör száma, különben None (a `07` belépőjének figyelmeztetéséhez)."""
     last, data, _commit, _why = _green_round(Path(cycle))
-    if data is None or last["type"] != "full" or "pass" not in last["result"]:
+    if data is None or last["type"] not in ("full", "support") or "pass" not in last["result"]:
         return None
     return None if _round_fingerprint(data) else last["num"]
 

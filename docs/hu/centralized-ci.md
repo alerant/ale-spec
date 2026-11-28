@@ -87,7 +87,7 @@ A körben **egyetlen minőségi szerep** fut, egyetlen checkouton (a PR forrás-
 | **a fő branch behozása** | a validálás **előtt** | a ciklus ágába behozza a friss fő branch-et, és lépteti a verziót | determinisztikus scriptek |
 | **validálás** | a behozás **után** | a fő branch-csel **egyesített** kódot: gyors tesztek, statikus ellenőrzések és kódreview, nehéz tesztek, DoD-kapu, a tesztek átnézése | az **ágens** (`ci-run-skill.sh as-validate`), a kapuk verdiktjével |
 
-A sorrend **fail-fast**: ha a gyors tesztek bukik, a drága lépések el sem indulnak. Ha a helyi validálás zöld teljes köre már ugyanerre a kódra szól, a CI-kör **ki is hagyható** — lásd lent.
+A sorrend **fail-fast**: ha a gyors tesztek bukik, a drága lépések el sem indulnak. Ha a helyi validálás zöld teljes köre már ugyanerre a kódra szól, a CI-kör **ki is hagyható** — lásd lent. **Segédkód-ciklusban** (a ciklus csak tesztelési segédkódot változtatott, a `conventions.md` `## Tesztelési segédkód` táblája szerint) a verzió nem lép, és a PR köre ugyanúgy segédkód-kört futtat, mint a fejlesztő gépén: csak a gyors tesztek, statikus réteg, kódreview és nehéz tesztek nélkül ([Konvenciók](conventions.md#tesztelési-segédkód-ami-nem-a-termék)).
 
 **A dev-környezetre a PR köre nem telepít.** Ha a projekt a validálásban dev deployt kér (`conventions.md`: `Dev deploy a validálásban: yes`, `Dev deploy útvonala: all`), az a fejlesztő gépén, a helyi validálásban fut; a PR körének validálása a lépést kimondott kimaradással írja a kör `results.json`-jába, és nem telepít.
 
@@ -101,7 +101,7 @@ alespec/review-and-test-runner    ✓ / ✗
 
 **Miért egy és nem kettő.** Mert két pipa körkörösségbe futna: a tesztek pipája kellene a beolvaszthatósághoz, de a tesztek csak akkor indulhatnának, ha a PR már beolvasztható. Egy közös pipa ezt megszünteti — és ez teszi lehetővé, hogy **a pipa a bizonyíték UTÁN kerüljön ki**. Az ára, kimondva: a PR felületén nem látszik külön, melyik fele bukott; a riport, a job-log és a PR-komment viszont megmondja.
 
-> **A CI-kör FORMÁLIS biztonsági kapu, nem az elsődleges minőségi kapu.** A fejlesztő gépén ugyanez a validálás már lefutott, és `PASS` csak zöld teljes körből adható. Ha a ciklus ága a helyi validálás előtt a friss fő branch-csel szinkronban volt, a CI-kör nem talál újat — rendes körülmények között tehát **nem javít és nem buktat**. Az ellen véd, amikor a fejlesztő a validálást nem futtatta le, a riportot kézzel írta tisztára, vagy a fő branch közben továbbment, és a behozott kód más eredményt ad. Ha mégis javítania kell, az azt jelzi, hogy a helyi validálás hiányos volt. Részletek: [Az önjavító hurkok](self-healing-loops.md).
+> **A CI-kör FORMÁLIS biztonsági kapu, nem az elsődleges minőségi kapu.** A fejlesztő gépén ugyanez a validálás már lefutott, és `PASS` csak zöld teljes körből adható (termék-változás nélküli ciklusban zöld segédkód-körből). Ha a ciklus ága a helyi validálás előtt a friss fő branch-csel szinkronban volt, a CI-kör nem talál újat — rendes körülmények között tehát **nem javít és nem buktat**. Az ellen véd, amikor a fejlesztő a validálást nem futtatta le, a riportot kézzel írta tisztára, vagy a fő branch közben továbbment, és a behozott kód más eredményt ad. Ha mégis javítania kell, az azt jelzi, hogy a helyi validálás hiányos volt. Részletek: [Az önjavító hurkok](self-healing-loops.md).
 
 ### A három CI-script
 
@@ -182,7 +182,7 @@ Egy változót maga a belépő állít, kézzel nem kell: az `AS_ENV_FROM_FILES`
 | előfeltételek | a drága lépés előtt — **elsőként** a `conventions.md` formátum-jelölője (`main-ahead-check.py --format-only`; régi vagy hiányzó jelölő `exit 2`, a teendővel: a fejlesztő gépén `/as-project-setup frissítés`, commit, push a PR ágára), utána az env varok (a **nevük**, sosem az értékük), a push-próba, a statikus ellenőrzések listája · a plugin-példányok előellenőrzése (`plugin-run.py --preflight`: minden bekapcsolt `command` példány `check`-je azokon a pontokon, amelyek a CI-ben futnak — a validálás három pontja és az `after_merge`; a hiányzó titkot a nevével és a teendővel jelzi; az `mcp` / `agent` példány itt kimarad, modell nélkül nem ellenőrizhető) · a próba-telepítés hookja: kitöltve / váz (a `ready` próba-telepítés mellett álló váz `exit 2`) · a `## Review and merge` még el nem döntött (`undecided`) mezője: a CI nem talál ki helyette értéket (nincs csendes `no`), hanem megáll — a mező nevével, ajánlással és a pótlás parancsával (`/as-project-setup review-and-merge`) |
 | idempotencia | ha a zöld pipa már kint van a head SHA-n, a kör kész, beolvasztásra vár (`exit 0`); a CI saját, már bukott commitjára nem indul újra |
 | a fő branch behozása | egyesítés a ciklus ágába (`git merge`, nem rebase: a rebase force pusht kérne), a merge-commit `[skip ci]`-vel; ütközés → `exit 2` |
-| verzió-léptetés | a `version-bump.py` fut a validálás **előtt**, hogy a kör azt mérje, ami landol |
+| verzió-léptetés | a `version-bump.py` fut a validálás **előtt**, hogy a kör azt mérje, ami landol; segédkód-ciklusban nincs léptetés (`VERSION_STEP=NONE`, egy naplósor), a `VERSION_PATHS` csak a nyom |
 | validálás | a kihagyás döntése, különben `ci-run-skill.sh as-validate --folder pr-validate` időkorláttal és írás-hatókör kapuval; javítás után a generált dokumentáció kapuja · telepítést érintő ciklusnál a teljes kör próba-telepít a projekt hookjával (`AS_CI_RUN=1`) |
 | bizonyíték | commit + push a forrás-ágra `[skip ci]`-vel; ha a feltolandó fej-commit nem hordozza (egy ágens a keret commit-scriptjét megkerülve commitolt), a push előtt egy üres `[skip ci]` commit kerül rá |
 | pipa | zöld pipa a friss head SHA-ra |
@@ -1048,7 +1048,7 @@ case "$rc" in
 esac
 ```
 
-**15. A verzió-léptetés a CI-ben** — a verzió-léptetés a fő branch egyesítése **után**, a validálás **előtt** fut: a `version-bump.py` a fő branch `VERSION`-jéből számol, beírja a `VERSION`-t, és lefuttatja a `conventions.md` `## Verziózás` szekciójának `Verzió-szinkron parancs`-át; a léptetés a bizonyíték-committal kerül a PR ágára, tehát a merge-commit része. **A pipeline dolga egyetlen dolog:** a szinkron-parancs eszköze legyen ott a runneren — pl. egy Maven-projektnél:
+**15. A verzió-léptetés a CI-ben** — a verzió-léptetés a fő branch egyesítése **után**, a validálás **előtt** fut: a `version-bump.py` a fő branch `VERSION`-jéből számol, beírja a `VERSION`-t, és lefuttatja a `conventions.md` `## Verziózás` szekciójának `Verzió-szinkron parancs`-át; a léptetés a bizonyíték-committal kerül a PR ágára, tehát a merge-commit része. Segédkód-ciklusban (nincs termék-változás) nem léptet: a `VERSION` és a szinkron-parancs nem fut, csak a nyom kerül a bizonyíték-commitba. **A pipeline dolga egyetlen dolog:** a szinkron-parancs eszköze legyen ott a runneren — pl. egy Maven-projektnél:
 
 ```yaml
       - uses: actions/setup-java@v4

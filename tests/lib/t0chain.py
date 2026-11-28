@@ -178,6 +178,7 @@ class Chain:
         self.doc_synced = False
         self.events = []
         self.counter = 0
+        self.round_kind = "teljes kör"
         root = workdir / "proj"
         if root.exists():
             shutil.rmtree(root)
@@ -264,7 +265,8 @@ class Chain:
         if "nem követett fájlok kerültek" in r.stdout:
             self.events.append("run:untracked-warning")
         report = "# Validálási riport\n\n" + "".join(
-            f"## Kör {i} — 2026-10-15 10:{i:02d} — teljes kör — PASS\n\nzöld\n\n" for i in range(1, self.round_n + 1))
+            f"## Kör {i} — 2026-10-15 10:{i:02d} — {self.round_kind} — PASS\n\nzöld\n\n"
+            for i in range(1, self.round_n + 1))
         self.write(f"{CYCLE}/test-report/validate/validation-report.md", report)
         self.doc_synced = False
         return r
@@ -785,6 +787,30 @@ def sc_project_case(ch):
     _expect(ch, "07:untracked" in ch.events, "a 07 nem állt meg a projekt-eset termékén")
 
 
+def sc_support_round(ch):
+    """(22) segédkód-ciklus: a `conventions.md` segédkód-szakasza a fő ágon, a ciklus csak a `mocks/`-ot
+    változtatja → a zöld segédkód-kör után a `fresh` (és a `skip`) zöld, a `HEAD` kódja a validált (G2);
+    utána egy `src/` változás → a `fresh` megáll, a segédkód-kör nem érvényes."""
+    from . import t0scripts as ts
+    ch.git("switch", "-q", "main")
+    ch.write("conventions.md", (ch.root / "conventions.md").read_text(encoding="utf-8") + "\n" + ts.SUPPORT)
+    ch.write("mocks/m.py", "M = 1\n", label="code")
+    ch.git("add", "-A")
+    ch.git("commit", "-q", "-m", "a segédkód-szakasz")
+    ch.git("switch", "-q", "feature/cycle-01-x")
+    ch.git("merge", "-q", "--no-edit", "main")
+    ch.round_kind = "segédkód-kör"
+    ch.write("mocks/m.py", "M = 2\n", label="code")
+    ch.finish()
+    _expect(ch, ch.events[-1:] == ["fresh:ok"], f"a segédkód-kör után a fresh nem zöld: {ch.events}")
+    ch.op_code_mod(path="src/a.py")
+    ch.git("add", "-A")
+    ch.git("commit", "-q", "-m", "termék")
+    r = ch.script("pr-round.py", "fresh", CYCLE)
+    _expect(ch, r.returncode == 1 and "segédkód-kör" in r.stdout,
+            f"termék-változás után a fresh nem állt meg a segédkód-körön: {(r.stdout + r.stderr).strip()[-240:]}")
+
+
 SCENARIOS = [
     ("fix-loop", sc_fix_loop, False), ("new-source-add", sc_new_source_add, False),
     ("new-source-no-add", sc_new_source_no_add, False), ("artifact-before-round", sc_artifact_before, False),
@@ -795,7 +821,7 @@ SCENARIOS = [
     ("doc-sync-files", sc_doc_sync_files, False), ("names", sc_names, False),
     ("exec-bit", sc_exec_bit, False), ("crlf", sc_crlf, False), ("main-sync", sc_main_sync, False),
     ("no-tree", sc_no_tree, False), ("quick-flow", sc_quick_flow, True), ("pr-skip", sc_pr_skip, False),
-    ("project-case", sc_project_case, False),
+    ("project-case", sc_project_case, False), ("support-round", sc_support_round, False),
 ]
 # A régi scriptekkel (a javítás előtt) pirosnak kell lennie — a próba a hibát valóban megfogja.
 OLD_MUST_FAIL = ("new-source-no-add", "artifact-before-round", "racy", "project-case")

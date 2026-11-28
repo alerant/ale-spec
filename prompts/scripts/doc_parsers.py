@@ -23,7 +23,11 @@ Tartalom:
   · `cell_variables` — a cellák `${VAR}` / `$VAR` hivatkozásai;
   · `read_review_and_merge`, `flag_on`, `pr_submission` — a `conventions.md`
     `## Review and merge` szekciója (a `cycle-status.py`, az `analyze-gate-check.py`,
-    és a `phase-close.py` közös olvasója).
+    és a `phase-close.py` közös olvasója);
+  · `support_code`, `support_code_globs`, `support_code_errors` — a `conventions.md`
+    `## Tesztelési segédkód` táblája; `conventions_changed_outside` — két `conventions.md`
+    szakaszonkénti összevetése (a termék-változás döntésének bemenete, `run-tests.py`
+    `cycle_product_change`).
 
 A lint szabályai:
   biztos (kötelező javítás):
@@ -1072,6 +1076,102 @@ def deploy_affected_by_paths(paths, globs):
         if norm and any(r.match(norm) for r in regexes):
             hits.append(norm)
     return sorted(set(hits))
+
+
+# ── A tesztelési segédkód (`## Tesztelési segédkód`) ─────────────────────────
+# A projekt mock-, stub-, teszt-app- és segédscript-mappái egy `| Glob | Miért |` táblában; ami
+# nincs felsorolva, termék. A szakasz opcionális: hiánya vagy üres táblája a mai viselkedés (minden
+# változás termék-változás). A termék-változás döntése a `run-tests.py` `cycle_product_change`-é.
+SUPPORT_CODE_CMD = "/as-project-setup support-code"
+
+
+def support_code(conventions_text):
+    """A segédkód-tábla olvasata: {"declared": áll-e a szakasz, "globs": [minta], "rows": [(sor, minta)],
+    "errors": [üzenet], "items": [kötött-mező tétel]}. Hiba: üres `Glob` cella, abszolút út, `..`-t
+    tartalmazó minta, ismétlődő sor — a sor helyével és a pótlás parancsával."""
+    title = sec("cv_support_code")
+    out = {"declared": _has_heading(conventions_text or "", title), "globs": [], "rows": [], "errors": [],
+           "items": []}
+    if not out["declared"]:
+        return out
+    cmd = commands(SUPPORT_CODE_CMD)
+
+    def item(line, found, msg):
+        out["items"].append({"key": "support-code", "field": fld("f_sc_glob"), "section": title, "line": line,
+                             "found": found, "allowed": [], "suggestion": None, "command": cmd, "message": msg})
+        out["errors"].append(msg)
+
+    seen = {}
+    for line, cells in _conditions_rows(conventions_text, title):
+        pattern = (cells[0] if cells else "").replace("`", "").strip()
+        if not pattern or pattern.lower() in EMPTY:
+            item(line, " | ".join(cells), ui("dp_sc_empty", v1=title, line=line, cmd=cmd))
+            continue
+        norm = pattern.replace("\\", "/")
+        if norm.startswith("/") or re.match(r"^[A-Za-z]:/", norm):
+            item(line, pattern, ui("dp_sc_absolute", v1=title, line=line, found=pattern, cmd=cmd))
+            continue
+        if ".." in norm.split("/"):
+            item(line, pattern, ui("dp_sc_dotdot", v1=title, line=line, found=pattern, cmd=cmd))
+            continue
+        key = norm.lstrip("./")
+        if key in seen:
+            item(line, pattern, ui("dp_sc_duplicate", v1=title, line=line, found=pattern, first=seen[key], cmd=cmd))
+            continue
+        seen[key] = line
+        out["rows"].append((line, pattern))
+        out["globs"].append(pattern)
+    return out
+
+
+def support_code_globs(conventions_text):
+    """A segédkód-tábla érvényes mintái (a hibás sorok nélkül)."""
+    return support_code(conventions_text)["globs"]
+
+
+def support_code_errors(conventions_text):
+    """A segédkód-tábla sor-hibái kötött-mező tételként (a `conventions-check.py values` listájába)."""
+    return support_code(conventions_text)["items"]
+
+
+def _level2_sections(text):
+    """A szöveg `## ` szakaszai: {cím: törzs} (a cím előtti rész kulcsa ""); kódblokkon belül nem bont.
+    A törzs sorvégi szóközei és a széleken álló üres sorok nem számítanak."""
+    out, key, buf, in_fence = {}, "", [], False
+
+    def flush():
+        lines = [l.rstrip() for l in buf]
+        while lines and not lines[0]:
+            lines.pop(0)
+        while lines and not lines[-1]:
+            lines.pop()
+        out[key] = out.get(key, "") + "\n".join(lines)
+
+    for line in (text or "").splitlines():
+        if re.match(r"^\s*(```|~~~)", line):
+            in_fence = not in_fence
+        m = None if in_fence else re.match(r"^##\s+(.*?)\s*$", line)
+        if m:
+            flush()
+            key, buf = m.group(1), []
+            continue
+        buf.append(line)
+    flush()
+    return out
+
+
+def conventions_changed_outside(old_text, new_text, keep=("cv_support_code",)):
+    """A két `conventions.md` mely `## ` szakaszaiban tér el — a `keep` kulcsok szakaszai nélkül.
+    Rendezett címlista (üres: csak a megtartott szakaszok változtak, vagy semmi). Hiányzó régi szöveg
+    (a fájl a fő ágon nem állt) → minden nem megtartott szakasz eltérés."""
+    titles = [sec(k).lower() for k in keep]
+
+    def kept(title):
+        return any(t and t in title.lower() for t in titles)
+
+    old = _level2_sections(old_text) if old_text is not None else {}
+    new = _level2_sections(new_text)
+    return sorted(t or "—" for t in set(old) | set(new) if not kept(t) and old.get(t) != new.get(t))
 
 
 def tag_names_registry(tag):

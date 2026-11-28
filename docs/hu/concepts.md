@@ -17,7 +17,7 @@ A keret ezért **olcsóbb, gyengébb modellekkel is** megbízhatóan működik: 
 
 | Fogalom | Mit jelent |
 |---|---|
-| **ciklus** | A fejlesztés egysége: egy önállóan lefejleszthető és tesztelhető szelet, saját ággal, mappával (`specs/cycle-NN-<név>/`) és verzióval. |
+| **ciklus** | A fejlesztés egysége: egy önállóan lefejleszthető és tesztelhető szelet, saját ággal, mappával (`specs/cycle-NN-<név>/`) és verzióval (a segédkód-ciklus — csak tesztelési segédkód változott — nem léptet). |
 | **fázis** | A ciklus egy lépése (`00`–`09`: beállítás, ciklusok, spec, terv, feladatok, ellenőrzés, implementáció, validálás, doc-sync, ciklusvég); mindegyiknek saját skillje van, és jóváhagyással, commitolva zárul. |
 | **skill** | Egy fázis receptje, amelyet a fő ágens futtat (`/as-…` parancs). |
 | **ágens (subagent)** | Egy szűk feladatú specialista, amelyet egy skill hív (kutatás, review, javítás) — aki diagnosztizál, az nem javít. |

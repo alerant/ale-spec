@@ -16,6 +16,8 @@ _A dev-teszt kihagyásának ágán — ez a kérdés mindig elhangzik:_
 
 <!-- ANCHOR:zaro-uzenet -->
 > *"A validálás és a kódreview a 07-ben sikeres volt, a doc-sync kapu zöld, és a ciklust lezártam a `conventions.md` Merge stratégiája szerint (`<lokális beolvasztás: squash | merge commit | rebase — a Merge típusa szerint` / `PR létrehozva>`). A ciklus sikeresen lezárult, és a `<X.Y.Z>` verziót állította elő (`VERSION`). A fő ág-ellenőrzés (`pr-round.py fresh`): `<a kimenet OK-sora>`. `<a dev-teszt kihagyásának ágán: „A dev-tesztet környezeti hiba miatt kihagytuk (<az ok>; test-report/dev-test/failed-validation-NN.md): a ciklus dev-teszt nélkül olvadt be.”>`"*
+>
+> *Segédkód-ciklusban (a léptetés `VERSION_STEP=NONE`) az első két mondat helyett: „A validálás segédkód-körrel zárt (csak a gyors tesztek — a ciklusban nincs termék-változás, ezért kódreview nem volt), a doc-sync kapu zöld, és a ciklust lezártam a `conventions.md` Merge stratégiája szerint. A verzió nem lépett (`<X.Y.Z>`), deploy és dev-teszt nem volt.”*
 
 Utána a `phase-close.py` kimenete, **szó szerint** — a következő lépést a script a roadmapból választja (van-e következő, még nyitott ciklus; hibajavító ciklusnál, ha egy felfüggesztett ciklus vár rá, annak a folytatását). Ha a kimenet utolsó sora a visszaváltás kérdése, várd meg a választ — ez az egyetlen kivétel a „szó szerint, utána semmi” alól:
 

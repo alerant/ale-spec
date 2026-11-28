@@ -2133,6 +2133,491 @@ def _rt_quick_flow_deploy_conditions(ctx):
     return done(ctx, problems)
 
 
+# ── run-tests --product-change — a termék-változás döntési pontja ───────────
+
+SUPPORT = ("## Tesztelési segédkód\n\n| Glob | Miért |\n|---|---|\n"
+           "| `mocks/**` | a mock szerverek |\n\n")
+PC_CYCLE = "specs/cycle-01-x"
+
+
+def _pc_project(ctx, support=SUPPORT, main="main"):
+    """Egy projekt a ciklus ágán: `mocks/a.py`, `src/s.py`, `VERSION`, `pom.xml` a fő ágon."""
+    conv = conventions(rest=REST + support)
+    if main != "main":
+        conv = conv.replace("**Fő branch:** `main`", f"**Fő branch:** `{main}`")
+    root = project(ctx, conv, cycle="cycle-01-x",
+                   files={"mocks/a.py": "A = 1\n", "src/s.py": "S = 1\n", "VERSION": "1.0.0\n",
+                          "pom.xml": "<version>1.0.0</version>\n", f"{PC_CYCLE}/plan.md": "# Terv\n"})
+    if main != "main":
+        git(root, "branch", "-m", main)
+    git(root, "switch", "-q", "-c", "feature/cycle-01-x")
+    return root
+
+
+def _pc_commit(root, files, msg="ciklus"):
+    for rel, text in files.items():
+        f = root / rel
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(text, encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", msg)
+
+
+def _pc(ctx, root, *extra):
+    return script(ctx, "run-tests.py", "--product-change", PC_CYCLE, *extra, cwd=root)
+
+
+def _pc_bump(root):
+    """A ciklusvég léptetése (a `09b` / CI a validálás előtt): `VERSION` + `pom.xml` és a nyom."""
+    head = git(root, "rev-parse", "HEAD").stdout.strip()
+    (root / "VERSION").write_text("1.1.0\n", encoding="utf-8")
+    (root / "pom.xml").write_text("<version>1.1.0</version>\n", encoding="utf-8")
+    trace = {"from": "1.0.0", "to": "1.1.0", "step": "MINOR", "changed": ["VERSION", "pom.xml"], "head": head}
+    (root / PC_CYCLE / "version-bump.json").write_text(json.dumps(trace), encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "cycle-01: verzió 1.1.0")
+
+
+def _pc_none(ctx):
+    """Szakasz nélküli `conventions.md` (a mai viselkedés): egy `mocks/` változás is termék-változás."""
+    problems = []
+    root = _pc_project(ctx, support="")
+    _pc_commit(root, {"mocks/a.py": "A = 2\n"})
+    expect(_pc(ctx, root), 0, "PRODUCT-CHANGE: yes", "Tesztelési segédkód", problems=problems, label="nincs szakasz")
+    return done(ctx, problems)
+
+
+def _pc_support_only(ctx):
+    """Csak `mocks/` változott → `no`, alatta a segédkód-fájl; a munkafa változása is számít."""
+    problems = []
+    root = _pc_project(ctx)
+    _pc_commit(root, {"mocks/a.py": "A = 2\n"})
+    (root / "mocks" / "b.py").write_text("B = 1\n", encoding="utf-8")
+    expect(_pc(ctx, root), 0, "PRODUCT-CHANGE: no", "segédkód: `mocks/a.py`", "segédkód: `mocks/b.py`",
+           problems=problems, label="csak segédkód")
+    return done(ctx, problems)
+
+
+def _pc_mixed(ctx):
+    """Vegyes diff (`mocks/` + `src/`) → `yes`, a termékfájl nevével."""
+    problems = []
+    root = _pc_project(ctx)
+    _pc_commit(root, {"mocks/a.py": "A = 2\n", "src/s.py": "S = 2\n"})
+    r = _pc(ctx, root)
+    expect(r, 0, "PRODUCT-CHANGE: yes", "`src/s.py`", problems=problems, label="vegyes diff")
+    if "segédkód: `mocks/a.py`" in (r.stdout or ""):
+        problems.append("vegyes diff: a segédkód-fájllista csak `no`-nál áll")
+    return done(ctx, problems)
+
+
+def _pc_deploy_override(ctx):
+    """Egy segédkód-fájl a `## Telepítést érintő változások` `files` mintáján → `yes` (a telepítés felülír)."""
+    problems = []
+    root = _pc_project(ctx, support=SUPPORT.replace("| `mocks/**` |", "| `deploy/mocks/**` | x |\n| `mocks/**` |"))
+    _pc_commit(root, {"deploy/mocks/stub.yaml": "a: 1\n"})
+    expect(_pc(ctx, root), 0, "PRODUCT-CHANGE: yes", "Telepítést érintő változások", "`deploy/mocks/stub.yaml`",
+           problems=problems, label="telepítési files találat")
+    return done(ctx, problems)
+
+
+def _pc_base(ctx):
+    """A fő ág a `conventions.md`-ből (`trunk`), nem a beégetett `main`: egy elavult `main` ág mellett is a
+    `trunk`-hoz mér (`no`); `--base main`-nel a régi ág óta a `src/` is változott (`yes`)."""
+    problems = []
+    root = _pc_project(ctx, main="trunk")
+    git(root, "switch", "-q", "trunk")
+    git(root, "branch", "main")
+    _pc_commit(root, {"src/s.py": "S = 2\n"}, msg="termék a trunkon")
+    git(root, "switch", "-q", "-C", "feature/cycle-01-x")
+    _pc_commit(root, {"mocks/a.py": "A = 2\n"})
+    expect(_pc(ctx, root), 0, "PRODUCT-CHANGE: no", "`trunk` óta", problems=problems, label="Fő branch: trunk")
+    expect(_pc(ctx, root, "--base", "main"), 0, "PRODUCT-CHANGE: yes", "`src/s.py`", problems=problems,
+           label="--base main")
+    return done(ctx, problems)
+
+
+def _pc_bump_only_excluded(ctx):
+    """A léptetés módosította a `VERSION`-t és a `pom.xml`-t, a ciklus csak a `mocks/`-ot → `no`."""
+    problems = []
+    root = _pc_project(ctx)
+    _pc_commit(root, {"mocks/a.py": "A = 2\n"})
+    _pc_bump(root)
+    r = _pc(ctx, root)
+    expect(r, 0, "PRODUCT-CHANGE: no", "segédkód: `mocks/a.py`", problems=problems, label="csak léptetés + mocks")
+    if "pom.xml" in (r.stdout or "") or "VERSION" in (r.stdout or ""):
+        problems.append("csak léptetés: a léptetett fájl a listában")
+    return done(ctx, problems)
+
+
+def _pc_bump_and_cycle_change(ctx):
+    """A ciklus a léptetés előtt maga is módosította a `pom.xml`-t → termék marad (`yes`)."""
+    problems = []
+    root = _pc_project(ctx)
+    _pc_commit(root, {"mocks/a.py": "A = 2\n", "pom.xml": "<version>1.0.0</version><dep/>\n"})
+    _pc_bump(root)
+    expect(_pc(ctx, root), 0, "PRODUCT-CHANGE: yes", "`pom.xml`", problems=problems, label="saját pom.xml + léptetés")
+    return done(ctx, problems)
+
+
+def _pc_untracked(ctx):
+    """`mocks/` módosítva, új, nem követett `src/b.py` → `yes` (a validált kód a nem követett fájlt is tartalmazza)."""
+    problems = []
+    root = _pc_project(ctx)
+    _pc_commit(root, {"mocks/a.py": "A = 2\n"})
+    (root / "src" / "b.py").write_text("B = 1\n", encoding="utf-8")
+    expect(_pc(ctx, root), 0, "PRODUCT-CHANGE: yes", "`src/b.py`", problems=problems, label="nem követett termékfájl")
+    return done(ctx, problems)
+
+
+def _pc_readme(ctx):
+    """`mocks/` + egy komponens `README.md` (a `08` írja) → `no`: a README nem kód."""
+    problems = []
+    root = _pc_project(ctx)
+    _pc_commit(root, {"mocks/a.py": "A = 2\n", "src/README.md": "# src\n"})
+    expect(_pc(ctx, root), 0, "PRODUCT-CHANGE: no", problems=problems, label="komponens README")
+    return done(ctx, problems)
+
+
+def _pc_conventions_support_only(ctx):
+    """A `conventions.md`-ben csak a segédkód-szakasz változott (új sor) + `mocks/` → `no`."""
+    problems = []
+    root = _pc_project(ctx)
+    conv = (root / "conventions.md").read_text(encoding="utf-8")
+    _pc_commit(root, {"conventions.md": conv.replace("| `mocks/**` | a mock szerverek |",
+                                                     "| `mocks/**` | a mock szerverek |\n| `test-apps/**` | x |"),
+                      "mocks/a.py": "A = 2\n", "test-apps/t.py": "T = 1\n"})
+    expect(_pc(ctx, root), 0, "PRODUCT-CHANGE: no", "segédkód: `test-apps/t.py`", problems=problems,
+           label="csak a segédkód-szakasz")
+    return done(ctx, problems)
+
+
+def _pc_conventions_other_section(ctx):
+    """A `conventions.md` egy másik szakasza (a teszt-futtatás) változott + `mocks/` → `yes`, a szakasz nevével."""
+    problems = []
+    root = _pc_project(ctx)
+    conv = (root / "conventions.md").read_text(encoding="utf-8")
+    _pc_commit(root, {"conventions.md": conv.replace("**Teszt-kategóriák:** unit", "**Teszt-kategóriák:** unit, e2e"),
+                      "mocks/a.py": "A = 2\n"})
+    expect(_pc(ctx, root), 0, "PRODUCT-CHANGE: yes", "`## Teszt-futtatás`", problems=problems,
+           label="más szakasz változott")
+    return done(ctx, problems)
+
+
+# ── a segédkód-kör (termék-változás nélküli ciklus: csak a gyors tesztek) ────
+
+SUP_REPORT = "# Validálási riport\n\n## Kör 1 — 2026-10-15 10:00 — segédkód-kör — PASS\n\nzöld\n"
+SUP_ROW = "| unit | gyors | — | `python3 -m unittest` | junit.xml | junit | — | lokális | {phase} |\n"
+
+
+def _sup_plan(rows):
+    return ("# Terv\n\n**Telepítést érint:** nem — könyvtár\n\n## Gépi futtatási tábla\n\n" + DT_HEAD
+            + "".join(rows))
+
+
+def _sup_repo(ctx, quick=False, rows=(SUP_ROW.format(phase="validate"),), report=SUP_REPORT, qf_cats="unit",
+              conv_table=False):
+    """A ciklus ága, amely csak a `mocks/`-ot változtatta, egy zöld segédkód-körrel (a `07` commitjával és —
+    teljes flow-ban — a `08` commitjával); a `conventions.md` `## Tesztelési segédkód` táblája `mocks/**`."""
+    conv = conventions(rest=REST + SUPPORT)
+    if conv_table:
+        conv = conv.replace("**Teszt-kategóriák:** unit\n\n", "**Teszt-kategóriák:** unit\n\n" + DT_HEAD
+                            + SUP_ROW.format(phase="—") + "\n")
+    root = project(ctx, conv, cycle="cycle-01-x", branch="feature/cycle-01-x",
+                   files={"src/a.py": "A = 1\n", "mocks/m.py": "M = 1\n", "README.md": "# x\n"})
+    c = root / FR_CYCLE
+    if quick:
+        (c / "spec-plan.md").write_text(f"# Spec-terv\n\n**Státusz:** Kész\n\n**Validálási kategóriák:** {qf_cats}\n",
+                                        encoding="utf-8")
+    else:
+        (c / "plan.md").write_text(_sup_plan(rows), encoding="utf-8")
+    (root / "mocks" / "m.py").write_text("M = 2\n", encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "cycle-01: 06-implement - done")
+    sha = git(root, "rev-parse", "HEAD").stdout.strip()
+    v = c / "test-report" / "validate"
+    (v / "round-01").mkdir(parents=True)
+    (v / "validation-report.md").write_text(report, encoding="utf-8")
+    (v / "round-01" / "results.json").write_text(json.dumps({"commit": sha, "dirty": False, "results": [
+        {"kategoria": "unit", "tipus": "gyors", "status": "PASS"}]}), encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "cycle-01: 07-validate")
+    if not quick:
+        (root / "docs-generated").mkdir()
+        (root / "docs-generated" / "system-overview.md").write_text("# x\n", encoding="utf-8")
+        (c / "doc-sync-plan.md").write_text("# terv\n", encoding="utf-8")
+        git(root, "add", "-A")
+        git(root, "commit", "-q", "-m", "cycle-01: 08-doc-sync")
+    return root
+
+
+def _sup_start(ctx, root):
+    return script(ctx, "validate-gate-check.py", FR_CYCLE, "--stage", "start", "--folder", "validate",
+                  "--conventions", "conventions.md", cwd=root)
+
+
+def _sup_close(ctx, root):
+    return script(ctx, "validate-gate-check.py", FR_CYCLE, "--stage", "close", "--folder", "validate",
+                  "--require-review", "--conventions", "conventions.md", cwd=root)
+
+
+def _rl_support_round_pass(ctx):
+    """`round-log.py open --type support`: a fejlécben `segédkód-kör`; a zöld zárás a riport állapotát
+    `PASS`-ra írja (egy zöld gyors kör `folyamatban` maradna), a számlálónak `support` típust ad, és az
+    összegzés a segédkód-köröket külön számolja."""
+    root = ctx.workdir / "proj"
+    rep = "specs/cycle-01-x/test-report/validate/validation-report.md"
+    (root / "specs/cycle-01-x/test-report/validate").mkdir(parents=True)
+    problems = []
+    r = script(ctx, "round-log.py", "open", rep, "--type", "support", "--timestamp", "2026-11-27 10:00", cwd=root)
+    expect(r, 0, problems=problems, label="open --type support")
+    r = script(ctx, "round-log.py", "close", rep, "--result", "PASS", "--timestamp", "2026-11-27 10:05", cwd=root)
+    expect(r, 0, "failure-counter --round-type: support", problems=problems, label="close PASS")
+    text = (root / rep).read_text(encoding="utf-8") if (root / rep).is_file() else ""
+    for want in ("— segédkód-kör — PASS", "**Jelenlegi státusz:** PASS", "1 segédkód", "Segédkód-kör:"):
+        if want not in text:
+            problems.append(f"a riportból hiányzik: {want!r} — {text[:400]}")
+    return done(ctx, problems)
+
+
+def _fc_support_round_pass(ctx):
+    """`failure-counter.py --result PASS --round-type support`: lezáró PASS (a számláló lezárul), mint a
+    zöld teljes kör — nem a gyors kör „még hátra van” sora."""
+    c = "specs/cycle-01-x"
+    root = project(ctx, conventions(), cycle="cycle-01-x", files={f"{c}/test-report/validate/.keep": ""})
+    problems = []
+    r = script(ctx, "failure-counter.py", c, "--result", "FAIL", "--round-type", "support", "--failed-item", "unit",
+               "--timestamp", "2026-11-27 10:00", cwd=root)
+    expect(r, 0, problems=problems, label="bukott segédkód-kör")
+    r = script(ctx, "failure-counter.py", c, "--result", "PASS", "--round-type", "segédkód-kör",
+               "--timestamp", "2026-11-27 10:10", cwd=root)
+    expect(r, 0, "Zöld segédkód-kör", "számláló lezárult", problems=problems, label="zöld segédkód-kör")
+    r = script(ctx, "failure-counter.py", c, "--status", cwd=root)
+    expect(r, 0, "segédkód-kör", problems=problems, label="--status")
+    return done(ctx, problems)
+
+
+def _pcl_support_round(ctx):
+    """A szinkron átadása: a `validate/` utolsó köre zöld segédkód-kör → a ciklus validált
+    (`/as-validate`), nem újraelemzés."""
+    problems = []
+    root = _sup_repo(ctx)
+    (root / FR_CYCLE / "analyze").mkdir(exist_ok=True)
+    (root / FR_CYCLE / "analyze" / "analyze-report.md").write_text("# Analízis\n\n**Státusz:** PASS\n",
+                                                                  encoding="utf-8")
+    r = script(ctx, "phase-close.py", "--phase", "synchronize-cycle", "--result", "pass", "--cycle", FR_CYCLE,
+               cwd=root)
+    expect(r, 0, "/as-validate input: @specs/cycle-01-x", problems=problems, label="segédkód-kör")
+    if "/as-analyze" in (r.stdout or ""):
+        problems.append("a zöld segédkód-körös ciklus újraelemzésre ment")
+    return done(ctx, problems)
+
+
+def _fr_fresh_support_round(ctx):
+    """`pr-round.py fresh`: a zöld segédkód-kör elfogad, ha most sincs termék-változás (`exit 0`); egy
+    utólagos `src/` változás után a segédkód-kör nem érvényes — a validálás parancsa, az okkal."""
+    problems = []
+    root = _sup_repo(ctx)
+    expect(_fr(ctx, root), 0, "OK:", problems=problems, label="segédkód-kör, nincs termék-változás")
+    _fr_commit(root, "src/a.py", "A = 9\n", "kézi javítás")
+    expect(_fr(ctx, root), 1, "segédkód-kör", "termék-változás", "/as-validate input: @specs/cycle-01-x",
+           problems=problems, label="utólagos termék-változás")
+    return done(ctx, problems)
+
+
+def _fr_skip_support_round(ctx):
+    """`pr-round.py skip`: a zöld segédkód-kör a PR körének kihagyását is adja (`SKIP:`), ha most sincs
+    termék-változás; termék-változás után `RUN:` az okkal."""
+    problems = []
+    root = _sup_repo(ctx)
+    skip = lambda: script(ctx, "pr-round.py", "skip", FR_CYCLE, "--base", "main", cwd=root)  # noqa: E731
+    expect(skip(), 0, "SKIP:", problems=problems, label="segédkód-kör")
+    _fr_commit(root, "src/a.py", "A = 9\n", "termék")
+    expect(skip(), 1, "RUN:", "segédkód-kör", problems=problems, label="termék-változás után")
+    return done(ctx, problems)
+
+
+def _vg_support_round_pass(ctx):
+    """A belépő `PRODUCT-CHANGE: no` + `QUICK-CATEGORY: yes` sora (a terv `validate` fázisú `gyors` sora);
+    a záró kapu a zöld segédkód-kört újraméréssel elfogadja: nincs „nem teljes kör” hiba, a RUN1 és a
+    DoD-pipák ellenőrzése kimondva kimarad."""
+    problems = []
+    root = _sup_repo(ctx)
+    (root / FR_CYCLE / "spec.md").write_text("# Spec\n\n## Definition of done\n\n- [ ] DoD-01 x\n",
+                                             encoding="utf-8")
+    r = _sup_start(ctx, root)
+    expect(r, r.returncode, "PRODUCT-CHANGE: no", "QUICK-CATEGORY: yes", problems=problems, label="belépő")
+    r = _sup_close(ctx, root)
+    out = r.stdout or ""
+    for want in ("segédkód-kör, és a ciklusban most sincs termék-változás", "a RUN1 join kimarad",
+                 "DoD-pipák ellenőrzése kimarad"):
+        if want not in out:
+            problems.append(f"záró kapu: hiányzik {want!r} — {out[-500:]}")
+    for bad in ("nem teljes kör", "most termék-változás van", "DoD-01"):
+        if any(bad in l and "✗" in l for l in out.splitlines()):
+            problems.append(f"záró kapu: hamis hiba {bad!r} — {out[-500:]}")
+    return done(ctx, problems)
+
+
+def _vg_support_round_product_since(ctx):
+    """A segédkód-kör után termék-változás jött (`src/`): a belépő `PRODUCT-CHANGE: yes`, a záró kapu bukik
+    (a segédkód-kör nem érvényes)."""
+    problems = []
+    root = _sup_repo(ctx)
+    _fr_commit(root, "src/a.py", "A = 9\n", "termék")
+    r = _sup_start(ctx, root)
+    expect(r, r.returncode, "PRODUCT-CHANGE: yes", "`src/a.py`", problems=problems, label="belépő")
+    if "QUICK-CATEGORY" in (r.stdout or ""):
+        problems.append("termék-változásnál QUICK-CATEGORY sor áll")
+    r = _sup_close(ctx, root)
+    expect(r, 1, "most termék-változás van", problems=problems, label="záró kapu")
+    return done(ctx, problems)
+
+
+def _vg_support_no_quick_category(ctx):
+    """Segédkód-ciklus, a terv gépi táblájában csak `nehéz` sor: `QUICK-CATEGORY: no` (a teljes kör fut)."""
+    problems = []
+    row = SUP_ROW.format(phase="validate").replace("| unit | gyors |", "| e2e | nehéz |")
+    root = _sup_repo(ctx, rows=(row,))
+    r = _sup_start(ctx, root)
+    expect(r, r.returncode, "PRODUCT-CHANGE: no", "QUICK-CATEGORY: no", problems=problems, label="nincs gyors sor")
+    return done(ctx, problems)
+
+
+def _vg_support_quick_dev_test_only(ctx):
+    """A terv egyetlen `gyors` sora `dev-test` fázisú: a `07` gyors lépése nem futtatná — `QUICK-CATEGORY: no`."""
+    problems = []
+    root = _sup_repo(ctx, rows=(SUP_ROW.format(phase="dev-test"),
+                                SUP_ROW.format(phase="validate").replace("| unit | gyors |", "| e2e | nehéz |")))
+    r = _sup_start(ctx, root)
+    expect(r, r.returncode, "PRODUCT-CHANGE: no", "QUICK-CATEGORY: no", problems=problems, label="csak dev-test gyors")
+    return done(ctx, problems)
+
+
+def _vg_support_qf_no_categories(ctx):
+    """Quick-flow, `Validálási kategóriák: nincs` → `QUICK-CATEGORY: no`; `unit` (a `conventions.md`
+    táblájában `gyors`) → `yes`."""
+    problems = []
+    root = _sup_repo(ctx, quick=True, qf_cats="nincs")
+    r = _sup_start(ctx, root)
+    expect(r, r.returncode, "PRODUCT-CHANGE: no", "QUICK-CATEGORY: no", problems=problems, label="nincs")
+    shutil.rmtree(root)
+    root = _sup_repo(ctx, quick=True, qf_cats="unit", conv_table=True)
+    r = _sup_start(ctx, root)
+    expect(r, r.returncode, "QUICK-CATEGORY: yes", problems=problems, label="unit")
+    return done(ctx, problems)
+
+
+# ── a ciklusvég léptetés nélkül (`VERSION_STEP=NONE`) ────────────────────────
+
+def _vb_no_product_change(ctx):
+    """Segédkód-ciklus (csak `mocks/`): a `--dry-run` `VERSION_STEP=NONE`, `VERSION_NEXT` = `VERSION_FROM`; a
+    léptetés a `VERSION`-hez nem nyúl, a nyom `step: NONE`, a `CHANGED` csak a nyom; a `--restore` üres művelet;
+    egy `src/` változás után `MINOR`."""
+    problems = []
+    root = _pc_project(ctx)
+    _pc_commit(root, {"mocks/a.py": "A = 2\n"})
+    vb = lambda *a: script(ctx, "version-bump.py", PC_CYCLE, *a, cwd=root)  # noqa: E731
+    expect(vb("--dry-run"), 0, "VERSION_STEP=NONE", "VERSION_NEXT=1.0.0", "nincs léptetés", problems=problems,
+           label="--dry-run")
+    r = vb()
+    expect(r, 0, "VERSION_STEP=NONE", f"CHANGED\t{PC_CYCLE}/version-bump.json", problems=problems, label="léptetés")
+    changed = [l for l in (r.stdout or "").splitlines() if l.startswith("CHANGED")]
+    if len(changed) != 1:
+        problems.append(f"a CHANGED sorok: {changed}")
+    if (root / "VERSION").read_text().strip() != "1.0.0":
+        problems.append("a VERSION megváltozott")
+    trace = root / PC_CYCLE / "version-bump.json"
+    if not trace.is_file() or json.loads(trace.read_text()).get("step") != "NONE":
+        problems.append("a nyom nem `step: NONE`")
+    expect(vb("--restore"), 0, "léptetés nélküli nyom", problems=problems, label="--restore")
+    if trace.exists() or (root / "VERSION").read_text().strip() != "1.0.0":
+        problems.append("--restore: a nyom megmaradt, vagy a VERSION változott")
+    _pc_commit(root, {"src/s.py": "S = 2\n"})
+    expect(vb("--dry-run"), 0, "VERSION_STEP=MINOR", "VERSION_NEXT=1.1.0", problems=problems, label="termék-változás")
+    return done(ctx, problems)
+
+
+def _cs_no_bump(ctx):
+    """`cycle-status.py`: a segédkód-ciklus Verzió-sora „nincs léptetés — nincs termék-változás”."""
+    problems = []
+    root = _pc_project(ctx)
+    (root / "specs" / "roadmap.md").write_text("# Roadmap\n\n## Cycle 01 — x\n\n- x\n", encoding="utf-8")
+    _pc_commit(root, {"mocks/a.py": "A = 2\n"})
+    r = script(ctx, "cycle-status.py", PC_CYCLE, cwd=root)
+    if r.returncode not in (0, 1) or "nincs léptetés — nincs termék-változás" not in (r.stdout or ""):
+        problems.append(f"rc={r.returncode} — {(r.stdout + r.stderr)[-400:]}")
+    return done(ctx, problems)
+
+
+def _ci_ce4b_none(ctx):
+    """A CI `CE4/b` (`ce4b_version_bump`, a CI-belépőből kivágva) segédkód-ciklusban: a naplósor (nincs
+    verzió-léptetés), `exit 0`, a `VERSION` érintetlen, a `VERSION_PATHS` csak a nyom."""
+    problems = []
+    conv = conventions(rest=REST + SUPPORT)
+    root = project(ctx, conv, cycle="cycle-01-x", remote=True, branch="feature/cycle-01-x",
+                   files={"mocks/a.py": "A = 1\n", "VERSION": "1.0.0\n", f"{PC_CYCLE}/plan.md": "# Terv\n"})
+    _pc_commit(root, {"mocks/a.py": "A = 2\n"})
+    src = (ROOT / "prompts" / "ci" / "ci-run-review-merge.sh").read_text(encoding="utf-8")
+    m = re.search(r"^ce4b_version_bump\(\) \{.*?^\}$", src, re.M | re.S)
+    if not m:
+        problems.append("a `ce4b_version_bump` függvény nincs a CI-belépőben")
+        return done(ctx, problems)
+    harness = ctx.workdir / "ce4b.sh"
+    harness.write_text("log() { printf '%s\\n' \"$*\"; }\nstep() { printf '── %s\\n' \"$*\"; }\n"
+                       "ui_text() { printf '%s' \"$2\"; }\nce_fail() { echo \"CE_FAIL $1 $2\"; exit \"$1\"; }\n"
+                       + m.group(0) + "\nce4b_version_bump\nprintf 'VP %s\\n' \"${VERSION_PATHS[@]}\"\n",
+                       encoding="utf-8")
+    env = dict(os.environ, **GIT_ENV, CYCLE=PC_CYCLE, BASE="main", CONVENTIONS="conventions.md",
+               SCRIPT_DIR=str(SCRIPTS), PYTHON_BIN=sys.executable)
+    r = ctx.run(["bash", str(harness)], cwd=root, env=env, stdin_devnull=True, timeout=60)
+    expect(r, 0, "nincs verzió-léptetés", f"VP {PC_CYCLE}/version-bump.json", problems=problems, label="CE4/b NONE")
+    vps = [l for l in (r.stdout or "").splitlines() if l.startswith("VP ")]
+    if len(vps) != 1 or (root / "VERSION").read_text().strip() != "1.0.0":
+        problems.append(f"a VERSION_PATHS: {vps}, a VERSION: {(root / 'VERSION').read_text().strip()}")
+    return done(ctx, problems)
+
+
+# ── docs-tree-check DG13 — az oldaltáblák sorrendje ───────────────────────────
+
+def _dg_tree(root, order_en, order_hu, root_en=None, root_hu=None):
+    """Egy eldobható doksi-fa: `docs/{en,hu}` három oldallal, oldalindex és nyitólap egy csoportsorral és egy
+    link nélküli sorral; a sorrendek oldalnév-listák."""
+    for lang, order, rorder in (("en", order_en, root_en or order_en), ("hu", order_hu, root_hu or order_hu)):
+        d = root / "docs" / lang
+        d.mkdir(parents=True, exist_ok=True)
+        for n in "abc":
+            (d / f"{n}.md").write_text(f"# {n}\n\nx\n", encoding="utf-8")
+        rows = "".join(f"| [{n.upper()}]({n}.md) | x |\n" for n in order)
+        (d / "README.md").write_text("# Index\n\n| page | what |\n|---|---|\n| **G** | |\n"
+                                     "| *(in the project)* `x/` | link nélkül |\n" + rows, encoding="utf-8")
+        rrows = "".join(f"| [{n.upper()}](docs/{lang}/{n}.md) | x |\n" for n in rorder)
+        page = "README.md" if lang == "en" else "README-HU.md"
+        (root / page).write_text(f"# R\n\nLásd [docs](docs/{lang}/README.md).\n\n## Docs\n\n| page | what |\n"
+                                 "|---|---|\n| **G** | |\n" + rrows, encoding="utf-8")
+
+
+def _dg_index_order(ctx):
+    """`docs-tree-check.py --root` egy eldobható fán: egyező sorrend → nincs `DG13` (a csoportsor és a link
+    nélküli sor nem számít); a nyitólap ≢ az oldalindex → `DG13`; az en ≢ a hu oldalindex → `DG13`."""
+    problems = []
+
+    def dg13(order_en, order_hu, root_en=None, root_hu=None):
+        root = ctx.workdir / f"tree-{len(list(ctx.workdir.iterdir()))}"
+        _dg_tree(root, order_en, order_hu, root_en, root_hu)
+        r = script(ctx, "docs-tree-check.py", "--root", str(root), cwd=root)
+        return [l.strip() for l in (r.stdout or "").splitlines() if "[DG13]" in l]
+
+    if dg13("abc", "abc"):
+        problems.append(f"egyező fa: DG13 sor: {dg13('abc', 'abc')}")
+    lines = dg13("abc", "abc", root_hu="bac")
+    if not any("README-HU.md" in l and "sorrendje eltér" in l for l in lines):
+        problems.append(f"nyitólap ≢ oldalindex: nincs DG13 — {lines}")
+    lines = dg13("abc", "acb", root_hu="acb")
+    if not any("docs/hu/README.md" in l and "oldalindex sorrendje eltér" in l for l in lines):
+        problems.append(f"en ≢ hu: nincs DG13 — {lines}")
+    return done(ctx, problems)
+
+
 DD_DT_ROUND = "specs/cycle-01-x/test-report/dev-test/round-01"
 
 
@@ -2787,6 +3272,32 @@ def _deploy_state_no_files_row(ctx):
     r = script(ctx, "run-tests.py", "--deploy-state", "--conventions", "conventions.md", cwd=root)
     expect(r, 2, "a `## Telepítést érintő változások` szakasz hiányzik", "/as-project-setup deploy",
            problems=problems, label="a szakasz hiányzik")
+    return done(ctx, problems)
+
+
+def _cc_support_code(ctx):
+    """A `## Tesztelési segédkód` tábla a `conventions-check.py values`-ban: a jó tábla és a hiányzó szakasz
+    tiszta; az üres `Glob` cella, az abszolút út, a `..`-t tartalmazó minta és az ismétlődő sor `exit 1` a sor
+    helyével és a `/as-project-setup support-code` paranccsal."""
+    problems = []
+    good = ("## Tesztelési segédkód\n\n| Glob | Miért |\n|---|---|\n| `mocks/**` | a mockok |\n"
+            "| `test-apps/**` | a teszt-appok |\n\n")
+    root = project(ctx, bound_conventions() + good)
+    expect(script(ctx, "conventions-check.py", "values", cwd=root), 0, "rendben", problems=problems, label="jó tábla")
+    (root / "conventions.md").write_text(bound_conventions(), encoding="utf-8")
+    expect(script(ctx, "conventions-check.py", "values", cwd=root), 0, "rendben", problems=problems,
+           label="hiányzó szakasz")
+    bad = [("| — | x |", "üres a `Glob` cella", "üres cella"),
+           ("| `/opt/mocks/**` | x |", "abszolút út", "abszolút út"),
+           ("| `../shared/**` | x |", "`..`-t tartalmaz", "dotdot"),
+           ("| `mocks/**` | újra |", "ismétlődik", "ismétlés")]
+    for row, needle, label in bad:
+        text = bound_conventions() + good.replace("| `test-apps/**` | a teszt-appok |\n",
+                                                  "| `test-apps/**` | a teszt-appok |\n" + row + "\n")
+        (root / "conventions.md").write_text(text, encoding="utf-8")
+        line = next(i for i, l in enumerate(text.splitlines(), 1) if l == row)
+        expect(script(ctx, "conventions-check.py", "values", cwd=root), 1, f"conventions.md:{line}", needle,
+               "/as-project-setup support-code", problems=problems, label=label)
     return done(ctx, problems)
 
 
@@ -8412,6 +8923,31 @@ CASES = [
     ("run-tests/dev-deploy-pr-validate-skip", _dd_pr_validate_skip),
     ("validate-gate-check/diff-deploy-drift", _vg_diff_deploy_drift),
     ("run-tests/quick-flow-deploy-conditions", _rt_quick_flow_deploy_conditions),
+    ("docs-tree-check/index-order", _dg_index_order),
+    ("version-bump/no-product-change", _vb_no_product_change),
+    ("cycle-status/no-bump", _cs_no_bump),
+    ("ci-run-review-merge/ce4b-none", _ci_ce4b_none),
+    ("round-log/support-round-pass", _rl_support_round_pass),
+    ("failure-counter/support-round-pass", _fc_support_round_pass),
+    ("phase-close/support-round", _pcl_support_round),
+    ("pr-round/fresh-support-round", _fr_fresh_support_round),
+    ("pr-round/skip-support-round", _fr_skip_support_round),
+    ("validate-gate-check/support-round-pass", _vg_support_round_pass),
+    ("validate-gate-check/support-round-product-since", _vg_support_round_product_since),
+    ("validate-gate-check/support-no-quick-category", _vg_support_no_quick_category),
+    ("validate-gate-check/support-quick-dev-test-only", _vg_support_quick_dev_test_only),
+    ("validate-gate-check/support-qf-no-categories", _vg_support_qf_no_categories),
+    ("run-tests/product-change-none", _pc_none),
+    ("run-tests/product-change-support-only", _pc_support_only),
+    ("run-tests/product-change-mixed", _pc_mixed),
+    ("run-tests/product-change-deploy-override", _pc_deploy_override),
+    ("run-tests/product-change-base", _pc_base),
+    ("run-tests/product-change-bump-only-excluded", _pc_bump_only_excluded),
+    ("run-tests/product-change-bump-and-cycle-change", _pc_bump_and_cycle_change),
+    ("run-tests/product-change-untracked", _pc_untracked),
+    ("run-tests/product-change-readme", _pc_readme),
+    ("run-tests/product-change-conventions-support-only", _pc_conventions_support_only),
+    ("run-tests/product-change-conventions-other-section", _pc_conventions_other_section),
     ("run-tests/dev-deploy-dev-test-folder", _dd_dev_test_folder),
     ("run-tests/dev-deploy-attempt-block", _dd_attempt_block),
     ("run-tests/deploy-failure-no-rollback", _dd_deploy_failure_no_rollback),
@@ -8568,6 +9104,7 @@ CASES = [
     ("conventions-check/json", _cc_json),
     ("conventions-check/get", _cc_get),
     ("conventions-check/deploy-conditions", _cc_deploy_conditions),
+    ("conventions-check/support-code", _cc_support_code),
     ("main-ahead-check/format-4", _mac_format_4),
     ("main-ahead-check/bad-value", _mac_bad_value),
     ("ci-run-review-merge/ce-pre-values", _ci_pre_values),

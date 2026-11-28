@@ -84,6 +84,11 @@ def light_words():
     return _words(st("round_type_light"), "gyors kör", "quick round", "KÖNNYŰ", "LIGHT")
 
 
+def support_words():
+    # a segédkód-kör: termék-változás nélküli ciklusban csak a gyors tesztek — PASS-képes
+    return _words(st("round_type_support"), "segédkód-kör", "support-code round", "SUPPORT")
+
+
 def interrupted_words():
     return [w.lower() for w in _words(st("round_interrupted"), "megszakadt", "interrupted")]
 
@@ -95,13 +100,14 @@ def round_header_re():
 def rounds(text):
     """A riport kör-blokkjai sorrendben: [{num, type, result, header, block}, ...].
 
-    A `type` normalizált: `full` / `light` / None; a `result` a fejléc utolsó
+    A `type` normalizált: `full` / `light` / `support` / None; a `result` a fejléc utolsó
     mezője, kisbetűvel (`pass`, `fail`, `folyamatban`, `megszakadt`, …)."""
     if not text:
         return []
     matches = list(round_header_re().finditer(text))
     fulls = [w.lower() for w in full_words()]
     lights = [w.lower() for w in light_words()]
+    supports = [w.lower() for w in support_words()]
     out = []
     for i, m in enumerate(matches):
         end = matches[i + 1].start() if i + 1 < len(matches) else len(text)
@@ -117,6 +123,8 @@ def rounds(text):
                 rtype = "full"
             elif p.lower() in lights:
                 rtype = "light"
+            elif p.lower() in supports:
+                rtype = "support"
         out.append({"num": int(m.group(1)), "type": rtype,
                     "result": parts[-1].lower() if parts else "",
                     "header": m.group(0), "block": block,

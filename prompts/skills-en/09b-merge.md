@@ -90,6 +90,7 @@ python3 <platform-scripts-mappa>/version-bump.py specs/cycle-NN-<cycle-name> --b
 
 - **The target is always computed from the `VERSION` of `main`, not from the working tree** — a re-run never bumps twice. The step type: the `major` value of the **<field:f_version_step>** field of `plan.md` (in a quick-flow cycle `spec-plan.md`) → `MAJOR`; the `bugfix` tag of the cycle name (`cycle-NN.M_bugfix_…`, the old `bugfix-for-MM` too) → `PATCH`; otherwise `MINOR`.
 - **`exit 0`** → `VERSION` and the files changed by the **<field:f_version_sync_command>** (the `CHANGED` lines of the output, with the `version-bump.json` trace) go into the commit and onto the cycle branch **together** with the evidence of the validation — so the bump is part of the merge commit (PE1).
+- **`exit 0` and `VERSION_STEP=NONE`** → **a support-code cycle:** the cycle has no product change (by the `## <sec:cv_support_code>` table of `conventions.md`), **there is no bump** — `VERSION` and the sync command did not run, the `CHANGED` line is only the trace, which goes into the commit together with the evidence of the validation. The validation of the PR round is then the support-code round (only the fast tests), on the basis of the same decision; the merge is the usual one.
 - **`exit 1`** → the sync command failed, the bump is **restored**: **STOP** with the output, the validation and the merge do not run.
 - **`exit 2`** → there is no `VERSION` on `main`, or it is not of semver form — **STOP** (`VERSION` is created by `00`).
 

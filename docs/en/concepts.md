@@ -17,7 +17,7 @@ That is why the framework works reliably **with cheaper, weaker models too**: th
 
 | Concept | What it means |
 |---|---|
-| **cycle** | The unit of development: an independently developable and testable slice, with its own branch, folder (`specs/cycle-NN-<name>/`) and version. |
+| **cycle** | The unit of development: an independently developable and testable slice, with its own branch, folder (`specs/cycle-NN-<name>/`) and version (a support-code cycle — only test support code changed — does not bump). |
 | **phase** | One step of the cycle (`00`–`09`: setup, cycles, spec, plan, tasks, analysis, implementation, validation, doc-sync, cycle end); each has its own skill, and closes with an approval, committed. |
 | **skill** | The recipe of a phase, run by the main agent (an `/as-…` command). |
 | **agent (subagent)** | A narrowly scoped specialist called by a skill (research, review, fixing) — whoever diagnoses does not fix. |

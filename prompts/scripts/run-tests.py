@@ -75,6 +75,16 @@ be nem állított `${VAR}` is hiba. A `--round-dir` itt nem kell. PS1: ha a
 deploy előtt is elinduljon —, vagy a szakaszban kimondott kivétel
 (`package-smoke: none — <ki, mikor, miért>`; indok nélkül a `--deploy-state` hibája).
 
+TERMÉK-VÁLTOZÁS (`--product-change <ciklus> [--base <ref>]`): a ciklus fő ág óta változott fájljai
+(a munkafával és a nem követett, nem gitignore-olt fájlokkal; a `specs/`, a `docs-generated/`, a
+`test-runs/`, a `README*`, a `.gitignore`, a keret fájljai és a tisztán léptetett fájlok nélkül) a
+`conventions.md` `## Tesztelési segédkód` globjaihoz mérve: `PRODUCT-CHANGE: yes|no — <ok>`, `no`-nál
+alatta a segédkód-fájlok. `yes`: vegyes diff, telepítési `files` találat, a `conventions.md` a
+segédkód-szakaszon kívül is változott, hiányzó / üres szakasz, üres diff, No-VCS. A `--base` nélkül a
+`conventions.md` `Fő branch`-e (`origin/<név>`, majd `<név>`). `exit 0`; hiányzó vagy hibás
+`conventions.md` → `exit 2`. A döntést a validálás belépője, a PR-kör, a ciklusvég léptetése és a
+záró kapu is ezzel a függvénnyel (`cycle_product_change`) méri; a kapcsoló a kézi diagnózisé.
+
 DEPLOY-ÁLLAPOT: `--deploy-state` a szakasz állapota, a `Csomag tárolója`, a
 `Hiba-diagnosztika` és az utolsó sikeres deploy nyoma (`.alespec-env/deploy.env`
 `DEPLOY_LAST_SUCCESS`; hiányzó érték = a lánc még nem futott, nem hiba), a
@@ -1357,11 +1367,13 @@ def cycle_deploy_affected(cycle, conventions_path, repo="."):
     return quick_flow_deploy_affected(cycle, conventions_path, repo)
 
 
-def changed_paths_since_main(repo="."):
+def changed_paths_since_main(repo=".", base=None):
     """A fő ág óta (a `merge-base`-től) változott fájlok útjai, a munkafa változásaival együtt —
-    a telepítést érintés `files` feltételének bemenete a validálás belépőjén."""
+    a telepítést érintés `files` feltételének bemenete a validálás belépőjén. `base`: a fő ág
+    ref-je; nélküle a beégetett `origin/main` / `main` / `origin/master` / `master` közül az első."""
+    refs = (base,) if base else ("origin/main", "main", "origin/master", "master")
     base = None
-    for ref in ("origin/main", "main", "origin/master", "master"):
+    for ref in refs:
         try:
             proc = subprocess.run(["git", "merge-base", "HEAD", ref], cwd=repo, capture_output=True,
                                   text=True, timeout=30)
@@ -1378,6 +1390,141 @@ def changed_paths_since_main(repo="."):
     except (OSError, subprocess.SubprocessError):
         return []
     return [l.strip() for l in out.splitlines() if l.strip()]
+
+
+def _git_out(repo, *args):
+    """Egy `git` hívás kimenete, vagy None (nincs git, bukott hívás)."""
+    try:
+        proc = subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True,
+                              encoding="utf-8", errors="replace", timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return proc.stdout if proc.returncode == 0 else None
+
+
+def _product_base(conventions_text, repo="."):
+    """A termék-változás alapja: a `conventions.md` `Fő branch` mezőjének ága (`origin/<név>`, majd
+    `<név>`), utána a beégetett `origin/main` / `main` / `origin/master` / `master`."""
+    m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_main_branch")) + r":\*\*[ \t]*(.*)$",
+                  conventions_text or "", re.MULTILINE)
+    name = re.match(r"[\w./-]+", (m.group(1) if m else "").strip().strip("`").strip()) if m else None
+    refs = ([f"origin/{name.group(0)}", name.group(0)] if name else []) + \
+        ["origin/main", "main", "origin/master", "master"]
+    for ref in refs:
+        if _git_out(repo, "rev-parse", "--verify", "-q", f"{ref}^{{commit}}") is not None:
+            return ref
+    return None
+
+
+def _purely_bumped(cycle, merge_base, repo="."):
+    """A ciklus ciklusvégi léptetésének tisztán léptetett fájljai: a `version-bump.json` `changed`
+    listájában állnak, és a ciklus a léptetés előtt nem változtatta őket (a fő ághoz mért diffjük a
+    nyom `head` commitjáig üres). A `09b` / CI a validálás előtt léptet — a léptetés nem termék-változás,
+    a ciklus saját `pom.xml`-változása viszont az."""
+    trace = Path(cycle) / "version-bump.json" if cycle else None
+    if not trace or not trace.is_file():
+        return set()
+    try:
+        data = json.loads(trace.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return set()
+    head = data.get("head")
+    changed = [str(p).replace("\\", "/") for p in data.get("changed") or []]
+    if not head or not changed or _git_out(repo, "rev-parse", "--verify", "-q", f"{head}^{{commit}}") is None:
+        return set()
+    out = set()
+    for path in changed:
+        diff = _git_out(repo, "diff", "--name-only", merge_base, head, "--", path)
+        if diff is not None and not diff.strip():
+            out.add(path)
+    return out
+
+
+def cycle_product_change(cycle, conventions_path, repo=".", base=None):
+    """Van-e a ciklusban termék-változás — a validálás köre és a ciklusvég léptetése ebből dönt.
+
+    A bemenet: a fő ág óta (`merge-base`) változott fájlok a munkafával és a nem követett, nem
+    gitignore-olt fájlokkal. Kimarad, amit a validált kód ujjlenyomata is kihagy (`specs/`,
+    `docs-generated/`, `test-runs/`, `README*`, `.gitignore`, a keret fájljai, köztük a
+    `conventions.md`), és a tisztán léptetett fájl. A `conventions.md` a `## Tesztelési segédkód`
+    szakaszon kívüli változása termék-változás. `yes`: termékfájl is változott (vegyes diff), vagy egy
+    változott fájl a `## Telepítést érintő változások` `files` mintájára esik; hiányzó vagy üres
+    segédkód-szakasz, üres megmaradó diff, No-VCS → `yes` (a mai viselkedés). `no`: minden megmaradó
+    fájl segédkód.
+
+    Visszaad: {"product_change": bool, "reason": str, "support_files": [..], "product_files": [..],
+    "base": ref | None, "errors": [a segédkód-tábla hibái]}."""
+    from doc_parsers import (conventions_changed_outside, deploy_affected_by_paths, deploy_conditions,
+                             support_code)
+    res = {"product_change": True, "reason": "", "support_files": [], "product_files": [], "base": None,
+           "errors": []}
+    try:
+        conv_text = Path(conventions_path).read_text(encoding="utf-8")
+    except OSError:
+        conv_text = None
+    sc = support_code(conv_text or "")
+    res["errors"] = sc["errors"]
+    title = sec("cv_support_code")
+    if _git_out(repo, "rev-parse", "--is-inside-work-tree") is None:
+        res["reason"] = ui("rt_pc_no_vcs")
+        return res
+    if not sc["globs"]:
+        res["reason"] = ui("rt_pc_no_section", v1=title)
+        return res
+    ref = base or _product_base(conv_text, repo)
+    merge_base = (_git_out(repo, "merge-base", "HEAD", ref) or "").strip() if ref else ""
+    if not merge_base:
+        res["reason"] = ui("rt_pc_no_base", v1=ref or "main")
+        return res
+    res["base"] = ref
+    paths = changed_paths_since_main(repo, base=ref)
+    untracked = _git_out(repo, "ls-files", "--others", "--exclude-standard", "-z") or ""
+    paths += [p for p in untracked.split("\0") if p]
+    frame = framework_files.FrameworkFiles(repo, revs=(ref, "HEAD"))
+    bumped = _purely_bumped(cycle, merge_base, repo)
+    remaining = sorted({p.replace("\\", "/") for p in paths
+                        if not framework_files.code_excluded(p, frame) and p.replace("\\", "/") not in bumped})
+    old_conv = _git_out(repo, "show", f"{merge_base}:{framework_files.CONVENTIONS}")
+    if conv_text is not None and old_conv != conv_text:
+        outside = conventions_changed_outside(old_conv, conv_text)
+        if outside:
+            res["reason"] = ui("rt_pc_conventions", v1=title, v2=", ".join(f"`## {t}`" for t in outside[:6]))
+            return res
+    if not remaining:
+        res["reason"] = ui("rt_pc_empty", base=ref)
+        return res
+    deploy_hits = deploy_affected_by_paths(remaining, deploy_conditions(conv_text or "")["files"])
+    if deploy_hits:
+        res["reason"] = ui("rt_pc_deploy", v1=sec("cv_deploy_conditions"),
+                           v2=", ".join(f"`{h}`" for h in deploy_hits[:6]))
+        return res
+    product = [p for p in remaining if not deploy_affected_by_paths([p], sc["globs"])]
+    if product:
+        res["product_files"] = product
+        res["reason"] = ui("rt_pc_mixed", v1=", ".join(f"`{p}`" for p in product[:6]),
+                           more=f" (+{len(product) - 6})" if len(product) > 6 else "")
+        return res
+    res.update(product_change=False, support_files=remaining,
+               reason=ui("rt_pc_support", n=len(remaining), base=ref))
+    return res
+
+
+def product_change_main(cycle, conventions_path, repo=".", base=None):
+    """`--product-change`: a döntés egy sorban (`PRODUCT-CHANGE: yes|no — <ok>`), `no`-nál alatta a
+    segédkód-fájlok; `exit 0`; hiányzó vagy hibás `conventions.md` → `exit 2`."""
+    if not Path(conventions_path).is_file():
+        print(ui("rt_pc_no_conv", path=conventions_path), file=sys.stderr)
+        return 2
+    res = cycle_product_change(cycle, conventions_path, repo, base)
+    if res["errors"]:
+        print(ui("rt_pc_bad_conv", path=conventions_path, v1=sec("cv_support_code")), file=sys.stderr)
+        for e in res["errors"]:
+            print(f"  {e}", file=sys.stderr)
+        return 2
+    print(ui("rt_pc_line", v1="yes" if res["product_change"] else "no", why=res["reason"]))
+    for p in res["support_files"]:
+        print(ui("rt_pc_support_file", path=p))
+    return 0
 
 
 def quick_flow_deploy_affected(cycle, conventions_path, repo="."):
@@ -2100,6 +2247,9 @@ def main():
                         help=ui("rt_h154"))
     parser.add_argument("--deploy-affected", metavar=ui("rt_h_cycle"), default=None,
                         help=ui("rt_h155"))
+    parser.add_argument("--product-change", metavar=ui("rt_h_cycle"), default=None,
+                        help=ui("rt_h_product_change"))
+    parser.add_argument("--base", metavar="REF", default=None, help=ui("rt_h_base"))
     parser.add_argument("--version", default=None,
                         help=ui("rt_h156"))
     parser.add_argument("--require-env", action="store_true",
@@ -2126,6 +2276,8 @@ def main():
         return dev_deploy_main(args)
     if args.sandbox:
         return sandbox_main(args)
+    if args.product_change:
+        return product_change_main(args.product_change, args.conventions, args.repo, args.base)
     if args.deploy_affected:
         yes, why = cycle_deploy_affected(args.deploy_affected, args.conventions, args.repo)
         from lang_keys import lang

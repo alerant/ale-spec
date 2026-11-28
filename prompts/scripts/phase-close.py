@@ -571,14 +571,15 @@ def effort_line(command):
 
 
 def validated(cycle):
-    """A ciklus túl van a validáláson: a `test-report/validate/` utolsó lezárt köre zöld teljes kör."""
+    """A ciklus túl van a validáláson: a `test-report/validate/` utolsó lezárt köre zöld teljes kör, vagy
+    zöld segédkód-kör (termék-változás nélküli ciklusban)."""
     import round_report as rr
     try:
         text = rr.report_path(cycle, "validate").read_text(encoding="utf-8")
     except OSError:
         return False
     closed = rr.closed_rounds(text)
-    return bool(closed) and closed[-1]["type"] == "full" and "pass" in closed[-1]["result"]
+    return bool(closed) and closed[-1]["type"] in ("full", "support") and "pass" in closed[-1]["result"]
 
 
 def emit(links, command, link_key, note_key=None, note_args=None, extra=None, reminder=None):

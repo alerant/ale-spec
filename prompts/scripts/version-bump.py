@@ -13,7 +13,11 @@ Mit csinál:
      `**Verzió-lépés:** major` mezője → `MAJOR`; a hibajavító ciklus neve — a
      ciklus-azonosító utáni `bugfix` tag: `cycle-12.1_bugfix_<név>`, `…_bugfix_quick-flow_…`,
      és a régi `…_bugfix-for-MM_…` — → `PATCH`;
-     egyébként `MINOR` — a nullázásokkal;
+     egyébként `MINOR` — a nullázásokkal; **ha a ciklusban nincs termék-változás** (a `run-tests.py`
+     `cycle_product_change`-e: csak a `conventions.md` `## Tesztelési segédkód` globjaira eső fájlok
+     változtak), `NONE`: `VERSION_NEXT` = `VERSION_FROM`, a `VERSION` és a szinkron-parancs nem fut, a nyom
+     (`step: NONE`) megíródik, a `--restore` ebből üres műveletet végez; No-VCS-ben a döntés mindig
+     termék-változás;
   3. beírja a `VERSION`-t, és lefuttatja a `conventions.md` `## Verziózás`
      szekciójának `**Verzió-szinkron parancs:**` mezőjét (`—` → kihagyja);
      a parancsban a `{version}` helyőrző az új verzióra cserélődik, és az
@@ -156,6 +160,23 @@ def resolve_base(explicit, conventions):
         if rc == 0:
             return ref
     return None
+
+
+def no_product_change(cycle, conventions, base):
+    """Az ok szövege, ha a ciklusban nincs termék-változás (a `run-tests.py` `cycle_product_change`-e — a
+    validálás belépőjével azonos döntés), különben None. A döntés hibája léptetést ad (a mai viselkedés)."""
+    try:
+        import importlib.util
+        path = Path(__file__).resolve().parent / "run-tests.py"
+        spec = importlib.util.spec_from_file_location("_rt_bump", path)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        res = mod.cycle_product_change(cycle, conventions, ".", base)
+    except Exception:          # noqa: BLE001 — a mérés hibája nem hagyja ki a léptetést
+        return None
+    if res["errors"] or res["product_change"]:
+        return None
+    return res["reason"]
 
 
 def step_type(cycle):
@@ -341,6 +362,13 @@ def main():
         except (OSError, ValueError):
             print(ui("vbm_no_trace", trace_path=trace_path))
             return 0
+        if trace.get("step") == "NONE":
+            # léptetés nélküli ciklusvég (nincs termék-változás): csak a nyom megy
+            if vcs and git(["ls-files", "--error-unmatch", "--", str(trace_path)])[0] == 0:
+                git(["rm", "-q", "--cached", "--", str(trace_path)])
+            trace_path.unlink(missing_ok=True)
+            print(ui("vbm_restore_none", v1=trace.get("from")))
+            return 0
         head = trace.get("head")
         committed = bool(vcs and head and git(["rev-parse", "HEAD"])[1].strip() != head)
         restore(set(trace.get("changed", [])), trace.get("from"), vcs, head=head)
@@ -394,6 +422,23 @@ def main():
         print(ui("vbm_bad_version", current=current, origin=origin),
               file=sys.stderr)
         return 2
+    # Segédkód-ciklus: ha a ciklusban nincs termék-változás (csak tesztelési segédkód változott), nincs
+    # léptetés — a `VERSION` és a szinkron-parancs nem fut, a nyom (`step: NONE`) megíródik. No-VCS-ben
+    # nincs diff, a döntés mindig termék-változás.
+    if vcs:
+        no_bump = no_product_change(cycle, args.conventions, origin)
+        if no_bump is not None:
+            print(ui("vbm_none", current=current, why=no_bump))
+            if args.dry_run:
+                emit(current, current, "NONE")
+                return 0
+            head = git(["rev-parse", "HEAD"])[1].strip() or None
+            trace = {"from": current, "to": current, "step": "NONE", "reason": no_bump, "base": origin,
+                     "changed": [], "head": head,
+                     "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ")}
+            trace_path.write_text(json.dumps(trace, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            emit(current, current, "NONE", [str(trace_path)])
+            return 0
     target = bump(current, step)
     print(ui("vbm_version", current=current, target=target, step=step, why=why, origin=origin))
 

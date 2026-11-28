@@ -128,6 +128,8 @@ flowchart TD
 
     DocTasksReady --> P07
     P07 --> P07_Run
+    P07 -- "PRODUCT-CHANGE: no + QUICK-CATEGORY: yes<br/>(only test support code changed)" --> P07_Support["support-code round: only the quick tests<br/>(without the static layer, code review, heavy tests, DoD)<br/>green → PASS · red → the fix loop, then a support-code round again"]:::dev
+    P07_Support --> DocReport
     P07_Run -- "green (steps 1-3 of the full round)" --> P07_Review
     P07_Run -. "failed test / plugin item / DoD<br/>(the review does not even run)" .-> DocReport
     P07_Review --> DocReport
@@ -178,6 +180,7 @@ flowchart TD
     P09_Skip --> End
     MergePR -. "stops / waits for a human → failed-validation-NN.md (pr-validate/)" .-> P07_Stop
     Merge --> End([Cycle finished])
+    Merge -. "support-code cycle (VERSION_STEP=NONE): no bump,<br/>no deploy and no dev test — the merge after the commit of the trace" .-> End
     MergePR --> End
     End -. "after the merge (PR branch only)" .-> DevTest["Dev deploy + dev-test<br/>project CI/CD — outside the framework"]:::out
 ```

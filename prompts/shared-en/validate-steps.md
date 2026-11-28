@@ -6,7 +6,7 @@
      parameter table of the calling skill. Edit it in one place. -->
 ### 1. The fast tests — the cheapest gate (`run-tests.py`, fallback: `as-test-runner`)
 
-> **The round type (VD10):** the **complete fast set runs in every round** — in a full and in a quick round alike (VD10/4) —, because it costs seconds, and it catches it if a fix broke something elsewhere. **The plugins of `validate_scan` do not run here** (they are step 2).
+> **The round type (VD10):** the **complete fast set runs in every round** — in a full and in a quick round alike (VD10/4) —, because it costs seconds, and it catches it if a fix broke something elsewhere. **The plugins of `validate_scan` do not run here** (they are step 2). **In a support-code round** this is the only step of the round: steps 2–4 are left out, with a `<status:skipped> — no product change` line in the step table.
 >
 > **If this step fails, the round ends here:** neither the static layer (2.) nor the heavy tests (3.) start. We do not spend a review and an E2E stack on code that is broken at the level of the unit tests.
 
@@ -68,7 +68,7 @@ If `run-tests.py` returned `exit 2` (there is no machine table), call the `as-te
 > **The round type (VD10/RV2):** in a **full** round all of them run. In a **quick** round only the one(s) that were the source of the failure to be confirmed:
 > - a failure of a plugin instance's item (`<instance>: <id>`) → only that instance runs again (`plugin-run.py … --only <instance>`), the review does not;
 > - a review item (`MF-NN`) → the quick-round run of the `as-reviewer`: it receives the review of the previous round and the diff of the fix, and tells about the open items of the previous round whether they closed (a re-review of the whole diff is forbidden);
-> - otherwise the step **is left out**, and a `<status:skipped> — quick round` line goes into the step table.
+> - otherwise the step **is left out**, and a `<status:skipped> — quick round` line goes into the step table (in a support-code round `<status:skipped> — no product change`).
 >
 > **You evaluate the result of the checks TOGETHER** — see point 2/c. Do not start a fix on the plugins' items until the review has also run in the same round.
 
@@ -155,7 +155,7 @@ The `<field:f_preparation>` column of the table (at its end) brings the stack up
 
 ### 3/b. The trial deploy — if the cycle affects the deployment
 
-> **The round type (VD10):** it runs only in a **full** round, **after** the heavy tests and **before** the DoD and report gates. In a **quick** round it is left out (the next full round deploys again).
+> **The round type (VD10):** it runs only in a **full** round, **after** the heavy tests and **before** the DoD and report gates. In a **quick** round it is left out (the next full round deploys again), and in a **support-code** round too (no product change).
 
 Run it only if steps 1–3 were green. The step calls the project's hook (`.alespec-hooks/sandbox.sh`), deploys into a **trial target** — it **does not touch** the running instance of the shared development environment —, and decides by itself whether it has to run (whether the cycle affects the deployment: in the full flow the **<field:f_deploy_affected>** field of the plan, in the quick-flow the diff of the cycle against the `files` patterns of the `## <sec:cv_deploy_conditions>` table of `conventions.md`; and the **<field:f_trial_deploy_status>** and **<field:f_trial_deploy_mode>** fields of the trial deploy):
 
@@ -179,7 +179,7 @@ The trial deploy does **not** write the `DEPLOY_LAST_SUCCESS` line of `.alespec-
 
 ### 3/c. The dev deploy — if the cycle affects the deployment, and the project asks for it
 
-> **The round type (VD10):** it runs only in a **full** round, **after** the trial deploy and **before** the DoD and report gates. In a **quick** round it is left out (the next full round deploys again).
+> **The round type (VD10):** it runs only in a **full** round, **after** the trial deploy and **before** the DoD and report gates. In a **quick** round it is left out (the next full round deploys again), and in a **support-code** round too (no product change).
 
 Run it only if steps 1–3/b were green. The step deploys the code of the cycle **onto the shared dev environment** (with the commands of `## <sec:cv_deploy>` of `conventions.md`), runs the health check and the dev test, and decides by itself whether it has to run: whether the cycle affects the deployment by the conditions of `## <sec:cv_deploy_conditions>` (in the full flow the **<field:f_deploy_affected>** field of the plan, in the quick-flow the diff of the cycle against the `files` patterns), whether **<field:f_dev_deploy_validate>** is `yes`, whether the **<field:f_dev_deploy_route>** fits the path of the project, and whether the **<field:f_deploy_state>** is `ready`. The PR round (`pr-validate`) does not deploy; in the fix loop of the end of the cycle (the `dev-test` round folder) it always runs next to a `ready` deploy, with the bumped version:
 
