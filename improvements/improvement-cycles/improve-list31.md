@@ -38,7 +38,7 @@
 
 ### 1.1 Következő körökre
 
-Külön fájlban, ha a kérdések lezárásakor valami kimarad: `improvements/improvement-cycles/improve-list31-for-nextcycle.md`.
+Külön fájlban: `improvements/improvement-cycles/improve-list31-for-nextcycle.md` (a külső review mint plugin).
 
 ## 2. A mért állapot (2026-11-28, `main` `815de85`)
 
@@ -279,6 +279,31 @@ pontra szól.
    szerepel a `docs/{hu,en}/plugins.md` pont-referencia táblájában (a táblát egy horgony jelöli:
    `<a id="point-reference"></a>`), és a táblában nincs a katalógusban nem szereplő név.
 
+**`L31-D14` — a pontok és a külső review (PR / MR) együttélése a 02 / 03a / 03b-ben** (mérés, 2026-11-28; a
+Felhasználó kérdésére). Mérés: a külső review opcionális, a két nem-fázis skill indítja (`as-external-review-create`,
+`as-external-review-process`); a fázis csak a belépőn ismeri fel (`main-ahead-check.py` 4b., `:43–49`,
+`external-review-check.py status`), és a záró commitot a `phase-commit.py` tiltja, amíg nincs elfogadva
+(`can-close`); a fázis így többször is indul: a piszkozat, a tételek bedolgozása a review-ágon (commit
+`--phase external-review`, zárás nélkül, `phase-commit.py:172`, `:581`), és az elfogadás után a zárás a ciklus ágán,
+amikor a dokumentum tartalma már nem változhat (`shared-hu/external-review-input.md`, „Elfogadva” 3.).
+
+1. **`before_spec` / `before_plan_code` / `before_plan_test`** egyszer fut, az első belépéskor; az újrabelépés
+   (a review-ágon, az elfogadás után) a rögzített eredményt kapja — a pont mappája a piszkozat commitjával a
+   review-ágra is átmegy.
+2. **`spec_review` / `plan_code_review` / `plan_test_review`** a fázis minden minőségellenőrzésekor fut — a
+   review-ágon a tételek bedolgozása után is —, és nem a rögzített eredményt adja: minden futás új, számozott
+   almappába kerül (`run-NN/`; a `L31-D11` `attempt-NN/`-je ezen belül); a 3 kísérletes korlát futásonként
+   számít.
+3. **Az elfogadott review utáni zárásnál** (a belépő „Elfogadva” sora) a review-pont `FAIL_FIXABLE`-je
+   **megállás**, nem javítás (a tartalom nem változhat, a `can-close` a javítást megtagadná); a teendő az
+   `instructions` szerint egy új review-kör (`/as-external-review-create`). Ez a `L31-D1` táblájának kivétele.
+4. **`after_spec` / `after_plan_code` / `after_plan_test`** csak a valódi záráskor fut (a fázis-záró commit
+   előtt, a ciklus ágán); a review-ág javító commitja előtt nem. A review-ág commitjának írási határa a teljes
+   ciklus-mappa (`phase-commit.py:172`), a pontok mappái ott nem ütköznek.
+
+A külső review két skillje nem fázis, ezért pontja sincs; a külső review plugin-ként való újratervezése
+következő körre kerül (a Felhasználó, 2026-11-28; `improve-list31-for-nextcycle.md`).
+
 ## 4. Kérdések
 
 | # | kérdés | állapot | válasz → hová |
@@ -301,7 +326,7 @@ pontra szól.
 | `P1` | a pont-futtató és a betöltő: `IMPLEMENTED` a teljes katalógus, a takarítás minden ponton, a pontok mappái, a következmény-tábla, `--attempt`, az `--only` a javítható pontokon, `CI_POINTS` + `--preflight`; a `phase-commit.py` írási határa; T0-esetek pontonként (mappa, következmény, `--stopped`, `--attempt`) | D1, D9, D11 |
 | `P2` | a közös blokk (`shared-{hu,en}/plugin-point.md`); a validate-pontok szövege ráhivatkozva | D12 |
 | `P3` | a statikus tábla megszűnése: a `static-checks.py` törölve (a `product-text-check.py` `RETIRED`-jére indokkal), a 06 / `small-change` / quick-flow / `fix-mode-implement` az `implement_check`-et hívja; a `conventions.md` sablonjából a szakasz ki, a `00` kérdése a gyors ellenőrzésekre `command` példányokat hoz létre (az `implement_check`-re), a zárópont 4.a átírva; `conventions-change.md`, a `08` határvonala; `CONVENTIONS_FORMAT = 7`, az `/as-project-setup frissítés` átvezetése (`L31-D3`); a quick-flow mérete ≤ 445 sor; T0-esetek (átvezetés: tábla → példányok; üres tábla; a régi jelölő megállít) | D2, D3, D4 |
-| `P4` | a 01–05 és a 08 fázis pontjai (hu + en): `after_cycle_open`, `before_`/`after_` minden fázisban, `spec_review`, `plan_code_review`, `plan_test_review`, `analyze_scan`, `doc_sync_scan` | D1, D12 |
+| `P4` | a 01–05 és a 08 fázis pontjai (hu + en): `after_cycle_open`, `before_`/`after_` minden fázisban, `spec_review`, `plan_code_review`, `plan_test_review`, `analyze_scan`, `doc_sync_scan`; a külső review-val való együttélés (`L31-D14`: a review-pontok `run-NN/` futásai, az elfogadás utáni megállás, az `after_` csak a valódi záráskor; a `plugin-run.py` `--run`-ja és az `external-review-input.md` mondatai) | D1, D12, D14 |
 | `P5` | a 06 és a 09-esek pontjai (hu + en): `before_implement`, `after_implement`, `before_merge_deploy_test`, `before_deploy`, `after_deploy`, `before_create_pr`, `before_merge` | D1, D5, D12 |
 | `P6` | a `sonar-remote`: a kiadás lekérdezése, Community szerveren a CI-ben a ciklus-projekt (hiányában alap-scan); T0-eset csonk-szerverrel (`community` / `developer`) | D7 |
 | `P7` | `gitleaks` gyári plugin (kód, `setup_plugin.md`, leírás, `install-plugin` listája, önteszt, T0 hamis futtatóval) | D8 |
@@ -325,6 +350,7 @@ pontra szól.
 | `E9` | a három új plugin: `plugin_loader.py validate` és `selftest` zöld; T0 hamis konténer-futtatóval: találat → `FAIL_FIXABLE` stabil `id`-vel, tiszta → `PASS`, nincs futtató → `FAIL_FATAL`; a `zap` üres `target_url`-lel `FAIL_FATAL` | D8 |
 | `E10` | `ci-run-review-merge.sh --preflight` az `implement_check` példányait is ellenőrzi (T1) | D9 |
 | `E11` | `lang-parity-check.py --strict`, `docs-tree-check.py`, `product-text-check.py --check`, `improvement-status.py --check` zöld | 9. |
+| `E14` | T0: egy elfogadott review-t jelző kivonat mellett a `spec_review` `FAIL_FIXABLE` → `exit 2` (nem `1`); a `spec_review` második futása új `run-NN/` almappába kerül; az `after_spec` hívása a 02 telepített skilljében a záró commit előtt áll, és az `external-review-input.md` „Nyitott tétel” ágán nincs | D14 |
 | `E13` | `docs-tree-check.py` `DG14`: a `POINTS` mind a 33 neve a `plugins.md` pont-referenciájában, mindkét nyelven; egy kitörölt sor (próba a scratchpadben) `DG14`-hibát ad; a táblában minden sorban kitöltött a hely, a két következmény, a mappa, a quick-flow és a CI oszlop | D13 |
 | `E12` | a záró teszt (`--auto --plan`) zöld | D10 |
 
@@ -351,6 +377,7 @@ Keret-teszt — típus: auto; terv: improvements/improvement-cycles/improve-list
 
 ## 7. Napló
 
+- 2026-11-28 — a Felhasználó kérdésére mérve a külső review (PR / MR, `list28`) menete; a pontok együttélése vele → `L31-D14`, `P4`, `E14`; a külső review plugin-ként való újratervezése a Felhasználó döntése szerint következő körre (`improve-list31-for-nextcycle.md`).
 - 2026-11-28 — a Felhasználó kérése: a teljes pont-lista a dokumentációba, és a doksi minden érintett pontja bővítve → `L31-D13`, a 9. szakasz újramérve és bővítve, `P10`, `E13` (új `DG14` őr).
 - 2026-11-28 — specifikáció: `Q1`–`Q10` lezárva (`L31-D1`–`D12`); a csomagok (`P1`–`P11`), a próbák (`E1`–`E12`), a
   végrehajtási utasítás. Mérve még: a fázis-commit írási határa (`phase-commit.py:365`, `:403–409`), az analyze
@@ -385,6 +412,7 @@ a `framework-development.md` és a meta-prompt fájljaiban (2026-11-28).
 | `docs/{hu,en}/plugins.md` | „A gyári pluginok” (`:372`), `command` (`:563–567`: „Az `implement` fázis gyors ellenőrzései még a `conventions.md` statikus táblájában állnak”), `sonar-remote` (`:424`) | három új alfejezet (`gitleaks`, `trivy-fs`, `zap`); a `command` a lint példájával az `implement_check`-en; a `sonar-remote`: a ciklus-projektek megmaradnak és a kézi takarítás, a CI Community szerveren | D2, D6, D7, D8 |
 | `docs/{hu,en}/full-flow.md` | a fázisok leírása (10 fázis-említés) | fázisonként a pontok, link a pont-referenciára | D13 3. |
 | `docs/{hu,en}/process-diagram.md` | a részletes ábra | a pontok az ábrán (vagy egy mondat + link, ha az ábra nem bírja) | D13 3. |
+| `docs/{hu,en}/plugins.md`, a külső review leírása (`skills-and-agents.md` a két skill sora, `full-flow.md`) | a pont-referencia a 02 / 03a / 03b soraiban | a külső review alatt: a `before_` egyszer, a review-pont futásonként, elfogadás után megállás, az `after_` csak záráskor | D14 |
 | `docs/{hu,en}/self-healing-loops.md` | a 05 és a 07 hurka | az `analyze_scan` a 05 hurkában (a tételek a javítókhoz); a fázison belüli kísérletek (`spec_review` … `implement_check`, legfeljebb 3) | D1, D13 3. |
 | `docs/{hu,en}/lightweight-flow.md` | a quick-flow, a `small-change`; a `static-checks` említése | csak az `implement_check` (a tábla helyén) | D2, D4 |
 | `docs/{hu,en}/skills-and-agents.md` | a skill-index; a `static-checks` említése | fázisonként a pontok (link); a `/as-project-setup` sora: a statikus tábla helyett a példányok, a `frissítés` átvezetése | D2, D3, D13 3. |
