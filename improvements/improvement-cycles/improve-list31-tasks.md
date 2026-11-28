@@ -41,7 +41,7 @@
 - [x] `P6` — a `sonar-remote` Community-ága a CI-ben
 - [x] `P7` — `gitleaks`
 - [x] `P8` — `trivy-fs`
-- [ ] `P9` — `zap`
+- [x] `P9` — `zap`
 - [ ] `P10` — a dokumentáció
 - [ ] `P11` — zárás: meta-prompt, könyvtárszerkezet, referencia-jegyzék, záró teszt
 
@@ -55,7 +55,7 @@
 - [x] `E6` — a quick-flow ≤ 445 sor
 - [x] `E7` — T0: minden pont-hívás a telepített skillben
 - [x] `E8` — T0: `sonar-remote` Community / developer
-- [ ] `E9` — a három új plugin
+- [x] `E9` — a három új plugin
 - [x] `E10` — a CI `--preflight` (T1)
 - [ ] `E11` — paritás, doksi-fa, termék-szöveg, állapot-tábla
 - [ ] `E12` — a záró teszt zöld

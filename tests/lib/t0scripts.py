@@ -9358,6 +9358,9 @@ CASES += t0plugins_gitleaks.CASES
 from . import t0plugins_trivy_fs  # noqa: E402
 
 CASES += t0plugins_trivy_fs.CASES
+from . import t0plugins_zap  # noqa: E402
+
+CASES += t0plugins_zap.CASES
 
 REQUIRED_SCRIPT_CASES = ("main-ahead-check", "git-preflight", "cycle-open", "phase-commit", "round-log",
                          "small-change-check", "list-format-check", "conventions-check", "review-diff", "cycle-ids",

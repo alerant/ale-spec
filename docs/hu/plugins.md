@@ -379,6 +379,7 @@ A sor alakja `példány (kód, típus)`. A fa jelöli a kikapcsolt példányt, a
 | [`semgrep`](#semgrep) | `command` | kódszintű biztonsági elemzés konténerből, alapból az OWASP Top Ten szabálykészlettel | `validate_scan` (30) | nem |
 | [`gitleaks`](#gitleaks) | `command` | titok-szkennelés konténerből: a munkafa és a ciklus commitjai; minden találat egy tétel (eltávolítás és csere) | `validate_scan` (25) | nem |
 | [`trivy-fs`](#trivy-fs) | `command` | a függőségek ismert sebezhetőségei a lock-fájlokból, konténerből; a küszöb fölötti, javítható sebezhetőség egy tétel | `validate_scan` (40) | nem |
+| [`zap`](#zap) | `command` | OWASP ZAP baseline (passzív) egy futó példány ellen, konténerből; a `FAIL` szintű riasztás egy tétel | `after_deploy` (10) | nem |
 | [`mcp`](#mcp) | `mcp` | egy MCP-szerver egy eszközének hívása, a példány feladata szerint | nincs | igen (példány nélkül) |
 | [`agent`](#agent) | `agent` | egy csak olvasó alágens a példány feladatával | nincs | igen (példány nélkül) |
 | [`webhook`](#webhook) | `command` | üzenet Slack- vagy Teams-webhookra | nincs (a 09-es `after` pontokra) | nem |
@@ -696,6 +697,38 @@ A tétel `id`-je `trivy:<CVE>:<csomag>:<lock-fájl>` — a telepített verziót�
 | `FAIL_FATAL`: nincs olvasható riport | a kép vagy az adatbázis nem tölthető le (hálózat, tükör) | a riportban a futás naplója; az `image` tükörre, vagy egy helyi `trivy` a `command` kulcsban |
 | a tétel a frissítés után is megmarad | a lock-fájl nem változott (csak a manifeszt) | a csomagkezelővel frissíts, hogy a lock-fájl is változzon |
 | egy javítás nélküli kritikus sebezhetőség | `ignore_unfixed: true` mellett csak a riportban áll | ember dönt: másik csomag, kerülő megoldás, vagy kockázat-elfogadás |
+
+### `zap`
+
+**Mire való.** Az [OWASP ZAP](https://www.zaproxy.org) **baseline** vizsgálata — passzív: bejárás és passzív szabályok, támadás nélkül — konténerből (`podman`, utána `docker`), egy **futó** példány ellen. A `FAIL` szintű riasztás egy tétel: egy hiányzó biztonsági fejléc, egy nem biztonságos süti, egy információ-szivárgás.
+
+**Pont.** `after_deploy` (10) — a `merge-deploy-test` telepítése után, a zöld health-check után, a dev-teszt előtt, **telepítésenként** (`attempt-NN/`), és a zöld javító hurok után még egyszer, a javított példány ellen. Ezen a ponton minden `FAIL_*` megállás: ember dönt.
+
+**`plugin_settings`:** `target_url` (**kötelező**: a futó példány címe — az `/as-project-setup` a `conventions.md` dev-címét ajánlja; üresen a `check` `FAIL_FATAL`), `fail_risk` (`high` · `medium` · `low` · `informational` · `none`, alap `high`: ennél nem kisebb kockázatú riasztás `FAIL` szintű szabályfájl nélkül is; `none` = csak a szabályfájl dönt), `rules_file` (választható: egy ZAP baseline szabályfájl a projektben, `<szabály-azonosító> TAB <IGNORE|WARN|FAIL>` sorokkal — a `zap-baseline.py -g` készít egyet; a `FAIL` szabálya tétel, az `IGNORE`-é soha), `spider_minutes` (alap 1), `network` (alap `host`, hogy a `localhost`-on futó cél elérhető legyen; üresen a futtató alap-hálózata), `runtime`, `image` (alap `ghcr.io/zaproxy/zaproxy:stable`), `command` (választható: a konténer helyett egy saját parancs, amely az `AS_ZAP_REPORT` útra írja a ZAP JSON-riportját; a cél az `AS_ZAP_TARGET`-ben).
+
+**Titok:** nincs.
+
+**Egy kész példány:**
+
+```json
+{
+  "plugin":   "zap",
+  "enabled":  true,
+  "run":      [ { "point": "after_deploy", "priority": 10 } ],
+  "teardown": [],
+  "plugin_settings": { "target_url": "https://dev.example.com", "fail_risk": "high", "network": "" }
+}
+```
+
+A tétel `id`-je `zap:<szabály-azonosító>` (a ZAP szabálya); a tétel szövege az első érintett URL-eket sorolja.
+
+**Jellemző hibák:**
+
+| tünet | ok | teendő |
+|---|---|---|
+| `FAIL_FATAL`: nincs `target_url` | a példány nincs beállítva | `/as-project-setup <példány>` — a futó példány címe |
+| `FAIL_FATAL`: nincs olvasható riport | a cél a konténerből nem érhető el, vagy a kép nem tölthető le | a `network` (helyi célnál `host`), a cím, a tükör |
+| túl sok tétel | az alacsony `fail_risk` | a `fail_risk` emelése, vagy egy szabályfájl indokolt `WARN` / `IGNORE` soraival — nem a zöldért |
 
 ### `mcp`
 

@@ -379,6 +379,7 @@ A row reads `instance (code, type)`. The tree marks a disabled instance, one bou
 | [`semgrep`](#semgrep) | `command` | a code-level security scan in a container, by default with the OWASP Top Ten ruleset | `validate_scan` (30) | no |
 | [`gitleaks`](#gitleaks) | `command` | a secret scan in a container: the working tree and the commits of the cycle; every finding is an item (remove and rotate) | `validate_scan` (25) | no |
 | [`trivy-fs`](#trivy-fs) | `command` | the known vulnerabilities of the dependencies from the lock files, in a container; a fixable vulnerability at or above the threshold is an item | `validate_scan` (40) | no |
+| [`zap`](#zap) | `command` | OWASP ZAP baseline (passive) against a running instance, in a container; a `FAIL`-level alert is an item | `after_deploy` (10) | no |
 | [`mcp`](#mcp) | `mcp` | a call to one tool of an MCP server, by the instance's task | none | yes (no instance) |
 | [`agent`](#agent) | `agent` | a read-only subagent with the instance's task | none | yes (no instance) |
 | [`webhook`](#webhook) | `command` | a message to a Slack or Teams webhook | none (for the 09 `after` anchors) | no |
@@ -696,6 +697,38 @@ The item's `id` is `trivy:<CVE>:<package>:<lock file>` — it does not depend on
 | `FAIL_FATAL`: no readable report | the image or the database cannot be downloaded (network, mirror) | the run's log in the report; point `image` to a mirror, or a local `trivy` in the `command` key |
 | the item stays after the upgrade | the lock file did not change (only the manifest) | upgrade with the package manager so the lock file changes too |
 | a critical vulnerability without a fix | with `ignore_unfixed: true` it stands only in the report | a human decides: another package, a workaround, or accepting the risk |
+
+### `zap`
+
+**What it is for.** The **baseline** scan of [OWASP ZAP](https://www.zaproxy.org) — passive: spidering and passive rules, no attack — in a container (`podman`, then `docker`), against a **running** instance. A `FAIL`-level alert is an item: a missing security header, an unsafe cookie, an information leak.
+
+**Anchor.** `after_deploy` (10) — after the deployment of `merge-deploy-test`, after the green health check, before the dev test, **per deployment** (`attempt-NN/`), and once more after the green fix loop, against the fixed instance. At this anchor every `FAIL_*` is a stop: a human decides.
+
+**`plugin_settings`:** `target_url` (**required**: the address of the running instance — `/as-project-setup` recommends the dev address of `conventions.md`; empty, the `check` is `FAIL_FATAL`), `fail_risk` (`high` · `medium` · `low` · `informational` · `none`, default `high`: an alert of at least this risk is `FAIL`-level even without a rules file; `none` = only the rules file decides), `rules_file` (optional: a ZAP baseline rules file in the project, with `<rule id> TAB <IGNORE|WARN|FAIL>` lines — `zap-baseline.py -g` generates one; its `FAIL` rule is an item, its `IGNORE` rule never), `spider_minutes` (default 1), `network` (default `host`, so a target running on `localhost` is reachable; empty for the runtime's default network), `runtime`, `image` (default `ghcr.io/zaproxy/zaproxy:stable`), `command` (optional: an own command instead of the container, which writes the ZAP JSON report to the path in `AS_ZAP_REPORT`; the target is in `AS_ZAP_TARGET`).
+
+**Secret:** none.
+
+**A ready instance:**
+
+```json
+{
+  "plugin":   "zap",
+  "enabled":  true,
+  "run":      [ { "point": "after_deploy", "priority": 10 } ],
+  "teardown": [],
+  "plugin_settings": { "target_url": "https://dev.example.com", "fail_risk": "high", "network": "" }
+}
+```
+
+The item's `id` is `zap:<rule id>` (the ZAP rule); the item's text lists the first affected URLs.
+
+**Typical errors:**
+
+| symptom | cause | what to do |
+|---|---|---|
+| `FAIL_FATAL`: no `target_url` | the instance is not set up | `/as-project-setup <instance>` — the address of the running instance |
+| `FAIL_FATAL`: no readable report | the target is not reachable from the container, or the image cannot be pulled | the `network` (`host` for a local target), the address, the mirror |
+| too many items | a low `fail_risk` | raise `fail_risk`, or justified `WARN` / `IGNORE` rows in a rules file — not to get green |
 
 ### `mcp`
 

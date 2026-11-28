@@ -1,0 +1,27 @@
+{
+  "contract": 1,
+  "name": "zap",
+  "type": "command",
+  "version": "1.0.0",
+  "description": "OWASP ZAP baseline (passive) scan in a container against a running instance after the deployment; the FAIL-level rules (and alerts at or above a risk) are items.",
+  "defaults": {
+    "run": [
+      {
+        "point": "after_deploy",
+        "priority": 10
+      }
+    ],
+    "teardown": [],
+    "timeout": 1800,
+    "plugin_settings": {
+      "runtime": "auto",
+      "image": "ghcr.io/zaproxy/zaproxy:stable",
+      "target_url": "",
+      "fail_risk": "high",
+      "rules_file": "",
+      "spider_minutes": 1,
+      "network": "host",
+      "command": ""
+    }
+  }
+}
