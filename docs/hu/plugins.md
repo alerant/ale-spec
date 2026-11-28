@@ -425,6 +425,8 @@ Az alfejezetek a `plugin_settings` fontos kulcsait sorolják; a teljes lista és
 
 **Mire való.** Sonar-kódelemzés egy **meglévő** szerveren — céges SonarQube, SonarCloud, vagy egy útvonal-előtag alatt futó szerver (például `https://k8s.example.com/sonar`). A plugin a szerveren semmit nem indít, nem állít le és nem töröl.
 
+**A ciklus-projektek megmaradnak.** A fejlesztő gépén (és a CI-ben Community szerveren) **ciklusonként egy `<project_key>-cycle-NN` projekt marad** a szerveren — a plugin nem törli: a törlés csak rendrakás (a projektlista és a tárhely nő, fizetős kiadásban a kódsor-licencet is terheli), a működéshez nem kell, és a token jellemzően nem is kap rá jogot. **A takarítás kézi, vagy a szerver adminjának szabálya:** a lezárt ciklusok projektjeit a Sonar felületén (*Administration → Projects → Management*, szűrés a `<project_key>-cycle-` előtagra) vagy egy ütemezett takarító szabállyal törölheti, akinek erre joga van.
+
 **Pont.** `run: validate_scan` (10); takarítás nincs.
 
 **`plugin_settings`:**
@@ -432,7 +434,7 @@ Az alfejezetek a `plugin_settings` fontos kulcsait sorolják; a teljes lista és
 | kulcs | jelentése |
 |---|---|
 | `scheme`, `host`, `port`, `path_prefix` | a cím: `https` (alap) vagy `http`; a puszta hostnév; a port csak akkor, ha nem a séma alapértéke (443 / 80); az előtag, ha a szerver útvonal alatt fut (`/sonar`) — a cím ekkor `<séma>://<host>:<port>/sonar` |
-| `project_key` | az alapkulcs; a fejlesztő gépén ciklusonként `<project_key>-cycle-NN`, a CI-ben állandó |
+| `project_key` | az alapkulcs; a fejlesztő gépén ciklusonként `<project_key>-cycle-NN`, a CI-ben állandó (PR-elemzés) — Community szerveren a CI is a `<project_key>-cycle-NN` ciklus-projektet elemzi |
 | `organization` | csak SonarCloudnál (vagy ha a szerver kéri) |
 | `token_env` | a tokent tartó változó **neve**, például `SONAR_REMOTE_02_TOKEN` |
 | `scanner_command` | a scanner parancsa, mint a `sonar-local`-nál; a token a `SONAR_TOKEN` környezeti változóban jut a scannerhez (konténerben `-e SONAR_TOKEN`), a parancsba soha |
@@ -536,7 +538,7 @@ Ha a riport hiányzik vagy rossz úton áll, a Sonar `0%` lefedettséget lát, �
 
 - **A fejlesztő gépén ciklusonként külön Sonar-projekt** (`<kulcs>-cycle-NN`): egy cikluson belül a körök elemzései egymásra épülnek. **A ciklus első elemzése előtt alap-scan fut** a ciklus kiinduló commitjából (a fő ággal közös pont), egy önálló helyi klónban — mindkét pluginnál. Minden ilyen scan `-Dsonar.scm.disabled=true`-val és rögzített `sonar.projectVersion`-nel fut, így az „új kód” pontosan a ciklus változása, és az első kör új-kód feltételei sem üresek. Az alap-scan klónjában nincs lefedettségi riport — ott csak a kiinduló állapot kell.
 - **A `sonar-local`** a ciklus projektjét az `after_validate` takarításában törli; **a `sonar-remote`** nem töröl semmit — a próba-projekteket a Sonar felületén kézzel törölheted.
-- **A CI-ben PR-elemzés** fut, az állandó kulccsal, alap-scan nélkül: a viszonyítási pont a fő ág elemzése a szerveren, amelyet a projekt saját CI-jének kell előállítania.
+- **A CI-ben PR-elemzés** fut, az állandó kulccsal, alap-scan nélkül: a viszonyítási pont a fő ág elemzése a szerveren, amelyet a projekt saját CI-jének kell előállítania. **Community szerveren** (a PR-elemzést a kiadás nem engedi) a CI is a ciklus-projektet elemzi, mint a fejlesztő gépén: `<project_key>-cycle-NN`, alap-scannel.
 
 **A tételek.** `FAIL_FIXABLE` minden blokkoló súlyosságú, új kódon talált találatra (`id`: `<szabály>:<fájl>:<a Sonar sor-hash-e>` — a sorszámtól független) és minden bukott Quality Gate-feltételre (`id`: `qg:<metrika>`). A riport a példány `out_dir`-jében: `sonar-report.md` (a Quality Gate, a bukott feltételek, a nyitott találatok súlyosság szerint). A javító kapja: a szabályt kikapcsolni, a sort `NOSONAR`-ral elnémítani vagy a Sonar-beállítást gyengíteni nem javítás.
 

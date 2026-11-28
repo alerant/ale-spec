@@ -38,7 +38,7 @@
 - [x] `P3` — a statikus tábla megszűnése, az `implement_check`, az átvezetés (formátum 7)
 - [x] `P4` — a 01–05 és a 08 fázis pontjai
 - [x] `P5` — a 06 és a 09-esek pontjai
-- [ ] `P6` — a `sonar-remote` Community-ága a CI-ben
+- [x] `P6` — a `sonar-remote` Community-ága a CI-ben
 - [ ] `P7` — `gitleaks`
 - [ ] `P8` — `trivy-fs`
 - [ ] `P9` — `zap`
@@ -54,7 +54,7 @@
 - [x] `E5` — T0: az átvezetés (6 → 7, `{round}` → `{out_dir}`, üres tábla)
 - [x] `E6` — a quick-flow ≤ 445 sor
 - [x] `E7` — T0: minden pont-hívás a telepített skillben
-- [ ] `E8` — T0: `sonar-remote` Community / developer
+- [x] `E8` — T0: `sonar-remote` Community / developer
 - [ ] `E9` — a három új plugin
 - [x] `E10` — a CI `--preflight` (T1)
 - [ ] `E11` — paritás, doksi-fa, termék-szöveg, állapot-tábla
@@ -62,7 +62,7 @@
 - [ ] `E13` — `DG14`
 - [x] `E14` — T0: a külső review és a review-pontok
 - [x] `E15` — a validálás és a quick-flow / `small-change` pontjai
-- [ ] `E16` — a `sonar-remote` takarítási mondata
+- [x] `E16` — a `sonar-remote` takarítási mondata
 - [x] `E17` — T0: a deploy-pontok telepítésenként
 
 ## D. Beolvasztás

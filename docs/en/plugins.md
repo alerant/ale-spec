@@ -425,6 +425,8 @@ The subsections list the important keys of `plugin_settings`; the full list and 
 
 **What it is for.** Sonar code analysis on an **existing** server — a company SonarQube, SonarCloud, or a server running under a path prefix (for example `https://k8s.example.com/sonar`). The plugin neither starts, stops nor deletes anything on the server.
 
+**The cycle projects stay.** On the developer's machine (and in CI against a Community server) **one `<project_key>-cycle-NN` project per cycle stays** on the server — the plugin does not delete it: deleting is only housekeeping (the project list and the storage grow, on a paid edition it also counts against the lines-of-code licence), it is not needed for the work, and the token typically has no right to it. **The cleanup is manual, or a rule of the server's admin:** whoever has the right can delete the projects of closed cycles on the Sonar UI (*Administration → Projects → Management*, filtered on the `<project_key>-cycle-` prefix) or with a scheduled housekeeping rule.
+
 **Anchor.** `run: validate_scan` (10); no teardown.
 
 **`plugin_settings`:**
@@ -432,7 +434,7 @@ The subsections list the important keys of `plugin_settings`; the full list and 
 | key | meaning |
 |---|---|
 | `scheme`, `host`, `port`, `path_prefix` | the address: `https` (default) or `http`; the bare host name; the port only if it is not the scheme's default (443 / 80); the prefix if the server runs under a path (`/sonar`) — then the address is `<scheme>://<host>:<port>/sonar` |
-| `project_key` | the base key; on the developer's machine `<project_key>-cycle-NN` per cycle, constant in the CI |
+| `project_key` | the base key; on the developer's machine `<project_key>-cycle-NN` per cycle, constant in the CI (pull request analysis) — against a Community server the CI analyses the `<project_key>-cycle-NN` cycle project too |
 | `organization` | only for SonarCloud (or if the server asks for it) |
 | `token_env` | the **name** of the variable holding the token, for example `SONAR_REMOTE_02_TOKEN` |
 | `scanner_command` | the scanner command, as for `sonar-local`; the token reaches the scanner in the `SONAR_TOKEN` environment variable (in a container `-e SONAR_TOKEN`), never on the command line |
@@ -536,7 +538,7 @@ If the report is missing or on a wrong path, Sonar sees `0%` coverage, and the c
 
 - **On the developer's machine a separate Sonar project per cycle** (`<key>-cycle-NN`): within a cycle the rounds' analyses build on each other. **Before the cycle's first analysis a baseline scan runs** from the cycle's starting commit (the common point with the main branch), in a separate local clone — with both plugins. Every such scan runs with `-Dsonar.scm.disabled=true` and a fixed `sonar.projectVersion`, so "new code" is exactly the cycle's change, and the new-code conditions of the first round are not empty either. The baseline scan's clone has no coverage report — only the starting state is needed there.
 - **`sonar-local`** deletes the cycle's project in its `after_validate` teardown; **`sonar-remote`** deletes nothing — you can delete the trial projects by hand on the Sonar UI.
-- **In the CI a pull request analysis** runs, with the constant key, without a baseline scan: the reference is the main branch's analysis on the server, which the project's own CI has to produce.
+- **In the CI a pull request analysis** runs, with the constant key, without a baseline scan: the reference is the main branch's analysis on the server, which the project's own CI has to produce. **Against a Community server** (its edition does not allow the pull request analysis) the CI analyses the cycle project too, as on the developer's machine: `<project_key>-cycle-NN`, with a baseline scan.
 
 **The items.** `FAIL_FIXABLE` for every finding of a blocking severity on new code (`id`: `<rule>:<file>:<Sonar's line hash>` — independent of the line number) and for every failed Quality Gate condition (`id`: `qg:<metric>`). The report is in the instance's `out_dir`: `sonar-report.md` (the Quality Gate, the failed conditions, the open findings by severity). The fixer gets it: switching off the rule, silencing the line with `NOSONAR` or weakening the Sonar settings is not a fix.
 
