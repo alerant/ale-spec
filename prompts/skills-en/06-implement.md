@@ -20,7 +20,7 @@ scripts:
   - "scripts/secrets-check.py — before the closing commit: no tracked secret file under .alespec-secrets/"
   - "scripts/cycle-status.py — the generated cycle-status.md (--write) in the closing commit"
   - "scripts/drift-check.py — the gate of a pending drift and the check of the incorporation"
-  - "scripts/static-checks.py — the quick static checks at the end of the phase (--phase implement)"
+  - "scripts/plugin-run.py — the phase's plugin anchors (before_implement, implement_check, after_implement)"
 shared:
   - "shared/targeted-reading.md"
   - "shared/parallel-cycles.md"
@@ -359,19 +359,21 @@ python3 <platform-scripts-mappa>/run-tests.py \
 
 > 🔴 **The `--round-dir` may NEVER point under the `test-runs/` tree.** That is the place of the out-of-cycle, convenience run of `/as-run-tests`, and the result produced there is **not cycle evidence**: `dod-check.py` and `report-gate-check.py` reject a path under `test-runs/` with `exit 2`. The evidence of the phase goes into the `test-report/<phase>/` folder of the cycle — where `07` looks for it.
 
-## Quick static checks — at the end of the phase, after the PH1 tests
+## Quick checks — the `implement_check` anchor, after the PH1 tests
 
-The `implement` rows of the `## <sec:cv_static_checks>` table of `conventions.md` (quick checks without a server: lint, type check, a quick secret scanner) run **once**, after the PH1 tests — the code analyzer and the heavy scanners do not (those belong to the validation):
+The plugin instances of the `implement_check` anchor (quick checks without a server: lint, type check, a quick secret scanner — the project's `command` instances) run **once**, after the PH1 tests — the code analyzer and the heavy scanners do not (those belong to the validation):
 
 ```bash
-python3 <platform-scripts-mappa>/static-checks.py --phase implement \
+python3 <platform-scripts-mappa>/plugin-run.py --point implement_check \
   --round-dir specs/cycle-NN-<cycle-name>/test-report/implement
 ```
 
-- **`exit 0`** → green (or the table has no `implement` row) — go on;
-- **`exit 1`** → the printed `static: <name>` item is an error of **your own code**: fix it, the same way as a PH1 test failure (the 3-attempt rule, the log goes into the `test-report/implement/` folder), and run it again;
-- **`exit 2`** → the table is wrong (an unknown `Phase` value, or a retired `plugin:` row — a plugin is a plugin instance today) — a gap of the project configuration: report it in one line in the closing message of the phase, with `static-checks` in place of `<section>`: <!-- INCLUDE:lang/conventions-redirect.md#parancs -->
-- **`exit 4`** → a check did not even start (an environment error): report it, and the phase can close — the validation runs it again.
+- **`exit 0`** → green (or no instance is bound) — go on. A `⚠ … FAIL_FATAL` warning (a check did not even start: a missing tool, a wrong setting) does not stop: the phase may close, but the closing message **says** which check did not run and what to do about it (the printed instructions). The validation's `validate_scan` does **not** make up for it: the check runs next in the fixer's self-check — if it is needed in the validation too, the instance can be bound to `validate_scan` as well (`/as-project-setup <instance>`);
+- **`exit 1`** → the printed `fixable-item: "<instance>: <id>"` item is an error of **your own code**: fix it, the same way as a PH1 test failure, and run **only the failed instance** again, as a new attempt: the same call with `--attempt 2 --only <instance>` (then `--attempt 3`); **at most 3 attempts** — an item still left after that → STOP + human, the stop branch (below: `after_implement --stopped`);
+- **`exit 2`** → an instance is invalid (unknown anchor, missing code, invalid config) — a gap of the project setup: STOP + human, with the printed fix (for example `/as-project-setup <instance>`);
+- **`exit 3`** → a call of an `mcp` / `agent` instance, then the printed `--resume`.
+
+<!-- INCLUDE-ON-DEMAND:shared/plugin-point.md | a `plugin-run.py` call does not return `exit 0`, or you interpret its output (the exit codes, the model call, `--resume`, the re-run) -->
 
 ## Test-substance gate (TB1) — before closing the phase
 

@@ -292,7 +292,7 @@ At the end of a green full round the **`as-test-reviewer`** agent compares the t
 **Outside a cycle**, `/as-run-tests` runs tests from the project-level run table. Its result is
 **never cycle evidence** — the gates reject it mechanically. The checks of **the small-change path**
 (`/as-small-change`) run outside a cycle in the same way: the `gyors` (fast) tests of the
-project-level table and the `implement` rows of the static list, under `test-runs/small-change/`,
+project-level table and the quick checks of the `implement_check` anchor, under `test-runs/small-change/`,
 **without a code review** — which is why it is only for a very small change that leaves behavior
 untouched.
 

@@ -14,7 +14,7 @@
 
 # Project conventions
 
-**Conventions format:** 6
+**Conventions format:** 7
 
 _The line above is a machine marker: the framework recognises from it that this file is in today's format. Do not edit it by hand; an older format is carried over by `/as-project-setup update`. The value of a non-core field may be `undecided` (an English literal, not translated): not decided yet — the phase that needs the field stops on it, and gives the command to fill it in (`/as-project-setup <section>`)._
 
@@ -366,14 +366,6 @@ _The ports of the application's components. For example:_
 
 _Secrets live in the `.alespec-secrets/` folder at the project root (`NAME=value` lines, gitignored; `.alespec-secrets/README.md` describes it). List only the **names** of the mandatory variables here, with a one-sentence description — never a value._
 
-## Static and security checks
-
-_The list of the quick static checks: `06` runs it at the end of the phase (`small-change`, `quick-flow` and the fixer's self-check too) — only quick checks without a server (lint, type check, a quick secret scanner). One check per row, the command **verbatim**; the `Failure` is `exit code ≠ 0`, the `Phase` is `implement`. In the command the `{round}` placeholder is the round folder (it may write a report there). **The validation's checks (code analysis, security scanner, a lint in the validation) do not go here:** they are plugin instances at the `validate_scan` anchor (`.alespec-plugins/<NN>-<name>/config.json`, set up with `/as-project-setup plugins`). If the project has no such quick check, leave the table empty — that is an explicit answer._
-
-| Check | Command | Failure | Phase |
-|---|---|---|---|
-| lint | `<the lint command>` | exit code ≠ 0 | implement |
-
 ## Risks and known limitations
 
 _Project-level technical limitations, accepted POC boundaries._
@@ -385,7 +377,7 @@ _Project-level technical limitations, accepted POC boundaries._
 "NO version control (neither GIT nor anything else), and none is planned."
 
 <!-- ANCHOR:statikus-ellenorzes-kerdes -->
-*"Which quick static checks should run at the end of the implementation (lint, type check, a quick secret scanner — without a server, in seconds)? For each I ask for the **verbatim command**; a non-zero exit code is a failure. If there is none, say so: then the list stays empty. (The validation's checks — code analysis, security scanner — are plugin instances; I recommend those separately.)"*
+*"Which quick checks should run at the end of the implementation (lint, type check, a quick secret scanner — without a server, in seconds)? For each I ask for the **verbatim command**; a non-zero exit code is a failure. Each becomes an instance of the `command` plugin at the `implement_check` anchor (`.alespec-plugins/<NN>-<name>/`). If there is none, say so: then there will be no such instance. (The validation's checks — code analysis, security scanner — are instances at the `validate_scan` anchor; I recommend those separately.)"*
 
 
 <!-- ANCHOR:biztonsagi-szkenner-kerdes -->

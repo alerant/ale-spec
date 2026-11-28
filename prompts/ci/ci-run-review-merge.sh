@@ -31,10 +31,11 @@
 #            --format-only`: régi alakon exit 2, a `frissítés`
 #            teendőjével); env varok (a
 #            NEVÜK, sosem az értékük), push-próba,
-#            a statikus ellenőrzések listája, a plugin-példányok
+#            a plugin-példányok
 #            előellenőrzése (`plugin-run.py --preflight`: a bekapcsolt
 #            `command` példányok `check`-je a CI pontjain — a validate
-#            három pontja és az `after_merge` —; a hiányzó titkot a
+#            három pontja, az `implement_check`, a `before_merge` és az
+#            `after_merge` —; a hiányzó titkot a
 #            nevével és a teendővel jelzi), a próba-telepítés hookja
 #            (`.alespec-hooks/sandbox.sh`: kitöltve / váz; a váz a
 #            `ready` próba-telepítés mellett exit 2); és a még el nem
@@ -821,15 +822,6 @@ for key in ("review_and_merge",):
     *) log "$(ui_text cirm_114 '  · CI-ágens: {agent}' agent="${agent}")" ;;
   esac
 
-  # A statikus és biztonsági ellenőrzések listája: a validálás helyben és itt is
-  # ebből futtat (a kódelemzőt is) — a pipeline csak a környezetet adja.
-  if ! has_section "$(lang_sec cv_static_checks)"; then
-    warn "$(ui_text cirm_115 '  ✗ a conventions.md-ben nincs „{v1}” szekció — a validálás' v1="$(lang_sec cv_static_checks)")"
-    warn "$(ui_text cirm_116 '    statikus lépése ebből futtat (az üres tábla is kimondott válasz; a `00` sablonja szerint)')"
-    bad=1
-  else
-    log "$(ui_text cirm_117 '  ✓ a statikus ellenőrzések listája: „{v1}”' v1="$(lang_sec cv_static_checks)")"
-  fi
   # A plugin-példányok előellenőrzése a drága ágens-futás ELŐTT (`plugin-run.py --preflight`):
   # a bekapcsolt `command` példányok `check`-je a CI pontjain; a hiányzó titkot a nevével és a
   # teendővel jelzi. A PR adatai a belépő feloldott értékeiből — a plugin a környezetből olvas.

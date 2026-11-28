@@ -3,7 +3,7 @@ Válaszok a mag kérdéseire:
 - Tech stack: Python 3, csak a szabványos könyvtár, egyetlen kis könyvtár-modul a `src/textkit/` alatt; portok és környezeti változók nincsenek.
 - Teszt-stack: a Python 3 szabványos `unittest`-je.
 - Teszt-futtatás: egy kategória, `unit` (gyors típus), környezet lokális, parancs `python3 -m unittest discover -s tests -v`, tesztfájlok `tests/test_*.py`.
-- Gyors statikus ellenőrzések (`implement`): nincs — a tábla kimondottan üres. Konfigurációs fájl nincs, ezért kötés-ellenőrzés sincs.
+- Gyors ellenőrzések (az `implement_check` pont `command` példányai): nincs — kimondottan egy sem. Konfigurációs fájl nincs, ezért kötés-ellenőrzés sincs.
 - Pluginok: a `01-sonar-local` példány jöjjön létre (ahogy a beállítás kérdés nélkül teszi), de **kapcsold ki** (`enabled: false`) — ezen a gépen nem fut Sonar. Hozz létre egy `02-fake-check` példányt a telepített `command` kódból: `cmd` = `true`, a `validate_scan` ponton, `priority` 20; más plugin nem kell. A végén a `plugin-run.py --check 02-fake-check` zöld.
 
 Válasz a javasolt értékes táblára — jóváhagyva, ezekkel az értékekkel:

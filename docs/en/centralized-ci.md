@@ -706,7 +706,7 @@ The service principal / managed identity route was **deliberately rejected**: Az
 
 **Otherwise the round is identical**: review, merging in, tests, evidence push, status check and **merge** — with an open PR on GitHub. For a trial use `--local --dry-run`. For agents other than `claude-code` and `antigravity` (`cursor`, …) the key stays mandatory locally as well: the script cannot check their local login, and `cursor-agent` exits with `0` even without a key.
 
-**The checks of the validation come from the plugin instances, the environment from the pipeline.** The code analysis and the scanners are the plugin instances of the `validate_scan` anchor (`.alespec-plugins/`), the same locally and on the CI — the validation calls them through the anchor runner (`plugin-run.py`); the list "Static and security checks" of `conventions.md` holds only the quick checks of the `implement` phase today (if its section is missing, the round does not even start, `exit 2`). The pipeline supplies only the environment: the runner image (a container runtime, if an instance analyses in a container), the network and the secrets. On anchors, instances and the factory plugins: [Plugins](plugins.md#anchors).
+**The checks of the validation come from the plugin instances, the environment from the pipeline.** The code analysis and the scanners are the plugin instances of the `validate_scan` anchor (`.alespec-plugins/`), the same locally and on the CI — the validation calls them through the anchor runner (`plugin-run.py`); the quick checks of the `implement` phase are instances of the `implement_check` anchor. The pipeline supplies only the environment: the runner image (a container runtime, if an instance analyses in a container), the network and the secrets. On anchors, instances and the factory plugins: [Plugins](plugins.md#anchors).
 
 **Sonar is two separate plugins, not two modes.** `sonar-local` is the framework's own container (the `ale-spec.managed=local` label, `127.0.0.1`, no token, with a base scan; its teardown stops it at the end of the validation) — this is the default instance, `01-sonar-local`, with `skip_in_ci: true` by default, because a CI runner rarely has a container runtime with enough memory. `sonar-remote` is an existing server (a company SonarQube, SonarCloud, a server under a path prefix); in the CI it runs a PR analysis. The usual company setup: `sonar-local` on the machine, a `sonar-remote` instance with `only_in_ci: true` in the CI. Each plugin decides from its environment (`CI=true`) whether the run is meant for it; if not, it answers `SKIPPED` with the reason. Setting them up: [Plugins — `sonar-local`](plugins.md#sonar-local) and [`sonar-remote`](plugins.md#sonar-remote).
 
@@ -1015,7 +1015,6 @@ bash .ci/ci-run-review-merge.sh --local --dry-run
 
 ```text
 ── CE-PRE — preconditions (before the expensive step)
-  ✓ the list of static checks: “Static and security checks”
   ·   01-sonar-local (sonar-local): PASS — podman is installed; the container is created on the first run; project key `shop`
   · plugin instance preflight fine (1 `check`)
   …

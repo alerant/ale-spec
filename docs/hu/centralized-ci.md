@@ -705,7 +705,7 @@ A service principal / managed identity utat **szándékosan elvetettük**: az Az
 
 **A kör egyébként azonos**: a fő branch behozása, validálás, bizonyíték-push és pipa — **beolvasztás nincs**, a PR nyitva marad a GitHubon. Próbához `--local --dry-run`. A `claude-code`-on és az `antigravity`-n kívüli ágensnél (`cursor`, …) a kulcs lokálisan is kötelező marad: a helyi bejelentkezésüket a script nem tudja ellenőrizni, és a `cursor-agent` kulcs nélkül is `exit 0`-val lép ki.
 
-**A validálás ellenőrzéseit a plugin-példányok adják, a környezetet a pipeline.** A kódelemzés és a szkennerek a `validate_scan` pont plugin-példányai (`.alespec-plugins/`), helyben és a CI-ben is ugyanazok — a validálás a pont-futtatón (`plugin-run.py`) át hívja őket; a `conventions.md` „Statikus és biztonsági ellenőrzések” listája ma csak az `implement` fázis gyors ellenőrzéseit tartja (ha a szekció hiányzik, a kör el sem indul, `exit 2`). A pipeline csak a környezetet adja: a futtatóképet (a konténer-futtatót, ha egy példány konténerben elemez), a hálózatot és a titkokat. A pontokról, a példányokról és a gyári pluginokról: [Pluginok](plugins.md#anchors).
+**A validálás ellenőrzéseit a plugin-példányok adják, a környezetet a pipeline.** A kódelemzés és a szkennerek a `validate_scan` pont plugin-példányai (`.alespec-plugins/`), helyben és a CI-ben is ugyanazok — a validálás a pont-futtatón (`plugin-run.py`) át hívja őket; az `implement` fázis gyors ellenőrzései az `implement_check` pont példányai. A pipeline csak a környezetet adja: a futtatóképet (a konténer-futtatót, ha egy példány konténerben elemez), a hálózatot és a titkokat. A pontokról, a példányokról és a gyári pluginokról: [Pluginok](plugins.md#anchors).
 
 **A Sonar két külön plugin, nem két mód.** A `sonar-local` a keret saját konténere (`ale-spec.managed=local` címke, `127.0.0.1`, token nélkül, alap-scannel; a validálás végén a takarítása leállítja) — ez az alap-példány, `01-sonar-local`, alapból `skip_in_ci: true`, mert egy CI-futtatón ritkán van elég memóriájú konténer-futtató. A `sonar-remote` egy meglévő szerver (céges SonarQube, SonarCloud, útvonal-előtag alatti szerver); a CI-ben PR-elemzést végez. A szokásos céges beállítás: a gépen a `sonar-local`, a CI-ben egy `sonar-remote` példány `only_in_ci: true`-val. Mindkét plugin maga dönti el a környezetéből (`CI=true`), hogy neki szól-e a futás; ha nem, `SKIPPED`-et ad, az okkal. A beállításuk: [Pluginok — `sonar-local`](plugins.md#sonar-local) és [`sonar-remote`](plugins.md#sonar-remote).
 
@@ -1014,7 +1014,6 @@ bash .ci/ci-run-review-merge.sh --local --dry-run
 
 ```text
 ── CE-PRE — előfeltételek (a drága lépés előtt)
-  ✓ a statikus ellenőrzések listája: „Statikus és biztonsági ellenőrzések”
   ·   01-sonar-local (sonar-local): PASS — podman is installed; the container is created on the first run; project key `shop`
   · a plugin-példányok előellenőrzése rendben (1 `check`)
   …

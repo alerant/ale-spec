@@ -14,7 +14,7 @@
 
 # Projekt konvenciók
 
-**Konvenciók formátuma:** 6
+**Konvenciók formátuma:** 7
 
 _A fenti sor gépi jelölő: a keret ebből ismeri fel, hogy ez a fájl a mai formátumban áll. Ne írd át kézzel; egy régebbi formátumot a `/as-project-setup frissítés` vezet át. A nem-mag mezők értéke lehet `undecided` (angol literál, fordítás nélkül): még nincs eldöntve — a fázis, amelynek a mező kell, megáll rajta, és a pótlás parancsát adja (`/as-project-setup <szakasz>`)._
 
@@ -366,14 +366,6 @@ _Az alkalmazás komponenseinek portjai. Például:_
 
 _A titkok helye a projekt gyökerének `.alespec-secrets/` mappája (`NÉV=érték` sorok, gitignore-olt; a `.alespec-secrets/README.md` leírja). Ide csak a kötelező változók **nevei** kerülnek, egy-egy mondatos leírással — érték soha._
 
-## Statikus és biztonsági ellenőrzések
-
-_A gyors statikus ellenőrzések listája: a `06` a fázis végén futtatja (a `small-change`, a `quick-flow` és a javító önellenőrzése is) — csak gyors, szerver nélküli ellenőrzés (lint, típus-ellenőrzés, gyors titok-szkenner). Soronként egy ellenőrzés, a parancs **szó szerint**; a `Bukás` a `kilépő kód ≠ 0`, a `Fázis` az `implement`. A parancsban a `{round}` helyőrző a kör mappája (oda írhat riportot). **A validálás ellenőrzései (kódelemzés, biztonsági szkenner, lint a validálásban) nem ide kerülnek:** a `validate_scan` pont plugin-példányai (`.alespec-plugins/<NN>-<név>/config.json`, beállítás: `/as-project-setup plugins`). Ha a projektnek nincs ilyen gyors ellenőrzése, a tábla maradjon üresen — ez kimondott válasz._
-
-| Ellenőrzés | Parancs | Bukás | Fázis |
-|---|---|---|---|
-| lint | `<a lint parancsa>` | kilépő kód ≠ 0 | implement |
-
 ## Kockázatok és ismert korlátok
 
 _Projekt szintű technikai korlátok, elfogadott POC határok._
@@ -385,7 +377,7 @@ _Projekt szintű technikai korlátok, elfogadott POC határok._
 „NINCS verziókezelő (se GIT, se más), és nem is lesz."
 
 <!-- ANCHOR:statikus-ellenorzes-kerdes -->
-*„Milyen gyors statikus ellenőrzések fussanak az implementálás végén (lint, típus-ellenőrzés, gyors titok-szkenner — szerver nélkül, másodpercek alatt)? Mindegyikhez a **szó szerinti parancsot** kérem; bukás a nem nulla kilépő kód. Ha egy sincs, mondd ki: akkor a lista üresen marad. (A validálás ellenőrzései — kódelemzés, biztonsági szkenner — plugin-példányok, azokat külön ajánlom.)"*
+*„Milyen gyors ellenőrzések fussanak az implementálás végén (lint, típus-ellenőrzés, gyors titok-szkenner — szerver nélkül, másodpercek alatt)? Mindegyikhez a **szó szerinti parancsot** kérem; bukás a nem nulla kilépő kód. Mindegyikből a `command` plugin egy példánya lesz az `implement_check` ponton (`.alespec-plugins/<NN>-<név>/`). Ha egy sincs, mondd ki: akkor nem lesz ilyen példány. (A validálás ellenőrzései — kódelemzés, biztonsági szkenner — a `validate_scan` pont példányai, azokat külön ajánlom.)"*
 
 
 <!-- ANCHOR:biztonsagi-szkenner-kerdes -->

@@ -139,6 +139,8 @@ RETIRED = [
      "a beépített ítéletek megszűntek: a kilépő kódot a `command`, a SARIF-ot a `semgrep` plugin értékeli"),
     (re.compile(r"\bfix_guide\b"),
      "a `fix_guide` megszűnt: a plugin válaszának `instructions` mezője viszi a javítónak szóló útmutatást"),
+    (re.compile(r"static-checks"),
+     "a statikus tábla, a `static-checks.py` és az `/as-project-setup static-checks` szakasz-szó megszűnt: a gyors ellenőrzések az `implement_check` pont `command` példányai (`/as-project-setup plugins`)"),
     (re.compile(r"Notification channel|Értesítési csatorna"),
      "a `Notification channel` mező megszűnt: az értesítés a `webhook` plugin példánya a 09-es fázisok `after` pontjain"),
 ]

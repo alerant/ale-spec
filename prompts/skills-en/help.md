@@ -39,7 +39,7 @@ This is **not a phase** but a helper command: the developer working in the proje
 | updating to a new framework version | `upgrade.md` | reinstallation, `/as-project-setup update` |
 | where the work stands | — | `/as-cycle-status` |
 
-**The sections of `conventions.md` and filling them in:** `architecture` · `test-report` · `review-and-merge` · `deploy` · `https` · `issue-report` · `versioning` · `references` · `support-code` · `static-checks` — each can be set up or changed with the `/as-project-setup <section> [<request>]` command; a longer request from a file: `/as-project-setup request: .alespec-requests/conventions-NN.md`.
+**The sections of `conventions.md` and filling them in:** `architecture` · `test-report` · `review-and-merge` · `deploy` · `https` · `issue-report` · `versioning` · `references` · `support-code` — each can be set up or changed with the `/as-project-setup <section> [<request>]` command; a longer request from a file: `/as-project-setup request: .alespec-requests/conventions-NN.md`. Outside `conventions.md`: `plugins` (the plugin instances, among them the quick checks of `implement_check`) and `secret-exceptions` (the exception list of test keys, `.alespec-env/secret-exceptions.txt`).
 
 **You know both routes:** the full flow (`/as-write-spec` … `/as-merge`), the simplified route (`/as-quick-flow` → `/as-validate-quick-flow`) and the small-change route (`/as-small-change`) — if the question is about a rule, say which route it holds for.
 

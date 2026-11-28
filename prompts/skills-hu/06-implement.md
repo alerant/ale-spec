@@ -20,7 +20,7 @@ scripts:
   - "scripts/secrets-check.py — a záró commit előtt: nincs követett titokfájl a .alespec-secrets/ alatt"
   - "scripts/cycle-status.py — a generált cycle-status.md (--write) a záró commitban"
   - "scripts/drift-check.py — a függő drift kapuja és a beépítés ellenőrzése"
-  - "scripts/static-checks.py — a gyors statikus ellenőrzések a fázis végén (--phase implement)"
+  - "scripts/plugin-run.py — a fázis plugin-pontjai (before_implement, implement_check, after_implement)"
 shared:
   - "shared/targeted-reading.md"
   - "shared/parallel-cycles.md"
@@ -359,19 +359,21 @@ python3 <platform-scripts-mappa>/run-tests.py \
 
 > 🔴 **A `--round-dir` SOHA nem mutathat a `test-runs/` fa alá.** Az a `/as-run-tests` cikluson kívüli, kényelmi futtatásának helye, és az ott keletkező eredmény **nem ciklus-bizonyíték**: a `dod-check.py` és a `report-gate-check.py` a `test-runs/` alatti útvonalat `exit 2`-vel visszautasítja. A fázis bizonyítéka a ciklus `test-report/<fázis>/` mappájába megy — oda, ahol a `07` keresi.
 
-## Gyors statikus ellenőrzések — a fázis végén, a PH1 tesztek után
+## Gyors ellenőrzések — az `implement_check` pont, a PH1 tesztek után
 
-A `conventions.md` `## <sec:cv_static_checks>` táblájának `implement` fázisú sorai (gyors, szerver nélküli ellenőrzések: lint, típus-ellenőrzés, gyors titok-szkenner) **egyszer**, a PH1 tesztek után futnak — a kódelemző és a nehéz szkennerek nem (azok a validálásé):
+Az `implement_check` pont plugin-példányai (gyors, szerver nélküli ellenőrzések: lint, típus-ellenőrzés, gyors titok-szkenner — a projekt `command` példányai) **egyszer**, a PH1 tesztek után futnak — a kódelemző és a nehéz szkennerek nem (azok a validálásé):
 
 ```bash
-python3 <platform-scripts-mappa>/static-checks.py --phase implement \
+python3 <platform-scripts-mappa>/plugin-run.py --point implement_check \
   --round-dir specs/cycle-NN-<cycle-name>/test-report/implement
 ```
 
-- **`exit 0`** → zöld (vagy a táblában nincs `implement` fázisú sor) — tovább;
-- **`exit 1`** → a kiírt `static: <név>` tétel a **saját kódod** hibája: javítsd, ugyanúgy, mint egy PH1 tesztbukást (3-próba szabály, a napló a `test-report/implement/` mappába kerül), és futtasd újra;
-- **`exit 2`** → a tábla hibás (ismeretlen `Fázis` érték, vagy egy megszűnt `plugin:` sor — a plugin ma plugin-példány) — ez a projekt-konfiguráció hiánya: jelezd egy sorban a fázis záró üzenetében, a `<szakasz>` helyén `static-checks`-szel: <!-- INCLUDE:lang/conventions-redirect.md#parancs -->
-- **`exit 4`** → egy ellenőrzés el sem indult (környezeti hiba): jelezd, és a fázis lezárható — a validálás újra futtatja.
+- **`exit 0`** → zöld (vagy nincs bekötött példány) — tovább. Egy `⚠ … FAIL_FATAL` figyelmeztetés (egy ellenőrzés el sem indult: hiányzó eszköz, hibás beállítás) nem állít meg: a fázis lezárható, de a záró üzenet **kimondja**, melyik ellenőrzés nem futott és mi a teendője (a kiírt utasítás). A validálás `validate_scan`-je ezt **nem pótolja**: az ellenőrzés legközelebb a javító önellenőrzésében fut — ha a validálásban is kell, a példány a `validate_scan` pontra is köthető (`/as-project-setup <példány>`);
+- **`exit 1`** → a kiírt `fixable-item: "<példány>: <id>"` tétel a **saját kódod** hibája: javítsd, ugyanúgy, mint egy PH1 tesztbukást, és futtasd újra **csak a bukott példányt**, új kísérletként: ugyanaz a hívás `--attempt 2 --only <példány>`-nyal (majd `--attempt 3`); **legfeljebb 3 kísérlet** — utána is maradt tétel → STOP + humán, a megállás-ág (lent: `after_implement --stopped`);
+- **`exit 2`** → egy példány hibás (ismeretlen pont, hiányzó kód, hibás config) — a projekt beállításának hiánya: STOP + humán, a kiírt teendővel (például `/as-project-setup <példány>`);
+- **`exit 3`** → egy `mcp` / `agent` példány hívása, utána a kiírt `--resume`.
+
+<!-- INCLUDE-ON-DEMAND:shared/plugin-point.md | egy `plugin-run.py` hívás nem `exit 0`-val tér vissza, vagy a kimenetét értelmezed (a kilépő kódok, a modell-hívás, a `--resume`, az újrafuttatás) -->
 
 ## Teszt-tartalom kapu (TB1) — a fázis lezárása előtt
 

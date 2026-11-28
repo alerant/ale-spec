@@ -1,5 +1,5 @@
-"""T0/scripts — a plugin-modell: a pont-futtató (`plugin-run.py`), a betöltő (`plugin_loader.py`)
-és a gyors statikus ellenőrzések (`static-checks.py`), token nélkül.
+"""T0/scripts — a plugin-modell: a pont-futtató (`plugin-run.py`) és a betöltő (`plugin_loader.py`),
+token nélkül.
 
 A próba-kódok egy ideiglenes plugin-mappában állnak (`AS_PLUGIN_CODE_DIR`), a példányok a
 próba-projekt `.alespec-plugins/<NN>-<név>/config.json`-jában. A próba-kód (`probe`) a
@@ -182,7 +182,7 @@ def _teardown_once(ctx):
         problems.append(f"a futások sorrendje / helye: {log}")
     for name in ("roadmap-close.py", "cycle-renumber.py"):
         text = (SCRIPTS / name).read_text(encoding="utf-8")
-        if "plugin-run" in text or "static-checks" in text or "forget" in text:
+        if "plugin-run" in text or "forget" in text:
             problems.append(f"{name}: plugint hív")
     return done(ctx, problems)
 
@@ -391,29 +391,6 @@ def _selftest(ctx):
     return done(ctx, problems)
 
 
-def _static_implement_only(ctx):
-    """E23 — a `static-checks.py` csak az `implement` sorokat futtatja; a `plugin:` sor hiba, a
-    `validate` sor figyelmeztetés; plugin-ága nincs (`--check`, `--teardown`, `--forget-cycle`
-    ismeretlen kapcsoló)."""
-    problems = []
-    root = ctx.workdir / "st"
-    root.mkdir()
-    table = ("# K\n\n## Statikus és biztonsági ellenőrzések\n\n| Ellenőrzés | Parancs | Bukás | Fázis |\n"
-             "|---|---|---|---|\n| lint | `echo lint` | kilépő kód ≠ 0 | implement |\n"
-             "| audit | `exit 3` | kilépő kód ≠ 0 | validate |\n")
-    (root / "conventions.md").write_text(table, encoding="utf-8")
-    r = _run(ctx, root, ctx.workdir, "--round-dir", "r", script="static-checks.py")
-    expect(r, 0, "lint", "a `validate` fázisú sor nem fut: audit", problems=problems, label="implement")
-    (root / "conventions.md").write_text(table + "| sonar | `x` | `plugin: sonar` | validate |\n", encoding="utf-8")
-    r = _run(ctx, root, ctx.workdir, "--round-dir", "r", script="static-checks.py")
-    expect(r, 2, "`plugin:` sor", problems=problems, label="plugin: sor")
-    for flag in ("--check", "--teardown", "--forget-cycle"):
-        r = _run(ctx, root, ctx.workdir, "--round-dir", "r", flag, script="static-checks.py")
-        if r.returncode != 2 or "unrecognized" not in (r.stderr + r.stdout):
-            problems.append(f"{flag}: a kapcsoló még létezik (rc={r.returncode})")
-    return done(ctx, problems)
-
-
 # ── a pontok (a teljes katalógus) ───────────────────────────────────────────────
 
 CYCLE = "specs/cycle-01-x"
@@ -605,5 +582,4 @@ CASES = [
     ("plugin-run/implement-check-attempts", _implement_attempts),
     ("plugin-run/review-runs", _review_runs),
     ("plugin-run/deploy-attempts", _deploy_attempts),
-    ("static-checks/implement-only", _static_implement_only),
 ]

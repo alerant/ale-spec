@@ -9,7 +9,7 @@ scripts:
   - "scripts/git-preflight.py --json — it starts on the main branch, with a clean working tree"
   - "scripts/small-change-check.py — the size guard"
   - "scripts/run-tests.py --table-source conventions --type gyors — the fast tests"
-  - "scripts/static-checks.py --phase implement — the fast static checks"
+  - "scripts/plugin-run.py --point implement_check --strict — the fast checks"
   - "scripts/cycle-open.py --create <slug> --flow small-change — the short branch"
   - "scripts/version-bump.py --small-change — a PATCH bump, only on explicit request"
   - "scripts/phase-commit.py --phase small-change — the commit, the secret protection and the merge"
@@ -91,18 +91,18 @@ python3 <platform-scripts-mappa>/small-change-check.py
 
 ## 4. The checks
 
-Every `gyors` (fast) row of the test table of `conventions.md` and the `implement` rows of the static list — into one shared, gitignored run folder (`<UTC>` = `date -u +%Y-%m-%dT%H-%MZ`):
+Every `gyors` (fast) row of the test table of `conventions.md` and the plugin instances of the `implement_check` anchor (the quick checks) — into one shared, gitignored run folder (`<UTC>` = `date -u +%Y-%m-%dT%H-%MZ`):
 
 ```bash
 python3 <platform-scripts-mappa>/run-tests.py --table-source conventions --conventions conventions.md \
   --type gyors --round-dir test-runs/small-change/<UTC>/local
-python3 <platform-scripts-mappa>/static-checks.py --phase implement \
-  --round-dir test-runs/small-change/<UTC>/static
+python3 <platform-scripts-mappa>/plugin-run.py --point implement_check --strict \
+  --round-dir test-runs/small-change/<UTC>
 ```
 
 - Both `exit 0` → on.
 - `run-tests.py` `exit 2` saying there is no `gyors` row → not a failure: in the approval question you state that no fast test ran, and why.
-- Any other non-zero code (a failed test, a failed static check, a table or environment error) → **STOP**, with the gist of the output. **No commit, the change stays in the working tree**; recommend by the level of the size guard: <!-- INCLUDE:lang/small-change.md#megallas -->
+- Any other non-zero code (a failed test, a quick check that failed or did not even start, a table, instance or environment error; a call of an `mcp` / `agent` instance: the printed call, then `--resume`, and its code decides) → **STOP**, with the gist of the output. **No commit, the change stays in the working tree**; recommend by the level of the size guard: <!-- INCLUDE:lang/small-change.md#megallas -->
 
 The result made here is **not cycle evidence** (it stands under `test-runs/`); there is no code review.
 

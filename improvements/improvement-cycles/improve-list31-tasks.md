@@ -35,7 +35,7 @@
 
 - [x] `P1` — a pont-futtató és a betöltő (a 27 pont, mappák, következmény, `--attempt`, `CI_POINTS`, írási határ)
 - [x] `P2` — a közös `plugin-point.md` blokk
-- [ ] `P3` — a statikus tábla megszűnése, az `implement_check`, az átvezetés (formátum 7)
+- [x] `P3` — a statikus tábla megszűnése, az `implement_check`, az átvezetés (formátum 7)
 - [ ] `P4` — a 01–05 és a 08 fázis pontjai
 - [ ] `P5` — a 06 és a 09-esek pontjai
 - [ ] `P6` — a `sonar-remote` Community-ága a CI-ben
@@ -50,9 +50,9 @@
 - [x] `E1` — a `catalog`: mind a 33 pont ✓
 - [x] `E2` — T0: pontonként mappa és következmény; a 09-es pontok külön mappája; a stage-szabályok; a `small-change` mappája
 - [x] `E3` — T0: `implement_check` kísérletek, `--only`, a `FAIL_FATAL` figyelmeztetés
-- [ ] `E4` — `static-checks` grep: nincs találat
-- [ ] `E5` — T0: az átvezetés (6 → 7, `{round}` → `{out_dir}`, üres tábla)
-- [ ] `E6` — a quick-flow ≤ 445 sor
+- [x] `E4` — `static-checks` grep: nincs találat
+- [x] `E5` — T0: az átvezetés (6 → 7, `{round}` → `{out_dir}`, üres tábla)
+- [x] `E6` — a quick-flow ≤ 445 sor
 - [ ] `E7` — T0: minden pont-hívás a telepített skillben
 - [ ] `E8` — T0: `sonar-remote` Community / developer
 - [ ] `E9` — a három új plugin

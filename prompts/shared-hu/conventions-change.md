@@ -10,7 +10,6 @@ A `conventions.md` a **projekt** szintű igazságforrás, és a `00-project-setu
 | `conventions.md` szekció | Ki olvassa | Mi romlik el, ha nem mozog vele |
 |---|---|---|
 | `## <sec:cv_test_reporting>` (artefaktumok, útvonal-alap, riport-fázisok, riport-parancsok) | `report-gate-check.py` (TR3/TR6, 06 + 07) | a kapu a régi útvonalon keresi a riportot, vagy rossz fázisban kéri számon → FAIL |
-| `## <sec:cv_static_checks>` (a gyors `implement` sorok) | `static-checks.py` (06) | a gyors ellenőrzés hibás paranccsal fut, vagy hiányzik |
 | `## <sec:cv_test_tools>` / teszt-parancsok | `run-tests.py`, `as-test-runner` (07) | nem létező parancsot futtat |
 | `## <sec:cv_merge_strategy>` | a ciklusvég merge-ága (`09`/`09a`–`09b`) | a merge-ág rossz úton próbálkozik |
 | `## <sec:cv_review_and_merge>` | a ciklusvég skill-családja (`09`/`09a`–`09b`) | rossz topológia: a PR megkerülése vagy felesleges PR; a PR körének validálása kimarad vagy fölöslegesen fut |
