@@ -43,7 +43,7 @@
 - [x] `P8` — `trivy-fs`
 - [x] `P9` — `zap`
 - [x] `P10` — a dokumentáció
-- [ ] `P11` — zárás: meta-prompt, könyvtárszerkezet, referencia-jegyzék, záró teszt
+- [x] `P11` — zárás: meta-prompt, könyvtárszerkezet, referencia-jegyzék, záró teszt
 
 ### Elfogadási próbák
 
@@ -57,7 +57,7 @@
 - [x] `E8` — T0: `sonar-remote` Community / developer
 - [x] `E9` — a három új plugin
 - [x] `E10` — a CI `--preflight` (T1)
-- [ ] `E11` — paritás, doksi-fa, termék-szöveg, állapot-tábla
+- [x] `E11` — paritás, doksi-fa, termék-szöveg, állapot-tábla
 - [ ] `E12` — a záró teszt zöld
 - [x] `E13` — `DG14`
 - [x] `E14` — T0: a külső review és a review-pontok
