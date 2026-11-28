@@ -68,5 +68,5 @@
 ## D. Beolvasztás
 
 - [x] `can-merge`, merge a `main`-be
-- [ ] `chore: improvement-status`
-- [ ] release-döntés
+- [x] `chore: improvement-status`
+- [x] release-döntés (nincs kiadás — a Felhasználó döntése)
