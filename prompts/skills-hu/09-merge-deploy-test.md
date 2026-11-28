@@ -22,7 +22,7 @@ scripts:
   - "scripts/failed-validation.py — a dev-teszt hibaleírásának sorszáma és lezárása (--folder dev-test), és a dev-teszt kihagyásának feltétele (env-open)"
   - "scripts/pr-round.py — a fő ág ellenőrzése (fresh), a dev-teszt javító hurkának ítélete (verdict --folder dev-test) és a ds22 hibaleírása (describe)"
   - "scripts/ds22-gate-check.py — a generált dokumentáció kapuja a hurok javítása után"
-  - "scripts/plugin-run.py — az after_merge_deploy_test pont plugin-példányai (értesítés, Jira)"
+  - "scripts/plugin-run.py — a fázis plugin-pontjai (before_merge_deploy_test, before_deploy, after_deploy, after_merge_deploy_test)"
   - "scripts/cycle-status.py — a generált cycle-status.md (--write)"
   - "scripts/drift-check.py — a függő drift kapuja és a beépítés ellenőrzése"
   - "scripts/contract-guard.py — a gépi tábla helyben javított cellája tényleg mechanikus-e"
@@ -86,6 +86,24 @@ Ez a folyamat **9. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3-plan �
 4. **Review-kapu (RV1):** a `validate-gate-check.py specs/cycle-NN-<cycle-name> --review-only` `exit 0`-t ad: a validálási riport utolsó lezárt köre teljes kör, a review-ja megvan (`test-report/validate/round-NN/code-review.md`), és a kör „<sec:round_findings>” táblájában nincs nyitott `<status:must_fix>`. Ha nem így van, a 07 review-kapuja nem zárult le — **STOP**, térj vissza a `07` fázishoz. **Ne merge-elj review nélkül**, és ne futtasd le itt a review-t „gyorsan": az a 07 dolga, a saját javító hurkával és leállási korlátaival.
 
 5. **Doc-sync kapu (csak a teljes flow-ban):** a `08-doc-sync` fázisnak le kellett futnia a validált kódra. Ellenőrizd, hogy a ciklus `doc-sync-plan.md`-je létezik-e, nincs benne elvégzetlen `[ ]` tétel, nincs nyitott `doc-sync-questions.md` kérdés, és a DS22 kapu zöld volt. Ha ez nem igaz, térj vissza a `08-doc-sync` fázishoz. **Merge előtti doc-sync ellenőrzés (DS23.2):** hogy a `08` lezáró commitja óta nem változott kód, azt az 1. lépés gépileg méri (kódváltozásnál a validálás, utána a doc-sync parancsát adja) — itt kódot nem nézel. A `08-doc-sync` és a `07` review-kapuja független kapuk: az as-reviewer kizárólag kód-tételeket ad, a generált dokumentáció helyességét a `08` DS22 kapuja biztosítja. **Tilos** itt bármilyen kód-findingot gyártani vagy a doc-syncet review-vá alakítani.
+
+---
+
+## Plugin-pontok
+
+A fázis négy pontján a projekt plugin-példányai futnak (`.alespec-plugins/`; a pont-futtató a `plugin-run.py`; a mappájuk a `test-report/merge-deploy-test/plugins/<pont>/`, a git elől rejtve). Nincs bekötött példány → egy sor, és tovább.
+
+- **`before_merge_deploy_test`** — **most**, az előfeltételek után, a munka előtt:
+
+  ```bash
+  python3 <platform-scripts-mappa>/plugin-run.py --point before_merge_deploy_test --cycle-dir specs/cycle-NN-<cycle-name>
+  ```
+
+  `exit 2` → megállás, ember dönt: a ciklusvég nem indul (az `after_merge_deploy_test` `--stopped`-dal fut).
+- **`before_deploy`** és **`after_deploy`** — **telepítésenként**, a 3/b deployja előtt és a 3/c zöld health-checkje után (lent), a dev-teszt riport aktuális `## Kísérlet N` számával (`--attempt <N>`: minden telepítés saját `attempt-NN/` almappát kap); a zöld javító hurok után az `after_deploy` még egyszer, a futó példány ellen (*A dev-teszt bukása* 5. pontja). `exit 2` → megállás, ember dönt: a `before_deploy` után nincs deploy, az `after_deploy` után nincs dev-teszt; a *Megállás* 4–6. lépése szerint zársz (commit a ciklus ágára, `after_merge_deploy_test --stopped`, a folytatás üzenete) — hibaleírás nélkül, a teendő a pont kiírt sorai. A 3/a kihagyott telepítésénél (`--deploy-skip`) a két pont nem fut.
+- **`after_merge_deploy_test`** — a beolvasztás után, a záró üzenet előtt; a megállás-ágon `--stopped`-dal (lent). A `FAIL_*` itt csak figyelmeztet.
+
+<!-- INCLUDE-ON-DEMAND:shared/plugin-point.md | egy `plugin-run.py` hívás nem `exit 0`-val tér vissza, vagy a kimenetét értelmezed (a kilépő kódok, a modell-hívás, a `--resume`, az újrafuttatás) -->
 
 ---
 
@@ -211,7 +229,7 @@ python3 <platform-scripts-mappa>/run-tests.py --conventions conventions.md \
   --deploy-skip "<a terv mezője: idézet | a felhasználó döntése>" \
   --deploy-dir specs/cycle-NN-<cycle-name>/test-report/dev-test
 ```
-Utána a 3/c (health-check) és a 3/d (dev-teszt) ugyanúgy fut, a futó példányon; a bukás a javító hurokba megy — a hurok körei a javított kódot a léptetett verzióval telepítik (a kihagyás a hurokra nem vonatkozik), és zöld hurok után a 3/e jön, a `--deploy-success`-szel (a léptetett verzió ekkor már települt). Bukás nélkül a 3/e-ben a `--deploy-success` hívás kimarad.
+Utána a 3/c (health-check) és a 3/d (dev-teszt) ugyanúgy fut, a futó példányon; a bukás a javító hurokba megy — a hurok körei a javított kódot a léptetett verzióval telepítik (a kihagyás a hurokra nem vonatkozik), és zöld hurok után a 3/e jön, a `--deploy-success`-szel (a léptetett verzió ekkor már települt). Bukás nélkül a 3/e-ben a `--deploy-success` hívás kimarad. A kihagyott telepítésnél a `before_deploy` és az `after_deploy` nem fut; a zöld hurok utáni `after_deploy` (*A dev-teszt bukása* 5. pontja) igen, mert a hurok telepített.
 
 ### 3/b. Deploy
 
@@ -221,6 +239,14 @@ Utána a 3/c (health-check) és a 3/d (dev-teszt) ugyanúgy fut, a futó példá
 python3 <platform-scripts-mappa>/run-tests.py --conventions conventions.md \
   --dev-test-attempt specs/cycle-NN-<cycle-name>/test-report/dev-test
 ```
+
+**A `before_deploy` pont** — a kísérlet blokkja után, a deploy előtt (`<N>` a most megnyitott `## Kísérlet N` száma):
+
+```bash
+python3 <platform-scripts-mappa>/plugin-run.py --point before_deploy --cycle-dir specs/cycle-NN-<cycle-name> --attempt <N>
+```
+
+`exit 2` → nincs deploy: megállás (lásd *Plugin-pontok*).
 
 Utána futtasd a **<field:f_deploy_command>** mezőt **szó szerint** (a `{version}` helyére a `VERSION` értéke), a projekt gyökeréből, a kimenetét a bizonyíték mappájába mentve:
 
@@ -236,6 +262,14 @@ Nem nulla kilépő kód → *A dev-teszt bukása* szakasz.
 ### 3/c. Health-check — amíg nem zöld, a dev-teszt nem indul
 
 Futtasd a **<field:f_deploy_health_check>** parancsot ismételten (néhány másodperces szünetekkel), amíg zöld nem lesz, legfeljebb a **<field:f_deploy_rollout_timeout>** idejéig. Az eredményt (az első zöld válasz ideje, vagy az időkorlát lejárta az utolsó kimenettel) írd a kísérlet-blokk *Health-check* részébe. Ha a <field:f_deploy_health_check> megad **elvárt eredményt**, vesd össze vele a kimenetet. Ha a <field:f_deploy_running_version> ki van töltve, futtasd le, és rögzítsd: a futó verzió egyezik-e a címkével és a `VERSION`-nel (a rossz verzió a dev-teszt bukása előtt kiderül). **Lejárt időkorlát vagy eltérő futó verzió** → *A dev-teszt bukása*.
+
+**Az `after_deploy` pont** — a zöld health-check után, a dev-teszt előtt, a futó példány ellen (például egy `zap` biztonsági szkenner), ugyanazzal a `<N>`-nel:
+
+```bash
+python3 <platform-scripts-mappa>/plugin-run.py --point after_deploy --cycle-dir specs/cycle-NN-<cycle-name> --attempt <N>
+```
+
+`exit 2` → nincs dev-teszt: megállás (lásd *Plugin-pontok*).
 
 ### 3/d. Dev-teszt
 
@@ -324,7 +358,7 @@ A bukás **nem visszanyitás**, hanem a még nyitott ciklus folytatása — és 
      python3 <platform-scripts-mappa>/pr-round.py verdict specs/cycle-NN-<cycle-name> --folder dev-test
      ```
      `PASS` → az 5. pont; `exit 1` (elfogyott a három kísérlet) vagy `exit 2` (nem javítható, emberi döntés) → *Megállás*.
-5. **Zöld hurok után:** a teljes flow-ban a generált dokumentáció kapuja (a kód változott) — `python3 <platform-scripts-mappa>/ds22-gate-check.py docs-generated/ --marker cycle-NN --spec-file specs/cycle-NN-<cycle-name>/spec.md --plan-file specs/cycle-NN-<cycle-name>/plan.md`; `exit 1` → a generált dokumentációt nem javítod: hibaleírás a `08`-nak (`python3 <platform-scripts-mappa>/pr-round.py describe specs/cycle-NN-<cycle-name> --kind ds22 --folder dev-test --details-file <a kimenet fájlja>`), és *Megállás* — a `08` a lezárt fázis utáni újrafuttatás ágán dolgozza fel. Zöld kapu után **a 3/e lépés** jön — újra-megerősítés és újra-deploy nélkül: a hurok utolsó, zöld köre már a javított kódot telepítette és dev-tesztelte (a `dev-test-report.md` legutolsó kísérlet-blokkja `PASS`, az eredmény a mappa gyökerében). A 3/e a riport-kapuval, a `DEPLOY_LAST_SUCCESS`-szel (a léptetett verzióval) és a `dev-test/` nyitott hibaleírásainak lezárásával folytat.
+5. **Zöld hurok után:** a teljes flow-ban a generált dokumentáció kapuja (a kód változott) — `python3 <platform-scripts-mappa>/ds22-gate-check.py docs-generated/ --marker cycle-NN --spec-file specs/cycle-NN-<cycle-name>/spec.md --plan-file specs/cycle-NN-<cycle-name>/plan.md`; `exit 1` → a generált dokumentációt nem javítod: hibaleírás a `08`-nak (`python3 <platform-scripts-mappa>/pr-round.py describe specs/cycle-NN-<cycle-name> --kind ds22 --folder dev-test --details-file <a kimenet fájlja>`), és *Megállás* — a `08` a lezárt fázis utáni újrafuttatás ágán dolgozza fel. Zöld kapu után **a 3/e lépés** jön — újra-megerősítés és újra-deploy nélkül: a hurok utolsó, zöld köre már a javított kódot telepítette és dev-tesztelte (a `dev-test-report.md` legutolsó kísérlet-blokkja `PASS`, az eredmény a mappa gyökerében). **A 3/e előtt az `after_deploy` pont még egyszer**, a futó, javított példány ellen — a 09 itt nem telepít, ezért a `before_deploy` nem fut: `python3 <platform-scripts-mappa>/plugin-run.py --point after_deploy --cycle-dir specs/cycle-NN-<cycle-name> --attempt <N>`, ahol `<N>` a `dev-test-report.md` legutolsó `## Kísérlet N` száma (a hurok is új blokkot nyit; a `--deploy-skip` ágon ez az első deploy-pont futás); `exit 2` → megállás (lásd *Plugin-pontok*). A 3/e a riport-kapuval, a `DEPLOY_LAST_SUCCESS`-szel (a léptetett verzióval) és a `dev-test/` nyitott hibaleírásainak lezárásával folytat.
 
 ### Megállás — a hurok kimerült, nem javítható, vagy környezeti hiba
 

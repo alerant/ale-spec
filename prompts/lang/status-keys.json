@@ -1911,7 +1911,7 @@
       "cirm_189": "ci-run-review-merge.sh — {project_root}{v1}",
       "cirm_190": "  ciklus: {cycle} · forrás-ág: {head_ref} · cél-ág: {base} · szolgáltató: {provider}{v1}",
       "cirm_191": "  a kihagyás feltétele most: {v1}",
-      "cirm_192": "  CE9 → CE4 merge origin/{base} → CE4/b verzió-léptetés → CE5 {plan_skill} (pr-validate/,",
+      "cirm_192": "  CE9 → before_merge → CE4 merge origin/{base} → CE4/b verzió-léptetés → CE5 {plan_skill} (pr-validate/,",
       "cirm_193": "      kihagyható, ha a helyi PASS ugyanerre a kódra szól) → CE6 bizonyíték push → CE7 pipa → CE7/b roadmap-lezárás (a beolvasztás a PR-en az emberé)",
       "cirm_done": "  ✓ minden gépi kapu zöld, a pipa kint van — a beolvasztás a PR-en az emberé. exit 0",
       "cirm_194": "  ✓ minden előfeltétel megvan — exit 0",
@@ -3009,6 +3009,8 @@
       "plr_h_attempt": "a kísérlet sorszáma (a kísérletes pontokon: `attempt-NN/` almappa; alap 1)",
       "plr_h_strict": "az `implement_check` `FAIL_FATAL`-ja is megállás (a small-change)",
       "cirm_after_merge": "after_merge — a PR körének zárása (plugin-példányok)",
+      "cirm_before_merge": "before_merge — a PR körének eleje (plugin-példányok)",
+      "cirm_before_merge_stop": "a before_merge pont megállította a kört (a teendő a fenti sorokban)",
       "erc_doc": "A spec és a terv külső review-jának (PR / MR) kapuja.",
       "erc_h_mode": "status: a belépő terelése · can-create: a review kérhető-e · can-close: a fázis zárható-e · feedback: a fel nem dolgozott visszajelzések",
       "erc_h_cycle": "a ciklus mappája (specs/cycle-NN-<név>)",
@@ -3069,7 +3071,9 @@
       "pcm_review_open": "STOP: a `{phase}` fázis nem zár — a külső review (PR / MR) nincs elfogadva, vagy nem a ciklus ágán állsz ({cycle}); a fenti sor mondja meg, mi hiányzik. Commit nem készült.",
       "mac_review_script_missing": "A külső review kapuja (`external-review-check.py`) hiányzik a scriptek mellől — a telepítés hiányos. Javaslat: újratelepítés, ellenőrzés: `/as-version --verify`.",
       "mac_review_failed": "A külső review állapota nem mérhető: {error}",
-      "cirm_review_pr_skip": "ez a spec / terv külső review-jának PR-je ({head_ref} → {base}), nem a ciklus PR-je — a PR-kör itt nem fut (a ciklus PR-jén fut); a job zölden zár"
+      "cirm_review_pr_skip": "ez a spec / terv külső review-jának PR-je ({head_ref} → {base}), nem a ciklus PR-je — a PR-kör itt nem fut (a ciklus PR-jén fut); a job zölden zár",
+      "cis_preflight": "as-create-pr — a plugin-példányok előellenőrzése (before_create_pr, after_create_pr)",
+      "cis_preflight_stop": "MEGÁLLÁS az ágens indítása előtt: a PR-nyitás egy plugin-példánya nincs beállítva (a fenti sorok a teendővel) — exit 2"
     }
   },
   "en": {
@@ -4984,7 +4988,7 @@
       "cirm_189": "ci-run-review-merge.sh — {project_root}{v1}",
       "cirm_190": "  cycle: {cycle} · source branch: {head_ref} · target branch: {base} · provider: {provider}{v1}",
       "cirm_191": "  the condition of the skip now: {v1}",
-      "cirm_192": "  CE9 → CE4 merge origin/{base} → CE4/b version bump → CE5 {plan_skill} (pr-validate/,",
+      "cirm_192": "  CE9 → before_merge → CE4 merge origin/{base} → CE4/b version bump → CE5 {plan_skill} (pr-validate/,",
       "cirm_193": "      can be skipped if the local PASS is for the same code) → CE6 evidence push → CE7 check → CE7/b closing the roadmap (merging the PR is up to a human)",
       "cirm_done": "  ✓ every machine gate is green, the check is on the PR — merging the PR is up to a human. exit 0",
       "cirm_194": "  ✓ every precondition is present — exit 0",
@@ -6082,6 +6086,8 @@
       "plr_h_attempt": "the attempt number (on the attempt anchors: an `attempt-NN/` subfolder; default 1)",
       "plr_h_strict": "a `FAIL_FATAL` at `implement_check` stops too (small-change)",
       "cirm_after_merge": "after_merge — closing the PR round (plugin instances)",
+      "cirm_before_merge": "before_merge — the start of the PR round (plugin instances)",
+      "cirm_before_merge_stop": "the before_merge anchor stopped the round (the fix is in the lines above)",
       "erc_doc": "The gate of the external review (PR / MR) of the spec and the plan.",
       "erc_h_mode": "status: the routing of the entry · can-create: whether a review can be requested · can-close: whether the phase may close · feedback: the unprocessed feedback",
       "erc_h_cycle": "the folder of the cycle (specs/cycle-NN-<name>)",
@@ -6142,7 +6148,9 @@
       "pcm_review_open": "STOP: the `{phase}` phase does not close — the external review (PR / MR) is not accepted, or you are not on the cycle branch ({cycle}); the line above tells what is missing. No commit was made.",
       "mac_review_script_missing": "The gate of the external review (`external-review-check.py`) is missing next to the scripts — the installation is incomplete. Recommendation: reinstall, check: `/as-version --verify`.",
       "mac_review_failed": "The state of the external review cannot be measured: {error}",
-      "cirm_review_pr_skip": "this is the PR of the external review of a spec / plan ({head_ref} → {base}), not the PR of the cycle — the PR round does not run here (it runs on the PR of the cycle); the job closes green"
+      "cirm_review_pr_skip": "this is the PR of the external review of a spec / plan ({head_ref} → {base}), not the PR of the cycle — the PR round does not run here (it runs on the PR of the cycle); the job closes green",
+      "cis_preflight": "as-create-pr — the pre-check of the plugin instances (before_create_pr, after_create_pr)",
+      "cis_preflight_stop": "STOP before starting the agent: a plugin instance of the PR opening is not set up (the lines above with the fix) — exit 2"
     }
   }
 }

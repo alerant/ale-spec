@@ -388,6 +388,16 @@ after_merge_point() {
     warn "$(ui_text cirm_062 '  ⚠ az after_merge pont plugin-példányai nem futottak le (lásd fent) — a kör eredménye ettől nem változik.')"
 }
 
+# A `before_merge` pont — a PR körének eleje: a CE9 után, a fő ág behozása (CE4) előtt, egyszer,
+# modell nélkül (`--no-model`). Megállás (`exit 2`) → a kör bukás-ága (`ce_fail`: az `after_merge`
+# `--stopped`-dal), a pipeline piros. Nem hív: a `--dry-run` és a CE9 `done` / `failed` ága.
+before_merge_point() {
+  step "$(ui_text cirm_before_merge 'before_merge — a PR körének eleje (plugin-példányok)')"
+  local rc=0
+  "$PYTHON_BIN" "${SCRIPT_DIR}/plugin-run.py" --point before_merge --cycle-dir "$CYCLE" --no-model || rc=$?
+  [ "$rc" -eq 2 ] && ce_fail 2 "$(ui_text cirm_before_merge_stop 'a before_merge pont megállította a kört (a teendő a fenti sorokban)')"
+  return 0
+}
 
 # ── a PR azonosítása (CE-ID) ─────────────────────────────────────────────────
 # A base-ref átadásával — eltérő cél-ágakra ugyanarról a head-ágról két nyitott
@@ -1251,7 +1261,7 @@ main() {
     [ -f "${CYCLE}/plan.md" ] || plan_skill=as-validate-quick-flow
     git fetch -q origin "$BASE" 2>/dev/null || true
     log "$(ui_text cirm_191 '  a kihagyás feltétele most: {v1}' v1="$(skip_decision)")"
-    log "$(ui_text cirm_192 '  CE9 → CE4 merge origin/{base} → CE4/b verzió-léptetés → CE5 {plan_skill} (pr-validate/,' base="${BASE}" plan_skill="${plan_skill}")"
+    log "$(ui_text cirm_192 '  CE9 → before_merge → CE4 merge origin/{base} → CE4/b verzió-léptetés → CE5 {plan_skill} (pr-validate/,' base="${BASE}" plan_skill="${plan_skill}")"
     log "$(ui_text cirm_193 '      kihagyható, ha a helyi PASS ugyanerre a kódra szól) → CE6 bizonyíték push → CE7 pipa → CE7/b roadmap-lezárás (a beolvasztás a PR-en az emberé)')"
     log "$(ui_text cirm_194 '  ✓ minden előfeltétel megvan — exit 0')"
     exit 0
@@ -1265,6 +1275,7 @@ main() {
     failed) exit 1 ;;
   esac
 
+  before_merge_point
   ce4_merge_base
   ce4b_version_bump
   ce5_validate

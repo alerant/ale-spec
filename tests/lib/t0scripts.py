@@ -391,7 +391,8 @@ def _cis_no_merge_skill(ctx):
     """A CI nem futtat beolvasztó skillt: a `command` ággal telepített `.ci/ci-run-skill.sh
     as-merge <ciklus>` és ciklus-út nélkül is `exit 2` a `cis_x00` sorral, a ciklus feloldása
     nélkül, és a csonk-ágens (a sablonja egy jelzőfájlt írna) nem fut; ellenpróba: az
-    `as-create-pr` mellett a csonk-ágens lefut (a jelzőfájl létrejön)."""
+    `as-create-pr` mellett a csonk-ágens lefut (a jelzőfájl létrejön). Az `as-create-pr` előtt a
+    két create-pr pont példányainak előellenőrzése: hiányzó titoknál az ágens nem indul."""
     from . import layout
     from .matrix import Combo
     problems = []
@@ -422,6 +423,26 @@ def _cis_no_merge_skill(ctx):
     run("as-create-pr", "specs/cycle-01-x")
     if not marker.exists():
         problems.append("ellenpróba (as-create-pr): a csonk-ágens nem futott — a jelzőfájl nem jelez")
+    # E10 — az `as-create-pr` előellenőrzése a két create-pr pontra, az ágens indítása ELŐTT: egy
+    # hiányzó titok megállít (`exit 2`, a csonk-ágens nem fut); a review kör pontjai nem számítanak.
+    marker.unlink()
+    d = root / ".alespec-plugins" / "02-pr-hook"
+    d.mkdir(parents=True)
+    (d / "config.json").write_text(json.dumps({"plugin": "webhook", "enabled": True,
+                                               "run": [{"point": "before_create_pr", "priority": 10}],
+                                               "plugin_settings": {"format": "slack",
+                                                                   "url_env": "TEAM_SLACK_02_WEBHOOK_URL"}}),
+                                   encoding="utf-8")
+    env["AS_PLUGIN_CODE_DIR"] = str(ROOT / "prompts" / "plugins")
+    r = run("as-create-pr", "specs/cycle-01-x")
+    expect(r, 2, "TEAM_SLACK_02_WEBHOOK_URL", "az ágens indítása előtt", problems=problems,
+           label="as-create-pr: a before_create_pr példányának hiányzó titka")
+    if marker.exists():
+        problems.append("as-create-pr: a hiányzó titok mellett is elindult az ágens")
+    env["TEAM_SLACK_02_WEBHOOK_URL"] = "https://hooks.example.invalid/t0"
+    run("as-create-pr", "specs/cycle-01-x")
+    if not marker.exists():
+        problems.append("as-create-pr: a titokkal az ágens nem indult el")
     return done(ctx, problems)
 
 
@@ -3420,8 +3441,7 @@ def _ci_skip_undecided(ctx):
 
 # A CI-esetek régi segédei — a Sonar a plugin-modellben nem a `conventions.md`-é; a P12 írja át őket.
 SCAN = "echo SCAN"
-SONAR_ROW = ("## Statikus és biztonsági ellenőrzések\n\n| Ellenőrzés | Parancs | Bukás | Fázis |\n"
-             "|---|---|---|---|\n")
+SONAR_ROW = ""
 SONAR_ENV = ""
 
 
@@ -3513,6 +3533,81 @@ def _ci_pre_plugins(ctx):
     expect(r, 0, "előellenőrzése rendben", "✓ a conventions.md formátuma:", problems=problems, label="titokkal")
     if "t0-token" in (r.stdout or "") + (r.stderr or ""):
         problems.append("a titok értéke a kimenetben")
+    return done(ctx, problems)
+
+
+def _ci_pre_points(ctx):
+    """E10 — a review kör előellenőrzése (`ci-run-review-merge.sh`, `CE-PRE`) a saját pontjaira: az
+    `implement_check` és a `before_merge` példányának `check`-je is lefut (a hiányzó program
+    megállít), a `before_create_pr`-é nem; a `7`-es jelölőjű, statikus szakasz nélküli
+    `conventions.md`-vel a `CE-PRE` zöld."""
+    problems = []
+    conv = _ce_conv("none", "none")
+    if "Statikus és biztonsági" in conv:
+        problems.append("a CI-esetek conventions.md-jében még áll a statikus szakasz")
+    root, path = _ce_setup(ctx, problems, "ce-points", conv, "none")
+    r = _ce_run(ctx, root, path, AS_PR_ID="7", AS_PLUGIN_CODE_DIR=CODES)
+    expect(r, 0, "előellenőrzése rendben", problems=problems, label="7-es jelölő, statikus szakasz nélkül")
+    _ce_instance(root, "04-pr-note", "command", "before_create_pr", {"cmd": "no-such-tool-t0 --x"})
+    r = _ce_run(ctx, root, path, AS_PR_ID="7", AS_PLUGIN_CODE_DIR=CODES)
+    expect(r, 0, problems=problems, label="a before_create_pr példánya nem a review köré")
+    if "04-pr-note" in (r.stdout or "") + (r.stderr or ""):
+        problems.append("a review kör előellenőrzése a before_create_pr példányát is nézte")
+    for name, point in (("02-lint", "implement_check"), ("03-gate", "before_merge")):
+        _ce_instance(root, name, "command", point, {"cmd": "no-such-tool-t0 --x"})
+        r = _ce_run(ctx, root, path, AS_PR_ID="7", AS_PLUGIN_CODE_DIR=CODES)
+        expect(r, 2, name, "no-such-tool-t0", problems=problems, label=f"{point} a CE-PRE-ben")
+        (root / ".alespec-plugins" / name / "config.json").unlink()
+        (root / ".alespec-plugins" / name).rmdir()
+    return done(ctx, problems)
+
+
+def _ci_before_merge(ctx):
+    """E10 — a `before_merge` pont a CI-ben: a `--dry-run` nem hívja; a megállása (`exit 2`) a kör
+    bukás-ágára visz (`ce_fail`: az `after_merge` `--stopped`-dal fut, a kör nem zöld), a fő ág
+    behozása előtt; a script szövegében a CE9 után, a `ce4_merge_base` előtt áll."""
+    problems = []
+    conv = _ce_conv("none", "none") + MS.format(provider="GitHub", merge="merge commit")
+    root, path = _ce_setup(ctx, problems, "ce-bm", conv, "none")
+    stub = ROOT / "tests" / "tools"
+    path = f"{stub}{os.pathsep}{path}"
+    log = root / "after.log"
+    gate = root / "gate.log"
+    _ce_instance(root, "01-hook", "command", "after_merge", {"cmd": f"echo ran >> {log}"})
+    _ce_instance(root, "02-gate", "command", "before_merge", {"cmd": f"echo gate >> {gate} && false"})
+    genv = dict(os.environ, **GIT_ENV, PATH=path)
+    subprocess.run([str(stub / "gh"), "pr", "create", "--base", "main", "--head", "feature/cycle-01-x",
+                    "--title", "t", "--body", "b"], cwd=root, capture_output=True, text=True, env=genv)
+
+    def run(*args):
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("SONAR_", "AS_", "GH_STUB"))}
+        env.update(GIT_ENV, PATH=path, AS_HEAD_REF="feature/cycle-01-x", AS_BASE_REF="main", AS_PROVIDER="github",
+                   GH_TOKEN="t0", ANTHROPIC_API_KEY="t0", AS_PR_ID="1", AS_PLUGIN_CODE_DIR=CODES)
+        return ctx.run(["bash", str(root / ".ci" / "ci-run-review-merge.sh"), *args], cwd=root, env=env,
+                       stdin_devnull=True, timeout=300)
+
+    r = run("--dry-run")
+    if gate.exists():
+        problems.append("a --dry-run a before_merge pontot is futtatta")
+    head_before = git(root, "rev-parse", "HEAD").stdout.strip()
+    r = run()
+    expect(r, 2, "before_merge", problems=problems, label="a before_merge megállása")
+    if not gate.exists():
+        problems.append("a before_merge pont nem futott")
+    lines = log.read_text().splitlines() if log.exists() else []
+    if lines != ["ran"]:
+        problems.append(f"a bukás-ágon az after_merge nem pontosan egyszer futott: {lines}")
+    st_file = root / "specs/cycle-01-x/test-report/merge/plugins/after_merge/plugin-run.json"
+    st = json.loads(st_file.read_text()) if st_file.is_file() else {}
+    if not st.get("stopped"):
+        problems.append(f"a bukás-ágon az after_merge nem --stopped: {st}")
+    merged = git(root, "log", "--merges", "--oneline", f"{head_before}..HEAD").stdout.strip()
+    if merged:
+        problems.append(f"a before_merge megállása után a fő ág mégis bejött: {merged}")
+    text = (root / ".ci" / "ci-run-review-merge.sh").read_text(encoding="utf-8")
+    main_body = text[text.index("step 'CE9 — idempotencia'"):]
+    if not re.search(r"esac\n\n\s*before_merge_point\n\s*ce4_merge_base\n", main_body):
+        problems.append("a before_merge_point nem a CE9 után, közvetlenül a ce4_merge_base előtt áll")
     return done(ctx, problems)
 
 
@@ -9031,6 +9126,8 @@ CASES = [
     ("readers/ci-skip-undecided", _ci_skip_undecided),
     ("ci-run-review-merge/ce-pre-plugins", _ci_pre_plugins),
     ("ci-run-review-merge/after-merge", _ci_after_merge),
+    ("ci-run-review-merge/preflight-points", _ci_pre_points),
+    ("ci-run-review-merge/before-merge", _ci_before_merge),
     ("ci-run-review-merge/ce-pre-format", _ci_pre_format),
     ("git-preflight/branches", _gp_branches),
     ("git-preflight/no-vcs", _gp_no_vcs),

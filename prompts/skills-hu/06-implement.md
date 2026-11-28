@@ -89,6 +89,32 @@ Ha a valóság (jogosultság, elérhetetlen image, klaszter-korlát, a felhaszn�
 
 ---
 
+## Plugin-pontok
+
+A fázis három pontján a projekt plugin-példányai futnak (`.alespec-plugins/`; a pont-futtató a `plugin-run.py`). Nincs bekötött példány → egy sor, és tovább. A pontok kimenete a fázis záró commitjával kerül a gitbe.
+
+- **`before_implement`** — **most**, az előfeltételek (és a párhuzamos ciklus kapuja) után, az első task előtt:
+
+  ```bash
+  python3 <platform-scripts-mappa>/plugin-run.py --point before_implement --cycle-dir specs/cycle-NN-<cycle-name>
+  ```
+
+  Egyszer fut: egy folytatás (megszakadás, újrafuttatás) a rögzített eredményt kapja. `exit 2` → megállás, ember dönt: a fázis nem kezd munkába.
+- **`implement_check`** — a PH1 tesztek után, a TB1 kapu előtt: lásd *Gyors ellenőrzések — az `implement_check` pont* (`plugin-run.py --point implement_check --round-dir …/test-report/implement`).
+- **`after_implement`** — ha minden task `[x]`, a TB1, az írási határ és a TR6 után, **a státuszírás és a záró commit előtt**:
+
+  ```bash
+  python3 <platform-scripts-mappa>/plugin-run.py --point after_implement --cycle-dir specs/cycle-NN-<cycle-name>
+  ```
+
+  `exit 2` → nincs státuszváltás és commit: ember dönt; a teendő után a pont újrahívható.
+
+**A megállás-ágon** (a `before_implement` megállása, vagy az `implement_check` három kísérlet után is bukik) a fázis megállása előtt az `after_implement` `--stopped`-dal fut — ott minden `FAIL_*` csak figyelmeztet.
+
+<!-- INCLUDE-ON-DEMAND:shared/plugin-point.md | egy `plugin-run.py` hívás nem `exit 0`-val tér vissza, vagy a kimenetét értelmezed (a kilépő kódok, a modell-hívás, a `--resume`, az újrafuttatás) -->
+
+---
+
 ## Feladatod
 
 Implementáld a `tasks.md` taskjait sorban, egyenként.
@@ -242,10 +268,11 @@ Ha implementálás közben az alábbiak bármelyike teljesül, **STOP — állj 
 - A task elvégzéséhez olyan fájlt kellene módosítani, ami nincs benne a task leírásában — **kivéve a kényszerű következmény-módosítást (IM3), lásd lent**.
 - Egy task feltételezi egy korábbi task eredményét, de az még nincs kész.
 - **Egy `[CHECK]` task háromszor egymás után hibával tért vissza** (lásd 8. szabály).
+- **Egy plugin-pont megállít** (`exit 2`, vagy az `implement_check` három kísérlet után is bukik — lásd *Plugin-pontok*).
 
 Minden esetben csak **egy** kérdést tegyél fel, várj a válaszra, majd folytasd. **Megállás előtt is érvényes az IM2:** előbb a pipa + commit, vagy az `imp-decision.md` bejegyzés a félbehagyásról, és csak utána a kérdés.
 
-> **Ez a lista kimerítő (IM1).** A fázist kizárólag az itt felsorolt négy eset állítja meg, plusz a *Végrehajtási szabályok* 3. pontja (nem teljesülő `> **Gépi előfeltétel:**` blokk) és 4. pontja (infrastruktúra-függő task). Bármi más — köztük „a task elkészült és commitolva van" — **folytatás**, nem megállás.
+> **Ez a lista kimerítő (IM1).** A fázist kizárólag az itt felsorolt öt eset állítja meg, plusz a *Végrehajtási szabályok* 3. pontja (nem teljesülő `> **Gépi előfeltétel:**` blokk) és 4. pontja (infrastruktúra-függő task). Bármi más — köztük „a task elkészült és commitolva van" — **folytatás**, nem megállás.
 
 ### Kényszerű következmény-módosítás (IM3) — kivétel a „nem listázott fájl" szabály alól
 
@@ -439,7 +466,7 @@ python3 <platform-scripts-mappa>/report-gate-check.py \
 
 ## Státusz kezelés
 
-- Ha minden task `[x]`: frissítsd a `tasks.md` státuszát `<status:ready_for_validate>`-re, és **commitold ezt az állapotváltozást** (a végső státusz külön legyen rögzítve) — a `check-log.md` utolsó bejegyzéseivel együtt: a záró üzenet `phase-commit.py --phase 06 --message "cycle-NN: 06-implement - kész, validálásra kész"` hívása végzi, a *Fázis-záró commit* szerint (a `tasks.md`, a `cycle-status.md`, az `ale-spec.version` és a `test-report/implement/`; előtte a titok-védelem és a `cycle-status.md` generálása). A kód nem ebben a commitban megy, hanem a taskok saját commitjaiban: ha commitolatlan kódváltozás maradt, a script megáll a fájlok nevével (`exit 1`), commit nélkül. `exit 1` → commit nélkül állt meg: a kimenet teendőjét hajtsd végre (egy idegen, nem követett `specs/` útnál törlés; `--keep <út>` csak a felhasználó jóváhagyásával), és hívd újra.
+- Ha minden task `[x]`: előbb az `after_implement` pont fut (lásd *Plugin-pontok*; `exit 2`-nél nincs státuszváltás), utána frissítsd a `tasks.md` státuszát `<status:ready_for_validate>`-re, és **commitold ezt az állapotváltozást** (a végső státusz külön legyen rögzítve) — a `check-log.md` utolsó bejegyzéseivel együtt: a záró üzenet `phase-commit.py --phase 06 --message "cycle-NN: 06-implement - kész, validálásra kész"` hívása végzi, a *Fázis-záró commit* szerint (a `tasks.md`, a `cycle-status.md`, az `ale-spec.version` és a `test-report/implement/`; előtte a titok-védelem és a `cycle-status.md` generálása). A kód nem ebben a commitban megy, hanem a taskok saját commitjaiban: ha commitolatlan kódváltozás maradt, a script megáll a fájlok nevével (`exit 1`), commit nélkül. `exit 1` → commit nélkül állt meg: a kimenet teendőjét hajtsd végre (egy idegen, nem követett `specs/` útnál törlés; `--keep <út>` csak a felhasználó jóváhagyásával), és hívd újra.
   **Ellenőrzés a státuszváltás előtt:** lefutott a *Teszt-tartalom kapu (TB1)* szekció (`exit 0`) és a *Riport-fázis (TR6)* szekció (a `--phases` lekérdezés, és ha az `implement` riport-fázis, a kapu `exit 0`-val); a `check-log.md` létezik, és minden csoportzáró `[CHECK]`-hez tartozik benne legalább egy sor. Ha egy csoport `[x]`, de a naplóban nincs hozzá bejegyzés, a bizonyíték hiányzik — pótold a naplósort a tényleges futtatás alapján (ne emlékezetből: ha nem tudod, futtasd újra a `[CHECK]`-et).
 
 Ha a státusz `<status:ready_for_validate>`, állj meg. _(Egy későbbi újrafuttatáskor, nyitott bemenet mellett, a *Ha a dokumentumod már kész: újranyitás nyitott bemenetnél* szakasz érvényes.)_ Jelezd a felhasználónak a következő lépést és a fázis indító parancsát, például:

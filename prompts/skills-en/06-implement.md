@@ -89,6 +89,32 @@ If reality (permissions, an unavailable image, a cluster limit, the user's decis
 
 ---
 
+## Plugin anchors
+
+At the phase's three anchors the project's plugin instances run (`.alespec-plugins/`; the anchor runner is `plugin-run.py`). No bound instance → one line, and go on. The anchors' output goes into git with the phase's closing commit.
+
+- **`before_implement`** — **now**, after the prerequisites (and the gate of the parallel cycle), before the first task:
+
+  ```bash
+  python3 <platform-scripts-mappa>/plugin-run.py --point before_implement --cycle-dir specs/cycle-NN-<cycle-name>
+  ```
+
+  It runs once: a continuation (an interruption, a re-run) gets the recorded result. `exit 2` → stop, a human decides: the phase does not start working.
+- **`implement_check`** — after the PH1 tests, before the TB1 gate: see *Quick checks — the `implement_check` anchor* (`plugin-run.py --point implement_check --round-dir …/test-report/implement`).
+- **`after_implement`** — when every task is `[x]`, after TB1, the write boundary and TR6, **before writing the status and the closing commit**:
+
+  ```bash
+  python3 <platform-scripts-mappa>/plugin-run.py --point after_implement --cycle-dir specs/cycle-NN-<cycle-name>
+  ```
+
+  `exit 2` → no status change and no commit: a human decides; after the fix the anchor can be called again.
+
+**On the stop branch** (a stop of `before_implement`, or `implement_check` still failing after three attempts) `after_implement` runs with `--stopped` before the phase stops — there every `FAIL_*` only warns.
+
+<!-- INCLUDE-ON-DEMAND:shared/plugin-point.md | a `plugin-run.py` call does not return `exit 0`, or you interpret its output (the exit codes, the model call, `--resume`, the re-run) -->
+
+---
+
 ## Your task
 
 Implement the tasks in `tasks.md` in order, one by one.
@@ -242,10 +268,11 @@ If any of the following is met while implementing, **STOP — stop and inform th
 - Completing the task would require modifying a file that is not named in the task description — **except for a forced consequential change (IM3), see below**.
 - A task assumes the result of an earlier task, but that one is not yet done.
 - **A `[CHECK]` task has failed three times in a row** (see rule 8).
+- **A plugin anchor stops** (`exit 2`, or `implement_check` still failing after three attempts — see *Plugin anchors*).
 
 In every case, ask only **one** question, wait for the response, then continue. **IM2 applies before a stop as well:** first the tick + commit, or the `imp-decision.md` entry about the suspension, and only then the question.
 
-> **This list is exhaustive (IM1).** The phase is stopped exclusively by the four cases listed here, plus item 3 of the *Execution rules* (an unmet `> **Machine prerequisite:**` block) and item 4 (an infrastructure-dependent task). Anything else — including "the task is done and committed" — is a **continuation**, not a stop.
+> **This list is exhaustive (IM1).** The phase is stopped exclusively by the five cases listed here, plus item 3 of the *Execution rules* (an unmet `> **Machine prerequisite:**` block) and item 4 (an infrastructure-dependent task). Anything else — including "the task is done and committed" — is a **continuation**, not a stop.
 
 ### A forced consequential change (IM3) — the exception to the "file not named" rule
 
@@ -439,7 +466,7 @@ python3 <platform-scripts-mappa>/report-gate-check.py \
 
 ## Status handling
 
-- If every task is `[x]`: update the status of `tasks.md` to `<status:ready_for_validate>`, and **commit this state change** (the final status should be recorded separately) — together with the last entries of `check-log.md`: it is done by the `phase-commit.py --phase 06 --message "cycle-NN: 06-implement - kész, validálásra kész"` call of the closing message, per the *Phase-closing commit* (`tasks.md`, `cycle-status.md`, `ale-spec.version` and `test-report/implement/`; before it the secret protection and generating `cycle-status.md`). The code does not go in this commit but in the tasks' own commits: if uncommitted code changes are left, the script stops with the names of the files (`exit 1`), without a commit. `exit 1` → it stopped without a commit: carry out what the output says (for a foreign, untracked `specs/` path a deletion; `--keep <path>` only with the user's approval), and call it again.
+- If every task is `[x]`: first the `after_implement` anchor runs (see *Plugin anchors*; on `exit 2` no status change), then update the status of `tasks.md` to `<status:ready_for_validate>`, and **commit this state change** (the final status should be recorded separately) — together with the last entries of `check-log.md`: it is done by the `phase-commit.py --phase 06 --message "cycle-NN: 06-implement - kész, validálásra kész"` call of the closing message, per the *Phase-closing commit* (`tasks.md`, `cycle-status.md`, `ale-spec.version` and `test-report/implement/`; before it the secret protection and generating `cycle-status.md`). The code does not go in this commit but in the tasks' own commits: if uncommitted code changes are left, the script stops with the names of the files (`exit 1`), without a commit. `exit 1` → it stopped without a commit: carry out what the output says (for a foreign, untracked `specs/` path a deletion; `--keep <path>` only with the user's approval), and call it again.
   **Check before the status change:** the *Test-substance gate (TB1)* section has run (`exit 0`) and the *Report phase (TR6)* section has run (the `--phases` query, and if `implement` is a report phase, the gate with `exit 0`); `check-log.md` exists, and every group-closing `[CHECK]` has at least one line for it in the log. If a group is `[x]` but the log has no entry for it, the evidence is missing — add the missing log line based on the actual run (not from memory: if you do not know, re-run the `[CHECK]`).
 
 If the status is `<status:ready_for_validate>`, stop. _(On a later rerun, with an open input, the section *If your document is already done: reopening on an open input* applies.)_ Inform the user of the next step and the phase's launch command, for example:

@@ -18,7 +18,7 @@ scripts:
   - "scripts/pr-round.py — a PR-kör kihagyásának feltétele (skip), a generált dokumentáció kapujának hibaleírása (describe)"
   - "scripts/ds22-gate-check.py — a generált dokumentáció kapuja, ha a validálás javított"
   - "scripts/validate-gate-check.py --review-only --folder pr-validate — a merge-kapu"
-  - "scripts/plugin-run.py — az after_merge pont plugin-példányai (értesítés, Jira)"
+  - "scripts/plugin-run.py — a fázis plugin-pontjai (before_merge, after_merge)"
   - "scripts/cycle-status.py — a generált cycle-status.md (--write)"
   - "scripts/roadmap-close.py — a ciklus lezárása a roadmapban (✅), a beolvasztás előtt"
   - "scripts/secrets-check.py — a lezáró commit előtt: nincs követett titokfájl a .alespec-secrets/ alatt"
@@ -52,6 +52,23 @@ Ez a ciklusvég **második, utolsó lépése a PR-es úton**: 9a-create-pr · **
 2. **Státusz-kapu:** a teljes flow-ban `tasks.md` / `plan.md` / `spec.md` = `<status:done>`, quick-flow ciklusban a `tasks.md` = `<status:done>` — `[validate-loop]` marker nélkül. A helyi validálás riportja (`test-report/validate/validation-report.md`) zöld teljes körrel zárult.
 
 3. **Doc-sync kapu (csak a teljes flow-ban):** a `doc-sync-plan.md` létezik, minden tétele pipált, nincs nyitott `doc-sync-questions.md` kérdés.
+
+---
+
+## Plugin-pontok
+
+A fázis két pontján a projekt plugin-példányai futnak (`.alespec-plugins/`; a pont-futtató a `plugin-run.py`; a mappájuk a `test-report/merge/plugins/<pont>/`, a git elől rejtve). Nincs bekötött példány → egy sor, és tovább.
+
+- **`before_merge`** — **most**, az előfeltételek után, a munka előtt:
+
+  ```bash
+  python3 <platform-scripts-mappa>/plugin-run.py --point before_merge --cycle-dir specs/cycle-NN-<cycle-name>
+  ```
+
+  `exit 2` → megállás, ember dönt: a fázis nem kezd munkába, az `after_merge` `--stopped`-dal fut (ott minden `FAIL_*` csak figyelmeztet). A központi CI-ben a beolvasztó script is futtatja (modell nélkül), a fő ág behozása előtt.
+- **`after_merge`** — a fázis munkája után, a záró üzenet előtt (lent); a `FAIL_*` itt csak figyelmeztet.
+
+<!-- INCLUDE-ON-DEMAND:shared/plugin-point.md | egy `plugin-run.py` hívás nem `exit 0`-val tér vissza, vagy a kimenetét értelmezed (a kilépő kódok, a modell-hívás, a `--resume`, az újrafuttatás) -->
 
 ---
 

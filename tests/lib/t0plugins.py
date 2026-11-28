@@ -581,6 +581,72 @@ def _deploy_attempts(ctx):
     return done(ctx, problems)
 
 
+# ── a pontok a telepített skillekben ────────────────────────────────────────────
+
+SKILL_OF_PHASE = {"cycle_open": "01-add-cycles", "spec": "02-write-spec", "plan_code": "03a-write-code-plan",
+                  "plan_test": "03b-write-test-plan", "tasks": "04-write-tasks", "analyze": "05-analyze",
+                  "implement": "06-implement", "validate": "07-validate", "doc_sync": "08-doc-sync",
+                  "merge_deploy_test": "09-merge-deploy-test", "create_pr": "09a-create-pr", "merge": "09b-merge"}
+CLOSE_HEAD = {"hu": "### Fázis-záró commit", "en": "### Phase-closing commit"}
+
+
+def _phase_calls(ctx):
+    """E7, E14, E15, E17 — a telepített fában (hu-hu, en-en): minden katalógusbeli pont hívása
+    (`plugin-run.py --point <pont>`) a fázisa skilljében áll, az `after_` pontoknál a `--stopped`
+    ág is; a 02 `after_spec`-je a fázis-záró commit előtt áll, és a külső review blokkjában nincs
+    `after_` hívás; az `as-validate` és az `as-validate-quick-flow` nem hívja a deploy-pontokat; az
+    `as-quick-flow` és az `as-small-change` csak az `implement_check`-et (és a validate-pontokat), a
+    `small-change` `--strict`-tel; a 09-ben az `after_deploy` a 3/c után és a zöld hurok után is
+    `--attempt`-tel, a `--deploy-skip` ág kimondja, hogy a két deploy-pont ott nem fut."""
+    from . import layout
+    from .matrix import Combo
+    sys.path.insert(0, str(SCRIPTS))
+    import plugin_loader as pl  # noqa: E402
+    problems = []
+    for lang in ("hu", "en"):
+        root = ctx.workdir / f"inst-{lang}"
+        root.mkdir()
+        res = layout.install(Combo("claude", lang, lang), root, extra_args=["--sdd-mode", "isolated"])
+        if res.returncode != 0:
+            problems.append(f"{lang}: a telepítés bukott — {(res.stdout + res.stderr)[-300:]}")
+            continue
+        sk = lambda name: (root / ".claude" / "skills" / f"as-{name}" / "SKILL.md").read_text(encoding="utf-8")  # noqa: E731
+        for phase, point in pl.POINTS:
+            text = sk(SKILL_OF_PHASE[phase])
+            if f"plugin-run.py --point {point}" not in text:
+                problems.append(f"{lang}: `{point}` hívása nincs az `as-{SKILL_OF_PHASE[phase]}` skillben")
+            # az `after_cycle_open`-nek nincs megállás-ága (a 01-ben nincs előtte pont)
+            if point.startswith("after_") and point != "after_cycle_open" and "--stopped" not in text:
+                problems.append(f"{lang}: az `as-{SKILL_OF_PHASE[phase]}` skillben nincs `--stopped` ág ({point})")
+        spec = sk("02-write-spec")
+        if spec.find("--point after_spec") < 0 or spec.find("--point after_spec") > spec.find(CLOSE_HEAD[lang]):
+            problems.append(f"{lang}: a 02-ben az `after_spec` nem a fázis-záró commit előtt áll")
+        er = root / ".claude" / "alespec-blocks" / "external-review-input.md"
+        if er.is_file() and "plugin-run.py --point after_" in er.read_text(encoding="utf-8"):
+            problems.append(f"{lang}: a külső review blokkja `after_` pontot hív")
+        for name in ("07-validate", "validate-quick-flow"):
+            text = sk(name)
+            if "before_deploy" in text or "after_deploy" in text:
+                problems.append(f"{lang}: az `as-{name}` deploy-pontot említ")
+        allowed = {"implement_check", "before_validate", "validate_scan", "after_validate"}
+        for name in ("quick-flow", "small-change"):
+            found = set(re.findall(r"plugin-run\.py --point (\w+)", sk(name)))
+            if not found or found - allowed:
+                problems.append(f"{lang}: az `as-{name}` pontjai: {sorted(found)}")
+        if "--point implement_check --strict" not in sk("small-change"):
+            problems.append(f"{lang}: a small-change nem `--strict`-tel hívja az `implement_check`-et")
+        nine = sk("09-merge-deploy-test")
+        if nine.count("--point after_deploy --cycle-dir specs/cycle-NN-<cycle-name> --attempt <N>") < 2:
+            problems.append(f"{lang}: a 09-ben az `after_deploy` nem fut a 3/c után és a zöld hurok után is")
+        if nine.count("--point before_deploy --cycle-dir specs/cycle-NN-<cycle-name> --attempt <N>") != 1:
+            problems.append(f"{lang}: a 09-ben a `before_deploy` hívása nem pontosan egy helyen áll")
+        skip = "A kihagyott telepítésnél a `before_deploy` és az `after_deploy` nem fut" if lang == "hu" else \
+            "On the skipped deployment `before_deploy` and `after_deploy` do not run"
+        if skip not in nine:
+            problems.append(f"{lang}: a 09 `--deploy-skip` ága nem mondja ki, hogy a deploy-pontok nem futnak")
+    return done(ctx, problems)
+
+
 CASES = [
     ("plugin-run/validate-scan-fixable", _scan_fixable),
     ("plugin-run/edge-anchors-stop", _edges_stop),
@@ -596,4 +662,5 @@ CASES = [
     ("plugin-run/implement-check-attempts", _implement_attempts),
     ("plugin-run/review-runs", _review_runs),
     ("plugin-run/deploy-attempts", _deploy_attempts),
+    ("plugin-run/phase-calls", _phase_calls),
 ]
