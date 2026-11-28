@@ -1,4 +1,4 @@
-"""T0/scripts — a két gyári értesítő / író plugin, a `webhook` és a `jira` (`L29-D16`, E10, E18),
+"""T0/scripts — a két gyári értesítő / író plugin, a `webhook` és a `jira` (`L30-D16`, E10, E18),
 token nélkül, egy hamis HTTP-szerver ellen.
 
 A hamis szerver (`http.server` egy szálon, a 127.0.0.1-en) minden kérést feljegyez (módszer,
@@ -505,7 +505,7 @@ def _jira_preflight(ctx):
 
 
 def _validate_selftest(ctx):
-    """L29-D12 — a két gyári kód átmegy a betöltő `validate`-jén és `selftest`-jén (az alapértékkel
+    """L30-D12 — a két gyári kód átmegy a betöltő `validate`-jén és `selftest`-jén (az alapértékkel
     a `check` `FAIL_FATAL` — környezeti, figyelmeztető sor, nem bukás)."""
     problems = []
     for name in ("webhook", "jira"):
