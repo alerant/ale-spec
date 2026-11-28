@@ -1,6 +1,6 @@
 # `list31` — A plugin-pontok minden fázisban; a statikus tábla helyén az `implement` pontja; a `sonar-remote` két gyengesége; három új gyári plugin
 
-> **Állapot:** `Specifikáció alatt` (2026-11-28) — minden kérdés lezárva (`Q1`–`Q10`); validálásra vár
+> **Állapot:** `Végrehajtásra kész` (2026-11-28) — validálva három körben: 38 lelet, 30 javítva, 8 kérdésből döntés (`Q11`–`Q18`)
 > **Branch:** `improve-list31`
 >
 > **A cél** (a Felhasználó, 2026-11-28): *„most készítsük el ami az első plugin körből kimaradt. Ehhez nézd meg a
@@ -68,10 +68,10 @@ Külön fájlban: `improvements/improvement-cycles/improve-list31-for-nextcycle.
 | `spec_review` | `02-write-spec.md:384` (+ `quality-check-spec.md`) | az 5. lépés: a minőségellenőrzés, amikor minden kérdés lezárt | önellenőrzés: javít és újrafuttat (`:402`); subagent nincs |
 | `after_spec` | `02-write-spec.md:385–427` | a jóváhagyás és a státusz után, a `phase-commit` include előtt | nincs |
 | `before_plan_code` | `03a-write-code-plan.md:124` | az előfeltételek (spec-státusz, CD1) után | nincs |
-| `plan_code_review` | `03a-write-code-plan.md:652–683` | a gépi kapu (`analyze-gate-check.py --plan-code-only`, `:658`); `exit 1` → a fázis javít és újrafuttat (`:677`) | önjavítás + kapu |
+| `plan_code_review` | `03a-write-code-plan.md:652–683` | a gépi kapu (`analyze-gate-check.py --plan-code-only`, `:659`); `exit 1` → a fázis javít és újrafuttat (`:667`) | önjavítás + kapu |
 | `after_plan_code` | `03a-write-code-plan.md:685–694` | a jóváhagyás után, a `phase-commit` include előtt | nincs |
 | `before_plan_test` | `03b-write-test-plan.md:150` | a fogadó kapu (`:128–141`) után | nincs |
-| `plan_test_review` | `03b-write-test-plan.md:729–760` | a gépi kapu (`--plan-only`, `:737`) | önjavítás + kapu |
+| `plan_test_review` | `03b-write-test-plan.md:729–760` | a gépi kapu (`--plan-only`, `:738`; `exit 1` ága `:744`) | önjavítás + kapu |
 | `after_plan_test` | `03b-write-test-plan.md:762–771` | a `phase-commit` include előtt | nincs |
 | `before_tasks` | `04-write-tasks.md:70` | az EG1 kapu (`:52–63`) után | nincs |
 | `after_tasks` | `04-write-tasks.md:324–331` | a gépi kapu (`:302–318`) és a jóváhagyás után | a kapu: önjavítás (`:313–315`) |
@@ -98,7 +98,9 @@ Külön fájlban: `improvements/improvement-cycles/improve-list31-for-nextcycle.
   validate-pontok már futnak. A `small-change.md` (151 sor) egyetlen ellenőrzési helye a `:99`.
   **A dokumentáció ma kimondja:** „A `quick-flow` és a `small-change` nem kap saját pontot” (`docs/hu/plugins.md:57`).
 - **A méretkorlát:** a telepített `as-quick-flow/SKILL.md` legfeljebb 445 sor (`framework-development.md:29`);
-  egy 2026-11-26-i próba-telepítésben 440 sor volt — a felvételkor újramérendő (P-csomag előtt).
+  mérve (2026-11-28, `./install.sh … --sdd-mode isolated`, a négy nyelvpár): 441 sor hu, 443 sor en
+  projekt-nyelven (a prompt-nyelvtől függetlenül) — az en projekt-nyelven csak 2 sor tartalék: a `static-checks` hívása helyben cserélendő, új
+  sor nélkül.
 - **A CI:** csak a PR köre fut (`ci-run-review-merge.sh`), a tervezés és az implementálás nem; a
   `ci-run-skill.sh` az `as-create-pr`-t is tudja futtatni (`:151`, `:947`), de az `after_create_pr` nincs a
   `CI_POINTS`-ban.
@@ -138,7 +140,7 @@ Külön fájlban: `improvements/improvement-cycles/improve-list31-for-nextcycle.
 - A `gitleaks`, a `trivy` és a ZAP a fejlesztő gépén nincs telepítve, `podman` és `docker` van — a konténeres út
   mérhető.
 - Új gyári plugin csak az `/asdev-create-plugin` körével (`L30-D11`); ez a kör a három plugint a saját csomagjaiban
-  viszi, a skill `templates/`-ét követve (Q-ban dönteni).
+  viszi, a skill `templates/`-ét követve (`L31-D8`).
 
 ### 2.6 A dokumentáció (grep, 2026-11-28)
 
@@ -152,9 +154,17 @@ máshol megállás** (`Q1`, a Felhasználó, 2026-11-28; mérés: 2.2).
 | pont | `FAIL_FIXABLE` | `FAIL_FATAL` |
 |---|---|---|
 | `analyze_scan` | a 05 önjavító hurka: a tételek a hurok munkalistájába (`<példány>: <id>`), a hurok korlátjával (legfeljebb 3 kör) | megállás |
-| `spec_review`, `plan_code_review`, `plan_test_review`, `implement_check` | a fázis maga javít, és újrafuttatja a pontot (`--only <példány>`), legfeljebb 3 kísérlet; utána megállás | megállás |
+| `spec_review`, `plan_code_review`, `plan_test_review`, `implement_check` | a fázis maga javít, és újrafuttatja a pontot (`--only <példány>`), legfeljebb 3 kísérlet; utána megállás | megállás; **kivétel az `implement_check`** `--strict` nélkül (a 06, a quick-flow és a javító önellenőrzése): figyelmeztetés a záró üzenetben; a `small-change` `--strict`-tel hív: megállás; a fázis lezárható (a mai `exit 4`, `06-implement.md:374`; `Q12`); az ellenőrzés legközelebb csak a javító önellenőrzésében fut — a validálás `validate_scan`-je nem pótolja (a `06-implement.md:374` „a validálás újra futtatja” mondata pontatlan, a `P5` kijavítja); ha kell, a példány a `validate_scan`-re is köthető |
 | minden `before_` / `after_` pont (a 01–08-ban és a 09-esek `before_` pontja), `after_cycle_open`, `before_deploy`, `after_deploy`, `doc_sync_scan` | megállás, ember dönt (mint a `before_validate` / `after_validate`-en) | megállás |
 | a már futó hat pont | változatlan (a 09-es `after` pontokon figyelmeztetés) | változatlan |
+
+Az `implement_check` hívónként (a mai szabályok szerint):
+
+| hívó | `FAIL_FIXABLE` | `FAIL_FATAL` |
+|---|---|---|
+| a 06 és a quick-flow implementálása | a fázis javít, legfeljebb 3 kísérlet, utána megállás | figyelmeztetés |
+| `small-change` (`--strict`) | megállás (a mai szabály, `small-change.md:105`) | megállás |
+| a javító önellenőrzése (`fix-mode-implement.md:61`) | a 07 hurkán belül, mint ma | figyelmeztetés |
 
 A fázis megállás-ágán az `after_<fázis>` `--stopped`-dal fut (minden `FAIL_*` csak figyelmeztetés), mint ma a
 validate-ben és a 09-esekben. A `doc_sync_scan` szándékosan megállás: a 08 javítása ember vezette (DS10,
@@ -165,16 +175,39 @@ Felhasználó, 2026-11-28). A gyors ellenőrzések (lint, típus-ellenőrzés, g
 plugin példányai az `implement_check` ponton; a pont ott fut, ahol ma a tábla (a 06-ban a PH1 tesztek után, a TB1
 kapu előtt, `06-implement.md:362–374`), és ugyanezt hívja a `small-change` (`:99`), a quick-flow
 implementálása (`:59`) és a javító önellenőrzése (`fix-mode-implement.md:61`). A `FAIL_FIXABLE` a fázis
-önjavítása (`L31-D1`) — a viselkedés a mai táblával azonos. A `static-checks.py` megszűnik; a `conventions.md`-ben
-nem marad plugin-tartalom. Az `after_implement` ettől függetlenül a 06 végén fut (megállás-következménnyel).
+önjavítása, a `small-change`-ben megállás (`L31-D1`, hívónként) — a viselkedés a mai táblával azonos. A `static-checks.py` megszűnik; a `conventions.md`-ben
+nem marad plugin-tartalom. **Az `/as-project-setup static-checks` argumentum is megszűnik** (`Q11`, a Felhasználó,
+2026-11-28): a `static-checks` a `product-text-check.py` `RETIRED`-jére kerül, és a négy helyen, ahol a termék
+ajánlja (és az en párjuk): a `skills-hu/help.md:42` és a `lang/hu/conventions-redirect.md:14` szakasz-listájából
+kimarad (a `plugins` nem a `conventions.md` szakasza, ott nem csere); a `skills-{hu,en}/00-project-setup.md:197`
+szakasz-argumentumaiból a „a magból `static-checks`” és a statikus példa törölve (a `plugins` ott már áll); a
+`lang/hu/env-readme.md:12` a `secret-exceptions`-t ajánlja (lent). A `00` (`:197` mellett) egy mondatot kap:
+ismeretlen szakasz-szóra (és nem létező példányra) a válasz a szakaszok és a `plugins` listája; a
+`static-checks`-re külön sor — a gyors ellenőrzések ma az `implement_check` `command` példányai:
+`/as-project-setup plugins` (ma nincs ilyen szabály, a `:170` egy ismeretlen szót példány-névként is olvashat).
+**A statikus kérdés két mellékfeladata** (`skills-hu/00-project-setup.md:74`; `Q17`, a Felhasználó, 2026-11-28):
+a konfiguráció kötés-ellenőrzése egy `command` példány az `implement_check`-en (gyors) vagy a `validate_scan`-en,
+a `plugins` beállításában kérdezve; a tesztkulcsok kivétel-listája (`.alespec-env/secret-exceptions.txt`)
+**saját szakasz-szót kap: `/as-project-setup secret-exceptions`** (magyar álneve `titok-kivételek`) — a `00`
+argumentum-listája (`:197`) felveszi, az álnév-listából (`:199`) a `statikus-ellenőrzések` = `static-checks`
+törölve, a `titok-kivételek` = `secret-exceptions` felvéve; a `help.md` a `plugins` mellett, külön mondatban
+sorolja (nem `conventions.md`-szakasz); a `conventions-redirect.md` nem veszi fel (ugyanezért); az
+`env-readme.md:12` ezt ajánlja. Az első beállítás a kivétel-lista kérdését továbbra is felteszi (a mai `:74`
+helyén, a mag-kérdések végén), a `secret-exceptions` szó ezt nyitja meg újra; a commit megállásakori kulcsonkénti
+kérdés változatlan. Az `after_implement` ettől függetlenül a 06 végén fut (megállás-következménnyel).
 
 **`L31-D3` — a régi projektek átvezetése automatikus** (`Q3`, a Felhasználó, 2026-11-28). A `conventions.md`
 formátum-jelölője `7` (`doc_parsers.py` `CONVENTIONS_FORMAT`); a régebbi jelölőt a belépő megállítja (a mai
 szabály). Az `/as-project-setup frissítés` a `## Statikus és biztonsági ellenőrzések` tábla minden sorából egy
 gyári `command` példányt hoz létre az `implement_check` pontra (`.alespec-plugins/<NN>-<név>/config.json`, a sor
 neve és szó szerinti parancsa, `priority` a sor sorrendjében), lefuttatja a `check`-jét, és törli a szakaszt —
-egy jóváhagyással (a frissítés mai menete). Kimondottan üres tábla: csak a szakasz törlése. A `{round}`
-helyőrzős parancs a példány `out_dir`-jére fordul (a pont mappája). Visszafelé kompatibilitás nincs: a régi
+egy jóváhagyással (a frissítés mai menete). Kimondottan üres tábla: csak a szakasz törlése. Az átvezetést a
+`conventions-check.py upgrade --apply` végzi (ma csak az előző formátumról emel, `:98–137`; bővül a 6 → 7 lépéssel:
+a tábla sorai → `.alespec-plugins/<NN>-<név>/config.json`, a szakasz törlése, a jelölő 7); a `frissítés` ág a
+tervét mutatja (`upgrade` `--apply` nélkül), és egy jóváhagyás után futtatja. **A helyőrzők:** a `command`
+plugin `cmd`-je két helyőrzőt kap — `{out_dir}` (a példány mappája) és `{cycle}` (a bemenet `cycle.id`-je; a
+`small-change`-ben üres) —, mert ma egyiket sem helyettesíti be (`plugins/command/run.py`), a `static-checks.py`
+viszont a `{round}`-ot és a `{cycle}`-t is (`:21–22`, `:168`); az átvezetés a `{round}`-ot `{out_dir}`-re írja át. Visszafelé kompatibilitás nincs: a régi
 szakaszt a keret nem olvassa tovább.
 
 **`L31-D4` — a quick-flow és a `small-change` csak az `implement_check`-et futtatja** (`Q4`, a Felhasználó,
@@ -185,7 +218,19 @@ legfeljebb 445 sor marad.
 **`L31-D5` — a `before_deploy` / `after_deploy` csak a 09-es telepítésen fut** (`Q5`, a Felhasználó,
 2026-11-28): a `before_deploy` a 3/a megerősítés után, a telepítő parancs előtt; az `after_deploy` a zöld
 health-check után, a dev-teszt előtt (`09-merge-deploy-test.md:216–240`). A validálás próba-telepítése és dev
-deployja nem futtat pontot. Következmény: `L31-D1` (megállás).
+deployja nem futtat pontot. Következmény: `L31-D1` (megállás). **Telepítésenként fut** (`Q14`, a Felhasználó,
+2026-11-28; a helye `Q16`, a Felhasználó, 2026-11-28). A mai 09-ben a dev-teszt bukása után nem a 09 telepít
+újra, hanem a validálás hurka (`/as-validate … kör-mappa: dev-test`, `09-merge-deploy-test.md:315`, a
+`validate-steps.md` próba- és dev deployjával), és a zöld hurok után a 09 „újra-deploy nélkül” megy tovább
+(`:327`). Ezért: **a zöld hurok után — a „A dev-teszt bukása” lista 5. lépésében (`:327`), a `ds22` kapu után, a
+3/e előtt — a 09 az `after_deploy`-t `--attempt <n>`-nel újrafuttatja a futó példány ellen** (új `attempt-NN/` almappa; a `before_deploy` itt nem fut, mert a 09 nem telepít) — így a
+`zap` a javított változatot vizsgálja, a validálás érintetlen. A 09 saját újabb telepítése (a kézi út új
+09-futása, `:365`) szintén új kísérlet mindkét ponton. A `--deploy-skip` ágon (`:206–214`) a 09 saját, kihagyott
+telepítésénél a két pont nem fut; a zöld hurok utáni `after_deploy` viszont itt is fut, mert a hurok telepített
+(„a kihagyás a hurokra nem vonatkozik”, `:214`) — ezen az ágon ez az első deploy-pont futás. **Az `n`** a dev-teszt
+riport aktuális `## Kísérlet N` száma (a `run-tests.py --dev-test-attempt` nyitja; a hurok és a 09 újrafuttatása
+is új blokkot nyit, `:304`), így a 09 minden telepítése és a zöld hurok utáni futás saját `attempt-NN/`-t kap
+(a számozásban lehet rés).
 
 **`L31-D6` — a `sonar-remote` nem töröl a szerveren; a doksi mondja ki a takarítást** (`Q6`, a Felhasználó,
 2026-11-28). Indok: a törlés csak rendrakás (a ciklusonkénti projekt a listát és a tárhelyet növeli, fizetős
@@ -197,7 +242,8 @@ szabályával). A `list30-for-nextcycle` tétele ezzel lezárul.
 **`L31-D7` — a `sonar-remote` a CI-ben Community szerveren a ciklus-projektet elemzi** (`Q7`, a Felhasználó,
 2026-11-28). A plugin a CI-ben lekérdezi a szerver kiadását (`/api/navigation/global` → `edition`); ha
 `community`, a PR-elemzés (`sonar.pullrequest.*`, `run.py:25–27`, `:61–62`) helyett a fejlesztő gépén használt
-`<kulcs>-cycle-NN` projektet elemzi (a ciklus azonosítója a bemenet `cycle.id`-je); ha a projekt még nincs a
+`<kulcs>-cycle-NN` projektet elemzi (a ciklus azonosítója a bemenet `cycle.id`-je; a `<kulcs>` a példány
+`project_key`-e, a `SONAR_PROJECT_KEY` ezen az ágon nem számít — `Q15`, a Felhasználó, 2026-11-28); ha a projekt még nincs a
 szerveren, előbb alap-scan a ciklus alap-commitjáról (a fejlesztő gépén ma is így megy). Fizetős kiadáson a
 PR-elemzés marad. A választás a válasz `message`-ében kimondva („Community edition: cycle project analysis instead
 of pull request analysis”). A `centralized-ci.md` `exit 4`-es mondata átírva.
@@ -213,10 +259,25 @@ saját `plugin.json` / `run.py` / `setup_plugin.md` hármassal (`L30-D15`), az `
 | `trivy-fs` | sebezhető függőségek a lock-fájlokból (`trivy fs`, csak `vuln`) | `validate_scan` (40) | `HIGH` és fölötte tétel (`threshold`), alapból csak a javított verzióval bíró sebezhetőség (`ignore_unfixed: true`); stabil `id`: `trivy:<CVE>:<csomag>:<lock-fájl>` | — |
 | `zap` | OWASP ZAP baseline (passzív) egy futó példány ellen | `after_deploy` (`L31-D5`) | a ZAP `FAIL` szintű szabályai tételek; a következmény megállás (`L31-D1`) | `target_url` — üresen a `check` `FAIL_FATAL`; az `/as-project-setup` a beállításkor a `conventions.md` dev-címét ajánlja |
 
-**`L31-D9` — a CI-ben az új pontok közül csak az `implement_check` fut** (`Q9`, méréssel, 2026-11-28): a CI csak a
-PR körét futtatja (validálás + `after_merge`, 2.2), és benne a javító önellenőrzése (`fix-mode-implement.md:61`)
-a `L31-D2` óta az `implement_check`-et hívja. A `CI_POINTS` (`plugin-run.py:73`) és az előellenőrzés
-(`--preflight`) ezzel bővül.
+**`L31-D9` — a CI-ben az új pontok közül az `implement_check`, a `before_create_pr` és a `before_merge` fut**
+(`Q9`, méréssel, 2026-11-28; a validálás javítása `Q13`, a Felhasználó, 2026-11-28). A CI a PR körét futtatja
+(validálás + `after_merge`, 2.2), és benne a javító önellenőrzése (`fix-mode-implement.md:61`) a `L31-D2` óta az
+`implement_check`-et hívja. A validálás mérése szerint ennél több is fut: a `ci-run-skill.sh` futtatja az
+`as-create-pr`-t (`:151`, `:947`), így a 09a `before_create_pr`-je a CI-ben is lefut; a `ci-run-review-merge.sh` a
+09b lépéseit vállaltan megkettőzi (CE11, `:72`, `:89–94`), és az `after_merge`-et maga hívja (`:376–387`,
+`:1315`) — a `before_merge`-et ezért a CI-script is hívja, az `after_merge` párjaként: az előellenőrzés és a
+ciklus feloldása után, a 09b 1. lépésének megfelelője (a fő ág behozása, a léptetés; `09b-merge.md:56`, `:69`)
+előtt — a script nem olvaszt be (`:89–94`) —, `--no-model`-lel (mint az `after_merge`-et, `:376–387`); `exit 2`
+→ a kör bukás-ága (`ce_fail`, `:485–518`: `after_merge` `--stopped`-dal), a pipeline piros. A pontos hely: a CE9
+(`:1270`) után, közvetlenül a `ce4_merge_base` (`:1276`) előtt; a `--dry-run`-ban és a CE9 `done` / `failed` ágán
+nem fut (mint az `after_merge`, `:376–379`). **Az előellenőrzés futásonként a saját
+pontjaira** (`Q18`, a Felhasználó, 2026-11-28): a `ci-run-review-merge.sh` `--preflight`-ja (`:842`) a
+validate-pontokat, az `implement_check`-et, a `before_merge`-et és az `after_merge`-et nézi (`CI_POINTS`,
+`plugin-run.py:73`; ma csak az előellenőrzést szűri, `:484`); a `ci-run-skill.sh` (ma előellenőrzés nélkül) `main()`-je az
+`as-create-pr`-nél az ágens indítása előtt (a `case "$skill"` `*)` ága, `:968–971`) futtatja: `plugin-run.py
+--preflight --points before_create_pr,after_create_pr` (a kapcsoló ma is létezik, `:471`, `:484`); bukás →
+`exit 2`, ágens nélkül. Így egy titkot kérő példány hiánya a saját futása drága ágens-része előtt
+derül ki, és egy csak a PR-nyitáshoz kellő titok nem bukatja el a review kört.
 
 **`L31-D10` — a kör tesztje `type: auto`** (`Q10`, a Felhasználó, 2026-11-28): T0 + T1 + T1′; a scriptek új ágai
 (a pontok, az átvezetés, a három plugin, a `sonar-remote` Community-ága) T0-esetekkel. A végigfutás nem fut; a
@@ -226,19 +287,40 @@ telepített fában).
 **`L31-D11` — a pont-futtató a 27 új pontra** (a `L31-D1`–`D9` gépi oldala; mérés: 2.1). A `plugin_loader.py`
 `IMPLEMENTED` a teljes katalógus; a takarítás (`teardown`) minden ponton futtatható, ahová a példány köti
 (`TEARDOWN_IMPLEMENTED` megszűnik). A `plugin-run.py`-ban:
-- **a pont mappája:** a 01–08. fázis pontjai (az `implement_check` kivételével) `<ciklus>/plugins/<pont>/<példány>/`
-  — a fázis záró commitjával együtt kerül a gitbe; az `analyze_scan` `<ciklus>/analyze/iter-NN/plugins/<példány>/`
-  (`--round-dir` = az iteráció mappája); az `implement_check` a 06-ban és a `small-change`-ben
-  `<ciklus>/test-report/implement/plugins/<példány>/`, a quick-flow-ban ugyanígy, a javító önellenőrzésében
-  `<kör>/self-check/plugins/<példány>/` (`--round-dir`); a 09-es új pontok (`before_merge_deploy_test`,
-  `before_deploy`, `after_deploy`, `before_create_pr`, `before_merge`) a fázisuk mai mappájában, a git elől rejtve
-  (mint ma a 09-es `after` pontok);
+- **a pont mappája:** a 01–08. fázis pontjai (az `implement_check` és a `--round-dir`-es pontok kivételével)
+  `<ciklus>/plugins/<pont>/<példány>/` — a fázis záró commitjával együtt kerül a gitbe; a három review-pont
+  (`spec_review`, `plan_code_review`, `plan_test_review`) a `L31-D14` szerint
+  `<ciklus>/plugins/<pont>/run-NN/attempt-NN/<példány>/`, minden hívás új `run-NN/`. **A `--round-dir`-es pontok
+  mappája egységesen `<round-dir>/plugins/<pont>/<példány>/`** (mint ma a validate-pontoké; a `plugins/<pont>/`
+  részt a futtató fűzi hozzá, `plugin-run.py:22`, `:125`): az `analyze_scan`
+  `<ciklus>/analyze/iter-NN/plugins/analyze_scan/<példány>/` (`--round-dir` = az iteráció mappája); az
+  `implement_check` a 06-ban és a quick-flow-ban `--round-dir <ciklus>/test-report/implement` →
+  `…/implement/plugins/implement_check/<példány>/`, a javító önellenőrzésében
+  `<kör>/self-check/plugins/implement_check/<példány>/`; a `small-change`-nek nincs ciklus-mappája, ott
+  `--round-dir test-runs/small-change/<UTC>` → `test-runs/small-change/<UTC>/plugins/implement_check/<példány>/`
+  (gitignore-olt, a mai `static` mappa helyén, `small-change.md:94–101`), a bemenet `cycle.id`-je `null`, a
+  `base_commit` a fő ág;
+- **a 09-es pontok** (a meglévő hármat is beleértve: `before_merge_deploy_test`, `before_deploy`, `after_deploy`,
+  `after_merge_deploy_test`, `before_create_pr`, `after_create_pr`, `before_merge`, `after_merge`)
+  **pontonként külön** mappába írnak: `<ciklus>/test-report/<fázis>/plugins/<pont>/<példány>/`, a git elől
+  rejtve; az állapotfájl (`plugin-run.json`) is pontonként a `plugins/<pont>/`-ban. Ma a 09-es pont mappája
+  pont nélküli (`plugin-run.py:131`), és ugyanide kerül az állapotfájl (`:68`): egy fázis második pontja a
+  „már lefutott” (`plr_already_done`) választ kapná;
 - **a kísérletek:** a fázison belüli javítható pontok (`spec_review`, `plan_code_review`, `plan_test_review`,
-  `implement_check`) újrafuttatása `--attempt <n>`-nel külön almappába (`attempt-NN/`), `--only <példány>`-nyal
-  csak a bukott példány; a „kész pont újrahívása a rögzített eredményt adja” szabály kísérletenként érvényes;
+  `implement_check`) és a két telepítési pont (`before_deploy`, `after_deploy`, telepítésenként, `L31-D5`)
+  újrafuttatása `--attempt <n>`-nel külön almappába (`attempt-NN/`), `--only <példány>`-nyal
+  csak a bukott példány; ezeken a pontokon az első futás is az `attempt-01/`-be kerül, a `--attempt <n>` az
+  `attempt-<n>/`-be; a „kész pont újrahívása a rögzített eredményt adja” szabály kísérletenként érvényes (a
+  review-pontokon a `L31-D14` szerint futásonként új `run-NN/`);
 - **a következmény** a `L31-D1` táblája szerint (`exit 1` = javítható tételek a négy fázison belüli ponton és az
-  `analyze_scan`-en; `exit 2` = megállás; `--stopped` és a takarítás: figyelmeztetés);
-- a fázisok írási határa (`phase-commit.py:365`, `:403–409`) a pontok mappáit engedi.
+  `analyze_scan`-en; `exit 2` = megállás; `--stopped`, a takarítás és az `implement_check` `FAIL_FATAL`-ja a 06-ban
+  és a quick-flow-ban: figyelmeztetés, `exit 0` — a `small-change` a pontot `--strict` kapcsolóval hívja, így
+  nála az `implement_check` `FAIL_FATAL`-ja `exit 2`, és a mai „nem nulla kód → STOP” szabálya megállít; a 06, a
+  quick-flow és a javító önellenőrzése kapcsoló nélkül hív);
+- a fázisok írási határa (`phase-commit.py:365`, `:403–409`) a pontok mappáit engedi; a stage-szabályok közül
+  a `roadmap+design` (01, `:345–346`), a `roadmap` (`01-repair`, `:347–348`, a C ág `after_cycle_open`-je) és az
+  `implement` (06, `:363–365`) felveszi a `<ciklus>/plugins/` mappát — ma ezek csak a saját fájljaikat stage-elik,
+  így az `after_cycle_open` és a `before_implement` / `after_implement` kimenete commitolatlanul maradna.
 
 **`L31-D12` — a fázis-promptok bekötése** (a mérés helyein, 2.2; hu és en párban): minden `before_<fázis>` az
 előfeltételek után, a „Feladatod” előtt; minden `after_<fázis>` a záró commit / záró üzenet előtt, a megállás
@@ -265,7 +347,8 @@ pontra szól.
 2. **A pont-specifikus szakaszok** a `plugins.md`-ben: „A pont következménye” (`:99`) a teljes `L31-D1` táblával;
    „Az `out_dir`” (`:163`) minden pont mappájával és az `attempt-NN/` almappával; „A három művelet” (`:181`) a
    takarítással minden ponton; a plugin-fa és a `catalog` példái (`:322–356`) az új állapottal; „Az `after_merge`
-   a központi CI-ben” (`:79`) mellett az `implement_check` a CI-ben.
+   a központi CI-ben” (`:79`) mellett az `implement_check`, a `before_create_pr` és a `before_merge` a CI-ben; a
+   deploy-pontok telepítésenként.
 3. **A fázisokat leíró oldalak** — ahol egy fázis lépései le vannak írva, ott a fázis pontjai is, a
    pont-referenciára linkelve: `full-flow.md`, `process-diagram.md`, `self-healing-loops.md` (a 05 hurkában az
    `analyze_scan`, a 07-ében a validate-pontok, a fázison belüli kísérletek), `lightweight-flow.md` (a quick-flow
@@ -293,9 +376,13 @@ amikor a dokumentum tartalma már nem változhat (`shared-hu/external-review-inp
 2. **`spec_review` / `plan_code_review` / `plan_test_review`** a fázis minden minőségellenőrzésekor fut — a
    review-ágon a tételek bedolgozása után is —, és nem a rögzített eredményt adja: minden futás új, számozott
    almappába kerül (`run-NN/`; a `L31-D11` `attempt-NN/`-je ezen belül); a 3 kísérletes korlát futásonként
-   számít.
+   számít. **A gépi oldal:** a mappa `<ciklus>/plugins/<pont>/run-NN/attempt-NN/<példány>/`; a review-pontokon a
+   `plugin-run.py` külön kapcsoló nélkül a pont mappájában a következő szabad `run-NN/`-t nyitja (`--attempt n`
+   a legutolsó `run-NN/`-n belül fut), a `--resume` a legutolsót folytatja.
 3. **Az elfogadott review utáni zárásnál** (a belépő „Elfogadva” sora) a review-pont `FAIL_FIXABLE`-je
-   **megállás**, nem javítás (a tartalom nem változhat, a `can-close` a javítást megtagadná); a teendő az
+   **megállás**, nem javítás (a tartalom nem változhat, a `can-close` a javítást megtagadná); az elfogadott
+   állapotot a `plugin-run.py` maga kérdezi le (`external-review-check.py status --phase <fázis>`), és elfogadott
+   review mellett a `FAIL_FIXABLE` → `exit 2`; a teendő az
    `instructions` szerint egy új review-kör (`/as-external-review-create`). Ez a `L31-D1` táblájának kivétele.
 4. **`after_spec` / `after_plan_code` / `after_plan_test`** csak a valódi záráskor fut (a fázis-záró commit
    előtt, a ciklus ágán); a review-ág javító commitja előtt nem. A review-ág commitjának írási határa a teljes
@@ -318,17 +405,25 @@ következő körre kerül (a Felhasználó, 2026-11-28; `improve-list31-for-next
 | `Q8` | Az új pluginok alapértékei: pont, küszöb, alapból telepítve-e; a ZAP célcíme honnan jön? | lezárva (2026-11-28) | a javaslat szerint → `L31-D8` |
 | `Q9` | Melyik új pont fut a CI-ben (`CI_POINTS`)? | lezárva méréssel (2026-11-28) | csak az `implement_check` → `L31-D9` |
 | `Q10` | A kör tesztje: `type: auto`, vagy `e2e` (a végigfutás a sok új pont miatt mérne — tokenbe kerül)? | lezárva (2026-11-28) | `type: auto` → `L31-D10`, 6.1 |
+| `Q11` | (validálás, 3. lelet) Az `/as-project-setup static-checks` argumentum: megszűnik, vagy álnévként az `implement_check` példányait állítja be? | lezárva (2026-11-28) | megszűnik, `RETIRED`; a felsorolásokból kimarad, a beállítás `/as-project-setup plugins` (a pontos alak a 2. kör után, `Q17`) → `L31-D2`, `P3`, `E4` |
+| `Q12` | (validálás, 9. lelet) Az `implement_check` `FAIL_FATAL`-ja (egy ellenőrzés el sem indul) megállítja-e a 06-ot? Ma az `exit 4` nem állítja meg. | lezárva (2026-11-28) | figyelmeztetés, a fázis lezárható (a `small-change`-ben megállás marad) → `L31-D1`, `L31-D11`, `E3` |
+| `Q13` | (validálás, 11. lelet) A CI-ben a `before_create_pr` és a `before_merge` is lefut (a CI futtatja a 09a-t és megkettőzi a 09b-t): futtassa a CI is, vagy hagyja ki őket? | lezárva (2026-11-28) | a CI is futtatja; `CI_POINTS` + `--preflight` bővül → `L31-D9`, `P1`, `P5`, `E10` |
+| `Q14` | (validálás, 12. lelet) A `before_deploy` / `after_deploy` a 09 újratelepítésekor újra fut, vagy ciklusonként egyszer? | lezárva (2026-11-28) | telepítésenként, `attempt-NN/`; a `--deploy-skip` ágon nem fut → `L31-D5`, `L31-D11`, `E17` |
+| `Q15` | (validálás, 14. lelet) A `sonar-remote` Community-ágán a CI-ben a ciklus-projekt kulcsa a `project_key`-ből vagy a `SONAR_PROJECT_KEY`-ből képződjön? | lezárva (2026-11-28) | a példány `project_key`-éből → `L31-D7`, `E8` |
+| `Q16` | (validálás 2. kör, 1. lelet) A dev-teszt bukása után a validálás hurka telepít újra, nem a 09: hogyan lássa a `zap` (`after_deploy`) a javított változatot? | lezárva (2026-11-28) | a zöld hurok után a 09 az `after_deploy`-t `--attempt`-tel újrafuttatja → `L31-D5`, `P5`, `E17` |
+| `Q17` | (validálás 2. kör, 4. lelet) A statikus kérdés mellékfeladatai: hová kerül a tesztkulcsok kivétel-listájának kérdése (`plugins` ág / saját szakasz-szó / parancs nélkül)? | lezárva (2026-11-28) | saját szakasz-szó: `/as-project-setup secret-exceptions`; a kötés-ellenőrzés `command` példány → `L31-D2`, `P3`, 9. |
+| `Q18` | (validálás 2. kör, 6. lelet) A `before_create_pr` előellenőrzése: a `ci-run-skill.sh` `as-create-pr` ága saját előellenőrzést kap, vagy a pont kimarad a `CI_POINTS`-ból? | lezárva (2026-11-28) | saját előellenőrzés a két create-pr pontra; a review kör a saját pontjait → `L31-D9`, `P1`, `P5`, `E10` |
 
 ## 5. Végrehajtási csomagok
 
 | csomag | tartalom | döntés |
 |---|---|---|
-| `P1` | a pont-futtató és a betöltő: `IMPLEMENTED` a teljes katalógus, a takarítás minden ponton, a pontok mappái, a következmény-tábla, `--attempt`, az `--only` a javítható pontokon, `CI_POINTS` + `--preflight`; a `phase-commit.py` írási határa; T0-esetek pontonként (mappa, következmény, `--stopped`, `--attempt`) | D1, D9, D11 |
+| `P1` | a pont-futtató és a betöltő: `IMPLEMENTED` a teljes katalógus, a takarítás minden ponton, a pontok mappái, a következmény-tábla (az `implement_check` `FAIL_FATAL`-ja figyelmeztetés; `--strict` a `small-change`-nek), `--attempt` (a deploy-pontokon is; az első futás `attempt-01/`), a `--round-dir`-es pontok egységes `plugins/<pont>/` mappája, az `--only` a javítható pontokon, `CI_POINTS` + `--preflight`; a 09-es pontok pontonkénti mappája és állapotfájlja; a `phase-commit.py` írási határa és a `roadmap+design` / `roadmap` / `implement` stage-szabálya; a review-pontok `run-NN/` mappái és az elfogadott review lekérdezése (`L31-D14`); a `CI_POINTS` bővítése (a `--preflight --points` ma is létezik); T0-esetek pontonként (mappa, következmény, `--stopped`, `--attempt`, `--strict`); a meglévő T0-esetek a pontonkénti 09-es mappára igazítva (`tests/lib/t0plugins.py:269–270`, `tests/lib/t0scripts.py:3531`) | D1, D5, D9, D11, D14 |
 | `P2` | a közös blokk (`shared-{hu,en}/plugin-point.md`); a validate-pontok szövege ráhivatkozva | D12 |
-| `P3` | a statikus tábla megszűnése: a `static-checks.py` törölve (a `product-text-check.py` `RETIRED`-jére indokkal), a 06 / `small-change` / quick-flow / `fix-mode-implement` az `implement_check`-et hívja; a `conventions.md` sablonjából a szakasz ki, a `00` kérdése a gyors ellenőrzésekre `command` példányokat hoz létre (az `implement_check`-re), a zárópont 4.a átírva; `conventions-change.md`, a `08` határvonala; `CONVENTIONS_FORMAT = 7`, az `/as-project-setup frissítés` átvezetése (`L31-D3`); a quick-flow mérete ≤ 445 sor; T0-esetek (átvezetés: tábla → példányok; üres tábla; a régi jelölő megállít) | D2, D3, D4 |
-| `P4` | a 01–05 és a 08 fázis pontjai (hu + en): `after_cycle_open`, `before_`/`after_` minden fázisban, `spec_review`, `plan_code_review`, `plan_test_review`, `analyze_scan`, `doc_sync_scan`; a külső review-val való együttélés (`L31-D14`: a review-pontok `run-NN/` futásai, az elfogadás utáni megállás, az `after_` csak a valódi záráskor; a `plugin-run.py` `--run`-ja és az `external-review-input.md` mondatai) | D1, D12, D14 |
-| `P5` | a 06 és a 09-esek pontjai (hu + en): `before_implement`, `after_implement`, `before_merge_deploy_test`, `before_deploy`, `after_deploy`, `before_create_pr`, `before_merge` | D1, D5, D12 |
-| `P6` | a `sonar-remote`: a kiadás lekérdezése, Community szerveren a CI-ben a ciklus-projekt (hiányában alap-scan); T0-eset csonk-szerverrel (`community` / `developer`) | D7 |
+| `P3` | a statikus tábla megszűnése: a `static-checks.py` törölve (a `product-text-check.py` `RETIRED`-jére indokkal), a 06 / `small-change` / quick-flow / `fix-mode-implement` az `implement_check`-et hívja; a `conventions.md` sablonjából a szakasz ki, a `00` kérdése a gyors ellenőrzésekre `command` példányokat hoz létre (az `implement_check`-re), a zárópont 4.a átírva; `conventions-change.md`, a `08` határvonala; `CONVENTIONS_FORMAT = 7`, az átvezetés a `conventions-check.py upgrade`-ben és az `/as-project-setup frissítés` ága (`L31-D3`); a `command` plugin `{out_dir}` / `{cycle}` helyőrzője (`run.py`, `setup_plugin.md`); a `small-change` hívása (`--round-dir test-runs/small-change/<UTC>`, `--strict`); a `ci-run-review-merge.sh` szakasz-ellenőrzése (`:824–832`, a `cirm_115`–`cirm_117` kulcsok) törölve; a maradékok: a `status-keys.json` `stc_*` kulcsai törölve (a `cv_static_checks` csak az átvezetésnek marad), a `tests/lib/t0plugins.py` `static-checks/implement-only` esete (`:386–419`) törölve (helyén az `E5` esetei), `doc_parsers.py:41`, `run-tests.py:2343`, `00-project-setup.md:74`, `:218`, a `ci-run-review-merge.sh:35` megjegyzése; a `tests/script-calls/baseline-*.txt` és a `tests/golden/manifest.txt` a `P11` `--level 0 --accept`-jével újraírva; az `/as-project-setup static-checks` argumentum megszűnése (`help.md` / `conventions-redirect.md`: kimarad; `00:197`: a magból törölve; `RETIRED`; a `00` ismeretlen szakasz-szóra adott válasza; `Q11`); az `/as-project-setup secret-exceptions` szakasz-szó (a `00` kérdése ide költözik; `help.md`, `00` listája, `env-readme.md:12`; `Q17`); a kötés-ellenőrzés kérdése a `plugins` beállításában; a quick-flow mérete ≤ 445 sor; T0-esetek (átvezetés: tábla → példányok; üres tábla; `{round}` → `{out_dir}`; a régi jelölő megállít) | D2, D3, D4 |
+| `P4` | a 01–05 és a 08 fázis pontjai (hu + en): `after_cycle_open`, `before_`/`after_` minden fázisban, `spec_review`, `plan_code_review`, `plan_test_review`, `analyze_scan`, `doc_sync_scan`; a külső review-val való együttélés (`L31-D14`: a review-pontok `run-NN/` futásai, az elfogadás utáni megállás, az `after_` csak a valódi záráskor; a `plugin-run.py` ehhez tartozó részét a `P1` viszi; itt az `external-review-input.md` mondatai) | D1, D12, D14 |
+| `P5` | a 06 és a 09-esek pontjai (hu + en): `before_implement`, `after_implement`, `before_merge_deploy_test`, `before_deploy`, `after_deploy` (a zöld dev-test hurok után az `after_deploy` újra, `--attempt`-tel; a `--deploy-skip` ágon nem), `before_create_pr`, `before_merge`; a `06-implement.md:374` pontatlan mondata (`L31-D1`); a `ci-run-review-merge.sh` a `before_merge`-et a fő ág behozása előtt, `--no-model`-lel hívja, `exit 2` → bukás-ág; a `ci-run-skill.sh` `as-create-pr` ágának előellenőrzése (`L31-D9`) | D1, D5, D9, D12 |
+| `P6` | a `sonar-remote`: a kiadás lekérdezése, Community szerveren a CI-ben a ciklus-projekt (a kulcs a `project_key`-ből; hiányában alap-scan); T0-eset csonk-szerverrel (`community` / `developer`) | D7 |
 | `P7` | `gitleaks` gyári plugin (kód, `setup_plugin.md`, leírás, `install-plugin` listája, önteszt, T0 hamis futtatóval) | D8 |
 | `P8` | `trivy-fs` gyári plugin (ugyanígy) | D8 |
 | `P9` | `zap` gyári plugin (ugyanígy; a `target_url` `check`-je) | D8 |
@@ -340,19 +435,22 @@ következő körre kerül (a Felhasználó, 2026-11-28; `improve-list31-for-next
 | # | próba | eldönti |
 |---|---|---|
 | `E1` | `python3 prompts/scripts/plugin_loader.py catalog` — mind a 33 pont `✓`; egy nem futó pontra kötött példány figyelmeztetése nem jön elő | D11 |
-| `E2` | T0: pontonként egy-egy eset a pont mappájára és következményére (`PASS`, `FAIL_FIXABLE`, `FAIL_FATAL`, `--stopped`) a `L31-D1` táblája szerint | D1, D11 |
-| `E3` | T0: `implement_check` `FAIL_FIXABLE` → `exit 1`; `--attempt 2 --only <példány>` új almappába fut, a többi példány nem fut újra | D11 |
-| `E4` | `grep -rn 'static-checks' prompts/ install.sh install.ps1 docs/` — nincs találat (a `RETIRED` kivételével); a `product-text-check.py --check` zöld | D2 |
-| `E5` | T0: egy 6-os jelölőjű `conventions.md` két sorral → a belépő megállít; az átvezetés két `command` példányt hoz létre az `implement_check`-re, a szakasz törölve, a jelölő 7; üres táblánál csak a szakasz törlődik | D3 |
-| `E6` | a telepített `as-quick-flow/SKILL.md` ≤ 445 sor mindkét nyelven | D4 |
+| `E2` | T0: pontonként egy-egy eset a pont mappájára és következményére (`PASS`, `FAIL_FIXABLE`, `FAIL_FATAL`, `--stopped`) a `L31-D1` táblája szerint; egy 09-es fázis két pontja egymás után fut, mindkettő a saját mappájába, a második nem kapja a `plr_already_done`-t; a `01` és a `06` záró commitja (`phase-commit.py` stage-listája) tartalmazza a pont mappáját; egy `small-change`-es `implement_check` a `test-runs/small-change/<UTC>/plugins/implement_check/<példány>/`-ba fut; az `analyze_scan` az `iter-NN/plugins/analyze_scan/`-ba | D1, D11 |
+| `E3` | T0: `implement_check` `FAIL_FIXABLE` → `exit 1`; `--attempt 2 --only <példány>` új almappába fut, a többi példány nem fut újra; `FAIL_FATAL` → figyelmeztetés (`exit 0`); ugyanez `--strict`-tel → `exit 2` | D1, D11 |
+| `E4` | `grep -rn 'static-checks' prompts/ install.sh install.ps1 docs/` — találat csak a `product-text-check.py` `RETIRED` sorában és a `skills-{hu,en}/00-project-setup.md` „megszűnt szakasz-szó” mondatában; a telepített `as-help`, `as-project-setup` és az `.alespec-env/README.md` tartalmazza a `secret-exceptions` szakasz-szót, az `env-readme` nem tartalmazza a `/as-project-setup static-checks`-et; a `product-text-check.py --check` zöld | D2 |
+| `E5` | T0: egy 6-os jelölőjű `conventions.md` két sorral → a belépő megállít; a `conventions-check.py upgrade --apply` két `command` példányt hoz létre az `implement_check`-re, a szakasz törölve, a jelölő 7; egy `{round}`-os sor parancsa `{out_dir}`-rel kerül át, és a `command` plugin behelyettesíti; üres táblánál csak a szakasz törlődik | D3 |
+| `E6` | a telepített `as-quick-flow/SKILL.md` ≤ 445 sor a négy nyelvpáron (prompt-nyelv × projekt-nyelv) | D4 |
 | `E7` | T0: minden új pont hívása (`plugin-run.py --point <pont>`) szerepel a fázisa telepített skilljében (hu és en), a `--stopped` ág az `after_` pontoknál | D12 |
-| `E8` | T0: a `sonar-remote` csonk-szerverrel — `community` kiadásnál a CI-ben `<kulcs>-cycle-NN` kulcs, PR-kapcsoló nélkül; `developer` kiadásnál PR-elemzés | D7 |
+| `E8` | T0: a `sonar-remote` csonk-szerverrel — `community` kiadásnál a CI-ben `<project_key>-cycle-NN` kulcs (egy eltérő `SONAR_PROJECT_KEY` mellett is), PR-kapcsoló nélkül; `developer` kiadásnál PR-elemzés | D7 |
 | `E9` | a három új plugin: `plugin_loader.py validate` és `selftest` zöld; T0 hamis konténer-futtatóval: találat → `FAIL_FIXABLE` stabil `id`-vel, tiszta → `PASS`, nincs futtató → `FAIL_FATAL`; a `zap` üres `target_url`-lel `FAIL_FATAL` | D8 |
-| `E10` | `ci-run-review-merge.sh --preflight` az `implement_check` példányait is ellenőrzi (T1) | D9 |
+| `E10` | `ci-run-review-merge.sh --preflight` az `implement_check` példányait is ellenőrzi (T1); egy 7-es jelölőjű, statikus szakasz nélküli `conventions.md`-vel a `--preflight` zöld; a `before_merge` példányainak `check`-je is lefut, a `before_create_pr`-éi nem; a `ci-run-review-merge.sh` a `before_merge`-et a fő ág behozása előtt hívja, és `exit 2`-jére a kör a bukás-ágon zár; a `--dry-run` nem hívja a `before_merge`-et; a `ci-run-skill.sh as-create-pr` előellenőrzése a `before_create_pr` / `after_create_pr` példányait nézi, egy hiányzó titoknál az ágens indítása előtt megáll | D2, D9 |
 | `E11` | `lang-parity-check.py --strict`, `docs-tree-check.py`, `product-text-check.py --check`, `improvement-status.py --check` zöld | 9. |
-| `E14` | T0: egy elfogadott review-t jelző kivonat mellett a `spec_review` `FAIL_FIXABLE` → `exit 2` (nem `1`); a `spec_review` második futása új `run-NN/` almappába kerül; az `after_spec` hívása a 02 telepített skilljében a záró commit előtt áll, és az `external-review-input.md` „Nyitott tétel” ágán nincs | D14 |
-| `E13` | `docs-tree-check.py` `DG14`: a `POINTS` mind a 33 neve a `plugins.md` pont-referenciájában, mindkét nyelven; egy kitörölt sor (próba a scratchpadben) `DG14`-hibát ad; a táblában minden sorban kitöltött a hely, a két következmény, a mappa, a quick-flow és a CI oszlop | D13 |
 | `E12` | a záró teszt (`--auto --plan`) zöld | D10 |
+| `E13` | `docs-tree-check.py` `DG14`: a `POINTS` mind a 33 neve a `plugins.md` pont-referenciájában, mindkét nyelven; egy kitörölt sor (próba a scratchpadben) `DG14`-hibát ad; a táblában minden sorban kitöltött a hely, a két következmény, a mappa, a quick-flow és a CI oszlop | D13 |
+| `E14` | T0: egy elfogadott review-t jelző kivonat mellett a `spec_review` `FAIL_FIXABLE` → `exit 2` (nem `1`); a `spec_review` második futása új `run-NN/` almappába kerül; az `after_spec` hívása a 02 telepített skilljében a záró commit előtt áll, és az `external-review-input.md` „Nyitott tétel” ágán nincs | D14 |
+| `E15` | a telepített `as-validate` és `as-validate-quick-flow` skillben nincs `before_deploy` / `after_deploy` (`grep`); a telepített `as-quick-flow` és `as-small-change` `plugin-run.py --point` hívásai közül csak az `implement_check` (és a validate-pontok); a `small-change` hívásában `--strict` áll | D4, D5 |
+| `E16` | a `docs/{hu,en}/plugins.md` `sonar-remote` alfejezete kimondja, hogy ciklusonként egy `<kulcs>-cycle-NN` projekt marad, és a takarítás kézi vagy a szerver adminjának szabálya (`grep` a két mondatra) | D6 |
+| `E17` | T0: a `before_deploy` / `after_deploy` `--attempt 2`-vel új `attempt-NN/` almappába fut, és nem a rögzített eredményt adja; a telepített 09-es skillben a zöld dev-test hurok ágán (`:327`, a 3/e előtt) áll egy `after_deploy --attempt` hívás; a `--deploy-skip` ág 3/b-jén nincs deploy-pont hívás, a zöld hurok ágán igen; egy második 09-futás `--attempt <N>`-nel új almappába fut | D5, D11 |
 
 ### 6.1 Tesztelés
 
@@ -377,6 +475,9 @@ Keret-teszt — típus: auto; terv: improvements/improvement-cycles/improve-list
 
 ## 7. Napló
 
+- 2026-11-28 — validálás, 3. kör: 9 lelet, mind javítva (a zöld hurok utáni `after_deploy` pontos helye, a `--deploy-skip` ág, a deploy-pontok `--attempt` száma a `## Kísérlet N`-ből, a CI `before_merge` helye a `ce4_merge_base` előtt és a `--dry-run`, a `ci-run-skill.sh` előellenőrzésének helye, az `E4`, a `secret-exceptions` álneve és listái, a 9. szakasz szakasz-szó listái, a `L31-D1` `FAIL_FATAL`-oszlopa); döntést igénylő lelet nem maradt.
+- 2026-11-28 — validálás, 2. kör: 11 lelet — 8 javítva (a `small-change` `--strict` kapcsolója, a `Q12` kivételének indoka, a `Q11` cseréjének pontos alakja és az ismeretlen szakasz-szó válasza, a `before_merge` helye és kimenete a CI-ben, a review-pontok és a `--round-dir`-es pontok mappája, az első kísérlet `attempt-01/`, két meglévő T0-eset, a quick-flow mérete nyelvpáronként); 3 kérdésből döntés: `Q16` (a zöld dev-test hurok után az `after_deploy` újra), `Q17` (`/as-project-setup secret-exceptions`), `Q18` (a `ci-run-skill.sh` saját előellenőrzése a create-pr pontokra).
+- 2026-11-28 — validálás (`improve-list31-validation.md`): 18 lelet — 13 javítva a listában (a 09-es pontok pontonkénti mappája, a CI szakasz-ellenőrzése, a `static-checks` maradékai, a `{out_dir}` / `{cycle}` helyőrző, az átvezető script, a `small-change` mappája és szabálya, a stage-szabályok, a review-pontok `run-NN/` gépi oldala, a 2. szakasz sorszámai és mérete, a Dokumentáció szakasz, az `E15`–`E16` próba, a próbák sorrendje és a `-tasks.md` E-sorai); 5 kérdésből döntés: `Q11` (a `static-checks` argumentum megszűnik), `Q12` (az `implement_check` `FAIL_FATAL`-ja figyelmeztetés), `Q13` (a CI a `before_create_pr`-t és a `before_merge`-et is futtatja), `Q14` (a deploy-pontok telepítésenként, `E17`), `Q15` (a Sonar Community-kulcsa a `project_key`-ből).
 - 2026-11-28 — a Felhasználó kérdésére mérve a külső review (PR / MR, `list28`) menete; a pontok együttélése vele → `L31-D14`, `P4`, `E14`; a külső review plugin-ként való újratervezése a Felhasználó döntése szerint következő körre (`improve-list31-for-nextcycle.md`).
 - 2026-11-28 — a Felhasználó kérése: a teljes pont-lista a dokumentációba, és a doksi minden érintett pontja bővítve → `L31-D13`, a 9. szakasz újramérve és bővítve, `P10`, `E13` (új `DG14` őr).
 - 2026-11-28 — specifikáció: `Q1`–`Q10` lezárva (`L31-D1`–`D12`); a csomagok (`P1`–`P11`), a próbák (`E1`–`E12`), a
@@ -408,23 +509,24 @@ a `framework-development.md` és a meta-prompt fájljaiban (2026-11-28).
 | oldal | szakasz | változás | döntés |
 |---|---|---|---|
 | `docs/{hu,en}/plugins.md` | „A pontok” (`:31–77`: az ábra ★-gal, „Ma hat pont fut”, a hat pontos „hol fut” tábla, a „még nem fut” figyelmeztetés) | **a pont-referencia: mind a 33 pont** (hely, két következmény, mappa, quick-flow, CI, `--stopped`, példa), horgony `point-reference`; az ábra ★ nélkül; a quick-flow / `small-change` mondata (`:57`) az `implement_check`-re | D13 1., D1, D4, D9, D11 |
-| `docs/{hu,en}/plugins.md` | „A pont következménye” (`:99`), „Az `out_dir`” (`:163`), „A három művelet” (`:181`), a plugin-fa és a `catalog` (`:322–356`), „Az `after_merge` a központi CI-ben” (`:79`) | a teljes következmény-tábla, minden pont mappája és az `attempt-NN/`, takarítás minden ponton, a példák az új állapottal, az `implement_check` a CI-ben | D13 2., D1, D9, D11 |
+| `docs/{hu,en}/plugins.md` | „A pont következménye” (`:99`), „Az `out_dir`” (`:163`), „A három művelet” (`:181`), a plugin-fa és a `catalog` (`:322–356`), „Az `after_merge` a központi CI-ben” (`:79`) | a teljes következmény-tábla, minden pont mappája, az `attempt-NN/` és a `run-NN/` (a review-pontok), takarítás minden ponton, a példák az új állapottal, az `implement_check`, a `before_create_pr` és a `before_merge` a CI-ben | D13 2., D1, D9, D11 |
 | `docs/{hu,en}/plugins.md` | „A gyári pluginok” (`:372`), `command` (`:563–567`: „Az `implement` fázis gyors ellenőrzései még a `conventions.md` statikus táblájában állnak”), `sonar-remote` (`:424`) | három új alfejezet (`gitleaks`, `trivy-fs`, `zap`); a `command` a lint példájával az `implement_check`-en; a `sonar-remote`: a ciklus-projektek megmaradnak és a kézi takarítás, a CI Community szerveren | D2, D6, D7, D8 |
 | `docs/{hu,en}/full-flow.md` | a fázisok leírása (10 fázis-említés) | fázisonként a pontok, link a pont-referenciára | D13 3. |
 | `docs/{hu,en}/process-diagram.md` | a részletes ábra | a pontok az ábrán (vagy egy mondat + link, ha az ábra nem bírja) | D13 3. |
 | `docs/{hu,en}/plugins.md`, a külső review leírása (`skills-and-agents.md` a két skill sora, `full-flow.md`) | a pont-referencia a 02 / 03a / 03b soraiban | a külső review alatt: a `before_` egyszer, a review-pont futásonként, elfogadás után megállás, az `after_` csak záráskor | D14 |
 | `docs/{hu,en}/self-healing-loops.md` | a 05 és a 07 hurka | az `analyze_scan` a 05 hurkában (a tételek a javítókhoz); a fázison belüli kísérletek (`spec_review` … `implement_check`, legfeljebb 3) | D1, D13 3. |
 | `docs/{hu,en}/lightweight-flow.md` | a quick-flow, a `small-change`; a `static-checks` említése | csak az `implement_check` (a tábla helyén) | D2, D4 |
-| `docs/{hu,en}/skills-and-agents.md` | a skill-index; a `static-checks` említése | fázisonként a pontok (link); a `/as-project-setup` sora: a statikus tábla helyett a példányok, a `frissítés` átvezetése | D2, D3, D13 3. |
-| `docs/{hu,en}/cycle-artifacts.md` | a ciklus-mappa fája | `plugins/<pont>/`, `analyze/iter-NN/plugins/`, `test-report/implement/plugins/`, `attempt-NN/` | D11, D13 3. |
-| `docs/{hu,en}/conventions.md` | „Statikus és biztonsági ellenőrzések”; a formátum-jelölő; az `implement_check` / `after_implement` említése | a szakasz megszűnik (egy mondat: a gyors ellenőrzések az `implement_check` példányai), a jelölő 7 | D2, D3 |
+| `docs/{hu,en}/skills-and-agents.md` | a skill-index; a `static-checks` említése | fázisonként a pontok (link); a `/as-project-setup` sora (`:11`): a statikus tábla helyett a példányok, a `frissítés` átvezetése, a szakasz-szavakból a `static-checks` ki, a `secret-exceptions` be, a mag-kérdések közt a statikus kérdés az `implement_check` példányaira | D2, D3, D13 3. |
+| `docs/{hu,en}/cycle-artifacts.md` | a ciklus-mappa fája | `plugins/<pont>/`, `run-NN/` (a review-pontok), `analyze/iter-NN/plugins/analyze_scan/`, `test-report/implement/plugins/implement_check/`, `attempt-NN/`, a 09-es `plugins/<pont>/` | D11, D13 3., D14 |
+| `docs/{hu,en}/conventions.md` | „Statikus és biztonsági ellenőrzések”; a formátum-jelölő; az `implement_check` / `after_implement` említése | a szakasz megszűnik (egy mondat: a gyors ellenőrzések az `implement_check` példányai), a jelölő 7; a konfiguráció kötés-ellenőrzésének bekezdése (`:330`: „a »Statikus és biztonsági ellenőrzések« listán”) → `command` példány; a tesztkulcsok kivétel-listája: `/as-project-setup secret-exceptions`; a szakasz-szavak listája (`:33`): a `static-checks` / `statikus-ellenőrzések` ki, a `secret-exceptions` / `titok-kivételek` külön mondatban | D2, D3 |
 | `docs/{hu,en}/quality-gates.md` | a statikus ellenőrzések, a `sonar-remote` | az ellenőrzések pontjai; az `implement_check` | D2, D7, D13 3. |
-| `docs/{hu,en}/centralized-ci.md` | a statikus ellenőrzések listája, az előellenőrzés, a Sonar PR-elemzés Community szerveren (`exit 4`) | az `implement_check` a CI-ben és a `--preflight`-ban; a Community-ág | D7, D9 |
+| `docs/{hu,en}/centralized-ci.md` | a statikus ellenőrzések listája, az előellenőrzés, a Sonar PR-elemzés Community szerveren (`exit 4`) | az `implement_check`, a `before_create_pr` és a `before_merge` a CI-ben és a `--preflight`-ban; a statikus szakasz-ellenőrzés megszűnése; a Community-ág (a kulcs a `project_key`-ből) | D2, D7, D9 |
 | `docs/{hu,en}/upgrade.md`, `existing-project.md` | a frissítés; a `sonar-remote` | az átvezetés (tábla → példányok, jelölő 7) lépései | D3, D6 |
-| `docs/{hu,en}/troubleshooting.md` | a `static-checks` üzenetei, a szójegyzék | a régi üzenetek ki; az új: a pont megállása (`exit 2`) pontonként, a kísérletek kifogyása, az átvezetés, a `zap` üres `target_url`-je | D1, D3, D8, D13 3. |
+| `docs/{hu,en}/troubleshooting.md` | a `static-checks` üzenetei, a szójegyzék | a régi üzenetek ki; az új: a pont megállása (`exit 2`) pontonként, a kísérletek kifogyása, az átvezetés, a `zap` üres `target_url`-je, az `implement_check` `FAIL_FATAL` figyelmeztetése (a validálás nem pótolja) | D1, D3, D8, D13 3. |
 | `docs/en/installation.md`, `docs/hu/installation.md` | a pont-katalógus említése, az `install-plugin` listája | minden pont fut; a három új plugin | D8, D11 |
-| `README.md`, `README-HU.md`, `docs/{hu,en}/README.md` | a gyári pluginok, a `plugins.md` sora | 11 gyári plugin; a `plugins.md` leírása a pont-referenciával | D8, D13 |
+| `README.md`, `README-HU.md`, `docs/{hu,en}/README.md` | a gyári pluginok, a `plugins.md` sora; a telepített Python-fájlok és önálló scriptek száma (`README*.md:168`: 51 / 41) | 11 gyári plugin; a `plugins.md` leírása a pont-referenciával; a script-szám a `static-checks.py` törlésével eggyel kevesebb | D2, D8, D13 |
+| `docs/{hu,en}/routes.md` | az apró út bekezdése (`:24`: „a statikus lista `implement` sorai”) | a statikus lista helyett az `implement_check` példányai | D2, D4 |
 | `ale-spec-directory-structure.md` | a `static-checks.py` (törlődik), a `plugin-run.py`, a `plugin_loader.py`, a `phase-commit.py`, a `docs-tree-check.py` (`DG14`) sora, a gyári pluginok | igazítva | mind |
 | `improvements/meta-improve-prompts.md` | „A promptok aktuális állapota”, a script-tábla | a kör összefoglalója | mind |
 | `improvements/framework-development.md` | 1. (a kötelező ellenőrzések táblája: a `docs-tree-check.py` sora `DG13`-ig) | `DG14` | D13 4. |
-| a többi `docs/` oldal (`concepts.md`, `living-docs.md`, `model-selection.md`, `platform-integration.md`, `routes.md`, `quick-start.md`, `alespec-sdlc.md`) | — | a végrehajtáskor újramérve (`grep` a pont-nevekre és a `static-checks`-re); ma pont-tartalmuk nincs vagy csak említés | — |
+| a többi `docs/` oldal (`concepts.md`, `living-docs.md`, `model-selection.md`, `platform-integration.md`, `quick-start.md`, `alespec-sdlc.md`) | — | mérve (2026-11-28, validálás): nem érintett — pont-tartalmuk nincs, az `alespec-sdlc.md:279`, `:302` csak a futó pontokat említi példaként | — |
