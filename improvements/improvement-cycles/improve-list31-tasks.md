@@ -34,7 +34,7 @@
 ## C. Végrehajtás
 
 - [x] `P1` — a pont-futtató és a betöltő (a 27 pont, mappák, következmény, `--attempt`, `CI_POINTS`, írási határ)
-- [ ] `P2` — a közös `plugin-point.md` blokk
+- [x] `P2` — a közös `plugin-point.md` blokk
 - [ ] `P3` — a statikus tábla megszűnése, az `implement_check`, az átvezetés (formátum 7)
 - [ ] `P4` — a 01–05 és a 08 fázis pontjai
 - [ ] `P5` — a 06 és a 09-esek pontjai

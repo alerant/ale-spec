@@ -235,7 +235,7 @@ python3 <platform-scripts-mappa>/plugin-run.py --point after_validate --stopped 
 
 - **`exit 0`** → on to the closing; the warning line of a teardown (`⚠ … a warning`) goes into the report, it stops nothing;
 - **`exit 2`** (only on the PASS branch) → the validation **does not close with PASS**: a plugin gave `FAIL_*` (for example an acceptance check failed) — the stop branch follows (VD5), the anchor has already run, you do not call it again;
-- **`exit 3`** → a call of an `mcp` / `agent` instance (see point 2/a of the static layer), then the printed `--resume`.
+- **`exit 3`** → a call of an `mcp` / `agent` instance (by the shared description of the plugin anchors), then the printed `--resume`.
 
 The anchor runs once per folder: called again after an interrupted run, it gives the recorded result.
 

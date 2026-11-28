@@ -165,7 +165,7 @@ python3 <platform-scripts-mappa>/plugin-run.py --point before_validate \
 
 - **`exit 0`** → on to step 1; no bound instance → one line says so;
 - **`exit 2`** → **the validation does not start**: a plugin gave `FAIL_*`, or an instance is invalid — STOP + human (VD5), the fix is in the printed lines; then the stop branch, the `after_validate` (`--stopped`) included;
-- **`exit 3`** → a call of an `mcp` / `agent` instance (see point 2/a of the static layer), then the printed `--resume`.
+- **`exit 3`** → a call of an `mcp` / `agent` instance (by the shared description of the plugin anchors), then the printed `--resume`.
 
 <!-- ANCHOR:round-close-report -->
 ### 5. CLOSING the round in `validation-report.md` (VD9 — mandatory, BEFORE the logging script)

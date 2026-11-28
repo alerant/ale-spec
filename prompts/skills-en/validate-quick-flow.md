@@ -221,6 +221,8 @@ The shared steps (1/a fast tests, 3. heavy tests) run from the machine-readable 
 
 <!-- INCLUDE:shared/validate-steps.md -->
 
+<!-- INCLUDE-ON-DEMAND:shared/plugin-point.md | a `plugin-run.py` call does not return `exit 0`, or you interpret its output (the exit codes, the model call, `--resume`, the re-run) -->
+
 ### 4. The tasks and the gates of the round (without a DoD gate)
 
 Open tasks, an open `<status:must_fix>` in the "<sec:round_findings>" table of the round, the round block ↔ `round-NN/` folder match, and the round coverage (RUN1: every category of the `<field:f_validation_categories>` in the `results.json` of the full round) — with a single call:
