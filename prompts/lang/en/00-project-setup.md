@@ -381,7 +381,7 @@ _Project-level technical limitations, accepted POC boundaries._
 
 
 <!-- ANCHOR:biztonsagi-szkenner-kerdes -->
-*"In the validation (at the `validate_scan` anchor) the code analysis is the framework's local Sonar container by default (`01-sonar-local`). Should a further check run next to it, as a plugin instance? Based on the stack of the project I recommend these (all optional, preferably from a container): <a list fitting the stack — SAST: `semgrep` (`owasp-top-ten`) · a lint or dependency scanner in the validation: an instance of the `command` factory plugin (`npm audit --audit-level=high`, `trivy fs` …)>. For an existing Sonar server: `sonar-remote`."*
+*"In the validation (at the `validate_scan` anchor) the code analysis is the framework's local Sonar container by default (`01-sonar-local`). Should a further check run next to it, as a plugin instance? Based on the stack of the project I recommend these (all optional, preferably from a container): <a list fitting the stack — SAST: `semgrep` (`owasp-top-ten`) · secret scanner: `gitleaks` (the working tree and the commits of the cycle) · a lint or dependency scanner in the validation: an instance of the `command` factory plugin (`npm audit --audit-level=high`, `trivy fs` …)>. For an existing Sonar server: `sonar-remote`."*
 
 <!-- ANCHOR:teszt-stack-kerdes -->
 *"The suggested test stack: <default>. Is it suitable, or would you like something else?"*

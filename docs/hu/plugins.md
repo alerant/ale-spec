@@ -377,6 +377,7 @@ A sor alakja `példány (kód, típus)`. A fa jelöli a kikapcsolt példányt, a
 | [`sonar-remote`](#sonar-remote) | `command` | Sonar-elemzés egy meglévő szerveren (céges SonarQube, SonarCloud) | `validate_scan` (10) | nem |
 | [`command`](#command) | `command` | egy parancssor a beállításból; `0` → `PASS`, más → egy javítható tétel | `validate_scan` (20) | nem |
 | [`semgrep`](#semgrep) | `command` | kódszintű biztonsági elemzés konténerből, alapból az OWASP Top Ten szabálykészlettel | `validate_scan` (30) | nem |
+| [`gitleaks`](#gitleaks) | `command` | titok-szkennelés konténerből: a munkafa és a ciklus commitjai; minden találat egy tétel (eltávolítás és csere) | `validate_scan` (25) | nem |
 | [`mcp`](#mcp) | `mcp` | egy MCP-szerver egy eszközének hívása, a példány feladata szerint | nincs | igen (példány nélkül) |
 | [`agent`](#agent) | `agent` | egy csak olvasó alágens a példány feladatával | nincs | igen (példány nélkül) |
 | [`webhook`](#webhook) | `command` | üzenet Slack- vagy Teams-webhookra | nincs (a 09-es `after` pontokra) | nem |
@@ -630,6 +631,38 @@ A tétel `id`-je `semgrep:<szabály>:<út>:<ujjlenyomat>` (a SARIF ujjlenyomatá
 | `FAIL_FATAL`: nincs `podman` / `docker` | a konténerhez futtató kell — a CI futtatóján is | telepíts egyet, vagy adj meg egy helyi `semgrep`-et a `command` kulcsban |
 | `FAIL_FATAL`: nincs olvasható SARIF | a kép nem tölthető le (hálózat, tükör), vagy a saját parancs nem írt SARIF-ot | a riportban a futás naplója; az `image` vagy a `command` javítása |
 | túl sok tétel, sok javítási kör | a küszöb alacsony, vagy generált kód is elemződik | a `threshold` emelése vagy az `exclude` bővítése — indokolt esetben, nem a zöldért |
+
+### `gitleaks`
+
+**Mire való.** Titok-szkennelés (token, kulcs, jelszó a kódban) a [Gitleaks](https://github.com/gitleaks/gitleaks)-szel, konténerből (`podman`, utána `docker`): a **munkafa** (csak a git által követett vagy követhető fájlok — a gitignore-olt `.alespec-secrets/` a titok helye, nem találat) és a **ciklus commitjai** (a ciklus alap-commitjától a fejéig). Minden találat egy javítható tétel: a teendő a titok **eltávolítása és cseréje** — egy commitba került titok a történetben marad, ezért kompromittált.
+
+**Pont.** `validate_scan` (25).
+
+**`plugin_settings`:** `runtime` (`auto` · `podman` · `docker`), `image` (alap `docker.io/zricethezav/gitleaks`), `config` (választható: egy `.gitleaks.toml` útja a projektben — saját szabályok, egy indokolt kivétel-lista ismert tesztértékekre), `scan_commits` (alap `true`; `false`-nál csak a munkafa), `command` (választható: a konténer helyett egy saját parancs, amely az `AS_GITLEAKS_REPORT` útra írja a Gitleaks JSON-riportját; a mód az `AS_GITLEAKS_MODE`-ban — `dir` / `git` —, a commit-tartomány az `AS_GITLEAKS_LOG_OPTS`-ban).
+
+**Titok:** nincs.
+
+**Egy kész példány:**
+
+```json
+{
+  "plugin":   "gitleaks",
+  "enabled":  true,
+  "run":      [ { "point": "validate_scan", "priority": 25 } ],
+  "teardown": [],
+  "plugin_settings": { "runtime": "auto", "scan_commits": true }
+}
+```
+
+A tétel `id`-je `gitleaks:<szabály>:<fájl>:<ujjlenyomat>` — az ujjlenyomat magának a titoknak a hash-e (a titok nem), így a sortól és a committól független: ugyanaz a titok a munkafában és egy commitban egy tétel. **A titok értéke sem a válaszba, sem a kimeneti mappába nem kerül:** a Gitleaks nyers riportja egy ideiglenes, a projekten kívüli mappába megy, és csak a titok nélküli másolata marad.
+
+**Jellemző hibák:**
+
+| tünet | ok | teendő |
+|---|---|---|
+| `FAIL_FATAL`: nincs `podman` / `docker` | a konténerhez futtató kell — a CI futtatóján is | telepíts egyet, vagy adj meg egy helyi `gitleaks`-et a `command` kulcsban |
+| a tétel a titok törlése után is megmarad | a titok a ciklus egy commitjában áll, a történetben | a titok cseréje (az új érték a `.alespec-secrets/`-be), és a ciklus ágának átírása a beolvasztás előtt; ez emberi döntés |
+| hamis találat egy tesztértékre | egy szándékos, nem titkos minta | egy `.gitleaks.toml` kivétel-lista, indokkal (`config`) — valódi titokra soha |
 
 ### `mcp`
 

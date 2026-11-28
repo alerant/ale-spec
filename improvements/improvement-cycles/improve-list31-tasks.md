@@ -39,7 +39,7 @@
 - [x] `P4` — a 01–05 és a 08 fázis pontjai
 - [x] `P5` — a 06 és a 09-esek pontjai
 - [x] `P6` — a `sonar-remote` Community-ága a CI-ben
-- [ ] `P7` — `gitleaks`
+- [x] `P7` — `gitleaks`
 - [ ] `P8` — `trivy-fs`
 - [ ] `P9` — `zap`
 - [ ] `P10` — a dokumentáció

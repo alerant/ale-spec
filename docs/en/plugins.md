@@ -377,6 +377,7 @@ A row reads `instance (code, type)`. The tree marks a disabled instance, one bou
 | [`sonar-remote`](#sonar-remote) | `command` | Sonar analysis on an existing server (company SonarQube, SonarCloud) | `validate_scan` (10) | no |
 | [`command`](#command) | `command` | one command line from the settings; `0` → `PASS`, anything else → one fixable item | `validate_scan` (20) | no |
 | [`semgrep`](#semgrep) | `command` | a code-level security scan in a container, by default with the OWASP Top Ten ruleset | `validate_scan` (30) | no |
+| [`gitleaks`](#gitleaks) | `command` | a secret scan in a container: the working tree and the commits of the cycle; every finding is an item (remove and rotate) | `validate_scan` (25) | no |
 | [`mcp`](#mcp) | `mcp` | a call to one tool of an MCP server, by the instance's task | none | yes (no instance) |
 | [`agent`](#agent) | `agent` | a read-only subagent with the instance's task | none | yes (no instance) |
 | [`webhook`](#webhook) | `command` | a message to a Slack or Teams webhook | none (for the 09 `after` anchors) | no |
@@ -630,6 +631,38 @@ The item's `id` is `semgrep:<rule>:<path>:<fingerprint>` (from the SARIF fingerp
 | `FAIL_FATAL`: no `podman` / `docker` | the container needs a runtime — on the CI runner too | install one, or give a local `semgrep` in the `command` key |
 | `FAIL_FATAL`: no readable SARIF | the image cannot be pulled (network, mirror), or the own command wrote no SARIF | the run's log in the report; fix `image` or `command` |
 | too many items, many fix rounds | the threshold is low, or generated code is scanned too | raise `threshold` or extend `exclude` — when justified, not to get green |
+
+### `gitleaks`
+
+**What it is for.** A secret scan (a token, a key, a password in the code) with [Gitleaks](https://github.com/gitleaks/gitleaks), in a container (`podman`, then `docker`): the **working tree** (only the files git tracks or could track — the gitignored `.alespec-secrets/` is where a secret belongs, not a finding) and the **commits of the cycle** (from the cycle's base commit to its head). Every finding is a fixable item: the fix is to **remove the secret and rotate it** — a secret that reached a commit stays in the history, so it is compromised.
+
+**Anchor.** `validate_scan` (25).
+
+**`plugin_settings`:** `runtime` (`auto` · `podman` · `docker`), `image` (default `docker.io/zricethezav/gitleaks`), `config` (optional: the path of a `.gitleaks.toml` in the project — own rules, a justified allowlist for known test values), `scan_commits` (default `true`; with `false` the working tree only), `command` (optional: an own command instead of the container, which writes the Gitleaks JSON report to the path in `AS_GITLEAKS_REPORT`; the mode is in `AS_GITLEAKS_MODE` — `dir` / `git` —, the commit range in `AS_GITLEAKS_LOG_OPTS`).
+
+**Secret:** none.
+
+**A ready instance:**
+
+```json
+{
+  "plugin":   "gitleaks",
+  "enabled":  true,
+  "run":      [ { "point": "validate_scan", "priority": 25 } ],
+  "teardown": [],
+  "plugin_settings": { "runtime": "auto", "scan_commits": true }
+}
+```
+
+The item's `id` is `gitleaks:<rule>:<file>:<fingerprint>` — the fingerprint is a hash of the secret itself (not the secret), so it does not depend on the line or the commit: the same secret in the working tree and in a commit is one item. **The secret value goes neither into the answer nor into the output folder:** Gitleaks' raw report goes into a temporary folder outside the project, and only its copy without the secret stays.
+
+**Typical errors:**
+
+| symptom | cause | what to do |
+|---|---|---|
+| `FAIL_FATAL`: no `podman` / `docker` | the container needs a runtime — on the CI runner too | install one, or give a local `gitleaks` in the `command` key |
+| the item stays after the secret is deleted | the secret is in a commit of the cycle, in the history | rotate the secret (the new value into `.alespec-secrets/`), and rewrite the cycle branch before the merge; a human decision |
+| a false finding on a test value | a deliberate, non-secret pattern | a `.gitleaks.toml` allowlist, with a reason (`config`) — never for a real secret |
 
 ### `mcp`
 

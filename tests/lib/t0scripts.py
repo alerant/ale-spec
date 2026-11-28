@@ -9352,6 +9352,9 @@ CASES += t0plugins_factory.CASES
 from . import t0plugins_notify  # noqa: E402
 
 CASES += t0plugins_notify.CASES
+from . import t0plugins_gitleaks  # noqa: E402
+
+CASES += t0plugins_gitleaks.CASES
 
 REQUIRED_SCRIPT_CASES = ("main-ahead-check", "git-preflight", "cycle-open", "phase-commit", "round-log",
                          "small-change-check", "list-format-check", "conventions-check", "review-diff", "cycle-ids",
