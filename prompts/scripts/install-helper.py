@@ -55,6 +55,9 @@ AGENT_MODEL_KEYS = {
     "as-researcher": "research_agent",
     "cycle-status": "research_agent",
     "as-analyzer": "deep_reasoning_agent",
+    # a három plugin-alágens: a szint a modell-tier (a `medium` a `default`), az effort a saját sora
+    "as-plugin-agent-low": "research_agent",
+    "as-plugin-agent-high": "deep_reasoning_agent",
 }
 # Az `as-analyzer-exec` (6. kategória: végrehajthatóság) SZÁNDÉKOSAN nincs a deep
 # tieren: a mechanikus kapu leltára KÉSZEN adja neki a jelölteket (artefaktumok,
@@ -254,7 +257,9 @@ def agents_src_dir(src_dir):
 # process_* függvényt külön bővíteni.
 def copy_helper_scripts(src_dir, scripts_dest):
     scripts_src_dir = Path(src_dir) / "prompts/scripts"
-    sources = sorted(scripts_src_dir.glob("*.py")) + sorted(scripts_src_dir.glob("*.sh"))
+    # a `*.schema.json`: a plugin-szerződés sémái (az `input.json` és a `result.json`)
+    sources = (sorted(scripts_src_dir.glob("*.py")) + sorted(scripts_src_dir.glob("*.sh"))
+               + sorted(scripts_src_dir.glob("*.schema.json")))
     for script_src in sources:
         # A repó-karbantartó szkriptek nem a célprojekt eszközei
         if script_src.name in ("install-helper.py", "lang-parity-check.py",
@@ -267,10 +272,11 @@ def copy_helper_scripts(src_dir, scripts_dest):
                                # elavult (LG19) — nem a célprojekt eszköze
                                "init-project.sh"):
             continue
-        write_tracked(scripts_dest / script_src.name, script_src.read_bytes(), executable=True)
+        write_tracked(scripts_dest / script_src.name, script_src.read_bytes(),
+                      executable=script_src.suffix in (".py", ".sh"))
     write_lang_keys(src_dir, scripts_dest)
     write_phase_close_links(src_dir, scripts_dest)
-    copy_plugins(src_dir, scripts_dest)
+    copy_installed_plugins(src_dir, scripts_dest)
     # Az `alespec-issue.py next` ebből hozza létre a `.alespec-issues/README.md`-t, amikor
     # az első elemzés a mappát megnyitja (a telepítő a mappát előre nem hozza létre).
     readme = Path(src_dir) / "prompts" / "lang" / PROJECT_LANG / "issues-readme.md"
@@ -278,37 +284,116 @@ def copy_helper_scripts(src_dir, scripts_dest):
         write_tracked(scripts_dest / "issues-readme.md", readme.read_bytes())
 
 
-# ── A keret beépített pluginjai: `prompts/plugins/` → `<scripts>/plugins/` ─────────────
-# Minden platformon a scriptek mellé, rekurzívan, a fájllistában (sha256; a már nem szállított
-# fájl frissítéskor törlődik). A hookok futtathatók. A `lang/<nyelv>/` alól csak a választott
-# nyelv települ: ami a projektbe kerül vagy a felhasználóhoz szól (a beállító interjú, a
-# `conventions.md` szakasz-sablonja), a projekt nyelvén; a javító ágens útmutatója a prompt
-# nyelvén — a token-csere (`<sec:…>`, `<field:…>`, `<platform-scripts-mappa>`, `<doc:…>`)
-# ugyanaz, mint a promptokban.
-PLUGIN_PROMPT_LANG_TEXTS = ("fix-guide.md",)
+# ── A plugin-kód: `prompts/plugins/<név>/` → `<scripts>/plugins/<név>/` ─────────
+# A keret telepítője nem másol minden gyári plugint: első telepítéskor a `DEFAULT_PLUGINS`-t,
+# újratelepítéskor a platform nyilvántartásának `plugins` mezőjében álló pluginokat (frissítve;
+# amelyiket a fejlesztő eltávolította, az nem jön vissza). Egy plugin kódja ellenőrzés
+# (`plugin_loader.validate_code`) és önteszt (`plugin_loader.selftest`) után kerül a
+# helyére; a fájljai a nyilvántartás `files` listájában (sha256), a neve és a verziója a
+# `plugins` mezőben (`{név: verzió}`). A példányt (`.alespec-plugins/<NN>-<név>/`) az
+# `/as-project-setup` hozza létre — a telepítő nem.
+DEFAULT_PLUGINS = ("sonar-local", "mcp", "agent")
+INSTALLED_PLUGINS = None   # a futó telepítés `plugins` mezője: {név: verzió}
+_PLUGIN_LOADER = None
 
 
-def copy_plugins(src_dir, scripts_dest):
+def plugin_loader_module():
+    """A `plugin_loader` (a forrás scriptjei mellől), angol üzenetekkel: a telepítő felülete
+    angol, a betöltő `ui()` szövegei a repóban különben magyarul jönnének."""
+    global _PLUGIN_LOADER
+    if _PLUGIN_LOADER is None:
+        here = str(Path(__file__).resolve().parent)
+        if here not in sys.path:
+            sys.path.insert(0, here)
+        import lang_keys
+        lang_keys._CACHE = lang_keys.load_keys("en")
+        import plugin_loader
+        _PLUGIN_LOADER = plugin_loader
+    return _PLUGIN_LOADER
+
+
+def factory_plugins(src_dir):
+    """{név: adatlap (dict, vagy None, ha a `plugin.json` olvashatatlan)} — a forrás gyári
+    pluginjai (`prompts/plugins/*/plugin.json`), név szerint rendezve."""
     root = Path(src_dir) / "prompts" / "plugins"
-    if not root.is_dir():
-        return
-    scripts_rel = "/".join(Path(scripts_dest).parts[-2:])
+    out = {}
+    for manifest in sorted(root.glob("*/plugin.json")) if root.is_dir() else []:
+        try:
+            data = json.loads(manifest.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            data = None
+        out[manifest.parent.name] = data if isinstance(data, dict) else None
+    return out
+
+
+def plugin_source_files(src_dir, name):
+    """{a plugin-mappán belüli út: bájtok} — a gyári plugin fájljai (`__pycache__` nélkül)."""
+    root = Path(src_dir) / "prompts" / "plugins" / name
+    out = {}
     for f in sorted(p for p in root.rglob("*") if p.is_file()):
         rel = f.relative_to(root)
         if "__pycache__" in rel.parts or f.suffix == ".pyc":
             continue
-        parts = rel.parts
-        if len(parts) >= 5 and parts[2] == "lang":
-            want = PROMPT_LANG if parts[-1] in PLUGIN_PROMPT_LANG_TEXTS else PROJECT_LANG
-            if parts[3] != want:
-                continue
-            text = resolve_doc_tokens(resolve_lang_tokens(f.read_text(encoding="utf-8"), src_dir), src_dir)
-            if PYTHON_CMD != "python3":
-                text = text.replace(f"python3 {_SCRIPTS_DIR_PLACEHOLDER}/", f"{PYTHON_CMD} {_SCRIPTS_DIR_PLACEHOLDER}/")
-            write_tracked(scripts_dest / "plugins" / rel, text.replace(_SCRIPTS_DIR_PLACEHOLDER, scripts_rel))
+        out[rel.as_posix()] = f.read_bytes()
+    return out
+
+
+def check_plugin(src_dir, name, run_selftest=True):
+    """(rendben?, verzió, figyelmeztető sor vagy hiba) — a gyári plugin ellenőrzése és
+    öntesztje. A kód bukik: belső import, régi szerződés, érvénytelen önteszt-válasz,
+    összeomlás, időtúllépés; a környezet miatti `FAIL_FATAL` nem bukás, a sor a figyelmeztetés
+    az `instructions`-szel."""
+    pl = plugin_loader_module()
+    directory = Path(src_dir) / "prompts" / "plugins" / name
+    try:
+        code = pl.validate_code(directory)
+    except pl.PluginError as e:
+        return False, None, str(e)
+    if not run_selftest:
+        return True, code.version, None
+    ok, line = pl.selftest(directory)
+    if not ok:
+        return False, code.version, line
+    return True, code.version, (line if line.lstrip().startswith("⚠") else None)
+
+
+def copy_installed_plugins(src_dir, scripts_dest):
+    """A keret telepítésének plugin-része (a `copy_helper_scripts` hívja, gyűjtés közben): a
+    nyilvántartás `plugins` mezőjének pluginjai (első telepítéskor a `DEFAULT_PLUGINS`)."""
+    global INSTALLED_PLUGINS
+    reg_path = Path(scripts_dest).parent / INSTALL_FILE
+    names = None
+    try:
+        reg = json.loads(reg_path.read_text(encoding="utf-8"))
+        if isinstance(reg, dict) and isinstance(reg.get("plugins"), dict):
+            names = sorted(reg["plugins"])
+    except (OSError, ValueError):
+        pass
+    if names is None:
+        names = list(DEFAULT_PLUGINS)
+    factory = factory_plugins(src_dir)
+    installed = {}
+    selftest_now = MODE == "install" and not PLAN_ONLY
+    for name in names:
+        if name not in factory:
+            AFTER_INSTALL.append(lambda n=name: print(
+                f"  Plugin {n}: no longer among the factory plugins — its code was removed."))
             continue
-        write_tracked(scripts_dest / "plugins" / rel, f.read_bytes(),
-                      executable=len(parts) >= 4 and parts[2] == "hooks")
+        ok, version, line = check_plugin(src_dir, name, run_selftest=selftest_now)
+        if not ok:
+            AFTER_INSTALL.append(lambda n=name, l=line: print(
+                f"  Plugin {n}: not installed — {l}"))
+            continue
+        for rel, data in plugin_source_files(src_dir, name).items():
+            write_tracked(Path(scripts_dest) / "plugins" / name / rel, data)
+        installed[name] = version
+        if line:
+            AFTER_INSTALL.append(lambda n=name, l=line: print(f"  Plugin {n}: {l.strip()}"))
+    INSTALLED_PLUGINS = dict(sorted(installed.items()))
+    if installed and selftest_now:
+        AFTER_INSTALL.append(lambda: print(
+            f"  Plugins (code only, no instance): {', '.join(sorted(installed))} — more with "
+            "install-plugin.sh / install-plugin.ps1, instances with /as-project-setup plugins"))
 
 
 # ── `prompts/ci/*.sh` → `<projekt>/.ci/` (CE13) ──────────────────────────────
@@ -2392,6 +2477,7 @@ def write_install_info(src_dir, dest_path, platform, files):
         "docs_base_url": DOCS_BASE_URL,
         "copilot_settings": COPILOT_SETTINGS_ENTRY,
         "git_provider": GIT_PROVIDER,
+        "plugins": dict(INSTALLED_PLUGINS or {}),
     })
     # a `copilot_settings` és a `git_provider` csak értékkel kerül be: a `git_provider` hiánya
     # azt jelenti, hogy a szolgáltató még nincs eldöntve (a 00 kérdez)
@@ -2399,7 +2485,7 @@ def write_install_info(src_dir, dest_path, platform, files):
                                     "base_version", "commits_since", "source", "source_url",
                                     "installed_at", "platform", "prompt_lang", "project_lang",
                                     "git_provider", "docs_base_url", "docs_ref", "copilot_settings",
-                                    "files")
+                                    "plugins", "files")
                if k not in ("copilot_settings", "git_provider") or info.get(k)}
     target = Path(dest_path) / registry_rel(platform)
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -2659,6 +2745,285 @@ def setup_hooks(src_dir, dest_path):
     print(f"  .alespec-hooks/sandbox.sh: {keys['ui']['hook_created']}")
 
 
+# ── `install-plugin.sh` / `install-plugin.ps1`: a plugin-kód telepítése ──
+# A két shell-csomagoló vékony: a lista, a telepítés és az eltávolítás itt él, egy logikával.
+#   install-helper.py --plugin list      <src_dir> <dest> [--marked a,b]   # a lista (a jelöléssel)
+#   install-helper.py --plugin names     <src_dir> <dest>                  # sorszám<TAB>név<TAB>jelölhető (0/1)
+#   install-helper.py --plugin install   <src_dir> <dest> <név>…
+#   install-helper.py --plugin uninstall <src_dir> <dest> <név>…
+# Kilépő kód: 0 rendben · 1 hibás hívás, ismeretlen vagy nem telepített plugin, nem létező
+# mappa · 2 a plugin ellenőrzése vagy öntesztje bukott (semmi nem települt) · 3 a mappában
+# nincs telepített keret („run install.sh first”). A kiírás angol (a telepítő felülete).
+PLUGIN_NEXT_STEP = ("Next step: create an instance in your agent with /as-project-setup plugins "
+                    "(the installer installs code only, no instance).")
+
+
+def plugin_error(message, code=1):
+    """A `install-plugin` hibasora (a stderr-re) és a kilépő kód."""
+    print(f"  ✖  Error: {message}", file=sys.stderr, flush=True)
+    return code
+
+
+def plugin_platforms(dest):
+    """[(platform, nyilvántartás útja, scriptek útja, nyilvántartás)] — a projekt mai (fájllistás)
+    telepítései."""
+    out = []
+    for rel, reg in load_registries(dest).items():
+        if not _is_current(reg):
+            continue
+        platform = reg.get("platform")
+        if platform not in SCRIPTS_DIR_BY_PLATFORM:
+            platform = next((p for p in SCRIPTS_DIR_BY_PLATFORM if registry_rel(p) == rel), rel)
+        out.append((platform, rel, (Path(rel).parent / "scripts").as_posix(), reg))
+    return sorted(out)
+
+
+def _installed_plugin_version(dest, scripts_rel, name):
+    """A platform plugin-mappájában álló kód verziója, vagy None (nincs telepítve)."""
+    manifest = Path(dest) / scripts_rel / "plugins" / name / "plugin.json"
+    if not manifest.is_file():
+        return None
+    try:
+        version = json.loads(manifest.read_text(encoding="utf-8")).get("version")
+    except (OSError, ValueError, AttributeError):
+        version = None
+    return version if isinstance(version, str) and version else "?"
+
+
+def _write_registry(dest, rel, reg):
+    """A nyilvántartás kiírása; a `plugins` mező a `files` előtt áll."""
+    plugins = dict(sorted((reg.get("plugins") or {}).items()))
+    out = {}
+    for key, value in reg.items():
+        if key == "plugins":
+            continue
+        if key == "files":
+            out["plugins"] = plugins
+        out[key] = value
+    if "plugins" not in out:
+        out["plugins"] = plugins
+    (Path(dest) / rel).write_text(json.dumps(out, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def plugin_rows(src_dir, dest):
+    """[(név, adatlap, {platform: verzió vagy None}, állapot-szöveg, jelölhető)]."""
+    plats = plugin_platforms(dest)
+    multi = len(plats) > 1
+    rows = []
+    for name, manifest in factory_plugins(src_dir).items():
+        src_version = (manifest or {}).get("version") or "?"
+        per = {p: _installed_plugin_version(dest, srel, name) for p, _, srel, _ in plats}
+        inst = {p: v for p, v in per.items() if v}
+        status = ""
+        if inst:
+            groups = {}
+            for p, v in inst.items():
+                groups.setdefault(v, []).append(p)
+            parts = []
+            for v, ps in sorted(groups.items()):
+                avail = f", {src_version} available" if v != src_version else ""
+                parts.append((f"{', '.join(ps)} " if multi else "") + f"({v}{avail})")
+            status = ("installed: " if multi else "installed ") + "; ".join(parts)
+            missing = [p for p, v in per.items() if not v]
+            if missing:
+                status += f"; not on: {', '.join(missing)}"
+        selectable = manifest is not None and any(not v for v in per.values())
+        rows.append((name, manifest, per, status, selectable))
+    return rows
+
+
+def _plugin_target(dest):
+    """A célmappa ellenőrzése: (platformok, None) vagy (None, kilépő kód) a hibasorral."""
+    if not Path(dest).is_dir():
+        return None, plugin_error(f"The target folder does not exist: {dest}")
+    plats = plugin_platforms(dest)
+    if not plats:
+        return None, plugin_error(
+            f"No ale-spec installation in {project_root(dest)} (no alespec-install.json in any "
+            "platform folder) — run install.sh first (Windows: install.ps1).", 3)
+    return plats, None
+
+
+def plugin_list(src_dir, dest, marked=None):
+    """A gyári pluginok listája az állapottal; `marked` mellett (interaktív mód) a jelölhetők
+    előtt `[ ]` / `[x]`."""
+    plats, err = _plugin_target(dest)
+    if err is not None:
+        return err
+    rows = plugin_rows(src_dir, dest)
+    print(f"  Project: {project_root(dest)}")
+    print(f"  Installed platforms: {', '.join(p for p, _, _, _ in plats)}")
+    print("")
+    width = max([len(r[0]) for r in rows] + [6])
+    lead = "    " if marked is not None else ""
+    print(f"  {lead}{'#':>2}  {'Plugin':<{width}}  {'Type':<7}  {'Version':<7}  Status")
+    for i, (name, manifest, _, status, selectable) in enumerate(rows, 1):
+        m = manifest or {}
+        if marked is not None:
+            lead = ("[x] " if name in marked else "[ ] ") if selectable else "    "
+        print(f"  {lead}{i:>2}  {name:<{width}}  {str(m.get('type', '?')):<7}  "
+              f"{str(m.get('version', '?')):<7}  {status}".rstrip())
+        desc = m.get("description") if manifest is not None else "(invalid plugin.json)"
+        if desc:
+            print(f"  {' ' * len(lead)}    {desc}")
+    return 0
+
+
+def plugin_names(src_dir, dest):
+    plats, err = _plugin_target(dest)
+    if err is not None:
+        return err
+    for i, (name, _, _, _, selectable) in enumerate(plugin_rows(src_dir, dest), 1):
+        print(f"{i}\t{name}\t{1 if selectable else 0}")
+    return 0
+
+
+def _install_code(dest, entry, name, files, version):
+    """Egy plugin kódja egy platform plugin-mappájába; a nyilvántartás `files` és `plugins`
+    mezője frissül. A régi változat már nem szállított, változatlan fájlja törlődik."""
+    platform, reg_rel, scripts_rel, reg = entry
+    dest = Path(dest)
+    prefix = f"{scripts_rel}/plugins/{name}/"
+    old = {rel: h for rel, h in reg["files"].items() if rel.startswith(prefix)}
+    for rel, data in files.items():
+        target = dest / prefix / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
+        reg["files"][prefix + rel] = _sha256(data)
+    for rel, digest in sorted(old.items()):
+        if rel[len(prefix):] in files:
+            continue
+        target = dest / rel
+        if target.is_file() and _file_sha256(target) == digest:
+            target.unlink()
+            _prune_empty_dirs(dest, rel)
+        elif target.is_file():
+            print(f"  ⚠  {rel}: locally modified, no longer part of the plugin — it stays, untracked")
+        del reg["files"][rel]
+    reg.setdefault("plugins", {})[name] = version
+    reg["files"] = dict(sorted(reg["files"].items()))
+    _write_registry(dest, reg_rel, reg)
+
+
+def plugin_install(src_dir, dest, names):
+    plats, err = _plugin_target(dest)
+    if err is not None:
+        return err
+    factory = factory_plugins(src_dir)
+    unknown = [n for n in names if n not in factory]
+    if unknown:
+        return plugin_error(f"Unknown plugin: {', '.join(unknown)} (factory plugins: "
+                            f"{', '.join(factory)}; see --list)")
+    names = list(dict.fromkeys(names))
+    checked, failed = {}, []
+    for name in names:
+        ok, version, line = check_plugin(src_dir, name)
+        if not ok:
+            failed.append((name, line))
+        checked[name] = (version, line)
+    if failed:
+        for name, line in failed:
+            plugin_error(f"The plugin {name} was rejected: {line}", 2)
+        print("  Nothing was installed.", flush=True)
+        return 2
+    print(f"  Project: {project_root(dest)}")
+    for name in names:
+        version, line = checked[name]
+        files = plugin_source_files(src_dir, name)
+        for entry in plats:
+            _install_code(dest, entry, name, files, version)
+        print(f"  ✔  {name} {version} installed (code only) into: "
+              f"{', '.join(p for p, _, _, _ in plats)}")
+        if line:
+            print(f"  ⚠  {line.lstrip('⚠ ').strip()}")
+    print(f"  {PLUGIN_NEXT_STEP}")
+    return 0
+
+
+def plugin_instances(dest, name):
+    """A `.alespec-plugins/*/config.json` példányai, amelyek erre a kódra épülnek."""
+    out = []
+    for cfg in sorted((Path(dest) / ".alespec-plugins").glob("*/config.json")):
+        try:
+            data = json.loads(cfg.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if isinstance(data, dict) and data.get("plugin") == name:
+            out.append(cfg.parent.name)
+    return out
+
+
+def plugin_uninstall(src_dir, dest, names):
+    plats, err = _plugin_target(dest)
+    if err is not None:
+        return err
+    names = list(dict.fromkeys(names))
+    missing = [n for n in names
+               if not any(_installed_plugin_version(dest, srel, n) or n in (reg.get("plugins") or {})
+                          for _, _, srel, reg in plats)]
+    if missing:
+        return plugin_error(f"Not installed in {project_root(dest)}: {', '.join(missing)} "
+                            "(see --list)")
+    destp = Path(dest)
+    print(f"  Project: {project_root(dest)}")
+    for name in names:
+        done = []
+        for platform, reg_rel, scripts_rel, reg in plats:
+            prefix = f"{scripts_rel}/plugins/{name}/"
+            tracked = {rel: h for rel, h in reg["files"].items() if rel.startswith(prefix)}
+            if not tracked and name not in (reg.get("plugins") or {}) \
+                    and not _installed_plugin_version(dest, scripts_rel, name):
+                continue
+            for rel, digest in sorted(tracked.items()):
+                target = destp / rel
+                if target.is_file() and _file_sha256(target) != digest:
+                    print(f"  ⚠  {rel}: locally modified — it stays, untracked")
+                elif target.is_file():
+                    target.unlink()
+                    _prune_empty_dirs(destp, rel)
+                del reg["files"][rel]
+            (reg.get("plugins") or {}).pop(name, None)
+            _write_registry(dest, reg_rel, reg)
+            left = destp / prefix
+            if left.is_dir() and any(left.rglob("*")):
+                print(f"  ⚠  {prefix} still holds files the framework does not track — delete them by hand")
+            done.append(platform)
+        print(f"  ✔  {name} removed (code) from: {', '.join(done)}")
+        kept = plugin_instances(dest, name)
+        if kept:
+            print(f"  Kept instances of {name} (they belong to the project): {', '.join(kept)}")
+            print("     Without the code they stop with FAIL_FATAL (\"code missing\") — delete or "
+                  "switch them off with /as-project-setup plugins, or install the code again.")
+    return 0
+
+
+def plugin_main(argv):
+    """`install-helper.py --plugin <parancs> <src_dir> <dest> …` — az `install-plugin` magja."""
+    try:
+        sys.stdout.reconfigure(line_buffering=True)
+    except (AttributeError, ValueError):
+        pass
+    usage = ("Usage: install-helper.py --plugin list|names|install|uninstall <src_dir> <dest> "
+             "[--marked a,b] [<name>…]")
+    if len(argv) < 3:
+        return plugin_error(usage)
+    cmd, src_dir, dest, rest = argv[0], argv[1], argv[2], argv[3:]
+    if cmd == "list":
+        marked = None
+        if rest[:1] == ["--marked"] and len(rest) == 2:
+            marked = {x for x in rest[1].split(",") if x}
+        elif rest:
+            return plugin_error(usage)
+        return plugin_list(src_dir, dest, marked)
+    if cmd == "names" and not rest:
+        return plugin_names(src_dir, dest)
+    if cmd in ("install", "uninstall"):
+        if not rest:
+            return plugin_error("No plugin name given (see --list).")
+        return (plugin_install if cmd == "install" else plugin_uninstall)(src_dir, dest, rest)
+    return plugin_error(usage)
+
+
 def _parse_ci_flags(argv):
     """A három CI-flag kiemelése a pozicionális argumentumok közül.
 
@@ -2825,6 +3190,10 @@ def _validate_ci_flags():
 def main():
     global PROMPT_LANG, PROJECT_LANG, CI_AGENT_MODEL, CI_AGENT_EFFORT, COLLECT, COLLECT_ROOT, PLAN_OUT
     global COPILOT_SETTINGS_ENTRY
+
+    # Az `install-plugin.sh` / `.ps1` magja (a keret telepítésétől független hívás).
+    if sys.argv[1:2] == ["--plugin"]:
+        sys.exit(plugin_main(sys.argv[2:]))
 
     # A shell lekérdezése a menük előtt: csak olvas, a többi kapcsolót nem nézi.
     if sys.argv[1:2] == ["--print-git-provider"]:

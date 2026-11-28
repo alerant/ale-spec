@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ale-spec/plugin-result.schema.json",
+  "title": "ale-spec plugin answer (contract 1)",
+  "description": "Written by the plugin to <out_dir>/result.json. The framework checks it; an invalid answer is FAIL_FATAL.",
+  "type": "object",
+  "required": ["contract", "status", "message"],
+  "properties": {
+    "contract": { "const": 1 },
+    "status": { "enum": ["PASS", "SKIPPED", "FAIL_FIXABLE", "FAIL_FATAL"] },
+    "message": { "type": "string", "minLength": 1, "description": "one sentence, always" },
+    "items": {
+      "type": "array",
+      "description": "only with FAIL_FIXABLE / FAIL_FATAL; at least one with FAIL_FIXABLE",
+      "items": {
+        "type": "object",
+        "required": ["id", "text"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1, "description": "stable: the same problem gets the same id in every round" },
+          "text": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "reports": {
+      "type": "array",
+      "description": "the plugin's own reports, relative to out_dir (inside it)",
+      "items": { "type": "string" }
+    },
+    "instructions": { "type": "string", "description": "free text for the agent that continues at the anchor; it cannot override the framework" }
+  },
+  "allOf": [
+    { "if": { "properties": { "status": { "enum": ["PASS", "SKIPPED"] } } },
+      "then": { "properties": { "items": { "maxItems": 0 } } } },
+    { "if": { "properties": { "status": { "const": "FAIL_FIXABLE" } } },
+      "then": { "required": ["items"], "properties": { "items": { "minItems": 1 } } } }
+  ]
+}

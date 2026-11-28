@@ -342,7 +342,7 @@ Egy olcsóbb LLM-nek konkrét célt kell adni, nem „vissza a megfelelő fázis
 | Nem `TC-NN` alakú, hézagos, vagy a teszt-táblákon kívül álló teszt-azonosító (`TI1`) | **03** | a `tasks.md` és a 07 naplója erre hivatkozik — átszámozás némán elrontja a láncot |
 | A teszt nem a ciklus cél-környezetén fut (`EV1`–`EV5`) | **03** | egy lokális célra futó teszt zöld lesz akkor is, ha a telepített komponens el sem indult |
 | Útvonal-formátum (RP1 — `R1`) | a dokumentum gazdája: **02 / 03 / 04** | a repón belüli fájl abszolút/gép-specifikus útvonala más gépen és CI-ben értelmetlen |
-| Kapu-konfiguráció nem mozog a struktúrával (GC1 — `G1`) | **03** (+ **04** a taskra) | a `conventions.md`-t olvasó kapu (TR3, a statikus ellenőrzések és a kódelemző) a régi értékkel futna → a 07 bukik |
+| Kapu-konfiguráció nem mozog a struktúrával (GC1 — `G1`) | **03** (+ **04** a taskra) | a `conventions.md`-t olvasó kapu (TR3, a statikus ellenőrzések) a régi értékkel futna → a 07 bukik |
 
 **Legkorábbi érintett fázis nyer:** ha több kategória is FAIL és különböző célfázisokra mutat, a hurok a **legkorábbi érintett fázisra** ugrik (02 < 03 < 04), majd onnan deriválja le újra a downstream fázisokat — különben a későbbi fázisok hibás alapra épülnének. (Súlyos konvenció-ütközés `00`-ra mutat: ez emberi döntést igényel a `conventions.md` szintjén — ilyenkor a hurok megáll és kérdez, nem javít automatikusan.)
 

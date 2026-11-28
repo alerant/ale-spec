@@ -22,7 +22,7 @@ scripts:
   - "scripts/failed-validation.py — the number and the closing of the dev-test failure description (--folder dev-test), and the condition of skipping the dev test (env-open)"
   - "scripts/pr-round.py — the main-branch check (fresh), the verdict of the fix loop of the dev test (verdict --folder dev-test) and the failure description of ds22 (describe)"
   - "scripts/ds22-gate-check.py — the gate of the generated documentation after a fix of the loop"
-  - "scripts/notify.py — notification on failure"
+  - "scripts/plugin-run.py — the plugin instances of the after_merge_deploy_test anchor (notification, Jira)"
   - "scripts/cycle-status.py — the generated cycle-status.md (--write)"
   - "scripts/drift-check.py — the gate of a pending drift and the check of the incorporation"
   - "scripts/contract-guard.py — whether a cell of the machine table fixed in place really is mechanical"
@@ -317,7 +317,7 @@ A failure is **not a reopening**, it is the continuation of the still open cycle
 
    _(in a quick-flow cycle: `/as-validate-quick-flow input: @specs/cycle-NN_quick-flow_<cycle-name> round-folder: dev-test`.)_
 
-   - The skill runs by its own rules (its parameter table for the `dev-test` folder): the **first round starts from the evidence of the dev test failure** (the failed items of the `results.json` of `test-report/dev-test/`, the error of the health check or of the deploy with `diagnostics.log` — as `DT-NN` items among the findings of the round), the fixing agents fix, and the full round runs a **trial deploy** with the bumped version after the tests, the static layer (with the code analyzer) and the review (if the project has a trial target), then a **dev deploy**: it deploys the fixed code of the cycle with the bumped version onto the dev environment, runs the health check and the dev test — always next to `Deploy status: ready`, regardless of the `## <sec:cv_deploy_conditions>` section —, and every such deploy opens a new attempt block in `dev-test-report.md` (the result goes into the root of the folder too); at most **three fix attempts on one shared counter** (`test-report/dev-test/failure-counter.json`); in a non-fixable case it stops immediately and writes a failure description into the `dev-test/` folder.
+   - The skill runs by its own rules (its parameter table for the `dev-test` folder): the **first round starts from the evidence of the dev test failure** (the failed items of the `results.json` of `test-report/dev-test/`, the error of the health check or of the deploy with `diagnostics.log` — as `DT-NN` items among the findings of the round), the fixing agents fix, and the full round runs a **trial deploy** with the bumped version after the tests, the static layer (with the plugins of `validate_scan`) and the review (if the project has a trial target), then a **dev deploy**: it deploys the fixed code of the cycle with the bumped version onto the dev environment, runs the health check and the dev test — always next to `Deploy status: ready`, regardless of the `## <sec:cv_deploy_conditions>` section —, and every such deploy opens a new attempt block in `dev-test-report.md` (the result goes into the root of the folder too); at most **three fix attempts on one shared counter** (`test-report/dev-test/failure-counter.json`); in a non-fixable case it stops immediately and writes a failure description into the `dev-test/` folder.
    - **If your platform cannot start a skill from a skill** (a platform limit, not a decision), stop, and the closing message gives the user the command above; after the validation run this skill again — it continues from step 3 (the last closed round of `dev-test/` is a green full round → point 5).
    - **The verdict of the loop** is mechanical:
      ```bash
@@ -354,13 +354,11 @@ A failure is **not a reopening**, it is the continuation of the still open cycle
    git add specs/cycle-NN-<cycle-name>/test-report/dev-test specs/cycle-NN-<cycle-name>/cycle-status.md VERSION <the files of the CHANGED lines of step 2>
    git commit -m "cycle-NN: 09 - dev test failed (failed-validation-NN)"
    ```
-5. **Notification:**
+5. **The `after_merge_deploy_test` anchor on the stop branch** — once, its plugin instances (notification, Jira) learn from the cycle's files what happened; a `FAIL_*` only warns here:
    ```bash
-   python3 <platform-scripts-mappa>/notify.py --phase dev-test \
-     --cycle specs/cycle-NN-<cycle-name> --status fail \
-     --body "<the cause of the failure> — test-report/dev-test/failed-validation-NN.md"
+   python3 <platform-scripts-mappa>/plugin-run.py --point after_merge_deploy_test --cycle-dir specs/cycle-NN-<cycle-name> --stopped
    ```
-   If the `Notification channel` is `none`, this step is left out.
+   `exit 3` → a call of an `mcp` / `agent` instance (by the printed rule), then the printed `--resume`. No bound instance → one line says so.
 6. **The continuation in front of the user:** print this message verbatim, and stop:
    <!-- INCLUDE:lang/09-merge.md#dev-teszt-bukas-uzenet -->
 
@@ -439,6 +437,8 @@ If a merge conflict occurs during the merge:
 ---
 
 ## 5. The closing message
+
+**The `after_merge_deploy_test` anchor — after the merge, before the closing message:** `python3 <platform-scripts-mappa>/plugin-run.py --point after_merge_deploy_test --cycle-dir specs/cycle-NN-<cycle-name>` — once; its plugin instances (for example a `webhook` notification, a `jira` comment) learn from the cycle's files what happened. A `FAIL_*` is only a warning line in the closing message here (the phase's work has already happened); `exit 3` → a call of an `mcp` / `agent` instance, then the printed `--resume`. The anchor's folder (`test-report/<…>/plugins/`) hides itself from git — no commit is needed.
 
 **Without a PR the cycle is closed by the green dev test and the merge** (without a deploy section by the merge): closing the roadmap entry and `cycle-status.md` already happened before the merge, on the cycle branch (step 4, 0/b), the merge brought the closed roadmap. `cycle-status.md` is a **generated file, not written by hand**: a rendering of the evidence, never a source — no gate ever reads it.
 

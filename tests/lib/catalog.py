@@ -24,6 +24,29 @@ def installer_switches():
     return opts, params
 
 
+def plugin_installer_switches():
+    """Az `install-plugin.sh` kapcsolói (a `parse_args` ágai, az `-h` és a `--from=…` alak
+    nélkül: az a `--from` ágán áll) és az `install-plugin.ps1` paraméterei."""
+    sh = (ROOT / "install-plugin.sh").read_text(encoding="utf-8")
+    body = sh[sh.index("parse_args() {"):sh.index("\n}\n", sh.index("parse_args() {"))]
+    opts = set(re.findall(r"^\s+(--[a-z][a-z-]*)(?:\||\))", body, re.MULTILINE)) | {"-h"}
+    ps = (ROOT / "install-plugin.ps1").read_text(encoding="utf-8-sig")
+    head = ps[:ps.find("function ")] if "function " in ps else ps
+    params = set(re.findall(r"^\s*\[(?:string|switch|string\[\])\]\s*\$([A-Za-z]+)", head, re.MULTILINE))
+    return opts, params
+
+
+def plugin_installer_errors():
+    """Az `install-plugin.sh` `error "…"` és az `install-plugin.ps1` `Write-Err "…"` üzenetei
+    (az állandó elejük)."""
+    def stem(msg):
+        return re.split(r"\$\{|\$[A-Za-z(]|'\$", msg)[0].strip()
+    sh = (ROOT / "install-plugin.sh").read_text(encoding="utf-8")
+    ps = (ROOT / "install-plugin.ps1").read_text(encoding="utf-8-sig")
+    return ({stem(m) for m in _SH_ERR.findall(sh) if stem(m)},
+            {stem(m) for m in _PS_ERR.findall(ps) if stem(m)})
+
+
 def installer_errors():
     """Az `install.sh` `error "…"` üzenetei és az `install.ps1` hibaüzenetei, a változó
     részek nélkül (az eset a szöveg állandó elejére illeszt)."""
@@ -72,6 +95,21 @@ def completeness_problems():
         for e in sorted(errs_ps):
             if not any(_covers(m, e) for m in t1p.get("errors", set())):
                 problems.append(f"T1′: az `install.ps1` hibaüzenetének nincs esete: {e!r}")
+    # Az `install-plugin.sh` / `.ps1` (a plugin-telepítő) ugyanígy, a saját eseteivel.
+    p_opts, p_params = plugin_installer_switches()
+    p_errs_sh, p_errs_ps = plugin_installer_errors()
+    if t1 is not None:
+        for o in sorted(p_opts - t1.get("plugin_switches", set())):
+            problems.append(f"T1: az `install-plugin.sh {o}` kapcsolónak nincs esete")
+        for e in sorted(p_errs_sh):
+            if not any(_covers(m, e) for m in t1.get("plugin_errors", set())):
+                problems.append(f"T1: az `install-plugin.sh` hibaüzenetének nincs esete: {e!r}")
+    if t1p is not None:
+        for p in sorted(p_params - t1p.get("plugin_switches", set())):
+            problems.append(f"T1′: az `install-plugin.ps1 -{p}` paraméternek nincs esete")
+        for e in sorted(p_errs_ps):
+            if not any(_covers(m, e) for m in t1p.get("plugin_errors", set())):
+                problems.append(f"T1′: az `install-plugin.ps1` hibaüzenetének nincs esete: {e!r}")
     # A keret scriptjeinek ágai (T0/scripts): a gépies lépéseket átvevő scripteknek mindnek van esete.
     from . import t0scripts
     covered = {name.split("/", 1)[0] for name, _ in t0scripts.CASES}

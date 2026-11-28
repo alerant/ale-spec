@@ -1,0 +1,32 @@
+{
+  "contract": 1,
+  "name": "sonar-local",
+  "type": "command",
+  "version": "1.0.0",
+  "description": "Sonar code analysis in the project's own local container (podman or docker, 127.0.0.1, no token) with the Quality Gate verdict; the container is stopped at the end of the validation.",
+  "defaults": {
+    "run": [
+      {
+        "point": "validate_scan",
+        "priority": 10
+      }
+    ],
+    "teardown": [
+      {
+        "point": "after_validate",
+        "priority": 10
+      }
+    ],
+    "timeout": 3600,
+    "plugin_settings": {
+      "project_key": "",
+      "scanner_command": "{runtime} run --rm --network=host -v \"{scan_dir}:/usr/src:z\" docker.io/sonarsource/sonar-scanner-cli -Dsonar.projectKey={sonar_key} -Dsonar.host.url={sonar_url}",
+      "runtime": "auto",
+      "image": "docker.io/library/sonarqube:community",
+      "skip_in_ci": true,
+      "blocking_severities": ["BLOCKER", "CRITICAL", "MAJOR"],
+      "startup_timeout": 300,
+      "analysis_wait": 300
+    }
+  }
+}

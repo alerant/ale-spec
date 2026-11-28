@@ -21,13 +21,12 @@ tree lives under [`docs/hu/`](../hu/README.md) with the same file names.
 | [Simplified (lightweight) flow](lightweight-flow.md) | The three-phase route: flowchart, loop breakers, optional agents, starter prompt. |
 | [The self-healing loops](self-healing-loops.md) | The `05-analyze` and `07-validate` loops in detail, plus the conventions they share. |
 | [The artifact files of a cycle](cycle-artifacts.md) | What a cycle leaves behind, the handover between phases, the tables of `plan.md`, question handling, and the `Done` status lifecycle. |
-| [Quality gates, decision log and review](quality-gates.md) | The code analysis (the Sonar plugin), the decision log, the validation report, and the as-reviewer agent. |
+| [Quality gates, decision log and review](quality-gates.md) | The code analysis (the plugins of the `validate_scan` anchor), the decision log, the validation report, and the as-reviewer agent. |
 | [docs-generated/ — living documentation](living-docs.md) | The living system documentation, the test conventions, the PDF export, and out-of-cycle test runs. |
 | **Setup and integration** | |
 | [conventions.md — Project conventions](conventions.md) | The project conventions file, the branching strategy, worktrees, and the phase-closing commit. |
 | [Automatic selection of models and effort levels](model-selection.md) | Which step runs on which model at which effort, and how `models.json` controls it. |
-| [Plugins](plugins.md) | What a plugin is, where it lives, its `plugin.json`, hooks and `result.json`, how `conventions.md` binds it — and how to write your own. |
-| [Setting up the Sonar plugin](sonar-plugin.md) | Sonar as the code analyzer: the three modes, where the address, the key and the token live, the per-language scanner setup, coverage, "new code", and what to do when it stops. |
+| [Plugins](plugins.md) | How a plugin is built (the anchors, the input and the answer), code and instance, instancing with `/as-project-setup`, a new plugin — and the eight factory plugins (Sonar among them). |
 | [CICD in ale-spec](centralized-ci.md) | The machine round after the PR is submitted: the chain, the `.ci/` entry points, the provider setup, the secrets and troubleshooting. |
 | [Agent-specific integration](platform-integration.md) | The platform limits: running commands in subagents, Antigravity CLI, Codex CLI. |
 | **Reference** | |

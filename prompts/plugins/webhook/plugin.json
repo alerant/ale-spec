@@ -1,0 +1,21 @@
+{
+  "contract": 1,
+  "name": "webhook",
+  "type": "command",
+  "version": "1.0.0",
+  "description": "Posts a short message to a Slack or Microsoft Teams incoming webhook (for example at the end of a 09 phase); a failed delivery is SKIPPED with the reason, it never stops a phase.",
+  "defaults": {
+    "run": [],
+    "teardown": [],
+    "timeout": 120,
+    "plugin_settings": {
+      "format": "slack",
+      "url_env": "",
+      "text": "ale-spec {cycle}: {point} on {branch} - {outcome}",
+      "title": "ale-spec {cycle}",
+      "skip_in_ci": false,
+      "only_in_ci": false,
+      "http_timeout": 15
+    }
+  }
+}

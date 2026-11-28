@@ -22,7 +22,7 @@ scripts:
   - "scripts/failed-validation.py — a dev-teszt hibaleírásának sorszáma és lezárása (--folder dev-test), és a dev-teszt kihagyásának feltétele (env-open)"
   - "scripts/pr-round.py — a fő ág ellenőrzése (fresh), a dev-teszt javító hurkának ítélete (verdict --folder dev-test) és a ds22 hibaleírása (describe)"
   - "scripts/ds22-gate-check.py — a generált dokumentáció kapuja a hurok javítása után"
-  - "scripts/notify.py — értesítés bukásnál"
+  - "scripts/plugin-run.py — az after_merge_deploy_test pont plugin-példányai (értesítés, Jira)"
   - "scripts/cycle-status.py — a generált cycle-status.md (--write)"
   - "scripts/drift-check.py — a függő drift kapuja és a beépítés ellenőrzése"
   - "scripts/contract-guard.py — a gépi tábla helyben javított cellája tényleg mechanikus-e"
@@ -317,7 +317,7 @@ A bukás **nem visszanyitás**, hanem a még nyitott ciklus folytatása — és 
 
    _(quick-flow ciklusban: `/as-validate-quick-flow input: @specs/cycle-NN_quick-flow_<cycle-name> kör-mappa: dev-test`.)_
 
-   - A skill a saját szabályai szerint fut (a paramétertáblája a `dev-test` mappára): az **első kör a dev-teszt bukásának bizonyítékából indul** (a `test-report/dev-test/` `results.json`-jának bukott tételei, a health-check vagy a deploy hibája a `diagnostics.log`-gal — `DT-NN` tételként a kör megállapításai közé), a javító ágensek javítanak, a teljes kör a tesztek, a statikus réteg (a kódelemzővel) és a review után **próba-telepítést** futtat a léptetett verzióval (ha a projektnek van próba-célja), utána **dev deployt**: a ciklus javított kódját a léptetett verzióval a dev-környezetre telepíti, health-checket és dev-tesztet futtat — `Deploy állapota: ready` mellett mindig, a `## <sec:cv_deploy_conditions>` szakasztól függetlenül —, és minden ilyen telepítés új kísérlet-blokkot nyit a `dev-test-report.md`-ben (az eredmény a mappa gyökerébe is kerül); legfeljebb **három javítási kísérlet egy közös számlálón** (`test-report/dev-test/failure-counter.json`); nem javítható esetben azonnal megáll, és hibaleírást ír a `dev-test/` mappába.
+   - A skill a saját szabályai szerint fut (a paramétertáblája a `dev-test` mappára): az **első kör a dev-teszt bukásának bizonyítékából indul** (a `test-report/dev-test/` `results.json`-jának bukott tételei, a health-check vagy a deploy hibája a `diagnostics.log`-gal — `DT-NN` tételként a kör megállapításai közé), a javító ágensek javítanak, a teljes kör a tesztek, a statikus réteg (a `validate_scan` pluginjaival) és a review után **próba-telepítést** futtat a léptetett verzióval (ha a projektnek van próba-célja), utána **dev deployt**: a ciklus javított kódját a léptetett verzióval a dev-környezetre telepíti, health-checket és dev-tesztet futtat — `Deploy állapota: ready` mellett mindig, a `## <sec:cv_deploy_conditions>` szakasztól függetlenül —, és minden ilyen telepítés új kísérlet-blokkot nyit a `dev-test-report.md`-ben (az eredmény a mappa gyökerébe is kerül); legfeljebb **három javítási kísérlet egy közös számlálón** (`test-report/dev-test/failure-counter.json`); nem javítható esetben azonnal megáll, és hibaleírást ír a `dev-test/` mappába.
    - **Ha a platformod skillből nem tud skillt indítani** (platform-korlát, nem döntés), állj meg, és a záró üzenet adja a felhasználónak a fenti parancsot; a validálás után futtasd újra ezt a skillt — a 3. lépéstől folytatja (a `dev-test/` utolsó lezárt köre zöld teljes kör → az 5. pont).
    - **A hurok ítélete** gépi:
      ```bash
@@ -354,13 +354,11 @@ A bukás **nem visszanyitás**, hanem a még nyitott ciklus folytatása — és 
    git add specs/cycle-NN-<cycle-name>/test-report/dev-test specs/cycle-NN-<cycle-name>/cycle-status.md VERSION <a 2. lépés CHANGED sorainak fájljai>
    git commit -m "cycle-NN: 09 - dev-teszt bukott (failed-validation-NN)"
    ```
-5. **Értesítés:**
+5. **Az `after_merge_deploy_test` pont a megállás ágán** — egyszer, a plugin-példányai (értesítés, Jira) a ciklus fájljaiból tudják, mi történt; a `FAIL_*` itt csak figyelmeztet:
    ```bash
-   python3 <platform-scripts-mappa>/notify.py --phase dev-test \
-     --cycle specs/cycle-NN-<cycle-name> --status fail \
-     --body "<a bukás oka> — test-report/dev-test/failed-validation-NN.md"
+   python3 <platform-scripts-mappa>/plugin-run.py --point after_merge_deploy_test --cycle-dir specs/cycle-NN-<cycle-name> --stopped
    ```
-   Ha a `Notification channel` `none`, ez a lépés kimarad.
+   `exit 3` → egy `mcp` / `agent` példány hívása (a kiírt szabály szerint), utána a kiírt `--resume`. Nincs bekötött példány → egy sor mondja ki.
 6. **A folytatás a felhasználó szeme elé:** írd ki szó szerint ezt az üzenetet, és állj meg:
    <!-- INCLUDE:lang/09-merge.md#dev-teszt-bukas-uzenet -->
 
@@ -439,6 +437,8 @@ Ha a merge során ütközés (merge conflict) lép fel:
 ---
 
 ## 5. Záró üzenet
+
+**Az `after_merge_deploy_test` pont — a beolvasztás után, a záró üzenet előtt:** `python3 <platform-scripts-mappa>/plugin-run.py --point after_merge_deploy_test --cycle-dir specs/cycle-NN-<cycle-name>` — egyszer; a plugin-példányai (például egy `webhook` értesítés, egy `jira` komment) a ciklus fájljaiból tudják, mi történt. A `FAIL_*` itt csak figyelmeztető sor a záró üzenetben (a fázis munkája már megtörtént); `exit 3` → egy `mcp` / `agent` példány hívása, utána a kiírt `--resume`. A pont mappája (`test-report/<…>/plugins/`) elrejti magát a git elől — commit nem kell.
 
 **A ciklust PR nélkül a zöld dev-teszt és a merge zárja** (deploy-szekció nélkül a merge): a roadmap-lezárás és a `cycle-status.md` a beolvasztás előtt, a ciklus ágán már megtörtént (4. lépés, 0/b), a merge a lezárt roadmapot hozta. A `cycle-status.md` **generált fájl, nem kézzel írt**: rendering a bizonyítékból, sosem forrás — kapu soha nem olvassa.
 

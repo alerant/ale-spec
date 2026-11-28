@@ -30,13 +30,12 @@
 #            `conventions.md` formátum-jelölője (`main-ahead-check.py
 #            --format-only`: régi alakon exit 2, a `frissítés`
 #            teendőjével); env varok (a
-#            NEVÜK, sosem az értékük), push-próba, értesítés-próba,
-#            a statikus ellenőrzések listája, a bekötött pluginok
-#            beállítása (`static-checks.py --check --ci`, `--local`
-#            alatt `--local`; a Sonar-plugin a `Sonar mode in CI` /
-#            `Sonar mode in cycle` szerint, a CI `remote` ágán a
-#            hiányzó CI-változót a nevével és a GitHub-helyével
-#            jelzi), a próba-telepítés hookja
+#            NEVÜK, sosem az értékük), push-próba,
+#            a statikus ellenőrzések listája, a plugin-példányok
+#            előellenőrzése (`plugin-run.py --preflight`: a bekapcsolt
+#            `command` példányok `check`-je a CI pontjain — a validate
+#            három pontja és az `after_merge` —; a hiányzó titkot a
+#            nevével és a teendővel jelzi), a próba-telepítés hookja
 #            (`.alespec-hooks/sandbox.sh`: kitöltve / váz; a váz a
 #            `ready` próba-telepítés mellett exit 2); és a még el nem
 #            döntött (`undecided`) mező a `## Review and merge`-ben
@@ -112,16 +111,12 @@
 #                       kísérlet), plusz tartalék. A pipeline job-időkorlátja ennél nagyobb.
 #   AS_CI_GIT_NAME · AS_CI_GIT_EMAIL   a CI commitjainak szerzője
 #   titkok (CE14): GH_TOKEN / GITLAB_TOKEN / SYSTEM_ACCESSTOKEN · az ágens kulcsa ·
-#                  a `Notification secret (env var)` által megnevezett változó · SONAR_TOKEN
-#   SONAR_HOST_URL · SONAR_PROJECT_KEY · SONAR_ORGANIZATION   a Sonar-plugin változói (ha a
-#                       kódelemző a Sonar, és `Sonar mode in CI: remote`): a szerver adatai —
-#                       CSAK a futás környezetéből (GitHubon `vars.*`), a `.alespec-env/` itt
-#                       nem számít; a token a `SONAR_TOKEN` titok
-#   AS_SONAR_SCOPE      ci | cycle — ezt a belépő állítja (a CI-ben `ci`, `--local` alatt
-#                       `cycle`): a pluginok futás-fajtája (`AS_RUN`) ebből számolódik, a
-#                       Sonar-plugin ebből tudja, melyik mező érvényes
-#   A statikus ellenőrzések (a kódelemző is) a `conventions.md`
-#   „Statikus és biztonsági ellenőrzések" listájából futnak, helyben és itt is —
+#                  a plugin-példányok titkai (a configjukban megnevezett változók, pl. SONAR_TOKEN)
+#   SONAR_HOST_URL · SONAR_PROJECT_KEY · SONAR_ORGANIZATION   a `sonar-remote` plugin CI-változói
+#                       (ha a projekt ilyen példányt köt be): a plugin maga olvassa
+#   A validálás ellenőrzései (kódelemzés, szkennerek) a `validate_scan` pont plugin-példányai
+#   (`.alespec-plugins/`), helyben és itt is ugyanazok — a CI végén, minden kimeneten egyszer
+#   az `after_merge` pont fut (`plugin-run.py --no-model`: a PR körének zárása, beolvasztás nélkül);
 #   a pipeline csak a környezetet adja (futtatókép, hálózat, titkok).
 #
 # ── LOKÁLIS MÓD (`--local`) ──────────────────────────────────────────────────
@@ -253,18 +248,6 @@ detect_provider() {
   return 1
 }
 
-run_url() {
-  if [ -n "${GITHUB_RUN_ID:-}" ] && [ -n "${GITHUB_REPOSITORY:-}" ]; then
-    printf '%s/%s/actions/runs/%s' "${GITHUB_SERVER_URL:-https://github.com}" \
-      "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID"
-  elif [ -n "${BUILD_BUILDID:-}" ] && [ -n "${SYSTEM_COLLECTIONURI:-}" ]; then
-    printf '%s%s/_build/results?buildId=%s' "$SYSTEM_COLLECTIONURI" \
-      "${SYSTEM_TEAMPROJECT:-}" "$BUILD_BUILDID"
-  elif [ -n "${CI_PIPELINE_URL:-}" ]; then
-    printf '%s' "$CI_PIPELINE_URL"
-  fi
-}
-
 # A szolgáltató feloldása — a `main`-ben, a cél-ág (BASE) kiszámítása ELŐTT, mert a `--local`
 # cél-ága már a szolgáltató CLI-jét hívja. A `--local` alapértéke: a bedrótozott CI_PROVIDER
 # (a `detect_provider` ezt veszi), csak ennek híján a gépen lévő `gh` → github.
@@ -390,15 +373,20 @@ push_evidence() {
   return 1
 }
 
-notify() {
-  local status="$1" body="$2" url
-  url="$(run_url)"
-  [ -n "$url" ] && body="${body}
-$(ui_text ci_run_url 'CI-futás: {url}' url="${url}")"
-  "$PYTHON_BIN" "${SCRIPT_DIR}/notify.py" --conventions "$CONVENTIONS" --phase "$PHASE" \
-    --cycle "$CYCLE" --status "$status" --body "$body" || \
-    warn "$(ui_text cirm_062 '  ⚠ az értesítés NEM ment ki (lásd fent) — a megállás ettől még megállás.')"
+# Az `after_merge` pont — a PR körének zárása: EGYSZER, minden kimeneten (a megállás ágán
+# `--stopped`-dal), modell nélkül (`--no-model`: az `mcp` / `agent` példány SKIPPED). A jelző
+# gátolja a második hívást (pl. a zöld-ági hívás utáni pipa-bukás `ce_fail`-je). Nem hív: a
+# `--dry-run`, a CE9 ismételt futása és a verseny miatti kilépés (az új futás zár).
+AFTER_MERGE_DONE=0
+after_merge_point() {
+  [ "$AFTER_MERGE_DONE" -eq 1 ] && return 0
+  AFTER_MERGE_DONE=1
+  local stop=()
+  [ "${1:-}" = "stopped" ] && stop=(--stopped)
+  "$PYTHON_BIN" "${SCRIPT_DIR}/plugin-run.py" --point after_merge --cycle-dir "$CYCLE" --no-model "${stop[@]}" || \
+    warn "$(ui_text cirm_062 '  ⚠ az after_merge pont plugin-példányai nem futottak le (lásd fent) — a kör eredménye ettől nem változik.')"
 }
+
 
 # ── a PR azonosítása (CE-ID) ─────────────────────────────────────────────────
 # A base-ref átadásával — eltérő cél-ágakra ugyanarról a head-ágról két nyitott
@@ -509,10 +497,11 @@ ce_fail() {
     VERSION_PATHS=()
   fi
   "$PYTHON_BIN" "${SCRIPT_DIR}/cycle-status.py" "$CYCLE" --write >/dev/null 2>&1 || true
-  local pushed=1
+  local pushed=1 race=0
   push_evidence "$(ui_text ci_ev_stopped "megállt kör (${PHASE})" "phase=${PHASE}")" || pushed=0
   local head; head="$(remote_head)"
   if [ "$pushed" -eq 0 ] && [ -n "$START_SHA" ] && [ "$head" != "$START_SHA" ]; then
+    race=1
     # Verseny: a fejlesztő közben push-olt. Az új commitra az ÚJ futás ad pipát —
     # a piros pipát itt kitenni egy még ki sem értékelt commitot festene be.
     warn "$(ui_text cirm_068 '  ⚠ a forrás-ág közben továbblépett ({v1}) — a pipát az új futás teszi ki.' v1="${head:0:12}")"
@@ -522,18 +511,9 @@ ce_fail() {
       warn "$(ui_text cirm_069 '  ⚠ a piros pipa kiírása nem sikerült — a pipeline always() ága pótolja.')"
   fi
   pr_comment || true
-  local desc; desc="$(newest_description)"
-  notify fail "${reason}${desc:+
-$(ui_text ci_fail_desc 'Hibaleírás: {desc}' desc="${desc}")}
-$(ui_text ci_fail_resume 'A PR-kommentben a folytatás pontos parancsa áll.')"
+  [ "$race" -eq 0 ] && after_merge_point stopped
   warn "  ✗ exit ${code}"
   exit "$code"
-}
-
-# A legújabb, nem lezárt hibaleírás a kör mappájában (üres, ha nincs).
-newest_description() {
-  "$PYTHON_BIN" "${SCRIPT_DIR}/pr-round.py" verdict "$CYCLE" --folder "$FOLDER" 2>/dev/null \
-    | sed -n 's/^description: //p' | head -1
 }
 
 # A job megszakítása (a pipeline időkorlátja, kézi leállítás): a bizonyíték az
@@ -622,9 +602,9 @@ ce2_install() {
     warn "$(ui_text cirm_089 '      .agents/scripts, .codex/scripts, .github/scripts). Felülbírálás: AS_SCRIPTS_DIR')"
     missing=1
   else
-    for f in run-tests.py static-checks.py plugin_loader.py report-gate-check.py \
+    for f in run-tests.py plugin_loader.py plugin-run.py alespec_plugin.py report-gate-check.py \
              validate-gate-check.py write-scope-check.py failed-validation.py pr-round.py \
-             ds22-gate-check.py version-bump.py notify.py cycle-status.py lang_keys.py \
+             ds22-gate-check.py version-bump.py cycle-status.py lang_keys.py \
              secrets_env.py secrets-check.py roadmap-close.py roadmap-merge.py \
              main-ahead-check.py doc_parsers.py framework_files.py review-diff.py; do
       [ -f "${SCRIPT_DIR}/${f}" ] || { warn "$(ui_text cirm_090 'HIBA: hiányzó script: {script_dir}/{f}' script_dir="${SCRIPT_DIR}" f="${f}")"; missing=1; }
@@ -693,7 +673,7 @@ load_secrets() {
     done
   done
   [ -n "$loaded" ] && log "  · .alespec-secrets/ + .alespec-env/: ${loaded}"
-  # a fájlból jött nevek: a `Sonar mode in CI: remote` ága ezeket nem veszi a CI környezetének
+  # a fájlból jött nevek: egy CI-változót kérő plugin (pl. a `sonar-remote`) ezeket nem veszi a CI környezetének
   [ -n "${AS_ENV_FROM_FILES:-}" ] && export AS_ENV_FROM_FILES
   return 0
 }
@@ -727,7 +707,7 @@ ce_pre() {
   fi
 
   # A még el nem döntött (`undecided`) mező (`PR submission`, `Skip PR validation if
-  # unchanged`, `Sonar mode in CI`, `Notification channel`): a CI nem talál ki helyette értéket —
+  # unchanged`): a CI nem talál ki helyette értéket —
   # egy csendes `no` a legrosszabb helyen döntene. A mező neve, a javaslat és a parancs.
   local und
   if und="$("$PYTHON_BIN" -c 'import sys
@@ -735,7 +715,7 @@ sys.path.insert(0, sys.argv[1])
 from pathlib import Path
 from doc_parsers import undecided_fields, undecided_message
 hits = undecided_fields(Path(sys.argv[2]).read_text(encoding="utf-8"))
-for key in ("review_and_merge", "notification"):
+for key in ("review_and_merge",):
     if key in hits:
         print(undecided_message(key, name=hits[key][0]))' "$SCRIPT_DIR" "$CONVENTIONS" 2>/dev/null)" && [ -n "$und" ]; then
     while IFS= read -r line; do warn "  ✗ ${line}"; done <<< "$und"
@@ -850,22 +830,16 @@ for key in ("review_and_merge", "notification"):
   else
     log "$(ui_text cirm_117 '  ✓ a statikus ellenőrzések listája: „{v1}”' v1="$(lang_sec cv_static_checks)")"
   fi
-  if [ -n "${AS_SONAR_SCAN_CMD:-}" ]; then
-    log "$(ui_text cirm_118 '  ⚠ az AS_SONAR_SCAN_CMD megszűnt, és nem fut: a Sonar-elemzés parancsa a statikus')"
-    log "$(ui_text cirm_119 '    ellenőrzések listájába tartozik (a scanner a pipeline képéből is hívható onnan)')"
-  fi
-  # A bekötött pluginok előellenőrzése (`static-checks.py --check`) a drága ágens-futás ELŐTT:
-  # a CI-ben `--ci` (a Sonar-pluginnál a `Sonar mode in CI`: a CI-változók, az elérés, a PR
-  # azonosítója; `local` → a keret konténere a futtatón), a fejlesztő gépén (`--local`) a
-  # ciklus-mező szerint. A PR adatai a belépő feloldott értékeiből — a plugin a környezetből olvas.
+  # A plugin-példányok előellenőrzése a drága ágens-futás ELŐTT (`plugin-run.py --preflight`):
+  # a bekapcsolt `command` példányok `check`-je a CI pontjain; a hiányzó titkot a nevével és a
+  # teendővel jelzi. A PR adatai a belépő feloldott értékeiből — a plugin a környezetből olvas.
   export AS_HEAD_REF="${AS_HEAD_REF:-${HEAD_REF:-}}" AS_BASE_REF="${AS_BASE_REF:-${BASE:-}}"
   if [ "$LOCAL" -ne 1 ] && [ -z "${AS_PR_ID:-}" ]; then
     local prid; prid="$(resolve_pr)" || prid=""
     [ -n "$prid" ] && export AS_PR_ID="$prid"
   fi
-  local pmsg pflag pline
-  if [ "$LOCAL" -eq 1 ]; then pflag="--local"; else pflag="--ci"; fi
-  if pmsg="$("$PYTHON_BIN" "${SCRIPT_DIR}/static-checks.py" --check "$pflag" --conventions "$CONVENTIONS" 2>&1)"; then
+  local pmsg pline
+  if pmsg="$("$PYTHON_BIN" "${SCRIPT_DIR}/plugin-run.py" --preflight 2>&1)"; then
     while IFS= read -r pline; do [ -n "$pline" ] && log "  · $pline"; done <<EOF_PLUGINS
 $pmsg
 EOF_PLUGINS
@@ -892,15 +866,6 @@ EOF_PLUGINS
       warn "  ✗ $(no_err_prefix "${hook_err}")"
       bad=1
     fi
-  fi
-
-  # Értesítés: ha épp ennek a titka hiányzik, nincs mivel szólni — ezért itt,
-  # hangosan (a néma átlépés a legrosszabb: a fejlesztő azt hinné, értesülne).
-  if ! "$PYTHON_BIN" "${SCRIPT_DIR}/notify.py" --conventions "$CONVENTIONS" --dry-run \
-        --phase pr-validate --cycle "$CYCLE" >/dev/null; then
-    warn "$(ui_text cirm_126 '  ✗ az értesítés konfigurációja hibás (lásd fent) — CE-FAIL')"; bad=1
-  else
-    log "$(ui_text cirm_127 '  ✓ értesítés: {v1}' v1="$(rm_field "Notification channel" || true)")"
   fi
 
   # A push-jog — írás nélküli próba. Forkos PR-en nincs push (a token csak olvas).
@@ -1240,10 +1205,9 @@ main() {
   done
 
   cd "$PROJECT_ROOT" || { warn "$(ui_text cirm_188 'HIBA: a projekt gyökere nem elérhető: {project_root}' project_root="${PROJECT_ROOT}")"; exit 2; }
-  # A pluginok futás-fajtája (`AS_RUN`) ebből számolódik — a Sonar-plugin ebből tudja, melyik
-  # mező érvényes: a CI-ben a `Sonar mode in CI`, a fejlesztő gépén (`--local`) a
-  # `Sonar mode in cycle`. Az ágens-futás is örökli.
-  if [ "$LOCAL" -eq 1 ]; then export AS_SONAR_SCOPE=cycle; else export AS_SONAR_SCOPE=ci; fi
+  # A `--local` kör a fejlesztő gépén fut: a plugin-példányok ne vegyék CI-futásnak (az ágens
+  # `AS_CI_RUN=1`-et kap) — a `skip_in_ci` / `only_in_ci` a gépen futó változat szerint dönt.
+  if [ "$LOCAL" -eq 1 ]; then export AS_CI_LOCAL=1; fi
   load_secrets
   log "$(ui_text cirm_189 'ci-run-review-merge.sh — {project_root}{v1}' project_root="${PROJECT_ROOT}" v1="$([ "$LOCAL" -eq 1 ] && ui_text ci_local_mode ' (lokális mód)')")"
   SCRATCH="$(mktemp -d "${TMPDIR:-/tmp}/alespec-pr-round.XXXXXX")" || { warn "$(ui_text cirm_x17 'HIBA: nincs ideiglenes mappa')"; exit 2; }
@@ -1330,12 +1294,11 @@ main() {
   fi
   trap - TERM INT
 
-  # Javítás után a gazdának szólni kell akkor is, ha a kör zöld: a pipa egyedül
-  # nem mondja meg, hogy a CI kódot és esetleg tesztet változtatott.
+  # Javítás után a gazdának szólni kell akkor is, ha a kör zöld: a pipa egyedül nem mondja meg,
+  # hogy a CI kódot és esetleg tesztet változtatott (a PR-komment; értesítés az `after_merge`-ből).
   if [ "${FIXES:-0}" -gt 0 ]; then
-    step "$(ui_text cirm_199 'PR-komment és értesítés — a körben javítás történt')"
+    step "$(ui_text cirm_199 'PR-komment — a körben javítás történt')"
     pr_comment || true
-    notify info "$(ui_text cirm_200 'A PR körében a validálás {fixes} javítási kísérlettel zöldre zárult (szerző: {v1}). A részletek a PR-kommentben; a bizonyíték: {cycle}/test-report/{folder}/.' fixes="${FIXES}" v1="$(git log -1 --format=%an "$PRE_VALIDATE_SHA" 2>/dev/null || printf '?')" cycle="${CYCLE}" folder="${FOLDER}")"
   fi
 
   step 'CE7 — pipa'
@@ -1348,6 +1311,9 @@ main() {
   fi
 
   ce7b_close_roadmap
+
+  step "$(ui_text cirm_after_merge 'after_merge — a PR körének zárása (plugin-példányok)')"
+  after_merge_point
 
   ce_done
 }

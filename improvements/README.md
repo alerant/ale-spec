@@ -13,8 +13,8 @@ improvements/
   improvement-cycles/          a körök fájljai: improve-listNN[.M].md + -tasks.md (+ -notes, -validation),
                                és a hibajavítások: bugfix-<dátum>-<slug>.md + -tasks.md
   improvement-prompts/
-    asdev-common.md            a hét skill közös szabályai (modell-őr, commit-alakok, token, sablon)
-    skills/asdev-*/SKILL.md    a hét fejlesztői skill forrása
+    asdev-common.md            a nyolc skill közös szabályai (modell-őr, commit-alakok, token, sablon)
+    skills/asdev-*/SKILL.md    a nyolc fejlesztői skill forrása
     agents/improvement-validator.md   az ellenőrző ágens forrása
   scripts/
     improvement-status.py      az állapot-tábla generálása és ellenőrzése
@@ -27,10 +27,11 @@ improvements/
   README.md                    ez a fájl
 ```
 
-## A hét skill és a sorrendjük
+## A nyolc skill és a sorrendjük
 
 ```
   /asdev-create-improvement-spec ─┐
+  /asdev-create-plugin ───────────┤
   /asdev-report-bug ──────────────┼─→ /asdev-validate-improvement ─→ /clear ─→ /asdev-impl-improvement-from-spec ─→ /asdev-merge-and-release
   /asdev-create-spec-from-issue ──┘        (mindig a második lépés)
 
@@ -41,6 +42,7 @@ improvements/
 | skill | mit csinál | státusz utána |
 |---|---|---|
 | `/asdev-create-improvement-spec [cél]` | frissíti a `main`-t, felajánlja a következő sorszámot (vagy egy alsorszámot), ágat nyit (`improve-listNN`), megírja a listát és a `-tasks.md`-t a Dokumentáció szakasszal, commitol | `Specifikáció alatt` |
+| `/asdev-create-plugin [név és cél]` | új gyári plugin: egy kör felvétele plugin-szabásra — csak `command` típus (egy `mcp` / `agent` igény a gyári plugin egy példánya, egy parancssor a `command` példánya); a plugin kérdései (név, pont, a négy státusz szabálya, a stabil `id`, a `check`, a `plugin_settings`, a titkok nevei), a lista szokásos csomagjai (a plugin fájljai a `templates/` mintájára, T0-esetek, a `plugins.md` sora); a végrehajtás a szokásos úton | `Specifikáció alatt` |
 | `/asdev-report-bug [leírás]` | bekéri a hiba adatait, reprodukálja a mai `main`-en, `bugfix/<slug>` ágat nyit, javítási listát ír, commitol | `Specifikáció alatt` |
 | `/asdev-create-spec-from-issue <URL\|fájl>` | egy GitHub-issue-ból (vagy issue-fájlból) ugyanezt; a jelentés verzióját a mai `main`-nel veti össze; megerősítés után felteszi az issue címkéit és az `in-progress` címkét egy „felvéve” kommenttel; a fejlécbe a `Forrás:` sor kerül | `Specifikáció alatt` |
 | `/asdev-brainstorm [téma \| NN]` | beszélgetés a keretről: ötletelés, kérdés, hogy mi hogyan működik — a forrásból, `fájl:sor`-ral; csak a gitignore-olt munkafájlját írja (`improvements/brainstorm/NN-<slug>.md`), nem commitol; ha kör lesz belőle, kész `/asdev-create-improvement-spec` parancsot ad | — |
@@ -49,7 +51,7 @@ improvements/
 | `/asdev-merge-and-release <lista>` | a kapu (`can-merge`, zöld keret-teszt futást is kér) után a `main`-be olvaszt, frissíti a táblát; a lista `Forrás:` sorának issue-it lezárja (`completed`, komment a merge-SHA-val); kérésre kiadást készít verziószám-ajánlással; push, release és az issue-lépések csak megerősítéssel | `Master merge kész` |
 
 A skillek **csak kézi hívásra** futnak (`disable-model-invocation: true`) — magától egyik sem
-indul. A specifikáló skillek (`create`, `report-bug`, `from-issue`, `validate`) csak a kör
+indul. A specifikáló skillek (`create`, `create-plugin`, `report-bug`, `from-issue`, `validate`) csak a kör
 fájljait és az állapot-táblát írják, a beszélgető `brainstorm` csak a saját munkafájlját. A validálás után, a végrehajtás előtt `/clear` kell, hogy
 az `impl` friss kontextussal induljon.
 

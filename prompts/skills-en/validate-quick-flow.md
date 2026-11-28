@@ -21,7 +21,7 @@ scripts:
   - "scripts/validate-gate-check.py — the entry (the statuses, the categories of the validation) and the gates of the round (tasks, review, round block, RUN1)"
   - "scripts/round-log.py — opening/closing the `## <sec:round> N` block + the round-NN folder"
   - "scripts/run-tests.py — running the tests from the project-level table of conventions.md (--table-source conventions --only …)"
-  - "scripts/static-checks.py — the static and security checks from the list in conventions.md"
+  - "scripts/plugin-run.py — the plugin instances of the three validation anchors (before_validate, validate_scan, after_validate)"
   - "scripts/contract-guard.py — the contract integrity gate"
   - "scripts/failure-counter.py — the run log and the stop: at most three fix attempts"
   - "scripts/write-scope-check.py — the write scope of the fix (validation mode: snapshot + comparison)"
@@ -43,7 +43,7 @@ shared:
 
 ---
 
-This is the validation of the simplified (quick-flow) cycles: the sibling of `07` (`/as-validate`), **built from the same shared parts** — the same round (fast tests → the static layer: static checks with the code analyzer and code review → heavy tests), the same round-type rule (a PASS only from a full round — or, in a cycle without a product change, from the support-code round, which runs only the fast tests), the same self-healing loop, the same stop and the same halt. It is the mandatory closing step of Phase 3 of the quick-flow, and it runs the same way in the PR round; between the two only the round folder differs. **How it differs from `07`:**
+This is the validation of the simplified (quick-flow) cycles: the sibling of `07` (`/as-validate`), **built from the same shared parts** — the same round (fast tests → the static layer: the plugins of `validate_scan` and code review → heavy tests), the same round-type rule (a PASS only from a full round — or, in a cycle without a product change, from the support-code round, which runs only the fast tests), the same self-healing loop, the same stop and the same halt. It is the mandatory closing step of Phase 3 of the quick-flow, and it runs the same way in the PR round; between the two only the round folder differs. **How it differs from `07`:**
 
 | | `/as-validate` (`07`) | `/as-validate-quick-flow` |
 |---|---|---|
@@ -151,7 +151,7 @@ Check that the implementation of the cycle is complete, correct **and has passed
 3. **`tasks.md`**: is every task in `[x]` status?
 4. **The `as-reviewer` subagent — the code review**: did any open `<status:must_fix>` item remain in the diff of the cycle?
 
-**Your role is a deterministic checker until a PASS, and an orchestrator in case of a FAIL.** If the validation finds a FAIL, you do **not** simply hand control back to the user, but **conduct a self-healing loop** (a fixer agent → the write-scope and the contract integrity gate → a re-validation), until there is a PASS — **for at most three fix attempts, on one shared counter**; in a non-fixable case you stop at once, and write a **failure description** for the quick-flow. The fixing is not done by you: according to the `fixer:` field of the item — for a test and by default a static (code analyzer) failure the `as-implement-fixer`, for a review item the `as-review-fixer` subagent, from the worklist in the round folder.
+**Your role is a deterministic checker until a PASS, and an orchestrator in case of a FAIL.** If the validation finds a FAIL, you do **not** simply hand control back to the user, but **conduct a self-healing loop** (a fixer agent → the write-scope and the contract integrity gate → a re-validation), until there is a PASS — **for at most three fix attempts, on one shared counter**; in a non-fixable case you stop at once, and write a **failure description** for the quick-flow. The fixing is not done by you: according to the `fixer:` field of the item — for a test and plugin item the `as-implement-fixer`, for a review item the `as-review-fixer` subagent, from the worklist in the round folder.
 
 > **Why it is mandatory here too:** the three phases of the quick-flow run the tests step by step, but without a review, a static check and machine evidence. This skill adds the same quality gate that the full flow has in `07` — the size of the quick-flow does not grow because of it, since the validation lives in a separate skill and is only loaded when it runs.
 
@@ -182,7 +182,7 @@ Part of the sections below (the round handling, the validation steps, the self-h
 
 ## Context loading rules
 
-> **🔴 The principle: if there is a script for it, do not read a file.** The statuses, the open tasks, the round blocks, the verdict of the static checks, the diff of the protected paths and the test counts all come from scripts. The raw test log, the code analyzer's report and the `git diff` **must never get into the main context**, unless a gate explicitly directs you there.
+> **🔴 The principle: if there is a script for it, do not read a file.** The statuses, the open tasks, the round blocks, the verdict of the plugin anchors, the diff of the protected paths and the test counts all come from scripts. The raw test log, the plugins' reports and the `git diff` **must never get into the main context**, unless a gate explicitly directs you there.
 
 - Read `spec-plan.md` — it is short, and here it is the spec and the plan in one: you need the goal, the technical outline, the testing strategy and the <sec:test_categories> section from it.
 - Read `tasks.md`.
@@ -280,11 +280,11 @@ At the end of your answer you must place a direct, clickable link to `validation
 
 ## Status handling
 
-> **The PASS is automatic, because it is based on deterministic checks (tests + static checks with the code analyzer + review). A user confirmation is NOT needed — do not ask for a confirmation before switching to `<status:done>` status.**
+> **The PASS is automatic, because it is based on deterministic checks (tests + the plugins of `validate_scan` + review). A user confirmation is NOT needed — do not ask for a confirmation before switching to `<status:done>` status.**
 
 ### PASS
 
-Every test of the listed categories passed (with evidence, in the `results.json` of the round), every task is `[x]`, the static checks are green (the code analyzer too — with `Code analyzer: none`, or if it did not run in the run, the report says so), **the code review ran, and there is no open `<status:must_fix>` in the "<sec:round_findings>" table of the round**, and the two gates were clean after every fix.
+Every test of the listed categories passed (with evidence, in the `results.json` of the round), every task is `[x]`, every plugin of `validate_scan` is `PASS` or `SKIPPED` (the report states the reason of a `SKIPPED`), the `after_validate` anchor did not stop, **the code review ran, and there is no open `<status:must_fix>` in the "<sec:round_findings>" table of the round**, and the two gates were clean after every fix.
 
 > **🔴 The source of the PASS can only be a full round.** If the last round was **quick**, there is **no PASS**: start a full confirming round, and decide from its result. The check: `— <status:round_type_full>` stands in the header of the `## <sec:round> N` block to be closed, and the heavy test (or the reason of leaving it out), the static checks **and the code review that ran** appear in the step table. **The exception is the support-code round** (after the `PRODUCT-CHANGE: no` + `QUICK-CATEGORY: yes` lines of the entry): a green support-code round is a PASS — `— <status:round_type_support>` in the header, the lines of the fast tests and of the skipped steps in the step table; the closing gate measures again, and if a product change came meanwhile, the support-code round is not valid.
 
@@ -297,6 +297,7 @@ What to do:
    ```
    It only closes the descriptions of this folder; the description of another check (the PR round, the dev test) is closed by the next green run of that check.
 3. **Take the `[validate-loop]` marker off** (if the loop ran): the status of `tasks.md` switches to `<status:done>` — without a marker. You do not touch the status of `spec-plan.md`. The worklists of the rounds stay in the round folders.
+3.b **The `after_validate` anchor** (see "The end of the validation — the `after_validate` anchor"): `plugin-run.py --point after_validate --round-dir <the folder of the green full round>` — `exit 0` → on; `exit 2` → **no PASS**: the stop branch (VD5), the anchor has already run.
 4. **A single closing commit**, according to the procedure of the *Phase-closing commit* section — **mandatory**.
 <!-- INCLUDE:lang/validate-quick-flow.md#zaro-uzenet -->
    > **Place the direct, clickable link of `validation-report.md`** — in the phase's own sentence, **before** the output of `phase-commit.py`: the script's output is the end of the answer, nothing after it.

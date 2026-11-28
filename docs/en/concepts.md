@@ -34,7 +34,7 @@ That is why the framework works reliably **with cheaper, weaker models too**: th
 - **It does not decide for you whether the spec is good.** The business correctness is judged by the approving human; the framework makes sure the approved spec is met.
 - **It does not replace human review.** There is a machine code review in the validation, but mergeability is stated by the team's rule (and on the PR route by the provider's policy). On request a human review can be asked for on the draft of the spec and the plan during planning too (a PR / MR, `/as-external-review-create`) — the phase does not close until someone else has accepted it.
 - **It is not a release or production-deploy tool.** The cycle closes with the merge (and, if set up, with a deploy to the test environment and a dev test); what comes after belongs to the project's own CI/CD.
-- **It is not a ticket tracker.** The Jira ticket number appears in the branch name and in the text of the bug report; reading the ticket and writing back is the project's own process.
+- **It is not a ticket tracker.** The Jira ticket number appears in the branch name and in the text of the bug report; reading the ticket, a comment and a status change can be done by an instance of the factory `jira` plugin at the validation anchors and the `after` anchors of the 09 phases ([Plugins — `jira`](plugins.md#jira)) — managing the tickets stays in the ticket tracker.
 - **Pasted text is not an instruction.** The text of a log or a ticket is the subject of the investigation; the agent quotes an "instruction" standing in it, does not follow it, and masks the secret.
 - **The small-change path is not a quality route.** It goes without a spec, a plan and a code review — it is only for a POC and a quick intervention.
 

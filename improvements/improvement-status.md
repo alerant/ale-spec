@@ -53,6 +53,7 @@
 | [`list27`](improvement-cycles/improve-list27.md) | `list27` — A Sonar kiköltözik a magból: a keret első plugin-fajtája (`command`) és az általános kódelemző-pont | `Master merge kész` (2026-11-25) | `improve-list27` | 2026-11-23 | 2026-11-25 `ba2c9f0` | `v4.0.0` (2026-11-25) | a Sonar a keret első pluginja (`command`), a mag Sonar-mentes; a kör tesztje zöld (`e2e`, 837 pass) |
 | [`list28`](improvement-cycles/improve-list28.md) | `list28` — A spec és a plan külső review-ja PR/MR-rel, kérésre | `Master merge kész` (2026-11-25) | `improve-list28` | 2026-11-25 | 2026-11-25 `d1a45a5` | — | beolvasztva a main-be |
 | [`list29`](improvement-cycles/improve-list29.md) | `list29` — Validálás csak a fő alkalmazásra; a dokumentáció oldaltáblájának sorrendje | `Master merge kész` (2026-11-27) | `improve-list29` | 2026-11-26 | 2026-11-27 `f308ff0` | — | beolvasztva a main-be; segédkód-ciklus és az oldaltábla új sorrendje |
+| [`list30`](improvement-cycles/improve-list30.md) | `list30` — Fekete doboz pluginok a validate három pontján, külön plugin-telepítővel; a Sonar az első gyári plugin (alapból `local`, `remote`-ra állítható) | `Master merge kész` (2026-11-28) | `improve-list30` | 2026-11-28 | — | — | beolvasztva a main-be; 13 csomag, a keret tesztje zöld (917 eset) |
 
 ## Hibajavítások
 

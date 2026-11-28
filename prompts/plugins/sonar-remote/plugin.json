@@ -1,0 +1,31 @@
+{
+  "contract": 1,
+  "name": "sonar-remote",
+  "type": "command",
+  "version": "1.0.0",
+  "description": "Sonar code analysis on an existing server (company SonarQube, SonarCloud, a server under a path prefix) with the Quality Gate verdict; pull request analysis in CI.",
+  "defaults": {
+    "run": [
+      {
+        "point": "validate_scan",
+        "priority": 10
+      }
+    ],
+    "teardown": [],
+    "timeout": 3600,
+    "plugin_settings": {
+      "scheme": "https",
+      "host": "",
+      "port": "",
+      "path_prefix": "",
+      "project_key": "",
+      "organization": "",
+      "token_env": "",
+      "scanner_command": "{runtime} run --rm --network=host -e SONAR_TOKEN -v \"{scan_dir}:/usr/src:z\" docker.io/sonarsource/sonar-scanner-cli -Dsonar.projectKey={sonar_key} -Dsonar.host.url={sonar_url}",
+      "only_in_ci": false,
+      "skip_in_ci": false,
+      "blocking_severities": ["BLOCKER", "CRITICAL", "MAJOR"],
+      "analysis_wait": 300
+    }
+  }
+}

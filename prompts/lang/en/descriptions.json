@@ -1,5 +1,5 @@
 {
-  "as-project-setup": "alespec 00 — project setup: create conventions.md, change one section (/as-project-setup <section> <request>), update the old form.",
+  "as-project-setup": "alespec 00 — project setup: conventions.md, one section (/as-project-setup <section> <request>), the plugin instances (plugins), update.",
   "as-add-cycles": "alespec 01 — plan the cycles (roadmap): a new cycle, starting a planned item, abandoning a cycle; from an HLD/LLD or a brainstorm.",
   "as-write-spec": "alespec 02 — the spec.md of a cycle from the roadmap: business behavior, DoD, test cases; with questions and assumptions.",
   "as-write-code-plan": "alespec 03a — the code half of the plan once spec.md is Ready for planning: coordinates, planned changes, architecture, config.",
@@ -7,7 +7,7 @@
   "as-write-tasks": "alespec 04 — break the plan into tasks once plan.md is Ready for tasks: [RED] / [GREEN] / [CHECK] tasks.",
   "as-analyze": "alespec 05 — a cross-phase consistency gate across the spec, the plan and the tasks, with a self-fixing loop, before coding.",
   "as-implement": "alespec 06 — the implementation by tasks.md once the analysis is PASS: code, tests, a commit per task.",
-  "as-validate": "alespec 07 — validation and code review in one self-fixing loop: tests, static checks with the code analyzer, the DoD gate.",
+  "as-validate": "alespec 07 — validation and code review in one self-fixing loop: tests, the validate_scan plugins (e.g. Sonar), the DoD gate.",
   "as-doc-sync": "alespec 08 — update docs-generated/ and the test expectation register after the validation, before the merge.",
   "as-merge-deploy-test": "alespec 09 — the PR-less cycle end: check the main branch, bump the version, deploy and dev test, then merge.",
   "as-create-pr": "alespec 09a — the first step of the PR cycle end: push the cycle branch and open the PR.",
@@ -39,7 +39,7 @@
     "role": "Documentation-sync diagnostic agent (read-only planner)"
   },
   "as-implement-fixer": {
-    "description": "The fixing entry point of the 07-validate self-healing loop: it delegates to the Fix mode of 06-implement to fix the test, static (code analyzer) and DoD failures, from the work list of the failed round (round-NN/validate-task.md; in the PR round under pr-validate/), and after an approved drift to implement the drift-NN tasks of tasks.md.",
+    "description": "The fixing entry point of the 07-validate self-healing loop: it delegates to the Fix mode of 06-implement to fix the test, plugin and DoD failures, from the work list of the failed round (round-NN/validate-task.md; in the PR round under pr-validate/), and after an approved drift to implement the drift-NN tasks of tasks.md.",
     "role": "Implement Fix-mode executor wrapper (the 06-phase fixer of the validate loop)"
   },
   "as-plan-fixer": {
@@ -75,5 +75,17 @@
     "role": "Test-review specialist agent"
   },
   "as-version": "alespec helper — the installed ale-spec version in one line; --verify: the installed files, --check: a newer release.",
-  "as-help": "alespec helper — a question about using the framework (commands, settings, conventions.md, bug fixing, CI/CD), from the local docs."
+  "as-help": "alespec helper — a question about using the framework (commands, settings, conventions.md, bug fixing, CI/CD), from the local docs.",
+  "as-plugin-agent-high": {
+    "description": "The subagent of an `agent` plugin instance (high level): it judges from the cycle's files by the factory `agent` rule and the instance's task; it runs no commands, it writes only into `out_dir` (result.json).",
+    "role": "Plugin subagent (high)"
+  },
+  "as-plugin-agent-low": {
+    "description": "The subagent of an `agent` plugin instance (low level): it judges from the cycle's files by the factory `agent` rule and the instance's task; it runs no commands, it writes only into `out_dir` (result.json).",
+    "role": "Plugin subagent (low)"
+  },
+  "as-plugin-agent-medium": {
+    "description": "The subagent of an `agent` plugin instance (medium level): it judges from the cycle's files by the factory `agent` rule and the instance's task; it runs no commands, it writes only into `out_dir` (result.json).",
+    "role": "Plugin subagent (medium)"
+  }
 }

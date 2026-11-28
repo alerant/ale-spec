@@ -1,0 +1,26 @@
+{
+  "contract": 1,
+  "name": "jira",
+  "type": "command",
+  "version": "1.0.0",
+  "description": "One Jira operation per instance on the issue named in the cycle's branch: read (the fields into out_dir for later plugins), comment, or transition; a failed call is SKIPPED with the reason.",
+  "defaults": {
+    "run": [],
+    "teardown": [],
+    "timeout": 120,
+    "plugin_settings": {
+      "operation": "",
+      "base_url": "",
+      "deployment": "cloud",
+      "user_env": "",
+      "token_env": "",
+      "issue_pattern": "[A-Z][A-Z0-9]+-\\d+",
+      "text": "ale-spec {cycle}: {point} on {branch} - {outcome}",
+      "transition": "",
+      "fields": "summary,status,issuetype,priority,assignee,reporter,labels,description",
+      "skip_in_ci": false,
+      "only_in_ci": false,
+      "http_timeout": 20
+    }
+  }
+}

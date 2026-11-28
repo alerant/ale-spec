@@ -21,7 +21,7 @@ scripts:
   - "scripts/validate-gate-check.py — a belépő (státuszok, a validálás kategóriái) és a kör kapui (tasks, review, kör-blokk, RUN1)"
   - "scripts/round-log.py — a `## <sec:round> N` blokk nyitása/zárása + a round-NN mappa"
   - "scripts/run-tests.py — tesztfuttatás a conventions.md projekt-szintű táblájából (--table-source conventions --only …)"
-  - "scripts/static-checks.py — a statikus és biztonsági ellenőrzések a conventions.md listájából"
+  - "scripts/plugin-run.py — a validálás három pontjának (before_validate, validate_scan, after_validate) plugin-példányai"
   - "scripts/contract-guard.py — szerződés-integritás kapu"
   - "scripts/failure-counter.py — futás-napló és a leállás: legfeljebb három javítási kísérlet"
   - "scripts/write-scope-check.py — a javítás írás-hatóköre (validálási mód: pillanatkép + összevetés)"
@@ -43,7 +43,7 @@ shared:
 
 ---
 
-Ez az egyszerűsített (quick-flow) ciklusok validálása: a `07` (`/as-validate`) testvére, **ugyanazokból a közös részekből** — ugyanaz a kör (gyors tesztek → statikus réteg: statikus ellenőrzések a kódelemzővel és kódreview → nehéz tesztek), ugyanaz a kör-típus szabály (PASS csak teljes körből — vagy termék-változás nélküli ciklusban a segédkód-körből, amely csak a gyors teszteket futtatja), ugyanaz az önjavító hurok, a leállás és a megállás. Kötelező záró lépése a quick-flow 3. fázisának, és ugyanígy fut a PR körében is; a kettő között csak a kör mappája más. **Miben tér el a `07`-től:**
+Ez az egyszerűsített (quick-flow) ciklusok validálása: a `07` (`/as-validate`) testvére, **ugyanazokból a közös részekből** — ugyanaz a kör (gyors tesztek → statikus réteg: a `validate_scan` pluginjai és kódreview → nehéz tesztek), ugyanaz a kör-típus szabály (PASS csak teljes körből — vagy termék-változás nélküli ciklusban a segédkód-körből, amely csak a gyors teszteket futtatja), ugyanaz az önjavító hurok, a leállás és a megállás. Kötelező záró lépése a quick-flow 3. fázisának, és ugyanígy fut a PR körében is; a kettő között csak a kör mappája más. **Miben tér el a `07`-től:**
 
 | | `/as-validate` (`07`) | `/as-validate-quick-flow` |
 |---|---|---|
@@ -151,7 +151,7 @@ Ellenőrizd, hogy a ciklus implementációja teljes, helyes **és review-n átme
 3. **`tasks.md`**: minden task `[x]` státuszban van-e?
 4. **`as-reviewer` subagent — kódreview**: maradt-e nyitott `<status:must_fix>` tétel a ciklus diffjében?
 
-**Szereped PASS-ig determinisztikus ellenőrző, FAIL esetén orchestrátor.** Ha a validálás FAIL-t talál, **nem** adod vissza egyszerűen a vezérlést a felhasználónak, hanem **levezényelsz egy önjavító hurkot** (javító ágens → írás-hatókör és szerződés-integritás kapu → újra-validálás), amíg PASS nem lesz — **legfeljebb három javítási kísérletig, egy közös számlálón**; egy nem javítható esetben azonnal megállsz, és **hibaleírást** írsz a quick-flow-nak. A javítást nem te végzed: a tétel `javító:` mezője szerint — teszt- és alapból statikus (kódelemző-) bukásra az `as-implement-fixer`, review-tételre az `as-review-fixer` subagent, a kör mappájában lévő munkalistából.
+**Szereped PASS-ig determinisztikus ellenőrző, FAIL esetén orchestrátor.** Ha a validálás FAIL-t talál, **nem** adod vissza egyszerűen a vezérlést a felhasználónak, hanem **levezényelsz egy önjavító hurkot** (javító ágens → írás-hatókör és szerződés-integritás kapu → újra-validálás), amíg PASS nem lesz — **legfeljebb három javítási kísérletig, egy közös számlálón**; egy nem javítható esetben azonnal megállsz, és **hibaleírást** írsz a quick-flow-nak. A javítást nem te végzed: a tétel `javító:` mezője szerint — teszt- és plugin-tételre az `as-implement-fixer`, review-tételre az `as-review-fixer` subagent, a kör mappájában lévő munkalistából.
 
 > **Miért kötelező itt is:** a quick-flow három fázisa a teszteket lépésenként futtatja, de review, statikus ellenőrzés és gépi bizonyíték nélkül. Ez a skill adja hozzá ugyanazt a minőségi kaput, amit a teljes flow a `07`-ben — a quick-flow mérete ettől nem nő, mert a validálás külön skillben él, és csak a futtatásakor töltődik be.
 
@@ -182,7 +182,7 @@ Az alábbi szakaszok egy része (a kör kezelése, a validálási lépések, az 
 
 ## Kontextus betöltési szabályok
 
-> **🔴 Alapelv: ha van rá szkript, ne olvass fájlt.** A státuszok, a nyitott taskok, a kör-blokkok, a statikus ellenőrzések ítélete, a védett útvonalak diffje és a teszt-darabszámok mind szkriptből jönnek. A nyers teszt-log, a kódelemző riportja és a `git diff` **soha ne kerüljön a fő kontextusba**, hacsak egy kapu kifejezetten oda nem irányít.
+> **🔴 Alapelv: ha van rá szkript, ne olvass fájlt.** A státuszok, a nyitott taskok, a kör-blokkok, a plugin-pontok ítélete, a védett útvonalak diffje és a teszt-darabszámok mind szkriptből jönnek. A nyers teszt-log, a pluginok riportjai és a `git diff` **soha ne kerüljön a fő kontextusba**, hacsak egy kapu kifejezetten oda nem irányít.
 
 - Olvasd be a `spec-plan.md`-t — rövid, és itt ez a spec és a terv egyben: a cél, a technikai vázlat, a tesztstratégia és a <sec:test_categories> szekció kell belőle.
 - Olvasd be a `tasks.md`-t.
@@ -280,11 +280,11 @@ A válaszod végén kötelezően helyezz el egy közvetlen, kattintható linket 
 
 ## Státusz kezelés
 
-> **A PASS automatikus, mert determinisztikus ellenőrzéseken alapul (tesztek + statikus ellenőrzések a kódelemzővel + review). Felhasználói megerősítés NEM szükséges — ne kérj megerősítést a `<status:done>` státuszra váltás előtt.**
+> **A PASS automatikus, mert determinisztikus ellenőrzéseken alapul (tesztek + a `validate_scan` pluginjai + review). Felhasználói megerősítés NEM szükséges — ne kérj megerősítést a `<status:done>` státuszra váltás előtt.**
 
 ### PASS
 
-A felsorolt kategóriák minden tesztje átment (bizonyítékkal, a kör `results.json`-jában), minden task `[x]`, a statikus ellenőrzések zöldek (a kódelemző is — `Kódelemző: none` mellett, vagy ha a futásban nem futott, a riport kimondja), **a kódreview lefutott, és a kör „<sec:round_findings>” táblájában nincs nyitott `<status:must_fix>`**, és a két kapu tiszta volt minden javítás után.
+A felsorolt kategóriák minden tesztje átment (bizonyítékkal, a kör `results.json`-jában), minden task `[x]`, a `validate_scan` minden pluginja `PASS` vagy `SKIPPED` (a `SKIPPED` okát a riport kimondja), az `after_validate` pont nem állt meg, **a kódreview lefutott, és a kör „<sec:round_findings>” táblájában nincs nyitott `<status:must_fix>`**, és a két kapu tiszta volt minden javítás után.
 
 > **🔴 A PASS forrása kizárólag teljes kör lehet.** Ha az utolsó kör **gyors** volt, **nincs PASS**: indíts egy teljes megerősítő kört, és annak az eredményéből dönts. Ellenőrzés: a lezárandó `## <sec:round> N` blokk fejlécében `— <status:round_type_full>` áll, és a lépés-táblában szerepel a nehéz teszt (vagy a kihagyás indoka), a statikus ellenőrzések **és a lefutott kódreview**. **Kivétel a segédkód-kör** (a belépő `PRODUCT-CHANGE: no` + `QUICK-CATEGORY: yes` sora után): a zöld segédkód-kör PASS — a fejlécben `— <status:round_type_support>`, a lépés-táblában a gyors tesztek és a kihagyott lépések sorai; a záró kapu újramér, és ha közben termék-változás jött, a segédkód-kör nem érvényes.
 
@@ -297,6 +297,7 @@ Teendők:
    ```
    Csak ennek a mappának a leírásait zárja; egy másik ellenőrzés (a PR köre, a dev-teszt) leírását annak a következő zöld futása zárja.
 3. **Vedd le a `[validate-loop]` markert** (ha a hurok futott): a `tasks.md` státusza `<status:done>`-re vált — marker nélkül. A `spec-plan.md` státuszához nem nyúlsz. A körök munkalistái a kör-mappákban maradnak.
+3.b **Az `after_validate` pont** (lásd „A validálás vége — az `after_validate` pont”): `plugin-run.py --point after_validate --round-dir <a zöld teljes kör mappája>` — `exit 0` → tovább; `exit 2` → **nincs PASS**: a megállás ága (VD5), a pont már lefutott.
 4. **Egyetlen lezáró commit**, a *Fázis-záró commit* szekció eljárása szerint — **kötelező**.
 <!-- INCLUDE:lang/validate-quick-flow.md#zaro-uzenet -->
    > **Helyezd el a `validation-report.md` közvetlen, kattintható linkjét** — a fázis saját mondatában, a `phase-commit.py` kimenete **előtt**: a script kimenete a válasz vége, utána semmi.

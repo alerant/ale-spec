@@ -1,261 +1,833 @@
 # Plugins
 
-← [Back to the main page](../../README.md) · [Page index](README.md)
+← [Back to the front page](../../README.md) · [Page index](README.md)
 
-One point of the framework can be filled by a **plugin**: a folder that describes itself (`plugin.json`) and gives small programs (hooks) that run at defined moments of the framework. This is how, for example, the code analyzer of the validation can be swapped: the framework itself brings Sonar as a built-in plugin, but the project can bind its own tool too, through the same contract. This page describes the plugin model — the kinds, the places, the `plugin.json`, the hooks and the `result.json`, the binding in `conventions.md` — and at the end gives a complete, small example of a plugin of your own.
+At fixed anchors of the framework's phases **plugins** can run: in the validation a code analyzer (Sonar by default), a linter or a security scanner; at the end of a phase a Slack notification or a Jira comment. A plugin is a small, self-contained unit that the framework calls at its anchor and whose answer tells the framework whether it may go on. This page answers five questions: **how a plugin is built** and where it can run; **how it is installed** (the difference between code and instance); **how it is instanced** in a project; **how a new one is written**; and **what the factory plugins do** — all eight, with their settings, their secrets, a ready example and their typical errors.
 
-## What a plugin is
+## How a plugin is built
 
-A plugin is a folder: `plugins/<kind>/<name>/`, holding the `plugin.json`, the hooks (by convention under `hooks/`) and — if the plugin speaks to the user or to an agent — its language texts (`lang/<language>/`). The name is lowercase letters, digits and hyphens (`[a-z0-9-]`), and it matches the folder name.
+### A black box with one entry point
 
-The schema knows four kinds; **in this framework version only `command` works**:
+To the framework a plugin is a **black box**: it gets an input (`input.json`), runs, and writes an answer (`result.json`). The framework does not look inside — whether the plugin starts a container, asks a server or runs a command is the plugin's business. A plugin has one of three types, and **the type says who runs it**:
 
-| kind | what it is for | today |
+| type | entry point | who runs it |
 |---|---|---|
-| `command` | an external tool at one point, with a lifecycle: pre-check, preparation, running the command, the verdict, the teardown — for example a code analyzer in the static step of the validation | **works** |
-| `agent` | an agent | not supported yet |
-| `skill` | a skill | not supported yet |
-| `tool` | a tool | not supported yet |
+| `command` | `run.py` | the framework's script (the anchor runner, `plugin-run.py`), with the same Python as the framework |
+| `mcp` | `mcp.md` | the session's model: it calls one tool of an MCP server by the rule |
+| `agent` | `agent.md` | a read-only subagent (`as-plugin-agent-low` / `-medium` / `-high`) |
 
-A folder of another kind is not an error as long as nothing refers to it; if you bind such a plugin, loading stops with `exit 2` ("not supported in this framework version yet: …").
+The folder of a plugin (`prompts/plugins/<name>/` in the framework repository, installed as `<platform-scripts-folder>/plugins/<name>/`):
 
-## Where plugins live
-
-There are two places, and **the name is unique across the two**:
-
-| place | what is there | who keeps it |
+| file | required | what it is for |
 |---|---|---|
-| the framework's built-in plugins | the installer puts them next to the scripts: `<platform-scripts-folder>/plugins/<kind>/<name>/` (for example `.claude/scripts/plugins/command/sonar/`) | the framework — framework files, a reinstall updates them ([Installation](installation.md)) |
-| the project's own plugins | `.alespec-plugins/<kind>/<name>/` in the root of the repo | the project — **tracked**, you copy them in by hand (there is no `plugin add` command) |
+| `plugin.json` | yes | the data sheet: `contract` (the contract version, `1` today), `name`, `type`, `version`, `description` (in English) and `defaults` — the default binding, the `timeout` (if the framework's 1800 seconds are not enough) and the default of the plugin's own settings (`plugin_settings`) |
+| `run.py` / `mcp.md` / `agent.md` | the type's, exactly one | the entry point |
+| `setup_plugin.md` | no | the setup interview: `/as-project-setup` asks it through for a new instance |
 
-If the same name stands in both places (or in two kind folders), the framework does not choose between them and does not let one override the other: loading stops with `exit 2` and prints both paths — rename the project's plugin (the folder and the `name` field of the `plugin.json`).
+**A plugin is entirely in English** — its data sheet, its interview, its answer and its reports too; it has no language folder. The model passes it on to the user in the project's language (the interview questions, the lines of the validation report); it does not rewrite the plugin's text, it only quotes or summarizes it.
 
-`.alespec-plugins/` is **the project's code**: the code review sees it, it counts into the fingerprint of the cycle's code, but the fixing round of the validation may not write it (a fixer may not change the hook that gives the verdict). The installer does not create the folder, but if it exists, it writes a generated `README.md` into it; uninstalling leaves it in place.
+<a id="anchors"></a>
 
-The loader shows the visible plugins:
+### The anchors
 
-```bash
-python3 .claude/scripts/plugin_loader.py list          # name, kind, place; code analyzers marked `analyzer`, the error in the row of a broken plugin
-python3 .claude/scripts/plugin_loader.py show <name>   # the checked description of one plugin (exit 2 on error)
-python3 .claude/scripts/plugin_loader.py text <name> setup_interview   # the path of a language text of the plugin, in the project language
+A plugin runs at **anchors**. An anchor is a fixed place between the steps of a phase; elsewhere such a place is often called a hook. This "hook" is **not** the project's `.alespec-hooks/` folder: that holds the project's own shell scripts (for example the trial deploy's `sandbox.sh`), which the framework calls in one step or another — they are not plugins, and they do not run through the anchor runner.
+
+Every phase has two anchors, `before_<phase>` (at the start of the phase) and `after_<phase>` (when the phase closes); where the phase has a natural inner step, an in-phase anchor too (`validate_scan`, `spec_review`, `implement_check` …). The anchor names are fixed: the framework has laid out every anchor in advance, and later versions rename none of them, they only implement them. **Six anchors run today** (marked ★); an instance can be bound to the others too, but that binding does not run yet — the framework warns about it.
+
+```anchors
+PHASE                        ANCHORS BETWEEN THE STEPS OF THE PHASE                      (★ = runs today)
+
+cycle opening                [branch + folder] → after_cycle_open
+02  /as-write-spec           before_spec → [draft] → spec_review → [approval] → after_spec
+03a /as-write-code-plan      before_plan_code → [plan] → plan_code_review → [approval] → after_plan_code
+03b /as-write-test-plan      before_plan_test → [plan] → plan_test_review → [approval] → after_plan_test
+04  /as-write-tasks          before_tasks → [tasks] → after_tasks
+05  /as-analyze              before_analyze → [analysis] → analyze_scan → after_analyze
+06  /as-implement            before_implement → [task + CHECK] → implement_check (per task) → after_implement
+07  /as-validate             ★ before_validate → [quick tests] → ★ validate_scan → [review, heavy tests]
+                             → ★ after_validate (once, on every exit; then the teardowns)
+08  /as-doc-sync             before_doc_sync → [sync] → doc_sync_scan → after_doc_sync
+09  /as-merge-deploy-test    before_merge_deploy_test → [version bump, merge] → before_deploy → [deploy, health check]
+                             → after_deploy → [dev test] → ★ after_merge_deploy_test
+09a /as-create-pr            before_create_pr → [opening the PR] → ★ after_create_pr
+09b /as-merge                before_merge → [merge] → ★ after_merge
+    (central CI: the PR round) … [validation, check mark] → ★ after_merge = the close of the PR round, no merge
 ```
 
-## The `plugin.json`
+`quick-flow` and `small-change` get no anchors of their own: they run the same steps, and the validate anchors serve them too. Where exactly the six implemented anchors run:
 
-| field | required | meaning |
-|---|---|---|
-| `name` | yes | the name of the plugin — the folder name |
-| `kind` | yes | the kind — the name of the parent folder (`command`) |
-| `version` | yes | the version of the plugin (free text, for example `0.1.0`) |
-| `description` | yes | one sentence per language: `{"hu": "…", "en": "…"}`, with at least one language |
-| `phases` | no | which phase its row may stand in: `implement`, `validate` (default: `["validate"]`) |
-| `analyzer` | no | `true`: the plugin is a code analyzer — the `Code analyzer` field may name only the row of such a plugin |
-| `hooks` | no | hook → the path of the file relative to the plugin folder (`check`, `setup`, `command`, `verdict`, `teardown`, `forget-cycle`); the value of `verdict` may also be `builtin:exit-code` or `builtin:sarif`; a missing `verdict` = `builtin:exit-code` |
-| `sarif` | for `builtin:sarif` | `{"file": "{round}/<file>.sarif", "threshold": "high"}` — the SARIF file (placeholders: `{round}`, `{out}`, `{cycle}`) and the threshold (`info` · `low` · `medium` · `high` · `critical`) |
-| `items` | no | the defaults of the items: `fixer` (`as-implement-fixer` — the default —, `as-review-fixer` or `none`) and `blocking` (default: `true`) |
-| `settings` | no | the plugin's own settings (the framework does not interpret them; Sonar's, for example, are the name of its settings file and of its CI variables) |
-| `texts` | no | the paths of the language texts, with a `{lang}` placeholder: `setup_interview` (the setup interview), `conventions_section` (the section template of `conventions.md`), `fix_guide` (the guide of the fixer agent) |
-
-The loader checks every field (the required fields, the name and the kind matching the folders, the existence of the hook files, the phases, the name of the fixer), and stops with `exit 2` at the first error, with its place.
-
-## The hooks
-
-The hooks are run by `static-checks.py`, in a separate process, **from the root of the repo**: a `.py` hook with the same Python, anything else as an executable file. The folder of the framework's scripts stands at the front of `PYTHONPATH`, so a Python hook can import the framework's modules too. A hook may run at most for the `--timeout` of `static-checks.py` (default: 1800 s).
-
-| hook | when it runs | what it gets, what it gives |
-|---|---|---|
-| `check` | before running each row, and in the `static-checks.py --check` mode (the closing gate of `/as-project-setup` and the pre-check of the central CI) | its argument is `--ci` or `--local`; it checks whether the plugin can run (settings, tool, reachability) — without running it |
-| `command` | before the row's command | on stdin the `Command` cell of the table (with `{round}` and `{cycle}` filled in), on stdout the command to run (empty output: the cell stays) |
-| `setup` | before the command | on stdin the command to run; it prepares (for example starts a server) |
-| *(the command)* | — | the framework runs it; its output goes into the round folder (`static-<row>.log`) |
-| `verdict` | after the command | `AS_EXIT` (the exit code of the command) and `AS_LOG` (the path of the log); it writes the `result.json` |
-| `teardown` | at the end of the validation — on the PASS and on the stop branch too (`static-checks.py --teardown`) | it tears down (for example stops what `setup` started) |
-| `forget-cycle` | when a cycle is closed or renumbered (`static-checks.py --forget-cycle <cycle>`) | it forgets the trace of the cycle (Sonar, for example, deletes the cycle's key); fault-tolerant: its error is a warning line |
-
-So the course of a row is: `check` → `command` → `setup` → the command → `verdict`. Every hook is optional; the step of a missing hook is skipped.
-
-**The environment of the hooks:**
-
-| variable | meaning |
+| anchor | where it runs |
 |---|---|
-| `AS_PLUGIN_DIR` | the folder of the plugin |
-| `AS_PLUGIN_NAME` | the name of the plugin |
-| `AS_ROUND_DIR` | the folder of the validation round (empty if the mode runs no row, for example `--check`) |
-| `AS_OUT_DIR` | the output folder of the row inside the round folder: `<round folder>/plugins/<row>/` — the `result.json` and the plugin's report go here |
-| `AS_CYCLE` | the cycle (`cycle-NN`) |
-| `AS_PHASE` | the phase (`implement` or `validate`) |
-| `AS_RUN` | `local` (on the developer's machine, the `--local` round of the CI too) or `ci` (the central CI) |
-| `AS_CONVENTIONS` | the path of `conventions.md` |
-| `AS_ROW` | the name of the row of the static table (one plugin can be bound into several rows) |
-| `AS_LANG` | the language of the project (`hu` / `en`) |
-| `AS_SCRIPTS_DIR` | the folder of the framework's scripts |
-| `AS_EXIT`, `AS_LOG` | for `verdict` only: the exit code of the command and its log |
+| `before_validate` | after the first round of the validation opens, before the tests, once (not in a quick or a confirming round) |
+| `validate_scan` | in every validation round, after the quick tests and before the review and the heavy tests — inside the fix loop; in a quick round only the failed instance runs again |
+| `after_validate` | when the validation closes, once, on the PASS branch and on every stop, before the closing commit; then the anchor's teardowns |
+| `after_merge_deploy_test` | when `/as-merge-deploy-test` closes (after the deploy and the dev test, or when it stops) |
+| `after_create_pr` | in `/as-create-pr` after the PR is opened (or when it stops) |
+| `after_merge` | in `/as-merge` after the merge (or when it stops); in the central CI at the end of the PR round |
 
-**The exit code of every hook:**
+Any number of instances run at an anchor, in order: by the **`priority`** number of their config (the smaller first, default `10`), and for an equal number in the alphabetical order of the instance names. The anchor's teardowns run after its `run` instances, by the same rule. An anchor runs once in a folder: called again after an interrupted session, it gives the recorded result.
 
-| code | meaning | the verdict of the row |
-|---|---|---|
-| `0` | fine | the run goes on (at `verdict`: the `result.json` decides) |
-| `2` | configuration error — the project's setup is incomplete or wrong | `STOP`: the run stops, a human is needed |
-| `4` | environment error — the tool, the server or the network is not reachable | `ENV`: not fixable in the code |
-| `10` | the plugin does not run in this run (for example its setting said so) | `SKIPPED`: not a failure and not an item; the report line is "not run — <reason>" |
+**An invalid anchor in the config.** The loader measures every binding of an instance against the anchor catalog:
 
-Any other code (for example the `1` of a crashed script) counts as an environment error. The reason of `2`, `4` and `10` is the last line of the hook's output — write an understandable sentence there.
+- **an unknown name** (a typo, a made-up anchor): **an error** — the instance is `FAIL_FATAL` at every anchor, marked "invalid anchor" in the plugin tree, with the nearest name as a suggestion; the CI preflight stops on it too. The message: "unknown anchor `after_validte` in `.alespec-plugins/03-lint/config.json` (did you mean `after_validate`?) — the anchors that run in this framework version: …";
+- **in the catalog, but not running yet** (for example `after_spec`): **a warning** — the instance's other bindings run normally, this one does not; marked "not running yet" in the plugin tree. The message: "anchor `after_spec` (`run`) is not implemented yet — this binding never runs (…)".
 
-## The `result.json`
+`/as-project-setup` never writes such an anchor into a config; it flags a hand-edited config when it draws the plugin tree.
 
-The verdict of every static row is a `result.json` in the round folder: `<round folder>/plugins/<row>/result.json` (with the name of the **row**). The plugin's `verdict` hook writes it (into `AS_OUT_DIR`); the built-in verdicts — the exit code and `sarif:` — write the same.
+<a id="ci-after-merge"></a>
 
-| field | meaning |
-|---|---|
-| `plugin` | the name of the plugin |
-| `verdict` | `PASS` · `FAIL` · `ENV` · `STOP` · `SKIPPED` |
-| `reason` | one sentence — required for a non-`PASS` verdict |
-| `items[]` | the items; per item: `id` (a **stable** identifier — the stopping counter matches on it, the same defect gets the same one in two rounds), `title`, `blocking` and `fixer` (when missing, the `items` default of the `plugin.json`), optionally `severity` (`info` … `critical`), `location` (`file:line`), `evidence` (an evidence file, **inside the round folder**) and `threshold` (`true`: the item is a threshold, not a concrete finding) |
-| `artifacts[]` | further outputs of the plugin (for example its report) |
+#### `after_merge` in the central CI
 
-**The blocking items are the failed elements of the round:** they go into the work list of the validation, each with the fixer of its `fixer` field (`as-implement-fixer` or `as-review-fixer`; an item with the `none` fixer cannot be fixed — the loop stops). The fixer gets the item's `evidence` and — if the plugin gives one — the plugin's fix guide (`fix_guide`). A non-blocking item goes into the report only.
+The central CI ([Centralized CI](centralized-ci.md)) runs the PR round but **does not merge**: after the green check mark a human merges the PR at the provider. So in the CI `after_merge` means **the close of the PR round**. The shell of the CI entry point calls it, once, **on every exit** — at the end of the green branch after the check mark, and on the stop branch too (also when it stops before the agent) —, **without a model** (`--no-model`): `command` instances run normally, `mcp` and `agent` instances are `SKIPPED` ("no model in this context"). It is not called by `--dry-run`, by a repeated run of an already closed round, or by the exit on a race (the source branch moved on meanwhile — the new run closes).
 
-**An invalid `result.json`:** a missing file, broken JSON, an unknown verdict, a non-`PASS` verdict without a reason, an item without `id` or `title`, evidence outside the round folder and a `FAIL` without a blocking item (the fixing loop would get no work) set the row to `STOP` (`exit 2`), naming the reason.
+```mermaid
+flowchart LR
+    classDef step fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e;
+    classDef point fill:#dcfce7,stroke:#16a34a,color:#14532d;
+    classDef fail fill:#ffedd5,stroke:#ea580c,color:#7c2d12;
+    PRE["preflight<br/><i>plugin-run.py --preflight</i>"]:::step --> RUN["the PR round<br/><i>validation, fix loop</i>"]:::step
+    RUN --> OK["green check mark"]:::step --> AM["after_merge<br/><i>--no-model</i>"]:::point
+    PRE -- stop --> F["stop branch<br/><i>red check mark, PR comment</i>"]:::fail
+    RUN -- stop --> F
+    F --> AMS["after_merge<br/><i>--no-model --stopped</i>"]:::point
+```
 
-## Binding in `conventions.md`
+The plugin learns what happened from the cycle's files and its environment (`CI=true`). **A merge-bound instance** (for example a `jira` instance that moves the issue to "Done") must therefore be set up with `skip_in_ci: true` — in the CI there is nothing to move to "Done". For notifications in the CI a `command` or `webhook` instance is the right tool; `/as-project-setup` warns if you bind an `mcp` / `agent` instance to an anchor that also runs without a model.
 
-A plugin runs if a row of the `## Static and security checks` table of `conventions.md` binds it: the value of the `Failure` cell is `plugin: <name>`.
+<a id="consequences"></a>
 
-```markdown
-## Static and security checks
+### The anchor's consequence
 
-| Check | Command | Failure | Phase |
+The answer is one of four statuses: **`PASS`** (fine), **`SKIPPED`** (did not run, with the reason — for example "runs only in CI"), **`FAIL_FIXABLE`** (fixable problems, with items), **`FAIL_FATAL`** (cannot run: a missing tool, an unreachable server, a wrong setting). **What a status means is decided by the anchor, not by the plugin:**
+
+| anchor | `PASS` / `SKIPPED` | `FAIL_FIXABLE` | `FAIL_FATAL` |
 |---|---|---|---|
-| sonar | `sonar-scanner -Dsonar.projectKey={sonar_key} -Dsonar.host.url={sonar_url}` | `plugin: sonar` | validate |
-| lint | `npm run lint` | exit code ≠ 0 | implement, validate |
-```
+| `before_validate` | go on | stop: the validation does not start, a human decides | the same |
+| `validate_scan` | go on | the validation's fix loop fixes it: the fixer (`as-implement-fixer`, in the PR round `as-review-fixer`) gets the items, the plugin's instructions verbatim and the paths of its reports | the validation stops, a human decides |
+| `after_validate` | close | stop: the validation does not close with PASS, a human decides | the same |
+| `after_merge_deploy_test`, `after_create_pr`, `after_merge` | close | a warning line in the report and in the output, the phase closes | the same |
 
-The `Phase` of the row may only be a phase listed in the plugin's `phases` (another value is `exit 2`). The `Command` cell goes to the plugin's `command` hook; without such a hook, the framework runs it verbatim.
+At the `after` anchors of the 09 phases the phase's work (the deploy, the PR, the merge) is already done: a stop could not undo anything, it would only hold up closing the cycle because of a broken notifier — so there an error only warns. Every teardown and an `after` anchor run on the phase's stop branch (the runner's `--stopped` switch) warn in the same way.
 
-**The code analyzer.** The single field of the mandatory `## Code analysis` section of `conventions.md` says which row is the project's code analyzer:
+**The validation's DoD:** "every plugin of `validate_scan` is `PASS` or `SKIPPED`". The items enter the loop's repeat counter by their stable `id` (`<instance>: <id>`): if the same item comes back after the fix, the loop stops after the fixed limit ([Self-healing loops](self-healing-loops.md)).
 
-```markdown
-## Code analysis
+<a id="contract"></a>
 
-- **Code analyzer:** `sonar`
-```
+### The input and the answer
 
-The value is the name of one (or, with commas, several) rows of the static table — the verdict of the row is `plugin: <name>` with an `"analyzer": true` plugin, or `sarif: …`, and its `Phase` is `validate` —, or explicitly `none — <who, when, why>`; it cannot be `undecided`. `conventions-check.py values` measures it, and the DoD of the validation measures against it too: "every test, the code analyzer (if not `none`) and the code review passed". The details: [Quality gates — Code analysis](quality-gates.md#code-analysis).
-
-**The pre-check.** You can call the `check` hook of the bound plugins without running them — the closing gate of `/as-project-setup` and the pre-check of the central CI do the same:
-
-```bash
-python3 .claude/scripts/static-checks.py --check
-```
-
-The central CI calls the same with `--ci` (the plugin then looks at the CI's settings — Sonar, for example, at the `Sonar mode in CI` field and the CI variables); the exit code is that of the hooks (`0` · `2` · `4`), and `10` is a "not run" line here, not an error.
-
-When asking about the code analyzer, `/as-project-setup` offers from `plugin_loader.py list`; if you choose a plugin, it walks through the plugin's setup interview (`setup_interview`), and if the plugin gives a section template (`conventions_section`), it writes the section into `conventions.md` from it too.
-
-## The built-in Sonar plugin
-
-Sonar (SonarQube / SonarCloud) is a built-in `command` plugin of the framework, marked as a code analyzer (`plugins/command/sonar/`). It uses every hook: `check` looks at the setup and the reachability of the server (in `local` mode it also starts the framework's own container), `command` writes the address and the key of the run into the scanner command, `setup` runs the baseline scan in `local` mode before the first analysis of the cycle, `verdict` asks the API for the Quality Gate, `teardown` stops the container, and `forget-cycle` deletes the cycle's key. Its settings live in the `## Sonar quality check` section of `conventions.md` (the two mode fields), in `.alespec-env/sonar.env` and in `.alespec-secrets/` — the plugin's setup interview fills in this section, and it stands only if Sonar is bound. Its report: `<round folder>/plugins/sonar/sonar-report.md`. Its manual command line (`mode`, `check`, `effective-mode`, `reachable`, `ensure-local`, `stop-local`, `init-local`, `delete-key`) is in the plugin's `hooks/sonar_common.py`. Its setup — the modes, where the address, the key and the token live, the per-language scanner setup, coverage: [Setting up the Sonar plugin](sonar-plugin.md); the details of the verdict: [Quality gates — Sonar as a built-in plugin](quality-gates.md#sonar-as-a-built-in-plugin).
-
-## Example: a code analyzer of your own
-
-A Python project wants to bind the `ruff` linter as its code analyzer so that every finding is a separate item, with its own identifier. The plugin is two files:
-
-```text
-.alespec-plugins/
-└── command/
-    └── ruff/
-        ├── plugin.json
-        └── hooks/
-            └── verdict.py
-```
-
-`.alespec-plugins/command/ruff/plugin.json`:
+The framework writes the input (`<out_dir>/input.json`), in one structure for every type:
 
 ```json
 {
-  "name": "ruff",
-  "kind": "command",
-  "version": "0.1.0",
-  "description": {
-    "hu": "A ruff linter mint kódelemző: minden találat egy tétel.",
-    "en": "The ruff linter as a code analyzer: every finding is one item."
-  },
-  "phases": ["validate"],
-  "analyzer": true,
-  "hooks": {"verdict": "hooks/verdict.py"},
-  "items": {"fixer": "as-implement-fixer", "blocking": true}
+  "contract": 1,
+  "plugin": { "name": "03-lint", "code": "command", "type": "command", "version": "1.0.0" },
+  "point":  { "phase": "validate", "name": "validate_scan" },
+  "action": "run",
+  "project_root": "/home/dev/shop",
+  "out_dir": "specs/cycle-04-login/test-report/validate/round-02/plugins/validate_scan/03-lint",
+  "code_dir": "/home/dev/shop/.claude/scripts/plugins/command",
+  "cycle": {
+    "id": "cycle-04", "dir": "specs/cycle-04-login",
+    "base_commit": "<the cycle's starting commit>", "head_commit": "<the current commit>",
+    "round": { "number": 2, "dir": "specs/cycle-04-login/test-report/validate/round-02" }
+  }
 }
 ```
 
-`.alespec-plugins/command/ruff/hooks/verdict.py` — it reads the JSON output of the command (the log) and writes the `result.json`:
+`plugin.name` is the name of the **instance**, `plugin.code` that of the code that runs; `code_dir` is the folder of the installed code. `cycle.round` is set only at `validate_scan`; the input of `check` has no `point` and no `cycle`. A `command` plugin gets the input's path in the `AS_INPUT` environment variable; the model reads an `mcp` input, the subagent an `agent` input. **The plugin may read every file of the cycle** — the spec, the plan, the reports, the failure description (`failed-validation-NN.md`), the `out_dir` and `result.json` of the plugins that ran earlier —, so it sees the phase's output and the other plugins' results; that is why the input has no separate "outcome" field.
 
-```python
-#!/usr/bin/env python3
-"""The verdict of the ruff plugin: one blocking item per finding of ruff's JSON output."""
-import json
-import os
-import sys
-from pathlib import Path
+The answer (`<out_dir>/result.json`) is the plugin's, also in one structure for every plugin:
 
-out_dir = Path(os.environ["AS_OUT_DIR"])
-log = Path(os.environ["AS_LOG"])
-name = os.environ.get("AS_PLUGIN_NAME", "ruff")
-
-if os.environ.get("AS_EXIT") != "0":
-    # the command runs with `--exit-zero`: a non-zero code means ruff did not even start
-    print(f"ruff did not run (exit code {os.environ.get('AS_EXIT')}) — see: {log}")
-    sys.exit(4)
-try:
-    findings = json.loads(log.read_text(encoding="utf-8") or "[]")
-except ValueError:
-    print(f"the output of ruff is not JSON: {log}")
-    sys.exit(4)
-
-items = []
-for f in findings:
-    path = os.path.relpath(f["filename"])
-    line = f["location"]["row"]
-    items.append({
-        "id": f"ruff: {f['code']} {path}:{line}",   # stable: the counter matches on it
-        "title": f"{f['code']} {f['message']}",
-        "location": f"{path}:{line}",
-        "evidence": str(log),                         # the log stands in the round folder
-    })
-
-result = {"plugin": name, "verdict": "FAIL" if items else "PASS", "items": items, "artifacts": []}
-if items:
-    result["reason"] = f"{len(items)} ruff findings"
-out_dir.mkdir(parents=True, exist_ok=True)
-(out_dir / "result.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-sys.exit(0)
+```json
+{
+  "contract": 1,
+  "status": "FAIL_FIXABLE",
+  "message": "2 lint errors in the changed files",
+  "items": [
+    { "id": "cmd:03-lint:5d41402a", "text": "npm run lint exited with code 1 — see command-output.log" }
+  ],
+  "reports": [ "command-output.log" ],
+  "instructions": "Fix the reported lint errors in the code; never disable a rule."
+}
 ```
 
-The binding in `conventions.md` — one row in the static table and the code analyzer field:
+- `message` is always required (with `PASS` too, for example "0 findings"); `items` only with the two `FAIL_*`, with `FAIL_FIXABLE` at least one.
+- An item has two fields: `id` — **stable**, the same problem gets the same id in every round (its form is the plugin's; it cannot hold a line number or a timestamp) — and `text` (what is wrong, what to do).
+- `reports` — the plugin's own reports in the `out_dir` (in any format, for example the Sonar report); the framework refers to them in the validation report, and at `validate_scan` the fixer gets them too. Severity, location and tables belong here, not into the item.
+- `instructions` — optional free text for the agent that continues at the anchor (the fixer at `validate_scan`, or the agent running the phase, which passes it on to the human when it stops). It may say *how* to work on the items; it cannot override the framework (the anchor gives the status's consequence), and it cannot widen the fixer's scope: switching off a rule, silencing a line, weakening the plugin's settings or writing `.alespec-plugins/` stays forbidden. The framework passes it on verbatim, as data.
 
-```markdown
-| ruff | `ruff check --output-format=json --exit-zero .` | `plugin: ruff` | validate |
+**An invalid answer** — a missing file, broken JSON, an unknown status, an answer without `message`, `PASS` / `SKIPPED` with items, `FAIL_FIXABLE` without items, an item without `id` or `text`, a report outside the `out_dir`, a timeout — is `FAIL_FATAL`, naming the error. The two schemas sit next to the scripts: `plugin-input.schema.json`, `plugin-result.schema.json`.
 
-## Code analysis
+<a id="out-dir"></a>
 
-- **Code analyzer:** `ruff`
-```
+### The `out_dir` — where the plugin writes
 
-The trial:
+The `out_dir` is **a fixed property of the anchor**: the framework computes one place per anchor in the cycle's `test-report/` folder, and passes it on as a relative path (from the project root). The plugin writes its answer and its reports there. The anchor name is part of the path, because one instance can run at several anchors (Sonar runs at `validate_scan` and tears down at `after_validate`), and the two runs must not overwrite each other. (`<c>` = `specs/cycle-NN-<name>/test-report`)
+
+| anchor | `out_dir` |
+|---|---|
+| `before_validate` | `<c>/validate/round-NN/plugins/before_validate/<instance>/` (the first round of the validation) |
+| `validate_scan` | `<c>/validate/round-NN/plugins/validate_scan/<instance>/` (the current round) |
+| `after_validate` | `<c>/validate/round-NN/plugins/after_validate/<instance>/` (the last round of the validation) |
+| the PR round | the same under `<c>/pr-validate/` |
+| `after_merge_deploy_test` | `<c>/merge-deploy-test/plugins/<instance>/` |
+| `after_create_pr` | `<c>/create-pr/plugins/<instance>/` |
+| `after_merge` | `<c>/merge/plugins/<instance>/` |
+
+A teardown writes into the `teardown/` subfolder of the instance folder, so at one anchor the run and the teardown do not overwrite each other either. The state of the anchor's run (where it is, which call is waiting) is in the `plugin-run.json` of the anchor folder. The folders of the 09 anchors hide themselves from git (their own `.gitignore` is `*`): the phase no longer commits after the anchor. The evidence of the dev test stays in `dev-test/`; `merge-deploy-test/` belongs to the phase's plugins ([Cycle artifacts](cycle-artifacts.md)).
+
+<a id="actions"></a>
+
+### The three actions: `run`, `teardown`, `check`
+
+The `action` field of the input says what the framework asks for:
+
+- **`run`** — the plugin runs at the anchor it is bound to.
+- **`teardown`** — cleaning up: the plugin removes what it created itself (for example Sonar stops its own container). It asks for it in the config: `"teardown": [{"point": "after_validate", "priority": 10}]` — today teardowns run at `after_validate`, on every exit of the validation, once. **A teardown never stops anything:** a `FAIL_*` is a warning line, together with the instructions.
+- **`check`** — a test of the setup: the plugin looks at its settings and its environment (the tool, the reachability, whether the secret is set), and answers in the same structure (`PASS` or `FAIL_FATAL` with the instructions). It does not write the config. It is called by `/as-project-setup` at the end of an instance's setup, by the central CI's preflight (`--preflight`), and by the installer's self-test.
+
+You can call the anchor runner by hand too (the examples use the Claude Code path; on another platform, the platform's scripts folder):
 
 ```bash
-python3 .claude/scripts/plugin_loader.py show ruff                 # checking the plugin.json
-python3 .claude/scripts/static-checks.py --check                   # the pre-check of the bound plugins
-python3 .claude/scripts/conventions-check.py values                # the Code analyzer field too
-python3 .claude/scripts/static-checks.py --round-dir /tmp/ruff-trial --only ruff   # one run; the verdict: /tmp/ruff-trial/plugins/ruff/result.json
+python3 .claude/scripts/plugin-run.py --check 03-lint                  # test one instance
+python3 .claude/scripts/plugin-run.py --preflight                      # test every enabled `command` instance
+python3 .claude/scripts/plugin-run.py --point validate_scan \
+  --round-dir specs/cycle-04-login/test-report/validate/round-02       # run one anchor
+python3 .claude/scripts/plugin-run.py --point validate_scan --only 03-lint \
+  --round-dir specs/cycle-04-login/test-report/validate/round-03       # one instance only (quick round)
+python3 .claude/scripts/plugin-run.py --point after_merge \
+  --cycle-dir specs/cycle-04-login --no-model                          # without a model (CI)
 ```
 
-Commit the plugin's folder: `.alespec-plugins/` is the project's code, the team and the central CI run from it too. (`.claude/scripts/` is the Claude Code path; on another platform, the platform's scripts folder.)
+The exit code: `0` = go on · `1` = fixable items (only at `validate_scan`) · `2` = stop, a human decides (naming the error) · `3` = the model has to call an `mcp` / `agent` instance — the runner prints whom ("CALL NEEDED …": the plugin's rule, the instance's task, the input, where the answer goes, for `agent` the subagent), and after the call the model continues with the printed `--resume` command. This keeps the `priority` order exact regardless of the type. The phase prompts run this loop themselves.
+
+<a id="compatibility"></a>
+
+### Compatibility
+
+- **A versioned contract:** the input and the answer are `contract: 1`, with a JSON schema. A plugin built for an older contract is named by the installer, not silently tolerated.
+- **One public module:** from the framework a `command` plugin may import **only** `alespec_plugin.py` (reading the input, `plugin_settings` completed with the defaults, reading and masking a secret, writing the answer). The installer rejects an import of an internal module, with the file and the line.
+- **Self-test:** on installation and on a framework update the plugin runs with an `action: check` input, with the `defaults` of its `plugin.json`, and the answer is measured against the schema. **The self-test measures the code, not the machine:** an installation fails only on an invalid answer, a crash or an internal import; if something is missing on the machine (no `podman` / `docker`, an unreachable server), the code is installed, and the output shows the next step in a warning line. `mcp` and `agent` plugins have no running self-test (a script cannot call them): for them the installer checks that the files exist and have the right shape.
+- **A new plugin version, an old config:** an update replaces the code and does not touch the instance config. A setting missing from the config is read from the default in `plugin.json` (the file stays as it is); if a new field has no default, `check` and the run are `FAIL_FATAL` with the next step (`/as-project-setup <instance>`), and `/as-project-setup` asks only the new question.
+
+<a id="install"></a>
+
+## Installing: code and instance
+
+A plugin has two parts, and two tools handle them:
+
+- **The code** in the agent's folder: `<platform-scripts-folder>/plugins/<code>/` (for example `.claude/scripts/plugins/sonar-local/`). A framework file: `install-plugin` puts it there from the ale-spec repository, a separate copy per platform, and an update replaces it.
+- **The instance** in the project's `.alespec-plugins/<NN>-<name>/` folder: `config.json` (which code it runs, where, in which order, with which settings), and for an `mcp` / `agent` instance its task too (`instructions.md`). It belongs to the project — **tracked**, shared between the platforms; `/as-project-setup` creates and manages it, the installer never writes or overwrites it, and an uninstall keeps it.
+
+One code can have several instances: two Sonar runs, two MCP servers, a linter and a type check with the same `command` code.
+
+```mermaid
+flowchart LR
+    classDef code fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e;
+    classDef inst fill:#fef9c3,stroke:#ca8a04,color:#713f12;
+    classDef tool fill:#f1f5f9,stroke:#64748b,color:#1e293b;
+    REPO["ale-spec repository<br/><i>prompts/plugins/&lt;code&gt;/</i>"]:::tool
+    IP["install-plugin.sh / .ps1"]:::tool
+    C1[".claude/scripts/plugins/command/<br/><i>the code — a framework file</i>"]:::code
+    C2[".codex/scripts/plugins/command/<br/><i>the same code, another platform</i>"]:::code
+    PS["/as-project-setup plugins"]:::tool
+    I1[".alespec-plugins/03-lint/config.json<br/><i>code: command · cmd: npm run lint</i>"]:::inst
+    I2[".alespec-plugins/04-typecheck/config.json<br/><i>code: command · cmd: npx tsc --noEmit</i>"]:::inst
+    REPO --> IP --> C1
+    IP --> C2
+    PS --> I1
+    PS --> I2
+    I1 -. "plugin = command" .-> C1
+    I2 -. "plugin = command" .-> C1
+```
+
+### The code: `install-plugin`
+
+`install-plugin.sh` (on Windows `install-plugin.ps1`) sits in the root of the ale-spec repository. **It installs code only** — it creates no config and no instance —, into **every** installed platform of the project (the config is shared, the code is needed per platform). There is no other source: a project can install only the factory plugins of the ale-spec repository. The framework must be installed first (`install.sh`).
+
+```bash
+./install-plugin.sh                                    # interactive: target folder, list, selection
+./install-plugin.sh --list --path ~/work/shop          # the factory plugins and their status
+./install-plugin.sh semgrep webhook --path ~/work/shop # install (or update), non-interactive
+./install-plugin.sh --uninstall sonar-local --path ~/work/shop
+./install-plugin.sh --help
+```
+
+- **Interactive mode** (no argument): the target folder — like `install.sh`, the last one is offered, Enter accepts it —, then the list of the factory plugins (number, name, type, version, description and the status: `installed (1.0.0)`, `installed (1.0.0, 1.1.0 available)`, with several platforms `installed: claude, codex`). The ones not yet installed can be ticked: a number toggles it, `a` = all, Enter = continue, `q` = quit. After a confirmation it installs.
+- **A check and a self-test** before every installation; on a failure it does not install.
+- **`--uninstall <code>`** removes the code; it lists the instances built on it and keeps them (they belong to the project) — in the plugin tree they show up with a "the code is missing" error, so delete or disable the instance **before** removing the code.
+- **The registry:** the `plugins` field of the platform's `alespec-install.json` (name → version). A reinstall of the framework updates these; one you removed does not come back.
+- All output is in English; at the end, the next step: `/as-project-setup plugins` (creating an instance).
+
+**Installed by default:** on the first installation the framework installer (`install.sh` / `install.ps1`) puts the code of `sonar-local`, `mcp` and `agent` in place — without instances. The default instance of `sonar-local` (`01-sonar-local`) is created by `/as-project-setup` when the project is set up, without a question, bound to `validate_scan`: so Sonar is part of the validation by default, with the framework's local container. The framework installer also installs the three plugin subagents (`as-plugin-agent-low` / `-medium` / `-high`), with their own rows in `models.json` ([Model selection](model-selection.md)).
+
+### The instance: `.alespec-plugins/<NN>-<name>/`
+
+```json
+{
+  "plugin":   "command",
+  "enabled":  true,
+  "run":      [ { "point": "validate_scan", "priority": 20 } ],
+  "teardown": [],
+  "timeout":  600,
+  "plugin_settings": { "cmd": "npm run lint" }
+}
+```
+
+The framework reads only its own fields: `plugin` (the **name** of the code that runs — the framework looks for it in the running platform's plugin folder), `enabled`, `run`, `teardown`, `timeout` (seconds, for running a `command`; default 1800, exceeding it is `FAIL_FATAL`). **`plugin_settings`** belongs to the plugin; the framework does not look into it, its default comes from `plugin.json`, filling it in is the setup interview's job. The config is JSON: it cannot hold comments, and `/as-project-setup` writes the settings.
+
+**The instance name** is `<NN>-<name>`: `NN` is a two-digit running number across the project (on creation the highest existing one + 1), `<name>` starts with a lowercase letter, then lowercase letters, digits and hyphens, the whole name at most 40 characters — for example `01-sonar-local`, `02-jira-comment`, `03-lint`. So the folders list in the order of creation. The loader marks a folder with the wrong form as invalid.
+
+`.alespec-plugins/` is a file of the project: the code review sees it, but the validation's fix round cannot write it (a fixer may not weaken a plugin's settings). The installer writes the folder's own `README.md`.
+
+<a id="secrets"></a>
+
+### Secrets
+
+Only the **name** of a secret goes into the config (a tracked file), never its value: `"token_env": "JIRA_COMMENT_02_TOKEN"`. Locally the value sits in a file of `.alespec-secrets/` (`NAME=value` lines; git-ignored, on Claude Code also protected by `permissions.deny`), in the CI it comes from the secret store, as an environment variable. The order: environment variable → `.alespec-secrets/` → `.alespec-env/`. A `command` plugin reads it through `alespec_plugin.py` and masks it in the answer and the report; an `mcp` instance's login belongs to the server, an `agent` gets no secret.
+
+**The name:** `/as-project-setup` proposes it, in the form `<INSTANCE>_<NN>_<NAME>`, in capitals — the token of the `02-jira-comment` instance is `JIRA_COMMENT_02_TOKEN`, the webhook of `03-team-slack` is `TEAM_SLACK_03_WEBHOOK_URL`; you may override it. So the secrets of two instances do not clash. You write the value yourself — the interview names the file and the variable, it does not ask for the value —, and `check` only looks at whether the name is set. When an instance is deleted, `/as-project-setup` lists the secret names left over.
+
+<a id="instances"></a>
+
+## Instancing: `/as-project-setup`
+
+`/as-project-setup` manages the instances — **the instances, not the code**: it neither installs nor removes code. It has two forms:
+
+- `/as-project-setup plugins [free text]` — draws the plugin tree and offers the operations;
+- `/as-project-setup <instance> [free text]` (for example `/as-project-setup 01-sonar-local`) — one existing instance directly.
+
+In the free text you can say what you want, and the skill starts with that: `/as-project-setup plugins create a sonar-remote instance for the company server`. A code name alone is not an argument (`/as-project-setup sonar-remote` goes to the `plugins` branch and asks whether you want a new instance).
+
+**The operations:**
+
+1. **A new instance from installed code.** If the code is not installed, the skill tells you the `install-plugin` command and stops. The name is `<NN>-<name>` (proposed: the code name); the first config comes from the defaults of the code's `plugin.json`, and for an `mcp` / `agent` instance the English `instructions.md` too, by the template of `setup_plugin.md`.
+2. **Setup.** The code's `setup_plugin.md` interview, in the project's language, with a recommendation per question; the answers go under `plugin_settings`, the secret's name into the config, its value into `.alespec-secrets/` (you write that). **At the end the `check`** (`plugin-run.py --check <instance>`; for an `mcp` / `agent` instance the model does it by the plugin's rule). With a `FAIL_FATAL` the config stays, and the skill passes on the printed next step.
+3. **Binding and order:** the anchors of `run` and `teardown` — the skill offers only implemented anchors —, and the `priority`.
+4. **Enabling and disabling:** the `enabled` field. A disabled instance runs at none of its anchors, not even its teardown.
+5. **Renaming:** only the `<name>` part changes; the number and the secret names in the config stay.
+6. **Deleting:** the folder is deleted after an approval, with the list of the secret names left over.
+
+The setup writes `.alespec-plugins/`; the change goes into the setup's commit (in a running cycle on the cycle's branch, by the rule for changing `conventions.md`).
+
+**On the first setup** (a new project) the skill creates the `01-sonar-local` instance without a question, if its code is installed, and runs its `check`; if that is `FAIL_FATAL` (for example no `podman` / `docker`), it prints the next step (install one, or a `sonar-remote` instance), and the instance stays. Then it recommends more checks for the validation (`semgrep`, a `command` instance for the linter, `sonar-remote`), and the chosen ones become instances.
+
+**Several instances of one code — two examples:**
+
+- **Two MCP servers:** `05-notebooklm-review` (`mcp`, the team's guidelines in a NotebookLM notebook) and `06-confluence-check` (`mcp`, a tool of a Confluence server) — the same `mcp` code, two configs, two `instructions.md`.
+- **Two Sonar runs:** `01-sonar-local` on the developer's machine (`skip_in_ci: true`) and `02-sonar-remote` in the central CI (`only_in_ci: true`) — two codes, both at `validate_scan`; each decides itself where it runs, and is `SKIPPED` in the other place.
+
+<a id="plugin-tree"></a>
+
+### The plugin tree
+
+```bash
+python3 .claude/scripts/plugin_loader.py list           # phase → anchor → instances in order
+python3 .claude/scripts/plugin_loader.py list --json    # the installed codes (name, type, version)
+python3 .claude/scripts/plugin_loader.py show 03-lint   # the checked description of one instance (exit 2 on an error)
+python3 .claude/scripts/plugin_loader.py catalog        # the anchor catalog (✓ = runs today)
+```
+
+```text
+SPEC
+  after_spec:       1. 02-jira-comment (jira, command) — not running yet
+VALIDATE
+  before_validate:  —
+  validate_scan:    1. 01-sonar-local (sonar-local, command)
+                    2. 03-lint (command, command) — disabled
+                    3. 05-notebooklm-review (mcp, mcp)
+  after_validate:   teardown: 01-sonar-local (sonar-local, command)
+MERGE_DEPLOY_TEST
+  after_merge_deploy_test:  —
+CREATE_PR
+  after_create_pr:  —
+MERGE
+  after_merge:      1. 04-team-slack (webhook, command)
+?
+  after_validte:  06-typecheck — invalid anchor (after_validate?)
+✗ 06-typecheck: unknown anchor `after_validte` in `.alespec-plugins/06-typecheck/config.json` (did you mean `after_validate`?) — …
+⚠ 02-jira-comment: anchor `after_spec` (`run`) is not implemented yet — this binding never runs (…)
+INSTALLED CODE WITHOUT AN INSTANCE
+  agent (agent, 1.0.0) — no instance
+```
+
+A row reads `instance (code, type)`. The tree marks a disabled instance, one bound to an anchor that does not run yet, an invalid anchor (with a suggested name), an invalid instance (`✗`, with the error) and code without an instance.
+
+<a id="new-plugin"></a>
+
+## Writing a new plugin
+
+**A project's own need is an instance.** Most needs require no new plugin, only a new instance of a factory plugin:
+
+- an own script, a linter, a type check, `npm audit`, an e-mail with `msmtp` → an instance of [`command`](#command);
+- a tool of an MCP server (NotebookLM, Confluence, an internal knowledge base) → an instance of [`mcp`](#mcp);
+- a check that needs a subagent's judgement (acceptance criteria, a changelog, architecture rules) → an instance of [`agent`](#agent).
+
+**A new factory plugin is made only in the ale-spec repository.** The product has no command that creates a plugin, and `install-plugin` installs from no other source: every plugin is a factory plugin. A new plugin (for example a `gitleaks` or `trivy` scanner) is added by the framework's developer, in the ale-spec repository, with the `/asdev-create-plugin` developer skill: it opens a development cycle cut for a plugin — its questions are the plugin's (name and type, the anchor and order of the default binding, what it examines, when it is `PASS` / `SKIPPED` / `FAIL_FIXABLE` / `FAIL_FATAL`, the rule of the stable `id`, the `check`, the `teardown`, the `plugin_settings` and the interview's questions, the conditions of the run) —, and the cycle goes the usual way (validation, implementation, release). For a new `mcp` or `agent` need the skill warns: that is an instance, not a plugin.
+
+**The contract for a new `command` plugin** — a summary of the chapters above: the folder is `prompts/plugins/<name>/` (`plugin.json`, `run.py`, optionally `setup_plugin.md`, all in English); `run.py` reads from `AS_INPUT` and writes `result.json` into the `out_dir`; from the framework it imports only `alespec_plugin.py`; `check` writes no config and starts no expensive run; the item `id` is stable; whatever the plugin creates (a container, a temporary project), its own `teardown` removes. Any factory `command` plugin is a model (the simplest is `command`, the fullest `sonar-local`).
+
+<a id="factory-plugins"></a>
+
+## The factory plugins
+
+| plugin | type | what it is for | default binding | installed by default |
+|---|---|---|---|---|
+| [`sonar-local`](#sonar-local) | `command` | Sonar analysis in the framework's own local container | `validate_scan` (10), teardown `after_validate` | yes, and the `01-sonar-local` instance too |
+| [`sonar-remote`](#sonar-remote) | `command` | Sonar analysis on an existing server (company SonarQube, SonarCloud) | `validate_scan` (10) | no |
+| [`command`](#command) | `command` | one command line from the settings; `0` → `PASS`, anything else → one fixable item | `validate_scan` (20) | no |
+| [`semgrep`](#semgrep) | `command` | a code-level security scan in a container, by default with the OWASP Top Ten ruleset | `validate_scan` (30) | no |
+| [`mcp`](#mcp) | `mcp` | a call to one tool of an MCP server, by the instance's task | none | yes (no instance) |
+| [`agent`](#agent) | `agent` | a read-only subagent with the instance's task | none | yes (no instance) |
+| [`webhook`](#webhook) | `command` | a message to a Slack or Teams webhook | none (for the 09 `after` anchors) | no |
+| [`jira`](#jira) | `command` | reading a Jira issue, a comment, a status change | none | no |
+
+The subsections list the important keys of `plugin_settings`; the full list and the defaults are in the plugin's `plugin.json`, the questions in its `setup_plugin.md`. For each of them `check` runs at the end of the setup: `python3 <platform-scripts-folder>/plugin-run.py --check <instance>`.
+
+<a id="sonar"></a>
+
+### `sonar-local`
+
+**What it is for.** Sonar code analysis (SonarQube Community) in the framework's own container: one container per project, labelled `ale-spec.managed=local`, with a persistent named volume, only on `127.0.0.1:<port>`, without a token (token-less analysis is granted with SonarQube's factory `admin:admin` account). The validation starts it (creates it if it does not exist) and stops it at the end — only one it started itself. This is the project's default code analyzer (`01-sonar-local`). **`podman` or `docker` is needed.**
+
+**Anchor.** `run: validate_scan` (10), `teardown: after_validate` — the teardown deletes the cycle's Sonar project (`<key>-cycle-NN`) and stops the container if this plugin started it. If the validation runs again in the same cycle (for example the PR round on the developer's machine), the baseline scan runs again (a few minutes).
+
+**`plugin_settings`:**
+
+| key | default | meaning |
+|---|---|---|
+| `runtime` | `auto` | `auto` (`podman`, then `docker`) · `podman` · `docker` |
+| `project_key` | empty (= the project folder's name) | the base key; per cycle it becomes `<project_key>-cycle-NN` |
+| `scanner_command` | the official scanner container | the scanner command, with placeholders: `{sonar_url}`, `{sonar_key}`, `{scan_dir}`, `{runtime}` ([below](#sonar-scanner)) |
+| `skip_in_ci` | `true` | `SKIPPED` in the CI (in the CI `sonar-remote` usually analyses) |
+| `image` | `docker.io/library/sonarqube:community` | the SonarQube image |
+| `blocking_severities` | `BLOCKER`, `CRITICAL`, `MAJOR` | these severities become items |
+| `startup_timeout`, `analysis_wait` | 300, 300 | seconds to wait for the server to start, and for an analysis to be processed |
+
+**Secret:** none. **Machine state:** the free port (9100–9399), the container and the volume name are chosen by the first run and kept in the project's `.alespec-env/local/<instance>.json` — machine state, not the config; the `local/` folder hides itself from git. So you never give a port or a container name.
+
+**A ready instance:**
+
+```json
+{
+  "plugin":   "sonar-local",
+  "enabled":  true,
+  "run":      [ { "point": "validate_scan",  "priority": 10 } ],
+  "teardown": [ { "point": "after_validate", "priority": 10 } ],
+  "timeout":  3600,
+  "plugin_settings": { "runtime": "auto", "project_key": "shop", "skip_in_ci": true }
+}
+```
+
+**An unlabelled local Sonar** (for example a `sonarqube` container started by hand some time ago) is not `sonar-local`'s — the plugin never starts, stops or deletes one. If you want to use it, it is a `sonar-remote` instance, with a token.
+
+### `sonar-remote`
+
+**What it is for.** Sonar code analysis on an **existing** server — a company SonarQube, SonarCloud, or a server running under a path prefix (for example `https://k8s.example.com/sonar`). The plugin neither starts, stops nor deletes anything on the server.
+
+**Anchor.** `run: validate_scan` (10); no teardown.
+
+**`plugin_settings`:**
+
+| key | meaning |
+|---|---|
+| `scheme`, `host`, `port`, `path_prefix` | the address: `https` (default) or `http`; the bare host name; the port only if it is not the scheme's default (443 / 80); the prefix if the server runs under a path (`/sonar`) — then the address is `<scheme>://<host>:<port>/sonar` |
+| `project_key` | the base key; on the developer's machine `<project_key>-cycle-NN` per cycle, constant in the CI |
+| `organization` | only for SonarCloud (or if the server asks for it) |
+| `token_env` | the **name** of the variable holding the token, for example `SONAR_REMOTE_02_TOKEN` |
+| `scanner_command` | the scanner command, as for `sonar-local`; the token reaches the scanner in the `SONAR_TOKEN` environment variable (in a container `-e SONAR_TOKEN`), never on the command line |
+| `only_in_ci`, `skip_in_ci` | where it runs: both `false` by default (it runs everywhere) |
+| `blocking_severities`, `analysis_wait` | as for `sonar-local` |
+
+**Secret:** the token (`token_env`), in a file of `.alespec-secrets/`, for example `SONAR_REMOTE_02_TOKEN=<token>`; in the CI a secret of the CI platform under the same name (`SONAR_TOKEN` is accepted as a fallback). There is no password setting: if you only have a user name and a password for the server, generate a token on the Sonar UI (*My Account → Security*).
+
+**A ready instance** (on the developer's machine `01-sonar-local`, in the CI this one):
+
+```json
+{
+  "plugin":   "sonar-remote",
+  "enabled":  true,
+  "run":      [ { "point": "validate_scan", "priority": 10 } ],
+  "teardown": [],
+  "timeout":  3600,
+  "plugin_settings": {
+    "scheme": "https", "host": "sonar.example.com", "port": "", "path_prefix": "",
+    "project_key": "shop", "organization": "",
+    "token_env": "SONAR_REMOTE_02_TOKEN",
+    "only_in_ci": true
+  }
+}
+```
+
+**Switching `sonar-local` → `sonar-remote`** is replacing an instance: `install-plugin.sh sonar-remote` (the code, if not there yet) → `/as-project-setup plugins create a sonar-remote instance` (the address, the key, the name of the token's variable; `check` at the end) → disable or delete `01-sonar-local` → if the local code is no longer needed, `install-plugin.sh --uninstall sonar-local`. The instance goes **before** the code, otherwise the validation stops with "the code is missing".
+
+<a id="sonar-common"></a>
+
+### Sonar in common
+
+This applies to both Sonar plugins alike.
+
+<a id="sonar-scanner"></a>
+
+**The scanner command — what the plugin gives, what the project gives.** The plugin is language-neutral: it neither knows nor checks the language settings.
+
+| who gives it | what |
+|---|---|
+| **the plugin** | the address and the key (the `{sonar_url}` and `{sonar_key}` placeholders), the organization, in the CI the three PR switches, outside the CI `-Dsonar.scm.disabled=true` and a fixed `sonar.projectVersion`; the evaluation of the Quality Gate |
+| **the project** | where the sources and the tests are, the compiled classes, the path of the coverage report, the exclusions, the language version — Sonar's own `sonar.*` settings, in `sonar-project.properties`, in the build file or as `-D` switches of the command |
+| **the Sonar server** | the Quality Gate (for example the coverage threshold on new code) and the Quality Profile |
+
+**Never write an address, a key or a token into the command**: the plugin fills in the placeholders for the run (`{scan_dir}` is the project root, a clean clone for the baseline scan; `{runtime}` is `podman` or `docker`). An address written in would analyse against the wrong server in the CI. Per language:
+
+**Python** — with the scanner container, the settings in the command (or in `sonar-project.properties`):
+
+```text
+{runtime} run --rm --network=host -v "{scan_dir}:/usr/src:z" docker.io/sonarsource/sonar-scanner-cli -Dsonar.projectKey={sonar_key} -Dsonar.host.url={sonar_url} -Dsonar.sources=src -Dsonar.tests=tests -Dsonar.python.version=3.12 -Dsonar.python.coverage.reportPaths=coverage.xml
+```
+
+(With `sonar-remote` the container gets the token with `-e SONAR_TOKEN`.)
+
+**Java, Maven** — the command is `mvn sonar:sonar -Dsonar.projectKey={sonar_key} -Dsonar.host.url={sonar_url}`, the settings in `pom.xml`:
+
+```xml
+<properties>
+  <sonar.coverage.jacoco.xmlReportPaths>target/site/jacoco/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
+  <sonar.exclusions>**/generated/**</sonar.exclusions>
+</properties>
+```
+
+**Java, Gradle** — the command is `./gradlew sonar -Dsonar.projectKey={sonar_key} -Dsonar.host.url={sonar_url}`, the settings in `build.gradle`:
+
+```groovy
+plugins { id "org.sonarqube" version "<version>" }
+sonar {
+  properties {
+    property "sonar.coverage.jacoco.xmlReportPaths", "build/reports/jacoco/test/jacocoTestReport.xml"
+  }
+}
+```
+
+**Java, with `sonar-scanner-cli`** — here `sonar.java.binaries` (for example `target/classes`) is mandatory: the Java analysis looks at the compiled classes too.
+
+**Node.js / TypeScript** — with the scanner container, the settings in `sonar-project.properties`:
+
+```properties
+sonar.sources=src
+sonar.tests=src
+sonar.test.inclusions=**/*.test.ts,**/*.spec.ts
+sonar.exclusions=**/node_modules/**,dist/**
+sonar.javascript.lcov.reportPaths=coverage/lcov.info
+```
+
+On an SELinux machine the volume must be `":/usr/src:z"`. `/as-project-setup` proposes the command from the repository's structure; it is a proposal, not a machine-checked recipe — the first validation shows whether it is right.
+
+<a id="sonar-coverage"></a>
+
+**Tests and coverage.** **Sonar runs no tests:** it reads the code and loads the reports the tests have *already produced*. The order in a validation round: quick tests (if the command also writes a coverage report, it is produced here) → the `validate_scan` anchor (the scanner reads the sources and the finished report) → heavy tests (their coverage does not reach Sonar). So coverage is decided in two places, and the two must match:
+
+- **the test command writes** the report (the test execution table of `conventions.md`) — for example `python3 -m pytest --cov=src --cov-report=xml:coverage.xml`, `mvn test jacoco:report`, `jest --coverage`;
+- **the Sonar setting reads** it — `sonar.python.coverage.reportPaths`, `sonar.coverage.jacoco.xmlReportPaths`, `sonar.javascript.lcov.reportPaths`.
+
+If the report is missing or on a wrong path, Sonar sees `0%` coverage, and the coverage condition of the Quality Gate fails (a `qg:new_coverage` item). The plugin does not check that the report is fresh — an old report is loaded too. **A scanner in a container and absolute paths:** the scanner sees the project as `/usr/src`; if the report holds the machine's absolute paths (the XML report of `coverage.py` does by default), the coverage is missing. In a Python project the fix is relative paths: in `.coveragerc` under `[run]` `relative_files = True`, in `pyproject.toml` under `[tool.coverage.run]` `relative_files = true`.
+
+<a id="sonar-new-code"></a>
+
+**"New code".** In every run the plugin reads the Quality Gate and the new-code findings of **the analysis just uploaded** (it waits until the server has processed it). What "new code" is:
+
+- **On the developer's machine a separate Sonar project per cycle** (`<key>-cycle-NN`): within a cycle the rounds' analyses build on each other. **Before the cycle's first analysis a baseline scan runs** from the cycle's starting commit (the common point with the main branch), in a separate local clone — with both plugins. Every such scan runs with `-Dsonar.scm.disabled=true` and a fixed `sonar.projectVersion`, so "new code" is exactly the cycle's change, and the new-code conditions of the first round are not empty either. The baseline scan's clone has no coverage report — only the starting state is needed there.
+- **`sonar-local`** deletes the cycle's project in its `after_validate` teardown; **`sonar-remote`** deletes nothing — you can delete the trial projects by hand on the Sonar UI.
+- **In the CI a pull request analysis** runs, with the constant key, without a baseline scan: the reference is the main branch's analysis on the server, which the project's own CI has to produce.
+
+**The items.** `FAIL_FIXABLE` for every finding of a blocking severity on new code (`id`: `<rule>:<file>:<Sonar's line hash>` — independent of the line number) and for every failed Quality Gate condition (`id`: `qg:<metric>`). The report is in the instance's `out_dir`: `sonar-report.md` (the Quality Gate, the failed conditions, the open findings by severity). The fixer gets it: switching off the rule, silencing the line with `NOSONAR` or weakening the Sonar settings is not a fix.
+
+<a id="sonar-ci"></a>
+
+**The central CI.** In the CI (`CI=true`) `sonar-remote` reads the CI variables, and they override the config: `SONAR_HOST_URL`, `SONAR_PROJECT_KEY`, `SONAR_ORGANIZATION` and the token (`token_env`, `SONAR_TOKEN` as a fallback). On GitHub: *Settings → Secrets and variables → Actions* — the three variables on the **Variables** tab, the token on the **Secrets** tab; all bound into the job's `env:` block. The analysis is a pull request analysis: the plugin adds the three PR switches (`sonar.pullrequest.key`, `.branch`, `.base`) from `AS_PR_ID`, `AS_HEAD_REF` and `AS_BASE_REF`. The project must already exist on the server with the constant key, and on SonarCloud the automatic analysis must be switched off (*Administration → Analysis Method*). The CI preflight (`plugin-run.py --preflight`) reports a missing variable before the expensive agent run. The usual company setup: `01-sonar-local` on the developer's machine (`skip_in_ci: true`), a `sonar-remote` instance in the CI (`only_in_ci: true`). The details and the pipeline samples: [Centralized CI — Sonar in the central CI](centralized-ci.md#sonar-in-the-central-ci).
+
+<a id="sonar-errors"></a>
+
+**Typical errors:**
+
+| symptom | cause | what to do |
+|---|---|---|
+| `FAIL_FATAL`: no `podman` / `docker` (`sonar-local`) | the local container needs a container runtime | install one, or switch to `sonar-remote` ([above](#sonar-remote)) |
+| `FAIL_FATAL`: the server did not start in time (`sonar-local`) | the first start (pulling the image, starting the server) is slow, or memory is short | run again; on a slow machine raise `startup_timeout` (`/as-project-setup 01-sonar-local`) |
+| `FAIL_FATAL`: the server is unreachable, or `401` (`sonar-remote`) | a wrong address, the server is down, the token is missing or lacks the right | test the address: `curl <scheme>://<host>:<port><prefix>/api/system/status` → `UP`; the token in `.alespec-secrets/` under the `token_env` name |
+| `404` from the API, although in the browser Sonar lives at `…/sonar` | the server runs under a path prefix, `path_prefix` is empty | `path_prefix: "/sonar"` (no prefix in the host or the port) |
+| `FAIL_FATAL`: the scanner returned a non-zero code | the scanner command or the project-side setting is wrong (for Java often `sonar.java.binaries`) | the scanner's log in the instance's `out_dir`; fix the command: `/as-project-setup <instance>` |
+| a `qg:new_coverage` item although there are tests | Sonar does not see the coverage: the test command writes no report, writes it elsewhere, or with absolute paths | see [above](#sonar-coverage) |
+| `404` for the project in the CI | for a PR analysis the project must exist with the constant key; a private project answers `404` to an unauthorized request too | `SONAR_PROJECT_KEY`, `SONAR_ORGANIZATION` and the token's rights |
+| `SKIPPED`: "only in CI" / "skipped in CI" | by its `only_in_ci` / `skip_in_ci` setting the instance does not run in this place | intended; if it must run here, `/as-project-setup <instance>` |
+| the teardown warns: the cycle's key cannot be deleted (`sonar-local`) | the container's admin password was changed | if the container's content is not needed, delete it with its volume (the plugin creates it again), or add it as `sonar-remote`, with a token |
+
+### `command`
+
+**What it is for.** The general plugin. It runs one command line from its settings, in the project root, by the system shell (pipes and `&&` work). Exit code `0` → `PASS`; anything else → `FAIL_FIXABLE` with one item, the full output in the `command-output.log` report. A linter, a type check, `npm audit`, the project's own script belong here — and an e-mail notification (`msmtp`, `sendmail`). One instance = one command: a linter and a type check need two instances.
+
+**Anchor.** `validate_scan` (20) by default; it can be bound to any implemented anchor (to the 09 `after` anchors too, for example for an e-mail). The quick checks of the `implement` phase are still in the static table of `conventions.md` ([conventions.md](conventions.md)).
+
+**`plugin_settings`:** `cmd` (required — the command must not change files, an `--fix`-like switch does not belong in it: the fix loop works on the items), `teardown_cmd` (optional: the teardown's command, if the instance is bound to a teardown too), `skip_in_ci` / `only_in_ci` (both `false` by default, never both `true`).
+
+**Secret:** the command inherits the environment; if it needs a token, that goes into `.alespec-secrets/` under the proposed name (for example `LINT_03_TOKEN`), and the command refers to the variable. Never a value in the config.
+
+**A ready instance:**
+
+```json
+{
+  "plugin":   "command",
+  "enabled":  true,
+  "run":      [ { "point": "validate_scan", "priority": 20 } ],
+  "teardown": [],
+  "plugin_settings": { "cmd": "npm run lint", "skip_in_ci": false, "only_in_ci": false }
+}
+```
+
+The item's `id` is `cmd:<instance>:<8 hex of the command line's sha1>`: it depends on the instance and the command, not on the output, so the same failing command gets the same id in every round.
+
+**Typical errors:**
+
+| symptom | cause | what to do |
+|---|---|---|
+| `FAIL_FATAL`: no `cmd` | the instance's setup is incomplete | `/as-project-setup <instance>` |
+| `check` is `FAIL_FATAL`: the program is not found | the command's first word is not on `PATH` and is not a path in the project | install the tool, or change the command |
+| `FAIL_FATAL`: timeout | the command runs longer than the `timeout` (1800 s by default) | raise the config's `timeout` field, or use a faster command |
+| the fix loop stops on the same item | the command still fails after the fix | `command-output.log` in the instance's `out_dir`; if the error is not in the code (environment, network), it is not a code bug |
+
+### `semgrep`
+
+**What it is for.** A code-level security scan with [Semgrep](https://semgrep.dev), in a container (`podman`, then `docker`), by default with the **OWASP Top Ten** ruleset (`p/owasp-top-ten`). The findings at or above the threshold in the SARIF output become items; the ones below appear only in the report. (The OWASP Top 10 is a list, not a tool: at code level Semgrep measures it.)
+
+**Anchor.** `validate_scan` (30).
+
+**`plugin_settings`:** `runtime` (`auto` · `podman` · `docker`), `image` (default `docker.io/semgrep/semgrep`; for a mirror or a pinned version), `config` (one or more rulesets or local rule files — a language pack next to it is worth it, for example `p/python`, `p/javascript`, `p/java`), `threshold` (`critical` · `high` · `medium` · `low` · `info`, default `high` — a lower threshold means more fix rounds), `exclude` (paths to skip: generated code, vendored libraries — never exclude source code to make it green), `command` (optional: an own command instead of the container, which writes SARIF to the path in `AS_SEMGREP_SARIF`; the ruleset is in `AS_SEMGREP_CONFIG`).
+
+**Secret:** none.
+
+**A ready instance:**
+
+```json
+{
+  "plugin":   "semgrep",
+  "enabled":  true,
+  "run":      [ { "point": "validate_scan", "priority": 30 } ],
+  "teardown": [],
+  "timeout":  1800,
+  "plugin_settings": {
+    "runtime": "auto", "config": ["p/owasp-top-ten", "p/javascript"],
+    "threshold": "high", "exclude": ["dist/", "vendor/"]
+  }
+}
+```
+
+The item's `id` is `semgrep:<rule>:<path>:<fingerprint>` (from the SARIF fingerprint, independent of the line; without one, with the line).
+
+**Typical errors:**
+
+| symptom | cause | what to do |
+|---|---|---|
+| `FAIL_FATAL`: no `podman` / `docker` | the container needs a runtime — on the CI runner too | install one, or give a local `semgrep` in the `command` key |
+| `FAIL_FATAL`: no readable SARIF | the image cannot be pulled (network, mirror), or the own command wrote no SARIF | the run's log in the report; fix `image` or `command` |
+| too many items, many fix rounds | the threshold is low, or generated code is scanned too | raise `threshold` or extend `exclude` — when justified, not to get green |
+
+### `mcp`
+
+**What it is for.** The general MCP plugin. The session's model calls one tool of an MCP server, puts the arguments together by the instance's task (`instructions.md`), and translates the reply into the contract's answer. One MCP call differs from another only in its settings (which server, which tool, how to read the reply), so it needs no new plugin; the factory `mcp` is installed by default, without an instance. **It runs only where a model runs:** in the CI (`--no-model`) it is `SKIPPED`. The result is not deterministic — that is the nature of the `mcp` and `agent` types.
+
+**Anchor.** No default binding; typically `validate_scan` (the problems found go to the fix loop).
+
+**`plugin_settings`:** `server` (the server's name in the platform's settings), `tool` (the tool to call), `check_tool` (optional: a cheap tool that proves the server works), `instructions` (the task file's name, default `instructions.md`), and the instance's own values (a notebook's address, a focus), which `instructions.md` refers to by name.
+
+**Secret:** none — the login belongs to the server. You add the MCP server in the platform's settings (on Claude Code in the project's `.mcp.json` or in the user settings); the plugin does not start it. Whether the server is added is told by the instance's `check` (by calling `check_tool`, if set).
+
+**Example — `05-notebooklm-review`:** the team's architecture and security guidelines are in a NotebookLM notebook; the instance asks whether the cycle's change breaks one of them.
+
+```json
+{
+  "plugin":   "mcp",
+  "enabled":  true,
+  "run":      [ { "point": "validate_scan", "priority": 30 } ],
+  "teardown": [],
+  "plugin_settings": {
+    "server": "notebooklm", "tool": "ask_question", "check_tool": "get_health",
+    "instructions": "instructions.md",
+    "notebook_url": "https://notebooklm.google.com/notebook/<id>",
+    "focus": "architecture and security guidelines"
+  }
+}
+```
+
+`.alespec-plugins/05-notebooklm-review/instructions.md` (in English; `/as-project-setup` writes it from the template of `setup_plugin.md` and shows it before saving):
+
+```markdown
+# 05-notebooklm-review — MCP task
+
+## Task
+Ask the team's NotebookLM notebook whether the cycle's change breaks one of our
+architecture or security guidelines.
+
+## Arguments
+Call `ask_question` on `notebooklm` with:
+- `notebook_url`: the `notebook_url` setting;
+- `question`: "Does this change violate any of our <focus>? Answer NONE or list each
+  violated guideline by its title." followed by a summary of
+  `git diff <base_commit>..<head_commit>`.
+
+## Reading the reply
+- PASS when: the reply is NONE.
+- FAIL_FIXABLE when: the reply names violated guidelines; one item per guideline.
+- FAIL_FATAL when: the tool errors, the reply cannot be read, or login is missing.
+
+## Stable item id
+`nblm-` + a lowercase slug of the violated guideline's title.
+
+## In CI
+SKIPPED in CI (the message says why).
+
+## Report
+Save the raw reply as `mcp-reply.md` in the out_dir and list it in `reports`.
+```
+
+**Typical errors:**
+
+| symptom | cause | what to do |
+|---|---|---|
+| `FAIL_FATAL`: "MCP server `<server>` is not available in this session" | the server is not added in the platform's settings, or the session started before it was added | add it (for example into `.mcp.json`), restart the session, then `/as-project-setup <instance>` |
+| `FAIL_FATAL`: "the instance has no MCP server / tool configured" | `server` or `tool` is empty | `/as-project-setup <instance>` |
+| `FAIL_FATAL`: a login error with the server's message | the server's authentication expired | the server's own login (the framework stores no secret for it) |
+| `SKIPPED`: "no model in this context" | the anchor runs without a model (`after_merge` in the central CI) | intended; for notifications there a `command` / `webhook` instance is the right tool |
+| the same problem comes back as a different item round after round | the stable-`id` rule of `instructions.md` depends on the reply's order or wording | build the `id` from the unchanging part (for example the guideline's title) |
+
+### `agent`
+
+**What it is for.** The general subagent plugin. A **read-only** subagent does the instance's task (`instructions.md`) and writes the answer. It is for checks that need judgement: measuring the acceptance criteria on the change, whether a changelog entry exists, architecture rules. Installed by default, without an instance. **It runs only where a model runs** (`SKIPPED` in the CI).
+
+**The subagent:** the framework installer puts three pre-installed plugin subagents on every platform — `as-plugin-agent-low`, `as-plugin-agent-medium`, `as-plugin-agent-high` —, which differ only in their model and effort (given by their own rows in `models.json`, per platform; [Model selection](model-selection.md)). The instance names only the level, never a model name — the config is shared between the platforms. **The subagent runs no command:** it reads files and writes only into the `out_dir`. Before the call the anchor runner writes the often needed inputs: `input/diff.patch` (the cycle's diff, `base_commit..head_commit`) and `input/changed-files.txt`. If another command's output is needed (coverage, a test log), a `command` instance with a smaller `priority` should produce it into its own `out_dir`, and `instructions.md` should refer to that.
+
+**Anchor.** No default binding; typically `validate_scan` (problems go to the fix loop) or `after_validate`.
+
+**`plugin_settings`:** `subagent` — **required, with no default**: `low` (fast and cheap, for checklist-like tasks), `medium` (for most review tasks, the recommendation), `high` (slow and costly: a large diff, subtle criteria); `instructions` (the task file's name, default `instructions.md`). No secret.
+
+**Example — `07-acceptance-check`:** measuring the cycle's acceptance criteria on the change.
+
+```json
+{
+  "plugin":   "agent",
+  "enabled":  true,
+  "run":      [ { "point": "validate_scan", "priority": 40 } ],
+  "teardown": [],
+  "plugin_settings": { "subagent": "high", "instructions": "instructions.md" }
+}
+```
+
+```markdown
+# 07-acceptance-check — agent task
+
+## Task
+Measure the cycle's acceptance criteria against the change. Read the spec
+(`<cycle.dir>/spec.md`, its acceptance criteria section) and the prepared
+`input/diff.patch` and `input/changed-files.txt`. For every criterion decide: met
+(with evidence), not met, or not verifiable from the diff.
+
+## Judging
+- PASS when: every criterion is met or not verifiable from the diff (list those in the report).
+- FAIL_FIXABLE when: a criterion is not met; one item per criterion, naming what is missing.
+- FAIL_FATAL when: the spec or its acceptance criteria cannot be found.
+
+## Stable item id
+`ac-` + the criterion's number (e.g. `ac-3`).
+
+## In CI
+Run normally (the runner skips it where there is no model).
+
+## Report
+Write `acceptance-report.md` in the out_dir (criterion, verdict, evidence) and list it in `reports`.
+```
+
+**Typical errors:**
+
+| symptom | cause | what to do |
+|---|---|---|
+| `FAIL_FATAL` / the runner stops: `subagent` is missing or invalid | the required level is not given | `/as-project-setup <instance>` — `low`, `medium` or `high` |
+| `FAIL_FATAL`: a needed output is missing | the task would need a command's output, but the subagent runs no commands | a `command` instance with a smaller `priority` writes it, and `instructions.md` points to it |
+| the subagent does not start on the platform | the three plugin subagents are not installed (an old installation) | reinstall the framework (`install.sh`) |
+| `SKIPPED`: "no model in this context" | the anchor runs without a model (CI) | intended |
+
+### `webhook`
+
+**What it is for.** A short message to a **Slack** or **Microsoft Teams** incoming webhook — typically at the end of a 09 phase. A notifier never stops a phase: an unreachable webhook or a non-2xx answer is `SKIPPED`, with the reason. For e-mail a `command` instance is the right tool (for example `msmtp`).
+
+**Anchor.** No default binding; one of the 09 `after` anchors per instance: `after_merge_deploy_test`, `after_create_pr`, `after_merge` (in the central CI the close of the PR round, [above](#ci-after-merge)).
+
+**`plugin_settings`:** `format` (`slack` · `teams` — for Slack the *Incoming Webhook* URL of a Slack app, for Teams the URL of a *Workflows* flow "Post to a channel when a webhook request is received"; the plugin sends one Adaptive Card), `url_env` (the **name** of the variable holding the webhook URL), `text` and `title` (templates with placeholders: `{cycle}`, `{cycle_dir}`, `{point}`, `{phase}`, `{branch}`, `{outcome}`, `{where}` — `CI` or `local` —, `{run_url}`, `{instance}`), `skip_in_ci` / `only_in_ci`, `http_timeout`. `{outcome}` is made from the cycle's files: a newer `failed-validation-NN.md` → "stopped - human decision needed (…)", a report → "passed", otherwise "finished"; at the CI's `after_merge` "PR round closed (CI, no merge)" goes in front. The message sent is the `message.json` report.
+
+**Secret:** the webhook URL — itself a credential. Locally in a file of `.alespec-secrets/` (`TEAM_SLACK_03_WEBHOOK_URL=https://…`), in the CI in the secret store under the same name.
+
+**A ready instance:**
+
+```json
+{
+  "plugin":   "webhook",
+  "enabled":  true,
+  "run":      [ { "point": "after_merge", "priority": 10 } ],
+  "teardown": [],
+  "plugin_settings": {
+    "format": "slack", "url_env": "TEAM_SLACK_03_WEBHOOK_URL",
+    "text": "ale-spec {cycle}: {point} on {branch} - {outcome} {run_url}",
+    "only_in_ci": true
+  }
+}
+```
+
+**Typical errors:**
+
+| symptom | cause | what to do |
+|---|---|---|
+| `check` / the CI preflight is `FAIL_FATAL`: the variable is not set | there is no value under the `url_env` name | locally into `.alespec-secrets/`, in the CI into the secret store and the job's environment |
+| `SKIPPED`: an HTTP error or a timeout | the webhook URL is outdated, or the network does not allow it | a new webhook URL; the target's reachability from the CI runner |
+| the message does not appear on Teams | the URL belongs to an old *Incoming Webhook* connector, not to a *Workflows* flow | the URL of the Teams *Workflows* flow "Post to a channel when a webhook request is received" |
+
+### `jira`
+
+**What it is for.** One Jira operation per instance on the cycle's issue: **`read`** (the issue's fields into the `out_dir` — `issue.json` and a short `issue.md` —, so a later plugin or the agent can read them), **`comment`** (a comment from the `text` template), **`transition`** (a status change by the transition's name, for example "Done"). The issue key comes from the cycle's branch name (the `<jira>` placeholder of the branch template, [Concepts](concepts.md)); if the branch has none, from the cycle folder's name. Jira REST API v2. A failed call (no key, an unreachable server, an HTTP error, an unknown transition) is `SKIPPED`, with the reason — it stops no phase. Several operations = several instances (for example `02-jira-read`, `04-jira-comment`, `05-jira-done`).
+
+**Anchor.** No default binding. Recommended: `read` → `before_validate`; `comment` → `after_create_pr` or `after_merge_deploy_test`; `transition` → `after_merge`. **A merge-bound instance** (a `transition` to "Done" at `after_merge`) should have `skip_in_ci: true`: in the central CI `after_merge` is the close of the PR round, without a merge ([above](#ci-after-merge)).
+
+**`plugin_settings`:** `operation` (`read` · `comment` · `transition`), `base_url` (for example `https://yourcompany.atlassian.net`, without `/rest/...`), `deployment` (`cloud` — e-mail and API token, Basic authentication; `datacenter` — a personal access token, Bearer), `user_env` (Cloud only: the name of the variable holding the e-mail address), `token_env` (the name of the token's variable), `issue_pattern` (the key's pattern, default `[A-Z][A-Z0-9]+-\d+`), `text` (the comment template, with the `webhook` placeholders and `{issue}`), `transition` (the transition's name), `fields` (the fields of `read`), `skip_in_ci` / `only_in_ci`, `http_timeout`.
+
+**Secret:** the token (and on Cloud the e-mail address), in `.alespec-secrets/`: `JIRA_COMMENT_02_TOKEN=…`, `JIRA_COMMENT_02_USER=name@example.com`; in the CI in the secret store under the same names. The token never reaches the output.
+
+**A ready instance:**
+
+```json
+{
+  "plugin":   "jira",
+  "enabled":  true,
+  "run":      [ { "point": "after_create_pr", "priority": 20 } ],
+  "teardown": [],
+  "plugin_settings": {
+    "operation": "comment",
+    "base_url": "https://yourcompany.atlassian.net", "deployment": "cloud",
+    "user_env": "JIRA_COMMENT_02_USER", "token_env": "JIRA_COMMENT_02_TOKEN",
+    "text": "ale-spec {cycle}: {point} on {branch} - {outcome}"
+  }
+}
+```
+
+**Typical errors:**
+
+| symptom | cause | what to do |
+|---|---|---|
+| `SKIPPED`: no issue key | the branch name holds no key (the cycle was opened without `--jira`), or the pattern differs | the `<jira>` placeholder of the branch template; or adjust `issue_pattern` |
+| `SKIPPED`: HTTP `401` / `403` | the token expired or lacks rights on the project; on Cloud the e-mail address is missing | a new token; the values of `user_env` and `token_env` |
+| `SKIPPED`: unknown transition | the `transition` name does not match a transition or target status of the workflow | the exact name from the Jira UI |
+| in the CI the issue of an unmerged PR moves to "Done" | the merge-bound `transition` instance runs in the CI too | `skip_in_ci: true` |
+| `check` is `FAIL_FATAL`: a setting or a secret is missing | the instance is incomplete, or the secret is not in the named place | `/as-project-setup <instance>`; the secret into `.alespec-secrets/` |
 
 ## See also
 
-- [Quality gates, decision log and review](quality-gates.md) — the code analysis in the validation and the details of the Sonar plugin;
-- [conventions.md — Project conventions](conventions.md) — the static table and the `## Code analysis` section;
-- [The self-healing loops](self-healing-loops.md) — how a blocking item becomes fixing work;
-- [Installation](installation.md) — the installed `plugins/` tree and the `.alespec-plugins/` folder;
-- [Troubleshooting](troubleshooting.md) — when loading a plugin or its verdict stops.
+- [Quality gates, decision log and review](quality-gates.md) — the `validate_scan` anchor in the validation and the DoD;
+- [Self-healing loops](self-healing-loops.md) — how a plugin item becomes fix work;
+- [Cycle artifacts](cycle-artifacts.md) — the anchor folders in the cycle's `test-report/` folder;
+- [Centralized CI](centralized-ci.md) — the preflight, `after_merge` and Sonar in the CI;
+- [Installation](installation.md) — the framework installer, the plugins installed by default and the plugin subagents;
+- [Troubleshooting](troubleshooting.md) — if a plugin's loading, self-test or answer stops.

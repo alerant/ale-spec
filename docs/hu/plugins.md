@@ -2,260 +2,832 @@
 
 ← [Vissza a főoldalra](../../README-HU.md) · [Oldalindex](README.md)
 
-A keret egy-egy pontját egy **plugin** töltheti ki: egy mappa, amely leírja magát (`plugin.json`), és a keret meghatározott pillanataiban futó kis programokat (hookokat) ad. Így cserélhető például a validálás kódelemzője: a keret maga a Sonart hozza beépített pluginként, de a projekt a saját eszközét is bekötheti, ugyanazon a szerződésen át. Ez az oldal a plugin-modellt írja le — a fajtákat, a helyeket, a `plugin.json`-t, a hookokat és a `result.json`-t, a bekötést a `conventions.md`-ben —, és a végén egy teljes, kicsi példát ad egy saját pluginra.
+A keret egyes fázisainak meghatározott pontjain **pluginok** futhatnak: a validálásban egy kódelemző (alapból a Sonar), egy lint vagy egy biztonsági szkenner, a fázisok végén egy Slack-értesítés vagy egy Jira-komment. Egy plugin egy kis, önálló egység, amelyet a keret a pontján meghív, és amelynek a válaszából tudja, mehet-e tovább. Ez az oldal öt kérdésre felel: **hogyan épül fel** egy plugin és hol futhat; **hogyan települ** (a kód és a példány különbsége); **hogyan példányosítható** egy projektben; **hogyan írható új**; és **mit tudnak a gyári pluginok** — mind a nyolc, a beállításukkal, a titkaikkal, egy kész példával és a jellemző hibáikkal.
 
-## Mi a plugin
+## Hogyan épül fel
 
-Egy plugin egy mappa: `plugins/<fajta>/<név>/`, benne a `plugin.json`, a hookok (szokás szerint a `hooks/` alatt) és — ha a plugin a felhasználóhoz vagy egy ágenshez szól — a nyelvi szövegei (`lang/<nyelv>/`). A név kisbetű, szám és kötőjel (`[a-z0-9-]`), és egyezik a mappa nevével.
+### Egy fekete doboz, egy belépési ponttal
 
-A séma négy fajtát ismer; **ebben a keret-verzióban csak a `command` működik**:
+A plugin a keret szemében **fekete doboz**: kap egy bemenetet (`input.json`), lefut, és ír egy választ (`result.json`). A keret nem lát a belsejébe — hogy a plugin konténert indít, egy szervert kérdez, vagy egy parancsot futtat, az a plugin dolga. A plugin három típusú lehet, és **a típus azt mondja meg, ki futtatja**:
 
-| fajta | mire való | ma |
+| típus | belépési pont | ki futtatja |
 |---|---|---|
-| `command` | egy külső eszköz egy ponton, életciklussal: előellenőrzés, előkészítés, a parancs futtatása, az ítélet, a lebontás — például egy kódelemző a validálás statikus lépésében | **működik** |
-| `agent` | egy ágens | még nem támogatott |
-| `skill` | egy skill | még nem támogatott |
-| `tool` | egy eszköz | még nem támogatott |
+| `command` | `run.py` | a keret scriptje (a pont-futtató, `plugin-run.py`), ugyanazzal a Pythonnal, mint a keretet |
+| `mcp` | `mcp.md` | a munkamenet modellje: egy MCP-szerver egy eszközét hívja a szabály szerint |
+| `agent` | `agent.md` | egy csak olvasó alágens (`as-plugin-agent-low` / `-medium` / `-high`) |
 
-A többi fajta mappája nem hiba, amíg semmi nem hivatkozik rá; ha egy ilyen plugint bekötsz, a betöltés `exit 2`-vel megáll („ebben a keret-verzióban még nem támogatott: …”).
+Egy plugin mappája (`prompts/plugins/<név>/` a keret repójában, telepítve `<platform-scripts-mappa>/plugins/<név>/`):
 
-## Hol élnek a pluginok
-
-Két hely van, és **a név a kettő között egyedi**:
-
-| hely | mi van ott | ki tartja |
+| fájl | kötelező | mire való |
 |---|---|---|
-| a keret beépített pluginjai | a telepítő a scriptek mellé teszi: `<platform-scripts-mappa>/plugins/<fajta>/<név>/` (például `.claude/scripts/plugins/command/sonar/`) | a keret — keretfájlok, az újratelepítés frissíti őket ([Installáció](installation.md)) |
-| a projekt saját pluginjai | `.alespec-plugins/<fajta>/<név>/` a repó gyökerében | a projekt — **követett**, kézzel másolod be (`plugin add` parancs nincs) |
+| `plugin.json` | igen | az adatlap: `contract` (a szerződés-változat, ma `1`), `name`, `type`, `version`, `description` (angolul) és a `defaults` — az alap-bekötés, a `timeout` (ha a keret 1800 másodperce nem elég) és a plugin saját beállításainak alapértéke (`plugin_settings`) |
+| `run.py` / `mcp.md` / `agent.md` | a típusé, pontosan egy | a belépési pont |
+| `setup_plugin.md` | nem | a beállítási interjú: ezt kérdezi végig az `/as-project-setup` egy új példánynál |
 
-Ha ugyanaz a név mindkét helyen (vagy két fajta-mappában) áll, a keret nem választ közülük, és nem is írja felül az egyiket a másikkal: a betöltés `exit 2`-vel megáll, és mindkét utat kiírja — nevezd át a projekt pluginját (a mappát és a `plugin.json` `name` mezőjét).
+**A plugin egészében angol** — az adatlap, az interjú, a válasz és a riportjai is; nyelvi mappája nincs. A felhasználónak a modell a projekt nyelvén adja tovább (az interjú kérdéseit, a validálási riport sorait), a plugin szövegét nem írja át, csak idézi vagy összefoglalja.
 
-A `.alespec-plugins/` **a projekt kódja**: a kódreview látja, a ciklus kódjának ujjlenyomatába számít, a validálás javító köre viszont nem írhatja (egy javító nem változtathatja meg az ítéletet adó hookot). A telepítő a mappát nem hozza létre, de ha létezik, egy generált `README.md`-t ír bele; az eltávolítás meghagyja.
+<a id="anchors"></a>
 
-A látható pluginokat a betöltő mutatja meg:
+### A pontok
 
-```bash
-python3 .claude/scripts/plugin_loader.py list          # név, fajta, hely; a kódelemzők `analyzer` jelöléssel, a hibás plugin sorában a hiba
-python3 .claude/scripts/plugin_loader.py show <név>    # egy plugin ellenőrzött leírása (hibánál exit 2)
-python3 .claude/scripts/plugin_loader.py text <név> setup_interview   # a plugin egy nyelvi szövegének útja, a projekt nyelvén
+A plugin **pontokon** fut. A pont egy rögzített hely egy fázis lépései között (angolul *anchor*); máshol az ilyen helyet gyakran hooknak hívják. Ez a „hook” **nem** a projekt `.alespec-hooks/` mappája: ott a projekt saját shell-scriptjei állnak (például a próba-telepítés `sandbox.sh`-ja), amelyeket a keret egy-egy lépésben meghív — azok nem pluginok, és nem a pont-futtatón át futnak.
+
+Minden fázisnak két pontja van, `before_<fázis>` (a fázis elején) és `after_<fázis>` (a fázis zárásakor); ahol a fázisnak természetes belső lépése van, ott egy fázison belüli pont is (`validate_scan`, `spec_review`, `implement_check` …). A pontok neve rögzített: a keret minden pontot előre kijelölt, a következő verziók nem neveznek át egyet sem, csak megvalósítják őket. **Ma hat pont fut** (★ jelöli); a többire is beköthető egy példány, de az a bekötés még nem fut — a keret figyelmeztet rá.
+
+```anchors
+FÁZIS                        PONTOK A FÁZIS LÉPÉSEI KÖZÖTT                               (★ = ma fut)
+
+ciklusnyitás                 [ág + mappa] → after_cycle_open
+02  /as-write-spec           before_spec → [vázlat] → spec_review → [jóváhagyás] → after_spec
+03a /as-write-code-plan      before_plan_code → [terv] → plan_code_review → [jóváhagyás] → after_plan_code
+03b /as-write-test-plan      before_plan_test → [terv] → plan_test_review → [jóváhagyás] → after_plan_test
+04  /as-write-tasks          before_tasks → [taskok] → after_tasks
+05  /as-analyze              before_analyze → [elemzés] → analyze_scan → after_analyze
+06  /as-implement            before_implement → [task + CHECK] → implement_check (taskonként) → after_implement
+07  /as-validate             ★ before_validate → [gyors tesztek] → ★ validate_scan → [review, nehéz tesztek]
+                             → ★ after_validate (egyszer, minden kimeneten; utána a takarítások)
+08  /as-doc-sync             before_doc_sync → [szinkron] → doc_sync_scan → after_doc_sync
+09  /as-merge-deploy-test    before_merge_deploy_test → [léptetés, merge] → before_deploy → [deploy, health-check]
+                             → after_deploy → [dev-teszt] → ★ after_merge_deploy_test
+09a /as-create-pr            before_create_pr → [a PR megnyitása] → ★ after_create_pr
+09b /as-merge                before_merge → [merge] → ★ after_merge
+    (központi CI: a PR köre)  … [validálás, pipa] → ★ after_merge = a PR körének zárása, merge nélkül
 ```
 
-## A `plugin.json`
+A `quick-flow` és a `small-change` nem kap saját pontot: ugyanazokat a lépéseket futtatják, a validate pontjai őket is kiszolgálják. Hol fut pontosan a hat megvalósított pont:
 
-| mező | kötelező | jelentése |
-|---|---|---|
-| `name` | igen | a plugin neve — a mappa neve |
-| `kind` | igen | a fajta — a szülőmappa neve (`command`) |
-| `version` | igen | a plugin verziója (szabad szöveg, például `0.1.0`) |
-| `description` | igen | egy mondat, nyelvenként: `{"hu": "…", "en": "…"}`, legalább egy nyelvvel |
-| `phases` | nem | melyik fázisban állhat a sora: `implement`, `validate` (alap: `["validate"]`) |
-| `analyzer` | nem | `true`: a plugin kódelemző — a `Kódelemző` mező csak ilyen plugin sorát nevezheti meg |
-| `hooks` | nem | hook → a fájl útja a plugin mappájához képest (`check`, `setup`, `command`, `verdict`, `teardown`, `forget-cycle`); a `verdict` értéke lehet `builtin:exit-code` vagy `builtin:sarif` is; a hiányzó `verdict` = `builtin:exit-code` |
-| `sarif` | a `builtin:sarif`-hez | `{"file": "{round}/<fájl>.sarif", "threshold": "high"}` — a SARIF-fájl (helyőrzők: `{round}`, `{out}`, `{cycle}`) és a küszöb (`info` · `low` · `medium` · `high` · `critical`) |
-| `items` | nem | a tételek alapértéke: `fixer` (`as-implement-fixer` — az alap —, `as-review-fixer` vagy `none`) és `blocking` (alap: `true`) |
-| `settings` | nem | a plugin saját beállításai (a keret nem értelmezi; a Sonaré például a beállításfájl és a CI-változók neve) |
-| `texts` | nem | a nyelvi szövegek útja, `{lang}` helyőrzővel: `setup_interview` (a beállító interjú), `conventions_section` (a `conventions.md` szakasz-sablonja), `fix_guide` (a javító ágens útmutatója) |
-
-A betöltő minden mezőt ellenőriz (a kötelező mezőket, a név és a fajta egyezését a mappával, a hookok fájljának létét, a fázisokat, a javító nevét), és az első hibánál `exit 2`-vel áll meg, a hellyel.
-
-## A hookok
-
-A hookokat a `static-checks.py` futtatja, külön folyamatban, **a repó gyökeréből**: a `.py` hookot ugyanazzal a Pythonnal, minden mást futtatható fájlként. A keret scriptjeinek mappája a `PYTHONPATH` elején áll, így egy Python-hook a keret moduljait is importálhatja. Egy hook futási ideje legfeljebb a `static-checks.py` `--timeout`-ja (alap: 1800 s).
-
-| hook | mikor fut | mit kap, mit ad |
-|---|---|---|
-| `check` | minden sor futtatása előtt, és a `static-checks.py --check` módban (az `/as-project-setup` lezáró kapuja és a központi CI előellenőrzése) | az argumentuma `--ci` vagy `--local`; ellenőrzi, hogy a plugin futtatható-e (beállítás, eszköz, elérhetőség) — futtatás nélkül |
-| `command` | a sor parancsa előtt | a stdin-en a tábla `Parancs` cellája (a `{round}` és a `{cycle}` kitöltve), a stdout-on a futtatandó parancs (üres kimenet: a cella marad) |
-| `setup` | a parancs előtt | a stdin-en a futtatandó parancs; előkészít (például elindít egy szervert) |
-| *(a parancs)* | — | a keret futtatja; a kimenete a kör mappájába kerül (`static-<sor>.log`) |
-| `verdict` | a parancs után | `AS_EXIT` (a parancs kilépő kódja) és `AS_LOG` (a napló útja); a `result.json`-t írja |
-| `teardown` | a validálás végén — a PASS és a megállás ágán is (`static-checks.py --teardown`) | lebont (például leállítja, amit a `setup` indított) |
-| `forget-cycle` | a ciklus lezárásakor és átszámozásakor (`static-checks.py --forget-cycle <ciklus>`) | elfelejti a ciklus nyomát (a Sonar például a ciklus kulcsát törli); hibatűrő: a hibája egy figyelmeztető sor |
-
-Egy sor menete tehát: `check` → `command` → `setup` → a parancs → `verdict`. Minden hook választható; a hiányzó hook lépése kimarad.
-
-**A hookok környezete:**
-
-| változó | jelentése |
+| pont | hol fut |
 |---|---|
-| `AS_PLUGIN_DIR` | a plugin mappája |
-| `AS_PLUGIN_NAME` | a plugin neve |
-| `AS_ROUND_DIR` | a validálási kör mappája (üres, ha a mód nem futtat sort, például `--check`) |
-| `AS_OUT_DIR` | a sor kimeneti mappája a kör mappáján belül: `<kör-mappa>/plugins/<sor>/` — ide kerül a `result.json` és a plugin riportja |
-| `AS_CYCLE` | a ciklus (`cycle-NN`) |
-| `AS_PHASE` | a fázis (`implement` vagy `validate`) |
-| `AS_RUN` | `local` (a fejlesztő gépén, a CI `--local` köre is) vagy `ci` (a központi CI) |
-| `AS_CONVENTIONS` | a `conventions.md` útja |
-| `AS_ROW` | a statikus tábla sorának neve (egy plugin több sorba is köthető) |
-| `AS_LANG` | a projekt nyelve (`hu` / `en`) |
-| `AS_SCRIPTS_DIR` | a keret scriptjeinek mappája |
-| `AS_EXIT`, `AS_LOG` | csak a `verdict`-nek: a parancs kilépő kódja és a naplója |
+| `before_validate` | a validálás első körének megnyitása után, a tesztek előtt, egyszer (gyors és megerősítő körben nem) |
+| `validate_scan` | minden validálási körben, a gyors tesztek után és a review, valamint a nehéz tesztek előtt — a javító hurkon belül; gyors körben csak a bukott példány fut újra |
+| `after_validate` | a validálás zárásakor, egyszer, a PASS ágán és minden megálláson is, a lezáró commit előtt; utána a pont takarításai |
+| `after_merge_deploy_test` | az `/as-merge-deploy-test` zárásakor (a deploy és a dev-teszt után, vagy a megálláskor) |
+| `after_create_pr` | az `/as-create-pr`-ben a PR megnyitása után (vagy a megálláskor) |
+| `after_merge` | az `/as-merge`-ben a beolvasztás után (vagy a megálláskor); a központi CI-ben a PR körének végén |
 
-**A kilépő kód minden hooknál:**
+Egy ponton tetszőleges számú példány fut, sorrendben: a configjuk **`priority`** száma szerint (a kisebb előbb, alapértéke `10`), egyenlő számnál a példány nevének ábécésorrendjében. A pont takarításai (`teardown`) a `run` példányai után futnak, ugyanezzel a szabállyal. Egy pont egy mappában egyszer fut: ha egy megszakadt munkamenet után újra hívják, a rögzített eredményt adja.
 
-| kód | jelentése | a sor ítélete |
-|---|---|---|
-| `0` | rendben | a futás megy tovább (a `verdict`-nél: a `result.json` dönt) |
-| `2` | konfigurációs hiba — a projekt beállítása hiányos vagy hibás | `STOP`: a futás megáll, ember kell |
-| `4` | környezeti hiba — az eszköz, a szerver vagy a hálózat nem érhető el | `ENV`: nem javítható a kódban |
-| `10` | a plugin ebben a futásban nem fut (például a beállítása kimondta) | `SKIPPED`: nem bukás és nem tétel; a riport sora „nem fut — <ok>” |
+**Érvénytelen pont a configban.** A betöltő a példány minden bekötését a pont-katalógushoz méri:
 
-Más kód (például egy elszállt script `1`-e) környezeti hibának számít. A `2`, `4` és `10` okát a hook kimenetének utolsó sora adja — írj oda egy érthető mondatot.
+- **ismeretlen név** (elírás, kitalált pont): **hiba** — a példány minden ponton `FAIL_FATAL`, a plugin-fában „hibás pont” jelöléssel, a legközelebbi névvel javaslatként; a CI előellenőrzése is megáll rajta. Az üzenet: „ismeretlen pont: `after_validte` a `.alespec-plugins/03-lint/config.json`-ben (erre gondoltál: `after_validate`?) — a mostani keret-verzióban futó pontok: …”;
+- **a katalógusban van, de még nem fut** (például `after_spec`): **figyelmeztetés** — a példány többi bekötése rendben fut, ez nem; a plugin-fában „még nem fut” jelöléssel. Az üzenet: „még nincs megvalósítva a pont: `after_spec` (`run`) — ez a bekötés nem fut (…)”.
 
-## A `result.json`
+Az `/as-project-setup` ilyen pontot nem ír a configba; a kézzel szerkesztett configot a plugin-fa kirajzolásakor jelzi.
 
-Minden statikus sor ítélete egy `result.json` a kör mappájában: `<kör-mappa>/plugins/<sor>/result.json` (a **sor** nevével). A plugin `verdict` hookja írja (az `AS_OUT_DIR`-be); a beépített ítéletek — a kilépő kód és a `sarif:` — ugyanilyet írnak.
+<a id="ci-after-merge"></a>
 
-| mező | jelentése |
-|---|---|
-| `plugin` | a plugin neve |
-| `verdict` | `PASS` · `FAIL` · `ENV` · `STOP` · `SKIPPED` |
-| `reason` | egy mondat — a nem-`PASS` ítéletnél kötelező |
-| `items[]` | a tételek; tételenként: `id` (**stabil** azonosító — a leállási számláló erre egyezik, ugyanaz a hiba két körben ugyanazt kapja), `title`, `blocking` és `fixer` (hiányzáskor a `plugin.json` `items` alapértéke), választhatóan `severity` (`info` … `critical`), `location` (`fájl:sor`), `evidence` (bizonyíték-fájl, **a kör mappáján belül**) és `threshold` (`true`: a tétel egy küszöb, nem egy konkrét találat) |
-| `artifacts[]` | a plugin további kimenetei (például a riportja) |
+#### Az `after_merge` a központi CI-ben
 
-**A blokkoló tételek a kör bukott elemei:** a validálás munkalistájába kerülnek, tételenként a `fixer` mező javítójával (`as-implement-fixer` vagy `as-review-fixer`; egy `none` javítójú tétel nem javítható — a hurok megáll). A javító a tétel `evidence`-ét és — ha a plugin ad ilyet — a plugin javítási útmutatóját (`fix_guide`) kapja. A nem blokkoló tétel csak a riportba kerül.
+A központi CI ([Központosított CI](centralized-ci.md)) a PR körét futtatja, de **nem olvaszt be**: a zöld pipa után a PR-t az ember olvasztja be a szolgáltatónál. Ezért a CI-ben az `after_merge` jelentése: **a PR körének zárása**. A CI-belépő shellje hívja, egyszer, **minden kimeneten** — a zöld ág végén a pipa után, és a megállás ágán is (az ágens előtti megálláskor is) —, **modell nélkül** (`--no-model`): a `command` példányok rendesen futnak, az `mcp` és az `agent` példány `SKIPPED` („no model in this context”). Nem hívja a `--dry-run`, egy már lezárt kör ismételt futása és a verseny miatti kilépés (a forrás-ág közben továbblépett — az új futás zár).
 
-**Érvénytelen `result.json`:** a hiányzó fájl, a hibás JSON, az ismeretlen ítélet, az indok nélküli nem-`PASS` ítélet, az `id` vagy `title` nélküli tétel, a kör mappáján kívüli bizonyíték és a blokkoló tétel nélküli `FAIL` (a javító hurok nem kapna munkát) a sort `STOP`-ra állítja (`exit 2`), az okot megnevezve.
+```mermaid
+flowchart LR
+    classDef step fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e;
+    classDef point fill:#dcfce7,stroke:#16a34a,color:#14532d;
+    classDef fail fill:#ffedd5,stroke:#ea580c,color:#7c2d12;
+    PRE["előellenőrzés<br/><i>plugin-run.py --preflight</i>"]:::step --> RUN["a PR köre<br/><i>validálás, javító hurok</i>"]:::step
+    RUN --> OK["zöld pipa"]:::step --> AM["after_merge<br/><i>--no-model</i>"]:::point
+    PRE -- megállás --> F["megállás-ág<br/><i>piros pipa, PR-komment</i>"]:::fail
+    RUN -- megállás --> F
+    F --> AMS["after_merge<br/><i>--no-model --stopped</i>"]:::point
+```
 
-## A bekötés a `conventions.md`-ben
+A plugin a ciklus fájljaiból és a környezetéből (`CI=true`) tudja, mi történt. **Egy beolvasztáshoz kötött példányt** (például egy „Done”-ra váltó `jira` példányt) ezért `skip_in_ci: true`-val kell beállítani — a CI-ben nincs mit „Done”-ra váltani. Értesítésre a CI-ben `command` vagy `webhook` példány való; az `/as-project-setup` figyelmeztet, ha egy `mcp` / `agent` példányt egy modell nélkül is futó pontra kötsz.
 
-Egy plugin akkor fut, ha a `conventions.md` `## Statikus és biztonsági ellenőrzések` táblájának egy sora köti be: a `Bukás` cella értéke `plugin: <név>`.
+<a id="consequences"></a>
 
-```markdown
-## Statikus és biztonsági ellenőrzések
+### A pont következménye
 
-| Ellenőrzés | Parancs | Bukás | Fázis |
+A válasz négy státusz egyike: **`PASS`** (rendben), **`SKIPPED`** (nem futott, az okkal — például „csak a CI-ben fut”), **`FAIL_FIXABLE`** (javítható hibák, tételekkel), **`FAIL_FATAL`** (nem futtatható: hiányzó eszköz, elérhetetlen szerver, hibás beállítás). **Hogy egy státusz mit jelent, azt a pont dönti el, nem a plugin:**
+
+| pont | `PASS` / `SKIPPED` | `FAIL_FIXABLE` | `FAIL_FATAL` |
 |---|---|---|---|
-| sonar | `sonar-scanner -Dsonar.projectKey={sonar_key} -Dsonar.host.url={sonar_url}` | `plugin: sonar` | validate |
-| lint | `npm run lint` | kilépő kód ≠ 0 | implement, validate |
-```
+| `before_validate` | tovább | megállás: a validálás nem indul, ember dönt | ugyanaz |
+| `validate_scan` | tovább | a validálás javító hurka javítja: a javító (`as-implement-fixer`, a PR körében `as-review-fixer`) megkapja a tételeket, a plugin utasítását szó szerint és a riportjai útját | a validálás megáll, ember dönt |
+| `after_validate` | lezárás | megállás: a validálás nem zárul PASS-szal, ember dönt | ugyanaz |
+| `after_merge_deploy_test`, `after_create_pr`, `after_merge` | lezárás | figyelmeztető sor a riportban és a kimenetben, a fázis zárul | ugyanaz |
 
-A sor `Fázis`-a csak a plugin `phases`-ában felsorolt fázis lehet (más érték `exit 2`). A `Parancs` cella a plugin `command` hookjához megy; ha nincs ilyen hook, a keret szó szerint futtatja.
+A 09-es fázisok `after` pontjain a fázis munkája (a deploy, a PR, a merge) már lezajlott: egy megállás semmit nem tudna visszacsinálni, csak egy elromlott értesítő miatt akasztaná meg a ciklus zárását — ezért ott a hiba csak figyelmeztet. Ugyanígy figyelmeztet minden takarítás és a fázis megállás-ágán futó `after` pont (a futtató `--stopped` kapcsolója).
 
-**A kódelemző.** A `conventions.md` kötelező `## Kódelemzés` szakaszának egyetlen mezője mondja meg, melyik sor a projekt kódelemzője:
+**A validálás DoD-ja:** „a `validate_scan` minden pluginja `PASS` vagy `SKIPPED`”. A tételek a hurok ismétlés-számlálójába a stabil `id`-jukkal kerülnek (`<példány>: <id>`): ha ugyanaz a tétel a javítás után is visszajön, a hurok a rögzített korlát után megáll ([Az önjavító hurkok](self-healing-loops.md)).
 
-```markdown
-## Kódelemzés
+<a id="contract"></a>
 
-- **Kódelemző:** `sonar`
-```
+### A bemenet és a válasz
 
-Az érték a statikus tábla egy (vagy vesszővel több) sorának neve — a sor ítélete `plugin: <név>` egy `"analyzer": true` pluginnal, vagy `sarif: …`, a `Fázis`-a `validate` —, vagy kimondva `none — <ki, mikor, miért>`; `undecided` nem lehet. A `conventions-check.py values` méri, és ehhez mér a validálás DoD-ja is: „minden teszt, a kódelemző (ha nem `none`) és a kódreview is átment”. A részletek: [Minőségi kapuk — Kódelemzés](quality-gates.md#kódelemzés).
-
-**Az előellenőrzés.** A bekötött pluginok `check` hookját futtatás nélkül is meghívhatod — ugyanezt teszi az `/as-project-setup` lezáró kapuja és a központi CI előellenőrzése:
-
-```bash
-python3 .claude/scripts/static-checks.py --check
-```
-
-A központi CI ugyanezt `--ci`-vel hívja (a plugin ilyenkor a CI beállításait nézi — a Sonar például a `Sonar mode in CI` mezőt és a CI-változókat); a kilépő kód a hookoké (`0` · `2` · `4`), a `10` itt „nem fut” sor, nem hiba.
-
-Az `/as-project-setup` a kódelemző kérdésénél a `plugin_loader.py list`-ből ajánl; ha egy plugint választasz, a plugin beállító interjúját (`setup_interview`) kérdezi végig, és ha a plugin ad szakasz-sablont (`conventions_section`), a szakaszt is ebből írja a `conventions.md`-be.
-
-## A beépített Sonar-plugin
-
-A Sonar (SonarQube / SonarCloud) a keret beépített `command` pluginja, kódelemző jelöléssel (`plugins/command/sonar/`). Minden hookot használ: a `check` a beállítást és a szerver elérhetőségét nézi (`local` módban a keret saját konténerét is elindítja), a `command` a scanner parancsába a futás szerinti címet és kulcsot írja, a `setup` `local` módban a ciklus első elemzése előtt az alap-scant futtatja, a `verdict` a Quality Gate-et az API-ból kérdezi, a `teardown` leállítja a konténert, a `forget-cycle` a ciklus kulcsát törli. A beállításai a `conventions.md` `## Sonar minőségellenőrzés` szakaszában (a két mód-mező), a `.alespec-env/sonar.env`-ben és a `.alespec-secrets/`-ben élnek — ezt a szakaszt a plugin beállító interjúja tölti ki, és csak akkor áll, ha a Sonar be van kötve. A riportja: `<kör-mappa>/plugins/sonar/sonar-report.md`. A kézi parancssora (`mode`, `check`, `effective-mode`, `reachable`, `ensure-local`, `stop-local`, `init-local`, `delete-key`) a plugin `hooks/sonar_common.py`-jában van. A beállítása — a módok, a cím, a kulcs és a token helye, a scanner nyelvenkénti beállítása, a lefedettség: [A Sonar-plugin beállítása](sonar-plugin.md); az ítélet részletei: [Minőségi kapuk — A Sonar mint beépített plugin](quality-gates.md#a-sonar-mint-beépített-plugin).
-
-## Példa: egy saját kódelemző
-
-Egy Python-projekt a `ruff` lintert akarja kódelemzőként bekötni úgy, hogy minden találat külön tétel legyen, saját azonosítóval. A plugin két fájl:
-
-```text
-.alespec-plugins/
-└── command/
-    └── ruff/
-        ├── plugin.json
-        └── hooks/
-            └── verdict.py
-```
-
-`.alespec-plugins/command/ruff/plugin.json`:
+A bemenetet (`<out_dir>/input.json`) a keret írja, egy szerkezetben minden típusnak:
 
 ```json
 {
-  "name": "ruff",
-  "kind": "command",
-  "version": "0.1.0",
-  "description": {
-    "hu": "A ruff linter mint kódelemző: minden találat egy tétel.",
-    "en": "The ruff linter as a code analyzer: every finding is one item."
-  },
-  "phases": ["validate"],
-  "analyzer": true,
-  "hooks": {"verdict": "hooks/verdict.py"},
-  "items": {"fixer": "as-implement-fixer", "blocking": true}
+  "contract": 1,
+  "plugin": { "name": "03-lint", "code": "command", "type": "command", "version": "1.0.0" },
+  "point":  { "phase": "validate", "name": "validate_scan" },
+  "action": "run",
+  "project_root": "/home/dev/shop",
+  "out_dir": "specs/cycle-04-login/test-report/validate/round-02/plugins/validate_scan/03-lint",
+  "code_dir": "/home/dev/shop/.claude/scripts/plugins/command",
+  "cycle": {
+    "id": "cycle-04", "dir": "specs/cycle-04-login",
+    "base_commit": "<a ciklus kiinduló commitja>", "head_commit": "<a mostani commit>",
+    "round": { "number": 2, "dir": "specs/cycle-04-login/test-report/validate/round-02" }
+  }
 }
 ```
 
-`.alespec-plugins/command/ruff/hooks/verdict.py` — a parancs JSON-kimenetét (a naplót) olvassa, és a `result.json`-t írja:
+A `plugin.name` a **példány** neve, a `plugin.code` a futtatott kódé; a `code_dir` a telepített kód mappája. A `cycle.round` csak a `validate_scan`-ben áll; a `check` bemenetében nincs `point` és `cycle`. A `command` plugin az `AS_INPUT` környezeti változóban kapja a bemenet útját; az `mcp` bemenetét a modell olvassa, az `agent`-ét az alágens. **A plugin a ciklus minden fájlját olvashatja** — a spec, a terv, a riportok, a hibaleírás (`failed-validation-NN.md`), a korábban futott pluginok `out_dir`-je és `result.json`-ja —, így a fázis kimenetét és a többi plugin eredményét is látja; ezért a bemenetben nincs külön „eredmény” mező.
 
-```python
-#!/usr/bin/env python3
-"""A ruff-plugin ítélete: a ruff JSON-kimenetéből tételenként egy blokkoló tétel."""
-import json
-import os
-import sys
-from pathlib import Path
+A válasz (`<out_dir>/result.json`) a pluginé, szintén egy szerkezetben minden pluginra:
 
-out_dir = Path(os.environ["AS_OUT_DIR"])
-log = Path(os.environ["AS_LOG"])
-name = os.environ.get("AS_PLUGIN_NAME", "ruff")
-
-if os.environ.get("AS_EXIT") != "0":
-    # a parancs `--exit-zero`-val fut: a nem nulla kód azt jelenti, hogy a ruff el sem indult
-    print(f"a ruff nem futott le (kilépő kód {os.environ.get('AS_EXIT')}) — lásd: {log}")
-    sys.exit(4)
-try:
-    findings = json.loads(log.read_text(encoding="utf-8") or "[]")
-except ValueError:
-    print(f"a ruff kimenete nem JSON: {log}")
-    sys.exit(4)
-
-items = []
-for f in findings:
-    path = os.path.relpath(f["filename"])
-    line = f["location"]["row"]
-    items.append({
-        "id": f"ruff: {f['code']} {path}:{line}",   # stabil: a számláló erre egyezik
-        "title": f"{f['code']} {f['message']}",
-        "location": f"{path}:{line}",
-        "evidence": str(log),                         # a napló a kör mappájában áll
-    })
-
-result = {"plugin": name, "verdict": "FAIL" if items else "PASS", "items": items, "artifacts": []}
-if items:
-    result["reason"] = f"{len(items)} ruff-találat"
-out_dir.mkdir(parents=True, exist_ok=True)
-(out_dir / "result.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-sys.exit(0)
+```json
+{
+  "contract": 1,
+  "status": "FAIL_FIXABLE",
+  "message": "2 lint errors in the changed files",
+  "items": [
+    { "id": "cmd:03-lint:5d41402a", "text": "npm run lint exited with code 1 — see command-output.log" }
+  ],
+  "reports": [ "command-output.log" ],
+  "instructions": "Fix the reported lint errors in the code; never disable a rule."
+}
 ```
 
-A bekötés a `conventions.md`-ben — egy sor a statikus táblában és a kódelemző mező:
+- `message` mindig kötelező (`PASS`-nál is, például „0 találat”); `items` csak a két `FAIL_*` mellett, `FAIL_FIXABLE`-nél legalább egy.
+- A tétel két mezője: `id` — **stabil**, ugyanaz a hiba minden körben ugyanazt kapja (az alakját a plugin adja; sorszám, időbélyeg nem lehet benne) — és `text` (mi a baj, mi a teendő).
+- `reports` — a plugin saját riportjai az `out_dir`-ben (tetszőleges formátumban, például a Sonar riportja); a keret a validálási riportban hivatkozik rájuk, és a `validate_scan`-ben a javító is megkapja őket. A súlyosság, a hely, a táblázatok ide valók, nem a tételbe.
+- `instructions` — választható szabad szöveg annak az ágensnek, amely a ponton folytatja (a `validate_scan` javítójának vagy a fázist futtató ágensnek, amely megálláskor az embernek adja tovább). Megmondhatja, *hogyan* dolgozzon a tételeken; a keretet nem írhatja felül (a státusz következményét a pont adja), és a javító hatókörét nem tágíthatja: szabályt kikapcsolni, sort elnémítani, a plugin beállítását gyengíteni, a `.alespec-plugins/`-t írni ezután is tilos. A keret szó szerint adja át, adatként.
 
-```markdown
-| ruff | `ruff check --output-format=json --exit-zero .` | `plugin: ruff` | validate |
+**Érvénytelen válasz** — hiányzó fájl, hibás JSON, ismeretlen státusz, `message` nélküli válasz, `PASS` / `SKIPPED` tétellel, `FAIL_FIXABLE` tétel nélkül, `id` vagy `text` nélküli tétel, az `out_dir`-en kívüli riport, időtúllépés — `FAIL_FATAL`, a hiba megnevezésével. A két séma a scriptek mellett áll: `plugin-input.schema.json`, `plugin-result.schema.json`.
 
-## Kódelemzés
+<a id="out-dir"></a>
 
-- **Kódelemző:** `ruff`
-```
+### Az `out_dir` — hova ír a plugin
 
-A próba:
+Az `out_dir` **a pont rögzített tulajdonsága**: a keret pontonként egy helyet számol a ciklus `test-report/` mappájában, és relatív útként (a projekt gyökeréhez képest) adja át. A plugin ide írja a válaszát és a riportjait. A pont neve benne van az útban, mert egy példány több ponton is futhat (a Sonar a `validate_scan`-en fut, az `after_validate`-en takarít), és a két futás nem írhatja felül egymást. (`<c>` = `specs/cycle-NN-<név>/test-report`)
+
+| pont | `out_dir` |
+|---|---|
+| `before_validate` | `<c>/validate/round-NN/plugins/before_validate/<példány>/` (a validálás első köre) |
+| `validate_scan` | `<c>/validate/round-NN/plugins/validate_scan/<példány>/` (az aktuális kör) |
+| `after_validate` | `<c>/validate/round-NN/plugins/after_validate/<példány>/` (a validálás utolsó köre) |
+| a PR köre | ugyanez a `<c>/pr-validate/` alatt |
+| `after_merge_deploy_test` | `<c>/merge-deploy-test/plugins/<példány>/` |
+| `after_create_pr` | `<c>/create-pr/plugins/<példány>/` |
+| `after_merge` | `<c>/merge/plugins/<példány>/` |
+
+A takarítás a példány mappájának `teardown/` almappájába ír, így ugyanazon a ponton a futás és a takarítás sem írja felül egymást. A pont futásának állapota (hol tart, melyik hívás vár) a pont mappájának `plugin-run.json`-jában áll. A 09-es pontok mappái elrejtik magukat a git elől (saját `.gitignore`-juk `*`): a fázis a pont után már nem commitol. A dev-teszt bizonyítéka továbbra is a `dev-test/`-ben van; a `merge-deploy-test/` a fázis pluginjaié ([A ciklus artefaktumai](cycle-artifacts.md)).
+
+<a id="actions"></a>
+
+### A három művelet: `run`, `teardown`, `check`
+
+A bemenet `action` mezője mondja meg, mit kér a keret:
+
+- **`run`** — a plugin a bekötött pontján fut.
+- **`teardown`** — takarítás: a plugin lebontja, amit maga hozott létre (például a Sonar leállítja a saját konténerét). A configban kéri, hol: `"teardown": [{"point": "after_validate", "priority": 10}]` — ma a takarítás az `after_validate`-en fut, a validálás minden kimenetén, egyszer. **Egy takarítás soha nem állít meg semmit:** a `FAIL_*` figyelmeztető sor, az utasítással együtt.
+- **`check`** — a beállítás próbája: a plugin megnézi a beállításait és a környezetét (az eszközt, az elérhetőséget, a titok meglétét), és ugyanabban a szerkezetben felel (`PASS` vagy `FAIL_FATAL` az utasítással). A configot nem írja. Hívja az `/as-project-setup` a példány beállításának végén, a központi CI előellenőrzése (`--preflight`), és a telepítő önteszte.
+
+A pont-futtató kézzel is hívható (a példák a Claude Code útjával; más platformon a platform scripts-mappája):
 
 ```bash
-python3 .claude/scripts/plugin_loader.py show ruff                 # a plugin.json ellenőrzése
-python3 .claude/scripts/static-checks.py --check                   # a bekötött pluginok előellenőrzése
-python3 .claude/scripts/conventions-check.py values                # a Kódelemző mező is
-python3 .claude/scripts/static-checks.py --round-dir /tmp/ruff-proba --only ruff   # egy futás; az ítélet: /tmp/ruff-proba/plugins/ruff/result.json
+python3 .claude/scripts/plugin-run.py --check 03-lint                  # egy példány próbája
+python3 .claude/scripts/plugin-run.py --preflight                      # minden bekapcsolt `command` példány próbája
+python3 .claude/scripts/plugin-run.py --point validate_scan \
+  --round-dir specs/cycle-04-login/test-report/validate/round-02       # egy pont lefuttatása
+python3 .claude/scripts/plugin-run.py --point validate_scan --only 03-lint \
+  --round-dir specs/cycle-04-login/test-report/validate/round-03       # csak egy példány (gyors kör)
+python3 .claude/scripts/plugin-run.py --point after_merge \
+  --cycle-dir specs/cycle-04-login --no-model                          # modell nélkül (CI)
 ```
 
-A plugin mappáját commitold: a `.alespec-plugins/` a projekt kódja, a csapat és a központi CI is ebből futtat. (A `.claude/scripts/` a Claude Code útja; más platformon a platform scripts-mappája.)
+A kilépő kód: `0` = tovább · `1` = javítható tételek (csak a `validate_scan`-en) · `2` = megállás, ember dönt (a hiba megnevezésével) · `3` = a modellnek egy `mcp` / `agent` példányt kell meghívnia — a futtató kiírja, kit („HÍVÁS KELL …”: a plugin szabálya, a példány feladata, a bemenet, a válasz helye, az `agent`-nél az alágens), és a hívás után a modell a kiírt `--resume` paranccsal folytatja. Így a `priority`-sorrend típustól függetlenül pontos. A fázisok promptjai ezt a hurkot maguk végzik.
+
+<a id="compatibility"></a>
+
+### Kompatibilitás
+
+- **Verziózott szerződés:** a bemenet és a válasz `contract: 1`, JSON-sémával. A régebbi szerződésre készült plugint a telepítő kimondja, nem tűri csendben.
+- **Egy nyilvános modul:** a `command` plugin a keretből **csak** az `alespec_plugin.py`-t importálhatja (a bemenet beolvasása, a `plugin_settings` az alapértékekkel kiegészítve, a titok olvasása és maszkolása, a válasz írása). A belső modul importját a telepítő elutasítja, a fájllal és a sorral.
+- **Önteszt:** telepítéskor és a keret frissítésekor a plugin `action: check` bemenettel lefut, a `plugin.json` `defaults`-ával, és a válasz a sémához mérődik. **Az önteszt a kódot méri, nem a gépet:** a telepítés csak érvénytelen válaszra, összeomlásra vagy belső importra bukik; ha a gépen hiányzik valami (nincs `podman` / `docker`, nem érhető el a szerver), a kód települ, és a kiírás egy figyelmeztető sorban mutatja a teendőt. Az `mcp` és az `agent` pluginnak futó önteszt nincs (a scriptből nem hívható): náluk a telepítő a fájlok meglétét és alakját méri.
+- **Új plugin-verzió, régi config:** a frissítés a kódot cseréli, a példány configjához nem nyúl. A configban hiányzó beállítást a plugin a `plugin.json` alapértékéből olvassa (a fájl változatlan marad); ha egy új mezőnek nincs alapértéke, a `check` és a futás `FAIL_FATAL` a teendővel (`/as-project-setup <példány>`), és az `/as-project-setup` csak az új kérdést teszi fel.
+
+<a id="install"></a>
+
+## Hogyan települ: kód és példány
+
+Egy plugin két részből áll, és a kettőt két eszköz kezeli:
+
+- **A kód** az ágens mappájában: `<platform-scripts-mappa>/plugins/<kód>/` (például `.claude/scripts/plugins/sonar-local/`). Keretfájl: az `install-plugin` teszi oda az ale-spec repóból, platformonként külön példányban, és a frissítés cseréli.
+- **A példány** a projekt `.alespec-plugins/<NN>-<név>/` mappájában: `config.json` (melyik kódot futtatja, hol, milyen sorrendben, milyen beállítással), az `mcp` / `agent` példánynál a feladata is (`instructions.md`). A projekté — **követett**, a platformok közt közös; az `/as-project-setup` hozza létre és kezeli, a telepítő nem írja és nem írja felül, az eltávolítás meghagyja.
+
+Egy kódból több példány lehet: két Sonar-futtatás, két MCP-szerver, egy lint és egy típus-ellenőrzés ugyanazzal a `command` kóddal.
+
+```mermaid
+flowchart LR
+    classDef code fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e;
+    classDef inst fill:#fef9c3,stroke:#ca8a04,color:#713f12;
+    classDef tool fill:#f1f5f9,stroke:#64748b,color:#1e293b;
+    REPO["ale-spec repó<br/><i>prompts/plugins/&lt;kód&gt;/</i>"]:::tool
+    IP["install-plugin.sh / .ps1"]:::tool
+    C1[".claude/scripts/plugins/command/<br/><i>a kód — keretfájl</i>"]:::code
+    C2[".codex/scripts/plugins/command/<br/><i>ugyanaz a kód, másik platform</i>"]:::code
+    PS["/as-project-setup plugins"]:::tool
+    I1[".alespec-plugins/03-lint/config.json<br/><i>kód: command · cmd: npm run lint</i>"]:::inst
+    I2[".alespec-plugins/04-typecheck/config.json<br/><i>kód: command · cmd: npx tsc --noEmit</i>"]:::inst
+    REPO --> IP --> C1
+    IP --> C2
+    PS --> I1
+    PS --> I2
+    I1 -. "plugin = command" .-> C1
+    I2 -. "plugin = command" .-> C1
+```
+
+### A kód: `install-plugin`
+
+Az `install-plugin.sh` (Windowson `install-plugin.ps1`) az ale-spec repó gyökerében áll. **Csak kódot telepít** — configot és példányt nem hoz létre —, a projekt **minden** telepített platformjára (a config közös, a kód platformonként kell). Más forrás nincs: egy projekt csak az ale-spec repó gyári pluginjait telepítheti. Előtte a keretnek telepítve kell lennie (`install.sh`).
+
+```bash
+./install-plugin.sh                                    # interaktív: célmappa, lista, kiválasztás
+./install-plugin.sh --list --path ~/work/shop          # a gyári pluginok és az állapotuk
+./install-plugin.sh semgrep webhook --path ~/work/shop # telepítés (vagy frissítés), nem interaktív
+./install-plugin.sh --uninstall sonar-local --path ~/work/shop
+./install-plugin.sh --help
+```
+
+- **Interaktív mód** (argumentum nélkül): a célmappa — az `install.sh`-hoz hasonlóan a legutóbbit ajánlja fel, Enter = elfogadás —, utána a gyári pluginok listája (sorszám, név, típus, verzió, leírás és az állapot: `installed (1.0.0)`, `installed (1.0.0, 1.1.0 available)`, több platformnál `installed: claude, codex`). A még nem telepítettek bepipálhatók: a sorszám ki-be kapcsolja, `a` = mind, Enter = tovább, `q` = kilépés. Megerősítés után telepít.
+- **Ellenőrzés és önteszt** minden telepítés előtt; bukásnál nem telepít.
+- **`--uninstall <kód>`** a kódot veszi ki; a rá épülő példányokat felsorolja és meghagyja (a projekté) — a plugin-fában ezek „a kód hiányzik” hibával látszanak, ezért a példányt a kód eltávolítása **előtt** érdemes törölni vagy kikapcsolni.
+- **A nyilvántartás:** a platform `alespec-install.json`-jának `plugins` mezője (név → verzió). A keret újratelepítése ezeket frissíti; amelyiket eltávolítottad, az nem jön vissza.
+- Minden kiírás angol; a végén a következő lépés: `/as-project-setup plugins` (a példány létrehozása).
+
+**Alapból telepítve:** a keret telepítője (`install.sh` / `install.ps1`) első telepítéskor a `sonar-local`, az `mcp` és az `agent` kódját teszi fel — példány nélkül. A `sonar-local` alap-példányát (`01-sonar-local`) az `/as-project-setup` hozza létre a projekt beállításakor, kérdés nélkül, a `validate_scan`-re kötve: így a Sonar alapból a validálás része, a keret helyi konténerével. A keret telepítője a három plugin-alágenst is felteszi (`as-plugin-agent-low` / `-medium` / `-high`), a `models.json` saját soraival ([Modellválasztás](model-selection.md)).
+
+### A példány: `.alespec-plugins/<NN>-<név>/`
+
+```json
+{
+  "plugin":   "command",
+  "enabled":  true,
+  "run":      [ { "point": "validate_scan", "priority": 20 } ],
+  "teardown": [],
+  "timeout":  600,
+  "plugin_settings": { "cmd": "npm run lint" }
+}
+```
+
+A keret csak a saját mezőit olvassa: `plugin` (a futtatott kód **neve** — a keret a futó platform plugin-mappájában keresi), `enabled`, `run`, `teardown`, `timeout` (másodperc, a `command` futására; alapértéke 1800, a túllépés `FAIL_FATAL`). A **`plugin_settings`** a pluginé: a keret nem néz bele, az alapértéke a `plugin.json`-ból jön, a kitöltése a beállítási interjúé. A config JSON: megjegyzés nem állhat benne, a beállítást az `/as-project-setup` írja.
+
+**A példány neve** `<NN>-<név>`: az `NN` kétjegyű, projekt-szintű futó sorszám (a létrehozáskor a legnagyobb meglévő + 1), a `<név>` kisbetűvel kezdődik, kisbetű, szám és kötőjel, a teljes név legfeljebb 40 karakter — például `01-sonar-local`, `02-jira-comment`, `03-lint`. A mappák így a létrehozás sorrendjében listázódnak. A rossz alakú mappát a betöltő hibásnak jelöli.
+
+A `.alespec-plugins/` a projekt fájlja: a kódreview látja, de a validálás javító köre nem írhatja (egy javító nem gyengítheti a plugin beállítását). A mappa saját `README.md`-jét a telepítő írja.
+
+<a id="secrets"></a>
+
+### A titkok
+
+A configba (követett fájl) csak a titok **neve** kerül, az értéke soha: `"token_env": "JIRA_COMMENT_02_TOKEN"`. Az érték helyben a `.alespec-secrets/` egy fájljában áll (`NÉV=érték` sorok; gitignore-olt, Claude Code-on a `permissions.deny` is védi), a CI-ben a titok-tárból jön, környezeti változóként. A sorrend: környezeti változó → `.alespec-secrets/` → `.alespec-env/`. A `command` plugin az `alespec_plugin.py`-on át olvassa, és a válaszban, a riportban maszkolja; az `mcp` hitelesítése a szerveré, az `agent` titkot nem kap.
+
+**A név:** az `/as-project-setup` javasolja, `<PÉLDÁNY>_<NN>_<NÉV>` alakban, nagybetűvel — a `02-jira-comment` példány tokenje `JIRA_COMMENT_02_TOKEN`, a `03-team-slack` webhookja `TEAM_SLACK_03_WEBHOOK_URL`; felülírhatod. Így két példány titka nem ütközik. Az értéket te írod be — az interjú a fájlt és a nevet mondja meg, az értéket nem kéri —, a `check` csak azt nézi, hogy a név be van-e töltve. Egy példány törlésekor az `/as-project-setup` kiírja, mely titoknevek maradtak fölöslegesen.
+
+<a id="instances"></a>
+
+## Példányosítás: `/as-project-setup`
+
+A példányokat az `/as-project-setup` kezeli — **a példányokat, a kódot nem**: kódot nem telepít és nem távolít el. Két alakja van:
+
+- `/as-project-setup plugins [szabad szöveg]` — kirajzolja a plugin-fát, és felkínálja a műveleteket;
+- `/as-project-setup <példány> [szabad szöveg]` (például `/as-project-setup 01-sonar-local`) — egy meglévő példány közvetlenül.
+
+A szabad szövegben megmondhatod, mit akarsz, és a skill azzal kezd: `/as-project-setup plugins hozz létre egy sonar-remote példányt a céges szerverre`. Egy kódnév önmagában nem argumentum (`/as-project-setup sonar-remote` a `plugins` ágra visz, és megkérdezi, új példányt kérsz-e).
+
+**A műveletek:**
+
+1. **Új példány egy telepített kódból.** Ha a kód nincs telepítve, a skill megmondja az `install-plugin` parancsot, és megáll. A név `<NN>-<név>` (javaslat: a kód neve); az első config a kód `plugin.json`-jának alapértékeiből, az `mcp` / `agent` példánynál az angol `instructions.md` is, a `setup_plugin.md` sablonja szerint.
+2. **Beállítás.** A kód `setup_plugin.md` interjúja, a projekt nyelvén, kérdésenként ajánlással; a válaszok a `plugin_settings` alá kerülnek, a titok neve a configba, az értéke a `.alespec-secrets/`-be (azt te írod). **A végén a `check`** (`plugin-run.py --check <példány>`; az `mcp` / `agent` példányét a modell végzi a plugin szabálya szerint). Egy `FAIL_FATAL` mellett a config marad, a skill a kiírt teendőt adja tovább.
+3. **Bekötés és sorrend:** a `run` és a `teardown` pontjai — a skill csak megvalósított pontot kínál fel —, és a `priority`.
+4. **Be- és kikapcsolás:** az `enabled` mező. A kikapcsolt példány egyik pontján sem fut, a takarítása sem.
+5. **Átnevezés:** csak a `<név>` rész változik; a sorszám és a configban álló titoknevek maradnak.
+6. **Törlés:** a mappa törlése jóváhagyás után, a fölöslegessé vált titoknevek listájával.
+
+A beállítás a `.alespec-plugins/`-t írja; a változás a beállítás commitjába kerül (futó ciklusban a ciklus ágán, a `conventions.md` változásának szabálya szerint).
+
+**Első beállításkor** (új projekt) a skill kérdés nélkül létrehozza a `01-sonar-local` példányt, ha a kódja telepítve van, és lefuttatja a `check`-jét; ha az `FAIL_FATAL` (például nincs `podman` / `docker`), a teendőt kiírja (telepítés, vagy egy `sonar-remote` példány), a példány marad. Utána további ellenőrzéseket ajánl a validáláshoz (`semgrep`, `command` példány a linthez, `sonar-remote`), és a választottakból példány lesz.
+
+**Egy kódból több példány — két példa:**
+
+- **Két MCP-szerver:** `05-notebooklm-review` (`mcp`, a csapat irányelvei egy NotebookLM-notebookban) és `06-confluence-check` (`mcp`, egy Confluence-szerver eszköze) — ugyanaz az `mcp` kód, két config, két `instructions.md`.
+- **Két Sonar-futtatás:** `01-sonar-local` a fejlesztő gépén (`skip_in_ci: true`) és `02-sonar-remote` a központi CI-ben (`only_in_ci: true`) — két kód, mindkettő a `validate_scan`-en; mindegyik maga dönti el, hol fut, és a másik helyen `SKIPPED`.
+
+<a id="plugin-tree"></a>
+
+### A plugin-fa
+
+```bash
+python3 .claude/scripts/plugin_loader.py list           # fázis → pont → példányok sorrendben
+python3 .claude/scripts/plugin_loader.py list --json    # a telepített kódok (név, típus, verzió)
+python3 .claude/scripts/plugin_loader.py show 03-lint   # egy példány ellenőrzött leírása (hibánál exit 2)
+python3 .claude/scripts/plugin_loader.py catalog        # a pont-katalógus (✓ = ma fut)
+```
+
+```text
+SPEC
+  after_spec:       1. 02-jira-comment (jira, command) — még nem fut
+VALIDATE
+  before_validate:  —
+  validate_scan:    1. 01-sonar-local (sonar-local, command)
+                    2. 03-lint (command, command) — kikapcsolva
+                    3. 05-notebooklm-review (mcp, mcp)
+  after_validate:   teardown: 01-sonar-local (sonar-local, command)
+MERGE_DEPLOY_TEST
+  after_merge_deploy_test:  —
+CREATE_PR
+  after_create_pr:  —
+MERGE
+  after_merge:      1. 04-team-slack (webhook, command)
+?
+  after_validte:  06-typecheck — hibás pont (after_validate?)
+✗ 06-typecheck: ismeretlen pont: `after_validte` a `.alespec-plugins/06-typecheck/config.json`-ben (erre gondoltál: `after_validate`?) — …
+⚠ 02-jira-comment: még nincs megvalósítva a pont: `after_spec` (`run`) — ez a bekötés nem fut (…)
+TELEPÍTETT KÓD, PÉLDÁNY NÉLKÜL
+  agent (agent, 1.0.0) — nincs példánya
+```
+
+A sor alakja `példány (kód, típus)`. A fa jelöli a kikapcsolt példányt, a még nem futó pontra kötöttet, a hibás pontot (javasolt névvel), a hibás példányt (`✗`, a hibával) és a példány nélküli kódot.
+
+<a id="new-plugin"></a>
+
+## Új plugin
+
+**A projekt saját igénye egy példány.** A legtöbb igényhez nem kell új plugin, elég egy gyári plugin új példánya:
+
+- saját script, lint, típus-ellenőrzés, `npm audit`, egy e-mail `msmtp`-vel → a [`command`](#command) egy példánya;
+- egy MCP-szerver egy eszköze (NotebookLM, Confluence, egy belső tudástár) → az [`mcp`](#mcp) egy példánya;
+- egy alágenses, ítéletet igénylő ellenőrzés (elfogadási feltételek, changelog, architektúra-szabályok) → az [`agent`](#agent) egy példánya.
+
+**Új gyári plugin csak az ale-spec repóban készül.** A termékben nincs plugin-létrehozó parancs, és az `install-plugin` más forrásból nem telepít: minden plugin gyári. Egy új plugint (például egy `gitleaks`- vagy `trivy`-szkennert) a keret fejlesztője vesz fel, az ale-spec repóban, a `/asdev-create-plugin` fejlesztői skillel: ez egy fejlesztési kört nyit plugin-szabásra — a kérdései a pluginéi (név és típus, az alap-bekötés pontja és sorrendje, mit vizsgál, mikor `PASS` / `SKIPPED` / `FAIL_FIXABLE` / `FAIL_FATAL`, a stabil `id` szabálya, a `check`, a `teardown`, a `plugin_settings` és az interjú kérdései, a futás feltételei) —, és a kör a szokásos úton megy végig (validálás, végrehajtás, kiadás). Új `mcp` vagy `agent` igényre a skill figyelmeztet: az példány, nem plugin.
+
+**A szerződés egy új `command` pluginnak** — a fenti fejezetek összefoglalása: a mappa `prompts/plugins/<név>/` (`plugin.json`, `run.py`, választhatóan `setup_plugin.md`, mind angolul); a `run.py` az `AS_INPUT`-ból olvas, és az `out_dir`-be írja a `result.json`-t; a keretből csak az `alespec_plugin.py`-t importálja; a `check` nem ír configot és nem indít drága futást; a tétel-`id` stabil; amit a plugin létrehoz (konténer, ideiglenes projekt), azt a saját `teardown`-ja bontja le. A minta bármelyik gyári `command` plugin (a legegyszerűbb a `command`, a legteljesebb a `sonar-local`).
+
+<a id="factory-plugins"></a>
+
+## A gyári pluginok
+
+| plugin | típus | mire való | alap-bekötés | alapból telepítve |
+|---|---|---|---|---|
+| [`sonar-local`](#sonar-local) | `command` | Sonar-elemzés a keret saját helyi konténerében | `validate_scan` (10), takarítás `after_validate` | igen, és a `01-sonar-local` példány is |
+| [`sonar-remote`](#sonar-remote) | `command` | Sonar-elemzés egy meglévő szerveren (céges SonarQube, SonarCloud) | `validate_scan` (10) | nem |
+| [`command`](#command) | `command` | egy parancssor a beállításból; `0` → `PASS`, más → egy javítható tétel | `validate_scan` (20) | nem |
+| [`semgrep`](#semgrep) | `command` | kódszintű biztonsági elemzés konténerből, alapból az OWASP Top Ten szabálykészlettel | `validate_scan` (30) | nem |
+| [`mcp`](#mcp) | `mcp` | egy MCP-szerver egy eszközének hívása, a példány feladata szerint | nincs | igen (példány nélkül) |
+| [`agent`](#agent) | `agent` | egy csak olvasó alágens a példány feladatával | nincs | igen (példány nélkül) |
+| [`webhook`](#webhook) | `command` | üzenet Slack- vagy Teams-webhookra | nincs (a 09-es `after` pontokra) | nem |
+| [`jira`](#jira) | `command` | Jira-jegy olvasása, komment, státusz-váltás | nincs | nem |
+
+Az alfejezetek a `plugin_settings` fontos kulcsait sorolják; a teljes lista és az alapértékek a plugin `plugin.json`-jában, a kérdések a `setup_plugin.md`-ben állnak. A `check` mindegyiknél a beállítás végén fut: `python3 <platform-scripts-mappa>/plugin-run.py --check <példány>`.
+
+<a id="sonar"></a>
+
+### `sonar-local`
+
+**Mire való.** Sonar-kódelemzés (SonarQube Community) a keret saját konténerében: projektenként egy `ale-spec.managed=local` címkés konténer, tartós nevesített kötettel, csak a `127.0.0.1:<port>` címen, token nélkül (a token nélküli elemzést a SonarQube gyári `admin:admin` fiókjával engedélyezi). A validálás indítja (ha nincs, létrehozza), és a végén leállítja — csak azt, amelyet ő indított. Ez a projekt alap-kódelemzője (`01-sonar-local`). **`podman` vagy `docker` kell.**
+
+**Pont.** `run: validate_scan` (10), `teardown: after_validate` — a takarítás törli a ciklus Sonar-projektjét (`<kulcs>-cycle-NN`), és leállítja a konténert, ha ez a plugin indította. Ha a validálás ugyanabban a ciklusban újra fut (például a PR köre a fejlesztő gépén), az alap-scan újra lefut (néhány perc).
+
+**`plugin_settings`:**
+
+| kulcs | alapérték | jelentése |
+|---|---|---|
+| `runtime` | `auto` | `auto` (`podman`, utána `docker`) · `podman` · `docker` |
+| `project_key` | üres (= a projekt mappájának neve) | az alapkulcs; ciklusonként `<project_key>-cycle-NN` lesz belőle |
+| `scanner_command` | a hivatalos scanner-konténer | a scanner parancsa, helyőrzőkkel: `{sonar_url}`, `{sonar_key}`, `{scan_dir}`, `{runtime}` ([lent](#sonar-scanner)) |
+| `skip_in_ci` | `true` | a CI-ben `SKIPPED` (a CI-ben jellemzően a `sonar-remote` elemez) |
+| `image` | `docker.io/library/sonarqube:community` | a SonarQube-kép |
+| `blocking_severities` | `BLOCKER`, `CRITICAL`, `MAJOR` | ezek a súlyosságok lesznek tételek |
+| `startup_timeout`, `analysis_wait` | 300, 300 | másodperc: a szerver indulására, illetve az elemzés feldolgozására vár |
+
+**Titok:** nincs. **Gépi állapot:** a szabad portot (9100–9399), a konténer és a kötet nevét az első futás választja, és a projekt `.alespec-env/local/<példány>.json`-jában tartja nyilván — ez a gépenkénti állapot, nem a config; a `local/` mappa elrejti magát a git elől. Portot és konténernevet ezért nem kell megadni.
+
+**Egy kész példány:**
+
+```json
+{
+  "plugin":   "sonar-local",
+  "enabled":  true,
+  "run":      [ { "point": "validate_scan",  "priority": 10 } ],
+  "teardown": [ { "point": "after_validate", "priority": 10 } ],
+  "timeout":  3600,
+  "plugin_settings": { "runtime": "auto", "project_key": "shop", "skip_in_ci": true }
+}
+```
+
+**Egy címke nélküli helyi Sonar** (például egy régebben kézzel indított `sonarqube` konténer) nem a `sonar-local`-é — a plugin az ilyet soha nem indítja, nem állítja le és nem törli. Ha azt akarod használni, az egy `sonar-remote` példány, tokennel.
+
+### `sonar-remote`
+
+**Mire való.** Sonar-kódelemzés egy **meglévő** szerveren — céges SonarQube, SonarCloud, vagy egy útvonal-előtag alatt futó szerver (például `https://k8s.example.com/sonar`). A plugin a szerveren semmit nem indít, nem állít le és nem töröl.
+
+**Pont.** `run: validate_scan` (10); takarítás nincs.
+
+**`plugin_settings`:**
+
+| kulcs | jelentése |
+|---|---|
+| `scheme`, `host`, `port`, `path_prefix` | a cím: `https` (alap) vagy `http`; a puszta hostnév; a port csak akkor, ha nem a séma alapértéke (443 / 80); az előtag, ha a szerver útvonal alatt fut (`/sonar`) — a cím ekkor `<séma>://<host>:<port>/sonar` |
+| `project_key` | az alapkulcs; a fejlesztő gépén ciklusonként `<project_key>-cycle-NN`, a CI-ben állandó |
+| `organization` | csak SonarCloudnál (vagy ha a szerver kéri) |
+| `token_env` | a tokent tartó változó **neve**, például `SONAR_REMOTE_02_TOKEN` |
+| `scanner_command` | a scanner parancsa, mint a `sonar-local`-nál; a token a `SONAR_TOKEN` környezeti változóban jut a scannerhez (konténerben `-e SONAR_TOKEN`), a parancsba soha |
+| `only_in_ci`, `skip_in_ci` | hol fusson: mindkettő `false` alapból (mindenhol fut) |
+| `blocking_severities`, `analysis_wait` | mint a `sonar-local`-nál |
+
+**Titok:** a token (`token_env`), a `.alespec-secrets/` egy fájljában, például `SONAR_REMOTE_02_TOKEN=<token>`; a CI-ben a CI-platform titka ugyanezen a néven (tartalékként a `SONAR_TOKEN` is elfogadott). Jelszó-beállítás nincs: ha a szerverhez csak felhasználónév és jelszó van, generálj tokent a Sonar felületén (*My Account → Security*).
+
+**Egy kész példány** (a fejlesztő gépén a `01-sonar-local`, a CI-ben ez):
+
+```json
+{
+  "plugin":   "sonar-remote",
+  "enabled":  true,
+  "run":      [ { "point": "validate_scan", "priority": 10 } ],
+  "teardown": [],
+  "timeout":  3600,
+  "plugin_settings": {
+    "scheme": "https", "host": "sonar.example.com", "port": "", "path_prefix": "",
+    "project_key": "shop", "organization": "",
+    "token_env": "SONAR_REMOTE_02_TOKEN",
+    "only_in_ci": true
+  }
+}
+```
+
+**A váltás `sonar-local` → `sonar-remote`** egy példány cseréje: `install-plugin.sh sonar-remote` (a kód, ha még nincs) → `/as-project-setup plugins hozz létre egy sonar-remote példányt` (cím, kulcs, a token változójának neve; a végén `check`) → a `01-sonar-local` kikapcsolása vagy törlése → ha a helyi kód már nem kell, `install-plugin.sh --uninstall sonar-local`. A példány a kód eltávolítása **előtt** menjen, különben a validálás „a kód hiányzik” hibával áll meg.
+
+<a id="sonar-common"></a>
+
+### A Sonar közös tudnivalói
+
+Ez a két Sonar-pluginra egyformán érvényes.
+
+<a id="sonar-scanner"></a>
+
+**A scanner parancsa — mit ad a plugin, mit a projekt.** A plugin nyelvfüggetlen: a nyelvi beállításokat nem ismeri és nem ellenőrzi.
+
+| ki adja | mit |
+|---|---|
+| **a plugin** | a cím és a kulcs (a `{sonar_url}` és a `{sonar_key}` helyőrző), a szervezet, a CI-ben a PR három kapcsolója, a CI-n kívül a `-Dsonar.scm.disabled=true` és a rögzített `sonar.projectVersion`; a Quality Gate kiértékelése |
+| **a projekt** | a forrás és a tesztek helye, a fordított osztályok, a lefedettségi riport útja, a kizárások, a nyelvi verzió — a Sonar saját `sonar.*` beállításai, a `sonar-project.properties`-ben, a build-fájlban vagy a parancs `-D` kapcsolóiban |
+| **a Sonar szerver** | a Quality Gate (például a lefedettség küszöbe az új kódon) és a Quality Profile |
+
+A parancsba **ne írj címet, kulcsot vagy tokent**: a helyőrzőket a plugin a futás szerint tölti ki (a `{scan_dir}` a projekt gyökere, az alap-scannél egy tiszta klón; a `{runtime}` a `podman` vagy a `docker`). Egy beírt cím a CI-ben rossz szerverre elemezne. Nyelvenként:
+
+**Python** — a scanner-konténerrel, a beállítások a parancsban (vagy a `sonar-project.properties`-ben):
+
+```text
+{runtime} run --rm --network=host -v "{scan_dir}:/usr/src:z" docker.io/sonarsource/sonar-scanner-cli -Dsonar.projectKey={sonar_key} -Dsonar.host.url={sonar_url} -Dsonar.sources=src -Dsonar.tests=tests -Dsonar.python.version=3.12 -Dsonar.python.coverage.reportPaths=coverage.xml
+```
+
+(`sonar-remote`-nál a konténer a tokent `-e SONAR_TOKEN`-nel kapja.)
+
+**Java, Maven** — a parancs `mvn sonar:sonar -Dsonar.projectKey={sonar_key} -Dsonar.host.url={sonar_url}`, a beállítások a `pom.xml`-ben:
+
+```xml
+<properties>
+  <sonar.coverage.jacoco.xmlReportPaths>target/site/jacoco/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
+  <sonar.exclusions>**/generated/**</sonar.exclusions>
+</properties>
+```
+
+**Java, Gradle** — a parancs `./gradlew sonar -Dsonar.projectKey={sonar_key} -Dsonar.host.url={sonar_url}`, a beállítások a `build.gradle`-ben:
+
+```groovy
+plugins { id "org.sonarqube" version "<verzió>" }
+sonar {
+  properties {
+    property "sonar.coverage.jacoco.xmlReportPaths", "build/reports/jacoco/test/jacocoTestReport.xml"
+  }
+}
+```
+
+**Java, `sonar-scanner-cli`-vel** — itt a `sonar.java.binaries` (például `target/classes`) kötelező: a Java-elemzés a fordított osztályokat is nézi.
+
+**Node.js / TypeScript** — a scanner-konténerrel, a beállítások a `sonar-project.properties`-ben:
+
+```properties
+sonar.sources=src
+sonar.tests=src
+sonar.test.inclusions=**/*.test.ts,**/*.spec.ts
+sonar.exclusions=**/node_modules/**,dist/**
+sonar.javascript.lcov.reportPaths=coverage/lcov.info
+```
+
+SELinuxos gépen a kötet `":/usr/src:z"` legyen. Az `/as-project-setup` a parancsot a repó szerkezetéből javasolja; ez javaslat, nem gépileg ellenőrzött recept — az első validálás megmutatja, jó-e.
+
+<a id="sonar-coverage"></a>
+
+**A tesztek és a lefedettség.** **A Sonar nem futtat teszteket:** a kódot olvassa, és a tesztek által *már előállított* riportokat tölti be. Egy validálási kör sorrendje: gyors tesztek (ha a parancs lefedettségi riportot is ír, itt keletkezik) → a `validate_scan` pont (a scanner a forrást és a kész riportot olvassa) → nehéz tesztek (az ő lefedettségük nem kerül a Sonarba). A lefedettség ezért két helyen dől el, és a kettőnek egyeznie kell:
+
+- **a tesztparancs írja** a riportot (a `conventions.md` tesztfuttatási táblája) — például `python3 -m pytest --cov=src --cov-report=xml:coverage.xml`, `mvn test jacoco:report`, `jest --coverage`;
+- **a Sonar-beállítás olvassa** — `sonar.python.coverage.reportPaths`, `sonar.coverage.jacoco.xmlReportPaths`, `sonar.javascript.lcov.reportPaths`.
+
+Ha a riport hiányzik vagy rossz úton áll, a Sonar `0%` lefedettséget lát, és a Quality Gate lefedettségi feltétele bukik (`qg:new_coverage` tétel). A plugin nem nézi, hogy a riport friss-e — egy régi riport is beolvasódik. **Konténerben futó scanner és abszolút utak:** a scanner a projektet `/usr/src`-ként látja; ha a riport a gép abszolút útjait tartalmazza (a `coverage.py` XML-riportja alapból ilyen), a lefedettség hiányzik. Python-projektben a megoldás a relatív út: a `.coveragerc`-ben `[run]` alatt `relative_files = True`, a `pyproject.toml`-ban `[tool.coverage.run]` alatt `relative_files = true`.
+
+<a id="sonar-new-code"></a>
+
+**Az „új kód”.** A plugin minden futásban **a most feltöltött elemzés** Quality Gate-jét és új kódon talált találatait olvassa (megvárja, míg a szerver feldolgozza). Hogy mi az „új kód”:
+
+- **A fejlesztő gépén ciklusonként külön Sonar-projekt** (`<kulcs>-cycle-NN`): egy cikluson belül a körök elemzései egymásra épülnek. **A ciklus első elemzése előtt alap-scan fut** a ciklus kiinduló commitjából (a fő ággal közös pont), egy önálló helyi klónban — mindkét pluginnál. Minden ilyen scan `-Dsonar.scm.disabled=true`-val és rögzített `sonar.projectVersion`-nel fut, így az „új kód” pontosan a ciklus változása, és az első kör új-kód feltételei sem üresek. Az alap-scan klónjában nincs lefedettségi riport — ott csak a kiinduló állapot kell.
+- **A `sonar-local`** a ciklus projektjét az `after_validate` takarításában törli; **a `sonar-remote`** nem töröl semmit — a próba-projekteket a Sonar felületén kézzel törölheted.
+- **A CI-ben PR-elemzés** fut, az állandó kulccsal, alap-scan nélkül: a viszonyítási pont a fő ág elemzése a szerveren, amelyet a projekt saját CI-jének kell előállítania.
+
+**A tételek.** `FAIL_FIXABLE` minden blokkoló súlyosságú, új kódon talált találatra (`id`: `<szabály>:<fájl>:<a Sonar sor-hash-e>` — a sorszámtól független) és minden bukott Quality Gate-feltételre (`id`: `qg:<metrika>`). A riport a példány `out_dir`-jében: `sonar-report.md` (a Quality Gate, a bukott feltételek, a nyitott találatok súlyosság szerint). A javító kapja: a szabályt kikapcsolni, a sort `NOSONAR`-ral elnémítani vagy a Sonar-beállítást gyengíteni nem javítás.
+
+<a id="sonar-ci"></a>
+
+**A központi CI.** A CI-ben (`CI=true`) a `sonar-remote` a CI változóit olvassa, és ezek felülírják a configot: `SONAR_HOST_URL`, `SONAR_PROJECT_KEY`, `SONAR_ORGANIZATION` és a token (`token_env`, tartalékként `SONAR_TOKEN`). GitHubon: *Settings → Secrets and variables → Actions* — a **Variables** fülön a három változó, a **Secrets** fülön a token; mind a job `env:` blokkjába kötve. Az elemzés PR-elemzés: a plugin a PR három kapcsolóját (`sonar.pullrequest.key`, `.branch`, `.base`) az `AS_PR_ID`, `AS_HEAD_REF` és `AS_BASE_REF` értékéből fűzi a parancshoz. A projektnek az állandó kulccsal már léteznie kell a szerveren, és SonarCloudon az automatikus elemzést ki kell kapcsolni (*Administration → Analysis Method*). A hiányzó változót a CI előellenőrzése (`plugin-run.py --preflight`) a drága ágens-futás előtt jelzi. A szokásos céges beállítás: a fejlesztő gépén `01-sonar-local` (`skip_in_ci: true`), a CI-ben egy `sonar-remote` példány (`only_in_ci: true`). A részletek és a pipeline-minták: [Központosított CI — Sonar a központi CI-ben](centralized-ci.md#sonar-a-központi-ci-ben).
+
+<a id="sonar-errors"></a>
+
+**Jellemző hibák:**
+
+| tünet | ok | teendő |
+|---|---|---|
+| `FAIL_FATAL`: nincs `podman` / `docker` (`sonar-local`) | a helyi konténerhez konténer-futtató kell | telepíts egyet, vagy válts `sonar-remote`-ra ([fent](#sonar-remote)) |
+| `FAIL_FATAL`: a szerver nem indult el időben (`sonar-local`) | az első indulás (a kép letöltése, a szerver indulása) lassú, vagy kevés a memória | futtasd újra; tartósan lassú gépen emeld a `startup_timeout`-ot (`/as-project-setup 01-sonar-local`) |
+| `FAIL_FATAL`: a szerver nem érhető el, vagy `401` (`sonar-remote`) | rossz cím, a szerver nem fut, a token hiányzik vagy nincs joga | a cím próbája: `curl <séma>://<host>:<port><előtag>/api/system/status` → `UP`; a token a `.alespec-secrets/`-ben a `token_env` nevén |
+| `404` az API-ra, pedig a böngészőben a Sonar a `…/sonar` címen él | a szerver útvonal-előtag alatt fut, a `path_prefix` üres | `path_prefix: "/sonar"` (a hostba és a portba ne írj előtagot) |
+| `FAIL_FATAL`: a scanner nem nulla kóddal tért vissza | a scanner-parancs vagy a projekt-oldali beállítás hibás (Java-nál gyakran a `sonar.java.binaries`) | a példány `out_dir`-jében a scanner naplója; a parancs javítása: `/as-project-setup <példány>` |
+| `qg:new_coverage` tétel, pedig vannak tesztek | a Sonar nem látja a lefedettséget: a tesztparancs nem ír riportot, más úton írja, vagy abszolút utakkal | lásd [fent](#sonar-coverage) |
+| A CI-ben `404` a projektre | PR-elemzésnél a projektnek az állandó kulccsal léteznie kell; egy privát projekt jogosulatlan kérésre is `404`-et ad | a `SONAR_PROJECT_KEY`, a `SONAR_ORGANIZATION` és a token joga |
+| `SKIPPED`: „only in CI” / „skipped in CI” | a példány `only_in_ci` / `skip_in_ci` beállítása szerint nem ezen a helyen fut | ez szándékos; ha mégis itt kell, `/as-project-setup <példány>` |
+| A takarítás figyelmeztet: a ciklus kulcsa nem törölhető (`sonar-local`) | a konténer admin jelszavát átírták | ha a konténer tartalma nem kell, töröld a kötetével együtt (a plugin újra létrehozza), vagy vedd fel `sonar-remote`-ként, tokennel |
+
+### `command`
+
+**Mire való.** Az általános plugin. Egy parancssort futtat a beállításából, a projekt gyökerében, a rendszer shelljével (a csövek és a `&&` működnek). Kilépő kód `0` → `PASS`; más → `FAIL_FIXABLE` egy tétellel, a teljes kimenet a `command-output.log` riportban. Ide való a lint, a típus-ellenőrzés, az `npm audit`, a projekt saját scriptje — és egy e-mail-értesítés (`msmtp`, `sendmail`). Egy példány = egy parancs: a linthez és a típus-ellenőrzéshez két példány kell.
+
+**Pont.** Alapból `validate_scan` (20); bármelyik megvalósított pontra köthető (a 09-es `after` pontokra is, például egy e-mailhez). Az `implement` fázis gyors ellenőrzései még a `conventions.md` statikus táblájában állnak ([conventions.md](conventions.md)).
+
+**`plugin_settings`:** `cmd` (kötelező — a parancs nem módosíthat fájlt, `--fix`-szerű kapcsoló nem való bele: a javító hurok a tételeken dolgozik), `teardown_cmd` (választható: a takarítás parancsa, ha a példány takarításra is be van kötve), `skip_in_ci` / `only_in_ci` (mindkettő `false` alapból, a kettő együtt nem lehet `true`).
+
+**Titok:** a parancs örökli a környezetet; ha tokent kér, az a `.alespec-secrets/`-be kerül a javasolt néven (például `LINT_03_TOKEN`), és a parancs a változóra hivatkozik. A configba érték soha.
+
+**Egy kész példány:**
+
+```json
+{
+  "plugin":   "command",
+  "enabled":  true,
+  "run":      [ { "point": "validate_scan", "priority": 20 } ],
+  "teardown": [],
+  "plugin_settings": { "cmd": "npm run lint", "skip_in_ci": false, "only_in_ci": false }
+}
+```
+
+A tétel `id`-je `cmd:<példány>:<a parancssor sha1-ének 8 jele>`: a példánytól és a parancstól függ, a kimenettől nem, így ugyanaz a bukó parancs minden körben ugyanazt kapja.
+
+**Jellemző hibák:**
+
+| tünet | ok | teendő |
+|---|---|---|
+| `FAIL_FATAL`: nincs `cmd` | a példány beállítása hiányos | `/as-project-setup <példány>` |
+| a `check` `FAIL_FATAL`: a program nem található | a parancs első szava nincs a `PATH`-on, és nem egy út a projektben | telepítsd az eszközt, vagy írd át a parancsot |
+| `FAIL_FATAL`: időtúllépés | a parancs a `timeout`-nál (alap 1800 s) tovább fut | a config `timeout` mezőjének emelése, vagy egy gyorsabb parancs |
+| a javító hurok ugyanazon a tételen megáll | a parancs a javítás után is bukik | a `command-output.log` a példány `out_dir`-jében; ha a hiba nem a kódban van (környezet, hálózat), ez nem kód-hiba |
+
+### `semgrep`
+
+**Mire való.** Kódszintű biztonsági elemzés a [Semgrep](https://semgrep.dev)-pel, konténerből (`podman`, utána `docker`), alapból az **OWASP Top Ten** szabálykészlettel (`p/owasp-top-ten`). A SARIF-kimenetből a küszöb fölötti találatok tételek lesznek; a küszöb alattiak csak a riportban állnak. (Az OWASP Top 10 egy lista, nem eszköz: kódszinten a Semgrep méri.)
+
+**Pont.** `validate_scan` (30).
+
+**`plugin_settings`:** `runtime` (`auto` · `podman` · `docker`), `image` (alap `docker.io/semgrep/semgrep`; tükörhöz vagy rögzített verzióhoz), `config` (egy vagy több szabálykészlet vagy helyi szabályfájl — érdemes mellé egy nyelvi csomag, például `p/python`, `p/javascript`, `p/java`), `threshold` (`critical` · `high` · `medium` · `low` · `info`, alap `high` — alacsonyabb küszöb több javítási kört jelent), `exclude` (kihagyott utak: generált kód, beemelt könyvtárak — forráskódot kizárni a zöldért nem szabad), `command` (választható: a konténer helyett egy saját parancs, amely az `AS_SEMGREP_SARIF` útra írja a SARIF-ot; a szabálykészlet az `AS_SEMGREP_CONFIG`-ban).
+
+**Titok:** nincs.
+
+**Egy kész példány:**
+
+```json
+{
+  "plugin":   "semgrep",
+  "enabled":  true,
+  "run":      [ { "point": "validate_scan", "priority": 30 } ],
+  "teardown": [],
+  "timeout":  1800,
+  "plugin_settings": {
+    "runtime": "auto", "config": ["p/owasp-top-ten", "p/javascript"],
+    "threshold": "high", "exclude": ["dist/", "vendor/"]
+  }
+}
+```
+
+A tétel `id`-je `semgrep:<szabály>:<út>:<ujjlenyomat>` (a SARIF ujjlenyomatából, a sorszámtól függetlenül; ennek híján a sorral).
+
+**Jellemző hibák:**
+
+| tünet | ok | teendő |
+|---|---|---|
+| `FAIL_FATAL`: nincs `podman` / `docker` | a konténerhez futtató kell — a CI futtatóján is | telepíts egyet, vagy adj meg egy helyi `semgrep`-et a `command` kulcsban |
+| `FAIL_FATAL`: nincs olvasható SARIF | a kép nem tölthető le (hálózat, tükör), vagy a saját parancs nem írt SARIF-ot | a riportban a futás naplója; az `image` vagy a `command` javítása |
+| túl sok tétel, sok javítási kör | a küszöb alacsony, vagy generált kód is elemződik | a `threshold` emelése vagy az `exclude` bővítése — indokolt esetben, nem a zöldért |
+
+### `mcp`
+
+**Mire való.** Az általános MCP-plugin. A munkamenet modellje egy MCP-szerver egy eszközét hívja, a példány feladata (`instructions.md`) szerint rakja össze az argumentumokat, és a választ a szerződés szerinti válaszra fordítja. Egy MCP-hívás csak beállításban különbözik a másiktól (melyik szerver, melyik eszköz, hogyan kell érteni a választ), ezért nem kell rá új plugin; a gyári `mcp` alapból települ, példány nélkül. **Csak ott fut, ahol modell fut:** a CI-ben (`--no-model`) `SKIPPED`. Az eredmény nem determinisztikus — ez az `mcp` és az `agent` természete.
+
+**Pont.** Nincs alap-bekötés; jellemzően `validate_scan` (a talált problémák a javító hurokba mennek).
+
+**`plugin_settings`:** `server` (a szerver neve a platform beállításában), `tool` (a hívott eszköz), `check_tool` (választható: egy olcsó eszköz, amely igazolja, hogy a szerver működik), `instructions` (a feladat-fájl neve, alap `instructions.md`), és a példány saját értékei (egy notebook címe, egy fókusz), amelyekre az `instructions.md` név szerint hivatkozik.
+
+**Titok:** nincs — a belépés a szerveré. Az MCP-szervert te veszed fel a platform beállításában (Claude Code-on a projekt `.mcp.json`-jában vagy a felhasználói beállításokban); a plugin nem indítja. Hogy a szerver fel van-e véve, a példány `check`-je mondja meg (a `check_tool` hívásával, ha van).
+
+**Példa — `05-notebooklm-review`:** a csapat architektúra- és biztonsági irányelvei egy NotebookLM-notebookban állnak; a példány megkérdezi, sérti-e a ciklus változása valamelyiket.
+
+```json
+{
+  "plugin":   "mcp",
+  "enabled":  true,
+  "run":      [ { "point": "validate_scan", "priority": 30 } ],
+  "teardown": [],
+  "plugin_settings": {
+    "server": "notebooklm", "tool": "ask_question", "check_tool": "get_health",
+    "instructions": "instructions.md",
+    "notebook_url": "https://notebooklm.google.com/notebook/<azonosító>",
+    "focus": "architecture and security guidelines"
+  }
+}
+```
+
+A `.alespec-plugins/05-notebooklm-review/instructions.md` (angolul; az `/as-project-setup` a `setup_plugin.md` sablonjából írja, és mentés előtt megmutatja):
+
+```markdown
+# 05-notebooklm-review — MCP task
+
+## Task
+Ask the team's NotebookLM notebook whether the cycle's change breaks one of our
+architecture or security guidelines.
+
+## Arguments
+Call `ask_question` on `notebooklm` with:
+- `notebook_url`: the `notebook_url` setting;
+- `question`: "Does this change violate any of our <focus>? Answer NONE or list each
+  violated guideline by its title." followed by a summary of
+  `git diff <base_commit>..<head_commit>`.
+
+## Reading the reply
+- PASS when: the reply is NONE.
+- FAIL_FIXABLE when: the reply names violated guidelines; one item per guideline.
+- FAIL_FATAL when: the tool errors, the reply cannot be read, or login is missing.
+
+## Stable item id
+`nblm-` + a lowercase slug of the violated guideline's title.
+
+## In CI
+SKIPPED in CI (the message says why).
+
+## Report
+Save the raw reply as `mcp-reply.md` in the out_dir and list it in `reports`.
+```
+
+**Jellemző hibák:**
+
+| tünet | ok | teendő |
+|---|---|---|
+| `FAIL_FATAL`: „MCP server `<server>` is not available in this session” | a szerver nincs felvéve a platform beállításában, vagy a munkamenet a felvétel előtt indult | vedd fel (például a `.mcp.json`-ba), indítsd újra a munkamenetet, majd `/as-project-setup <példány>` |
+| `FAIL_FATAL`: „the instance has no MCP server / tool configured” | a `server` vagy a `tool` üres | `/as-project-setup <példány>` |
+| `FAIL_FATAL`: belépési hiba a szerver üzenetével | a szerver hitelesítése lejárt | a szerver saját belépése (a keret nem tárol hozzá titkot) |
+| `SKIPPED`: „no model in this context” | a pont modell nélkül fut (az `after_merge` a központi CI-ben) | szándékos; értesítésre ott `command` / `webhook` példány való |
+| ugyanaz a probléma körről körre más tételként jön vissza | az `instructions.md` stabil-`id` szabálya a válasz sorrendjétől vagy szövegétől függ | az `id` a változatlan részből (például az irányelv címéből) készüljön |
+
+### `agent`
+
+**Mire való.** Az általános alágens-plugin. Egy **csak olvasó** alágens elvégzi a példány feladatát (`instructions.md`), és megírja a választ. Ítéletet igénylő ellenőrzésekre való: az elfogadási feltételek mérése a változáson, egy changelog-bejegyzés megléte, architektúra-szabályok. Alapból települ, példány nélkül. **Csak ott fut, ahol modell fut** (a CI-ben `SKIPPED`).
+
+**Az alágens:** a keret telepítője minden platformra három előre telepített plugin-alágenst tesz fel — `as-plugin-agent-low`, `as-plugin-agent-medium`, `as-plugin-agent-high` —, amelyek csak a modelljükben és az effortjukban különböznek (a `models.json` saját sorai adják, platformonként; [Modellválasztás](model-selection.md)). A példány csak a szintet nevezi meg, modellnevet nem — a config a platformok közt közös. **Az alágens parancsot nem futtat:** fájlokat olvas, és csak az `out_dir`-be ír. A pont-futtató a hívás előtt megírja a gyakran kellő bemeneteket: `input/diff.patch` (a ciklus diffje, `base_commit..head_commit`) és `input/changed-files.txt`. Ha más parancs kimenete kell (lefedettség, egy teszt naplója), egy kisebb `priority`-jű `command` példány állítsa elő a saját `out_dir`-jébe, és az `instructions.md` arra hivatkozzon.
+
+**Pont.** Nincs alap-bekötés; jellemzően `validate_scan` (a problémák a javító hurokba mennek) vagy `after_validate`.
+
+**`plugin_settings`:** `subagent` — **kötelező, alapérték nélkül**: `low` (gyors és olcsó, listaszerű feladatra), `medium` (a legtöbb review-feladatra, ez az ajánlás), `high` (lassú és drága: nagy diff, finom feltételek); `instructions` (a feladat-fájl neve, alap `instructions.md`). Titok nincs.
+
+**Példa — `07-acceptance-check`:** a ciklus elfogadási feltételeinek mérése a változáson.
+
+```json
+{
+  "plugin":   "agent",
+  "enabled":  true,
+  "run":      [ { "point": "validate_scan", "priority": 40 } ],
+  "teardown": [],
+  "plugin_settings": { "subagent": "high", "instructions": "instructions.md" }
+}
+```
+
+```markdown
+# 07-acceptance-check — agent task
+
+## Task
+Measure the cycle's acceptance criteria against the change. Read the spec
+(`<cycle.dir>/spec.md`, its acceptance criteria section) and the prepared
+`input/diff.patch` and `input/changed-files.txt`. For every criterion decide: met
+(with evidence), not met, or not verifiable from the diff.
+
+## Judging
+- PASS when: every criterion is met or not verifiable from the diff (list those in the report).
+- FAIL_FIXABLE when: a criterion is not met; one item per criterion, naming what is missing.
+- FAIL_FATAL when: the spec or its acceptance criteria cannot be found.
+
+## Stable item id
+`ac-` + the criterion's number (e.g. `ac-3`).
+
+## In CI
+Run normally (the runner skips it where there is no model).
+
+## Report
+Write `acceptance-report.md` in the out_dir (criterion, verdict, evidence) and list it in `reports`.
+```
+
+**Jellemző hibák:**
+
+| tünet | ok | teendő |
+|---|---|---|
+| `FAIL_FATAL` / a futtató megáll: a `subagent` hiányzik vagy hibás | a kötelező szint nincs megadva | `/as-project-setup <példány>` — `low`, `medium` vagy `high` |
+| `FAIL_FATAL`: egy szükséges kimenet hiányzik | a feladat egy parancs kimenetét kérné, de az alágens parancsot nem futtat | egy kisebb `priority`-jű `command` példány írja meg, és az `instructions.md` arra mutasson |
+| az alágens nem indul a platformon | a három plugin-alágens nincs telepítve (régi telepítés) | a keret újratelepítése (`install.sh`) |
+| `SKIPPED`: „no model in this context” | a pont modell nélkül fut (CI) | szándékos |
+
+### `webhook`
+
+**Mire való.** Rövid üzenet egy **Slack** vagy **Microsoft Teams** bejövő webhookra — jellemzően egy 09-es fázis végén. Egy értesítő soha nem állít meg fázist: az elérhetetlen webhook vagy a nem 2xx válasz `SKIPPED`, az okkal. E-mailhez egy `command` példány való (például `msmtp`).
+
+**Pont.** Nincs alap-bekötés; a 09-es `after` pontok egyike példányonként: `after_merge_deploy_test`, `after_create_pr`, `after_merge` (a központi CI-ben a PR körének zárása, [fent](#ci-after-merge)).
+
+**`plugin_settings`:** `format` (`slack` · `teams` — Slacknél egy Slack-app *Incoming Webhook* címe, Teamsnél egy *Workflows* folyam „Post to a channel when a webhook request is received” címe; a plugin egy Adaptive Cardot küld), `url_env` (a webhook címét tartó változó **neve**), `text` és `title` (sablonok, helyőrzőkkel: `{cycle}`, `{cycle_dir}`, `{point}`, `{phase}`, `{branch}`, `{outcome}`, `{where}` — `CI` vagy `local` —, `{run_url}`, `{instance}`), `skip_in_ci` / `only_in_ci`, `http_timeout`. Az `{outcome}` a ciklus fájljaiból készül: egy frissebb `failed-validation-NN.md` → „stopped - human decision needed (…)”, egy riport → „passed”, egyébként „finished”; a CI `after_merge`-jén elé kerül: „PR round closed (CI, no merge)”. Az elküldött üzenet a `message.json` riport.
+
+**Titok:** a webhook címe — maga is hitelesítő adat. Helyben a `.alespec-secrets/` egy fájljában (`TEAM_SLACK_03_WEBHOOK_URL=https://…`), a CI-ben a titok-tárban ugyanezen a néven.
+
+**Egy kész példány:**
+
+```json
+{
+  "plugin":   "webhook",
+  "enabled":  true,
+  "run":      [ { "point": "after_merge", "priority": 10 } ],
+  "teardown": [],
+  "plugin_settings": {
+    "format": "slack", "url_env": "TEAM_SLACK_03_WEBHOOK_URL",
+    "text": "ale-spec {cycle}: {point} on {branch} - {outcome} {run_url}",
+    "only_in_ci": true
+  }
+}
+```
+
+**Jellemző hibák:**
+
+| tünet | ok | teendő |
+|---|---|---|
+| a `check` / a CI előellenőrzése `FAIL_FATAL`: a változó nincs beállítva | a `url_env` nevén nincs érték | helyben a `.alespec-secrets/`-be, a CI-ben a titok-tárba és a job környezetébe |
+| `SKIPPED`: HTTP-hiba vagy időtúllépés | a webhook címe elavult, vagy a hálózat nem engedi | új webhook-cím; a CI futtatójáról a cél elérhetősége |
+| Teamsen nem jelenik meg az üzenet | a cím egy régi *Incoming Webhook* connectoré, nem egy *Workflows* folyamé | a Teams *Workflows* „Post to a channel when a webhook request is received” folyamának címe |
+
+### `jira`
+
+**Mire való.** Példányonként egy Jira-művelet a ciklus jegyén: **`read`** (a jegy mezői az `out_dir`-be — `issue.json` és egy rövid `issue.md` —, így egy későbbi plugin vagy az ágens olvashatja), **`comment`** (komment a `text` sablonból), **`transition`** (státusz-váltás az átmenet neve szerint, például „Done”). A jegyszám a ciklus ágnevéből jön (az ágnév-sablon `<jira>` helyőrzője, [A ciklusok](concepts.md)); ha az ágban nincs, a ciklus mappájának nevéből. Jira REST API v2. Egy sikertelen hívás (nincs jegyszám, elérhetetlen szerver, HTTP-hiba, ismeretlen átmenet) `SKIPPED`, az okkal — fázist nem állít meg. Több művelet = több példány (például `02-jira-read`, `04-jira-comment`, `05-jira-done`).
+
+**Pont.** Nincs alap-bekötés. Ajánlott: `read` → `before_validate`; `comment` → `after_create_pr` vagy `after_merge_deploy_test`; `transition` → `after_merge`. **Egy beolvasztáshoz kötött példány** (egy „Done”-ra váltó `transition` az `after_merge`-en) `skip_in_ci: true`-val álljon: a központi CI-ben az `after_merge` a PR körének zárása, beolvasztás nélkül ([fent](#ci-after-merge)).
+
+**`plugin_settings`:** `operation` (`read` · `comment` · `transition`), `base_url` (például `https://yourcompany.atlassian.net`, `/rest/...` nélkül), `deployment` (`cloud` — e-mail és API-token, Basic hitelesítéssel; `datacenter` — személyes hozzáférési token, Bearer), `user_env` (csak Cloudnál: az e-mail-címet tartó változó neve), `token_env` (a token változójának neve), `issue_pattern` (a jegyszám mintája, alap `[A-Z][A-Z0-9]+-\d+`), `text` (a komment sablonja, a `webhook` helyőrzőivel és az `{issue}`-val), `transition` (az átmenet neve), `fields` (a `read` mezői), `skip_in_ci` / `only_in_ci`, `http_timeout`.
+
+**Titok:** a token (és Cloudnál az e-mail-cím), a `.alespec-secrets/`-ben: `JIRA_COMMENT_02_TOKEN=…`, `JIRA_COMMENT_02_USER=nev@example.com`; a CI-ben a titok-tárban ugyanezeken a neveken. A token soha nem kerül a kimenetbe.
+
+**Egy kész példány:**
+
+```json
+{
+  "plugin":   "jira",
+  "enabled":  true,
+  "run":      [ { "point": "after_create_pr", "priority": 20 } ],
+  "teardown": [],
+  "plugin_settings": {
+    "operation": "comment",
+    "base_url": "https://yourcompany.atlassian.net", "deployment": "cloud",
+    "user_env": "JIRA_COMMENT_02_USER", "token_env": "JIRA_COMMENT_02_TOKEN",
+    "text": "ale-spec {cycle}: {point} on {branch} - {outcome}"
+  }
+}
+```
+
+**Jellemző hibák:**
+
+| tünet | ok | teendő |
+|---|---|---|
+| `SKIPPED`: nincs jegyszám | az ág neve nem tartalmaz jegyszámot (a ciklus `--jira` nélkül nyílt), vagy más a minta | az ágnév-sablon `<jira>` helyőrzője; vagy az `issue_pattern` igazítása |
+| `SKIPPED`: HTTP `401` / `403` | a token lejárt, vagy nincs joga a projekthez; Cloudnál hiányzik az e-mail-cím | új token; a `user_env` és a `token_env` értéke |
+| `SKIPPED`: ismeretlen átmenet | a `transition` neve nem egyezik a munkafolyamat átmenetével vagy cél-státuszával | a név a Jira felületéről, pontosan |
+| a CI-ben „Done”-ra vált egy be nem olvasztott PR jegye | a beolvasztáshoz kötött `transition` példány a CI-ben is fut | `skip_in_ci: true` |
+| a `check` `FAIL_FATAL`: egy beállítás vagy titok hiányzik | a példány hiányos, vagy a titok nincs a megnevezett helyen | `/as-project-setup <példány>`; a titok a `.alespec-secrets/`-be |
 
 ## Lásd még
 
-- [Minőségi kapuk, döntési napló és review](quality-gates.md) — a kódelemzés a validálásban és a Sonar-plugin részletei;
-- [conventions.md — Projekt konvenciók](conventions.md) — a statikus tábla és a `## Kódelemzés` szakasz;
-- [Az önjavító hurkok](self-healing-loops.md) — hogyan lesz a blokkoló tételből javítási munka;
-- [Installáció](installation.md) — a telepített `plugins/` fa és a `.alespec-plugins/` mappa;
-- [Hibaelhárítás](troubleshooting.md) — ha egy plugin betöltése vagy ítélete megáll.
+- [Minőségi kapuk, döntési napló és review](quality-gates.md) — a `validate_scan` pont a validálásban és a DoD;
+- [Az önjavító hurkok](self-healing-loops.md) — hogyan lesz egy plugin-tételből javítási munka;
+- [A ciklus artefaktumai](cycle-artifacts.md) — a pontok mappái a ciklus `test-report/` mappájában;
+- [Központosított CI](centralized-ci.md) — az előellenőrzés, az `after_merge` és a Sonar a CI-ben;
+- [Installáció](installation.md) — a keret telepítője, az alapból telepített pluginok és a plugin-alágensek;
+- [Hibaelhárítás](troubleshooting.md) — ha egy plugin betöltése, öntesztje vagy válasza megáll.

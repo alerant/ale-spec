@@ -1,0 +1,271 @@
+"""T0/scripts — a gyári pluginok (`command`, `semgrep`, `mcp`, `agent`) a repó
+`prompts/plugins/`-éből, a pont-futtatón (`plugin-run.py`) át, token nélkül.
+
+A kód-mappa a valódi forrás (`AS_PLUGIN_CODE_DIR=<repó>/prompts/plugins`); a példányok a
+próba-projekt `.alespec-plugins/<NN>-<név>/config.json`-jában. A `semgrep` konténerét egy hamis
+`podman` adja (a `PATH` elején), amely egy kész SARIF-ot ír a kért helyre.
+"""
+
+import json
+import os
+import sys
+from pathlib import Path
+
+from .t0scripts import ROOT, done, expect
+from .t0plugins import ROUND, _instance, _project, _result, _run
+
+PLUGINS = ROOT / "prompts" / "plugins"
+PY = sys.executable
+
+FAKE_PODMAN = r'''#!{py}
+"""Hamis podman: a `-v <gyökér>:/src` és az `--output /src/...` alapján a FAKE_SARIF fájlt a
+kért helyre másolja; a parancssort a FAKE_LOG-ba írja."""
+import os, sys, shutil
+args = sys.argv[1:]
+with open(os.environ["FAKE_LOG"], "a", encoding="utf-8") as fh:
+    fh.write(" ".join(args) + "\n")
+root = None
+for i, a in enumerate(args):
+    if a == "-v":
+        root = args[i + 1].split(":/src")[0]
+out = args[args.index("--output") + 1]
+dest = os.path.join(root, out[len("/src/"):])
+shutil.copyfile(os.environ["FAKE_SARIF"], dest)
+print("fake semgrep scan done")
+'''
+
+
+def _sarif(line=12, score="8.1", extra=True):
+    """Egy `owasp-top-ten` találat (`security-severity` → high) és egy alacsony (`note`)."""
+    results = [{
+        "ruleId": "python.lang.security.audit.formatted-sql-query.formatted-sql-query",
+        "level": "error",
+        "message": {"text": "Detected possible formatted SQL query. Use parameterized queries."},
+        "locations": [{"physicalLocation": {"artifactLocation": {"uri": "app.py"},
+                                            "region": {"startLine": line}}}],
+        "partialFingerprints": {"primaryLocationLineHash": "a1b2c3d4e5f6"},
+        "properties": {"security-severity": score},
+    }]
+    if extra:
+        results.append({
+            "ruleId": "python.lang.best-practice.open-never-closed",
+            "level": "note",
+            "message": {"text": "file object opened without a context manager"},
+            "locations": [{"physicalLocation": {"artifactLocation": {"uri": "util.py"},
+                                                "region": {"startLine": 3}}}],
+        })
+    return {"version": "2.1.0", "runs": [{"tool": {"driver": {"name": "Semgrep OSS", "rules": []}},
+                                          "results": results}]}
+
+
+def _fakebin(ctx, name="fakebin"):
+    d = ctx.workdir / name
+    d.mkdir(parents=True, exist_ok=True)
+    p = d / "podman"
+    p.write_text(FAKE_PODMAN.replace("{py}", PY), encoding="utf-8")
+    p.chmod(0o755)
+    return d
+
+
+def _pr(ctx, root, *args, env=None):
+    return _run(ctx, root, PLUGINS, *args, env=env)
+
+
+# ── command ─────────────────────────────────────────────────────────────────────
+
+def _command_two_instances(ctx):
+    """E5b, E5e — a `command` két példánya (`03-lint`, `04-typecheck`) külön configgal, külön
+    `out_dir`-ben, sorrendben fut: a 0-s kilépő kód `PASS`, a nem 0 `FAIL_FIXABLE` egy tétellel
+    (a kimenet a riportban); a tétel `id`-je két körben ugyanaz; `check`: rendben → `PASS`,
+    hiányzó program / üres `cmd` → `FAIL_FATAL` a teendővel; `skip_in_ci` a CI-ben `SKIPPED`."""
+    problems = []
+    root, _ = _project(ctx)
+    ok_cmd = f'"{PY}" -c "print(\'lint clean\')"'
+    bad_cmd = f'"{PY}" -c "import sys; print(\'app.py:1: type error\'); sys.exit(3)"'
+    _instance(root, "03-lint", "command", run=[("validate_scan", 20)], settings={"cmd": ok_cmd})
+    _instance(root, "04-typecheck", "command", run=[("validate_scan", 25)], settings={"cmd": bad_cmd})
+    ids = []
+    for n, rnd in enumerate((ROUND, ROUND.replace("round-01", "round-02")), 1):
+        (root / rnd).mkdir(parents=True, exist_ok=True)
+        r = _pr(ctx, root, "--point", "validate_scan", "--round-dir", rnd)
+        expect(r, 1, "03-lint (command, command): PASS — command succeeded",
+               "04-typecheck (command, command): FAIL_FIXABLE", 'failure-counter --failed-item: "04-typecheck: cmd:04-typecheck:',
+               problems=problems, label=f"{n}. kör")
+        base = root / rnd / "plugins/validate_scan"
+        try:
+            summary = json.loads((base / "plugin-run-summary.json").read_text(encoding="utf-8"))
+            order = [x["instance"] for x in summary["results"]]
+            if order != ["03-lint", "04-typecheck"]:
+                problems.append(f"{n}. kör: a sorrend {order}")
+            res = _result(root, f"{rnd}/plugins/validate_scan/04-typecheck/result.json")
+            ids.append([it["id"] for it in res["items"]])
+            if "command-output.log" not in res.get("reports", []):
+                problems.append(f"{n}. kör: a riport nincs a `reports`-ban")
+            log = (base / "04-typecheck/command-output.log").read_text(encoding="utf-8")
+            if "app.py:1: type error" not in log or "exit code 3" not in log:
+                problems.append(f"{n}. kör: a riportban nincs a kimenet / a kilépő kód: {log[-200:]!r}")
+            if "lint clean" not in (base / "03-lint/command-output.log").read_text(encoding="utf-8"):
+                problems.append(f"{n}. kör: a 03-lint riportja nem a saját kimenete")
+        except (OSError, ValueError, KeyError) as e:
+            problems.append(f"{n}. kör: a válasz / az összegzés nem olvasható: {e}")
+    if len(ids) == 2 and (len(ids[0]) != 1 or ids[0] != ids[1]):
+        problems.append(f"a tétel id-je nem egy és nem stabil: {ids}")
+    r = _pr(ctx, root, "--check", "03-lint")
+    expect(r, 0, "03-lint: PASS", problems=problems, label="check rendben")
+    _instance(root, "05-gone", "command", settings={"cmd": "no-such-program-xyz --all"})
+    r = _pr(ctx, root, "--check", "05-gone")
+    expect(r, 2, "FAIL_FATAL", "no-such-program-xyz", "/as-project-setup 05-gone",
+           problems=problems, label="check hiányzó program")
+    _instance(root, "06-empty", "command")
+    r = _pr(ctx, root, "--check", "06-empty")
+    expect(r, 2, "FAIL_FATAL", "/as-project-setup 06-empty", problems=problems, label="check üres cmd")
+    _instance(root, "07-local", "command", run=[("after_merge", 10)], settings={"cmd": bad_cmd, "skip_in_ci": True})
+    r = _pr(ctx, root, "--point", "after_merge", "--cycle-dir", "specs/cycle-01-x", "--no-model", env={"CI": "true"})
+    expect(r, 0, "07-local (command, command): SKIPPED — skipped in CI", problems=problems, label="skip_in_ci")
+    return done(ctx, problems)
+
+
+# ── semgrep ─────────────────────────────────────────────────────────────────────
+
+def _semgrep(ctx):
+    """E5b — a `semgrep` egy beültetett `owasp-top-ten` találatra (a hamis `podman` SARIF-ja)
+    `FAIL_FIXABLE`, a tétel `id`-je a sor elmozdulása után is ugyanaz; a küszöb alatti találat
+    csak a riportban (`PASS`); konténer-futtató nélkül `FAIL_FATAL` az `instructions`-szel, a
+    `check` is; olvashatatlan SARIF → `FAIL_FATAL`."""
+    problems = []
+    root, _ = _project(ctx)
+    fake = _fakebin(ctx)
+    sarif = ctx.workdir / "canned.sarif"
+    flog = ctx.workdir / "podman.log"
+    env = {"PATH": f"{fake}{os.pathsep}{os.environ.get('PATH', '')}", "FAKE_SARIF": str(sarif), "FAKE_LOG": str(flog)}
+    _instance(root, "05-semgrep", "semgrep", run=[("validate_scan", 30)])
+    ids = []
+    for n, (line, rnd) in enumerate(((12, "round-01"), (40, "round-02")), 1):
+        sarif.write_text(json.dumps(_sarif(line=line)), encoding="utf-8")
+        rd = ROUND.replace("round-01", rnd)
+        (root / rd).mkdir(parents=True, exist_ok=True)
+        r = _pr(ctx, root, "--point", "validate_scan", "--round-dir", rd, env=env)
+        expect(r, 1, "05-semgrep (semgrep, command): FAIL_FIXABLE", "formatted-sql-query",
+               problems=problems, label=f"küszöb fölött, {n}. kör")
+        try:
+            res = _result(root, f"{rd}/plugins/validate_scan/05-semgrep/result.json")
+            ids.append([it["id"] for it in res.get("items", [])])
+            report = (root / rd / "plugins/validate_scan/05-semgrep/semgrep-report.md").read_text(encoding="utf-8")
+            if "open-never-closed" not in report:
+                problems.append(f"{n}. kör: a küszöb alatti találat nincs a riportban")
+        except (OSError, ValueError) as e:
+            problems.append(f"{n}. kör: a válasz nem olvasható: {e}")
+    if len(ids) == 2 and (len(ids[0]) != 1 or ids[0] != ids[1] or not ids[0][0].startswith("semgrep:")):
+        problems.append(f"a tétel id-je nem egy / nem stabil a sor elmozdulásakor: {ids}")
+    if "p/owasp-top-ten" not in (flog.read_text(encoding="utf-8") if flog.is_file() else ""):
+        problems.append("a scan nem az `owasp-top-ten` szabálykészlettel indult")
+    # küszöb alatt
+    _instance(root, "05-semgrep", "semgrep", run=[("validate_scan", 30)], settings={"threshold": "critical"})
+    rd = ROUND.replace("round-01", "round-03")
+    (root / rd).mkdir(parents=True, exist_ok=True)
+    r = _pr(ctx, root, "--point", "validate_scan", "--round-dir", rd, env=env)
+    expect(r, 0, "05-semgrep (semgrep, command): PASS", "semgrep-report.md", problems=problems, label="küszöb alatt")
+    report = root / rd / "plugins/validate_scan/05-semgrep/semgrep-report.md"
+    if not report.is_file() or "formatted-sql-query" not in report.read_text(encoding="utf-8"):
+        problems.append("küszöb alatt: a találat nincs a riportban")
+    # olvashatatlan SARIF
+    sarif.write_text("{not json", encoding="utf-8")
+    rd = ROUND.replace("round-01", "round-04")
+    (root / rd).mkdir(parents=True, exist_ok=True)
+    r = _pr(ctx, root, "--point", "validate_scan", "--round-dir", rd, env=env)
+    expect(r, 2, "FAIL_FATAL", "no readable SARIF", problems=problems, label="olvashatatlan SARIF")
+    # konténer-futtató nélkül
+    empty = ctx.workdir / "emptybin"
+    empty.mkdir(exist_ok=True)
+    rd = ROUND.replace("round-01", "round-05")
+    (root / rd).mkdir(parents=True, exist_ok=True)
+    r = _pr(ctx, root, "--point", "validate_scan", "--round-dir", rd, env={"PATH": str(empty)})
+    expect(r, 2, "05-semgrep (semgrep, command): FAIL_FATAL", "no container runtime", "Install podman or docker",
+           problems=problems, label="nincs podman / docker")
+    r = _pr(ctx, root, "--check", "05-semgrep", env={"PATH": str(empty)})
+    expect(r, 2, "FAIL_FATAL", "Install podman or docker", problems=problems, label="check nincs futtató")
+    r = _pr(ctx, root, "--check", "05-semgrep", env=env)
+    expect(r, 0, "05-semgrep: PASS", "podman", problems=problems, label="check van futtató")
+    return done(ctx, problems)
+
+
+# ── mcp / agent ─────────────────────────────────────────────────────────────────
+
+def _shape(ctx):
+    """E4, E5f, E5g, E19, E21 — a négy gyári plugin átmegy a `validate`-en és a `selftest`-en
+    (az `mcp` / `agent`: csak az alak); az `agent.md` kimondja, hogy az alágens parancsot nem
+    futtat; a `prompts/plugins/*` egyikében sincs `lang/` mappa, és minden `description` ASCII."""
+    problems = []
+    for name, typ in (("command", "command"), ("semgrep", "command"), ("mcp", "mcp"), ("agent", "agent")):
+        d = PLUGINS / name
+        r = _run(ctx, ctx.workdir, PLUGINS, "validate", str(d), script="plugin_loader.py")
+        expect(r, 0, f"`{name}` ({typ}, 1.0.0)", problems=problems, label=f"validate {name}")
+        r = _run(ctx, ctx.workdir, PLUGINS, "selftest", str(d), script="plugin_loader.py")
+        expect(r, 0, *(["az alak rendben"] if typ != "command" else []), problems=problems, label=f"selftest {name}")
+        if not (d / "setup_plugin.md").is_file():
+            problems.append(f"{name}: nincs `setup_plugin.md`")
+    agent = (PLUGINS / "agent" / "agent.md").read_text(encoding="utf-8")
+    for needle in ("You run no commands", "You write only inside `out_dir`", "Stable `id`"):
+        if needle not in agent:
+            problems.append(f"agent.md: hiányzik: {needle!r}")
+    mcp = (PLUGINS / "mcp" / "mcp.md").read_text(encoding="utf-8")
+    for needle in ("--resume", "Stable `id`", ".mcp.json", "check_tool"):
+        if needle not in mcp:
+            problems.append(f"mcp.md: hiányzik: {needle!r}")
+    agent_defaults = json.loads((PLUGINS / "agent" / "plugin.json").read_text(encoding="utf-8"))["defaults"]
+    if "subagent" in (agent_defaults.get("plugin_settings") or {}):
+        problems.append("agent: a `subagent`-nek nem lehet alapértéke")
+    for d in sorted(p for p in PLUGINS.iterdir() if p.is_dir()):
+        if (d / "lang").is_dir():
+            problems.append(f"{d.name}: `lang/` mappa")
+        mf = d / "plugin.json"
+        if mf.is_file():
+            try:
+                desc = json.loads(mf.read_text(encoding="utf-8")).get("description")
+            except ValueError:
+                problems.append(f"{d.name}: a plugin.json nem olvasható")
+                continue
+            if not isinstance(desc, str) or not desc.isascii():
+                problems.append(f"{d.name}: a `description` nem ASCII szöveg")
+    return done(ctx, problems)
+
+
+def _mcp_resume(ctx):
+    """E5f — egy `mcp` példány a pont-futtatón: hívást kér (`exit 3`, a szabály, a feladat, a
+    bemenet, a `--resume`); a modell érvénytelen `result.json`-ja `--resume` után `FAIL_FATAL`;
+    a `--check` a modellre bízza; az `agent` példány `subagent` szintje az alágens neve."""
+    problems = []
+    root, _ = _project(ctx)
+    _instance(root, "05-nblm", "mcp", run=[("validate_scan", 30)],
+              settings={"server": "notebooklm", "tool": "ask_question", "check_tool": "get_health",
+                        "instructions": "instructions.md"})
+    (root / ".alespec-plugins/05-nblm/instructions.md").write_text("# task\n", encoding="utf-8")
+    r = _pr(ctx, root, "--point", "validate_scan", "--round-dir", ROUND)
+    expect(r, 3, "HÍVÁS KELL", "mcp/mcp.md", ".alespec-plugins/05-nblm/instructions.md", "input.json", "--resume",
+           problems=problems, label="hívás")
+    out = root / ROUND / "plugins/validate_scan/05-nblm"
+    try:
+        inp = json.loads((out / "input.json").read_text(encoding="utf-8"))
+        if inp.get("action") != "run" or (inp.get("point") or {}).get("name") != "validate_scan":
+            problems.append(f"az input.json hibás: {inp}")
+    except (OSError, ValueError) as e:
+        problems.append(f"nincs input.json: {e}")
+    (out / "result.json").write_text(json.dumps({"contract": 1, "status": "PASS", "message": "no violation",
+                                                 "items": [{"id": "nblm-x", "text": "y"}]}), encoding="utf-8")
+    r = _pr(ctx, root, "--point", "validate_scan", "--round-dir", ROUND, "--resume")
+    expect(r, 2, "05-nblm (mcp, mcp): FAIL_FATAL", problems=problems, label="érvénytelen válasz")
+    r = _pr(ctx, root, "--check", "05-nblm")
+    expect(r, 0, "mcp/mcp.md", problems=problems, label="check a modellé")
+    _instance(root, "06-acc", "agent", run=[("after_validate", 10)], settings={"subagent": "medium"})
+    (root / ".alespec-plugins/06-acc/instructions.md").write_text("# task\n", encoding="utf-8")
+    r = _pr(ctx, root, "--point", "after_validate", "--round-dir", ROUND)
+    expect(r, 3, "as-plugin-agent-medium", "agent/agent.md", problems=problems, label="agent hívás")
+    return done(ctx, problems)
+
+
+CASES = [
+    ("factory-plugins/command-two-instances", _command_two_instances),
+    ("factory-plugins/semgrep-sarif", _semgrep),
+    ("factory-plugins/shape-and-text", _shape),
+    ("factory-plugins/mcp-agent-call", _mcp_resume),
+]

@@ -18,7 +18,7 @@ scripts:
   - "scripts/pr-round.py — the condition for skipping the PR round (skip), the failure description of the generated documentation gate (describe)"
   - "scripts/ds22-gate-check.py — the gate of the generated documentation, if the validation fixed something"
   - "scripts/validate-gate-check.py --review-only --folder pr-validate — the merge gate"
-  - "scripts/notify.py — notification on a halt"
+  - "scripts/plugin-run.py — the plugin instances of the after_merge anchor (notification, Jira)"
   - "scripts/cycle-status.py — the generated cycle-status.md (--write)"
   - "scripts/roadmap-close.py — closing the cycle in the roadmap (✅), before the merge"
   - "scripts/secrets-check.py — before the closing commit: no tracked secret file under .alespec-secrets/"
@@ -124,7 +124,7 @@ Run the validating skill of the cycle type with the folder of the PR round — t
 
 _(in a quick-flow cycle — there is `spec-plan.md`, there is no `plan.md`: `/as-validate-quick-flow input: @specs/cycle-NN_quick-flow_<cycle-name> round-folder: pr-validate`; for a bugfix cycle the folder is `cycle-NN.M_bugfix_quick-flow_<cycle-name>`.)_
 
-- The skill runs by its own rules: fast tests → the static layer (static checks with the code analyzer, code review) → heavy tests; on a failure the fix loop, with at most **three fix attempts on one shared counter**; in a non-fixable case it stops at once and writes a failure description (`test-report/pr-validate/failed-validation-NN.md`). The details are in the skill.
+- The skill runs by its own rules: fast tests → the static layer (the plugins of `validate_scan`, code review) → heavy tests; on a failure the fix loop, with at most **three fix attempts on one shared counter**; in a non-fixable case it stops at once and writes a failure description (`test-report/pr-validate/failed-validation-NN.md`). The details are in the skill.
 - **If your platform cannot start a skill from a skill**, stop and give the user the command above; after the validation run this skill again. If the last closed round of `pr-validate/` is a green full round, and only the closing commit of the validation itself came after it, **do not run** the validation again — the gate of step 3 checks it.
 - **The validation stopped** (a failure description was written) → the *Halt* section.
 
@@ -214,11 +214,11 @@ _(Bitbucket: the access command of `conventions.md`. The merge type comes from t
    python3 <platform-scripts-mappa>/version-bump.py specs/cycle-NN-<cycle-name> --restore
    ```
 2. **The evidence is in place — do not delete it, do not overwrite it.** Commit it and push it onto the cycle branch (the `test-report/pr-validate/` folder and the failure description): this way it is visible on the PR. The main branch is untouched, the PR stays open.
-3. **Notification** with the path of the failure description:
+3. **The `after_merge` anchor on the stop branch** — once, its plugin instances (notification, Jira) learn from the cycle's files what happened; a `FAIL_*` only warns here:
    ```bash
-   python3 <platform-scripts-mappa>/notify.py --phase pr-validate --status fail \
-     --cycle specs/cycle-NN-<cycle-name> --body "<why it stopped> — <the path of the failure description>"
+   python3 <platform-scripts-mappa>/plugin-run.py --point after_merge --cycle-dir specs/cycle-NN-<cycle-name> --stopped
    ```
+   `exit 3` → a call of an `mcp` / `agent` instance (by the printed rule), then the printed `--resume`. No bound instance → one line says so.
 4. **The continuation belongs to the failure description:** its *How to continue* section gives the exact command (`input: @…/test-report/pr-validate/failed-validation-NN.md`). Write it out to the user word for word. For a code failure `06` continues, and the chain returns here from there; **for a drift proposal** (the PR round found a content gap) the user decides on `drift-NN` — after the approval the local `/as-validate` carries it through (the incorporation, the tasks of the drift, a full round), and the PR round runs again. If the failure **does not belong to this cycle** (a regression of another cycle, an environment failure), the description suggests no phase: the decision is a human one (a new cycle may start for it).
 
 In a machine run the CI entry point does the same, and the continuation also goes into the PR comment.
@@ -226,6 +226,8 @@ In a machine run the CI entry point does the same, and the continuation also goe
 ---
 
 ## 5. Closing
+
+**The `after_merge` anchor — after the merge, before the closing message:** `python3 <platform-scripts-mappa>/plugin-run.py --point after_merge --cycle-dir specs/cycle-NN-<cycle-name>` — once; its plugin instances (for example a `webhook` notification, a `jira` comment) learn from the cycle's files what happened. A `FAIL_*` is only a warning line in the closing message here (the phase's work has already happened); `exit 3` → a call of an `mcp` / `agent` instance, then the printed `--resume`. The anchor's folder (`test-report/<…>/plugins/`) hides itself from git — no commit is needed.
 
 The roadmap and `cycle-status.md` were closed before the merge, in point 2 of step 3 (that is where they belong: the closing is part of the PR). Only the announcement of the next step is left here:
 

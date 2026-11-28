@@ -93,9 +93,6 @@ _**A ciklus utolsó fázisát ez a szekció vezérli (RM8).** A szekciónév, a 
 - **PR submission:** no
 - **SDD mode:** isolated
 - **Skip PR validation if unchanged:** n/a
-- **Notification channel:** none
-- **Notification secret (env var):** —
-- **Notification command:** —
 - **CI agent command:** —
 
 _`PR submission: no` → a ciklust egyetlen skill zárja: `/as-merge-deploy-test` (09). A `none` értesítés kimondott döntés (a tesztelő utasítása, 2026-10-12): egyszemélyes fixture-projekt, PR-kör nincs._
@@ -254,12 +251,6 @@ _A fejlesztő kimondott válasza (2026-10-12): a projektnek nincs statikus és b
 
 | Ellenőrzés | Parancs | Bukás | Fázis |
 |---|---|---|---|
-
-## Kódelemzés
-
-_A validálás kódelemzője: a statikus ellenőrzések táblájának egy (vagy vesszővel több) sora, `plugin: <név>` vagy `sarif: …` ítélettel, `validate` fázisban — vagy kimondva `none — <ki, mikor, miért>`. A projekt magja: `undecided` nem lehet._
-
-- **Kódelemző:** none — a tesztelő kimondott utasítása (2026-10-12): ez a fixture Sonar nélkül fut
 
 ## Kockázatok és ismert korlátok
 

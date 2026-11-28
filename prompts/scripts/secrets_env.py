@@ -7,8 +7,9 @@ A célprojekt gyökerében két mappa áll, mindkettőben `NÉV=érték` sorok (
   `.alespec-secrets/`  a TITKOK (token, jelszó, webhook) — gitignore-olt, Claude
                        Code-on `permissions.deny` alatt
   `.alespec-env/`      a keret gép által olvasott, NEM titkos beállításai (pl. a
-                       Sonar címe, a helyi konténer neve, az utolsó sikeres deploy
-                       nyoma) — követett, a repóba kerül
+                       hibajelentés célja, az utolsó sikeres deploy nyoma; a
+                       `local/` almappa a plugin-példányok gépenkénti, rejtett
+                       állapota) — követett, a repóba kerül
 
 A betöltő SZÖVEGKÉNT olvassa őket — nem `source`-ol, tehát idézőjel, `$(…)` vagy
 `set -x` nem hajt végre és nem naplóz semmit — és csak a folyamat környezetébe
@@ -59,8 +60,6 @@ _MSG = {
     "hu": {
         "title": "HIBA: a keret régi beállítás-alakja — a scriptek a régi helyről nem olvasnak:",
         "secrets": "  - létező `secrets/` mappa a `.alespec-secrets/` titkai nélkül",
-        "sonar_central": "  - `Sonar mode: central` a `conventions.md`-ben (a keret által nem kezelt szerver ma `remote`)",
-        "sonar_url": "  - a Sonar címe a `conventions.md` Sonar-szakaszában áll, `.alespec-env/sonar.env` nélkül",
         "steps": (
             "Kézi lépések (egyszer, a projekt gyökerében):\n"
             "  1. a titokfájlok áthelyezése: `mkdir -p .alespec-secrets && mv secrets/*.env .alespec-secrets/`\n"
@@ -69,23 +68,17 @@ _MSG = {
             "     `.alespec-secrets/*` és `!.alespec-secrets/README.md`\n"
             "  3. Claude Code-on a `.claude/settings.json` `permissions.deny` listájában:\n"
             "     `Read(./.alespec-secrets/**)` és `Edit(./.alespec-secrets/**)`\n"
-            "  4. a Sonar adatai (cím, port, séma, projekt-kulcs) a `.alespec-env/sonar.env`-be\n"
-            "     (`SONAR_MODE`, `SONAR_HOST`, `SONAR_PORT`, `SONAR_SCHEME`, `SONAR_PROJECT_KEY`),\n"
-            "     a `conventions.md` `Sonar mode: central` értéke helyett `remote`\n"
+
             "  — vagy futtasd a `/as-project-setup` skillt, amely végigvezet ezeken."
         ),
         "env_secret": ("FIGYELEM: a `.alespec-env/` követett mappa, de titoknak látszó nevet "
                        "tartalmaz: {names} — a hitelesítő adat a `.alespec-secrets/`-be való."),
-        "sonar_fields": ("  - a `conventions.md` Sonar-szakaszában a régi mezőnév áll ({names}); a mai két mező: "
-                         "`Sonar mode in cycle` (a fejlesztő gépe) és `Sonar mode in CI` (a központi CI)"),
         "steps_update": ("Teendő: a `conventions.md` frissítése egy jóváhagyással — a meglévő értékeket egy "
                          "táblában mutatja a mai alakkal. Parancs:\n\n    /as-project-setup frissítés"),
     },
     "en": {
         "title": "ERROR: the old settings layout of the framework — the scripts do not read the old place:",
         "secrets": "  - an existing `secrets/` folder without the secrets of `.alespec-secrets/`",
-        "sonar_central": "  - `Sonar mode: central` in `conventions.md` (a server not managed by the framework is `remote` now)",
-        "sonar_url": "  - the Sonar address stands in the Sonar section of `conventions.md`, without `.alespec-env/sonar.env`",
         "steps": (
             "Manual steps (once, at the project root):\n"
             "  1. move the secret files: `mkdir -p .alespec-secrets && mv secrets/*.env .alespec-secrets/`\n"
@@ -94,15 +87,11 @@ _MSG = {
             "     `.alespec-secrets/*` and `!.alespec-secrets/README.md`\n"
             "  3. on Claude Code, in the `permissions.deny` list of `.claude/settings.json`:\n"
             "     `Read(./.alespec-secrets/**)` and `Edit(./.alespec-secrets/**)`\n"
-            "  4. the Sonar data (host, port, scheme, project key) into `.alespec-env/sonar.env`\n"
-            "     (`SONAR_MODE`, `SONAR_HOST`, `SONAR_PORT`, `SONAR_SCHEME`, `SONAR_PROJECT_KEY`),\n"
-            "     and `remote` instead of the `Sonar mode: central` value of `conventions.md`\n"
+
             "  — or run the `/as-project-setup` skill, which walks you through these."
         ),
         "env_secret": ("WARNING: `.alespec-env/` is a tracked folder, but it holds names that look "
                        "like secrets: {names} — credentials belong in `.alespec-secrets/`."),
-        "sonar_fields": ("  - the Sonar section of `conventions.md` holds an old field name ({names}); today's two "
-                         "fields: `Sonar mode in cycle` (the developer's machine) and `Sonar mode in CI` (the central CI)"),
         "steps_update": ("To do: update `conventions.md` with one approval — it shows the existing values in one "
                          "table with today's form. Command:\n\n    /as-project-setup update"),
     },
@@ -176,7 +165,7 @@ def legacy_secrets(root):
 
 def legacy_exit(problems, lang=None, steps="steps"):
     """A régi alak hibaüzenete és `exit 2` — a problémák listája a hívó felől
-    (a titok-mappa ide, a Sonar-adatok a `sonar_common.py`-ból); a `steps` a teendő
+    (a titok-mappa); a `steps` a teendő
     szövegének kulcsa (a régi mezőneveknél a `frissítés` parancsa)."""
     print(msg("title", lang), file=sys.stderr)
     for p in problems:

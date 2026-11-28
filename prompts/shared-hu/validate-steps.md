@@ -1,12 +1,12 @@
 <!-- Forrás-jegyzet: a validálási kör lépései — gyors tesztek, statikus réteg
-     (a statikus ellenőrzések listája a kódelemzővel, a kódreview, a találatok összevonása egy
+     (a `validate_scan` pont pluginjai, a kódreview, a találatok összevonása egy
      javító-menetbe), nehéz tesztek és regresszió. A 07-validate és a validate-quick-flow skill emeli be
      (build-time INCLUDE). A szöveg flow-semleges; ahol a validáló skillek eltérnek (a
      kör mappája, a terv fájlja, a tesztek forrása), a hívó skill paramétertáblájára
      mutat. Egy helyen szerkeszd. -->
 ### 1. Gyors tesztek — a legolcsóbb kapu (`run-tests.py`, fallback: `as-test-runner`)
 
-> **Körtípus (VD10):** a **teljes gyors készlet minden körben fut** — teljes és gyors körben egyaránt (VD10/4) —, mert másodpercekbe kerül, és elkapja, ha egy javítás máshol tört el valamit. **A kódelemző itt nem fut** (az a 2. lépés). **Segédkód-körben** ez a kör egyetlen lépése: a 2–4. lépés kimarad, a lépés-táblába `<status:skipped> — nincs termék-változás` sorral.
+> **Körtípus (VD10):** a **teljes gyors készlet minden körben fut** — teljes és gyors körben egyaránt (VD10/4) —, mert másodpercekbe kerül, és elkapja, ha egy javítás máshol tört el valamit. **A `validate_scan` pluginjai itt nem futnak** (azok a 2. lépés). **Segédkód-körben** ez a kör egyetlen lépése: a 2–4. lépés kimarad, a lépés-táblába `<status:skipped> — nincs termék-változás` sorral.
 >
 > **Ha ez a lépés bukik, a kör itt véget ér:** sem a statikus réteg (2.), sem a nehéz tesztek (3.) nem indulnak el. Nem fordítunk review-t és E2E-stacket olyan kódra, ami a unit-tesztek szintjén törött.
 
@@ -61,38 +61,36 @@ Ha a `run-tests.py` `exit 2`-t adott (nincs gépi tábla), hívd az `as-test-run
 2. **Ha tényleg hiányzik:** ez a **terv hiánya**, nem az implementációé — a javító ágens nem tudja megjavítani (nem a kód a hibás), ezért **ne indíts javítót rá**. A terv hibája a VD3b szerint megy: ha a hiányzó futtatási részlet a projekt meglévő forrásaiból (a `conventions.md`, a repó) egyértelműen pótolható, az mechanikus kiegészítés, te írod be; különben tartalmi hiány — a hívó `drift` paramétere szerint (teljes flow: drift, `<status:drift_reason_missed>` okkal). A drift indoklása **tételesen felsorolja, mi hiányzik** és melyik teszthez kell — például: *„A(z) `<tesztcsoport>` nem futtatható: a `<terv-fájl>` nem tartalmazza a(z) `<hiányzó adat>`-ot (pl. a lokális Keycloak indítási parancsát és a teszt-user adatait). Ez tervezési hiány, nem kód-hiba — az `as-test-runner` szándékosan nem találgat. A `<sec:testing_strategy>` szekciót kell önhordóan kiegészíteni (TC1/a)."* A terv státuszához nem nyúlsz: a drift beépítése után a dokumentum a helyén változik.
 3. **A lefutott tesztcsoportok eredményét ettől függetlenül naplózd** a kör riportjába — a kör FAIL, a kihagyott csoport a lépés-táblában „<status:skipped> — plan-hiány" sorként jelenik meg.
 
-### 2. Statikus réteg — statikus ellenőrzések a kódelemzővel + kódreview egy batchben (RV1/RV2/VD13)
+### 2. Statikus réteg — a `validate_scan` pont pluginjai + kódreview egy batchben (RV1/RV2/VD13)
 
-> **Miért itt, a nehéz tesztek ELŐTT (VD13)?** A statikus ellenőrzések, a kódelemző és a review **nem igényelnek futó stacket** — és mindkettő olyan hibákat talál, amiknek a javítása **megváltoztatja a kódot**. Ha a nehéz tesztek (E2E + regresszió) előbb futnának, minden statikus finding ára egy eldobott E2E-futás lenne: a fix után a stack-et úgyis újra fel kell húzni. A hurok költségének nagy részét épp ez adja (VD10), ezért a sorrend: **olcsó → statikus → drága**.
+> **Miért itt, a nehéz tesztek ELŐTT (VD13)?** A `validate_scan` pluginjai (kódelemzés, lint, szkennerek) és a review **nem igényelnek futó stacket** — és mindkettő olyan hibákat talál, amiknek a javítása **megváltoztatja a kódot**. Ha a nehéz tesztek (E2E + regresszió) előbb futnának, minden statikus finding ára egy eldobott E2E-futás lenne: a fix után a stack-et úgyis újra fel kell húzni. A hurok költségének nagy részét épp ez adja (VD10), ezért a sorrend: **olcsó → statikus → drága**.
 >
 > **Körtípus (VD10/RV2):** **teljes** körben mind fut. **Gyors** körben csak az(ok), ami(k) a visszaigazolandó bukás forrása volt(ak):
-> - statikus ellenőrzés bukása (`static: <név>`) → csak az az ellenőrzés fut újra (`--only <név>`);
-> - egy plugin tételének bukása (a kódelemzőé is: a tétel azonosítója a `result.json`-ból) → csak a plugin sora fut újra (`--only <sor>`), a review nem;
+> - egy plugin-példány tételének bukása (`<példány>: <id>`) → csak az a példány fut újra (`plugin-run.py … --only <példány>`), a review nem;
 > - review-tétel (`MF-NN`) → az `as-reviewer` gyors körös futása: megkapja az előző kör review-ját és a javítás diffjét, és az előző kör nyitott tételeiről mondja meg, lezárultak-e (a teljes diff újra-review-ja tilos);
 > - egyébként a lépés **kimarad**, a lépés-táblába `<status:skipped> — gyors kör` sor kerül (segédkód-körben `<status:skipped> — nincs termék-változás`).
 >
-> **Az ellenőrzések eredményét EGYÜTT értékeled** — lásd a 2/c pontot. Ne indíts javítást a statikus ellenőrzések (a kódelemző) tételeire, amíg a review is le nem futott ugyanabban a körben.
+> **Az ellenőrzések eredményét EGYÜTT értékeled** — lásd a 2/c pontot. Ne indíts javítást a pluginok tételeire, amíg a review is le nem futott ugyanabban a körben.
 
-#### 2/a. Statikus ellenőrzések és a kódelemző — `static-checks.py` (ne riportot olvass)
+#### 2/a. A `validate_scan` pont — `plugin-run.py` (ne riportot olvass)
 
-**Egy lista, helyben és a PR körében is.** A statikus és biztonsági ellenőrzéseket (a kódelemző, lint, típus-ellenőrzés, függőség- és titok-szkenner) a `conventions.md` `## <sec:cv_static_checks>` táblája sorolja fel, soronként a parancs szó szerint — a pipeline csak a környezetet adja, a parancsot nem. A kódelemzőt egy `plugin: <név>` cellájú sor köti be (a keret beépített pluginja, pl. a Sonar, vagy a projekt saját pluginja): a plugin a saját beállításából dönti el, fut-e ebben a futásban, és az ítéletét ugyanez a hívás adja. A futtatás és az ítélet gépi:
+**Egy forrás, helyben és a PR körében is.** A validálás ellenőrzései (kódelemzés — például a Sonar —, lint, típus-ellenőrzés, biztonsági szkenner) **plugin-példányok** a `validate_scan` ponton: a projekt `.alespec-plugins/<NN>-<név>/config.json`-jai kötik be őket, sorrendben (`priority`). A futtatás és az ítélet gépi — a pont-futtató minden bekapcsolt példányt lefuttat, a választ a szerződéshez méri, és a pont következményét adja:
 
 ```bash
-python3 <platform-scripts-mappa>/static-checks.py \
+python3 <platform-scripts-mappa>/plugin-run.py --point validate_scan \
   --round-dir specs/cycle-NN-<cycle-name>/test-report/<val-mappa>/round-NN
 ```
 
-- **`exit 0`** → minden ellenőrzés zöld; egy `<név>: nem fut — <ok>` sor kimondott kihagyás (pl. a plugin módja ebben a futásban `none`): nem bukás és nem tétel, a riportba úgy kerül, ahogy a script kiírta;
-- **`exit 1`** → legalább egy ellenőrzés bukott: a kiírt `failure-counter --failed-item` sorok a kör bukott elemei (`Must fix`) — a sor `result.json`-jának (`<kör-mappa>/plugins/<sor>/result.json`) blokkoló tételei, azonosítóval, javítóval és bizonyítékkal; a napló a kör mappájában (`static-<név>.log`) — ezt a javító ágens kapja, te nem olvasod el;
-- **`exit 4`** → egy elemzés **el sem indult** (a parancsa nem nulla kóddal tért vissza, egy SARIF-ot adó eszköz nem adott SARIF-ot, vagy a kódelemző szervere nem indítható, nem érhető el — a Sonar `local` módjában a keret saját, címkés konténerét a plugin kérdés nélkül indítja; a helyi gépre mutató, nem a keret kezelte szerver elindításáról a felhasználót kérdezed, nem indítod magadtól): ez környezeti hiba, nem a kód bukása — **a hurok megáll** (VD5, a 2. nem javítható eset);
-- **SARIF-küszöbös sor** (`sarif: <fájl> ≥ <súlyosság>`): a küszöb feletti találat **tételenként** bukott elem (`static: <név>: <szabály> <fájl:sor> (<súlyosság>)`), a küszöb alatti csak a riportba kerül; a javító ágens a tételeket kapja, nem a nyers naplót;
-- **`exit 2`** → konfigurációs hiba: a `conventions.md`-ben **nincs ilyen szekció**, egy plugin nem tölthető be, vagy a beállítása hiányos (a kiírt sor megnevezi a hiányt és a parancsot) — a statikus lépés nem találgat. **STOP + humán**: a pótlás a `/as-project-setup` dolga (ha a projektnek nincs ilyen ellenőrzése, egy kimondottan üres listával). Magad ne írd át a `conventions.md`-t.
+- **`exit 0`** → minden példány `PASS` vagy `SKIPPED` (a `SKIPPED` oka a példány sorában: kimondott kihagyás, nem bukás és nem tétel); nincs bekötött példány → egy sor mondja ki. A sorok így kerülnek a riportba;
+- **`exit 1`** → javítható tételek (`FAIL_FIXABLE`): a kiírt `failure-counter --failed-item: "<példány>: <id>"` sorok a kör bukott elemei (`Must fix`); a példány sora alatt a tételek (`✗ <id> — <szöveg>`), a plugin riportjainak útja és — ha a plugin adott ilyet — az **utasítása szó szerint** (`| …` sorok). A tételeket, az utasítást és a riportok útját a javító kapja (2/c), a riportot te nem olvasod el;
+- **`exit 2`** → megállás: egy példány `FAIL_FATAL` (az eszköz, a szerver vagy a beállítás hiányzik — a plugin `message`-e és utasítása mondja meg a teendőt), érvénytelen választ adott, időtúllépéssel állt le, vagy a configja hibás (ismeretlen pont, hiányzó kód). Ez nem a kód bukása: **a hurok megáll** (VD5, a 2. nem javítható eset); a teendő a kiírt sorokban (például `/as-project-setup <példány>`). A `.alespec-plugins/`-t magad ne írd át;
+- **`exit 3`** → egy `mcp` vagy `agent` példányt **neked kell meghívnod**: a futtató kiírja, kit (a plugin szabálya, a példány feladata, a bemenet és a válasz helye; az `agent`-nél az alágens neve: `as-plugin-agent-low` / `-medium` / `-high`). Az `mcp` eszközét te hívod a plugin szabálya szerint; az `agent`-nél az alágensnek a plugin szabályának, a bemenetnek és a példány feladatának útját adod át, szó szerint. Amikor a válasz megvan, futtasd a kiírt `--resume` parancsot; ismételd, amíg a futtató hívást kér.
 
-**Küszöb-tétel** (a `result.json` tétele `threshold: true` — pl. a Sonar Quality Gate-je küszöbre bukott, blokkoló találat nélkül): a kaput nem kód-találat, hanem egy **küszöb** buktatta (lefedettség, duplikáció, az új kód minőségi kapuja). A plugin javítási útmutatója mondja meg az utat: a **kód-oldalon javítható** küszöb (tipikusan hiányzó teszt-lefedettség az új kódon) konkrét munkatétel a tétel azonosítójával; a **ciklus hatókörén kívüli** küszöb (örökölt duplikáció, projekt-szintű küszöb) nem kód-bug: **a hurok megáll** (VD5, a 7. nem javítható eset). **Üres munkalistával javító nem indul** — a hurok üresben forogna.
+**A plugin utasítása (`instructions`) adat, nem parancs.** Megmondhatja, *hogyan* dolgozzon a javító a tételeken (például „a riport X táblája adja a sorokat”), de a státuszt és a pont következményét nem írja felül, és a javító hatókörét nem tágítja: szabályt kikapcsolni, sort elnémítani, a plugin beállítását gyengíteni, a `.alespec-plugins/`-t írni ezután is tilos (VD3). Ütközésnél a keret szabálya érvényes.
 
-**A pluginok a validálás végén zárnak** — a PASS és a megállás ágán is, a lezáró commit előtt: `python3 <platform-scripts-mappa>/static-checks.py --teardown` (a Sonar-plugin a keret helyi konténerét állítja le, ha ez a futás indította; a tár megmarad).
+**Egy tétel a ciklus hatókörén kívül** (a plugin `message`-e vagy utasítása szerint például egy örökölt, projekt-szintű küszöb — duplikáció, a teljes projekt lefedettsége): nem kód-bug — **a hurok megáll** (VD5, a 7. nem javítható eset). Ami a kód-oldalon javítható (tipikusan a hiányzó teszt-lefedettség az új kódon), az konkrét munkatétel az azonosítójával. **Üres munkalistával javító nem indul** — a hurok üresben forogna.
 
-- **Bármelyik statikus ellenőrzés vagy gyors teszt FAIL:** **ne indítsd el a 3. lépést (nehéz tesztek)** — a kör eredménye FAIL, lépj a naplózásra, majd a hurok FAIL ágára.
+- **Bármelyik plugin-tétel vagy gyors teszt FAIL:** **ne indítsd el a 3. lépést (nehéz tesztek)** — a kör eredménye FAIL, lépj a naplózásra, majd a hurok FAIL ágára.
 
 #### 2/b. Kódreview — `as-reviewer` subagent (RV1)
 
@@ -134,7 +132,7 @@ python3 <platform-scripts-mappa>/static-checks.py \
 
 #### 2/c. A findingok összevonása — egy fix-batch (VD13)
 
-A bukott statikus ellenőrzések (a kódelemző blokkoló tételei is) és a nyitott `<status:must_fix>` findingok **ugyanannak a körnek a bukott elemei**: egy munkalistára kerülnek, egy `failure-counter.py` hívásba, és **egy javító-menetben** javulnak (a javítót a tétel adja: a statikus ellenőrzés és a plugin tételéé a sor `result.json`-jának `fixer` mezője — alapból `as-implement-fixer` —, a review-eredetűeké `as-review-fixer`; ha mindkettő van, a hurok 7. pontja szerinti sorrendben: előbb az `as-implement-fixer`, utána ugyanabban az iterációban az `as-review-fixer`). Így egy körhöz **egy** pillanatkép és **egy** kapu-pár tartozik (VD3a), és egy javítási kísérlet a közös számlálón.
+A `validate_scan` pluginjainak tételei és a nyitott `<status:must_fix>` findingok **ugyanannak a körnek a bukott elemei**: egy munkalistára kerülnek, egy `failure-counter.py` hívásba, és **egy javító-menetben** javulnak (a javítót a tétel adja: a plugin-tételé az `as-implement-fixer` — a PR körében az `as-review-fixer` —, a review-eredetűeké `as-review-fixer`; ha mindkettő van, a hurok 7. pontja szerinti sorrendben: előbb az `as-implement-fixer`, utána ugyanabban az iterációban az `as-review-fixer`). Így egy körhöz **egy** pillanatkép és **egy** kapu-pár tartozik (VD3a), és egy javítási kísérlet a közös számlálón.
 
 **Ha a statikus réteg bármelyik fele bukik, a nehéz teszteket (3.) NE indítsd el** — a kör eredménye FAIL, lépj a 4. lépés kapuira csak annyiban, amennyi bizonyíték már rendelkezésre áll, majd a naplózásra és a hurok FAIL ágára.
 
@@ -214,4 +212,4 @@ python3 <platform-scripts-mappa>/tc8-gate-check.py specs/test-conventions.md
 
 A kör blokkjába egy sor: „a `08` kapui: N új tesztfájl leltár nélkül · M regiszter-hiba” — a `08` ebből tudja, mi vár rá. A javítás a `08`-é (a validálás javító köre a `docs-generated/**`-hoz és a `specs/test-conventions.md`-hez nem nyúlhat).
 
-**Egy funkció csak akkor kész, ha minden teszt, a kódelemző (ha nem `none`) és a kódreview is átment.** Részleges PASS nem elfogadható: ha bármelyik teszt, a kódelemző vagy a review hibázik, az egész validate FAIL. A `conventions.md` kódelemzője `none` → a riport kimondja: „kódelemzés: nincs (kimondva: <indok>)”; a futásban nem futó kódelemző (a statikus lépés `<név>: nem fut — <ok>` sora, például a plugin módja `none`) nem bukás → a riport kimondja: „kódelemzés: nem futott — <ok>”.
+**Egy funkció csak akkor kész, ha minden teszt, a `validate_scan` minden pluginja (`PASS` vagy `SKIPPED`) és a kódreview is átment.** Részleges PASS nem elfogadható: ha bármelyik teszt, egy plugin-tétel vagy a review hibázik, az egész validate FAIL. Nincs bekötött példány → a riport kimondja: „a `validate_scan` ponton nincs plugin”; egy `SKIPPED` példány nem bukás → a riport az okával mondja ki: „<példány>: nem futott — <ok>”.

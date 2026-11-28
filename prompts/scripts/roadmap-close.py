@@ -3,10 +3,8 @@
 
 A `09b` a merge-kapu zöld eredménye UTÁN, a beolvasztás ELŐTT hívja, hogy a lezárás
 a PR része legyen (és a `main`-en is ott legyen). Idempotens: a már lezárt
-címsort nem írja át. A lezárás után a bekötött pluginok ciklus-adatai is törlődnek
-(`static-checks.py --forget-cycle <ciklus>` — a pluginok `forget-cycle` hookja; a Sonar-plugin
-effektív `local` módban a ciklus kulcsát törli a keret szerveréről). Hibatűrő: a hibája
-egy sor, a lezárást nem akasztja meg.
+címsort nem írja át. Plugint nem hív: a pluginok takarítása a validálás végén, az
+`after_validate` ponton fut.
 
   exit 0 — a címsor lezárva (most, vagy már korábban)
   exit 1 — a roadmapban nincs a ciklushoz tartozó címsor (a hívó jelzi, nem találgat)
@@ -18,25 +16,9 @@ Használat (a projekt gyökeréből):
 """
 
 import re
-import subprocess
 import sys
 from pathlib import Path
 from lang_keys import ui, doc  # noqa: E402
-
-
-def forget_cycle(name, cwd=None):
-    """A bekötött pluginok ciklus-adatainak törlése (`static-checks.py --forget-cycle`; a
-    ciklus a mappanévből — az előrevett ciklusé `cycle-NN-priority`). Best-effort: a kimenet
-    sorai a hívónak, a hiba egy sor."""
-    script = Path(__file__).resolve().parent / "static-checks.py"
-    if not script.is_file() or not Path(cwd or ".", "conventions.md").is_file():
-        return []
-    try:
-        r = subprocess.run([sys.executable, str(script), "--forget-cycle", name], cwd=cwd,
-                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300)
-        return [ln for ln in ((r.stdout or "") + (r.stderr or "")).splitlines() if ln.strip()]
-    except (OSError, subprocess.SubprocessError) as exc:   # a lezárást nem akasztja meg
-        return [ui("rcl_forget_failed", exc=exc)]
 
 
 def main(argv):
@@ -62,8 +44,6 @@ def main(argv):
         lines[i] = line.rstrip("\r\n") + " ✅" + nl
         roadmap.write_text("".join(lines), encoding="utf-8")
         print(ui("rcl_closed", v1=lines[i].strip()))
-        for line in forget_cycle(Path(argv[1]).name):
-            print(line)
         return 0
     print(ui("rcl_no_heading", num=num), file=sys.stderr)
     return 1

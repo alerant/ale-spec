@@ -1,28 +1,29 @@
 > A generated file — the installer overwrites it on every run; put your own notes into another file.
 
-# `.alespec-plugins/` — the project's own plugins
+# `.alespec-plugins/` — the project's plugin instances
 
-This folder belongs to the **project**, and it is **tracked**: the project's own plugins go here, copied in by hand (there is no `plugin add` command in this framework version). One plugin is one folder: `.alespec-plugins/<kind>/<name>/`. Today the `command` kind works — an external tool (for example a code analyzer) at one point, in the static step of the validation.
+This folder belongs to the **project**, and it is **tracked**: it holds the project's plugin **instances**, shared by every installed platform. One folder is one instance: `.alespec-plugins/<NN>-<name>/config.json` (for example `01-sonar-local/config.json`); an `mcp` or `agent` instance also has its `instructions.md` next to it.
 
-## How it is bound
+## Code and instance
 
-A row in the `## Static and security checks` table of `conventions.md` whose `Failure` cell is `plugin: <name>`; if the plugin is the code analyzer, the `Code analyzer` field of the `## Code analysis` section names this row. The row is run by `static-checks.py`: the hooks of the plugin (`check` → `command` → `setup` → the command → `verdict`) write the verdict of the row into the round folder (`plugins/<row>/result.json`).
+- **The code** of a plugin is not here: it lives in the plugin folder of each installed platform (`<platform-scripts-folder>/plugins/<code>/`). It is installed from the framework's factory plugins with `install-plugin.sh <code>` (Windows: `install-plugin.ps1 <code>`), run from the ale-spec repository; `install-plugin.sh --list` shows them, and `--uninstall <code>` removes a code (the instances built on it stay). The framework installer installs `sonar-local`, `mcp` and `agent` by default. The project has no plugin code of its own.
+- **An instance** is created, configured, switched on and off, and deleted by `/as-project-setup plugins` (or `/as-project-setup <instance>` for an existing one) — do not write it by hand. One code can have several instances (two MCP servers, two `command` checks).
 
-## The minimum of `plugin.json`
+## The `config.json`
 
 ```json
 {
-  "name": "<name>",
-  "kind": "command",
-  "version": "0.1.0",
-  "description": {"hu": "<egy mondat>", "en": "<one sentence>"},
-  "analyzer": true,
-  "hooks": {"verdict": "hooks/verdict.py"}
+  "plugin": "<code>",
+  "enabled": true,
+  "run": [{"point": "validate_scan", "priority": 10}],
+  "teardown": [],
+  "timeout": 1800,
+  "plugin_settings": {}
 }
 ```
 
-`name` is the folder name, `kind` is the parent folder. The name is unique among the framework's built-in plugins too (on a clash the run stops). The full description (the hooks, the exit codes, the fields of `result.json`, an example): the "Plugins" page of the framework's documentation (`.alespec-docs/plugins.md`), or ask `/as-help`.
+`plugin` names the installed code; `run` and `teardown` bind the instance to the points of the phases; `plugin_settings` belongs to the plugin. A secret is never written here — only the name of its variable, the value lives in `.alespec-secrets/`. The full description (the points, the answer of a plugin, the factory plugins): the "Plugins" page of the framework's documentation (`.alespec-docs/plugins.md`), or ask `/as-help`.
 
 ## Part of the code
 
-The folder is the project's code: the code review sees it, it counts into the fingerprint of the cycle's code, and the fixing round of the validation may not rewrite it (a fixer may not change the hook that gives the verdict).
+The folder is the project's code: the code review sees it, it counts into the fingerprint of the cycle's code, and the fixing round of the validation may not rewrite it.

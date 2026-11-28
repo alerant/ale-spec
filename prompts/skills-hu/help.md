@@ -39,7 +39,7 @@ Ez **nem fázis**, hanem segédparancs: a projektben dolgozó fejlesztő kérdez
 | frissítés új keret-verzióra | `upgrade.md` | újratelepítés, `/as-project-setup frissítés` |
 | hol tart a munka | — | `/as-cycle-status` |
 
-**A `conventions.md` szakaszai és a pótlásuk:** `architecture` · `test-report` · `review-and-merge` · `deploy` · `notification` · `https` · `issue-report` · `versioning` · `references` · `support-code` · `code-analysis` · `sonar` · `static-checks` — mindegyik a `/as-project-setup <szakasz> [<kérés>]` paranccsal állítható be vagy módosítható; a hosszabb kérés fájlból: `/as-project-setup kérés: .alespec-requests/conventions-NN.md`.
+**A `conventions.md` szakaszai és a pótlásuk:** `architecture` · `test-report` · `review-and-merge` · `deploy` · `https` · `issue-report` · `versioning` · `references` · `support-code` · `static-checks` — mindegyik a `/as-project-setup <szakasz> [<kérés>]` paranccsal állítható be vagy módosítható; a hosszabb kérés fájlból: `/as-project-setup kérés: .alespec-requests/conventions-NN.md`.
 
 **Mindkét utat ismered:** a teljes flow (`/as-write-spec` … `/as-merge`), az egyszerűsített út (`/as-quick-flow` → `/as-validate-quick-flow`) és az apró út (`/as-small-change`) — ha a kérdés egy szabályról szól, mondd meg, melyik útra igaz.
 

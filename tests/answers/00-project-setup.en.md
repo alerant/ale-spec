@@ -3,8 +3,8 @@ Answers to the core questions:
 - Tech stack: Python 3, standard library only, a single small library module under `src/textkit/`; no ports, no environment variables.
 - Test stack: Python 3 standard library `unittest`.
 - Test execution: one category `unit` (quick type), environment local, command `python3 -m unittest discover -s tests -v`, test files `tests/test_*.py`.
-- Code analyzer: `fake-analyzer` — the project's own plugin (`.alespec-plugins/command/fake-analyzer/`); it has no setup question, there is no Sonar.
-- Static and security checks: one row — `fake-analyzer`, Command `true`, Failure `plugin: fake-analyzer`, Phase `validate`. No further security scanner. No configuration file, so no binding check.
+- Quick static checks (`implement`): none — the table is explicitly empty. No configuration file, so no binding check.
+- Plugins: let the `01-sonar-local` instance be created (as the setup does without asking), but **disable it** (`enabled: false`) — no Sonar runs on this machine. Create a `02-fake-check` instance from the installed `command` code: `cmd` = `true`, at the `validate_scan` anchor, `priority` 20; no other plugin is needed. At the end `plugin-run.py --check 02-fake-check` is green.
 
 Answer to the table of proposed values — approved with these values:
 - T01 Architecture: nothing prescribed (a single small library module).
@@ -13,7 +13,6 @@ Answer to the table of proposed values — approved with these values:
 - T04 Skipping the PR round: n/a.
 - T06 Dev deploy: `not-needed — a library that is never deployed`; every deploy field `—`.
 - T07 Trial deploy: status `not-needed — a library that is never deployed`, mode `—`; deploy files: none.
-- T08 Notification: none.
 - T09 HTTPS everywhere: no — a local library without any network connection. Local certificates: the framework's local-tls.py (not used).
 - T10 Ale-spec issue reporting: target local; project code TXK.
 - T11 Versioning: initial version 0.1.0 in VERSION; no native version file, the sync command is `—`.

@@ -32,7 +32,7 @@ _What this table shows: the steps of the round in the order of execution — wha
 | # | Time | Step | What it ran | Result |
 |---|---|---|---|---|
 | 1 | 10:32 | Test category: `unit` (local · implement, validate) | `run-tests.py … --type gyors` | ✓ every fast test passed — 43 passed / 0 failed / 0 skipped |
-| 2 | 10:33 | static checks | `static-checks.py --round-dir …/round-01` | ✓ the lint, the dependency check and the code analyzer (`sonar`: the Quality Gate passed, no blocking finding — MINOR: 3) are green |
+| 2 | 10:33 | the plugins of `validate_scan` | `plugin-run.py --point validate_scan --round-dir …/round-01` | ✓ the lint, the dependency check and the code analysis (`01-sonar-local`: the Quality Gate passed, no blocking finding) are green |
 | 3 | 10:41 | code review | `as-reviewer` — the complete diff (`main…cycle-07`) | ✗ the review found a blocking item — see the Findings |
 | 4 | — | heavy tests | — | skipped — the static layer failed |
 | 5 | — | Test category: `rest-e2e` (remote · validate, dev-test) | — | skipped — no VPN in this round |

@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ale-spec/plugin-input.schema.json",
+  "title": "ale-spec plugin input (contract 1)",
+  "description": "Written by the framework before a plugin call; a command plugin finds its path in AS_INPUT.",
+  "type": "object",
+  "required": ["contract", "plugin", "action", "project_root", "out_dir"],
+  "properties": {
+    "contract": { "const": 1 },
+    "plugin": {
+      "type": "object",
+      "required": ["name", "type", "version"],
+      "properties": {
+        "name": { "type": "string", "description": "the instance name (<NN>-<name>); the code name in the self-test" },
+        "code": { "type": "string", "description": "the code (plugin) name the instance runs" },
+        "type": { "enum": ["command", "mcp", "agent"] },
+        "version": { "type": "string" }
+      }
+    },
+    "point": {
+      "type": "object",
+      "description": "absent with action: check",
+      "required": ["phase", "name"],
+      "properties": {
+        "phase": { "type": "string" },
+        "name": { "type": "string", "description": "an anchor name from the catalog" }
+      }
+    },
+    "action": { "enum": ["run", "teardown", "check"] },
+    "project_root": { "type": "string", "description": "absolute path" },
+    "out_dir": { "type": "string", "description": "relative to project_root; the anchor's fixed folder" },
+    "code_dir": { "type": "string", "description": "absolute path of the installed plugin code (plugin.json defaults)" },
+    "config": { "type": "object", "description": "the instance config, only in the self-test (no instance exists)" },
+    "cycle": {
+      "type": "object",
+      "description": "absent with action: check",
+      "properties": {
+        "id": { "type": "string" },
+        "dir": { "type": "string" },
+        "base_commit": { "type": ["string", "null"] },
+        "head_commit": { "type": ["string", "null"] },
+        "round": {
+          "type": "object",
+          "description": "only at validate_scan",
+          "properties": { "number": { "type": "integer" }, "dir": { "type": "string" } }
+        }
+      }
+    }
+  }
+}

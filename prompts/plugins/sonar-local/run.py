@@ -1,0 +1,702 @@
+#!/usr/bin/env python3
+"""sonar-local — Sonar analysis in the project's own local container (contract 1).
+
+The framework-managed SonarQube: one container per project, labelled `ale-spec.managed=local`, with a
+persistent named volume, bound only to `127.0.0.1:<port>`, without a token (token-less analysis is
+granted with the factory `admin:admin` account). podman or docker is needed.
+
+Machine state (not the config): the free port (9100-9399), the container and the volume name are
+computed by the first `run` and remembered in the project's `.alespec-env/local/<instance>.json`
+(the `local/` folder hides itself from git with its own `.gitignore` = `*`: `.alespec-env/` is a
+tracked folder, the machine state is not), together with whether this plugin started the container. The config file is never written.
+
+Settings (`plugin_settings`, defaults in plugin.json):
+  project_key         the base project key (empty = the project folder's name); the analysed key is
+                      `<project_key>-<cycle id>` (one Sonar project per cycle)
+  scanner_command     the scanner command; placeholders: {sonar_url} {sonar_key} {scan_dir} {runtime}
+  runtime             auto (podman, then docker) | podman | docker
+  image               the SonarQube image (default docker.io/library/sonarqube:community)
+  skip_in_ci          true (default): SKIPPED in CI (`CI=true` or `AS_CI_RUN=1`)
+  blocking_severities the severities that make a finding an item (default BLOCKER, CRITICAL, MAJOR)
+  startup_timeout     seconds to wait for the server to come UP (default 300)
+  analysis_wait       seconds to wait for the server to process an analysis (default 300)
+
+Actions:
+  run (validate_scan)        start the container if needed (create / start), a baseline scan from
+                             `cycle.base_commit` in a separate local clone before the cycle's first
+                             analysis, the analysis, the Quality Gate and the findings via the Web API;
+                             every scan with `-Dsonar.scm.disabled=true` and `sonar.projectVersion=<cycle id>`
+  teardown (after_validate)  delete the cycle's `<key>-cycle-NN` project, and stop the container if this
+                             plugin started it; an unlabelled container is never touched
+  check                      podman / docker present, settings complete
+
+Answer: PASS (Quality Gate OK) · FAIL_FIXABLE (Quality Gate failed: one item per blocking finding on
+new code and per failed condition) · FAIL_FATAL (no container runtime, the server did not start, the
+scanner failed) · SKIPPED (skip_in_ci).
+
+Stable ids: `<rule>:<file>:<fingerprint>` for a finding (the fingerprint is Sonar's line hash, which
+does not depend on the line number; without it a hash of the message), `qg:<metric>` for a failed
+Quality Gate condition.
+"""
+
+import base64
+import hashlib
+import json
+import os
+import re
+import shutil
+import socket
+import subprocess
+import tempfile
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+import alespec_plugin as ap
+
+SEVERITIES = ("BLOCKER", "CRITICAL", "MAJOR", "MINOR", "INFO")
+LABEL_KEY, LABEL_VALUE = "ale-spec.managed", "local"
+LABEL = f"{LABEL_KEY}={LABEL_VALUE}"
+PORTS = (9100, 9400)
+ADMIN = "admin:admin"
+RUNTIMES = ("podman", "docker")
+REPORT_NAME = "sonar-report.md"
+LOG_NAME = "scanner.log"
+NO_RUNTIME = ("Install podman (recommended) or docker, then run the validation again. If no container "
+              "runtime can be installed on this machine, use the sonar-remote plugin with an existing Sonar "
+              "server instead: `install-plugin sonar-remote`, then `/as-project-setup plugins` (a new "
+              "sonar-remote instance; disable or remove this one).")
+
+
+class Fatal(Exception):
+    """An environment or settings problem: the answer is FAIL_FATAL with instructions."""
+
+    def __init__(self, message, instructions=None):
+        super().__init__(message)
+        self.message = message
+        self.instructions = instructions
+
+
+# ── settings and machine state ──────────────────────────────────────────────────
+
+def setup_hint(ctx):
+    return f"Fix the settings with `/as-project-setup {ctx.instance}`."
+
+
+def flag(s, name):
+    v = s.get(name)
+    if isinstance(v, str):
+        return v.strip().lower() in ("1", "true", "yes")
+    return bool(v)
+
+
+def text(s, name):
+    v = s.get(name)
+    return "" if v is None else str(v).strip()
+
+
+def blocking_set(s):
+    v = s.get("blocking_severities") or ["BLOCKER", "CRITICAL", "MAJOR"]
+    if isinstance(v, str):
+        v = [x for x in re.split(r"[,\s]+", v) if x]
+    return {str(x).upper() for x in v}
+
+
+def slug(ctx):
+    return re.sub(r"[^a-z0-9_.-]+", "-", ctx.project_root.name.lower()).strip("-.") or "project"
+
+
+def state_path(ctx):
+    return ctx.project_root / ap.ENV_DIR / "local" / f"{ctx.instance or 'sonar-local'}.json"
+
+
+def load_state(ctx):
+    try:
+        data = json.loads(state_path(ctx).read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def save_state(ctx, st):
+    p = state_path(ctx)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    ignore = p.parent / ".gitignore"
+    if not ignore.is_file():
+        ignore.write_text("*\n", encoding="utf-8")
+    p.write_text(json.dumps(st, indent=2) + "\n", encoding="utf-8")
+
+
+def port_busy(port):
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.settimeout(0.5)
+        return sock.connect_ex(("127.0.0.1", int(port))) == 0
+
+
+def free_port():
+    for port in range(*PORTS):
+        if not port_busy(port):
+            return port
+    return None
+
+
+# ── the container ───────────────────────────────────────────────────────────────
+
+def find_runtime(choice="auto"):
+    choice = (choice or "auto").strip().lower()
+    for name in (RUNTIMES if choice in ("", "auto") else (choice,)):
+        if shutil.which(name):
+            return name
+    return None
+
+
+def need_runtime(ctx, s):
+    rt = find_runtime(text(s, "runtime"))
+    if not rt:
+        choice = text(s, "runtime") or "auto"
+        what = "neither podman nor docker" if choice in ("", "auto") else f"`{choice}`"
+        raise Fatal(f"no container runtime: {what} is installed", NO_RUNTIME)
+    return rt
+
+
+def rt_call(rt, *args, timeout=900):
+    try:
+        p = subprocess.run([rt, *args], capture_output=True, text=True, encoding="utf-8", errors="replace",
+                           stdin=subprocess.DEVNULL, timeout=timeout)
+    except (OSError, subprocess.SubprocessError) as e:
+        return 127, str(e)
+    return p.returncode, (p.stdout or "") + (p.stderr or "")
+
+
+def inspect(rt, name):
+    """None if the container does not exist, else {labelled, running}."""
+    rc, out = rt_call(rt, "container", "inspect", name, timeout=60)
+    if rc != 0:
+        return None
+    try:
+        data = json.loads(out)
+        data = data[0] if isinstance(data, list) else data
+    except (ValueError, IndexError):
+        return {"labelled": False, "running": False}
+    labels = (data.get("Config") or {}).get("Labels") or {}
+    return {"labelled": labels.get(LABEL_KEY) == LABEL_VALUE,
+            "running": bool((data.get("State") or {}).get("Running"))}
+
+
+def plan_state(ctx, rt):
+    """The remembered container / volume / port; computed (and remembered) on the first run. A name
+    taken by an unlabelled container is skipped — that container is never touched."""
+    st = load_state(ctx)
+    changed = False
+    if not st.get("container"):
+        base = f"ale-spec-sonar-{slug(ctx)}"
+        for n in range(1, 100):
+            name = base if n == 1 else f"{base}-{n}"
+            info = inspect(rt, name)
+            if info is None or info["labelled"]:
+                break
+        st.update(container=name, volume=f"{name}-data", started=False)
+        changed = True
+    if not st.get("port"):
+        port = free_port()
+        if port is None:
+            raise Fatal(f"no free port in {PORTS[0]}-{PORTS[1] - 1} on 127.0.0.1",
+                        "Stop something listening in this range, then run again.")
+        st["port"] = port
+        changed = True
+    if changed:
+        save_state(ctx, st)
+    return st
+
+
+def ensure_server(ctx, s, rt, st):
+    """Start the labelled container (create it if missing); wait until UP; allow token-less analysis."""
+    name, port = st["container"], int(st["port"])
+    url = f"http://127.0.0.1:{port}"
+    info = inspect(rt, name)
+    if info and not info["labelled"]:
+        raise Fatal(f"container `{name}` exists without the {LABEL} label; the framework never touches it",
+                    f"Remove `{name}` from {state_path(ctx).relative_to(ctx.project_root).as_posix()} (the plugin "
+                    "then picks another name), or rename that container. To use that server as it is, set it up "
+                    "as a sonar-remote instance with a token.")
+    started = False
+    if info and info["running"]:
+        pass
+    elif info:
+        rc, out = rt_call(rt, "start", name)
+        if rc:
+            raise Fatal(f"could not start container `{name}`: {last_line(out)}",
+                        f"Look at `{rt} logs {name}`; if port {port} is taken by another program, free it, or "
+                        f"remove the container (`{rt} rm {name}`) and the `port` from "
+                        f"{state_path(ctx).relative_to(ctx.project_root).as_posix()}.")
+        started = True
+    else:
+        if port_busy(port):
+            new = free_port()
+            if new is None:
+                raise Fatal(f"port {port} is taken and no other port is free in {PORTS[0]}-{PORTS[1] - 1}",
+                            "Free a port in this range, then run again.")
+            st["port"], port, url = new, new, f"http://127.0.0.1:{new}"
+        cmd = ["run", "-d", "--name", name, "--label", LABEL, "-p", f"127.0.0.1:{port}:9000",
+               "-e", "SONAR_FORCEAUTHENTICATION=false", "-v", f"{st['volume']}:/opt/sonarqube/data",
+               text(s, "image") or "docker.io/library/sonarqube:community"]
+        rc, out = rt_call(rt, *cmd)
+        if rc:
+            raise Fatal(f"could not create container `{name}`: {last_line(out)}",
+                        f"Run `{rt} {' '.join(cmd)}` by hand to see the error (image pull, network, storage).")
+        started = True
+    if started:
+        st["started"] = True
+        save_state(ctx, st)
+    deadline = time.time() + int(s.get("startup_timeout") or 300)
+    while status_of(url) != "UP":
+        if time.time() > deadline:
+            raise Fatal(f"the local Sonar server ({name}, {url}) did not come up in "
+                        f"{int(s.get('startup_timeout') or 300)} s",
+                        f"Look at `{rt} logs {name}`; SonarQube needs about 2 GB of memory and, on Linux, "
+                        "vm.max_map_count >= 262144. Then run the validation again.")
+        time.sleep(2)
+    if not anonymous_access(url):
+        granted = all(admin_post(url, "/api/permissions/add_group", {"groupName": "Anyone", "permission": p})
+                      for p in ("scan", "provisioning"))
+        if not granted or not anonymous_access(url):
+            raise Fatal(f"the local Sonar server ({name}) does not allow token-less analysis, and the "
+                        "admin:admin account could not allow it",
+                        f"The admin password of `{name}` was changed. Delete the container and its volume "
+                        f"(`{rt} rm -f {name}; {rt} volume rm {st['volume']}`) to start fresh, or use the "
+                        "sonar-remote plugin with a token.")
+    return url, started
+
+
+# ── HTTP ────────────────────────────────────────────────────────────────────────
+
+def http(url, path, params=None, token=None, method="GET", data=None, timeout=30, basic=None):
+    full = url.rstrip("/") + path + ("?" + urllib.parse.urlencode(params) if params else "")
+    body = urllib.parse.urlencode(data or {}).encode() if method == "POST" else None
+    req = urllib.request.Request(full, data=body, method=method)
+    cred = basic or (f"{token}:" if token else None)
+    if cred:
+        req.add_header("Authorization", "Basic " + base64.b64encode(cred.encode()).decode())
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        raw = resp.read().decode("utf-8", errors="replace")
+    return json.loads(raw) if raw.strip() else {}
+
+
+def status_of(url):
+    try:
+        return http(url, "/api/system/status", timeout=5).get("status")
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def anonymous_access(url):
+    try:
+        perms = (http(url, "/api/users/current").get("permissions") or {}).get("global") or []
+    except Exception:  # noqa: BLE001
+        return False
+    return {"scan", "provisioning"} <= set(perms)
+
+
+def admin_post(url, path, data):
+    try:
+        http(url, path, method="POST", data=data, basic=ADMIN)
+        return True
+    except urllib.error.HTTPError as e:
+        return e.code
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def unreachable(t, why):
+    return Fatal(f"the local Sonar server at {t['url']} is not reachable ({why})",
+                 "The container may have stopped during the run; run the validation again.")
+
+
+def server_error(t, code, path):
+    return Fatal(f"the Sonar server at {t['url']} answered HTTP {code} on {path}",
+                 "A server-side error, not a code finding: look at the server's state (or ask its "
+                 "administrator), then run the validation again.")
+
+
+def refused(t, code):
+    return Fatal(f"the local Sonar server refused a token-less request (HTTP {code})",
+                 "Token-less analysis was switched off on the framework's container; delete the container and "
+                 "its volume to start fresh, or use the sonar-remote plugin with a token.")
+
+
+def project_exists(t):
+    try:
+        http(t["url"], "/api/components/show", {"component": t["key"]})
+        return True
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return False
+        if e.code in (401, 403):
+            raise refused(t, e.code)
+        raise server_error(t, e.code, "/api/components/show")
+    except Exception as e:  # noqa: BLE001
+        raise unreachable(t, getattr(e, "reason", None) or e)
+
+
+def wait_for_analysis(t, seconds):
+    """Wait until the server's compute engine has processed the upload (before that the Quality Gate
+    would be stale or NONE). Gives up silently on an error or at the deadline."""
+    deadline = time.time() + seconds
+    while True:
+        try:
+            data = http(t["url"], "/api/ce/component", {"component": t["key"]}, t["token"])
+        except Exception:  # noqa: BLE001
+            return True
+        if not data.get("queue"):
+            return True
+        if time.time() >= deadline:
+            return False
+        time.sleep(3)
+
+
+# ── the scanner ─────────────────────────────────────────────────────────────────
+
+def check_template(ctx, s):
+    tpl = text(s, "scanner_command")
+    if not tpl:
+        raise Fatal("setting `scanner_command` is empty", setup_hint(ctx))
+    for prop, ph in (("sonar.host.url", "{sonar_url}"), ("sonar.projectKey", "{sonar_key}")):
+        if prop in tpl and ph not in tpl:
+            raise Fatal(f"`scanner_command` sets {prop} itself; the plugin computes it — write `{ph}` instead",
+                        setup_hint(ctx))
+    if re.search(r"sonar\.(token|login)|SONAR_TOKEN", tpl):
+        raise Fatal("`scanner_command` passes a token; the local container runs without one (a token of "
+                    "another server would be refused with 401)", setup_hint(ctx))
+    if not text(s, "image"):
+        raise Fatal("setting `image` is empty", setup_hint(ctx))
+    return tpl
+
+
+def scanner_command(tpl, t, scan_dir, extra, rt):
+    values = {"sonar_url": t["url"], "sonar_key": t["key"], "scan_dir": str(scan_dir), "runtime": rt}
+    cmd = tpl
+    for k, v in values.items():
+        cmd = cmd.replace("{" + k + "}", v)
+    adds = []
+    if "sonar.host.url" not in cmd:
+        adds.append(f"-Dsonar.host.url={t['url']}")
+    if "sonar.projectKey" not in cmd:
+        adds.append(f"-Dsonar.projectKey={t['key']}")
+    for prop, value in extra:
+        if value and prop not in cmd:
+            adds.append(f"-D{prop}={value}")
+    return cmd + "".join(" " + a for a in adds)
+
+
+def run_scanner(ctx, cmd, cwd, label):
+    env = dict(os.environ)
+    env.pop("SONAR_TOKEN", None)  # the local container runs without a token
+    log = ctx.out(LOG_NAME)
+    with open(log, "a", encoding="utf-8") as fh:
+        fh.write(f"$ ({label}, in {cwd}) {cmd}\n")
+    try:
+        proc = subprocess.run(cmd, shell=True, cwd=str(cwd), env=env, capture_output=True, text=True,
+                              encoding="utf-8", errors="replace", stdin=subprocess.DEVNULL)
+        out, rc = (proc.stdout or "") + (proc.stderr or ""), proc.returncode
+    except OSError as e:
+        out, rc = str(e), 127
+    with open(log, "a", encoding="utf-8") as fh:
+        fh.write(out + f"\n[exit {rc}]\n\n")
+    return rc, out
+
+
+def git(*args, cwd=None):
+    try:
+        p = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, encoding="utf-8",
+                           errors="replace", stdin=subprocess.DEVNULL)
+    except OSError as e:
+        return 127, str(e)
+    return p.returncode, (p.stdout or "") + (p.stderr or "")
+
+
+def baseline_scan(ctx, tpl, t, switches, rt):
+    base = (ctx.cycle or {}).get("base_commit")
+    if not base:
+        raise Fatal("the cycle has no base commit; the baseline scan (the cycle's starting state) cannot run",
+                    "The base commit is the merge base of the main branch and HEAD; check that the main branch "
+                    "exists locally (git fetch).")
+    tmp = Path(tempfile.mkdtemp(prefix="alespec-sonar-base-"))
+    clone = tmp / "base"
+    try:
+        for args in (("clone", "-q", str(ctx.project_root), str(clone)),
+                     ("-C", str(clone), "checkout", "-q", "--detach", base)):
+            rc, out = git(*args)
+            if rc:
+                raise Fatal(f"the baseline clone failed: {out.strip()[-200:]}",
+                            "Check that the base commit exists in the local repository.")
+        cmd = scanner_command(tpl, t, clone, switches, rt)
+        rc, out = run_scanner(ctx, cmd, clone, f"baseline scan of {base[:10]}")
+        if rc:
+            raise Fatal(f"the baseline scan failed (exit {rc}): {last_line(out)}",
+                        f"See {LOG_NAME} in the output folder; run the scanner command by hand in a clean "
+                        "checkout of the base commit to reproduce.")
+        wait_for_analysis(t, t["wait"])
+        return base
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def last_line(out):
+    lines = [ln.strip() for ln in (out or "").splitlines() if ln.strip()]
+    return (lines[-1] if lines else "no output")[:200]
+
+
+# ── the verdict ─────────────────────────────────────────────────────────────────
+
+def file_of(issue):
+    comp = issue.get("component") or ""
+    project = issue.get("project")
+    if project and comp.startswith(project + ":"):
+        return comp[len(project) + 1:]
+    return comp.split(":", 1)[1] if ":" in comp else comp
+
+
+def fingerprint(issue):
+    h = str(issue.get("hash") or "").strip()
+    if h:
+        return h[:12]
+    return hashlib.sha1((issue.get("message") or "").encode("utf-8")).hexdigest()[:12]
+
+
+def finding_items(issues):
+    items, seen = [], {}
+    for i in sorted(issues, key=lambda x: (x.get("rule") or "", file_of(x), x.get("line") or 0)):
+        base = f"{i.get('rule') or '?'}:{file_of(i)}:{fingerprint(i)}"
+        seen[base] = seen.get(base, 0) + 1
+        iid = base if seen[base] == 1 else f"{base}#{seen[base]}"
+        items.append({"id": iid, "text": f"{i.get('severity')} {file_of(i)}:{i.get('line', '?')} — "
+                                         f"{i.get('message') or ''} ({i.get('rule') or '?'})"})
+    return items
+
+
+def plural(n, word):
+    return f"{n} {word}" + ("" if n == 1 else "s")
+
+
+def fmt_condition(c):
+    op = {"GT": ">", "LT": "<"}.get(c.get("comparator", ""), c.get("comparator", ""))
+    return f"{c.get('metricKey', '?')} = {c.get('actualValue', '?')} (fails when {op} {c.get('errorThreshold', '?')})"
+
+
+def condition_items(conditions):
+    return [{"id": f"qg:{c.get('metricKey', '?')}", "text": "Quality Gate condition failed: " + fmt_condition(c)}
+            for c in conditions]
+
+
+FIX_INSTRUCTIONS = (
+    "Fix the items in the code; sonar-report.md lists every finding with its severity and location.\n"
+    "- A finding item (`<rule>:<file>:<fingerprint>`) is an open BLOCKER / CRITICAL / MAJOR finding on the new "
+    "code: fix it according to the rule. Never switch the rule off, never add NOSONAR, never change the Sonar "
+    "settings or the plugin's config.\n"
+    "- A Quality Gate item (`qg:<metric>`) is a failed condition. If it is fixable in the cycle's own code "
+    "(missing tests for the new branches, duplication in the new code), fix it without weakening existing "
+    "tests. If it is outside the cycle's scope (inherited code, a project-level threshold), do not touch the "
+    "code: report it back as not fixable in this cycle, so that a human decides.\n"
+    "- MINOR and INFO findings are not items; leave them.")
+
+
+def write_report(ctx, t, status, failed, issues, blocking, notes):
+    counts = {sev: sum(1 for i in issues if i.get("severity") == sev) for sev in SEVERITIES}
+    lines = [f"# Sonar Quality Gate — {t['key']}", "",
+             f"- **Server:** {t['url']}",
+             f"- **Quality Gate:** {status}"]
+    if t["pr"]:
+        lines.append(f"- **Pull request:** {t['pr'].get('AS_PR_ID')} "
+                     f"({t['pr'].get('AS_HEAD_REF')} -> {t['pr'].get('AS_BASE_REF')})")
+    lines += [f"- {n}" for n in notes] + [""]
+    if failed:
+        lines += ["## Failed conditions", ""] + [f"- {fmt_condition(c)}" for c in failed] + [""]
+    lines += ["## Open findings by severity" + ("" if t["pr"] else " (new code)"), "",
+              "| Severity | Count |", "|---|---|"]
+    lines += [f"| {sev} | {counts[sev]} |" for sev in SEVERITIES] + [""]
+    if blocking:
+        lines += ["## Blocking findings", "", "| Severity | Location | Message | Rule |", "|---|---|---|---|"]
+        for i in blocking:
+            msg = (i.get("message") or "").replace("|", "\\|")
+            lines.append(f"| {i.get('severity')} | `{file_of(i)}:{i.get('line', '?')}` | {msg} | {i.get('rule')} |")
+        lines.append("")
+    rest = [i for i in issues if i not in blocking]
+    if rest:
+        lines += ["## Other findings (not items)", ""]
+        lines += [f"- {i.get('severity')} `{file_of(i)}:{i.get('line', '?')}` — {i.get('message') or ''} "
+                  f"({i.get('rule')})" for i in rest] + [""]
+    ctx.out(REPORT_NAME).write_text("\n".join(lines), encoding="utf-8")
+
+
+def verdict(ctx, s, t, notes):
+    if not wait_for_analysis(t, t["wait"]):
+        notes.append("the server was still processing the analysis at the deadline")
+    params = {"projectKey": t["key"]}
+    if t["pr"]:
+        params["pullRequest"] = t["pr"]["AS_PR_ID"]
+    try:
+        qg = http(t["url"], "/api/qualitygates/project_status", params, t["token"])
+    except urllib.error.HTTPError as e:
+        if e.code in (401, 403):
+            raise refused(t, e.code)
+        raise Fatal(f"the Quality Gate query answered HTTP {e.code}",
+                    f"Check the server and project `{t['key']}`; the scanner output is in {LOG_NAME}.")
+    except Exception as e:  # noqa: BLE001
+        raise unreachable(t, getattr(e, "reason", None) or e)
+    ps = qg.get("projectStatus") or {}
+    status = ps.get("status") or "NONE"
+    failed = [c for c in ps.get("conditions") or [] if c.get("status") == "ERROR"]
+    iparams = {"componentKeys": t["key"], "resolved": "false", "ps": "500", "severities": ",".join(SEVERITIES)}
+    if t["pr"]:
+        iparams["pullRequest"] = t["pr"]["AS_PR_ID"]
+    else:
+        iparams["inNewCodePeriod"] = "true"
+    if t["organization"]:
+        iparams["organization"] = t["organization"]
+    try:
+        issues = http(t["url"], "/api/issues/search", iparams, t["token"]).get("issues") or []
+    except Exception as e:  # noqa: BLE001 — the gate still decides; the report says it
+        issues = []
+        notes.append(f"the findings could not be queried: {getattr(e, 'reason', None) or e}")
+    blocking_sev = blocking_set(s)
+    blocking = [i for i in issues if str(i.get("severity") or "").upper() in blocking_sev]
+    write_report(ctx, t, status, failed, issues, blocking, notes)
+    reports = [REPORT_NAME, LOG_NAME]
+    where = f"{t['key']}" + (f" (pull request {t['pr']['AS_PR_ID']})" if t["pr"] else "")
+    if status == "OK":
+        ctx.finish(ap.PASS, f"Quality Gate OK on {where}: {plural(len(blocking), 'blocking finding')}, "
+                            f"{plural(len(issues) - len(blocking), 'other open finding')}", reports=reports)
+    if status == "NONE":
+        raise Fatal(f"no Quality Gate result for {where} (status NONE)",
+                    "The server has not finished the analysis, or no Quality Gate is assigned to the project; "
+                    "check the project on the Sonar UI.")
+    items = finding_items(blocking) + condition_items(failed)
+    if not items:
+        raise Fatal(f"Quality Gate {status} on {where}, but the server reports no failed condition",
+                    "Look at the project on the Sonar UI; a human decides.")
+    ctx.finish(ap.FAIL_FIXABLE, f"Quality Gate {status} on {where}: {plural(len(blocking), 'blocking finding')}, "
+                                f"{plural(len(failed), 'failed condition')}", items=items, reports=reports,
+               instructions=FIX_INSTRUCTIONS)
+
+
+# ── the actions ─────────────────────────────────────────────────────────────────
+def skip_reason(s):
+    if flag(s, "skip_in_ci") and ap.in_ci():
+        return "skip_in_ci is set and this is a CI run"
+    return None
+
+
+def target(ctx, s, url, cycle_id):
+    base_key = text(s, "project_key") or slug(ctx)
+    return {"url": url, "key": f"{base_key}-{cycle_id}" if cycle_id else base_key, "base_key": base_key,
+            "organization": None, "token": None, "token_name": None, "pr": None, "ci": False,
+            "wait": int(s.get("analysis_wait") or 300)}
+
+
+def do_check(ctx, s):
+    reason = skip_reason(s)
+    if reason:
+        ctx.finish(ap.SKIPPED, f"not checked here: {reason}")
+    check_template(ctx, s)
+    rt = need_runtime(ctx, s)
+    st = load_state(ctx)
+    if st.get("container"):
+        info = inspect(rt, st["container"])
+        if info and not info["labelled"]:
+            raise Fatal(f"container `{st['container']}` exists without the {LABEL} label; the framework never "
+                        "touches it",
+                        f"Remove the `container` from {state_path(ctx).relative_to(ctx.project_root).as_posix()} "
+                        "(the plugin then picks another name), or rename that container.")
+        where = f"container `{st['container']}` on 127.0.0.1:{st.get('port')}"
+    else:
+        where = "the container is created on the first run"
+    ctx.finish(ap.PASS, f"{rt} is installed; {where}; project key `{text(s, 'project_key') or slug(ctx)}`")
+
+
+def do_run(ctx, s):
+    reason = skip_reason(s)
+    if reason:
+        ctx.finish(ap.SKIPPED, f"Sonar (local) did not run: {reason}")
+    tpl = check_template(ctx, s)
+    rt = need_runtime(ctx, s)
+    cycle_id = (ctx.cycle or {}).get("id")
+    if not cycle_id:
+        raise Fatal("the input has no cycle id; the per-cycle project key cannot be formed",
+                    "Run the plugin through plugin-run.py with the round folder of a cycle.")
+    st = plan_state(ctx, rt)
+    url, started = ensure_server(ctx, s, rt, st)
+    t = target(ctx, s, url, cycle_id)
+    notes = [f"container `{st['container']}` " + ("started by this run" if started else "was already running")]
+    switches = [("sonar.scm.disabled", "true"), ("sonar.projectVersion", cycle_id)]
+    if not project_exists(t):
+        base = baseline_scan(ctx, tpl, t, switches, rt)
+        notes.append(f"baseline scan of the cycle's base commit {base[:10]} ran first (new project `{t['key']}`)")
+    cmd = scanner_command(tpl, t, ctx.project_root, switches, rt)
+    rc, out = run_scanner(ctx, cmd, ctx.project_root, "analysis")
+    if rc:
+        ctx.finish(ap.FAIL_FATAL, f"the Sonar scanner failed (exit {rc}): {last_line(out)}", reports=[LOG_NAME],
+                   instructions=f"The analysis did not run — an environment or scanner problem, not a code finding. "
+                                f"See {LOG_NAME} in the output folder; run the scanner command by hand to reproduce.")
+    verdict(ctx, s, t, notes)
+
+
+def do_teardown(ctx, s):
+    rt = find_runtime(text(s, "runtime"))
+    st = load_state(ctx)
+    if not rt or not st.get("container"):
+        ctx.finish(ap.PASS, "no local Sonar container was set up; nothing to tear down")
+    name = st["container"]
+    info = inspect(rt, name)
+    if info is None:
+        ctx.finish(ap.PASS, f"container `{name}` does not exist; nothing to tear down")
+    if not info["labelled"]:
+        ctx.finish(ap.PASS, f"container `{name}` has no {LABEL} label; it was left untouched")
+    done, problems = [], []
+    cycle_id = (ctx.cycle or {}).get("id")
+    if cycle_id and info["running"]:
+        url = f"http://127.0.0.1:{st['port']}"
+        key = target(ctx, s, url, cycle_id)["key"]
+        res = admin_post(url, "/api/projects/delete", {"project": key}) if status_of(url) == "UP" else None
+        if res is True:
+            done.append(f"project `{key}` deleted")
+        elif res == 404:
+            done.append(f"project `{key}` was not on the server")
+        else:
+            problems.append(f"project `{key}` could not be deleted ({'server not UP' if res is None else res})")
+    elif cycle_id:
+        done.append("the container is not running, so the cycle's project was kept")
+    if st.get("started") and info["running"]:
+        rc, out = rt_call(rt, "stop", name)
+        if rc:
+            problems.append(f"`{rt} stop {name}` failed: {last_line(out)}")
+        else:
+            done.append(f"container `{name}` stopped")
+            st["started"] = False
+            save_state(ctx, st)
+    elif info["running"]:
+        done.append(f"container `{name}` left running (it was not started by this plugin)")
+    if problems:
+        ctx.finish(ap.FAIL_FATAL, "; ".join(problems + done),
+                   instructions=f"Nothing is blocked. To clean up by hand: `{rt} stop {name}`; the cycle's project "
+                                "can be deleted on the local Sonar UI (admin:admin).")
+    ctx.finish(ap.PASS, "; ".join(done) or "nothing to tear down")
+
+
+def main():
+    ctx = ap.context()
+    s = ctx.settings()
+    try:
+        if ctx.action == "teardown":
+            do_teardown(ctx, s)
+        if ctx.action == "check":
+            do_check(ctx, s)
+        do_run(ctx, s)
+    except Fatal as e:
+        reports = [LOG_NAME] if ctx.out(LOG_NAME).is_file() else []
+        ctx.finish(ap.FAIL_FATAL, e.message, reports=reports, instructions=e.instructions)
+
+
+if __name__ == "__main__":
+    main()

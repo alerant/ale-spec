@@ -1,5 +1,5 @@
 {
-  "as-project-setup": "[a section to set up again or fill in (deploy, https, review-and-merge, …), then the request in free text; or request: <file>; or update — carrying over a conventions.md in the old format]",
+  "as-project-setup": "[a section to set up again (deploy, https, review-and-merge, …) with a free-text request; plugins or one instance (e.g. 01-sonar-local); request: <file>; or update]",
   "as-add-cycles": "<description of the cycles or HLD/LLD> | brainstorm: NN | abandon: NN",
   "as-write-spec": "<cycle name>",
   "as-write-code-plan": "input: @specs/cycle-NN-<name>",

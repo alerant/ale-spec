@@ -123,14 +123,11 @@ _Access validation per provider (phase 00 runs it, a successful exit/HTTP 200 is
 
 ## Review and merge
 
-_**This section drives the last phase of the cycle (RM8):** is there a PR, where the review and the merge run, may the validation of the PR round be skipped, how the developer is notified, and what the CI calls. **The section name, the field names and the values are English literals** — a machine reads them, so they are language-independent (the same rule as for the `[local]`/`[remote]` labels and the test category identifiers); the explanatory text stays in the project language. **In the bound fields** (`PR submission`, `SDD mode`, `Skip PR validation if unchanged`, `Notification channel`) **only one of the listed values stands** (`n/a` in a field that does not apply, except `SDD mode`), a comment goes into a separate line below the field — the entry of the phases checks this, and stops on a tail standing in the field._
+_**This section drives the last phase of the cycle (RM8):** is there a PR, where the review and the merge run, may the validation of the PR round be skipped, and what the CI calls. **The section name, the field names and the values are English literals** — a machine reads them, so they are language-independent (the same rule as for the `[local]`/`[remote]` labels and the test category identifiers); the explanatory text stays in the project language. **In the bound fields** (`PR submission`, `SDD mode`, `Skip PR validation if unchanged`) **only one of the listed values stands** (`n/a` in a field that does not apply, except `SDD mode`), a comment goes into a separate line below the field — the entry of the phases checks this, and stops on a tail standing in the field._
 
 - **PR submission:** yes | no | undecided
 - **SDD mode:** isolated | centralized _(from the installation, not a question: the `.ci/` folder at the project root → `centralized`, without it `isolated`; another mode needs a reinstall: `./install.sh … --force --sdd-mode <mode>`)_
 - **Skip PR validation if unchanged:** yes | no | undecided
-- **Notification channel:** slack | teams | command | none | undecided
-- **Notification secret (env var):** AS_NOTIFY_WEBHOOK
-- **Notification command:** _(only if the channel is `command`)_
 - **CI agent command:** _(optional — an OVERRIDE of the command template of the wired-in CI agent, with a `{prompt}` placeholder)_
 
 _**Which skill runs — `PR submission` decides, not `SDD mode`:**_
@@ -143,14 +140,11 @@ _**Skip PR validation if unchanged.** With `yes` the PR round skips the validati
 
 _**The cycle is closed by the merge** — on the PR path together with the validation of the PR round. What comes after the merge — dev deploy, a dev test in an integrated environment, release — belongs to the **project's CI/CD**, outside the framework: it has no field in this section._
 
-_**Notification.** The secret lives **exclusively in an environment variable**, only the NAME of the variable goes into the section (the same rule as in the `Authentication: token (env var name)` field of `## Merge strategy`) — a webhook URL passed as a command-line argument would leak into the transcript, into `check-log.md` and into the CI log as well. `none` is a **legitimate, explicit answer** (a one-person PoC), but not one that follows from silence. Email gets no separate backend: the `command` value covers it (`msmtp`, `sendmail`, a company script), just as it covers Jira or PagerDuty._
 
 _**CI agent — it is decided at BUILD TIME, and therefore it has NO field.** On the centralized path the CI calls the `.ci/ci-run-skill.sh <skill> <cycle-path>` adapter; which agent runs behind it is **wired in by the installer** (`./install.sh --sdd-mode centralized --ci-agent <claude-code|cursor|copilot|antigravity|command>`), not read from a field at run time. What is decided at build time does not stay a field (`LG2`/`LG17`): out of a reformatted markdown section the old field parsing would have returned a **silently empty** value — at the most expensive point of the CI. **The agent is also tried out when the project starts** (`.ci/ci-run-skill.sh --selftest`), exactly like the access of the merge provider: a non-interactive run that turns out not to work first on a live PR fails in the worst possible place. **The `antigravity` branch calls the `agy` CLI** (`agy -p`): the selftest also checks its version (at least 1.2.11), its authentication (`GEMINI_API_KEY` or a token file), its model and its permission mode (`--ci-agent-permissions rules|skip`); in `rules` mode the project's own commands (test, build) have to be in the `AS_CI_ALLOWED_COMMANDS` env var on the CI. The `CI agent command` field **stays, as an override**: a changed CI recipe should not require a reinstall._
 
 _**Validity rules** (00 checks them at write time, because a configuration error is cheaper to catch there than at the end of every cycle):_
 - _`SDD mode: centralized` + `PR submission: no` → **rejected** (the centralized path is PR-triggered by definition);_
-- _with `Notification channel` ≠ `none` the `Notification secret (env var)` is **mandatory**;_
-- _with `Notification channel: command` the `Notification command` is **mandatory**;_
 - _`SDD mode: centralized` but **no `.ci/` folder** in the project root → **STOP**: the framework was not installed in centralized mode, so the CI has nothing to call. Re-run the installer with `--sdd-mode centralized --ci-agent <name>`. The other way round (`isolated` + an existing `.ci/`) is only a **warning**: the entry point is there, but the process does not use it;_
 - _**In a no-VCS project the whole section is `n/a`**: after `08-doc-sync` the `n/a` branch of `as-merge-deploy-test` closes the cycle (version bump, roadmap `✅`, closing message) — `as-create-pr` and `as-merge` do not run, there is no deploy and no merge._
 
@@ -244,11 +238,11 @@ _**In an enterprise environment certificate handling is one of the most frequent
 
 ## Ale-spec issue reporting
 
-**Issue target:** `alespec-repo` _(`alespec-repo` · `jira` · `command` · `local` · `undecided`)_
+**Issue target:** `alespec-repo` _(`alespec-repo` · `command` · `local` · `undecided`)_
 **Project code:** — _(a short, unique identifier, e.g. `PRJ-42` — mandatory for every target; not a customer or application name: it goes out in the title of the report)_
 **Customer terms:** — _(with commas: the customer and application names, domains, cluster and environment names that may not stand in an outgoing report; if there are none: `none — <reason>`; mandatory except for the `local` target)_
 
-_When the framework gets stuck in the project (it stops, its fix loop runs out, a manual workaround is needed) or behaves wrongly, `/as-report-alespec-issue` writes an analysis into the `.alespec-issues/` folder, and after approval forwards it here: `alespec-repo` — an issue in the target repo (its address in the `ALESPEC_ISSUE_REPO` line of `.alespec-env/alespec-issue.env`, its token in the `ALESPEC_ISSUE_GITHUB_TOKEN` line of `.alespec-secrets/alespec-issue.env`; without a token the logged-in `gh` sends it; the project code in the title, with labels); `jira` — the `Jira project`, `Jira URL` and `Jira token (env var)` fields are needed (the token in `.alespec-secrets/`); `command` — the `Issue command` field, with the `{file}` and `{title}` placeholders; `local` — no forwarding. Before sending, the command writes a sendable version (the names and paths of the project with placeholders), reviews it by machine (the sensitive items and the `Customer terms`) and with a fresh-eyed agent, shows the title, the start of the body and the findings, and asks for approval — the report goes out, no customer data may be in it._
+_When the framework gets stuck in the project (it stops, its fix loop runs out, a manual workaround is needed) or behaves wrongly, `/as-report-alespec-issue` writes an analysis into the `.alespec-issues/` folder, and after approval forwards it here: `alespec-repo` — an issue in the target repo (its address in the `ALESPEC_ISSUE_REPO` line of `.alespec-env/alespec-issue.env`, its token in the `ALESPEC_ISSUE_GITHUB_TOKEN` line of `.alespec-secrets/alespec-issue.env`; without a token the logged-in `gh` sends it; the project code in the title, with labels); `command` — the `Issue command` field, with the `{file}` and `{title}` placeholders; `local` — no forwarding. Before sending, the command writes a sendable version (the names and paths of the project with placeholders), reviews it by machine (the sensitive items and the `Customer terms`) and with a fresh-eyed agent, shows the title, the start of the body and the findings, and asks for approval — the report goes out, no customer data may be in it._
 
 ## Test structure
 
@@ -374,20 +368,11 @@ _Secrets live in the `.alespec-secrets/` folder at the project root (`NAME=value
 
 ## Static and security checks
 
-_The static step of the validation runs from this list — on the developer's machine and in the PR round as well from this same one; the pipeline only provides the environment (the runner image, the network, the secrets in env vars), not the command. One check per row, the command **verbatim**. The `Failure` column: `exit code ≠ 0`, or `plugin: <name>` — the row is run and judged by a plugin (a built-in plugin of the framework, for example Sonar, or the project's own `.alespec-plugins/command/<name>/` plugin; the row of the code analyzer is typically such). In the command the `{round}` placeholder is the folder of the validation round (it may write a report there). The third form of `Failure` is the SARIF threshold: `sarif: <file> ≥ <severity>` (`low` · `medium` · `high` · `critical`) — a finding above the threshold is a failed item of the round one by one, one below goes into the report only. The `Phase` column (`implement`, `validate`, a comma-separated list) says who runs it: an `implement` row is run by `06` at the end of the phase (only a quick check without a server: lint, type check, a quick secret scanner), a `validate` row by the validation; the row of the code analyzer and the heavy scanners are `validate` only. If the project has no such check, leave the table empty — that is an explicit answer._
+_The list of the quick static checks: `06` runs it at the end of the phase (`small-change`, `quick-flow` and the fixer's self-check too) — only quick checks without a server (lint, type check, a quick secret scanner). One check per row, the command **verbatim**; the `Failure` is `exit code ≠ 0`, the `Phase` is `implement`. In the command the `{round}` placeholder is the round folder (it may write a report there). **The validation's checks (code analysis, security scanner, a lint in the validation) do not go here:** they are plugin instances at the `validate_scan` anchor (`.alespec-plugins/<NN>-<name>/config.json`, set up with `/as-project-setup plugins`). If the project has no such quick check, leave the table empty — that is an explicit answer._
 
 | Check | Command | Failure | Phase |
 |---|---|---|---|
-| <code analyzer> | `<the command of the code analyzer — according to its plugin (for Sonar, the Sonar plugin's section)>` | `plugin: <name>` | validate |
-| lint | `<the lint command>` | exit code ≠ 0 | implement, validate |
-| dependencies | `<the dependency scanner command, e.g. npm audit --audit-level=high>` | exit code ≠ 0 | validate |
-| semgrep | `<e.g. podman run --rm -v "$PWD:/src" docker.io/semgrep/semgrep semgrep scan --config auto --sarif -o /src/{round}/semgrep.sarif>` | `sarif: {round}/semgrep.sarif ≥ high` | validate |
-
-## Code analysis
-
-_The code analyzer of the validation — the core of the project, it cannot be `undecided`. The field is the name of one (or, with commas, several) rows of the table above: the verdict of the row is `plugin: <name>` with a code analyzer plugin (a built-in plugin of the framework, for example Sonar, or the project's `.alespec-plugins/command/<name>/` plugin marked `"analyzer": true`), or `sarif: <file> ≥ <severity>`, and its `Phase` is `validate`. If there is no code analyzer, explicitly: `none — <who, when, why>`. `conventions-check.py values` checks it; the DoD of the validation measures against it whether the code analyzer passed (with `none` the report says there was none)._
-
-- **Code analyzer:** `<the name of the row>`
+| lint | `<the lint command>` | exit code ≠ 0 | implement |
 
 ## Risks and known limitations
 
@@ -400,13 +385,11 @@ _Project-level technical limitations, accepted POC boundaries._
 "NO version control (neither GIT nor anything else), and none is planned."
 
 <!-- ANCHOR:statikus-ellenorzes-kerdes -->
-*"Which static and security checks should run in every validation (the same ones on the developer's machine and in the PR round)? For example lint, type check, dependency and secret scanner (I ask about the code analyzer separately) — for each I ask for the **verbatim command**, and what counts as a failure. If there is none, say so: then the list stays empty."*
+*"Which quick static checks should run at the end of the implementation (lint, type check, a quick secret scanner — without a server, in seconds)? For each I ask for the **verbatim command**; a non-zero exit code is a failure. If there is none, say so: then the list stays empty. (The validation's checks — code analysis, security scanner — are plugin instances; I recommend those separately.)"*
 
-<!-- ANCHOR:kodelemzo-kerdes -->
-*"What should be the code analyzer of the project in the validation? You can choose from the installed code analyzer plugins: <one option per line with the plugin's name and a one-sentence description — the framework's built-in plugins, for example "`sonar` — the framework's built-in plugin: SonarQube / SonarCloud code analysis", and the project's own plugins from `.alespec-plugins/command/`, marked "the project's own plugin">; without a plugin: <a tool giving SARIF (for example `semgrep`)> · `none` — without a code analyzer, with the reason of the decision. My recommendation: <based on the repository — for example `sonar-project.properties` or a Sonar server → the `sonar` plugin>. I ask the chosen plugin's own setup questions (for Sonar, for example: who manages the server) after the choice, separately."*
 
 <!-- ANCHOR:biztonsagi-szkenner-kerdes -->
-*"Besides the code analyzer, should a further security check run? Based on the stack of the project I recommend these (all optional, the command preferably from a container, so nothing has to be installed): <a list fitting the stack — dependency vulnerabilities: `npm audit` / OWASP Dependency-Check / `trivy fs` · SAST: `semgrep` · secret scanner: `gitleaks` · container image: `trivy image`>. For the one you ask for I also ask the failure threshold (for SARIF the severity: `high`, `critical` …)."*
+*"In the validation (at the `validate_scan` anchor) the code analysis is the framework's local Sonar container by default (`01-sonar-local`). Should a further check run next to it, as a plugin instance? Based on the stack of the project I recommend these (all optional, preferably from a container): <a list fitting the stack — SAST: `semgrep` (`owasp-top-ten`) · a lint or dependency scanner in the validation: an instance of the `command` factory plugin (`npm audit --audit-level=high`, `trivy fs` …)>. For an existing Sonar server: `sonar-remote`."*
 
 <!-- ANCHOR:teszt-stack-kerdes -->
 *"The suggested test stack: <default>. Is it suitable, or would you like something else?"*
@@ -452,13 +435,10 @@ _the draft keeps the contract in the header of the skeleton: `up` produces the t
 *"In an enterprise environment every component runs on HTTPS, and certificate handling is one of the most frequent deployment errors: if the local tests run on plain HTTP, nothing tries out the certificate configuration of the clients, and the error shows only in the deployed environment, with the real certificate chain. So by default the framework expects **HTTPS everywhere** — on the developed application, and on **every mock and helper component** too —, a helper (`local-tls.py`) generates the local certificates per run, and every HTTPS connection gets a positive and a negative test. Do we keep the default, or is there a reason why it will not be so in this project?"*
 
 <!-- ANCHOR:alespec-hibajelentes-kerdes -->
-*"If the ale-spec framework gets stuck or behaves wrongly in this project, `/as-report-alespec-issue` writes an analysis about it — where should we forward it to the framework's developers? By default an issue in a GitHub repo (`alespec-repo`) — which one (its address; empty: the framework's own repo)? Sending needs a token for this repo only (`Issues: Read and write`), which you write into the `.alespec-secrets/alespec-issue.env` file, or the logged-in `gh`; it can be Jira (`jira`), a command of your own (`command`), or local only (`local`). And what should be the short code of the project (e.g. `ACME-PAY`) — it shows where the report came from?"*
+*"If the ale-spec framework gets stuck or behaves wrongly in this project, `/as-report-alespec-issue` writes an analysis about it — where should we forward it to the framework's developers? By default an issue in a GitHub repo (`alespec-repo`) — which one (its address; empty: the framework's own repo)? Sending needs a token for this repo only (`Issues: Read and write`), which you write into the `.alespec-secrets/alespec-issue.env` file, or the logged-in `gh`; it can be a command of your own (`command`), or local only (`local`). And what should be the short code of the project (e.g. `ACME-PAY`) — it shows where the report came from?"*
 
 <!-- ANCHOR:VS1-verzio-kerdes -->
 *"Which version is the product at right now? **For a new project `0.0.0`** — nothing has been delivered yet, the merge of the first cycle gives `0.1.0`. If the framework goes onto a **live product**, give the current version (e.g. from `pom.xml`: `2.3.1`) — otherwise the first merge would step the native version back. And is there a **native version file** (`pom.xml`, `package.json`, `.csproj`, `gradle.properties`) that has to be bumped together with `VERSION`? If so, with which command (the `{version}` placeholder is the new version)?"*
-
-<!-- ANCHOR:CS6-ertesites-kerdes -->
-*"If the PR round stops, or closes green after a fix, **how should the developer be notified**? (`slack` / `teams` / a free `command` / `none`.) The secret never goes into `conventions.md` — only the NAME of the environment variable. `none` is a legitimate answer in a one-person project, but it has to be an **explicit** answer, not silence."*
 
 <!-- ANCHOR:zaro-uzenet -->
    **The closing message:** the phase's own sentence, then the output of `phase-close.py` — run it, and pass it on **verbatim**; nothing after it. The script gives the commit line, the link to the description of the next step, the `/clear` prompt and the command, in this order:

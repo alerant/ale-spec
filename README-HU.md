@@ -119,7 +119,7 @@ flowchart LR
         direction TB
         C1["<b>9b</b> Validálás<br/>(önjavító hurokkal,<br/>próba-telepítéssel)"]:::ci
         C2["<b>9b</b> Merge"]:::ci
-        SONC["Távoli (remote) kódelemző<br/>(pl. Sonar)"]:::ext
+        SONC["Kódelemzés egy szerveren<br/>(sonar-remote plugin)"]:::ext
         C1 --> C2
         C2 -.-> SONC
     end
@@ -134,17 +134,17 @@ flowchart LR
         L3["<b>6–7</b> Implementáció · tesztek · kódreview<br/>· próba-telepítés"]:::loc
         L4["<b>8</b> Dokumentáció-szinkron"]:::loc
         L5["<b>9a</b> PR nyitás"]:::loc
-        SONL["Lokális kódelemző<br/>(pl. Sonar)"]:::ext
+        SONL["Helyi kódelemzés<br/>(sonar-local plugin)"]:::ext
         L2 --> L3 --> L4 --> L5
         L3 -.-> SONL
     end
 
-    NOTIF["Slack / Teams<br/>értesítés"]:::ext
+    NOTIF["Slack / Teams értesítés<br/>(webhook plugin)"]:::ext
 
     LOCAL == "PR" ==> CICD
     CICD == "a merge után" ==> DEV
     CICD -. "hiba → javító kör" .-> LOCAL
-    CICD -. "hiba" .-> NOTIF
+    CICD -. "after_merge pont" .-> NOTIF
 ```
 
 > **A CI-ág ágensei:** a központosított út CI-ágán mind az öt ág futtatható — `claude-code`, `cursor`, `copilot`, `antigravity` (az `agy` CLI, szabálylistás engedélyekkel) és a szabad `command`. A verdikt mindegyiknél a determinisztikus kapuké, nem az ágens kilépő kódjáé. Részletek: [CICD](docs/hu/centralized-ci.md) · [Ágens-specifikus integráció](docs/hu/platform-integration.md).
@@ -163,15 +163,15 @@ A dokumentáció külön nyilvántartja a megvalósult rendszer **eltéréseit a
 
 ### Determinisztikus gépezet — a verdikt scriptektől jön
 
-A keret a promptok mellé **scripteket** telepít, és a fázishatárokon ezek mondják ki a PASS/FAIL-t: minőségi kapuk (kereszt-fázisos konzisztencia, elfogadási kritérium ↔ bizonyíték, riport-artefaktumok, doksi-konzisztencia, teszt-leltár), futtatás és kiértékelés (tesztek a terv gépi táblájából, a kódelemző ítélete (pl. Sonar, pluginként cserélhető), kör-napló és bukás-számlálók), védelmek (a tesztelt szerződés módosításának kiszűrése, tartalom nélküli tesztek) és segédeszközök (ciklus-státusz, cikluson kívüli futtatás, PDF-export, worktree).
+A keret a promptok mellé **scripteket** telepít, és a fázishatárokon ezek mondják ki a PASS/FAIL-t: minőségi kapuk (kereszt-fázisos konzisztencia, elfogadási kritérium ↔ bizonyíték, riport-artefaktumok, doksi-konzisztencia, teszt-leltár), futtatás és kiértékelés (tesztek a terv gépi táblájából, a `validate_scan` pont pluginjainak ítélete (alapból a `sonar-local`), kör-napló és bukás-számlálók), védelmek (a tesztelt szerződés módosításának kiszűrése, tartalom nélküli tesztek) és segédeszközök (ciklus-státusz, cikluson kívüli futtatás, PDF-export, worktree).
 
-A célprojektbe **49 Python-fájl települ** (41 önálló script — köztük a fázist egy hívásban lezáró `phase-commit.py` és a záró üzenet farkát író `phase-close.py` — és 8 közös modul, köztük a pluginokat betöltő `plugin_loader`), mellettük két telepítéskor generált adatfájl (`lang-keys.json`, `phase-close-links.json`) és a keret beépített pluginjai (`plugins/`, ma a Sonar — [Pluginok](docs/hu/plugins.md)); a repó további scriptjei karbantartó eszközök, amelyek nem kerülnek ki. Ezek együtt adják azt, hogy a folyamat nem a modell önértékelésén áll.
+A célprojektbe **51 Python-fájl települ** (41 önálló script — köztük a fázist egy hívásban lezáró `phase-commit.py`, a záró üzenet farkát író `phase-close.py`, a spec / terv külső review-ját mérő `external-review-check.py` és egy pont plugin-példányait futtató `plugin-run.py` —, 9 közös modul, köztük a pluginokat betöltő `plugin_loader` és az `alespec_plugin`, az egyetlen modul, amelyet egy plugin importálhat, valamint a `sonar-local` plugin `run.py`-ja), mellettük két telepítéskor generált adatfájl (`lang-keys.json`, `phase-close-links.json`), a plugin-szerződés két sémája és az alapból telepített pluginok kódja (`plugins/`: `sonar-local`, `mcp`, `agent`); a nyolc gyári plugin többi tagja az `install-plugin`-nel települ, és a projekt az `/as-project-setup`-pal beállított példányokon át használja őket ([Pluginok](docs/hu/plugins.md)); a repó további scriptjei karbantartó eszközök, amelyek nem kerülnek ki. Ezek együtt adják azt, hogy a folyamat nem a modell önértékelésén áll.
 
 ### Illeszkedés a csapat eszközeihez
 
 Interaktív telepítő **öt platformra**, projekt-szintű testreszabással: a keret a projekt konvencióihoz igazodik, nem fordítva. A záró fázisok CI/CD-be illeszthetők egységes, platformfüggetlen belépőn, **a verdiktet a determinisztikus kapuktól** véve.
 
-Értesítés **Slacken, Teamsen vagy saját parancson** — csak bukásnál és emberi döntésnél, sosem sikeres futásról; a titok környezeti változóban, soha nem parancssori paraméterként. A **teszt-menedzsment rendszer** (pl. TestDino) nem része a keretnek: a projekt CI-jében, a cikluson kívül fut, mert a külső szolgáltatás soha nem válhat a ciklus futásának előfeltételévé — a hivatalos bizonyíték továbbra is a verziókezelőbe commitolt riport.
+Értesítés **Slacken, Teamsen, Jirában vagy saját parancson** — plugin-példányokként a záró fázisok `after` pontjain (`webhook`, `jira`, `command`), ha a projekt beállítja őket; a titok környezeti változóban vagy a `.alespec-secrets/`-ben, soha nem commitolt fájlban vagy parancssori paraméterként. A **teszt-menedzsment rendszer** (pl. TestDino) nem része a keretnek: a projekt CI-jében, a cikluson kívül fut, mert a külső szolgáltatás soha nem válhat a ciklus futásának előfeltételévé — a hivatalos bizonyíték továbbra is a verziókezelőbe commitolt riport.
 
 ## A folyamat
 
@@ -227,7 +227,7 @@ flowchart TD
 | **4. Feladatlista** | A terv lebontása mérhető feladatokra. Újat nem tesz hozzá. | `tasks.md` |
 | **5. Konzisztencia-elemzés** | Kereszt-ellenőrzés: a specifikáció, a terv és a feladatok **ugyanarról szólnak-e**. Eltérésnél önjavító hurok indul. | elemzési riport + javítási lista |
 | **6. Implementáció** | A kód megírása a terv és a feladatlista alapján, a haladás vezetésével. | kód + kipipált feladatlista |
-| **7. Validálás és kódreview** | Gyors tesztek → statikus elemzés (a kódelemző — pl. Sonar, pluginként cserélhető — + AI kódreview) → nehéz tesztek és regresszió (telepíthető projektnél a `package-smoke` is: elindul-e a megépített csomag a telepítési konfigurációval) → ha a ciklus a telepítést érinti, próba-telepítés (a projekt hookja egy próba-célba telepít, smoke-tesztel és lebont), és ha a projekt kéri, dev deploy és dev-teszt a közös dev-környezeten → elfogadási kritériumok ellenőrzése. Hibánál önjavító hurok, rögzített leállási korlátokkal. A jóváhagyott spec vagy terv hibája nem visz vissza tervezési fázisba: a mechanikus hibát a validálás helyben javítja, a tartalmi hiányból jóváhagyott drift lesz. | validációs riport + kódreview |
+| **7. Validálás és kódreview** | Gyors tesztek → statikus elemzés (a `validate_scan` pont pluginjai — alapból a Sonar helyi konténerben, `sonar-local` — + AI kódreview) → nehéz tesztek és regresszió (telepíthető projektnél a `package-smoke` is: elindul-e a megépített csomag a telepítési konfigurációval) → ha a ciklus a telepítést érinti, próba-telepítés (a projekt hookja egy próba-célba telepít, smoke-tesztel és lebont), és ha a projekt kéri, dev deploy és dev-teszt a közös dev-környezeten → elfogadási kritériumok ellenőrzése. Hibánál önjavító hurok, rögzített leállási korlátokkal. A jóváhagyott spec vagy terv hibája nem visz vissza tervezési fázisba: a mechanikus hibát a validálás helyben javítja, a tartalmi hiányból jóváhagyott drift lesz. | validációs riport + kódreview |
 | **8. Dokumentáció-szinkron** | Az élő rendszerdokumentáció naprakészen tartása a ténylegesen megvalósult kódhoz: működésleírás, architektúra, changelog, komponens-leírások. | `docs-generated/` |
 | **9. Merge** | A visszaintegrálás. Izolált módban a fejlesztő gépén, egy lépésben (verzió-léptetés → deploy és dev-teszt, ha a deploy `ready`, bukásnál beavatkozás nélküli önjavító hurokkal, a kódelemzővel és kódreview-val → merge); központosított módban PR-nyitás (9a) → a PR köre (9b: validálás önjavító hurokkal → zöld pipa), a CI/CD-ben; a PR-t az ember olvasztja be. | beolvasztott ág / PR + lezárt roadmap |
 | *A merge után — a kereten kívül* | A PR-es ágon a valódi dev deploy és a dev-teszt integrált környezetben (PR nélkül ez a 9. lépés része), teszt-menedzsment, tagelés és kiadás: ezeket a **projekt CI/CD-je** végzi, az alespec nem ad hozzájuk skillt vagy scriptet ([Az Ale-spec SDLC](docs/hu/alespec-sdlc.md)). | — |
@@ -248,7 +248,7 @@ flowchart LR
     V1["<b>1. Validálás</b><br/>a fejlesztő gépén<br/>unit + lokális komponens tesztek<br/><i>bizonyítja: az készült el,<br/>ami a specifikációban volt</i>"]:::dev
     V2["<b>2. Merge utáni teszt</b><br/>lokálisan VAGY a CI/CD-ben<br/>unit + statikus elemzés +<br/>konténerizált komponens tesztek<br/><i>bizonyítja: a master ággal<br/>egyesítve is helyes</i>"]:::dev
     V3["<b>Dev-teszt</b> — PR nélkül a merge előtt (9),<br/>PR-rel a merge után, a projekt CI/CD-jében<br/><i>bizonyítja: integrált környezetben<br/>is működik</i>"]:::out
-    FB(["<b>Visszacsatornázás</b><br/>riport a ciklus mappájába és ágába ·<br/>értesítés Slacken / Teamsen ·<br/>opcionálisan automatikus javító kör"]):::fb
+    FB(["<b>Visszacsatornázás</b><br/>riport a ciklus mappájába és ágába ·<br/>értesítés (webhook plugin) ·<br/>opcionálisan automatikus javító kör"]):::fb
 
     IMP["<b>Implementáció + validálás</b><br/>javító kör"]:::dev
 
@@ -263,7 +263,7 @@ flowchart LR
 
 **A PR köre** a fő ágra juttatás **előtti** kapu a PR-es úton: behozzuk a fő ágat a ciklus ágába, és ugyanazt a validálást futtatjuk a *közös* állapoton, a próba-telepítést ugyanazzal a hookkal (kihagyható, ha a helyi zöld kör ugyanerre a kódra szól). Azt bizonyítja, hogy a munka **a fő ággal egyesítve is helyes** — ez az a hibaosztály, amit az izolált ágon futó zöld teszt sosem lát. A PR nélküli úton a helyi validálás a minőségi kapu, ezért merge előtti tesztkör nincs.
 
-Mindkét kör eredménye riportként a ciklus mappájába kerül, és bukásnál hibaleírás és értesítés készül. **A dev-teszt** — valódi, végponttól végpontig futó tesztek egy integrált környezetben, telepítés után, csak a telepített példány ellen (lokális teszt nem futhat benne) — azt bizonyítja, hogy a rendszer **a valódi függőségeivel együtt is működik**; PR nélkül az `/as-merge-deploy-test` futtatja a merge előtt — előbb ellenőrzi, hogy a validálás a mai fő ágon futott (ha a fő ág mozdult, a szinkronra és az újravalidálásra küld) —, és bukásnál önjáró hurokkal javít, beavatkozás nélkül (a validálás köre újra a kódelemzővel és kódreview-val fut, a léptetett verzióval próba-telepít, a dev-környezetre telepít és dev-tesztel; a zöld hurok után nincs újabb kérdés — [a ciklusvég dev-teszt hurka](docs/hu/self-healing-loops.md#dev-test-loop)); PR-rel **a merge után, a projekt CI/CD-jében** fut, a kereten kívül ([Az Ale-spec SDLC](docs/hu/alespec-sdlc.md)).
+Mindkét kör eredménye riportként a ciklus mappájába kerül, és bukásnál hibaleírás készül — értesítés is, ha a projekt az `after` pontokra `webhook` vagy `command` példányt állított be. **A dev-teszt** — valódi, végponttól végpontig futó tesztek egy integrált környezetben, telepítés után, csak a telepített példány ellen (lokális teszt nem futhat benne) — azt bizonyítja, hogy a rendszer **a valódi függőségeivel együtt is működik**; PR nélkül az `/as-merge-deploy-test` futtatja a merge előtt — előbb ellenőrzi, hogy a validálás a mai fő ágon futott (ha a fő ág mozdult, a szinkronra és az újravalidálásra küld) —, és bukásnál önjáró hurokkal javít, beavatkozás nélkül (a validálás köre újra a kódelemzővel és kódreview-val fut, a léptetett verzióval próba-telepít, a dev-környezetre telepít és dev-tesztel; a zöld hurok után nincs újabb kérdés — [a ciklusvég dev-teszt hurka](docs/hu/self-healing-loops.md#dev-test-loop)); PR-rel **a merge után, a projekt CI/CD-jében** fut, a kereten kívül ([Az Ale-spec SDLC](docs/hu/alespec-sdlc.md)).
 
 ## Teljes ciklus vs. quick flow
 
@@ -289,7 +289,7 @@ Részletek: [Teljes ciklus vs. quick flow](docs/hu/routes.md) · [Egyszerűsíte
 - **Auditálható nyom.** A követelménytől a tesztbizonyítékig minden lépés commitolt dokumentumban él — utólag megválaszolható, miért született egy döntés, és mi bizonyítja, hogy működik.
 - **Megszakítható munka.** Az állapot a lemezen van, nem egy beszélgetés memóriájában: egy `/clear`, egy összeomlás vagy egy napokkal későbbi visszatérés után a folyamat onnan folytatódik, ahol abbamaradt.
 - **Kontrollált költség.** A drága modellt csak ott használjuk, ahol tényleg kell — a munka nagyobbik fele olcsó modellen, alacsony efforton fut.
-- **Illeszkedik a meglévő folyamatokhoz.** PR-alapú review, védett fő ág, CI/CD, kódelemző (pl. Sonar, pluginként cserélhető), integrált tesztkörnyezet, Slack/Teams értesítés, teszt-menedzsment — a keret **ezekbe illeszkedik be, nem helyettük jön**.
+- **Illeszkedik a meglévő folyamatokhoz.** PR-alapú review, védett fő ág, CI/CD, kódelemző (alapból a Sonar — helyben vagy a saját szervereden — vagy egy másik gyári plugin), integrált tesztkörnyezet, Slack/Teams értesítés és Jira (pluginként), teszt-menedzsment — a keret **ezekbe illeszkedik be, nem helyettük jön**.
 
 ## Dokumentáció
 
@@ -310,13 +310,12 @@ A részletes leírás témánként egy-egy oldalon él a [`docs/hu/`](docs/hu/RE
 | [Egyszerűsített (lightweight) flow](docs/hu/lightweight-flow.md) | A háromfázisú út: folyamatábra, kör-megszakítók, opcionális ágensek, indító prompt. |
 | [Az önjavító hurkok](docs/hu/self-healing-loops.md) | Az `05-analyze` és a `07-validate` hurok részletesen, plusz a közös konvencióik. |
 | [Egy ciklus artifact fájljai](docs/hu/cycle-artifacts.md) | Mit hagy maga után egy ciklus, a fázisok közötti átadás, a `plan.md` táblái, a kérdéskezelés és a `Kész` státusz-lifecycle. |
-| [Minőségi kapuk, döntési napló és review](docs/hu/quality-gates.md) | A kódelemzés (a Sonar-plugin), a döntési napló, a validációs riport és az as-reviewer ágens. |
+| [Minőségi kapuk, döntési napló és review](docs/hu/quality-gates.md) | A kódelemzés (a `validate_scan` pont pluginjai), a döntési napló, a validációs riport és az as-reviewer ágens. |
 | [docs-generated/ — élő dokumentáció](docs/hu/living-docs.md) | Az élő rendszerdokumentáció, a teszt-konvenciók, a PDF-export és a cikluson kívüli teszt-futtatás. |
 | **Beállítás és integráció** | |
 | [conventions.md — Projekt konvenciók](docs/hu/conventions.md) | A projekt konvenciós fájlja, a branching stratégia, a worktree-k és a fázis-záró commit. |
 | [Modellek és effort-szintek automatikus választása](docs/hu/model-selection.md) | Melyik lépés melyik modellen, mekkora efforton fut, és hogy ezt a `models.json` hogyan vezérli. |
-| [Pluginok](docs/hu/plugins.md) | Mi a plugin, hol él, a `plugin.json`, a hookok és a `result.json`, hogyan köti be a `conventions.md` — és hogyan írsz sajátot. |
-| [A Sonar-plugin beállítása](docs/hu/sonar-plugin.md) | A Sonar mint kódelemző: a három mód, hol él a cím, a kulcs és a token, a scanner nyelvenkénti beállítása, a lefedettség, az „új kód”, és ha megáll. |
+| [Pluginok](docs/hu/plugins.md) | Hogyan épül fel egy plugin (a pontok, a bemenet és a válasz), a kód és a példány, a példányosítás az `/as-project-setup`-pal, az új plugin — és a nyolc gyári plugin (köztük a Sonar). |
 | [CICD](docs/hu/centralized-ci.md) | A PR feladása utáni gépi kör: a lánc, a `.ci/` belépők, a szolgáltatói beállítások, a titkok és a hibakeresés. |
 | [Ágens-specifikus integráció](docs/hu/platform-integration.md) | A platform-korlátok: parancs-futtatás a subagentekben, Antigravity CLI, Codex CLI. |
 | **Referencia** | |

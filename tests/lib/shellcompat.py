@@ -3,7 +3,7 @@
 Egyik sem futtatható a tesztgépen úgy, ahogy a felhasználónál fut (a 5.1 csak Windowson
 létezik), ezért a T0 a forrást méri:
 
-- `install.sh`: nincs benne bash 4-es elem (kisbetűsítő / nagybetűsítő kifejtés,
+- `install.sh` és `install-plugin.sh`: nincs bennük bash 4-es elem (kisbetűsítő / nagybetűsítő kifejtés,
   `read -i`, `mapfile`, `declare -A` …) — a valódi futást a `T1/bash32/*` adja;
 - a termék minden `.ps1` fájlja ASCII vagy UTF-8 BOM-mal kezdődik: a 5.1 a BOM nélküli
   fájlt a rendszer ANSI-kódlapján olvassa, és a nem ASCII karakterek elcsúsznak;
@@ -120,7 +120,7 @@ def check_ps1(path):
 
 
 def check():
-    problems = check_bash(ROOT / "install.sh")
+    problems = check_bash(ROOT / "install.sh") + check_bash(ROOT / "install-plugin.sh")
     for p in product_ps1():
         problems += check_ps1(p)
     return problems

@@ -452,8 +452,8 @@ SCRIPT_MESSAGE_PREFIXES = (
 )
 SCRIPT_MESSAGE_KEYS = {
     "ci_empty", "ci_see_failure_desc", "ci_not_fixable_see_desc", "ci_ds22_close_desc",
-    "ci_ds22_fixed", "ci_local_mode", "ci_fork_pr", "ci_run_url", "ci_fail_desc",
-    "ci_fail_resume", "ci_commit_merge_base", "ci_commit_roadmap_closed",
+    "ci_ds22_fixed", "ci_local_mode", "ci_fork_pr",
+    "ci_commit_merge_base", "ci_commit_roadmap_closed",
 }
 
 
@@ -512,7 +512,7 @@ def check_pair(prompts_dir, base, name, ref, lang, keys, rep, paths=None, where=
     """A fájlpárra futó ellenőrzések: 11.3 (marker-halmaz), 11.4 (frontmatter),
     11.6 (szabály-ID), 11.7 (szekció-szerkezet), 11.8 (fence), 11.10
     (imperatívusz), 11.12 (nyelvi token), 11.13 (nyelvfüggetlen token). A `paths`
-    (két út) és a `where` a pluginok nyelvi fájljainak párjához."""
+    (két út) és a `where` egy tetszőleges fájlpárhoz."""
     a_path, b_path = paths or (tree_dir(prompts_dir, base, ref) / name,
                                tree_dir(prompts_dir, base, lang) / name)
     a, b = a_path.read_text(encoding="utf-8"), b_path.read_text(encoding="utf-8")
@@ -608,42 +608,6 @@ def check_pair(prompts_dir, base, name, ref, lang, keys, rep, paths=None, where=
                      f"szerepel — a nyelvfüggetlen tokenek nem tűnhetnek el fordításkor")
 
 
-def check_plugins(prompts_dir, langs, ref, keys, rep, strict):
-    """11.14 — a keret beépített pluginjainak nyelvi fájljai (`prompts/plugins/<fajta>/<név>/
-    lang/<nyelv>/`): a fájlhalmaz nyelvenként azonos (a `--strict` alatt FAIL), és a párokon a
-    projekt-nyelvi blokkok ellenőrzései futnak (címsor-szerkezet, marker, token, kódblokk-
-    infostring)."""
-    base_dir = prompts_dir / "plugins"
-    if not base_dir.is_dir():
-        return 0
-    count = 0
-    for lang_root in sorted(base_dir.glob("*/*/lang")):
-        rel = lang_root.relative_to(prompts_dir).as_posix()
-        ref_dir = lang_root / ref
-        sides = {lg: lang_root / lg for lg in langs if (lang_root / lg).is_dir()}
-        if ref not in sides:
-            rep.fail("11.14", rel, f"nincs `{ref}` (referencia) nyelvi mappa")
-            continue
-        for lang in langs:
-            if lang == ref:
-                continue
-            if lang not in sides:
-                (rep.fail if strict else rep.warn)("11.14", f"{rel}/{lang}", "hiányzik a nyelvi mappa")
-                continue
-            a, b = md_names(ref_dir), md_names(sides[lang])
-            for name in sorted(a - b):
-                (rep.fail if strict else rep.warn)("11.14", f"{rel}/{lang}/{name}",
-                                                   f"hiányzik (a {ref} oldalon megvan)")
-            for name in sorted(b - a):
-                (rep.fail if strict else rep.warn)("11.14", f"{rel}/{ref}/{name}",
-                                                   f"hiányzik (a {lang} oldalon megvan)")
-            for name in sorted(a & b):
-                check_pair(prompts_dir, "lang", name, ref, lang, keys, rep,
-                           paths=(ref_dir / name, sides[lang] / name), where=f"{rel}/{lang}/{name}")
-                count += 1
-    return count
-
-
 def check_unknown_tokens(prompts_dir, langs, keys, rep):
     """11.12 — a féloldalas fákon is: minden token kulcsa létezzen. A
     `check_pair` csak a párokat látja; egy egynyelvű fa tokenjei így is
@@ -700,12 +664,11 @@ def main():
     keys = check_status_keys(prompts_dir, langs, ref, rep)
     for base, name, a_lang, b_lang in pairs:
         check_pair(prompts_dir, base, name, a_lang, b_lang, keys, rep)
-    plugin_pairs = check_plugins(prompts_dir, langs, ref, keys, rep, args.strict)
     check_unknown_tokens(prompts_dir, langs, keys, rep)
 
     mode = "strict" if args.strict else "default"
     print(f"LANG-PARITY [{mode}] — nyelvek: {', '.join(langs)} (referencia: {ref}) · "
-          f"{len(pairs)} fájlpár ellenőrizve" + (f", a pluginokban {plugin_pairs}" if plugin_pairs else ""))
+          f"{len(pairs)} fájlpár ellenőrizve")
     if rep.warns and not args.check:
         print(f"\n  WARN ({len(rep.warns)}) — a `--strict` ezekből FAIL-t csinál:")
         for check, where, msg in rep.warns[:40]:

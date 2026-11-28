@@ -1,0 +1,14 @@
+{
+  "contract": 1,
+  "name": "agent",
+  "type": "agent",
+  "version": "1.0.0",
+  "description": "General agent plugin: a read-only subagent (as-plugin-agent-low, -medium or -high) does the task in the instance's instructions.md and writes the plugin answer.",
+  "defaults": {
+    "run": [],
+    "teardown": [],
+    "plugin_settings": {
+      "instructions": "instructions.md"
+    }
+  }
+}

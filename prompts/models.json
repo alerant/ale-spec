@@ -82,6 +82,15 @@
     },
     "as-test-runner": {
       "effort": "low"
+    },
+    "as-plugin-agent-low": {
+      "effort": "low"
+    },
+    "as-plugin-agent-medium": {
+      "effort": "medium"
+    },
+    "as-plugin-agent-high": {
+      "effort": "high"
     }
   },
   "copilot": {
@@ -156,6 +165,15 @@
     },
     "as-test-runner": {
       "effort": "low"
+    },
+    "as-plugin-agent-low": {
+      "effort": "low"
+    },
+    "as-plugin-agent-medium": {
+      "effort": "medium"
+    },
+    "as-plugin-agent-high": {
+      "effort": "high"
     }
   },
   "claude": {
@@ -224,6 +242,15 @@
     },
     "as-test-runner": {
       "effort": "low"
+    },
+    "as-plugin-agent-low": {
+      "effort": "low"
+    },
+    "as-plugin-agent-medium": {
+      "effort": "medium"
+    },
+    "as-plugin-agent-high": {
+      "effort": "high"
     }
   },
   "cursor": {
@@ -318,6 +345,15 @@
     },
     "as-test-runner": {
       "effort": null
+    },
+    "as-plugin-agent-low": {
+      "effort": null
+    },
+    "as-plugin-agent-medium": {
+      "effort": null
+    },
+    "as-plugin-agent-high": {
+      "effort": null
     }
   },
   "codex": {
@@ -367,6 +403,15 @@
     },
     "as-test-runner": {
       "effort": "low"
+    },
+    "as-plugin-agent-low": {
+      "effort": "low"
+    },
+    "as-plugin-agent-medium": {
+      "effort": "medium"
+    },
+    "as-plugin-agent-high": {
+      "effort": "high"
     }
   }
 }

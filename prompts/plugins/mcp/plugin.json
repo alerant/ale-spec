@@ -1,0 +1,17 @@
+{
+  "contract": 1,
+  "name": "mcp",
+  "type": "mcp",
+  "version": "1.0.0",
+  "description": "General MCP plugin: the model calls one tool of an MCP server per the instance's instructions.md and translates the reply into the plugin answer.",
+  "defaults": {
+    "run": [],
+    "teardown": [],
+    "plugin_settings": {
+      "server": "",
+      "tool": "",
+      "check_tool": "",
+      "instructions": "instructions.md"
+    }
+  }
+}

@@ -21,13 +21,12 @@ A keretrendszer referencia-dokumentációja, témánként egy oldal. Az angol fa
 | [Egyszerűsített (lightweight) flow](lightweight-flow.md) | A háromfázisú út: folyamatábra, kör-megszakítók, opcionális ágensek, indító prompt. |
 | [Az önjavító hurkok](self-healing-loops.md) | Az `05-analyze` és a `07-validate` hurok részletesen, plusz a közös konvencióik. |
 | [Egy ciklus artifact fájljai](cycle-artifacts.md) | Mit hagy maga után egy ciklus, a fázisok közötti átadás, a `plan.md` táblái, a kérdéskezelés és a `Kész` státusz-lifecycle. |
-| [Minőségi kapuk, döntési napló és review](quality-gates.md) | A kódelemzés (a Sonar-plugin), a döntési napló, a validációs riport és az as-reviewer ágens. |
+| [Minőségi kapuk, döntési napló és review](quality-gates.md) | A kódelemzés (a `validate_scan` pont pluginjai), a döntési napló, a validációs riport és az as-reviewer ágens. |
 | [docs-generated/ — élő dokumentáció](living-docs.md) | Az élő rendszerdokumentáció, a teszt-konvenciók, a PDF-export és a cikluson kívüli teszt-futtatás. |
 | **Beállítás és integráció** | |
 | [conventions.md — Projekt konvenciók](conventions.md) | A projekt konvenciós fájlja, a branching stratégia, a worktree-k és a fázis-záró commit. |
 | [Modellek és effort-szintek automatikus választása](model-selection.md) | Melyik lépés melyik modellen, mekkora efforton fut, és hogy ezt a `models.json` hogyan vezérli. |
-| [Pluginok](plugins.md) | Mi a plugin, hol él, a `plugin.json`, a hookok és a `result.json`, hogyan köti be a `conventions.md` — és hogyan írsz sajátot. |
-| [A Sonar-plugin beállítása](sonar-plugin.md) | A Sonar mint kódelemző: a három mód, hol él a cím, a kulcs és a token, a scanner nyelvenkénti beállítása, a lefedettség, az „új kód”, és ha megáll. |
+| [Pluginok](plugins.md) | Hogyan épül fel egy plugin (a pontok, a bemenet és a válasz), a kód és a példány, a példányosítás az `/as-project-setup`-pal, az új plugin — és a nyolc gyári plugin (köztük a Sonar). |
 | [CICD](centralized-ci.md) | A PR feladása utáni gépi kör: a lánc, a `.ci/` belépők, a szolgáltatói beállítások, a titkok és a hibakeresés. |
 | [Ágens-specifikus integráció](platform-integration.md) | A platform-korlátok: parancs-futtatás a subagentekben, Antigravity CLI, Codex CLI. |
 | **Referencia** | |
