@@ -56,7 +56,7 @@
 | [`list30`](improvement-cycles/improve-list30.md) | `list30` — Fekete doboz pluginok a validate három pontján, külön plugin-telepítővel; a Sonar az első gyári plugin (alapból `local`, `remote`-ra állítható) | `Master merge kész` (2026-11-28) | `improve-list30` | 2026-11-25 | 2026-11-28 `7f2fb56` | — | beolvasztva a main-be; 13 csomag, a keret tesztje zöld (917 eset) |
 | [`list31`](improvement-cycles/improve-list31.md) | `list31` — A plugin-pontok minden fázisban; a statikus tábla helyén az `implement` pontja; a `sonar-remote` két gyengesége; három új gyári plugin | `Master merge kész` (2026-11-28) | `improve-list31` | 2026-11-28 | 2026-11-28 `d96f209` | — | beolvasztva a main-be; P1–P11, a keret tesztje zöld (928 eset) |
 | [`list32`](improvement-cycles/improve-list32.md) | `list32` — A `testmo` gyári plugin: a validálás eredményei és a teszt-forgatókönyvek a Testmo-ban | `Master merge kész` (2026-11-29) | `improve-list32` | 2026-11-29 | 2026-11-29 `be7eab9` | — | beolvasztva a `main`-be, új GitHub-release nélkül |
-| [`list33`](improvement-cycles/improve-list33.md) | `list33` — Gyakorló mód: `install.sh --training-mode`, percek alatt lefutó analyze és validate | `Végrehajtás alatt` (2026-11-29) | `improve-list33` | 2026-11-29 | — | — | `P1`–`P2` kész |
+| [`list33`](improvement-cycles/improve-list33.md) | `list33` — Gyakorló mód: `install.sh --training-mode`, percek alatt lefutó analyze és validate | `Végrehajtás alatt` (2026-11-29) | `improve-list33` | 2026-11-29 | — | — | `P1`–`P3` kész |
 
 ## Hibajavítások
 

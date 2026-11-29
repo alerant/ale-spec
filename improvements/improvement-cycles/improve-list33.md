@@ -1,6 +1,6 @@
 # `list33` — Gyakorló mód: `install.sh --training-mode`, percek alatt lefutó analyze és validate
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-29) — `P1`–`P2` kész
+> **Állapot:** `Végrehajtás alatt` (2026-11-29) — `P1`–`P3` kész
 > **Branch:** `improve-list33`
 >
 > **A cél** (a Felhasználó, 2026-11-29): *„az új körben be fogunk vezetni az alespec install.sh-ba egy új
@@ -336,6 +336,18 @@ skip_exemptions: []
 
 ## 7. Napló
 
+- 2026-11-29 — `P3` kész: `prompts/skills-{hu,en}/training/07-validate.md` — egy teljes kör (`round-log.py open --type
+  teljes`), a gyors tesztek, a `validate_scan` + egy `as-reviewer`, a terv minden `validate`-kategóriája, a `08` kapuinak
+  jelzése, DoD- / tasks- / TR3-kapu + `test-substance-check`; kihagyva a 3/b és a 3/c (`round-log.py step
+  --skip-category "sandbox|…" --skip-category "dev-deploy|…"`, mert a RUN1 a telepítést érintő ciklusnál a két kategóriát
+  várja, és csak a `--skip-category` sort fogadja el felmentésként) és az `as-test-reviewer` (a záró kapu a
+  `--require-test-review` nélkül fut — a `phase-commit.py` záró kapuja amúgy sem kéri). Bukás → a mai megállás-ág javítás
+  nélkül (`failure-counter.py` `FAIL` + `STOP`, `round-log.py close --final`, hibaleírás, `after_validate --stopped`,
+  `phase-commit.py --result stop`); a `dev-test` kör-mappa a `DT-NN` tételekkel `FAIL`. A közös blokkok (`validate-round`,
+  `validate-steps`) `INCLUDE`-dal, a `validate-loop` hurok-része nincs benne; egy eltérés-tábla mondja ki, hogy a beemelt
+  szöveg hurok-említései nem érvényesek. Próbák: paritás default + `--strict` zöld (136 pár; egy `bash` blokkban a
+  `--round-type` és a `--details` értéke helyőrzőre cserélve, mert parancsot nem fordítunk), `product-text-check` zöld,
+  a renderelés mind a négy nyelvpáron feloldatlan token nélkül (1204–1206 sor).
 - 2026-11-29 — **a Felhasználó döntése a megállásra:** a gyakorló `05` a javító lépés után egy **rövid záró ellenőrzést**
   futtat (2. iteráció: a mechanikus kapu a teljes ciklusra, a két elemzés csak a javított részekre, `--since HEAD` —
   ugyanaz a minta, mint a teljes `05` záró ellenőrzése); tiszta → `PASS`, új `Must fix` → `FAIL`, újabb javítás nélkül.
