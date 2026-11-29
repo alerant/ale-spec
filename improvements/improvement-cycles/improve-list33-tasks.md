@@ -22,7 +22,7 @@
 ## C. Végrehajtás
 
 - [x] `P1` — a telepítő (`install.sh`, `install.ps1`, `install-helper.py`, `alespec-version.py`, `lang-parity-check.py`)
-- [ ] `P2` — a gyakorló `05-analyze` (`hu`, `en`)
+- [x] `P2` — a gyakorló `05-analyze` (`hu`, `en`)
 - [ ] `P3` — a gyakorló `07-validate` (`hu`, `en`)
 - [ ] `P4` — a gyakorló `validate-quick-flow` (`hu`, `en`)
 - [ ] `P5` — a figyelmeztetés (`training_banner`, `phase-commit.py`, `main-ahead-check.py`, a `00`/`09`/`09a`/`09b` hívása, T0-esetek)

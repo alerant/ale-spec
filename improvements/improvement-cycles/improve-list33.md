@@ -1,6 +1,6 @@
 # `list33` — Gyakorló mód: `install.sh --training-mode`, percek alatt lefutó analyze és validate
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-29) — `P1` kész
+> **Állapot:** `Végrehajtás alatt` (2026-11-29) — `P1`–`P2` kész
 > **Branch:** `improve-list33`
 >
 > **A cél** (a Felhasználó, 2026-11-29): *„az új körben be fogunk vezetni az alespec install.sh-ba egy új
@@ -336,6 +336,15 @@ skip_exemptions: []
 
 ## 7. Napló
 
+- 2026-11-29 — **a Felhasználó döntése a megállásra:** a gyakorló `05` a javító lépés után egy **rövid záró ellenőrzést**
+  futtat (2. iteráció: a mechanikus kapu a teljes ciklusra, a két elemzés csak a javított részekre, `--since HEAD` —
+  ugyanaz a minta, mint a teljes `05` záró ellenőrzése); tiszta → `PASS`, új `Must fix` → `FAIL`, újabb javítás nélkül.
+  Script nem változik. `P2` kész: `prompts/skills-{hu,en}/training/05-analyze.md` — két párhuzamos elemzés (`as-analyzer`
+  hatókör nélkül, a kategóriából jövő `AF`/`AC`/`AN` prefixszel, mert a riport kapuja ezeket ismeri; `as-analyzer-exec`),
+  egy döntés-kérdés, célfázisonként egy fixer, `write-scope-check`, a kapu egyszer, záró ellenőrzés; a plugin-pontok,
+  a riport és a fázis-záró commit a mai alakban. Jelölő sor: `<!-- alespec:training-version -->`. Próbák:
+  `lang-parity-check` default + `--strict` zöld (135 pár), `product-text-check` zöld, a telepítő láncán (frontmatter,
+  INCLUDE, tokenek) mind a négy nyelvpáron feloldatlan token nélkül renderel (667–669 sor).
 - 2026-11-29 — **megállás a `P2` előtt, döntés kell.** A mérés szerint a `L33-D2` gyakorló `05`-je („egy fixer-hívás,
   újraelemzés nélkül”, utána `PASS`) a mai riport-kapun nem megy át: az `analyze-gate-check.py --report-only` RC9-szabálya
   (`analyze-gate-check.py:4494–4498`) `PASS`-t csak akkor enged, ha a lezáró iterációban nincs `Must fix` vagy kért tétel —
