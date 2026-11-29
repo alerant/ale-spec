@@ -24,7 +24,7 @@
 
 ## C. Végrehajtás
 
-- [ ] `P1` — a keret kiegészítései
+- [x] `P1` — a keret kiegészítései
 - [ ] `P2` — a plugin
 - [ ] `P3` — a T0-esetek
 - [ ] `P4` — a pont-ábra táblázattá
@@ -35,7 +35,7 @@
 ### Elfogadási próbák
 
 - [ ] `E1` — validate / selftest, install-plugin lista
-- [ ] `E2` — T0: a bemenet új mezői, `formatum`
+- [x] `E2` — T0: a bemenet új mezői, `formatum`
 - [ ] `E3` — T0: `results`, `rest` út
 - [ ] `E4` — T0: `results`, `cli` út
 - [ ] `E5` — T0: összekötés (vagy tartalék)

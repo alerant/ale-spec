@@ -2587,6 +2587,7 @@ def run_table(args):
                  "forras": row.get("forras", args.table_source),
                  "parancs": cmd,
                  "kornyezet": (row.get("kornyezet") or "").strip() or "—",
+                 "formatum": (row.get("formatum") or "").strip(),
                  "passed": 0, "failed": 0, "skipped": 0, "failed_items": [],
                  "eredmeny": None, "status": "FAIL"}
 

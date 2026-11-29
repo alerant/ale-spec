@@ -23,7 +23,8 @@
       "required": ["phase", "name"],
       "properties": {
         "phase": { "type": "string" },
-        "name": { "type": "string", "description": "an anchor name from the catalog" }
+        "name": { "type": "string", "description": "an anchor name from the catalog" },
+        "stopped": { "type": "boolean", "description": "true on the phase's stop path (--stopped); absent otherwise" }
       }
     },
     "action": { "enum": ["run", "teardown", "check"] },
@@ -41,8 +42,37 @@
         "head_commit": { "type": ["string", "null"] },
         "round": {
           "type": "object",
-          "description": "only at validate_scan",
+          "description": "at the three validate points (before_validate, validate_scan, after_validate)",
           "properties": { "number": { "type": "integer" }, "dir": { "type": "string" } }
+        },
+        "scenarios": {
+          "type": "array",
+          "description": "the TS-NN scenarios of the cycle's plan.md; absent without plan.md",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "scope": { "type": ["string", "null"], "description": "local | remote | null" },
+              "name": { "type": "string" },
+              "dods": { "type": "array", "items": { "type": "string" } },
+              "what": { "type": "string" },
+              "prerequisite": { "type": "string" },
+              "cleanup": { "type": "string" },
+              "steps": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": { "step": { "type": "string" }, "call": { "type": "string" },
+                                  "expected": { "type": "string" } }
+                }
+              }
+            }
+          }
+        },
+        "test_cases": {
+          "type": "object",
+          "description": "test function -> [TC-/TS- ids], from the plan's test-file datasheets; absent without plan.md",
+          "additionalProperties": { "type": "array", "items": { "type": "string" } }
         }
       }
     }

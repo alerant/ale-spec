@@ -1,6 +1,6 @@
 # `list32` — A `testmo` gyári plugin: a validálás eredményei és a teszt-forgatókönyvek a Testmo-ban
 
-> **Állapot:** `Végrehajtásra kész` (2026-11-29) — validálva két körben: 26 lelet, 22 javítva, 4 kérdésből döntés (`Q7`–`Q10`)
+> **Állapot:** `Végrehajtás alatt` (2026-11-29) — `P1` kész; a `P2` mérése a Felhasználó jelére vár
 > **Branch:** `improve-list32`
 >
 > **A cél** (a Felhasználó, 2026-11-28): *„új gyári command plugin, amely a validálás teszt-riportjait (JUnit XML)
@@ -234,6 +234,17 @@ skip_exemptions: []
   lépés-listája, a JUnit-író futtató a környezet-építésből, a söprés halott kifejezése, `directory-structure :155`,
   a `P7` végső ellenőrzése, az `E10`–`E12` sorrendje), 1 kérdésből döntés: `Q10` (a Testmo-kérdés csak az első
   beállításban, saját horgonnyal).
+- 2026-11-29 — végrehajtás, `P1`: a `plugin-run.py` a `cycle.round`-ot mind a három validate-ponton adja, a
+  `--stopped` alatt `point.stopped: true`-t, `plan.md`-vel a `cycle.scenarios`-t (új `doc_parsers.ts_scenarios`, a
+  `parse_ts_blocks` blokkjaira építve; a kapuk és a `parse_ts_blocks` változatlan) és a `cycle.test_cases`-t; a
+  `run-tests.py` kategória-tétele `formatum`-ot kap; a séma és a 9. szakasz `P1` sorai átvezetve. Próbák: új T0-eset
+  `T0/scripts/plugin-run/input-fields` (a három validate-pont, `--stopped`, `plan.md`-vel és nélküle, angol terv a
+  `ts_scenarios`-on), a `run-tests/code-fingerprint` a `formatum`-ot is méri; a plugin-run esetek mind zöldek;
+  a teljes T0 (`20261129T061024Z-dev`): 416 zöld, a 144 telepítési eset csak a referencia-jegyzéken piros — a
+  `doc_parsers.py`, a `plugin-input.schema.json`, a `plugin-run.py`, a `run-tests.py`, a `cycle-artifacts.md` és a
+  `plugins.md` szándékolt változása —, ezért `--accept` (`20261129T061800Z-dev`, 144 zöld).
+- 2026-11-29 — megállás a `P2` mérése előtt (8.2 a): a `dt-demo` projektben az „Automation linking” bekapcsolása
+  a Felhasználóé, és a mérés ír a projektbe; a jele után a `/asdev-impl-improvement-from-spec improve-list32` folytatja.
 
 ## 8. Végrehajtási utasítás
 
