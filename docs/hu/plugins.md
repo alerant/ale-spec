@@ -431,6 +431,7 @@ A sor alakja `példány (kód, típus)`. A fa a használt pontokat mutatja, fáz
 | [`agent`](#agent) | `agent` | egy csak olvasó alágens a példány feladatával | nincs | igen (példány nélkül) |
 | [`webhook`](#webhook) | `command` | üzenet Slack- vagy Teams-webhookra | nincs (a 09-es `after` pontokra) | nem |
 | [`jira`](#jira) | `command` | Jira-jegy olvasása, komment, státusz-váltás | nincs | nem |
+| [`testmo`](#testmo) | `command` | a validálás JUnit-eredményei Testmo automation run-ként, a teszt-terv `TS-NN` forgatókönyvei Testmo-tesztesetként, az eredmények hozzájuk kötve | nincs (`results` → `after_validate`, `cases` → `after_plan_test`) | nem |
 
 Az alfejezetek a `plugin_settings` fontos kulcsait sorolják; a teljes lista és az alapértékek a plugin `plugin.json`-jában, a kérdések a `setup_plugin.md`-ben állnak. A `check` mindegyiknél a beállítás végén fut: `python3 <platform-scripts-mappa>/plugin-run.py --check <példány>`.
 
@@ -970,6 +971,68 @@ Write `acceptance-report.md` in the out_dir (criterion, verdict, evidence) and l
 | `SKIPPED`: ismeretlen átmenet | a `transition` neve nem egyezik a munkafolyamat átmenetével vagy cél-státuszával | a név a Jira felületéről, pontosan |
 | a CI-ben „Done”-ra vált egy be nem olvasztott PR jegye | a beolvasztáshoz kötött `transition` példány a CI-ben is fut | `skip_in_ci: true` |
 | a `check` `FAIL_FATAL`: egy beállítás vagy titok hiányzik | a példány hiányos, vagy a titok nincs a megnevezett helyen | `/as-project-setup <példány>`; a titok a `.alespec-secrets/`-be |
+
+### `testmo`
+
+**Mire való.** A projekt teszt-eredményei ne csak a ciklus `test-report/` mappájában legyenek, hanem a csapat Testmo-példányában is, futásonként visszakereshetően. Példányonként egy mód (`mode`):
+
+- **`results`** (`after_validate`) — a validálás utolsó körének `results.json`-jából a `junit` formátumú kategóriák eredményfájljai egy Testmo **automation run**-ba, kategóriánként egy threadbe (a thread `Category` mezőjével). A futás neve `cycle-NN · round-NN`, a PR körében `· pr`, a megállás-ágon `· STOPPED` (a pont minden kimeneten fut, a CI-ben is); a forrás (`source`) a kategóriák neve (`source_prefix`-szel); a címkék `alespec`, `cycle-NN`, az ág és az `extra_tags`; a mezők a ciklus, a kör, a commit, az ág, a `dirty` és a kimenet; a linkek a PR és a CI-futás, ha ismertek. Feltöltés után **összeköti** az automatizált teszteket a ciklus `TS-NN` teszteseteivel: a terv teszt-adatlapjainak teszt-függvény → `TS-NN` párjai (a bemenet `cycle.test_cases`) szerint; egy JUnit-teszt egy függvényhez tartozik, ha a neve a `[` / `(` előtti részig egyezik vele, vagy a `<classname>.<name>` erre végződik.
+- **`cases`** (`after_plan_test`) — a `plan.md` `TS-NN` forgatókönyvei (a bemenet `cycle.scenarios`) Testmo-**tesztesetként**, a ciklus mappájának nevével elnevezett Testmo-mappában (a `folder_root` alatt, ha van): az eset neve `TS-NN — <név>`, címkéi `alespec`, `cycle-NN`, `ts-nn`; a lépés-tábla soronként egy lépés (a lépés és a hívás → lépés, az elvárt eredmény → elvárt), a „mit tesztelünk”, az előfeltétel, a takarítás és a DoD-ok a leírásba. Ismételt futás frissít, duplikátum nincs; a tervből kikerült `TS-NN` esete `alespec-retired` címkét kap (törlés nincs), visszatérve a címke lekerül. A megállás-ágon (a terv nincs jóváhagyva) `SKIPPED`, Testmo-hívás nélkül.
+
+A két mód együtt adja a teljes képet, ezért egy Testmo-t használó csapatnak **két példány** kell, ugyanazzal a példánnyal, projekttel és tokennel. Ha a terv a 03b zárása után változik (a 05 javító hurka, egy drift), a `cases` példány egy további pontra is köthető, például az `after_analyze`-ra.
+
+**Két feltöltési út** (`uploader`, csak a `results`-nél): **`rest`** (alap) — a plugin maga alakítja a JUnit-et a Testmo teszt-tételévé (a hivatalos CLI szabályai szerint: a kulcs a `<classname>.<name>` sha256-ja, az idő mikroszekundumban, a hiba szövege kiemelt mezőben), és a REST API-t hívja, kötegenként legfeljebb 250 teszttel; **`cli`** — a hivatalos Testmo CLI (`@testmo/testmo-cli`, `cli_version`) egy konténerben (`runtime: auto` = podman, aztán docker; `local` = a gépen lévő `npx`), a kör mappája csak olvasható kötettel, a token csak `-e TESTMO_TOKEN`-nel; a CLI kimenete az `out_dir` `testmo-cli.log`-jába. A két út ugyanazt a futás-alakot adja. A `cases` mód és az összekötés mindig REST.
+
+**Az összekötés bekapcsolása.** A Testmo-projekt beállításaiban az **„Automation linking”** legyen bekapcsolva; nélküle a feltöltés megtörténik, az összekötés figyelmeztetéssel elmarad.
+
+**Pont.** Nincs alap-bekötés; az `/as-project-setup` első beállítása kérdez rá: `results` → `after_validate` (50), `cases` → `after_plan_test` (50).
+
+**`plugin_settings`:** `mode` (`results` · `cases`), `instance` (a példány címe, például `https://yourcompany.testmo.net`), `project_id` (a projekt száma), `token_env` (a token változójának neve), `uploader` (`rest` · `cli`), `cli_version` (`1.5.0`), `runtime` (`auto` · `podman` · `docker` · `local`), `image` (`docker.io/library/node:22-alpine`), `source_prefix`, `run_name` (`{cycle} · {round}{suffix}`; további helyőrzők: `{cycle_dir}`, `{branch}`), `milestone` (egy meglévő mérföldkő neve; a hiányzó figyelmeztetés), `extra_tags`, `folder_root`, `template` (`Case (steps)`), `only_in_ci` / `skip_in_ci`, `fail_on_upload_error` (`false`), `http_timeout` (`30`).
+
+**Hibakezelés.** Beállítási hiba (hiányzó `instance`, `project_id`, token, ismeretlen `mode`, nem létező `template`) → `FAIL_FATAL` a teendővel. Futás közbeni Testmo-hiba (`401`, `403`, elérhetetlen példány, `5xx`) → `PASS` figyelmeztetéssel (az üzenetben és a `testmo-report.md`-ben); `fail_on_upload_error: true` mellett `FAIL_FATAL`. Hiányzó JUnit-fájl → figyelmeztetés, a többi feltöltődik; egyetlen sincs → `SKIPPED`.
+
+**Titok:** a Testmo API-token (Testmo: a profil, API access), a `.alespec-secrets/`-ben: `TESTMO_05_TOKEN=…`; a második példány ugyanazt a nevet használja. A CI-ben a titok-tárban ugyanezen a néven, tartalékként `TESTMO_TOKEN`-ként. A token csak az `Authorization: Bearer` fejlécbe kerül; parancssorba, naplóba, riportba soha.
+
+**Két kész példány:**
+
+```json
+{
+  "plugin":   "testmo",
+  "enabled":  true,
+  "run":      [ { "point": "after_plan_test", "priority": 50 } ],
+  "teardown": [],
+  "plugin_settings": {
+    "mode": "cases",
+    "instance": "https://yourcompany.testmo.net", "project_id": "1",
+    "token_env": "TESTMO_05_TOKEN"
+  }
+}
+```
+
+```json
+{
+  "plugin":   "testmo",
+  "enabled":  true,
+  "run":      [ { "point": "after_validate", "priority": 50 } ],
+  "teardown": [],
+  "plugin_settings": {
+    "mode": "results",
+    "instance": "https://yourcompany.testmo.net", "project_id": "1",
+    "token_env": "TESTMO_05_TOKEN", "uploader": "rest"
+  }
+}
+```
+
+**Jellemző hibák:**
+
+| tünet | ok | teendő |
+|---|---|---|
+| `PASS` figyelmeztetéssel: HTTP `401` / `403` | a token lejárt, vagy nincs joga a projekthez | új token a Testmo-profilban; a `token_env` értéke |
+| figyelmeztetés: „automation linking is disabled” | a Testmo-projektben ki van kapcsolva az összekötés | a projekt beállításaiban az „Automation linking” bekapcsolása |
+| figyelmeztetés: a ciklusnak nincs Testmo-mappája | a `cases` példány nem futott (vagy más a `folder_root`) | a `cases` példány az `after_plan_test`-en, ugyanazzal a `folder_root`-tal |
+| `FAIL_FATAL`: a sablon nem létezik | a `template` neve nem egyezik a projekt egyik eset-sablonjával | a sablon neve a Testmo-projekt beállításaiból |
+| `SKIPPED`: nincs JUnit-fájl | a futtatási tábla `Formátum` cellája nem `junit`, vagy a riport nem jött létre | a projekt futtatási táblája (`/as-project-setup`), a teszt-riportolás JUnit-tel |
+| `FAIL_FATAL`: nincs futtató a CLI-hez | `uploader: cli`, de nincs podman / docker (vagy `npx` a `local`-hoz) | a futtató telepítése, vagy `uploader: rest` |
 
 ## Lásd még
 

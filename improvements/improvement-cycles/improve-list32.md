@@ -1,6 +1,6 @@
 # `list32` — A `testmo` gyári plugin: a validálás eredményei és a teszt-forgatókönyvek a Testmo-ban
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-29) — `P1` kész; a `P2` mérése a Felhasználó jelére vár
+> **Állapot:** `Végrehajtás alatt` (2026-11-29) — `P1`, `P2` kész
 > **Branch:** `improve-list32`
 >
 > **A cél** (a Felhasználó, 2026-11-28): *„új gyári command plugin, amely a validálás teszt-riportjait (JUnit XML)
@@ -245,6 +245,35 @@ skip_exemptions: []
   `plugins.md` szándékolt változása —, ezért `--accept` (`20261129T061800Z-dev`, 144 zöld).
 - 2026-11-29 — megállás a `P2` mérése előtt (8.2 a): a `dt-demo` projektben az „Automation linking” bekapcsolása
   a Felhasználóé, és a mérés ír a projektbe; a jele után a `/asdev-impl-improvement-from-spec improve-list32` folytatja.
+- 2026-11-29 — a Felhasználó jele (az „Automation linking” bekapcsolva); a `P2` mérése a `dt-demo` (id 1) projektben
+  (a token a `secrets/testmo-api-key`-ből, egy Python-segéddel, kimenet nélkül). **Mért:** mappa `POST projects/1/folders`
+  `{folders:[{name, parent_id}]}`; eset `POST projects/1/cases` `{cases:[{name, folder_id, template_id: 2, tags,
+  custom_description, custom_steps:[{text1, text3}]}]}` (`text1` a lépés, `text3` az elvárt) — **a címkéket a Testmo
+  kisbetűsíti** (`TS-01` → `ts-01`), a plugin kisbetűvel ír és hasonlít; `GET projects/1/cases` szűrői `folder_id`,
+  `tags`, `expands=tags,automation_links` (a címkék ekkor azonosítók, a nevük az `expands`-ben), a lap mérete
+  legfeljebb 100 (15/25/50/100); `PATCH projects/1/cases` `{ids:[…], …}` minden azonosítóra ugyanazt írja, a megadott
+  `tags` és `automation_links` **teljes csere** (az elhagyott megmarad) — a plugin esetenként patchel, és az
+  összekötéseket összefésüli; kötegkorlát a `POST`-nál és a `PATCH`-nél is 100 (a `L32-D8` becslése helyes).
+  **Az összekötés van:** `GET automation/runs/{id}/tests` adja az automatizált tesztek `automation_case_id`-ját,
+  `PATCH projects/1/cases` `{ids:[<eset>], automation_links:[<automation_case_id>…]}` köti (a futás tesztjén utána
+  `repository_case_ids`) — a `L32-D17` tartaléka nem kell. **Eltérés a `L32-D4`-től:** a forrás neve csak `[a-z0-9-]`
+  lehet (`422` „The source format is invalid”), és egy futásnak egy forrása van — a forrás a `source_prefix` és a
+  `junit` kategóriák rendezett, kötőjellel fűzött, normalizált neve; a kategória a thread `Category` mezőjébe kerül (a
+  threadnek neve nem adható). A CLI 1.5.0 forrásából: az `elapsed` mikroszekundum, a hiba szövege `console` (4)
+  típusú, kiemelt mező, az `automation:run:create` a futás azonosítóját a kimenetre írja. A mérés próba-objektumai a
+  projektben maradtak, ellenőrzésre: az `alespec-probe` mappa (id 3, alatta `cycle-01-probe`, id 4) egy esettel
+  (id 1), és két futás (id 4, 5) `alespec-probe` címkével.
+- 2026-11-29 — végrehajtás, `P2`: `prompts/plugins/testmo/` (`plugin.json`, `run.py`, `setup_plugin.md`) — a
+  `results` mód mindkét úton (`rest`: saját JUnit-átalakítás és kötegenként 250 teszt; `cli`: a hivatalos CLI
+  konténerben vagy `npx`-szel, a token csak `-e TESTMO_TOKEN`-nel), az összekötés a mért API-val, a `cases` mód
+  (mappa a `folder_root` alatt, létrehozás 100-as kötegekben, frissítés, `alespec-retired` fel és le), a `check`
+  (olvasó hívás, `cases`-nél a sablon, `cli`-nél a futtató); a `run_name` a `{cycle_dir}` és a `{branch}`
+  helyőrzőt is ismeri, a futás mezői közt az `Anchor` is áll. A 9. szakasz `P2` sorai: a `testmo` alfejezet és a
+  gyári-plugin tábla sora mindkét nyelven. Próbák: `plugin_loader.py validate` zöld, a `selftest` a hiányzó `mode`-ot
+  figyelmeztetésként jelzi; `install-plugin.sh --list` mutatja (a `pwsh` ezen a gépen nincs, a `.ps1` ágat a T1
+  fedi); a nyelvi paritás (alap és `--strict`), a doksi-fa és a termék szövege zöld; a teljes T0
+  (`20261129T083253Z-dev`): 416 zöld, a 144 telepítési eset csak a `.alespec-docs/plugins.md` szándékolt változásán
+  piros → `--accept` (`20261129T084138Z-dev`, 144 zöld).
 
 ## 8. Végrehajtási utasítás
 

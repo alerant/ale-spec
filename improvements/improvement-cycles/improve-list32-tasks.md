@@ -25,7 +25,7 @@
 ## C. Végrehajtás
 
 - [x] `P1` — a keret kiegészítései
-- [ ] `P2` — a plugin
+- [x] `P2` — a plugin
 - [ ] `P3` — a T0-esetek
 - [ ] `P4` — a pont-ábra táblázattá
 - [ ] `P5` — a dokumentáció

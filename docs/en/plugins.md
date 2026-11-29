@@ -431,6 +431,7 @@ A row reads `instance (code, type)`. The tree shows the anchors in use, by phase
 | [`agent`](#agent) | `agent` | a read-only subagent with the instance's task | none | yes (no instance) |
 | [`webhook`](#webhook) | `command` | a message to a Slack or Teams webhook | none (for the 09 `after` anchors) | no |
 | [`jira`](#jira) | `command` | reading a Jira issue, a comment, a status change | none | no |
+| [`testmo`](#testmo) | `command` | the validation's JUnit results as a Testmo automation run, the test plan's `TS-NN` scenarios as Testmo test cases, the results linked to them | none (`results` → `after_validate`, `cases` → `after_plan_test`) | no |
 
 The subsections list the important keys of `plugin_settings`; the full list and the defaults are in the plugin's `plugin.json`, the questions in its `setup_plugin.md`. For each of them `check` runs at the end of the setup: `python3 <platform-scripts-folder>/plugin-run.py --check <instance>`.
 
@@ -970,6 +971,68 @@ Write `acceptance-report.md` in the out_dir (criterion, verdict, evidence) and l
 | `SKIPPED`: unknown transition | the `transition` name does not match a transition or target status of the workflow | the exact name from the Jira UI |
 | in the CI the issue of an unmerged PR moves to "Done" | the merge-bound `transition` instance runs in the CI too | `skip_in_ci: true` |
 | `check` is `FAIL_FATAL`: a setting or a secret is missing | the instance is incomplete, or the secret is not in the named place | `/as-project-setup <instance>`; the secret into `.alespec-secrets/` |
+
+### `testmo`
+
+**What it is for.** The project's test results should not stay only in the cycle's `test-report/` folder but also be in the team's Testmo instance, traceable run by run. One mode per instance (`mode`):
+
+- **`results`** (`after_validate`) — the result files of the `junit`-format categories of the last validation round's `results.json` into one Testmo **automation run**, one thread per category (with the thread's `Category` field). The run name is `cycle-NN · round-NN`, `· pr` in the PR round, `· STOPPED` on the stop path (the anchor runs on every outcome, in CI too); the source is the categories' name (with `source_prefix`); the tags are `alespec`, `cycle-NN`, the branch and `extra_tags`; the fields are the cycle, the round, the commit, the branch, `dirty` and the outcome; the links are the PR and the CI run, when known. After the upload it **links** the automated tests to the cycle's `TS-NN` test cases, by the test function → `TS-NN` pairs of the plan's test datasheets (the input's `cycle.test_cases`); a JUnit test belongs to a function when its name up to `[` / `(` equals it, or its `<classname>.<name>` ends with it.
+- **`cases`** (`after_plan_test`) — the `TS-NN` scenarios of `plan.md` (the input's `cycle.scenarios`) as Testmo **test cases**, in a Testmo folder named after the cycle folder (under `folder_root`, if set): the case name is `TS-NN — <name>`, its tags `alespec`, `cycle-NN`, `ts-nn`; one step per row of the step table (the step and the call → step, the expected result → expected), the "what is tested", the prerequisite, the cleanup and the DoDs in the description. A repeated run updates, no duplicates; the case of a `TS-NN` gone from the plan gets the `alespec-retired` tag (no deletion), and the tag comes off when it returns. On the stop path (the plan is not approved) `SKIPPED`, without a Testmo call.
+
+The two modes together give the full picture, so a team using Testmo needs **two instances**, with the same instance, project and token. If the plan changes after the 03b close (the 05 fix loop, a drift), the `cases` instance can be bound to a further anchor too, for example `after_analyze`.
+
+**Two upload paths** (`uploader`, `results` only): **`rest`** (default) — the plugin converts the JUnit into Testmo test items itself (by the official CLI's rules: the key is the sha256 of `<classname>.<name>`, the time in microseconds, the failure text in a highlighted field), and calls the REST API, at most 250 tests per batch; **`cli`** — the official Testmo CLI (`@testmo/testmo-cli`, `cli_version`) in a container (`runtime: auto` = podman, then docker; `local` = the machine's `npx`), the project mounted read-only, the token only through `-e TESTMO_TOKEN`; the CLI's output into `testmo-cli.log` of the `out_dir`. Both paths give the same run shape. The `cases` mode and the linking are always REST.
+
+**Turning the linking on.** **Automation linking** must be on in the Testmo project's settings; without it the upload happens and the linking is skipped with a warning.
+
+**Anchor.** No default binding; the first setup of `/as-project-setup` asks about it: `results` → `after_validate` (50), `cases` → `after_plan_test` (50).
+
+**`plugin_settings`:** `mode` (`results` · `cases`), `instance` (the instance's address, for example `https://yourcompany.testmo.net`), `project_id` (the project's number), `token_env` (the name of the token variable), `uploader` (`rest` · `cli`), `cli_version` (`1.5.0`), `runtime` (`auto` · `podman` · `docker` · `local`), `image` (`docker.io/library/node:22-alpine`), `source_prefix`, `run_name` (`{cycle} · {round}{suffix}`; more placeholders: `{cycle_dir}`, `{branch}`), `milestone` (the name of an existing milestone; a missing one is a warning), `extra_tags`, `folder_root`, `template` (`Case (steps)`), `only_in_ci` / `skip_in_ci`, `fail_on_upload_error` (`false`), `http_timeout` (`30`).
+
+**Error handling.** A settings error (a missing `instance`, `project_id`, token, an unknown `mode`, a `template` that does not exist) → `FAIL_FATAL` with the fix. A Testmo error during the run (`401`, `403`, an unreachable instance, `5xx`) → `PASS` with a warning (in the message and in `testmo-report.md`); with `fail_on_upload_error: true`, `FAIL_FATAL`. A missing JUnit file → a warning, the rest is uploaded; none at all → `SKIPPED`.
+
+**Secret:** the Testmo API token (Testmo: your profile, API access), in `.alespec-secrets/`: `TESTMO_05_TOKEN=…`; the second instance uses the same name. In CI in the secret store under the same name, with `TESTMO_TOKEN` as a fallback. The token goes only into the `Authorization: Bearer` header; never on a command line, in a log or in a report.
+
+**Two ready instances:**
+
+```json
+{
+  "plugin":   "testmo",
+  "enabled":  true,
+  "run":      [ { "point": "after_plan_test", "priority": 50 } ],
+  "teardown": [],
+  "plugin_settings": {
+    "mode": "cases",
+    "instance": "https://yourcompany.testmo.net", "project_id": "1",
+    "token_env": "TESTMO_05_TOKEN"
+  }
+}
+```
+
+```json
+{
+  "plugin":   "testmo",
+  "enabled":  true,
+  "run":      [ { "point": "after_validate", "priority": 50 } ],
+  "teardown": [],
+  "plugin_settings": {
+    "mode": "results",
+    "instance": "https://yourcompany.testmo.net", "project_id": "1",
+    "token_env": "TESTMO_05_TOKEN", "uploader": "rest"
+  }
+}
+```
+
+**Typical errors:**
+
+| symptom | cause | fix |
+|---|---|---|
+| `PASS` with a warning: HTTP `401` / `403` | the token expired, or it has no access to the project | a new token in the Testmo profile; the value of `token_env` |
+| warning: "automation linking is disabled" | linking is off in the Testmo project | turn on "Automation linking" in the project's settings |
+| warning: the cycle has no Testmo folder | the `cases` instance did not run (or its `folder_root` differs) | the `cases` instance at `after_plan_test`, with the same `folder_root` |
+| `FAIL_FATAL`: the template does not exist | the `template` name matches none of the project's case templates | the template name from the Testmo project's settings |
+| `SKIPPED`: no JUnit file | the run table's `Format` cell is not `junit`, or the report was not produced | the project's run table (`/as-project-setup`), test reporting with JUnit |
+| `FAIL_FATAL`: no runtime for the CLI | `uploader: cli`, but no podman / docker (or `npx` for `local`) | install a runtime, or `uploader: rest` |
 
 ## See also
 
