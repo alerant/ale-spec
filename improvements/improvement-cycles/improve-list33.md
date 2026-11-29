@@ -1,6 +1,6 @@
 # `list33` — Gyakorló mód: `install.sh --training-mode`, percek alatt lefutó analyze és validate
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-29) — `P1`–`P3` kész
+> **Állapot:** `Végrehajtás alatt` (2026-11-29) — `P1`–`P4` kész
 > **Branch:** `improve-list33`
 >
 > **A cél** (a Felhasználó, 2026-11-29): *„az új körben be fogunk vezetni az alespec install.sh-ba egy új
@@ -336,6 +336,14 @@ skip_exemptions: []
 
 ## 7. Napló
 
+- 2026-11-29 — `P4` kész: `prompts/skills-{hu,en}/training/validate-quick-flow.md` — ugyanaz a minta a quick-flow
+  bemeneteivel (a `spec-plan.md` validálási kategóriái a projekt-táblából), egy `as-reviewer`, egy kör, a 3/b–3/c
+  `--skip-category` sorral, bukásnál hibaleírás a quick-flow-nak (`phase-commit.py --phase validate-quick-flow --result
+  stop`). Próbák: paritás `--strict` zöld (137 pár), `product-text-check` zöld, renderelés négy nyelvpáron hiba nélkül
+  (1016–1018 sor). Kézi elfogadási próba scratch-projekten (`claude`, `hu-hu`): a gyakorló telepítés a normálhoz képest
+  pontosan a három skillben és az `alespec-install.json`-ban tér el (E1), a jelölő sor mindháromban, `"training_mode":
+  true`, az `ON` sor és az `/as-version` `(training mode)` jelölése megvan (E4); kapcsoló nélküli újratelepítés után a fa
+  a normállal azonos, az `OFF` sor kiíródik (E2).
 - 2026-11-29 — `P3` kész: `prompts/skills-{hu,en}/training/07-validate.md` — egy teljes kör (`round-log.py open --type
   teljes`), a gyors tesztek, a `validate_scan` + egy `as-reviewer`, a terv minden `validate`-kategóriája, a `08` kapuinak
   jelzése, DoD- / tasks- / TR3-kapu + `test-substance-check`; kihagyva a 3/b és a 3/c (`round-log.py step
