@@ -1,0 +1,154 @@
+#!/usr/bin/env python3
+"""A gyakorló mód figyelmeztetése a ciklus fájljainak elején (`--training-mode`).
+
+Egy gyakorló telepítésben (a platform-mappa `alespec-install.json`-jában `"training_mode": true`)
+minden commitba kerülő, hatókörbeli Markdown-fájl első sora elé egy piros riasztás-blokk kerül —
+a GitHub, a GitLab és a VS Code előnézete a `> [!CAUTION]` blokkot pirosan mutatja:
+
+    > [!CAUTION]
+    > ❗ **GYAKORLÓ MÓD — ÉLES (PRODUCTION) HASZNÁLATRA TILOS.** …
+
+A szöveg a projekt nyelvén (`lang-keys.json`, `tb_banner`). A blokkot az első két sora azonosítja
+(`> [!CAUTION]`, majd `> ❗ `), nyelvtől függetlenül: a beírás idempotens, egy kitörölt blokk a
+következő commitnál visszakerül. Nem gyakorló telepítésben a modul semmit nem ír.
+
+**Hatókör:** a `specs/cycle-*/**/*.md` (a hibajavító és a quick-flow ciklusok mappái is), a
+`specs/roadmap.md` és a `conventions.md`. Nem kap jelzést: a `docs-generated/`, a
+`specs/test-conventions.md`, a projekt kódja és README-je, a nem Markdown fájl, és a git által
+figyelmen kívül hagyott fájl (pl. az elemzés szeletei).
+
+**Hívók:** a `phase-commit.py` (a `cycle-status.py --write` után, a stage előtt), és a fázis-záró
+commitjukat maguk író skillek (a `conventions.md` commitja előtt a `00`, a ciklusvég lépései).
+A fejlécet olvasó scriptek a blokkot a `strip_banner()`-rel ugorják át.
+
+Használat:
+  training_banner.py [--root <projekt>] <út> [<út> …]   # a hatókörbeli fájlokba beírja a blokkot
+  training_banner.py --status                           # `training mode: on|off`
+
+Kilépő kód: 0 = rendben (nem gyakorló telepítésben is); 2 = használati hiba.
+"""
+import argparse
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+INSTALL_FILE = "alespec-install.json"
+FIRST_LINE = "> [!CAUTION]"
+SECOND_PREFIX = "> ❗ "
+DEFAULT_TEXT = ("❗ **TRAINING MODE — DO NOT USE IN PRODUCTION.** This file was made in a framework "
+                "installed with `--training-mode`: the analysis and the validation are shortened, they "
+                "run without a fix loop and a full review.")
+
+
+def training_mode(here=HERE):
+    """Igaz, ha a scriptek melletti platform-mappa nyilvántartása gyakorló telepítést mond."""
+    try:
+        data = json.loads((Path(here).parent / INSTALL_FILE).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return False
+    return isinstance(data, dict) and data.get("training_mode") is True
+
+
+def banner_block():
+    """A blokk a projekt nyelvén, utána egy üres sor."""
+    try:
+        from lang_keys import ui
+        text = ui("tb_banner", DEFAULT_TEXT)
+    except Exception:
+        text = DEFAULT_TEXT
+    return f"{FIRST_LINE}\n> {text}\n\n"
+
+
+def has_banner(text):
+    lines = text.lstrip("﻿").split("\n", 2)
+    return len(lines) >= 2 and lines[0].rstrip() == FIRST_LINE and lines[1].startswith(SECOND_PREFIX)
+
+
+def strip_banner(text):
+    """A szöveg a blokk nélkül (a blokk sorai és az utánuk álló üres sorok); blokk nélkül változatlan."""
+    if not has_banner(text):
+        return text
+    lines = text.lstrip("﻿").split("\n")
+    i = 0
+    while i < len(lines) and lines[i].startswith(">"):
+        i += 1
+    while i < len(lines) and not lines[i].strip():
+        i += 1
+    return "\n".join(lines[i:])
+
+
+def in_scope(rel):
+    rel = Path(rel).as_posix()
+    if not rel.endswith(".md"):
+        return False
+    if rel in ("specs/roadmap.md", "conventions.md"):
+        return True
+    parts = rel.split("/")
+    return len(parts) >= 3 and parts[0] == "specs" and parts[1].startswith("cycle-")
+
+
+def _git_files(root, paths):
+    """A megadott utak követett és nem követett, nem ignorált fájljai; None, ha nincs git."""
+    try:
+        r = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z", "--", *paths],
+                           cwd=root, capture_output=True, text=True)
+    except OSError:
+        return None
+    if r.returncode != 0:
+        return None
+    return [p for p in r.stdout.split("\0") if p]
+
+
+def candidates(root, paths):
+    root = Path(root)
+    files = _git_files(root, paths)
+    if files is None:
+        files = []
+        for p in paths:
+            path = root / p
+            if path.is_dir():
+                files += [f.relative_to(root).as_posix() for f in path.rglob("*.md") if f.is_file()]
+            elif path.is_file():
+                files.append(Path(p).as_posix())
+    return sorted({f for f in files if in_scope(f) and (root / f).is_file()})
+
+
+def apply(root, paths):
+    """A blokk beírása a hatókörbeli fájlokba, ahol még nincs. Visszaadja a módosított utakat."""
+    block, changed = banner_block(), []
+    for rel in candidates(root, paths):
+        path = Path(root) / rel
+        text = path.read_text(encoding="utf-8")
+        if has_banner(text):
+            continue
+        path.write_text(block + text.lstrip("﻿"), encoding="utf-8")
+        changed.append(rel)
+    return changed
+
+
+def main(argv=None):
+    from lang_keys import ui
+    ap = argparse.ArgumentParser(description=ui("tb_h_desc"))
+    ap.add_argument("paths", nargs="*")
+    ap.add_argument("--root", default=".")
+    ap.add_argument("--status", action="store_true")
+    args = ap.parse_args(argv)
+    on = training_mode()
+    if args.status:
+        print(f"training mode: {'on' if on else 'off'}")
+        return 0
+    if not args.paths:
+        ap.print_usage(sys.stderr)
+        return 2
+    if not on:
+        return 0
+    for rel in apply(args.root, args.paths):
+        print(ui("tb_written", rel=rel))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

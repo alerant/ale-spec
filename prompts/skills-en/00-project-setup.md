@@ -303,6 +303,8 @@ If the quality check has passed:
 
 1. **Commit (VCS only) — on the `feature/project-setup` branch** (BD12):
    ```bash
+   # in a training installation the warning at the top of the files (otherwise it writes nothing)
+   python3 <platform-scripts-mappa>/training_banner.py conventions.md
    git add conventions.md VERSION .alespec-hooks/ && git commit -m "cycle-NN: 00-project-setup"
    ```
    _(Phase 00 is not cycle-specific; the `cycle-NN:` prefix refers to the first cycle — e.g. `cycle-01: 00-project-setup`.)_

@@ -140,6 +140,8 @@ _A `main` helyére a `conventions.md` `## <sec:cv_git_conventions>` **<field:f_m
    ```
    A `cycle-status.md` **generált fájl**: rendering a bizonyítékból, sosem forrás. Ha a `cycle-status.md` vagy a ciklus mappájának `ale-spec.version` fájlja változott, commitold a ciklus ágára — csak ezt a két fájlt; ha egyik sem változott, nincs commit:
    ```bash
+   # gyakorló telepítésben a figyelmeztetés a fájlok elejére (máskor nem ír semmit)
+   python3 <platform-scripts-mappa>/training_banner.py specs/cycle-NN-<cycle-name>/cycle-status.md
    git add specs/cycle-NN-<cycle-name>/cycle-status.md specs/cycle-NN-<cycle-name>/ale-spec.version
    git commit -m "cycle-NN: 09a-create-pr"
    ```

@@ -1,6 +1,6 @@
 # `list33` — Gyakorló mód: `install.sh --training-mode`, percek alatt lefutó analyze és validate
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-29) — `P1`–`P4` kész
+> **Állapot:** `Végrehajtás alatt` (2026-11-29) — `P1`–`P5` kész, megállás a jegyzék skill-sorainál
 > **Branch:** `improve-list33`
 >
 > **A cél** (a Felhasználó, 2026-11-29): *„az új körben be fogunk vezetni az alespec install.sh-ba egy új
@@ -336,6 +336,19 @@ skip_exemptions: []
 
 ## 7. Napló
 
+- 2026-11-29 — `P5` kész: `prompts/scripts/training_banner.py` (beírás, `strip_banner`, hatókör: `specs/cycle-*/**/*.md`,
+  `specs/roadmap.md`, `conventions.md`; git-ignorált fájl kimarad; a szöveg a `tb_banner` kulcsból mindkét nyelven);
+  `phase-commit.py` 4/b lépés (a `cycle-status --write` után, a stage előtt; No-VCS ágon is); `main-ahead-check.py`
+  `doc_status` a blokk után számol; a `00`, `09` (4 commit), `09a`, `09b` `git add` előtt `training_banner.py` hívás
+  mindkét nyelven. T0: `T0/scripts/phase-commit/training-banner-{write,idempotent,off}`, `training-banner/scope`, és
+  `training-banner/gates-<script>` a `L33-D10`/`E10` 11 scriptjére — a meglévő 120 kapu-eset úgy fut, hogy a tesztek
+  saját commitjai a blokkal kerülnek be (git nélküli próbaprojektben a hívás előtt): mind zöld, egy ítélet sem változott
+  (`E10`). Kézi `E9` scratch-projekten: a `02` commitja a blokkal, idempotens, törlés után vissza; a `roadmap.md` és a
+  `docs-generated/` érintetlen. Teljes T0 (`tests/results/20261129T164449Z-dev`): 438 zöld, 144 piros — mind a 144
+  telepítési eset ugyanazon a 9 fájlon tér el a jegyzéktől: `alespec-version.py`, `lang-keys.json`,
+  `main-ahead-check.py`, `phase-commit.py`, `training_banner.py` (várt, `L33-D7`) **és a `00`, `09`, `09a`, `09b`
+  skill** (a `L33-D10` hívás-sora). **Megállás (8. 4. pont):** a normál telepítés négy skill-fájlja változna — a
+  `L33-D10` előírja a hívást, a `L33-D7` / `E5` / 8. 4. szerint skill-sor nem mozdulhat; a kérdés a Felhasználónál.
 - 2026-11-29 — `P4` kész: `prompts/skills-{hu,en}/training/validate-quick-flow.md` — ugyanaz a minta a quick-flow
   bemeneteivel (a `spec-plan.md` validálási kategóriái a projekt-táblából), egy `as-reviewer`, egy kör, a 3/b–3/c
   `--skip-category` sorral, bukásnál hibaleírás a quick-flow-nak (`phase-commit.py --phase validate-quick-flow --result

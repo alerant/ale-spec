@@ -25,7 +25,7 @@
 - [x] `P2` — a gyakorló `05-analyze` (`hu`, `en`)
 - [x] `P3` — a gyakorló `07-validate` (`hu`, `en`)
 - [x] `P4` — a gyakorló `validate-quick-flow` (`hu`, `en`)
-- [ ] `P5` — a figyelmeztetés (`training_banner`, `phase-commit.py`, `main-ahead-check.py`, a `00`/`09`/`09a`/`09b` hívása, T0-esetek)
+- [x] `P5` — a figyelmeztetés (`training_banner`, `phase-commit.py`, `main-ahead-check.py`, a `00`/`09`/`09a`/`09b` hívása, T0-esetek)
 - [ ] `P6` — a tesztek (bats + Pester, `T0/training-mode/*`, a tartalmi próba)
 - [ ] `P7` — a dokumentáció (quick-start példák, `installation.md`, a 9. szakasz többi sora; meta-prompt, `framework-development.md`)
 - [ ] `P8` — záró söprés, `run-framework-test.py --auto --plan`, Napló

@@ -489,9 +489,12 @@ def doc_status(path):
     """A dokumentum fejlécének státusza státusz-kulcsként (`draft` …), `?`, ha nem
     olvasható; None, ha a fájl nincs."""
     try:
-        head = "\n".join(Path(path).read_text(encoding="utf-8").splitlines()[:25])
+        text = Path(path).read_text(encoding="utf-8")
     except OSError:
         return None
+    # a gyakorló mód figyelmeztetése (`training_banner.py`) nem tolhatja ki a fejlécet az ablakból
+    from training_banner import strip_banner
+    head = "\n".join(strip_banner(text).splitlines()[:25])
     m = re.search(r"\*\*" + re.escape(fld("f_status")) + r":\*\*[ \t]*(.+)", head)
     if not m:
         return "?"

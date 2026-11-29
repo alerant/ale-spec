@@ -173,6 +173,8 @@ python3 <platform-scripts-mappa>/ds22-gate-check.py docs-generated/ --marker cyc
    python3 <platform-scripts-mappa>/roadmap-close.py specs/cycle-NN-<cycle-name>
    python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name> --write
    python3 <platform-scripts-mappa>/secrets-check.py
+   # in a training installation the warning at the top of the files (otherwise it writes nothing)
+   python3 <platform-scripts-mappa>/training_banner.py specs/roadmap.md specs/cycle-NN-<cycle-name>/cycle-status.md
    git add specs/roadmap.md specs/cycle-NN-<cycle-name>/cycle-status.md \
            specs/cycle-NN-<cycle-name>/ale-spec.version \
      && git commit -m "cycle-NN: 09b-merge - roadmap closed" && git push

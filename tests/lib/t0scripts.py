@@ -60,8 +60,59 @@ def conventions(marker=True, vcs=True, arch=ARCH, pr="no", skip="no", dev="not-n
 
 
 def git(cwd, *args):
+    if args and args[0] == "commit" and getattr(_TB, "on", False):
+        _banner_before_commit(cwd, any(re.fullmatch(r"-[a-z]*a[a-z]*", a) for a in args[1:]))
     return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True,
                           env=dict(os.environ, **GIT_ENV))
+
+
+# A gyakorló figyelmeztetés a tesztek saját commitjaiban (`T0/scripts/training-banner/gates-*`): a
+# szálhoz kötött kapcsoló alatt a `git commit` előtt a commitba kerülő hatókörbeli Markdown-fájlok
+# elé kerül a blokk — ahogy egy gyakorló telepítésben a `phase-commit.py` teszi. A meglévő
+# kapu-esetek így olyan projekten futnak, amelynek minden commitolt ciklus-fájlja a blokkal kezdődik.
+import threading  # noqa: E402
+
+_TB = threading.local()
+
+
+def _banner_no_vcs(cwd):
+    """Git nélküli próbaprojektben a hívás előtt minden hatókörbeli fájl a blokkal kezdődik."""
+    sys.path.insert(0, str(SCRIPTS))
+    try:
+        import training_banner
+    finally:
+        sys.path.remove(str(SCRIPTS))
+    block = training_banner.banner_block()
+    for rel in training_banner.candidates(cwd, ["."]):
+        path = Path(cwd) / rel
+        text = path.read_text(encoding="utf-8")
+        if not training_banner.has_banner(text):
+            path.write_text(block + text, encoding="utf-8")
+            _TB.count = getattr(_TB, "count", 0) + 1
+
+
+def _banner_before_commit(cwd, all_tracked):
+    sys.path.insert(0, str(SCRIPTS))
+    try:
+        import training_banner
+    finally:
+        sys.path.remove(str(SCRIPTS))
+    run = lambda *a: subprocess.run(["git", *a], cwd=cwd, capture_output=True, text=True,  # noqa: E731
+                                    env=dict(os.environ, **GIT_ENV)).stdout.split("\0")
+    rels = set(run("diff", "--cached", "--name-only", "-z", "--diff-filter=AM"))
+    if all_tracked:
+        rels |= set(run("diff", "--name-only", "-z", "--diff-filter=AM"))
+    block, done_ = training_banner.banner_block(), []
+    for rel in sorted(r for r in rels if r and training_banner.in_scope(r)):
+        path = Path(cwd) / rel
+        if path.is_file():
+            text = path.read_text(encoding="utf-8")
+            if not training_banner.has_banner(text):
+                path.write_text(block + text, encoding="utf-8")
+                done_.append(rel)
+    _TB.count = getattr(_TB, "count", 0) + len(done_)
+    if done_:
+        subprocess.run(["git", "add", "--", *done_], cwd=cwd, capture_output=True, env=dict(os.environ, **GIT_ENV))
 
 
 def project(ctx, conv_text, vcs=True, cycle=None, files=None, remote=False, branch=None):
@@ -94,6 +145,8 @@ CI_ENV_KEYS = ("AS_CI_RUN", "CI", "GITHUB_ACTIONS", "TF_BUILD", "GITLAB_CI", "JE
 
 
 def script(ctx, name, *args, cwd, env=None):
+    if getattr(_TB, "on", False) and not (Path(cwd) / ".git").exists():
+        _banner_no_vcs(cwd)
     full_env = dict(os.environ, **GIT_ENV)
     for k in CI_ENV_KEYS:
         full_env.pop(k, None)
@@ -9405,9 +9458,169 @@ from . import t0plugins_testmo  # noqa: E402
 
 CASES += t0plugins_testmo.CASES
 
+# ── training_banner — a gyakorló mód figyelmeztetése ─────────────────────────────
+
+def _tb_tools(ctx, training=True):
+    """A scriptek másolata egy platform-mappában, a nyilvántartással (`training_mode`), a
+    validálás záró kapuja zöld csonkkal — mint a telepített fa."""
+    base = ctx.workdir / ("keret-gyakorlo" if training else "keret-normal")
+    tools = base / "scripts"
+    if not tools.is_dir():
+        shutil.copytree(SCRIPTS, tools, ignore=shutil.ignore_patterns("__pycache__"))
+        shutil.copytree(SCRIPTS.parent / "lang", base / "lang")
+        (tools / "validate-gate-check.py").write_text("import sys\nsys.exit(0)\n", encoding="utf-8")
+        (tools / "phase-close-links.json").write_text("{}\n", encoding="utf-8")
+        info = {"schema": 2, "platform": "claude", "files": {}}
+        if training:
+            info["training_mode"] = True
+        (base / "alespec-install.json").write_text(json.dumps(info) + "\n", encoding="utf-8")
+    return tools
+
+
+TB_FIRST = "> [!CAUTION]\n> ❗ "
+
+
+def _tb_head(root, rel, ref="HEAD"):
+    return git(root, "show", f"{ref}:{rel}").stdout
+
+
+def _tb_repo(ctx, cyc="cycle-01-x"):
+    root = project(ctx, conventions(), cycle=cyc,
+                   files={"specs/roadmap.md": "# Roadmap\n\n## Cycle 01 — x\n",
+                          f"specs/{cyc}/spec.md": "# Spec\n", "src/app.py": "x = 1\n",
+                          "docs-generated/a.md": "# Doksi\n", "specs/test-conventions.md": "# TC\n",
+                          "README.md": "# Projekt\n", f"specs/{cyc}/notes.json": "{}\n"},
+                   branch=f"feature/{cyc}")
+    return root, f"specs/{cyc}"
+
+
+def _tb_write(ctx):
+    """Gyakorló telepítésben a `phase-commit.py` a commitba kerülő ciklus-fájlok elé beírja a
+    blokkot, pontosan egyszer; a stage-be nem kerülő `specs/roadmap.md` érintetlen."""
+    problems = []
+    root, c = _tb_repo(ctx)
+    tools = _tb_tools(ctx)
+    (root / c / "spec.md").write_text("# Spec\n\nmódosítva\n", encoding="utf-8")
+    r = _pcm(ctx, root, "--phase", "02", "--cycle", c, "--no-close", tools=tools)
+    spec = _tb_head(root, f"{c}/spec.md")
+    if r.returncode != 0 or not spec.startswith(TB_FIRST) or spec.count("[!CAUTION]") != 1:
+        problems.append(f"beírás: rc={r.returncode} — {spec[:120]!r} {(r.stdout + r.stderr).strip()[-200:]}")
+    if not spec.split("\n\n", 1)[-1].startswith("# Spec"):
+        problems.append(f"a blokk után nem az eredeti első sor áll: {spec[:200]!r}")
+    if TB_FIRST in _tb_head(root, "specs/roadmap.md"):
+        problems.append("a 02 commitja nem viszi a roadmapot, mégis blokkot kapott")
+    return done(ctx, problems)
+
+
+def _tb_idempotent(ctx):
+    """Második commit után is pontosan egy blokk; egy kitörölt blokk a következő commitnál visszakerül."""
+    problems = []
+    root, c = _tb_repo(ctx)
+    tools = _tb_tools(ctx)
+    for i, text in enumerate(("# Spec\n\negy\n", None, None)):
+        path = root / c / "spec.md"
+        if text:
+            path.write_text(text, encoding="utf-8")
+        elif i == 1:
+            path.write_text(path.read_text(encoding="utf-8") + "\nkettő\n", encoding="utf-8")
+        else:
+            body = path.read_text(encoding="utf-8").split("\n\n", 1)[1]
+            path.write_text(body + "\nhárom\n", encoding="utf-8")
+        r = _pcm(ctx, root, "--phase", "02", "--cycle", c, "--no-close", tools=tools)
+        spec = _tb_head(root, f"{c}/spec.md")
+        if r.returncode != 0 or spec.count("[!CAUTION]") != 1 or not spec.startswith(TB_FIRST):
+            problems.append(f"{i + 1}. commit: rc={r.returncode} blokkok={spec.count('[!CAUTION]')} — "
+                            f"{(r.stdout + r.stderr).strip()[-200:]}")
+    return done(ctx, problems)
+
+
+def _tb_off(ctx):
+    """Nem gyakorló telepítésben a `phase-commit.py` és a `training_banner.py` semmit nem ír."""
+    problems = []
+    root, c = _tb_repo(ctx)
+    tools = _tb_tools(ctx, training=False)
+    (root / c / "spec.md").write_text("# Spec\n\nmódosítva\n", encoding="utf-8")
+    r = _pcm(ctx, root, "--phase", "02", "--cycle", c, "--no-close", tools=tools)
+    if r.returncode != 0 or "[!CAUTION]" in _tb_head(root, f"{c}/spec.md"):
+        problems.append(f"phase-commit: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-200:]}")
+    r = ctx.run([sys.executable, str(tools / "training_banner.py"), "specs", "conventions.md"], cwd=root,
+                env=dict(os.environ, **GIT_ENV), stdin_devnull=True, timeout=60)
+    if r.returncode != 0 or git(root, "status", "--porcelain").stdout.strip():
+        problems.append(f"training_banner.py: rc={r.returncode}, a munkafa változott: "
+                        f"{git(root, 'status', '--porcelain').stdout.strip()[:200]}")
+    return done(ctx, problems)
+
+
+def _tb_scope(ctx):
+    """A hatókör: a ciklus `.md`-jei, a `specs/roadmap.md`, a `conventions.md` igen; a
+    `docs-generated/`, a `specs/test-conventions.md`, a README, a nem Markdown és az ignorált fájl nem."""
+    problems = []
+    root, c = _tb_repo(ctx)
+    tools = _tb_tools(ctx)
+    (root / ".gitignore").write_text("specs/cycle-01-x/analyze/slices/\n", encoding="utf-8")
+    (root / c / "analyze" / "slices").mkdir(parents=True)
+    (root / c / "analyze" / "slices" / "s1.md").write_text("# szelet\n", encoding="utf-8")
+    (root / c / "analyze" / "analyze-report.md").write_text("# Riport\n", encoding="utf-8")
+    r = ctx.run([sys.executable, str(tools / "training_banner.py"), "specs", "docs-generated", "README.md",
+                 "conventions.md"], cwd=root, env=dict(os.environ, **GIT_ENV), stdin_devnull=True, timeout=60)
+    if r.returncode != 0:
+        problems.append(f"rc={r.returncode} — {(r.stdout + r.stderr).strip()[-200:]}")
+    want = {f"{c}/spec.md": True, f"{c}/analyze/analyze-report.md": True, "specs/roadmap.md": True,
+            "conventions.md": True, "docs-generated/a.md": False, "specs/test-conventions.md": False,
+            "README.md": False, f"{c}/notes.json": False, f"{c}/analyze/slices/s1.md": False}
+    for rel, has in want.items():
+        got = (root / rel).read_text(encoding="utf-8").startswith(TB_FIRST)
+        if got != has:
+            problems.append(f"{rel}: blokk={got}, várt={has}")
+    return done(ctx, problems)
+
+
+def _tb_gates(prefix):
+    """A meglévő `<prefix>/*` kapu-esetek a blokkal: minden script-hívás előtt a hatókörbeli
+    Markdown-fájlok elé kerül a gyakorló figyelmeztetés — az ítéletük (az esetek elvárásai) nem változhat."""
+    def run(ctx):
+        picked = [(n, f) for n, f in CASES if n.startswith(prefix + "/")]
+        failed = []
+        _TB.on, _TB.count = True, 0
+        try:
+            for i, (name, fn) in enumerate(picked):
+                sub = _Sub(ctx, ctx.workdir / f"c{i:03d}")
+                sub.workdir.mkdir(parents=True, exist_ok=True)
+                try:
+                    res = fn(sub)
+                except Exception as exc:  # noqa: BLE001
+                    res = Result("fail", f"kivétel: {exc!r}")
+                if res.status != "pass":
+                    failed.append(f"{name}: {res.reason}")
+        finally:
+            _TB.on = False
+        for f in failed:
+            ctx.log(f)
+        if not picked:
+            return Result("fail", f"nincs `{prefix}/*` eset")
+        if not _TB.count:
+            return Result("fail", f"a `{prefix}/*` esetek commitjaiba egyetlen blokk sem került — a próba üres")
+        ctx.log(f"{len(picked)} eset, {_TB.count} fájl kapott blokkot a commitokban")
+        return Result("fail", f"{len(failed)}/{len(picked)} eset a blokkal más ítéletet ad — első: {failed[0]}"[:300]) \
+            if failed else Result("pass")
+    return run
+
+
+TB_GATE_SCRIPTS = ("analyze-gate-check", "validate-gate-check", "dod-check", "round-log", "cycle-status",
+                   "phase-close", "main-ahead-check", "write-scope-check", "report-gate-check",
+                   "failed-validation", "pr-round")
+
 REQUIRED_SCRIPT_CASES = ("main-ahead-check", "git-preflight", "cycle-open", "phase-commit", "round-log",
                          "small-change-check", "list-format-check", "conventions-check", "review-diff", "cycle-ids",
                          "cycle-renumber", "plugin-run", "external-review-check")
+
+
+CASES += [
+    ("phase-commit/training-banner-write", _tb_write),
+    ("phase-commit/training-banner-idempotent", _tb_idempotent),
+    ("phase-commit/training-banner-off", _tb_off),
+    ("training-banner/scope", _tb_scope),
+] + [(f"training-banner/gates-{name}", _tb_gates(name)) for name in TB_GATE_SCRIPTS]
 
 
 def cases():

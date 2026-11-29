@@ -140,6 +140,8 @@ On a conflict the *Handling a merge conflict* rules of `as-merge-deploy-test` ap
    ```
    `cycle-status.md` is a **generated file**: a rendering of the evidence, never a source. If `cycle-status.md` or the `ale-spec.version` file of the cycle folder changed, commit it onto the cycle branch — only these two files; if neither changed, there is no commit:
    ```bash
+   # in a training installation the warning at the top of the files (otherwise it writes nothing)
+   python3 <platform-scripts-mappa>/training_banner.py specs/cycle-NN-<cycle-name>/cycle-status.md
    git add specs/cycle-NN-<cycle-name>/cycle-status.md specs/cycle-NN-<cycle-name>/ale-spec.version
    git commit -m "cycle-NN: 09a-create-pr"
    ```

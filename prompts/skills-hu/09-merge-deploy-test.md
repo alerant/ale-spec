@@ -216,6 +216,8 @@ Ha a felhasználó a negyedik választást kéri (és az `env-open` `exit 0`-t a
 4. **Commit a ciklus ágára:**
    ```bash
    python3 <platform-scripts-mappa>/secrets-check.py --paths specs/cycle-NN-<cycle-name>/test-report/dev-test
+   # gyakorló telepítésben a figyelmeztetés a fájlok elejére (máskor nem ír semmit)
+   python3 <platform-scripts-mappa>/training_banner.py specs/cycle-NN-<cycle-name>/test-report/dev-test
    git add specs/cycle-NN-<cycle-name>/test-report/dev-test
    git commit -m "cycle-NN: 09 - dev-teszt kihagyva (<az ok>)"
    ```
@@ -320,6 +322,8 @@ Zöld dev-teszt után (ha a deploy nem maradt ki) **a sikeres deploy nyoma** a `
 ```bash
 python3 <platform-scripts-mappa>/run-tests.py --conventions conventions.md --deploy-success <X.Y.Z>
 python3 <platform-scripts-mappa>/secrets-check.py --paths specs/cycle-NN-<cycle-name>/test-report/dev-test
+# gyakorló telepítésben a figyelmeztetés a fájlok elejére (máskor nem ír semmit)
+python3 <platform-scripts-mappa>/training_banner.py specs/cycle-NN-<cycle-name>/test-report/dev-test
 git add .alespec-env/deploy.env specs/cycle-NN-<cycle-name>/test-report/dev-test
 git commit -m "cycle-NN: 09 - dev-teszt zöld, deploy <X.Y.Z>"
 ```
@@ -385,6 +389,8 @@ A bukás **nem visszanyitás**, hanem a még nyitott ciklus folytatása — és 
    ```bash
    python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name> --write
    python3 <platform-scripts-mappa>/secrets-check.py --paths specs/cycle-NN-<cycle-name>/test-report/dev-test
+   # gyakorló telepítésben a figyelmeztetés a fájlok elejére (máskor nem ír semmit)
+   python3 <platform-scripts-mappa>/training_banner.py specs/cycle-NN-<cycle-name>/test-report/dev-test specs/cycle-NN-<cycle-name>/cycle-status.md
    git add specs/cycle-NN-<cycle-name>/test-report/dev-test specs/cycle-NN-<cycle-name>/cycle-status.md VERSION <a 2. lépés CHANGED sorainak fájljai>
    git commit -m "cycle-NN: 09 - dev-teszt bukott (failed-validation-NN)"
    ```
@@ -429,6 +435,8 @@ git add <a javított fájlok> && git commit -m "cycle-NN: 09 - a ciklusvég jav�
 python3 <platform-scripts-mappa>/roadmap-close.py specs/cycle-NN-<cycle-name>
 python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name> --write
 python3 <platform-scripts-mappa>/secrets-check.py
+# gyakorló telepítésben a figyelmeztetés a fájlok elejére (máskor nem ír semmit)
+python3 <platform-scripts-mappa>/training_banner.py specs/roadmap.md specs/cycle-NN-<cycle-name>/cycle-status.md
 git add specs/roadmap.md specs/cycle-NN-<cycle-name>/cycle-status.md specs/cycle-NN-<cycle-name>/ale-spec.version
 git commit -m "cycle-NN: 09 - roadmap lezárás, cycle-status"
 
