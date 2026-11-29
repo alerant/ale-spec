@@ -1,6 +1,6 @@
 # `list32` — A `testmo` gyári plugin: a validálás eredményei és a teszt-forgatókönyvek a Testmo-ban
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-29) — `P1`–`P5` kész, a `P6` élő futása zöld; a Felhasználó Testmo-ellenőrzésére vár
+> **Állapot:** `Végrehajtás alatt` (2026-11-29) — `P1`–`P6` kész (az élő futást a Felhasználó a Testmo-ban ellenőrizte); a `P7` következik
 > **Branch:** `improve-list32`
 >
 > **A cél** (a Felhasználó, 2026-11-28): *„új gyári command plugin, amely a validálás teszt-riportjait (JUnit XML)
@@ -348,6 +348,13 @@ skip_exemptions: []
   fájljával) törölve. A `T0/testmo-live` és a `T0/e2e-retry/*` a javítások után zöld.
 - 2026-11-29 — megállás a `P6` élő futása után (8.2 c): a Felhasználó a Testmo-ban ellenőrzi a fenti futásokat és
   eseteket; a jele után a `/asdev-impl-improvement-from-spec improve-list32` a `P7`-tel folytatja.
+- 2026-11-29 — a `P6` lezárva (`E10`): a Felhasználó a Testmo-ban ellenőrizte a két futást és az eseteket. Az első
+  kérdése (a futás 12 tesztje mi volt) a futás naplójából: a mintaprojekt 4 régi tesztje (`NormalizeSpaceTest`,
+  `WordCountTest`) és a ciklus 8 `SlugifyTest`-je. A második (a forgatókönyvek nem látszanak a teszteknél): az
+  összekötés a Testmo-ban az **eset** felől látszik — az eset paneljén az „Automation links” (`unit` · a teszt neve) és
+  a „Results” fül Automation része (a két futás `Passed` eredménye), a futás nézete csak a teszteket mutatja. Két csak
+  olvasó lekérdezés igazolta (a futás tesztjeinél `repository_case_ids`: 7 teszt egy-egy esettel, a `TS-08` és a 4
+  régi teszt eset nélkül), a felületet a Felhasználó böngészőjében néztem meg (`TS-04`). Írás a Testmo-ba nem történt.
 
 ## 8. Végrehajtási utasítás
 
