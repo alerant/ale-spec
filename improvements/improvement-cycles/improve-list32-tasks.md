@@ -30,7 +30,7 @@
 - [x] `P4` — a pont-ábra táblázattá
 - [x] `P5` — a dokumentáció
 - [x] `P6` — az élő próba
-- [ ] `P7` — zárás
+- [x] `P7` — zárás
 
 ### Elfogadási próbák
 

@@ -1,6 +1,6 @@
 # `list32` — A `testmo` gyári plugin: a validálás eredményei és a teszt-forgatókönyvek a Testmo-ban
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-29) — `P1`–`P6` kész (az élő futást a Felhasználó a Testmo-ban ellenőrizte); a `P7` következik
+> **Állapot:** `Végrehajtás alatt` (2026-11-29) — `P1`–`P7` kész; a keret tesztje (`--auto --plan`) következik
 > **Branch:** `improve-list32`
 >
 > **A cél** (a Felhasználó, 2026-11-28): *„új gyári command plugin, amely a validálás teszt-riportjait (JUnit XML)
@@ -355,6 +355,15 @@ skip_exemptions: []
   a „Results” fül Automation része (a két futás `Passed` eredménye), a futás nézete csak a teszteket mutatja. Két csak
   olvasó lekérdezés igazolta (a futás tesztjeinél `repository_case_ids`: 7 teszt egy-egy esettel, a `TS-08` és a 4
   régi teszt eset nélkül), a felületet a Felhasználó böngészőjében néztem meg (`TS-04`). Írás a Testmo-ba nem történt.
+- 2026-11-29 — végrehajtás, `P7`: a `meta-improve-prompts.md` „A promptok aktuális állapota” szakaszába a kör
+  összefoglalója és tanulsága; a script-táblában a `run-tests.py` (`formatum`), a `plugin-run.py` (`cycle.round` mind a
+  három validate-ponton, `point.stopped`, `cycle.scenarios`, `cycle.test_cases`) és a `doc_parsers.py` (`ts_scenarios`)
+  sora egy-egy `list32` bejegyzést kapott (a meta-promptban külön plugin-lista nincs, a gyári pluginokat az
+  összefoglaló sorolja). Az `ale-spec-directory-structure.md` sorai (`tests/`, `00`, `doc_parsers.py`, `plugin-run.py`,
+  `run-tests.py`, `testmo/`) a `P1`, `P5`, `P6` szerint megvannak. A 8.6 söprése: a kör fogalmai a lezárt listákon és a
+  validálási jelentésen kívül nem fordulnak elő; két „of the eight” találat más témáé (`self-healing-loops.md`: a nyolc
+  `[CHECK]` task, `as-analyzer-exec.md`: a tábla nyolc sora), marad. A nyelvi paritás (default és `--strict`), a
+  doksi-fa és a termék szövege zöld; a T0 (`20261129T110852Z-dev`): 567 zöld, a jegyzék változatlan.
 
 ## 8. Végrehajtási utasítás
 
