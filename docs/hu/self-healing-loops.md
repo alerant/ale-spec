@@ -2,6 +2,8 @@
 
 ← [Vissza a főoldalra](../../README-HU.md) · [Oldalindex](README.md)
 
+> **Gyakorló telepítésben** (`--training-mode`) a két hurok nem fut: az elemzés két elemzéssel és egyetlen javító lépéssel dolgozik, a validálás egyetlen kört futtat javítás nélkül — lásd [Gyakorló mód](installation.md#gyakorló-mód---training-mode).
+
 ## Az 05-analyze önjavító hurok (részletes)
 
 Ez az ábra **kizárólag az 05-analyze lépést** mutatja be, a subagentek és a kérdés-folyam feltüntetésével. Az orchestrátor (05-analyze) read-only: a **gépies réteget** a `analyze-gate-check.py` kapu, a **szemantikai diagnózist** az `as-analyzer` **három párhuzamos elemzése** (ez az egyetlen pont a teljes rendszerben, ami a legdrágább, `deep_reasoning_agent` tier-en fut — lásd [Modellek és effort-szintek](model-selection.md)), a **végrehajthatósági diagnózist** az `as-analyzer-exec` (`default` tier, velük **párhuzamosan**), a **javítást** a fixer-subagentek (02/03/04 fix-mód, `default` tier) végzik; a felhasználót mindig az **orchestrátor** (szintén `default` tier) kérdezi, fázis-jelzéssel.

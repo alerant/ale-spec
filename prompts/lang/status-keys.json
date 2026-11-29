@@ -3073,7 +3073,10 @@
       "mac_review_failed": "A külső review állapota nem mérhető: {error}",
       "cirm_review_pr_skip": "ez a spec / terv külső review-jának PR-je ({head_ref} → {base}), nem a ciklus PR-je — a PR-kör itt nem fut (a ciklus PR-jén fut); a job zölden zár",
       "cis_preflight": "as-create-pr — a plugin-példányok előellenőrzése (before_create_pr, after_create_pr)",
-      "cis_preflight_stop": "MEGÁLLÁS az ágens indítása előtt: a PR-nyitás egy plugin-példánya nincs beállítva (a fenti sorok a teendővel) — exit 2"
+      "cis_preflight_stop": "MEGÁLLÁS az ágens indítása előtt: a PR-nyitás egy plugin-példánya nincs beállítva (a fenti sorok a teendővel) — exit 2",
+      "tb_banner": "❗ **GYAKORLÓ MÓD — ÉLES (PRODUCTION) HASZNÁLATRA TILOS.** Ez a fájl egy `--training-mode`-dal telepített keretben készült: az elemzés és a validálás rövidített, javító hurok és teljes review nélkül fut.",
+      "tb_written": "gyakorló figyelmeztetés: {rel}",
+      "tb_h_desc": "a gyakorló mód figyelmeztetése a ciklus fájljainak elején"
     }
   },
   "en": {
@@ -6150,7 +6153,10 @@
       "mac_review_failed": "The state of the external review cannot be measured: {error}",
       "cirm_review_pr_skip": "this is the PR of the external review of a spec / plan ({head_ref} → {base}), not the PR of the cycle — the PR round does not run here (it runs on the PR of the cycle); the job closes green",
       "cis_preflight": "as-create-pr — the pre-check of the plugin instances (before_create_pr, after_create_pr)",
-      "cis_preflight_stop": "STOP before starting the agent: a plugin instance of the PR opening is not set up (the lines above with the fix) — exit 2"
+      "cis_preflight_stop": "STOP before starting the agent: a plugin instance of the PR opening is not set up (the lines above with the fix) — exit 2",
+      "tb_banner": "❗ **TRAINING MODE — DO NOT USE IN PRODUCTION.** This file was made in a framework installed with `--training-mode`: the analysis and the validation are shortened, they run without a fix loop and a full review.",
+      "tb_written": "training warning: {rel}",
+      "tb_h_desc": "the training-mode warning at the top of the cycle files"
     }
   }
 }

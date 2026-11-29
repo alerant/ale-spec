@@ -75,6 +75,10 @@ param(
     # A teljes link-sablon ({ref}, {lang}, {page}, {anchor}) — felülírja a GitHub-alakot.
     [string]$DocsUrlTemplate = "",
 
+    # Gyakorló mód: a 05-analyze, a 07-validate és a validate-quick-flow rövid változata
+    # települ. Csak izolált módban; nem öröklődik.
+    [switch]$TrainingMode,
+
     [switch]$Help
 )
 
@@ -182,6 +186,7 @@ $PROVIDER_CI_AGENT = ""        # … és a `CI_AGENT` sora — nem üres = egy m
 
 $NON_INTERACTIVE = $false
 $FORCE_OVERWRITE = $false
+$TRAINING_MODE = $false
 $COPILOT_SETTINGS_CHOICE = ""
 
 # ── Segédfüggvények ─────────────────────────────────────────────────────────
@@ -758,6 +763,17 @@ function Ask-SddMode {
 
 # A CI-flagek átadása az install-helper.py-nak. A tömb SOHA nem üres (az
 # `--sdd-mode` mindig benne van).
+# A gyakorló mód csak izolált ciklusvéggel él — a menüben választott `centralized` is itt áll meg,
+# még a telepítés előtt.
+function Test-TrainingMode {
+    $mode = $script:SDD_MODE_CHOICE
+    if ([string]::IsNullOrWhiteSpace($mode)) { $mode = "isolated" }
+    if ($script:TRAINING_MODE -and $mode -ne "isolated") {
+        Write-Error "-TrainingMode only works with -SddMode isolated."
+        exit 2
+    }
+}
+
 function Build-HelperCiArgs {
     $mode = $script:SDD_MODE_CHOICE
     if ([string]::IsNullOrWhiteSpace($mode)) { $mode = "isolated" }
@@ -780,6 +796,9 @@ function Build-HelperCiArgs {
     }
     if (-not [string]::IsNullOrWhiteSpace($DocsUrlTemplate)) {
         $args_list += @("--docs-url-template", $DocsUrlTemplate)
+    }
+    if ($script:TRAINING_MODE) {
+        $args_list += @("--training-mode")
     }
     # a kiválasztott Python-parancs a telepített fába (a scriptek hívás-előtagja)
     if (-not [string]::IsNullOrWhiteSpace($script:PYTHON_CMD) -and $script:PYTHON_CMD -ne "python3") {
@@ -1160,6 +1179,12 @@ function Show-Summary {
         Write-Host "  lives in the pipeline file, which the installer ${BOLD}never overwrites${RESET}${GRAY}.${RESET}"
     }
 
+    # ── Gyakorló mód ──
+    if ($script:TRAINING_MODE) {
+        Write-Host ""
+        Write-Host "  ${RED}${BOLD}Training mode: ON — 05-analyze, 07-validate and validate-quick-flow are the short training versions (no fix loop). Do not use for real projects.${RESET}"
+    }
+
     if ($script:PLATFORM_CHOICE -like "antigravity*") {
         $agent_format = "agent.md"
         $agent_label = "Google Antigravity CLI"
@@ -1283,6 +1308,11 @@ Parameters:
                          Without it the value of the previous installation is kept; if
                          there is none, it is not decided, and /as-project-setup asks.
                          '-SddMode centralized' needs github or gitlab.
+  -TrainingMode          training mode: 05-analyze, 07-validate and validate-quick-flow are
+                         installed in a short version (no fix loop, one review) that runs in
+                         minutes; every cycle file gets a red warning. Only with
+                         -SddMode isolated; a reinstall without it brings back the full
+                         versions. Not for real projects.
   -DocsBaseUrl <URL>     the base of the documentation links in the closing messages
                          (default: https://github.com/berkiadamalerant; also via the
                          environment variable ALESPEC_DOCS_BASE_URL)
@@ -1300,6 +1330,7 @@ Notes:
 Examples:
   .\install.ps1 -Platform claude -PromptLang en -ProjectLang hu -Path C:\project
   .\install.ps1 -Uninstall -Platform claude -Path C:\project
+  .\install.ps1 -Platform claude -Path C:\training-project -TrainingMode
   .\install.ps1 -Platform claude -Path . -Force -SddMode centralized -CiAgent claude-code -GitProvider gitlab
 "@
 }
@@ -1312,6 +1343,7 @@ function Initialize-FromParams {
     if (-not [string]::IsNullOrWhiteSpace($PromptLang))  { $script:PROMPT_LANG_CHOICE = $PromptLang; $script:NON_INTERACTIVE = $true }
     if (-not [string]::IsNullOrWhiteSpace($ProjectLang)) { $script:PROJECT_LANG_CHOICE = $ProjectLang; $script:NON_INTERACTIVE = $true }
     if ($Force) { $script:FORCE_OVERWRITE = $true; $script:NON_INTERACTIVE = $true }
+    if ($TrainingMode) { $script:TRAINING_MODE = $true; $script:NON_INTERACTIVE = $true }
     if ($OnCopilotSettings) { $script:COPILOT_SETTINGS_CHOICE = $OnCopilotSettings; $script:NON_INTERACTIVE = $true }
 
     if (-not [string]::IsNullOrWhiteSpace($SddMode))        { $script:SDD_MODE_CHOICE = $SddMode;               $script:NON_INTERACTIVE = $true }
@@ -1428,6 +1460,7 @@ function Main {
     Ask-GitProvider
     Test-GitProvider
     Ask-SddMode
+    Test-TrainingMode
     Test-GitProvider
     Build-HelperCiArgs
     Install-Platforms

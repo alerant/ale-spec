@@ -958,6 +958,100 @@ def _testmo_live(ctx):
     return Result("fail", problems[0][:300]) if problems else Result("pass")
 
 
+# ── a gyakorló telepítés (`--training-mode`) ─────────────────────────────────────
+TRAINING_SKILLS = ("05-analyze", "07-validate", "validate-quick-flow")
+TRAINING_MARK = "<!-- alespec:training-version -->"
+
+
+def _subagents(src_text):
+    m = re.search(r"^subagents:\n((?:  - .*\n)+)", src_text, re.M)
+    return re.findall(r'agents/([\w-]+)\.md', m.group(1)) if m else []
+
+
+def training_content_problems(stem, text, src_text):
+    """A gyakorló skill szerkezete, token nélkül: mit tart meg, mit hagy ki."""
+    p = []
+    if TRAINING_MARK not in text:
+        p.append("nincs benne a gyakorló jelölő sor")
+    agents = _subagents(src_text)
+    if stem == "05-analyze":
+        rows_an = re.findall(r"^\|[^|\n]*\| `as-analyzer` \|", text, re.M)
+        rows_ex = re.findall(r"^\|[^|\n]*\| `as-analyzer-exec` \|", text, re.M)
+        if len(rows_an) != 1 or len(rows_ex) != 1:
+            p.append(f"a két elemzés táblája: `as-analyzer` {len(rows_an)}, `as-analyzer-exec` {len(rows_ex)} sor (várt 1 + 1)")
+        if re.search(r"^\| `s[123]-[\w-]+` \| `as-analyzer` \|", text, re.M):
+            p.append("hatókörös `as-analyzer`-indítás maradt (a négyes elemzés)")
+        if re.search(r"max X\s*=\s*\d", text) or re.search(r"^#+ .*max X", text, re.M):
+            p.append("a hurok `max X` iteráció-korlátja maradt")
+        for need in ("analyze-gate-check.py specs/cycle-NN-<cycle-name> --emit-slices --iteration",
+                     "--report-only", "--since HEAD", "write-scope-check.py", "phase-commit.py --phase 05"):
+            if need not in text and need.replace("<platform-scripts-mappa>", "") not in text:
+                p.append(f"hiányzik: `{need}`")
+    else:
+        for bad in ("as-test-reviewer", "as-implement-fixer", "as-review-fixer"):
+            if bad in agents:
+                p.append(f"a subagent-listán: `{bad}`")
+        for bad in ("contract-guard.py", "--snapshot"):
+            if bad in text:
+                p.append(f"a javító hurok lépése maradt: `{bad}`")
+        need = ["run-tests.py", "validate_scan", 'round-log.py step', '--skip-category "sandbox|',
+                '--skip-category "dev-deploy|', "--require-review", "failed-validation.py next",
+                "--result stop"]
+        if stem == "07-validate":
+            need += ["report-gate-check.py", "test-substance-check.py", "dod-check.py", "phase-commit.py --phase 07"]
+        else:
+            need += ["phase-commit.py --phase validate-quick-flow"]
+        for n in need:
+            if n not in text:
+                p.append(f"hiányzik: `{n}`")
+    if "as-reviewer" not in agents and stem != "05-analyze":
+        p.append("nincs `as-reviewer` a subagent-listán")
+    return p
+
+
+def _training_case(platform):
+    def run(ctx):
+        problems = []
+        for lang in ("hu", "en"):
+            normal, training = (matrix.Combo(platform, lang, lang), matrix.Combo(platform, lang, lang, training=True))
+            dn, dt = ctx.workdir / f"normal-{lang}", ctx.workdir / f"training-{lang}"
+            for combo, dest in ((normal, dn), (training, dt)):
+                dest.mkdir()
+                res = layout.install(combo, dest)
+                if res.returncode != 0:
+                    return Result("fail", f"{combo.key}: a telepítés bukott (rc={res.returncode}): "
+                                          f"{(res.stderr or res.stdout).strip().splitlines()[-1:]}")
+            problems += [f"{lang}: {x}" for x in check_install(training, dt)]
+            a, b = tree_hashes(dn), tree_hashes(dt)
+            diff = sorted(r for r in set(a) | set(b) if a.get(r) != b.get(r))
+            want = sorted(layout.skill_file(platform, s) for s in TRAINING_SKILLS)
+            if diff != want:
+                problems.append(f"{lang}: az eltérés nem pontosan a három skill: {diff[:8]}")
+            pdir = layout.PLATFORM_DIR[platform]
+            ia = json.loads((dn / pdir / "alespec-install.json").read_text(encoding="utf-8"))
+            ib = json.loads((dt / pdir / "alespec-install.json").read_text(encoding="utf-8"))
+            if ib.get("training_mode") is not True or "training_mode" in ia:
+                problems.append(f"{lang}: a nyilvántartás `training_mode` kulcsa: normál {ia.get('training_mode')!r}, "
+                                f"gyakorló {ib.get('training_mode')!r}")
+            rest = lambda i: {k: v for k, v in i.items() if k not in ("installed_at", "files", "training_mode")}  # noqa: E731
+            if rest(ia) != rest(ib):
+                problems.append(f"{lang}: a nyilvántartás a `training_mode`-on túl is eltér")
+            for stem in TRAINING_SKILLS:
+                rel = layout.skill_file(platform, stem)
+                tn, tt = (dn / rel).read_text(encoding="utf-8"), (dt / rel).read_text(encoding="utf-8")
+                fn, ft = _frontmatter(tn), _frontmatter(tt)
+                if (fn and fn[0]) != (ft and ft[0]):
+                    problems.append(f"{lang}: {rel}: a frontmatter eltér a teljes változatétól")
+                src = (ROOT / "prompts" / f"skills-{lang}" / "training" / f"{stem}.md").read_text(encoding="utf-8")
+                problems += [f"{lang}: {rel}: {x}" for x in training_content_problems(stem, tt, src)]
+        for p in problems:
+            ctx.log("✗ " + p)
+        if problems:
+            return Result("fail", f"{len(problems)} hiba — {problems[0]}"[:300])
+        return Result("pass")
+    return run
+
+
 def _completeness(ctx):
     from . import catalog
     problems = catalog.completeness_problems()
@@ -987,5 +1081,8 @@ def cases(selection):
         from . import t0scripts
         out.extend(t0scripts.cases())
         out.append(Case(id="T0/testmo-live", layer="T0", run=_testmo_live))
+        for platform in sorted({c.platform for c in selection.combos()}):
+            out.append(Case(id=f"T0/training-mode/{platform}", layer="T0", run=_training_case(platform),
+                            tags={"platform": platform}))
         out.append(Case(id="T0/completeness", layer="T0", run=_completeness))
     return out

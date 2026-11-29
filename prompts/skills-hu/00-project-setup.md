@@ -303,6 +303,8 @@ Ha a minőségellenőrzés átment:
 
 1. **Commit (csak VCS esetén) — a `feature/project-setup` branch-en** (BD12):
    ```bash
+   # gyakorló telepítésben a figyelmeztetés a fájlok elejére (máskor nem ír semmit)
+   python3 <platform-scripts-mappa>/training_banner.py conventions.md
    git add conventions.md VERSION .alespec-hooks/ && git commit -m "cycle-NN: 00-project-setup"
    ```
    _(A 00 fázis nem ciklusspecifikus; a `cycle-NN:` prefix az első ciklusra utal — pl. `cycle-01: 00-project-setup`.)_

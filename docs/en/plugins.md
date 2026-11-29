@@ -53,6 +53,8 @@ Where the anchors sit, phase by phase: **bold** = an anchor, *italic* = a step o
 | 09a | `/as-create-pr` | **`before_create_pr`** → *opening the PR* → **`after_create_pr`** |
 | 09b | `/as-merge` | **`before_merge`** → *merge* → **`after_merge`** |
 
+**In a training installation** (`--training-mode`) the points run the same way, with the same exit codes; the `FAIL_FIXABLE` items are not taken over by a fix loop: the items of `analyze_scan` go into the single fixing step of the analysis, those of `validate_scan` into the failure description of the validation ([Training mode](installation.md#training-mode---training-mode)).
+
 In the PR round the central CI runs the two anchors of `09b`: **`before_merge`** → *validation, check mark* → **`after_merge`** — here `after_merge` closes the PR round, with no merge ([below](#ci-after-merge)).
 
 **`quick-flow` and `small-change` run only `implement_check`** (`validate-quick-flow` the validate anchors too); the other anchors run only on the full path. `small-change` calls `implement_check` strictly: there a check that did not even start is a stop too.

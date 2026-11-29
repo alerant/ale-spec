@@ -55,6 +55,7 @@ class Combo:
     prompt_lang: str
     project_lang: str
     ci_agent: str = ""          # üres = izolált mód
+    training: bool = False      # gyakorló telepítés (`--training-mode`) — csak izolált módban
 
     @property
     def sdd_mode(self):
@@ -63,7 +64,7 @@ class Combo:
     @property
     def key(self):
         mode = self.ci_agent or "isolated"
-        return f"{self.platform}/{self.prompt_lang}-{self.project_lang}/{mode}"
+        return f"{self.platform}/{self.prompt_lang}-{self.project_lang}/{mode}" + ("/training" if self.training else "")
 
     def install_args(self, path):
         """Az `install.sh` kapcsolói ehhez a kombinációhoz."""
@@ -74,6 +75,8 @@ class Combo:
             args += ["--ci-agent", self.ci_agent]
             if self.ci_agent == "command":
                 args += ["--ci-agent-command", COMMAND_TEMPLATE]
+        if self.training:
+            args += ["--training-mode"]
         return args
 
 
@@ -89,6 +92,12 @@ def full_matrix():
             for agent in ci_agents():
                 combos.append(Combo(platform, prompt_lang, project_lang, agent))
     return combos
+
+
+def training_combos():
+    """A gyakorló telepítés platformonként, a két egynyelvű párral (`hu-hu`, `en-en`) — nem része a
+    144-es mátrixnak; a `T0/training-mode/*` és a `T1p/equal` méri."""
+    return [Combo(platform, lang, lang, training=True) for platform in platforms() for lang in ("hu", "en")]
 
 
 def formula():

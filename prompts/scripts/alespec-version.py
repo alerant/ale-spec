@@ -123,6 +123,9 @@ def format_line(info, lang=None):
     tail = (f"{t['installed']} {date}, {info.get('platform') or '?'}, "
             f"prompt: {info.get('prompt_lang') or '?'}, {t['project']}: {info.get('project_lang') or '?'}")
     line = f"{head_of(info, lang)} — {tail}"
+    if info.get("training_mode"):
+        # gyakorló telepítés (`--training-mode`): a jelölés nyelvfüggetlen, a telepítő kapcsolójának neve
+        line += " (training mode)"
     if info.get("dirty"):
         line += f", {t['dirty']}"
     return line

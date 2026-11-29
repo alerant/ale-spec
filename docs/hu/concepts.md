@@ -23,7 +23,7 @@ A keret ezért **olcsóbb, gyengébb modellekkel is** megbízhatóan működik: 
 | **ágens (subagent)** | Egy szűk feladatú specialista, amelyet egy skill hív (kutatás, review, javítás) — aki diagnosztizál, az nem javít. |
 | **kapu** | Egy script, amely egy artefaktumot vagy egy kört gépiesen mér, és megállít, ha valami hiányzik vagy rossz. |
 | **bizonyíték** | A kapuk és a tesztek kimenete (riport, teszt-eredmény), commitolva a ciklus mappájában; a cikluson kívüli futás eredménye nem az. |
-| **önjavító hurok** | Az ellenőrzés és a validálás köre: a talált hibát javító ágensek javítják, legfeljebb három kísérletben, utána megáll és hibaleírást ír. |
+| **önjavító hurok** | Az ellenőrzés és a validálás köre: a talált hibát javító ágensek javítják, legfeljebb három kísérletben, utána megáll és hibaleírást ír. Gyakorló telepítésben nem fut ([Gyakorló mód](installation.md#gyakorló-mód---training-mode)). |
 | **drift** | A jóváhagyott spec vagy terv tartalmi változása menet közben — számozott, jóváhagyandó dokumentumban, nem csendben. |
 | **hibajegy** és **hibaleírás** | A hibajegy egy soron kívül érkező projekt-hiba (`/as-report-bug`); a hibaleírás a validálás megállásakor születik, és megmondja, melyik fázis folytassa. |
 | **teljes ciklus**, **quick-flow**, **apró út** | A három út a feladat mérete szerint: nagyobb fejlesztésre a teljes ciklus, kis feladatra a háromfázisú quick-flow, nagyon apró, viselkedést nem érintő változásra (POC, gyors beavatkozás) az apró út — ez utóbbi mankó, nem minőségi út. |

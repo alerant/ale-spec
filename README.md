@@ -50,7 +50,7 @@ cd alespec
 ./install.sh          # on Windows: .\install.ps1
 ```
 
-The installer interactively asks for the folder of the target project, the platform and the **two languages** (prompt language and project language), then links the skills and the agents into the configuration folder of the chosen platform. It can also be automated with flags: `./install.sh --platform claude --prompt-lang en --project-lang hu --path ~/project`.
+The installer interactively asks for the folder of the target project, the platform and the **two languages** (prompt language and project language), then links the skills and the agents into the configuration folder of the chosen platform. It can also be automated with flags: `./install.sh --platform claude --prompt-lang en --project-lang hu --path ~/project`. For teaching and practice the `--training-mode` switch installs a short version of the analysis and the validation that runs in minutes (not for a real project): [Training mode](docs/en/installation.md#training-mode---training-mode).
 
 **Supported platforms:** Google Antigravity CLI · Claude Code · Cursor (Agent CLI) · GitHub Copilot (CLI & IDE) · Codex CLI.
 

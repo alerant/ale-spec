@@ -49,6 +49,10 @@ Sorrend:
      adja át: ott a titoknak látszó literál is megállít. A script `stdout`-ja és `stderr`-je
      (az ok és a teendő) is kiíródik.
   4. `cycle-status.py <ciklus> --write`.
+  4/b. Gyakorló telepítésben (`alespec-install.json`: `"training_mode": true`) a stage-elendő,
+     hatókörbeli Markdown-fájlok (`specs/cycle-*/**/*.md`, `specs/roadmap.md`, `conventions.md`)
+     elejére a gyakorló figyelmeztetés kerül (`training_banner.py`, idempotens) — a 2. és a
+     2/b. lépés így a blokk nélküli változást méri. Nem gyakorló telepítésben nem ír semmit.
   5. Stage a tábla szerint, commit a pontos üzenettel, önellenőrzés (`git log -1`, a
      stage-elt utak tiszták; eltérésnél `exit 1`). A `07` és a `validate-quick-flow` sikeres
      lezárásánál (`--result pass`) a stage után, a commit előtt a stage-elt fa kódját a
@@ -560,6 +564,7 @@ def main():
     # 1. No-VCS: commit nincs, a záró üzenet jön.
     if not top or is_no_vcs(args.conventions):
         say(ui("pcm_no_vcs"))
+        apply_training_banner(args, Path.cwd())
         if close_phase:
             return 2 if phase_close(args, close_phase) else 0
         return 0
@@ -700,6 +705,9 @@ def main():
             return stop(2, ui("pcm_step_failed", step="cycle-status.py --write",
                               v1=(r.stderr or r.stdout or "").strip()[-300:]))
 
+    # 4/b. A gyakorló mód figyelmeztetése a commitba kerülő hatókörbeli fájlok elején.
+    apply_training_banner(args, root)
+
     # 5. Stage, commit, önellenőrzés.
     paths, tracked = stage_list(args, rule, cycle, root)
     # A validált kód összevetése a commitolandóval: a stage előtt a valódi index másolata — egy
@@ -728,6 +736,21 @@ def main():
     if close_phase:
         return 2 if phase_close(args, close_phase) else 0
     return 0
+
+
+def apply_training_banner(args, root):
+    """A 4/b. lépés: gyakorló telepítésben a stage-elendő, hatókörbeli Markdown-fájlok elejére a
+    figyelmeztetés (`training_banner.py`); egyébként semmi."""
+    try:
+        import training_banner
+    except ImportError:
+        return
+    if not training_banner.training_mode(HERE):
+        return
+    rule = PHASES[args.phase][2]
+    cycle = Path(args.cycle.rstrip("/")) if args.cycle else Path("specs")
+    paths, tracked = stage_list(args, rule, cycle, root)
+    training_banner.apply(root, list(paths) + (changed_paths(root) if tracked else []))
 
 
 def stage_and_commit(args, rule, cycle, root, num, tag, paths, tracked, fp_check, real_index, backup):

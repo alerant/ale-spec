@@ -16,6 +16,34 @@ cd alespec
 
 **Made:** in the project `.claude/skills/as-*/`, `.claude/agents/`, `.claude/scripts/` (the framework's scripts), an `alespec-install.json`, and `.alespec-docs/` — this documentation, in the language of the project; its start file is `.alespec-docs/00-START-HERE.md`. A question about the framework? `/as-help <question>` — it answers from this folder. The prerequisites and the other platforms: [Installation](installation.md).
 
+### A training installation (`--training-mode`)
+
+For teaching and practice: with the `--training-mode` switch the analysis (`/as-analyze`) and the two validations (`/as-validate`, `/as-validate-quick-flow`) are installed in a **short version that runs in minutes** — two analyses with one fixing step, and one validation round without a fix; the commands are the same.
+
+```bash
+./install.sh --platform claude --prompt-lang en --project-lang en --path ~/textkit --training-mode
+```
+
+**Not for a real project:** this red warning goes to the top of every cycle file, of `specs/roadmap.md` and of `conventions.md`:
+
+```markdown
+> [!CAUTION]
+> ❗ **TRAINING MODE — DO NOT USE IN PRODUCTION.** This file was made in a framework installed with `--training-mode`: the analysis and the validation are shortened, they run without a fix loop and a full review.
+```
+
+It can only be given with an isolated cycle end; for the full version reinstall without the switch (`--force`). The details: [Training mode](installation.md#training-mode---training-mode).
+
+### PR-based closing in isolated mode
+
+If at the end of the cycle you submit a PR, and the PR is processed by the project's own CI (by its own rules, not by the framework), the **isolated** cycle end is enough — the `.ci/` folder and the CI agent are not needed for it:
+
+```bash
+./install.sh --platform claude --prompt-lang en --project-lang en --path ~/textkit \
+             --sdd-mode isolated --git-provider github      # or: --git-provider gitlab
+```
+
+Answer `yes` to the cycle-end question of `/as-project-setup` ("Is there a PR submission?") → `PR submission: yes` goes into the `## Review and merge` section of `conventions.md`. At the end of the cycle two steps come instead of `/as-merge-deploy-test`: `/as-create-pr` (it opens the PR from the developer's machine, `gh pr create` / `glab mr create`), then after the green CI and the approval `/as-merge`. It also works together with the training mode (`--training-mode`).
+
 ## Project setup
 
 ```
@@ -103,7 +131,7 @@ The plan is done. We can continue with step 4 (tasks): plan.md
 /as-write-tasks input: @specs/cycle-01-slugify/plan.md
 ```
 
-The plan breaks into measurable tasks: first the red test (`[RED]`), then the code (`[GREEN]`), then a separate check step per test. Then the analysis (`/as-analyze`) measures the spec, the plan and the task list against each other; a found error is fixed by the fixer agents, and about an item that needs a decision it asks in one question, with a recommendation.
+The plan breaks into measurable tasks: first the red test (`[RED]`), then the code (`[GREEN]`), then a separate check step per test. Then the analysis (`/as-analyze`) measures the spec, the plan and the task list against each other; a found error is fixed by the fixer agents, and about an item that needs a decision it asks in one question, with a recommendation. In a [training installation](installation.md#training-mode---training-mode) two analyses run, with one fixing step, without a re-analysis (after a fix with a short closing check).
 
 ```
 /as-analyze input: @specs/cycle-01-slugify
@@ -140,7 +168,7 @@ The implementation is done: `slugify` went into `src/textkit/__init__.py`, the s
 /as-validate input: @specs/cycle-01-slugify
 ```
 
-Fast tests, static checks, code review, heavy tests and the DoD gate in one self-healing round, with at most three fix attempts. At the end of the green round an agent reviews the tests too.
+Fast tests, static checks, code review, heavy tests and the DoD gate in one self-healing round, with at most three fix attempts. At the end of the green round an agent reviews the tests too. In a training installation one round runs, without a fix loop, a test review and a deploy; on a failure a failure description comes.
 
 **Made:** `test-report/validate/validation-report.md`, a `round-NN/` per round (review, results); the spec, the plan and the task list are `Done`.
 
@@ -173,7 +201,7 @@ The documentation is in sync with the implemented system, the consistency gate i
 /as-merge-deploy-test input: @specs/cycle-01-slugify
 ```
 
-In a project without PRs (this example) the cycle end checks that the validation ran on today's main branch (if the main branch moved, it stops and gives the commands of the synchronisation and the re-validation), bumps the version (`0.1.0` → `0.2.0`), closes the roadmap entry on the cycle branch, and merges after a confirmation — with a secrets check before every commit; if a deployment is set up, before that it deploys to the test environment and runs a dev test. In a PR project on the isolated route two steps: `/as-create-pr`, then `/as-merge`; on the centralized route after `/as-create-pr` the CI runs the PR round, and after the green check you merge the PR.
+In a project without PRs (this example) the cycle end checks that the validation ran on today's main branch (if the main branch moved, it stops and gives the commands of the synchronisation and the re-validation), bumps the version (`0.1.0` → `0.2.0`), closes the roadmap entry on the cycle branch, and merges after a confirmation — with a secrets check before every commit; if a deployment is set up, before that it deploys to the test environment and runs a dev test. In a PR project on the isolated route two steps: `/as-create-pr`, then `/as-merge`; on the centralized route after `/as-create-pr` the CI runs the PR round, and after the green check you merge the PR. The PR-based closing in isolated mode: see the example of [Installation](#installation).
 
 **Made:** `VERSION` `0.2.0`, a `✅` on the roadmap, the cycle on `main`.
 

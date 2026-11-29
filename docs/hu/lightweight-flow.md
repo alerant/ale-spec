@@ -132,11 +132,14 @@ Egy kis feladat végigvitele. Itt **egyetlen indító prompt** van; utána a flo
 # ⑥  Kötelező validálás
 /as-validate-quick-flow input: @specs/cycle-03_quick-flow_add-health-check
    → tesztek + statikus ellenőrzés + kódreview, javító hurokkal → PASS → tasks.md = Kész
+   → (gyakorló telepítésben: egy kör, javító hurok nélkül; FAIL → hibaleírás a quick-flow-nak)
 ```
 
 > Ha az interjú (②) alatt kiderül, hogy a feladat mégis nagyobb, az ágens itt megáll, és a teljes flow-t (`01-add-cycles`) javasolja — lásd a [folyamatábra](#folyamatábra) „túlnő rajta" ágát. A flow-váltás döntése a tiéd.
 
 ## A kötelező validálás, a bemenetek és az írási határ
+
+**Gyakorló telepítésben** (`--training-mode`) a kötelező validálás egy kör, javító hurok nélkül: bukásnál hibaleírás jön a quick-flow-nak — lásd [Gyakorló mód](installation.md#gyakorló-mód---training-mode).
 
 **HTTPS a quick-flow-ban.** Az 1. fázis a HTTPS-kapcsolatnál megnevezi a megbízott CA forrását, és egy negatív tesztet tervez (ismeretlen CA → a kapcsolat elutasítva). A validálás belépője `HTTPS mindenhol: igen` mellett a `spec-plan.md` `http://` címeire **figyelmeztet** (`analyze-gate-check.py --http-only`, a `HTTP-kivételek` listával) — kapu nincs, a `TLS-kapcsolatok` tábla és a hozzá tartozó kapu-ellenőrzések a teljes flow-é; a review a sima HTTP-s mockot itt is `Must fix`-ként nézi, és a `local-tls.py` itt is használható.
 

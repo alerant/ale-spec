@@ -216,6 +216,8 @@ If the user asks for the fourth choice (and `env-open` returned `exit 0`), ask f
 4. **Commit onto the cycle branch:**
    ```bash
    python3 <platform-scripts-mappa>/secrets-check.py --paths specs/cycle-NN-<cycle-name>/test-report/dev-test
+   # in a training installation the warning at the top of the files (otherwise it writes nothing)
+   python3 <platform-scripts-mappa>/training_banner.py specs/cycle-NN-<cycle-name>/test-report/dev-test
    git add specs/cycle-NN-<cycle-name>/test-report/dev-test
    git commit -m "cycle-NN: 09 - dev test skipped (<the reason>)"
    ```
@@ -320,6 +322,8 @@ After a green dev test (unless the deploy was skipped) **the trace of the succes
 ```bash
 python3 <platform-scripts-mappa>/run-tests.py --conventions conventions.md --deploy-success <X.Y.Z>
 python3 <platform-scripts-mappa>/secrets-check.py --paths specs/cycle-NN-<cycle-name>/test-report/dev-test
+# in a training installation the warning at the top of the files (otherwise it writes nothing)
+python3 <platform-scripts-mappa>/training_banner.py specs/cycle-NN-<cycle-name>/test-report/dev-test
 git add .alespec-env/deploy.env specs/cycle-NN-<cycle-name>/test-report/dev-test
 git commit -m "cycle-NN: 09 - dev test green, deploy <X.Y.Z>"
 ```
@@ -385,6 +389,8 @@ A failure is **not a reopening**, it is the continuation of the still open cycle
    ```bash
    python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name> --write
    python3 <platform-scripts-mappa>/secrets-check.py --paths specs/cycle-NN-<cycle-name>/test-report/dev-test
+   # in a training installation the warning at the top of the files (otherwise it writes nothing)
+   python3 <platform-scripts-mappa>/training_banner.py specs/cycle-NN-<cycle-name>/test-report/dev-test specs/cycle-NN-<cycle-name>/cycle-status.md
    git add specs/cycle-NN-<cycle-name>/test-report/dev-test specs/cycle-NN-<cycle-name>/cycle-status.md VERSION <the files of the CHANGED lines of step 2>
    git commit -m "cycle-NN: 09 - dev test failed (failed-validation-NN)"
    ```
@@ -429,6 +435,8 @@ git add <the fixed files> && git commit -m "cycle-NN: 09 - fixes of the cycle en
 python3 <platform-scripts-mappa>/roadmap-close.py specs/cycle-NN-<cycle-name>
 python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name> --write
 python3 <platform-scripts-mappa>/secrets-check.py
+# in a training installation the warning at the top of the files (otherwise it writes nothing)
+python3 <platform-scripts-mappa>/training_banner.py specs/roadmap.md specs/cycle-NN-<cycle-name>/cycle-status.md
 git add specs/roadmap.md specs/cycle-NN-<cycle-name>/cycle-status.md specs/cycle-NN-<cycle-name>/ale-spec.version
 git commit -m "cycle-NN: 09 - roadmap closed, cycle-status"
 

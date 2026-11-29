@@ -235,6 +235,8 @@ def _ps_args(c):
         args += ["-CiAgent", c.ci_agent]
         if c.ci_agent == "command":
             args += ["-CiAgentCommand", matrix.COMMAND_TEMPLATE]
+    if c.training:
+        args += ["-TrainingMode"]
     return args
 
 
@@ -244,5 +246,11 @@ def cases(selection):
     for case_id in sorted(files):
         out.append(Case(id=f"T1p/pester/{case_id}", layer="T1p", run=_pester_case(case_id, files[case_id])))
     out.append(Case(id="T1p/ps51-read", layer="T1p", run=_ps51_read_case))
-    out.append(Case(id="T1p/equal", layer="T1p", run=_equal_case(selection.combos()), timeout=600))
+    # a gyakorló telepítés is: a `.ps1 -TrainingMode` és a `.sh --training-mode` fája bájtra azonos
+    combos = list(selection.combos())
+    keys = {c.key for c in combos}
+    combos += [c for c in matrix.training_combos() if c.platform in {x.platform for x in combos}
+               and (c.prompt_lang, c.project_lang) in {(x.prompt_lang, x.project_lang) for x in combos}
+               and c.key not in keys]
+    out.append(Case(id="T1p/equal", layer="T1p", run=_equal_case(combos), timeout=600))
     return out
