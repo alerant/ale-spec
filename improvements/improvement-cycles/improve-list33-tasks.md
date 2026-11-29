@@ -39,7 +39,7 @@
 - [x] `E5` — `T0/training-mode/*` zöld; a jegyzék csak a felsorolt script- és `lang-keys.json` sorokban tér el
 - [x] `E6` — a gyakorló szövegek tartalmi próbája és a `lang-parity-check.py` (`training/`) zöld
 - [x] `E7` — a dokumentáció: a quick-start két példája, az `installation.md` sora; `docs-tree-check.py` zöld
-- [ ] `E8` — `run-framework-test.py --auto --plan` zöld
+- [x] `E8` — `run-framework-test.py --auto --plan` zöld
 - [x] `E9` — gyakorló scratch-projekt: a `00` és egy `phase-commit.py`-os commit után a blokk pontosan egyszer
 - [x] `E10` — a kapu-scriptek ítélete a blokkal és nélküle azonos
 
