@@ -14,7 +14,10 @@
 - [x] `Q3` — a `validate-quick-flow` is (igen)
 - [x] `Q4` — újratelepítéskor visszaáll (igen, egy kiírt sorral)
 - [x] `Q5` — csak izolált módban (igen; a PR-es lezárás izolált módban lefedett)
-- [ ] validálás (`/asdev-validate-improvement improve-list33`)
+- [x] `Q6` — a piros ❗ figyelmeztetés hatóköre (a ciklus `.md`-jei + `roadmap.md` + `conventions.md`)
+- [x] `Q7` — a gyakorló `05` ágenshívása (`as-analyzer` hatókör nélkül + `as-analyzer-exec` párhuzamosan)
+- [x] `Q8` — a gyakorló `07` lépései (minden `validate`-teszt + TR3 + `test-substance-check`, deploy nélkül)
+- [x] validálás (`/asdev-validate-improvement improve-list33`) — 17 lelet: 15 javítva, 2 kérdésből döntés (`Q7`, `Q8`)
 
 ## C. Végrehajtás
 
@@ -22,9 +25,23 @@
 - [ ] `P2` — a gyakorló `05-analyze` (`hu`, `en`)
 - [ ] `P3` — a gyakorló `07-validate` (`hu`, `en`)
 - [ ] `P4` — a gyakorló `validate-quick-flow` (`hu`, `en`)
-- [ ] `P5` — a tesztek (bats + Pester, `T0/training-mode/*`, a tartalmi próba)
-- [ ] `P6` — a dokumentáció (quick-start példák, `installation.md`, a 9. szakasz többi sora; meta-prompt, `framework-development.md`)
-- [ ] `P7` — záró söprés, `run-framework-test.py --auto --plan`, Napló
+- [ ] `P5` — a figyelmeztetés (`training_banner`, `phase-commit.py`, `main-ahead-check.py`, a `00`/`09`/`09a`/`09b` hívása, T0-esetek)
+- [ ] `P6` — a tesztek (bats + Pester, `T0/training-mode/*`, a tartalmi próba)
+- [ ] `P7` — a dokumentáció (quick-start példák, `installation.md`, a 9. szakasz többi sora; meta-prompt, `framework-development.md`)
+- [ ] `P8` — záró söprés, `run-framework-test.py --auto --plan`, Napló
+
+## C2. Elfogadási próbák
+
+- [ ] `E1` — gyakorló telepítés: a három skill a gyakorló változat, a kulcs, az `ON` sor; `install.ps1` bájt-egyezés
+- [ ] `E2` — újratelepítés kapcsoló nélkül: a teljes változat vissza, a kulcs nincs, az `OFF` sor
+- [ ] `E3` — `--training-mode` + `centralized`: hiba, nem nulla kilépés, a célmappába nem ír
+- [ ] `E4` — `alespec-version.py`: `(training mode)` jelölés
+- [ ] `E5` — `T0/training-mode/*` zöld; a jegyzék csak a felsorolt script- és `lang-keys.json` sorokban tér el
+- [ ] `E6` — a gyakorló szövegek tartalmi próbája és a `lang-parity-check.py` (`training/`) zöld
+- [ ] `E7` — a dokumentáció: a quick-start két példája, az `installation.md` sora; `docs-tree-check.py` zöld
+- [ ] `E8` — `run-framework-test.py --auto --plan` zöld
+- [ ] `E9` — gyakorló scratch-projekt: a `00` és egy `phase-commit.py`-os commit után a blokk pontosan egyszer
+- [ ] `E10` — a kapu-scriptek ítélete a blokkal és nélküle azonos
 
 ## D. Beolvasztás
 

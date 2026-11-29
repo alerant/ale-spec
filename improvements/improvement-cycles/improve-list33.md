@@ -1,6 +1,6 @@
 # `list33` — Gyakorló mód: `install.sh --training-mode`, percek alatt lefutó analyze és validate
 
-> **Állapot:** `Specifikáció alatt` (2026-11-29) — felvéve, a fő döntések a Felhasználóval lezárva
+> **Állapot:** `Végrehajtásra kész` (2026-11-29) — validálva, a 17 lelet átvezetve, `Q7`–`Q8` lezárva
 > **Branch:** `improve-list33`
 >
 > **A cél** (a Felhasználó, 2026-11-29): *„az új körben be fogunk vezetni az alespec install.sh-ba egy új
@@ -8,7 +8,9 @@
 > tartalommal kell telepítse, ami lehetővé teszi, hogy pár perc alatt lefussanak.”* A háttér: egy oktatási
 > helyszínen a keretet úgy használják, hogy a ciklus végén PR-t adnak fel, de a PR-t a szerveren a saját CI
 > dolgozza fel szabályok szerint, nem az ale-spec. Ugyanaznap: *„ezt a dokumentációban is át kell majd írni, és a
-> quickstartba is be kell rakni ezeket a kapcsolókat példákkal.”*
+> quickstartba is be kell rakni ezeket a kapcsolókat példákkal.”* És: *„fontos, hogy --training-mode-ban minden
+> ciklus artifact elejére oda kerüljön egy figyelmeztetés, hogy training módban vagyunk, productionben tilos
+> használni. Legyen ! jeles warning és legyen piros, ha lehet.”*
 > Kiinduló `main`: `10245f3` (a `list32` beolvasztva).
 
 ## 1. A kör hatóköre
@@ -21,6 +23,8 @@
   bemenetét változatlanul előállítva (`L33-D2`);
 - a gyakorló mód látható nyoma: a telepítő összegzése, az `alespec-install.json`, az `/as-version`, a riportok
   (`L33-D4`);
+- **piros ❗ figyelmeztetés minden ciklus-artefaktum elején** (és a `specs/roadmap.md`, a `conventions.md` elején),
+  hogy gyakorló módban vagyunk, és éles használatra tilos — a `phase-commit.py` teszi be (`L33-D10`, `Q6`);
 - az újratelepítés viselkedése (`Q4`) és a `centralized` móddal való tiltás (`Q5`);
 - a tesztek (T0, T1, T1′) és a dokumentáció, köztük a quick-start új példái: a gyakorló mód és a PR-es lezárás
   izolált módban (`L33-D9`).
@@ -38,13 +42,16 @@
 **A telepítő.**
 
 - `install.sh` 1379 sor, `install.ps1` 1443 sor, `prompts/scripts/install-helper.py` 3327 sor. A kapcsolók
-  feldolgozása `install.sh:1217–1282` (`--platform` … `--help`); a PowerShell-paraméterek `install.ps1:49`-től,
-  a feldolgozás `install.ps1:1317`-től. Gyakorló vagy oktatási módra utaló kapcsoló, szó vagy változó nincs
+  feldolgozása `install.sh:1217–1282` (`--platform` … `--help`); a PowerShell-paraméterek `install.ps1:15`-től
+  (`param(`), a feldolgozás az `Initialize-FromParams`-ban (`install.ps1:1308`). Gyakorló vagy oktatási módra utaló kapcsoló, szó vagy változó nincs
   (`grep -i 'training\|oktat\|tréning'` az `install.sh`-ban, az `install-helper.py`-ban és a `docs/hu`-ban: nincs
   találat).
 - A skill-forrás a prompt-nyelv szerinti mappa: `install-helper.py:245–247` (`skills_src_dir` →
   `prompts/skills-<nyelv>`); a platformonkénti feldolgozók innen olvasnak (`install-helper.py:1379`, `1501`,
-  `1588`, `1618`, `1762`), mindegyik `glob("*.md")`-vel, alkönyvtár nélkül.
+  `1588`, `1618`, `1762`). Közös fájl-választó pont nincs: a skill-fájlokat öt külön ciklus olvassa
+  (`:1408`, `:1549`, `:1608`, `:1647`, `:1797`), mindegyik `skills_src.glob("*.md")`-vel, alkönyvtár nélkül.
+- A `phase-close-links.json` doc-link tábláját az `install-helper.py:940–944` a `prompts/skills-*/*.md`
+  `<doc:…>` tokenjeiből építi, szintén nem rekurzívan.
 - Az `alespec-install.json` mezői: `install-helper.py:2464–2496` (`write_install_info`); a feltételes kulcsok
   mintája a `copilot_settings` és a `git_provider` (csak értékkel kerülnek be, `:2483–2489`).
 - A `git_provider` a korábbi telepítésből öröklődik (`install.sh:466–553`); az `--sdd-mode` és a nyelvek nem.
@@ -86,14 +93,42 @@ kérdése írja a `conventions.md` `## Review and merge` szakaszába, az `SDD mo
 `/as-create-pr` (a fejlesztő gépéről `gh pr create` / `glab mr create`) → `/as-merge`. Ezt az utat a végigfutás 2.
 ága izolált telepítésen ma is futtatja (`framework-development.md` 6.6, 2.). A `centralized` mód ehhez nem kell.
 
+**A ciklus fájljainak commitja és fejléce (a figyelmeztetéshez).**
+
+- A `phase-commit.py`-t 18 skill hívja (`02`, `03a`, `03b`, `04`, `05`, `06`, `07`, `08`, `01`, `quick-flow`,
+  `validate-quick-flow`, `small-change`, `report-bug`, `external-review-create`, `external-review-process`,
+  `add-cycle-before-current`, `manual-test-plan`, `synchronize-cycle` — `grep -l phase-commit.py
+  prompts/skills-hu/*.md`); a fázistábla mondja meg, mit stage-el (`phase-commit.py:70–100`: a ciklus mappája,
+  `05`/`07`-nél a mappa, `01`-nél a `specs/roadmap.md` is). A `09-merge-deploy-test`, a `09a-create-pr`, a
+  `09b-merge` és a `00-project-setup` nem hívja.
+- A fájl fejlécét olvassa: `main-ahead-check.py:488` (`doc_status`, csak az első **25 sort** nézi — egy 4 soros
+  blokk ezt az ablakot tolja), `cycle-status.py:145` (`get_status_from_file`) és `validate-gate-check.py:111`
+  (`get_status`) — ez a kettő a teljes fájlban az első `Státusz:` sort keresi, a blokkban nincs ilyen sor. A
+  `round-log.py:643–646` (kör-blokk első sora) és a `doc_parsers.py:1193` / `:1950` (szakasz-törzs, mező) blokk-
+  vagy szakasz-szintű, a fájl elejét nem nézi. A `doc_parsers.py`-ban nincs fájlfejléc-olvasó.
+- A `phase-commit.py`-t nem hívó, de hatókörbeli fájlt commitoló skillek: `00-project-setup` (`git add
+  conventions.md …`, `00-project-setup.md:306`), `09-merge-deploy-test` (`test-report/dev-test/*.md`,
+  `specs/roadmap.md`, `cycle-status.md`), `09a-create-pr` (`cycle-status.md`), `09b-merge` (`specs/roadmap.md`,
+  `cycle-status.md`). A `conventions.md` egyik `phase-commit.py`-fázissorban sincs.
+- A `phase-commit.py` lépései: a 2. a `write-scope-check.py` (a `specs/roadmap.md`-ben csak a saját ciklus szűk
+  változását engedi), a 4. a `cycle-status.py --write` (újraírja a `cycle-status.md`-t), az 5. a stage.
+- Színezés: a Markdownnak nincs színe; a GitHub és a GitLab a `> [!CAUTION]` riasztás-blokkot pirosan jeleníti
+  meg, a VS Code Markdown-előnézete is ismeri; sima szövegben a blokk egy `>` idézet marad.
+
 **A tesztek.**
 
 - T1: `tests/bats/install.bats`, 100 `# @case` sor; a Pester-pár `tests/pester/`; a `T0/completeness` halmazként
   méri, hogy minden kapcsolónak és hibaüzenetnek van T1/T1′-esete (`framework-development.md:220`).
-- T0: a mátrix `tests/lib/matrix.py` (6 × 2 × 2 × 6 = 144), a referencia-jegyzék `tests/golden/manifest.txt`.
-- A `prompts/scripts/lang-parity-check.py` a skill-mappákat `glob("*.md")`-vel járja (`:310`, `:321`, `:369`,
-  `:412`, `:622`) — egy alkönyvtár ma kimaradna a paritás-ellenőrzésből. A `product-text-check.py:199` `rglob`-ot
-  használ.
+- T0: a mátrix `tests/lib/matrix.py` (6 × 2 × 2 × 6 = 144), a referencia-jegyzék `tests/golden/manifest.txt`. A
+  jegyzék a 144 normál telepítés **minden** fájljának hash-e, a telepített scripteké is (`phase-commit.py`,
+  `doc_parsers.py`, `alespec-version.py`, `lang-keys.json`, `phase-close-links.json`) — egy script-változás a
+  normál telepítésben is mozdítja.
+- A T0 kész adata: `tests/t0-data/after-03b-hu` (a `03b` utáni állapot, `tasks.md`, `analyze-report.md`,
+  `validation-report.md` nélkül); a kész ciklust a `tests/lib/t0scripts.py` esetei építik (`round-log`,
+  `validate-gate-check`, `dod-check`).
+- A `prompts/scripts/lang-parity-check.py` a skill-mappákat `glob("*.md")`-vel járja (`:169` a fájlkészlet
+  összevetése, `:310`, `:321`, `:369`, `:412`, `:622`) — egy alkönyvtár ma kimaradna a paritás-ellenőrzésből. A
+  `product-text-check.py:199`, `:208` `rglob`-ot használ, a `training/`-t ma is méri.
 
 ## 3. Döntések
 
@@ -105,23 +140,29 @@ kérdése írja a `conventions.md` `## Review and merge` szakaszába, az `SDD mo
   települ (`/as-analyze`, `/as-validate`, `/as-validate-quick-flow`), a leírásuk (`descriptions.json`) nem változik.
   Mindegyik előállítja, amit a következő fázis kapuja kér (2. szakasz), és a fázis-záró commitot
   (`phase-commit.py`) ugyanúgy írja.
-  - **`05-analyze` (gyakorló):** a gépi kapu (`analyze-gate-check.py --emit-slices --iteration 1`) + **egyetlen**
-    `as-analyzer` hívás összevont hatókörrel (a négy elemzés helyett, az exec-kategóriát is vizsgálva); egy
-    iteráció; a felhasználó döntése a `suggested` / `nice_to_have` tételekről (mint ma); ha van javítandó tétel,
+  - **`05-analyze` (gyakorló):** a gépi kapu (`analyze-gate-check.py --emit-slices --iteration 1`) + **két
+    párhuzamos** elemzés a négy helyett (`Q7`): az `as-analyzer` **hatókör nélkül** (az 1–5. kategória, a prompt
+    mai „nincs hatókör” viselkedése) és az `as-analyzer-exec` (a 6. kategória, a leltárral); ágens-fájl nem
+    változik (a `called_by` sem: a gyakorló fájl neve azonos); egy iteráció; a felhasználó döntése a `suggested` / `nice_to_have` tételekről (mint ma); ha van javítandó tétel,
     **egy** fixer-hívás célfázisonként (a meglévő `as-*-fixer` ágensekkel, downstream re-deriválás nélkül, a
     `write-scope-check.py` és a gépi kapu egyszeri utófuttatásával), **újraelemzés nélkül**. Ha a gépi kapu a
     javítás után is `must_fix`-et ad, `FAIL` a mai FAIL-ág szerint. Az `analyze-report.md` a mai helyén, a mai
     szerkezettel (`f_analyzed_state`, `Checks run`), a riport-kapu (`--report-only`) zöld.
-  - **`07-validate` (gyakorló):** `run-tests.py` egyszer (a validált kód ujjlenyomatával) + `dod-check.py` +
-    `validate-gate-check.py` + **egy** `as-reviewer` (a `code-review.md`-t a kör mappájába írja — a `09a` PR-
-    leírása ebből jön); `as-test-reviewer` és javító hurok nincs. Zöld tesztek és `must_fix` nélküli review →
+  - **`07-validate` (gyakorló, `Q8`):** egy teljes kör, javító hurok nélkül. Marad: `run-tests.py` egyszer, a
+    terv gépi táblájának **minden** `validate`-fázisú kategóriájával (a nehéz tesztek is; a validált kód
+    ujjlenyomatával) + `dod-check.py` + `validate-gate-check.py` + a `validate_scan` pont + **egy** `as-reviewer`
+    (a `code-review.md`-t a kör mappájába írja — a `09a` PR-leírása ebből jön) + a teszt-riport kapu (TR3,
+    `report-gate-check.py`) + a `test-substance-check.py`. Kimarad: az `as-test-reviewer`, a javító hurok, a
+    próba-telepítés (3/b) és a dev deploy (3/c) — a riport lépés-táblájában „kihagyva (gyakorló mód)” sorral. Zöld tesztek és `must_fix` nélküli review →
     `PASS`, a három dokumentum `done`; bukott teszt vagy nyitott `must_fix` → a mai hibaleírás-ág (a
     `failed-validation-NN.md` a fogadó fázissal), javítási kísérlet nélkül. A `validation-report.md` egy körrel, a
     `round-log.py` mai alakjában.
   - **`validate-quick-flow` (gyakorló, `Q3`):** ugyanez a quick-flow bemeneteivel (`spec-plan.md` validálási
     kategóriái), egy `as-reviewer`, hurok nélkül.
-  - A hívó paraméterek (`kör-mappa: pr-validate | dev-test`, `javíthat:`) a gyakorló `07`-ben is érvényesek; a
-    `dev-test` ciklusvég-hurok (`09`) a gyakorló `07`-et hívja, a kísérlet-számláló 1.
+  - A hívó paraméterek (`kör-mappa: pr-validate | dev-test`, `javíthat:`) a gyakorló `07`-ben is érvényesek. A
+    `dev-test` kör-mappában a gyakorló `07` egy kört fut: a `DT-NN` tételek nem zárulnak le, a kör FAIL, javítás
+    nélkül hibaleírás a `test-report/dev-test/` mappába; a `09` kézi visszaútja (hibaleírás → fogadó fázis) jön.
+    A `09` szövege változatlan; az `installation.md` gyakorló alszakasza ezt egy mondatban kimondja.
   - **A plugin-pontok maradnak.** Mindhárom gyakorló skill a mai pontjait hívja (`before_analyze`,
     `analyze_scan`, `after_analyze`; a validálás pontjai, köztük a `validate_scan` és az `after_validate`), a
     `plugin-run.py`-jal, változatlan kilépő-kód kezeléssel — a pontkatalógus (`docs/{hu,en}/plugins.md`
@@ -131,39 +172,79 @@ kérdése írja a `conventions.md` `## Review and merge` szakaszába, az `SDD mo
 - **`L33-D3` — a forrás helye és a telepítés.** A gyakorló változatok a `prompts/skills-{hu,en}/training/`
   alatt, a cserélt skill fájlnevével (`05-analyze.md`, `07-validate.md`, `validate-quick-flow.md`). Az
   `install-helper.py` egy `--training-mode` argumentumot kap; bekapcsolva a fő mappa azonos nevű fájlja helyett a
-  `training/` alattit dolgozza fel (ugyanazzal a frontmatter-, `INCLUDE`- és token-lánccal — minden platform-
-  feldolgozó közös pontján, nem platformonként). A gyakorló szöveg a közös blokkokat (`shared/…`) `INCLUDE`-dal
+  `training/` alattit dolgozza fel (ugyanazzal a frontmatter-, `INCLUDE`- és token-lánccal). Ehhez új függvény
+  készül (pl. `skill_files(src_dir)`): a `skills_src_dir` `*.md` fájljai, gyakorló módban a `training/` azonos
+  nevű fájljával cserélve (hiányzó gyakorló fájl → `training version missing: <fájl>` hiba); az öt feldolgozó-
+  ciklus (2. szakasz) ezt hívja a `skills_src.glob("*.md")` helyett. A gyakorló szöveg a közös blokkokat (`shared/…`) `INCLUDE`-dal
   használja, ahol a mai viselkedés marad (a fázis-záró commit, a riport mezői, a kérdés-formátum) — másolat nincs.
-  A `lang-parity-check.py` a `training/` alkönyvtárat is méri (mindkét nyelven azonos fájlkészlet és szerkezet), a
-  `product-text-check.py` lefedését a végrehajtás méri.
+  A `lang-parity-check.py` a `training/` alkönyvtárat is méri (mindkét nyelven azonos fájlkészlet és szerkezet); a
+  `product-text-check.py` a `training/`-t ma is méri. A doc-link tábla (`install-helper.py:940`) a `training/`-t
+  is olvassa (a normál telepítés `phase-close-links.json`-ja csak akkor változik, ha a gyakorló szöveg új
+  link-tokent hoz).
 - **`L33-D4` — a látható nyom.** Az `alespec-install.json` `"training_mode": true` kulcsot kap (csak bekapcsolva,
   a `git_provider` mintájára); az `/as-version` (`alespec-version.py`) egysoros kimenete ilyenkor `(training mode)`
-  jelölést kap; a gyakorló skillek a riportjuk (`analyze-report.md`, `validation-report.md`) fejlécébe egy
-  „gyakorló mód — rövidített elemzés/validálás” sort írnak a projekt nyelvén (`status-keys.json` kulcs mindkét
-  nyelven). Hogy a riport-kapuk (`analyze-gate-check.py --report-only`, `report-gate-check.py`) a sort tűrik-e, a
-  végrehajtás méri, és szükség esetén a kaput igazítja.
+  jelölést kap; a riportok és minden ciklus-artefaktum elején a piros figyelmeztetés áll (`L33-D10` — ez váltja ki a
+  felvételkor tervezett külön riport-sort).
 - **`L33-D5` — újratelepítés (`Q4`).** A mód nem öröklődik: kapcsoló nélküli újratelepítés a teljes változatot
   írja vissza (a három skill-fájl a fájllistában változottként jelenik meg, a `--force` szabályai szerint), és ha a
   korábbi nyilvántartásban `training_mode: true` állt, a telepítő egy sorban kiírja: `Training mode: OFF — the
   full 05-analyze, 07-validate and validate-quick-flow are installed again.`
 - **`L33-D6` — csak izolált módban (`Q5`).** `--training-mode` + `--sdd-mode centralized` → hiba a meglévő
   kapcsoló-hibák alakjában és kilépő kódjával: `--training-mode only works with --sdd-mode isolated.`; az
-  `install.ps1`-ben ugyanez `-TrainingMode`/`-SddMode` nevekkel. A PR-es lezárás izolált módban (`PR submission:
+  `install.ps1`-ben ugyanez `-TrainingMode`/`-SddMode` nevekkel. Az ellenőrzés az `ask_sdd_mode` (`install.sh:587`)
+  **után** fut, így a menüben választott `centralized` is ugyanezzel a hibával áll meg; a `--training-mode` a többi
+  kapcsolóhoz hasonlóan `NON_INTERACTIVE=1`-et állít. A PR-es lezárás izolált módban (`PR submission:
   yes`) a gyakorló módban is megy (2. szakasz) — a dokumentáció példával mutatja.
 - **`L33-D7` — a tesztek.** T1: `--training-mode` jó esete (a három skill a gyakorló változat, a nyilvántartás
   kulcsa, az összegzés sora), a `centralized` hiba-esete, az újratelepítés visszaállása (`OFF` sor); mindhárom
-  Pester-párral, azonos azonosítóval. T0: egy `T0/training-mode/<platform>` eset platformonként (`hu-hu` és
+  Pester-párral, azonos azonosítóval; és egy eset: `--training-mode` + interaktív `centralized` választás → hiba
+  (Pester-párral). T0: egy `T0/training-mode/<platform>` eset platformonként (`hu-hu` és
   `en-en`): a gyakorló telepítés a normálhoz képest **pontosan** a három skill-fájlban és a nyilvántartásban tér el,
   a cserélt skill neve és frontmatterje azonos, kibontatlan marker/token nincs, a gyakorló jelölő sor benne van. A
-  144-es mátrix és a `tests/golden/manifest.txt` nem változik (a normál telepítés változatlan — ha mégis, a
-  végrehajtás megáll).
-- **`L33-D8` — a gyakorló skillek tartalmi próbája token nélkül.** A T0 a gyakorló szövegben méri: egyetlen
-  `as-analyzer` / `as-reviewer` indítás, nincs `as-test-reviewer`, nincs `max X` / hurok-szakasz, a fázis-záró
+  144-es mátrix nem változik. A normál telepítés **skill- és agent-fájljai** nem változnak; a
+  `tests/golden/manifest.txt` csak a módosított scriptek (`phase-commit.py`, `alespec-version.py`,
+  `main-ahead-check.py`), az új `training_banner.py` és a `lang-keys.json` soraiban mozdul — frissítése `--type auto
+  --level 0 --accept`-tel, a Napló megnevezi a változást.
+- **`L33-D8` — a gyakorló skillek tartalmi próbája token nélkül.** A T0 a gyakorló szövegben méri: a `05`-ben
+  pontosan egy `as-analyzer` (hatókör nélkül) és egy `as-analyzer-exec` indítás, a `07`-ben és a
+  `validate-quick-flow`-ban egy `as-reviewer`, nincs `as-test-reviewer`, nincs `max X` / hurok-szakasz, a `07`
+  megtartott lépései (`run-tests.py`, `report-gate-check.py`, `test-substance-check.py`, `validate_scan`) megvannak,
+  a kihagyottak (3/b, 3/c) „kihagyva” sorral szerepelnek, a fázis-záró
   commit lépése és a `f_analyzed_state` mező megvan. A végigfutás (`e2e`) nem része a tervnek (6.1).
 - **`L33-D9` — a dokumentáció (a Felhasználó kérése).** Az `installation.md` flag-táblája és egy új alszakasz;
   a **quick-start** „Telepítés” szakasza két új példát kap: a gyakorló telepítést (`--training-mode`) és a PR-es
   lezárást izolált módban (`--sdd-mode isolated --git-provider github|gitlab`, majd a `/as-project-setup`
   `PR submission: yes` válasza, a ciklusvégen `/as-create-pr` → `/as-merge`); a többi oldal a 9. szakasz szerint.
+- **`L33-D10` — a figyelmeztetés minden ciklus-artefaktum elején (`Q6`, a Felhasználó kérése).** Gyakorló
+  telepítésben minden érintett Markdown-fájl első sora előtt ez a blokk áll, a projekt nyelvén (`status-keys.json`
+  / `lang-keys.json` kulcs mindkét nyelven; angolul ugyanez):
+
+  ```markdown
+  > [!CAUTION]
+  > ❗ **GYAKORLÓ MÓD — ÉLES (PRODUCTION) HASZNÁLATRA TILOS.** Ez a fájl egy `--training-mode`-dal telepített
+  > keretben készült: az elemzés és a validálás rövidített, javító hurok és teljes review nélkül fut.
+  ```
+
+  - **Hatókör:** a `specs/cycle-*/**/*.md` (a hibajavító és a quick-flow ciklusok mappái is), a `specs/roadmap.md`
+    és a `conventions.md`. Nem kap jelzést: a `docs-generated/` (a termék dokumentációja), a
+    `specs/test-conventions.md`, a projekt kódja és README-je, a nem Markdown fájlok (`*.json`, logok).
+  - **Ki írja:** a `phase-commit.py`, gépiesen — nem a skillek szövege —, a 4. lépés (`cycle-status.py --write`)
+    **után**, az 5. (stage) előtt, így a `write-scope-check` és a `list-format-check` a blokk nélküli változást
+    méri. Gyakorló módban (a saját
+    platform-mappája `alespec-install.json`-jában `"training_mode": true`) a commitba kerülő hatókörbeli fájlokba
+    beteszi a blokkot, ha még nincs benne (idempotens: a blokkot a pontos jelölő-sora azonosítja; egy kitörölt
+    blokk a következő commitnál visszakerül). A közös logika egy kis modulban él (`training_banner.py`). A
+    `phase-commit.py` mellett ezt hívja (a `git add` előtt, a hatókörbeli fájlokra) a `00-project-setup` (a
+    `conventions.md` commitja előtt), a `09-merge-deploy-test`, a `09a-create-pr` és a `09b-merge` (2. szakasz).
+  - **Az olvasók tűrik:** a blokkot átugró közös függvény a `training_banner.py`-ban él (a jelölő mintájával); a
+    `main-ahead-check.py` `doc_status` a 25 soros ablakot a blokk után számolja; a két teljes-fájl olvasó
+    (`cycle-status.py:145`, `validate-gate-check.py:111`) nem igényel változást (a `T0` méri). Megállás, ha egy
+    kapu ítélete a blokktól változna, és az olvasó nem igazítható ezen a függvényen át.
+  - **Nem gyakorló telepítésben** a script nem ír semmit; egy gyakorlóból teljesre váltott projektben a korábbi
+    blokkok maradnak (a fájl gyakorló módban készült — ez így igaz); a telepítő `OFF` sora ezt egy félmondatban
+    kimondja.
+  - A `L33-D4` riport-sora ezzel kiváltódik: a `analyze-report.md` és a `validation-report.md` is ugyanezt a
+    blokkot kapja, külön sor nincs.
 
 ## 4. Kérdések
 
@@ -174,29 +255,38 @@ kérdése írja a `conventions.md` `## Review and merge` szakaszába, az `SDD mo
 | `Q3` | A `validate-quick-flow` is kapjon gyakorló változatot? | lezárva (2026-11-29) | **igen** (az ajánlás „csak 05 és 07” volt) | `L33-D2`, `L33-D3` |
 | `Q4` | Kapcsoló nélküli újratelepítéskor a mód visszaálljon vagy öröklődjön? | lezárva (2026-11-29) | **visszaáll**, egy kiírt sorral; interaktív menüpont nincs | `L33-D1`, `L33-D5` |
 | `Q5` | `--training-mode` megadható-e `--sdd-mode centralized` mellett? | lezárva (2026-11-29) | **nem**, csak izolált módban — a Felhasználó helyzete (PR feladás, a PR-t a szerver CI-a dolgozza fel, nem az ale-spec) izolált módban, `PR submission: yes`-szel lefedett | `L33-D6`, `L33-D9` |
+| `Q6` | Mely fájlok elejére kerüljön a piros ❗ figyelmeztetés? (a ciklus mappája · + `roadmap.md`, `conventions.md` · + `docs-generated/`, `test-conventions.md`) | lezárva (2026-11-29) | **a ciklus minden `.md`-je + `specs/roadmap.md` + `conventions.md`**; a `docs-generated/` nem | `L33-D10` |
+| `Q7` | A gyakorló `05` ágenshívása (a validálás lelete: az `as-analyzer` a 6. kategóriát nem vizsgálhatja) — (a) egy hívás hatókör nélkül · (b) új hatókör az ágensben · (c) `as-analyzer` hatókör nélkül + `as-analyzer-exec` párhuzamosan | lezárva (2026-11-29) | **(c)** — ágens-változás nélkül, teljes lefedés, az idő nem nő | `L33-D2`, `L33-D8`, `P2` |
+| `Q8` | A gyakorló `07` mely lépései maradnak (a validálás lelete) — (a) minden `validate`-teszt + TR3 + `test-substance-check`, deploy nélkül · (b) csak gyors tesztek · (c) minden lépés, hurok nélkül | lezárva (2026-11-29) | **(a)** | `L33-D2`, `L33-D8`, `P3` |
 
 ## 5. Végrehajtási csomagok
 
 - **`P1` — a telepítő** (`L33-D1`, `L33-D3`, `L33-D4` első fele, `L33-D5`, `L33-D6`): `install.sh` és
   `install.ps1` kapcsoló, súgó, hiba, összegzés-sor, az `OFF` sor; `install-helper.py --training-mode` (a forrás-
-  csere egy ponton, a nyilvántartás kulcsa); `alespec-version.py` jelölése; a `lang-parity-check.py` a
+  csere a `skill_files` függvényben, az öt ciklus erre áll át; a doc-link tábla a `training/`-t is olvassa; a
+  nyilvántartás kulcsa); `alespec-version.py` jelölése; a `lang-parity-check.py` a
   `training/` alkönyvtárra. Az átmeneti állapotban a `training/` mappa még üres lehet: a kapcsoló ilyenkor hibával
   áll meg (`training version missing: <fájl>`), nem telepít csendben normált.
-- **`P2` — a gyakorló `05-analyze`** (`L33-D2`, `L33-D4` riport-sora), `hu` és `en`.
-- **`P3` — a gyakorló `07-validate`** (`L33-D2`, `L33-D4`), `hu` és `en`; a riport-kapuk igazítása, ha a mérés
-  kéri.
+- **`P2` — a gyakorló `05-analyze`** (`L33-D2`, `Q7`: két párhuzamos elemzés), `hu` és `en`.
+- **`P3` — a gyakorló `07-validate`** (`L33-D2`, `Q8`: a megtartott és a kihagyott lépések), `hu` és `en`.
 - **`P4` — a gyakorló `validate-quick-flow`** (`L33-D2`), `hu` és `en`.
-- **`P5` — a tesztek** (`L33-D7`, `L33-D8`): bats + Pester esetek, a `T0/training-mode/*` és a tartalmi próba.
-- **`P6` — a dokumentáció** (`L33-D9`, 9. szakasz), mindkét nyelven; a meta-prompt és a
+- **`P5` — a figyelmeztetés** (`L33-D10`, `L33-D4` második fele): a közös modul (`training_banner.py`, az
+  átugró függvénnyel), a `phase-commit.py` hívása (4. lépés után), a `main-ahead-check.py` `doc_status` ablaka, a
+  további hívók mindkét nyelven (`00-project-setup`, `09-merge-deploy-test`, `09a-create-pr`, `09b-merge`), a két
+  nyelvi kulcs; T0-esetek a
+  script mellett (`T0/scripts/phase-commit/training-banner-*`: beírás, idempotencia, visszaírás törlés után, nem
+  gyakorló telepítésben érintetlen, a hatókörön kívüli fájl érintetlen) és egy összevetés az `E10` szerint.
+- **`P6` — a tesztek** (`L33-D7`, `L33-D8`): bats + Pester esetek, a `T0/training-mode/*` és a tartalmi próba.
+- **`P7` — a dokumentáció** (`L33-D9`, 9. szakasz), mindkét nyelven; a meta-prompt és a
   `framework-development.md`.
-- **`P7` — záró söprés és a kör tesztje:** a kötelező ellenőrzések (`lang-parity-check` default + `--strict`,
+- **`P8` — záró söprés és a kör tesztje:** a kötelező ellenőrzések (`lang-parity-check` default + `--strict`,
   `docs-tree-check`, `product-text-check --check`, a quick-flow mérete ≤ 445 sor), `run-framework-test.py --auto
   --plan`, Napló.
 
 ## 6. Elfogadási próbák
 
 - **`E1`** — `./install.sh --platform claude --prompt-lang hu --project-lang hu --path <scratch> --force
-  --training-mode`: a `.claude/skills/as-analyze/SKILL.md`, `as-validate/SKILL.md`, `as-validate-quick-flow/SKILL.md`
+  --training-mode`: a `.claude/skills/as-05-analyze/SKILL.md`, `as-07-validate/SKILL.md`, `as-validate-quick-flow/SKILL.md`
   a gyakorló változat (a jelölő sor benne); a többi fájl bájtra azonos a kapcsoló nélküli telepítésével; az
   `alespec-install.json`-ban `"training_mode": true`; az összegzésben a `Training mode: ON` sor. Ugyanez
   `install.ps1 -TrainingMode`-dal (a T1′ bájt-egyezése).
@@ -205,13 +295,21 @@ kérdése írja a `conventions.md` `## Review and merge` szakaszába, az `SDD mo
 - **`E3`** — `--training-mode --sdd-mode centralized --ci-agent claude-code --git-provider github`: hibaüzenet, nem
   nulla kilépés, a célmappába nem ír.
 - **`E4`** — `alespec-version.py` a gyakorló telepítésen `(training mode)` jelölést ad.
-- **`E5`** — a T0 `T0/training-mode/*` esetei zöldek minden platformon; a `tests/golden/manifest.txt` változatlan.
+- **`E5`** — a T0 `T0/training-mode/*` esetei zöldek minden platformon; a `tests/golden/manifest.txt` eltérése csak a
+  `L33-D7`-ben felsorolt script- és `lang-keys.json` sorokban van, skill- és agent-sorban nincs.
 - **`E6`** — a gyakorló szövegek tartalmi próbája (`L33-D8`) zöld mindkét nyelven; a `lang-parity-check.py`
   (default + `--strict`) a `training/` mappát is méri, és zöld.
 - **`E7`** — a dokumentáció: a quick-start két új példája (gyakorló mód, PR-es lezárás izolált módban), az
   `installation.md` sora; `docs-tree-check.py` zöld (a `DG10` a `--training-mode` kapcsolót a scriptben találja).
 - **`E8`** — `python3 tests/run-framework-test.py --auto --plan improvements/improvement-cycles/improve-list33.md`
   zöld.
+- **`E9`** — egy gyakorló telepítésű scratch-projektben a `00` és egy `phase-commit.py`-os commit után a ciklus minden
+  `.md`-je, a `specs/roadmap.md` és a `conventions.md` a `> [!CAUTION]` / ❗ blokkal kezdődik, pontosan egyszer; a
+  `docs-generated/` és a nem Markdown fájlok érintetlenek; nem gyakorló telepítésben egyetlen fájl sem kap blokkot.
+- **`E10`** — a `tests/t0-data/after-03b-hu` és a `tests/lib/t0scripts.py` kész ciklust építő esetei (a
+  `round-log`, `validate-gate-check`, `dod-check` esetek adatai) a blokkal és nélküle: az `analyze-gate-check`,
+  `validate-gate-check`, `dod-check`, `round-log`, `cycle-status`, `phase-close`, `main-ahead-check`,
+  `write-scope-check`, `report-gate-check`, `failed-validation`, `pr-round` ítélete azonos.
 
 ### 6.1 Tesztelés
 
@@ -238,6 +336,13 @@ skip_exemptions: []
 
 ## 7. Napló
 
+- 2026-11-29 — validálás (`improve-list33-validation.md`): 17 lelet, 15 javítva a listában és a feladatlistában,
+  2 kérdésből döntés: `Q7` (a gyakorló `05`: `as-analyzer` hatókör nélkül + `as-analyzer-exec` párhuzamosan) és
+  `Q8` (a gyakorló `07`: minden `validate`-teszt + TR3 + `test-substance-check`, deploy nélkül). Fontosabb
+  javítások: a referencia-jegyzék a script-sorokban változhat (`L33-D7`), a fejléc-olvasók és a további hívók
+  mérve (`L33-D10`), a blokk a `cycle-status --write` után kerül be, a forráscsere új függvénnyel (`L33-D3`).
+- 2026-11-29 — a felvétel után, a Felhasználó kérésére: piros ❗ figyelmeztetés a ciklus-artefaktumok elején
+  (`Q6`, `L33-D10`, `P5`, `E9`, `E10`); a csomagok számozása eltolódott (tesztek `P6`, doksi `P7`, söprés `P8`).
 - 2026-11-29 — felvétel a `main` `10245f3`-ról; `Q1`–`Q5` lezárva a Felhasználóval. `Q5`-nél a Felhasználó
   pontosította a helyzetét (PR feladás kell, de a PR-t a szerver CI-a szabály alapon dolgozza fel, nem az
   ale-spec); a mérés szerint ez izolált módban, `PR submission: yes`-szel lefedett, ezért a `centralized` tiltása
@@ -247,15 +352,17 @@ skip_exemptions: []
 
 1. Csak validálás után (`/asdev-validate-improvement improve-list33`), a Felhasználó jelére; a kapu:
    `improvement-gate.py can-implement`.
-2. Sorrend: `P1` → `P2` → `P3` → `P4` → `P5` → `P6` → `P7`; csomagonként egy commit
+2. Sorrend: `P1` → `P2` → `P3` → `P4` → `P5` → `P6` → `P7` → `P8`; csomagonként egy commit
    (`feat|docs: improve-list33 Pk — …`), a `-tasks.md` pipájával és az első commitban az `Állapot:` sor
    `Végrehajtás alatt`-ra (a tábla újragenerálva).
 3. Minden csomag után a tokenmentes szintek az érintett rétegre (`--type auto --level 0` / `1` / `1p`); minden
    prompt-változás mindkét nyelven, a `lang-parity-check.py` zöldjével.
-4. **Megállás:** ha a normál telepítés referencia-jegyzéke (`tests/golden/manifest.txt`) változna (`L33-D7`); ha egy
-   riport-kapu igazítása a teljes változat viselkedését is módosítaná (`L33-D4`); ha a gyakorló `05`/`07` a
+4. **Megállás:** ha a normál telepítés egy skill- vagy agent-fájlja változna (a `tests/golden/manifest.txt` ilyen
+   sora, `L33-D7`); ha egy
+   kapu igazítása a teljes változat viselkedését is módosítaná (`L33-D10`); ha a gyakorló `05`/`07` a
    következő fázis kapujának bemenetét nem tudja a mai alakban előállítani (`L33-D2`) — ilyenkor kérdés a
-   Felhasználónak.
+   Felhasználónak; ha a figyelmeztető blokk egy kapu ítéletét változtatná, és az olvasó nem igazítható egy helyen
+   (`L33-D10`).
 5. A kör végén `run-framework-test.py --auto --plan …`; az azonosító a Naplóba; piros futással nincs zárás.
 
 ## 9. Dokumentáció
@@ -269,23 +376,29 @@ fölött; `grep -i 'training'` — a fogalomra ma nincs találat. Minden sor min
 | `docs/{hu,en}/quick-start.md` | „Telepítés” (`:9–17`) | két új példa: (1) gyakorló telepítés `--training-mode`-dal, mit cserél, mire nem való; (2) PR-es lezárás izolált módban: `--sdd-mode isolated --git-provider github` (vagy `gitlab`), a `/as-project-setup` T03-ra `igen` → `PR submission: yes`, a ciklusvég `/as-create-pr` → `/as-merge`, a PR-t a projekt saját CI-a dolgozza fel | `L33-D9`, `L33-D6` |
 | `docs/{hu,en}/quick-start.md` | „Validálás” (`:137`), „Beolvasztás” (`:170`) | egy mondat-utalás: gyakorló módban a `07` egy kör, hurok nélkül; a PR-es út a „Telepítés” példájára mutat | `L33-D2`, `L33-D9` |
 | `docs/{hu,en}/installation.md` | flag-tábla (`:45–60`) | új sor: `--training-mode` / `-TrainingMode`, érték nélkül, csak `isolated` mellett | `L33-D1`, `L33-D6` |
-| `docs/{hu,en}/installation.md` | új alszakasz „Gyakorló mód” a „A ciklusvég üzemmódja és a CI-ágens” (`:66`) után | mit cserél (három skill), mit hagy ki (a négyes elemzés, a `as-test-reviewer`, a hurkok), a nyom (`training_mode`, `/as-version`), újratelepítés, centralized-tiltás, példa | `L33-D1`–`D6` |
+| `docs/{hu,en}/quick-start.md` | a gyakorló telepítés példája | a figyelmeztető blokk képe, és hogy mire való | `L33-D10` |
+| `docs/{hu,en}/installation.md` | új alszakasz „Gyakorló mód” a „A ciklusvég üzemmódja és a CI-ágens” (`:66`) után | mit cserél (három skill), mit hagy ki (a négyes elemzés, az `as-test-reviewer`, a hurkok), a nyom (`training_mode`, `/as-version`, a piros figyelmeztetés a fájlok elején — hatókör, ki írja), újratelepítés, centralized-tiltás, példa | `L33-D1`–`D6`, `L33-D10` |
 | `docs/{hu,en}/installation.md` | „A telepített verzió: `alespec-install.json`” (`:81`) | a `training_mode` kulcs | `L33-D4` |
 | `docs/{hu,en}/upgrade.md` | „Mit szeretnél?” tábla (`:7`), „Hibaelhárítás” (`:34`) | sor: gyakorló módból teljesre (újratelepítés kapcsoló nélkül, `OFF` sor); a hibaüzenet sora (`--training-mode only works with --sdd-mode isolated.`) | `L33-D5`, `L33-D6` |
 | `docs/{hu,en}/self-healing-loops.md` | bevezető (`:1–4`) | egy bekezdés: gyakorló módban a két hurok nem fut (link az `installation.md` alszakaszára) | `L33-D2` |
 | `docs/{hu,en}/centralized-ci.md` | „Mi a központosított SDD” (`:18`) | egy mondat: a gyakorló mód itt nem választható | `L33-D6` |
-| `docs/{hu,en}/full-flow.md` | „5-analyze” / „7-validate” leírás és a ciklusvég (`:132`, `:332`) | egy-egy mondat-utalás a gyakorló módra | `L33-D2` |
-| `docs/{hu,en}/lightweight-flow.md` | a `validate-quick-flow` leírása | egy mondat-utalás | `L33-D2` (`Q3`) |
-| `docs/{hu,en}/skills-and-agents.md` | `as-analyze`, `as-validate`, `as-validate-quick-flow` sorai | „gyakorló módban rövidített változat” megjegyzés | `L33-D2` |
+| `docs/{hu,en}/full-flow.md` | a példa-folyam `05` (`:311`) és `07` (`:323`) lépése, a ciklusvég (`:332`) | egy-egy mondat-utalás a gyakorló módra | `L33-D2` |
+| `docs/{hu,en}/lightweight-flow.md` | „Kötelező validálás” (`:132`) és „A kötelező validálás, a bemenetek és az írási határ” (`:139`) | egy mondat-utalás | `L33-D2` (`Q3`) |
+| `docs/{hu,en}/skills-and-agents.md` | `as-analyze` (`:17`), `as-validate` (`:19`), `as-validate-quick-flow` (`:20`) sorai | „gyakorló módban rövidített változat” megjegyzés | `L33-D2` |
 | `docs/{hu,en}/troubleshooting.md` | „Tünet, ok, teendő” | a centralized-hiba sora | `L33-D6` |
 | `README.md`, `README-HU.md` | „Telepítés” (`:45–64`) | egy mondat a gyakorló módról a flag-példa mellett, link az `installation.md`-re | `L33-D1` |
 | `ale-spec-directory-structure.md` | a `prompts/skills-*` leírása (`:38`) | a `training/` alkönyvtár | `L33-D3` |
+| `ale-spec-directory-structure.md` | script-tábla (`:152` `doc_parsers.py`, `:162` `phase-commit.py`, `:196` `alespec-version.py`, új sor), az `alespec-install.json` leírása (`:269`) | a `training_banner.py` sora; a `phase-commit.py` blokk-írása; az `(training mode)` jelölés; a `training_mode` kulcs | `L33-D4`, `L33-D10` |
+| `docs/{hu,en}/alespec-sdlc.md` | `:16` (a dev-teszt javító hurka), `:272–279` (a teljes kör, `as-test-reviewer`, a PR köre) | egy mondat: gyakorló módban a validálás egy kör, `as-test-reviewer`, hurok és deploy nélkül; link az `installation.md` alszakaszára | `L33-D2` |
+| `docs/{hu,en}/conventions.md` | bevezető, `:27` (`Review and merge` / `PR submission`), `:89–91` („mind a négy elemzés”) | félmondat a gyakorló módról (két elemzés); gyakorló telepítésben a fájl a figyelmeztető blokkal kezdődik | `L33-D2`, `L33-D10` |
+| `docs/{hu,en}/quick-start.md` | „Feladatlista és ellenőrzés” (`:100–109`) | egy mondat: gyakorló módban két elemzés, egy javító lépés, újraelemzés nélkül | `L33-D2` |
 | `improvements/framework-development.md` | 6.1 / 6.7 | a `T0/training-mode/*` esetek; az új kapcsoló T1/T1′-esetei a meglévő szabály szerint | `L33-D7` |
-| `improvements/meta-improve-prompts.md` | „A prompt fájlok” (`:58`), „A promptok aktuális állapota” (`:416`) | a `training/` változatok sora; a kör összefoglalója; az ellenőrzési listába: egy `05`/`07`/`validate-quick-flow`-változásnál a gyakorló változat igaz-e még | `L33-D2`, `L33-D3` |
+| `improvements/meta-improve-prompts.md` | „A prompt fájlok” (`:58`), „Determinisztikus kapu- és segéd-scriptek” (`:144`), „A promptok aktuális állapota” (`:416`) | a `training/` változatok sora; a `training_banner.py` és a `phase-commit.py` új lépése; a kör összefoglalója; az ellenőrzési listába: egy `05`/`07`/`validate-quick-flow`-változásnál a gyakorló változat igaz-e még | `L33-D2`, `L33-D3` |
 | `docs/{hu,en}/plugins.md` | a fázisonkénti pont-tábla (`:48`), az `analyze_scan` sora (`:81`), a kilépő kódok táblája (`:149`) | egy mondat: gyakorló módban a pontok ugyanúgy futnak, a `FAIL_FIXABLE` tételeit nem hurok, hanem az egyetlen javító lépés / a hibaleírás veszi át | `L33-D2` |
 | `docs/{hu,en}/quality-gates.md` | `FAIL_FIXABLE` (`:17`), „Leállási korlát” (`:76`) | egy mondat-utalás: gyakorló módban nincs javítási kísérlet | `L33-D2` |
 | `docs/{hu,en}/cycle-artifacts.md` | `analyze/analyze-report.md`, `analyze/iter-NN/` (`:26–28`) | gyakorló módban egy iteráció, egy `iter-01`; a szeletek közül egy összevont elemzés bemenete | `L33-D2` |
+| `docs/{hu,en}/cycle-artifacts.md` | bevezető | gyakorló módban minden ciklus-fájl, a `roadmap.md` és a `conventions.md` a piros figyelmeztető blokkal kezdődik (a blokk mintája) | `L33-D10` |
 | `docs/{hu,en}/concepts.md` | „önjavító hurok” szójegyzék-sor (`:26`) | félmondat: gyakorló módban nem fut | `L33-D2` |
 | `docs/{hu,en}/model-selection.md` | `:17–26` | nem érintett (mérve: ugyanazok az ágensek, ugyanazzal a modellel; csak a hívásuk száma kevesebb) | — |
 | `docs/{hu,en}/process-diagram.md` | a `05` / `07` hurok-ága (`:61`, `:118–143`) | nem érintett (mérve: az ábra a teljes folyamatot mutatja; a gyakorló módot az `installation.md` írja le — az ábrába külön ág nem kerül) | — |
-| `docs/{hu,en}/routes.md`, többi oldal | — | nem érintett (mérve: a kapcsoló, a három skill hurka és az ágens-szám nem szerepel bennük) | — |
+| `docs/{hu,en}/routes.md`, `existing-project.md`, `living-docs.md`, `platform-integration.md`, `docs/{hu,en}/README.md` | — | nem érintett (mérve) | — |
