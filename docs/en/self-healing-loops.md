@@ -2,6 +2,8 @@
 
 ← [Back to the main page](../../README.md) · [Page index](README.md)
 
+> **In a training installation** (`--training-mode`) the two loops do not run: the analysis works with two analyses and a single fixing step, the validation runs a single round without a fix — see [Training mode](installation.md#training-mode---training-mode).
+
 ## The 05-analyze self-healing loop (in detail)
 
 This diagram shows **only the 05-analyze step**, with the subagents and the question flow indicated. The orchestrator (05-analyze) is read-only: the **mechanical layer** is done by the `analyze-gate-check.py` gate, the **semantic diagnosis** by the **three parallel analyses** of the `as-analyzer` (this is the only point in the whole system that runs on the most expensive, `deep_reasoning_agent` tier — see [Models and effort levels](model-selection.md)), the **executability diagnosis** by `as-analyzer-exec` (`default` tier, **in parallel** with them), and the **correction** by the fixer subagents (02/03/04 fix mode, `default` tier); the user is always asked by the **orchestrator** (also `default` tier), with a phase indicator.

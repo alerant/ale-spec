@@ -1,6 +1,6 @@
 # `list33` — Gyakorló mód: `install.sh --training-mode`, percek alatt lefutó analyze és validate
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-29) — `P1`–`P6` kész
+> **Állapot:** `Végrehajtás alatt` (2026-11-29) — `P1`–`P7` kész
 > **Branch:** `improve-list33`
 >
 > **A cél** (a Felhasználó, 2026-11-29): *„az új körben be fogunk vezetni az alespec install.sh-ba egy új
@@ -336,6 +336,18 @@ skip_exemptions: []
 
 ## 7. Napló
 
+- 2026-11-29 — `P7` kész, a 9. szakasz minden sora mindkét nyelven: `installation.md` (flag-sor, új „Gyakorló mód
+  (`--training-mode`)” alszakasz a táblával, a figyelmeztetés képével, a nyommal, a centralized-tiltással, az
+  újratelepítéssel; a `training_mode` kulcs), `quick-start.md` (két új példa a „Telepítés” alatt: gyakorló telepítés és PR-es
+  lezárás izolált módban; mondat-utalás az elemzésnél, a validálásnál és a beolvasztásnál), `upgrade.md` (tábla-sor + a
+  hibaüzenet sora), `self-healing-loops.md`, `centralized-ci.md`, `full-flow.md`, `lightweight-flow.md`,
+  `skills-and-agents.md` (a három skill sora), `troubleshooting.md`, `alespec-sdlc.md`, `conventions.md`, `plugins.md`
+  (a pont-tábla után, a `point-reference` érintetlen), `quality-gates.md`, `cycle-artifacts.md`, `concepts.md`, a két
+  nyitólap, `ale-spec-directory-structure.md` (`training/`, `training_banner.py` sor, a három script, a kulcs),
+  `framework-development.md` 6.7, meta-prompt (a `training/` fa, a scriptek, a 14. ellenőrzési pont). A quick-start a
+  `/as-project-setup` valódi kérdését idézi („Van-e PR feladás?”). Próbák: `docs-tree-check` zöld (a horgonyok
+  `#gyakorló-mód---training-mode` / `#training-mode---training-mode`), `product-text-check`, paritás `--strict` zöld; a
+  jegyzék a telepített `.alespec-docs/` 15 oldalának sorában mozdult (`--accept`, `tests/results/20261129T171300Z-dev`).
 - 2026-11-29 — **a Felhasználó döntése a megállásra:** a `00`, `09`, `09a`, `09b` skill `training_banner.py` hívása marad, a
   jegyzék e négy skill sorában is mozdul (a `L33-D10` kifejezetten előírja; a 8. 4. pont a cserélt skillek véletlen
   változását célozta). `P6` kész: bats + Pester `T1-113`–`T1-116` (a gyakorló telepítés, a centralized-hiba, az `OFF`

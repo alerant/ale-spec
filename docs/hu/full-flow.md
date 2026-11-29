@@ -311,6 +311,7 @@ Futtasd a parancsot: `/as-write-tasks input: @specs/cycle-02-oidc-login/plan.md`
 # ⑦  05 — Analyze
 Futtasd a parancsot: `/as-analyze input: @specs/cycle-02-oidc-login`
    → kereszt-fázisos ellenőrzés; ha csak `Must fix` van, a javítás azonnal indul; a `Suggested` / `Nice to have` tételekből TE választod ki, mit javítson → önjavító hurok → analyze-report.md (PASS)
+   → (gyakorló telepítésben: két elemzés, célfázisonként egy javító lépés, utána egy rövid záró ellenőrzés)
 
 # ⑧  06 — Implementálás
 Futtasd a parancsot: `/as-implement input: @specs/cycle-02-oidc-login/tasks.md`
@@ -324,12 +325,14 @@ Futtasd a parancsot: `/as-implement input: @specs/cycle-02-oidc-login/tasks.md`
 Futtasd a parancsot: `/as-validate input: @specs/cycle-02-oidc-login`
    → belépő lint (`ready` deploy mellett package-smoke sor vagy kivétel) → before_validate → gyors tesztek → validate_scan pont (plugin-példányok, plugin-run.py) + kódreview (as-reviewer subagent) → nehéz tesztek + DoD → a tesztek átnézése (as-test-reviewer);
      FAIL esetén önjavító hurok → PASS → spec/plan/tasks státusz: Kész
+   → (gyakorló telepítésben: egy kör, javító hurok, tesztátnézés, próba-telepítés és dev deploy nélkül; FAIL → hibaleírás)
 
 # ⑩  08 — Doc-sync
 Futtasd a parancsot: `/as-doc-sync input: @specs/cycle-02-oidc-login`
    → docs-generated/ frissítése + objektív kapu → konzisztens dokumentáció
 
 # ⑪  09 — Merge and deploy test  (PR nélküli út; PR esetén izolált úton: /as-create-pr → /as-merge, központosított úton: /as-create-pr → a CI)
+#     (a PR-es lezárás izolált módban, a projekt saját CI-ával: lásd a gyors kezdés „Telepítés” példáját — gyakorló módban is így)
 Futtasd a parancsot: `/as-merge-deploy-test input: @specs/cycle-02-oidc-login`
    → kapuk (státusz + tiszta review + doc-sync) → a fő ág ellenőrzése (mozdult: megállás a szinkron és a validálás parancsával) + verzió-léptetés
    → before_deploy pont → deploy a teszt-környezetre (ha a `Deploy állapota` `ready`; a lánc első futását külön jelzi) → health-check → after_deploy pont → dev-teszt

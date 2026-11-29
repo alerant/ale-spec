@@ -57,6 +57,7 @@ A frissítés, az eltávolítás és a megállások teendői: [Frissítés, elt�
 | `--ci-agent-permissions` | `-CiAgentPermissions` | `rules` \| `skip` — csak `--ci-agent antigravity` mellett: `rules` = a futtató `settings.json`-jába összefésült szabálylista (a projekt parancsai az `AS_CI_ALLOWED_COMMANDS` env varból), `skip` = `--dangerously-skip-permissions` (csak eldobható, izolált futtatón — ott ez az ajánlás, mert a `rules` mód egy listán kívüli parancson megáll; a telepítő figyelmeztet) | `rules` |
 | `--docs-base-url` | `-DocsBaseUrl` | a záró üzenetek dokumentáció-linkjének alapja (környezeti változóval is: `ALESPEC_DOCS_BASE_URL`) | `https://github.com/berkiadamalerant` |
 | `--docs-url-template` | `-DocsUrlTemplate` | a teljes link-sablon `{ref}`, `{lang}`, `{page}`, `{anchor}` helyőrzőkkel — felülírja az alapból képzett GitHub-alakot (más helyőrző telepítési hiba) | — |
+| `--training-mode` | `-TrainingMode` | gyakorló mód, érték nélkül: a `05-analyze`, a `07-validate` és a `validate-quick-flow` rövid változata települ (lásd [Gyakorló mód](#gyakorló-mód---training-mode)); csak `--sdd-mode isolated` mellett | — (ki; kapcsoló nélküli újratelepítéskor a teljes változat jön vissza) |
 | `--help` | `-Help` | súgó | — |
 
 **Dokumentáció-link a záró üzenetekben.** Ahol egy fázis vagy segédparancs a következő lépést ajánlja (a záró üzenetek, a megállás folytató üzenetei), a kimásolható parancs **előtt** egy sor a felajánlott lépés leírására mutat (a záró üzenet sorrendje: a commit sora → a link → a `/clear` → a parancs; a farkat a `phase-close.py` írja, a linkeket a telepítő által generált `phase-close-links.json` táblából, amely ugyanezzel a feloldóval készül): `<alap>/ale-spec/blob/<ref>/docs/<projekt-nyelv>/<oldal>.md#<horgony>`. A `<ref>` a telepített verzió: a forrás címkéje, ha címkézett commitról telepítettél, különben a commit SHA-ja, git nélkül `main` — így a link ahhoz a dokumentációhoz vezet, amely a telepített skillekhez tartozik. A telepítő az összefoglalóban kiírja a feloldott alakot. GitLab (`/-/blob/`), Bitbucket (`/src/`) vagy céges tükör esetén a `--docs-url-template` adja a teljes alakot. Privát repónál a link csak annak nyílik meg, akinek hozzáférése van.
@@ -78,11 +79,42 @@ A `.ci/` **keret-tulajdon** (újratelepítéskor felülíródik), a mindkét üz
 
 **A működés részletei — a lánc, a `.ci/` belépők, a szolgáltatói beállítások, a titkok és a hibakeresés:** [CICD](centralized-ci.md).
 
+### Gyakorló mód (`--training-mode`)
+
+Oktatáshoz, gyakorláshoz: a `--training-mode` (PowerShellben `-TrainingMode`) kapcsolóval a keret három leghosszabb lépése egy **rövid, percek alatt lefutó** változattal települ — ugyanazzal a skill-névvel és paranccsal, így a ciklus menete nem változik:
+
+| Lépés | Teljes változat | Gyakorló változat |
+|---|---|---|
+| `/as-analyze` (`05`) | négy párhuzamos elemzés, javító hurok legfeljebb három iterációig, újraelemzéssel | **két** elemzés (az `as-analyzer` mind az öt kategóriára, mellette az `as-analyzer-exec`), egy döntés a javaslatokról, **célfázisonként egy** javító lépés, és ha volt javítás, egy rövid záró ellenőrzés a javított részekre; ami ezután is hibás, az `FAIL` |
+| `/as-validate` (`07`) | teljes kör, javító hurok legfeljebb három javítási kísérletig, a tesztek átnézése (`as-test-reviewer`), próba-telepítés és dev deploy | **egy teljes kör, javítás nélkül**: a terv minden validálási tesztje, a `validate_scan` pont és egy kódreview, a DoD-, a tasks- és a riport-kapu; a tesztek átnézése, a próba-telepítés és a dev deploy kimarad (a riport lépés-táblájában „kihagyva — gyakorló mód”); bukásnál hibaleírás a fogadó fázisnak |
+| `/as-validate-quick-flow` | ugyanaz a hurok a quick-flow bemeneteivel | ugyanaz az egy kör, javítás nélkül |
+
+A plugin-pontok ugyanúgy futnak; egy javítható plugin-tételt nem a hurok vesz át, hanem az elemzés egyetlen javító lépése, illetve a validálás hibaleírása. A ciklusvég dev-teszt utáni javító köre (`/as-merge` PR nélkül) is ezt az egy kört futtatja: bukásnál hibaleírás, és a kézi visszaút jön.
+
+**Csak gyakorlásra.** A gyakorló telepítés minden ciklus-fájl (`specs/cycle-*/**/*.md`), a `specs/roadmap.md` és a `conventions.md` elejére egy **piros figyelmeztetést** tesz — a GitHub, a GitLab és a VS Code előnézete a `> [!CAUTION]` blokkot pirosan mutatja:
+
+```markdown
+> [!CAUTION]
+> ❗ **GYAKORLÓ MÓD — ÉLES (PRODUCTION) HASZNÁLATRA TILOS.** Ez a fájl egy `--training-mode`-dal telepített keretben készült: az elemzés és a validálás rövidített, javító hurok és teljes review nélkül fut.
+```
+
+A blokkot a fázis-záró commit (`phase-commit.py`) és a ciklusvég commitjai teszik be, a projekt nyelvén, minden fájlba egyszer (egy kitörölt blokk a következő commitnál visszakerül); a generált dokumentáció (`docs-generated/`), a `specs/test-conventions.md`, a kód és a README nem kap jelzést. **A nyom:** az `alespec-install.json`-ban `"training_mode": true`, az `/as-version` sora végén `(training mode)`, a telepítő összefoglalójában pirosan `Training mode: ON …`.
+
+**Csak izolált ciklusvéggel.** A `--training-mode` a `--sdd-mode centralized`-del nem adható meg (`--training-mode only works with --sdd-mode isolated.`, `exit 2`, írás nélkül). A PR-es lezárás ettől még működik: izolált módban a `/as-project-setup` `PR submission: yes` válaszával a ciklusvég PR-t ad fel, amelyet a projekt saját CI-a dolgoz fel (lásd a [gyors kezdés](quick-start.md#telepítés) példáját).
+
+**Vissza a teljes változatra:** telepíts újra a kapcsoló nélkül (`--force`) — a mód nem öröklődik. A telepítő ilyenkor kiírja: `Training mode: OFF — …`; a fájlok elején már álló figyelmeztetések maradnak (azok a fájlok gyakorló módban készültek).
+
+```bash
+./install.sh --platform claude --prompt-lang hu --project-lang hu --path ~/gyakorlo-projekt --training-mode
+```
+
 ### A telepített verzió: `alespec-install.json`
 
 A telepítő a platform saját mappájába (`.claude/`, `.cursor/`, `.codex/`, `.agents/`, `.github/`) egy `alespec-install.json`-t ír, minden telepítéskor újraírva — benne a keret telepített fájljainak listája is (lásd lent): a forrás-repó ága (`branch`, leválasztott HEAD-nél `null`), teljes commitja (`commit`), volt-e commitolatlan változás a forrásban (`dirty`), a verzió (`version`) és hogy kiadás-e (`snapshot`): ha a forrás HEAD-je pontosan egy `v*` kiadás-címkén áll, és nincs commitolatlan változás, a `version` maga a címke (`v1.0.0`), `snapshot: false`; minden más telepítés snapshot (`snapshot: true`), és a `version` a legközelebbi kiadáshoz mért `git describe` alak (`v1.0.0-27-g350e898` — a `v1.0.0` után 27 committal; mellette `base_version` és `commits_since`), elérhető címke nélkül `untagged-<commit>` — git-forrásnál a verzió tehát sosem `null`, a telepítés ideje, a platform és a két nyelv, valamint a dokumentáció-link alapja (`docs_base_url`, `docs_ref`). Git nélküli forrásnál (pl. letöltött zip) `source: "no-git"`, és a `version` a forrás gyökerében álló `VERSION` fájlból jön: a GitHub zip-letöltése és a `git archive` ezt kitölti a `git describe` alakjával (címkén `v1.0.0`, utána `v1.0.0-27-g350e898`); ha a fájl kitöltetlen (pl. kézzel másolt forrás), a `version` `unknown`, és a telepítő ezt kimondja — `null` sosem. A forrás helyi útvonala nem kerül bele. **Platformonként külön fájl**, mert ugyanabban a projektben a különböző ágensek más-más verzióból lehetnek telepítve. A telepítő az összefoglalójában ugyanazt a sort írja ki, amit a `/as-version` (kiadásnál pl. `ale-spec v1.0.0 (main @ d5346ad) — telepítve 2026-10-07, claude, prompt: hu, projekt: hu`; snapshotnál `ale-spec v1.0.0+27 (snapshot, feature-x @ 350e898) — …`). A fájl a platform-mappával együtt commitolódik, így a csapat minden tagja ugyanazt látja.
 
 **A git-szolgáltató** (`git_provider`: `github` · `gitlab` · `bitbucket-cloud` · `bitbucket-server` · `local`, a `project_lang` után) csak akkor áll a fájlban, ha eldőlt — a hiánya azt jelenti, hogy még nincs eldöntve, és a `/as-project-setup` kérdez. Kapcsoló nélküli újratelepítéskor az érték **öröklődik**: a platform saját korábbi nyilvántartásából, ennek híján a projekt többi nyilvántartásából, ha azokban egyetlen érték áll (ellentmondó értékeknél nem örököl, és egy sorban figyelmeztet). Az összefoglaló ilyenkor „(kept from the previous installation)” jelöléssel írja ki. Más értékhez a `--git-provider`-t kell megadni.
+
+**A gyakorló mód** (`training_mode`: `true`) csak gyakorló telepítésben áll a fájlban (lásd [Gyakorló mód](#gyakorló-mód---training-mode)); kapcsoló nélküli újratelepítéskor eltűnik.
 
 ### Újratelepítés: a fájllista, a módosított és az ütköző fájlok
 

@@ -16,6 +16,34 @@ cd alespec
 
 **Keletkezik:** a projektben a `.claude/skills/as-*/`, `.claude/agents/`, `.claude/scripts/` (a keret scriptjei), egy `alespec-install.json`, és a `.alespec-docs/` — ez a dokumentáció, a projekt nyelvén; az induló fájlja a `.alespec-docs/00-KEZDD-ITT.md`. Kérdésed van a keretről? `/as-help <kérdés>` — ebből a mappából válaszol. Az előfeltételek és a többi platform: [Installáció](installation.md).
 
+### Gyakorló telepítés (`--training-mode`)
+
+Oktatáshoz, gyakorláshoz: a `--training-mode` kapcsolóval az elemzés (`/as-analyze`) és a két validálás (`/as-validate`, `/as-validate-quick-flow`) egy **rövid, percek alatt lefutó** változattal települ — két elemzés egy javító lépéssel, illetve egy validálási kör javítás nélkül; a parancsok ugyanazok.
+
+```bash
+./install.sh --platform claude --prompt-lang hu --project-lang hu --path ~/textkit --training-mode
+```
+
+**Éles projektre nem való:** minden ciklus-fájl, a `specs/roadmap.md` és a `conventions.md` elejére ez a piros figyelmeztetés kerül:
+
+```markdown
+> [!CAUTION]
+> ❗ **GYAKORLÓ MÓD — ÉLES (PRODUCTION) HASZNÁLATRA TILOS.** Ez a fájl egy `--training-mode`-dal telepített keretben készült: az elemzés és a validálás rövidített, javító hurok és teljes review nélkül fut.
+```
+
+Csak izolált ciklusvéggel adható meg; a teljes változathoz telepíts újra a kapcsoló nélkül (`--force`). A részletek: [Gyakorló mód](installation.md#gyakorló-mód---training-mode).
+
+### PR-es lezárás izolált módban
+
+Ha a ciklus végén PR-t adsz fel, és a PR-t a projekt saját CI-a dolgozza fel (a saját szabályai szerint, nem a keret), az **izolált** ciklusvég elég — a `.ci/` mappa és a CI-ágens nem kell hozzá:
+
+```bash
+./install.sh --platform claude --prompt-lang hu --project-lang hu --path ~/textkit \
+             --sdd-mode isolated --git-provider github      # vagy: --git-provider gitlab
+```
+
+A `/as-project-setup` ciklusvég-kérdésére („Van-e PR feladás?”) `igen` → a `conventions.md` `## Review and merge` szakaszába `PR submission: yes` kerül. A ciklus végén a `/as-merge-deploy-test` helyett két lépés jön: `/as-create-pr` (a fejlesztő gépéről nyitja a PR-t, `gh pr create` / `glab mr create`), majd a CI zöldje és a jóváhagyás után `/as-merge`. A gyakorló móddal együtt is működik (`--training-mode`).
+
 ## Projekt-beállítás
 
 ```
@@ -103,7 +131,7 @@ A plan kész. Folytathatjuk a 4. lépéssel (tasks): plan.md
 /as-write-tasks input: @specs/cycle-01-slugify/plan.md
 ```
 
-A terv mérhető feladatokra bomlik: először a piros teszt (`[RED]`), utána a kód (`[GREEN]`), majd tesztenként külön ellenőrző lépés. Utána az ellenőrzés (`/as-analyze`) a specet, a tervet és a feladatlistát egymáshoz méri; a talált hibát a javító ágensek javítják, a döntést igénylő tételről egy kérdésben, ajánlással kérdez.
+A terv mérhető feladatokra bomlik: először a piros teszt (`[RED]`), utána a kód (`[GREEN]`), majd tesztenként külön ellenőrző lépés. Utána az ellenőrzés (`/as-analyze`) a specet, a tervet és a feladatlistát egymáshoz méri; a talált hibát a javító ágensek javítják, a döntést igénylő tételről egy kérdésben, ajánlással kérdez. A [gyakorló telepítésben](installation.md#gyakorló-mód---training-mode) két elemzés fut, egy javító lépéssel, újraelemzés nélkül (javítás után egy rövid záró ellenőrzéssel).
 
 ```
 /as-analyze input: @specs/cycle-01-slugify
@@ -140,7 +168,7 @@ Az implementáció kész: a `slugify` bekerült a `src/textkit/__init__.py`-ba, 
 /as-validate input: @specs/cycle-01-slugify
 ```
 
-Gyors tesztek, statikus ellenőrzés, kódreview, nehéz tesztek és a DoD-kapu egy önjavító körben, legfeljebb három javítási kísérlettel. A zöld kör végén egy ágens a teszteket is átnézi.
+Gyors tesztek, statikus ellenőrzés, kódreview, nehéz tesztek és a DoD-kapu egy önjavító körben, legfeljebb három javítási kísérlettel. A zöld kör végén egy ágens a teszteket is átnézi. Gyakorló telepítésben egy kör fut, javító hurok, tesztátnézés és telepítés nélkül; bukásnál hibaleírás jön.
 
 **Keletkezik:** `test-report/validate/validation-report.md`, körönként `round-NN/` (review, eredmények); a spec, a terv és a feladatlista `Kész`.
 
@@ -173,7 +201,7 @@ A dokumentáció szinkronban van a megvalósult rendszerrel, a konzisztencia-kap
 /as-merge-deploy-test input: @specs/cycle-01-slugify
 ```
 
-PR nélküli projektben (ez a példa) a ciklusvég ellenőrzi, hogy a validálás a mai fő ágon futott (ha a fő ág mozdult, megáll, és a szinkron meg az újravalidálás parancsát adja), lépteti a verziót (`0.1.0` → `0.2.0`), a ciklus ágán lezárja a roadmapot, és megerősítés után beolvaszt — minden commit előtt titok-próbával; ha be van állítva telepítés, előtte telepít a teszt-környezetre, és dev-tesztet futtat. PR-es projektben izolált úton két lépés: `/as-create-pr`, majd `/as-merge`; központosított úton a `/as-create-pr` után a PR körét a CI viszi, a zöld pipa után a PR-t te olvasztod be.
+PR nélküli projektben (ez a példa) a ciklusvég ellenőrzi, hogy a validálás a mai fő ágon futott (ha a fő ág mozdult, megáll, és a szinkron meg az újravalidálás parancsát adja), lépteti a verziót (`0.1.0` → `0.2.0`), a ciklus ágán lezárja a roadmapot, és megerősítés után beolvaszt — minden commit előtt titok-próbával; ha be van állítva telepítés, előtte telepít a teszt-környezetre, és dev-tesztet futtat. PR-es projektben izolált úton két lépés: `/as-create-pr`, majd `/as-merge`; központosított úton a `/as-create-pr` után a PR körét a CI viszi, a zöld pipa után a PR-t te olvasztod be. A PR-es lezárás izolált módban: lásd a [Telepítés](#telepítés) példáját.
 
 **Keletkezik:** `VERSION` `0.2.0`, a roadmapon `✅`, a ciklus a `main`-en.
 

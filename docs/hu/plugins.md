@@ -53,6 +53,8 @@ A pontok helye fázisonként: **félkövér** = pont, *dőlt* = a fázis saját 
 | 09a | `/as-create-pr` | **`before_create_pr`** → *a PR megnyitása* → **`after_create_pr`** |
 | 09b | `/as-merge` | **`before_merge`** → *merge* → **`after_merge`** |
 
+**Gyakorló telepítésben** (`--training-mode`) a pontok ugyanúgy futnak, ugyanazokkal a kilépő kódokkal; a `FAIL_FIXABLE` tételeit nem javító hurok veszi át: az `analyze_scan` tételei az elemzés egyetlen javító lépésébe kerülnek, a `validate_scan` tételei a validálás hibaleírásába ([Gyakorló mód](installation.md#gyakorló-mód---training-mode)).
+
 A központi CI a PR körében a `09b` két pontját futtatja: **`before_merge`** → *validálás, pipa* → **`after_merge`** — itt az `after_merge` a PR körének zárása, merge nélkül ([lent](#ci-after-merge)).
 
 **A `quick-flow` és a `small-change` csak az `implement_check`-et futtatja** (a `validate-quick-flow` a validate pontjait is); a többi pont csak a teljes úton fut. A `small-change` az `implement_check`-et szigorúan hívja: ott egy el sem indult ellenőrzés is megállás.

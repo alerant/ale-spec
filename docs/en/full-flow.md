@@ -311,6 +311,7 @@ Run the command: `/as-write-tasks input: @specs/cycle-02-oidc-login/plan.md`
 # ⑦  05 — Analyze
 Run the command: `/as-analyze input: @specs/cycle-02-oidc-login`
    → cross-phase check; if there is only `Must fix`, the fix starts at once; from the `Suggested` / `Nice to have` items YOU choose what it should fix → self-healing loop → analyze-report.md (PASS)
+   → (in a training installation: two analyses, one fixing step per target phase, then a short closing check)
 
 # ⑧  06 — Implementation
 Run the command: `/as-implement input: @specs/cycle-02-oidc-login/tasks.md`
@@ -324,12 +325,14 @@ Run the command: `/as-implement input: @specs/cycle-02-oidc-login/tasks.md`
 Run the command: `/as-validate input: @specs/cycle-02-oidc-login`
    → entry lint (with a ready deploy a package-smoke row or an exception) → before_validate → fast tests → validate_scan anchor (plugin instances, plugin-run.py) + code review (as-reviewer subagent) → heavy tests + DoD → test review (as-test-reviewer);
      on FAIL a self-healing loop → PASS → status of spec/plan/tasks: Done
+   → (in a training installation: one round, without a fix loop, a test review, a trial deploy and a dev deploy; FAIL → a failure description)
 
 # ⑩  08 — Doc-sync
 Run the command: `/as-doc-sync input: @specs/cycle-02-oidc-login`
    → updating docs-generated/ + the objective gate → consistent documentation
 
 # ⑪  09 — Merge and deploy test  (the PR-less path; with a PR on the isolated route: /as-create-pr → /as-merge, on the centralized route: /as-create-pr → the CI)
+#     (the PR-based closing in isolated mode, with the project's own CI: see the "Installation" example of the quick start — in training mode too)
 Run the command: `/as-merge-deploy-test input: @specs/cycle-02-oidc-login`
    → gates (status + clean review + doc-sync) → check the main branch (moved: a stop with the synchronisation and validation commands) + version bump
    → before_deploy anchor → deploy to the test environment (if the `Deploy status` is `ready`; the first run of the chain is flagged) → health check → after_deploy anchor → dev test

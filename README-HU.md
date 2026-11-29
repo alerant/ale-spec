@@ -50,7 +50,7 @@ cd alespec
 ./install.sh          # Windowson: .\install.ps1
 ```
 
-A telepítő interaktívan bekéri a célprojekt mappáját, a platformot és a **két nyelvet** (prompt-nyelv és projekt-nyelv), majd a választott platform konfigurációs mappájába linkeli a skilleket és az ágenseket. Flagekkel automatizálható is: `./install.sh --platform claude --prompt-lang en --project-lang hu --path ~/projekt`.
+A telepítő interaktívan bekéri a célprojekt mappáját, a platformot és a **két nyelvet** (prompt-nyelv és projekt-nyelv), majd a választott platform konfigurációs mappájába linkeli a skilleket és az ágenseket. Flagekkel automatizálható is: `./install.sh --platform claude --prompt-lang en --project-lang hu --path ~/projekt`. Oktatáshoz, gyakorláshoz a `--training-mode` kapcsoló az elemzés és a validálás percek alatt lefutó, rövid változatát telepíti (éles projektre nem való): [Gyakorló mód](docs/hu/installation.md#gyakorló-mód---training-mode).
 
 **Támogatott platformok:** Google Antigravity CLI · Claude Code · Cursor (Agent CLI) · GitHub Copilot (CLI & IDE) · Codex CLI.
 

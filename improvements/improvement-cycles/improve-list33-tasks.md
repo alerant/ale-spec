@@ -27,7 +27,7 @@
 - [x] `P4` — a gyakorló `validate-quick-flow` (`hu`, `en`)
 - [x] `P5` — a figyelmeztetés (`training_banner`, `phase-commit.py`, `main-ahead-check.py`, a `00`/`09`/`09a`/`09b` hívása, T0-esetek)
 - [x] `P6` — a tesztek (bats + Pester, `T0/training-mode/*`, a tartalmi próba)
-- [ ] `P7` — a dokumentáció (quick-start példák, `installation.md`, a 9. szakasz többi sora; meta-prompt, `framework-development.md`)
+- [x] `P7` — a dokumentáció (quick-start példák, `installation.md`, a 9. szakasz többi sora; meta-prompt, `framework-development.md`)
 - [ ] `P8` — záró söprés, `run-framework-test.py --auto --plan`, Napló
 
 ## C2. Elfogadási próbák
@@ -38,7 +38,7 @@
 - [x] `E4` — `alespec-version.py`: `(training mode)` jelölés
 - [x] `E5` — `T0/training-mode/*` zöld; a jegyzék csak a felsorolt script- és `lang-keys.json` sorokban tér el
 - [ ] `E6` — a gyakorló szövegek tartalmi próbája és a `lang-parity-check.py` (`training/`) zöld
-- [ ] `E7` — a dokumentáció: a quick-start két példája, az `installation.md` sora; `docs-tree-check.py` zöld
+- [x] `E7` — a dokumentáció: a quick-start két példája, az `installation.md` sora; `docs-tree-check.py` zöld
 - [ ] `E8` — `run-framework-test.py --auto --plan` zöld
 - [x] `E9` — gyakorló scratch-projekt: a `00` és egy `phase-commit.py`-os commit után a blokk pontosan egyszer
 - [x] `E10` — a kapu-scriptek ítélete a blokkal és nélküle azonos
