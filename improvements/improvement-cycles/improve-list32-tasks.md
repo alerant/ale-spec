@@ -26,7 +26,7 @@
 
 - [x] `P1` — a keret kiegészítései
 - [x] `P2` — a plugin
-- [ ] `P3` — a T0-esetek
+- [x] `P3` — a T0-esetek
 - [ ] `P4` — a pont-ábra táblázattá
 - [ ] `P5` — a dokumentáció
 - [ ] `P6` — az élő próba
@@ -34,13 +34,13 @@
 
 ### Elfogadási próbák
 
-- [ ] `E1` — validate / selftest, install-plugin lista
+- [x] `E1` — validate / selftest, install-plugin lista
 - [x] `E2` — T0: a bemenet új mezői, `formatum`
-- [ ] `E3` — T0: `results`, `rest` út
-- [ ] `E4` — T0: `results`, `cli` út
-- [ ] `E5` — T0: összekötés (vagy tartalék)
-- [ ] `E6` — T0: `cases`
-- [ ] `E7` — T0: `check`, a token maszkolása
+- [x] `E3` — T0: `results`, `rest` út
+- [x] `E4` — T0: `results`, `cli` út
+- [x] `E5` — T0: összekötés (vagy tartalék)
+- [x] `E6` — T0: `cases`
+- [x] `E7` — T0: `check`, a token maszkolása
 - [ ] `E8` — a pont-ábra táblázat
 - [ ] `E9` — az első beállítás Testmo-kérdése, nyelvi és termék-szöveg ellenőrzés
 - [ ] `E10` — az élő próba, a Felhasználó Testmo-ellenőrzésével

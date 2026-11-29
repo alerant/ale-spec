@@ -1,6 +1,6 @@
 # `list32` — A `testmo` gyári plugin: a validálás eredményei és a teszt-forgatókönyvek a Testmo-ban
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-29) — `P1`, `P2` kész
+> **Állapot:** `Végrehajtás alatt` (2026-11-29) — `P1`–`P3` kész
 > **Branch:** `improve-list32`
 >
 > **A cél** (a Felhasználó, 2026-11-28): *„új gyári command plugin, amely a validálás teszt-riportjait (JUnit XML)
@@ -274,6 +274,21 @@ skip_exemptions: []
   fedi); a nyelvi paritás (alap és `--strict`), a doksi-fa és a termék szövege zöld; a teljes T0
   (`20261129T083253Z-dev`): 416 zöld, a 144 telepítési eset csak a `.alespec-docs/plugins.md` szándékolt változásán
   piros → `--accept` (`20261129T084138Z-dev`, 144 zöld).
+- 2026-11-29 — végrehajtás, `P3`: `tests/lib/t0plugins_testmo.py` (a `t0scripts.py` `CASES`-ébe kötve) — csonk
+  Testmo-szerver a `P2` mért API-alakjával (kisbetűs címkék, `expands`, lapozás, kötegkorlát 100, a `PATCH` teljes
+  cseréje, `automation_links`, a forrás-formátum `422`-je; a kérések naplója a token értéke nélkül), hamis `podman`
+  a `cli` úthoz. Hat eset: `testmo/shape` (`E1`), `results-rest` (`E3`: két junit kategória egy futásban, név,
+  forrás, címkék, mezők, threadek, a teszt-tétel alakja, `--stopped` + PR + milestone, hiányzó junit és milestone,
+  600 teszt = 250/250/100, `SKIPPED` ágak, `401`, `fail_on_upload_error`, elérhetetlen szerver, hiányzó
+  beállítások, a relatív és az abszolút `eredmeny`), `results-cli` (`E4`: a futás-alak egyezik a `rest` úttal, `-e
+  TESTMO_TOKEN`, `:ro` kötet, futtató nélkül `FAIL_FATAL`), `linking` (`E5`: két paraméterezett és egy osztályon
+  belüli teszt, találat nélküli pár, eset nélkül, ismételt futás összefésül, kikapcsolt összekötés), `cases` (`E6`:
+  létrehozás a lépésekkel, ismételt futás, `alespec-retired` fel és le, 150 eset = 100 + 50, `--stopped` hívás
+  nélkül, `401`, ismeretlen sablon, `folder_root`, lapozás 2-es lapokkal), `check-mask` (`E7`: token nélkül, csak
+  olvasó hívás, sablon, futtató, a hibaüzenetbe visszaküldött token maszkolva a kimenetben, a `result.json`-ban és
+  a riportban). Kiderült: a pont egy körön belül nem fut újra (a `plugin-run.json` állapota), ezért az esetek
+  hívásonként törlik — a termék helyes. Mind a hat zöld; a többi plugin-eset (`plugin-run/`, `sonar`, `gitleaks`,
+  `trivy-fs`, `zap`, `factory`, `notify`) változatlanul zöld. Az `install-plugin.ps1 -List` a T1′-ben fut.
 
 ## 8. Végrehajtási utasítás
 
