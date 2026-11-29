@@ -1,6 +1,6 @@
 # `list33` — Gyakorló mód: `install.sh --training-mode`, percek alatt lefutó analyze és validate
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-29) — `P1`–`P7` kész
+> **Állapot:** `Végrehajtás alatt` (2026-11-29) — `P1`–`P8` kész, a keret tesztje következik
 > **Branch:** `improve-list33`
 >
 > **A cél** (a Felhasználó, 2026-11-29): *„az új körben be fogunk vezetni az alespec install.sh-ba egy új
@@ -336,6 +336,10 @@ skip_exemptions: []
 
 ## 7. Napló
 
+- 2026-11-29 — `P8` (záró söprés): `lang-parity-check` default + `--strict` zöld (137 pár), `docs-tree-check` zöld,
+  `product-text-check --check` zöld (437 fájl), a telepített `as-quick-flow` 440 (`hu`) / 442 (`en`) sor (≤ 445; a
+  quick-flow nem változott), `improvement-status --check` zöld; a meta-prompt „A promptok aktuális állapota” szakasza a kör
+  összefoglalójával. Ezután a keret tesztje a kör tervével, tiszta munkafán.
 - 2026-11-29 — `P7` kész, a 9. szakasz minden sora mindkét nyelven: `installation.md` (flag-sor, új „Gyakorló mód
   (`--training-mode`)” alszakasz a táblával, a figyelmeztetés képével, a nyommal, a centralized-tiltással, az
   újratelepítéssel; a `training_mode` kulcs), `quick-start.md` (két új példa a „Telepítés” alatt: gyakorló telepítés és PR-es

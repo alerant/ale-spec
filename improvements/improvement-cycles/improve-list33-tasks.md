@@ -28,7 +28,7 @@
 - [x] `P5` — a figyelmeztetés (`training_banner`, `phase-commit.py`, `main-ahead-check.py`, a `00`/`09`/`09a`/`09b` hívása, T0-esetek)
 - [x] `P6` — a tesztek (bats + Pester, `T0/training-mode/*`, a tartalmi próba)
 - [x] `P7` — a dokumentáció (quick-start példák, `installation.md`, a 9. szakasz többi sora; meta-prompt, `framework-development.md`)
-- [ ] `P8` — záró söprés, `run-framework-test.py --auto --plan`, Napló
+- [x] `P8` — záró söprés, `run-framework-test.py --auto --plan`, Napló
 
 ## C2. Elfogadási próbák
 
@@ -37,7 +37,7 @@
 - [x] `E3` — `--training-mode` + `centralized`: hiba, nem nulla kilépés, a célmappába nem ír
 - [x] `E4` — `alespec-version.py`: `(training mode)` jelölés
 - [x] `E5` — `T0/training-mode/*` zöld; a jegyzék csak a felsorolt script- és `lang-keys.json` sorokban tér el
-- [ ] `E6` — a gyakorló szövegek tartalmi próbája és a `lang-parity-check.py` (`training/`) zöld
+- [x] `E6` — a gyakorló szövegek tartalmi próbája és a `lang-parity-check.py` (`training/`) zöld
 - [x] `E7` — a dokumentáció: a quick-start két példája, az `installation.md` sora; `docs-tree-check.py` zöld
 - [ ] `E8` — `run-framework-test.py --auto --plan` zöld
 - [x] `E9` — gyakorló scratch-projekt: a `00` és egy `phase-commit.py`-os commit után a blokk pontosan egyszer
