@@ -1,6 +1,6 @@
 # `list32` — A `testmo` gyári plugin: a validálás eredményei és a teszt-forgatókönyvek a Testmo-ban
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-29) — `P1`–`P7` kész; a keret tesztje (`--auto --plan`) következik
+> **Állapot:** `Végrehajtás kész` (2026-11-29)
 > **Branch:** `improve-list32`
 >
 > **A cél** (a Felhasználó, 2026-11-28): *„új gyári command plugin, amely a validálás teszt-riportjait (JUnit XML)
@@ -364,6 +364,12 @@ skip_exemptions: []
   validálási jelentésen kívül nem fordulnak elő; két „of the eight” találat más témáé (`self-healing-loops.md`: a nyolc
   `[CHECK]` task, `as-analyzer-exec.md`: a tábla nyolc sora), marad. A nyelvi paritás (default és `--strict`), a
   doksi-fa és a termék szövege zöld; a T0 (`20261129T110852Z-dev`): 567 zöld, a jegyzék változatlan.
+- 2026-11-29 — **a keret tesztje zöld** (`E11`): `python3 tests/run-framework-test.py --auto --plan
+  improvements/improvement-cycles/improve-list32.md`, tiszta munkafán — `tests/results/20261129T111804Z-auto`, a rétegek
+  T0 + T1 + T1′ (token nélkül), 936 eset, 936 zöld, 15,9 perc. Az élő Testmo-végigfutás (`P6`, 1,58 USD) nem része.
+- 2026-11-29 — **Végrehajtás kész:** mind a hét csomag és mind a 12 elfogadási próba kész; nyitott tétel nincs. A
+  `dt-demo` projektben a `P2` mérésének próba-objektumai (`alespec-probe` mappa, 1-es eset, 4-es és 5-ös futás) és az
+  élő futás objektumai (`e2e-20261129t093018z` mappa, 6-os és 7-es futás) megmaradtak; törlésük a Felhasználó dolga.
 
 ## 8. Végrehajtási utasítás
 

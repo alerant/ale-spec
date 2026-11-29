@@ -44,7 +44,7 @@
 - [x] `E8` — a pont-ábra táblázat
 - [x] `E9` — az első beállítás Testmo-kérdése, nyelvi és termék-szöveg ellenőrzés
 - [x] `E10` — az élő próba, a Felhasználó Testmo-ellenőrzésével
-- [ ] `E11` — a keret tesztje zöld (`--auto --plan`)
+- [x] `E11` — a keret tesztje zöld (`--auto --plan`)
 - [x] `E12` — T0: `--testmo-live` token nélkül, az élő ág válaszlapjai
 
 ## D. Beolvasztás
