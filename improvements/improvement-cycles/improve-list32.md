@@ -1,6 +1,6 @@
 # `list32` — A `testmo` gyári plugin: a validálás eredményei és a teszt-forgatókönyvek a Testmo-ban
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-29) — `P1`–`P3` kész
+> **Állapot:** `Végrehajtás alatt` (2026-11-29) — `P1`–`P4` kész
 > **Branch:** `improve-list32`
 >
 > **A cél** (a Felhasználó, 2026-11-28): *„új gyári command plugin, amely a validálás teszt-riportjait (JUnit XML)
@@ -289,6 +289,14 @@ skip_exemptions: []
   a riportban). Kiderült: a pont egy körön belül nem fut újra (a `plugin-run.json` állapota), ezért az esetek
   hívásonként törlik — a termék helyes. Mind a hat zöld; a többi plugin-eset (`plugin-run/`, `sonar`, `gitleaks`,
   `trivy-fs`, `zap`, `factory`, `notify`) változatlanul zöld. Az `install-plugin.ps1 -List` a T1′-ben fut.
+- 2026-11-29 — végrehajtás, `P4`: a `docs/{hu,en}/plugins.md` ```` ```anchors ```` blokkja helyén egy táblázat (fázis,
+  parancs, a pontok és a lépések sorrendje) a `<a id="anchor-map">` horgony alatt, jelmagyarázattal (félkövér kód =
+  pont, dőlt = a fázis saját lépése); a központi CI PR-köre egy mondat a tábla alatt. A T0
+  (`plugin-run/catalog-and-tree`) a horgony utáni táblában keresi mind a 32 pontnevet félkövér kódként (új
+  `_anchor_map_missing`), és ugyanott egy kivett pontnévvel is lefuttatja a mérést — annak pirosnak kell lennie (`E8`).
+  Próbák: a doksi-fa, a nyelvi paritás (alap és `--strict`) és a termék szövege zöld; a teljes T0
+  (`20261129T085032Z-dev`): 422 zöld (a 6 új `testmo` esettel), a 144 telepítési eset csak a
+  `.alespec-docs/plugins.md` szándékolt változásán piros → `--accept` (`20261129T085811Z-dev`, 144 zöld).
 
 ## 8. Végrehajtási utasítás
 

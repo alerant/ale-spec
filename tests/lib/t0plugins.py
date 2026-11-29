@@ -336,14 +336,33 @@ def _catalog(ctx):
     for doc in ("docs/hu/plugins.md", "docs/en/plugins.md"):
         p = Path(__file__).resolve().parents[2] / doc
         text = p.read_text(encoding="utf-8")
-        m = re.search(r"```anchors\n(.*?)```", text, re.S)
-        if not m:
-            problems.append(f"{doc}: nincs ```anchors pont-ábra")
-            continue
-        missing = [n for n in names if n not in m.group(1)]
-        if missing:
-            problems.append(f"{doc}: a pont-ábrából hiányzik: {missing}")
+        missing = _anchor_map_missing(text, names)
+        if missing is None:
+            problems.append(f"{doc}: nincs pont-tábla az `anchor-map` horgony alatt")
+        elif missing:
+            problems.append(f"{doc}: a pont-táblából hiányzik: {missing}")
+        elif names and _anchor_map_missing(text.replace(f"**`{names[-1]}`**", "**`x`**"), names) != [names[-1]]:
+            problems.append(f"{doc}: a mérés nem veszi észre a pont-táblából hiányzó pontnevet")
     return done(ctx, problems)
+
+
+def _anchor_map_missing(text, names):
+    """A `<a id="anchor-map">` horgony utáni első táblából hiányzó pontnevek (félkövér kódként);
+    None, ha nincs horgony vagy tábla."""
+    i = text.find('<a id="anchor-map"></a>')
+    if i < 0:
+        return None
+    rows, started = [], False
+    for line in text[i:].splitlines()[1:]:
+        if line.lstrip().startswith("|"):
+            rows.append(line)
+            started = True
+        elif started:
+            break
+    if not rows:
+        return None
+    table = "\n".join(rows)
+    return [n for n in names if f"**`{n}`**" not in table]
 
 
 def _settings_defaults(ctx):

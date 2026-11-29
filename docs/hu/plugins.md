@@ -34,25 +34,26 @@ A plugin **pontokon** fut. A pont egy rögzített hely egy fázis lépései köz
 
 Minden fázisnak két pontja van, `before_<fázis>` (a fázis elején) és `after_<fázis>` (a fázis zárásakor); ahol a fázisnak természetes belső lépése van, ott egy fázison belüli pont is (`spec_review`, `analyze_scan`, `implement_check`, `validate_scan` …). A pontok neve rögzített, és **mind a 32 pont fut**: bármelyikre köthető példány, futásra és takarításra is.
 
-```anchors
-FÁZIS                        PONTOK A FÁZIS LÉPÉSEI KÖZÖTT
+<a id="anchor-map"></a>
 
-ciklusnyitás                 [ág + mappa] → after_cycle_open → [záró commit]
-02  /as-write-spec           before_spec → [vázlat] → spec_review → [jóváhagyás] → after_spec
-03a /as-write-code-plan      before_plan_code → [terv, gépi kapu] → plan_code_review → [jóváhagyás] → after_plan_code
-03b /as-write-test-plan      before_plan_test → [terv, gépi kapu] → plan_test_review → [jóváhagyás] → after_plan_test
-04  /as-write-tasks          before_tasks → [taskok, gépi kapu, jóváhagyás] → after_tasks
-05  /as-analyze              before_analyze → [a hurok minden iterációja: gépi kapu + analyze_scan + elemzés] → after_analyze
-06  /as-implement            before_implement → [taskok + CHECK, a fázis tesztjei] → implement_check → after_implement
-07  /as-validate             before_validate → [gyors tesztek] → validate_scan → [review, nehéz tesztek]
-                             → after_validate (egyszer, minden kimeneten; utána a takarítások)
-08  /as-doc-sync             before_doc_sync → [szinkron, konzisztencia-kapu] → doc_sync_scan → after_doc_sync
-09  /as-merge-deploy-test    before_merge_deploy_test → [léptetés, merge] → before_deploy → [deploy, health-check]
-                             → after_deploy → [dev-teszt] → after_merge_deploy_test
-09a /as-create-pr            before_create_pr → [a PR megnyitása] → after_create_pr
-09b /as-merge                before_merge → [merge] → after_merge
-    (központi CI: a PR köre)  before_merge → [validálás, pipa] → after_merge = a PR körének zárása, merge nélkül
-```
+A pontok helye fázisonként: **félkövér** = pont, *dőlt* = a fázis saját lépése; a nyíl a sorrend.
+
+| fázis | parancs | a pontok és a lépések sorrendje |
+|---|---|---|
+| ciklusnyitás | — | *ág + mappa* → **`after_cycle_open`** → *záró commit* |
+| 02 | `/as-write-spec` | **`before_spec`** → *vázlat* → **`spec_review`** → *jóváhagyás* → **`after_spec`** |
+| 03a | `/as-write-code-plan` | **`before_plan_code`** → *terv, gépi kapu* → **`plan_code_review`** → *jóváhagyás* → **`after_plan_code`** |
+| 03b | `/as-write-test-plan` | **`before_plan_test`** → *terv, gépi kapu* → **`plan_test_review`** → *jóváhagyás* → **`after_plan_test`** |
+| 04 | `/as-write-tasks` | **`before_tasks`** → *taskok, gépi kapu, jóváhagyás* → **`after_tasks`** |
+| 05 | `/as-analyze` | **`before_analyze`** → *a hurok minden iterációja: gépi kapu +* **`analyze_scan`** *+ elemzés* → **`after_analyze`** |
+| 06 | `/as-implement` | **`before_implement`** → *taskok + CHECK, a fázis tesztjei* → **`implement_check`** → **`after_implement`** |
+| 07 | `/as-validate` | **`before_validate`** → *gyors tesztek* → **`validate_scan`** → *review, nehéz tesztek* → **`after_validate`** (egyszer, minden kimeneten; utána a takarítások) |
+| 08 | `/as-doc-sync` | **`before_doc_sync`** → *szinkron, konzisztencia-kapu* → **`doc_sync_scan`** → **`after_doc_sync`** |
+| 09 | `/as-merge-deploy-test` | **`before_merge_deploy_test`** → *léptetés, merge* → **`before_deploy`** → *deploy, health-check* → **`after_deploy`** → *dev-teszt* → **`after_merge_deploy_test`** |
+| 09a | `/as-create-pr` | **`before_create_pr`** → *a PR megnyitása* → **`after_create_pr`** |
+| 09b | `/as-merge` | **`before_merge`** → *merge* → **`after_merge`** |
+
+A központi CI a PR körében a `09b` két pontját futtatja: **`before_merge`** → *validálás, pipa* → **`after_merge`** — itt az `after_merge` a PR körének zárása, merge nélkül ([lent](#ci-after-merge)).
 
 **A `quick-flow` és a `small-change` csak az `implement_check`-et futtatja** (a `validate-quick-flow` a validate pontjait is); a többi pont csak a teljes úton fut. A `small-change` az `implement_check`-et szigorúan hívja: ott egy el sem indult ellenőrzés is megállás.
 

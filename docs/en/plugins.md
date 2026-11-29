@@ -34,25 +34,26 @@ A plugin runs at **anchors**. An anchor is a fixed place between the steps of a 
 
 Every phase has two anchors, `before_<phase>` (at the start of the phase) and `after_<phase>` (when the phase closes); where the phase has a natural inner step, an in-phase anchor too (`spec_review`, `analyze_scan`, `implement_check`, `validate_scan` …). The anchors' names are fixed, and **all 32 anchors run**: an instance can be bound to any of them, for running and for teardown.
 
-```anchors
-PHASE                        ANCHORS BETWEEN THE STEPS OF THE PHASE
+<a id="anchor-map"></a>
 
-cycle opening                [branch + folder] → after_cycle_open → [closing commit]
-02  /as-write-spec           before_spec → [draft] → spec_review → [approval] → after_spec
-03a /as-write-code-plan      before_plan_code → [plan, machine gate] → plan_code_review → [approval] → after_plan_code
-03b /as-write-test-plan      before_plan_test → [plan, machine gate] → plan_test_review → [approval] → after_plan_test
-04  /as-write-tasks          before_tasks → [tasks, machine gate, approval] → after_tasks
-05  /as-analyze              before_analyze → [every iteration of the loop: machine gate + analyze_scan + analysis] → after_analyze
-06  /as-implement            before_implement → [tasks + CHECK, the phase's tests] → implement_check → after_implement
-07  /as-validate             before_validate → [fast tests] → validate_scan → [review, heavy tests]
-                             → after_validate (once, on every outcome; then the teardowns)
-08  /as-doc-sync             before_doc_sync → [sync, consistency gate] → doc_sync_scan → after_doc_sync
-09  /as-merge-deploy-test    before_merge_deploy_test → [bump, merge] → before_deploy → [deploy, health check]
-                             → after_deploy → [dev test] → after_merge_deploy_test
-09a /as-create-pr            before_create_pr → [opening the PR] → after_create_pr
-09b /as-merge                before_merge → [merge] → after_merge
-    (central CI: the PR round) before_merge → [validation, check mark] → after_merge = closing the PR round, no merge
-```
+Where the anchors sit, phase by phase: **bold** = an anchor, *italic* = a step of the phase itself; the arrow is the order.
+
+| phase | command | the order of the anchors and the steps |
+|---|---|---|
+| cycle opening | — | *branch + folder* → **`after_cycle_open`** → *closing commit* |
+| 02 | `/as-write-spec` | **`before_spec`** → *draft* → **`spec_review`** → *approval* → **`after_spec`** |
+| 03a | `/as-write-code-plan` | **`before_plan_code`** → *plan, machine gate* → **`plan_code_review`** → *approval* → **`after_plan_code`** |
+| 03b | `/as-write-test-plan` | **`before_plan_test`** → *plan, machine gate* → **`plan_test_review`** → *approval* → **`after_plan_test`** |
+| 04 | `/as-write-tasks` | **`before_tasks`** → *tasks, machine gate, approval* → **`after_tasks`** |
+| 05 | `/as-analyze` | **`before_analyze`** → *every iteration of the loop: machine gate +* **`analyze_scan`** *+ analysis* → **`after_analyze`** |
+| 06 | `/as-implement` | **`before_implement`** → *tasks + CHECK, the phase's tests* → **`implement_check`** → **`after_implement`** |
+| 07 | `/as-validate` | **`before_validate`** → *fast tests* → **`validate_scan`** → *review, heavy tests* → **`after_validate`** (once, on every outcome; then the teardowns) |
+| 08 | `/as-doc-sync` | **`before_doc_sync`** → *sync, consistency gate* → **`doc_sync_scan`** → **`after_doc_sync`** |
+| 09 | `/as-merge-deploy-test` | **`before_merge_deploy_test`** → *bump, merge* → **`before_deploy`** → *deploy, health check* → **`after_deploy`** → *dev test* → **`after_merge_deploy_test`** |
+| 09a | `/as-create-pr` | **`before_create_pr`** → *opening the PR* → **`after_create_pr`** |
+| 09b | `/as-merge` | **`before_merge`** → *merge* → **`after_merge`** |
+
+In the PR round the central CI runs the two anchors of `09b`: **`before_merge`** → *validation, check mark* → **`after_merge`** — here `after_merge` closes the PR round, with no merge ([below](#ci-after-merge)).
 
 **`quick-flow` and `small-change` run only `implement_check`** (`validate-quick-flow` the validate anchors too); the other anchors run only on the full path. `small-change` calls `implement_check` strictly: there a check that did not even start is a stop too.
 
