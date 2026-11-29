@@ -49,4 +49,4 @@
 
 ## D. Beolvasztás
 
-- [ ] merge a `main`-be, `chore: improvement-status`, release-döntés
+- [x] merge a `main`-be, `chore: improvement-status`, release-döntés (nincs új release)
