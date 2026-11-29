@@ -21,7 +21,7 @@
 
 ## C. Végrehajtás
 
-- [ ] `P1` — a telepítő (`install.sh`, `install.ps1`, `install-helper.py`, `alespec-version.py`, `lang-parity-check.py`)
+- [x] `P1` — a telepítő (`install.sh`, `install.ps1`, `install-helper.py`, `alespec-version.py`, `lang-parity-check.py`)
 - [ ] `P2` — a gyakorló `05-analyze` (`hu`, `en`)
 - [ ] `P3` — a gyakorló `07-validate` (`hu`, `en`)
 - [ ] `P4` — a gyakorló `validate-quick-flow` (`hu`, `en`)

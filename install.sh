@@ -90,6 +90,9 @@ DOCS_URL_TEMPLATE_CHOICE=""
 # megadottakat használjuk, a többit interaktívan kérdezzük.
 NON_INTERACTIVE=0
 FORCE=0
+# Gyakorló mód (`--training-mode`): a 05-analyze, a 07-validate és a validate-quick-flow rövid
+# változata települ. Csak izolált módban; nem öröklődik (kapcsoló nélkül a teljes változat).
+TRAINING_MODE=0
 # a .github/copilot/settings.json eltérő `model` / `effortLevel` kulcsa: overwrite | keep | "" (kérdés)
 COPILOT_SETTINGS_CHOICE=""
 
@@ -686,6 +689,15 @@ ask_sdd_mode() {
   success "Cycle end: ${BOLD}centralized${RESET} · CI agent: ${BOLD}${CI_AGENT_CHOICE}${RESET}"
 }
 
+# A gyakorló mód csak izolált ciklusvéggel él — a menüben választott `centralized` is itt áll meg,
+# még a telepítés előtt.
+check_training_mode() {
+  if [[ "${TRAINING_MODE}" -eq 1 && "${SDD_MODE_CHOICE:-isolated}" != "isolated" ]]; then
+    error "--training-mode only works with --sdd-mode isolated."
+    exit 2
+  fi
+}
+
 # A CI-flagek átadása az install-helper.py-nak. A tömb SOHA nem üres (az
 # `--sdd-mode` mindig benne van), ezért `set -u` mellett is biztonságos.
 HELPER_CI_ARGS=()
@@ -698,6 +710,7 @@ build_helper_ci_args() {
   [[ -n "${GIT_PROVIDER_CHOICE}" ]] && HELPER_CI_ARGS+=(--git-provider "${GIT_PROVIDER_CHOICE}")
   [[ -n "${DOCS_BASE_URL_CHOICE}" ]] && HELPER_CI_ARGS+=(--docs-base-url "${DOCS_BASE_URL_CHOICE}")
   [[ -n "${DOCS_URL_TEMPLATE_CHOICE}" ]] && HELPER_CI_ARGS+=(--docs-url-template "${DOCS_URL_TEMPLATE_CHOICE}")
+  [[ "${TRAINING_MODE}" -eq 1 ]] && HELPER_CI_ARGS+=(--training-mode)
   return 0
 }
 
@@ -1053,6 +1066,12 @@ show_summary() {
     echo -e "  lives in the pipeline file, which the installer ${BOLD}never overwrites${RESET}${GRAY}.${RESET}"
   fi
 
+  # ── Gyakorló mód ──
+  if [[ "${TRAINING_MODE}" -eq 1 ]]; then
+    echo ""
+    echo -e "  ${RED}${BOLD}Training mode: ON — 05-analyze, 07-validate and validate-quick-flow are the short training versions (no fix loop). Do not use for real projects.${RESET}"
+  fi
+
   if [[ "${PLATFORM_CHOICE}" == antigravity* ]]; then
     local agent_format="agent.md" agent_label="Google Antigravity CLI"
     if [[ "${PLATFORM_CHOICE}" == "antigravity-legacy" ]]; then
@@ -1174,6 +1193,11 @@ Options:
                          (the commands of the project: AS_CI_ALLOWED_COMMANDS env var);
                          skip: --dangerously-skip-permissions — only on a disposable,
                          isolated runner, with a narrow set of secrets
+  --training-mode        training mode: 05-analyze, 07-validate and validate-quick-flow are
+                         installed in a short version (no fix loop, one review) that runs in
+                         minutes; every cycle file gets a red warning. Only with
+                         --sdd-mode isolated; a reinstall without it brings back the full
+                         versions. Not for real projects.
   --docs-base-url <URL>  the base of the documentation links in the closing messages
                          (default: https://github.com/berkiadamalerant; also via the
                          environment variable ALESPEC_DOCS_BASE_URL)
@@ -1194,6 +1218,7 @@ Notes:
 Examples:
   ./install.sh --platform claude --prompt-lang en --project-lang hu --path ~/project
   ./install.sh --uninstall --platform claude --path ~/project
+  ./install.sh --platform claude --path ~/training-project --training-mode
   ./install.sh --platform claude --path . --force \
                --sdd-mode centralized --ci-agent claude-code --git-provider gitlab
 USAGE
@@ -1232,6 +1257,8 @@ parse_args() {
         PROJECT_PATH="$2"; NON_INTERACTIVE=1; shift 2 ;;
       --force)
         FORCE=1; NON_INTERACTIVE=1; shift ;;
+      --training-mode)
+        TRAINING_MODE=1; NON_INTERACTIVE=1; shift ;;
       --uninstall)
         UNINSTALL=1; shift ;;
       --on-copilot-settings)
@@ -1364,6 +1391,7 @@ main() {
   ask_git_provider
   check_git_provider
   ask_sdd_mode
+  check_training_mode
   check_git_provider
   build_helper_ci_args
   install_platforms

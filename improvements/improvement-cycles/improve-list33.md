@@ -1,6 +1,6 @@
 # `list33` — Gyakorló mód: `install.sh --training-mode`, percek alatt lefutó analyze és validate
 
-> **Állapot:** `Végrehajtásra kész` (2026-11-29) — validálva, a 17 lelet átvezetve, `Q7`–`Q8` lezárva
+> **Állapot:** `Végrehajtás alatt` (2026-11-29) — `P1` kész
 > **Branch:** `improve-list33`
 >
 > **A cél** (a Felhasználó, 2026-11-29): *„az új körben be fogunk vezetni az alespec install.sh-ba egy új
@@ -336,6 +336,22 @@ skip_exemptions: []
 
 ## 7. Napló
 
+- 2026-11-29 — **megállás a `P2` előtt, döntés kell.** A mérés szerint a `L33-D2` gyakorló `05`-je („egy fixer-hívás,
+  újraelemzés nélkül”, utána `PASS`) a mai riport-kapun nem megy át: az `analyze-gate-check.py --report-only` RC9-szabálya
+  (`analyze-gate-check.py:4494–4498`) `PASS`-t csak akkor enged, ha a lezáró iterációban nincs `Must fix` vagy kért tétel —
+  egy javított, de újra nem elemzett iteráció így nem zárható `PASS`-szal, a `06` pedig `PASS`-t kér (`06-implement.md:7`).
+  A kérdés a Felhasználónál.
+- 2026-11-29 — `P1` kész: `install.sh --training-mode` / `install.ps1 -TrainingMode` (súgó, példa, `NON_INTERACTIVE=1`,
+  az `ON` sor az összegzésben, a centralized-hiba az `ask_sdd_mode` után, kilépő kód 2); `install-helper.py`:
+  `--training-mode`, `skill_files()` (az öt ciklus erre állt át), hiányzó gyakorló fájl → `training version missing`,
+  a doc-link tábla a `training/`-t is olvassa, `"training_mode": true` csak bekapcsolva, az `OFF` sor a helperből (a régi
+  nyilvántartás kulcsa alapján); `alespec-version.py` ` (training mode)`; `lang-parity-check.py` a `skills-*/training`
+  fát is párosítja. **Eltérés a listától:** a `L33-D7` „`--training-mode` + interaktív `centralized` választás” esete
+  nem állhat elő — a `--training-mode` `NON_INTERACTIVE=1`-et állít (`L33-D6`), így az SDD-menü nem jelenik meg, az
+  üzemmód `isolated`; az ellenőrzés az `ask_sdd_mode` után ettől még ott van. A T1 eset ezért: `--training-mode`
+  `--sdd-mode` nélkül → nincs menü, izolált (`P6`). Próbák: kézi telepítés (normál zöld; gyakorló → `training version
+  missing`, mert a `training/` még üres; centralized → hiba, `exit 2`, a célmappa üres), `lang-parity-check` default +
+  `--strict` zöld, T1 (`--type auto --level 1`): 255 zöld (`tests/results/20261129T161138Z-dev`). A T0 a `P5` után fut (a jegyzéket a `P5` script-változásai is mozdítják).
 - 2026-11-29 — validálás (`improve-list33-validation.md`): 17 lelet, 15 javítva a listában és a feladatlistában,
   2 kérdésből döntés: `Q7` (a gyakorló `05`: `as-analyzer` hatókör nélkül + `as-analyzer-exec` párhuzamosan) és
   `Q8` (a gyakorló `07`: minden `validate`-teszt + TR3 + `test-substance-check`, deploy nélkül). Fontosabb

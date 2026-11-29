@@ -122,7 +122,10 @@ def normalize_code(text):
 
 # 11.2 — a suffix nélküli fa tiltott (LG5)
 LEGACY_DIRS = ("skills", "agents", "shared")
-BASES = ("skills", "agents", "shared")
+# A `skills/training`: a gyakorló skill-változatok (`skills-<nyelv>/training/`, a telepítő
+# `--training-mode`-ja) — ugyanaz a paritás-kapu, mint a fő skill-mappára.
+TRAINING_BASE = "skills/training"
+BASES = ("skills", "agents", "shared", TRAINING_BASE)
 
 
 class Report:
@@ -162,7 +165,18 @@ def discover_langs(prompts_dir):
 
 
 def tree_dir(prompts_dir, base, lang):
+    if base == TRAINING_BASE:
+        return prompts_dir / lang_subdir("skills", lang) / "training"
     return prompts_dir / ("lang/" + lang if base == "lang" else lang_subdir(base, lang))
+
+
+def tree_label(base, lang):
+    """A fa neve a hibaüzenetben (`skills-en`, `skills-en/training`, `lang/en`)."""
+    if base == "lang":
+        return f"lang/{lang}"
+    if base == TRAINING_BASE:
+        return f"{lang_subdir('skills', lang)}/training"
+    return lang_subdir(base, lang)
 
 
 def md_names(directory):
@@ -281,11 +295,11 @@ def check_file_sets(prompts_dir, langs, ref, rep, strict):
             for name in sorted(a & b):
                 pairs.append((base, name, ref, lang))
             for name in sorted(a - b):
-                where = f"{base}-{lang}/{name}" if base != "lang" else f"lang/{lang}/{name}"
+                where = f"{tree_label(base, lang)}/{name}"
                 msg = f"hiányzik (a {ref} oldalon megvan)"
                 (rep.fail if strict else rep.warn)("11.1", where, msg)
             for name in sorted(b - a):
-                where = f"{base}-{ref}/{name}" if base != "lang" else f"lang/{ref}/{name}"
+                where = f"{tree_label(base, ref)}/{name}"
                 (rep.fail if strict else rep.warn)("11.1", where, f"hiányzik (a {lang} oldalon megvan)")
     return pairs
 
@@ -517,7 +531,7 @@ def check_pair(prompts_dir, base, name, ref, lang, keys, rep, paths=None, where=
                                tree_dir(prompts_dir, base, lang) / name)
     a, b = a_path.read_text(encoding="utf-8"), b_path.read_text(encoding="utf-8")
     a_text, b_text = a, b
-    where = where or (f"{base}-{lang}/{name}" if base != "lang" else f"lang/{lang}/{name}")
+    where = where or f"{tree_label(base, lang)}/{name}"
 
     # 11.3 — a markerek halmaza azonos (a `lang/<f>#<horgony>` a nyelvi mappán
     # belül oldódik fel, ezért a HIVATKOZÁS byte-azonos a két fában)

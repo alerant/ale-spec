@@ -246,6 +246,37 @@ def skills_src_dir(src_dir):
     """A prompt-nyelv szerinti skill-forrásmappa."""
     return Path(src_dir) / "prompts" / _lang_subdir("skills", PROMPT_LANG)
 
+# ── Gyakorló mód (`--training-mode`) ────────────────────────────────────────
+# Oktatási helyszínre: a három leghosszabb validáló/elemző skill (`05-analyze`,
+# `07-validate`, `validate-quick-flow`) a `skills-<nyelv>/training/` alatti, rövid változattal
+# települ — ugyanazzal a névvel, frontmatterrel és INCLUDE-/token-lánccal. A nyilvántartásba
+# `"training_mode": true` kerül (csak bekapcsolva); a `phase-commit.py` ebből tudja, hogy a
+# ciklus fájljai elé a gyakorló figyelmeztetést kell tennie. Csak izolált módban.
+TRAINING_MODE = False
+TRAINING_SKILLS = ("05-analyze.md", "07-validate.md", "validate-quick-flow.md")
+
+
+def skill_files(src_dir):
+    """A telepítendő skill-forrásfájlok: a prompt-nyelvi mappa `*.md`-jei, gyakorló módban a
+    `training/` azonos nevű fájljával cserélve. Hiányzó gyakorló fájlnál hibával megáll — nem
+    telepít csendben teljes változatot."""
+    base = skills_src_dir(src_dir)
+    files = sorted(base.glob("*.md"))
+    if not TRAINING_MODE:
+        return files
+    out = []
+    for f in files:
+        if f.name in TRAINING_SKILLS:
+            alt = base / "training" / f.name
+            if not alt.is_file():
+                print(f"Error: training version missing: {alt.relative_to(Path(src_dir)).as_posix()}")
+                sys.exit(1)
+            out.append(alt)
+        else:
+            out.append(f)
+    return out
+
+
 def agents_src_dir(src_dir):
     """A prompt-nyelv szerinti agent-forrásmappa — minden platform innen dolgozik."""
     return Path(src_dir) / "prompts" / _lang_subdir("agents", PROMPT_LANG)
@@ -937,7 +968,9 @@ def build_phase_close_links(src_dir):
         links[key] = {"label": label, "line": sentence.replace("{label}", label).replace(
             "{url}", doc_url(src_dir, page, anchor))}
 
-    roots = [src / "prompts" / "lang" / PROJECT_LANG] + sorted((src / "prompts").glob("skills-*"))
+    skill_roots = sorted(d for d in (src / "prompts").glob("skills-*") if d.is_dir())
+    roots = ([src / "prompts" / "lang" / PROJECT_LANG] + skill_roots
+             + [d / "training" for d in skill_roots if (d / "training").is_dir()])
     for root in roots:
         for f in sorted(root.glob("*.md")):
             for m in _DOC_LINK_TOKEN_RE.finditer(f.read_text(encoding="utf-8")):
@@ -1376,7 +1409,6 @@ def _build_codex_agent_toml(name, description, model, effort, developer_instruct
 def process_codex(src_dir, dest_path, models):
     dest_path = Path(dest_path)
     agents_src = agents_src_dir(src_dir)
-    skills_src = skills_src_dir(src_dir)
 
     # 1. Agents → .codex/agents/<stem>.toml (TOML subagent formátum)
     agents_dest = dest_path / ".codex/agents"
@@ -1405,7 +1437,7 @@ def process_codex(src_dir, dest_path, models):
     # 2. Skills → .agents/skills/as-<name>/SKILL.md (a Codex innen olvassa)
     skills_dest = dest_path / ".agents/skills"
 
-    for skill_file in skills_src.glob("*.md"):
+    for skill_file in skill_files(src_dir):
         write_markdown_skill(skill_file, skills_dest, src_dir, "codex")
 
     # 3. Helper scripts → .codex/scripts/
@@ -1498,7 +1530,6 @@ def _antigravity_agent_files(src_dir):
 
 def process_antigravity(src_dir, dest_path, models, legacy=False):
     dest_path = Path(dest_path)
-    skills_src = skills_src_dir(src_dir)
 
     # 1. Agents → .agents/agents/<név>/agent.md (régi sor: agent.json)
     agents_dest = dest_path / ".agents/agents"
@@ -1546,7 +1577,7 @@ def process_antigravity(src_dir, dest_path, models, legacy=False):
     # 2. Skills → .agents/skills/as-<name>/SKILL.md
     skills_dest = dest_path / ".agents/skills"
 
-    for skill_file in skills_src.glob("*.md"):
+    for skill_file in skill_files(src_dir):
         write_markdown_skill(skill_file, skills_dest, src_dir, "antigravity")
 
     # 3. Helper scripts → .agents/scripts/
@@ -1585,7 +1616,6 @@ def write_antigravity_legacy_agent(agent_dest_dir, src_dir, name, model, effort,
 def process_claude(src_dir, dest_path, models):
     dest_path = Path(dest_path)
     agents_src = agents_src_dir(src_dir)
-    skills_src = skills_src_dir(src_dir)
     
     # 1. Process agents
     agents_dest = dest_path / ".claude/agents"
@@ -1605,7 +1635,7 @@ def process_claude(src_dir, dest_path, models):
     # 2. Process skills
     skills_dest = dest_path / ".claude/skills"
     
-    for skill_file in skills_src.glob("*.md"):
+    for skill_file in skill_files(src_dir):
         write_markdown_skill(skill_file, skills_dest, src_dir, "claude")
 
     # 3. Process helper scripts
@@ -1615,7 +1645,6 @@ def process_claude(src_dir, dest_path, models):
 def process_copilot(src_dir, dest_path, models):
     dest_path = Path(dest_path)
     agents_src = agents_src_dir(src_dir)
-    skills_src = skills_src_dir(src_dir)
     
     # 1. Process agents
     agents_dest = dest_path / ".github/agents"
@@ -1644,7 +1673,7 @@ def process_copilot(src_dir, dest_path, models):
     #    modellek kontextus-keretét: a CLI el sem indult.
     skills_dest = dest_path / ".github/skills"
 
-    for skill_file in skills_src.glob("*.md"):
+    for skill_file in skill_files(src_dir):
         write_markdown_skill(skill_file, skills_dest, src_dir, "copilot")
 
     # 3. Process helper scripts
@@ -1759,7 +1788,6 @@ def check_cursor_models(named, available):
 def process_cursor(src_dir, dest_path, models):
     dest_path = Path(dest_path)
     agents_src = agents_src_dir(src_dir)
-    skills_src = skills_src_dir(src_dir)
 
     # 1. Process agents → .cursor/agents/*.md (Cursor Agent subagent formátum,
     #    ugyanaz a szerkezet, mint Claude Code-nál: YAML frontmatter + prompt).
@@ -1794,7 +1822,7 @@ def process_cursor(src_dir, dest_path, models):
     # 2. Process skills → .cursor/skills/as-<name>/SKILL.md (Agent Skills)
     skills_dest = dest_path / ".cursor/skills"
 
-    for skill_file in skills_src.glob("*.md"):
+    for skill_file in skill_files(src_dir):
         write_markdown_skill(skill_file, skills_dest, src_dir, "cursor")
 
     # 3. Process helper scripts
@@ -2478,6 +2506,7 @@ def write_install_info(src_dir, dest_path, platform, files):
         "copilot_settings": COPILOT_SETTINGS_ENTRY,
         "git_provider": GIT_PROVIDER,
         "plugins": dict(INSTALLED_PLUGINS or {}),
+        "training_mode": TRAINING_MODE,
     })
     # a `copilot_settings` és a `git_provider` csak értékkel kerül be: a `git_provider` hiánya
     # azt jelenti, hogy a szolgáltató még nincs eldöntve (a 00 kérdez)
@@ -2485,8 +2514,8 @@ def write_install_info(src_dir, dest_path, platform, files):
                                     "base_version", "commits_since", "source", "source_url",
                                     "installed_at", "platform", "prompt_lang", "project_lang",
                                     "git_provider", "docs_base_url", "docs_ref", "copilot_settings",
-                                    "plugins", "files")
-               if k not in ("copilot_settings", "git_provider") or info.get(k)}
+                                    "training_mode", "plugins", "files")
+               if k not in ("copilot_settings", "git_provider", "training_mode") or info.get(k)}
     target = Path(dest_path) / registry_rel(platform)
     target.parent.mkdir(parents=True, exist_ok=True)
     with open(target, "w", encoding="utf-8") as f:
@@ -3033,9 +3062,14 @@ def _parse_ci_flags(argv):
     global SDD_MODE, CI_AGENT, CI_AGENT_COMMAND, CI_AGENT_PERMISSIONS, DOCS_BASE_URL, DOCS_URL_TEMPLATE
     global GIT_PROVIDER
     global MODE, PLAN_ONLY, ON_MODIFIED, ON_CONFLICT, PYTHON_CMD, ON_COPILOT_SETTINGS
+    global TRAINING_MODE
     rest, i = [], 0
     while i < len(argv):
         arg = argv[i]
+        if arg == "--training-mode":
+            TRAINING_MODE = True
+            i += 1
+            continue
         if arg in ("--plan", "--uninstall"):
             if arg == "--plan":
                 PLAN_ONLY = True
@@ -3140,6 +3174,10 @@ def _validate_ci_flags():
         print(f"Error: centralized SDD needs GitHub or GitLab (got: '{GIT_PROVIDER}').")
         sys.exit(1)
 
+    if TRAINING_MODE and SDD_MODE != "isolated":
+        print("Error: --training-mode only works with --sdd-mode isolated.")
+        sys.exit(1)
+
     global CI_AGENT_PERMISSIONS
     if SDD_MODE != "centralized":
         if CI_AGENT:
@@ -3213,6 +3251,7 @@ def main():
               "[--sdd-mode isolated|centralized] [--ci-agent <name>] "
               "[--ci-agent-command <template>] [--ci-agent-permissions rules|skip] "
               "[--git-provider github|gitlab|bitbucket-cloud|bitbucket-server|local] "
+              "[--training-mode] "
               "[--plan] [--uninstall] [--on-modified overwrite|keep] [--on-conflict skip]")
         sys.exit(1)
 
@@ -3319,6 +3358,9 @@ def main():
                                                         ON_COPILOT_SETTINGS)
     for step in AFTER_INSTALL:
         step()
+    if own_registry and own_registry.get("training_mode") and not TRAINING_MODE:
+        print("Training mode: OFF — the full 05-analyze, 07-validate and validate-quick-flow are "
+              "installed again (the training warnings already in the project files stay).")
     print_install_version(src_dir, write_install_info(src_dir, dest_path, platform, files))
 
     print("Success")
