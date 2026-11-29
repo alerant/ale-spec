@@ -1,6 +1,6 @@
 # `list33` — Gyakorló mód: `install.sh --training-mode`, percek alatt lefutó analyze és validate
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-29) — `P1`–`P5` kész, megállás a jegyzék skill-sorainál
+> **Állapot:** `Végrehajtás alatt` (2026-11-29) — `P1`–`P6` kész
 > **Branch:** `improve-list33`
 >
 > **A cél** (a Felhasználó, 2026-11-29): *„az új körben be fogunk vezetni az alespec install.sh-ba egy új
@@ -336,6 +336,17 @@ skip_exemptions: []
 
 ## 7. Napló
 
+- 2026-11-29 — **a Felhasználó döntése a megállásra:** a `00`, `09`, `09a`, `09b` skill `training_banner.py` hívása marad, a
+  jegyzék e négy skill sorában is mozdul (a `L33-D10` kifejezetten előírja; a 8. 4. pont a cserélt skillek véletlen
+  változását célozta). `P6` kész: bats + Pester `T1-113`–`T1-116` (a gyakorló telepítés, a centralized-hiba, az `OFF`
+  visszaállás, a menü nélküli izolált út), `matrix.Combo.training` + `matrix.training_combos()`, a `T1p/equal` a
+  gyakorló telepítés `.ps1`/`.sh` fáját is összeveti (E1), `T0/training-mode/<platform>` (`tests/lib/t0.py`): a normál és
+  a gyakorló telepítés eltérése pontosan a három skill és a `training_mode` kulcs, azonos frontmatter, és a gyakorló
+  szöveg szerkezeti próbája (`L33-D8`; a teljes szövegre futtatva bukik — a próba nem üres). A `max X` próbája a hurok
+  nyomára szűkült (a beemelt riport-sablon és a fázis-záró blokk a szót amúgy is tartalmazza). Jegyzék: `--type auto
+  --level 0 --accept` — eltérés csak `alespec-version.py`, `lang-keys.json`, `main-ahead-check.py`, `phase-commit.py`,
+  `training_banner.py` (új) és a `00`/`09`/`09a`/`09b` skill sorában; agent-sor nincs (E5). Futások: T1 259 zöld
+  (`tests/results/20261129T170400Z-dev`), T1′ 118 zöld (`20261129T170549Z-dev`), `T0/training-mode/*` 6/6 zöld.
 - 2026-11-29 — `P5` kész: `prompts/scripts/training_banner.py` (beírás, `strip_banner`, hatókör: `specs/cycle-*/**/*.md`,
   `specs/roadmap.md`, `conventions.md`; git-ignorált fájl kimarad; a szöveg a `tb_banner` kulcsból mindkét nyelven);
   `phase-commit.py` 4/b lépés (a `cycle-status --write` után, a stage előtt; No-VCS ágon is); `main-ahead-check.py`

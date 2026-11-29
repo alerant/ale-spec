@@ -1370,4 +1370,42 @@ Describe 'install.ps1' {
         $r.Out | Should -Match 'An error occurred while reading the previous installation!'
         @(Get-ChildItem -Force $PROJ).Count | Should -Be 0
     }
+
+    # ── -TrainingMode (gyakorló mód) ─────────────────────────────────────────
+
+    # @case T1-113 switches=TrainingMode platforms=claude
+    It 'T1-113 -TrainingMode: a három skill a gyakorló változat, a nyilvántartás kulcsa, az ON sor' {
+        $r = Install-Ok @('-Platform', 'claude', '-PromptLang', 'hu', '-ProjectLang', 'hu', '-TrainingMode')
+        $r.Out | Should -Match 'Training mode: ON'
+        foreach ($s in @('as-05-analyze', 'as-07-validate', 'as-validate-quick-flow')) {
+            Join-Path $PROJ ".claude/skills/$s/SKILL.md" | Should -FileContentMatch 'alespec:training-version'
+        }
+        Join-Path $PROJ '.claude/skills/as-06-implement/SKILL.md' | Should -Not -FileContentMatch 'alespec:training-version'
+        Join-Path $PROJ '.claude/alespec-install.json' | Should -FileContentMatch '"training_mode": true'
+    }
+
+    # @case T1-114 switches=TrainingMode,SddMode errors="-TrainingMode only works with -SddMode isolated." ci=claude-code
+    It 'T1-114 -TrainingMode + centralized → exit 2, írás nélkül' {
+        $r = Invoke-Install -ArgList @('-Platform', 'claude', '-Path', $PROJ, '-TrainingMode', '-SddMode', 'centralized', '-CiAgent', 'claude-code', '-GitProvider', 'github')
+        $r.Code | Should -Be 2
+        $r.Out | Should -Match '-TrainingMode only works with -SddMode isolated\.'
+        @(Get-ChildItem -Force $PROJ).Count | Should -Be 0
+    }
+
+    # @case T1-115 switches=TrainingMode platforms=claude
+    It 'T1-115 újratelepítés kapcsoló nélkül: a teljes változat vissza, az OFF sor, a kulcs nincs' {
+        Install-Ok @('-Platform', 'claude', '-TrainingMode') | Out-Null
+        $r = Install-Ok @('-Platform', 'claude', '-Force')
+        $r.Out | Should -Match 'Training mode: OFF'
+        Join-Path $PROJ '.claude/skills/as-05-analyze/SKILL.md' | Should -Not -FileContentMatch 'alespec:training-version'
+        Join-Path $PROJ '.claude/alespec-install.json' | Should -Not -FileContentMatch 'training_mode'
+    }
+
+    # @case T1-116 switches=TrainingMode platforms=claude
+    It 'T1-116 -TrainingMode -SddMode nélkül: nincs ciklusvég-menü, izolált' {
+        $r = Install-Ok @('-Platform', 'claude', '-TrainingMode')
+        $r.Out | Should -Not -Match 'How does a cycle close\?'
+        Join-Path $PROJ '.ci' | Should -Not -Exist
+        Join-Path $PROJ '.claude/alespec-install.json' | Should -FileContentMatch '"training_mode": true'
+    }
 }

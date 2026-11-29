@@ -1317,3 +1317,43 @@ provider_query() { python3 "$SRC/prompts/scripts/install-helper.py" --print-git-
   assert_output_has "An error occurred while reading the previous installation!"
   [ -z "$(ls -A "$PROJ")" ]
 }
+
+# ── gyakorló mód (--training-mode) ───────────────────────────────────────────
+
+# @case T1-113 switches=--training-mode platforms=claude
+@test "T1-113 --training-mode: a három skill a gyakorló változat, a nyilvántartás kulcsa, az ON sor" {
+  install_ok --platform claude --prompt-lang hu --project-lang hu --training-mode
+  assert_output_has "Training mode: ON — 05-analyze, 07-validate and validate-quick-flow are the short training versions"
+  for s in as-05-analyze as-07-validate as-validate-quick-flow; do
+    grep -q 'alespec:training-version' "$PROJ/.claude/skills/$s/SKILL.md"
+  done
+  ! grep -q 'alespec:training-version' "$PROJ/.claude/skills/as-06-implement/SKILL.md"
+  grep -q '"training_mode": true' "$PROJ/.claude/alespec-install.json"
+  python3 "$PROJ/.claude/scripts/alespec-version.py" | grep -q '(training mode)'
+}
+
+# @case T1-114 switches=--training-mode,--sdd-mode errors="--training-mode only works with --sdd-mode isolated." ci=claude-code
+@test "T1-114 --training-mode + centralized → exit 2, írás nélkül" {
+  run "$INSTALL" --platform claude --path "$PROJ" --training-mode --sdd-mode centralized --ci-agent claude-code --git-provider github
+  assert_status 2
+  assert_output_has "--training-mode only works with --sdd-mode isolated."
+  [ -z "$(ls -A "$PROJ")" ]
+}
+
+# @case T1-115 switches=--training-mode platforms=claude
+@test "T1-115 újratelepítés kapcsoló nélkül: a teljes változat vissza, az OFF sor, a kulcs nincs" {
+  install_ok --platform claude --training-mode
+  install_ok --platform claude --force
+  assert_output_has "Training mode: OFF — the full 05-analyze, 07-validate and validate-quick-flow are installed again"
+  ! grep -q 'alespec:training-version' "$PROJ/.claude/skills/as-05-analyze/SKILL.md"
+  ! grep -q 'training_mode' "$PROJ/.claude/alespec-install.json"
+}
+
+# @case T1-116 switches=--training-mode platforms=claude
+@test "T1-116 --training-mode --sdd-mode nélkül: nincs ciklusvég-menü, izolált" {
+  run "$INSTALL" --platform claude --path "$PROJ" --training-mode < /dev/null
+  assert_status 0
+  [[ "$output" != *"How does a cycle close?"* ]]
+  [ ! -d "$PROJ/.ci" ]
+  grep -q '"training_mode": true' "$PROJ/.claude/alespec-install.json"
+}
