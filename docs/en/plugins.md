@@ -2,7 +2,7 @@
 
 ← [Back to the front page](../../README.md) · [Page index](README.md)
 
-At fixed anchors of the framework's phases **plugins** can run: in the validation a code analyzer (Sonar by default), a linter or a security scanner; at the end of a phase a Slack notification or a Jira comment. A plugin is a small, self-contained unit that the framework calls at its anchor and whose answer tells the framework whether it may go on. This page answers five questions: **how a plugin is built** and where it can run; **how it is installed** (the difference between code and instance); **how it is instanced** in a project; **how a new one is written**; and **what the factory plugins do** — all eight, with their settings, their secrets, a ready example and their typical errors.
+At fixed anchors of the framework's phases **plugins** can run: in the validation a code analyzer (Sonar by default), a linter or a security scanner; at the end of a phase a Slack notification or a Jira comment. A plugin is a small, self-contained unit that the framework calls at its anchor and whose answer tells the framework whether it may go on. This page answers five questions: **how a plugin is built** and where it can run; **how it is installed** (the difference between code and instance); **how it is instanced** in a project; **how a new one is written**; and **what the factory plugins do** — all twelve, with their settings, their secrets, a ready example and their typical errors.
 
 ## How a plugin is built
 
@@ -34,25 +34,26 @@ A plugin runs at **anchors**. An anchor is a fixed place between the steps of a 
 
 Every phase has two anchors, `before_<phase>` (at the start of the phase) and `after_<phase>` (when the phase closes); where the phase has a natural inner step, an in-phase anchor too (`spec_review`, `analyze_scan`, `implement_check`, `validate_scan` …). The anchors' names are fixed, and **all 32 anchors run**: an instance can be bound to any of them, for running and for teardown.
 
-```anchors
-PHASE                        ANCHORS BETWEEN THE STEPS OF THE PHASE
+<a id="anchor-map"></a>
 
-cycle opening                [branch + folder] → after_cycle_open → [closing commit]
-02  /as-write-spec           before_spec → [draft] → spec_review → [approval] → after_spec
-03a /as-write-code-plan      before_plan_code → [plan, machine gate] → plan_code_review → [approval] → after_plan_code
-03b /as-write-test-plan      before_plan_test → [plan, machine gate] → plan_test_review → [approval] → after_plan_test
-04  /as-write-tasks          before_tasks → [tasks, machine gate, approval] → after_tasks
-05  /as-analyze              before_analyze → [every iteration of the loop: machine gate + analyze_scan + analysis] → after_analyze
-06  /as-implement            before_implement → [tasks + CHECK, the phase's tests] → implement_check → after_implement
-07  /as-validate             before_validate → [fast tests] → validate_scan → [review, heavy tests]
-                             → after_validate (once, on every outcome; then the teardowns)
-08  /as-doc-sync             before_doc_sync → [sync, consistency gate] → doc_sync_scan → after_doc_sync
-09  /as-merge-deploy-test    before_merge_deploy_test → [bump, merge] → before_deploy → [deploy, health check]
-                             → after_deploy → [dev test] → after_merge_deploy_test
-09a /as-create-pr            before_create_pr → [opening the PR] → after_create_pr
-09b /as-merge                before_merge → [merge] → after_merge
-    (central CI: the PR round) before_merge → [validation, check mark] → after_merge = closing the PR round, no merge
-```
+Where the anchors sit, phase by phase: **bold** = an anchor, *italic* = a step of the phase itself; the arrow is the order.
+
+| phase | command | the order of the anchors and the steps |
+|---|---|---|
+| cycle opening | — | *branch + folder* → **`after_cycle_open`** → *closing commit* |
+| 02 | `/as-write-spec` | **`before_spec`** → *draft* → **`spec_review`** → *approval* → **`after_spec`** |
+| 03a | `/as-write-code-plan` | **`before_plan_code`** → *plan, machine gate* → **`plan_code_review`** → *approval* → **`after_plan_code`** |
+| 03b | `/as-write-test-plan` | **`before_plan_test`** → *plan, machine gate* → **`plan_test_review`** → *approval* → **`after_plan_test`** |
+| 04 | `/as-write-tasks` | **`before_tasks`** → *tasks, machine gate, approval* → **`after_tasks`** |
+| 05 | `/as-analyze` | **`before_analyze`** → *every iteration of the loop: machine gate +* **`analyze_scan`** *+ analysis* → **`after_analyze`** |
+| 06 | `/as-implement` | **`before_implement`** → *tasks + CHECK, the phase's tests* → **`implement_check`** → **`after_implement`** |
+| 07 | `/as-validate` | **`before_validate`** → *fast tests* → **`validate_scan`** → *review, heavy tests* → **`after_validate`** (once, on every outcome; then the teardowns) |
+| 08 | `/as-doc-sync` | **`before_doc_sync`** → *sync, consistency gate* → **`doc_sync_scan`** → **`after_doc_sync`** |
+| 09 | `/as-merge-deploy-test` | **`before_merge_deploy_test`** → *bump, merge* → **`before_deploy`** → *deploy, health check* → **`after_deploy`** → *dev test* → **`after_merge_deploy_test`** |
+| 09a | `/as-create-pr` | **`before_create_pr`** → *opening the PR* → **`after_create_pr`** |
+| 09b | `/as-merge` | **`before_merge`** → *merge* → **`after_merge`** |
+
+In the PR round the central CI runs the two anchors of `09b`: **`before_merge`** → *validation, check mark* → **`after_merge`** — here `after_merge` closes the PR round, with no merge ([below](#ci-after-merge)).
 
 **`quick-flow` and `small-change` run only `implement_check`** (`validate-quick-flow` the validate anchors too); the other anchors run only on the full path. `small-change` calls `implement_check` strictly: there a check that did not even start is a stop too.
 
@@ -178,7 +179,7 @@ The framework writes the input (`<out_dir>/input.json`), in one structure for ev
 }
 ```
 
-`plugin.name` is the name of the **instance**, `plugin.code` that of the code that runs; `code_dir` is the folder of the installed code. `cycle.round` is set only at `validate_scan`; the input of `check` has no `point` and no `cycle`. A `command` plugin gets the input's path in the `AS_INPUT` environment variable; the model reads an `mcp` input, the subagent an `agent` input. **The plugin may read every file of the cycle** — the spec, the plan, the reports, the failure description (`failed-validation-NN.md`), the `out_dir` and `result.json` of the plugins that ran earlier —, so it sees the phase's output and the other plugins' results; that is why the input has no separate "outcome" field.
+`plugin.name` is the name of the **instance**, `plugin.code` that of the code that runs; `code_dir` is the folder of the installed code. `cycle.round` is set at the three validate anchors (`before_validate`, `validate_scan`, `after_validate`); on the phase's stop path (`--stopped`) `point` also carries `"stopped": true`. If the cycle folder has a `plan.md`, two fields of `cycle` are the plan's machine data: `scenarios` is the list of the `TS-NN` scenarios (`id`, `scope`, `name`, `dods`, `what`, `prerequisite`, `cleanup` and the steps: `step`, `call`, `expected`), `test_cases` is the test function → `TC-` / `TS-` identifier pairs from the plan's test-file datasheets — so a plugin sees the plan without parsing it. The input of `check` has no `point` and no `cycle`. A `command` plugin gets the input's path in the `AS_INPUT` environment variable; the model reads an `mcp` input, the subagent an `agent` input. **The plugin may read every file of the cycle** — the spec, the plan, the reports, the failure description (`failed-validation-NN.md`), the `out_dir` and `result.json` of the plugins that ran earlier —, so it sees the phase's output and the other plugins' results; that is why the input has no separate "outcome" field.
 
 The answer (`<out_dir>/result.json`) is the plugin's, also in one structure for every plugin:
 
@@ -359,7 +360,7 @@ In the free text you can say what you want, and the skill starts with that: `/as
 
 The setup writes `.alespec-plugins/`; the change goes into the setup's commit (in a running cycle on the cycle's branch, by the rule for changing `conventions.md`).
 
-**On the first setup** (a new project) the skill creates the `01-sonar-local` instance without a question, if its code is installed, and runs its `check`; if that is `FAIL_FATAL` (for example no `podman` / `docker`), it prints the next step (install one, or a `sonar-remote` instance), and the instance stays. Then it recommends more checks for the validation (`semgrep`, a `command` instance for the linter, `sonar-remote`), and the chosen ones become instances.
+**On the first setup** (a new project) the skill creates the `01-sonar-local` instance without a question, if its code is installed, and runs its `check`; if that is `FAIL_FATAL` (for example no `podman` / `docker`), it prints the next step (install one, or a `sonar-remote` instance), and the instance stays. Then it recommends more checks for the validation (`semgrep`, a `command` instance for the linter, `sonar-remote`), and the chosen ones become instances. Finally it asks whether the team uses Testmo: on yes, two instances of [`testmo`](#testmo) (`cases` at `after_plan_test`, `results` at `after_validate`); on no, nothing more about it. In an existing project the Testmo instances are created by the "A new instance" step of the `plugins` branch.
 
 **Several instances of one code — two examples:**
 
@@ -431,6 +432,7 @@ A row reads `instance (code, type)`. The tree shows the anchors in use, by phase
 | [`agent`](#agent) | `agent` | a read-only subagent with the instance's task | none | yes (no instance) |
 | [`webhook`](#webhook) | `command` | a message to a Slack or Teams webhook | none (for the 09 `after` anchors) | no |
 | [`jira`](#jira) | `command` | reading a Jira issue, a comment, a status change | none | no |
+| [`testmo`](#testmo) | `command` | the validation's JUnit results as a Testmo automation run, the test plan's `TS-NN` scenarios as Testmo test cases, the results linked to them | none (`results` → `after_validate`, `cases` → `after_plan_test`) | no |
 
 The subsections list the important keys of `plugin_settings`; the full list and the defaults are in the plugin's `plugin.json`, the questions in its `setup_plugin.md`. For each of them `check` runs at the end of the setup: `python3 <platform-scripts-folder>/plugin-run.py --check <instance>`.
 
@@ -970,6 +972,68 @@ Write `acceptance-report.md` in the out_dir (criterion, verdict, evidence) and l
 | `SKIPPED`: unknown transition | the `transition` name does not match a transition or target status of the workflow | the exact name from the Jira UI |
 | in the CI the issue of an unmerged PR moves to "Done" | the merge-bound `transition` instance runs in the CI too | `skip_in_ci: true` |
 | `check` is `FAIL_FATAL`: a setting or a secret is missing | the instance is incomplete, or the secret is not in the named place | `/as-project-setup <instance>`; the secret into `.alespec-secrets/` |
+
+### `testmo`
+
+**What it is for.** The project's test results should not stay only in the cycle's `test-report/` folder but also be in the team's Testmo instance, traceable run by run. One mode per instance (`mode`):
+
+- **`results`** (`after_validate`) — the result files of the `junit`-format categories of the last validation round's `results.json` into one Testmo **automation run**, one thread per category (with the thread's `Category` field). The run name is `cycle-NN · round-NN`, `· pr` in the PR round, `· STOPPED` on the stop path (the anchor runs on every outcome, in CI too); the source is the categories' name (with `source_prefix`); the tags are `alespec`, `cycle-NN`, the branch and `extra_tags`; the fields are the cycle, the round, the commit, the branch, `dirty` and the outcome; the links are the PR and the CI run, when known. After the upload it **links** the automated tests to the cycle's `TS-NN` test cases, by the test function → `TS-NN` pairs of the plan's test datasheets (the input's `cycle.test_cases`); a JUnit test belongs to a function when its name up to `[` / `(` equals it, or its `<classname>.<name>` ends with it.
+- **`cases`** (`after_plan_test`) — the `TS-NN` scenarios of `plan.md` (the input's `cycle.scenarios`) as Testmo **test cases**, in a Testmo folder named after the cycle folder (under `folder_root`, if set): the case name is `TS-NN — <name>`, its tags `alespec`, `cycle-NN`, `ts-nn`; one step per row of the step table (the step and the call → step, the expected result → expected), the "what is tested", the prerequisite, the cleanup and the DoDs in the description. A repeated run updates, no duplicates; the case of a `TS-NN` gone from the plan gets the `alespec-retired` tag (no deletion), and the tag comes off when it returns. On the stop path (the plan is not approved) `SKIPPED`, without a Testmo call.
+
+The two modes together give the full picture, so a team using Testmo needs **two instances**, with the same instance, project and token. If the plan changes after the 03b close (the 05 fix loop, a drift), the `cases` instance can be bound to a further anchor too, for example `after_analyze`.
+
+**Two upload paths** (`uploader`, `results` only): **`rest`** (default) — the plugin converts the JUnit into Testmo test items itself (by the official CLI's rules: the key is the sha256 of `<classname>.<name>`, the time in microseconds, the failure text in a highlighted field), and calls the REST API, at most 250 tests per batch; **`cli`** — the official Testmo CLI (`@testmo/testmo-cli`, `cli_version`) in a container (`runtime: auto` = podman, then docker; `local` = the machine's `npx`), the project mounted read-only, the token only through `-e TESTMO_TOKEN`; the CLI's output into `testmo-cli.log` of the `out_dir`. Both paths give the same run shape. The `cases` mode and the linking are always REST.
+
+**Turning the linking on.** **Automation linking** must be on in the Testmo project's settings; without it the upload happens and the linking is skipped with a warning.
+
+**Anchor.** No default binding; the first setup of `/as-project-setup` asks about it: `results` → `after_validate` (50), `cases` → `after_plan_test` (50).
+
+**`plugin_settings`:** `mode` (`results` · `cases`), `instance` (the instance's address, for example `https://yourcompany.testmo.net`), `project_id` (the project's number), `token_env` (the name of the token variable), `uploader` (`rest` · `cli`), `cli_version` (`1.5.0`), `runtime` (`auto` · `podman` · `docker` · `local`), `image` (`docker.io/library/node:22-alpine`), `source_prefix`, `run_name` (`{cycle} · {round}{suffix}`; more placeholders: `{cycle_dir}`, `{branch}`), `milestone` (the name of an existing milestone; a missing one is a warning), `extra_tags`, `folder_root`, `template` (`Case (steps)`), `only_in_ci` / `skip_in_ci`, `fail_on_upload_error` (`false`), `http_timeout` (`30`).
+
+**Error handling.** A settings error (a missing `instance`, `project_id`, token, an unknown `mode`, a `template` that does not exist) → `FAIL_FATAL` with the fix. A Testmo error during the run (`401`, `403`, an unreachable instance, `5xx`) → `PASS` with a warning (in the message and in `testmo-report.md`); with `fail_on_upload_error: true`, `FAIL_FATAL`. A missing JUnit file → a warning, the rest is uploaded; none at all → `SKIPPED`.
+
+**Secret:** the Testmo API token (Testmo: your profile, API access), in `.alespec-secrets/`: `TESTMO_05_TOKEN=…`; the second instance uses the same name. In CI in the secret store under the same name, with `TESTMO_TOKEN` as a fallback. The token goes only into the `Authorization: Bearer` header; never on a command line, in a log or in a report.
+
+**Two ready instances:**
+
+```json
+{
+  "plugin":   "testmo",
+  "enabled":  true,
+  "run":      [ { "point": "after_plan_test", "priority": 50 } ],
+  "teardown": [],
+  "plugin_settings": {
+    "mode": "cases",
+    "instance": "https://yourcompany.testmo.net", "project_id": "1",
+    "token_env": "TESTMO_05_TOKEN"
+  }
+}
+```
+
+```json
+{
+  "plugin":   "testmo",
+  "enabled":  true,
+  "run":      [ { "point": "after_validate", "priority": 50 } ],
+  "teardown": [],
+  "plugin_settings": {
+    "mode": "results",
+    "instance": "https://yourcompany.testmo.net", "project_id": "1",
+    "token_env": "TESTMO_05_TOKEN", "uploader": "rest"
+  }
+}
+```
+
+**Typical errors:**
+
+| symptom | cause | fix |
+|---|---|---|
+| `PASS` with a warning: HTTP `401` / `403` | the token expired, or it has no access to the project | a new token in the Testmo profile; the value of `token_env` |
+| warning: "automation linking is disabled" | linking is off in the Testmo project | turn on "Automation linking" in the project's settings |
+| warning: the cycle has no Testmo folder | the `cases` instance did not run (or its `folder_root` differs) | the `cases` instance at `after_plan_test`, with the same `folder_root` |
+| `FAIL_FATAL`: the template does not exist | the `template` name matches none of the project's case templates | the template name from the Testmo project's settings |
+| `SKIPPED`: no JUnit file | the run table's `Format` cell is not `junit`, or the report was not produced | the project's run table (`/as-project-setup`), test reporting with JUnit |
+| `FAIL_FATAL`: no runtime for the CLI | `uploader: cli`, but no podman / docker (or `npx` for `local`) | install a runtime, or `uploader: rest` |
 
 ## See also
 

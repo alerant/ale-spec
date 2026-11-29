@@ -383,6 +383,9 @@ _Project-level technical limitations, accepted POC boundaries._
 <!-- ANCHOR:biztonsagi-szkenner-kerdes -->
 *"In the validation (at the `validate_scan` anchor) the code analysis is the framework's local Sonar container by default (`01-sonar-local`). Should a further check run next to it, as a plugin instance? Based on the stack of the project I recommend these (all optional, preferably from a container): <a list fitting the stack — SAST: `semgrep` (`owasp-top-ten`) · secret scanner: `gitleaks` (the working tree and the commits of the cycle) · dependency scanner: `trivy-fs` (the known vulnerabilities of the lock files) · a lint or dependency scanner in the validation: an instance of the `command` factory plugin (`npm audit --audit-level=high`, `trivy fs` …)>. For an existing Sonar server: `sonar-remote`."*
 
+<!-- ANCHOR:testmo-kerdes -->
+*"Does the team use Testmo? If so, I recommend two instances of the `testmo` factory plugin — `results` at `after_validate` (the validation's JUnit results as a Testmo automation run), `cases` at `after_plan_test` (the test plan's `TS-NN` scenarios as Testmo test cases, the results linked to them). The same Testmo address, project and token for both."*
+
 <!-- ANCHOR:teszt-stack-kerdes -->
 *"The suggested test stack: <default>. Is it suitable, or would you like something else?"*
 

@@ -336,14 +336,33 @@ def _catalog(ctx):
     for doc in ("docs/hu/plugins.md", "docs/en/plugins.md"):
         p = Path(__file__).resolve().parents[2] / doc
         text = p.read_text(encoding="utf-8")
-        m = re.search(r"```anchors\n(.*?)```", text, re.S)
-        if not m:
-            problems.append(f"{doc}: nincs ```anchors pont-ábra")
-            continue
-        missing = [n for n in names if n not in m.group(1)]
-        if missing:
-            problems.append(f"{doc}: a pont-ábrából hiányzik: {missing}")
+        missing = _anchor_map_missing(text, names)
+        if missing is None:
+            problems.append(f"{doc}: nincs pont-tábla az `anchor-map` horgony alatt")
+        elif missing:
+            problems.append(f"{doc}: a pont-táblából hiányzik: {missing}")
+        elif names and _anchor_map_missing(text.replace(f"**`{names[-1]}`**", "**`x`**"), names) != [names[-1]]:
+            problems.append(f"{doc}: a mérés nem veszi észre a pont-táblából hiányzó pontnevet")
     return done(ctx, problems)
+
+
+def _anchor_map_missing(text, names):
+    """A `<a id="anchor-map">` horgony utáni első táblából hiányzó pontnevek (félkövér kódként);
+    None, ha nincs horgony vagy tábla."""
+    i = text.find('<a id="anchor-map"></a>')
+    if i < 0:
+        return None
+    rows, started = [], False
+    for line in text[i:].splitlines()[1:]:
+        if line.lstrip().startswith("|"):
+            rows.append(line)
+            started = True
+        elif started:
+            break
+    if not rows:
+        return None
+    table = "\n".join(rows)
+    return [n for n in names if f"**`{n}`**" not in table]
 
 
 def _settings_defaults(ctx):
@@ -647,6 +666,134 @@ def _phase_calls(ctx):
     return done(ctx, problems)
 
 
+# ── a bemenet ciklus-adatai ─────────────────────────────────────────────────────
+
+PLAN_HU = """# Terv
+
+## Teszt-forgatókönyvek
+
+#### TS-01 [remote] — Bejelentkezés jó jelszóval  (DoD-01, DoD-02)
+
+**Mit tesztelünk:** a helyes jelszóval a felhasználó tokent kap, a hibással nem
+**Előfeltétel:** a stack fut, a `demo` felhasználó létezik
+
+| # | Lépés | Hívás | Elvárt eredmény |
+|---|---|---|---|
+| 1 | bejelentkezés | `curl -s http://localhost:8080/login` | `200`, `token` mező |
+| 2 | hibás jelszó | `curl -s http://localhost:8080/login?bad` | `401` |
+
+**Takarítás:** nincs
+
+#### TS-02 — Kijelentkezés  (DoD-03)
+
+**Mit tesztelünk:** a kijelentkezés után a token érvénytelen
+**Előfeltétel:** a `TS-01` tokenje
+
+| # | Lépés | Hívás | Elvárt eredmény |
+|---|---|---|---|
+| 1 | kijelentkezés | `curl -s http://localhost:8080/logout` | `204` |
+
+**Takarítás:** nincs
+
+## Teszt-fájlok
+
+**Teszt-esetek:** `test_login_ok` → `TS-01` · `test_logout` → `TS-02` · `test_hash` → `TC-01`
+"""
+
+PLAN_EN = """# Plan
+
+## Test scenarios
+
+#### TS-01 [local] — Login with the right password  (DoD-01)
+
+**What we test:** with the right password the user gets a token
+**Prerequisite:** the stack runs
+
+| # | Step | Call | Expected result |
+|---|---|---|---|
+| 1 | log in | `curl -s http://localhost:8080/login` | `200`, a `token` field |
+
+**Cleanup:** none
+"""
+
+EN_PROBE = r"""
+import json, sys
+sys.path.insert(0, sys.argv[1])
+import lang_keys
+lang_keys._CACHE = lang_keys.load_keys("en")
+import doc_parsers
+print(json.dumps(doc_parsers.ts_scenarios(open(sys.argv[2], encoding="utf-8").read())))
+"""
+
+
+def _input_fields(ctx):
+    """E2 — a bemenet ciklus-adatai: a `cycle.round` mind a három validate-ponton (a kör számával
+    és útjával); `--stopped` alatt `point.stopped: true`, nélküle nincs `stopped`; `plan.md`-vel a
+    `cycle.scenarios` (azonosító, hatókör, név, DoD-ok, mezők, lépések) és a `cycle.test_cases`,
+    nélküle egyik sincs; a `ts_scenarios` angol terven is a nyelvfüggetlen kulcsokat adja."""
+    problems = []
+    root, codes = _project(ctx)
+    _instance(root, "01-p", "probe", run=[(p, 10) for p in ("before_validate", "validate_scan", "after_validate",
+                                                           "after_spec")])
+    rd = "specs/cycle-01-x/test-report/validate/round-02"
+    base = f"{rd}/plugins"
+
+    def inp(point):
+        return _result(root, f"{base}/{point}/01-p/input.json")
+
+    for point in ("before_validate", "validate_scan", "after_validate"):
+        r = _run(ctx, root, codes, "--point", point, "--round-dir", rd)
+        expect(r, 0, problems=problems, label=point)
+        data = inp(point)
+        if data["cycle"].get("round") != {"number": 2, "dir": rd}:
+            problems.append(f"{point}: a `cycle.round` {data['cycle'].get('round')!r}")
+        if "stopped" in data["point"]:
+            problems.append(f"{point}: `point.stopped` áll a valódi zárásban")
+        if "scenarios" in data["cycle"] or "test_cases" in data["cycle"]:
+            problems.append(f"{point}: `plan.md` nélkül `scenarios` / `test_cases` áll a bemenetben")
+    (root / "specs/cycle-01-x/plan.md").write_text(PLAN_HU, encoding="utf-8")
+    rd3 = "specs/cycle-01-x/test-report/validate/round-03"
+    r = _run(ctx, root, codes, "--point", "after_validate", "--round-dir", rd3, "--stopped")
+    expect(r, 0, problems=problems, label="after_validate --stopped")
+    data = _result(root, f"{rd3}/plugins/after_validate/01-p/input.json")
+    if data["point"].get("stopped") is not True:
+        problems.append(f"--stopped: a `point` {data['point']!r}")
+    sc = data["cycle"].get("scenarios") or []
+    want1 = {"id": "TS-01", "scope": "remote", "name": "Bejelentkezés jó jelszóval", "dods": ["DoD-01", "DoD-02"],
+             "what": "a helyes jelszóval a felhasználó tokent kap, a hibással nem",
+             "prerequisite": "a stack fut, a `demo` felhasználó létezik", "cleanup": "nincs",
+             "steps": [{"step": "bejelentkezés", "call": "`curl -s http://localhost:8080/login`",
+                        "expected": "`200`, `token` mező"},
+                       {"step": "hibás jelszó", "call": "`curl -s http://localhost:8080/login?bad`",
+                        "expected": "`401`"}]}
+    if len(sc) != 2 or sc[0] != want1:
+        problems.append(f"a `cycle.scenarios`: {json.dumps(sc, ensure_ascii=False)[:600]}")
+    elif sc[1]["scope"] is not None or sc[1]["name"] != "Kijelentkezés" or len(sc[1]["steps"]) != 1:
+        problems.append(f"a `TS-02` (címke nélkül): {sc[1]!r}")
+    tc = data["cycle"].get("test_cases")
+    if tc != {"test_login_ok": ["TS-01"], "test_logout": ["TS-02"], "test_hash": ["TC-01"]}:
+        problems.append(f"a `cycle.test_cases`: {tc!r}")
+    r = _run(ctx, root, codes, "--point", "after_spec", "--cycle-dir", "specs/cycle-01-x")
+    data = _result(root, "specs/cycle-01-x/plugins/after_spec/01-p/input.json")
+    if "round" in data["cycle"] or len(data["cycle"].get("scenarios") or []) != 2:
+        problems.append(f"after_spec: a `cycle` {sorted(data['cycle'])}")
+    en = ctx.workdir / "plan-en.md"
+    en.write_text(PLAN_EN, encoding="utf-8")
+    r = ctx.run([sys.executable, "-c", EN_PROBE, str(SCRIPTS), str(en)], cwd=ctx.workdir,
+                env=dict(os.environ, **GIT_ENV), stdin_devnull=True, timeout=60)
+    try:
+        got = json.loads(r.stdout)
+    except ValueError:
+        got = []
+    want = [{"id": "TS-01", "scope": "local", "name": "Login with the right password", "dods": ["DoD-01"],
+             "what": "with the right password the user gets a token", "prerequisite": "the stack runs",
+             "cleanup": "none", "steps": [{"step": "log in", "call": "`curl -s http://localhost:8080/login`",
+                                           "expected": "`200`, a `token` field"}]}]
+    if got != want:
+        problems.append(f"az angol terv `ts_scenarios`-a: {r.stdout[:400]} {r.stderr[-300:]}")
+    return done(ctx, problems)
+
+
 CASES = [
     ("plugin-run/validate-scan-fixable", _scan_fixable),
     ("plugin-run/edge-anchors-stop", _edges_stop),
@@ -663,4 +810,5 @@ CASES = [
     ("plugin-run/review-runs", _review_runs),
     ("plugin-run/deploy-attempts", _deploy_attempts),
     ("plugin-run/phase-calls", _phase_calls),
+    ("plugin-run/input-fields", _input_fields),
 ]

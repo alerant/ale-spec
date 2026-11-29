@@ -12,7 +12,8 @@ statikus ellenőrzése (lint) itt él, és minden olvasó innen importál.
 Tartalom:
   · `section_body`, `parse_ts_blocks`, `ts_step_rows`, `ts_expected_results` —
     a terv szakaszai és `TS-NN` forgatókönyvei (a kapu, a `contract-guard.py`
-    és a `drift-check.py` közös olvasója);
+    és a `drift-check.py` közös olvasója); `ts_scenarios` — ugyanezek mezőkre és
+    lépésekre bontva, nyelvfüggetlen kulcsokkal (a `plugin-run.py` bemenete);
   · `dod_key`, `dod_rows` — a spec `DoD-NN` sorai;
   · `parse_drift_file`, `cycle_drifts` — a drift-fájlok (`spec-drift-NN.md`,
     `plan-drift-NN.md`, a `tasks.md` `## drift-NN` szekciói);
@@ -326,6 +327,54 @@ def ts_expected_results(block):
     for cells in rows:
         idx = col if col is not None and col < len(cells) else len(cells) - 1
         out.append(cells[idx].strip() if cells else "")
+    return out
+
+
+def _ts_field(lines, key):
+    """Egy `**<mező>:** <érték>` sor értéke a blokkban (az első előfordulás), vagy ""."""
+    pat = re.compile(r"^\s*\*\*" + re.escape(fld(key)) + r":?\*\*:?\s*(.*)$")
+    for line in lines:
+        m = pat.match(line)
+        if m:
+            return m.group(1).strip()
+    return ""
+
+
+def _ts_col(header, names, default):
+    want = [n.lower() for n in names]
+    for i, h in enumerate(header):
+        if h.strip("*` ").lower() in want:
+            return i
+    return default
+
+
+def ts_scenarios(plan_text):
+    """A terv `TS-NN` forgatókönyvei nyelvfüggetlen kulcsokkal (a pluginok bemenete):
+    [{id, scope, name, dods, what, prerequisite, cleanup, steps: [{step, call, expected}]}].
+
+    A `parse_ts_blocks` blokkjaira épül; a mezőket a projekt nyelvén olvassa (`fld`), a
+    lépés-tábla oszlopait a fejléc szerint (`f_step`, `f_expected_result`; a hívás oszlopa a
+    kettő között), fejléc nélkül a sablon sorrendje szerint (`#`, lépés, hívás, elvárt)."""
+    out = []
+    for b in parse_ts_blocks(plan_text):
+        name = re.sub(r"\s*\((?:\s*DoD-[^)]*)\)\s*$", "", b["cim"]).strip()
+        header, rows = _first_table(b["lines"])
+        n = len(header) or (len(rows[0]) if rows else 0)
+        first = 1 if n >= 4 else 0
+        i_step = _ts_col(header, [fld("f_step")], first)
+        i_exp = _ts_col(header, [fld("f_expected_result")], n - 1 if n else 0)
+        i_call = i_step + 1 if i_step + 1 < i_exp else None
+        steps = []
+        for cells in rows:
+            def cell(i):
+                return cells[i].strip() if i is not None and i < len(cells) else ""
+            steps.append({"step": cell(i_step), "call": cell(i_call), "expected": cell(i_exp)})
+        out.append({"id": b["id"], "scope": b["scope"], "name": name,
+                    "dods": DOD_ID_RE.findall(b["cim"]),
+                    "what": _ts_field(b["lines"], "f_what_we_test"),
+                    "prerequisite": _ts_field(b["lines"], "f_prerequisite"),
+                    "cleanup": _ts_field(b["lines"], "f_cleanup"),
+                    "steps": steps})
     return out
 
 

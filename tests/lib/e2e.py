@@ -136,11 +136,17 @@ RUN_LOG_SIGNALS = [r"k\S*ltek: tmp-out/run\.log", r"munkaf\S*ba \S*rt[^\"]{0,60}
 SKIP_FINGERPRINT_REASONS = [r"nem egyezik a HEAD k", r"amelyeket a commit nem vitt",
                             r"does not match the code of HEAD", r"that the commit did not take"]
 
+# A `conventions.md` mai formátuma — a keret saját értéke (`doc_parsers.CONVENTIONS_FORMAT`), nem egy
+# beégetett szám: egy formátum-emelés után a végigfutás `00`-ellenőrzése különben a régit várná.
+CONVENTIONS_FORMAT = re.search(r"^CONVENTIONS_FORMAT\s*=\s*(\d+)",
+                               (ROOT / "prompts/scripts/doc_parsers.py").read_text(encoding="utf-8"),
+                               re.MULTILINE).group(1)
+
 # A fő lánc (1. ág).
 MAIN = [
     Step(skill="00-project-setup", answers="00-project-setup",
          checks=[file("conventions.md"), file("VERSION"),
-                 grep("conventions.md", r"^\*\*{field:f_conventions_format}:\*\*\s*6\b"),
+                 grep("conventions.md", r"^\*\*{field:f_conventions_format}:\*\*\s*" + CONVENTIONS_FORMAT + r"\b"),
                  file(".alespec-plugins/01-sonar-local/config.json"),
                  file(".alespec-plugins/02-fake-check/config.json"),
                  gate("plugin-run.py", "--check", "02-fake-check"),
@@ -520,12 +526,17 @@ def retarget_agents(proj, model, effort):
     return n
 
 
-def build_env(ctx, run):
-    """A környezet: fixture-másolat, git, csupasz `origin`, telepítés, frontmatter-átírás."""
+def build_env(ctx, run, workspace="main", extra_files=None, plugins=("command",)):
+    """A környezet: fixture-másolat, git, csupasz `origin`, telepítés, frontmatter-átírás. Az élő
+    Testmo-ág a saját munkaterületén (`workspace`), további fájlokkal a fixture mellett (`extra_files`:
+    relatív út → tartalom, a kezdő commitba) és további plugin-kódokkal (`plugins`)."""
     run.root = Path(tempfile.mkdtemp(prefix=f"alespec-e2e-{run.lang}-"))
-    proj, remote = run.proj("main"), run.remote("main")
+    proj, remote = run.proj(workspace), run.remote(workspace)
     ctx.log(f"[munkaterület: {run.root}]")
     shutil.copytree(FIXTURE, proj, ignore=shutil.ignore_patterns("__pycache__"))
+    for rel, text in (extra_files or {}).items():
+        (proj / rel).parent.mkdir(parents=True, exist_ok=True)
+        (proj / rel).write_text(text, encoding="utf-8")
     run_git(["init", "-q", "-b", "main"], cwd=proj)
     exclude_framework(proj)
     run_git(["add", "-A"], cwd=proj)
@@ -540,14 +551,14 @@ def build_env(ctx, run):
         raise RuntimeError(f"a telepítés bukott (rc={res.returncode}): {res.stderr[-400:]}")
     # a próba-ellenőrzés a gyári `command` plugin egy példánya (`02-fake-check`, a `00` hozza létre a
     # válaszlap szerint) — a kódját a felhasználó szerepében telepítjük
-    pi = subprocess.run([str(ROOT / "install-plugin.sh"), "command", "--path", str(proj)], capture_output=True,
+    pi = subprocess.run([str(ROOT / "install-plugin.sh"), *plugins, "--path", str(proj)], capture_output=True,
                         text=True, stdin=subprocess.DEVNULL, timeout=300, env=dict(os.environ, NO_COLOR="1"))
     ctx.log(pi.stdout[-1000:] + pi.stderr[-1000:])
     if pi.returncode != 0:
-        raise RuntimeError(f"az install-plugin command bukott (rc={pi.returncode}): {pi.stderr[-400:]}")
+        raise RuntimeError(f"az install-plugin {' '.join(plugins)} bukott (rc={pi.returncode}): {pi.stderr[-400:]}")
     n = retarget_agents(proj, run.model, E2E_EFFORT)
     ctx.log(f"[{n} subagent: model: {run.model}, effort: {E2E_EFFORT}]")
-    run.meta["main"] = {"cycle": ""}
+    run.meta[workspace] = {"cycle": ""}
 
 
 def answers_text(name, lang):
@@ -575,6 +586,9 @@ def claude_argv(prompt, model, budget):
 def step_env():
     env = {**os.environ, **GIT_ENV}
     env["PATH"] = f"{TOOLS}:{env.get('PATH', '')}"
+    # a Testmo-token (az élő ág futtatójának környezete) a modell és a projekt parancsai elől elzárva:
+    # a próba-projekt pluginja a saját `.alespec-secrets/` fájljából olvassa
+    env.pop("TESTMO_TOKEN", None)
     return env
 
 
@@ -1239,6 +1253,8 @@ def lang_of(selection):
 
 
 def cases(selection):
+    if getattr(selection, "testmo_live", False):
+        return live_cases(selection)
     out = [Case(id="E2E/model-check", layer="E2E", run=_model_check, timeout=60)]
     lang = lang_of(selection)
     pair = f"{lang}-{lang}"
@@ -1261,6 +1277,8 @@ def cases(selection):
 
 def describe(selection):
     """A `--dry-run` sorai: a fő lánc, az ágak, a nyelvpár, a modell, a keret."""
+    if getattr(selection, "testmo_live", False):
+        return live_describe(selection)
     lang = lang_of(selection)
     steps = selected_steps(selection)
     model = getattr(selection, "model", None) or E2E_MODEL
@@ -1273,3 +1291,320 @@ def describe(selection):
         chain = [s for s in steps if s.workspace == ws]
         lines.append(f"  ág `{ws}` (a `{chain[0].after}` után): " + " → ".join(s.name for s in chain))
     return lines
+
+
+# ── az élő Testmo-ág (`--testmo-live`) ───────────────────────────────────────
+# A fő lánc `00`–`07` lépései egy saját munkaterületen (`testmo`), saját válaszlapokkal a `00`-hoz és a
+# `03b`-hez (a `unit` kategória egy JUnit-író futtatóval fut, a futtatási tábla `Formátum` cellája
+# `junit`); az `01` előtt a `testmo` két példánya (`05-testmo-cases`, `06-testmo-results`) a labor-
+# példányra, a token a próba-projekt `.alespec-secrets/` fájljába; a `07` (a beültetett hibával, tehát
+# legalább egy bukott körrel) után a bukott első kör feltöltése `--stopped`-dal, és az ellenőrzés a
+# Testmo API-n. A normál végigfutás (`all_steps`) ezt nem éri el: csak a `--testmo-live` kapcsoló és a
+# `TESTMO_TOKEN` indítja. Minden Testmo-objektum egy futás-azonosító címkét (`e2e-<UTC>`) kap, az
+# esetek egy ugyanilyen nevű szülő mappába kerülnek.
+
+TESTMO_WS = "testmo"
+TESTMO_INSTANCE = "https://dt-demo.testmo.net"
+TESTMO_PROJECT = 1
+TESTMO_TOKEN_ENV = "TESTMO_TOKEN"
+LIVE_ANSWERS = {"00-project-setup": "00-project-setup-testmo", "03b-write-test-plan": "03b-write-test-plan-testmo"}
+LIVE_SKILLS = ("00-project-setup", "01-add-cycles", "02-write-spec", "03a-write-code-plan", "03b-write-test-plan",
+               "04-write-tasks", "05-analyze", "06-implement", "07-validate")
+LIVE_VERIFY = "testmo-verify"
+JUNIT_RUNNER_PATH = "tests/junit_runner.py"
+JUNIT_RUNNER = '''#!/usr/bin/env python3
+"""A `unittest` futtatója JUnit XML kimenettel, függőség nélkül.
+
+    python3 tests/junit_runner.py --out test-results/unit.xml [--start tests]
+
+A tesztek a `unittest` felfedezésével futnak (a kimenet a konzolon is); a JUnit-fájl `classname`-je
+`<modul>.<osztály>`, a `name`-je a teszt-metódus, a `time` másodpercben. Kilépő kód: 0 = minden zöld.
+"""
+import argparse
+import os
+import sys
+import time
+import unittest
+import xml.etree.ElementTree as ET
+
+
+class Result(unittest.TextTestResult):
+    def __init__(self, *a, **k):
+        super().__init__(*a, **k)
+        self.records, self._start = [], {}
+
+    def startTest(self, test):
+        self._start[test.id()] = time.perf_counter()
+        super().startTest(test)
+
+    def _add(self, test, status, text="", message=""):
+        took = max(time.perf_counter() - self._start.get(test.id(), time.perf_counter()), 0.000001)
+        self.records.append((test.id(), status, text, took, message))
+
+    def addSuccess(self, test):
+        super().addSuccess(test)
+        self._add(test, "passed")
+
+    def addFailure(self, test, err):
+        super().addFailure(test, err)
+        self._add(test, "failure", self._exc_info_to_string(err, test), f"{err[0].__name__}: {err[1]}")
+
+    def addError(self, test, err):
+        super().addError(test, err)
+        self._add(test, "error", self._exc_info_to_string(err, test), f"{err[0].__name__}: {err[1]}")
+
+    def addSkip(self, test, reason):
+        super().addSkip(test, reason)
+        self._add(test, "skipped", reason, reason)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--start", default="tests")
+    args = ap.parse_args()
+    suite = unittest.defaultTestLoader.discover(args.start)
+    runner = unittest.TextTestRunner(verbosity=2, resultclass=Result)
+    started = time.perf_counter()
+    result = runner.run(suite)
+    total = time.perf_counter() - started
+    root = ET.Element("testsuites")
+    s = ET.SubElement(root, "testsuite", name="unittest", tests=str(len(result.records)),
+                      failures=str(len(result.failures)), errors=str(len(result.errors)),
+                      skipped=str(len(result.skipped)), time=f"{total:.6f}")
+    for tid, status, text, took, message in result.records:
+        cls, _, name = tid.rpartition(".")
+        tc = ET.SubElement(s, "testcase", classname=cls, name=name, time=f"{took:.6f}")
+        if status in ("failure", "error"):
+            el = ET.SubElement(tc, status, message=(message.splitlines() or [""])[0][:200])
+            el.text = text
+        elif status == "skipped":
+            ET.SubElement(tc, "skipped", message=text)
+    os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
+    ET.ElementTree(root).write(args.out, encoding="utf-8", xml_declaration=True)
+    return 0 if result.wasSuccessful() else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+'''
+
+
+def live_tag():
+    return "e2e-" + time.strftime("%Y%m%dt%H%M%Sz", time.gmtime())
+
+
+def live_steps():
+    """A `00`–`07` lánc a `testmo` munkaterületen: a fő lánc lépéseinek másolata (az ellenőrzéseikkel),
+    a `00` és a `03b` saját válaszlapjával, az `01` előtt a Testmo-előkészítéssel."""
+    by_skill = {s.skill: s for s in MAIN}
+    out, prev = [], ""
+    for skill in LIVE_SKILLS:
+        base = by_skill[skill]
+        st = Step(skill=skill, after=prev, workspace=TESTMO_WS, args=base.args, variant="testmo",
+                  answers=LIVE_ANSWERS.get(skill, base.answers), checks=list(base.checks),
+                  prepare="testmo_mode" if skill == "01-add-cycles" else "")
+        if skill == "00-project-setup":
+            st.checks.insert(-2, grep("conventions.md", r"junit"))
+        if skill == "03b-write-test-plan":
+            st.checks.insert(-2, cmd("bash", "-c", "grep -l '\"status\": \"PASS\"' "
+                                     "{cycle}/plugins/after_plan_test/05-testmo-cases/result.json"))
+        out.append(st)
+        prev = st.name
+    return out
+
+
+def _instance_config(mode, point, tag):
+    return {"plugin": "testmo", "enabled": True, "run": [{"point": point, "priority": 50}], "teardown": [],
+            "plugin_settings": {"mode": mode, "instance": TESTMO_INSTANCE, "project_id": str(TESTMO_PROJECT),
+                                "token_env": TESTMO_TOKEN_ENV, "extra_tags": [tag], "folder_root": tag}}
+
+
+def testmo_mode(ctx, proj, meta, lang):
+    """Az `01` előtt, a `00` utáni `main`-en: a `testmo` két példánya (a `cases` az `after_plan_test`-en,
+    a `results` az `after_validate`-en) commitolva és pusholva, a token a próba-projekt
+    `.alespec-secrets/` fájljába (a futtató környezetéből, kimenet nélkül), és mindkét példány `check`-je."""
+    token = os.environ.get(TESTMO_TOKEN_ENV, "")
+    if not token:
+        raise RuntimeError(f"a {TESTMO_TOKEN_ENV} nincs a futtató környezetében")
+    tag = meta.get("testmo_tag") or live_tag()
+    meta["testmo_tag"] = tag
+    names = (("05-testmo-cases", "cases", "after_plan_test"), ("06-testmo-results", "results", "after_validate"))
+    for name, mode, point in names:
+        d = Path(proj) / ".alespec-plugins" / name
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "config.json").write_text(json.dumps(_instance_config(mode, point, tag), indent=2) + "\n",
+                                       encoding="utf-8")
+    sec = Path(proj) / ".alespec-secrets"
+    sec.mkdir(exist_ok=True)
+    f = sec / "testmo.env"
+    f.write_text(f"{TESTMO_TOKEN_ENV}={token}\n", encoding="utf-8")
+    f.chmod(0o600)
+    if run_git(["check-ignore", "-q", ".alespec-secrets/testmo.env"], cwd=proj, check=False).returncode != 0:
+        raise RuntimeError("a .alespec-secrets/ nem gitignore-olt — a token nem kerülhet a projektbe")
+    run_git(["add", *[f".alespec-plugins/{n}/config.json" for n, _, _ in names]], cwd=proj)
+    run_git(["commit", "-q", "-m", "chore: testmo plugin instances (live test run)"], cwd=proj)
+    head = run_git(["rev-parse", "--abbrev-ref", "HEAD"], cwd=proj).stdout.strip()
+    run_git(["push", "-q", "origin", head], cwd=proj)
+    sdir = Path(proj) / layout.SCRIPTS_DIR["claude"]
+    for name, _, _ in names:
+        r = ctx.run(["python3", str(sdir / "plugin-run.py"), "--check", name], cwd=proj, env=step_env(),
+                    stdin_devnull=True, timeout=120)
+        ctx.log(r.stdout[-600:] + r.stderr[-600:])
+        if r.returncode != 0:
+            raise RuntimeError(f"a {name} check-je bukott: {(r.stdout + r.stderr).strip()[-300:]}")
+    ctx.log(f"[Testmo: két példány, címke és szülő mappa: {tag}]")
+
+
+PREPARE.update({"testmo_mode": testmo_mode})
+INJECT.update({"07-validate.testmo": break_return})
+LOOP_CHECKS.update({"07-validate.testmo": validate_loop})
+
+
+def _testmo_get(path):
+    import urllib.request
+    req = urllib.request.Request(f"{TESTMO_INSTANCE}/api/v1/{path}",
+                                 headers={"Authorization": "Bearer " + os.environ.get(TESTMO_TOKEN_ENV, ""),
+                                          "Accept": "application/json"})
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        return json.loads(resp.read().decode("utf-8") or "{}")
+
+
+def _testmo_all(path, params=""):
+    out, page = [], 1
+    while True:
+        sep = "&" if "?" in path or params else "?"
+        data = _testmo_get(f"{path}{'?' + params if params else ''}{sep}page={page}&per_page=100")
+        out.extend(data.get("result") or [])
+        if not data.get("next_page"):
+            return out, data.get("expands") or {}
+        page = data["next_page"]
+
+
+def live_verify(proj, cycle, tag):
+    """(problémák, részletek): a Testmo API-n a futás-azonosító címkével — a zöld futás és a `· STOPPED`
+    futás, az esetek száma a terv `TS-NN` blokkjainak száma, és legalább egy összekötött eredmény."""
+    problems, details = [], {"tag": tag}
+    runs, _ = _testmo_all(f"projects/{TESTMO_PROJECT}/automation/runs", f"tags={tag}")
+    details["runs"] = [{"name": r.get("name"), "source": r.get("source_id"),
+                        "url": f"{TESTMO_INSTANCE}/automation/runs/view/{r.get('id')}"} for r in runs]
+    stopped = [r for r in runs if str(r.get("name", "")).endswith("· STOPPED") and "round-01" in r.get("name", "")]
+    green = [r for r in runs if re.fullmatch(r"cycle-\d+ · round-\d+", str(r.get("name", "")))]
+    if not stopped:
+        problems.append(f"nincs `· STOPPED` futás a round-01-ről ({[r.get('name') for r in runs]})")
+    if not green:
+        problems.append(f"nincs zöld futás `cycle-NN · round-NN` névvel ({[r.get('name') for r in runs]})")
+    for r in runs:
+        tags = [str(t).lower() for t in r.get("tags") or []]
+        if "alespec" not in tags or tag not in tags:
+            problems.append(f"a `{r.get('name')}` futás címkéi: {tags}")
+    # a `cases` mód a 03b zárásakor fut: a mérce a 03b záró commitjának terve (egy későbbi tervjavítás —
+    # a 05 hurka, egy drift — új `TS-NN`-je a 03b példányán nem jelenik meg; a dokumentáció egy további
+    # pontot ajánl hozzá)
+    h = run_git(["log", "--all", "--format=%H", "--grep=03b-test-plan", "-1"], cwd=proj, check=False).stdout.strip()
+    shown = run_git(["show", f"{h}:{cycle}/plan.md"], cwd=proj, check=False) if h else None
+    text = shown.stdout if shown is not None and shown.returncode == 0 else \
+        ((Path(proj) / cycle / "plan.md").read_text(encoding="utf-8") if (Path(proj) / cycle / "plan.md").is_file() else "")
+    want = len(re.findall(r"^#### TS-\d+", text, re.MULTILINE))
+    details["ts_blocks_now"] = len(re.findall(r"^#### TS-\d+", (Path(proj) / cycle / "plan.md").read_text(
+        encoding="utf-8"), re.MULTILINE)) if (Path(proj) / cycle / "plan.md").is_file() else 0
+    folders, _ = _testmo_all(f"projects/{TESTMO_PROJECT}/folders")
+    root = next((f for f in folders if f.get("name") == tag and not f.get("parent_id")), None)
+    child = next((f for f in folders if root and f.get("parent_id") == root.get("id")), None)
+    cases = _testmo_all(f"projects/{TESTMO_PROJECT}/cases", f"folder_id={child['id']}")[0] if child else []
+    details.update({"folder": f"{tag} / {child.get('name') if child else '—'}", "cases": len(cases),
+                    "ts_blocks": want})
+    if not child:
+        problems.append(f"nincs a ciklus mappája a `{tag}` szülő alatt")
+    elif not want or len(cases) != want:
+        problems.append(f"az esetek száma {len(cases)}, a terv TS-NN blokkjaié {want}")
+    linked = 0
+    for r in green:
+        tests, _ = _testmo_all(f"automation/runs/{r['id']}/tests")
+        linked += sum(1 for t in tests if t.get("repository_case_ids"))
+    details["linked_tests"] = linked
+    if green and not linked:
+        problems.append("a zöld futás egyik eredménye sincs tesztesethez kötve")
+    return problems, details
+
+
+def _live_verify_case(run, after):
+    def go(ctx):
+        blocked = _wait(ctx, run, after)
+        if blocked:
+            run.finish(LIVE_VERIFY, False)
+            return Result("fail", blocked)
+        started = time.monotonic()
+        proj, meta = run.proj(TESTMO_WS), run.meta.get(TESTMO_WS, {})
+        cycle, tag = meta.get("cycle", ""), meta.get("testmo_tag", "")
+        problems = []
+        sdir = proj / layout.SCRIPTS_DIR["claude"]
+        rd = f"{cycle}/test-report/validate/round-01"
+        r = ctx.run(["python3", str(sdir / "plugin-run.py"), "--point", "after_validate", "--round-dir", rd,
+                     "--stopped"], cwd=proj, env=step_env(), stdin_devnull=True, timeout=300)
+        ctx.log(r.stdout[-1500:] + r.stderr[-800:])
+        if r.returncode != 0 or "06-testmo-results (testmo, command): PASS" not in r.stdout:
+            problems.append(f"a bukott első kör feltöltése (`--stopped`): rc={r.returncode}")
+        try:
+            more, details = live_verify(proj, cycle, tag)
+            problems += more
+        except Exception as exc:  # noqa: BLE001 — a hálózati hiba is a futás eredménye
+            details = {"tag": tag}
+            problems.append(f"a Testmo API nem olvasható: {exc}")
+        details.update({"cost_usd": 0.0, "seconds": round(time.monotonic() - started, 1), "models": []})
+        run.steps[LIVE_VERIFY] = details
+        ctx.log(json.dumps(details, indent=1, ensure_ascii=False))
+        for p in problems:
+            ctx.log("✗ " + p)
+        run.finish(LIVE_VERIFY, not problems)
+        if problems:
+            return Result("fail", f"{len(problems)} ellenőrzés bukott — {problems[0]}"[:400], details=details)
+        return Result("pass", details=details)
+    return go
+
+
+def _live_env_case(run):
+    def go(ctx):
+        try:
+            if not shutil.which("claude"):
+                run.finish("env", False)
+                return Result("skip", "a `claude` CLI nincs telepítve ezen a gépen")
+            build_env(ctx, run, TESTMO_WS, extra_files={JUNIT_RUNNER_PATH: JUNIT_RUNNER},
+                      plugins=("command", "testmo"))
+            run.meta[TESTMO_WS]["testmo_tag"] = live_tag()
+        except (RuntimeError, OSError) as exc:
+            run.finish("env", False)
+            return Result("fail", f"a környezet nem áll elő: {exc}")
+        run.finish("env", True)
+        return Result("pass", details={"workspace": str(run.root), "tag": run.meta[TESTMO_WS]["testmo_tag"]})
+    return go
+
+
+def live_cases(selection):
+    lang = lang_of(selection)
+    pair = f"testmo-{lang}-{lang}"
+    steps = live_steps()
+    run = Run(lang, getattr(selection, "model", None))
+    names = [s.name for s in steps] + [LIVE_VERIFY]
+    tag = {"langs": f"{lang}-{lang}"}
+    out = [Case(id=f"E2E/{pair}/env", layer="E2E", run=_live_env_case(run), queue=QUEUE,
+                timeout=HARD_DEADLINE_SECONDS, tags={**tag, "after": ""})]
+    for s in steps:
+        out.append(Case(id=f"E2E/{pair}/{s.name}", layer="E2E", run=_step_case(run, s, []), queue=QUEUE,
+                        timeout=HARD_DEADLINE_SECONDS,
+                        tags={**tag, "skill": s.skill, "workspace": s.workspace,
+                              "after": f"E2E/{pair}/{s.after or 'env'}"}))
+    out.append(Case(id=f"E2E/{pair}/{LIVE_VERIFY}", layer="E2E", run=_live_verify_case(run, steps[-1].name),
+                    queue=QUEUE, timeout=HARD_DEADLINE_SECONDS, tags={**tag, "after": f"E2E/{pair}/{steps[-1].name}"}))
+    out.append(Case(id=f"E2E/{pair}/total", layer="E2E", run=_total_case(run, names), queue=QUEUE,
+                    timeout=HARD_DEADLINE_SECONDS, tags={**tag, "after": "*"}))
+    return out
+
+
+def live_describe(selection):
+    lang = lang_of(selection)
+    model = getattr(selection, "model", None) or E2E_MODEL
+    return [f"élő Testmo-ág: {lang}-{lang} · modell: {model}, effort: {E2E_EFFORT} · keret: {E2E_BUDGET_USD:.2f} USD "
+            f"+ {E2E_RETRY_BUDGET_USD:.2f} USD az ismétlésekre · Testmo: {TESTMO_INSTANCE}, projekt {TESTMO_PROJECT}",
+            "  lánc: " + " → ".join(s.name for s in live_steps()) + f" → {LIVE_VERIFY}",
+            "  válaszlapok: " + ", ".join(f"{v}.{lang}.md" for v in LIVE_ANSWERS.values())]

@@ -1577,7 +1577,8 @@ def _vg_untracked_not_revalidate(ctx):
 
 
 def _rt_code_fingerprint(ctx):
-    """`run-tests.py`: a `results.json`-ban a `code_fingerprint` (és a `code_tree`); a `--append` menet
+    """`run-tests.py`: a `results.json`-ban a `code_fingerprint` (és a `code_tree`), a kategória-tételben a
+    `formatum` (a futtatási tábla `Formátum` cellája); a `--append` menet
     ugyanazon a kódon hozzáfűz (`exit 0`); egy új, nem követett fájl után `exit 2`, a hiba sorában a
     fájl neve és a `.gitignore` javaslata."""
     row = "| unit | gyors | — | `python3 -c pass` | — | — | — | lokális | validate |\n"
@@ -1594,6 +1595,9 @@ def _rt_code_fingerprint(ctx):
         data = {}
     if not re.fullmatch(r"[0-9a-f]{64}", str(data.get("code_fingerprint") or "")) or not data.get("code_tree"):
         problems.append(f"a results.json-ban nincs code_fingerprint / code_tree: {sorted(data)}")
+    fmts = [r.get("formatum") for r in data.get("results") or []]
+    if not fmts or not all(isinstance(f, str) and f for f in fmts):
+        problems.append(f"a results.json kategória-tételében nincs `formatum`: {fmts}")
     expect(run("--append"), 0, problems=problems, label="--append ugyanazon a kódon")
     (root / "src" / "build.out").write_text("x\n", encoding="utf-8")
     expect(run("--append"), 2, "code_fingerprint", "src/build.out", ".gitignore",
@@ -9397,6 +9401,9 @@ CASES += t0plugins_trivy_fs.CASES
 from . import t0plugins_zap  # noqa: E402
 
 CASES += t0plugins_zap.CASES
+from . import t0plugins_testmo  # noqa: E402
+
+CASES += t0plugins_testmo.CASES
 
 REQUIRED_SCRIPT_CASES = ("main-ahead-check", "git-preflight", "cycle-open", "phase-commit", "round-log",
                          "small-change-check", "list-format-check", "conventions-check", "review-diff", "cycle-ids",

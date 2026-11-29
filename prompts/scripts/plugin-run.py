@@ -6,7 +6,10 @@ Egy ponton (pl. `validate_scan`) tetszőleges számú példány fut, a configjuk
 szerint (a kisebb előbb, alap 10; egyenlőnél a példány neve), majd a pont takarításai
 (`teardown`, ugyanígy rendezve). A futtató minden példánynak megírja a bemenetét
 (`<out_dir>/input.json`), és a választ (`<out_dir>/result.json`) a szerződéshez méri: az
-érvénytelen válasz `FAIL_FATAL`.
+érvénytelen válasz `FAIL_FATAL`. A bemenet a ciklust is leírja (`cycle`): a három
+validate-ponton a kört (`cycle.round`), és ha a ciklus mappájában van `plan.md`, a
+`TS-NN` forgatókönyveket (`cycle.scenarios`) és a teszt-függvény → `TC-` / `TS-` párokat
+(`cycle.test_cases`); a megállás-ágon (`--stopped`) a pont `point.stopped: true`.
 
 **A típusok.** A `command` példányt a futtató maga indítja (`run.py`, a példány `timeout`-
 jával; a túllépés `FAIL_FATAL`). Az `mcp` / `agent` példányt a modell hívja: a futtató az
@@ -141,11 +144,28 @@ def cycle_info(root, cycle_dir, round_dir, point, target):
             break
     info = {"id": pl.cycle_token(cycle_dir or "", round_dir or ""), "dir": rel,
             "base_commit": base, "head_commit": head}
-    if point == "validate_scan" and round_dir:
+    if point in VALIDATE_POINTS and round_dir:
         m = re.search(r"round-0*(\d+)", Path(round_dir).name)
         info["round"] = {"number": int(m.group(1)) if m else None,
                          "dir": Path(os.path.relpath(Path(round_dir).resolve(), root)).as_posix()}
+    info.update(plan_data(cycle_dir))
     return info
+
+
+def plan_data(cycle_dir):
+    """A ciklus `plan.md`-jének gépi adatai a bemenetbe: `scenarios` (a `TS-NN`
+    forgatókönyvek mezőkre és lépésekre bontva) és `test_cases` (teszt-függvény →
+    `TC-` / `TS-` azonosítók); `plan.md` nélkül (vagy olvashatatlanul) üres."""
+    plan_file = Path(cycle_dir) / "plan.md" if cycle_dir else None
+    if not plan_file or not plan_file.is_file():
+        return {}
+    try:
+        import doc_parsers as dp
+        text = plan_file.read_text(encoding="utf-8")
+        return {"scenarios": dp.ts_scenarios(text), "test_cases": dp.plan_test_case_map(text)}
+    except Exception as e:  # noqa: BLE001 — a terv olvasása nem állíthatja meg a pontot
+        print(f"⚠ plan.md: {e}", file=sys.stderr)
+        return {}
 
 
 def resolve(path, root):
@@ -230,7 +250,7 @@ def rel(path, root):
 
 # ── egy példány bemenete és futása ──────────────────────────────────────────────
 
-def write_input(inst, action, out_dir, root, point=None, cycle=None):
+def write_input(inst, action, out_dir, root, point=None, cycle=None, stopped=False):
     out_dir.mkdir(parents=True, exist_ok=True)
     stale = out_dir / pl.RESULT_NAME
     if stale.exists():
@@ -242,6 +262,8 @@ def write_input(inst, action, out_dir, root, point=None, cycle=None):
             "out_dir": rel(out_dir, root), "code_dir": inst.code.dir.resolve().as_posix()}
     if point:
         data["point"] = {"phase": pl.PHASE_OF.get(point), "name": point}
+        if stopped:
+            data["point"]["stopped"] = True
     if cycle:
         data["cycle"] = cycle
     path = out_dir / "input.json"
@@ -262,9 +284,9 @@ def agent_inputs(out_dir, root, cycle):
     (d / "changed-files.txt").write_text(names + ("\n" if names else ""), encoding="utf-8")
 
 
-def run_one(inst, action, out_dir, root, point, cycle):
+def run_one(inst, action, out_dir, root, point, cycle, stopped=False):
     """Egy `command` példány: (válasz, kimenet)."""
-    inp = write_input(inst, action, out_dir, root, point, cycle)
+    inp = write_input(inst, action, out_dir, root, point, cycle, stopped)
     code, output = pl.run_command(inst.code, inp, root, inst.timeout)
     (out_dir / "plugin.log").write_text(output, encoding="utf-8")
     if code is None:
@@ -380,13 +402,13 @@ def run_point(args):
             data = pl.fatal(ui("plr_instance_invalid", name=inst.name, why=inst.errors[0]),
                             instructions=ui("plr_fix_instance", name=inst.name))
         elif inst.code.type == "command":
-            data, _ = run_one(inst, step["kind"], out_dir, root, args.point, cycle)
+            data, _ = run_one(inst, step["kind"], out_dir, root, args.point, cycle, state.get("stopped"))
         elif state["no_model"]:
             data = {"contract": pl.CONTRACT, "status": "SKIPPED", "message": "no model in this context",
                     "items": [], "reports": []}
             pl.write_json(out_dir / pl.RESULT_NAME, data)
         else:
-            write_input(inst, step["kind"], out_dir, root, args.point, cycle)
+            write_input(inst, step["kind"], out_dir, root, args.point, cycle, state.get("stopped"))
             sub = None
             if inst.code.type == "agent":
                 sub = subagent(inst)
