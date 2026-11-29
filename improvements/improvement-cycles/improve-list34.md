@@ -1,6 +1,6 @@
 # `list34` — A telepítés kipróbálása a validálásban: ciklusonkénti döntés a terv írásakor
 
-> **Állapot:** `Specifikáció alatt` (2026-11-29) — felvéve a `brainstorm: 14` alapján, 3 nyitott kérdés
+> **Állapot:** `Specifikáció alatt` (2026-11-29) — a kérdések lezárva, validálásra vár
 > **Branch:** `improve-list34`
 >
 > **A cél** (a Felhasználó, 2026-11-29, a `brainstorm: 14` beszélgetésben): a kérdés az volt, *„ha van telepítő
@@ -33,7 +33,7 @@
 - a **tény-mező** (`Telepítést érint`) és a mérése (`DA1` jel-felismerés, a `07` belépőjének drift-kapuja) — változatlan;
 - a **`06`** — ma sem telepít (a fázisvégi tábla-futás `ROW-SKIP` sora marad); az opcionális
   `A ciklus maga telepít` mező változatlan;
-- a **`09` ciklusvégi deploy + dev-teszt** — kötelező marad (`Q3` erősíti meg);
+- a **`09` ciklusvégi deploy + dev-teszt** — kötelező marad (`Q3`: „a)”, 2026-11-29);
 - a projekt-szintű `conventions.md` mezők (`Dev deploy a validálásban`, `Próba-telepítés állapota`, `package-smoke: none`) — változatlanok;
 - a gyakorló változat (`training/07-validate`, `training/validate-quick-flow`) — ott a próba-telepítés és a dev
   deploy ma sem fut; csak az ellenőrzési lista 14. pontja szerint nézzük át (`L34-D8`).
@@ -119,7 +119,8 @@ mintákra). Hívói:
 `f_deploy_trial`; en: `Deploy trial during validation`). Csak `Telepítést érint: igen` mellett kötelező; `nem`-nél
 nem íródik. A `03a` a mező megírása előtt **a Felhasználótól kérdezi** — kontextussal (mi változik a telepítésben,
 mi futna a validálásban: próba-telepítés vagy `package-smoke`, és ha a projekt kéri, dev deploy; mennyi idő), a két
-út következményével és ajánlással (`Q2`). `nem`-nél az indok mellett egy mondat a maradék kockázatról: a
+út következményével és **mindig az `igen` ajánlásával** (`Q2`: „a)”, 2026-11-29 — a mai védelem marad alapnak,
+a `nem` tudatos, indokolt választás). `nem`-nél az indok mellett egy mondat a maradék kockázatról: a
 telepítési készlet hibája legkorábban a ciklusvég deployjában derül ki. *Alap:* 2.2, a Felhasználó „1-es legyen”.
 
 **`L34-D2` — egy döntési pont a scriptben.** A `run-tests.py` új függvénye: `cycle_deploy_trial(cycle, conv, repo)`
@@ -133,8 +134,9 @@ vált (`sandbox_entry`, `dev_deploy_decision`, `--deploy-affected`, `validate-ga
 `dev_deploy_decision` kimarad (`False, <ok>`); (c) a `package-smoke` kategóriájú sorok a kör tábla-futásában nem
 indulnak, a `results.json`-ban `kimaradt` státusszal és az okkal (a `--skip-category` mai alakja szerint, 2.7), és a
 PS1 (`package_smoke_finding`, `package_smoke_trial_finding`) erre a ciklusra nem jelez. A lépés-táblában mindhárom
-sor `<status:skipped> — a terv döntése: nem — <indok>`. *Alap:* 2.4, a Felhasználó „B legyen”. A projekt-szintű
-PS1 a nem érintett ciklusokra: `Q1`.
+sor `<status:skipped> — a terv döntése: nem — <indok>`. *Alap:* 2.4, a Felhasználó „B legyen”. **A telepítést nem
+érintő ciklusban a projekt-szintű PS1 és a `package-smoke` sor változatlan** — ott nincs kérdés, a sor fut (`Q1`:
+„a)”, 2026-11-29); a `03a` / `03b` szövege kimondja, hogy a „nem” csak az érintett ciklus kipróbálását kapcsolja ki.
 
 **`L34-D4` — a tervezési kapu.** `analyze-gate-check.py`: (a) `DA1` — `Telepítést érint: igen` mellett a döntés-mező
 hiánya, ismeretlen szava vagy indok nélküli `nem` Must fix (`03`); (b) `DA2`, `DA3`, `DA4` csak `igen`-nél él (`nem`-nél
@@ -168,9 +170,9 @@ jegyzet „frissítés meglévő projektben” része kimondja. *Alap:* a „nin
 
 | # | kérdés | állapot | válasz → hová |
 |---|---|---|---|
-| `Q1` | A projekt-szintű PS1: `ready` deploy mellett a `package-smoke` ma **minden** ciklusban fut, a telepítést nem érintőben is. Maradjon így (a kör csak az érintett ciklusokra szól), vagy a nem érintett ciklusban is kapcsolható legyen? | nyitva | → `L34-D3` |
-| `Q2` | A `03a` / `quick-flow` kérdésének ajánlása: mit javasoljon alapból? | nyitva | → `L34-D1` |
-| `Q3` | A `09` ciklusvégi deploy + dev-teszt kötelező marad? | nyitva | → `L34-D8` |
+| `Q1` | A projekt-szintű PS1: `ready` deploy mellett a `package-smoke` ma **minden** ciklusban fut, a telepítést nem érintőben is. Maradjon így (a kör csak az érintett ciklusokra szól), vagy a nem érintett ciklusban is kapcsolható legyen? | lezárva | „a)” (2026-11-29): maradjon — a nem érintett ciklusban a `package-smoke` fut, kérdés nélkül → `L34-D3` |
+| `Q2` | A `03a` / `quick-flow` kérdésének ajánlása: mit javasoljon alapból? | lezárva | „a)” (2026-11-29): mindig az `igen`-t → `L34-D1`, `L34-D5` |
+| `Q3` | A `09` ciklusvégi deploy + dev-teszt kötelező marad? | lezárva | „a)” (2026-11-29): kötelező marad — a „nem” utáni védőháló → `L34-D8` |
 
 ## 5. Végrehajtási csomagok
 
@@ -230,6 +232,9 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
 - 2026-11-29 — felvétel a `brainstorm: 14` alapján; a tények újramérve a `main` `90ed050`-on. Új mérés a
   beszélgetéshez képest: a tervben már van `Dev deploy a validálásban` mező, de a validálás nem olvassa (2.5 → `L34-D6`);
   a `package-smoke` projekt-szinten minden ciklusban fut (2.4 → `Q1`); a quick-flow-nak 5 / 3 sora maradt (2.6).
+- 2026-11-29 — `Q1` lezárva: „a)” — a nem érintett ciklusban a `package-smoke` marad (→ `L34-D3`).
+- 2026-11-29 — `Q2` lezárva: „a)” — a kérdés mindig az `igen`-t ajánlja (→ `L34-D1`).
+- 2026-11-29 — `Q3` lezárva: „a)” — a `09` ciklusvégi deploy kötelező marad (→ `L34-D8`). Minden kérdés lezárva.
 
 ## 8. Végrehajtási utasítás
 

@@ -9,9 +9,9 @@
 
 ## B. Specifikáció
 
-- [ ] `Q1` — a projekt-szintű PS1 a telepítést nem érintő ciklusban
-- [ ] `Q2` — a `03a` / `quick-flow` kérdésének ajánlása
-- [ ] `Q3` — a `09` ciklusvégi deploy kötelező marad-e
+- [x] `Q1` — a projekt-szintű PS1 a telepítést nem érintő ciklusban (a: marad)
+- [x] `Q2` — a `03a` / `quick-flow` kérdésének ajánlása (a: mindig `igen`)
+- [x] `Q3` — a `09` ciklusvégi deploy kötelező marad-e (a: marad)
 - [ ] validálás (`/asdev-validate-improvement improve-list34`)
 
 ## C. Végrehajtás
