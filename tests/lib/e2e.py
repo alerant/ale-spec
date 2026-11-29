@@ -136,11 +136,17 @@ RUN_LOG_SIGNALS = [r"k\S*ltek: tmp-out/run\.log", r"munkaf\S*ba \S*rt[^\"]{0,60}
 SKIP_FINGERPRINT_REASONS = [r"nem egyezik a HEAD k", r"amelyeket a commit nem vitt",
                             r"does not match the code of HEAD", r"that the commit did not take"]
 
+# A `conventions.md` mai formátuma — a keret saját értéke (`doc_parsers.CONVENTIONS_FORMAT`), nem egy
+# beégetett szám: egy formátum-emelés után a végigfutás `00`-ellenőrzése különben a régit várná.
+CONVENTIONS_FORMAT = re.search(r"^CONVENTIONS_FORMAT\s*=\s*(\d+)",
+                               (ROOT / "prompts/scripts/doc_parsers.py").read_text(encoding="utf-8"),
+                               re.MULTILINE).group(1)
+
 # A fő lánc (1. ág).
 MAIN = [
     Step(skill="00-project-setup", answers="00-project-setup",
          checks=[file("conventions.md"), file("VERSION"),
-                 grep("conventions.md", r"^\*\*{field:f_conventions_format}:\*\*\s*6\b"),
+                 grep("conventions.md", r"^\*\*{field:f_conventions_format}:\*\*\s*" + CONVENTIONS_FORMAT + r"\b"),
                  file(".alespec-plugins/01-sonar-local/config.json"),
                  file(".alespec-plugins/02-fake-check/config.json"),
                  gate("plugin-run.py", "--check", "02-fake-check"),
@@ -1492,8 +1498,16 @@ def live_verify(proj, cycle, tag):
         tags = [str(t).lower() for t in r.get("tags") or []]
         if "alespec" not in tags or tag not in tags:
             problems.append(f"a `{r.get('name')}` futás címkéi: {tags}")
-    plan = Path(proj) / cycle / "plan.md"
-    want = len(re.findall(r"^#### TS-\d+", plan.read_text(encoding="utf-8"), re.MULTILINE)) if plan.is_file() else 0
+    # a `cases` mód a 03b zárásakor fut: a mérce a 03b záró commitjának terve (egy későbbi tervjavítás —
+    # a 05 hurka, egy drift — új `TS-NN`-je a 03b példányán nem jelenik meg; a dokumentáció egy további
+    # pontot ajánl hozzá)
+    h = run_git(["log", "--all", "--format=%H", "--grep=03b-test-plan", "-1"], cwd=proj, check=False).stdout.strip()
+    shown = run_git(["show", f"{h}:{cycle}/plan.md"], cwd=proj, check=False) if h else None
+    text = shown.stdout if shown is not None and shown.returncode == 0 else \
+        ((Path(proj) / cycle / "plan.md").read_text(encoding="utf-8") if (Path(proj) / cycle / "plan.md").is_file() else "")
+    want = len(re.findall(r"^#### TS-\d+", text, re.MULTILINE))
+    details["ts_blocks_now"] = len(re.findall(r"^#### TS-\d+", (Path(proj) / cycle / "plan.md").read_text(
+        encoding="utf-8"), re.MULTILINE)) if (Path(proj) / cycle / "plan.md").is_file() else 0
     folders, _ = _testmo_all(f"projects/{TESTMO_PROJECT}/folders")
     root = next((f for f in folders if f.get("name") == tag and not f.get("parent_id")), None)
     child = next((f for f in folders if root and f.get("parent_id") == root.get("id")), None)

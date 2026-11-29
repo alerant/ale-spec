@@ -141,7 +141,7 @@ python3 tests/run-framework-test.py --auto --dry-run --plan <lista>             
 python3 tests/run-framework-test.py --type auto           # T0 + T1 + T1′ (tokenmentes)
 python3 tests/run-framework-test.py --type e2e [--lang en] # ugyanez + a végigfutás
 python3 tests/run-framework-test.py --type auto --level 0 --accept                            # a referencia-jegyzék elfogadása
-set -a; . secrets/testmo-api-key; set +a; python3 tests/run-framework-test.py --testmo-live [--lang en]   # az élő Testmo-ág (6.6)
+TESTMO_TOKEN="$(sed -n 's/^TESTMO_TOKEN=//p' secrets/testmo-api-key)" python3 tests/run-framework-test.py --testmo-live   # az élő Testmo-ág (6.6)
 ```
 
 **A tesztek a valódi repóba nem írnak:** a telepítő `--path`-szel nem írja a `history`-t (csak az interaktívan megadott célmappa kerül bele), a T0 referencia-összevetése a régi állapotot `git archive`-ból bontja ki, worktree-regisztráció nélkül; a bats és a Pester forrásmásolatból telepít; a végigfutás a projektjét egy ideiglenes mappában építi.

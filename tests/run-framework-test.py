@@ -273,7 +273,7 @@ def main(argv=None):
     args = parse_args(argv if argv is not None else sys.argv[1:])
     if args.testmo_live and not os.environ.get("TESTMO_TOKEN"):
         print("✗ a --testmo-live a TESTMO_TOKEN környezeti változót kéri (a Testmo API-token; például "
-              "`set -a; . secrets/testmo-api-key; set +a`) — a Testmo-t nem hívtam")
+              "`export TESTMO_TOKEN=\"$(sed -n 's/^TESTMO_TOKEN=//p' secrets/testmo-api-key)\"`) — a Testmo-t nem hívtam")
         return 2
     kind, plan, layers, error = compute(args)
     if error:

@@ -1,6 +1,6 @@
 # `list32` — A `testmo` gyári plugin: a validálás eredményei és a teszt-forgatókönyvek a Testmo-ban
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-29) — `P1`–`P5` kész, a `P6` kódja kész; az élő futás a Felhasználó jelére vár
+> **Állapot:** `Végrehajtás alatt` (2026-11-29) — `P1`–`P5` kész, a `P6` élő futása zöld; a Felhasználó Testmo-ellenőrzésére vár
 > **Branch:** `improve-list32`
 >
 > **A cél** (a Felhasználó, 2026-11-28): *„új gyári command plugin, amely a validálás teszt-riportjait (JUnit XML)
@@ -325,6 +325,29 @@ skip_exemptions: []
   szövege zöld; a teljes T0 (`20261129T091646Z-dev`): 567 zöld.
 - 2026-11-29 — megállás a `P6` élő futása előtt (8.2 b): tokent használ, pénzbe kerül (Haiku, a `00`–`07` lánc) és a
   `dt-demo` projektbe ír; a Felhasználó jele után a `/asdev-impl-improvement-from-spec improve-list32` folytatja.
+- 2026-11-29 — a Felhasználó jele („indítsd”); az élő futás, 1. kísérlet (`20261129T092725Z-testmo-live`, 0,24 USD,
+  2 perc): a `00-project-setup.testmo` kétszer piros — **a végigfutás `00`-ellenőrzése a `conventions.md` régi, `6`-os
+  formátumát várta** (a keret ma `7`-et ír, `doc_parsers.CONVENTIONS_FORMAT`); egy korábbi kör maradéka, a normál
+  végigfutást is megállította volna. Javítva: az ellenőrzés a keret saját értékét olvassa (`e2e.CONVENTIONS_FORMAT`).
+  Testmo-hívás nem történt. Ugyanitt kiderült: a `secrets/testmo-api-key` nem csak `NÉV=érték` sorokat tart, ezért a
+  javasolt `. secrets/testmo-api-key` a többi sort parancsként futtatta (ártalmatlanul, „command not found”) — a
+  futtató üzenete és a `framework-development.md` 6.2 a `TESTMO_TOKEN=` sort `sed`-del olvassa ki.
+- 2026-11-29 — az élő futás, 2. kísérlet (`20261129T093014Z-testmo-live`, **1,58 USD**, 15,1 perc, ismétlés nélkül):
+  a `00`–`07` mind zöld (a `07` három körrel: a beültetett hiba miatt bukott első kör, PASS a harmadikon); a
+  `testmo-verify` egy ellenőrzésen piros — **az esetek száma 7, a terv `TS-NN` blokkjaié 8**: a `05-analyze` javító
+  hurka a 03b zárása után egy `TS-08`-at adott a tervhez, a `cases` mód pedig a 03b zárásakor futott (a `L32-D14`
+  szerinti viselkedés: a későbbi tervjavításhoz egy további pont kell). A mérce hibás volt: javítva a 03b záró
+  commitjának tervére (a mostani terv `TS-NN`-száma a részletekben, `ts_blocks_now`); a csak olvasó ellenőrzés a kész
+  munkaterületen újra lefutva zöld. **A Testmo-ban** (címke és szülő mappa: `e2e-20261129t093018z`): a zöld futás
+  `cycle-01 · round-03` — https://dt-demo.testmo.net/automation/runs/view/6 —, a bukott első kör
+  `cycle-01 · round-01 · STOPPED` — https://dt-demo.testmo.net/automation/runs/view/7 — (mindkettő forrás `unit`, 12
+  teszt, címkék `alespec`, `cycle-01`, `feature-cycle-01-slugify`, `e2e-20261129t093018z`); 7 eset a
+  `e2e-20261129t093018z / cycle-01-slugify` mappában (`TS-01`–`TS-07`, a lépésekkel); a zöld futás 7 eredménye
+  tesztesethez kötve (`TS-01`–`TS-07`), a `TS-08` tesztje figyelmeztetéssel („no case in the cycle's Testmo folder”). A
+  token értéke egyik naplóban sincs (csak a neve, a `run-tests.py` titok-név listájában); a próba-projekt (a token
+  fájljával) törölve. A `T0/testmo-live` és a `T0/e2e-retry/*` a javítások után zöld.
+- 2026-11-29 — megállás a `P6` élő futása után (8.2 c): a Felhasználó a Testmo-ban ellenőrzi a fenti futásokat és
+  eseteket; a jele után a `/asdev-impl-improvement-from-spec improve-list32` a `P7`-tel folytatja.
 
 ## 8. Végrehajtási utasítás
 
