@@ -28,7 +28,7 @@
 - [x] `P2` — a plugin
 - [x] `P3` — a T0-esetek
 - [x] `P4` — a pont-ábra táblázattá
-- [ ] `P5` — a dokumentáció
+- [x] `P5` — a dokumentáció
 - [ ] `P6` — az élő próba
 - [ ] `P7` — zárás
 
@@ -42,7 +42,7 @@
 - [x] `E6` — T0: `cases`
 - [x] `E7` — T0: `check`, a token maszkolása
 - [x] `E8` — a pont-ábra táblázat
-- [ ] `E9` — az első beállítás Testmo-kérdése, nyelvi és termék-szöveg ellenőrzés
+- [x] `E9` — az első beállítás Testmo-kérdése, nyelvi és termék-szöveg ellenőrzés
 - [ ] `E10` — az élő próba, a Felhasználó Testmo-ellenőrzésével
 - [ ] `E11` — a keret tesztje zöld (`--auto --plan`)
 - [ ] `E12` — T0: `--testmo-live` token nélkül, az élő ág válaszlapjai

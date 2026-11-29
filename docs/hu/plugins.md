@@ -2,7 +2,7 @@
 
 ← [Vissza a főoldalra](../../README-HU.md) · [Oldalindex](README.md)
 
-A keret egyes fázisainak meghatározott pontjain **pluginok** futhatnak: a validálásban egy kódelemző (alapból a Sonar), egy lint vagy egy biztonsági szkenner, a fázisok végén egy Slack-értesítés vagy egy Jira-komment. Egy plugin egy kis, önálló egység, amelyet a keret a pontján meghív, és amelynek a válaszából tudja, mehet-e tovább. Ez az oldal öt kérdésre felel: **hogyan épül fel** egy plugin és hol futhat; **hogyan települ** (a kód és a példány különbsége); **hogyan példányosítható** egy projektben; **hogyan írható új**; és **mit tudnak a gyári pluginok** — mind a nyolc, a beállításukkal, a titkaikkal, egy kész példával és a jellemző hibáikkal.
+A keret egyes fázisainak meghatározott pontjain **pluginok** futhatnak: a validálásban egy kódelemző (alapból a Sonar), egy lint vagy egy biztonsági szkenner, a fázisok végén egy Slack-értesítés vagy egy Jira-komment. Egy plugin egy kis, önálló egység, amelyet a keret a pontján meghív, és amelynek a válaszából tudja, mehet-e tovább. Ez az oldal öt kérdésre felel: **hogyan épül fel** egy plugin és hol futhat; **hogyan települ** (a kód és a példány különbsége); **hogyan példányosítható** egy projektben; **hogyan írható új**; és **mit tudnak a gyári pluginok** — mind a tizenkettő, a beállításukkal, a titkaikkal, egy kész példával és a jellemző hibáikkal.
 
 ## Hogyan épül fel
 
@@ -360,7 +360,7 @@ A szabad szövegben megmondhatod, mit akarsz, és a skill azzal kezd: `/as-proje
 
 A beállítás a `.alespec-plugins/`-t írja; a változás a beállítás commitjába kerül (futó ciklusban a ciklus ágán, a `conventions.md` változásának szabálya szerint).
 
-**Első beállításkor** (új projekt) a skill kérdés nélkül létrehozza a `01-sonar-local` példányt, ha a kódja telepítve van, és lefuttatja a `check`-jét; ha az `FAIL_FATAL` (például nincs `podman` / `docker`), a teendőt kiírja (telepítés, vagy egy `sonar-remote` példány), a példány marad. Utána további ellenőrzéseket ajánl a validáláshoz (`semgrep`, `command` példány a linthez, `sonar-remote`), és a választottakból példány lesz.
+**Első beállításkor** (új projekt) a skill kérdés nélkül létrehozza a `01-sonar-local` példányt, ha a kódja telepítve van, és lefuttatja a `check`-jét; ha az `FAIL_FATAL` (például nincs `podman` / `docker`), a teendőt kiírja (telepítés, vagy egy `sonar-remote` példány), a példány marad. Utána további ellenőrzéseket ajánl a validáláshoz (`semgrep`, `command` példány a linthez, `sonar-remote`), és a választottakból példány lesz. Végül megkérdezi, használ-e a csapat Testmo-t: igen esetén a [`testmo`](#testmo) két példánya lesz (`cases` az `after_plan_test`-en, `results` az `after_validate`-en); nem esetén nincs több szó róla. Meglévő projektben a Testmo-példányokat a `plugins` ág „Új példány” lépése hozza létre.
 
 **Egy kódból több példány — két példa:**
 

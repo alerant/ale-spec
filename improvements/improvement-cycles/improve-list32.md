@@ -1,6 +1,6 @@
 # `list32` — A `testmo` gyári plugin: a validálás eredményei és a teszt-forgatókönyvek a Testmo-ban
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-29) — `P1`–`P4` kész
+> **Állapot:** `Végrehajtás alatt` (2026-11-29) — `P1`–`P5` kész; a `P6` élő futása a Felhasználó jelére vár
 > **Branch:** `improve-list32`
 >
 > **A cél** (a Felhasználó, 2026-11-28): *„új gyári command plugin, amely a validálás teszt-riportjait (JUnit XML)
@@ -297,6 +297,18 @@ skip_exemptions: []
   Próbák: a doksi-fa, a nyelvi paritás (alap és `--strict`) és a termék szövege zöld; a teljes T0
   (`20261129T085032Z-dev`): 422 zöld (a 6 új `testmo` esettel), a 144 telepítési eset csak a
   `.alespec-docs/plugins.md` szándékolt változásán piros → `--accept` (`20261129T085811Z-dev`, 144 zöld).
+- 2026-11-29 — végrehajtás, `P5`: a `prompts/lang/{hu,en}/00-project-setup.md` új horgonya, `testmo-kerdes` (a
+  `biztonsagi-szkenner-kerdes` után), és a `prompts/skills-{hu,en}/00-project-setup.md` első futásának bekezdése
+  beemeli (igen → két példány, a nem telepített kódhoz a telepítő parancsa; nem → nincs több szó róla); a `plugins`
+  ág nem ajánlja (`Q10`). A 9. szakasz `P5` sorai: a `plugins.md` bevezetője („mind a tizenkettő” / „all twelve”) és
+  az első beállítás bekezdése (a Testmo-kérdés, a meglévő projektben az „Új példány” lépés), a `README`-k (`:168`
+  „tizenkét” / „twelve”, `:318`), a `docs/{hu,en}/README.md`, az `installation.md` (12, a lista a `testmo`-val), az
+  `ale-spec-directory-structure.md` (`:42` és a `testmo/` sor). Próbák: egy próba-telepítés mindkét nyelven — a
+  telepített `as-00-project-setup` skill a kérdést beemelve tartalmazza (`E9`); a nyelvi paritás (alap és
+  `--strict`), a doksi-fa és a termék szövege zöld; a régi számok söprése (`tizenegy gyári`, `eleven factory`, `nyolc
+  gyári`, `mind a nyolc`, `of the eight`, `all eight`) üres; a teljes T0 (`20261129T090125Z-dev`): 422 zöld, a 144
+  telepítési eset csak a szándékosan változott fájlokon (`as-00-project-setup`, `.alespec-docs/README.md`,
+  `installation.md`, `plugins.md`) piros → `--accept`.
 
 ## 8. Végrehajtási utasítás
 
