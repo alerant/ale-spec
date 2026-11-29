@@ -45,7 +45,7 @@
 - [x] `E9` — az első beállítás Testmo-kérdése, nyelvi és termék-szöveg ellenőrzés
 - [ ] `E10` — az élő próba, a Felhasználó Testmo-ellenőrzésével
 - [ ] `E11` — a keret tesztje zöld (`--auto --plan`)
-- [ ] `E12` — T0: `--testmo-live` token nélkül, az élő ág válaszlapjai
+- [x] `E12` — T0: `--testmo-live` token nélkül, az élő ág válaszlapjai
 
 ## D. Beolvasztás
 

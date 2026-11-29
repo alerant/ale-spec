@@ -16,10 +16,16 @@ Használat:
   tests/run-framework-test.py --type auto|e2e [--lang hu|en]    # kézi futtatás
   tests/run-framework-test.py --auto --dry-run --plan <lista>    # a rétegek, a lánc és a becslés
   tests/run-framework-test.py --type auto --level 0 --accept     # referencia-jegyzék
+  tests/run-framework-test.py --testmo-live [--lang hu|en]       # az élő Testmo-ág (TESTMO_TOKEN kell)
 
 A szűkítő kapcsolók (`--level`, `--skill`, `--model`, `--prompt-lang`, `--project-lang`)
 csak a tesztkészlet fejlesztéséhez valók: az ilyen futás típusa `dev`, és egy kör lezárásához
 nem érvényes.
+
+Az élő Testmo-ág (`--testmo-live`) a végigfutás `00`–`07` lánca egy saját munkaterületen, a `testmo`
+gyári plugin két példányával a labor-példány ellen (`e2e.py`, „az élő Testmo-ág”). Csak ez a kapcsoló
+és a `TESTMO_TOKEN` környezeti változó indítja — nélküle a futtató a Testmo hívása előtt `exit 2`-vel
+áll meg; a futás típusa `testmo-live`, egy kör lezárásához nem érvényes.
 
 Kilépési kód: 0 = nincs `fail` és nincs felmentés nélküli `skip`; 1 = van; 2 = hívási hiba.
 A részletek: `improvements/framework-development.md`, 6. szakasz.
@@ -54,6 +60,9 @@ def parse_args(argv):
                       help="a kör zárása: a rétegek a terv `type:` mezőjéből (auto | e2e)")
     mode.add_argument("--type", choices=tuple(TYPE_LAYERS),
                       help="kézi futtatás: auto = T0+T1+T1′ (tokenmentes), e2e = auto + a végigfutás")
+    mode.add_argument("--testmo-live", action="store_true",
+                      help="az élő Testmo-ág: a végigfutás 00–07 lánca a testmo pluginnal a labor-példány ellen "
+                           "(a TESTMO_TOKEN környezeti változó kell)")
     p.add_argument("--base", default="main",
                    help="a referencia-jegyzék eltérésénél a tartalmi diff alapja (alap: main)")
     p.add_argument("--plan", help="a kör listája (a ```framework-test blokkal); --auto mellett "
@@ -98,6 +107,7 @@ class Selection:
         self.accept = args.accept
         self.e2e_lang = args.lang
         self.model = args.model
+        self.testmo_live = bool(getattr(args, "testmo_live", False))
         self.base = args.base
         self.plan = plan
 
@@ -160,6 +170,8 @@ def compute(args):
             plan = plan_mod.load(plan_path)
         except plan_mod.PlanError as exc:
             return None, None, None, f"a terv hibás: {exc}"
+    if getattr(args, "testmo_live", False):
+        return "e2e", plan, {"E2E"}, None
     kind = plan.type if args.auto else args.type
     return kind, plan, set(TYPE_LAYERS[kind]), None
 
@@ -259,6 +271,10 @@ def write_results(run_dir, data, records):
 
 def main(argv=None):
     args = parse_args(argv if argv is not None else sys.argv[1:])
+    if args.testmo_live and not os.environ.get("TESTMO_TOKEN"):
+        print("✗ a --testmo-live a TESTMO_TOKEN környezeti változót kéri (a Testmo API-token; például "
+              "`set -a; . secrets/testmo-api-key; set +a`) — a Testmo-t nem hívtam")
+        return 2
     kind, plan, layers, error = compute(args)
     if error:
         print(f"✗ {error}")
@@ -270,6 +286,8 @@ def main(argv=None):
         layers = set(selection.layers)
     # a futás típusa: amit ténylegesen futtat (`e2e`, ha a végigfutás benne van); szűkítve `dev`
     run_kind = "dev" if selection.narrowed else ("e2e" if "E2E" in layers else "auto")
+    if selection.testmo_live:
+        run_kind = "testmo-live"
 
     cases, missing = cases_mod.collect(layers, selection)
     for layer in missing:
@@ -330,7 +348,7 @@ def main(argv=None):
     data = {
         "run_id": run_id,
         "type": run_kind,
-        "valid_for_closure": run_kind != "dev",
+        "valid_for_closure": run_kind not in ("dev", "testmo-live"),
         "commit": commit,
         "branch": plan_mod.current_branch(),
         "dirty": dirty,

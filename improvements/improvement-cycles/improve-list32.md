@@ -1,6 +1,6 @@
 # `list32` — A `testmo` gyári plugin: a validálás eredményei és a teszt-forgatókönyvek a Testmo-ban
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-29) — `P1`–`P5` kész; a `P6` élő futása a Felhasználó jelére vár
+> **Állapot:** `Végrehajtás alatt` (2026-11-29) — `P1`–`P5` kész, a `P6` kódja kész; az élő futás a Felhasználó jelére vár
 > **Branch:** `improve-list32`
 >
 > **A cél** (a Felhasználó, 2026-11-28): *„új gyári command plugin, amely a validálás teszt-riportjait (JUnit XML)
@@ -309,6 +309,22 @@ skip_exemptions: []
   gyári`, `mind a nyolc`, `of the eight`, `all eight`) üres; a teljes T0 (`20261129T090125Z-dev`): 422 zöld, a 144
   telepítési eset csak a szándékosan változott fájlokon (`as-00-project-setup`, `.alespec-docs/README.md`,
   `installation.md`, `plugins.md`) piros → `--accept`.
+- 2026-11-29 — végrehajtás, `P6` (a kód): `tests/lib/e2e.py` „az élő Testmo-ág” — a fő lánc `00`–`07` lépéseinek
+  másolata a `testmo` munkaterületen (`live_steps`, az ellenőrzéseikkel; a `00` ellenőrzése a `junit`-ot, a `03b`-é
+  a `05-testmo-cases` `PASS`-át is nézi), a `build_env` paraméterezve (munkaterület, a fixture melletti
+  `tests/junit_runner.py`, a `command` és a `testmo` kódja), az előkészítés `testmo_mode` (a két példány
+  `e2e-<UTC>` címkével és szülő mappával, commit és push a `main`-en, a token a `.alespec-secrets/`-be, mindkét
+  `check`), a `07-validate.testmo` a fő lánc beültetett hibájával és hurok-ellenőrzésével, a `testmo-verify` eset
+  (`--stopped` feltöltés a `round-01`-re, majd a Testmo API: a két futás, az esetek száma, az összekötés); a
+  `step_env` a `TESTMO_TOKEN`-t kiveszi a lépések környezetéből. `tests/run-framework-test.py --testmo-live` (token
+  nélkül `exit 2` a Testmo hívása előtt; a futás típusa `testmo-live`, lezárásra nem érvényes). Válaszlapok:
+  `00-project-setup-testmo`, `03b-write-test-plan-testmo` (hu, en). A 9. szakasz `P6` sorai: `framework-development.md`
+  6.2, 6.4, 6.6, `ale-spec-directory-structure.md` (`tests/`). Próbák: a JUnit-futtató a fixture-ön (zöld: `rc 0`,
+  bukó teszttel `rc 1` és `AssertionError` üzenet; a `run-tests.py` `parse_junit`-ja és a plugin `junit_tests`-e
+  olvassa); új T0-eset `T0/testmo-live` (`E12`); a `T0/e2e-retry/*` zöld; a nyelvi paritás, a doksi-fa és a termék
+  szövege zöld; a teljes T0 (`20261129T091646Z-dev`): 567 zöld.
+- 2026-11-29 — megállás a `P6` élő futása előtt (8.2 b): tokent használ, pénzbe kerül (Haiku, a `00`–`07` lánc) és a
+  `dt-demo` projektbe ír; a Felhasználó jele után a `/asdev-impl-improvement-from-spec improve-list32` folytatja.
 
 ## 8. Végrehajtási utasítás
 

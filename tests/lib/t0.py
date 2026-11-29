@@ -44,7 +44,7 @@ from pathlib import Path
 
 from . import deps, layout, matrix, shellcompat, static_text
 from .cases import Case, Result
-from .config import GOLDEN, LEGACY_PLATFORM, ROOT
+from .config import FIXTURE, GOLDEN, LEGACY_PLATFORM, ROOT
 
 MANIFEST = GOLDEN / "manifest.txt"
 IGNORED_PARTS = {"__pycache__"}
@@ -900,6 +900,64 @@ def _runner_module():
     return module
 
 
+def _testmo_live(ctx):
+    """E12 — az élő Testmo-ág futtatója: `--testmo-live` a `TESTMO_TOKEN` nélkül a megnevezett hibával,
+    `exit 2`-vel áll meg (a Testmo-t nem hívja, a futás el sem indul); tokennel a `--dry-run` az élő
+    láncot írja ki mindkét nyelven; az élő ág válaszlapjai mindkét nyelven megvannak; a normál
+    végigfutás lépései nem használják őket, a `tests/fixture/`-ben nincs JUnit-futtató, és a lépések
+    környezete a tokent nem kapja meg."""
+    import os
+    import sys as _sys
+    from . import e2e
+    problems = []
+    script = str(ROOT / "tests" / "run-framework-test.py")
+    env = {k: v for k, v in os.environ.items() if k != "TESTMO_TOKEN"}
+    r = ctx.run([_sys.executable, script, "--testmo-live", "--dry-run"], cwd=ROOT, env=env, timeout=120)
+    out = (r.stdout or "") + (r.stderr or "")
+    if r.returncode != 2 or "TESTMO_TOKEN" not in out or "Keret-teszt" in out:
+        problems.append(f"token nélkül: rc={r.returncode} (várt 2, a TESTMO_TOKEN megnevezve, futás nélkül): "
+                        f"{out.strip()[-200:]}")
+    for lang in ("hu", "en"):
+        r = ctx.run([_sys.executable, script, "--testmo-live", "--dry-run", "--lang", lang], cwd=ROOT,
+                    env=dict(env, TESTMO_TOKEN="t0-not-a-token"), timeout=120)
+        out = (r.stdout or "") + (r.stderr or "")
+        for want in ("típus: testmo-live", "00-project-setup.testmo", "07-validate.testmo", e2e.LIVE_VERIFY,
+                     f"00-project-setup-testmo.{lang}.md", e2e.TESTMO_INSTANCE):
+            if want not in out:
+                problems.append(f"--dry-run --lang {lang}: a kimenetben nincs {want!r} (rc={r.returncode})")
+    for step in e2e.live_steps():
+        for lang in ("hu", "en"):
+            if not (e2e.ANSWERS / f"{step.answers}.{lang}.md").is_file():
+                problems.append(f"hiányzó válaszlap: {step.answers}.{lang}.md")
+    for name in e2e.LIVE_ANSWERS.values():
+        for lang in ("hu", "en"):
+            text = (e2e.ANSWERS / f"{name}.{lang}.md").read_text(encoding="utf-8") \
+                if (e2e.ANSWERS / f"{name}.{lang}.md").is_file() else ""
+            if "junit" not in text:
+                problems.append(f"{name}.{lang}.md: nem a JUnit-futtatót írja elő")
+    normal = [s.name for s in e2e.all_steps() if "testmo" in (s.answers or "") or s.workspace == e2e.TESTMO_WS]
+    if normal:
+        problems.append(f"a normál végigfutás az élő ág válaszlapját vagy munkaterületét használja: {normal}")
+    for lang in ("hu", "en"):
+        if "junit" in (e2e.ANSWERS / f"00-project-setup.{lang}.md").read_text(encoding="utf-8"):
+            problems.append(f"a normál 00-project-setup.{lang}.md válaszlap JUnit-et ír elő")
+    if (FIXTURE / e2e.JUNIT_RUNNER_PATH).exists():
+        problems.append("a tests/fixture/ JUnit-futtatót tartalmaz (az élő ág környezet-építéséé)")
+    old = os.environ.get("TESTMO_TOKEN")
+    os.environ["TESTMO_TOKEN"] = "t0-not-a-token"
+    try:
+        if "TESTMO_TOKEN" in e2e.step_env():
+            problems.append("a lépések környezete megkapja a TESTMO_TOKEN-t")
+    finally:
+        if old is None:
+            os.environ.pop("TESTMO_TOKEN", None)
+        else:
+            os.environ["TESTMO_TOKEN"] = old
+    for p in problems:
+        ctx.log(p)
+    return Result("fail", problems[0][:300]) if problems else Result("pass")
+
+
 def _completeness(ctx):
     from . import catalog
     problems = catalog.completeness_problems()
@@ -928,5 +986,6 @@ def cases(selection):
             out.append(Case(id=f"T0/e2e-retry/{name}", layer="T0", run=_e2e_retry_case(name)))
         from . import t0scripts
         out.extend(t0scripts.cases())
+        out.append(Case(id="T0/testmo-live", layer="T0", run=_testmo_live))
         out.append(Case(id="T0/completeness", layer="T0", run=_completeness))
     return out
