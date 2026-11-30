@@ -1,6 +1,6 @@
 # `list34` — A telepítés kipróbálása a validálásban: ciklusonkénti döntés a terv írásakor; forrás-pontok a spec- és terv-íráshoz
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-30) — a végrehajtás fut (`P1`–`P5`, `P7`–`P9` kész)
+> **Állapot:** `Végrehajtás alatt` (2026-11-30) — a végrehajtás fut (minden csomag kész; a kör tesztje hátra van)
 > **Branch:** `improve-list34`
 >
 > **A cél** (a Felhasználó, 2026-11-29, a `brainstorm: 14` beszélgetésben): a kérdés az volt, *„ha van telepítő
@@ -516,6 +516,19 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
   sora, a meta-prompt script- és skill-sorai (`**list34**` megjegyzések; a `list31` szövegei változatlanok). Az `E15`
   grepje 0 találat. Próbák: parity (+`--strict`), doksi-fa (a `DG14` is), termék szövege zöld; a
   `plugin-run/catalog-and-tree` és a `phase-calls` zöld.
+- 2026-11-30 — `P6` kész: a söprés — `grep -rn "saját, tesztelt feladata\|own, tested task" prompts docs`: minden
+  találat az `igen` ágára szól (`03a` hu/en, `full-flow.md` hu/en, `ag_deploy_field_missing` hu/en; `E7`); a
+  „próba-telepít … érinti” mondatok döntés nélküli maradéka mérve nincs (a `conventions.md` döntési táblájának
+  „érinti” sorai a fejlécben az `igen` döntéshez kötve). Az elfogadási próbák: `E1`–`E5`, `E8`, `E9`, `E12`–`E14` a
+  `P3`/`P8` T0-esetei (zöldek); `E6` 441/443 sor; `E10` a `03a`/`quick-flow` 12 találat; `E15` 0 találat; `E16`
+  doksi-kapuk zöldek; `E17` a telepített skill szimbolikus link, a `diff` üres, a „csak megvalósított” kitétel
+  nincs; `E18` a három pont hívása, a `--mark-stopped` és a sablon mindkét nyelven, a `phase-calls` zöld; `E11` a
+  kör tesztjében (`T0/training-mode/*`). A meta-prompt „A promptok aktuális állapota” szakaszába a `list34`
+  összefoglalója. A referencia-jegyzék elfogadva: `python3 tests/run-framework-test.py --type auto --level 0
+  --accept` (`tests/results/20261130T135214Z-dev`, 144 pass) — mind a 144 kombináció változott: a telepített
+  promptok (`03a`, `03b`, `07`, `validate-quick-flow`, `quick-flow`, `02`, a közös blokkok), a scriptek
+  (`run-tests.py`, `analyze-gate-check.py`, `validate-gate-check.py`, `doc_parsers.py`, `plugin_loader.py`,
+  `plugin-run.py`), a `status-keys.json` és a `mcp` / `agent` `setup_plugin.md`-je minden telepítésbe kerül.
 
 ## 8. Végrehajtási utasítás
 

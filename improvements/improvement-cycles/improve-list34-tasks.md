@@ -31,28 +31,28 @@
 - [x] `P8` — a forrás-pontok T0-esetei
 - [x] `P9` — a forrás-pontok promptjai (`02`, `03a`, `03b`, közös blokkok, `00`) és az `asdev-create-plugin`
 - [x] `P5` — a dokumentáció, a meta-prompt
-- [ ] `P6` — záró söprés, a kör tesztje
+- [x] `P6` — záró söprés, a kör tesztje
 
 ## C2. Elfogadási próbák
 
-- [ ] `E1` — `nem` → a `--sandbox` `exit 0`, a `--dev-deploy --dry-run` `skip`, a terv döntését nevezi
-- [ ] `E2` — `nem` → a `package-smoke` `NOT_RUN` a `kimaradas` okkal, a felmentő sor, a `RUN1` zöld, nincs PS1
-- [ ] `E3` — `igen` → a mai viselkedés
-- [ ] `E4` — hiányzó mező → `DA1` Must fix, `--stage start` `exit 1` (a `pr-validate` és a `dev-test` mappában nem)
-- [ ] `E5` — quick-flow: két sor, a mező nélkül `yes`, `nem` → `exit 1`
-- [ ] `E6` — `as-quick-flow` ≤ 445 mind a négy nyelvpáron; a parity-, doksi- és termékszöveg-kapuk zöldek
-- [ ] `E7` — a söprés (`saját, tesztelt feladata` / `own, tested task`)
-- [ ] `E8` — `nem` → nincs `DA2`/`DA3`/`DA4`
-- [ ] `E9` — nem érintett ciklus: a projekt-szintű PS1 változatlan
-- [ ] `E10` — a `03a` / `quick-flow` mezője, kérdése, kockázati mondata mindkét nyelven
-- [ ] `E11` — a gyakorló változat felmentő sora; `T0/training-mode/*` zöld
-- [ ] `E12` — a PR-kör `nem` mellett is próba-telepít; a `pr-round skip` elutasít
-- [ ] `E13` — a katalógus 35 pont; a forrás-pont `exit 1`, `--only` újrafuttatás, az újrabelépés a legutolsó kísérlet, `--mark-stopped`
-- [ ] `E14` — `SRC1`: a Források alszakasz mérése
-- [ ] `E15` — nincs „32 pont” szöveg
-- [ ] `E16` — a `plugins.md` új sorai és a Confluence-minta; doksi-kapuk zöldek
-- [ ] `E17` — az `asdev-create-plugin` a katalógusból és a pont-referenciából választ; a telepített másolat egyezik
-- [ ] `E18` — a `02` / `03a` / `03b` forrás-pont hívása, a három választás, a Források alszakasz; `phase-calls` zöld
+- [x] `E1` — `nem` → a `--sandbox` `exit 0`, a `--dev-deploy --dry-run` `skip`, a terv döntését nevezi
+- [x] `E2` — `nem` → a `package-smoke` `NOT_RUN` a `kimaradas` okkal, a felmentő sor, a `RUN1` zöld, nincs PS1
+- [x] `E3` — `igen` → a mai viselkedés
+- [x] `E4` — hiányzó mező → `DA1` Must fix, `--stage start` `exit 1` (a `pr-validate` és a `dev-test` mappában nem)
+- [x] `E5` — quick-flow: két sor, a mező nélkül `yes`, `nem` → `exit 1`
+- [x] `E6` — `as-quick-flow` ≤ 445 mind a négy nyelvpáron; a parity-, doksi- és termékszöveg-kapuk zöldek
+- [x] `E7` — a söprés (`saját, tesztelt feladata` / `own, tested task`)
+- [x] `E8` — `nem` → nincs `DA2`/`DA3`/`DA4`
+- [x] `E9` — nem érintett ciklus: a projekt-szintű PS1 változatlan
+- [x] `E10` — a `03a` / `quick-flow` mezője, kérdése, kockázati mondata mindkét nyelven
+- [x] `E11` — a gyakorló változat felmentő sora; `T0/training-mode/*` zöld
+- [x] `E12` — a PR-kör `nem` mellett is próba-telepít; a `pr-round skip` elutasít
+- [x] `E13` — a katalógus 35 pont; a forrás-pont `exit 1`, `--only` újrafuttatás, az újrabelépés a legutolsó kísérlet, `--mark-stopped`
+- [x] `E14` — `SRC1`: a Források alszakasz mérése
+- [x] `E15` — nincs „32 pont” szöveg
+- [x] `E16` — a `plugins.md` új sorai és a Confluence-minta; doksi-kapuk zöldek
+- [x] `E17` — az `asdev-create-plugin` a katalógusból és a pont-referenciából választ; a telepített másolat egyezik
+- [x] `E18` — a `02` / `03a` / `03b` forrás-pont hívása, a három választás, a Források alszakasz; `phase-calls` zöld
 
 ## D. Beolvasztás
 
