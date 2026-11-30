@@ -2811,6 +2811,10 @@ def setup_hooks(src_dir, dest_path):
 # Kilépő kód: 0 rendben · 1 hibás hívás, ismeretlen vagy nem telepített plugin, nem létező
 # mappa · 2 a plugin ellenőrzése vagy öntesztje bukott (semmi nem települt) · 3 a mappában
 # nincs telepített keret („run install.sh first”). A kiírás angol (a telepítő felülete).
+# A plugin-kód csak script (a skillek és az ágensek nem változnak): a futó ágens-munkamenet a
+# következő pont-futtatáskor már az új kódot hívja — újraindítás nem kell (a keret telepítője kéri).
+PLUGIN_NO_RESTART = ("No agent restart needed: plugin code is only scripts (the skills and agents did not change); "
+                     "running agent sessions use it at the next anchor run.")
 PLUGIN_NEXT_STEP = ("Next step: create an instance in your agent with /as-project-setup plugins "
                     "(the installer installs code only, no instance).")
 
@@ -2998,6 +3002,7 @@ def plugin_install(src_dir, dest, names):
         if line:
             print(f"  ⚠  {line.lstrip('⚠ ').strip()}")
     print(f"  {PLUGIN_NEXT_STEP}")
+    print(f"  {PLUGIN_NO_RESTART}")
     return 0
 
 

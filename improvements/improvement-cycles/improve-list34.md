@@ -652,6 +652,11 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
   target project.`, alatta: a futó munkamenetek (CLI és IDE-chat) a skilleket és az ágenseket csak induláskor töltik be —
   zárd be, indítsd újra a célprojektben (az útjával). Az `install-plugin` nem kapta meg (csak scriptet telepít). A `T1-015`
   (bats, Pester) méri; doksi (hu, en): `installation.md` 7. lépés. Rövid teszt: `T1-015`, `T1-050` mindkét telepítőn zöld.
+- 2026-11-30 — a Felhasználó kérése (*„az install plugin végén meg figyelmeztessen, hogy nem kell újra indítani”*): az
+  `install-plugin` (a közös `install-helper.py --plugin install`, így a `.sh` és a `.ps1` is) a következő lépés sora után:
+  `No agent restart needed: plugin code is only scripts (the skills and agents did not change); running agent sessions use
+  it at the next anchor run.` A `T1-204` (bats, Pester) méri; doksi (hu, en): `plugins.md`. Rövid teszt: `T1-204` mindkét
+  telepítőn zöld.
 
 ## 8. Végrehajtási utasítás
 

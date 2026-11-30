@@ -88,6 +88,7 @@ reg_plugins() {
   assert_output_has "semgrep 1.0.0 installed (code only) into: claude, codex"
   assert_output_has "webhook 1.0.0 installed (code only) into: claude, codex"
   assert_output_has "/as-project-setup plugins"
+  assert_output_has "No agent restart needed"
   for d in .claude/scripts .codex/scripts; do
     [ -f "$PROJ/$d/plugins/semgrep/run.py" ]
     [ -f "$PROJ/$d/plugins/webhook/plugin.json" ]
