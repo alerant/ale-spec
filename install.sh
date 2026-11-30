@@ -49,7 +49,7 @@ PLAN_SUMMARY=""    # a helper `--plan` kimenetének összesítő sora (`PLAN …
 # ── Nyelvi választás (LG1/LG7) ──────────────────────────────────────────────
 # KÉT FÜGGETLEN tengely, mindkettő `hu` | `en`, és ORTOGONÁLISAK:
 #   PROMPT_LANG_CHOICE  — milyen nyelvű INSTRUKCIÓT kap az ágens (default: en)
-#   PROJECT_LANG_CHOICE — milyen nyelven ÍR a projektbe és a felhasználónak (default: hu)
+#   PROJECT_LANG_CHOICE — milyen nyelven ÍR a projektbe és a felhasználónak (default: en)
 # Mindkettő BUILD-TIME dől el és bedrótozódik a telepített promptba (LG2): a
 # projektben semmilyen nyelvi mező nem marad (LG17), tehát utólag csak
 # újratelepítéssel változtatható. Ezért írja ki a záró összefoglaló hangosan (12.3).
@@ -1252,7 +1252,7 @@ Options:
                          | antigravity-legacy (deprecated: agent.json, for agy CLIs
                          before 1.2.11 — only with --force)
   --prompt-lang <lang>   hu | en    — the language of the agent INSTRUCTIONS (default: en)
-  --project-lang <lang>  hu | en    — what the agent WRITES into the project  (default: hu)
+  --project-lang <lang>  hu | en    — what the agent WRITES into the project  (default: en)
   --path <path>          the folder of the target project
   --force                overwrites the locally modified framework files (without it,
                          non-interactive mode STOPS); it does not overwrite the

@@ -22,7 +22,7 @@ param(
     [ValidateSet("hu", "en")]
     [string]$PromptLang = "",
 
-    # Amit az ágens ÍR a projektbe és neked (default: hu) — LG7
+    # Amit az ágens ÍR a projektbe és neked (default: en) — LG7
     [ValidateSet("hu", "en")]
     [string]$ProjectLang = "",
 
@@ -157,7 +157,7 @@ $PYTHON_PRE = @()
 # ── Nyelvi választás (LG1/LG7) ──────────────────────────────────────────────
 # KÉT FÜGGETLEN tengely, mindkettő `hu` | `en`:
 #   PROMPT_LANG_CHOICE  — milyen nyelvű INSTRUKCIÓT kap az ágens (default: en)
-#   PROJECT_LANG_CHOICE — milyen nyelven ÍR a projektbe és a felhasználónak (default: hu)
+#   PROJECT_LANG_CHOICE — milyen nyelven ÍR a projektbe és a felhasználónak (default: en)
 # Mindkettő BUILD-TIME dől el és bedrótozódik a telepített promptba (LG2); a
 # projektben semmilyen nyelvi mező nem marad (LG17), tehát utólag csak
 # újratelepítéssel változtatható. Ezért írja ki a záró összefoglaló hangosan.
@@ -1356,7 +1356,7 @@ Parameters:
                          | antigravity-legacy (deprecated: agent.json, for agy CLIs
                          before 1.2.11 - only with -Force)
   -PromptLang <lang>     hu | en    - the language of the agent INSTRUCTIONS (default: en)
-  -ProjectLang <lang>    hu | en    - what the agent WRITES into the project  (default: hu)
+  -ProjectLang <lang>    hu | en    - what the agent WRITES into the project  (default: en)
   -Path <path>           the folder of the target project
   -Force                 overwrites the locally modified framework files (without it,
                          non-interactive mode STOPS); it does not overwrite the

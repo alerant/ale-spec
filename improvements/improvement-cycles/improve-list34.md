@@ -698,6 +698,9 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
   Rövid teszt: a `finish-pr`, `phase-close`, `roadmap-close`, `cycle-status`, `ci-run`, `pr-round`, a plugin-pont
   esetek (50 + 52), a statikus T0 (`readme-templates`, `script-messages`, `shell-compat`, `pr-open-single-push`,
   `codex-commands`) zöld; parity default + `--strict`, doksi-fa, termék szövege zöld.
+- 2026-11-30 — javítás (a próbatelepítésen észrevéve): az `install.sh --help` és az `install.ps1` súgója (és a fejléc-
+  megjegyzések) a projekt nyelvének alapértékét még `hu`-nak írta, pedig ebben a körben `en` lett; most `default: en`.
+  Rövid teszt: `bash -n install.sh`; a `.ps1` BOM-ja megmaradt.
 
 ## 8. Végrehajtási utasítás
 
