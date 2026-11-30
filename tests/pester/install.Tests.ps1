@@ -1394,6 +1394,20 @@ Describe 'install.ps1' {
         @(Get-ChildItem -Force $PROJ).Count | Should -Be 0
     }
 
+    # @case T1-117 switches=TrainingMode platforms=claude
+    It 'T1-117 -TrainingMode interaktívan: a nyelvekre kérdez, a ciklusvég-menü kimarad (izolált)' {
+        $r = Invoke-Install -ArgList @('-TrainingMode') -Stdin @($PROJ, '4', '2', '2', '')
+        $r.Code | Should -Be 0
+        $r.Out | Should -Match 'Which language should the PROMPTS be in\?'
+        $r.Out | Should -Match 'Which language should the PROJECT be in\?'
+        $r.Out | Should -Not -Match 'How does a cycle close\?'
+        $reg = Get-Content (Join-Path $PROJ '.claude/alespec-install.json') -Raw
+        $reg | Should -Match '"prompt_lang": "hu"'
+        $reg | Should -Match '"project_lang": "en"'
+        $reg | Should -Match '"training_mode": true'
+        Join-Path $PROJ '.ci' | Should -Not -Exist
+    }
+
     # @case T1-115 switches=TrainingMode platforms=claude
     It 'T1-115 újratelepítés kapcsoló nélkül: a teljes változat vissza, az OFF sor, a kulcs nincs' {
         Install-Ok @('-Platform', 'claude', '-TrainingMode') | Out-Null

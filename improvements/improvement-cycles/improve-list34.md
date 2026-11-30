@@ -567,6 +567,16 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
   ágens-definíció modellje működik). Teszt: `python3 tests/run-framework-test.py --type auto --level 0 --accept`
   (`tests/results/20261130T150430Z-dev`) — 144 pass, a referencia-jegyzék 144 kombinációja változott (az `install-helper.py`
   minden telepítésbe kerül). `dev` futás: a `can-merge` nem számolja.
+- 2026-11-30 — a Felhasználó jelzése (*„nem kérdez ráa a nyelvekre telepítés közben: ./install.sh --training-mode”*): a
+  `--training-mode` / `-TrainingMode` a nem-interaktív módot is bekapcsolta, ezért a nyelvek a csendes alapértékre
+  estek (prompt `en`, projekt `hu`). Javítva mindkét telepítőben: a kapcsoló csak a `TRAINING_MODE`-ot állítja, és ha a
+  ciklusvég nincs megadva, `isolated`-re teszi (a ciklusvég-menü kimarad, mert gyakorló módban csak az izolált út él); a
+  mappa, a platform, a két nyelv és a git-szolgáltató kérdése megmarad. Kipróbálva: `./install.sh --training-mode`
+  interaktívan a nyelvekre kérdez, a nyilvántartásban a választott `prompt_lang` / `project_lang`. Új T1-eset: `T1-117`
+  (bats és Pester); a `T1-115`/`T1-116` (kapcsolós, nem-interaktív) változatlanul zöld. Doksi (hu, en):
+  `installation.md` „Csak izolált ciklusvéggel” bekezdése. Teszt: `python3 tests/run-framework-test.py --type auto --level 1
+  --level 1p` (`tests/results/20261130T151335Z-dev`) — 380 pass · 0 fail, 8,1 perc (benne a reggeli piros sor
+  `T1-113` Pester-párja is). `dev` futás: a `can-merge` nem számolja.
 
 ## 8. Végrehajtási utasítás
 

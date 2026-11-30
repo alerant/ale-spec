@@ -1351,6 +1351,19 @@ provider_query() { python3 "$SRC/prompts/scripts/install-helper.py" --print-git-
   ! grep -q 'training_mode' "$PROJ/.claude/alespec-install.json"
 }
 
+# @case T1-117 switches=--training-mode platforms=claude
+@test "T1-117 --training-mode interaktívan: a nyelvekre kérdez, a ciklusvég-menü kimarad (izolált)" {
+  run bash -c "printf '%s\n' '$PROJ' 4 2 2 '' | '$INSTALL' --training-mode"
+  assert_status 0
+  assert_output_has "Which language should the PROMPTS be in?"
+  assert_output_has "Which language should the PROJECT be in?"
+  [[ "$output" != *"How does a cycle close?"* ]]
+  grep -q '"prompt_lang": "hu"' "$PROJ/.claude/alespec-install.json"
+  grep -q '"project_lang": "en"' "$PROJ/.claude/alespec-install.json"
+  grep -q '"training_mode": true' "$PROJ/.claude/alespec-install.json"
+  [ ! -d "$PROJ/.ci" ]
+}
+
 # @case T1-116 switches=--training-mode platforms=claude
 @test "T1-116 --training-mode --sdd-mode nélkül: nincs ciklusvég-menü, izolált" {
   run "$INSTALL" --platform claude --path "$PROJ" --training-mode < /dev/null

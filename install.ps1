@@ -1347,7 +1347,7 @@ function Initialize-FromParams {
     if (-not [string]::IsNullOrWhiteSpace($PromptLang))  { $script:PROMPT_LANG_CHOICE = $PromptLang; $script:NON_INTERACTIVE = $true }
     if (-not [string]::IsNullOrWhiteSpace($ProjectLang)) { $script:PROJECT_LANG_CHOICE = $ProjectLang; $script:NON_INTERACTIVE = $true }
     if ($Force) { $script:FORCE_OVERWRITE = $true; $script:NON_INTERACTIVE = $true }
-    if ($TrainingMode) { $script:TRAINING_MODE = $true; $script:NON_INTERACTIVE = $true }
+    if ($TrainingMode) { $script:TRAINING_MODE = $true }
     if ($OnCopilotSettings) { $script:COPILOT_SETTINGS_CHOICE = $OnCopilotSettings; $script:NON_INTERACTIVE = $true }
 
     if (-not [string]::IsNullOrWhiteSpace($SddMode))        { $script:SDD_MODE_CHOICE = $SddMode;               $script:NON_INTERACTIVE = $true }
@@ -1379,6 +1379,11 @@ function Initialize-FromParams {
         # A biztonságos irány az alapértelmezés: a hallgatás IZOLÁLT utat
         # jelent, tehát a `.ci/` nem jön létre magától.
         if ([string]::IsNullOrWhiteSpace($script:SDD_MODE_CHOICE))     { $script:SDD_MODE_CHOICE = "isolated" }
+    }
+    # A gyakorló mód csak izolált ciklusvéggel él: a ciklusvég-menü kimarad, a többi kérdés
+    # (a projekt, a platform, a nyelvek, a git-szolgáltató) interaktívan megmarad.
+    if ($script:TRAINING_MODE -and [string]::IsNullOrWhiteSpace($script:SDD_MODE_CHOICE)) {
+        $script:SDD_MODE_CHOICE = "isolated"
     }
 
     # A hibát ITT kapjuk el, nem éles PR-en.

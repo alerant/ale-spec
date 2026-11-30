@@ -1262,7 +1262,7 @@ parse_args() {
       --force)
         FORCE=1; NON_INTERACTIVE=1; shift ;;
       --training-mode)
-        TRAINING_MODE=1; NON_INTERACTIVE=1; shift ;;
+        TRAINING_MODE=1; shift ;;
       --uninstall)
         UNINSTALL=1; shift ;;
       --on-copilot-settings)
@@ -1326,6 +1326,11 @@ parse_args() {
     # A biztonságos irány az alapértelmezés: a hallgatás IZOLÁLT utat
     # jelent, tehát a `.ci/` nem jön létre magától.
     [[ -n "${SDD_MODE_CHOICE}" ]]     || SDD_MODE_CHOICE="isolated"
+  fi
+  # A gyakorló mód csak izolált ciklusvéggel él: a ciklusvég-menü kimarad, a többi kérdés
+  # (a projekt, a platform, a nyelvek, a git-szolgáltató) interaktívan megmarad.
+  if [[ "${TRAINING_MODE}" -eq 1 && -z "${SDD_MODE_CHOICE}" ]]; then
+    SDD_MODE_CHOICE="isolated"
   fi
 
   # A hibát ITT kapjuk el, nem éles PR-en.
