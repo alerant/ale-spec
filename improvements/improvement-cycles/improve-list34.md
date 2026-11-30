@@ -630,6 +630,15 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
   megmutatásakor a blokkot szó szerint továbbadja, a kódot nem telepíti. A `plugin-run/catalog-and-tree` T0-eset a blokkot
   a projekt útjával méri; doksi (hu, en): `plugins.md` „A plugin-fa”. Kipróbálva a `dt-demo/adam-demo` projekten. Rövid
   teszt: a plugin T0-esetei (21) zöldek; parity (+`--strict`), doksi-fa, termék szövege zöld.
+- 2026-11-30 — a Felhasználó kérése (*„itt nem tudom interkatív módban lépkedve a nyíllal a plugineken a space-el ki-be
+  pipálni a pluginek listáját”* — az `install-plugin.sh` interaktív listája): terminálon (`-t 0` és `-t 1`; a `.ps1`-ben
+  nem átirányított be- és kimenet) nyilas kijelölő — ↑/↓ (vagy `j`/`k`, körbe), szóköz = pipa (a már mindenhol
+  telepítettre figyelmeztet), `a` = mind, Enter = tovább, `q` = kilépés; a képernyő lépésenként újrarajzolódik, a kurzor
+  sora `❯` (az `install-helper.py --plugin list` új `--cursor N` kapcsolója). Átirányított bemenetnél a számos mód
+  változatlan (a tesztek és a szkriptes hívás). `install-plugin.sh` (bash 3.2-kompatibilis: `read -rsn1` / `-rsn2`),
+  `install-plugin.ps1` (`[Console]::ReadKey`); a súgó és a `plugins.md` (hu, en). Kipróbálva álterminálban mindkettőn
+  (a `.ps1` az `alespec-pwsh` konténerben, csak olvasható csatolással): két plugin kijelölve, a megerősítésnél `n`. Rövid
+  teszt: az `install-plugin` T1-esetei (`T1-201`–`T1-213`, bats és Pester) — 26 zöld.
 
 ## 8. Végrehajtási utasítás
 

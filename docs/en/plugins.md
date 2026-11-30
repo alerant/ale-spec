@@ -320,7 +320,7 @@ flowchart LR
 ./install-plugin.sh --help
 ```
 
-- **Interactive mode** (no argument): the target folder — like `install.sh`, the last one is offered, Enter accepts it —, then the list of the factory plugins (number, name, type, version, description and the status: `installed (1.0.0)`, `installed (1.0.0, 1.1.0 available)`, with several platforms `installed: claude, codex`). The ones not yet installed can be ticked: a number toggles it, `a` = all, Enter = continue, `q` = quit. After a confirmation it installs.
+- **Interactive mode** (no argument): the target folder — like `install.sh`, the last one is offered, Enter accepts it —, then the list of the factory plugins (number, name, type, version, description and the status: `installed (1.0.0)`, `installed (1.0.0, 1.1.0 available)`, with several platforms `installed: claude, codex`). The ones not yet installed can be ticked: in a terminal the arrow keys (or `j` / `k`) move and Space toggles it (the cursor row is marked `❯`); with redirected input (from a script) a number toggles it; `a` = all, Enter = continue, `q` = quit. After a confirmation it installs.
 - **A check and a self-test** before every installation; on a failure it does not install.
 - **`--uninstall <code>`** removes the code; it lists the instances built on it and keeps them (they belong to the project) — in the plugin tree they show up with a "the code is missing" error, so delete or disable the instance **before** removing the code.
 - **The registry:** the `plugins` field of the platform's `alespec-install.json` (name → version). A reinstall of the framework updates these; one you removed does not come back.

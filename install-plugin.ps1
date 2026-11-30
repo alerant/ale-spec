@@ -66,8 +66,9 @@ Usage:
 Modes:
   interactive   Asks for the target folder (the last one used by install.ps1 or by this
                 script is offered: Enter accepts it), lists every factory plugin with its
-                status, and lets you tick the not yet installed ones: a number toggles [x],
-                a = all, Enter = continue, q = quit. After a confirmation the code goes into
+                status, and lets you tick the not yet installed ones: in a terminal the
+                arrow keys (or j/k) move and Space toggles [x]; with redirected input a
+                number toggles it; a = all, Enter = continue, q = quit. After a confirmation the code goes into
                 every installed platform of the project.
   -List         Prints the list (number, name, type, version, description, status:
                 "installed (1.0.0)", "installed (1.0.0, 1.1.0 available)", or per platform
@@ -215,6 +216,44 @@ function Invoke-Interactive {
         $names += $f[1]; $selectable += ($f[2] -eq "1")
     }
     $picked = New-Object System.Collections.ArrayList
+    # Terminalon nyilas kijelolo (fel/le vagy j/k, szokoz = pipa, a = mind, Enter = tovabb, q = kilep);
+    # atiranyitott bemenetnel (szkript, teszt) a szamos mod.
+    if (-not [Console]::IsInputRedirected -and -not [Console]::IsOutputRedirected) {
+        $cursor = 1; $msg = ""; $total = $names.Count
+        while ($true) {
+            Clear-Host
+            Write-Step "Step 2: Plugins"
+            Write-Host ""
+            Invoke-Helper @("list", $SCRIPT_DIR, $script:PROJECT_PATH, "--marked", ($picked -join ","), "--cursor", "$cursor") | Out-Null
+            Write-Host ""
+            Write-Host "  ${GRAY}${BOLD}Up/Down${RESET}${GRAY} move, ${BOLD}Space${RESET}${GRAY} tick or untick (only the not installed ones), ${BOLD}a${RESET}${GRAY} = all,"
+            Write-Host "  ${BOLD}Enter${RESET}${GRAY} = continue, ${BOLD}q${RESET}${GRAY} = quit.${RESET}"
+            if ($msg) { Write-Warn $msg }
+            $msg = ""
+            $k = [Console]::ReadKey($true)
+            if ($k.Key -eq [ConsoleKey]::Enter) { break }
+            if ($k.Key -eq [ConsoleKey]::UpArrow -or $k.KeyChar -eq 'k') {
+                if ($cursor -gt 1) { $cursor-- } else { $cursor = $total }
+                continue
+            }
+            if ($k.Key -eq [ConsoleKey]::DownArrow -or $k.KeyChar -eq 'j') {
+                if ($cursor -lt $total) { $cursor++ } else { $cursor = 1 }
+                continue
+            }
+            if ($k.Key -eq [ConsoleKey]::Spacebar) {
+                $name = $names[$cursor - 1]
+                if (-not $selectable[$cursor - 1]) { $msg = "$name is already installed on every platform."; continue }
+                if ($picked.Contains($name)) { $picked.Remove($name) } else { [void]$picked.Add($name) }
+                continue
+            }
+            if ($k.KeyChar -eq 'a' -or $k.KeyChar -eq 'A') {
+                $picked.Clear()
+                for ($i = 0; $i -lt $total; $i++) { if ($selectable[$i]) { [void]$picked.Add($names[$i]) } }
+                continue
+            }
+            if ($k.KeyChar -eq 'q' -or $k.KeyChar -eq 'Q') { Write-Host ""; Write-Info "Cancelled - nothing was installed."; exit 0 }
+        }
+    } else {
     Write-Step "Step 2: Plugins"
     while ($true) {
         Write-Host ""
@@ -241,6 +280,7 @@ function Invoke-Interactive {
             continue
         }
         Write-Warn "Unknown choice: $answer (a number, a, Enter or q)"
+    }
     }
     if ($picked.Count -eq 0) {
         Write-Info "Nothing selected - nothing was installed."

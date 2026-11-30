@@ -2804,7 +2804,7 @@ def setup_hooks(src_dir, dest_path):
 
 # ── `install-plugin.sh` / `install-plugin.ps1`: a plugin-kód telepítése ──
 # A két shell-csomagoló vékony: a lista, a telepítés és az eltávolítás itt él, egy logikával.
-#   install-helper.py --plugin list      <src_dir> <dest> [--marked a,b]   # a lista (a jelöléssel)
+#   install-helper.py --plugin list      <src_dir> <dest> [--marked a,b] [--cursor N]   # a lista (a jelöléssel; a kurzor sora)
 #   install-helper.py --plugin names     <src_dir> <dest>                  # sorszám<TAB>név<TAB>jelölhető (0/1)
 #   install-helper.py --plugin install   <src_dir> <dest> <név>…
 #   install-helper.py --plugin uninstall <src_dir> <dest> <név>…
@@ -2901,9 +2901,9 @@ def _plugin_target(dest):
     return plats, None
 
 
-def plugin_list(src_dir, dest, marked=None):
+def plugin_list(src_dir, dest, marked=None, cursor=None):
     """A gyári pluginok listája az állapottal; `marked` mellett (interaktív mód) a jelölhetők
-    előtt `[ ]` / `[x]`."""
+    előtt `[ ]` / `[x]`; `cursor` mellett (a nyilas kijelölő) a kurzor sora előtt `❯`."""
     plats, err = _plugin_target(dest)
     if err is not None:
         return err
@@ -2913,11 +2913,14 @@ def plugin_list(src_dir, dest, marked=None):
     print("")
     width = max([len(r[0]) for r in rows] + [6])
     lead = "    " if marked is not None else ""
-    print(f"  {lead}{'#':>2}  {'Plugin':<{width}}  {'Type':<7}  {'Version':<7}  Status")
+    pointer = "  " if cursor is not None else ""
+    print(f"  {pointer}{lead}{'#':>2}  {'Plugin':<{width}}  {'Type':<7}  {'Version':<7}  Status")
     for i, (name, manifest, _, status, selectable) in enumerate(rows, 1):
         m = manifest or {}
         if marked is not None:
             lead = ("[x] " if name in marked else "[ ] ") if selectable else "    "
+        if cursor is not None:
+            lead = ("❯ " if i == cursor else "  ") + lead
         print(f"  {lead}{i:>2}  {name:<{width}}  {str(m.get('type', '?')):<7}  "
               f"{str(m.get('version', '?')):<7}  {status}".rstrip())
         desc = m.get("description") if manifest is not None else "(invalid plugin.json)"
@@ -3066,12 +3069,16 @@ def plugin_main(argv):
         return plugin_error(usage)
     cmd, src_dir, dest, rest = argv[0], argv[1], argv[2], argv[3:]
     if cmd == "list":
-        marked = None
-        if rest[:1] == ["--marked"] and len(rest) == 2:
-            marked = {x for x in rest[1].split(",") if x}
-        elif rest:
-            return plugin_error(usage)
-        return plugin_list(src_dir, dest, marked)
+        marked = cursor = None
+        while rest:
+            if rest[0] == "--marked" and len(rest) >= 2:
+                marked = {x for x in rest[1].split(",") if x}
+            elif rest[0] == "--cursor" and len(rest) >= 2 and rest[1].isdigit():
+                cursor = int(rest[1])
+            else:
+                return plugin_error(usage)
+            rest = rest[2:]
+        return plugin_list(src_dir, dest, marked, cursor)
     if cmd == "names" and not rest:
         return plugin_names(src_dir, dest)
     if cmd in ("install", "uninstall"):

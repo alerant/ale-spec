@@ -48,8 +48,9 @@ Usage:
 Modes:
   interactive   Asks for the target folder (the last one used by install.sh or by this
                 script is offered: Enter accepts it), lists every factory plugin with its
-                status, and lets you tick the not yet installed ones: a number toggles [x],
-                a = all, Enter = continue, q = quit. After a confirmation the code goes into
+                status, and lets you tick the not yet installed ones: in a terminal the
+                arrow keys (or j/k) move and Space toggles [x]; with redirected input a
+                number toggles it; a = all, Enter = continue, q = quit. After a confirmation the code goes into
                 every installed platform of the project.
   --list        Prints the list (number, name, type, version, description, status:
                 "installed (1.0.0)", "installed (1.0.0, 1.1.0 available)", or per platform
@@ -244,6 +245,57 @@ interactive() {
   done <<< "${rows}"
 
   local picked=() answer i joined
+  # Terminálon nyilas kijelölő (↑/↓ vagy j/k, szóköz = pipa, a = mind, Enter = tovább, q = kilép);
+  # átirányított bemenetnél (szkript, teszt) a számos mód.
+  if [[ -t 0 && -t 1 ]]; then
+    local cursor=1 key rest msg="" total=${#names[@]}
+    while true; do
+      joined=""
+      if [[ ${#picked[@]} -gt 0 ]]; then
+        joined="$(IFS=,; echo "${picked[*]}")"
+      fi
+      printf '\033[H\033[2J'
+      step "Step 2: Plugins"
+      echo ""
+      helper list "${SCRIPT_DIR}" "${PROJECT_PATH}" --marked "${joined}" --cursor "${cursor}"
+      echo ""
+      echo -e "  ${GRAY}${BOLD}↑/↓${RESET}${GRAY} move, ${BOLD}Space${RESET}${GRAY} tick or untick (only the not installed ones), ${BOLD}a${RESET}${GRAY} = all,"
+      echo -e "  ${BOLD}Enter${RESET}${GRAY} = continue, ${BOLD}q${RESET}${GRAY} = quit.${RESET}"
+      [[ -n "${msg}" ]] && warn "${msg}"
+      msg=""
+      IFS= read -rsn1 key || { echo ""; error "No input — cancelled."; exit 1; }
+      if [[ "${key}" == $'\033' ]]; then
+        IFS= read -rsn2 rest || rest=""
+        key="${key}${rest}"
+      fi
+      case "${key}" in
+        $'\033[A'|k) (( cursor > 1 )) && cursor=$((cursor - 1)) || cursor=${total} ;;
+        $'\033[B'|j) (( cursor < total )) && cursor=$((cursor + 1)) || cursor=1 ;;
+        " ")
+          i=$((cursor - 1)); name="${names[$i]}"
+          if [[ "${selectable[$i]}" != "1" ]]; then
+            msg="${name} is already installed on every platform."
+          elif contains "${name}" "${picked[@]+"${picked[@]}"}"; then
+            local rest_picked=() x
+            for x in "${picked[@]}"; do
+              [[ "${x}" != "${name}" ]] && rest_picked+=("${x}")
+            done
+            picked=("${rest_picked[@]+"${rest_picked[@]}"}")
+          else
+            picked+=("${name}")
+          fi
+          ;;
+        a|A)
+          picked=()
+          for ((i = 0; i < total; i++)); do
+            [[ "${selectable[$i]}" == "1" ]] && picked+=("${names[$i]}")
+          done
+          ;;
+        q|Q) echo ""; info "Cancelled — nothing was installed."; exit 0 ;;
+        "") break ;;
+      esac
+    done
+  else
   step "Step 2: Plugins"
   while true; do
     echo ""
@@ -296,6 +348,7 @@ interactive() {
     fi
     warn "Unknown choice: ${answer} (a number, a, Enter or q)"
   done
+  fi
 
   if [[ ${#picked[@]} -eq 0 ]]; then
     info "Nothing selected — nothing was installed."
