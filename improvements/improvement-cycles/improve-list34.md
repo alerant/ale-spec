@@ -1,6 +1,6 @@
 # `list34` — A telepítés kipróbálása a validálásban: ciklusonkénti döntés a terv írásakor; forrás-pontok a spec- és terv-íráshoz
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-30) — a végrehajtás fut (`P1`–`P2` kész)
+> **Állapot:** `Végrehajtás alatt` (2026-11-30) — a végrehajtás fut (`P1`–`P3` kész)
 > **Branch:** `improve-list34`
 >
 > **A cél** (a Felhasználó, 2026-11-29, a `brainstorm: 14` beszélgetésben): a kérdés az volt, *„ha van telepítő
@@ -445,6 +445,16 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
   `deploy_trial_on` feltétellel csak `igen` döntésnél él; a modul szabály-listája ehhez igazítva. Próbák: az
   `analyze-gate-check` 20 meglévő T0-esete zöld (a `DA4`-esetek a döntés-mező nélkül is, mert a hiány `DA1`); parity,
   doksi-fa, termék szövege zöld.
+- 2026-11-30 — `P3` kész: `tests/lib/t0scripts.py` — 13 új T0-eset (`run-tests/deploy-trial-no-sandbox`,
+  `-no-dev-deploy`, `-no-package-smoke` — benne az `E9`: a nem érintett ciklus PS1-e —, `-ci-runs-sandbox`,
+  `deploy-affected-two-lines`, `quick-flow-missing-field-yes`; `analyze-gate-check/da1-trial-missing`,
+  `da1-trial-no-without-reason`, `da2-da4-off-on-no` — az `AG_PROBE` a `DA2`/`DA3`-at is hívja (`da23`);
+  `validate-gate-check/start-trial-missing`, `start-trial-missing-pr-validate-ok`, `expected-no-sandbox-on-no`;
+  `pr-round/skip-deploy-trial-no-refused`); a `quick-flow-deploy-conditions` a két sorra frissült; a `DD_PLAN`, a
+  `_da_plan`, az `_fr_repo`-s `sandbox-free` és a `_sandbox_open` fixture-je a döntés-mezőt kapta. Próba: a
+  `T0/scripts/*` 440 esete egy futásban (a scratchpad szűrt futtatójával, nem a `run-framework-test.py`-jal) — 438
+  zöld, a 2 piros (`plugin-run/catalog-and-tree`, `plugin-run/phase-calls`) a futás közben félkész `P7` miatt (a
+  katalógus már 35 pont; a `P8`/`P9` zárja); a `P1` két várt pirosa zöld.
 
 ## 8. Végrehajtási utasítás
 

@@ -1181,7 +1181,8 @@ def _fr_not_moved(ctx):
 def _fr_sandbox_free(ctx):
     """Telepítést érintő ciklus `sandbox` sor nélkül: a `fresh` nem kéri a próba-telepítést → `exit 0`
     (a `skip` ugyanitt futtatná a PR körét)."""
-    root = _fr_repo(ctx, plan="**Telepítést érint:** igen — a deploy/ változik\n")
+    root = _fr_repo(ctx, plan="**Telepítést érint:** igen — a deploy/ változik\n"
+                              "**Telepítés kipróbálása a validálásban:** igen — kipróbáljuk\n")
     problems = []
     expect(_fr(ctx, root), 0, "OK:", problems=problems, label="sandbox nélkül")
     r = script(ctx, "pr-round.py", "skip", FR_CYCLE, "--base", "main", cwd=root)
@@ -1993,7 +1994,8 @@ def _dtr_blocks(text):
 # ── a dev deploy a validálásban (`run-tests.py --dev-deploy`) ─────────────────
 
 DD_ROUND = "specs/cycle-01-x/test-report/validate/round-01"
-DD_PLAN = ("# Terv\n\n## Környezeti koordináták\n\n### Telepítés\n\n**Telepítést érint:** {affected}\n\n"
+DD_PLAN = ("# Terv\n\n## Környezeti koordináták\n\n### Telepítés\n\n**Telepítést érint:** {affected}\n"
+           "**Telepítés kipróbálása a validálásban:** {trial}\n\n"
            "## Gépi futtatási tábla\n\n" + "| Kategória | Típus | Előfeltétel | Parancs | Eredmény | Formátum | Takarítás "
            "| Környezet | Fázis |\n|---|---|---|---|---|---|---|---|---|\n"
            "| unit | gyors | — | `python3 -c pass` | — | text | — | lokális | validate |\n")
@@ -2003,7 +2005,7 @@ DD_READY = ("**Deploy állapota:** `ready`\n**Build és deploy parancs:** `./dep
 
 
 def _dd_project(ctx, deploy=0, health=0, tests=0, devval="`yes`", route="`all`", pr="no", affected="igen — új kulcs",
-                last=True, precheck=None, vcs=False, dev="ready"):
+                last=True, precheck=None, vcs=False, dev="ready", trial="igen — a validálás kipróbálja"):
     """Egy teljes flow-s ciklus (`plan.md` a `Telepítést érint` mezővel), `ready` deploy csonk
     parancsokkal (a deploy a kapott verziót a `deployed.txt`-be írja), a projekt-tábla egy távoli
     `dev-test` sorával (`t.py`), `VERSION` `1.2.3`, és — ha `last` — egy korábbi sikeres deploy nyoma."""
@@ -2012,7 +2014,7 @@ def _dd_project(ctx, deploy=0, health=0, tests=0, devval="`yes`", route="`all`",
     conv = conv.replace("**Deploy állapota:** `ready`\n", ready) if dev == "ready" else conv
     conv = conv.replace("**Teszt-kategóriák:** unit\n\n", "**Teszt-kategóriák:** unit\n\n" + DT_HEAD
                         + "| e2e-remote | nehéz | — | `python3 t.py` | — | text | — | remote (dev01) | dev-test |\n\n")
-    files = {"specs/cycle-01-x/plan.md": DD_PLAN.format(affected=affected), "VERSION": "1.2.3\n",
+    files = {"specs/cycle-01-x/plan.md": DD_PLAN.format(affected=affected, trial=trial), "VERSION": "1.2.3\n",
              "deploy.sh": f"#!/bin/sh\necho \"$1\" > deployed.txt\nexit {deploy}\n",
              "health.sh": f"#!/bin/sh\nexit {health}\n", "rollback.sh": "#!/bin/sh\necho visszaallitva\n",
              "diag.sh": "#!/bin/sh\necho diag > \"$AS_DIAG_DIR/deploy-snapshot.md\"\n",
@@ -2192,13 +2194,14 @@ def _rt_quick_flow_deploy_conditions(ctx):
     git(root, "add", "-A")
     git(root, "commit", "-q", "-m", "kód")
     r = script(ctx, "run-tests.py", "--conventions", "conventions.md", "--deploy-affected", cyc, cwd=root)
-    expect(r, 1, "NEM", problems=problems, label="csak kód")
+    expect(r, 1, "DEPLOY-AFFECTED: no", "DEPLOY-TRIAL: no", problems=problems, label="csak kód")
     (root / "deploy").mkdir()
     (root / "deploy" / "values.yaml").write_text("a: 1\n", encoding="utf-8")
     git(root, "add", "-A")
     git(root, "commit", "-q", "-m", "telepítő")
     r = script(ctx, "run-tests.py", "--conventions", "conventions.md", "--deploy-affected", cyc, cwd=root)
-    expect(r, 0, "IGEN", "deploy/values.yaml", problems=problems, label="files találat, config sor nélkül")
+    expect(r, 0, "DEPLOY-AFFECTED: yes", "DEPLOY-TRIAL: yes", "deploy/values.yaml", problems=problems,
+           label="files találat, config sor nélkül")
     r = script(ctx, "run-tests.py", "--conventions", "conventions.md", "--round-dir", f"{cyc}/test-report/validate/round-01",
                "--dev-deploy", cwd=root)
     expect(r, 0, "VERDICT: PASS", problems=problems, label="dev deploy a quick-flow ciklusban")
@@ -2207,7 +2210,299 @@ def _rt_quick_flow_deploy_conditions(ctx):
         problems.append(f"quick-flow dev deploy: a results.json sora: {e}")
     conv.write_text(conv.read_text().replace(COND_FILES_ROW, "| `config` | `env` | x |\n"), encoding="utf-8")
     r = script(ctx, "run-tests.py", "--conventions", "conventions.md", "--deploy-affected", cyc, cwd=root)
-    expect(r, 1, "Telepítést érintő változások", "nincs `files` sor", problems=problems, label="files sor nélkül")
+    expect(r, 1, "DEPLOY-AFFECTED: no", "Telepítést érintő változások", "nincs `files` sor", problems=problems,
+           label="files sor nélkül")
+    return done(ctx, problems)
+
+
+# ── a telepítés kipróbálásának döntése (`Telepítés kipróbálása a validálásban`) ──
+
+TRIAL_NO = "nem — csak egy kulcs neve változik, a ciklusvég deployja elég"
+SANDBOX_HOOK_CALLS = "#!/bin/sh\necho \"$1\" >> sandbox-calls.txt\nexit 0\n"
+
+
+def _trial_sandbox_project(ctx, trial):
+    """Telepítést érintő teljes flow-s ciklus, `ready` próba-cél (`sandbox` mód) kitöltött hookkal,
+    amely a hívásait a `sandbox-calls.txt`-be írja."""
+    root = _dd_project(ctx, trial=trial, devval="`no — kézzel`", route="—")
+    conv = root / "conventions.md"
+    conv.write_text(conv.read_text().replace("**Próba-telepítés állapota:** `not-needed — nincs`\n"
+                                             "**Próba-telepítés módja:** —\n",
+                                             "**Próba-telepítés állapota:** `ready`\n"
+                                             "**Próba-telepítés módja:** `sandbox`\n"), encoding="utf-8")
+    hook = root / ".alespec-hooks" / "sandbox.sh"
+    hook.parent.mkdir(parents=True, exist_ok=True)
+    hook.write_text(SANDBOX_HOOK_CALLS, encoding="utf-8")
+    hook.chmod(0o755)
+    return root
+
+
+def _sb_entry(root, round_dir=DD_ROUND):
+    try:
+        res = json.loads((root / round_dir / "results.json").read_text(encoding="utf-8")).get("results", [])
+    except (OSError, ValueError):
+        return None
+    return next((e for e in res if e.get("kategoria") == "sandbox"), None)
+
+
+def _sb_run(ctx, root, round_dir=DD_ROUND, env=None):
+    return script(ctx, "run-tests.py", "specs/cycle-01-x/plan.md", "--sandbox", "--round-dir", round_dir,
+                  "--conventions", "conventions.md", "--repo", ".", cwd=root, env=env)
+
+
+def _rt_trial_no_sandbox(ctx):
+    """`Telepítést érint: igen` + `Telepítés kipróbálása a validálásban: nem — …`: a `--sandbox` `exit 0`,
+    a hook nem fut, a kimenet és a `results.json` `NOT_RUN` sora a terv döntését nevezi; `igen`-nel a
+    hook lefut (`down`, `up`, `smoke`)."""
+    problems = []
+    root = _trial_sandbox_project(ctx, TRIAL_NO)
+    r = _sb_run(ctx, root)
+    expect(r, 0, "a terv döntése", "Telepítés kipróbálása a validálásban", problems=problems, label="nem")
+    e = _sb_entry(root)
+    if not e or e.get("status") != "NOT_RUN" or "a terv döntése" not in (e.get("kimaradas") or ""):
+        problems.append(f"nem: a results.json sora: {e}")
+    if (root / "sandbox-calls.txt").exists():
+        problems.append("nem: a hook lefutott")
+    shutil.rmtree(root)
+    root = _trial_sandbox_project(ctx, "igen — kipróbáljuk")
+    r = _sb_run(ctx, root)
+    expect(r, 0, problems=problems, label="igen")
+    calls = (root / "sandbox-calls.txt").read_text().split() if (root / "sandbox-calls.txt").exists() else []
+    if calls[:3] != ["down", "up", "smoke"]:
+        problems.append(f"igen: a hook hívásai: {calls}")
+    return done(ctx, problems)
+
+
+def _rt_trial_ci_runs_sandbox(ctx):
+    """A PR köre: `nem` döntés mellett is próba-telepít — a `pr-validate` mappában és `AS_CI_RUN=1`-gyel
+    a hook lefut."""
+    problems = []
+    for label, rd, env in (("pr-validate", "specs/cycle-01-x/test-report/pr-validate/round-01", None),
+                           ("AS_CI_RUN", DD_ROUND, {"AS_CI_RUN": "1"})):
+        root = _trial_sandbox_project(ctx, TRIAL_NO)
+        r = _sb_run(ctx, root, rd, env)
+        expect(r, 0, problems=problems, label=label)
+        if not (root / "sandbox-calls.txt").exists():
+            problems.append(f"{label}: a PR köre nem próba-telepített — {(r.stdout or '')[-300:]}")
+        shutil.rmtree(root)
+    return done(ctx, problems)
+
+
+def _rt_trial_no_dev_deploy(ctx):
+    """`nem` döntés → a `--dev-deploy --dry-run` `DEV-DEPLOY: skip` a terv döntésével; a lépés `exit 0`,
+    `NOT_RUN` a kimaradás okával, deploy nem fut."""
+    problems = []
+    root = _dd_project(ctx, trial=TRIAL_NO)
+    r = _dd_run(ctx, root, DD_ROUND, "--dry-run")
+    expect(r, 0, "a terv döntése", problems=problems, label="--dry-run")
+    r = _dd_run(ctx, root)
+    expect(r, 0, "a terv döntése", problems=problems, label="a lépés")
+    e = _dd_entry(root)
+    if not e or e.get("status") != "NOT_RUN" or "a terv döntése" not in (e.get("kimaradas") or ""):
+        problems.append(f"a results.json sora: {e}")
+    if (root / "deployed.txt").exists():
+        problems.append("a deploy lefutott")
+    return done(ctx, problems)
+
+
+PS_ROW = "| package-smoke | nehéz | — | `touch smoke-ran.txt` | — | text | — | lokális | validate |\n"
+
+
+def _ps_project(ctx, affected, trial):
+    root = _dd_project(ctx, affected=affected, trial=trial, devval="`no — kézzel`", route="—")
+    conv = root / "conventions.md"
+    conv.write_text(conv.read_text().replace("**package-smoke:** none — a teszt-projekt nem épít csomagot\n", ""),
+                    encoding="utf-8")
+    return root
+
+
+def _rt_trial_no_package_smoke(ctx):
+    """`nem` döntés → a tábla-futás a `package-smoke` sort nem indítja: `NOT_RUN`, a `kimaradas` a terv
+    döntését nevezi, a parancs nem fut; a `--lint` nem ad PS1-et (a sor nélkül sem). A telepítést nem
+    érintő ciklusban (`Telepítést érint: nem`) a projekt-szintű PS1 változatlan: sor nélkül `--lint` PS1."""
+    problems = []
+    root = _ps_project(ctx, "igen — új kulcs", TRIAL_NO)
+    plan = root / "specs" / "cycle-01-x" / "plan.md"
+    plan.write_text(plan.read_text() + PS_ROW, encoding="utf-8")
+    r = script(ctx, "run-tests.py", "specs/cycle-01-x/plan.md", "--conventions", "conventions.md", "--round-dir",
+               DD_ROUND, "--phase", "validate", cwd=root)
+    expect(r, 0, "package-smoke", "a terv döntése", problems=problems, label="a tábla-futás")
+    try:
+        res = json.loads((root / DD_ROUND / "results.json").read_text(encoding="utf-8")).get("results", [])
+    except (OSError, ValueError):
+        res = []
+    e = next((x for x in res if x.get("kategoria") == "package-smoke"), None)
+    if not e or e.get("status") != "NOT_RUN" or "a terv döntése" not in (e.get("kimaradas") or ""):
+        problems.append(f"a package-smoke sora: {e}")
+    if (root / "smoke-ran.txt").exists():
+        problems.append("a package-smoke parancsa lefutott")
+    plan.write_text(plan.read_text().replace(PS_ROW, ""), encoding="utf-8")
+    r = script(ctx, "run-tests.py", "specs/cycle-01-x/plan.md", "--conventions", "conventions.md", "--lint", cwd=root)
+    if "PS1" in (r.stdout or "") + (r.stderr or ""):
+        problems.append(f"nem döntés: a --lint PS1-et ad — {(r.stdout or '')[-300:]}")
+    shutil.rmtree(root)
+    root = _ps_project(ctx, "nem — csak kód", "igen — x")
+    r = script(ctx, "run-tests.py", "specs/cycle-01-x/plan.md", "--conventions", "conventions.md", "--lint", cwd=root)
+    if "PS1" not in (r.stdout or "") + (r.stderr or ""):
+        problems.append(f"nem érintett ciklus: a --lint nem ad PS1-et — {(r.stdout or '')[-300:]}")
+    return done(ctx, problems)
+
+
+def _rt_deploy_affected_two_lines(ctx):
+    """`--deploy-affected` teljes flow-s ciklusra: két sor (`DEPLOY-AFFECTED`, `DEPLOY-TRIAL`), a kilépő kód a
+    döntésé — `igen` + `nem` döntés → `yes` / `no`, `exit 1`; `igen` döntéssel `exit 0`."""
+    problems = []
+    root = _dd_project(ctx, trial=TRIAL_NO)
+    r = script(ctx, "run-tests.py", "--conventions", "conventions.md", "--deploy-affected", "specs/cycle-01-x", cwd=root)
+    expect(r, 1, "DEPLOY-AFFECTED: yes", "DEPLOY-TRIAL: no — a terv döntése", problems=problems, label="nem döntés")
+    shutil.rmtree(root)
+    root = _dd_project(ctx)
+    r = script(ctx, "run-tests.py", "--conventions", "conventions.md", "--deploy-affected", "specs/cycle-01-x", cwd=root)
+    expect(r, 0, "DEPLOY-AFFECTED: yes", "DEPLOY-TRIAL: yes", problems=problems, label="igen döntés")
+    return done(ctx, problems)
+
+
+def _rt_quick_flow_missing_field_yes(ctx):
+    """Quick-flow: a telepítést érintő diff mellett a `spec-plan.md` mezője nélkül `DEPLOY-TRIAL: yes`
+    (`exit 0`); a `nem — …` mezővel `DEPLOY-TRIAL: no` (`exit 1`)."""
+    problems = []
+    cyc = "specs/cycle-01_quick-flow_x"
+    root = _dd_project(ctx, vcs=True)
+    shutil.rmtree(root / "specs" / "cycle-01-x")
+    (root / cyc).mkdir(parents=True)
+    sp = root / cyc / "spec-plan.md"
+    sp.write_text("# Spec-terv\n\nx\n", encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "alap")
+    git(root, "switch", "-q", "-c", "feature/cycle-01_quick-flow_x")
+    (root / "deploy").mkdir()
+    (root / "deploy" / "values.yaml").write_text("a: 1\n", encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "telepítő")
+    r = script(ctx, "run-tests.py", "--conventions", "conventions.md", "--deploy-affected", cyc, cwd=root)
+    expect(r, 0, "DEPLOY-AFFECTED: yes", "DEPLOY-TRIAL: yes", problems=problems, label="mező nélkül")
+    sp.write_text("# Spec-terv\n\n**Telepítés kipróbálása a validálásban:** " + TRIAL_NO + "\n", encoding="utf-8")
+    r = script(ctx, "run-tests.py", "--conventions", "conventions.md", "--deploy-affected", cyc, cwd=root)
+    expect(r, 1, "DEPLOY-AFFECTED: yes", "DEPLOY-TRIAL: no", problems=problems, label="nem mező")
+    return done(ctx, problems)
+
+
+def _da1_rules(got):
+    return [sorted(x[0] for x in g if x[0] == "DA1") for g in got]
+
+
+def _ag_da1_trial_missing(ctx):
+    """`DA1`: `Telepítést érint: igen` mellett a döntés-mező hiánya és ismeretlen szava Must fix (`03`);
+    `igen — …` és `nem — …` mellett nincs `DA1`; `Telepítést érint: nem` mellett a mező nem kell."""
+    conv = _da_conv(devval="`no — kézzel`", route="—")
+    cases = [_da_case(conv, _da_plan(trial=None), msg=True),
+             _da_case(conv, _da_plan(trial="talán — x")),
+             _da_case(conv, _da_plan(trial="igen — kipróbáljuk")),
+             _da_case(conv, _da_plan(trial=TRIAL_NO)),
+             _da_case(conv, _da_plan(affected="nem — csak kód", trial=None))]
+    r, got = _ag_probe(ctx, cases)
+    want = [["DA1"], ["DA1"], [], [], []]
+    if r.returncode != 0 or got is None or _da1_rules(got) != want:
+        return done(ctx, [f"DA1 döntés: rc={r.returncode} {got and _da1_rules(got)} (várt {want}) — "
+                          f"{(r.stderr or '').strip()[-300:]}"])
+    if "Telepítés kipróbálása a validálásban" not in got[0][0][2]:
+        return done(ctx, [f"DA1 döntés: az üzenet nem nevezi a mezőt: {got[0]}"])
+    return done(ctx, [])
+
+
+def _ag_da1_trial_no_without_reason(ctx):
+    """`DA1`: az indok nélküli `nem` Must fix; az indokolt nem."""
+    conv = _da_conv(devval="`no — kézzel`", route="—")
+    r, got = _ag_probe(ctx, [_da_case(conv, _da_plan(trial="nem")), _da_case(conv, _da_plan(trial=TRIAL_NO))])
+    want = [["DA1"], []]
+    if r.returncode != 0 or got is None or _da1_rules(got) != want:
+        return done(ctx, [f"DA1 nem indok nélkül: rc={r.returncode} {got and _da1_rules(got)} (várt {want}) — "
+                          f"{(r.stderr or '').strip()[-300:]}"])
+    return done(ctx, [])
+
+
+def _ag_da2_da4_off_on_no(ctx):
+    """`nem` döntés mellett a `DA2` (a `package-smoke` / `sandbox` sor), a `DA3` (`Smoke-konfiguráció`) és a
+    `DA4` (a dev-deploy mezők és a `dev-test` sor) nem él; `igen`-nel ugyanez a terv mindhármat adja."""
+    conv = _da_conv(rows="| `config` | `env` | x |\n")
+    conv = conv.replace("**package-smoke:** none — a teszt-projekt nem épít csomagot\n", "")
+    def rules(g):
+        return sorted({x[0] for x in g if x[0] in ("DA2", "DA3", "DA4")})
+    cases = [_da_case(conv, _da_plan(trial=TRIAL_NO, devtest=False), da23=True),
+             _da_case(conv, _da_plan(trial="igen — kipróbáljuk", devtest=False), da23=True)]
+    r, got = _ag_probe(ctx, cases)
+    want = [[], ["DA2", "DA3", "DA4"]]
+    if r.returncode != 0 or got is None or [rules(g) for g in got] != want:
+        return done(ctx, [f"DA2–DA4: rc={r.returncode} {got and [rules(g) for g in got]} (várt {want}) — "
+                          f"{(r.stderr or '').strip()[-300:]}"])
+    return done(ctx, [])
+
+
+def _vg_start_trial(ctx, folder, want):
+    root = _dd_project(ctx, trial=None)
+    plan = root / "specs" / "cycle-01-x" / "plan.md"
+    plan.write_text(plan.read_text().replace("**Telepítés kipróbálása a validálásban:** None\n", ""), encoding="utf-8")
+    r = script(ctx, "validate-gate-check.py", "specs/cycle-01-x", "--stage", "start", "--folder", folder,
+               "--conventions", "conventions.md", cwd=root)
+    got = any("Telepítés kipróbálása a validálásban" in line and "✗" in line for line in (r.stdout or "").splitlines())
+    problems = [] if got == want else [f"{folder}: a döntés-mező ✗ pontja {got} (várt {want}) — {(r.stdout or '')[-400:]}"]
+    if want and "drift-check.py" not in (r.stdout or ""):
+        problems.append(f"{folder}: a pótlás útja hiányzik")
+    plan.write_text(plan.read_text().replace("**Telepítést érint:** igen — új kulcs\n",
+                                             "**Telepítést érint:** igen — új kulcs\n"
+                                             "**Telepítés kipróbálása a validálásban:** " + TRIAL_NO + "\n"),
+                    encoding="utf-8")
+    r = script(ctx, "validate-gate-check.py", "specs/cycle-01-x", "--stage", "start", "--folder", folder,
+               "--conventions", "conventions.md", cwd=root)
+    if any("Telepítés kipróbálása a validálásban" in line and "✗" in line for line in (r.stdout or "").splitlines()):
+        problems.append(f"{folder}: a kitöltött mező mellett is ✗")
+    return problems
+
+
+def _vg_start_trial_missing(ctx):
+    """A validálás belépője: `Telepítést érint: igen`, a döntés-mező nélkül → ✗ a pótlás útjával
+    (`validate`); a `dev-test` mappában nem; a kitöltött mezővel nem."""
+    return done(ctx, _vg_start_trial(ctx, "validate", True) + _vg_start_trial(ctx, "dev-test", False))
+
+
+def _vg_start_trial_missing_pr_validate_ok(ctx):
+    """A PR köre (`pr-validate`): a hiányzó döntés-mező nem állítja meg (ott a tény dönt)."""
+    return done(ctx, _vg_start_trial(ctx, "pr-validate", False))
+
+
+def _vg_expected_no_sandbox_on_no(ctx):
+    """A záró kapu a `sandbox` kategóriát a próba-céllal rendelkező, telepítést érintő ciklus teljes körétől
+    várja — `igen` döntésnél (a sor hiánya ✗), `nem`-nél nem."""
+    problems = []
+    for trial, want in (("igen — kipróbáljuk", True), (TRIAL_NO, False)):
+        root = _trial_sandbox_project(ctx, trial)
+        v = root / "specs" / "cycle-01-x" / "test-report" / "validate"
+        (v / "round-01").mkdir(parents=True, exist_ok=True)
+        (v / "validation-report.md").write_text(FR_REPORT, encoding="utf-8")
+        (v / "round-01" / "results.json").write_text(json.dumps({"results": [{"kategoria": "unit", "status": "PASS"}]}),
+                                                      encoding="utf-8")
+        r = script(ctx, "validate-gate-check.py", "specs/cycle-01-x", "--stage", "close", "--folder", "validate",
+                   "--conventions", "conventions.md", cwd=root)
+        missing = any("sandbox" in line and "✗" in line for line in (r.stdout or "").splitlines())
+        if missing != want:
+            problems.append(f"{trial}: a sandbox hiánya {missing} (várt {want}) — {(r.stdout or '')[-300:]}")
+        shutil.rmtree(root)
+    return done(ctx, problems)
+
+
+def _fr_skip_trial_no_refused(ctx):
+    """`Telepítést érint: igen` + `nem` döntés: a helyi kör `sandbox` sora `NOT_RUN` (a terv döntése) → a
+    `pr-round.py skip` nem hagyja ki a PR körét (`exit 1`, `RUN:`) — a PR köre próbával lefut."""
+    root = _fr_repo(ctx, plan="**Telepítést érint:** igen — a deploy/ változik\n"
+                              "**Telepítés kipróbálása a validálásban:** " + TRIAL_NO + "\n")
+    res = root / FR_CYCLE / "test-report" / "validate" / "round-01" / "results.json"
+    data = json.loads(res.read_text(encoding="utf-8"))
+    data["results"].append({"kategoria": "sandbox", "status": "NOT_RUN",
+                            "kimaradas": "a terv döntése: Telepítés kipróbálása a validálásban: nem — x"})
+    _fr_commit(root, res.relative_to(root).as_posix(), json.dumps(data), "a kör eredménye")
+    problems = []
+    r = script(ctx, "pr-round.py", "skip", FR_CYCLE, "--base", "main", cwd=root)
+    expect(r, 1, "RUN:", "NOT_RUN", problems=problems, label="nem döntés")
     return done(ctx, problems)
 
 
@@ -3496,7 +3791,8 @@ def _mac_format_4(ctx):
 def _sandbox_open(state):
     def run(ctx):
         cyc = "cycle-01-x"
-        plan = "# Terv\n\n**Telepítést érint:** igen — új konfigurációs kulcs\n"
+        plan = ("# Terv\n\n**Telepítést érint:** igen — új konfigurációs kulcs\n"
+                "**Telepítés kipróbálása a validálásban:** igen — kipróbáljuk\n")
         root = project(ctx, conventions(trial=state, mode="`sandbox`" if state == "planned" else "—"), cycle=cyc, files={f"specs/{cyc}/plan.md": plan})
         problems = []
         r = script(ctx, "run-tests.py", f"specs/{cyc}/plan.md", "--sandbox", "--round-dir",
@@ -6908,6 +7204,9 @@ for c in cases:
             open(rel, "w", encoding="utf-8").write(body)
         agc.check_deploy_affected(text, "conventions.md", f)
         agc.check_dev_deploy_validation(text, "conventions.md", ".", f, code_only=c.get("code_only", False))
+        if c.get("da23"):
+            agc.check_deploy_trial_row(text, "conventions.md", f)
+            agc.check_smoke_config(text, "conventions.md", ".", f)
     out.append([[r, p] + ([m] if c.get("msg") else []) for r, p, m in f.items])
 print(json.dumps(out))
 """
@@ -6925,7 +7224,7 @@ def _ag_probe(ctx, cases):
 # ── DA1 a feltétel-táblából, DA4 — a dev deploy a validálásban ───────────────
 
 DA_SECS = ["environment_coords", "plan_deployment", "machine_run_table"]
-DA_FLDS = ["f_deploy_affected", "f_dev_deploy_validate", "f_dev_config"]
+DA_FLDS = ["f_deploy_affected", "f_deploy_trial", "f_dev_deploy_validate", "f_dev_config"]
 DA_KF = ("\n## Konfiguráció\n\n| Paraméter | Honnan jön (default / fájl / env) | Lokális futás | Unit/integrációs teszt "
          "| Konténer / compose | Dev deploy | Ha hiányzik | Hatás | Igazoló teszt |\n|---|---|---|---|---|---|---|---|---|\n"
          "| `payment.timeout` | env `PAYMENT_TIMEOUT` | 5s | 5s | 5s | — | 5s | időkorlát | `test_timeout` |\n")
@@ -6935,8 +7234,10 @@ DA_DEVTEST = "| e2e-dev | nehéz | — | `python3 -c pass` | — | junit | — |
 
 
 def _da_plan(affected="igen — új környezeti változó (`PAYMENT_TIMEOUT`)", dev=None, devconf=None, paths="`src/app.py`",
-             devtest=True):
+             devtest=True, trial="igen — kipróbáljuk"):
     head = "## {environment_coords}\n\n### {plan_deployment}\n\n**{f_deploy_affected}:** " + affected + "\n"
+    if trial is not None:
+        head += "**{f_deploy_trial}:** " + trial + "\n"
     if dev is not None:
         head += "**{f_dev_deploy_validate}:** " + dev + "\n"
     if devconf is not None:
@@ -6954,9 +7255,9 @@ def _da_conv(rows="| `files` | `deploy/**` | a telepítő készlet |\n| `config`
     return conv
 
 
-def _da_case(conv, plan, code_only=False, msg=False, files=None):
+def _da_case(conv, plan, code_only=False, msg=False, files=None, da23=False):
     return {"check": "deploy", "conv": conv, "secs": DA_SECS, "flds": DA_FLDS, "plan": plan,
-            "code_only": code_only, "msg": msg, "files": files or {}}
+            "code_only": code_only, "msg": msg, "files": files or {}, "da23": da23}
 
 
 def _ag_deploy_conditions_files(ctx):
@@ -9146,6 +9447,19 @@ CASES = [
     ("run-tests/dev-deploy-pr-validate-skip", _dd_pr_validate_skip),
     ("validate-gate-check/diff-deploy-drift", _vg_diff_deploy_drift),
     ("run-tests/quick-flow-deploy-conditions", _rt_quick_flow_deploy_conditions),
+    ("run-tests/deploy-trial-no-sandbox", _rt_trial_no_sandbox),
+    ("run-tests/deploy-trial-no-dev-deploy", _rt_trial_no_dev_deploy),
+    ("run-tests/deploy-trial-no-package-smoke", _rt_trial_no_package_smoke),
+    ("run-tests/deploy-trial-ci-runs-sandbox", _rt_trial_ci_runs_sandbox),
+    ("run-tests/deploy-affected-two-lines", _rt_deploy_affected_two_lines),
+    ("run-tests/quick-flow-missing-field-yes", _rt_quick_flow_missing_field_yes),
+    ("analyze-gate-check/da1-trial-missing", _ag_da1_trial_missing),
+    ("analyze-gate-check/da1-trial-no-without-reason", _ag_da1_trial_no_without_reason),
+    ("analyze-gate-check/da2-da4-off-on-no", _ag_da2_da4_off_on_no),
+    ("validate-gate-check/start-trial-missing", _vg_start_trial_missing),
+    ("validate-gate-check/start-trial-missing-pr-validate-ok", _vg_start_trial_missing_pr_validate_ok),
+    ("validate-gate-check/expected-no-sandbox-on-no", _vg_expected_no_sandbox_on_no),
+    ("pr-round/skip-deploy-trial-no-refused", _fr_skip_trial_no_refused),
     ("docs-tree-check/index-order", _dg_index_order),
     ("docs-tree-check/point-reference", _dg_point_reference),
     ("version-bump/no-product-change", _vb_no_product_change),

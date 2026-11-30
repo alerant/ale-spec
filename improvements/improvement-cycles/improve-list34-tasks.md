@@ -25,7 +25,7 @@
 
 - [x] `P1` — a scriptek (`doc_parsers`, `run-tests.py`, `validate-gate-check.py`; a `pr-round.py` változatlansága) és a lang-kulcsok
 - [x] `P2` — `analyze-gate-check.py` (`DA1`–`DA4`)
-- [ ] `P3` — T0-esetek
+- [x] `P3` — T0-esetek
 - [ ] `P4` — a promptok (`hu`, `en`), a quick-flow mérete
 - [ ] `P7` — a forrás-pontok scriptjei (`plugin_loader`, `plugin-run`, `analyze-gate-check` `SRC1`) és a lang-kulcsok
 - [ ] `P8` — a forrás-pontok T0-esetei
