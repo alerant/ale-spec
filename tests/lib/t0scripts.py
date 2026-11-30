@@ -6496,6 +6496,46 @@ def _python_prefix(ctx):
     return done(ctx, problems)
 
 
+def _agent_gitignore(ctx):
+    """Izolált telepítésnél az ágens-fájlok a `.gitignore`-ban (a telepített utak második szintje és a
+    nyilvántartás), a `.github/workflows/` nem; a követett ágens-fájlokhoz a `git rm -r --cached` parancs
+    sora, a git indexe érintetlen; központosított újratelepítés a blokkot kiveszi."""
+    from . import layout
+    from .matrix import Combo
+    problems = []
+    root = ctx.workdir / "gi"
+    (root / ".github" / "workflows").mkdir(parents=True)
+    (root / ".github" / "workflows" / "ci.yml").write_text("on: push\n", encoding="utf-8")
+    git(root, "init", "-q", "-b", "main"); git(root, "add", "-A"); git(root, "commit", "-q", "-m", "init")
+    res = layout.install(Combo("copilot", "hu", "hu"), root)
+    if res.returncode != 0:
+        return done(ctx, [f"a telepítés bukott — {(res.stdout + res.stderr)[-300:]}"])
+    gi = (root / ".gitignore").read_text(encoding="utf-8")
+    for rule in (".github/agents/", ".github/skills/", ".github/scripts/", ".github/alespec-blocks/",
+                 ".github/alespec-install.json", ".github/copilot/settings.json"):
+        if rule not in gi.splitlines():
+            problems.append(f"izolált: hiányzik a `.gitignore` szabálya: {rule}")
+    if "workflows" in gi:
+        problems.append("izolált: a `.github/workflows/` a `.gitignore`-ba került")
+    git(root, "add", "-A")
+    staged = git(root, "diff", "--cached", "--name-only").stdout.split()
+    leak = [f for f in staged if f.startswith(".github/") and f != ".github/workflows/ci.yml"]
+    if leak:
+        problems.append(f"izolált: követhető ágens-fájl maradt: {leak[:3]}")
+    git(root, "commit", "-q", "-m", "telepítés")
+    git(root, "add", "-f", ".github/agents"); git(root, "commit", "-q", "-m", "régi: követett ágensek")
+    res = layout.install(Combo("copilot", "hu", "hu"), root)
+    if "git rm -r --cached -- .github/agents" not in res.stdout:
+        problems.append(f"követett ágens-fájl: nincs kiírva a parancs — {res.stdout[-400:]}")
+    if not git(root, "ls-files", ".github/agents").stdout.strip():
+        problems.append("követett ágens-fájl: a telepítő kivette az indexből")
+    res = layout.install(Combo("copilot", "hu", "hu", ci_agent="copilot"), root,
+                         extra_args=["--git-provider", "github"])
+    if res.returncode != 0 or "ale-spec: agent files" in (root / ".gitignore").read_text(encoding="utf-8"):
+        problems.append(f"központosított: a blokk maradt (rc={res.returncode}) — {(res.stdout + res.stderr)[-300:]}")
+    return done(ctx, problems)
+
+
 PRODUCT_SCRIPTS = ("alespec-version", "cycle-status", "local-tls", "main-ahead-check", "roadmap-close",
                    "roadmap-merge", "secrets-check", "version-bump", "worktree-setup",
                    "write-scope-check", "cycle-open", "git-preflight", "phase-commit", "small-change-check",
@@ -9641,6 +9681,7 @@ CASES = [
     ("phase-close/bugfix-resume-09a-centralized", _pcl_resume_09a_centralized),
     ("phase-close/bugfix-resume-09a-isolated", _pcl_resume_09a_isolated),
     ("phase-close/bugfix-resume-09c", _pcl_resume_09c),
+    ("install/agent-gitignore", _agent_gitignore),
     ("finish-pr/github", _finish_pr_github),
     ("finish-pr/gitlab", _finish_pr_gitlab),
     ("finish-pr/stops", _finish_pr_stops),

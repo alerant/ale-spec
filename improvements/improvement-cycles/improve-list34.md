@@ -701,6 +701,17 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
 - 2026-11-30 — javítás (a próbatelepítésen észrevéve): az `install.sh --help` és az `install.ps1` súgója (és a fejléc-
   megjegyzések) a projekt nyelvének alapértékét még `hu`-nak írta, pedig ebben a körben `en` lett; most `default: en`.
   Rövid teszt: `bash -n install.sh`; a `.ps1` BOM-ja megmaradt.
+- 2026-11-30 — a Felhasználó kérése (*„a .gitlab fájlok nem kerültek automatikusan gitignore-ba. Minden ágens fájl
+  automatikusan oda kell kerülni. kivéve ezalól a github pipeline fájlok”*; a projektjében a `.github/` volt az — kézzel
+  ignorálta; döntései: *„Csak izolált módban”*, a követett fájlokra *„Kiírja a parancsot”*): az `install-helper.py`
+  új `setup_agent_gitignore`-ja izolált telepítésnél a `.gitignore` saját blokkjába (`# ale-spec: agent files …`) veszi
+  a telepített utak második szintjét (pl. `.claude/skills/`, `.github/agents/`), a nyilvántartást
+  (`alespec-install.json`) és a platform beállítását (`.claude/settings.json`, `.github/copilot/settings.json`); a
+  `.github/workflows/` és a mappák más saját fájljai érintetlenek. Követett ágens-fájlnál a git indexéhez nem nyúl,
+  kiírja a `git rm -r --cached -- <utak>` és a commit sorát. Központosított telepítésnél a blokk nincs (a CI a repóból
+  futtatja a keretet), egy korábbi izolált blokkot kivesz. Új T0: `install/agent-gitignore`; doksi (hu, en):
+  `installation.md`; `ale-spec-directory-structure.md`. Rövid teszt: a T0 script-esetek mind (457) zöldek, az új eset
+  is; a referencia-jegyzék (`.gitignore`) újra elfogadva.
 
 ## 8. Végrehajtási utasítás
 

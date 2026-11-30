@@ -2656,6 +2656,89 @@ _SECRETS_GITIGNORE = (".alespec-secrets/*", "!.alespec-secrets/README.md",
 _SECRETS_DENY = ("Read(./.alespec-secrets/**)", "Edit(./.alespec-secrets/**)")
 
 
+# ── az ágens-fájlok a `.gitignore`-ban (csak izolált telepítésnél) ─────────────────────
+# Izolált úton a telepített keret (skillek, subagentek, scriptek, blokkok, a platform
+# beállítása és nyilvántartása) a fejlesztő gépéé: minden telepítés újraírja, ezért nem
+# követett. A szabályok a telepítő által most kiírt utak második szintjéből jönnek (pl.
+# `.claude/skills/`, `.github/agents/`), így a `.github/workflows/` — a projekt pipeline-ja — és
+# a projekt más saját fájljai érintetlenek. Központosított úton a CI a repóból futtatja a
+# keretet, ezért ott a blokk kimarad (egy korábbi izolált telepítés blokkját a telepítő
+# kiveszi). A már követett fájlokhoz a telepítő nem nyúl: a kivétel parancsát kiírja.
+AGENT_GITIGNORE_HEAD = "# ale-spec: agent files (isolated install; every install rewrites them)"
+
+
+def agent_gitignore_rules(platform, new_files):
+    rules = set()
+    for rel in new_files:
+        parts = rel.split("/")
+        if len(parts) < 2 or parts[0].startswith(".alespec-") or parts[0] == ".ci":
+            continue
+        rules.add(f"{parts[0]}/{parts[1]}" + ("/" if len(parts) > 2 else ""))
+    rules.add(registry_rel(platform))
+    # a platform beállítását a telepítő a fájllistán kívül írja (közös fájl): az is ágens-fájl
+    if platform == "copilot":
+        rules.add(".github/copilot/settings.json")
+    elif platform == "claude":
+        rules.add(".claude/settings.json")
+    return sorted(rules)
+
+
+def _drop_agent_block(lines):
+    """A `.gitignore` sorai a telepítő ágens-blokkja nélkül (a fejléctől az első üres sorig)."""
+    out, skip = [], False
+    for line in lines:
+        if line == AGENT_GITIGNORE_HEAD:
+            skip = True
+            continue
+        if skip and not line.strip():
+            skip = False
+            continue
+        if not skip:
+            out.append(line)
+    return out
+
+
+def setup_agent_gitignore(dest_path, platform, new_files):
+    dest = Path(dest_path)
+    gitignore = dest / ".gitignore"
+    lines = gitignore.read_text(encoding="utf-8").splitlines() if gitignore.exists() else []
+    if SDD_MODE == "centralized":
+        if AGENT_GITIGNORE_HEAD in lines:
+            gitignore.write_text("\n".join(_drop_agent_block(lines)).rstrip("\n") + "\n", encoding="utf-8")
+            print("  .gitignore: the agent-file rules of an earlier isolated install were removed — "
+                  "on the centralized path the CI runs the framework from the repository.")
+        return
+    rules = agent_gitignore_rules(platform, new_files)
+    old = set()
+    if AGENT_GITIGNORE_HEAD in lines:
+        i = lines.index(AGENT_GITIGNORE_HEAD) + 1
+        while i < len(lines) and lines[i].strip():
+            old.add(lines[i]); i += 1
+    merged = sorted(old | set(rules))
+    if merged != sorted(old) or AGENT_GITIGNORE_HEAD not in lines:
+        body = _drop_agent_block(lines)
+        while body and not body[-1].strip():
+            body.pop()
+        if body:
+            body.append("")
+        body += [AGENT_GITIGNORE_HEAD] + merged + [""]
+        gitignore.write_text("\n".join(body), encoding="utf-8")
+    import subprocess
+    try:
+        r = subprocess.run(["git", "ls-files", "-z", "--", *[x.rstrip("/") for x in merged]], cwd=dest,
+                           capture_output=True, text=True, timeout=30)
+        tracked = [t for t in r.stdout.split("\0") if t] if r.returncode == 0 else []
+    except (OSError, subprocess.SubprocessError):
+        tracked = []
+    if tracked:
+        paths = [m.rstrip("/") for m in merged
+                 if any(t == m or (m.endswith("/") and t.startswith(m)) for t in tracked)]
+        print("  .gitignore: the agent files are ignored now, but " + str(len(tracked)) + " of them are still "
+              "tracked by git. To stop tracking them (the files stay on disk), run in the project:")
+        print("    git rm -r --cached -- " + " ".join(paths))
+        print('    git commit -m "chore: ale-spec agent files out of git (.gitignore)"')
+
+
 def setup_secrets(src_dir, dest_path, platform):
     """A `.alespec-secrets/` és a `.alespec-env/` mappa, a `.gitignore`-szabály, és Claude
     Code-nál a `permissions.deny`. A README-ket a `refresh_alespec_readmes` írja (minden
@@ -3393,6 +3476,7 @@ def main():
     files = apply_plan(dest_path, platform, new_files, plan, ON_MODIFIED, ON_CONFLICT)
     sync_git_provider(dest_path, platform)
     setup_secrets(src_dir, dest_path, platform)
+    setup_agent_gitignore(dest_path, platform, new_files)
     setup_hooks(src_dir, dest_path)
     if platform == "copilot":
         COPILOT_SETTINGS_ENTRY = apply_copilot_settings(dest_path, models, own_registry,
