@@ -12,6 +12,7 @@
   "as-merge-deploy-test": "input: @specs/cycle-NN-<name>",
   "as-create-pr": "input: @specs/cycle-NN-<name>",
   "as-merge": "input: @specs/cycle-NN-<name>",
+  "as-finish-pr": "input: @specs/cycle-NN-<name>",
   "as-brainstorm": "<the topic in free text> | <NN, the working file to continue>",
   "as-report-bug": "<the bug: description, log, Jira ticket> [found-in: <release>] | brainstorm: NN",
   "as-external-review-create": "[input: @specs/cycle-NN-<name>]",

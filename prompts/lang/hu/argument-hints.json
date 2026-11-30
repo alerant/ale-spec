@@ -12,6 +12,7 @@
   "as-merge-deploy-test": "input: @specs/cycle-NN-<név>",
   "as-create-pr": "input: @specs/cycle-NN-<név>",
   "as-merge": "input: @specs/cycle-NN-<név>",
+  "as-finish-pr": "input: @specs/cycle-NN-<név>",
   "as-brainstorm": "<a téma szabad szöveggel> | <NN, a folytatandó munkafájl>",
   "as-report-bug": "<a hiba leírása, log, Jira-jegy> [found-in: <kiadás>] | brainstorm: NN",
   "as-external-review-create": "[input: @specs/cycle-NN-<név>]",

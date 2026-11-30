@@ -42,7 +42,7 @@ Ha a ciklus végén PR-t adsz fel, és a PR-t a projekt saját CI-a dolgozza fel
              --sdd-mode isolated --git-provider github      # vagy: --git-provider gitlab
 ```
 
-A `/as-project-setup` ciklusvég-kérdésére („Van-e PR feladás?”) `igen` → a `conventions.md` `## Review and merge` szakaszába `PR submission: yes` kerül. A ciklus végén a `/as-merge-deploy-test` helyett két lépés jön: `/as-create-pr` (a fejlesztő gépéről nyitja a PR-t, `gh pr create` / `glab mr create`), majd a CI zöldje és a jóváhagyás után `/as-merge`. A gyakorló móddal együtt is működik (`--training-mode`).
+A `/as-project-setup` ciklusvég-kérdésére („Van-e PR feladás?”) `igen` → a `conventions.md` `## Review and merge` szakaszába `PR submission: yes` kerül. A ciklus végén a `/as-merge-deploy-test` helyett két lépés jön: `/as-create-pr` (a fejlesztő gépéről nyitja a PR-t, `gh pr create` / `glab mr create`), majd a CI zöldje és a jóváhagyás után `/as-merge` — vagy, ha a PR-t a szolgáltató felületén olvasztjátok be, a beolvasztás után `/as-finish-pr`. A gyakorló móddal együtt is működik (`--training-mode`).
 
 ## Projekt-beállítás
 
@@ -201,7 +201,7 @@ A dokumentáció szinkronban van a megvalósult rendszerrel, a konzisztencia-kap
 /as-merge-deploy-test input: @specs/cycle-01-slugify
 ```
 
-PR nélküli projektben (ez a példa) a ciklusvég ellenőrzi, hogy a validálás a mai fő ágon futott (ha a fő ág mozdult, megáll, és a szinkron meg az újravalidálás parancsát adja), lépteti a verziót (`0.1.0` → `0.2.0`), a ciklus ágán lezárja a roadmapot, és megerősítés után beolvaszt — minden commit előtt titok-próbával; ha be van állítva telepítés, előtte telepít a teszt-környezetre, és dev-tesztet futtat. PR-es projektben izolált úton két lépés: `/as-create-pr`, majd `/as-merge`; központosított úton a `/as-create-pr` után a PR körét a CI viszi, a zöld pipa után a PR-t te olvasztod be. A PR-es lezárás izolált módban: lásd a [Telepítés](#telepítés) példáját.
+PR nélküli projektben (ez a példa) a ciklusvég ellenőrzi, hogy a validálás a mai fő ágon futott (ha a fő ág mozdult, megáll, és a szinkron meg az újravalidálás parancsát adja), lépteti a verziót (`0.1.0` → `0.2.0`), a ciklus ágán lezárja a roadmapot, és megerősítés után beolvaszt — minden commit előtt titok-próbával; ha be van állítva telepítés, előtte telepít a teszt-környezetre, és dev-tesztet futtat. PR-es projektben izolált úton két lépés: `/as-create-pr`, majd `/as-merge`; központosított úton a `/as-create-pr` után a PR körét a CI viszi, a zöld pipa után a PR-t te olvasztod be, és utána az `/as-finish-pr` zárja le a ciklust a gépeden. A PR-es lezárás izolált módban: lásd a [Telepítés](#telepítés) példáját.
 
 **Keletkezik:** `VERSION` `0.2.0`, a roadmapon `✅`, a ciklus a `main`-en.
 

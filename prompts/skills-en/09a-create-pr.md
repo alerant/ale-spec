@@ -11,9 +11,11 @@ prerequisites:
 output:
   - "A pushed cycle branch + an opened PR at the provider of conventions.md"
   - "specs/cycle-NN-<name>/cycle-status.md — generated cycle status, committed before the push"
+  - "specs/roadmap.md — the cycle closed (✅) on the cycle branch, part of the PR"
 prev: as-doc-sync
 next: as-merge
 scripts:
+  - "scripts/roadmap-close.py — closing the cycle in the roadmap (✅), before the push, on the cycle branch"
   - "scripts/cycle-status.py — the generated cycle-status.md (--write)"
   - "scripts/plugin-run.py — the phase's plugin anchors (before_create_pr, after_create_pr)"
   - "scripts/drift-check.py — the gate of a pending drift and the check of the incorporation"
@@ -90,8 +92,8 @@ At the phase's two anchors the project's plugin instances run (`.alespec-plugins
 
 1. **Pre-merge doc-sync check** (DS23.2) — has code changed since `08`.
 2. **Integration update:** bringing the main branch into the cycle branch (W2) — so that we do not open the PR on an obsolete base.
-3. **Opening the PR with a single push:** the commit of the generated cycle status, pushing the cycle branch and creating the PR. <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
-4. **Handover:** on the isolated path to `as-merge`, on the centralized path to the CI.
+3. **Opening the PR with a single push:** the commit of the roadmap closing and the generated cycle status, pushing the cycle branch and creating the PR. <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
+4. **Handover:** on the isolated path to `as-merge`, on the centralized path to the CI; if the PR is merged on the provider's web page, `as-finish-pr` closes after the merge.
 
 > **🔴 The validation of the PR round does NOT run here.** On this path the validation of the code merged with the fresh main branch happens in the **`as-merge`** phase, **before** the code reaches the main branch. Here only the PR is opened.
 
@@ -133,16 +135,17 @@ On a conflict the *Handling a merge conflict* rules of `as-merge-deploy-test` ap
 
 ## 3. Opening the PR
 
-1. **Generated cycle status — before the push:**
+1. **Closing the roadmap and the generated cycle status — before the push:**
    <!-- INCLUDE:shared/python-cmd.md -->
    ```bash
+   python3 <platform-scripts-mappa>/roadmap-close.py specs/cycle-NN-<cycle-name>
    python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name> --write
    ```
-   `cycle-status.md` is a **generated file**: a rendering of the evidence, never a source. If `cycle-status.md` or the `ale-spec.version` file of the cycle folder changed, commit it onto the cycle branch — only these two files; if neither changed, there is no commit:
+   `roadmap-close.py` writes a `✅` after the heading of the cycle (`exit 1`: no such heading — **STOP**, do not guess). So the closing is **part of the PR**: if the PR is merged on the provider's web page, the closed roadmap gets to `main` without a separate closing commit. If the PR is rejected, the cycle goes on on its own branch, and the new PR carries the same. `cycle-status.md` is a **generated file**: a rendering of the evidence, never a source. If the roadmap, `cycle-status.md` or the `ale-spec.version` file of the cycle folder changed, commit them onto the cycle branch — only these three files; if none changed, there is no commit:
    ```bash
    # in a training installation the warning at the top of the files (otherwise it writes nothing)
-   python3 <platform-scripts-mappa>/training_banner.py specs/cycle-NN-<cycle-name>/cycle-status.md
-   git add specs/cycle-NN-<cycle-name>/cycle-status.md specs/cycle-NN-<cycle-name>/ale-spec.version
+   python3 <platform-scripts-mappa>/training_banner.py specs/roadmap.md specs/cycle-NN-<cycle-name>/cycle-status.md
+   git add specs/roadmap.md specs/cycle-NN-<cycle-name>/cycle-status.md specs/cycle-NN-<cycle-name>/ale-spec.version
    git commit -m "cycle-NN: 09a-create-pr"
    ```
 2. **Pushing the branch — a single push:**
@@ -153,7 +156,7 @@ On a conflict the *Handling a merge conflict* rules of `as-merge-deploy-test` ap
    - **GitHub:** `gh pr create --base <target> --head feature/cycle-NN-<cycle-name> --title "cycle-NN: <title>" --body-file specs/cycle-NN-<cycle-name>/test-report/validate/round-NN/code-review.md`
    - **GitLab:** `glab mr create --source-branch feature/cycle-NN-<cycle-name> --target-branch <target> --title "cycle-NN: <title>" --description "$(cat specs/cycle-NN-<cycle-name>/test-report/validate/round-NN/code-review.md)" --yes` (without `--source-branch` and `--yes` `glab` would ask interactively)
    - **Bitbucket:** according to the access command of `conventions.md`, over the REST API or the CLI.
-4. **Do NOT merge the PR**, and do **not** switch to the main branch — on the isolated path the merge is the job of `as-merge`, on the centralized path it is up to a human on the PR; accepting the PR is a human decision on both paths. After the PR is opened, **do not commit and do not push** onto the cycle branch: every push on the PR starts a new CI round.
+4. **Do NOT merge the PR**, and do **not** switch to the main branch — on the isolated path the merge is the job of `as-merge`, on the centralized path (and if the PR is merged on the provider's web page) it is up to a human on the PR; accepting the PR is a human decision on both paths. After the PR is opened, **do not commit and do not push** onto the cycle branch: every push on the PR starts a new CI round.
 
 > **A non-interactive (CI) run:** if the skill would want to ask something in this mode (a missing target branch, an ambiguous provider configuration), **the question = STOP**: write the question into `specs/cycle-NN-<cycle-name>/create-pr-questions.md`, run the `after_create_pr` anchor on the stop branch (`plugin-run.py --point after_create_pr --cycle-dir specs/cycle-NN-<cycle-name> --stopped` — its plugin instances, for example a notification, learn from the question file what happened), and the adapter returns with `exit 2`. Do not invent an answer.
 
@@ -163,7 +166,6 @@ On a conflict the *Handling a merge conflict* rules of `as-merge-deploy-test` ap
 
 **The `after_create_pr` anchor — after opening the PR, before the closing message:** `python3 <platform-scripts-mappa>/plugin-run.py --point after_create_pr --cycle-dir specs/cycle-NN-<cycle-name>` — once; its plugin instances (for example a `webhook` notification, a `jira` comment) learn from the cycle's files what happened. A `FAIL_*` is only a warning line in the closing message here (the phase's work has already happened); `exit 3` → a call of an `mcp` / `agent` instance, then the printed `--resume`. The anchor's folder (`test-report/<…>/plugins/`) hides itself from git — no commit is needed.
 
-1. Do **NOT** touch the roadmap yet: the roadmap closing (`✅`) is done by `09b`: after the green result of the merge gate, before the merge, on the cycle's branch.
-2. Give the user the PR link and the next step. `phase-close.py` gives the closing tail according to the `SDD mode` field of `conventions.md`: on the isolated path the next command is `/as-merge`, on the centralized path there is no local command and no `/clear` — the CI runs the PR round, and after the green check the developer merges the PR. **For a bugfix or a priority cycle, on the centralized path** (the `bugfix` or `priority` tag of the name), if a suspended cycle waits for it, the tail gives its continuation too: the return to the suspended cycle is given by the tail of `phase-close.py` (the warning, the branch, the phase where it stopped, standing on the main branch the switch command, the synchronization command and the expected continuation) — do not rewrite it, and do not add your own `git switch` line. If the last line of the tail is the switch-back question, wait for the answer: on yes, if the worktree is clean (`git status --porcelain` is empty), run `git switch <branch>`, and say that `/clear` comes now, then the command of the tail; if the worktree is not clean, do not switch — say which files are not clean. On no you do not switch. If the tail has a `cd` line (the branch is in another worktree), there is no question: the user continues there, in a new session. In a CI run the tail has no question, and you do not switch branches.
+1. Give the user the PR link and the next step. `phase-close.py` gives the closing tail according to the `SDD mode` field of `conventions.md`: on the isolated path the next command is `/as-merge`, with one line saying that if the PR is merged on the provider's web page, `/as-finish-pr` closes after the merge; on the centralized path the CI runs the PR round, after the green check the developer merges the PR at the provider, and **after the merge** `/as-finish-pr` closes the cycle on their machine. For a bugfix or a priority cycle the continuation of the suspended cycle is given by the tail of the closing step (`/as-merge` or `/as-finish-pr`), not by this one.
 
 <!-- INCLUDE:lang/09-merge.md#zaro-uzenet-create-pr -->

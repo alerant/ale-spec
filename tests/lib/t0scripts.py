@@ -6499,7 +6499,7 @@ def _python_prefix(ctx):
 PRODUCT_SCRIPTS = ("alespec-version", "cycle-status", "local-tls", "main-ahead-check", "roadmap-close",
                    "roadmap-merge", "secrets-check", "version-bump", "worktree-setup",
                    "write-scope-check", "cycle-open", "git-preflight", "phase-commit", "small-change-check",
-                   "plugin-run")
+                   "plugin-run", "finish-pr")
 
 
 def _cp1252(ctx):
@@ -6555,9 +6555,9 @@ def _phase_close_not_a_bug(ctx):
 
 
 def _phase_close_09a_sdd(ctx):
-    """A `09a` farka az `SDD mode` szerint: központosított úton nincs `/as-merge` és nincs
-    `/clear`-sor, a CI-ről szóló mondat áll; izolált úton a `/clear` és az `/as-merge`
-    kódblokk; a hibás érték `exit 2`."""
+    """A `09a` farka az `SDD mode` szerint: központosított úton nincs `/as-merge`, a CI-ről szóló
+    mondat és az `/as-finish-pr` kódblokk áll; izolált úton a `/clear`, az `/as-merge` kódblokk és a
+    szolgáltatónál beolvasztott PR sora (`/as-finish-pr`); a hibás érték `exit 2`."""
     keys = json.loads((ROOT / "prompts/lang/status-keys.json").read_text(encoding="utf-8"))["hu"]["ui"]
     c = "specs/cycle-01-x"
     problems = []
@@ -6570,13 +6570,129 @@ def _phase_close_09a_sdd(ctx):
         r = script(ctx, "phase-close.py", "--phase", "09a", "--result", "pass", "--cycle", c, cwd=root)
         out = r.stdout or ""
         if mode == "centralized":
-            expect(r, 0, keys["pc_09a_centralized"], problems=problems, label=mode)
-            if "/as-merge" in out or keys["pc_clear"] in out:
-                problems.append(f"{mode}: a farokban `/as-merge` vagy `/clear`-sor áll — {out.strip()[-240:]}")
+            expect(r, 0, keys["pc_09a_centralized"], f"/as-finish-pr input: @{c}", problems=problems, label=mode)
+            if "/as-merge " in out:
+                problems.append(f"{mode}: a farokban `/as-merge` áll — {out.strip()[-240:]}")
         elif mode == "isolated":
-            expect(r, 0, keys["pc_clear"], f"/as-merge input: @{c}", problems=problems, label=mode)
+            expect(r, 0, keys["pc_clear"], f"/as-merge input: @{c}", f"/as-finish-pr input: @{c}",
+                   problems=problems, label=mode)
         else:
             expect(r, 2, "SDD mode", problems=problems, label=mode)
+    return done(ctx, problems)
+
+
+# ── a szolgáltatónál beolvasztott PR utáni lezárás (`finish-pr.py`, `/as-finish-pr`) ──────────
+
+FP_CYCLE = "specs/cycle-01-x"
+
+
+def _fp_repo(ctx, name, provider="GitHub", pr=True):
+    """(gyökér, env): a ciklus ága `✅`-tel a roadmapban felküldve (ahogy az `/as-create-pr` hagyja),
+    és — `pr` mellett — a PR / MR megnyitva a csonknál; a csonkok a PATH elején."""
+    root = ctx.workdir / name
+    root.mkdir()
+    conv = conventions(pr="yes") + f"## Merge stratégia\n\n- **Szolgáltató:** {provider}\n- **Merge típusa:** squash\n\n"
+    (root / "conventions.md").write_text(conv, encoding="utf-8")
+    (root / FP_CYCLE).mkdir(parents=True)
+    (root / FP_CYCLE / "spec.md").write_text("# Spec\n", encoding="utf-8")
+    (root / "specs" / "roadmap.md").write_text("# Roadmap\n\n## Cycle 01 — x\n\n## Cycle 02 — y\n", encoding="utf-8")
+    bare = ctx.workdir / f"{name}.git"
+    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(bare)], check=True)
+    git(root, "init", "-q", "-b", "main"); git(root, "add", "-A"); git(root, "commit", "-q", "-m", "init")
+    git(root, "remote", "add", "origin", str(bare)); git(root, "push", "-q", "origin", "main")
+    git(root, "switch", "-q", "-c", "feature/cycle-01-x")
+    rm = root / "specs" / "roadmap.md"
+    rm.write_text(rm.read_text(encoding="utf-8").replace("## Cycle 01 — x", "## Cycle 01 — x ✅"), encoding="utf-8")
+    git(root, "commit", "-q", "-am", "cycle-01: 09a-create-pr")
+    git(root, "push", "-q", "-u", "origin", "feature/cycle-01-x")
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("GH_STUB", "GLAB_STUB"))}
+    env["PATH"] = f"{ROOT / 'tests' / 'tools'}{os.pathsep}{os.environ.get('PATH', '')}"
+    if pr and provider == "GitHub":
+        _er_tool(root, env["PATH"], provider, "pr", "create", "--base", "main", "--head", "feature/cycle-01-x",
+                 "--title", "cycle-01", "--body", "x")
+    elif pr and provider == "GitLab":
+        _er_tool(root, env["PATH"], provider, "mr", "create", "--source-branch", "feature/cycle-01-x",
+                 "--target-branch", "main", "--title", "cycle-01", "--description", "x", "--yes")
+    return root, env
+
+
+def _fp_branch(root):
+    return git(root, "symbolic-ref", "--short", "HEAD").stdout.strip()
+
+
+def _finish_pr_github(ctx):
+    """GitHub: nyitott PR → `exit 1` (a `fp_open` mondata), az ág nem vált; a szolgáltatónál
+    (a csonkkal, squash) beolvasztva → `exit 0`, a fő ágon állunk, a fő ág a beolvasztott commitot
+    hordozza, a roadmap `✅`-je megvan; a `phase-close --phase 09c` a következő ciklust adja."""
+    keys = _rs_keys()
+    problems = []
+    root, env = _fp_repo(ctx, "gh")
+    r = script(ctx, "finish-pr.py", FP_CYCLE, cwd=root, env=env)
+    expect(r, 1, keys["fp_open"].split("{url}")[0], problems=problems, label="nyitott PR")
+    if _fp_branch(root) != "feature/cycle-01-x":
+        problems.append(f"nyitott PR: ágat váltott ({_fp_branch(root)})")
+    _er_tool(root, env["PATH"], "GitHub", "pr", "merge", "1", "--squash")
+    r = script(ctx, "finish-pr.py", FP_CYCLE, cwd=root, env=env)
+    expect(r, 0, keys["fp_merged"].split("{url}")[0], keys["fp_roadmap_closed"], problems=problems,
+           label="beolvasztott PR")
+    if _fp_branch(root) != "main":
+        problems.append(f"beolvasztott PR: nem a fő ágon állunk ({_fp_branch(root)})")
+    if "✅" not in (root / "specs" / "roadmap.md").read_text(encoding="utf-8"):
+        problems.append("beolvasztott PR: a fő ág roadmapján nincs `✅`")
+    r = script(ctx, "phase-close.py", "--phase", "09c", "--result", "pass", "--cycle", FP_CYCLE, cwd=root, env=env)
+    expect(r, 0, "cycle-02", problems=problems, label="phase-close 09c")
+    return done(ctx, problems)
+
+
+def _finish_pr_gitlab(ctx):
+    """GitLab: a beolvasztott MR (`glab mr list --all -F json`, `merged`) után `exit 0`, a fő ágon."""
+    keys = _rs_keys()
+    problems = []
+    root, env = _fp_repo(ctx, "gl", provider="GitLab")
+    _er_tool(root, env["PATH"], "GitLab", "mr", "merge", "1", "--yes", "--squash")
+    r = script(ctx, "finish-pr.py", FP_CYCLE, cwd=root, env=env)
+    expect(r, 0, keys["fp_merged"].split("{url}")[0], keys["fp_roadmap_closed"], problems=problems, label="GitLab")
+    if _fp_branch(root) != "main":
+        problems.append(f"GitLab: nem a fő ágon állunk ({_fp_branch(root)})")
+    return done(ctx, problems)
+
+
+def _finish_pr_stops(ctx):
+    """A megállások: beolvasztás nélkül lezárt PR → `exit 1`; nincs PR → `exit 1`; piszkos munkafa
+    egy beolvasztott PR után → `exit 1`, ágváltás nélkül; Bitbucket → `exit 3` (nem kérdezhető),
+    `--merged`-del `exit 0`; a fő ág roadmapján hiányzó `✅` → `exit 0` és a figyelmeztető sor."""
+    keys = _rs_keys()
+    problems = []
+    root, env = _fp_repo(ctx, "closed")
+    _er_tool(root, env["PATH"], "GitHub", "pr", "close", "1")
+    r = script(ctx, "finish-pr.py", FP_CYCLE, cwd=root, env=env)
+    expect(r, 1, keys["fp_closed"].split("{url}")[0], problems=problems, label="lezárt PR")
+    root, env = _fp_repo(ctx, "nopr", pr=False)
+    r = script(ctx, "finish-pr.py", FP_CYCLE, cwd=root, env=env)
+    expect(r, 1, "feature/cycle-01-x", problems=problems, label="nincs PR")
+    root, env = _fp_repo(ctx, "dirty")
+    _er_tool(root, env["PATH"], "GitHub", "pr", "merge", "1", "--squash")
+    (root / FP_CYCLE / "spec.md").write_text("# Spec\n\nmódosítva\n", encoding="utf-8")
+    r = script(ctx, "finish-pr.py", FP_CYCLE, cwd=root, env=env)
+    expect(r, 1, keys["fp_dirty"].split("{files}")[0] + "specs/cycle-01-x/spec.md", problems=problems,
+           label="piszkos munkafa")
+    if _fp_branch(root) != "feature/cycle-01-x":
+        problems.append("piszkos munkafa: ágat váltott")
+    root, env = _fp_repo(ctx, "bb", provider="Bitbucket Cloud", pr=False)
+    r = script(ctx, "finish-pr.py", FP_CYCLE, cwd=root, env=env)
+    expect(r, 3, "Bitbucket Cloud", problems=problems, label="Bitbucket")
+    rm = root / "specs" / "roadmap.md"
+    rm.write_text(rm.read_text(encoding="utf-8").replace(" ✅", ""), encoding="utf-8")
+    (root / "app.txt").write_text("a ciklus kódja\n", encoding="utf-8")
+    git(root, "add", "-A"); git(root, "commit", "-q", "-m", "régi PR: lezárás nélkül"); git(root, "push", "-q")
+    git(root, "switch", "-q", "main"); git(root, "merge", "-q", "--squash", "feature/cycle-01-x")
+    git(root, "commit", "-q", "-m", "squash"); git(root, "push", "-q", "origin", "main")
+    git(root, "reset", "-q", "--hard", "HEAD~1"); git(root, "switch", "-q", "feature/cycle-01-x")
+    r = script(ctx, "finish-pr.py", FP_CYCLE, "--merged", cwd=root, env=env)
+    expect(r, 0, keys["fp_merged_told"].split("(")[0], keys["fp_roadmap_open"].split("`")[0], problems=problems,
+           label="Bitbucket --merged, ✅ nélkül")
+    if _fp_branch(root) != "main" or git(root, "log", "-1", "--format=%s").stdout.strip() != "squash":
+        problems.append(f"Bitbucket --merged: a fő ág nem a beolvasztott ({_fp_branch(root)})")
     return done(ctx, problems)
 
 
@@ -6682,17 +6798,26 @@ def _pcl_resume_09b(ctx):
 
 
 def _pcl_resume_09a_centralized(ctx):
-    """Központosított `09a`: a folytatás-farok a PR beolvasztásának mondatával, a `pc_09a_centralized`
-    („nincs helyi parancs”) nélkül; a lezárt `12.1` nem „másik nyitott hibajavító ciklus”."""
-    keys = _rs_keys()
+    """Központosított `09a` egy hibajavító ciklus végén: a farok az `/as-finish-pr` (a PR még nem
+    olvadt be) — a felfüggesztett ciklus folytatását a `09c` adja, nem a `09a`."""
     problems = []
     root = _rs_repo(ctx, merged=False, pr="yes", sdd="centralized")
     r = script(ctx, "phase-close.py", "--phase", "09a", "--result", "pass", "--cycle", RS_BUG, cwd=root)
-    _rs_check(r, problems, "09a központi")
-    expect(r, 0, keys["pc_resume_09a_centralized"], problems=problems, label="09a központi mondat")
-    out = r.stdout or ""
-    if keys["pc_09a_centralized"] in out or keys["pc_resume_wait"].split("`")[0] in out:
-        problems.append(f"09a központi: a régi mondat vagy a „még vár” áll — {out.strip()[-240:]}")
+    expect(r, 0, f"/as-finish-pr input: @{RS_BUG}", problems=problems, label="09a központi")
+    if "/as-synchronize-cycle" in (r.stdout or ""):
+        problems.append("09a központi: a folytatás-farok a beolvasztás előtt jelent meg")
+    return done(ctx, problems)
+
+
+def _pcl_resume_09c(ctx):
+    """`09c` (a szolgáltatónál beolvasztott PR után): a `12.1` ága a helyi fő ágba nincs beolvasztva
+    (squash a szolgáltatónál) — a farok a felfüggesztett 13-ast nevezi meg, nem a `12.1`-et."""
+    problems = []
+    root = _rs_repo(ctx, merged=False, pr="yes", sdd="centralized")
+    r = script(ctx, "phase-close.py", "--phase", "09c", "--result", "pass", "--cycle", RS_BUG, cwd=root)
+    _rs_check(r, problems, "09c")
+    if "@specs/cycle-12.1" in (r.stdout or ""):
+        problems.append("09c: a lezárt 12.1-et nevezi meg")
     return done(ctx, problems)
 
 
@@ -6707,13 +6832,13 @@ def _pcl_resume_09a_isolated(ctx):
     return done(ctx, problems)
 
 
-def _pcl_resume_09a_ci(ctx):
-    """CI-futásban (`AS_CI_RUN=1`) a központosított `09a` farka a parancsot adja, a kérdés sorát nem."""
+def _pcl_resume_09c_ci(ctx):
+    """CI-futásban (`AS_CI_RUN=1`) a `09c` folytatás-farka a parancsot adja, a kérdés sorát nem."""
     problems = []
     root = _rs_repo(ctx, merged=False, pr="yes", sdd="centralized")
-    r = script(ctx, "phase-close.py", "--phase", "09a", "--result", "pass", "--cycle", RS_BUG, cwd=root,
+    r = script(ctx, "phase-close.py", "--phase", "09c", "--result", "pass", "--cycle", RS_BUG, cwd=root,
                env={"AS_CI_RUN": "1"})
-    _rs_check(r, problems, "09a CI", question=False)
+    _rs_check(r, problems, "09c CI", question=False)
     return done(ctx, problems)
 
 
@@ -9515,7 +9640,11 @@ CASES = [
     ("phase-close/bugfix-resume-09b", _pcl_resume_09b),
     ("phase-close/bugfix-resume-09a-centralized", _pcl_resume_09a_centralized),
     ("phase-close/bugfix-resume-09a-isolated", _pcl_resume_09a_isolated),
-    ("phase-close/bugfix-resume-09a-ci", _pcl_resume_09a_ci),
+    ("phase-close/bugfix-resume-09c", _pcl_resume_09c),
+    ("finish-pr/github", _finish_pr_github),
+    ("finish-pr/gitlab", _finish_pr_gitlab),
+    ("finish-pr/stops", _finish_pr_stops),
+    ("phase-close/bugfix-resume-09c-ci", _pcl_resume_09c_ci),
     ("phase-close/bugfix-resume-worktree", _pcl_resume_worktree),
     ("phase-close/bugfix-resume-switch", _pcl_resume_switch),
     ("phase-close/bugfix-resume-other-open", _pcl_resume_other_open),

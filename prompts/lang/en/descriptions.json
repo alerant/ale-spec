@@ -12,6 +12,7 @@
   "as-merge-deploy-test": "alespec 09 — the PR-less cycle end: check the main branch, bump the version, deploy and dev test, then merge.",
   "as-create-pr": "alespec 09a — the first step of the PR cycle end: push the cycle branch and open the PR.",
   "as-merge": "alespec 09b — the second step of the PR cycle end: bring in the main branch, bump, validate the PR, merge.",
+  "as-finish-pr": "alespec 09c — closing the PR cycle end when the PR was merged on the provider's web page: the PR state, bringing in the main branch, the next step.",
   "as-brainstorm": "alespec helper — exploratory ideation before the spec, into a work file, with alternatives; handed over to /as-add-cycles.",
   "as-report-bug": "alespec helper — record and route an out-of-band bug: a bug ticket into the running cycle, or a new bugfix cycle.",
   "as-external-review-create": "alespec helper command — an external review (PR / MR) of the finished spec or plan draft (02, 03a, 03b); the phase closes only after acceptance.",

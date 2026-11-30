@@ -179,7 +179,7 @@ python3 <platform-scripts-mappa>/ds22-gate-check.py docs-generated/ --marker cyc
            specs/cycle-NN-<cycle-name>/ale-spec.version \
      && git commit -m "cycle-NN: 09b-merge - roadmap lezárva" && git push
    ```
-   A `roadmap-close.py` a ciklus címsorához `✅`-t ír (`exit 1`: nincs ilyen címsor — **STOP**, ne találgass). A push új commitot ad a PR-re, ezért a szolgáltatónál a régi jóváhagyás elévülhet: ez a sorrend szándékos, a 3. lépés 3. pontja már az új állapotot méri. **Megálláskor a roadmap érintetlen marad** (az ebbe a pontba érkező megállások mind ez előtt vannak); ha a 3. pont áll meg (jóváhagyásra vár), a lezárás már a ciklus ágán van, a `main`-en viszont csak a beolvasztással jelenik meg.
+   A `roadmap-close.py` a ciklus címsorához `✅`-t ír (`exit 1`: nincs ilyen címsor — **STOP**, ne találgass); a `✅`-t rendszerint már az `/as-create-pr` beírta a PR-be — ilyenkor a script csak kimondja, és a commitba a frissített `cycle-status.md` kerül. A push új commitot ad a PR-re, ezért a szolgáltatónál a régi jóváhagyás elévülhet: ez a sorrend szándékos, a 3. lépés 3. pontja már az új állapotot méri. **Megálláskor a roadmap érintetlen marad** (az ebbe a pontba érkező megállások mind ez előtt vannak); ha a 3. pont áll meg (jóváhagyásra vár), a lezárás már a ciklus ágán van, a `main`-en viszont csak a beolvasztással jelenik meg.
 
 3. **A PR állapota a szolgáltatónál** — elfogadott-e, és teljesülnek-e a branch-védelmi követelmények:
    ```bash

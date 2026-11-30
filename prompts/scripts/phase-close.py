@@ -16,7 +16,7 @@ Kimenet, ebben a sorrendben (a fázis saját mondatai elé kerülhetnek, utána 
   4. a parancs kódblokkban — vagy, ha nincs folytató parancs (drift-javaslat, a
      drift-korlát spec-kérdése), annak kimondása
   (5. hibaleírás bedolgozása utáni validálásnál a zárójeles magyarázó mondat)
-  Hibajavító ciklus végén (`09`, `09b`, központosított úton a `09a`), ha egy felfüggesztett
+  Hibajavító ciklus végén (`09`, `09b`, `09c`), ha egy felfüggesztett
   ciklus vár rá, a 4. pont helyén a folytatás-farok: a figyelmeztetés (a felfüggesztett ciklus,
   az ága, a fázis, ahol megállt), egy másik munkafában álló ágnál a `cd` sora, a `/clear` és a
   szinkron parancsa, a szinkron utáni várható lépés, és — interaktív, gites futásban — utolsó
@@ -26,12 +26,13 @@ A döntések forrása:
   · a `conventions.md` `## Review and merge` `PR submission` mezője (`08`,
     `validate-quick-flow`): `yes` → `/as-create-pr`, `no` és `n/a` (verziókezelő nélkül) →
     `/as-merge-deploy-test` — hiányzó vagy érvénytelen érték → `exit 2` a mező nevével;
-  · a `conventions.md` `SDD mode` mezője a `09a` után: `centralized` → parancs és `/clear`
-    nélkül egy sor (a PR körét a CI viszi, a beolvasztás a PR-en a fejlesztőé), `isolated` →
-    `/as-merge`; hibás vagy hiányzó érték → `exit 2` a hiba sorával;
-  · a `specs/roadmap.md` (`09`, `09b`): az első `cycle-NN` címsor a mostani után,
+  · a `conventions.md` `SDD mode` mezője a `09a` után: `centralized` → a PR körét a CI viszi,
+    a beolvasztás a PR-en a fejlesztőé; utána `/as-finish-pr`; `isolated` → `/as-merge`, és egy
+    sor arról, hogy a szolgáltatónál beolvasztott PR után az `/as-finish-pr` zár; hibás vagy
+    hiányzó érték → `exit 2` a hiba sorával;
+  · a `specs/roadmap.md` (`09`, `09b`, `09c`): az első `cycle-NN` címsor a mostani után,
     `✅` nélkül → a spec fázisa, különben `/as-add-cycles`;
-  · hibajavító ciklus végén (`09`, `09b`, központosított `09a`) a `bugfix-01/bug-report.md`
+  · hibajavító ciklus végén (`09`, `09b`, `09c`) a `bugfix-01/bug-report.md`
     `Felfüggesztett ciklus` mezőjének azonosítója a `cycle-open.py --list-open` soraiban
     (`suspended`, a lezárt ciklus nélkül; verziókezelő nélkül a munkafa mappája a
     `suspended.md`-vel) → a szinkron parancsa a roadmap-következő helyett; ha előtte egy másik
@@ -57,7 +58,7 @@ scriptek mellett — a záró sablonok feloldott `<doc-link:…>` tokenjeiből);
 futtatva a telepítő feloldóját hívja.
 
 Használat:
-  phase-close.py --phase <00|01|02|03a|03b|04|05|06|07|08|09|09a|09b|quick-flow|
+  phase-close.py --phase <00|01|02|03a|03b|04|05|06|07|08|09|09a|09b|09c|quick-flow|
                           validate-quick-flow|report-bug|synchronize-cycle>
                  --result <pass|stop> [--cycle <ciklus-mappa>]
                  [--failure-description <fájl>] [--conventions conventions.md]
@@ -257,19 +258,17 @@ def cycle_end_next(c):
 
 
 def create_pr_tail(links, c):
-    """A `09a` farka az `SDD mode` szerint: központosított úton a PR körét a CI viszi —
-    nincs helyi parancs és `/clear`, a link a központi CI oldalára mutat (nem az `/as-merge`-re);
-    izolált úton a fejlesztő gépén az `as-merge`."""
+    """A `09a` farka az `SDD mode` szerint: központosított úton a PR körét a CI viszi, a
+    beolvasztás a szolgáltatónál az emberé — utána az `/as-finish-pr` zár; izolált úton a fejlesztő
+    gépén az `as-merge`, és egy sor: ha a PR-t a szolgáltatónál olvasztják be, az `/as-finish-pr`."""
     from doc_parsers import bound_field_value
     mode, err = bound_field_value("sdd-mode", ARGS.conventions)
     if err:
         fail(err)
     if mode == "centralized":
-        resume = suspended_resume(c)
-        if resume is not None:
-            return emit_resume(links, resume, centralized=True)
-        return emit(links, None, "centralized-ci", note_key="pc_09a_centralized")
-    return emit(links, *full_flow_next(c, "09a"))
+        return emit(links, f"/as-finish-pr input: @{c}", "as-finish-pr", note_key="pc_09a_centralized")
+    cmd, key = full_flow_next(c, "09a")
+    return emit(links, cmd, key, extra=commands(ui("pc_09a_isolated_alt", cycle=c)))
 
 
 def after_merge_next(c):
@@ -519,7 +518,7 @@ def suspended_resume(c):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
-def emit_resume(links, r, centralized=False):
+def emit_resume(links, r):
     """A folytatás-farok: a figyelmeztetés, (munkafánál a `cd`, egy másik ágon állva a `git switch`),
     a `/clear` és a szinkron parancsa, a várható lépés, és — interaktív, gites futásban — a
     visszaváltás kérdése."""
@@ -532,8 +531,6 @@ def emit_resume(links, r, centralized=False):
         out.append(ui("pc_resume_warn_novcs" + sfx, name=r["name"], phase=r["phase"]))
     else:
         out.append(ui("pc_resume_warn" + sfx, name=r["name"], branch=r["branch"], phase=r["phase"]))
-    if centralized:
-        out.append(ui("pc_resume_09a_centralized"))
     if r["worktree"]:
         out += [ui("pc_resume_worktree", branch=r["branch"]), "```", f"cd {r['worktree']}", "```"]
     elif r["branch"] and not r["waiting"] and not r["ci"] and not r["no_vcs"]:
@@ -630,7 +627,7 @@ def main():
     ap = argparse.ArgumentParser(description=doc(__doc__.split("\n")[0], "pcl_doc"))
     ap.add_argument("--phase", required=True,
                     choices=["00", "01", "02", "03a", "03b", "04", "05", "06", "07", "08", "09", "09a",
-                             "09b", "quick-flow", "validate-quick-flow", "report-bug",
+                             "09b", "09c", "quick-flow", "validate-quick-flow", "report-bug",
                              "synchronize-cycle", "small-change", "add-cycle-before-current"])
     ap.add_argument("--result", required=True, choices=["pass", "stop"])
     ap.add_argument("--cycle", default=None)
@@ -671,7 +668,7 @@ def main():
         return emit(links, cmd, key)
     if ph == "09a":
         return create_pr_tail(links, c)
-    if ph in ("09", "09b"):
+    if ph in ("09", "09b", "09c"):
         resume = suspended_resume(c)
         if resume is not None:
             return emit_resume(links, resume)

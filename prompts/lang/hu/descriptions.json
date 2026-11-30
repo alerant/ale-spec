@@ -12,6 +12,7 @@
   "as-merge-deploy-test": "alespec 09 — PR nélküli ciklusvég: a fő ág ellenőrzése, verzió-léptetés, deploy és dev-teszt, majd a merge.",
   "as-create-pr": "alespec 09a — a PR-es ciklusvég első lépése: a ciklus ágának felküldése és a PR megnyitása.",
   "as-merge": "alespec 09b — a PR-es ciklusvég második lépése: a fő branch behozása, léptetés, a PR validálása, beolvasztás.",
+  "as-finish-pr": "alespec 09c — a PR-es ciklusvég lezárása, ha a PR-t a szolgáltató felületén olvasztották be: a PR állapota, a fő ág behozása, a következő lépés.",
   "as-brainstorm": "alespec segédparancs — feltáró ötletelés a spec előtt, munkafájlba, alternatívákkal; átadás a /as-add-cycles-nak.",
   "as-report-bug": "alespec segédparancs — soron kívüli hiba rögzítése és irányítása: hibajegy a futó ciklusba, vagy új hibajavító ciklus.",
   "as-external-review-create": "alespec segédparancs — külső review (PR / MR) a spec vagy a terv kész piszkozatára (02, 03a, 03b); a fázis csak az elfogadás után zár.",

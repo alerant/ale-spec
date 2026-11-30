@@ -671,6 +671,33 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
   `testmo`, `webhook`, `jira`, `command`) a `.alespec-secrets/local.env`-et nevezi (a pluginok `version`-je nem lép: csak a
   szöveg változott). Új T0-eset: `plugin-run/check-secret-placeholder`; doksi (hu, en): `plugins.md` „A titkok”. Rövid
   teszt: a plugin-, titok- és CI-betöltő T0-esetei (46 + 30) zöldek; parity, doksi-fa, termék szövege zöld.
+- 2026-11-30 — a Felhasználó kérése (*„ha PR /MR -t adok fel a ciklus végén, de a CI-ban már nem fut agent / alespec,
+  és a PR-t elfogadom, akkor az alespec-ben milyen parancs kéne hogy ezt észrevegye?”* → *„as-finish-pr tökéletes … ez nem
+  a fejlesztő dolga, a CI-nek kell validálnia”*, a `✅` helye: *„1. -es legyen. és ebben a körben csináljuk meg”*): új
+  skill **`/as-finish-pr`** (`09c`, `prompts/skills-{hu,en}/09c-finish-pr.md`) a szolgáltató felületén beolvasztott PR
+  utáni lezárásra — validálás, léptetés, beolvasztás és commit nélkül. Új script: `finish-pr.py` (a PR állapota a
+  szolgáltatótól: `gh pr list --head <ág> --state all`, `glab mr list --source-branch <ág> --all -F json`; más
+  szolgáltatónál `exit 3`, a felhasználó válasza után `--merged`; beolvasztott PR → `git fetch` → `git switch <fő ág>` →
+  `git merge --ff-only`; a fő ág roadmapján a `✅` ellenőrzése, hiánynál figyelmeztető sor; `fp_*` kulcsok, hu, en). **A
+  `✅` helye (1. út):** az `/as-create-pr` a push előtt `roadmap-close.py`-jal lezárja a ciklust a ciklus ágán, így a
+  felületen beolvasztott PR is a lezárt roadmapot viszi a `main`-re (az ágvédett `main`-re nem kell közvetlen push); az
+  `/as-merge` és a CI `CE7/b` `roadmap-close.py`-ja idempotens, a `09b` szövege kimondja. A `phase-close.py`: a `09a`
+  farka központosított úton `/as-finish-pr` (a `pc_09a_centralized` új szövege), izolált úton `/as-merge` + a
+  `pc_09a_isolated_alt` sora; új `--phase 09c` (a `09`/`09b` mintájára: a roadmap következő ciklusa, hibajavító ciklus
+  végén a felfüggesztett ciklus folytatása); a központosított `09a` folytatás-farka (`pc_resume_09a_centralized`)
+  megszűnt — a folytatás a beolvasztás után, a `09c`-ben jön. Az `after_merge` pont a `09c`-ben csak izolált úton fut
+  (központosított úton a CI már lefuttatta). `descriptions.json`, `argument-hints.json` (hu, en); a `09-merge.md`
+  kézi farka (hu, en). T0: `finish-pr/github`, `finish-pr/gitlab`, `finish-pr/stops` (nyitott, lezárt, hiányzó PR,
+  piszkos munkafa, Bitbucket `exit 3` és `--merged`, hiányzó `✅`), `phase-close/bugfix-resume-09c`,
+  `phase-close/bugfix-resume-09c-ci`; a `phase-close/09a-sdd-mode` és a `bugfix-resume-09a-centralized` az új farokra; a
+  `finish-pr` a `cp1252`-próba termék-scriptjei között. Az első futás egy valódi hibát fogott: a piszkos munkafa
+  fájllistájának első neve csonka volt (`.strip()` a porcelain-kimenet elején). Doksi (hu, en): `skills-and-agents`
+  (új sor + az `/as-create-pr` sora), `centralized-ci`, `full-flow`, `quick-start`, a `help` skill táblája,
+  `report-bug`, `ale-spec-directory-structure.md`. A referencia-jegyzék elfogadva (`--type auto --level 0 --accept`,
+  144 kombináció: az új skill és script, a `09a`, `09b`, a `phase-close.py`, a `lang-keys.json`, a doksi-oldalak).
+  Rövid teszt: a `finish-pr`, `phase-close`, `roadmap-close`, `cycle-status`, `ci-run`, `pr-round`, a plugin-pont
+  esetek (50 + 52), a statikus T0 (`readme-templates`, `script-messages`, `shell-compat`, `pr-open-single-push`,
+  `codex-commands`) zöld; parity default + `--strict`, doksi-fa, termék szövege zöld.
 
 ## 8. Végrehajtási utasítás
 

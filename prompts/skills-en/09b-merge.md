@@ -179,7 +179,7 @@ python3 <platform-scripts-mappa>/ds22-gate-check.py docs-generated/ --marker cyc
            specs/cycle-NN-<cycle-name>/ale-spec.version \
      && git commit -m "cycle-NN: 09b-merge - roadmap closed" && git push
    ```
-   `roadmap-close.py` writes `✅` after the heading of the cycle (`exit 1`: there is no such heading — **STOP**, do not guess). The push adds a commit to the PR, so an old approval at the provider may go stale: the order is intentional, and point 3 of this step measures the new state. **On a stop the roadmap stays untouched** (every stop arriving at this point is before it); if point 3 stops (waiting for approval), the closing is already on the cycle's branch, but it appears on `main` only with the merge.
+   `roadmap-close.py` writes `✅` after the heading of the cycle (`exit 1`: there is no such heading — **STOP**, do not guess); usually `/as-create-pr` already wrote the `✅` into the PR — then the script only says so, and the commit carries the updated `cycle-status.md`. The push adds a commit to the PR, so an old approval at the provider may go stale: the order is intentional, and point 3 of this step measures the new state. **On a stop the roadmap stays untouched** (every stop arriving at this point is before it); if point 3 stops (waiting for approval), the closing is already on the cycle's branch, but it appears on `main` only with the merge.
 
 3. **The state of the PR at the provider** — is it approved, and are the branch protection requirements met:
    ```bash
