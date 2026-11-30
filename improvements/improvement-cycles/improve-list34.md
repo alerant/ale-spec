@@ -639,6 +639,14 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
   `install-plugin.ps1` (`[Console]::ReadKey`); a súgó és a `plugins.md` (hu, en). Kipróbálva álterminálban mindkettőn
   (a `.ps1` az `alespec-pwsh` konténerben, csak olvasható csatolással): két plugin kijelölve, a megerősítésnél `n`. Rövid
   teszt: az `install-plugin` T1-esetei (`T1-201`–`T1-213`, bats és Pester) — 26 zöld.
+- 2026-11-30 — a Felhasználó jelzése (*„jelenleg villog mikor le fel lépek vagy megnyomom a space-t. lehet úgy hogy ne
+  villogjon?”*): a nyilas kijelölő minden lépésben törölte a képernyőt, és csak utána hívta a segédet. Most a kép előbb
+  egy változóba / tömbbe áll össze, és egyetlen kiírással a régi fölé kerül (`ESC[H`, soronként `ESC[K`, a maradék
+  `ESC[J`); egyetlen teljes törlés az elején; a terminál kurzora a kijelölés alatt rejtve (`ESC[?25l`), kilépéskor — a
+  `q`-nál is — visszaáll (`trap … EXIT`, illetve `try/finally`). Kurzoros módban a lista csak a kurzor sorának leírását
+  mutatja (az `install-helper.py --plugin list --cursor`), így a kép rövid, nem görget. `install-plugin.sh`,
+  `install-plugin.ps1`; doksi (hu, en): `plugins.md`. Kipróbálva álterminálban mindkettőn (egy teljes törlés, rejtett és
+  visszaállított kurzor). Rövid teszt: az `install-plugin` T1-esetei — 26 zöld.
 
 ## 8. Végrehajtási utasítás
 

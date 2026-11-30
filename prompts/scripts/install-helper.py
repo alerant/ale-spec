@@ -2924,7 +2924,8 @@ def plugin_list(src_dir, dest, marked=None, cursor=None):
         print(f"  {lead}{i:>2}  {name:<{width}}  {str(m.get('type', '?')):<7}  "
               f"{str(m.get('version', '?')):<7}  {status}".rstrip())
         desc = m.get("description") if manifest is not None else "(invalid plugin.json)"
-        if desc:
+        # a kurzoros (nyilas) módban csak a kurzor sorának leírása: a kép rövid, nem görget
+        if desc and (cursor is None or i == cursor):
             print(f"  {' ' * len(lead)}    {desc}")
     return 0
 

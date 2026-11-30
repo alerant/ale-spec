@@ -248,20 +248,27 @@ interactive() {
   # Terminálon nyilas kijelölő (↑/↓ vagy j/k, szóköz = pipa, a = mind, Enter = tovább, q = kilép);
   # átirányított bemenetnél (szkript, teszt) a számos mód.
   if [[ -t 0 && -t 1 ]]; then
-    local cursor=1 key rest msg="" total=${#names[@]}
+    local cursor=1 key rest msg="" total=${#names[@]} frame
+    # villogás nélkül: a kép előbb egy változóba áll össze (a segéd hívása alatt a régi kép
+    # látszik), utána egy kiírással a régi fölé — a sorok végén `\033[K`, a maradék `\033[J`;
+    # a terminál kurzora a kijelölés alatt rejtve, kilépéskor visszaáll
+    printf '\033[?25l\033[H\033[2J'
+    trap 'printf "\033[?25h"' EXIT
     while true; do
       joined=""
       if [[ ${#picked[@]} -gt 0 ]]; then
         joined="$(IFS=,; echo "${picked[*]}")"
       fi
-      printf '\033[H\033[2J'
-      step "Step 2: Plugins"
-      echo ""
-      helper list "${SCRIPT_DIR}" "${PROJECT_PATH}" --marked "${joined}" --cursor "${cursor}"
-      echo ""
-      echo -e "  ${GRAY}${BOLD}↑/↓${RESET}${GRAY} move, ${BOLD}Space${RESET}${GRAY} tick or untick (only the not installed ones), ${BOLD}a${RESET}${GRAY} = all,"
-      echo -e "  ${BOLD}Enter${RESET}${GRAY} = continue, ${BOLD}q${RESET}${GRAY} = quit.${RESET}"
-      [[ -n "${msg}" ]] && warn "${msg}"
+      frame="$(
+        step "Step 2: Plugins"
+        echo ""
+        helper list "${SCRIPT_DIR}" "${PROJECT_PATH}" --marked "${joined}" --cursor "${cursor}"
+        echo ""
+        echo -e "  ${GRAY}${BOLD}↑/↓${RESET}${GRAY} move, ${BOLD}Space${RESET}${GRAY} tick or untick (only the not installed ones), ${BOLD}a${RESET}${GRAY} = all,"
+        echo -e "  ${BOLD}Enter${RESET}${GRAY} = continue, ${BOLD}q${RESET}${GRAY} = quit.${RESET}"
+        if [[ -n "${msg}" ]]; then warn "${msg}"; else echo ""; fi
+      )"
+      printf '\033[H%s\033[J' "${frame//$'\n'/$'\033[K\n'}"
       msg=""
       IFS= read -rsn1 key || { echo ""; error "No input — cancelled."; exit 1; }
       if [[ "${key}" == $'\033' ]]; then
@@ -295,6 +302,7 @@ interactive() {
         "") break ;;
       esac
     done
+    printf '\033[?25h\n'
   else
   step "Step 2: Plugins"
   while true; do

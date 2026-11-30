@@ -220,15 +220,20 @@ function Invoke-Interactive {
     # atiranyitott bemenetnel (szkript, teszt) a szamos mod.
     if (-not [Console]::IsInputRedirected -and -not [Console]::IsOutputRedirected) {
         $cursor = 1; $msg = ""; $total = $names.Count
+        # villogas nelkul: a kep elobb egy tombbe all ossze (a seged hivasa alatt a regi kep
+        # latszik), utana egy kiirassal a regi fole - a sorok vegen ESC[K, a maradek ESC[J;
+        # a terminal kurzora a kijeloles alatt rejtve
+        $e = [char]27
+        [Console]::Write("$e[?25l$e[H$e[2J")
+        try {
         while ($true) {
-            Clear-Host
-            Write-Step "Step 2: Plugins"
-            Write-Host ""
-            Invoke-Helper @("list", $SCRIPT_DIR, $script:PROJECT_PATH, "--marked", ($picked -join ","), "--cursor", "$cursor") | Out-Null
-            Write-Host ""
-            Write-Host "  ${GRAY}${BOLD}Up/Down${RESET}${GRAY} move, ${BOLD}Space${RESET}${GRAY} tick or untick (only the not installed ones), ${BOLD}a${RESET}${GRAY} = all,"
-            Write-Host "  ${BOLD}Enter${RESET}${GRAY} = continue, ${BOLD}q${RESET}${GRAY} = quit.${RESET}"
-            if ($msg) { Write-Warn $msg }
+            $lines = @("", "  ${BLUE}▸${RESET} ${BOLD}Step 2: Plugins${RESET}", "")
+            $lines += Get-HelperLines @("list", $SCRIPT_DIR, $script:PROJECT_PATH, "--marked", ($picked -join ","), "--cursor", "$cursor")
+            $lines += ""
+            $lines += "  ${GRAY}${BOLD}Up/Down${RESET}${GRAY} move, ${BOLD}Space${RESET}${GRAY} tick or untick (only the not installed ones), ${BOLD}a${RESET}${GRAY} = all,"
+            $lines += "  ${BOLD}Enter${RESET}${GRAY} = continue, ${BOLD}q${RESET}${GRAY} = quit.${RESET}"
+            if ($msg) { $lines += "  ${YELLOW}⚠${RESET}  $msg" } else { $lines += "" }
+            [Console]::Write("$e[H" + (($lines | ForEach-Object { "$_$e[K" }) -join "`n") + "$e[J")
             $msg = ""
             $k = [Console]::ReadKey($true)
             if ($k.Key -eq [ConsoleKey]::Enter) { break }
@@ -253,6 +258,10 @@ function Invoke-Interactive {
             }
             if ($k.KeyChar -eq 'q' -or $k.KeyChar -eq 'Q') { Write-Host ""; Write-Info "Cancelled - nothing was installed."; exit 0 }
         }
+        } finally {
+            [Console]::Write("$e[?25h")
+        }
+        Write-Host ""
     } else {
     Write-Step "Step 2: Plugins"
     while ($true) {
