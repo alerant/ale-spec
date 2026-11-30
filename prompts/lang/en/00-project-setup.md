@@ -90,7 +90,7 @@ The folder of every cycle: `specs/cycle-NN-<cycle-name>/`
 - **Version control:** _(git | "NO version control (neither GIT nor anything else), and none is planned." — BD11)_ — if the "NO" flag is written in, phases 00/01 and 02–09 **skip every git step** (no branch, no warning, no commit).
 - **Main branch:** `main` — the base the cycle branches are cut from (BD2). _(A project may differ, e.g. `master`; the branch logic reads this field.)_
 - **Cycle branch:** every development cycle lives **on its own branch**, cut from `main` (BD1–BD2). The branch contains the `specs/`, `docs/` and `src/` changes alike.
-- **Opening the branch:** it is created **in the cycle management phase (01)**, at the very beginning of the cycle (not in 02/06); the 00 project setup itself runs on the `feature/project-setup` branch (BD12).
+- **Opening the branch:** it is created **in the cycle management phase (01)**, at the very beginning of the cycle (not in 02/06); the 00 project setup never runs on the main branch: on the branch of a running cycle it is part of the cycle, otherwise on its own `feature/project-setup` branch (with a taken name `-2`, `-3` …), and in a PR project `/as-create-pr` opens a PR for it (BD12).
 - **Branch naming strategy (BD8):** `feature/cycle-NN-<name>` _(a template, with placeholders: `cycle-NN` — the identifier of the cycle, `<name>` — the name of the cycle, `<jira>` — the ticket number, if the organisation asks for it, e.g. `feature/<jira>-cycle-NN-<name>`; the framework fills it in when the cycle is opened, and if `<jira>` stands in it, asks for the ticket number; for the branch of the small-change path (`/as-small-change`) `small-change-<slug>` takes the place of `cycle-NN-<name>`)_ — the **folder name** is always without a prefix regardless of this, plainly `cycle-NN-<name>` (BD3).
 - **Merge / back-integration:** according to the `## Merge strategy` section (PR or direct merge; if there is no decision/remote, the default is the direct merge — BQ7), after the successful run of 09; the same section also governs the back-integration of the branch of the 00 setup (BD7/BD15).
 - **Commit granularity:** one commit per task.
@@ -438,13 +438,15 @@ _the draft keeps the contract in the header of the skeleton: `up` produces the t
 <!-- ANCHOR:zaro-uzenet -->
    **The closing message:** the phase's own sentence, then the output of `phase-close.py` — run it, and pass it on **verbatim**; nothing after it. The script gives the commit line, the link to the description of the next step, the `/clear` prompt and the command, in this order:
 
-   > *"The project conventions are recorded. Cycle management can begin."*
+   > *"The project conventions are recorded, committed on the `<branch>` branch."*
+
+   The script chooses the next step from the branch and the `PR submission` field: on a cycle branch the first open phase of the cycle (the change is part of the cycle), on the setup branch in a PR project `/as-create-pr` (the PR of the setup), otherwise `/as-add-cycles`.
 
    ```bash
    python3 <platform-scripts-mappa>/phase-close.py --phase 00 --result pass
    ```
 
-   _If the script cannot run, the tail by hand, in the same order:_
+   _If the script cannot run, the tail by hand, in the same order — on the setup branch, in a PR project the command is `/as-create-pr` (its link <doc-link:`/as-create-pr`|skills-and-agents#as-create-pr>), otherwise:_
    > `Commit: <identifier> — <message>`
    > <doc-link:`/as-add-cycles`|skills-and-agents#as-add-cycles>
    > *Before starting the next phase, be sure to run a `/clear` command to empty the context, then use this command:*

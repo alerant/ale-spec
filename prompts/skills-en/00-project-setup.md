@@ -23,18 +23,28 @@ This prompt runs first at the start of a new project, and **can be re-run at any
 
 ---
 
-## Git preparation — init runs on its own branch (BD12)
+## Git preparation — the setup never runs on the main branch (BD12)
 
-The `00-project-setup` **itself works on a feature branch** too, with the default name `feature/project-setup`. **Chicken-and-egg order:** detect the *availability* of git right here, at the start; the formal recording of "is there (and will there be) version control" (BD11) happens further below, in the questions.
+The `00-project-setup` **itself works on a branch** too: on the branch of a running cycle, or on its own `feature/project-setup` branch. The change of the setup is also the project's history — in a PR project it gets to the main branch with a PR, the same way as a cycle. **Chicken-and-egg order:** detect the *availability* of git right here, at the start; the formal recording of "is there (and will there be) version control" (BD11) happens further below, in the questions.
 
 1. **Detecting git availability:** `git rev-parse --is-inside-work-tree` (or `git rev-parse --git-dir`).
    - **If there is no git / not a git repo** → **do not** create a branch, **do not** PR/merge. Continue directly with recording the conventions; the VCS question below (BD11) records the "NO VCS" flag into `conventions.md`.
-   - **If git exists** → run the branch-opening preflight (below), then create and switch to the init branch:
+   - **If git exists** → the branch is the script's decision; first without side effects:
+     ```bash
+     python3 <platform-scripts-mappa>/setup-branch.py --dry-run
+     ```
+     The `SETUP-BRANCH:` line of the output says the mode:
+     - **`(cycle)`** — the working tree is on the branch of a running cycle: the setup goes **here**, without a question — it becomes part of the cycle, and gets to the main branch with the cycle's PR (or merge). You open no branch; the commit is on the cycle branch per the `conventions-change` rule.
+     - **`(continued)`** — you are on an earlier setup branch that is not merged yet: you continue there.
+     - **`(new)`** — you are on the main branch: **a new branch is needed even if there are cycles already**. Run the branch-opening preflight (below), then the script without `--dry-run` — it creates the branch and switches to it (`feature/project-setup`, with a taken name `feature/project-setup-2`, `-3` …):
 
 <!-- INCLUDE:shared/git-preflight.md -->
 
-2. **Creating the branch (git only):** after a fresh, clean `main`, `git switch -c feature/project-setup`. From here on, init works on this branch (writing `conventions.md`, commit).
-3. **Back-integration at the end of the run:** see "Closing" — according to the `## <sec:cv_merge_strategy>` recorded in `conventions.md` (BD7/BD15), PR or direct merge into `main`; if there is no decision/remote, the **default is direct merge** (BQ7).
+     ```bash
+     python3 <platform-scripts-mappa>/setup-branch.py
+     ```
+     - **`exit 1`** (you are on another branch or on a detached HEAD) → **STOP**: the output gives the switch command.
+2. **Back-integration at the end of the run:** see "Closing" — on a cycle branch there is none (the cycle carries it); on the setup branch, in a PR project (`PR submission: yes`), `/as-create-pr` opens a PR, without PRs a direct merge into `main` according to `## <sec:cv_merge_strategy>` (BD7/BD15, BQ7).
 
 ---
 
@@ -220,7 +230,7 @@ If the command is `/as-project-setup update` or `/as-project-setup frissítés` 
 - **the static table (format `7`)** — the `## Static and security checks` table is retired: `python3 <platform-scripts-mappa>/conventions-check.py upgrade` (without `--apply`) shows its plan — every row of the table becomes a `command` instance at the `implement_check` anchor (`.alespec-plugins/<NN>-<name>/config.json`, the row's name and verbatim command, the `{round}` placeholder rewritten to `{out_dir}`, the `priority` in the order of the rows), the section is removed (for an explicitly empty table only this), the marker becomes `7` —, and after the approval `--apply` does it; then `plugin-run.py --check <instance>` for the printed instances (if the code of `command` is missing, pass on the instructions of the `check`). A `plugin:` row does not become an instance (the script warns): it is left over from the old plugin model. The framework no longer reads the old section.
 After the approval the marker goes to the top of the file (`**<field:f_conventions_format>:** 7`, at its place in the template, with its explaining line), and the probes run **only for the changed rows** (for the deploy section `run-tests.py --deploy-state --allow-undecided`). The commit and the back-integration follow "The git steps" below. The closing message lists the open (`undecided`) rows with the command to fill them in, and says which phase can be started again (the one that stopped because of the old format).
 
-- **The git steps:** if the working tree is on the branch of a running cycle, ask whether the change should be part of the cycle (then you commit on the cycle branch, per the `conventions-change` rule), or separate (then per "Git preparation", on the `feature/project-setup` branch, from the main branch).
+- **The git steps:** per "Git preparation" (`setup-branch.py`): on the branch of a running cycle the change is part of the cycle without a question (you commit on the cycle branch, per the `conventions-change` rule); on the main branch a new setup branch opens.
 - **The closing:** the quality-check points of the re-configured section (below) are just as mandatory as on the first run; you do not re-run the points of the other sections — **except point 9.d** (the bound fields), which always runs on the whole file.
 - **The old layout (on the `update` branch too):** if the project carries the framework's old settings layout (the old `secrets/` folder), this path walks it over: the secret files into `.alespec-secrets/` — every step with the user's approval, without reading the content of the secrets.
 
@@ -301,14 +311,17 @@ If any of these is not, complete it before closing.
 
 If the quality check has passed:
 
-1. **Commit (VCS only) — on the `feature/project-setup` branch** (BD12):
+1. **Commit (VCS only) — on the branch `setup-branch.py` gave** (the setup branch or the cycle branch, BD12):
    ```bash
    # in a training installation the warning at the top of the files (otherwise it writes nothing)
    python3 <platform-scripts-mappa>/training_banner.py conventions.md
    git add conventions.md VERSION .alespec-hooks/ && git commit -m "cycle-NN: 00-project-setup"
    ```
    _(Phase 00 is not cycle-specific; the `cycle-NN:` prefix refers to the first cycle — e.g. `cycle-01: 00-project-setup`.)_
-2. **Back-integration into `main` (VCS only) — according to `## <sec:cv_merge_strategy>` (BD7/BD12):** based on the provider recorded in the section, **submit a PR** or **direct merge** into `main`; if there is no explicit decision/remote, the default is **direct merge** (BQ7). Before a destructive step (merge/branch deletion), ask for user confirmation.
+2. **Back-integration into `main` (VCS only, BD7/BD12):**
+   - **on a cycle branch:** none — the change is part of the cycle, it gets to the main branch with the cycle's PR (or merge);
+   - **on the setup branch, in a PR project** (`## <sec:cv_review_and_merge>` `PR submission: yes`): **here you do not push, do not open a PR and do not merge** — the closing message gives the `/as-create-pr` command, that opens the PR of the setup; after the merge `/as-finish-pr` closes;
+   - **on the setup branch, without PRs:** a **direct merge** into `main` according to the merge type of `## <sec:cv_merge_strategy>` (BQ7). Before a destructive step (merge/branch deletion), ask for user confirmation.
 3. **No-VCS branch (BD11):** if according to `conventions.md` there is no version control, steps 1–2 are skipped — the mere existence of the `conventions.md` file is the "done" marking, without branch/commit/merge.
 4. If the **<field:f_deploy_state>** or the **<field:f_trial_deploy_status>** is `undecided`, `needed` or `planned`, or the **<field:f_dev_deploy_validate>** is `undecided`, the closing message states in one sentence that this is open (until then a deployment error only shows at the end of the cycle or after the merge), and that it is filled in with `/as-project-setup deploy`.
 4.b **The open (`undecided`) rows:** the closing message lists each of them, with the field and the exact command to fill it in — `/as-project-setup <section>`, where the section is: `architecture` · `test-report` · `review-and-merge` · `deploy` · `https` · `issue-report` · `versioning` · `references` —, and says in one sentence that the phase that needs the field stops on it while it is not decided.

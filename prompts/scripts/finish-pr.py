@@ -6,6 +6,9 @@ CI-ben nem fut alespec. A ciklus lezárása (`✅`) ilyenkor már a PR-rel bejö
 `/as-create-pr` írja a ciklus ágára); a fejlesztő gépén csak az marad, hogy a beolvasztás
 tényét a szolgáltatótól megtudjuk, és a fő ágat behozzuk. Validálás itt nincs: az a CI dolga.
 
+Ciklus nélkül (a mostani ág egy `/as-project-setup` ága, a PR-jét az `/as-create-pr` nyitotta)
+a mostani ág PR-jét nézi; a roadmap-ellenőrzés ilyenkor kimarad.
+
 Lépések:
   1. a ciklus ága: a mostani ág, ha a ciklus nevét hordozza; különben a helyi, majd a távoli
      ágak közül az, amelyik a ciklus nevét hordozza (a külső review `--review-` ágai nélkül);
@@ -24,7 +27,7 @@ a teendő a kimenetben · 2 = használati hiba · 3 = a szolgáltatótól nem k�
 
 Használat (a projekt gyökeréből):
 
-    python3 <platform-scripts-mappa>/finish-pr.py specs/cycle-NN-<cycle-name> [--merged]
+    python3 <platform-scripts-mappa>/finish-pr.py [specs/cycle-NN-<cycle-name>] [--merged]
                                                   [--conventions conventions.md]
 """
 import argparse
@@ -123,18 +126,25 @@ def roadmap_closed(name):
 
 def main():
     ap = argparse.ArgumentParser(description=doc(__doc__.split("\n")[0], "fp_doc"))
-    ap.add_argument("cycle")
+    ap.add_argument("cycle", nargs="?")
     ap.add_argument("--merged", action="store_true")
     ap.add_argument("--conventions", default="conventions.md")
     a = ap.parse_args()
-    name = Path(a.cycle).name
-    if not Path(a.cycle).is_dir():
-        print(ui("fp_no_cycle", cycle=a.cycle), file=sys.stderr)
-        return 2
-    branch = cycle_branch(name)
-    if branch is None:
-        print(ui("fp_no_branch", cycle=name))
-        return 1
+    if a.cycle:
+        name = Path(a.cycle).name
+        if not Path(a.cycle).is_dir():
+            print(ui("fp_no_cycle", cycle=a.cycle), file=sys.stderr)
+            return 2
+        branch = cycle_branch(name)
+        if branch is None:
+            print(ui("fp_no_branch", cycle=name))
+            return 1
+    else:
+        name = None
+        branch = git("symbolic-ref", "--quiet", "--short", "HEAD").stdout.strip()
+        if not branch or branch == main_branch(a.conventions):
+            print(ui("fp_no_setup_branch", branch=branch or "HEAD"))
+            return 1
     if not a.merged:
         prov = provider(a.conventions)
         state, url = pr_state(prov, branch)
@@ -174,6 +184,8 @@ def main():
             return 1
     sha = git("log", "-1", "--format=%h %s").stdout.strip()
     print(ui("fp_main_ready", main=main_b, sha=sha))
+    if name is None:
+        return 0
     closed = roadmap_closed(name)
     if closed:
         print(ui("fp_roadmap_closed"))

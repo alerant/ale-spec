@@ -271,7 +271,36 @@ def create_pr_tail(links, c):
     return emit(links, cmd, key, extra=commands(ui("pc_09a_isolated_alt", cycle=c)))
 
 
+def setup_tail(links):
+    """A `00` farka az ág szerint (`setup-branch.py`): egy ciklus ágán a beállítás a ciklus része — a
+    ciklus első nyitott fázisa; egy `…project-setup…` ágon, PR-es projektben az `/as-create-pr` (a
+    beállítás is PR-rel kerül a fő ágra); különben (PR nélkül a skill már beolvasztott, vagy nincs git)
+    az `/as-add-cycles`."""
+    branch = (_git_out(["symbolic-ref", "--quiet", "--short", "HEAD"]) or "").strip()
+    m = re.search(r"cycle-(\d+(?:\.\d+)?)", branch)
+    if m:
+        from cycle_ids import parse
+        want = parse(f"cycle-{m.group(1)}")
+        dirs = sorted(d for d in Path("specs").glob("cycle-*") if d.is_dir() and parse(d.name) == want)
+        if dirs:
+            cmd, key = first_open_phase_next(cycle_rel(dirs[0]))
+            return emit(links, cmd, key, note_key="pc_00_cycle", note_args={"branch": branch})
+        return emit(links, "/as-cycle-status", "as-cycle-status", note_key="pc_00_cycle",
+                    note_args={"branch": branch})
+    if "project-setup" in branch and pr_submission(ARGS.conventions):
+        return emit(links, "/as-create-pr", "as-create-pr", note_key="pc_00_pr", note_args={"branch": branch})
+    return emit(links, "/as-add-cycles", "as-add-cycles")
+
+
+def setup_pr_tail(links):
+    """A beállítás ágának PR-je (`09a` ciklus nélkül): a beolvasztás a szolgáltatónál — utána az
+    `/as-finish-pr` (ciklus nélkül)."""
+    return emit(links, "/as-finish-pr", "as-finish-pr", note_key="pc_09a_setup")
+
+
 def after_merge_next(c):
+    if not c and not ROADMAP.is_file():
+        return "/as-add-cycles", "as-add-cycles"
     nxt = next_roadmap_cycle(Path(c).name if c else "")
     if nxt:
         return f"/as-write-spec input: @specs/roadmap.md, {param_word()}: {nxt}", "as-write-spec"
@@ -634,7 +663,7 @@ def main():
     ap.add_argument("--failure-description", default=None)
     ap.add_argument("--conventions", default="conventions.md")
     ARGS = ap.parse_args()
-    if ARGS.phase not in ("00", "small-change") and not ARGS.cycle:
+    if ARGS.phase not in ("00", "small-change", "09a", "09c") and not ARGS.cycle:
         fail(ui("pcl_cycle_required"))
     c = cycle_rel(ARGS.cycle) if ARGS.cycle else None
     if c and not Path(c).is_dir() and ARGS.phase != "01":
@@ -653,7 +682,12 @@ def main():
         return emit(links, cmd, key, note, args, reminder=ui("pc_alespec_issue"))
 
     if ph == "00":
-        return emit(links, "/as-add-cycles", "as-add-cycles")
+        return setup_tail(links)
+    if ph == "09a" and not c:
+        return setup_pr_tail(links)
+    if ph == "09c" and not c:
+        cmd, key = after_merge_next(None)
+        return emit(links, cmd, key)
     if ph == "small-change":
         return small_change_tail(links)
     if ph == "06":

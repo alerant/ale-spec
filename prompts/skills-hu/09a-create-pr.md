@@ -43,9 +43,27 @@ Ez a ciklusvég **első lépése a két lépéses (PR-es) úton**: **9a-create-p
 
 ---
 
+## A beállítás PR-je — ciklus nélkül
+
+Ha a parancs **ciklus nélkül** jön (`/as-create-pr`, `input:` nélkül), és a munkafa egy beállítás-ágon áll (a neve `project-setup`-ot hordoz — az `/as-project-setup` nyitotta, `setup-branch.py`), ez **a beállítás PR-je**: a ciklus kapui (státusz, review, doc-sync, `cycle-status.md`, roadmap, plugin-pontok) kimaradnak. Más ágon, ciklus nélkül a lenti 0. pont (a ciklus-beazonosítás) jön.
+
+1. **`conventions.md`, belépés, munkafa:** az előfeltételek 1., 1.c, 1.d és 2. pontja ugyanígy (a `PR submission: no` itt is kérdés; nem tiszta munkafánál a szokásos szabály).
+2. **Integrációs frissítés (W2):** a lenti 2. szakasz szerint (`git fetch origin`, a fő branch behozása) — ütközésnél ne találd ki a feloldást: STOP.
+3. **Felküldés és PR — egyetlen push-sal:**
+   ```bash
+   git push -u origin <a beállítás ága>
+   ```
+   A PR címe `project setup: <a fő változás egy félmondatban>`, a leírása a beállítás commitjainak listája és a változott fájlok (`git log --oneline origin/<fő ág>..HEAD`, `git diff --stat origin/<fő ág>...HEAD`) — GitHubon `gh pr create --base <target> --head <ág> --title … --body …`, GitLabon `glab mr create --source-branch <ág> --target-branch <target> --title … --description … --yes`, Bitbucketen a `conventions.md` access-parancsa szerint. A PR-t **ne olvaszd be**.
+4. **Záró üzenet:** a PR linkje egy mondatban, utána a `phase-close.py` kimenete, szó szerint:
+   ```bash
+   python3 <platform-scripts-mappa>/phase-close.py --phase 09a --result pass
+   ```
+
+---
+
 ## <field:f_prerequisite>
 
-0. **Ciklus-beazonosítás:** ha a felhasználó megadott ciklust/fájlt — vagy gépi futtatásban az adapter adta át (`input: @specs/…`) —, azt használd, és ne kérdezz vissza megerősítésért; különben a legfrissebb `specs/cycle-*` mappát ajánld fel megerősítésre — <!-- INCLUDE:lang/common.md#ciklus-beazonositas --> — és várj a válaszra, mielőtt továbblépsz.
+0. **Ciklus-beazonosítás** (a beállítás ágán, ciklus nélkül nem — lásd fent): ha a felhasználó megadott ciklust/fájlt — vagy gépi futtatásban az adapter adta át (`input: @specs/…`) —, azt használd, és ne kérdezz vissza megerősítésért; különben a legfrissebb `specs/cycle-*` mappát ajánld fel megerősítésre — <!-- INCLUDE:lang/common.md#ciklus-beazonositas --> — és várj a válaszra, mielőtt továbblépsz.
 
 1. **`conventions.md`:** olvasd be a `## <sec:cv_merge_strategy>` és a `## <sec:cv_review_and_merge>` szekciót. Ha a fájl nem létezik, STOP — térjenek vissza a `00` fázishoz.
 

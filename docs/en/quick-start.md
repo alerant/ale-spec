@@ -52,7 +52,7 @@ Answer `yes` to the cycle-end question of `/as-project-setup` ("Is there a PR su
 
 The framework proposes from the files of the repo (here: Python, `unittest`, the test command), asks at most six core questions with a recommendation, and asks for the other settings in one table to approve (`all ok`). The probes — a trial run of the test command, the check of the table — run after the approval.
 
-**Made:** `conventions.md` (the conventions of the project), `VERSION` (`0.1.0`), `.alespec-env/`; the `feature/project-setup` branch merges into `main`.
+**Made:** `conventions.md` (the conventions of the project), `VERSION` (`0.1.0`), `.alespec-env/`; the `feature/project-setup` branch merges into `main` (in a PR project the closing message gives `/as-create-pr`: the setup also gets to the main branch with a PR).
 
 ```text
 The project conventions are recorded. Cycle management can begin.

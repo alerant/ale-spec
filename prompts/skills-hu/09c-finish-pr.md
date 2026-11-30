@@ -33,9 +33,15 @@ Ebben a fázisban **nincs önjavító hurok, nincs subagent, és nincs commit**.
 
 ---
 
+## A beállítás PR-je — ciklus nélkül
+
+Ha a parancs **ciklus nélkül** jön (`/as-finish-pr`, `input:` nélkül), a munkafa a beállítás ágán áll (az `/as-project-setup` nyitotta, az `/as-create-pr` nyitotta rá a PR-t): a `finish-pr.py` ciklus-argumentum nélkül a mostani ág PR-jét nézi, a roadmap-ellenőrzés kimarad, és az `after_merge` pont sem fut. A kilépő kódok és a teendők ugyanazok (lent, 1. lépés); a záró üzenet: `phase-close.py --phase 09c --result pass` (ciklus nélkül — a roadmap első nyitott ciklusa, vagy az `/as-add-cycles`).
+
+---
+
 ## <field:f_prerequisite>
 
-0. **Ciklus-beazonosítás:** ha a felhasználó megadott ciklust/fájlt, azt használd, és ne kérdezz vissza megerősítésért; különben a legfrissebb `specs/cycle-*` mappát ajánld fel megerősítésre — <!-- INCLUDE:lang/common.md#ciklus-beazonositas --> — és várj a válaszra, mielőtt továbblépsz.
+0. **Ciklus-beazonosítás** (a beállítás ágán, ciklus nélkül nem — lásd fent): ha a felhasználó megadott ciklust/fájlt, azt használd, és ne kérdezz vissza megerősítésért; különben a legfrissebb `specs/cycle-*` mappát ajánld fel megerősítésre — <!-- INCLUDE:lang/common.md#ciklus-beazonositas --> — és várj a válaszra, mielőtt továbblépsz.
 
 1. **`conventions.md`:** olvasd be a `## <sec:cv_merge_strategy>` és a `## <sec:cv_review_and_merge>` szekciót. Ha a fájl nem létezik, STOP — térjenek vissza a `00` fázishoz. Ha a `PR submission` mezője `no`, ebben a projektben nincs PR: a ciklusvég az `/as-merge-deploy-test` — mondd ki, és állj meg.
 

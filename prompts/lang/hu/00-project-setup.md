@@ -90,7 +90,7 @@ Minden ciklus mappája: `specs/cycle-NN-<cycle-name>/`
 - **Verziókezelő:** _(git | „NINCS verziókezelő (se GIT, se más), és nem is lesz." — BD11)_ — ha a „NINCS" flag van beírva, a 00/01 és a 02–09 fázisok **minden git-lépést kihagynak** (nincs branch, figyelmeztetés, commit).
 - **Fő branch:** `main` — a ciklus-branch-ek leágazási bázisa (BD2). _(Projekt eltérhet, pl. `master`; a branch-logika ezt a mezőt olvassa.)_
 - **Cycle branch:** minden fejlesztési ciklus **saját branch-en** él, `main`-ről ágazva (BD1–BD2). A branch a `specs/`, `docs/` és `src/` változásokat egyaránt tartalmazza.
-- **Branch nyitás:** a **ciklusok kezelése fázisban (01)** jön létre, a ciklus legelején (nem a 02/06-ban); a 00 projekt-beállítás maga a `feature/project-setup` branch-en fut (BD12).
+- **Branch nyitás:** a **ciklusok kezelése fázisban (01)** jön létre, a ciklus legelején (nem a 02/06-ban); a 00 projekt-beállítás soha nem a fő ágon fut: egy futó ciklus ágán a ciklus része, különben a saját `feature/project-setup` ágán (foglalt névnél `-2`, `-3` …), és PR-es projektben az `/as-create-pr` nyit rá PR-t (BD12).
 - **Branch-elnevezési stratégia (BD8):** `feature/cycle-NN-<name>` _(sablon, helyőrzőkkel: `cycle-NN` — a ciklus azonosítója, `<name>` — a ciklus neve, `<jira>` — a jegyszám, ha a szervezet kéri, pl. `feature/<jira>-cycle-NN-<name>`; a ciklus nyitásakor a keret helyettesíti be, és ha `<jira>` áll benne, elkéri a jegyszámot; az apró út (`/as-small-change`) ágánál a `cycle-NN-<name>` helyére `small-change-<slug>` kerül)_ — a **mappanév** ettől függetlenül mindig prefix nélkül, tisztán `cycle-NN-<name>` (BD3).
 - **Merge / visszaintegrálás:** a `## Merge stratégia` szekció szerint (PR vagy közvetlen merge; ha nincs döntés/remote, default a közvetlen merge — BQ7), a 09 sikeres lefutása után; ugyanez a szekció adja a 00 beállító ága visszaintegrálását is (BD7/BD15).
 - **Commit granularitás:** taskonként egy commit.
@@ -438,13 +438,15 @@ _a vázlat a telepítő váza fejlécének szerződését tartja: a `up` a végl
 <!-- ANCHOR:zaro-uzenet -->
    **A záró üzenet:** a fázis saját mondata, utána a `phase-close.py` kimenete — futtasd, és **szó szerint** add tovább; utána semmi. A script a commit sorát, a következő lépés leírásának linkjét, a `/clear` felszólítást és a parancsot adja, ebben a sorrendben:
 
-   > *"A projekt konvenciók rögzítve. Megkezdhető a ciklusok kezelése."*
+   > *"A projekt konvenciók rögzítve, a(z) `<ág>` ágon commitolva."*
+
+   A következő lépést a script az ágból és a `PR submission` mezőből választja: ciklus ágán a ciklus első nyitott fázisa (a változás a ciklus része), a beállítás ágán PR-es projektben az `/as-create-pr` (a beállítás PR-je), különben az `/as-add-cycles`.
 
    ```bash
    python3 <platform-scripts-mappa>/phase-close.py --phase 00 --result pass
    ```
 
-   _Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben:_
+   _Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben — a beállítás ágán, PR-es projektben a parancs az `/as-create-pr` (a linkje <doc-link:`/as-create-pr`|skills-and-agents#as-create-pr>), különben:_
    > `Commit: <azonosító> — <üzenet>`
    > <doc-link:`/as-add-cycles`|skills-and-agents#as-add-cycles>
    > *A következő fázis indítása előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez, majd használd ezt a parancsot:*

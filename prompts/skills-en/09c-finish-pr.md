@@ -33,9 +33,15 @@ In this phase there is **no self-healing loop, no subagent, and no commit**.
 
 ---
 
+## The PR of the setup — without a cycle
+
+If the command comes **without a cycle** (`/as-finish-pr`, without `input:`), the working tree is on the setup branch (`/as-project-setup` opened it, `/as-create-pr` opened its PR): without a cycle argument `finish-pr.py` looks at the PR of the current branch, the roadmap check is skipped, and the `after_merge` anchor does not run either. The exit codes and the tasks are the same (below, step 1); the closing message: `phase-close.py --phase 09c --result pass` (without a cycle — the first open cycle of the roadmap, or `/as-add-cycles`).
+
+---
+
 ## <field:f_prerequisite>
 
-0. **Identifying the cycle:** if the user gave a cycle/file, use it, and do not ask back for confirmation; otherwise offer the latest `specs/cycle-*` folder for confirmation — <!-- INCLUDE:lang/common.md#ciklus-beazonositas --> — and wait for the answer before going on.
+0. **Identifying the cycle** (not on the setup branch without a cycle — see above): if the user gave a cycle/file, use it, and do not ask back for confirmation; otherwise offer the latest `specs/cycle-*` folder for confirmation — <!-- INCLUDE:lang/common.md#ciklus-beazonositas --> — and wait for the answer before going on.
 
 1. **`conventions.md`:** read the `## <sec:cv_merge_strategy>` and the `## <sec:cv_review_and_merge>` sections. If the file does not exist, STOP — go back to phase `00`. If its `PR submission` field is `no`, there is no PR in this project: the cycle end is `/as-merge-deploy-test` — say it, and stop.
 

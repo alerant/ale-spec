@@ -712,6 +712,26 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
   futtatja a keretet), egy korábbi izolált blokkot kivesz. Új T0: `install/agent-gitignore`; doksi (hu, en):
   `installation.md`; `ale-spec-directory-structure.md`. Rövid teszt: a T0 script-esetek mind (457) zöldek, az új eset
   is; a referencia-jegyzék (`.gitignore`) újra elfogadva.
+- 2026-11-30 — a Felhasználó kérése (*„mikor a project setup-ot elvégezzük, és még semmilyen ciklus nincs, de PR / MR
+  feladós a projekt, akkor is PR-t kell hozzá feladni … as-create-pr … a as-project-setup-nak eleve egy branch-et kell
+  létrehozni és a végén kiírnia hogy most futtasd a as-create-pr parancsot. Ha ciklus közben … a jelenlegi ciklus
+  branch-be rakja … ha már vannak ciklusok … de a main-en állunk, akkor is nyisson új branch-et”*): új script
+  `setup-branch.py` (ciklus ágán marad — `cycle`; a fő ágon új `feature/project-setup`, foglalt névnél `-2`, `-3` … —
+  `new`; korábbi beállítás-ágon folytat — `continued`; más ágon `exit 1`; `sb_*` kulcsok, hu, en). A `00` (hu, en) a
+  Git-előkészítésben ezt hívja (előbb `--dry-run`, a fő ágon a preflight után élesen); ciklus ágán kérdés nélkül a
+  ciklus része (a `frissítés` ág régi kérdése megszűnt); PR-es projektben a beállítás ágán nem pushol és nem olvaszt
+  be. A `phase-close.py --phase 00` az ágból dönt: ciklus ágán a ciklus első nyitott fázisa (`pc_00_cycle`), a
+  beállítás ágán PR-es projektben `/as-create-pr` (`pc_00_pr`), különben `/as-add-cycles`; a `09a` és a `09c` ciklus
+  nélkül is fut (`pc_09a_setup` → `/as-finish-pr`; a `09c` roadmap nélkül `/as-add-cycles`). Az `/as-create-pr` (hu,
+  en) új szakasza: a beállítás PR-je ciklus nélkül (a ciklus kapui nélkül push és PR); az `/as-finish-pr` ciklus nélkül
+  a mostani ág PR-jét nézi (`finish-pr.py` ciklus-argumentum nélkül, roadmap-sor nélkül; a fő ágon `exit 1`,
+  `fp_no_setup_branch`). A CI-belépő (`ci-run-review-merge.sh`) a `…project-setup…` ág PR-jén ciklus nélkül egy sorral
+  zölden zár (`cirm_setup_pr_skip`). A `conventions.md` sablonja (`Branch nyitás`), doksi (hu, en): `conventions`,
+  `quick-start`, `skills-and-agents` (`/as-project-setup`, `/as-create-pr`, `/as-finish-pr`),
+  `ale-spec-directory-structure.md`. Új T0: `setup-branch/modes`, `phase-close/00-branch`, `finish-pr/setup`,
+  `ci-run-review-merge/setup-pr-skip`; a `setup-branch` a `cp1252`-próbában. Rövid teszt: a T0 script-esetek mind (461) zöldek, a statikus T0
+  (`readme-templates`, `script-messages`, `shell-compat`, `pr-open-single-push`, `codex-commands`) zöld; parity default
+  + `--strict`, doksi-fa, termék szövege zöld; a referencia-jegyzék újra elfogadva (144 kombináció).
 
 ## 8. Végrehajtási utasítás
 

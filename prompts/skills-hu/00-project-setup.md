@@ -23,18 +23,28 @@ Ez a prompt új projekt indulásakor fut le először, és **bármikor újrafutt
 
 ---
 
-## Git-előkészítés — az init saját branch-en fut (BD12)
+## Git-előkészítés — a beállítás soha nem a fő ágon fut (BD12)
 
-A `00-project-setup` **maga is feature branch-en dolgozik**, alapértelmezett néven `feature/project-setup`. **Csirke-tojás sorrend:** a git *elérhetőségét* már itt, az elején detektáld; a „van-e (és lesz-e) verziókezelő" formális rögzítése (BD11) lentebb, a kérdéseknél történik.
+A `00-project-setup` **maga is ágon dolgozik**: egy futó ciklus ágán, vagy a saját `feature/project-setup` ágán. A beállítás változása is a projekt története — PR-es projektben PR-rel kerül a fő ágra, ugyanúgy, mint egy ciklus. **Csirke-tojás sorrend:** a git *elérhetőségét* már itt, az elején detektáld; a „van-e (és lesz-e) verziókezelő" formális rögzítése (BD11) lentebb, a kérdéseknél történik.
 
 1. **Git-elérhetőség detektálása:** `git rev-parse --is-inside-work-tree` (vagy `git rev-parse --git-dir`).
    - **Ha nincs git / nem git-repo** → **ne** hozz branch-et, **ne** PR-ezz/merge-elj. Folytasd közvetlenül a konvenciók rögzítésével; a lenti VCS-kérdés (BD11) rögzíti a `conventions.md`-be a „NINCS VCS" flaget.
-   - **Ha van git** → futtasd a branch-nyitó preflightet (lent), majd hozz létre és válts az init-branch-re:
+   - **Ha van git** → az ág a script döntése; előbb mellékhatás nélkül:
+     ```bash
+     python3 <platform-scripts-mappa>/setup-branch.py --dry-run
+     ```
+     A kimenet `SETUP-BRANCH:` sora mondja a módot:
+     - **`(cycle)`** — a munkafa egy futó ciklus ágán áll: a beállítás **ide** kerül, kérdés nélkül — a ciklus része lesz, és a ciklus PR-jével (vagy beolvasztásával) jut a fő ágra. Ágat nem nyitsz; a commit a `conventions-change` szabálya szerint a ciklus ágán.
+     - **`(continued)`** — egy korábbi, még be nem olvasztott beállítás-ágon állsz: ott folytatod.
+     - **`(new)`** — a fő ágon állsz: **akkor is új ág kell, ha már vannak ciklusok**. Futtasd a branch-nyitó preflightet (lent), utána a scriptet `--dry-run` nélkül — ez létrehozza és átvált rá (`feature/project-setup`, foglalt névnél `feature/project-setup-2`, `-3` …):
 
 <!-- INCLUDE:shared/git-preflight.md -->
 
-2. **Branch létrehozása (csak git esetén):** a friss, tiszta `main` után `git switch -c feature/project-setup`. Az init innentől ezen a branch-en dolgozik (a `conventions.md` írása, commit).
-3. **Visszaintegrálás a futás végén:** lásd „Lezárás" — a `conventions.md`-be rögzített `## <sec:cv_merge_strategy>` (BD7/BD15) szerint PR vagy közvetlen merge `main`-be; ha nincs döntés/remote, a **default a közvetlen merge** (BQ7).
+     ```bash
+     python3 <platform-scripts-mappa>/setup-branch.py
+     ```
+     - **`exit 1`** (más ágon vagy leválasztott HEAD-en állsz) → **STOP**: a kimenet mondja a váltás parancsát.
+2. **Visszaintegrálás a futás végén:** lásd „Lezárás” — ciklus ágán nincs (a ciklus viszi); a beállítás ágán PR-es projektben (`PR submission: yes`) az `/as-create-pr` nyit PR-t, PR nélkül a `## <sec:cv_merge_strategy>` (BD7/BD15) szerinti közvetlen merge `main`-be (BQ7).
 
 ---
 
@@ -220,7 +230,7 @@ Ha a parancs `/as-project-setup frissítés` vagy `/as-project-setup update` (mi
 - **a statikus tábla (a `7`-es formátum)** — a `## Statikus és biztonsági ellenőrzések` tábla megszűnt: `python3 <platform-scripts-mappa>/conventions-check.py upgrade` (`--apply` nélkül) mutatja a tervét — a tábla minden sorából egy `command` példány az `implement_check` ponton (`.alespec-plugins/<NN>-<név>/config.json`, a sor neve és szó szerinti parancsa, a `{round}` helyőrző `{out_dir}`-re írva, a `priority` a sorok sorrendjében), a szakasz törlése (kimondottan üres táblánál csak ez), a jelölő `7` —, és a jóváhagyás után az `--apply` végzi; utána a kiírt példányokra a `plugin-run.py --check <példány>` (ha a `command` kódja hiányzik, a `check` utasítását adod tovább). Egy `plugin:` sorból nem lesz példány (a script figyelmeztet): az a régi plugin-modell maradéka. A régi szakaszt a keret nem olvassa tovább.
 A jóváhagyás után a fájl elejére kerül a jelölő (`**<field:f_conventions_format>:** 7`, a sablon szerinti helyén, a magyarázó sorával), és a próbák **csak a megváltozott sorokra** futnak (a deploy-szakasznál `run-tests.py --deploy-state --allow-undecided`). A commit és a visszaintegrálás a lenti „A git-lépések” szerint. A záró üzenet a nyitott (`undecided`) sorokat a pótlás parancsával sorolja, és megmondja, melyik fázis indítható újra (amelyik a régi formátum miatt megállt).
 
-- **A git-lépések:** ha a munkafa egy futó ciklus ágán áll, kérdezd meg, a változás a ciklus része legyen-e (akkor a ciklus ágán commitolsz, a `conventions-change` szabálya szerint), vagy külön (akkor a „Git-előkészítés” szerint, a `feature/project-setup` ágon, a fő branch-ről).
+- **A git-lépések:** a „Git-előkészítés” szerint (`setup-branch.py`): egy futó ciklus ágán a változás kérdés nélkül a ciklus része (a ciklus ágán commitolsz, a `conventions-change` szabálya szerint); a fő ágon új beállítás-ág nyílik.
 - **A lezárás:** az újra beállított szakasz minőségellenőrzési pontjai (lent) ugyanúgy kötelezők, mint az első futáskor; a többi szakasz pontjait nem futtatod újra — **kivéve a 9.d pontot** (a kötött mezők), amely mindig a teljes fájlra fut.
 - **A régi alak (a `frissítés` ágon is):** ha a projekt a keret régi beállítás-alakját hordozza (a régi `secrets/` mappa), ez az út vezeti át: a titokfájlok a `.alespec-secrets/`-be — minden lépés a felhasználó jóváhagyásával, a titkok tartalmának olvasása nélkül.
 
@@ -301,14 +311,17 @@ Ha bármelyikre nem, egészítsd ki, mielőtt lezárod.
 
 Ha a minőségellenőrzés átment:
 
-1. **Commit (csak VCS esetén) — a `feature/project-setup` branch-en** (BD12):
+1. **Commit (csak VCS esetén) — azon az ágon, amelyet a `setup-branch.py` adott** (a beállítás ága vagy a ciklus ága, BD12):
    ```bash
    # gyakorló telepítésben a figyelmeztetés a fájlok elejére (máskor nem ír semmit)
    python3 <platform-scripts-mappa>/training_banner.py conventions.md
    git add conventions.md VERSION .alespec-hooks/ && git commit -m "cycle-NN: 00-project-setup"
    ```
    _(A 00 fázis nem ciklusspecifikus; a `cycle-NN:` prefix az első ciklusra utal — pl. `cycle-01: 00-project-setup`.)_
-2. **Visszaintegrálás `main`-be (csak VCS esetén) — a `## <sec:cv_merge_strategy>` szerint (BD7/BD12):** a szekcióban rögzített szolgáltató alapján **PR feladás** vagy **közvetlen merge** `main`-be; ha nincs explicit döntés/remote, a default a **közvetlen merge** (BQ7). Destruktív lépés (merge/branch-törlés) előtt kérj felhasználói megerősítést.
+2. **Visszaintegrálás `main`-be (csak VCS esetén, BD7/BD12):**
+   - **ciklus ágán:** nincs — a változás a ciklus része, a ciklus PR-jével (vagy beolvasztásával) kerül a fő ágra;
+   - **a beállítás ágán, PR-es projektben** (`## <sec:cv_review_and_merge>` `PR submission: yes`): **itt nem pusholsz, nem nyitsz PR-t és nem olvasztasz be** — a záró üzenet az `/as-create-pr` parancsot adja, az nyitja meg a beállítás PR-jét; a beolvasztás után az `/as-finish-pr` zár;
+   - **a beállítás ágán, PR nélkül:** **közvetlen merge** `main`-be a `## <sec:cv_merge_strategy>` merge-típusa szerint (BQ7). Destruktív lépés (merge/branch-törlés) előtt kérj felhasználói megerősítést.
 3. **No-VCS ág (BD11):** ha a `conventions.md` szerint nincs verziókezelő, az 1–2. lépés kimarad — a `conventions.md` fájl puszta léte a „kész" jelölés, branch/commit/merge nélkül.
 4. Ha a **<field:f_deploy_state>** vagy a **<field:f_trial_deploy_status>** `undecided`, `needed` vagy `planned`, vagy a **<field:f_dev_deploy_validate>** `undecided`, a záró üzenet egy mondatban kimondja, hogy ez nyitott (a telepítés hibája addig csak a ciklus végén vagy a merge után derül ki), és hogy a pótlása `/as-project-setup deploy`.
 4.b **A nyitott (`undecided`) sorok:** a záró üzenet mindegyiket felsorolja, a mezővel és a pótlás pontos parancsával — `/as-project-setup <szakasz>`, ahol a szakasz: `architecture` · `test-report` · `review-and-merge` · `deploy` · `https` · `issue-report` · `versioning` · `references` —, és egy mondatban kimondja, hogy az a fázis, amelynek a mező kell, megáll rajta, amíg nincs eldöntve.

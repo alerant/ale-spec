@@ -6539,7 +6539,7 @@ def _agent_gitignore(ctx):
 PRODUCT_SCRIPTS = ("alespec-version", "cycle-status", "local-tls", "main-ahead-check", "roadmap-close",
                    "roadmap-merge", "secrets-check", "version-bump", "worktree-setup",
                    "write-scope-check", "cycle-open", "git-preflight", "phase-commit", "small-change-check",
-                   "plugin-run", "finish-pr")
+                   "plugin-run", "finish-pr", "setup-branch")
 
 
 def _cp1252(ctx):
@@ -6733,6 +6733,82 @@ def _finish_pr_stops(ctx):
            label="Bitbucket --merged, ✅ nélkül")
     if _fp_branch(root) != "main" or git(root, "log", "-1", "--format=%s").stdout.strip() != "squash":
         problems.append(f"Bitbucket --merged: a fő ág nem a beolvasztott ({_fp_branch(root)})")
+    return done(ctx, problems)
+
+
+def _setup_branch(ctx):
+    """`setup-branch.py`: a fő ágon új ág (`feature/project-setup`, foglalt névnél `-2`), akkor is, ha már
+    vannak ciklusok; egy ciklus ágán marad (`cycle`); a beállítás ágán folytat; más ágon `exit 1`."""
+    problems = []
+    root = project(ctx, conventions(pr="yes"), cycle="cycle-01-x")
+    r = script(ctx, "setup-branch.py", cwd=root)
+    expect(r, 0, "SETUP-BRANCH: feature/project-setup (new)", problems=problems, label="fő ág")
+    if git(root, "symbolic-ref", "--short", "HEAD").stdout.strip() != "feature/project-setup":
+        problems.append("fő ág: nem váltott a beállítás ágára")
+    r = script(ctx, "setup-branch.py", cwd=root)
+    expect(r, 0, "SETUP-BRANCH: feature/project-setup (continued)", problems=problems, label="folytatás")
+    git(root, "switch", "-q", "main")
+    r = script(ctx, "setup-branch.py", "--dry-run", cwd=root)
+    expect(r, 0, "SETUP-BRANCH: feature/project-setup-2 (new)", problems=problems, label="foglalt név")
+    if git(root, "symbolic-ref", "--short", "HEAD").stdout.strip() != "main":
+        problems.append("--dry-run: ágat váltott")
+    git(root, "switch", "-q", "-c", "feature/cycle-01-x")
+    r = script(ctx, "setup-branch.py", cwd=root)
+    expect(r, 0, "SETUP-BRANCH: feature/cycle-01-x (cycle)", problems=problems, label="ciklus ága")
+    git(root, "switch", "-q", "-c", "sajat-ag")
+    r = script(ctx, "setup-branch.py", cwd=root)
+    expect(r, 1, "git switch main", problems=problems, label="más ág")
+    return done(ctx, problems)
+
+
+def _phase_close_00_branch(ctx):
+    """A `00` farka az ág szerint: a beállítás ágán PR-es projektben `/as-create-pr` (input nélkül); PR
+    nélkül `/as-add-cycles`; egy ciklus ágán a ciklus első nyitott fázisa (nem `/as-add-cycles`)."""
+    keys = _rs_keys()
+    problems = []
+    root = project(ctx, conventions(pr="yes"), cycle="cycle-01-x", branch="feature/project-setup",
+                   files={"specs/cycle-01-x/spec.md": "# Spec\n\n**Státusz:** Piszkozat\n"})
+    r = script(ctx, "phase-close.py", "--phase", "00", "--result", "pass", cwd=root)
+    expect(r, 0, keys["pc_00_pr"].split("`")[0], "/as-create-pr", problems=problems, label="beállítás-ág, PR")
+    if "/as-add-cycles" in (r.stdout or ""):
+        problems.append("beállítás-ág, PR: `/as-add-cycles` áll")
+    (root / "conventions.md").write_text(conventions(pr="no"), encoding="utf-8")
+    r = script(ctx, "phase-close.py", "--phase", "00", "--result", "pass", cwd=root)
+    expect(r, 0, "/as-add-cycles", problems=problems, label="beállítás-ág, PR nélkül")
+    (root / "conventions.md").write_text(conventions(pr="yes"), encoding="utf-8")
+    git(root, "switch", "-q", "-c", "feature/cycle-01-x")
+    r = script(ctx, "phase-close.py", "--phase", "00", "--result", "pass", cwd=root)
+    expect(r, 0, keys["pc_00_cycle"].split("`")[0], "/as-write-spec", "cycle-01-x", problems=problems, label="ciklus ága")
+    if "/as-add-cycles" in (r.stdout or "") or "/as-create-pr" in (r.stdout or ""):
+        problems.append(f"ciklus ága: rossz parancs — {(r.stdout or '')[-300:]}")
+    r = script(ctx, "phase-close.py", "--phase", "09a", "--result", "pass", cwd=root)
+    expect(r, 0, keys["pc_09a_setup"].split("(")[0], "/as-finish-pr", problems=problems, label="09a ciklus nélkül")
+    r = script(ctx, "phase-close.py", "--phase", "09c", "--result", "pass", cwd=root)
+    expect(r, 0, "/as-add-cycles", problems=problems, label="09c ciklus nélkül, roadmap nélkül")
+    return done(ctx, problems)
+
+
+def _finish_pr_setup(ctx):
+    """`finish-pr.py` ciklus nélkül, a beállítás ágán: a mostani ág PR-je; beolvasztva → `exit 0`, a fő ágon,
+    roadmap-sor nélkül; a fő ágon ciklus nélkül → `exit 1`."""
+    keys = _rs_keys()
+    problems = []
+    root, env = _fp_repo(ctx, "setup", pr=False)
+    git(root, "switch", "-q", "-c", "feature/project-setup", "main")
+    (root / "conventions.md").write_text((root / "conventions.md").read_text(encoding="utf-8") + "\nmódosítva\n",
+                                         encoding="utf-8")
+    git(root, "commit", "-q", "-am", "setup"); git(root, "push", "-q", "-u", "origin", "feature/project-setup")
+    _er_tool(root, env["PATH"], "GitHub", "pr", "create", "--base", "main", "--head", "feature/project-setup",
+             "--title", "project setup", "--body", "x")
+    _er_tool(root, env["PATH"], "GitHub", "pr", "merge", "1", "--squash")
+    r = script(ctx, "finish-pr.py", cwd=root, env=env)
+    expect(r, 0, keys["fp_merged"].split("{url}")[0], problems=problems, label="beállítás PR")
+    if "roadmap" in (r.stdout or "").lower():
+        problems.append("beállítás PR: roadmap-sor áll")
+    if git(root, "symbolic-ref", "--short", "HEAD").stdout.strip() != "main":
+        problems.append("beállítás PR: nem a fő ágon állunk")
+    r = script(ctx, "finish-pr.py", cwd=root, env=env)
+    expect(r, 1, keys["fp_no_setup_branch"].split("`")[0], problems=problems, label="fő ágon, ciklus nélkül")
     return done(ctx, problems)
 
 
@@ -9536,6 +9612,21 @@ def _ci_review_pr_skip(ctx):
     return done(ctx, problems)
 
 
+def _ci_setup_pr_skip(ctx):
+    """A projekt-beállítás PR-je (`feature/project-setup` → `main`, ciklus nélkül): a futtató token és
+    ágens nélkül is `exit 0`-val, egy sorral kilép; ágens-hívás nincs."""
+    problems = []
+    root, path, marker = _ci_review_setup(ctx, problems, "sp-github", "github")
+    git(root, "switch", "-q", "-c", "feature/project-setup")
+    (root / "conventions.md").write_text((root / "conventions.md").read_text(encoding="utf-8") + "\n", encoding="utf-8")
+    git(root, "commit", "-q", "-am", "setup"); git(root, "push", "-q", "origin", "feature/project-setup")
+    r = _ci_review_run(ctx, root, path, "github", "feature/project-setup", "main", secrets=False)
+    expect(r, 0, "projekt-beállítás PR-je", problems=problems, label="setup-PR")
+    if marker.exists():
+        problems.append("az ágens elindult a beállítás PR-jén")
+    return done(ctx, problems)
+
+
 def _ci_review_pr_wrong_base(ctx):
     """A review-ág a fő ágra nyitva (`feature/cycle-01-x--review-02` → `main`): nincs korai kilépés,
     a futtató a teljes utat járja (a `--dry-run` terve)."""
@@ -9683,6 +9774,9 @@ CASES = [
     ("phase-close/bugfix-resume-09c", _pcl_resume_09c),
     ("install/agent-gitignore", _agent_gitignore),
     ("finish-pr/github", _finish_pr_github),
+    ("finish-pr/setup", _finish_pr_setup),
+    ("setup-branch/modes", _setup_branch),
+    ("phase-close/00-branch", _phase_close_00_branch),
     ("finish-pr/gitlab", _finish_pr_gitlab),
     ("finish-pr/stops", _finish_pr_stops),
     ("phase-close/bugfix-resume-09c-ci", _pcl_resume_09c_ci),
@@ -9909,6 +10003,7 @@ CASES += [
     ("cycle-open/review-branch", _co_review_branch),
     ("main-ahead-check/review-skill-fields", _mac_review_skill_fields),
     ("ci-run-review-merge/review-pr-skip", _ci_review_pr_skip),
+    ("ci-run-review-merge/setup-pr-skip", _ci_setup_pr_skip),
     ("ci-run-review-merge/review-pr-wrong-base", _ci_review_pr_wrong_base),
     ("ci-run-review-merge/cycle-pr-bad-target-field", _ci_cycle_pr_bad_target),
     ("gh-stub/review", _gh_stub_review),

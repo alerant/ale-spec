@@ -43,9 +43,27 @@ This is the **first step of the end of the cycle on the two-step (PR) path**: **
 
 ---
 
+## The PR of the setup — without a cycle
+
+If the command comes **without a cycle** (`/as-create-pr`, without `input:`), and the working tree is on a setup branch (its name carries `project-setup` — `/as-project-setup` opened it, `setup-branch.py`), this is **the PR of the setup**: the gates of the cycle (status, review, doc-sync, `cycle-status.md`, roadmap, plugin anchors) are skipped. On another branch, without a cycle, point 0 below (identifying the cycle) comes.
+
+1. **`conventions.md`, login, working tree:** points 1, 1.c, 1.d and 2 of the prerequisites the same way (`PR submission: no` is a question here too; with an unclean working tree the usual rule).
+2. **Integration update (W2):** according to section 2 below (`git fetch origin`, bringing in the main branch) — on a conflict do not invent the resolution: STOP.
+3. **Pushing and the PR — with a single push:**
+   ```bash
+   git push -u origin <the setup branch>
+   ```
+   The title of the PR is `project setup: <the main change in half a sentence>`, its description the list of the setup's commits and the changed files (`git log --oneline origin/<main branch>..HEAD`, `git diff --stat origin/<main branch>...HEAD`) — on GitHub `gh pr create --base <target> --head <branch> --title … --body …`, on GitLab `glab mr create --source-branch <branch> --target-branch <target> --title … --description … --yes`, on Bitbucket according to the access command of `conventions.md`. **Do not merge** the PR.
+4. **Closing message:** the link of the PR in one sentence, then the output of `phase-close.py`, verbatim:
+   ```bash
+   python3 <platform-scripts-mappa>/phase-close.py --phase 09a --result pass
+   ```
+
+---
+
 ## <field:f_prerequisite>
 
-0. **Identifying the cycle:** if the user named a cycle/file — or, in a machine run, the adapter passed it (`input: @specs/…`) —, use that, and do not ask back for confirmation; otherwise offer the most recent `specs/cycle-*` folder for confirmation — <!-- INCLUDE:lang/common.md#ciklus-beazonositas --> — and wait for the answer before moving on.
+0. **Identifying the cycle** (not on the setup branch without a cycle — see above): if the user named a cycle/file — or, in a machine run, the adapter passed it (`input: @specs/…`) —, use that, and do not ask back for confirmation; otherwise offer the most recent `specs/cycle-*` folder for confirmation — <!-- INCLUDE:lang/common.md#ciklus-beazonositas --> — and wait for the answer before moving on.
 
 1. **`conventions.md`:** read the `## <sec:cv_merge_strategy>` and the `## <sec:cv_review_and_merge>` section. If the file does not exist, STOP — they should return to phase `00`.
 

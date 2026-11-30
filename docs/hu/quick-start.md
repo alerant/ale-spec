@@ -52,7 +52,7 @@ A `/as-project-setup` ciklusvég-kérdésére („Van-e PR feladás?”) `igen` 
 
 A keret a repó fájljaiból javasol (itt: Python, `unittest`, a teszt-parancs), legfeljebb hat fő kérdést tesz fel ajánlással, a többi beállítást egy táblában kéri jóváhagyásra (`mind ok`). A próbák — a teszt-parancs próba-futása, a tábla ellenőrzése — a jóváhagyás után futnak.
 
-**Keletkezik:** `conventions.md` (a projekt konvenciói), `VERSION` (`0.1.0`), `.alespec-env/`; a `feature/project-setup` ág beolvad a `main`-be.
+**Keletkezik:** `conventions.md` (a projekt konvenciói), `VERSION` (`0.1.0`), `.alespec-env/`; a `feature/project-setup` ág beolvad a `main`-be (PR-es projektben a záró üzenet az `/as-create-pr`-t adja: a beállítás is PR-rel kerül a fő ágra).
 
 ```text
 A projekt konvenciók rögzítve. Megkezdhető a ciklusok kezelése.

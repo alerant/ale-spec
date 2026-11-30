@@ -3095,6 +3095,7 @@
       "mac_review_script_missing": "A külső review kapuja (`external-review-check.py`) hiányzik a scriptek mellől — a telepítés hiányos. Javaslat: újratelepítés, ellenőrzés: `/as-version --verify`.",
       "mac_review_failed": "A külső review állapota nem mérhető: {error}",
       "cirm_review_pr_skip": "ez a spec / terv külső review-jának PR-je ({head_ref} → {base}), nem a ciklus PR-je — a PR-kör itt nem fut (a ciklus PR-jén fut); a job zölden zár",
+      "cirm_setup_pr_skip": "ez a projekt-beállítás PR-je ({head_ref} → {base}), nincs benne ciklus — a PR-kör itt nem fut; a job zölden zár",
       "cis_preflight": "as-create-pr — a plugin-példányok előellenőrzése (before_create_pr, after_create_pr)",
       "cis_preflight_stop": "MEGÁLLÁS az ágens indítása előtt: a PR-nyitás egy plugin-példánya nincs beállítva (a fenti sorok a teendővel) — exit 2",
       "tb_banner": "❗ **GYAKORLÓ MÓD — ÉLES (PRODUCTION) HASZNÁLATRA TILOS.** Ez a fájl egy `--training-mode`-dal telepített keretben készült: az elemzés és a validálás rövidített, javító hurok és teljes review nélkül fut.",
@@ -3114,7 +3115,19 @@
       "fp_pull_failed": "✗ A fő ág (`{main}`) behozása bukott (`{cmd}`): {err}",
       "fp_main_ready": "✓ A fő ág (`{main}`) friss: {sha}",
       "fp_roadmap_closed": "✓ A ciklus a fő ág roadmapján lezárva (✅).",
-      "fp_roadmap_open": "⚠ A fő ág roadmapján a `{cycle}` címsora nincs lezárva (✅) — a PR egy korábbi keret-verzióval nyílt. A lezárást a következő ciklus első commitja hozza: futtasd a `roadmap-close.py specs/{cycle}` scriptet, és commitold a `specs/roadmap.md`-t a következő ciklus ágán."
+      "fp_roadmap_open": "⚠ A fő ág roadmapján a `{cycle}` címsora nincs lezárva (✅) — a PR egy korábbi keret-verzióval nyílt. A lezárást a következő ciklus első commitja hozza: futtasd a `roadmap-close.py specs/{cycle}` scriptet, és commitold a `specs/roadmap.md`-t a következő ciklus ágán.",
+      "sb_doc": "(magyar projektben a script docstringje)",
+      "sb_no_vcs": "  Nincs git: a beállítás ág, commit és PR nélkül fut.",
+      "sb_detached": "✗ A HEAD leválasztott (nem ágon állsz). Válts a fő ágra (`git switch main`) vagy a futó ciklus ágára, és indítsd újra a beállítást.",
+      "sb_cycle": "  A munkafa a `{branch}` ciklus-ágon áll: a beállítás változása ide kerül, a ciklus része lesz, és a ciklus PR-jével (vagy beolvasztásával) jut a fő ágra.",
+      "sb_continued": "  A `{branch}` beállítás-ágon folytatjuk (egy korábbi, még be nem olvasztott beállítás ága).",
+      "sb_other": "✗ A munkafa a `{branch}` ágon áll — ez se nem a fő ág (`{main}`), se nem ciklus- vagy beállítás-ág. Válts a fő ágra (`git switch {main}`) vagy a futó ciklus ágára, és indítsd újra a beállítást.",
+      "sb_create_failed": "✗ A `{branch}` ág nem hozható létre: {err}",
+      "sb_new": "  Új beállítás-ág: `{branch}` (a `{main}` ágról) — a beállítás itt fut; PR-es projektben a végén az `/as-create-pr` nyit rá PR-t.",
+      "fp_no_setup_branch": "✗ Ciklus nélkül a mostani ág PR-jét nézem, de a munkafa a `{branch}` ágon áll. Válts a beállítás ágára (`git switch feature/project-setup…`), vagy add meg a ciklust: `/as-finish-pr input: @specs/cycle-NN-<név>`.",
+      "pc_00_cycle": "A beállítás változása a `{branch}` ciklus-ágon van commitolva: a ciklus része, a ciklus PR-jével (vagy beolvasztásával) kerül a fő ágra — külön PR nem kell. A ciklus innen folytatódik:",
+      "pc_00_pr": "A beállítás a `{branch}` ágon van commitolva. Ebben a projektben PR feladás van, ezért a beállítás is PR-rel kerül a fő ágra — ezt nyitja meg:",
+      "pc_09a_setup": "A beállítás PR-je nyitva. A PR-t a szolgáltatónál olvasztjátok be (központosított úton a CI erre a PR-re nem futtat validálást — nincs benne ciklus); **a beolvasztás után** ez a parancs zár a gépeden (a fő ág behozása, a következő lépés):"
     }
   },
   "en": {
@@ -6213,6 +6226,7 @@
       "mac_review_script_missing": "The gate of the external review (`external-review-check.py`) is missing next to the scripts — the installation is incomplete. Recommendation: reinstall, check: `/as-version --verify`.",
       "mac_review_failed": "The state of the external review cannot be measured: {error}",
       "cirm_review_pr_skip": "this is the PR of the external review of a spec / plan ({head_ref} → {base}), not the PR of the cycle — the PR round does not run here (it runs on the PR of the cycle); the job closes green",
+      "cirm_setup_pr_skip": "this is the PR of the project setup ({head_ref} → {base}), it has no cycle — the PR round does not run here; the job closes green",
       "cis_preflight": "as-create-pr — the pre-check of the plugin instances (before_create_pr, after_create_pr)",
       "cis_preflight_stop": "STOP before starting the agent: a plugin instance of the PR opening is not set up (the lines above with the fix) — exit 2",
       "tb_banner": "❗ **TRAINING MODE — DO NOT USE IN PRODUCTION.** This file was made in a framework installed with `--training-mode`: the analysis and the validation are shortened, they run without a fix loop and a full review.",
@@ -6232,7 +6246,19 @@
       "fp_pull_failed": "✗ Bringing in the main branch (`{main}`) failed (`{cmd}`): {err}",
       "fp_main_ready": "✓ The main branch (`{main}`) is up to date: {sha}",
       "fp_roadmap_closed": "✓ The cycle is closed on the roadmap of the main branch (✅).",
-      "fp_roadmap_open": "⚠ The heading of `{cycle}` is not closed (✅) on the roadmap of the main branch — the PR was opened with an earlier framework version. The first commit of the next cycle brings the closing: run `roadmap-close.py specs/{cycle}`, and commit `specs/roadmap.md` on the branch of the next cycle."
+      "fp_roadmap_open": "⚠ The heading of `{cycle}` is not closed (✅) on the roadmap of the main branch — the PR was opened with an earlier framework version. The first commit of the next cycle brings the closing: run `roadmap-close.py specs/{cycle}`, and commit `specs/roadmap.md` on the branch of the next cycle.",
+      "sb_doc": "The branch of `/as-project-setup` — deterministically: where the change of the setup goes.\n\nOn a cycle branch (its name carries `cycle-NN`) it stays there: the change is part of the cycle.\nOn the main branch it creates and switches to a new branch: `feature/project-setup`, or\n`feature/project-setup-2`, `-3` … if the name is taken (locally or on `origin`). On an earlier,\nnot yet merged `…project-setup…` branch it continues there. On any other branch (or a detached\nHEAD) it stops.\n\nOutput: a `SETUP-BRANCH: <branch> (<mode>)` line — `cycle` · `new` · `continued` · `no-vcs`.\nExit code: 0 = the branch is fine · 1 = STOP · 2 = usage error.\n\nUsage (from the project root):\n\n    python3 <platform-scripts-folder>/setup-branch.py [--conventions conventions.md] [--dry-run]",
+      "sb_no_vcs": "  No git: the setup runs without a branch, a commit and a PR.",
+      "sb_detached": "✗ The HEAD is detached (you are not on a branch). Switch to the main branch (`git switch main`) or to the branch of the running cycle, and start the setup again.",
+      "sb_cycle": "  The working tree is on the `{branch}` cycle branch: the change of the setup goes here, becomes part of the cycle, and gets to the main branch with the cycle's PR (or merge).",
+      "sb_continued": "  We continue on the `{branch}` setup branch (the branch of an earlier setup, not merged yet).",
+      "sb_other": "✗ The working tree is on the `{branch}` branch — neither the main branch (`{main}`), nor a cycle or setup branch. Switch to the main branch (`git switch {main}`) or to the branch of the running cycle, and start the setup again.",
+      "sb_create_failed": "✗ The `{branch}` branch cannot be created: {err}",
+      "sb_new": "  New setup branch: `{branch}` (from `{main}`) — the setup runs here; in a PR project at the end `/as-create-pr` opens a PR for it.",
+      "fp_no_setup_branch": "✗ Without a cycle I look at the PR of the current branch, but the working tree is on the `{branch}` branch. Switch to the setup branch (`git switch feature/project-setup…`), or give the cycle: `/as-finish-pr input: @specs/cycle-NN-<name>`.",
+      "pc_00_cycle": "The change of the setup is committed on the `{branch}` cycle branch: it is part of the cycle, and gets to the main branch with the cycle's PR (or merge) — no separate PR is needed. The cycle goes on from here:",
+      "pc_00_pr": "The setup is committed on the `{branch}` branch. This project submits PRs, so the setup also gets to the main branch with a PR — this opens it:",
+      "pc_09a_setup": "The PR of the setup is open. You merge it at the provider (on the centralized path the CI runs no validation for this PR — it has no cycle); **after the merge** this command closes on your machine (it brings in the main branch, and gives the next step):"
     }
   }
 }
