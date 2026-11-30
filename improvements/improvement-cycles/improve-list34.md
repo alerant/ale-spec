@@ -1,6 +1,6 @@
 # `list34` — A telepítés kipróbálása a validálásban: ciklusonkénti döntés a terv írásakor; forrás-pontok a spec- és terv-íráshoz
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-30) — a végrehajtás fut (`P1`–`P4` kész)
+> **Állapot:** `Végrehajtás alatt` (2026-11-30) — a végrehajtás fut (`P1`–`P4`, `P7` kész)
 > **Branch:** `improve-list34`
 >
 > **A cél** (a Felhasználó, 2026-11-29, a `brainstorm: 14` beszélgetésben): a kérdés az volt, *„ha van telepítő
@@ -468,6 +468,19 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
   quick-flow lint-hívása is a kör mappájával). A telepített `as-quick-flow`: 441 (`hu` projekt) / 443 (`en` projekt)
   sor mindkét prompt-nyelven (≤ 445, `E6`) — tömörítés nem kellett. Próbák: parity (+`--strict`), termék szövege
   zöld; a doksi-fa a munkafán a félkész `P7` miatt `DG14`-et ad (a katalógus már 35 pont), a commit fáján nem.
+- 2026-11-30 — `P7` kész: `plugin_loader.py` `POINTS` — a három forrás-pont a fázis `before_*` pontja után (35 pont);
+  `plugin-run.py` — `SOURCE_POINTS` (kísérletes és javítható: `FAIL_FIXABLE` és `FAIL_FATAL` is `exit 1`, `--only`;
+  a kimenet `source-failed: "<példány>"` sorai és a következő lépés pontos parancsa: `SOURCE-RETRY: <n>/3 —
+  … --attempt <n+1> --only …`, a korlát után „a kísérletek elfogytak”), a kapcsoló nélküli hívás a legutolsó
+  kísérletet kapja, a `--mark-stopped` (új kapcsoló) a legutolsó kísérletet `exit 2`-re zárja, utána a hívás új
+  kísérletet nyit (a 3-as számláló a megállás után újraindul); `analyze-gate-check.py` `SRC1`
+  (`source_point_runs`: a futott példányok az összes `attempt-NN/`-ből, példányonként a legutolsó `result.json`) a
+  `--temp-only`-ban (a kimenet címe `TEMP-GATE (TMP1–TMP5, FT1, SRC1)`), a `--plan-code-only`-ban, a
+  `--plan-only`-ban és a teljes futásban. Lang-kulcsok: a `sections` csoportban `spec_sources`, `plan_code_sources`,
+  `plan_test_sources` (az alszakaszok címe: „Források — üzleti követelmények / tervezési szabályok / tesztírási
+  szabályok”), az `SRC1` három üzenete, a `plugin-run` hat új üzenete és a `--mark-stopped` súgója (hu, en). Próba:
+  a `P8` 11 új esete zöld; a `catalog-and-tree` a `P5` doksi-táblájáig, a `phase-calls` a `P9` promptjaiig piros
+  (várt).
 
 ## 8. Végrehajtási utasítás
 

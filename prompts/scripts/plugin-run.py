@@ -32,12 +32,15 @@ után is folytatható. `--no-model` mellett (a CI shell-lépése) az `mcp` / `ag
   a 09-es pontok                    <ciklus>/test-report/<fázis>/plugins/<pont>/<példány>/
                                     (<fázis>: merge-deploy-test · create-pr · merge)
 
-A kísérletes pontokon (`implement_check`, `before_deploy`, `after_deploy` és a három review-pont)
+A kísérletes pontokon (`implement_check`, `before_deploy`, `after_deploy`, a három review-pont és a
+három forrás-pont)
 a `<példány>/` előtt egy `attempt-NN/` almappa áll: az első futás `attempt-01/`, a `--attempt <n>`
 az `attempt-<n>/`. A review-pontokon (`spec_review`, `plan_code_review`, `plan_test_review`)
 előtte még egy `run-NN/`: minden új hívás (kapcsoló nélkül) a következő szabad `run-NN/`-t
 nyitja — a fázis minden minőségellenőrzése új futás —, a `--attempt n` és a `--resume` a
-legutolsóban fut. A takarítás a példány mappájának `teardown/` almappájába ír. A 09-es pontok
+legutolsóban fut. A forrás-pontokon (`spec_sources`, `plan_code_sources`, `plan_test_sources`) a
+kapcsoló nélküli hívás a legutolsó kísérletet kapja (az újrabelépés a rögzített eredményt), a
+`--mark-stopped`-dal megállásként zárt kísérlet után a következőt nyitja. A takarítás a példány mappájának `teardown/` almappájába ír. A 09-es pontok
 mappája elrejti magát a git elől (`.gitignore` = `*`): a fázis a pont után már nem commitol.
 
 **A következmény** (a pont adja, nem a plugin):
@@ -48,6 +51,9 @@ mappája elrejti magát a git elől (`.gitignore` = `*`): a fázis a pont után 
   spec_review, plan_code_review,     FAIL_FIXABLE → exit 1 (a fázis javít, `--attempt n --only
   plan_test_review, implement_check  <példány>`-nyal újrafuttat); egy review-pont FAIL_FIXABLE-je
                                      a fázis elfogadott külső review-ja mellett exit 2
+  spec_sources, plan_code_sources,   FAIL_FIXABLE és FAIL_FATAL → exit 1 (a fázis kérdez:
+  plan_test_sources                  újrapróbálás `--attempt n --only <példány>`-nyal, legfeljebb 3
+                                     kísérlet · folytatás forrás nélkül · megállás `--mark-stopped`-dal)
   implement_check FAIL_FATAL         figyelmeztető sor, exit 0 (az ellenőrzés nem futott, a fázis
                                      lezárható); `--strict` mellett (a small-change) exit 2
   a 09-es `after_merge_deploy_test`, `after_create_pr`, `after_merge`
@@ -67,6 +73,7 @@ Használat:
   plugin-run.py --point <pont> … --teardown     # csak a pont takarításai
   plugin-run.py --point <pont> … --attempt <n> --only <példány>   # újrafuttatás: csak a bukott példány
   plugin-run.py --point implement_check … --strict                 # a FAIL_FATAL is megállás
+  plugin-run.py --point <forrás-pont> --cycle-dir <ciklus> --mark-stopped   # a forrás-pont megállása
   plugin-run.py --preflight [--points <p1,p2>]  # a bekapcsolt `command` példányok `check`-je
   plugin-run.py --check <példány>               # egy példány `check`-je (az `/as-project-setup`)
 
@@ -100,10 +107,15 @@ PHASE_DIRS = {"before_merge_deploy_test": "merge-deploy-test", "before_deploy": 
 NINE_POINTS = tuple(PHASE_DIRS)
 # a review-pontok és a fázisuk (a külső review kivonat-fájljához)
 REVIEW_POINTS = {"spec_review": "02", "plan_code_review": "03a", "plan_test_review": "03b"}
+# a forrás-pontok (a `02` / `03a` / `03b` vázlata előtt): a kimenetük a dokumentum forrása; a
+# FAIL_FIXABLE és a FAIL_FATAL is exit 1 — a fázis kérdez (újrapróbálás / folytatás forrás nélkül /
+# megállás `--mark-stopped`-dal)
+SOURCE_POINTS = ("spec_sources", "plan_code_sources", "plan_test_sources")
+SOURCE_RETRY_LIMIT = 3
 # a kísérletes pontok: `attempt-NN/` almappa (az első futás is)
-ATTEMPT_POINTS = tuple(REVIEW_POINTS) + ("implement_check", "before_deploy", "after_deploy")
+ATTEMPT_POINTS = tuple(REVIEW_POINTS) + ("implement_check", "before_deploy", "after_deploy") + SOURCE_POINTS
 # a javítható pontok: FAIL_FIXABLE → exit 1; csak itt van `--only`
-FIXABLE_POINTS = ("validate_scan", "analyze_scan") + tuple(REVIEW_POINTS) + ("implement_check",)
+FIXABLE_POINTS = ("validate_scan", "analyze_scan") + tuple(REVIEW_POINTS) + ("implement_check",) + SOURCE_POINTS
 # a 09-es `after` pontok: FAIL_* → figyelmeztetés
 WARN_POINTS = ("after_merge_deploy_test", "after_create_pr", "after_merge")
 # a PR körének pontjai a központi CI-ben (a `ci-run-review-merge.sh --preflight` alapja)
@@ -231,9 +243,69 @@ def point_dir(args, root):
             base = cycle / "plugins" / point
     if point in REVIEW_POINTS:
         base = base / review_run(base, args)
-    if point in ATTEMPT_POINTS:
+    if point in SOURCE_POINTS and args.attempt is None:
+        base = base / f"attempt-{source_attempt(base, args):02d}"
+    elif point in ATTEMPT_POINTS:
         base = base / f"attempt-{(args.attempt or 1):02d}"
     return base, cycle, rd
+
+
+def attempt_numbers(base):
+    """A pont mappájában álló `attempt-NN/` kísérletek száma, növekvő sorrendben."""
+    nums = []
+    if base.is_dir():
+        for d in base.iterdir():
+            m = re.fullmatch(r"attempt-(\d+)", d.name)
+            if m and d.is_dir():
+                nums.append(int(m.group(1)))
+    return sorted(nums)
+
+
+def source_attempt(base, args):
+    """A forrás-pont kísérlete kapcsoló nélkül: a legutolsó (az újrabelépés a rögzített eredményt
+    kapja); ha a legutolsó megállással zárult (`--mark-stopped`), a következő — a pont a fázis
+    újraindításakor új kísérletben újra fut."""
+    nums = attempt_numbers(base)
+    if not nums:
+        return 1
+    last = nums[-1]
+    state = load_state(base / f"attempt-{last:02d}")
+    if state and state.get("done") and state.get("exit") == STOP and not args.resume and not args.mark_stopped:
+        return last + 1
+    return last
+
+
+def source_retry_line(pdir, point, failed):
+    """A forrás-pont bukása után: hányadik kísérlet ez a legutolsó megállás óta, és a következő
+    lépés pontos parancsa (vagy hogy a korlát elfogyott)."""
+    base = pdir.parent
+    nums = attempt_numbers(base)
+    since = 0
+    for n in reversed(nums):
+        st = load_state(base / f"attempt-{n:02d}")
+        if st and st.get("marked_stopped"):
+            break
+        since += 1
+    current = int(pdir.name.split("-")[1])
+    if since >= SOURCE_RETRY_LIMIT:
+        return ui("plr_source_retry_limit", n=since, limit=SOURCE_RETRY_LIMIT)
+    only = " ".join(f"--only {name}" for name in failed)
+    return ui("plr_source_retry", n=since, limit=SOURCE_RETRY_LIMIT, point=point, next=current + 1, only=only)
+
+
+def mark_stopped(args):
+    """`--mark-stopped`: a forrás-pont legutolsó kísérlete megállással zárul (`exit 2`) — a fázis
+    megállás-ága után (`after_*` `--stopped`) a fázis újraindítása a pontot új kísérletben futtatja."""
+    root = pl.project_root()
+    pdir, _cdir, _rdir = point_dir(args, root)
+    state = load_state(pdir)
+    if not state or not state.get("done"):
+        die(ui("plr_mark_stopped_nothing", point=args.point))
+    state["exit"] = STOP
+    state["marked_stopped"] = True
+    save_state(pdir, state)
+    print(ui("plr_mark_stopped_ok", point=args.point, path=rel(pdir, root)))
+    return CONTINUE
 
 
 def die(msg, code=STOP):
@@ -376,7 +448,7 @@ def run_point(args):
     if not state:
         cycle = cycle_info(root, cdir, rdir, args.point, args.target)
         state = {"point": args.point, "stopped": args.stopped, "no_model": args.no_model,
-                 "strict": args.strict, "attempt": (args.attempt or 1) if args.point in ATTEMPT_POINTS else None,
+                 "strict": args.strict, "attempt": int(pdir.name.split("-")[1]) if args.point in ATTEMPT_POINTS else None,
                  "cycle": cycle, "order": plan(list(insts.values()), args.point, args.teardown, args.only),
                  "results": {}, "pending": None, "done": False}
     cycle = state["cycle"]
@@ -505,6 +577,11 @@ def report(state, args, root, pdir, cdir=None):
         if r["kind"] == "teardown" or warn_only:
             print(ui("plr_warn_only", name=r["instance"], status=r["status"]), file=sys.stderr)
             continue
+        if point in SOURCE_POINTS:
+            # a forrás-pont bukása (FAIL_FIXABLE és FAIL_FATAL is): a fázis kérdez
+            fixable = True
+            failed_items.append(r["instance"])
+            continue
         if r["status"] == "FAIL_FATAL":
             if point == "implement_check" and not state.get("strict"):
                 # az ellenőrzés el sem indult: a fázis lezárható, a záró üzenet figyelmeztet
@@ -522,6 +599,12 @@ def report(state, args, root, pdir, cdir=None):
     if fatal or accepted or (fixable and point not in FIXABLE_POINTS):
         print(ui("plr_stop", point=point), file=sys.stderr)
         return STOP
+    if fixable and point in SOURCE_POINTS:
+        for name in failed_items:
+            print(f"source-failed: \"{name}\"")
+        print(ui("plr_source_failed", point=point, n=len(failed_items)))
+        print(source_retry_line(pdir, point, failed_items))
+        return FIXABLE
     if fixable:
         prefix = "failure-counter --failed-item" if point == "validate_scan" else "fixable-item"
         for item in failed_items:
@@ -611,6 +694,7 @@ def main(argv=None):
     ap.add_argument("--only", action="append", default=[], metavar="INSTANCE", help=ui("plr_h_only"))
     ap.add_argument("--attempt", type=int, metavar="N", help=ui("plr_h_attempt"))
     ap.add_argument("--strict", action="store_true", help=ui("plr_h_strict"))
+    ap.add_argument("--mark-stopped", action="store_true", help=ui("plr_h_mark_stopped"))
     ap.add_argument("--preflight", action="store_true", help=ui("plr_h_preflight"))
     ap.add_argument("--points", help=ui("plr_h_points"))
     ap.add_argument("--check", metavar="INSTANCE", help=ui("plr_h_check"))
@@ -639,9 +723,13 @@ def main(argv=None):
         die(ui("plr_only_not_here", point=args.point, valid=", ".join(FIXABLE_POINTS)))
     if args.attempt is not None and (args.point not in ATTEMPT_POINTS or args.attempt < 1):
         die(ui("plr_attempt_not_here", point=args.point, valid=", ".join(ATTEMPT_POINTS)))
+    if args.mark_stopped and args.point not in SOURCE_POINTS:
+        die(ui("plr_mark_stopped_not_here", point=args.point, valid=", ".join(SOURCE_POINTS)))
     unknown = [n for n in args.only if not (pl.project_root() / pl.PROJECT_DIR / n).is_dir()]
     if unknown:
         die(ui("pl_no_instance", name=", ".join(unknown)))
+    if args.mark_stopped:
+        return mark_stopped(args)
     return run_point(args)
 
 

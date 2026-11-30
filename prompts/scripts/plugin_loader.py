@@ -74,9 +74,11 @@ FRAMEWORK_FIELDS = ("plugin", "enabled", "run", "teardown", "timeout", "plugin_s
 # őket, csak megvalósítják. A `plugins.md` ábrája ugyanezeket a neveket mutatja.
 POINTS = (
     ("cycle_open", "after_cycle_open"),
-    ("spec", "before_spec"), ("spec", "spec_review"), ("spec", "after_spec"),
-    ("plan_code", "before_plan_code"), ("plan_code", "plan_code_review"), ("plan_code", "after_plan_code"),
-    ("plan_test", "before_plan_test"), ("plan_test", "plan_test_review"), ("plan_test", "after_plan_test"),
+    ("spec", "before_spec"), ("spec", "spec_sources"), ("spec", "spec_review"), ("spec", "after_spec"),
+    ("plan_code", "before_plan_code"), ("plan_code", "plan_code_sources"), ("plan_code", "plan_code_review"),
+    ("plan_code", "after_plan_code"),
+    ("plan_test", "before_plan_test"), ("plan_test", "plan_test_sources"), ("plan_test", "plan_test_review"),
+    ("plan_test", "after_plan_test"),
     ("tasks", "before_tasks"), ("tasks", "after_tasks"),
     ("analyze", "before_analyze"), ("analyze", "analyze_scan"), ("analyze", "after_analyze"),
     ("implement", "before_implement"), ("implement", "implement_check"), ("implement", "after_implement"),

@@ -27,7 +27,7 @@
 - [x] `P2` — `analyze-gate-check.py` (`DA1`–`DA4`)
 - [x] `P3` — T0-esetek
 - [x] `P4` — a promptok (`hu`, `en`), a quick-flow mérete
-- [ ] `P7` — a forrás-pontok scriptjei (`plugin_loader`, `plugin-run`, `analyze-gate-check` `SRC1`) és a lang-kulcsok
+- [x] `P7` — a forrás-pontok scriptjei (`plugin_loader`, `plugin-run`, `analyze-gate-check` `SRC1`) és a lang-kulcsok
 - [ ] `P8` — a forrás-pontok T0-esetei
 - [ ] `P9` — a forrás-pontok promptjai (`02`, `03a`, `03b`, közös blokkok, `00`) és az `asdev-create-plugin`
 - [ ] `P5` — a dokumentáció, a meta-prompt

@@ -1532,6 +1532,62 @@ def deploy_trial_on(plan_text):
             and deploy_trial_field(plan_text)["value"] != "no")
 
 
+SOURCE_POINT_SECTIONS = (("spec_sources", "spec.md", "02"), ("plan_code_sources", "plan.md", "03a"),
+                         ("plan_test_sources", "plan.md", "03b"))
+
+
+def source_point_runs(cycle, point):
+    """A forrás-pont futott példányai → {példány: státusz}. A ponton futott példányok halmaza az
+    összes `attempt-NN/` példány-mappájából áll; példányonként a legutolsó kísérlet
+    `result.json`-ja számít (az `--only`-s újrapróbálás csak a bukott példányt futtatja)."""
+    import json
+    base = Path(cycle) / "plugins" / point
+    out = {}
+    if not base.is_dir():
+        return out
+    attempts = sorted((int(m.group(1)), d) for d in base.iterdir()
+                      if d.is_dir() and (m := re.fullmatch(r"attempt-(\d+)", d.name)))
+    for _n, d in attempts:
+        for inst in sorted(x for x in d.iterdir() if x.is_dir()):
+            res = inst / "result.json"
+            if not res.is_file():
+                continue
+            try:
+                out[inst.name] = (json.loads(res.read_text(encoding="utf-8")).get("status") or "?")
+            except (OSError, ValueError):
+                out[inst.name] = "?"
+    return out
+
+
+def check_source_sections(cycle, texts, f, points=None):
+    """SRC1 — a forrás-pont kimenete a dokumentumban: ha a ponton példány futott, a dokumentum
+    `## <Források …>` alszakasza példányonként egy sort hordoz (`- <példány>: <cím> — <URL>` vagy
+    `- <példány>: nincs forrás — <ok>`); a hiányzó alszakasz vagy egy futott példány hiányzó sora
+    Must fix. Ha a ponton nem futott példány, az alszakasz nem kell — ha mégis áll, Must fix (a
+    forrás nem igazolható). `texts`: {"spec.md": …, "plan.md": …}; `points`: a mért pontok."""
+    for point, doc, phase in SOURCE_POINT_SECTIONS:
+        if points is not None and point not in points:
+            continue
+        text = texts.get(doc)
+        if text is None:
+            continue
+        title = sec(point)
+        has = any(line.startswith("## ") and title in line for line in text.splitlines())
+        runs = source_point_runs(cycle, point)
+        if not runs:
+            if has:
+                f.add("SRC1", phase, ui("ag_src1_no_run", doc=doc, section=title, point=point))
+            continue
+        if not has:
+            f.add("SRC1", phase, ui("ag_src1_missing", doc=doc, point=point, section=title,
+                                    names=", ".join(f"`{n}`" for n in runs)))
+            continue
+        body = section_text(text, title)
+        for name in runs:
+            if not re.search(r"^\s*[-*]\s*`?" + re.escape(name) + r"`?\s*:", body, re.MULTILINE):
+                f.add("SRC1", phase, ui("ag_src1_instance", doc=doc, section=title, name=name, point=point))
+
+
 def check_self_deploys(plan_text, f):
     """DA1 (a mellé) — a terv `A ciklus maga telepít` mezője: `igen` mellett a ciklus
     telepítést érint, tehát a `Telepítést érint: nem` ellentmondás (Must fix); az `igen`
@@ -4726,8 +4782,9 @@ def main():
         f = Findings()
         check_temp_structures(read(spec_path), cycle, f)
         check_open_assumptions(read(spec_path), f)
+        check_source_sections(cycle, {"spec.md": read(spec_path)}, f, points=("spec_sources",))
         if f.items:
-            print(f"TEMP-GATE (TMP1–TMP5, FT1): {len(f)} {st('must_fix')}\n")
+            print(f"TEMP-GATE (TMP1–TMP5, FT1, SRC1): {len(f)} {st('must_fix')}\n")
             for code, phase, message in f.items:
                 print(ui("ag_item", code=code, phase=phase, message=message))
             return 1
@@ -4791,6 +4848,11 @@ def main():
     check_http_everywhere(spec_text, plan_text, Path(args.conventions), f)
     check_tls_connections(plan_text, Path(args.conventions), f, plan_only=not code_only)
     check_env_coordinates(plan_text, f)
+    # SRC1: a `--plan-code-only` (a 03a) a kód-felet, a `--plan-only` (a 03b) a két terv-felet, a
+    # teljes futás (a 05) a spec-et is
+    check_source_sections(cycle, {"spec.md": spec_text, "plan.md": plan_text}, f,
+                          points=("plan_code_sources",) if code_only
+                          else ("plan_code_sources", "plan_test_sources") if args.plan_only else None)
 
     if not args.plan_only:
         check_temp_structures(spec_text, cycle, f)
