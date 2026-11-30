@@ -57,7 +57,7 @@
 | [`list31`](improvement-cycles/improve-list31.md) | `list31` — A plugin-pontok minden fázisban; a statikus tábla helyén az `implement` pontja; a `sonar-remote` két gyengesége; három új gyári plugin | `Master merge kész` (2026-11-28) | `improve-list31` | 2026-11-28 | 2026-11-28 `d96f209` | — | beolvasztva a main-be; P1–P11, a keret tesztje zöld (928 eset) |
 | [`list32`](improvement-cycles/improve-list32.md) | `list32` — A `testmo` gyári plugin: a validálás eredményei és a teszt-forgatókönyvek a Testmo-ban | `Master merge kész` (2026-11-29) | `improve-list32` | 2026-11-29 | 2026-11-29 `be7eab9` | — | beolvasztva a `main`-be, új GitHub-release nélkül |
 | [`list33`](improvement-cycles/improve-list33.md) | `list33` — Gyakorló mód: `install.sh --training-mode`, percek alatt lefutó analyze és validate | `Master merge kész` (2026-11-29) | `improve-list33` | 2026-11-29 | 2026-11-29 `cb0a6c8` | — | beolvasztva a `main`-be, új GitHub-release nélkül |
-| [`list34`](improvement-cycles/improve-list34.md) | `list34` — A telepítés kipróbálása a validálásban: ciklusonkénti döntés a terv írásakor; forrás-pontok a spec- és terv-íráshoz | `Végrehajtás alatt` (2026-11-30) | `improve-list34` | 2026-11-29 | — | — | a végrehajtás fut (minden csomag kész; a kör tesztje hátra van) |
+| [`list34`](improvement-cycles/improve-list34.md) | `list34` — A telepítés kipróbálása a validálásban: ciklusonkénti döntés a terv írásakor; forrás-pontok a spec- és terv-íráshoz | `Végrehajtás kész` (2026-11-30) | `improve-list34` | 2026-11-29 | — | — | 9 csomag, a kör tesztje zöld (`auto`, 989 eset) |
 
 ## Hibajavítások
 
