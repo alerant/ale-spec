@@ -416,7 +416,7 @@ INSTALLED CODE WITHOUT AN INSTANCE
   agent (agent, 1.0.0) — no instance
 ```
 
-A row reads `instance (code, type)`. The tree shows the anchors in use, by phase; it marks a disabled instance, an invalid anchor (with a suggested name), an invalid instance (`✗`, with the error) and code without an instance.
+A row reads `instance (code, type)`. The tree shows the anchors in use, by phase; it marks a disabled instance, an invalid anchor (with a suggested name), an invalid instance (`✗`, with the error) and code without an instance. The tree only knows the codes installed in the project; at its bottom a "MORE FACTORY PLUGINS" block gives, step by step and with the project's path, how to list and install the framework's other factory plugins from the framework repository (`install-plugin.sh --list --path <project>`, `install-plugin.sh --path <project>`, then `/as-project-setup plugins`) — `/as-project-setup` passes this block on verbatim.
 
 <a id="new-plugin"></a>
 

@@ -636,6 +636,12 @@ def tree(root=None, codes_root=None):
                 lines.append(f"  {n} ({c.type}, {c.version}) — {ui('pl_tree_no_instance')}")
     if not lines:
         lines.append(ui("pl_tree_empty"))
+    # A keret további gyári pluginjai: a projekt csak a telepítettek kódját látja — a többit a
+    # keret repójának `install-plugin`-ja listázza és telepíti (a lépések szó szerint).
+    proj = Path(root).resolve() if root else Path.cwd()
+    from lang_keys import commands
+    lines.append("")
+    lines.append(commands(ui("pl_tree_more", path=proj.as_posix())))
     return "\n".join(lines)
 
 

@@ -620,6 +620,16 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
   felhasználó szövegének elírása javítva). Kipróbálva egy Claude-telepítésen. Új T1-eset: `T1-119` (bats, Pester); doksi
   (hu, en): `installation.md` 4. lépés. Rövid teszt: a `T1-119` mindkét telepítőn; a teljes T1
   (`tests/results/20261130T162711Z-dev`) — 265 pass · 0 fail, 2,0 perc; a teszt-teljesség 0 hiány.
+- 2026-11-30 — a Felhasználó kérdése (*„miért csak a sonar local van? a többi elérhető plugin-t miért nem látom?”* — a
+  telepítő alapból csak a `sonar-local`, `mcp`, `agent` kódját teszi a projektbe, a plugin-fa csak a telepítetteket
+  ismeri), majd kérése (*„akkor a as-project-setup ilyenkor írja ki, hgoy a többi plugint az install-plugin -al lehet
+  megnézni és telepítnei és erre adjon egyértlemű instrukciókat”*): a `plugin_loader.py list` (a plugin-fa) alján egy
+  „TOVÁBBI GYÁRI PLUGINOK” / „MORE FACTORY PLUGINS” blokk (`pl_tree_more`, hu, en) — lépésenként: a keret repója, az
+  `install-plugin.sh --list --path <projekt>`, az `install-plugin.sh --path <projekt>` (név szerint is), a Windows-alak, és
+  utána az `/as-project-setup plugins` (a Codex-ágon `$as-…`); a projekt útja a scriptből. A `00` (hu, en) a fa
+  megmutatásakor a blokkot szó szerint továbbadja, a kódot nem telepíti. A `plugin-run/catalog-and-tree` T0-eset a blokkot
+  a projekt útjával méri; doksi (hu, en): `plugins.md` „A plugin-fa”. Kipróbálva a `dt-demo/adam-demo` projekten. Rövid
+  teszt: a plugin T0-esetei (21) zöldek; parity (+`--strict`), doksi-fa, termék szövege zöld.
 
 ## 8. Végrehajtási utasítás
 

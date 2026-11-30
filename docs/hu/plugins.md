@@ -416,7 +416,7 @@ TELEPÍTETT KÓD, PÉLDÁNY NÉLKÜL
   agent (agent, 1.0.0) — nincs példánya
 ```
 
-A sor alakja `példány (kód, típus)`. A fa a használt pontokat mutatja, fázisonként; jelöli a kikapcsolt példányt, a hibás pontot (javasolt névvel), a hibás példányt (`✗`, a hibával) és a példány nélküli kódot.
+A sor alakja `példány (kód, típus)`. A fa a használt pontokat mutatja, fázisonként; jelöli a kikapcsolt példányt, a hibás pontot (javasolt névvel), a hibás példányt (`✗`, a hibával) és a példány nélküli kódot. A fa csak a projektbe telepített kódokat ismeri; az alján egy „TOVÁBBI GYÁRI PLUGINOK” blokk lépésenként, a projekt útjával megadja, hogyan listázod és telepíted a keret többi gyári pluginját a keret repójából (`install-plugin.sh --list --path <projekt>`, `install-plugin.sh --path <projekt>`, utána `/as-project-setup plugins`) — az `/as-project-setup` ezt a blokkot szó szerint továbbadja.
 
 <a id="new-plugin"></a>
 

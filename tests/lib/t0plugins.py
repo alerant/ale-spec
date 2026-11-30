@@ -327,6 +327,9 @@ def _catalog(ctx):
            "érvénytelen példánynév: `Rossz_Nev`", problems=problems, label="plugin-fa")
     if "még nem fut" in r.stdout:
         problems.append("a plugin-fa még „nem fut” jelölést mutat")
+    # a fa alján a további gyári pluginok útja: az install-plugin lépései a projekt útjával
+    if "TOVÁBBI GYÁRI PLUGINOK" not in r.stdout or f"install-plugin.sh --list --path {root.resolve().as_posix()}" not in r.stdout:
+        problems.append("a plugin-fa alján nincs az install-plugin útmutatója a projekt útjával")
     r = _run(ctx, root, codes, "catalog", script="plugin_loader.py")
     rows = [ln.split("\t") for ln in r.stdout.splitlines() if ln.strip()]
     if len(rows) != 35 or any(len(row) != 3 or row[2] != "✓" for row in rows):
