@@ -193,6 +193,8 @@ python3 <platform-scripts-mappa>/round-log.py step \
   --skip-category "dev-deploy|skipped — training mode"
 ```
 
+The `package-smoke` row runs in training mode too — with the `no` decision of a cycle that affects the deployment (the **<field:f_deploy_trial>** field of the plan) it is skipped just as in the full variant (as step 3 describes), and its exempting row is the same: `--skip-category "package-smoke|the plan's decision: <field:f_deploy_trial>: no — <reason>"`.
+
 ### 4. The DoD, tasks and report gate checks
 
 #### A. Checking the <sec:definition_of_done> — **with a script first** (`dod-check.py`)

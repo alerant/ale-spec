@@ -193,6 +193,8 @@ python3 <platform-scripts-mappa>/round-log.py step \
   --skip-category "dev-deploy|kihagyva — gyakorló mód"
 ```
 
+A `package-smoke` sor gyakorló módban is fut — a telepítést érintő ciklus `nem` döntésénél (a terv **<field:f_deploy_trial>** mezője) ugyanúgy kimarad, mint a teljes változatban (a 3. lépés leírása szerint), és a felmentő sora ugyanaz: `--skip-category "package-smoke|a terv döntése: <field:f_deploy_trial>: nem — <indok>"`.
+
 ### 4. DoD, tasks és riport-kapu ellenőrzések
 
 #### A. <sec:definition_of_done> ellenőrzése — **előbb szkripttel** (`dod-check.py`)

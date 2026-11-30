@@ -96,7 +96,8 @@ A hívó két paramétert adhat meg: `kör-mappa: pr-validate` (a PR köre) vagy
 4. **Futtathatósági kapu (PH2) — a kör ELŐTT:**
 
    ```bash
-   python3 <platform-scripts-mappa>/run-tests.py --table-source conventions --lint
+   python3 <platform-scripts-mappa>/run-tests.py --table-source conventions --lint \
+     --round-dir specs/cycle-NN_quick-flow_<cycle-name>/test-report/<val-mappa>/round-01
    ```
 
    `exit 1` → a kiírt cellában nem parancs áll: javítsd a cellát a `conventions.md` táblájában (csak a parancs marad), és futtasd újra. `✗ PS1` → a validálás nem indul — a sort vagy a kivételt az `/as-project-setup` deploy-szakasza pótolja.
@@ -188,6 +189,8 @@ python3 <platform-scripts-mappa>/round-log.py step \
   --skip-category "sandbox|kihagyva — gyakorló mód" \
   --skip-category "dev-deploy|kihagyva — gyakorló mód"
 ```
+
+A `package-smoke` sor gyakorló módban is fut — a telepítést érintő ciklus `nem` döntésénél (a terv **<field:f_deploy_trial>** mezője) ugyanúgy kimarad, mint a teljes változatban (a 3. lépés leírása szerint), és a felmentő sora ugyanaz: `--skip-category "package-smoke|a terv döntése: <field:f_deploy_trial>: nem — <indok>"`.
 
 ### 4. A tasks és a kör kapui (DoD-kapu nélkül)
 

@@ -101,13 +101,13 @@ A hívó két paramétert adhat meg a bemenetben (lásd „A hívó skill param�
      - **egy `${…}` változó sehol nincs beállítva** (a `conventions.md` táblájának egy felsorolt kategóriája hivatkozik rá, de se a környezetben, se a `.alespec-secrets/` mappában nincs) → **a kör előtt állj meg**, és nevezd meg a felhasználónak a változót: a `.alespec-secrets/<fájl>`-ba (`NÉV=érték`) vagy env varként kell beállítania. Ez környezeti hiány, nem a kategória bukása — kört nem nyitsz, javítót nem indítasz.
    - **A `PRODUCT-CHANGE` és a `QUICK-CATEGORY` sor — a kör fajtája.** A belépő kiírja, van-e a ciklusban termék-változás (`PRODUCT-CHANGE: yes|no — <ok>`; a `conventions.md` `## <sec:cv_support_code>` táblája szerint), és `no`-nál, hogy van-e futtatható gyors kategória (`QUICK-CATEGORY: yes|no — <ok>`). **`no` + `yes` → segédkód-kör:** a fázis minden köre `round-log.py open --type support`, és csak a gyors tesztek futnak (a `<field:f_validation_categories>` gyors kategóriái); a statikus réteg, a kódreview, a nehéz tesztek, a próba-telepítés, a dev deploy, a tasks- és a riport-kapu kimarad — a lépés-táblában `<status:skipped> — nincs termék-változás` sorral; zöld → PASS (`failure-counter.py … --result PASS --round-type support`), piros → a szokásos javító hurok, utána újra segédkód-kör. **`no` + `no`** → a teljes kör fut, és a lépés-tábla első sora kimondja: a ciklus segédkód-ciklus lenne, de nincs futtatható gyors kategória. **`yes`** → a teljes kör. A döntés a belépő soráé — nem a `run-tests.py` kilépő kódjáé, és nem a saját ítéleted.
 
-3.b **Érinti-e a ciklus a telepítést — gépi döntés, mező nélkül.** A `spec-plan.md`-ben nincs `<field:f_deploy_affected>` mező: a döntést a ciklus diffje (a fő branch óta) és a `spec-plan.md` fájl-hivatkozásai adják, a `conventions.md` `## <sec:cv_deploy_conditions>` táblájának `files` sorai szerint (a `config` feltételeket itt nem méri — a quick-flow-ban nincs konfiguráció-életút tábla):
+3.b **Érinti-e a ciklus a telepítést, és kipróbálja-e a validálás — gépi döntés.** A `spec-plan.md`-ben nincs `<field:f_deploy_affected>` mező: a tényt a ciklus diffje (a fő branch óta) és a `spec-plan.md` fájl-hivatkozásai adják, a `conventions.md` `## <sec:cv_deploy_conditions>` táblájának `files` sorai szerint (a `config` feltételeket itt nem méri — a quick-flow-ban nincs konfiguráció-életút tábla):
 
    ```bash
    python3 <platform-scripts-mappa>/run-tests.py --deploy-affected specs/cycle-NN_quick-flow_<cycle-name>
    ```
 
-   `IGEN` (`exit 0`) → a teljes kör a nehéz tesztek után próba-telepít (a lenti 3/b lépés; próba-cél nélkül a `package-smoke` véd, és a review nézi, hogy a smoke konfigurációja a telepítéshez hasonló-e — a quick-flow-ban nincs konfiguráció-életút tábla, amellyel a kapu összevethetné); Ha a projekt a validálásban dev deployt is kér, a teljes kör a próba-telepítés után a közös dev-környezetre is telepít (a lenti 3/c lépés, a projekt-tábla `<status:phase_dev_test>` soraival); `NEM` (`exit 1`) → a lépések kimaradnak, a riport egy sorban kimondja. A kör eredménye a riport első kör-blokkjában.
+   A kimenet két sor: a tény (`DEPLOY-AFFECTED: yes|no — <ok>`) és a döntés (`DEPLOY-TRIAL: yes|no — <ok>`; a `spec-plan.md` **<field:f_deploy_trial>** mezője, amelyet a quick-flow a Felhasználó válasza alapján írt — **hiányzó mező = `igen`**). A kilépő kód a döntésé. `exit 0` → a teljes kör a nehéz tesztek után próba-telepít (a lenti 3/b lépés; próba-cél nélkül a `package-smoke` véd, és a review nézi, hogy a smoke konfigurációja a telepítéshez hasonló-e — a quick-flow-ban nincs konfiguráció-életút tábla, amellyel a kapu összevethetné); Ha a projekt a validálásban dev deployt is kér, a teljes kör a próba-telepítés után a közös dev-környezetre is telepít (a lenti 3/c lépés, a projekt-tábla `<status:phase_dev_test>` soraival); `exit 1` → a lépések kimaradnak (a nem érintett ciklusnál; vagy a terv `nem` döntésénél — ilyenkor a `package-smoke` sor sem indul, a felmentő sora a 3. lépés leírása szerint), a riport egy sorban kimondja. A kör eredménye a riport első kör-blokkjában.
 
 3.c **HTTPS mindenhol — figyelmeztetés.** Ha a `conventions.md` `<field:f_https_everywhere>: igen`, a `spec-plan.md` `http://` címeit egy hívás sorolja (a teljes flow `HT1` szabályával, a `spec-plan.md` `<sec:plan_http_exceptions>` listájával): `python3 <platform-scripts-mappa>/analyze-gate-check.py specs/cycle-NN_quick-flow_<cycle-name> --http-only`. A kimenet **figyelmeztetés**, nem állítja meg a kört: a riport első kör-blokkjába egy sorban írd, a review pedig a mock / segédszerver sima HTTP-s indítását `Must fix`-ként nézi.
 
@@ -118,12 +118,13 @@ A hívó két paramétert adhat meg a bemenetben (lásd „A hívó skill param�
 4. **Futtathatósági kapu (PH2) — a projekt-szintű tábla minden sora, a kör ELŐTT:**
 
    ```bash
-   python3 <platform-scripts-mappa>/run-tests.py --table-source conventions --lint
+   python3 <platform-scripts-mappa>/run-tests.py --table-source conventions --lint \
+     --round-dir specs/cycle-NN_quick-flow_<cycle-name>/test-report/<val-mappa>/round-01
    ```
 
    - **`exit 0`** → mehet a validálás;
    - **`exit 1`** → a kiírt cellában nem parancs áll (magyarázat, zárójeles megjegyzés): ez **mechanikus** hiba — javítsd a cellát a `conventions.md` táblájában (csak a parancs marad), a sor többi oszlopához nem nyúlsz, és futtasd újra.
-   - **`✗ PS1`** → `ready` deploy mellett a projekt-táblában nincs `package-smoke` sor, és kivétel sincs: a validálás nem indul — a sort vagy a kivételt az `/as-project-setup` deploy-szakasza pótolja.
+   - **`✗ PS1`** → `ready` deploy mellett a projekt-táblában nincs `package-smoke` sor, és kivétel sincs (a telepítést érintő ciklus `nem` döntésénél nem jelez — ezért kapja a hívás a kör mappáját): a validálás nem indul — a sort vagy a kivételt az `/as-project-setup` deploy-szakasza pótolja.
 
 <!-- INCLUDE:shared/python-cmd.md -->
 

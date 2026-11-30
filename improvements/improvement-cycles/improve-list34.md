@@ -1,6 +1,6 @@
 # `list34` — A telepítés kipróbálása a validálásban: ciklusonkénti döntés a terv írásakor; forrás-pontok a spec- és terv-íráshoz
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-30) — a végrehajtás fut (`P1`–`P3` kész)
+> **Állapot:** `Végrehajtás alatt` (2026-11-30) — a végrehajtás fut (`P1`–`P4` kész)
 > **Branch:** `improve-list34`
 >
 > **A cél** (a Felhasználó, 2026-11-29, a `brainstorm: 14` beszélgetésben): a kérdés az volt, *„ha van telepítő
@@ -455,6 +455,19 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
   `T0/scripts/*` 440 esete egy futásban (a scratchpad szűrt futtatójával, nem a `run-framework-test.py`-jal) — 438
   zöld, a 2 piros (`plugin-run/catalog-and-tree`, `plugin-run/phase-calls`) a futás közben félkész `P7` miatt (a
   katalógus már 35 pont; a `P8`/`P9` zárja); a `P1` két várt pirosa zöld.
+- 2026-11-30 — `P4` kész: a promptok mindkét nyelven — `03a` (a **Telepítés kipróbálása a validálásban** mező, a
+  kérdés kontextussal, az `igen` ajánlásával, a maradék kockázat útfüggő mondata, a kalibrációs minta; a „saját,
+  tesztelt feladata” mondat az `igen` ágára szűkült; a dev-deploy mezők a döntés `igen`-jéhez kötve), `03b` (a
+  `package-smoke` kivétele, a kipróbálás sorai és a dev-deploy sora csak `igen`-nél), `07-validate` (a belépő új
+  pontja — a régi terv pótlása drifttel —, a PS1 kivétele), `validate-quick-flow` (a két sor, a hiányzó mező = `igen`;
+  a lint-hívás a kör mappáját is kapja, hogy a PS1 a ciklust lássa — a lista nem nevezte, de nélküle a quick-flow
+  PS1-je nem tudna a döntésről), `quick-flow` (a kérdés a `--paths-only` után, egy sor), `shared-*/validate-steps.md`
+  (3/b, 3/c, a `package-smoke` felmentő sora), `validate-round.md`, `quality-check-plan-code.md`,
+  `quality-check-plan-test.md`, `fix-mode-plan.md`, `as-analyzer.md`, `lang/*/07-validate.md`,
+  `lang/*/00-project-setup.md`, a gyakorló `07-validate` és `validate-quick-flow` (a felmentő sor; a gyakorló
+  quick-flow lint-hívása is a kör mappájával). A telepített `as-quick-flow`: 441 (`hu` projekt) / 443 (`en` projekt)
+  sor mindkét prompt-nyelven (≤ 445, `E6`) — tömörítés nem kellett. Próbák: parity (+`--strict`), termék szövege
+  zöld; a doksi-fa a munkafán a félkész `P7` miatt `DG14`-et ad (a katalógus már 35 pont), a commit fáján nem.
 
 ## 8. Végrehajtási utasítás
 

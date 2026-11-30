@@ -96,7 +96,8 @@ The caller may give two parameters: `round-folder: pr-validate` (the PR round) o
 4. **Runnability gate (PH2) — BEFORE the round:**
 
    ```bash
-   python3 <platform-scripts-mappa>/run-tests.py --table-source conventions --lint
+   python3 <platform-scripts-mappa>/run-tests.py --table-source conventions --lint \
+     --round-dir specs/cycle-NN_quick-flow_<cycle-name>/test-report/<val-folder>/round-01
    ```
 
    `exit 1` → in the printed cell there is not a command: fix the cell in the table of `conventions.md` (only the command stays), and run it again. `✗ PS1` → the validation does not start — the row or the exception is added by the deploy section of `/as-project-setup`.
@@ -188,6 +189,8 @@ python3 <platform-scripts-mappa>/round-log.py step \
   --skip-category "sandbox|skipped — training mode" \
   --skip-category "dev-deploy|skipped — training mode"
 ```
+
+The `package-smoke` row runs in training mode too — with the `no` decision of a cycle that affects the deployment (the **<field:f_deploy_trial>** field of the plan) it is skipped just as in the full variant (as step 3 describes), and its exempting row is the same: `--skip-category "package-smoke|the plan's decision: <field:f_deploy_trial>: no — <reason>"`.
 
 ### 4. The tasks and the gates of the round (without a DoD gate)
 
