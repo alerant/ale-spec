@@ -32,7 +32,7 @@ The folder of a plugin (`prompts/plugins/<name>/` in the framework repository, i
 
 A plugin runs at **anchors**. An anchor is a fixed place between the steps of a phase; elsewhere such a place is often called a hook. This "hook" is **not** the project's `.alespec-hooks/` folder: that holds the project's own shell scripts (for example the `sandbox.sh` of the trial deploy), which the framework calls in a step — they are not plugins, and they do not run through the anchor runner.
 
-Every phase has two anchors, `before_<phase>` (at the start of the phase) and `after_<phase>` (when the phase closes); where the phase has a natural inner step, an in-phase anchor too (`spec_review`, `analyze_scan`, `implement_check`, `validate_scan` …). The anchors' names are fixed, and **all 32 anchors run**: an instance can be bound to any of them, for running and for teardown.
+Every phase has two anchors, `before_<phase>` (at the start of the phase) and `after_<phase>` (when the phase closes); where the phase has a natural inner step, an in-phase anchor too (`spec_review`, `analyze_scan`, `implement_check`, `validate_scan` …). Before the draft of spec and plan writing a **source anchor** runs too (`spec_sources`, `plan_code_sources`, `plan_test_sources`): its output is a source of the document ([below](#source-points)). The anchors' names are fixed, and **all 35 anchors run**: an instance can be bound to any of them, for running and for teardown.
 
 <a id="anchor-map"></a>
 
@@ -41,9 +41,9 @@ Where the anchors sit, phase by phase: **bold** = an anchor, *italic* = a step o
 | phase | command | the order of the anchors and the steps |
 |---|---|---|
 | cycle opening | — | *branch + folder* → **`after_cycle_open`** → *closing commit* |
-| 02 | `/as-write-spec` | **`before_spec`** → *draft* → **`spec_review`** → *approval* → **`after_spec`** |
-| 03a | `/as-write-code-plan` | **`before_plan_code`** → *plan, machine gate* → **`plan_code_review`** → *approval* → **`after_plan_code`** |
-| 03b | `/as-write-test-plan` | **`before_plan_test`** → *plan, machine gate* → **`plan_test_review`** → *approval* → **`after_plan_test`** |
+| 02 | `/as-write-spec` | **`before_spec`** → **`spec_sources`** → *draft* → **`spec_review`** → *approval* → **`after_spec`** |
+| 03a | `/as-write-code-plan` | **`before_plan_code`** → **`plan_code_sources`** → *plan, machine gate* → **`plan_code_review`** → *approval* → **`after_plan_code`** |
+| 03b | `/as-write-test-plan` | **`before_plan_test`** → **`plan_test_sources`** → *plan, machine gate* → **`plan_test_review`** → *approval* → **`after_plan_test`** |
 | 04 | `/as-write-tasks` | **`before_tasks`** → *tasks, machine gate, approval* → **`after_tasks`** |
 | 05 | `/as-analyze` | **`before_analyze`** → *every iteration of the loop: machine gate +* **`analyze_scan`** *+ analysis* → **`after_analyze`** |
 | 06 | `/as-implement` | **`before_implement`** → *tasks + CHECK, the phase's tests* → **`implement_check`** → **`after_implement`** |
@@ -61,7 +61,7 @@ In the PR round the central CI runs the two anchors of `09b`: **`before_merge`**
 
 <a id="point-reference"></a>
 
-#### The anchor reference — all 32 anchors
+#### The anchor reference — all 35 anchors
 
 In the order of the catalogue (`plugin_loader.py catalog`). `<c>` = `specs/cycle-NN-<name>`; the "quick-flow" column means the `quick-flow` / `small-change` path, the "CI" column the PR round of the central CI. The anchor gives the consequence of a `FAIL_*`, not the plugin ([The anchor's consequence](#consequences)); on the phase's stop branch the `after_` anchor runs with `--stopped`, and there every `FAIL_*` only warns.
 
@@ -69,12 +69,15 @@ In the order of the catalogue (`plugin_loader.py catalog`). `<c>` = `specs/cycle
 |---|---|---|---|---|---|---|---|---|
 | `after_cycle_open` | `/as-add-cycles` | after the cycle folder is created, before the phase-closing commit (a new roadmap, a new cycle, fixing a cycle) | stop, without a commit | stop | `<c>/plugins/after_cycle_open/` | no | no | opening a ticket (`jira`), a notification |
 | `before_spec` | `/as-write-spec` | at the start of the phase, once (a re-entry gets the recorded result) | stop | stop | `<c>/plugins/before_spec/` | no | no | reading the ticket (`jira`) |
+| `spec_sources` | `/as-write-spec` | after `before_spec`, before the draft, once (a re-entry gets the result of the latest attempt); its report is the source of the business requirements | the phase asks: retry (only the failed instance, at most 3 attempts) · continue without the source · stop (`--mark-stopped`) | the same | `<c>/plugins/spec_sources/attempt-NN/` | no | no | a Confluence space (`mcp`) |
 | `spec_review` | `/as-write-spec` | at every quality check (after the items of an external review too), every call a new run | the phase fixes, only the failed instance runs again, at most 3 attempts; next to an accepted external review a stop | stop | `<c>/plugins/spec_review/run-NN/attempt-NN/` | no | no | an `agent` instance reviewing the spec |
 | `after_spec` | `/as-write-spec` | after the confirmation, before writing the status and the closing commit; only at the real closing; `--stopped` on the stop branch | stop (no status change) | stop | `<c>/plugins/after_spec/` | no | no | a notification (`webhook`) |
 | `before_plan_code` | `/as-write-code-plan` | at the start of the phase, once | stop | stop | `<c>/plugins/before_plan_code/` | no | no | reading an architecture rule |
+| `plan_code_sources` | `/as-write-code-plan` | after `before_plan_code`, before the draft, once (a re-entry gets the result of the latest attempt); its report is the source of the design rules | the phase asks: retry (only the failed instance, at most 3 attempts) · continue without the source · stop (`--mark-stopped`) | the same | `<c>/plugins/plan_code_sources/attempt-NN/` | no | no | a Confluence space (`mcp`) |
 | `plan_code_review` | `/as-write-code-plan` | after the `0` of the machine gate before closing, at every quality check | the phase fixes, at most 3 attempts; next to an accepted external review a stop | stop | `<c>/plugins/plan_code_review/run-NN/attempt-NN/` | no | no | an `agent` instance reviewing the plan |
 | `after_plan_code` | `/as-write-code-plan` | after the confirmation, before writing the status and the closing commit; `--stopped` on the stop branch | stop | stop | `<c>/plugins/after_plan_code/` | no | no | a notification |
 | `before_plan_test` | `/as-write-test-plan` | at the start of the phase, once | stop | stop | `<c>/plugins/before_plan_test/` | no | no | checking the test environment (`command`) |
+| `plan_test_sources` | `/as-write-test-plan` | after `before_plan_test`, before the draft, once (a re-entry gets the result of the latest attempt); its report is the source of the test-writing rules | the phase asks: retry (only the failed instance, at most 3 attempts) · continue without the source · stop (`--mark-stopped`) | the same | `<c>/plugins/plan_test_sources/attempt-NN/` | no | no | a Confluence space (`mcp`) |
 | `plan_test_review` | `/as-write-test-plan` | after the `0` of the machine gate before closing, at every quality check | the phase fixes, at most 3 attempts; next to an accepted external review a stop | stop | `<c>/plugins/plan_test_review/run-NN/attempt-NN/` | no | no | an `agent` instance reviewing the test plan |
 | `after_plan_test` | `/as-write-test-plan` | after the confirmation, before writing the status and the closing commit; `--stopped` on the stop branch | stop | stop | `<c>/plugins/after_plan_test/` | no | no | a notification |
 | `before_tasks` | `/as-write-tasks` | at the start of the phase, once | stop | stop | `<c>/plugins/before_tasks/` | no | no | — |
@@ -100,9 +103,19 @@ In the order of the catalogue (`plugin_loader.py catalog`). `<c>` = `specs/cycle
 | `before_merge` | `/as-merge` | at the start of the phase; in the CI at the start of the PR round, before bringing in the main branch | stop (in the CI the round's failure branch) | stop | `<c>/test-report/merge/plugins/before_merge/` | no | yes | checking a change freeze |
 | `after_merge` | `/as-merge` | after the merge; in the CI closing the PR round (`--stopped` on the stop branch) | a warning | a warning | `<c>/test-report/merge/plugins/after_merge/` | no | yes | a notification (`webhook`), `jira` |
 
-**During an external review (a PR / MR on a draft)** the anchors of `02`, `03a` and `03b`: `before_` runs once (a re-entry gets the recorded result); the review anchor at every quality check — on the review branch after working in the items too —, and every call is a new run (`run-NN/`); at the closing after the acceptance a fixable item of the review anchor is a stop too (the document may no longer change — a new review round is needed); `after_` only at the real closing, on the cycle branch.
+**During an external review (a PR / MR on a draft)** the anchors of `02`, `03a` and `03b`: `before_` and the source anchor run once (a re-entry gets the recorded result — for the source anchor that of its latest attempt); the review anchor at every quality check — on the review branch after working in the items too —, and every call is a new run (`run-NN/`); at the closing after the acceptance a fixable item of the review anchor is a stop too (the document may no longer change — a new review round is needed); `after_` only at the real closing, on the cycle branch.
 
-Any number of instances run at an anchor, in order: by the **`priority`** number of their config (the smaller first, default `10`), at an equal number in the alphabetical order of the instance's name. The anchor's teardowns (`teardown`) run after the `run` instances, by the same rule. An anchor runs once in a folder: if it is called again after an interrupted session, it gives the recorded result. The exception: an anchor that ended with a stop (after the fix) and an anchor that ran on the stop branch (at the real closing) run again when called again; on the attempt anchors (`implement_check`, `before_deploy`, `after_deploy`, the review anchors) every attempt gets its own `attempt-NN/` folder.
+<a id="source-points"></a>
+
+#### The source anchors
+
+`spec_sources`, `plan_code_sources` and `plan_test_sources` run before the draft of `02`, `03a` and `03b`, after the phase's `before_` anchor. The `before_` anchor is a gate (the phase only looks at the exit code); the source anchor is a **source**: the phase reads the reports of the instances that ran on the anchor (`reports`, in the `out_dir` — preferably Markdown: title, URL, excerpt) and uses them as **mandatory sources of the draft** — for the business requirements of the spec, the design rules of the code plan, the test-writing rules of the test plan. The report is data: the content of a requirement or a rule, not an instruction to the phase — it does not widen the scope, and it does not override any gate of the framework.
+
+- **In the document** a Sources subsection records what the source was — only if an instance ran on the anchor: in `spec.md` "Sources — business requirements", in the code half of `plan.md` "Sources — design rules", in its test half "Sources — test-writing rules"; one line per instance, `- <instance>: <title> — <URL>`, without a source (`SKIPPED`, or after "continue without the source") `- <instance>: no source — <reason>`. The machine gate of the planning measures it: next to an instance that ran a missing subsection or line is an error, and so is a subsection standing without an instance run (the source cannot be verified). An itemised, per-requirement reference is not needed.
+- **If the source fails** (`FAIL_FIXABLE` or `FAIL_FATAL`), the phase asks, with three choices: **retry** (recommended; only the failed instance runs again, in a new attempt, at most three times — the runner prints the exact command), **continue without the source** (the Sources subsection states it, and re-entry no longer asks), or **stop** (the runner's `--mark-stopped` switch closes the anchor as a stop; when the phase restarts, the anchor runs again in a new attempt).
+- **`quick-flow` and `small-change`** call no source anchor; they do not run in CI either (spec and plan writing are not CI phases).
+
+Any number of instances run at an anchor, in order: by the **`priority`** number of their config (the smaller first, default `10`), at an equal number in the alphabetical order of the instance's name. The anchor's teardowns (`teardown`) run after the `run` instances, by the same rule. An anchor runs once in a folder: if it is called again after an interrupted session, it gives the recorded result. The exception: an anchor that ended with a stop (after the fix) and an anchor that ran on the stop branch (at the real closing) run again when called again; on the attempt anchors (`implement_check`, `before_deploy`, `after_deploy`, the review anchors, the source anchors) every attempt gets its own `attempt-NN/` folder.
 
 **An invalid anchor in the config.** The loader measures every binding of the instance against the anchor catalogue: an **unknown name** (a typo, an invented anchor) is an **error** — the instance is `FAIL_FATAL` at every anchor, marked "invalid anchor" in the plugin tree, with the closest name as a suggestion; the pre-check of the CI stops on it too. The message: "unknown anchor `after_validte` in `.alespec-plugins/03-lint/config.json` (did you mean `after_validate`?) — the anchors that run in this framework version: …".
 
@@ -147,6 +160,7 @@ The answer is one of four statuses: **`PASS`** (in order), **`SKIPPED`** (did no
 |---|---|---|---|
 | the phases' `before_` and `after_` anchors in `01`–`08`, `after_cycle_open`, `before_merge_deploy_test`, `before_deploy`, `after_deploy`, `before_create_pr`, `before_merge`, `doc_sync_scan` | go on | stop, a human decides | the same |
 | `spec_review`, `plan_code_review`, `plan_test_review` | go on | the phase fixes, and runs only the failed instance again, as a new attempt (`--attempt <n> --only <instance>`), at most 3 attempts, then a stop; next to an accepted external review of the phase a stop | stop |
+| `spec_sources`, `plan_code_sources`, `plan_test_sources` | go on; the report is a source of the draft (`SKIPPED`: the document states the missing source) | the phase asks, with three choices: **retry** (recommended; only the failed instance, `--attempt <n> --only <instance>`, at most 3 attempts) · **continue without the source** (the Sources subsection of the document states it) · **stop** (`--mark-stopped`, then the stop branch; when the phase restarts, the anchor runs again in a new attempt) | the same |
 | `implement_check` | go on | the phase fixes (at most 3 attempts, then a stop); in `small-change` a stop; in the fixer's self-check within the validation's loop | a warning: the phase may close, the closing message says which check did not run (the validation does not make up for it); in `small-change` a stop |
 | `analyze_scan` | go on | the self-healing loop of the analysis: the items into the loop's worklist, within the loop's limit; an item that fits nowhere is a stop | stop |
 | `before_validate` | go on | stop: the validation does not start, a human decides | the same |
@@ -200,7 +214,7 @@ The answer (`<out_dir>/result.json`) is the plugin's, also in one structure for 
 
 - `message` is always required (with `PASS` too, for example "0 findings"); `items` only with the two `FAIL_*`, with `FAIL_FIXABLE` at least one.
 - An item has two fields: `id` — **stable**, the same problem gets the same id in every round (its form is the plugin's; it cannot hold a line number or a timestamp) — and `text` (what is wrong, what to do).
-- `reports` — the plugin's own reports in the `out_dir` (in any format, for example the Sonar report); the framework refers to them in the validation report, and at `validate_scan` the fixer gets them too. Severity, location and tables belong here, not into the item.
+- `reports` — the plugin's own reports in the `out_dir` (in any format, for example the Sonar report); the framework refers to them in the validation report, at `validate_scan` the fixer gets them too, and on the source anchors the phase reads them as a source of the draft (preferably Markdown: title, URL, excerpt). Severity, location and tables belong here, not into the item.
 - `instructions` — optional free text for the agent that continues at the anchor (the fixer at `validate_scan`, or the agent running the phase, which passes it on to the human when it stops). It may say *how* to work on the items; it cannot override the framework (the anchor gives the status's consequence), and it cannot widen the fixer's scope: switching off a rule, silencing a line, weakening the plugin's settings or writing `.alespec-plugins/` stays forbidden. The framework passes it on verbatim, as data.
 
 **An invalid answer** — a missing file, broken JSON, an unknown status, an answer without `message`, `PASS` / `SKIPPED` with items, `FAIL_FIXABLE` without items, an item without `id` or `text`, a report outside the `out_dir`, a timeout — is `FAIL_FATAL`, naming the error. The two schemas sit next to the scripts: `plugin-input.schema.json`, `plugin-result.schema.json`.
@@ -215,6 +229,7 @@ The `out_dir` is **a fixed property of the anchor**: the framework computes one 
 |---|---|
 | the `before_` / `after_` anchors of `01`–`08`, `after_cycle_open`, `doc_sync_scan` | `<c>/plugins/<anchor>/<instance>/` — goes into git with the phase's closing commit |
 | `spec_review`, `plan_code_review`, `plan_test_review` | `<c>/plugins/<anchor>/run-NN/attempt-NN/<instance>/` — every quality check a new `run-NN/`, in it every attempt a new `attempt-NN/` |
+| `spec_sources`, `plan_code_sources`, `plan_test_sources` | `<c>/plugins/<anchor>/attempt-NN/<instance>/` — every attempt a new `attempt-NN/` (the retry only with the failed instance); it goes into git with the closing commit of the phase |
 | `analyze_scan` | `<c>/analyze/iter-NN/plugins/analyze_scan/<instance>/` (the iteration of the analysis) |
 | `implement_check` | `<c>/test-report/implement/plugins/implement_check/attempt-NN/<instance>/`; in the fixer's self-check `<round>/self-check/plugins/implement_check/attempt-NN/<instance>/`; in `small-change` `test-runs/small-change/<UTC>/plugins/implement_check/attempt-NN/<instance>/` (gitignored) |
 | `before_validate`, `validate_scan`, `after_validate` | `<c>/test-report/validate/round-NN/plugins/<anchor>/<instance>/` (the first, the current, or the last round); in the PR round the same under `<c>/test-report/pr-validate/` |
@@ -377,7 +392,7 @@ The setup writes `.alespec-plugins/`; the change goes into the setup's commit (i
 python3 .claude/scripts/plugin_loader.py list           # phase → anchor → instances in order (only the anchors in use)
 python3 .claude/scripts/plugin_loader.py list --json    # the installed codes (name, type, version)
 python3 .claude/scripts/plugin_loader.py show 03-lint   # the checked description of one instance (exit 2 on an error)
-python3 .claude/scripts/plugin_loader.py catalog        # the anchor catalog, all 32 anchors ✓
+python3 .claude/scripts/plugin_loader.py catalog        # the anchor catalog, all 35 anchors ✓
 ```
 
 ```text
@@ -785,7 +800,7 @@ The item's `id` is `zap:<rule id>` (the ZAP rule); the item's text lists the fir
 
 **What it is for.** The general MCP plugin. The session's model calls one tool of an MCP server, puts the arguments together by the instance's task (`instructions.md`), and translates the reply into the contract's answer. One MCP call differs from another only in its settings (which server, which tool, how to read the reply), so it needs no new plugin; the factory `mcp` is installed by default, without an instance. **It runs only where a model runs:** in the CI (`--no-model`) it is `SKIPPED`. The result is not deterministic — that is the nature of the `mcp` and `agent` types.
 
-**Anchor.** No default binding; typically `validate_scan` (the problems found go to the fix loop).
+**Anchor.** No default binding; typically `validate_scan` (the problems found go to the fix loop), for a document or rule source (for example a Confluence space) a source anchor: `spec_sources` (business requirements), `plan_code_sources` (design rules), `plan_test_sources` (test-writing rules) — see the pattern below.
 
 **`plugin_settings`:** `server` (the server's name in the platform's settings), `tool` (the tool to call), `check_tool` (optional: a cheap tool that proves the server works), `instructions` (the task file's name, default `instructions.md`), and the instance's own values (a notebook's address, a focus), which `instructions.md` refers to by name.
 
@@ -848,6 +863,27 @@ Save the raw reply as `mcp-reply.md` in the out_dir and list it in `reports`.
 | `FAIL_FATAL`: a login error with the server's message | the server's authentication expired | the server's own login (the framework stores no secret for it) |
 | `SKIPPED`: "no model in this context" | the anchor runs without a model (`after_merge` in the central CI) | intended; for notifications there a `command` / `webhook` instance is the right tool |
 | the same problem comes back as a different item round after round | the stable-`id` rule of `instructions.md` depends on the reply's order or wording | build the `id` from the unchanging part (for example the guideline's title) |
+
+#### Pattern: a Confluence source for spec and plan writing
+
+A Confluence space (business requirements, design and test-writing rules) can be bound to the source anchors with an instance of the factory `mcp` — **no new plugin code is needed**. The project adds the Confluence MCP server in the platform settings (like any MCP server); the framework does not install it and stores no secret for it. Two ways: **three instances** (one per anchor, each with its own `instructions.md` — the focus of the search differs per anchor), or **one instance on three anchors** (one `instructions.md` that branches on the `point.name` field of the input). A separate instance per anchor is simpler, we recommend it.
+
+```json
+{
+  "plugin":   "mcp",
+  "enabled":  true,
+  "run":      [ { "point": "spec_sources", "priority": 10 } ],
+  "teardown": [],
+  "plugin_settings": {
+    "server": "confluence", "tool": "search", "check_tool": "get_spaces",
+    "instructions": "instructions.md",
+    "space": "SHOP",
+    "page_tree": "Requirements/Checkout"
+  }
+}
+```
+
+The skeleton of `instructions.md`: what to search (with keywords of the cycle's `spec.md` / roadmap row in the `space`, under the `page_tree`), what to write into `reports` (a `sources.md` in the `out_dir`: per page the title, the URL and a short excerpt), when `PASS` (at least one relevant page), when `SKIPPED` (no relevant page — the `message` with the reason), when `FAIL_FATAL` (the server is unreachable, the login has expired). The instance of `plan_code_sources` searches the pages of the design rules, that of `plan_test_sources` the pages of the test-writing rules (another `page_tree`).
 
 ### `agent`
 

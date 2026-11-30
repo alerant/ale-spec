@@ -1,6 +1,6 @@
 # `list34` — A telepítés kipróbálása a validálásban: ciklusonkénti döntés a terv írásakor; forrás-pontok a spec- és terv-íráshoz
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-30) — a végrehajtás fut (`P1`–`P4`, `P7`–`P9` kész)
+> **Állapot:** `Végrehajtás alatt` (2026-11-30) — a végrehajtás fut (`P1`–`P5`, `P7`–`P9` kész)
 > **Branch:** `improve-list34`
 >
 > **A cél** (a Felhasználó, 2026-11-29, a `brainstorm: 14` beszélgetésben): a kérdés az volt, *„ha van telepítő
@@ -502,6 +502,20 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
   `quick-flow` és a `small-change` pontjai változatlanok); parity (+`--strict`), termék szövege zöld; a telepített
   `as-quick-flow` 441 / 443 sor (változatlan); a `catalog-and-tree` és a doksi-fa `DG14`-e a `P5` doksi-táblájáig
   piros (várt); a telepített `.claude/skills/asdev-create-plugin` szimbolikus link a forrásra (`E17`).
+- 2026-11-30 — `P5` kész: a 9. szakasz minden sora mindkét nyelven — `plugins.md` (a pont-ábra, a három új
+  pont-referencia sor, „mind a 35 pont”, a pont-következmény táblája, a `reports` mondata, az `out_dir` táblája, a
+  `catalog` példa, a külső review bekezdése, egy új „A forrás-pontok” alfejezet — `#source-points` —, a `mcp` „Pont”
+  bekezdése és a „Minta: Confluence-forrás a spec- és a terv-íráshoz” alfejezet, plugin-kód nélkül), `full-flow.md`,
+  `lightweight-flow.md`, `alespec-sdlc.md`, `conventions.md` (a döntési tábla új sora), `quality-gates.md` (a
+  döntés-mező és a Források alszakasz kapuja, szabály-azonosító nélkül), `self-healing-loops.md`,
+  `cycle-artifacts.md`, `process-diagram.md` (a 07 éle; a PR-kör ága mérve változatlan), `centralized-ci.md` (a PR
+  köre a döntéstől függetlenül próbál; `nem` mellett nem hagyható ki), `troubleshooting.md` (a dev-deploy kimaradás
+  új oka, a forrás-pont tünet-sora, a szójegyzék `PS1`, `DA1`–`DA4` sora és az új `SRC1`), `skills-and-agents.md`,
+  `upgrade.md` (a futó ciklus terve: a döntés-mező pótlása), a nyitólapok, a `docs/*/README.md`, az
+  `installation.md` (35), az `ale-spec-directory-structure.md`, a `framework-development.md` `asdev-create-plugin`
+  sora, a meta-prompt script- és skill-sorai (`**list34**` megjegyzések; a `list31` szövegei változatlanok). Az `E15`
+  grepje 0 találat. Próbák: parity (+`--strict`), doksi-fa (a `DG14` is), termék szövege zöld; a
+  `plugin-run/catalog-and-tree` és a `phase-calls` zöld.
 
 ## 8. Végrehajtási utasítás
 
