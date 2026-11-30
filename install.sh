@@ -556,7 +556,12 @@ ask_git_provider() {
   echo -e "  ${CYAN}4)${RESET} ${GREEN}●${RESET} Bitbucket Server${mark_bs}"
   echo -e "  ${CYAN}5)${RESET} ${GREEN}●${RESET} Local (no PR)${mark_lo}"
   echo -e "  ${CYAN}6)${RESET} ${GRAY}○${RESET} Azure DevOps${mark_az}"
-  if [[ -n "${PROVIDER_INHERITED}" ]]; then
+  # A felismert (és választható) szolgáltató az Enter alapértéke — a korábbi telepítés értéke elé.
+  local enter_detected=""
+  [[ -n "${detected}" && "${detected}" != "azure" ]] && enter_detected="${detected}"
+  if [[ -n "${enter_detected}" ]]; then
+    echo -e "  ${GRAY}Enter: [default: ${RESET}${ORANGE}$(provider_label "${enter_detected}")${RESET}${GRAY} — detected]${RESET}"
+  elif [[ -n "${PROVIDER_INHERITED}" ]]; then
     echo -e "  ${GRAY}Enter: [default: keep ${PROVIDER_INHERITED}] — the value of the previous installation${RESET}"
   else
     echo -e "  ${GRAY}Enter: [default] not decided now — /as-project-setup asks${RESET}"
@@ -568,7 +573,9 @@ ask_git_provider() {
     echo -ne "  ${MAGENTA}❯${RESET} Choice [1-6, Enter = default]: "
     read -r choice
     case "${choice}" in
-      "") keep_inherited_provider; break ;;
+      "")
+        if [[ -n "${enter_detected}" ]]; then GIT_PROVIDER_CHOICE="${enter_detected}"; else keep_inherited_provider; fi
+        break ;;
       1)  GIT_PROVIDER_CHOICE="github"; break ;;
       2)  GIT_PROVIDER_CHOICE="gitlab"; break ;;
       3)  GIT_PROVIDER_CHOICE="bitbucket-cloud"; break ;;

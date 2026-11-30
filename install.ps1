@@ -632,7 +632,12 @@ function Ask-GitProvider {
     Write-Host "  ${CYAN}4)${RESET} ${GREEN}●${RESET} Bitbucket Server$($mark['bitbucket-server'])"
     Write-Host "  ${CYAN}5)${RESET} ${GREEN}●${RESET} Local (no PR)$($mark['local'])"
     Write-Host "  ${CYAN}6)${RESET} ${GRAY}○${RESET} Azure DevOps$($mark['azure'])"
-    if (-not [string]::IsNullOrWhiteSpace($script:PROVIDER_INHERITED)) {
+    # A felismert (és választható) szolgáltató az Enter alapértéke — a korábbi telepítés értéke elé.
+    $enterDetected = ""
+    if (-not [string]::IsNullOrWhiteSpace($detected) -and $detected -ne "azure") { $enterDetected = $detected }
+    if (-not [string]::IsNullOrWhiteSpace($enterDetected)) {
+        Write-Host "  ${GRAY}Enter: [default: ${RESET}${ORANGE}$(Get-ProviderLabel $enterDetected)${RESET}${GRAY} — detected]${RESET}"
+    } elseif (-not [string]::IsNullOrWhiteSpace($script:PROVIDER_INHERITED)) {
         Write-Host "  ${GRAY}Enter: [default: keep $($script:PROVIDER_INHERITED)] — the value of the previous installation${RESET}"
     } else {
         Write-Host "  ${GRAY}Enter: [default] not decided now — /as-project-setup asks${RESET}"
@@ -645,7 +650,10 @@ function Ask-GitProvider {
         $choice = Read-Host
         $done = $true
         switch ($choice) {
-            "" { Use-InheritedProvider }
+            "" {
+                if (-not [string]::IsNullOrWhiteSpace($enterDetected)) { $script:GIT_PROVIDER_CHOICE = $enterDetected }
+                else { Use-InheritedProvider }
+            }
             "1" { $script:GIT_PROVIDER_CHOICE = "github" }
             "2" { $script:GIT_PROVIDER_CHOICE = "gitlab" }
             "3" { $script:GIT_PROVIDER_CHOICE = "bitbucket-cloud" }

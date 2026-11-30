@@ -453,17 +453,19 @@ Describe 'install.ps1' {
     }
 
     # @case T1-118 platforms=claude
-    It 'T1-118 interaktív: a célmappa git-tárolójából felismert szolgáltató mellett DETECTED' {
+    It 'T1-118 interaktív: a célmappa git-tárolójából felismert szolgáltató: DETECTED, és az Enter ezt választja' {
         & git -C $PROJ init -q
         & git -C $PROJ remote add origin 'git@github.com:acme/shop.git'
         $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '', '')
         $r.Code | Should -Be 0
         $r.Out | Should -Match 'GitHub DETECTED'
         $r.Out | Should -Not -Match 'GitLab DETECTED'
+        $r.Out | Should -Match 'Enter: \[default: GitHub — detected\]'
+        $r.Out | Should -Match 'Git provider: GitHub'
         & git -C $PROJ remote remove origin
         $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '', '')
         $r.Out | Should -Match 'Local \(no PR\) DETECTED'
-        $r.Out | Should -Match 'Git provider: not decided now'
+        $r.Out | Should -Match 'Git provider: Local \(no PR\)'
     }
 
     # @case T1-051 errors="The folder does not exist:"

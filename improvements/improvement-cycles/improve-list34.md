@@ -605,6 +605,13 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
   `detect_git_provider`, `install.ps1` `Get-DetectedProvider`); az Enter alapértéke nem változik. Kipróbálva mind a hat
   URL-fajtával és git nélküli mappával. Új T1-eset: `T1-118` (bats, Pester); doksi (hu, en): `installation.md` 6. lépés.
   Rövid teszt: `T1-118`, `T1-050` mindkét telepítőn zöld; a teszt-teljesség 0 hiány.
+- 2026-11-30 — a Felhasználó kérése (*„az enter a detected-et válassza ki. tehát ha van detected, akkor nem a defult”*): a
+  felismert, választható szolgáltató (az Azure DevOps nem az) az Enter alapértéke — a sor `Enter: [default: <név> —
+  detected]` (a név narancssárgán), és a korábbi telepítés értéke elé kerül; felismerés nélkül a régi alapérték marad
+  (`install.sh`, `install.ps1`). Kipróbálva: GitLab-remote mellett az Enter → `Git provider: GitLab`. A `T1-118` (bats,
+  Pester) az Enter választását és az elsőbbséget (a felismert Local a korábbi GitHub előtt) is méri; doksi (hu, en):
+  `installation.md` 6. lépés. Rövid teszt: a `T1-118` mindkét telepítőn, a teljes T1 (`tests/results/20261130T162124Z-dev`)
+  — 263 pass · 0 fail, 1,7 perc.
 
 ## 8. Végrehajtási utasítás
 

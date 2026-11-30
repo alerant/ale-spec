@@ -363,18 +363,20 @@ load helpers
 }
 
 # @case T1-118 platforms=claude
-@test "T1-118 interaktív: a célmappa git-tárolójából felismert szolgáltató mellett DETECTED" {
+@test "T1-118 interaktív: a célmappa git-tárolójából felismert szolgáltató: DETECTED, és az Enter ezt választja" {
   git -C "$PROJ" init -q
   git -C "$PROJ" remote add origin "git@github.com:acme/shop.git"
   run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' '' | '$INSTALL'"
   assert_status 0
   assert_output_has "GitHub DETECTED"
   [[ "$output" != *"GitLab DETECTED"* ]]
-  # remote nélküli tároló: Local; az Enter alapértéke nem változik (nincs döntés)
+  assert_output_has "Enter: [default: GitHub — detected]"
+  assert_output_has "Git provider: GitHub"
+  # remote nélküli tároló: Local — a felismert érték az Enteren a korábbi telepítés értéke (GitHub) elé kerül
   git -C "$PROJ" remote remove origin
   run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' '' | '$INSTALL'"
   assert_output_has "Local (no PR) DETECTED"
-  assert_output_has "Git provider: not decided now"
+  assert_output_has "Git provider: Local (no PR)"
 }
 
 # @case T1-051 errors="The folder does not exist:"
