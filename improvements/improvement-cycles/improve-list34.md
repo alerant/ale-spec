@@ -540,6 +540,10 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
   javítva, a gyakorló fájl-blokk `TRAINING MODE — DO NOT USE IN PRODUCTION` mintájára); a `T1-113` bats- és Pester-esete,
   a `docs/{hu,en}/installation.md` „A nyom” mondata ehhez igazítva. Kipróbálva: a scratchpadbe telepítve a sor pirosan
   az új szöveggel jelenik meg. A lista szövege nem változott; a státusz újra `Végrehajtás alatt`, a kör tesztje újra fut.
+- 2026-11-30 — a Felhasználó kérésére (*„ne fusson gyors teszt, csak az install.sh-t teszteld”*) a teljes kör-teszt
+  leállítva; csak a T1: `python3 tests/run-framework-test.py --type auto --level 1` (`tests/results/20261130T144800Z-dev`,
+  `1f0d3a8`) — 259 pass · 0 fail · 0 skip, 1,9 perc (benne a `T1-113`, az új piros sor). Ez `dev` típusú futás: a
+  `can-merge` kapu nem számolja, ezért a fejléc `Végrehajtás alatt` marad.
 
 ## 8. Végrehajtási utasítás
 
