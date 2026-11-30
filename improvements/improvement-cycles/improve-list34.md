@@ -577,6 +577,10 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
   `installation.md` „Csak izolált ciklusvéggel” bekezdése. Teszt: `python3 tests/run-framework-test.py --type auto --level 1
   --level 1p` (`tests/results/20261130T151335Z-dev`) — 380 pass · 0 fail, 8,1 perc (benne a reggeli piros sor
   `T1-113` Pester-párja is). `dev` futás: a `can-merge` nem számolja.
+- 2026-11-30 — a Felhasználó kérésére (*„csak rövid teszt legyen !”*) a teljes kör-teszt helyett a teszt-teljesség
+  mérése (`catalog.completeness_problems()`, a `T0/completeness` magja): 0 hiány — az új `T1-117` mindkét telepítőn
+  bekötve. A kör teljes tesztje (`--auto --plan`) a délutáni javítások (`1f0d3a8` … `c239188`) után nem futott; a
+  `can-merge` kapu ezt kéri, ezért a fejléc `Végrehajtás alatt` marad.
 
 ## 8. Végrehajtási utasítás
 
