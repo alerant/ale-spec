@@ -1,6 +1,6 @@
 # `list34` — A telepítés kipróbálása a validálásban: ciklusonkénti döntés a terv írásakor; forrás-pontok a spec- és terv-íráshoz
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-30) — a végrehajtás fut (`P1`–`P4`, `P7` kész)
+> **Állapot:** `Végrehajtás alatt` (2026-11-30) — a végrehajtás fut (`P1`–`P4`, `P7`–`P8` kész)
 > **Branch:** `improve-list34`
 >
 > **A cél** (a Felhasználó, 2026-11-29, a `brainstorm: 14` beszélgetésben): a kérdés az volt, *„ha van telepítő
@@ -481,6 +481,13 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
   szabályok”), az `SRC1` három üzenete, a `plugin-run` hat új üzenete és a `--mark-stopped` súgója (hu, en). Próba:
   a `P8` 11 új esete zöld; a `catalog-and-tree` a `P5` doksi-táblájáig, a `phase-calls` a `P9` promptjaiig piros
   (várt).
+- 2026-11-30 — `P8` kész: `tests/lib/t0plugins.py` — a `_catalog` 35 pontot és a három forrás-pontot (✓) várja; a
+  forrás-pontok nem kerültek a `CYCLE_POINTS`-ba; új esetek: `plugin-run/source-point-fail-exit1` (`FAIL_FATAL` és
+  `FAIL_FIXABLE` is), `-only-retry`, `-reentry-latest`, `-restart-after-stop` (a `--mark-stopped`; más ponton hiba),
+  `-attempts` (a mappa és a 3-as korlát); `analyze-gate-check/src1-missing-section`, `src1-instance-missing`,
+  `src1-no-source-line-ok`, `src1-no-instance-no-section` (a `--paths-only` kimenete sem változik),
+  `src1-section-without-run`, `src1-two-instances-retry`. Próba: a 11 új eset zöld (az első futásban négy SRC1-eset a
+  fixture spec-jéből hiányzó `Ideiglenes szerkezetek` szakasz — `TMP1` — miatt bukott; a fixture javítva).
 
 ## 8. Végrehajtási utasítás
 
