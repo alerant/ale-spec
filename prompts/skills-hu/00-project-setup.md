@@ -175,7 +175,7 @@ Ne kezdj spec-et, plan-t vagy implementációt. Ez a lépés kizárólag a proje
 ```bash
 python3 <platform-scripts-mappa>/plugin_loader.py list           # fázis → pont → példányok sorrendben
 python3 <platform-scripts-mappa>/plugin_loader.py list --json    # a telepített kódok (név, típus, verzió, van-e setup_plugin.md)
-python3 <platform-scripts-mappa>/plugin_loader.py catalog        # a pont-katalógus (mind a 32 pont fut)
+python3 <platform-scripts-mappa>/plugin_loader.py catalog        # a pont-katalógus (mind a 35 pont fut)
 ```
 
 A fa jelöli a kikapcsolt példányt, a hibás pontot (javasolt névvel), a hibás példányt (`✗`, a hibával) és a példány nélküli kódot. Egy hibás sort a felhasználóval javítasz.

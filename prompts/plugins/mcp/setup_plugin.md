@@ -26,7 +26,10 @@ recommendation, and accept the developer's answer. Leave the framework fields (`
    key, a focus): add them as further `plugin_settings` keys and refer to them by name in
    `instructions.md`. No secrets here: the config is committed.
 6. **Point** — which point it runs at (usually `validate_scan`; the 09 `after` points for a
-   notification). Warn if the point also runs without a model (CI `after_merge`): there the
+   notification; for a document or rule source — e.g. a Confluence space — a source point:
+   `spec_sources` for business requirements, `plan_code_sources` for design rules,
+   `plan_test_sources` for test-writing rules: the report is then read as a source of the spec /
+   plan, and `instructions.md` says what to search and what to write into `reports`). Warn if the point also runs without a model (CI `after_merge`): there the
    instance is `SKIPPED`; for notifications recommend a `command` instance instead.
 
 `instructions` stays `instructions.md` unless the developer wants another file name.

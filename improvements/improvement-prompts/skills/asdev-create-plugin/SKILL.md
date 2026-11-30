@@ -24,14 +24,20 @@ Ugyanúgy, mint az `/asdev-create-improvement-spec` (`../asdev-create-improvemen
 frissítése; a sorszám (`improvement-gate.py next-number`); az ág; a lista és a `-tasks.md` a közös
 sablon szerint. Olvasd be a plugin-szerződést is: a `docs/hu/plugins.md`-t, a
 `prompts/scripts/alespec_plugin.py`-t, a két sémát (`prompts/scripts/plugin-*.schema.json`) és egy
-hasonló gyári plugint (`prompts/plugins/<név>/`).
+hasonló gyári plugint (`prompts/plugins/<név>/`). **A pontokat** a katalógusból és a pont-referenciából
+ismered — a listájukat nem másolod, mindig onnan olvasod: `python3 prompts/scripts/plugin_loader.py
+catalog` (a pontok a futás sorrendjében), és a `docs/hu/plugins.md` pont-ábrája (`#anchor-map`), a
+pont-referencia (mikor fut, a mappa, a CI) és a pont-következmények (mit jelent ott a `FAIL_*`).
 
 ## 2. A típus — mielőtt bármit kérdezel
 
 Új gyári plugin **csak `command` típusú** lehet (saját `run.py`). Ha a Felhasználó igénye egy
 MCP-szerver eszközének hívása vagy egy alágenses ellenőrzés, az **nem új plugin**: a gyári `mcp`,
 illetve `agent` egy új **példánya** a projektben (`/as-project-setup plugins`, egy saját
-`instructions.md`-vel). Ilyenkor ezt mondd meg, ajánld a példányt, és kör nélkül állj meg. Ha a
+`instructions.md`-vel). Ilyenkor ezt mondd meg, ajánld a példányt **a javasolt ponttal együtt**
+(a katalógusból, a szerepe szerint — például egy Confluence-forrás a `spec_sources` / `plan_code_sources` /
+`plan_test_sources` forrás-pontra, egy kódelemzés a `validate_scan`-re, egy értesítés egy 09-es `after_`
+pontra), és kör nélkül állj meg. Ha a
 Felhasználó igénye egy egyszerű parancssor (lint, egy script), az a gyári `command` egy példánya —
 szintén nem új plugin.
 
@@ -41,8 +47,10 @@ A közös kérdés-alakban (kontextussal, ajánlással, egyszerre egy) — a vá
 
 1. **a név** (kisbetű, szám, kötőjel; egyedi a `prompts/plugins/` alatt) és egy mondatos angol leírás;
 2. **mit vizsgál, mit csinál** — a fekete doboz belseje (eszköz, konténer, API);
-3. **az alap-bekötés:** a pont (csak megvalósított — `plugin_loader.py catalog`, ✓) és a `priority`;
-   kell-e `teardown` (és melyik ponton);
+3. **az alap-bekötés:** a pont és a `priority`; kell-e `teardown` (és melyik ponton). A
+   Felhasználónak a **választható pontokat fázisonként** mutatod (a katalógusból és a pont-referenciából:
+   a név, mikor fut, mi ott a `FAIL_*` következménye; a forrás-pontoknál, hogy a plugin kimenete a
+   spec / terv forrása lesz), és egyet ajánlasz, egy mondatos indokkal;
 4. **a négy státusz szabálya:** mikor `PASS`, `SKIPPED`, `FAIL_FIXABLE`, `FAIL_FATAL` — és mi a
    pont következménye (`docs/hu/plugins.md`, a pont-következmények);
 5. **a stabil `id`:** ugyanaz a hiba minden körben ugyanazt kapja (a javító hurok ismétlés-számlálója

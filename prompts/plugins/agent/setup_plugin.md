@@ -24,7 +24,9 @@ recommendation, and accept the developer's answer. Leave the framework fields (`
 3. **Outputs of commands** — the subagent cannot run commands. If the task needs a tool's output
    (coverage, a test log), set up a `command` instance with a smaller priority at the same point
    that writes it into its own out_dir, and name that file in `instructions.md`.
-4. **Point** — usually `validate_scan` (problems go to the fix loop) or `after_validate`. Warn if
+4. **Point** — usually `validate_scan` (problems go to the fix loop) or `after_validate`; for a
+   document or rule source a source point (`spec_sources`, `plan_code_sources`,
+   `plan_test_sources` — the report becomes a source of the spec / plan). Warn if
    the point also runs without a model (CI `after_merge`): there the instance is `SKIPPED`.
 
 `instructions` stays `instructions.md` unless the developer wants another file name. No secrets:

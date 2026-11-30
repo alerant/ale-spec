@@ -175,7 +175,7 @@ Do not start a spec, plan, or implementation. This step only records the project
 ```bash
 python3 <platform-scripts-mappa>/plugin_loader.py list           # phase → anchor → instances in order
 python3 <platform-scripts-mappa>/plugin_loader.py list --json    # the installed codes (name, type, version, whether setup_plugin.md exists)
-python3 <platform-scripts-mappa>/plugin_loader.py catalog        # the anchor catalog (all 32 anchors run)
+python3 <platform-scripts-mappa>/plugin_loader.py catalog        # the anchor catalog (all 35 anchors run)
 ```
 
 The tree marks a disabled instance, an invalid anchor (with a suggested name), an invalid instance (`✗`, with the error) and a code without an instance. You fix an invalid line with the user.

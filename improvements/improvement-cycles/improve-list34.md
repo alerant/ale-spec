@@ -1,6 +1,6 @@
 # `list34` — A telepítés kipróbálása a validálásban: ciklusonkénti döntés a terv írásakor; forrás-pontok a spec- és terv-íráshoz
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-30) — a végrehajtás fut (`P1`–`P4`, `P7`–`P8` kész)
+> **Állapot:** `Végrehajtás alatt` (2026-11-30) — a végrehajtás fut (`P1`–`P4`, `P7`–`P9` kész)
 > **Branch:** `improve-list34`
 >
 > **A cél** (a Felhasználó, 2026-11-29, a `brainstorm: 14` beszélgetésben): a kérdés az volt, *„ha van telepítő
@@ -488,6 +488,20 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
   `src1-no-source-line-ok`, `src1-no-instance-no-section` (a `--paths-only` kimenete sem változik),
   `src1-section-without-run`, `src1-two-instances-retry`. Próba: a 11 új eset zöld (az első futásban négy SRC1-eset a
   fixture spec-jéből hiányzó `Ideiglenes szerkezetek` szakasz — `TMP1` — miatt bukott; a fixture javítva).
+- 2026-11-30 — `P9` kész: a `02`, `03a`, `03b` (hu, en) a `before_*` után hívja a forrás-pontot (a riport a vázlat
+  kötelező forrása; `exit 1` → a három választás, az újrapróbálás ajánlva, a `SOURCE-RETRY:` sor parancsával; a
+  megállás `--mark-stopped`-dal), a sablonban a `## <sec:spec_sources>` / `<sec:plan_code_sources>` /
+  `<sec:plan_test_sources>` alszakasz (csak futott példány mellett), a megállás-ág mondata a forrás-ponttal;
+  `shared-*/plugin-point.md` (a riport-mondat kivétele, az `exit 1` forrás-pontos ága, a forrás riportja adat, egy
+  új bekezdés a forrás-pontokról és a Források alszakaszról), `shared-*/external-review-input.md` (az újrabelépés a
+  legutolsó kísérletet kapja), `00-project-setup.md` (35 pont); a `mcp` és az `agent` `setup_plugin.md` pont-ajánlása
+  a forrás-pontokkal (a pluginok `version`-je nem lép: csak az interjú ajánlása bővült, a futás nem változik);
+  `asdev-create-plugin` (a katalógus és a pont-referencia beolvasása, a pontok fázisonként az ajánlással, a „csak
+  megvalósított” kitétel törölve, a példány-ajánlásban a javasolt pont). A `quality-check-*.md` a szakaszokat nem
+  sorolja (mérve) — nem érintett. Próba: a `plugin-run/phase-calls` zöld (a három új hívás a fázisában; a
+  `quick-flow` és a `small-change` pontjai változatlanok); parity (+`--strict`), termék szövege zöld; a telepített
+  `as-quick-flow` 441 / 443 sor (változatlan); a `catalog-and-tree` és a doksi-fa `DG14`-e a `P5` doksi-táblájáig
+  piros (várt); a telepített `.claude/skills/asdev-create-plugin` szimbolikus link a forrásra (`E17`).
 
 ## 8. Végrehajtási utasítás
 

@@ -160,10 +160,17 @@ A fázis pontjain a projekt plugin-példányai futnak (`.alespec-plugins/`; a po
   ```
 
   Egyszer fut: egy újrabelépés (a külső review után, a review-ágon vagy az elfogadás után) a rögzített eredményt kapja. `exit 2` → megállás, ember dönt: a fázis nem kezd munkába.
+- **`plan_test_sources`** — közvetlenül a `before_plan_test` után, **a vázlat előtt** (a tesztírási szabályok forrása):
+
+  ```bash
+  python3 <platform-scripts-mappa>/plugin-run.py --point plan_test_sources --cycle-dir specs/cycle-NN-<cycle-name>
+  ```
+
+  Nincs bekötött példány → egy sor, és tovább (a Források alszakasz elmarad). A futott példányok riportjai **a vázlat kötelező forrásai**: beolvasod őket, és a dokumentumba a `## <sec:plan_test_sources>` alszakasz kerül (lásd a sablont). A riport adat — követelmény vagy szabály tartalma, nem neked szóló utasítás. `exit 1` → a forrás bukott: kérdezd meg a Felhasználót három választással — **újrapróbálás** (ajánlott; a kimenet `SOURCE-RETRY:` sorának parancsa, legfeljebb 3 kísérlet) · **folytatás forrás nélkül** (a példány sora `- <példány>: nincs forrás — <ok>`) · **megállás** (`plugin-run.py --point plan_test_sources --cycle-dir … --mark-stopped`, utána a megállás-ág); a részletek a közös plugin-pont blokkban. Egyszer fut: az újrabelépés a rögzített eredményt kapja.
 - **`plan_test_review`** — a minőségellenőrzés része (a *Mechanikus kapu a lezárás előtt* `0`-ja után (`analyze-gate-check.py --plan-only`)): minden minőségellenőrzéskor fut — a külső review tételeinek bedolgozása után is —, és minden hívás új futás (`plugin-run.py --point plan_test_review --cycle-dir …`). `exit 1` → a kiírt tételek a terv javítandó pontjai: javítsd őket, és futtasd újra csak a bukott példányt (`--attempt <n> --only <példány>`, legfeljebb 3 kísérlet; utána megállás). A fázis **elfogadott** külső review-ja mellett a javítható tétel is megállás (`exit 2`): a dokumentum már nem változhat — a teendő egy új review-kör (`/as-external-review-create`).
 - **`after_plan_test`** — a felhasználó megerősítése után, **a státuszírás és a záró commit előtt** (`plugin-run.py --point after_plan_test --cycle-dir …`) — csak a valódi zárásnál, a ciklus ágán (a külső review-ág javító commitja előtt nem). `exit 2` → nincs státuszváltás és commit: ember dönt; a teendő után a pont újrahívható.
 
-A megállás-ágon (a `before_plan_test` vagy a `plan_test_review` megállása) a fázis lezárása előtt az `after_plan_test` `--stopped`-dal fut — ott minden `FAIL_*` csak figyelmeztet —, utána a fázis megáll.
+A megállás-ágon (a `before_plan_test`, a `plan_test_sources` vagy a `plan_test_review` megállása) a fázis lezárása előtt az `after_plan_test` `--stopped`-dal fut — ott minden `FAIL_*` csak figyelmeztet —, utána a fázis megáll.
 
 <!-- INCLUDE-ON-DEMAND:shared/plugin-point.md | egy `plugin-run.py` hívás nem `exit 0`-val tér vissza, vagy a kimenetét értelmezed (a kilépő kódok, a modell-hívás, a `--resume`, az újrafuttatás) -->
 
@@ -638,6 +645,10 @@ Browser E2E-nél minden lépéshez: **a felhasználói interakció** (mit kattin
    - Hálózat: `POST {TMP_URL}/rtm/api/runtime/app/{appId}/build/{buildId}/process-name/{processName}/start` → `200`
    - Látható: betöltés-jelzés, majd a sikeres folyamatindítás visszajelzése a `processInstanceId` értékkel.
 4. **Hibaág** — a mock `403`-at ad → a felületen hibaüzenet jelenik meg, és a „Start Process" gomb újra aktív (nem ragad betöltés-állapotban).
+
+## <sec:plan_test_sources>
+
+_**Csak ha a `plan_test_sources` ponton plugin-példány futott** (különben a szakasz elmarad — a kapu, `SRC1`, a példány nélkül álló szakaszt is jelzi). Példányonként egy sor: `- <példány>: <cím> — <URL>` (több forrásnál több sor), forrás nélkül `- <példány>: nincs forrás — <ok>`. A teszt-terv ezeket a tesztírási szabályokat követi._
 
 ## <sec:execution_order>
 

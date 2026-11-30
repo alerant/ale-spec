@@ -29,7 +29,7 @@
 - [x] `P4` — a promptok (`hu`, `en`), a quick-flow mérete
 - [x] `P7` — a forrás-pontok scriptjei (`plugin_loader`, `plugin-run`, `analyze-gate-check` `SRC1`) és a lang-kulcsok
 - [x] `P8` — a forrás-pontok T0-esetei
-- [ ] `P9` — a forrás-pontok promptjai (`02`, `03a`, `03b`, közös blokkok, `00`) és az `asdev-create-plugin`
+- [x] `P9` — a forrás-pontok promptjai (`02`, `03a`, `03b`, közös blokkok, `00`) és az `asdev-create-plugin`
 - [ ] `P5` — a dokumentáció, a meta-prompt
 - [ ] `P6` — záró söprés, a kör tesztje
 
