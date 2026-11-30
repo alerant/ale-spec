@@ -1333,6 +1333,11 @@ function Show-Summary {
         Write-Host "  ${GRAY}To start, in the Copilot Chat window or in the Copilot CLI"
         Write-Host "  call the ${CYAN}/as-project-setup${GRAY} skill!${RESET}"
     }
+    # A futó ágens-munkamenetek a skilleket és az ágenseket csak induláskor töltik be.
+    Write-Host ""
+    Write-Host "  ${ORANGE}${BOLD}⚠  RESTART EVERY AGENT in the target project.${RESET}"
+    Write-Host "  ${GRAY}Running agent sessions (CLI and IDE chat windows) load the skills and agents only when they"
+    Write-Host "  start: close them and start them again in ${BOLD}$($script:PROJECT_PATH)${RESET}${GRAY}.${RESET}"
     Write-Host ""
 }
 

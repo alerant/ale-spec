@@ -110,6 +110,8 @@ load helpers
 # @case T1-015 switches=--platform,--path
 @test "T1-015 nem interaktív alapértelmezés: prompt en, projekt en, izolált" {
   install_ok --platform claude
+  # a záró üzenet: minden ágenst újra kell indítani a célprojektben
+  assert_output_has "RESTART EVERY AGENT in the target project."
   grep -q '"lang": "en"' "$PROJ/.claude/scripts/lang-keys.json"
   [ ! -d "$PROJ/.ci" ]
 }

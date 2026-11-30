@@ -647,6 +647,11 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
   mutatja (az `install-helper.py --plugin list --cursor`), így a kép rövid, nem görget. `install-plugin.sh`,
   `install-plugin.ps1`; doksi (hu, en): `plugins.md`. Kipróbálva álterminálban mindkettőn (egy teljes törlés, rejtett és
   visszaállított kurzor). Rövid teszt: az `install-plugin` T1-esetei — 26 zöld.
+- 2026-11-30 — a Felhasználó kérése (*„az installáció végén figyelmeztessen hogy minden agens-t újra kell indítani a cél
+  projektben”*): az `install.sh` és az `install.ps1` záró összefoglalójának végén narancssárga `⚠  RESTART EVERY AGENT in the
+  target project.`, alatta: a futó munkamenetek (CLI és IDE-chat) a skilleket és az ágenseket csak induláskor töltik be —
+  zárd be, indítsd újra a célprojektben (az útjával). Az `install-plugin` nem kapta meg (csak scriptet telepít). A `T1-015`
+  (bats, Pester) méri; doksi (hu, en): `installation.md` 7. lépés. Rövid teszt: `T1-015`, `T1-050` mindkét telepítőn zöld.
 
 ## 8. Végrehajtási utasítás
 

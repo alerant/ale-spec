@@ -1230,6 +1230,11 @@ show_summary() {
     echo -e "  ${GRAY}To start, in the Copilot Chat window or in the Copilot CLI"
     echo -e "  call the ${CYAN}/as-project-setup${GRAY} skill!${RESET}"
   fi
+  # A futó ágens-munkamenetek a skilleket és az ágenseket csak induláskor töltik be.
+  echo ""
+  echo -e "  ${ORANGE}${BOLD}⚠  RESTART EVERY AGENT in the target project.${RESET}"
+  echo -e "  ${GRAY}Running agent sessions (CLI and IDE chat windows) load the skills and agents only when they"
+  echo -e "  start: close them and start them again in ${BOLD}${PROJECT_PATH}${RESET}${GRAY}.${RESET}"
   echo ""
 }
 

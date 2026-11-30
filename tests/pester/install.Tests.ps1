@@ -213,7 +213,9 @@ Describe 'install.ps1' {
 
     # @case T1-015 switches=Platform,Path
     It 'T1-015 nem interaktív alapértelmezés: projekt en, izolált' {
-        Install-Ok @('-Platform', 'claude') | Out-Null
+        $r = Install-Ok @('-Platform', 'claude')
+        # a záró üzenet: minden ágenst újra kell indítani a célprojektben
+        $r.Out | Should -Match 'RESTART EVERY AGENT in the target project\.'
         Get-Content (Join-Path $PROJ '.claude/scripts/lang-keys.json') -Raw | Should -Match '"lang": "en"'
         Join-Path $PROJ '.ci' | Should -Not -Exist
     }
