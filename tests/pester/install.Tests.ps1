@@ -468,6 +468,16 @@ Describe 'install.ps1' {
         $r.Out | Should -Match 'Git provider: Local \(no PR\)'
     }
 
+    # @case T1-119 platforms=claude
+    It 'T1-119 interaktív: a célmappában már telepített platform sora: Already installed (<verzió>)' {
+        Install-Ok @('-Platform', 'claude') | Out-Null
+        $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '', '')
+        $r.Code | Should -Be 0
+        $r.Out | Should -Match 'Claude Code Already installed \('
+        $r.Out | Should -Not -Match 'Cursor Already installed'
+        $r.Out | Should -Not -Match 'Codex CLI Already installed'
+    }
+
     # @case T1-051 errors="The folder does not exist:"
     It 'T1-051 interaktív: nem létező, majd létező mappa' {
         $r = Invoke-Install -Stdin @((Join-Path $PROJ 'nincs'), $PROJ, '4', '', '', '', '')

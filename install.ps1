@@ -355,6 +355,27 @@ function Test-LegacyAntigravityParam {
     [Console]::Error.WriteLine("  ⚠  Continuing with the legacy option (-Force).")
 }
 
+# A célmappában már telepített platform verziója (a platform mappájának `alespec-install.json`-ja,
+# a `platform` mező egyezésével) — a platform-menü „Already installed (<verzió>)” jelölése; üres, ha nincs.
+function Get-InstalledVersion([string]$Platform) {
+    $dirs = @{ "claude" = ".claude"; "cursor" = ".cursor"; "codex" = ".codex"; "copilot" = ".github";
+               "antigravity" = ".agents"; "antigravity-legacy" = ".agents" }
+    if ([string]::IsNullOrWhiteSpace($script:PROJECT_PATH) -or -not $dirs.ContainsKey($Platform)) { return "" }
+    $file = Join-Path (Join-Path $script:PROJECT_PATH $dirs[$Platform]) "alespec-install.json"
+    if (-not (Test-Path $file -PathType Leaf)) { return "" }
+    try { $d = Get-Content $file -Raw -Encoding UTF8 | ConvertFrom-Json } catch { return "" }
+    if ($d.platform -ne $Platform) { return "" }
+    if ([string]::IsNullOrWhiteSpace($d.version)) { return "unknown" }
+    return [string]$d.version
+}
+
+# A platform-menü sorának jelölése: narancssárga „Already installed (<verzió>)”, ha a célmappában van.
+function Get-InstalledMark([string]$Platform) {
+    $v = Get-InstalledVersion $Platform
+    if ([string]::IsNullOrWhiteSpace($v)) { return "" }
+    return " ${ORANGE}Already installed ($v)${RESET}"
+}
+
 # ── 2. lépés: Agent platform választó ───────────────────────────────────────
 function Ask-AgentPlatform {
     Write-Step "Step 2: Choose the agent platform"
@@ -375,13 +396,13 @@ function Ask-AgentPlatform {
 
     Write-Host "  ${GRAY}Which AI agent platform do you use?${RESET}"
     Write-Host ""
-    Write-Host "  ${CYAN}1)${RESET} ${GREEN}●${RESET} Google Antigravity CLI (agy $AGY_MD_MIN_VERSION or newer)$mark_new"
-    Write-Host "  ${CYAN}2)${RESET} ${GREEN}●${RESET} Google Antigravity CLI — legacy, before agy $AGY_MD_MIN_VERSION (deprecated)$mark_legacy"
+    Write-Host "  ${CYAN}1)${RESET} ${GREEN}●${RESET} Google Antigravity CLI (agy $AGY_MD_MIN_VERSION or newer)$mark_new$(Get-InstalledMark 'antigravity')"
+    Write-Host "  ${CYAN}2)${RESET} ${GREEN}●${RESET} Google Antigravity CLI — legacy, before agy $AGY_MD_MIN_VERSION (deprecated)$mark_legacy$(Get-InstalledMark 'antigravity-legacy')"
     Write-Host "  ${CYAN}3)${RESET} ${GRAY}○${RESET} Google Gemini CLI"
-    Write-Host "  ${CYAN}4)${RESET} ${GREEN}●${RESET} Claude Code"
-    Write-Host "  ${CYAN}5)${RESET} ${GREEN}●${RESET} Cursor"
-    Write-Host "  ${CYAN}6)${RESET} ${GREEN}●${RESET} GitHub Copilot (CLI & IDE)"
-    Write-Host "  ${CYAN}7)${RESET} ${GREEN}●${RESET} Codex CLI"
+    Write-Host "  ${CYAN}4)${RESET} ${GREEN}●${RESET} Claude Code$(Get-InstalledMark 'claude')"
+    Write-Host "  ${CYAN}5)${RESET} ${GREEN}●${RESET} Cursor$(Get-InstalledMark 'cursor')"
+    Write-Host "  ${CYAN}6)${RESET} ${GREEN}●${RESET} GitHub Copilot (CLI & IDE)$(Get-InstalledMark 'copilot')"
+    Write-Host "  ${CYAN}7)${RESET} ${GREEN}●${RESET} Codex CLI$(Get-InstalledMark 'codex')"
     Write-Host ""
 
     $choice = ""

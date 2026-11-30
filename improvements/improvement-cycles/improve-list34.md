@@ -612,6 +612,14 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
   Pester) az Enter választását és az elsőbbséget (a felismert Local a korábbi GitHub előtt) is méri; doksi (hu, en):
   `installation.md` 6. lépés. Rövid teszt: a `T1-118` mindkét telepítőn, a teljes T1 (`tests/results/20261130T162124Z-dev`)
   — 263 pass · 0 fail, 1,7 perc.
+- 2026-11-30 — a Felhasználó kérése (*„Ha már valami telepítve van, akkor legyen mellé írva: Alerady installed (verzió)
+  legen narancs szín … Ezt is detektálni tudod a mappából”*): a platform-menü (2. lépés) a célmappa platformonkénti
+  `alespec-install.json`-jából (`.claude/`, `.cursor/`, `.codex/`, `.github/`, `.agents/` — a `platform` mező egyezésével,
+  így az Antigravity két sora külön) a telepített platform sora mellé narancssárga `Already installed (<verzió>)`-t ír
+  (`install.sh` `installed_version` / `installed_mark`, `install.ps1` `Get-InstalledVersion` / `Get-InstalledMark`; a
+  felhasználó szövegének elírása javítva). Kipróbálva egy Claude-telepítésen. Új T1-eset: `T1-119` (bats, Pester); doksi
+  (hu, en): `installation.md` 4. lépés. Rövid teszt: a `T1-119` mindkét telepítőn; a teljes T1
+  (`tests/results/20261130T162711Z-dev`) — 265 pass · 0 fail, 2,0 perc; a teszt-teljesség 0 hiány.
 
 ## 8. Végrehajtási utasítás
 

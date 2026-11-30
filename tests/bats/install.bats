@@ -379,6 +379,16 @@ load helpers
   assert_output_has "Git provider: Local (no PR)"
 }
 
+# @case T1-119 platforms=claude
+@test "T1-119 interaktív: a célmappában már telepített platform sora: Already installed (<verzió>)" {
+  install_ok --platform claude
+  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' '' | '$INSTALL'"
+  assert_status 0
+  assert_output_has "Claude Code Already installed ("
+  [[ "$output" != *"Cursor Already installed"* ]]
+  [[ "$output" != *"Codex CLI Already installed"* ]]
+}
+
 # @case T1-051 errors="The folder does not exist:"
 @test "T1-051 interaktív: nem létező, majd létező mappa" {
   run bash -c "printf '%s\n' '$PROJ/nincs' '$PROJ' 4 '' '' '' '' | '$INSTALL'"

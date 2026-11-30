@@ -288,6 +288,33 @@ check_legacy_antigravity_flag() {
 }
 
 # ── 2. lépés: Agent platform választó ───────────────────────────────────────
+# A célmappában már telepített platform verziója (a platform mappájának `alespec-install.json`-ja,
+# a `platform` mező egyezésével) — a platform-menü „Already installed (<verzió>)” jelölése; üres, ha nincs.
+installed_version() {
+  local platform="$1" dir
+  case "${platform}" in
+    claude) dir=".claude" ;; cursor) dir=".cursor" ;; codex) dir=".codex" ;;
+    copilot) dir=".github" ;; antigravity|antigravity-legacy) dir=".agents" ;; *) return 0 ;;
+  esac
+  [[ -n "${PROJECT_PATH}" && -f "${PROJECT_PATH}/${dir}/alespec-install.json" ]] || return 0
+  python3 - "${PROJECT_PATH}/${dir}/alespec-install.json" "${platform}" <<'PY' 2>/dev/null
+import json, sys
+try:
+    d = json.load(open(sys.argv[1], encoding="utf-8"))
+except Exception:
+    sys.exit(0)
+if d.get("platform") == sys.argv[2]:
+    print(d.get("version") or "unknown", end="")
+PY
+}
+
+# A platform-menü sorának jelölése: narancssárga „Already installed (<verzió>)”, ha a célmappában van.
+installed_mark() {
+  local v
+  v="$(installed_version "$1")"
+  [[ -n "${v}" ]] && printf ' %b' "${ORANGE}Already installed (${v})${RESET}"
+}
+
 ask_agent_platform() {
   step "Step 2: Choose the agent platform"
   echo ""
@@ -306,13 +333,13 @@ ask_agent_platform() {
 
   echo -e "  ${GRAY}Which AI agent platform do you use?${RESET}"
   echo ""
-  echo -e "  ${CYAN}1)${RESET} ${GREEN}●${RESET} Google Antigravity CLI (agy ${AGY_MD_MIN_VERSION} or newer)${mark_new}"
-  echo -e "  ${CYAN}2)${RESET} ${GREEN}●${RESET} Google Antigravity CLI — legacy, before agy ${AGY_MD_MIN_VERSION} (deprecated)${mark_legacy}"
+  echo -e "  ${CYAN}1)${RESET} ${GREEN}●${RESET} Google Antigravity CLI (agy ${AGY_MD_MIN_VERSION} or newer)${mark_new}$(installed_mark antigravity)"
+  echo -e "  ${CYAN}2)${RESET} ${GREEN}●${RESET} Google Antigravity CLI — legacy, before agy ${AGY_MD_MIN_VERSION} (deprecated)${mark_legacy}$(installed_mark antigravity-legacy)"
   echo -e "  ${CYAN}3)${RESET} ${GRAY}○${RESET} Google Gemini CLI"
-  echo -e "  ${CYAN}4)${RESET} ${GREEN}●${RESET} Claude Code"
-  echo -e "  ${CYAN}5)${RESET} ${GREEN}●${RESET} Cursor"
-  echo -e "  ${CYAN}6)${RESET} ${GREEN}●${RESET} GitHub Copilot (CLI & IDE)"
-  echo -e "  ${CYAN}7)${RESET} ${GREEN}●${RESET} Codex CLI"
+  echo -e "  ${CYAN}4)${RESET} ${GREEN}●${RESET} Claude Code$(installed_mark claude)"
+  echo -e "  ${CYAN}5)${RESET} ${GREEN}●${RESET} Cursor$(installed_mark cursor)"
+  echo -e "  ${CYAN}6)${RESET} ${GREEN}●${RESET} GitHub Copilot (CLI & IDE)$(installed_mark copilot)"
+  echo -e "  ${CYAN}7)${RESET} ${GREEN}●${RESET} Codex CLI$(installed_mark codex)"
   echo ""
 
   local choice="" confirm=""
