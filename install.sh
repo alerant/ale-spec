@@ -501,6 +501,32 @@ keep_inherited_provider() {
   fi
 }
 
+# A célmappa git-tárolójából felismert szolgáltató (a menü `DETECTED` jelölése): az `origin`
+# (ennek hiányában az első) remote URL-jének hostja szerint; remote nélküli tároló → `local`;
+# nincs git vagy ismeretlen host → üres.
+detect_git_provider() {
+  local dir="$1" url remote
+  [[ -n "${dir}" ]] && command -v git >/dev/null 2>&1 || return 0
+  git -C "${dir}" rev-parse --git-dir >/dev/null 2>&1 || return 0
+  url="$(git -C "${dir}" remote get-url origin 2>/dev/null)"
+  if [[ -z "${url}" ]]; then
+    remote="$(git -C "${dir}" remote 2>/dev/null | head -n 1)"
+    [[ -n "${remote}" ]] && url="$(git -C "${dir}" remote get-url "${remote}" 2>/dev/null)"
+  fi
+  if [[ -z "${url}" ]]; then
+    printf 'local'
+    return 0
+  fi
+  url="$(lower "${url}")"
+  case "${url}" in
+    *github.com[:/]*)                       printf 'github' ;;
+    *bitbucket.org[:/]*)                    printf 'bitbucket-cloud' ;;
+    *dev.azure.com*|*visualstudio.com*)     printf 'azure' ;;
+    *gitlab*)                               printf 'gitlab' ;;
+    *bitbucket*|*/scm/*)                    printf 'bitbucket-server' ;;
+  esac
+}
+
 ask_git_provider() {
   # Flaggel megadott értéket nem kérdezünk újra (12.4); nem interaktívan a korábbi érték marad.
   [[ -n "${GIT_PROVIDER_CHOICE}" ]] && return 0
@@ -513,12 +539,23 @@ ask_git_provider() {
   echo ""
   echo -e "  ${GRAY}The pull requests (merge requests), the CI status and the PR comments go here.${RESET}"
   echo ""
-  echo -e "  ${CYAN}1)${RESET} ${GREEN}●${RESET} GitHub"
-  echo -e "  ${CYAN}2)${RESET} ${GREEN}●${RESET} GitLab"
-  echo -e "  ${CYAN}3)${RESET} ${GREEN}●${RESET} Bitbucket Cloud"
-  echo -e "  ${CYAN}4)${RESET} ${GREEN}●${RESET} Bitbucket Server"
-  echo -e "  ${CYAN}5)${RESET} ${GREEN}●${RESET} Local (no PR)"
-  echo -e "  ${CYAN}6)${RESET} ${GRAY}○${RESET} Azure DevOps"
+  local detected mark_gh="" mark_gl="" mark_bc="" mark_bs="" mark_lo="" mark_az=""
+  local tag=" ${ORANGE}${BOLD}DETECTED${RESET}"
+  detected="$(detect_git_provider "${PROJECT_PATH}")"
+  case "${detected}" in
+    github)           mark_gh="${tag}" ;;
+    gitlab)           mark_gl="${tag}" ;;
+    bitbucket-cloud)  mark_bc="${tag}" ;;
+    bitbucket-server) mark_bs="${tag}" ;;
+    local)            mark_lo="${tag}" ;;
+    azure)            mark_az="${tag}" ;;
+  esac
+  echo -e "  ${CYAN}1)${RESET} ${GREEN}●${RESET} GitHub${mark_gh}"
+  echo -e "  ${CYAN}2)${RESET} ${GREEN}●${RESET} GitLab${mark_gl}"
+  echo -e "  ${CYAN}3)${RESET} ${GREEN}●${RESET} Bitbucket Cloud${mark_bc}"
+  echo -e "  ${CYAN}4)${RESET} ${GREEN}●${RESET} Bitbucket Server${mark_bs}"
+  echo -e "  ${CYAN}5)${RESET} ${GREEN}●${RESET} Local (no PR)${mark_lo}"
+  echo -e "  ${CYAN}6)${RESET} ${GRAY}○${RESET} Azure DevOps${mark_az}"
   if [[ -n "${PROVIDER_INHERITED}" ]]; then
     echo -e "  ${GRAY}Enter: [default: keep ${PROVIDER_INHERITED}] — the value of the previous installation${RESET}"
   else

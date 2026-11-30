@@ -452,6 +452,20 @@ Describe 'install.ps1' {
         Get-Content (Join-Path $SRC 'history') -Raw | Should -Match ([regex]::Escape("LAST_PROJECT_PATH=$PROJ"))
     }
 
+    # @case T1-118 platforms=claude
+    It 'T1-118 interaktív: a célmappa git-tárolójából felismert szolgáltató mellett DETECTED' {
+        & git -C $PROJ init -q
+        & git -C $PROJ remote add origin 'git@github.com:acme/shop.git'
+        $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '', '')
+        $r.Code | Should -Be 0
+        $r.Out | Should -Match 'GitHub DETECTED'
+        $r.Out | Should -Not -Match 'GitLab DETECTED'
+        & git -C $PROJ remote remove origin
+        $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '', '')
+        $r.Out | Should -Match 'Local \(no PR\) DETECTED'
+        $r.Out | Should -Match 'Git provider: not decided now'
+    }
+
     # @case T1-051 errors="The folder does not exist:"
     It 'T1-051 interaktív: nem létező, majd létező mappa' {
         $r = Invoke-Install -Stdin @((Join-Path $PROJ 'nincs'), $PROJ, '4', '', '', '', '')

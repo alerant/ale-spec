@@ -586,6 +586,31 @@ function Use-InheritedProvider {
     }
 }
 
+# A célmappa git-tárolójából felismert szolgáltató (a menü `DETECTED` jelölése): az `origin`
+# (ennek hiányában az első) remote URL-jének hostja szerint; remote nélküli tároló → `local`;
+# nincs git vagy ismeretlen host → üres.
+function Get-DetectedProvider([string]$Dir) {
+    if ([string]::IsNullOrWhiteSpace($Dir)) { return "" }
+    if (-not (Get-Command git -ErrorAction SilentlyContinue)) { return "" }
+    & git -C $Dir rev-parse --git-dir 2>$null | Out-Null
+    if ($LASTEXITCODE -ne 0) { return "" }
+    $url = (& git -C $Dir remote get-url origin 2>$null | Out-String).Trim()
+    if ([string]::IsNullOrWhiteSpace($url)) {
+        $remote = (& git -C $Dir remote 2>$null | Select-Object -First 1 | Out-String).Trim()
+        if (-not [string]::IsNullOrWhiteSpace($remote)) {
+            $url = (& git -C $Dir remote get-url $remote 2>$null | Out-String).Trim()
+        }
+    }
+    if ([string]::IsNullOrWhiteSpace($url)) { return "local" }
+    $url = $url.ToLower()
+    if ($url -match 'github\.com[:/]') { return "github" }
+    if ($url -match 'bitbucket\.org[:/]') { return "bitbucket-cloud" }
+    if ($url -match 'dev\.azure\.com|visualstudio\.com') { return "azure" }
+    if ($url -match 'gitlab') { return "gitlab" }
+    if ($url -match 'bitbucket|/scm/') { return "bitbucket-server" }
+    return ""
+}
+
 function Ask-GitProvider {
     # Paraméterrel megadott értéket nem kérdezünk újra; nem interaktívan a korábbi érték marad.
     if (-not [string]::IsNullOrWhiteSpace($script:GIT_PROVIDER_CHOICE)) { return }
@@ -595,12 +620,18 @@ function Ask-GitProvider {
     Write-Host ""
     Write-Host "  ${GRAY}The pull requests (merge requests), the CI status and the PR comments go here.${RESET}"
     Write-Host ""
-    Write-Host "  ${CYAN}1)${RESET} ${GREEN}●${RESET} GitHub"
-    Write-Host "  ${CYAN}2)${RESET} ${GREEN}●${RESET} GitLab"
-    Write-Host "  ${CYAN}3)${RESET} ${GREEN}●${RESET} Bitbucket Cloud"
-    Write-Host "  ${CYAN}4)${RESET} ${GREEN}●${RESET} Bitbucket Server"
-    Write-Host "  ${CYAN}5)${RESET} ${GREEN}●${RESET} Local (no PR)"
-    Write-Host "  ${CYAN}6)${RESET} ${GRAY}○${RESET} Azure DevOps"
+    $detected = Get-DetectedProvider $script:PROJECT_PATH
+    $tag = " ${ORANGE}${BOLD}DETECTED${RESET}"
+    $mark = @{}
+    foreach ($k in @("github", "gitlab", "bitbucket-cloud", "bitbucket-server", "local", "azure")) {
+        if ($detected -eq $k) { $mark[$k] = $tag } else { $mark[$k] = "" }
+    }
+    Write-Host "  ${CYAN}1)${RESET} ${GREEN}●${RESET} GitHub$($mark['github'])"
+    Write-Host "  ${CYAN}2)${RESET} ${GREEN}●${RESET} GitLab$($mark['gitlab'])"
+    Write-Host "  ${CYAN}3)${RESET} ${GREEN}●${RESET} Bitbucket Cloud$($mark['bitbucket-cloud'])"
+    Write-Host "  ${CYAN}4)${RESET} ${GREEN}●${RESET} Bitbucket Server$($mark['bitbucket-server'])"
+    Write-Host "  ${CYAN}5)${RESET} ${GREEN}●${RESET} Local (no PR)$($mark['local'])"
+    Write-Host "  ${CYAN}6)${RESET} ${GRAY}○${RESET} Azure DevOps$($mark['azure'])"
     if (-not [string]::IsNullOrWhiteSpace($script:PROVIDER_INHERITED)) {
         Write-Host "  ${GRAY}Enter: [default: keep $($script:PROVIDER_INHERITED)] — the value of the previous installation${RESET}"
     } else {

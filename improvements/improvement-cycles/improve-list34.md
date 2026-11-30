@@ -596,6 +596,15 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
   választhatóan; a sorrend mindkét menüben German · Spanish · Polish (`install.sh`, `install.ps1`). A `T1-117` (bats,
   Pester) a sorokat mindkét menüben, a sorrendet is méri; doksi (hu, en): `installation.md` mindkét menü-sora. Rövid teszt:
   `T1-050`, `T1-056`, `T1-117` mindkét telepítőn zöld.
+- 2026-11-30 — a Felhasználó kérése (*„detektálja magától hogy mi van a path-on megadott mappában. Ha talál git-et akkor
+  próbálja meg meghatározni és írja oda amellé amit megtalált, hogy: DETECTED ami legyen narancsssárga”*): a 2/c lépés
+  (a git-szolgáltató menüje) a célmappa `origin` (ennek hiányában az első) remote URL-jéből felismeri a szolgáltatót —
+  `github.com` → GitHub, `bitbucket.org` → Bitbucket Cloud, `dev.azure.com` / `visualstudio.com` → Azure DevOps, a
+  hostban `gitlab` → GitLab, más `bitbucket` host vagy `/scm/` → Bitbucket Server, remote nélküli tároló → Local; nincs git
+  vagy ismeretlen host → nincs jelölés —, és a sor mellé narancssárga `DETECTED` kerül (`install.sh`
+  `detect_git_provider`, `install.ps1` `Get-DetectedProvider`); az Enter alapértéke nem változik. Kipróbálva mind a hat
+  URL-fajtával és git nélküli mappával. Új T1-eset: `T1-118` (bats, Pester); doksi (hu, en): `installation.md` 6. lépés.
+  Rövid teszt: `T1-118`, `T1-050` mindkét telepítőn zöld; a teszt-teljesség 0 hiány.
 
 ## 8. Végrehajtási utasítás
 

@@ -362,6 +362,21 @@ load helpers
   grep -q '^LAST_PLATFORM=claude$' "$SRC/history"
 }
 
+# @case T1-118 platforms=claude
+@test "T1-118 interaktív: a célmappa git-tárolójából felismert szolgáltató mellett DETECTED" {
+  git -C "$PROJ" init -q
+  git -C "$PROJ" remote add origin "git@github.com:acme/shop.git"
+  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' '' | '$INSTALL'"
+  assert_status 0
+  assert_output_has "GitHub DETECTED"
+  [[ "$output" != *"GitLab DETECTED"* ]]
+  # remote nélküli tároló: Local; az Enter alapértéke nem változik (nincs döntés)
+  git -C "$PROJ" remote remove origin
+  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' '' | '$INSTALL'"
+  assert_output_has "Local (no PR) DETECTED"
+  assert_output_has "Git provider: not decided now"
+}
+
 # @case T1-051 errors="The folder does not exist:"
 @test "T1-051 interaktív: nem létező, majd létező mappa" {
   run bash -c "printf '%s\n' '$PROJ/nincs' '$PROJ' 4 '' '' '' '' | '$INSTALL'"
