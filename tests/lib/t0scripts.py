@@ -6762,12 +6762,16 @@ def _setup_branch(ctx):
 
 
 def _phase_close_00_branch(ctx):
-    """A `00` farka az ág szerint: a beállítás ágán PR-es projektben `/as-create-pr` (input nélkül); PR
-    nélkül `/as-add-cycles`; egy ciklus ágán a ciklus első nyitott fázisa (nem `/as-add-cycles`)."""
+    """A `00` farka az ág szerint: a beállítás ágán PR-es projektben, ha az ág túl van a fő ágon,
+    `/as-create-pr` (input nélkül), commit nélkül `/as-add-cycles`; PR nélkül `/as-add-cycles`; egy ciklus ágán a ciklus első nyitott fázisa (nem `/as-add-cycles`)."""
     keys = _rs_keys()
     problems = []
     root = project(ctx, conventions(pr="yes"), cycle="cycle-01-x", branch="feature/project-setup",
                    files={"specs/cycle-01-x/spec.md": "# Spec\n\n**Státusz:** Piszkozat\n"})
+    r = script(ctx, "phase-close.py", "--phase", "00", "--result", "pass", cwd=root)
+    expect(r, 0, "/as-add-cycles", problems=problems, label="beállítás-ág, a fő ágon túl nincs commit")
+    (root / "conventions.md").write_text(conventions(pr="yes") + "\n", encoding="utf-8")
+    git(root, "commit", "-q", "-am", "cycle-01: 00-project-setup")
     r = script(ctx, "phase-close.py", "--phase", "00", "--result", "pass", cwd=root)
     expect(r, 0, keys["pc_00_pr"].split("`")[0], "/as-create-pr", problems=problems, label="beállítás-ág, PR")
     if "/as-add-cycles" in (r.stdout or ""):
@@ -6775,7 +6779,7 @@ def _phase_close_00_branch(ctx):
     (root / "conventions.md").write_text(conventions(pr="no"), encoding="utf-8")
     r = script(ctx, "phase-close.py", "--phase", "00", "--result", "pass", cwd=root)
     expect(r, 0, "/as-add-cycles", problems=problems, label="beállítás-ág, PR nélkül")
-    (root / "conventions.md").write_text(conventions(pr="yes"), encoding="utf-8")
+    (root / "conventions.md").write_text(conventions(pr="yes") + "\n", encoding="utf-8")
     git(root, "switch", "-q", "-c", "feature/cycle-01-x")
     r = script(ctx, "phase-close.py", "--phase", "00", "--result", "pass", cwd=root)
     expect(r, 0, keys["pc_00_cycle"].split("`")[0], "/as-write-spec", "cycle-01-x", problems=problems, label="ciklus ága")

@@ -287,9 +287,25 @@ def setup_tail(links):
             return emit(links, cmd, key, note_key="pc_00_cycle", note_args={"branch": branch})
         return emit(links, "/as-cycle-status", "as-cycle-status", note_key="pc_00_cycle",
                     note_args={"branch": branch})
-    if "project-setup" in branch and pr_submission(ARGS.conventions):
+    if "project-setup" in branch and pr_submission(ARGS.conventions) and _ahead_of_main(branch):
         return emit(links, "/as-create-pr", "as-create-pr", note_key="pc_00_pr", note_args={"branch": branch})
     return emit(links, "/as-add-cycles", "as-add-cycles")
+
+
+def _ahead_of_main(branch):
+    """Van-e az ágon a fő ágon (helyben vagy az `origin`-on) még nem álló commit — a beállítás csak
+    akkor kér PR-t; ha nem mérhető (nincs fő ág), igen."""
+    try:
+        text = Path(ARGS.conventions).read_text(encoding="utf-8")
+    except OSError:
+        text = ""
+    m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_main_branch")) + r":\*\*[ \t]*`?([\w./-]+)", text, re.MULTILINE)
+    main_b = m.group(1) if m else "main"
+    refs = [r for r in (f"origin/{main_b}", main_b) if _git_out(["rev-parse", "--verify", "--quiet", r])]
+    if not refs:
+        return True
+    count = (_git_out(["rev-list", "--count", f"{refs[0]}..{branch}"]) or "").strip()
+    return not count.isdigit() or int(count) > 0
 
 
 def setup_pr_tail(links):

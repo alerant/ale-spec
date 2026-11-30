@@ -732,6 +732,15 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
   `ci-run-review-merge/setup-pr-skip`; a `setup-branch` a `cp1252`-próbában. Rövid teszt: a T0 script-esetek mind (461) zöldek, a statikus T0
   (`readme-templates`, `script-messages`, `shell-compat`, `pr-open-single-push`, `codex-commands`) zöld; parity default
   + `--strict`, doksi-fa, termék szövege zöld; a referencia-jegyzék újra elfogadva (144 kombináció).
+- 2026-11-30 — a Felhasználó Copilot-próbája (*„Nem vette észre, hogy a as-create-pr parancsot fel kell ajánlani, mert a
+  feature-t a main-re kéne juttatni”*): a kész `conventions.md` újrafuttatásán (`/as-project-setup`, „we are ready”) az
+  ágens nem futtatta a `phase-close.py --phase 00`-t, és saját ajánlásként az `/as-add-cycles`-t adta, a
+  `feature/project-setup` ág a `main` előtt állt. Javítás: a `00` (hu, en) „Újrafuttatás” szakasza kimondja, hogy a
+  futás változás nélkül is a lezárással zár, és a következő lépés mindig a `phase-close.py --phase 00` kimenete (a
+  kérdés „egyiket sem” választása is ide vezet); a `phase-close.py` a beállítás ágán csak akkor adja az
+  `/as-create-pr`-t, ha az ág túl van a fő ágon (`_ahead_of_main`: `rev-list --count origin/<fő ág>..<ág>`), különben
+  `/as-add-cycles`. A Felhasználó projektjén (`dt-demo/adam-demo`) a script a `/as-create-pr`-t adja. Rövid teszt: a
+  `phase-close` T0-esetei (25) zöldek, a `phase-close/00-branch` a commit nélküli ágat is méri; parity `--strict` zöld.
 
 ## 8. Végrehajtási utasítás
 
