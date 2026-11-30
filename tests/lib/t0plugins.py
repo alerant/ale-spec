@@ -902,6 +902,34 @@ def _src_attempts(ctx):
     return done(ctx, problems)
 
 
+def _check_secret_placeholder(ctx):
+    """A `--check` a példány titok-neveinek (`plugin_settings` `*_env`) helyét elkészíti: a még sehol nem
+    álló név üres sorként a `.alespec-secrets/local.env`-be kerül (a fájl létrejön, fejléc-megjegyzéssel),
+    a kimenetben `🔑` sorral; újrahívásra nem duplikál; a környezetben álló vagy már kitöltött névhez nem
+    nyúl; értéket nem ír."""
+    problems = []
+    root, codes = _project(ctx)
+    _instance(root, "02-probe-secret", "probe", run=[("validate_scan", 10)],
+              settings={"token_env": "PROBE_SECRET_02_TOKEN", "user_env": "PROBE_SECRET_02_USER",
+                        "url_env": "FROM_ENV_02_URL"})
+    r = _run(ctx, root, codes, "--check", "02-probe-secret", env={"FROM_ENV_02_URL": "https://x"})
+    f = root / ".alespec-secrets" / "local.env"
+    text = f.read_text(encoding="utf-8") if f.is_file() else ""
+    lines = [ln for ln in text.splitlines() if not ln.startswith("#")]
+    if lines != ["PROBE_SECRET_02_TOKEN=", "PROBE_SECRET_02_USER="] or not text.startswith("#"):
+        problems.append(f"a local.env: {text!r}")
+    if "🔑" not in r.stdout or "PROBE_SECRET_02_TOKEN=" not in r.stdout:
+        problems.append(f"a kimenetben nincs a 🔑 sor: {r.stdout[-300:]}")
+    f.write_text(text.replace("PROBE_SECRET_02_TOKEN=", "PROBE_SECRET_02_TOKEN=s3cr3t"), encoding="utf-8")
+    r = _run(ctx, root, codes, "--check", "02-probe-secret", env={"FROM_ENV_02_URL": "https://x"})
+    again = f.read_text(encoding="utf-8")
+    if again.count("PROBE_SECRET_02_USER=") != 1 or "PROBE_SECRET_02_TOKEN=s3cr3t" not in again or "FROM_ENV" in again:
+        problems.append(f"az újrahívás után: {again!r}")
+    if "🔑" in r.stdout or "s3cr3t" in r.stdout + r.stderr:
+        problems.append(f"az újrahívás kimenete: {r.stdout[-300:]}")
+    return done(ctx, problems)
+
+
 # ── SRC1 — a forrás-pont a dokumentumban (`analyze-gate-check.py`) ──────────────
 
 SRC_SPEC = "# Spec\n\nx\n\n## Ideiglenes szerkezetek\n\nnincs ideiglenes szerkezet\n"
@@ -1009,6 +1037,7 @@ CASES = [
     ("plugin-run/deploy-attempts", _deploy_attempts),
     ("plugin-run/phase-calls", _phase_calls),
     ("plugin-run/input-fields", _input_fields),
+    ("plugin-run/check-secret-placeholder", _check_secret_placeholder),
     ("plugin-run/source-point-fail-exit1", _src_fail_exit1),
     ("plugin-run/source-point-only-retry", _src_only_retry),
     ("plugin-run/source-point-reentry-latest", _src_reentry_latest),

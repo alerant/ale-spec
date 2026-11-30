@@ -147,7 +147,7 @@ def resolve(ctx, s, need_cycle, community=False):
             raise Fatal("setting `token_env` (the name of the token's secret) is empty", setup_hint(ctx))
         names = " or ".join(f"`{n}`" for n in dict.fromkeys([token_name, "SONAR_TOKEN" if ci else ""]) if n)
         raise Fatal(f"the Sonar token is not set: {names} has no value",
-                    f"Put `{token_name or 'SONAR_TOKEN'}=<token>` into a file of .alespec-secrets/ on this "
+                    f"Put `{token_name or 'SONAR_TOKEN'}=<token>` into .alespec-secrets/local.env (one line; create the file if missing) on this "
                     "machine (in CI: a secret of the CI platform, exported as an environment variable). "
                     "Generate the token on the Sonar UI: My Account -> Security.")
     pr = None
@@ -212,7 +212,7 @@ def refused(t, code):
     return Fatal(f"the Sonar server refused the token (HTTP {code})",
                  f"The token in `{t['token_name']}` is wrong, expired, or lacks the Browse / Execute Analysis "
                  "permission on the project. Generate a new one on the Sonar UI (My Account -> Security) and put "
-                 f"it into .alespec-secrets/ as `{t['token_name']}=<token>`.")
+                 f"it into .alespec-secrets/local.env as `{t['token_name']}=<token>`.")
 
 
 def probe(t, strict):

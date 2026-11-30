@@ -657,6 +657,20 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
   `No agent restart needed: plugin code is only scripts (the skills and agents did not change); running agent sessions use
   it at the next anchor run.` A `T1-204` (bats, Pester) méri; doksi (hu, en): `plugins.md`. Rövid teszt: `T1-204` mindkét
   telepítőn zöld.
+- 2026-11-30 — a Felhasználó jelzése (*„nem hozta létre a secret fájlt az alsepc-secret könyvtárba és nem is írta ki, hogy
+  milyen nevű fájlba kéne rakni”*), majd kérése (*„az lenne a jó, ha a fájlt is létrehozná, és benne a változót is
+  üresen”*): a `plugin-run.py --check <példány>` a példány titok-neveit (a `plugin_settings` `*_env` kulcsai), ha sem a
+  környezetben, sem a `.alespec-secrets/` / `.alespec-env/` egy fájljában nem állnak, üres sorként a
+  `.alespec-secrets/local.env`-be írja (`NÉV=`; a fájl fejléc-megjegyzéssel jön létre, ha nincs), és `🔑` sorban kiírja
+  (`plr_secret_placeholder`, `plr_secret_file_head`, hu, en); értéket nem ír és nem ír ki. Az ágens a mappát nem írhatja
+  (Claude Code-on `permissions.deny`), ezért a script készíti. **Az üres érték = nincs megadva:** a `secrets_env.py`
+  betöltője, az `alespec_plugin.py` `secret()`-je és a `ci-run-review-merge.sh` shell-betöltője átlépi — különben a
+  `local.env` üres sora elfedné egy másik fájl vagy mappa értékét (az első T0-futás ezt fogta meg: `webhook/check-secret`,
+  `jira/preflight-secret`). A `00` (hu, en) a teendőt szó szerint adja (a fájl, a sor, szerkesztővel — nem `echo … >>`,
+  az a shell előzményeibe írja —, utána a `check` újra); a gyári pluginok interjúja és hibaüzenete (`sonar-remote`,
+  `testmo`, `webhook`, `jira`, `command`) a `.alespec-secrets/local.env`-et nevezi (a pluginok `version`-je nem lép: csak a
+  szöveg változott). Új T0-eset: `plugin-run/check-secret-placeholder`; doksi (hu, en): `plugins.md` „A titkok”. Rövid
+  teszt: a plugin-, titok- és CI-betöltő T0-esetei (46 + 30) zöldek; parity, doksi-fa, termék szövege zöld.
 
 ## 8. Végrehajtási utasítás
 

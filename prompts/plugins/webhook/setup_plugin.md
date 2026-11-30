@@ -35,7 +35,7 @@ The webhook URL is a credential: only its variable NAME goes into the config. Pr
 sequence number, e.g. instance `03-team-slack` → `TEAM_SLACK_03_WEBHOOK_URL`. The developer may
 override it. Then tell them where the value goes (do not ask for it):
 
-- locally: a file in `.alespec-secrets/` (git-ignored), one line `TEAM_SLACK_03_WEBHOOK_URL=https://...`;
+- locally: `.alespec-secrets/local.env` (git-ignored; create it if missing), one line `TEAM_SLACK_03_WEBHOOK_URL=https://...`;
 - on CI: the CI secret store, exposed to the job as the environment variable of the same name.
 
 ## 4. `text` and `title` (optional)
@@ -61,4 +61,4 @@ python3 <platform-scripts-folder>/plugin-run.py --check <instance>
 ```
 
 `PASS` → done. `FAIL_FATAL` → show the message and the instructions (typically: the secret named
-in `url_env` is not set yet — put it into `.alespec-secrets/`), then run the check again.
+in `url_env` is not set yet — put it into `.alespec-secrets/local.env`), then run the check again.

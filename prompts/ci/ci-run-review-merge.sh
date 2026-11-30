@@ -677,6 +677,8 @@ load_secrets() {
           value="${value:1:${#value}-2}"
         fi
         [ -n "${!name+x}" ] && continue
+        # az üres érték (`NÉV=` — a check által előkészített hely) nem megadott érték
+        [ -z "$value" ] && continue
         export "$name=$value"
         loaded="${loaded:+$loaded, }$name"
         AS_ENV_FROM_FILES="${AS_ENV_FROM_FILES:+$AS_ENV_FROM_FILES,}$name"

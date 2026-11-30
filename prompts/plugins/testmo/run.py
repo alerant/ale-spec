@@ -215,7 +215,7 @@ def token_of(ctx, s):
         value = ctx.secret("TESTMO_TOKEN")
     if not value:
         raise Fatal(f"secret {name} is not set",
-                    f"Put {name}=<Testmo API token> into a file of .alespec-secrets/ (in CI: the secret "
+                    f"Put {name}=<Testmo API token> into .alespec-secrets/local.env (one line; create the file if missing; in CI: the secret "
                     f"store, as {name} or TESTMO_TOKEN). The token is created in Testmo under your "
                     "profile, API access.")
     return value

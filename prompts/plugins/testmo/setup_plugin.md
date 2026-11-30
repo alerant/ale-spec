@@ -45,7 +45,7 @@ instance propose the first instance's name** (the same token for both — this d
 usual `<INSTANCE>_<NN>_<NAME>` rule on purpose). Tell them where the value goes (do not ask
 for it):
 
-- locally: a file in `.alespec-secrets/` (git-ignored), one line: `TESTMO_05_TOKEN=...`
+- locally: `.alespec-secrets/local.env` (git-ignored; create it if missing), one line: `TESTMO_05_TOKEN=...`
   (the token: Testmo, your profile, API access);
 - on CI: the CI secret store under the same name; `TESTMO_TOKEN` is also accepted there.
 

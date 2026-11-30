@@ -43,7 +43,7 @@ name part in capitals with `-` → `_`, and its sequence number, e.g. instance `
 `JIRA_COMMENT_02_TOKEN` (and for Cloud `JIRA_COMMENT_02_USER`). The developer may override it.
 Tell them where the values go (do not ask for them):
 
-- locally: a file in `.alespec-secrets/` (git-ignored), one line each, e.g.
+- locally: `.alespec-secrets/local.env` (git-ignored; create it if missing), one line each, e.g.
   `JIRA_COMMENT_02_TOKEN=...`, `JIRA_COMMENT_02_USER=name@example.com`;
 - on CI: the CI secret store, exposed to the job as environment variables of the same names.
   The CI preflight (`plugin-run.py --preflight`) stops before the agent if one is missing.

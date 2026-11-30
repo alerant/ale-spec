@@ -189,7 +189,7 @@ def check(ctx, s):
         if s.get("only_in_ci") and not ap.in_ci():
             ctx.finish(ap.PASS, f"settings complete; {env} is not set locally (only_in_ci: it must be in the CI secret store)")
         ctx.finish(ap.FAIL_FATAL, f"secret {env} (the {fmt} webhook URL) is not set",
-                   instructions=f"Put the line {env}=<webhook URL> into a file in .alespec-secrets/ "
+                   instructions=f"Put the line {env}=<webhook URL> into .alespec-secrets/local.env (create the file if missing) "
                                 f"(on CI: add {env} to the CI secret store / environment).")
     ctx.finish(ap.PASS, f"{fmt} webhook configured ({env} is set)")
 
@@ -211,7 +211,7 @@ def main():
     url = ctx.secret(env)
     if not url:
         ctx.finish(ap.SKIPPED, f"secret {env} is not set - nothing sent",
-                   instructions=f"Put {env}=<webhook URL> into .alespec-secrets/ (on CI: the secret store).")
+                   instructions=f"Put {env}=<webhook URL> into .alespec-secrets/local.env (on CI: the secret store).")
     if not re.match(r"^https?://", url):
         ctx.finish(ap.SKIPPED, f"the value of {env} is not an http(s) URL - nothing sent")
     v = values(ctx)

@@ -624,6 +624,38 @@ def check_one(inst, root):
     return data
 
 
+SECRET_FILE = "local.env"
+
+
+def ensure_secret_placeholders(root, inst):
+    """A példány titok-nevei (a `plugin_settings` `*_env` kulcsai): ha egy név sem a környezetben,
+    sem a `.alespec-secrets/` / `.alespec-env/` egy fájljában nem áll, a `.alespec-secrets/local.env`
+    végére egy üres sor kerül (`NÉV=`; a fájl létrejön, ha nincs) — a fejlesztő csak az értéket írja
+    be. Értéket soha nem ír és nem ír ki. → [a hozzáadott nevek]."""
+    from secrets_env import ENV_DIR, SECRETS_DIR, read_folder
+    names = []
+    for key, value in sorted((inst.config.get("plugin_settings") or {}).items()):
+        if key.endswith("_env") and isinstance(value, str) and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", value):
+            names.append(value)
+    if not names:
+        return []
+    known = {n for folder in (SECRETS_DIR, ENV_DIR) for n, _ in read_folder(Path(root) / folder)}
+    missing = [n for n in dict.fromkeys(names) if n not in known and n not in os.environ]
+    if not missing:
+        return []
+    target = Path(root) / SECRETS_DIR / SECRET_FILE
+    target.parent.mkdir(parents=True, exist_ok=True)
+    head = "" if target.is_file() else ui("plr_secret_file_head") + "\n"
+    try:
+        old = target.read_text(encoding="utf-8") if target.is_file() else ""
+    except OSError:
+        old = ""
+    sep = "" if (not old or old.endswith("\n")) else "\n"
+    with open(target, "a", encoding="utf-8") as fh:
+        fh.write(head + sep + "".join(f"{n}=\n" for n in missing))
+    return missing
+
+
 def cmd_check(name):
     root = pl.project_root()
     d = root / pl.PROJECT_DIR / name
@@ -634,6 +666,8 @@ def cmd_check(name):
         for e in inst.errors:
             print(f"✗ {e}", file=sys.stderr)
         return STOP
+    for secret in ensure_secret_placeholders(root, inst):
+        print(ui("plr_secret_placeholder", name=secret, path=f".alespec-secrets/{SECRET_FILE}"))
     if inst.code.type != "command":
         print(ui("plr_check_by_model", name=name, type=inst.code.type, path=rel(inst.code.entry, root)))
         return CONTINUE

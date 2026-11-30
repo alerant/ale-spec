@@ -33,8 +33,8 @@ properties) and name where you found them.
    leave it empty.
 4. **The token's secret name** (`token_env`) — propose `<INSTANCE>_<NN>_TOKEN` in capitals from the
    instance name: for `02-sonar-remote` it is `SONAR_REMOTE_02_TOKEN`. Write only the **name** into
-   the config, never the value. Tell the developer to put `SONAR_REMOTE_02_TOKEN=<token>` into a
-   file of `.alespec-secrets/` themselves (generated on the Sonar UI: *My Account → Security*). Do
+   the config, never the value. Tell the developer to put `SONAR_REMOTE_02_TOKEN=<token>` into
+   `.alespec-secrets/local.env` themselves (open it in an editor — it is created if missing — and add the line) (generated on the Sonar UI: *My Account → Security*). Do
    not ask for the value, do not read it, do not write it anywhere. In CI the same name must be a
    secret of the CI platform, exported into the job; `SONAR_TOKEN` is accepted there as a fallback.
 5. **Scanner command** (`scanner_command`) — the default runs the official scanner container:
