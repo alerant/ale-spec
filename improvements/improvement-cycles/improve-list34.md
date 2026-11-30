@@ -1,6 +1,6 @@
 # `list34` — A telepítés kipróbálása a validálásban: ciklusonkénti döntés a terv írásakor; forrás-pontok a spec- és terv-íráshoz
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-30) — a végrehajtás fut (`P1` kész)
+> **Állapot:** `Végrehajtás alatt` (2026-11-30) — a végrehajtás fut (`P1`–`P2` kész)
 > **Branch:** `improve-list34`
 >
 > **A cél** (a Felhasználó, 2026-11-29, a `brainstorm: 14` beszélgetésben): a kérdés az volt, *„ha van telepítő
@@ -439,6 +439,12 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
   szövege zöld; a `run-tests`/`validate-gate-check`/`pr-round` T0-esetei közül kettő a várt módon piros
   (`run-tests/quick-flow-deploy-conditions` — a régi `IGEN`/`NEM` sor; `validate-gate-check/diff-deploy-drift` — a
   fixture-ben nincs döntés-mező): a fixture-öket a `P3` frissíti.
+- 2026-11-30 — `P2` kész: `analyze-gate-check.py` — a `DA1` `Telepítést érint: igen` mellett a döntés-mezőt is méri
+  (`check_deploy_trial_decision`: hiánya, ismeretlen szava, indok nélküli `nem` Must fix — `ag_trial_missing`,
+  `ag_trial_unknown`, `ag_trial_no_reason`, hu, en); a `DA2`, `DA3`, `DA4` (a `dev-test` sorral együtt) a közös
+  `deploy_trial_on` feltétellel csak `igen` döntésnél él; a modul szabály-listája ehhez igazítva. Próbák: az
+  `analyze-gate-check` 20 meglévő T0-esete zöld (a `DA4`-esetek a döntés-mező nélkül is, mert a hiány `DA1`); parity,
+  doksi-fa, termék szövege zöld.
 
 ## 8. Végrehajtási utasítás
 

@@ -114,8 +114,13 @@ Mit ellenőriz:
                                        `needed`); és az opcionális
                                        `A ciklus maga telepít: igen` mellett a
                                        `Telepítést érint: nem` ellentmondás
-                                       (minden módban)
-  DA2 a telepítés kipróbálása        — `Telepítést érint: igen` mellett a gépi
+                                       (minden módban); `Telepítést érint:
+                                       igen` mellett a `Telepítés kipróbálása
+                                       a validálásban: igen | nem — <indok>`
+                                       döntés (hiánya, ismeretlen szava, indok
+                                       nélküli `nem` Must fix)
+  DA2 a telepítés kipróbálása        — `Telepítést érint: igen` és a döntés
+                                       nem `nem` (DA3, DA4 ugyanígy) mellett a gépi
                                        táblában `sandbox` sor (próba-cél:
                                        `ready`), különben `package-smoke`
                                        sor (a projekt-tábla öröklött sora is);
@@ -1485,6 +1490,7 @@ def check_deploy_affected(plan_text, conventions_path, f):
     if field["value"] == "yes":
         if not field["reason"]:
             f.add("DA1", "03", ui("ag_deploy_yes_no_reason", v1=field['line'], name=name))
+        check_deploy_trial_decision(plan_text, f, where)
         return
     if field["value"] == "no" and not field["reason"]:
         f.add("DA1", "03", ui("ag_deploy_no_reason", v1=field['line'], name=name))
@@ -1498,6 +1504,32 @@ def check_deploy_affected(plan_text, conventions_path, f):
                                                 for p, c, k in kf_rows[:6])))
     state = ui("ag_c000") if field["value"] is None else ui("ag_w_no", v1=field['line'])
     f.add("DA1", "03", ui("ag_deploy_field_missing", v1='; '.join(signals), name=name, state=state, v2=where[0].upper() + where[1:]))
+
+
+def check_deploy_trial_decision(plan_text, f, where):
+    """DA1 (a döntés) — `Telepítést érint: igen` mellett a terv `Telepítés kipróbálása a
+    validálásban: igen | nem — <indok>` mezője kötelező: a hiánya, az ismeretlen szava és az
+    indok nélküli `nem` Must fix (a ciklus kipróbálásáról a Felhasználó dönt, csendes
+    alapérték nincs)."""
+    from doc_parsers import deploy_trial_field
+    trial = deploy_trial_field(plan_text)
+    name = fld("f_deploy_trial")
+    if trial["raw"] is None:
+        f.add("DA1", "03", ui("ag_trial_missing", name=name, v1=fld("f_deploy_affected"),
+                              v2=where[0].upper() + where[1:]))
+    elif trial["value"] is None:
+        f.add("DA1", "03", ui("ag_trial_unknown", v1=trial['line'], name=name, v2=trial['raw']))
+    elif trial["value"] == "no" and not trial["reason"]:
+        f.add("DA1", "03", ui("ag_trial_no_reason", v1=trial['line'], name=name))
+
+
+def deploy_trial_on(plan_text):
+    """A telepítést érintő ciklus kipróbálása a validálásban fut-e a terv szerint:
+    `Telepítést érint: igen`, és a döntés-mező nem `nem` (a hiányát a DA1 jelzi). A DA2,
+    a DA3 és a DA4 csak ekkor él."""
+    from doc_parsers import deploy_affected_field, deploy_trial_field
+    return (deploy_affected_field(plan_text)["value"] == "yes"
+            and deploy_trial_field(plan_text)["value"] != "no")
 
 
 def check_self_deploys(plan_text, f):
@@ -1529,7 +1561,7 @@ def check_deploy_trial_row(plan_text, conventions_path, f):
     öröklött sora is elég)."""
     from doc_parsers import deploy_affected_field, parse_matrix
     info = _deploy_conventions(conventions_path)
-    if not _deploy_gate_active(info) or deploy_affected_field(plan_text)["value"] != "yes":
+    if not _deploy_gate_active(info) or not deploy_trial_on(plan_text):
         return
     cats = {(r.get("kategoria") or "").strip().strip("`").lower()
             for r in parse_matrix(plan_text, sec("machine_run_table"))}
@@ -1555,7 +1587,7 @@ def check_smoke_config(plan_text, conventions_path, repo_root, f):
     fájlban szó szerint kereshető, a fájlban is."""
     from doc_parsers import deploy_affected_field, smoke_config_field
     info = _deploy_conventions(conventions_path)
-    if not _deploy_gate_active(info) or deploy_affected_field(plan_text)["value"] != "yes":
+    if not _deploy_gate_active(info) or not deploy_trial_on(plan_text):
         return
     if info["trial_target"]:
         return
@@ -1601,7 +1633,7 @@ def check_dev_deploy_validation(plan_text, conventions_path, repo_root, f, code_
     cond = info["conditions"]
     if cond["dev_deploy"] != "yes" or not dev_deploy_route_fits(cond["route"], pr_submission(conventions_path)):
         return
-    if deploy_affected_field(plan_text)["value"] != "yes":
+    if not deploy_trial_on(plan_text):
         return
     name = fld("f_dev_deploy_validate")
     where = ui("ag_w_subsection", v1=sec('environment_coords'), v2=sec('plan_deployment'))
