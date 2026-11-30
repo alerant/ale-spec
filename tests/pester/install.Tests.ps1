@@ -1405,6 +1405,9 @@ Describe 'install.ps1' {
         $r.Out | Should -Match 'Polish   \(coming soon\)'
         $r.Out | Should -Match 'German   \(coming soon\)'
         $r.Out | Should -Match 'Spanish  \(coming soon\)'
+        # a szürke sorok mindkét nyelvi menüben (prompt és projekt), a lengyel az utolsó
+        ([regex]::Matches($r.Out, 'Polish   \(coming soon\)')).Count | Should -Be 2
+        $r.Out | Should -Match '(?s)German   \(coming soon\).*Spanish  \(coming soon\).*Polish   \(coming soon\)'
         $r.Out | Should -Match 'Please choose 1 or 2\.'
         $r.Out | Should -Not -Match 'How does a cycle close\?'
         $reg = Get-Content (Join-Path $PROJ '.claude/alespec-install.json') -Raw

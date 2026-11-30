@@ -591,6 +591,11 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
   Pester. Doksi (hu, en): `installation.md` (a menü, a kapcsoló-tábla). Rövid teszt: az első T1 + T1′ futás
   (`tests/results/20261130T152844Z-dev`) öt bukása — a régi sorszámra és a régi alapértékre épülő `T1-056`, `T1-086` —
   javítva; a négy érintett eset újrafuttatva mindkét telepítőn: zöld; a teszt-teljesség 0 hiány.
+- 2026-11-30 — a Felhasználó kérése (*„ebben is legyenek ott a lenyelvek”* — a prompt-nyelv menüje; *„és a polish legyen az
+  utolsó mind két felsorolsában”*): a három tervezett nyelv a prompt-nyelv menüjében is szürkén, sorszám nélkül, nem
+  választhatóan; a sorrend mindkét menüben German · Spanish · Polish (`install.sh`, `install.ps1`). A `T1-117` (bats,
+  Pester) a sorokat mindkét menüben, a sorrendet is méri; doksi (hu, en): `installation.md` mindkét menü-sora. Rövid teszt:
+  `T1-050`, `T1-056`, `T1-117` mindkét telepítőn zöld.
 
 ## 8. Végrehajtási utasítás
 

@@ -1363,6 +1363,9 @@ provider_query() { python3 "$SRC/prompts/scripts/install-helper.py" --print-git-
   assert_output_has "Polish   (coming soon)"
   assert_output_has "German   (coming soon)"
   assert_output_has "Spanish  (coming soon)"
+  # a szürke sorok mindkét nyelvi menüben (prompt és projekt), a lengyel az utolsó
+  [ "$(printf '%s\n' "$output" | grep -c 'Polish   (coming soon)')" -eq 2 ]
+  [ "$(printf '%s\n' "$output" | grep -o 'German   (coming soon)\|Spanish  (coming soon)\|Polish   (coming soon)' | head -3 | tr '\n' '|')" = "German   (coming soon)|Spanish  (coming soon)|Polish   (coming soon)|" ]
   assert_output_has "Please choose 1 or 2."
   [[ "$output" != *"How does a cycle close?"* ]]
   grep -q '"prompt_lang": "hu"' "$PROJ/.claude/alespec-install.json"

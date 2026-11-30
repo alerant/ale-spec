@@ -422,6 +422,10 @@ ask_languages() {
     echo ""
     echo -e "  ${CYAN}1)${RESET} English ${GRAY}[default]${RESET}"
     echo -e "  ${CYAN}2)${RESET} Hungarian"
+    # A tervezett nyelvek: szürkén, sorszám nélkül — még nem választhatók.
+    echo -e "  ${DIM}${GRAY}   German   (coming soon)${RESET}"
+    echo -e "  ${DIM}${GRAY}   Spanish  (coming soon)${RESET}"
+    echo -e "  ${DIM}${GRAY}   Polish   (coming soon)${RESET}"
     echo ""
     while true; do
       echo -ne "  ${MAGENTA}❯${RESET} Choice [1-2, Enter = 1]: "
@@ -442,9 +446,9 @@ ask_languages() {
     echo -e "  ${CYAN}1)${RESET} English ${GRAY}[default]${RESET}"
     echo -e "  ${CYAN}2)${RESET} Hungarian"
     # A tervezett projekt-nyelvek: szürkén, sorszám nélkül — még nem választhatók.
-    echo -e "  ${DIM}${GRAY}   Polish   (coming soon)${RESET}"
     echo -e "  ${DIM}${GRAY}   German   (coming soon)${RESET}"
     echo -e "  ${DIM}${GRAY}   Spanish  (coming soon)${RESET}"
+    echo -e "  ${DIM}${GRAY}   Polish   (coming soon)${RESET}"
     echo ""
     while true; do
       echo -ne "  ${MAGENTA}❯${RESET} Choice [1-2, Enter = 1]: "

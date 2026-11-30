@@ -498,6 +498,10 @@ function Ask-Languages {
         Write-Host ""
         Write-Host "  ${CYAN}1)${RESET} English ${GRAY}[default]${RESET}"
         Write-Host "  ${CYAN}2)${RESET} Hungarian"
+        # A tervezett nyelvek: szürkén, sorszám nélkül — még nem választhatók.
+        Write-Host "  ${DIM}${GRAY}   German   (coming soon)${RESET}"
+        Write-Host "  ${DIM}${GRAY}   Spanish  (coming soon)${RESET}"
+        Write-Host "  ${DIM}${GRAY}   Polish   (coming soon)${RESET}"
         Write-Host ""
         while ($true) {
             Write-Host -NoNewline "  ${MAGENTA}❯${RESET} Choice [1-2, Enter = 1]: "
@@ -516,9 +520,9 @@ function Ask-Languages {
         Write-Host "  ${CYAN}1)${RESET} English ${GRAY}[default]${RESET}"
         Write-Host "  ${CYAN}2)${RESET} Hungarian"
         # A tervezett projekt-nyelvek: szürkén, sorszám nélkül — még nem választhatók.
-        Write-Host "  ${DIM}${GRAY}   Polish   (coming soon)${RESET}"
         Write-Host "  ${DIM}${GRAY}   German   (coming soon)${RESET}"
         Write-Host "  ${DIM}${GRAY}   Spanish  (coming soon)${RESET}"
+        Write-Host "  ${DIM}${GRAY}   Polish   (coming soon)${RESET}"
         Write-Host ""
         while ($true) {
             Write-Host -NoNewline "  ${MAGENTA}❯${RESET} Choice [1-2, Enter = 1]: "
