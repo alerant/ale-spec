@@ -1182,7 +1182,7 @@ function Show-Summary {
     # ── Gyakorló mód ──
     if ($script:TRAINING_MODE) {
         Write-Host ""
-        Write-Host "  ${RED}${BOLD}Training mode: ON — 05-analyze, 07-validate and validate-quick-flow are the short training versions (no fix loop). Do not use for real projects.${RESET}"
+        Write-Host "  ${RED}${BOLD}TRAINING MODE — DO NOT USE IN PRODUCTION. 05-analyze, 07-validate and validate-quick-flow are the short training versions (no fix loop).${RESET}"
     }
 
     if ($script:PLATFORM_CHOICE -like "antigravity*") {

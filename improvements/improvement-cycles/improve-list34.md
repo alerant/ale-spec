@@ -1,6 +1,6 @@
 # `list34` — A telepítés kipróbálása a validálásban: ciklusonkénti döntés a terv írásakor; forrás-pontok a spec- és terv-íráshoz
 
-> **Állapot:** `Végrehajtás kész` (2026-11-30) — 9 csomag, a kör tesztje zöld (`auto`, 989 eset)
+> **Állapot:** `Végrehajtás alatt` (2026-11-30) — a Felhasználó kérésére a gyakorló telepítés figyelmeztetése; a kör tesztje újra
 > **Branch:** `improve-list34`
 >
 > **A cél** (a Felhasználó, 2026-11-29, a `brainstorm: 14` beszélgetésben): a kérdés az volt, *„ha van telepítő
@@ -533,6 +533,13 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
   tiszta munkafán (`b4a8a51`) — `tests/results/20261130T135449Z-auto`, rétegek T0 + T1 + T1′, 989 pass · 0 fail · 0
   skip, 18,2 perc (a becslés 12,8 perc). Végigfutás (`e2e`) nem kellett (a terv `type: auto`).
 - 2026-11-30 — `Végrehajtás kész`: minden C-tétel pipálva; a következő lépés a beolvasztás.
+- 2026-11-30 — a Felhasználó kérése a zárás után (*„ha --training-mode-ba telepítem, akkor pirossal írja ki: TRIANING
+  MODE: dont use it in productsion”*; a kör helye: *„most”* — ebben a körben): a telepítő piros sora `Training mode: ON
+  — … Do not use for real projects.` helyett `TRAINING MODE — DO NOT USE IN PRODUCTION. 05-analyze, 07-validate and
+  validate-quick-flow are the short training versions (no fix loop).` (`install.sh`, `install.ps1`; a szöveg helyesírással
+  javítva, a gyakorló fájl-blokk `TRAINING MODE — DO NOT USE IN PRODUCTION` mintájára); a `T1-113` bats- és Pester-esete,
+  a `docs/{hu,en}/installation.md` „A nyom” mondata ehhez igazítva. Kipróbálva: a scratchpadbe telepítve a sor pirosan
+  az új szöveggel jelenik meg. A lista szövege nem változott; a státusz újra `Végrehajtás alatt`, a kör tesztje újra fut.
 
 ## 8. Végrehajtási utasítás
 

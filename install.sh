@@ -1069,7 +1069,7 @@ show_summary() {
   # ── Gyakorló mód ──
   if [[ "${TRAINING_MODE}" -eq 1 ]]; then
     echo ""
-    echo -e "  ${RED}${BOLD}Training mode: ON — 05-analyze, 07-validate and validate-quick-flow are the short training versions (no fix loop). Do not use for real projects.${RESET}"
+    echo -e "  ${RED}${BOLD}TRAINING MODE — DO NOT USE IN PRODUCTION. 05-analyze, 07-validate and validate-quick-flow are the short training versions (no fix loop).${RESET}"
   fi
 
   if [[ "${PLATFORM_CHOICE}" == antigravity* ]]; then

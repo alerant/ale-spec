@@ -1323,7 +1323,7 @@ provider_query() { python3 "$SRC/prompts/scripts/install-helper.py" --print-git-
 # @case T1-113 switches=--training-mode platforms=claude
 @test "T1-113 --training-mode: a három skill a gyakorló változat, a nyilvántartás kulcsa, az ON sor" {
   install_ok --platform claude --prompt-lang hu --project-lang hu --training-mode
-  assert_output_has "Training mode: ON — 05-analyze, 07-validate and validate-quick-flow are the short training versions"
+  assert_output_has "TRAINING MODE — DO NOT USE IN PRODUCTION. 05-analyze, 07-validate and validate-quick-flow are the short training versions"
   for s in as-05-analyze as-07-validate as-validate-quick-flow; do
     grep -q 'alespec:training-version' "$PROJ/.claude/skills/$s/SKILL.md"
   done
