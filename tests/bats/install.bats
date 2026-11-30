@@ -108,9 +108,9 @@ load helpers
 }
 
 # @case T1-015 switches=--platform,--path
-@test "T1-015 nem interaktív alapértelmezés: prompt en, projekt hu, izolált" {
+@test "T1-015 nem interaktív alapértelmezés: prompt en, projekt en, izolált" {
   install_ok --platform claude
-  grep -q '"lang": "hu"' "$PROJ/.claude/scripts/lang-keys.json"
+  grep -q '"lang": "en"' "$PROJ/.claude/scripts/lang-keys.json"
   [ ! -d "$PROJ/.ci" ]
 }
 
@@ -408,7 +408,7 @@ load helpers
 
 # @case T1-056
 @test "T1-056 interaktív: magyar prompt, angol projekt (érvénytelen válasz után)" {
-  run bash -c "printf '%s\n' '$PROJ' 4 x 2 2 '' '' | '$INSTALL'"
+  run bash -c "printf '%s\n' '$PROJ' 4 x 2 1 '' '' | '$INSTALL'"
   assert_status 0
   assert_output_has "Please choose 1 or 2."
   grep -q '"lang": "en"' "$PROJ/.claude/scripts/lang-keys.json"
@@ -777,7 +777,7 @@ PY
   [ "$(reg .agents/alespec-install.json "['displaced'].count('.agents/skills/as-version/SKILL.md')")" = "1" ]
   run python3 "$PROJ/.agents/scripts/alespec-version.py" --verify
   assert_status 1
-  assert_output_has "hiányzik (egy másik platform telepítése felülírta): .agents/skills/as-version/SKILL.md"
+  assert_output_has "missing (overwritten by the installation of another platform): .agents/skills/as-version/SKILL.md"
   # és fordítva: Antigravity a Codex után — a Codex listájából kerülnek ki; az Antigravity
   # eltávolítása után a Codex újratelepítése visszahozza a skilljeit
   run "$INSTALL" --platform antigravity --path "$PROJ" --force --sdd-mode centralized --ci-agent cursor
@@ -1353,10 +1353,17 @@ provider_query() { python3 "$SRC/prompts/scripts/install-helper.py" --print-git-
 
 # @case T1-117 switches=--training-mode platforms=claude
 @test "T1-117 --training-mode interaktívan: a nyelvekre kérdez, a ciklusvég-menü kimarad (izolált)" {
-  run bash -c "printf '%s\n' '$PROJ' 4 2 2 '' | '$INSTALL' --training-mode"
+  run bash -c "printf '%s\n' '$PROJ' 4 2 3 '' '' | '$INSTALL' --training-mode"
   assert_status 0
   assert_output_has "Which language should the PROMPTS be in?"
   assert_output_has "Which language should the PROJECT be in?"
+  # a projekt-nyelv: 1) English [default] · 2) Hungarian; a tervezettek szürkén, sorszám nélkül —
+  # a 3 nem választható (figyelmeztet, újra kérdez), az Enter az angol
+  assert_output_has "1) English [default]"
+  assert_output_has "Polish   (coming soon)"
+  assert_output_has "German   (coming soon)"
+  assert_output_has "Spanish  (coming soon)"
+  assert_output_has "Please choose 1 or 2."
   [[ "$output" != *"How does a cycle close?"* ]]
   grep -q '"prompt_lang": "hu"' "$PROJ/.claude/alespec-install.json"
   grep -q '"project_lang": "en"' "$PROJ/.claude/alespec-install.json"

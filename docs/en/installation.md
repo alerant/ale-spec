@@ -33,7 +33,7 @@ Updating, uninstalling and what to do when the installer stops: [Updating, unins
 4. Select the AI agent platform you use (1–7). Antigravity has two rows: `1) Google Antigravity CLI (agy 1.2.11 or newer)` and `2) Google Antigravity CLI — legacy, before agy 1.2.11 (deprecated)`. If `agy` is on the `PATH`, the installer prints its version and marks the matching row "(recommended)". When the legacy row is chosen, it warns (a newer CLI does not load `agent.json`, the subagents cannot be invoked) and asks for confirmation (`[y/N]`); on no it returns to the menu.
 5. Select the **two languages** — see the *Language settings* section below. Both have a default, acceptable with Enter:
    * **Language of the prompts** (what the agent *reads*): `1) English [default]` / `2) Hungarian`
-   * **Language of the project** (what the agent *writes*): `1) Hungarian [default]` / `2) English`
+   * **Language of the project** (what the agent *writes*): `1) English [default]` / `2) Hungarian`; below them, greyed out and without a number, the planned languages (Polish, German, Spanish — *coming soon*), not selectable yet
 6. Select **where the git repository is hosted** (the pull requests, the CI check and the PR comments go there): `1) GitHub` · `2) GitLab` · `3) Bitbucket Cloud` · `4) Bitbucket Server` · `5) Local (no PR)`; `6) Azure DevOps` is grey and cannot be chosen yet (the installer says it is not implemented and asks again — the earlier answers stay). On **Enter** the provider is not decided now, `/as-project-setup` asks for it; if an earlier installation already recorded one, Enter keeps it (the menu names it: `[default: keep gitlab]`). Then comes the mode of the cycle end (below); with Bitbucket and `Local` its centralized row is grey.
 
 **Non-interactive (scripted) installation.** If you give **no** flag at all, the interactive route above runs unchanged. With flags, however, it can be automated:
@@ -46,7 +46,7 @@ Updating, uninstalling and what to do when the installer stops: [Updating, unins
 |---|---|---|---|
 | `--platform` | `-Platform` | `claude` \| `codex` \| `antigravity` \| `antigravity-legacy` (deprecated, only with `--force`) \| `cursor` \| `copilot` | — (asks) |
 | `--prompt-lang` | `-PromptLang` | `hu` \| `en` | `en` |
-| `--project-lang` | `-ProjectLang` | `hu` \| `en` | `hu` |
+| `--project-lang` | `-ProjectLang` | `en` \| `hu` | `en` |
 | `--path` | `-Path` | the directory of the target project | — (asks) |
 | `--force` | `-Force` | overwrite on conflict; a differing Copilot model too (not one kept deliberately before) | — |
 | `--on-copilot-settings` | `-OnCopilotSettings` | a differing `model` / `effortLevel` key of `.github/copilot/settings.json`: `overwrite` — the framework value (a kept one too), `keep` — the project value stays, lastingly; stronger than `--force` | `overwrite` · `keep` |

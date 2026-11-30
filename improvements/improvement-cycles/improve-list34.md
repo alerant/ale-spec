@@ -581,6 +581,16 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
   mérése (`catalog.completeness_problems()`, a `T0/completeness` magja): 0 hiány — az új `T1-117` mindkét telepítőn
   bekötve. A kör teljes tesztje (`--auto --plan`) a délutáni javítások (`1f0d3a8` … `c239188`) után nem futott; a
   `can-merge` kapu ezt kéri, ezért a fejléc `Végrehajtás alatt` marad.
+- 2026-11-30 — a Felhasználó kérése (*„Az angol legyen a defult, és szükrével legyen ott még: Lengyel, német, spanyol, de
+  ezek szürkeként, hgoy ne lehessen még őket választnai”*): a telepítő projekt-nyelv menüje `1) English [default]` ·
+  `2) Hungarian`, alatta szürkén (`DIM`), sorszám nélkül `Polish / German / Spanish (coming soon)` — nem választhatók
+  (a `3` → „Please choose 1 or 2.”). Az alapérték a kapcsolók nélküli, nem-interaktív telepítésben is `en` lett (a menü
+  és a kapcsoló-tábla ne mondjon mást) — `install.sh`, `install.ps1`; viselkedés-változás a `--project-lang` nélküli
+  telepítésnek, a kiadási jegyzetbe. Tesztek: `T1-015` (az alapérték `en`), `T1-056` (az angol projekt most az `1`), `T1-086`
+  (a `--verify` üzenete a projekt nyelvén, most angolul), `T1-117` (a szürke sorok, a nem választható `3`) — bats és
+  Pester. Doksi (hu, en): `installation.md` (a menü, a kapcsoló-tábla). Rövid teszt: az első T1 + T1′ futás
+  (`tests/results/20261130T152844Z-dev`) öt bukása — a régi sorszámra és a régi alapértékre épülő `T1-056`, `T1-086` —
+  javítva; a négy érintett eset újrafuttatva mindkét telepítőn: zöld; a teszt-teljesség 0 hiány.
 
 ## 8. Végrehajtási utasítás
 

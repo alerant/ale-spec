@@ -33,7 +33,7 @@ A frissítés, az eltávolítás és a megállások teendői: [Frissítés, elt�
 4. Válaszd ki az általad használt AI agent platformot (1–7). Az Antigravitynek két sora van: `1) Google Antigravity CLI (agy 1.2.11 or newer)` és `2) Google Antigravity CLI — legacy, before agy 1.2.11 (deprecated)`. Ha az `agy` elérhető a `PATH`-on, a telepítő kiírja a verzióját, és a hozzá illő sort „(recommended)” jelöléssel látja el. A régi sor választásakor figyelmeztet (az `agent.json`-t az újabb CLI nem tölti be, a subagentek nem lesznek hívhatók), és megerősítést kér (`[y/N]`); nemre visszatér a menübe.
 5. Válaszd ki a **két nyelvet** — lásd a *Nyelvi beállítások* szekciót lentebb. Mindkettőnél van alapértelmezés, Enterrel elfogadható:
    * **Promptok nyelve** (amit az ágens *olvas*): `1) English [default]` / `2) Hungarian`
-   * **Projekt nyelve** (amit az ágens *ír*): `1) Hungarian [default]` / `2) English`
+   * **Projekt nyelve** (amit az ágens *ír*): `1) English [default]` / `2) Hungarian`; alatta szürkén, sorszám nélkül a tervezett nyelvek (lengyel, német, spanyol — *coming soon*), ezek még nem választhatók
 6. Válaszd ki, **hol áll a git-repó** (ide mennek a PR-ek, a CI-pipa és a PR-kommentek): `1) GitHub` · `2) GitLab` · `3) Bitbucket Cloud` · `4) Bitbucket Server` · `5) Local (no PR)`; a `6) Azure DevOps` szürke, még nem választható (a telepítő kiírja, hogy nincs kész, és újra kérdez — a korábbi válaszok megmaradnak). **Enterre** a szolgáltató most nem dől el, a `/as-project-setup` kérdezi meg; ha egy korábbi telepítés már rögzítette, az Enter azt tartja meg (a menü megnevezi: `[default: keep gitlab]`). Utána a ciklusvég üzemmódja következik (lent); Bitbucket és `Local` mellett a központosított sor szürke.
 
 **Nem interaktív (scriptelt) telepítés.** Ha **egyetlen** flaget sem adsz meg, a fenti interaktív út fut változatlanul. Flagekkel viszont automatizálható:
@@ -46,7 +46,7 @@ A frissítés, az eltávolítás és a megállások teendői: [Frissítés, elt�
 |---|---|---|---|
 | `--platform` | `-Platform` | `claude` \| `codex` \| `antigravity` \| `antigravity-legacy` (deprecated, csak `--force` mellett) \| `cursor` \| `copilot` | — (kérdezi) |
 | `--prompt-lang` | `-PromptLang` | `hu` \| `en` | `en` |
-| `--project-lang` | `-ProjectLang` | `hu` \| `en` | `hu` |
+| `--project-lang` | `-ProjectLang` | `en` \| `hu` | `en` |
 | `--path` | `-Path` | a célprojekt könyvtára | — (kérdezi) |
 | `--force` | `-Force` | ütközésnél felülír; az eltérő Copilot-modellt is (a korábban tudatosan megtartottat nem) | — |
 | `--on-copilot-settings` | `-OnCopilotSettings` | a `.github/copilot/settings.json` eltérő `model` / `effortLevel` kulcsa: `overwrite` — a keret értéke (a korábban megtartottat is), `keep` — a projekt értéke marad, tartósan; erősebb a `--force`-nál | `overwrite` · `keep` |

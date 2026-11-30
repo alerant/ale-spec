@@ -513,14 +513,18 @@ function Ask-Languages {
         Write-Host "  ${WHITE}Which language should the PROJECT be in?${RESET}"
         Write-Host "  ${GRAY}(what the agent WRITES: spec.md, plan.md, reports, and its answers to you)${RESET}"
         Write-Host ""
-        Write-Host "  ${CYAN}1)${RESET} Hungarian ${GRAY}[default]${RESET}"
-        Write-Host "  ${CYAN}2)${RESET} English"
+        Write-Host "  ${CYAN}1)${RESET} English ${GRAY}[default]${RESET}"
+        Write-Host "  ${CYAN}2)${RESET} Hungarian"
+        # A tervezett projekt-nyelvek: szürkén, sorszám nélkül — még nem választhatók.
+        Write-Host "  ${DIM}${GRAY}   Polish   (coming soon)${RESET}"
+        Write-Host "  ${DIM}${GRAY}   German   (coming soon)${RESET}"
+        Write-Host "  ${DIM}${GRAY}   Spanish  (coming soon)${RESET}"
         Write-Host ""
         while ($true) {
             Write-Host -NoNewline "  ${MAGENTA}❯${RESET} Choice [1-2, Enter = 1]: "
             $choice = Read-Host
-            if ([string]::IsNullOrWhiteSpace($choice) -or $choice -eq "1") { $script:PROJECT_LANG_CHOICE = "hu"; break }
-            if ($choice -eq "2") { $script:PROJECT_LANG_CHOICE = "en"; break }
+            if ([string]::IsNullOrWhiteSpace($choice) -or $choice -eq "1") { $script:PROJECT_LANG_CHOICE = "en"; break }
+            if ($choice -eq "2") { $script:PROJECT_LANG_CHOICE = "hu"; break }
             Write-Warn "Please choose 1 or 2."
         }
         Write-Host ""
@@ -1375,7 +1379,7 @@ function Initialize-FromParams {
     # Nem interaktív módban a hiányzó nyelvi értékek a defaultra esnek (LG7).
     if ($script:NON_INTERACTIVE) {
         if ([string]::IsNullOrWhiteSpace($script:PROMPT_LANG_CHOICE))  { $script:PROMPT_LANG_CHOICE = "en" }
-        if ([string]::IsNullOrWhiteSpace($script:PROJECT_LANG_CHOICE)) { $script:PROJECT_LANG_CHOICE = "hu" }
+        if ([string]::IsNullOrWhiteSpace($script:PROJECT_LANG_CHOICE)) { $script:PROJECT_LANG_CHOICE = "en" }
         # A biztonságos irány az alapértelmezés: a hallgatás IZOLÁLT utat
         # jelent, tehát a `.ci/` nem jön létre magától.
         if ([string]::IsNullOrWhiteSpace($script:SDD_MODE_CHOICE))     { $script:SDD_MODE_CHOICE = "isolated" }

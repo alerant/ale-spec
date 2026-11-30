@@ -439,15 +439,19 @@ ask_languages() {
     echo -e "  ${WHITE}Which language should the PROJECT be in?${RESET}"
     echo -e "  ${GRAY}(what the agent WRITES: spec.md, plan.md, reports, and its answers to you)${RESET}"
     echo ""
-    echo -e "  ${CYAN}1)${RESET} Hungarian ${GRAY}[default]${RESET}"
-    echo -e "  ${CYAN}2)${RESET} English"
+    echo -e "  ${CYAN}1)${RESET} English ${GRAY}[default]${RESET}"
+    echo -e "  ${CYAN}2)${RESET} Hungarian"
+    # A tervezett projekt-nyelvek: szürkén, sorszám nélkül — még nem választhatók.
+    echo -e "  ${DIM}${GRAY}   Polish   (coming soon)${RESET}"
+    echo -e "  ${DIM}${GRAY}   German   (coming soon)${RESET}"
+    echo -e "  ${DIM}${GRAY}   Spanish  (coming soon)${RESET}"
     echo ""
     while true; do
       echo -ne "  ${MAGENTA}❯${RESET} Choice [1-2, Enter = 1]: "
       read -r choice
       case "${choice}" in
-        ""|1) PROJECT_LANG_CHOICE="hu"; break ;;
-        2)    PROJECT_LANG_CHOICE="en"; break ;;
+        ""|1) PROJECT_LANG_CHOICE="en"; break ;;
+        2)    PROJECT_LANG_CHOICE="hu"; break ;;
         *)    warn "Please choose 1 or 2." ;;
       esac
     done
@@ -1322,7 +1326,7 @@ parse_args() {
   # adod meg, vagy interaktívan kérdezzük.
   if [[ "${NON_INTERACTIVE}" -eq 1 ]]; then
     [[ -n "${PROMPT_LANG_CHOICE}" ]]  || PROMPT_LANG_CHOICE="en"
-    [[ -n "${PROJECT_LANG_CHOICE}" ]] || PROJECT_LANG_CHOICE="hu"
+    [[ -n "${PROJECT_LANG_CHOICE}" ]] || PROJECT_LANG_CHOICE="en"
     # A biztonságos irány az alapértelmezés: a hallgatás IZOLÁLT utat
     # jelent, tehát a `.ci/` nem jön létre magától.
     [[ -n "${SDD_MODE_CHOICE}" ]]     || SDD_MODE_CHOICE="isolated"

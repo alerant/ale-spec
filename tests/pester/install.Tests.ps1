@@ -212,9 +212,9 @@ Describe 'install.ps1' {
     }
 
     # @case T1-015 switches=Platform,Path
-    It 'T1-015 nem interaktív alapértelmezés: projekt hu, izolált' {
+    It 'T1-015 nem interaktív alapértelmezés: projekt en, izolált' {
         Install-Ok @('-Platform', 'claude') | Out-Null
-        Get-Content (Join-Path $PROJ '.claude/scripts/lang-keys.json') -Raw | Should -Match '"lang": "hu"'
+        Get-Content (Join-Path $PROJ '.claude/scripts/lang-keys.json') -Raw | Should -Match '"lang": "en"'
         Join-Path $PROJ '.ci' | Should -Not -Exist
     }
 
@@ -497,7 +497,7 @@ Describe 'install.ps1' {
 
     # @case T1-056
     It 'T1-056 interaktív: magyar prompt, angol projekt' {
-        $r = Invoke-Install -Stdin @($PROJ, '4', 'x', '2', '2', '', '')
+        $r = Invoke-Install -Stdin @($PROJ, '4', 'x', '2', '1', '', '')
         $r.Code | Should -Be 0
         $r.Out | Should -Match 'Please choose 1 or 2.'
         Get-Content (Join-Path $PROJ '.claude/scripts/lang-keys.json') -Raw | Should -Match '"lang": "en"'
@@ -860,7 +860,7 @@ Describe 'install.ps1' {
         @((Get-Reg '.agents/alespec-install.json').displaced) | Should -Contain '.agents/skills/as-version/SKILL.md'
         $v = & python3 (Join-Path $PROJ '.agents/scripts/alespec-version.py') --verify | Out-String
         $LASTEXITCODE | Should -Be 1
-        $v | Should -Match ([regex]::Escape('hiányzik (egy másik platform telepítése felülírta): .agents/skills/as-version/SKILL.md'))
+        $v | Should -Match ([regex]::Escape('missing (overwritten by the installation of another platform): .agents/skills/as-version/SKILL.md'))
         $r = Invoke-Install -ArgList @('-Platform', 'antigravity', '-Path', $PROJ, '-Force', '-SddMode', 'centralized', '-CiAgent', 'cursor')
         $r.Code | Should -Be 0
         @((Get-Reg '.codex/alespec-install.json').displaced) | Should -Contain '.agents/skills/as-version/SKILL.md'
@@ -1396,10 +1396,16 @@ Describe 'install.ps1' {
 
     # @case T1-117 switches=TrainingMode platforms=claude
     It 'T1-117 -TrainingMode interaktívan: a nyelvekre kérdez, a ciklusvég-menü kimarad (izolált)' {
-        $r = Invoke-Install -ArgList @('-TrainingMode') -Stdin @($PROJ, '4', '2', '2', '')
+        $r = Invoke-Install -ArgList @('-TrainingMode') -Stdin @($PROJ, '4', '2', '3', '', '')
         $r.Code | Should -Be 0
         $r.Out | Should -Match 'Which language should the PROMPTS be in\?'
         $r.Out | Should -Match 'Which language should the PROJECT be in\?'
+        # a projekt-nyelv: 1) English [default] · 2) Hungarian; a tervezettek szürkén, nem választhatók
+        $r.Out | Should -Match '1\) English \[default\]'
+        $r.Out | Should -Match 'Polish   \(coming soon\)'
+        $r.Out | Should -Match 'German   \(coming soon\)'
+        $r.Out | Should -Match 'Spanish  \(coming soon\)'
+        $r.Out | Should -Match 'Please choose 1 or 2\.'
         $r.Out | Should -Not -Match 'How does a cycle close\?'
         $reg = Get-Content (Join-Path $PROJ '.claude/alespec-install.json') -Raw
         $reg | Should -Match '"prompt_lang": "hu"'
