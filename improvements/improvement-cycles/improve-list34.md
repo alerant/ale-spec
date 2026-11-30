@@ -551,6 +551,22 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
   Kipróbálva: `./install.sh --training-mode` a nyitóképernyőn pirosan mutatja. Teszt a Felhasználó kérésére csak a T1:
   `python3 tests/run-framework-test.py --type auto --level 1` (`tests/results/20261130T145312Z-dev`) — 259 pass · 0
   fail · 0 skip, 1,9 perc. `dev` futás: a `can-merge` nem számolja, a fejléc `Végrehajtás alatt` marad.
+- 2026-11-30 — a Felhasználó kérésére (*„most nézzük át a github copilot új verziójának megfelel e a mostani működés és a
+  modell megadások”*, majd *„csináld most”* — ebben a körben): a Copilot CLI 1.0.116 mérése egy próba-telepítésen, élő
+  hívásokkal (~14 AI kredit). Rendben: az `.agent.md` `model` (megjelenített név) és `reasoning-effort` kulcsa
+  érvényesül, az alágens-delegálás a saját modelljén fut (`modelSelectionSource: agent_definition_default`), a `tools`
+  lista a Copilot eszközeire képződik le, a skillek betöltődnek, statikus utasításfájl nincs; a repó
+  `.github/copilot/settings.json`-ja csak megbízható mappában érvényes (enélkül a CLI alapja, `claude-sonnet-5.5` fut) — a
+  CI-ág `--model` / `--reasoning-effort`-tal hív. Eltérés: a CLI minden `--agent` indításnál figyelmeztet
+  (`unknown fields ignored: role, called_by, inputs, outputs, shared`). Javítva: az `install-helper.py`
+  `drop_frontmatter_keys` / `COPILOT_AGENT_DROP_KEYS` — a Copilot-ágon a telepített `.agent.md` frontmatteréből ez az öt
+  kulcs kimarad (a forrásban marad, a `docs-tree-check` onnan olvas); élőben ellenőrizve: nincs figyelmeztetés, a modell és
+  az effort változatlan. A T0 telepítési ellenőrzése (`tests/lib/t0.py`) a Copilot-ágensben az öt kulcsot hibának veszi.
+  Doksi (hu, en): a `platform-integration.md` (a frontmatter kulcsai), a `model-selection.md` (a megbízható mappa: az
+  interaktív kérdés, `copilot -p … --trust-folder`). A `subagents.agents.<név>` új beállítást a keret nem használja (az
+  ágens-definíció modellje működik). Teszt: `python3 tests/run-framework-test.py --type auto --level 0 --accept`
+  (`tests/results/20261130T150430Z-dev`) — 144 pass, a referencia-jegyzék 144 kombinációja változott (az `install-helper.py`
+  minden telepítésbe kerül). `dev` futás: a `can-merge` nem számolja.
 
 ## 8. Végrehajtási utasítás
 

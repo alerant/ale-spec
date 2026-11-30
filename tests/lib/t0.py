@@ -301,6 +301,10 @@ def check_install(combo, dest):
             head = f.read_text(encoding="utf-8").split("---")[1] if f.read_text(encoding="utf-8").startswith("---") else ""
             if re.search(r"^effort:", head, re.M):
                 problems.append(f"{f.relative_to(dest)}: `effort:` a `reasoning-effort:` helyett")
+            # a Copilot CLI az ismeretlen kulcsra minden ágens-indításkor figyelmeztet (mérve: 1.0.116)
+            extra = [k for k in ("role", "called_by", "inputs", "outputs", "shared") if re.search(rf"^{k}:", head, re.M)]
+            if extra:
+                problems.append(f"{f.relative_to(dest)}: a Copilot számára ismeretlen kulcs: {', '.join(extra)}")
     elif "phase-effort.json" in have_scripts:
         problems.append(f"{layout.SCRIPTS_DIR[plat]}/phase-effort.json: csak Copilot-telepítésben állhat")
     problems += _check_plugins(combo, dest, sdir)

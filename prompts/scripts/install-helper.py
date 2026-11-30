@@ -1642,6 +1642,33 @@ def process_claude(src_dir, dest_path, models):
     scripts_dest = dest_path / ".claude/scripts"
     copy_helper_scripts(src_dir, scripts_dest)
 
+# A Copilot CLI (mérve: 1.0.116) az ágens-frontmatter ismeretlen kulcsaira minden közvetlen
+# ágens-indításkor figyelmeztet („unknown fields ignored: role, called_by, inputs, outputs,
+# shared”). Ezek a keret saját nyilvántartása (a forrásban maradnak, a doksi-kapu onnan olvas);
+# a telepített `.agent.md`-ből a Copilot-ágon kimaradnak.
+COPILOT_AGENT_DROP_KEYS = ("role", "called_by", "inputs", "outputs", "shared")
+
+
+def drop_frontmatter_keys(content, keys):
+    """A frontmatter felső szintű `keys` kulcsai a folytatósoraikkal (behúzott sor, `- …`
+    listaelem) együtt kimaradnak; a törzs változatlan."""
+    if not content.startswith('---'):
+        return content
+    end = content.find('\n---', 3)
+    if end < 0:
+        return content
+    head, rest = content[3:end], content[end:]
+    out, skipping = [], False
+    for line in head.split('\n'):
+        top = line and not line[0].isspace() and not line.startswith('-')
+        if top:
+            key = line.split(':', 1)[0].strip()
+            skipping = key in keys
+        if not skipping:
+            out.append(line)
+    return '---' + '\n'.join(out) + rest
+
+
 def process_copilot(src_dir, dest_path, models):
     dest_path = Path(dest_path)
     agents_src = agents_src_dir(src_dir)
@@ -1661,6 +1688,7 @@ def process_copilot(src_dir, dest_path, models):
 
         new_content = inject_markdown_model(content, model, "Copilot", effort,
                                             effort_key="reasoning-effort")
+        new_content = drop_frontmatter_keys(new_content, COPILOT_AGENT_DROP_KEYS)
 
         write_tracked(agents_dest / f"{agent_name}.agent.md", new_content)
             
