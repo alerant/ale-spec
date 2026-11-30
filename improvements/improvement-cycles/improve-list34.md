@@ -1,6 +1,6 @@
 # `list34` — A telepítés kipróbálása a validálásban: ciklusonkénti döntés a terv írásakor; forrás-pontok a spec- és terv-íráshoz
 
-> **Állapot:** `Végrehajtásra kész` (2026-11-30) — a bővítéssel együtt validálva (2 kör, 34 lelet), `Q9` lezárva
+> **Állapot:** `Végrehajtás alatt` (2026-11-30) — a végrehajtás fut (`P1` kész)
 > **Branch:** `improve-list34`
 >
 > **A cél** (a Felhasználó, 2026-11-29, a `brainstorm: 14` beszélgetésben): a kérdés az volt, *„ha van telepítő
@@ -428,6 +428,17 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
   `03b` `--plan-only`; a `SRC1` a `--temp-only`-ban; a `plugin-point.md` három mondata; a `sections` kulcsok; a T0
   `_catalog`; az `E15` grepje; a `P5` döntései; a 9. szakasz hiányai; a `mcp` / `agent` `setup_plugin.md`; a `list31`
   szövegei; `E18`; a Napló sorrendje); 1 döntés kell → `Q9` lezárva: „(b)” — `--mark-stopped`.
+- 2026-11-30 — `P1` kész: `doc_parsers.deploy_trial_field`; a `run-tests.py`-ban `cycle_deploy_trial` (a `ci` ággal:
+  `pr-validate` mappa vagy `AS_CI_RUN=1`), mellette két segéd (`deploy_trial_declined` — a mező `nem` ága, a kimaradás
+  oka —, `cycle_trial_declined` — csak a telepítést érintő ciklusban); a `sandbox_entry`, a `dev_deploy_decision`, a
+  `--deploy-affected` (két sor: `DEPLOY-AFFECTED`, `DEPLOY-TRIAL`; a kilépő kód a döntésé), a tábla-futás (`package-smoke`
+  → `NOT_RUN` + `kimaradas`) és a PS1 (`--lint`) ezen át dönt; `validate-gate-check.py`: a várt `sandbox` kategória
+  `cycle_deploy_trial`-lal, a belépő új ✗ pontja (`vg_deploy_trial_missing`, a `dev-test` és a `pr-validate` mappában
+  nem); a `pr-round.py` változatlan. Lang-kulcsok: `f_deploy_trial`, `rt_trial_skip`, `rt_trial_skip_row`,
+  `vg_deploy_trial_missing`, az `ag_deploy_field_missing` (hu, en). Próbák: parity (+`--strict`), doksi-fa, termék
+  szövege zöld; a `run-tests`/`validate-gate-check`/`pr-round` T0-esetei közül kettő a várt módon piros
+  (`run-tests/quick-flow-deploy-conditions` — a régi `IGEN`/`NEM` sor; `validate-gate-check/diff-deploy-drift` — a
+  fixture-ben nincs döntés-mező): a fixture-öket a `P3` frissíti.
 
 ## 8. Végrehajtási utasítás
 

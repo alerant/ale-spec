@@ -23,7 +23,7 @@
 
 ## C. Végrehajtás
 
-- [ ] `P1` — a scriptek (`doc_parsers`, `run-tests.py`, `validate-gate-check.py`; a `pr-round.py` változatlansága) és a lang-kulcsok
+- [x] `P1` — a scriptek (`doc_parsers`, `run-tests.py`, `validate-gate-check.py`; a `pr-round.py` változatlansága) és a lang-kulcsok
 - [ ] `P2` — `analyze-gate-check.py` (`DA1`–`DA4`)
 - [ ] `P3` — T0-esetek
 - [ ] `P4` — a promptok (`hu`, `en`), a quick-flow mérete

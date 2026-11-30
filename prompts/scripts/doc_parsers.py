@@ -899,6 +899,14 @@ def deploy_affected_field(plan_text):
     return _yes_no_field(plan_text, "f_deploy_affected")
 
 
+def deploy_trial_field(plan_text):
+    """A terv `Telepítés kipróbálása a validálásban: igen | nem — <indok>` mezője (a
+    telepítési alszakaszban, `Telepítést érint: igen` mellett): a ciklus döntése, hogy a
+    fejlesztő gépén futó validálás próba-telepít-e (próba-telepítés vagy `package-smoke`, és ha
+    a projekt kéri, dev deploy). Ugyanaz az alak, mint a `deploy_affected_field`-é."""
+    return _yes_no_field(plan_text, "f_deploy_trial")
+
+
 def self_deploys_field(plan_text):
     """A terv opcionális `A ciklus maga telepít: igen — <mikor, hogyan, melyik verziót>`
     mezője (a telepítési alszakaszban): ugyanaz az alak, mint a `deploy_affected_field`-é;

@@ -1084,7 +1084,7 @@ def check_run_coverage(cycle, rep, stage):
             conv = Path(CONVENTIONS)
             info = rt.deploy_state(conv.read_text(encoding="utf-8"))
             if info.get("trial_target") \
-                    and rt.cycle_deploy_affected(cycle, conv)[0]:
+                    and rt.cycle_deploy_trial(cycle, conv, ci=Path(str(BASE)).name == "pr-validate")[0]:
                 expected = list(expected) + ["sandbox"]
         except (OSError, AttributeError):
             pass
@@ -1498,11 +1498,18 @@ def check_deploy_drift(cycle, rep, folder):
     except OSError:
         return
     active = info["state"] == "ready" or info.get("trial_status") in ("ready", "planned", "needed")
-    if not active or not info["deploy_files"]:
+    if not active:
         return
-    from doc_parsers import deploy_affected_by_paths, deploy_affected_field
+    from doc_parsers import deploy_affected_by_paths, deploy_affected_field, deploy_trial_field
     field = deploy_affected_field(plan_text)
     if field["value"] == "yes":
+        # A terv kipróbálási döntése kötelező a telepítést érintő ciklusban — csendes alapérték
+        # nincs. A PR körében (`pr-validate`) a tény dönt, ott nem kell.
+        if folder != "pr-validate" and deploy_trial_field(plan_text)["value"] is None:
+            rep.bad(ui("vg_deploy_trial_missing", name=fld("f_deploy_trial"), v1=fld("f_deploy_affected"),
+                       cycle=cycle.as_posix(), folder=folder))
+        return
+    if not info["deploy_files"]:
         return
     hits = deploy_affected_by_paths(rt.changed_paths_since_main("."), info["deploy_files"])
     if not hits:
