@@ -18,7 +18,8 @@
 - [x] `Q6` — a forrás-pont bukásának következménye (a: kérdez)
 - [x] `Q7` — a kimenet útja a szövegbe, hivatkozás (a: Források alszakasz + kapu)
 - [x] `Q8` — quick-flow forrás-pont (a: csak a teljes flow)
-- [ ] újravalidálás (a bővítés után)
+- [x] `Q9` — a forrás-pont megállása (b: `--mark-stopped`)
+- [x] újravalidálás (2026-11-30, 2. kör: 17 lelet — 16 javítva, 1 → `Q9`)
 
 ## C. Végrehajtás
 
@@ -46,11 +47,12 @@
 - [ ] `E10` — a `03a` / `quick-flow` mezője, kérdése, kockázati mondata mindkét nyelven
 - [ ] `E11` — a gyakorló változat felmentő sora; `T0/training-mode/*` zöld
 - [ ] `E12` — a PR-kör `nem` mellett is próba-telepít; a `pr-round skip` elutasít
-- [ ] `E13` — a katalógus 35 pont; a forrás-pont `exit 1`, `--only` újrafuttatás, rögzített újrabelépés
+- [ ] `E13` — a katalógus 35 pont; a forrás-pont `exit 1`, `--only` újrafuttatás, az újrabelépés a legutolsó kísérlet, `--mark-stopped`
 - [ ] `E14` — `SRC1`: a Források alszakasz mérése
 - [ ] `E15` — nincs „32 pont” szöveg
 - [ ] `E16` — a `plugins.md` új sorai és a Confluence-minta; doksi-kapuk zöldek
 - [ ] `E17` — az `asdev-create-plugin` a katalógusból és a pont-referenciából választ; a telepített másolat egyezik
+- [ ] `E18` — a `02` / `03a` / `03b` forrás-pont hívása, a három választás, a Források alszakasz; `phase-calls` zöld
 
 ## D. Beolvasztás
 

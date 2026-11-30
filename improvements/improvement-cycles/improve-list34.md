@@ -1,6 +1,6 @@
 # `list34` — A telepítés kipróbálása a validálásban: ciklusonkénti döntés a terv írásakor; forrás-pontok a spec- és terv-íráshoz
 
-> **Állapot:** `Specifikáció alatt` (2026-11-30) — bővítés: forrás-pontok a spec- és terv-íráshoz (Confluence MCP előkészítése); újravalidálás kell
+> **Állapot:** `Végrehajtásra kész` (2026-11-30) — a bővítéssel együtt validálva (2 kör, 34 lelet), `Q9` lezárva
 > **Branch:** `improve-list34`
 >
 > **A cél** (a Felhasználó, 2026-11-29, a `brainstorm: 14` beszélgetésben): a kérdés az volt, *„ha van telepítő
@@ -14,7 +14,8 @@
 > támogatásához. A spec-ben az üzleti követelmény összeállításhoz a plan-ben pedig a tervezési szabályokhoz, a teszt írási
 > szabályokhoz. a plugint most még nem írjuk meg, de az új anchor-okat el kell helyezzük hozzá”*; *„tegyük bele ide”*;
 > *„a doksiba is be kell vezetni, és a asdev-create-plugin nek is tudnia kell az összes választható anchor pontról”*.
-> A döntések: `Q5` „(a)” három új pont; `Q6` „(a)” a fázis kérdez; `Q7` „(a)” Források alszakasz; `Q8` „(a)” csak a teljes flow.
+> A döntések: `Q5` „(a)” három új pont; `Q6` „(a)” a fázis kérdez; `Q7` „(a)” Források alszakasz; `Q8` „(a)” csak a teljes flow;
+> `Q9` „(b)” `--mark-stopped`.
 > Kiinduló `main`: `90ed050` (a `list33` beolvasztva).
 
 ## 1. A kör hatóköre
@@ -143,23 +144,34 @@ a `files` mintákra, `:1543-1545`). Hívói:
 
 ### 2.9 A plugin-pontok a spec- és terv-írásban (a bővítés mérése, 2026-11-30)
 
-- `prompts/scripts/plugin_loader.py:75-91` `POINTS` — a pont-katalógus, 32 pont; a nevek rögzítettek. A `02`, `03a`,
+- `prompts/scripts/plugin_loader.py:75-89` `POINTS` — a pont-katalógus, 32 pont; a nevek rögzítettek. A `02`, `03a`,
   `03b` pontjai: `before_spec`, `spec_review`, `after_spec`; `before_plan_code`, `plan_code_review`, `after_plan_code`;
   `before_plan_test`, `plan_test_review`, `after_plan_test`. `plugin-run.py:102` `REVIEW_POINTS` a három review-pont.
 - `prompts/skills-hu/02-write-spec.md:85-93`, `03a-write-code-plan.md:131-139`, `03b-write-test-plan.md:156-164` — a
   `before_*` pont a munka előtt fut, egyszer; a fázis **csak a kilépő kódot** nézi (`exit 2` → megállás). A plugin
   riportját, `message`-ét, `instructions`-ét a spec / terv írása **nem olvassa be** — a `before_*` kapu, nem forrás.
 - `docs/hu/plugins.md:142-160` — a `before_` pontok következménye: `FAIL_FIXABLE` és `FAIL_FATAL` → megállás.
-- `docs/hu/plugins.md:784-815` — a gyári `mcp` plugin: a modell egy MCP-szerver eszközét hívja a példány
+- `docs/hu/plugins.md:784-851` — a gyári `mcp` plugin: a modell egy MCP-szerver eszközét hívja a példány
   `instructions.md`-je szerint; CI-ben (`--no-model`) `SKIPPED`. Egy Confluence-példányhoz új plugin-kód nem kell.
 - „32 pont” szám: `docs/{hu,en}/plugins.md`, `installation.md`, `README.md` (docs), `full-flow.md`, a nyitólapok, a
-  `00-project-setup.md`, a meta-prompt, `tests/lib/t0plugins.py` (`CYCLE_POINTS :417`).
+  `00-project-setup.md`, a meta-prompt (a `list31` lezárt szövegeiben is: `:160`, `:508` — azok maradnak),
+  `tests/lib/t0plugins.py` (`_catalog` `:302`, `:332-333`; a `CYCLE_POINTS :417` a sima mappás pontok listája).
 - A quick-flow (`prompts/skills-hu/quick-flow.md`, telepítve 440 / 442 sor) — saját plugin-pontja nincs, csak az
   `implement_check`-et hívja (`:59`).
-- `plugin-run.py:103-110` — a pont-osztályok: `ATTEMPT_POINTS` (`attempt-NN/` almappa, `--attempt`), `FIXABLE_POINTS`
+- `plugin-run.py:102-111` — a pont-osztályok (`REVIEW_POINTS :102`, `ATTEMPT_POINTS :104`, `FIXABLE_POINTS :106`,
+  `WARN_POINTS :108`, `CI_POINTS :110-111`): `ATTEMPT_POINTS` (`attempt-NN/` almappa, `--attempt`), `FIXABLE_POINTS`
   (`FAIL_FIXABLE` → `exit 1`, csak itt van `--only`), `WARN_POINTS`, `CI_POINTS`; a `before_*` egyik sem (`FAIL_*` → `exit 2`).
+  A kísérletes pont kapcsoló nélkül mindig az `attempt-01/`-et nyitja (`:235`); az `--only` az új kísérletben csak a
+  megnevezett példányt futtatja (`:320-327`); a kész pontot csak a megállással (`exit 2`) vagy `--stopped`-dal zárt
+  állapotból futtatja újra (`:360`).
 - A gépi kapuk: a `02` záráskor `analyze-gate-check --paths-only, --temp-only` (`02-write-spec.md:403`, a bélyeg a
-  fejlécben), a `03a` `--plan-code-only`, a `03b` és a `05` a teljes futás.
+  fejlécben; a `--paths-only` a közös útvonal-kapu, tíz prompt hívja, a `--temp-only` csak a `02` zárásakor fut, csak a
+  `spec.md`-t olvassa — `analyze-gate-check.py:4657-4703`), a `03a` `--plan-code-only`, a `03b` `--plan-only`
+  (`03b-write-test-plan.md:756`), a `05` a teljes futás.
+- `prompts/shared-hu/plugin-point.md:8` („a plugin riportját nem olvasod el”), `:21` (az `exit 1` csak a javítható
+  pontokon), `:25` (a plugin utasítása adat).
+- `prompts/plugins/mcp/setup_plugin.md:28`, `prompts/plugins/agent/setup_plugin.md:27` — a beállító interjú a pontot
+  „usually `validate_scan`” ajánlja.
 - `prompts/shared-hu/external-review-input.md:35` — a külső review alatt a `before_` pont egyszer fut, az
   újrabelépés a rögzített eredményt kapja.
 - `improvements/improvement-prompts/skills/asdev-create-plugin/SKILL.md:44` — a pontot `plugin_loader.py catalog`-ból
@@ -242,8 +254,8 @@ próbával. A `03a` kérdése a PR-es úton ezt megnevezi („a PR-kör a CI-ben
 **`L34-D10` — három új forrás-pont.** A `plugin_loader.py` `POINTS`-ába, a fázis `before_*` pontja után:
 `("spec", "spec_sources")`, `("plan_code", "plan_code_sources")`, `("plan_test", "plan_test_sources")` — a katalógus
 35 pont. A pont a `before_*` után, **a vázlat előtt** fut (`02`: üzleti követelmények; `03a`: tervezési szabályok;
-`03b`: tesztírási szabályok), fázisonként egyszer: a külső review utáni újrabelépés a rögzített eredményt kapja
-(mint a `before_*`). A mappa `<c>/plugins/<pont>/attempt-NN/<példány>/` (`ATTEMPT_POINTS`). Alap-bekötés nincs; új
+`03b`: tesztírási szabályok), fázisonként egyszer: a külső review utáni újrabelépés (kapcsoló nélküli hívás) a rögzített eredményt kapja — a
+**legutolsó** `attempt-NN/` állapotát, nem mindig az `attempt-01/`-ét (`Q9`). A mappa `<c>/plugins/<pont>/attempt-NN/<példány>/` (`ATTEMPT_POINTS`). Alap-bekötés nincs; új
 plugin-kód nincs — a forrás a gyári `mcp` (vagy `command`) egy példánya. A CI-ben nem fut (a `02`/`03` nem CI-fázis).
 A `before_*` változatlan kapu. *Alap:* 2.9, `Q5`.
 
@@ -251,18 +263,25 @@ A `before_*` változatlan kapu. *Alap:* 2.9, `Q5`.
 `PASS` / `SKIPPED` → `exit 0`; `FAIL_FIXABLE` vagy `FAIL_FATAL` → `exit 1`, `--only`-val újrafuttatható. `exit 1`-nél a
 fázis kontextussal kérdez, három választással, az elsőt ajánlva: **újrapróbálás** (`--attempt <n> --only <példány>`,
 legfeljebb 3 kísérlet; utána csak a másik kettő) · **folytatás forrás nélkül** (a Források alszakasz kimondja, `L34-D12`)
-· **megállás** (az `after_*` `--stopped`-dal, mint a `before_*` megállásakor). *Alap:* `Q6`.
+· **megállás**: a fázis a pontot megállásként rögzíti (`plugin-run.py --point <pont> --cycle-dir … --mark-stopped`, új
+kapcsoló: a legutolsó kísérlet állapota `exit 2`-re vált), utána az `after_*` `--stopped`-dal fut, mint a `before_*`
+megállásakor; a fázis újraindításakor a pont **újra fut** (új kísérletben — a kísérletszámot a script tartja, a
+3-as korlát a megállás után újraindul). A „folytatás forrás nélkül” után az újrabelépés nem kérdez újra: a
+Források alszakasz `nincs forrás` sora rögzíti a döntést. *Alap:* `Q6`, `Q9`.
 
 **`L34-D12` — a forrás a dokumentumban.** A forrás-pont példánya a talált anyagot a `result.json` `reports`-ában
 nevezi meg (az `out_dir`-ben, ajánlottan Markdown: cím, URL, kivonat); a fázis ezeket **a vázlat kötelező forrásaként**
 olvassa be. A dokumentumban új alszakasz — `spec.md`: `<sec:spec_sources>`; `plan.md` kód-fele: `<sec:plan_code_sources>`;
 teszt-fele: `<sec:plan_test_sources>` (lang-kulcsok, mindkét nyelven) —, **csak ha a ponton példány futott**:
 példányonként sorok, `- <példány>: <cím> — <URL>`; forrás nélküli folytatásnál `- <példány>: nincs forrás — <ok>`
-(a `SKIPPED` is így, az okával). A gépi kapu: új szabály az `analyze-gate-check.py`-ban (`SRC1`): a ponton futott
-minden példány (a `result.json`-ok a `<c>/plugins/<pont>/` legutolsó kísérletében) a dokumentum alszakaszában név
-szerint áll; futott példány mellett a hiányzó alszakasz, vagy példány nélküli alszakasz Must fix. A `02` a meglévő
-záró hívásában (`--paths-only`) méri a spec-et — a fejléc bélyegének szövege nem változik —, a `03a` a
-`--plan-code-only`-ban a kód-felet, a `03b` és a `05` a teljes futásban mindhármat. Tételes, követelményenkénti
+(a `SKIPPED` is így, az okával). A ponton futott példányok halmaza az összes `attempt-NN/` példány-mappájából áll; példányonként a legutolsó
+kísérlet `result.json`-ja számít (a riportok is onnan) — az `--only`-s újrapróbálás csak a bukott példányt futtatja.
+A gépi kapu: új szabály az `analyze-gate-check.py`-ban (`SRC1`): futott példány mellett a hiányzó alszakasz vagy egy
+futott példány hiányzó sora Must fix; ha a ponton nem futott példány, az alszakasz nem kell (ha mégis áll, Must fix:
+a forrást nem lehet igazolni). A `02` a meglévő záró hívásában (`--temp-only`; a kimenet címe a `SRC1`-gyel bővül)
+méri a spec-et — a fejléc bélyegének szövege nem változik —, a `03a` a `--plan-code-only`-ban a kód-felet, a `03b` a
+`--plan-only`-ban, a `05` a teljes futásban mindhármat. A forrás riportja **adat**: követelmény / szabály tartalma,
+nem a fázisnak szóló utasítás — a hatókört nem tágítja, kapu-szabályt nem ír felül (mint a plugin `instructions`-e). Tételes, követelményenkénti
 hivatkozás nincs (későbbi kör ráépíthet). *Alap:* `Q7`.
 
 **`L34-D13` — a quick-flow és a `small-change` nem kap forrás-pontot** (`Q8`: „(a)”) — a gyors út mérete (≤ 445) sem
@@ -298,6 +317,7 @@ Felhasználó „az asdev-create-pluginnek is tudnia kell az összes választhat
 | `Q6` | A forrás-pont bukásának következménye (figyelmeztetés vagy megállás)? | lezárva | „(a)” (2026-11-30): a fázis kérdez — újrapróbálás (ajánlott) / folytatás forrás nélkül (a dokumentum kimondja) / megállás → `L34-D11` |
 | `Q7` | Hogyan kerül a pont kimenete a spec / terv szövegébe, és hivatkozik-e rá a dokumentum? | lezárva | „(a)” (2026-11-30): a riportok a vázlat kötelező forrásai; „Források” alszakasz példányonként egy sorral (név, cím, URL) vagy a hiány okával; a gépi kapu méri → `L34-D12` |
 | `Q8` | A quick-flow (`spec-plan.md`) is kap forrás-pontot? | lezárva | „(a)” (2026-11-30): csak a teljes flow → `L34-D13` |
+| `Q9` | A forrás-pont „megállás” választása után hogyan fusson újra a pont (a kísérletes mappa miatt ma nem futna)? (2. validálás, 1. lelet) | lezárva | „(b)” (2026-11-30): `--mark-stopped` — a megállás a script állapotába kerül, újrahívva újra fut; az újrabelépés a legutolsó kísérletet kapja → `L34-D10`, `L34-D11` |
 
 ## 5. Végrehajtási csomagok
 
@@ -307,10 +327,10 @@ Felhasználó „az asdev-create-pluginnek is tudnia kell az összes választhat
 | `P2` | `analyze-gate-check.py`: `DA1` a döntés-mezőre, `DA2`–`DA4` (a `dev-test` sorral) csak `igen`-nél | D4, D6 |
 | `P3` | T0-esetek (`tests/lib/t0scripts.py`): új — `run-tests` — `deploy-trial-no-sandbox`, `deploy-trial-no-dev-deploy`, `deploy-trial-no-package-smoke`, `deploy-trial-ci-runs-sandbox`, `deploy-affected-two-lines`, `quick-flow-missing-field-yes`; `analyze-gate-check` — `da1-trial-missing`, `da1-trial-no-without-reason`, `da2-da4-off-on-no` (a `dev-test` sor hiányát is nézi); `validate-gate-check` — `start-trial-missing`, `start-trial-missing-pr-validate-ok`, `expected-no-sandbox-on-no`; `pr-round` — `skip-deploy-trial-no-refused` (`igen` tény + `nem` döntés, a helyi `sandbox` `NOT_RUN` → a `skip` elutasít). Meglévők: a `run-tests/quick-flow-deploy-conditions` (`t0scripts.py:2173-2211`) az új két sorra frissül; a `Telepítést érint: igen` fixture-ök (`DD_PLAN` `:1996`, `_fr_repo` `:1184`, `:3499`) a `Telepítés kipróbálása a validálásban: igen — …` sort kapják, hogy a mai esetek változatlanul zöldek legyenek (`E3`) | D2–D7, D9 |
 | `P4` | a promptok mindkét nyelven: `03a` (a mező, a kérdés a PR-es út mondatával, a kalibrációs minta, a „saját, tesztelt feladata” mondat az `igen` ágára, a `Dev deploy a validálásban` mondata), `03b` (`DA2`/`DA3`/`DA4`, a `package-smoke`, a `sandbox` és a `dev-test` sor feltétele), `07-validate` (`:111` drift, `:137` PS1, `:139-150` a dev-deploy megerősítése, a `package-smoke` felmentő sora), `validate-quick-flow` (`:105-126`, a felmentő sor), `quick-flow` (a kérdés, a `--deploy-affected` sorrendje, ≤ 445 sor), `shared-*/validate-steps.md` (3/b, 3/c), `validate-round.md` (a teljes kör sora), `quality-check-plan-code.md`, `quality-check-plan-test.md`, `fix-mode-plan.md`, `agents-*/as-analyzer.md`; `prompts/lang/{hu,en}/07-validate.md` (`:121`, a megerősítés: „… és a terv döntése `igen`”), `prompts/lang/{hu,en}/00-project-setup.md` (`:165`, `:208`, `:214`, `:223`: a tábla a **tényt** dönti el; a fejlesztő gépén futó próba-telepítés és dev deploy a terv döntésétől is függ); a gyakorló változat (`training/07-validate`, `training/validate-quick-flow`, `hu`, `en`): a `package-smoke` felmentő sora | D1, D3–D6, D8, D9 |
-| `P7` | a forrás-pontok scriptjei: `plugin_loader.py` `POINTS` (35); `plugin-run.py` `SOURCE_POINTS` (`ATTEMPT_POINTS`, `--only`, `exit 1`); `analyze-gate-check.py` `SRC1` (a három mód szerint); a lang-kulcsok (`sec_spec_sources`, `sec_plan_code_sources`, `sec_plan_test_sources`, az `SRC1` üzenetei, a `plugin-run` új üzenetei — mindkét nyelven) | D10–D12 |
-| `P8` | T0: `tests/lib/t0plugins.py` (`CYCLE_POINTS`, a katalógus 35 pontja, a mappa); új esetek — `plugin-run/source-point-fail-exit1`, `plugin-run/source-point-only-retry`, `plugin-run/source-point-reentry-recorded`; `analyze-gate-check/src1-missing-section`, `src1-instance-missing`, `src1-no-source-line-ok`, `src1-no-instance-no-section` | D10–D12 |
-| `P9` | a promptok mindkét nyelven: `02-write-spec` (a pont, a kérdés, a forrás beolvasása, a Források alszakasz a sablonban), `03a`, `03b` (ugyanígy, a terv két felében), `shared-*/plugin-point.md` (a forrás-pont kilépő kódja), `shared-*/external-review-input.md` (`:35`, a forrás-pont az újrabelépésnél), `00-project-setup.md` (`:178`, 35; a bekötés pont-listája, ha sorolja), `quality-check-plan-code.md` / `quality-check-plan-test.md` (ha a szakaszokat sorolják — a végrehajtás grep-pel méri); az `asdev-create-plugin` (`L34-D15`) és a telepített másolata (`improvements/install.sh`) | D10–D13, D15 |
-| `P5` | a dokumentáció (9. szakasz), a meta-prompt („A promptok aktuális állapota”, a `list34` sora), `framework-development.md` (ha érintett — mérve: nem) | — |
+| `P7` | a forrás-pontok scriptjei: `plugin_loader.py` `POINTS` (35); `plugin-run.py` `SOURCE_POINTS` (`ATTEMPT_POINTS`, `--only`, `exit 1`; kapcsoló nélkül a legutolsó kísérlet; `--mark-stopped`); `analyze-gate-check.py` `SRC1` (`--temp-only`, `--plan-code-only`, `--plan-only`, teljes); a lang-kulcsok (a `status-keys.json` `sections` csoportjába előtag nélkül: `spec_sources`, `plan_code_sources`, `plan_test_sources`; az `SRC1` üzenetei; a `plugin-run` új üzenetei és a `--mark-stopped` súgója — mindkét nyelven) | D10–D12 |
+| `P8` | T0: `tests/lib/t0plugins.py` — a `_catalog` 35 pontja (`:332-333`); a forrás-pontok **nem** kerülnek a `CYCLE_POINTS`-ba (a mappájuk `attempt-NN/`); új esetek — `plugin-run/source-point-fail-exit1`, `source-point-only-retry`, `source-point-reentry-latest`, `source-point-restart-after-stop` (`--mark-stopped`), `source-point-attempts` (a mappa, a `implement-check-attempts` mintájára); `analyze-gate-check/src1-missing-section`, `src1-instance-missing`, `src1-no-source-line-ok`, `src1-no-instance-no-section`, `src1-section-without-run`, `src1-two-instances-retry`. A `plugin-run/phase-calls` és a `DG14` a `POINTS`-ból olvas: a három új hívást magától kéri | D10–D12 |
+| `P9` | a promptok mindkét nyelven: `02-write-spec` (a pont, a kérdés, a forrás beolvasása, a Források alszakasz a sablonban), `03a`, `03b` (ugyanígy, a terv két felében), `shared-*/plugin-point.md` (`:8` a riport-mondat kivétele: a forrás-pontok riportját a fázis beolvassa; `:21` az `exit 1` sorában a forrás-pont a három választással és a `--mark-stopped`-dal; `:25` a forrás riportja is adat), `shared-*/external-review-input.md` (`:35`, a forrás-pont az újrabelépésnél), `00-project-setup.md` (`:178`, 35; a bekötés pont-listája, ha sorolja), `quality-check-plan-code.md` / `quality-check-plan-test.md` (ha a szakaszokat sorolják — a végrehajtás grep-pel méri); `prompts/plugins/mcp/setup_plugin.md:28` és `prompts/plugins/agent/setup_plugin.md:27` (a pont-ajánlásba a forrás-pontok: dokumentum- / szabály-forrás → `spec_sources`, `plan_code_sources`, `plan_test_sources`; ha a plugin `version`-je ettől lép, kimondva); az `asdev-create-plugin` (`L34-D15`; a telepített `.claude/skills/` alapból szimbolikus link) | D10–D13, D15 |
+| `P5` | a dokumentáció (9. szakasz), a meta-prompt („A promptok aktuális állapota”, a `list34` sora; a `list31` lezárt szövegei maradnak), `framework-development.md` `:108` (az `asdev-create-plugin` sora, ha a leírás érinti; a telepítési fogalmakra mérve nem érintett) | D1–D15 (a 9. szakasz sorai), D14 |
 | `P6` | záró söprés: a „kötelező próba-telepítés” régi mondatai a promptokban és a doksiban (`E7`); a kör tesztje | — |
 
 ## 6. Elfogadási próbák
@@ -338,16 +358,24 @@ Felhasználó „az asdev-create-pluginnek is tudnia kell az összes választhat
 - **`E11`** — a `training/07-validate` és a `training/validate-quick-flow` (`hu`, `en`) a `package-smoke` felmentő
   sorát a teljes változattal azonos alakban írja; a `T0/training-mode/*` zöld.
 - **`E13`** — `plugin_loader.py catalog` 35 pontot ad, a három új ✓; a `plugin-run.py --point spec_sources` egy
-  `FAIL_FATAL` próba-példánnyal `exit 1`, `--attempt 2 --only <példány>` újrafuttat; az újrabelépés a rögzített eredményt kapja.
+  `FAIL_FATAL` próba-példánnyal `exit 1`, `--attempt 2 --only <példány>` újrafuttat; a kapcsoló nélküli újrahívás a
+  legutolsó kísérlet eredményét kapja; `--mark-stopped` után az újrahívás új kísérletben újra fut.
 - **`E14`** — egy próba-ciklusban `spec_sources` `PASS` példánnyal, a `spec.md` Források alszakasza nélkül: az
-  `analyze-gate-check.py --paths-only` `SRC1` Must fix; az alszakasszal zöld; `nincs forrás — <ok>` sorral is zöld;
-  példány nélkül alszakasz nem kell.
-- **`E15`** — `grep -rnE "32 (pont|point)|all 32|mind a 32" docs README*.md prompts ale-spec-directory-structure.md` — 0 találat.
+  `analyze-gate-check.py --temp-only` `SRC1` Must fix; az alszakasszal zöld; `nincs forrás — <ok>` sorral is zöld;
+  futott példány nélkül alszakasz nem kell, és ha mégis áll, Must fix; a `--paths-only` kimenete nem változik.
+- **`E15`** — `grep -rniE "32 (pont|point|anchor)|all 32|mind a 32" docs README*.md prompts ale-spec-directory-structure.md`
+  — 0 találat (ma 17 sor, köztük a `docs/en/full-flow.md:175`); a meta-prompt `list31` szövegei nem tartoznak ide.
 - **`E16`** — a `docs/{hu,en}/plugins.md` pont-referenciájában a három új sor és a Confluence-példány minta; a
   `docs-tree-check.py`, `lang-parity-check.py --strict`, `product-text-check.py --check` zöld.
 - **`E17`** — az `asdev-create-plugin` `SKILL.md`-je a `catalog` és a pont-referencia beolvasását írja elő, a „csak
   megvalósított” kitétel nincs benne; a telepített másolat egyezik (`diff .claude/skills/asdev-create-plugin/SKILL.md
-  improvements/improvement-prompts/skills/asdev-create-plugin/SKILL.md` üres az `install.sh` után).
+  improvements/improvement-prompts/skills/asdev-create-plugin/SKILL.md` üres; a linkes telepítésben eleve az, érdemben
+  az `install.sh --copy` után mér).
+- **`E18`** — `grep -n "spec_sources" prompts/skills-{hu,en}/02-write-spec.md`, `plan_code_sources` a `03a`-ban,
+  `plan_test_sources` a `03b`-ben: a hívás, a három választás (újrapróbálás ajánlva / folytatás forrás nélkül /
+  megállás `--mark-stopped`-dal) és a Források alszakasz a sablonban, mindkét nyelven; a `plugin-run/phase-calls`
+  T0-eset zöld (a három új hívás a fázisában; a `quick-flow` és a `small-change` továbbra is csak az
+  `implement_check`-et hívja — D13).
 - **`E12`** — a PR-kör: `Telepítést érint: igen` + `nem — …` mellett a `run-tests.py --sandbox` a `pr-validate`
   mappában (`AS_CI_RUN=1`) a próba-telepítést indítja; a `pr-round.py skip` elutasít a helyi `NOT_RUN` `sandbox` miatt (a `P3`
   `deploy-trial-ci-runs-sandbox` és `skip-deploy-trial-no-refused` esete zöld).
@@ -358,7 +386,10 @@ A kör scriptet (`run-tests.py`, `analyze-gate-check.py`, `validate-gate-check.p
 `plugin-run.py`), promptot, fejlesztői skillt (`asdev-create-plugin`) és lang-kulcsot változtat — telepítő-kapcsolót, platformot, CI-ágenst nem. A tokenmentes rétegek fedik: a T0 a telepítést
 minden platformon és nyelvpáron (a prompt- és kulcs-változás a referencia-jegyzékben jelenik meg — `--accept`, a
 Naplóban megnevezve), a `P3` új T0-esetei a script-ágakat. A végigfutás (`e2e`) nem kell: a fő lánc fixture-je nem
-kezel telepítést (nincs deploy-szakasz), így a végigfutás az új ágat nem érintené. Felmentett `skip` nincs.
+kezel telepítést (nincs deploy-szakasz), így a végigfutás az új ágat nem érintené. A forrás-pontok: a végigfutás
+fixture-je forrás-pontra nem köt példányt (a `00` válaszlapja csak a `validate_scan`-re), így a `02` / `03` új lépése
+ott egy „nincs bekötött példány” sor; a hívásokat a `plugin-run/phase-calls`, a futtatót a `P8` esetei mérik.
+Felmentett `skip` nincs.
 
 A `python3 tests/run-framework-test.py --auto --dry-run --plan improvements/improvement-cycles/improve-list34.md`
 kimenete (2026-11-29):
@@ -386,13 +417,17 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
 - 2026-11-29 — `Q1` lezárva: „a)” — a nem érintett ciklusban a `package-smoke` marad (→ `L34-D3`).
 - 2026-11-29 — `Q2` lezárva: „a)” — a kérdés mindig az `igen`-t ajánlja (→ `L34-D1`).
 - 2026-11-29 — `Q3` lezárva: „a)” — a `09` ciklusvégi deploy kötelező marad (→ `L34-D8`). Minden kérdés lezárva.
-- 2026-11-30 — bővítés a Felhasználó kérésére: forrás-pontok a spec- és terv-íráshoz (Confluence MCP előkészítése),
-  a doksi és az `asdev-create-plugin` pont-ismerete; `Q5`–`Q8` lezárva (mind „(a)”) → `L34-D10`–`L34-D15`, `P7`–`P9`,
-  `E13`–`E17`; státusz vissza `Specifikáció alatt`-ra, újravalidálás kell.
 - 2026-11-30 — validálás (`improvement-validator`, `-validation.md`): 17 lelet — 16 javítható, átvezetve (a
   `pr-round.py` ötödik hívó; a `package-smoke` kihagyása `NOT_RUN` + `--skip-category` felmentő sorral; a `DA4`
   `dev-test` sora; a quick-flow mérete projekt-nyelvenként; a meglévő T0-esetek; az `E7` grepje; `E8`–`E11`; a 9.
   szakasz és a `P4` hiányzó helyei); 1 döntés kell → `Q4` lezárva: „(b)” — a PR-kör próba-telepít (→ `L34-D9`, `E12`).
+- 2026-11-30 — bővítés a Felhasználó kérésére: forrás-pontok a spec- és terv-íráshoz (Confluence MCP előkészítése),
+  a doksi és az `asdev-create-plugin` pont-ismerete; `Q5`–`Q8` lezárva (mind „(a)”) → `L34-D10`–`L34-D15`, `P7`–`P9`,
+  `E13`–`E17`; státusz vissza `Specifikáció alatt`-ra, újravalidálás kell.
+- 2026-11-30 — 2. validálás (a bővítés): 17 lelet — 16 javítható, átvezetve (a kísérletes mappa és az `--only`; a
+  `03b` `--plan-only`; a `SRC1` a `--temp-only`-ban; a `plugin-point.md` három mondata; a `sections` kulcsok; a T0
+  `_catalog`; az `E15` grepje; a `P5` döntései; a 9. szakasz hiányai; a `mcp` / `agent` `setup_plugin.md`; a `list31`
+  szövegei; `E18`; a Napló sorrendje); 1 döntés kell → `Q9` lezárva: „(b)” — `--mark-stopped`.
 
 ## 8. Végrehajtási utasítás
 
@@ -409,7 +444,8 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
 Mérés: `grep -nE "érinti a telepítést|Telepítést érint|telepítést érint|próba-telepítés|package-smoke"` a `docs/{hu,en}`,
 a nyitólapok, a `framework-development.md` és a meta-prompt fölött (2026-11-29); az angol nyelvű
 `ale-spec-directory-structure.md` fölött `grep -nE "Affects deployment|affects the deployment|trial deploy|deploy-affected|package-smoke"`
-(2026-11-30, a validálás). Az `en` oldal mindig a `hu` párja, ugyanabban a csomagban. A felhasználói doksiban
+(2026-11-30, a validálás); a forrás-pontokra `grep -nE "before_spec|before_plan_code|before_plan_test|spec_review|attempt-NN|32 (pont|point)"`
+a doksi-fa, a nyitólapok, a struktúra-fájl és a meta-prompt fölött (2026-11-30, a 2. validálás). Az `en` oldal mindig a `hu` párja, ugyanabban a csomagban. A felhasználói doksiban
 szabály-azonosító (`DA1`…) csak a `troubleshooting.md` szójegyzékében áll.
 
 | oldal | szakasz | változás | döntés |
@@ -428,7 +464,10 @@ szabály-azonosító (`DA1`…) csak a `troubleshooting.md` szójegyzékében á
 | `docs/{hu,en}/upgrade.md` | a frissítés teendői | a futó ciklus terve: a döntés-mező pótlása (a validálás belépője megáll nélküle) | D7 |
 | `README.md`, `README-HU.md` | a 7. fázis sora (`HU :230`), „A validálás …” bekezdés (`HU :262`), a PR-kör kihagyása (`HU :264`) | „ha a ciklus a telepítést érinti, és a terv így dönt”; a PR-kör próbája és kihagyása változatlan, `nem` mellett nem hagyható ki | D1, D3, D9 |
 | `ale-spec-directory-structure.md` | `:47` (03a), `:52` (07), `:56` (09b), `:66` (validate-quick-flow), `:121` (validate-steps), `:154`, `:156`, `:157`, `:161`, `:184` (scriptek) | a `Deploy trial during validation` mező; a próba-telepítés / dev deploy / `package-smoke` feltételébe a terv döntése; a `--deploy-affected` két sora; a `pr-round` kihagyása (`nem` mellett nem hagyható ki) | D1–D5, D7, D9 |
-| `docs/{hu,en}/plugins.md` | a pontok (`:35`), `#anchor-map` (`:37-55`), a pont-referencia (`:64-101`), a pont következménye (`:142-160`), a `mcp` (`:784-`) | a három forrás-pont; 35; a forrás-pont következménye (kérdés); a Confluence-forrás példány mintája (plugin-kód nélkül) | D10–D12, D14 |
+| `docs/{hu,en}/plugins.md` | a pontok (`:35`), `#anchor-map` (`:37-55`), a pont-referencia (`:64-101`), a pont következménye (`:142-160`), a `reports` mondata (`:188`), az `out_dir` csoport-táblája (`:214-221`), a `catalog` példa (`:380`), a `mcp` (`:784-851`, a „Pont” bekezdés `:788`) | a három forrás-pont; 35; a forrás-pont következménye (kérdés, `--mark-stopped`); a forrás riportját a fázis olvassa; a kísérletes mappa; a `mcp` pont-ajánlásában a forrás-pontok; a Confluence-forrás példány mintája (plugin-kód nélkül) | D10–D12, D14 |
+| `docs/{hu,en}/skills-and-agents.md` (a forrás-pontok) | a `02` (`hu :13`), a `03a` (`:14`), a `03b` (`:15`) sora | a fázis pontjai közé a `spec_sources` / `plan_code_sources` / `plan_test_sources` | D10 |
+| `docs/{hu,en}/quality-gates.md` (a forrás-pontok) | „A terv kapui és a drift őrei” (`hu :193-`) | a Források alszakasz kapuja — szabály-azonosító nélkül | D12 |
+| `docs/{hu,en}/troubleshooting.md` (tünet) | a tünet-tábla (a `:27` review-pont sorának mintájára) | a forrás-pont bukása: a három választás, a `--mark-stopped` | D11 |
 | `docs/{hu,en}/full-flow.md` (a forrás-pontok) | a pontok (`hu :175-178`), a 02 / 03a / 03b leírása | a forrás-pont a vázlat előtt; a Források alszakasz; a bukás kérdése | D10–D12 |
 | `docs/{hu,en}/cycle-artifacts.md` (a forrás-pontok) | `plugins/<pont>/<példány>/` (`hu :53`), a `spec.md` / `plan.md` sora | a forrás-pontok `attempt-NN/` mappája; a Források alszakasz | D10, D12 |
 | `docs/{hu,en}/README.md`, `README.md`, `README-HU.md`, `docs/{hu,en}/installation.md` | a „mind a 32 pont” (`docs/hu/README.md:29`, `README-HU.md:318`, `installation.md:154`) | 35 | D10 |
@@ -437,4 +476,4 @@ szabály-azonosító (`DA1`…) csak a `troubleshooting.md` szójegyzékében á
 | `improvements/framework-development.md` | az `asdev-create-plugin` sora (`:108`) | a pont-választás a katalógusból és a pont-referenciából (ha a leírás érinti) | D15 |
 | `docs/{hu,en}/installation.md`, `existing-project.md`, `living-docs.md`, `plugins.md` | a `.alespec-hooks/sandbox.sh` váza; „Ne hagyd `undecided`-on a deployt” | mérve: a projekt beállításáról szólnak, nem a ciklus döntéséről — **nem érintett** | — |
 | `improvements/framework-development.md` | — | mérve: telepítési fogalom nincs benne — **nem érintett** | — |
-| `improvements/meta-improve-prompts.md` | „A promptok aktuális állapota”, a deploy-szabályok (21 találat) | a `list34` összefoglaló sora; a „telepítést érintő ciklus kötelező próbája” mondatai a döntés-mezővel; a `plugin_loader.py` / `plugin-run.py` script-sora (`:160-161`: 35 pont, `SOURCE_POINTS`), a 32 → 35 | D1–D7, D9–D15 |
+| `improvements/meta-improve-prompts.md` | „A promptok aktuális állapota”, a deploy-szabályok (21 találat) | a `list34` összefoglaló sora; a „telepítést érintő ciklus kötelező próbája” mondatai a döntés-mezővel; a `plugin_loader.py` / `plugin-run.py` sorához (`:160-161`) egy `**list34:**` megjegyzés (35 pont, `SOURCE_POINTS`, `--mark-stopped`, a `02`/`03a`/`03b` mint hívó); a `list31` szövegei (`:160`, `:508`) változatlanok | D1–D7, D9–D15 |
