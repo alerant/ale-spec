@@ -231,6 +231,10 @@ function Show-Welcome {
     Write-Host ""
     Write-Host "  ${DIM}AleSpec source: ${CYAN}${SCRIPT_DIR}${RESET}"
     Write-Host ""
+    if ($script:TRAINING_MODE) {
+        Write-Host "  ${RED}${BOLD}TRAINING MODE — DO NOT USE IN PRODUCTION. 05-analyze, 07-validate and validate-quick-flow are the short training versions (no fix loop).${RESET}"
+        Write-Host ""
+    }
     Write-Separator
 }
 

@@ -175,6 +175,10 @@ show_welcome() {
   echo ""
   echo -e "  ${DIM}AleSpec source: ${CYAN}${SCRIPT_DIR}${RESET}"
   echo ""
+  if [[ "${TRAINING_MODE}" -eq 1 ]]; then
+    echo -e "  ${RED}${BOLD}TRAINING MODE — DO NOT USE IN PRODUCTION. 05-analyze, 07-validate and validate-quick-flow are the short training versions (no fix loop).${RESET}"
+    echo ""
+  fi
   separator
 }
 

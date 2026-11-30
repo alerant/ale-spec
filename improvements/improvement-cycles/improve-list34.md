@@ -544,6 +544,13 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
   leállítva; csak a T1: `python3 tests/run-framework-test.py --type auto --level 1` (`tests/results/20261130T144800Z-dev`,
   `1f0d3a8`) — 259 pass · 0 fail · 0 skip, 1,9 perc (benne a `T1-113`, az új piros sor). Ez `dev` típusú futás: a
   `can-merge` kapu nem számolja, ezért a fejléc `Végrehajtás alatt` marad.
+- 2026-11-30 — a Felhasználó jelzése (*„ezt látom, nem látom a waringot”*, képernyőkép az interaktív indításról): a piros
+  sor csak a telepítés végén, az összefoglalóban állt. Most a nyitóképernyőn is (a „Welcome” blokk alatt, az
+  `AleSpec source` sor után — `install.sh` `show_welcome`, `install.ps1` `Show-Welcome`); a `T1-113` (bats, Pester) a sort
+  legalább kétszer várja; a `docs/{hu,en}/installation.md` „A nyom” mondata: a nyitóképernyőn és az összefoglalóban.
+  Kipróbálva: `./install.sh --training-mode` a nyitóképernyőn pirosan mutatja. Teszt a Felhasználó kérésére csak a T1:
+  `python3 tests/run-framework-test.py --type auto --level 1` (`tests/results/20261130T145312Z-dev`) — 259 pass · 0
+  fail · 0 skip, 1,9 perc. `dev` futás: a `can-merge` nem számolja, a fejléc `Végrehajtás alatt` marad.
 
 ## 8. Végrehajtási utasítás
 

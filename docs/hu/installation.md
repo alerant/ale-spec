@@ -98,7 +98,7 @@ A plugin-pontok ugyanúgy futnak; egy javítható plugin-tételt nem a hurok ves
 > ❗ **GYAKORLÓ MÓD — ÉLES (PRODUCTION) HASZNÁLATRA TILOS.** Ez a fájl egy `--training-mode`-dal telepített keretben készült: az elemzés és a validálás rövidített, javító hurok és teljes review nélkül fut.
 ```
 
-A blokkot a fázis-záró commit (`phase-commit.py`) és a ciklusvég commitjai teszik be, a projekt nyelvén, minden fájlba egyszer (egy kitörölt blokk a következő commitnál visszakerül); a generált dokumentáció (`docs-generated/`), a `specs/test-conventions.md`, a kód és a README nem kap jelzést. **A nyom:** az `alespec-install.json`-ban `"training_mode": true`, az `/as-version` sora végén `(training mode)`, a telepítő összefoglalójában pirosan `TRAINING MODE — DO NOT USE IN PRODUCTION. …`.
+A blokkot a fázis-záró commit (`phase-commit.py`) és a ciklusvég commitjai teszik be, a projekt nyelvén, minden fájlba egyszer (egy kitörölt blokk a következő commitnál visszakerül); a generált dokumentáció (`docs-generated/`), a `specs/test-conventions.md`, a kód és a README nem kap jelzést. **A nyom:** az `alespec-install.json`-ban `"training_mode": true`, az `/as-version` sora végén `(training mode)`, a telepítő nyitóképernyőjén és összefoglalójában pirosan `TRAINING MODE — DO NOT USE IN PRODUCTION. …`.
 
 **Csak izolált ciklusvéggel.** A `--training-mode` a `--sdd-mode centralized`-del nem adható meg (`--training-mode only works with --sdd-mode isolated.`, `exit 2`, írás nélkül). A PR-es lezárás ettől még működik: izolált módban a `/as-project-setup` `PR submission: yes` válaszával a ciklusvég PR-t ad fel, amelyet a projekt saját CI-a dolgoz fel (lásd a [gyors kezdés](quick-start.md#telepítés) példáját).
 

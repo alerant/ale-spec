@@ -1324,6 +1324,8 @@ provider_query() { python3 "$SRC/prompts/scripts/install-helper.py" --print-git-
 @test "T1-113 --training-mode: a három skill a gyakorló változat, a nyilvántartás kulcsa, az ON sor" {
   install_ok --platform claude --prompt-lang hu --project-lang hu --training-mode
   assert_output_has "TRAINING MODE — DO NOT USE IN PRODUCTION. 05-analyze, 07-validate and validate-quick-flow are the short training versions"
+  # a sor a nyitóképernyőn (a „Welcome” blokk alatt) és az összefoglalóban is áll
+  [ "$(printf '%s\n' "$output" | grep -c 'TRAINING MODE — DO NOT USE IN PRODUCTION')" -ge 2 ]
   for s in as-05-analyze as-07-validate as-validate-quick-flow; do
     grep -q 'alespec:training-version' "$PROJ/.claude/skills/$s/SKILL.md"
   done

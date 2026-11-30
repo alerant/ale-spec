@@ -1377,6 +1377,8 @@ Describe 'install.ps1' {
     It 'T1-113 -TrainingMode: a három skill a gyakorló változat, a nyilvántartás kulcsa, az ON sor' {
         $r = Install-Ok @('-Platform', 'claude', '-PromptLang', 'hu', '-ProjectLang', 'hu', '-TrainingMode')
         $r.Out | Should -Match 'TRAINING MODE — DO NOT USE IN PRODUCTION'
+        # a sor a nyitóképernyőn (a „Welcome” blokk alatt) és az összefoglalóban is áll
+        ([regex]::Matches($r.Out, 'TRAINING MODE — DO NOT USE IN PRODUCTION')).Count | Should -BeGreaterOrEqual 2
         foreach ($s in @('as-05-analyze', 'as-07-validate', 'as-validate-quick-flow')) {
             Join-Path $PROJ ".claude/skills/$s/SKILL.md" | Should -FileContentMatch 'alespec:training-version'
         }
