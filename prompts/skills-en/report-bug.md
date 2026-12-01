@@ -5,7 +5,7 @@ output:
   - "specs/cycle-NN-<name>/bugfix-XX/bug-report.md — the bug report (branch 1: part of the running cycle)"
   - "specs/cycle-NN-<name>/suspended.md — the suspension marker (branch 2)"
   - "specs/cycle-NN.M_bugfix_<slug>/bugfix-01/bug-report.md + a new branch + a roadmap entry (branch 2)"
-next: as-synchronize-cycle
+next: as-synchronize
 subagents:
   - "agents/as-researcher.md"
 scripts:
@@ -16,6 +16,7 @@ shared:
 ---
 # Report bug — recording and routing a bug that arrives out of turn
 <!-- INCLUDE:lang/output-language.md#output-language -->
+<!-- INCLUDE-TRAINING:shared/training-banner.md -->
 
 This is **not a phase** but a helper command, on the pattern of `as-brainstorm`: it can be called at any time, it **writes no code, runs no phase, and changes the status of no artifact**. It has two jobs: it **collects** — today the bug material lives in the conversation, and `/clear` eats it (principle 13) —, and it **routes** — it recommends, the decision is the user's.
 
@@ -139,7 +140,7 @@ The question shows the severity too: from it the user decides whether suspending
    ```
 
 3. **Commit (only with VCS)** — so that the bug report survives `/clear` and a change of machine: <!-- INCLUDE:shared/commit-no-ask.md#commit-rule --> it is done by the `phase-commit.py --phase report-bug-fix --bugfix XX` call of the closing message below (only `bugfix-XX/`, `cycle-NN: report-bug XX`). `exit 1` → it stopped without a commit: carry out what the output says (for a foreign, untracked `specs/` path a deletion; `--keep <path>` only with the user's approval), and call it again.
-4. **Who incorporates it:** the bug report is read **as input** by `02` (if it only touches the realization, by `03a`), and on incorporating it writes the status as `<status:bugfix_incorporated> (cycle-NN, <phase>)`. If the reading phase has not closed its document yet, this happens in the normal course. If it has already closed it — or the cycle is even past planning (the user overrode the recommendation) —, the cycle has to be **walked again** from the phase that reads the bug report: a phase whose document is done reopens its own because of the bug report. The order is told by branch B of `as-synchronize-cycle`.
+4. **Who incorporates it:** the bug report is read **as input** by `02` (if it only touches the realization, by `03a`), and on incorporating it writes the status as `<status:bugfix_incorporated> (cycle-NN, <phase>)`. If the reading phase has not closed its document yet, this happens in the normal course. If it has already closed it — or the cycle is even past planning (the user overrode the recommendation) —, the cycle has to be **walked again** from the phase that reads the bug report: a phase whose document is done reopens its own because of the bug report. The order is told by branch B of `as-synchronize`.
 
 <!-- INCLUDE:lang/report-bug.md#zaro-uzenet-futo -->
 
@@ -147,7 +148,7 @@ The question shows the severity too: from it the user decides whether suspending
 
 ## 5. Branch 2 — a separate bugfix cycle
 
-**The running cycle does not continue in parallel, it is SUSPENDED**: there is still one cycle working at a time, so `PW1` is not violated. The suspension is regular if everything is committed and `as-synchronize-cycle` runs on returning — this is enforced by the marker. **If the running cycle is already suspended** (because of an earlier bugfix cycle), steps 1–2 are skipped. **Without a running cycle** steps 1–2 are skipped too, and the new cycle gets a main number (point 5, without `--before`).
+**The running cycle does not continue in parallel, it is SUSPENDED**: there is still one cycle working at a time, so `PW1` is not violated. The suspension is regular if everything is committed and `as-synchronize` runs on returning — this is enforced by the marker. **If the running cycle is already suspended** (because of an earlier bugfix cycle), steps 1–2 are skipped. **Without a running cycle** steps 1–2 are skipped too, and the new cycle gets a main number (point 5, without `--before`).
 
 1. **Everything committed onto the branch of the running cycle (`PE1`).** `git status --short` — with uncommitted work ask whether you may commit it; if yes: `python3 <platform-scripts-mappa>/phase-commit.py --phase report-bug-presuspend --cycle specs/cycle-NN-<cycle-name> --message "cycle-NN: <phase tag> — before suspension"`. **Do not switch branches** with uncommitted work.
 2. **The suspension marker** — into the folder of the running cycle, committed:
@@ -182,4 +183,4 @@ The question shows the severity too: from it the user decides whether suspending
 
 **In a no-VCS project** there is no branch: the marker goes into the folder of the running cycle all the same, the folder of the new cycle is created, the commits are skipped.
 
-**The return:** the bugfix cycle runs through the usual way (`02`–`09`, or quick-flow + the merge branch). The closing message of the cycle end (`09`, `09b`, `09c`; without version control the `n/a` branch of `09`) — based on the `Suspended cycle` field of `bugfix-01/bug-report.md`, from the script — warns about the suspended cycle, names its branch and the phase where it stopped, gives the synchronization command and the expected continuation (standing on the main branch, the switch command before `/clear` too), and offers to switch back; the first step on the suspended branch is: `/as-synchronize-cycle`.
+**The return:** the bugfix cycle runs through the usual way (`02`–`09`, or quick-flow + the merge branch). The closing message of the cycle end (`09`, `09b`, `09c`; without version control the `n/a` branch of `09`) — based on the `Suspended cycle` field of `bugfix-01/bug-report.md`, from the script — warns about the suspended cycle, names its branch and the phase where it stopped, gives the synchronization command and the expected continuation (standing on the main branch, the switch command before `/clear` too), and offers to switch back; the first step on the suspended branch is: `/as-synchronize`.

@@ -1359,7 +1359,16 @@ def cycle_deploy_affected(cycle, conventions_path, repo="."):
     `Telepítést érint` mezője dönt (a kapu a feltétel-tábla jeleivel már összevetette); quick-flow
     ciklusban (nincs `plan.md`) a ciklus diffje és a `spec-plan.md` fájl-hivatkozásai a
     `Telepítést érintő változások` tábla `files` mintáira."""
-    from doc_parsers import deploy_affected_field
+    from doc_parsers import deploy_affected_field, deploy_gate_active
+    try:
+        info = deploy_state(Path(conventions_path).read_text(encoding="utf-8"))
+    except (OSError, TypeError):
+        info = None
+    if info is not None and not deploy_gate_active(info):
+        # a projekt nem kezel telepítést (dev deploy és próba-telepítés sem): nincs mit kipróbálni —
+        # ugyanaz a szabály, mint a tervezés kapujáé (DA)
+        return False, ui("rt_deploy_not_managed", v1=fld("f_deploy_state"), v2=fld("f_trial_deploy_status"),
+                         s1=info.get("state") or "—", s2=info.get("trial_status") or "—")
     cycle = Path(cycle) if cycle else None
     if cycle and (cycle / "plan.md").is_file():
         field = deploy_affected_field((cycle / "plan.md").read_text(encoding="utf-8"))
@@ -2092,12 +2101,12 @@ def package_smoke_trial_finding(conventions_path, plan_text, rows):
     próba-telepítése nem próba-cél (nem `ready`), a `package-smoke` sor a
     telepítéshez hasonló konfigurációval fut: a terv `Smoke-konfiguráció` mezője kell
     (a tartalmát az `analyze-gate-check.py` `DA3`-ja veti össze a KF1-gyel)."""
-    from doc_parsers import deploy_affected_field, smoke_config_field
+    from doc_parsers import deploy_affected_field, deploy_gate_active, smoke_config_field
     try:
         info = deploy_state(Path(conventions_path).read_text(encoding="utf-8"))
     except OSError:
         return None
-    if info["trial_target"]:
+    if info["trial_target"] or not deploy_gate_active(info):
         return None
     if deploy_affected_field(plan_text)["value"] != "yes":
         return None
@@ -2712,31 +2721,45 @@ def run_table(args):
         parsed = None
         stale_note = None
         result_file = subst(row["eredmeny"], round_dir, phase_dir)
+        many = []
         if not is_empty(result_file):
             src = Path(args.repo) / result_file
             if not src.exists():
                 src = Path(result_file)
             if not src.exists():
-                # a futtató a kör-mappán kívül írhat (a build saját mappájába): glob is lehet
+                # a futtató a kör-mappán kívül írhat (a build saját mappájába): glob is lehet —
+                # ilyenkor MINDEN friss találat a kör-mappába kerül, a saját nevén, és mind számít
                 matches = sorted(Path(args.repo).glob(result_file)) if any(ch in result_file for ch in "*?[") else []
-                fresh = [m for m in matches if m.stat().st_mtime >= row_started - 2]
+                fresh = [m for m in matches if m.is_file() and m.stat().st_mtime >= row_started - 2]
                 if matches and not fresh:
                     stale_note = (ui("rt_c153", result_file=result_file))
+                many = fresh[:-1]
                 src = fresh[-1] if fresh else Path("/nonexistent")
             elif src.stat().st_mtime < row_started - 2:
                 stale_note = (ui("rt_c154", result_file=result_file))
                 src = Path("/nonexistent")
             if src.exists():
-                dest = round_dir / Path(result_file).name
-                if src.resolve() != dest.resolve():
-                    try:
-                        shutil.copy(src, dest)
-                    except Exception:
-                        dest = src
-                entry["eredmeny"] = str(dest)
+                dests = []
+                for one in many + [src]:
+                    globbed = any(ch in Path(result_file).name for ch in "*?[")
+                    dest = round_dir / (one.name if globbed else Path(result_file).name)
+                    if one.resolve() != dest.resolve():
+                        try:
+                            shutil.copy(one, dest)
+                        except Exception:
+                            dest = one
+                    dests.append(dest)
+                # egy fájl: az útja; több (glob): a minta a kör-mappában — a fogyasztó kibontja
+                entry["eredmeny"] = (str(dests[0]) if len(dests) == 1
+                                     else str(round_dir / Path(result_file).name))
                 if row["formatum"].startswith("junit"):
-                    parsed = parse_junit(dest)
-                    all_zero, n_cases = junit_zero_time(dest)
+                    parts = [parse_junit(d) for d in dests]
+                    parts = [x for x in parts if x is not None]
+                    parsed = (tuple(sum(x[i] for x in parts) for i in range(3))
+                              + ([n for x in parts for n in x[3]],)) if parts else None
+                    zeros = [junit_zero_time(d) for d in dests]
+                    n_cases = sum(n for _, n in zeros)
+                    all_zero = bool(n_cases) and all(z for z, n in zeros if n)
                     if all_zero and n_cases:
                         tb3_notes.append(
                             ui("rt_c157", cat=cat, n_cases=n_cases))

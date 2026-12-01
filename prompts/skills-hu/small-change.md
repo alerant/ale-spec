@@ -19,6 +19,7 @@ shared:
 ---
 # Small change — apró, viselkedést nem érintő változás, cikluson kívül
 <!-- INCLUDE:lang/output-language.md#output-language -->
+<!-- INCLUDE-TRAINING:shared/training-banner.md -->
 
 Ez **nem fázis és nem ciklus**, hanem mankó: **POC-hoz és gyors beavatkozáshoz, tényleg csak nagyon apró, viselkedést nem érintő változásra** (pl. egy config map átírása, egy elírás egy beállításban). Nincs spec, terv, kódreview és ciklusmappa; van egy bekezdés terv a beszélgetésben, egy méret-őr, a gyors tesztek, a gyors statikus ellenőrzések és **egy jóváhagyás**. **Éles kódhoz nem ez a minőségi út:** ott a `/as-quick-flow` (kis, körülhatárolt feladat) vagy a teljes ciklus (`/as-add-cycles`) jár.
 

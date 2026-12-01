@@ -19,7 +19,7 @@
   "as-external-review-process": "[pr: <number or URL>]",
   "as-add-cycle-before-current": "<the urgent task> | brainstorm: NN",
   "as-report-alespec-issue": "<what went wrong with the framework>",
-  "as-synchronize-cycle": "input: @specs/cycle-NN-<name>",
+  "as-synchronize": "input: @specs/cycle-NN-<name>",
   "as-cycle-status": "[cycle name or path]",
   "as-export-doc": "[markdown file(s)]",
   "as-quick-flow": "input: <the task in one sentence> | brainstorm: NN",

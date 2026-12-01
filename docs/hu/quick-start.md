@@ -18,7 +18,7 @@ cd alespec
 
 ### Gyakorló telepítés (`--training-mode`)
 
-Oktatáshoz, gyakorláshoz: a `--training-mode` kapcsolóval az elemzés (`/as-analyze`) és a két validálás (`/as-validate`, `/as-validate-quick-flow`) egy **rövid, percek alatt lefutó** változattal települ — két elemzés egy javító lépéssel, illetve egy validálási kör javítás nélkül; a parancsok ugyanazok.
+Oktatáshoz, gyakorláshoz: a `--training-mode` kapcsolóval az elemzés (`/as-analyze`) és a két validálás (`/as-validate`, `/as-validate-quick-flow`) egy **rövid, percek alatt lefutó** változattal települ — két elemzés egy javító lépéssel, illetve legfeljebb három validálási kör rövid javító hurokkal, utána nyitott tétellel is tovább; a parancsok ugyanazok.
 
 ```bash
 ./install.sh --platform claude --prompt-lang hu --project-lang hu --path ~/textkit --training-mode
@@ -28,7 +28,7 @@ Oktatáshoz, gyakorláshoz: a `--training-mode` kapcsolóval az elemzés (`/as-a
 
 ```markdown
 > [!CAUTION]
-> ❗ **GYAKORLÓ MÓD — ÉLES (PRODUCTION) HASZNÁLATRA TILOS.** Ez a fájl egy `--training-mode`-dal telepített keretben készült: az elemzés és a validálás rövidített, javító hurok és teljes review nélkül fut.
+> ❗ **GYAKORLÓ MÓD — ÉLES (PRODUCTION) HASZNÁLATRA TILOS.** Ez a fájl egy `--training-mode`-dal telepített keretben készült: az elemzés és a validálás rövidített: a validálás legfeljebb három kört fut rövid javító hurokkal, és nyitott tétellel is továbbléphet.
 ```
 
 Csak izolált ciklusvéggel adható meg; a teljes változathoz telepíts újra a kapcsoló nélkül (`--force`). A részletek: [Gyakorló mód](installation.md#gyakorló-mód---training-mode).
@@ -52,7 +52,7 @@ A `/as-project-setup` ciklusvég-kérdésére („Van-e PR feladás?”) `igen` 
 
 A keret a repó fájljaiból javasol (itt: Python, `unittest`, a teszt-parancs), legfeljebb hat fő kérdést tesz fel ajánlással, a többi beállítást egy táblában kéri jóváhagyásra (`mind ok`). A próbák — a teszt-parancs próba-futása, a tábla ellenőrzése — a jóváhagyás után futnak.
 
-**Keletkezik:** `conventions.md` (a projekt konvenciói), `VERSION` (`0.1.0`), `.alespec-env/`; a `feature/project-setup` ág beolvad a `main`-be (PR-es projektben a záró üzenet az `/as-create-pr`-t adja: a beállítás is PR-rel kerül a fő ágra).
+**Keletkezik:** `conventions.md` (a projekt konvenciói — benne az architektúra és a begyűjtött projekt-dokumentációk), `specs/test-conventions.md` (a teszt-konvenciók; mindhárom a ciklusok előfeltétele, lehet „még nincs megadva” is), `VERSION` (`0.1.0`), `.alespec-env/`; a `feature/project-setup` ág beolvad a `main`-be (PR-es projektben a záró üzenet az `/as-create-pr`-t adja: a beállítás is PR-rel kerül a fő ágra).
 
 ```text
 A projekt konvenciók rögzítve. Megkezdhető a ciklusok kezelése.
@@ -168,7 +168,7 @@ Az implementáció kész: a `slugify` bekerült a `src/textkit/__init__.py`-ba, 
 /as-validate input: @specs/cycle-01-slugify
 ```
 
-Gyors tesztek, statikus ellenőrzés, kódreview, nehéz tesztek és a DoD-kapu egy önjavító körben, legfeljebb három javítási kísérlettel. A zöld kör végén egy ágens a teszteket is átnézi. Gyakorló telepítésben egy kör fut, javító hurok, tesztátnézés és telepítés nélkül; bukásnál hibaleírás jön.
+Gyors tesztek, statikus ellenőrzés, kódreview, nehéz tesztek és a DoD-kapu egy önjavító körben, legfeljebb három javítási kísérlettel. A zöld kör végén egy ágens a teszteket is átnézi. Gyakorló telepítésben legfeljebb három kör fut, rövid javító hurokkal, tesztátnézés és telepítés nélkül; a 3. kör után a nyitva maradt tételekkel is tovább lehet lépni.
 
 **Keletkezik:** `test-report/validate/validation-report.md`, körönként `round-NN/` (review, eredmények); a spec, a terv és a feladatlista `Kész`.
 

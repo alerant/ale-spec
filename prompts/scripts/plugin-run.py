@@ -415,6 +415,20 @@ def resume_cmd(args):
     return " ".join(parts + ["--resume"])
 
 
+def catch_up(args):
+    """Az `--only` egy nem javítható ponton is áll, ha a pont már lefutott, és a nevek közt utólag
+    bekötött példány van (a `--check` pótló parancsa)."""
+    if args.resume or args.teardown:
+        return False
+    try:
+        root = pl.project_root()
+        state = load_state(point_dir(args, root)[0])
+    except SystemExit:
+        return False
+    return bool(state and state.get("done")
+                and set(args.only) - {st["instance"] for st in state.get("order") or []})
+
+
 def run_point(args):
     root = pl.project_root()
     pdir, cdir, rdir = point_dir(args, root)
@@ -434,6 +448,10 @@ def run_point(args):
         # (`--stopped`) futott pont a valódi záráskor újra fut
         print(ui("plr_rerun_after_stop", point=args.point))
         state = None
+    elif state and state.get("done") and set(args.only) - {st["instance"] for st in state.get("order") or []}:
+        # utólag bekötött példány pótlása egy már lefutott ponton: a korábbi eredmények maradnak,
+        # csak a `--only` új példányai futnak (lent, a sorrend bővítésével)
+        print(ui("plr_catch_up", point=args.point, names=", ".join(args.only)))
     elif state and state.get("done"):
         print(ui("plr_already_done", point=args.point, path=rel(pdir / STATE, root)))
         return report(state, args, root, pdir, cdir)
@@ -445,6 +463,10 @@ def run_point(args):
     for i in insts.values():
         for w in i.warnings:
             print(f"⚠ {i.name}: {w}", file=sys.stderr)
+    if state and state.get("done") and args.only:
+        more = [st for st in plan(list(insts.values()), args.point, args.teardown, args.only)
+                if key(st) not in state["results"]]
+        state = dict(state, order=list(state["order"]) + more, done=False, pending=None)
     if not state:
         cycle = cycle_info(root, cdir, rdir, args.point, args.target)
         state = {"point": args.point, "stopped": args.stopped, "no_model": args.no_model,
@@ -656,6 +678,32 @@ def ensure_secret_placeholders(root, inst):
     return missing
 
 
+def missed_points(root, inst):
+    """A futó ciklus (a mostani ág ciklusa) már túl van a példány egy ciklus-szintű pontján: a pont
+    lefutott (`specs/<ciklus>/plugins/<pont>/plugin-run.json`), és a példány nem volt benne — utólag
+    bekötött példány. [(pont, ciklus-mappa)]; a kör-szintű pontok (a validálásé) ismétlődnek, azokra
+    nincs mit mondani."""
+    branch = git(root, "rev-parse", "--abbrev-ref", "HEAD") or ""
+    specs = Path(root) / "specs"
+    hits = [d.name for d in specs.iterdir() if d.is_dir() and d.name.startswith("cycle-")
+            and d.name in branch] if specs.is_dir() and branch else []
+    if not hits:
+        return []
+    cycle = f"specs/{max(hits, key=len)}"
+    out = []
+    for point in inst.points("run"):
+        rec = Path(root) / cycle / "plugins" / point / "plugin-run.json"
+        if not rec.is_file():
+            continue
+        try:
+            ran = json.loads(rec.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if inst.name not in {st.get("instance") for st in ran.get("order") or []}:
+            out.append((point, cycle))
+    return out
+
+
 def cmd_check(name):
     root = pl.project_root()
     d = root / pl.PROJECT_DIR / name
@@ -668,6 +716,10 @@ def cmd_check(name):
         return STOP
     for secret in ensure_secret_placeholders(root, inst):
         print(ui("plr_secret_placeholder", name=secret, path=f".alespec-secrets/{SECRET_FILE}"))
+    for point, cycle in missed_points(root, inst):
+        print(ui("plr_missed_point", name=name, point=point, cycle=cycle,
+                 cmd=f"python3 {rel(Path(__file__).resolve().parent, root)}/plugin-run.py --point {point} "
+                     f"--cycle-dir {cycle} --only {name}"))
     if inst.code.type != "command":
         print(ui("plr_check_by_model", name=name, type=inst.code.type, path=rel(inst.code.entry, root)))
         return CONTINUE
@@ -753,7 +805,7 @@ def main(argv=None):
         return STOP
     if args.point not in pl.POINT_NAMES:
         die(ui("pl_point_unknown", point=args.point, where="--point", hint="", valid=", ".join(pl.POINT_NAMES)))
-    if args.only and args.point not in FIXABLE_POINTS:
+    if args.only and args.point not in FIXABLE_POINTS and not catch_up(args):
         die(ui("plr_only_not_here", point=args.point, valid=", ".join(FIXABLE_POINTS)))
     if args.attempt is not None and (args.point not in ATTEMPT_POINTS or args.attempt < 1):
         die(ui("plr_attempt_not_here", point=args.point, valid=", ".join(ATTEMPT_POINTS)))

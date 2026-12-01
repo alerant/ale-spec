@@ -25,10 +25,11 @@ properties) and name where you found them.
      `https://k8s.example.com:443/sonar`, and every Web API call goes under the prefix). Never put
      the prefix into `host` or `port`.
    Tip: `curl <scheme>://<host>:<port><path_prefix>/api/system/status` must answer `UP`.
-2. **Project key** (`project_key`) — the base key of the project on the server. On the developer's
-   machine every cycle gets its own Sonar project, `<project_key>-cycle-NN` (the plugin creates it
-   with the first analysis, after a baseline scan of the cycle's starting point); in CI the key is
-   used as it is (constant) for a pull request analysis, so there the project must already exist.
+2. **Project key** (`project_key`) — the key of the project on the server: every analysis goes
+   here, on the developer's machine and in CI alike (the first analysis of a cycle is preceded by a
+   baseline scan of the cycle's starting point; the rounds carry a label on the Activity page). On a
+   server without branch analysis (Community) the project shows the running cycle's branch until it
+   is merged. In CI of a paid edition it is a pull request analysis, so there the project must exist.
 3. **Organization** (`organization`) — only for SonarCloud (or a server that asks for it); else
    leave it empty.
 4. **The token's secret name** (`token_env`) — propose `<INSTANCE>_<NN>_TOKEN` in capitals from the

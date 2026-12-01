@@ -18,7 +18,7 @@ cd alespec
 
 ### A training installation (`--training-mode`)
 
-For teaching and practice: with the `--training-mode` switch the analysis (`/as-analyze`) and the two validations (`/as-validate`, `/as-validate-quick-flow`) are installed in a **short version that runs in minutes** — two analyses with one fixing step, and one validation round without a fix; the commands are the same.
+For teaching and practice: with the `--training-mode` switch the analysis (`/as-analyze`) and the two validations (`/as-validate`, `/as-validate-quick-flow`) are installed in a **short version that runs in minutes** — two analyses with one fixing step, and at most three validation rounds with a short fix loop, after them on with open items too; the commands are the same.
 
 ```bash
 ./install.sh --platform claude --prompt-lang en --project-lang en --path ~/textkit --training-mode
@@ -28,7 +28,7 @@ For teaching and practice: with the `--training-mode` switch the analysis (`/as-
 
 ```markdown
 > [!CAUTION]
-> ❗ **TRAINING MODE — DO NOT USE IN PRODUCTION.** This file was made in a framework installed with `--training-mode`: the analysis and the validation are shortened, they run without a fix loop and a full review.
+> ❗ **TRAINING MODE — DO NOT USE IN PRODUCTION.** This file was made in a framework installed with `--training-mode`: the analysis and the validation are shortened: the validation runs at most three rounds with a short fix loop, and it may go on with open items.
 ```
 
 It can only be given with an isolated cycle end; for the full version reinstall without the switch (`--force`). The details: [Training mode](installation.md#training-mode---training-mode).
@@ -52,7 +52,7 @@ Answer `yes` to the cycle-end question of `/as-project-setup` ("Is there a PR su
 
 The framework proposes from the files of the repo (here: Python, `unittest`, the test command), asks at most six core questions with a recommendation, and asks for the other settings in one table to approve (`all ok`). The probes — a trial run of the test command, the check of the table — run after the approval.
 
-**Made:** `conventions.md` (the conventions of the project), `VERSION` (`0.1.0`), `.alespec-env/`; the `feature/project-setup` branch merges into `main` (in a PR project the closing message gives `/as-create-pr`: the setup also gets to the main branch with a PR).
+**Made:** `conventions.md` (the conventions of the project — with the architecture and the collected project documents), `specs/test-conventions.md` (the test conventions; all three are the prerequisite of the cycles, "not provided yet" is possible too), `VERSION` (`0.1.0`), `.alespec-env/`; the `feature/project-setup` branch merges into `main` (in a PR project the closing message gives `/as-create-pr`: the setup also gets to the main branch with a PR).
 
 ```text
 The project conventions are recorded. Cycle management can begin.
@@ -168,7 +168,7 @@ The implementation is done: `slugify` went into `src/textkit/__init__.py`, the s
 /as-validate input: @specs/cycle-01-slugify
 ```
 
-Fast tests, static checks, code review, heavy tests and the DoD gate in one self-healing round, with at most three fix attempts. At the end of the green round an agent reviews the tests too. In a training installation one round runs, without a fix loop, a test review and a deploy; on a failure a failure description comes.
+Fast tests, static checks, code review, heavy tests and the DoD gate in one self-healing round, with at most three fix attempts. At the end of the green round an agent reviews the tests too. In a training installation at most three rounds run, with a short fix loop, without a test review and a deploy; after round 3 the cycle goes on with the items left open too.
 
 **Made:** `test-report/validate/validation-report.md`, a `round-NN/` per round (review, results); the spec, the plan and the task list are `Done`.
 

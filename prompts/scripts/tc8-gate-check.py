@@ -44,7 +44,8 @@ Kilépő kód: 0 = minden kemény check PASS (WARN megengedett),
             1 = legalább egy FAIL,
             2 = használati hiba.
 A nem létező `test-conventions.md` NEM hiba (TC6: korai ciklusban a fájl
-jogosan nincs meg) — ilyenkor a script 0-val, „kihagyva" jelzéssel tér vissza.
+jogosan nincs meg) — ilyenkor a script 0-val, „kihagyva" jelzéssel tér vissza; ugyanígy, ha a fájl
+csak a `00` „még nincs megadva” nyilatkozatát hordozza (`**Állapot:** még nincs megadva — <indok>`).
 """
 import argparse
 import re
@@ -730,6 +731,12 @@ def main():
         return 0
 
     text = tc_path.read_text(encoding="utf-8")
+    from doc_parsers import _TC_NOT_YET_RE
+    if _TC_NOT_YET_RE.search(text):
+        # a `00` nyilatkozata („még nincs megadva”): a döntés nyoma, nem regiszter — mint a hiányzó fájl
+        print(ui("tc8_not_yet", tc_path=tc_path))
+        print(ui("tc8_overall_skipped"))
+        return 0
     lines = text.splitlines()
     section_of = split_sections(lines)
     fenced = in_fence(lines)

@@ -98,6 +98,8 @@ RETIRED = [
      "az `as-review` skill megszűnt: a PR körében az as-validate fut, a beolvasztás az as-merge"),
     (re.compile(r"(?<![\w-])as-review-and-merge(?![\w])"),
      "az `as-review-and-merge` skill megszűnt: PR nélkül as-merge-deploy-test, PR-rel as-create-pr → as-merge"),
+    (re.compile(r"(?<![\w-])as-synchronize-cycle(?![\w-])"),
+     "az `as-synchronize-cycle` skill neve `as-synchronize` lett (list34)"),
     (re.compile(r"\b09d\b"), "a `09d` (dev-teszt) fázis megszűnt: a dev-teszt az as-merge-deploy-test része"),
     (re.compile(r"\bVP3\b"), "a `VP3` bizonyítási pont megszűnt"),
     (re.compile(r"\b09-review\b"), "a `09-review` ág megszűnt: a kódreview a 07-ben van"),

@@ -19,6 +19,7 @@ shared:
 ---
 # Small change — a tiny change that leaves behavior untouched, outside a cycle
 <!-- INCLUDE:lang/output-language.md#output-language -->
+<!-- INCLUDE-TRAINING:shared/training-banner.md -->
 
 This is **neither a phase nor a cycle**, but a crutch: **for a POC and a quick intervention, really only for a very small change that leaves behavior untouched** (e.g. rewriting a config map, a typo in a setting). There is no spec, plan, code review or cycle folder; there is one paragraph of plan in the conversation, a size guard, the fast tests, the fast static checks and **one approval**. **For production code this is not the quality route:** there `/as-quick-flow` (a small, bounded task) or a full cycle (`/as-add-cycles`) applies.
 

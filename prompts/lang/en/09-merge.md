@@ -35,11 +35,11 @@ _If the script cannot run, the tail by hand, in the same order — ONE command a
 
 _For a bugfix cycle, if the `Suspended cycle` field of `bugfix-01/bug-report.md` names a cycle and it is still suspended, instead of the command its continuation:_
 > `Commit: <identifier> — <message>`
-> *<doc-link:`/as-synchronize-cycle`|skills-and-agents#as-synchronize-cycle>*
+> *<doc-link:`/as-synchronize`|skills-and-agents#as-synchronize>*
 > ⚠ *The bugfix cycle is done — the suspended cycle can continue now: `<cycle-NN-name>`, branch `<branch>`; it stopped at: <its first unclosed phase>.*
 > *Before it, run a `/clear` command to empty the context:*
 > ```
-> /as-synchronize-cycle input: @specs/<cycle-NN-name>
+> /as-synchronize input: @specs/<cycle-NN-name>
 > ```
 > *Shall I switch back to the `<branch>` branch now?*
 
@@ -205,10 +205,10 @@ _If the script cannot run, the tail by hand, in the same order — ONE command a
 
 _For a bugfix cycle, if the `Suspended cycle` field of `bugfix-01/bug-report.md` names a cycle and it is still suspended, instead of the command its continuation:_
 > `Commit: <identifier> — <message>`
-> *<doc-link:`/as-synchronize-cycle`|skills-and-agents#as-synchronize-cycle>*
+> *<doc-link:`/as-synchronize`|skills-and-agents#as-synchronize>*
 > ⚠ *The bugfix cycle is done — the suspended cycle can continue now: `<cycle-NN-name>`, branch `<branch>`; it stopped at: <its first unclosed phase>.*
 > *Before it, run a `/clear` command to empty the context:*
 > ```
-> /as-synchronize-cycle input: @specs/<cycle-NN-name>
+> /as-synchronize input: @specs/<cycle-NN-name>
 > ```
 > *Shall I switch back to the `<branch>` branch now?*

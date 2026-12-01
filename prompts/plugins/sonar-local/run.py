@@ -44,6 +44,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import shutil
 import socket
 import subprocess
@@ -374,11 +375,41 @@ def check_template(ctx, s):
     return tpl
 
 
+def podman_keep_id(cmd):
+    """In rootless podman the container user is not the owner of the project: a folder readable only by
+    its owner (e.g. a run folder of `.alespec-tls/`, mode 700) cannot be read by the scanner, and the whole
+    analysis stops with `AccessDeniedException`. `--userns=keep-id` maps the host user."""
+    if re.match(r"^\s*podman\s+run\b", cmd) and "--userns" not in cmd:
+        return re.sub(r"^(\s*podman\s+run)\b", r"\1 --userns=keep-id", cmd, count=1)
+    return cmd
+
+
+def build_string(ctx, what=None):
+    """The label of the analysis on the Sonar Activity page (`sonar.buildString`), without spaces (the
+    command runs in a shell): `<cycle>/<folder>/round-NN` for the round, `<cycle>/base/<commit>` for the
+    baseline scan — so the rounds can be told apart on the server."""
+    cycle = ctx.cycle or {}
+    cid = cycle.get("id") or "cycle"
+    if what:
+        return f"{cid}/base/{what[:10]}"
+    rnd = cycle.get("round") or {}
+    folder = Path(rnd.get("dir") or "").parent.name or "validate"
+    num = rnd.get("number")
+    return f"{cid}/{folder}/round-{int(num):02d}" if num else f"{cid}/{folder}"
+
+
+def quote_arg(arg):
+    """One switch for the shell of `shell=True`: POSIX quoting, on Windows the cmd.exe double quotes
+    (a `target/**` pattern must reach the scanner as written)."""
+    return subprocess.list2cmdline([arg]) if os.name == "nt" else shlex.quote(arg)
+
+
 def scanner_command(tpl, t, scan_dir, extra, rt):
     values = {"sonar_url": t["url"], "sonar_key": t["key"], "scan_dir": str(scan_dir), "runtime": rt}
     cmd = tpl
     for k, v in values.items():
         cmd = cmd.replace("{" + k + "}", v)
+    cmd = podman_keep_id(cmd)
     adds = []
     if "sonar.host.url" not in cmd:
         adds.append(f"-Dsonar.host.url={t['url']}")
@@ -386,7 +417,7 @@ def scanner_command(tpl, t, scan_dir, extra, rt):
         adds.append(f"-Dsonar.projectKey={t['key']}")
     for prop, value in extra:
         if value and prop not in cmd:
-            adds.append(f"-D{prop}={value}")
+            adds.append(quote_arg(f"-D{prop}={value}"))
     return cmd + "".join(" " + a for a in adds)
 
 
@@ -416,6 +447,32 @@ def git(*args, cwd=None):
     return p.returncode, (p.stdout or "") + (p.stderr or "")
 
 
+IGNORED_CAP = 300
+
+
+def ignored_exclusions(root):
+    """The git-ignored paths of the working tree as Sonar exclusion patterns (`target/**`, `dist/**` …).
+
+    Without SCM (`sonar.scm.disabled=true`, the baseline semantics) the scanner does not honour
+    `.gitignore`, and it would analyse the build output (a JaCoCo HTML report, a bundled `.js`) as
+    product code. They go into `sonar.global.exclusions`, so the project's own `sonar.exclusions`
+    (in `sonar-project.properties` or the build file) stay in force. Hidden paths are left out: the
+    `sonar.scanner.excludeHiddenFiles` switch covers them."""
+    rc, out = git("ls-files", "--others", "--ignored", "--exclude-standard", "--directory", "-z", cwd=str(root))
+    if rc:
+        return ""
+    pats = []
+    for p in out.split("\0"):
+        p = p.strip()
+        if not p or any(part.startswith(".") for part in p.rstrip("/").split("/")):
+            continue
+        pats.append(p)
+    dirs = [p for p in pats if p.endswith("/")]
+    # a folder with its own `.gitignore` is listed with its files too: the folder pattern covers them
+    pats = [p for p in pats if p in dirs or not any(p.startswith(d) for d in dirs)]
+    return ",".join(sorted(p + "**" if p.endswith("/") else p for p in pats)[:IGNORED_CAP])
+
+
 def baseline_scan(ctx, tpl, t, switches, rt):
     base = (ctx.cycle or {}).get("base_commit")
     if not base:
@@ -431,7 +488,7 @@ def baseline_scan(ctx, tpl, t, switches, rt):
             if rc:
                 raise Fatal(f"the baseline clone failed: {out.strip()[-200:]}",
                             "Check that the base commit exists in the local repository.")
-        cmd = scanner_command(tpl, t, clone, switches, rt)
+        cmd = scanner_command(tpl, t, clone, switches + [("sonar.buildString", build_string(ctx, base))], rt)
         rc, out = run_scanner(ctx, cmd, clone, f"baseline scan of {base[:10]}")
         if rc:
             raise Fatal(f"the baseline scan failed (exit {rc}): {last_line(out)}",
@@ -482,12 +539,69 @@ def plural(n, word):
 
 def fmt_condition(c):
     op = {"GT": ">", "LT": "<"}.get(c.get("comparator", ""), c.get("comparator", ""))
-    return f"{c.get('metricKey', '?')} = {c.get('actualValue', '?')} (fails when {op} {c.get('errorThreshold', '?')})"
+    unit = "%" if any(w in str(c.get("metricKey", "")) for w in ("coverage", "density")) else ""
+    return (f"{c.get('metricKey', '?')} = {c.get('actualValue', '?')}{unit} "
+            f"(fails when {op} {c.get('errorThreshold', '?')}{unit})")
 
 
-def condition_items(conditions):
-    return [{"id": f"qg:{c.get('metricKey', '?')}", "text": "Quality Gate condition failed: " + fmt_condition(c)}
-            for c in conditions]
+# the scanner's own words when it imported no coverage report (JaCoCo, generic, and the other importers)
+NO_COVERAGE_RE = re.compile(r"No report imported|no coverage information will be imported|"
+                            r"No coverage report can be found|Coverage report .* not found", re.I)
+NO_COVERAGE_NOTE = (" — the scanner imported NO coverage report, so this is a project-configuration gap, not "
+                    "missing tests: generate the coverage report before the scan (in the fast test row of the "
+                    "run table, e.g. `./mvnw -B -ntp test jacoco:report`) and point the scanner at it in the "
+                    "project's `sonar-project.properties` or build file (e.g. "
+                    "`sonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml`, for Java also "
+                    "`sonar.java.binaries=target/classes`); the coverage then counts only the tests that run "
+                    "before the scan (the fast ones)")
+
+
+# where the scanner looks for coverage reports when the project names none (its own defaults), and the
+# switches that name them
+COVERAGE_DEFAULTS = ("target/site/jacoco/jacoco.xml", "target/site/jacoco-it/jacoco.xml",
+                     "build/reports/jacoco/test/jacocoTestReport.xml", "coverage.xml", "coverage/lcov.info")
+COVERAGE_PROP_RE = re.compile(r"(sonar\.[\w.]*(?:coverage|lcov)[\w.]*\.(?:xmlReportPaths|reportPaths?))\s*[=:]\s*"
+                              r"([^\s'\"]+)")
+
+
+def stale_coverage_reports(ctx, cmd):
+    """The coverage reports the scanner may have loaded that are older than the round itself (an earlier
+    run's file: the coverage it shows is not this code's). The paths come from the scanner command and the
+    project's `sonar-project.properties`, else the scanner's defaults; the round's start is the
+    `started_at` of its `results.json` (no start → nothing is said)."""
+    root = Path(ctx.project_root)
+    rnd = ((ctx.cycle or {}).get("round") or {}).get("dir")
+    try:
+        started = float(json.loads((root / rnd / "results.json").read_text(encoding="utf-8"))["started_at"])
+    except (TypeError, OSError, ValueError, KeyError):
+        return []
+    text = cmd
+    props = root / "sonar-project.properties"
+    if props.is_file():
+        text += "\n" + props.read_text(encoding="utf-8", errors="replace")
+    named = [p.strip() for m in COVERAGE_PROP_RE.finditer(text) for p in m.group(2).split(",") if p.strip()]
+    stale = []
+    for rel in named or COVERAGE_DEFAULTS:
+        f = root / rel
+        if f.is_file() and f.stat().st_mtime < started - 2:
+            stale.append(rel)
+    return stale
+
+
+def stale_note(stale):
+    return (f" — the coverage report the scanner read is older than this round ({', '.join(stale)}): an "
+            f"earlier run's file, not this code's coverage; the fast test row of the run table must produce it "
+            f"before the scan (e.g. `./mvnw -B -ntp test jacoco:report`)") if stale else ""
+
+
+def condition_items(conditions, scan_out="", stale=()):
+    no_report = bool(NO_COVERAGE_RE.search(scan_out or ""))
+    def extra(c):
+        if "coverage" not in str(c.get("metricKey", "")):
+            return ""
+        return NO_COVERAGE_NOTE if no_report else stale_note(stale)
+    return [{"id": f"qg:{c.get('metricKey', '?')}", "text": "Quality Gate condition failed: " + fmt_condition(c)
+             + extra(c)} for c in conditions]
 
 
 FIX_INSTRUCTIONS = (
@@ -499,6 +613,9 @@ FIX_INSTRUCTIONS = (
     "(missing tests for the new branches, duplication in the new code), fix it without weakening existing "
     "tests. If it is outside the cycle's scope (inherited code, a project-level threshold), do not touch the "
     "code: report it back as not fixable in this cycle, so that a human decides.\n"
+    "- A coverage item that says the scanner imported NO coverage report is a project-configuration gap: "
+    "set up the report and the scanner's report path in the project (its `sonar-project.properties` or build "
+    "file — project-side scanner settings, not the Sonar server or the plugin's config), as the item says.\n"
     "- MINOR and INFO findings are not items; leave them.")
 
 
@@ -530,7 +647,7 @@ def write_report(ctx, t, status, failed, issues, blocking, notes):
     ctx.out(REPORT_NAME).write_text("\n".join(lines), encoding="utf-8")
 
 
-def verdict(ctx, s, t, notes):
+def verdict(ctx, s, t, notes, scan_out="", stale=()):
     if not wait_for_analysis(t, t["wait"]):
         notes.append("the server was still processing the analysis at the deadline")
     params = {"projectKey": t["key"]}
@@ -562,6 +679,8 @@ def verdict(ctx, s, t, notes):
         notes.append(f"the findings could not be queried: {getattr(e, 'reason', None) or e}")
     blocking_sev = blocking_set(s)
     blocking = [i for i in issues if str(i.get("severity") or "").upper() in blocking_sev]
+    if stale:
+        notes.append("the coverage report the scanner read is older than this round: " + ", ".join(stale))
     write_report(ctx, t, status, failed, issues, blocking, notes)
     reports = [REPORT_NAME, LOG_NAME]
     where = f"{t['key']}" + (f" (pull request {t['pr']['AS_PR_ID']})" if t["pr"] else "")
@@ -572,7 +691,7 @@ def verdict(ctx, s, t, notes):
         raise Fatal(f"no Quality Gate result for {where} (status NONE)",
                     "The server has not finished the analysis, or no Quality Gate is assigned to the project; "
                     "check the project on the Sonar UI.")
-    items = finding_items(blocking) + condition_items(failed)
+    items = finding_items(blocking) + condition_items(failed, scan_out, stale)
     if not items:
         raise Fatal(f"Quality Gate {status} on {where}, but the server reports no failed condition",
                     "Look at the project on the Sonar UI; a human decides.")
@@ -629,17 +748,21 @@ def do_run(ctx, s):
     url, started = ensure_server(ctx, s, rt, st)
     t = target(ctx, s, url, cycle_id)
     notes = [f"container `{st['container']}` " + ("started by this run" if started else "was already running")]
-    switches = [("sonar.scm.disabled", "true"), ("sonar.projectVersion", cycle_id)]
+    switches = [("sonar.scm.disabled", "true"), ("sonar.projectVersion", cycle_id),
+                # hidden folders (`.alespec-*`, `.github/`, `.claude/` …) are not product code — the scanner
+                # does not even walk the keys of `.alespec-tls/`
+                ("sonar.scanner.excludeHiddenFiles", "true")]
     if not project_exists(t):
         base = baseline_scan(ctx, tpl, t, switches, rt)
         notes.append(f"baseline scan of the cycle's base commit {base[:10]} ran first (new project `{t['key']}`)")
-    cmd = scanner_command(tpl, t, ctx.project_root, switches, rt)
+    cmd = scanner_command(tpl, t, ctx.project_root, switches + [("sonar.buildString", build_string(ctx)),
+                                      ("sonar.global.exclusions", ignored_exclusions(ctx.project_root))], rt)
     rc, out = run_scanner(ctx, cmd, ctx.project_root, "analysis")
     if rc:
         ctx.finish(ap.FAIL_FATAL, f"the Sonar scanner failed (exit {rc}): {last_line(out)}", reports=[LOG_NAME],
                    instructions=f"The analysis did not run — an environment or scanner problem, not a code finding. "
                                 f"See {LOG_NAME} in the output folder; run the scanner command by hand to reproduce.")
-    verdict(ctx, s, t, notes)
+    verdict(ctx, s, t, notes, scan_out=out, stale=stale_coverage_reports(ctx, cmd))
 
 
 def do_teardown(ctx, s):

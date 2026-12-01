@@ -5,7 +5,7 @@ output:
   - "specs/cycle-NN-<name>/bugfix-XX/bug-report.md — a hibajegy (Ág 1: a futó ciklus része)"
   - "specs/cycle-NN-<name>/suspended.md — a felfüggesztés jelölője (Ág 2)"
   - "specs/cycle-NN.M_bugfix_<slug>/bugfix-01/bug-report.md + új ág + roadmap-bejegyzés (Ág 2)"
-next: as-synchronize-cycle
+next: as-synchronize
 subagents:
   - "agents/as-researcher.md"
 scripts:
@@ -16,6 +16,7 @@ shared:
 ---
 # Report bug — egy soron kívül érkező hiba rögzítése és irányítása
 <!-- INCLUDE:lang/output-language.md#output-language -->
+<!-- INCLUDE-TRAINING:shared/training-banner.md -->
 
 Ez **nem fázis**, hanem segédparancs, az `as-brainstorm` mintájára: bármikor hívható, **kódot nem ír, fázist nem futtat, és egyetlen artefaktum státuszát sem váltja**. Két dolga van: **gyűjt** — a hibaanyag ma a beszélgetésben él, és a `/clear` megeszi (13. elv) —, és **irányít** — ajánl, a döntés a felhasználóé.
 
@@ -139,7 +140,7 @@ A kérdésben a súlyosság is látszik: ebből dönti el a felhasználó, megé
    ```
 
 3. **Commit (csak VCS esetén)** — a hibajegy túlélje a `/clear`-t és a gépváltást: <!-- INCLUDE:shared/commit-no-ask.md#commit-rule --> a lenti záró üzenet `phase-commit.py --phase report-bug-fix --bugfix XX` hívása végzi (csak a `bugfix-XX/`, `cycle-NN: report-bug XX`). `exit 1` → commit nélkül állt meg: a kimenet teendőjét hajtsd végre (egy idegen, nem követett `specs/` útnál törlés; `--keep <út>` csak a felhasználó jóváhagyásával), és hívd újra.
-4. **Ki dolgozza be:** a hibajegyet a `02` olvassa **bemenetként** (ha csak a megvalósítást érinti, a `03a`), és a bedolgozáskor a státuszt `<status:bugfix_incorporated> (cycle-NN, <fázis>)`-ra írja. Ha az olvasó fázis a dokumentumát még nem zárta le, ez a normál menetben történik. Ha már lezárta — vagy a ciklus a tervezésen is túl van (a felhasználó felülbírálta az ajánlást) —, a ciklust a hibajegyet olvasó fázistól **újra kell járni**: a kész dokumentumú fázis a hibajegy miatt újranyitja a sajátját. A sorrendet az `as-synchronize-cycle` B ága mondja meg.
+4. **Ki dolgozza be:** a hibajegyet a `02` olvassa **bemenetként** (ha csak a megvalósítást érinti, a `03a`), és a bedolgozáskor a státuszt `<status:bugfix_incorporated> (cycle-NN, <fázis>)`-ra írja. Ha az olvasó fázis a dokumentumát még nem zárta le, ez a normál menetben történik. Ha már lezárta — vagy a ciklus a tervezésen is túl van (a felhasználó felülbírálta az ajánlást) —, a ciklust a hibajegyet olvasó fázistól **újra kell járni**: a kész dokumentumú fázis a hibajegy miatt újranyitja a sajátját. A sorrendet az `as-synchronize` B ága mondja meg.
 
 <!-- INCLUDE:lang/report-bug.md#zaro-uzenet-futo -->
 
@@ -147,7 +148,7 @@ A kérdésben a súlyosság is látszik: ebből dönti el a felhasználó, megé
 
 ## 5. Ág 2 — külön hibajavító ciklus
 
-**A futó ciklus nem párhuzamosan fut tovább, hanem FELFÜGGESZTŐDIK**: egyszerre továbbra is egy ciklus dolgozik, ezért a `PW1` nem sérül. A felfüggesztés akkor szabályos, ha minden commitolva van, és visszatéréskor lefut az `as-synchronize-cycle` — ezt a jelölő kényszeríti ki. **Ha a futó ciklus már felfüggesztve áll** (egy korábbi hibajavító ciklus miatt), az 1–2. lépés kimarad. **Futó ciklus nélkül** az 1–2. lépés is kimarad, és az új ciklus fő sorszámot kap (5. pont, `--before` nélkül).
+**A futó ciklus nem párhuzamosan fut tovább, hanem FELFÜGGESZTŐDIK**: egyszerre továbbra is egy ciklus dolgozik, ezért a `PW1` nem sérül. A felfüggesztés akkor szabályos, ha minden commitolva van, és visszatéréskor lefut az `as-synchronize` — ezt a jelölő kényszeríti ki. **Ha a futó ciklus már felfüggesztve áll** (egy korábbi hibajavító ciklus miatt), az 1–2. lépés kimarad. **Futó ciklus nélkül** az 1–2. lépés is kimarad, és az új ciklus fő sorszámot kap (5. pont, `--before` nélkül).
 
 1. **Minden commitolva a futó ciklus ágára (`PE1`).** `git status --short` — commitolatlan munkánál kérdezd meg, commitolhatod-e; igen esetén: `python3 <platform-scripts-mappa>/phase-commit.py --phase report-bug-presuspend --cycle specs/cycle-NN-<cycle-name> --message "cycle-NN: <fázis-tag> — felfüggesztés előtt"`. Commitolatlan munkával **ne válts ágat**.
 2. **A felfüggesztés jelölője** — a futó ciklus mappájába, commitolva:
@@ -182,4 +183,4 @@ A kérdésben a súlyosság is látszik: ebből dönti el a felhasználó, megé
 
 **No-VCS projektben** nincs ág: a jelölő ugyanígy a futó ciklus mappájába kerül, az új ciklus mappája létrejön, a commitok kimaradnak.
 
-**A visszatérés:** a hibajavító ciklus a szokásos úton fut végig (`02`–`09` vagy quick-flow + merge-ág). A ciklusvég záró üzenete (`09`, `09b`, `09c`; verziókezelő nélkül a `09` `n/a` ága) — a `bugfix-01/bug-report.md` `Felfüggesztett ciklus` mezője alapján, a scriptből — figyelmeztet a felfüggesztett ciklusra, megnevezi az ágát és a fázist, ahol megállt, a szinkron parancsát és a várható folytatást adja (a fő ágon állva a `/clear` előtt a váltás parancsát is), és felajánlja a visszaváltást; az első lépés a felfüggesztett ágon: `/as-synchronize-cycle`.
+**A visszatérés:** a hibajavító ciklus a szokásos úton fut végig (`02`–`09` vagy quick-flow + merge-ág). A ciklusvég záró üzenete (`09`, `09b`, `09c`; verziókezelő nélkül a `09` `n/a` ága) — a `bugfix-01/bug-report.md` `Felfüggesztett ciklus` mezője alapján, a scriptből — figyelmeztet a felfüggesztett ciklusra, megnevezi az ágát és a fázist, ahol megállt, a szinkron parancsát és a várható folytatást adja (a fő ágon állva a `/clear` előtt a váltás parancsát is), és felajánlja a visszaváltást; az első lépés a felfüggesztett ágon: `/as-synchronize`.

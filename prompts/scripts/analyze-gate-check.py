@@ -1466,11 +1466,10 @@ def deploy_signals(plan_text, conventions_path):
 
 
 def _deploy_gate_active(info):
-    """A `DA` szabályok csak akkor élnek, ha a projekt a telepítést kezeli: `ready` dev
-    deploy, vagy a próba-telepítés `ready` / `planned` / `needed` (az `undecided` és a
-    `not-needed` nem kapcsolja be)."""
-    return bool(info) and (info["state"] == "ready"
-                           or info.get("trial_status") in ("ready", "planned", "needed"))
+    """A `DA` szabályok csak akkor élnek, ha a projekt a telepítést kezeli (a közös
+    `doc_parsers.deploy_gate_active` — a validálás ugyanezt hívja)."""
+    from doc_parsers import deploy_gate_active
+    return deploy_gate_active(info)
 
 
 def check_deploy_affected(plan_text, conventions_path, f):

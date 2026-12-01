@@ -324,13 +324,19 @@ def apply_on_tree(cwd, s, rows_full, new_row, mapping, running_marker, vcs=True,
 
 def main():
     ap = argparse.ArgumentParser(description=doc(__doc__.splitlines()[0], "crn_doc"))
-    ap.add_argument("--insert", required=True, metavar=ui("co_metavar_name"), help=ui("crn_h_insert"))
+    ap.add_argument("--insert", metavar=ui("co_metavar_name"), help=ui("crn_h_insert"))
+    ap.add_argument("--check-running", action="store_true", help=ui("crn_h_check_running"))
     ap.add_argument("--flow", choices=("quick-flow",), help=ui("crn_h_flow"))
     ap.add_argument("--running", metavar="NN", help=ui("crn_h_running"))
     ap.add_argument("--conventions", default=None, help=ui("co_h_conventions"))
     ap.add_argument("--dry-run", action="store_true", help=ui("co_h_dry_run"))
     ap.add_argument("--json", action="store_true", help=ui("co_h_json"))
     args = ap.parse_args()
+    if args.check_running:
+        # csak a futó ciklus keresése, mellékhatás nélkül — a skill a belépőjén, az interjú előtt hívja
+        args.insert, args.dry_run = "check-running", True
+    elif not args.insert:
+        ap.error("--insert")
     if not CO.NAME_RE.match(args.insert):
         print(ui("co_bad_name", name=args.insert), file=sys.stderr)
         return 2
@@ -344,6 +350,9 @@ def main():
     data, why = plan(root, text, vcs, args)
     if why:
         return stop(args, data, why)
+    if args.check_running:
+        print(ui("crn_check_running_ok", folder=data["running"]["folder"]))
+        return 0
     threshold = to_id(data["threshold"])
     rows = cycle_ids.parse_log(run_log_text(root, vcs, data))
     inserted = data["new_folder"].split("/", 1)[-1]

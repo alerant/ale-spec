@@ -262,6 +262,8 @@ python3 .claude/scripts/plugin-run.py --point implement_check --attempt 2 --only
   --round-dir specs/cycle-04-login/test-report/implement              # the failed instance in a new attempt
 python3 .claude/scripts/plugin-run.py --point before_spec \
   --cycle-dir specs/cycle-04-login                                     # a cycle-level anchor
+python3 .claude/scripts/plugin-run.py --point after_plan_test --only 05-testmo-cases \
+  --cycle-dir specs/cycle-04-login                                     # catch-up of an instance bound afterwards (the --check prints it)
 python3 .claude/scripts/plugin-run.py --point after_merge \
   --cycle-dir specs/cycle-04-login --no-model                          # without a model (CI)
 ```
@@ -494,7 +496,7 @@ The subsections list the important keys of `plugin_settings`; the full list and 
 
 **What it is for.** Sonar code analysis on an **existing** server — a company SonarQube, SonarCloud, or a server running under a path prefix (for example `https://k8s.example.com/sonar`). The plugin neither starts, stops nor deletes anything on the server.
 
-**The cycle projects stay.** On the developer's machine (and in CI against a Community server) **one `<project_key>-cycle-NN` project per cycle stays** on the server — the plugin does not delete it: deleting is only housekeeping (the project list and the storage grow, on a paid edition it also counts against the lines-of-code licence), it is not needed for the work, and the token typically has no right to it. **The cleanup is manual, or a rule of the server's admin:** whoever has the right can delete the projects of closed cycles on the Sonar UI (*Administration → Projects → Management*, filtered on the `<project_key>-cycle-` prefix) or with a scheduled housekeeping rule.
+**Every analysis goes into the configured project** (`project_key`) — on the developer's machine and in the CI alike; the rounds are told apart on the Sonar *Activity* page by their label (`sonar.buildString`: `cycle-NN/validate/round-NN`, the baseline scan `cycle-NN/base/<commit>`). On a server without branch analysis (Community) this means: while a cycle runs, the project shows the cycle's branch, not the main branch, and two cycles analysed in parallel overwrite each other's last analysis.
 
 **Anchor.** `run: validate_scan` (10); no teardown.
 
@@ -503,7 +505,7 @@ The subsections list the important keys of `plugin_settings`; the full list and 
 | key | meaning |
 |---|---|
 | `scheme`, `host`, `port`, `path_prefix` | the address: `https` (default) or `http`; the bare host name; the port only if it is not the scheme's default (443 / 80); the prefix if the server runs under a path (`/sonar`) — then the address is `<scheme>://<host>:<port>/sonar` |
-| `project_key` | the base key; on the developer's machine `<project_key>-cycle-NN` per cycle, constant in the CI (pull request analysis) — against a Community server the CI analyses the `<project_key>-cycle-NN` cycle project too |
+| `project_key` | the key of the project — every analysis goes here (on the developer's machine and in the CI alike; in the CI of a paid edition a pull request analysis) |
 | `organization` | only for SonarCloud (or if the server asks for it) |
 | `token_env` | the **name** of the variable holding the token, for example `SONAR_REMOTE_02_TOKEN` |
 | `scanner_command` | the scanner command, as for `sonar-local`; the token reaches the scanner in the `SONAR_TOKEN` environment variable (in a container `-e SONAR_TOKEN`), never on the command line |
@@ -544,7 +546,7 @@ This applies to both Sonar plugins alike.
 
 | who gives it | what |
 |---|---|
-| **the plugin** | the address and the key (the `{sonar_url}` and `{sonar_key}` placeholders), the organization, in the CI the three PR switches, outside the CI `-Dsonar.scm.disabled=true` and a fixed `sonar.projectVersion`; the evaluation of the Quality Gate |
+| **the plugin** | the address and the key (the `{sonar_url}` and `{sonar_key}` placeholders), the organization, in the CI the three PR switches, outside the CI `-Dsonar.scm.disabled=true` and a fixed `sonar.projectVersion`; the git-ignored paths (for example `target/**`) in `sonar.global.exclusions` — without SCM the scanner does not read `.gitignore` and would analyse the build output too; the project's own `sonar.exclusions` stay in force; the evaluation of the Quality Gate |
 | **the project** | where the sources and the tests are, the compiled classes, the path of the coverage report, the exclusions, the language version — Sonar's own `sonar.*` settings, in `sonar-project.properties`, in the build file or as `-D` switches of the command |
 | **the Sonar server** | the Quality Gate (for example the coverage threshold on new code) and the Quality Profile |
 
@@ -599,15 +601,15 @@ On an SELinux machine the volume must be `":/usr/src:z"`. `/as-project-setup` pr
 - **the test command writes** the report (the test execution table of `conventions.md`) — for example `python3 -m pytest --cov=src --cov-report=xml:coverage.xml`, `mvn test jacoco:report`, `jest --coverage`;
 - **the Sonar setting reads** it — `sonar.python.coverage.reportPaths`, `sonar.coverage.jacoco.xmlReportPaths`, `sonar.javascript.lcov.reportPaths`.
 
-If the report is missing or on a wrong path, Sonar sees `0%` coverage, and the coverage condition of the Quality Gate fails (a `qg:new_coverage` item). The plugin does not check that the report is fresh — an old report is loaded too. **A scanner in a container and absolute paths:** the scanner sees the project as `/usr/src`; if the report holds the machine's absolute paths (the XML report of `coverage.py` does by default), the coverage is missing. In a Python project the fix is relative paths: in `.coveragerc` under `[run]` `relative_files = True`, in `pyproject.toml` under `[tool.coverage.run]` `relative_files = true`.
+If the report is missing or on a wrong path, Sonar sees `0%` coverage, and the coverage condition of the Quality Gate fails (a `qg:new_coverage` item). When the scanner's output says it loaded no report at all, the plugin says so in the item: it is a configuration gap, not missing tests, and the fix is producing the report in the quick row and giving its path in the project's Sonar settings. Because the coverage of the heavy tests does not reach Sonar, code that only an integration test covers (an HTTP endpoint, for example) needs a quick test too (in Spring Boot, for example, a `@WebMvcTest`). An old report is loaded too; the plugin notices it: when the report (on its given path, or in the scanner's default place) is older than the round's start, the coverage item and the report name it — the quick row must produce it before the scan. **A scanner in a container and absolute paths:** the scanner sees the project as `/usr/src`; if the report holds the machine's absolute paths (the XML report of `coverage.py` does by default), the coverage is missing. In a Python project the fix is relative paths: in `.coveragerc` under `[run]` `relative_files = True`, in `pyproject.toml` under `[tool.coverage.run]` `relative_files = true`.
 
 <a id="sonar-new-code"></a>
 
 **"New code".** In every run the plugin reads the Quality Gate and the new-code findings of **the analysis just uploaded** (it waits until the server has processed it). What "new code" is:
 
-- **On the developer's machine a separate Sonar project per cycle** (`<key>-cycle-NN`): within a cycle the rounds' analyses build on each other. **Before the cycle's first analysis a baseline scan runs** from the cycle's starting commit (the common point with the main branch), in a separate local clone — with both plugins. Every such scan runs with `-Dsonar.scm.disabled=true` and a fixed `sonar.projectVersion`, so "new code" is exactly the cycle's change, and the new-code conditions of the first round are not empty either. The baseline scan's clone has no coverage report — only the starting state is needed there.
+- **On the developer's machine** `sonar-remote` analyses into the configured project, `sonar-local` into a separate Sonar project per cycle (`<key>-cycle-NN`, in its own container); within a cycle the rounds' analyses build on each other. **Before the cycle's first analysis a baseline scan runs** (for `sonar-remote` the `baseline.json` marker of the round folder says whether the cycle had one already) from the cycle's starting commit (the common point with the main branch), in a separate local clone — with both plugins. Every such scan runs with `-Dsonar.scm.disabled=true` and a fixed `sonar.projectVersion`, so "new code" is exactly the cycle's change, and the new-code conditions of the first round are not empty either. The baseline scan's clone has no coverage report — only the starting state is needed there.
 - **`sonar-local`** deletes the cycle's project in its `after_validate` teardown; **`sonar-remote`** deletes nothing — you can delete the trial projects by hand on the Sonar UI.
-- **In the CI a pull request analysis** runs, with the constant key, without a baseline scan: the reference is the main branch's analysis on the server, which the project's own CI has to produce. **Against a Community server** (its edition does not allow the pull request analysis) the CI analyses the cycle project too, as on the developer's machine: `<project_key>-cycle-NN`, with a baseline scan.
+- **In the CI a pull request analysis** runs, with the constant key, without a baseline scan: the reference is the main branch's analysis on the server, which the project's own CI has to produce. **Against a Community server** (its edition does not allow the pull request analysis) the CI analyses as on the developer's machine too: into the configured project, with a baseline scan.
 
 **The items.** `FAIL_FIXABLE` for every finding of a blocking severity on new code (`id`: `<rule>:<file>:<Sonar's line hash>` — independent of the line number) and for every failed Quality Gate condition (`id`: `qg:<metric>`). The report is in the instance's `out_dir`: `sonar-report.md` (the Quality Gate, the failed conditions, the open findings by severity). The fixer gets it: switching off the rule, silencing the line with `NOSONAR` or weakening the Sonar settings is not a fix.
 

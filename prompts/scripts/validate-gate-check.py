@@ -120,8 +120,11 @@ def get_status(path):
 
 
 class Report:
-    def __init__(self):
+    def __init__(self, accepted=False):
         self.failed = False
+        # gyakorló elfogadás (`training-accept.py`): a ✗ figyelmeztetés lesz, a kapu átenged
+        self.accepted = accepted
+        self.waived = 0
 
     def ok(self, msg):
         print(f"  ✓ {msg}")
@@ -130,8 +133,23 @@ class Report:
         print(f"  · {msg}")
 
     def bad(self, msg):
+        if self.accepted:
+            print(f"  ⚠ {msg} — {ui('vg_training_waived')}")
+            self.waived += 1
+            return
         print(f"  ✗ {msg}")
         self.failed = True
+
+
+def training_accepted(cycle, folder):
+    """A gyakorló elfogadás rekordja az utolsó lezárt körre (csak gyakorló telepítésben), vagy None."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("training_accept", Path(__file__).resolve().parent / "training-accept.py")
+    if spec is None or not (Path(__file__).resolve().parent / "training-accept.py").is_file():
+        return None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.active(cycle, folder)
 
 
 def split_sections(text):
@@ -1613,7 +1631,10 @@ def main():
     global BASE
     BASE = args.folder
 
-    rep = Report()
+    accept = training_accepted(cycle, BASE) if args.stage == "close" else None
+    rep = Report(accepted=bool(accept))
+    if accept:
+        print(ui("vg_training_accept", round=accept.get("round"), items=", ".join(accept.get("items") or []) or "—"))
     if args.review_only:
         print(ui("vg_review_title", cycle=cycle))
         skipped = cycle / "test-report" / BASE / "skipped.md"

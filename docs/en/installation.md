@@ -87,16 +87,16 @@ For teaching and practice: with the `--training-mode` switch (in PowerShell `-Tr
 | Step | Full version | Training version |
 |---|---|---|
 | `/as-analyze` (`05`) | four parallel analyses, a fix loop of at most three iterations, with re-analysis | **two** analyses (`as-analyzer` on all five categories, next to it `as-analyzer-exec`), one decision about the suggestions, **one** fixing step **per target phase**, and if there was a fix, a short closing check on the fixed parts; whatever is still wrong after that is a `FAIL` |
-| `/as-validate` (`07`) | a full round, a fix loop of at most three fix attempts, the test review (`as-test-reviewer`), trial deploy and dev deploy | **one full round, without a fix**: every validation test of the plan, the `validate_scan` point and one code review, the DoD, tasks and report gate; the test review, the trial deploy and the dev deploy are left out (in the step table of the report "skipped — training mode"); on a failure a failure description for the receiving phase |
-| `/as-validate-quick-flow` | the same loop with the quick-flow inputs | the same single round, without a fix |
+| `/as-validate` (`07`) | a full round, a fix loop of at most three fix attempts, the test review (`as-test-reviewer`), trial deploy and dev deploy | **at most three rounds, with a short fix loop**: round 1 is full (every validation test of the plan, the `validate_scan` point and one code review, the DoD, tasks and report gate), then at most two fixes (only the `Must fix` items, with the two gates) and a quick round after each; after round 3 a **training acceptance** with the items left open (`training-accept.py`, the closing gate shows them as warnings), and the cycle goes on; the test review, the trial deploy and the dev deploy are left out (in the step table of the report "skipped — training mode") |
+| `/as-validate-quick-flow` | the same loop with the quick-flow inputs | the same short loop, with the training acceptance |
 
-The plugin points run the same way; a fixable plugin item is not taken over by a loop, but by the single fixing step of the analysis, or by the failure description of the validation. The fix round after the dev test at the end of the cycle (`/as-merge` without a PR) also runs this single round: on a failure a failure description, and the manual return route comes.
+The plugin points run the same way; a fixable plugin item (a Sonar item, for example) is fixed by the single fixing step of the analysis, or by the short loop of the validation, and in a quick round only the failed instance runs again. The fix round after the dev test at the end of the cycle (`/as-merge` without a PR) also runs this short loop.
 
 **For practice only.** A training installation puts a **red warning** at the top of every cycle file (`specs/cycle-*/**/*.md`), of `specs/roadmap.md` and of `conventions.md` — the preview of GitHub, GitLab and VS Code shows the `> [!CAUTION]` block in red:
 
 ```markdown
 > [!CAUTION]
-> ❗ **TRAINING MODE — DO NOT USE IN PRODUCTION.** This file was made in a framework installed with `--training-mode`: the analysis and the validation are shortened, they run without a fix loop and a full review.
+> ❗ **TRAINING MODE — DO NOT USE IN PRODUCTION.** This file was made in a framework installed with `--training-mode`: the analysis and the validation are shortened: the validation runs at most three rounds with a short fix loop, and it may go on with open items.
 ```
 
 The block is put in by the phase-closing commit (`phase-commit.py`) and by the commits of the end of the cycle, in the project language, once into every file (a deleted block comes back at the next commit); the generated documentation (`docs-generated/`), `specs/test-conventions.md`, the code and the README get no mark. **The trace:** `"training_mode": true` in `alespec-install.json`, `(training mode)` at the end of the `/as-version` line, and in red `TRAINING MODE — DO NOT USE IN PRODUCTION. …` on the opening screen and in the summary of the installer.

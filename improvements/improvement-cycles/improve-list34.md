@@ -741,6 +741,194 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
   `/as-create-pr`-t, ha az ág túl van a fő ágon (`_ahead_of_main`: `rev-list --count origin/<fő ág>..<ág>`), különben
   `/as-add-cycles`. A Felhasználó projektjén (`dt-demo/adam-demo`) a script a `/as-create-pr`-t adja. Rövid teszt: a
   `phase-close` T0-esetei (25) zöldek, a `phase-close/00-branch` a commit nélküli ágat is méri; parity `--strict` zöld.
+- 2026-11-30 — a Felhasználó kérése (*„ennek nem jó a neve: /as-synchronize-cycle … nem csak ciklusban tud
+  szinkronizálni, legyen ez: /as-synchronize”*): a skill neve `as-synchronize` (a forrás `prompts/skills-{hu,en}/
+  synchronize.md`, a telepített mappa `as-synchronize`; a címe hu, en); minden élő hivatkozás átírva (skillek,
+  `lang/*` blokkok, `shared/*`, `descriptions.json`, `argument-hints.json`, `status-keys.json`, a scriptek kiírt
+  parancsai — `phase-close.py`, `main-ahead-check.py`, `cycle-status.py`, `pr-round.py` —, doksi hu, en, a demó-
+  prezentáció, tesztek); a lezárt körök fájljai nem. A belső azonosítók (`phase-close.py --phase synchronize-cycle`,
+  a `lang/*/synchronize-cycle.md` blokk-fájl) maradtak. A régi név a `product-text-check.py` `RETIRED` listáján;
+  visszafelé alias nincs (a telepítő a régi skill-mappát a fájllista szerint eltávolítja).
+- 2026-11-30 — a Felhasználó GitLab-próbája (*„kiadtam a create-pr parancsot … nem vette észre hogy nincs még
+  mergelve”*): a `feature/project-setup` ágról korábban már beolvadt egy MR (`!1`), az új MR nyitott volt; a
+  `finish-pr.py` a lista beolvasztott elemét vette előre, ezért a fő ágra váltott — a `main` még követte a régi
+  `.github/` keretfájlokat, így a váltás a régi `phase-close.py`-t írta vissza (`invalid choice: '09c'`). Javítás: a
+  nyitott PR / MR dönt elsőként; beolvasztottnak csak az számít, amelynek a feje (`headRefOid` / `sha`) az ág mai
+  csúcsa (`git fetch` után az `origin/<ág>`), különben `fp_stale` (`exit 1`, ágváltás nélkül); a fő ágra váltás után,
+  ha ott ágens-fájlok követettek, `fp_tracked_agent_files` (újratelepítés). Új T0: `finish-pr/reused-branch`. Rövid
+  teszt: a `finish-pr` T0-esetei (5) zöldek. Ciklus nélkül (a beállítás PR-je) a nyitott PR üzenete `fp_open_setup` (az `/as-merge` nélkül).
+  A Felhasználó projektjének helyreállítása (kérésére): vissza a `feature/project-setup` ágra; a 22:02-es telepítés
+  három, a régi nyilvántartásból kiesett fájlja (`finish-pr.py`, `setup-branch.py`, `as-09c-finish-pr`) törölve, a
+  keret újratelepítve a nyilvántartás beállításaival (Copilot, en/en, GitLab, gyakorló mód); a munkafa tiszta, a
+  `finish-pr.py` a nyitott `!2`-t jelzi.
+- 2026-11-30 — a Felhasználó jelzése (*„azt hiszi a master le van maradva”*): az `/as-finish-pr` belépő-kapuja
+  (`main-ahead-check.py`) a beolvasztás utáni, előrébb járó fő ágon megállt — a `finish-pr` most kivétel (`EXEMPT`: ő
+  hozza be a fő ágat); az átnevezés után a kapu kivétel-listái még a `synchronize-cycle` nevet hordták (a szinkron is
+  megállt volna): mostantól `synchronize`. Az ágens a kaput és a `finish-pr.py`-t egy hívásban futtatta, így a
+  script a kapu bukása után is lefutott, és a fő ág behozása — a helyi régi `main` még követte a `.github/`-ot, a
+  behozott ág a „Stop tracking” commitot hozta — a telepített keretet a lemezről is törölte. Javítás: a `09c` (hu, en)
+  kimondja, hogy a kapu és a script két külön hívás; a `finish-pr.py` a nyilvántartás hiányánál `fp_framework_gone`
+  (újratelepítés és a pluginok). A Felhasználó projektje (kérésére) újra helyreállítva: a négy maradék keretfájl
+  törölve, a keret és a korábbi pluginok (`sonar-remote`, `command`, `testmo`, `webhook`) újratelepítve; a
+  `02-sonar-remote` check PASS. Rövid teszt: `finish-pr`, `main-ahead` és a kapu-esetek (33) zöldek.
+- 2026-11-30 — a Felhasználó kérése (*„a project setup-nak legyen kötelezően a része az architektúra megadása (vagy
+  nyilatkozni hogy nem akarom még megadni) és a projekt dokumentációk begyűjtése … és a teszt management is”* — a
+  `specs/test-conventions.md`): a `00` (hu, en) új „A ciklusok előfeltétele — három kötelező bemenet” szakasza: az
+  architektúra (vagy a kimondott `nincs előírás — <indok>`), a projekt-dokumentációk begyűjtése a `## Projekt
+  referenciák`-ba (a repóból és a felhasználótól; vagy `nincs még — <indok>`) és a teszt-konvenciók a
+  `specs/test-conventions.md`-be (a `08` vázával: a `## 0. Koordináták` kitöltve, ha van, az `R01`; vagy a
+  `**Állapot:** még nincs megadva — <indok>` nyilatkozat); `undecided` itt nem mondható; új szakasz-szó
+  `test-conventions` (`teszt-konvenciók`); a minőségellenőrzés 4.c / 4.d pontja; a commit a
+  `specs/test-conventions.md`-t is viszi. A kapu: a `doc_parsers.SKILL_REQUIRED_FIELDS["add-cycles"]`
+  (`architecture`, `references`) és a `test_conventions_state` (`missing` · `not-yet` · `present`); a
+  `main-ahead-check.py` `cycle_prereq_gate`-je az `/as-add-cycles`-en megáll, és tételenként a pótlás parancsát, egy
+  példát és a „még nem” alakot adja (`mac_prereq_*`, hu, en); az `01` (hu, en) 1.b pontja minden más előtt futtatja.
+  A TC8 kapu a nyilatkozatot a hiányzó fájlként kezeli (`tc8_not_yet`); a `08` (hu, en) a nyilatkozatot az első
+  promótált tételnél a vázzal cseréli. Doksi (hu, en): `skills-and-agents` (`/as-project-setup`, `/as-add-cycles`),
+  `quick-start`. Új T0: `main-ahead-check/cycle-prereq`. Rövid teszt: az új eset zöld; parity `--strict`, termék
+  szövege zöld.
+- 2026-11-30 — a Felhasználó kérése (*„a project setup-nak az első init-kor rá kell kérdezni arra is hogy hol az LLD és
+  hol vannak az egyéb referenciák. Az add cycle meg addig nem indulhat, amíg nincs legalább az lld megadva”*): a `00`
+  (hu, en) a referenciákat az első beállításkor soronként kérdezi (HLD, LLD, API-leírás és -irányelv,
+  adatbázis-séma, egyéb referenciák; a repóban talált jelöltekkel), az LLD kötelező (a „nincs még” csak a többi
+  sorra); a sablon LLD-sora (hu, en) ezt mondja; a 4.d pont az LLD valós mutatóját kéri. A kapu: új
+  `doc_parsers.lld_pointer` (a `## Projekt referenciák` LLD-sora; üres, helyőrző, `—`, `undecided`, „nincs / még
+  nincs” → nincs mutató); a `cycle_prereq_gate` a referenciák tételét az LLD hiányánál is adja
+  (`mac_prereq_item_references` új szövege, hu, en). Az `01` (hu, en) a HLD/LLD-t a `## Projekt referenciák`
+  mutatóiból olvassa. Doksi: `skills-and-agents` (hu, en). A `main-ahead-check/cycle-prereq` az LLD három esetét is
+  méri (`nincs`, helyőrző, valós mutató). Rövid teszt: a belépő-kapu esetei (29) zöldek.
+- 2026-11-30 — a Felhasználó kérdése (*„ez is észreveszi? /as-add-cycle-before-current”*): nem vette — a skill a
+  belépő-kaput nem futtatta. Most a 0. lépése (hu, en) a `main-ahead-check.py --skill as-add-cycle-before-current`
+  (`exit 1` → szó szerint, STOP); a `CYCLE_PREREQ_SKILLS` és a `SKILL_REQUIRED_FIELDS` az előrevett ciklusra is
+  kéri az architektúrát, az LLD-t és a teszt-konvenciókat. A `main-ahead-check/cycle-prereq` ezt is méri. Rövid
+  teszt: az érintett esetek (5) zöldek.
+- 2026-11-30 — a Felhasználó jelzése (*„nem vette észre. És azt sem hogy nem volt még egy ciklus sem ami elé
+  bekerülhetne”*; a futás még az újratelepítés előtti szöveggel ment): a futó ciklust a `cycle-renumber.py` csak a
+  feladat és a név bekérése után kereste. Új `--check-running` kapcsoló (mellékhatás nélkül, `--insert` nélkül;
+  `crn_check_running_ok`, `crn_h_check_running`, hu, en); az `/as-add-cycle-before-current` 0. lépése (hu, en) a
+  belépő-kapu után, a feladat bekérése előtt futtatja (`exit 1` → szó szerint, STOP: `/as-add-cycles` /
+  `/as-quick-flow`). A `main-ahead-check/cycle-prereq` a futó ciklus nélküli esetet is méri. Rövid teszt: az
+  érintett esetek (10) zöldek.
+- 2026-11-30 — a Felhasználó jelzése (*„most létrehozta a roadmap-et de nem írta oda hogy ne használd productionben
+  … pedig oktató módban telepítettem”*): a gyakorló figyelmeztetést eddig csak a commit tette fel (`phase-commit.py`,
+  a ciklusvég lépései); a nyitott kérdésekkel álló, commitolatlan piszkozaton nem volt. Új feltételes beemelés:
+  `<!-- INCLUDE-TRAINING:shared/training-banner.md -->` — az `install-helper.py` (`_training_includes`) gyakorló
+  módban közönséges `INCLUDE`-dá alakítja, különben a markert a sorával együtt törli. Az új `shared/training-banner.md`
+  (hu, en): írás után azonnal `training_banner.py <fájl>`. Bekötve a 20 író skillbe (hu, en; a három gyakorló
+  változatba is). Új T0: `install/training-banner-on-write` (gyakorló: a blokk ott; normál: se blokk, se marker). A
+  Felhasználó projektjében a meglévő `specs/roadmap.md` piszkozatra a blokk felkerült; a keret újratelepítve. Rövid
+  teszt: az új eset zöld; parity default + `--strict`, termék szövege zöld.
+- 2026-12-01 — a Felhasználó jelzése (*„már írta hogy a validate-et kiadhatom, és most mégis leáll”*): a projekt dev
+  deployja és próba-telepítése is `not-needed`, a terv `Telepítést érint: igen` (új környezeti változók). A tervezés
+  kapuja (DA) ilyenkor nem kér kipróbálást (`_deploy_gate_active`), a validálás lintje (PS1, „próba-cél nélkül”)
+  viszont `package-smoke` sort és `Smoke-konfiguráció`-t követelt — a `07` a kör előtt megállt, `06`-ra mutató
+  hibaleírással. Javítás: közös `doc_parsers.deploy_gate_active` (`ready` dev deploy, vagy `ready` / `planned` /
+  `needed` próba-telepítés); a `run-tests.py` `cycle_deploy_affected`-je (a próba-telepítés, a `package-smoke`, a
+  PS1 és a várt kategóriák közös pontja) és a `package_smoke_trial_finding` ezt hívja (`rt_deploy_not_managed`, hu,
+  en); az `analyze-gate-check.py` is a közöset. A `pr-round` két tesztjének projektje `needed` próba-telepítést kap
+  (a régi alak telepítés nélküli projekten várt kipróbálást). Új T0: `run-tests/deploy-not-managed`. Rövid teszt: a
+  telepítéssel, kipróbálással, linttel, validálási és analízis-kapuval, PR-körrel kapcsolatos esetek (113) zöldek.
+  A Felhasználó projektjében a lint most PASS, a `07` belépője OK; a nyitott `failed-validation-01.md`-t a következő
+  zöld kör zárja.
+- 2026-12-01 — a Felhasználó kérdése (*„és miért mondta ezt: Affects deployment: yes — pedig nem kellett volna”*): a
+  `03a` szövege a mezőt csak a telepítést kezelő projektre írta elő, a telepítés nélküli projektre nem mondott
+  semmit — az ágens a `## Telepítést érintő változások` tábla találata (`src/main/resources/application*.yml`)
+  szerint `igen`-t írt. A `03a` (hu, en) most kimondja: ha a projekt nem kezel telepítést, a mező a tábla
+  találatától függetlenül `nem — a projekt nem telepít (…)`, a kipróbálás mezője nem íródik; a gépi mérés a
+  `run-tests.py --deploy-affected` (a közös `deploy_gate_active` után `DEPLOY-AFFECTED: no` az okkal — a
+  Felhasználó projektjén mérve).
+- 2026-12-01 — a Felhasználó jelzése (a `07` FAIL-ja): a `02-sonar-remote` szkennere `AccessDeniedException`-nel
+  állt meg a `/usr/src/.alespec-tls/<futás>` mappán — a `local-tls.py` futás-mappája `700`, a rootless podman
+  konténer felhasználója nem a tulajdonos (a projekten mérve: `ls` → `Permission denied`; `--userns=keep-id`-del
+  olvasható). Javítás mindkét Sonar-pluginban (`sonar-remote` 1.1.1, `sonar-local` 1.0.1): `podman_keep_id` — a
+  `podman run` parancs `--userns=keep-id`-et kap (ha nincs más `--userns`); a kapcsolók között
+  `sonar.scanner.excludeHiddenFiles=true` (a `.alespec-*`, `.github/`, `.claude/` mappákat a szkenner be sem járja —
+  a `.alespec-tls/` kulcsait a titok-kereső sem látja; a gépen a `sonar.scm.disabled` miatt a gitignore nem zár
+  ki). Új T0: `plugins/sonar-podman-hidden`. Rövid teszt: a Sonar-esetek (14 + 1) zöldek. A Felhasználó
+  projektjében a két plugin frissítve (`install-plugin.sh`), a `02-sonar-remote` check PASS. A kódreview `MF-01`-je
+  (`TIME_SERVER_URL` a terv konfigurációs táblájában, a kód nem olvassa) valós lelet — a Felhasználó döntése.
+- 2026-12-01 — a Felhasználó jelzése (a `07` 2. köre: *„HTTP 403 for SONAR_REMOTE_02_TOKEN”*): a token jó — a
+  projekten mérve (a keret betöltőjével, csak a válaszkódok): a `/api/qualitygates/project_status` 200, a
+  `/api/issues/search` 200, a `/api/ce/task?id=…` 200, de a `/api/components/show` és a `/api/ce/component` 403 —
+  egy SonarQube *analysis token* ezeket nem hívhatja. A `sonar-remote` (1.1.2) a projekt létezését a
+  minőségkapu végpontjával méri (200 / 404), a feldolgozásra a szkenner kimenetének `api/ce/task?id=` azonosítójával
+  vár (`ce_task_id`, `wait_for_task`; azonosító nélkül a régi út). A T0 álszervere az *analysis token*-t is utánozza
+  (`analysis_token`), a hamis szkenner kiírja a feladat-azonosítót; új T0: `sonar-remote/analysis-token`. Rövid
+  teszt: a Sonar-esetek (16) zöldek; a Felhasználó projektjében a plugin frissítve, a check PASS.
+- 2026-12-01 — a Felhasználó kérdése (*„hol látom hogy 1, 2, 3 kör volt? … de a sonarban?”*): a Sonar Activity
+  oldalán az elemzések egyformák voltak (a verzió mind `cycle-01`). Mindkét Sonar-plugin (`sonar-remote` 1.1.3,
+  `sonar-local` 1.0.2) az elemzést felcímkézi (`sonar.buildString`, `build_string`): a kör
+  `<ciklus>/<mappa>/round-NN` (pl. `cycle-01/validate/round-03`, a PR körében `pr-validate`), az alap-scan
+  `<ciklus>/base/<commit>` — szóköz nélkül (a parancs shellben fut). A `sonar-remote/analysis-token` a két címkét is
+  méri. Rövid teszt: a Sonar-esetek (16) zöldek; a Felhasználó projektjében a két plugin frissítve.
+- 2026-12-01 — a Felhasználó kérdése (*„miért nem az általam megjelölt projektbe megy minden?”*; döntése: *„Mindig az
+  adam-demo”*): a `sonar-remote` (1.2.0) minden elemzést a beállított `project_key`-be küld — a gépen és a CI
+  Community-ágán is (eddig `<project_key>-cycle-NN`); a ciklus első elemzése előtti alap-scant a kör-mappa
+  `baseline.json` jelölője dönti el (`baseline_done`; eddig a ciklus-projekt hiánya); a verzió marad a ciklus
+  azonosítója (az „új kód” a ciklusé), a körök címkéje a `sonar.buildString`. A `sonar-local` (saját konténer)
+  ciklusonkénti projektje nem változott. Doksi: a plugin docstringje, a `setup_plugin.md`, a `plugins.md` (hu, en).
+  A tesztek az új kulcsra (`path-prefix-baseline`, `ci-community`, `subcycle-key` — ez a verziót és a címkét is
+  méri). Rövid teszt: a Sonar-esetek (16) zöldek; a Felhasználó projektjében a plugin frissítve, a check PASS.
+- 2026-12-01 — **A Felhasználó próbája (adam-demo, 3. validálási kör): két hiba.** (1) A `run-tests.py` a
+  glob eredmény-fájlból (`target/surefire-reports/TEST-*.xml`) csak az utolsó friss találatot másolta a
+  kör-mappába, ráadásul `TEST-*.xml` néven — több tesztosztálynál kevesebb esetet számolt. Most minden friss
+  találat a saját nevén kerül a kör-mappába, a darabszám összeadódik, az `eredmeny` a minta a kör-mappában; a
+  `cycle-status.py` (hibajavító repró-teszt keresése) a mintát kibontja. Új T0: `run-tests/junit-glob`.
+  (2) A Sonar `new_coverage = 0.0` bukása konfigurációs hiány volt (a gyors sor nem írt `jacoco.xml`-t, a
+  scanner nem kapta meg a riport útját), de a tétel tesztírásra küldte az ágenst. A `sonar-remote` (1.2.1) és a
+  `sonar-local` (1.0.3) a scanner kimenetéből felismeri, hogy nem töltött be lefedettségi riportot, és a
+  lefedettségi tétel ezt mondja ki a teendővel (riport a gyors sorban, az út a projekt Sonar-beállításában); a
+  `FIX_INSTRUCTIONS` ezt a projekt-oldali beállítást megengedi. Doksi: `plugins.md` (hu, en) — a csak
+  integrációs teszttel lefedett kódhoz gyors teszt is kell. A Felhasználó döntése: a projekt-oldali út (a
+  validálás sorrendje marad). Rövid teszt: run-tests/cycle-status (46) és Sonar (16) zöld.
+- 2026-12-01 — **A Felhasználó újrafuttatott validálása (adam-demo, 1. kör): a Sonar a build kimenetét is
+  elemezte.** A `sonar.scm.disabled=true` (az alap-scan szemantikája) mellett a scanner nem nézi a `.gitignore`-t:
+  a `target/site/jacoco/` HTML-je és `prettify.js`-e 13 MAJOR találatot és 19 új szabálysértést hozott, a
+  lefedettség `0.5` lett. Javítás (`sonar-remote` 1.2.2, `sonar-local` 1.0.4): a git által ignorált utak
+  (`git ls-files --others --ignored --exclude-standard --directory`; a rejtettek nélkül, a saját `.gitignore`-ú
+  mappa fájljai nélkül) a `sonar.global.exclusions`-be kerülnek, így a projekt `sonar.exclusions`-e érvényben
+  marad; a `-D` kapcsolók idézve (POSIX `shlex.quote`, Windowson `list2cmdline`); a lefedettségi és sűrűségi
+  feltétel értéke `%`-kal (az ágens a `0.5`-öt 50%-nak olvasta). Doksi: `plugins.md` (hu, en). T0: az
+  `sr-verdicts` méri a kizárást. Rövid teszt: a Sonar-esetek (16) zöldek.
+- 2026-12-01 — **Két további javítás ugyanebből a próbából** (a Felhasználó: „amit jónak látsz”).
+  (1) **Elavult lefedettségi riport:** a scanner az előző éjszakai `target/site/jacoco/jacoco.xml`-t olvasta (a
+  kör a sajátját csak a Sonar után, a riport-kapunál készítette). A `sonar-remote` (1.2.3) és a `sonar-local`
+  (1.0.5) a riportot (a parancs és a `sonar-project.properties` útja, különben a scanner alapértelmezett helyei)
+  a kör `results.json`-jának `started_at`-jához méri: a régebbit a lefedettségi tétel és a riport megnevezi.
+  (2) **Utólag bekötött példány:** a `03-testmo-cases` (`after_plan_test`) a tesztterv után került be, és a
+  ciklusban sosem futott — szó nélkül. A `plugin-run.py --check` most `⚠` sorban kimondja, ha a mostani ág
+  ciklusa már túl van a példány egy ciklus-szintű pontján (a pont rekordja létezik, a példány nincs benne), és
+  kiírja a pótló parancsot; a `--only` egy már lefutott, nem javítható ponton is áll, ha új példányt pótol (a
+  korábbi eredmények maradnak, csak az új fut). Új kulcsok: `plr_missed_point`, `plr_catch_up`; a
+  `plr_h_only` súgója bővült. Az `00-project-setup` (hu, en) „Beállítás” lépése: a `⚠` sort tovább kell adni,
+  és a pótlást felajánlani. Doksi: `plugins.md` (hu, en) — a kézi hívások példái. T0: `plugin-run/missed-point`,
+  a Sonar-esetek az elavult riportot is mérik. Rövid teszt: plugin-run (22) és Sonar (16) zöld.
+- 2026-12-01 — **A Felhasználó harmadik validálása (tiszta lappal):** a Sonar-tétel helyesen mondta ki a
+  riport hiányát (a `target/` törölve, a gyors sor nem ír `jacoco.xml`-t — projekt-oldali teendő). Új hiba: a
+  kódreview a két Testmo-példány `config.json`-ját terven kívüli funkciónak (scope creep, Must fix) vette. A
+  `.alespec-plugins/` szándékosan a diffben van (a `framework_files.PROJECT_OWNED`, a `write-scope-check`
+  védi), de az `as-reviewer` (hu, en) szövege eddig azt mondta, hogy a `.alespec-*` mappák a hookon kívül
+  nincsenek benne. Most kimondja: benne van, nem a ciklus funkciója, a terv hatóköre nem vonatkozik rá,
+  terven kívüliség miatt soha nem Must fix — csak a biztonsága (titok-érték, ártó parancs). A Felhasználó
+  kérdése, miért nincs önjavító hurok: a projekt `--training-mode`-dal települt (a 07 rövid, javítás nélkül).
+- 2026-12-01 — **A gyakorló validálás rövid önjavító hurokkal** (a Felhasználó: „az oktató módban is legyen
+  önjavító hurok … 3 kör után tovább tudjon menni akkor is, ha van még benne must fix … max 3–4 perc alatt
+  GitHub Copilottal is lefusson, de mindent meg tudjon mutatni”). A gyakorló `07-validate` és
+  `validate-quick-flow` (hu, en) most legfeljebb három kört fut: az 1. teljes, utána legfeljebb két javítás (csak a
+  Must fix tételek, `as-implement-fixer` / `as-review-fixer` egy-egy hívással, a két kapuval: `write-scope-check`,
+  `contract-guard`) és egy-egy gyors kör (a teljes gyors készlet, a bukott plugin-példány `--only`-val, a review
+  csak review-tételnél; a nehéz tesztek nem futnak újra; megerősítő teljes kör nincs). A 3. kör után, vagy a
+  `failure-counter.py --max-fixes 2` `exit 3`/`exit 4`-e után **gyakorló elfogadás**: az új
+  `training-accept.py` a kör-mappába írja a `training-accept.json`-t (csak gyakorló telepítésben, az utolsó
+  lezárt körre), és a `validate-gate-check.py` záró kapuja ebből a maradék ✗ sorait `⚠ … gyakorló elfogadás`-ra
+  fordítja (a `phase-commit.py` is ezt hívja); a ciklus továbbmegy a 08-ra. Megállás csak nem javítható okból
+  (környezet, konfiguráció). A közös szöveg: `shared-{hu,en}/training-validate-loop.md`. A figyelmeztető blokk
+  (`tb_banner`, `training_banner.DEFAULT_TEXT`), a telepítő (`install.sh`, `install.ps1`) és a doksi
+  (installation, quick-start, lightweight-flow, full-flow, self-healing-loops, alespec-sdlc, cycle-artifacts;
+  hu, en) a régi „javító hurok nélkül” helyett ezt mondja. T0: `validate-gate-check/training-accept` (új), a
+  `T0/training-mode/<platform>` tartalmi elvárásai a hurokra igazítva; közben kiderült, hogy ez az eset a
+  korábbi figyelmeztetés-beemelés (`INCLUDE-TRAINING`) óta bukott — az elvárt eltérés most a gyakorló és a
+  figyelmeztető skillek. Rövid teszt: training-mode (claude, copilot) és training-accept/banner (17) zöld.
 
 ## 8. Végrehajtási utasítás
 

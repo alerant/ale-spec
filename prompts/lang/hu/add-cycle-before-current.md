@@ -35,4 +35,4 @@ _Ha a script nem futtatható, a link a parancs előtt:_
 ```
 <teljes flow: /as-write-spec input: @specs/<cycle-NN_priority_slug> | quick-flow: /as-quick-flow input: @specs/<cycle-NN_priority_quick-flow_slug>/cycle-design-input.md>
 ```
-*Az előrevett ciklus beolvasztása után a ciklusvég záró üzenete visszavezet a felfüggesztett ciklusba (`/as-synchronize-cycle`)."*
+*Az előrevett ciklus beolvasztása után a ciklusvég záró üzenete visszavezet a felfüggesztett ciklusba (`/as-synchronize`)."*

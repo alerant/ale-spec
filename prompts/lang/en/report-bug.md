@@ -50,7 +50,7 @@
 **Why:** the `<cycle-NN.M_bugfix_slug>` bugfix cycle runs first (`/as-report-bug`)
 **<field:f_bugfix_cycle>:** `<cycle-NN.M_bugfix_slug>`
 
-While this file is here, the phase skills **stop**. On returning — after the bugfix cycle has been merged — first: `/as-synchronize-cycle input: @specs/<this cycle>`. At the end of the sync this file is deleted, committed.
+While this file is here, the phase skills **stop**. On returning — after the bugfix cycle has been merged — first: `/as-synchronize input: @specs/<this cycle>`. At the end of the sync this file is deleted, committed.
 <!-- ANCHOR:hianyzo-adat-kerdes -->
 *"One thing is still missing from the bug report: <the missing data — e.g. the reproduction steps / the affected release / the expected behavior>. <a single, concrete question>"*
 <!-- ANCHOR:itelet-kerdes -->
@@ -67,9 +67,9 @@ python3 <platform-scripts-mappa>/phase-commit.py --phase report-bug-fix --cycle 
 ```
 
 _If the script cannot run, the link before the command:_
-*<doc-link:`/as-synchronize-cycle`|skills-and-agents#as-synchronize-cycle>*
+*<doc-link:`/as-synchronize`|skills-and-agents#as-synchronize>*
 ```
-/as-synchronize-cycle input: @specs/<cycle-NN-name>
+/as-synchronize input: @specs/<cycle-NN-name>
 ```
 *"*
 <!-- ANCHOR:zaro-uzenet-nem-hiba -->
@@ -95,4 +95,4 @@ _If the script cannot run, the link before the command:_
 ```
 <full flow: /as-write-spec input: @specs/<cycle-NN.M_bugfix_slug> | quick-flow: /as-quick-flow input: @specs/<cycle-NN.M_bugfix_quick-flow_slug>/bugfix-01/bug-report.md>
 ```
-*<If a suspended cycle stands:> After the bugfix cycle has been merged, switch back to the suspended branch and run: `/as-synchronize-cycle input: @specs/<cycle-NN-name>`."*
+*<If a suspended cycle stands:> After the bugfix cycle has been merged, switch back to the suspended branch and run: `/as-synchronize input: @specs/<cycle-NN-name>`."*

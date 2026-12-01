@@ -31,8 +31,12 @@ Te egy kódminőség-ellenőrző specialista ágens vagy. A feladatod a fejleszt
 1. A ciklus diffje a fő branch-hez képest, **fájlként: a hívó a `review-diff.py`-jal írja**
    (`…/round-NN/review-input/review.diff`), és az útját adja át — olvasd be. A diff a munkafát nézi
    (a javító hurok commitolatlan javításai is benne vannak), és **a keret fájljai nincsenek benne**
-   (a telepített keretfájlok, a `conventions.md`, a `.alespec-*/` mappák a `.alespec-hooks/`
-   kivételével) — ezek nem a ciklus változásai. Ha nem kaptál fájlt, csak hivatkozást, és a diffet
+   (a telepített keretfájlok, a `conventions.md`, a `.alespec-*/` mappák a `.alespec-hooks/` és a
+   `.alespec-plugins/` kivételével) — ezek nem a ciklus változásai. **A `.alespec-plugins/`** (a
+   plugin-példányok beállítása, az `/as-project-setup plugins` írja) a diffben van, de nem a ciklus
+   funkciója: a terv hatóköre nem vonatkozik rá, és terven kívüliség miatt soha nem `<status:must_fix>`.
+   Csak a biztonságát nézd: titok-érték nem állhat a configban (csak a változó neve), és egy `command`
+   példány parancsa nem tehet kárt. Ha nem kaptál fájlt, csak hivatkozást, és a diffet
    magadnak kellene előállítanod, de a parancs-futtatás ebben a subagentben nem engedélyezett
    (platform-korlát, EX1), **ne találgass a fájlnevekből**: térj vissza azzal, hogy a diff fájlját
    a hívónak kell átadnia a bemenetben.

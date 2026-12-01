@@ -232,7 +232,7 @@ function Show-Welcome {
     Write-Host "  ${DIM}AleSpec source: ${CYAN}${SCRIPT_DIR}${RESET}"
     Write-Host ""
     if ($script:TRAINING_MODE) {
-        Write-Host "  ${RED}${BOLD}TRAINING MODE — DO NOT USE IN PRODUCTION. 05-analyze, 07-validate and validate-quick-flow are the short training versions (no fix loop).${RESET}"
+        Write-Host "  ${RED}${BOLD}TRAINING MODE — DO NOT USE IN PRODUCTION. 05-analyze, 07-validate and validate-quick-flow are the short training versions (at most three validation rounds; open items are accepted).${RESET}"
         Write-Host ""
     }
     Write-Separator
@@ -1254,7 +1254,7 @@ function Show-Summary {
     # ── Gyakorló mód ──
     if ($script:TRAINING_MODE) {
         Write-Host ""
-        Write-Host "  ${RED}${BOLD}TRAINING MODE — DO NOT USE IN PRODUCTION. 05-analyze, 07-validate and validate-quick-flow are the short training versions (no fix loop).${RESET}"
+        Write-Host "  ${RED}${BOLD}TRAINING MODE — DO NOT USE IN PRODUCTION. 05-analyze, 07-validate and validate-quick-flow are the short training versions (at most three validation rounds; open items are accepted).${RESET}"
     }
 
     if ($script:PLATFORM_CHOICE -like "antigravity*") {
@@ -1386,7 +1386,7 @@ Parameters:
                          there is none, it is not decided, and /as-project-setup asks.
                          '-SddMode centralized' needs github or gitlab.
   -TrainingMode          training mode: 05-analyze, 07-validate and validate-quick-flow are
-                         installed in a short version (no fix loop, one review) that runs in
+                         installed in a short version (short fix loops, at most three rounds) that runs in
                          minutes; every cycle file gets a red warning. Only with
                          -SddMode isolated; a reinstall without it brings back the full
                          versions. Not for real projects.

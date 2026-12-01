@@ -17,6 +17,7 @@ shared:
 ---
 # SDD (Spec-Driven Development) — Simplified (Lightweight) Flow
 <!-- INCLUDE:lang/output-language.md#output-language -->
+<!-- INCLUDE-TRAINING:shared/training-banner.md -->
 <!-- INCLUDE:shared/context-check.md -->
 
 ## When to use this flow, and when the full alespec?

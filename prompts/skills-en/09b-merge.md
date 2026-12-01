@@ -27,6 +27,7 @@ shared:
 ---
 # 09b — Merge (with the validation of the PR round)
 <!-- INCLUDE:lang/output-language.md#output-language -->
+<!-- INCLUDE-TRAINING:shared/training-banner.md -->
 <!-- INCLUDE:shared/context-check.md -->
 
 <!-- INCLUDE:shared/file-writes.md -->

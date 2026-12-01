@@ -19,7 +19,7 @@
   "as-external-review-process": "alespec helper command — the digest of the external review (PR / MR) comments and deciding what to change; the spec / plan phase fixes from it.",
   "as-add-cycle-before-current": "alespec helper — an urgent, non-bug cycle before the running one: it and the later cycles move back by one, the running one is suspended.",
   "as-report-alespec-issue": "alespec helper — an analysis of the framework getting stuck, for its developers; no customer data goes out, with approval.",
-  "as-synchronize-cycle": "alespec helper — synchronise a cycle: the fresh main branch, lifting a suspension, incorporating a bugfix.",
+  "as-synchronize": "alespec helper — synchronise a cycle: the fresh main branch, lifting a suspension, incorporating a bugfix.",
   "as-cycle-status": "alespec helper — the phase state of the cycles on both paths; --write: the cycle-status.md of a cycle.",
   "as-export-doc": "alespec helper — a versioned PDF from markdown docs (with mermaid diagrams) into the export/ folder.",
   "as-quick-flow": "alespec quick-flow — a simplified three-phase flow for small tasks: spec-plan.md, tasks.md, implementation.",

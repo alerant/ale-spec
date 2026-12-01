@@ -14,6 +14,7 @@ shared:
 ---
 # Add cycle before current — an urgent cycle before the running cycle
 <!-- INCLUDE:lang/output-language.md#output-language -->
+<!-- INCLUDE-TRAINING:shared/training-banner.md -->
 
 This is **not a phase** but a helper command: a **non-bug**, urgent task gets a cycle of its own that goes **before the running cycle** — it takes the number of the running cycle (`cycle-NN_priority_<name>`, in the quick flow `cycle-NN_priority_quick-flow_<name>`), the running cycle and every cycle not closed behind it **move back by one**, the running one is **suspended**, and after the urgent cycle is merged it continues with the synchronization — the same way as after a bugfix cycle. **For a bug this is not the entry**, `/as-report-bug` is (it gives the sub-numbered bugfix cycle and the bug report). It writes no code and runs no phase (`PE1`).
 
@@ -41,6 +42,22 @@ This is **not a phase** but a helper command: a **non-bug**, urgent task gets a 
 <!-- INCLUDE:shared/untrusted-input.md -->
 
 ---
+
+## 0. The prerequisite of the cycles — before anything else
+
+```bash
+python3 <platform-scripts-mappa>/main-ahead-check.py --skill as-add-cycle-before-current
+```
+
+`exit 1` → **STOP**: print its output **word for word** — something of the mandatory inputs of the project setup (architecture, project documents with at least the LLD, test conventions) is missing, or a gate of `conventions.md` stops; the output gives the commands of the completion with examples. Do not ask about them in their place, and do not open a cycle.
+
+Then — still before asking for the task — whether there is a running cycle the new one can go before (without side effects):
+
+```bash
+python3 <platform-scripts-mappa>/cycle-renumber.py --check-running
+```
+
+`exit 1` → **STOP**: print its output word for word (for example: there is no running cycle yet — `/as-add-cycles` opens the first cycle, `/as-quick-flow` a small task), and do not ask for the task.
 
 ## 1. The input
 
@@ -114,4 +131,4 @@ On the new branch, in the `opened.folder` folder the **`cycle-design-input.md`**
 
 `phase-commit.py --phase add-cycle-before-current` commits the new folder, `specs/roadmap.md` and `specs/renumber-log.md` (`cycle-NN: add-cycle-before-current`). `exit 1` → it stopped without a commit: carry out what the output says, and call again.
 
-**The return:** the priority cycle runs through the usual way (`02`–`09`, or quick-flow + the merge branch), at the merge it bumps `MINOR` (not `PATCH`). The closing message of the cycle end — based on the `<field:f_suspended_cycle>` field of `cycle-design-input.md`, from the script — warns about the suspended cycle, standing on the main branch it gives the switch command too; the first step on the suspended branch: `/as-synchronize-cycle` — it merges the roadmap by the log.
+**The return:** the priority cycle runs through the usual way (`02`–`09`, or quick-flow + the merge branch), at the merge it bumps `MINOR` (not `PATCH`). The closing message of the cycle end — based on the `<field:f_suspended_cycle>` field of `cycle-design-input.md`, from the script — warns about the suspended cycle, standing on the main branch it gives the switch command too; the first step on the suspended branch: `/as-synchronize` — it merges the roadmap by the log.

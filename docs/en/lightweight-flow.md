@@ -131,14 +131,14 @@ Walking through a small task. There is **a single starting prompt** here; after 
 # ⑥  Mandatory validation
 /as-validate-quick-flow input: @specs/cycle-03_quick-flow_add-health-check
    → tests + static checks + code review, with a fix loop → PASS → tasks.md = Done
-   → (in a training installation: one round, without a fix loop; FAIL → a failure description for the quick-flow)
+   → (in a training installation: at most three rounds with a short fix loop, then a training acceptance)
 ```
 
 > If it turns out during the interview (②) that the task is bigger after all, the agent stops here and proposes the full flow (`01-add-cycles`) — see the "it outgrows this" branch of the [flowchart](#flowchart). The decision to switch flows is yours.
 
 ## The mandatory validation, the inputs and the write boundary
 
-**In a training installation** (`--training-mode`) the mandatory validation is one round, without a fix loop: on a failure a failure description comes for the quick-flow — see [Training mode](installation.md#training-mode---training-mode).
+**In a training installation** (`--training-mode`) the mandatory validation runs at most three rounds with a short fix loop, and after round 3 it goes on with the items left open too (training acceptance) — see [Training mode](installation.md#training-mode---training-mode).
 
 **HTTPS in the quick-flow.** For an HTTPS connection phase 1 names the source of the trusted CA, and plans a negative test (an unknown CA → the connection is refused). With `HTTPS everywhere: yes` the entry of the validation **warns** about the `http://` addresses of `spec-plan.md` (`analyze-gate-check.py --http-only`, with the `HTTP exceptions` list) — there is no gate, the `TLS connections` table and its gate checks belong to the full flow; the review treats a plain HTTP mock as `Must fix` here too, and `local-tls.py` can be used here too.
 

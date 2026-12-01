@@ -544,7 +544,7 @@ def suspended_resume(c):
             read_from = _extract(target["ref"], target["folder"], tmp) if target.get("folder") else None
         folder = target.get("folder") or f"specs/{m.group(0)}"
         name = Path(folder).name
-        cmd = f"/as-synchronize-cycle input: @{folder}"
+        cmd = f"/as-synchronize input: @{folder}"
         expected = None
         if read_from is not None:
             try:
@@ -567,7 +567,7 @@ def emit_resume(links, r):
     """A folytatás-farok: a figyelmeztetés, (munkafánál a `cd`, egy másik ágon állva a `git switch`),
     a `/clear` és a szinkron parancsa, a várható lépés, és — interaktív, gites futásban — a
     visszaváltás kérdése."""
-    out = [commit_line(), link(links, "skills-and-agents#as-synchronize-cycle", "`/as-synchronize-cycle`")]
+    out = [commit_line(), link(links, "skills-and-agents#as-synchronize", "`/as-synchronize`")]
     sfx = "_priority" if r.get("kind") == "priority" else ""
     if r["waiting"]:
         out.append(ui("pc_resume_wait" + sfx, waiting=r["waiting"], name=r["name"], branch=r["branch"],
@@ -728,7 +728,7 @@ def main():
         # a futó ciklusban: az olvasó fázis (a spec) lezárt → újrajárás a szinkronnal;
         # különben (és egy új hibajavító ciklusban) a ciklus első nyitott fázisa
         if unincorporated_bug(c) is not None and spec_closed(c):
-            return emit(links, f"/as-synchronize-cycle input: @{c}", "as-synchronize-cycle")
+            return emit(links, f"/as-synchronize input: @{c}", "as-synchronize")
         cmd, key = first_open_phase_next(c)
         if cmd.startswith("/as-quick-flow") and unincorporated_bug(c) is not None:
             cmd = f"/as-quick-flow input: @{cycle_rel(unincorporated_bug(c))}"

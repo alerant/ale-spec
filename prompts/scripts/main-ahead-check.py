@@ -4,7 +4,7 @@ LLM nélkül, egyetlen hívással. Hét vizsgálat, ebben a sorrendben:
 
   1. a `conventions.md` formátum-jelölője (`Konvenciók formátuma: 5`): hiányzik vagy
      régebbi → `exit 1`, a `/as-project-setup frissítés` (en: `update`) paranccsal.
-     Kivétel az `as-project-setup` és az `as-synchronize-cycle` (a fő ág frissített
+     Kivétel az `as-project-setup` és az `as-synchronize` (a fő ág frissített
      `conventions.md`-jét épp ő hozza át; utána a következő fázis belépője újra mér); az
      `as-cycle-status` csak figyelmeztet.
      Ez a lépés minden más kivétel ELŐTT fut (CI-ben, No-VCS-ben, a fő ágon is);
@@ -16,12 +16,12 @@ LLM nélkül, egyetlen hívással. Hét vizsgálat, ebben a sorrendben:
      (`.alespec-requests/conventions-pending.md`), az üzenet első sora ezt mondja, a
      jóváhagyás parancsával. Kivétel az
      `as-project-setup` (ő javítja), az `as-report-bug` (a hibát akkor is rögzíteni kell, ha
-     a konvenció hibás) és az `as-synchronize-cycle` (a fő ág `conventions.md`-jét hozza át); az
+     a konvenció hibás) és az `as-synchronize` (a fő ág `conventions.md`-jét hozza át); az
      `as-cycle-status` csak figyelmeztet. Ugyanaz a szabály, mint a
      `conventions-check.py values`-é;
   2. a felfüggesztett ciklus (`suspended.md` a ciklus mappájában) — ha a mappa ismert
-     (`--cycle`, vagy az ág nevéből) → `exit 1`, a `/as-synchronize-cycle` paranccsal.
-     Kivétel: `synchronize-cycle`, `report-bug`, `add-cycle-before-current`; a
+     (`--cycle`, vagy az ág nevéből) → `exit 1`, a `/as-synchronize` paranccsal.
+     Kivétel: `synchronize`, `report-bug`, `add-cycle-before-current`; a
      `cycle-status` csak figyelmeztet. A `--suspension` a felfüggesztést okozó ciklust a
      `Hibajavító ciklus` vagy az `Előrevett ciklus` mezőből olvassa. CI-ben és
      No-VCS-ben is fut;
@@ -86,7 +86,7 @@ Menete: `git fetch origin <fő branch>`, majd `git log HEAD..origin/<fő branch>
 Remote nélkül a helyi fő branch-csel vet össze (párhuzamos ciklusok
 worktree-ben).
 
-Felfüggesztés-mód (az `as-synchronize-cycle` A ága hívja, a jelölő törlése előtt):
+Felfüggesztés-mód (az `as-synchronize` A ága hívja, a jelölő törlése előtt):
 
   main-ahead-check.py --suspension specs/<ciklus> [--main <ág>]
 
@@ -138,23 +138,26 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 from lang_keys import commands, fld, load_keys, st, ui  # noqa: E402
 from doc_parsers import (CONVENTIONS_FORMAT, SKILL_REQUIRED_FIELDS, UNDECIDED_FIELDS,  # noqa: E402
-                         bound_error_line, bound_field_errors, deploy_state, undecided_fields)
+                         bound_error_line, bound_field_errors, deploy_state, lld_pointer, test_conventions_state,
+                         undecided_fields)
 
 # ő vezeti át a régi formátumot · a szinkron hozza át a fő ág frissített `conventions.md`-jét (a jelölőt
 # és a kötött mezőket nem használja; ha utána is régi, a következő fázis belépője megáll)
-FORMAT_EXEMPT = {"project-setup", "synchronize-cycle"}
+FORMAT_EXEMPT = {"project-setup", "synchronize"}
 # ő javítja · a hibát akkor is rögzíteni kell · a szinkron hozza át a fő ág `conventions.md`-jét
-VALUES_EXEMPT = {"project-setup", "report-bug", "synchronize-cycle"}
+VALUES_EXEMPT = {"project-setup", "report-bug", "synchronize"}
 # ő oldja fel · a hibát akkor is rögzíteni kell · épp egy futó ciklus mellett, annak ágán fut
-SUSPENSION_EXEMPT = {"synchronize-cycle", "report-bug", "add-cycle-before-current"}
+SUSPENSION_EXEMPT = {"synchronize", "report-bug", "add-cycle-before-current"}
 
 # A külső review terelése a tervezési fázisok belépőjén: a skill normalizált neve → a fázis.
 REVIEW_PHASE = {"write-spec": "02", "write-code-plan": "03a", "write-test-plan": "03b"}
 
 # A kivételek a skill normalizált nevével (`as-` és a fázisszám nélkül):
 EXEMPT = {
-    "synchronize-cycle",                    # ő oldja fel
+    "synchronize",                          # ő oldja fel
     "merge",                                # a PR-es ciklusvég maga hozza be
+    "finish-pr",                            # a beolvasztott PR után a fő ág épp ezért jár előrébb:
+                                            # ő hozza be (a `finish-pr.py`)
     "merge-deploy-test",                    # a PR nélküli ciklusvég nem hoz be: a saját
                                             # `pr-round.py fresh`-ével méri, és a szinkronra küld
     "project-setup", "add-cycles",           # a branch-nyitó preflight méri
@@ -456,7 +459,7 @@ def suspension_gate(skill, cycle_rel, root):
         return None
     warn_only = skill in WARN_ONLY
     print(("⚠ " if warn_only else "⛔ ") + ui("mac_suspended", cycle=cycle_rel)
-          + "\n\n" + commands(f"    /as-synchronize-cycle input: @{cycle_rel}"))
+          + "\n\n" + commands(f"    /as-synchronize input: @{cycle_rel}"))
     return 0 if warn_only else 1
 
 
@@ -471,6 +474,8 @@ def fields_gate(skill, conventions):
     needed = SKILL_REQUIRED_FIELDS.get(skill, ())
     hits = undecided_fields(text)
     stops = [(k, hits[k]) for k in needed if k in hits]
+    if skill in CYCLE_PREREQ_SKILLS:
+        return cycle_prereq_gate(skill, stops, conventions.parent)
     if not stops:
         return None
     lines = ["⛔ " + ui("mac_undecided", skill=skill)]
@@ -479,6 +484,32 @@ def fields_gate(skill, conventions):
                                  cmd=f"/as-project-setup {UNDECIDED_FIELDS[key][0]}"))
     lines += ["", ui("mac_undecided_tail")]
     print("\n".join(lines))
+    return 1
+
+
+# A ciklusok előfeltétele (a `00` kötelező bemenetei): az architektúra, a projekt-dokumentációk
+# (`## Referenciák`) és a teszt-konvenciók (`specs/test-conventions.md`) — megadva, vagy kimondva,
+# hogy még nem. Hiányzáskor a megállás a pótlás parancsait példákkal adja.
+CYCLE_PREREQ_SKILLS = {"add-cycles", "add-cycle-before-current"}
+
+
+def cycle_prereq_gate(skill, stops, root):
+    """Az architektúra (`undecided` nem lehet), a projekt-dokumentációk — **legalább az LLD mutatója** (a
+    ciklusok tervezése ebből indul; `még nincs` itt nem elég) — és a teszt-konvenciók."""
+    keys = [key for key, _ in stops if key != "references"]
+    try:
+        text = (Path(root) / "conventions.md").read_text(encoding="utf-8")
+    except OSError:
+        text = ""
+    if "references" in dict(stops) or not lld_pointer(text):
+        keys.append("references")
+    items = [ui("mac_prereq_item_" + key, cmd=commands(f"/as-project-setup {UNDECIDED_FIELDS[key][0]}"))
+             for key in keys]
+    if test_conventions_state(root) == "missing":
+        items.append(ui("mac_prereq_item_test_conventions", cmd=commands("/as-project-setup test-conventions")))
+    if not items:
+        return None
+    print("\n".join(["⛔ " + ui("mac_prereq_head", skill=skill), ""] + items + ["", ui("mac_prereq_tail")]))
     return 1
 
 
@@ -730,7 +761,7 @@ def main():
     lines += [f"  - {l}" for l in log.splitlines()]
     if n > 5:
         lines.append(f"  - … (+{n - 5})")
-    lines += ["", ui("mac_recommend"), "", commands(f"    /as-synchronize-cycle input: @{cycle}"), ""]
+    lines += ["", ui("mac_recommend"), "", commands(f"    /as-synchronize input: @{cycle}"), ""]
     lines.append(ui("mac_warn_only") if warn_only else ui("mac_offer"))
     print("\n".join(lines))
     return 0 if warn_only else 1

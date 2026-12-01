@@ -19,7 +19,7 @@
   "as-external-review-process": "[pr: <szám vagy URL>]",
   "as-add-cycle-before-current": "<a sürgős feladat leírása> | brainstorm: NN",
   "as-report-alespec-issue": "<mi volt a baj a keret működésével>",
-  "as-synchronize-cycle": "input: @specs/cycle-NN-<név>",
+  "as-synchronize": "input: @specs/cycle-NN-<név>",
   "as-cycle-status": "[a ciklus neve vagy útja]",
   "as-export-doc": "[markdown fájl(ok)]",
   "as-quick-flow": "input: <a feladat egy mondatban> | brainstorm: NN",

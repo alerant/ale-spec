@@ -23,6 +23,7 @@ shared:
 ---
 # 01 — Ciklusok kezelése
 <!-- INCLUDE:lang/output-language.md#output-language -->
+<!-- INCLUDE-TRAINING:shared/training-banner.md -->
 <!-- INCLUDE:shared/context-check.md -->
 
 ---
@@ -39,6 +40,7 @@ Ez a folyamat **1. fázisa (0–9)**: 0-init · **1-ciklusok ←** · 2-spec · 
 ## <field:f_prerequisite>
 
 1. **`conventions.md` létezés-ellenőrzés:** olvasd be a projekt gyökerében a `conventions.md`-t. Ha nem létezik, STOP — térjenek vissza a `00` projekt-beállítás fázishoz (`/as-project-setup`).
+1.b **A ciklusok előfeltétele — minden más előtt:** `python3 <platform-scripts-mappa>/main-ahead-check.py --skill as-add-cycles`. `exit 1` → **STOP**: a kimenetét írd ki **szó szerint** — a projekt-beállítás három kötelező bemenetéből (architektúra, projekt-dokumentációk, teszt-konvenciók) hiányzik valami, és a kimenet a pótlás parancsait példákkal adja. Ne kérdezz rá helyettük, és ne kezdj ciklust.
 2. **Git-preflight (közös leírás):** a 01 **branch-nyitó** fázis — a *teljes* preflight vonatkozik rá (no-VCS kapu + munkafa-ellenőrzés + branch-nyitó preflight: friss, tiszta `main`, illetve resume-felismerés). A tényleges ágnyitást (`cycle-open.py --create`) **nem** itt futtatod, hanem a ciklusszám + név meghatározása UTÁN, az adott mód (A/B/C) lezárásában (BD5).
 
 <!-- INCLUDE:shared/git-preflight.md -->
@@ -190,7 +192,7 @@ A teljes roadmap az **első ciklus feature branch-én** készül és commitolód
 
 ### Feladatod
 
-A HLD/LLD alapján határozd meg a fejlesztési ciklusokat, és írd le őket a `specs/roadmap.md` fájlba.
+A HLD/LLD alapján határozd meg a fejlesztési ciklusokat, és írd le őket a `specs/roadmap.md` fájlba. **A forrásuk a `conventions.md` `## <sec:cv_references>` szakasza:** az LLD mutatója kötelező (a belépő ellenőrizte), a HLD-é, ha van — olvasd be őket (fájl a repóban; URL-nél a felhasználótól kérd a tartalmat vagy egy kivonatot, ha nem éred el). Ha a felhasználó más bemenetet is adott (`input: @…`, `brainstorm: NN`), az mellettük érvényes.
 
 **A legfontosabb elv: vertikális vágás.** Ne réteg szerint vágj (pl. "Cycle 1: adatbázis, Cycle 2: API"), hanem feature szerint — minden ciklus végén legyen egy tesztelhető, end-to-end működő viselkedés.
 

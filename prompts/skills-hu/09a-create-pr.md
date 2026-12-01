@@ -25,6 +25,7 @@ shared:
 ---
 # 09a — PR létrehozása
 <!-- INCLUDE:lang/output-language.md#output-language -->
+<!-- INCLUDE-TRAINING:shared/training-banner.md -->
 <!-- INCLUDE:shared/context-check.md -->
 
 <!-- INCLUDE:shared/file-writes.md -->

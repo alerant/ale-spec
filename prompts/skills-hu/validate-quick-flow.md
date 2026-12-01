@@ -37,6 +37,7 @@ shared:
 ---
 # Quick-flow validálás és kódreview
 <!-- INCLUDE:lang/output-language.md#output-language -->
+<!-- INCLUDE-TRAINING:shared/training-banner.md -->
 <!-- INCLUDE:shared/context-check.md -->
 
 <!-- INCLUDE:shared/file-writes.md -->

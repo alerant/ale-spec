@@ -36,7 +36,7 @@ _The goal of the project in one or two sentences. What is the task of the system
 During development and doc-sync (08), the global design, API and external reference documents below are authoritative. The agent must take them into account when planning cycles and when comparing the generated documentation for drift:
 
 - **HLD (High Level Design):** _(e.g. docs/design/hld.md, or leave it empty)_
-- **LLD (Low Level Design):** _(e.g. docs/design/lld.md, or leave it empty)_
+- **LLD (Low Level Design):** _(**mandatory** — `/as-add-cycles` plans the cycles from it, and does not start without it; e.g. docs/design/lld.md or the URL of a Confluence page)_
 - **API specification / API descriptors:** _(e.g. docs/api/openapi.yaml, or leave it empty; if it is filled in, the DS22 Layer 2 check of 08-doc-sync compares the generated interface/endpoint inventory against it)_
 - **API design guideline / API policy (BD9):** _(e.g. docs/api/guidelines.md or a URL, or leave it empty — REST conventions, versioning, error format, naming. Phases 02–03 work from this. **For a large document**, do not put the full text here: a pointer + a concise rule checklist prepared with the `as-researcher` — BD10.)_
 - **Database schema:** _(e.g. docs/db/schema.sql, or leave it empty)_

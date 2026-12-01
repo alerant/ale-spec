@@ -23,6 +23,7 @@ shared:
 ---
 # 01 — Managing cycles
 <!-- INCLUDE:lang/output-language.md#output-language -->
+<!-- INCLUDE-TRAINING:shared/training-banner.md -->
 <!-- INCLUDE:shared/context-check.md -->
 
 ---
@@ -39,6 +40,7 @@ This is **phase 1 (0–9)** of the process: 0-init · **1-cycles ←** · 2-spec
 ## <field:f_prerequisite>
 
 1. **`conventions.md` existence check:** read `conventions.md` at the project root. If it doesn't exist, STOP — send them back to the `00` project setup phase (`/as-project-setup`).
+1.b **The prerequisite of the cycles — before anything else:** `python3 <platform-scripts-mappa>/main-ahead-check.py --skill as-add-cycles`. `exit 1` → **STOP**: print its output **word for word** — something of the three mandatory inputs of the project setup (architecture, project documents, test conventions) is missing, and the output gives the commands of the completion with examples. Do not ask about them in their place, and do not start a cycle.
 2. **Git preflight (shared description):** 01 is the **branch-opening** phase — the *full* preflight applies to it (no-VCS gate + working-tree check + branch-opening preflight: fresh, clean `main`, and resume detection). You do **not** run the actual branch opening (`cycle-open.py --create`) here, but AFTER the cycle number + name have been determined, at the closing of the given mode (A/B/C) (BD5).
 
 <!-- INCLUDE:shared/git-preflight.md -->
@@ -191,7 +193,7 @@ The full roadmap is created and committed on the **first cycle's feature branch*
 
 ### Your task
 
-Based on the HLD/LLD, determine the development cycles, and describe them in the `specs/roadmap.md` file.
+Based on the HLD/LLD, determine the development cycles, and describe them in the `specs/roadmap.md` file. **Their source is the `## <sec:cv_references>` section of `conventions.md`:** the pointer of the LLD is mandatory (the entry checked it), that of the HLD if there is one — read them (a file in the repo; with a URL ask the user for the content or an extract if you cannot reach it). If the user gave another input too (`input: @…`, `brainstorm: NN`), it applies next to them.
 
 **The most important principle: vertical slicing.** Don't slice by layer (e.g. "Cycle 1: database, Cycle 2: API"), but by feature — every cycle should end with a testable, end-to-end working behavior.
 

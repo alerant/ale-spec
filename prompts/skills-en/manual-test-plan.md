@@ -15,6 +15,7 @@ shared:
 ---
 # Manual test plan (`as-manual-test-plan`) — a helper command
 <!-- INCLUDE:lang/output-language.md#output-language -->
+<!-- INCLUDE-TRAINING:shared/training-banner.md -->
 <!-- INCLUDE:shared/context-check.md -->
 
 ---

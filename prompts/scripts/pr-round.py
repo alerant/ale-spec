@@ -523,7 +523,7 @@ def fresh_decision(cycle, conventions="conventions.md"):
     back = f"/as-merge-deploy-test input: @{name}"
     missing = [ref for ref, sha in tips if not _ancestor(sha, "HEAD")]
     if missing:
-        steps = [f"/as-synchronize-cycle input: @{name}", validate_cmd, *then, back]
+        steps = [f"/as-synchronize input: @{name}", validate_cmd, *then, back]
         return {"code": 1, "kind": "sync",
                 "lines": [ui("prr_fresh_sync", refs=", ".join(missing), tips=tip_text),
                           ui("prr_fresh_todo"), *[f"  {i}. {s}" for i, s in enumerate(steps, 1)]]}

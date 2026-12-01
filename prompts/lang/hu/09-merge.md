@@ -35,11 +35,11 @@ _Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben — a par
 
 _Hibajavító ciklusnál, ha a `bugfix-01/bug-report.md` `Felfüggesztett ciklus` mezője egy ciklust nevez meg, és az még felfüggesztve áll, a parancs helyett a folytatása:_
 > `Commit: <azonosító> — <üzenet>`
-> *<doc-link:`/as-synchronize-cycle`|skills-and-agents#as-synchronize-cycle>*
+> *<doc-link:`/as-synchronize`|skills-and-agents#as-synchronize>*
 > ⚠ *A hibajavító ciklus kész — a felfüggesztett ciklus most folytatható: `<cycle-NN-név>`, ág `<ág>`; ott állt meg: <az első le nem zárt fázisa>.*
 > *Előtte futtass egy `/clear` parancsot a kontextus kiürítéséhez:*
 > ```
-> /as-synchronize-cycle input: @specs/<cycle-NN-név>
+> /as-synchronize input: @specs/<cycle-NN-név>
 > ```
 > *Visszaváltsak most a `<ág>` ágra?*
 
@@ -205,10 +205,10 @@ _Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben — a par
 
 _Hibajavító ciklusnál, ha a `bugfix-01/bug-report.md` `Felfüggesztett ciklus` mezője egy ciklust nevez meg, és az még felfüggesztve áll, a parancs helyett a folytatása:_
 > `Commit: <azonosító> — <üzenet>`
-> *<doc-link:`/as-synchronize-cycle`|skills-and-agents#as-synchronize-cycle>*
+> *<doc-link:`/as-synchronize`|skills-and-agents#as-synchronize>*
 > ⚠ *A hibajavító ciklus kész — a felfüggesztett ciklus most folytatható: `<cycle-NN-név>`, ág `<ág>`; ott állt meg: <az első le nem zárt fázisa>.*
 > *Előtte futtass egy `/clear` parancsot a kontextus kiürítéséhez:*
 > ```
-> /as-synchronize-cycle input: @specs/<cycle-NN-név>
+> /as-synchronize input: @specs/<cycle-NN-név>
 > ```
 > *Visszaváltsak most a `<ág>` ágra?*

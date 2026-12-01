@@ -1101,6 +1101,17 @@ def _marker_is_standalone(match):
         after = len(text)
     return not text[before:match.start()].strip() and not text[match.end():after].strip()
 
+# Gyakorló telepítésbe szánt blokk: `<!-- INCLUDE-TRAINING:shared/<blokk>.md -->` — gyakorló módban
+# közönséges `INCLUDE`, különben a marker (a sorával együtt) nyomtalanul eltűnik.
+_TRAINING_INCLUDE_RE = re.compile(r'(?m)^[ \t]*<!--\s*INCLUDE-TRAINING:\s*(?P<path>[^\s]+?)\s*-->[ \t]*\n?')
+
+
+def _training_includes(content):
+    if TRAINING_MODE:
+        return _TRAINING_INCLUDE_RE.sub(lambda m: f"<!-- INCLUDE:{m.group('path')} -->\n", content)
+    return _TRAINING_INCLUDE_RE.sub("", content)
+
+
 def inline_shared_includes(content, src_dir, _depth=0):
     """A skill törzsében lévő `<!-- INCLUDE:shared/... -->` markereket a
     hivatkozott fájl tartalmára cseréli. Ha egy marker fájlja nem található,
@@ -1113,6 +1124,8 @@ def inline_shared_includes(content, src_dir, _depth=0):
     teljes legyen, és ne kelljen a teljes fázis-skillt beolvasnia."""
     if _depth >= _MAX_INCLUDE_DEPTH:
         return content
+    if _depth == 0:
+        content = _training_includes(content)
     def _repl(match):
         rel_path = match.group('path')
         try:

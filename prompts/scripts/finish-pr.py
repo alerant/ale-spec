@@ -43,6 +43,9 @@ sys.path.insert(0, str(HERE))
 from lang_keys import commands, doc, fld, ui  # noqa: E402
 
 
+AGENT_DIRS = (".claude", ".github/agents", ".github/skills", ".github/scripts", ".cursor", ".agents", ".codex")
+
+
 def git(*args):
     return subprocess.run(["git", *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
 
@@ -79,18 +82,32 @@ def cycle_branch(name):
     return None
 
 
+def branch_tip(branch):
+    """Az ág mai csúcsa: az `origin/<ág>` (a `git fetch` után), annak híján a helyi ág."""
+    git("fetch", "-q", "origin", branch)
+    for ref in (f"refs/remotes/origin/{branch}", f"refs/heads/{branch}"):
+        r = git("rev-parse", "--verify", "--quiet", ref)
+        if r.returncode == 0:
+            return r.stdout.strip()
+    return None
+
+
 def pr_state(prov, branch):
-    """(állapot: merged | open | closed | none, url) vagy (None, hiba-szöveg) — a szolgáltatótól."""
+    """(állapot: merged | open | closed | stale | none, url) vagy (None, hiba-szöveg) — a szolgáltatótól.
+
+    Ugyanarról az ágról több PR is lehetett (egy korábbi beolvadt, utána újabb commitok és új PR):
+    a nyitott PR dönt elsőként; beolvasztottnak csak az a PR számít, amelynek a feje az ág mai
+    csúcsa — ha csak régebbi fejű beolvasztott PR van, `stale` (az újabb commitokhoz nincs PR)."""
     low = prov.lower()
     if low == "github":
         tool, argv = "gh", ["gh", "pr", "list", "--head", branch, "--state", "all",
-                            "--json", "number,state,url"]
+                            "--json", "number,state,url,headRefOid"]
         norm = {"MERGED": "merged", "OPEN": "open", "CLOSED": "closed"}
-        url_key = "url"
+        url_key, head_key = "url", "headRefOid"
     elif low == "gitlab":
         tool, argv = "glab", ["glab", "mr", "list", "--source-branch", branch, "--all", "-F", "json"]
         norm = {"merged": "merged", "opened": "open", "closed": "closed", "locked": "open"}
-        url_key = "web_url"
+        url_key, head_key = "web_url", "sha"
     else:
         return "unknown", None
     try:
@@ -103,11 +120,21 @@ def pr_state(prov, branch):
         items = json.loads(r.stdout or "[]")
     except ValueError:
         return None, (tool, (r.stdout or "").strip()[-300:])
-    states = [(norm.get(str(i.get("state")), "closed"), i.get(url_key) or "") for i in items or []]
-    for want in ("merged", "open", "closed"):
-        for s, url in states:
-            if s == want:
-                return s, url
+    states = [(norm.get(str(i.get("state")), "closed"), i.get(url_key) or "", i.get(head_key) or "")
+              for i in items or []]
+    opened = [url for st, url, _ in states if st == "open"]
+    if opened:
+        return "open", opened[0]
+    merged = [(url, head) for st, url, head in states if st == "merged"]
+    if merged:
+        tip = branch_tip(branch)
+        hit = [url for url, head in merged if not tip or not head or head == tip]
+        if hit:
+            return "merged", hit[0]
+        return "stale", merged[0][0]
+    closed = [url for st, url, _ in states if st == "closed"]
+    if closed:
+        return "closed", closed[0]
     return "none", None
 
 
@@ -159,10 +186,13 @@ def main():
             print(commands(ui("fp_no_pr", branch=branch)))
             return 1
         if state == "open":
-            print(commands(ui("fp_open", url=url, branch=branch)))
+            print(commands(ui("fp_open" if name else "fp_open_setup", url=url, branch=branch)))
             return 1
         if state == "closed":
             print(commands(ui("fp_closed", url=url)))
+            return 1
+        if state == "stale":
+            print(commands(ui("fp_stale", url=url, branch=branch)))
             return 1
         print(ui("fp_merged", url=url))
     else:
@@ -184,6 +214,15 @@ def main():
             return 1
     sha = git("log", "-1", "--format=%h %s").stdout.strip()
     print(ui("fp_main_ready", main=main_b, sha=sha))
+    # a fő ágon még követett ágens-fájlok (egy korábbi telepítés commitja): a váltás a régi keretet hozta
+    # vissza a munkafára — az újratelepítés teszi helyre
+    tracked = [d for d in AGENT_DIRS if git("ls-files", "--", d).stdout.strip()]
+    if tracked:
+        print(ui("fp_tracked_agent_files", main=main_b, dirs=", ".join(tracked)))
+    # egy korábban követett, azóta a követésből kivett keret (`git rm --cached` a beolvasztott ágon): a
+    # fő ág behozása a lemezről is törli — a nyilvántartás hiánya ennek a jele
+    elif not (HERE.parent / "alespec-install.json").is_file():
+        print(ui("fp_framework_gone", main=main_b))
     if name is None:
         return 0
     closed = roadmap_closed(name)

@@ -39,8 +39,8 @@ INSTALL_FILE = "alespec-install.json"
 FIRST_LINE = "> [!CAUTION]"
 SECOND_PREFIX = "> ❗ "
 DEFAULT_TEXT = ("❗ **TRAINING MODE — DO NOT USE IN PRODUCTION.** This file was made in a framework "
-                "installed with `--training-mode`: the analysis and the validation are shortened, they "
-                "run without a fix loop and a full review.")
+                "installed with `--training-mode`: the analysis and the validation are shortened: the validation "
+                "runs at most three rounds with a short fix loop, and it may go on with open items.")
 
 
 def training_mode(here=HERE):

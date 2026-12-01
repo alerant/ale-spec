@@ -26,6 +26,7 @@ shared:
 ---
 # 08 — Dokumentáció szinkron (doc-sync)
 <!-- INCLUDE:lang/output-language.md#output-language -->
+<!-- INCLUDE-TRAINING:shared/training-banner.md -->
 <!-- INCLUDE:shared/context-check.md -->
 
 <!-- INCLUDE:shared/targeted-reading.md -->
@@ -112,7 +113,7 @@ A skill **csak két fájlt nevez meg kötelezőként**, amelyet a doc-sync akkor
 
 > A `docs-generated/` mappát a doc-sync **hozza létre, ha még nincs** (bootstrap-ág) — így nincs sorrend-probléma azzal, hogy ki hozza létre.
 
-**A `docs-generated/`-en kívül egy további fájl gazdája a doc-sync:** a **`specs/test-conventions.md`** (a `specs/roadmap.md` mellett, **nem** a `docs-generated/`-ben). Ez a mappa-bejárás (DS11) és a DS22 mappa-index halmaz-egyezés **hatókörén kívül** van — saját szabályai vannak, lásd „A `specs/test-conventions.md` karbantartása (TC1–TC11)".
+**A `docs-generated/`-en kívül egy további fájl gazdája a doc-sync:** a **`specs/test-conventions.md`** (a `specs/roadmap.md` mellett, **nem** a `docs-generated/`-ben). Ez a mappa-bejárás (DS11) és a DS22 mappa-index halmaz-egyezés **hatókörén kívül** van — saját szabályai vannak, lásd „A `specs/test-conventions.md` karbantartása (TC1–TC11)". **A kiinduló állapotát a `00` adja** (a ciklusok előfeltétele): a kitöltött `## 0. Koordináták` blokk, vagy a „még nincs megadva” nyilatkozat (`**Állapot:** még nincs megadva — <indok>`) — ez utóbbit az első promótált tételnél a vázzal cseréled le.
 
 > **Határvonal a `conventions.md`-hez (TC1/c) — amit a doc-sync NEM ír.** A projekt gyökerében lévő `conventions.md` a `00-project-setup` tulajdona, és **determinisztikus kapuk olvassák**: a `## <sec:cv_test_reporting>` (riport-artefaktumok, `**<field:f_artifact_path_base>:**`, riport-generáló parancsok) a TR3 kapué (a gyors ellenőrzések és a többi plugin-példány beállítása a `.alespec-plugins/`-ben, a pluginoké). Ezekhez a doc-sync **nem nyúl**. A `test-conventions.md`-be a **receptek és koordináták** kerülnek (hogyan indul a stack, milyen hívás, milyen teszt-user) — a **riport-útvonalak nem**. Ha egy ciklus a riport-struktúrát alakítja át, azt a `conventions.md`-ben kell átvezetni, a ciklus saját taskjával (GC1, lásd `03a-write-code-plan`) — a `test-conventions.md` frissítése ezt nem helyettesíti, és a doc-sync sem pótolja. Ha a doc-sync a `conventions.md` hibáját vagy elavult pontját látja, nem javítja; a záró üzenetben: <!-- INCLUDE:lang/conventions-redirect.md#parancs -->
 

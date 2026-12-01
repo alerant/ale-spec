@@ -1020,8 +1020,42 @@ def _src1_two_instances_retry(ctx):
     return done(ctx, problems)
 
 
+def _missed_point(ctx):
+    """Utólag bekötött példány: a futó ciklus már túl van a pontján (`after_plan_test` lefutott nélküle)
+    → a `--check` egy `⚠` sorban kimondja, és kiírja a pótló parancsot (`--only`); a pótlás csak az új
+    példányt futtatja, a korábbi eredmény marad; utána a `--check` már nem figyelmeztet, és a pont
+    újrahívása `--only` nélkül a „már lefutott” válasz."""
+    problems = []
+    root, codes = _project(ctx, "missed")
+    _instance(root, "01-early", "probe", run=[("after_plan_test", 10)])
+    r = _run(ctx, root, codes, "--point", "after_plan_test", "--cycle-dir", CYCLE)
+    expect(r, 0, problems=problems, label="a pont első futása")
+    _instance(root, "02-late", "probe", run=[("after_plan_test", 20)])
+    r = _run(ctx, root, codes, "--check", "02-late")
+    want = f"--point after_plan_test --cycle-dir {CYCLE} --only 02-late"
+    expect(r, 0, "02-late", "after_plan_test", want, problems=problems, label="a check figyelmeztet")
+    r = _run(ctx, root, codes, "--point", "after_plan_test", "--cycle-dir", CYCLE, "--only", "02-late")
+    expect(r, 0, "02-late", problems=problems, label="a pótlás")
+    log = (root / ".probe-log").read_text(encoding="utf-8").splitlines()
+    runs = [x.split()[0] for x in log if " run after_plan_test " in x]
+    if runs != ["01-early", "02-late"]:
+        problems.append(f"a pótlás nem csak az új példányt futtatta: {runs}")
+    rec = json.loads((root / CYCLE / "plugins" / "after_plan_test" / "plugin-run.json").read_text(encoding="utf-8"))
+    if {st["instance"] for st in rec.get("order", [])} != {"01-early", "02-late"} or len(rec.get("results", {})) != 2:
+        problems.append(f"a pont rekordja nem őrizte meg a korábbi eredményt: {rec.get('order')} {rec.get('results')}")
+    r = _run(ctx, root, codes, "--check", "02-late")
+    if "--only 02-late" in r.stdout:
+        problems.append("a pótlás után is figyelmeztet a check")
+    r = _run(ctx, root, codes, "--point", "after_plan_test", "--cycle-dir", CYCLE)
+    if len([x for x in (root / ".probe-log").read_text(encoding="utf-8").splitlines()
+            if " run after_plan_test " in x]) != 2:
+        problems.append("a pont újrahívása --only nélkül újra futtatott")
+    return done(ctx, problems)
+
+
 CASES = [
     ("plugin-run/validate-scan-fixable", _scan_fixable),
+    ("plugin-run/missed-point", _missed_point),
     ("plugin-run/edge-anchors-stop", _edges_stop),
     ("plugin-run/teardown-once", _teardown_once),
     ("plugin-run/invalid-answers", _invalid_answers),

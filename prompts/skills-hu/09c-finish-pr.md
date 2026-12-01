@@ -56,7 +56,7 @@ Ha a parancs **ciklus nélkül** jön (`/as-finish-pr`, `input:` nélkül), a mu
 python3 <platform-scripts-mappa>/finish-pr.py specs/cycle-NN-<cycle-name>
 ```
 
-A script a `conventions.md` szolgáltatójától kérdezi meg a ciklus ágának PR-jét (GitHub: `gh pr list`, GitLab: `glab mr list`), és csak **beolvasztott** PR után hozza be a fő branch-et (`git fetch`, `git switch <fő branch>`, `git merge --ff-only`). A kimenetét írd ki **szó szerint**.
+A script a `conventions.md` szolgáltatójától kérdezi meg a ciklus ágának PR-jét (GitHub: `gh pr list`, GitLab: `glab mr list`), és csak **beolvasztott** PR után hozza be a fő branch-et (`git fetch`, `git switch <fő branch>`, `git merge --ff-only`). A kimenetét írd ki **szó szerint**. A belépő-kapu (`main-ahead-check.py`) és ez a script **két külön hívás**: ha a kapu megáll, ez nem fut.
 
 - **`exit 0`** → a PR beolvadt, a fő branch friss — tovább a 2. lépésre. Ha a kimenetben a `⚠` sor áll (a fő branch roadmapján a ciklus nincs lezárva — a PR egy korábbi keret-verzióval nyílt), írd ki a teendőjét a felhasználónak; a lezárást a következő ciklus első commitja hozza, ez a skill nem commitol a fő branch-re.
 - **`exit 1`** → **STOP**: a kimenet mondja az okot és a teendőt (a PR még nyitott, beolvasztás nélkül lezárult, nincs PR, a lekérdezés bukott — például nem vagy belépve a `gh` / `glab` CLI-vel —, a munkafa nem tiszta, vagy a fő branch behozása bukott). Ne találj ki kerülőutat, ne válts ágat kézzel.

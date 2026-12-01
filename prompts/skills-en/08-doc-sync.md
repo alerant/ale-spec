@@ -26,6 +26,7 @@ shared:
 ---
 # 08 — Documentation sync (doc-sync)
 <!-- INCLUDE:lang/output-language.md#output-language -->
+<!-- INCLUDE-TRAINING:shared/training-banner.md -->
 <!-- INCLUDE:shared/context-check.md -->
 
 <!-- INCLUDE:shared/targeted-reading.md -->
@@ -112,7 +113,7 @@ The skill names **only two files as mandatory**, which the doc-sync produces and
 
 > The `docs-generated/` folder is **created by the doc-sync if it does not exist yet** (the bootstrap branch) — this way there is no ordering problem about who creates it.
 
-**One further file outside `docs-generated/` is owned by the doc-sync:** **`specs/test-conventions.md`** (next to `specs/roadmap.md`, **not** in `docs-generated/`). This is **outside the scope** of the folder walk (DS11) and of the DS22 folder-index set equality — it has its own rules, see "Maintaining `specs/test-conventions.md` (TC1–TC11)".
+**One further file outside `docs-generated/` is owned by the doc-sync:** **`specs/test-conventions.md`** (next to `specs/roadmap.md`, **not** in `docs-generated/`). This is **outside the scope** of the folder walk (DS11) and of the DS22 folder-index set equality — it has its own rules, see "Maintaining `specs/test-conventions.md` (TC1–TC11)". **Its starting state is given by `00`** (the prerequisite of the cycles): the filled `## 0. Coordinates` block, or the "not provided yet" statement (`**Status:** not provided yet — <reason>`) — you replace the latter with the skeleton at the first promoted item.
 
 > **The boundary towards `conventions.md` (TC1/c) — what the doc-sync does NOT write.** The `conventions.md` in the root of the project is the property of `00-project-setup`, and **deterministic gates read it**: the `## <sec:cv_test_reporting>` (report artifacts, `**<field:f_artifact_path_base>:**`, report-generating commands) belongs to the TR3 gate (the settings of the quick checks and the other plugin instances in `.alespec-plugins/` belong to the plugins). The doc-sync does **not touch** these. What goes into `test-conventions.md` are the **recipes and coordinates** (how the stack starts, which call, which test user) — the **report paths do not**. If a cycle restructures the reporting, that has to be carried over in `conventions.md`, with the cycle's own task (GC1, see `03a-write-code-plan`) — updating `test-conventions.md` is not a substitute for it, and the doc-sync does not make up for it either. If the doc-sync sees an error or an outdated point of `conventions.md`, it does not fix it; in the closing message: <!-- INCLUDE:lang/conventions-redirect.md#parancs -->
 

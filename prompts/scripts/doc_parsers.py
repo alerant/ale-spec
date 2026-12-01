@@ -1593,6 +1593,10 @@ UNDECIDED_FIELDS = {
 # el, hogy a skill indulhat-e: egy `undecided` szükséges mező → `exit 1`, a pótlás
 # parancsával. A deploy nem állít meg (a `write-spec` csak figyelmeztet).
 SKILL_REQUIRED_FIELDS = {
+    # a ciklusok előfeltétele: az architektúra és a projekt-dokumentációk a `00`-ban megadva (vagy
+    # kimondva, hogy még nem — indokkal); a teszt-konvenciókat a `test_conventions_state` méri
+    "add-cycles": ("architecture", "references"),
+    "add-cycle-before-current": ("architecture", "references"),
     "write-spec": (),
     "write-code-plan": ("architecture", "https", "test_report", "review_and_merge"),
     "write-test-plan": ("test_report", "architecture"),
@@ -1611,6 +1615,51 @@ SKILL_REQUIRED_FIELDS = {
     "external-review-create": ("review_and_merge",),     # a `Szolgáltató` a Merge stratégia mezője, a PR-é
     "external-review-process": ("review_and_merge",),
 }
+
+# A `specs/test-conventions.md` „még nincs megadva” nyilatkozata (a `00` írja, ha a felhasználó még nem
+# adja meg): egy `**Állapot:** még nincs megadva — <indok>` / `**Status:** not provided yet — <reason>`
+# sor. A fájl ilyenkor csak a döntés nyoma — a TC8 kapu és az olvasók úgy kezelik, mint a hiányzót.
+TEST_CONVENTIONS = "specs/test-conventions.md"
+_TC_NOT_YET_RE = re.compile(r"^\s*\*\*(?:Állapot|Status):\*\*\s*(?:még nincs megadva|not provided yet)\b",
+                            re.IGNORECASE | re.MULTILINE)
+
+
+def deploy_gate_active(info):
+    """A projekt kezel-e telepítést: `ready` dev deploy, vagy a próba-telepítés `ready` / `planned` /
+    `needed` (az `undecided` és a `not-needed` nem). Csak ekkor él a telepítést érintő ciklus kipróbálása —
+    a tervezés kapuja (`analyze-gate-check.py` DA) és a validálás (`run-tests.py`: PS1, `package-smoke`,
+    próba-telepítés) ugyanezt a szabályt hívja."""
+    return bool(info) and (info.get("state") == "ready"
+                           or info.get("trial_status") in ("ready", "planned", "needed"))
+
+
+_LLD_LINE_RE = re.compile(r"^\s*[-*]\s*\*\*LLD\b[^*]*:\*\*[ \t]*(.*)$", re.MULTILINE)
+_NO_POINTER_RE = re.compile(r"^(?:|[-—–]|n/?a|nincs\b.*|még nincs\b.*|none\b.*|not yet\b.*|not provided\b.*|"
+                            r"`?undecided`?.*|_\(.*)$", re.IGNORECASE)
+
+
+def lld_pointer(conventions_text):
+    """A `## Projekt referenciák` (`cv_references`) szakasz `LLD` sorának mutatója — vagy None, ha a sor
+    hiányzik, üres, sablon-helyőrző (`_(…)_`), `—`, `undecided`, vagy „nincs / még nincs”. Az
+    `/as-add-cycles` addig nem indul, amíg nincs megadva: a ciklusok tervezése ebből indul."""
+    body = section_body(conventions_text or "", _section_title("cv_references"))
+    m = _LLD_LINE_RE.search(body)
+    if not m:
+        return None
+    value = m.group(1).strip()
+    return None if _NO_POINTER_RE.match(value) else value
+
+
+def test_conventions_state(root="."):
+    """A `specs/test-conventions.md` állapota: `missing` (nincs fájl) · `not-yet` (a „még nincs
+    megadva” nyilatkozat) · `present` (a regiszter)."""
+    path = Path(root) / TEST_CONVENTIONS
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return "missing"
+    return "not-yet" if _TC_NOT_YET_RE.search(text) else "present"
+
 
 _UNDECIDED_LINE_RE = re.compile(
     r"^\s*(?:[-*]\s*)?(?:\*\*(?P<key>[^*]+?):\*\*\s*)?`?undecided`?(?:\s|$|[—–])",

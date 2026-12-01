@@ -195,7 +195,7 @@ tesz. Vállalati elemek ezen az alkalmon még nincsenek: nincs PR, nincs CI.
   - Kézi tesztterv: `/as-manual-test-plan`; teszt-menedzsment rendszer (pl. TestDino)
 - **Blokk 4 — Hibajavítás és párhuzamosság**
   - `/as-report-bug`: a hiba a futó ciklus része, vagy külön hibajavító ciklus lesz
-  - Felfüggesztett ciklus visszaszinkronizálása: `/as-synchronize-cycle`
+  - Felfüggesztett ciklus visszaszinkronizálása: `/as-synchronize`
   - Párhuzamos ciklusok git worktree-kben, verzió-léptetés és roll-forward
 
 **Vizuális elem:** háromsávos folyamatábra (a `docs/hu/centralized-ci.md` 2. fejezete

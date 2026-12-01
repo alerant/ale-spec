@@ -56,7 +56,7 @@ If the command comes **without a cycle** (`/as-finish-pr`, without `input:`), th
 python3 <platform-scripts-mappa>/finish-pr.py specs/cycle-NN-<cycle-name>
 ```
 
-The script asks the provider of `conventions.md` for the PR of the cycle branch (GitHub: `gh pr list`, GitLab: `glab mr list`), and only after a **merged** PR it brings in the main branch (`git fetch`, `git switch <main branch>`, `git merge --ff-only`). Print its output **word for word**.
+The script asks the provider of `conventions.md` for the PR of the cycle branch (GitHub: `gh pr list`, GitLab: `glab mr list`), and only after a **merged** PR it brings in the main branch (`git fetch`, `git switch <main branch>`, `git merge --ff-only`). Print its output **word for word**. The entry gate (`main-ahead-check.py`) and this script are **two separate calls**: if the gate stops, this one does not run.
 
 - **`exit 0`** → the PR was merged, the main branch is up to date — go on to step 2. If the output has the `⚠` line (the cycle is not closed on the roadmap of the main branch — the PR was opened with an earlier framework version), give its task to the user; the first commit of the next cycle brings the closing, this skill does not commit to the main branch.
 - **`exit 1`** → **STOP**: the output says the reason and the task (the PR is still open, it was closed without a merge, there is no PR, the query failed — for example you are not logged in with the `gh` / `glab` CLI —, the working tree is not clean, or bringing in the main branch failed). Do not invent a workaround, do not switch branches by hand.

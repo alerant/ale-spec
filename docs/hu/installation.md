@@ -87,16 +87,16 @@ Oktatáshoz, gyakorláshoz: a `--training-mode` (PowerShellben `-TrainingMode`) 
 | Lépés | Teljes változat | Gyakorló változat |
 |---|---|---|
 | `/as-analyze` (`05`) | négy párhuzamos elemzés, javító hurok legfeljebb három iterációig, újraelemzéssel | **két** elemzés (az `as-analyzer` mind az öt kategóriára, mellette az `as-analyzer-exec`), egy döntés a javaslatokról, **célfázisonként egy** javító lépés, és ha volt javítás, egy rövid záró ellenőrzés a javított részekre; ami ezután is hibás, az `FAIL` |
-| `/as-validate` (`07`) | teljes kör, javító hurok legfeljebb három javítási kísérletig, a tesztek átnézése (`as-test-reviewer`), próba-telepítés és dev deploy | **egy teljes kör, javítás nélkül**: a terv minden validálási tesztje, a `validate_scan` pont és egy kódreview, a DoD-, a tasks- és a riport-kapu; a tesztek átnézése, a próba-telepítés és a dev deploy kimarad (a riport lépés-táblájában „kihagyva — gyakorló mód”); bukásnál hibaleírás a fogadó fázisnak |
-| `/as-validate-quick-flow` | ugyanaz a hurok a quick-flow bemeneteivel | ugyanaz az egy kör, javítás nélkül |
+| `/as-validate` (`07`) | teljes kör, javító hurok legfeljebb három javítási kísérletig, a tesztek átnézése (`as-test-reviewer`), próba-telepítés és dev deploy | **legfeljebb három kör, rövid javító hurokkal**: az 1. teljes kör (a terv minden validálási tesztje, a `validate_scan` pont és egy kódreview, a DoD-, a tasks- és a riport-kapu), utána legfeljebb két javítás (csak a `Must fix` tételek, a két kapuval) és egy-egy gyors kör; a 3. kör után a nyitva maradt tételekkel **gyakorló elfogadás** (`training-accept.py`, a záró kapu figyelmeztetésként mutatja), és a ciklus továbbmegy; a tesztek átnézése, a próba-telepítés és a dev deploy kimarad (a riport lépés-táblájában „kihagyva — gyakorló mód”) |
+| `/as-validate-quick-flow` | ugyanaz a hurok a quick-flow bemeneteivel | ugyanaz a rövid hurok, a gyakorló elfogadással |
 
-A plugin-pontok ugyanúgy futnak; egy javítható plugin-tételt nem a hurok vesz át, hanem az elemzés egyetlen javító lépése, illetve a validálás hibaleírása. A ciklusvég dev-teszt utáni javító köre (`/as-merge` PR nélkül) is ezt az egy kört futtatja: bukásnál hibaleírás, és a kézi visszaút jön.
+A plugin-pontok ugyanúgy futnak; egy javítható plugin-tételt (például egy Sonar-tételt) az elemzés egyetlen javító lépése, illetve a validálás rövid hurka javít, a gyors körben csak a bukott példány fut újra. A ciklusvég dev-teszt utáni javító köre (`/as-merge` PR nélkül) is ezt a rövid hurkot futtatja.
 
 **Csak gyakorlásra.** A gyakorló telepítés minden ciklus-fájl (`specs/cycle-*/**/*.md`), a `specs/roadmap.md` és a `conventions.md` elejére egy **piros figyelmeztetést** tesz — a GitHub, a GitLab és a VS Code előnézete a `> [!CAUTION]` blokkot pirosan mutatja:
 
 ```markdown
 > [!CAUTION]
-> ❗ **GYAKORLÓ MÓD — ÉLES (PRODUCTION) HASZNÁLATRA TILOS.** Ez a fájl egy `--training-mode`-dal telepített keretben készült: az elemzés és a validálás rövidített, javító hurok és teljes review nélkül fut.
+> ❗ **GYAKORLÓ MÓD — ÉLES (PRODUCTION) HASZNÁLATRA TILOS.** Ez a fájl egy `--training-mode`-dal telepített keretben készült: az elemzés és a validálás rövidített: a validálás legfeljebb három kört fut rövid javító hurokkal, és nyitott tétellel is továbbléphet.
 ```
 
 A blokkot a fázis-záró commit (`phase-commit.py`) és a ciklusvég commitjai teszik be, a projekt nyelvén, minden fájlba egyszer (egy kitörölt blokk a következő commitnál visszakerül); a generált dokumentáció (`docs-generated/`), a `specs/test-conventions.md`, a kód és a README nem kap jelzést. **A nyom:** az `alespec-install.json`-ban `"training_mode": true`, az `/as-version` sora végén `(training mode)`, a telepítő nyitóképernyőjén és összefoglalójában pirosan `TRAINING MODE — DO NOT USE IN PRODUCTION. …`.
