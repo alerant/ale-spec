@@ -381,7 +381,7 @@ def ts_scenarios(plan_text):
 
 TG_HEAD_RE = re.compile(r"^###\s+(TG-\d+)\b\s*[—–-]?\s*(.*)$")
 TS_ID_RE = re.compile(r"\bTS-\d+\b")
-TL_ID_RE = re.compile(r"\bTL-\d+\b")
+TI_ID_RE = re.compile(r"\bTI-\d+\b")
 
 
 def manual_test_groups(text):
@@ -389,7 +389,7 @@ def manual_test_groups(text):
     {status, environment: [{component, startup}], groups: [{id, name, dods, ts, tl, what,
     prerequisite, cleanup, steps: [{step, call, expected}], http: [<a ```http blokkok szövege>]}]}.
 
-    A csoport fejléce `### TG-NN — <név>  (DoD-NN[, …][ · TS-NN[, …]][ · TL-NNN[, …]])`; a csoport
+    A csoport fejléce `### TG-NN — <név>  (DoD-NN[, …][ · TS-NN[, …]][ · TI-NNN[, …]])`; a csoport
     a következő `###`/`##` címsorig tart (a `Nem kézzel tesztelhető` alszakasz nem csoport). A
     mezőket és a lépés-tábla oszlopait a projekt nyelvén olvassa, mint a `ts_scenarios`."""
     lines = text.splitlines()
@@ -452,7 +452,7 @@ def manual_test_groups(text):
                 return cells[i].strip() if i is not None and i < len(cells) else ""
             steps.append({"step": cell(i_step), "call": cell(i_call), "expected": cell(i_exp)})
         out.append({"id": g["id"], "name": name, "dods": DOD_ID_RE.findall(ref_text),
-                    "ts": TS_ID_RE.findall(ref_text), "tl": TL_ID_RE.findall(ref_text),
+                    "ts": TS_ID_RE.findall(ref_text), "ti": TI_ID_RE.findall(ref_text),
                     "what": _ts_field(g["lines"], "f_what_we_test"),
                     "prerequisite": _ts_field(g["lines"], "f_prerequisite"),
                     "cleanup": _ts_field(g["lines"], "f_cleanup"),
@@ -517,8 +517,26 @@ def plan_test_case_map(plan_text):
     return out
 
 
+
+def plan_tc_ts_map(plan_text):
+    """{TC-NN: [TS-NN, …]} a plan `Spec-lefedettség` táblájából: ugyanabban a sorban álló `TC` és `TS`
+    ugyanazt a követelményt bizonyítja (a Testmo plugin ezzel köti a TC-teszt eredményét a TS-esethez)."""
+    out = {}
+    for line in section_body(plan_text, sec("spec_coverage")).splitlines():
+        if not line.lstrip().startswith("|"):
+            continue
+        cells = split_cells(line.strip().strip("|"))
+        ids = _TEST_ID_RE.findall(" ".join(cells[1:])) if cells else []
+        ts = [i for i in ids if i.startswith("TS-")]
+        for tc in (i for i in ids if i.startswith("TC-")):
+            for t in ts:
+                if t not in out.setdefault(tc, []):
+                    out[tc].append(t)
+    return out
+
 def plan_dod_test_ids(plan_text):
-    """{DoD-NN: {TC-/TS-azonosítók}} a plan `Spec-lefedettség` táblájának soraiból."""
+    """{DoD-NN: {TC-/TS-/TI-azonosítók}} a plan `Spec-lefedettség` táblájának soraiból (a `TI-NNN` egy
+    meglévő, újrahasznált teszt a leltárból)."""
     out = {}
     for line in section_body(plan_text, sec("spec_coverage")).splitlines():
         if not line.lstrip().startswith("|"):
@@ -526,7 +544,8 @@ def plan_dod_test_ids(plan_text):
         cells = split_cells(line.strip().strip("|"))
         if not cells:
             continue
-        ids = set(_TEST_ID_RE.findall(" ".join(cells[1:])))
+        rest = " ".join(cells[1:])
+        ids = set(_TEST_ID_RE.findall(rest)) | set(re.findall(r"\bTI-\d{3}\b", rest))
         for key in DOD_ID_RE.findall(cells[0]):
             out.setdefault(key, set()).update(ids)
     return out
@@ -2157,3 +2176,190 @@ def fv_phase_kind(phase):
     if re.search(r"környezeti|environment", low):
         return "env"
     return "other"
+
+
+# ── a teszt-leltár (`docs-generated/test-description.md`, LD1–LD8) ─────────────
+# A leltár egyetlen olvasója: a `test-inventory-check.py` (LD5), a terv kapujának
+# újrahasznosítási szabályai (`analyze-gate-check.py`, TR1–TR4), a `dod-check.py`
+# (egy `TI-NNN`-nel bizonyított DoD) és a `plugin-run.py` (a Testmo leltár-mappája).
+
+INVENTORY_PATH = "docs-generated/test-description.md"
+TI_NUM_RE = re.compile(r"\bTI-\d{3}\b")
+_INV_HEADING_RE = re.compile(r"^(#{1,6})\s+(.*)$")
+_INV_ITEM_RE = re.compile(r"^###\s+(TI-\d{3})\b\s*(?:[—–-]\s*(.*))?$")
+_INV_FIELD_RE = re.compile(r"^\s*[-*]?\s*\*\*(?P<name>[^:*]+?)\s*:?\s*\*\*\s*:?\s*(?P<value>.*)$")
+# A parancsban / lépésekben szereplő ÚTVONAL-jelöltek. A `::`-t előbb levágjuk
+# (`pytest test/unit/test_a.py::test_b`), a `#`-et is (`file.ts#L3`).
+_PATH_TOKEN_RE = re.compile(r"[\w@.\-/]*[\w\-]/[\w@.\-/]*|[\w@.\-]+\.[A-Za-z][\w]{0,5}")
+_CODE_FENCE_RE = re.compile(r"^\s*`{3,}")
+
+
+def in_fence(lines):
+    """Sorindex → benne van-e kódblokkban (a fence-sorok maguk NEM)."""
+    flags, inside = [], False
+    for line in lines:
+        if _CODE_FENCE_RE.match(line):
+            flags.append(False)
+            inside = not inside
+            continue
+        flags.append(inside)
+    return flags
+
+
+
+def parse_inventory(text):
+    """A leltár tételei: [{id, title, category, fields, line, retired, body}]."""
+    lines = text.splitlines()
+    fenced = in_fence(lines)
+    items, category, current = [], None, None
+    for i, line in enumerate(lines):
+        if fenced[i]:
+            if current is not None:
+                current["body"].append(line)
+            continue
+        h = _INV_HEADING_RE.match(line)
+        if h and len(h.group(1)) == 2:
+            category = h.group(2).strip().strip("`*_")
+            current = None
+            continue
+        m = _INV_ITEM_RE.match(line)
+        if m:
+            current = {"id": m.group(1), "title": (m.group(2) or "").strip(),
+                       "category": category, "fields": {}, "line": i + 1,
+                       "body": [], "steps": []}
+            items.append(current)
+            continue
+        if current is None:
+            continue
+        current["body"].append(line)
+        f = _INV_FIELD_RE.match(line)
+        if f:
+            name = f.group("name").strip().strip("`*_")
+            current["fields"].setdefault(name, f.group("value").strip())
+            current["_last_field"] = name
+            continue
+        if re.match(r"^\s+\d+\.\s+\S", line) and current.get("_last_field") == fld("f_steps"):
+            current["steps"].append(line.strip())
+    for it in items:
+        it.pop("_last_field", None)
+        blob = "\n".join(it["body"])
+        it["retired"] = bool(re.search(r"\b" + re.escape(st("retired")) + r"\b", blob)
+                             or re.search(r"\bretired\b", blob, re.IGNORECASE))
+        it["blob"] = blob
+    return items
+
+
+def item_paths(item, project_root):
+    """A tétel `Futtató parancs`-ában (és lépéseiben) szereplő LÉTEZŐ fájlok."""
+    haystack = " ".join([item["fields"].get(fld("f_run_command"), "")] + item["steps"])
+    existing, candidates = set(), set()
+    for raw in _PATH_TOKEN_RE.findall(haystack):
+        token = raw.split("::")[0].split("#")[0].strip("`\"'").rstrip("/,;)")
+        token = token.lstrip("./")
+        if not token or token.startswith("-") or "/" not in token and "." not in token:
+            continue
+        candidates.add(token)
+        p = project_root / token
+        if p.is_file():
+            existing.add(p.relative_to(project_root).as_posix())
+    files, modules = unittest_files(haystack)
+    for token in files:
+        candidates.add(token)
+        if (project_root / token).is_file():
+            existing.add(token)
+    hit = next((m for m in modules if (project_root / m).is_file()), None)
+    if hit:
+        existing.add(hit)
+    return existing, candidates
+
+
+UNITTEST_PATTERN_RE = re.compile(r"(?:^|\s)(?:-p|--pattern)\s+[\"']?([^\s\"']+)")
+UNITTEST_START_RE = re.compile(r"(?:^|\s)(?:-s|--start-directory)\s+[\"']?([^\s\"']+)")
+UNITTEST_MODULE_RE = re.compile(r"-m\s+unittest\s+(?:-\S+\s+)*([A-Za-z_][\w]*(?:\.[A-Za-z_]\w*)+)")
+
+
+def unittest_files(command):
+    """(fájlok, modul-jelöltek) a `unittest` parancsból: a `discover -s <mappa> -p <minta>`
+    mintája a `-s` mappára vonatkozik (nem a gyökérre); a `-m unittest csomag.modul[.Osztály.teszt]`
+    alak a `csomag/modul.py`-ra mutat — a jelöltek közül az első létező számít."""
+    files, modules = [], []
+    if "unittest" not in command:
+        return files, modules
+    if "discover" in command:
+        pat = UNITTEST_PATTERN_RE.search(command)
+        start = UNITTEST_START_RE.search(command)
+        if pat and not re.search(r"[*?\[]", pat.group(1)):
+            files.append((Path(start.group(1) if start else ".") / pat.group(1)).as_posix().lstrip("./"))
+    m = UNITTEST_MODULE_RE.search(command)
+    if m:
+        parts = m.group(1).split(".")
+        modules = ["/".join(parts[:k]) + ".py" for k in range(len(parts), 1, -1)]
+    return files, modules
+
+
+def read_inventory(project_root="."):
+    """A leltár tételei, vagy None, ha a fájl nincs meg."""
+    p = Path(project_root) / INVENTORY_PATH
+    if not p.is_file():
+        return None
+    try:
+        return parse_inventory(p.read_text(encoding="utf-8"))
+    except OSError:
+        return None
+
+
+# A futtató parancs szelektora → a teszt neve (amit a JUnit / a `-v` kimenet kiír):
+# `file.py::Class::test_x`, `-k test_x`, `-t "name"`, `--tests Class.method`, `-Dtest=Class#method`,
+# `--grep "name"`, `file.java#method`.
+_SEL_RES = (
+    re.compile(r"::([\w\[\]\-.:]+)"),
+    re.compile(r"(?:^|\s)-k\s+[\"']?([^\"'\s]+(?:\s+(?!-)[^\"'\s]+)*)[\"']?"),
+    re.compile(r"(?:^|\s)(?:-t|--testNamePattern|--grep|-g)[ =][\"']([^\"']+)[\"']"),
+    re.compile(r"(?:^|\s)(?:-t|--testNamePattern|--grep|-g)[ =]([^\s\"']+)"),
+    re.compile(r"--tests[ =][\"']?([\w.*#$]+)"),
+    re.compile(r"-Dtest=[\"']?([\w.*#$,+]+)"),
+    re.compile(r"\.\w{1,6}#(\w+)"),
+)
+
+
+def inventory_selectors(item):
+    """A tétel futtató parancsának teszt-név jelöltjei (a legszűkebb előbb): a `Class#method`,
+    `Class.method`, `a::b::c` alakból a metódus és a teljes alak is. Üres, ha a parancs nem szűkít."""
+    cmd = str(item.get("fields", {}).get(fld("f_run_command"), "") or "").strip("`")
+    out = []
+    for rx in _SEL_RES:
+        for m in rx.finditer(cmd):
+            raw = m.group(1).strip().strip("`")
+            for part in re.split(r"[,+]", raw):
+                part = part.strip()
+                if not part or part.startswith("-") or "*" in part:
+                    continue
+                for cand in (part, re.split(r"[#.:]+", part)[-1]):
+                    cand = cand.replace("::", ".").replace("#", ".")
+                    if len(cand) >= 3 and cand not in out:
+                        out.append(cand)
+    return out
+
+
+def inventory_index(items, project_root="."):
+    """{repo-relatív fájl: [TI-NNN, …]} a nem `retired` tételekre."""
+    out = {}
+    for it in items or []:
+        if it.get("retired"):
+            continue
+        existing, _ = item_paths(it, Path(project_root))
+        for f in existing:
+            out.setdefault(f, []).append(it["id"])
+    return out
+
+
+def plan_ti_refs(plan_text):
+    """{TI-NNN: [a terv szakaszai, ahol áll]} — a teszt-oldal hivatkozásai egy meglévő leltár-tételre
+    (`Regressziós hatás`, `Spec-lefedettség`, a teszt-szakaszok fájl-fejlécei és adatlapjai)."""
+    out = {}
+    for key in ("regression_impact", "spec_coverage", "unit_tests", "integration_tests", "e2e_tests",
+                "plan_test_scenarios"):
+        for ti in TI_NUM_RE.findall(section_body(plan_text, sec(key))):
+            if key not in out.setdefault(ti, []):
+                out[ti].append(key)
+    return out

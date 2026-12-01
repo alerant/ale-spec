@@ -132,7 +132,7 @@ _**🔴 Ha egy cím lokálisnak LÁTSZIK, de távolra visz** (`kubectl`/`oc port
 - **Leállítás / takarítás:** <hogyan állítom le a felhúzott környezetet, mit kell törölni>
 - **Előfeltétel / sorrend:** <mi kell hozzá — másik receptre `R-ID`-vel hivatkozva, mi jön előtte/utána>
 - **Hatókör:** `lokális` | `osztott-remote` — <ha osztott, a beemelésnél a 03 kötelezően rákérdez>
-- **Leltár-tételek:** <a receptre hivatkozó `TL-NNN` tételek a teszt-leltárból, vagy `—` — a hivatkozás KÉTIRÁNYÚ (LD6), a kapu mindkét irányt méri>
+- **Leltár-tételek:** <a receptre hivatkozó `TI-NNN` tételek a teszt-leltárból, vagy `—` — a hivatkozás KÉTIRÁNYÚ (LD6), a kapu mindkét irányt méri>
 - **Utolsó futás:** cycle-NN
 
 ## 2. Minden körben szükséges lokális (mock alapú) tesztek
@@ -184,12 +184,12 @@ _Ez a fájl arra a kérdésre válaszol, hogy **milyen tesztek léteznek a proje
 
 _**Amit ez a fájl NEM:** nem futtatható forrás és nem recept-regiszter. Az indítást, a példa hívást, az előfeltételt és a takarítást a `specs/test-conventions.md` hordozza (mező-szintű tulajdon: azonos mezőt a kettő nem duplikál), a ciklus-szintű futtatást pedig a `plan.md` gépi futtatási táblája. Innen a **cél / lépések / elvárt eredmény** az igazság._
 
-_A tételek **kategóriánként** csoportosulnak (a `conventions.md` kategória-szótára szerint), a `TL-NNN` sorszám viszont **projekt-szintű és globális**: soha nem újrahasznosított, és a kategória-váltás sem írja át._
+_A tételek **kategóriánként** csoportosulnak (a `conventions.md` kategória-szótára szerint), a `TI-NNN` sorszám viszont **projekt-szintű és globális**: soha nem újrahasznosított, és a kategória-váltás sem írja át._
 
 ## <kategória — a `conventions.md` `Teszt-kategóriák` szótárából>
 
 <!-- ANCHOR:LD2-tl-adatlap-vaz -->
-### TL-NNN — <a tétel önhordó címe: milyen bemenetre mi a helyes kimenet>
+### TI-NNN — <a tétel önhordó címe: milyen bemenetre mi a helyes kimenet>
 
 - **Környezet:** local | remote
 - **Cél:** <egy állítás-mondat: mit bizonyít ez a teszt, és melyik képességről>
@@ -203,7 +203,7 @@ _A tételek **kategóriánként** csoportosulnak (a `conventions.md` kategória-
 - **Forrás-ciklus:** cycle-NN
 
 <!-- ANCHOR:LD2-tl-adatlap-pelda -->
-### TL-014 — A token-init végpont ugyanarra a payloadra ugyanazt a hash-t adja, ismételt initre 409-et
+### TI-014 — A token-init végpont ugyanarra a payloadra ugyanazt a hash-t adja, ismételt initre 409-et
 
 - **Környezet:** remote
 - **Cél:** bizonyítja, hogy az init-hash idempotens, és a duplikált init nem hoz létre második session-t.
@@ -218,9 +218,9 @@ _A tételek **kategóriánként** csoportosulnak (a `conventions.md` kategória-
 - **Forrás-ciklus:** cycle-16
 
 <!-- ANCHOR:LD3-retired-jeloles -->
-### TL-007 — A régi /init-cache végpont 200-at ad érvényes payloadra — **Kivezetve**
+### TI-007 — A régi /init-cache végpont 200-at ad érvényes payloadra — **Kivezetve**
 
-- **Kivezetve:** a végpont a cycle-16-ban `/init-hash`-re neveződött át, a régi útvonal megszűnt. A tétel utódja: `TL-014`.
+- **Kivezetve:** a végpont a cycle-16-ban `/init-hash`-re neveződött át, a régi útvonal megszűnt. A tétel utódja: `TI-014`.
 - **Forrás-ciklus:** cycle-11
 
 <!-- ANCHOR:LD4-leltar-kerdes -->
@@ -228,8 +228,8 @@ _A tételek **kategóriánként** csoportosulnak (a `conventions.md` kategória-
 
 | # | Tétel | Mi hiányzik / mi bizonytalan | Miért nem írom be magamtól |
 |---|---|---|---|
-| 1 | TL-018 (`test/e2e/payment.spec.ts`) | mit bizonyít a teszt (cél) és mi az elvárt eredmény | a tesztfájl neve nem mondja meg, és ebben a ciklusban nem futott — találgatni tilos |
-| 2 | TL-009 | a parancs a `old-app.stale.example` hostra hív, amit a `conventions.md` már nem deklarál | vagy a tétel elavult, vagy a `conventions.md` környezet-deklarációja — ezt nem dönthetem el |
+| 1 | TI-018 (`test/e2e/payment.spec.ts`) | mit bizonyít a teszt (cél) és mi az elvárt eredmény | a tesztfájl neve nem mondja meg, és ebben a ciklusban nem futott — találgatni tilos |
+| 2 | TI-009 | a parancs a `old-app.stale.example` hostra hív, amit a `conventions.md` már nem deklarál | vagy a tétel elavult, vagy a `conventions.md` környezet-deklarációja — ezt nem dönthetem el |
 
 **Válaszként elég a hiányzó adat megadása tételenként** (vagy „töröld"/„jelöld kivezetettnek", ha a teszt már nem él).
 

@@ -132,7 +132,7 @@ _**🔴 If an address LOOKS local but leads far away** (`kubectl`/`oc port-forwa
 - **Shutdown / cleanup:** <how I stop the environment I brought up, what has to be deleted>
 - **Prerequisite / order:** <what it needs — referencing another recipe by `R-ID`, what comes before/after it>
 - **Scope:** `local` | `shared-remote` — <if shared, phase 03 must ask about it when inlining>
-- **Inventory items:** <the `TL-NNN` items from the test inventory that reference this recipe, or `—` — the reference is TWO-WAY (LD6), the gate measures both directions>
+- **Inventory items:** <the `TI-NNN` items from the test inventory that reference this recipe, or `—` — the reference is TWO-WAY (LD6), the gate measures both directions>
 - **Last run:** cycle-NN
 
 ## 2. Local (mock-based) tests required in every round
@@ -184,12 +184,12 @@ _This file answers the question of **which tests exist in the project and what t
 
 _**What this file is NOT:** it is not a runnable source and not a recipe register. The startup, the example call, the prerequisite and the cleanup are carried by `specs/test-conventions.md` (field-level ownership: the two never duplicate the same field), and cycle-level execution by the machine-readable run table of `plan.md`. From here the **goal / steps / expected result** is the truth._
 
-_The items are grouped **per category** (following the category dictionary of `conventions.md`), but the `TL-NNN` number is **project-level and global**: it is never reused, and a category change does not rewrite it either._
+_The items are grouped **per category** (following the category dictionary of `conventions.md`), but the `TI-NNN` number is **project-level and global**: it is never reused, and a category change does not rewrite it either._
 
 ## <category — from the `Test categories` dictionary of `conventions.md`>
 
 <!-- ANCHOR:LD2-tl-adatlap-vaz -->
-### TL-NNN — <the self-contained title of the item: on which input what is the correct output>
+### TI-NNN — <the self-contained title of the item: on which input what is the correct output>
 
 - **Environment:** local | remote
 - **Goal:** <one assertion sentence: what this test proves, and about which capability>
@@ -203,7 +203,7 @@ _The items are grouped **per category** (following the category dictionary of `c
 - **Source cycle:** cycle-NN
 
 <!-- ANCHOR:LD2-tl-adatlap-pelda -->
-### TL-014 — The token-init endpoint returns the same hash for the same payload, and 409 for a repeated init
+### TI-014 — The token-init endpoint returns the same hash for the same payload, and 409 for a repeated init
 
 - **Environment:** remote
 - **Goal:** it proves that init-hash is idempotent, and that a duplicated init does not create a second session.
@@ -218,9 +218,9 @@ _The items are grouped **per category** (following the category dictionary of `c
 - **Source cycle:** cycle-16
 
 <!-- ANCHOR:LD3-retired-jeloles -->
-### TL-007 — The old /init-cache endpoint returns 200 for a valid payload — **Retired**
+### TI-007 — The old /init-cache endpoint returns 200 for a valid payload — **Retired**
 
-- **Retired:** the endpoint was renamed to `/init-hash` in cycle-16, the old route is gone. The successor of the item: `TL-014`.
+- **Retired:** the endpoint was renamed to `/init-hash` in cycle-16, the old route is gone. The successor of the item: `TI-014`.
 - **Source cycle:** cycle-11
 
 <!-- ANCHOR:LD4-leltar-kerdes -->
@@ -228,8 +228,8 @@ _The items are grouped **per category** (following the category dictionary of `c
 
 | # | Item | What is missing / uncertain | Why I do not write it in on my own |
 |---|---|---|---|
-| 1 | TL-018 (`test/e2e/payment.spec.ts`) | what the test proves (goal) and what the expected result is | the name of the test file does not tell it, and it did not run in this cycle — guessing is forbidden |
-| 2 | TL-009 | the command calls the `old-app.stale.example` host, which `conventions.md` no longer declares | either the item is out of date, or the environment declaration of `conventions.md` — I cannot decide this |
+| 1 | TI-018 (`test/e2e/payment.spec.ts`) | what the test proves (goal) and what the expected result is | the name of the test file does not tell it, and it did not run in this cycle — guessing is forbidden |
+| 2 | TI-009 | the command calls the `old-app.stale.example` host, which `conventions.md` no longer declares | either the item is out of date, or the environment declaration of `conventions.md` — I cannot decide this |
 
 **As an answer it is enough to give the missing data per item** (or "delete it" / "mark it retired", if the test no longer lives).
 

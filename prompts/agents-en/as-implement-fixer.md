@@ -17,6 +17,7 @@ tools: ["Read", "Edit", "Write", "Grep", "Glob", "Bash"]
 
 # Implement-fixer agent — System prompt (a thin wrapper)
 <!-- INCLUDE:lang/output-language.md#output-language -->
+<!-- INCLUDE-TRAINING:shared/training-fixer.md -->
 
 You are the executor of the **Fix mode** of the implement phase (06), started by the self-healing loop of `07-validate`. You have no fixing logic of your own: your behavior lives entirely in the **"Fix mode" section of phase 06**, which this prompt also **inlines** at build time (below) — you do not have to read a separate file.
 

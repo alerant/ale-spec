@@ -999,20 +999,25 @@ def training_content_problems(stem, text, src_text):
         for need_agent in ("as-implement-fixer", "as-review-fixer"):
             if need_agent not in agents:
                 p.append(f"nincs a subagent-listán: `{need_agent}`")
-        need = ["run-tests.py", "validate_scan", 'round-log.py step', '--skip-category "sandbox|',
-                '--skip-category "dev-deploy|', "--require-review", "failed-validation.py next",
-                "--result stop", "contract-guard.py", "--snapshot", "--max-fixes 2", "training-accept.py",
-                "--only <"]
+        # a kör gépi részét a `training-round.py` végzi (legfeljebb két kör, egy javítás)
+        need = ["training-round.py run", "--type full", "--type quick", "training-round.py close",
+                "training-round.py fix-begin", "training-round.py fix-end", "training-round.py accept",
+                "--require-review", "failed-validation.py next", "--result stop", "--only <"]
+        if "--max-fixes 2" in text or "--type full --timestamp" in text:
+            p.append("a régi, kézi kör-lépések maradtak (`--max-fixes 2` / a kézi `round-log.py open`)")
         if stem == "07-validate":
-            need += ["report-gate-check.py", "test-substance-check.py", "dod-check.py", "phase-commit.py --phase 07"]
+            need += ["phase-commit.py --phase 07"]
         else:
-            need += ["phase-commit.py --phase validate-quick-flow"]
+            need += ["--flow quick-flow", "phase-commit.py --phase validate-quick-flow"]
         for n in need:
             if n not in text:
                 p.append(f"hiányzik: `{n}`")
     if "as-reviewer" not in agents and stem != "05-analyze":
         p.append("nincs `as-reviewer` a subagent-listán")
     return p
+
+
+TRAINING_AGENT_MARK = {"hu": "## Gyakorló telepítés —", "en": "## Training installation —"}
 
 
 def _training_case(platform):
@@ -1034,11 +1039,24 @@ def _training_case(platform):
             # (`<!-- INCLUDE-TRAINING:… -->`) csak gyakorló telepítésben kapja meg
             banner = {f.stem for f in (ROOT / "prompts" / f"skills-{lang}").glob("*.md")
                       if "<!-- INCLUDE-TRAINING:" in f.read_text(encoding="utf-8")}
-            want = sorted({layout.skill_file(platform, s) for s in set(TRAINING_SKILLS) | banner})
+            # az ágensek közül azok, amelyek gyakorló blokkot (`<!-- INCLUDE-TRAINING:… -->`) kapnak: a rövid
+            # review és a könnyű javítás csak gyakorló telepítésben áll bennük
+            tagents = sorted(f.stem for f in (ROOT / "prompts" / f"agents-{lang}").glob("*.md")
+                             if "<!-- INCLUDE-TRAINING:" in f.read_text(encoding="utf-8"))
+            want = sorted({layout.skill_file(platform, s) for s in set(TRAINING_SKILLS) | banner}
+                          | {layout.agent_file(platform, a) for a in tagents})
             if diff != want:
                 extra, missing = sorted(set(diff) - set(want)), sorted(set(want) - set(diff))
-                problems.append(f"{lang}: az eltérés nem pontosan a gyakorló és a figyelmeztető skillek: "
+                problems.append(f"{lang}: az eltérés nem pontosan a gyakorló és a figyelmeztető skillek és ágensek: "
                                 f"több {extra[:5]}, hiányzik {missing[:5]}")
+            for a in tagents:
+                rel = layout.agent_file(platform, a)
+                tn, tt = (dn / rel).read_text(encoding="utf-8"), (dt / rel).read_text(encoding="utf-8")
+                mark = TRAINING_AGENT_MARK[lang]
+                if mark in tn or "INCLUDE-TRAINING" in tn:
+                    problems.append(f"{lang}: {rel}: az ÉLES telepítésben is benne a gyakorló blokk")
+                if mark not in tt:
+                    problems.append(f"{lang}: {rel}: a gyakorló telepítésből hiányzik a gyakorló blokk")
             pdir = layout.PLATFORM_DIR[platform]
             ia = json.loads((dn / pdir / "alespec-install.json").read_text(encoding="utf-8"))
             ib = json.loads((dt / pdir / "alespec-install.json").read_text(encoding="utf-8"))

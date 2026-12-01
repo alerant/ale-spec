@@ -444,8 +444,7 @@ def ignored_exclusions(root):
 
     Without SCM (`sonar.scm.disabled=true`, the baseline semantics) the scanner does not honour
     `.gitignore`, and it would analyse the build output (a JaCoCo HTML report, a bundled `.js`) as
-    product code. They go into `sonar.global.exclusions`, so the project's own `sonar.exclusions`
-    (in `sonar-project.properties` or the build file) stay in force. Hidden paths are left out: the
+    product code. `scan_exclusions` merges them into `sonar.exclusions`. Hidden paths are left out: the
     `sonar.scanner.excludeHiddenFiles` switch covers them."""
     rc, out = git("ls-files", "--others", "--ignored", "--exclude-standard", "--directory", "-z", cwd=str(root))
     if rc:
@@ -461,6 +460,33 @@ def ignored_exclusions(root):
     pats = [p for p in pats if p in dirs or not any(p.startswith(d) for d in dirs)]
     return ",".join(sorted(p + "**" if p.endswith("/") else p for p in pats)[:IGNORED_CAP])
 
+
+
+# never product code: the cycle folders (the design documents, the evidence and the copied reports of the
+# rounds — a JaCoCo HTML report under `test-report/` is not the code of the project)
+FRAMEWORK_EXCLUSIONS = ("specs/**",)
+EXCLUSIONS_PROP_RE = re.compile(r"(?m)^\s*sonar\.exclusions\s*[=:]\s*(.+?)\s*$")
+EXCLUSIONS_SWITCH_RE = re.compile(r"-Dsonar\.exclusions=(\"[^\"]*\"|'[^']*'|\S+)")
+
+
+def scan_exclusions(root, tpl=""):
+    """The value of `sonar.exclusions` for the analysis: the project's own (its `sonar-project.properties`
+    and a `-Dsonar.exclusions=` of the scanner command — the switch of the plugin overrides both, so they are
+    carried over), the framework's folders and the git-ignored paths. The server-side
+    `sonar.global.exclusions` is not honoured from the command line (measured: the scanner indexed
+    `target/site/jacoco/` with it), so the plugin does not use it."""
+    own = []
+    props = Path(root) / "sonar-project.properties"
+    if props.is_file():
+        for m in EXCLUSIONS_PROP_RE.finditer(props.read_text(encoding="utf-8", errors="replace")):
+            own += [p.strip() for p in m.group(1).split(",")]
+    for m in EXCLUSIONS_SWITCH_RE.finditer(tpl or ""):
+        own += [p.strip() for p in m.group(1).strip("'\"").split(",")]
+    pats = []
+    for p in own + list(FRAMEWORK_EXCLUSIONS) + ignored_exclusions(root).split(","):
+        if p and p not in pats:
+            pats.append(p)
+    return ",".join(pats)
 
 def baseline_scan(ctx, tpl, t, switches):
     base = (ctx.cycle or {}).get("base_commit")
@@ -564,7 +590,7 @@ BUILD_FILES = ("pom.xml", "build.gradle", "build.gradle.kts", "package.json", "p
                "go.mod", "Cargo.toml")
 
 
-def coverage_setup_gaps(root):
+def _report_gaps(root):
     """What keeps the coverage report from being ready when the scan runs — right after the fast tests,
     so the fast test command itself must write the report. Read from the build file only (no build runs);
     an unknown stack says nothing."""
@@ -601,6 +627,40 @@ def coverage_setup_gaps(root):
     return []
 
 
+SPLIT_DEFAULTS = {"pom.xml": ("src/main/java", "src/test/java", "target/classes", "target/site/jacoco/jacoco.xml"),
+                  "build.gradle": ("src/main/java", "src/test/java", "build/classes/java/main",
+                                   "build/reports/jacoco/test/jacocoTestReport.xml"),
+                  "build.gradle.kts": ("src/main/java", "src/test/java", "build/classes/java/main",
+                                       "build/reports/jacoco/test/jacocoTestReport.xml")}
+
+
+def source_split_gap(root, tpl=""):
+    """The scanner CLI (not `mvn sonar:sonar` / `gradle sonar`) does not read the build file: without
+    `sonar.tests` it analyses the test code as product code, whose lines no test covers — the coverage
+    stays low even with a report (measured: 6.7% on new code with two test classes counted as product)."""
+    root = Path(root)
+    build = next((b for b in SPLIT_DEFAULTS if (root / b).is_file()), None)
+    if not build or re.search(r"sonar:sonar|gradlew?\s+sonar\b", tpl or ""):
+        return []
+    text = tpl or ""
+    props = root / "sonar-project.properties"
+    if props.is_file():
+        text += "\n" + props.read_text(encoding="utf-8", errors="replace")
+    if re.search(r"sonar\.tests\s*[=:]", text):
+        return []
+    src, tests, binaries, report = SPLIT_DEFAULTS[build]
+    return [f"the scanner does not know the test folders (no `sonar.tests`), so it counts the test code as "
+            f"uncovered product code and the coverage stays low — the scanner CLI does not read the `sonar.*` "
+            f"properties of {build}: write `sonar-project.properties` with `sonar.sources={src}`, "
+            f"`sonar.tests={tests}`, `sonar.java.binaries={binaries}` and "
+            f"`sonar.coverage.jacoco.xmlReportPaths={report}`"]
+
+
+def coverage_setup_gaps(root, tpl=""):
+    """The report gaps (below) and the missing source / test split of the scanner."""
+    return _report_gaps(root) + source_split_gap(root, tpl)
+
+
 def fast_row_writes_report(root):
     """The project's fast test row asks for the report itself (`… test jacoco:report`)."""
     try:
@@ -610,8 +670,8 @@ def fast_row_writes_report(root):
     return any(re.search(r"\|\s*gyors\s*\|", ln) and "jacoco:report" in ln for ln in conv.splitlines())
 
 
-def coverage_note(root):
-    gaps = coverage_setup_gaps(root)
+def coverage_note(root, tpl=""):
+    gaps = coverage_setup_gaps(root, tpl)
     return ("; ⚠ coverage: " + "; ".join(gaps) + " — until then the new-code coverage condition of the "
             "Quality Gate fails") if gaps else ""
 
@@ -659,7 +719,7 @@ def condition_items(conditions, scan_out="", stale=(), gaps=()):
         if "coverage" not in str(c.get("metricKey", "")):
             return ""
         note = NO_COVERAGE_NOTE if no_report else stale_note(stale)
-        if note and gaps:
+        if gaps:
             note += " — in this project: " + "; ".join(gaps)
         return note
     return [{"id": f"qg:{c.get('metricKey', '?')}", "text": "Quality Gate condition failed: " + fmt_condition(c)
@@ -761,7 +821,7 @@ def verdict(ctx, s, t, notes, task=None, scan_out="", stale=()):
                     "The server has not finished the analysis, or no Quality Gate is assigned to the project; "
                     "check the project on the Sonar UI.")
     items = finding_items(blocking) + condition_items(failed, scan_out, stale,
-                                                      coverage_setup_gaps(ctx.project_root))
+                                                      coverage_setup_gaps(ctx.project_root, text(s, "scanner_command")))
     if not items:
         raise Fatal(f"Quality Gate {status} on {where}, but the server reports no failed condition",
                     "Look at the project on the Sonar UI; a human decides.")
@@ -792,12 +852,12 @@ def do_check(ctx, s):
                 if not text(s, name):
                     raise Fatal(f"setting `{name}` is empty", setup_hint(ctx))
         ctx.finish(ap.SKIPPED, f"settings look complete; the server is not checked here: {reason}"
-                               + coverage_note(ctx.project_root))
+                               + coverage_note(ctx.project_root, text(s, "scanner_command")))
     check_template(ctx, s)
     t = resolve(ctx, s, need_cycle=False)
     probe(t, strict=t["ci"])
     ctx.finish(ap.PASS, f"the Sonar server at {t['url']} is UP and accepts the token `{t['token_name']}`; "
-                        f"project key `{t['base_key']}`" + coverage_note(ctx.project_root))
+                        f"project key `{t['base_key']}`" + coverage_note(ctx.project_root, text(s, "scanner_command")))
 
 
 def do_run(ctx, s):
@@ -819,7 +879,7 @@ def do_run(ctx, s):
         notes.append(f"baseline scan of the cycle's base commit {base[:10]} ran first (the cycle's first analysis "
                      f"in `{t['key']}`)")
     cmd = scanner_command(tpl, t, ctx.project_root, switches + [("sonar.buildString", build_string(ctx)),
-                                      ("sonar.global.exclusions", ignored_exclusions(ctx.project_root))])
+                                      ("sonar.exclusions", scan_exclusions(ctx.project_root, tpl))])
     rc, out = run_scanner(ctx, cmd, ctx.project_root, t["token"], "analysis")
     if rc:
         ctx.finish(ap.FAIL_FATAL, f"the Sonar scanner failed (exit {rc}): {last_line(out)}", reports=[LOG_NAME],

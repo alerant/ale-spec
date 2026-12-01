@@ -165,6 +165,7 @@ def cycle_info(root, cycle_dir, round_dir, point, target):
         info["round"] = {"number": int(m.group(1)) if m else None,
                          "dir": Path(os.path.relpath(Path(round_dir).resolve(), root)).as_posix()}
     info.update(plan_data(cycle_dir))
+    info.update(inventory_data(root))
     if point in RERUN_POINTS:
         info.update(manual_data(cycle_dir))
     return info
@@ -194,10 +195,43 @@ def plan_data(cycle_dir):
     try:
         import doc_parsers as dp
         text = plan_file.read_text(encoding="utf-8")
-        return {"scenarios": dp.ts_scenarios(text), "test_cases": dp.plan_test_case_map(text)}
+        return {"scenarios": dp.ts_scenarios(text), "test_cases": dp.plan_test_case_map(text),
+                "tc_ts": dp.plan_tc_ts_map(text), "ti_refs": dp.plan_ti_refs(text)}
     except Exception as e:  # noqa: BLE001 — a terv olvasása nem állíthatja meg a pontot
         print(f"⚠ plan.md: {e}", file=sys.stderr)
         return {}
+
+
+INVENTORY_FIELDS = (("environment", "f_environment"), ("goal", "f_goal"), ("expected", "f_expected_result"),
+                    ("run_command", "f_run_command"), ("recipe", "f_recipe"), ("last_run", "f_last_run"),
+                    ("source_cycle", "f_source_cycle"))
+
+
+def inventory_data(root):
+    """A projekt teszt-leltára (`docs-generated/test-description.md`) a bemenetbe (`inventory`: a `TI-NNN`
+    tételek mezőkkel, lépésekkel, a futtató parancs fájljaival és teszt-név szelektoraival) — ciklustól
+    független, projektszintű tesztesetek; a fájl nélkül üres."""
+    try:
+        import doc_parsers as dp
+        items = dp.read_inventory(root)
+        if items is None:
+            return {}
+        out = []
+        for it in items:
+            row = {"id": it["id"], "title": it.get("title") or "", "category": it.get("category") or "",
+                   "retired": bool(it.get("retired")),
+                   "steps": [re.sub(r"^\d+\.\s*", "", x) for x in it.get("steps") or []],
+                   "files": sorted(dp.item_paths(it, Path(root))[0]), "selectors": dp.inventory_selectors(it)}
+            for key, field in INVENTORY_FIELDS:
+                row[key] = (it["fields"].get(fld(field)) or "").strip()
+            out.append(row)
+        return {"inventory": out}
+    except Exception as e:  # noqa: BLE001 — a leltár olvasása nem állíthatja meg a pontot
+        print(f"⚠ {INVENTORY_PATH_HINT}: {e}", file=sys.stderr)
+        return {}
+
+
+INVENTORY_PATH_HINT = "docs-generated/test-description.md"
 
 
 def resolve(path, root):

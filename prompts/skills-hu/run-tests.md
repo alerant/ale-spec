@@ -34,7 +34,7 @@ Ez **nem fázis:** a `00–09` láncnak nem része, a ciklus státusz-láncához
 | Nem fázis | Státuszt nem változtat, ciklus-artefaktumot nem ír, subagent nélkül fut, a `00`–`09` láncot nem érinti. |
 | Kimenet (KT5) | `test-runs/<kategória>/<UTC-időbélyeg>/<env>/` + `test-runs/latest.json`. Más helyre **nem** írsz. |
 | Tűzfal | Az eredmény nem ciklus-bizonyíték; a `07` kapui visszautasítják. **Ezt kimondod a záró üzenetben.** |
-| Leltár-join (KT5) | A `<TL-NNN>` mappaszegmens joinolja az eredményt a teszt-leltárhoz — tételenként visszakereshető. |
+| Leltár-join (KT5) | A `<TI-NNN>` mappaszegmens joinolja az eredményt a teszt-leltárhoz — tételenként visszakereshető. |
 | Takarítás | A `test-runs/` **soha nem takarít magától**; a méretét kiírod, ritkítást csak explicit kérésre ajánlasz. |
 
 ---
@@ -87,7 +87,7 @@ Ez **nem fázis:** a `00–09` láncnak nem része, a ciklus státusz-láncához
 
 5. **Kilépő kódok — mit jelentenek itt:** `0` = minden futtatott kategória zöld · `1` = legalább egy kategória bukott (vagy 0 tesztet futtatott — TR2) · `2` = nincs tábla vagy ismeretlen kategória → **STOP**, a `conventions.md` pótlásával · `3` = helyőrző-hiba a táblában → **STOP**, a `conventions.md` javítandó · `4` = a tábla környezet-hibás: nem-lokális kategória lokális célra mutat (EV5) → **NEM futtatható**, mert a zöld eredmény ilyenkor nem a telepített komponensről szólna.
 
-6. **Leltár-join (KT5).** Ha a projektben létezik a `docs-generated/test-description.md` teszt-leltár, a futás eredményét **tételenként** is helyezd el: a kör-mappán belül `<TL-NNN>/` alkönyvtárba az adott tételhez tartozó riport-artefaktumot. **Ez a leltár második haszna**: egy központi futás eredménye tételenként visszakereshető. Ha egy futtatott teszt **nem azonosítható** `TL-NNN`-hez, az `unmapped/<teszt-név>/` alá kerül, és a záró üzenetben jelzed — ez az `LD5` kapu hiányát jelzi, tehát a következő `08-doc-sync` teendője. **A leltárhoz magához NE nyúlj** (a gazdája a `08`, LD1).
+6. **Leltár-join (KT5).** Ha a projektben létezik a `docs-generated/test-description.md` teszt-leltár, a futás eredményét **tételenként** is helyezd el: a kör-mappán belül `<TI-NNN>/` alkönyvtárba az adott tételhez tartozó riport-artefaktumot. **Ez a leltár második haszna**: egy központi futás eredménye tételenként visszakereshető. Ha egy futtatott teszt **nem azonosítható** `TI-NNN`-hez, az `unmapped/<teszt-név>/` alá kerül, és a záró üzenetben jelzed — ez az `LD5` kapu hiányát jelzi, tehát a következő `08-doc-sync` teendője. **A leltárhoz magához NE nyúlj** (a gazdája a `08`, LD1).
 
 7. **`test-runs/latest.json` frissítése.** Kategóriánként az **utolsó** futás útvonala és összegzése. A fájl a `test-runs/` gyökerében áll, és **fájl, nem szimlink** (a szimlink Windowson külön jogot igényel):
 
@@ -139,7 +139,7 @@ A közös blokk PE1 szakasza (fázishatár + a következő fázis parancsa) itt 
 
 - **Ne írj a ciklus `test-report/` mappájába** és ne másolj oda semmit a `test-runs/`-ból.
 - **Ne nyúlj a ciklus státusz-láncához** (`spec.md` / `plan.md` / `tasks.md`) és a `06`/`07`/`08`/`09` artefaktumaihoz.
-- **Ne írd a `docs-generated/test-description.md` teszt-leltárat** — a gazdája a `08-doc-sync` (LD1). A `TL-NNN`-hez nem illeszthető tesztet csak **jelzed**.
+- **Ne írd a `docs-generated/test-description.md` teszt-leltárat** — a gazdája a `08-doc-sync` (LD1). A `TI-NNN`-hez nem illeszthető tesztet csak **jelzed**.
 - **Ne szerkeszd a `conventions.md`-t** a felhasználó explicit megerősítése nélkül, és akkor is **kizárólag** a `## <sec:cv_test_execution>` szekciót.
 - **Ne találgass parancsot.** Ha a tábla egy kategóriához nem ad parancsot, az a `conventions.md` hiánya — kérdés, nem improvizáció.
 - **Ne törölj korábbi futást** kérdés nélkül.

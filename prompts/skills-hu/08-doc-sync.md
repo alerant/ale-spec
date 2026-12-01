@@ -140,7 +140,7 @@ A 3. szint **projekt-specifikus** elérési útjait a doc-sync a **`conventions.
 | `docs-generated/architecture.md` | „Hogyan épül/fut" — komponensek, build, deployment, ops, **technikai szerződések** (config-mezők, log/esemény-séma, hibakód-tábla — szó szerint, DS23) **és környezeti koordináták** (URL/port/teszt-user, DS25) | a rendszer felépítése és üzemeltetése |
 | `docs-generated/CHANGELOG.md` | Részletes, inkrementális, ciklusonkénti változásnapló (DS15) | minden lezárt ciklus működés-/doksi-változása |
 | `docs-generated/design-drift.md` | A megvalósult rendszer eltérései a HLD/LLD szándéktól (DS20) | a terv ↔ as-built eltérések + „<sec:closed_deviations>" |
-| `docs-generated/test-description.md` | A projekt **teszt-leltára**: `TL-NNN` tételek kategóriánként — cél, lépések, elvárt eredmény, futtató parancs (LD1–LD8) | a `conventions.md` `### Tesztfájl-helyek` globjaival felderített teljes tesztkészlet |
+| `docs-generated/test-description.md` | A projekt **teszt-leltára**: `TI-NNN` tételek kategóriánként — cél, lépések, elvárt eredmény, futtató parancs (LD1–LD8) | a `conventions.md` `### Tesztfájl-helyek` globjaival felderített teljes tesztkészlet |
 | _(projekt-specifikus extra doksik)_ | a mappa-bejárás találja meg; a fejléc-scope dönti el az érintettséget | a fájl saját fejléce deklarálja |
 
 ---
@@ -605,21 +605,21 @@ A `docs-generated/test-description.md` a projekt **teszt-leltára**: arra a kér
 
 > **🔴 LD1/a — Ez sem futtatható forrás, és nem recept-regiszter.** Az `as-test-runner` és a `run-tests.py` ezt a fájlt **nem olvassa**; a futtatás igazsága a `plan.md` gépi táblája (ciklus-szinten) és a `conventions.md` `## <sec:cv_test_execution>` szekciója (projekt-szinten). A leltár az **emberi és ágens-olvasható igazság** arról, hogy mi van letesztelve.
 
-**A határvonal a `specs/test-conventions.md`-hez — mező-szintű tulajdon:** a leltár a **<field:f_goal> / <field:f_steps> / <field:f_expected_result>** igazsága **minden** tesztre; a `test-conventions.md` a **recept** (`<field:f_startup>`, `<field:f_example_call>`, `<field:f_prerequisite>`, `<field:f_cleanup>`, credential-pointer) igazsága a **promótált, visszatérő** elvárásokra. **Azonos mezőt a kettő nem hordoz**; ütközésnél mezőnként az adott fájl nyer. A kapcsolatot a kétirányú `R-NN` ↔ `TL-NNN` hivatkozás adja (LD6).
+**A határvonal a `specs/test-conventions.md`-hez — mező-szintű tulajdon:** a leltár a **<field:f_goal> / <field:f_steps> / <field:f_expected_result>** igazsága **minden** tesztre; a `test-conventions.md` a **recept** (`<field:f_startup>`, `<field:f_example_call>`, `<field:f_prerequisite>`, `<field:f_cleanup>`, credential-pointer) igazsága a **promótált, visszatérő** elvárásokra. **Azonos mezőt a kettő nem hordoz**; ütközésnél mezőnként az adott fájl nyer. A kapcsolatot a kétirányú `R-NN` ↔ `TI-NNN` hivatkozás adja (LD6).
 
 **Következmény, amit KI KELL MONDANOD:** egy **cikluson kívül** (`/as-run-tests`) vagy **egyszerűsített flow-ban** (`/as-quick-flow`) írt teszt csak a **következő** doc-sync futásban jelenik meg a leltárban — addig a fájl arra a tesztre elavult. Erre szolgál a quick-flow drift-jelzése (QF7/LD10).
 
-**Szerkezet (LD1):** fejléc-blokk (DS17) → `# <sec:test_inventory>` → a bevezető bekezdések → **kategóriánként egy `##` szekció**, a `conventions.md` `**<field:f_test_categories>:**` szótárának nevével → a szekción belül a `TL-NNN` tételek **sorszám szerint**. A `TL-NNN` **globális és állandó**: a tételek a kategória-váltáskor **nem** rendeződnek át, és nem kapnak új számot.
+**Szerkezet (LD1):** fejléc-blokk (DS17) → `# <sec:test_inventory>` → a bevezető bekezdések → **kategóriánként egy `##` szekció**, a `conventions.md` `**<field:f_test_categories>:**` szótárának nevével → a szekción belül a `TI-NNN` tételek **sorszám szerint**. A `TI-NNN` **globális és állandó**: a tételek a kategória-váltáskor **nem** rendeződnek át, és nem kapnak új számot.
 
 ### LD2 — A tétel adatlapja (KÖTELEZŐ formátum)
 
-**Minden `TL-NNN` tétel ezt a kilenc elemet hordozza** — a `test-inventory-check.py` 3. checkje tételesen méri:
+**Minden `TI-NNN` tétel ezt a kilenc elemet hordozza** — a `test-inventory-check.py` 3. checkje tételesen méri:
 
 ```md
 <!-- INCLUDE:lang/08-doc-sync.md#LD2-tl-adatlap-vaz -->
 ```
 
-- **`<field:f_environment>`:** pontosan `local` vagy `remote`. Ez **nyelvfüggetlen literál** (EV8): a `test-runs/<kategória>/<időbélyeg>/<env>/<TL-NNN>/` útvonal-szegmensre joinol, tehát a projekt-nyelvi alak két néven hasítaná szét az eredmény-fát.
+- **`<field:f_environment>`:** pontosan `local` vagy `remote`. Ez **nyelvfüggetlen literál** (EV8): a `test-runs/<kategória>/<időbélyeg>/<env>/<TI-NNN>/` útvonal-szegmensre joinol, tehát a projekt-nyelvi alak két néven hasítaná szét az eredmény-fát.
 - **`<field:f_steps>`:** a lépések **konkrét parancsot/hívást és konkrét elvárt értéket** tartalmaznak (az `as-manual-test-plan` `TG-NN` csoportjainak sűrűségével) — **nem** viselkedés-szintű összefoglaló. Egy „a teszt ellenőrzi a bejelentkezést" sor nem reprodukálható, tehát értéktelen.
 - **`<field:f_run_command>`:** a **szelektoros** futtatás egy sorban (csak ezt az egy tesztet futtatja). Ez a mező joinol a felderítéshez: a kapu 1. checkje ebből olvassa ki, melyik tesztfájlról van szó.
 - **`<field:f_recipe>`:** `R-NN` hivatkozás a `test-conventions.md`-be, vagy `—`. Üresen hagyni nem opció (a kapu a mező **hiányát** fogja meg, a `—` legitim érték).
@@ -634,8 +634,8 @@ A `docs-generated/test-description.md` a projekt **teszt-leltára**: arra a kér
 
 ### LD3 — Azonosító-életút
 
-- A `TL-NNN` **projekt-szintű, három számjegyű** sorszám (`TL-001`), és **soha nem hasznosítod újra**.
-- A **meglévő tételt nem írod át** más sorszámra: a join (a `test-runs/<TL-NNN>/` eredmény-mappa, a `TG-NN` csoport-fejléc, az `R-NN` visszahivatkozás) **szó szerinti egyezésre** épül — ugyanaz a szabály, mint a `TS-NN` és az `AF-NN` azonosítóknál.
+- A `TI-NNN` **projekt-szintű, három számjegyű** sorszám (`TI-001`), és **soha nem hasznosítod újra**.
+- A **meglévő tételt nem írod át** más sorszámra: a join (a `test-runs/<TI-NNN>/` eredmény-mappa, a `TG-NN` csoport-fejléc, az `R-NN` visszahivatkozás) **szó szerinti egyezésre** épül — ugyanaz a szabály, mint a `TS-NN` és az `AF-NN` azonosítóknál.
 - Tesztfájl **átnevezése, mozgatása vagy átírása NEM** változtatja meg a sorszámot; ilyenkor a `<field:f_run_command>`-ot javítod.
 - **Kivezetett teszt tétele `<status:retired>` jelölést kap, és a fájlban MARAD** (audit-nyom) — a jelölés mellé az indoklás és a kivezető ciklus:
 
@@ -648,7 +648,7 @@ A `docs-generated/test-description.md` a projekt **teszt-leltára**: arra a kér
 ### LD4 — A karbantartás menete (minden doc-sync futásban)
 
 1. **Sorold fel a ciklus tesztjeit** két forrásból: a `test-report/` **tényleges** tartalmából (mi futott le — ez a bizonyíték) és a `plan.md` `<sec:plan_test_scenarios>` `TS-NN` blokkjaiból (mi készült el). Egyszerűsített flow-nál a `spec.md` teszt-stratégiája és a `tasks.md` teszt-lépései adják ugyanezt.
-2. **Vezesd át a leltárba** — háromféle művelet, tételenként: **új tétel** (a következő szabad `TL-NNN`-nel), **meglévő frissítése** (jellemzően a `<field:f_last_run>` bumpolása és a lépések pontosítása), vagy **`<status:retired>` jelölés**.
+2. **Vezesd át a leltárba** — háromféle művelet, tételenként: **új tétel** (a következő szabad `TI-NNN`-nel), **meglévő frissítése** (jellemzően a `<field:f_last_run>` bumpolása és a lépések pontosítása), vagy **`<status:retired>` jelölés**. **Egy újrahasznált teszt soha nem kap új tételt:** amire a `plan.md` `TI-NNN`-nel hivatkozik (a `<sec:regression_impact>` `TI` oszlopa, a `<sec:spec_coverage>`, a `(bővítés: TI-NNN)` fájl-fejléc — 03b, TR1–TR4), az a **meglévő** tétel frissítése: a futás, a bővítésnél az új lépések; egy bővített fájl új esete a fájl meglévő tételébe kerül, vagy — ha a futtató parancsa külön szelektorral fut — új tételként, a fájl meglévő tételei mellé. Egy `TS-NN` / `TC-NN`, amely egy meglévő tétellel azonos tesztet ír le, az a meglévő `TI-NNN` — ne vedd fel még egyszer.
 3. **A nem verifikált adatot NE írd be.** Ha egy tétel célja, lépése vagy elvárt eredménye a tesztfájlból és a bizonyítékból sem derül ki egyértelműen, az **kérdés a `doc-sync-questions.md`-be** (a TC3 verifikációs szabály mintájára) — **találgatni tilos**:
 
 ```md
@@ -675,8 +675,8 @@ python3 <platform-scripts-mappa>/test-inventory-check.py docs-generated/test-des
 
 | # | Mit ellenőriz | Blokkol? |
 |---|---|---|
-| 1 | **Felderítés ↔ leltár halmaz-egyezés (LD5/1)** — a `conventions.md` `### Tesztfájl-helyek` globjaival felderített MINDEN tesztfájlhoz tartozik legalább egy `TL-NNN`, és minden élő tétel `<field:f_run_command>`-ja **létező** fájlra mutat | **FAIL** mindkét irányban, a hiányzó elem tételes felsorolásával |
-| 2 | **Hézagmentes, egyedi `TL-NNN` (LD5/2)** — a `TS6` mintája | **FAIL** — a hézag azt jelenti, hogy egy tétel `<status:retired>` jelölés helyett kitörlődött |
+| 1 | **Felderítés ↔ leltár halmaz-egyezés (LD5/1)** — a `conventions.md` `### Tesztfájl-helyek` globjaival felderített MINDEN tesztfájlhoz tartozik legalább egy `TI-NNN`, és minden élő tétel `<field:f_run_command>`-ja **létező** fájlra mutat | **FAIL** mindkét irányban, a hiányzó elem tételes felsorolásával |
+| 2 | **Hézagmentes, egyedi `TI-NNN` (LD5/2)** — a `TS6` mintája | **FAIL** — a hézag azt jelenti, hogy egy tétel `<status:retired>` jelölés helyett kitörlődött |
 | 3 | **Kötelező mezők (LD5/3)** — az LD2 adatlap kilenc eleme minden tételen | **FAIL** |
 | 4 | **Kategória-érvényesség (LD5/4)** — a tétel `##` szekciója a `conventions.md` szótárából van | **FAIL** |
 | 5 | **`<field:f_environment>`-érték (LD5/5)** — pontosan `local` vagy `remote` (EV8 literál) | **FAIL** |
@@ -685,20 +685,20 @@ python3 <platform-scripts-mappa>/test-inventory-check.py docs-generated/test-des
 
 **Kilépő kód:** `0` = minden kemény check PASS (WARN megengedett), `1` = legalább egy FAIL, `2` = használati hiba. **Ha a `docs-generated/` mappa nem létezik**, a script `0`-val, „kihagyva" jelzéssel tér vissza (a bootstrap még nem futott le); **ha a mappa létezik, de a leltár nem**, az **FAIL** — a leltár a mappa kötelező fájlja (LD8).
 
-> **`TL-EXEMPT` felmentő lista NINCS.** A hatókör szűkítése **kizárólag** a `conventions.md` `### Tesztfájl-helyek` glob-deklarációjában történik — ez az egyetlen szabályozott kiskapu. Ha egy tesztfájl-halmaz szándékosan kimarad a leltárból, a glob-ot kell szűkíteni, a felhasználóval egyeztetve.
+> **`TI-EXEMPT` felmentő lista NINCS.** A hatókör szűkítése **kizárólag** a `conventions.md` `### Tesztfájl-helyek` glob-deklarációjában történik — ez az egyetlen szabályozott kiskapu. Ha egy tesztfájl-halmaz szándékosan kimarad a leltárból, a glob-ot kell szűkíteni, a felhasználóval egyeztetve.
 
 **Bukáskor (`1`)** ugyanaz az **ember-vezérelt** javító hurok fut, mint a DS22-nél: a konkrét eltérés `Knn`-ként a `doc-sync-questions.md`-be, javítás, majd a kapu újrafut, amíg zöld nem lesz.
 
 ### LD6 — Kétirányú join a `test-conventions.md`-vel (a mező-szintű tulajdon mitigációja)
 
-Ha egy `TL-NNN` tételhez tartozik recept, akkor **mindkét irányban** látszania kell:
+Ha egy `TI-NNN` tételhez tartozik recept, akkor **mindkét irányban** látszania kell:
 
 - a leltár tétele a `**<field:f_recipe>:**` mezőben az `R-NN`-re mutat, **és**
-- a `test-conventions.md` `### R-NN` adatlapja a `**<field:f_inventory_items>:**` mezőben visszamutat a `TL-NNN`-re.
+- a `test-conventions.md` `### R-NN` adatlapja a `**<field:f_inventory_items>:**` mezőben visszamutat a `TI-NNN`-re.
 
 A kapu 6. checkje **mindkét irányt** méri (a `TS5` kétirányú `DoD-NN` ↔ `TS-NN` lefedettség mintájára). **Egyoldalú hivatkozás → bukás** — mert egy néma átfedés pontosan az a hibaosztály, ami miatt az `RP1` a három helyen élő útvonal-szabályt megszüntette.
 
-**Mit jelent ez a TC10/b részletező blokkra:** a `test-conventions.md` TC10/b blokkjába **NE írd be újra** a lépéseket, ha a tesztnek van leltár-tétele — hivatkozz a `TL-NNN`-re. A leltár pedig **NE ismételje meg** az `<field:f_startup>`, `<field:f_example_call>`, `<field:f_prerequisite>` és `<field:f_cleanup>` mezőket. A két artefaktum ugyanazt a tesztet **említheti**, de **egyetlen mezőt sem duplikál**.
+**Mit jelent ez a TC10/b részletező blokkra:** a `test-conventions.md` TC10/b blokkjába **NE írd be újra** a lépéseket, ha a tesztnek van leltár-tétele — hivatkozz a `TI-NNN`-re. A leltár pedig **NE ismételje meg** az `<field:f_startup>`, `<field:f_example_call>`, `<field:f_prerequisite>` és `<field:f_cleanup>` mezőket. A két artefaktum ugyanazt a tesztet **említheti**, de **egyetlen mezőt sem duplikál**.
 
 ### LD7 — Frissesség (a vállalt kockázat mitigációja)
 
@@ -711,7 +711,7 @@ A döntés (konkrét parancs és literál host a leltárban) egy vállalt kocká
 
 **(a) Mappa-index (DS21).** A `docs-generated/README.md` index-sort kap a `test-description.md`-re — a DS21 **halmaz-egyezés** kapu különben elbukik (a `ds22-gate-check.py` a mappa **tényleges** `.md` listáját veti össze a README bejegyzéseivel).
 
-**(b) A bootstrap FÜGGETLEN a `system-overview.md` ágától** (a `test-conventions.md` mintájára): a leltárnak akkor is le kell futnia, ha a `docs-generated/` most születik, **és** akkor is, ha a mappa már létezik, de a leltár még nem. **Bootstrapkor a felderítés adja a `TL-NNN` vázakat** (a `conventions.md` globjaival), a **leírásokat viszont a felhasználóval kell kitölteni** — a tesztfájl neve nem mondja meg, mit bizonyít a teszt, és **találgatni tilos** (TC3). A vázakat és a hiányzó adatokat egy `Knn` kérdésben, **egy körben** kínáld fel.
+**(b) A bootstrap FÜGGETLEN a `system-overview.md` ágától** (a `test-conventions.md` mintájára): a leltárnak akkor is le kell futnia, ha a `docs-generated/` most születik, **és** akkor is, ha a mappa már létezik, de a leltár még nem. **Bootstrapkor a felderítés adja a `TI-NNN` vázakat** (a `conventions.md` globjaival), a **leírásokat viszont a felhasználóval kell kitölteni** — a tesztfájl neve nem mondja meg, mit bizonyít a teszt, és **találgatni tilos** (TC3). A vázakat és a hiányzó adatokat egy `Knn` kérdésben, **egy körben** kínáld fel.
 
 > **A TC6 „ne hozz létre üres vázat" szabály itt NEM érvényes.** A `test-conventions.md` promóció-alapú, ezért a hiánya korai ciklusban jogos; a leltár viszont a **felderítésből** teljes, tehát ha van egyetlen deklarált tesztfájl is, a fájlnak létezni kell. Ha a projektnek egyáltalán nincs tesztfájlja, a `conventions.md` `### Tesztfájl-helyek` táblája üres — ilyenkor a kapu sem keres semmit.
 
@@ -898,13 +898,13 @@ Minden tétel egy sor + (a `<status:op_reconciliation>`/`<status:op_new>` tétel
   ```
 - **Előfeltétel / sorrend:** `oc login` megtörtént (a credential nem itt van — TC5 pointer: a csapat vault-jában); a restart után a health `ready`-t ad, csak utána futhat bármely I-tétel
 - **Hatókör:** `osztott-remote` — a dev klasztert más is használja
-- **Leltár-tételek:** TL-014, TL-018
+- **Leltár-tételek:** TI-014, TI-018
 - **Utolsó futás:** cycle-29
 ````
 
 ### `docs-generated/test-description.md` (LD1)
 
-**Váz** — fejléc-blokk (DS17), a `# <sec:test_inventory>` címsor, a bevezető bekezdések, majd **kategóriánként egy `##` szekció**; a szekciókba az `LD2` adatlapja szerinti `TL-NNN` tételek kerülnek, sorszám szerint:
+**Váz** — fejléc-blokk (DS17), a `# <sec:test_inventory>` címsor, a bevezető bekezdések, majd **kategóriánként egy `##` szekció**; a szekciókba az `LD2` adatlapja szerinti `TI-NNN` tételek kerülnek, sorszám szerint:
 ```md
 <!-- INCLUDE:lang/08-doc-sync.md#LD1-test-description-vaz -->
 ```

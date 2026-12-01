@@ -28,7 +28,7 @@ For teaching and practice: with the `--training-mode` switch the analysis (`/as-
 
 ```markdown
 > [!CAUTION]
-> ❗ **TRAINING MODE — DO NOT USE IN PRODUCTION.** This file was made in a framework installed with `--training-mode`: the analysis and the validation are shortened: the validation runs at most three rounds with a short fix loop, and it may go on with open items.
+> ❗ **TRAINING MODE — DO NOT USE IN PRODUCTION.** This file was made in a framework installed with `--training-mode`: the analysis and the validation are shortened: the validation runs at most two rounds with one fix, and it may go on with open items.
 ```
 
 It can only be given with an isolated cycle end; for the full version reinstall without the switch (`--force`). The details: [Training mode](installation.md#training-mode---training-mode).
@@ -168,7 +168,7 @@ The implementation is done: `slugify` went into `src/textkit/__init__.py`, the s
 /as-validate input: @specs/cycle-01-slugify
 ```
 
-Fast tests, static checks, code review, heavy tests and the DoD gate in one self-healing round, with at most three fix attempts. At the end of the green round an agent reviews the tests too. In a training installation at most three rounds run, with a short fix loop, without a test review and a deploy; after round 3 the cycle goes on with the items left open too.
+Fast tests, static checks, code review, heavy tests and the DoD gate in one self-healing round, with at most three fix attempts. At the end of the green round an agent reviews the tests too. In a training installation at most two rounds run, with one fix, without a test review and a deploy — a script runs the machine part of a round, in about ten minutes in all; after round 2 the cycle goes on with the items left open too.
 
 **Made:** `test-report/validate/validation-report.md`, a `round-NN/` per round (review, results); the spec, the plan and the task list are `Done`.
 

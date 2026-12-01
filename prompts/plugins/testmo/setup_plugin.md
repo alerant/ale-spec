@@ -19,6 +19,12 @@ What the plugin does: one of two modes per instance (`mode`).
   (`/as-manual-test-plan`) as **manual test cases** into the `manual` subfolder of the cycle folder:
   the detailed steps with their calls and expected results, the prerequisite, the environment, the
   `.http` blocks and the cleanup; the tags (`from-ts-nn`, `dod-nn`) join them to the automated cases.
+  It also writes the project's **test inventory** (`docs-generated/test-description.md`, the `TI-NNN`
+  items — tests that live across cycles) into **one project-level folder** next to the cycle folders
+  (`inventory_folder`, default `Test-inventory`): one case per `TI-NNN`, found by its `ti-nnn` tag, so
+  a test reused by a later cycle is never a second case. Bound to `after_doc_sync` too, it syncs only
+  the inventory (the doc-sync updates it at the end of the cycle). The `results` mode links an uploaded
+  test to its `TI-NNN` case as well, so a reused test collects its results across cycles.
 
 A team that uses Testmo usually wants both: **two instances** with the same instance, project and
 token — e.g. `05-testmo-cases` and `06-testmo-results`. A Testmo error (expired token,
@@ -27,8 +33,9 @@ unreachable server) is a warning and the phase continues, unless `fail_on_upload
 ## 1. `mode` and the anchor (`run`)
 
 - `results` → `"run": [{"point": "after_validate", "priority": 50}]`;
-- `cases` → `"run": [{"point": "after_plan_test", "priority": 50}, {"point": "after_manual_test_plan", "priority": 50}]`
-  (recommended: both — the second point runs only when someone makes a manual test plan).
+- `cases` → `"run": [{"point": "after_plan_test", "priority": 50}, {"point": "after_manual_test_plan", "priority": 50}, {"point": "after_doc_sync", "priority": 50}]`
+  (recommended: all three — the second runs only when someone makes a manual test plan, the third
+  keeps the test inventory folder current after the doc-sync).
 
 If the plan may change after the 03b close (the 05 fix loop, a drift), a `cases` instance may
 also be bound to a later anchor, e.g. `after_analyze` — say this only if the developer asks.
@@ -61,7 +68,8 @@ for it):
   podman then docker, or `local` = `npx` on the machine). Recommend `rest`; `cli` only if the team
   already relies on the CLI's conversion.
 - `milestone` — an existing milestone's name, or empty (default). A missing one is a warning.
-- `source_prefix` — put before the Testmo source name (the junit categories), e.g. the app name;
+- `rounds` — `all` (default: every round of the validation is its own run, the failed ones too) or `last` (only the last round);
+- `source_prefix` — put before the Testmo source name (the test category: one source and one run per category, `unit`, `integration` …), e.g. the app name when several apps share a Testmo project;
   empty by default.
 - `run_name` — default `{cycle} · {round}{suffix}`; placeholders `{cycle}`, `{round}`,
   `{suffix}`, `{cycle_dir}`, `{branch}`.
@@ -72,6 +80,8 @@ for it):
   check looks it up).
 - `folder_root` — an optional parent folder above the cycle folders (e.g. the app name); empty by
   default.
+- `inventory_folder` — the folder of the test inventory's `TI-NNN` cases, next to the cycle folders;
+  default `Test-inventory`. An existing folder of that name is reused.
 
 ## 6. `extra_tags`, `fail_on_upload_error`, `skip_in_ci`, `only_in_ci`
 

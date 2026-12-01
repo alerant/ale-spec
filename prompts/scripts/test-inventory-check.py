@@ -12,15 +12,15 @@ TELJESSÉGE, prompt-szintű ígéret helyett kemény kapu védi.
 
 A leltár hatóköre a `conventions.md` `## <Teszt-futtatás>` szekciójának
 `### Tesztfájl-helyek` tábláját követi — ez az EGYETLEN szabályozott kiskapu:
-`TL-EXEMPT` felmentő lista NINCS. Amit a projekt ott glob-bal deklarál, arra a
+`TI-EXEMPT` felmentő lista NINCS. Amit a projekt ott glob-bal deklarál, arra a
 kapu leltár-tételt követel; amit nem deklarál, azt nem is keresi.
 
 A hét check:
 
   1. Felderítés ↔ leltár halmaz-egyezés (LD5/1) — a deklarált globokkal
-     összeszedett minden tesztfájlhoz tartozik legalább egy `TL-NNN` tétel, és
+     összeszedett minden tesztfájlhoz tartozik legalább egy `TI-NNN` tétel, és
      minden nem-`retired` tétel `Futtató parancs`-a létező fájlra mutat.
-  2. Hézagmentes, egyedi `TL-NNN` (LD5/2, a TS6 mintája) — a sorszám globális,
+  2. Hézagmentes, egyedi `TI-NNN` (LD5/2, a TS6 mintája) — a sorszám globális,
      soha nem újrahasznosított és soha nem átírt, tehát a hézag azt jelenti,
      hogy egy tétel eltűnt a fájlból (`retired` jelölés helyett).
   3. Kötelező mezők (LD5/3, LD2) — a tétel adatlapja hiánytalan.
@@ -30,7 +30,7 @@ A hét check:
      `test-runs/<kategória>/<időbélyeg>/<env>/` útvonal-szegmensre joinol, ezért
      NYELVFÜGGETLEN literál.
   6. Kétirányú `R-NN` join (LD5/6, LD6) — ha egy tétel receptre hivatkozik, a
-     `test-conventions.md` recept-adatlapja visszahivatkozik a `TL-NNN`-re. Ez a
+     `test-conventions.md` recept-adatlapja visszahivatkozik a `TI-NNN`-re. Ez a
      a mező-szintű tulajdon mitigációja: a két artefaktum ugyanazt a tesztet EMLÍTHETI, de
      egyetlen mezőt sem duplikál, és a hivatkozás mindkét irányban látszik.
   7. Elavult cél-host (LD5/7, LD7) — **WARN**, nem bukás: a tétel parancsában
@@ -46,7 +46,7 @@ Kilépő kód: 0 = minden kemény check PASS (WARN megengedett),
             1 = legalább egy FAIL (tételes hiánylistával),
             2 = használati hiba.
 A hiányzó (felderített, de leltár nélküli) tesztfájlokhoz a hibalista után
-bemásolható `TL-NNN` vázat ír ki: a következő szabad sorszámok (a legnagyobb
+bemásolható `TI-NNN` vázat ír ki: a következő szabad sorszámok (a legnagyobb
 meglévő után, hézag nélkül), a fájl útvonala, a felfedező glob kategóriája és a
 forrás-ciklus (a fájlt behozó commit tárgysorából, `cycle-NN`). A futtató parancs
 helyén `<parancs>` áll a fájl útvonalával — a szelektort a kitöltő írja be.
@@ -63,16 +63,15 @@ import sys
 from pathlib import Path
 
 from lang_keys import fld, sec, st, ui, doc
+from doc_parsers import parse_inventory, item_paths
 
 # ── Szerkezet-felismerés ──────────────────────────────────────────────────────
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.*)$")
-ITEM_HEADING_RE = re.compile(r"^###\s+(TL-\d{3})\b\s*(?:[—–-]\s*(.*))?$")
-FIELD_RE = re.compile(r"^\s*[-*]?\s*\*\*(?P<name>[^:*]+?)\s*:?\s*\*\*\s*:?\s*(?P<value>.*)$")
 TABLE_ROW_RE = re.compile(r"^\s*\|(?P<cells>.+)\|\s*$")
 SEPARATOR_ROW_RE = re.compile(r"^\s*\|[\s:|-]+\|\s*$")
 RECIPE_HEADING_RE = re.compile(r"^###\s*(R\d+)\b")
 RECIPE_REF_RE = re.compile(r"\bR\d+\b")
-TL_REF_RE = re.compile(r"\bTL-\d{3}\b")
+TI_REF_RE = re.compile(r"\bTI-\d{3}\b")
 
 # A `local`/`remote` NYELVFÜGGETLEN (EV8, `<env>` útvonal-szegmens) — a
 # projekt-nyelvi „lokális" alakot tudatosan NEM fogadjuk el: a `test-runs/`
@@ -81,12 +80,8 @@ ENV_VALUES = ("local", "remote")
 
 EMPTY = ("", "-", "–", "—", "n/a", "na", "nincs", "none", "tbd", "?")
 
-# A parancsban / lépésekben szereplő ÚTVONAL-jelöltek. A `::`-t előbb levágjuk
-# (`pytest test/unit/test_a.py::test_b`), a `#`-et is (`file.ts#L3`).
-PATH_TOKEN_RE = re.compile(r"[\w@.\-/]*[\w\-]/[\w@.\-/]*|[\w@.\-]+\.[A-Za-z][\w]{0,5}")
 HOST_RE = re.compile(r"https?://([A-Za-z0-9._\-]+(?::\d+)?)")
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "0.0.0.0", "[::1]", "::1"}
-CODE_FENCE_RE = re.compile(r"^\s*`{3,}")
 
 
 def is_empty(value):
@@ -95,18 +90,6 @@ def is_empty(value):
 
 def strip_cell(cell):
     return cell.strip().strip("`").strip("*_").strip()
-
-
-def in_fence(lines):
-    """Sorindex → benne van-e kódblokkban (a fence-sorok maguk NEM)."""
-    flags, inside = [], False
-    for line in lines:
-        if CODE_FENCE_RE.match(line):
-            flags.append(False)
-            inside = not inside
-            continue
-        flags.append(inside)
-    return flags
 
 
 def section_body(text, title_substr, levels=(2, 3, 4)):
@@ -234,96 +217,6 @@ def discover(globs, project_root):
 
 
 # ── A leltár oldala (LD1/LD2) ─────────────────────────────────────────────────
-def parse_inventory(text):
-    """A leltár tételei: [{id, title, category, fields, line, retired, body}]."""
-    lines = text.splitlines()
-    fenced = in_fence(lines)
-    items, category, current = [], None, None
-    for i, line in enumerate(lines):
-        if fenced[i]:
-            if current is not None:
-                current["body"].append(line)
-            continue
-        h = HEADING_RE.match(line)
-        if h and len(h.group(1)) == 2:
-            category = h.group(2).strip().strip("`*_")
-            current = None
-            continue
-        m = ITEM_HEADING_RE.match(line)
-        if m:
-            current = {"id": m.group(1), "title": (m.group(2) or "").strip(),
-                       "category": category, "fields": {}, "line": i + 1,
-                       "body": [], "steps": []}
-            items.append(current)
-            continue
-        if current is None:
-            continue
-        current["body"].append(line)
-        f = FIELD_RE.match(line)
-        if f:
-            name = f.group("name").strip().strip("`*_")
-            current["fields"].setdefault(name, f.group("value").strip())
-            current["_last_field"] = name
-            continue
-        if re.match(r"^\s+\d+\.\s+\S", line) and current.get("_last_field") == fld("f_steps"):
-            current["steps"].append(line.strip())
-    for it in items:
-        it.pop("_last_field", None)
-        blob = "\n".join(it["body"])
-        it["retired"] = bool(re.search(r"\b" + re.escape(st("retired")) + r"\b", blob)
-                             or re.search(r"\bretired\b", blob, re.IGNORECASE))
-        it["blob"] = blob
-    return items
-
-
-def item_paths(item, project_root):
-    """A tétel `Futtató parancs`-ában (és lépéseiben) szereplő LÉTEZŐ fájlok."""
-    haystack = " ".join([item["fields"].get(fld("f_run_command"), "")] + item["steps"])
-    existing, candidates = set(), set()
-    for raw in PATH_TOKEN_RE.findall(haystack):
-        token = raw.split("::")[0].split("#")[0].strip("`\"'").rstrip("/,;)")
-        token = token.lstrip("./")
-        if not token or token.startswith("-") or "/" not in token and "." not in token:
-            continue
-        candidates.add(token)
-        p = project_root / token
-        if p.is_file():
-            existing.add(p.relative_to(project_root).as_posix())
-    files, modules = unittest_files(haystack)
-    for token in files:
-        candidates.add(token)
-        if (project_root / token).is_file():
-            existing.add(token)
-    hit = next((m for m in modules if (project_root / m).is_file()), None)
-    if hit:
-        existing.add(hit)
-    return existing, candidates
-
-
-UNITTEST_PATTERN_RE = re.compile(r"(?:^|\s)(?:-p|--pattern)\s+[\"']?([^\s\"']+)")
-UNITTEST_START_RE = re.compile(r"(?:^|\s)(?:-s|--start-directory)\s+[\"']?([^\s\"']+)")
-UNITTEST_MODULE_RE = re.compile(r"-m\s+unittest\s+(?:-\S+\s+)*([A-Za-z_][\w]*(?:\.[A-Za-z_]\w*)+)")
-
-
-def unittest_files(command):
-    """(fájlok, modul-jelöltek) a `unittest` parancsból: a `discover -s <mappa> -p <minta>`
-    mintája a `-s` mappára vonatkozik (nem a gyökérre); a `-m unittest csomag.modul[.Osztály.teszt]`
-    alak a `csomag/modul.py`-ra mutat — a jelöltek közül az első létező számít."""
-    files, modules = [], []
-    if "unittest" not in command:
-        return files, modules
-    if "discover" in command:
-        pat = UNITTEST_PATTERN_RE.search(command)
-        start = UNITTEST_START_RE.search(command)
-        if pat and not re.search(r"[*?\[]", pat.group(1)):
-            files.append((Path(start.group(1) if start else ".") / pat.group(1)).as_posix().lstrip("./"))
-    m = UNITTEST_MODULE_RE.search(command)
-    if m:
-        parts = m.group(1).split(".")
-        modules = ["/".join(parts[:k]) + ".py" for k in range(len(parts), 1, -1)]
-    return files, modules
-
-
 def item_hosts(item):
     haystack = " ".join([item["fields"].get(fld("f_run_command"), "")] + item["steps"]
                         + [item["fields"].get(fld("f_expected_result"), "")])
@@ -332,10 +225,10 @@ def item_hosts(item):
 
 # ── A `test-conventions.md` oldala (LD6) ──────────────────────────────────────
 def recipe_backrefs(tc_text):
-    """`R-NN` → a recept-adatlapján megnevezett `TL-NNN` azonosítók.
+    """`R-NN` → a recept-adatlapján megnevezett `TI-NNN` azonosítók.
 
     Egy recept-blokk a `### R-NN` címsornál kezdődik, és a következő `###` vagy
-    magasabb szintű címsornál véget ér — a blokkon belüli minden `TL-NNN`
+    magasabb szintű címsornál véget ér — a blokkon belüli minden `TI-NNN`
     hivatkozás a recept VISSZA-hivatkozása (LD6)."""
     out, current = {}, None
     for line in tc_text.splitlines():
@@ -349,7 +242,7 @@ def recipe_backrefs(tc_text):
             current = None
             continue
         if current:
-            out[current].update(TL_REF_RE.findall(line))
+            out[current].update(TI_REF_RE.findall(line))
     return out
 
 
@@ -402,7 +295,7 @@ def source_cycle(path, project_root):
 
 
 def inventory_skeleton(tl_id, path, category, cycle):
-    """Egy bemásolható `TL-NNN` tétel (az LD2 adatlap mezőivel)."""
+    """Egy bemásolható `TI-NNN` tétel (az LD2 adatlap mezőivel)."""
     return [
         ui("ti_c207", category=category),
         ui("ti_c208", tl_id=tl_id),
@@ -474,6 +367,13 @@ def main():
         return 1
 
     text = td_path.read_text(encoding="utf-8")
+    # a régi, magyar rövidítésű azonosító (`TL-NNN`, „teszt-leltár”) helyett `TI-NNN` (Test Inventory):
+    # visszafelé kompatibilitás nincs — a kapu megáll, és megadja a javító parancsot
+    old = sorted(set(re.findall(r"\bTL-\d{3}\b", text)))
+    if old:
+        print(ui("ti_old_tl", n=len(old), path=td_path.as_posix()))
+        print(ui("ti_overall_fail"))
+        return 1
     items = parse_inventory(text)
     categories = declared_categories(conv_text)
     globs = declared_globs(conv_text)
@@ -515,7 +415,7 @@ def main():
         print(ui("ti_counts", v1=len(inventoried), v2=len(all_found)))
     print()
 
-    # ── 2. Hézagmentes, egyedi TL-NNN ────────────────────────────────────────
+    # ── 2. Hézagmentes, egyedi TI-NNN ────────────────────────────────────────
     print(ui("ti_s2"))
     numbers = [int(it["id"].split("-")[1]) for it in items]
     dupes = sorted({n for n in numbers if numbers.count(n) > 1})
@@ -641,7 +541,7 @@ def main():
             if k:
                 print()
             cycle = source_cycle(path, project_root)
-            for row in inventory_skeleton(f"TL-{next_no + k:03d}", path,
+            for row in inventory_skeleton(f"TI-{next_no + k:03d}", path,
                                           missing_cat.get(path, "?"), cycle):
                 print(row)
         print("```\n")

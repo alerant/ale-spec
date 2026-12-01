@@ -168,7 +168,14 @@ Mit ellenőriz:
                                        megnevez egy forgatókönyvet (vagy az
                                        indoklást, ha nem tesztelhető): a spec
                                        teszt-szekciójának SZERKEZETE nem
-                                       másolható át szabad szövegként
+                                       másolható át szabad szövegként; egy
+                                       meglévő teszt `TI-NNN`-je is lefedi
+  TR1–TR4 meglévő teszt újrahaszn.     — a terv `TI-NNN` hivatkozása létező, nem
+                                       `retired` leltár-tétel (TR1); a leltárban
+                                       már szereplő tesztfájl blokkja (TR2) és
+                                       `Regressziós hatás` sora (TR3) megnevezi a
+                                       `TI-NNN`-t; a hivatkozott tétel kategóriáját
+                                       a gépi tábla `validate` fázisa futtatja (TR4)
   TA1 teszt-artefaktum adatlap         — minden tesztfájl-fejléc alatt ott a
                                        futtató parancs, a fixture/tesztadat és a
                                        teszt-függvény → `TC-ID`/`TS-NN` leképezés
@@ -2572,6 +2579,8 @@ def check_spec_coverage_scenarios(plan_text, f):
                 if n not in known:
                     f.add("TS7", "03", ui("ag_ts7_bad_ref", v1=sec('spec_coverage'), v2=source[:50], n=n))
             continue
+        if re.search(r"\bTI-\d{3}\b", cell):
+            continue  # egy meglévő leltár-tétel bizonyítja (a létezését a TR1 méri)
         low = cell.lower()
         if any(w in low for w in TS7_EXEMPT_WORDS):
             f.note("TEST_COVERAGE", ui("ag_no_ts_reason", v1=source[:50], v2=cell[:60]))
@@ -2638,6 +2647,82 @@ def check_test_artifact_datasheet(plan_text, f):
                 f.add("TA1", "03", ui("ag_ta1_missing", v1=b['path'])
                       + ", ".join(f"`**{name}:**`" for name in missing)
                       + ui("ag_ta1_missing_tail", v1=sec('planned_changes')))
+
+
+# ── TR1–TR4 — a meglévő teszt újrahasznosítása (a teszt-leltár `TI-NNN` tételei) ──
+# Miért kell: a terv eddig csak „kérte", hogy ne írjon elő újra egy már létező tesztet — mező és mérés
+# nélkül. Egy meglévő teszt így új `TS`/`TC`-ként jelent meg, a regressziós kör fájl-listája nem kötődött
+# a leltárhoz, és egy újrahasznált teszt eredménye nem a projektszintű `TI-NNN` történetéhez került.
+# A `docs-generated/test-description.md` megléte esetén a terv a meglévő tesztet `TI-NNN`-nel nevezi meg.
+
+def check_test_reuse(plan_text, repo_root, f):
+    """TR1 — a terv `TI-NNN` hivatkozásai léteznek a leltárban, és nem `retired`.
+    TR2 — egy teszt-szakasz fájl-blokkja, amelynek fájlja már a leltárban van, megnevezi a `TI-NNN`-t.
+    TR3 — a `Regressziós hatás` sora, amelynek fájlja a leltárban van, megnevezi a `TI-NNN`-t.
+    TR4 — a hivatkozott `TI-NNN` kategóriáját a gépi tábla `validate` fázisa futtatja."""
+    from doc_parsers import (TI_NUM_RE, INVENTORY_PATH, inventory_index, parse_matrix, plan_ti_refs,
+                             read_inventory)
+    refs = plan_ti_refs(plan_text)
+    items = read_inventory(repo_root)
+    if items is None:
+        if refs:
+            f.add("TR1", "03b", ui("ag_tr1_no_inventory", ids=", ".join(sorted(refs)), path=INVENTORY_PATH))
+        return
+    by_id = {it["id"]: it for it in items}
+    for ti in sorted(refs):
+        it = by_id.get(ti)
+        if it is None:
+            f.add("TR1", "03b", ui("ag_tr1_unknown", ti=ti, path=INVENTORY_PATH))
+        elif it.get("retired"):
+            f.add("TR1", "03b", ui("ag_tr1_retired", ti=ti, path=INVENTORY_PATH, v1=st("retired")))
+    index = inventory_index(items, repo_root)
+    if not index:
+        return
+
+    def owners(text):
+        hits = {}
+        for path, tis in index.items():
+            if re.search(r"(?<![\w./-])" + re.escape(path) + r"(?![\w/-])", text):
+                hits[path] = tis
+        return hits
+
+    for key in TA1_TEST_SECTIONS:
+        body = section_body(plan_text, sec(key))
+        cur, blocks = None, []
+        for line in body.splitlines():
+            m = TA1_HEADING_RE.match(line)
+            if m:
+                cur = {"path": m.group(1).lstrip("./"), "lines": [line]}
+                blocks.append(cur)
+                continue
+            if HEADING_RE.match(line):
+                cur = None
+                continue
+            if cur is not None:
+                cur["lines"].append(line)
+        for b in blocks:
+            tis = index.get(b["path"])
+            if not tis:
+                continue
+            named = set(TI_NUM_RE.findall("\n".join(b["lines"])))
+            if not named & set(tis):
+                f.add("TR2", "03b", ui("ag_tr2_unnamed", path=b["path"], ids=", ".join(tis), v1=sec(key)))
+    for row in table_rows(plan_text, sec("regression_impact")):
+        text = " | ".join(row)
+        named = set(TI_NUM_RE.findall(text))
+        for path, tis in owners(text).items():
+            if not named & set(tis):
+                f.add("TR3", "03b", ui("ag_tr3_unnamed", path=path, ids=", ".join(tis),
+                                       v1=sec("regression_impact")))
+    validate = st("phase_validate").lower()
+    run_cats = {r["kategoria"].strip().strip("`*_").lower() for r in parse_matrix(plan_text)
+                if validate in r["fazis"]}
+    for ti in sorted(refs):
+        it = by_id.get(ti)
+        cat = ((it or {}).get("category") or "").strip()
+        if it and not it.get("retired") and cat and cat.lower() not in run_cats:
+            f.add("TR4", "03b", ui("ag_tr4_not_run", ti=ti, cat=cat, v1=sec("machine_run_table"),
+                                   v2=st("phase_validate")))
 
 
 # ── TI1/TI2/TX1 — teszt-azonosítók: a plan és a tasks közös névtere ──────────
@@ -4902,6 +4987,7 @@ def main():
         check_deploy_trial_row(plan_text, Path(args.conventions), f)
         check_smoke_config(plan_text, Path(args.conventions), Path(args.repo_root), f)
         check_test_ids(plan_text, f)
+        check_test_reuse(plan_text, Path(args.repo_root), f)
     if code_only:
         check_gate_stamp(plan_text, f, field="f_gate_code",
                          status_key="ready_for_test_plan", mode="--plan-code-only")

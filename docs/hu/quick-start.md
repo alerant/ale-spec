@@ -28,7 +28,7 @@ Oktatáshoz, gyakorláshoz: a `--training-mode` kapcsolóval az elemzés (`/as-a
 
 ```markdown
 > [!CAUTION]
-> ❗ **GYAKORLÓ MÓD — ÉLES (PRODUCTION) HASZNÁLATRA TILOS.** Ez a fájl egy `--training-mode`-dal telepített keretben készült: az elemzés és a validálás rövidített: a validálás legfeljebb három kört fut rövid javító hurokkal, és nyitott tétellel is továbbléphet.
+> ❗ **GYAKORLÓ MÓD — ÉLES (PRODUCTION) HASZNÁLATRA TILOS.** Ez a fájl egy `--training-mode`-dal telepített keretben készült: az elemzés és a validálás rövidített: a validálás legfeljebb két kört fut egy javítással, és nyitott tétellel is továbbléphet.
 ```
 
 Csak izolált ciklusvéggel adható meg; a teljes változathoz telepíts újra a kapcsoló nélkül (`--force`). A részletek: [Gyakorló mód](installation.md#gyakorló-mód---training-mode).
@@ -168,7 +168,7 @@ Az implementáció kész: a `slugify` bekerült a `src/textkit/__init__.py`-ba, 
 /as-validate input: @specs/cycle-01-slugify
 ```
 
-Gyors tesztek, statikus ellenőrzés, kódreview, nehéz tesztek és a DoD-kapu egy önjavító körben, legfeljebb három javítási kísérlettel. A zöld kör végén egy ágens a teszteket is átnézi. Gyakorló telepítésben legfeljebb három kör fut, rövid javító hurokkal, tesztátnézés és telepítés nélkül; a 3. kör után a nyitva maradt tételekkel is tovább lehet lépni.
+Gyors tesztek, statikus ellenőrzés, kódreview, nehéz tesztek és a DoD-kapu egy önjavító körben, legfeljebb három javítási kísérlettel. A zöld kör végén egy ágens a teszteket is átnézi. Gyakorló telepítésben legfeljebb két kör fut, egy javítással, tesztátnézés és telepítés nélkül — egy kör gépi részét egy script végzi, összesen körülbelül tíz perc alatt; a 2. kör után a nyitva maradt tételekkel is tovább lehet lépni.
 
 **Keletkezik:** `test-report/validate/validation-report.md`, körönként `round-NN/` (review, eredmények); a spec, a terv és a feladatlista `Kész`.
 

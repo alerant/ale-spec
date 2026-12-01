@@ -757,7 +757,7 @@ def _sr_verdicts(ctx):
     soron ugyanazt az azonosítót kapja; `hash` nélkül az üzenet ujjlenyomata; bukás blokkoló találat
     nélkül → csak a feltétel-tétel (ha a scanner nem importált lefedettségi riportot, a lefedettségi
     tétel ezt mondja ki: konfigurációs hiány, nem hiányzó teszt); a git által ignorált utak (`target/**`)
-    a `sonar.global.exclusions`-be kerülnek, a rejtettek nem; a kör indulásánál régebbi lefedettségi
+    a projekt saját `sonar.exclusions`-ével és a `specs/**`-szal együtt a `sonar.exclusions`-be kerülnek, a rejtettek nem; a kör indulásánál régebbi lefedettségi
     riportot a lefedettségi tétel megnevezi; API-hiba (500) és a scanner bukása → `FAIL_FATAL`; `OK` → `PASS`."""
     problems = []
     kit = _Kit(ctx)
@@ -772,10 +772,14 @@ def _sr_verdicts(ctx):
                                          encoding="utf-8")
         (root / "target" / "site").mkdir(parents=True)
         (root / "target" / "site" / "prettify.js").write_text("var i;\n", encoding="utf-8")
+        (root / "sonar-project.properties").write_text("sonar.exclusions=legacy/**\n", encoding="utf-8")
         r, rd = _scan(ctx, root, codes, 1)
-        excl = ((kit.scans() or [{}])[-1].get("props") or {}).get("sonar.global.exclusions", "")
-        if "target/**" not in excl.split(",") or any(x.startswith(".") for x in excl.split(",") if x):
-            problems.append(f"a git által ignorált build-kimenet nincs kizárva (vagy rejtett út is bekerült): {excl!r}")
+        (root / "sonar-project.properties").unlink()
+        excl = ((kit.scans() or [{}])[-1].get("props") or {}).get("sonar.exclusions", "")
+        parts = excl.split(",")
+        if not {"target/**", "specs/**", "legacy/**"} <= set(parts) or any(x.startswith(".") for x in parts if x):
+            problems.append(f"a kizárások (a projekt saját, a specs/**, a git által ignorált build-kimenet; rejtett "
+                            f"út nélkül): {excl!r}")
         expect(r, 1, f'failure-counter --failed-item: "{REMOTE}: {MAJOR_ID}"',
                f'failure-counter --failed-item: "{REMOTE}: qg:new_coverage"', problems=problems, label="találat")
         res = _res(root, rd, REMOTE)
@@ -984,7 +988,9 @@ def _coverage_setup(ctx):
     """A beállítás-kori lefedettség-ellenőrzés (`--check`, mindkét Sonar plugin): a gyors tesztfutásnak
     kell megírnia a riportot, mert az elemzés közvetlenül utána fut — `prepare-agent` önmagában,
     `verify`-fázisú `report` és build-fájl nélküli projekt → `⚠ coverage:`; a `test` fázishoz kötött
-    `report`, a `jacoco:report`-ot kérő gyors sor és a Gradle `finalizedBy jacocoTestReport` → csend."""
+    `report`, a `jacoco:report`-ot kérő gyors sor és a Gradle `finalizedBy jacocoTestReport` → csend, ha a
+    `sonar-project.properties` megadja a `sonar.tests`-et; nélküle a scanner a tesztkódot termékkódnak veszi →
+    `⚠ coverage:` a forrás/teszt szétválasztással."""
     import importlib.util
     problems = []
     sys.path.insert(0, str(SCRIPTS))
@@ -992,6 +998,7 @@ def _coverage_setup(ctx):
            '<execution><goals><goal>prepare-agent</goal></goals></execution>{}</executions></plugin>'
            '</plugins></build></project>')
     report = '<execution><id>report</id>{}<goals><goal>report</goal></goals></execution>'
+    split = "sonar.sources=src/main/java\nsonar.tests=src/test/java\n"
     for name in ("sonar-remote", "sonar-local"):
         spec = importlib.util.spec_from_file_location(f"cov_{name}", PLUGINS / name / "run.py")
         mod = importlib.util.module_from_spec(spec)
@@ -1001,11 +1008,16 @@ def _coverage_setup(ctx):
                 ("csak prepare-agent", {"pom.xml": pom.format("")}, "`test` phase"),
                 ("verify-fázisú report", {"pom.xml": pom.format(report.format("<phase>verify</phase>"))},
                  "`test` phase"),
-                ("test-fázisú report", {"pom.xml": pom.format(report.format("<phase>test</phase>"))}, None),
-                ("a gyors sor kéri", {"pom.xml": pom.format(""), "conventions.md":
+                ("test-fázisú report", {"pom.xml": pom.format(report.format("<phase>test</phase>")),
+                                        "sonar-project.properties": split}, None),
+                ("nincs sonar.tests", {"pom.xml": pom.format(report.format("<phase>test</phase>"))},
+                 "`sonar.tests=src/test/java`"),
+                ("a gyors sor kéri", {"pom.xml": pom.format(""), "sonar-project.properties": split,
+                                      "conventions.md":
                                       "| unit | gyors | — | `./mvnw -B test jacoco:report` | x | junit |\n"}, None),
                 ("gradle finalizedBy", {"build.gradle": "plugins { id 'jacoco' }\n"
-                                        "test { finalizedBy jacocoTestReport }\n"}, None)):
+                                        "test { finalizedBy jacocoTestReport }\n",
+                                        "sonar-project.properties": split}, None)):
             d = ctx.workdir / f"cov-{name}-{len(problems)}-{label.replace(' ', '-')}"
             d.mkdir(parents=True, exist_ok=True)
             for f, body in files.items():

@@ -6063,6 +6063,19 @@ def _tic_unittest_paths(ctx):
     return done(ctx, [] if got == want else [f"item_paths: rc={r.returncode} {got} (várt: {want}) — "
                                               f"{(r.stderr or '').strip()[-300:]}"])
 
+def _tic_old_tl(ctx):
+    """A régi, magyar rövidítésű leltár-azonosító (`TL-NNN`): a kapu `exit 1`-gyel megáll, és a `TI-NNN`
+    javító parancsát adja (visszafelé kompatibilitás nincs)."""
+    root = ctx.workdir / "proj-tl"
+    (root / "docs-generated").mkdir(parents=True)
+    (root / "conventions.md").write_text("# K\n", encoding="utf-8")
+    (root / "docs-generated" / "test-description.md").write_text("# Leltár\n\n### TL-001 — régi\n", encoding="utf-8")
+    r = script(ctx, "test-inventory-check.py", cwd=root)
+    problems = []
+    expect(r, 1, "TL-NNN", "TI-NNN", "sed -i", problems=problems, label="régi TL-azonosító")
+    return done(ctx, problems)
+
+
 # ── failure-counter — a `test-report/` alatti mappa nem ciklus ──────────────
 
 def _fc_misplaced(ctx):
@@ -6526,6 +6539,36 @@ def _dod_plan_chain(ctx):
     if r.returncode != 1 or rows != {"DoD-01": "✓", "DoD-02": "?", "DoD-03": "✗"}:
         problems.append(f"rc={r.returncode} (várt 1) {rows} — {(r.stdout + r.stderr).strip()[-300:]}")
     return done(ctx, problems)
+
+def _dod_ti_reuse(ctx):
+    """Egy meglévő, újrahasznált teszttel (`TI-NNN`) bizonyított DoD: a `Spec-lefedettség` `DoD-01` →
+    `TI-001`, a leltár-tétel futtató parancsának szelektora (`::test_up`) a zöld `test_up` → ✓; a bukott
+    teszt → ✗."""
+    c = "specs/cycle-01-x"
+    spec = "# Spec\n\n## Definition of done\n\n- [ ] **DoD-01** — a\n      · _bizonyíték:_ `[tesztnév: az egészség-végpont]`\n"
+    plan = "# Terv\n\n## {ts}\n\n### {cov}\n\n| Spec | Terv | Szint |\n|---|---|---|\n| DoD-01 | `TI-001` | unit |\n"
+    probe = ("import sys; sys.path.insert(0, sys.argv[1])\n"
+             "from lang_keys import sec\n"
+             "print(sec('test_specification') + '\\n' + sec('spec_coverage'))\n")
+    r = ctx.run([sys.executable, "-c", probe, str(SCRIPTS)], cwd=ctx.workdir, stdin_devnull=True, timeout=60)
+    ts, cov = r.stdout.strip().splitlines()
+    rd = f"{c}/test-report/validate/round-01"
+    problems = []
+    for status, want_rc, want in (("PASS", 0, "✓"), ("FAIL", 1, "✗")):
+        results = json.dumps({"results": [{"kategoria": "unit", "parancs": "python3 -m pytest", "status": status,
+                                           "cases": [{"name": "test_up", "classname": "test.unit.test_health",
+                                                      "status": status}]}]})
+        root = project(ctx, conventions(), files={f"{c}/spec.md": spec, f"{rd}/results.json": results,
+                                                  f"{c}/plan.md": plan.format(ts=ts, cov=cov),
+                                                  "test/unit/test_health.py": "def test_up():\n    pass\n",
+                                                  "docs-generated/test-description.md": TR_INVENTORY},
+                       vcs=False)
+        r = script(ctx, "dod-check.py", c, "--round-dir", rd, cwd=root)
+        row = next((ln.split("|")[2].strip() for ln in r.stdout.splitlines() if ln.startswith("| DoD-01")), None)
+        if r.returncode != want_rc or row != want or "TI-001" not in r.stdout:
+            problems.append(f"{status}: rc={r.returncode} (várt {want_rc}) {row} — {(r.stdout + r.stderr).strip()[-400:]}")
+    return done(ctx, problems)
+
 
 # ── analyze-gate-check — a jóvá nem hagyott feltevés ────────────────────────
 
@@ -7620,6 +7663,17 @@ for c in cases:
         agc.check_target_environment(text, f)
     elif c["check"] == "ti1":
         agc.check_test_ids(text, f)
+    elif c["check"] == "tr":
+        import os, pathlib
+        for rel, body in c.get("files", {}).items():
+            pth = pathlib.Path(rel)
+            if body is None:
+                pth.unlink(missing_ok=True)
+                continue
+            pth.parent.mkdir(parents=True, exist_ok=True)
+            pth.write_text(body, encoding="utf-8")
+        agc.check_test_reuse(text, pathlib.Path("."), f)
+        agc.check_spec_coverage_scenarios(text, f)
     elif c["check"] == "devtest_env":
         agc.check_dev_test_env(text, f)
     elif c["check"] == "s3_code":
@@ -8000,6 +8054,44 @@ def _ag_ti1_reference(ctx):
     problems = []
     if r.returncode != 0 or got != [[], [["TI1", "03"], ["TI1", "03"]], [["TI1", "03"]]]:
         problems.append(f"TI1: rc={r.returncode} {got} — {(r.stderr or '').strip()[-300:]}")
+    return done(ctx, problems)
+
+
+TR_INVENTORY = ("# Teszt-leltár\n\n## unit\n\n### TI-001 — Az egészség-végpont\n\n- **Környezet:** local\n"
+                "- **Futtató parancs:** `python3 -m pytest test/unit/test_health.py::test_up -q`\n"
+                "- **Forrás-ciklus:** cycle-01\n\n### TI-002 — Régi\n\n- **Állapot:** Kivezetve — cycle-02\n"
+                "- **Forrás-ciklus:** cycle-01\n")
+TR_PLAN = ("## {plan_test_scenarios}\n\n#### TS-01 [local] — a\n\nx\n\n"
+           "## {machine_run_table}\n\n" + DT_HEAD.replace("{", "{{").replace("}", "}}") + "{row}"
+           "\n## {regression_impact}\n\n| TI | Tesztfájl | Miért |\n|---|---|---|\n{reg}\n"
+           "## {test_specification}\n\n### {unit_tests}\n\n#### `test/unit/test_health.py` {head}\n\nx\n\n"
+           "### {spec_coverage}\n\n| Spec | Terv | Szint |\n|---|---|---|\n{cov}")
+
+
+def _ag_tr_reuse(ctx):
+    """`TR1`–`TR4` — a meglévő teszt újrahasznosítása: leltár nélkül a `TI-001` hivatkozás `TR1`; a
+    leltárral a helyes terv (a fájl-blokk és a regressziós sor a `TI-001`-et nevezi, a `unit` kategória
+    `validate` fázisban fut, a `Spec-lefedettség` sora csak `TI-001`-et nevez — `TS7` nélkül) tiszta; a
+    rossz tervben a kivezetett `TI-002` és a nem létező `TI-009` `TR1`, a meg nem nevezett fájl-blokk
+    `TR2`, a regressziós sor `TR3`, a csak `implement` fázisú `unit` sor mellett a `TI-001` `TR4`."""
+    secs = ["plan_test_scenarios", "machine_run_table", "regression_impact", "test_specification", "unit_tests",
+            "spec_coverage"]
+    files = {"test/unit/test_health.py": "def test_up():\n    pass\n",
+             "docs-generated/test-description.md": TR_INVENTORY}
+    good = TR_PLAN.replace("{row}", "| unit | gyors | — | `python3 -c pass` | — | junit | — | local | validate |\n") \
+        .replace("{reg}", "| TI-001 | `test/unit/test_health.py` | a végpont változik |") \
+        .replace("{head}", "(bővítés: TI-001)").replace("{cov}", "| DoD-01 | `TI-001` | unit |\n")
+    bad = TR_PLAN.replace("{row}", "| unit | gyors | — | `python3 -c pass` | — | junit | — | local | implement |\n") \
+        .replace("{reg}", "| — | `test/unit/test_health.py` | a végpont változik |") \
+        .replace("{head}", "(új)").replace("{cov}", "| DoD-01 | `TS-01`, `TI-001`, `TI-002`, `TI-009` | unit |\n")
+    cases = [{"check": "tr", "secs": secs, "plan": good, "files": {k: None for k in files}},
+             {"check": "tr", "secs": secs, "plan": good, "files": files},
+             {"check": "tr", "secs": secs, "plan": bad, "files": files}]
+    r, got = _ag_probe(ctx, cases)
+    problems = []
+    want = [[["TR1", "03b"]], [], [["TR1", "03b"], ["TR1", "03b"], ["TR2", "03b"], ["TR3", "03b"], ["TR4", "03b"]]]
+    if r.returncode != 0 or got != want:
+        problems.append(f"TR: rc={r.returncode} {got} — {(r.stderr or '').strip()[-300:]}")
     return done(ctx, problems)
 
 
@@ -10077,6 +10169,7 @@ CASES = [
     ("test-substance-check/playwright", _tsc_playwright),
     ("test-substance-check/unittest-pattern", _tsc_unittest_pattern),
     ("test-inventory-check/unittest-paths", _tic_unittest_paths),
+    ("test-inventory-check/old-tl-ids", _tic_old_tl),
     ("check-log-append/quoted-args", _cla_quoted_args),
     ("ds22-gate-check/cycle-dir", _ds22_cycle_dir),
     ("failure-counter/under-test-report", _fc_misplaced),
@@ -10089,6 +10182,7 @@ CASES = [
     ("dod-check/evidence-label", _dod_evidence_label),
     ("dod-check/text-cases", _dod_text_cases),
     ("dod-check/plan-chain", _dod_plan_chain),
+    ("dod-check/ti-reuse", _dod_ti_reuse),
     ("analyze-gate-check/open-assumption", _ag_open_assumption),
     ("small-change-check/levels", _scc_levels),
     ("cycle-open/small-change", _sc_open),
@@ -10106,6 +10200,7 @@ CASES = [
     ("analyze-gate-check/https-test-list", _ag_https_test_list),
     ("analyze-gate-check/ev5-local-tag", _ag_ev5_local_tag),
     ("analyze-gate-check/ti1-reference", _ag_ti1_reference),
+    ("analyze-gate-check/tr-reuse", _ag_tr_reuse),
     ("analyze-gate-check/p4-deleted-task", _ag_p4_deleted_task),
     ("analyze-gate-check/analyzed-state-sha", _ag_analyzed_state_sha),
     ("analyze-gate-check/s3-code-only", _ag_s3_code_only),
@@ -10333,6 +10428,79 @@ def _ta_accept(ctx):
     expect(gate(gy), 1, "MF-01", problems=problems, label="egy újabb kör után a rekord elavult")
     return done(ctx, problems)
 
+def _trr_flow(ctx):
+    """A gyakorló kör-futtató (`training-round.py`): éles telepítésben minden alparancsa `exit 2`;
+    gyakorló telepítésben a `close` a kör gépi adataiból és a review-ból zár — bukott teszt és `MF-01`
+    → `exit 1`, a munkalista a két javítóval, a `SG-01` „nem javítjuk”; a 2. kör (csak egy bizonyítatlan
+    DoD) → `exit 3`, az előző kör `MF-01`-e lezárult; az `accept` után a záró kapu átenged."""
+    problems = []
+    cyc = "specs/cycle-01-x"
+    root = project(ctx, conventions(), cycle="cycle-01-x")
+    gy, normal = _ta_tools(ctx, True), _ta_tools(ctx, False)
+    env = dict(os.environ, **GIT_ENV)
+    for k in CI_ENV_KEYS:
+        env.pop(k, None)
+    run = lambda tools, *a: ctx.run([sys.executable, str(tools / "training-round.py"), *a], cwd=root,  # noqa: E731
+                                    env=env, stdin_devnull=True, timeout=120)
+    for sub in ("run", "close", "fix-begin", "accept"):
+        expect(run(normal, sub, cyc), 2, "--training-mode", problems=problems, label=f"éles: {sub}")
+    report = f"{cyc}/test-report/validate/validation-report.md"
+    base = root / cyc / "test-report" / "validate"
+
+    def open_round(n, items, review):
+        r = ctx.run([sys.executable, str(gy / "round-log.py"), "open", report, "--type",
+                     "full" if n == 1 else "quick", "--timestamp", f"2026-12-01 10:0{n}"], cwd=root, env=env,
+                    stdin_devnull=True, timeout=60)
+        expect(r, 0, problems=problems, label=f"a {n}. kör nyitása")
+        rd = base / f"round-0{n}"
+        rd.mkdir(parents=True, exist_ok=True)
+        (rd / "training-round.json").write_text(json.dumps({"type": "full" if n == 1 else "quick", "round": n,
+                                                            "items": items, "dod": []}), encoding="utf-8")
+        if review is not None:
+            (rd / "code-review.md").write_text(review, encoding="utf-8")
+        return rd
+
+    test_item = {"id": "test_a", "what": "bukott teszt (unit)", "fixer": "as-implement-fixer", "check": "pytest"}
+    dod_item = {"id": "DoD-02", "what": "nincs bizonyíték", "fixer": "as-implement-fixer", "unproven": True}
+    rd = open_round(1, [test_item], "## Must fix\n\n- **MF-01** — `src/a.py:3` — hiba\n\n## Suggested\n\n"
+                                    "- **SG-01** — `src/a.py:9` — javaslat\n")
+    r = run(gy, "close", cyc)
+    expect(r, 1, "validate-task.md", "as-review-fixer: MF-01", "as-implement-fixer: test_a", problems=problems,
+           label="1. kör: javítás jön")
+    wl = (rd / "validate-task.md").read_text(encoding="utf-8") if (rd / "validate-task.md").is_file() else ""
+    if "MF-01" not in wl or "test_a" not in wl or "SG-01" in wl:
+        problems.append(f"a munkalista: {wl!r}")
+    close1 = json.loads((rd / "close.json").read_text(encoding="utf-8"))
+    sg = next((f for f in close1["findings"] if f["id"] == "SG-01"), {})
+    if not str(sg.get("state", "")).startswith("nem javítjuk"):
+        problems.append(f"az SG-01 állapota: {sg}")
+    # a javítás: `fix-end --fixed` a javító sorával (`|` tagolás nélkül is); a fájlokat a kapu adja, az új
+    # fájl a záró commit `--add`-jába kerül
+    expect(run(gy, "fix-begin", cyc), 0, problems=problems, label="fix-begin")
+    (root / "src").mkdir(exist_ok=True)
+    (root / "src" / "fixed_new.py").write_text("x = 1\n", encoding="utf-8")
+    r = run(gy, "fix-end", cyc, "--fixer", "as-implement-fixer", "--fixed", "FIXED: test_a — a fix written with a dash")
+    expect(r, 0, "write-scope=", problems=problems, label="fix-end --fixed")
+    items = json.loads((rd / "fix-items.json").read_text(encoding="utf-8")) if (rd / "fix-items.json").is_file() else {}
+    if [i.get("id") for i in items.get("items", [])] != ["test_a"]:
+        problems.append(f"a rövidített azonosító nem igazodott: {items}")
+    if "src/fixed_new.py" not in json.loads((rd / "training-round.json").read_text(encoding="utf-8")).get("new_files", []):
+        problems.append("az új fájl nincs a záró commit listáján")
+    rd2 = open_round(2, [dod_item], None)
+    r = run(gy, "close", cyc)
+    expect(r, 3, "accept", "DoD-02", problems=problems, label="2. kör: gyakorló elfogadás jön")
+    close2 = json.loads((rd2 / "close.json").read_text(encoding="utf-8"))
+    mf = next((f for f in close2["findings"] if f["id"] == "MF-01"), {})
+    if not str(mf.get("state", "")).startswith("lezárult"):
+        problems.append(f"az előző kör MF-01-e nem zárult le: {close2['findings']}")
+    expect(run(gy, "accept", cyc), 0, "DoD-02", "--add src/fixed_new.py", problems=problems, label="az elfogadás")
+    acc = json.loads((base / "training-accept.json").read_text(encoding="utf-8")) \
+        if (base / "training-accept.json").is_file() else {}
+    if acc.get("round") != 2 or "DoD-02" not in acc.get("items", []):
+        problems.append(f"a training-accept.json: {acc}")
+    return done(ctx, problems)
+
+
 TB_FIRST = "> [!CAUTION]\n> ❗ "
 
 
@@ -10473,6 +10641,7 @@ REQUIRED_SCRIPT_CASES = ("main-ahead-check", "git-preflight", "cycle-open", "pha
 
 CASES += [
     ("validate-gate-check/training-accept", _ta_accept),
+    ("training-round/flow", _trr_flow),
     ("phase-commit/training-banner-write", _tb_write),
     ("phase-commit/training-banner-idempotent", _tb_idempotent),
     ("phase-commit/training-banner-off", _tb_off),

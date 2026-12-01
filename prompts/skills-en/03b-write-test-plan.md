@@ -66,11 +66,12 @@ This is **phase 3b (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3a-
 | The category dictionary | The `<field:f_test_category>` values of the table are **subsets** of the `**<field:f_test_categories>:**` dictionary of `conventions.md` (KT2) — the mechanical gate measures it. |
 | The target environment | The command of a non-local category contains the target host **literally**, the prerequisite calls the same place with a probe, `localhost` is forbidden (EV2–EV5). |
 | Test identifiers | `TS-NN` + `TC-NN` in a **shared namespace, continuous across the cycle** (TI1) — `tasks.md` and the log of 07 reference these. |
+| Reusing an existing test | If the test inventory (`docs-generated/test-description.md`) already holds a test the cycle runs, extends or uses as evidence, the plan takes it by its **`TI-NNN`** id (regression row, coverage, file header) — it **does not prescribe it as new** (TR1–TR4). |
 | The test-file data sheet | Under every `#### <test file path>` the `TA1` data sheet is mandatory: what it checks · how it is run · fixtures · test cases. |
-| Spec coverage | **Every row** of the `<sec:spec_coverage>` table names at least one `TS-NN` (TS7) — the test cases of the spec have to be converted, not copied over as free text. |
+| Spec coverage | **Every row** of the `<sec:spec_coverage>` table names at least one `TS-NN`, or the `TI-NNN` of an existing test (TS7) — the test cases of the spec have to be converted, not copied over as free text. |
 | Environment preparation | The prerequisites of the test (obtaining a token, starting the stack + a health check, building/deploying/rolling back a custom component, seeding) as **literal commands** in the plan (TP3); what was built in an earlier cycle and is not in the register you lift over from there (TP3/a). |
 | Test recipes | Lifted over from `specs/test-conventions.md` **in full, self-containedly** (TC1/a) — a reference is not enough, the recipe has to be **physically copied**. |
-| Regression | The `<sec:regression_impact>` table is filled in, or there is an explicit "none". |
+| Regression | The `<sec:regression_impact>` table is filled in — an inventoried test by its `TI-NNN` —, or there is an explicit "none". |
 | **Self-containedness** | `plan.md` contains **everything** needed for testing — `as-test-runner` reads **only this**, neither the spec nor `test-conventions.md`. |
 | Validation cycles | A targeted check after every large section, before you move on. |
 | Spec critique | Narrowed to the **test section** and the `DoD` of the spec: a missing/contradictory test case → sent back to `02` (`spec-input-from-next.md`, NX3); a test coordinate left in the spec → lifted over. |
@@ -276,7 +277,7 @@ The question of the E2E test strategy is always the first question of the round.
   > - **A recipe with a `<status:scope_shared_remote>` scope** (the register marks it so): before lifting it, **you must ask** about it in `plan-questions.md` — in a shared dev/test environment an image push or a pod restart affects the work of others as well.
   > - **A local address without TLS in a lifted recipe:** if the project says `<field:f_https_everywhere>: yes`, and a recipe calls a local mock or helper server on an `http://` address, the address goes on the test half's `#### <sec:plan_http_exceptions_test>` list, with a reason (or the call switches to `https://`) — you do not touch the `<sec:plan_http_exceptions>` list of the code plan.
 
-- **`docs-generated/test-description.md` — the test inventory (LD9), the CURRENT TRUTH about the EXISTING tests.** If it exists, **read it** — this is the only place where it is visible in one place which tests already exist in the project and what they prove. Use it for two things: (a) for **selecting the regression round** of `<sec:regression_impact>` (which existing `TL-NNN` is affected by the change of the cycle), and (b) for **avoiding duplication** — do not prescribe a `TS-NN` scenario that an existing `TL-NNN` item already covers; if you **extend** an existing test, state which `TL-NNN` it is about. **You do NOT write this file** — its owner is `08-doc-sync` (LD1); the inventory is updated at the end of the cycle, in the doc-sync. **Guard:** if the file does not exist, do not stop and do not create it — state it in one sentence.
+- **`docs-generated/test-description.md` — the test inventory (LD9), the CURRENT TRUTH about the EXISTING tests.** If it exists, **read it** — this is the only place where it is visible in one place which tests already exist in the project and what they prove. **You recognize an existing test while planning, and take it as a `TI-NNN` — you do not prescribe it as new** (the *Reusing an existing test* section below; the gate's `TR1`–`TR4` rules measure it). **You do NOT write this file** — its owner is `08-doc-sync` (LD1); the inventory is updated at the end of the cycle, in the doc-sync. **Guard:** if the file does not exist, do not stop and do not create it — state it in one sentence.
 
 - **🔴 You do NOT start an `as-researcher` for source-file identification.** `03a` did that, and its result is in `<sec:planned_changes>`. This is the context discipline of this phase: re-exploring the code base here is duplicated work, and the test plan is built from the plan, not from the code.
 - **`as-researcher` Mode B — for one purpose only:** if the **actual call chain of an existing test file** has to be extracted literally (a fixture, a seed, a helper, an expected response), you may start it — **asking for literal values**, according to the rule of *Reference resolution*.
@@ -484,11 +485,26 @@ _If there is no regression impact, write it out explicitly: "There is no regress
 
 _**Derivation from the register (TC1):** if `specs/test-conventions.md` exists, do **not** invent this table from scratch — compare the components/files modified by the cycle with the section 2/3 items of the register, and every affected item should get into the table (with the ID of the item in the `Why it is affected` column). The "it must not break" kind of items that do not go over into `spec.md` because they are not the goal of the cycle get in here as well. The recipe data needed for the run are contained by the `<sec:e2e_infrastructure>` section above._
 
-| Test file / E2E script | Why it is affected |
+_**Derivation from the inventory (TR3):** if `docs-generated/test-description.md` exists, the regression round consists of **existing `TI-NNN` tests**: every affected item is a row, with its id in the `TI` column. A row of an inventoried test file without a `TI` is `TR3`; the category of a referenced item is run by a `<status:phase_validate>` row of the machine table (`TR4`). `—` is only for a file outside the inventory (a test not inventoried yet)._
+
+| TI | Test file / E2E script | Why it is affected |
+|---|---|---|
+| `TI-007` | `test/unit/...` | ... |
+| — | `test/integration/cycle-XX-....sh` | ... (not in the inventory yet) |
+| `TI-014` | `test/e2e/auth-login.spec.ts` | test-conventions I01 — the modified middleware runs on this flow |
+
+### Reusing an existing test (TR1–TR4)
+
+A test that is already in the inventory is **project-level**: its `TI-NNN` id lives across cycles, and its history (runs, results, the case in the Testmo inventory folder) is tied to it. So if it turns out while planning that a test the cycle needs **already exists**, you take it by its `TI-NNN` — **you never prescribe an existing test as a new `TS-NN` / `TC-NN`**:
+
+| Situation | What you write into the plan |
 |---|---|
-| `test/unit/...` | ... |
-| `test/integration/cycle-XX-....sh` | ... |
-| `test/e2e/auth-login.spec.ts` | test-conventions I01 — the modified middleware runs on this flow |
+| The existing test proves a DoD / spec case **unchanged** | the `TI-NNN` in the row of `<sec:spec_coverage>` (no new `TS`/`TC`) |
+| The existing test is **affected** (the cycle changes what it tests) | the row of `<sec:regression_impact>` with the `TI-NNN` |
+| You **extend** the existing test file (a new case in the same file) | the file header of the test section `(extension of TI-NNN)`; the new case gets a `TC-NN`, the `TI` of the extended file stands in the header |
+| There is no such test | a new `TS-NN` / `TC-NN` — the doc-sync takes it as a new `TI-NNN` at the end of the cycle |
+
+**The gate measures it (the mechanical gate of the plan, `05` too):** a referenced `TI-NNN` exists and is not `<status:retired>` (`TR1`); the block (`TR2`) and the regression row (`TR3`) of an inventoried test file name its `TI-NNN`; the category of a referenced item is run by the `<status:phase_validate>` phase of the machine table (`TR4`) — a reused test has to run in the validation. The DoD gate of the validation finds the test's result through the selector of the run command of the `TI-NNN` item.
 
 ## <sec:test_specification>
 
@@ -496,7 +512,7 @@ _A summary of the testing approach: what we mock, what we run in a real containe
 
 ### 🔴 Test identifiers — the shared namespace of the plan and the tasks (TI1)
 
-`tasks.md` **references these two identifiers**, and the evidence join of `07` works with them as well. So exactly **two families of test identifiers** live in a cycle, both unique and gapless across the cycle:
+`tasks.md` **references these two identifiers**, and the evidence join of `07` works with them as well. So exactly **two families of test identifiers are created** in a cycle, both unique and gapless across the cycle:
 
 | Identifier | What it marks | Where it is created |
 |---|---|---|
@@ -506,6 +522,7 @@ _A summary of the testing approach: what we mock, what we run in a real containe
 - **The `TC-NN` test case table stands in one of the three test sections** (`<sec:unit_tests>` / `<sec:integration_tests>` / `<sec:e2e_tests>`) — not under a test file data sheet or in another section. The gate knows a `TC-NN` only there: if `<sec:spec_coverage>` points to a `TC-NN` written elsewhere, that is `TI1`.
 - **From `TC-01` continuously, for the WHOLE CYCLE** — not restarted per file, and **not** in a `TC-<module>-01` form. One identifier marks one test case, however many test files there are.
 - **The identifier never changes** during the cycle (`tasks.md` and the log of `07` refer to it). A later insertion gets the next free number; a deleted number is not reused.
+- **The third, project-level identifier is `TI-NNN`** (of the test inventory): the plan **does not create it, only refers to it** — an existing, reused test (see *Reusing an existing test*). Its number comes from the inventory; a new `TI-NNN` is given by `08-doc-sync` at the end of the cycle.
 - **Every `TC-NN` and `TS-NN` gets an owner in `tasks.md`** (`TT1`): a task that writes it and a `[CHECK]` that runs it. So **granularity matters**: a `TC-NN` should be as big as a test run command can execute **on its own** (`-t "<name>"`, `-k <pattern>`), otherwise the running checkbox cannot filter for it.
 
 ### <sec:spec_coverage> (a mandatory table)
@@ -516,7 +533,7 @@ _Every case of the `<sec:test_specification>` section of the spec and every item
 |---|---|---|
 | _the name of the spec test case / a `test-conventions` item ID / `DoD-NN`_ | `TS-03`, `TC-01`, `TC-02` | unit / integration / E2E |
 
-_**The `Plan test case(s)` cell mandatorily names at least one `TS-NN` scenario (TS7)** — the `TC-…` identifier on its own is not enough: that is only a table row, while the `TS-NN` is the executable scenario. The only exception is a case that cannot be tested in this cycle: there the cell carries the justification (e.g. "cannot be automated — a manual `[CHECK]` in step 7 of the `<sec:execution_order>`"), and the gate lets that through as a note._
+_**The `Plan test case(s)` cell mandatorily names at least one `TS-NN` scenario (TS7)** — the `TC-…` identifier on its own is not enough: that is only a table row, while the `TS-NN` is the executable scenario. The only exception is a case that cannot be tested in this cycle: there the cell carries the justification (e.g. "cannot be automated — a manual `[CHECK]` in step 7 of the `<sec:execution_order>`"), and the gate lets that through as a note. **An existing test may cover the row too:** if an item of the inventory proves it unchanged, the cell holds the `TI-NNN` (enough even without a `TS-NN`) — you do not write a new scenario next to it._
 
 _**The `Level` column is not a free choice:** the nature of the behavior decides it. **If the DoD/spec describes behavior observable on a user interface** (a button, an element appearing, a screen state), then a **browser E2E is mandatory** — an API-level E2E does not substitute for it. If there is no browser E2E tool in the project, that is a `plan-questions.md` question, not a silent downgrade._
 
@@ -556,7 +573,7 @@ _If a case from the spec **cannot** be tested in this cycle, the row stays, with
 
 _Isolated tests: business logic, functions, classes isolated from their dependencies. Every external component (database, network, external service) has to be mocked — extremely fast, deterministic. A happy path AND negative tests (a wrong input, a missing parameter, an authorization error, a timeout) are mandatory for every component. One subsection per component. A tabular format: TC-ID, Scenario (what the situation is), Input (what arrives), Expected output (the HTTP status + the errorCode where the error matrix of the spec defines it + the key response fields)._
 
-#### `<test file path>` (new / an extension)
+#### `<test file path>` (new / an extension of TI-NNN)
 
 **<field:f_what_it_checks>:** _<what this test file verifies, as a claim + the `DoD-NN`>_
 **<field:f_test_run>:** _<the framework + the command narrowed to this file, runnable verbatim>_
@@ -592,7 +609,7 @@ _**The `<field:f_what_it_checks>` column is mandatory (TD7):** every unit case s
 
 _Connections between modules, database operations, internal service calls. Mock servers and/or a local containerized database are allowed. A flow-based, sequential step list._
 
-#### `<script path>` (new / an extension)
+#### `<script path>` (new / an extension of TI-NNN)
 
 **<field:f_what_it_checks>:** _<what this test file verifies, as a claim + the `DoD-NN`>_
 **<field:f_test_run>:** _<the framework + the command narrowed to this file, runnable verbatim>_
@@ -626,7 +643,7 @@ _**Every flow starts with its purpose (TD7):** if a file contains several number
 
 _The whole system from the point of view of the external client or user. Browser E2E frontend tests (with the tool given by `conventions.md`) or full API call chains on real or realistically mocked infrastructure._
 
-#### `<script path>` (new / an extension)
+#### `<script path>` (new / an extension of TI-NNN)
 
 **<field:f_what_it_checks>:** _<what this test file verifies, as a claim + the `DoD-NN`>_
 **<field:f_test_run>:** _<the framework + the command narrowed to this file, runnable verbatim>_
@@ -686,6 +703,7 @@ _**The TypeScript typecheck:** if the cycle modifies TypeScript files — especi
   - An existing interface is extended with a new branch — the tests of the existing call path are to be listed explicitly
   - A shared component changes — the test of every affected consumer appears in the list
   - A new behavior is added to the same entry point — the tests of both branches are named
+- **Have you reused the existing tests?** — If the inventory exists: is there a new `TS-NN` / `TC-NN` that an existing `TI-NNN` already covers (then name that one instead), and does every affected, extended or evidence-giving existing test stand in the plan by its `TI-NNN` (TR1–TR4)?
 - Is there at least one unit test case for every new exported function / endpoint?
 - Is the happy path covered in the e2e? Does every error branch that the spec defines explicitly appear in one of the TCs?
 - Does the Expected output column of the TCs contain the HTTP status and the errorCode (where the error matrix of the spec defines it)?
@@ -768,7 +786,7 @@ The **plan-side half of the deterministic gate of `05-analyze` runs here as well
 python3 <platform-scripts-mappa>/analyze-gate-check.py specs/cycle-NN-<cycle-name> --plan-only
 ```
 
-**What it covers in this mode:** the format and uniqueness of the `[P-…]` identifiers (P1), the presence of the mandatory plan tables (S1), the `[P-…]` identifier in the rows of `<sec:reverse_coverage>` (S3) and their spec source (`SC2`), every planned `[P-…]` section in the table (`SC3`), the traceability of every `DoD-NN` to a plan capability (C1), the TP1 completeness of `<sec:spec_coverage>` (C3), the empty and `→ 03b`-marked cells of `<sec:config_lifecycle>` (C4), the placeholders and empty cells of `<sec:environment_coords>` (C6, KO1), the content floor of the test scenarios (TS1–TS8), the test-file data sheets (TA1), the namespace of the test identifiers (TI1), the run phase (PH1), the runnable cells in every row of the table (PH2), the `TS-NN` references of the spec coverage (TS7), the `path:line` anchors of the plan (A2/A2b), the hard floor of the artifact voice (A3) and the `DoD-NN` identifiers in the spec (D2). **This is the gate of the full plan** — it measures the checks of the code half again as well. The tasks side runs at the closing of `04`.
+**What it covers in this mode:** the format and uniqueness of the `[P-…]` identifiers (P1), the presence of the mandatory plan tables (S1), the `[P-…]` identifier in the rows of `<sec:reverse_coverage>` (S3) and their spec source (`SC2`), every planned `[P-…]` section in the table (`SC3`), the traceability of every `DoD-NN` to a plan capability (C1), the TP1 completeness of `<sec:spec_coverage>` (C3), the empty and `→ 03b`-marked cells of `<sec:config_lifecycle>` (C4), the placeholders and empty cells of `<sec:environment_coords>` (C6, KO1), the content floor of the test scenarios (TS1–TS8), the test-file data sheets (TA1), the namespace of the test identifiers (TI1), the run phase (PH1), the runnable cells in every row of the table (PH2), the `TS-NN` references of the spec coverage (TS7), the `TI-NNN` reuse of the existing tests (TR1–TR4), the `path:line` anchors of the plan (A2/A2b), the hard floor of the artifact voice (A3) and the `DoD-NN` identifiers in the spec (D2). **This is the gate of the full plan** — it measures the checks of the code half again as well. The tasks side runs at the closing of `04`.
 
 - **`0`** → the `plan_test_review` anchor (see *Plugin anchors*); if it lets the phase on too, the closing can continue.
 - **`1`** → **no status change.** Fix the `<ui:mk_target_phase>: 03` items **now** — but **only the test-side ones**. A `<ui:mk_target_phase>: 03b` item is always yours (for example an `http://` address in a test section: `https://`, or onto the `<sec:plan_http_exceptions_test>` list with a reason). If the finding falls on the code half (a coordinate, a `[P-…]` purpose, a configuration), that is a `Qnn` question or a send-back to `03a` (`plan-input-from-next.md`, NX3). Send the `<ui:mk_target_phase>: 02` items back to `02` according to *Spec critique* (`spec-input-from-next.md`, NX3) — you do not write the spec yourself.

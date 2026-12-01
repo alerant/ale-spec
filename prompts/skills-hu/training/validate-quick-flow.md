@@ -5,7 +5,7 @@ prerequisites:
   - "specs/cycle-NN_quick-flow_<name>/spec-plan.md státusz: <status:ready_for_tasks>"
   - "specs/cycle-NN_quick-flow_<name>/tasks.md státusz: <status:ready_for_validate>"
 output:
-  - "specs/cycle-NN_quick-flow_<name>/test-report/validate/validation-report.md — a validálási riport (legfeljebb három kör: lépés-tábla, Megállapítások); a PR körében a hívó által megadott pr-validate/ alatt"
+  - "specs/cycle-NN_quick-flow_<name>/test-report/validate/validation-report.md — a validálási riport (legfeljebb két kör: lépés-tábla, Megállapítások); a PR körében a hívó által megadott pr-validate/ alatt"
   - "specs/cycle-NN_quick-flow_<name>/test-report/validate/round-NN/code-review.md — a kör review-ja (Must fix / Suggested / Nice to have)"
   - "specs/cycle-NN_quick-flow_<name>/test-report/validate/failure-counter.json — a futás-napló (gépi fájl, a failure-counter.py írja)"
   - "specs/cycle-NN_quick-flow_<name>/test-report/validate/failed-validation-NN.md — hibaleírás, ha a validálás nem javítható okból megállt"
@@ -27,6 +27,7 @@ scripts:
   - "scripts/write-scope-check.py — az írás-hatókör kapu a javítás körül (VD3a)"
   - "scripts/contract-guard.py — a szerződés-integritás kapu a javítás után (VD3a)"
   - "scripts/training-accept.py — a gyakorló elfogadás a körkorlát után"
+  - "scripts/training-round.py — a gyakorló validálás kör-futtatója (run · close · fix-begin · fix-end · accept)"
 shared:
   - "shared/review-checklist.md"
   - "shared/validate-round.md"
@@ -36,7 +37,7 @@ shared:
   - "shared/list-format.md"
   - "shared/training-validate-loop.md"
 ---
-# Quick-flow validálás és kódreview (gyakorló változat: legfeljebb három kör, rövid javító hurokkal)
+# Quick-flow validálás és kódreview (gyakorló változat: legfeljebb két kör, egy javítással)
 <!-- alespec:training-version -->
 <!-- INCLUDE:lang/output-language.md#output-language -->
 <!-- INCLUDE-TRAINING:shared/training-banner.md -->
@@ -46,7 +47,7 @@ shared:
 
 ---
 
-> **Gyakorló változat.** Ez a keret gyakorló telepítése (`--training-mode`): a validálás percek alatt lefut, és közben mindent megmutat — tesztek, Sonar és a többi plugin, kódreview, önjavítás, artefaktumok, Testmo —, de **legfeljebb három kört** fut, és a harmadik után nyitott tétellel is továbbmegy (gyakorló elfogadás). Éles projektben nem használható: a ciklus fájljainak elején ezt piros figyelmeztetés jelzi.
+> **Gyakorló változat.** Ez a keret gyakorló telepítése (`--training-mode`): a validálás percek alatt lefut, és közben mindent megmutat — tesztek, Sonar és a többi plugin, kódreview, önjavítás, artefaktumok, Testmo —, de **legfeljebb két kört** fut, és a második után nyitott tétellel is továbbmegy (gyakorló elfogadás). Éles projektben nem használható: a ciklus fájljainak elején ezt piros figyelmeztetés jelzi.
 
 Ez az egyszerűsített (quick-flow) ciklusok validálása: a `07` (`/as-validate`) testvére, ugyanazokból a közös részekből. **Miben tér el a `07`-től:** a terv a `spec-plan.md`; a tesztek a `conventions.md` projekt-szintű táblájából jönnek, a `spec-plan.md` validálási kategóriáira szűrve; DoD-kapu, tesztátnézés és teszt-riport kapu nincs; a PASS a `tasks.md`-t írja `<status:done>`-ra; a hibaleírás fogadója a quick-flow.
 
@@ -59,11 +60,11 @@ Ez az egyszerűsített (quick-flow) ciklusok validálása: a `07` (`/as-validate
 
 | Mi | Gyakorló módban |
 |---|---|
-| A körök száma | **legfeljebb három**: az 1. teljes, a 2. és a 3. egy-egy javítás utáni gyors kör; megerősítő teljes kör nincs (lásd „A gyakorló javító hurok”) |
-| A kör lépései | 1. gyors tesztek → 2. a `validate_scan` pont + **egy** `as-reviewer` → 3. nehéz tesztek (a `<field:f_validation_categories>` minden kategóriája) → 4. a tasks és a kör kapui |
-| Kihagyva | **3/b. próba-telepítés** és **3/c. dev deploy** — a lépés-táblában `kihagyva — gyakorló mód` sorral (lásd lent) |
-| Bukás | **rövid javító hurok**: legfeljebb két javítás, csak a `<status:must_fix>` tételekre, a két kapuval (VD3a); a 3. kör után a nyitott tételek **gyakorló elfogadással** maradnak, és a ciklus továbbmegy; megállás csak nem javítható okból (környezet, konfiguráció) |
-| A beemelt közös szöveg | ahol megerősítő kört, három javítási kísérletet vagy `<status:suggested>`-javítást említ, az gyakorló módban **nem** érvényes — ez a tábla és „A gyakorló javító hurok” az erősebb |
+| A körök száma | **legfeljebb kettő**: az 1. teljes, a 2. az egyetlen javítás utáni gyors kör; megerősítő teljes kör nincs (lásd „A gyakorló validálás”) |
+| A kör lépései | a `training-round.py run` **egyetlen hívása**: gyors tesztek → a `validate_scan` pont → a review diffje → nehéz tesztek (**minden körben**, bukott gyors lépés után is) (a tasks-kapu a záráskor); utána **egy** `as-reviewer`, és a `training-round.py close` |
+| Kihagyva | **3/b. próba-telepítés** és **3/c. dev deploy** — a lépés-táblában `kihagyva — gyakorló mód` sorral (a script írja) |
+| Bukás | **egy javítás**: csak a `<status:must_fix>` tételekre, könnyű javítóval és a két kapuval (VD3a); a 2. kör után a nyitott tételek **gyakorló elfogadással** maradnak, és a ciklus továbbmegy; megállás csak nem javítható okból (környezet, konfiguráció) |
+| A beemelt közös szöveg | ahol megerősítő kört, három javítási kísérletet, `<status:suggested>`-javítást, driftet vagy olyan script-hívást említ, amelyet a `training-round.py` végez, az gyakorló módban **nem** érvényes — ez a tábla és „A gyakorló validálás” az erősebb |
 
 ## Bemenet
 
@@ -82,7 +83,7 @@ A hívó két paramétert adhat meg: `kör-mappa: pr-validate` (a PR köre) vagy
    ```
 
    - a megnevezett leírás a listában van → rendben; nincs → **STOP**, és kérdezd meg, mi a helyzet.
-   - **A nyom:** a kör megnyitásakor a `round-log.py open` kapja meg a `--revalidation <mappa>/failed-validation-NN.md` kapcsolót.
+   - **A nyom:** az első `training-round.py run` kapja meg a `--revalidation <mappa>/failed-validation-NN.md` kapcsolót.
 
 1. **`conventions.md` létezés-ellenőrzés:** olvasd be a projekt gyökerében a `conventions.md`-t. Ha nem létezik, STOP — térjenek vissza a `00` fázishoz.
 
@@ -97,7 +98,7 @@ A hívó két paramétert adhat meg: `kör-mappa: pr-validate` (a PR köre) vagy
 
    - **`exit 0`** → mehet a validálás. A `·` sorok közül a **validálási kategóriák** sora a tesztek `--only` értékei.
    - **`exit 1`** → a kiírt ✗ pontok szerint: a `tasks.md` nem `<status:ready_for_validate>` → vissza a `/as-quick-flow` 3. fázisához; a `spec-plan.md` nem `<status:ready_for_tasks>` / `<status:done>` → vissza az 1. fázishoz; nincs `**<field:f_validation_categories>:**` mező → a `/as-quick-flow` 1. fázisában pótolandó; egy `${…}` változó sehol nincs beállítva → **a kör előtt állj meg**, és nevezd meg a változót.
-   - **A `PRODUCT-CHANGE` és a `QUICK-CATEGORY` sor:** `no` + `yes` → **segédkód-kör** (`round-log.py open --type support`, csak a gyors tesztek; zöld → PASS, piros → a megállás ága); minden más esetben a teljes kör.
+   - **A `PRODUCT-CHANGE` és a `QUICK-CATEGORY` sor:** `no` + `yes` → **segédkód-kör** (`training-round.py run --type support`, csak a gyors tesztek, utána `training-round.py close`; zöld → PASS, piros → a megállás ága); minden más esetben a teljes kör.
 
 3.c **HTTPS mindenhol — figyelmeztetés.** Ha a `conventions.md` `<field:f_https_everywhere>: igen`: `python3 <platform-scripts-mappa>/analyze-gate-check.py specs/cycle-NN_quick-flow_<cycle-name> --http-only` — a kimenet figyelmeztetés: a riport első kör-blokkjába egy sorban.
 
@@ -116,14 +117,14 @@ A hívó két paramétert adhat meg: `kör-mappa: pr-validate` (a PR köre) vagy
 
 ## Feladatod
 
-Ellenőrizd, hogy a ciklus implementációja teljes, helyes **és review-n átment** — **legfeljebb három körben**. A validálás **négy** forrás alapján történik:
+Ellenőrizd, hogy a ciklus implementációja teljes, helyes **és review-n átment** — **legfeljebb két körben**. A validálás **négy** forrás alapján történik:
 
 1. **`spec-plan.md` — a cél, a technikai vázlat és a tesztstratégia**: a megvalósítás azt csinálja-e, amit a spec-terv leír?
 2. **`spec-plan.md` — `<field:f_validation_categories>`**: minden felsorolt teszt-kategória lefut-e és átmegy-e?
 3. **`tasks.md`**: minden task `[x]` státuszban van-e?
 4. **`as-reviewer` subagent — kódreview**: maradt-e nyitott `<status:must_fix>` tétel a ciklus diffjében?
 
-**Szereped PASS-ig determinisztikus ellenőrző, FAIL esetén orchestrátor** — a gyakorló hurok szerint: zöld kör → `PASS`; bukott kör → javító ágens(ek), a két kapu, új gyors kör; a 3. kör után gyakorló elfogadás. A javítást nem te végzed, hanem az `as-implement-fixer` és az `as-review-fixer`. Lásd „A gyakorló javító hurok”.
+**Szereped PASS-ig determinisztikus ellenőrző, FAIL esetén orchestrátor** — a gyakorló hurok szerint: zöld kör → `PASS`; bukott kör → javító ágens(ek), a két kapu, új gyors kör; a 2. kör után gyakorló elfogadás. A javítást nem te végzed, hanem az `as-implement-fixer` és az `as-review-fixer`. Lásd „A gyakorló validálás”.
 
 ---
 
@@ -134,7 +135,7 @@ A közös szöveg a teljes flow neveivel beszél — ebben a skillben a lenti he
 | Paraméter | Értéke ebben a skillben |
 |---|---|
 | a kör mappája (`<val-mappa>`) — a hívótól | `validate` (alapérték); `pr-validate` **csak**, ha a hívó kifejezetten megadja; `dev-test` **csak** a PR nélküli ciklusvég hívására: a kör a dev-teszt bukásának bizonyítékából indul (`DT-NN` azonosítóval, `<status:must_fix>` tételként) — a gyakorló hurok ezeket is javítja; a PASS státusz-írása elmarad |
-| javíthat-e | **igen** (alapérték) — a gyakorló hurok szerint, legfeljebb két javítás; `javíthat: nem` mellett nincs javítás |
+| javíthat-e | **igen** (alapérték) — a gyakorló validálás szerint, egy javítás; `javíthat: nem` mellett nincs javítás |
 | a terv fájlja (`<terv-fájl>`) | `spec-plan.md` — ahol a közös szöveg a `spec.md`-t, a <sec:definition_of_done>-t vagy a plan <sec:testing_strategy> szekcióját említi, itt a `spec-plan.md` célja, technikai vázlata és tesztstratégiája áll; `DoD-NN` azonosító nincs |
 | a tesztek forrása | a `conventions.md` `## <sec:cv_test_execution>` táblája, a `<field:f_validation_categories>` kategóriáira szűrve — „A tesztek ebben a skillben" szerint; az `as-test-runner` fallback **nincs** |
 | a kör-lefedettség (RUN1) | a `<field:f_validation_categories>` minden kategóriája szerepel a kör `results.json`-jában |
@@ -145,7 +146,9 @@ A közös szöveg a teljes flow neveivel beszél — ebben a skillben a lenti he
 | a validálás parancsa | `/as-validate-quick-flow` — ahol a közös szöveg a `/as-validate`-et vagy a `07-validate`-et említi |
 | a fázis-záró commit | a `conventions.md` git-szekciójának üzenet-formátumával (lásd „Fázis-záró commit") |
 
-<!-- INCLUDE:shared/validate-round.md#round-interrupted -->
+## Megszakadt futás
+
+Ha a riport utolsó köre még `folyamatban` áll (a futás megszakadt): zárd le `round-log.py close <riport> --result INTERRUPTED --timestamp "<ÉÉÉÉ-HH-NN ÓÓ:PP>"`-vel, és a következő kört a `training-round.py run` indítja (`--type full`, ha még nem volt javítás, különben `--type quick`).
 
 ---
 
@@ -163,82 +166,13 @@ A közös szöveg a teljes flow neveivel beszél — ebben a skillben a lenti he
 
 ## A tesztek ebben a skillben — a projekt-szintű tábla, a felsorolt kategóriákra
 
-1. **A felosztás a kör elején — a futtató saját `--dry-run`-jával.** Add meg a belépő kapu által kiírt **összes** validálási kategóriát `--only`-val:
-
-   ```bash
-   python3 <platform-scripts-mappa>/run-tests.py --table-source conventions \
-     --only <kategória-1> --only <kategória-2> \
-     --round-dir specs/cycle-NN_quick-flow_<cycle-name>/test-report/<val-mappa>/round-NN --dry-run
-   ```
-
-   A kimenet soronként `<kategória> [<típus>] @ <környezet>: <parancs>` — a `gyors` típusúak az 1. lépés, a `nehez` típusúak a 3. lépés kategóriái.
-2. **Az 1. és a 3. lépés parancsa** ugyanez `--dry-run` nélkül, a lépés kategóriáival; a nehéz menet a gyors menet `results.json`-jához fűz (`--append`).
-3. **Kilépő kódok:** `exit 2` → a kategória nincs a `conventions.md` táblájában, vagy a tábla hiányzik: a kör `FAIL` (megállás), a hibaleírás a `spec-plan.md`-t, illetve a projekt-konfigurációt nevezi meg. `exit 3` / `exit 4` → a projekt-szintű tábla hibás vagy a környezet nem elérhető: megállás. **A `conventions.md`-hez nem nyúlsz.**
-4. **Ha a mező értéke `nincs`:** a tesztlépések kimaradnak (`<status:skipped> — a spec-plan.md nem ír elő tesztet`), a statikus réteg és a review ugyanúgy fut.
-5. **A skip itt is ugyanaz:** egy kategóriában kihagyott tesztet vidd be a kör lépés-táblájába, és a záró üzenetben mondd ki.
+A belépő kapu kiírja a `spec-plan.md` validálási kategóriáit: ezeket add át a `training-round.py run`-nak `--flow quick-flow --category <kategória> …` alakban — a script a `gyors` kategóriákat gyors tesztként, a `nehez` kategóriákat nehéz tesztként futtatja, a `conventions.md` táblájából. Ha a mező értéke `nincs`: `--category` nélkül — a tesztlépések kimaradnak, a pluginok és a review ugyanúgy futnak. A `conventions.md`-hez nem nyúlsz.
 
 **Az `as-reviewer` hívása (kontraktus-helyettesítés).** A közös 2/b lépés bemenetén túl a hívásban mondd ki: *„quick-flow ciklus: a `plan.md` és a `spec.md` helyett a `spec-plan.md` (technikai vázlat + tesztstratégia) a terv és a spec; `DoD-NN` nincs."*
 
 ---
 
-<!-- INCLUDE:shared/validate-round.md#round-types-open -->
-
-<!-- INCLUDE:shared/validate-steps.md -->
-
 <!-- INCLUDE-ON-DEMAND:shared/plugin-point.md | egy `plugin-run.py` hívás nem `exit 0`-val tér vissza, vagy a kimenetét értelmezed (a kilépő kódok, a modell-hívás, a `--resume`, az újrafuttatás) -->
-
-### 3/b és 3/c gyakorló módban — kihagyva
-
-A próba-telepítés és a dev deploy gyakorló módban **nem fut** (a fenti 3/b és 3/c leírása ebben a skillben nem érvényes). A kör lépés-táblájába mindkettő a kihagyás okával kerül, a kategória-felmentés alakjában:
-
-```bash
-python3 <platform-scripts-mappa>/round-log.py step \
-  specs/cycle-NN_quick-flow_<cycle-name>/test-report/<val-mappa>/validation-report.md \
-  --skip-category "sandbox|kihagyva — gyakorló mód" \
-  --skip-category "dev-deploy|kihagyva — gyakorló mód"
-```
-
-A `package-smoke` sor gyakorló módban is fut — a telepítést érintő ciklus `nem` döntésénél (a terv **<field:f_deploy_trial>** mezője) ugyanúgy kimarad, mint a teljes változatban (a 3. lépés leírása szerint), és a felmentő sora ugyanaz: `--skip-category "package-smoke|a terv döntése: <field:f_deploy_trial>: nem — <indok>"`.
-
-### 4. A tasks és a kör kapui (DoD-kapu nélkül)
-
-```bash
-python3 <platform-scripts-mappa>/validate-gate-check.py \
-  specs/cycle-NN_quick-flow_<cycle-name> --folder <val-mappa> --stage close --conventions conventions.md [--require-review]
-```
-
-- **`exit 0`** → minden vizsgált kapu rendben;
-- **`exit 1`** → a kiírt ✗ pontok a kör bukott tételei (nyitott task, hiányzó kategória a `results.json`-ban, hiányzó kör-blokk → `round-log.py`);
-- **`exit 2`** → nem létező ciklusmappa.
-
-A `--require-review` a **PASS előtti** futtatáshoz kell: a review-nak léteznie kell, és nyitott `<status:must_fix>` nem maradhat.
-
-### Naplózás — a futás-napló (`failure-counter.py`)
-
-Minden kör végén **egyetlen** `failure-counter.py` hívás naplózza az eredményt — a bejegyzést ne kézzel írd. A `--timestamp` értéke konkrét string (`YYYY-MM-DD HH:MM`, egy külön `date '+%Y-%m-%d %H:%M'` hívásból). Gyakorló módban **mindig** `--max-fixes 2`.
-
-```bash
-# bukott kör:
-python3 <platform-scripts-mappa>/failure-counter.py \
-  specs/cycle-NN_quick-flow_<cycle-name> --folder <val-mappa> \
-  --result FAIL --round-type <teljes|gyors> --max-fixes 2 --timestamp "2026-08-06 14:32" \
-  --failed-item "<pontos tesztnév/azonosító>" [--failed-item "<másik>" ...] \
-  --details "<rövid ok>"
-# zöld kör, vagy a gyakorló elfogadás:
-python3 <platform-scripts-mappa>/failure-counter.py \
-  specs/cycle-NN_quick-flow_<cycle-name> --folder <val-mappa> \
-  --result PASS --round-type <teljes|gyors> --max-fixes 2 --timestamp "2026-08-06 14:40"
-# megállás nem javítható okból:
-python3 <platform-scripts-mappa>/failure-counter.py \
-  specs/cycle-NN_quick-flow_<cycle-name> --folder <val-mappa> \
-  --result STOP --timestamp "2026-08-06 14:40" --details "<a megállás oka>"
-```
-
-A FAIL kilépő kódja dönt: `exit 0` → javítás; `exit 3` / `exit 4` → gyakorló elfogadás; `exit 1` → hiba a hívásban: javítsd a hívást, kézzel naplózni tilos.
-
-<!-- INCLUDE:shared/validate-round.md#round-close-report -->
-
----
 
 <!-- INCLUDE:shared/training-validate-loop.md -->
 
@@ -296,10 +230,10 @@ A commit előtt **nem** kérsz megerősítést. **Fázishatár:** a commit azono
 
 ### PASS
 
-Egy zöld kör (teljes, gyors vagy segédkód-kör) — a felsorolt kategóriák minden tesztje átment (bizonyítékkal, a kör `results.json`-jában), minden task `[x]`, a `validate_scan` minden pluginja `PASS` vagy `SKIPPED`, és **a kódreview lefutott, nyitott `<status:must_fix>` nélkül** —, **vagy a gyakorló elfogadás** a körkorlát után (lásd „A gyakorló javító hurok”).
+Egy zöld kör (teljes, gyors vagy segédkód-kör) — a felsorolt kategóriák minden tesztje átment (bizonyítékkal, a kör `results.json`-jában), minden task `[x]`, a `validate_scan` minden pluginja `PASS` vagy `SKIPPED`, és **a kódreview lefutott, nyitott `<status:must_fix>` nélkül** —, **vagy a gyakorló elfogadás** a körkorlát után (`training-round.py accept`).
 
 Teendők:
-1. **Zárd le a kör `## <sec:round> N` blokkját** az 5. lépés szerint, a `--final "PASS"` kapcsolóval, majd naplózz: `failure-counter.py ... --result PASS --round-type <teljes|gyors> --max-fixes 2`. Gyors körből vagy nyitott tétellel: előtte a `training-accept.py` (lásd „A validálás vége”).
+1. **A kör lezárva:** a `training-round.py close` zárja (zöld kör — a riport, a futás-napló és gyors kör után a gyakorló rekord kész), vagy a `training-round.py accept` (a gyakorló elfogadás).
 2. **Zárd le a hibaleírásokat** (ha van nem lezárt `failed-validation-NN.md`):
    ```bash
    python3 <platform-scripts-mappa>/failed-validation.py close specs/cycle-NN_quick-flow_<cycle-name> \

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A gyakorló validálás elfogadása a körkorlát után — csak gyakorló telepítésben (`--training-mode`).
 
-A gyakorló validálás rövid javító hurokkal fut (legfeljebb három kör). Ha a harmadik kör után is
+A gyakorló validálás legfeljebb két kört fut egy javítással. Ha a második kör után is
 maradt bukott tétel, a validálás nem áll meg: a skill ezzel a scripttel rögzíti, hogy a ciklus a
 nyitott tételekkel együtt tovább mehet. A rekord a kör-mappa gyökerében áll
 (`test-report/<mappa>/training-accept.json`: az utolsó lezárt kör száma, a tételek, az ok, az

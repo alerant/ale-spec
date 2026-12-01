@@ -983,6 +983,167 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
   mondta ki. Most a két Sonar plugin (sonar-remote 1.2.6, sonar-local 1.0.8) `PASS` üzenete és a
   `sonar-report.md` kimondja; doksi: `plugins` (hu, en). T0: a `sonar-remote/verdicts` méri (az ál-szerver
   `ignored` beállítása); a Sonar-esetek (17) zöldek.
+- 2026-12-01 — **A gyakorló validálás tíz perc körül** (a Felhasználó: „hogy tudjuk a futást 10 percre csökkenteni
+  tréning módban … nagyon fontos, hogy csak tréning módban fusson így”). A lezárult adam-demo futás 38 perc volt:
+  ~2 perc gépidő (tesztek, Sonar), a többi a modell lépései — review ~7, javítás ~14, 2. kör ~7, zárás ~8 perc.
+  Most: (1) új `training-round.py` (`run` · `close` · `fix-begin` · `fix-end` · `accept`) — egy kör gépi része egy
+  hívás: a kör nyitása, `before_validate`, gyors tesztek, `validate_scan` (gyors körben csak a bukott példány),
+  a review diffje, a nehéz tesztek teljes körben MINDIG (eddig a bukott statikus réteg után kimaradtak, és a
+  DoD-k bizonyíték nélkül mentek át az elfogadáson), a kihagyott sorok, a DoD-, tartalmi és riport-kapu a
+  `conventions.md` riport-parancsaival; a `close` a gépi adatokból és a review-ból írja a megállapításokat, a
+  munkalistát és a naplót; csak gyakorló telepítésben fut (`exit 2` élesben). (2) Legfeljebb két kör, egy
+  javítás (`--max-fixes 1`); a DoD-tétel bizonyíték-tétel, nem megy a javítóhoz. (3) Könnyű javító és rövid
+  review: `shared/training-fixer.md`, `shared/training-reviewer.md`, `<!-- INCLUDE-TRAINING:… -->` jelöléssel az
+  `as-implement-fixer`, `as-review-fixer`, `as-reviewer` ágensben — éles telepítésben a jelölés nyomtalanul
+  kiesik. (4) A gyakorló `07-validate` és `validate-quick-flow` (hu, en) a scriptre épül; a
+  `training-validate-loop.md` (hu, en) újraírva; javítva az ellentmondás is, hogy a nyitott Must fix „nem
+  javítjuk” állapotba tenné (a `round-log.py` ezt tiltja: a kör FAIL-lel zárul, az elfogadás a végállapot).
+  A „három kör, két javítás” szövegek (figyelmeztető blokk, telepítő, doksi: installation, quick-start,
+  lightweight-flow, full-flow, self-healing-loops, alespec-sdlc, cycle-artifacts, concepts, plugins;
+  `ale-spec-directory-structure.md`) a két körre igazítva. Próba az adam-demo plugin nélküli másolatán: a kör
+  gépi része 28 mp (gyors + nehéz tesztek, E2E, kapuk). T0: `training-round/flow` (új), a `T0/training-mode`
+  az ágensek gyakorló blokkját is méri (élesben nincs, gyakorlóban van) — mind a hat platformon zöld; a
+  statikus T0, nyelvi paritás (szigorú), termékszöveg, doksi-fa zöld.
+- 2026-12-01 — **Az első scriptes gyakorló futás** (adam-demo, Copilot): a validálás 14:30–14:35, kb. 6 perc (a
+  korábbi 38 helyett); az 1. körben a Sonar lefedettség-tétele a javítóhoz ment, és a javító most helyesen a `test`
+  fázishoz kötötte a JaCoCo `report` célját. Két hiba derült ki, javítva: (1) a Sonar a parancssori
+  `sonar.global.exclusions`-t nem veszi figyelembe (a scanner 223 fájlt indexelt, köztük a `target/site/jacoco`
+  HTML-jeit és a kör-mappába másolt riportot — 29 hamis tétel, 61% duplikáció a 2. körben); most a két plugin
+  (sonar-remote 1.2.7, sonar-local 1.0.9) a `sonar.exclusions`-t adja át: a projekt saját kizárásai (a
+  `sonar-project.properties` és a scanner-parancs) + `specs/**` + a git által ignorált utak. (2) A gyors kör DoD-kapuja
+  visszaesett (a nehéz teszteket nem futtatja újra, így a DoD-01…03 bizonyítatlan lett); most a korábbi körben
+  bizonyított DoD bizonyított marad. Doksi: `plugins` (hu, en), `ale-spec-directory-structure.md`. T0: a
+  `sonar-remote/verdicts` a merged kizárásokat méri; a Sonar- és training-esetek (35), a training-mode (claude,
+  copilot), a statikus T0, nyelvi paritás, termékszöveg, doksi-fa zöld; próba a másolaton: teljes kör → javítás →
+  gyors kör, a DoD 4/5 marad.
+- 2026-12-01 — **A záró üzenetből hiányzott a következő lépés** (a Felhasználó: „miért nincs a végén ott, hogy mi a
+  következő lépés?”). A Copilot-napló szerint a `phase-commit.py` kiírta a zárást (commit, a `/as-doc-sync` leírása,
+  `/clear`, a parancs), de a modell saját összefoglalót írt helyette: a gyakorló hurok szövege csak az első sort
+  (`⚠ Gyakorló elfogadás …`) írta elő. Most a `training-validate-loop.md` (hu, en) kötött záró üzenetet ad: a ⚠ sor
+  (csak elfogadás után), egy mondat a riport linkjével, utána a `phase-commit.py` kimenete szó szerint a `Commit:`
+  sortól — saját összefoglaló nélkül. Nyelvi paritás, termékszöveg, training-mode (claude, copilot) zöld.
+- 2026-12-01 — **A riport apróságai a scriptes futásból:** a kódreview-nak nem volt sora a lépés-táblában (most a
+  `close` írja: `kódreview | as-reviewer | N Must fix, M egyéb`); a gyors kör döntésében „a kör review-ja nem
+  készült el” állt, pedig ott a review szándékosan marad ki (most csak teljes körben); a kihagyás-sor „kihagyva —
+  kihagyva — gyors kör” volt; az 1. kör döntése a bizonyíték-tételt is a javítóhoz számolta (most: N a javítóhoz, M
+  nyitva marad; javítható tétel nélkül külön döntés-szöveg); a nehéz tesztek sorában az azonos kategória összegezve.
+  T0 `training-round/flow`, training-mode (claude, copilot), statikus T0, nyelvi paritás, termékszöveg zöld.
+- 2026-12-01 — **A Testmo a gyakorló validálásban** (a Felhasználó: „a Testmo most jól fog működni a validate-ben?
+  jól fel fog mindent tölteni? ellenőrizd”). Az előző futás run 25-je csak 2 unit tesztet hordozott: az `after_validate`
+  az utolsó kör `results.json`-ját tölti fel, a gyors kör pedig nem futtatta a nehéz teszteket; tesztesetek sem voltak
+  (az utólag bekötött `cases` példány az `after_plan_test`-en sosem futott), és az összekötés csendben elmaradt (a terv
+  a függvényeket csak `TC-NN`-hez köti). Most: (1) gyakorló módban a gyors kör is futtatja a nehéz teszteket — az
+  utolsó kör eredménye teljes (a próbán +~20 mp); (2) a `training-round.py` első köre pótolja az elmaradt
+  ciklus-szintű plugin-pontot (`missed_points`, ugyanaz, amit a `--check` kézi parancsként ajánl) — az adam-demóban
+  a `03-testmo-cases` / `after_plan_test`; (3) a `testmo` (1.1.1) a `TC-NN` tesztet a Spec-lefedettség sorának
+  `TS-NN`-éhez köti (`cycle.tc_ts`, új `doc_parsers.plan_tc_ts_map`), a nevében `TS-NN`-t viselő JUnit-tesztet (az E2E
+  script esetei) közvetlenül, és ha semmi nem köthető, figyelmeztet. Doksi: `plugins` (hu, en), `installation`,
+  `ale-spec-directory-structure.md`, a gyakorló hurok és a két gyakorló skill. T0: `testmo/linking-tc-ts` (új); a
+  testmo-, plugin-, training-, sonar- és manual-esetek (76), training-mode (claude, copilot), statikus T0, nyelvi
+  paritás, termékszöveg, doksi-fa zöld; az adam-demón csak olvasva: a pótlandó pont `03-testmo-cases` /
+  `after_plan_test`.
+- 2026-12-01 — **A harmadik scriptes gyakorló futás** (adam-demo, Copilot): 15:25–15:32, kb. 7 perc. A Testmo rendben:
+  a pótlás feltöltötte a TS-01…06 eseteket, a run 26 a unit, az integration és az E2E eredményeit hordozza, a TS-01…05
+  összekötve. A Sonar-kizárás működik (15 indexelt fájl). Két hiba, javítva: (1) a lefedettség 6,7% maradt, mert a
+  scanner CLI `sonar.tests` nélkül a tesztkódot lefedetlen termékkódnak veszi, a javító pedig a riport útját a
+  `pom.xml`-be írta, amit a CLI nem olvas; most a két Sonar plugin (sonar-remote 1.2.8, sonar-local 1.0.10)
+  beállításkori ellenőrzése és lefedettség-tétele ezt is megnevezi (`sonar-project.properties`: `sonar.sources`,
+  `sonar.tests`, `sonar.java.binaries`, a riport útja), és a gyakorló javító szövege is ezt mondja; (2) a Testmo
+  riportja az azonos kategóriájú második fájl darabszámát felülírta (`integration | 5` a 10 helyett; feltöltve mind
+  felkerült) — most összeadja (testmo 1.1.2). Doksi: `plugins` (hu, en). T0: a `sonar-plugins/coverage-setup` és a
+  `testmo/linking-tc-ts` bővítve; a Sonar- és Testmo-esetek zöldek.
+- 2026-12-01 — **Önálló futtatás és javítás, Copilot CLI-vel** (a Felhasználó: „futtasd a validate-t, elemezd
+  magadtól, javítsd és futtasd újra, amíg nem leszel elégedett”). `copilot -p '/as-validate …' --model
+  claude-haiku-5.5 --reasoning-effort medium` az adam-demóban, minden futás előtt visszaállítva a `0818fda`-ra.
+  1. futás (5 perc): a Sonar a 2. körre zöld, a Testmo teljes; hiba: a javító új fájlja (`sonar-project.properties`)
+  kimaradt a commitból (a `phase-commit.py` csak `--add`-dal veszi fel), és a `fix-end` csak a 3. hívásra sikerült
+  (a modell csonka azonosítót írt a `fix-items.json`-ba). Javítás: a `fix-end` közvetlenül a javító `FIXED:` sorait
+  veszi (`--fixed`), az azonosítót a kör megállapításaihoz igazítja, a fájl-listát a kapuból pótolja, és felírja a
+  javítás új fájljait; a `close` / `accept` kiírja a pontos `phase-commit.py … --add …` parancsot. 2. futás (5 perc):
+  a commit teljes; a `fix-end` megint a 3. hívásra — a javító `|` helyett gondolatjellel tagolt; javítás: a sorból a
+  kör azonosítója tagolás nélkül is kikereshető (a kettőspont / szóköz eltérését tűrve), és a gyakorló javító szövege
+  előírja a `FIXED: <azonosító> | <mi> | <fájlok>` alakot. 3. futás (5,7 perc): a `fix-end` elsőre sikerült; új hiba: a
+  javító egy unit tesztet is írt, így a unit kategóriának két fájlja lett, a `results.json` mintát rögzít
+  (`TEST-*.xml`), és a Testmo ezt fájlnévnek vette — a unit eredmények kimaradtak; javítás: a `testmo` (1.1.3) a mintát
+  kibontja. T0: `training-round/flow` (a `--fixed` gondolatjeles sorral, az `--add` javaslat), `testmo/linking-tc-ts`
+  (mintás eredményfájl) bővítve; zöld.
+- 2026-12-01 — **4. futás — tiszta** (5,3 perc, 43 eszközhívás, 2 ágens): a Sonar lefedettség-tétele egy javítással
+  zöld (`pom.xml` `report` → `test`, `sonar-project.properties` a szétválasztással), a `fix-end` elsőre sikerült, a
+  javítás minden fájlja a commitban, a Testmo run 30: unit 2 + integration 10, figyelmeztetés nélkül, a TS-01…05
+  összekötve, a záró üzenet a következő lépéssel. Nyitva csak a projektoldali DoD-04 (a terv gépi táblájában nincs a
+  build/formázás parancsa) — gyakorló elfogadással. Záró ellenőrzés: 132 érintett T0-eset, training-mode mind a hat
+  platformon, statikus T0, nyelvi paritás, termékszöveg, doksi-fa zöld.
+- 2026-12-01 — **A `/as-manual-test-plan` → Testmo élesben** (a Felhasználó: „addig futtasd, amíg nem lesz
+  megfelelő”). Copilot CLI-vel az adam-demóban (a 4. validálás után). 1. futás (73 mp): Megvalósult módú terv, a
+  fejlécekben `DoD · TS` (`TG-01 … (DoD-01 · TS-01, TS-05)`), a kapu zöld, a pont az 5 csoportot kézi esetként
+  feltöltötte a `cycle-01-health-endpoint / manual` mappába (lépések a `curl`-lel és az elvárttal, leírásban mód,
+  cél, előfeltétel, környezet, `.http`, takarítás, lefedés; címkék `alespec-manual`, `tg-nn`, `dod-nn`,
+  `from-ts-nn`). Hiba: a markdown-kódjelek nyersen és elcsúszva látszottak a Testmóban (``./mvnw … spring-boot:run`
+  (after …)``, `` `200` ``). Javítás: a `testmo` (1.1.4) a cellák `kód` / **félkövér** jelölését HTML-re alakítja a TS-
+  és a TG-esetekben. 2. futás (47 mp): 0 létrehozott, 5 frissített (nincs duplikáció), a kód `<code>`-ként jelenik
+  meg. T0: a `testmo/manual-cases` a nyers backtick hiányát és a kód-alakot is méri; zöld.
+- 2026-12-01 — **A Testmo futásainak forrása és ideje** (a Felhasználó: „igen, csináld meg”, a Runs & results nézet
+  után). A forrás eddig a kategóriák nevéből állt (`integration-unit`, `integration`), így egy projekt több forrásra
+  esett szét, és a Testmo trendjei forrásonként számolnak; az időtartam 00:00 volt (a futás, a szálak és a tesztek
+  `elapsed` mezője üres, élesben, csak olvasva lekérdezve). Most a `testmo` (1.1.5): a forrás projektenként állandó (a
+  projekt mappájának neve, előtte a `source_prefix`), a kategóriák a szálak; a szál lezárásakor `elapsed_computed`
+  (a tesztidők összege) és — ha a kategóriának egy fájlja van — `elapsed_observed` (a `results.json` mért ideje), a
+  futás lezárásakor `measure_elapsed`; ha a szerver az időmezőket elutasítaná, a plugin nélkülük zár. Doksi:
+  `plugins` (hu, en), `setup_plugin.md`. T0: a `testmo/results-rest` a forrást és az időt, a `testmo/linking-tc-ts`
+  az időmezőket elutasító szervert is méri; zöld.
+- 2026-12-01 — **Élő ellenőrzés: a Testmo forrása és ideje** (5. validálás, 5 perc): run 31, forrás `adam-demo`,
+  a futás 4,6 mp, a szálak 2,6 / 8,0 / 4,6 mp — a Testmo elfogadta az időmezőket.
+- 2026-12-01 — **A bukott körök is a Testmóba** (a Felhasználó: „ha hibás tesztfuttatás van, miért nem tölti fel?”).
+  Az `after_validate` csak az utolsó kör eredményét töltötte fel: egy bukott kör és utána a javítás zöld köre közül
+  csak a zöld látszott. Most a `testmo` (1.1.6) `results` módja a validálás minden körét külön futásként tölti fel
+  (az utolsó előtt a korábbiakat, `Outcome: superseded by round-NN`); ugyanannak a mappának egy későbbi validálása a
+  már feltöltött köröket nem ismétli (az a kör, ahol a példány `after_validate`-je már lefutott, a határ); új
+  beállítás: `rounds: all | last`. A bekötés csak az utolsó futásnál. Doksi: `plugins` (hu, en), `setup_plugin.md`.
+  T0: `testmo/all-rounds` (új); a Testmo-esetek (9) zöldek.
+- 2026-12-01 — **Testmo: forrás kategóriánként (B), minden kör** (a Felhasználó: „legyen a B, és lássam az összes
+  round eredményét”; az `adam-demo` forrás nem tetszett). A `testmo` (1.1.7) `results` módja a validálás minden
+  feltöltetlen körében minden tesztkategóriát külön futásként tölt fel, a kategória a forrás (`unit`,
+  `integration`, a `source_prefix`-szel); a futás neve marad `cycle-NN · round-NN`; a TS-NN bekötés az utolsó kör
+  összes futásának tesztjeiből. Doksi: `plugins` (hu, en), `setup_plugin.md`. T0: a `testmo/results-rest`,
+  `results-cli`, `linking-tc-ts`, `all-rounds` a kategóriánkénti futásokra igazítva; zöld.
+- 2026-12-01 — **Élő ellenőrzés: Testmo B** (6. validálás, 5 perc): run 32–35 — `cycle-01 · round-01` és
+  `round-02`, mindkettő `unit` és `integration` forrással, időtartammal, a round-01 `superseded by round-02`
+  kimenettel; a TS-01…05 bekötve.
+- 2026-12-01 — **A teszt-leltár azonosítója `TL` → `TI`** (a Felhasználó: „a TL nem jó, angol rövidítés kell
+  legyen”; a választás: `TI-NNN`, Test Inventory). A `TL` a magyar „teszt-leltár” rövidítése volt. Átnevezve
+  mindenhol (a 08-doc-sync skill és sablon, az `as-doc-sync-planner`, a `test-inventory-check.py`, a kézi terv, a
+  03b, a run-tests, a `doc_parsers` és a testmo plugin kulcsa, a státusz-kulcsok, a doksi: living-docs,
+  quality-gates, skills-and-agents; hu, en; a script-hívás baseline-ok). Visszafelé kompatibilitás nincs: a
+  leltár-kapu egy régi `TL-NNN` leltárra `exit 1`-gyel áll meg a javító `sed` paranccsal. A `concepts.md` (hu,
+  en) új sora a teszt-azonosítókat magyarázza (TS, TC, TG, TI, R, DoD). T0: `test-inventory-check/old-tl-ids` (új);
+  a leltár-, doc-sync-, testmo-, kézi terv- és run-tests-esetek, statikus T0, training-mode (claude, copilot),
+  nyelvi paritás, termékszöveg, doksi-fa zöld.
+- 2026-12-01 — **A meglévő teszt újrahasznosítása a tervben (`TI-NNN`) és a Testmo `Test-inventory` mappája**
+  (a Felhasználó: „ha TI tesztet választunk, az már a plan fázisban ki kéne derüljön … minden újra felhasználható
+  tesztnek ilyennek kell lennie”; „a Testmóba is TestInventory mappába kerüljenek … ne legyen duplikáció TI
+  fronton”). Eddig a 03b csak kérte, hogy ne írjon elő újra egy meglévő tesztet — mező és mérés nélkül. Most:
+  (1) a 03b (hu, en): a `Regressziós hatás` táblának `TI` oszlopa van; a `Spec-lefedettség` sorát egy `TI-NNN`
+  is lefedi (TS7 elfogadja); a bővített meglévő fájl fejléce `(bővítés: TI-NNN)`; új szakasz „Meglévő teszt
+  újrahasznosítása” a helyzet → mit írsz táblával; a `TI-NNN` a harmadik, projektszintű azonosító (a terv nem
+  hozza létre, csak hivatkozik rá). (2) A terv kapuja (`analyze-gate-check.py`, `--plan-only` és `05`): `TR1` a
+  hivatkozott `TI-NNN` létezik és nem kivezetett, `TR2` a leltárban szereplő tesztfájl blokkja, `TR3` a
+  regressziós sora megnevezi a `TI-NNN`-t, `TR4` a hivatkozott tétel kategóriáját a gépi tábla `validate`
+  fázisa futtatja (célfázis `03b`). (3) A `dod-check.py`: a `TI-NNN`-nel lefedett DoD a leltár-tétel futtató
+  parancsának szelektorán át (`::test_x`, `-Dtest=C#m`, `-k`, `-t`, `--tests`) a kör eredményéhez joinol. (4) A
+  leltár olvasója (`parse_inventory`, `item_paths`) a `doc_parsers`-be költözött (a kapu, a DoD-kapu, a
+  `plugin-run` és a `test-inventory-check` közös olvasója); a `plugin-run` bemenete `cycle.inventory` és
+  `cycle.ti_refs` (séma). (5) A testmo 1.2.0: a `cases` mód a leltár `TI-NNN` tételeit egy projektszintű mappába
+  írja (`inventory_folder`, alapból `Test-inventory`, a ciklus-mappák mellett; a meglévő azonos nevű mappát
+  használja), `TI`-nként egy eset a `ti-nnn` címke szerint — duplikátum nem keletkezik, a kézi duplikátum
+  figyelmeztetés; az `after_doc_sync` ponton csak a leltárt szinkronizálja; a `results` mód a feltöltött tesztet a
+  `TI-NNN` esethez is köti (szelektor + fájl → osztály). (6) A 08 LD4 (hu, en): a terv által hivatkozott `TI-NNN`
+  a meglévő tétel frissítése, nem új tétel. Útközben talált hiba (a `TL`→`TI` átnevezés maradéka): a
+  `doc_parsers.TI_ID_RE` és a `test-inventory-check` recept-visszahivatkozás regexe még `TL-`-t keresett — a
+  kézi terv `TG` fejlécének `TI` hivatkozásai és az `R-NN` ↔ `TI-NNN` join csendben üres volt; javítva. Doksi
+  (hu, en): `plugins` (a leltár-mappa, a TI-bekötés, a beállítás, a példa, a hibatábla, a pont-katalógus),
+  `living-docs`, `concepts`, `troubleshooting` (`TR1`–`TR4`), a testmo `setup_plugin.md`. T0 (új):
+  `analyze-gate-check/tr-reuse`, `dod-check/ti-reuse`, `testmo/inventory`; az érintett script- és plugin-esetek
+  (123), statikus T0, nyelvi paritás (default, strict), termékszöveg, doksi-fa zöld.
 
 ## 8. Végrehajtási utasítás
 

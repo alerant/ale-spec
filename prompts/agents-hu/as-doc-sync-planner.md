@@ -16,7 +16,7 @@ outputs:
   - "doc-sync-questions.md-be felveendő döntési pontok / kapu-bukások listája"
   - "DS22 objektív kapu-leltár: átnevezések, ábrák, mappa-index, coverage-marker, feltételes API-check"
   - "specs/test-conventions.md terv-tételei: promóció, Utolsó futás bump, törlés (TC3/TC4) + a TC8 létezés-leltár"
-  - "docs-generated/test-description.md terv-tételei: új TL-NNN tétel, meglévő frissítése, Kivezetve jelölés (LD4) + a nem verifikált adatra szóló kérdésjavaslatok"
+  - "docs-generated/test-description.md terv-tételei: új TI-NNN tétel, meglévő frissítése, Kivezetve jelölés (LD4) + a nem verifikált adatra szóló kérdésjavaslatok"
 shared:
   - "shared/file-writes.md"
   - "shared/list-format.md"
@@ -95,8 +95,8 @@ Ez a fájl a `docs-generated/`-en **kívül** van (a `specs/roadmap.md` mellett)
 Ez a **teszt-leltár**: milyen tesztek léteznek a projektben és mit bizonyítanak. A mappa-bejárással **megtalálod** (3. alapszabály), de az aktív karbantartás abból nem következik — a szabályait a `08-doc-sync.md` „A `docs-generated/test-description.md` karbantartása (LD1–LD8)" szekciója írja le, **azt kövesd**. A te dolgod:
 
 1. **A ciklus tesztjeinek felsorolása** két forrásból: a `test-report/` **tényleges** tartalma (mi futott le — ez a bizonyíték) és a `plan.md` `<sec:plan_test_scenarios>` `TS-NN` blokkjai (mi készült el).
-2. **Felderítés a `conventions.md` globjaival.** Olvasd be a `## <sec:cv_test_execution>` szekció `### Tesztfájl-helyek` tábláját, és sorold fel a felderített tesztfájlokat. Ami felderített, de a leltárban nincs, az **új `TL-NNN` tervsor**; ami a leltárban van, de a fájlja nincs meg, az **`<status:retired>` jelölés vagy parancs-javítás** tervsora.
-3. **Három művelet, tételenként külön tervsor:** új tétel (a következő szabad `TL-NNN`-nel), meglévő frissítése (`<field:f_last_run>` bump + lépés-pontosítás), `<status:retired>` jelölés (indoklással és a kivezető ciklussal). **A `TL-NNN` sorszámot soha ne hasznosítsd újra és soha ne írd át**.
+2. **Felderítés a `conventions.md` globjaival.** Olvasd be a `## <sec:cv_test_execution>` szekció `### Tesztfájl-helyek` tábláját, és sorold fel a felderített tesztfájlokat. Ami felderített, de a leltárban nincs, az **új `TI-NNN` tervsor**; ami a leltárban van, de a fájlja nincs meg, az **`<status:retired>` jelölés vagy parancs-javítás** tervsora.
+3. **Három művelet, tételenként külön tervsor:** új tétel (a következő szabad `TI-NNN`-nel), meglévő frissítése (`<field:f_last_run>` bump + lépés-pontosítás), `<status:retired>` jelölés (indoklással és a kivezető ciklussal). **A `TI-NNN` sorszámot soha ne hasznosítsd újra és soha ne írd át**.
 4. **Nem verifikált adat → kérdésjavaslat.** Ha egy tétel célja, lépése vagy elvárt eredménye a tesztfájlból és a bizonyítékból sem derül ki egyértelműen, **ne találgass** a csereszövegben: kérdésjavaslat a `doc-sync-questions.md`-be (TC3 elve).
 5. **Kétirányú `R-NN` join (LD6).** Ha egy tételhez recept tartozik, **mindkét** csereszöveget add meg: a leltár `**<field:f_recipe>:**` mezőjét és a `test-conventions.md` recept-adatlapjának `**<field:f_inventory_items>:**` mezőjét. Egyoldalú hivatkozásnál a kapu bukik.
 6. **LD5 leltár (informatív):** a kapu-ellenőrzést a `test-inventory-check.py` végzi — **ezt te nem futtatod, és nem is grepelsz kézzel**. Annyit jelezz, ha a tervezett változtatás nyomán a script bukására számítasz.
@@ -158,10 +158,10 @@ _(minden `<status:op_reconciliation>`/`<status:op_new>` tervsorhoz egy blokk; `<
 ## teszt-leltár (LD)
 
 **Felderítés:** <a conventions.md globjaival talált tesztfájlok száma kategóriánként>
-**Új tétel:** <TL-NNN + melyik tesztfájl, vagy N/A>
-**Frissítés:** <mely TL-NNN tételek <field:f_last_run> markere → dátum, vagy N/A>
-**<status:retired>:** <TL-NNN + indok + kivezető ciklus, külön terv-tételként vagy N/A>
-**Kétirányú join:** <TL-NNN ↔ R-NN párok, mindkét oldal csereszövegével, vagy N/A>
+**Új tétel:** <TI-NNN + melyik tesztfájl, vagy N/A>
+**Frissítés:** <mely TI-NNN tételek <field:f_last_run> markere → dátum, vagy N/A>
+**<status:retired>:** <TI-NNN + indok + kivezető ciklus, külön terv-tételként vagy N/A>
+**Kétirányú join:** <TI-NNN ↔ R-NN párok, mindkét oldal csereszövegével, vagy N/A>
 **Nem verifikált (kérdésbe megy):** <mely tétel melyik adata>
 ```
 

@@ -5,7 +5,7 @@ prerequisites:
   - "specs/cycle-NN_quick-flow_<name>/spec-plan.md status: <status:ready_for_tasks>"
   - "specs/cycle-NN_quick-flow_<name>/tasks.md status: <status:ready_for_validate>"
 output:
-  - "specs/cycle-NN_quick-flow_<name>/test-report/validate/validation-report.md — the validation report (at most three rounds: step table, Findings); in the PR round under the pr-validate/ given by the caller"
+  - "specs/cycle-NN_quick-flow_<name>/test-report/validate/validation-report.md — the validation report (at most two rounds: step table, Findings); in the PR round under the pr-validate/ given by the caller"
   - "specs/cycle-NN_quick-flow_<name>/test-report/validate/round-NN/code-review.md — the review of the round (Must fix / Suggested / Nice to have)"
   - "specs/cycle-NN_quick-flow_<name>/test-report/validate/failure-counter.json — the run log (a machine file, written by failure-counter.py)"
   - "specs/cycle-NN_quick-flow_<name>/test-report/validate/failed-validation-NN.md — a failure description, if the validation stopped for a non-fixable reason"
@@ -27,6 +27,7 @@ scripts:
   - "scripts/write-scope-check.py — the write-scope gate around the fix (VD3a)"
   - "scripts/contract-guard.py — the contract-integrity gate after the fix (VD3a)"
   - "scripts/training-accept.py — the training acceptance after the round limit"
+  - "scripts/training-round.py — the round runner of the training validation (run · close · fix-begin · fix-end · accept)"
 shared:
   - "shared/review-checklist.md"
   - "shared/validate-round.md"
@@ -36,7 +37,7 @@ shared:
   - "shared/list-format.md"
   - "shared/training-validate-loop.md"
 ---
-# Quick-flow validation and code review (training version: at most three rounds, with a short fix loop)
+# Quick-flow validation and code review (training version: at most two rounds, one fix)
 <!-- alespec:training-version -->
 <!-- INCLUDE:lang/output-language.md#output-language -->
 <!-- INCLUDE-TRAINING:shared/training-banner.md -->
@@ -46,7 +47,7 @@ shared:
 
 ---
 
-> **Training version.** This is a training installation of the framework (`--training-mode`): the validation runs in minutes and shows everything on the way — tests, Sonar and the other plugins, code review, self-fixing, artefacts, Testmo —, but it runs **at most three rounds**, and after the third it goes on with open items too (training acceptance). It must not be used in a real project: a red warning at the top of the cycle files says so.
+> **Training version.** This is a training installation of the framework (`--training-mode`): the validation runs in minutes and shows everything on the way — tests, Sonar and the other plugins, code review, self-fixing, artefacts, Testmo —, but it runs **at most two rounds**, and after the second it goes on with open items too (training acceptance). It must not be used in a real project: a red warning at the top of the cycle files says so.
 
 This is the validation of the simplified (quick-flow) cycles: the sibling of `07` (`/as-validate`), from the same shared parts. **How it differs from `07`:** the plan is `spec-plan.md`; the tests come from the project-level table of `conventions.md`, filtered to the validation categories of `spec-plan.md`; there is no DoD gate, test review or test report gate; the PASS writes `tasks.md` to `<status:done>`; the receiver of the failure description is the quick-flow.
 
@@ -59,11 +60,11 @@ This is the validation of the simplified (quick-flow) cycles: the sibling of `07
 
 | What | In training mode |
 |---|---|
-| The number of rounds | **at most three**: round 1 is full, rounds 2 and 3 are quick rounds after a fix each; there is no confirming full round (see "The training fix loop") |
-| The steps of the round | 1. quick tests → 2. the `validate_scan` point + **one** `as-reviewer` → 3. heavy tests (every category of `<field:f_validation_categories>`) → 4. the tasks and the gates of the round |
-| Skipped | **3/b. trial deploy** and **3/c. dev deploy** — in the step table with a `skipped — training mode` row (see below) |
-| Failure | **a short fix loop**: at most two fixes, only for the `<status:must_fix>` items, with the two gates (VD3a); after round 3 the open items stay by a **training acceptance**, and the cycle goes on; a stop only for a non-fixable reason (environment, configuration) |
-| The included shared text | where it mentions a confirming round, three fix attempts or fixing a `<status:suggested>` item, that does **not** hold in training mode — this table and "The training fix loop" are the stronger |
+| The number of rounds | **at most two**: round 1 is full, round 2 is a quick round after the one fix; there is no confirming full round (see "The training validation") |
+| The steps of the round | **one call** of `training-round.py run`: quick tests → the `validate_scan` point → the diff of the review → heavy tests (**in every round**, even after a failed quick step) (the tasks gate at the closing); then **one** `as-reviewer`, and `training-round.py close` |
+| Skipped | **3/b. trial deploy** and **3/c. dev deploy** — in the step table with a `skipped — training mode` row (the script writes it) |
+| Failure | **one fix**: only for the `<status:must_fix>` items, with a light fixer and the two gates (VD3a); after round 2 the open items stay by a **training acceptance**, and the cycle goes on; a stop only for a non-fixable reason (environment, configuration) |
+| The included shared text | where it mentions a confirming round, three fix attempts, fixing a `<status:suggested>` item, a drift, or a script call that `training-round.py` makes, that does **not** hold in training mode — this table and "The training validation" are the stronger |
 
 ## Input
 
@@ -82,7 +83,7 @@ The caller may give two parameters: `round-folder: pr-validate` (the PR round) o
    ```
 
    - the named description is in the list → all right; it is not → **STOP**, and ask what the situation is.
-   - **The trace:** when opening the round, `round-log.py open` gets the `--revalidation <folder>/failed-validation-NN.md` switch.
+   - **The trace:** the first `training-round.py run` gets the `--revalidation <folder>/failed-validation-NN.md` switch.
 
 1. **`conventions.md` existence check:** read `conventions.md` in the project root. If it does not exist, STOP — go back to phase `00`.
 
@@ -97,7 +98,7 @@ The caller may give two parameters: `round-folder: pr-validate` (the PR round) o
 
    - **`exit 0`** → the validation can start. Among the `·` lines the line of the **validation categories** is the `--only` values of the tests.
    - **`exit 1`** → by the printed ✗ points: `tasks.md` is not `<status:ready_for_validate>` → back to Phase 3 of `/as-quick-flow`; `spec-plan.md` is not `<status:ready_for_tasks>` / `<status:done>` → back to Phase 1; there is no `**<field:f_validation_categories>:**` field → to be added in Phase 1 of `/as-quick-flow`; a `${…}` variable is set nowhere → **stop before the round**, and name the variable.
-   - **The `PRODUCT-CHANGE` and the `QUICK-CATEGORY` line:** `no` + `yes` → **support-code round** (`round-log.py open --type support`, only the quick tests; green → PASS, red → the stopping branch); in every other case the full round.
+   - **The `PRODUCT-CHANGE` and the `QUICK-CATEGORY` line:** `no` + `yes` → **support-code round** (`training-round.py run --type support`, only the quick tests, then `training-round.py close`; green → PASS, red → the stopping branch); in every other case the full round.
 
 3.c **HTTPS everywhere — a warning.** If `conventions.md` has `<field:f_https_everywhere>: yes`: `python3 <platform-scripts-mappa>/analyze-gate-check.py specs/cycle-NN_quick-flow_<cycle-name> --http-only` — the output is a warning: one line into the first round block of the report.
 
@@ -116,14 +117,14 @@ The caller may give two parameters: `round-folder: pr-validate` (the PR round) o
 
 ## What you have to do
 
-Check that the implementation of the cycle is complete, correct **and passed the review** — **in at most three rounds**. The validation is based on **four** sources:
+Check that the implementation of the cycle is complete, correct **and passed the review** — **in at most two rounds**. The validation is based on **four** sources:
 
 1. **`spec-plan.md` — the goal, the technical sketch and the test strategy**: does the implementation do what the spec-plan describes?
 2. **`spec-plan.md` — `<field:f_validation_categories>`**: does every listed test category run and pass?
 3. **`tasks.md`**: is every task in `[x]` state?
 4. **The `as-reviewer` subagent — code review**: is there an open `<status:must_fix>` item left in the diff of the cycle?
 
-**Your role is a deterministic checker up to PASS, and an orchestrator on FAIL** — by the training loop: a green round → `PASS`; a failed round → fixing agent(s), the two gates, a new quick round; after round 3 a training acceptance. You do not do the fix yourself, `as-implement-fixer` and `as-review-fixer` do. See "The training fix loop".
+**Your role is a deterministic checker up to PASS, and an orchestrator on FAIL** — by the training loop: a green round → `PASS`; a failed round → fixing agent(s), the two gates, a new quick round; after round 2 a training acceptance. You do not do the fix yourself, `as-implement-fixer` and `as-review-fixer` do. See "The training validation".
 
 ---
 
@@ -134,7 +135,7 @@ The shared text speaks with the names of the full flow — in this skill the sub
 | Parameter | Its value in this skill |
 |---|---|
 | the round folder (`<val-folder>`) — from the caller | `validate` (the default); `pr-validate` **only** if the caller gives it explicitly; `dev-test` **only** at the call of the PR-less end of the cycle: the round starts from the evidence of the dev-test failure (with a `DT-NN` identifier, as `<status:must_fix>` items) — the training loop fixes these too; the status write of the PASS is left out |
-| may it fix | **yes** (the default) — by the training loop, at most two fixes; with `may-fix: no` there is no fix |
+| may it fix | **yes** (the default) — by the training validation, one fix; with `may-fix: no` there is no fix |
 | the plan file (`<plan-file>`) | `spec-plan.md` — where the shared text mentions `spec.md`, the <sec:definition_of_done> or the <sec:testing_strategy> section of the plan, here the goal, the technical sketch and the test strategy of `spec-plan.md` stand; there is no `DoD-NN` identifier |
 | the source of the tests | the `## <sec:cv_test_execution>` table of `conventions.md`, filtered to the categories of `<field:f_validation_categories>` — by "The tests in this skill"; there is **no** `as-test-runner` fallback |
 | the round coverage (RUN1) | every category of `<field:f_validation_categories>` appears in the `results.json` of the round |
@@ -145,7 +146,9 @@ The shared text speaks with the names of the full flow — in this skill the sub
 | the command of the validation | `/as-validate-quick-flow` — where the shared text mentions `/as-validate` or `07-validate` |
 | the phase-closing commit | with the message format of the git section of `conventions.md` (see "Phase-closing commit") |
 
-<!-- INCLUDE:shared/validate-round.md#round-interrupted -->
+## An interrupted run
+
+If the last round of the report is still `in progress` (the run was interrupted): close it with `round-log.py close <report> --result INTERRUPTED --timestamp "<YYYY-MM-DD HH:MM>"`, then start the next round with `training-round.py run` (`--type full` if no fix ran yet, otherwise `--type quick`).
 
 ---
 
@@ -163,82 +166,13 @@ The shared text speaks with the names of the full flow — in this skill the sub
 
 ## The tests in this skill — the project-level table, for the listed categories
 
-1. **The split at the start of the round — with the runner's own `--dry-run`.** Give **all** validation categories printed by the entry gate with `--only`:
-
-   ```bash
-   python3 <platform-scripts-mappa>/run-tests.py --table-source conventions \
-     --only <kategória-1> --only <kategória-2> \
-     --round-dir specs/cycle-NN_quick-flow_<cycle-name>/test-report/<val-mappa>/round-NN --dry-run
-   ```
-
-   The output is `<category> [<type>] @ <environment>: <command>` per line — the `gyors` ones are the categories of step 1, the `nehez` ones of step 3.
-2. **The command of steps 1 and 3** is the same without `--dry-run`, with the categories of the step; the heavy run appends to the `results.json` of the quick run (`--append`).
-3. **Exit codes:** `exit 2` → the category is not in the table of `conventions.md`, or the table is missing: the round is `FAIL` (a stop), the failure description names `spec-plan.md`, or the project configuration. `exit 3` / `exit 4` → the project-level table is wrong or the environment is not reachable: a stop. **You do not touch `conventions.md`.**
-4. **If the value of the field is `none`:** the test steps are left out (`<status:skipped> — spec-plan.md prescribes no test`), the static layer and the review run the same way.
-5. **The skip is the same here too:** take a skipped test of a category into the step table of the round, and say it in the closing message.
+The entry gate prints the validation categories of `spec-plan.md`: give them to `training-round.py run` as `--flow quick-flow --category <category> …` — the script runs the `gyors` ones as the quick tests and the `nehez` ones as the heavy tests, from the table of `conventions.md`. If the value of the field is `none`: no `--category` — the test steps are skipped, the plugins and the review run the same way. You do not touch `conventions.md`.
 
 **Calling `as-reviewer` (contract substitution).** Beyond the input of the shared step 2/b, say in the call: *"quick-flow cycle: instead of `plan.md` and `spec.md`, `spec-plan.md` (technical sketch + test strategy) is the plan and the spec; there is no `DoD-NN`."*
 
 ---
 
-<!-- INCLUDE:shared/validate-round.md#round-types-open -->
-
-<!-- INCLUDE:shared/validate-steps.md -->
-
 <!-- INCLUDE-ON-DEMAND:shared/plugin-point.md | egy `plugin-run.py` hívás nem `exit 0`-val tér vissza, vagy a kimenetét értelmezed (a kilépő kódok, a modell-hívás, a `--resume`, az újrafuttatás) -->
-
-### 3/b and 3/c in training mode — skipped
-
-The trial deploy and the dev deploy **do not run** in training mode (the description of 3/b and 3/c above does not hold in this skill). Both go into the step table of the round with the reason of the skip, in the form of a category exemption:
-
-```bash
-python3 <platform-scripts-mappa>/round-log.py step \
-  specs/cycle-NN_quick-flow_<cycle-name>/test-report/<val-mappa>/validation-report.md \
-  --skip-category "sandbox|skipped — training mode" \
-  --skip-category "dev-deploy|skipped — training mode"
-```
-
-The `package-smoke` row runs in training mode too — with the `no` decision of a cycle that affects the deployment (the **<field:f_deploy_trial>** field of the plan) it is skipped just as in the full variant (as step 3 describes), and its exempting row is the same: `--skip-category "package-smoke|the plan's decision: <field:f_deploy_trial>: no — <reason>"`.
-
-### 4. The tasks and the gates of the round (without a DoD gate)
-
-```bash
-python3 <platform-scripts-mappa>/validate-gate-check.py \
-  specs/cycle-NN_quick-flow_<cycle-name> --folder <val-mappa> --stage close --conventions conventions.md [--require-review]
-```
-
-- **`exit 0`** → every examined gate is all right;
-- **`exit 1`** → the printed ✗ points are failed items of the round (an open task, a missing category in `results.json`, a missing round block → `round-log.py`);
-- **`exit 2`** → a non-existing cycle folder.
-
-`--require-review` is needed for the run **before the PASS**: the review must exist, and no open `<status:must_fix>` may remain.
-
-### Logging — the run log (`failure-counter.py`)
-
-At the end of every round **a single** `failure-counter.py` call logs the result — do not write the entry by hand. The value of `--timestamp` is a concrete string (`YYYY-MM-DD HH:MM`, from a separate `date '+%Y-%m-%d %H:%M'` call). In training mode **always** `--max-fixes 2`.
-
-```bash
-# a failed round:
-python3 <platform-scripts-mappa>/failure-counter.py \
-  specs/cycle-NN_quick-flow_<cycle-name> --folder <val-folder> \
-  --result FAIL --round-type <full|quick> --max-fixes 2 --timestamp "2026-08-06 14:32" \
-  --failed-item "<exact test name/identifier>" [--failed-item "<another>" ...] \
-  --details "<short reason>"
-# a green round, or the training acceptance:
-python3 <platform-scripts-mappa>/failure-counter.py \
-  specs/cycle-NN_quick-flow_<cycle-name> --folder <val-folder> \
-  --result PASS --round-type <full|quick> --max-fixes 2 --timestamp "2026-08-06 14:40"
-# a stop for a non-fixable reason:
-python3 <platform-scripts-mappa>/failure-counter.py \
-  specs/cycle-NN_quick-flow_<cycle-name> --folder <val-folder> \
-  --result STOP --timestamp "2026-08-06 14:40" --details "<the reason of the stop>"
-```
-
-The exit code of the FAIL decides: `exit 0` → a fix; `exit 3` / `exit 4` → the training acceptance; `exit 1` → an error in the call: fix the call, logging by hand is forbidden.
-
-<!-- INCLUDE:shared/validate-round.md#round-close-report -->
-
----
 
 <!-- INCLUDE:shared/training-validate-loop.md -->
 
@@ -296,10 +230,10 @@ You do **not** ask for a confirmation before the commit. **Phase boundary:** wit
 
 ### PASS
 
-A green round (full, quick or support-code) — every test of the listed categories passed (with evidence, in the `results.json` of the round), every task is `[x]`, every plugin of `validate_scan` is `PASS` or `SKIPPED`, and **the code review ran, without an open `<status:must_fix>`** —, **or the training acceptance** after the round limit (see "The training fix loop").
+A green round (full, quick or support-code) — every test of the listed categories passed (with evidence, in the `results.json` of the round), every task is `[x]`, every plugin of `validate_scan` is `PASS` or `SKIPPED`, and **the code review ran, without an open `<status:must_fix>`** —, **or the training acceptance** after the round limit (`training-round.py accept`).
 
 Steps:
-1. **Close the `## <sec:round> N` block of the round** by step 5, with the `--final "PASS"` switch, then log: `failure-counter.py ... --result PASS --round-type <full|quick> --max-fixes 2`. From a quick round or with open items: `training-accept.py` before it (see "The end of the validation").
+1. **The round is closed:** by `training-round.py close` (a green round — the report, the run log and, after a quick round, the training record are ready) or by `training-round.py accept` (the training acceptance).
 2. **Close the failure descriptions** (if there is an unclosed `failed-validation-NN.md`):
    ```bash
    python3 <platform-scripts-mappa>/failed-validation.py close specs/cycle-NN_quick-flow_<cycle-name> \

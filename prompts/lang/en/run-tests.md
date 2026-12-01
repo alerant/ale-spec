@@ -49,7 +49,7 @@ reachability probe first. (You can also give it like this: `/as-run-tests <categ
 > - *Result: <N> ran / <N> failed / <N> skipped — VERDICT: <PASS|FAIL>*
 > - *The skipped tests are NOT green: <the names of the skipped tests, or "none">*
 > - *Run folder: `test-runs/<category>/<timestamp>/<env>/` · machine summary: `results.json`*
-> - *Traceable per item: <the listing of the TL-NNN folders, or "no inventory mapping">*
+> - *Traceable per item: <the listing of the TI-NNN folders, or "no inventory mapping">*
 > - *The size of the `test-runs/` folder now: <size>*
 >
 > *This run is not cycle evidence — the gate of `07` does not accept it."*

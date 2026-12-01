@@ -176,7 +176,7 @@ show_welcome() {
   echo -e "  ${DIM}AleSpec source: ${CYAN}${SCRIPT_DIR}${RESET}"
   echo ""
   if [[ "${TRAINING_MODE}" -eq 1 ]]; then
-    echo -e "  ${RED}${BOLD}TRAINING MODE — DO NOT USE IN PRODUCTION. 05-analyze, 07-validate and validate-quick-flow are the short training versions (at most three validation rounds; open items are accepted).${RESET}"
+    echo -e "  ${RED}${BOLD}TRAINING MODE — DO NOT USE IN PRODUCTION. 05-analyze, 07-validate and validate-quick-flow are the short training versions (at most two validation rounds; open items are accepted).${RESET}"
     echo ""
   fi
   separator
@@ -1152,7 +1152,7 @@ show_summary() {
   # ── Gyakorló mód ──
   if [[ "${TRAINING_MODE}" -eq 1 ]]; then
     echo ""
-    echo -e "  ${RED}${BOLD}TRAINING MODE — DO NOT USE IN PRODUCTION. 05-analyze, 07-validate and validate-quick-flow are the short training versions (at most three validation rounds; open items are accepted).${RESET}"
+    echo -e "  ${RED}${BOLD}TRAINING MODE — DO NOT USE IN PRODUCTION. 05-analyze, 07-validate and validate-quick-flow are the short training versions (at most two validation rounds; open items are accepted).${RESET}"
   fi
 
   if [[ "${PLATFORM_CHOICE}" == antigravity* ]]; then
@@ -1282,7 +1282,7 @@ Options:
                          skip: --dangerously-skip-permissions — only on a disposable,
                          isolated runner, with a narrow set of secrets
   --training-mode        training mode: 05-analyze, 07-validate and validate-quick-flow are
-                         installed in a short version (short fix loops, at most three rounds) that runs in
+                         installed in a short version (a short fix loop, at most two rounds) that runs in
                          minutes; every cycle file gets a red warning. Only with
                          --sdd-mode isolated; a reinstall without it brings back the full
                          versions. Not for real projects.

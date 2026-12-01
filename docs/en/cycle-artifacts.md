@@ -6,7 +6,7 @@
 
 Every cycle gets its own folder: `specs/cycle-NN-<cycle-name>/`
 
-**In a training installation** (`--training-mode`) every Markdown file listed here, `specs/roadmap.md` and `conventions.md` start with a red warning block (`> [!CAUTION]` · "❗ **TRAINING MODE — DO NOT USE IN PRODUCTION.** …") — the phase-closing commit puts it in; the analysis leaves one or two iterations there (`iter-01`, after a fix `iter-02`), the validation at most three rounds (`round-01`–`round-03`), and if an item stayed open after round 3, `test-report/validate/training-accept.json` records the training acceptance. See [Training mode](installation.md#training-mode---training-mode).
+**In a training installation** (`--training-mode`) every Markdown file listed here, `specs/roadmap.md` and `conventions.md` start with a red warning block (`> [!CAUTION]` · "❗ **TRAINING MODE — DO NOT USE IN PRODUCTION.** …") — the phase-closing commit puts it in; the analysis leaves one or two iterations there (`iter-01`, after a fix `iter-02`), the validation at most three rounds (`round-01`–`round-02`), and if an item stayed open after round 2, `test-report/validate/training-accept.json` records the training acceptance. See [Training mode](installation.md#training-mode---training-mode).
 
 | File | Phase | Content |
 |------|-------|----------|
