@@ -548,12 +548,14 @@ def fmt_condition(c):
 NO_COVERAGE_RE = re.compile(r"No report imported|no coverage information will be imported|"
                             r"No coverage report can be found|Coverage report .* not found", re.I)
 NO_COVERAGE_NOTE = (" — the scanner imported NO coverage report, so this is a project-configuration gap, not "
-                    "missing tests: generate the coverage report before the scan (in the fast test row of the "
-                    "run table, e.g. `./mvnw -B -ntp test jacoco:report`) and point the scanner at it in the "
-                    "project's `sonar-project.properties` or build file (e.g. "
+                    "missing tests: the FAST test command itself must write the report, because the scan runs "
+                    "right after it (Maven: bind the JaCoCo `report` goal to the `test` phase — its own phase, "
+                    "`verify`, is too late; or the fast row runs `./mvnw -B -ntp test jacoco:report`), and point "
+                    "the scanner at it in the project's `sonar-project.properties` or build file (e.g. "
                     "`sonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml`, for Java also "
-                    "`sonar.java.binaries=target/classes`); the coverage then counts only the tests that run "
-                    "before the scan (the fast ones)")
+                    "`sonar.java.binaries=target/classes`); check with the fast test command alone (e.g. "
+                    "`./mvnw -B -ntp test`): it must leave the report. The coverage then counts only the tests "
+                    "that run before the scan (the fast ones)")
 
 
 # where the scanner looks for coverage reports when the project names none (its own defaults), and the
@@ -654,12 +656,22 @@ def stale_note(stale):
             f"before the scan (e.g. `./mvnw -B -ntp test jacoco:report`)") if stale else ""
 
 
-def condition_items(conditions, scan_out="", stale=()):
+# Sonar does not apply the coverage and duplication conditions to a small change (fewer than 20 new lines):
+# the Quality Gate is OK then whatever the coverage is — the answer says so, so that a green gate is not
+# read as covered code
+IGNORED_SHORT = "the server ignored the coverage and duplication conditions (a small change: fewer than 20 new lines)"
+IGNORED_NOTE = ("The server ignored the coverage and duplication conditions of the Quality Gate: the new code is "
+                "smaller than Sonar's limit (20 new lines), so the gate is OK whatever the coverage is.")
+
+def condition_items(conditions, scan_out="", stale=(), gaps=()):
     no_report = bool(NO_COVERAGE_RE.search(scan_out or ""))
     def extra(c):
         if "coverage" not in str(c.get("metricKey", "")):
             return ""
-        return NO_COVERAGE_NOTE if no_report else stale_note(stale)
+        note = NO_COVERAGE_NOTE if no_report else stale_note(stale)
+        if note and gaps:
+            note += " — in this project: " + "; ".join(gaps)
+        return note
     return [{"id": f"qg:{c.get('metricKey', '?')}", "text": "Quality Gate condition failed: " + fmt_condition(c)
              + extra(c)} for c in conditions]
 
@@ -675,7 +687,10 @@ FIX_INSTRUCTIONS = (
     "code: report it back as not fixable in this cycle, so that a human decides.\n"
     "- A coverage item that says the scanner imported NO coverage report is a project-configuration gap: "
     "set up the report and the scanner's report path in the project (its `sonar-project.properties` or build "
-    "file — project-side scanner settings, not the Sonar server or the plugin's config), as the item says.\n"
+    "file — project-side scanner settings, not the Sonar server or the plugin's config), as the item says. "
+    "The report must exist after the FAST test command alone (the scan runs right after it): a goal bound to "
+    "`verify` or a report made only by the heavy tests does not reach the scan. Check it with the fast test "
+    "command, not with `verify`.\n"
     "- MINOR and INFO findings are not items; leave them.")
 
 
@@ -725,6 +740,9 @@ def verdict(ctx, s, t, notes, scan_out="", stale=()):
     ps = qg.get("projectStatus") or {}
     status = ps.get("status") or "NONE"
     failed = [c for c in ps.get("conditions") or [] if c.get("status") == "ERROR"]
+    ignored = bool(ps.get("ignoredConditions"))
+    if ignored:
+        notes.append(IGNORED_NOTE)
     iparams = {"componentKeys": t["key"], "resolved": "false", "ps": "500", "severities": ",".join(SEVERITIES)}
     if t["pr"]:
         iparams["pullRequest"] = t["pr"]["AS_PR_ID"]
@@ -746,12 +764,13 @@ def verdict(ctx, s, t, notes, scan_out="", stale=()):
     where = f"{t['key']}" + (f" (pull request {t['pr']['AS_PR_ID']})" if t["pr"] else "")
     if status == "OK":
         ctx.finish(ap.PASS, f"Quality Gate OK on {where}: {plural(len(blocking), 'blocking finding')}, "
-                            f"{plural(len(issues) - len(blocking), 'other open finding')}", reports=reports)
+                            f"{plural(len(issues) - len(blocking), 'other open finding')}" + (f" — {IGNORED_SHORT}" if ignored else ""), reports=reports)
     if status == "NONE":
         raise Fatal(f"no Quality Gate result for {where} (status NONE)",
                     "The server has not finished the analysis, or no Quality Gate is assigned to the project; "
                     "check the project on the Sonar UI.")
-    items = finding_items(blocking) + condition_items(failed, scan_out, stale)
+    items = finding_items(blocking) + condition_items(failed, scan_out, stale,
+                                                      coverage_setup_gaps(ctx.project_root))
     if not items:
         raise Fatal(f"Quality Gate {status} on {where}, but the server reports no failed condition",
                     "Look at the project on the Sonar UI; a human decides.")

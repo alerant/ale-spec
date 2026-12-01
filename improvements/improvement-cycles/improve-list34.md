@@ -955,6 +955,34 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
   `manual-test-gate-check/mg11-ts-refs` (új), a katalógus- és hívás-teszt a 36. pontra; a plugin-, testmo-,
   manual- és sonar-esetek (57), a statikus T0, a training-mode (claude), nyelvi paritás, termékszöveg,
   doksi-fa zöld.
+- 2026-12-01 — **Doksi-utánkövetés** (a Felhasználó: „a dokumentációban is frissítetted? és mindent, amit ebben a
+  kontextusban módosítottunk?”). Átnézve a kör ad hoc változásait; pótolva: `ale-spec-directory-structure.md`
+  (`training-accept.py` sor, a `training-banner.md` és a `training-validate-loop.md` blokk, a training-bekezdés,
+  a reviewer `.alespec-plugins` szabálya, a `doc_parsers` `manual_test_groups`-a, a `run-tests.py` minta-
+  eredményfájlja, a `plugin-run.py` `cycle.manual`-ja és új-futás pontja, a `validate-gate-check.py` gyakorló
+  elfogadása, a két Sonar-plugin kizárásai és lefedettség-jelzései, a `manual-test-plan.md` sorai),
+  `quality-gates` (a reviewer és az `.alespec-plugins`), `skills-and-agents` (a kézi terv pontja),
+  `cycle-artifacts` (minta-eredményfájl), és két elavult állítás javítva: `plugins` (gyakorló módban a
+  `validate_scan` tételei a rövid javító hurokba mennek) és `concepts` (az önjavító hurok gyakorló módban rövid,
+  nem marad ki); hu, en. Nyelvi paritás (szigorú), termékszöveg, doksi-fa zöld.
+- 2026-12-01 — **A lefedettség-tétel pontosabb útmutatása** (a Felhasználó: „miért van most is 0% a
+  reportban?”). Az adam-demo új validálásában az 1. kör a még javítatlan projekten futott (a `pom.xml`-ben csak a
+  `prepare-agent`), és a munkalista `mvnw verify`-t írt elő ellenőrzésnek; a javító ezért a JaCoCo `report`
+  célját a `verify` fázishoz kötötte, amelyig a gyors `mvn test` nem jut el — a következő gyors kör scanje
+  előtt így megint nincs friss riport. Most a két Sonar plugin (sonar-remote 1.2.5, sonar-local 1.0.7)
+  lefedettség-tétele kimondja, hogy a riportot a gyors tesztparancsnak kell megírnia (Mavenben a `test`
+  fázis), hogy a `verify` késő, és hogy az ellenőrzés a gyors paranccsal megy; a tétel végén a build-fájlban
+  látott hiány is áll (`in this project: …`, a `coverage_setup_gaps`), a `FIX_INSTRUCTIONS` ugyanezt mondja.
+  Doksi: `plugins` (hu, en). T0: a `sonar-remote/verdicts` a projekt-hiány sorát is méri; a Sonar-esetek (17)
+  zöldek.
+- 2026-12-01 — **A kis változás figyelmen kívül hagyott feltételei** (a Felhasználó: „ez a Sonar-riport most
+  szerinted jó így?”). Az adam-demo projektje a Sonaron rendben van (2 forrásfájl, 20 sor, a `target/` kizárva,
+  az új kód a ciklus kezdő elemzése óta, 0 hiba / sérülékenység / code smell / duplikáció), de a Quality Gate úgy
+  `OK`, hogy az új kód lefedettsége 60% a 80%-os küszöb alatt: a szerver `ignoredConditions: true`-t ad, mert
+  20 új sornál kevesebbre nem alkalmazza a lefedettségi és a duplikációs feltételt. A plugin ezt eddig nem
+  mondta ki. Most a két Sonar plugin (sonar-remote 1.2.6, sonar-local 1.0.8) `PASS` üzenete és a
+  `sonar-report.md` kimondja; doksi: `plugins` (hu, en). T0: a `sonar-remote/verdicts` méri (az ál-szerver
+  `ignored` beállítása); a Sonar-esetek (17) zöldek.
 
 ## 8. Végrehajtási utasítás
 

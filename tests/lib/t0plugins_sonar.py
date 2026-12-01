@@ -113,7 +113,8 @@ class H(BaseHTTPRequestHandler):
             if q.get("projectKey") not in state()["projects"]:
                 return self.answer(404)
             return self.answer(200, {"projectStatus": {"status": c.get("gate", "OK"),
-                                                       "conditions": c.get("conditions", [])}})
+                                                       "conditions": c.get("conditions", []),
+                                                       "ignoredConditions": c.get("ignored", False)}})
         if path == "/api/issues/search":
             issues = c.get("issues", [])
             return self.answer(200, {"issues": issues, "total": len(issues)})
@@ -807,14 +808,19 @@ def _sr_verdicts(ctx):
             problems.append("riport-import mellett is a 'NO coverage report' szöveg áll")
         kit.set_conf(gate="ERROR", conditions=[COND], issues=[MINOR])
         (kit.dir / "no-coverage").write_text("1")
+        (root / "pom.xml").write_text("<project><plugin><artifactId>jacoco-maven-plugin</artifactId>"
+                                      "</plugin></project>", encoding="utf-8")
         r, rd = _scan(ctx, root, codes, 3)
+        (root / "pom.xml").unlink()
         (kit.dir / "no-coverage").unlink()
         expect(r, 1, f'"{REMOTE}: qg:new_coverage"', problems=problems, label="küszöb")
         items = _res(root, rd, REMOTE).get("items", [])
         if [i["id"] for i in items] != ["qg:new_coverage"]:
             problems.append(f"küszöb: {_res(root, rd, REMOTE)!r}")
         elif "imported NO coverage report" not in items[0].get("text", "") \
-                or "sonar.coverage.jacoco.xmlReportPaths" not in items[0].get("text", ""):
+                or "sonar.coverage.jacoco.xmlReportPaths" not in items[0].get("text", "") \
+                or "in this project: jacoco-maven-plugin does not write its report in the `test` phase" \
+                not in items[0].get("text", ""):
             problems.append(f"riport nélküli lefedettség: a tétel nem mondja ki a konfigurációs hiányt: {items[0]!r}")
         kit.set_conf(gate_status=500)
         r, rd = _scan(ctx, root, codes, 4)
@@ -828,6 +834,13 @@ def _sr_verdicts(ctx):
         (kit.dir / "scanner-rc").unlink()
         r, rd = _scan(ctx, root, codes, 6)
         expect(r, 0, "PASS", "Quality Gate OK", problems=problems, label="OK")
+        if "ignored the coverage" in _res(root, rd, REMOTE).get("message", ""):
+            problems.append("OK: figyelmen kívül hagyott feltétel nélkül is szól róla")
+        kit.set_conf(gate="OK", ignored=True)
+        r, rd = _scan(ctx, root, codes, 7)
+        expect(r, 0, "PASS", "ignored the coverage and duplication conditions", problems=problems,
+               label="OK, kis változás: a szerver nem alkalmazta a lefedettségi feltételt")
+        kit.set_conf(gate="OK")
     finally:
         kit.close()
     return done(ctx, problems)
