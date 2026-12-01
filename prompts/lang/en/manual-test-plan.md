@@ -52,7 +52,7 @@ concretely, but a cluster, registry, VPN, IAM or production credential **only as
 
 ## 4. <sec:mt_manual_groups>
 
-### TG-01 — <the name of the group>  (DoD-03, DoD-07)
+### TG-01 — <the name of the group>  (DoD-03, DoD-07 · TS-02)
 
 **<field:f_what_we_test>:** <one or two sentences: what behavior this group proves>
 **<field:f_prerequisite>:** <what has to be ready before the group>

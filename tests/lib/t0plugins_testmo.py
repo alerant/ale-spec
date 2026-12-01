@@ -831,5 +831,115 @@ def _check_mask(ctx, kit):
     return done(ctx, problems)
 
 
+MANUAL = """# Kézi tesztterv — cycle-01-x
+
+**Státusz:** Megvalósult
+**Mód:** tasks.md = Kész
+
+## 1. Környezet és indítás
+
+| Komponens | Port | Health végpont | Indítás | Leállítás |
+|---|---|---|---|---|
+| api | 8080 | `/health` | `./mvnw spring-boot:run` | `Ctrl+C` |
+
+## 4. Kézi tesztcsoportok
+
+{groups}
+### Nem kézzel tesztelhető
+
+| DoD-NN | Miért nem tesztelhető kézzel | Mi fedi |
+|---|---|---|
+| DoD-09 | belső | unit |
+
+## 5. Lefedettség
+"""
+
+TG_BLOCK = """### TG-{n:02d} — Kézi csoport {n}  (DoD-01 · TS-{n:02d})
+
+**Mit tesztelünk:** a {n}. kézi viselkedés
+**Előfeltétel:** az api fut
+
+| # | Lépések | Hívás / művelet | Elvárt eredmény |
+|---|---|---|---|
+| 1 | lekérés {n} | `curl -s http://localhost:8080/health` | `200`, `UP` |
+
+```http
+GET http://localhost:8080/health
+```
+
+**Takarítás:** nincs
+
+"""
+
+
+def _manual(root, nums):
+    (root / CYCLE).mkdir(parents=True, exist_ok=True)
+    (root / CYCLE / "manual-test-plan.md").write_text(
+        MANUAL.format(groups="".join(TG_BLOCK.format(n=n) for n in nums)), encoding="utf-8")
+
+
+def _manual_point(ctx, root):
+    return _run(ctx, root, PLUGINS, "--point", "after_manual_test_plan", "--cycle-dir", CYCLE,
+                env={TOKEN_NAME: TOKEN})
+
+
+@_kit_case
+def _manual_cases(ctx, kit):
+    """E7 — `cases` az `after_manual_test_plan`-en: a kézi terv `TG-NN` csoportjai kézi esetként a
+    ciklus mappájának `manual` almappájában (a lépés, a `curl` és az elvárt; a leírásban a mód, a
+    környezet, a `.http` blokk; címkék `alespec-manual`, `tg-nn`, `from-ts-nn`, puszta `ts-nn` nélkül);
+    minden hívás új futás (`run-NN`), ismételt futás frissít; megszűnt `TG` → `alespec-retired`; a
+    `TS` esetek szinkronja a `TG` eseteket nem látja; kézi terv nélkül `SKIPPED`."""
+    problems = []
+    url = kit.start()
+    kit.conf(token=TOKEN)
+    root, _ = _project(ctx)
+    inst = "05-testmo-cases"
+    _plan(root, [1, 2])
+    _instance(root, inst, "testmo", run=[("after_plan_test", 50), ("after_manual_test_plan", 50)],
+              settings=_settings(url, mode="cases"))
+    r = _manual_point(ctx, root)
+    expect(r, 0, "SKIPPED", problems=problems, label="kézi terv nélkül")
+    r = _plan_test(ctx, root)
+    expect(r, 0, "PASS", "2 created", problems=problems, label="a TS-esetek")
+    _manual(root, [1, 2])
+    r = _manual_point(ctx, root)
+    expect(r, 0, "PASS", "2 created", "/ manual", problems=problems, label="a kézi esetek")
+    st = kit.state()
+    fs = {f["name"]: f for f in st.get("folders", [])}
+    if fs.get("manual", {}).get("parent_id") != fs.get("cycle-01-x", {}).get("id"):
+        problems.append(f"a manual almappa: {st.get('folders')}")
+    names = {v: k for k, v in st.get("tags", {}).items()}
+    g1 = next((c for c in st.get("cases", []) if c["name"].startswith("TG-01")), {})
+    tags = sorted(names[t] for t in g1.get("tags", []))
+    if tags != ["alespec", "alespec-manual", "cycle-01", "dod-01", "from-ts-01", "tg-01"]:
+        problems.append(f"a TG-01 címkéi: {tags}")
+    step = (g1.get("custom_steps") or [{}])[0]
+    if "lekérés 1" not in step.get("text1", "") or "curl -s http://localhost:8080/health" not in step.get("text1", "") \
+            or "UP" not in step.get("text3", ""):
+        problems.append(f"a TG-01 lépése: {step}")
+    desc = g1.get("custom_description", "")
+    for want in ("Megvalósult", "a 1. kézi viselkedés", "./mvnw spring-boot:run", "GET http://localhost:8080/health",
+                 "DoD-01, TS-01"):
+        if want not in desc:
+            problems.append(f"a TG-01 leírásából hiányzik: {want!r}")
+    if not (root / CYCLE / "plugins" / "after_manual_test_plan" / "run-01").is_dir():
+        problems.append("nincs run-01 mappa")
+    # újra: új futás, frissítés; TG-02 megszűnik → retired
+    _manual(root, [1])
+    r = _manual_point(ctx, root)
+    expect(r, 0, "PASS", "0 created, 1 updated, 1 retired", problems=problems, label="újrafuttatás")
+    if not (root / CYCLE / "plugins" / "after_manual_test_plan" / "run-02").is_dir():
+        problems.append("az újrafuttatás nem kapott run-02 mappát")
+    # a TS-szinkron nem nyúl a TG-esetekhez
+    _fresh(root, CYCLE, "after_plan_test")
+    r = _plan_test(ctx, root)
+    expect(r, 0, "PASS", "0 created, 2 updated", problems=problems, label="TS-szinkron a TG-esetek mellett")
+    if len(kit.state().get("cases", [])) != 4:
+        problems.append(f"az esetek száma: {len(kit.state().get('cases', []))} (várt 4)")
+    return done(ctx, problems)
+
+
 CASES = [("testmo/shape", _shape), ("testmo/results-rest", _results_rest), ("testmo/results-cli", _results_cli),
-         ("testmo/linking", _linking), ("testmo/cases", _cases), ("testmo/check-mask", _check_mask)]
+         ("testmo/linking", _linking), ("testmo/cases", _cases), ("testmo/check-mask", _check_mask),
+         ("testmo/manual-cases", _manual_cases)]

@@ -274,6 +274,7 @@ _Az alábbiak **ajánlott default-ok** modern, korszerű eszközökkel (lokális
   - Python test függőségek: `requirements-test.txt` vagy `pyproject.toml [test]` szekció
 - **E2E infrastruktúra:** `docker compose` — konténerizált teljes stack
   - E2E compose fájl: `docker-compose.e2e.yml` a projekt gyökerében
+- **Lefedettség:** _az eszköz, és hogyan írja meg a gyors tesztfutás a riportját (például JaCoCo, a `report` cél a `test` fázishoz kötve → `target/site/jacoco/jacoco.xml`) — a kódelemzés közvetlenül a gyors tesztek után olvassa_
 - **Mock eszközök:** _projekt-specifikusan töltendő ki — milyen mock framework-öket, szervereket, stub eszközöket használunk_
 
 ## Teszt-riportolás
@@ -331,6 +332,7 @@ _Kitöltési szabályok:_
 - **A `Fázis` oszlop itt `—`:** ez **kimondott jelölés** („nem fázis-kötött"), nem üres cella és nem hallgatólagos alapértelmezés — a cikluson kívüli futásnak nincs fázisa. A `/as-run-tests` fázis-szűrő nélkül hívja a szkriptet, tehát a szűrő ága le sem fut. **A `plan.md` gépi táblájában viszont az üres cella HIBA** (PH1): ott minden sor explicit, vesszős felsorolást visel (`implement`, `validate`).
 - **A `{round}` és a `{phase}` helyőrző itt is működik:** a `/as-run-tests` a `test-runs/…` futás-mappát adja át `--round-dir`-ként, tehát a `{round}` arra oldódik fel — nem ciklus-mappára.
 - **EV-szabályok érvényesek:** a `remote` környezetű sor parancsa **literálisan** tartalmazza a cél-hostot (EV3), és van hozzá `Előfeltétel`-probe ugyanarra a célra (EV4); `localhost` / `127.0.0.1` deklarált port-forward nélkül **TILOS** (EV5). A `run-tests.py` ezt futásidőben is méri (`exit 4`).
+- **Lefedettség a kódelemzéshez:** ha a `validate_scan` ponton Sonar-példány fut, a `gyors` sor parancsa **maga írja meg a lefedettség-riportot** (Maven: a JaCoCo `report` célja a `test` fázishoz kötve, vagy `… test jacoco:report`; Gradle: `test { finalizedBy jacocoTestReport }`; pytest: `--cov-report=xml`) — az elemzés közvetlenül a gyors tesztek után fut, a kör riport-lépése előtt. Ha a build-fájl még nincs meg, a `## Teszt keretrendszer` szakasz `Lefedettség` sora mondja meg, hogyan építse az első ciklus.
 
 ### Tesztfájl-helyek
 
@@ -384,7 +386,7 @@ _Projekt szintű technikai korlátok, elfogadott POC határok._
 *„A validálásban (a `validate_scan` ponton) a kódelemzés alapból a keret helyi Sonar-konténere (`01-sonar-local`). Fusson-e mellette további ellenőrzés plugin-példányként? A projekt stackje alapján ezeket ajánlom (mind választható, lehetőleg konténerből): <a stackhez illő lista — SAST: `semgrep` (`owasp-top-ten`) · titok-szkenner: `gitleaks` (a munkafa és a ciklus commitjai) · függőség-szkenner: `trivy-fs` (a lock-fájlok ismert sebezhetőségei) · egy lint vagy függőség-szkenner a validálásban: a `command` gyári plugin egy példánya (`npm audit --audit-level=high`, `trivy fs` …)>. Egy meglévő Sonar-szerverhez: `sonar-remote`."*
 
 <!-- ANCHOR:testmo-kerdes -->
-*„Használ a csapat Testmo-t? Ha igen: a `testmo` gyári plugin két példányát ajánlom — `results` az `after_validate`-re (a validálás JUnit-eredményei egy Testmo automation run-ba), `cases` az `after_plan_test`-re (a teszt-terv `TS-NN` forgatókönyvei Testmo-tesztesetként, az eredmények hozzájuk kötve). Ugyanaz a Testmo-cím, projekt és token mindkettőnél."*
+*„Használ a csapat Testmo-t? Ha igen: a `testmo` gyári plugin két példányát ajánlom — `results` az `after_validate`-re (a validálás JUnit-eredményei egy Testmo automation run-ba), `cases` az `after_plan_test`-re és az `after_manual_test_plan`-re (a teszt-terv `TS-NN` forgatókönyvei Testmo-tesztesetként, az eredmények hozzájuk kötve; és a kézi tesztterv — `/as-manual-test-plan` — csoportjai kézi tesztesetként, a részletes lépéseikkel). Ugyanaz a Testmo-cím, projekt és token mindkettőnél."*
 
 <!-- ANCHOR:teszt-stack-kerdes -->
 *„A javasolt teszt stack: <default>. Megfelelő, vagy mást szeretnél?"*

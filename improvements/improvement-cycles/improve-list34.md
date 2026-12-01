@@ -929,6 +929,32 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
   `T0/training-mode/<platform>` tartalmi elvárásai a hurokra igazítva; közben kiderült, hogy ez az eset a
   korábbi figyelmeztetés-beemelés (`INCLUDE-TRAINING`) óta bukott — az elvárt eltérés most a gyakorló és a
   figyelmeztető skillek. Rövid teszt: training-mode (claude, copilot) és training-accept/banner (17) zöld.
+- 2026-12-01 — **A lefedettség-riport már a beállításkor** (a Felhasználó: „erre figyelhetne a project setup,
+  hogy ezek tisztábban legyenek”). Az adam-demo `pom.xml`-je csak a JaCoCo `prepare-agent` célját köti, a
+  `report` célé (`verify`) a gyors `mvn test`-ig nem jut el, ezért a scan előtt nincs `jacoco.xml`; a
+  `conventions.md` Coverage sora a kör végén fut, a Sonar után. Most a két Sonar plugin `--check`-je
+  (sonar-remote 1.2.4, sonar-local 1.0.6) a build-fájlból nézi, megírja-e a gyors tesztfutás a riportot (Maven:
+  `report` a `test` fázishoz kötve, vagy a gyors sor `jacoco:report`-ot kér; Gradle: `finalizedBy
+  jacocoTestReport`; build-fájl nélkül: az első ciklusnak így kell építenie), és a hiányt `⚠ coverage:` résszel
+  nevezi meg (nem bukás). A `setup_plugin.md`-k kérdése ezt ajánlja veremenként; a `conventions.md` sablonja
+  (hu, en) új `Lefedettség`/`Coverage` sort és a `## Teszt-futtatás` kitöltési szabályát kapta; doksi:
+  `plugins.md` (hu, en). T0: `sonar-plugins/coverage-setup` (új); a Sonar-esetek (17) zöldek; nyelvi paritás
+  (szigorú), termékszöveg, doksi-fa zöld.
+- 2026-12-01 — **A kézi tesztterv a Testmóban** (a Felhasználó: „a testmo plugin ezt is aktiválja, és ennek az
+  eredményét tegye a tesztek mellé mint tesztlépések” — a B változat: külön kézi esetek). Új plugin-pont:
+  `after_manual_test_plan` (a 36.; a `/as-manual-test-plan` a kapu után, a commit előtt, minden futáskor hívja;
+  minden hívás új futás, `run-NN/`; a bukása csak figyelmeztet). A pont bemenete a feldolgozott terv
+  (`cycle.manual`, `doc_parsers.manual_test_groups`: mód, környezet, `TG-NN` csoportok lépésekkel és `.http`
+  blokkokkal). A `testmo` (1.1.0) `cases` módja ezen a ponton a csoportokat kézi tesztesetként írja a ciklus
+  mappájának `manual` almappájába (címkék `alespec-manual`, `tg-nn`, `dod-nn`, `from-ts-nn` — puszta `ts-nn`
+  nélkül, hogy a TS-szinkron és az eredmény-kötés ne lássa őket; frissítés, `alespec-retired`, törlés soha). A
+  `TG-NN` fejléc a `DoD-NN` után a forrás `TS-NN`-eket is megnevezi (`DoD-02 · TS-03 · TL-014`); a kapu új
+  MG11-e méri, hogy léteznek a `plan.md`-ben. Setup: a `cases` példány mindkét pontra kötve (setup_plugin, a
+  00 Testmo-kérdése); doksi: plugins (pontábra, referencia, 36 pont, Testmo), cycle-artifacts,
+  troubleshooting, a 35 → 36 számok (README, full-flow, installation, 00). T0: `testmo/manual-cases` és
+  `manual-test-gate-check/mg11-ts-refs` (új), a katalógus- és hívás-teszt a 36. pontra; a plugin-, testmo-,
+  manual- és sonar-esetek (57), a statikus T0, a training-mode (claude), nyelvi paritás, termékszöveg,
+  doksi-fa zöld.
 
 ## 8. Végrehajtási utasítás
 

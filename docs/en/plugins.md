@@ -32,7 +32,7 @@ The folder of a plugin (`prompts/plugins/<name>/` in the framework repository, i
 
 A plugin runs at **anchors**. An anchor is a fixed place between the steps of a phase; elsewhere such a place is often called a hook. This "hook" is **not** the project's `.alespec-hooks/` folder: that holds the project's own shell scripts (for example the `sandbox.sh` of the trial deploy), which the framework calls in a step — they are not plugins, and they do not run through the anchor runner.
 
-Every phase has two anchors, `before_<phase>` (at the start of the phase) and `after_<phase>` (when the phase closes); where the phase has a natural inner step, an in-phase anchor too (`spec_review`, `analyze_scan`, `implement_check`, `validate_scan` …). Before the draft of spec and plan writing a **source anchor** runs too (`spec_sources`, `plan_code_sources`, `plan_test_sources`): its output is a source of the document ([below](#source-points)). The anchors' names are fixed, and **all 35 anchors run**: an instance can be bound to any of them, for running and for teardown.
+Every phase has two anchors, `before_<phase>` (at the start of the phase) and `after_<phase>` (when the phase closes); where the phase has a natural inner step, an in-phase anchor too (`spec_review`, `analyze_scan`, `implement_check`, `validate_scan` …). Before the draft of spec and plan writing a **source anchor** runs too (`spec_sources`, `plan_code_sources`, `plan_test_sources`): its output is a source of the document ([below](#source-points)). The anchors' names are fixed, and **all 36 anchors run**: an instance can be bound to any of them, for running and for teardown.
 
 <a id="anchor-map"></a>
 
@@ -46,6 +46,7 @@ Where the anchors sit, phase by phase: **bold** = an anchor, *italic* = a step o
 | 03b | `/as-write-test-plan` | **`before_plan_test`** → **`plan_test_sources`** → *plan, machine gate* → **`plan_test_review`** → *approval* → **`after_plan_test`** |
 | 04 | `/as-write-tasks` | **`before_tasks`** → *tasks, machine gate, approval* → **`after_tasks`** |
 | 05 | `/as-analyze` | **`before_analyze`** → *every iteration of the loop: machine gate +* **`analyze_scan`** *+ analysis* → **`after_analyze`** |
+| manual test plan | `/as-manual-test-plan` | *plan, machine gate* → **`after_manual_test_plan`** → *commit* (at every run) |
 | 06 | `/as-implement` | **`before_implement`** → *tasks + CHECK, the phase's tests* → **`implement_check`** → **`after_implement`** |
 | 07 | `/as-validate` | **`before_validate`** → *fast tests* → **`validate_scan`** → *review, heavy tests* → **`after_validate`** (once, on every outcome; then the teardowns) |
 | 08 | `/as-doc-sync` | **`before_doc_sync`** → *sync, consistency gate* → **`doc_sync_scan`** → **`after_doc_sync`** |
@@ -57,11 +58,11 @@ Where the anchors sit, phase by phase: **bold** = an anchor, *italic* = a step o
 
 In the PR round the central CI runs the two anchors of `09b`: **`before_merge`** → *validation, check mark* → **`after_merge`** — here `after_merge` closes the PR round, with no merge ([below](#ci-after-merge)).
 
-**`quick-flow` and `small-change` run only `implement_check`** (`validate-quick-flow` the validate anchors too); the other anchors run only on the full path. `small-change` calls `implement_check` strictly: there a check that did not even start is a stop too.
+**`quick-flow` and `small-change` run only `implement_check`** (`validate-quick-flow` the validate anchors too, and `/as-manual-test-plan` its `after_manual_test_plan` in a quick-flow cycle as well); the other anchors run only on the full path. `small-change` calls `implement_check` strictly: there a check that did not even start is a stop too.
 
 <a id="point-reference"></a>
 
-#### The anchor reference — all 35 anchors
+#### The anchor reference — all 36 anchors
 
 In the order of the catalogue (`plugin_loader.py catalog`). `<c>` = `specs/cycle-NN-<name>`; the "quick-flow" column means the `quick-flow` / `small-change` path, the "CI" column the PR round of the central CI. The anchor gives the consequence of a `FAIL_*`, not the plugin ([The anchor's consequence](#consequences)); on the phase's stop branch the `after_` anchor runs with `--stopped`, and there every `FAIL_*` only warns.
 
@@ -85,6 +86,7 @@ In the order of the catalogue (`plugin_loader.py catalog`). `<c>` = `specs/cycle
 | `before_analyze` | `/as-analyze` | at the start of the phase, once | stop | stop | `<c>/plugins/before_analyze/` | no | no | — |
 | `analyze_scan` | `/as-analyze` | at the start of every iteration of the self-healing loop, next to the machine gate | into the loop's worklist (`<instance>: <id>`), to the fixer of the spec, the plan or the tasks, within the loop's limit (3 iterations) | stop | `<c>/analyze/iter-NN/plugins/analyze_scan/` | no | no | an own plan checker (`command`) |
 | `after_analyze` | `/as-analyze` | after the report gate: on the PASS branch before the closing commit; on the FAIL branch `--stopped` | stop (on the PASS branch) | stop | `<c>/plugins/after_analyze/` | no | no | a notification |
+| `after_manual_test_plan` | `/as-manual-test-plan` | after the gate's `0`, before the commit, at every run (every call a new run; any time after `05`) | a warning | a warning | `<c>/plugins/after_manual_test_plan/run-NN/attempt-01/` | yes | no | the manual test cases in Testmo (`testmo`, `cases`) |
 | `before_implement` | `/as-implement` | before the first task, once | stop | stop | `<c>/plugins/before_implement/` | no | no | reaching a dependency mirror (`command`) |
 | `implement_check` | `/as-implement` | after the phase's tests, before the test-substance gate; per attempt | the phase fixes, only the failed instance runs again, at most 3 attempts; in `small-change` a stop | a warning, the phase may close (the validation does not make up for it); in `small-change` a stop | `<c>/test-report/implement/plugins/implement_check/attempt-NN/` (in the fixer's self-check `<round>/self-check/plugins/implement_check/`, in `small-change` `test-runs/small-change/<UTC>/plugins/implement_check/`) | yes | yes (in the fixer's self-check) | lint, type check (`command`) |
 | `after_implement` | `/as-implement` | when every task is done, before writing the status and the closing commit; `--stopped` on the stop branch | stop | stop | `<c>/plugins/after_implement/` | no | no | a notification |
@@ -394,7 +396,7 @@ The setup writes `.alespec-plugins/`; the change goes into the setup's commit (i
 python3 .claude/scripts/plugin_loader.py list           # phase → anchor → instances in order (only the anchors in use)
 python3 .claude/scripts/plugin_loader.py list --json    # the installed codes (name, type, version)
 python3 .claude/scripts/plugin_loader.py show 03-lint   # the checked description of one instance (exit 2 on an error)
-python3 .claude/scripts/plugin_loader.py catalog        # the anchor catalog, all 35 anchors ✓
+python3 .claude/scripts/plugin_loader.py catalog        # the anchor catalog, all 36 anchors ✓
 ```
 
 ```text
@@ -451,7 +453,7 @@ A row reads `instance (code, type)`. The tree shows the anchors in use, by phase
 | [`agent`](#agent) | `agent` | a read-only subagent with the instance's task | none | yes (no instance) |
 | [`webhook`](#webhook) | `command` | a message to a Slack or Teams webhook | none (for the 09 `after` anchors) | no |
 | [`jira`](#jira) | `command` | reading a Jira issue, a comment, a status change | none | no |
-| [`testmo`](#testmo) | `command` | the validation's JUnit results as a Testmo automation run, the test plan's `TS-NN` scenarios as Testmo test cases, the results linked to them | none (`results` → `after_validate`, `cases` → `after_plan_test`) | no |
+| [`testmo`](#testmo) | `command` | the validation's JUnit results as a Testmo automation run, the test plan's `TS-NN` scenarios as Testmo test cases, the results linked to them, the manual test plan's `TG-NN` groups as manual test cases | none (`results` → `after_validate`, `cases` → `after_plan_test` + `after_manual_test_plan`) | no |
 
 The subsections list the important keys of `plugin_settings`; the full list and the defaults are in the plugin's `plugin.json`, the questions in its `setup_plugin.md`. For each of them `check` runs at the end of the setup: `python3 <platform-scripts-folder>/plugin-run.py --check <instance>`.
 
@@ -601,7 +603,7 @@ On an SELinux machine the volume must be `":/usr/src:z"`. `/as-project-setup` pr
 - **the test command writes** the report (the test execution table of `conventions.md`) — for example `python3 -m pytest --cov=src --cov-report=xml:coverage.xml`, `mvn test jacoco:report`, `jest --coverage`;
 - **the Sonar setting reads** it — `sonar.python.coverage.reportPaths`, `sonar.coverage.jacoco.xmlReportPaths`, `sonar.javascript.lcov.reportPaths`.
 
-If the report is missing or on a wrong path, Sonar sees `0%` coverage, and the coverage condition of the Quality Gate fails (a `qg:new_coverage` item). When the scanner's output says it loaded no report at all, the plugin says so in the item: it is a configuration gap, not missing tests, and the fix is producing the report in the quick row and giving its path in the project's Sonar settings. Because the coverage of the heavy tests does not reach Sonar, code that only an integration test covers (an HTTP endpoint, for example) needs a quick test too (in Spring Boot, for example, a `@WebMvcTest`). An old report is loaded too; the plugin notices it: when the report (on its given path, or in the scanner's default place) is older than the round's start, the coverage item and the report name it — the quick row must produce it before the scan. **A scanner in a container and absolute paths:** the scanner sees the project as `/usr/src`; if the report holds the machine's absolute paths (the XML report of `coverage.py` does by default), the coverage is missing. In a Python project the fix is relative paths: in `.coveragerc` under `[run]` `relative_files = True`, in `pyproject.toml` under `[tool.coverage.run]` `relative_files = true`.
+If the report is missing or on a wrong path, Sonar sees `0%` coverage, and the coverage condition of the Quality Gate fails (a `qg:new_coverage` item). When the scanner's output says it loaded no report at all, the plugin says so in the item: it is a configuration gap, not missing tests, and the fix is producing the report in the quick row and giving its path in the project's Sonar settings. Because the coverage of the heavy tests does not reach Sonar, code that only an integration test covers (an HTTP endpoint, for example) needs a quick test too (in Spring Boot, for example, a `@WebMvcTest`). An old report is loaded too; the plugin notices it: when the report (on its given path, or in the scanner's default place) is older than the round's start, the coverage item and the report name it — the quick row must produce it before the scan. **It shows up at setup already:** `plugin-run.py --check <instance>` (run by `/as-project-setup`) reads the build file to see whether the quick test run writes the report — in Maven the JaCoCo `report` goal bound to the `test` phase (its own phase is `verify`, which `mvn test` does not reach), or a quick row that asks for `jacoco:report`; in Gradle `finalizedBy jacocoTestReport`; without a build file, that the first cycle must build it so —, and it names the gap in a `⚠ coverage:` part (not a failure). **A scanner in a container and absolute paths:** the scanner sees the project as `/usr/src`; if the report holds the machine's absolute paths (the XML report of `coverage.py` does by default), the coverage is missing. In a Python project the fix is relative paths: in `.coveragerc` under `[run]` `relative_files = True`, in `pyproject.toml` under `[tool.coverage.run]` `relative_files = true`.
 
 <a id="sonar-new-code"></a>
 
@@ -1020,13 +1022,15 @@ Write `acceptance-report.md` in the out_dir (criterion, verdict, evidence) and l
 - **`results`** (`after_validate`) — the result files of the `junit`-format categories of the last validation round's `results.json` into one Testmo **automation run**, one thread per category (with the thread's `Category` field). The run name is `cycle-NN · round-NN`, `· pr` in the PR round, `· STOPPED` on the stop path (the anchor runs on every outcome, in CI too); the source is the categories' name (with `source_prefix`); the tags are `alespec`, `cycle-NN`, the branch and `extra_tags`; the fields are the cycle, the round, the commit, the branch, `dirty` and the outcome; the links are the PR and the CI run, when known. After the upload it **links** the automated tests to the cycle's `TS-NN` test cases, by the test function → `TS-NN` pairs of the plan's test datasheets (the input's `cycle.test_cases`); a JUnit test belongs to a function when its name up to `[` / `(` equals it, or its `<classname>.<name>` ends with it.
 - **`cases`** (`after_plan_test`) — the `TS-NN` scenarios of `plan.md` (the input's `cycle.scenarios`) as Testmo **test cases**, in a Testmo folder named after the cycle folder (under `folder_root`, if set): the case name is `TS-NN — <name>`, its tags `alespec`, `cycle-NN`, `ts-nn`; one step per row of the step table (the step and the call → step, the expected result → expected), the "what is tested", the prerequisite, the cleanup and the DoDs in the description. A repeated run updates, no duplicates; the case of a `TS-NN` gone from the plan gets the `alespec-retired` tag (no deletion), and the tag comes off when it returns. On the stop path (the plan is not approved) `SKIPPED`, without a Testmo call.
 
+**The manual test plan** (`after_manual_test_plan`): bound to this anchor too, the `cases` instance writes the `TG-NN` groups of `manual-test-plan.md` (`/as-manual-test-plan`; the input's `cycle.manual`) as **manual test cases** into the `manual` subfolder of the cycle's folder — the name `TG-NN — <name>`; one step per row of the group's step table (the step and the `curl` / URL call → step, the expected result → expected); in the description the mode (Planned / As-built), what is tested, the prerequisite, the startup commands of the environment, the `.http` blocks, the cleanup and the covered `DoD-NN` / `TS-NN`; tags `alespec`, `alespec-manual`, `cycle-NN`, `tg-nn`, `dod-nn`, `from-ts-nn` (never a bare `ts-nn`, which marks the automated case). Every run of `/as-manual-test-plan` syncs again by the same rules (by `TG-NN`: update, `alespec-retired`, never delete). The group heading names the `TS-NN`s it was built from (`### TG-03 — <name>  (DoD-02 · TS-03)`); the gate of the plan checks that they exist.
+
 The two modes together give the full picture, so a team using Testmo needs **two instances**, with the same instance, project and token. If the plan changes after the 03b close (the 05 fix loop, a drift), the `cases` instance can be bound to a further anchor too, for example `after_analyze`.
 
 **Two upload paths** (`uploader`, `results` only): **`rest`** (default) — the plugin converts the JUnit into Testmo test items itself (by the official CLI's rules: the key is the sha256 of `<classname>.<name>`, the time in microseconds, the failure text in a highlighted field), and calls the REST API, at most 250 tests per batch; **`cli`** — the official Testmo CLI (`@testmo/testmo-cli`, `cli_version`) in a container (`runtime: auto` = podman, then docker; `local` = the machine's `npx`), the project mounted read-only, the token only through `-e TESTMO_TOKEN`; the CLI's output into `testmo-cli.log` of the `out_dir`. Both paths give the same run shape. The `cases` mode and the linking are always REST.
 
 **Turning the linking on.** **Automation linking** must be on in the Testmo project's settings; without it the upload happens and the linking is skipped with a warning.
 
-**Anchor.** No default binding; the first setup of `/as-project-setup` asks about it: `results` → `after_validate` (50), `cases` → `after_plan_test` (50).
+**Anchor.** No default binding; the first setup of `/as-project-setup` asks about it: `results` → `after_validate` (50), `cases` → `after_plan_test` (50) and `after_manual_test_plan` (50).
 
 **`plugin_settings`:** `mode` (`results` · `cases`), `instance` (the instance's address, for example `https://yourcompany.testmo.net`), `project_id` (the project's number), `token_env` (the name of the token variable), `uploader` (`rest` · `cli`), `cli_version` (`1.5.0`), `runtime` (`auto` · `podman` · `docker` · `local`), `image` (`docker.io/library/node:22-alpine`), `source_prefix`, `run_name` (`{cycle} · {round}{suffix}`; more placeholders: `{cycle_dir}`, `{branch}`), `milestone` (the name of an existing milestone; a missing one is a warning), `extra_tags`, `folder_root`, `template` (`Case (steps)`), `only_in_ci` / `skip_in_ci`, `fail_on_upload_error` (`false`), `http_timeout` (`30`).
 
@@ -1040,7 +1044,8 @@ The two modes together give the full picture, so a team using Testmo needs **two
 {
   "plugin":   "testmo",
   "enabled":  true,
-  "run":      [ { "point": "after_plan_test", "priority": 50 } ],
+  "run":      [ { "point": "after_plan_test", "priority": 50 },
+                { "point": "after_manual_test_plan", "priority": 50 } ],
   "teardown": [],
   "plugin_settings": {
     "mode": "cases",

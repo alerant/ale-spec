@@ -112,12 +112,16 @@ REVIEW_POINTS = {"spec_review": "02", "plan_code_review": "03a", "plan_test_revi
 # megállás `--mark-stopped`-dal)
 SOURCE_POINTS = ("spec_sources", "plan_code_sources", "plan_test_sources")
 SOURCE_RETRY_LIMIT = 3
+# a megismételhető pontok: minden hívás új futás (`run-NN/`) — a `/as-manual-test-plan` a terv minden
+# írása után (Tervezett, majd Megvalósult mód) újra szinkronizál
+RERUN_POINTS = ("after_manual_test_plan",)
 # a kísérletes pontok: `attempt-NN/` almappa (az első futás is)
-ATTEMPT_POINTS = tuple(REVIEW_POINTS) + ("implement_check", "before_deploy", "after_deploy") + SOURCE_POINTS
+ATTEMPT_POINTS = tuple(REVIEW_POINTS) + ("implement_check", "before_deploy", "after_deploy") + SOURCE_POINTS \
+    + RERUN_POINTS
 # a javítható pontok: FAIL_FIXABLE → exit 1; csak itt van `--only`
 FIXABLE_POINTS = ("validate_scan", "analyze_scan") + tuple(REVIEW_POINTS) + ("implement_check",) + SOURCE_POINTS
 # a 09-es `after` pontok: FAIL_* → figyelmeztetés
-WARN_POINTS = ("after_merge_deploy_test", "after_create_pr", "after_merge")
+WARN_POINTS = ("after_merge_deploy_test", "after_create_pr", "after_merge") + RERUN_POINTS
 # a PR körének pontjai a központi CI-ben (a `ci-run-review-merge.sh --preflight` alapja)
 CI_POINTS = ("before_validate", "validate_scan", "after_validate", "implement_check", "before_merge",
              "after_merge")
@@ -161,7 +165,23 @@ def cycle_info(root, cycle_dir, round_dir, point, target):
         info["round"] = {"number": int(m.group(1)) if m else None,
                          "dir": Path(os.path.relpath(Path(round_dir).resolve(), root)).as_posix()}
     info.update(plan_data(cycle_dir))
+    if point in RERUN_POINTS:
+        info.update(manual_data(cycle_dir))
     return info
+
+
+def manual_data(cycle_dir):
+    """A ciklus `manual-test-plan.md`-jének gépi adatai a bemenetbe (`manual`: a mód, a környezet
+    indító parancsai és a `TG-NN` csoportok lépésekkel); a fájl nélkül üres."""
+    f = Path(cycle_dir) / "manual-test-plan.md" if cycle_dir else None
+    if not f or not f.is_file():
+        return {}
+    try:
+        import doc_parsers as dp
+        return {"manual": dp.manual_test_groups(f.read_text(encoding="utf-8"))}
+    except Exception as e:  # noqa: BLE001 — a terv olvasása nem állíthatja meg a pontot
+        print(f"⚠ manual-test-plan.md: {e}", file=sys.stderr)
+        return {}
 
 
 def plan_data(cycle_dir):
@@ -241,7 +261,7 @@ def point_dir(args, root):
             base = cycle / "test-report" / PHASE_DIRS[point] / "plugins" / point
         else:
             base = cycle / "plugins" / point
-    if point in REVIEW_POINTS:
+    if point in REVIEW_POINTS or point in RERUN_POINTS:
         base = base / review_run(base, args)
     if point in SOURCE_POINTS and args.attempt is None:
         base = base / f"attempt-{source_attempt(base, args):02d}"

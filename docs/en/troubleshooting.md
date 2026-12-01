@@ -121,7 +121,7 @@ Short identifiers stand in script output and in the files installed into the pro
 | `DS2`–`DS25` | the doc-sync, `ds22-gate-check.py` | The rules of the documentation sync; `DS22` is the consistency gate. |
 | `TC1`–`TC13` (`TC1/a`, `TC1/c`, `TC10/b`) | `specs/test-conventions.md`, `tc8-gate-check.py` | The rules of the register of recurring test expectations; `TC8` is its gate. |
 | `LD1`–`LD8` | `docs-generated/test-description.md`, `test-inventory-check.py` | The rules of the test inventory; `LD5` is its gate. |
-| `MG1`–`MG10`, `MT5`–`MT11` | `manual-test-gate-check.py` | The checks of the gate of the manual test plan and the structure of the plan. |
+| `MG1`–`MG11`, `MT5`–`MT11` | `manual-test-gate-check.py` | The checks of the gate of the manual test plan and the structure of the plan. |
 | `CE1`–`CE14` (`CE4/b`, `CE7/b`) | the log of the centralized CI | The steps of the PR round in CI (`ci-run-review-merge.sh`): prerequisites, validation, version bump, the check mark, and the `after_merge` anchor closing the PR round. |
 | `EX1` | the `## Run blocked (EX1)` heading of a subagent's output | The subagent could not run its command (the platform's permission blocked it); it made up no result — the caller runs the script itself, or the phase stops. |
 | `PW4` | `worktree-setup.py` | Filling in the tool folders in a fresh git worktree. |

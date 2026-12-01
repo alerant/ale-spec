@@ -967,6 +967,44 @@ def _codes_selftest(ctx):
     return done(ctx, problems)
 
 
+def _coverage_setup(ctx):
+    """A beállítás-kori lefedettség-ellenőrzés (`--check`, mindkét Sonar plugin): a gyors tesztfutásnak
+    kell megírnia a riportot, mert az elemzés közvetlenül utána fut — `prepare-agent` önmagában,
+    `verify`-fázisú `report` és build-fájl nélküli projekt → `⚠ coverage:`; a `test` fázishoz kötött
+    `report`, a `jacoco:report`-ot kérő gyors sor és a Gradle `finalizedBy jacocoTestReport` → csend."""
+    import importlib.util
+    problems = []
+    sys.path.insert(0, str(SCRIPTS))
+    pom = ('<project><build><plugins><plugin><artifactId>jacoco-maven-plugin</artifactId><executions>'
+           '<execution><goals><goal>prepare-agent</goal></goals></execution>{}</executions></plugin>'
+           '</plugins></build></project>')
+    report = '<execution><id>report</id>{}<goals><goal>report</goal></goals></execution>'
+    for name in ("sonar-remote", "sonar-local"):
+        spec = importlib.util.spec_from_file_location(f"cov_{name}", PLUGINS / name / "run.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        for label, files, warn in (
+                ("nincs build-fájl", {}, "no build file yet"),
+                ("csak prepare-agent", {"pom.xml": pom.format("")}, "`test` phase"),
+                ("verify-fázisú report", {"pom.xml": pom.format(report.format("<phase>verify</phase>"))},
+                 "`test` phase"),
+                ("test-fázisú report", {"pom.xml": pom.format(report.format("<phase>test</phase>"))}, None),
+                ("a gyors sor kéri", {"pom.xml": pom.format(""), "conventions.md":
+                                      "| unit | gyors | — | `./mvnw -B test jacoco:report` | x | junit |\n"}, None),
+                ("gradle finalizedBy", {"build.gradle": "plugins { id 'jacoco' }\n"
+                                        "test { finalizedBy jacocoTestReport }\n"}, None)):
+            d = ctx.workdir / f"cov-{name}-{len(problems)}-{label.replace(' ', '-')}"
+            d.mkdir(parents=True, exist_ok=True)
+            for f, body in files.items():
+                (d / f).write_text(body, encoding="utf-8")
+            note = mod.coverage_note(d)
+            if warn and (not note.startswith("; ⚠ coverage:") or warn not in note):
+                problems.append(f"{name} / {label}: hiányzó figyelmeztetés: {note!r}")
+            if not warn and note:
+                problems.append(f"{name} / {label}: fölösleges figyelmeztetés: {note!r}")
+    return done(ctx, problems)
+
+
 CASES = [
     ("sonar-local/no-runtime", _sl_no_runtime),
     ("sonar-local/lifecycle", _sl_lifecycle),
@@ -983,4 +1021,5 @@ CASES = [
     ("sonar-remote/only-skip-ci", _sr_where),
     ("sonar-remote/subcycle-key", _sr_subcycle),
     ("sonar-plugins/selftest", _codes_selftest),
+    ("sonar-plugins/coverage-setup", _coverage_setup),
 ]

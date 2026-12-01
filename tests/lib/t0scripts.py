@@ -7907,6 +7907,29 @@ def _mtg_mg8_outside_repo(ctx):
     return done(ctx, problems)
 
 
+def _mtg_mg11_ts_refs(ctx):
+    """`MG11`: a csoport-fejléc `TS-NN` hivatkozása létezik a `plan.md`-ben — az ismeretlen `TS-07`
+    lelet, a létező `TS-01` nem; `plan.md` nélkül (quick-flow) nincs `MG11` lelet."""
+    root = ctx.workdir / "mg11"
+    problems = []
+    plan = "# Terv\n\n#### TS-01 [local] — Első  (DoD-01)\n\nx\n"
+    doc = ("# Manuális tesztterv\n\n**Státusz:** Tervezett\n\n## 4. Kézi tesztcsoportok\n\n"
+           "### TG-01 — Egy  (DoD-01 · TS-01)\n\nx\n\n### TG-02 — Kettő  (DoD-01 · TS-07)\n\nx\n")
+    for cycle, with_plan in (("cycle-01-a", True), ("cycle-02-b", False)):
+        d = root / "specs" / cycle
+        d.mkdir(parents=True)
+        (d / "manual-test-plan.md").write_text(doc, encoding="utf-8")
+        if with_plan:
+            (d / "plan.md").write_text(plan, encoding="utf-8")
+        r = script(ctx, "manual-test-gate-check.py", f"specs/{cycle}", cwd=root)
+        out = (r.stdout or "") + (r.stderr or "")
+        hits = [l for l in out.splitlines() if "[MG11]" in l]
+        if with_plan and (len(hits) != 1 or "TS-07" not in hits[0] or "TG-02" not in hits[0]):
+            problems.append(f"{cycle}: az MG11 lelet: {hits} — {out.strip()[-300:]}")
+        if not with_plan and hits:
+            problems.append(f"{cycle}: plan.md nélkül MG11 lelet: {hits}")
+    return done(ctx, problems)
+
 HT_CONV = "# K\n\n- **{https}:** igen\n"
 HT_SECS = ["environment_coords", "plan_http_exceptions", "plan_http_exceptions_test", "testing_strategy",
            "e2e_infrastructure", "test_specification", "unit_tests"]
@@ -10096,6 +10119,7 @@ CASES = [
     ("analyze-gate-check/da4-deploy-not-ready", _ag_da4_deploy_not_ready),
     ("analyze-gate-check/r1-outside-repo", _ag_r1_outside_repo),
     ("manual-test-gate-check/mg8-outside-repo", _mtg_mg8_outside_repo),
+    ("manual-test-gate-check/mg11-ts-refs", _mtg_mg11_ts_refs),
     ("cycle-status/send-back", _cs_send_back),
     ("conventions-check/values", _cc_values),
     ("conventions-check/json", _cc_json),

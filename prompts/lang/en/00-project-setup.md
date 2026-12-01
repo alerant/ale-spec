@@ -274,6 +274,7 @@ _The following are **recommended defaults** with modern, up-to-date tools (for l
   - Python test dependencies: `requirements-test.txt` or the `pyproject.toml [test]` section
 - **E2E infrastructure:** `docker compose` — a containerized full stack
   - E2E compose file: `docker-compose.e2e.yml` in the root of the project
+- **Coverage:** _the tool, and how the fast test run writes its report (for example JaCoCo, the `report` goal bound to the `test` phase → `target/site/jacoco/jacoco.xml`) — the code analysis reads it right after the fast tests_
 - **Mock tools:** _to be filled in per project — which mock frameworks, servers and stub tools we use_
 
 ## Test reporting
@@ -331,6 +332,7 @@ _Filling rules:_
 - **The `Phase` column is `—` here:** this is an **explicit marker** ("not phase-bound"), not an empty cell and not a silent default — an out-of-cycle run has no phase. `/as-run-tests` calls the script without a phase filter, so that branch of the filter does not even run. **In the machine table of `plan.md` an empty cell is an ERROR though** (PH1): there every row carries an explicit, comma-separated list (`implement`, `validate`).
 - **The `{round}` and `{phase}` placeholders work here too:** `/as-run-tests` passes the `test-runs/…` run folder as `--round-dir`, so `{round}` resolves to that — not to a cycle folder.
 - **The EV rules apply:** the command of a `remote` environment row contains the target host **literally** (EV3), and there is a `Prerequisite` probe to the same target for it (EV4); `localhost` / `127.0.0.1` without a declared port-forward is **FORBIDDEN** (EV5). `run-tests.py` measures this at runtime as well (`exit 4`).
+- **Coverage for the code analysis:** if a Sonar instance runs at the `validate_scan` anchor, the command of the `gyors` row **writes the coverage report itself** (Maven: the JaCoCo `report` goal bound to the `test` phase, or `… test jacoco:report`; Gradle: `test { finalizedBy jacocoTestReport }`; pytest: `--cov-report=xml`) — the scan runs right after the fast tests, before the report step of the round. If the build file does not exist yet, the `Coverage` line of `## Test framework` says how the first cycle must build it.
 
 ### Test file locations
 
@@ -384,7 +386,7 @@ _Project-level technical limitations, accepted POC boundaries._
 *"In the validation (at the `validate_scan` anchor) the code analysis is the framework's local Sonar container by default (`01-sonar-local`). Should a further check run next to it, as a plugin instance? Based on the stack of the project I recommend these (all optional, preferably from a container): <a list fitting the stack — SAST: `semgrep` (`owasp-top-ten`) · secret scanner: `gitleaks` (the working tree and the commits of the cycle) · dependency scanner: `trivy-fs` (the known vulnerabilities of the lock files) · a lint or dependency scanner in the validation: an instance of the `command` factory plugin (`npm audit --audit-level=high`, `trivy fs` …)>. For an existing Sonar server: `sonar-remote`."*
 
 <!-- ANCHOR:testmo-kerdes -->
-*"Does the team use Testmo? If so, I recommend two instances of the `testmo` factory plugin — `results` at `after_validate` (the validation's JUnit results as a Testmo automation run), `cases` at `after_plan_test` (the test plan's `TS-NN` scenarios as Testmo test cases, the results linked to them). The same Testmo address, project and token for both."*
+*"Does the team use Testmo? If so, I recommend two instances of the `testmo` factory plugin — `results` at `after_validate` (the validation's JUnit results as a Testmo automation run), `cases` at `after_plan_test` and `after_manual_test_plan` (the test plan's `TS-NN` scenarios as Testmo test cases, the results linked to them; and the groups of a manual test plan, `/as-manual-test-plan`, as manual test cases with their detailed steps). The same Testmo address, project and token for both."*
 
 <!-- ANCHOR:teszt-stack-kerdes -->
 *"The suggested test stack: <default>. Is it suitable, or would you like something else?"*

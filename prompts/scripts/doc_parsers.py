@@ -378,6 +378,87 @@ def ts_scenarios(plan_text):
     return out
 
 
+
+TG_HEAD_RE = re.compile(r"^###\s+(TG-\d+)\b\s*[—–-]?\s*(.*)$")
+TS_ID_RE = re.compile(r"\bTS-\d+\b")
+TL_ID_RE = re.compile(r"\bTL-\d+\b")
+
+
+def manual_test_groups(text):
+    """A `manual-test-plan.md` gépi adatai (a pluginok bemenete):
+    {status, environment: [{component, startup}], groups: [{id, name, dods, ts, tl, what,
+    prerequisite, cleanup, steps: [{step, call, expected}], http: [<a ```http blokkok szövege>]}]}.
+
+    A csoport fejléce `### TG-NN — <név>  (DoD-NN[, …][ · TS-NN[, …]][ · TL-NNN[, …]])`; a csoport
+    a következő `###`/`##` címsorig tart (a `Nem kézzel tesztelhető` alszakasz nem csoport). A
+    mezőket és a lépés-tábla oszlopait a projekt nyelvén olvassa, mint a `ts_scenarios`."""
+    lines = text.splitlines()
+    status = ""
+    pat = re.compile(r"^\s*\*\*" + re.escape(fld("f_status")) + r":?\*\*:?\s*(.*)$")
+    for line in lines[:15]:
+        m = pat.match(line)
+        if m:
+            status = m.group(1).strip()
+            break
+    env = []
+    env_lines = section_body(text, sec("mt_environment")).splitlines()
+    header, rows = _first_table(env_lines)
+    i_start = _ts_col(header, [fld("f_startup")], 3)
+    for cells in rows:
+        comp = cells[0].strip() if cells else ""
+        if comp and comp not in ("...", "…"):
+            env.append({"component": comp, "startup": cells[i_start].strip() if i_start < len(cells) else ""})
+    groups, cur, fence, in_fence = [], None, None, False
+    for line in lines:
+        if re.match(r"^\s*(```|~~~)", line):
+            if cur is not None:
+                if not in_fence and line.strip().lower().lstrip("`~") == "http":
+                    fence = []
+                elif in_fence and fence is not None:
+                    cur["http"].append("\n".join(fence))
+                    fence = None
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            if fence is not None:
+                fence.append(line)
+            elif cur is not None:
+                cur["lines"].append(line)
+            continue
+        m = TG_HEAD_RE.match(line)
+        if m:
+            cur = {"id": m.group(1), "head": m.group(2), "lines": [], "http": []}
+            groups.append(cur)
+            continue
+        if HEADING_RE.match(line):
+            cur = None
+            continue
+        if cur is not None:
+            cur["lines"].append(line)
+    out = []
+    for g in groups:
+        refs = re.search(r"\(([^()]*)\)\s*$", g["head"])
+        ref_text = refs.group(1) if refs else ""
+        name = g["head"][:refs.start()].strip() if refs else g["head"].strip()
+        header, rows = _first_table(g["lines"])
+        n = len(header) or (len(rows[0]) if rows else 0)
+        first = 1 if n >= 4 else 0
+        i_step = _ts_col(header, [fld("f_steps"), fld("f_step")], first)
+        i_exp = _ts_col(header, [fld("f_expected_result")], n - 1 if n else 0)
+        i_call = i_step + 1 if i_step + 1 < i_exp else None
+        steps = []
+        for cells in rows:
+            def cell(i):
+                return cells[i].strip() if i is not None and i < len(cells) else ""
+            steps.append({"step": cell(i_step), "call": cell(i_call), "expected": cell(i_exp)})
+        out.append({"id": g["id"], "name": name, "dods": DOD_ID_RE.findall(ref_text),
+                    "ts": TS_ID_RE.findall(ref_text), "tl": TL_ID_RE.findall(ref_text),
+                    "what": _ts_field(g["lines"], "f_what_we_test"),
+                    "prerequisite": _ts_field(g["lines"], "f_prerequisite"),
+                    "cleanup": _ts_field(g["lines"], "f_cleanup"),
+                    "steps": steps, "http": g["http"]})
+    return {"status": status, "environment": env, "groups": out}
+
 DOD_ID_RE = re.compile(r"DoD-\d+[a-z]?")
 _CHECKBOX_RE = re.compile(r"^\s*- \[[ xX]\]\s*")
 # listaelem jelölőnégyzettel vagy anélkül — a sort az azonosítója kulcsolja, a puszta

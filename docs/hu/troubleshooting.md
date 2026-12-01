@@ -121,7 +121,7 @@ A script-kimenetekben és a projektbe telepített fájlokban (a `conventions.md`
 | `DS2`–`DS25` | a doc-sync, `ds22-gate-check.py` | A dokumentáció-szinkron szabályai; `DS22` a konzisztencia-kapu. |
 | `TC1`–`TC13` (`TC1/a`, `TC1/c`, `TC10/b`) | `specs/test-conventions.md`, `tc8-gate-check.py` | A visszatérő teszt-elvárások regiszterének szabályai; `TC8` a kapuja. |
 | `LD1`–`LD8` | `docs-generated/test-description.md`, `test-inventory-check.py` | A teszt-leltár szabályai; `LD5` a kapuja. |
-| `MG1`–`MG10`, `MT5`–`MT11` | `manual-test-gate-check.py` | A kézi tesztterv kapujának ellenőrzései és a terv szerkezete. |
+| `MG1`–`MG11`, `MT5`–`MT11` | `manual-test-gate-check.py` | A kézi tesztterv kapujának ellenőrzései és a terv szerkezete. |
 | `CE1`–`CE14` (`CE4/b`, `CE7/b`) | a központosított CI naplója | A PR-kör lépései a CI-ben (`ci-run-review-merge.sh`): előfeltételek, validálás, verzió-léptetés, a pipa, és a PR körét záró `after_merge` pont. |
 | `EX1` | egy subagent kimenetének `## Futtatás blokkolva (EX1)` címsora | A subagent nem futtathatta a parancsát (a platform engedélye tiltotta); nem talált ki eredményt — a hívó maga futtatja a scriptet, vagy a fázis megáll. |
 | `PW4` | `worktree-setup.py` | Az eszköz-mappák pótlása egy friss git worktree-ben. |

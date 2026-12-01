@@ -299,7 +299,7 @@ def _preflight(ctx):
 def _catalog(ctx):
     """E24, E5c, E5d, E17 — ismeretlen pont: a példány `FAIL_FATAL` a javasolt névvel, a
     `--preflight` megáll; minden katalógusbeli pont fut (a „még nincs megvalósítva”
-    figyelmeztetés nem jön elő, a `catalog` mind a 35 pontot ✓-gal mutatja); kikapcsolt példány
+    figyelmeztetés nem jön elő, a `catalog` mind a 36 pontot ✓-gal mutatja); kikapcsolt példány
     nem fut (a takarítása sem); hiányzó kód: `FAIL_FATAL` az `install-plugin` parancsával; rossz
     példánynév: hiba; a plugin-fa mindet jelöli."""
     problems = []
@@ -332,8 +332,8 @@ def _catalog(ctx):
         problems.append("a plugin-fa alján nincs az install-plugin útmutatója a projekt útjával")
     r = _run(ctx, root, codes, "catalog", script="plugin_loader.py")
     rows = [ln.split("\t") for ln in r.stdout.splitlines() if ln.strip()]
-    if len(rows) != 35 or any(len(row) != 3 or row[2] != "✓" for row in rows):
-        problems.append(f"a `catalog`: nem mind a 35 pont ✓ ({len(rows)} sor)")
+    if len(rows) != 36 or any(len(row) != 3 or row[2] != "✓" for row in rows):
+        problems.append(f"a `catalog`: nem mind a 36 pont ✓ ({len(rows)} sor)")
     for src in ("spec_sources", "plan_code_sources", "plan_test_sources"):
         if not any(len(row) == 3 and row[1] == src and row[2] == "✓" for row in rows):
             problems.append(f"a `catalog`-ban nincs (✓) `{src}`")
@@ -611,7 +611,8 @@ def _deploy_attempts(ctx):
 SKILL_OF_PHASE = {"cycle_open": "01-add-cycles", "spec": "02-write-spec", "plan_code": "03a-write-code-plan",
                   "plan_test": "03b-write-test-plan", "tasks": "04-write-tasks", "analyze": "05-analyze",
                   "implement": "06-implement", "validate": "07-validate", "doc_sync": "08-doc-sync",
-                  "merge_deploy_test": "09-merge-deploy-test", "create_pr": "09a-create-pr", "merge": "09b-merge"}
+                  "merge_deploy_test": "09-merge-deploy-test", "create_pr": "09a-create-pr", "merge": "09b-merge",
+                  "manual_test_plan": "manual-test-plan"}
 CLOSE_HEAD = {"hu": "### Fázis-záró commit", "en": "### Phase-closing commit"}
 
 
@@ -640,8 +641,10 @@ def _phase_calls(ctx):
             text = sk(SKILL_OF_PHASE[phase])
             if f"plugin-run.py --point {point}" not in text:
                 problems.append(f"{lang}: `{point}` hívása nincs az `as-{SKILL_OF_PHASE[phase]}` skillben")
-            # az `after_cycle_open`-nek nincs megállás-ága (a 01-ben nincs előtte pont)
-            if point.startswith("after_") and point != "after_cycle_open" and "--stopped" not in text:
+            # az `after_cycle_open`-nek és az `after_manual_test_plan`-nek nincs megállás-ága (előttük
+            # nincs pont)
+            if point.startswith("after_") and point not in ("after_cycle_open", "after_manual_test_plan") \
+                    and "--stopped" not in text:
                 problems.append(f"{lang}: az `as-{SKILL_OF_PHASE[phase]}` skillben nincs `--stopped` ág ({point})")
         spec = sk("02-write-spec")
         if spec.find("--point after_spec") < 0 or spec.find("--point after_spec") > spec.find(CLOSE_HEAD[lang]):

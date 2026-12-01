@@ -15,6 +15,10 @@ What the plugin does: one of two modes per instance (`mode`).
 - `cases` — the test plan's `TS-NN` scenarios as Testmo test cases in a folder named after the
   cycle folder: new ones created, existing ones updated, gone ones tagged `alespec-retired` (never
   deleted). Bound to `after_plan_test`; on the stop path (the plan is not approved) it is `SKIPPED`.
+  Bound to `after_manual_test_plan` too, it writes the `TG-NN` groups of the manual test plan
+  (`/as-manual-test-plan`) as **manual test cases** into the `manual` subfolder of the cycle folder:
+  the detailed steps with their calls and expected results, the prerequisite, the environment, the
+  `.http` blocks and the cleanup; the tags (`from-ts-nn`, `dod-nn`) join them to the automated cases.
 
 A team that uses Testmo usually wants both: **two instances** with the same instance, project and
 token — e.g. `05-testmo-cases` and `06-testmo-results`. A Testmo error (expired token,
@@ -23,7 +27,8 @@ unreachable server) is a warning and the phase continues, unless `fail_on_upload
 ## 1. `mode` and the anchor (`run`)
 
 - `results` → `"run": [{"point": "after_validate", "priority": 50}]`;
-- `cases` → `"run": [{"point": "after_plan_test", "priority": 50}]`.
+- `cases` → `"run": [{"point": "after_plan_test", "priority": 50}, {"point": "after_manual_test_plan", "priority": 50}]`
+  (recommended: both — the second point runs only when someone makes a manual test plan).
 
 If the plan may change after the 03b close (the 05 fix loop, a drift), a `cases` instance may
 also be bound to a later anchor, e.g. `after_analyze` — say this only if the developer asks.

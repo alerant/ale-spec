@@ -17,6 +17,11 @@ One mode per instance (`mode`):
            new TS-NN -> created, existing -> updated (no duplicates), gone -> tagged
            `alespec-retired`, back again -> the tag comes off. Nothing is ever deleted. On the stop
            path (`point.stopped`) the plan is not approved: SKIPPED, no Testmo call.
+           Bound to `after_manual_test_plan` too, it writes the `TG-NN` groups of
+           `manual-test-plan.md` (`cycle.manual`) as manual test cases into the `manual` subfolder of
+           the cycle folder: the steps with their calls and expected results, the description with
+           the prerequisite, the environment, the `.http` blocks and the cleanup; tags
+           `alespec-manual`, `tg-nn`, `dod-nn`, `from-ts-nn`. Same sync rules (by TG-NN).
 
 Settings (`plugin_settings`, defaults in plugin.json):
   mode                  results | cases (required)
@@ -188,7 +193,8 @@ def settings_problem(ctx, s):
     mode = str(s.get("mode") or "").strip()
     if mode not in MODES:
         return (f"setting `mode` is {mode!r}, not one of {', '.join(MODES)}",
-                f"Set `mode` to `results` (bind to after_validate) or `cases` (bind to after_plan_test) "
+                f"Set `mode` to `results` (bind to after_validate) or `cases` (bind to after_plan_test and "
+                f"after_manual_test_plan) "
                 f"with {hint}.")
     if not re.match(r"^https?://[^/\s]+", str(s.get("instance") or "").strip()):
         return ("setting `instance` is not a Testmo address",
@@ -783,6 +789,118 @@ def mode_cases(ctx, s, warnings, lines):
                         f"created, {len(updated)} updated{note}", reports=[REPORT_NAME])
 
 
+MANUAL_POINT = "after_manual_test_plan"
+MANUAL_FOLDER = "manual"
+MANUAL_TAG = "alespec-manual"
+TG_RE = re.compile(r"\bTG-\d+\b", re.IGNORECASE)
+
+
+def manual_body(grp, label, s, template, manual):
+    """The Testmo case of one `TG-NN` group: the steps of the manual test plan (step, call, expected),
+    the description with what it tests, the prerequisite, the environment, the `.http` blocks and the
+    cleanup; tags `alespec`, `alespec-manual`, the cycle, `tg-nn`, `dod-nn` and `from-ts-nn` (never a
+    bare `ts-nn`: that tag marks the automated case of the scenario)."""
+    fields = template.get("fields") or []
+    steps_field = next((f for f in fields if f.get("type") == 10), None)
+    text_fields = [f for f in fields if f.get("type") in (2, 3) or str(f.get("name")).lower() == "description"]
+    desc_field = next((f for f in text_fields if str(f.get("name")).lower() == "description"),
+                      text_fields[0] if text_fields else None)
+    esc = html.escape
+    parts = []
+    if manual.get("status"):
+        parts.append(f"<p><strong>Manual test plan:</strong> {esc(manual['status'])}</p>")
+    for title, key in (("What is tested", "what"), ("Prerequisite", "prerequisite")):
+        if grp.get(key):
+            parts.append(f"<p><strong>{title}:</strong> {esc(grp[key])}</p>")
+    env = [e for e in manual.get("environment") or [] if e.get("startup")]
+    if env:
+        parts.append("<p><strong>Environment:</strong></p><ul>" + "".join(
+            f"<li>{esc(e['component'])}: <code>{esc(e['startup'].strip('`'))}</code></li>" for e in env) + "</ul>")
+    for block in grp.get("http") or []:
+        parts.append(f"<pre><code>{esc(block)}</code></pre>")
+    if grp.get("cleanup"):
+        parts.append(f"<p><strong>Cleanup:</strong> {esc(grp['cleanup'])}</p>")
+    refs = list(grp.get("dods") or []) + list(grp.get("ts") or []) + list(grp.get("tl") or [])
+    if refs:
+        parts.append(f"<p><strong>Covers:</strong> {esc(', '.join(refs))}</p>")
+    tg = grp["id"].upper()
+    tags = ["alespec", MANUAL_TAG, tag(label), tg.lower()] + [tag(d) for d in grp.get("dods") or []] \
+        + ["from-" + tag(t) for t in grp.get("ts") or []] + [tag(t) for t in as_list(s.get("extra_tags"))]
+    body = {"name": f"{tg} — {grp.get('name') or ''}".strip(" —")[:250], "tags": uniq(tags)}
+    if desc_field:
+        body[field_key(desc_field["name"])] = "".join(parts)
+    if steps_field:
+        steps = []
+        for st in grp.get("steps") or []:
+            text = f"<p>{esc(st.get('step') or '')}</p>"
+            call = (st.get("call") or "").strip()
+            if call and call not in ("—", "-"):
+                text += f"<p><code>{esc(call.strip('`'))}</code></p>"
+            steps.append({"text1": text, "text3": f"<p>{esc(st.get('expected') or '')}</p>"})
+        body[field_key(steps_field["name"])] = steps
+    return body
+
+
+def mode_manual(ctx, s, warnings, lines):
+    """`cases` at `after_manual_test_plan`: the `TG-NN` groups of `manual-test-plan.md` as manual test
+    cases in the `manual` subfolder of the cycle folder — new -> created, existing -> updated, gone ->
+    tagged `alespec-retired`; nothing is deleted."""
+    manual = ctx.cycle.get("manual") or {}
+    groups = [g for g in manual.get("groups") or [] if g.get("id")]
+    if not groups:
+        ctx.finish(ap.SKIPPED, "the cycle has no manual-test-plan.md with TG-NN groups — nothing to sync")
+    api = Testmo(ctx, s, token_of(ctx, s))
+    template = template_of(api, s)
+    label = cycle_label(ctx.cycle)
+    parent = api.cycle_folder(s, ctx.cycle, create=True)
+    folder = api.folder(MANUAL_FOLDER, parent, api.folders(), True)
+    existing = {}
+    for c in api.cases_in(folder):
+        tg = next((t.upper() for t in c["tag_names"] if TG_RE.fullmatch(t or "")), None)
+        if not tg:
+            m = TG_RE.match(str(c.get("name") or ""))
+            tg = m.group(0).upper() if m else None
+        if tg and tg not in existing:
+            existing[tg] = c
+    new, updated, retired, revived = [], [], [], []
+    for grp in groups:
+        tg = grp["id"].upper()
+        body = manual_body(grp, label, s, template, manual)
+        case = existing.get(tg)
+        if case is None:
+            new.append(dict(body, folder_id=folder, template_id=template["id"]))
+            continue
+        if RETIRED in case["tag_names"]:
+            revived.append(tg)
+        extra = [t for t in case["tag_names"] if t and t != RETIRED and t not in body["tags"]]
+        body["tags"] = body["tags"] + extra
+        api.call("PATCH", f"projects/{api.project}/cases", dict(body, ids=[case["id"]]))
+        updated.append(tg)
+    for i in range(0, len(new), CASES_PER_BATCH):
+        api.call("POST", f"projects/{api.project}/cases", {"cases": new[i:i + CASES_PER_BATCH]})
+    created = [b["name"].split(" ")[0] for b in new]
+    live = {g["id"].upper() for g in groups}
+    for tg, case in sorted(existing.items()):
+        if tg in live or RETIRED in case["tag_names"]:
+            continue
+        api.call("PATCH", f"projects/{api.project}/cases",
+                 {"ids": [case["id"]], "tags": [t for t in case["tag_names"] if t] + [RETIRED]})
+        retired.append(tg)
+    root = str(s.get("folder_root") or "").strip()
+    where = (root + " / " if root else "") + (Path(ctx.cycle.get("dir") or "").name or label) + " / " \
+        + MANUAL_FOLDER
+    lines += [f"Folder: `{where}` (id {folder}) in project {api.project}, template `{template.get('name')}`",
+              f"Manual test plan: {manual.get('status') or '—'}", ""]
+    for title, ids in (("Created", created), ("Updated", updated), ("Tagged `alespec-retired` (no longer in "
+                                                                     "the manual test plan)", retired),
+                       ("`alespec-retired` removed (back in the manual test plan)", revived)):
+        lines.append(f"- {title}: {', '.join(ids) if ids else 'none'}")
+    lines.append("")
+    write_report(ctx, lines, warnings)
+    note = f", {len(retired)} retired" if retired else ""
+    ctx.finish(ap.PASS, f"{len(groups)} TG-NN manual test group(s) synced to Testmo folder `{where}`: "
+                        f"{len(created)} created, {len(updated)} updated{note}", reports=[REPORT_NAME])
+
 # ── report, check, main ───────────────────────────────────────────────────────
 
 def write_report(ctx, lines, warnings):
@@ -830,6 +948,8 @@ def main():
             check(ctx, s)
         if s["mode"] == "results":
             mode_results(ctx, s, warnings, lines)
+        if (ctx.point or {}).get("name") == MANUAL_POINT:
+            mode_manual(ctx, s, warnings, lines)
         mode_cases(ctx, s, warnings, lines)
     except Fatal as e:
         ctx.finish(ap.FAIL_FATAL, str(e), instructions=e.instructions)

@@ -81,6 +81,7 @@ POINTS = (
     ("plan_test", "after_plan_test"),
     ("tasks", "before_tasks"), ("tasks", "after_tasks"),
     ("analyze", "before_analyze"), ("analyze", "analyze_scan"), ("analyze", "after_analyze"),
+    ("manual_test_plan", "after_manual_test_plan"),
     ("implement", "before_implement"), ("implement", "implement_check"), ("implement", "after_implement"),
     ("validate", "before_validate"), ("validate", "validate_scan"), ("validate", "after_validate"),
     ("doc_sync", "before_doc_sync"), ("doc_sync", "doc_sync_scan"), ("doc_sync", "after_doc_sync"),

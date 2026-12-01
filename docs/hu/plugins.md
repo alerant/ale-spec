@@ -32,7 +32,7 @@ Egy plugin mappája (`prompts/plugins/<név>/` a keret repójában, telepítve `
 
 A plugin **pontokon** fut. A pont egy rögzített hely egy fázis lépései között (angolul *anchor*); máshol az ilyen helyet gyakran hooknak hívják. Ez a „hook” **nem** a projekt `.alespec-hooks/` mappája: ott a projekt saját shell-scriptjei állnak (például a próba-telepítés `sandbox.sh`-ja), amelyeket a keret egy-egy lépésben meghív — azok nem pluginok, és nem a pont-futtatón át futnak.
 
-Minden fázisnak két pontja van, `before_<fázis>` (a fázis elején) és `after_<fázis>` (a fázis zárásakor); ahol a fázisnak természetes belső lépése van, ott egy fázison belüli pont is (`spec_review`, `analyze_scan`, `implement_check`, `validate_scan` …). A spec- és a terv-írás vázlata előtt egy **forrás-pont** is fut (`spec_sources`, `plan_code_sources`, `plan_test_sources`): a kimenete a dokumentum forrása ([lent](#source-points)). A pontok neve rögzített, és **mind a 35 pont fut**: bármelyikre köthető példány, futásra és takarításra is.
+Minden fázisnak két pontja van, `before_<fázis>` (a fázis elején) és `after_<fázis>` (a fázis zárásakor); ahol a fázisnak természetes belső lépése van, ott egy fázison belüli pont is (`spec_review`, `analyze_scan`, `implement_check`, `validate_scan` …). A spec- és a terv-írás vázlata előtt egy **forrás-pont** is fut (`spec_sources`, `plan_code_sources`, `plan_test_sources`): a kimenete a dokumentum forrása ([lent](#source-points)). A pontok neve rögzített, és **mind a 36 pont fut**: bármelyikre köthető példány, futásra és takarításra is.
 
 <a id="anchor-map"></a>
 
@@ -46,6 +46,7 @@ A pontok helye fázisonként: **félkövér** = pont, *dőlt* = a fázis saját 
 | 03b | `/as-write-test-plan` | **`before_plan_test`** → **`plan_test_sources`** → *terv, gépi kapu* → **`plan_test_review`** → *jóváhagyás* → **`after_plan_test`** |
 | 04 | `/as-write-tasks` | **`before_tasks`** → *taskok, gépi kapu, jóváhagyás* → **`after_tasks`** |
 | 05 | `/as-analyze` | **`before_analyze`** → *a hurok minden iterációja: gépi kapu +* **`analyze_scan`** *+ elemzés* → **`after_analyze`** |
+| kézi tesztterv | `/as-manual-test-plan` | *terv, gépi kapu* → **`after_manual_test_plan`** → *commit* (minden futáskor) |
 | 06 | `/as-implement` | **`before_implement`** → *taskok + CHECK, a fázis tesztjei* → **`implement_check`** → **`after_implement`** |
 | 07 | `/as-validate` | **`before_validate`** → *gyors tesztek* → **`validate_scan`** → *review, nehéz tesztek* → **`after_validate`** (egyszer, minden kimeneten; utána a takarítások) |
 | 08 | `/as-doc-sync` | **`before_doc_sync`** → *szinkron, konzisztencia-kapu* → **`doc_sync_scan`** → **`after_doc_sync`** |
@@ -57,11 +58,11 @@ A pontok helye fázisonként: **félkövér** = pont, *dőlt* = a fázis saját 
 
 A központi CI a PR körében a `09b` két pontját futtatja: **`before_merge`** → *validálás, pipa* → **`after_merge`** — itt az `after_merge` a PR körének zárása, merge nélkül ([lent](#ci-after-merge)).
 
-**A `quick-flow` és a `small-change` csak az `implement_check`-et futtatja** (a `validate-quick-flow` a validate pontjait is); a többi pont csak a teljes úton fut. A `small-change` az `implement_check`-et szigorúan hívja: ott egy el sem indult ellenőrzés is megállás.
+**A `quick-flow` és a `small-change` csak az `implement_check`-et futtatja** (a `validate-quick-flow` a validate pontjait is, és a `/as-manual-test-plan` quick-flow ciklusban is az `after_manual_test_plan`-t); a többi pont csak a teljes úton fut. A `small-change` az `implement_check`-et szigorúan hívja: ott egy el sem indult ellenőrzés is megállás.
 
 <a id="point-reference"></a>
 
-#### A pont-referencia — mind a 35 pont
+#### A pont-referencia — mind a 36 pont
 
 A katalógus sorrendjében (`plugin_loader.py catalog`). `<c>` = `specs/cycle-NN-<név>`; a „quick-flow” oszlop a `quick-flow` / `small-change` útját, a „CI” a központi CI PR-körét jelenti. A `FAIL_*` következményét a pont adja, nem a plugin ([A pont következménye](#consequences)); a fázis megállás-ágán az `after_` pont `--stopped`-dal fut, ott minden `FAIL_*` csak figyelmeztet.
 
@@ -85,6 +86,7 @@ A katalógus sorrendjében (`plugin_loader.py catalog`). `<c>` = `specs/cycle-NN
 | `before_analyze` | `/as-analyze` | a fázis elején, egyszer | megállás | megállás | `<c>/plugins/before_analyze/` | nem | nem | — |
 | `analyze_scan` | `/as-analyze` | az önjavító hurok minden iterációjának elején, a gépi kapu mellett | a hurok munkalistájába (`<példány>: <id>`), a spec, a terv vagy a tasks javítójához, a hurok korlátjával (3 iteráció) | megállás | `<c>/analyze/iter-NN/plugins/analyze_scan/` | nem | nem | egy saját terv-ellenőrző (`command`) |
 | `after_analyze` | `/as-analyze` | a riport-kapu után: a PASS ágon a záró commit előtt; a FAIL ágon `--stopped` | megállás (PASS ágon) | megállás | `<c>/plugins/after_analyze/` | nem | nem | értesítés |
+| `after_manual_test_plan` | `/as-manual-test-plan` | a kapu `0`-ja után, a commit előtt, minden futáskor (minden hívás új futás; a `05` után bármikor) | figyelmeztetés | figyelmeztetés | `<c>/plugins/after_manual_test_plan/run-NN/attempt-01/` | igen | nem | a kézi tesztesetek a Testmóban (`testmo`, `cases`) |
 | `before_implement` | `/as-implement` | az első task előtt, egyszer | megállás | megállás | `<c>/plugins/before_implement/` | nem | nem | egy függőség-tükör elérése (`command`) |
 | `implement_check` | `/as-implement` | a fázis tesztjei után, a teszt-tartalom kapu előtt; kísérletenként | a fázis javít, csak a bukott példány fut újra, legfeljebb 3 kísérlet; a `small-change`-ben megállás | figyelmeztetés, a fázis lezárható (a validálás nem pótolja); a `small-change`-ben megállás | `<c>/test-report/implement/plugins/implement_check/attempt-NN/` (a javító önellenőrzésében `<kör>/self-check/plugins/implement_check/`, a `small-change`-ben `test-runs/small-change/<UTC>/plugins/implement_check/`) | igen | igen (a javító önellenőrzésében) | lint, típus-ellenőrzés (`command`) |
 | `after_implement` | `/as-implement` | ha minden task kész, a státuszírás és a záró commit előtt; megállás-ágon `--stopped` | megállás | megállás | `<c>/plugins/after_implement/` | nem | nem | értesítés |
@@ -394,7 +396,7 @@ A beállítás a `.alespec-plugins/`-t írja; a változás a beállítás commit
 python3 .claude/scripts/plugin_loader.py list           # fázis → pont → példányok sorrendben (csak a használt pontok)
 python3 .claude/scripts/plugin_loader.py list --json    # a telepített kódok (név, típus, verzió)
 python3 .claude/scripts/plugin_loader.py show 03-lint   # egy példány ellenőrzött leírása (hibánál exit 2)
-python3 .claude/scripts/plugin_loader.py catalog        # a pont-katalógus, mind a 35 pont ✓
+python3 .claude/scripts/plugin_loader.py catalog        # a pont-katalógus, mind a 36 pont ✓
 ```
 
 ```text
@@ -451,7 +453,7 @@ A sor alakja `példány (kód, típus)`. A fa a használt pontokat mutatja, fáz
 | [`agent`](#agent) | `agent` | egy csak olvasó alágens a példány feladatával | nincs | igen (példány nélkül) |
 | [`webhook`](#webhook) | `command` | üzenet Slack- vagy Teams-webhookra | nincs (a 09-es `after` pontokra) | nem |
 | [`jira`](#jira) | `command` | Jira-jegy olvasása, komment, státusz-váltás | nincs | nem |
-| [`testmo`](#testmo) | `command` | a validálás JUnit-eredményei Testmo automation run-ként, a teszt-terv `TS-NN` forgatókönyvei Testmo-tesztesetként, az eredmények hozzájuk kötve | nincs (`results` → `after_validate`, `cases` → `after_plan_test`) | nem |
+| [`testmo`](#testmo) | `command` | a validálás JUnit-eredményei Testmo automation run-ként, a teszt-terv `TS-NN` forgatókönyvei Testmo-tesztesetként, az eredmények hozzájuk kötve, a kézi tesztterv `TG-NN` csoportjai kézi tesztesetként | nincs (`results` → `after_validate`, `cases` → `after_plan_test` + `after_manual_test_plan`) | nem |
 
 Az alfejezetek a `plugin_settings` fontos kulcsait sorolják; a teljes lista és az alapértékek a plugin `plugin.json`-jában, a kérdések a `setup_plugin.md`-ben állnak. A `check` mindegyiknél a beállítás végén fut: `python3 <platform-scripts-mappa>/plugin-run.py --check <példány>`.
 
@@ -601,7 +603,7 @@ SELinuxos gépen a kötet `":/usr/src:z"` legyen. Az `/as-project-setup` a paran
 - **a tesztparancs írja** a riportot (a `conventions.md` tesztfuttatási táblája) — például `python3 -m pytest --cov=src --cov-report=xml:coverage.xml`, `mvn test jacoco:report`, `jest --coverage`;
 - **a Sonar-beállítás olvassa** — `sonar.python.coverage.reportPaths`, `sonar.coverage.jacoco.xmlReportPaths`, `sonar.javascript.lcov.reportPaths`.
 
-Ha a riport hiányzik vagy rossz úton áll, a Sonar `0%` lefedettséget lát, és a Quality Gate lefedettségi feltétele bukik (`qg:new_coverage` tétel). Ha a scanner kimenete szerint egyetlen riportot sem töltött be, a plugin a tételben ezt mondja ki: ez konfigurációs hiány, nem hiányzó teszt, és a teendő a riport előállítása a gyors sorban, meg az útja a projekt Sonar-beállításában. Mivel a nehéz tesztek lefedettsége nem jut el a Sonarig, azt a kódot, amelyet csak integrációs teszt fed le (például egy HTTP-végpontot), egy gyors teszt is fedje le (Spring Bootban például egy `@WebMvcTest`). Egy régi riport is beolvasódik; a plugin ezt észreveszi: ha a riport (a megadott útján, vagy a scanner alapértelmezett helyén) régebbi a kör indulásánál, a lefedettségi tétel és a riport megnevezi — a gyors sornak kell előállítania a scan előtt. **Konténerben futó scanner és abszolút utak:** a scanner a projektet `/usr/src`-ként látja; ha a riport a gép abszolút útjait tartalmazza (a `coverage.py` XML-riportja alapból ilyen), a lefedettség hiányzik. Python-projektben a megoldás a relatív út: a `.coveragerc`-ben `[run]` alatt `relative_files = True`, a `pyproject.toml`-ban `[tool.coverage.run]` alatt `relative_files = true`.
+Ha a riport hiányzik vagy rossz úton áll, a Sonar `0%` lefedettséget lát, és a Quality Gate lefedettségi feltétele bukik (`qg:new_coverage` tétel). Ha a scanner kimenete szerint egyetlen riportot sem töltött be, a plugin a tételben ezt mondja ki: ez konfigurációs hiány, nem hiányzó teszt, és a teendő a riport előállítása a gyors sorban, meg az útja a projekt Sonar-beállításában. Mivel a nehéz tesztek lefedettsége nem jut el a Sonarig, azt a kódot, amelyet csak integrációs teszt fed le (például egy HTTP-végpontot), egy gyors teszt is fedje le (Spring Bootban például egy `@WebMvcTest`). Egy régi riport is beolvasódik; a plugin ezt észreveszi: ha a riport (a megadott útján, vagy a scanner alapértelmezett helyén) régebbi a kör indulásánál, a lefedettségi tétel és a riport megnevezi — a gyors sornak kell előállítania a scan előtt. **Már a beállításkor kiderül:** a `plugin-run.py --check <példány>` (a `/as-project-setup` futtatja) a build-fájlból nézi, megírja-e a gyors tesztfutás a riportot — Mavenben a JaCoCo `report` célja a `test` fázishoz kötve (a saját fázisa `verify`, a `mvn test` nem éri el), vagy a gyors sor `jacoco:report`-ot kér; Gradle-ben `finalizedBy jacocoTestReport`; build-fájl nélkül azt, hogy az első ciklusnak így kell építenie —, és a hiányt `⚠ coverage:` résszel nevezi meg (nem bukás). **Konténerben futó scanner és abszolút utak:** a scanner a projektet `/usr/src`-ként látja; ha a riport a gép abszolút útjait tartalmazza (a `coverage.py` XML-riportja alapból ilyen), a lefedettség hiányzik. Python-projektben a megoldás a relatív út: a `.coveragerc`-ben `[run]` alatt `relative_files = True`, a `pyproject.toml`-ban `[tool.coverage.run]` alatt `relative_files = true`.
 
 <a id="sonar-new-code"></a>
 
@@ -1020,13 +1022,15 @@ Write `acceptance-report.md` in the out_dir (criterion, verdict, evidence) and l
 - **`results`** (`after_validate`) — a validálás utolsó körének `results.json`-jából a `junit` formátumú kategóriák eredményfájljai egy Testmo **automation run**-ba, kategóriánként egy threadbe (a thread `Category` mezőjével). A futás neve `cycle-NN · round-NN`, a PR körében `· pr`, a megállás-ágon `· STOPPED` (a pont minden kimeneten fut, a CI-ben is); a forrás (`source`) a kategóriák neve (`source_prefix`-szel); a címkék `alespec`, `cycle-NN`, az ág és az `extra_tags`; a mezők a ciklus, a kör, a commit, az ág, a `dirty` és a kimenet; a linkek a PR és a CI-futás, ha ismertek. Feltöltés után **összeköti** az automatizált teszteket a ciklus `TS-NN` teszteseteivel: a terv teszt-adatlapjainak teszt-függvény → `TS-NN` párjai (a bemenet `cycle.test_cases`) szerint; egy JUnit-teszt egy függvényhez tartozik, ha a neve a `[` / `(` előtti részig egyezik vele, vagy a `<classname>.<name>` erre végződik.
 - **`cases`** (`after_plan_test`) — a `plan.md` `TS-NN` forgatókönyvei (a bemenet `cycle.scenarios`) Testmo-**tesztesetként**, a ciklus mappájának nevével elnevezett Testmo-mappában (a `folder_root` alatt, ha van): az eset neve `TS-NN — <név>`, címkéi `alespec`, `cycle-NN`, `ts-nn`; a lépés-tábla soronként egy lépés (a lépés és a hívás → lépés, az elvárt eredmény → elvárt), a „mit tesztelünk”, az előfeltétel, a takarítás és a DoD-ok a leírásba. Ismételt futás frissít, duplikátum nincs; a tervből kikerült `TS-NN` esete `alespec-retired` címkét kap (törlés nincs), visszatérve a címke lekerül. A megállás-ágon (a terv nincs jóváhagyva) `SKIPPED`, Testmo-hívás nélkül.
 
+**A kézi tesztterv** (`after_manual_test_plan`): erre a pontra is kötve a `cases` példány a `manual-test-plan.md` (`/as-manual-test-plan`; a bemenet `cycle.manual`) `TG-NN` csoportjait **kézi tesztesetként** írja a ciklus mappájának `manual` almappájába — a név `TG-NN — <név>`; a csoport lépés-táblájának soronként egy lépés (a lépés és a `curl` / URL hívás → lépés, az elvárt eredmény → elvárt); a leírásban a mód (Tervezett / Megvalósult), mit tesztelünk, az előfeltétel, a környezet indító parancsai, a `.http` blokkok, a takarítás és a lefedett `DoD-NN` / `TS-NN`; címkék: `alespec`, `alespec-manual`, `cycle-NN`, `tg-nn`, `dod-nn`, `from-ts-nn` (puszta `ts-nn` soha: az az automata esetet jelöli). A `/as-manual-test-plan` minden futása ugyanígy újra szinkronizál (`TG-NN` szerint: frissítés, `alespec-retired`, törlés soha). A csoport fejléce megnevezi azokat a `TS-NN`-eket, amelyekből összeállt (`### TG-03 — <név>  (DoD-02 · TS-03)`); a terv kapuja méri, hogy léteznek.
+
 A két mód együtt adja a teljes képet, ezért egy Testmo-t használó csapatnak **két példány** kell, ugyanazzal a példánnyal, projekttel és tokennel. Ha a terv a 03b zárása után változik (a 05 javító hurka, egy drift), a `cases` példány egy további pontra is köthető, például az `after_analyze`-ra.
 
 **Két feltöltési út** (`uploader`, csak a `results`-nél): **`rest`** (alap) — a plugin maga alakítja a JUnit-et a Testmo teszt-tételévé (a hivatalos CLI szabályai szerint: a kulcs a `<classname>.<name>` sha256-ja, az idő mikroszekundumban, a hiba szövege kiemelt mezőben), és a REST API-t hívja, kötegenként legfeljebb 250 teszttel; **`cli`** — a hivatalos Testmo CLI (`@testmo/testmo-cli`, `cli_version`) egy konténerben (`runtime: auto` = podman, aztán docker; `local` = a gépen lévő `npx`), a kör mappája csak olvasható kötettel, a token csak `-e TESTMO_TOKEN`-nel; a CLI kimenete az `out_dir` `testmo-cli.log`-jába. A két út ugyanazt a futás-alakot adja. A `cases` mód és az összekötés mindig REST.
 
 **Az összekötés bekapcsolása.** A Testmo-projekt beállításaiban az **„Automation linking”** legyen bekapcsolva; nélküle a feltöltés megtörténik, az összekötés figyelmeztetéssel elmarad.
 
-**Pont.** Nincs alap-bekötés; az `/as-project-setup` első beállítása kérdez rá: `results` → `after_validate` (50), `cases` → `after_plan_test` (50).
+**Pont.** Nincs alap-bekötés; az `/as-project-setup` első beállítása kérdez rá: `results` → `after_validate` (50), `cases` → `after_plan_test` (50) és `after_manual_test_plan` (50).
 
 **`plugin_settings`:** `mode` (`results` · `cases`), `instance` (a példány címe, például `https://yourcompany.testmo.net`), `project_id` (a projekt száma), `token_env` (a token változójának neve), `uploader` (`rest` · `cli`), `cli_version` (`1.5.0`), `runtime` (`auto` · `podman` · `docker` · `local`), `image` (`docker.io/library/node:22-alpine`), `source_prefix`, `run_name` (`{cycle} · {round}{suffix}`; további helyőrzők: `{cycle_dir}`, `{branch}`), `milestone` (egy meglévő mérföldkő neve; a hiányzó figyelmeztetés), `extra_tags`, `folder_root`, `template` (`Case (steps)`), `only_in_ci` / `skip_in_ci`, `fail_on_upload_error` (`false`), `http_timeout` (`30`).
 
@@ -1040,7 +1044,8 @@ A két mód együtt adja a teljes képet, ezért egy Testmo-t használó csapatn
 {
   "plugin":   "testmo",
   "enabled":  true,
-  "run":      [ { "point": "after_plan_test", "priority": 50 } ],
+  "run":      [ { "point": "after_plan_test", "priority": 50 },
+                { "point": "after_manual_test_plan", "priority": 50 } ],
   "teardown": [],
   "plugin_settings": {
     "mode": "cases",

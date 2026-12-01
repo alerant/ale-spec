@@ -9,6 +9,7 @@ output:
 scripts:
   - "scripts/phase-commit.py"
   - "scripts/manual-test-gate-check.py — determinisztikus minőségi kapu"
+  - "scripts/plugin-run.py — az after_manual_test_plan pont (például a Testmo kézi esetei)"
 shared:
   - "shared/phase-commit.md"
   - "shared/list-format.md"
@@ -36,7 +37,8 @@ Ez **nem fázis:** a `00–09` láncnak nem része, a ciklus státusz-láncához
 | Előfeltétel (MT1) | `analyze-report.md` = `PASS`. Enélkül **STOP** és vissza az `05`-re — a `plan.md` <sec:environment_coords> kitöltöttségét az `05` mechanikus kapuja garantálja, és ez a fázis egyetlen valódi bemenete. **Egyszerűsített (quick-flow) ciklusban** — ahol nincs `plan.md` — a kapu a `tasks.md` státuszát nézi (QF8). |
 | Két mód (MT3) | A `tasks.md` státuszából dől el: `<status:mtp_planned>` (még nincs kész kód) vagy `<status:mtp_as_built>` (a kód elkészült: `<status:ready_for_validate>` vagy `<status:done>`). A felhasználó felülbírálhatja. |
 | Lefedettség (MT6) | Minden tesztcsoport visszavezet egy `DoD-NN`-re vagy egy spec-tesztesetre, és minden `DoD-NN`-hez tartozik csoport **vagy** MT10-indoklás. **Új követelményt nem találsz ki.** |
-| Kimenet (MT4) | **Kizárólag** a `manual-test-plan.md`. Nincs eredményfájl, nincs végrehajtás-napló, a `07` és a `09` nem kapuz rá. |
+| Kimenet (MT4) | **Kizárólag** a `manual-test-plan.md` (és az `after_manual_test_plan` pont mappája, ha példány van rá kötve). Nincs eredményfájl, nincs végrehajtás-napló, a `07` és a `09` nem kapuz rá. |
+| Pont | `after_manual_test_plan` — a kapu után, a commit előtt, minden futáskor (például a Testmo `cases` példánya: a `TG-NN` csoportok kézi tesztesetként). A bukása csak figyelmeztet. |
 | Újrafuttatás (MT7) | Kérdés nélkül összefésül: a kézi tartalom megmarad, a generált szekciók frissülnek, a változás a <sec:mt_changelog>-ba kerül. |
 | Kapu (MT5) | `manual-test-gate-check.py` — determinisztikus. `exit 0` → commit; `exit 1` → javítás (max 2 kör); `exit 2` → STOP. |
 | Commit (MT9) | `cycle-NN: manual-test-plan`. A `phase-commit.py` commitol — **hurok alatt** csak a `manual-test-plan.md`-t. |
@@ -109,7 +111,7 @@ A felhasználó felülbírálhatja (`mód: tervezett` / `mód: as-built` inputta
 - **`conventions.md`:** `## <sec:cv_test_reporting>` (a TR5 `<field:f_artifact_path_base>` jelölővel együtt), `## <sec:cv_git_conventions>` (a No-VCS ág eldöntéséhez);
 - **`docs-generated/test-description.md`** — a teszt-leltár, ha létezik (LD9): a `TL-NNN` tételek **cél / lépések / elvárt eredmény** mezői.
 
-> **A leltár a HARMADIK bemenet (LD9).** Az „összeszerelek, nem felderítek" elv itt a legerősebb: egy `TL-NNN` tétel **már** hordozza a konkrét lépéseket és a konkrét elvárt eredményt, tehát a `TG-NN` csoport belőle **összeszerelhető** — nem kell újra kitalálni. Amit ilyenkor kötelezően megteszel: a `TG-NN` fejlécében a `DoD-NN` mellett **nevezd meg a lefedett `TL-NNN`-eket is** (`### TG-03 — <név>  (DoD-02, DoD-05 · TL-014, TL-018)`). Ez a `TL` ↔ `TG` join az MT6 lefedettséget is erősíti: látszik, melyik meglévő tesztre épül a kézi lépés, és melyik `TG-NN` az, amihez nincs automata pár. **A leltárat NEM írod** — a gazdája a `08-doc-sync`. Ha a fájl nem létezik, ez a bemenet kimarad, és a `plan.md` `TS-NN` blokkjai maradnak az elsődleges forrás.
+> **A leltár a HARMADIK bemenet (LD9).** Az „összeszerelek, nem felderítek" elv itt a legerősebb: egy `TL-NNN` tétel **már** hordozza a konkrét lépéseket és a konkrét elvárt eredményt, tehát a `TG-NN` csoport belőle **összeszerelhető** — nem kell újra kitalálni. Amit ilyenkor kötelezően megteszel: a `TG-NN` fejlécében a `DoD-NN` mellett **nevezd meg a lefedett `TL-NNN`-eket is** (`### TG-03 — <név>  (DoD-02, DoD-05 · TS-03 · TL-014, TL-018)`). Ez a `TL` ↔ `TG` join az MT6 lefedettséget is erősíti: látszik, melyik meglévő tesztre épül a kézi lépés, és melyik `TG-NN` az, amihez nincs automata pár. **A leltárat NEM írod** — a gazdája a `08-doc-sync`. Ha a fájl nem létezik, ez a bemenet kimarad, és a `plan.md` `TS-NN` blokkjai maradnak az elsődleges forrás.
 
 > **Egyszerűsített (quick-flow) ciklusban a `plan.md` nem létezik (QF8).** Helyette a `spec-plan.md`-ből olvass: a **technikai vázlat** (érintett fájlok, kulcs-elemek, <sec:execution_order>, hibakezelési döntés) adja a <sec:environment_coords> helyett a koordinátákat, a **Kötelező Tesztelési Stratégia** pedig a `<field:f_target_env>` mezőt, a `[local]` / `[remote]` hatókör-címkéket, az elérhetőségi probe-okat és a teszt-lépéseket — ezekből képezd a `TG-NN` csoportokat. A `tasks.md` teszt-lépéseinek **szelektoros parancsai** kerülnek az automata tesztek blokkjába (gépi futtatási tábla ebben a flow-ban nincs). `DoD-NN` azonosítók helyett a `spec-plan.md` cél-pontjaira hivatkozz, és az MT6 lefedettséget azokra vezesd vissza.
 
@@ -139,7 +141,7 @@ Elöl a közös kontextus (indítás, tesztadatok, automata tesztek), utána tes
 
 **Kötött formai szabályok** (ezekre épül a kapu):
 
-- a tesztcsoport-fejléc formája `### TG-NN — <név>  (DoD-NN[, DoD-NN...])`;
+- a tesztcsoport-fejléc formája `### TG-NN — <név>  (DoD-NN[, DoD-NN...][ · TS-NN[, TS-NN...]][ · TL-NNN[, TL-NNN...]])` — a lefedett `DoD-NN`-ek, utánuk a `plan.md` azon `TS-NN` forgatókönyvei, amelyekből a csoport összeállt (quick-flow ciklusban nincs ilyen), végül a lefedett `TL-NNN` leltár-tételek; a megnevezett `TS-NN`-nek léteznie kell a `plan.md`-ben (a kapu méri: MG11);
 - a `TG-NN` azonosítók a fájlon belül **egyediek** és hézagmentesen sorszámozottak;
 - felületi tesztnél a „Hívás / művelet" cella a **pontos URL**-t és a kattintási lépést tartalmazza; REST-nél `curl`-t, és a csoportnak van legalább egy `http` infostringes kódblokkja is (a VSCode REST Client / IntelliJ `.http` alak);
 - minden lépés-sor `<field:f_expected_result>` cellája **konkrét** (státuszkód, mezőnév, képernyő-elem) — a „működik" és a „hibátlanul lefut" nem elfogadható;
@@ -149,7 +151,7 @@ Elöl a közös kontextus (indítás, tesztadatok, automata tesztek), utána tes
 
 ## Tesztcsoportok képzése (MT6 + MT10)
 
-1. Minden csoport **egy koherens viselkedést** igazol, és a fejlécében felsorolja a lefedett `DoD-NN`-eket.
+1. Minden csoport **egy koherens viselkedést** igazol, és a fejlécében felsorolja a lefedett `DoD-NN`-eket és azokat a `TS-NN` forgatókönyveket, amelyekből összeállt — a Testmo plugin (és minden olvasó) ezekkel köti a kézi esetet az automata forgatókönyvhöz.
 2. A csoport tartalma a `spec.md` <sec:test_specification> eseteiből és a `plan.md` <sec:rest_calls_examples> szekvenciáiból áll össze — **új követelményt nem találsz ki**, exploratív csoportot nem adsz hozzá.
 3. Minden csoportnak van **tesztadata** (a 2. szekcióra hivatkozva vagy helyben) és **takarítása** (`<field:f_cleanup>`).
 4. **Nem kézzel tesztelhető `DoD-NN` (MT10):** ami kézzel nem ellenőrizhető (belső refaktor, lint-szabály, coverage-küszöb, CI-konfiguráció), az a <sec:mt_not_manual> táblába kerül: `DoD-NN` + **egy mondat indoklás** + hogy melyik automata teszt vagy kapu fedi. Ne találj ki helyette értelmetlen kézi lépést.
@@ -217,6 +219,21 @@ python3 <platform-scripts-mappa>/manual-test-gate-check.py specs/cycle-NN-<cycle
 3. Egy `DoD-NN`-hez **sem kézi lépés, sem MT10-indoklás** nem képezhető → **kérdezz** (egy kérdés egyszerre, és várd meg a választ).
 4. A kapu **kétszeri javítás után is bukik** → STOP, a kapu kimenetével.
 5. A commit-ellenőrzés **kétszer bukik** (lásd a *Fázis-záró commit* blokk 4. lépését) → STOP.
+
+---
+
+## A plugin-pont (`after_manual_test_plan`)
+
+A kapu `0`-ja után, **a commit előtt**, minden futáskor (újrafuttatáskor is — minden hívás új futás):
+
+```bash
+python3 <platform-scripts-mappa>/plugin-run.py --point after_manual_test_plan --cycle-dir specs/cycle-NN-<cycle-name>
+```
+
+- Nincs rá kötött példány → egy sor, és tovább.
+- A példányok a bemenetükben megkapják a feldolgozott tervet (`cycle.manual`: a mód, az indító parancsok, a `TG-NN` csoportok a lépéseikkel). A szokásos a `testmo` `cases` példánya: a csoportokat **kézi tesztesetként** írja a ciklus Testmo-mappájának `manual` almappájába, az automata `TS-NN` esetek mellé.
+- A bukás **csak figyelmeztet** (ez segédparancs, nem fázis): a `⚠` sorokat szó szerint add tovább, és mehet a commit.
+- A pont mappája (`specs/cycle-NN-<cycle-name>/plugins/after_manual_test_plan/run-NN/`) a tervvel együtt a commitba kerül.
 
 ---
 

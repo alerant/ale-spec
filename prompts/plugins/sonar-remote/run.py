@@ -554,6 +554,66 @@ COVERAGE_PROP_RE = re.compile(r"(sonar\.[\w.]*(?:coverage|lcov)[\w.]*\.(?:xmlRep
                               r"([^\s'\"]+)")
 
 
+# ── the coverage setup (checked at setup time) ─────────────────────────────────────
+
+REPORT_BIND_MAVEN = ("<execution><id>report</id><phase>test</phase><goals><goal>report</goal></goals>"
+                     "</execution>")
+BUILD_FILES = ("pom.xml", "build.gradle", "build.gradle.kts", "package.json", "pyproject.toml", "setup.cfg",
+               "go.mod", "Cargo.toml")
+
+
+def coverage_setup_gaps(root):
+    """What keeps the coverage report from being ready when the scan runs — right after the fast tests,
+    so the fast test command itself must write the report. Read from the build file only (no build runs);
+    an unknown stack says nothing."""
+    root = Path(root)
+    pom = root / "pom.xml"
+    if pom.is_file():
+        x = re.sub(r"<!--.*?-->", "", pom.read_text(encoding="utf-8", errors="replace"), flags=re.S)
+        if "jacoco-maven-plugin" not in x:
+            return ["pom.xml has no jacoco-maven-plugin, so no coverage report is made: add it with the "
+                    f"`prepare-agent` goal and the `report` goal bound to the `test` phase ({REPORT_BIND_MAVEN})"]
+        execs = re.findall(r"<execution>.*?</execution>", x, flags=re.S)
+        if not any("<goal>report</goal>" in e and re.search(r"<phase>\s*test\s*</phase>", e) for e in execs) \
+                and not fast_row_writes_report(root):
+            return ["jacoco-maven-plugin does not write its report in the `test` phase, so the fast test run "
+                    "(`mvn test`) leaves only `target/jacoco.exec` and the scan finds no `jacoco.xml` (the "
+                    "`report` goal's own phase is `verify`): bind `report` to `test` in pom.xml "
+                    f"({REPORT_BIND_MAVEN})"]
+        return []
+    for name in ("build.gradle", "build.gradle.kts"):
+        g = root / name
+        if g.is_file():
+            x = g.read_text(encoding="utf-8", errors="replace")
+            if "jacoco" not in x:
+                return [f"{name} does not apply the `jacoco` plugin, so no coverage report is made"]
+            if not re.search(r"finalizedBy\s*\(?\s*['\"]?(tasks\.)?jacocoTestReport", x):
+                return [f"in {name} the `test` task is not finalized by `jacocoTestReport`, so the fast test run "
+                        "writes no XML report for the scan: add `test { finalizedBy jacocoTestReport }` and "
+                        "`jacocoTestReport { reports { xml.required = true } }`"]
+            return []
+    if not any((root / n).is_file() for n in BUILD_FILES):
+        return ["the project has no build file yet: the cycle that creates it must make the fast test command "
+                "write the coverage report too (for Maven the JaCoCo `report` goal bound to `test`), because the "
+                "scan runs right after the fast tests"]
+    return []
+
+
+def fast_row_writes_report(root):
+    """The project's fast test row asks for the report itself (`… test jacoco:report`)."""
+    try:
+        conv = (Path(root) / "conventions.md").read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return False
+    return any(re.search(r"\|\s*gyors\s*\|", ln) and "jacoco:report" in ln for ln in conv.splitlines())
+
+
+def coverage_note(root):
+    gaps = coverage_setup_gaps(root)
+    return ("; ⚠ coverage: " + "; ".join(gaps) + " — until then the new-code coverage condition of the "
+            "Quality Gate fails") if gaps else ""
+
+
 def stale_coverage_reports(ctx, cmd):
     """The coverage reports the scanner may have loaded that are older than the round itself (an earlier
     run's file: the coverage it shows is not this code's). The paths come from the scanner command and the
@@ -712,12 +772,13 @@ def do_check(ctx, s):
             for name in ("project_key", "token_env"):
                 if not text(s, name):
                     raise Fatal(f"setting `{name}` is empty", setup_hint(ctx))
-        ctx.finish(ap.SKIPPED, f"settings look complete; the server is not checked here: {reason}")
+        ctx.finish(ap.SKIPPED, f"settings look complete; the server is not checked here: {reason}"
+                               + coverage_note(ctx.project_root))
     check_template(ctx, s)
     t = resolve(ctx, s, need_cycle=False)
     probe(t, strict=t["ci"])
     ctx.finish(ap.PASS, f"the Sonar server at {t['url']} is UP and accepts the token `{t['token_name']}`; "
-                        f"project key `{t['base_key']}`")
+                        f"project key `{t['base_key']}`" + coverage_note(ctx.project_root))
 
 
 def do_run(ctx, s):
