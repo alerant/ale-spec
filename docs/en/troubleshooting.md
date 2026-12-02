@@ -120,9 +120,9 @@ Short identifiers stand in script output and in the files installed into the pro
 | `RED1` | the bug report template, the validation | Every `[RED]` task needs a failed run — the reproducing test fails first, and is green after the fix. |
 | `DS2`–`DS25` | the doc-sync, `ds22-gate-check.py` | The rules of the documentation sync; `DS22` is the consistency gate. |
 | `TC1`–`TC13` (`TC1/a`, `TC1/c`, `TC10/b`) | `specs/test-conventions.md`, `tc8-gate-check.py` | The rules of the register of recurring test expectations; `TC8` is its gate. |
-| `TR1`–`TR4` | the gate of the plan (`analyze-gate-check.py`) | Reusing an existing test: a `TI-NNN` reference of the plan is an existing, not retired inventory item; the block and the regression row of an inventoried test file name its `TI-NNN`; the category of a referenced item runs in the validation. |
-| `LD1`–`LD8` | `docs-generated/test-description.md`, `test-inventory-check.py` | The rules of the test inventory; `LD5` is its gate. |
-| `MG1`–`MG11`, `MT5`–`MT11` | `manual-test-gate-check.py` | The checks of the gate of the manual test plan and the structure of the plan. |
+| `TR1`–`TR4` | the gate of the plan (`analyze-gate-check.py`) | Reusing an existing test: a `TI-<PREFIX>-NNNN` reference of the plan is an existing, not retired inventory item; the block and the regression row of an inventoried test file name its `TI-<PREFIX>-NNNN`; the category of a referenced item runs in the validation. |
+| `LD1`–`LD8` | `docs-generated/test-inventory/`, `test-inventory-check.py` | The rules of the test inventory; `LD5` is its gate. |
+| `MG1`–`MG12`, `MT5`–`MT11` | `manual-test-gate-check.py` | The checks of the gate of the manual test plan and the structure of the plan. |
 | `CE1`–`CE14` (`CE4/b`, `CE7/b`) | the log of the centralized CI | The steps of the PR round in CI (`ci-run-review-merge.sh`): prerequisites, validation, version bump, the check mark, and the `after_merge` anchor closing the PR round. |
 | `EX1` | the `## Run blocked (EX1)` heading of a subagent's output | The subagent could not run its command (the platform's permission blocked it); it made up no result — the caller runs the script itself, or the phase stops. |
 | `PW4` | `worktree-setup.py` | Filling in the tool folders in a fresh git worktree. |

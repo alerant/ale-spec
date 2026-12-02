@@ -120,9 +120,9 @@ A script-kimenetekben és a projektbe telepített fájlokban (a `conventions.md`
 | `RED1` | a hibajegy sablonja, a validálás | Minden `[RED]` taskhoz bukott futás kell — a reprodukáló teszt előbb bukik, a javítás után zöld. |
 | `DS2`–`DS25` | a doc-sync, `ds22-gate-check.py` | A dokumentáció-szinkron szabályai; `DS22` a konzisztencia-kapu. |
 | `TC1`–`TC13` (`TC1/a`, `TC1/c`, `TC10/b`) | `specs/test-conventions.md`, `tc8-gate-check.py` | A visszatérő teszt-elvárások regiszterének szabályai; `TC8` a kapuja. |
-| `LD1`–`LD8` | `docs-generated/test-description.md`, `test-inventory-check.py` | A teszt-leltár szabályai; `LD5` a kapuja. |
-| `TR1`–`TR4` | a terv kapuja (`analyze-gate-check.py`) | A meglévő teszt újrahasznosítása: a terv `TI-NNN` hivatkozása létező, nem kivezetett leltár-tétel; a leltárban szereplő tesztfájl blokkja és regressziós sora megnevezi a `TI-NNN`-t; a hivatkozott tétel kategóriája a validálásban fut. |
-| `MG1`–`MG11`, `MT5`–`MT11` | `manual-test-gate-check.py` | A kézi tesztterv kapujának ellenőrzései és a terv szerkezete. |
+| `LD1`–`LD8` | `docs-generated/test-inventory/`, `test-inventory-check.py` | A teszt-leltár szabályai; `LD5` a kapuja. |
+| `TR1`–`TR4` | a terv kapuja (`analyze-gate-check.py`) | A meglévő teszt újrahasznosítása: a terv `TI-<PREFIX>-NNNN` hivatkozása létező, nem kivezetett leltár-tétel; a leltárban szereplő tesztfájl blokkja és regressziós sora megnevezi a `TI-<PREFIX>-NNNN`-t; a hivatkozott tétel kategóriája a validálásban fut. |
+| `MG1`–`MG12`, `MT5`–`MT11` | `manual-test-gate-check.py` | A kézi tesztterv kapujának ellenőrzései és a terv szerkezete. |
 | `CE1`–`CE14` (`CE4/b`, `CE7/b`) | a központosított CI naplója | A PR-kör lépései a CI-ben (`ci-run-review-merge.sh`): előfeltételek, validálás, verzió-léptetés, a pipa, és a PR körét záró `after_merge` pont. |
 | `EX1` | egy subagent kimenetének `## Futtatás blokkolva (EX1)` címsora | A subagent nem futtathatta a parancsát (a platform engedélye tiltotta); nem talált ki eredményt — a hívó maga futtatja a scriptet, vagy a fázis megáll. |
 | `PW4` | `worktree-setup.py` | Az eszköz-mappák pótlása egy friss git worktree-ben. |

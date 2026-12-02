@@ -1,35 +1,39 @@
 #!/usr/bin/env python3
-"""testmo — the validation's test results as a Testmo automation run, and the test plan's
-scenarios as Testmo test cases linked to those results. Contract 1.
+"""testmo — the validation's test results as Testmo automation runs, the project's test inventory and
+the manual test plan of a cycle as Testmo test cases, the results linked to the inventory. Contract 1.
+
+The Testmo repository layout:
+  <folder_root> / <inventory_folder> / <category>    the test inventory's `TI-<PREFIX>-NNNN` items (one case
+                                                      per item: the tests that live across cycles,
+                                                      automated and recurring manual ones)
+  <folder_root> / cycles / <cycle folder> / manual    the manual test plan's `TG-NN` groups of a cycle (the
+                                                      one-off manual checks a tester runs in Testmo)
+The plan's `TS-NN` / `TC-NN` scenarios are NOT Testmo cases: they are the design of tests that do not exist
+yet; a test becomes a case when the doc-sync takes it into the inventory.
 
 One mode per instance (`mode`):
 
   results  bind to `after_validate`. Reads the last round's `results.json` (cycle.round.dir), takes
-           the categories run with a `junit*` format, and uploads their JUnit files as one Testmo
-           automation run: one thread per category. Run name `{cycle} · {round}{suffix}` (suffix
-           ` · pr` in the PR round, ` · STOPPED` on the stop path), tags `alespec`, `cycle-NN`, the
-           branch and `extra_tags`, fields (cycle, round, commit, branch, dirty, outcome) and links
-           (the PR and the CI run, when known). Then it links the uploaded automated tests to the
-           `TS-NN` test cases of the cycle folder, by the plan's test function -> TS-NN pairs
-           (`cycle.test_cases`; a `TC-NN` through the Spec coverage table, `cycle.tc_ts`; a JUnit test
-           whose name carries a `TS-NN`).
-  cases    bind to `after_plan_test` (and `after_manual_test_plan`, `after_doc_sync`). Writes the plan's `TS-NN` scenarios (`cycle.scenarios`) as
-           test cases into a folder named after the cycle folder (under `folder_root`, if set):
-           new TS-NN -> created, existing -> updated (no duplicates), gone -> tagged
-           `alespec-retired`, back again -> the tag comes off. Nothing is ever deleted. On the stop
-           path (`point.stopped`) the plan is not approved: SKIPPED, no Testmo call.
-           Bound to `after_manual_test_plan` too, it writes the `TG-NN` groups of
-           `manual-test-plan.md` (`cycle.manual`) as manual test cases into the `manual` subfolder of
-           the cycle folder: the steps with their calls and expected results, the description with
-           the prerequisite, the environment, the `.http` blocks and the cleanup; tags
-           `alespec-manual`, `tg-nn`, `dod-nn`, `from-ts-nn`. Same sync rules (by TG-NN).
-           The project's test inventory (`cycle.inventory`, the `TI-NNN` items of
-           `docs-generated/test-description.md`) goes into ONE project-level folder (`inventory_folder`,
-           next to the cycle folders): one case per `TI-NNN`, found by its `ti-nnn` tag, so a reused test
-           is never a second case. The `cases` mode syncs it with the scenarios; bound to
-           `after_doc_sync`, it syncs only the inventory (the doc-sync updates it at the end of a cycle).
-           The `results` mode links an uploaded test to its `TI-NNN` case too (the item's run command
-           names the test; its file the class), so a reused test collects its results across cycles.
+           the categories run with a `junit*` format, and uploads their JUnit files: one Testmo
+           automation run per round and test category (every round not yet in Testmo). Run name
+           `{cycle} · {round}{suffix}` (suffix ` · pr` in the PR round, ` · STOPPED` on the stop path),
+           tags `alespec`, `cycle-NN`, the branch and `extra_tags`, fields (cycle, round, commit, branch,
+           dirty, outcome) and links (the PR and the CI run, when known). Then it links the uploaded tests
+           of the last round to the `TI-…` cases of the inventory (the item's run command names the test,
+           its file the class), and saves the run ids (`testmo-runs.json`) for the doc-sync.
+  cases    bind to `after_manual_test_plan` and `after_doc_sync`.
+           At `after_manual_test_plan` it writes the `TG-NN` groups of `manual-test-plan.md`
+           (`cycle.manual`) as manual test cases into `cycles / <cycle> / manual`: the steps with their
+           calls and expected results, the description with the prerequisite, the environment, the `.http`
+           blocks and the cleanup; tags `alespec-manual`, `tg-nn`, `dod-nn`, `from-ts-nn`. New -> created,
+           existing -> updated (no duplicates), gone -> tagged `alespec-retired`. Nothing is ever deleted.
+           At `after_doc_sync` (and any other point) it syncs the test inventory (`cycle.inventory`) into
+           `<inventory_folder> / <category>`: one case per `TI-…`, found by its `ti-…` tag, so a reused
+           test is never a second case; a case whose item is retired or no longer in the inventory gets
+           `alespec-retired`. At `after_doc_sync` it also links the last validation round's results to
+           the TI-… cases (a new test got its case just now), and marks a manual group the doc-sync took
+           into the inventory as a recurring manual test (the `TI-M-…` item's `Source group`):
+           `alespec-promoted` and the `ti-…` tag on the `TG-NN` case.
 
 Settings (`plugin_settings`, defaults in plugin.json):
   mode                  results | cases (required)
@@ -48,9 +52,9 @@ Settings (`plugin_settings`, defaults in plugin.json):
   run_name              the run name template: {cycle} {round} {suffix} {cycle_dir} {branch}
   milestone             an existing milestone's name ("" = none; a missing one is a warning)
   extra_tags            more tags for the run and the cases (list)
-  folder_root           a parent folder above the cycle folder ("" = none)
-  inventory_folder      the folder of the test inventory's TI-NNN cases (default "Test-inventory"),
-                        next to the cycle folders
+  folder_root           a parent folder above `cycles` and the inventory folder ("" = none)
+  inventory_folder      the folder of the test inventory (default "Test-inventory"), next to `cycles`;
+                        one subfolder per category
   template              the case template's name (default "Case (steps)")
   only_in_ci / skip_in_ci
   fail_on_upload_error  false (default): a Testmo error is a warning and the answer PASS;
@@ -92,8 +96,10 @@ TESTS_PER_BATCH = 250       # the Testmo CLI's batch size (append)
 CASES_PER_BATCH = 100       # the API's limit for POST/PATCH cases (measured)
 PER_PAGE = 100              # the largest page size the API accepts (15/25/50/100)
 RETIRED = "alespec-retired"
-TS_RE = re.compile(r"\bTS-\d+\b", re.IGNORECASE)
-TI_RE = re.compile(r"\bTI-\d{3}\b", re.IGNORECASE)
+TI_RE = re.compile(r"\bTI-(?:[A-Z][A-Z0-9]*-)+?\d{4}\b", re.IGNORECASE)
+CYCLES_FOLDER = "cycles"
+RUNS_NAME = "testmo-runs.json"
+PROMOTED = "alespec-promoted"
 INVENTORY_TAG = "alespec-inventory"
 DOC_SYNC_POINT = "after_doc_sync"
 LINKING_OFF = "automation linking is disabled"
@@ -324,29 +330,40 @@ class Testmo:
         existing.append(made)
         return made.get("id")
 
-    def cycle_folder(self, s, cycle, create):
-        """The id of the cycle's folder (under folder_root), or None."""
-        existing = self.folders()
-        parent = None
+    def _root(self, s, existing, create):
         root = str(s.get("folder_root") or "").strip()
-        if root:
-            parent = self.folder(root, None, existing, create)
-            if not parent:
-                return None
-        name = Path(cycle.get("dir") or "").name or str(cycle.get("id") or "cycle")
-        return self.folder(name, parent, existing, create)
+        if not root:
+            return None, True
+        rid = self.folder(root, None, existing, create)
+        return rid, bool(rid)
 
-    def inventory_folder(self, s, create):
-        """The id of the project-level test inventory folder (next to the cycle folders), or None."""
+    def cycle_folder(self, s, cycle, create, sub="manual"):
+        """The id of `<folder_root> / cycles / <cycle folder> / manual` (the manual test groups of the cycle), or
+        None."""
         existing = self.folders()
-        parent = None
-        root = str(s.get("folder_root") or "").strip()
-        if root:
-            parent = self.folder(root, None, existing, create)
-            if not parent:
-                return None
+        parent, ok = self._root(s, existing, create)
+        if not ok:
+            return None
+        cycles = self.folder(CYCLES_FOLDER, parent, existing, create)
+        if not cycles:
+            return None
+        name = Path(cycle.get("dir") or "").name or str(cycle.get("id") or "cycle")
+        cyc = self.folder(name, cycles, existing, create)
+        if not cyc:
+            return None
+        return self.folder(sub, cyc, existing, create)
+
+    def inventory_folder(self, s, category, create):
+        """The id of `<folder_root> / <inventory_folder> / <category>`, or None."""
+        existing = self.folders()
+        parent, ok = self._root(s, existing, create)
+        if not ok:
+            return None
         name = str(s.get("inventory_folder") or "Test-inventory").strip() or "Test-inventory"
-        return self.folder(name, parent, existing, create)
+        inv = self.folder(name, parent, existing, create)
+        if not inv:
+            return None
+        return self.folder(category, inv, existing, create)
 
     def cases_in(self, folder_id):
         """[case] of a folder, each with `tag_names` (lower case) and `link_ids`."""
@@ -659,76 +676,6 @@ def patch_links(api, case, ids):
     api.call("PATCH", f"projects/{api.project}/cases", {"ids": [case["id"]], "automation_links": merged})
 
 
-def link(api, s, cycle, tests, warnings):
-    """[(TS-NN, case id, [automation case ids])] linked; problems become warnings.
-
-    Three ways a test of the run belongs to a `TS-NN` case: the plan's test function names a `TS-NN`
-    (`cycle.test_cases`); it names a `TC-NN` that stands in the same row of the plan's Spec coverage table
-    as a `TS-NN` (`cycle.tc_ts`); or the JUnit test itself carries the id (an E2E script's `TS-03`)."""
-    tc_ts = {k.upper(): [t.upper() for t in v] for k, v in (cycle.get("tc_ts") or {}).items()}
-    pairs = {}
-    for func, ids in (cycle.get("test_cases") or {}).items():
-        ts = []
-        for i in ids:
-            i = str(i).upper()
-            for t in ([i] if i.startswith("TS-") else tc_ts.get(i, [])):
-                if t not in ts:
-                    ts.append(t)
-        if ts:
-            pairs[func] = ts
-    named = {}
-    for t in tests:
-        for ts in TS_RE.findall(f"{t.get('folder') or ''} {t.get('name') or ''}"):
-            named.setdefault(ts.upper(), []).append(t)
-    if not pairs and not named:
-        warnings.append("no uploaded test is tied to a TS-NN scenario (the plan's test functions name no TS-NN or "
-                        "TC-NN of the Spec coverage table, and no test name carries one): nothing to link")
-        return []
-    folder = api.cycle_folder(s, cycle, create=False)
-    if not folder:
-        warnings.append("no Testmo folder of this cycle (no `cases` upload yet): the results are not linked "
-                        "to TS-NN cases")
-        return []
-    cases = {}
-    for c in api.cases_in(folder):
-        for t in c["tag_names"]:
-            if TS_RE.fullmatch(t or ""):
-                cases[t.upper()] = c
-    if not cases:
-        warnings.append("the cycle's Testmo folder has no TS-NN case: the results are not linked")
-        return []
-    want = {}
-    for func, ts_ids in sorted(pairs.items()):
-        hits = [t for t in tests if matches(func, t)]
-        if not hits:
-            warnings.append(f"`{func}` ({', '.join(ts_ids)}): no uploaded test matches it")
-            continue
-        for ts in ts_ids:
-            if ts not in cases:
-                warnings.append(f"`{func}`: {ts} has no case in the cycle's Testmo folder")
-                continue
-            want.setdefault(ts, set()).update(t.get("automation_case_id") for t in hits
-                                              if t.get("automation_case_id"))
-    for ts, hits in sorted(named.items()):
-        if ts not in cases:
-            warnings.append(f"the test `{hits[0].get('name')}`: {ts} has no case in the cycle's Testmo folder")
-            continue
-        want.setdefault(ts, set()).update(t.get("automation_case_id") for t in hits if t.get("automation_case_id"))
-    done = []
-    for ts, ids in sorted(want.items()):
-        case = cases[ts]
-        try:
-            patch_links(api, case, ids)
-        except Upload as e:
-            if LINKING_OFF in str(e).lower():
-                warnings.append("automation linking is disabled in the Testmo project (project settings): "
-                                "the results are uploaded but not linked to the TS-NN cases")
-                return done
-            raise
-        done.append((ts, case["id"], sorted(ids)))
-    return done
-
-
 def file_matches(path, test):
     """The JUnit test comes from this test file: its class (`folder`) is the file's module path
     (`src/test/java/com/x/AppTest.java` -> `com.x.AppTest`; `test/unit/test_a.py` -> `test.unit.test_a`)
@@ -742,35 +689,53 @@ def file_matches(path, test):
             or f".{stem}." in f".{folder}.")
 
 
-def inventory_tests(item, tests):
-    """The uploaded tests of one `TI-NNN` item: by the selector of its run command (and its file, when
+def inventory_tests(item, tests, shared=True):
+    """The uploaded tests of one `TI-…` item: by the selector of its run command (and its file, when
     known), else every test of its file."""
     files, sels = item.get("files") or [], item.get("selectors") or []
     in_file = [t for t in tests if any(file_matches(f, t) for f in files)] if files else list(tests)
     if sels:
         return [t for t in in_file if any(matches(sel, t) for sel in sels)]
-    return in_file if files else []
+    if not files:
+        return []
+    if not shared:
+        return in_file
+    # several items of one file without a selector (an E2E script runs all its scenarios): an item gets the
+    # tests whose name its own text names verbatim (`TS-01` in the goal, the steps or the expected result)
+    text = " ".join(str(item.get(k) or "") for k in ("title", "goal", "expected")) + " " + " ".join(item.get("steps") or [])
+    named = [t for t in in_file if base_name(t.get("name")) and re.search(
+        r"(?<![\w-])" + re.escape(base_name(t.get("name"))) + r"(?![\w-])", text)]
+    return named or in_file
 
 
 def link_inventory(api, s, cycle, tests, warnings):
-    """[(TI-NNN, case id, [automation case ids])]: the uploaded tests linked to the `TI-NNN` cases of the
+    """[(TI-…, case id, [automation case ids])]: the uploaded tests linked to the `TI-…` cases of the
     test inventory folder — a reused test collects its results across cycles in one case."""
     items = [i for i in cycle.get("inventory") or [] if i.get("id") and not i.get("retired")]
     if not items or not tests:
         return []
+    per_file = {}
+    for it in items:
+        if not it.get("selectors"):
+            for f in it.get("files") or []:
+                per_file[f] = per_file.get(f, 0) + 1
     want = {}
     for it in items:
-        ids = {t.get("automation_case_id") for t in inventory_tests(it, tests) if t.get("automation_case_id")}
+        shared = any(per_file.get(f, 0) > 1 for f in it.get("files") or [])
+        ids = {t.get("automation_case_id") for t in inventory_tests(it, tests, shared) if t.get("automation_case_id")}
         if ids:
             want[it["id"].upper()] = ids
     if not want:
         return []
-    folder = api.inventory_folder(s, create=False)
-    if not folder:
-        warnings.append("no test inventory folder in Testmo yet (the `cases` sync makes it): the results are "
-                        "not linked to the TI-NNN cases")
-        return []
-    cases = inventory_cases(api, folder, warnings)
+    cat_of = {it["id"].upper(): it.get("category") or "" for it in items}
+    cases = {}
+    for cat in sorted({cat_of[t] for t in want}):
+        folder = api.inventory_folder(s, cat, create=False)
+        if not folder:
+            warnings.append(f"no test inventory folder `{cat}` in Testmo yet (the `cases` sync makes it): its "
+                            "results are not linked to the TI-… cases")
+            continue
+        cases.update(inventory_cases(api, folder, warnings))
     done = []
     for ti, ids in sorted(want.items()):
         case = cases.get(ti)
@@ -861,13 +826,16 @@ def mode_results(ctx, s, warnings, lines):
     lines += ["", f"- tags: {', '.join(f'`{t}`' for t in shape['tags'])}"]
     lines += [f"- {n}: {v}" for n, v in shape["fields"]]
     lines += [f"- link: {n} {u}" for n, u in shape["links"]] + [""]
+    ctx.out(RUNS_NAME).write_text(json.dumps({"runs": last_ids, "round": last_no}), encoding="utf-8")
     linked = []
     try:
         tests = run_tests(api, last_ids)
-        linked = link(api, s, cycle, tests, warnings)
-        linked += link_inventory(api, s, cycle, tests, warnings)
+        linked = link_inventory(api, s, cycle, tests, warnings)
     except Upload as e:
-        warnings.append(f"linking the results to the TS-NN / TI-NNN cases failed: {e}")
+        warnings.append(f"linking the results to the TI-… cases failed: {e}")
+    if not linked and not (cycle.get("inventory") or []):
+        lines += ["No test inventory yet: the results are linked to the TI-… cases at the end of the cycle "
+                  "(`after_doc_sync`), when the doc-sync has made the inventory.", ""]
     if linked:
         lines += ["Linked to test cases:", ""] + [f"- {ts} (case {cid}): automated test(s) {', '.join(map(str, ids))}"
                                                  for ts, cid, ids in linked] + [""]
@@ -909,99 +877,11 @@ def call_html(call):
     return f"<p>{md(call)}</p>" if "`" in call else f"<p><code>{html.escape(call)}</code></p>"
 
 
-def case_body(scn, label, s, template):
-    fields = template.get("fields") or []
-    steps_field = next((f for f in fields if f.get("type") == 10), None)
-    text_fields = [f for f in fields if f.get("type") in (2, 3) or str(f.get("name")).lower() == "description"]
-    desc_field = next((f for f in text_fields if str(f.get("name")).lower() == "description"),
-                      text_fields[0] if text_fields else None)
-    esc = html.escape
-    parts = []
-    for title, key in (("What is tested", "what"), ("Prerequisite", "prerequisite"), ("Cleanup", "cleanup")):
-        if scn.get(key):
-            parts.append(f"<p><strong>{title}:</strong> {md(scn[key])}</p>")
-    if scn.get("dods"):
-        parts.append(f"<p><strong>DoD:</strong> {esc(', '.join(scn['dods']))}</p>")
-    if scn.get("scope"):
-        parts.append(f"<p><strong>Scope:</strong> {esc(scn['scope'])}</p>")
-    ts = scn["id"].upper()
-    body = {"name": f"{ts} — {scn.get('name') or ''}".strip(" —")[:250],
-            "tags": uniq(["alespec", tag(label), ts.lower()] + [tag(t) for t in as_list(s.get("extra_tags"))])}
-    if desc_field:
-        body[field_key(desc_field["name"])] = "".join(parts)
-    if steps_field:
-        steps = []
-        for st in scn.get("steps") or []:
-            text = f"<p>{md(st.get('step'))}</p>" + call_html(st.get("call"))
-            steps.append({"text1": text, "text3": f"<p>{md(st.get('expected'))}</p>"})
-        body[field_key(steps_field["name"])] = steps
-    return body
-
-
-def mode_cases(ctx, s, warnings, lines):
-    if ctx.point.get("stopped"):
-        ctx.finish(ap.SKIPPED, "the test plan is not approved (stop path) — no case sync")
-    scenarios = [x for x in (ctx.cycle.get("scenarios") or []) if x.get("id")]
-    if not scenarios:
-        ctx.finish(ap.SKIPPED, "the cycle has no plan.md with TS-NN scenarios — nothing to sync")
-    api = Testmo(ctx, s, token_of(ctx, s))
-    template = template_of(api, s)
-    label = cycle_label(ctx.cycle)
-    folder = api.cycle_folder(s, ctx.cycle, create=True)
-    existing = {}
-    for c in api.cases_in(folder):
-        ts = next((t.upper() for t in c["tag_names"] if TS_RE.fullmatch(t or "")), None)
-        if not ts:
-            m = TS_RE.match(str(c.get("name") or ""))
-            ts = m.group(0).upper() if m else None
-        if ts and ts not in existing:
-            existing[ts] = c
-    created, updated, retired, revived = [], [], [], []
-    new = []
-    for scn in scenarios:
-        ts = scn["id"].upper()
-        body = case_body(scn, label, s, template)
-        case = existing.get(ts)
-        if case is None:
-            new.append(dict(body, folder_id=folder, template_id=template["id"]))
-            continue
-        if RETIRED in case["tag_names"]:
-            revived.append(ts)
-        extra = [t for t in case["tag_names"] if t and t != RETIRED and t not in body["tags"]]
-        body["tags"] = body["tags"] + extra
-        api.call("PATCH", f"projects/{api.project}/cases", dict(body, ids=[case["id"]]))
-        updated.append(ts)
-    for i in range(0, len(new), CASES_PER_BATCH):
-        api.call("POST", f"projects/{api.project}/cases", {"cases": new[i:i + CASES_PER_BATCH]})
-    created = [b["name"].split(" ")[0] for b in new]
-    live = {x["id"].upper() for x in scenarios}
-    for ts, case in sorted(existing.items()):
-        if ts in live or RETIRED in case["tag_names"]:
-            continue
-        api.call("PATCH", f"projects/{api.project}/cases",
-                 {"ids": [case["id"]], "tags": [t for t in case["tag_names"] if t] + [RETIRED]})
-        retired.append(ts)
-    root = str(s.get("folder_root") or "").strip()
-    where = (root + " / " if root else "") + (Path(ctx.cycle.get("dir") or "").name or label)
-    lines += [f"Folder: `{where}` (id {folder}) in project {api.project}, template `{template.get('name')}`", ""]
-    for title, ids in (("Created", created), ("Updated", updated), ("Tagged `alespec-retired` (no longer in "
-                                                                     "the plan)", retired),
-                       ("`alespec-retired` removed (back in the plan)", revived)):
-        lines.append(f"- {title}: {', '.join(ids) if ids else 'none'}")
-    lines.append("")
-    inv = sync_inventory(ctx, s, api, template, warnings, lines)
-    write_report(ctx, lines, warnings)
-    note = f", {len(retired)} retired" if retired else ""
-    inv_note = f"; test inventory `{inv[3]}`: {len(inv[0])} created, {len(inv[1])} updated" if inv else ""
-    ctx.finish(ap.PASS, f"{len(scenarios)} TS-NN scenario(s) synced to Testmo folder `{where}`: {len(created)} "
-                        f"created, {len(updated)} updated{note}{inv_note}", reports=[REPORT_NAME])
-
-
-# ── the test inventory: TI-NNN items -> one project-level folder ──────────────
+# ── the test inventory: TI-… items -> one project-level folder ──────────────
 
 def inventory_cases(api, folder, warnings):
-    """{TI-NNN: case} of the inventory folder, by the `ti-nnn` tag (else the name); a second case of the
-    same TI-NNN (made by hand) is a warning, the first one is kept."""
+    """{TI-…: case} of the inventory folder, by the `ti-nnn` tag (else the name); a second case of the
+    same TI-… (made by hand) is a warning, the first one is kept."""
     out = {}
     for c in api.cases_in(folder):
         ti = next((t.upper() for t in c["tag_names"] if TI_RE.fullmatch(t or "")), None)
@@ -1019,7 +899,7 @@ def inventory_cases(api, folder, warnings):
 
 
 def inventory_body(item, s, template):
-    """The Testmo case of one `TI-NNN` item: the steps (the expected result on the last one), the
+    """The Testmo case of one `TI-…` item: the steps (the expected result on the last one), the
     description with the goal, the environment, the run command, the recipe, the last run and the source
     cycle; tags `alespec`, `alespec-inventory`, `ti-nnn`, the category and the source cycle."""
     fields = template.get("fields") or []
@@ -1049,17 +929,20 @@ def inventory_body(item, s, template):
 
 
 def sync_inventory(ctx, s, api, template, warnings, lines):
-    """The `TI-NNN` items into the inventory folder: new -> created, existing -> updated (one case per
-    TI-NNN, never a second), `retired` in the inventory -> tagged `alespec-retired`. None without an
+    """The `TI-…` items into the inventory folder: new -> created, existing -> updated (one case per
+    TI-…, never a second), `retired` in the inventory -> tagged `alespec-retired`. None without an
     inventory; else (created, updated, retired)."""
     items = [i for i in ctx.cycle.get("inventory") or [] if i.get("id")]
     if not items:
         return None
-    folder = api.inventory_folder(s, create=True)
-    existing = inventory_cases(api, folder, warnings)
+    folders, existing = {}, {}
+    for cat in sorted({it.get("category") or "" for it in items}):
+        folders[cat] = api.inventory_folder(s, cat, create=True)
+        existing.update(inventory_cases(api, folders[cat], warnings))
     new, updated, retired = [], [], []
     for it in items:
         ti = it["id"].upper()
+        folder = folders[it.get("category") or ""]
         body = inventory_body(it, s, template)
         if it.get("retired"):
             body["tags"] = uniq(body["tags"] + [RETIRED])
@@ -1076,27 +959,105 @@ def sync_inventory(ctx, s, api, template, warnings, lines):
     for i in range(0, len(new), CASES_PER_BATCH):
         api.call("POST", f"projects/{api.project}/cases", {"cases": new[i:i + CASES_PER_BATCH]})
     created = [b["name"].split(" ")[0] for b in new]
+    # a case whose TI-… is no longer in the inventory (a renumbered or removed item): `alespec-retired`, never deleted
+    live = {it["id"].upper() for it in items}
+    gone = []
+    for ti, case in sorted(existing.items()):
+        if ti in live or RETIRED in case["tag_names"]:
+            continue
+        api.call("PATCH", f"projects/{api.project}/cases",
+                 {"ids": [case["id"]], "tags": [t for t in case["tag_names"] if t] + [RETIRED]})
+        gone.append(ti)
     name = str(s.get("inventory_folder") or "Test-inventory").strip() or "Test-inventory"
     root = str(s.get("folder_root") or "").strip()
     where = (root + " / " if root else "") + name
-    lines += [f"Test inventory folder: `{where}` (id {folder}) — {len(items)} TI-NNN item(s)", "",
+    lines += [f"Test inventory folder: `{where}` — {len(items)} TI-… item(s), one subfolder per category "
+              f"({', '.join(f'`{c}`' for c in sorted(folders))})", "",
               f"- Created: {', '.join(created) if created else 'none'}",
               f"- Updated: {', '.join(updated) if updated else 'none'}",
-              f"- Retired in the inventory (`alespec-retired`): {', '.join(retired) if retired else 'none'}", ""]
+              f"- Retired in the inventory (`alespec-retired`): {', '.join(retired) if retired else 'none'}",
+              f"- No longer in the inventory (`alespec-retired`): {', '.join(gone) if gone else 'none'}", ""]
     return created, updated, retired, where
 
 
+def last_validation_runs(ctx):
+    """The Testmo run ids of the last validation round of the cycle (`testmo-runs.json` of the `results`
+    instance at `after_validate`), or []."""
+    cdir = ctx.project_root / (ctx.cycle.get("dir") or "")
+    best = None
+    for f in cdir.glob(f"test-report/*/round-*/plugins/after_validate/*/{RUNS_NAME}"):
+        m = re.search(r"round-0*(\d+)", str(f))
+        key = (int(m.group(1)) if m else 0, f.stat().st_mtime)
+        if best is None or key > best[0]:
+            best = (key, f)
+    if not best:
+        return []
+    try:
+        return list(json.loads(best[1].read_text(encoding="utf-8")).get("runs") or [])
+    except (OSError, ValueError):
+        return []
+
+
+def mark_promoted(ctx, s, api, warnings, lines):
+    """The manual groups of the cycle that the doc-sync took into the inventory as a recurring manual test
+    (a `TI-M-…` item whose `Source group` is the `TG-NN` and whose source cycle is this cycle): the `TG-NN` case
+    of `cycles / <cycle> / manual` gets `alespec-promoted` and the `ti-…` tag — one living case per test."""
+    label = cycle_label(ctx.cycle)
+    promoted = {}
+    for it in ctx.cycle.get("inventory") or []:
+        tg = str(it.get("source_group") or "").strip().upper()
+        if tg and TG_RE.fullmatch(tg) and tag(it.get("source_cycle") or "") == tag(label):
+            promoted[tg] = it["id"].upper()
+    if not promoted:
+        return []
+    folder = api.cycle_folder(s, ctx.cycle, create=False)
+    if not folder:
+        return []
+    done = []
+    for c in api.cases_in(folder):
+        tg = next((t.upper() for t in c["tag_names"] if TG_RE.fullmatch(t or "")), None)
+        if tg not in promoted:
+            continue
+        want = uniq([t for t in c["tag_names"] if t] + [PROMOTED, tag(promoted[tg])])
+        if want != [t for t in c["tag_names"] if t]:
+            api.call("PATCH", f"projects/{api.project}/cases", {"ids": [c["id"]], "tags": want})
+        done.append(f"{tg} → {promoted[tg]}")
+    if done:
+        lines += ["Promoted manual groups (`alespec-promoted`, the recurring test lives in the inventory): "
+                  + ", ".join(done), ""]
+    return done
+
+
 def mode_inventory(ctx, s, warnings, lines):
-    """`cases` at `after_doc_sync`: only the test inventory (the doc-sync has just updated it)."""
+    """`cases` at `after_doc_sync` (and any other point but the manual test plan's): the test inventory into
+    `Test-inventory / <category>`; at `after_doc_sync` also the results of the cycle's last validation round
+    linked to the TI-… cases (the new tests got their case just now), and the promoted manual groups marked."""
+    if ctx.point.get("stopped"):
+        ctx.finish(ap.SKIPPED, "the phase stopped (stop path) — no inventory sync")
     if not [i for i in ctx.cycle.get("inventory") or [] if i.get("id")]:
-        ctx.finish(ap.SKIPPED, "no docs-generated/test-description.md with TI-NNN items — nothing to sync")
+        ctx.finish(ap.SKIPPED, "no docs-generated/test-inventory/ with TI-… items — nothing to sync (the plan's "
+                               "TS-NN scenarios are not Testmo cases: the results link to the inventory)")
     api = Testmo(ctx, s, token_of(ctx, s))
     template = template_of(api, s)
     created, updated, retired, where = sync_inventory(ctx, s, api, template, warnings, lines)
+    linked, promoted = [], []
+    if (ctx.point or {}).get("name") == DOC_SYNC_POINT:
+        run_ids = last_validation_runs(ctx)
+        if run_ids:
+            try:
+                linked = link_inventory(api, s, ctx.cycle, run_tests(api, run_ids), warnings)
+            except Upload as e:
+                warnings.append(f"linking the last validation round to the TI-… cases failed: {e}")
+            if linked:
+                lines += ["Linked to test cases (the last validation round):", ""] + [
+                    f"- {ti} (case {cid}): automated test(s) {', '.join(map(str, ids))}" for ti, cid, ids in linked] + [""]
+        promoted = mark_promoted(ctx, s, api, warnings, lines)
     write_report(ctx, lines, warnings)
     note = f", {len(retired)} retired" if retired else ""
-    ctx.finish(ap.PASS, f"{len(created) + len(updated)} TI-NNN inventory item(s) synced to Testmo folder `{where}`: "
-                        f"{len(created)} created, {len(updated)} updated{note}", reports=[REPORT_NAME])
+    extra = (f"; {len(linked)} linked to the last validation round" if linked else "") \
+        + (f"; {len(promoted)} manual group(s) promoted" if promoted else "")
+    ctx.finish(ap.PASS, f"{len(created) + len(updated)} TI-… inventory item(s) synced to Testmo folder `{where}`: "
+                        f"{len(created)} created, {len(updated)} updated{note}{extra}", reports=[REPORT_NAME])
 
 
 MANUAL_POINT = "after_manual_test_plan"
@@ -1159,8 +1120,7 @@ def mode_manual(ctx, s, warnings, lines):
     api = Testmo(ctx, s, token_of(ctx, s))
     template = template_of(api, s)
     label = cycle_label(ctx.cycle)
-    parent = api.cycle_folder(s, ctx.cycle, create=True)
-    folder = api.folder(MANUAL_FOLDER, parent, api.folders(), True)
+    folder = api.cycle_folder(s, ctx.cycle, create=True, sub=MANUAL_FOLDER)
     existing = {}
     for c in api.cases_in(folder):
         tg = next((t.upper() for t in c["tag_names"] if TG_RE.fullmatch(t or "")), None)
@@ -1194,8 +1154,8 @@ def mode_manual(ctx, s, warnings, lines):
                  {"ids": [case["id"]], "tags": [t for t in case["tag_names"] if t] + [RETIRED]})
         retired.append(tg)
     root = str(s.get("folder_root") or "").strip()
-    where = (root + " / " if root else "") + (Path(ctx.cycle.get("dir") or "").name or label) + " / " \
-        + MANUAL_FOLDER
+    where = (root + " / " if root else "") + f"{CYCLES_FOLDER} / " + (Path(ctx.cycle.get("dir") or "").name or label) \
+        + " / " + MANUAL_FOLDER
     lines += [f"Folder: `{where}` (id {folder}) in project {api.project}, template `{template.get('name')}`",
               f"Manual test plan: {manual.get('status') or '—'}", ""]
     for title, ids in (("Created", created), ("Updated", updated), ("Tagged `alespec-retired` (no longer in "
@@ -1257,9 +1217,7 @@ def main():
             mode_results(ctx, s, warnings, lines)
         if (ctx.point or {}).get("name") == MANUAL_POINT:
             mode_manual(ctx, s, warnings, lines)
-        if (ctx.point or {}).get("name") == DOC_SYNC_POINT:
-            mode_inventory(ctx, s, warnings, lines)
-        mode_cases(ctx, s, warnings, lines)
+        mode_inventory(ctx, s, warnings, lines)
     except Fatal as e:
         ctx.finish(ap.FAIL_FATAL, str(e), instructions=e.instructions)
     except Upload as e:

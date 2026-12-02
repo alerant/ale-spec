@@ -27,7 +27,7 @@ GIT_ENV = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAM
 
 # ── a minta-`conventions.md` darabjai ────────────────────────────────────────
 
-MARKER = "**Konvenciók formátuma:** 7\n\n"
+MARKER = "**Konvenciók formátuma:** 8\n\n"
 GIT = "## Git és branching konvenciók\n\n- **Verziókezelő:** git\n- **Fő branch:** `main`\n" \
       "- **Branch-elnevezési stratégia (BD8):** `feature/cycle-NN-<name>`\n\n"
 NO_VCS = "## Git és branching konvenciók\n\n- **Verziókezelő:** NINCS verziókezelő (se GIT, se más), " \
@@ -227,6 +227,26 @@ def _mac_cycle_prereq(ctx):
         "# Teszt konvenciók\n\n**Állapot:** még nincs megadva — a tesztkörnyezet most épül\n", encoding="utf-8")
     r = script(ctx, "tc8-gate-check.py", cwd=root)
     expect(r, 0, keys["tc8_overall_skipped"].split("{")[0][:20], problems=problems, label="TC8 a nyilatkozaton")
+    return done(ctx, problems)
+
+
+def _tc8_setup_marker(ctx):
+    """TC8 4. check: a `00` által a beállításkor ellenőrzött `R01` recept `Utolsó futás: 00-project-setup`
+    jelölője friss marker (nem `FAIL`); a jelölő nélküli (`—`) recept `FAIL`."""
+    problems = []
+    root = ctx.workdir / "tc8"
+    (root / "specs").mkdir(parents=True)
+    (root / "conventions.md").write_text("# K\n", encoding="utf-8")
+    for marker, fail in (("00-project-setup", False), ("—", True)):
+        (root / "specs" / "test-conventions.md").write_text(
+            "# Teszt konvenciók\n\n## 0. Koordináták\n\n- x\n\n## 1. Recept-regiszter\n\n### R01 — indítás\n\n"
+            f"- **Indítás:** `docker compose up -d`\n- **Utolsó futás:** {marker}\n\n"
+            "## 2. Minden körben szükséges lokális tesztek\n\n**Kötelező riport (TR3):** unit\n\n"
+            "## 3. Minden körben szükséges integrációs tesztek\n\n**Kötelező riport (TR3):** e2e\n", encoding="utf-8")
+        r = script(ctx, "tc8-gate-check.py", cwd=root)
+        has = "recept `R01`" in (r.stdout or "") and "FAIL" in (r.stdout or "").split("recept `R01`")[0][-30:]
+        if has != fail:
+            problems.append(f"{marker}: a marker-FAIL {has} (várt {fail}) — {(r.stdout or '')[-400:]}")
     return done(ctx, problems)
 
 
@@ -3657,12 +3677,12 @@ STATIC_TABLE = ("\n## Statikus és biztonsági ellenőrzések\n\n| Ellenőrzés 
 
 
 def _cc_upgrade(ctx):
-    """E5 — a `6` → `7` átvezetés (`conventions-check.py upgrade --apply`): a statikus tábla két
+    """E5 — a `6` → `8` átvezetés (`conventions-check.py upgrade --apply`): a statikus tábla két
     sorából két `command` példány az `implement_check` ponton (a sor neve, a parancs szó szerint, a
     `{round}` `{out_dir}`-re írva, a `priority` a sorrendben), a `plugin:` sor kimarad
     (figyelmeztetés), a szakasz törölve, a jelölő `7`; a `command` plugin a `{out_dir}`-t
     behelyettesíti; a második futás tétel nélküli; üres táblánál csak a szakasz törlődik; a régi
-    (`6`-os) jelölőn a fázis belépője megáll (`frissítés`), a `7`-esen nem."""
+    (`6`-os) jelölőn a fázis belépője megáll (`frissítés`), a mai `8`-ason nem."""
     problems = []
     root = ctx.workdir / "up"
     root.mkdir(parents=True, exist_ok=True)
@@ -3673,12 +3693,12 @@ def _cc_upgrade(ctx):
     conv = set_marker(conventions(), 6) + old
     (root / "conventions.md").write_text(conv, encoding="utf-8")
     r = script(ctx, "conventions-check.py", "upgrade", "--conventions", "conventions.md", cwd=root)
-    expect(r, 1, "6 → 7", "02-lint", "03-type-check", "`plugin:` sor", problems=problems, label="a tételek")
+    expect(r, 1, "6 → 8", "02-lint", "03-type-check", "`plugin:` sor", problems=problems, label="a tételek")
     r = script(ctx, "conventions-check.py", "upgrade", "--apply", "--conventions", "conventions.md", cwd=root)
     expect(r, 0, "plugin-run.py --check 02-lint", problems=problems, label="--apply")
     text = (root / "conventions.md").read_text(encoding="utf-8")
-    if "**Konvenciók formátuma:** 7" not in text or "Statikus és biztonsági" in text or "## Kockázatok" not in text:
-        problems.append("az átvezetés után: a jelölő nem 7, a szakasz maradt, vagy a következő szakasz sérült")
+    if "**Konvenciók formátuma:** 8" not in text or "Statikus és biztonsági" in text or "## Kockázatok" not in text:
+        problems.append("az átvezetés után: a jelölő nem 8, a szakasz maradt, vagy a következő szakasz sérült")
     for name, cmd, prio in (("02-lint", "echo lint > {out_dir}/lint.txt", 10), ("03-type-check", "true", 20)):
         cfg_path = root / ".alespec-plugins" / name / "config.json"
         cfg = json.loads(cfg_path.read_text(encoding="utf-8")) if cfg_path.is_file() else {}
@@ -3690,7 +3710,7 @@ def _cc_upgrade(ctx):
     r = script(ctx, "conventions-check.py", "values", "--conventions", "conventions.md", cwd=root)
     expect(r, 0, problems=problems, label="values az átvezetés után")
     r = script(ctx, "conventions-check.py", "upgrade", "--conventions", "conventions.md", cwd=root)
-    expect(r, 0, "már a `7` formátumban", problems=problems, label="második futás")
+    expect(r, 0, "már a `8` formátumban", problems=problems, label="második futás")
     git(root, "init", "-q", "-b", "main")
     git(root, "add", "-A")
     git(root, "commit", "-q", "-m", "init")
@@ -3707,7 +3727,7 @@ def _cc_upgrade(ctx):
     r = script(ctx, "conventions-check.py", "upgrade", "--apply", "--conventions", "conventions.md", cwd=root2)
     expect(r, 0, problems=problems, label="üres tábla --apply")
     text = (root2 / "conventions.md").read_text(encoding="utf-8")
-    if "Statikus és biztonsági" in text or (root2 / ".alespec-plugins").exists() or "formátuma:** 7" not in text:
+    if "Statikus és biztonsági" in text or (root2 / ".alespec-plugins").exists() or "formátuma:** 8" not in text:
         problems.append("üres táblánál: nem csak a szakasz törlődött (és a jelölő)")
     root = project(ctx, set_marker(conventions(), 6))
     r = script(ctx, "main-ahead-check.py", "--skill", "as-write-spec", cwd=root)
@@ -3718,6 +3738,37 @@ def _cc_upgrade(ctx):
         problems.append(f"a 7-es fájl a belépőn: {(r.stdout or '')[-200:]}")
     return done(ctx, problems)
 
+
+
+def _cc_upgrade_prefix(ctx):
+    """E5/b — a `7` → `8` átvezetés: a `Tesztfájl-helyek` tábla `Prefix` oszlopa kategóriánként a javasolt
+    prefixszel (`unit` → `U`, `ui` → ütközés miatt `UI`, `e2e-dev` → `E2E-DEV`, a kézi `manual` → `M`, a
+    minta nélküli `coverage` → `—`), a régi egyfájlos leltárhoz az átalakítás tétele és a következő parancs;
+    az `--apply` után a jelölő `8`, a tábla három oszlopos, a második futás tétel nélküli."""
+    problems = []
+    root = ctx.workdir / "up8"
+    (root / "docs-generated").mkdir(parents=True)
+    (root / "docs-generated" / "test-description.md").write_text("# Leltár\n", encoding="utf-8")
+    table = ("## Teszt-futtatás\n\n**Teszt-kategóriák:** unit, ui, e2e-dev, manual, coverage\n\n### Tesztfájl-helyek\n\n"
+             "| Kategória | Glob |\n|---|---|\n| unit | `test/unit/**` |\n| ui | `test/ui/**` |\n"
+             "| e2e-dev | `test/e2e/**` |\n| manual | — |\n| coverage | — |\n\n## Kockázatok\n\nnincs\n")
+    (root / "conventions.md").write_text("# Projekt konvenciók\n\n**Konvenciók formátuma:** 7\n\n" + table,
+                                         encoding="utf-8")
+    r = script(ctx, "conventions-check.py", "upgrade", "--conventions", "conventions.md", cwd=root)
+    expect(r, 1, "`unit` → `U`", "`ui` → `UI`", "`e2e-dev` → `E2E-DEV`", "`manual` → `M`", "`coverage` → `—`",
+           "test-description.md", "7 → 8", problems=problems, label="a tételek")
+    r = script(ctx, "conventions-check.py", "upgrade", "--apply", "--conventions", "conventions.md", cwd=root)
+    expect(r, 0, "test-inventory-check.py --migrate", problems=problems, label="--apply")
+    text = (root / "conventions.md").read_text(encoding="utf-8")
+    for want in ("**Konvenciók formátuma:** 8", "| Kategória | Glob | Prefix |", "|---|---|---|",
+                 "| unit | `test/unit/**` | `U` |", "| e2e-dev | `test/e2e/**` | `E2E-DEV` |", "| manual | — | `M` |",
+                 "| coverage | — | — |", "## Kockázatok"):
+        if want not in text:
+            problems.append(f"az átvezetés után hiányzik: {want!r}")
+    (root / "docs-generated" / "test-description.md").unlink()
+    r = script(ctx, "conventions-check.py", "upgrade", "--conventions", "conventions.md", cwd=root)
+    expect(r, 0, "már a `8` formátumban", problems=problems, label="második futás")
+    return done(ctx, problems)
 
 def _mac_suspended(vcs):
     def run(ctx):
@@ -4202,7 +4253,7 @@ def _ci_pre_format(ctx):
 
 def _mac_format_only(ctx):
     """`--format-only`: önálló mód, kivétel nélkül csak a jelölő — régi (`2`, `3`, `4`, `5`, `6`) `exit 1` a
-    CI-re szabott szöveggel, a mai (`7`) `exit 0` és a jelölő értéke, előrement fő ág és `undecided`
+    CI-re szabott szöveggel, a mai (`8`) `exit 0` és a jelölő értéke, előrement fő ág és `undecided`
     mező mellett is; `conventions.md` nélkül `exit 2`."""
     problems = []
     base = conventions(pr="undecided")
@@ -4224,12 +4275,15 @@ def _mac_format_only(ctx):
     r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
     expect(r, 1, "régi formátumú", "`6`", "/as-project-setup frissítés", problems=problems, label="jelölő 6")
     (root / "conventions.md").write_text(set_marker(base, 7), encoding="utf-8")
+    r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
+    expect(r, 1, "régi formátumú", "`7`", "/as-project-setup frissítés", problems=problems, label="jelölő 7")
+    (root / "conventions.md").write_text(set_marker(base, 8), encoding="utf-8")
     git(root, "switch", "-q", "main")
     git(root, "commit", "-q", "--allow-empty", "-m", "előre")
     git(root, "push", "-q", "origin", "main")
     git(root, "switch", "-q", "feature/cycle-01-x")
     r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
-    expect(r, 0, "7", problems=problems, label="jelölő 7, előrement fő ág, undecided mező")
+    expect(r, 0, "8", problems=problems, label="jelölő 8, előrement fő ág, undecided mező")
     (root / "conventions.md").unlink()
     r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
     expect(r, 2, "conventions.md", problems=problems, label="conventions.md nélkül")
@@ -5725,7 +5779,7 @@ def _pcm_request_file(ctx):
 
 # ── alespec-issue — az ügyféladat-szűrés (`scan --strict`, a `send` kapuja) ───
 
-ISSUE_CONV = ("# K\n\n**Konvenciók formátuma:** 7\n\n## Ale-spec hibajelentés\n\n"
+ISSUE_CONV = ("# K\n\n**Konvenciók formátuma:** 8\n\n## Ale-spec hibajelentés\n\n"
               "**Hibajelentés célja:** `{target}`\n**Projekt-kód:** PRJ-42\n{terms}"
               "**Hibajelentés parancs:** cp {{file}} ../sent-issue.md\n")
 ISSUE_FULL = ("# A keret elakadt az apps/acme-bank/login modulon\n\n**Érintett ciklus:** cycle-03-login\n"
@@ -6036,7 +6090,8 @@ def _ds22_cycle_dir(ctx):
 def _tic_unittest_paths(ctx):
     """A teszt-leltár kapuja (`item_paths`) a `unittest` parancs tesztfájlját feloldja: a
     `discover -s tests -p <fájl>` mintáját a `-s` mappában, a `-m unittest tests.modul.Osztály`
-    alakot a `tests/modul.py`-ra; a pytest-útvonal változatlanul."""
+    alakot a `tests/modul.py`-ra; a pytest-útvonal változatlanul; a JVM-es szelektor (Maven `-Dit.test=Osztály#m`,
+    Gradle `--tests csomag.Osztály.m`) az osztály forrásfájljára, a `target/` másolata nélkül."""
     root = ctx.workdir / "proj"
     (root / "tests").mkdir(parents=True)
     (root / "tests" / "test_a.py").write_text("x = 1\n", encoding="utf-8")
@@ -6051,28 +6106,104 @@ def _tic_unittest_paths(ctx):
              "    item = {'fields': {fld('f_run_command'): cmd}, 'steps': []}\n"
              "    out.append(sorted(m.item_paths(item, Path(sys.argv[2]))[0]))\n"
              "print(json.dumps(out))\n")
+    (root / "src" / "test" / "java" / "com" / "x").mkdir(parents=True)
+    (root / "src" / "test" / "java" / "com" / "x" / "FooIT.java").write_text("class FooIT {}\n", encoding="utf-8")
+    (root / "target" / "x").mkdir(parents=True)
+    (root / "target" / "x" / "FooIT.java").write_text("// generált másolat\n", encoding="utf-8")
     cmds = ["python3 -m unittest discover -s tests -p test_a.py -k test_one",
-            "python3 -m unittest -v tests.test_a.T.test_one", "pytest tests/test_a.py::test_one"]
+            "python3 -m unittest -v tests.test_a.T.test_one", "pytest tests/test_a.py::test_one",
+            "./mvnw -B verify -Dit.test=FooIT#bar -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false",
+            "./gradlew test --tests com.x.FooIT.bar"]
     r = ctx.run([sys.executable, "-c", probe, str(SCRIPTS), str(root), json.dumps(cmds)], cwd=ctx.workdir,
                 stdin_devnull=True, timeout=60)
     try:
         got = json.loads(r.stdout)
     except ValueError:
         got = None
-    want = [["tests/test_a.py"]] * 3
+    want = [["tests/test_a.py"]] * 3 + [["src/test/java/com/x/FooIT.java"]] * 2
     return done(ctx, [] if got == want else [f"item_paths: rc={r.returncode} {got} (várt: {want}) — "
                                               f"{(r.stderr or '').strip()[-300:]}"])
 
-def _tic_old_tl(ctx):
-    """A régi, magyar rövidítésű leltár-azonosító (`TL-NNN`): a kapu `exit 1`-gyel megáll, és a `TI-NNN`
-    javító parancsát adja (visszafelé kompatibilitás nincs)."""
-    root = ctx.workdir / "proj-tl"
+TIC_CONV = ("# Konvenciók\n\n## Teszt-futtatás\n\n**Teszt-kategóriák:** unit, manual\n\n### Tesztfájl-helyek\n\n"
+            "| Kategória | Glob | Prefix |\n|---|---|---|\n| unit | `test/unit/test_*.py` | {u} |\n| manual | — | `M` |\n")
+TIC_LEGACY = ("# Teszt-leltár\n\n## unit\n\n### TI-001 — Az egészség-végpont\n\n- **Környezet:** local\n- **Cél:** UP\n"
+              "- **Lépések:**\n  1. `pytest test/unit/test_health.py::test_up`\n- **Elvárt eredmény:** `UP`\n"
+              "- **Futtató parancs:** `python3 -m pytest test/unit/test_health.py::test_up -q`\n- **Recept:** R01\n"
+              "- **Utolsó futás:** 2026-11-30 (local)\n- **Forrás-ciklus:** cycle-01\n\n"
+              "### TL-002 — Régi — **Kivezetve**\n\n- **Kivezetve:** megszűnt, utódja TI-001\n- **Forrás-ciklus:** cycle-01\n")
+TIC_TC = "# Teszt-konvenciók\n\n## 1. Recept-regiszter\n\n### R01 — Indítás\n\n- **Leltár-tételek:** TI-001\n"
+TIC_MANUAL = ("# TI-M-0001 — Kiadás előtt a nyitólap betölt\n\n- **Környezet:** remote\n- **Cél:** a nyitólap betölt\n"
+              "- **Lépések:**\n  1. a `https://app.example.local/` megnyitása → a verziószám\n"
+              "- **Elvárt eredmény:** a nyitólap betölt\n- **Utolsó futás:** 2026-11-30 (remote)\n"
+              "- **Forrás-ciklus:** cycle-01\n")
+
+
+def _tic_layout(ctx):
+    """A kategória-mappás leltár (`docs-generated/test-inventory/<kategória>/TI-<PREFIX>-NNNN.md`): a régi,
+    egyfájlos leltárnál a kapu megáll az átalakítás parancsával; prefix nélkül a `--migrate` nem bont; a
+    prefixszel szétbont (a `TL-`/`TI-` régi számok kategóriánként `TI-U-0001`-től, a hivatkozások — a
+    tételben és a `test-conventions.md`-ben — átírva, a régi fájl törölve, az index kész), és a kapu zöld; a
+    kézi (minta nélküli) kategória tétele futtató parancs nélkül is zöld; a hézag, a rossz prefix, a fájlnév-
+    eltérés, a gyökérben álló fájl, az elavult index és a prefix-ütközés `FAIL` (az idegen prefixű tétel nem
+    számít a kategória számozásába); a `--write-index` javítja az
+    indexet; a hiányzó tesztfájlhoz a váz a kategória következő számát és fájl-útvonalát adja."""
+    root = ctx.workdir / "proj-inv"
     (root / "docs-generated").mkdir(parents=True)
-    (root / "conventions.md").write_text("# K\n", encoding="utf-8")
-    (root / "docs-generated" / "test-description.md").write_text("# Leltár\n\n### TL-001 — régi\n", encoding="utf-8")
-    r = script(ctx, "test-inventory-check.py", cwd=root)
+    (root / "specs").mkdir()
+    (root / "test" / "unit").mkdir(parents=True)
+    (root / "test" / "unit" / "test_health.py").write_text("def test_up():\n    pass\n", encoding="utf-8")
+    (root / "conventions.md").write_text(TIC_CONV.format(u="—"), encoding="utf-8")
+    (root / "docs-generated" / "test-description.md").write_text(TIC_LEGACY, encoding="utf-8")
+    (root / "specs" / "test-conventions.md").write_text(TIC_TC, encoding="utf-8")
+    inv = root / "docs-generated" / "test-inventory"
     problems = []
-    expect(r, 1, "TL-NNN", "TI-NNN", "sed -i", problems=problems, label="régi TL-azonosító")
+    r = script(ctx, "test-inventory-check.py", cwd=root)
+    expect(r, 1, "test-description.md", "--migrate", problems=problems, label="régi leltár")
+    r = script(ctx, "test-inventory-check.py", "--migrate", cwd=root)
+    expect(r, 1, "`unit`", problems=problems, label="átalakítás prefix nélkül")
+    (root / "conventions.md").write_text(TIC_CONV.format(u="`U`"), encoding="utf-8")
+    r = script(ctx, "test-inventory-check.py", "--migrate", cwd=root)
+    expect(r, 0, "TI-001 → TI-U-0001", "TL-002 → TI-U-0002", problems=problems, label="átalakítás")
+    if (root / "docs-generated" / "test-description.md").exists():
+        problems.append("a régi leltár megmaradt")
+    t2 = (inv / "unit" / "TI-U-0002.md").read_text(encoding="utf-8") if (inv / "unit" / "TI-U-0002.md").is_file() else ""
+    if "utódja TI-U-0001" not in t2:
+        problems.append(f"a tétel hivatkozása nincs átírva: {t2!r}")
+    if "TI-U-0001" not in (root / "specs" / "test-conventions.md").read_text(encoding="utf-8"):
+        problems.append("a test-conventions.md hivatkozása nincs átírva")
+    (inv / "manual").mkdir()
+    (inv / "manual" / "TI-M-0001.md").write_text(TIC_MANUAL, encoding="utf-8")
+    r = script(ctx, "test-inventory-check.py", cwd=root)
+    expect(r, 1, "manual-inventory.md", "--write-index", problems=problems, label="új kategória index nélkül")
+    r = script(ctx, "test-inventory-check.py", "--write-index", cwd=root)
+    expect(r, 0, "Összesített státusz: PASS", problems=problems, label="átalakítás + kézi tétel után")
+    idx = (inv / "unit" / "unit-inventory.md").read_text(encoding="utf-8")
+    if "[TI-U-0001](TI-U-0001.md)" not in idx or "`test/unit/test_health.py`" not in idx or "Kivezetve" not in idx:
+        problems.append(f"az index: {idx!r}")
+    # hibák: hézag (TI-U-0002 törölve), rossz prefix (TI-X-0003 a unit-ban), fájlnév-eltérés, gyökér-fájl
+    (inv / "unit" / "TI-U-0002.md").rename(inv / "unit" / "TI-U-0003.md")
+    (inv / "unit" / "TI-X-0004.md").write_text("# TI-X-0004 — x\n\n- **Forrás-ciklus:** cycle-01\n- Kivezetve\n",
+                                               encoding="utf-8")
+    (inv / "stray.md").write_text("x\n", encoding="utf-8")
+    (inv / "unit" / "TI-U-0005.md").write_text("# TI-U-0005 — y\n\n- **Forrás-ciklus:** cycle-01\n- Kivezetve\n",
+                                               encoding="utf-8")
+    r = script(ctx, "test-inventory-check.py", "--write-index", cwd=root)
+    expect(r, 1, "TI-U-0003` — ", "TI-U-0004` — ", "TI-X-0004` — ", "TI-U-0003.md", "stray.md", problems=problems,
+           label="hibák")
+    for f in (inv / "unit" / "TI-X-0004.md", inv / "stray.md", inv / "unit" / "TI-U-0005.md"):
+        f.unlink()
+    (inv / "unit" / "TI-U-0003.md").rename(inv / "unit" / "TI-U-0002.md")
+    # új tesztfájl → váz a kategória következő számával; prefix-ütközés
+    (root / "test" / "unit" / "test_more.py").write_text("def test_b():\n    pass\n", encoding="utf-8")
+    r = script(ctx, "test-inventory-check.py", "--write-index", cwd=root)
+    expect(r, 1, "test/unit/test_more.py", "docs-generated/test-inventory/unit/TI-U-0003.md", problems=problems,
+           label="váz")
+    (root / "conventions.md").write_text(TIC_CONV.format(u="`m`"), encoding="utf-8")
+    r = script(ctx, "test-inventory-check.py", "--write-index", cwd=root)
+    expect(r, 1, "`unit` → `m`", problems=problems, label="rossz prefix")
+    (root / "conventions.md").write_text(TIC_CONV.format(u="`M`"), encoding="utf-8")
+    r = script(ctx, "test-inventory-check.py", "--write-index", cwd=root)
+    expect(r, 1, "`M` — ", "(`manual`, `unit`)", problems=problems, label="prefix-ütközés")
     return done(ctx, problems)
 
 
@@ -6540,13 +6671,43 @@ def _dod_plan_chain(ctx):
         problems.append(f"rc={r.returncode} (várt 1) {rows} — {(r.stdout + r.stderr).strip()[-300:]}")
     return done(ctx, problems)
 
+def _dod_cmd_plan_chain(ctx):
+    """Egy leírás-alakú `cmd:` bizonyíték (`cmd: a build és a formátum-ellenőrzés a terv szerint`) a terv láncán
+    oldódik fel: a `Spec-lefedettség` `DoD-04` → `TS-06`, a forgatókönyv lépésének parancsa
+    (`./mvnw -B -ntp clean verify`) a lefutott kategória parancsával (`./mvnw -B verify`) egyenértékű → annak az
+    állapota: zöld → ✓, bukott → ✗; egyenértékű lefutott parancs nélkül ✗ marad."""
+    c = "specs/cycle-01-x"
+    spec = ("# Spec\n\n## Definition of done\n\n- [ ] **DoD-04** — a build zöld\n"
+            "      · _bizonyíték:_ `cmd: a build és a formátum-ellenőrzés a terv szerint`\n")
+    probe = ("import sys; sys.path.insert(0, sys.argv[1])\n"
+             "from lang_keys import sec\n"
+             "print(sec('plan_test_scenarios') + '\\n' + sec('test_specification') + '\\n' + sec('spec_coverage'))\n")
+    r = ctx.run([sys.executable, "-c", probe, str(SCRIPTS)], cwd=ctx.workdir, stdin_devnull=True, timeout=60)
+    sc, ts, cov = r.stdout.strip().splitlines()
+    plan = (f"# Terv\n\n## {sc}\n\n#### TS-06 [local] — a build  (DoD-04)\n\n| # | Lépés | Hívás | Elvárt |\n"
+            "|---|---|---|---|\n| 1 | build | `./mvnw -B -ntp clean verify` | `0` |\n\n"
+            f"## {ts}\n\n### {cov}\n\n| Spec | Terv | Szint |\n|---|---|---|\n| DoD-04 | TS-06 | build |\n")
+    rd = f"{c}/test-report/validate/round-01"
+    problems = []
+    for cmd, status, want_rc, want in (("./mvnw -B verify", "PASS", 0, "✓"), ("./mvnw -B verify", "FAIL", 1, "✗"),
+                                       ("./mvnw -B test", "PASS", 1, "✗")):
+        results = json.dumps({"results": [{"kategoria": "integration", "parancs": cmd, "status": status}]})
+        root = project(ctx, conventions(), files={f"{c}/spec.md": spec, f"{c}/plan.md": plan,
+                                                  f"{rd}/results.json": results}, vcs=False)
+        r = script(ctx, "dod-check.py", c, "--round-dir", rd, cwd=root)
+        row = next((ln.split("|")[2].strip() for ln in r.stdout.splitlines() if ln.startswith("| DoD-04")), None)
+        if r.returncode != want_rc or row != want:
+            problems.append(f"{cmd} {status}: rc={r.returncode} (várt {want_rc}) {row} — {(r.stdout + r.stderr).strip()[-300:]}")
+    return done(ctx, problems)
+
+
 def _dod_ti_reuse(ctx):
     """Egy meglévő, újrahasznált teszttel (`TI-NNN`) bizonyított DoD: a `Spec-lefedettség` `DoD-01` →
-    `TI-001`, a leltár-tétel futtató parancsának szelektora (`::test_up`) a zöld `test_up` → ✓; a bukott
+    `TI-U-0001`, a leltár-tétel futtató parancsának szelektora (`::test_up`) a zöld `test_up` → ✓; a bukott
     teszt → ✗."""
     c = "specs/cycle-01-x"
     spec = "# Spec\n\n## Definition of done\n\n- [ ] **DoD-01** — a\n      · _bizonyíték:_ `[tesztnév: az egészség-végpont]`\n"
-    plan = "# Terv\n\n## {ts}\n\n### {cov}\n\n| Spec | Terv | Szint |\n|---|---|---|\n| DoD-01 | `TI-001` | unit |\n"
+    plan = "# Terv\n\n## {ts}\n\n### {cov}\n\n| Spec | Terv | Szint |\n|---|---|---|\n| DoD-01 | `TI-U-0001` | unit |\n"
     probe = ("import sys; sys.path.insert(0, sys.argv[1])\n"
              "from lang_keys import sec\n"
              "print(sec('test_specification') + '\\n' + sec('spec_coverage'))\n")
@@ -6561,11 +6722,11 @@ def _dod_ti_reuse(ctx):
         root = project(ctx, conventions(), files={f"{c}/spec.md": spec, f"{rd}/results.json": results,
                                                   f"{c}/plan.md": plan.format(ts=ts, cov=cov),
                                                   "test/unit/test_health.py": "def test_up():\n    pass\n",
-                                                  "docs-generated/test-description.md": TR_INVENTORY},
+                                                  "docs-generated/test-inventory/unit/TI-U-0001.md": TR_INV_U1},
                        vcs=False)
         r = script(ctx, "dod-check.py", c, "--round-dir", rd, cwd=root)
         row = next((ln.split("|")[2].strip() for ln in r.stdout.splitlines() if ln.startswith("| DoD-01")), None)
-        if r.returncode != want_rc or row != want or "TI-001" not in r.stdout:
+        if r.returncode != want_rc or row != want or "TI-U-0001" not in r.stdout:
             problems.append(f"{status}: rc={r.returncode} (várt {want_rc}) {row} — {(r.stdout + r.stderr).strip()[-400:]}")
     return done(ctx, problems)
 
@@ -7672,7 +7833,7 @@ for c in cases:
                 continue
             pth.parent.mkdir(parents=True, exist_ok=True)
             pth.write_text(body, encoding="utf-8")
-        agc.check_test_reuse(text, pathlib.Path("."), f)
+        agc.check_test_reuse(text, pathlib.Path("."), f, pathlib.Path("conventions.md"))
         agc.check_spec_coverage_scenarios(text, f)
     elif c["check"] == "devtest_env":
         agc.check_dev_test_env(text, f)
@@ -7984,6 +8145,28 @@ def _mtg_mg11_ts_refs(ctx):
             problems.append(f"{cycle}: plan.md nélkül MG11 lelet: {hits}")
     return done(ctx, problems)
 
+def _mtg_mg12_ti_refs(ctx):
+    """`MG12`: a csoport-fejléc leltár-hivatkozása (`TI-…`) létező, nem kivezetett tétel — a létező
+    `TI-U-0001` nem lelet, a kivezetett `TI-U-0002` és a nem létező `TI-U-0009` igen."""
+    root = ctx.workdir / "mg12"
+    problems = []
+    for rel, body in TR_FILES.items():
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
+        (root / rel).write_text(body, encoding="utf-8")
+    doc = ("# Manuális tesztterv\n\n**Státusz:** Tervezett\n\n## 4. Kézi tesztcsoportok\n\n"
+           "### TG-01 — Egy  (DoD-01 · TI-U-0001)\n\nx\n\n### TG-02 — Kettő  (DoD-01 · TI-U-0002, TI-U-0009)\n\nx\n")
+    d = root / "specs" / "cycle-01-a"
+    d.mkdir(parents=True)
+    (d / "manual-test-plan.md").write_text(doc, encoding="utf-8")
+    r = script(ctx, "manual-test-gate-check.py", "specs/cycle-01-a", cwd=root)
+    out = (r.stdout or "") + (r.stderr or "")
+    hits = [l for l in out.splitlines() if "[MG12]" in l]
+    if len(hits) != 2 or not any("TI-U-0002" in h for h in hits) or not any("TI-U-0009" in h for h in hits) \
+            or any("TI-U-0001" in h for h in hits):
+        problems.append(f"az MG12 leletek: {hits} — {out.strip()[-400:]}")
+    return done(ctx, problems)
+
+
 HT_CONV = "# K\n\n- **{https}:** igen\n"
 HT_SECS = ["environment_coords", "plan_http_exceptions", "plan_http_exceptions_test", "testing_strategy",
            "e2e_infrastructure", "test_specification", "unit_tests"]
@@ -8057,10 +8240,14 @@ def _ag_ti1_reference(ctx):
     return done(ctx, problems)
 
 
-TR_INVENTORY = ("# Teszt-leltár\n\n## unit\n\n### TI-001 — Az egészség-végpont\n\n- **Környezet:** local\n"
-                "- **Futtató parancs:** `python3 -m pytest test/unit/test_health.py::test_up -q`\n"
-                "- **Forrás-ciklus:** cycle-01\n\n### TI-002 — Régi\n\n- **Állapot:** Kivezetve — cycle-02\n"
-                "- **Forrás-ciklus:** cycle-01\n")
+TR_INV_U1 = ("# TI-U-0001 — Az egészség-végpont\n\n- **Környezet:** local\n"
+             "- **Futtató parancs:** `python3 -m pytest test/unit/test_health.py::test_up -q`\n"
+             "- **Forrás-ciklus:** cycle-01\n")
+TR_INV_U2 = "# TI-U-0002 — Régi\n\n- **Állapot:** Kivezetve — cycle-02\n- **Forrás-ciklus:** cycle-01\n"
+TR_INV_M1 = "# TI-M-0001 — Kézi ellenőrzés\n\n- **Környezet:** remote\n- **Forrás-ciklus:** cycle-01\n"
+TR_FILES = {"docs-generated/test-inventory/unit/TI-U-0001.md": TR_INV_U1,
+            "docs-generated/test-inventory/unit/TI-U-0002.md": TR_INV_U2,
+            "docs-generated/test-inventory/manual/TI-M-0001.md": TR_INV_M1}
 TR_PLAN = ("## {plan_test_scenarios}\n\n#### TS-01 [local] — a\n\nx\n\n"
            "## {machine_run_table}\n\n" + DT_HEAD.replace("{", "{{").replace("}", "}}") + "{row}"
            "\n## {regression_impact}\n\n| TI | Tesztfájl | Miért |\n|---|---|---|\n{reg}\n"
@@ -8069,21 +8256,22 @@ TR_PLAN = ("## {plan_test_scenarios}\n\n#### TS-01 [local] — a\n\nx\n\n"
 
 
 def _ag_tr_reuse(ctx):
-    """`TR1`–`TR4` — a meglévő teszt újrahasznosítása: leltár nélkül a `TI-001` hivatkozás `TR1`; a
-    leltárral a helyes terv (a fájl-blokk és a regressziós sor a `TI-001`-et nevezi, a `unit` kategória
-    `validate` fázisban fut, a `Spec-lefedettség` sora csak `TI-001`-et nevez — `TS7` nélkül) tiszta; a
-    rossz tervben a kivezetett `TI-002` és a nem létező `TI-009` `TR1`, a meg nem nevezett fájl-blokk
-    `TR2`, a regressziós sor `TR3`, a csak `implement` fázisú `unit` sor mellett a `TI-001` `TR4`."""
+    """`TR1`–`TR4` — a meglévő teszt újrahasznosítása: leltár nélkül a `TI-U-0001` hivatkozás `TR1`; a
+    leltárral a helyes terv (a fájl-blokk és a regressziós sor a `TI-U-0001`-et nevezi, a `unit` kategória
+    `validate` fázisban fut, a `Spec-lefedettség` sora csak `TI-U-0001`-et nevez — `TS7` nélkül) tiszta; a
+    rossz tervben a kivezetett `TI-U-0002` és a nem létező `TI-U-0009` `TR1`, a meg nem nevezett fájl-blokk
+    `TR2`, a regressziós sor `TR3`, a csak `implement` fázisú `unit` sor mellett a `TI-U-0001` `TR4`; a kézi
+    (minta nélküli) kategória `TI-M-0001` tétele `TR4` nélkül (kézzel hajtják végre)."""
     secs = ["plan_test_scenarios", "machine_run_table", "regression_impact", "test_specification", "unit_tests",
             "spec_coverage"]
-    files = {"test/unit/test_health.py": "def test_up():\n    pass\n",
-             "docs-generated/test-description.md": TR_INVENTORY}
+    files = dict({"test/unit/test_health.py": "def test_up():\n    pass\n",
+                  "conventions.md": TIC_CONV.format(u="`U`")}, **TR_FILES)
     good = TR_PLAN.replace("{row}", "| unit | gyors | — | `python3 -c pass` | — | junit | — | local | validate |\n") \
-        .replace("{reg}", "| TI-001 | `test/unit/test_health.py` | a végpont változik |") \
-        .replace("{head}", "(bővítés: TI-001)").replace("{cov}", "| DoD-01 | `TI-001` | unit |\n")
+        .replace("{reg}", "| TI-U-0001 | `test/unit/test_health.py` | a végpont változik |") \
+        .replace("{head}", "(bővítés: TI-U-0001)").replace("{cov}", "| DoD-01 | `TI-U-0001` | unit |\n| DoD-02 | `TI-M-0001` | kézi |\n")
     bad = TR_PLAN.replace("{row}", "| unit | gyors | — | `python3 -c pass` | — | junit | — | local | implement |\n") \
         .replace("{reg}", "| — | `test/unit/test_health.py` | a végpont változik |") \
-        .replace("{head}", "(új)").replace("{cov}", "| DoD-01 | `TS-01`, `TI-001`, `TI-002`, `TI-009` | unit |\n")
+        .replace("{head}", "(új)").replace("{cov}", "| DoD-01 | `TS-01`, `TI-U-0001`, `TI-U-0002`, `TI-U-0009` | unit |\n")
     cases = [{"check": "tr", "secs": secs, "plan": good, "files": {k: None for k in files}},
              {"check": "tr", "secs": secs, "plan": good, "files": files},
              {"check": "tr", "secs": secs, "plan": bad, "files": files}]
@@ -10064,6 +10252,7 @@ CASES = [
     ("framework-files/alespec-plugins", _pl_project_owned),
     ("install-helper/plugins-upgrade", _install_plugins_upgrade),
     ("conventions-check/upgrade-7", _cc_upgrade),
+    ("conventions-check/upgrade-8-prefix", _cc_upgrade_prefix),
     ("main-ahead-check/suspended", _mac_suspended(True)),
     ("main-ahead-check/suspended-no-vcs", _mac_suspended(False)),
     ("main-ahead-check/undecided-required", _mac_undecided),
@@ -10169,7 +10358,7 @@ CASES = [
     ("test-substance-check/playwright", _tsc_playwright),
     ("test-substance-check/unittest-pattern", _tsc_unittest_pattern),
     ("test-inventory-check/unittest-paths", _tic_unittest_paths),
-    ("test-inventory-check/old-tl-ids", _tic_old_tl),
+    ("test-inventory-check/layout", _tic_layout),
     ("check-log-append/quoted-args", _cla_quoted_args),
     ("ds22-gate-check/cycle-dir", _ds22_cycle_dir),
     ("failure-counter/under-test-report", _fc_misplaced),
@@ -10183,6 +10372,8 @@ CASES = [
     ("dod-check/text-cases", _dod_text_cases),
     ("dod-check/plan-chain", _dod_plan_chain),
     ("dod-check/ti-reuse", _dod_ti_reuse),
+    ("dod-check/cmd-plan-chain", _dod_cmd_plan_chain),
+    ("manual-test-gate-check/mg12-ti-refs", _mtg_mg12_ti_refs),
     ("analyze-gate-check/open-assumption", _ag_open_assumption),
     ("small-change-check/levels", _scc_levels),
     ("cycle-open/small-change", _sc_open),
@@ -10432,7 +10623,8 @@ def _trr_flow(ctx):
     """A gyakorló kör-futtató (`training-round.py`): éles telepítésben minden alparancsa `exit 2`;
     gyakorló telepítésben a `close` a kör gépi adataiból és a review-ból zár — bukott teszt és `MF-01`
     → `exit 1`, a munkalista a két javítóval, a `SG-01` „nem javítjuk”; a 2. kör (csak egy bizonyítatlan
-    DoD) → `exit 3`, az előző kör `MF-01`-e lezárult; az `accept` után a záró kapu átenged."""
+    DoD; a review az előző kör tételei közt `MF-01 — lezárva` sort hoz, ez nem nyitott Must fix) → `exit 3`, az
+    előző kör `MF-01`-e lezárult; az `accept` után a záró kapu átenged."""
     problems = []
     cyc = "specs/cycle-01-x"
     root = project(ctx, conventions(), cycle="cycle-01-x")
@@ -10461,12 +10653,36 @@ def _trr_flow(ctx):
         return rd
 
     test_item = {"id": "test_a", "what": "bukott teszt (unit)", "fixer": "as-implement-fixer", "check": "pytest"}
+    # a plugin-tétel szövege teljesen a munkalistába kerül (a Sonar lefedettségi tételének lényege a végén áll)
+    long_text = "x" * 700 + " sonar.tests=src/test/java VÉGE"
+    plugdir = base / "round-01" / "plugins" / "validate_scan"
+    plugdir.mkdir(parents=True, exist_ok=True)
+    (plugdir / "plugin-run-summary.json").write_text(json.dumps({"results": [
+        {"instance": "02-sonar", "status": "FAIL_FIXABLE", "out_dir": "x",
+         "items": [{"id": "qg:new_coverage", "text": long_text}]}]}), encoding="utf-8")
+    sys.path.insert(0, str(gy))
+    import importlib.util as _ilu
+    _spec = _ilu.spec_from_file_location("_trr_mod", gy / "training-round.py")
+    _mod = _ilu.module_from_spec(_spec)
+    try:
+        _spec.loader.exec_module(_mod)
+        _bad, _items = _mod.plugin_items(base / "round-01")
+        if not _items or not _items[0]["what"].endswith("VÉGE"):
+            problems.append(f"a plugin-tétel szövege csonkolva: {(_items or [{}])[0].get('what', '')[-60:]!r}")
+    except SystemExit:
+        pass
+    finally:
+        sys.path.remove(str(gy))
     dod_item = {"id": "DoD-02", "what": "nincs bizonyíték", "fixer": "as-implement-fixer", "unproven": True}
     rd = open_round(1, [test_item], "## Must fix\n\n- **MF-01** — `src/a.py:3` — hiba\n\n## Suggested\n\n"
                                     "- **SG-01** — `src/a.py:9` — javaslat\n")
+    # egy korábbi futásból ottmaradt, gépi adat nélküli `round-02/` mappa nem kör
+    (base / "round-02" / "review-input").mkdir(parents=True)
+    (base / "round-02" / "review-input" / "review.diff").write_text("x\n", encoding="utf-8")
     r = run(gy, "close", cyc)
     expect(r, 1, "validate-task.md", "as-review-fixer: MF-01", "as-implement-fixer: test_a", problems=problems,
-           label="1. kör: javítás jön")
+           label="1. kör: javítás jön (az ottmaradt round-02 mellett is)")
+    shutil.rmtree(base / "round-02")
     wl = (rd / "validate-task.md").read_text(encoding="utf-8") if (rd / "validate-task.md").is_file() else ""
     if "MF-01" not in wl or "test_a" not in wl or "SG-01" in wl:
         problems.append(f"a munkalista: {wl!r}")
@@ -10486,7 +10702,9 @@ def _trr_flow(ctx):
         problems.append(f"a rövidített azonosító nem igazodott: {items}")
     if "src/fixed_new.py" not in json.loads((rd / "training-round.json").read_text(encoding="utf-8")).get("new_files", []):
         problems.append("az új fájl nincs a záró commit listáján")
-    rd2 = open_round(2, [dod_item], None)
+    # a 2. kör review-ja az előző kör lezárt tételét a saját listájában sorolja — az nem nyitott Must fix
+    rd2 = open_round(2, [dod_item], "## Az előző kör tételei\n\n- **MF-01** — lezárva: `src/a.py:3` javítva\n\n"
+                                    "## Must fix\n\nNincs.\n\n## Suggested\n\n- **SG-02** — `src/a.py:4` — x\n")
     r = run(gy, "close", cyc)
     expect(r, 3, "accept", "DoD-02", problems=problems, label="2. kör: gyakorló elfogadás jön")
     close2 = json.loads((rd2 / "close.json").read_text(encoding="utf-8"))
@@ -10498,6 +10716,66 @@ def _trr_flow(ctx):
         if (base / "training-accept.json").is_file() else {}
     if acc.get("round") != 2 or "DoD-02" not in acc.get("items", []):
         problems.append(f"a training-accept.json: {acc}")
+    return done(ctx, problems)
+
+
+def _trr_green(ctx):
+    """A gyakorló kör-futtató zöld köre: tétel és Must fix nélkül a `close` `exit 0`, és a riport fejlécének
+    végállapota `PASS` (nem marad „folyamatban”)."""
+    problems = []
+    cyc = "specs/cycle-01-x"
+    root = project(ctx, conventions(), cycle="cycle-01-x")
+    gy = _ta_tools(ctx, True)
+    env = dict(os.environ, **GIT_ENV)
+    for k in CI_ENV_KEYS:
+        env.pop(k, None)
+    report = f"{cyc}/test-report/validate/validation-report.md"
+    r = ctx.run([sys.executable, str(gy / "round-log.py"), "open", report, "--type", "full", "--timestamp",
+                 "2026-12-01 10:01"], cwd=root, env=env, stdin_devnull=True, timeout=60)
+    expect(r, 0, problems=problems, label="a kör nyitása")
+    rd = root / cyc / "test-report" / "validate" / "round-01"
+    rd.mkdir(parents=True, exist_ok=True)
+    (rd / "training-round.json").write_text(json.dumps({"type": "full", "round": 1, "items": [], "dod": []}),
+                                            encoding="utf-8")
+    (rd / "code-review.md").write_text("## Must fix\n\nNincs.\n\n## Suggested\n\n- **SG-01** — `a.py:1` — x\n",
+                                       encoding="utf-8")
+    r = ctx.run([sys.executable, str(gy / "training-round.py"), "close", cyc], cwd=root, env=env,
+                stdin_devnull=True, timeout=120)
+    expect(r, 0, problems=problems, label="zöld kör")
+    head = (root / report).read_text(encoding="utf-8").split("\n## ", 1)[0]
+    status = next((l for l in head.splitlines() if "PASS" in l and "**" in l), None)
+    if not status:
+        problems.append(f"a riport fejlécében nincs PASS végállapot: {head[-500:]!r}")
+    return done(ctx, problems)
+
+
+def _trr_escalation(ctx):
+    """A javító ESZKALÁCIÓ-val tér vissza (egyetlen `JAVÍTVA:` sor sincs): a `close` kiírja a javító kötött
+    utasítását (a munkalista és a kör mappája); a `fix-end` `--fixed` nélkül `exit 3`, és az elfogadást
+    mondja (nincs 2. kör)."""
+    problems = []
+    cyc = "specs/cycle-01-x"
+    root = project(ctx, conventions(), cycle="cycle-01-x")
+    gy = _ta_tools(ctx, True)
+    env = dict(os.environ, **GIT_ENV)
+    for k in CI_ENV_KEYS:
+        env.pop(k, None)
+    run = lambda *a: ctx.run([sys.executable, str(gy / "training-round.py"), *a], cwd=root, env=env,  # noqa: E731
+                             stdin_devnull=True, timeout=120)
+    report = f"{cyc}/test-report/validate/validation-report.md"
+    ctx.run([sys.executable, str(gy / "round-log.py"), "open", report, "--type", "full", "--timestamp",
+             "2026-12-01 10:01"], cwd=root, env=env, stdin_devnull=True, timeout=60)
+    rd = root / cyc / "test-report" / "validate" / "round-01"
+    rd.mkdir(parents=True, exist_ok=True)
+    item = {"id": "02-sonar: qg:new_coverage", "what": "a lefedettség", "fixer": "as-implement-fixer", "check": "x"}
+    (rd / "training-round.json").write_text(json.dumps({"type": "full", "round": 1, "items": [item], "dod": []}),
+                                            encoding="utf-8")
+    (rd / "code-review.md").write_text("## Must fix\n\nNincs.\n", encoding="utf-8")
+    r = run("close", cyc)
+    expect(r, 1, "validate-task.md", "Javító mód. Munkalista:", problems=problems, label="1. kör: javítás jön, kötött utasítással")
+    expect(run("fix-begin", cyc), 0, problems=problems, label="fix-begin")
+    r = run("fix-end", cyc, "--fixer", "as-implement-fixer")
+    expect(r, 3, "accept", problems=problems, label="fix-end javított tétel nélkül")
     return done(ctx, problems)
 
 
@@ -10642,6 +10920,9 @@ REQUIRED_SCRIPT_CASES = ("main-ahead-check", "git-preflight", "cycle-open", "pha
 CASES += [
     ("validate-gate-check/training-accept", _ta_accept),
     ("training-round/flow", _trr_flow),
+    ("training-round/green", _trr_green),
+    ("training-round/escalation", _trr_escalation),
+    ("tc8-gate-check/setup-marker", _tc8_setup_marker),
     ("phase-commit/training-banner-write", _tb_write),
     ("phase-commit/training-banner-idempotent", _tb_idempotent),
     ("phase-commit/training-banner-off", _tb_off),

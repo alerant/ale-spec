@@ -8,7 +8,7 @@ prerequisites:
   - "specs/cycle-NN-<name>/spec.md status: <status:done>"
 output:
   - "a consistent state of docs-generated/ (system-overview.md, architecture.md, CHANGELOG.md, design-drift.md, README.md folder index + the other files of the folder)"
-  - "docs-generated/test-description.md — the test inventory of the project: which tests exist and what they prove (LD1)"
+  - "docs-generated/test-inventory/ — the test inventory of the project: which tests exist and what they prove, one folder per category, one file per item (LD1)"
   - "specs/test-conventions.md — the live register of the recurring test expectations and of the recipes belonging to them (TC1)"
   - "The affected component READMEs updated"
   - "specs/cycle-NN-<name>/doc-sync-plan.md (the anchor of the execution and of the continuation)"
@@ -140,7 +140,7 @@ The **project-specific** paths of level 3 are read by the doc-sync from the **`#
 | `docs-generated/architecture.md` | "How it is built/runs" — components, build, deployment, ops, **technical contracts** (config fields, log/event schema, error-code table — verbatim, DS23) **and environment coordinates** (URL/port/test user, DS25) | the structure and the operation of the system |
 | `docs-generated/CHANGELOG.md` | A detailed, incremental change log per cycle (DS15) | the behavior/document change of every closed cycle |
 | `docs-generated/design-drift.md` | The deviations of the realized system from the HLD/LLD intent (DS20) | the design ↔ as-built deviations + "<sec:closed_deviations>" |
-| `docs-generated/test-description.md` | The **test inventory** of the project: `TI-NNN` items per category — goal, steps, expected result, run command (LD1–LD8) | the complete test suite discovered with the globs of the `### Test file locations` of `conventions.md` |
+| `docs-generated/test-inventory/` | The **test inventory** of the project: one folder per category, in it one `TI-<PREFIX>-NNNN.md` file per item (goal, steps, expected result, run command) and the generated index (LD1–LD8, the manual tests LD11) | the complete test suite discovered with the globs of the `### Test file locations` of `conventions.md` + the recurring manual tests approved by the user |
 | _(project-specific extra documents)_ | found by the folder walk; the header scope decides whether it is affected | declared by the own header of the file |
 
 ---
@@ -179,7 +179,7 @@ The doc-sync may be interrupted at any time. At a restart, do **NOT** start with
 The doc-sync follows the **"the plan first, then mechanical execution"** pattern. The steps:
 
 1. **Branching:** bootstrap or incremental? (see below)
-2. **Producing the plan:** the `as-doc-sync-planner` subagent writes `doc-sync-plan.md` (a checkable plan per file) — together with the items of `specs/test-conventions.md` and of `docs-generated/test-description.md`.
+2. **Producing the plan:** the `as-doc-sync-planner` subagent writes `doc-sync-plan.md` (a checkable plan per file) — together with the items of `specs/test-conventions.md` and of `docs-generated/test-inventory/`.
 3. **Mechanical execution:** the main agent carries out the `[ ]` items of the plan, saving and ticking per file.
 4. **The objective consistency gate (DS22):** running the core gate; in case of a failure a human-driven fixing loop (the question into `doc-sync-questions.md`). This is followed by the **two own gates**: that of `test-conventions.md` (TC8, `tc8-gate-check.py`) and that of the test inventory (LD5, `test-inventory-check.py`). **All three are mandatory**, and all three must be green before the commit.
 5. **Commit + moving on to 09.**
@@ -336,7 +336,7 @@ The **index/manifest** of the folder — it briefly describes what each file is 
 
 At the **creation** of the folder (the bootstrap) the index is created as well. This `docs-generated/README.md` is **separate** from `prompts/README.md` and from the root `README.md`.
 
-> **`test-description.md` is a file of the folder too**, so it gets an index line (LD8/a) — otherwise the set-match gate fails.
+> **`test-inventory/` is a part of the folder too**, so it gets an index line (LD8/a) — otherwise the set-match gate fails.
 
 ---
 
@@ -429,7 +429,7 @@ After that you continue the dialogue about the **suggestion** through `doc-sync-
 - **The first run (bootstrap):** a wide interview based on the suggestion according to TC6. It is one-off, it is worth it.
 - **Every further cycle (steady state):** do **not** reopen the whole conversation. A **short, targeted confirmation** about the suggestion of the doc-sync: *"I would promote this, delete this, bump these — is that all right?"* The user ticks or corrects. The suggestion itself stands in the items of `doc-sync-plan.md`, the question in `doc-sync-questions.md`.
 
-**In both cases the TC12 promotion offer is mandatory** — offering the tests of the cycle item by item for a decision. At the bootstrap this is part of the wide interview; in the steady state this is the concrete form of the "short, targeted confirmation".
+**In both cases the TC12 promotion offer is mandatory** — offering the tests of the cycle item by item for a decision. **And if the cycle has a `manual-test-plan.md`, the LD11 question is mandatory too** — in the same round: which `TG-NN` group becomes a recurring manual test (`TI-M-…`) in the inventory. At the bootstrap this is part of the wide interview; in the steady state this is the concrete form of the "short, targeted confirmation".
 
 ### TC13 — The coordinate block at the beginning of the file (MANDATORY)
 
@@ -597,33 +597,52 @@ python3 <platform-scripts-mappa>/tc8-gate-check.py specs/test-conventions.md \
 
 ---
 
-## Maintaining `docs-generated/test-description.md` (LD1–LD8)
+## Maintaining `docs-generated/test-inventory/` (LD1–LD8, LD11)
 
 ### LD1 — What this is, and what it is NOT
 
-`docs-generated/test-description.md` is the **test inventory** of the project: it answers the question of **which tests exist in the project and what they prove**. The doc-sync is its **exclusive owner** (like of the other files of `docs-generated/`); `03b-write-test-plan`, `as-manual-test-plan`, `02-write-spec` and `as-quick-flow` only **read** it.
+`docs-generated/test-inventory/` is the **test inventory** of the project: it answers the question of **which tests exist in the project and what they prove**. The doc-sync is its **exclusive owner** (like of the other files of `docs-generated/`); `03b-write-test-plan`, `as-manual-test-plan`, `02-write-spec` and `as-quick-flow` only **read** it — first the index of the category, and they open only the relevant item files.
 
-> **🔴 LD1/a — This is not a runnable source either, and not a recipe register.** The `as-test-runner` and `run-tests.py` do **not** read this file; the truth of execution is the machine-readable table of `plan.md` (at cycle level) and the `## <sec:cv_test_execution>` section of `conventions.md` (at project level). The inventory is the **human- and agent-readable truth** about what is already tested.
+> **🔴 LD1/a — This is not a runnable source either, and not a recipe register.** The `as-test-runner` and `run-tests.py` do **not** read the inventory; the truth of execution is the machine-readable table of `plan.md` (at cycle level) and the `## <sec:cv_test_execution>` section of `conventions.md` (at project level). The inventory is the **human- and agent-readable truth** about what is already tested: **the description of the test case, not the result of a run** (the result lives in `test-report/` and — if it is bound — in Testmo).
 
-**The boundary towards `specs/test-conventions.md` — field-level ownership:** the inventory is the truth of **<field:f_goal> / <field:f_steps> / <field:f_expected_result>** for **every** test; `test-conventions.md` is the truth of the **recipe** (`<field:f_startup>`, `<field:f_example_call>`, `<field:f_prerequisite>`, `<field:f_cleanup>`, credential pointer) for the **promoted, recurring** expectations. **The two never carry the same field**; on a conflict the given file wins per field. The link is given by the two-way `R-NN` ↔ `TI-NNN` reference (LD6).
+**The boundary towards `specs/test-conventions.md` — field-level ownership:** the inventory is the truth of **<field:f_goal> / <field:f_steps> / <field:f_expected_result>** for **every** test; `test-conventions.md` is the truth of the **recipe** (`<field:f_startup>`, `<field:f_example_call>`, `<field:f_prerequisite>`, `<field:f_cleanup>`, credential pointer) for the **promoted, recurring** expectations. **The two never carry the same field**; on a conflict the given file wins per field. The link is given by the two-way `R-NN` ↔ `TI-…` reference (LD6).
 
-**A consequence you MUST STATE:** a test written **outside a cycle** (`/as-run-tests`) or **in the simplified flow** (`/as-quick-flow`) only shows up in the inventory at the **next** doc-sync run — until then the file is out of date for that test. This is what the drift signal of quick-flow is for (QF7/LD10).
+**A consequence you MUST STATE:** a test written **outside a cycle** (`/as-run-tests`) or **in the simplified flow** (`/as-quick-flow`) only shows up in the inventory at the **next** doc-sync run — until then the inventory is out of date for that test. This is what the drift signal of quick-flow is for (QF7/LD10).
 
-**Structure (LD1):** header block (DS17) → `# <sec:test_inventory>` → the introductory paragraphs → **one `##` section per category**, with the name from the `**<field:f_test_categories>:**` dictionary of `conventions.md` → within the section the `TI-NNN` items **by their number**. The `TI-NNN` is **global and permanent**: the items are **not** reordered on a category change, and they do not get a new number.
+**Structure (LD1):**
+
+```text
+docs-generated/test-inventory/
+  unit/                        ← one folder per category, with the category name of `conventions.md`
+    unit-inventory.md          ← the GENERATED index of the category (id, title, goal, test file, state)
+    TI-U-0001.md               ← one file per item: `# TI-U-0001 — <title>` + the LD2 data sheet
+    TI-U-0002.md
+  integration/
+    integration-inventory.md
+    TI-I-0001.md
+  manual/                      ← the manual category (no glob) — LD11
+    manual-inventory.md
+    TI-M-0001.md
+```
+
+- **The id is `TI-<PREFIX>-NNNN`.** The `PREFIX` is the short name of the category: the `Prefix` column of the `### Test file locations` table of `conventions.md` (for example `unit` → `U`, `integration` → `I`, `e2e-dev` → `E2E-DEV`). **The prefix is agreed with the user** — at the `00` setup, or here when a new category appears, you propose one and the user approves it. Capital letters, digits and hyphens only; it starts with a capital letter; **the prefixes of two categories must not clash** (case-insensitively) — the gate measures it.
+- **The number runs per category, from `0001`**, on four digits, without gaps.
+- **The index is written by the gate** (`--write-index`) from the item files — you do not edit it by hand; when an item changes, its own file changes, and the index is regenerated.
+- **A category without a glob is manual** (`manual`, `Glob: —` in the table): the discovery looks for no file for it; you take its items by LD11.
 
 ### LD2 — The datasheet of an item (MANDATORY format)
 
-**Every `TI-NNN` item carries these nine elements** — check 3 of `test-inventory-check.py` measures them one by one:
+**Every item file carries this** — check 3 of `test-inventory-check.py` measures it one by one:
 
 ```md
 <!-- INCLUDE:lang/08-doc-sync.md#LD2-tl-adatlap-vaz -->
 ```
 
-- **`<field:f_environment>`:** exactly `local` or `remote`. This is a **language-independent literal** (EV8): it joins onto the `test-runs/<category>/<timestamp>/<env>/<TI-NNN>/` path segment, so a project-language form would split the result tree under two names.
+- **`<field:f_environment>`:** exactly `local` or `remote`. This is a **language-independent literal** (EV8): it joins onto the `test-runs/<category>/<timestamp>/<env>/<TI-…>/` path segment, so a project-language form would split the result tree under two names.
 - **`<field:f_steps>`:** the steps contain a **concrete command/call and a concrete expected value** (with the density of the `TG-NN` groups of `as-manual-test-plan`) — **not** a behaviour-level summary. A line saying "the test checks the login" is not reproducible, therefore worthless.
-- **`<field:f_run_command>`:** the **selector-based** run in one line (it runs only this one test). This field joins to the discovery: check 1 of the gate reads from it which test file the item is about.
-- **`<field:f_recipe>`:** an `R-NN` reference into `test-conventions.md`, or `—`. Leaving it empty is not an option (the gate catches the **absence** of the field, while `—` is a legitimate value).
-- **`<field:f_last_run>`:** a date + `local`/`remote`. This is the mitigation of the risk accepted with a concrete command and a literal host (LD7).
+- **`<field:f_run_command>`:** the **selector-based** run in one line (it runs only this one test). This field joins to the discovery: check 1 of the gate reads from it which test file the item is about; the DoD gate of the validation and Testmo get the name of the test from this selector. **A manual item has none** (LD11).
+- **`<field:f_recipe>`:** an `R-NN` reference into `test-conventions.md`, or `—`. Leaving it empty is not an option (the gate catches the **absence** of the field, while `—` is a legitimate value). Not mandatory on a manual item.
+- **`<field:f_last_run>`:** a date + `local`/`remote` — **not a result**, but the sign of when the described command last proved true. This is the mitigation of the risk accepted with a concrete command and a literal host (LD7).
 - **`<field:f_source_cycle>`:** which cycle created the test. On a `<status:retired>` item this is the **only** mandatory field beside the marking.
 
 **A calibration sample** (the floor on its own does not produce detail — copy the sample for its **density**, not for its topic):
@@ -634,21 +653,22 @@ python3 <platform-scripts-mappa>/tc8-gate-check.py specs/test-conventions.md \
 
 ### LD3 — The life of the identifier
 
-- The `TI-NNN` is a **project-level, three-digit** number (`TI-001`), and you **never reuse** it.
-- You **do not rewrite an existing item** to a different number: the join (the `test-runs/<TI-NNN>/` result folder, the `TG-NN` group header, the `R-NN` back-reference) builds on a **literal match** — the same rule as for the `TS-NN` and `AF-NN` identifiers.
-- **Renaming, moving or rewriting** a test file does **NOT** change the number; in that case you fix the `<field:f_run_command>`.
-- **The item of a retired test gets a `<status:retired>` marking, and STAYS in the file** (audit trail) — beside the marking the justification and the retiring cycle:
+- The `TI-<PREFIX>-NNNN` is **project-level**, and you **never reuse** it; the file name is the id itself (`TI-U-0007.md`).
+- You **do not rewrite an existing item** to a different number: the join (the `test-runs/<TI-…>/` result folder, the `TG-NN` group header, the `R-NN` back-reference, the `TI-…` references of the plan, the Testmo case) builds on a **literal match** — the same rule as for the `TS-NN` and `AF-NN` identifiers.
+- **Renaming, moving or rewriting** a test file does **NOT** change the id; in that case you fix the `<field:f_run_command>`.
+- **An item cannot change category** (the prefix belongs to the category): the old item becomes `<status:retired>`, the new category gives a new number, and the old item names its successor.
+- **The item of a retired test gets a `<status:retired>` marking, and its file STAYS** (audit trail) — beside the marking the justification and the retiring cycle:
 
 ```md
 <!-- INCLUDE:lang/08-doc-sync.md#LD3-retired-jeloles -->
 ```
 
-**This is why the numbering has no gaps:** check 2 of the gate finds a gap if you **deleted** an item instead of a `<status:retired>` marking.
+**This is why the numbering has no gaps:** check 2 of the gate finds a gap if you **deleted** an item file instead of a `<status:retired>` marking.
 
 ### LD4 — The course of the maintenance (in every doc-sync run)
 
-1. **List the tests of the cycle** from two sources: the **actual** content of `test-report/` (what ran — this is the evidence) and the `TS-NN` blocks of the `<sec:plan_test_scenarios>` of `plan.md` (what was produced). In the simplified flow the test strategy of `spec.md` and the test steps of `tasks.md` give the same.
-2. **Carry them over into the inventory** — three kinds of operation, item by item: a **new item** (with the next free `TI-NNN`), **updating an existing one** (typically bumping the `<field:f_last_run>` and refining the steps), or a **`<status:retired>` marking**. **A reused test never gets a new item:** what `plan.md` refers to by a `TI-NNN` (the `TI` column of `<sec:regression_impact>`, `<sec:spec_coverage>`, the `(extension of TI-NNN)` file header — 03b, TR1–TR4) is an update of the **existing** item: the run, for an extension the new steps; a new case of an extended file goes into the file's existing item or — if its run command runs it with its own selector — becomes a new item next to the file's existing ones. A `TS-NN` / `TC-NN` describing the same test as an existing item is that existing `TI-NNN` — do not take it again.
+1. **List the tests of the cycle** from two sources: the **actual** content of `test-report/` (what ran — this is the evidence) and the `TS-NN` blocks of the `<sec:plan_test_scenarios>` of `plan.md` (what was produced). In the simplified flow the test strategy of `spec.md` and the test steps of `tasks.md` give the same. The `TG-NN` groups of the manual test plan by LD11.
+2. **Carry them over into the inventory** — three kinds of operation, item by item: a **new item** (with the next free number of the category, in a new file), **updating an existing one** (typically bumping the `<field:f_last_run>` and refining the steps, in the item's own file), or a **`<status:retired>` marking**. **A reused test never gets a new item:** what `plan.md` refers to by a `TI-…` (the `TI` column of `<sec:regression_impact>`, `<sec:spec_coverage>`, the `(extension of TI-…)` file header — 03b, TR1–TR4) is an update of the **existing** item: the run, for an extension the new steps; a new case of an extended file goes into the file's existing item or — if its run command runs it with its own selector — becomes a new item next to the file's existing ones. A `TS-NN` / `TC-NN` describing the same test as an existing item is that existing `TI-…` — do not take it again.
 3. **Do NOT write in unverified data.** If the goal, a step or the expected result of an item cannot be established unambiguously from the test file and from the evidence either, that is a **question into `doc-sync-questions.md`** (following the TC3 verification rule) — **guessing is forbidden**:
 
 ```md
@@ -656,64 +676,84 @@ python3 <platform-scripts-mappa>/tc8-gate-check.py specs/test-conventions.md \
 ```
 
 4. **Bump the `<field:f_last_run>`** on those items that **really** ran in this cycle (`test-report/` is the evidence) — on nothing else.
-5. **The inventory gets a SEPARATE, tickable line in `doc-sync-plan.md`** (per-file plan, the DS pattern) — and every `<status:retired>` marking is a separate plan line too, so that the user sees it and ticks it before it happens.
+5. **The inventory gets SEPARATE, tickable lines in `doc-sync-plan.md`** (per-file plan, the DS pattern): one line per item (a new / updated item file), and every `<status:retired>` marking is a separate plan line too, so that the user sees it and ticks it before it happens.
+6. **The index:** after the item files the gate runs with `--write-index` (LD5) — the index is not made by hand.
 
-### LD5 — The file's own gate (`test-inventory-check.py` — scripted)
+### LD5 — The inventory's own gate (`test-inventory-check.py` — scripted)
 
-The DS22 core gate measures the **set** and **marker** matches of the `docs-generated/` folder, but it cannot measure the **completeness** of the inventory — that needs the test files of the repo to be discovered. Therefore the file has its **own gate**, and that one is **fully scripted**: there is no LLM judgment in it, so **do not grep by hand**, run the script.
+The DS22 core gate measures the **set** and **marker** matches of the `docs-generated/` folder, but it cannot measure the **completeness** of the inventory — that needs the test files of the repo to be discovered. Therefore the inventory has its **own gate**, and that one is **fully scripted**: there is no LLM judgment in it, so **do not grep by hand**, run the script.
 
 <!-- INCLUDE:shared/python-cmd.md -->
 
 ```bash
-python3 <platform-scripts-mappa>/test-inventory-check.py docs-generated/test-description.md \
+python3 <platform-scripts-mappa>/test-inventory-check.py --write-index \
   --project-root . \
   --conventions conventions.md \
   --test-conventions specs/test-conventions.md
 ```
 
-**The seven checks:**
+**The checks:**
 
 | # | What it checks | Blocking? |
 |---|---|---|
-| 1 | **Discovery ↔ inventory set match (LD5/1)** — EVERY test file discovered with the globs of the `### Test file locations` of `conventions.md` has at least one `TI-NNN`, and the `<field:f_run_command>` of every live item points to an **existing** file | **FAIL** in both directions, listing the missing element item by item |
-| 2 | **Gapless, unique `TI-NNN` (LD5/2)** — the TS6 pattern | **FAIL** — a gap means that an item was deleted instead of a `<status:retired>` marking |
-| 3 | **Mandatory fields (LD5/3)** — the nine elements of the LD2 datasheet on every item | **FAIL** |
-| 4 | **Category validity (LD5/4)** — the `##` section of the item comes from the dictionary of `conventions.md` | **FAIL** |
-| 5 | **`<field:f_environment>` value (LD5/5)** — exactly `local` or `remote` (the EV8 literal) | **FAIL** |
-| 6 | **Two-way `R-NN` join (LD5/6)** — see LD6 | **FAIL** — a one-sided reference is a failure too |
-| 7 | **Out-of-date target host (LD5/7)** — see LD7 | **WARN** (`exit 0`) → a question into `doc-sync-questions.md` |
+| 0 | **Category prefixes (LD1)** — every category has a prefix in the table of `conventions.md`, of the right form, and no two categories clash | **FAIL** → a prefix proposal to the user (`Knn`) |
+| 1 | **Discovery ↔ inventory set match (LD5/1)** — EVERY test file discovered with the globs of the `### Test file locations` of `conventions.md` has at least one item, and the `<field:f_run_command>` of every live, not manual item points to an **existing** file | **FAIL** in both directions, listing the missing element item by item (a skeleton to copy for a missing file, with the next number of the category) |
+| 2 | **Id and numbering (LD5/2)** — the file name is the id, the prefix is the one of the folder's category, the number is gapless and unique per category; the root of the inventory holds no file | **FAIL** — a gap means that an item file was deleted instead of a `<status:retired>` marking |
+| 3 | **Mandatory fields (LD5/3)** — the elements of the LD2 datasheet on every item (a manual one without run command and recipe) | **FAIL** |
+| 4 | **Category validity (LD5/4)** — the folder of the item is from the dictionary and the table of `conventions.md` | **FAIL** |
+| 5 | **`<field:f_environment>` value (LD5/5)** — exactly `local` or `remote` (EV8 literal) | **FAIL** |
+| 6 | **Two-way `R-NN` join (LD5/6)** — see LD6 | **FAIL** — a one-way reference is a failure too |
+| 7 | **Stale target host (LD5/7)** — see LD7 | **WARN** (`exit 0`) → a question into `doc-sync-questions.md` |
+| 8 | **The index (LD1)** — the `<category>-inventory.md` file of every category matches the one generated from the item files | **FAIL** → the gate with `--write-index` |
 
-**Exit code:** `0` = every hard check PASS (WARN allowed), `1` = at least one FAIL, `2` = a usage error. **If the `docs-generated/` folder does not exist**, the script returns `0` with a "skipped" note (the bootstrap has not run yet); **if the folder exists but the inventory does not**, that is a **FAIL** — the inventory is a mandatory file of the folder (LD8).
+**Exit code:** `0` = every hard check PASS (a WARN is allowed), `1` = at least one FAIL, `2` = a usage error. **If the `docs-generated/` folder does not exist**, the script returns with `0` and a "skipped" signal (the bootstrap has not run yet); **if the folder exists but the inventory does not**, that is a **FAIL** — the inventory is a mandatory part of the folder (LD8).
+
+**The old single-file inventory** (`docs-generated/test-description.md`): the gate stops. There is no backward compatibility — the conversion: the prefixes of the categories into the table of `conventions.md` (agreed with the user), then `test-inventory-check.py --migrate`. It splits the items into category folders with the new ids, rewrites the references of `specs/test-conventions.md`, writes the indexes and deletes the old file; it prints the old → new id pairs (you fix the old references of the `plan.md` or `manual-test-plan.md` of an open cycle by them).
 
 > **There is NO `TI-EXEMPT` exemption list.** Narrowing the scope happens **only** in the glob declaration of the `### Test file locations` of `conventions.md` — this is the single regulated loophole. If a set of test files is deliberately left out of the inventory, the glob must be narrowed, agreed with the user.
 
-**On a failure (`1`)** the same **human-driven** fixing loop runs as at DS22: the concrete difference goes into `doc-sync-questions.md` as a `Knn`, then the fix, then the gate runs again until it is green.
+**On a failure (`1`)** the same **human-driven** fix loop runs as at DS22: the concrete deviation as a `Knn` into `doc-sync-questions.md`, a fix, then the gate runs again until it is green.
 
 ### LD6 — Two-way join with `test-conventions.md` (the mitigation of field-level ownership)
 
-If a `TI-NNN` item has a recipe, it must be visible **in both directions**:
+If an item has a recipe, it must be visible **in both directions**:
 
-- the inventory item points to the `R-NN` in its `**<field:f_recipe>:**` field, **and**
-- the `### R-NN` datasheet of `test-conventions.md` points back to the `TI-NNN` in its `**<field:f_inventory_items>:**` field.
+- the item points to the `R-NN` in its `**<field:f_recipe>:**` field, **and**
+- the `### R-NN` datasheet of `test-conventions.md` points back to the `TI-…` in its `**<field:f_inventory_items>:**` field.
 
-Check 6 of the gate measures **both directions** (following the two-way `DoD-NN` ↔ `TS-NN` coverage of TS5). **A one-sided reference → failure** — because a silent overlap is exactly the failure class for which `RP1` abolished the path rule that lived in three places.
+Check 6 of the gate measures **both directions** (following the pattern of the two-way `DoD-NN` ↔ `TS-NN` coverage of `TS5`). **A one-way reference → failure** — because a silent overlap is exactly the class of defect for which `RP1` abolished the path rule living in three places.
 
-**What this means for the TC10/b detail block:** do **NOT write the steps again** into the TC10/b block of `test-conventions.md` if the test has an inventory item — reference the `TI-NNN`. And the inventory must **NOT repeat** the `<field:f_startup>`, `<field:f_example_call>`, `<field:f_prerequisite>` and `<field:f_cleanup>` fields. The two artifacts may **mention** the same test, but they **never duplicate a single field**.
+**What this means for the TC10/b detail block:** do **NOT write the steps again** into the TC10/b block of `test-conventions.md` if the test has an inventory item — reference the `TI-…`. And the inventory must **NOT repeat** the `<field:f_startup>`, `<field:f_example_call>`, `<field:f_prerequisite>` and `<field:f_cleanup>` fields. The two artifacts may **mention** the same test, but they **never duplicate a single field**.
 
 ### LD7 — Freshness (the mitigation of the accepted risk)
 
-The decision (a concrete command and a literal host in the inventory) comes with an accepted risk: a port or host change **silently** leaves something out of date. Two mitigations apply:
+The decision (a concrete command and a literal host in the inventory) comes with an accepted risk: a port or host change **silently** leaves something stale. Two mitigations are in place:
 
 1. The `**<field:f_last_run>:**` is **mandatory** on every live item (a date + `local`/`remote`).
-2. Check 7 of the gate performs a comparison: whether the **target hosts** appearing in the commands of the items are a subset of the environments declared in `conventions.md`. If an item calls a host that the project no longer declares, the gate gives a **WARN** with the identifier of the item — and **you put a question** into `doc-sync-questions.md` (you may not ignore the WARN: the answer is either a fix or a question).
+2. Check 7 of the gate compares: do the **target hosts** in the commands of the items form a subset of the environments declared in `conventions.md`? If an item calls a host that the project no longer declares, the gate gives a **WARN** with the id of the item — and **you put a question** into `doc-sync-questions.md` (you cannot ignore the WARN: either a fix or a question).
 
-### LD8 — Bootstrap and the folder index
+### LD8 — Bootstrap and folder index
 
-**(a) The folder index (DS21).** `docs-generated/README.md` gets an index line for `test-description.md` — otherwise the DS21 **set match** gate fails (`ds22-gate-check.py` compares the **actual** `.md` list of the folder with the entries of the README).
+**(a) Folder index (DS21).** `docs-generated/README.md` gets one index row for the `test-inventory/` folder — otherwise the DS21 **set-match** gate fails (`ds22-gate-check.py` compares the **actual** `.md` files and subfolders of the folder with the entries of the README). The item files and the category indexes get no README row of their own: the index of the category lists them.
 
-**(b) The bootstrap is INDEPENDENT of the `system-overview.md` branch** (following the pattern of `test-conventions.md`): the inventory has to run even if `docs-generated/` is being born now, **and** even if the folder already exists but the inventory does not. **At bootstrap the discovery gives the `TI-NNN` skeletons** (with the globs of `conventions.md`), but the **descriptions have to be filled in with the user** — the name of the test file does not tell what the test proves, and **guessing is forbidden** (TC3). Offer the skeletons and the missing data in one `Knn` question, **in one round**.
+**(b) The bootstrap is INDEPENDENT of the `system-overview.md` branch** (following the pattern of `test-conventions.md`): the inventory has to run even if `docs-generated/` is being born now, **and** even if the folder already exists but the inventory does not. **At bootstrap the discovery gives the skeletons** (with the globs of `conventions.md`, from `0001` per category), but the **descriptions have to be filled in with the user** — the name of the test file does not tell what the test proves, and **guessing is forbidden** (TC3). If a category has no prefix yet, you propose one in the same question. Offer the skeletons, the prefixes and the missing data in one `Knn` question, **in one round**.
 
-> **The TC6 "do not create an empty skeleton" rule does NOT apply here.** `test-conventions.md` is promotion-based, so its absence is justified in an early cycle; the inventory, on the other hand, is complete from the **discovery**, so if there is even one declared test file, the file must exist. If the project has no test file at all, the `### Test file locations` table of `conventions.md` is empty — and then the gate looks for nothing either.
+> **The TC6 "do not create an empty skeleton" rule does NOT apply here.** `test-conventions.md` is promotion-based, so its absence is justified in an early cycle; the inventory, on the other hand, is complete from the **discovery**, so if there is even a single declared test file, the inventory has to exist. If the project has no test file at all, the `### Test file locations` table of `conventions.md` is empty — then the gate looks for nothing either.
+
+### LD11 — The manual tests: a selection with the user
+
+A manual test (`manual` category, `TI-M-…`) does **not** get into the inventory from the discovery — it has no file —, and **not all of them** do: the `TG-NN` groups of the manual test plan (`manual-test-plan.md`) are the checks of one cycle, most of them carried out once. Only a **recurring** manual test gets into the inventory (a check before every release, for example), and the user decides about it:
+
+1. If the cycle has a `manual-test-plan.md`, you list its groups in a `Knn` question — per group with your recommendation (*recurring* / *one-off*) and a one-sentence reason (following the pattern of the TC12 promotion question of `test-conventions.md`):
+
+```md
+<!-- INCLUDE:lang/08-doc-sync.md#LD11-kezi-promocio -->
+```
+
+2. An approved group becomes a `TI-M-NNNN` item in the `manual/` folder: the steps of the group (with the call and the expected value per step), the goal, the expected result, the environment, the `<field:f_last_run>` (the date of the manual execution, if there was one), the source cycle and the `**<field:f_source_group>:** TG-NN` (the group it came from — the Testmo plugin marks the manual case of the cycle promoted by it, so the test lives as one case). **No run command and no recipe.**
+3. **A group referring to an existing `TI-M-…` item** (in the heading of the group — `as-manual-test-plan`, MG12) is an update of that existing item, not a new item.
+4. If the table of `conventions.md` has no manual category yet, you ask together with adding it (`| manual | — | M |`, the prefix agreed with the user) — changing `conventions.md` is exceptionally the doc-sync's job here, with the user's approval.
+
 
 ---
 
@@ -898,18 +938,13 @@ Every item is one line + (for the `<status:op_reconciliation>`/`<status:op_new>`
   ```
 - **Prerequisite / order:** `oc login` has happened (the credential is not here — a TC5 pointer: in the vault of the team); after the restart the health returns `ready`, only then may any I item run
 - **Scope:** `shared-remote` — the dev cluster is used by others as well
-- **Inventory items:** TI-014, TI-018
+- **Inventory items:** TI-E2E-0014, TI-E2E-0018
 - **Last run:** cycle-29
 ````
 
-### `docs-generated/test-description.md` (LD1)
+### `docs-generated/test-inventory/` (LD1)
 
-**Skeleton** — the header block (DS17), the `# <sec:test_inventory>` heading, the introductory paragraphs, then **one `##` section per category**; into the sections go the `TI-NNN` items per the datasheet of `LD2`, by their number:
-```md
-<!-- INCLUDE:lang/08-doc-sync.md#LD1-test-description-vaz -->
-```
-
-> The skeleton of the item datasheet and the calibration sample stand in the `LD2` section; the form of the `<status:retired>` marking is in `LD3`.
+**Structure** — one folder per category; in it one `TI-<PREFIX>-NNNN.md` file per item with the datasheet of `LD2`, and the **generated** index of the category (`<category>-inventory.md` — written by `test-inventory-check.py --write-index`, not by hand). The drawing of the structure is in `LD1`, the skeleton of the item datasheet and the calibration sample in `LD2`, the form of the `<status:retired>` marking in `LD3`, the manual item in `LD11`.
 
 ### A `docs-generated/README.md` index row (DS21)
 
@@ -931,7 +966,7 @@ Every item is one line + (for the `<status:op_reconciliation>`/`<status:op_new>`
 
 <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
 
-After the gate runs green — **and only if the answer to the TC12 promotion offer has arrived** (the phase cannot be closed with an open `[ ]` promotion question):
+After the gate runs green — **and only if the answer to the TC12 promotion offer — and, with a `manual-test-plan.md`, to the LD11 question of the manual tests — has arrived** (the phase cannot be closed with an open `[ ]` promotion question):
 
 0. **The `after_doc_sync` anchor** (see *Plugin anchors*; on `exit 2` no commit, a human decides).
 1. **Commit** — done by the `phase-commit.py --phase 08` call of the closing message, per the *Phase-closing commit*: before it the version stamp (`alespec-version.py --stamp … --phase 08-doc-sync`), then `docs-generated/`, the modified READMEs, `specs/test-conventions.md` (if it exists) and the files of the cycle folder, with the message `cycle-NN: 08-doc-sync`; on a re-run `--rerun` (the message: `cycle-NN: 08-doc-sync (re-run)`). A moved or bootstrap file the script does not see, give with `--add <file>`. `exit 1` → it stopped without a commit: carry out what the output says (for a foreign, untracked `specs/` path a deletion; `--keep <path>` only with the user's approval), and call it again.

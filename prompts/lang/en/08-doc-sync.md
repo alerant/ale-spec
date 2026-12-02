@@ -132,7 +132,7 @@ _**🔴 If an address LOOKS local but leads far away** (`kubectl`/`oc port-forwa
 - **Shutdown / cleanup:** <how I stop the environment I brought up, what has to be deleted>
 - **Prerequisite / order:** <what it needs — referencing another recipe by `R-ID`, what comes before/after it>
 - **Scope:** `local` | `shared-remote` — <if shared, phase 03 must ask about it when inlining>
-- **Inventory items:** <the `TI-NNN` items from the test inventory that reference this recipe, or `—` — the reference is TWO-WAY (LD6), the gate measures both directions>
+- **Inventory items:** <the `TI-<PREFIX>-NNNN` items from the test inventory that reference this recipe, or `—` — the reference is TWO-WAY (LD6), the gate measures both directions>
 - **Last run:** cycle-NN
 
 ## 2. Local (mock-based) tests required in every round
@@ -175,21 +175,8 @@ _(Optional appendix, TC12 — an unnumbered section. Whatever the user did not w
 
 - <self-contained behavior description> — decision: `not to promote` (<justification>) · cycle-NN
 
-<!-- ANCHOR:LD1-test-description-vaz -->
-> **Covered:** up to cycle-NN · **Last updated:** cycle-NN (YYYY-MM-DD) · **Generator/scope:** the complete test suite of the project — every test file that the `## Test execution` section of `conventions.md` declares with a glob; source: the `test-report/` evidence of the cycles + the test scenarios of `plan.md`.
-
-# Test inventory
-
-_This file answers the question of **which tests exist in the project and what they prove** — in one place, readable end to end, both for an agent with a fresh context and for a new colleague. Its owner is `08-doc-sync`: no other phase and no other command writes it._
-
-_**What this file is NOT:** it is not a runnable source and not a recipe register. The startup, the example call, the prerequisite and the cleanup are carried by `specs/test-conventions.md` (field-level ownership: the two never duplicate the same field), and cycle-level execution by the machine-readable run table of `plan.md`. From here the **goal / steps / expected result** is the truth._
-
-_The items are grouped **per category** (following the category dictionary of `conventions.md`), but the `TI-NNN` number is **project-level and global**: it is never reused, and a category change does not rewrite it either._
-
-## <category — from the `Test categories` dictionary of `conventions.md`>
-
 <!-- ANCHOR:LD2-tl-adatlap-vaz -->
-### TI-NNN — <the self-contained title of the item: on which input what is the correct output>
+# TI-<PREFIX>-NNNN — <the self-contained title of the item: on which input what is the correct output>
 
 - **Environment:** local | remote
 - **Goal:** <one assertion sentence: what this test proves, and about which capability>
@@ -203,7 +190,7 @@ _The items are grouped **per category** (following the category dictionary of `c
 - **Source cycle:** cycle-NN
 
 <!-- ANCHOR:LD2-tl-adatlap-pelda -->
-### TI-014 — The token-init endpoint returns the same hash for the same payload, and 409 for a repeated init
+# TI-E2E-0014 — The token-init endpoint returns the same hash for the same payload, and 409 for a repeated init
 
 - **Environment:** remote
 - **Goal:** it proves that init-hash is idempotent, and that a duplicated init does not create a second session.
@@ -218,9 +205,9 @@ _The items are grouped **per category** (following the category dictionary of `c
 - **Source cycle:** cycle-16
 
 <!-- ANCHOR:LD3-retired-jeloles -->
-### TI-007 — The old /init-cache endpoint returns 200 for a valid payload — **Retired**
+# TI-E2E-0007 — The old /init-cache endpoint returns 200 for a valid payload — **Retired**
 
-- **Retired:** the endpoint was renamed to `/init-hash` in cycle-16, the old route is gone. The successor of the item: `TI-014`.
+- **Retired:** the endpoint was renamed to `/init-hash` in cycle-16, the old route is gone. The successor of the item: `TI-E2E-0014`.
 - **Source cycle:** cycle-11
 
 <!-- ANCHOR:LD4-leltar-kerdes -->
@@ -228,10 +215,21 @@ _The items are grouped **per category** (following the category dictionary of `c
 
 | # | Item | What is missing / uncertain | Why I do not write it in on my own |
 |---|---|---|---|
-| 1 | TI-018 (`test/e2e/payment.spec.ts`) | what the test proves (goal) and what the expected result is | the name of the test file does not tell it, and it did not run in this cycle — guessing is forbidden |
-| 2 | TI-009 | the command calls the `old-app.stale.example` host, which `conventions.md` no longer declares | either the item is out of date, or the environment declaration of `conventions.md` — I cannot decide this |
+| 1 | TI-E2E-0018 (`test/e2e/payment.spec.ts`) | what the test proves (goal) and what the expected result is | the name of the test file does not tell it, and it did not run in this cycle — guessing is forbidden |
+| 2 | TI-E2E-0009 | the command calls the `old-app.stale.example` host, which `conventions.md` no longer declares | either the item is out of date, or the environment declaration of `conventions.md` — I cannot decide this |
 
 **As an answer it is enough to give the missing data per item** (or "delete it" / "mark it retired", if the test no longer lives).
+
+<!-- ANCHOR:LD11-kezi-promocio -->
+- [ ] K05 — Which manual test group should become a recurring manual test in the inventory (`manual/`, `TI-M-NNNN`)?
+
+| # | Group | What it checks | Recommendation | Reason |
+|---|---|---|---|---|
+| 1 | TG-01 — The home page loads with the released version | the home page and the version number in the header after the install | recurring | it has to be checked the same way after every release |
+| 2 | TG-02 — The old records are readable after the migration of cycle-24 | the migrated records in the list | one-off | a one-off data migration, it does not repeat |
+| 3 | TG-03 — Signing in in the dev environment | the sign-in and the sign-out in the browser | already in the inventory: `TI-M-0002` | the group refers to the existing item — I update that one, I do not take it again |
+
+**It is enough to answer with the numbers** (e.g. "1" or "all" / "none"). The recurring ones become `TI-M-NNNN` items in the `docs-generated/test-inventory/manual/` folder; the one-off ones stay in the manual test plan of the cycle.
 
 <!-- ANCHOR:DS21-readme-index-vaz -->
 - `<file name>` — <one-line description: what it is, who writes it and when>

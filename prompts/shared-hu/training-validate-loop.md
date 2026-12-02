@@ -39,8 +39,9 @@ A script a kör gépi adataiból és a review-ból összeállítja a kör megál
 ### 4. A javítás — egyszer, az 1. kör után
 
 1. `python3 <platform-scripts-mappa>/training-round.py fix-begin specs/cycle-NN-<cycle-name>` (a pillanatkép).
-2. **A javítók — egy-egy hívás:** az `as-implement-fixer`, ha van tétele, utána az `as-review-fixer`, ha van tétele — a munkalista útjával és a kör mappájával; mással nem. Visszakérdezés, második próbálkozás, kézi javítás nincs.
+2. **A javítók — egy-egy hívás:** az `as-implement-fixer`, ha van tétele, utána az `as-review-fixer`, ha van tétele — **a `close` által kiírt utasítással, szó szerint** (a munkalista útja és a kör mappája). Saját kiegészítést, korlátozást („ne nyúlj a konfigurációhoz”, „csak tesztet írj”) nem írsz hozzá: a tétel teendőjét a munkalista mondja. Visszakérdezés, második próbálkozás, kézi javítás nincs.
 3. `python3 <platform-scripts-mappa>/training-round.py fix-end specs/cycle-NN-<cycle-name> --fixer <a futott javító> [--fixer …] --fixed "<a javító egy JAVÍTVA: sora, szó szerint>" [--fixed …]` — `JAVÍTVA:` soronként egy `--fixed` (az `ESZKALÁCIÓ:` / `KÉRDÉS:` tétel nem kap: nyitva marad). A script ebből készíti a javítás rekordját (`round-NN/fix-items.json`; a rövidített azonosítót a kör megállapításához igazítja, a hiányzó fájl-listát az írás-hatókör kapujából veszi), futtatja az önjavítás két kapuját (írás-hatókör, szerződés-integritás), és rögzíti a javítást.
+Ha egyetlen javító sem adott `JAVÍTVA:` sort (mind `ESZKALÁCIÓ:` / `KÉRDÉS:`), a `fix-end`-et `--fixed` nélkül hívod: `exit 3` → nincs 2. kör, a gyakorló elfogadás jön (5. lépés).
 4. `exit 1` → a kiírt fájlokat visszaállítod (`git checkout -- <fájl>`, az új fájl törlődik); a tétel nyitva marad. `exit 2` → a kiírt hiba (a javítás rekordja): javítsd a hívást, és futtasd újra.
 5. **A 2. kör — gyors:** a `close` által kiírt parancs (`training-round.py run … --type quick [--only <példány>]`): a gyors tesztek, csak a bukott plugin-példány, és újra a nehéz tesztek (így az utolsó kör eredménye teljes — a DoD-kapu és az `after_validate` feltöltés, például a Testmo, erre néz). Utána a 2. lépés (csak ha review-tételt javítottak) és a 3. lépés.
 

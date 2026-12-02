@@ -49,7 +49,7 @@ elérhetőségi probe-ot. (Megadhatod így is: `/as-run-tests <kategória> <loca
 > - *Eredmény: <N> futott / <N> bukott / <N> kihagyva — VERDICT: <PASS|FAIL>*
 > - *A kihagyott tesztek NEM zöldek: <a kihagyott tesztek nevei, vagy „nincs">*
 > - *Futás-mappa: `test-runs/<kategória>/<időbélyeg>/<env>/` · gépi összegzés: `results.json`*
-> - *Tételenként visszakereshető: <a TI-NNN mappák felsorolása, vagy „nincs leltár-hozzárendelés">*
+> - *Tételenként visszakereshető: <a TI-… mappák felsorolása, vagy „nincs leltár-hozzárendelés">*
 > - *A `test-runs/` mappa mérete most: <méret>*
 >
 > *Ez a futás nem ciklus-bizonyíték — a `07` kapuja nem fogadja el."*

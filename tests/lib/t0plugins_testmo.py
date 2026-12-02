@@ -400,15 +400,16 @@ def _plan_test(ctx, root, env=None, stopped=False):
     return _run(ctx, root, PLUGINS, *args, env=dict({TOKEN_NAME: TOKEN}, **(env or {})))
 
 
-def _answer(root, rel, inst):
+def _answer(root, rel, inst, point=None):
+    point = point or ("after_validate" if "round-" in rel else "after_doc_sync")
     try:
-        return _result(root, f"{rel}/plugins/{'after_validate' if 'round-' in rel else 'after_plan_test'}/{inst}/result.json")
+        return _result(root, f"{rel}/plugins/{point}/{inst}/result.json")
     except (OSError, ValueError):
         return {}
 
 
-def _report(root, rel, inst):
-    point = "after_validate" if "round-" in rel else "after_plan_test"
+def _report(root, rel, inst, point=None):
+    point = point or ("after_validate" if "round-" in rel else "after_doc_sync")
     p = root / rel / "plugins" / point / inst / "testmo-report.md"
     return p.read_text(encoding="utf-8") if p.is_file() else ""
 
@@ -647,116 +648,6 @@ def _results_cli(ctx, kit):
 
 
 @_kit_case
-def _linking(ctx, kit):
-    """E5 — az összekötés a `cycle.test_cases` párjai szerint: paraméterezett és osztályon belüli teszt is;
-    találat nélküli pár → figyelmeztetés; nincs `TS-NN` eset → figyelmeztetés; kikapcsolt összekötés →
-    `PASS` figyelmeztetéssel."""
-    problems = []
-    url = kit.start()
-    root, _ = _project(ctx)
-    _plan(root, [1, 2, 3], pairs="`test_login_ok` → `TS-01` · `TestAuth.test_logout` → `TS-02` · "
-                                 "`test_missing` → `TS-03` · `test_hash` → `TC-01`")
-    junit = _junit([("tests.test_auth", "test_login_ok[a]", "passed", "0"),
-                    ("tests.test_auth", "test_login_ok[b]", "passed", "0"),
-                    ("tests.test_auth.TestAuth", "test_logout", "failure", "0"),
-                    ("tests.test_auth", "test_hash", "passed", "0")])
-    rd = _round(root, 1, [("unit", "junit", ROUND.format(1) + "/unit.xml", junit)])
-    # előbb nincs eset → figyelmeztetés
-    _instance(root, "06-testmo-results", "testmo", run=[("after_validate", 50)], settings=_settings(url))
-    r = _validate(ctx, root, rd)
-    expect(r, 0, "PASS", problems=problems, label="eset nélkül")
-    if "no Testmo folder of this cycle" not in _report(root, rd, "06-testmo-results"):
-        problems.append("a hiányzó esetek nem figyelmeztetés")
-    # a cases mód, majd a results
-    _instance(root, "05-testmo-cases", "testmo", run=[("after_plan_test", 50)], settings=_settings(url, mode="cases"))
-    r = _plan_test(ctx, root)
-    expect(r, 0, "PASS", problems=problems, label="cases")
-    r = _validate(ctx, root, rd)
-    expect(r, 0, "PASS", problems=problems, label="összekötés")
-    st = kit.state()
-    names = {v: k for k, v in st.get("tags", {}).items()}
-    by_ts = {next((names[t] for t in c["tags"] if names[t].startswith("ts-")), "?"): c for c in st.get("cases", [])}
-    keys = st.get("keys", {})
-    if len(by_ts.get("ts-01", {}).get("links", [])) != 2:
-        problems.append(f"TS-01 összekötései (két paraméterezett teszt): {by_ts.get('ts-01', {}).get('links')}")
-    if len(by_ts.get("ts-02", {}).get("links", [])) != 1:
-        problems.append(f"TS-02 összekötése (osztályon belüli teszt): {by_ts.get('ts-02', {}).get('links')}")
-    if by_ts.get("ts-03", {}).get("links"):
-        problems.append("TS-03 össze van kötve, pedig nincs hozzá teszt")
-    if not keys:
-        problems.append("a csonk nem kapott tesztet")
-    if "`test_missing` (TS-03): no uploaded test matches it" not in _report(root, rd, "06-testmo-results"):
-        problems.append("a találat nélküli pár nem figyelmeztetés")
-    # ismételt futás: a meglévő összekötés megmarad (összefésülés)
-    before = sorted(by_ts.get("ts-01", {}).get("links", []))
-    r = _validate(ctx, root, rd)
-    after = sorted(next((c for c in kit.state().get("cases", []) if c["id"] == by_ts.get("ts-01", {}).get("id")),
-                        {}).get("links", []))
-    if before != after:
-        problems.append(f"az ismételt futás elrontotta az összekötést: {before} → {after}")
-    # kikapcsolt összekötés
-    kit.conf(token=TOKEN, linking_off=True)
-    r = _validate(ctx, root, rd)
-    expect(r, 0, "PASS", problems=problems, label="kikapcsolt összekötés")
-    if "automation linking is disabled" not in _report(root, rd, "06-testmo-results"):
-        problems.append("a kikapcsolt összekötés nem figyelmeztetés")
-    return done(ctx, problems)
-
-
-
-@_kit_case
-def _linking_tc_ts(ctx, kit):
-    """E5/b — az összekötés két további útja: a `TC-NN` teszt a Spec-lefedettség sorában álló `TS-NN`
-    esethez (`cycle.tc_ts`), és a nevében `TS-NN`-t viselő JUnit-teszt (egy E2E script) közvetlenül;
-    semmihez nem köthető futás → figyelmeztetés (nem csendes kihagyás)."""
-    problems = []
-    url = kit.start()
-    root, _ = _project(ctx)
-    _plan(root, [1, 2, 3], pairs="`test_hash` → `TC-01`")
-    plan = root / CYCLE / "plan.md"
-    plan.write_text(plan.read_text(encoding="utf-8") + "\n## Spec-lefedettség\n\n| Forrás | Terv | Típus |\n"
-                    "|---|---|---|\n| DoD-01 | TS-02, TC-01 | unit |\n", encoding="utf-8")
-    # két eredményfájl ugyanabban a kategóriában (mint a `mvn verify` és egy E2E script): a darabszám összeadódik
-    rd = _round(root, 1, [("unit", "junit", ROUND.format(1) + "/TEST-a.xml",
-                           _junit([("tests.test_auth", "test_hash", "passed", "0")])),
-                          ("unit", "junit", ROUND.format(1) + "/e2e.xml",
-                           _junit([("health-e2e", "TS-03", "passed", "0")]))])
-    # a unit kategória egyik fájlja mintával áll a results.json-ban (a run-tests.py így rögzíti a több fájlt)
-    res = json.loads((root / rd / "results.json").read_text(encoding="utf-8"))
-    res["results"][0]["eredmeny"] = ROUND.format(1) + "/TEST-*.xml"
-    (root / rd / "results.json").write_text(json.dumps(res), encoding="utf-8")
-    _instance(root, "05-testmo-cases", "testmo", run=[("after_plan_test", 50)], settings=_settings(url, mode="cases"))
-    expect(_plan_test(ctx, root), 0, "PASS", problems=problems, label="cases")
-    _instance(root, "06-testmo-results", "testmo", run=[("after_validate", 50)], settings=_settings(url))
-    expect(_validate(ctx, root, rd), 0, "PASS", problems=problems, label="összekötés")
-    st = kit.state()
-    names = {v: k for k, v in st.get("tags", {}).items()}
-    by_ts = {next((names[t] for t in c["tags"] if names[t].startswith("ts-")), "?"): c for c in st.get("cases", [])}
-    if len(by_ts.get("ts-02", {}).get("links", [])) != 1:
-        problems.append(f"TS-02 (a TC-01 a Spec-lefedettségen át): {by_ts.get('ts-02', {}).get('links')}")
-    if len(by_ts.get("ts-03", {}).get("links", [])) != 1:
-        problems.append(f"TS-03 (a TS-03 nevű E2E-teszt): {by_ts.get('ts-03', {}).get('links')}")
-    if by_ts.get("ts-01", {}).get("links"):
-        problems.append("TS-01 össze van kötve, pedig nincs hozzá teszt")
-    if "source `unit`, uploader `rest`) — 2 test(s)" not in _report(root, rd, "06-testmo-results"):
-        problems.append("a két azonos kategóriájú fájl darabszáma nem adódott össze a riportban")
-    # egy szerver, amely az időmezőket nem fogadja el: a futás akkor is lezárul (idő nélkül)
-    kit.conf(token=TOKEN, reject_timing=True)
-    expect(_validate(ctx, root, rd), 0, "PASS", problems=problems, label="időmezők nélküli szerver")
-    last = _runs(kit)[-1]
-    if not last.get("completed") or not all(th["completed"] for th in last["threads"]) or last.get("timing"):
-        problems.append(f"az időmezőket elutasító szervernél a futás nem zárult le rendben: {last.get('completed')}")
-    kit.conf(token=TOKEN)
-    _plan(root, [1], pairs="`test_other` → `TC-09`")
-    junit = _junit([("tests.test_auth", "test_other", "passed", "0")])
-    rd = _round(root, 2, [("unit", "junit", ROUND.format(2) + "/unit.xml", junit)])
-    expect(_validate(ctx, root, rd), 0, "PASS", problems=problems, label="semmihez nem köthető")
-    if "no uploaded test is tied to a TS-NN scenario" not in _report(root, rd, "06-testmo-results"):
-        problems.append("a semmihez nem köthető futás nem figyelmeztetés")
-    return done(ctx, problems)
-
-
-@_kit_case
 def _all_rounds(ctx, kit):
     """E5/c — a validálás minden köre külön futás: a bukott 1. kör és a javítás utáni 2. kör is felkerül
     (`cycle-01 · round-01`, `Outcome: superseded by round-02`); egy későbbi validálás a már feltöltött
@@ -796,94 +687,97 @@ def _all_rounds(ctx, kit):
         problems.append(f"`rounds: last` mellett is feltöltötte a korábbi kört: {names}")
     return done(ctx, problems)
 
+def _inv_items(root, nums, cat="unit", prefix="U"):
+    """A teszt-leltár `nums` tétele a `cat` kategória mappájában (a régi tételek fájljai törölve)."""
+    base = root / "docs-generated" / "test-inventory" / cat
+    if base.is_dir():
+        for f in base.glob("TI-*.md"):
+            f.unlink()
+    base.mkdir(parents=True, exist_ok=True)
+    for n in nums:
+        (base / f"TI-{prefix}-{n:04d}.md").write_text(
+            f"# TI-{prefix}-{n:04d} — Teszt {n}\n\n- **Környezet:** local\n- **Cél:** a {n}. viselkedés\n- **Lépések:**\n"
+            f"  1. `pytest test/unit/test_{n}.py::test_{n}`\n  2. a válasz\n- **Elvárt eredmény:** `{n}`\n"
+            f"- **Futtató parancs:** `pytest test/unit/test_{n}.py::test_{n}`\n- **Recept:** —\n"
+            "- **Utolsó futás:** 2026-11-30 (local)\n- **Forrás-ciklus:** cycle-01\n", encoding="utf-8")
+
+
 @_kit_case
 def _cases(ctx, kit):
-    """E6 — `cases`: létrehozás a lépésekkel; ismételt futás frissít; megszűnt → `alespec-retired`,
-    visszajövő → le; 150 eset → két köteg; `--stopped` → `SKIPPED` hívás nélkül; `401` → `PASS`
-    figyelmeztetéssel, `fail_on_upload_error` → `FAIL_FATAL`; ismeretlen sablon → `FAIL_FATAL`;
-    `folder_root` mellett a ciklus mappája a szülő alatt."""
+    """E6 — `cases` az `after_doc_sync`-en: a leltár tételei a `Test-inventory / <kategória>` mappába, a
+    lépésekkel; ismételt futás frissít, duplikátum nincs; a leltárból kikerült tétel esete `alespec-retired`;
+    a terv `TS-NN` forgatókönyveiből NEM lesz eset; 150 tétel → két köteg; `--stopped` → `SKIPPED` hívás
+    nélkül; `401` → `PASS` figyelmeztetéssel, `fail_on_upload_error` → `FAIL_FATAL`; ismeretlen sablon →
+    `FAIL_FATAL`; `folder_root` mellett a leltár-mappa a szülő alatt."""
     problems = []
     url = kit.start()
     kit.conf(token=TOKEN, page_size=2)       # a lapozás is fut
     root, _ = _project(ctx)
     inst = "05-testmo-cases"
     _plan(root, [1, 2, 3])
-    _instance(root, inst, "testmo", run=[("after_plan_test", 50)], settings=_settings(url, mode="cases"))
-    r = _plan_test(ctx, root)
+    _inv_items(root, [1, 2, 3])
+    _instance(root, inst, "testmo", run=[("after_doc_sync", 50)], settings=_settings(url, mode="cases"))
+    r = _doc_sync_point(ctx, root)
     expect(r, 0, "PASS", "3 created", problems=problems, label="első szinkron")
     st = kit.state()
-    folders = st.get("folders", [])
-    if [f["name"] for f in folders] != ["cycle-01-x"]:
-        problems.append(f"a mappák: {folders}")
+    fs = {f["name"]: f for f in st.get("folders", [])}
+    if sorted(fs) != ["Test-inventory", "unit"] or fs["unit"].get("parent_id") != fs["Test-inventory"]["id"] \
+            or any(c.get("folder_id") != fs["unit"]["id"] for c in st.get("cases", [])):
+        problems.append(f"a mappák (Test-inventory / unit, ciklus-mappa és TS-eset nélkül): {st.get('folders')}")
     cases = st.get("cases", [])
-    names = {v: k for k, v in st.get("tags", {}).items()}
-    if sorted(c["name"] for c in cases) != [f"TS-0{i} — Forgatókönyv {i}" for i in (1, 2, 3)]:
+    if sorted(c["name"] for c in cases) != [f"TI-U-000{i} — Teszt {i}" for i in (1, 2, 3)]:
         problems.append(f"az esetek nevei: {[c['name'] for c in cases]}")
-    c1 = next((c for c in cases if c["name"].startswith("TS-01")), {})
-    if len(c1.get("custom_steps", [])) != 2 or "első lépés 1" not in c1["custom_steps"][0].get("text1", "") \
-            or "200" not in c1["custom_steps"][0].get("text3", "") or c1.get("template_id") != 2:
-        problems.append(f"a TS-01 lépései vagy sablonja: {c1.get('custom_steps')}, {c1.get('template_id')}")
-    if "a 1. viselkedés" not in c1.get("custom_description", ""):
-        problems.append(f"a leírás: {c1.get('custom_description')!r}")
-    if sorted(names[t] for t in c1.get("tags", [])) != ["alespec", "cycle-01", "ts-01"]:
-        problems.append(f"a TS-01 címkéi: {[names[t] for t in c1.get('tags', [])]}")
-    # ismételt futás: nincs duplikátum, frissítés
-    r = _plan_test(ctx, root)
+    c1 = next((c for c in cases if c["name"].startswith("TI-U-0001")), {})
+    if len(c1.get("custom_steps", [])) != 2 or c1.get("template_id") != 2:
+        problems.append(f"a TI-U-0001 lépései vagy sablonja: {c1.get('custom_steps')}, {c1.get('template_id')}")
+    r = _doc_sync_point(ctx, root)
     expect(r, 0, "PASS", "0 created, 3 updated", problems=problems, label="ismételt szinkron")
     if len(kit.state().get("cases", [])) != 3:
         problems.append("az ismételt futás duplikált")
-    # megszűnt TS-03 → alespec-retired
-    _plan(root, [1, 2])
-    r = _plan_test(ctx, root)
-    expect(r, 0, "PASS", "1 retired", problems=problems, label="megszűnt TS-03")
+    # a leltárból kikerült TI-U-0003 → alespec-retired
+    _inv_items(root, [1, 2])
+    r = _doc_sync_point(ctx, root)
+    expect(r, 0, "PASS", problems=problems, label="kikerült TI-U-0003")
     st = kit.state()
     names = {v: k for k, v in st.get("tags", {}).items()}
-    c3 = next((c for c in st["cases"] if c["name"].startswith("TS-03")), {})
+    c3 = next((c for c in st["cases"] if c["name"].startswith("TI-U-0003")), {})
     if "alespec-retired" not in [names[t] for t in c3.get("tags", [])]:
-        problems.append(f"a TS-03 nem kapott alespec-retired címkét: {[names[t] for t in c3.get('tags', [])]}")
-    # visszajön → a címke lekerül
-    _plan(root, [1, 2, 3])
-    r = _plan_test(ctx, root)
-    expect(r, 0, "PASS", problems=problems, label="visszajövő TS-03")
-    st = kit.state()
-    names = {v: k for k, v in st.get("tags", {}).items()}
-    c3 = next((c for c in st["cases"] if c["name"].startswith("TS-03")), {})
-    if "alespec-retired" in [names[t] for t in c3.get("tags", [])] or len(st["cases"]) != 3:
-        problems.append("a visszajövő TS-03-ról nem került le a címke, vagy új eset jött létre")
-    if "back in the plan): TS-03" not in _report(root, CYCLE, inst):
-        problems.append("a riport nem sorolja a visszajövő TS-03-at")
+        problems.append(f"a TI-U-0003 nem kapott alespec-retired címkét: {[names[t] for t in c3.get('tags', [])]}")
+    if "No longer in the inventory (`alespec-retired`): TI-U-0003" not in _report(root, CYCLE, inst):
+        problems.append("a riport nem sorolja a kikerült TI-U-0003-at")
     # --stopped → SKIPPED, Testmo-hívás nélkül
     kit.requests(clear=True)
-    r = _plan_test(ctx, root, stopped=True)
+    _fresh(root, CYCLE, "after_doc_sync")
+    r = _run(ctx, root, PLUGINS, "--point", "after_doc_sync", "--cycle-dir", CYCLE, "--stopped", env={TOKEN_NAME: TOKEN})
     expect(r, 0, "SKIPPED", problems=problems, label="--stopped")
     if kit.requests():
         problems.append("a megállás-ágon Testmo-hívás történt")
-    # folder_root + 150 eset → két köteg, a ciklus mappája a szülő alatt
+    # folder_root + 150 tétel → két köteg, a leltár-mappa a szülő alatt
     kit.seed()
     kit.conf(token=TOKEN)
-    _plan(root, list(range(1, 151)))
-    _instance(root, inst, "testmo", run=[("after_plan_test", 50)],
+    _inv_items(root, list(range(1, 151)))
+    _instance(root, inst, "testmo", run=[("after_doc_sync", 50)],
               settings=_settings(url, mode="cases", folder_root="e2e-T0"))
-    r = _plan_test(ctx, root)
-    expect(r, 0, "PASS", "150 created", problems=problems, label="150 eset")
+    r = _doc_sync_point(ctx, root)
+    expect(r, 0, "PASS", "150 created", problems=problems, label="150 tétel")
     st = kit.state()
     if st.get("posts") != [100, 50]:
         problems.append(f"a kötegek: {st.get('posts')} (várt [100, 50])")
     fs = {f["name"]: f for f in st.get("folders", [])}
-    if "e2e-T0" not in fs or fs.get("cycle-01-x", {}).get("parent_id") != fs["e2e-T0"]["id"]:
+    if "e2e-T0" not in fs or fs.get("Test-inventory", {}).get("parent_id") != fs["e2e-T0"]["id"]:
         problems.append(f"a folder_root: {st.get('folders')}")
     # 401 → PASS figyelmeztetéssel; fail_on_upload_error → FAIL_FATAL
-    _plan(root, [1])
-    r = _plan_test(ctx, root, env={TOKEN_NAME: "wrong-token"})
+    _inv_items(root, [1])
+    r = _doc_sync_point(ctx, root, env={TOKEN_NAME: "wrong-token"})
     expect(r, 0, "PASS", "HTTP 401", problems=problems, label="401")
-    _instance(root, inst, "testmo", run=[("after_plan_test", 50)],
+    _instance(root, inst, "testmo", run=[("after_doc_sync", 50)],
               settings=_settings(url, mode="cases", fail_on_upload_error=True))
-    r = _plan_test(ctx, root, env={TOKEN_NAME: "wrong-token"})
+    r = _doc_sync_point(ctx, root, env={TOKEN_NAME: "wrong-token"})
     if r.returncode == 0 or _answer(root, CYCLE, inst).get("status") != "FAIL_FATAL":
         problems.append(f"401 fail_on_upload_error mellett: rc={r.returncode}")
     # ismeretlen sablon → FAIL_FATAL
-    _instance(root, inst, "testmo", run=[("after_plan_test", 50)], settings=_settings(url, mode="cases", template="Nope"))
-    r = _plan_test(ctx, root)
+    _instance(root, inst, "testmo", run=[("after_doc_sync", 50)], settings=_settings(url, mode="cases", template="Nope"))
+    r = _doc_sync_point(ctx, root)
     res = _answer(root, CYCLE, inst)
     if r.returncode == 0 or res.get("status") != "FAIL_FATAL" or "template" not in res.get("instructions", ""):
         problems.append(f"ismeretlen sablon: rc={r.returncode}, {res.get('status')}, {res.get('instructions')!r}")
@@ -1000,12 +894,10 @@ def _manual_cases(ctx, kit):
     root, _ = _project(ctx)
     inst = "05-testmo-cases"
     _plan(root, [1, 2])
-    _instance(root, inst, "testmo", run=[("after_plan_test", 50), ("after_manual_test_plan", 50)],
+    _instance(root, inst, "testmo", run=[("after_manual_test_plan", 50), ("after_doc_sync", 50)],
               settings=_settings(url, mode="cases"))
     r = _manual_point(ctx, root)
     expect(r, 0, "SKIPPED", problems=problems, label="kézi terv nélkül")
-    r = _plan_test(ctx, root)
-    expect(r, 0, "PASS", "2 created", problems=problems, label="a TS-esetek")
     _manual(root, [1, 2])
     r = _manual_point(ctx, root)
     expect(r, 0, "PASS", "2 created", "/ manual", problems=problems, label="a kézi esetek")
@@ -1039,20 +931,13 @@ def _manual_cases(ctx, kit):
     expect(r, 0, "PASS", "0 created, 1 updated, 1 retired", problems=problems, label="újrafuttatás")
     if not (root / CYCLE / "plugins" / "after_manual_test_plan" / "run-02").is_dir():
         problems.append("az újrafuttatás nem kapott run-02 mappát")
-    # a TS-szinkron nem nyúl a TG-esetekhez
-    _fresh(root, CYCLE, "after_plan_test")
-    r = _plan_test(ctx, root)
-    expect(r, 0, "PASS", "0 created, 2 updated", problems=problems, label="TS-szinkron a TG-esetek mellett")
-    if len(kit.state().get("cases", [])) != 4:
-        problems.append(f"az esetek száma: {len(kit.state().get('cases', []))} (várt 4)")
+    # a TS-NN forgatókönyvekből nem lesz eset: csak a két TG-eset van
+    if len(kit.state().get("cases", [])) != 2:
+        problems.append(f"az esetek száma: {len(kit.state().get('cases', []))} (várt 2)")
     return done(ctx, problems)
 
 
-INVENTORY = """# Teszt-leltár
-
-## unit
-
-### TI-001 — Az egészség-végpont UP-ot ad
+INV_UNIT = """# TI-U-0001 — Az egészség-végpont UP-ot ad
 
 - **Környezet:** local
 - **Cél:** a `/health` végpont `UP` állapotot ad
@@ -1064,81 +949,185 @@ INVENTORY = """# Teszt-leltár
 - **Recept:** —
 - **Utolsó futás:** 2026-11-30 (local)
 - **Forrás-ciklus:** cycle-01
+"""
+INV_RETIRED = """# TI-U-0002 — Régi teszt — **Kivezetve**
 
-### TI-002 — Régi teszt
-
-- **Állapot:** Kivezetve — cycle-02 (a végpont megszűnt)
+- **Kivezetve:** cycle-02 (a végpont megszűnt)
 - **Forrás-ciklus:** cycle-01
+"""
+INV_MANUAL = """# TI-M-0001 — Kiadás előtt a nyitólap betölt
+
+- **Környezet:** remote
+- **Cél:** a kiadott verzió nyitólapja hiba nélkül betölt
+- **Lépések:**
+  1. a böngészőben `https://app.example.local/` megnyitása → a fejlécben a verziószám
+- **Elvárt eredmény:** a nyitólap betölt, a verziószám az új kiadásé
+- **Utolsó futás:** 2026-11-30 (remote)
+- **Forrás-ciklus:** cycle-01
+- **Forrás-csoport:** TG-01
 """
 
 
 def _inventory_file(root):
     (root / "test" / "unit").mkdir(parents=True, exist_ok=True)
     (root / "test" / "unit" / "test_health.py").write_text("def test_up():\n    assert True\n", encoding="utf-8")
-    (root / "docs-generated").mkdir(exist_ok=True)
-    (root / "docs-generated" / "test-description.md").write_text(INVENTORY, encoding="utf-8")
+    base = root / "docs-generated" / "test-inventory"
+    for rel, body in (("unit/TI-U-0001.md", INV_UNIT), ("unit/TI-U-0002.md", INV_RETIRED),
+                      ("manual/TI-M-0001.md", INV_MANUAL)):
+        (base / rel).parent.mkdir(parents=True, exist_ok=True)
+        (base / rel).write_text(body, encoding="utf-8")
 
 
-def _doc_sync_point(ctx, root):
+def _doc_sync_point(ctx, root, env=None):
     _fresh(root, CYCLE, "after_doc_sync")
-    return _run(ctx, root, PLUGINS, "--point", "after_doc_sync", "--cycle-dir", CYCLE, env={TOKEN_NAME: TOKEN})
+    return _run(ctx, root, PLUGINS, "--point", "after_doc_sync", "--cycle-dir", CYCLE,
+                env=dict({TOKEN_NAME: TOKEN}, **(env or {})))
 
 
 @_kit_case
 def _inventory(ctx, kit):
-    """E8 — a teszt-leltár (`TI-NNN`) egy projektszintű `Test-inventory` mappában: a `cases` szinkron a
-    `TS` esetek mellett ezt is írja (egy eset `TI`-nként, a `ti-nnn` címke szerint, a lépésekkel és a
-    futtató paranccsal; a `Kivezetve` tétel `alespec-retired`); az `after_doc_sync` pont csak a leltárt
-    szinkronizálja, újra futva frissít, nem duplikál; a `results` mód a feltöltött tesztet a futtató
-    parancs szelektora szerint a `TI-NNN` esethez köti."""
+    """E8 — a teszt-leltár (`TI-<PREFIX>-NNNN`) a `Test-inventory` mappában, kategóriánként egy almappával
+    (`unit`, a kézi `manual` is). Leltár előtt a `results` feltölt, de nem köt (a riport kimondja, a futások
+    azonosítója a `testmo-runs.json`-ban); az `after_doc_sync` létrehozza az eseteket (egy eset `TI`-nként, a
+    `ti-…` címke szerint, a lépésekkel és a futtató paranccsal; a `Kivezetve` tétel `alespec-retired`, a
+    neve jelölés nélkül), az utolsó validálási kör eredményét utólag a `TI-U-0001`-hez köti (a futtató parancs
+    szelektora és a fájl szerint), és a `TI-M-0001` forrás-csoportjának (`TG-01`) kézi esete `alespec-promoted`
+    és `ti-m-0001` címkét kap (a `TG-02` nem); újra futva frissít, nem duplikál; a következő validálás már
+    feltöltéskor köt."""
     problems = []
     url = kit.start()
     kit.conf(token=TOKEN)
     root, _ = _project(ctx)
     _plan(root, [1])
-    _inventory_file(root)
     inst = "05-testmo-cases"
-    _instance(root, inst, "testmo", run=[("after_plan_test", 50), ("after_doc_sync", 50)],
+    _instance(root, inst, "testmo", run=[("after_manual_test_plan", 50), ("after_doc_sync", 50)],
               settings=_settings(url, mode="cases"))
-    r = _plan_test(ctx, root)
-    expect(r, 0, "PASS", "test inventory `Test-inventory`: 2 created", problems=problems, label="TS + leltár")
-    st = kit.state()
-    fs = [f for f in st.get("folders", []) if f["name"] == "Test-inventory"]
-    if len(fs) != 1 or fs[0].get("parent_id"):
-        problems.append(f"a Test-inventory mappa (egy, a gyökérben): {st.get('folders')}")
-    names = {v: k for k, v in st.get("tags", {}).items()}
-    t1 = next((c for c in st.get("cases", []) if c["name"].startswith("TI-001")), {})
-    t2 = next((c for c in st.get("cases", []) if c["name"].startswith("TI-002")), {})
-    tags1 = sorted(names[t] for t in t1.get("tags", []))
-    if tags1 != ["alespec", "alespec-inventory", "cycle-01", "ti-001", "unit"]:
-        problems.append(f"a TI-001 címkéi: {tags1}")
-    if "alespec-retired" not in [names[t] for t in t2.get("tags", [])]:
-        problems.append(f"a kivezetett TI-002 nem alespec-retired: {[names[t] for t in t2.get('tags', [])]}")
-    steps = t1.get("custom_steps") or []
-    if len(steps) != 2 or "UP" not in steps[-1].get("text3", ""):
-        problems.append(f"a TI-001 lépései: {steps}")
-    if "<code>python3 -m pytest test/unit/test_health.py::test_up -q</code>" not in t1.get("custom_description", ""):
-        problems.append(f"a TI-001 leírása: {t1.get('custom_description')!r}")
-    # az after_doc_sync csak a leltárt: frissít, nem duplikál
-    r = _doc_sync_point(ctx, root)
-    expect(r, 0, "PASS", "0 created, 2 updated", "Test-inventory", problems=problems, label="after_doc_sync")
-    if len([c for c in kit.state().get("cases", []) if c["name"].startswith("TI-")]) != 2:
-        problems.append("az after_doc_sync duplikált TI-esetet hozott létre")
-    # results: a teszt a TI-001 esethez kötődik
+    _instance(root, "06-testmo-results", "testmo", run=[("after_validate", 50)], settings=_settings(url))
+    (root / "test" / "unit").mkdir(parents=True, exist_ok=True)
+    (root / "test" / "unit" / "test_health.py").write_text("def test_up():\n    assert True\n", encoding="utf-8")
     junit = _junit([("test.unit.test_health", "test_up", "passed", "0"),
                     ("test.unit.test_other", "test_up", "passed", "0")])
     rd = _round(root, 1, [("unit", "junit", ROUND.format(1) + "/unit.xml", junit)])
-    _instance(root, "06-testmo-results", "testmo", run=[("after_validate", 50)], settings=_settings(url))
     r = _validate(ctx, root, rd)
-    expect(r, 0, "PASS", problems=problems, label="results")
-    t1 = next((c for c in kit.state().get("cases", []) if c["name"].startswith("TI-001")), {})
+    expect(r, 0, "PASS", problems=problems, label="results leltár előtt")
+    if "No test inventory yet" not in _report(root, rd, "06-testmo-results"):
+        problems.append("leltár előtt a riport nem mondja ki, hogy a bekötés a doc-syncre vár")
+    if not (root / rd / "plugins" / "after_validate" / "06-testmo-results" / "testmo-runs.json").is_file():
+        problems.append("nincs testmo-runs.json")
+    _manual(root, [1, 2])
+    expect(_manual_point(ctx, root), 0, "PASS", "2 created", problems=problems, label="a kézi esetek")
+    _inventory_file(root)
+    r = _doc_sync_point(ctx, root)
+    expect(r, 0, "PASS", "3 created", "1 linked to the last validation round", "1 manual group(s) promoted",
+           problems=problems, label="after_doc_sync")
+    st = kit.state()
+    fs = {(f["name"], f.get("parent_id")): f for f in st.get("folders", [])}
+    inv = next((f for (n, p), f in fs.items() if n == "Test-inventory"), {})
+    unit = next((f for (n, p), f in fs.items() if n == "unit" and p == inv.get("id")), {})
+    manual_inv = next((f for (n, p), f in fs.items() if n == "manual" and p == inv.get("id")), {})
+    if not inv or inv.get("parent_id") or not unit or not manual_inv:
+        problems.append(f"a Test-inventory / unit, manual mappák: {st.get('folders')}")
+    names = {v: k for k, v in st.get("tags", {}).items()}
+    cases = st.get("cases", [])
+    t1 = next((c for c in cases if c["name"].startswith("TI-U-0001")), {})
+    t2 = next((c for c in cases if c["name"].startswith("TI-U-0002")), {})
+    m1 = next((c for c in cases if c["name"].startswith("TI-M-0001")), {})
+    tags1 = sorted(names[t] for t in t1.get("tags", []))
+    if tags1 != ["alespec", "alespec-inventory", "cycle-01", "ti-u-0001", "unit"]:
+        problems.append(f"a TI-U-0001 címkéi: {tags1}")
+    if t1.get("folder_id") != unit.get("id") or m1.get("folder_id") != manual_inv.get("id"):
+        problems.append("a TI esetek nem a kategóriájuk mappájában")
+    if "alespec-retired" not in [names[t] for t in t2.get("tags", [])]:
+        problems.append(f"a kivezetett TI-U-0002 nem alespec-retired: {[names[t] for t in t2.get('tags', [])]}")
+    if t2.get("name") != "TI-U-0002 — Régi teszt":
+        problems.append(f"a kivezetett eset neve: {t2.get('name')!r}")
+    steps = t1.get("custom_steps") or []
+    if len(steps) != 2 or "UP" not in steps[-1].get("text3", ""):
+        problems.append(f"a TI-U-0001 lépései: {steps}")
+    if "<code>python3 -m pytest test/unit/test_health.py::test_up -q</code>" not in t1.get("custom_description", ""):
+        problems.append(f"a TI-U-0001 leírása: {t1.get('custom_description')!r}")
     if len(t1.get("links") or []) != 1:
-        problems.append(f"a TI-001 összekötése (csak a saját fájl tesztje): {t1.get('links')}")
-    if "- TI-001 (case" not in _report(root, rd, "06-testmo-results"):
-        problems.append("a riport nem sorolja a TI-001 összekötést")
+        problems.append(f"a TI-U-0001 utólagos összekötése (csak a saját fájl tesztje): {t1.get('links')}")
+    g1 = next((c for c in cases if c["name"].startswith("TG-01")), {})
+    g2 = next((c for c in cases if c["name"].startswith("TG-02")), {})
+    if not {"alespec-promoted", "ti-m-0001"} <= {names[t] for t in g1.get("tags", [])} \
+            or "alespec-promoted" in {names[t] for t in g2.get("tags", [])}:
+        problems.append(f"az átemelés jelölése: TG-01 {[names[t] for t in g1.get('tags', [])]}, "
+                        f"TG-02 {[names[t] for t in g2.get('tags', [])]}")
+    # újra: frissít, nem duplikál, a kötés megmarad
+    r = _doc_sync_point(ctx, root)
+    expect(r, 0, "PASS", "0 created, 3 updated", problems=problems, label="ismételt after_doc_sync")
+    st = kit.state()
+    if len([c for c in st.get("cases", []) if c["name"].startswith("TI-")]) != 3:
+        problems.append("az ismételt after_doc_sync duplikált TI-esetet hozott létre")
+    # a következő validálás már feltöltéskor köt
+    rd2 = _round(root, 2, [("unit", "junit", ROUND.format(2) + "/unit.xml", junit)])
+    r = _validate(ctx, root, rd2)
+    expect(r, 0, "PASS", problems=problems, label="results leltárral")
+    if "- TI-U-0001 (case" not in _report(root, rd2, "06-testmo-results"):
+        problems.append("leltárral a feltöltés nem köt a TI-U-0001-hez")
+    return done(ctx, problems)
+
+
+@_kit_case
+def _inventory_link_kinds(ctx, kit):
+    """E8/b — a leltár-kötés két nehezebb esete: a Maven IT-tétel (`-Dit.test=HealthIT#ok -Dtest=NONE`) a
+    saját tesztjéhez kötődik (a `NONE` nem tesztnév); két E2E-tétel ugyanabból a szkriptből, szelektor nélkül,
+    mindegyik csak a szövegében megnevezett teszthez (`TS-01`, illetve `TS-02`); egyetlen tétel a szkriptre a fájl
+    minden tesztjéhez (a szövege nem sorolja fel mindet)."""
+    problems = []
+    url = kit.start()
+    kit.conf(token=TOKEN)
+    root, _ = _project(ctx)
+    _plan(root, [1])
+    (root / "src" / "test" / "java" / "com" / "x").mkdir(parents=True)
+    (root / "src" / "test" / "java" / "com" / "x" / "HealthIT.java").write_text("class HealthIT {}\n", encoding="utf-8")
+    (root / "test" / "e2e").mkdir(parents=True)
+    (root / "test" / "e2e" / "run.sh").write_text("true\n", encoding="utf-8")
+    base = root / "docs-generated" / "test-inventory" / "integration"
+    base.mkdir(parents=True)
+    item = ("# {ti} — {title}\n\n- **Környezet:** local\n- **Cél:** {goal}\n- **Lépések:**\n  1. `{cmd}`\n"
+            "- **Elvárt eredmény:** {exp}\n- **Futtató parancs:** `{cmd}`\n- **Recept:** —\n"
+            "- **Utolsó futás:** 2026-11-30 (local)\n- **Forrás-ciklus:** cycle-01\n")
+    for ti, title, goal, cmd, exp in (
+            ("TI-I-0001", "ok", "a health ok", "./mvnw -B verify -Dit.test=HealthIT#ok -Dtest=NONE", "zöld"),
+            ("TI-I-0002", "E2E egy", "a szkript első forgatókönyve", "bash test/e2e/run.sh", "a `TS-01` eset zöld"),
+            ("TI-I-0003", "E2E kettő", "a szkript második forgatókönyve", "bash test/e2e/run.sh", "a `TS-02` eset zöld")):
+        (base / f"{ti}.md").write_text(item.format(ti=ti, title=title, goal=goal, cmd=cmd, exp=exp), encoding="utf-8")
+    _instance(root, "05-testmo-cases", "testmo", run=[("after_doc_sync", 50)], settings=_settings(url, mode="cases"))
+    _instance(root, "06-testmo-results", "testmo", run=[("after_validate", 50)], settings=_settings(url))
+    expect(_doc_sync_point(ctx, root), 0, "PASS", "3 created", problems=problems, label="a leltár")
+    junit = _junit([("com.x.HealthIT", "ok", "passed", "0"), ("run", "TS-01", "passed", "0"),
+                    ("run", "TS-02", "passed", "0")])
+    rd = _round(root, 1, [("integration", "junit", ROUND.format(1) + "/it.xml", junit)])
+    expect(_validate(ctx, root, rd), 0, "PASS", problems=problems, label="results")
+    cases = {c["name"].split(" ")[0]: c for c in kit.state().get("cases", [])}
+    keys = kit.state().get("keys", {})
+    by_key = {v: k for k, v in keys.items()} if isinstance(keys, dict) else {}
+    counts = {ti: len(cases.get(ti, {}).get("links") or []) for ti in ("TI-I-0001", "TI-I-0002", "TI-I-0003")}
+    if counts != {"TI-I-0001": 1, "TI-I-0002": 1, "TI-I-0003": 1}:
+        problems.append(f"a kötések száma tételenként: {counts} — {_report(root, rd, '06-testmo-results')[-600:]}")
+    l2, l3 = (cases.get("TI-I-0002", {}).get("links") or [None])[0], (cases.get("TI-I-0003", {}).get("links") or [None])[0]
+    if l2 is not None and l2 == l3:
+        problems.append("a két E2E-tétel ugyanahhoz a teszthez kötődött")
+    # egyetlen tétel a szkriptre (a szövege csak az első és az utolsó tesztet nevezi): a fájl minden tesztje az övé
+    (base / "TI-I-0003.md").unlink()
+    (base / "TI-I-0002.md").write_text(item.format(ti="TI-I-0002", title="E2E", goal="a szkript", cmd="bash test/e2e/run.sh",
+                                                   exp="a `TS-01` … `TS-02` esetek zöldek"), encoding="utf-8")
+    kit.seed()
+    kit.conf(token=TOKEN)
+    expect(_doc_sync_point(ctx, root), 0, "PASS", problems=problems, label="egy E2E-tétel")
+    rd2 = _round(root, 2, [("integration", "junit", ROUND.format(2) + "/it.xml",
+                            _junit([("run", "TS-01", "passed", "0"), ("run", "TS-02", "passed", "0"),
+                                    ("run", "TS-03", "passed", "0")]))])
+    expect(_validate(ctx, root, rd2), 0, "PASS", problems=problems, label="results, egy E2E-tétel")
+    one = next((c for c in kit.state().get("cases", []) if c["name"].startswith("TI-I-0002")), {})
+    if len(one.get("links") or []) != 3:
+        problems.append(f"az egyetlen E2E-tétel kötései (várt 3): {one.get('links')}")
     return done(ctx, problems)
 
 
 CASES = [("testmo/shape", _shape), ("testmo/results-rest", _results_rest), ("testmo/results-cli", _results_cli),
-         ("testmo/linking", _linking), ("testmo/linking-tc-ts", _linking_tc_ts), ("testmo/all-rounds", _all_rounds), ("testmo/cases", _cases), ("testmo/check-mask", _check_mask),
-         ("testmo/manual-cases", _manual_cases), ("testmo/inventory", _inventory)]
+         ("testmo/all-rounds", _all_rounds), ("testmo/cases", _cases), ("testmo/check-mask", _check_mask),
+         ("testmo/manual-cases", _manual_cases), ("testmo/inventory", _inventory),
+         ("testmo/inventory-link-kinds", _inventory_link_kinds)]

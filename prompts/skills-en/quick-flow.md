@@ -233,7 +233,7 @@ In this phase the actual coding happens according to the task list.
     <!-- INCLUDE:lang/quick-flow.md#BS-drift-sor -->
 
     **and** state to the User that `docs-generated/` remains outdated until the `08-doc-sync` phase of the next full cycle. The reason: `02-write-spec` reads `system-overview.md` as **current truth**, so an unmarked drift poisons the spec of the next full cycle. Do **not touch** the **other** files of `docs-generated/` (`system-overview.md`, `architecture.md`, `CHANGELOG.md`, the folder index) — their owner is `08-doc-sync`. If the folder does not exist, this point is skipped.
-*   **Test inventory drift note (LD10):** if this cycle **added or changed a test**, `docs-generated/test-description.md` **remains outdated** until the `08-doc-sync` phase of the next full cycle — the owner of the inventory is `08` (LD1), do **not touch** that file. In that case **two things are mandatory**: a separate drift row into `design-drift.md`,
+*   **Test inventory drift note (LD10):** if this cycle **added or changed a test**, `docs-generated/test-inventory/` **remains outdated** until the `08-doc-sync` phase of the next full cycle — the owner of the inventory is `08` (LD1), do **not touch** that file. In that case **two things are mandatory**: a separate drift row into `design-drift.md`,
 
     <!-- INCLUDE:lang/quick-flow.md#LD10-teszt-leltar-drift-sor -->
 

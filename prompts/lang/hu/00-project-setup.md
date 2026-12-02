@@ -14,7 +14,7 @@
 
 # Projekt konvenciók
 
-**Konvenciók formátuma:** 7
+**Konvenciók formátuma:** 8
 
 _A fenti sor gépi jelölő: a keret ebből ismeri fel, hogy ez a fájl a mai formátumban áll. Ne írd át kézzel; egy régebbi formátumot a `/as-project-setup frissítés` vezet át. A nem-mag mezők értéke lehet `undecided` (angol literál, fordítás nélkül): még nincs eldöntve — a fázis, amelynek a mező kell, megáll rajta, és a pótlás parancsát adja (`/as-project-setup <szakasz>`)._
 
@@ -313,7 +313,7 @@ _**Teszt-menedzsment (pl. TestDino) — a kereten KÍVÜL.** A keret teszteredm�
 
 ## Teszt-futtatás
 
-_**Kötelező szekció (KT1).** Ez a szekció a **cikluson kívüli** teszt-futtatás egyetlen gépi igazságforrása: a `/as-run-tests` segédparancs ebből olvassa ki, mely kategóriát milyen paranccsal futtasson, és a `08-doc-sync` teszt-leltára (`docs-generated/test-description.md`) ebből deríti fel, milyen tesztfájlok léteznek. A **ciklus**-szintű futtatást továbbra is a `plan.md` gépi futtatási táblája adja (TP4) — a kettő nem helyettesíti egymást: ez a szekció projekt-szintű és ciklus-független, az pedig egy ciklus egy körére szól._
+_**Kötelező szekció (KT1).** Ez a szekció a **cikluson kívüli** teszt-futtatás egyetlen gépi igazságforrása: a `/as-run-tests` segédparancs ebből olvassa ki, mely kategóriát milyen paranccsal futtasson, és a `08-doc-sync` teszt-leltára (`docs-generated/test-inventory/`) ebből deríti fel, milyen tesztfájlok léteznek. A **ciklus**-szintű futtatást továbbra is a `plan.md` gépi futtatási táblája adja (TP4) — a kettő nem helyettesíti egymást: ez a szekció projekt-szintű és ciklus-független, az pedig egy ciklus egy körére szól._
 
 **Teszt-kategóriák:** unit, rest-e2e, ui
 
@@ -338,13 +338,16 @@ _Kitöltési szabályok:_
 
 _A **gépi felderítés** globjai, kategóriánként. Ez a `test-inventory-check.py` (LD5) egyetlen bemenete, és ez az **egyetlen szabályozott hely**, ahol a teszt-leltár hatóköre szűkíthető: ami itt nincs deklarálva, azt a leltár-kapu nem is keresi._
 
-| Kategória | Glob |
-|---|---|
-| unit | `test/unit/**/test_*.py` |
-| rest-e2e | `test/e2e/**/*.spec.ts` |
-| ui | `test/ui/**/*.spec.ts` |
+| Kategória | Glob | Prefix |
+|---|---|---|
+| unit | `test/unit/**/test_*.py` | `U` |
+| rest-e2e | `test/e2e/**/*.spec.ts` | `E2E` |
+| ui | `test/ui/**/*.spec.ts` | `UI` |
+| manual | — | `M` |
 
 _A `## Teszt keretrendszer` szekció szöveges „Tesztfájlok helye" sora **embernek** szól és megmarad — de értéket nem duplikál: a gépiesen olvasott globok **kizárólag itt** élnek (RP1: egy fogalom, egy hely). Ha egy kategóriának nincs tesztfájlja, a `Glob` cellába `—` kerül; a kategória akkor is a szótár része marad._
+
+_**A `Prefix` oszlop** a teszt-leltár azonosítójának kategória-része (`TI-<PREFIX>-0001`, LD1): a kategória rövid neve, **a felhasználóval megállapodva** — csupa nagybetű, számjegy és kötőjel, nagybetűvel kezdődik, és két kategóriáé nem ütközhet (például `unit` → `U`, `integration` → `I`, `e2e-dev` → `E2E-DEV`). A **kézi** kategória (`manual`, `Glob: —`, prefix `M`) a visszatérő kézi teszteké: a felderítés nem keres hozzá fájlt, a tételeit a doc-sync a felhasználó jóváhagyásával veszi fel a kézi tesztterv csoportjaiból (LD11). Minta és tétel nélküli kategóriának (például `coverage`) nem kell prefix._
 
 ## Naming konvenciók
 
@@ -386,7 +389,7 @@ _Projekt szintű technikai korlátok, elfogadott POC határok._
 *„A validálásban (a `validate_scan` ponton) a kódelemzés alapból a keret helyi Sonar-konténere (`01-sonar-local`). Fusson-e mellette további ellenőrzés plugin-példányként? A projekt stackje alapján ezeket ajánlom (mind választható, lehetőleg konténerből): <a stackhez illő lista — SAST: `semgrep` (`owasp-top-ten`) · titok-szkenner: `gitleaks` (a munkafa és a ciklus commitjai) · függőség-szkenner: `trivy-fs` (a lock-fájlok ismert sebezhetőségei) · egy lint vagy függőség-szkenner a validálásban: a `command` gyári plugin egy példánya (`npm audit --audit-level=high`, `trivy fs` …)>. Egy meglévő Sonar-szerverhez: `sonar-remote`."*
 
 <!-- ANCHOR:testmo-kerdes -->
-*„Használ a csapat Testmo-t? Ha igen: a `testmo` gyári plugin két példányát ajánlom — `results` az `after_validate`-re (a validálás JUnit-eredményei egy Testmo automation run-ba), `cases` az `after_plan_test`-re és az `after_manual_test_plan`-re (a teszt-terv `TS-NN` forgatókönyvei Testmo-tesztesetként, az eredmények hozzájuk kötve; és a kézi tesztterv — `/as-manual-test-plan` — csoportjai kézi tesztesetként, a részletes lépéseikkel). Ugyanaz a Testmo-cím, projekt és token mindkettőnél."*
+*„Használ a csapat Testmo-t? Ha igen: a `testmo` gyári plugin két példányát ajánlom — `results` az `after_validate`-re (a validálás JUnit-eredményei egy Testmo automation run-ba), `cases` az `after_manual_test_plan`-re és az `after_doc_sync`-re (a projekt teszt-leltára Testmo-tesztesetként, kategóriánként egy mappában, az eredmények hozzájuk kötve; és egy ciklus kézi teszttervének — `/as-manual-test-plan` — csoportjai kézi tesztesetként, a részletes lépéseikkel). Ugyanaz a Testmo-cím, projekt és token mindkettőnél."*
 
 <!-- ANCHOR:teszt-stack-kerdes -->
 *„A javasolt teszt stack: <default>. Megfelelő, vagy mást szeretnél?"*
@@ -395,7 +398,7 @@ _Projekt szintű technikai korlátok, elfogadott POC határok._
 *„Milyen riportot generál a teszt-eszközötök, és milyen paranccsal? (pl. Allure HTML, Playwright HTML report, pytest-html, JUnit XML, coverage) — ez minden ciklusban bekerül a `specs/cycle-NN-<name>/test-report/` mappába — körönkénti almappákba —, és a validálás determinisztikus kapuval ellenőrzi a meglétét."*
 
 <!-- ANCHOR:KT1-futtatas-kerdes -->
-*„Milyen teszt-kategóriákra bomlik a projekt tesztkészlete (pl. `unit`, `rest-e2e`, `ui`, `coverage`), melyik kategóriát milyen **szó szerinti paranccsal** futtatom le a teljes projektre, és hol vannak a kategória tesztfájljai (glob)? Ezt a cikluson kívüli futtatás (`/as-run-tests`) és a teszt-leltár felderítése használja — a ciklus-szintű futtatást továbbra is a `plan.md` táblája adja."*
+*„Milyen teszt-kategóriákra bomlik a projekt tesztkészlete (pl. `unit`, `rest-e2e`, `ui`, `coverage`), melyik kategóriát milyen **szó szerinti paranccsal** futtatom le a teljes projektre, hol vannak a kategória tesztfájljai (glob), és mi legyen a kategória rövid neve a teszt-leltár azonosítójában (prefix — javaslom: <`unit` → `U`, `integration` → `I`, …>)? Van-e visszatérő kézi teszt (például kiadás előtti ellenőrzés) — ha igen, a `manual` kategória `M` prefixszel? Ezt a cikluson kívüli futtatás (`/as-run-tests`) és a teszt-leltár felderítése használja — a ciklus-szintű futtatást továbbra is a `plan.md` táblája adja."*
 
 <!-- ANCHOR:KT7-gitignore-felajanlas -->
 > *„A `test-runs/` mappa most nincs kizárva a verziókezelésből. Ide a `/as-run-tests` cikluson kívüli teszt-futtatásai írnak: gépfüggő, bármikor újragenerálható eredmények, amelyek a keret bizonyíték-logikájában amúgy sem számítanak. Javaslom felvenni a `.gitignore`-ba a `test-runs/` bejegyzést. Felvegyem?"*

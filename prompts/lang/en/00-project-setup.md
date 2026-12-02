@@ -14,7 +14,7 @@
 
 # Project conventions
 
-**Conventions format:** 7
+**Conventions format:** 8
 
 _The line above is a machine marker: the framework recognises from it that this file is in today's format. Do not edit it by hand; an older format is carried over by `/as-project-setup update`. The value of a non-core field may be `undecided` (an English literal, not translated): not decided yet — the phase that needs the field stops on it, and gives the command to fill it in (`/as-project-setup <section>`)._
 
@@ -313,7 +313,7 @@ _**Test management (e.g. TestDino) — OUTSIDE the framework.** The framework do
 
 ## Test execution
 
-_**Mandatory section (KT1).** This section is the single machine-readable source of truth for **out-of-cycle** test execution: the `/as-run-tests` helper command reads from it which category to run with which command, and the test inventory of `08-doc-sync` (`docs-generated/test-description.md`) discovers from it which test files exist. **Cycle**-level execution is still given by the machine-readable run table of `plan.md` (TP4) — the two do not replace each other: this section is project-level and cycle-independent, while that one is about one round of one cycle._
+_**Mandatory section (KT1).** This section is the single machine-readable source of truth for **out-of-cycle** test execution: the `/as-run-tests` helper command reads from it which category to run with which command, and the test inventory of `08-doc-sync` (`docs-generated/test-inventory/`) discovers from it which test files exist. **Cycle**-level execution is still given by the machine-readable run table of `plan.md` (TP4) — the two do not replace each other: this section is project-level and cycle-independent, while that one is about one round of one cycle._
 
 **Test categories:** unit, rest-e2e, ui
 
@@ -338,13 +338,16 @@ _Filling rules:_
 
 _The globs of the **machine discovery**, per category. This is the single input of `test-inventory-check.py` (LD5), and this is the **only regulated place** where the scope of the test inventory can be narrowed: what is not declared here is not looked for by the inventory gate either._
 
-| Category | Glob |
-|---|---|
-| unit | `test/unit/**/test_*.py` |
-| rest-e2e | `test/e2e/**/*.spec.ts` |
-| ui | `test/ui/**/*.spec.ts` |
+| Category | Glob | Prefix |
+|---|---|---|
+| unit | `test/unit/**/test_*.py` | `U` |
+| rest-e2e | `test/e2e/**/*.spec.ts` | `E2E` |
+| ui | `test/ui/**/*.spec.ts` | `UI` |
+| manual | — | `M` |
 
 _The text "Location of the test files" line of the `## Test framework` section speaks to a **human** and stays — but it does not duplicate a value: the machine-read globs live **only here** (RP1: one concept, one place). If a category has no test file, `—` goes into the `Glob` cell; the category still stays part of the dictionary._
+
+_**The `Prefix` column** is the category part of the id of the test inventory (`TI-<PREFIX>-0001`, LD1): the short name of the category, **agreed with the user** — capital letters, digits and hyphens, starting with a capital letter, and two categories must not clash (for example `unit` → `U`, `integration` → `I`, `e2e-dev` → `E2E-DEV`). The **manual** category (`manual`, `Glob: —`, prefix `M`) is for the recurring manual tests: the discovery looks for no file for it, the doc-sync takes its items with the user's approval from the groups of the manual test plan (LD11). A category without a glob and without items (for example `coverage`) needs no prefix._
 
 ## Naming conventions
 
@@ -386,7 +389,7 @@ _Project-level technical limitations, accepted POC boundaries._
 *"In the validation (at the `validate_scan` anchor) the code analysis is the framework's local Sonar container by default (`01-sonar-local`). Should a further check run next to it, as a plugin instance? Based on the stack of the project I recommend these (all optional, preferably from a container): <a list fitting the stack — SAST: `semgrep` (`owasp-top-ten`) · secret scanner: `gitleaks` (the working tree and the commits of the cycle) · dependency scanner: `trivy-fs` (the known vulnerabilities of the lock files) · a lint or dependency scanner in the validation: an instance of the `command` factory plugin (`npm audit --audit-level=high`, `trivy fs` …)>. For an existing Sonar server: `sonar-remote`."*
 
 <!-- ANCHOR:testmo-kerdes -->
-*"Does the team use Testmo? If so, I recommend two instances of the `testmo` factory plugin — `results` at `after_validate` (the validation's JUnit results as a Testmo automation run), `cases` at `after_plan_test` and `after_manual_test_plan` (the test plan's `TS-NN` scenarios as Testmo test cases, the results linked to them; and the groups of a manual test plan, `/as-manual-test-plan`, as manual test cases with their detailed steps). The same Testmo address, project and token for both."*
+*"Does the team use Testmo? If so, I recommend two instances of the `testmo` factory plugin — `results` at `after_validate` (the validation's JUnit results as a Testmo automation run), `cases` at `after_manual_test_plan` and `after_doc_sync` (the project's test inventory as Testmo test cases, one folder per category, the results linked to them; and the groups of a cycle's manual test plan, `/as-manual-test-plan`, as manual test cases with their detailed steps). The same Testmo address, project and token for both."*
 
 <!-- ANCHOR:teszt-stack-kerdes -->
 *"The suggested test stack: <default>. Is it suitable, or would you like something else?"*
@@ -395,7 +398,7 @@ _Project-level technical limitations, accepted POC boundaries._
 *"What report does your test tool generate, and with which command? (e.g. Allure HTML, Playwright HTML report, pytest-html, JUnit XML, coverage) — this gets into the `specs/cycle-NN-<name>/test-report/` folder in every cycle — into per-round subfolders —, and the validation checks its presence with a deterministic gate."*
 
 <!-- ANCHOR:KT1-futtatas-kerdes -->
-*"Which test categories does the project's test suite break down into (e.g. `unit`, `rest-e2e`, `ui`, `coverage`), with which **verbatim command** do I run each category over the whole project, and where are the test files of the category (glob)? This is used by out-of-cycle execution (`/as-run-tests`) and by the discovery of the test inventory — cycle-level execution is still given by the table of `plan.md`."*
+*"Which test categories does the project's test suite break down into (e.g. `unit`, `rest-e2e`, `ui`, `coverage`), with which **verbatim command** do I run each category over the whole project, where are the test files of the category (glob), and what should be the short name of the category in the id of the test inventory (prefix — I propose: <`unit` → `U`, `integration` → `I`, …>)? Is there a recurring manual test (a check before a release, for example) — if so, the `manual` category with the `M` prefix? This is used by out-of-cycle execution (`/as-run-tests`) and by the discovery of the test inventory — cycle-level execution is still given by the table of `plan.md`."*
 
 <!-- ANCHOR:KT7-gitignore-felajanlas -->
 > *"The `test-runs/` folder is currently not excluded from version control. The out-of-cycle test runs of `/as-run-tests` write here: machine-dependent results, regenerable at any time, which do not count in the evidence logic of the framework anyway. I recommend adding the `test-runs/` entry into `.gitignore`. Should I add it?"*

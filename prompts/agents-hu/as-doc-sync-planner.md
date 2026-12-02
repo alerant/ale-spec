@@ -9,14 +9,16 @@ inputs:
   - "conventions.md (különösen a Projekt referenciák szekció)"
   - "docs-generated/ aktuális tartalma és fejléc-scope mezői"
   - "specs/test-conventions.md aktuális tartalma (ha létezik) + a ciklus test-report/ eredménye"
-  - "docs-generated/test-description.md aktuális tartalma (ha létezik) + a conventions.md Teszt-futtatás szekciójának tesztfájl-hely globjai"
+  - "docs-generated/test-inventory/ aktuális tartalma (ha létezik) + a conventions.md Teszt-futtatás szekciójának tesztfájl-hely globjai"
+  - "A ciklus manual-test-plan.md-je (ha létezik): a TG-NN csoportjai — a visszatérő kézi tesztek jelöltjei (LD11)"
 outputs:
   - "Per-fájl doc-sync-plan.md tervjavaslat (a fő ágens írja fájlba)"
   - "Minden `<status:op_reconciliation>`/`<status:op_new>` tételhez a KÉSZ csereszöveg (sebészi patch: cél-szekció + a lecserélendő pontos jelenlegi szövegrészlet + a megírt új szöveg) — a fő ágens mechanikusan alkalmazza, nem komponál újra"
   - "doc-sync-questions.md-be felveendő döntési pontok / kapu-bukások listája"
   - "DS22 objektív kapu-leltár: átnevezések, ábrák, mappa-index, coverage-marker, feltételes API-check"
   - "specs/test-conventions.md terv-tételei: promóció, Utolsó futás bump, törlés (TC3/TC4) + a TC8 létezés-leltár"
-  - "docs-generated/test-description.md terv-tételei: új TI-NNN tétel, meglévő frissítése, Kivezetve jelölés (LD4) + a nem verifikált adatra szóló kérdésjavaslatok"
+  - "docs-generated/test-inventory/ terv-tételei: új TI-<PREFIX>-NNNN tétel, meglévő frissítése, Kivezetve jelölés (LD4) + a nem verifikált adatra szóló kérdésjavaslatok"
+  - "Az LD11 kérdésjavaslat: a manual-test-plan.md TG-NN csoportjai, mindegyik visszatérő / egyszeri javaslattal és indokkal (kötelező, ha a fájl létezik)"
 shared:
   - "shared/file-writes.md"
   - "shared/list-format.md"
@@ -74,7 +76,7 @@ Mindig adj tervsort az alábbiakra:
 - a `docs-generated/design-drift.md` drift-összevetésére, ha a fájl létezik vagy bootstrap hozza létre;
 - az érintett komponens README-k ellenőrzésére/frissítésére;
 - a `specs/test-conventions.md` karbantartására (lásd lent — akkor is, ha a fájl még nem létezik);
-- a `docs-generated/test-description.md` teszt-leltár karbantartására (lásd lent — akkor is, ha a fájl még nem létezik);
+- a `docs-generated/test-inventory/` teszt-leltár karbantartására (lásd lent — akkor is, ha a mappa még nem létezik);
 - a DS22 objektív konzisztencia-kapu futtatására.
 
 ## `specs/test-conventions.md` — terv-tételek (TC3/TC4/TC5/TC6)
@@ -90,13 +92,14 @@ Ez a fájl a `docs-generated/`-en **kívül** van (a `specs/roadmap.md` mellett)
 4. **Staleness (TC4):** ha egy tétel `<field:f_last_run>` markere 3+ ciklussal régebbi az aktuálisnál, adj kérdésjavaslatot, hogy még érvényes-e vagy törlendő.
 5. **TC8 leltár (informatív):** a kapu-ellenőrzést maga a `tc8-gate-check.py` script végzi (útvonal-létezés, lógó hivatkozás, titok-check, `<field:f_last_run>` marker) — **ezt te nem futtatod, és nem is grepelsz kézzel**. A te dolgod annyi, hogy a leltárban jelezd, ha a tervezett változtatás nyomán a script bukására számítasz (pl. olyan tesztfájlra hivatkozó tétel marad benne, amit a ciklus törölt), hogy a fő ágens már a végrehajtáskor kezelni tudja.
 
-## `docs-generated/test-description.md` — terv-tételek (LD4)
+## `docs-generated/test-inventory/` — terv-tételek (LD4)
 
-Ez a **teszt-leltár**: milyen tesztek léteznek a projektben és mit bizonyítanak. A mappa-bejárással **megtalálod** (3. alapszabály), de az aktív karbantartás abból nem következik — a szabályait a `08-doc-sync.md` „A `docs-generated/test-description.md` karbantartása (LD1–LD8)" szekciója írja le, **azt kövesd**. A te dolgod:
+Ez a **teszt-leltár**: milyen tesztek léteznek a projektben és mit bizonyítanak. A mappa-bejárással **megtalálod** (3. alapszabály), de az aktív karbantartás abból nem következik — a szabályait a `08-doc-sync.md` „A `docs-generated/test-inventory/` karbantartása (LD1–LD8, LD11)" szekciója írja le, **azt kövesd**. A te dolgod:
 
 1. **A ciklus tesztjeinek felsorolása** két forrásból: a `test-report/` **tényleges** tartalma (mi futott le — ez a bizonyíték) és a `plan.md` `<sec:plan_test_scenarios>` `TS-NN` blokkjai (mi készült el).
-2. **Felderítés a `conventions.md` globjaival.** Olvasd be a `## <sec:cv_test_execution>` szekció `### Tesztfájl-helyek` tábláját, és sorold fel a felderített tesztfájlokat. Ami felderített, de a leltárban nincs, az **új `TI-NNN` tervsor**; ami a leltárban van, de a fájlja nincs meg, az **`<status:retired>` jelölés vagy parancs-javítás** tervsora.
-3. **Három művelet, tételenként külön tervsor:** új tétel (a következő szabad `TI-NNN`-nel), meglévő frissítése (`<field:f_last_run>` bump + lépés-pontosítás), `<status:retired>` jelölés (indoklással és a kivezető ciklussal). **A `TI-NNN` sorszámot soha ne hasznosítsd újra és soha ne írd át**.
+2. **Felderítés a `conventions.md` globjaival.** Olvasd be a `## <sec:cv_test_execution>` szekció `### Tesztfájl-helyek` tábláját, és sorold fel a felderített tesztfájlokat. Ami felderített, de a leltárban nincs, az **új `TI-<PREFIX>-NNNN` tervsor**; ami a leltárban van, de a fájlja nincs meg, az **`<status:retired>` jelölés vagy parancs-javítás** tervsora.
+3. **Három művelet, tételenként külön tervsor:** új tétel (új fájl a kategória mappájában, a kategória következő szabad számával; a prefix a `conventions.md` táblájából — ha egy kategóriának nincs, prefix-javaslat kérdésként), meglévő frissítése (`<field:f_last_run>` bump + lépés-pontosítás), `<status:retired>` jelölés (indoklással és a kivezető ciklussal). **Az azonosítót soha ne hasznosítsd újra és soha ne írd át**; a `plan.md` által `TI-…`-vel hivatkozott meglévő teszt a meglévő tétel frissítése, nem új tétel. A kategória indexét nem tervezed: a kapu generálja (`--write-index`).
+3/b. **Kézi tesztek (LD11):** ha a ciklusnak van `manual-test-plan.md`-je, a `TG-NN` csoportjairól kérdésjavaslat (*visszatérő* / *egyszeri*, egy mondat indokkal); a jóváhagyottból `TI-M-NNNN` tétel lesz a `manual/` mappában (futtató parancs és recept nélkül). Egy meglévő `TI-M-…`-re hivatkozó csoport a meglévő tétel frissítése.
 4. **Nem verifikált adat → kérdésjavaslat.** Ha egy tétel célja, lépése vagy elvárt eredménye a tesztfájlból és a bizonyítékból sem derül ki egyértelműen, **ne találgass** a csereszövegben: kérdésjavaslat a `doc-sync-questions.md`-be (TC3 elve).
 5. **Kétirányú `R-NN` join (LD6).** Ha egy tételhez recept tartozik, **mindkét** csereszöveget add meg: a leltár `**<field:f_recipe>:**` mezőjét és a `test-conventions.md` recept-adatlapjának `**<field:f_inventory_items>:**` mezőjét. Egyoldalú hivatkozásnál a kapu bukik.
 6. **LD5 leltár (informatív):** a kapu-ellenőrzést a `test-inventory-check.py` végzi — **ezt te nem futtatod, és nem is grepelsz kézzel**. Annyit jelezz, ha a tervezett változtatás nyomán a script bukására számítasz.
@@ -157,11 +160,12 @@ _(minden `<status:op_reconciliation>`/`<status:op_new>` tervsorhoz egy blokk; `<
 
 ## teszt-leltár (LD)
 
-**Felderítés:** <a conventions.md globjaival talált tesztfájlok száma kategóriánként>
-**Új tétel:** <TI-NNN + melyik tesztfájl, vagy N/A>
-**Frissítés:** <mely TI-NNN tételek <field:f_last_run> markere → dátum, vagy N/A>
-**<status:retired>:** <TI-NNN + indok + kivezető ciklus, külön terv-tételként vagy N/A>
-**Kétirányú join:** <TI-NNN ↔ R-NN párok, mindkét oldal csereszövegével, vagy N/A>
+**Felderítés:** <a conventions.md globjaival talált tesztfájlok száma kategóriánként, a prefixekkel>
+**Új tétel:** <TI-<PREFIX>-NNNN + melyik tesztfájl, vagy N/A>
+**Frissítés:** <mely TI-<PREFIX>-NNNN tételek <field:f_last_run> markere → dátum, vagy N/A>
+**<status:retired>:** <TI-<PREFIX>-NNNN + indok + kivezető ciklus, külön terv-tételként vagy N/A>
+**Kétirányú join:** <TI-<PREFIX>-NNNN ↔ R-NN párok, mindkét oldal csereszövegével, vagy N/A>
+**Kézi tesztek (LD11):** <a TG-NN csoportok javaslattal (visszatérő / egyszeri), vagy N/A>
 **Nem verifikált (kérdésbe megy):** <mely tétel melyik adata>
 ```
 

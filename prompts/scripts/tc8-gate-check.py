@@ -67,8 +67,11 @@ _HEADER_CELLS = _HEADER_CELLS_BASE | {"bizonyíték", fld("f_evidence").lower()}
 SECTION_RE = re.compile(r"^##\s*(\d)\.")
 RECIPE_HEADING_RE = re.compile(r"^###\s*(R\d+)\b")
 RECIPE_REF_RE = re.compile(r"\bR\d+\b")
-LAST_RUN_RE = re.compile(re.escape(fld("f_last_run")) + r":\s*\**\s*(cycle-\d+(?:\.\d+)?)",
+# A `00-project-setup` is jelölő: a beállításkor ellenőrzött indító recept (a `00` írja az `R01`-et, ha
+# a repó egy ellenőrzött indító parancsot mutat) — a kora a `cycle-00`-é.
+LAST_RUN_RE = re.compile(re.escape(fld("f_last_run")) + r":\s*\**\s*(cycle-\d+(?:\.\d+)?|00-project-setup)",
                          re.IGNORECASE)
+SETUP_MARKER = "00-project-setup"
 # A ciklusazonosító (`cycle-12`, `cycle-12.1`): a kor a ciklusok egész részéből számol — egy
 # beszúrt hibajavító ciklus (`12.1`) a 12-es korú.
 CYCLE_NUM_RE = re.compile(r"cycle-0*(\d+)(?:\.\d+)?")
@@ -350,6 +353,8 @@ def check_last_run(lines, section_of, fenced, marker, stale_after):
             m = CYCLE_NUM_RE.search(it["marker"])
             if m:
                 age = current - int(m.group(1))
+            elif it["marker"].lower() == SETUP_MARKER:
+                age = current
         if age is not None and stale_after is not None and age >= stale_after:
             results.append({**it, "status": "WARN", "age": age})
         else:

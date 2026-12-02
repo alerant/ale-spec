@@ -204,13 +204,13 @@ def plan_data(cycle_dir):
 
 INVENTORY_FIELDS = (("environment", "f_environment"), ("goal", "f_goal"), ("expected", "f_expected_result"),
                     ("run_command", "f_run_command"), ("recipe", "f_recipe"), ("last_run", "f_last_run"),
-                    ("source_cycle", "f_source_cycle"))
+                    ("source_cycle", "f_source_cycle"), ("source_group", "f_source_group"))
 
 
 def inventory_data(root):
-    """A projekt teszt-leltára (`docs-generated/test-description.md`) a bemenetbe (`inventory`: a `TI-NNN`
+    """A projekt teszt-leltára (`docs-generated/test-inventory/`) a bemenetbe (`inventory`: a `TI-…`
     tételek mezőkkel, lépésekkel, a futtató parancs fájljaival és teszt-név szelektoraival) — ciklustól
-    független, projektszintű tesztesetek; a fájl nélkül üres."""
+    független, projektszintű tesztesetek; a mappa nélkül üres."""
     try:
         import doc_parsers as dp
         items = dp.read_inventory(root)
@@ -231,7 +231,7 @@ def inventory_data(root):
         return {}
 
 
-INVENTORY_PATH_HINT = "docs-generated/test-description.md"
+INVENTORY_PATH_HINT = "docs-generated/test-inventory/"
 
 
 def resolve(path, root):

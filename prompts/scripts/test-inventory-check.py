@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """LD5 kapu — determinisztikus, LLM-ítélet nélküli ellenőrzések a
-`docs-generated/test-description.md` teszt-leltárra (08-doc-sync fázis).
+`docs-generated/test-inventory/` teszt-leltárra (08-doc-sync fázis).
 
 Miért kell: a `specs/test-conventions.md` (TC1–TC11) **promóció-alapú** — csak
 az kerül bele, amit a felhasználó jóváhagy —, és arra válaszol, hogy „hogyan
@@ -10,33 +10,37 @@ kontextusú ágens vagy egy új kolléga végig tudja olvasni, MILYEN tesztek va
 és MIT bizonyítanak. A teszt-leltár ez a hely, és mivel egy leltár értéke a
 TELJESSÉGE, prompt-szintű ígéret helyett kemény kapu védi.
 
+A szerkezet (LD1): kategóriánként egy mappa (`docs-generated/test-inventory/<kategória>/`), benne
+tételenként egy fájl (`TI-<PREFIX>-NNNN.md`, `# TI-… — <cím>` + az adatlap) és a generált index
+(`<kategória>-inventory.md`: azonosító, cím, cél, tesztfájl, állapot). A `PREFIX` a kategória rövid
+neve a `conventions.md` `### Tesztfájl-helyek` táblájának `Prefix` oszlopából (a felhasználóval
+megállapodva: csupa nagybetű, számjegy, kötőjel; egyedi), a sorszám kategóriánként `0001`-től.
+
 A leltár hatóköre a `conventions.md` `## <Teszt-futtatás>` szekciójának
 `### Tesztfájl-helyek` tábláját követi — ez az EGYETLEN szabályozott kiskapu:
 `TI-EXEMPT` felmentő lista NINCS. Amit a projekt ott glob-bal deklarál, arra a
-kapu leltár-tételt követel; amit nem deklarál, azt nem is keresi.
+kapu leltár-tételt követel; amit nem deklarál, azt nem is keresi. A **minta nélküli
+kategória kézi** (`manual`): fájlt nem keres hozzá, a tételeit a doc-sync a felhasználó
+jóváhagyásával veszi fel a kézi tesztterv csoportjaiból (LD11), futtató parancs nem kell.
 
-A hét check:
+A check-ek:
 
+  0. Prefixek — minden kategóriának van prefixe, helyes alakú, és nem ütközik.
   1. Felderítés ↔ leltár halmaz-egyezés (LD5/1) — a deklarált globokkal
-     összeszedett minden tesztfájlhoz tartozik legalább egy `TI-NNN` tétel, és
-     minden nem-`retired` tétel `Futtató parancs`-a létező fájlra mutat.
-  2. Hézagmentes, egyedi `TI-NNN` (LD5/2, a TS6 mintája) — a sorszám globális,
-     soha nem újrahasznosított és soha nem átírt, tehát a hézag azt jelenti,
-     hogy egy tétel eltűnt a fájlból (`retired` jelölés helyett).
+     összeszedett minden tesztfájlhoz tartozik legalább egy tétel, és
+     minden nem-`retired`, nem kézi tétel `Futtató parancs`-a létező fájlra mutat.
+  2. Azonosító és számozás (LD5/2) — a fájl neve az azonosító, a prefix a kategóriáé,
+     a sorszám kategóriánként hézagmentes és egyedi (soha nem újrahasznosított; a
+     kivezetett tétel fájlja marad).
   3. Kötelező mezők (LD5/3, LD2) — a tétel adatlapja hiánytalan.
-  4. Kategória-érvényesség (LD5/4) — a tétel kategória-szekciója a
-     `conventions.md` kategória-szótárából van.
-  5. Környezet-érték (LD5/5, EV8) — pontosan `local` vagy `remote`: ez a
-     `test-runs/<kategória>/<időbélyeg>/<env>/` útvonal-szegmensre joinol, ezért
-     NYELVFÜGGETLEN literál.
+  4. Kategória-érvényesség (LD5/4) — a tétel mappája a `conventions.md`
+     kategória-szótárából van.
+  5. Környezet-érték (LD5/5, EV8) — pontosan `local` vagy `remote`.
   6. Kétirányú `R-NN` join (LD5/6, LD6) — ha egy tétel receptre hivatkozik, a
-     `test-conventions.md` recept-adatlapja visszahivatkozik a `TI-NNN`-re. Ez a
-     a mező-szintű tulajdon mitigációja: a két artefaktum ugyanazt a tesztet EMLÍTHETI, de
-     egyetlen mezőt sem duplikál, és a hivatkozás mindkét irányban látszik.
-  7. Elavult cél-host (LD5/7, LD7) — **WARN**, nem bukás: a tétel parancsában
-     olyan host áll, amit a projekt a `conventions.md`-ben már nem deklarál. Ez a
-     a konkrét parancs a katalógusban vállalt kockázatának mitigációja — egy port- vagy host-váltás
-     különben CSENDBEN hagy elavultat.
+     `test-conventions.md` recept-adatlapja visszahivatkozik a tételre.
+  7. Elavult cél-host (LD5/7, LD7) — **WARN**, nem bukás.
+  8. Az index — a kategória `<kategória>-inventory.md` fájlja egyezik a tételekből
+     generálttal (`--write-index` újraírja).
 
 FAIL (blokkoló) vs WARN (informatív): a script csak ott ad FAIL-t, ahol a jel
 egyértelmű. Bizonytalan esetben WARN — egy hamis blokkolás rosszabb, mint egy
@@ -46,15 +50,13 @@ Kilépő kód: 0 = minden kemény check PASS (WARN megengedett),
             1 = legalább egy FAIL (tételes hiánylistával),
             2 = használati hiba.
 A hiányzó (felderített, de leltár nélküli) tesztfájlokhoz a hibalista után
-bemásolható `TI-NNN` vázat ír ki: a következő szabad sorszámok (a legnagyobb
-meglévő után, hézag nélkül), a fájl útvonala, a felfedező glob kategóriája és a
-forrás-ciklus (a fájlt behozó commit tárgysorából, `cycle-NN`). A futtató parancs
-helyén `<parancs>` áll a fájl útvonalával — a szelektort a kitöltő írja be.
+bemásolható vázat ír ki: a fájl útvonalát (a kategória következő szabad száma),
+a tesztfájl útvonalát és a forrás-ciklust (a fájlt behozó commit tárgysorából).
 
-A nem létező `test-description.md` **FAIL**, nem „kihagyva": a `docs-generated/`
-mappa létezése azt jelenti, hogy a 08 már lefutott, a leltár pedig a mappa
-kötelező fájlja (LD8). Ha maga a `docs-generated/` sem létezik, a script
-`0`-val, „kihagyva" jelzéssel tér vissza — a bootstrap még nem futott le.
+A régi, egyfájlos leltár (`docs-generated/test-description.md`) **FAIL**: visszafelé
+kompatibilitás nincs — a `--migrate` kategóriánként szétbontja (az új azonosítókkal, a
+`specs/test-conventions.md` hivatkozásaival együtt), és törli. A nem létező leltár-mappa
+**FAIL**, ha a `docs-generated/` létezik (LD8); ha az sem, „kihagyva" (`0`).
 """
 import argparse
 import re
@@ -63,7 +65,8 @@ import sys
 from pathlib import Path
 
 from lang_keys import fld, sec, st, ui, doc
-from doc_parsers import parse_inventory, item_paths
+from doc_parsers import (INVENTORY_DIR, LEGACY_INVENTORY, PREFIX_RE, TI_NUM_RE, inventory_categories,
+                         inventory_index_name, item_paths, parse_inventory, read_inventory, ti_parts)
 
 # ── Szerkezet-felismerés ──────────────────────────────────────────────────────
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.*)$")
@@ -71,7 +74,7 @@ TABLE_ROW_RE = re.compile(r"^\s*\|(?P<cells>.+)\|\s*$")
 SEPARATOR_ROW_RE = re.compile(r"^\s*\|[\s:|-]+\|\s*$")
 RECIPE_HEADING_RE = re.compile(r"^###\s*(R\d+)\b")
 RECIPE_REF_RE = re.compile(r"\bR\d+\b")
-TI_REF_RE = re.compile(r"\bTI-\d{3}\b")
+TI_REF_RE = TI_NUM_RE
 
 # A `local`/`remote` NYELVFÜGGETLEN (EV8, `<env>` útvonal-szegmens) — a
 # projekt-nyelvi „lokális" alakot tudatosan NEM fogadjuk el: a `test-runs/`
@@ -151,29 +154,13 @@ def declared_categories(conventions_text):
 
 
 def declared_globs(conventions_text):
-    """A `### Tesztfájl-helyek` tábla: kategória → [glob].
+    """A `### Tesztfájl-helyek` tábla: kategória → [glob] (a kézi kategória üres listával)."""
+    return {c: v["globs"] for c, v in inventory_categories(conventions_text).items()}
 
-    A táblát a `Glob` fejléc-cella azonosítja — az a szó mindkét prompt-nyelven
-    ugyanaz, tehát a felismerés nyelvfüggetlen, és nem téveszthető össze a
-    9 oszlopos futtatási táblával."""
-    out = {}
-    body = section_body(conventions_text, sec("cv_test_execution"))
-    for header, rows in tables(body):
-        if "glob" not in header:
-            continue
-        gi = header.index("glob")
-        for cells in rows:
-            if len(cells) <= gi:
-                continue
-            cat = cells[0]
-            glob = cells[gi]
-            if not cat or is_empty(cat) or cat.startswith("<"):
-                continue
-            if is_empty(glob) or glob.startswith("<"):
-                out.setdefault(cat, [])
-                continue
-            out.setdefault(cat, []).append(glob)
-    return out
+
+def declared_prefixes(conventions_text):
+    """A `### Tesztfájl-helyek` tábla `Prefix` oszlopa: kategória → prefix ("" = hiányzik)."""
+    return {c: v["prefix"] for c, v in inventory_categories(conventions_text).items()}
 
 
 def declared_hosts(conventions_text):
@@ -249,6 +236,9 @@ def recipe_backrefs(tc_text):
 MANDATORY_FIELDS = ("f_environment", "f_goal", "f_steps", "f_expected_result",
                     "f_run_command", "f_recipe", "f_last_run", "f_source_cycle")
 RETIRED_MANDATORY_FIELDS = ("f_source_cycle",)
+# a kézi tétel: nincs futtató parancs és recept (kézzel hajtják végre)
+MANUAL_MANDATORY_FIELDS = ("f_environment", "f_goal", "f_steps", "f_expected_result", "f_last_run",
+                           "f_source_cycle")
 
 
 def field_present(item, key):
@@ -294,11 +284,15 @@ def source_cycle(path, project_root):
     return None
 
 
-def inventory_skeleton(tl_id, path, category, cycle):
-    """Egy bemásolható `TI-NNN` tétel (az LD2 adatlap mezőivel)."""
+def item_file(category, ti):
+    return f"{INVENTORY_DIR}/{category}/{ti}.md"
+
+
+def inventory_skeleton(ti, path, category, cycle):
+    """Egy bemásolható tétel-fájl (az LD2 adatlap mezőivel)."""
     return [
-        ui("ti_c207", category=category),
-        ui("ti_c208", tl_id=tl_id),
+        ui("ti_c207", path=item_file(category, ti)),
+        ui("ti_c208", tl_id=ti),
         "",
         f"- **{fld('f_environment')}:** <local | remote>",
         ui("ti_c209", v1=fld('f_goal')),
@@ -310,6 +304,67 @@ def inventory_skeleton(tl_id, path, category, cycle):
         f"- **{fld('f_last_run')}:** <YYYY-MM-DD> (<local | remote>)",
         f"- **{fld('f_source_cycle')}:** {cycle or 'cycle-NN'}",
     ]
+
+
+def _cell(text):
+    return re.sub(r"\s+", " ", str(text or "")).replace("|", "\\|").strip()
+
+
+def index_text(category, items, project_root):
+    """A kategória generált indexe: azonosító (link a tétel-fájlra), cím, cél, tesztfájl, állapot."""
+    rows = []
+    for it in sorted(items, key=lambda x: (ti_parts(x["id"]) or ("", 0))[1]):
+        files = sorted(item_paths(it, project_root)[0])
+        state = st("retired") if it["retired"] else ui("ti_idx_live")
+        rows.append(f"| [{it['id']}]({it['id']}.md) | {_cell(it['title'])} | {_cell(it['fields'].get(fld('f_goal'), ''))} "
+                    f"| {', '.join(f'`{f}`' for f in files) or '—'} | {state} |")
+    return "\n".join([ui("ti_idx_title", category=category), "", ui("ti_idx_note"), "",
+                      ui("ti_idx_head"), "|---|---|---|---|---|"] + rows) + "\n"
+
+
+def migrate(legacy, project_root, conv_text, tc_path):
+    """A régi, egyfájlos leltár szétbontása kategória-mappákra, az új azonosítókkal; a
+    `test-conventions.md` hivatkozásai is átíródnak. (exit kód)"""
+    text = legacy.read_text(encoding="utf-8")
+    items = parse_inventory(text)
+    prefixes = declared_prefixes(conv_text)
+    missing = sorted({it["category"] or "?" for it in items if not prefixes.get(it["category"] or "")})
+    if missing:
+        print(ui("ti_migrate_no_prefix", cats=", ".join(f"`{c}`" for c in missing)))
+        return 1
+    counters, mapping = {}, {}
+    for it in sorted(items, key=lambda x: int(x["id"].split("-")[1])):
+        cat = it["category"]
+        counters[cat] = counters.get(cat, 0) + 1
+        mapping[it["id"]] = f"TI-{prefixes[cat]}-{counters[cat]:04d}"
+    old_re = re.compile(r"\bT[IL]-\d{3}\b")
+
+    def remap(t):
+        return old_re.sub(lambda m: mapping.get(m.group(0), m.group(0)), t)
+
+    base = project_root / INVENTORY_DIR
+    for it in items:
+        new = mapping[it["id"]]
+        d = base / it["category"]
+        d.mkdir(parents=True, exist_ok=True)
+        head = f"# {new} — {remap(it['title'])}".rstrip(" —")
+        (d / f"{new}.md").write_text(head + "\n" + remap("\n".join(it["body"])).rstrip() + "\n", encoding="utf-8")
+    if tc_path.is_file():
+        tc_path.write_text(remap(tc_path.read_text(encoding="utf-8")), encoding="utf-8")
+    write_indexes(project_root)
+    legacy.unlink()
+    print(ui("ti_migrated", n=len(items), path=INVENTORY_DIR))
+    for old, new in mapping.items():
+        print(f"  {old} → {new}")
+    return 0
+
+
+def write_indexes(project_root):
+    items = read_inventory(project_root) or []
+    base = project_root / INVENTORY_DIR
+    for d in sorted(p for p in base.iterdir() if p.is_dir()) if base.is_dir() else []:
+        mine = [it for it in items if it["category"] == d.name]
+        (d / inventory_index_name(d.name)).write_text(index_text(d.name, mine, project_root), encoding="utf-8")
 
 
 def _force_utf8_output():
@@ -330,60 +385,94 @@ def main():
     _force_utf8_output()
     parser = argparse.ArgumentParser(description=doc(__doc__, "ti_doc"),
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("test_description", nargs="?",
-                        default="docs-generated/test-description.md",
-                        help=ui("ti_h175"))
-    parser.add_argument("--project-root", default=".", metavar=ui("ti_h176"),
-                        help=ui("ti_h177"))
-    parser.add_argument("--conventions", default="conventions.md", metavar=ui("ti_h178"),
-                        help=ui("ti_h179"))
-    parser.add_argument("--test-conventions", default="specs/test-conventions.md",
-                        metavar=ui("ti_h180"),
+    parser.add_argument("inventory", nargs="?", default=INVENTORY_DIR, help=ui("ti_h175"))
+    parser.add_argument("--project-root", default=".", metavar=ui("ti_h176"), help=ui("ti_h177"))
+    parser.add_argument("--conventions", default="conventions.md", metavar=ui("ti_h178"), help=ui("ti_h179"))
+    parser.add_argument("--test-conventions", default="specs/test-conventions.md", metavar=ui("ti_h180"),
                         help=ui("ti_h181"))
+    parser.add_argument("--write-index", action="store_true", help=ui("ti_h_write_index"))
+    parser.add_argument("--migrate", action="store_true", help=ui("ti_h_migrate"))
     args = parser.parse_args()
 
     project_root = Path(args.project_root)
     if not project_root.is_dir():
         print(ui("ti_no_root", project_root=project_root), file=sys.stderr)
         return 2
-    td_path = Path(args.test_description)
+    inv_path = Path(args.inventory)
+    if not inv_path.is_absolute():
+        inv_path = project_root / inv_path if not inv_path.exists() else inv_path
     conv_path = Path(args.conventions)
+    tc_path = Path(args.test_conventions)
 
     print(ui("ti_title"))
 
     if not conv_path.is_file():
-        print(ui("ti_no_conv", conv_path=conv_path),
-              file=sys.stderr)
+        print(ui("ti_no_conv", conv_path=conv_path), file=sys.stderr)
         return 2
     conv_text = conv_path.read_text(encoding="utf-8")
 
-    if not td_path.exists():
-        if not td_path.parent.is_dir():
-            print(ui("ti_no_parent", parent=td_path.parent))
-            print(ui("ti_overall_skipped"))
+    legacy = project_root / LEGACY_INVENTORY
+    if args.migrate:
+        if not legacy.is_file():
+            print(ui("ti_migrate_nothing", path=LEGACY_INVENTORY))
             return 0
-        print(ui("ti_no_inventory", td_path=td_path, parent=td_path.parent))
+        return migrate(legacy, project_root, conv_text, tc_path)
+    if legacy.is_file():
+        print(ui("ti_legacy", path=LEGACY_INVENTORY, dir=INVENTORY_DIR))
         print(ui("ti_overall_fail"))
         return 1
 
-    text = td_path.read_text(encoding="utf-8")
-    # a régi, magyar rövidítésű azonosító (`TL-NNN`, „teszt-leltár”) helyett `TI-NNN` (Test Inventory):
-    # visszafelé kompatibilitás nincs — a kapu megáll, és megadja a javító parancsot
-    old = sorted(set(re.findall(r"\bTL-\d{3}\b", text)))
-    if old:
-        print(ui("ti_old_tl", n=len(old), path=td_path.as_posix()))
+    if not inv_path.is_dir():
+        if not inv_path.parent.is_dir():
+            print(ui("ti_no_parent", parent=inv_path.parent))
+            print(ui("ti_overall_skipped"))
+            return 0
+        print(ui("ti_no_inventory", td_path=INVENTORY_DIR, parent=inv_path.parent))
         print(ui("ti_overall_fail"))
         return 1
-    items = parse_inventory(text)
+
+    if args.write_index:
+        write_indexes(project_root)
+    items, strays = read_inventory(project_root, with_strays=True)
+    items = items or []
+    cats = inventory_categories(conv_text)
     categories = declared_categories(conv_text)
-    globs = declared_globs(conv_text)
+    globs = {c: v["globs"] for c, v in cats.items() if v["globs"]}
+    manual = {c for c, v in cats.items() if not v["globs"]}
+    prefixes = {c: v["prefix"] for c, v in cats.items()}
 
     overall_pass = True
     warn_count = 0
+    missing = []
+
+    # ── 0. Prefixek ──────────────────────────────────────────────────────────
+    print(ui("ti_s0"))
+    seen, bad_prefix = {}, 0
+    used = {c for c, v in cats.items() if v["globs"]} | {i["category"] for i in items}
+    for cat, pre in sorted(prefixes.items()):
+        if not pre and cat not in used:
+            continue  # minta és tétel nélküli kategória (például `coverage`): nincs mihez prefix
+        if not pre:
+            bad_prefix += 1
+            print(ui("ti_no_prefix", cat=cat, conv_path=conv_path))
+        elif not PREFIX_RE.match(pre):
+            bad_prefix += 1
+            print(ui("ti_bad_prefix", cat=cat, prefix=pre))
+        elif pre.upper() in seen:
+            bad_prefix += 1
+            print(ui("ti_prefix_clash", prefix=pre, a=seen[pre.upper()], b=cat))
+        else:
+            seen[pre.upper()] = cat
+    if bad_prefix:
+        overall_pass = False
+    elif prefixes:
+        print(ui("ti_prefixes_ok", v1=", ".join(f"`{c}` → `{p}`" for c, p in sorted(prefixes.items()))))
+    print()
 
     # ── 1. Felderítés ↔ leltár halmaz-egyezés ────────────────────────────────
     print(ui("ti_s1"))
-    if not globs:
+    found = {}
+    if not cats:
         overall_pass = False
         print(ui("ti_no_glob_table", conv_path=conv_path, v1=sec('cv_test_execution')))
     else:
@@ -394,15 +483,11 @@ def main():
         for it in items:
             existing, candidates = item_paths(it, project_root)
             inventoried |= existing
-            if it["retired"]:
+            if it["retired"] or it["category"] in manual:
                 continue
             if not existing:
-                broken.append((it["id"], it["line"], sorted(candidates)[:3]))
+                broken.append((it["id"], it["path"], sorted(candidates)[:3]))
         missing = sorted(all_found - inventoried)
-        missing_cat = {}
-        for cat in sorted(found):
-            for path in found[cat]:
-                missing_cat.setdefault(path, cat)
         for path in missing:
             overall_pass = False
             print(ui("ti_not_inventoried", path=path))
@@ -411,39 +496,62 @@ def main():
             hint = (ui("ti_c212", v1=", ".join(f"`{c}`" for c in cands))) if cands else ""
             print(ui("ti_dangling", tl=tl, line=line, v1=fld('f_run_command'), hint=hint, v2=st('retired')))
         for cat, patterns in sorted(globs.items()):
-            print(ui("ti_cat_count", cat=cat, v1=len(found.get(cat, ())), v2=', '.join(f'`{p}`' for p in patterns) or ui("ti_c213")))
+            print(ui("ti_cat_count", cat=cat, v1=len(found.get(cat, ())), v2=', '.join(f'`{p}`' for p in patterns)))
+        for cat in sorted(manual):
+            print(ui("ti_manual_cat", cat=cat, v1=sum(1 for i in items if i["category"] == cat)))
         print(ui("ti_counts", v1=len(inventoried), v2=len(all_found)))
     print()
 
-    # ── 2. Hézagmentes, egyedi TI-NNN ────────────────────────────────────────
+    # ── 2. Azonosító és számozás ─────────────────────────────────────────────
     print(ui("ti_s2"))
-    numbers = [int(it["id"].split("-")[1]) for it in items]
-    dupes = sorted({n for n in numbers if numbers.count(n) > 1})
-    for n in dupes:
-        overall_pass = False
-        print(ui("ti_dup", n=n))
-    if numbers:
-        gaps = sorted(set(range(1, max(numbers) + 1)) - set(numbers))
+    bad_id = 0
+    for path in strays:
+        bad_id += 1
+        print(ui("ti_stray", path=path))
+    by_cat = {}
+    for it in items:
+        parts = ti_parts(it["id"])
+        want = prefixes.get(it["category"] or "")
+        if Path(it["path"]).stem != it["id"]:
+            bad_id += 1
+            print(ui("ti_name_mismatch", path=it["path"], ti=it["id"]))
+        if parts and want and parts[0] != want:
+            bad_id += 1
+            print(ui("ti_prefix_mismatch", ti=it["id"], cat=it["category"], prefix=want))
+        if parts and (not want or parts[0] == want):
+            by_cat.setdefault(it["category"], []).append(parts[1])
+    for cat, nums in sorted(by_cat.items()):
+        pre = prefixes.get(cat) or "?"
+        dupes = sorted({n for n in nums if nums.count(n) > 1})
+        gaps = sorted(set(range(1, max(nums) + 1)) - set(nums))
+        for n in dupes:
+            bad_id += 1
+            print(ui("ti_dup", ti=f"TI-{pre}-{n:04d}"))
         for n in gaps:
-            overall_pass = False
-            print(ui("ti_gap", n=n, v1=st('retired')))
+            bad_id += 1
+            print(ui("ti_gap", ti=f"TI-{pre}-{n:04d}", v1=st('retired')))
         if not dupes and not gaps:
-            print(ui("ti_numbering_ok", v1=max(numbers), v2=len(items), v3=sum(1 for i in items if i['retired']), v4=st('retired')))
-    else:
-        overall_pass = False
+            print(ui("ti_numbering_ok", cat=cat, first=f"TI-{pre}-0001", last=f"TI-{pre}-{max(nums):04d}",
+                     v2=len(nums), v3=sum(1 for i in items if i["category"] == cat and i["retired"]),
+                     v4=st('retired')))
+    if not items and globs and any(found.get(c) for c in globs):
+        bad_id += 1
         print(ui("ti_empty"))
+    if bad_id:
+        overall_pass = False
     print()
 
     # ── 3. Kötelező mezők ────────────────────────────────────────────────────
     print(ui("ti_s3"))
     bad_fields = 0
     for it in items:
-        required = RETIRED_MANDATORY_FIELDS if it["retired"] else MANDATORY_FIELDS
+        required = (RETIRED_MANDATORY_FIELDS if it["retired"]
+                    else MANUAL_MANDATORY_FIELDS if it["category"] in manual else MANDATORY_FIELDS)
         missing_f = [fld(k) for k in required if not field_present(it, k)]
         if missing_f:
             overall_pass = False
             bad_fields += 1
-            print(ui("ti_field_missing", v1=it['id'], v2=it['line'])
+            print(ui("ti_field_missing", v1=it['id'], v2=it['path'])
                   + ", ".join(f"`{n}`" for n in missing_f)
                   + (ui("ti_retired_only", v1=st('retired'), v2=fld('f_source_cycle')) if it["retired"] else ""))
     if items and not bad_fields:
@@ -452,20 +560,19 @@ def main():
 
     # ── 4. Kategória-érvényesség ─────────────────────────────────────────────
     print(ui("ti_s4"))
+    known = {c.lower() for c in (categories or [])} & {c.lower() for c in cats}
+    bad_cat = 0
+    for it in items:
+        cat = (it["category"] or "").strip()
+        if cat.lower() not in known:
+            overall_pass = False
+            bad_cat += 1
+            print(ui("ti_bad_cat", v1=it['id'], v2=it['path'], v3=cat, v4=', '.join(f'`{c}`' for c in sorted(cats))))
     if categories is None:
         warn_count += 1
         print(ui("ti_no_field_warn", conv_path=conv_path, v1=fld('f_test_categories')))
-    else:
-        lowered = {c.lower() for c in categories}
-        bad_cat = 0
-        for it in items:
-            cat = (it["category"] or "").strip()
-            if not cat or cat.lower() not in lowered:
-                overall_pass = False
-                bad_cat += 1
-                print(ui("ti_bad_cat", v1=it['id'], v2=it['line'], v3=cat or ui("ti_c215"), v4=', '.join(f'`{c}`' for c in categories)))
-        if items and not bad_cat:
-            print(ui("ti_cats_ok", v1=len(items), v2=', '.join(f'`{c}`' for c in categories)))
+    elif items and not bad_cat:
+        print(ui("ti_cats_ok", v1=len(items), v2=', '.join(f'`{c}`' for c in sorted(cats))))
     print()
 
     # ── 5. Környezet-érték ───────────────────────────────────────────────────
@@ -478,7 +585,7 @@ def main():
         if value not in ENV_VALUES:
             overall_pass = False
             bad_env += 1
-            print(ui("ti_bad_env", v1=it['id'], v2=it['line'], v3=fld('f_environment'), v4=value or ui("ti_c214")))
+            print(ui("ti_bad_env", v1=it['id'], v2=it['path'], v3=fld('f_environment'), v4=value or ui("ti_c214")))
     live = [i for i in items if not i["retired"]]
     if live and not bad_env:
         print(ui("ti_env_ok", v1=len(live)))
@@ -486,7 +593,6 @@ def main():
 
     # ── 6. Kétirányú R-NN join ───────────────────────────────────────────────
     print(ui("ti_s6"))
-    tc_path = Path(args.test_conventions)
     if not tc_path.is_file():
         warn_count += 1
         print(ui("ti_no_tc_warn", tc_path=tc_path, v1=fld('f_recipe')))
@@ -496,15 +602,12 @@ def main():
         for it in items:
             if it["retired"]:
                 continue
-            raw = it["fields"].get(fld("f_recipe"), "")
-            refs = RECIPE_REF_RE.findall(raw or "")
-            if not refs:
-                continue
+            refs = RECIPE_REF_RE.findall(it["fields"].get(fld("f_recipe"), "") or "")
             for r in refs:
                 if r not in backrefs:
                     overall_pass = False
                     bad_join += 1
-                    print(ui("ti_no_recipe", v1=it['id'], v2=it['line'], r=r, tc_path=tc_path))
+                    print(ui("ti_no_recipe", v1=it['id'], v2=it['path'], r=r, tc_path=tc_path))
                 elif it["id"] not in backrefs[r]:
                     overall_pass = False
                     bad_join += 1
@@ -517,38 +620,59 @@ def main():
 
     # ── 7. Elavult cél-host (WARN) ───────────────────────────────────────────
     print(ui("ti_s7"))
-    known = declared_hosts(conv_text)
+    known_hosts = declared_hosts(conv_text)
     stale = []
     for it in items:
         if it["retired"]:
             continue
         for host in sorted(item_hosts(it)):
-            if host not in known:
-                stale.append((it["id"], it["line"], host))
+            if host not in known_hosts:
+                stale.append((it["id"], it["path"], host))
     for tl, line, host in stale:
         warn_count += 1
         print(ui("ti_stale_host", tl=tl, line=line, host=host, conv_path=conv_path))
     if not stale:
-        print(ui("ti_hosts_ok", conv_path=conv_path, v1=len(known)))
+        print(ui("ti_hosts_ok", conv_path=conv_path, v1=len(known_hosts)))
+    print()
+
+    # ── 8. Az index ──────────────────────────────────────────────────────────
+    print(ui("ti_s8"))
+    base = project_root / INVENTORY_DIR
+    stale_idx = []
+    for d in sorted(p for p in base.iterdir() if p.is_dir()):
+        idx = d / inventory_index_name(d.name)
+        want = index_text(d.name, [it for it in items if it["category"] == d.name], project_root)
+        have = idx.read_text(encoding="utf-8") if idx.is_file() else None
+        if have != want:
+            stale_idx.append(idx.relative_to(project_root).as_posix())
+    for path in stale_idx:
+        overall_pass = False
+        print(ui("ti_index_stale", path=path))
+    if not stale_idx:
+        print(ui("ti_index_ok"))
     print()
 
     # ── Vázak a hiányzó tesztfájlokhoz ───────────────────────────────────────
-    if globs and missing:
-        next_no = max([int(it["id"].split("-")[1]) for it in items] or [0]) + 1
+    if missing:
+        cat_of = {}
+        for cat in sorted(found):
+            for path in found[cat]:
+                cat_of.setdefault(path, cat)
+        nxt = {c: max(n) for c, n in by_cat.items()}
         print(ui("ti_skeletons", v1=len(missing)))
         print("```markdown")
         for k, path in enumerate(missing):
             if k:
                 print()
-            cycle = source_cycle(path, project_root)
-            for row in inventory_skeleton(f"TI-{next_no + k:03d}", path,
-                                          missing_cat.get(path, "?"), cycle):
+            cat = cat_of.get(path, "?")
+            nxt[cat] = nxt.get(cat, 0) + 1
+            ti = f"TI-{prefixes.get(cat) or '<PREFIX>'}-{nxt[cat]:04d}"
+            for row in inventory_skeleton(ti, path, cat, source_cycle(path, project_root)):
                 print(row)
         print("```\n")
 
     print(ui("ti_overall", v1='PASS' if overall_pass else 'FAIL', warn_count=warn_count))
     return 0 if overall_pass else 1
-
 
 if __name__ == "__main__":
     sys.exit(main())

@@ -1144,6 +1144,116 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
   `living-docs`, `concepts`, `troubleshooting` (`TR1`–`TR4`), a testmo `setup_plugin.md`. T0 (új):
   `analyze-gate-check/tr-reuse`, `dod-check/ti-reuse`, `testmo/inventory`; az érintett script- és plugin-esetek
   (123), statikus T0, nyelvi paritás (default, strict), termékszöveg, doksi-fa zöld.
+- 2026-12-01 — **A teszt-leltár kategória-mappákban, tételenként egy fájl; kézi leltár; Testmo `cycles` /
+  `Test-inventory` szerkezet** (a Felhasználó: „docs-generated/test-inventory/unit/TI-U-XXXX … mellettük egy
+  unit-inventory.md táblázattal”; „a prefix mindig megállapodás kérdése a userrel, de meg kell nézni, hogy ne
+  ütközzön”; „minden test inventory típushoz egy külön mappa a Testmóban, a cycle tesztek a cycles alá”; „a ciklus
+  mappákban egy auto és egy manual”; „a test-inventory mappába is kerülhetnek manual tesztek … mindent most”).
+  (1) A leltár: `docs-generated/test-inventory/<kategória>/TI-<PREFIX>-NNNN.md` (tételenként egy fájl, `# TI-… —
+  <cím>` + az LD2 adatlap) és a generált index `<kategória>-inventory.md` (azonosító, cím, cél, tesztfájl,
+  állapot). A prefix a `conventions.md` `Tesztfájl-helyek` táblájának új `Prefix` oszlopa (a felhasználóval
+  megállapodva; nagybetű, számjegy, kötőjel; egyedi), a sorszám kategóriánként `0001`-től. A minta nélküli
+  kategória kézi (`manual`, `TI-M-…`): futtató parancs nélkül, a doc-sync a kézi tesztterv csoportjaiból a
+  felhasználó jóváhagyásával veszi fel (LD11, új promóciós kérdés-sablon). (2) `test-inventory-check.py`
+  újraírva: 0. prefixek (hiány, alak, ütközés; a minta és tétel nélküli kategória kivétel), 1. felderítés, 2.
+  azonosító és számozás (fájlnév = azonosító, a prefix a mappa kategóriájáé, kategóriánként hézagmentes, a gyökérben
+  nincs fájl; az idegen prefixű tétel nem számít a számozásba), 3–7. a régiek (a kézi tétel mezői), 8. az index
+  (`--write-index` írja); a váz a kategória következő számával és fájl-útvonalával; a régi egyfájlos leltár FAIL,
+  `--migrate` szétbontja (régi `TI-`/`TL-` → új azonosítók, a `test-conventions.md` hivatkozásai is), visszafelé
+  kompatibilitás nincs. (3) `doc_parsers`: `read_inventory` (mappák), `parse_item_file`, `inventory_categories` /
+  `manual_categories`, a `TI_PATTERN`; a TR4 a kézi kategóriát nem kéri a validálásban; új `MG12`: a kézi tesztterv
+  csoport-fejlécének `TI-…` hivatkozása létező, nem kivezetett tétel (a visszatérő kézi teszt újrahasznosítása). A
+  DS22 README-index a `test-inventory/` almappát is bejegyzésnek fogadja. (4) testmo 1.3.0: `cycles / <ciklus> /
+  auto` (TS), `cycles / <ciklus> / manual` (TG), `Test-inventory / <kategória>` (TI, a kézi is). (5) Promptok (hu,
+  en): 08 (LD1–LD8 újraírva, LD11), a lang/08 sablonjai (a tétel-fájl váza, minta, kivezetés, LD11 kérdés),
+  `as-doc-sync-planner`, 00 (a `Prefix` oszlop, a KT1 kérdés), 03b (az indexet olvassa, a `TI-<PREFIX>-NNNN`),
+  kézi tesztterv (MG12, a visszatérő kézi teszt újrahasznosítása), 02, quick-flow, run-tests. Doksi (hu, en):
+  living-docs, concepts, plugins, quality-gates, skills-and-agents, troubleshooting (`MG1`–`MG12`),
+  `ale-spec-directory-structure.md`, a testmo `setup_plugin.md`. T0: `test-inventory-check/layout` (új, az
+  `old-tl-ids` helyett), `manual-test-gate-check/mg12-ti-refs` (új), a `tr-reuse`, `dod-check/ti-reuse`,
+  `testmo/cases`, `testmo/inventory` az új szerkezetre; az érintett script- és plugin-esetek (113), statikus T0,
+  nyelvi paritás (default, strict), termékszöveg, doksi-fa zöld.
+- 2026-12-01 — **A `conventions.md` 8-as formátuma** (a Felhasználó: „a conventions.md verziójából a rendszer
+  észre fogja venni, hogy frissíteni kell?”). Igen: a `doc_parsers.CONVENTIONS_FORMAT` `8`, a sablon jelölője `8`; a
+  fázisok belépője a `7`-es fájlon megáll, és a `/as-project-setup frissítés` parancsra küld. A `conventions-check.py
+  upgrade` új tételei: a `Tesztfájl-helyek` tábla `Prefix` oszlopa kategóriánként a javasolt prefixszel (egyszavas →
+  kezdőbetű, többszavas → nagybetűs név, ütközés nélkül; a minta nélküli csak kézi tesztnél), és a régi egyfájlos
+  leltárhoz az átalakítás tétele; az `--apply` beírja az oszlopot, a jelölőt `6`/`7`-ről `8`-ra emeli, és kiírja a
+  `test-inventory-check.py --migrate` parancsot. A 00 skill `frissítés` listája (hu, en) és az `upgrade.md` (hu,
+  en) a `8`-as tétellel. T0: `conventions-check/upgrade-8-prefix` (új), az `upgrade-7` és a
+  `main-ahead-check/format-only` a `8`-as jelölőre; a fixture-ök jelölője `8`; 168 érintett eset, nyelvi paritás,
+  termékszöveg, doksi-fa zöld.
+- 2026-12-01 — **Élő teszt az adam-demóban, új kiindulópont** (a Felhasználó: „teszteld az adam-demón, mindig rakd
+  vissza impl-be, addig futtasd, amíg nem lesz meg minden”; „előtte telepítsd újra és frissíts minden config
+  fájlt”). Kiindulópont: `1294fa4` (a `0818fda` + újratelepítés; a `conventions.md` a `conventions-check.py upgrade
+  --apply`-jal `8`-as formátumra, `Prefix` oszlop `U`/`I`, és kézi `manual` sor `M`-mel; a `03-testmo-cases` az
+  `after_doc_sync`-en is). 1. lánc (validálás → kézi tesztterv → doc-sync, Copilot, Haiku): a Testmo `cycles /
+  cycle-01-health-endpoint / auto` (TS-01…06, az elmaradt pont pótlásával) és `manual` (TG-01…04, az ismételt futás
+  frissít), a 4 futás (2 kör × 2 kategória), a TS-bekötés; a doc-sync után 12 leltár-tétel (`TI-U-0001…0002`,
+  `TI-I-0001…0010`) és a `Test-inventory / unit`, `integration` mappák. Talált hibák, javítva: (1) a
+  `training-round.py close` a 2. kör review-jának „az előző kör tételei” listájából az `MF-01 — closed` sort nyitott
+  Must fixnek olvasta (gyakorló elfogadás egy javított tétellel) — most csak a súlyossági szakaszok tételei
+  számítanak, más szakaszból csak a nem lezárt; (2) egy ottmaradt, gépi adat nélküli `round-02/` mappa (a saját
+  `.gitignore`-ja miatt a `git clean` sem törölte) megakasztotta a `close`-t — kör csak a `training-round.json`-t
+  hordozó mappa; (3) a leltár-kapu a Maven `-Dtest=Osztály#m` / `-Dit.test=` és a Gradle `--tests` szelektorból
+  nem találta a tesztfájlt (a doc-sync Q09-ben a keretet kérte javítani) — az osztálynévből a forrásfájl (a
+  build-mappák nélkül, a csomag-útvonallal); (4) a kézi tesztek LD11-kérdése elmaradt: a tervező ágens bemenete és
+  kimenete most a `manual-test-plan.md`, a 08 skill a TC12 mellett kötelezőnek mondja, és a lezárás feltétele. T0:
+  a `training-round/flow` (a lezárt tétel a 2. kör review-jában, az ottmaradt mappa), a
+  `test-inventory-check/unittest-paths` (Maven, Gradle, a `target/` másolat nélkül).
+- 2026-12-01 — **A DoD leírás-alakú `cmd:` bizonyítéka a terv láncán; a Testmo-tárhely csak a leltár és a ciklus
+  kézi terve** (élő teszt, 2. lánc: a DoD-04 minden futásban nyitva maradt — a spec bizonyítéka `cmd: build and
+  coding-standard checks as defined in plan.md`; a Felhasználó: „mi értelme, hogy ciklusonként is vannak
+  tesztesetek, amik aztán átkerülnek a test inventory-ba? … nem kellene külön ciklus mappa sem a Testmóban” →
+  „legyen így, javítsd”). (1) `dod-check.py`: egy le nem futott `cmd:` bizonyíték a terv láncán oldódik fel — a
+  `Spec-lefedettség` `DoD-NN` → `TS-NN`, a forgatókönyv lépésének parancsa egyenértékű (a kapcsolók és a `clean`
+  nélkül azonos) egy lefutott kategória parancsával → annak az állapota (élőben: DoD-04 ✓ `./mvnw -B -ntp verify`).
+  (2) testmo 1.4.0: a terv `TS-NN` forgatókönyvei nem Testmo-esetek (a még nem létező tesztek terve), az `auto`
+  ciklus-mappa megszűnt; a tárhely: `Test-inventory / <kategória>` és `cycles / <ciklus> / manual`. A `results` a
+  leltár `TI-…` eseteihez köt, és elmenti a futások azonosítóját (`testmo-runs.json`); leltár előtt a riport
+  kimondja, hogy a kötés a doc-syncre vár. A `cases` az `after_manual_test_plan`-en a kézi csoportokat, az
+  `after_doc_sync`-en a leltárt szinkronizálja, az utolsó validálási kör eredményét utólag a `TI-…` esetekhez köti,
+  a leltárból kikerült tétel esetét `alespec-retired`-del jelöli (élőben: az első lánc `TI-I-0008…0010`-e
+  maradt), és a visszatérő kézi tesztként átemelt csoport (`TI-M-…` `Forrás-csoport` mezője, új mező:
+  `f_source_group`) `TG-NN` esetét `alespec-promoted` és `ti-…` címkével jelöli; a megállás-ágon `SKIPPED`. A
+  08 LD11 (hu, en) a `Forrás-csoport` mezővel; a 00 Testmo-kérdése, a `setup_plugin.md`, a `plugins` (hu, en)
+  az új szerkezettel. T0: `testmo/cases` (a leltárra), `testmo/inventory` (utólagos kötés, átemelés, ismételt
+  szinkron), `testmo/manual-cases` (TS-eset nélkül), a `linking`, `linking-tc-ts` megszűnt (nincs TS-eset);
+  `dod-check/cmd-plan-chain` (új). 102 érintett eset, nyelvi paritás, termékszöveg, doksi-fa zöld.
+- 2026-12-01 — **Élő teszt, 3. lánc (a `46b6206` kiindulópontról)**: a validálás 2. köre PASS (a DoD-04 a terv
+  láncán bizonyított), a Testmo `results` leltár előtt kimondja, hogy a kötés a doc-syncre vár; a kézi tesztterv a
+  `cycles / … / manual` mappába; a doc-sync LD11-kérdése (Q04: TG-01, TG-04 visszatérő), 14 leltár-tétel (`TI-U`
+  2, `TI-I` 10, `TI-M` 2), az `after_doc_sync` a 14 esetet frissítette, az utolsó validálási kört utólag
+  bekötötte, a TG-01, TG-04 `alespec-promoted`. Talált hibák, javítva: (1) a zöld gyakorló kör után a riport
+  fejléce „in progress” maradt — a `close` zöld ágon `--final PASS`-szal zár; (2) a TC8 kapu a `00` által a
+  beállításkor ellenőrzött `R01` receptet minden doc-syncen bukatta (nincs érvényes jelölő) — a
+  `00-project-setup` jelölő érvényes (a kora a `cycle-00`-é), a 00 skill (hu, en) kimondja; (3) a Maven
+  `-Dit.test=` szelektort a leltár nem olvasta, a `-Dtest=NONE`-t tesztnévnek vette — az IT-tételek nem
+  kötődtek; (4) egy szkriptből futó, szelektor nélküli E2E-tételek mind az öt E2E-teszthez kötődtek — egy tétel a
+  szövegében szó szerint megnevezett teszthez kötődik (élőben: 12 automata tétel, egy-egy teszttel). T0:
+  `training-round/green`, `tc8-gate-check/setup-marker`, `testmo/inventory-link-kinds` (új).
+- 2026-12-01 — **Élő teszt, 4–6. futás: a gyakorló javítás bemenete.** A 4. láncban a Sonar-javítás csak félig
+  sikerült (a JaCoCo bekötve, a `sonar-project.properties` nem): a `training-round.py` a plugin-tétel szövegét
+  600 karakternél vágta, és a lényege (a `sonar.tests`, a `sonar-project.properties`) a végén állt — most a teljes
+  szöveg a munkalistában. Az 5. futásban az orkesztráló a javítónak saját utasítást írt („ne nyúlj a Sonar
+  konfigurációjához, csak tesztet írj”), a javító ESZKALÁCIÓ-val tért vissza, a `fix-end` javított tétel nélkül
+  hibával állt meg, és a modell elfogadásba ment — most a `close` kiírja a javító kötött utasítását (a munkalista és
+  a kör mappája), a `training-validate-loop` (hu, en) előírja, hogy szó szerint azt adja át, saját kiegészítés és
+  korlátozás nélkül; a `fix-end` `--fixed` nélkül, javított tétel nélkül `exit 3` (nincs 2. kör, elfogadás). A 6.
+  futás tiszta: 2 kör, a 2. PASS, a riport fejléce `PASS`, a `pom.xml` és a `sonar-project.properties` a commitban.
+  A 4. lánc doc-syncje: 12 leltár-tétel, a leltárból kikerült `TI-I-0006…0010` esetek `alespec-retired`-et kaptak,
+  az utólagos kötés egy-egy teszttel, a kézi csoportok átemelve. T0: `training-round/escalation` (új), a
+  `training-round/flow` a teljes plugin-tétel szövegével.
+
+- 2026-12-02 — **Élő teszt tiszta Testmóval és Sonarral** (a Felhasználó mindkettőt kiürítette): a `46b6206`-ról a
+  lánc tisztán végigment — validálás 2 kör, a 2. PASS, a fejléc `PASS`, a Sonar-javítás (`pom.xml`,
+  `sonar-project.properties`) a commitban; 4 futás (58–61); a kézi tesztterv 5 csoportja a `cycles /
+  cycle-01-health-endpoint / manual` alá; a doc-sync LD11-kérdése (K05, válasz: egyik sem visszatérő, mert mind
+  automata E2E-t ismétel), 8 leltár-tétel, a `Test-inventory / unit`, `integration` 8 esete, az utólagos kötés.
+  Talált hiba, javítva: az egész E2E-szkriptet leíró egyetlen tétel (`TI-I-0006`, a szövege „TS-01 to TS-05”)
+  csak két teszthez kötődött — a név szerinti szűkítés csak akkor fut, ha ugyanabból a fájlból több szelektor
+  nélküli tétel van; különben a fájl minden tesztje a tételé (élőben: 5 teszt). T0: a
+  `testmo/inventory-link-kinds` az egyetlen tételes esettel.
 
 ## 8. Végrehajtási utasítás
 

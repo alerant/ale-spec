@@ -169,12 +169,12 @@ Mit ellenőriz:
                                        indoklást, ha nem tesztelhető): a spec
                                        teszt-szekciójának SZERKEZETE nem
                                        másolható át szabad szövegként; egy
-                                       meglévő teszt `TI-NNN`-je is lefedi
-  TR1–TR4 meglévő teszt újrahaszn.     — a terv `TI-NNN` hivatkozása létező, nem
+                                       meglévő teszt `TI-…`-je is lefedi
+  TR1–TR4 meglévő teszt újrahaszn.     — a terv `TI-…` hivatkozása létező, nem
                                        `retired` leltár-tétel (TR1); a leltárban
                                        már szereplő tesztfájl blokkja (TR2) és
                                        `Regressziós hatás` sora (TR3) megnevezi a
-                                       `TI-NNN`-t; a hivatkozott tétel kategóriáját
+                                       `TI-…`-t; a hivatkozott tétel kategóriáját
                                        a gépi tábla `validate` fázisa futtatja (TR4)
   TA1 teszt-artefaktum adatlap         — minden tesztfájl-fejléc alatt ott a
                                        futtató parancs, a fixture/tesztadat és a
@@ -2554,6 +2554,7 @@ def check_decision_table(plan_text, f):
 # csak tábla-sorok, nem végrehajtható forgatókönyvek.
 
 TS_REF_RE = re.compile(r"\bTS-(\d+)\b")
+from doc_parsers import TI_ID_RE  # noqa: E402
 # Indoklás, ami miatt egy spec-esethez nem tartozik forgatókönyv (hu + en).
 TS7_EXEMPT_WORDS = (
     "nem tesztelhető", "nem automatizálható", "nem automatizalhato", "manuális", "manualis",
@@ -2579,7 +2580,7 @@ def check_spec_coverage_scenarios(plan_text, f):
                 if n not in known:
                     f.add("TS7", "03", ui("ag_ts7_bad_ref", v1=sec('spec_coverage'), v2=source[:50], n=n))
             continue
-        if re.search(r"\bTI-\d{3}\b", cell):
+        if TI_ID_RE.search(cell):
             continue  # egy meglévő leltár-tétel bizonyítja (a létezését a TR1 méri)
         low = cell.lower()
         if any(w in low for w in TS7_EXEMPT_WORDS):
@@ -2649,19 +2650,20 @@ def check_test_artifact_datasheet(plan_text, f):
                       + ui("ag_ta1_missing_tail", v1=sec('planned_changes')))
 
 
-# ── TR1–TR4 — a meglévő teszt újrahasznosítása (a teszt-leltár `TI-NNN` tételei) ──
+# ── TR1–TR4 — a meglévő teszt újrahasznosítása (a teszt-leltár `TI-…` tételei) ──
 # Miért kell: a terv eddig csak „kérte", hogy ne írjon elő újra egy már létező tesztet — mező és mérés
 # nélkül. Egy meglévő teszt így új `TS`/`TC`-ként jelent meg, a regressziós kör fájl-listája nem kötődött
-# a leltárhoz, és egy újrahasznált teszt eredménye nem a projektszintű `TI-NNN` történetéhez került.
-# A `docs-generated/test-description.md` megléte esetén a terv a meglévő tesztet `TI-NNN`-nel nevezi meg.
+# a leltárhoz, és egy újrahasznált teszt eredménye nem a projektszintű `TI-…` történetéhez került.
+# A `docs-generated/test-inventory/` megléte esetén a terv a meglévő tesztet `TI-…`-nel nevezi meg.
 
-def check_test_reuse(plan_text, repo_root, f):
-    """TR1 — a terv `TI-NNN` hivatkozásai léteznek a leltárban, és nem `retired`.
-    TR2 — egy teszt-szakasz fájl-blokkja, amelynek fájlja már a leltárban van, megnevezi a `TI-NNN`-t.
-    TR3 — a `Regressziós hatás` sora, amelynek fájlja a leltárban van, megnevezi a `TI-NNN`-t.
-    TR4 — a hivatkozott `TI-NNN` kategóriáját a gépi tábla `validate` fázisa futtatja."""
-    from doc_parsers import (TI_NUM_RE, INVENTORY_PATH, inventory_index, parse_matrix, plan_ti_refs,
-                             read_inventory)
+def check_test_reuse(plan_text, repo_root, f, conventions_path=None):
+    """TR1 — a terv `TI-…` hivatkozásai léteznek a leltárban, és nem `retired`.
+    TR2 — egy teszt-szakasz fájl-blokkja, amelynek fájlja már a leltárban van, megnevezi a `TI-…`-t.
+    TR3 — a `Regressziós hatás` sora, amelynek fájlja a leltárban van, megnevezi a `TI-…`-t.
+    TR4 — a hivatkozott `TI-…` kategóriáját a gépi tábla `validate` fázisa futtatja (a kézi, minta nélküli
+    kategória kivétel: azt kézzel hajtják végre, nem a validálás)."""
+    from doc_parsers import (TI_NUM_RE, INVENTORY_PATH, inventory_index, manual_categories, parse_matrix,
+                             plan_ti_refs, read_inventory)
     refs = plan_ti_refs(plan_text)
     items = read_inventory(repo_root)
     if items is None:
@@ -2717,10 +2719,13 @@ def check_test_reuse(plan_text, repo_root, f):
     validate = st("phase_validate").lower()
     run_cats = {r["kategoria"].strip().strip("`*_").lower() for r in parse_matrix(plan_text)
                 if validate in r["fazis"]}
+    conv = Path(conventions_path) if conventions_path else None
+    manual = {c.lower() for c in manual_categories(conv.read_text(encoding="utf-8"))} \
+        if conv and conv.is_file() else set()
     for ti in sorted(refs):
         it = by_id.get(ti)
         cat = ((it or {}).get("category") or "").strip()
-        if it and not it.get("retired") and cat and cat.lower() not in run_cats:
+        if it and not it.get("retired") and cat and cat.lower() not in run_cats and cat.lower() not in manual:
             f.add("TR4", "03b", ui("ag_tr4_not_run", ti=ti, cat=cat, v1=sec("machine_run_table"),
                                    v2=st("phase_validate")))
 
@@ -4987,7 +4992,7 @@ def main():
         check_deploy_trial_row(plan_text, Path(args.conventions), f)
         check_smoke_config(plan_text, Path(args.conventions), Path(args.repo_root), f)
         check_test_ids(plan_text, f)
-        check_test_reuse(plan_text, Path(args.repo_root), f)
+        check_test_reuse(plan_text, Path(args.repo_root), f, Path(args.conventions))
     if code_only:
         check_gate_stamp(plan_text, f, field="f_gate_code",
                          status_key="ready_for_test_plan", mode="--plan-code-only")

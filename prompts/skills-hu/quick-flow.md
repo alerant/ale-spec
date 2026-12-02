@@ -233,7 +233,7 @@ Ebben a fázisban történik a tényleges kódolás a feladatlista alapján.
     <!-- INCLUDE:lang/quick-flow.md#BS-drift-sor -->
 
     **és** mondd ki a Felhasználónak, hogy a `docs-generated/` a következő teljes ciklus `08-doc-sync` fázisáig elavult marad. Indok: a `02-write-spec` a `system-overview.md`-t **current truth**-ként olvassa be, tehát egy jelöletlen drift a következő nagy ciklus specjét mérgezi. A `docs-generated/` **többi** fájljához (`system-overview.md`, `architecture.md`, `CHANGELOG.md`, mappa-index) **ne nyúlj** — azok gazdája a `08-doc-sync`. Ha a mappa nem létezik, ez a pont kimarad.
-*   **Teszt-leltár drift-jelzés (LD10):** ha ez a ciklus **tesztet adott vagy módosított**, a `docs-generated/test-description.md` a következő teljes ciklus `08-doc-sync` fázisáig **elavult marad** — a leltár gazdája a `08` (LD1), ehhez a fájlhoz **ne nyúlj**. Ilyenkor **két dolog kötelező**: egy külön drift-sor a `design-drift.md`-be,
+*   **Teszt-leltár drift-jelzés (LD10):** ha ez a ciklus **tesztet adott vagy módosított**, a `docs-generated/test-inventory/` a következő teljes ciklus `08-doc-sync` fázisáig **elavult marad** — a leltár gazdája a `08` (LD1), ehhez a fájlhoz **ne nyúlj**. Ilyenkor **két dolog kötelező**: egy külön drift-sor a `design-drift.md`-be,
 
     <!-- INCLUDE:lang/quick-flow.md#LD10-teszt-leltar-drift-sor -->
 

@@ -76,12 +76,12 @@
         },
         "ti_refs": {
           "type": "object",
-          "description": "TI-NNN -> [plan sections]: the existing tests of the test inventory the plan reuses; absent without plan.md",
+          "description": "TI-<PREFIX>-NNNN -> [plan sections]: the existing tests of the test inventory the plan reuses; absent without plan.md",
           "additionalProperties": { "type": "array", "items": { "type": "string" } }
         },
         "inventory": {
           "type": "array",
-          "description": "the TI-NNN items of docs-generated/test-description.md (project-level, not cycle-bound); absent without the file",
+          "description": "the TI-<PREFIX>-NNNN items of docs-generated/test-inventory/<category>/ (project-level, not cycle-bound; a category without a glob is manual); absent without the folder",
           "items": {
             "type": "object",
             "required": ["id"],
@@ -90,7 +90,7 @@
               "retired": { "type": "boolean" }, "environment": { "type": "string" }, "goal": { "type": "string" },
               "steps": { "type": "array", "items": { "type": "string" } }, "expected": { "type": "string" },
               "run_command": { "type": "string" }, "recipe": { "type": "string" }, "last_run": { "type": "string" },
-              "source_cycle": { "type": "string" },
+              "source_cycle": { "type": "string" }, "source_group": { "type": "string" },
               "files": { "type": "array", "items": { "type": "string" } },
               "selectors": { "type": "array", "items": { "type": "string" } }
             }

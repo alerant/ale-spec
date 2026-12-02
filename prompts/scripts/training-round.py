@@ -83,7 +83,9 @@ def report(cycle, folder):
 
 def round_dirs(cycle, folder):
     base = Path(cycle) / "test-report" / folder
-    return sorted((d for d in base.glob("round-*") if d.is_dir()), key=lambda d: d.name)
+    # csak a kör gépi adatát hordozó mappa kör: egy félbemaradt vagy ottmaradt mappa (például egy régi
+    # `review-input/`, amelyet a saját `.gitignore`-ja miatt a `git clean` sem töröl) nem téveszti meg a `close`-t
+    return sorted((d for d in base.glob("round-*") if d.is_dir() and (d / STATE).is_file()), key=lambda d: d.name)
 
 
 def load(path, default=None):
@@ -157,7 +159,7 @@ def plugin_items(rd, point="validate_scan"):
             continue
         bad.append(r.get("instance"))
         for it in r.get("items") or []:
-            items.append({"id": f"{r.get('instance')}: {it.get('id')}", "what": str(it.get("text") or "")[:600],
+            items.append({"id": f"{r.get('instance')}: {it.get('id')}", "what": str(it.get("text") or ""),  # teljes: a javító ebből dolgozik
                           "fixer": "as-implement-fixer",
                           "check": f"plugin-run.py --point {point} --only {r.get('instance')}",
                           "evidence": r.get("out_dir") or ""})
@@ -404,12 +406,25 @@ def review_items(rd):
         text = (Path(rd) / "code-review.md").read_text(encoding="utf-8")
     except OSError:
         return None
-    out = []
+    # A súlyossági szakaszok (`## Must fix` …) tételei számítanak; egy más szakaszban (a 2. kör „az előző kör
+    # tételei” listája) álló tétel csak akkor, ha nem lezártként áll ott (`MF-01 — closed: …`).
+    sev_heads = {"MF": st("must_fix").lower(), "SG": st("suggested").lower(), "NH": st("nice_to_have").lower()}
+    closed_words = {st("finding_closed").lower(), "closed", "lezárva", "lezárt", "fixed", "javítva"}
+    out, in_sev = [], True
     for l in text.splitlines():
+        h = re.match(r"^#{2,3}\s+(.*)$", l)
+        if h:
+            title = h.group(1).strip().lower()
+            in_sev = any(title.startswith(v) for v in sev_heads.values())
+            continue
         m = REVIEW_LINE_RE.match(l)
-        if m:
-            sev = {"MF": st("must_fix"), "SG": st("suggested"), "NH": st("nice_to_have")}[m.group(1)[:2]]
-            out.append((m.group(1), sev, m.group(2).strip()[:400]))
+        if not m:
+            continue
+        body = m.group(2).strip()
+        if not in_sev and re.split(r"[\s:—–(,.]+", body.lower(), 1)[0] in closed_words:
+            continue
+        sev = {"MF": st("must_fix"), "SG": st("suggested"), "NH": st("nice_to_have")}[m.group(1)[:2]]
+        out.append((m.group(1), sev, body[:400]))
     return out
 
 
@@ -478,7 +493,7 @@ def cmd_close(a):
     save(rd / "close.json", data)
     ts = now()
     rc, out = call("round-log.py", "close", report(cycle, folder), "--result", "PASS" if passed else "FAIL",
-                   "--timestamp", ts, "--findings-file", rd / "close.json")
+                   "--timestamp", ts, "--findings-file", rd / "close.json", *(["--final", "PASS"] if passed else []))
     if rc:
         print(out.strip(), file=sys.stderr)
         return 2
@@ -508,6 +523,7 @@ def cmd_close(a):
     only = "".join(f" --only {i}" for i in state.get("failed_instances") or [])
     print(ui("trr_close_fix", round=rd.name, worklist=(rd / "validate-task.md").as_posix(),
              impl=", ".join(impl) or "—", rev=", ".join(rev) or "—", only=only))
+    print(ui("trr_fixer_prompt", worklist=(rd / "validate-task.md").as_posix(), round=rd.as_posix()))
     return 1
 
 
@@ -570,6 +586,10 @@ def cmd_fix_end(a):
             it["files"] = changed
     for it in data.get("wontfix") or []:
         it["id"] = match_id(it.get("id", ""), ids)
+    if not data.get("items") and not data.get("wontfix"):
+        # minden javító ESCALATION / KÉRDÉS sorral tért vissza: nincs javítás, nincs mit újrafuttatni
+        print(ui("trr_nothing_fixed"))
+        return 3
     save(items, data)
     # a javítás új (követetlen) fájljai a záró commithoz (`phase-commit.py --add`)
     rc0, out0 = call_git("ls-files", "--others", "--exclude-standard", "--", *changed) if changed else (0, "")

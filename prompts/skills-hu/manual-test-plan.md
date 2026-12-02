@@ -56,7 +56,7 @@ Ez **nem fázis:** a `00–09` láncnak nem része, a ciklus státusz-láncához
 | **a tesztcsoportok maguk: lépések, hívások, elvárt eredmény** | **`plan.md` → <sec:plan_test_scenarios> (`TS-NN`) — ez a `TG-NN` csoportok elsődleges forrása** |
 | mit tesztelünk egy csoporttal | `spec.md` → <sec:test_specification> + <sec:definition_of_done> (`DoD-NN`) |
 | automata teszt-parancsok | `plan.md` → <sec:machine_run_table> |
-| **a meglévő tesztek leltára — a `TG-NN` csoportok HARMADIK forrása** | **`docs-generated/test-description.md` (`TI-NNN` tételek) — LD9** |
+| **a meglévő tesztek leltára — a `TG-NN` csoportok HARMADIK forrása** | **`docs-generated/test-inventory/` (`TI-…` tételek) — LD9** |
 | hova kerülnek az eredmények | `conventions.md` → `## <sec:cv_test_reporting>` (TR3 + a TR5 kör-mappa jelölő) |
 
 ---
@@ -109,9 +109,11 @@ A felhasználó felülbírálhatja (`mód: tervezett` / `mód: as-built` inputta
 - **`plan.md`:** <sec:environment_coords> (és alszekciói: <sec:components_endpoints>, <sec:rest_calls_examples>, <sec:test_api_users>, <sec:other_parameters>, <sec:network_access_prereqs>), <sec:testing_strategy>, <sec:machine_run_table>;
 - **`spec.md`:** <sec:definition_of_done> (a `DoD-NN` azonosítókkal), <sec:test_specification>;
 - **`conventions.md`:** `## <sec:cv_test_reporting>` (a TR5 `<field:f_artifact_path_base>` jelölővel együtt), `## <sec:cv_git_conventions>` (a No-VCS ág eldöntéséhez);
-- **`docs-generated/test-description.md`** — a teszt-leltár, ha létezik (LD9): a `TI-NNN` tételek **cél / lépések / elvárt eredmény** mezői.
+- **`docs-generated/test-inventory/`** — a teszt-leltár, ha létezik (LD9): a `TI-…` tételek **cél / lépések / elvárt eredmény** mezői.
 
-> **A leltár a HARMADIK bemenet (LD9).** Az „összeszerelek, nem felderítek" elv itt a legerősebb: egy `TI-NNN` tétel **már** hordozza a konkrét lépéseket és a konkrét elvárt eredményt, tehát a `TG-NN` csoport belőle **összeszerelhető** — nem kell újra kitalálni. Amit ilyenkor kötelezően megteszel: a `TG-NN` fejlécében a `DoD-NN` mellett **nevezd meg a lefedett `TI-NNN`-eket is** (`### TG-03 — <név>  (DoD-02, DoD-05 · TS-03 · TI-014, TI-018)`). Ez a `TI` ↔ `TG` join az MT6 lefedettséget is erősíti: látszik, melyik meglévő tesztre épül a kézi lépés, és melyik `TG-NN` az, amihez nincs automata pár. **A leltárat NEM írod** — a gazdája a `08-doc-sync`. Ha a fájl nem létezik, ez a bemenet kimarad, és a `plan.md` `TS-NN` blokkjai maradnak az elsődleges forrás.
+> **A leltár a HARMADIK bemenet (LD9).** Az „összeszerelek, nem felderítek" elv itt a legerősebb: egy `TI-…` tétel **már** hordozza a konkrét lépéseket és a konkrét elvárt eredményt, tehát a `TG-NN` csoport belőle **összeszerelhető** — nem kell újra kitalálni. Amit ilyenkor kötelezően megteszel: a `TG-NN` fejlécében a `DoD-NN` mellett **nevezd meg a lefedett `TI-…`-eket is** (`### TG-03 — <név>  (DoD-02, DoD-05 · TS-03 · TI-E2E-0014, TI-E2E-0018)`). Ez a `TI` ↔ `TG` join az MT6 lefedettséget is erősíti: látszik, melyik meglévő tesztre épül a kézi lépés, és melyik `TG-NN` az, amihez nincs automata pár. **A leltárat NEM írod** — a gazdája a `08-doc-sync`. Ha a fájl nem létezik, ez a bemenet kimarad, és a `plan.md` `TS-NN` blokkjai maradnak az elsődleges forrás.
+
+> **A visszatérő kézi teszt újrahasznosítása (MG12).** A leltár `manual/` kategóriája (`TI-M-…`) a projekt **visszatérő** kézi tesztjeit tartja (például egy kiadás előtti ellenőrzés). Ha a ciklus kézi tesztelésében ilyen ellenőrzés kell, **nem írod le újra**: a `TG-NN` csoport a meglévő `TI-M-…` tételből szerelődik össze (a lépései és az elvárt értékei szó szerint), és a fejléce megnevezi (`### TG-04 — <név>  (DoD-03 · TI-M-0002)`). A kapu méri, hogy a fejléc `TI-…` hivatkozása létező, nem kivezetett tétel (`MG12`). Hogy a ciklus egy új kézi csoportja visszatérő teszt legyen-e, arról a ciklus végén a doc-sync kérdezi meg a felhasználót (LD11).
 
 > **Egyszerűsített (quick-flow) ciklusban a `plan.md` nem létezik (QF8).** Helyette a `spec-plan.md`-ből olvass: a **technikai vázlat** (érintett fájlok, kulcs-elemek, <sec:execution_order>, hibakezelési döntés) adja a <sec:environment_coords> helyett a koordinátákat, a **Kötelező Tesztelési Stratégia** pedig a `<field:f_target_env>` mezőt, a `[local]` / `[remote]` hatókör-címkéket, az elérhetőségi probe-okat és a teszt-lépéseket — ezekből képezd a `TG-NN` csoportokat. A `tasks.md` teszt-lépéseinek **szelektoros parancsai** kerülnek az automata tesztek blokkjába (gépi futtatási tábla ebben a flow-ban nincs). `DoD-NN` azonosítók helyett a `spec-plan.md` cél-pontjaira hivatkozz, és az MT6 lefedettséget azokra vezesd vissza.
 
@@ -141,7 +143,7 @@ Elöl a közös kontextus (indítás, tesztadatok, automata tesztek), utána tes
 
 **Kötött formai szabályok** (ezekre épül a kapu):
 
-- a tesztcsoport-fejléc formája `### TG-NN — <név>  (DoD-NN[, DoD-NN...][ · TS-NN[, TS-NN...]][ · TI-NNN[, TI-NNN...]])` — a lefedett `DoD-NN`-ek, utánuk a `plan.md` azon `TS-NN` forgatókönyvei, amelyekből a csoport összeállt (quick-flow ciklusban nincs ilyen), végül a lefedett `TI-NNN` leltár-tételek; a megnevezett `TS-NN`-nek léteznie kell a `plan.md`-ben (a kapu méri: MG11);
+- a tesztcsoport-fejléc formája `### TG-NN — <név>  (DoD-NN[, DoD-NN...][ · TS-NN[, TS-NN...]][ · TI-<PREFIX>-NNNN[, TI-<PREFIX>-NNNN...]])` — a lefedett `DoD-NN`-ek, utánuk a `plan.md` azon `TS-NN` forgatókönyvei, amelyekből a csoport összeállt (quick-flow ciklusban nincs ilyen), végül a lefedett `TI-…` leltár-tételek; a megnevezett `TS-NN`-nek léteznie kell a `plan.md`-ben (a kapu méri: MG11);
 - a `TG-NN` azonosítók a fájlon belül **egyediek** és hézagmentesen sorszámozottak;
 - felületi tesztnél a „Hívás / művelet" cella a **pontos URL**-t és a kattintási lépést tartalmazza; REST-nél `curl`-t, és a csoportnak van legalább egy `http` infostringes kódblokkja is (a VSCode REST Client / IntelliJ `.http` alak);
 - minden lépés-sor `<field:f_expected_result>` cellája **konkrét** (státuszkód, mezőnév, képernyő-elem) — a „működik" és a „hibátlanul lefut" nem elfogadható;
