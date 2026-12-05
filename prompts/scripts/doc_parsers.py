@@ -1754,37 +1754,26 @@ def lld_pointer(conventions_text):
     return None if _NO_POINTER_RE.match(value) else value
 
 
-_KB_LINE_RE = re.compile(r"^\s*[-*]\s*\*\*(?:Céges tudásbázis|Company knowledge base)\b[^*]*:\*\*[ \t]*(.*)$",
-                         re.MULTILINE | re.IGNORECASE)
-_PUBLISH_LINE_RE = re.compile(r"^\s*[-*]\s*\*\*(?:Generált dokumentumok a Confluence-ben|Generated docs in Confluence)"
-                              r"\b[^*]*:\*\*[ \t]*(.*)$", re.MULTILINE | re.IGNORECASE)
-
-
-def _reference_pointer(conventions_text, line_re):
+def _reference_pointer(conventions_text, kind):
+    """A `cv_references` szakasz egy mutató-sora; az olvasó az `alespec_plugin`-é (a `command` plugin
+    csak azt importálhatja), a keret a szakasz törzsét adja át neki."""
+    import alespec_plugin
     body = section_body(conventions_text or "", _section_title("cv_references"))
-    m = line_re.search(body)
-    if not m:
-        return None
-    value = m.group(1).strip()
-    if _NO_POINTER_RE.match(value):
-        return None
-    # a mutató az első szó (útvonal vagy URL, `<…>`-ben vagy backtickben is); utána egy mondat, mire való
-    first = value.split()[0].strip("<>`")
-    return first or None
+    return alespec_plugin.reference_pointer(body, kind)
 
 
 def knowledge_base_pointer(conventions_text):
     """A `## Projekt referenciák` szakasz *Céges tudásbázis* / *Company knowledge base* sorának mutatója
     (egy Confluence-tér vagy -oldal URL-je, vagy egy útvonal) — vagy None (hiányzó sor, helyőrző, `—`,
     `undecided`, „nincs”). A forrás-pontok és a review `mcp`-példánya innen veszi a címet."""
-    return _reference_pointer(conventions_text, _KB_LINE_RE)
+    return _reference_pointer(conventions_text, "knowledge_base")
 
 
 def confluence_publish_target(conventions_text):
     """A `## Projekt referenciák` szakasz *Generált dokumentumok a Confluence-ben* / *Generated docs in
     Confluence* sorának mutatója (a cél Confluence-mappa vagy szülőoldal URL-je) — vagy None. A `confluence`
     plugin ide teszi fel a `docs-generated/` dokumentumait."""
-    return _reference_pointer(conventions_text, _PUBLISH_LINE_RE)
+    return _reference_pointer(conventions_text, "publish")
 
 
 def test_conventions_state(root="."):

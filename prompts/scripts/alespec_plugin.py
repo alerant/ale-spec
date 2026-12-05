@@ -34,6 +34,8 @@ the instructions and the files listed in `reports`.
 
 `ctx.cycle_sources()` (or `cycle_sources(path)`) reads the cycle's `cycle-sources.md`: the Jira
 issues and the Confluence pages given for the cycle (None when the file is missing).
+`ctx.reference("publish")` / `ctx.reference("knowledge_base")` (or `reference_pointer(text, kind)`)
+reads a pointer line of the project's `conventions.md` references (None when missing or `nincs`).
 """
 
 import json
@@ -131,6 +133,31 @@ def cycle_sources(source):
     conf = [{"url": u.strip("<>`"), "title": ti, "purpose": pu, "phase": ph}
             for u, ti, pu, ph in _cs_rows(text, CS_CONFLUENCE_TITLES, 4)]
     return {"jira": jira, "confluence": conf}
+
+
+# the pointer lines of the `conventions.md` references section (Hungarian or English label)
+_REFERENCE_LINE_RES = {
+    "knowledge_base": re.compile(r"^\s*[-*]\s*\*\*(?:Céges tudásbázis|Company knowledge base)\b[^*]*:\*\*[ \t]*(.*)$",
+                                 re.MULTILINE | re.IGNORECASE),
+    "publish": re.compile(r"^\s*[-*]\s*\*\*(?:Generált dokumentumok a Confluence-ben|Generated docs in Confluence)"
+                          r"\b[^*]*:\*\*[ \t]*(.*)$", re.MULTILINE | re.IGNORECASE),
+}
+NO_POINTER_RE = re.compile(r"^(?:|[-—–]|n/?a|nincs\b.*|még nincs\b.*|none\b.*|not yet\b.*|not provided\b.*|"
+                           r"`?undecided`?.*|_\(.*)$", re.IGNORECASE)
+
+
+def reference_pointer(text, kind):
+    """The pointer of a `conventions.md` reference line in `text` (`kind`: `knowledge_base` - the
+    *Céges tudásbázis* / *Company knowledge base* line; `publish` - the *Generált dokumentumok a
+    Confluence-ben* / *Generated docs in Confluence* line): the first word (a path or URL, also in
+    `<...>` or backticks), or None (no line, a template placeholder, `-`, `undecided`, `nincs` / `none`)."""
+    m = _REFERENCE_LINE_RES[kind].search(text or "")
+    if not m:
+        return None
+    value = m.group(1).strip()
+    if NO_POINTER_RE.match(value):
+        return None
+    return value.split()[0].strip("<>`") or None
 
 
 class PluginInputError(Exception):
@@ -288,6 +315,14 @@ class Context:
         if not cdir:
             return None
         return cycle_sources(Path(self.project_root) / cdir / CYCLE_SOURCES_NAME)
+
+    def reference(self, kind):
+        """A pointer line of the project's `conventions.md` (see `reference_pointer`); None if missing."""
+        try:
+            text = (Path(self.project_root) / "conventions.md").read_text(encoding="utf-8")
+        except OSError:
+            return None
+        return reference_pointer(text, kind)
 
     def path(self, rel):
         """A project-relative path as an absolute Path."""

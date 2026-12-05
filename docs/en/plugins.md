@@ -2,7 +2,7 @@
 
 ← [Back to the front page](../../README.md) · [Page index](README.md)
 
-At fixed anchors of the framework's phases **plugins** can run: in the validation a code analyzer (Sonar by default), a linter or a security scanner; at the end of a phase a Slack notification or a Jira comment. A plugin is a small, self-contained unit that the framework calls at its anchor and whose answer tells the framework whether it may go on. This page answers five questions: **how a plugin is built** and where it can run; **how it is installed** (the difference between code and instance); **how it is instanced** in a project; **how a new one is written**; and **what the factory plugins do** — all twelve, with their settings, their secrets, a ready example and their typical errors.
+At fixed anchors of the framework's phases **plugins** can run: in the validation a code analyzer (Sonar by default), a linter or a security scanner; at the end of a phase a Slack notification or a Jira comment. A plugin is a small, self-contained unit that the framework calls at its anchor and whose answer tells the framework whether it may go on. This page answers five questions: **how a plugin is built** and where it can run; **how it is installed** (the difference between code and instance); **how it is instanced** in a project; **how a new one is written**; and **what the factory plugins do** — all thirteen, with their settings, their secrets, a ready example and their typical errors.
 
 ## How a plugin is built
 
@@ -97,7 +97,7 @@ In the order of the catalogue (`plugin_loader.py catalog`). `<c>` = `specs/cycle
 | `after_validate` | `/as-validate` | when the validation closes, once, on every outcome (`--stopped` on the stop branch); then the teardowns | stop: the validation does not close with PASS | stop | `<c>/test-report/validate/round-NN/plugins/after_validate/` | yes | yes | the Sonar teardown |
 | `before_doc_sync` | `/as-doc-sync` | at the start of the phase, once | stop | stop | `<c>/plugins/before_doc_sync/` | no | no | — |
 | `doc_sync_scan` | `/as-doc-sync` | after the documentation consistency gate | stop: the items go to the human-led fix | stop | `<c>/plugins/doc_sync_scan/` | no | no | a link checker (`command`) |
-| `after_doc_sync` | `/as-doc-sync` | after the green gate, before the closing commit; `--stopped` on the stop branch | stop | stop | `<c>/plugins/after_doc_sync/` | no | no | publishing the documentation; the test inventory in Testmo (`testmo`, `cases`) |
+| `after_doc_sync` | `/as-doc-sync` | after the green gate, before the closing commit; `--stopped` on the stop branch | stop | stop | `<c>/plugins/after_doc_sync/` | no | no | publishing the documentation (`confluence`); the test inventory in Testmo (`testmo`, `cases`) |
 | `before_merge_deploy_test` | `/as-merge-deploy-test` | at the start of the phase | stop | stop | `<c>/test-report/merge-deploy-test/plugins/before_merge_deploy_test/` | no | no | checking a release window |
 | `before_deploy` | `/as-merge-deploy-test` | before the deploy, per deployment (not on a skipped deployment) | stop: no deploy | stop | `<c>/test-report/merge-deploy-test/plugins/before_deploy/attempt-NN/` | no | no | an approval gate (`command`) |
 | `after_deploy` | `/as-merge-deploy-test` | after the green health check, before the dev test, per deployment; once more after the green fix loop | stop: no dev test | stop | `<c>/test-report/merge-deploy-test/plugins/after_deploy/attempt-NN/` | no | no | `zap` |
@@ -462,6 +462,7 @@ A row reads `instance (code, type)`. The tree shows the anchors in use, by phase
 | [`agent`](#agent) | `agent` | a read-only subagent with the instance's task | none | yes (no instance) |
 | [`webhook`](#webhook) | `command` | a message to a Slack or Teams webhook | none (for the 09 `after` anchors) | no |
 | [`jira`](#jira) | `command` | reading a Jira issue (the cycle's issues with an epic's children or the linked issues), a comment, a status change — on the cycle's anchors on every issue of the cycle | none | no |
+| [`confluence`](#confluence) | `command` | publishing the generated documents to Confluence (the top-level files of `docs-generated/` and the test inventory's category summaries), each page updated in place | `after_doc_sync` (50) | no |
 | [`testmo`](#testmo) | `command` | the validation's JUnit results as Testmo automation runs, the test inventory's `TI-…` items as Testmo test cases per category, the results linked to them, the `TG-NN` groups of a cycle's manual test plan as manual test cases | none (`results` → `after_validate`, `cases` → `after_manual_test_plan` + `after_doc_sync`) | no |
 
 The subsections list the important keys of `plugin_settings`; the full list and the defaults are in the plugin's `plugin.json`, the questions in its `setup_plugin.md`. For each of them `check` runs at the end of the setup: `python3 <platform-scripts-folder>/plugin-run.py --check <instance>`.
@@ -1086,6 +1087,54 @@ The instance is bound to the anchors of the rows. Without a PR (direct merge, `0
 | the CI pre-check is `FAIL_FATAL` on the transition instance | the token is not in the CI secret store (the PR round checks the instance bound to `before_validate`) | the token and the e-mail address into the secret store, under the instance's names — not `skip_in_ci` |
 | in the CI the issue of an unmerged PR moves to "Done" | the merge-bound `transition` instance runs in the CI too | `skip_in_ci: true` |
 | `check` is `FAIL_FATAL`: a setting or a secret is missing | the instance is incomplete, or the secret is not in the named place | `/as-project-setup <instance>`; the secret into `.alespec-secrets/` |
+
+### `confluence`
+
+**What it is for.** After the green gate of `/as-doc-sync` (08), before its closing commit, it publishes the project's generated documents to Confluence: every top-level file of `docs-generated/` (one page each) and, per test category, the summary `docs-generated/test-inventory/<category>/<category>-inventory.md` (one page each). The single `TI-*.md` items are not published — they live in Testmo ([`testmo`](#testmo)) —, and neither are the cycle's `specs/` documents. The repository stays the source; Confluence is a published copy. The script reads and uploads the files; the model never sees them.
+
+**Where.** The target is the `conventions.md` line `**Generated docs in Confluence:**` in the `## Project references` section (in a Hungarian project `**Generált dokumentumok a Confluence-ben:**`): the URL of a Confluence folder (`https://<site>.atlassian.net/wiki/spaces/<KEY>/folder/<id>`) or of a parent page (`.../wiki/spaces/<KEY>/pages/<id>`). If the line is missing or says `none`, both the `check` and the run are `FAIL_FATAL`, the next step is `/as-project-setup references`. So the target is not in the config: if the folder moves, one line changes.
+
+**How.** Confluence Cloud REST v2. Each document has a stable title: `<title_prefix> — <path in docs-generated without .md>` (for example `adam-demo — architecture`; `title_prefix` defaults to the project folder's name). If the space already has a page with that title, the plugin updates it in place with a new version — Confluence keeps the history, the links stay —; otherwise it creates the page under the target. Unchanged content makes no new version: a SHA-256 fingerprint of the content is kept in the page property `alespec-fingerprint`. The plugin converts the markdown to Confluence storage format itself: headings, lists, tables, code blocks (`mermaid` too, as a code macro), links. A link to another published document becomes a page link; a link to a repository file that is not published (for example a `TI-*.md`) stays plain text with the file's path. The report is `publish.md`: per document the title, the result (`created` · `updated` · `unchanged` · `failed`) and the page URL.
+
+**Error handling.** An error at run time (an unreachable server, an HTTP error, a missing token) → `SKIPPED` and a `warnings` line, shown by the phase's closing message as a `⚠ <instance>: …` line: the doc-sync commit never waits for Confluence. To publish again: `plugin-run.py --point after_doc_sync --cycle-dir <cycle> --only <instance>`. If only one page fails, that page is a `warnings` line and the rest go on (`PASS`). A stopped run (`--stopped`) publishes nothing. Missing or invalid settings, or a missing target line → `FAIL_FATAL`.
+
+**The `check`.** It looks at the settings, the target line and the secrets; off a CI runner it also reads the target: HTTP `401` / `403` → `FAIL_FATAL` with the token or access next step; `404` → `FAIL_FATAL`, the target URL is wrong. On a CI runner it never calls Confluence.
+
+**Anchor.** Default binding: `after_doc_sync` (50). The gate is green there and the documents are final; no other anchor is recommended. `after_doc_sync` does not run in the central CI.
+
+**`plugin_settings`:** `base_url` (empty: taken from the target URL, for example `https://yourcompany.atlassian.net`), `deployment` (`cloud`; Confluence Data Center has no REST v2, not supported), `user_env` (the name of the variable holding the account e-mail), `token_env` (the name of the token variable), `title_prefix` (the page titles' prefix; empty: the project folder's name — Confluence titles are unique within a space, so the project's name is a good choice), `skip_in_ci` / `only_in_ci`, `http_timeout` (`30`).
+
+**Secret:** an Atlassian Cloud API token (bound to the account; the same token works for Jira and Confluence) and the account's e-mail address. Locally in `.alespec-secrets/local.env`, one line each, under the instance's variable names: `CONFLUENCE_06_USER=name@example.com`, `CONFLUENCE_06_TOKEN=…`; in the CI in the secret store under the same names. If the project already has a `jira` instance with the same account, its variable names can be reused. The account needs write access to the target space.
+
+**Installing:** not part of the base install: `./install-plugin.sh confluence --path <project>`, then `/as-project-setup plugins`.
+
+**A ready instance:**
+
+```json
+{
+  "plugin":   "confluence",
+  "enabled":  true,
+  "run":      [ { "point": "after_doc_sync", "priority": 50 } ],
+  "teardown": [],
+  "plugin_settings": {
+    "deployment": "cloud",
+    "user_env": "CONFLUENCE_06_USER", "token_env": "CONFLUENCE_06_TOKEN",
+    "title_prefix": "adam-demo"
+  }
+}
+```
+
+**Typical errors:**
+
+| symptom | cause | what to do |
+|---|---|---|
+| `FAIL_FATAL`: `conventions.md` has no Confluence target | the `**Generated docs in Confluence:**` line is missing or says `none` | `/as-project-setup references`: the URL of the target folder or parent page |
+| `FAIL_FATAL`: the target is not a folder or page URL | the line's URL is not of the form `.../spaces/<KEY>/folder/<id>` or `.../spaces/<KEY>/pages/<id>` | the exact URL of the folder or page from the browser |
+| `check` is `FAIL_FATAL`: HTTP `401` / `403` | the token or the e-mail address is wrong, or the account has no access to the space | a new token; the values of `user_env` and `token_env`; access to the space |
+| `check` is `FAIL_FATAL`: HTTP `404` | the target URL is wrong (the folder or page does not exist) | `/as-project-setup references` |
+| `⚠ <instance>: nothing published: …` | the server is unreachable, an HTTP error, or the token is not set | fix the cause, then `plugin-run.py --point after_doc_sync --cycle-dir <cycle> --only <instance>` |
+| `⚠ <instance>: <document> not published: …` | one page could not be uploaded (the others were published) | fix the cause, then the same re-publish command |
+| `FAIL_FATAL`: `deployment must be cloud` | a Data Center server | the plugin supports Confluence Cloud only |
 
 ### `testmo`
 

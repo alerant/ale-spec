@@ -2,7 +2,7 @@
 
 ← [Vissza a főoldalra](../../README-HU.md) · [Oldalindex](README.md)
 
-A keret egyes fázisainak meghatározott pontjain **pluginok** futhatnak: a validálásban egy kódelemző (alapból a Sonar), egy lint vagy egy biztonsági szkenner, a fázisok végén egy Slack-értesítés vagy egy Jira-komment. Egy plugin egy kis, önálló egység, amelyet a keret a pontján meghív, és amelynek a válaszából tudja, mehet-e tovább. Ez az oldal öt kérdésre felel: **hogyan épül fel** egy plugin és hol futhat; **hogyan települ** (a kód és a példány különbsége); **hogyan példányosítható** egy projektben; **hogyan írható új**; és **mit tudnak a gyári pluginok** — mind a tizenkettő, a beállításukkal, a titkaikkal, egy kész példával és a jellemző hibáikkal.
+A keret egyes fázisainak meghatározott pontjain **pluginok** futhatnak: a validálásban egy kódelemző (alapból a Sonar), egy lint vagy egy biztonsági szkenner, a fázisok végén egy Slack-értesítés vagy egy Jira-komment. Egy plugin egy kis, önálló egység, amelyet a keret a pontján meghív, és amelynek a válaszából tudja, mehet-e tovább. Ez az oldal öt kérdésre felel: **hogyan épül fel** egy plugin és hol futhat; **hogyan települ** (a kód és a példány különbsége); **hogyan példányosítható** egy projektben; **hogyan írható új**; és **mit tudnak a gyári pluginok** — mind a tizenhárom, a beállításukkal, a titkaikkal, egy kész példával és a jellemző hibáikkal.
 
 ## Hogyan épül fel
 
@@ -97,7 +97,7 @@ A katalógus sorrendjében (`plugin_loader.py catalog`). `<c>` = `specs/cycle-NN
 | `after_validate` | `/as-validate` | a validálás zárásakor, egyszer, minden kimeneten (megállás-ágon `--stopped`); utána a takarítások | megállás: a validálás nem zárul PASS-szal | megállás | `<c>/test-report/validate/round-NN/plugins/after_validate/` | igen | igen | a Sonar takarítása |
 | `before_doc_sync` | `/as-doc-sync` | a fázis elején, egyszer | megállás | megállás | `<c>/plugins/before_doc_sync/` | nem | nem | — |
 | `doc_sync_scan` | `/as-doc-sync` | a dokumentáció konzisztencia-kapuja után | megállás: a tételek az ember vezette javításhoz | megállás | `<c>/plugins/doc_sync_scan/` | nem | nem | egy linkellenőrző (`command`) |
-| `after_doc_sync` | `/as-doc-sync` | a zöld kapu után, a záró commit előtt; megállás-ágon `--stopped` | megállás | megállás | `<c>/plugins/after_doc_sync/` | nem | nem | a dokumentáció közzététele; a teszt-leltár a Testmóban (`testmo`, `cases`) |
+| `after_doc_sync` | `/as-doc-sync` | a zöld kapu után, a záró commit előtt; megállás-ágon `--stopped` | megállás | megállás | `<c>/plugins/after_doc_sync/` | nem | nem | a dokumentáció közzététele (`confluence`); a teszt-leltár a Testmóban (`testmo`, `cases`) |
 | `before_merge_deploy_test` | `/as-merge-deploy-test` | a fázis elején | megállás | megállás | `<c>/test-report/merge-deploy-test/plugins/before_merge_deploy_test/` | nem | nem | egy kiadási ablak ellenőrzése |
 | `before_deploy` | `/as-merge-deploy-test` | a deploy előtt, telepítésenként (a kihagyott telepítésnél nem) | megállás: nincs deploy | megállás | `<c>/test-report/merge-deploy-test/plugins/before_deploy/attempt-NN/` | nem | nem | egy jóváhagyás-kapu (`command`) |
 | `after_deploy` | `/as-merge-deploy-test` | a zöld health-check után, a dev-teszt előtt, telepítésenként; a zöld javító hurok után még egyszer | megállás: nincs dev-teszt | megállás | `<c>/test-report/merge-deploy-test/plugins/after_deploy/attempt-NN/` | nem | nem | `zap` |
@@ -462,6 +462,7 @@ A sor alakja `példány (kód, típus)`. A fa a használt pontokat mutatja, fáz
 | [`agent`](#agent) | `agent` | egy csak olvasó alágens a példány feladatával | nincs | igen (példány nélkül) |
 | [`webhook`](#webhook) | `command` | üzenet Slack- vagy Teams-webhookra | nincs (a 09-es `after` pontokra) | nem |
 | [`jira`](#jira) | `command` | Jira-jegy olvasása (a ciklus jegyei egy epic gyerekeivel vagy a kapcsolt jegyekkel), komment, státusz-váltás — a ciklus pontjain a ciklus minden jegyén | nincs | nem |
+| [`confluence`](#confluence) | `command` | a generált dokumentumok közzététele Confluence-ben (a `docs-generated/` legfelső szintű fájljai és a teszt-leltár kategória-összesítői), oldalanként helyben frissítve | `after_doc_sync` (50) | nem |
 | [`testmo`](#testmo) | `command` | a validálás JUnit-eredményei Testmo automation run-okként, a teszt-leltár `TI-…` tételei Testmo-tesztesetként kategóriánként, az eredmények hozzájuk kötve, a ciklus kézi teszttervének `TG-NN` csoportjai kézi tesztesetként | nincs (`results` → `after_validate`, `cases` → `after_manual_test_plan` + `after_doc_sync`) | nem |
 
 Az alfejezetek a `plugin_settings` fontos kulcsait sorolják; a teljes lista és az alapértékek a plugin `plugin.json`-jában, a kérdések a `setup_plugin.md`-ben állnak. A `check` mindegyiknél a beállítás végén fut: `python3 <platform-scripts-mappa>/plugin-run.py --check <példány>`.
@@ -1086,6 +1087,54 @@ A példány a sorok pontjaira kötődik. PR nélkül (közvetlen beolvasztás, `
 | a CI előellenőrzése `FAIL_FATAL` a váltó példányon | a token nincs a CI titok-tárában (a `before_validate`-re kötött példányt a PR köre ellenőrzi) | a token és az e-mail-cím a titok-tárba, a példány neveivel — nem `skip_in_ci` |
 | a CI-ben „Done”-ra vált egy be nem olvasztott PR jegye | a beolvasztáshoz kötött `transition` példány a CI-ben is fut | `skip_in_ci: true` |
 | a `check` `FAIL_FATAL`: egy beállítás vagy titok hiányzik | a példány hiányos, vagy a titok nincs a megnevezett helyen | `/as-project-setup <példány>`; a titok a `.alespec-secrets/`-be |
+
+### `confluence`
+
+**Mire való.** A `/as-doc-sync` (08) zöld kapuja után, a záró commit előtt a projekt generált dokumentumait Confluence-be teszi közzé: a `docs-generated/` minden legfelső szintű fájlját (fájlonként egy oldal) és tesztkategóriánként a `docs-generated/test-inventory/<kategória>/<kategória>-inventory.md` összesítőt (kategóriánként egy oldal). Az egyes `TI-*.md` tételek nem kerülnek ki — azok a Testmóban élnek ([`testmo`](#testmo)) —, és a ciklus `specs/` dokumentumai sem. A forrás a repó marad; a Confluence a közzétett másolat. A fájlokat a script olvassa és tölti fel; a modell nem látja őket.
+
+**Hova.** A cél a `conventions.md` `## Projekt referenciák` szakaszának `**Generált dokumentumok a Confluence-ben:**` sora (angol projektben `**Generated docs in Confluence:**`): egy Confluence-mappa (`https://<site>.atlassian.net/wiki/spaces/<KULCS>/folder/<id>`) vagy egy szülőoldal (`.../wiki/spaces/<KULCS>/pages/<id>`) címe. Ha a sor hiányzik, vagy `nincs` áll benne, a `check` és a futás is `FAIL_FATAL`, a teendő `/as-project-setup references`. A cél így nem a configban áll: ha a mappa költözik, egy sort kell átírni.
+
+**Hogyan.** Confluence Cloud REST v2. Dokumentumonként egy állandó cím: `<title_prefix> — <útvonal a docs-generated-ben, .md nélkül>` (például `adam-demo — architecture`; a `title_prefix` alapértéke a projekt mappájának neve). Ha a térben már van ilyen című oldal, a plugin helyben frissíti, új verzióval — a Confluence megőrzi az előzményeket, a hivatkozások élnek —; ha nincs, a cél alá hozza létre. Változatlan tartalomra nem lesz új verzió: a tartalom SHA-256 ujjlenyomata az oldal `alespec-fingerprint` tulajdonságában áll. A markdownt a plugin maga alakítja a Confluence tárolási formátumára: címsorok, listák, táblák, kódblokkok (a `mermaid` is kód-makróként), hivatkozások. Egy másik közzétett dokumentumra mutató hivatkozás oldal-hivatkozás lesz; egy közzé nem tett repófájlra (például egy `TI-*.md`-re) mutató hivatkozás sima szöveg marad, a fájl útvonalával. A riport `publish.md`: dokumentumonként a cím, az eredmény (`created` · `updated` · `unchanged` · `failed`) és az oldal címe.
+
+**Hibakezelés.** Futás közbeni hiba (elérhetetlen szerver, HTTP-hiba, hiányzó token) → `SKIPPED` és egy `warnings` sor, amelyet a fázis záró üzenete `⚠ <példány>: …` sorként mutat: a doc-sync commitja soha nem vár a Confluence-re. Az újbóli közzététel: `plugin-run.py --point after_doc_sync --cycle-dir <ciklus> --only <példány>`. Ha csak egy oldal bukik el, az az oldal egy `warnings` sor, a többi megy tovább (`PASS`). Megállással zárult futás (`--stopped`) semmit nem tesz közzé. Hiányzó vagy érvénytelen beállítás, vagy hiányzó célsor → `FAIL_FATAL`.
+
+**A `check`.** A beállítást, a célsort és a titkokat nézi; CI-futtatón kívül a célt is lekéri: HTTP `401` / `403` → `FAIL_FATAL`, a token vagy a hozzáférés teendőjével; `404` → `FAIL_FATAL`, a cél címe hibás. CI-futtatón Confluence-t nem hív.
+
+**Pont.** Alap-bekötés: `after_doc_sync` (50). Itt zöld a kapu, és a dokumentumok véglegesek; más pontot nem ajánlunk. A központi CI-ben az `after_doc_sync` nem fut.
+
+**`plugin_settings`:** `base_url` (üresen a cél címéből jön, például `https://yourcompany.atlassian.net`), `deployment` (`cloud`; a Confluence Data Centernek nincs REST v2-je, nem támogatott), `user_env` (a fiók e-mail-címét tartó változó neve), `token_env` (a token változójának neve), `title_prefix` (az oldalcímek előtagja; üresen a projekt mappájának neve — a Confluence-címek egy téren belül egyediek, ezért érdemes a projekt nevét adni), `skip_in_ci` / `only_in_ci`, `http_timeout` (`30`).
+
+**Titok:** egy Atlassian Cloud API-token (fiókhoz kötött; ugyanaz a token jó a Jirához és a Confluence-hez) és a fiók e-mail-címe. Helyben a `.alespec-secrets/local.env`-ben, soronként egy, a példány változóneveivel: `CONFLUENCE_06_USER=nev@example.com`, `CONFLUENCE_06_TOKEN=…`; a CI-ben a titok-tárban ugyanezeken a neveken. Ha a projektben már van egy `jira` példány ugyanazzal a fiókkal, a változónevei újra használhatók. A fióknak írási joga kell legyen a cél terében.
+
+**Telepítés:** nem része az alap-telepítésnek: `./install-plugin.sh confluence --path <projekt>`, utána `/as-project-setup plugins`.
+
+**Egy kész példány:**
+
+```json
+{
+  "plugin":   "confluence",
+  "enabled":  true,
+  "run":      [ { "point": "after_doc_sync", "priority": 50 } ],
+  "teardown": [],
+  "plugin_settings": {
+    "deployment": "cloud",
+    "user_env": "CONFLUENCE_06_USER", "token_env": "CONFLUENCE_06_TOKEN",
+    "title_prefix": "adam-demo"
+  }
+}
+```
+
+**Jellemző hibák:**
+
+| tünet | ok | teendő |
+|---|---|---|
+| `FAIL_FATAL`: a `conventions.md`-ben nincs Confluence-cél | a `**Generált dokumentumok a Confluence-ben:**` sor hiányzik, vagy `nincs` áll benne | `/as-project-setup references`: a cél mappa vagy szülőoldal címe |
+| `FAIL_FATAL`: a cél nem mappa- vagy oldal-cím | a sor címe nem `.../spaces/<KULCS>/folder/<id>` vagy `.../spaces/<KULCS>/pages/<id>` alakú | a mappa vagy az oldal címe a böngészőből, pontosan |
+| a `check` `FAIL_FATAL`: HTTP `401` / `403` | a token vagy az e-mail-cím hibás, vagy a fióknak nincs hozzáférése a térhez | új token; a `user_env` és a `token_env` értéke; jog a térhez |
+| a `check` `FAIL_FATAL`: HTTP `404` | a cél címe hibás (a mappa vagy az oldal nem létezik) | `/as-project-setup references` |
+| `⚠ <példány>: nothing published: …` | a szerver nem érhető el, HTTP-hiba, vagy a token nincs beállítva | az ok elhárítása, majd `plugin-run.py --point after_doc_sync --cycle-dir <ciklus> --only <példány>` |
+| `⚠ <példány>: <dokumentum> not published: …` | egy oldal nem tölthető fel (a többi kikerült) | az ok elhárítása, majd ugyanez az újbóli közzététel |
+| `FAIL_FATAL`: `deployment must be cloud` | Data Center szerver | a plugin csak Confluence Cloudot támogat |
 
 ### `testmo`
 
