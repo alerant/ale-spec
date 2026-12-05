@@ -18,8 +18,9 @@ SPACE_ID = "77"
 
 
 class FakeConfluence:
-    def __init__(self, fail_post_title=None, fail_all=None, target_code=200):
+    def __init__(self, fail_post_title=None, fail_all=None, target_code=200, signed_in=True):
         self.pages, self.props, self.next_id = {}, {}, 1000
+        self.signed_in = signed_in
         self.fail_post_title, self.fail_all, self.target_code = fail_post_title, fail_all, target_code
         self.srv = FakeServer(self.reply)
         self.url = self.srv.url
@@ -33,6 +34,8 @@ class FakeConfluence:
         body = json.loads(b) if b else {}
         if self.fail_all and m == self.fail_all:
             return 500, {"message": "boom"}
+        if path == "/wiki/rest/api/user/current" and m == "GET":
+            return (200, {"type": "known", "accountId": "a1"}) if self.signed_in else (403, {"message": "anonymous"})
         if path == f"/wiki/api/v2/folders/{FOLDER}" and m == "GET":
             return (self.target_code, {"id": FOLDER, "spaceId": SPACE_ID}) if self.target_code == 200 \
                 else (self.target_code, {"message": "no"})
@@ -217,7 +220,7 @@ def _check_cases(ctx):
     """E9, `L35-D8` — a `check`: hiányzó cél-sor → `FAIL_FATAL` a `/as-project-setup references`
     teendővel; nem mappa / oldal URL → `FAIL_FATAL`; hiányzó titok → `FAIL_FATAL`; a CI-ben titokkal
     `PASS` hívás nélkül; a CI-n kívül: olvasható cél → `PASS`, 401 → `FAIL_FATAL` a token teendőjével,
-    404 → `FAIL_FATAL`; a futás hiányzó cél-sorral → `FAIL_FATAL`."""
+    404 → `FAIL_FATAL` (rossz belépésnél a belépés teendőjével); a futás hiányzó cél-sorral → `FAIL_FATAL`."""
     problems = []
     conf = FakeConfluence()
     try:
@@ -242,10 +245,11 @@ def _check_cases(ctx):
         expect(r, 0, "06-confluence: PASS", f"folder {FOLDER}", problems=problems, label="olvasható cél")
     finally:
         conf.close()
-    for code, needle, label in ((401, "HTTP 401", "401"), (404, "is not found", "404")):
-        bad = FakeConfluence(target_code=code)
+    for code, signed_in, needle, label in ((401, True, "HTTP 401", "401"), (404, True, "is not found", "404"),
+                                           (404, False, "does not accept the e-mail and token", "404 rossz belépéssel")):
+        bad = FakeConfluence(target_code=code, signed_in=signed_in)
         try:
-            root = _proj(ctx, f"chk-{code}", bad.target())
+            root = _proj(ctx, f"chk-{code}-{signed_in}", bad.target())
             r = _run(ctx, root, "--check", "06-confluence")
             expect(r, 2, "FAIL_FATAL", needle, problems=problems, label=label)
             if TOKEN in (r.stdout or "") + (r.stderr or ""):

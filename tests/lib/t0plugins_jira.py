@@ -24,14 +24,14 @@ class FakeJira:
     """Állapotot tartó hamis Jira: issue, search (Cloud `/search/jql`, datacenter `/search`),
     transitions (GET / POST — a POST a jegy státuszát átírja), project statuses."""
 
-    def __init__(self, statuses_code=200, project_statuses=None):
+    def __init__(self, statuses_code=200, project_statuses=None, signed_in=True):
         self.issues = {
             "AD-1": {"type": "Epic", "status": "To Do", "summary": "Checkout epic", "parent": None, "links": []},
             "AD-2": {"type": "Story", "status": "To Do", "summary": "Cart page", "parent": "AD-1", "links": []},
             "AD-3": {"type": "Story", "status": "To Do", "summary": "Pay page", "parent": "AD-1", "links": ["AD-4"]},
             "AD-4": {"type": "Bug", "status": "To Do", "summary": "Rounding", "parent": None, "links": []},
         }
-        self.statuses_code = statuses_code
+        self.statuses_code, self.signed_in = statuses_code, signed_in
         self.project_statuses = project_statuses or [
             {"name": "Story", "statuses": [{"name": n} for n in STATUSES]},
             {"name": "Bug", "statuses": [{"name": n} for n in STATUSES]},
@@ -75,6 +75,8 @@ class FakeJira:
             if path.endswith("/jql"):
                 return 200, {"issues": found, "isLast": True}
             return 200, {"issues": found, "startAt": 0, "total": len(found)}
+        if path == "/rest/api/2/myself" and m == "GET":
+            return (200, {"accountId": "a1"}) if self.signed_in else (401, {"errorMessages": ["anonymous"]})
         if path == "/rest/api/2/project/AD/statuses" and m == "GET":
             if self.statuses_code != 200:
                 return self.statuses_code, {"errorMessages": ["no"]}
@@ -271,7 +273,8 @@ def _check_statuses(ctx):
     """E8b, `L35-D12` — a `check`: CI-jelzővel titokkal `PASS` Jira-hívás nélkül, titok nélkül
     `FAIL_FATAL`; a CI-n kívül a projekt státuszai: mind megvan → `PASS`; hiányzó státusz →
     `FAIL_FATAL` a jegytípussal és az elérhetőkkel; `skip_issue_types` mellett a kihagyott típus
-    nem hiba; 401 → `FAIL_FATAL` a token teendőjével."""
+    nem hiba; 401 → `FAIL_FATAL` a token teendőjével; 404 a `/myself` szerint a projekt hiánya vagy
+    a rossz belépés."""
     problems = []
     jira = FakeJira()
     try:
@@ -308,6 +311,20 @@ def _check_statuses(ctx):
             problems.append("401: a token kiszivárgott")
     finally:
         bad.close()
+    # Atlassian egy hibás belépést névtelen hívóként kezel: a 404 mögött a /myself dönti el, melyik baj.
+    for signed_in, needle, label in ((True, "Jira project AD not found", "404 belépve"),
+                                     (False, "does not accept the e-mail and token", "404 rossz belépéssel")):
+        bad = FakeJira(statuses_code=404, signed_in=signed_in)
+        try:
+            root = _proj(ctx, f"chk-404-{signed_in}")
+            _instance(root, "03-jira-move", "jira", run=[("after_create_pr", 10)],
+                      settings=_settings(bad.url, "transition", transition_map=TMAP, project_key="AD"))
+            r = _run(ctx, root, "--check", "03-jira-move")
+            expect(r, 2, "FAIL_FATAL", needle, problems=problems, label=label)
+            if not signed_in and "JIRA_02_USER" not in (r.stdout or ""):
+                problems.append(f"{label}: a teendő nem nevezi a JIRA_02_USER-t")
+        finally:
+            bad.close()
     return done(ctx, problems)
 
 

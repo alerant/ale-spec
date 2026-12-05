@@ -39,7 +39,8 @@ fails is a `warnings` line, the others go on (at least one published -> `PASS`).
 
 action: check — the settings, the target line and the secrets; off a CI runner it also reads the
 target (`GET /folders/<id>` or `/pages/<id>`): HTTP 401/403 -> FAIL_FATAL with the token's next
-step, 404 -> FAIL_FATAL (the target is not found). On a CI runner it never calls Confluence.
+step; 404 -> FAIL_FATAL: the login is wrong when /wiki/rest/api/user/current refuses it (Atlassian
+answers a wrong login anonymously), otherwise the target is not found. On a CI runner it never calls Confluence.
 """
 
 import base64
@@ -125,6 +126,18 @@ class Confluence:
         user = ctx.secret(str(s["user_env"]).strip())
         token = ctx.secret(str(s["token_env"]).strip())
         self.auth = "Basic " + base64.b64encode(f"{user}:{token}".encode("utf-8")).decode("ascii")
+
+    def signed_in(self):
+        """Atlassian answers a wrong login as an anonymous caller: a 404 then hides a bad e-mail or token."""
+        req = urllib.request.Request(self.site + "/rest/api/user/current",
+                                     headers={"Authorization": self.auth, "Accept": "application/json",
+                                              "User-Agent": "ale-spec-confluence"})
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+                data = json.loads(resp.read().decode("utf-8", "replace") or "{}")
+        except (urllib.error.URLError, OSError, ValueError):
+            return False
+        return isinstance(data, dict) and data.get("type") != "anonymous"
 
     def call(self, method, path, body=None):
         data = json.dumps(body).encode("utf-8") if body is not None else None
@@ -403,11 +416,16 @@ def check(ctx, s):
     try:
         space_id_of(api, target)
     except HTTPFail as e:
+        auth = ("Check " + " and ".join(needed_secrets(s)) + " in .alespec-secrets/local.env: the _USER line holds"
+                " the account's e-mail, the _TOKEN line an API token of the same account (id.atlassian.com, Security,"
+                " Create API token - not the scoped variant; the account needs write access to the space), then run"
+                " the check again.")
         if e.code in (401, 403):
             ctx.finish(ap.FAIL_FATAL, f"Confluence answered HTTP {e.code} - the token or the e-mail is not accepted",
-                       instructions="Check " + " and ".join(needed_secrets(s)) + " in .alespec-secrets/local.env (a new API"
-                                    " token: id.atlassian.com, Security, API tokens; the account needs write access to"
-                                    " the space), then run the check again.")
+                       instructions=auth)
+        if e.code == 404 and not api.signed_in():
+            ctx.finish(ap.FAIL_FATAL, f"Confluence does not accept the e-mail and token, so the target {target['kind']}"
+                       f" {target['id']} looks missing (HTTP 404 to an anonymous caller)", instructions=auth)
         if e.code == 404:
             ctx.finish(ap.FAIL_FATAL, f"the Confluence target {target['kind']} {target['id']} is not found (HTTP 404)",
                        instructions="Check the target URL in conventions.md (/as-project-setup references) and the"

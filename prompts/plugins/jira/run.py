@@ -76,7 +76,8 @@ missing secret is allowed (it lives in the CI secret store). On a CI runner the 
 calls Jira. Off a CI runner, for a `transition` instance with `transition_map`, it calls
 `GET /rest/api/2/project/<project_key>/statuses`: a status of the map missing for an issue type
 (not in `skip_issue_types`) -> FAIL_FATAL naming the type, the missing status and the available
-ones; HTTP 401/403 -> FAIL_FATAL with the token's next step. Other instances: no Jira call.
+ones; HTTP 401/403, or a 404 while /myself refuses the login (Atlassian answers a wrong login anonymously),
+-> FAIL_FATAL with the token's next step. Other instances: no Jira call.
 """
 
 import base64
@@ -238,6 +239,15 @@ def check(ctx, s):
     ctx.finish(ap.PASS, f"jira {s['operation']} configured ({s['deployment']}, {', '.join(needed_secrets(s))} set)")
 
 
+def auth_hint(s):
+    names = needed_secrets(s)
+    return ("Check " + " and ".join(names) + " in .alespec-secrets/local.env: "
+            + ("the _USER line holds the account's e-mail, the _TOKEN line an API token of the same account"
+               " (id.atlassian.com, Security, Create API token - not the scoped variant)"
+               if len(names) > 1 else "the token must be a valid personal access token")
+            + ", then run the check again.")
+
+
 def check_statuses(ctx, s):
     """Off CI, a transition_map instance: the project's statuses per issue type hold every target."""
     key = str(s["project_key"]).strip()
@@ -247,9 +257,11 @@ def check_statuses(ctx, s):
     except JiraHTTPError as e:
         if e.code in (401, 403):
             ctx.finish(ap.FAIL_FATAL, f"Jira answered HTTP {e.code} - the token or the e-mail is not accepted",
-                       instructions="Check " + " and ".join(needed_secrets(s)) + " in .alespec-secrets/local.env"
-                                    " (a new API token: id.atlassian.com, Security, API tokens), then run the check again.")
+                       instructions=auth_hint(s))
         if e.code == 404:
+            if not jira.signed_in():
+                ctx.finish(ap.FAIL_FATAL, "Jira does not accept the e-mail and token, so project " + key
+                           + " looks missing (HTTP 404 to an anonymous caller)", instructions=auth_hint(s))
             ctx.finish(ap.FAIL_FATAL, f"Jira project {key} not found (HTTP 404)", instructions=setup_hint(ctx))
         ctx.finish(ap.FAIL_FATAL, f"Jira answered HTTP {e.code} on the statuses of project {key}",
                    instructions="Check base_url and the account's access to the project, then run the check again.")
@@ -287,6 +299,14 @@ class Jira:
             self.auth = "Basic " + base64.b64encode(f"{user}:{token}".encode("utf-8")).decode("ascii")
         else:
             self.auth = "Bearer " + token
+
+    def signed_in(self):
+        """Atlassian answers a wrong login as an anonymous caller: a 404 then hides a bad e-mail or token."""
+        try:
+            self.call("GET", "/rest/api/2/myself", raise_http=True)
+            return True
+        except (JiraHTTPError, Skip):
+            return False
 
     def call(self, method, path, body=None, raise_http=False):
         url = self.base + path
