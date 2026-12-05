@@ -73,6 +73,25 @@ _The **state of the cycle is carried by the mark in the heading**, written by th
 
 <!-- Write here. -->
 
+<!-- ANCHOR:cycle-sources-sablon -->
+# cycle NN — sources (`cycle-sources.md`)
+
+> The cycle's **machine-readable** source list: the Jira input and the given Confluence pages. `01` writes it when the
+> cycle opens, `02` may append a row (it does not rewrite an existing one). Read by: the `jira` plugin (reading and
+> transitioning the issues), the instances of the source anchors and the phases. Edit only the two tables, not their headers.
+
+## Jira issues
+
+| key | type | title | role |
+|---|---|---|---|
+| <key> | <Epic / Story / …> | <the issue's title> | <main / child / linked / given> |
+
+## Confluence pages
+
+| URL | title | purpose | phase |
+|---|---|---|---|
+| <URL> | <the page's title> | <what it is a source of: requirements, design rules, …> | <01 / 02> |
+
 <!-- ANCHOR:specs-ures-kerdes -->
 > *"The `specs/` directory is empty. What would you like to do?*
 > *A) Full roadmap planning — we define all the development cycles and create `specs/roadmap.md`*

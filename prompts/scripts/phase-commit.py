@@ -72,8 +72,10 @@ feltolt fej-commitja így nem indít új PR-kört.
 
 Fázistábla (`cycle-NN: <tag>`, ha nincs `--message`):
   01                 01-cycles            specs/roadmap.md + <ciklus>/cycle-design-input.md
-                                          + <ciklus>/plugins/ (az `after_cycle_open` mappája)
-  01-repair          01-cycles            specs/roadmap.md (+ <ciklus>/plugins/, `--cycle`-lal)
+                                          + <ciklus>/plugins/ (a `cycle_open_sources` és az
+                                          `after_cycle_open` mappája) + <ciklus>/cycle-sources.md
+  01-repair          01-cycles            specs/roadmap.md (+ <ciklus>/plugins/ és
+                                          <ciklus>/cycle-sources.md, `--cycle`-lal)
   02                 02-spec              a mappa (+ specs/roadmap.md, ha a spec `TMP-NN` sort
                                           deklarál) · írási határ
   03a / 03b / 04     03a-code-plan / 03b-test-plan / 04-tasks   a mappa · írási határ
@@ -347,11 +349,15 @@ def stage_list(args, rule, cycle, root):
     """(git add útvonalak, `git add -u` kell-e) a tábla szabálya szerint."""
     c = cycle.as_posix()
     paths, tracked = [], False
+    # a ciklus forrásfájlja (`cycle-sources.md`, az `01` írja a Jira-bemenetből és a megadott
+    # Confluence-oldalakból) — csak ha áll
+    sources = [f"{c}/cycle-sources.md"] if (root / c / "cycle-sources.md").is_file() else []
     if rule == "roadmap+design":
-        paths = ["specs/roadmap.md", f"{c}/cycle-design-input.md", f"{c}/plugins"]
+        paths = ["specs/roadmap.md", f"{c}/cycle-design-input.md", f"{c}/plugins"] + sources
     elif rule == "roadmap":
-        # a `01-repair` (a C ág) az `after_cycle_open` pont mappáját is viszi
-        paths = ["specs/roadmap.md"] + ([f"{c}/plugins"] if args.cycle and args.phase == "01-repair" else [])
+        # a `01-repair` (a C ág) az `after_cycle_open` és a `cycle_open_sources` pont mappáját és a
+        # `cycle-sources.md`-t is viszi
+        paths = ["specs/roadmap.md"] + ([f"{c}/plugins"] + sources if args.cycle and args.phase == "01-repair" else [])
     elif rule == "cycle":
         paths = [c]
     elif rule == "cycle+tmp":

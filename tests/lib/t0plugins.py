@@ -1274,6 +1274,42 @@ def _src1_implement(ctx):
         problems.append(f"a példány sorával is bukás: {rep.bad_msgs}")
     return done(ctx, problems)
 
+
+def _cycle_sources_reader(ctx):
+    """E6 — a `cycle-sources.md` olvasója (`doc_parsers.cycle_sources`): a két tábla magyar és angol fejléccel,
+    a szerep nyelvfüggetlen kulccsal, a helyőrző sor kimarad; hiányzó fájl → None; a `01` sablonja (hu, en)
+    üres táblákat ad."""
+    sys.path.insert(0, str(SCRIPTS))
+    import doc_parsers as dp
+    problems = []
+    hu = ("# cycle 03 — források\n\n## Jira-jegyek\n\n| kulcs | típus | cím | szerep |\n|---|---|---|---|\n"
+          "| `AD-1` | Epic | Login | fő |\n| AD-2 | Story | Form | gyerek |\n| <kulcs> | | | |\n\n"
+          "## Confluence-oldalak\n\n| URL | cím | mire való | fázis |\n|---|---|---|---|\n"
+          "| https://x.atlassian.net/wiki/spaces/KB/pages/1 | Coding standard | tervezési szabály | 02 |\n")
+    en = ("# cycle 03 — sources\n\n## Jira issues\n\n| key | type | title | role |\n|---|---|---|---|\n"
+          "| AD-7 | Story | Export | given |\n\n## Confluence pages\n\n| URL | title | purpose | phase |\n|---|---|---|---|\n")
+    got = dp.cycle_sources(hu)
+    if [(r["key"], r["role"]) for r in got["jira"]] != [("AD-1", "main"), ("AD-2", "child")]:
+        problems.append(f"hu Jira-tábla: {got['jira']}")
+    if [(r["url"], r["phase"]) for r in got["confluence"]] != [("https://x.atlassian.net/wiki/spaces/KB/pages/1", "02")]:
+        problems.append(f"hu Confluence-tábla: {got['confluence']}")
+    got = dp.cycle_sources(en)
+    if [(r["key"], r["role"]) for r in got["jira"]] != [("AD-7", "given")] or got["confluence"]:
+        problems.append(f"en: {got}")
+    c = ctx.workdir / "specs" / "cycle-03-x"
+    c.mkdir(parents=True)
+    if dp.cycle_sources(c) is not None:
+        problems.append("hiányzó fájlra nem None")
+    (c / "cycle-sources.md").write_text(hu, encoding="utf-8")
+    if len((dp.cycle_sources(c) or {}).get("jira") or []) != 2:
+        problems.append("a mappa útjával nem olvas")
+    for lang in ("hu", "en"):
+        text = (SCRIPTS.parent / "lang" / lang / "01-add-cycles.md").read_text(encoding="utf-8")
+        tpl = text.split("<!-- ANCHOR:cycle-sources-sablon -->", 1)[-1].split("<!-- ANCHOR:", 1)[0]
+        if dp.cycle_sources(tpl) != {"jira": [], "confluence": []}:
+            problems.append(f"{lang}: a sablon nem üres táblákat ad")
+    return done(ctx, problems)
+
 CASES = [
     ("plugin-run/validate-scan-fixable", _scan_fixable),
     ("plugin-run/missed-point", _missed_point),
@@ -1310,5 +1346,5 @@ CASES = [
     ("plugin-run/skip-in-ci-model", _skip_in_ci_model),
     ("training-round/user-decision-skip", _training_user_skip),
     ("analyze-gate-check/src1-roadmap", _src1_roadmap),
-    ("validate-gate-check/src1-implement-sources", _src1_implement),
+    ("validate-gate-check/src1-implement-sources", _src1_implement),    ("doc-parsers/cycle-sources", _cycle_sources_reader),
 ]

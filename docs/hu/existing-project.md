@@ -11,7 +11,7 @@ A `/as-project-setup` rövid beállítása **a repó fájljaiból javasol**: a b
 **Amire figyelj:**
 - a **teszt-futtatás táblájába** a meglévő tesztkészlet *valódi* parancsa kerüljön (amit a CI is futtat), gépi riporterrel (`junit.xml`) — erre épül minden későbbi validálás;
 - a **tesztfájl-helyek** globjai a meglévő tesztek helyét írják le; a dokumentáció első felvételekor a teszt-leltár ezekből készül;
-- a **fő branch** és az **ágnév-sablon** a csapat mai gyakorlata legyen (ha a Jira-jegyszám az ágnév része, a sablonba a `<jira>` helyőrző kerül).
+- a **fő branch** és az **ágnév-sablon** a csapat mai gyakorlata legyen (ha a Jira-jegyszám az ágnév része, a sablonba a `<jira>` helyőrző kerül — értéke a ciklus Jira-bemenetének fő kulcsa).
 
 ## Az első ciklus: kicsi és határolt
 

@@ -92,6 +92,8 @@ At the phase's anchors the project's plugin instances run (`.alespec-plugins/`; 
   It runs once: a re-entry (after an external review, on the review branch or after the acceptance) gets the recorded result. `exit 2` → stop, a human decides: the phase does not start working.
 - **`spec_sources`** — right after `before_spec`, **before the draft** (the source of the business requirements, for example a Confluence space):
 
+  **The given Confluence pages** (only if an instance is bound to the `spec_sources` anchor — `plugin_loader.py list --json`): if the user gave Confluence page URLs as sources of the spec in the argument (next to `input:`) or in the interview, before the anchor write them into the *Confluence pages* table of `specs/cycle-NN-<cycle-name>/cycle-sources.md` (one new row per page, phase `02`; you do not rewrite the existing rows; if the file does not exist, create it: `# cycle NN — sources`, an empty `## Jira issues` table (`| key | type | title | role |`) and the `## Confluence pages` table (`| URL | title | purpose | phase |`)). The anchor's instances read the table too. The file goes into git with the phase's closing commit.
+
   ```bash
   python3 <platform-scripts-mappa>/plugin-run.py --point spec_sources --cycle-dir specs/cycle-NN-<cycle-name>
   ```
