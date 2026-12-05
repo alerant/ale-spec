@@ -1,6 +1,6 @@
 # `list34` — A telepítés kipróbálása a validálásban: ciklusonkénti döntés a terv írásakor; forrás-pontok a spec- és terv-íráshoz
 
-> **Állapot:** `Végrehajtás alatt` (2026-11-30) — a Felhasználó kérésére a gyakorló telepítés figyelmeztetése; a kör tesztje újra
+> **Állapot:** `Végrehajtás kész` (2026-12-05) — a záró keret-teszt a Felhasználó döntésére elmaradt; a következő kör végén fut
 > **Branch:** `improve-list34`
 >
 > **A cél** (a Felhasználó, 2026-11-29, a `brainstorm: 14` beszélgetésben): a kérdés az volt, *„ha van telepítő
@@ -1254,6 +1254,7 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
   csak két teszthez kötődött — a név szerinti szűkítés csak akkor fut, ha ugyanabból a fájlból több szelektor
   nélküli tétel van; különben a fájl minden tesztje a tételé (élőben: 5 teszt). T0: a
   `testmo/inventory-link-kinds` az egyetlen tételes esettel.
+- 2026-12-05 — **Végrehajtás kész.** A záró keret-teszt (`--auto`, ~15 perc) a Felhasználó döntésére elmaradt (*„nem kell teszt, majd az új végén tesztelünk”*): a `list34` a teszt nélkül olvad be, a keret tesztje a `list35` végén fut, és a `list34` változásait is méri. A `can-merge` zöld futást kérő feltételét emiatt a Felhasználó engedélyével kerüljük meg.
 
 ## 8. Végrehajtási utasítás
 
