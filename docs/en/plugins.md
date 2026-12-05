@@ -13,7 +13,7 @@ To the framework a plugin is a **black box**: it gets an input (`input.json`), r
 | type | entry point | who runs it |
 |---|---|---|
 | `command` | `run.py` | the framework's script (the anchor runner, `plugin-run.py`), with the same Python as the framework |
-| `mcp` | `mcp.md` | the session's model: it calls one tool of an MCP server by the rule |
+| `mcp` | `mcp.md` | the session's model: it calls one or more tools of an MCP server by the rule, at most `max_calls` times |
 | `agent` | `agent.md` | a read-only subagent (`as-plugin-agent-low` / `-medium` / `-high`) |
 
 The folder of a plugin (`prompts/plugins/<name>/` in the framework repository, installed as `<platform-scripts-folder>/plugins/<name>/`):
@@ -436,7 +436,7 @@ A row reads `instance (code, type)`. The tree shows the anchors in use, by phase
 **A project's own need is an instance.** Most needs require no new plugin, only a new instance of a factory plugin:
 
 - an own script, a linter, a type check, `npm audit`, an e-mail with `msmtp` → an instance of [`command`](#command);
-- a tool of an MCP server (NotebookLM, Confluence, an internal knowledge base) → an instance of [`mcp`](#mcp);
+- one or more tools of an MCP server (NotebookLM, Confluence, an internal knowledge base) → an instance of [`mcp`](#mcp);
 - a check that needs a subagent's judgement (acceptance criteria, a changelog, architecture rules) → an instance of [`agent`](#agent).
 
 **A new factory plugin is made only in the ale-spec repository.** The product has no command that creates a plugin, and `install-plugin` installs from no other source: every plugin is a factory plugin. A new plugin (for example a `gitleaks` or `trivy` scanner) is added by the framework's developer, in the ale-spec repository, with the `/asdev-create-plugin` developer skill: it opens a development cycle cut for a plugin — its questions are the plugin's (name and type, the anchor and order of the default binding, what it examines, when it is `PASS` / `SKIPPED` / `FAIL_FIXABLE` / `FAIL_FATAL`, the rule of the stable `id`, the `check`, the `teardown`, the `plugin_settings` and the interview's questions, the conditions of the run) —, and the cycle goes the usual way (validation, implementation, release). For a new `mcp` or `agent` need the skill warns: that is an instance, not a plugin.
@@ -456,7 +456,7 @@ A row reads `instance (code, type)`. The tree shows the anchors in use, by phase
 | [`gitleaks`](#gitleaks) | `command` | a secret scan in a container: the working tree and the commits of the cycle; every finding is an item (remove and rotate) | `validate_scan` (25) | no |
 | [`trivy-fs`](#trivy-fs) | `command` | the known vulnerabilities of the dependencies from the lock files, in a container; a fixable vulnerability at or above the threshold is an item | `validate_scan` (40) | no |
 | [`zap`](#zap) | `command` | OWASP ZAP baseline (passive) against a running instance, in a container; a `FAIL`-level alert is an item | `after_deploy` (10) | no |
-| [`mcp`](#mcp) | `mcp` | a call to one tool of an MCP server, by the instance's task | none | yes (no instance) |
+| [`mcp`](#mcp) | `mcp` | calls to one or more tools of an MCP server, at most `max_calls` times, by the instance's task | none | yes (no instance) |
 | [`agent`](#agent) | `agent` | a read-only subagent with the instance's task | none | yes (no instance) |
 | [`webhook`](#webhook) | `command` | a message to a Slack or Teams webhook | none (for the 09 `after` anchors) | no |
 | [`jira`](#jira) | `command` | reading a Jira issue, a comment, a status change | none | no |
@@ -809,13 +809,23 @@ The item's `id` is `zap:<rule id>` (the ZAP rule); the item's text lists the fir
 
 ### `mcp`
 
-**What it is for.** The general MCP plugin. The session's model calls one tool of an MCP server, puts the arguments together by the instance's task (`instructions.md`), and translates the reply into the contract's answer. One MCP call differs from another only in its settings (which server, which tool, how to read the reply), so it needs no new plugin; the factory `mcp` is installed by default, without an instance. **It runs only where a model runs:** in the CI (`--no-model`) it is `SKIPPED`. The result is not deterministic — that is the nature of the `mcp` and `agent` types.
+**What it is for.** The general MCP plugin. The session's model calls one or more tools of an MCP server (for example a search and a page fetch), at most `max_calls` times in one run, puts the arguments together by the instance's task (`instructions.md`), and translates the replies into the contract's answer. One MCP call differs from another only in its settings (which server, which tools, how to read the reply), so it needs no new plugin; the factory `mcp` is installed by default, without an instance. **It runs only where a model runs:** in the CI (`--no-model`) it is `SKIPPED`. The result is not deterministic — that is the nature of the `mcp` and `agent` types.
 
-**Anchor.** No default binding; typically `validate_scan` (the problems found go to the fix loop), for a document or rule source (for example a Confluence space) a source anchor: `spec_sources` (business requirements), `plan_code_sources` (design rules), `plan_test_sources` (test-writing rules) — see the pattern below.
+**Anchor.** No default binding; typically `validate_scan` (the problems found go to the fix loop), for a document or rule source (for example a Confluence space) a source anchor: `cycle_open_sources` (the cycle's input: the given pages, the source of the roadmap block), `spec_sources` (business requirements), `plan_code_sources` (design rules), `plan_test_sources` (test-writing rules), `implement_sources` (coding and comment rules) — see the factory examples and the Confluence pattern below.
 
-**`plugin_settings`:** `server` (the server's name in the platform's settings), `tool` (the tool to call), `check_tool` (optional: a cheap tool that proves the server works), `instructions` (the task file's name, default `instructions.md`), and the instance's own values (a notebook's address, a focus), which `instructions.md` refers to by name.
+**`plugin_settings`:** `server` (the server's name in the platform's settings), `tools` (the list of tools that may be called, for example a search and a page fetch), `tool` (the short form for a single tool; when both are set, `tools` is valid), `max_calls` (the most calls in one run, a retry counts as a call; default 10), `check_tool` (optional: a cheap tool that proves the server works), `instructions` (the task file's name, default `instructions.md`), `skip_in_ci` (default `false`; with `true` it is `SKIPPED` in a CI run without a model call — [The anchors in the central CI](#ci-after-merge)), and the instance's own values (a notebook's address, a focus), which `instructions.md` refers to by name.
 
-**Secret:** none — the login belongs to the server. You add the MCP server in the platform's settings (on Claude Code in the project's `.mcp.json` or in the user settings); the plugin does not start it. Whether the server is added is told by the instance's `check` (by calling `check_tool`, if set).
+**The run.** The model saves every raw reply as a report, numbered in call order: `mcp-reply-1.md`, `mcp-reply-2.md`, … (`.json` if the reply is JSON), and lists them all in `reports`. Reaching `max_calls` is not an error: the model works from what it has read so far, and a `warnings` line says that the limit was reached and what was left unread. **The model checks the settings, not the runner:** an empty `server`, neither `tool` nor `tools`, an invalid `max_calls` (not a positive whole number), or a listed tool that is not visible in the session → `FAIL_FATAL`. The `check` verifies that every element of `tools` is visible. `tools` and `max_calls` exist from version 1.1.0 of `mcp`; an existing instance with one `tool` runs as before.
+
+**Secret:** none — the login belongs to the server. MCP needs no token: the developer signs in once with their own account (OAuth) on the MCP server, and nothing goes into `.alespec-secrets/`. You add the MCP server in the platform's settings (on Claude Code in the project's `.mcp.json` or in the user settings; on the other platforms: [Agent-specific integration](platform-integration.md#mcp-servers)); the plugin does not start it. Whether the server is added is told by the instance's `check` (by calling `check_tool`, if set). Because the login is personal and does not exist in CI, the factory examples suggest `skip_in_ci: true`.
+
+**Factory examples.** The plugin ships three ready task files (`examples/`, installed under `<platform-scripts-folder>/plugins/mcp/examples/`). The interview of `/as-project-setup` offers them first; with an example, the questions only fill its `<...>` parts and its suggested settings. Tool names differ between MCP servers: list the server's tools during the setup and use those.
+
+| example | what it does | anchor | suggested settings |
+|---|---|---|---|
+| `knowledge-base-reader.md` | reads the company knowledge base as a source: takes its address from the `conventions.md` line `**Company knowledge base:**`, searches the rules that fit the phase, and writes their summary into `kb-sources.md`; `SKIPPED` if the line says `none` | `cycle_open_sources`, `spec_sources`, `plan_code_sources`, `plan_test_sources`, `implement_sources` | `tools`: a search and a page fetch, `max_calls: 10`, `skip_in_ci: true` |
+| `confluence-reader.md` | reads the Confluence pages given for the cycle (the *Confluence pages* table of `cycle-sources.md`), and summarizes each into `confluence-sources.md`; `SKIPPED` if no page was given | `cycle_open_sources`, `spec_sources` | `tools`: a page fetch, `max_calls: 10`, `skip_in_ci: true` |
+| `standard-review.md` | measures the cycle's changes against a company standard (the page `standard_page`, or found by its title in the knowledge base); one fixable item per rule and file, with a stable `id` | `validate_scan` | `on_fatal: ask`, `tools`: a search and a page fetch, `max_calls: 10`, `skip_in_ci: true` |
 
 **Example — `05-notebooklm-review`:** the team's architecture and security guidelines are in a NotebookLM notebook; the instance asks whether the cycle's change breaks one of them.
 
@@ -862,7 +872,7 @@ Call `ask_question` on `notebooklm` with:
 SKIPPED in CI (the message says why).
 
 ## Report
-Save the raw reply as `mcp-reply.md` in the out_dir and list it in `reports`.
+Save every raw reply as `mcp-reply-<n>.md` in the out_dir and list them all in `reports`.
 ```
 
 **Typical errors:**
@@ -870,14 +880,20 @@ Save the raw reply as `mcp-reply.md` in the out_dir and list it in `reports`.
 | symptom | cause | what to do |
 |---|---|---|
 | `FAIL_FATAL`: "MCP server `<server>` is not available in this session" | the server is not added in the platform's settings, or the session started before it was added | add it (for example into `.mcp.json`), restart the session, then `/as-project-setup <instance>` |
-| `FAIL_FATAL`: "the instance has no MCP server / tool configured" | `server` or `tool` is empty | `/as-project-setup <instance>` |
-| `FAIL_FATAL`: a login error with the server's message | the server's authentication expired | the server's own login (the framework stores no secret for it) |
+| `FAIL_FATAL`: "the instance has no MCP server / tool configured" | `server` is empty, or neither `tool` nor `tools` is set | `/as-project-setup <instance>` |
+| `FAIL_FATAL`: "max_calls must be a positive whole number" | `max_calls` is not a positive whole number | `/as-project-setup <instance>` |
+| `FAIL_FATAL`: "MCP tool `<tool>` is not available on `<server>`" | a listed tool is not among the server's visible tools (a typo, or the server names it differently) | `/as-project-setup <instance>`, with the tool's name from the server's tool list |
+| `FAIL_FATAL`: a login error with the server's message | the server's authentication expired | sign in again with your own account on the MCP server (OAuth; the framework stores no secret for it) |
+| a `⚠ <instance>:` line: the `max_calls` limit was reached | the task needed more calls than the limit | if the unread part is needed, raise `max_calls` (`/as-project-setup <instance>`) |
 | `SKIPPED`: "no model in this context" | the anchor runs without a model (`after_merge` in the central CI) | intended; for notifications there a `command` / `webhook` instance is the right tool |
 | the same problem comes back as a different item round after round | the stable-`id` rule of `instructions.md` depends on the reply's order or wording | build the `id` from the unchanging part (for example the guideline's title) |
 
 #### Pattern: a Confluence source for spec and plan writing
 
-A Confluence space (business requirements, design and test-writing rules) can be bound to the source anchors with an instance of the factory `mcp` — **no new plugin code is needed**. The project adds the Confluence MCP server in the platform settings (like any MCP server); the framework does not install it and stores no secret for it. Two ways: **three instances** (one per anchor, each with its own `instructions.md` — the focus of the search differs per anchor), or **one instance on three anchors** (one `instructions.md` that branches on the `point.name` field of the input). A separate instance per anchor is simpler, we recommend it.
+A Confluence space (business requirements, design, test-writing and coding rules) can be bound to the source anchors with an instance of the factory `mcp` — **no new plugin code is needed**. The project adds the Atlassian MCP server in the platform settings (like any MCP server), and the developer signs in on it once with their own account; the framework does not install it and stores no secret for it. Two factory examples give the task:
+
+- the **company knowledge base** (the `knowledge-base-reader.md` example): it takes the space's address from the `conventions.md` line `**Company knowledge base:**` ([conventions.md](conventions.md)), and searches it for the rules that fit the phase;
+- the **pages given for the cycle** (the `confluence-reader.md` example): it reads which pages to read from the *Confluence pages* table of the cycle's `cycle-sources.md` ([Cycle artifacts](cycle-artifacts.md)).
 
 ```json
 {
@@ -886,15 +902,16 @@ A Confluence space (business requirements, design and test-writing rules) can be
   "run":      [ { "point": "spec_sources", "priority": 10 } ],
   "teardown": [],
   "plugin_settings": {
-    "server": "confluence", "tool": "search", "check_tool": "get_spaces",
+    "server": "atlassian",
+    "tools": ["searchConfluenceUsingCql", "getConfluencePage"],
+    "max_calls": 10,
     "instructions": "instructions.md",
-    "space": "SHOP",
-    "page_tree": "Requirements/Checkout"
+    "skip_in_ci": true
   }
 }
 ```
 
-The skeleton of `instructions.md`: what to search (with keywords of the cycle's `spec.md` / roadmap row in the `space`, under the `page_tree`), what to write into `reports` (a `sources.md` in the `out_dir`: per page the title, the URL and a short excerpt), when `PASS` (at least one relevant page), when `SKIPPED` (no relevant page — the `message` with the reason), when `FAIL_FATAL` (the server is unreachable, the login has expired). The instance of `plan_code_sources` searches the pages of the design rules, that of `plan_test_sources` the pages of the test-writing rules (another `page_tree`).
+So the space's address is not in the config but in `conventions.md`: if the knowledge base moves, one line changes and the instance stays as it is. Two ways: **one instance on several anchors** — `knowledge-base-reader.md` branches on the `point.name` field of the input (at `implement_sources` it searches coding and comment rules, at `plan_code_sources` design rules, at `plan_test_sources` test-writing rules, at `spec_sources` and `cycle_open_sources` business rules and domain terms), so the same instance can be bound to several source anchors —, or **one instance per anchor**, when an anchor needs a quite different search. With the factory example, one instance is simpler. The report (`kb-sources.md`, `confluence-sources.md`: per page the title, the URL and what applies to the cycle) is the phase's source, and the document's Sources field names it; the raw replies sit next to it as `mcp-reply-<n>.md`. If the knowledge base or the given pages cannot be reached, the source anchor's usual question comes (retry · continue without the source · stop).
 
 ### `agent`
 

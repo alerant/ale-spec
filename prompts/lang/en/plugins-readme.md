@@ -2,7 +2,7 @@
 
 # `.alespec-plugins/` — the project's plugin instances
 
-This folder belongs to the **project**, and it is **tracked**: it holds the project's plugin **instances**, shared by every installed platform. One folder is one instance: `.alespec-plugins/<NN>-<name>/config.json` (for example `01-sonar-local/config.json`); an `mcp` or `agent` instance also has its `instructions.md` next to it.
+This folder belongs to the **project**, and it is **tracked**: it holds the project's plugin **instances**, shared by every installed platform. One folder is one instance: `.alespec-plugins/<NN>-<name>/config.json` (for example `01-sonar-local/config.json`); an `mcp` or `agent` instance also has its `instructions.md` next to it. For an `mcp` instance's task the code ships factory examples (`<platform-scripts-folder>/plugins/mcp/examples/`: a knowledge base reader, a reader of the cycle's Confluence pages, a review against a standard); `/as-project-setup plugins` starts from them.
 
 ## Code and instance
 

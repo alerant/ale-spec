@@ -242,7 +242,8 @@ One plugin is one folder: `prompts/plugins/<name>/`, entirely in English, withou
 | `gitleaks/` | `command` — a Gitleaks secret scan in a container: the working tree (the committable files) and the commits of the cycle; every finding an item (remove and rotate), the secret never in the output. `validate_scan` 25. |
 | `trivy-fs/` | `command` — a Trivy dependency scan (`trivy fs --scanners vuln`) in a container from the lock files; fixable vulnerabilities at or above the threshold are items. `validate_scan` 40. |
 | `zap/` | `command` — an OWASP ZAP baseline (passive) scan in a container against the running instance (`target_url`); FAIL-level alerts are items. `after_deploy` 10. |
-| `mcp/` | `mcp` — the general rule (`mcp.md`) for calling one tool of an MCP server by the instance's `instructions.md`. Installed by default. |
+| `mcp/` | `mcp` 1.1.0 — the general rule (`mcp.md`) for calling one or more tools of an MCP server (`tool` or `tools`, at most `max_calls` calls, default 10; the model checks the settings) by the instance's `instructions.md`. Installed by default. |
+| `mcp/examples/` | Factory example task files of the `mcp` plugin, offered first by its setup interview: `knowledge-base-reader.md` (the company knowledge base as a source, for the source anchors), `confluence-reader.md` (the Confluence pages given in `cycle-sources.md`), `standard-review.md` (a `validate_scan` review against a company standard, `on_fatal: ask`, `skip_in_ci: true`). Installed with the plugin. |
 | `agent/` | `agent` — the general rule (`agent.md`) for the plugin subagents (`as-plugin-agent-low/-medium/-high`). Installed by default. |
 | `webhook/` | `command` — a Slack or Teams webhook message, for the 09 `after` anchors; a failed delivery is `SKIPPED`. |
 | `jira/` | `command` — one Jira operation per instance (`read`, `comment`, `transition`) on the issue of the cycle's branch; a failed call is `SKIPPED`. |

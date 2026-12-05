@@ -13,7 +13,7 @@ A plugin a keret szemében **fekete doboz**: kap egy bemenetet (`input.json`), l
 | típus | belépési pont | ki futtatja |
 |---|---|---|
 | `command` | `run.py` | a keret scriptje (a pont-futtató, `plugin-run.py`), ugyanazzal a Pythonnal, mint a keretet |
-| `mcp` | `mcp.md` | a munkamenet modellje: egy MCP-szerver egy eszközét hívja a szabály szerint |
+| `mcp` | `mcp.md` | a munkamenet modellje: egy MCP-szerver egy vagy több eszközét hívja a szabály szerint, legfeljebb `max_calls`-szor |
 | `agent` | `agent.md` | egy csak olvasó alágens (`as-plugin-agent-low` / `-medium` / `-high`) |
 
 Egy plugin mappája (`prompts/plugins/<név>/` a keret repójában, telepítve `<platform-scripts-mappa>/plugins/<név>/`):
@@ -436,7 +436,7 @@ A sor alakja `példány (kód, típus)`. A fa a használt pontokat mutatja, fáz
 **A projekt saját igénye egy példány.** A legtöbb igényhez nem kell új plugin, elég egy gyári plugin új példánya:
 
 - saját script, lint, típus-ellenőrzés, `npm audit`, egy e-mail `msmtp`-vel → a [`command`](#command) egy példánya;
-- egy MCP-szerver egy eszköze (NotebookLM, Confluence, egy belső tudástár) → az [`mcp`](#mcp) egy példánya;
+- egy MCP-szerver egy vagy több eszköze (NotebookLM, Confluence, egy belső tudástár) → az [`mcp`](#mcp) egy példánya;
 - egy alágenses, ítéletet igénylő ellenőrzés (elfogadási feltételek, changelog, architektúra-szabályok) → az [`agent`](#agent) egy példánya.
 
 **Új gyári plugin csak az ale-spec repóban készül.** A termékben nincs plugin-létrehozó parancs, és az `install-plugin` más forrásból nem telepít: minden plugin gyári. Egy új plugint (például egy `gitleaks`- vagy `trivy`-szkennert) a keret fejlesztője vesz fel, az ale-spec repóban, a `/asdev-create-plugin` fejlesztői skillel: ez egy fejlesztési kört nyit plugin-szabásra — a kérdései a pluginéi (név és típus, az alap-bekötés pontja és sorrendje, mit vizsgál, mikor `PASS` / `SKIPPED` / `FAIL_FIXABLE` / `FAIL_FATAL`, a stabil `id` szabálya, a `check`, a `teardown`, a `plugin_settings` és az interjú kérdései, a futás feltételei) —, és a kör a szokásos úton megy végig (validálás, végrehajtás, kiadás). Új `mcp` vagy `agent` igényre a skill figyelmeztet: az példány, nem plugin.
@@ -456,7 +456,7 @@ A sor alakja `példány (kód, típus)`. A fa a használt pontokat mutatja, fáz
 | [`gitleaks`](#gitleaks) | `command` | titok-szkennelés konténerből: a munkafa és a ciklus commitjai; minden találat egy tétel (eltávolítás és csere) | `validate_scan` (25) | nem |
 | [`trivy-fs`](#trivy-fs) | `command` | a függőségek ismert sebezhetőségei a lock-fájlokból, konténerből; a küszöb fölötti, javítható sebezhetőség egy tétel | `validate_scan` (40) | nem |
 | [`zap`](#zap) | `command` | OWASP ZAP baseline (passzív) egy futó példány ellen, konténerből; a `FAIL` szintű riasztás egy tétel | `after_deploy` (10) | nem |
-| [`mcp`](#mcp) | `mcp` | egy MCP-szerver egy eszközének hívása, a példány feladata szerint | nincs | igen (példány nélkül) |
+| [`mcp`](#mcp) | `mcp` | egy MCP-szerver egy vagy több eszközének hívása, legfeljebb `max_calls`-szor, a példány feladata szerint | nincs | igen (példány nélkül) |
 | [`agent`](#agent) | `agent` | egy csak olvasó alágens a példány feladatával | nincs | igen (példány nélkül) |
 | [`webhook`](#webhook) | `command` | üzenet Slack- vagy Teams-webhookra | nincs (a 09-es `after` pontokra) | nem |
 | [`jira`](#jira) | `command` | Jira-jegy olvasása, komment, státusz-váltás | nincs | nem |
@@ -809,13 +809,23 @@ A tétel `id`-je `zap:<szabály-azonosító>` (a ZAP szabálya); a tétel szöve
 
 ### `mcp`
 
-**Mire való.** Az általános MCP-plugin. A munkamenet modellje egy MCP-szerver egy eszközét hívja, a példány feladata (`instructions.md`) szerint rakja össze az argumentumokat, és a választ a szerződés szerinti válaszra fordítja. Egy MCP-hívás csak beállításban különbözik a másiktól (melyik szerver, melyik eszköz, hogyan kell érteni a választ), ezért nem kell rá új plugin; a gyári `mcp` alapból települ, példány nélkül. **Csak ott fut, ahol modell fut:** a CI-ben (`--no-model`) `SKIPPED`. Az eredmény nem determinisztikus — ez az `mcp` és az `agent` természete.
+**Mire való.** Az általános MCP-plugin. A munkamenet modellje egy MCP-szerver egy vagy több eszközét hívja (például egy keresést és egy oldal-lekérést), egy futásban legfeljebb `max_calls`-szor, a példány feladata (`instructions.md`) szerint rakja össze az argumentumokat, és a válaszokat a szerződés szerinti válaszra fordítja. Egy MCP-hívás csak beállításban különbözik a másiktól (melyik szerver, melyik eszközök, hogyan kell érteni a választ), ezért nem kell rá új plugin; a gyári `mcp` alapból települ, példány nélkül. **Csak ott fut, ahol modell fut:** a CI-ben (`--no-model`) `SKIPPED`. Az eredmény nem determinisztikus — ez az `mcp` és az `agent` természete.
 
-**Pont.** Nincs alap-bekötés; jellemzően `validate_scan` (a talált problémák a javító hurokba mennek), egy dokumentum- vagy szabály-forrásnál (például egy Confluence-tér) egy forrás-pont: `spec_sources` (üzleti követelmények), `plan_code_sources` (tervezési szabályok), `plan_test_sources` (tesztírási szabályok) — lásd lent a mintát.
+**Pont.** Nincs alap-bekötés; jellemzően `validate_scan` (a talált problémák a javító hurokba mennek), egy dokumentum- vagy szabály-forrásnál (például egy Confluence-tér) egy forrás-pont: `cycle_open_sources` (a ciklus bemenete: a megadott oldalak, a roadmap-blokk forrása), `spec_sources` (üzleti követelmények), `plan_code_sources` (tervezési szabályok), `plan_test_sources` (tesztírási szabályok), `implement_sources` (kódolási és kommentezési szabályok) — lásd lent a gyári mintákat és a Confluence-mintát.
 
-**`plugin_settings`:** `server` (a szerver neve a platform beállításában), `tool` (a hívott eszköz), `check_tool` (választható: egy olcsó eszköz, amely igazolja, hogy a szerver működik), `instructions` (a feladat-fájl neve, alap `instructions.md`), és a példány saját értékei (egy notebook címe, egy fókusz), amelyekre az `instructions.md` név szerint hivatkozik.
+**`plugin_settings`:** `server` (a szerver neve a platform beállításában), `tools` (a hívható eszközök listája, például egy keresés és egy oldal-lekérés), `tool` (egyetlen eszköz rövid alakja; ha mindkettő meg van adva, a `tools` érvényes), `max_calls` (egy futásban legfeljebb ennyi hívás, az újrapróbálás is hívásnak számít; alap 10), `check_tool` (választható: egy olcsó eszköz, amely igazolja, hogy a szerver működik), `instructions` (a feladat-fájl neve, alap `instructions.md`), `skip_in_ci` (alap `false`; `true` mellett CI-futásban modellhívás nélkül `SKIPPED` — [A pontok a központi CI-ben](#ci-after-merge)), és a példány saját értékei (egy notebook címe, egy fókusz), amelyekre az `instructions.md` név szerint hivatkozik.
 
-**Titok:** nincs — a belépés a szerveré. Az MCP-szervert te veszed fel a platform beállításában (Claude Code-on a projekt `.mcp.json`-jában vagy a felhasználói beállításokban); a plugin nem indítja. Hogy a szerver fel van-e véve, a példány `check`-je mondja meg (a `check_tool` hívásával, ha van).
+**A futás.** A modell minden nyers választ riportként ment, a hívások sorrendjében számozva: `mcp-reply-1.md`, `mcp-reply-2.md`, … (`.json`, ha a válasz JSON), és mindet felsorolja a `reports`-ban. A `max_calls` elérése nem hiba: a modell abból dolgozik, amit addig elolvasott, és egy `warnings` sorban jelzi, hogy elérte a korlátot, és mi maradt olvasatlan. **A beállításokat a modell ellenőrzi, nem a futtató:** üres `server`, se `tool`, se `tools`, érvénytelen `max_calls` (nem pozitív egész szám), vagy egy felsorolt eszköz, amely a munkamenetben nem látható → `FAIL_FATAL`. A `check` a `tools` minden elemén megnézi, hogy látható-e. A `tools` és a `max_calls` az `mcp` 1.1.0-s verziójától van; a meglévő, egy `tool`-os példány ugyanúgy fut, mint eddig.
+
+**Titok:** nincs — a belépés a szerveré. Az MCP-hez token nem kell: a fejlesztő egyszer, a saját fiókjával belép (OAuth) az MCP-szerveren, és a `.alespec-secrets/`-be semmi nem kerül. Az MCP-szervert te veszed fel a platform beállításában (Claude Code-on a projekt `.mcp.json`-jában vagy a felhasználói beállításokban; a többi platformon: [Ágens-specifikus integráció](platform-integration.md#mcp-servers)); a plugin nem indítja. Hogy a szerver fel van-e véve, a példány `check`-je mondja meg (a `check_tool` hívásával, ha van). Mivel a belépés személyes, és a CI-ben nincs meg, a gyári minták `skip_in_ci: true`-t javasolnak.
+
+**Gyári minták.** A plugin három kész feladat-fájlt hoz (`examples/`, telepítve a `<platform-scripts-mappa>/plugins/mcp/examples/` alatt). Az `/as-project-setup` interjúja ezeket kínálja elsőként; egy minta mellett a kérdések már csak a `<...>` részeket és a javasolt beállításokat töltik ki. Az eszközök neve MCP-szerverenként más: a beállításkor a szerver eszközeit listázd, és azokat írd be.
+
+| minta | mit csinál | pont | javasolt beállítás |
+|---|---|---|---|
+| `knowledge-base-reader.md` | a céges tudásbázist olvassa forrásként: a címét a `conventions.md` `**Céges tudásbázis:**` sorából veszi, a fázishoz illő szabályokat keresi, és kivonatukat a `kb-sources.md`-be írja; ha a sor `nincs`, `SKIPPED` | `cycle_open_sources`, `spec_sources`, `plan_code_sources`, `plan_test_sources`, `implement_sources` | `tools`: keresés és oldal-lekérés, `max_calls: 10`, `skip_in_ci: true` |
+| `confluence-reader.md` | a ciklushoz megadott Confluence-oldalakat olvassa (a `cycle-sources.md` *Confluence-oldalak* táblája), és oldalanként kivonatolja a `confluence-sources.md`-be; ha nincs megadott oldal, `SKIPPED` | `cycle_open_sources`, `spec_sources` | `tools`: oldal-lekérés, `max_calls: 10`, `skip_in_ci: true` |
+| `standard-review.md` | a ciklus változását egy céges standardhoz méri (a `standard_page` oldala, vagy a tudásbázisban a címe szerint); szabályonként és fájlonként egy javítható tétel, stabil `id`-vel | `validate_scan` | `on_fatal: ask`, `tools`: keresés és oldal-lekérés, `max_calls: 10`, `skip_in_ci: true` |
 
 **Példa — `05-notebooklm-review`:** a csapat architektúra- és biztonsági irányelvei egy NotebookLM-notebookban állnak; a példány megkérdezi, sérti-e a ciklus változása valamelyiket.
 
@@ -862,7 +872,7 @@ Call `ask_question` on `notebooklm` with:
 SKIPPED in CI (the message says why).
 
 ## Report
-Save the raw reply as `mcp-reply.md` in the out_dir and list it in `reports`.
+Save every raw reply as `mcp-reply-<n>.md` in the out_dir and list them all in `reports`.
 ```
 
 **Jellemző hibák:**
@@ -870,14 +880,20 @@ Save the raw reply as `mcp-reply.md` in the out_dir and list it in `reports`.
 | tünet | ok | teendő |
 |---|---|---|
 | `FAIL_FATAL`: „MCP server `<server>` is not available in this session” | a szerver nincs felvéve a platform beállításában, vagy a munkamenet a felvétel előtt indult | vedd fel (például a `.mcp.json`-ba), indítsd újra a munkamenetet, majd `/as-project-setup <példány>` |
-| `FAIL_FATAL`: „the instance has no MCP server / tool configured” | a `server` vagy a `tool` üres | `/as-project-setup <példány>` |
-| `FAIL_FATAL`: belépési hiba a szerver üzenetével | a szerver hitelesítése lejárt | a szerver saját belépése (a keret nem tárol hozzá titkot) |
+| `FAIL_FATAL`: „the instance has no MCP server / tool configured” | a `server` üres, vagy se `tool`, se `tools` nincs megadva | `/as-project-setup <példány>` |
+| `FAIL_FATAL`: „max_calls must be a positive whole number” | a `max_calls` nem pozitív egész szám | `/as-project-setup <példány>` |
+| `FAIL_FATAL`: „MCP tool `<tool>` is not available on `<server>`” | egy felsorolt eszköz nincs a szerver látható eszközei közt (elírás, vagy a szerver másképp nevezi) | `/as-project-setup <példány>`, az eszköz nevét a szerver eszköz-listájából |
+| `FAIL_FATAL`: belépési hiba a szerver üzenetével | a szerver hitelesítése lejárt | lépj be újra a saját fiókoddal az MCP-szerveren (OAuth; a keret nem tárol hozzá titkot) |
+| `⚠ <példány>:` sor: a `max_calls` korlát elérve | a feladat több hívást kért, mint a korlát | ha a kimaradt rész kell, emeld a `max_calls`-t (`/as-project-setup <példány>`) |
 | `SKIPPED`: „no model in this context” | a pont modell nélkül fut (az `after_merge` a központi CI-ben) | szándékos; értesítésre ott `command` / `webhook` példány való |
 | ugyanaz a probléma körről körre más tételként jön vissza | az `instructions.md` stabil-`id` szabálya a válasz sorrendjétől vagy szövegétől függ | az `id` a változatlan részből (például az irányelv címéből) készüljön |
 
 #### Minta: Confluence-forrás a spec- és a terv-íráshoz
 
-Egy Confluence-tér (üzleti követelmények, tervezési és tesztírási szabályok) a gyári `mcp` egy példányával köthető a forrás-pontokra — **új plugin-kód nem kell**. A Confluence MCP-szervert a projekt veszi fel a platform beállításában (mint minden MCP-szervert); a keret nem telepíti és nem tárol hozzá titkot. Két út: **három példány** (pontonként egy, saját `instructions.md`-vel — a keresés fókusza pontonként más), vagy **egy példány három ponttal** (egy `instructions.md`, amely a bemenet `point.name` mezője szerint ágazik). Pontonként külön példány az egyszerűbb, ezt ajánljuk.
+Egy Confluence-tér (üzleti követelmények, tervezési, tesztírási, kódolási szabályok) a gyári `mcp` egy példányával köthető a forrás-pontokra — **új plugin-kód nem kell**. Az Atlassian MCP-szervert a projekt veszi fel a platform beállításában (mint minden MCP-szervert), és a fejlesztő egyszer belép rajta a saját fiókjával; a keret nem telepíti és nem tárol hozzá titkot. Két gyári minta adja a feladatot:
+
+- a **céges tudásbázis** (a `knowledge-base-reader.md` minta): a tér címét a `conventions.md` `**Céges tudásbázis:**` sorából veszi ([conventions.md](conventions.md)), és a fázishoz illő szabályokat keresi benne;
+- a **ciklushoz megadott oldalak** (a `confluence-reader.md` minta): a ciklus `cycle-sources.md` fájljának *Confluence-oldalak* táblájából olvassa, mely oldalakat kell elolvasni ([Ciklus-artefaktumok](cycle-artifacts.md)).
 
 ```json
 {
@@ -886,15 +902,16 @@ Egy Confluence-tér (üzleti követelmények, tervezési és tesztírási szabá
   "run":      [ { "point": "spec_sources", "priority": 10 } ],
   "teardown": [],
   "plugin_settings": {
-    "server": "confluence", "tool": "search", "check_tool": "get_spaces",
+    "server": "atlassian",
+    "tools": ["searchConfluenceUsingCql", "getConfluencePage"],
+    "max_calls": 10,
     "instructions": "instructions.md",
-    "space": "SHOP",
-    "page_tree": "Requirements/Checkout"
+    "skip_in_ci": true
   }
 }
 ```
 
-Az `instructions.md` váza (angolul): mit keres (a ciklus `spec.md`-jének / roadmap-sorának kulcsszavaival a `space`-ben és a `page_tree` alatt), mit ír a `reports`-ba (egy `sources.md` az `out_dir`-ben: oldalanként a cím, az URL és egy rövid kivonat), mikor `PASS` (legalább egy releváns oldal), mikor `SKIPPED` (nincs releváns oldal — a `message` az okkal), mikor `FAIL_FATAL` (a szerver nem érhető el, a belépés lejárt). A `plan_code_sources` példánya a tervezési szabályok, a `plan_test_sources`-é a tesztírási szabályok oldalait keresi (más `page_tree`).
+A tér címe így nem a configban áll, hanem a `conventions.md`-ben: ha a tudásbázis költözik, egy sort kell átírni, a példányhoz nem kell nyúlni. Két út: **egy példány több ponttal** — a `knowledge-base-reader.md` a bemenet `point.name` mezője szerint ágazik (az `implement_sources`-on kódolási és kommentezési szabályokat, a `plan_code_sources`-on tervezési, a `plan_test_sources`-on tesztírási szabályokat, a `spec_sources`-on és a `cycle_open_sources`-on üzleti szabályokat és szakkifejezéseket keres), így ugyanaz a példány több forrás-pontra köthető —, vagy **pontonként egy példány**, ha egy pontnak egészen más keresés kell. A gyári mintával az egy példány az egyszerűbb. A riport (`kb-sources.md`, `confluence-sources.md`: oldalanként a cím, az URL és a ciklusra vonatkozó tartalom) a fázis forrása, és a dokumentum Források mezője megnevezi; a nyers válaszok `mcp-reply-<n>.md` néven mellette állnak. Ha a tudásbázis vagy a megadott oldalak nem érhetők el, a forrás-pont szokásos kérdése jön (újrapróbálás · folytatás forrás nélkül · megállás).
 
 ### `agent`
 

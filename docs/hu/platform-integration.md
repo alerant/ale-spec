@@ -52,6 +52,21 @@ A telepítéshez legalább 3.9-es Python kell; Windowson a telepítő a `py -3`,
 
 ---
 
+<a id="mcp-servers"></a>
+
+## MCP-szerverek a pluginokhoz
+
+Az `mcp` plugin példányai egy MCP-szerver eszközeit hívják: a forrás-pontokon például a céges tudásbázis és a ciklushoz megadott Confluence-oldalak olvasói, a `validate_scan`-en egy céges standard szerinti review ([Pluginok](plugins.md#mcp)). A szervert a keret nem telepíti és nem indítja: a projekt veszi fel a platform saját MCP-beállításában.
+
+* **Claude Code:** a projekt gyökerében a `.mcp.json`-ba (vagy a felhasználói beállításokba) kerül a szerver, például az Atlassian MCP-szerver; utána a munkamenetet újra kell indítani, mert a futó munkamenet az új szervert nem látja.
+* **A többi platform:** a platform saját MCP-beállításába, a platform leírása szerint; utána szintén új munkamenet kell.
+
+**Belépés egyszer, a saját fiókkal.** Az Atlassian MCP-szerverhez token nem kell: a fejlesztő egyszer, a saját fiókjával belép rajta (OAuth). A `.alespec-secrets/`-be semmi nem kerül, és a configba sem. Mivel a belépés személyes, a CI-ben nincs meg: az ilyen példány `skip_in_ci: true`-val áll, és CI-futásban `SKIPPED`.
+
+**A fő modell hívja, nem alágens.** A forrás-pontok olvasói és a review a munkamenet modelljével futnak: a pont-futtató megáll („HÍVÁS KELL …”), a fő ágens hívja az MCP-eszközöket, majd a kiírt `--resume` paranccsal folytatja. Ezért nem számít, hogy egy platform alágensei látják-e az MCP-szervereket (az Antigravity ágensei például nem látják — lásd lent); a szervernek a fő munkamenetben kell láthatónak lennie. Hogy látható-e, és megvannak-e a példány eszközei, a példány `check`-je méri: `/as-project-setup <példány>`.
+
+---
+
 ## Antigravity CLI (Google DeepMind)
 
 Ha az **Antigravity** ágenst használod a fejlesztési ciklusok futtatására, a fenti script automatikusan előkészíti a lokális munkakörnyezetet:
@@ -70,7 +85,7 @@ A régi sor választásakor a telepítő figyelmeztet és megerősítést kér; 
 **Az `agent.md` frontmattere** (a telepítő írja, kézzel ne szerkeszd):
 * `name`, `description` (a projekt nyelvén), `model` — a `models.json` tierje (`pro` / `flash` / `inherit`); `@inherit` esetén a mező elmarad;
 * `tools` — a forrás frontmatterének eszközei az Antigravity eszköz-neveire fordítva: `Read` → `view_file`, `list_dir` · `Grep` → `grep_search` · `Glob` → `find_by_name` · `Bash` → `run_command` · `Edit` → `replace_file_content` · `Write` → `write_to_file`. Csak a platform által feloldott név kerülhet ide: egy ismeretlen név mellett az ágens el sem indul (*„unknown component: tool … not found in registry”*), ezért ismeretlen forrás-eszköznél a telepítés hibával megáll;
-* `inheritCustomizations: false`, `inheritMcp: false` — az ágens nem lát skill-katalógust és MCP-szervert (a javító ágensek nem olvashatnak fázis-skillt);
+* `inheritCustomizations: false`, `inheritMcp: false` — az ágens nem lát skill-katalógust és MCP-szervert (a javító ágensek nem olvashatnak fázis-skillt); a pluginok MCP-hívásait ez nem érinti, mert azokat a fő ágens végzi ([MCP-szerverek a pluginokhoz](#mcp-servers));
 * `hidden: false` — a `hidden: true` ágens kimarad a hívó ágens subagent-listájából, és a skill orchestrátora így nem látja.
 
 Az effortnak nincs mezője: az ajánlott modell és effort a törzs elején, látható blokkban áll.

@@ -210,9 +210,21 @@ def _shape(ctx):
         if needle not in agent:
             problems.append(f"agent.md: hiányzik: {needle!r}")
     mcp = (PLUGINS / "mcp" / "mcp.md").read_text(encoding="utf-8")
-    for needle in ("--resume", "Stable `id`", ".mcp.json", "check_tool"):
+    for needle in ("--resume", "Stable `id`", ".mcp.json", "check_tool",
+                   "`tools`", "`max_calls`", "mcp-reply-<n>", "Check the settings yourself (the runner does not)",
+                   "every allowed tool"):
         if needle not in mcp:
             problems.append(f"mcp.md: hiányzik: {needle!r}")
+    mcp_defaults = json.loads((PLUGINS / "mcp" / "plugin.json").read_text(encoding="utf-8"))
+    if mcp_defaults.get("version") != "1.1.0" or (mcp_defaults["defaults"].get("plugin_settings") or {}).get("max_calls") != 10:
+        problems.append("mcp: nem 1.1.0, vagy a `max_calls` alapértéke nem 10")
+    examples = PLUGINS / "mcp" / "examples"
+    setup = (PLUGINS / "mcp" / "setup_plugin.md").read_text(encoding="utf-8")
+    for ex in ("knowledge-base-reader.md", "confluence-reader.md", "standard-review.md"):
+        if not (examples / ex).is_file():
+            problems.append(f"mcp/examples: hiányzik: {ex}")
+        if ex not in setup:
+            problems.append(f"mcp/setup_plugin.md nem ajánlja: {ex}")
     agent_defaults = json.loads((PLUGINS / "agent" / "plugin.json").read_text(encoding="utf-8"))["defaults"]
     if "subagent" in (agent_defaults.get("plugin_settings") or {}):
         problems.append("agent: a `subagent`-nek nem lehet alapértéke")
@@ -257,6 +269,14 @@ def _mcp_resume(ctx):
     expect(r, 2, "05-nblm (mcp, mcp): FAIL_FATAL", problems=problems, label="érvénytelen válasz")
     r = _pr(ctx, root, "--check", "05-nblm")
     expect(r, 0, "mcp/mcp.md", problems=problems, label="check a modellé")
+    root2, _ = _project(ctx, "proj2")
+    _instance(root2, "05-kb", "mcp", run=[("validate_scan", 30)],
+              settings={"server": "atlassian", "tools": ["search", "getConfluencePage"], "max_calls": 5,
+                        "instructions": "instructions.md"})
+    (root2 / ".alespec-plugins/05-kb/instructions.md").write_text("# task\n", encoding="utf-8")
+    r = _pr(ctx, root2, "--point", "validate_scan", "--round-dir", ROUND)
+    expect(r, 3, "HÍVÁS KELL", "mcp/mcp.md", ".alespec-plugins/05-kb/instructions.md", "--resume",
+           problems=problems, label="hívás, `tools`-os példány")
     _instance(root, "06-acc", "agent", run=[("after_validate", 10)], settings={"subagent": "medium"})
     (root / ".alespec-plugins/06-acc/instructions.md").write_text("# task\n", encoding="utf-8")
     r = _pr(ctx, root, "--point", "after_validate", "--round-dir", ROUND)

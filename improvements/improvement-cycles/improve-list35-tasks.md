@@ -39,7 +39,7 @@
 - [x] `P5` — két új forrás-pont (`cycle_open_sources`, `implement_sources`), 38 pont
 - [x] `P6` — a `cycle-sources.md`, az `01` / `02` / `06` promptjai
 - [x] `P7` — a `conventions.md` két új sora, a `00` interjúja, az olvasók
-- [ ] `P8` — az `mcp` gyári mintái (tudásbázis- és Confluence-olvasó, review)
+- [x] `P8` — az `mcp` gyári mintái (tudásbázis- és Confluence-olvasó, review)
 - [ ] `P9` — a `jira` plugin bővítése (1.1.0: több jegy, bejárás, `transition_map`)
 - [ ] `P10` — az új `confluence` plugin
 - [ ] `P11` — a dokumentáció és a kör-összefoglaló
@@ -55,7 +55,7 @@
 - [x] `E5b` — `on_fatal: ask` és a modellel futó példány `skip_in_ci`-je
 - [x] `E6` — a `cycle-sources.md` olvasója, az `01` / `02` / `06` promptja, az `SRC1` új nyomai
 - [x] `E7` — a `conventions.md` két új sora és olvasói
-- [ ] `E8` — az `mcp` gyári mintái
+- [x] `E8` — az `mcp` gyári mintái
 - [ ] `E8b` — a `jira` plugin 1.1.0 T0-esetei
 - [ ] `E9` — a `confluence` plugin T0-esetei
 - [ ] `E10` — a Dokumentáció szakasz és a söprés

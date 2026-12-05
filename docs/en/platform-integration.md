@@ -52,6 +52,21 @@ The installation needs Python 3.9 or newer; on Windows the installer picks the f
 
 ---
 
+<a id="mcp-servers"></a>
+
+## MCP servers for the plugins
+
+The instances of the `mcp` plugin call the tools of an MCP server: at the source anchors, for example, the readers of the company knowledge base and of the Confluence pages given for the cycle, at `validate_scan` a review against a company standard ([Plugins](plugins.md#mcp)). The framework neither installs nor starts the server: the project adds it in the platform's own MCP settings.
+
+* **Claude Code:** the server — for example the Atlassian MCP server — goes into `.mcp.json` in the project root (or into the user settings); then the session must be restarted, because a running session does not see the new server.
+* **The other platforms:** into the platform's own MCP settings, as the platform describes; then a new session is needed too.
+
+**Sign in once, with your own account.** The Atlassian MCP server needs no token: the developer signs in on it once with their own account (OAuth). Nothing goes into `.alespec-secrets/`, nor into the config. Because the login is personal, it does not exist in CI: such an instance has `skip_in_ci: true`, and it is `SKIPPED` in a CI run.
+
+**The main model calls it, not a subagent.** The readers of the source anchors and the review run with the session's model: the anchor runner stops ("CALL NEEDED …"), the main agent calls the MCP tools, then continues with the printed `--resume` command. So it does not matter whether a platform's subagents see the MCP servers (the Antigravity agents, for example, do not — see below); the server must be visible in the main session. Whether it is, and whether the instance's tools are there, is measured by the instance's `check`: `/as-project-setup <instance>`.
+
+---
+
 ## Antigravity CLI (Google DeepMind)
 
 If you use the **Antigravity** agent to run the development cycles, the script above prepares the local working environment automatically:
@@ -70,7 +85,7 @@ When the legacy row is chosen, the installer warns and asks for confirmation; no
 **The frontmatter of `agent.md`** (written by the installer, do not edit it by hand):
 * `name`, `description` (in the project language), `model` — the tier from `models.json` (`pro` / `flash` / `inherit`); with `@inherit` the field is left out;
 * `tools` — the tools of the source frontmatter translated to Antigravity tool names: `Read` → `view_file`, `list_dir` · `Grep` → `grep_search` · `Glob` → `find_by_name` · `Bash` → `run_command` · `Edit` → `replace_file_content` · `Write` → `write_to_file`. Only a name the platform resolves may go here: with an unknown name the agent does not even start (*"unknown component: tool … not found in registry"*), so for an unknown source tool the installation stops with an error;
-* `inheritCustomizations: false`, `inheritMcp: false` — the agent sees no skill catalogue and no MCP server (the fixer agents must not read phase skills);
+* `inheritCustomizations: false`, `inheritMcp: false` — the agent sees no skill catalogue and no MCP server (the fixer agents must not read phase skills); the plugins' MCP calls are not affected, because the main agent makes them ([MCP servers for the plugins](#mcp-servers));
 * `hidden: false` — a `hidden: true` agent is left out of the calling agent's subagent list, and the orchestrator of the skill then does not see it.
 
 Effort has no field: the recommended model and effort stand in a visible block at the top of the body.
