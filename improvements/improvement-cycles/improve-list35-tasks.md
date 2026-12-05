@@ -42,7 +42,7 @@
 - [x] `P8` — az `mcp` gyári mintái (tudásbázis- és Confluence-olvasó, review)
 - [x] `P9` — a `jira` plugin bővítése (1.1.0: több jegy, bejárás, `transition_map`)
 - [x] `P10` — az új `confluence` plugin
-- [ ] `P11` — a dokumentáció és a kör-összefoglaló
+- [x] `P11` — a dokumentáció és a kör-összefoglaló
 - [ ] `P12` — élő próba az `adam-demo`-n (teszt-jegyek megerősítés után)
 
 ## C2. Elfogadási próbák
@@ -58,7 +58,7 @@
 - [x] `E8` — az `mcp` gyári mintái
 - [x] `E8b` — a `jira` plugin 1.1.0 T0-esetei
 - [x] `E9` — a `confluence` plugin T0-esetei
-- [ ] `E10` — a Dokumentáció szakasz és a söprés
+- [x] `E10` — a Dokumentáció szakasz és a söprés
 - [ ] `E11` — élő próba az `adam-demo`-n
 - [ ] `E12` — a keret tesztje zöld
 

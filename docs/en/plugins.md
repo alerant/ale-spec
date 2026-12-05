@@ -366,6 +366,8 @@ The framework reads only its own fields: `plugin` (the **name** of the code that
 
 Only the **name** of a secret goes into the config (a tracked file), never its value: `"token_env": "JIRA_COMMENT_02_TOKEN"`. Locally the value sits in a file of `.alespec-secrets/` (`NAME=value` lines; git-ignored, on Claude Code also protected by `permissions.deny`), in the CI it comes from the secret store, as an environment variable. The order: environment variable → `.alespec-secrets/` → `.alespec-env/`. A `command` plugin reads it through `alespec_plugin.py` and masks it in the answer and the report; an `mcp` instance's login belongs to the server, an `agent` gets no secret.
 
+**The Atlassian token:** the two REST plugins, `jira` and `confluence`, call with the same Atlassian Cloud API token and account e-mail address; in `.alespec-secrets/local.env` the same value goes behind each instance's own variable names (for example `JIRA_MOVE_05_TOKEN` and `CONFLUENCE_06_TOKEN`). Reading Confluence through `mcp` needs no token: the developer signs in on the MCP server with their own account ([Recipe: Atlassian setup](#atlassian-setup)).
+
 **The name:** `/as-project-setup` proposes it, in the form `<INSTANCE>_<NN>_<NAME>`, in capitals — the token of the `02-jira-comment` instance is `JIRA_COMMENT_02_TOKEN`, the webhook of `03-team-slack` is `TEAM_SLACK_03_WEBHOOK_URL`; you may override it. So the secrets of two instances do not clash. You write the value yourself — nobody asks for it: the instance's `check` (`plugin-run.py --check <instance>`) writes the secret names that are not there yet anywhere as empty lines into `.alespec-secrets/local.env` (`SONAR_REMOTE_02_TOKEN=`; the file is created if missing) and prints them in a `🔑` line; you only write the value after the `=` in an editor (not with `echo … >>`: that writes it into the shell history). The agent does not read the file —, and `check` only looks at whether the name is set. With central CI the secret of a `command` instance bound to a CI anchor must be in the secret store even when the instance does no work on that anchor in the CI: the PR round's pre-check always looks for the token of the `jira` transition instance because of `before_validate` ([The anchors in the central CI](#ci-after-merge)). When an instance is deleted, `/as-project-setup` lists the secret names left over.
 
 <a id="instances"></a>
@@ -822,7 +824,7 @@ The item's `id` is `zap:<rule id>` (the ZAP rule); the item's text lists the fir
 
 **Secret:** none — the login belongs to the server. MCP needs no token: the developer signs in once with their own account (OAuth) on the MCP server, and nothing goes into `.alespec-secrets/`. You add the MCP server in the platform's settings (on Claude Code in the project's `.mcp.json` or in the user settings; on the other platforms: [Agent-specific integration](platform-integration.md#mcp-servers)); the plugin does not start it. Whether the server is added is told by the instance's `check` (by calling `check_tool`, if set). Because the login is personal and does not exist in CI, the factory examples suggest `skip_in_ci: true`.
 
-**Factory examples.** The plugin ships three ready task files (`examples/`, installed under `<platform-scripts-folder>/plugins/mcp/examples/`). The interview of `/as-project-setup` offers them first; with an example, the questions only fill its `<...>` parts and its suggested settings. Tool names differ between MCP servers: list the server's tools during the setup and use those.
+**Factory examples.** The plugin ships three ready task files (`examples/`, installed under `<platform-scripts-folder>/plugins/mcp/examples/`). The interview of `/as-project-setup` offers them first; with an example, the questions only fill its `<...>` parts and its suggested settings. Tool names differ between MCP servers: list the server's tools during the setup and use those. The whole Atlassian setup step by step: [Recipe: Atlassian setup](#atlassian-setup).
 
 | example | what it does | anchor | suggested settings |
 |---|---|---|---|
@@ -891,6 +893,8 @@ Save every raw reply as `mcp-reply-<n>.md` in the out_dir and list them all in `
 | `SKIPPED`: "no model in this context" | the anchor runs without a model (`after_merge` in the central CI) | intended; for notifications there a `command` / `webhook` instance is the right tool |
 | the same problem comes back as a different item round after round | the stable-`id` rule of `instructions.md` depends on the reply's order or wording | build the `id` from the unchanging part (for example the guideline's title) |
 
+<a id="confluence-source-pattern"></a>
+
 #### Pattern: a Confluence source for spec and plan writing
 
 A Confluence space (business requirements, design, test-writing and coding rules) can be bound to the source anchors with an instance of the factory `mcp` — **no new plugin code is needed**. The project adds the Atlassian MCP server in the platform settings (like any MCP server), and the developer signs in on it once with their own account; the framework does not install it and stores no secret for it. Two factory examples give the task:
@@ -914,7 +918,7 @@ A Confluence space (business requirements, design, test-writing and coding rules
 }
 ```
 
-So the space's address is not in the config but in `conventions.md`: if the knowledge base moves, one line changes and the instance stays as it is. Two ways: **one instance on several anchors** — `knowledge-base-reader.md` branches on the `point.name` field of the input (at `implement_sources` it searches coding and comment rules, at `plan_code_sources` design rules, at `plan_test_sources` test-writing rules, at `spec_sources` and `cycle_open_sources` business rules and domain terms), so the same instance can be bound to several source anchors —, or **one instance per anchor**, when an anchor needs a quite different search. With the factory example, one instance is simpler. The report (`kb-sources.md`, `confluence-sources.md`: per page the title, the URL and what applies to the cycle) is the phase's source, and the document's Sources field names it; the raw replies sit next to it as `mcp-reply-<n>.md`. If the knowledge base or the given pages cannot be reached, the source anchor's usual question comes (retry · continue without the source · stop).
+So the space's address is not in the config but in `conventions.md`: if the knowledge base moves, one line changes and the instance stays as it is. Two ways: **one instance on several anchors** — `knowledge-base-reader.md` branches on the `point.name` field of the input (at `implement_sources` it searches coding and comment rules, at `plan_code_sources` design rules, at `plan_test_sources` test-writing rules, at `spec_sources` and `cycle_open_sources` business rules and domain terms), so the same instance can be bound to several source anchors —, or **one instance per anchor**, when an anchor needs a quite different search. With the factory example, one instance is simpler. The report (`kb-sources.md`, `confluence-sources.md`: per page the title, the URL and what applies to the cycle) is the phase's source, and the document's Sources field names it; the raw replies sit next to it as `mcp-reply-<n>.md`. If the knowledge base or the given pages cannot be reached, the source anchor's usual question comes (retry · continue without the source · stop). Together with Jira and publishing, step by step: [Recipe: Atlassian setup](#atlassian-setup).
 
 ### `agent`
 
@@ -1030,7 +1034,7 @@ The instance is bound to the anchors of the rows. Without a PR (direct merge, `0
 
 **The `check`.** On a CI runner it only looks at the secrets and calls no Jira. Locally, a `transition` instance with `transition_map` reads the project's statuses (`GET /rest/api/2/project/<project_key>/statuses`): if a target status is missing for an issue type (one not in `skip_issue_types`), `FAIL_FATAL`, naming the type, the missing and the available statuses; on HTTP `401` / `403`, `FAIL_FATAL` with the token's next step. Then `/as-project-setup` asks again only the failing rows (for an epic it offers `skip_issue_types`) and checks again. The other instances (`read`, `comment`) call no Jira in the `check`. The order of the setup: the server, `project_key` and the secret names → the four statuses → the developer types the token and the e-mail address into `.alespec-secrets/local.env` → `check` → the failing rows asked again.
 
-**Anchor.** No default binding. Recommended: `read` → `before_validate`, with `issues_from: cycle-sources` `cycle_open_sources` (and `spec_sources`, if the stories' descriptions are the spec's source); `comment` → `after_create_pr` or `after_merge_deploy_test`; `transition` → `after_merge`, with `transition_map` the anchors of its rows. The usual pair when the project takes its work from Jira: a `read` and a `transition` instance with `transition_map`, both with `issues_from: cycle-sources`. **A merge-bound instance** (a `transition` to "Done" at `after_merge`) should have `skip_in_ci: true`: in the central CI `after_merge` is the close of the PR round, without a merge ([above](#ci-after-merge)).
+**Anchor.** No default binding. Recommended: `read` → `before_validate`, with `issues_from: cycle-sources` `cycle_open_sources` (and `spec_sources`, if the stories' descriptions are the spec's source); `comment` → `after_create_pr` or `after_merge_deploy_test`; `transition` → `after_merge`, with `transition_map` the anchors of its rows. The usual pair when the project takes its work from Jira: a `read` and a `transition` instance with `transition_map`, both with `issues_from: cycle-sources` ([Recipe: Atlassian setup](#atlassian-setup)). **A merge-bound instance** (a `transition` to "Done" at `after_merge`) should have `skip_in_ci: true`: in the central CI `after_merge` is the close of the PR round, without a merge ([above](#ci-after-merge)).
 
 **`plugin_settings`:** `operation` (`read` · `comment` · `transition`), `base_url` (for example `https://yourcompany.atlassian.net`, without `/rest/...`), `deployment` (`cloud` — e-mail and API token, Basic authentication; `datacenter` — a personal access token, Bearer), `user_env` (Cloud only: the name of the variable holding the e-mail address), `token_env` (the name of the token's variable), `issue_pattern` (the key's pattern, default `[A-Z][A-Z0-9]+-\d+`), `issues_from` (`branch` · `cycle-sources`, default `branch`), `text` (the comment template, with the `webhook` placeholders and `{issue}`), `transition` (the transition's name), `transition_map` (anchor → transition or target status name), `project_key` (the Jira project key; required with `transition_map`), `skip_issue_types` (the issue types left out of the transition), `fields` (the fields of `read`), `skip_in_ci` / `only_in_ci`, `http_timeout`.
 
@@ -1106,7 +1110,7 @@ The instance is bound to the anchors of the rows. Without a PR (direct merge, `0
 
 **Secret:** an Atlassian Cloud API token (bound to the account; the same token works for Jira and Confluence) and the account's e-mail address. Locally in `.alespec-secrets/local.env`, one line each, under the instance's variable names: `CONFLUENCE_06_USER=name@example.com`, `CONFLUENCE_06_TOKEN=…`; in the CI in the secret store under the same names. If the project already has a `jira` instance with the same account, its variable names can be reused. The account needs write access to the target space.
 
-**Installing:** not part of the base install: `./install-plugin.sh confluence --path <project>`, then `/as-project-setup plugins`.
+**Installing:** not part of the base install: `./install-plugin.sh confluence --path <project>`, then `/as-project-setup plugins`. The whole Atlassian setup: [Recipe: Atlassian setup](#atlassian-setup).
 
 **A ready instance:**
 
@@ -1213,6 +1217,82 @@ The two modes together give the whole picture, so a team that uses Testmo needs 
 | `FAIL_FATAL`: the template does not exist | the `template` name matches none of the project's case templates | the template name from the Testmo project's settings |
 | `SKIPPED`: no JUnit file | the run table's `Format` cell is not `junit`, or the report was not produced | the project's run table (`/as-project-setup`), test reporting with JUnit |
 | `FAIL_FATAL`: no runtime for the CLI | `uploader: cli`, but no podman / docker (or `npx` for `local`) | install a runtime, or `uploader: rest` |
+
+<a id="atlassian-setup"></a>
+
+## Recipe: Atlassian setup
+
+This recipe connects the project to the company's Atlassian environment step by step: the cycle takes its work from Jira, reads the company knowledge base and the project's documents from Confluence, moves the issues along the cycle's anchors, and publishes the generated documents to Confluence. Three plugins share the job: **reading** Confluence goes through instances of the factory [`mcp`](#mcp) (the Atlassian MCP server, with the developer's own sign-in, no token), **Jira** through the [`jira`](#jira) plugin, **publishing** through the [`confluence`](#confluence) plugin (both REST, with one shared Atlassian API token).
+
+**1. The code.** `mcp` is part of the base install; the code of the two REST plugins has to be installed from the framework repository:
+
+```bash
+./install-plugin.sh jira confluence --path <project>
+```
+
+**2. The two lines of `conventions.md`.** `/as-project-setup references` — the references interview asks for two lines: `**Company knowledge base:**` (the URL of a Confluence space or page, with one sentence on what it is for: coding, comment and API standards, design rules) and `**Generated docs in Confluence:**` (the URL of the target Confluence folder or parent page, for example `https://<site>.atlassian.net/wiki/spaces/<KEY>/folder/<id>`). Either may say `none — <reason>`; then the knowledge-base reader is `SKIPPED` and `confluence` is `FAIL_FATAL`. So the addresses are not in the config: if the space or the folder moves, one line changes ([conventions.md](conventions.md)).
+
+**3. The Atlassian MCP server (for reading Confluence).** On Claude Code, add the Atlassian MCP server to `.mcp.json` in the project root as the server's own documentation describes (on the other platforms to their own MCP settings: [Agent-specific integration](platform-integration.md#mcp-servers)), then restart the session — a running session does not see the new server. On the first call you sign in on it once with your own Atlassian account (OAuth). No token is needed: nothing goes into `.alespec-secrets/` or the config. The server's name in `.mcp.json` (for example `atlassian`) becomes the `server` setting of the `mcp` instances. The sign-in is personal and CI does not have it — that is why the `mcp` instances have `skip_in_ci: true`.
+
+**4. The Atlassian API token (for the two REST plugins).** `jira` and `confluence` call with an Atlassian Cloud API token and the account's e-mail address (the token is bound to the account and works for both products). When the instances of steps 5 and 7 are set up, `/as-project-setup` proposes a pair of variable names per instance (for example `JIRA_READ_02_USER` / `JIRA_READ_02_TOKEN`, `CONFLUENCE_06_USER` / `CONFLUENCE_06_TOKEN`); the instance's `check` writes them as empty lines into `.alespec-secrets/local.env`, and you type the values in an editor — the same token and e-mail address behind every instance's names. Only the names go into the config, never the value. With central CI the token and the e-mail address also go into the CI's secret store under the same names ([Secrets](#secrets)); those of the `jira` transition instance always, because the PR round's preflight looks for them because of `before_validate`.
+
+**5. `jira`: a read instance and a transition instance** (`/as-project-setup plugins`, `jira` twice).
+
+- **The reader** (`operation: read`, `issues_from: cycle-sources`) bound to `cycle_open_sources` and `spec_sources`: when the cycle opens with one key it also reads an epic's children or the linked issues (`issues.json`, `issues.md`), and when the spec is written the stories' descriptions are the spec's source.
+- **The transition instance** (`operation: transition`, `issues_from: cycle-sources`, `project_key`, `transition_map`): the setup asks the status of the four cycle stages one by one, with the ideal one and a fallback — `after_cycle_open` → `In Sdd Spec` (fallback `In Progress`), `before_implement` → `In Sdd Impl` (`In Progress`), `before_validate` → `In Sdd Validate` (`In Progress`), `after_create_pr` → `In Human Review` (`In Review`, or none). Once the token is typed in, the `check` reads the project's statuses per issue type; if one is missing, it names the missing and the available ones, and `/as-project-setup` asks again only the failing rows (for an epic it offers `skip_issue_types`). The ready config: [`jira` — the instance that moves the cycle's issues](#jira).
+
+```json
+{
+  "plugin":   "jira",
+  "enabled":  true,
+  "run":      [ { "point": "cycle_open_sources", "priority": 10 },
+                { "point": "spec_sources", "priority": 10 } ],
+  "teardown": [],
+  "plugin_settings": {
+    "operation": "read", "issues_from": "cycle-sources",
+    "base_url": "https://yourcompany.atlassian.net", "deployment": "cloud",
+    "user_env": "JIRA_READ_02_USER", "token_env": "JIRA_READ_02_TOKEN"
+  }
+}
+```
+
+**6. The `mcp` readers and the review** (`/as-project-setup plugins`, `mcp`; the interview offers the factory examples first and lists the server's tools):
+
+- `knowledge-base-reader.md` — one instance on the source anchors (`cycle_open_sources`, `spec_sources`, `plan_code_sources`, `plan_test_sources`, `implement_sources`): it takes the address from the `**Company knowledge base:**` line and searches, per anchor, the rules that fit the phase;
+- `confluence-reader.md` — on `cycle_open_sources` and `spec_sources`: it reads the pages given for the cycle (the *Confluence pages* table of `cycle-sources.md`);
+- `standard-review.md` — on `validate_scan`, with `on_fatal: ask`: it measures the cycle's change against the standard, a deviation is a fixable item for the fix loop; if Confluence cannot be reached, the validation does not stop but asks.
+
+For all three `server: atlassian`, `tools` the server's search and page-fetch tools, `max_calls: 10`, `skip_in_ci: true` ([Pattern: a Confluence source for spec and plan writing](#confluence-source-pattern)). The review's config:
+
+```json
+{
+  "plugin":   "mcp",
+  "enabled":  true,
+  "on_fatal": "ask",
+  "run":      [ { "point": "validate_scan", "priority": 30 } ],
+  "teardown": [],
+  "plugin_settings": {
+    "server": "atlassian",
+    "tools": ["searchConfluenceUsingCql", "getConfluencePage"],
+    "max_calls": 10,
+    "instructions": "instructions.md",
+    "skip_in_ci": true,
+    "standard_page": "https://<site>.atlassian.net/wiki/spaces/<KEY>/pages/<id>"
+  }
+}
+```
+
+**7. `confluence` on `after_doc_sync`** (`/as-project-setup plugins`, `confluence`). Its default binding is `after_doc_sync` (50); it takes the target from the `conventions.md` line, and the instance only holds `title_prefix` (the project's name) and the secret names. Off CI the `check` reads the target (`401` / `403`: the token or the access; `404`: a wrong URL). The ready config: [`confluence`](#confluence).
+
+**8. A cycle after the setup.**
+
+- **`/as-add-cycles` (01):** when the cycle opens, the phase asks for the Jira input (one key — for example an epic's —, a list of keys, or `none`; it proposes a key found in the task's text) and the Confluence pages, and writes `cycle-sources.md`. At `cycle_open_sources` the `jira` reader walks the epic's children, the `mcp` readers read the knowledge base and the given pages; what they find goes into the *Sources* line of the roadmap block. `after_cycle_open` moves the issues to `In Sdd Spec`.
+- **`/as-write-spec` (02) and the plans:** more Confluence pages can be given (the phase appends them to `cycle-sources.md`); the reports of `spec_sources` (the stories' descriptions, the knowledge base's business rules, the given pages) are the spec's sources, and the spec's Sources subsection names them. Plan writing (`plan_code_sources`, `plan_test_sources`) and implementation (`implement_sources`) get the knowledge base's rules the same way.
+- **The issues move with the anchors:** `before_implement` → `In Sdd Impl`, `before_validate` → `In Sdd Validate`, `after_create_pr` → `In Human Review`. An issue left out (for example an epic) is a `⚠` line in the phase's closing message.
+- **`/as-validate` (07):** the review against the standard on `validate_scan`; the fix loop fixes the deviations.
+- **`/as-doc-sync` (08):** after the green gate, at `after_doc_sync`, `confluence` publishes the main documents of `docs-generated/` and the inventory summaries, updating the existing pages in place. If Confluence cannot be reached, a `⚠` line says so, and `--only` publishes again.
+
+If a source drops out or the MCP sign-in has expired, the phase asks: [Troubleshooting](troubleshooting.md).
 
 ## See also
 

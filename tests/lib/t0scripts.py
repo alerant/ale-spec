@@ -4469,7 +4469,7 @@ def _co_bugfix_before_running(ctx):
     """Futó 13 (ág), lezárt 12, tervezett 14: `--bugfix --before 13` → `cycle-12.1_bugfix_x`, a roadmap
     tervezett tételei nem tolódnak, a bejegyzés helye a `13` címsora előtt; az ág `feature/cycle-12.1_bugfix_x`;
     utána a következő `12.2`."""
-    root = _sub_root(ctx, [rm_block(12, "Tizenkettő", True), rm_block(13, "Fut"), rm_block(14, "Terv")],
+    root = _sub_root(ctx, [rm_block(12, "Lezárt", True), rm_block(13, "Fut"), rm_block(14, "Terv")],
                      [f"cycle-{n:02d}-c{n}" for n in range(1, 13)], branches=[("feature/cycle-13-fut", "cycle-13-fut")])
     before = (root / "specs/roadmap.md").read_text()
     problems = []
@@ -4489,7 +4489,7 @@ def _co_bugfix_before_running(ctx):
 
 def _co_bugfix_before_merged_sub(ctx):
     """Beolvadt `12.1` (mappa a fő ágon, lezárt címsor) és felfüggesztett 13 mellett a következő `12.2`."""
-    root = _sub_root(ctx, [rm_block(12, "Tizenkettő", True), sub_block("12.1", "Javítás", True), rm_block(13, "Fut")],
+    root = _sub_root(ctx, [rm_block(12, "Lezárt", True), sub_block("12.1", "Javítás", True), rm_block(13, "Fut")],
                      [f"cycle-{n:02d}-c{n}" for n in range(1, 13)] + ["cycle-12.1_bugfix_a"],
                      branches=[("feature/cycle-13-fut", "cycle-13-fut")])
     r, d = _co(ctx, root, "--create", "b", "--bugfix", "--before", "13", "--dry-run")
@@ -4617,7 +4617,7 @@ def _co_qf_running_cycle(ctx):
     létre); nem áll meg a `--bugfix` nyitáson, csak felfüggesztett ciklus mellett, egy meglévő quick-flow mappa
     folytatásán, a `--flow` nélküli `--create`-en és a `--flow` nélküli `--next`-en; a HEAD ágán álló hibajavító
     quick-flow ciklus a saját ciklus (nem állít meg), egy másik aktív, teljes flow-s ciklus mellette igen."""
-    blocks = [rm_block(12, "Tizenkettő", True), rm_block(13, "Fut")]
+    blocks = [rm_block(12, "Lezárt", True), rm_block(13, "Fut")]
     folders = [f"cycle-{n:02d}-c{n}" for n in range(1, 13)]
     run = "feature/cycle-13-fut"
     root = _sub_root(ctx, blocks, folders, branches=[(run, "cycle-13-fut")])
