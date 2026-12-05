@@ -9,7 +9,7 @@ output:
   - "specs/cycle-NN-<name>/cycle-design-input.md (empty template, filled in by the user — optional, CD1; filled in when there is brainstorm input, BS18)"
   - "specs/cycle-NN-<name>/spec-input-from-prev.md (only if it has an item, IP1 — with the items taken over from the spec-input-for-upcoming.md of earlier cycles too)"
   - "specs/cycle-NN-<name>/plan-input-from-prev.md (only if there is info to hand over, IP1)"
-  - "specs/cycle-NN-<name>/cycle-sources.md (only if an instance is bound to the `cycle_open_sources` anchor, and the User gave a Jira key or a Confluence page)"
+  - "specs/cycle-NN-<name>/cycle-sources.md (only if an instance is bound to the `cycle_open_sources` anchor, and the User gave a Jira key or a page)"
 prev: as-project-setup  # or as-brainstorm (BS18 — brainstorm input)
 next: as-write-spec
 subagents:
@@ -74,14 +74,14 @@ It runs on the no-VCS branch too (only the commit is left out).
 
 1. **Is there a source in the project?** `python3 <platform-scripts-mappa>/plugin_loader.py list --json` — among the `instances`, the enabled ones (`enabled: true`) with `cycle_open_sources` in their `run`. If there is none, this section is skipped (no question, no `cycle-sources.md`, the anchor does not run).
 2. **The Jira input** — only if an instance with `code: jira` is among them. Ask, with context (the issues are the sources of the cycle, and the `jira` plugin transitions them at the cycle's anchors): *"Which Jira issue does the cycle start from? One key (for an epic I read its children too, for another issue its linked issues), a comma-separated key list (only the given ones), or `none`."* If a key stands in the text of the task or in the argument, propose it. If `cycle-open.py --create` already asked for the ticket number because of the `<jira>` placeholder, it is the same question: the main key goes into `--jira`, and you do not ask again.
-3. **The Confluence pages** — if the user gave Confluence page URLs in the argument (next to `input:`) or in the interview, those are sources of the cycle; if not, ask once: *"Is there a Confluence page that is a source of the cycle (requirements, design rules)? URLs, or `none`."*
+3. **The given pages** — if the user gave page URLs (Confluence, wiki, SharePoint, …) in the argument (next to `input:`) or in the interview, those are sources of the cycle; if not, ask once: *"Is there a page (Confluence, wiki, SharePoint, …) that is a source of the cycle (requirements, design rules)? URLs, or `none`."*
 4. **The file:** if there is a key or a page, write `specs/cycle-NN-<cycle-name>/cycle-sources.md` by the template:
 
    ```md
    <!-- INCLUDE:lang/01-add-cycles.md#cycle-sources-sablon -->
    ```
 
-   In the *Jira issues* table, for one key one row with the role `main`; for a key list the first is `main`, the others `given` (with one row the `jira` plugin traverses, with more rows it reads only the given ones). Type and title are `—` while unknown. In the *Confluence pages* table one row per page, phase `01`. Both answers `none` → no file. Delete the placeholder rows.
+   In the *Jira issues* table, for one key one row with the role `main`; for a key list the first is `main`, the others `given` (with one row the `jira` plugin traverses, with more rows it reads only the given ones). Type and title are `—` while unknown. In the *Given pages* table one row per page, phase `01`. Both answers `none` → no file. Delete the placeholder rows.
 5. **The anchor:**
 
    ```bash
@@ -218,7 +218,7 @@ The full roadmap is created and committed on the **first cycle's feature branch*
 2. Run the branch-opening preflight (above: fresh, clean `main`, and resume detection — BD6/BQ3/BQ4).
 3. Open the branch: `python3 <platform-scripts-mappa>/cycle-open.py --create <name> --json` — the script gives the branch name by the branch-name template of `conventions.md`, and the folder (`specs/cycle-01-<name>`). If `<jira>` stands in the template, the script asks for the ticket number with `exit 2`: ask for it (if it is in the text of the task, propose that), and call it again with `--jira <key>`.
 4. **From here on, everything (interview, roadmap writing, commit) happens on this branch** — `main` stays protected (BD4).
-5. **The cycle's input and sources** — now, before the planning: see *The cycle's input and sources* (the Jira input and the Confluence pages, `cycle-sources.md`, the `cycle_open_sources` anchor); the reports are sources of the first cycle's block.
+5. **The cycle's input and sources** — now, before the planning: see *The cycle's input and sources* (the Jira input and the given pages, `cycle-sources.md`, the `cycle_open_sources` anchor); the reports are sources of the first cycle's block.
 
 **On the No-VCS branch** (no version control) this step is skipped: the roadmap is created directly, without a branch/commit (BI8).
 
@@ -376,7 +376,7 @@ After the name is approved, **before** writing into `specs/roadmap.md` or creati
 1. Make sure the branch-opening preflight (start of phase) put you on fresh, clean `main` — or that this is a resume on this same cycle branch (BQ3). On resume, there's nothing to do, continue on the existing branch.
 2. Standing on `main`, open the cycle's branch: `python3 <platform-scripts-mappa>/cycle-open.py --create <name> [--planned NN] --json` (the number and the folder are the script's, and it writes the shift of the planned items into the roadmap too — say the `renumbered` field in one sentence; the branch name follows the **<field:f_branch_naming>** template of `conventions.md`; with a `<jira>` placeholder the script asks for the ticket number — ask for it, and call it again with `--jira <key>`). The **folder name**, regardless, is plainly `cycle-NN-<name>` (BD3). If the script gives `exit 2`, its output states the recommendation and the exact command — pass that on.
 3. From here on, everything (roadmap writing, `mkdir`, commit) happens **on this branch**; `main` stays protected (BD4).
-4. **The cycle's input and sources** — now, before the cycle block is written: see *The cycle's input and sources* (the Jira input and the Confluence pages, `cycle-sources.md`, the `cycle_open_sources` anchor).
+4. **The cycle's input and sources** — now, before the cycle block is written: see *The cycle's input and sources* (the Jira input and the given pages, `cycle-sources.md`, the `cycle_open_sources` anchor).
 
 **On the No-VCS branch** (no version control) this is skipped: the roadmap writing and folder creation happen directly, without a branch/commit (BI8).
 

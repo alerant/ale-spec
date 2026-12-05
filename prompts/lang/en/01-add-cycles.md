@@ -76,7 +76,7 @@ _The **state of the cycle is carried by the mark in the heading**, written by th
 <!-- ANCHOR:cycle-sources-sablon -->
 # cycle NN — sources (`cycle-sources.md`)
 
-> The cycle's **machine-readable** source list: the Jira input and the given Confluence pages. `01` writes it when the
+> The cycle's **machine-readable** source list: the Jira input and the given pages (Confluence, wiki, SharePoint, …). `01` writes it when the
 > cycle opens, `02` may append a row (it does not rewrite an existing one). Read by: the `jira` plugin (reading and
 > transitioning the issues), the instances of the source anchors and the phases. Edit only the two tables, not their headers.
 
@@ -86,7 +86,7 @@ _The **state of the cycle is carried by the mark in the heading**, written by th
 |---|---|---|---|
 | <key> | <Epic / Story / …> | <the issue's title> | <main / child / linked / given> |
 
-## Confluence pages
+## Given pages
 
 | URL | title | purpose | phase |
 |---|---|---|---|

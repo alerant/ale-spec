@@ -41,7 +41,7 @@ During development and doc-sync (08), the global design, API and external refere
 - **API design guideline / API policy (BD9):** _(e.g. docs/api/guidelines.md or a URL, or leave it empty — REST conventions, versioning, error format, naming. Phases 02–03 work from this. **For a large document**, do not put the full text here: a pointer + a concise rule checklist prepared with the `as-researcher` — BD10.)_
 - **Database schema:** _(e.g. docs/db/schema.sql, or leave it empty)_
 - **External / business reference documents:** _(e.g. docs/poc.md, vendor documentation, business process descriptions, or leave it empty)_
-- **Company knowledge base:** _(the URL of a Confluence space or page, with one sentence on what it is for — coding, comment and API standards, design rules; the `knowledge-base` plugin (the source anchors and the review against the standards) reads from here; or `none — <reason>`)_
+- **Company knowledge base:** _(the URL of the knowledge base — a Confluence space or page, a wiki, a SharePoint site, … —, with one sentence on what it is for — coding, comment and API standards, design rules; the `knowledge-base` plugin (the source anchors and the review against the standards) reads from here; or `none — <reason>`)_
 - **Generated docs in Confluence:** _(the URL of the target Confluence folder or parent page, with one sentence — the `confluence` plugin publishes the main documents of `docs-generated/` and the inventory summary here; or `none — <reason>`)_
 - **Branching policy (BD8/BD10, if it is a large document):** _(pointer + excerpt; a small branching rule rather goes verbatim into `## Git and branching conventions`)_
 

@@ -42,7 +42,7 @@ instance **together with the suggested point** (from the catalog, by its role â€
 Confluence source on a source point `cycle_open_sources` / `spec_sources` /
 `plan_code_sources` / `plan_test_sources` / `implement_sources`, a code analysis on
 `validate_scan`, a notification on a 09 `after_` point; reading a company knowledge base or the
-cycle's Confluence pages, or a review against company standards, is the factory `knowledge-base`
+cycle's given pages, or a review against company standards, is the factory `knowledge-base`
 plugin, which binds itself to those points), and stop without a round. If the
 User's need is a simple command line (lint, a script), that is an instance of the factory
 `command` â€” also not a new plugin.

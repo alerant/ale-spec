@@ -76,7 +76,7 @@ _A ciklus **állapotát a címsor jelölése** hordozza, és a ciklusvég skillj
 <!-- ANCHOR:cycle-sources-sablon -->
 # cycle NN — források (`cycle-sources.md`)
 
-> A ciklus **gépi** forráslistája: a Jira-bemenet és a megadott Confluence-oldalak. Az `01` írja a ciklus nyitásakor,
+> A ciklus **gépi** forráslistája: a Jira-bemenet és a megadott oldalak (Confluence, wiki, SharePoint, …). Az `01` írja a ciklus nyitásakor,
 > a `02` új sort fűzhet hozzá (a meglévőt nem írja át). Olvassa: a `jira` plugin (a jegyek beolvasása és léptetése),
 > a forrás-pontok példányai és a fázisok. Csak a két táblát szerkeszd, a fejlécüket ne.
 
@@ -86,7 +86,7 @@ _A ciklus **állapotát a címsor jelölése** hordozza, és a ciklusvég skillj
 |---|---|---|---|
 | <kulcs> | <Epic / Story / …> | <a jegy címe> | <fő / gyerek / hivatkozott / megadott> |
 
-## Confluence-oldalak
+## Megadott oldalak
 
 | URL | cím | mire való | fázis |
 |---|---|---|---|

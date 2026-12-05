@@ -9,7 +9,7 @@ output:
   - "specs/cycle-NN-<name>/cycle-design-input.md (üres sablon, a felhasználó tölti ki — opcionális, CD1; brainstorm-bemenet esetén feltöltve, BS18)"
   - "specs/cycle-NN-<name>/spec-input-from-prev.md (csak ha van tétele, IP1 — az előző ciklusok spec-input-for-upcoming.md-jéből átvett tételekkel is)"
   - "specs/cycle-NN-<name>/plan-input-from-prev.md (csak ha van átadandó infó, IP1)"
-  - "specs/cycle-NN-<name>/cycle-sources.md (csak ha a `cycle_open_sources` pontra példány van kötve, és a Felhasználó Jira-kulcsot vagy Confluence-oldalt adott)"
+  - "specs/cycle-NN-<name>/cycle-sources.md (csak ha a `cycle_open_sources` pontra példány van kötve, és a Felhasználó Jira-kulcsot vagy oldalt adott)"
 prev: as-project-setup  # vagy as-brainstorm (BS18 — brainstorm-bemenet)
 next: as-write-spec
 subagents:
@@ -74,14 +74,14 @@ No-VCS ágon is fut (csak a commit marad ki).
 
 1. **Van-e forrás a projektben?** `python3 <platform-scripts-mappa>/plugin_loader.py list --json` — az `instances` közül a bekapcsolt (`enabled: true`) példányok, amelyek `run`-jában a `cycle_open_sources` áll. Ha egy sincs, ez a szakasz kimarad (nincs kérdés, nincs `cycle-sources.md`, a pont nem fut).
 2. **A Jira-bemenet** — csak ha a példányok közt `code: jira` áll. Kérdezd meg, kontextussal (a jegyek a ciklus forrásai, és a `jira` plugin a ciklus pontjain lépteti őket): *„Melyik Jira-jegyből indul a ciklus? Egy kulcs (epicnél a gyerekeit, más jegynél a hivatkozott jegyeit is beolvasom), kulcslista vesszővel (csak a megadottakat), vagy `nincs`.”* Ha a feladat szövegében vagy az argumentumban áll kulcs, azt javasold. Ha a `cycle-open.py --create` a `<jira>` helyőrző miatt már elkérte a jegyszámot, ugyanez a kérdés: a fő kulcs megy a `--jira`-ba, és ezt nem kérdezed újra.
-3. **A Confluence-oldalak** — ha a felhasználó az argumentumban (`input:` mellett) vagy az interjúban Confluence-oldal URL-t adott, azok a ciklus forrásai; ha nem adott, egyszer kérdezd meg: *„Van Confluence-oldal, amely a ciklus forrása (követelmény, tervezési szabály)? URL-ek, vagy `nincs`.”*
+3. **A megadott oldalak** — ha a felhasználó az argumentumban (`input:` mellett) vagy az interjúban oldal-URL-t adott (Confluence, wiki, SharePoint, …), azok a ciklus forrásai; ha nem adott, egyszer kérdezd meg: *„Van olyan oldal (Confluence, wiki, SharePoint, …), amely a ciklus forrása (követelmény, tervezési szabály)? URL-ek, vagy `nincs`.”*
 4. **A fájl:** ha van kulcs vagy oldal, írd meg a `specs/cycle-NN-<cycle-name>/cycle-sources.md`-t a sablon szerint:
 
    ```md
    <!-- INCLUDE:lang/01-add-cycles.md#cycle-sources-sablon -->
    ```
 
-   A *Jira-jegyek* táblában egy kulcsnál egy sor `fő` szereppel; kulcslistánál az első `fő`, a többi `megadott` (egy sornál a `jira` plugin bejár, több sornál csak a megadottakat olvassa). A típus és a cím helyére `—`, ha még nem ismert. A *Confluence-oldalak* táblában oldalanként egy sor, a fázis `01`. Mindkét válasz `nincs` → nincs fájl. A helyőrző sorokat töröld.
+   A *Jira-jegyek* táblában egy kulcsnál egy sor `fő` szereppel; kulcslistánál az első `fő`, a többi `megadott` (egy sornál a `jira` plugin bejár, több sornál csak a megadottakat olvassa). A típus és a cím helyére `—`, ha még nem ismert. A *Megadott oldalak* táblában oldalanként egy sor, a fázis `01`. Mindkét válasz `nincs` → nincs fájl. A helyőrző sorokat töröld.
 5. **A pont:**
 
    ```bash
@@ -217,7 +217,7 @@ A teljes roadmap az **első ciklus feature branch-én** készül és commitolód
 2. Futtasd a branch-nyitó preflightet (fent: friss, tiszta `main`, illetve resume-felismerés — BD6/BQ3/BQ4).
 3. Nyisd meg az ágat: `python3 <platform-scripts-mappa>/cycle-open.py --create <név> --json` — a script a `conventions.md` ágnév-sablonja szerint adja az ágnevet és a mappát (`specs/cycle-01-<név>`). Ha a sablonban `<jira>` áll, a script `exit 2`-vel kéri a jegyszámot: kérdezd meg (ha a feladat szövegében van, azt javasold), és hívd újra `--jira <kulcs>`-csal.
 4. **A továbbiakban (interjú, roadmap-írás, commit) minden ezen a branch-en történik** — a `main` védett marad (BD4).
-5. **A ciklus bemenete és forrásai** — most, a tervezés előtt: lásd *A ciklus bemenete és forrásai* (a Jira-bemenet és a Confluence-oldalak, a `cycle-sources.md`, a `cycle_open_sources` pont); a riportok az első ciklus blokkjának forrásai.
+5. **A ciklus bemenete és forrásai** — most, a tervezés előtt: lásd *A ciklus bemenete és forrásai* (a Jira-bemenet és a megadott oldalak, a `cycle-sources.md`, a `cycle_open_sources` pont); a riportok az első ciklus blokkjának forrásai.
 
 **No-VCS ágon** (nincs verziókezelő) ez a lépés kimarad: a roadmap közvetlenül készül, branch/commit nélkül (BI8).
 
@@ -375,7 +375,7 @@ A név jóváhagyása után, **mielőtt** a `specs/roadmap.md`-be írnál vagy m
 1. Győződj meg róla, hogy a branch-nyitó preflight (fázis eleje) friss, tiszta `main`-re vitt — vagy hogy ez egy resume ugyanezen a ciklus-branch-en (BQ3). Resume esetén nincs teendő, folytatsz a meglévő branch-en.
 2. `main`-en állva nyisd meg a ciklus ágát: `python3 <platform-scripts-mappa>/cycle-open.py --create <name> [--planned NN] --json` (a szám és a mappa a scripté, a tervezett tételek tolódását is ő írja a roadmapba — a `renumbered` mezőt egy mondatban mondd el; az ágnév a `conventions.md` **<field:f_branch_naming>** sablonja szerint; `<jira>` helyőrzőnél a script elkéri a jegyszámot — kérdezd meg, és hívd újra `--jira <kulcs>`-csal). A **mappanév** ettől függetlenül tisztán `cycle-NN-<name>` (BD3). Ha a script `exit 2`-t ad, a kimenete a javaslatot és a pontos parancsot mondja — azt add tovább.
 3. Innentől minden (roadmap-írás, `mkdir`, commit) **ezen a branch-en** történik; a `main` védett marad (BD4).
-4. **A ciklus bemenete és forrásai** — most, a ciklus-blokk megírása előtt: lásd *A ciklus bemenete és forrásai* (a Jira-bemenet és a Confluence-oldalak, a `cycle-sources.md`, a `cycle_open_sources` pont).
+4. **A ciklus bemenete és forrásai** — most, a ciklus-blokk megírása előtt: lásd *A ciklus bemenete és forrásai* (a Jira-bemenet és a megadott oldalak, a `cycle-sources.md`, a `cycle_open_sources` pont).
 
 **No-VCS ágon** (nincs verziókezelő) ez kimarad: a roadmap-írás és a mappa-létrehozás közvetlenül történik, branch/commit nélkül (BI8).
 

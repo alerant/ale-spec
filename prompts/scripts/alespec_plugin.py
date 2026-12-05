@@ -33,7 +33,7 @@ The answer (`result.json`):
 the instructions and the files listed in `reports`.
 
 `ctx.cycle_sources()` (or `cycle_sources(path)`) reads the cycle's `cycle-sources.md`: the Jira
-issues and the Confluence pages given for the cycle (None when the file is missing).
+issues and the pages given for the cycle (None when the file is missing).
 `ctx.reference("publish")` / `ctx.reference("knowledge_base")` (or `reference_pointer(text, kind)`)
 reads a pointer line of the project's `conventions.md` references (None when missing or `nincs`).
 """
@@ -58,7 +58,7 @@ MASK = "***"
 
 CYCLE_SOURCES_NAME = "cycle-sources.md"
 CS_JIRA_TITLES = ("Jira-jegyek", "Jira issues")
-CS_CONFLUENCE_TITLES = ("Confluence-oldalak", "Confluence pages")
+CS_PAGE_TITLES = ("Megadott oldalak", "Given pages")
 # the role's language-independent key (the table's Hungarian or English word -> key)
 CS_ROLES = {"fő": "main", "main": "main", "gyerek": "child", "child": "child",
             "hivatkozott": "linked", "linked": "linked", "megadott": "given", "given": "given"}
@@ -117,7 +117,7 @@ def _cs_rows(text, titles, width):
 
 def cycle_sources(source):
     """The cycle's source file (`specs/cycle-NN-<name>/cycle-sources.md`, its folder, or its text)
-    -> `{"jira": [{"key", "type", "title", "role"}], "confluence": [{"url", "title", "purpose",
+    -> `{"jira": [{"key", "type", "title", "role"}], "pages": [{"url", "title", "purpose",
     "phase"}]}`; `role` is a language-independent key (`main` · `child` · `linked` · `given`; an
     unknown word stays as it is). A missing file -> None. The headers may be Hungarian or English."""
     text = source
@@ -130,9 +130,9 @@ def cycle_sources(source):
         text = path.read_text(encoding="utf-8")
     jira = [{"key": k.strip("`"), "type": t, "title": ti, "role": CS_ROLES.get(r.strip("`").lower(), r.strip("`"))}
             for k, t, ti, r in _cs_rows(text, CS_JIRA_TITLES, 4)]
-    conf = [{"url": u.strip("<>`"), "title": ti, "purpose": pu, "phase": ph}
-            for u, ti, pu, ph in _cs_rows(text, CS_CONFLUENCE_TITLES, 4)]
-    return {"jira": jira, "confluence": conf}
+    pages = [{"url": u.strip("<>`"), "title": ti, "purpose": pu, "phase": ph}
+            for u, ti, pu, ph in _cs_rows(text, CS_PAGE_TITLES, 4)]
+    return {"jira": jira, "pages": pages}
 
 
 # the pointer lines of the `conventions.md` references section (Hungarian or English label)

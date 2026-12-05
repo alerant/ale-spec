@@ -10,7 +10,7 @@ recommendation, and accept the developer's answer. Leave the framework fields (`
 
 ## Reading a company knowledge base? Use the `knowledge-base` plugin
 
-For reading the company knowledge base or the cycle's given Confluence pages as a phase source,
+For reading the company knowledge base or the cycle's given pages (Confluence, Notion, SharePoint, a wiki) as a phase source,
 and for a review against the company standards, recommend the factory `knowledge-base` plugin
 instead of an `mcp` instance (`./install-plugin.sh knowledge-base --path <project>` from the framework repository): its task is built in, it binds
 itself to the source anchors and `validate_scan`, and it is updated with the framework. Use an

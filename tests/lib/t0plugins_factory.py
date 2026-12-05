@@ -232,7 +232,8 @@ def _shape(ctx):
     if kb["defaults"]["plugin_settings"].get("skip_in_ci") is not True:
         problems.append("knowledge-base: a `skip_in_ci` alapértéke nem true")
     rule = (kb_dir / "mcp.md").read_text(encoding="utf-8")
-    for needle in ("**Céges tudásbázis:**", "**Company knowledge base:**", "Confluence-oldalak", "Confluence pages",
+    for needle in ("**Céges tudásbázis:**", "**Company knowledge base:**", "Megadott oldalak", "Given pages", "page-fetch tool",
+                   "Do not assume a tool or a query language",
                    "kb-sources.md", "### `validate_scan`", "Stable `id`", "`max_calls`", "--resume",
                    "Check the settings yourself (the runner does not)", "on_fatal: ask", "never change the config"):
         if needle not in rule:

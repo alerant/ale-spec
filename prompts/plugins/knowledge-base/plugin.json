@@ -3,7 +3,7 @@
   "name": "knowledge-base",
   "type": "mcp",
   "version": "1.0.0",
-  "description": "Company knowledge base over an MCP server (e.g. Atlassian): reads the knowledge base and the cycle's given Confluence pages as the source of each phase (the source anchors), and reviews the cycle's changes against the company standards at validate_scan.",
+  "description": "Company knowledge base over an MCP server (e.g. Atlassian, Notion, SharePoint): reads the knowledge base and the cycle's given pages as the source of each phase (the source anchors), and reviews the cycle's changes against the company standards at validate_scan.",
   "defaults": {
     "run": [
       {"point": "cycle_open_sources", "priority": 20},

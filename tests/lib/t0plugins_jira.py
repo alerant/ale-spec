@@ -96,7 +96,7 @@ class FakeJira:
 def _sources(root, keys):
     rows = "\n".join(f"| {k} | Story | t | {role} |" for k, role in keys)
     text = ("# cycle 01 — sources (`cycle-sources.md`)\n\n## Jira issues\n\n| key | type | title | role |\n"
-            f"|---|---|---|---|\n{rows}\n\n## Confluence pages\n\n| URL | title | purpose | phase |\n|---|---|---|---|\n")
+            f"|---|---|---|---|\n{rows}\n\n## Given pages\n\n| URL | title | purpose | phase |\n|---|---|---|---|\n")
     p = root / CYCLE / "cycle-sources.md"
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(text, encoding="utf-8")

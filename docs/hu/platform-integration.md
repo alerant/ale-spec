@@ -56,7 +56,7 @@ A telepítéshez legalább 3.9-es Python kell; Windowson a telepítő a `py -3`,
 
 ## MCP-szerverek a pluginokhoz
 
-Az `mcp` típusú pluginok példányai egy MCP-szerver eszközeit hívják: például a `knowledge-base` példánya a forrás-pontokon a céges tudásbázist és a ciklushoz megadott Confluence-oldalakat olvassa, a `validate_scan`-en a céges standardok szerint review-z ([Pluginok — `knowledge-base`](plugins.md#knowledge-base)), az általános `mcp` példánya pedig bármely más MCP-feladatot végez ([Pluginok — `mcp`](plugins.md#mcp)). A szervert a keret nem telepíti és nem indítja: a projekt veszi fel a platform saját MCP-beállításában.
+Az `mcp` típusú pluginok példányai egy MCP-szerver eszközeit hívják: például a `knowledge-base` példánya a forrás-pontokon a céges tudásbázist és a ciklushoz megadott oldalakat olvassa, a `validate_scan`-en a céges standardok szerint review-z ([Pluginok — `knowledge-base`](plugins.md#knowledge-base)), az általános `mcp` példánya pedig bármely más MCP-feladatot végez ([Pluginok — `mcp`](plugins.md#mcp)). A szervert a keret nem telepíti és nem indítja: a projekt veszi fel a platform saját MCP-beállításában.
 
 * **Claude Code:** a projekt gyökerében a `.mcp.json`-ba (vagy a felhasználói beállításokba) kerül a szerver, például az Atlassian MCP-szerver; utána a munkamenetet újra kell indítani, mert a futó munkamenet az új szervert nem látja.
 * **A többi platform:** a platform saját MCP-beállításába, a platform leírása szerint; utána szintén új munkamenet kell.

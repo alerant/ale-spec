@@ -117,7 +117,7 @@ On the new branch, in the `opened.folder` folder the **`cycle-design-input.md`**
 <!-- INCLUDE:lang/add-cycle-before-current.md#design-input-sablon -->
 ```
 
-**The cycle's input and sources** (only in the full flow; the quick flow gets no source anchor): before the roadmap entry, by the *The cycle's input and sources* section of `01` — if an instance is bound to the `cycle_open_sources` anchor, the question of the Jira input and the Confluence pages, `<opened.folder>/cycle-sources.md`, then `python3 <platform-scripts-mappa>/plugin-run.py --point cycle_open_sources --cycle-dir <opened.folder>`; the reports are the sources of the cycle block, and the block gets the `**<sec:cycle_open_sources>:**` field. The commit of step 7 carries the file and the anchor's folder (with the cycle's folder).
+**The cycle's input and sources** (only in the full flow; the quick flow gets no source anchor): before the roadmap entry, by the *The cycle's input and sources* section of `01` — if an instance is bound to the `cycle_open_sources` anchor, the question of the Jira input and the given pages, `<opened.folder>/cycle-sources.md`, then `python3 <platform-scripts-mappa>/plugin-run.py --point cycle_open_sources --cycle-dir <opened.folder>`; the reports are the sources of the cycle block, and the block gets the `**<sec:cycle_open_sources>:**` field. The commit of step 7 carries the file and the anchor's folder (with the cycle's folder).
 
 **Roadmap entry** (if `specs/roadmap.md` exists) — for the full flow the cycle block of `01`, for the quick flow the quick-flow roadmap row, before the `roadmap_insert_before` heading:
 

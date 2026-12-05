@@ -24,7 +24,7 @@ flowchart TD
         P01["01 — Ciklusok kezelése"]:::setup
         P01_Loop{"Vannak még nyitott kérdések?"}:::decision
         DocRoadmap["specs/roadmap.md (Státusz: Kész)"]:::doc
-        In01(["User Input: HLD/LLD vagy leírás, Jira-kulcs, Confluence-oldalak"]):::userInput
+        In01(["User Input: HLD/LLD vagy leírás, Jira-kulcs, megadott oldalak"]):::userInput
     end
 
     subgraph Design ["<b>📐 TERVEZÉSI FÁZIS (CIKLUSONKÉNT)</b>"]

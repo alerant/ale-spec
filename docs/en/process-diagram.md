@@ -24,7 +24,7 @@ flowchart TD
         P01["01 — Managing cycles"]:::setup
         P01_Loop{"Any open questions left?"}:::decision
         DocRoadmap["specs/roadmap.md (Status: Done)"]:::doc
-        In01(["User Input: HLD/LLD or description, Jira key, Confluence pages"]):::userInput
+        In01(["User Input: HLD/LLD or description, Jira key, given pages"]):::userInput
     end
 
     subgraph Design ["<b>📐 DESIGN PHASE (PER CYCLE)</b>"]

@@ -1284,17 +1284,17 @@ def _cycle_sources_reader(ctx):
     problems = []
     hu = ("# cycle 03 — források\n\n## Jira-jegyek\n\n| kulcs | típus | cím | szerep |\n|---|---|---|---|\n"
           "| `AD-1` | Epic | Login | fő |\n| AD-2 | Story | Form | gyerek |\n| <kulcs> | | | |\n\n"
-          "## Confluence-oldalak\n\n| URL | cím | mire való | fázis |\n|---|---|---|---|\n"
+          "## Megadott oldalak\n\n| URL | cím | mire való | fázis |\n|---|---|---|---|\n"
           "| https://x.atlassian.net/wiki/spaces/KB/pages/1 | Coding standard | tervezési szabály | 02 |\n")
     en = ("# cycle 03 — sources\n\n## Jira issues\n\n| key | type | title | role |\n|---|---|---|---|\n"
-          "| AD-7 | Story | Export | given |\n\n## Confluence pages\n\n| URL | title | purpose | phase |\n|---|---|---|---|\n")
+          "| AD-7 | Story | Export | given |\n\n## Given pages\n\n| URL | title | purpose | phase |\n|---|---|---|---|\n")
     got = dp.cycle_sources(hu)
     if [(r["key"], r["role"]) for r in got["jira"]] != [("AD-1", "main"), ("AD-2", "child")]:
         problems.append(f"hu Jira-tábla: {got['jira']}")
-    if [(r["url"], r["phase"]) for r in got["confluence"]] != [("https://x.atlassian.net/wiki/spaces/KB/pages/1", "02")]:
-        problems.append(f"hu Confluence-tábla: {got['confluence']}")
+    if [(r["url"], r["phase"]) for r in got["pages"]] != [("https://x.atlassian.net/wiki/spaces/KB/pages/1", "02")]:
+        problems.append(f"hu oldal-tábla: {got['pages']}")
     got = dp.cycle_sources(en)
-    if [(r["key"], r["role"]) for r in got["jira"]] != [("AD-7", "given")] or got["confluence"]:
+    if [(r["key"], r["role"]) for r in got["jira"]] != [("AD-7", "given")] or got["pages"]:
         problems.append(f"en: {got}")
     c = ctx.workdir / "specs" / "cycle-03-x"
     c.mkdir(parents=True)
@@ -1306,7 +1306,7 @@ def _cycle_sources_reader(ctx):
     for lang in ("hu", "en"):
         text = (SCRIPTS.parent / "lang" / lang / "01-add-cycles.md").read_text(encoding="utf-8")
         tpl = text.split("<!-- ANCHOR:cycle-sources-sablon -->", 1)[-1].split("<!-- ANCHOR:", 1)[0]
-        if dp.cycle_sources(tpl) != {"jira": [], "confluence": []}:
+        if dp.cycle_sources(tpl) != {"jira": [], "pages": []}:
             problems.append(f"{lang}: a sablon nem üres táblákat ad")
     return done(ctx, problems)
 

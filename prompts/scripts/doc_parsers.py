@@ -21,7 +21,7 @@ Tartalom:
   · `lld_pointer`, `knowledge_base_pointer`, `confluence_publish_target` — a `conventions.md`
     `## Projekt referenciák` szakaszának mutatói (az LLD, a céges tudásbázis, a közzétételi cél);
   · `cycle_sources` — a ciklus forrásfájlja (`cycle-sources.md`): a *Jira-jegyek* és a
-    *Confluence-oldalak* táblája (a `jira` plugin, a forrás-pontok és a fázisok közös olvasója);
+    *Megadott oldalak* táblája (a `jira` plugin, a forrás-pontok és a fázisok közös olvasója);
   · `split_commands` — egy cella parancsai `;` mentén, idézőjel-tudatosan;
   · `lint_run_table` — a cellák statikus ellenőrzése futtatás nélkül
     (`G1`–`G6`, `S1`), a tábla MINDEN során, fázis-szűrés nélkül;
@@ -1764,7 +1764,7 @@ def _reference_pointer(conventions_text, kind):
 
 def knowledge_base_pointer(conventions_text):
     """A `## Projekt referenciák` szakasz *Céges tudásbázis* / *Company knowledge base* sorának mutatója
-    (egy Confluence-tér vagy -oldal URL-je, vagy egy útvonal) — vagy None (hiányzó sor, helyőrző, `—`,
+    (egy Confluence-tér vagy -oldal, wiki, SharePoint-webhely URL-je, vagy egy útvonal) — vagy None (hiányzó sor, helyőrző, `—`,
     `undecided`, „nincs”). A `knowledge-base` plugin (a forrás-pontok és a review) innen veszi a címet."""
     return _reference_pointer(conventions_text, "knowledge_base")
 
@@ -2553,7 +2553,7 @@ def manual_categories(conventions_text):
 # ── a ciklus forrásfájlja: `cycle-sources.md` ─────────────────────────────────
 def cycle_sources(source):
     """A ciklus forrásfájlja (`specs/cycle-NN-<név>/cycle-sources.md`, a mappája vagy a szövege) →
-    `{"jira": [{"key", "type", "title", "role"}], "confluence": [{"url", "title", "purpose",
+    `{"jira": [{"key", "type", "title", "role"}], "pages": [{"url", "title", "purpose",
     "phase"}]}`; a `role` nyelvfüggetlen kulcs (`main` · `child` · `linked` · `given`). Hiányzó
     fájl → None. Az olvasó az `alespec_plugin`-é (a `command` plugin csak azt importálhatja);
     a keret ugyanezt hívja, így a pluginok és a fázisok ugyanazt a táblát látják."""

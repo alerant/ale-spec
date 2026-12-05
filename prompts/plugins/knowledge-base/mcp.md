@@ -48,11 +48,19 @@ holds the task itself: what to read or check depends on the anchor (`point.name`
 ### Where the sources are
 
 - **The knowledge base:** the project's `conventions.md`, line `**Céges tudásbázis:**` (English
-  installs: `**Company knowledge base:**`) in the project references section — a Confluence space
-  or page URL. `nincs` / `none`, a placeholder or no line → there is no knowledge base.
-- **The cycle's given pages:** `<cycle.dir>/cycle-sources.md`, table `Confluence-oldalak`
-  (English installs: `Confluence pages`): columns URL, title, purpose, phase. Missing file or
-  table → no given pages.
+  installs: `**Company knowledge base:**`) in the project references section — the URL of the
+  knowledge base on the instance's server (for example a Confluence space or page, a Notion
+  workspace or page, a SharePoint site, a wiki). `nincs` / `none`, a placeholder or no line →
+  there is no knowledge base.
+- **The cycle's given pages:** `<cycle.dir>/cycle-sources.md`, table `Megadott oldalak`
+  (English installs: `Given pages`): columns URL, title, purpose, phase. Missing file or
+  table → no given pages. A page on another system than the instance's server cannot be read
+  with its tools: a `warnings` line with its URL.
+
+The tools are the server's own. Use the instance's search tool for searching and its page-fetch
+tool for reading a page; pass the page URL, or the identifier the tool asks for as the URL holds
+it (for Confluence: the number after `/pages/`). Do not assume a tool or a query language the
+server does not offer.
 
 ### The source anchors
 
@@ -62,10 +70,11 @@ requirements and domain terms), `plan_code_sources` (03a, design and architectur
 standards).
 
 1. **Given pages** — at `cycle_open_sources` the rows of phase `01`, at `spec_sources` every row;
-   at the other source anchors none. Fetch each page (the page id is the number after `/pages/`
-   in the URL), in table order.
-2. **Knowledge base** — search the space of the `conventions.md` address (e.g. CQL `space =
-   "<key>" AND text ~ "<terms>"`), the terms from the anchor's topic above and from what the
+   at the other source anchors none. Fetch each page with the
+   page-fetch tool (as described above), in table order.
+2. **Knowledge base** — search within the `conventions.md` address with the server's search tool,
+   limited to that space, site or page tree as the tool allows (for Confluence a CQL query such as
+   `space = "<key>" AND text ~ "<terms>"`), the terms from the anchor's topic above and from what the
    phase already has (the roadmap block, the spec, the plan — whichever exists in `cycle.dir`),
    plus the focus of `instructions.md`. Fetch the most relevant pages, at most 5.
 3. Write `<out_dir>/kb-sources.md`: one section per page read — its title, URL, where it came

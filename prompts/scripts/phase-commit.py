@@ -350,7 +350,7 @@ def stage_list(args, rule, cycle, root):
     c = cycle.as_posix()
     paths, tracked = [], False
     # a ciklus forrásfájlja (`cycle-sources.md`, az `01` írja a Jira-bemenetből és a megadott
-    # Confluence-oldalakból) — csak ha áll
+    # oldalakból) — csak ha áll
     sources = [f"{c}/cycle-sources.md"] if (root / c / "cycle-sources.md").is_file() else []
     if rule == "roadmap+design":
         paths = ["specs/roadmap.md", f"{c}/cycle-design-input.md", f"{c}/plugins"] + sources
