@@ -10280,7 +10280,34 @@ def _ci_cycle_pr_bad_target(ctx):
     return done(ctx, problems)
 
 
+def _pr1_missing_any_lang(ctx):
+    """A `PR1` „nem létezik” jelzője (`hianyzik`) nyelvfüggetlen: magyar és angol `lang-keys.json`
+    mellett is igaz egy hiányzó szkriptre, és hamis egy meglévő, de nem futtathatóra — a `03b`
+    kapuja ezzel menti fel a terv által létrehozott szkriptet (angol telepítésben is)."""
+    problems = []
+    status = json.loads((ROOT / "prompts/lang/status-keys.json").read_text(encoding="utf-8"))
+    for lang in ("hu", "en"):
+        d = ctx.workdir / f"pr1-{lang}"
+        sd = d / "scripts"
+        shutil.copytree(ROOT / "prompts/scripts", sd, ignore=shutil.ignore_patterns("__pycache__"))
+        sl = status.get(lang) or {}
+        (sd / "lang-keys.json").write_text(json.dumps(dict({"lang": lang}, **sl), ensure_ascii=False), encoding="utf-8")
+        (d / "present.sh").write_text("echo hi\n", encoding="utf-8")
+        probe = ("import sys, json; sys.path.insert(0, 'scripts'); import doc_parsers as dp; "
+                 "print(json.dumps([(k, m) for _s, k, m in dp._script_problems("
+                 "'test/e2e/e2e-up.sh; ./present.sh')]))")
+        r = subprocess.run([sys.executable, "-c", probe], cwd=d, capture_output=True, text=True, timeout=60)
+        if r.returncode != 0:
+            problems.append(f"{lang}: {r.stderr.strip()[-200:]}")
+            continue
+        kinds = [k for k, _m in json.loads(r.stdout)]
+        if kinds != ["missing", "not_executable"]:
+            problems.append(f"{lang}: a fajták {kinds} (várt: missing, not_executable)")
+    return done(ctx, problems)
+
+
 CASES = [
+    ("doc-parsers/pr1-missing-any-lang", _pr1_missing_any_lang),
     ("main-ahead-check/old-format-add-cycles", _mac_old_format("as-add-cycles")),
     ("main-ahead-check/cycle-prereq", _mac_cycle_prereq),
     ("main-ahead-check/old-format-merge", _mac_old_format("as-merge")),

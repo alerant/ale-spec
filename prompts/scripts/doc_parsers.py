@@ -1569,11 +1569,11 @@ def lint_run_table(text, section=None):
                     "uzenet": message, "javaslat": SONAR_ADVICE if code == "G7" else ADVICE})
         # PR1 — az `Előkészítés` / `Takarítás` cellában hivatkozott szkript létezik és futtatható
         for key in ("elokeszites", "takaritas"):
-            for script, problem in _script_problems(row.get(key) or ""):
+            for script, kind, problem in _script_problems(row.get(key) or ""):
                 findings.append({
                     "sor": row["_sor"], "kategoria": row["kategoria"], "oszlop": CELL_LABELS[key],
                     "szabaly": "PR1", "sulyossag": MUST, "szkript": script,
-                    "hianyzik": problem == "nem létezik",
+                    "hianyzik": kind == "missing",
                     "uzenet": ui("dp_w_script", script=script, problem=problem),
                     "javaslat": ui("dp_d_stack_script")})
         # PR2 — régi, `Előkészítés` oszlop nélküli tábla, az `Előfeltétel` stacket indít
@@ -1591,8 +1591,9 @@ STACK_START_RE = re.compile(r"(docker|podman)[- ]compose\b[^;|]*\bup\b|\bcompose
 
 
 def _script_problems(cell):
-    """[(szkript, probléma)] — a cella szkript-hivatkozásai, amelyek nem léteznek, vagy
-    közvetlen hívásnál nem futtathatók. Csak a kérdésesen fájl-útvonalú tokeneket nézi."""
+    """[(szkript, fajta, probléma)] — a cella szkript-hivatkozásai, amelyek nem léteznek, vagy
+    közvetlen hívásnál nem futtathatók. A `fajta` nyelvfüggetlen (`missing` · `not_executable`),
+    a `probléma` a felület nyelvén. Csak a kérdésesen fájl-útvonalú tokeneket nézi."""
     out = []
     for cmd in split_commands(cell):
         try:
@@ -1606,9 +1607,9 @@ def _script_problems(cell):
                 continue
             path = Path(tok)
             if not path.exists():
-                out.append((tok, ui("dp_c066")))
+                out.append((tok, "missing", ui("dp_c066")))
             elif pos == 0 and not os.access(path, os.X_OK):
-                out.append((tok, ui("dp_c067")))
+                out.append((tok, "not_executable", ui("dp_c067")))
     return out
 
 

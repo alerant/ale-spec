@@ -59,7 +59,7 @@ antigravity-legacy/en-en/isolated	.agents/scripts/cycle-open.py	6ec265ea692d97d4
 antigravity-legacy/en-en/isolated	.agents/scripts/cycle-renumber.py	3d56dbb706ac73c22011e20bd181fe455a3282dcda1d99a2d51a82b4fc763690
 antigravity-legacy/en-en/isolated	.agents/scripts/cycle-status.py	dcc6560f2685261a728e109a9e4f6b90a6c2fc289c8745c25f3de845fc64c52d
 antigravity-legacy/en-en/isolated	.agents/scripts/cycle_ids.py	e50152b06ff86aa60e77a609ddc7c782764af9841ea0950619af6c25d4c9d430
-antigravity-legacy/en-en/isolated	.agents/scripts/doc_parsers.py	afb29f51b94304e6a0de783569e25e31cda7e21f1c64f11b8237e0223c04e892
+antigravity-legacy/en-en/isolated	.agents/scripts/doc_parsers.py	7dba0dd0d9d7162f05db6ab09ebc88962fdb5c6b1000101a1be38db89dfb9836
 antigravity-legacy/en-en/isolated	.agents/scripts/dod-check.py	0e0b486355a9e56ea4d5212c860f5a5aeeb77c5996b9620d4976c9866fa8de37
 antigravity-legacy/en-en/isolated	.agents/scripts/drift-check.py	a57616de91203647451ae18eca662e929a08ad07a81b0ad24e29deb6b92b45a3
 antigravity-legacy/en-en/isolated	.agents/scripts/ds22-gate-check.py	0aabd89eb3f2452c9956286772f96bc9ed4459fcfc4f41653726a8dc07a1ad9d
@@ -235,7 +235,7 @@ antigravity-legacy/en-hu/isolated	.agents/scripts/cycle-open.py	6ec265ea692d97d4
 antigravity-legacy/en-hu/isolated	.agents/scripts/cycle-renumber.py	3d56dbb706ac73c22011e20bd181fe455a3282dcda1d99a2d51a82b4fc763690
 antigravity-legacy/en-hu/isolated	.agents/scripts/cycle-status.py	dcc6560f2685261a728e109a9e4f6b90a6c2fc289c8745c25f3de845fc64c52d
 antigravity-legacy/en-hu/isolated	.agents/scripts/cycle_ids.py	e50152b06ff86aa60e77a609ddc7c782764af9841ea0950619af6c25d4c9d430
-antigravity-legacy/en-hu/isolated	.agents/scripts/doc_parsers.py	afb29f51b94304e6a0de783569e25e31cda7e21f1c64f11b8237e0223c04e892
+antigravity-legacy/en-hu/isolated	.agents/scripts/doc_parsers.py	7dba0dd0d9d7162f05db6ab09ebc88962fdb5c6b1000101a1be38db89dfb9836
 antigravity-legacy/en-hu/isolated	.agents/scripts/dod-check.py	0e0b486355a9e56ea4d5212c860f5a5aeeb77c5996b9620d4976c9866fa8de37
 antigravity-legacy/en-hu/isolated	.agents/scripts/drift-check.py	a57616de91203647451ae18eca662e929a08ad07a81b0ad24e29deb6b92b45a3
 antigravity-legacy/en-hu/isolated	.agents/scripts/ds22-gate-check.py	0aabd89eb3f2452c9956286772f96bc9ed4459fcfc4f41653726a8dc07a1ad9d
@@ -411,7 +411,7 @@ antigravity-legacy/hu-en/isolated	.agents/scripts/cycle-open.py	6ec265ea692d97d4
 antigravity-legacy/hu-en/isolated	.agents/scripts/cycle-renumber.py	3d56dbb706ac73c22011e20bd181fe455a3282dcda1d99a2d51a82b4fc763690
 antigravity-legacy/hu-en/isolated	.agents/scripts/cycle-status.py	dcc6560f2685261a728e109a9e4f6b90a6c2fc289c8745c25f3de845fc64c52d
 antigravity-legacy/hu-en/isolated	.agents/scripts/cycle_ids.py	e50152b06ff86aa60e77a609ddc7c782764af9841ea0950619af6c25d4c9d430
-antigravity-legacy/hu-en/isolated	.agents/scripts/doc_parsers.py	afb29f51b94304e6a0de783569e25e31cda7e21f1c64f11b8237e0223c04e892
+antigravity-legacy/hu-en/isolated	.agents/scripts/doc_parsers.py	7dba0dd0d9d7162f05db6ab09ebc88962fdb5c6b1000101a1be38db89dfb9836
 antigravity-legacy/hu-en/isolated	.agents/scripts/dod-check.py	0e0b486355a9e56ea4d5212c860f5a5aeeb77c5996b9620d4976c9866fa8de37
 antigravity-legacy/hu-en/isolated	.agents/scripts/drift-check.py	a57616de91203647451ae18eca662e929a08ad07a81b0ad24e29deb6b92b45a3
 antigravity-legacy/hu-en/isolated	.agents/scripts/ds22-gate-check.py	0aabd89eb3f2452c9956286772f96bc9ed4459fcfc4f41653726a8dc07a1ad9d
@@ -587,7 +587,7 @@ antigravity-legacy/hu-hu/isolated	.agents/scripts/cycle-open.py	6ec265ea692d97d4
 antigravity-legacy/hu-hu/isolated	.agents/scripts/cycle-renumber.py	3d56dbb706ac73c22011e20bd181fe455a3282dcda1d99a2d51a82b4fc763690
 antigravity-legacy/hu-hu/isolated	.agents/scripts/cycle-status.py	dcc6560f2685261a728e109a9e4f6b90a6c2fc289c8745c25f3de845fc64c52d
 antigravity-legacy/hu-hu/isolated	.agents/scripts/cycle_ids.py	e50152b06ff86aa60e77a609ddc7c782764af9841ea0950619af6c25d4c9d430
-antigravity-legacy/hu-hu/isolated	.agents/scripts/doc_parsers.py	afb29f51b94304e6a0de783569e25e31cda7e21f1c64f11b8237e0223c04e892
+antigravity-legacy/hu-hu/isolated	.agents/scripts/doc_parsers.py	7dba0dd0d9d7162f05db6ab09ebc88962fdb5c6b1000101a1be38db89dfb9836
 antigravity-legacy/hu-hu/isolated	.agents/scripts/dod-check.py	0e0b486355a9e56ea4d5212c860f5a5aeeb77c5996b9620d4976c9866fa8de37
 antigravity-legacy/hu-hu/isolated	.agents/scripts/drift-check.py	a57616de91203647451ae18eca662e929a08ad07a81b0ad24e29deb6b92b45a3
 antigravity-legacy/hu-hu/isolated	.agents/scripts/ds22-gate-check.py	0aabd89eb3f2452c9956286772f96bc9ed4459fcfc4f41653726a8dc07a1ad9d
@@ -763,7 +763,7 @@ antigravity/en-en/isolated	.agents/scripts/cycle-open.py	6ec265ea692d97d4a58c667
 antigravity/en-en/isolated	.agents/scripts/cycle-renumber.py	3d56dbb706ac73c22011e20bd181fe455a3282dcda1d99a2d51a82b4fc763690
 antigravity/en-en/isolated	.agents/scripts/cycle-status.py	dcc6560f2685261a728e109a9e4f6b90a6c2fc289c8745c25f3de845fc64c52d
 antigravity/en-en/isolated	.agents/scripts/cycle_ids.py	e50152b06ff86aa60e77a609ddc7c782764af9841ea0950619af6c25d4c9d430
-antigravity/en-en/isolated	.agents/scripts/doc_parsers.py	afb29f51b94304e6a0de783569e25e31cda7e21f1c64f11b8237e0223c04e892
+antigravity/en-en/isolated	.agents/scripts/doc_parsers.py	7dba0dd0d9d7162f05db6ab09ebc88962fdb5c6b1000101a1be38db89dfb9836
 antigravity/en-en/isolated	.agents/scripts/dod-check.py	0e0b486355a9e56ea4d5212c860f5a5aeeb77c5996b9620d4976c9866fa8de37
 antigravity/en-en/isolated	.agents/scripts/drift-check.py	a57616de91203647451ae18eca662e929a08ad07a81b0ad24e29deb6b92b45a3
 antigravity/en-en/isolated	.agents/scripts/ds22-gate-check.py	0aabd89eb3f2452c9956286772f96bc9ed4459fcfc4f41653726a8dc07a1ad9d
@@ -939,7 +939,7 @@ antigravity/en-hu/isolated	.agents/scripts/cycle-open.py	6ec265ea692d97d4a58c667
 antigravity/en-hu/isolated	.agents/scripts/cycle-renumber.py	3d56dbb706ac73c22011e20bd181fe455a3282dcda1d99a2d51a82b4fc763690
 antigravity/en-hu/isolated	.agents/scripts/cycle-status.py	dcc6560f2685261a728e109a9e4f6b90a6c2fc289c8745c25f3de845fc64c52d
 antigravity/en-hu/isolated	.agents/scripts/cycle_ids.py	e50152b06ff86aa60e77a609ddc7c782764af9841ea0950619af6c25d4c9d430
-antigravity/en-hu/isolated	.agents/scripts/doc_parsers.py	afb29f51b94304e6a0de783569e25e31cda7e21f1c64f11b8237e0223c04e892
+antigravity/en-hu/isolated	.agents/scripts/doc_parsers.py	7dba0dd0d9d7162f05db6ab09ebc88962fdb5c6b1000101a1be38db89dfb9836
 antigravity/en-hu/isolated	.agents/scripts/dod-check.py	0e0b486355a9e56ea4d5212c860f5a5aeeb77c5996b9620d4976c9866fa8de37
 antigravity/en-hu/isolated	.agents/scripts/drift-check.py	a57616de91203647451ae18eca662e929a08ad07a81b0ad24e29deb6b92b45a3
 antigravity/en-hu/isolated	.agents/scripts/ds22-gate-check.py	0aabd89eb3f2452c9956286772f96bc9ed4459fcfc4f41653726a8dc07a1ad9d
@@ -1115,7 +1115,7 @@ antigravity/hu-en/isolated	.agents/scripts/cycle-open.py	6ec265ea692d97d4a58c667
 antigravity/hu-en/isolated	.agents/scripts/cycle-renumber.py	3d56dbb706ac73c22011e20bd181fe455a3282dcda1d99a2d51a82b4fc763690
 antigravity/hu-en/isolated	.agents/scripts/cycle-status.py	dcc6560f2685261a728e109a9e4f6b90a6c2fc289c8745c25f3de845fc64c52d
 antigravity/hu-en/isolated	.agents/scripts/cycle_ids.py	e50152b06ff86aa60e77a609ddc7c782764af9841ea0950619af6c25d4c9d430
-antigravity/hu-en/isolated	.agents/scripts/doc_parsers.py	afb29f51b94304e6a0de783569e25e31cda7e21f1c64f11b8237e0223c04e892
+antigravity/hu-en/isolated	.agents/scripts/doc_parsers.py	7dba0dd0d9d7162f05db6ab09ebc88962fdb5c6b1000101a1be38db89dfb9836
 antigravity/hu-en/isolated	.agents/scripts/dod-check.py	0e0b486355a9e56ea4d5212c860f5a5aeeb77c5996b9620d4976c9866fa8de37
 antigravity/hu-en/isolated	.agents/scripts/drift-check.py	a57616de91203647451ae18eca662e929a08ad07a81b0ad24e29deb6b92b45a3
 antigravity/hu-en/isolated	.agents/scripts/ds22-gate-check.py	0aabd89eb3f2452c9956286772f96bc9ed4459fcfc4f41653726a8dc07a1ad9d
@@ -1291,7 +1291,7 @@ antigravity/hu-hu/isolated	.agents/scripts/cycle-open.py	6ec265ea692d97d4a58c667
 antigravity/hu-hu/isolated	.agents/scripts/cycle-renumber.py	3d56dbb706ac73c22011e20bd181fe455a3282dcda1d99a2d51a82b4fc763690
 antigravity/hu-hu/isolated	.agents/scripts/cycle-status.py	dcc6560f2685261a728e109a9e4f6b90a6c2fc289c8745c25f3de845fc64c52d
 antigravity/hu-hu/isolated	.agents/scripts/cycle_ids.py	e50152b06ff86aa60e77a609ddc7c782764af9841ea0950619af6c25d4c9d430
-antigravity/hu-hu/isolated	.agents/scripts/doc_parsers.py	afb29f51b94304e6a0de783569e25e31cda7e21f1c64f11b8237e0223c04e892
+antigravity/hu-hu/isolated	.agents/scripts/doc_parsers.py	7dba0dd0d9d7162f05db6ab09ebc88962fdb5c6b1000101a1be38db89dfb9836
 antigravity/hu-hu/isolated	.agents/scripts/dod-check.py	0e0b486355a9e56ea4d5212c860f5a5aeeb77c5996b9620d4976c9866fa8de37
 antigravity/hu-hu/isolated	.agents/scripts/drift-check.py	a57616de91203647451ae18eca662e929a08ad07a81b0ad24e29deb6b92b45a3
 antigravity/hu-hu/isolated	.agents/scripts/ds22-gate-check.py	0aabd89eb3f2452c9956286772f96bc9ed4459fcfc4f41653726a8dc07a1ad9d
@@ -1497,7 +1497,7 @@ claude/en-en/isolated	.claude/scripts/cycle-open.py	6ec265ea692d97d4a58c667d0351
 claude/en-en/isolated	.claude/scripts/cycle-renumber.py	3d56dbb706ac73c22011e20bd181fe455a3282dcda1d99a2d51a82b4fc763690
 claude/en-en/isolated	.claude/scripts/cycle-status.py	dcc6560f2685261a728e109a9e4f6b90a6c2fc289c8745c25f3de845fc64c52d
 claude/en-en/isolated	.claude/scripts/cycle_ids.py	e50152b06ff86aa60e77a609ddc7c782764af9841ea0950619af6c25d4c9d430
-claude/en-en/isolated	.claude/scripts/doc_parsers.py	afb29f51b94304e6a0de783569e25e31cda7e21f1c64f11b8237e0223c04e892
+claude/en-en/isolated	.claude/scripts/doc_parsers.py	7dba0dd0d9d7162f05db6ab09ebc88962fdb5c6b1000101a1be38db89dfb9836
 claude/en-en/isolated	.claude/scripts/dod-check.py	0e0b486355a9e56ea4d5212c860f5a5aeeb77c5996b9620d4976c9866fa8de37
 claude/en-en/isolated	.claude/scripts/drift-check.py	a57616de91203647451ae18eca662e929a08ad07a81b0ad24e29deb6b92b45a3
 claude/en-en/isolated	.claude/scripts/ds22-gate-check.py	0aabd89eb3f2452c9956286772f96bc9ed4459fcfc4f41653726a8dc07a1ad9d
@@ -1674,7 +1674,7 @@ claude/en-hu/isolated	.claude/scripts/cycle-open.py	6ec265ea692d97d4a58c667d0351
 claude/en-hu/isolated	.claude/scripts/cycle-renumber.py	3d56dbb706ac73c22011e20bd181fe455a3282dcda1d99a2d51a82b4fc763690
 claude/en-hu/isolated	.claude/scripts/cycle-status.py	dcc6560f2685261a728e109a9e4f6b90a6c2fc289c8745c25f3de845fc64c52d
 claude/en-hu/isolated	.claude/scripts/cycle_ids.py	e50152b06ff86aa60e77a609ddc7c782764af9841ea0950619af6c25d4c9d430
-claude/en-hu/isolated	.claude/scripts/doc_parsers.py	afb29f51b94304e6a0de783569e25e31cda7e21f1c64f11b8237e0223c04e892
+claude/en-hu/isolated	.claude/scripts/doc_parsers.py	7dba0dd0d9d7162f05db6ab09ebc88962fdb5c6b1000101a1be38db89dfb9836
 claude/en-hu/isolated	.claude/scripts/dod-check.py	0e0b486355a9e56ea4d5212c860f5a5aeeb77c5996b9620d4976c9866fa8de37
 claude/en-hu/isolated	.claude/scripts/drift-check.py	a57616de91203647451ae18eca662e929a08ad07a81b0ad24e29deb6b92b45a3
 claude/en-hu/isolated	.claude/scripts/ds22-gate-check.py	0aabd89eb3f2452c9956286772f96bc9ed4459fcfc4f41653726a8dc07a1ad9d
@@ -1851,7 +1851,7 @@ claude/hu-en/isolated	.claude/scripts/cycle-open.py	6ec265ea692d97d4a58c667d0351
 claude/hu-en/isolated	.claude/scripts/cycle-renumber.py	3d56dbb706ac73c22011e20bd181fe455a3282dcda1d99a2d51a82b4fc763690
 claude/hu-en/isolated	.claude/scripts/cycle-status.py	dcc6560f2685261a728e109a9e4f6b90a6c2fc289c8745c25f3de845fc64c52d
 claude/hu-en/isolated	.claude/scripts/cycle_ids.py	e50152b06ff86aa60e77a609ddc7c782764af9841ea0950619af6c25d4c9d430
-claude/hu-en/isolated	.claude/scripts/doc_parsers.py	afb29f51b94304e6a0de783569e25e31cda7e21f1c64f11b8237e0223c04e892
+claude/hu-en/isolated	.claude/scripts/doc_parsers.py	7dba0dd0d9d7162f05db6ab09ebc88962fdb5c6b1000101a1be38db89dfb9836
 claude/hu-en/isolated	.claude/scripts/dod-check.py	0e0b486355a9e56ea4d5212c860f5a5aeeb77c5996b9620d4976c9866fa8de37
 claude/hu-en/isolated	.claude/scripts/drift-check.py	a57616de91203647451ae18eca662e929a08ad07a81b0ad24e29deb6b92b45a3
 claude/hu-en/isolated	.claude/scripts/ds22-gate-check.py	0aabd89eb3f2452c9956286772f96bc9ed4459fcfc4f41653726a8dc07a1ad9d
@@ -2028,7 +2028,7 @@ claude/hu-hu/isolated	.claude/scripts/cycle-open.py	6ec265ea692d97d4a58c667d0351
 claude/hu-hu/isolated	.claude/scripts/cycle-renumber.py	3d56dbb706ac73c22011e20bd181fe455a3282dcda1d99a2d51a82b4fc763690
 claude/hu-hu/isolated	.claude/scripts/cycle-status.py	dcc6560f2685261a728e109a9e4f6b90a6c2fc289c8745c25f3de845fc64c52d
 claude/hu-hu/isolated	.claude/scripts/cycle_ids.py	e50152b06ff86aa60e77a609ddc7c782764af9841ea0950619af6c25d4c9d430
-claude/hu-hu/isolated	.claude/scripts/doc_parsers.py	afb29f51b94304e6a0de783569e25e31cda7e21f1c64f11b8237e0223c04e892
+claude/hu-hu/isolated	.claude/scripts/doc_parsers.py	7dba0dd0d9d7162f05db6ab09ebc88962fdb5c6b1000101a1be38db89dfb9836
 claude/hu-hu/isolated	.claude/scripts/dod-check.py	0e0b486355a9e56ea4d5212c860f5a5aeeb77c5996b9620d4976c9866fa8de37
 claude/hu-hu/isolated	.claude/scripts/drift-check.py	a57616de91203647451ae18eca662e929a08ad07a81b0ad24e29deb6b92b45a3
 claude/hu-hu/isolated	.claude/scripts/ds22-gate-check.py	0aabd89eb3f2452c9956286772f96bc9ed4459fcfc4f41653726a8dc07a1ad9d
@@ -2235,7 +2235,7 @@ codex/en-en/isolated	.codex/scripts/cycle-open.py	6ec265ea692d97d4a58c667d03517f
 codex/en-en/isolated	.codex/scripts/cycle-renumber.py	3d56dbb706ac73c22011e20bd181fe455a3282dcda1d99a2d51a82b4fc763690
 codex/en-en/isolated	.codex/scripts/cycle-status.py	dcc6560f2685261a728e109a9e4f6b90a6c2fc289c8745c25f3de845fc64c52d
 codex/en-en/isolated	.codex/scripts/cycle_ids.py	e50152b06ff86aa60e77a609ddc7c782764af9841ea0950619af6c25d4c9d430
-codex/en-en/isolated	.codex/scripts/doc_parsers.py	afb29f51b94304e6a0de783569e25e31cda7e21f1c64f11b8237e0223c04e892
+codex/en-en/isolated	.codex/scripts/doc_parsers.py	7dba0dd0d9d7162f05db6ab09ebc88962fdb5c6b1000101a1be38db89dfb9836
 codex/en-en/isolated	.codex/scripts/dod-check.py	0e0b486355a9e56ea4d5212c860f5a5aeeb77c5996b9620d4976c9866fa8de37
 codex/en-en/isolated	.codex/scripts/drift-check.py	a57616de91203647451ae18eca662e929a08ad07a81b0ad24e29deb6b92b45a3
 codex/en-en/isolated	.codex/scripts/ds22-gate-check.py	0aabd89eb3f2452c9956286772f96bc9ed4459fcfc4f41653726a8dc07a1ad9d
@@ -2411,7 +2411,7 @@ codex/en-hu/isolated	.codex/scripts/cycle-open.py	6ec265ea692d97d4a58c667d03517f
 codex/en-hu/isolated	.codex/scripts/cycle-renumber.py	3d56dbb706ac73c22011e20bd181fe455a3282dcda1d99a2d51a82b4fc763690
 codex/en-hu/isolated	.codex/scripts/cycle-status.py	dcc6560f2685261a728e109a9e4f6b90a6c2fc289c8745c25f3de845fc64c52d
 codex/en-hu/isolated	.codex/scripts/cycle_ids.py	e50152b06ff86aa60e77a609ddc7c782764af9841ea0950619af6c25d4c9d430
-codex/en-hu/isolated	.codex/scripts/doc_parsers.py	afb29f51b94304e6a0de783569e25e31cda7e21f1c64f11b8237e0223c04e892
+codex/en-hu/isolated	.codex/scripts/doc_parsers.py	7dba0dd0d9d7162f05db6ab09ebc88962fdb5c6b1000101a1be38db89dfb9836
 codex/en-hu/isolated	.codex/scripts/dod-check.py	0e0b486355a9e56ea4d5212c860f5a5aeeb77c5996b9620d4976c9866fa8de37
 codex/en-hu/isolated	.codex/scripts/drift-check.py	a57616de91203647451ae18eca662e929a08ad07a81b0ad24e29deb6b92b45a3
 codex/en-hu/isolated	.codex/scripts/ds22-gate-check.py	0aabd89eb3f2452c9956286772f96bc9ed4459fcfc4f41653726a8dc07a1ad9d
@@ -2587,7 +2587,7 @@ codex/hu-en/isolated	.codex/scripts/cycle-open.py	6ec265ea692d97d4a58c667d03517f
 codex/hu-en/isolated	.codex/scripts/cycle-renumber.py	3d56dbb706ac73c22011e20bd181fe455a3282dcda1d99a2d51a82b4fc763690
 codex/hu-en/isolated	.codex/scripts/cycle-status.py	dcc6560f2685261a728e109a9e4f6b90a6c2fc289c8745c25f3de845fc64c52d
 codex/hu-en/isolated	.codex/scripts/cycle_ids.py	e50152b06ff86aa60e77a609ddc7c782764af9841ea0950619af6c25d4c9d430
-codex/hu-en/isolated	.codex/scripts/doc_parsers.py	afb29f51b94304e6a0de783569e25e31cda7e21f1c64f11b8237e0223c04e892
+codex/hu-en/isolated	.codex/scripts/doc_parsers.py	7dba0dd0d9d7162f05db6ab09ebc88962fdb5c6b1000101a1be38db89dfb9836
 codex/hu-en/isolated	.codex/scripts/dod-check.py	0e0b486355a9e56ea4d5212c860f5a5aeeb77c5996b9620d4976c9866fa8de37
 codex/hu-en/isolated	.codex/scripts/drift-check.py	a57616de91203647451ae18eca662e929a08ad07a81b0ad24e29deb6b92b45a3
 codex/hu-en/isolated	.codex/scripts/ds22-gate-check.py	0aabd89eb3f2452c9956286772f96bc9ed4459fcfc4f41653726a8dc07a1ad9d
@@ -2763,7 +2763,7 @@ codex/hu-hu/isolated	.codex/scripts/cycle-open.py	6ec265ea692d97d4a58c667d03517f
 codex/hu-hu/isolated	.codex/scripts/cycle-renumber.py	3d56dbb706ac73c22011e20bd181fe455a3282dcda1d99a2d51a82b4fc763690
 codex/hu-hu/isolated	.codex/scripts/cycle-status.py	dcc6560f2685261a728e109a9e4f6b90a6c2fc289c8745c25f3de845fc64c52d
 codex/hu-hu/isolated	.codex/scripts/cycle_ids.py	e50152b06ff86aa60e77a609ddc7c782764af9841ea0950619af6c25d4c9d430
-codex/hu-hu/isolated	.codex/scripts/doc_parsers.py	afb29f51b94304e6a0de783569e25e31cda7e21f1c64f11b8237e0223c04e892
+codex/hu-hu/isolated	.codex/scripts/doc_parsers.py	7dba0dd0d9d7162f05db6ab09ebc88962fdb5c6b1000101a1be38db89dfb9836
 codex/hu-hu/isolated	.codex/scripts/dod-check.py	0e0b486355a9e56ea4d5212c860f5a5aeeb77c5996b9620d4976c9866fa8de37
 codex/hu-hu/isolated	.codex/scripts/drift-check.py	a57616de91203647451ae18eca662e929a08ad07a81b0ad24e29deb6b92b45a3
 codex/hu-hu/isolated	.codex/scripts/ds22-gate-check.py	0aabd89eb3f2452c9956286772f96bc9ed4459fcfc4f41653726a8dc07a1ad9d
@@ -2910,7 +2910,7 @@ copilot/en-en/isolated	.github/scripts/cycle-open.py	6ec265ea692d97d4a58c667d035
 copilot/en-en/isolated	.github/scripts/cycle-renumber.py	3d56dbb706ac73c22011e20bd181fe455a3282dcda1d99a2d51a82b4fc763690
 copilot/en-en/isolated	.github/scripts/cycle-status.py	dcc6560f2685261a728e109a9e4f6b90a6c2fc289c8745c25f3de845fc64c52d
 copilot/en-en/isolated	.github/scripts/cycle_ids.py	e50152b06ff86aa60e77a609ddc7c782764af9841ea0950619af6c25d4c9d430
-copilot/en-en/isolated	.github/scripts/doc_parsers.py	afb29f51b94304e6a0de783569e25e31cda7e21f1c64f11b8237e0223c04e892
+copilot/en-en/isolated	.github/scripts/doc_parsers.py	7dba0dd0d9d7162f05db6ab09ebc88962fdb5c6b1000101a1be38db89dfb9836
 copilot/en-en/isolated	.github/scripts/dod-check.py	0e0b486355a9e56ea4d5212c860f5a5aeeb77c5996b9620d4976c9866fa8de37
 copilot/en-en/isolated	.github/scripts/drift-check.py	a57616de91203647451ae18eca662e929a08ad07a81b0ad24e29deb6b92b45a3
 copilot/en-en/isolated	.github/scripts/ds22-gate-check.py	0aabd89eb3f2452c9956286772f96bc9ed4459fcfc4f41653726a8dc07a1ad9d
@@ -3088,7 +3088,7 @@ copilot/en-hu/isolated	.github/scripts/cycle-open.py	6ec265ea692d97d4a58c667d035
 copilot/en-hu/isolated	.github/scripts/cycle-renumber.py	3d56dbb706ac73c22011e20bd181fe455a3282dcda1d99a2d51a82b4fc763690
 copilot/en-hu/isolated	.github/scripts/cycle-status.py	dcc6560f2685261a728e109a9e4f6b90a6c2fc289c8745c25f3de845fc64c52d
 copilot/en-hu/isolated	.github/scripts/cycle_ids.py	e50152b06ff86aa60e77a609ddc7c782764af9841ea0950619af6c25d4c9d430
-copilot/en-hu/isolated	.github/scripts/doc_parsers.py	afb29f51b94304e6a0de783569e25e31cda7e21f1c64f11b8237e0223c04e892
+copilot/en-hu/isolated	.github/scripts/doc_parsers.py	7dba0dd0d9d7162f05db6ab09ebc88962fdb5c6b1000101a1be38db89dfb9836
 copilot/en-hu/isolated	.github/scripts/dod-check.py	0e0b486355a9e56ea4d5212c860f5a5aeeb77c5996b9620d4976c9866fa8de37
 copilot/en-hu/isolated	.github/scripts/drift-check.py	a57616de91203647451ae18eca662e929a08ad07a81b0ad24e29deb6b92b45a3
 copilot/en-hu/isolated	.github/scripts/ds22-gate-check.py	0aabd89eb3f2452c9956286772f96bc9ed4459fcfc4f41653726a8dc07a1ad9d
@@ -3266,7 +3266,7 @@ copilot/hu-en/isolated	.github/scripts/cycle-open.py	6ec265ea692d97d4a58c667d035
 copilot/hu-en/isolated	.github/scripts/cycle-renumber.py	3d56dbb706ac73c22011e20bd181fe455a3282dcda1d99a2d51a82b4fc763690
 copilot/hu-en/isolated	.github/scripts/cycle-status.py	dcc6560f2685261a728e109a9e4f6b90a6c2fc289c8745c25f3de845fc64c52d
 copilot/hu-en/isolated	.github/scripts/cycle_ids.py	e50152b06ff86aa60e77a609ddc7c782764af9841ea0950619af6c25d4c9d430
-copilot/hu-en/isolated	.github/scripts/doc_parsers.py	afb29f51b94304e6a0de783569e25e31cda7e21f1c64f11b8237e0223c04e892
+copilot/hu-en/isolated	.github/scripts/doc_parsers.py	7dba0dd0d9d7162f05db6ab09ebc88962fdb5c6b1000101a1be38db89dfb9836
 copilot/hu-en/isolated	.github/scripts/dod-check.py	0e0b486355a9e56ea4d5212c860f5a5aeeb77c5996b9620d4976c9866fa8de37
 copilot/hu-en/isolated	.github/scripts/drift-check.py	a57616de91203647451ae18eca662e929a08ad07a81b0ad24e29deb6b92b45a3
 copilot/hu-en/isolated	.github/scripts/ds22-gate-check.py	0aabd89eb3f2452c9956286772f96bc9ed4459fcfc4f41653726a8dc07a1ad9d
@@ -3444,7 +3444,7 @@ copilot/hu-hu/isolated	.github/scripts/cycle-open.py	6ec265ea692d97d4a58c667d035
 copilot/hu-hu/isolated	.github/scripts/cycle-renumber.py	3d56dbb706ac73c22011e20bd181fe455a3282dcda1d99a2d51a82b4fc763690
 copilot/hu-hu/isolated	.github/scripts/cycle-status.py	dcc6560f2685261a728e109a9e4f6b90a6c2fc289c8745c25f3de845fc64c52d
 copilot/hu-hu/isolated	.github/scripts/cycle_ids.py	e50152b06ff86aa60e77a609ddc7c782764af9841ea0950619af6c25d4c9d430
-copilot/hu-hu/isolated	.github/scripts/doc_parsers.py	afb29f51b94304e6a0de783569e25e31cda7e21f1c64f11b8237e0223c04e892
+copilot/hu-hu/isolated	.github/scripts/doc_parsers.py	7dba0dd0d9d7162f05db6ab09ebc88962fdb5c6b1000101a1be38db89dfb9836
 copilot/hu-hu/isolated	.github/scripts/dod-check.py	0e0b486355a9e56ea4d5212c860f5a5aeeb77c5996b9620d4976c9866fa8de37
 copilot/hu-hu/isolated	.github/scripts/drift-check.py	a57616de91203647451ae18eca662e929a08ad07a81b0ad24e29deb6b92b45a3
 copilot/hu-hu/isolated	.github/scripts/ds22-gate-check.py	0aabd89eb3f2452c9956286772f96bc9ed4459fcfc4f41653726a8dc07a1ad9d
@@ -3621,7 +3621,7 @@ cursor/en-en/isolated	.cursor/scripts/cycle-open.py	6ec265ea692d97d4a58c667d0351
 cursor/en-en/isolated	.cursor/scripts/cycle-renumber.py	3d56dbb706ac73c22011e20bd181fe455a3282dcda1d99a2d51a82b4fc763690
 cursor/en-en/isolated	.cursor/scripts/cycle-status.py	dcc6560f2685261a728e109a9e4f6b90a6c2fc289c8745c25f3de845fc64c52d
 cursor/en-en/isolated	.cursor/scripts/cycle_ids.py	e50152b06ff86aa60e77a609ddc7c782764af9841ea0950619af6c25d4c9d430
-cursor/en-en/isolated	.cursor/scripts/doc_parsers.py	afb29f51b94304e6a0de783569e25e31cda7e21f1c64f11b8237e0223c04e892
+cursor/en-en/isolated	.cursor/scripts/doc_parsers.py	7dba0dd0d9d7162f05db6ab09ebc88962fdb5c6b1000101a1be38db89dfb9836
 cursor/en-en/isolated	.cursor/scripts/dod-check.py	0e0b486355a9e56ea4d5212c860f5a5aeeb77c5996b9620d4976c9866fa8de37
 cursor/en-en/isolated	.cursor/scripts/drift-check.py	a57616de91203647451ae18eca662e929a08ad07a81b0ad24e29deb6b92b45a3
 cursor/en-en/isolated	.cursor/scripts/ds22-gate-check.py	0aabd89eb3f2452c9956286772f96bc9ed4459fcfc4f41653726a8dc07a1ad9d
@@ -3797,7 +3797,7 @@ cursor/en-hu/isolated	.cursor/scripts/cycle-open.py	6ec265ea692d97d4a58c667d0351
 cursor/en-hu/isolated	.cursor/scripts/cycle-renumber.py	3d56dbb706ac73c22011e20bd181fe455a3282dcda1d99a2d51a82b4fc763690
 cursor/en-hu/isolated	.cursor/scripts/cycle-status.py	dcc6560f2685261a728e109a9e4f6b90a6c2fc289c8745c25f3de845fc64c52d
 cursor/en-hu/isolated	.cursor/scripts/cycle_ids.py	e50152b06ff86aa60e77a609ddc7c782764af9841ea0950619af6c25d4c9d430
-cursor/en-hu/isolated	.cursor/scripts/doc_parsers.py	afb29f51b94304e6a0de783569e25e31cda7e21f1c64f11b8237e0223c04e892
+cursor/en-hu/isolated	.cursor/scripts/doc_parsers.py	7dba0dd0d9d7162f05db6ab09ebc88962fdb5c6b1000101a1be38db89dfb9836
 cursor/en-hu/isolated	.cursor/scripts/dod-check.py	0e0b486355a9e56ea4d5212c860f5a5aeeb77c5996b9620d4976c9866fa8de37
 cursor/en-hu/isolated	.cursor/scripts/drift-check.py	a57616de91203647451ae18eca662e929a08ad07a81b0ad24e29deb6b92b45a3
 cursor/en-hu/isolated	.cursor/scripts/ds22-gate-check.py	0aabd89eb3f2452c9956286772f96bc9ed4459fcfc4f41653726a8dc07a1ad9d
@@ -3973,7 +3973,7 @@ cursor/hu-en/isolated	.cursor/scripts/cycle-open.py	6ec265ea692d97d4a58c667d0351
 cursor/hu-en/isolated	.cursor/scripts/cycle-renumber.py	3d56dbb706ac73c22011e20bd181fe455a3282dcda1d99a2d51a82b4fc763690
 cursor/hu-en/isolated	.cursor/scripts/cycle-status.py	dcc6560f2685261a728e109a9e4f6b90a6c2fc289c8745c25f3de845fc64c52d
 cursor/hu-en/isolated	.cursor/scripts/cycle_ids.py	e50152b06ff86aa60e77a609ddc7c782764af9841ea0950619af6c25d4c9d430
-cursor/hu-en/isolated	.cursor/scripts/doc_parsers.py	afb29f51b94304e6a0de783569e25e31cda7e21f1c64f11b8237e0223c04e892
+cursor/hu-en/isolated	.cursor/scripts/doc_parsers.py	7dba0dd0d9d7162f05db6ab09ebc88962fdb5c6b1000101a1be38db89dfb9836
 cursor/hu-en/isolated	.cursor/scripts/dod-check.py	0e0b486355a9e56ea4d5212c860f5a5aeeb77c5996b9620d4976c9866fa8de37
 cursor/hu-en/isolated	.cursor/scripts/drift-check.py	a57616de91203647451ae18eca662e929a08ad07a81b0ad24e29deb6b92b45a3
 cursor/hu-en/isolated	.cursor/scripts/ds22-gate-check.py	0aabd89eb3f2452c9956286772f96bc9ed4459fcfc4f41653726a8dc07a1ad9d
@@ -4149,7 +4149,7 @@ cursor/hu-hu/isolated	.cursor/scripts/cycle-open.py	6ec265ea692d97d4a58c667d0351
 cursor/hu-hu/isolated	.cursor/scripts/cycle-renumber.py	3d56dbb706ac73c22011e20bd181fe455a3282dcda1d99a2d51a82b4fc763690
 cursor/hu-hu/isolated	.cursor/scripts/cycle-status.py	dcc6560f2685261a728e109a9e4f6b90a6c2fc289c8745c25f3de845fc64c52d
 cursor/hu-hu/isolated	.cursor/scripts/cycle_ids.py	e50152b06ff86aa60e77a609ddc7c782764af9841ea0950619af6c25d4c9d430
-cursor/hu-hu/isolated	.cursor/scripts/doc_parsers.py	afb29f51b94304e6a0de783569e25e31cda7e21f1c64f11b8237e0223c04e892
+cursor/hu-hu/isolated	.cursor/scripts/doc_parsers.py	7dba0dd0d9d7162f05db6ab09ebc88962fdb5c6b1000101a1be38db89dfb9836
 cursor/hu-hu/isolated	.cursor/scripts/dod-check.py	0e0b486355a9e56ea4d5212c860f5a5aeeb77c5996b9620d4976c9866fa8de37
 cursor/hu-hu/isolated	.cursor/scripts/drift-check.py	a57616de91203647451ae18eca662e929a08ad07a81b0ad24e29deb6b92b45a3
 cursor/hu-hu/isolated	.cursor/scripts/ds22-gate-check.py	0aabd89eb3f2452c9956286772f96bc9ed4459fcfc4f41653726a8dc07a1ad9d
