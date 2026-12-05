@@ -14,15 +14,21 @@
 - [x] `Q2` — `mcp`-példányok / a `jira` bővítése / külön gyári pluginok (újranyitva: Jira REST, Confluence-olvasás MCP, közzététel REST)
 - [x] `Q3` — a céges tudásbázis helye a `conventions.md`-ben (új sor a `Project references`-ben)
 - [x] `Q4` — új forrás-pontok (`cycle_open_sources`, `implement_sources`; review a `validate_scan`-en)
-- [x] `Q5` — a Jira-bemenet alakja (kulcs vagy lista; `jira-issues.md`)
-- [x] `Q6` — a léptetés: mely jegyek, mely pontokon (mind a `jira-issues.md`-ből, négy pont)
+- [x] `Q5` — a Jira-bemenet alakja (kulcs vagy lista; a `cycle-sources.md`-ben)
+- [x] `Q6` — a léptetés: mely jegyek, mely pontokon (a `cycle-sources.md` minden jegye, négy pont)
 - [x] `Q7` — a Confluence-cél helye (`conventions.md`)
 - [x] `Q8` — mi kerül Confluence-be, milyen oldalfában (fő doksik + leltár-összesítő)
 - [x] `Q9` — az élő próba (auto + élő ciklus az `adam-demo`-n)
 - [x] `Q12` — a Confluence kiesése: a fázis kérdez (forrás-pontok, review `on_fatal: ask`), CI-ben `skip_in_ci`
 - [x] `Q11` — hiányzó státusz: a beállítás kérdezi és ellenőrzi, futás közben kihagyás + `⚠`
 - [x] `Q10` — az `01` / `02` indításakor megadott Confluence-oldalak (`cycle-sources.md`)
-- [ ] validálás
+- [x] `Q13` — a léptetés a központi CI-ben (szabály a `jira` pluginban: a `before_validate`-en nincs váltás)
+- [x] `Q14` — a `⚠` sor útja (új, nem kötelező `warnings` mező a plugin-válaszban)
+- [x] `Q15` — az angol kör szókészlete (elfogadva, a tábla feliratai angolok)
+- [x] `Q16` — a Jira-token központi CI mellett (mindig a titok-tárban; a `check` a CI-ben nem hívja a Jirát)
+- [x] `Q17` — az `mcp` hívásai (1.1.0: `tools`, `max_calls`)
+- [x] `Q18` — az `mcp` beállításának ellenőrzése (a modell, az `mcp.md` szerint)
+- [x] validálás (2026-12-05, három kör: 39 lelet, `Q13`–`Q18`)
 
 ## C. Végrehajtás
 
@@ -38,6 +44,23 @@
 - [ ] `P10` — az új `confluence` plugin
 - [ ] `P11` — a dokumentáció és a kör-összefoglaló
 - [ ] `P12` — élő próba az `adam-demo`-n (teszt-jegyek megerősítés után)
+
+## C2. Elfogadási próbák
+
+- [ ] `E1` — `next-number` a be nem olvasztott ágakkal
+- [ ] `E2` — a kétnyelvű kapu és állapot-tábla
+- [ ] `E3` — az `asdev` eszköztár angol
+- [ ] `E4` — a szabályfájlok angolok, a történet az archívban
+- [ ] `E5` — 38 pont, a két új forrás-pont, a pontszám-grep
+- [ ] `E5b` — `on_fatal: ask` és a modellel futó példány `skip_in_ci`-je
+- [ ] `E6` — a `cycle-sources.md` olvasója, az `01` / `02` / `06` promptja, az `SRC1` új nyomai
+- [ ] `E7` — a `conventions.md` két új sora és olvasói
+- [ ] `E8` — az `mcp` gyári mintái
+- [ ] `E8b` — a `jira` plugin 1.1.0 T0-esetei
+- [ ] `E9` — a `confluence` plugin T0-esetei
+- [ ] `E10` — a Dokumentáció szakasz és a söprés
+- [ ] `E11` — élő próba az `adam-demo`-n
+- [ ] `E12` — a keret tesztje zöld
 
 ## D. Beolvasztás
 

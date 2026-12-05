@@ -1,6 +1,6 @@
 # `list35` — Atlassian-bekötés: céges tudásbázis és projekt-dokumentáció Confluence-ből, a generált dokumentumok Confluence-be, Jira mint a ciklus bemenete és a jegyek léptetése; az `asdev` skillek angolul
 
-> **Állapot:** `Specifikáció alatt` (2026-12-05) — minden kérdés lezárva, validálásra vár
+> **Állapot:** `Végrehajtásra kész` (2026-12-05) — validálva három körben, 39 lelet átvezetve, `Q13`–`Q18` lezárva
 > **Branch:** `improve-list35`
 >
 > **A cél** (a Felhasználó, 2026-12-05): öt téma egy körben (*„Egy körben mind”*, `Q0`):
@@ -65,7 +65,7 @@
 
 ### 2.2 Az `asdev` skillek
 
-- 8 skill (`improvements/improvement-prompts/skills/asdev-*/SKILL.md`, 79–142 sor), a közös szabály
+- 8 skill (`improvements/improvement-prompts/skills/asdev-*/SKILL.md`, 78–142 sor), a közös szabály
   (`improvements/improvement-prompts/asdev-common.md`, 181 sor) és az `improvement-validator` ágens
   (`improvements/improvement-prompts/agents/improvement-validator.md`, 99 sor): összesen 1113 sor, mind magyar. Az
   `asdev-create-plugin` sablonjai (`templates/`) angolok.
@@ -80,7 +80,7 @@
 
 ### 2.3 A plugin-rendszer mai állapota
 
-- **36 pont** (`prompts/scripts/plugin_loader.py:75-93`, `POINTS`). Az `01`-nek csak `after_cycle_open` pontja van
+- **36 pont** (`prompts/scripts/plugin_loader.py:75-92`, `POINTS`). Az `01`-nek csak `after_cycle_open` pontja van
   (a ciklusnyitás **után**); a forrás-pontok (a `list34` `L34-D10`) csak a `02`-ben (`spec_sources`) és a `03a`/`03b`-ben
   (`plan_code_sources`, `plan_test_sources`) vannak. A `06`-nak `before_implement` / `implement_check` /
   `after_implement`, a `07`-nek `before_validate` / `validate_scan` / `after_validate` pontja van — forrás-pont
@@ -93,8 +93,8 @@
   ciklus-mappa neve, `run.py:5-6`) — **egyetlen jegy**; az epic gyerekeit, a hivatkozott jegyeket nem olvassa, nem
   lépteti. Titok: `token_env` (+ Cloudon `user_env`), a `.alespec-secrets/local.env`-ben. Hiba → `SKIPPED`, fázist nem
   állít meg. Alap-bekötése nincs (`setup_plugin.md` 2.).
-- **Az ágnév `<jira>` helyőrzője**: `prompts/scripts/cycle-open.py:120,288-293,594-599` — ha a `conventions.md`
-  ágnév-sablonjában `<jira>` áll, a `--jira <kulcs>` kötelező; az `01` megkérdezi
+- **Az ágnév `<jira>` helyőrzője**: `prompts/scripts/cycle-open.py:120`, a ciklusnyitás ága `:1005-1007` (`branch_name` `:288-293`; a
+  `small-change` ága `:594-599`) — ha a `conventions.md` ágnév-sablonjában `<jira>` áll, a `--jira <kulcs>` kötelező; az `01` megkérdezi
   (`prompts/skills-hu/01-add-cycles.md:188,345`).
 - **Az `mcp` gyári plugin** (`prompts/plugins/mcp/`, 1.0.0): a modell **egy** MCP-eszközt hív példányonként
   (`server`, `tool`, `check_tool`, `instructions.md`), a választ `result.json`-ra fordítja (`mcp.md`); a
@@ -143,7 +143,12 @@ Felhasználó kérdésére módosult: az első ajánlás a Jirát REST-re tette)
   működik.
 - **A Confluence olvasása** (céges tudásbázis, LLD és más projekt-dokumentáció, a megadott oldalak) a gyári **`mcp`**
   plugin példányaival (Atlassian MCP-szerver): a releváns oldalak kiválasztása és összefoglalása modell-feladat; új
-  olvasó plugin nincs. Az MCP-hez nem kell token: a fejlesztő a saját fiókjával egyszer bejelentkezik (OAuth).
+  olvasó plugin nincs. Ehhez az `mcp` 1.0.0 → **1.1.0** (`Q17`): ma a modell egy eszközt hív, egyszer
+  (`prompts/plugins/mcp/mcp.md:12`, `:39`), az olvasónak és a review-nak viszont keresés és oldalanként egy lekérés
+  kell. A példány több eszközt sorolhat fel (`tools: [...]`; a mai `tool` marad az egyeszközös rövid alak), és a
+  modell legfeljebb `max_calls` hívást tesz (alapértéke 10; az újrapróbálás is hívásnak számít; ha `tool` és `tools`
+  is áll, a `tools` érvényes; a nyers válaszok `mcp-reply-<n>.md`). A határ elérése nem hiba: a modell az addigi
+  válaszokból dolgozik, és egy `warnings` sor kimondja (`Q14`). A meglévő példányok változatlanul futnak. Az MCP-hez nem kell token: a fejlesztő a saját fiókjával egyszer bejelentkezik (OAuth).
 - **A `docs-generated/` közzététele** új gyári **`confluence`** pluginnal (`type: command`, Confluence REST): a
   fájlt a script olvassa és teszi fel, a modell nem látja — a méret, a szó szerinti hűség és a tokenmentes
   tesztelhetőség miatt.
@@ -164,9 +169,18 @@ kell vele magyarul is dolgozni”*; a változat: „Egy angol forrás”).
   egy magyar archív fájlba kerülnek; a skillek ezt csak keresésre olvassák, egészében nem. Az új kör-összefoglalók
   angolok.
 - **A munkanyelv:** a skill a Felhasználó nyelvén beszél, és azon a nyelven írja a kör fájljait (lista,
-  `-tasks.md`, `-validation.md`); a nyelvet a kör fejléce rögzíti, a kör végéig az marad.
+  `-tasks.md`, `-validation.md`); a nyelvet a kör első fejlécsorának mezőneve rögzíti (`Állapot:` → magyar,
+  `Status:` → angol; új fejlécsor nincs), a kör végéig az marad.
 - **A kapu és az állapot-tábla** (`improvement-gate.py`, `improvement-status.py`) mindkét nyelvű fejléc-mezőt,
-  szakaszcímet, státusz-értéket és commit-tárgyat olvassa; az 54 meglévő magyar kör érvényes marad.
+  szakaszcímet, státusz-értéket és commit-tárgyat olvassa; a meglévő magyar körök (53 + 1 hibajavítás) érvényesek maradnak.
+  **Az angol szókészlet** (`Q15`): fejléc `Status:`, `Branch:`, `Source:`; státuszok `In specification` →
+  `Ready for implementation` → `In implementation` → `Implementation done` → `Merged to main` (a magyar öt
+  sorrendben); szakaszok `Questions` (a nyitott kérdés szava `open`), `Log`, `Execution` (a `-tasks.md`-ben),
+  `Specification` (a `-tasks.md` B szakasza); commitok `docs: improve-listNN — intake` / `docs: bugfix-<slug> —
+  intake`, `docs: improve-listNN — validated, Ready for implementation` / `docs: bugfix-<slug> — validated, Ready for
+  implementation` (a végrehajtás `feat|fix|docs: improve-listNN Pk — …` alakja közös); a tesztterv alszakasza
+  `### 6.1 Testing`; a spec-kit körök `Vázlat` státusza → `Draft`. **Az állapot-tábla**
+  (`improvement-status.md`) feliratai angolok, a régi magyar körök státusza az angol párjával jelenik meg.
   *Alap:* 2.2, a meta-prompt mért felosztása (`awk` a `## ` címekre, 2026-12-05), `Q1`.
 
 **`L35-D4` — a céges tudásbázis: új sor a `Project references`-ben** (`Q3`). A `conventions.md`
@@ -175,7 +189,7 @@ Confluence-tér vagy -oldal URL-je — és egy mondat, mire való: kódolási, k
 szabályok). A `00` a referenciák interjújában rákérdez (`00-project-setup.md:94` mintájára; mondható: `nincs —
 <indok>`), a ciklus indításakor nem. Az olvasó `mcp`-példány `instructions.md`-je a címet ebből a sorból veszi,
 külön nem tárolja. Az LLD és a többi sor mutatója ma is lehet URL (`doc_parsers.lld_pointer`,
-`doc_parsers.py:1740-1749` — a nem üres, nem `undecided` érték elfogadott), az olvasása Confluence-URL-nél az
+`doc_parsers.py:1741-1750` — a nem üres, nem `undecided` érték elfogadott), az olvasása Confluence-URL-nél az
 `mcp`-példányé. *Alap:* 2.4, `Q3`.
 
 **`L35-D5` — két új forrás-pont; a standard szerinti review a meglévő `validate_scan`-en** (`Q4`).
@@ -200,13 +214,15 @@ külön nem tárolja. Az LLD és a többi sor mutatója ma is lehet URL (`doc_pa
   kulcsot javasolja. Mondható: egy kulcs, kulcslista, vagy `nincs`.
 - Az `01` a megadott kulcso(ka)t a `cycle-sources.md` *Jira-jegyek* táblájába írja (szerep: `fő` / `megadott`),
   utána fut a `cycle_open_sources`; rajta a `jira` plugin `read` példánya (`L35-D2`) **egy kulcsnál** bejárja:
-  epicnél a gyerekeit (`parent = <kulcs>` JQL, régebbi Jirán az *Epic Link*), más jegynél a hivatkozott jegyeit
+  epicnél a gyerekeit (`parent = <kulcs>` JQL — Cloudon a `GET /rest/api/2/search/jql` végponton, mert a régi
+  `/rest/api/{2,3}/search` keresést az Atlassian kivezette; `deployment: datacenter`-en a `/rest/api/2/search`-ön;
+  régebbi Jirán az *Epic Link*), más jegynél a hivatkozott jegyeit
   (issue links); **listánál** a megadott jegyeket olvassa (bejárás nélkül). A kimenet a példány `out_dir`-jében
   (`issues.json`, `issues.md` — a jegyek mezői, a leírásokkal); az `01` ebből egészíti ki a táblát (`gyerek` /
   `hivatkozott` sorok). A `spec_sources`-re kötött `read` példány ugyanezt a táblát olvassa, a story-k leírása a
   spec forrása.
-- A ciklus jegylistája (a fájl neve az `L35-D10` szerint `cycle-sources.md`, *Jira-jegyek* tábla): korábban `specs/cycle-NN-<név>/jira-issues.md` (kulcs, típus, cím, szerep: `fő` / `gyerek` /
-  `hivatkozott` / `megadott`) — a nyitáskor rögzül, a ciklus fájljaként commitolva; ezt olvassa a `spec_sources`
+- A ciklus jegylistája: a `cycle-sources.md` *Jira-jegyek* táblája (`L35-D10`; kulcs, típus, cím, szerep: `fő` /
+  `gyerek` / `hivatkozott` / `megadott`) — a nyitáskor rögzül, a ciklus fájljaként commitolva; ezt olvassa a `spec_sources`
   (a story-k a spec forrásai) és a léptetés (`Q6`). A fájl alakja gépi (egy tábla), hogy a példányok és egy esetleges
   kapu ugyanazt lássák.
 - Az ágnév `<jira>` helyőrzője (`cycle-open.py --jira`, 2.3) az első — fő — kulcsot kapja; a sablon nem változik.
@@ -214,22 +230,38 @@ külön nem tárolja. Az LLD és a többi sor mutatója ma is lehet URL (`doc_pa
 
 **`L35-D7` — a léptetés: egy `jira`-példány négy ponton, a ciklus minden jegyén** (`Q6`; a státuszok a Felhasználó
 2026-12-05-i leírása szerint).
-- A bekötés és az ideális megfeleltetés (a tényleges státuszneveket a beállítás kérdezi és ellenőrzi, `L35-D12`) (a `jira` plugin új `transition_map` beállítása: pont → a váltás
-  vagy a célstátusz neve, projektenként átírható; a mai `transition` egy-pontos beállítás marad): `after_cycle_open` → `In Sdd Spec`; `before_implement` → `In Sdd Impl`;
-  `before_validate` → `In Sdd Validate`; `after_create_pr` → `In Human Review` (`09a-create-pr.md:104,186`). A jegy a `05` elemzésén és a kézi teszttervön át `In Sdd Spec`-ben marad, a
+- A bekötés (a `jira` plugin új `transition_map` beállítása: pont → a váltás vagy a célstátusz neve, projektenként
+  átírható; a mai `transition` egy-pontos beállítás marad) és az ideális megfeleltetés; a tényleges státuszneveket a
+  beállítás kérdezi és ellenőrzi (`L35-D12`): `after_cycle_open` → `In Sdd Spec`; `before_implement` → `In Sdd Impl`;
+  `before_validate` → `In Sdd Validate`; `after_create_pr` → `In Human Review` (`09a-create-pr.md:104,186`). A jegy a `05` elemzésén és a kézi teszttervén át `In Sdd Spec`-ben marad, a
   validálás ismételt köreiben `In Sdd Validate`-ben.
 - **Mely jegyek:** a `cycle-sources.md` *Jira-jegyek* táblájának minden sora (`L35-D6`). A már célstátuszban álló jegyet a plugin nem
   bántja; ha egy jegy workflow-jában nincs meg a váltás (például az epicnél), az a jegy kimarad, és a riport okkal
   nevezi meg.
 - **Hiba nem állít meg fázist:** elérhetetlen szervernél, HTTP-hibánál, ismeretlen váltásnál `SKIPPED` az okkal
-  (a `jira` plugin mai szabálya, `run.py` fejléce); üres *Jira-jegyek* táblánál (`nincs` Jira-bemenet) `SKIPPED`;
-  több jegynél a riport jegyenként sorolja az eredményt.
+  (a `jira` plugin mai szabálya, `run.py` fejléce); hiányzó `cycle-sources.md` vagy üres *Jira-jegyek* tábla (`nincs` Jira-bemenet, quick-flow) →
+  `SKIPPED` az okkal; több jegynél a riport jegyenként sorolja az eredményt.
+- **A megállás-ágon nincs váltás:** `stopped` futásnál (`point.stopped`, például az `after_create_pr` `--stopped`-dal,
+  `09a-create-pr.md:103`, amikor PR nem nyílt) a léptető példány nem vált: `SKIPPED` az okkal (`stopped run — no
+  transition`), a `testmo` mintájára (`prompts/plugins/testmo/run.py:1035-1036`).
+- **A könnyített utakon:** a quick-flow a négy léptető pont közül csak a `before_validate`-et futtatja
+  (`docs/hu/lightweight-flow.md:166`); `cycle-sources.md` ott nincs, így a példány `SKIPPED` (lásd fent). Az apró út
+  (`small-change`) egyiket sem futtatja.
 - **PR nélküli projektben** (közvetlen beolvasztás, `09`) az `In Human Review` sor alapból nincs bekötve; a `00`
   beállító interjúja a `before_merge_deploy_test`-et ajánlja helyette, ha a csapat kéri.
-- **A PR körében (központi CI) a léptető példány nem fut** (`skip_in_ci: true`, a beállítás alapértéke ennél a
-  példánynál): a CI-ben a validálás pontjai — köztük a `before_validate` — újra lefutnak
-  (`docs/hu/centralized-ci.md:382`), és a már `In Human Review`-ban álló jegyet visszaléptetnék `In Sdd Validate`-be.
-  A négy léptető pont közül a többi (`after_cycle_open`, `before_implement`, `after_create_pr`) a CI-ben nem fut.
+- **A PR körében (központi CI) a plugin szabálya dönt** (`Q13`): egy léptető példány, `skip_in_ci` nélkül. A CI-ben
+  a validálás pontjai — köztük a `before_validate` — újra lefutnak (`docs/hu/centralized-ci.md:382`), és a már
+  `In Human Review`-ban álló jegyet visszaléptetnék `In Sdd Validate`-be: ezért a `jira` plugin a CI-ben
+  (`alespec_plugin.in_ci()`) a `before_validate`-en nem vált (`SKIPPED`, ok: `CI run — no transition on
+  before_validate`). Az `after_create_pr` a CI-ben is fut, ha a CI nyitja a PR-t (`centralized-ci.md:382`,
+  `09a-create-pr.md:180`): ott a plugin vált (`In Human Review`). Az `after_cycle_open` és a `before_implement` a
+  CI-ben nem fut. **Központi CI mellett az Atlassian-token a CI titok-tárába mindig kell** (`Q16`): a PR minden
+  körében a `plugin-run.py --preflight` (`:789-820`) a `CI_POINTS`-ra (`:125-126`, köztük a `before_validate`)
+  kötött `command` példányok `check`-jét futtatja, és a `check` nem tudja, melyik pont miatt fut; a `jira` `check`-je
+  hiányzó titoknál `FAIL_FATAL` (`run.py:174-182`). A `check` a CI-ben (`in_ci()`) csak a titok meglétét nézi, a
+  Jirát nem hívja (`L35-D12`; a titkok táblája: `centralized-ci.md:684`).
+- **A vegyes eredmény:** ha legalább egy jegy lépett vagy már célstátuszban áll, a példány `PASS`, a kimaradt
+  jegyek okkal a `warnings`-ban (`Q14`); ha egy sem, `SKIPPED` az okkal.
 - A jegyek forrása (új `issues_from` beállítás): `cycle-sources` (a tábla) vagy `branch` (a mai viselkedés, alap).
   *Alap:* 2.3, `Q6`.
 
@@ -244,20 +276,24 @@ paranccsal. *Alap:* 2.4, 2.5, `Q7`.
 **`L35-D9` — a közzététel: a fő dokumentumok és a leltár-összesítő, helyben frissítve** (`Q8`).
 - **Mi:** a `docs-generated/` felső szintű fájljai (az `adam-demo`-ban: `system-overview.md`, `architecture.md`,
   `CHANGELOG.md`, `design-drift.md`, `README.md`) oldalanként; a `test-inventory/` kategóriánként **egy** összesítő
-  oldal (a kategória tétel-táblája, tételenként egy sor), tételenként nem (a tételek a Testmóban, `list34`). A ciklus
+  oldal — a meglévő `test-inventory/<kategória>/<kategória>-inventory.md` (az `adam-demo`-ban `unit-inventory.md`,
+  `integration-inventory.md`) —, tételenként (`TI-*.md`) nem (a tételek a Testmóban, `list34`). A ciklus
   `specs/` dokumentumai nem.
 - **Hol, mikor:** a `confluence` plugin (`type: command`, `L35-D2`) alap-bekötése az `after_doc_sync` (a zöld kapu
   után, a záró commit előtt, `08-doc-sync.md:100`); a cél a `conventions.md` sora (`L35-D8`) — Confluence-mappa
   (`/folder/<id>`, a teszthez `…/spaces/dtdemo/folder/4325642`) vagy szülőoldal.
-- **Hogyan:** oldalanként a dokumentum útvonalából képzett, állandó cím (a projekt nevével előtagolva); létező
+- **Hogyan:** Confluence REST v2 (`/wiki/api/v2/pages`; a cél mappánál vagy oldalnál `parentId`, a mappa a
+  `/wiki/api/v2/folders` alatt; a létező oldal keresése cím és tér szerint; az ujjlenyomat a `/pages/{id}/properties`
+  alatt). Oldalanként a dokumentum útvonalából képzett, állandó cím (a projekt nevével előtagolva); létező
   oldalnál **helyben frissítés** új verzióval (a Confluence verziótörténete marad), különben létrehozás; változatlan
   tartalomnál nincs új verzió (tartalom-ujjlenyomat az oldal tulajdonságában). A markdown → Confluence storage
   átalakítás a plugin saját, csak szabványos könyvtárat használó kódja (a gyári pluginok mintája: `urllib`,
   `json` — mért, 2026-12-05): címsorok, listák, táblák, kódblokkok (a `mermaid` blokk kód-makróként), linkek,
-  kiemelés; a `docs-generated/` belső linkjei a megfelelő oldalra mutatnak.
+  kiemelés; a `docs-generated/` belső linkjei a megfelelő oldalra mutatnak; a fel nem kerülő fájlra (például egy
+  `TI-*.md` tételre) mutató link sima szöveg marad a fájl repóbeli útvonalával, nem törött Confluence-link.
 - **Hiba:** elérhetetlen szerver, HTTP-hiba, hiányzó token futás közben → `SKIPPED` az okkal (a `jira` plugin
   mintájára): egy Confluence-kiesés nem tartja vissza a doc-sync commitját; a pont kimenete és a záró üzenet `⚠`
-  sora megnevezi, a pótlás `plugin-run.py --point after_doc_sync --only <példány>`. Hiányzó beállítás (a
+  sora megnevezi (a plugin-válasz `warnings` mezőjén át, `L35-D12`, `Q14`), a pótlás `plugin-run.py --point after_doc_sync --only <példány>`. Hiányzó beállítás (a
   `conventions.md` sora, `token_env`) → `FAIL_FATAL` a `check`-ben; `skip_in_ci` / `only_in_ci` a `jira` mintájára.
   *Alap:* 2.5, `Q8`.
 
@@ -278,7 +314,7 @@ ahonnan”* — a megerősített értelmezés szerint).
   helyben frissítés, változatlan tartalom, mappa-cél, hiba → `SKIPPED`, hiányzó beállítás → `FAIL_FATAL`, a
   markdown-átalakítás), a két új forrás-pont (a `list34` `source-point-*` eseteinek mintájára), a
   `cycle-sources.md` olvasója, a kétnyelvű kapu és állapot-tábla, a `next-number`.
-- **Élő próba** (`E-live`, a végrehajtás utolsó csomagja): az `adam-demo`-n egy valódi ciklus az `01`-től a
+- **Élő próba** (`E11`, a `P12` csomag): az `adam-demo`-n egy valódi ciklus az `01`-től a
   `09a`-ig. Előkészítés: az `AD` board státuszainak mérése (a négy Sdd-státusz megléte — ha hiányzik, a Felhasználó
   állítja be); teszt-jegyek az `AD` projektben (egy epic egy kis új `adam-demo`-funkcióra 2–3 story-val, és egy
   önálló story a kulcslistás bemenethez) — **kifelé ható lépés, a Felhasználó megerősítése után**; az `adam-demo`
@@ -307,17 +343,23 @@ még a plugin setup közben”*).
   kérdezés nélkül.
 - **A sorrend a beállításban:** (1) a szerver, a projekt-kulcs, a titok-nevek (új titok a `local.env`-ben, a
   `check` üres sort készít neki — a `00` mai szabálya, `00-project-setup.md:208`); (2) a négy státusz kérdése;
-  (3) a fejlesztő beírja a tokent és az e-mailt; (4) **a `check` hívja a Jirát**: a token érvényes-e, és a projekt
+  (3) a fejlesztő beírja a tokent és az e-mailt; (4) **a `check` hívja a Jirát** (csak a CI-n kívül, `Q16`; a CI-ben csak a titok meglétét nézi): a token érvényes-e, és a projekt
   státuszai jegytípusonként (`GET /rest/api/2/project/<kulcs>/statuses`) tartalmazzák-e a megadott négy nevet.
   Hiánynál a `check` `FAIL_FATAL`, és jegytípusonként megnevezi a hiányzót **és az elérhető státuszokat**; a `00` ebből
   újra kérdez (csak a hibás sort), majd újra ellenőriz. Az a jegytípus (például az Epic), amelynek workflow-jában a
   státusz nincs meg, nem hiba, ha a fejlesztő így fogadja el: a `check` kiírja, a beállítás rögzíti
   (`skip_issue_types`), futáskor ezek a jegyek okkal kimaradnak.
 - A `check` eddig nem hívta a Jirát (`run.py` fejléce: *„The check never calls Jira”*); a `transition_map`-es
-  példánynál hívja, a többinél (`read`, `comment`) a mai módon nem.
+  példánynál a CI-n kívül hívja (`Q16`), a többinél (`read`, `comment`) a mai módon nem.
 - **Futás közben** (`L35-D7`): egy jegy, amelynek mostani státuszából nincs váltás a célhoz, kimarad, a többi lép, a
-  fázis nem áll meg; a fázis záró üzenete egy `⚠` sorban kiírja a kimaradt jegyeket az okkal (a `plugin-point.md:19`
-  `⚠`-útján; ha ehhez a plugin-válasz szerződése bővül, a Napló rögzíti). Több lépéses út (köztes státuszokon át)
+  fázis nem áll meg; a fázis záró üzenete egy `⚠` sorban kiírja a kimaradt jegyeket az okkal (`Q14`: a
+  plugin-válasz új, nem kötelező `warnings` mezőjén át — lásd lent).
+- **A figyelmeztetés útja** (`Q14`): a plugin-válasz (`prompts/scripts/plugin-result.schema.json`) új, nem kötelező
+  `warnings` mezőt kap (szövegek listája; a `contract` marad `1`, a régi válasz érvényes). A `plugin-run.py` minden
+  státusznál (`PASS`, `SKIPPED`, `FAIL_*`) kiírja `⚠ <példány>: <szöveg>` alakban, a `plugin-run-summary.json`-ba is
+  felveszi; a `prompts/shared-{hu,en}/plugin-point.md:19` a `⚠` sorok között ezeket is a záró üzenetbe viteti. A
+  `jira` (kimaradt jegyek) és a `confluence` (kiesés, kimaradt oldal) ezen jelez; a `L35-D13` `⚠` sora (review
+  nélküli folytatás) a futtató saját sora. Több lépéses út (köztes státuszokon át)
   nincs: a köztes váltások mellékhatással járhatnak (validátor, kötelező mező, értesítés). *Alap:* 2.3, `Q11`.
 
 **`L35-D13` — a Confluence kiesése a fázisokban: a fázis megkérdez** (`Q12`; a Felhasználó: *„kérdezzen rá”*).
@@ -326,13 +368,19 @@ még a plugin setup közben”*).
   (ajánlott, legfeljebb háromszor) / folytatás forrás nélkül (a dokumentum Források alszakasza, az `01`-ben a
   roadmap-blokk kimondja, mi maradt ki) / megállás (`--mark-stopped`).
 - **A standard szerinti review-n** (`validate_scan`, `L35-D5`): ma a `FAIL_FATAL` itt megállítja a validálást
-  (`docs/hu/plugins.md:169`). Új példány-beállítás: `on_fatal: ask` (alap: `stop`, a mai viselkedés; az `mcp`
-  review-mintája `ask`-kal jön). `ask` mellett a validálás a `FAIL_FATAL`-nál ugyanazt a három választást kínálja:
-  újrapróbálás (csak a példány, `--only`) / folytatás review nélkül — a példány a körben `SKIPPED (a Felhasználó
-  döntése: <ok>)`, a validálási riport és a záró üzenet `⚠` sorral mondja ki, hogy a tudásbázis szerinti review
+  (`docs/hu/plugins.md:169`). Új keret-mező: `on_fatal` (a `FRAMEWORK_FIELDS` része, `plugin_loader.py:70`; értéke
+  `stop` | `ask`, alap: `stop`, a mai viselkedés; csak a `validate_scan`-en hat, más ponton a `plugin_loader`
+  figyelmeztet; az `mcp` review-mintája `ask`-kal jön). `ask` mellett a validálás a `FAIL_FATAL`-nál ugyanazt a három választást kínálja:
+  újrapróbálás (csak a példány, `--only`) / folytatás review nélkül — egy új futtató-kapcsoló rögzíti
+  (`plugin-run.py --point validate_scan --round-dir … --accept-skip <példány> --reason "<ok>"`): a
+  `plugin-run-summary.json`-ba a példány `SKIPPED` lesz `user_decision` mezővel, a validálási riport és a záró üzenet `⚠` sorral mondja ki, hogy a tudásbázis szerinti review
   elmaradt (a DoD „`PASS` vagy `SKIPPED`” így teljesül, de látszik) / megállás.
 - **A PR körében (központi CI)** nincs kit kérdezni, és az Atlassian MCP személyes bejelentkezése sincs meg: a
-  review-minta alapból `skip_in_ci: true`, a PR-riport egy sorban kimondja, hogy a tudásbázis szerinti review a
+  review-minta alapból `skip_in_ci: true`. Az `mcp`-nek ma nincs ilyen beállítása, és a modell bemenete nem kap
+  CI-jelzőt (`alespec_plugin.in_ci()` csak a command-pluginoké): ezért a `plugin-run.py` a modellel futó (`mcp`,
+  `agent`) példányt `plugin_settings.skip_in_ci: true` és `alespec_plugin.in_ci()` mellett modellhívás nélkül
+  `SKIPPED`-nek írja (a `--no-model` ágának mintájára); az `mcp` és az `agent` `plugin.json` alapértékei közé
+  `skip_in_ci: false` kerül; a PR-riport egy sorban kimondja, hogy a tudásbázis szerinti review a
   helyi validálásban futott.
 - **A közzététel** (`after_doc_sync`) nem kérdez: `SKIPPED` + `⚠`, pótlás `--only`-val (`L35-D9`) — a doc-sync
   commitja nem vár a Confluence-re.
@@ -355,6 +403,12 @@ még a plugin setup közben”*).
 | `Q9` | Az élő próba: az `AD` projektben teszt-jegyek (kifelé ható lépés), az `adam-demo` Atlassian-beállítása (MCP-szerver, API-token); a kör tesztje `auto` vagy `e2e`? | lezárva | „auto + élő ciklus az adam-demo-n” (2026-12-05) → `L35-D11` |
 | `Q12` | Mit tegyen a tudásbázis szerinti review, ha a Confluence nem érhető el, és a PR körében (CI)? | lezárva | „kérdezzen rá” (2026-12-05): `on_fatal: ask` — újrapróbálás / folytatás review nélkül `⚠`-tal / megállás; CI-ben `skip_in_ci` (nincs kit kérdezni) → `L35-D13` |
 | `Q11` | Mit tegyen a léptetés, ha egy jegyen a definiált státusz nem érhető el; kérdezze-e a beállítás a státuszokat? | lezárva | „Kihagy + jelez + előzetes check” (2026-12-05), kiegészítve: a `jira` beállítása kérdezi a négy státuszt (ideális + `In Progress` tartalék), a token beírása után a `check` a Jirán ellenőrzi → `L35-D12` |
+| `Q13` | (validálás, 2026-12-05) A léptetés a központi CI-ben: a `before_validate` a CI-ben visszaléptetné a jegyet, az `after_create_pr` viszont ott viszi `In Human Review`-ba, ha a CI nyitja a PR-t — két példány, kimaradás vállalása, pontonkénti CI-kihagyás vagy szabály a pluginban? | lezárva | „Szabály a pluginban” (2026-12-05): egy példány, a `jira` a CI-ben a `before_validate`-en nem vált, az `after_create_pr`-en igen → `L35-D7`, `P9`, `E8b` |
+| `Q14` | (validálás, 2026-12-05) A `⚠` sor útja: a futtató ma csak `FAIL_*`-ra ír `⚠`-t, a válaszban nincs figyelmeztetés-mező — új `warnings` mező, vagy csak a promptok írják ki? | lezárva | „Új `warnings` mező” (2026-12-05): nem kötelező, a `contract` marad 1, a futtató minden státusznál kiírja → `L35-D12`, `L35-D9`, `P5`, `P9`, `P10`, `E5b` |
+| `Q15` | (validálás, 2026-12-05) Az angol kör szókészlete: mi rögzíti a kör nyelvét, a státuszok, a szakaszcímek és a commit-tárgyak angol alakja, a tábla feliratainak nyelve? | lezárva | „Elfogadom” (2026-12-05): az első fejlécsor mezőneve (`Állapot:` / `Status:`), `In specification` … `Merged to main`, `Questions` / `open`, `Log`, `Execution`, `Specification`, `— intake` / `— validated, Ready for implementation`; a tábla feliratai angolok → `L35-D3`, `P2`, `E2` |
+| `Q16` | (validálás, 2. kör, 2026-12-05) A CI előellenőrzése (`--preflight`) a léptető `jira` példány `check`-jét is futtatja, és hiányzó tokennél megáll; a `check` a Jirát is hívná — token mindig a CI-ben, a futtató adja át a pontokat, vagy két példány? | lezárva | „Token mindig a CI-ben” (2026-12-05): központi CI mellett a token a titok-tárban, a `check` a CI-ben csak a titok meglétét nézi → `L35-D7`, `L35-D12`, `P9`, `E8b`, `plugins.md` / `centralized-ci.md` sorai |
+| `Q17` | (validálás, 2. kör, 2026-12-05) Az `mcp` egy eszközt hív, egyszer, az olvasónak és a review-nak több hívás kell — `mcp` 1.1.0, az `agent` MCP-vel, vagy egy hívás marad? | lezárva | „mcp 1.1.0, több hívás” (2026-12-05): `tools: [...]`, `max_calls` (alap 10), a régi példány változatlan → `L35-D2`, `P8`, `E8`, `plugins.md` sorai |
+| `Q18` | (validálás, 3. kör, 2026-12-05) Ki ellenőrzi az `mcp` 1.1.0 `tools` / `max_calls` beállítását: a modell (`mcp.md`) vagy a futtató (`plugin-run.py`)? | lezárva | „A modell ellenőriz” (2026-12-05): az `mcp.md` 4. lépése és a `check`; a futtató nem vizsgálja; a T0 a szöveget és a hívás kérését méri → `P8`, `E8` |
 | `Q10` | Az `01` / `02` indításakor megadott Confluence-oldalak: a mondat befejezése („ahonnan …”) — ad hoc forrásként a ciklus bemenetébe? | lezárva | az értelmezés megerősítve; „Igen, cycle-sources.md” (2026-12-05) → `L35-D10` |
 
 ## 5. Végrehajtási csomagok
@@ -362,15 +416,15 @@ még a plugin setup közben”*).
 | # | mi | döntés |
 |---|---|---|
 | `P1` | `improvement-gate.py next_number`: a helyi és távoli ágak nevei és az ágakon álló listák; T0-eset (`tests/lib/t0scripts.py`, a `can-merge` eseteinek mintájára) | `L35-D1` |
-| `P2` | a kétnyelvű kapu és állapot-tábla: `improvement-gate.py` (`STATUS_RE` `:76`, a validáló commit tárgya `:173-180`, `SOURCE_RE` `:306`, a végrehajtás-nyom felismerése `:252`), `improvement-status.py` (`STATUSES` `:47`, `STATUS_RE`/`BRANCH_RE` `:52-53`, a tábla feliratai a kör nyelvén maradnak magyarul), `tests/lib/plan.py` (a `### 6.1` cím mindkét nyelven); az angol mezők: `Status:`, `Branch:`, `Source:`, a státuszok angol párja, `docs: improve-listNN — intake` / `— validated, Ready for implementation`; T0-esetek mindkét nyelvű listára | `L35-D3` |
-| `P3` | az `asdev` eszköztár angolul: a 8 `SKILL.md`, az `asdev-common.md` (a nyelvi szabály: a Felhasználó nyelve, a kör fájljai azon a nyelven, a fejléc rögzíti), az `improvement-validator.md`, az `asdev-create-plugin` szövege; a telepítés (`install.sh`) változatlan | `L35-D3` |
+| `P2` | a kétnyelvű kapu és állapot-tábla: `improvement-gate.py` (`STATUS_RE` `:76`, a validáló commit tárgya `:173-180`, `SOURCE_RE` `:306`, a végrehajtás-nyom felismerése `:252`, a Napló címe `:257`, a nyitott kérdés felismerése `:293-300` — a `-tasks.md` B szakasza, a lista Kérdések szakasza és a `nyitva` szó —, a `-tasks.md` Végrehajtás szakasza `:396`), `improvement-status.py` (`STATUSES` `:47` a magyar–angol párokkal, `STATUS_RE`/`BRANCH_RE` `:52-53`, a tábla feliratai angolok, a magyar státusz az angol párjával), a `Vázlat` → `Draft` pár; a tesztterv-blokk nyelvfüggetlen (`tests/lib/plan.py:28` csak a ```` ```framework-test ```` blokkot keresi), ott nincs kódváltozás; az angol szókészlet a `L35-D3` szerint (`Q15`: `Status:`, `Branch:`, `Source:`, az öt angol státusz, `Questions` / `open`, `Log`, `Execution`, `Specification`, `— intake` / `— validated, Ready for implementation`); T0-esetek mindkét nyelvű listára | `L35-D3` |
+| `P3` | az `asdev` eszköztár angolul: a 8 `SKILL.md`, az `asdev-common.md` (a nyelvi szabály: a Felhasználó nyelve, a kör fájljai azon a nyelven, az első fejlécsor mezőneve rögzíti; az angol szókészlet, `Q15`), az `improvement-validator.md`, az `asdev-create-plugin` szövege; a telepítés (`install.sh`) változatlan | `L35-D3` |
 | `P4` | a szabályfájlok angolul: a meta-prompt szabály-szakaszai (`A workflow felépítése`, `Tervezési elvek`, `Feladatod`, `A prompt fájlok` tábla a történeti megjegyzések nélkül), a `framework-development.md`, az `improvements/README.md`; a történeti részek az új magyar archívba (`improvements/meta-improve-history-hu.md`), a skillek erre csak keresésre utalnak | `L35-D3` |
-| `P5` | a két új forrás-pont: `plugin_loader.py` `POINTS` (38), `plugin-run.py` `SOURCE_POINTS`, az `on_fatal: ask` a `validate_scan`-en (`L35-D13`: a három választás, a Felhasználó döntésével `SKIPPED`, a `⚠` sor, a `plugin_loader` config-ellenőrzése), az `SRC1` kiterjesztése (a roadmap-blokk *Források* sora az `01`-ben; az `implement_sources` nyoma a `06`-ban), a lang-kulcsok (`status-keys.json`); T0: a `_catalog` 38 pontja, a `source-point-*` esetek az új pontokra | `L35-D5`, `L35-D13` |
+| `P5` | a két új forrás-pont: `plugin_loader.py` `POINTS` (38), `plugin-run.py` `SOURCE_POINTS`, az `on_fatal: ask` a `validate_scan`-en (`L35-D13`: a három választás, a Felhasználó döntésével `SKIPPED`, a `⚠` sor, a `plugin_loader` config-ellenőrzése), az `SRC1` kiterjesztése: a `cycle_open_sources` nyomát (a roadmap ciklus-blokkjának *Források* sora) az `analyze-gate-check.py` méri a `SOURCE_POINT_SECTIONS` (`:1541`) bővítésével a `specs/roadmap.md` blokkján, az `implement_sources` nyomát a `07` kapuja (`validate-gate-check.py`) az `implement-log`-ban; az `on_fatal` keret-mező (`plugin_loader.py` `FRAMEWORK_FIELDS` `:70`) és a `plugin-run.py --accept-skip <példány> --reason` kapcsoló; a modellel futó (`mcp`, `agent`) példány `skip_in_ci`-je a `plugin-run.py`-ban, az `mcp` / `agent` `plugin.json` alapértéke (`skip_in_ci: false`); a `prompts/shared-{hu,en}/plugin-point.md` (`:20` a javítható pontok és az `on_fatal: ask` három választása, `:26` a forrás-pontok köre az `01` és a `06` pontjával); a `prompts/skills-{hu,en}/00-project-setup.md:199` (36 → 38); az `on_fatal: ask` választása a `07-validate`, a `validate-quick-flow` és a `training/{07-validate,validate-quick-flow}` promptban (hu, en), a `training-round.py` `plugin_items` (`:153-166`) ma is csak a `FAIL_FIXABLE`-t veszi bukottnak — mérve, nem változik, a `user_decision`-ös `SKIPPED` esetét a T0 rögzíti; a plugin-válasz új, nem kötelező `warnings` mezője (`plugin-result.schema.json`, a `plugin-run.py` kiírása minden státusznál és a `plugin-run-summary.json`, a `plugin-point.md:19`, az `alespec_plugin.py` `result()` / `finish(…, warnings=())` (`:213`, `:226`, maszkolva), a `plugin_loader.check_result` (`:442-483`: nem üres szövegek listája, különben érvénytelen válasz), az `mcp.md` és az `agent.md` válasz-szerződése; `Q14`); az `agent/setup_plugin.md` (`skip_in_ci`); az `agent` 1.0.0 → 1.1.0 (`plugin.json`; az `install-plugin` a verzióból jelzi a frissítést, `install-helper.py:2981`); a lang-kulcsok (`status-keys.json`); T0: a `_catalog` 38 pontja, a `source-point-*` esetek az új pontokra, az `SRC1` két új nyoma, a `warnings` kiírása `PASS` és `SKIPPED` mellett, a `warnings` nélküli régi válasz érvényes | `L35-D5`, `L35-D13` |
 | `P6` | a `cycle-sources.md`: a sablon és a `doc_parsers` olvasója (a két tábla), az `01` (A, B, C mód, `add-cycle-before-current`) és a `02` promptja mindkét nyelven (a Jira-bemenet és a Confluence-oldalak kérdése, a fájl írása, a forrás-pont hívása); a `06` `implement_sources` hívása; T0: az olvasó és a `phase-calls` | `L35-D5`, `L35-D6`, `L35-D10` |
 | `P7` | a `conventions.md` két új sora (tudásbázis, közzétételi cél): a sablon, a `00` interjúja (`00-project-setup.md:94`) mindkét nyelven, a `doc_parsers` olvasója (`lld_pointer` mintájára); ha a `conventions-check` formátum-ellenőrzése érinti, a formátum-szám a végrehajtás mérése szerint (a Naplóban) | `L35-D4`, `L35-D8` |
-| `P8` | az `mcp` plugin gyári `instructions.md`-mintái (`prompts/plugins/mcp/examples/`): tudásbázis- és Confluence-olvasó (forrás-pontokra: a `conventions.md` sora és a `cycle-sources.md` *Confluence-oldalak* táblája), standard szerinti review (`validate_scan`, stabil `id`, `on_fatal: ask`, `skip_in_ci: true`); a `mcp/setup_plugin.md` pont-ajánlása és a minták választása | `L35-D2`, `L35-D5`, `L35-D10` |
-| `P9` | a `jira` plugin bővítése (1.0.0 → 1.1.0): `issues_from` (`branch` / `cycle-sources`), a `read` bejárása (epic gyerekei, hivatkozott jegyek; `issues.json` / `issues.md`), `transition_map` (pont → váltás), több jegy jegyenkénti riporttal, `skip_issue_types`; a `check` a `transition_map`-es példánynál hívja a Jirát (token, a projekt státuszai jegytípusonként, a hiányzók és az elérhetők); a kimaradt jegyek `⚠` sora; a `setup_plugin.md` (a négy státusz kérdése az ideális és a tartalék javaslattal, a sorrend: titok → státuszok → token → `check` → a hibás sor újrakérdezése); T0 a meglévő álszerveres esetek (`tests/lib/t0plugins_notify.py:290-`) mintájára | `L35-D2`, `L35-D6`, `L35-D7`, `L35-D12` |
-| `P10` | az új gyári `confluence` plugin (`prompts/plugins/confluence/`: `plugin.json`, `run.py`, `setup_plugin.md`): a cél a `conventions.md`-ből, a fő doksik + a leltár-összesítő, helyben frissítés ujjlenyomattal, a markdown → storage átalakítás, `check`, hiba → `SKIPPED`; T0 álszerverrel (`tests/lib/t0plugins_confluence.py`); a telepítő és a katalógus (`install-plugin.sh`/`.ps1`, ha listáz) | `L35-D2`, `L35-D8`, `L35-D9` |
+| `P8` | az `mcp` plugin 1.1.0 (`Q17`): `tools: [...]` és `max_calls` (`plugin.json` alapértéke 10, a `description` ASCII-ül az új alakkal); az `mcp.md` minden egy-eszközös helye: `:12`, `:27`, `:32-33` (üres `server`, vagy sem `tool`, sem `tools` → `FAIL_FATAL`), `:39-40` (legfeljebb `max_calls` hívás, az újrapróbálás is hívásnak számít, a nyers válaszok `mcp-reply-<n>.md`, a határ elérése `warnings` sor), `:61`, `:72`, `:77-78`, `:91-97` (a `check`: a `tools` minden eleme látható); a `setup_plugin.md` `:5`, `:20-21`, `:48`, `:66`, `:76-77`; a beállítást a modell ellenőrzi az `mcp.md` 4. lépése és a `check` szerint (`Q18`; a futtató nem vizsgálja, `plugin_loader.py:19`); T0: a `_shape` esetben az `mcp.md` a `tools`-t és a `max_calls`-t is említi, a futtatón a régi `tool`-os és az új `tools`-os példány egyaránt hívást kér (`exit 3`); és a gyári `instructions.md`-minták (`prompts/plugins/mcp/examples/`): tudásbázis- és Confluence-olvasó (forrás-pontokra: a `conventions.md` sora és a `cycle-sources.md` *Confluence-oldalak* táblája), standard szerinti review (`validate_scan`, stabil `id`, `on_fatal: ask`, `skip_in_ci: true`); a `mcp/setup_plugin.md` pont-ajánlása és a minták választása | `L35-D2`, `L35-D5`, `L35-D10` |
+| `P9` | a `jira` plugin bővítése (1.0.0 → 1.1.0): `issues_from` (`branch` / `cycle-sources`), a `read` bejárása (epic gyerekei a Cloudon `/rest/api/2/search/jql`, `datacenter`-en `/rest/api/2/search`; hivatkozott jegyek; `issues.json` / `issues.md`), `transition_map` (pont → váltás), új `project_key` beállítás (a `transition_map`-es példánynál kötelező; a `check` ezzel kérdezi a státuszokat, a `setup_plugin.md` kérdezi), több jegy jegyenkénti riporttal (vegyes eredmény: `PASS` + a kimaradtak a `warnings`-ban; egy sem: `SKIPPED`), `skip_issue_types`, a megállás-ágon (`point.stopped`) nincs váltás, hiányzó `cycle-sources.md` → `SKIPPED`, a CI-ben a `before_validate`-en nincs váltás (az `after_create_pr`-en van); a `check` a CI-ben csak a titok meglétét nézi (`Q16`), a CI-n kívül a `transition_map`-es példánynál hívja a Jirát (token, a projekt státuszai jegytípusonként, a hiányzók és az elérhetők); a kimaradt jegyek `⚠` sora; a `setup_plugin.md` 4. szakasza (`:48-49`: központi CI mellett a léptető példány tokenje mindig a CI titok-tárába kell, `Q16`); a `run.py` fejléce (`:44-46`, *„The check never calls Jira”*) a `check` új viselkedésével; a `plugin.json` `description`-je (ASCII, a több jegy és a léptetés); a `setup_plugin.md` (a négy státusz kérdése az ideális és a tartalék javaslattal, a sorrend: titok → státuszok → token → `check` → a hibás sor újrakérdezése); T0 a meglévő álszerveres esetek (`tests/lib/t0plugins_notify.py:290-`) mintájára | `L35-D2`, `L35-D6`, `L35-D7`, `L35-D12` |
+| `P10` | az új gyári `confluence` plugin (`prompts/plugins/confluence/`: `plugin.json`, `run.py`, `setup_plugin.md`): Confluence REST v2 (`/wiki/api/v2/pages`, `parentId`, a mappa-cél, az ujjlenyomat oldal-tulajdonságban), a cél a `conventions.md`-ből, a fő doksik + a kategóriánkénti `<kategória>-inventory.md`, helyben frissítés ujjlenyomattal, a markdown → storage átalakítás (a fel nem kerülő fájlra mutató link sima szöveg), `check`, hiba → `SKIPPED`, a kiesés és a kimaradt oldal a `warnings` mezőben (`Q14`); T0 álszerverrel (`tests/lib/t0plugins_confluence.py`); a telepítő és a katalógus (`install-plugin.sh`/`.ps1`, ha listáz) | `L35-D2`, `L35-D8`, `L35-D9` |
 | `P11` | a dokumentáció maradéka: a 9. szakasz azon sorai, amelyeket a `P1`–`P10` nem vitt (minden csomag a saját sorait a saját commitjában viszi); az `E10` grep-ellenőrzése; a meta-prompt kör-összefoglalója (angolul) | mind |
 | `P12` | **élő próba** az `adam-demo`-n (`L35-D11`): a státuszok mérése, a teszt-jegyek (megerősítés után), a beállítás, egy ciklus `01`–`09a`; a talált hibák javítása a hozzájuk tartozó csomag mintájára | `L35-D11` |
 
@@ -380,31 +434,54 @@ még a plugin setup közben”*).
   `100`-at ad; `--under 99` → `99.1`.
 - **`E2`** — egy angol fejlécű lista (`Status:`, `Branch:`, `Source:`, angol státusz, angol commit-tárgyak) és egy
   magyar lista egyszerre: az `improvement-status.py --check`, a `can-implement`, a `can-merge` és az `issues`
-  mindkettőt helyesen olvassa; az 54 meglévő kör táblája változatlan.
-- **`E3`** — az `asdev` skillek, az `asdev-common.md` és a validátor angol: `grep -c` magyar ékezetes szavakra a
-  szabályszövegben 0 (az idézett mezőnevek és példák kivételével); a közös szabály kimondja a munkanyelv szabályát.
+  mindkettőt helyesen olvassa; egy angol listán egy nyitott kérdés (`-tasks.md` B szakasz `[ ]` `Q…` sor, vagy
+  `open` a Questions szakaszban) mellett a `can-implement` zár; a meglévő körök (53 + 1 hibajavítás) táblája
+  a tartalmában változatlan, a feliratok és a státuszok angolok (a magyar státusz az angol párjával).
+- **`E3`** — az `asdev` skillek, az `asdev-common.md` és a validátor angol: a 8 `SKILL.md`, az `asdev-common.md` és
+  a validátor kódblokkon és `` ` ``-idézeten kívüli szövegében `grep -cP "[áéíóöőúüű]"` 0; a közös szabály kimondja a
+  munkanyelv szabályát.
 - **`E4`** — a meta-prompt szabály-szakaszai, a `framework-development.md` és az `improvements/README.md` angol; a
-  történeti részek az archívban, a meta-prompt mérete a mai ~360 KB töredéke; a skillek hivatkozásai élnek.
+  meta-promptban nincs „A promptok aktuális állapota” szakasz, és a prompt-táblában `grep -cE "\blist[0-9.]+:"` 0; a
+  történet az `improvements/meta-improve-history-hu.md`-ben; a skillekben nincs halott szakasz-hivatkozás.
 - **`E5`** — `plugin_loader.POINTS` 38 pont, a két új forrás-pont a helyén; a T0 `_catalog` és a `source-point-*`
-  esetek zöldek; a `docs/{hu,en}/plugins.md` pont-ábrája és referenciája 38 pontot mutat (`grep -rniE "36 (pont|point)"` 0 találat).
+  esetek zöldek; a `docs/{hu,en}/plugins.md` pont-ábrája és referenciája 38 pontot mutat; `grep -rniE "36 (pont|anchor|point)|all 36|mind a 36"`
+  a `docs`, `README*.md`, `prompts`, `tests/lib`, `improvements/improvement-prompts` fán 0 találat.
 - **`E5b`** — `on_fatal: ask` T0-esetek: `FAIL_FATAL` a `validate_scan`-en → a három választás kimenete (újrapróbálás
-  `--only`-val, folytatás → `SKIPPED` a döntéssel és `⚠`, megállás); `on_fatal` nélkül a mai megállás; a CI-ben a
-  `skip_in_ci` review-példány `SKIPPED`.
+  `--only`-val, folytatás → `--accept-skip` után a summary-ban `SKIPPED` `user_decision` mezővel és `⚠`, megállás); egy érvénytelen `warnings`
+  (nem lista) → érvénytelen válasz, `FAIL_FATAL`;
+  `on_fatal` nélkül a mai megállás; `on_fatal` más ponton → a `plugin_loader` figyelmeztet; a CI-ben a
+  `skip_in_ci: true` `mcp` review-példány modellhívás nélkül `SKIPPED` (a futtatón mérve); a `training-round.py` a
+  `user_decision`-ös `SKIPPED` példányt zöldnek veszi; egy `warnings`-os `PASS` és `SKIPPED` válasznál a futtató
+  kimenetében `⚠ <példány>: <szöveg>` sor áll, a `warnings` nélküli válasz a mai módon fut.
 - **`E6`** — a `cycle-sources.md` olvasója a két táblát adja; az `01` és a `02` promptja (hu, en) a kérdést, a fájl
-  írását és a forrás-pont hívását tartalmazza; a `phase-calls` T0 zöld.
+  írását és a forrás-pont hívását tartalmazza, a `06` az `implement_sources` hívását; a `phase-calls` T0 zöld; az
+  `SRC1` két új nyoma T0-esettel: futott `cycle_open_sources` mellett a roadmap-blokk *Források* sora nélkül
+  `Must fix` (`analyze-gate-check.py`), futott `implement_sources` mellett az `implement-log` nyoma nélkül a `07`
+  kapuja jelez.
 - **`E7`** — a `conventions.md` sablonja és a `00` interjúja (hu, en) a két új sorral; a `doc_parsers` olvasói a
   mutatót vagy `None`-t adnak (`nincs`, `undecided`, `—`).
-- **`E8`** — az `mcp` mintái (tudásbázis- és Confluence-olvasó, review) megvannak, a `setup_plugin.md` ajánlja őket.
+- **`E8`** — az `mcp` 1.1.0: a T0 `_shape` esete az `mcp.md`-ben a `tools`-t és a `max_calls`-t (a modell
+  ellenőrzési szabályával, `Q18`) is megtalálja; a futtatón a régi `tool`-os és az új `tools`-os példány egyaránt
+  hívást kér (`exit 3`), az `mcp.md` a felső határig több hívást enged; a minták (tudásbázis- és Confluence-olvasó,
+  review) megvannak, a `setup_plugin.md` ajánlja őket.
 - **`E8b`** — a `jira` plugin T0-esetei zöldek: `issues_from: cycle-sources` több jeggyel, epic-bejárás és
-  link-bejárás álszerverrel, `transition_map` a négy ponton, már célstátuszban álló jegy, az epic hiányzó váltása
-  (jegyenként `SKIPPED` okkal), `issues_from: branch` a mai viselkedéssel (visszafelé a meglévő esetek zöldek); a `check` álszerverrel: érvényes
+  link-bejárás álszerverrel (a Cloud `/search/jql` és a `datacenter` `/search` végponttal), `transition_map` a négy
+  ponton, `after_create_pr` `--stopped`-dal → `SKIPPED`, nincs POST; hiányzó `cycle-sources.md` → `SKIPPED`; CI-jelzővel a
+  `before_validate` → `SKIPPED`, nincs POST, az `after_create_pr` → váltás; CI-jelzővel a `check` titokkal `PASS`
+  Jira-hívás nélkül, titok nélkül `FAIL_FATAL`; egy kimaradó jeggyel `PASS`, a `warnings` megnevezi a jegyet és az
+  okot; már célstátuszban álló jegy → nincs POST, sikernek
+  számít, nem kerül a `warnings`-ba; az epic hiányzó váltása → a jegy a `warnings`-ban, okkal; ha egy jegy sem lépett,
+  és egy sincs célstátuszban → a példány `SKIPPED` az okkal; `issues_from: branch` a mai viselkedéssel (visszafelé a meglévő esetek zöldek); a `check` álszerverrel: érvényes
   token és meglévő státuszok → `PASS`, hiányzó státusz → `FAIL_FATAL` a jegytípussal és az elérhető státuszokkal,
   `skip_issue_types` mellett a kihagyott típus nem hiba, 401 → `FAIL_FATAL` a token teendőjével; a `00` prompt (hu,
   en) a négy státusz kérdését és az újrakérdezést tartalmazza.
-- **`E9`** — a `confluence` plugin T0-esetei zöldek (létrehozás, frissítés, változatlan tartalom, mappa-cél, hiba →
-  `SKIPPED`, hiányzó beállítás → `FAIL_FATAL`, átalakítás: címsor, lista, tábla, kódblokk, `mermaid`, belső link).
-- **`E10`** — a 9. szakasz minden sora végrehajtva, mindkét nyelven; a pontszám-grep (`36 pont|all 36|35 pont|all 35`)
-  0 találat; a nyelvi paritás (default és `--strict`) és a doksi-fa zöld.
+- **`E9`** — a `confluence` plugin T0-esetei zöldek, az álszerver a Confluence REST v2 felületét modellezi
+  (létrehozás, frissítés, változatlan tartalom, mappa-cél `parentId`-vel, hiba → `SKIPPED`, hiányzó beállítás →
+  `FAIL_FATAL`, átalakítás: címsor, lista, tábla, kódblokk, `mermaid`, belső link, link egy fel nem tett fájlra →
+  sima szöveg; HTTP-hibánál `SKIPPED` és egy `warnings` sor, a futtató kimenetében `⚠ <példány>: …`).
+- **`E10`** — a 9. szakasz minden sora végrehajtva, mindkét nyelven; a `docs`, `README*.md`, `prompts`, `tests/lib`,
+  `improvements/improvement-prompts` fán a pontszám-grep (`36 (pont|anchor|point)|all 36|mind a 36|35 pont|all 35|mind
+  a 35`) és a pluginszám-grep (`tizenkét|tizenkettő|twelve|12 gyári|12 factory`) 0 találat; a nyelvi paritás (default és `--strict`) és a doksi-fa zöld.
 - **`E11`** — élő próba: az `AD` jegyek a ciklus pontjain a négy státuszon mennek végig (a `cycle-sources.md`
   minden jegye; az epic kimaradása, ha a workflow-ja nem tudja, okkal); a spec és a terv Források alszakasza a
   tudásbázisra és a jegyekre hivatkozik; a `validate_scan` review-példánya lefut; a doc-sync után a `dtdemo` mappában
@@ -438,6 +515,19 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
 
 ## 7. Napló
 
+- 2026-12-05 — validálás, 3. (utolsó) kör: 7 lelet — 6 javítható, átvezetve (az `mcp.md` / `setup_plugin.md` minden
+  egy-eszközös helye, a doksi `mcp`-sorai, a `Q16` kimaradt helyei, az `E8b` vegyes eredménye, az `agent` 1.1.0, egy
+  hivatkozás); 1 döntés: `Q18` (a modell ellenőrzi az `mcp` beállítását). Negyedik kör nincs (a Felhasználó döntése).
+  Összesen 39 lelet (23 + 9 + 7), ebből 33 javítva, 6 kérdésből döntés (`Q13`–`Q18`). → `Végrehajtásra kész`.
+- 2026-12-05 — validálás, 1. kör (`improve-list35-validation.md`): 23 lelet — 20 javítható, átvezetve (köztük: a
+  `-tasks.md` C2 szakasza a próbákkal; a léptetés megállás-ága és a quick-flow; az `on_fatal` helye és a
+  `--accept-skip`; a modellel futó példány `skip_in_ci`-je; az `SRC1` mérő scriptjei; a kimaradt fájlok; a Jira
+  `/search/jql` és a Confluence REST v2; a `project_key`; a pluginszám a doksiban; az `E3`/`E4`/`E5`/`E10` mércéje);
+  3 döntés: `Q13` (a léptetés CI-szabálya a pluginban), `Q14` (új `warnings` mező), `Q15` (az angol szókészlet).
+- 2026-12-05 — validálás, 2. kör: 9 lelet — 7 javítható, átvezetve (a `warnings` kimaradt fájljai és próbái, a
+  léptetés vegyes eredménye, a `testmo`-hivatkozás, a `training-round.py` mérésként, a `plan.py` és a `6.1 Testing` /
+  `Draft`, hiányzó doksi-sorok, a `-tasks.md` régi fájlneve); 2 döntés: `Q16` (a token központi CI mellett mindig a
+  titok-tárban, a `check` a CI-ben nem hívja a Jirát), `Q17` (`mcp` 1.1.0, több hívás `max_calls`-ig).
 - 2026-12-05 — felvétel. Előtte a Felhasználó kérésére a `list34` lezárva és beolvasztva (`1d7fa41`, záró
   keret-teszt nélkül), a `main` pusholva (`4fd982d`), kiadás nincs (a `v5.0.0` e kör végén). `Q0`: egy kör.
 - 2026-12-05 — `Q1` lezárva (a cél pontosítása után, két körben): `L35-D3`.
@@ -487,41 +577,48 @@ ugyanabban a csomag-commitban, amelyik a változást hozza; a sorszámok a `hu` 
 | oldal | szakasz | változás | döntés |
 |---|---|---|---|
 | `docs/{hu,en}/plugins.md` | `:35` a pontok, `:65` *A pont-referencia — mind a 36 pont*, `:399` a `catalog` példa | 38 pont; a két új sor a referenciában (`cycle_open_sources`, `implement_sources`: mikor fut, mappa, következmény, quick-flow: nem, CI: nem); a pont-ábra (`anchor-map`) | `L35-D5` |
+| `docs/{hu,en}/plugins.md` | `:179` *A bemenet és a válasz* (a mezők `:212-222`) | az új, nem kötelező `warnings` mező: mikor, hogyan jelenik meg (`⚠` sor a záró üzenetben) | `L35-D12` |
+| `docs/{hu,en}/plugins.md` | `:5` *mind a tizenkettő* / *all twelve*; a `:348` config-mezők bekezdése | tizenhárom; a keret mezői közé az `on_fatal` (`stop` / `ask`, csak a `validate_scan`-en) | `L35-D2`, `L35-D13` |
 | `docs/{hu,en}/plugins.md` | `:117` a forrás-pontok | az `01` és a `06` forrás-pontja; a `cycle-sources.md` mint a forrás bemenete | `L35-D5`, `L35-D10` |
 | `docs/{hu,en}/plugins.md` | `:94`, `:169` a `validate_scan` következménye | az `on_fatal: ask` (a három választás, a Felhasználó döntésével `SKIPPED`, a `⚠`); `:175` a DoD mondata ezzel | `L35-D13` |
-| `docs/{hu,en}/plugins.md` | `#jira` | 1.1.0: `issues_from`, a `read` bejárása (`issues.json` / `issues.md`), `transition_map`, `skip_issue_types`, a `check` Jira-hívása (státuszok jegytípusonként), a kimaradt jegyek `⚠` sora, a léptető példány `skip_in_ci`-je és oka | `L35-D6`, `L35-D7`, `L35-D12` |
-| `docs/{hu,en}/plugins.md` | `#mcp` | a gyári minták (tudásbázis- és Confluence-olvasó, review `on_fatal: ask` + `skip_in_ci`) | `L35-D2`, `L35-D13` |
+| `docs/{hu,en}/plugins.md` | `#jira` | 1.1.0: `issues_from`, a `read` bejárása (`issues.json` / `issues.md`), `transition_map`, `project_key`, `skip_issue_types`, a `check` Jira-hívása (státuszok jegytípusonként), a kimaradt jegyek `⚠` sora, a CI-szabály (a `before_validate`-en nincs váltás, az `after_create_pr`-en van) és oka | `L35-D6`, `L35-D7`, `L35-D12` |
+| `docs/{hu,en}/plugins.md` | `:871` *Minta: Confluence-forrás a spec- és a terv-íráshoz* | az `mcp` 1.1.0-ra és az új gyári mintákra igazítva (`tools`, `max_calls`, a cím a `conventions.md`-ből, a `cycle-sources.md`), az *Atlassian-bekötés* receptre mutatva | `L35-D2`, `L35-D10` |
+| `docs/{hu,en}/plugins.md` | `:128` *A pontok a központi CI-ben*, `:137` az előellenőrzés | a modellel futó példány `skip_in_ci`-je (modellhívás nélkül `SKIPPED`); a `jira` léptető példány CI-szabálya; az előellenőrzés miatt a token központi CI mellett mindig kell, a `check` a CI-ben nem hívja a Jirát | `L35-D7`, `L35-D13` |
+| `docs/{hu,en}/plugins.md` | `:892` `#agent` | a `skip_in_ci` beállítás; 1.1.0 | `L35-D13` |
+| `docs/{hu,en}/plugins.md` | `:16` a típusok táblája, `:432` a választó, `:452` a gyári pluginok táblája | az `mcp` egy vagy több eszközt hív, legfeljebb `max_calls`-szor | `L35-D2` |
+| `docs/{hu,en}/plugins.md` | `#mcp` | 1.1.0: `tools`, `max_calls`; a gyári minták (tudásbázis- és Confluence-olvasó, review `on_fatal: ask` + `skip_in_ci`) | `L35-D2`, `L35-D13` |
 | `docs/{hu,en}/plugins.md` | új szakasz `#confluence`; a gyári pluginok táblája | a `confluence` plugin (cél a `conventions.md`-ből, mi kerül fel, helyben frissítés, ujjlenyomat, átalakítás, hiba → `SKIPPED` + `--only`, a token) | `L35-D8`, `L35-D9` |
 | `docs/{hu,en}/plugins.md` | új recept: *Atlassian-bekötés* | a teljes bekötés lépésenként: `conventions.md` két sora, az Atlassian MCP-szerver és a bejelentkezés, a token a `local.env`-ben, a `jira` `read` (`cycle_open_sources`, `spec_sources`) és léptető példány (a négy státusz kérdése), az `mcp` olvasók (forrás-pontok) és a review (`validate_scan`), a `confluence` (`after_doc_sync`) | `L35-D2`–`L35-D13` |
 | `docs/{hu,en}/plugins.md` | a titkok bekezdése (`local.env`) | a két REST-plugin közös Atlassian-tokenje, példányonként saját változónévvel; az MCP-hez nincs token | `L35-D2` |
-| `README.md`, `README-HU.md` | `:318` a Pluginok sor: *all 35 anchors* / *mind a 35 pont* (**ma is elavult**: a valódi szám 36) | 38 | `L35-D5` |
+| `README.md`, `README-HU.md` | `:318` a Pluginok sor: *all 35 anchors* / *mind a 35 pont* (**ma is elavult**: a valódi szám 36); *the twelve factory plugins* / *a tizenkét gyári plugin* | 38; tizenhárom | `L35-D5`, `L35-D2` |
 | `README.md`, `README-HU.md` | `:174` (hu) az értesítés sora (`webhook`, `jira`, `command`); a gyári pluginok felsorolása (`testmo`-s sor) | egy mondat az Atlassian-bekötésről (céges tudásbázis és projekt-dokumentáció Confluence-ből, Jira mint a ciklus bemenete és a jegyek léptetése, a generált dokumentumok Confluence-be); a `confluence` a felsorolásban | `L35-D2` |
-| `README.md`, `README-HU.md` | `:168` *50 Python files are installed* | mérve a végrehajtáskor: ha a telepített Python-fájlok száma változik (az új `confluence/run.py` a plugin-kódokkal települ-e), a szám | `L35-D2` |
-| `docs/{hu,en}/README.md` | `:29` a Pluginok sor (*mind a 36 pont*); a gyári pluginok felsorolása | 38; a `confluence` | `L35-D5`, `L35-D2` |
-| `docs/{hu,en}/installation.md` | `:155` az `install-plugin` bekezdése (a plugin-kódok listája, a pontszám, `local.env`) | a `confluence` a kódok között; 38 pont; az Atlassian-token helye | `L35-D2`, `L35-D5` |
+| `README.md`, `README-HU.md` | `:168` *50 Python files are installed*; *the other factory plugins of the twelve* / *a tizenkét gyári plugin többi tagja* | mérve (2026-12-05): a Python-fájlok száma nem változik (az alaptelepítés plugin-kódja a `sonar-local`, az `mcp` és az `agent`; a `confluence` és a `jira` az `install-plugin`-nel települ; új önálló script nincs); tizenkét → tizenhárom | `L35-D2` |
+| `docs/{hu,en}/README.md` | `:29` a Pluginok sor (*mind a 36 pont*, *a tizenkét gyári plugin*); a gyári pluginok felsorolása | 38; tizenhárom; a `confluence` | `L35-D5`, `L35-D2` |
+| `docs/{hu,en}/installation.md` | `:155` az `install-plugin` bekezdése (*A 12 gyári plugin: …*, a pontszám, `local.env`) | 13 gyári plugin, a `confluence` a felsorolásban; 38 pont; az Atlassian-token helye | `L35-D2`, `L35-D5` |
 | `docs/{hu,en}/full-flow.md` | `:175` a pontok (36); az `01`, `02`, `06`, `07`, `08`, `09a` lépései (a `spec_sources` és az `after_doc_sync` sorai) | 38; az `01` Jira-bemenete és a `cycle-sources.md`, a `cycle_open_sources`; a `02` megadott Confluence-oldalai; a `06` `implement_sources`-e; a `07` review-ja és az `on_fatal: ask`; a `08` közzététele; a léptetés a négy ponton | `L35-D5`–`L35-D10`, `L35-D13` |
 | `docs/{hu,en}/skills-and-agents.md` | `:12` `as-add-cycles` (bemenet: *HLD/LLD vagy leírás*); `as-write-spec`, `as-implement`, `as-doc-sync` sorai | a bemenetben a Jira-kulcs / kulcslista és a Confluence-oldalak, a kimenetben a `cycle-sources.md`; a forrás-pontok; a közzététel | `L35-D5`, `L35-D6`, `L35-D9`, `L35-D10` |
 | `docs/{hu,en}/cycle-artifacts.md` | a ciklus mappájának táblája; a forrás-pontok mappái | a `cycle-sources.md` sora; a `plugins/cycle_open_sources/`, `plugins/implement_sources/` | `L35-D5`, `L35-D10` |
-| `docs/{hu,en}/quality-gates.md` | `SRC1` | az `01` roadmap-blokkjának *Források* sora és a `06` forrás-nyoma | `L35-D5` |
+| `docs/{hu,en}/quality-gates.md` | `:236` *A forrás-pontok a dokumentumban (`analyze-gate-check.py`)* | az `01` roadmap-blokkjának *Források* sora (`analyze-gate-check.py`) és a `06` forrás-nyoma az `implement-log`-ban (`validate-gate-check.py`) | `L35-D5` |
 | `docs/{hu,en}/self-healing-loops.md` | `:136` a `validate_scan` sora | az `on_fatal: ask`: a hurok nem javít, a Felhasználó dönt (újrapróbálás / folytatás review nélkül / megállás) | `L35-D13` |
-| `docs/{hu,en}/troubleshooting.md` | a forrás-pont és a Jira sorai (`:66` ágnév-sablon) | új sorok: a léptetés kimaradt jegyei (`⚠`) és teendője; a `check` státusz-hibája (a hiányzó és az elérhető státuszok); a Confluence kiesése fázisonként (a kérdés, az `on_fatal: ask`); a közzététel pótlása `--only`-val; az MCP-bejelentkezés hiánya | `L35-D7`, `L35-D9`, `L35-D12`, `L35-D13` |
+| `docs/{hu,en}/troubleshooting.md` | a forrás-pont és a Jira sorai (`:66` ágnév-sablon); `:36` az előellenőrzés sora (tipikus ok: a léptető `jira` példány tokenje); `:109` a szójegyzék `SRC1` sora | a `:109` sorban a kapuk köre (a roadmap-blokk, a `06`); új sorok: a léptetés kimaradt jegyei (`⚠`) és teendője; a `check` státusz-hibája (a hiányzó és az elérhető státuszok); a Confluence kiesése fázisonként (a kérdés, az `on_fatal: ask`); a közzététel pótlása `--only`-val; az MCP-bejelentkezés hiánya | `L35-D7`, `L35-D9`, `L35-D12`, `L35-D13` |
 | `docs/{hu,en}/conventions.md` | a `Project references` (`LLD` sorai) | a két új sor (céges tudásbázis, Confluence-közzétételi cél); a mutató lehet Confluence-URL, az olvasása `mcp`-példánnyal. A `:27`, `:39`, `:42` (ágnév, `<jira>`) mérve: nem változik | `L35-D4`, `L35-D8` |
 | `docs/{hu,en}/living-docs.md` | a `docs-generated/` és a `Project references` | a Confluence-közzététel (mi, mikor, helyben frissítés, a forrás továbbra is a repó); a két új sor | `L35-D8`, `L35-D9` |
 | `docs/{hu,en}/concepts.md` | `:38` *Nem jegykezelő* | marad a mondat lényege (a keret nem jegykezelő), kiegészítve: a ciklus bemenete lehet Jira-jegy / epic, a jegyek a ciklus pontjain léptethetők (`jira` plugin) | `L35-D6`, `L35-D7` |
 | `docs/{hu,en}/alespec-sdlc.md` | `:304` *A Jira és a jegykezelés* (három érintkezési pont) | a negyedik és ötödik: a Jira mint a ciklus bemenete (`cycle-sources.md`) és a léptetés a négy ponton; egy bekezdés a Confluence-ről (tudásbázis, közzététel) | `L35-D6`, `L35-D7`, `L35-D9` |
 | `docs/{hu,en}/existing-project.md` | `:14` az ágnév `<jira>` helyőrzője | `<jira>` = a fő kulcs; a meglévő projekt `conventions.md`-je a két új sorral (`/as-project-setup references`) | `L35-D4`, `L35-D6`, `L35-D8` |
-| `docs/{hu,en}/lightweight-flow.md` | a Jira említése | egy mondat: a gyors út nem kap forrás-pontot és `cycle-sources.md`-t; a léptetés pontjai közül csak az ott is futók (mérve a végrehajtáskor) | `L35-D5`, `L35-D7` |
-| `docs/{hu,en}/centralized-ci.md` | `:382` a CI-ben futó pontok; `:688` a titkok táblája | a léptető és a review-példány `skip_in_ci`-je és oka; a táblában a `jira` / `confluence` token sora (csak ha a projekt a CI-ben is futtat ilyen példányt) | `L35-D7`, `L35-D13` |
-| `docs/{hu,en}/upgrade.md` | a frissítés lépései | a két új `conventions.md` sor (`/as-project-setup references`); a `jira` 1.1.0 (`install-plugin --force`, a meglévő példány a mai módon fut: `issues_from: branch`); 38 pont | `L35-D4`, `L35-D5`, `L35-D8`, `L35-D9` |
+| `docs/{hu,en}/lightweight-flow.md` | `:166` *A plugin-pontok a könnyített utakon* | egy mondat: a gyors út nem kap forrás-pontot és `cycle-sources.md`-t; a négy léptető pont közül csak a `before_validate` fut rajta, és a `cycle-sources.md` hiányában `SKIPPED`; az apró úton egyik sem; a `validate_scan` `on_fatal: ask`-ja a gyors út validálásában is kérdez | `L35-D5`, `L35-D7`, `L35-D13` |
+| `docs/{hu,en}/centralized-ci.md` | `:382` a CI-ben futó pontok; `:684` a titkok táblája; `:695` az előellenőrzés bekezdése; `:1153` a `CE-PRE` sor (a léptető `jira` példánynál a teendő nem `skip_in_ci`, hanem a token a titok-tárba, `Q16`) | a léptető példány CI-szabálya (a `before_validate`-en nincs váltás, a CI-ben nyitott PR-nél az `after_create_pr` léptet) és a review-példány `skip_in_ci`-je, okkal; a táblában az Atlassian-token sora (a `jira` léptető példányhoz; központi CI mellett mindig kell, mert az előellenőrzés a `before_validate` példányát is nézi) | `L35-D7`, `L35-D13` |
+| `docs/{hu,en}/upgrade.md` | a frissítés lépései | a két új `conventions.md` sor (`/as-project-setup references`); a `jira` 1.1.0, az `mcp` 1.1.0 és az `agent` 1.1.0 (`install-plugin --force`, a meglévő példány a mai módon fut: `issues_from: branch`, egy `tool`); központi CI mellett az Atlassian-token a titok-tárba; 38 pont | `L35-D4`, `L35-D5`, `L35-D8`, `L35-D9` |
 | `docs/{hu,en}/process-diagram.md` | `:27` *User Input: HLD/LLD vagy leírás*; `:188` a plugin-pontok bekezdése | a bemenetben a Jira és a Confluence; a forrás-pontok (az `01`, `02`, `03`, `06` vázlata előtt) egy mondatban | `L35-D5`, `L35-D6` |
 | `docs/{hu,en}/platform-integration.md` | `:73` az MCP öröklése | az Atlassian MCP-szerver platformonkénti beállítása (Claude Code: `.mcp.json`; a többi platform a saját MCP-beállításával) és a bejelentkezés; a forrás-pontok és a review modellel futnak | `L35-D2` |
 | `docs/{hu,en}/routes.md` | `:40-50` a bemenetek hídja az `01` felé | a Jira-kulcs / kulcslista és a Confluence-oldalak mint az `01` bemenete (`cycle-sources.md`) | `L35-D6`, `L35-D10` |
-| `prompts/lang/{hu,en}/plugins-readme.md` | a telepített plugin-leírás (a `validate_scan`, az MCP) | a `confluence`, a `jira` 1.1.0 és az `mcp` minták egy-egy sora; 38 pont, ha említi | `L35-D2`, `L35-D5` |
-| `ale-spec-directory-structure.md` | `prompts/plugins/`, a ciklus mappája, `improvements/`, a pontszám | `confluence/`, `mcp/examples/`, a `cycle-sources.md`, a magyar archív (`improvements/meta-improve-history-hu.md`), 38 pont | `L35-D2`, `L35-D3`, `L35-D5`, `L35-D10` |
+| `prompts/lang/{hu,en}/plugins-readme.md` | a telepített plugin-leírás (a `validate_scan`, az MCP); `:25` a config mezői | a `confluence`, a `jira` 1.1.0 és az `mcp` minták egy-egy sora; 38 pont, ha említi; `:25` egy félmondat az `on_fatal`-ról | `L35-D2`, `L35-D5`, `L35-D13` |
+| `ale-spec-directory-structure.md` | `prompts/plugins/`, a ciklus mappája, `improvements/`, a pontszám | `confluence/`, `mcp/examples/`, az `mcp/` leírása (`:245`: egy vagy több eszköz), a `cycle-sources.md`, a magyar archív (`improvements/meta-improve-history-hu.md`), 38 pont | `L35-D2`, `L35-D3`, `L35-D5`, `L35-D10` |
 | `improvements/README.md`, `improvements/framework-development.md` | egész | angolul; a munkanyelv szabálya; a kétnyelvű kapu (a fejléc-mezők és commit-tárgyak két alakja) | `L35-D3` |
 | `improvements/meta-improve-prompts.md` | a szabály-szakaszok, a prompt-tábla, „A promptok aktuális állapota” | angolul; a történet az archívba; a kör összefoglalója angolul | `L35-D3` |
 | `docs/{hu,en}/quick-start.md`, `model-selection.md` | `:74` a ciklus mappája; `:29` a `validate_scan` ágense | mérve: nem érintett (a `cycle-sources.md` csak Jira-forrásnál keletkezik; az ágens-modell nem változik) | — |
 | a többi `docs/{hu,en}` oldal | — | mérve: a fogalmak egyike sem fordul elő bennük — nem érintett | — |
 
-**A végrehajtás ellenőrzése (`E10`):** a csomagok után újra a fenti `grep`, és mindkét nyelven: a `36 pont|all 36|35
-pont|all 35` 0 találat; minden fenti sor a változással; a nyelvi paritás (default és `--strict`) és a doksi-fa zöld.
+**A végrehajtás ellenőrzése (`E10`):** a csomagok után újra a fenti `grep`, és mindkét nyelven, a `docs`, `README*.md`,
+`prompts`, `tests/lib`, `improvements/improvement-prompts` fán: a pontszám-grep (`36 (pont|anchor|point)|all 36|mind a
+36|35 pont|all 35|mind a 35`) és a pluginszám-grep (`tizenkét|tizenkettő|twelve|12 gyári|12 factory`) 0 találat; minden fenti sor a változással; a nyelvi paritás (default és `--strict`) és a doksi-fa zöld.
