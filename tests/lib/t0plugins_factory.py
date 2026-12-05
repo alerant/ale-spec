@@ -196,7 +196,8 @@ def _shape(ctx):
     (az `mcp` / `agent`: csak az alak); az `agent.md` kimondja, hogy az alágens parancsot nem
     futtat; a `prompts/plugins/*` egyikében sincs `lang/` mappa, és minden `description` ASCII."""
     problems = []
-    for name, typ in (("command", "command"), ("semgrep", "command"), ("mcp", "mcp"), ("agent", "agent")):
+    for name, typ in (("command", "command"), ("semgrep", "command"), ("mcp", "mcp"), ("agent", "agent"),
+                      ("knowledge-base", "mcp")):
         d = PLUGINS / name
         r = _run(ctx, ctx.workdir, PLUGINS, "validate", str(d), script="plugin_loader.py")
         version = json.loads((d / "plugin.json").read_text(encoding="utf-8"))["version"]
@@ -218,13 +219,27 @@ def _shape(ctx):
     mcp_defaults = json.loads((PLUGINS / "mcp" / "plugin.json").read_text(encoding="utf-8"))
     if mcp_defaults.get("version") != "1.1.0" or (mcp_defaults["defaults"].get("plugin_settings") or {}).get("max_calls") != 10:
         problems.append("mcp: nem 1.1.0, vagy a `max_calls` alapértéke nem 10")
-    examples = PLUGINS / "mcp" / "examples"
-    setup = (PLUGINS / "mcp" / "setup_plugin.md").read_text(encoding="utf-8")
-    for ex in ("knowledge-base-reader.md", "confluence-reader.md", "standard-review.md"):
-        if not (examples / ex).is_file():
-            problems.append(f"mcp/examples: hiányzik: {ex}")
-        if ex not in setup:
-            problems.append(f"mcp/setup_plugin.md nem ajánlja: {ex}")
+    if (PLUGINS / "mcp" / "examples").exists():
+        problems.append("mcp/examples: a mintákat a `knowledge-base` plugin váltotta fel")
+    if "`knowledge-base`" not in (PLUGINS / "mcp" / "setup_plugin.md").read_text(encoding="utf-8"):
+        problems.append("mcp/setup_plugin.md: nem ajánlja a `knowledge-base` plugint")
+    kb_dir = PLUGINS / "knowledge-base"
+    kb = json.loads((kb_dir / "plugin.json").read_text(encoding="utf-8"))
+    want = ["cycle_open_sources", "spec_sources", "plan_code_sources", "plan_test_sources", "implement_sources",
+            "validate_scan"]
+    if [r["point"] for r in kb["defaults"]["run"]] != want:
+        problems.append(f"knowledge-base: az alap-bekötés {[r['point'] for r in kb['defaults']['run']]}")
+    if kb["defaults"]["plugin_settings"].get("skip_in_ci") is not True:
+        problems.append("knowledge-base: a `skip_in_ci` alapértéke nem true")
+    rule = (kb_dir / "mcp.md").read_text(encoding="utf-8")
+    for needle in ("**Céges tudásbázis:**", "**Company knowledge base:**", "Confluence-oldalak", "Confluence pages",
+                   "kb-sources.md", "### `validate_scan`", "Stable `id`", "`max_calls`", "--resume",
+                   "Check the settings yourself (the runner does not)", "on_fatal: ask", "never change the config"):
+        if needle not in rule:
+            problems.append(f"knowledge-base/mcp.md: hiányzik: {needle!r}")
+    for point in want[:-1]:
+        if f"`{point}`" not in rule:
+            problems.append(f"knowledge-base/mcp.md: nincs feladat a(z) {point} ponton")
     agent_defaults = json.loads((PLUGINS / "agent" / "plugin.json").read_text(encoding="utf-8"))["defaults"]
     if "subagent" in (agent_defaults.get("plugin_settings") or {}):
         problems.append("agent: a `subagent`-nek nem lehet alapértéke")
@@ -277,6 +292,17 @@ def _mcp_resume(ctx):
     r = _pr(ctx, root2, "--point", "validate_scan", "--round-dir", ROUND)
     expect(r, 3, "HÍVÁS KELL", "mcp/mcp.md", ".alespec-plugins/05-kb/instructions.md", "--resume",
            problems=problems, label="hívás, `tools`-os példány")
+    root3, _ = _project(ctx, "proj3")
+    _instance(root3, "07-kb", "knowledge-base", run=[("validate_scan", 40)],
+              settings={"server": "atlassian", "tools": ["search", "getConfluencePage"], "skip_in_ci": True})
+    r = _pr(ctx, root3, "--point", "validate_scan", "--round-dir", ROUND)
+    expect(r, 3, "HÍVÁS KELL", "knowledge-base/mcp.md", "--resume", problems=problems,
+           label="knowledge-base hívás (instructions.md nélkül)")
+    root4, _ = _project(ctx, "proj4")
+    _instance(root4, "07-kb", "knowledge-base", run=[("validate_scan", 40)],
+              settings={"server": "atlassian", "tools": ["search"], "skip_in_ci": True})
+    r = _pr(ctx, root4, "--point", "validate_scan", "--round-dir", ROUND, env={"CI": "true"})
+    expect(r, 0, "07-kb (knowledge-base, mcp): SKIPPED — skip_in_ci", problems=problems, label="knowledge-base CI")
     _instance(root, "06-acc", "agent", run=[("after_validate", 10)], settings={"subagent": "medium"})
     (root / ".alespec-plugins/06-acc/instructions.md").write_text("# task\n", encoding="utf-8")
     r = _pr(ctx, root, "--point", "after_validate", "--round-dir", ROUND)

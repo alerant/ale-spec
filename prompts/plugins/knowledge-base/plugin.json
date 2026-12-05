@@ -1,0 +1,27 @@
+{
+  "contract": 1,
+  "name": "knowledge-base",
+  "type": "mcp",
+  "version": "1.0.0",
+  "description": "Company knowledge base over an MCP server (e.g. Atlassian): reads the knowledge base and the cycle's given Confluence pages as the source of each phase (the source anchors), and reviews the cycle's changes against the company standards at validate_scan.",
+  "defaults": {
+    "run": [
+      {"point": "cycle_open_sources", "priority": 20},
+      {"point": "spec_sources", "priority": 20},
+      {"point": "plan_code_sources", "priority": 20},
+      {"point": "plan_test_sources", "priority": 20},
+      {"point": "implement_sources", "priority": 20},
+      {"point": "validate_scan", "priority": 40}
+    ],
+    "teardown": [],
+    "plugin_settings": {
+      "server": "",
+      "tools": [],
+      "max_calls": 10,
+      "check_tool": "",
+      "standard_pages": [],
+      "instructions": "instructions.md",
+      "skip_in_ci": true
+    }
+  }
+}

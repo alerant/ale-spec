@@ -1765,7 +1765,7 @@ def _reference_pointer(conventions_text, kind):
 def knowledge_base_pointer(conventions_text):
     """A `## Projekt referenciák` szakasz *Céges tudásbázis* / *Company knowledge base* sorának mutatója
     (egy Confluence-tér vagy -oldal URL-je, vagy egy útvonal) — vagy None (hiányzó sor, helyőrző, `—`,
-    `undecided`, „nincs”). A forrás-pontok és a review `mcp`-példánya innen veszi a címet."""
+    `undecided`, „nincs”). A `knowledge-base` plugin (a forrás-pontok és a review) innen veszi a címet."""
     return _reference_pointer(conventions_text, "knowledge_base")
 
 

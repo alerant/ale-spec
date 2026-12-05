@@ -56,7 +56,7 @@ The installation needs Python 3.9 or newer; on Windows the installer picks the f
 
 ## MCP servers for the plugins
 
-The instances of the `mcp` plugin call the tools of an MCP server: at the source anchors, for example, the readers of the company knowledge base and of the Confluence pages given for the cycle, at `validate_scan` a review against a company standard ([Plugins](plugins.md#mcp)). The framework neither installs nor starts the server: the project adds it in the platform's own MCP settings.
+The instances of the plugins of the `mcp` type call the tools of an MCP server: for example, a `knowledge-base` instance reads the company knowledge base and the Confluence pages given for the cycle at the source anchors, and reviews against the company standards at `validate_scan` ([Plugins — `knowledge-base`](plugins.md#knowledge-base)), and an instance of the general `mcp` does any other MCP task ([Plugins — `mcp`](plugins.md#mcp)). The framework neither installs nor starts the server: the project adds it in the platform's own MCP settings.
 
 * **Claude Code:** the server — for example the Atlassian MCP server — goes into `.mcp.json` in the project root (or into the user settings); then the session must be restarted, because a running session does not see the new server.
 * **The other platforms:** into the platform's own MCP settings, as the platform describes; then a new session is needed too.

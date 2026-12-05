@@ -8,21 +8,13 @@ runs where a model runs — in CI with `--no-model`, or with `skip_in_ci: true`,
 recommendation, and accept the developer's answer. Leave the framework fields (`run`,
 `teardown`, `enabled`, `timeout`) to `/as-project-setup`; the plugin has no default binding.
 
-## Start from an example
+## Reading a company knowledge base? Use the `knowledge-base` plugin
 
-The plugin ships ready task files in `<platform-scripts-folder>/plugins/mcp/examples/` (in the source tree
-`prompts/plugins/mcp/examples/`). Before the questions, ask which one is closest, and recommend:
-
-- `knowledge-base-reader.md` — reads the company knowledge base (the `conventions.md` line
-  `**Céges tudásbázis:**` / `**Company knowledge base:**`) as a source of a phase; for the source
-  anchors.
-- `confluence-reader.md` — reads the Confluence pages given for the cycle (the `Confluence-oldalak`
-  / `Confluence pages` table of `cycle-sources.md`); for `cycle_open_sources` and `spec_sources`.
-- `standard-review.md` — reviews the cycle's changes against a company standard; for
-  `validate_scan`, with a stable `id`, `on_fatal: ask` and `skip_in_ci: true`.
-- none — write the task from the template below.
-
-With an example, the questions below only fill its `<...>` parts and its suggested settings.
+For reading the company knowledge base or the cycle's given Confluence pages as a phase source,
+and for a review against the company standards, recommend the factory `knowledge-base` plugin
+instead of an `mcp` instance (`./install-plugin.sh knowledge-base --path <project>` from the framework repository): its task is built in, it binds
+itself to the source anchors and `validate_scan`, and it is updated with the framework. Use an
+`mcp` instance for any other MCP task.
 
 ## Questions
 
