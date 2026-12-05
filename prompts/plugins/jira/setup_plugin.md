@@ -25,7 +25,7 @@ reason; it never stops a phase. Issues left out of a transition are `warnings` l
 
 - `read` — the issue's fields into the instance's `out_dir` (`issue.json` and a short
   `issue.md`; with `issues_from: cycle-sources` the cycle's issues in `issues.json` and
-  `issues.md`), so a later plugin or the agent can read them (e.g. at `cycle_open_sources`);
+  `issues.md`; the description in the `.md` converted from Jira wiki markup to markdown), so a later plugin or the agent can read them (e.g. at `cycle_open_sources`);
 - `comment` — a comment from the `text` template (e.g. at `after_create_pr`);
 - `transition` — a status change by the transition's NAME (e.g. "Done"), or by a point →
   status map (`transition_map`, step 5).
@@ -100,7 +100,8 @@ calls Jira; (5) ask again only the rows it names, then check again.
   `skip_issue_types` — issue types left out of the transition (e.g. `["Epic"]`, whose workflow
   has none of these statuses); fill it only when the check names such a type and the developer
   accepts leaving it out.
-  An issue already in the target status is left alone; one without the transition now is left
+  With one row in `cycle-sources.md` the transition moves the issue's neighbours too (as `read`
+  finds them); with several rows exactly those. An issue already in the target status is left alone; one without the transition now is left
   out with a `warnings` line; a stopped run (`--stopped`) makes no transition.
 - `read`: `fields` — default `summary,status,issuetype,priority,assignee,reporter,labels,description`.
 

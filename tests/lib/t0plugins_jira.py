@@ -45,7 +45,8 @@ class FakeJira:
         links = [{"type": {"name": "Relates"}, "outwardIssue": {"key": k}} for k in i["links"]]
         return {"key": key, "self": "x", "fields": {
             "summary": i["summary"], "status": {"name": i["status"]}, "issuetype": {"name": i["type"]},
-            "issuelinks": links, "description": f"description of {key}"}}
+            "issuelinks": links,
+            "description": f"description of {key}\n* with {{{{GET /health}}}} and *bold*"}}
 
     def transitions(self, key):
         if self.issues[key]["type"] == "Epic":
@@ -162,6 +163,8 @@ def _read_cycle_sources(ctx):
                 md = (out / "issues.md").read_text(encoding="utf-8")
                 if "description of " + keys[0][0] not in md:
                     problems.append(f"read {label}: az issues.md-ből hiányzik a leírás")
+                if "- with `GET /health` and **bold**" not in md or "{{" in md:
+                    problems.append(f"read {label}: a Jira wiki-jelölése nem lett markdown az issues.md-ben")
             if got != want:
                 problems.append(f"read {label}: a jegyek {got} (várt {want})")
             searches = [p for mth, p in jira.shape() if "/search" in p]
@@ -192,7 +195,7 @@ def _transition_map(ctx):
     """E8b — `transition_map` a négy ponton a ciklus minden jegyén: a story-k lépnek, a már
     célstátuszban álló jegy nem kap POST-ot és nem kerül a `warnings`-ba, az epic hiányzó
     váltása `warnings` sor okkal (a példány `PASS`); `after_create_pr --stopped` → `SKIPPED`,
-    nincs POST; ha egy jegy sem lépett → `SKIPPED`."""
+    nincs POST; egy sorral a léptetés is bejárja az epic gyerekeit; ha egy jegy sem lépett → `SKIPPED`."""
     problems = []
     jira = FakeJira()
     try:
@@ -227,10 +230,21 @@ def _transition_map(ctx):
         expect(r, 0, "SKIPPED — stopped run - no transition", problems=problems, label="--stopped")
         if len(jira.posts()) != n:
             problems.append("--stopped: POST történt")
-        root2 = _proj(ctx, "tmap-none")
-        _sources(root2, [("AD-1", "main")])
-        _instance(root2, "03-jira-move", "jira", run=[("before_implement", 10)],
+        # egy sor (az epic): a léptetés is bejárja a gyerekeit, mint az olvasás — akkor is, ha a fázis
+        # nem írta be őket a cycle-sources.md-be
+        root1 = _proj(ctx, "tmap-one-row")
+        _sources(root1, [("AD-1", "main")])
+        _instance(root1, "03-jira-move", "jira", run=[("before_implement", 10)],
                   settings=_settings(jira.url, "transition", transition_map=TMAP, project_key="AD"))
+        r = _at(ctx, root1, "before_implement")
+        expect(r, 0, "PASS — 2 of 3 issue(s) in 'In Sdd Impl'", problems=problems, label="egy sor: bejárás")
+        if [jira.issues[k]["status"] for k in ("AD-2", "AD-3")] != ["In Sdd Impl", "In Sdd Impl"]:
+            problems.append(f"egy sor: a gyerekek státusza {[jira.issues[k]['status'] for k in ('AD-2', 'AD-3')]}")
+        root2 = _proj(ctx, "tmap-none")
+        _sources(root2, [("AD-1", "main"), ("AD-4", "given")])
+        _instance(root2, "03-jira-move", "jira", run=[("before_implement", 10)],
+                  settings=_settings(jira.url, "transition", transition_map=TMAP, project_key="AD",
+                                     skip_issue_types=["Bug"]))
         r = _at(ctx, root2, "before_implement")
         expect(r, 0, "SKIPPED — no issue moved to 'In Sdd Impl'", "AD-1", problems=problems, label="egy sem lépett")
     finally:

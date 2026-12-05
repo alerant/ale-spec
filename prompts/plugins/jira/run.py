@@ -30,6 +30,8 @@ plugin_settings
                                  target status name) on the transitions endpoint, then POST its id.
                                  The name: `transition_map[<point>]` when `transition_map` is set
                                  (a point not in the map -> `SKIPPED`), else `transition`.
+                                 cycle-sources: ONE row -> that issue and its neighbours, found as
+                                 `read` finds them; SEVERAL rows -> exactly those issues.
     base_url       e.g. https://example.atlassian.net (no trailing /rest/...)
     deployment     cloud      -> Basic auth with `<e-mail>:<API token>`
                    datacenter -> Bearer auth with a personal access token (PAT)
@@ -330,6 +332,45 @@ class Jira:
             raise Skip(f"Jira answered non-JSON on {method} {path}")
 
 
+_WIKI_FENCE_RE = re.compile(r"\{(code|noformat)(?::([^}]*))?\}(.*?)\{\1\}", re.DOTALL)
+
+
+def wiki_to_md(text):
+    """Jira wiki markup (the REST v2 `description`) -> markdown, for the reports the phases read:
+    `{{x}}`, `{code}` / `{noformat}`, `hN.`, `*bold*`, `#` lists, `[text|url]`, `||header||`.
+    Unknown markup stays as it is."""
+    if not isinstance(text, str):
+        return json.dumps(text, ensure_ascii=False) if text is not None else ""
+    fences = []
+
+    def keep(m):
+        lang = (m.group(2) or "").split("|")[0].replace("language=", "").strip()
+        fences.append(f"```{lang}\n{m.group(3).strip(chr(10))}\n```")
+        return f"\x00{len(fences) - 1}\x00"
+
+    text = _WIKI_FENCE_RE.sub(keep, text.replace("\r\n", "\n"))
+    out = []
+    for line in text.split("\n"):
+        m = re.match(r"^h([1-6])\.\s+(.*)$", line)
+        if m:
+            line = "#" * min(6, int(m.group(1)) + 2) + " " + m.group(2)
+        m = re.match(r"^(#+)\s+(.*)$", line) if not m else None
+        if m:
+            line = "   " * (len(m.group(1)) - 1) + "1. " + m.group(2)
+        m = re.match(r"^(\*+)\s+(.*)$", line)
+        if m:
+            line = "  " * (len(m.group(1)) - 1) + "- " + m.group(2)
+        if line.startswith("||"):
+            cells = [c.strip() for c in line.strip().strip("|").split("||")]
+            line = "| " + " | ".join(cells) + " |\n|" + "---|" * len(cells)
+        line = re.sub(r"\{\{(.+?)\}\}", r"`\1`", line)
+        line = re.sub(r"(?<![\w*])\*(\S(?:[^*\n]*?\S)?)\*(?![\w*])", r"**\1**", line)
+        line = re.sub(r"\[([^|\]\n]+)\|([^\]\n]+)\]", r"[\1](\2)", line)
+        out.append(line)
+    text = "\n".join(out)
+    return re.sub("\x00(\\d+)\x00", lambda m: fences[int(m.group(1))], text)
+
+
 def _name(v):
     if isinstance(v, dict):
         return v.get("displayName") or v.get("name") or v.get("value") or v.get("key") or ""
@@ -352,8 +393,7 @@ def op_read(ctx, s, jira, key):
         if f.get(name):
             lines.append(f"- **{label}:** {_name(f[name])}")
     if f.get("description"):
-        lines += ["", "## Description", "", str(f["description"]) if not isinstance(f["description"], dict)
-                  else json.dumps(f["description"], ensure_ascii=False)]
+        lines += ["", "## Description", "", wiki_to_md(f["description"])]
     (ctx.out_dir / "issue.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     ctx.finish(ap.PASS, f"read {key}: {_name(f.get('summary'))}"[:300], reports=["issue.json", "issue.md"])
 
@@ -438,6 +478,36 @@ def _search(jira, s, jql, fields):
     return out
 
 
+def neighbours(jira, s, main_data, seen, plain_fields, warnings):
+    """One cycle-sources row: an epic's children (JQL `parent`, on datacenter also `"Epic Link"`),
+    another issue's linked issues. Yields `(data, "child")` for a child found by the search and
+    `(None, ("linked", key))` for a linked issue still to be read; keys in `seen` are skipped."""
+    key = main_data.get("key")
+    mf = main_data.get("fields") or {}
+    if _name(mf.get("issuetype")).lower() == "epic":
+        try:
+            found = _search(jira, s, f"parent = {key}", plain_fields)
+            if not found and str(s["deployment"]).strip().lower() == "datacenter":
+                try:
+                    found = _search(jira, s, f'"Epic Link" = {key}', plain_fields)
+                except Skip:
+                    found = []
+        except Skip as e:
+            warnings.append(f"children of epic {key} not read: {e}")
+            found = []
+        for d in found:
+            if d.get("key") and d.get("key") not in seen:
+                seen.add(d.get("key"))
+                yield d, "child"
+        return
+    for link in mf.get("issuelinks") or []:
+        other = link.get("outwardIssue") or link.get("inwardIssue") or {}
+        lk = other.get("key")
+        if lk and lk not in seen:
+            seen.add(lk)
+            yield None, ("linked", lk)
+
+
 def op_read_many(ctx, s, jira, rows):
     fields_q = _fields_param(s, ("summary", "status", "issuetype", "issuelinks"))
     plain_fields = urllib.parse.unquote(fields_q[len("?fields="):]) if fields_q else "summary,status,issuetype"
@@ -461,32 +531,15 @@ def op_read_many(ctx, s, jira, rows):
             except Skip as e:
                 warnings.append(f"{r['key']} not read: {e}")
     else:
-        key = main_data.get("key") or first["key"]
-        mf = main_data.get("fields") or {}
-        if _name(mf.get("issuetype")).lower() == "epic":
+        for d, role in neighbours(jira, s, main_data, seen, plain_fields, warnings):
+            if d is not None:
+                issues.append(_issue_entry(d, role))
+                seen.add(d.get("key"))
+                continue
             try:
-                found = _search(jira, s, f"parent = {key}", plain_fields)
-                if not found and str(s["deployment"]).strip().lower() == "datacenter":
-                    try:
-                        found = _search(jira, s, f'"Epic Link" = {key}', plain_fields)
-                    except Skip:
-                        found = []
-                for d in found:
-                    if d.get("key") not in seen:
-                        issues.append(_issue_entry(d, "child"))
-                        seen.add(d.get("key"))
+                get(role[1], "linked")
             except Skip as e:
-                warnings.append(f"children of epic {key} not read: {e}")
-        else:
-            for link in mf.get("issuelinks") or []:
-                other = link.get("outwardIssue") or link.get("inwardIssue") or {}
-                lk = other.get("key")
-                if not lk or lk in seen:
-                    continue
-                try:
-                    get(lk, "linked")
-                except Skip as e:
-                    warnings.append(f"linked issue {lk} not read: {e}")
+                warnings.append(f"linked issue {role[1]} not read: {e}")
     (ctx.out_dir / "issues.json").write_text(json.dumps({"issues": issues}, ensure_ascii=False, indent=2) + "\n",
                                              encoding="utf-8")
     lines = ["# Jira issues of the cycle", ""]
@@ -495,8 +548,7 @@ def op_read_many(ctx, s, jira, rows):
     for i in issues:
         desc = (i["fields"] or {}).get("description")
         if desc:
-            text = desc if not isinstance(desc, dict) else json.dumps(desc, ensure_ascii=False)
-            lines += ["", f"## {i['key']}: {i['title']}", "", str(text)]
+            lines += ["", f"## {i['key']}: {i['title']}", "", wiki_to_md(desc)]
     (ctx.out_dir / "issues.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     roles = {}
     for i in issues:
@@ -515,6 +567,23 @@ def transition_target(ctx, s):
             ctx.finish(ap.SKIPPED, f"transition_map has no status for {point or 'this point'} - Jira not called")
         return want
     return str(s.get("transition")).strip()
+
+
+def transition_keys(s, jira, rows):
+    """The issues a transition moves: several rows -> exactly those; ONE row -> that issue and its
+    neighbours, as `read` finds them (so the issues follow the cycle even when the phase did not
+    write the children into `cycle-sources.md`)."""
+    keys = [(r["key"], r.get("role")) for r in rows]
+    if len(rows) != 1:
+        return keys
+    try:
+        main = jira.call("GET", f"/rest/api/2/issue/{urllib.parse.quote(rows[0]['key'])}?fields=issuetype,issuelinks")
+    except Skip:
+        return keys
+    seen = {rows[0]["key"], main.get("key")}
+    for d, role in neighbours(jira, s, main, seen, "summary,status,issuetype", []):
+        keys.append((d.get("key"), "child") if d is not None else (role[1], "linked"))
+    return keys
 
 
 def op_transition_many(ctx, s, jira, keys, want):
@@ -592,7 +661,7 @@ def main():
         jira = Jira(ctx, s)
         if op == "read":
             op_read_many(ctx, s, jira, rows)
-        op_transition_many(ctx, s, jira, [(r["key"], r.get("role")) for r in rows], transition_target(ctx, s))
+        op_transition_many(ctx, s, jira, transition_keys(s, jira, rows), transition_target(ctx, s))
     branch = current_branch(ctx.project_root)
     pattern = re.compile(str(s["issue_pattern"]))
     m = pattern.search(branch or "") or pattern.search(Path(cycle.get("dir") or "").name)
