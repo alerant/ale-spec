@@ -539,6 +539,31 @@ def check_input_from_prev(cycle, rep, stage):
         rep.bad(ui("vg_input_prev_open_pass", v1=len(open_items)))
 
 
+CHECK_LOG_REL = "test-report/implement/check-log.md"
+
+
+def check_implement_sources(cycle, rep, stage):
+    """SRC1 — az `implement_sources` forrás-pont nyoma a `06` naplójában: ha a ponton példány futott,
+    a `check-log.md` `## <Források — kódolási szabályok>` alszakasza példányonként egy sort hordoz
+    (a mérés az `analyze-gate-check.py` `source_trace_problems`-é — egy szabály a két kapunak)."""
+    agc = _load_analyze_module()
+    if agc is None:
+        return
+    runs = agc.source_point_runs(cycle, "implement_sources")
+    text = read(cycle / CHECK_LOG_REL)
+    if text is None:
+        if runs:
+            rep.bad("SRC1 " + ui("ag_src1_missing", doc=CHECK_LOG_REL, point="implement_sources",
+                                 section=sec("implement_sources"),
+                                 names=", ".join(f"`{n}`" for n in runs)))
+        return
+    problems = agc.source_trace_problems(cycle, "implement_sources", CHECK_LOG_REL, text)
+    for key, params in problems:
+        rep.bad("SRC1 " + ui(key, **params))
+    if runs and not problems:
+        rep.ok(ui("vg_src1_ok", n=len(runs), doc=CHECK_LOG_REL))
+
+
 def _check_legacy_review(path, label, rep, required):
     """Egy régi ciklus egyetlen review-jelentésének kapuja: létezés ·
     befejezettség (RV-INC) · nincs `Must fix` tétel. A jelentés diagnózis (pipa
@@ -1661,6 +1686,7 @@ def main():
     check_red_proof(cycle, rep, args.stage)
     check_dod(cycle, rep, args.stage)
     check_input_from_prev(cycle, rep, args.stage)
+    check_implement_sources(cycle, rep, args.stage)
     check_review(cycle, rep, args.stage, args.require_review)
     check_test_review(cycle, rep, args.stage, args.require_test_review)
     check_report(cycle, rep, args.stage)

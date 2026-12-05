@@ -196,7 +196,7 @@ Ne kezdj spec-et, plan-t vagy implementációt. Ez a lépés kizárólag a proje
 ```bash
 python3 <platform-scripts-mappa>/plugin_loader.py list           # fázis → pont → példányok sorrendben
 python3 <platform-scripts-mappa>/plugin_loader.py list --json    # a telepített kódok (név, típus, verzió, van-e setup_plugin.md)
-python3 <platform-scripts-mappa>/plugin_loader.py catalog        # a pont-katalógus (mind a 36 pont fut)
+python3 <platform-scripts-mappa>/plugin_loader.py catalog        # a pont-katalógus (mind a 38 pont fut)
 ```
 
 A fa jelöli a kikapcsolt példányt, a hibás pontot (javasolt névvel), a hibás példányt (`✗`, a hibával) és a példány nélküli kódot. Egy hibás sort a felhasználóval javítasz. **A fa alján a „TOVÁBBI GYÁRI PLUGINOK” blokk** megmondja, hogy a projektben csak a telepített kódok látszanak, és a keret többi gyári pluginját az `install-plugin` listázza és telepíti, lépésenként, a projekt útjával: ezt a blokkot a fa megmutatásakor **szó szerint** add tovább a felhasználónak (a műveletek felajánlása előtt). Egy nem telepített kódot te nem telepítesz — a kód a felhasználó terminál-lépése, utána a példány a te dolgod (1. művelet).

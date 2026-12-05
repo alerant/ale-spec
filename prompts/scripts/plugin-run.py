@@ -18,7 +18,12 @@ első ilyennél megáll (`exit 3`), kiírja, kit kell hívni (a belépési pont,
 modell a hívás után `--resume`-mal folytatja — így a `priority`-sorrend típustól függetlenül
 pontos. A futás állapota a pont mappájában áll (`plugin-run.json`), egy megszakadt munkamenet
 után is folytatható. `--no-model` mellett (a CI shell-lépése) az `mcp` / `agent` példány
-`SKIPPED` („no model in this context”).
+`SKIPPED` („no model in this context”); a CI-ben (`alespec_plugin.in_ci()`) a
+`plugin_settings.skip_in_ci: true` `mcp` / `agent` példány modellhívás nélkül `SKIPPED`.
+
+**A válasz `warnings` mezője** (nem kötelező, bármely státusz mellett): minden szövege egy
+`⚠ <példány>: <szöveg>` sor a kimenetben, és a `plugin-run-summary.json`-ba is bekerül — a fázis a
+záró üzenetébe viszi.
 
 **A pont mappája** (az `out_dir` a pont rögzített tulajdonsága, a projekt gyökeréhez képest):
 
@@ -32,14 +37,14 @@ után is folytatható. `--no-model` mellett (a CI shell-lépése) az `mcp` / `ag
   a 09-es pontok                    <ciklus>/test-report/<fázis>/plugins/<pont>/<példány>/
                                     (<fázis>: merge-deploy-test · create-pr · merge)
 
-A kísérletes pontokon (`implement_check`, `before_deploy`, `after_deploy`, a három review-pont és a
-három forrás-pont)
+A kísérletes pontokon (`implement_check`, `before_deploy`, `after_deploy`, a három review-pont és az
+öt forrás-pont)
 a `<példány>/` előtt egy `attempt-NN/` almappa áll: az első futás `attempt-01/`, a `--attempt <n>`
 az `attempt-<n>/`. A review-pontokon (`spec_review`, `plan_code_review`, `plan_test_review`)
 előtte még egy `run-NN/`: minden új hívás (kapcsoló nélkül) a következő szabad `run-NN/`-t
 nyitja — a fázis minden minőségellenőrzése új futás —, a `--attempt n` és a `--resume` a
-legutolsóban fut. A forrás-pontokon (`spec_sources`, `plan_code_sources`, `plan_test_sources`) a
-kapcsoló nélküli hívás a legutolsó kísérletet kapja (az újrabelépés a rögzített eredményt), a
+legutolsóban fut. A forrás-pontokon (`cycle_open_sources`, `spec_sources`, `plan_code_sources`,
+`plan_test_sources`, `implement_sources`) a kapcsoló nélküli hívás a legutolsó kísérletet kapja (az újrabelépés a rögzített eredményt), a
 `--mark-stopped`-dal megállásként zárt kísérlet után a következőt nyitja. A takarítás a példány mappájának `teardown/` almappájába ír. A 09-es pontok
 mappája elrejti magát a git elől (`.gitignore` = `*`): a fázis a pont után már nem commitol.
 
@@ -48,12 +53,16 @@ mappája elrejti magát a git elől (`.gitignore` = `*`): a fázis a pont után 
   validate_scan, analyze_scan        FAIL_FIXABLE → exit 1 (a javító hurok; a `validate_scan`
                                      tételei `failure-counter --failed-item: "<példány>: <id>"`
                                      sorokban, a többi ponté `fixable-item: "<példány>: <id>"`)
+  validate_scan FAIL_FATAL egy       exit 2 `fatal-ask: "<példány>"` sorokkal: a fázis kérdez —
+  `on_fatal: ask` példánytól         újrapróbálás (`--only <példány>`, a többi eredmény marad) ·
+                                     folytatás nélküle (`--accept-skip <példány> --reason "<ok>"`:
+                                     a példány `SKIPPED`, `user_decision` mezővel, `⚠` sorral) · megállás
   spec_review, plan_code_review,     FAIL_FIXABLE → exit 1 (a fázis javít, `--attempt n --only
   plan_test_review, implement_check  <példány>`-nyal újrafuttat); egy review-pont FAIL_FIXABLE-je
                                      a fázis elfogadott külső review-ja mellett exit 2
-  spec_sources, plan_code_sources,   FAIL_FIXABLE és FAIL_FATAL → exit 1 (a fázis kérdez:
-  plan_test_sources                  újrapróbálás `--attempt n --only <példány>`-nyal, legfeljebb 3
-                                     kísérlet · folytatás forrás nélkül · megállás `--mark-stopped`-dal)
+  a forrás-pontok (cycle_open_,      FAIL_FIXABLE és FAIL_FATAL → exit 1 (a fázis kérdez:
+  spec_, plan_code_, plan_test_,     újrapróbálás `--attempt n --only <példány>`-nyal, legfeljebb 3
+  implement_sources)                 kísérlet · folytatás forrás nélkül · megállás `--mark-stopped`-dal)
   implement_check FAIL_FATAL         figyelmeztető sor, exit 0 (az ellenőrzés nem futott, a fázis
                                      lezárható); `--strict` mellett (a small-change) exit 2
   a 09-es `after_merge_deploy_test`, `after_create_pr`, `after_merge`
@@ -74,6 +83,8 @@ Használat:
   plugin-run.py --point <pont> … --attempt <n> --only <példány>   # újrafuttatás: csak a bukott példány
   plugin-run.py --point implement_check … --strict                 # a FAIL_FATAL is megállás
   plugin-run.py --point <forrás-pont> --cycle-dir <ciklus> --mark-stopped   # a forrás-pont megállása
+  plugin-run.py --point validate_scan --round-dir <kör> --accept-skip <példány> --reason "<ok>"
+                                                # `on_fatal: ask`: folytatás a példány nélkül
   plugin-run.py --preflight [--points <p1,p2>]  # a bekapcsolt `command` példányok `check`-je
   plugin-run.py --check <példány>               # egy példány `check`-je (az `/as-project-setup`)
 
@@ -94,6 +105,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 from lang_keys import fld, ui  # noqa: E402
 import plugin_loader as pl  # noqa: E402
+from alespec_plugin import in_ci  # noqa: E402
 
 STATE = "plugin-run.json"
 VALIDATE_POINTS = ("before_validate", "validate_scan", "after_validate")
@@ -107,10 +119,11 @@ PHASE_DIRS = {"before_merge_deploy_test": "merge-deploy-test", "before_deploy": 
 NINE_POINTS = tuple(PHASE_DIRS)
 # a review-pontok és a fázisuk (a külső review kivonat-fájljához)
 REVIEW_POINTS = {"spec_review": "02", "plan_code_review": "03a", "plan_test_review": "03b"}
-# a forrás-pontok (a `02` / `03a` / `03b` vázlata előtt): a kimenetük a dokumentum forrása; a
-# FAIL_FIXABLE és a FAIL_FATAL is exit 1 — a fázis kérdez (újrapróbálás / folytatás forrás nélkül /
-# megállás `--mark-stopped`-dal)
-SOURCE_POINTS = ("spec_sources", "plan_code_sources", "plan_test_sources")
+# a forrás-pontok (az `01` roadmap-blokkja, a `02` / `03a` / `03b` vázlata és a `06` első taskja előtt):
+# a kimenetük a dokumentum (a roadmap-blokk, az `implement-log`) forrása; a FAIL_FIXABLE és a FAIL_FATAL
+# is exit 1 — a fázis kérdez (újrapróbálás / folytatás forrás nélkül / megállás `--mark-stopped`-dal)
+SOURCE_POINTS = ("cycle_open_sources", "spec_sources", "plan_code_sources", "plan_test_sources",
+                 "implement_sources")
 SOURCE_RETRY_LIMIT = 3
 # a megismételhető pontok: minden hívás új futás (`run-NN/`) — a `/as-manual-test-plan` a terv minden
 # írása után (Tervezett, majd Megvalósult mód) újra szinkronizál
@@ -126,6 +139,7 @@ WARN_POINTS = ("after_merge_deploy_test", "after_create_pr", "after_merge") + RE
 CI_POINTS = ("before_validate", "validate_scan", "after_validate", "implement_check", "before_merge",
              "after_merge")
 SUBAGENTS = ("low", "medium", "high")
+MODEL_TYPES = ("mcp", "agent")
 CONTINUE, FIXABLE, STOP, CALL = 0, 1, 2, 3
 
 
@@ -362,6 +376,32 @@ def mark_stopped(args):
     return CONTINUE
 
 
+def accept_skip(args):
+    """`--accept-skip <példány> --reason "<ok>"`: egy `on_fatal: ask` példány `FAIL_FATAL`-ja után a
+    Felhasználó a folytatást választotta — a példány eredménye `SKIPPED` lesz `user_decision` mezővel
+    (az eredeti státusz, üzenet és az ok), és a pont következménye újraszámolódik."""
+    if args.point not in pl.ON_FATAL_POINTS:
+        die(ui("plr_accept_skip_not_here", point=args.point, valid=", ".join(pl.ON_FATAL_POINTS)))
+    reason = (args.reason or "").strip()
+    if not reason:
+        die(ui("plr_accept_skip_reason"))
+    root = pl.project_root()
+    pdir, cdir, _rdir = point_dir(args, root)
+    state = load_state(pdir)
+    name = args.accept_skip
+    k = f"{name}/run"
+    r = (state or {}).get("results", {}).get(k) if state and state.get("done") else None
+    if not r or r.get("status") != "FAIL_FATAL" or r.get("on_fatal") != "ask":
+        die(ui("plr_accept_skip_nothing", name=name, point=args.point))
+    r["user_decision"] = {"decision": "skip", "reason": reason, "status": r["status"], "message": r["message"]}
+    r.update(status="SKIPPED", message=ui("plr_user_skip_msg", reason=reason), items=[])
+    state["results"][k] = r
+    code = report(state, args, root, pdir, cdir)
+    state["exit"] = code
+    save_state(pdir, state)
+    return code
+
+
 def die(msg, code=STOP):
     print(msg, file=sys.stderr)
     raise SystemExit(code)
@@ -499,9 +539,15 @@ def run_point(args):
             die(ui("plr_nothing_pending", point=args.point))
     elif state and state.get("done") and not args.stopped and (state.get("exit") == STOP or state.get("stopped")):
         # a megállással zárt pont újrahívása (a teendő elvégzése után), és a megállás-ágon
-        # (`--stopped`) futott pont a valódi záráskor újra fut
+        # (`--stopped`) futott pont a valódi záráskor újra fut; `--only` mellett (az `on_fatal: ask`
+        # újrapróbálása) csak a megnevezett példányok futnak újra, a többi eredménye marad
         print(ui("plr_rerun_after_stop", point=args.point))
-        state = None
+        if args.only and not state.get("stopped"):
+            state = dict(state, results={k: v for k, v in state["results"].items()
+                                         if v["instance"] not in args.only},
+                         done=False, pending=None, exit=None)
+        else:
+            state = None
     elif state and state.get("done") and set(args.only) - {st["instance"] for st in state.get("order") or []}:
         # utólag bekötött példány pótlása egy már lefutott ponton: a korábbi eredmények maradnak,
         # csak a `--only` új példányai futnak (lent, a sorrend bővítésével)
@@ -555,6 +601,14 @@ def run_point(args):
             data = {"contract": pl.CONTRACT, "status": "SKIPPED", "message": "no model in this context",
                     "items": [], "reports": []}
             pl.write_json(out_dir / pl.RESULT_NAME, data)
+        elif inst.code.type in MODEL_TYPES and (inst.config.get("plugin_settings") or {}).get("skip_in_ci") is True \
+                and in_ci():
+            # a modellel futó példány a CI-ben nem hívható (nincs kit kérdezni, nincs személyes
+            # bejelentkezés): `skip_in_ci: true` mellett modellhívás nélkül SKIPPED
+            data = {"contract": pl.CONTRACT, "status": "SKIPPED",
+                    "message": "skip_in_ci: CI run — the model instance was not called",
+                    "items": [], "reports": []}
+            pl.write_json(out_dir / pl.RESULT_NAME, data)
         else:
             write_input(inst, step["kind"], out_dir, root, args.point, cycle, state.get("stopped"))
             sub = None
@@ -589,7 +643,8 @@ def entry(step, inst, data, out_dir, root):
             "type": inst.code.type if inst and inst.code else None,
             "out_dir": rel(out_dir, root), "status": data["status"], "message": data["message"],
             "items": data.get("items") or [], "reports": data.get("reports") or [],
-            "instructions": data.get("instructions")}
+            "instructions": data.get("instructions"), "warnings": data.get("warnings") or [],
+            "on_fatal": inst.on_fatal if inst else "stop"}
 
 
 def ask_model(state, args, root, pdir):
@@ -635,7 +690,7 @@ def report(state, args, root, pdir, cdir=None):
         print(ui("plr_none_bound", point=point))
     warn_only = state.get("stopped") or point in WARN_POINTS
     fatal = fixable = False
-    failed_items = []
+    failed_items, ask_items = [], []
     for r in results:
         head = f"  {r['instance']} ({r.get('code') or '?'}, {r.get('type') or '?'})" + \
                (" [teardown]" if r["kind"] == "teardown" else "") + f": {r['status']} — {r['message']}"
@@ -648,6 +703,10 @@ def report(state, args, root, pdir, cdir=None):
             print(ui("plr_instructions_head"))
             for line in r["instructions"].splitlines():
                 print("    | " + line)
+        for w in r.get("warnings") or []:
+            print(f"⚠ {r['instance']}: {w}")
+        if r.get("user_decision"):
+            print(ui("plr_user_skip_warn", name=r["instance"], reason=r["user_decision"]["reason"]))
         if not r["status"].startswith("FAIL"):
             continue
         if r["kind"] == "teardown" or warn_only:
@@ -659,6 +718,10 @@ def report(state, args, root, pdir, cdir=None):
             failed_items.append(r["instance"])
             continue
         if r["status"] == "FAIL_FATAL":
+            if point in pl.ON_FATAL_POINTS and r.get("on_fatal") == "ask":
+                # `on_fatal: ask`: nem megállás — a fázis megkérdezi a Felhasználót
+                ask_items.append(r["instance"])
+                continue
             if point == "implement_check" and not state.get("strict"):
                 # az ellenőrzés el sem indult: a fázis lezárható, a záró üzenet figyelmeztet
                 print(ui("plr_warn_fatal_check", name=r["instance"]), file=sys.stderr)
@@ -674,6 +737,15 @@ def report(state, args, root, pdir, cdir=None):
         print(ui("plr_review_accepted", point=point), file=sys.stderr)
     if fatal or accepted or (fixable and point not in FIXABLE_POINTS):
         print(ui("plr_stop", point=point), file=sys.stderr)
+        return STOP
+    if ask_items:
+        cmd = resume_cmd(args).rsplit(" --resume", 1)[0]
+        cmd = " ".join(w for w in cmd.split(" ") if w != "--only" and w not in args.only)
+        for name in ask_items:
+            print(f"fatal-ask: \"{name}\"")
+        print(ui("plr_fatal_ask", point=point, n=len(ask_items),
+                 retry=cmd + "".join(f" --only {n}" for n in ask_items),
+                 skip=cmd + f" --accept-skip {ask_items[0]} --reason \"<…>\""))
         return STOP
     if fixable and point in SOURCE_POINTS:
         for name in failed_items:
@@ -838,6 +910,8 @@ def main(argv=None):
     ap.add_argument("--preflight", action="store_true", help=ui("plr_h_preflight"))
     ap.add_argument("--points", help=ui("plr_h_points"))
     ap.add_argument("--check", metavar="INSTANCE", help=ui("plr_h_check"))
+    ap.add_argument("--accept-skip", metavar="INSTANCE", help=ui("plr_h_accept_skip"))
+    ap.add_argument("--reason", help=ui("plr_h_reason"))
     args = ap.parse_args(argv)
     try:
         from secrets_env import load_secrets
@@ -865,11 +939,14 @@ def main(argv=None):
         die(ui("plr_attempt_not_here", point=args.point, valid=", ".join(ATTEMPT_POINTS)))
     if args.mark_stopped and args.point not in SOURCE_POINTS:
         die(ui("plr_mark_stopped_not_here", point=args.point, valid=", ".join(SOURCE_POINTS)))
-    unknown = [n for n in args.only if not (pl.project_root() / pl.PROJECT_DIR / n).is_dir()]
+    unknown = [n for n in args.only + ([args.accept_skip] if args.accept_skip else [])
+               if not (pl.project_root() / pl.PROJECT_DIR / n).is_dir()]
     if unknown:
         die(ui("pl_no_instance", name=", ".join(unknown)))
     if args.mark_stopped:
         return mark_stopped(args)
+    if args.accept_skip:
+        return accept_skip(args)
     return run_point(args)
 
 

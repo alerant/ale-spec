@@ -288,7 +288,7 @@ A válaszod végén kötelezően helyezz el egy közvetlen, kattintható linket 
 
 ### PASS
 
-A felsorolt kategóriák minden tesztje átment (bizonyítékkal, a kör `results.json`-jában), minden task `[x]`, a `validate_scan` minden pluginja `PASS` vagy `SKIPPED` (a `SKIPPED` okát a riport kimondja), az `after_validate` pont nem állt meg, **a kódreview lefutott, és a kör „<sec:round_findings>” táblájában nincs nyitott `<status:must_fix>`**, és a két kapu tiszta volt minden javítás után.
+A felsorolt kategóriák minden tesztje átment (bizonyítékkal, a kör `results.json`-jában), minden task `[x]`, a `validate_scan` minden pluginja `PASS` vagy `SKIPPED` (a `SKIPPED` okát a riport kimondja; a Felhasználó döntésével — `on_fatal: ask` után — kihagyott példányt egy `⚠` sor), az `after_validate` pont nem állt meg, **a kódreview lefutott, és a kör „<sec:round_findings>” táblájában nincs nyitott `<status:must_fix>`**, és a két kapu tiszta volt minden javítás után.
 
 > **🔴 A PASS forrása kizárólag teljes kör lehet.** Ha az utolsó kör **gyors** volt, **nincs PASS**: indíts egy teljes megerősítő kört, és annak az eredményéből dönts. Ellenőrzés: a lezárandó `## <sec:round> N` blokk fejlécében `— <status:round_type_full>` áll, és a lépés-táblában szerepel a nehéz teszt (vagy a kihagyás indoka), a statikus ellenőrzések **és a lefutott kódreview**. **Kivétel a segédkód-kör** (a belépő `PRODUCT-CHANGE: no` + `QUICK-CATEGORY: yes` sora után): a zöld segédkód-kör PASS — a fejlécben `— <status:round_type_support>`, a lépés-táblában a gyors tesztek és a kihagyott lépések sorai; a záró kapu újramér, és ha közben termék-változás jött, a segédkód-kör nem érvényes.
 

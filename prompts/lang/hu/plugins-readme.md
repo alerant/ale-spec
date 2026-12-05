@@ -22,7 +22,7 @@ Ez a mappa a **projekté**, és **követett**: a projekt plugin-**példányai** 
 }
 ```
 
-A `plugin` a telepített kódot nevezi meg; a `run` és a `teardown` köti a példányt a fázisok pontjaihoz; a `plugin_settings` a pluginé. Titok sosem kerül ide — csak a változó neve, az érték a `.alespec-secrets/`-ben él. A teljes leírás (a pontok, a plugin válasza, a gyári pluginok): a keret dokumentációjának „Pluginok” oldala (`.alespec-docs/plugins.md`), vagy kérdezd az `/as-help`-et.
+A `plugin` a telepített kódot nevezi meg; a `run` és a `teardown` köti a példányt a fázisok pontjaihoz; a választható `on_fatal` (`stop` | `ask`, csak a `validate_scan`-en) mondja meg, hogy a példány `FAIL_FATAL`-ja megállítsa-e a validálást, vagy a fázis kérdezzen; a `plugin_settings` a pluginé. Titok sosem kerül ide — csak a változó neve, az érték a `.alespec-secrets/`-ben él. A teljes leírás (a pontok, a plugin válasza, a gyári pluginok): a keret dokumentációjának „Pluginok” oldala (`.alespec-docs/plugins.md`), vagy kérdezd az `/as-help`-et.
 
 ## A kód része
 

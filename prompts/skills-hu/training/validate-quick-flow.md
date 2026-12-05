@@ -230,7 +230,7 @@ A commit előtt **nem** kérsz megerősítést. **Fázishatár:** a commit azono
 
 ### PASS
 
-Egy zöld kör (teljes, gyors vagy segédkód-kör) — a felsorolt kategóriák minden tesztje átment (bizonyítékkal, a kör `results.json`-jában), minden task `[x]`, a `validate_scan` minden pluginja `PASS` vagy `SKIPPED`, és **a kódreview lefutott, nyitott `<status:must_fix>` nélkül** —, **vagy a gyakorló elfogadás** a körkorlát után (`training-round.py accept`).
+Egy zöld kör (teljes, gyors vagy segédkód-kör) — a felsorolt kategóriák minden tesztje átment (bizonyítékkal, a kör `results.json`-jában), minden task `[x]`, a `validate_scan` minden pluginja `PASS` vagy `SKIPPED` (az `on_fatal: ask` utáni, a Felhasználó döntésével kihagyott példány `⚠` sorral), és **a kódreview lefutott, nyitott `<status:must_fix>` nélkül** —, **vagy a gyakorló elfogadás** a körkorlát után (`training-round.py accept`).
 
 Teendők:
 1. **A kör lezárva:** a `training-round.py close` zárja (zöld kör — a riport, a futás-napló és gyors kör után a gyakorló rekord kész), vagy a `training-round.py accept` (a gyakorló elfogadás).

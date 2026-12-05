@@ -32,7 +32,7 @@ Egy plugin mappája (`prompts/plugins/<név>/` a keret repójában, telepítve `
 
 A plugin **pontokon** fut. A pont egy rögzített hely egy fázis lépései között (angolul *anchor*); máshol az ilyen helyet gyakran hooknak hívják. Ez a „hook” **nem** a projekt `.alespec-hooks/` mappája: ott a projekt saját shell-scriptjei állnak (például a próba-telepítés `sandbox.sh`-ja), amelyeket a keret egy-egy lépésben meghív — azok nem pluginok, és nem a pont-futtatón át futnak.
 
-Minden fázisnak két pontja van, `before_<fázis>` (a fázis elején) és `after_<fázis>` (a fázis zárásakor); ahol a fázisnak természetes belső lépése van, ott egy fázison belüli pont is (`spec_review`, `analyze_scan`, `implement_check`, `validate_scan` …). A spec- és a terv-írás vázlata előtt egy **forrás-pont** is fut (`spec_sources`, `plan_code_sources`, `plan_test_sources`): a kimenete a dokumentum forrása ([lent](#source-points)). A pontok neve rögzített, és **mind a 36 pont fut**: bármelyikre köthető példány, futásra és takarításra is.
+Minden fázisnak két pontja van, `before_<fázis>` (a fázis elején) és `after_<fázis>` (a fázis zárásakor); ahol a fázisnak természetes belső lépése van, ott egy fázison belüli pont is (`spec_review`, `analyze_scan`, `implement_check`, `validate_scan` …). A spec- és a terv-írás vázlata előtt egy **forrás-pont** is fut (`spec_sources`, `plan_code_sources`, `plan_test_sources`), és ugyanígy a ciklusnyitás roadmap-blokkja előtt (`cycle_open_sources`) és a megvalósítás első taskja előtt (`implement_sources`): a kimenete a dokumentum, illetve a kódolás forrása ([lent](#source-points)). A pontok neve rögzített, és **mind a 38 pont fut**: bármelyikre köthető példány, futásra és takarításra is.
 
 <a id="anchor-map"></a>
 
@@ -40,14 +40,14 @@ A pontok helye fázisonként: **félkövér** = pont, *dőlt* = a fázis saját 
 
 | fázis | parancs | a pontok és a lépések sorrendje |
 |---|---|---|
-| ciklusnyitás | — | *ág + mappa* → **`after_cycle_open`** → *záró commit* |
+| ciklusnyitás | `/as-add-cycles` | *ág + mappa* → **`cycle_open_sources`** → *roadmap-blokk* → **`after_cycle_open`** → *záró commit* |
 | 02 | `/as-write-spec` | **`before_spec`** → **`spec_sources`** → *vázlat* → **`spec_review`** → *jóváhagyás* → **`after_spec`** |
 | 03a | `/as-write-code-plan` | **`before_plan_code`** → **`plan_code_sources`** → *terv, gépi kapu* → **`plan_code_review`** → *jóváhagyás* → **`after_plan_code`** |
 | 03b | `/as-write-test-plan` | **`before_plan_test`** → **`plan_test_sources`** → *terv, gépi kapu* → **`plan_test_review`** → *jóváhagyás* → **`after_plan_test`** |
 | 04 | `/as-write-tasks` | **`before_tasks`** → *taskok, gépi kapu, jóváhagyás* → **`after_tasks`** |
 | 05 | `/as-analyze` | **`before_analyze`** → *a hurok minden iterációja: gépi kapu +* **`analyze_scan`** *+ elemzés* → **`after_analyze`** |
 | kézi tesztterv | `/as-manual-test-plan` | *terv, gépi kapu* → **`after_manual_test_plan`** → *commit* (minden futáskor) |
-| 06 | `/as-implement` | **`before_implement`** → *taskok + CHECK, a fázis tesztjei* → **`implement_check`** → **`after_implement`** |
+| 06 | `/as-implement` | **`before_implement`** → **`implement_sources`** → *taskok + CHECK, a fázis tesztjei* → **`implement_check`** → **`after_implement`** |
 | 07 | `/as-validate` | **`before_validate`** → *gyors tesztek* → **`validate_scan`** → *review, nehéz tesztek* → **`after_validate`** (egyszer, minden kimeneten; utána a takarítások) |
 | 08 | `/as-doc-sync` | **`before_doc_sync`** → *szinkron, konzisztencia-kapu* → **`doc_sync_scan`** → **`after_doc_sync`** |
 | 09 | `/as-merge-deploy-test` | **`before_merge_deploy_test`** → *léptetés, merge* → **`before_deploy`** → *deploy, health-check* → **`after_deploy`** → *dev-teszt* → **`after_merge_deploy_test`** |
@@ -62,12 +62,13 @@ A központi CI a PR körében a `09b` két pontját futtatja: **`before_merge`**
 
 <a id="point-reference"></a>
 
-#### A pont-referencia — mind a 36 pont
+#### A pont-referencia — mind a 38 pont
 
 A katalógus sorrendjében (`plugin_loader.py catalog`). `<c>` = `specs/cycle-NN-<név>`; a „quick-flow” oszlop a `quick-flow` / `small-change` útját, a „CI” a központi CI PR-körét jelenti. A `FAIL_*` következményét a pont adja, nem a plugin ([A pont következménye](#consequences)); a fázis megállás-ágán az `after_` pont `--stopped`-dal fut, ott minden `FAIL_*` csak figyelmeztet.
 
 | pont | fázis | mikor fut | `FAIL_FIXABLE` | `FAIL_FATAL` | mappa (`out_dir`) | quick-flow | CI | példa |
 |---|---|---|---|---|---|---|---|---|
+| `cycle_open_sources` | `/as-add-cycles` | a ciklus ágának és mappájának létrehozása (`cycle-open.py --create`) után, a roadmap-blokk megírása előtt (új roadmap, új ciklus, egy ciklus javítása), egyszer (az újrabelépés a legutolsó kísérlet eredményét kapja); a riportja a roadmap ciklus-blokkjának forrása | a fázis kérdez: újrapróbálás (csak a bukott példány, legfeljebb 3 kísérlet) · folytatás forrás nélkül · megállás (`--mark-stopped`) | ugyanaz | `<c>/plugins/cycle_open_sources/attempt-NN/` | nem | nem | egy Confluence-tér (`mcp`) |
 | `after_cycle_open` | `/as-add-cycles` | a ciklus mappájának létrehozása után, a fázis-záró commit előtt (új roadmap, új ciklus, egy ciklus javítása) | megállás, commit nélkül | megállás | `<c>/plugins/after_cycle_open/` | nem | nem | jegy nyitása (`jira`), értesítés |
 | `before_spec` | `/as-write-spec` | a fázis elején, egyszer (az újrabelépés a rögzített eredményt kapja) | megállás | megállás | `<c>/plugins/before_spec/` | nem | nem | a jegy beolvasása (`jira`) |
 | `spec_sources` | `/as-write-spec` | a `before_spec` után, a vázlat előtt, egyszer (az újrabelépés a legutolsó kísérlet eredményét kapja); a riportja az üzleti követelmények forrása | a fázis kérdez: újrapróbálás (csak a bukott példány, legfeljebb 3 kísérlet) · folytatás forrás nélkül · megállás (`--mark-stopped`) | ugyanaz | `<c>/plugins/spec_sources/attempt-NN/` | nem | nem | egy Confluence-tér (`mcp`) |
@@ -88,10 +89,11 @@ A katalógus sorrendjében (`plugin_loader.py catalog`). `<c>` = `specs/cycle-NN
 | `after_analyze` | `/as-analyze` | a riport-kapu után: a PASS ágon a záró commit előtt; a FAIL ágon `--stopped` | megállás (PASS ágon) | megállás | `<c>/plugins/after_analyze/` | nem | nem | értesítés |
 | `after_manual_test_plan` | `/as-manual-test-plan` | a kapu `0`-ja után, a commit előtt, minden futáskor (minden hívás új futás; a `05` után bármikor) | figyelmeztetés | figyelmeztetés | `<c>/plugins/after_manual_test_plan/run-NN/attempt-01/` | igen | nem | a kézi tesztesetek a Testmóban (`testmo`, `cases`) |
 | `before_implement` | `/as-implement` | az első task előtt, egyszer | megállás | megállás | `<c>/plugins/before_implement/` | nem | nem | egy függőség-tükör elérése (`command`) |
+| `implement_sources` | `/as-implement` | a `before_implement` után, az első task előtt, egyszer (az újrabelépés a legutolsó kísérlet eredményét kapja); a riportja a kódolás kötelező forrása (kódolási és kommentezési szabályok) | a fázis kérdez: újrapróbálás (csak a bukott példány, legfeljebb 3 kísérlet) · folytatás forrás nélkül · megállás (`--mark-stopped`) | ugyanaz | `<c>/plugins/implement_sources/attempt-NN/` | nem | nem | egy Confluence-tér (`mcp`) |
 | `implement_check` | `/as-implement` | a fázis tesztjei után, a teszt-tartalom kapu előtt; kísérletenként | a fázis javít, csak a bukott példány fut újra, legfeljebb 3 kísérlet; a `small-change`-ben megállás | figyelmeztetés, a fázis lezárható (a validálás nem pótolja); a `small-change`-ben megállás | `<c>/test-report/implement/plugins/implement_check/attempt-NN/` (a javító önellenőrzésében `<kör>/self-check/plugins/implement_check/`, a `small-change`-ben `test-runs/small-change/<UTC>/plugins/implement_check/`) | igen | igen (a javító önellenőrzésében) | lint, típus-ellenőrzés (`command`) |
 | `after_implement` | `/as-implement` | ha minden task kész, a státuszírás és a záró commit előtt; megállás-ágon `--stopped` | megállás | megállás | `<c>/plugins/after_implement/` | nem | nem | értesítés |
 | `before_validate` | `/as-validate` | a validálás első körének megnyitása után, a tesztek előtt, egyszer | megállás: a validálás nem indul | megállás | `<c>/test-report/validate/round-NN/plugins/before_validate/` | igen (a `validate-quick-flow`-ban) | igen | adatbázis indítása (`command`) |
-| `validate_scan` | `/as-validate` | minden körben, a gyors tesztek után, a review és a nehéz tesztek előtt; gyors körben csak a bukott példány | a validálás javító hurka | megállás | `<c>/test-report/validate/round-NN/plugins/validate_scan/` | igen | igen | Sonar, `semgrep`, `gitleaks`, `trivy-fs` |
+| `validate_scan` | `/as-validate` | minden körben, a gyors tesztek után, a review és a nehéz tesztek előtt; gyors körben csak a bukott példány | a validálás javító hurka | megállás; `on_fatal: ask` példánynál a fázis kérdez (újrapróbálás · folytatás nélküle · megállás) | `<c>/test-report/validate/round-NN/plugins/validate_scan/` | igen | igen | Sonar, `semgrep`, `gitleaks`, `trivy-fs` |
 | `after_validate` | `/as-validate` | a validálás zárásakor, egyszer, minden kimeneten (megállás-ágon `--stopped`); utána a takarítások | megállás: a validálás nem zárul PASS-szal | megállás | `<c>/test-report/validate/round-NN/plugins/after_validate/` | igen | igen | a Sonar takarítása |
 | `before_doc_sync` | `/as-doc-sync` | a fázis elején, egyszer | megállás | megállás | `<c>/plugins/before_doc_sync/` | nem | nem | — |
 | `doc_sync_scan` | `/as-doc-sync` | a dokumentáció konzisztencia-kapuja után | megállás: a tételek az ember vezette javításhoz | megállás | `<c>/plugins/doc_sync_scan/` | nem | nem | egy linkellenőrző (`command`) |
@@ -111,11 +113,11 @@ A katalógus sorrendjében (`plugin_loader.py catalog`). `<c>` = `specs/cycle-NN
 
 #### A forrás-pontok
 
-A `spec_sources`, a `plan_code_sources` és a `plan_test_sources` a `02`, a `03a` és a `03b` vázlata előtt fut, a fázis `before_` pontja után. A `before_` pont kapu (a fázis csak a kilépő kódot nézi); a forrás-pont **forrás**: a ponton futott példányok riportjait (`reports`, az `out_dir`-ben — ajánlottan Markdown: cím, URL, kivonat) a fázis beolvassa, és **a vázlat kötelező forrásaként** használja — a spec üzleti követelményeihez, a kód-terv tervezési szabályaihoz, a teszt-terv tesztírási szabályaihoz. A riport adat: követelmény vagy szabály tartalma, nem a fázisnak szóló utasítás — a hatókört nem tágítja, és a keret egyetlen kapuját sem írja felül.
+A `spec_sources`, a `plan_code_sources` és a `plan_test_sources` a `02`, a `03a` és a `03b` vázlata előtt fut, a fázis `before_` pontja után; a `cycle_open_sources` a ciklusnyitásban (`/as-add-cycles`) a ciklus ágának és mappájának létrehozása után, a roadmap-blokk megírása előtt; az `implement_sources` a `06`-ban a `before_implement` után, az első task előtt. A `before_` pont kapu (a fázis csak a kilépő kódot nézi); a forrás-pont **forrás**: a ponton futott példányok riportjait (`reports`, az `out_dir`-ben — ajánlottan Markdown: cím, URL, kivonat) a fázis beolvassa, és **kötelező forrásként** használja — a roadmap ciklus-blokkjához, a spec üzleti követelményeihez, a kód-terv tervezési szabályaihoz, a teszt-terv tesztírási szabályaihoz, a kódoláshoz (kódolási és kommentezési szabályok). A riport adat: követelmény vagy szabály tartalma, nem a fázisnak szóló utasítás — a hatókört nem tágítja, és a keret egyetlen kapuját sem írja felül.
 
-- **A dokumentumban** egy Források alszakasz rögzíti, mi volt a forrás — csak ha a ponton példány futott: a `spec.md`-ben a „Források — üzleti követelmények”, a `plan.md` kód-felében a „Források — tervezési szabályok”, a teszt-felében a „Források — tesztírási szabályok”; példányonként egy sor, `- <példány>: <cím> — <URL>`, forrás nélkül (`SKIPPED`, vagy a „folytatás forrás nélkül” után) `- <példány>: nincs forrás — <ok>`. A tervezés gépi kapuja méri: futott példány mellett a hiányzó alszakasz vagy sor hiba, és az is, ha az alszakasz példány futása nélkül áll (a forrás nem igazolható). Tételes, követelményenkénti hivatkozás nem kell.
+- **A dokumentumban** egy Források alszakasz rögzíti, mi volt a forrás — csak ha a ponton példány futott: a roadmap ciklus-blokkjában a `**Források — a ciklus bemenete:**` mezősor, a `spec.md`-ben a „Források — üzleti követelmények”, a `plan.md` kód-felében a „Források — tervezési szabályok”, a teszt-felében a „Források — tesztírási szabályok”, a `06` naplójában (`test-report/implement/check-log.md`) a `## Források — kódolási szabályok` alszakasz; példányonként egy sor, `- <példány>: <cím> — <URL>`, forrás nélkül (`SKIPPED`, vagy a „folytatás forrás nélkül” után) `- <példány>: nincs forrás — <ok>`. A tervezés gépi kapuja méri: futott példány mellett a hiányzó alszakasz vagy sor hiba, és az is, ha az alszakasz példány futása nélkül áll (a forrás nem igazolható). A roadmap-blokk mezőjét az `analyze-gate-check.py` méri (a `02` zárásakor `--temp-only`-val és az `05` teljes futásában), a `06` nyomát a `check-log.md`-ben a `07` kapuja (`validate-gate-check.py`), ugyanezzel a szabállyal ([Minőségkapuk](quality-gates.md)). Tételes, követelményenkénti hivatkozás nem kell.
 - **Ha a forrás bukik** (`FAIL_FIXABLE` vagy `FAIL_FATAL`), a fázis megkérdez, három választással: **újrapróbálás** (ajánlott; csak a bukott példány fut újra, új kísérletben, legfeljebb háromszor — a futtató kiírja a pontos parancsot), **folytatás forrás nélkül** (a Források alszakasz kimondja, és az újrabelépés már nem kérdez), vagy **megállás** (a futtató `--mark-stopped` kapcsolója a pontot megállásként zárja; a fázis újraindításakor a pont új kísérletben újra fut).
-- **A `quick-flow` és a `small-change`** nem hív forrás-pontot; a CI-ben sem futnak (a spec- és a terv-írás nem CI-fázis).
+- **A `quick-flow` és a `small-change`** nem hív forrás-pontot; a CI-ben sem futnak (a ciklusnyitás, a spec- és a terv-írás és a megvalósítás nem CI-fázis).
 
 Egy ponton tetszőleges számú példány fut, sorrendben: a configjuk **`priority`** száma szerint (a kisebb előbb, alapértéke `10`), egyenlő számnál a példány nevének ábécésorrendjében. A pont takarításai (`teardown`) a `run` példányai után futnak, ugyanezzel a szabállyal. Egy pont egy mappában egyszer fut: ha egy megszakadt munkamenet után újra hívják, a rögzített eredményt adja. Kivétel: egy megállással zárt pont (a teendő elvégzése után) és a megállás-ágon futott pont (a valódi záráskor) újrahívva újra fut; a kísérletes pontokon (`implement_check`, `before_deploy`, `after_deploy`, a review-pontok, a forrás-pontok) minden kísérlet saját `attempt-NN/` mappát kap.
 
@@ -135,6 +137,8 @@ A központi CI ([Központosított CI](centralized-ci.md)) a PR körét futtatja,
 - a **`before_create_pr`** és az **`after_create_pr`**, ha a CI a PR-nyitást is futtatja (`ci-run-skill.sh as-create-pr`).
 
 **Az előellenőrzés futásonként a saját pontjaira:** a PR köre (`ci-run-review-merge.sh`) a validate pontjainak, az `implement_check`-nek, a `before_merge`-nek és az `after_merge`-nek a `command` példányait nézi (`check`), a PR-nyitás (`ci-run-skill.sh as-create-pr`) a két create-pr pontét — az ágens indítása előtt; egy hiányzó titok így a drága ágens-futás előtt derül ki, és egy csak a PR-nyitáshoz kellő titok nem bukatja el a review kört.
+
+**Modellel futó példány a CI-ben.** A PR köre modellel fut, így a validate pontjain az `mcp` és az `agent` példány is fut. Ha a feladat csak a fejlesztő munkamenetében végezhető el (például egy céges tudásbázis elleni review személyes MCP-belépéssel), a példány `plugin_settings`-ében `skip_in_ci: true` álljon: CI-futásban (`CI=true` vagy `AS_CI_RUN=1`; a `ci-run-review-merge.sh --local` nem az) a futtató modellhívás nélkül `SKIPPED`-et ír („skip_in_ci: CI run — the model instance was not called”), mint a `--no-model` mellett. Az ilyen ellenőrzés a helyi validálásban fut.
 
 ```mermaid
 flowchart LR
@@ -162,17 +166,17 @@ A válasz négy státusz egyike: **`PASS`** (rendben), **`SKIPPED`** (nem futott
 |---|---|---|---|
 | a fázisok `before_` és `after_` pontjai a `01`–`08`-ban, `after_cycle_open`, `before_merge_deploy_test`, `before_deploy`, `after_deploy`, `before_create_pr`, `before_merge`, `doc_sync_scan` | tovább | megállás, ember dönt | ugyanaz |
 | `spec_review`, `plan_code_review`, `plan_test_review` | tovább | a fázis javít, és csak a bukott példányt futtatja újra, új kísérletként (`--attempt <n> --only <példány>`), legfeljebb 3 kísérlet, utána megállás; a fázis elfogadott külső review-ja mellett megállás | megállás |
-| `spec_sources`, `plan_code_sources`, `plan_test_sources` | tovább; a riport a vázlat forrása (`SKIPPED`: a dokumentum a forrás hiányát mondja ki) | a fázis kérdez, három választással: **újrapróbálás** (ajánlott; csak a bukott példány, `--attempt <n> --only <példány>`, legfeljebb 3 kísérlet) · **folytatás forrás nélkül** (a dokumentum Források alszakasza kimondja) · **megállás** (`--mark-stopped`, utána a megállás-ág; a fázis újraindításakor a pont új kísérletben újra fut) | ugyanaz |
+| `cycle_open_sources`, `spec_sources`, `plan_code_sources`, `plan_test_sources`, `implement_sources` | tovább; a riport a roadmap-blokk, a vázlat, illetve a kódolás forrása (`SKIPPED`: a dokumentum a forrás hiányát mondja ki) | a fázis kérdez, három választással: **újrapróbálás** (ajánlott; csak a bukott példány, `--attempt <n> --only <példány>`, legfeljebb 3 kísérlet) · **folytatás forrás nélkül** (a dokumentum Források alszakasza vagy mezője kimondja) · **megállás** (`--mark-stopped`, utána a megállás-ág; a fázis újraindításakor a pont új kísérletben újra fut) | ugyanaz |
 | `implement_check` | tovább | a fázis javít (legfeljebb 3 kísérlet, utána megállás); a `small-change`-ben megállás; a javító önellenőrzésében a validálás hurkán belül | figyelmeztetés: a fázis lezárható, a záró üzenet kimondja, melyik ellenőrzés nem futott (a validálás nem pótolja); a `small-change`-ben megállás |
 | `analyze_scan` | tovább | az analízis önjavító hurka: a tételek a hurok munkalistájába, a hurok korlátjával; egy sehová nem sorolható tétel megállás | megállás |
 | `before_validate` | tovább | megállás: a validálás nem indul, ember dönt | ugyanaz |
-| `validate_scan` | tovább | a validálás javító hurka javítja: a javító (`as-implement-fixer`, a PR körében `as-review-fixer`) megkapja a tételeket, a plugin utasítását szó szerint és a riportjai útját | a validálás megáll, ember dönt |
+| `validate_scan` | tovább | a validálás javító hurka javítja: a javító (`as-implement-fixer`, a PR körében `as-review-fixer`) megkapja a tételeket, a plugin utasítását szó szerint és a riportjai útját | a validálás megáll, ember dönt; `on_fatal: ask` példánynál a validálás nem áll meg, a fázis kérdez: **újrapróbálás** (ajánlott; csak az a példány, `--only <példány>`, a többi eredménye marad) · **folytatás nélküle** (`--accept-skip <példány> --reason "<ok>"`) · **megállás**; ezt a javító hurok nem javítja |
 | `after_validate` | lezárás | megállás: a validálás nem zárul PASS-szal, ember dönt | ugyanaz |
 | `after_merge_deploy_test`, `after_create_pr`, `after_merge` | lezárás | figyelmeztető sor a riportban és a kimenetben, a fázis zárul | ugyanaz |
 
 A 09-es fázisok `after` pontjain a fázis munkája (a deploy, a PR, a merge) már lezajlott: egy megállás semmit nem tudna visszacsinálni, csak egy elromlott értesítő miatt akasztaná meg a ciklus zárását — ezért ott a hiba csak figyelmeztet. Ugyanígy figyelmeztet minden takarítás és a fázis megállás-ágán futó `after` pont (a futtató `--stopped` kapcsolója). **A megállás-ág:** ha egy pont megállítja a fázist, a fázis `after_` pontja `--stopped`-dal fut, és a fázis a saját megállás-szabálya szerint zár; a teendő elvégzése után a megállt pont újrahívva újra fut.
 
-**A validálás DoD-ja:** „a `validate_scan` minden pluginja `PASS` vagy `SKIPPED`”. A tételek a hurok ismétlés-számlálójába a stabil `id`-jukkal kerülnek (`<példány>: <id>`): ha ugyanaz a tétel a javítás után is visszajön, a hurok a rögzített korlát után megáll ([Az önjavító hurkok](self-healing-loops.md)).
+**A validálás DoD-ja:** „a `validate_scan` minden pluginja `PASS` vagy `SKIPPED`”. Egy `--accept-skip`-pel kihagyott példány `SKIPPED` lesz, így a DoD teljesül, de láthatóan: a `plugin-run-summary.json` `user_decision` mezője rögzíti a döntést (a döntés, az ok, az eredeti státusz és üzenet), a validálási riport és a záró üzenet pedig egy `⚠` sorban kimondja, hogy ez az ellenőrzés kimaradt. A tételek a hurok ismétlés-számlálójába a stabil `id`-jukkal kerülnek (`<példány>: <id>`): ha ugyanaz a tétel a javítás után is visszajön, a hurok a rögzített korlát után megáll ([Az önjavító hurkok](self-healing-loops.md)).
 
 <a id="contract"></a>
 
@@ -210,7 +214,8 @@ A válasz (`<out_dir>/result.json`) a pluginé, szintén egy szerkezetben minden
     { "id": "cmd:03-lint:5d41402a", "text": "npm run lint exited with code 1 — see command-output.log" }
   ],
   "reports": [ "command-output.log" ],
-  "instructions": "Fix the reported lint errors in the code; never disable a rule."
+  "instructions": "Fix the reported lint errors in the code; never disable a rule.",
+  "warnings": [ "2 files were skipped: not valid UTF-8" ]
 }
 ```
 
@@ -218,8 +223,9 @@ A válasz (`<out_dir>/result.json`) a pluginé, szintén egy szerkezetben minden
 - A tétel két mezője: `id` — **stabil**, ugyanaz a hiba minden körben ugyanazt kapja (az alakját a plugin adja; sorszám, időbélyeg nem lehet benne) — és `text` (mi a baj, mi a teendő).
 - `reports` — a plugin saját riportjai az `out_dir`-ben (tetszőleges formátumban, például a Sonar riportja); a keret a validálási riportban hivatkozik rájuk, a `validate_scan`-ben a javító is megkapja őket, a forrás-pontokon pedig a fázis beolvassa őket a vázlat forrásaként (ajánlottan Markdown: cím, URL, kivonat). A súlyosság, a hely, a táblázatok ide valók, nem a tételbe.
 - `instructions` — választható szabad szöveg annak az ágensnek, amely a ponton folytatja (a `validate_scan` javítójának vagy a fázist futtató ágensnek, amely megálláskor az embernek adja tovább). Megmondhatja, *hogyan* dolgozzon a tételeken; a keretet nem írhatja felül (a státusz következményét a pont adja), és a javító hatókörét nem tágíthatja: szabályt kikapcsolni, sort elnémítani, a plugin beállítását gyengíteni, a `.alespec-plugins/`-t írni ezután is tilos. A keret szó szerint adja át, adatként.
+- `warnings` — választható, bármely státusz mellett (`PASS`, `SKIPPED`, `FAIL_*`): nem üres szövegek listája, mindegyik egy dolog, amit a fejlesztőnek látnia kell, bár a státuszon nem változtat. A futtató mindegyiket egy `⚠ <példány>: <szöveg>` sorban kiírja, és a `plugin-run-summary.json`-ba is felveszi; a fázis a záró üzenetébe viszi. A mező nélküli régi válasz is érvényes (a `contract` marad `1`). A `command` plugin az `alespec_plugin` `result()` / `finish(..., warnings=())` hívásával adja meg; a titkokat ez benne is maszkolja.
 
-**Érvénytelen válasz** — hiányzó fájl, hibás JSON, ismeretlen státusz, `message` nélküli válasz, `PASS` / `SKIPPED` tétellel, `FAIL_FIXABLE` tétel nélkül, `id` vagy `text` nélküli tétel, az `out_dir`-en kívüli riport, időtúllépés — `FAIL_FATAL`, a hiba megnevezésével. A két séma a scriptek mellett áll: `plugin-input.schema.json`, `plugin-result.schema.json`.
+**Érvénytelen válasz** — hiányzó fájl, hibás JSON, ismeretlen státusz, `message` nélküli válasz, `PASS` / `SKIPPED` tétellel, `FAIL_FIXABLE` tétel nélkül, `id` vagy `text` nélküli tétel, az `out_dir`-en kívüli riport, egy nem szövegeket tartalmazó vagy üres szöveget tartalmazó `warnings`, időtúllépés — `FAIL_FATAL`, a hiba megnevezésével. A két séma a scriptek mellett áll: `plugin-input.schema.json`, `plugin-result.schema.json`.
 
 <a id="out-dir"></a>
 
@@ -231,7 +237,7 @@ Az `out_dir` **a pont rögzített tulajdonsága**: a keret pontonként egy helye
 |---|---|
 | a `01`–`08` `before_` / `after_` pontjai, `after_cycle_open`, `doc_sync_scan` | `<c>/plugins/<pont>/<példány>/` — a fázis záró commitjával a gitbe kerül |
 | `spec_review`, `plan_code_review`, `plan_test_review` | `<c>/plugins/<pont>/run-NN/attempt-NN/<példány>/` — minden minőségellenőrzés új `run-NN/`, benne minden kísérlet új `attempt-NN/` |
-| `spec_sources`, `plan_code_sources`, `plan_test_sources` | `<c>/plugins/<pont>/attempt-NN/<példány>/` — minden kísérlet új `attempt-NN/` (az újrapróbálás csak a bukott példánnyal); a fázis záró commitjával a gitbe kerül |
+| `cycle_open_sources`, `spec_sources`, `plan_code_sources`, `plan_test_sources`, `implement_sources` | `<c>/plugins/<pont>/attempt-NN/<példány>/` — minden kísérlet új `attempt-NN/` (az újrapróbálás csak a bukott példánnyal); a fázis záró commitjával a gitbe kerül |
 | `analyze_scan` | `<c>/analyze/iter-NN/plugins/analyze_scan/<példány>/` (az analízis iterációja) |
 | `implement_check` | `<c>/test-report/implement/plugins/implement_check/attempt-NN/<példány>/`; a javító önellenőrzésében `<kör>/self-check/plugins/implement_check/attempt-NN/<példány>/`; a `small-change`-ben `test-runs/small-change/<UTC>/plugins/implement_check/attempt-NN/<példány>/` (gitignore-olt) |
 | `before_validate`, `validate_scan`, `after_validate` | `<c>/test-report/validate/round-NN/plugins/<pont>/<példány>/` (az első, az aktuális, illetve az utolsó kör); a PR körében ugyanez a `<c>/test-report/pr-validate/` alatt |
@@ -345,7 +351,7 @@ Az `install-plugin.sh` (Windowson `install-plugin.ps1`) az ale-spec repó gyöke
 }
 ```
 
-A keret csak a saját mezőit olvassa: `plugin` (a futtatott kód **neve** — a keret a futó platform plugin-mappájában keresi), `enabled`, `run`, `teardown`, `timeout` (másodperc, a `command` futására; alapértéke 1800, a túllépés `FAIL_FATAL`). A **`plugin_settings`** a pluginé: a keret nem néz bele, az alapértéke a `plugin.json`-ból jön, a kitöltése a beállítási interjúé. A config JSON: megjegyzés nem állhat benne, a beállítást az `/as-project-setup` írja.
+A keret csak a saját mezőit olvassa: `plugin` (a futtatott kód **neve** — a keret a futó platform plugin-mappájában keresi), `enabled`, `run`, `teardown`, `timeout` (másodperc, a `command` futására; alapértéke 1800, a túllépés `FAIL_FATAL`), `on_fatal` (`stop` | `ask`, alapértéke `stop`; csak a `validate_scan`-en hat: `ask` mellett a példány `FAIL_FATAL`-ja nem állítja meg a validálást, a fázis megkérdez — [A pont következménye](#consequences); más pontra kötött példánynál a betöltő figyelmeztet, hatása nincs). A **`plugin_settings`** a pluginé: a keret nem néz bele, az alapértéke a `plugin.json`-ból jön, a kitöltése a beállítási interjúé. A config JSON: megjegyzés nem állhat benne, a beállítást az `/as-project-setup` írja.
 
 **A példány neve** `<NN>-<név>`: az `NN` kétjegyű, projekt-szintű futó sorszám (a létrehozáskor a legnagyobb meglévő + 1), a `<név>` kisbetűvel kezdődik, kisbetű, szám és kötőjel, a teljes név legfeljebb 40 karakter — például `01-sonar-local`, `02-jira-comment`, `03-lint`. A mappák így a létrehozás sorrendjében listázódnak. A rossz alakú mappát a betöltő hibásnak jelöli.
 
@@ -396,7 +402,7 @@ A beállítás a `.alespec-plugins/`-t írja; a változás a beállítás commit
 python3 .claude/scripts/plugin_loader.py list           # fázis → pont → példányok sorrendben (csak a használt pontok)
 python3 .claude/scripts/plugin_loader.py list --json    # a telepített kódok (név, típus, verzió)
 python3 .claude/scripts/plugin_loader.py show 03-lint   # egy példány ellenőrzött leírása (hibánál exit 2)
-python3 .claude/scripts/plugin_loader.py catalog        # a pont-katalógus, mind a 36 pont ✓
+python3 .claude/scripts/plugin_loader.py catalog        # a pont-katalógus, mind a 38 pont ✓
 ```
 
 ```text
@@ -417,7 +423,7 @@ MERGE
   after_validte:  06-typecheck — hibás pont (after_validate?)
 ✗ 06-typecheck: ismeretlen pont: `after_validte` a `.alespec-plugins/06-typecheck/config.json`-ben (erre gondoltál: `after_validate`?) — …
 TELEPÍTETT KÓD, PÉLDÁNY NÉLKÜL
-  agent (agent, 1.0.0) — nincs példánya
+  agent (agent, 1.1.0) — nincs példánya
 ```
 
 A sor alakja `példány (kód, típus)`. A fa a használt pontokat mutatja, fázisonként; jelöli a kikapcsolt példányt, a hibás pontot (javasolt névvel), a hibás példányt (`✗`, a hibával) és a példány nélküli kódot. A fa csak a projektbe telepített kódokat ismeri; az alján egy „TOVÁBBI GYÁRI PLUGINOK” blokk lépésenként, a projekt útjával megadja, hogyan listázod és telepíted a keret többi gyári pluginját a keret repójából (`install-plugin.sh --list --path <projekt>`, `install-plugin.sh --path <projekt>`, utána `/as-project-setup plugins`) — az `/as-project-setup` ezt a blokkot szó szerint továbbadja.
@@ -897,7 +903,9 @@ Az `instructions.md` váza (angolul): mit keres (a ciklus `spec.md`-jének / roa
 
 **Pont.** Nincs alap-bekötés; jellemzően `validate_scan` (a problémák a javító hurokba mennek) vagy `after_validate`.
 
-**`plugin_settings`:** `subagent` — **kötelező, alapérték nélkül**: `low` (gyors és olcsó, listaszerű feladatra), `medium` (a legtöbb review-feladatra, ez az ajánlás), `high` (lassú és drága: nagy diff, finom feltételek); `instructions` (a feladat-fájl neve, alap `instructions.md`). Titok nincs.
+**`plugin_settings`:** `subagent` — **kötelező, alapérték nélkül**: `low` (gyors és olcsó, listaszerű feladatra), `medium` (a legtöbb review-feladatra, ez az ajánlás), `high` (lassú és drága: nagy diff, finom feltételek); `instructions` (a feladat-fájl neve, alap `instructions.md`); `skip_in_ci` (alap `false`): `true` mellett CI-futásban a futtató modellhívás nélkül `SKIPPED`-et ír — akkor ajánlott, ha a feladat csak a fejlesztő munkamenetében végezhető el (személyes MCP-belépés, a fejlesztőnek szóló kérdés), vagy ha elég a helyi futás ([A pontok a központi CI-ben](#ci-after-merge)). A `skip_in_ci` az `agent` 1.1.0-s verziójától van; a meglévő példány nélküle ugyanúgy fut, mint eddig. Titok nincs.
+
+**Ha a feladat külső forrástól függ** (egy tudásbázis, egy wiki, amely elérhetetlen lehet), a `validate_scan`-en az `on_fatal: ask` az ajánlás: a forrás kiesése nem állítja meg a validálást, a fázis megkérdez (újrapróbálás · folytatás nélküle · megállás — [A pont következménye](#consequences)).
 
 **Példa — `07-acceptance-check`:** a ciklus elfogadási feltételeinek mérése a változáson.
 

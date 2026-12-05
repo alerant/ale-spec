@@ -11,7 +11,8 @@
       "server": "",
       "tool": "",
       "check_tool": "",
-      "instructions": "instructions.md"
+      "instructions": "instructions.md",
+      "skip_in_ci": false
     }
   }
 }

@@ -243,7 +243,7 @@ In the block above the value of `<PHASE-TAG>` in this phase is: **`07-validate`*
 
 ### PASS
 
-A green round (full, quick or support-code) — every test passed (with evidence — TR1/TR2), every point of the DoD is met, every task is `[x]`, every plugin of `validate_scan` is `PASS` or `SKIPPED`, the test report gate (TR3) is `exit 0`, `test-substance-check.py` is `exit 0`, and **the code review ran, without an open `<status:must_fix>` (RV1)** —, **or the training acceptance** after the round limit (`training-round.py accept`: without its record the closing gate does not let it through).
+A green round (full, quick or support-code) — every test passed (with evidence — TR1/TR2), every point of the DoD is met, every task is `[x]`, every plugin of `validate_scan` is `PASS` or `SKIPPED` (an instance skipped by the User's decision after `on_fatal: ask` with a `⚠` line), the test report gate (TR3) is `exit 0`, `test-substance-check.py` is `exit 0`, and **the code review ran, without an open `<status:must_fix>` (RV1)** —, **or the training acceptance** after the round limit (`training-round.py accept`: without its record the closing gate does not let it through).
 
 Steps:
 1. **The round is closed:** by `training-round.py close` (a green round — the report, the run log and, after a quick round, the training record are ready) or by `training-round.py accept` (the training acceptance).

@@ -55,7 +55,8 @@ the input (`input.json`), the instance's task (`instructions.md`) and where the 
   "message": "one sentence: what happened",
   "items": [ { "id": "<stable id>", "text": "<what is wrong / what to do>" } ],
   "reports": [ "agent-report.md" ],
-  "instructions": "optional free text for the agent that continues at the point"
+  "instructions": "optional free text for the agent that continues at the point",
+  "warnings": [ "optional: one line per thing the developer should see, with any status" ]
 }
 ```
 
@@ -69,6 +70,10 @@ the input (`input.json`), the instance's task (`instructions.md`) and where the 
   example `ac-` + the acceptance criterion's number); never from a line number that moves, a
   timestamp, the order of your findings or a random value.
 - `reports` are paths relative to `out_dir`, inside it. All text in English. Valid UTF-8 JSON.
+- `warnings` is optional, with any status: a list of non-empty strings, each a thing the developer
+  should see although it does not change the status. The runner prints each as
+  `⚠ <instance>: <text>`, and the phase carries it into its closing message. Anything else than a
+  list of non-empty strings makes the answer invalid.
 
 ## `action: check`
 

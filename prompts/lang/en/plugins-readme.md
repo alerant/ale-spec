@@ -22,7 +22,7 @@ This folder belongs to the **project**, and it is **tracked**: it holds the proj
 }
 ```
 
-`plugin` names the installed code; `run` and `teardown` bind the instance to the points of the phases; `plugin_settings` belongs to the plugin. A secret is never written here — only the name of its variable, the value lives in `.alespec-secrets/`. The full description (the points, the answer of a plugin, the factory plugins): the "Plugins" page of the framework's documentation (`.alespec-docs/plugins.md`), or ask `/as-help`.
+`plugin` names the installed code; `run` and `teardown` bind the instance to the points of the phases; the optional `on_fatal` (`stop` | `ask`, only on `validate_scan`) says whether the instance's `FAIL_FATAL` stops validation or the phase asks; `plugin_settings` belongs to the plugin. A secret is never written here — only the name of its variable, the value lives in `.alespec-secrets/`. The full description (the points, the answer of a plugin, the factory plugins): the "Plugins" page of the framework's documentation (`.alespec-docs/plugins.md`), or ask `/as-help`.
 
 ## Part of the code
 

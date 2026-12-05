@@ -59,7 +59,8 @@ for every `mcp` instance; the instance's `instructions.md` says what this partic
   "message": "one sentence: what happened",
   "items": [ { "id": "<stable id>", "text": "<what is wrong / what to do>" } ],
   "reports": [ "mcp-reply.md" ],
-  "instructions": "optional free text for the agent that continues at the point"
+  "instructions": "optional free text for the agent that continues at the point",
+  "warnings": [ "optional: one line per thing the developer should see, with any status" ]
 }
 ```
 
@@ -70,6 +71,10 @@ for every `mcp` instance; the instance's `instructions.md` says what this partic
   file says (for example `nblm-` + a slug of the violated guideline, or rule + file); never
   from a line number that moves, a timestamp, the order of the reply or a random value.
 - `reports` are paths relative to `out_dir`, inside it. Always list the raw reply.
+- `warnings` is optional, with any status: a list of non-empty strings, each a thing the developer
+  should see although it does not change the status (a page that could not be read, a limit that
+  was reached). The runner prints each as `⚠ <instance>: <text>`, and the phase carries it into its
+  closing message. Anything else than a list of non-empty strings makes the answer invalid.
 - All text in English.
 
 ## Answers when something is missing

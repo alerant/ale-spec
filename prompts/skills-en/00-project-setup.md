@@ -196,7 +196,7 @@ Do not start a spec, plan, or implementation. This step only records the project
 ```bash
 python3 <platform-scripts-mappa>/plugin_loader.py list           # phase → anchor → instances in order
 python3 <platform-scripts-mappa>/plugin_loader.py list --json    # the installed codes (name, type, version, whether setup_plugin.md exists)
-python3 <platform-scripts-mappa>/plugin_loader.py catalog        # the anchor catalog (all 36 anchors run)
+python3 <platform-scripts-mappa>/plugin_loader.py catalog        # the anchor catalog (all 38 anchors run)
 ```
 
 The tree marks a disabled instance, an invalid anchor (with a suggested name), an invalid instance (`✗`, with the error) and a code without an instance. You fix an invalid line with the user. **At the bottom of the tree the "MORE FACTORY PLUGINS" block** says that the project only shows the installed codes, and that `install-plugin` lists and installs the framework's other factory plugins, step by step, with the project's path: when you show the tree, pass this block on to the user **verbatim** (before offering the operations). You do not install a code that is not installed — the code is the user's terminal step, the instance after it is yours (operation 1).

@@ -5,7 +5,8 @@ You configure one instance of the general `agent` plugin: `.alespec-plugins/<ins
 folder. At its point a read-only subagent does the task and writes the plugin answer (see
 `agent.md`); it runs no commands, so it works from the cycle's diff and changed-file list (the
 runner prepares them) and the cycle's files. The instance only runs where a model runs — in CI
-with `--no-model` it is `SKIPPED`. Explain each question in one or two sentences, give a
+with `--no-model` it is `SKIPPED`, and with `skip_in_ci: true` the runner skips it in every CI run
+without calling the model. Explain each question in one or two sentences, give a
 recommendation, and accept the developer's answer. Leave the framework fields (`run`, `teardown`,
 `enabled`, `timeout`) to `/as-project-setup`; the plugin has no default binding.
 
@@ -25,9 +26,17 @@ recommendation, and accept the developer's answer. Leave the framework fields (`
    (coverage, a test log), set up a `command` instance with a smaller priority at the same point
    that writes it into its own out_dir, and name that file in `instructions.md`.
 4. **Point** — usually `validate_scan` (problems go to the fix loop) or `after_validate`; for a
-   document or rule source a source point (`spec_sources`, `plan_code_sources`,
-   `plan_test_sources` — the report becomes a source of the spec / plan). Warn if
-   the point also runs without a model (CI `after_merge`): there the instance is `SKIPPED`.
+   document or rule source a source point (`cycle_open_sources`, `spec_sources`,
+   `plan_code_sources`, `plan_test_sources`, `implement_sources` — the report becomes a source of
+   the roadmap block, the spec, the plan or the coding). Warn if the point also runs without a
+   model (CI `after_merge`): there the instance is `SKIPPED`.
+5. **In CI** (`skip_in_ci`) — default `false`. Recommend `true` when the task needs something only
+   the developer's session has (a personal MCP login, a question to the developer), or when a
+   local run is enough: in a CI run the runner then answers `SKIPPED` without calling the model.
+6. **When the task cannot be done on `validate_scan`** (`on_fatal`, a framework field written by
+   `/as-project-setup`) — `stop` (default: validation stops) or `ask` (validation asks the
+   developer: retry · continue without this check · stop). Recommend `ask` when the task depends on
+   an outside source that may be down (a knowledge base, a wiki).
 
 `instructions` stays `instructions.md` unless the developer wants another file name. No secrets:
 the subagent gets none.

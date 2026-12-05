@@ -210,7 +210,9 @@ class Context:
 
     # ── the answer ────────────────────────────────────────────────────────────
 
-    def result(self, status, message, items=(), reports=(), instructions=None):
+    def result(self, status, message, items=(), reports=(), instructions=None, warnings=()):
+        """The answer as a dict (masked). `warnings`: optional texts the runner prints as
+        `⚠ <instance>: <text>` lines with any status, and the phase carries into its closing message."""
         if status not in STATUSES:
             raise ValueError(f"unknown status: {status!r}")
         data = {"contract": CONTRACT, "status": status, "message": self.mask(message)}
@@ -221,11 +223,14 @@ class Context:
             data["reports"] = [str(r) for r in reports]
         if instructions:
             data["instructions"] = self.mask(instructions)
+        warnings = [self.mask(w) for w in (warnings or ()) if str(w).strip()]
+        if warnings:
+            data["warnings"] = warnings
         return data
 
-    def finish(self, status, message, items=(), reports=(), instructions=None, code=0):
+    def finish(self, status, message, items=(), reports=(), instructions=None, code=0, warnings=()):
         """Write `<out_dir>/result.json` (masked) and exit."""
-        data = self.result(status, message, items, reports, instructions)
+        data = self.result(status, message, items, reports, instructions, warnings)
         for rel in data.get("reports", []):
             p = self.out_dir / rel
             if p.is_file() and self._secrets:
