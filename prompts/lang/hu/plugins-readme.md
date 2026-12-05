@@ -2,7 +2,7 @@
 
 # `.alespec-plugins/` — a projekt plugin-példányai
 
-Ez a mappa a **projekté**, és **követett**: a projekt plugin-**példányai** állnak benne, a telepített platformok közösen használják. Egy mappa egy példány: `.alespec-plugins/<NN>-<név>/config.json` (például `01-sonar-local/config.json`); az `mcp` és az `agent` példány mellett az `instructions.md` is itt áll. Az `mcp` példány feladatához a kód gyári mintákat ad (`<platform-scripts-folder>/plugins/mcp/examples/`: tudásbázis-olvasó, a ciklus Confluence-oldalainak olvasója, standard szerinti review); a `/as-project-setup plugins` ezekből indul.
+Ez a mappa a **projekté**, és **követett**: a projekt plugin-**példányai** állnak benne, a telepített platformok közösen használják. Egy mappa egy példány: `.alespec-plugins/<NN>-<név>/config.json` (például `01-sonar-local/config.json`); az `mcp` és az `agent` példány mellett az `instructions.md` is itt áll. Az `mcp` példány feladatához a kód gyári mintákat ad (`<platform-scripts-folder>/plugins/mcp/examples/`: tudásbázis-olvasó, a ciklus Confluence-oldalainak olvasója, standard szerinti review); a `/as-project-setup plugins` ezekből indul. A `jira` példány a ciklus jegyeit a `cycle-sources.md`-ből is veheti (`issues_from: cycle-sources`), és a `transition_map`-pel a ciklus pontjain lépteti őket; a nem léptethető jegyek `⚠` sorként jelennek meg.
 
 ## Kód és példány
 

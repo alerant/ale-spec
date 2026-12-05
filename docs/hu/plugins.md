@@ -137,7 +137,9 @@ A központi CI ([Központosított CI](centralized-ci.md)) a PR körét futtatja,
 - az **`after_merge`** jelentése a CI-ben: **a PR körének zárása**. A CI-belépő shellje hívja, egyszer, **minden kimeneten** — a zöld ág végén a pipa után, és a megállás ágán is (az ágens előtti megálláskor is) —, **modell nélkül** (`--no-model`): a `command` példányok rendesen futnak, az `mcp` és az `agent` példány `SKIPPED` („no model in this context”). Nem hívja a `--dry-run`, egy már lezárt kör ismételt futása és a verseny miatti kilépés (a forrás-ág közben továbblépett — az új futás zár);
 - a **`before_create_pr`** és az **`after_create_pr`**, ha a CI a PR-nyitást is futtatja (`ci-run-skill.sh as-create-pr`).
 
-**Az előellenőrzés futásonként a saját pontjaira:** a PR köre (`ci-run-review-merge.sh`) a validate pontjainak, az `implement_check`-nek, a `before_merge`-nek és az `after_merge`-nek a `command` példányait nézi (`check`), a PR-nyitás (`ci-run-skill.sh as-create-pr`) a két create-pr pontét — az ágens indítása előtt; egy hiányzó titok így a drága ágens-futás előtt derül ki, és egy csak a PR-nyitáshoz kellő titok nem bukatja el a review kört.
+**Az előellenőrzés futásonként a saját pontjaira:** a PR köre (`ci-run-review-merge.sh`) a validate pontjainak, az `implement_check`-nek, a `before_merge`-nek és az `after_merge`-nek a `command` példányait nézi (`check`), a PR-nyitás (`ci-run-skill.sh as-create-pr`) a két create-pr pontét — az ágens indítása előtt; egy hiányzó titok így a drága ágens-futás előtt derül ki, és egy csak a PR-nyitáshoz kellő titok nem bukatja el a review kört. Az előellenőrzés a pont titkait akkor is nézi, ha a példány azon a ponton a CI-ben nem dolgozik.
+
+**A `jira` váltó példánya a CI-ben.** Egy `transition_map`-es `jira` példány a CI-ben a `before_validate` ponton nem vált (`SKIPPED`): a PR köre újra futtatja a validálás pontjait, és a már `In Human Review` státuszban álló jegy nem léphet vissza; az `after_create_pr` vált, ha a CI nyitja a PR-t. A példány `check`-je a CI-ben csak a titkokat nézi, Jirát nem hív — de a titkokat igen: **központi CI mellett az Atlassian-token mindig álljon a CI titok-tárában**, különben a PR körének előellenőrzése a `before_validate`-re kötött példányon megáll. A megoldás a token, nem a `skip_in_ci` ([`jira`](#jira)).
 
 **Modellel futó példány a CI-ben.** A PR köre modellel fut, így a validate pontjain az `mcp` és az `agent` példány is fut. Ha a feladat csak a fejlesztő munkamenetében végezhető el (például egy céges tudásbázis elleni review személyes MCP-belépéssel), a példány `plugin_settings`-ében `skip_in_ci: true` álljon: CI-futásban (`CI=true` vagy `AS_CI_RUN=1`; a `ci-run-review-merge.sh --local` nem az) a futtató modellhívás nélkül `SKIPPED`-et ír („skip_in_ci: CI run — the model instance was not called”), mint a `--no-model` mellett. Az ilyen ellenőrzés a helyi validálásban fut.
 
@@ -364,7 +366,7 @@ A `.alespec-plugins/` a projekt fájlja: a kódreview látja, de a validálás j
 
 A configba (követett fájl) csak a titok **neve** kerül, az értéke soha: `"token_env": "JIRA_COMMENT_02_TOKEN"`. Az érték helyben a `.alespec-secrets/` egy fájljában áll (`NÉV=érték` sorok; gitignore-olt, Claude Code-on a `permissions.deny` is védi), a CI-ben a titok-tárból jön, környezeti változóként. A sorrend: környezeti változó → `.alespec-secrets/` → `.alespec-env/`. A `command` plugin az `alespec_plugin.py`-on át olvassa, és a válaszban, a riportban maszkolja; az `mcp` hitelesítése a szerveré, az `agent` titkot nem kap.
 
-**A név:** az `/as-project-setup` javasolja, `<PÉLDÁNY>_<NN>_<NÉV>` alakban, nagybetűvel — a `02-jira-comment` példány tokenje `JIRA_COMMENT_02_TOKEN`, a `03-team-slack` webhookja `TEAM_SLACK_03_WEBHOOK_URL`; felülírhatod. Így két példány titka nem ütközik. Az értéket te írod be — az értéket senki nem kéri: a példány `check`-je (`plugin-run.py --check <példány>`) a még sehol nem álló titok-neveket üres sorként a `.alespec-secrets/local.env`-be írja (`SONAR_REMOTE_02_TOKEN=`; a fájl létrejön, ha nincs), és egy `🔑` sorban kiírja; neked csak szerkesztőben az `=` után be kell írnod az értéket (`echo … >>`-val ne: az a shell előzményeibe írja). Az ágens a fájlt nem olvassa —, a `check` csak azt nézi, hogy a név be van-e töltve. Egy példány törlésekor az `/as-project-setup` kiírja, mely titoknevek maradtak fölöslegesen.
+**A név:** az `/as-project-setup` javasolja, `<PÉLDÁNY>_<NN>_<NÉV>` alakban, nagybetűvel — a `02-jira-comment` példány tokenje `JIRA_COMMENT_02_TOKEN`, a `03-team-slack` webhookja `TEAM_SLACK_03_WEBHOOK_URL`; felülírhatod. Így két példány titka nem ütközik. Az értéket te írod be — az értéket senki nem kéri: a példány `check`-je (`plugin-run.py --check <példány>`) a még sehol nem álló titok-neveket üres sorként a `.alespec-secrets/local.env`-be írja (`SONAR_REMOTE_02_TOKEN=`; a fájl létrejön, ha nincs), és egy `🔑` sorban kiírja; neked csak szerkesztőben az `=` után be kell írnod az értéket (`echo … >>`-val ne: az a shell előzményeibe írja). Az ágens a fájlt nem olvassa —, a `check` csak azt nézi, hogy a név be van-e töltve. Központi CI mellett a CI-pontra kötött `command` példány titka akkor is a titok-tárba kell, ha a példány azon a ponton a CI-ben nem dolgozik: a `jira` váltó példányának tokenjét a PR körének előellenőrzése a `before_validate` miatt mindig keresi ([A pontok a központi CI-ben](#ci-after-merge)). Egy példány törlésekor az `/as-project-setup` kiírja, mely titoknevek maradtak fölöslegesen.
 
 <a id="instances"></a>
 
@@ -459,7 +461,7 @@ A sor alakja `példány (kód, típus)`. A fa a használt pontokat mutatja, fáz
 | [`mcp`](#mcp) | `mcp` | egy MCP-szerver egy vagy több eszközének hívása, legfeljebb `max_calls`-szor, a példány feladata szerint | nincs | igen (példány nélkül) |
 | [`agent`](#agent) | `agent` | egy csak olvasó alágens a példány feladatával | nincs | igen (példány nélkül) |
 | [`webhook`](#webhook) | `command` | üzenet Slack- vagy Teams-webhookra | nincs (a 09-es `after` pontokra) | nem |
-| [`jira`](#jira) | `command` | Jira-jegy olvasása, komment, státusz-váltás | nincs | nem |
+| [`jira`](#jira) | `command` | Jira-jegy olvasása (a ciklus jegyei egy epic gyerekeivel vagy a kapcsolt jegyekkel), komment, státusz-váltás — a ciklus pontjain a ciklus minden jegyén | nincs | nem |
 | [`testmo`](#testmo) | `command` | a validálás JUnit-eredményei Testmo automation run-okként, a teszt-leltár `TI-…` tételei Testmo-tesztesetként kategóriánként, az eredmények hozzájuk kötve, a ciklus kézi teszttervének `TG-NN` csoportjai kézi tesztesetként | nincs (`results` → `after_validate`, `cases` → `after_manual_test_plan` + `after_doc_sync`) | nem |
 
 Az alfejezetek a `plugin_settings` fontos kulcsait sorolják; a teljes lista és az alapértékek a plugin `plugin.json`-jában, a kérdések a `setup_plugin.md`-ben állnak. A `check` mindegyiknél a beállítás végén fut: `python3 <platform-scripts-mappa>/plugin-run.py --check <példány>`.
@@ -1006,13 +1008,32 @@ Write `acceptance-report.md` in the out_dir (criterion, verdict, evidence) and l
 
 ### `jira`
 
-**Mire való.** Példányonként egy Jira-művelet a ciklus jegyén: **`read`** (a jegy mezői az `out_dir`-be — `issue.json` és egy rövid `issue.md` —, így egy későbbi plugin vagy az ágens olvashatja), **`comment`** (komment a `text` sablonból), **`transition`** (státusz-váltás az átmenet neve szerint, például „Done”). A jegyszám a ciklus ágnevéből jön (az ágnév-sablon `<jira>` helyőrzője, [A ciklusok](concepts.md)); ha az ágban nincs, a ciklus mappájának nevéből. Jira REST API v2. Egy sikertelen hívás (nincs jegyszám, elérhetetlen szerver, HTTP-hiba, ismeretlen átmenet) `SKIPPED`, az okkal — fázist nem állít meg. Több művelet = több példány (például `02-jira-read`, `04-jira-comment`, `05-jira-done`).
+**Mire való.** Példányonként egy Jira-művelet: **`read`** (a jegy mezői az `out_dir`-be — `issue.json` és egy rövid `issue.md` —, így egy későbbi plugin vagy az ágens olvashatja), **`comment`** (komment a `text` sablonból), **`transition`** (státusz-váltás az átmenet neve szerint, például „Done”, vagy pontonként egy térkép szerint, lent). Jira REST API v2. Egy sikertelen hívás (nincs jegyszám, nincs `cycle-sources.md`, elérhetetlen szerver, HTTP-hiba, ismeretlen átmenet) `SKIPPED`, az okkal — fázist nem állít meg. Több művelet = több példány (például `02-jira-read`, `04-jira-comment`, `05-jira-move`).
 
-**Pont.** Nincs alap-bekötés. Ajánlott: `read` → `before_validate`; `comment` → `after_create_pr` vagy `after_merge_deploy_test`; `transition` → `after_merge`. **Egy beolvasztáshoz kötött példány** (egy „Done”-ra váltó `transition` az `after_merge`-en) `skip_in_ci: true`-val álljon: a központi CI-ben az `after_merge` a PR körének zárása, beolvasztás nélkül ([fent](#ci-after-merge)).
+**Melyik jegyen (`issues_from`).** `branch` (az alapérték, az 1.0.0-s viselkedés): a jegyszám a ciklus ágnevéből jön (az ágnév-sablon `<jira>` helyőrzője, [A ciklusok](concepts.md)); ha az ágban nincs, a ciklus mappájának nevéből. `cycle-sources`: a ciklus `cycle-sources.md` fájljának *Jira-jegyek* táblájában álló jegyek ([Ciklus-artefaktumok](cycle-artifacts.md)); hiányzó fájlnál vagy üres táblánál `SKIPPED`, az okkal. A `comment` mindig az ág jegyén fut.
 
-**`plugin_settings`:** `operation` (`read` · `comment` · `transition`), `base_url` (például `https://yourcompany.atlassian.net`, `/rest/...` nélkül), `deployment` (`cloud` — e-mail és API-token, Basic hitelesítéssel; `datacenter` — személyes hozzáférési token, Bearer), `user_env` (csak Cloudnál: az e-mail-címet tartó változó neve), `token_env` (a token változójának neve), `issue_pattern` (a jegyszám mintája, alap `[A-Z][A-Z0-9]+-\d+`), `text` (a komment sablonja, a `webhook` helyőrzőivel és az `{issue}`-val), `transition` (az átmenet neve), `fields` (a `read` mezői), `skip_in_ci` / `only_in_ci`, `http_timeout`.
+**`read` a ciklus jegyein** (`issues_from: cycle-sources`). Ha a táblában egy sor áll, a példány azt a jegyet és a szomszédait olvassa: egy epic gyerekeit (JQL `parent = <kulcs>`; Cloudon `GET /rest/api/2/search/jql`, datacenteren `GET /rest/api/2/search`, ott az `"Epic Link"` mezővel is, ha a `parent` semmit sem talál), más jegynél a hozzá kapcsolt jegyeket. Több sornál pontosan azokat a jegyeket. A kimenet `issues.json` és `issues.md`: jegyenként a kulcs, a szerep (`main` · `given` · `child` · `linked`), a típus, a cím, a státusz és a mezők. Az `/as-add-cycles` az `issues.json`-ból egészíti ki a `cycle-sources.md` tábláját (a gyerek és a hivatkozott jegyek soraival). Egy nem olvasható szomszéd egy `warnings` sor; ha már az első jegy sem olvasható, `SKIPPED`.
 
-**Titok:** a token (és Cloudnál az e-mail-cím), a `.alespec-secrets/`-ben: `JIRA_COMMENT_02_TOKEN=…`, `JIRA_COMMENT_02_USER=nev@example.com`; a CI-ben a titok-tárban ugyanezeken a neveken. A token soha nem kerül a kimenetbe.
+**A jegyek a ciklus pontjain (`transition_map`).** Egy `transition` példány pontonként más státuszba viheti a ciklus jegyeit: a `transition_map` pontonként egy átmenet vagy cél-státusz neve, mellé kötelező a `project_key` (a Jira-projekt kulcsa, például `AD`). Az `/as-project-setup` a négy sort egyenként kérdezi, mindegyiknél az ideális státusszal és egy tartalékkal arra az esetre, ha a projektben nincs ilyen státusz; kérdezés nélkül sort nem ír:
+
+| a ciklus szakasza | pont | ideális | tartalék |
+|---|---|---|---|
+| a ciklusba húzástól a feladatlista végéig | `after_cycle_open` | `In Sdd Spec` | `In Progress` |
+| megvalósítás | `before_implement` | `In Sdd Impl` | `In Progress` |
+| a validálástól a PR-ig | `before_validate` | `In Sdd Validate` | `In Progress` |
+| a PR után | `after_create_pr` | `In Human Review` | `In Review`, vagy egyik sem (a sor kimarad) |
+
+A példány a sorok pontjaira kötődik. PR nélkül (közvetlen beolvasztás, `09`) az `after_create_pr` sor nincs bekötve; ha a csapat kéri, a beállítás helyette a `before_merge_deploy_test`-et kínálja. **A ciklus minden jegye vált.** A már cél-státuszban álló jegy siker, hívás és figyelmeztetés nélkül. Az a jegy, amelynek a munkafolyamatában most nincs ilyen átmenet (például egy epic), kimarad, és egy `warnings` sorban áll — `⚠ <példány>: <kulcs> (<típus>) not moved: …` —, ezt a fázis záró üzenete is megmutatja. Ha legalább egy jegy vált vagy már ott állt, `PASS`; ha egy sem, `SKIPPED`. A riport `transitions.md`. A `skip_issue_types` típusai (például `["Epic"]`) eleve kimaradnak, a riport megnevezi őket. Megállással zárult futáson (`--stopped`, például az `after_create_pr`, ha nem nyílt PR) nincs váltás (`SKIPPED`). Hiányzó `cycle-sources.md` vagy üres tábla mellett szintén `SKIPPED`: a `quick-flow`-nak nincs ilyen fájlja (a `before_validate` példánya `SKIPPED`), a `small-change` a négy pont egyikét sem futtatja.
+
+**A CI-ben.** CI-futtatón (`CI=true` vagy `AS_CI_RUN=1`) a `before_validate` ponton nincs váltás (`SKIPPED`, „CI run - no transition on before_validate”): a PR köre újra futtatja a validálás pontjait, és a már `In Human Review` státuszban álló jegy nem léphet vissza. Az `after_create_pr` vált, ha a CI nyitja a PR-t; az `after_cycle_open` és a `before_implement` a CI-ben nem fut. **Központi CI mellett az Atlassian-token mindig álljon a CI titok-tárában:** a PR körének előellenőrzése (`plugin-run.py --preflight`) a CI-pontokra — így a `before_validate`-re — kötött `command` példányok `check`-jét futtatja, és a `check` a hiányzó titkon elbukik. A megoldás a token a tárban, nem a `skip_in_ci` (az a CI-ben az `after_create_pr` váltását is kikapcsolná).
+
+**A `check`.** CI-futtatón csak a titkokat nézi, Jirát nem hív. Helyben a `transition_map`-es `transition` példány lekéri a projekt státuszait (`GET /rest/api/2/project/<project_key>/statuses`): ha egy jegytípusnál (amely nincs a `skip_issue_types`-ban) hiányzik egy cél-státusz, `FAIL_FATAL`, a típus, a hiányzó és az elérhető státuszok megnevezésével; HTTP `401` / `403` mellett `FAIL_FATAL`, a token teendőjével. Ilyenkor az `/as-project-setup` csak a hibás sorokat kérdezi újra (egy epicnél felajánlja a `skip_issue_types`-ot), és újra ellenőriz. A többi példány (`read`, `comment`) a `check`-ben nem hív Jirát. A beállítás sorrendje: a szerver, a `project_key` és a titok-nevek → a négy státusz → a fejlesztő beírja a tokent és az e-mail-címet a `.alespec-secrets/local.env`-be → `check` → a hibás sorok újrakérdezése.
+
+**Pont.** Nincs alap-bekötés. Ajánlott: `read` → `before_validate`, `issues_from: cycle-sources`-szal a `cycle_open_sources` (és a `spec_sources`, ha a story-k leírása a spec forrása); `comment` → `after_create_pr` vagy `after_merge_deploy_test`; `transition` → `after_merge`, `transition_map`-pel a sorai pontjai. A szokásos pár, ha a projekt a munkáját Jirából kapja: egy `read` és egy `transition_map`-es `transition` példány, mindkettő `issues_from: cycle-sources`-szal. **Egy beolvasztáshoz kötött példány** (egy „Done”-ra váltó `transition` az `after_merge`-en) `skip_in_ci: true`-val álljon: a központi CI-ben az `after_merge` a PR körének zárása, beolvasztás nélkül ([fent](#ci-after-merge)).
+
+**`plugin_settings`:** `operation` (`read` · `comment` · `transition`), `base_url` (például `https://yourcompany.atlassian.net`, `/rest/...` nélkül), `deployment` (`cloud` — e-mail és API-token, Basic hitelesítéssel; `datacenter` — személyes hozzáférési token, Bearer), `user_env` (csak Cloudnál: az e-mail-címet tartó változó neve), `token_env` (a token változójának neve), `issue_pattern` (a jegyszám mintája, alap `[A-Z][A-Z0-9]+-\d+`), `issues_from` (`branch` · `cycle-sources`, alap `branch`), `text` (a komment sablonja, a `webhook` helyőrzőivel és az `{issue}`-val), `transition` (az átmenet neve), `transition_map` (pont → átmenet vagy cél-státusz neve), `project_key` (a Jira-projekt kulcsa; a `transition_map` mellé kötelező), `skip_issue_types` (a váltásból kihagyott jegytípusok), `fields` (a `read` mezői), `skip_in_ci` / `only_in_ci`, `http_timeout`.
+
+**Titok:** Cloudnál egy Atlassian Cloud API-token (fiókhoz kötött) és a fiók e-mail-címe, datacenteren a személyes hozzáférési token. Helyben a `.alespec-secrets/local.env`-ben, a példány változóneveivel: `JIRA_COMMENT_02_TOKEN=…`, `JIRA_COMMENT_02_USER=nev@example.com`; a CI-ben a titok-tárban ugyanezeken a neveken. A configba csak a változó neve kerül; a token soha nem kerül a kimenetbe.
 
 **Egy kész példány:**
 
@@ -1031,13 +1052,38 @@ Write `acceptance-report.md` in the out_dir (criterion, verdict, evidence) and l
 }
 ```
 
+**A ciklus jegyeit léptető példány:**
+
+```json
+{
+  "plugin":   "jira",
+  "enabled":  true,
+  "run":      [ { "point": "after_cycle_open" }, { "point": "before_implement" },
+                { "point": "before_validate" }, { "point": "after_create_pr" } ],
+  "teardown": [],
+  "plugin_settings": {
+    "operation": "transition", "issues_from": "cycle-sources",
+    "base_url": "https://yourcompany.atlassian.net", "deployment": "cloud",
+    "user_env": "JIRA_MOVE_05_USER", "token_env": "JIRA_MOVE_05_TOKEN",
+    "project_key": "AD",
+    "transition_map": { "after_cycle_open": "In Sdd Spec", "before_implement": "In Sdd Impl",
+                        "before_validate": "In Sdd Validate", "after_create_pr": "In Human Review" },
+    "skip_issue_types": [ "Epic" ]
+  }
+}
+```
+
 **Jellemző hibák:**
 
 | tünet | ok | teendő |
 |---|---|---|
 | `SKIPPED`: nincs jegyszám | az ág neve nem tartalmaz jegyszámot (a ciklus `--jira` nélkül nyílt), vagy más a minta | az ágnév-sablon `<jira>` helyőrzője; vagy az `issue_pattern` igazítása |
+| `SKIPPED`: nincs `cycle-sources.md`, vagy üres a *Jira-jegyek* tábla | a ciklus Jira-bemenet nélkül nyílt, vagy a `quick-flow` futott | a ciklusnyitáskor a Jira-kulcs megadása; a `quick-flow`-ban ez várt |
 | `SKIPPED`: HTTP `401` / `403` | a token lejárt, vagy nincs joga a projekthez; Cloudnál hiányzik az e-mail-cím | új token; a `user_env` és a `token_env` értéke |
 | `SKIPPED`: ismeretlen átmenet | a `transition` neve nem egyezik a munkafolyamat átmenetével vagy cél-státuszával | a név a Jira felületéről, pontosan |
+| `⚠ <példány>: <kulcs> (<típus>) not moved: …` | a jegy munkafolyamatában most nincs ilyen átmenet (például egy epicnél) | a munkafolyamat kiegészítése az átmenettel; vagy a típus a `skip_issue_types`-ba |
+| a `check` `FAIL_FATAL`: egy jegytípusnál hiányzik egy státusz | a `transition_map` egy státusza nincs meg a projekt munkafolyamatában; az üzenet a hiányzó és az elérhető státuszokat sorolja | `/as-project-setup <példány>`: csak a hibás sorok újra, egy elérhető státusszal; vagy a típus a `skip_issue_types`-ba |
+| a CI előellenőrzése `FAIL_FATAL` a váltó példányon | a token nincs a CI titok-tárában (a `before_validate`-re kötött példányt a PR köre ellenőrzi) | a token és az e-mail-cím a titok-tárba, a példány neveivel — nem `skip_in_ci` |
 | a CI-ben „Done”-ra vált egy be nem olvasztott PR jegye | a beolvasztáshoz kötött `transition` példány a CI-ben is fut | `skip_in_ci: true` |
 | a `check` `FAIL_FATAL`: egy beállítás vagy titok hiányzik | a példány hiányos, vagy a titok nincs a megnevezett helyen | `/as-project-setup <példány>`; a titok a `.alespec-secrets/`-be |
 

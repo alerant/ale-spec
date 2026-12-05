@@ -511,7 +511,8 @@ def _validate_selftest(ctx):
     for name in ("webhook", "jira"):
         d = str(CODES / name)
         r = _run(ctx, ctx.workdir, "validate", d, script="plugin_loader.py")
-        expect(r, 0, f"`{name}` (command, 1.0.0)", problems=problems, label=f"{name} validate")
+        version = json.loads((CODES / name / "plugin.json").read_text(encoding="utf-8"))["version"]
+        expect(r, 0, f"`{name}` (command, {version})", problems=problems, label=f"{name} validate")
         r = _run(ctx, ctx.workdir, "selftest", d, script="plugin_loader.py")
         expect(r, 0, f"`{name}`", problems=problems, label=f"{name} selftest")
         if (CODES / name / "lang").exists():

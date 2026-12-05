@@ -1,35 +1,64 @@
 #!/usr/bin/env python3
 """jira — one Jira operation per instance (ale-spec plugin, contract 1).
 
-The issue key comes from the cycle's branch name (the branch template's `<jira>` placeholder,
-see `cycle-open.py --jira`): the first match of `issue_pattern` in the current branch; when
-the branch has none (or HEAD is detached on CI), the cycle folder's name is tried. No key ->
-`SKIPPED` with the reason. Jira REST API v2.
+Which issues (`issues_from`):
+    branch         (default, the 1.0.0 behaviour) the issue key comes from the cycle's branch name
+                   (the branch template's `<jira>` placeholder, see `cycle-open.py --jira`): the
+                   first match of `issue_pattern` in the current branch; when the branch has none
+                   (or HEAD is detached on CI), the cycle folder's name is tried. No key ->
+                   `SKIPPED` with the reason.
+    cycle-sources  the rows of the `Jira-jegyek` / `Jira issues` table of the cycle's
+                   `cycle-sources.md` (read by `alespec_plugin.cycle_sources`). A missing file or an
+                   empty table -> `SKIPPED` with the reason. `comment` always uses the branch key.
+Jira REST API v2.
 
 plugin_settings
     operation      read | comment | transition
-                     read        GET the issue; writes `<out_dir>/issue.json` (key, self and the
-                                 fields) and `<out_dir>/issue.md` (a short summary), both listed in
-                                 `reports`, so a later plugin can read them
+                     read        branch: GET the issue; writes `<out_dir>/issue.json` (key, self and
+                                 the fields) and `<out_dir>/issue.md`, both listed in `reports`.
+                                 cycle-sources: ONE row -> that issue and its neighbours: an epic's
+                                 children (JQL `parent = <key>`: Cloud `GET /rest/api/2/search/jql`,
+                                 datacenter `GET /rest/api/2/search`, there `"Epic Link" = <key>`
+                                 too when `parent` finds none), another issue's linked issues
+                                 (issue links); SEVERAL rows -> exactly those issues. Writes
+                                 `<out_dir>/issues.json` (`{"issues": [{key, role, type, title,
+                                 status, fields}]}`, role main | given | child | linked) and
+                                 `<out_dir>/issues.md`. A neighbour that cannot be read is a
+                                 `warnings` line; the first issue unreadable -> `SKIPPED`.
                      comment     POST a comment rendered from `text`
-                     transition  look up the transition by NAME (`transition`, case-insensitive,
-                                 also matching the target status name) on the transitions
-                                 endpoint, then POST its id
+                     transition  look up the transition by NAME (case-insensitive, also matching the
+                                 target status name) on the transitions endpoint, then POST its id.
+                                 The name: `transition_map[<point>]` when `transition_map` is set
+                                 (a point not in the map -> `SKIPPED`), else `transition`.
     base_url       e.g. https://example.atlassian.net (no trailing /rest/...)
     deployment     cloud      -> Basic auth with `<e-mail>:<API token>`
                    datacenter -> Bearer auth with a personal access token (PAT)
     user_env       cloud only: the NAME of the variable that holds the account e-mail
     token_env      the NAME of the secret that holds the API token / PAT, e.g. JIRA_COMMENT_02_TOKEN
     issue_pattern  regex for the issue key (default `[A-Z][A-Z0-9]+-\\d+`)
+    issues_from    branch | cycle-sources (see above; default branch)
     text           comment template; placeholders: {issue} {cycle} {cycle_dir} {point} {phase}
                    {branch} {outcome} {where} {instance}; an unknown placeholder stays as it is
     transition     the transition name for `operation: transition` (e.g. "In Progress", "Done")
+    transition_map {point: transition or target status name}, e.g. {"after_cycle_open":
+                   "In Sdd Spec", "before_implement": "In Sdd Impl", "before_validate":
+                   "In Sdd Validate", "after_create_pr": "In Human Review"}; needs `project_key`
+    project_key    the Jira project key (e.g. AD); the check reads the project's statuses with it
+    skip_issue_types  issue types left out of the transition (e.g. ["Epic"]: its workflow has no
+                   such status); named in the report
     fields         comma-separated field list for `read`
     skip_in_ci     true = never runs on a CI runner (CI=true / AS_CI_RUN=1) — set it for a
                    merge-bound transition at `after_merge` (on CI that anchor closes the PR
                    round, no merge happened)
     only_in_ci     true = runs only on a CI runner
     http_timeout   seconds per HTTP call (default 20)
+
+Transition of several issues: an issue already in the target status is a success without a POST;
+an issue whose workflow has no such transition now, or whose call fails, is left out and named in
+`warnings` with the reason. At least one moved or already there -> `PASS`; none -> `SKIPPED`.
+A stopped run (`point.stopped`, e.g. `after_create_pr --stopped`) -> `SKIPPED` (`stopped run - no
+transition`). On a CI runner `before_validate` -> `SKIPPED` (the PR round reruns the validation
+anchors; the issue already in review must not move back).
 
 {outcome}: the newest `failed-validation-NN.md` of the anchor's folder under
 `<cycle>/test-report/` (dev-test/ for after_merge_deploy_test, pr-validate/ then validate/ for
@@ -43,7 +72,11 @@ reports). Missing or invalid settings -> `FAIL_FATAL` with `/as-project-setup <i
 
 action: check — the settings complete and the secrets set -> PASS, else FAIL_FATAL naming the
 variable. With `skip_in_ci` on a CI runner it passes; with `only_in_ci` off a CI runner a
-missing secret is allowed (it lives in the CI secret store). The check never calls Jira.
+missing secret is allowed (it lives in the CI secret store). On a CI runner the check never
+calls Jira. Off a CI runner, for a `transition` instance with `transition_map`, it calls
+`GET /rest/api/2/project/<project_key>/statuses`: a status of the map missing for an issue type
+(not in `skip_issue_types`) -> FAIL_FATAL naming the type, the missing status and the available
+ones; HTTP 401/403 -> FAIL_FATAL with the token's next step. Other instances: no Jira call.
 """
 
 import base64
@@ -60,12 +93,19 @@ import alespec_plugin as ap
 
 OPERATIONS = ("read", "comment", "transition")
 DEPLOYMENTS = ("cloud", "datacenter")
+ISSUES_FROM = ("branch", "cycle-sources")
 POINT_FOLDERS = {"after_merge_deploy_test": ("dev-test",)}
 REPORT_NAMES = ("validation-report.md", "dev-test-report.md")
 
 
 class Skip(Exception):
     pass
+
+
+class JiraHTTPError(Exception):
+    def __init__(self, code):
+        super().__init__(f"HTTP {code}")
+        self.code = code
 
 
 class _Keep(dict):
@@ -145,7 +185,19 @@ def settings_problem(s):
         return "token_env is empty - the name of the token secret is missing"
     if dep == "cloud" and not str(s.get("user_env") or "").strip():
         return "user_env is empty - Jira Cloud needs the name of the variable holding the account e-mail"
-    if op == "transition" and not str(s.get("transition") or "").strip():
+    src = str(s.get("issues_from") or "branch").strip().lower()
+    if src not in ISSUES_FROM:
+        return f"issues_from must be one of {' | '.join(ISSUES_FROM)}, got {src!r}"
+    tmap = s.get("transition_map") or {}
+    if not isinstance(tmap, dict) or not all(isinstance(k, str) and re.match(r"^[a-z][a-z_]*$", k)
+                                             and isinstance(v, str) and v.strip() for k, v in tmap.items()):
+        return "transition_map must be an object of point name -> transition / status name (non-empty)"
+    if tmap and not re.match(r"^[A-Z][A-Z0-9_]*$", str(s.get("project_key") or "").strip()):
+        return "project_key is missing or not a Jira project key - transition_map needs it"
+    skips = s.get("skip_issue_types") or []
+    if not isinstance(skips, list) or not all(isinstance(x, str) for x in skips):
+        return "skip_issue_types must be a list of issue type names"
+    if op == "transition" and not tmap and not str(s.get("transition") or "").strip():
         return "transition is empty - the name of the transition to perform is missing"
     if op == "comment" and not str(s.get("text") or "").strip():
         return "text is empty - the comment template is missing"
@@ -181,7 +233,48 @@ def check(ctx, s):
         ctx.finish(ap.FAIL_FATAL, f"secret {names} is not set (jira {s['operation']})",
                    instructions="Put " + " and ".join(f"{n}=..." for n in missing)
                                 + " into .alespec-secrets/local.env (create the file if missing; on CI: add them to the CI secret store / environment).")
+    if str(s["operation"]).strip().lower() == "transition" and s.get("transition_map") and not ap.in_ci():
+        check_statuses(ctx, s)
     ctx.finish(ap.PASS, f"jira {s['operation']} configured ({s['deployment']}, {', '.join(needed_secrets(s))} set)")
+
+
+def check_statuses(ctx, s):
+    """Off CI, a transition_map instance: the project's statuses per issue type hold every target."""
+    key = str(s["project_key"]).strip()
+    jira = Jira(ctx, s)
+    try:
+        data = jira.call("GET", f"/rest/api/2/project/{urllib.parse.quote(key)}/statuses", raise_http=True)
+    except JiraHTTPError as e:
+        if e.code in (401, 403):
+            ctx.finish(ap.FAIL_FATAL, f"Jira answered HTTP {e.code} - the token or the e-mail is not accepted",
+                       instructions="Check " + " and ".join(needed_secrets(s)) + " in .alespec-secrets/local.env"
+                                    " (a new API token: id.atlassian.com, Security, API tokens), then run the check again.")
+        if e.code == 404:
+            ctx.finish(ap.FAIL_FATAL, f"Jira project {key} not found (HTTP 404)", instructions=setup_hint(ctx))
+        ctx.finish(ap.FAIL_FATAL, f"Jira answered HTTP {e.code} on the statuses of project {key}",
+                   instructions="Check base_url and the account's access to the project, then run the check again.")
+    except Skip as e:
+        ctx.finish(ap.FAIL_FATAL, str(e), instructions="Check base_url and the network, then run the check again.")
+    skip_types = {str(x).strip().lower() for x in s.get("skip_issue_types") or []}
+    targets = list(dict.fromkeys(str(v).strip() for v in (s.get("transition_map") or {}).values()))
+    items, skipped = [], []
+    for it in data if isinstance(data, list) else []:
+        tname = str(it.get("name") or "")
+        have = [str(x.get("name") or "") for x in it.get("statuses") or []]
+        missing = [t for t in targets if t.lower() not in {h.lower() for h in have}]
+        if not missing:
+            continue
+        if tname.lower() in skip_types:
+            skipped.append(tname)
+            continue
+        items.append({"id": "jira-status-" + re.sub(r"[^a-z0-9]+", "-", tname.lower()).strip("-"),
+                      "text": f"issue type {tname}: missing {', '.join(missing)} (available: {', '.join(have) or 'none'})"})
+    if items:
+        ctx.finish(ap.FAIL_FATAL, f"project {key}: {len(items)} issue type(s) lack a status of transition_map",
+                   items=items, instructions="; ".join(i["text"] for i in items) + ". Ask again only the transition_map rows with a missing status (or accept"
+                   " the issue type into skip_issue_types), then run /as-project-setup " + ctx.instance + " to check again.")
+    note = f"; skipped issue types: {', '.join(skipped)}" if skipped else ""
+    ctx.finish(ap.PASS, f"jira transition configured; project {key} has every status of transition_map{note}")
 
 
 class Jira:
@@ -195,7 +288,7 @@ class Jira:
         else:
             self.auth = "Bearer " + token
 
-    def call(self, method, path, body=None):
+    def call(self, method, path, body=None, raise_http=False):
         url = self.base + path
         data = json.dumps(body).encode("utf-8") if body is not None else None
         req = urllib.request.Request(url, data=data, method=method,
@@ -205,6 +298,8 @@ class Jira:
             with urllib.request.urlopen(req, timeout=self.timeout) as resp:
                 raw = resp.read().decode("utf-8", "replace")
         except urllib.error.HTTPError as e:
+            if raise_http:
+                raise JiraHTTPError(e.code)
             hint = " (check the token and its permissions)" if e.code in (401, 403) else ""
             raise Skip(f"Jira answered HTTP {e.code} on {method} {path}{hint}")
         except (urllib.error.URLError, OSError, ValueError) as e:
@@ -266,6 +361,184 @@ def op_transition(ctx, s, jira, key):
     ctx.finish(ap.PASS, f"{key} moved by transition {found.get('name')!r}")
 
 
+# ── issues_from: cycle-sources ─────────────────────────────────────────────────
+
+def cycle_rows(ctx):
+    """The Jira rows of the cycle's `cycle-sources.md` (list of dicts); finishes SKIPPED if none."""
+    cdir = (ctx.cycle or {}).get("dir") or ""
+    if not cdir:
+        ctx.finish(ap.SKIPPED, "no cycle folder in the input - cycle-sources.md cannot be read, Jira not called")
+    data = ctx.cycle_sources()
+    if data is None:
+        ctx.finish(ap.SKIPPED, f"no {cdir}/cycle-sources.md (no Jira input for this cycle) - Jira not called")
+    rows = [r for r in data.get("jira") or [] if r.get("key")]
+    if not rows:
+        ctx.finish(ap.SKIPPED, f"the Jira table of {cdir}/cycle-sources.md is empty - Jira not called")
+    return rows
+
+
+def _fields_param(s, extra=()):
+    names = [f.strip() for f in str(s.get("fields") or "").split(",") if f.strip()]
+    for e in extra:
+        if e not in names:
+            names.append(e)
+    return "?fields=" + urllib.parse.quote(",".join(names), safe=",") if names else ""
+
+
+def _issue_entry(data, role):
+    f = data.get("fields") or {}
+    return {"key": data.get("key"), "role": role, "type": _name(f.get("issuetype")),
+            "title": _name(f.get("summary")), "status": _name(f.get("status")), "fields": f}
+
+
+def _search(jira, s, jql, fields):
+    """Every issue of a JQL search (Cloud: /search/jql with nextPageToken; datacenter: /search)."""
+    out = []
+    cloud = str(s["deployment"]).strip().lower() == "cloud"
+    token, start = None, 0
+    for _ in range(50):
+        q = {"jql": jql, "fields": fields, "maxResults": "100"}
+        if cloud:
+            if token:
+                q["nextPageToken"] = token
+            data = jira.call("GET", "/rest/api/2/search/jql?" + urllib.parse.urlencode(q))
+        else:
+            q["startAt"] = str(start)
+            data = jira.call("GET", "/rest/api/2/search?" + urllib.parse.urlencode(q))
+        page = data.get("issues") or []
+        out += page
+        if cloud:
+            token = data.get("nextPageToken")
+            if not token:
+                break
+        else:
+            start += len(page)
+            if not page or start >= int(data.get("total") or 0):
+                break
+    return out
+
+
+def op_read_many(ctx, s, jira, rows):
+    fields_q = _fields_param(s, ("summary", "status", "issuetype", "issuelinks"))
+    plain_fields = urllib.parse.unquote(fields_q[len("?fields="):]) if fields_q else "summary,status,issuetype"
+    issues, warnings, seen = [], [], set()
+
+    def get(key, role):
+        data = jira.call("GET", f"/rest/api/2/issue/{urllib.parse.quote(key)}{fields_q}")
+        issues.append(_issue_entry(data, role))
+        seen.add(data.get("key") or key)
+        return data
+
+    first = rows[0]
+    try:
+        main_data = get(first["key"], first.get("role") or "main")
+    except Skip as e:
+        ctx.finish(ap.SKIPPED, f"jira read on {first['key']}: {e}")
+    if len(rows) > 1:
+        for r in rows[1:]:
+            try:
+                get(r["key"], r.get("role") or "given")
+            except Skip as e:
+                warnings.append(f"{r['key']} not read: {e}")
+    else:
+        key = main_data.get("key") or first["key"]
+        mf = main_data.get("fields") or {}
+        if _name(mf.get("issuetype")).lower() == "epic":
+            try:
+                found = _search(jira, s, f"parent = {key}", plain_fields)
+                if not found and str(s["deployment"]).strip().lower() == "datacenter":
+                    try:
+                        found = _search(jira, s, f'"Epic Link" = {key}', plain_fields)
+                    except Skip:
+                        found = []
+                for d in found:
+                    if d.get("key") not in seen:
+                        issues.append(_issue_entry(d, "child"))
+                        seen.add(d.get("key"))
+            except Skip as e:
+                warnings.append(f"children of epic {key} not read: {e}")
+        else:
+            for link in mf.get("issuelinks") or []:
+                other = link.get("outwardIssue") or link.get("inwardIssue") or {}
+                lk = other.get("key")
+                if not lk or lk in seen:
+                    continue
+                try:
+                    get(lk, "linked")
+                except Skip as e:
+                    warnings.append(f"linked issue {lk} not read: {e}")
+    (ctx.out_dir / "issues.json").write_text(json.dumps({"issues": issues}, ensure_ascii=False, indent=2) + "\n",
+                                             encoding="utf-8")
+    lines = ["# Jira issues of the cycle", ""]
+    lines += ["| key | role | type | status | title |", "|---|---|---|---|---|"]
+    lines += [f"| {i['key']} | {i['role']} | {i['type']} | {i['status']} | {i['title']} |" for i in issues]
+    for i in issues:
+        desc = (i["fields"] or {}).get("description")
+        if desc:
+            text = desc if not isinstance(desc, dict) else json.dumps(desc, ensure_ascii=False)
+            lines += ["", f"## {i['key']}: {i['title']}", "", str(text)]
+    (ctx.out_dir / "issues.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    roles = {}
+    for i in issues:
+        roles[i["role"]] = roles.get(i["role"], 0) + 1
+    summary = ", ".join(f"{n} {r}" for r, n in roles.items())
+    ctx.finish(ap.PASS, f"read {len(issues)} issue(s) from {first['key']} ({summary})"[:300],
+               reports=["issues.json", "issues.md"], warnings=warnings)
+
+
+def transition_target(ctx, s):
+    point = (ctx.point or {}).get("name") or ""
+    tmap = s.get("transition_map") or {}
+    if tmap:
+        want = str(tmap.get(point) or "").strip()
+        if not want:
+            ctx.finish(ap.SKIPPED, f"transition_map has no status for {point or 'this point'} - Jira not called")
+        return want
+    return str(s.get("transition")).strip()
+
+
+def op_transition_many(ctx, s, jira, keys, want):
+    """keys: [(key, role)]; moves each to `want`, reports per issue."""
+    skip_types = {str(x).strip().lower() for x in s.get("skip_issue_types") or []}
+    rows, warnings, ok = [], [], 0
+    for key, _role in keys:
+        try:
+            data = jira.call("GET", f"/rest/api/2/issue/{urllib.parse.quote(key)}?fields=status,issuetype")
+            f = data.get("fields") or {}
+            status, itype = _name(f.get("status")), _name(f.get("issuetype"))
+            if itype.lower() in skip_types:
+                rows.append((key, itype, status, f"left out: issue type {itype} is in skip_issue_types"))
+                continue
+            if status.lower() == want.lower():
+                rows.append((key, itype, status, "already there"))
+                ok += 1
+                continue
+            path = f"/rest/api/2/issue/{urllib.parse.quote(key)}/transitions"
+            ts = jira.call("GET", path).get("transitions") or []
+            found = next((t for t in ts if want.lower() in (str(t.get("name", "")).lower(),
+                                                              str((t.get("to") or {}).get("name", "")).lower())), None)
+            if not found:
+                why = (f"no transition to {want!r} from {status!r} "
+                       f"(available: {', '.join(str(t.get('name')) for t in ts) or 'none'})")
+                rows.append((key, itype, status, "left out: " + why))
+                warnings.append(f"{key} ({itype}) not moved: {why}")
+                continue
+            jira.call("POST", path, {"transition": {"id": str(found.get("id"))}})
+            rows.append((key, itype, status, f"moved by {found.get('name')!r}"))
+            ok += 1
+        except Skip as e:
+            rows.append((key, "?", "?", f"left out: {e}"))
+            warnings.append(f"{key} not moved: {e}")
+    lines = [f"# Jira transition to {want}", "", "| key | type | status before | result |", "|---|---|---|---|"]
+    lines += [f"| {k} | {t} | {st} | {res} |" for k, t, st, res in rows]
+    (ctx.out_dir / "transitions.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    if ok:
+        ctx.finish(ap.PASS, f"{ok} of {len(keys)} issue(s) in {want!r}"[:300], reports=["transitions.md"],
+                   warnings=warnings)
+    reason = "; ".join(f"{k}: {r}" for k, _t, _st, r in rows)[:240]
+    ctx.finish(ap.SKIPPED, f"no issue moved to {want!r}: {reason}", reports=["transitions.md"])
+
+
 def main():
     ctx = ap.context()
     s = ctx.settings()
@@ -287,6 +560,19 @@ def main():
                                 "(on CI: the secret store).")
     cycle = ctx.cycle or {}
     point = ctx.point or {}
+    op = str(s["operation"]).strip().lower()
+    src = str(s.get("issues_from") or "branch").strip().lower()
+    if op == "transition":
+        if point.get("stopped"):
+            ctx.finish(ap.SKIPPED, "stopped run - no transition")
+        if ap.in_ci() and point.get("name") == "before_validate":
+            ctx.finish(ap.SKIPPED, "CI run - no transition on before_validate")
+    if src == "cycle-sources" and op in ("read", "transition"):
+        rows = cycle_rows(ctx)
+        jira = Jira(ctx, s)
+        if op == "read":
+            op_read_many(ctx, s, jira, rows)
+        op_transition_many(ctx, s, jira, [(r["key"], r.get("role")) for r in rows], transition_target(ctx, s))
     branch = current_branch(ctx.project_root)
     pattern = re.compile(str(s["issue_pattern"]))
     m = pattern.search(branch or "") or pattern.search(Path(cycle.get("dir") or "").name)
@@ -300,12 +586,13 @@ def main():
               "branch": branch or "-", "outcome": outcome(ctx.project_root, cdir, point.get("name")),
               "where": "CI" if ap.in_ci() else "local", "instance": ctx.instance}
     jira = Jira(ctx, s)
-    op = str(s["operation"]).strip().lower()
     try:
         if op == "read":
             op_read(ctx, s, jira, key)
         elif op == "comment":
             op_comment(ctx, s, jira, key, values)
+        elif s.get("transition_map"):
+            op_transition_many(ctx, s, jira, [(key, "main")], transition_target(ctx, s))
         else:
             op_transition(ctx, s, jira, key)
     except Skip as e:

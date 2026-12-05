@@ -137,7 +137,9 @@ The central CI ([Centralized CI](centralized-ci.md)) runs the PR round, but **do
 - **`after_merge`** means in the CI: **closing the PR round**. The shell of the CI entry point calls it, once, **on every outcome** — at the end of the green branch after the check mark, and on the stop branch too (also on a stop before the agent) —, **without a model** (`--no-model`): the `command` instances run as usual, the `mcp` and `agent` instances are `SKIPPED` ("no model in this context"). `--dry-run`, a repeated run of an already closed round and the exit because of a race (the source branch moved on meanwhile — the new run closes) do not call it;
 - **`before_create_pr`** and **`after_create_pr`**, if the CI runs the PR opening too (`ci-run-skill.sh as-create-pr`).
 
-**The pre-check, per run, for its own anchors:** the PR round (`ci-run-review-merge.sh`) checks the `command` instances (`check`) of the validate anchors, `implement_check`, `before_merge` and `after_merge`, the PR opening (`ci-run-skill.sh as-create-pr`) those of the two create-pr anchors — before starting the agent; a missing secret thus surfaces before the expensive agent run, and a secret needed only for opening the PR does not fail the review round.
+**The pre-check, per run, for its own anchors:** the PR round (`ci-run-review-merge.sh`) checks the `command` instances (`check`) of the validate anchors, `implement_check`, `before_merge` and `after_merge`, the PR opening (`ci-run-skill.sh as-create-pr`) those of the two create-pr anchors — before starting the agent; a missing secret thus surfaces before the expensive agent run, and a secret needed only for opening the PR does not fail the review round. The pre-check looks at an anchor's secrets even when the instance does no work on that anchor in the CI.
+
+**The `jira` transition instance in the CI.** A `jira` instance with `transition_map` makes no transition on `before_validate` in the CI (`SKIPPED`): the PR round reruns the validation anchors, and an issue already in `In Human Review` must not move back; `after_create_pr` does move the issues when the CI opens the PR. The instance's `check` only looks at the secrets in the CI and calls no Jira — but it does look at them: **with central CI the Atlassian token must always be in the CI secret store**, otherwise the PR round's pre-check stops on the instance bound to `before_validate`. The remedy is the token, not `skip_in_ci` ([`jira`](#jira)).
 
 **A model instance in the CI.** The PR round runs with a model, so the `mcp` and `agent` instances run on the validate anchors too. If the task can only be done in the developer's session (for example a review against a company knowledge base through a personal MCP login), set `skip_in_ci: true` in the instance's `plugin_settings`: in a CI run (`CI=true` or `AS_CI_RUN=1`; `ci-run-review-merge.sh --local` is not one) the runner writes `SKIPPED` without a model call ("skip_in_ci: CI run — the model instance was not called"), as with `--no-model`. Such a check runs in the local validation.
 
@@ -364,7 +366,7 @@ The framework reads only its own fields: `plugin` (the **name** of the code that
 
 Only the **name** of a secret goes into the config (a tracked file), never its value: `"token_env": "JIRA_COMMENT_02_TOKEN"`. Locally the value sits in a file of `.alespec-secrets/` (`NAME=value` lines; git-ignored, on Claude Code also protected by `permissions.deny`), in the CI it comes from the secret store, as an environment variable. The order: environment variable → `.alespec-secrets/` → `.alespec-env/`. A `command` plugin reads it through `alespec_plugin.py` and masks it in the answer and the report; an `mcp` instance's login belongs to the server, an `agent` gets no secret.
 
-**The name:** `/as-project-setup` proposes it, in the form `<INSTANCE>_<NN>_<NAME>`, in capitals — the token of the `02-jira-comment` instance is `JIRA_COMMENT_02_TOKEN`, the webhook of `03-team-slack` is `TEAM_SLACK_03_WEBHOOK_URL`; you may override it. So the secrets of two instances do not clash. You write the value yourself — nobody asks for it: the instance's `check` (`plugin-run.py --check <instance>`) writes the secret names that are not there yet anywhere as empty lines into `.alespec-secrets/local.env` (`SONAR_REMOTE_02_TOKEN=`; the file is created if missing) and prints them in a `🔑` line; you only write the value after the `=` in an editor (not with `echo … >>`: that writes it into the shell history). The agent does not read the file —, and `check` only looks at whether the name is set. When an instance is deleted, `/as-project-setup` lists the secret names left over.
+**The name:** `/as-project-setup` proposes it, in the form `<INSTANCE>_<NN>_<NAME>`, in capitals — the token of the `02-jira-comment` instance is `JIRA_COMMENT_02_TOKEN`, the webhook of `03-team-slack` is `TEAM_SLACK_03_WEBHOOK_URL`; you may override it. So the secrets of two instances do not clash. You write the value yourself — nobody asks for it: the instance's `check` (`plugin-run.py --check <instance>`) writes the secret names that are not there yet anywhere as empty lines into `.alespec-secrets/local.env` (`SONAR_REMOTE_02_TOKEN=`; the file is created if missing) and prints them in a `🔑` line; you only write the value after the `=` in an editor (not with `echo … >>`: that writes it into the shell history). The agent does not read the file —, and `check` only looks at whether the name is set. With central CI the secret of a `command` instance bound to a CI anchor must be in the secret store even when the instance does no work on that anchor in the CI: the PR round's pre-check always looks for the token of the `jira` transition instance because of `before_validate` ([The anchors in the central CI](#ci-after-merge)). When an instance is deleted, `/as-project-setup` lists the secret names left over.
 
 <a id="instances"></a>
 
@@ -459,7 +461,7 @@ A row reads `instance (code, type)`. The tree shows the anchors in use, by phase
 | [`mcp`](#mcp) | `mcp` | calls to one or more tools of an MCP server, at most `max_calls` times, by the instance's task | none | yes (no instance) |
 | [`agent`](#agent) | `agent` | a read-only subagent with the instance's task | none | yes (no instance) |
 | [`webhook`](#webhook) | `command` | a message to a Slack or Teams webhook | none (for the 09 `after` anchors) | no |
-| [`jira`](#jira) | `command` | reading a Jira issue, a comment, a status change | none | no |
+| [`jira`](#jira) | `command` | reading a Jira issue (the cycle's issues with an epic's children or the linked issues), a comment, a status change — on the cycle's anchors on every issue of the cycle | none | no |
 | [`testmo`](#testmo) | `command` | the validation's JUnit results as Testmo automation runs, the test inventory's `TI-…` items as Testmo test cases per category, the results linked to them, the `TG-NN` groups of a cycle's manual test plan as manual test cases | none (`results` → `after_validate`, `cases` → `after_manual_test_plan` + `after_doc_sync`) | no |
 
 The subsections list the important keys of `plugin_settings`; the full list and the defaults are in the plugin's `plugin.json`, the questions in its `setup_plugin.md`. For each of them `check` runs at the end of the setup: `python3 <platform-scripts-folder>/plugin-run.py --check <instance>`.
@@ -1006,13 +1008,32 @@ Write `acceptance-report.md` in the out_dir (criterion, verdict, evidence) and l
 
 ### `jira`
 
-**What it is for.** One Jira operation per instance on the cycle's issue: **`read`** (the issue's fields into the `out_dir` — `issue.json` and a short `issue.md` —, so a later plugin or the agent can read them), **`comment`** (a comment from the `text` template), **`transition`** (a status change by the transition's name, for example "Done"). The issue key comes from the cycle's branch name (the `<jira>` placeholder of the branch template, [Concepts](concepts.md)); if the branch has none, from the cycle folder's name. Jira REST API v2. A failed call (no key, an unreachable server, an HTTP error, an unknown transition) is `SKIPPED`, with the reason — it stops no phase. Several operations = several instances (for example `02-jira-read`, `04-jira-comment`, `05-jira-done`).
+**What it is for.** One Jira operation per instance: **`read`** (the issue's fields into the `out_dir` — `issue.json` and a short `issue.md` —, so a later plugin or the agent can read them), **`comment`** (a comment from the `text` template), **`transition`** (a status change by the transition's name, for example "Done", or by a per-anchor map, below). Jira REST API v2. A failed call (no key, no `cycle-sources.md`, an unreachable server, an HTTP error, an unknown transition) is `SKIPPED`, with the reason — it stops no phase. Several operations = several instances (for example `02-jira-read`, `04-jira-comment`, `05-jira-move`).
 
-**Anchor.** No default binding. Recommended: `read` → `before_validate`; `comment` → `after_create_pr` or `after_merge_deploy_test`; `transition` → `after_merge`. **A merge-bound instance** (a `transition` to "Done" at `after_merge`) should have `skip_in_ci: true`: in the central CI `after_merge` is the close of the PR round, without a merge ([above](#ci-after-merge)).
+**Which issues (`issues_from`).** `branch` (the default, the 1.0.0 behaviour): the issue key comes from the cycle's branch name (the `<jira>` placeholder of the branch template, [Concepts](concepts.md)); if the branch has none, from the cycle folder's name. `cycle-sources`: the issues in the *Jira issues* table of the cycle's `cycle-sources.md` ([Cycle artifacts](cycle-artifacts.md)); a missing file or an empty table is `SKIPPED`, with the reason. `comment` always works on the branch's issue.
 
-**`plugin_settings`:** `operation` (`read` · `comment` · `transition`), `base_url` (for example `https://yourcompany.atlassian.net`, without `/rest/...`), `deployment` (`cloud` — e-mail and API token, Basic authentication; `datacenter` — a personal access token, Bearer), `user_env` (Cloud only: the name of the variable holding the e-mail address), `token_env` (the name of the token's variable), `issue_pattern` (the key's pattern, default `[A-Z][A-Z0-9]+-\d+`), `text` (the comment template, with the `webhook` placeholders and `{issue}`), `transition` (the transition's name), `fields` (the fields of `read`), `skip_in_ci` / `only_in_ci`, `http_timeout`.
+**`read` on the cycle's issues** (`issues_from: cycle-sources`). With one row in the table the instance reads that issue and its neighbours: an epic's children (JQL `parent = <key>`; on Cloud `GET /rest/api/2/search/jql`, on datacenter `GET /rest/api/2/search`, there also with the `"Epic Link"` field when `parent` finds none), for another issue its linked issues. With several rows, exactly those issues. The output is `issues.json` and `issues.md`: per issue the key, the role (`main` · `given` · `child` · `linked`), the type, the title, the status and the fields. `/as-add-cycles` completes the table of `cycle-sources.md` from `issues.json` (with the rows of the child and linked issues). A neighbour that cannot be read is a `warnings` line; if even the first issue cannot be read, `SKIPPED`.
 
-**Secret:** the token (and on Cloud the e-mail address), in `.alespec-secrets/`: `JIRA_COMMENT_02_TOKEN=…`, `JIRA_COMMENT_02_USER=name@example.com`; in the CI in the secret store under the same names. The token never reaches the output.
+**The issues on the cycle's anchors (`transition_map`).** A `transition` instance can move the cycle's issues to a different status on each anchor: `transition_map` holds a transition or target status name per anchor, and `project_key` (the Jira project key, for example `AD`) is required with it. `/as-project-setup` asks the four rows one by one, each with the ideal status and a fallback for when the project has no such status; it never writes a row without asking:
+
+| cycle stage | anchor | ideal | fallback |
+|---|---|---|---|
+| from pulling into the cycle to the end of the task list | `after_cycle_open` | `In Sdd Spec` | `In Progress` |
+| implementation | `before_implement` | `In Sdd Impl` | `In Progress` |
+| from validation to the PR | `before_validate` | `In Sdd Validate` | `In Progress` |
+| after the PR | `after_create_pr` | `In Human Review` | `In Review`, or none (the row is left out) |
+
+The instance is bound to the anchors of the rows. Without a PR (direct merge, `09`) the `after_create_pr` row is not bound; if the team asks, setup offers `before_merge_deploy_test` instead. **Every issue of the cycle moves.** An issue already in the target status is a success, without a call and without a warning. An issue whose workflow has no such transition now (for example an epic) is left out and named in a `warnings` line — `⚠ <instance>: <key> (<type>) not moved: …` —, which the phase's closing message shows too. If at least one issue moved or was already there, `PASS`; if none, `SKIPPED`. The report is `transitions.md`. The types in `skip_issue_types` (for example `["Epic"]`) are left out from the start, and the report names them. A run that ended with a stop (`--stopped`, for example `after_create_pr` when no PR was opened) makes no transition (`SKIPPED`). A missing `cycle-sources.md` or an empty table is `SKIPPED` too: `quick-flow` has no such file (its `before_validate` instance is `SKIPPED`), `small-change` runs none of the four anchors.
+
+**In the CI.** On a CI runner (`CI=true` or `AS_CI_RUN=1`) there is no transition on `before_validate` (`SKIPPED`, "CI run - no transition on before_validate"): the PR round reruns the validation anchors, and an issue already in `In Human Review` must not move back. `after_create_pr` does move the issues when the CI opens the PR; `after_cycle_open` and `before_implement` do not run in the CI. **With central CI the Atlassian token must always be in the CI secret store:** the PR round's pre-check (`plugin-run.py --preflight`) runs the `check` of the `command` instances bound to the CI anchors — `before_validate` among them —, and the `check` fails on a missing secret. The remedy is the token in the store, not `skip_in_ci` (that would also turn off the `after_create_pr` transition in the CI).
+
+**The `check`.** On a CI runner it only looks at the secrets and calls no Jira. Locally, a `transition` instance with `transition_map` reads the project's statuses (`GET /rest/api/2/project/<project_key>/statuses`): if a target status is missing for an issue type (one not in `skip_issue_types`), `FAIL_FATAL`, naming the type, the missing and the available statuses; on HTTP `401` / `403`, `FAIL_FATAL` with the token's next step. Then `/as-project-setup` asks again only the failing rows (for an epic it offers `skip_issue_types`) and checks again. The other instances (`read`, `comment`) call no Jira in the `check`. The order of the setup: the server, `project_key` and the secret names → the four statuses → the developer types the token and the e-mail address into `.alespec-secrets/local.env` → `check` → the failing rows asked again.
+
+**Anchor.** No default binding. Recommended: `read` → `before_validate`, with `issues_from: cycle-sources` `cycle_open_sources` (and `spec_sources`, if the stories' descriptions are the spec's source); `comment` → `after_create_pr` or `after_merge_deploy_test`; `transition` → `after_merge`, with `transition_map` the anchors of its rows. The usual pair when the project takes its work from Jira: a `read` and a `transition` instance with `transition_map`, both with `issues_from: cycle-sources`. **A merge-bound instance** (a `transition` to "Done" at `after_merge`) should have `skip_in_ci: true`: in the central CI `after_merge` is the close of the PR round, without a merge ([above](#ci-after-merge)).
+
+**`plugin_settings`:** `operation` (`read` · `comment` · `transition`), `base_url` (for example `https://yourcompany.atlassian.net`, without `/rest/...`), `deployment` (`cloud` — e-mail and API token, Basic authentication; `datacenter` — a personal access token, Bearer), `user_env` (Cloud only: the name of the variable holding the e-mail address), `token_env` (the name of the token's variable), `issue_pattern` (the key's pattern, default `[A-Z][A-Z0-9]+-\d+`), `issues_from` (`branch` · `cycle-sources`, default `branch`), `text` (the comment template, with the `webhook` placeholders and `{issue}`), `transition` (the transition's name), `transition_map` (anchor → transition or target status name), `project_key` (the Jira project key; required with `transition_map`), `skip_issue_types` (the issue types left out of the transition), `fields` (the fields of `read`), `skip_in_ci` / `only_in_ci`, `http_timeout`.
+
+**Secret:** on Cloud an Atlassian Cloud API token (bound to an account) and the account's e-mail address, on datacenter the personal access token. Locally in `.alespec-secrets/local.env`, under the instance's variable names: `JIRA_COMMENT_02_TOKEN=…`, `JIRA_COMMENT_02_USER=name@example.com`; in the CI in the secret store under the same names. Only the variable name goes into the config; the token never reaches the output.
 
 **A ready instance:**
 
@@ -1031,13 +1052,38 @@ Write `acceptance-report.md` in the out_dir (criterion, verdict, evidence) and l
 }
 ```
 
+**An instance moving the cycle's issues:**
+
+```json
+{
+  "plugin":   "jira",
+  "enabled":  true,
+  "run":      [ { "point": "after_cycle_open" }, { "point": "before_implement" },
+                { "point": "before_validate" }, { "point": "after_create_pr" } ],
+  "teardown": [],
+  "plugin_settings": {
+    "operation": "transition", "issues_from": "cycle-sources",
+    "base_url": "https://yourcompany.atlassian.net", "deployment": "cloud",
+    "user_env": "JIRA_MOVE_05_USER", "token_env": "JIRA_MOVE_05_TOKEN",
+    "project_key": "AD",
+    "transition_map": { "after_cycle_open": "In Sdd Spec", "before_implement": "In Sdd Impl",
+                        "before_validate": "In Sdd Validate", "after_create_pr": "In Human Review" },
+    "skip_issue_types": [ "Epic" ]
+  }
+}
+```
+
 **Typical errors:**
 
 | symptom | cause | what to do |
 |---|---|---|
 | `SKIPPED`: no issue key | the branch name holds no key (the cycle was opened without `--jira`), or the pattern differs | the `<jira>` placeholder of the branch template; or adjust `issue_pattern` |
+| `SKIPPED`: no `cycle-sources.md`, or the *Jira issues* table is empty | the cycle was opened without a Jira input, or `quick-flow` ran | give the Jira key when opening the cycle; in `quick-flow` this is expected |
 | `SKIPPED`: HTTP `401` / `403` | the token expired or lacks rights on the project; on Cloud the e-mail address is missing | a new token; the values of `user_env` and `token_env` |
 | `SKIPPED`: unknown transition | the `transition` name does not match a transition or target status of the workflow | the exact name from the Jira UI |
+| `⚠ <instance>: <key> (<type>) not moved: …` | the issue's workflow has no such transition now (for example for an epic) | add the transition to the workflow; or put the type into `skip_issue_types` |
+| `check` is `FAIL_FATAL`: a status is missing for an issue type | a status of `transition_map` is not in the project's workflow; the message lists the missing and the available statuses | `/as-project-setup <instance>`: only the failing rows again, with an available status; or put the type into `skip_issue_types` |
+| the CI pre-check is `FAIL_FATAL` on the transition instance | the token is not in the CI secret store (the PR round checks the instance bound to `before_validate`) | the token and the e-mail address into the secret store, under the instance's names — not `skip_in_ci` |
 | in the CI the issue of an unmerged PR moves to "Done" | the merge-bound `transition` instance runs in the CI too | `skip_in_ci: true` |
 | `check` is `FAIL_FATAL`: a setting or a secret is missing | the instance is incomplete, or the secret is not in the named place | `/as-project-setup <instance>`; the secret into `.alespec-secrets/` |
 

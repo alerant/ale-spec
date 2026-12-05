@@ -10667,6 +10667,9 @@ CASES += t0plugins_factory.CASES
 from . import t0plugins_notify  # noqa: E402
 
 CASES += t0plugins_notify.CASES
+from . import t0plugins_jira  # noqa: E402
+
+CASES += t0plugins_jira.CASES
 from . import t0plugins_gitleaks  # noqa: E402
 
 CASES += t0plugins_gitleaks.CASES

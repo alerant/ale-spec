@@ -31,6 +31,9 @@ The answer (`result.json`):
 
 `finish()` masks every secret value read through `secret()` in the message, the items,
 the instructions and the files listed in `reports`.
+
+`ctx.cycle_sources()` (or `cycle_sources(path)`) reads the cycle's `cycle-sources.md`: the Jira
+issues and the Confluence pages given for the cycle (None when the file is missing).
 """
 
 import json
@@ -49,6 +52,85 @@ ENV_DIR = ".alespec-env"
 CONFIG_NAME = "config.json"
 RESULT_NAME = "result.json"
 MASK = "***"
+
+
+CYCLE_SOURCES_NAME = "cycle-sources.md"
+CS_JIRA_TITLES = ("Jira-jegyek", "Jira issues")
+CS_CONFLUENCE_TITLES = ("Confluence-oldalak", "Confluence pages")
+# the role's language-independent key (the table's Hungarian or English word -> key)
+CS_ROLES = {"fő": "main", "main": "main", "gyerek": "child", "child": "child",
+            "hivatkozott": "linked", "linked": "linked", "megadott": "given", "given": "given"}
+_CS_HEADING_RE = re.compile(r"^(#{2,4})\s+(.*)$")
+_CS_ROW_RE = re.compile(r"^\s*\|(.+)\|\s*$")
+_CS_SEPARATOR_RE = re.compile(r"^\s*\|[\s:|-]+\|\s*$")
+_CS_PLACEHOLDER_RE = re.compile(r"^\s*(_.*_|\.\.\.|—|-{1,3}|<.*>)\s*$")
+_CS_CELL_SPLIT_RE = re.compile(r"(?<!\\)\|")
+
+
+def _cs_section(text, title):
+    """The body of a `##`-`####` heading holding `title`, up to the next heading of the same or a
+    higher level (a `#` line inside a code fence is not a heading)."""
+    lines = text.splitlines()
+    start = level = None
+    in_fence = False
+    for i, line in enumerate(lines):
+        if re.match(r"^\s*(```|~~~)", line):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        m = _CS_HEADING_RE.match(line)
+        if not m:
+            continue
+        if start is None:
+            if title in m.group(2):
+                start, level = i + 1, len(m.group(1))
+            continue
+        if len(m.group(1)) <= level:
+            return "\n".join(lines[start:i])
+    return "" if start is None else "\n".join(lines[start:])
+
+
+def _cs_rows(text, titles, width):
+    body = ""
+    for title in titles:
+        body = _cs_section(text, title)
+        if body:
+            break
+    rows, seen_header = [], False
+    for line in body.splitlines():
+        m = _CS_ROW_RE.match(line)
+        if not m or _CS_SEPARATOR_RE.match(line):
+            continue
+        if not seen_header:
+            seen_header = True
+            continue
+        cells = [c.replace("\\|", "|").strip().strip("`").strip() for c in _CS_CELL_SPLIT_RE.split(m.group(1))]
+        cells = (cells + [""] * width)[:width]
+        if not cells[0] or _CS_PLACEHOLDER_RE.match(cells[0]):
+            continue
+        rows.append(cells)
+    return rows
+
+
+def cycle_sources(source):
+    """The cycle's source file (`specs/cycle-NN-<name>/cycle-sources.md`, its folder, or its text)
+    -> `{"jira": [{"key", "type", "title", "role"}], "confluence": [{"url", "title", "purpose",
+    "phase"}]}`; `role` is a language-independent key (`main` · `child` · `linked` · `given`; an
+    unknown word stays as it is). A missing file -> None. The headers may be Hungarian or English."""
+    text = source
+    if isinstance(source, Path) or (isinstance(source, str) and "\n" not in source and source.endswith(".md")):
+        path = Path(source)
+        if path.is_dir():
+            path = path / CYCLE_SOURCES_NAME
+        if not path.is_file():
+            return None
+        text = path.read_text(encoding="utf-8")
+    jira = [{"key": k.strip("`"), "type": t, "title": ti, "role": CS_ROLES.get(r.strip("`").lower(), r.strip("`"))}
+            for k, t, ti, r in _cs_rows(text, CS_JIRA_TITLES, 4)]
+    conf = [{"url": u.strip("<>`"), "title": ti, "purpose": pu, "phase": ph}
+            for u, ti, pu, ph in _cs_rows(text, CS_CONFLUENCE_TITLES, 4)]
+    return {"jira": jira, "confluence": conf}
 
 
 class PluginInputError(Exception):
@@ -199,6 +281,13 @@ class Context:
         return text
 
     # ── paths ─────────────────────────────────────────────────────────────────
+
+    def cycle_sources(self):
+        """The cycle's `cycle-sources.md` (see `cycle_sources`); None without a cycle folder or file."""
+        cdir = (self.cycle or {}).get("dir") or ""
+        if not cdir:
+            return None
+        return cycle_sources(Path(self.project_root) / cdir / CYCLE_SOURCES_NAME)
 
     def path(self, rel):
         """A project-relative path as an absolute Path."""

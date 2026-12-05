@@ -2562,53 +2562,11 @@ def manual_categories(conventions_text):
 
 
 # ── a ciklus forrásfájlja: `cycle-sources.md` ─────────────────────────────────
-CYCLE_SOURCES_NAME = "cycle-sources.md"
-CS_JIRA_TITLES = ("Jira-jegyek", "Jira issues")
-CS_CONFLUENCE_TITLES = ("Confluence-oldalak", "Confluence pages")
-# a szerep nyelvfüggetlen kulcsa (a tábla magyar vagy angol szava → kulcs)
-CS_ROLES = {"fő": "main", "main": "main", "gyerek": "child", "child": "child",
-            "hivatkozott": "linked", "linked": "linked", "megadott": "given", "given": "given"}
-
-
-def _cs_rows(text, titles, width):
-    """Egy `cycle-sources.md` tábla adatsorai (a fejléc és az elválasztó nélkül, a helyőrző
-    sorokat kihagyva), `width` cellára vágva / kiegészítve."""
-    body = ""
-    for title in titles:
-        body = section_body(text, title)
-        if body:
-            break
-    rows, seen_header = [], False
-    for line in body.splitlines():
-        m = MD_ROW_RE.match(line)
-        if not m or MD_SEPARATOR_RE.match(line):
-            continue
-        if not seen_header:
-            seen_header = True
-            continue
-        cells = [strip_cell(c) for c in split_cells(m.group(1))]
-        cells = (cells + [""] * width)[:width]
-        if not cells[0] or PLACEHOLDER_CELL_RE.match(cells[0]):
-            continue
-        rows.append(cells)
-    return rows
-
-
 def cycle_sources(source):
-    """A ciklus forrásfájlja (`specs/cycle-NN-<név>/cycle-sources.md`, vagy a szövege) →
+    """A ciklus forrásfájlja (`specs/cycle-NN-<név>/cycle-sources.md`, a mappája vagy a szövege) →
     `{"jira": [{"key", "type", "title", "role"}], "confluence": [{"url", "title", "purpose",
-    "phase"}]}`; a `role` nyelvfüggetlen kulcs (`main` · `child` · `linked` · `given`; ismeretlen
-    szónál a szó maga). Hiányzó fájl → None. A két tábla fejléce magyar vagy angol lehet."""
-    text = source
-    if isinstance(source, Path) or (isinstance(source, str) and "\n" not in source and source.endswith(".md")):
-        path = Path(source)
-        if path.is_dir():
-            path = path / CYCLE_SOURCES_NAME
-        if not path.is_file():
-            return None
-        text = path.read_text(encoding="utf-8")
-    jira = [{"key": k.strip("`"), "type": t, "title": ti, "role": CS_ROLES.get(r.strip("`").lower(), r.strip("`"))}
-            for k, t, ti, r in _cs_rows(text, CS_JIRA_TITLES, 4)]
-    conf = [{"url": u.strip("<>`"), "title": ti, "purpose": pu, "phase": ph}
-            for u, ti, pu, ph in _cs_rows(text, CS_CONFLUENCE_TITLES, 4)]
-    return {"jira": jira, "confluence": conf}
+    "phase"}]}`; a `role` nyelvfüggetlen kulcs (`main` · `child` · `linked` · `given`). Hiányzó
+    fájl → None. Az olvasó az `alespec_plugin`-é (a `command` plugin csak azt importálhatja);
+    a keret ugyanezt hívja, így a pluginok és a fázisok ugyanazt a táblát látják."""
+    import alespec_plugin
+    return alespec_plugin.cycle_sources(source)
