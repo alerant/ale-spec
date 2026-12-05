@@ -2,9 +2,12 @@
 """A keret fejlesztési köreinek állapot-táblája: az `improvements/improvement-status.md` generálása.
 
 Források, elsőbbségi sorrendben:
-  1. a kör listájának fejléce, ha az új, gépileg olvasható alakú:
-       > **Állapot:** `<státusz>` (<ÉÉÉÉ-HH-NN>) — <szabad megjegyzés>
+  1. a kör listájának fejléce, ha az új, gépileg olvasható alakú — magyarul vagy angolul (a kör
+     nyelvét az első fejlécsor mezőneve rögzíti):
+       > **Állapot:** `<státusz>` (<ÉÉÉÉ-HH-NN>) — <szabad megjegyzés>     (angolul: `Status:`)
        > **Branch:** `<ág>`
+     A státusz magyar vagy angol értéke egyaránt érvényes (`STATUS_PAIRS`); a tábla az angol
+     alakot mutatja.
   2. a rögzített történeti tábla (`improvements/improvement-history.json`) — a régi
      (szabad szövegű) fejlécű, lezárt körökhöz; a régi fejlécet a script nem értelmezi;
   3. a git: a kezdet (a lista fájlját létrehozó commit, áthelyezésen át követve), a merge (az első fő-ági
@@ -44,12 +47,26 @@ import subprocess
 import sys
 from pathlib import Path
 
-STATUSES = ["Specifikáció alatt", "Végrehajtásra kész", "Végrehajtás alatt",
-            "Végrehajtás kész", "Master merge kész"]
-MERGED = "Master merge kész"
-DRAFT = "Vázlat"
+# a kör öt státusza sorrendben: (magyar, angol) — a tábla és a kapuk az angol alakkal számolnak
+STATUS_PAIRS = [("Specifikáció alatt", "In specification"),
+                ("Végrehajtásra kész", "Ready for implementation"),
+                ("Végrehajtás alatt", "In implementation"),
+                ("Végrehajtás kész", "Implementation done"),
+                ("Master merge kész", "Merged to main")]
+DRAFT_PAIR = ("Vázlat", "Draft")
+STATUSES = [en for _, en in STATUS_PAIRS]
+MERGED = "Merged to main"
+DRAFT = "Draft"
+CANON = {hu: en for hu, en in STATUS_PAIRS + [DRAFT_PAIR]}
+CANON.update({en: en for _, en in STATUS_PAIRS + [DRAFT_PAIR]})
 
-STATUS_RE = re.compile(r"^>\s*\*\*Állapot:\*\*[ \t]*`([^`]+)`\s*\((\d{4}-\d{2}-\d{2})\)\s*(?:—\s*(.*?))?\s*$")
+
+def canon(status):
+    """A státusz angol alakja (a magyar és az angol érték egyaránt); ismeretlennél None."""
+    return CANON.get(status)
+
+
+STATUS_RE = re.compile(r"^>\s*\*\*(?:Állapot|Status):\*\*[ \t]*`([^`]+)`\s*\((\d{4}-\d{2}-\d{2})\)\s*(?:—\s*(.*?))?\s*$")
 BRANCH_RE = re.compile(r"^>\s*\*\*Branch:\*\*[ \t]*`([^`]+)`\s*$")
 LIST_RE = re.compile(r"^improve-list(\d+(?:\.\d+)?)?\.md$")
 BUGFIX_RE = re.compile(r"^bugfix-(\d{4}-\d{2}-\d{2})-([a-z0-9-]+?)\.md$")
@@ -135,10 +152,13 @@ def parse_header(path, allowed=STATUSES):
             branch = b.group(1)
     if status is None:
         return None
-    if status[0] not in allowed:
+    value = canon(status[0])
+    if value not in allowed:
+        hu = {en: hu for hu, en in STATUS_PAIRS + [DRAFT_PAIR]}
         raise DataError(f"{path.name}: ismeretlen státusz a fejlécben: `{status[0]}` "
-                        f"(megengedett: {', '.join(allowed)})")
-    return {"status": status[0], "date": status[1], "note": status[2], "branch": branch}
+                        f"(megengedett: {', '.join(f'{hu[a]} / {a}' for a in allowed)})")
+    return {"status": value, "date": status[1], "note": status[2], "branch": branch,
+            "raw_status": status[0]}
 
 
 def load_history(root):
@@ -151,8 +171,9 @@ def load_history(root):
         raise DataError(f"{HISTORY_REL}: hibás JSON — {e}")
     rounds = data.get("rounds", {})
     for key, row in rounds.items():
-        if row.get("status") not in STATUSES:
+        if canon(row.get("status")) not in STATUSES:
             raise DataError(f"{HISTORY_REL}: `{key}`: ismeretlen státusz `{row.get('status')}`")
+        row["status"] = canon(row["status"])
     return rounds
 
 
@@ -295,17 +316,17 @@ def build(root, main):
                 else:
                     merge = f"{g.date(mc)} `{g.short(mc)}`"
                     if mc in g.root_commits:
-                        merge += " *(git-kezdet)*"
+                        merge += " *(git start)*"
                     t = g.first_tag_containing(mc)
                     if t:
                         release = f"`{t[0]}` ({t[1]})"
 
         if header:
             ex = tasks_execution_state(path)
-            if ex and src["status"] == "Végrehajtásra kész" and ex[0] > 0:
+            if ex and src["status"] == "Ready for implementation" and ex[0] > 0:
                 warnings.append(f"{key}: a fejléc `Végrehajtásra kész`, de a `-tasks.md` végrehajtási "
                                 f"szakaszában már {ex[0]} pipa áll — elavult fejléc?")
-            if ex and src["status"] == "Végrehajtás alatt" and ex[0] == ex[1]:
+            if ex and src["status"] == "In implementation" and ex[0] == ex[1]:
                 warnings.append(f"{key}: a fejléc `Végrehajtás alatt`, de a végrehajtási szakasz "
                                 f"minden tétele pipált — elavult fejléc?")
 
@@ -323,61 +344,53 @@ def cell(s):
 
 
 def render(rows, bugfix_rows=(), speckit_rows=()):
+    head = "| {} | title | status | branch | start | merge | release | note |"
+    rule = "|---|---|---|---|---|---|---|---|"
     out = [
-        "# A keret fejlesztési köreinek állapota",
+        "# Framework improvement rounds — status",
         "",
-        "> **Generált fájl — kézzel ne szerkeszd.** Írója: `improvements/scripts/improvement-status.py`;",
-        "> ellenőrzés: `improvement-status.py --check`. A folyamat leírása: `improvements/framework-development.md`.",
+        "> **Generated file — do not edit by hand.** Written by `improvements/scripts/improvement-status.py`;",
+        "> check: `improvement-status.py --check`. The process: `improvements/framework-development.md`.",
         "",
-        "| kör | cím | státusz | branch | kezdet | merge | release | megjegyzés |",
-        "|---|---|---|---|---|---|---|---|",
+        head.format("round"),
+        rule,
     ]
     for r in rows:
         out.append("| " + " | ".join(cell(c) for c in r) + " |")
     if bugfix_rows:
-        out += [
-            "",
-            "## Hibajavítások",
-            "",
-            "| javítás | cím | státusz | branch | kezdet | merge | release | megjegyzés |",
-            "|---|---|---|---|---|---|---|---|",
-        ]
+        out += ["", "## Bug fixes", "", head.format("fix"), rule]
         for r in bugfix_rows:
             out.append("| " + " | ".join(cell(c) for c in r) + " |")
     if speckit_rows:
-        out += [
-            "",
-            "## spec-kit átvétel",
-            "",
-            "| kör | cím | státusz | branch | kezdet | merge | release | megjegyzés |",
-            "|---|---|---|---|---|---|---|---|",
-        ]
+        out += ["", "## spec-kit adoption", "", head.format("round"), rule]
         for r in speckit_rows:
             out.append("| " + " | ".join(cell(c) for c in r) + " |")
     out += [
         "",
-        "**Jelmagyarázat.**",
+        "**Legend.**",
         "",
-        "- **státusz** — a kör listájának fejlécéből (``> **Állapot:** `<státusz>` (<dátum>) — <megjegyzés>``);"
-        " a régi, szabad szövegű fejlécű körökét az `improvements/improvement-history.json` rögzíti."
-        " Az öt érték: " + " → ".join(f"`{s}`" for s in STATUSES) + ".",
-        "- **branch** — a kör ága (a fejléc `Branch:` sorából vagy a történeti táblából); `—`, ha a kör nem saját ágon futott.",
-        "- **kezdet** — a lista fájlját létrehozó commit dátuma; `—`, ha a fájl a git-történet kezdete"
-        " (az init commit) előtt keletkezett, és dátumot sem a lista, sem a történeti tábla nem nevez meg.",
-        "- **merge** — csak `Master merge kész` státusznál: az első fő-ági commit, amely a kör ágának csúcsát"
-        " (saját ág nélkül a záró commitját) tartalmazza. *(git-kezdet)*: a kör a git-történet kezdete előtt"
-        " zárult — a tényleges beolvasztás korábbi, a git csak az init commitot ismeri.",
-        "- **release** — az első `v*` címke, amely a merge commitot tartalmazza, a címke dátumával;"
-        " `—`: beolvasztva, de még kiadatlan (vagy nincs beolvasztva).",
-        "- **megjegyzés** — a fejléc szabad megjegyzése (a régi köröknél a történeti tábláé).",
+        "- **status** — from the header of the round's list (``> **Status:** `<status>` (<date>) — <note>``,"
+        " in a Hungarian list ``> **Állapot:** …``; a Hungarian status is shown as its English pair);"
+        " for old rounds with a free-text header, `improvements/improvement-history.json` records it."
+        " The five values: " + " → ".join(f"`{s}`" for s in STATUSES) + ".",
+        "- **branch** — the round's branch (from the header's `Branch:` line or the history table); `—` if the"
+        " round did not run on its own branch.",
+        "- **start** — the date of the commit that created the list file; `—` if the file predates the start of"
+        " the git history (the init commit) and neither the list nor the history table names a date.",
+        "- **merge** — only for `Merged to main`: the first main-line commit that contains the tip of the round's"
+        " branch (without an own branch, its closing commit). *(git start)*: the round closed before the git"
+        " history began — the actual merge is earlier, git only knows the init commit.",
+        "- **release** — the first `v*` tag that contains the merge commit, with the tag's date;"
+        " `—`: merged but not yet released (or not merged).",
+        "- **note** — the free-text note of the header (for old rounds, the history table's).",
     ]
     if bugfix_rows:
-        out.append("- **Hibajavítások** — a `bugfix-<dátum>-<slug>.md` listák, dátum szerint; sorszámot nem"
-                   " kapnak, az oszlopok jelentése ugyanaz.")
+        out.append("- **Bug fixes** — the `bugfix-<date>-<slug>.md` lists, by date; they get no number, the"
+                   " columns mean the same.")
     if speckit_rows:
-        out.append("- **spec-kit átvétel** — a `spec-kit-analysis/improvement-cycles/improve-list-speckit-0N.md`"
-                   " körök; a menetüket a `spec-kit-analysis/prompt.md` vezeti, a közös ág `speckit-adoption`."
-                   " Itt a `Vázlat` állapot is érvényes (a specifikáció előtt).")
+        out.append("- **spec-kit adoption** — the `spec-kit-analysis/improvement-cycles/improve-list-speckit-0N.md`"
+                   " rounds; `spec-kit-analysis/prompt.md` drives them, the shared branch is `speckit-adoption`."
+                   " Here `Draft` is also a valid status (before the specification).")
     out.append("")
     return "\n".join(out)
 

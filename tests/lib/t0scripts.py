@@ -7582,6 +7582,107 @@ def _gate_next_number_branches(ctx):
     return done(ctx, problems)
 
 
+def _gate_bilingual(ctx):
+    """A kétnyelvű kapu és állapot-tábla: egy angol fejlécű (`Status:`, `Source:`, angol státusz és
+    commit-tárgyak) és egy magyar lista egyszerre — az `improvement-status.py --check`, a
+    `can-implement`, a `can-merge` és az `issues` mindkettőt olvassa; az angol listán egy nyitott
+    kérdés (a `-tasks.md` `Specification` szakaszában `[ ]` `Q…`, vagy `| open |` a Questions
+    szakaszban) mellett a `can-implement` zár; a tábla angol státuszt mutat a magyar listánál is."""
+    import json as _json
+    root = ctx.workdir / "repo"
+    cyc = root / "improvements" / "improvement-cycles"
+    cyc.mkdir(parents=True)
+    scripts = root / "improvements" / "scripts"
+    scripts.mkdir(parents=True)
+    for name in ("improvement-gate.py", "improvement-status.py"):
+        shutil.copy2(ROOT / "improvements" / "scripts" / name, scripts / name)
+    gate, status = scripts / "improvement-gate.py", scripts / "improvement-status.py"
+    git(root, "init", "-q", "-b", "main")
+    (root / ".gitignore").write_text("/tests/results/\n", encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "init")
+
+    en_list = ("# `list90` — an English round\n\n> **Status:** `{st}` (2026-12-05) — x\n> **Branch:** `improve-list90`\n"
+               "> **Source:** https://github.com/o/r/issues/7\n\n## 4. Questions\n\n| # | question | state | answer |\n"
+               "|---|---|---|---|\n| `Q1` | which one? | {q} | — |\n\n## 6. Acceptance tests\n\n### 6.1 Testing\n\n"
+               "```framework-test\ntype: auto\nskip_exemptions: []\n```\n\n## 7. Log\n\n- 2026-12-05 — intake\n")
+    en_tasks = "# x\n\n## B. Specification\n\n- [{b}] `Q1` — which one\n\n## C. Execution\n\n- [{c}] `P1` — x\n"
+    hu_list = ("# `list91` — magyar kör\n\n> **Állapot:** `{st}` (2026-12-05) — x\n> **Branch:** `improve-list91`\n"
+               "> **Forrás:** https://github.com/o/r/issues/8\n\n## 4. Kérdések\n\n| # | kérdés | állapot | válasz |\n"
+               "|---|---|---|---|\n| `Q1` | melyik? | lezárva | az `open` szó itt nem számít |\n\n## 7. Napló\n\n- 2026-12-05 — felvétel\n")
+    hu_tasks = "# x\n\n## B. Specifikáció\n\n- [x] `Q1` — melyik\n\n## C. Végrehajtás\n\n- [{c}] `P1` — x\n"
+
+    def write(st_en="In specification", q="closed", b="x", c=" ", st_hu="Specifikáció alatt", c_hu=" "):
+        (cyc / "improve-list90.md").write_text(en_list.format(st=st_en, q=q), encoding="utf-8")
+        (cyc / "improve-list90-tasks.md").write_text(en_tasks.format(b=b, c=c), encoding="utf-8")
+        (cyc / "improve-list91.md").write_text(hu_list.format(st=st_hu), encoding="utf-8")
+        (cyc / "improve-list91-tasks.md").write_text(hu_tasks.format(c=c_hu), encoding="utf-8")
+        return ctx.run([sys.executable, str(status), "--root", str(root)], stdin_devnull=True, timeout=60)
+
+    def commit(msg):
+        git(root, "add", "-A")
+        git(root, "commit", "-q", "-m", msg)
+
+    def gate_run(*args):
+        return ctx.run([sys.executable, str(gate), "--root", str(root), *args], stdin_devnull=True, timeout=60)
+    problems = []
+    write()
+    commit("docs: improve-list90 — intake")
+    write(st_en="Ready for implementation", st_hu="Végrehajtásra kész")
+    commit("docs: improve-list90 — validated, Ready for implementation")
+    commit_hu = "docs: improve-list91 — validálva, Végrehajtásra kész"
+    git(root, "commit", "-q", "--allow-empty", "-m", commit_hu)
+    r = ctx.run([sys.executable, str(status), "--root", str(root), "--check"], stdin_devnull=True, timeout=60)
+    if r.returncode != 0:
+        problems.append(f"status --check: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-300:]}")
+    table = (root / "improvements" / "improvement-status.md").read_text(encoding="utf-8")
+    if table.count("`Ready for implementation` (2026-12-05)") != 2 or "Végrehajtásra kész" in table \
+            or "| round | title | status |" not in table:
+        problems.append("a tábla: két `Ready for implementation` sor kell (a magyar listánál is), angol feliratokkal")
+    for name in ("list90", "list91"):
+        r = gate_run("can-implement", name)
+        if r.returncode != 0:
+            problems.append(f"can-implement {name}: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-300:]}")
+    r = gate_run("issues", "list90")
+    if r.returncode != 0 or r.stdout.split() != ["https://github.com/o/r/issues/7"]:
+        problems.append(f"issues list90 (Source:): rc={r.returncode} — {r.stdout!r}")
+    r = gate_run("issues", "list91")
+    if r.returncode != 0 or r.stdout.split() != ["https://github.com/o/r/issues/8"]:
+        problems.append(f"issues list91 (Forrás:): rc={r.returncode} — {r.stdout!r}")
+    # nyitott kérdés az angol listán: a `-tasks.md` Specification szakasza, majd a Questions `open` cellája
+    for label, kw in (("Specification [ ] Q1", {"b": " "}), ("Questions | open |", {"q": "open"})):
+        write(st_en="Ready for implementation", st_hu="Végrehajtásra kész", **kw)
+        commit("docs: improve-list90 — validated, Ready for implementation")
+        r = gate_run("can-implement", "list90")
+        if r.returncode != 1 or "Q1" not in r.stdout:
+            problems.append(f"nyitott kérdés ({label}): rc={r.returncode} (várt 1) — {r.stdout.strip()[-200:]}")
+    # a végrehajtás nyomai angolul: `In implementation`, pipa, a Log új sora → a can-implement átenged
+    write(st_en="Ready for implementation", st_hu="Végrehajtásra kész")
+    commit("docs: improve-list90 — validated, Ready for implementation")
+    write(st_en="In implementation", c="x", st_hu="Végrehajtásra kész")
+    with open(cyc / "improve-list90.md", "a", encoding="utf-8") as fh:
+        fh.write("- 2026-12-05 — P1 done\n")
+    r = gate_run("can-implement", "list90")
+    if r.returncode != 0:
+        problems.append(f"In implementation + Log sor: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-300:]}")
+    # can-merge: `Implementation done`, az Execution szakasz pipálva, zöld auto futás
+    write(st_en="Implementation done", c="x", st_hu="Végrehajtás kész", c_hu="x")
+    commit("docs: improve-list90 — Implementation done")
+    head = git(root, "rev-parse", "HEAD").stdout.strip()
+    for n in ("90", "91"):
+        run = root / "tests" / "results" / f"20261205T10000{n[-1]}Z-auto"
+        run.mkdir(parents=True)
+        (run / "summary.json").write_text(_json.dumps({
+            "type": "auto", "valid_for_closure": True, "exit_code": 0, "commit": head, "dirty": [],
+            "plan": {"path": f"improvements/improvement-cycles/improve-list{n}.md", "type": "auto"}}),
+            encoding="utf-8")
+    for name in ("list90", "list91"):
+        r = gate_run("can-merge", name)
+        if r.returncode != 0:
+            problems.append(f"can-merge {name}: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-300:]}")
+    return done(ctx, problems)
+
+
 
 def _gate_can_merge_plan_type(ctx):
     """`improvement-gate.py can-merge` a terv típusa szerint: `type: auto` tervnél egy zöld
@@ -10388,6 +10489,7 @@ CASES = [
     ("phase-close/copilot-effort", _phase_close_effort),
     ("improvement-gate/issues", _gate_issues),
     ("improvement-gate/next-number-branches", _gate_next_number_branches),
+    ("improvement-gate/bilingual", _gate_bilingual),
     ("improvement-gate/can-merge-plan-type", _gate_can_merge_plan_type),
     ("improvement-gate/release-issues", _gate_release_issues),
     ("product-text-check/description-length", _pt12),

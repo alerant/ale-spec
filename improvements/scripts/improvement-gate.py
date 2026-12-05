@@ -54,6 +54,15 @@ tartalmazza — az `improvement-status.py` merge-felismerésével, egy forrásb�
 `<címke>`-ben, de benne van a `main`-ben; ezek `Forrás:` sorának URL-jei, az `issues` szabályával
 (hibás elem → `ZÁR`, `exit 1`). Ismeretlen címke → `exit 2`.
 
+**Két nyelv.** A kör nyelvét a lista első fejlécsorának mezőneve rögzíti (`Állapot:` → magyar,
+`Status:` → angol). A kapu mindkét alakot olvassa: a fejléc-mezőket (`Állapot:` / `Status:`,
+`Forrás:` / `Source:`), az öt státuszt (`Specifikáció alatt` / `In specification`,
+`Végrehajtásra kész` / `Ready for implementation`, `Végrehajtás alatt` / `In implementation`,
+`Végrehajtás kész` / `Implementation done`, `Master merge kész` / `Merged to main`; a spec-kit
+köröknél `Vázlat` / `Draft`), a szakaszcímeket (`Napló` / `Log`, `Kérdések` / `Questions`, a
+`-tasks.md`-ben `Specifikáció` / `Specification` és `Végrehajtás` / `Execution`), a nyitott
+kérdés szavát (`nyitva` / `open`) és a validáló commit tárgyát (`— validálva` / `— validated`).
+
 Kilépő kód: 0 = a kapu átenged, 1 = a kapu zár (az ok a kimeneten), 2 = használati hiba.
 
 REPÓ-KARBANTARTÓ eszköz: a célprojektbe NEM települ.
@@ -74,7 +83,34 @@ STATUS_SCRIPT = "improvements/scripts/improvement-status.py"
 LIST_RE = re.compile(r"^improve-list(\d+(?:\.\d+)?)?\.md$")
 BUGFIX_RE = re.compile(r"^bugfix-(\d{4}-\d{2}-\d{2})-([a-z0-9-]+?)\.md$")
 SPECKIT_RE = re.compile(r"^improve-list-speckit-(\d{2})\.md$")
-STATUS_RE = re.compile(r"^>\s*\*\*Állapot:\*\*[ \t]*`([^`]+)`")
+STATUS_RE = re.compile(r"^>\s*\*\*(?:Állapot|Status):\*\*[ \t]*`([^`]+)`")
+# a kör nyelve: az első fejlécsor mezőneve (`Állapot:` → magyar, `Status:` → angol); a kapu
+# mindkét alakot olvassa — a státuszt, a szakaszcímeket, a commit-tárgyakat és a kérdés szavát
+READY, RUNNING, DONE = "Ready for implementation", "In implementation", "Implementation done"
+STATUS_EN = {"Specifikáció alatt": "In specification", "Végrehajtásra kész": READY,
+             "Végrehajtás alatt": RUNNING, "Végrehajtás kész": DONE,
+             "Master merge kész": "Merged to main", "Vázlat": "Draft"}
+LOG_TITLE_RE = re.compile(r"\b(?:Napló|Log)\b")
+QUESTIONS_TITLE_RE = re.compile(r"\b(?:Kérdések|Questions)\b")
+SPEC_TITLE_RE = re.compile(r"\b(?:Specifikáció|Specification)\b")
+EXEC_TITLE_RE = re.compile(r"\b(?:Végrehajtás|Execution)\b")
+# nyitott kérdés a Kérdések szakaszban, a kör nyelvén: magyar listában a „nyitva” szó; angol
+# listában az `open` mint a táblázat állapot-cellája (`| open |`) vagy a sor utolsó szava
+OPEN_RE = {"hu": re.compile(r"\bnyitva\b"), "en": re.compile(r"\|\s*open\s*\||\bopen\s*$")}
+
+
+def lang_of(path):
+    """A kör nyelve az első fejlécsor mezőneve szerint: `Status:` → `en`, különben `hu`."""
+    for line in path.read_text(encoding="utf-8").splitlines()[:HEADER_LINES]:
+        m = re.match(r"^>\s*\*\*(Állapot|Status):\*\*", line)
+        if m:
+            return "en" if m.group(1) == "Status" else "hu"
+    return "hu"
+
+
+def canon(status):
+    """A státusz angol alakja: a magyar és az angol érték egyaránt."""
+    return STATUS_EN.get(status, status)
 TICK_RE = re.compile(r"^(\s*- \[)([ xX])(\].*)$")
 HEADER_LINES = 12
 
@@ -190,18 +226,19 @@ def status_of(path):
         m = STATUS_RE.match(line)
         if m:
             return m.group(1)
-    raise Closed(f"{path.name}: nincs gépileg olvasható `Állapot:` sor a fejlécben")
+    raise Closed(f"{path.name}: nincs gépileg olvasható `Állapot:` / `Status:` sor a fejlécben")
 
 
 def validation_subject_prefixes(path):
     """A validáló commit tárgyának eleje: `docs: improve-list21.1 — validálva`; hibajavító
     listánál `docs: bugfix-<slug> — validálva` (a teljes fájlnév-töve is elfogadott)."""
-    out = [f"docs: {path.stem} — validálva"]
+    words = ("validálva", "validated")
+    out = [f"docs: {path.stem} — {w}" for w in words]
     if is_speckit(path):
-        out.insert(0, f"docs: {short_name(path)} — validálva")
+        out[:0] = [f"docs: {short_name(path)} — {w}" for w in words]
     m = BUGFIX_RE.match(path.name)
     if m:
-        out.insert(0, f"docs: bugfix-{m.group(2)} — validálva")
+        out[:0] = [f"docs: bugfix-{m.group(2)} — {w}" for w in words]
     return out
 
 
@@ -278,7 +315,7 @@ def execution_only_diff(old, new):
     a, b = old.splitlines(), new.splitlines()
     napl = set()
     for title, i, end in sections(b):
-        if re.search(r"\bNapló\b", title):
+        if LOG_TITLE_RE.search(title):
             napl.update(range(i + 1, end))
     sm = difflib.SequenceMatcher(a=a, b=b, autojunk=False)
     for op, i1, i2, j1, j2 in sm.get_opcodes():
@@ -314,20 +351,20 @@ def open_questions(path):
     t = tasks_of(path)
     if t.is_file():
         lines = t.read_text(encoding="utf-8").splitlines()
-        for line in section_lines(lines, lambda s: s.startswith("B.") or "Specifikáció" in s):
+        for line in section_lines(lines, lambda s: s.startswith("B.") or bool(SPEC_TITLE_RE.search(s))):
             m = TICK_RE.match(line)
             if m and m.group(2) == " " and re.search(r"`Q\d+", line):
                 found.append(f"{t.name}: nyitott kérdés — {line.strip()[:80]}")
     lines = path.read_text(encoding="utf-8").splitlines()
-    for line in section_lines(lines, lambda s: "Kérdések" in s):
-        if re.search(r"\bnyitva\b", line):
-            found.append(f"{path.name}: a Kérdések szakaszban „nyitva” áll — {line.strip()[:80]}")
+    for line in section_lines(lines, lambda s: bool(QUESTIONS_TITLE_RE.search(s))):
+        if OPEN_RE[lang_of(path)].search(line):
+            found.append(f"{path.name}: a Kérdések / Questions szakaszban nyitott kérdés áll — {line.strip()[:80]}")
     return found
 
 
 # --- kapuk ------------------------------------------------------------------------------
 
-SOURCE_RE = re.compile(r"^>\s*\*\*Forrás:\*\*[ \t]*(.*)$")
+SOURCE_RE = re.compile(r"^>\s*\*\*(?:Forrás|Source):\*\*[ \t]*(.*)$")
 ISSUE_URL_RE = re.compile(r"^https://github\.com/[\w.-]+/[\w.-]+/issues/\d+$")
 
 
@@ -381,7 +418,7 @@ def release_issues(root, tag, main="main"):
 
 def can_implement(root, path):
     st = status_of(path)
-    if st not in ("Végrehajtásra kész", "Végrehajtás alatt"):
+    if canon(st) not in (READY, RUNNING):
         raise Closed(f"{path.name}: a státusz `{st}` — a végrehajtás csak `Végrehajtásra kész` "
                      f"(vagy megszakadás után `Végrehajtás alatt`) listán indul; "
                      f"előbb: {validate_hint(path)}")
@@ -395,7 +432,7 @@ def can_implement(root, path):
         new = cur_path.read_text(encoding="utf-8")
         if old == new:
             continue
-        if st == "Végrehajtásra kész":
+        if canon(st) == READY:
             raise Closed(f"{rel}: a validáló commit (`{short}`) óta változott — "
                          f"újra kell validálni: {validate_hint(path)}")
         why = execution_only_diff(old, new)
@@ -410,14 +447,14 @@ def can_implement(root, path):
 
 def can_merge(root, path):
     st = status_of(path)
-    if st != "Végrehajtás kész":
+    if canon(st) != DONE:
         what = "lezárni" if is_speckit(path) else "beolvasztani"
         raise Closed(f"{path.name}: a státusz `{st}` — {what} csak `Végrehajtás kész` kört lehet")
     t = tasks_of(path)
     if not t.is_file():
         raise Closed(f"{t.name} hiányzik")
     lines = t.read_text(encoding="utf-8").splitlines()
-    ticks = [TICK_RE.match(l) for l in section_lines(lines, lambda s: "Végrehajtás" in s)]
+    ticks = [TICK_RE.match(l) for l in section_lines(lines, lambda s: bool(EXEC_TITLE_RE.search(s)))]
     ticks = [m for m in ticks if m]
     if not ticks:
         raise Closed(f"{t.name}: nincs Végrehajtás szakasz pipálható tételekkel")

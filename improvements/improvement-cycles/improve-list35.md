@@ -515,6 +515,7 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
 
 ## 7. Napló
 
+- 2026-12-05 — `P2` kész: a kapu (`improvement-gate.py`) és az állapot-tábla (`improvement-status.py`) mindkét nyelvű fejléc-mezőt (`Állapot:`/`Status:`, `Forrás:`/`Source:`), státuszt (`STATUS_PAIRS`, `Vázlat`/`Draft`), szakaszcímet (`Napló`/`Log`, `Kérdések`/`Questions`, `Specifikáció`/`Specification`, `Végrehajtás`/`Execution`) és validáló commit-tárgyat (`— validálva`/`— validated`) olvas; a tábla feliratai angolok, a magyar státusz az angol párjával (a 59 sor tartalma a leképezés után azonos, mérve). Kiderült: a nyitott kérdés szava csak a kör nyelvén kereshető — a `list35` `Q15` sora idézi az `` `open` `` szót —, ezért magyar listán a „nyitva”, angolon a `| open |` cella vagy a sor végi `open` számít (`lang_of`). A T0 `improvement-gate/bilingual` zöld; a `tests/lib/plan.py` mérve nem változik.
 - 2026-12-05 — `P1` kész: a `next-number` a helyi és távoli ágak nevét és az ágakon álló listákat is számolja (`numbers`); a T0 `improvement-gate/next-number-branches` zöld (ágon álló `list99` → `100`, `--under 99` → `99.1`, távoli `feature/improve-list120` → `121`); a valódi repón ma `36` (a `list35` ága).
 - 2026-12-05 — validálás, 3. (utolsó) kör: 7 lelet — 6 javítható, átvezetve (az `mcp.md` / `setup_plugin.md` minden
   egy-eszközös helye, a doksi `mcp`-sorai, a `Q16` kimaradt helyei, az `E8b` vegyes eredménye, az `agent` 1.1.0, egy
