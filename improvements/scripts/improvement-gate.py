@@ -5,8 +5,9 @@ A fejlesztői skillek (`improvements/improvement-prompts/skills/asdev-*`) ezt h�
 sorrendet ne a saját ítéletük, hanem egy mérés döntse el.
 
 Alparancsok:
-  next-number                 a következő fő sorszám (a legnagyobb egész sorszám + 1)
-  next-number --under N       az `N` alatt a következő szabad alsorszám (`N.M`)
+  next-number                 a következő fő sorszám (a legnagyobb egész sorszám + 1; a munkafa
+                              listái mellett a helyi és távoli ágak neve és listái is számítanak)
+  next-number --under N       az `N` alatt a következő szabad alsorszám (`N.M`), ugyanígy
   can-implement <lista>       indulhat-e (vagy folytatódhat-e) a végrehajtás
   can-merge <lista>           beolvasztható-e a kör
   issues <lista>              a kör forrás-issue-i: a fejléc `> **Forrás:**` sorának URL-jei
@@ -95,14 +96,37 @@ def git(root, *args, check=True):
 
 # --- sorszám -------------------------------------------------------------------------
 
+BRANCH_NUM_RE = re.compile(r"(?:^|/)(?:feature/)?improve-list(\d+(?:\.\d+)?)$")
+
+
+def _num(text):
+    parts = (text or "1").split(".")
+    return (int(parts[0]), int(parts[1]) if len(parts) > 1 else None)
+
+
 def numbers(root):
-    out = []
+    """A foglalt sorszámok: a munkafa listái, a helyi és távoli ágak neve (`improve-listNN[.M]`,
+    `feature/improve-listNN`) és az ágakon álló `improvement-cycles/` listák — így egy be nem
+    olvasztott kör sorszáma sem adható ki újra. Git nélkül csak a munkafa számít."""
+    out = set()
     for p in (root / CYCLES_REL).glob("improve-list*.md"):
         m = LIST_RE.match(p.name)
         if m:
-            parts = (m.group(1) or "1").split(".")
-            out.append((int(parts[0]), int(parts[1]) if len(parts) > 1 else None))
-    return out
+            out.add(_num(m.group(1)))
+    r = git(root, "for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes", check=False)
+    if r.returncode != 0:
+        return list(out)
+    for ref in r.stdout.split():
+        short = ref.split("/", 2)[2] if ref.count("/") >= 2 else ref
+        m = BRANCH_NUM_RE.search(short)
+        if m:
+            out.add(_num(m.group(1)))
+        ls = git(root, "ls-tree", "--name-only", ref, f"{CYCLES_REL}/", check=False)
+        for name in ls.stdout.split():
+            m = LIST_RE.match(Path(name).name)
+            if m:
+                out.add(_num(m.group(1)))
+    return list(out)
 
 
 def next_number(root, under=None):

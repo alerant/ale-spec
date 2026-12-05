@@ -32,7 +32,7 @@
 
 ## C. Végrehajtás
 
-- [ ] `P1` — `improvement-gate.py next-number`: a be nem olvasztott ágak
+- [x] `P1` — `improvement-gate.py next-number`: a be nem olvasztott ágak
 - [ ] `P2` — a kétnyelvű kapu és állapot-tábla, a terv-olvasó
 - [ ] `P3` — az `asdev` skillek, a közös szabály és a validátor angolul
 - [ ] `P4` — a meta-prompt szabály-részei, a `framework-development.md`, a README angolul; a magyar archív
@@ -47,7 +47,7 @@
 
 ## C2. Elfogadási próbák
 
-- [ ] `E1` — `next-number` a be nem olvasztott ágakkal
+- [x] `E1` — `next-number` a be nem olvasztott ágakkal
 - [ ] `E2` — a kétnyelvű kapu és állapot-tábla
 - [ ] `E3` — az `asdev` eszköztár angol
 - [ ] `E4` — a szabályfájlok angolok, a történet az archívban

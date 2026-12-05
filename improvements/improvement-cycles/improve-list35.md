@@ -1,6 +1,6 @@
 # `list35` — Atlassian-bekötés: céges tudásbázis és projekt-dokumentáció Confluence-ből, a generált dokumentumok Confluence-be, Jira mint a ciklus bemenete és a jegyek léptetése; az `asdev` skillek angolul
 
-> **Állapot:** `Végrehajtásra kész` (2026-12-05) — validálva három körben, 39 lelet átvezetve, `Q13`–`Q18` lezárva
+> **Állapot:** `Végrehajtás alatt` (2026-12-05) — a csomagok sorban, `P1`-től
 > **Branch:** `improve-list35`
 >
 > **A cél** (a Felhasználó, 2026-12-05): öt téma egy körben (*„Egy körben mind”*, `Q0`):
@@ -515,6 +515,7 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
 
 ## 7. Napló
 
+- 2026-12-05 — `P1` kész: a `next-number` a helyi és távoli ágak nevét és az ágakon álló listákat is számolja (`numbers`); a T0 `improvement-gate/next-number-branches` zöld (ágon álló `list99` → `100`, `--under 99` → `99.1`, távoli `feature/improve-list120` → `121`); a valódi repón ma `36` (a `list35` ága).
 - 2026-12-05 — validálás, 3. (utolsó) kör: 7 lelet — 6 javítható, átvezetve (az `mcp.md` / `setup_plugin.md` minden
   egy-eszközös helye, a doksi `mcp`-sorai, a `Q16` kimaradt helyei, az `E8b` vegyes eredménye, az `agent` 1.1.0, egy
   hivatkozás); 1 döntés: `Q18` (a modell ellenőrzi az `mcp` beállítását). Negyedik kör nincs (a Felhasználó döntése).

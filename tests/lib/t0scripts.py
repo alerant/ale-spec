@@ -7545,6 +7545,43 @@ def _gate_issues(ctx):
     return done(ctx, problems)
 
 
+def _gate_next_number_branches(ctx):
+    """`improvement-gate.py next-number` a be nem olvasztott köröket is számolja: a munkafán csak
+    a `list98`, egy `improve-list99` ágon a `list99` listája → `100`; `--under 99` → `99.1`; egy
+    távoli `feature/improve-list120` ág neve (lista nélkül) → `121`."""
+    root = ctx.workdir / "repo"
+    cyc = root / "improvements" / "improvement-cycles"
+    cyc.mkdir(parents=True)
+    gate = ROOT / "improvements" / "scripts" / "improvement-gate.py"
+    head = "# `list{n}` — x\n\n> **Állapot:** `Specifikáció alatt` (2026-12-05) — x\n> **Branch:** `improve-list{n}`\n"
+    git(root, "init", "-q", "-b", "main")
+    (cyc / "improve-list98.md").write_text(head.format(n=98), encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "init")
+    git(root, "switch", "-q", "-c", "work-99")
+    (cyc / "improve-list99.md").write_text(head.format(n=99), encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "docs: improve-list99 — felvétel")
+    git(root, "branch", "-q", "-m", "improve-list99")
+    git(root, "switch", "-q", "main")
+
+    def run(*args):
+        return ctx.run([sys.executable, str(gate), "--root", str(root), "next-number", *args],
+                       stdin_devnull=True, timeout=60)
+    problems = []
+    r = run()
+    if r.returncode != 0 or r.stdout.strip() != "100":
+        problems.append(f"ágon álló list99: rc={r.returncode} — {r.stdout!r} (várt 100)")
+    r = run("--under", "99")
+    if r.returncode != 0 or r.stdout.strip() != "99.1":
+        problems.append(f"--under 99: rc={r.returncode} — {r.stdout!r} (várt 99.1)")
+    git(root, "update-ref", "refs/remotes/origin/feature/improve-list120", "HEAD")
+    r = run()
+    if r.returncode != 0 or r.stdout.strip() != "121":
+        problems.append(f"távoli ág neve: rc={r.returncode} — {r.stdout!r} (várt 121)")
+    return done(ctx, problems)
+
+
 
 def _gate_can_merge_plan_type(ctx):
     """`improvement-gate.py can-merge` a terv típusa szerint: `type: auto` tervnél egy zöld
@@ -10350,6 +10387,7 @@ CASES = [
     ("product-text-check/customer-names", _pt11),
     ("phase-close/copilot-effort", _phase_close_effort),
     ("improvement-gate/issues", _gate_issues),
+    ("improvement-gate/next-number-branches", _gate_next_number_branches),
     ("improvement-gate/can-merge-plan-type", _gate_can_merge_plan_type),
     ("improvement-gate/release-issues", _gate_release_issues),
     ("product-text-check/description-length", _pt12),
