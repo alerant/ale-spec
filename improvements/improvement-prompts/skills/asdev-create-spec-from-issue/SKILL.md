@@ -16,7 +16,7 @@ argument-hint: "<issue URL or file>"
 `improvements/improvement-prompts/asdev-common.md` (the round's language and vocabulary in 2.
 and 4., the token check in 5., the bug-fix template in 6.); from the meta-prompt
 (`improvements/meta-improve-prompts.md`) the **Your task** section, the token rule of the
-"GitHub release" paragraph and the paragraph about bug reports;
+"GitHub release" paragraph and the paragraph about defect reports from projects;
 `improvements/framework-development.md` section 1.
 
 ## 2. Loading the issue

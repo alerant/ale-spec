@@ -35,7 +35,7 @@
 - [x] `P1` — `improvement-gate.py next-number`: a be nem olvasztott ágak
 - [x] `P2` — a kétnyelvű kapu és állapot-tábla, a terv-olvasó
 - [x] `P3` — az `asdev` skillek, a közös szabály és a validátor angolul
-- [ ] `P4` — a meta-prompt szabály-részei, a `framework-development.md`, a README angolul; a magyar archív
+- [x] `P4` — a meta-prompt szabály-részei, a `framework-development.md`, a README angolul; a magyar archív
 - [ ] `P5` — két új forrás-pont (`cycle_open_sources`, `implement_sources`), 38 pont
 - [ ] `P6` — a `cycle-sources.md`, az `01` / `02` / `06` promptjai
 - [ ] `P7` — a `conventions.md` két új sora, a `00` interjúja, az olvasók
@@ -50,7 +50,7 @@
 - [x] `E1` — `next-number` a be nem olvasztott ágakkal
 - [x] `E2` — a kétnyelvű kapu és állapot-tábla
 - [x] `E3` — az `asdev` eszköztár angol
-- [ ] `E4` — a szabályfájlok angolok, a történet az archívban
+- [x] `E4` — a szabályfájlok angolok, a történet az archívban
 - [ ] `E5` — 38 pont, a két új forrás-pont, a pontszám-grep
 - [ ] `E5b` — `on_fatal: ask` és a modellel futó példány `skip_in_ci`-je
 - [ ] `E6` — a `cycle-sources.md` olvasója, az `01` / `02` / `06` promptja, az `SRC1` új nyomai

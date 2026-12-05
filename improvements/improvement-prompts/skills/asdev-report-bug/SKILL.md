@@ -19,7 +19,7 @@ project is recorded by the product's `as-report-bug` — that is something else.
 
 `improvements/improvement-prompts/asdev-common.md` (the round's language and vocabulary in 2.
 and 4., the bug-fix template in 6.); from the meta-prompt (`improvements/meta-improve-prompts.md`)
-the **Your task** section and its paragraph about bug reports;
+the **Your task** section and its paragraph about defect reports from projects;
 `improvements/framework-development.md`.
 
 ## 2. Updating `main`
