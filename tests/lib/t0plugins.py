@@ -1310,6 +1310,43 @@ def _cycle_sources_reader(ctx):
             problems.append(f"{lang}: a sablon nem üres táblákat ad")
     return done(ctx, problems)
 
+
+def _reference_pointers(ctx):
+    """E7 — a `conventions.md` két új referencia-sora: a `knowledge_base_pointer` és a
+    `confluence_publish_target` a mutatót adja (hu és en címke), `nincs` / `none` / `undecided` / `—` /
+    helyőrző mellett None; a sablon (hu, en) és a `00` interjúja (hu, en) a két sort tartalmazza."""
+    sys.path.insert(0, str(SCRIPTS))
+    import doc_parsers as dp
+    problems = []
+    kb = "https://alespec-edu.atlassian.net/wiki/spaces/companykno/overview?homepageId=1769649"
+    target = "https://alespec-edu.atlassian.net/wiki/spaces/dtdemo/folder/4325642"
+    hu = (f"# K\n\n## Projekt referenciák\n\n- **LLD (Low Level Design):** docs/lld.md\n"
+          f"- **Céges tudásbázis:** {kb} — kódolási standardok\n"
+          f"- **Generált dokumentumok a Confluence-ben:** <{target}> — a doc-sync célja\n")
+    # a szakaszcímet a telepített nyelven keresi (a forrásfa magyar, mint az `lld_pointer`-nél): az angol
+    # címkéket ezért a magyar cím alatt méri
+    en = (f"# C\n\n## Projekt referenciák\n\n- **Company knowledge base:** `{kb}` — standards\n"
+          f"- **Generated docs in Confluence:** {target}\n")
+    for label, text in (("hu", hu), ("en", en)):
+        if dp.knowledge_base_pointer(text) != kb or dp.confluence_publish_target(text) != target:
+            problems.append(f"{label}: {dp.knowledge_base_pointer(text)!r}, {dp.confluence_publish_target(text)!r}")
+    for value in ("nincs — még nincs tudásbázis", "none — not yet", "undecided", "—", "_(egy URL)_", ""):
+        text = f"# K\n\n## Projekt referenciák\n\n- **Céges tudásbázis:** {value}\n- **Generált dokumentumok a Confluence-ben:** {value}\n"
+        if dp.knowledge_base_pointer(text) is not None or dp.confluence_publish_target(text) is not None:
+            problems.append(f"`{value}` mellett nem None")
+    if dp.knowledge_base_pointer("# K\n\n## Projekt referenciák\n\n- **LLD:** x\n") is not None:
+        problems.append("hiányzó sorra nem None")
+    root = SCRIPTS.parent
+    for rel, needles in (("lang/hu/00-project-setup.md", ("**Céges tudásbázis:**", "**Generált dokumentumok a Confluence-ben:**")),
+                         ("lang/en/00-project-setup.md", ("**Company knowledge base:**", "**Generated docs in Confluence:**")),
+                         ("skills-hu/00-project-setup.md", ("*Céges tudásbázis*", "*Generált dokumentumok a Confluence-ben*")),
+                         ("skills-en/00-project-setup.md", ("*Company knowledge base*", "*Generated docs in Confluence*"))):
+        text = (root / rel).read_text(encoding="utf-8")
+        for n in needles:
+            if n not in text:
+                problems.append(f"{rel}: nincs benne {n}")
+    return done(ctx, problems)
+
 CASES = [
     ("plugin-run/validate-scan-fixable", _scan_fixable),
     ("plugin-run/missed-point", _missed_point),
@@ -1346,5 +1383,5 @@ CASES = [
     ("plugin-run/skip-in-ci-model", _skip_in_ci_model),
     ("training-round/user-decision-skip", _training_user_skip),
     ("analyze-gate-check/src1-roadmap", _src1_roadmap),
-    ("validate-gate-check/src1-implement-sources", _src1_implement),    ("doc-parsers/cycle-sources", _cycle_sources_reader),
+    ("validate-gate-check/src1-implement-sources", _src1_implement),    ("doc-parsers/cycle-sources", _cycle_sources_reader),    ("doc-parsers/reference-pointers", _reference_pointers),
 ]

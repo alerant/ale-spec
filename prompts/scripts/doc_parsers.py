@@ -18,6 +18,8 @@ Tartalom:
   · `parse_drift_file`, `cycle_drifts` — a drift-fájlok (`spec-drift-NN.md`,
     `plan-drift-NN.md`, a `tasks.md` `## drift-NN` szekciói);
   · `split_cells`, `strip_cell`, `parse_matrix` — a gépi futtatási tábla;
+  · `lld_pointer`, `knowledge_base_pointer`, `confluence_publish_target` — a `conventions.md`
+    `## Projekt referenciák` szakaszának mutatói (az LLD, a céges tudásbázis, a közzétételi cél);
   · `cycle_sources` — a ciklus forrásfájlja (`cycle-sources.md`): a *Jira-jegyek* és a
     *Confluence-oldalak* táblája (a `jira` plugin, a forrás-pontok és a fázisok közös olvasója);
   · `split_commands` — egy cella parancsai `;` mentén, idézőjel-tudatosan;
@@ -1750,6 +1752,39 @@ def lld_pointer(conventions_text):
         return None
     value = m.group(1).strip()
     return None if _NO_POINTER_RE.match(value) else value
+
+
+_KB_LINE_RE = re.compile(r"^\s*[-*]\s*\*\*(?:Céges tudásbázis|Company knowledge base)\b[^*]*:\*\*[ \t]*(.*)$",
+                         re.MULTILINE | re.IGNORECASE)
+_PUBLISH_LINE_RE = re.compile(r"^\s*[-*]\s*\*\*(?:Generált dokumentumok a Confluence-ben|Generated docs in Confluence)"
+                              r"\b[^*]*:\*\*[ \t]*(.*)$", re.MULTILINE | re.IGNORECASE)
+
+
+def _reference_pointer(conventions_text, line_re):
+    body = section_body(conventions_text or "", _section_title("cv_references"))
+    m = line_re.search(body)
+    if not m:
+        return None
+    value = m.group(1).strip()
+    if _NO_POINTER_RE.match(value):
+        return None
+    # a mutató az első szó (útvonal vagy URL, `<…>`-ben vagy backtickben is); utána egy mondat, mire való
+    first = value.split()[0].strip("<>`")
+    return first or None
+
+
+def knowledge_base_pointer(conventions_text):
+    """A `## Projekt referenciák` szakasz *Céges tudásbázis* / *Company knowledge base* sorának mutatója
+    (egy Confluence-tér vagy -oldal URL-je, vagy egy útvonal) — vagy None (hiányzó sor, helyőrző, `—`,
+    `undecided`, „nincs”). A forrás-pontok és a review `mcp`-példánya innen veszi a címet."""
+    return _reference_pointer(conventions_text, _KB_LINE_RE)
+
+
+def confluence_publish_target(conventions_text):
+    """A `## Projekt referenciák` szakasz *Generált dokumentumok a Confluence-ben* / *Generated docs in
+    Confluence* sorának mutatója (a cél Confluence-mappa vagy szülőoldal URL-je) — vagy None. A `confluence`
+    plugin ide teszi fel a `docs-generated/` dokumentumait."""
+    return _reference_pointer(conventions_text, _PUBLISH_LINE_RE)
 
 
 def test_conventions_state(root="."):
