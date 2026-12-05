@@ -1,78 +1,93 @@
 ---
 name: asdev-create-plugin
-description: Új gyári plugin felvétele a keretbe — egy kör felvétele plugin-szabásra (a main frissítése, sorszám, ág, a lista és a -tasks.md a plugin kérdéseivel és a szokásos csomagokkal). Státusz → Specifikáció alatt.
+description: Intake of a new factory plugin into the framework — a round taken up in plugin shape (updating main, number, branch, the list and the -tasks.md with the plugin's questions and the usual packages). Status → In specification.
 model: claude-opus-5-5
 disable-model-invocation: true
-argument-hint: "[a plugin neve és célja]"
+argument-hint: "[the plugin's name and purpose]"
 ---
 
-# asdev-create-plugin — új gyári plugin: egy kör felvétele
+# asdev-create-plugin — a new factory plugin: intake of a round
 
-A keret minden pluginja **gyári**: a kódja az ale-spec repó `prompts/plugins/<név>/` mappájában él,
-a projekt az `install-plugin`-nel telepíti, és az `/as-project-setup` példányosítja. Új plugin
-ezért **egy fejlesztési kör** — ez a skill a kör felvétele, plugin-szabásra. Kimenet: a lista és a
-`-tasks.md`, az ág, a felvételi commit. A plugin fájljait **nem** te írod: a kör végrehajtása
-(`/asdev-impl-improvement-from-spec`) készíti, a `templates/` mintájából.
+Every plugin of the framework is a **factory** plugin: its code lives in the ale-spec
+repository's `prompts/plugins/<name>/` folder, the project installs it with `install-plugin`,
+and `/as-project-setup` instantiates it. A new plugin is therefore **an improvement round** —
+this skill is the round's intake, in plugin shape. Output: the list and the `-tasks.md`, the
+branch, the intake commit. You do **not** write the plugin's files: the round's execution
+(`/asdev-impl-improvement-from-spec`) makes them, from the pattern in `templates/`.
 
-**Minden lépés előtt — a Felhasználó minden válasza után is — a modell-őr**
-(`improvements/improvement-prompts/asdev-common.md` 1.): ha nem `claude-opus-5-5` vagy, állj meg.
+**Before every step — after every answer of the User too — the model guard**
+(`improvements/improvement-prompts/asdev-common.md` 1.): if you are not `claude-opus-5-5`, stop.
 
-## 1. Beolvasás és a kör váza
+## 1. Reading and the round's frame
 
-Ugyanúgy, mint az `/asdev-create-improvement-spec` (`../asdev-create-improvement-spec/SKILL.md`
-1–4. lépése): a közös szabályok, a meta-prompt, a `framework-development.md`; a `main`
-frissítése; a sorszám (`improvement-gate.py next-number`); az ág; a lista és a `-tasks.md` a közös
-sablon szerint. Olvasd be a plugin-szerződést is: a `docs/hu/plugins.md`-t, a
-`prompts/scripts/alespec_plugin.py`-t, a két sémát (`prompts/scripts/plugin-*.schema.json`) és egy
-hasonló gyári plugint (`prompts/plugins/<név>/`). **A pontokat** a katalógusból és a pont-referenciából
-ismered — a listájukat nem másolod, mindig onnan olvasod: `python3 prompts/scripts/plugin_loader.py
-catalog` (a pontok a futás sorrendjében), és a `docs/hu/plugins.md` pont-ábrája (`#anchor-map`), a
-pont-referencia (mikor fut, a mappa, a CI) és a pont-következmények (mit jelent ott a `FAIL_*`).
+The same as `/asdev-create-improvement-spec` (steps 1–4 of
+`../asdev-create-improvement-spec/SKILL.md`): the common rules, the meta-prompt,
+`framework-development.md`; updating `main`; the number (`improvement-gate.py next-number`);
+the branch; the list and the `-tasks.md` by the common template, in the User's language. Read
+the plugin contract too: `docs/hu/plugins.md` (or `docs/en/plugins.md`),
+`prompts/scripts/alespec_plugin.py`, the two schemas (`prompts/scripts/plugin-*.schema.json`)
+and a similar factory plugin (`prompts/plugins/<name>/`). **You know the points** from the
+catalog and the point reference — you do not copy their list, you always read it from there:
+`python3 prompts/scripts/plugin_loader.py catalog` (the points in run order), and the point
+map of `docs/hu/plugins.md` (`#anchor-map`), the point reference (when it runs, the folder,
+CI) and the point consequences (what a `FAIL_*` means there).
 
-## 2. A típus — mielőtt bármit kérdezel
+## 2. The type — before you ask anything
 
-Új gyári plugin **csak `command` típusú** lehet (saját `run.py`). Ha a Felhasználó igénye egy
-MCP-szerver eszközének hívása vagy egy alágenses ellenőrzés, az **nem új plugin**: a gyári `mcp`,
-illetve `agent` egy új **példánya** a projektben (`/as-project-setup plugins`, egy saját
-`instructions.md`-vel). Ilyenkor ezt mondd meg, ajánld a példányt **a javasolt ponttal együtt**
-(a katalógusból, a szerepe szerint — például egy Confluence-forrás a `spec_sources` / `plan_code_sources` /
-`plan_test_sources` forrás-pontra, egy kódelemzés a `validate_scan`-re, egy értesítés egy 09-es `after_`
-pontra), és kör nélkül állj meg. Ha a
-Felhasználó igénye egy egyszerű parancssor (lint, egy script), az a gyári `command` egy példánya —
-szintén nem új plugin.
+A new factory plugin can **only be of type `command`** (its own `run.py`). If the User's need
+is calling a tool of an MCP server or a check by a subagent, that is **not a new plugin**: it
+is a new **instance** of the factory `mcp` or `agent` in the project
+(`/as-project-setup plugins`, with its own `instructions.md`). Then say so, recommend the
+instance **together with the suggested point** (from the catalog, by its role — for example a
+Confluence source on a source point `cycle_open_sources` / `spec_sources` /
+`plan_code_sources` / `plan_test_sources` / `implement_sources`, a code analysis on
+`validate_scan`, a notification on a 09 `after_` point; the factory `mcp` brings example
+`instructions.md` files in `prompts/plugins/mcp/examples/`), and stop without a round. If the
+User's need is a simple command line (lint, a script), that is an instance of the factory
+`command` — also not a new plugin.
 
-## 3. A plugin kérdései — a lista 4. szakaszába
+## 3. The plugin's questions — into section 4 of the list
 
-A közös kérdés-alakban (kontextussal, ajánlással, egyszerre egy) — a válaszok a döntések közé:
+In the common question form (with context, with a recommendation, one at a time) — the
+answers go among the decisions:
 
-1. **a név** (kisbetű, szám, kötőjel; egyedi a `prompts/plugins/` alatt) és egy mondatos angol leírás;
-2. **mit vizsgál, mit csinál** — a fekete doboz belseje (eszköz, konténer, API);
-3. **az alap-bekötés:** a pont és a `priority`; kell-e `teardown` (és melyik ponton). A
-   Felhasználónak a **választható pontokat fázisonként** mutatod (a katalógusból és a pont-referenciából:
-   a név, mikor fut, mi ott a `FAIL_*` következménye; a forrás-pontoknál, hogy a plugin kimenete a
-   spec / terv forrása lesz), és egyet ajánlasz, egy mondatos indokkal;
-4. **a négy státusz szabálya:** mikor `PASS`, `SKIPPED`, `FAIL_FIXABLE`, `FAIL_FATAL` — és mi a
-   pont következménye (`docs/hu/plugins.md`, a pont-következmények);
-5. **a stabil `id`:** ugyanaz a hiba minden körben ugyanazt kapja (a javító hurok ismétlés-számlálója
-   erre épül) — miből áll (szabály, fájl, sorfüggetlen ujjlenyomat);
-6. **a `check`:** mit néz a beállítás végén és az öntesztben (eszköz, elérhetőség, titok) — a gép
-   hiánya `FAIL_FATAL` `instructions`-szel, nem a telepítés bukása;
-7. **a `plugin_settings`** és az alapértékeik (`defaults.plugin_settings`), a `setup_plugin.md`
-   interjújának kérdései, a titkok **nevei** (`<PÉLDÁNY>_<NN>_<NÉV>`);
-8. **a futás feltételei:** konténer, hálózat, CI (`skip_in_ci` / `only_in_ci`), időkorlát (`timeout`).
+1. **the name** (lowercase letters, digits, hyphens; unique under `prompts/plugins/`) and a
+   one-sentence English description;
+2. **what it examines, what it does** — the inside of the black box (tool, container, API);
+3. **the default binding:** the point and the `priority`; whether a `teardown` is needed (and
+   on which point). You show the User **the selectable points per phase** (from the catalog
+   and the point reference: the name, when it runs, what a `FAIL_*` leads to there; for the
+   source points, that the plugin's output becomes a source of the spec / plan), and
+   recommend one, with a one-sentence reason;
+4. **the rule of the four statuses:** when `PASS`, `SKIPPED`, `FAIL_FIXABLE`, `FAIL_FATAL` —
+   and what the point's consequence is (`docs/hu/plugins.md`, the point consequences); the
+   optional `warnings` field for what should show as a `⚠` line without failing;
+5. **the stable `id`:** the same failure gets the same one in every round (the fixing loop's
+   repeat counter builds on it) — what it consists of (rule, file, line-independent
+   fingerprint);
+6. **the `check`:** what it looks at at the end of setup and in the self-test (tool,
+   reachability, secret) — a missing machine is `FAIL_FATAL` with `instructions`, not a
+   failed installation;
+7. **the `plugin_settings`** and their defaults (`defaults.plugin_settings`), the questions
+   of the `setup_plugin.md` interview, the **names** of the secrets (`<INSTANCE>_<NN>_<NAME>`);
+8. **the conditions of running:** container, network, CI (`skip_in_ci` / `only_in_ci`),
+   time limit (`timeout`).
 
-## 4. A szokásos csomagok — a lista 5. szakaszába
+## 4. The usual packages — into section 5 of the list
 
-- **a plugin fájljai:** `prompts/plugins/<név>/plugin.json`, `run.py`, `setup_plugin.md` — angolul,
-  `lang/` nélkül; a keretből csak az `alespec_plugin` importálható; a minta a `templates/`;
-- **a T0-esetek:** egy `tests/lib/t0plugins_<név>.py` modul (a minta: `templates/t0_cases.py`), a
-  `tests/lib/t0scripts.py` `CASES`-ébe kötve; a valós eszközt hamis szerver / hamis CLI helyettesíti;
-  `plugin_loader.py validate` és `selftest` is;
-- **a dokumentáció:** a `docs/{hu,en}/plugins.md` gyári-plugin szakaszába egy alfejezet (mire való,
-  melyik ponton, a `plugin_settings`, a titkok, egy példány-config, a jellemző hibák);
-- **9. Dokumentáció** a szokásos grep-méréssel, **6.1 Tesztelés** `type: auto`-val.
+- **the plugin's files:** `prompts/plugins/<name>/plugin.json`, `run.py`, `setup_plugin.md` —
+  in English, without `lang/`; from the framework only `alespec_plugin` can be imported; the
+  pattern is `templates/`;
+- **the T0 cases:** a `tests/lib/t0plugins_<name>.py` module (the pattern:
+  `templates/t0_cases.py`), wired into the `CASES` of `tests/lib/t0scripts.py`; a fake server
+  / fake CLI stands in for the real tool; `plugin_loader.py validate` and `selftest` too;
+- **the documentation:** a subsection in the factory-plugin section of `docs/{hu,en}/plugins.md`
+  (what it is for, on which point, the `plugin_settings`, the secrets, an instance config, the
+  typical failures);
+- **9. Documentation** with the usual grep measurement, **6.1 Testing** with `type: auto`.
 
-## 5. A felvételi commit és a záró üzenet
+## 5. The intake commit and the closing message
 
-Mint az `/asdev-create-improvement-spec` 5–6. lépése (`docs: improve-listNN — felvétel`), push
-nélkül. A következő lépés: `/asdev-validate-improvement improve-listNN`. Itt **nem** ajánlasz `/clear`-t.
+Like steps 5–6 of `/asdev-create-improvement-spec` (`docs: improve-listNN — intake`;
+Hungarian round: `docs: improve-listNN — felvétel`), without push. The next step:
+`/asdev-validate-improvement improve-listNN`. Do **not** recommend `/clear` here.

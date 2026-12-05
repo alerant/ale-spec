@@ -1,142 +1,148 @@
 ---
 name: asdev-merge-and-release
-description: Egy végrehajtott fejlesztési kör beolvasztása a main-be (a kapu után), az állapot-tábla frissítése, majd a Felhasználó döntésére GitHub-release — verziószám-ajánlással (A.B.C) az előző címke óta beolvasztott körök alapján. Push és release csak külön megerősítéssel. Státusz → Master merge kész.
+description: Merging an executed improvement round into main (after the gate), refreshing the status table, then at the User's decision a GitHub release — with a version recommendation (A.B.C) from the rounds merged since the previous tag. Push and release only with a separate confirmation. Status → Merged to main.
 model: claude-opus-5-5
 disable-model-invocation: true
-argument-hint: "<lista, pl. improve-list23 vagy bugfix-2026-10-10-slug>"
+argument-hint: "<list, e.g. improve-list23 or bugfix-2026-10-10-slug>"
 ---
 
-# asdev-merge-and-release — beolvasztás és kiadás
+# asdev-merge-and-release — merge and release
 
-**Minden lépés előtt — a Felhasználó minden válasza után is — a modell-őr**
-(`improvements/improvement-prompts/asdev-common.md` 1.): ha nem `claude-opus-5-5` vagy, állj meg.
+**Before every step — after every answer of the User too — the model guard**
+(`improvements/improvement-prompts/asdev-common.md` 1.): if you are not `claude-opus-5-5`, stop.
 
-## 1. Beolvasás és a kapu
+## 1. Reading and the gate
 
-1. `improvements/improvement-prompts/asdev-common.md`; a meta-prompt
-   (`improvements/meta-improve-prompts.md`) **„GitHub-release”** bekezdése (a kiadás menete,
-   a verziószám szabálya, a kiadási jegyzet tartalma, a token) és a „kör státusza” bekezdés;
-   `improvements/framework-development.md` 3–4. szakasza.
-2. A lista: az argumentum, ennek hiányában a mostani ág neve.
-3. A kapu:
+1. `improvements/improvement-prompts/asdev-common.md`; from the meta-prompt
+   (`improvements/meta-improve-prompts.md`) the **"GitHub release"** paragraph (the release
+   procedure, the version-number rule, the content of the release notes, the token) and the
+   "round status" paragraph; `improvements/framework-development.md` sections 3–4.
+2. The list: the argument, or without one the current branch's name. Its language: the field
+   name of its first header line (`asdev-common.md` 2.) — the header, the Log line and the
+   commit subjects below are written in it (`asdev-common.md` 4.).
+3. The gate:
    ```bash
-   python3 improvements/scripts/improvement-gate.py can-merge <lista>
+   python3 improvements/scripts/improvement-gate.py can-merge <list>
    ```
-   `exit 1` → **állj meg**, az okkal (a kör nincs `Végrehajtás kész`-en, nyitott tétel van
-   a Végrehajtás szakaszban, a tábla elavult, vagy nincs a terv típusa szerinti zöld
-   keret-teszt futás erre a listára az ág mai állapotán — `type: e2e` tervnél a végigfutással —,
-   akkor a futás a teendő:
-   `python3 tests/run-framework-test.py --auto --plan <lista>`), és ajánld a teendőt.
-4. A munkakönyvtár tiszta (`git status --porcelain` üres), különben állj meg.
+   `exit 1` → **stop**, with the reason (the round is not at `Implementation done` /
+   `Végrehajtás kész`, there is an open item in the Execution section, the table is out of
+   date, or there is no green framework-test run of the plan's type for this list on the
+   branch's current state — for a `type: e2e` plan with the end-to-end run —, then the run is
+   the task: `python3 tests/run-framework-test.py --auto --plan <list>`), and recommend the
+   task.
+4. The working tree is clean (`git status --porcelain` empty), otherwise stop.
 
-## 2. A beolvasztás
+## 2. The merge
 
 ```bash
 git switch main && git pull --ff-only
-git merge --no-ff --no-commit <ág>      # ütközésnél: állj meg, sorold fel az ütköző fájlokat
+git merge --no-ff --no-commit <branch>      # on a conflict: stop, list the conflicting files
 ```
 
-Ugyanebben a (még nyitott) merge commitban:
+In the same (still open) merge commit:
 
-1. a lista fejléce: `` > **Állapot:** `Master merge kész` (<ma>) — <félmondat> ``;
-2. a lista Naplójába egy sor; a `-tasks.md` D szakaszában a beolvasztás sora pipálva;
-3. `python3 improvements/scripts/improvement-status.py` (a merge-oszlop még üres — a
-   figyelmeztetés itt várt);
-4. `git commit -m "Merge <ág> into main (<a kör egy mondatban>)"`.
+1. the list's header: `` > **Status:** `Merged to main` (<today>) — <half sentence> ``
+   (Hungarian: `` > **Állapot:** `Master merge kész` … ``);
+2. a line in the list's Log; in the `-tasks.md` D section the merge line ticked;
+3. `python3 improvements/scripts/improvement-status.py` (the merge column is still empty — the
+   warning is expected here);
+4. `git commit -m "Merge <branch> into main (<the round in one sentence>)"`.
 
-Utána a tábla újra (a merge-oszlop most már a merge commitra mutat):
+Then the table again (the merge column now points to the merge commit):
 
 ```bash
 python3 improvements/scripts/improvement-status.py
 python3 improvements/scripts/improvement-status.py --check
-git commit -am "chore: improvement-status — <listNN | bugfix-<slug>> Master merge kész"
+git commit -am "chore: improvement-status — <listNN | bugfix-<slug>> Merged to main"
 ```
 
-A `-tasks.md` D szakaszában a `chore: improvement-status` sor pipálva (ugyanebben a commitban).
+In the `-tasks.md` D section the `chore: improvement-status` line ticked (in the same commit).
 
-### Az issue-k lezárása
+### Closing the issues
 
 ```bash
-python3 improvements/scripts/improvement-gate.py issues <lista>    # a fejléc Forrás: sorának URL-jei
+python3 improvements/scripts/improvement-gate.py issues <list>    # the URLs of the header's Source: / Forrás: line
 ```
 
-Üres kimenet → nincs teendő. `ZÁR` (`exit 1`) → a `Forrás:` sor egy eleme nem issue-URL: állj
-meg, és mondd meg, melyik. Különben a token ellenőrzése (`asdev-common.md` 5.), és **egy
-megerősítés után** issue-nként: lezárás `completed` okkal, komment a merge-commit rövid SHA-jával,
-és az `in-progress` címke levétele (ha nincs rajta, az nem hiba):
+Empty output → nothing to do. `ZÁR` (`exit 1`) → an item of the `Source:` line is not an issue
+URL: stop and say which. Otherwise check the token (`asdev-common.md` 5.), and **after one
+confirmation**, per issue: close it with the reason `completed`, a comment with the merge
+commit's short SHA (in the round's language), and remove the `in-progress` label (if it is not
+on the issue, that is not an error):
 
 ```bash
-GH_TOKEN="$(gh_token ale-spec)" env -u GITHUB_TOKEN gh issue close <szám> -R berkiadamalerant/ale-spec --reason completed \
-  --comment "Javítva: \`<lista>\`, beolvasztva a main-be: <merge-sha>."
-GH_TOKEN="$(gh_token ale-spec)" env -u GITHUB_TOKEN gh issue edit <szám> -R berkiadamalerant/ale-spec --remove-label in-progress
+GH_TOKEN="$(gh_token ale-spec)" env -u GITHUB_TOKEN gh issue close <number> -R berkiadamalerant/ale-spec --reason completed \
+  --comment "Fixed: \`<list>\`, merged into main: <merge-sha>."
+GH_TOKEN="$(gh_token ale-spec)" env -u GITHUB_TOKEN gh issue edit <number> -R berkiadamalerant/ale-spec --remove-label in-progress
 ```
 
-Ha egy issue-nak csak egy része javult a körben, vagy egy része már korábban megszűnt, a komment
-ezt is kimondja (a lista mért állapota szerint).
+If only part of an issue was fixed in the round, or part of it had already gone earlier, the
+comment says so too (by the list's measured state).
 
-## 3. Legyen-e kiadás?
+## 3. Should there be a release?
 
-Magyarázd el a Felhasználónak: a kiadás egy `vA.B.C` címke a `main`-en és egy GitHub-release
-a jegyzettel; a telepített projektek ezt a nevet látják (`/as-version`). Kérdezd meg, legyen-e
-most kiadás.
+Explain to the User: a release is a `vA.B.C` tag on `main` and a GitHub release with the notes;
+the installed projects see this name (`/as-version`). Ask whether there should be a release now.
 
-**Ha igen — a verziószám ajánlása:**
+**If yes — the version recommendation:**
 
-1. az előző címke: `git describe --tags --abbrev=0 --match 'v*' main`;
-2. az azóta beolvasztott körök: az állapot-tábla sorai, ahol van merge, de a release `—`
-   (fő körök és hibajavítások);
-3. minden ilyen kör listájából a **Döntések** és a **Dokumentáció** szakasz alapján, körönként
-   egy sorban: van-e **törő változás** — új kötelező mező, tábla vagy kapu a célprojektben,
-   újratelepítés vagy kézi `conventions.md`-igazítás kell → `A`; új képesség, visszafelé
-   kompatibilisen → `B`; csak javítás → `C`;
-4. az ajánlat a legerősebb szint szerinti léptetés (`A` → `(A+1).0.0`; `B` → `A.(B+1).0`;
-   `C` → `A.B.(C+1)`), **az indokkal** (melyik kör melyik változása miatt). A Felhasználó dönt.
+1. the previous tag: `git describe --tags --abbrev=0 --match 'v*' main`;
+2. the rounds merged since: the rows of the status table that have a merge but whose release
+   is `—` (main rounds and bug fixes);
+3. from each such round's list, from its **Decisions** and **Documentation** sections, one
+   line per round: is there a **breaking change** — a new mandatory field, table or gate in the
+   target project, reinstallation or a manual `conventions.md` adjustment needed → `A`; a new
+   capability, backward compatible → `B`; only a fix → `C`;
+4. the offer is the step of the strongest level (`A` → `(A+1).0.0`; `B` → `A.(B+1).0`;
+   `C` → `A.B.(C+1)`), **with the reason** (which change of which round). The User decides.
 
-Ha a Felhasználó nem kér kiadást: kérdezd meg, pusholjon-e a `main` (`git push origin main`) —
-kifelé ható lépés, csak megerősítés után. A skill itt véget ér.
+If the User asks for no release: ask whether `main` should be pushed (`git push origin main`)
+— an outward-facing step, only after confirmation. The skill ends here.
 
-## 4. A kiadás
+## 4. The release
 
-A meta-prompt „GitHub-release” menete szerint, a választott `vX.Y.Z`-vel:
+By the meta-prompt's "GitHub release" procedure, with the chosen `vX.Y.Z`:
 
-1. a token ellenőrzése (`asdev-common.md` 5.: `ale-spec`, `berkiadamalerant/ale-spec`) —
-   `401`-nél vagy hiányzó jognál állj meg;
-2. `git tag -a vX.Y.Z -m "vX.Y.Z — <egy mondat: mely körök, mi a lényeg>"`;
-3. a tábla újragenerálása (a release-oszlopban megjelenik a címke),
+1. checking the token (`asdev-common.md` 5.: `ale-spec`, `berkiadamalerant/ale-spec`) — on
+   `401` or a missing right, stop;
+2. `git tag -a vX.Y.Z -m "vX.Y.Z — <one sentence: which rounds, what matters>"`;
+3. regenerating the table (the tag appears in the release column),
    `git commit -am "chore: improvement-status — vX.Y.Z"`;
-4. a kiadási jegyzet a scratchpadbe (magyarul, a végén rövid angol összefoglaló): a körök az
-   előző címke óta; **frissítés meglévő projektben** (újratelepítés `--force`,
-   `/as-project-setup` újrafuttatása, a futó ciklusok teendője); **törő változások**
-   körönként (a mezőneveket a `status-keys.json`-ból, mindkét nyelven ellenőrizve); újdonságok;
-   és a kötelező **„Javított issue-k”** szakasz:
+4. the release notes into the scratchpad (in Hungarian, with a short English summary at the
+   end — the meta-prompt's rule): the rounds since the previous tag; **upgrading an existing
+   project** (reinstall with `--force`, rerunning `/as-project-setup`, what running cycles must
+   do); **breaking changes** per round (the field names from `status-keys.json`, checked in
+   both languages); new features; and the mandatory **"Fixed issues"** section
+   (`Javított issue-k`):
    ```bash
-   python3 improvements/scripts/improvement-gate.py release-issues <előző-címke>
+   python3 improvements/scripts/improvement-gate.py release-issues <previous-tag>
    ```
-   a kimenet soronként `<URL>\t<lista>` — issue-nként egy sor a jegyzetben: `#<szám>` linkkel,
-   a címével és a projekt kódjával (`GH_TOKEN="$(gh_token ale-spec)" env -u GITHUB_TOKEN gh issue
-   view <szám> --json title,labels -R berkiadamalerant/ale-spec` — a kód a `project:` címkéből),
-   melyik kör javította, és egy félmondat a javításról (a kör listájából); ha egy issue-nak csak
-   egy része javult, a sor ezt kimondja. Üres kimenetnél a szakasz egyetlen mondata: *„Ebben a
-   kiadásban nincs bejelentett issue javítása.”* Az angol összefoglaló végén egy sor:
-   *„Fixed issues: #8, …”* (vagy *„Fixed issues: none”*). `exit 1` (hibás `Forrás:` elem) →
-   állj meg, és mutasd a kapu okát;
-5. **megerősítés** — mutasd meg a pontos parancsokat és a jegyzetet (benne a „Javított issue-k”
-   szakasszal), és csak igen után:
+   the output is one `<URL>\t<list>` per line — one line per issue in the notes: with a
+   `#<number>` link, its title and the project's code
+   (`GH_TOKEN="$(gh_token ale-spec)" env -u GITHUB_TOKEN gh issue view <number> --json title,labels -R berkiadamalerant/ale-spec`
+   — the code from the `project:` label), which round fixed it, and a half sentence about the
+   fix (from the round's list); if only part of an issue was fixed, the line says so. With an
+   empty output the section's only sentence is:
+   `Ebben a kiadásban nincs bejelentett issue javítása.` At the end of the English summary one
+   line: `Fixed issues: #8, …` (or `Fixed issues: none`). `exit 1` (a bad `Source:` item) →
+   stop, and show the gate's reason;
+5. **confirmation** — show the exact commands and the notes (with the "Fixed issues"
+   section), and only after a yes:
    ```bash
    git push origin main && git push origin vX.Y.Z
    GH_TOKEN="$(gh_token ale-spec)" env -u GITHUB_TOKEN gh release create vX.Y.Z --verify-tag --latest \
-     --title "vX.Y.Z — <rövid cím>" --notes-file <jegyzet> -R berkiadamalerant/ale-spec
+     --title "vX.Y.Z — <short title>" --notes-file <notes> -R berkiadamalerant/ale-spec
    ```
-6. ha a beolvasztáskor issue-k zárultak: egy további komment mindegyiken a verzióval
-   (`Kiadva: vX.Y.Z`), ugyanazzal a megerősítéssel;
-7. a `-tasks.md` D szakaszában a release-döntés sora pipálva (ha a release után változik a
-   fájl, egy `chore: improvement-status` commit a `main`-en, push megerősítéssel).
+6. if issues were closed at merge: one more comment on each with the version
+   (`Released: vX.Y.Z`, in the round's language), with the same confirmation;
+7. in the `-tasks.md` D section the release-decision line ticked (if the file changes after
+   the release, a `chore: improvement-status` commit on `main`, push with confirmation).
 
-Ha a megerősítés elmarad, a címke és a commitok helyben maradnak — mondd meg, mi nincs kint.
+If the confirmation does not come, the tag and the commits stay local — say what is not out.
 
-## 5. Záró üzenet
+## 5. Closing message
 
-- a merge commit és a `chore` commit; a címke (ha van), a release URL-je (ha kint van);
-- ami helyben maradt (push nélkül).
+- the merge commit and the `chore` commit; the tag (if any), the release URL (if it is out);
+- what stayed local (without push).
 
-Itt **nem** ajánlasz `/clear`-t.
+Do **not** recommend `/clear` here.

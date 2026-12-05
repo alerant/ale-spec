@@ -1,106 +1,112 @@
 ---
 name: asdev-create-spec-from-issue
-description: Hibajavító kör egy GitHub-issue URL-jéből vagy egy issue-fájlból (például egy projekt as-report-alespec-issue jelentéséből) — a jelentés verzióját a mai main-nel veti össze, a mért állapotot írja a javítási listába, bugfix/<slug> ágat nyit, és megerősítés után felteszi az issue címkéit. Státusz → Specifikáció alatt.
+description: Bug-fix round from a GitHub issue URL or an issue file (for example a project's as-report-alespec-issue report) — compares the report's version with today's main, writes the measured state into the fix list, opens a bugfix/<slug> branch, and after confirmation puts the issue's labels on. Status → In specification.
 model: claude-opus-5-5
 disable-model-invocation: true
-argument-hint: "<issue URL vagy fájl>"
+argument-hint: "<issue URL or file>"
 ---
 
-# asdev-create-spec-from-issue — hibajavító kör egy issue-ból
+# asdev-create-spec-from-issue — bug-fix round from an issue
 
-**Minden lépés előtt — a Felhasználó minden válasza után is — a modell-őr**
-(`improvements/improvement-prompts/asdev-common.md` 1.): ha nem `claude-opus-5-5` vagy, állj meg.
+**Before every step — after every answer of the User too — the model guard**
+(`improvements/improvement-prompts/asdev-common.md` 1.): if you are not `claude-opus-5-5`, stop.
 
-## 1. Beolvasás
+## 1. Reading
 
-`improvements/improvement-prompts/asdev-common.md` (a token-ellenőrzés az 5., a hibajavítás
-sablonja a 6. pontban); a meta-prompt (`improvements/meta-improve-prompts.md`) **Feladatod**
-szakasza, a „GitHub-release” bekezdés token-szabálya és a hibajelentésekről szóló bekezdés;
-`improvements/framework-development.md` 1. szakasza.
+`improvements/improvement-prompts/asdev-common.md` (the round's language and vocabulary in 2.
+and 4., the token check in 5., the bug-fix template in 6.); from the meta-prompt
+(`improvements/meta-improve-prompts.md`) the **Your task** section, the token rule of the
+"GitHub release" paragraph and the paragraph about bug reports;
+`improvements/framework-development.md` section 1.
 
-## 2. Az issue betöltése
+## 2. Loading the issue
 
-**URL** (`https://github.com/<owner>/<repo>/issues/<szám>`):
+**URL** (`https://github.com/<owner>/<repo>/issues/<number>`):
 
-1. a repó-kulcs a repó nevéből: `ale-spec` → `ale-spec`, `ale-spec-test` → `ale-spec-test`;
-   más repóhoz nincs tokenünk — állj meg;
-2. a token ellenőrzése (`asdev-common.md` 5.) — `401`-nél, `403`/`404`-nél állj meg;
+1. the repo key from the repository's name: `ale-spec` → `ale-spec`, `ale-spec-test` →
+   `ale-spec-test`; we have no token for any other repository — stop;
+2. checking the token (`asdev-common.md` 5.) — on `401`, `403`/`404` stop;
 3. ```bash
-   GH_TOKEN="$(gh_token <repo-kulcs>)" env -u GITHUB_TOKEN gh issue view <URL> \
+   GH_TOKEN="$(gh_token <repo-key>)" env -u GITHUB_TOKEN gh issue view <URL> \
      --json number,title,body,labels,author,createdAt,url,state
    ```
 
-**Fájl** (egy `.alespec-issues/NN-<név>.md` vagy egy issue szövege): olvasd be. A címke-lépés
-(5.) ilyenkor elmarad.
+**File** (a `.alespec-issues/NN-<name>.md` or the text of an issue): read it. The label step
+(5.) is then skipped.
 
-**A felismerés:** a cím `[KÓD]` előtagja a projekt kódja; a törzs elején a gépi fejléc-tábla
-(`| Mező | Érték |` vagy `| Field | Value |`) sorai: `Projekt-kód` / `Project code`,
-`Ciklus` / `Cycle`, `Fázis` / `Phase`, `Ágens-platform` / `Agent platform`,
-`ale-spec verzió` / `ale-spec version`, `ale-spec branch`, `ale-spec commit`, `ale-spec tag`,
-`Dátum` / `Date`. Ha a tábla hiányzik, a jelentés kézzel írt — a hiányzó mezőket kérdezd meg,
-vagy hagyd `—`-n.
+**Recognition:** the `[CODE]` prefix of the title is the project's code; at the start of the
+body the machine header table (`| Mező | Érték |` or `| Field | Value |`) has the rows:
+`Projekt-kód` / `Project code`, `Ciklus` / `Cycle`, `Fázis` / `Phase`,
+`Ágens-platform` / `Agent platform`, `ale-spec verzió` / `ale-spec version`,
+`ale-spec branch`, `ale-spec commit`, `ale-spec tag`, `Dátum` / `Date`. If the table is
+missing, the report was written by hand — ask for the missing fields, or leave them `—`.
 
-## 3. Mérés — a mai `main`-en
+## 3. Measuring — on today's `main`
 
-A jelentés egy **telepített** verzióról szól, és azóta a keret változhatott:
+The report is about an **installed** version, and the framework may have changed since:
 
-- a jelentés commitja és a mai `main` közötti változás az érintett fájlokon
-  (`git log --oneline <commit>..main -- <fájlok>`; ha a commit nem ismert, a címkéből);
-- a hiba reprodukálása a mai `main`-en (scratchpad, próba-projekt, ha kell);
-- a forrás megkeresése (`grep -n`, `git log -S`).
+- the change between the report's commit and today's `main` on the affected files
+  (`git log --oneline <commit>..main -- <files>`; if the commit is unknown, from the tag);
+- reproducing the bug on today's `main` (scratchpad, a trial project if needed);
+- finding the source (`grep -n`, `git log -S`).
 
-**A listába a mért állapot kerül, nem a jelentés szövege.** Ha a hiba a mai `main`-en már nem
-jön elő, mondd meg (melyik commit javította), és kérdezd meg, kell-e mégis lista. Ha nem kell
-(„nem releváns / már javítva”), és a forrás URL volt: egy megerősítés után zárd le `not planned`
-okkal, kommenttel (melyik commit javította, vagy miért nem releváns); a `reported` címke lekerül:
+**The measured state goes into the list, not the report's text.** If the bug no longer
+appears on today's `main`, say so (which commit fixed it), and ask whether a list is still
+needed. If not ("not relevant / already fixed"), and the source was a URL: after one
+confirmation close it with the reason `not planned`, with a comment (which commit fixed it, or
+why it is not relevant); the `reported` label comes off:
 
 ```bash
-GH_TOKEN="$(gh_token <repo-kulcs>)" env -u GITHUB_TOKEN gh issue edit <szám> -R <owner/repo> --remove-label reported
-GH_TOKEN="$(gh_token <repo-kulcs>)" env -u GITHUB_TOKEN gh issue close <szám> -R <owner/repo> --reason "not planned" --comment "<miért>"
+GH_TOKEN="$(gh_token <repo-key>)" env -u GITHUB_TOKEN gh issue edit <number> -R <owner/repo> --remove-label reported
+GH_TOKEN="$(gh_token <repo-key>)" env -u GITHUB_TOKEN gh issue close <number> -R <owner/repo> --reason "not planned" --comment "<why>"
 ```
 
-## 4. A `main`, az ág és a két fájl
+## 4. `main`, the branch and the two files
 
 ```bash
-git status --porcelain     # ha nem üres: állj meg
+git status --porcelain     # if not empty: stop
 git switch main && git pull --ff-only
 git switch -c bugfix/<slug>
 ```
 
-A `<slug>`-ot az issue-ból ajánld (`[a-z0-9-]`, rövid), és kérdezd meg, jó-e. A lista
-(`improvements/improvement-cycles/bugfix-<ma>-<slug>.md`) és a `-tasks.md` a hibajavítás
-sablonja szerint; a fejléc két gépi sora után a **`> **Forrás:** <issue-URL>`** sor (több
-issue-nál vesszővel; fájlból indulva a sor elmarad, a fájl útja a cél-bekezdésbe kerül) — ezt
-olvassa a beolvasztáskor az `improvement-gate.py issues <lista>` —, utána a projekt kódja és a
-jelentés verziója. A Dokumentáció szakasz grep-méréssel; a 6.1 Tesztelés a `framework-test`
-blokkal (`type: auto`, `e2e` csak kérésre) és a `python3 tests/run-framework-test.py --auto
---dry-run --plan <lista>` kimenetével.
+Recommend the `<slug>` from the issue (`[a-z0-9-]`, short), and ask whether it is good. The
+list (`improvements/improvement-cycles/bugfix-<today>-<slug>.md`) and the `-tasks.md` follow
+the bug-fix template, in the User's language; after the two machine lines of the header comes
+the **`> **Source:** <issue-URL>`** line (Hungarian: `Forrás:`; for several issues separated
+by commas; when starting from a file the line is left out and the file's path goes into the
+goal paragraph) — `improvement-gate.py issues <list>` reads it at merge —, then the project's
+code and the report's version. The Documentation section with grep measurement; 6.1 Testing
+with the `framework-test` block (`type: auto`, `e2e` only on request) and the output of
+`python3 tests/run-framework-test.py --auto --dry-run --plan <list>`.
 
 ```bash
 python3 improvements/scripts/improvement-status.py
 python3 improvements/scripts/improvement-status.py --check
-git add improvements/improvement-cycles/bugfix-<ma>-<slug>.md improvements/improvement-cycles/bugfix-<ma>-<slug>-tasks.md improvements/improvement-status.md
-git commit -m "docs: bugfix-<slug> — felvétel"
+git add improvements/improvement-cycles/bugfix-<today>-<slug>.md improvements/improvement-cycles/bugfix-<today>-<slug>-tasks.md improvements/improvement-status.md
+git commit -m "docs: bugfix-<slug> — intake"      # Hungarian round: "docs: bugfix-<slug> — felvétel"
 ```
 
-## 5. Az issue címkéi és a „folyamatban” jelölés (csak URL-nél)
+## 5. The issue's labels and the "in progress" mark (only for a URL)
 
-Az `alespec-issue.py` a hiányzó címkét a küldéskor létrehozza, de írási jog nélkül a címke
-kimarad (és egy régebbi keret-verzió létre sem hozta); a keret oldala ezért ellenőrzi, és
-utólag teszi fel őket, a fejléc-táblából — ugyanazzal a szabállyal, mint az `alespec-issue.py`:
+`alespec-issue.py` creates a missing label when it sends, but without write access the label
+is left out (and an older framework version did not even create it); so the framework's side
+checks them and puts them on afterwards, from the header table — with the same rule as
+`alespec-issue.py`:
 
 - `alespec-issue`;
-- `project:<kód>` (a `[KÓD]` előtag vagy a `Projekt-kód` sor);
-- `phase:<szó>` — a `Fázis` mező **első szava** (`as-implement, 06` → `phase:as-implement`), ha van;
-- `platform:<platform>` — az `Ágens-platform` mezőből, ha van;
-- `in-progress` — a kör felvette, a beolvasztáskor lekerül (az issue akkor zárul);
-- a `reported` (a bejelentés státusz-címkéje) **lekerül**: a felvett issue már nem „bejelentett”
-  — a felvételkor és a `not planned` zárásnál is (ha nincs rajta, nem hiba).
+- `project:<code>` (the `[CODE]` prefix or the `Projekt-kód` / `Project code` row);
+- `phase:<word>` — the **first word** of the `Fázis` / `Phase` field (`as-implement, 06` →
+  `phase:as-implement`), if present;
+- `platform:<platform>` — from the `Ágens-platform` / `Agent platform` field, if present;
+- `in-progress` — a round took it up; it comes off at merge (the issue closes then);
+- `reported` (the report's status label) **comes off**: an issue that has been taken up is
+  no longer "reported" — at intake and at the `not planned` close too (if it is not on the
+  issue, that is not an error).
 
-A hiányzó címkét ugyanazzal a színnel és leírással hozod létre, mint a script (`LABEL_SPECS`
-az `alespec-issue.py`-ban), hogy a repóban egyforma legyen:
+You create a missing label with the same colour and description as the script
+(`LABEL_SPECS` in `alespec-issue.py`), so that it is uniform in the repository:
 
-| címke | `--color` | `--description` |
+| label | `--color` | `--description` |
 |---|---|---|
 | `alespec-issue` | `5319e7` | `Analysis sent by as-report-alespec-issue` |
 | `project:*` | `0e8a16` | `Project that sent the report` |
@@ -108,27 +114,27 @@ az `alespec-issue.py`-ban), hogy a repóban egyforma legyen:
 | `platform:*` | `c5def5` | `Agent platform of the report` |
 | `in-progress` | `0075ca` | `Taken up by an improvement cycle` |
 
-Nézd meg, melyik címke létezik a repóban, és melyik van már az issue-n:
+See which labels exist in the repository, and which are already on the issue:
 
 ```bash
-GH_TOKEN="$(gh_token <repo-kulcs>)" env -u GITHUB_TOKEN gh label list -R <owner/repo> --limit 1000 --json name
+GH_TOKEN="$(gh_token <repo-key>)" env -u GITHUB_TOKEN gh label list -R <owner/repo> --limit 1000 --json name
 ```
 
-**Egy megerősítést kérsz** a kifelé ható lépésekre együtt — mutasd meg: mely címkéket hozod
-létre a repóban (az `alespec-issue` és az `in-progress` is, ha hiányzik), melyeket teszed fel az
-issue-ra, és a kommentet. Csak igen után:
+**You ask for one confirmation** for the outward-facing steps together — show: which labels
+you create in the repository (`alespec-issue` and `in-progress` too, if missing), which you
+put on the issue, and the comment (in the round's language). Only after a yes:
 
 ```bash
-GH_TOKEN="$(gh_token <repo-kulcs>)" env -u GITHUB_TOKEN gh label create "<címke>" --color <szín> --description "<leírás>" -R <owner/repo>   # a hiányzókra, a fenti táblából
-GH_TOKEN="$(gh_token <repo-kulcs>)" env -u GITHUB_TOKEN gh issue edit <szám> -R <owner/repo> --add-label "<c1>,<c2>,…,in-progress" --remove-label reported
-GH_TOKEN="$(gh_token <repo-kulcs>)" env -u GITHUB_TOKEN gh issue comment <szám> -R <owner/repo> --body "Felvéve: \`<ág>\`, \`<lista>\`."
+GH_TOKEN="$(gh_token <repo-key>)" env -u GITHUB_TOKEN gh label create "<label>" --color <colour> --description "<description>" -R <owner/repo>   # for the missing ones, from the table above
+GH_TOKEN="$(gh_token <repo-key>)" env -u GITHUB_TOKEN gh issue edit <number> -R <owner/repo> --add-label "<l1>,<l2>,…,in-progress" --remove-label reported
+GH_TOKEN="$(gh_token <repo-key>)" env -u GITHUB_TOKEN gh issue comment <number> -R <owner/repo> --body "Taken up: \`<branch>\`, \`<list>\`."
 ```
 
-Ha a Felhasználó nemet mond, a lépés kimarad; a lista ettől független.
+If the User says no, the step is skipped; the list does not depend on it.
 
-## 6. Záró üzenet
+## 6. Closing message
 
-- az issue, a két fájl, az ág, a commit; a feltett (vagy kihagyott) címkék;
-- a következő lépés: `/asdev-validate-improvement bugfix-<ma>-<slug>`.
+- the issue, the two files, the branch, the commit; the labels put on (or skipped);
+- the next step: `/asdev-validate-improvement bugfix-<today>-<slug>`.
 
-Itt **nem** ajánlasz `/clear`-t.
+Do **not** recommend `/clear` here.
