@@ -57,4 +57,4 @@
 ## D. Beolvasztás
 
 - [x] merge a `main`-be, `chore: improvement-status`
-- [ ] release-döntés (MAJOR: új kötelező tervmező)
+- [x] release-döntés (MAJOR: új kötelező tervmező) — 2026-12-05: most nincs kiadás, csak push; a `v5.0.0` a `list35` végén, a zöld keret-teszt után
