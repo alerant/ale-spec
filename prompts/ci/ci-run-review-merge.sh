@@ -677,6 +677,8 @@ load_secrets() {
           value="${value:1:${#value}-2}"
         fi
         [ -n "${!name+x}" ] && continue
+        # az üres érték (`NÉV=` — a check által előkészített hely) nem megadott érték
+        [ -z "$value" ] && continue
         export "$name=$value"
         loaded="${loaded:+$loaded, }$name"
         AS_ENV_FROM_FILES="${AS_ENV_FROM_FILES:+$AS_ENV_FROM_FILES,}$name"
@@ -1250,6 +1252,15 @@ main() {
         exit 0
       fi ;;
   esac
+  # A projekt-beállítás PR-je (`/as-project-setup` → `/as-create-pr`, a `…project-setup…` ág): nincs
+  # benne ciklus, ezért a PR-kör nem fut — a job zölden zár, a beolvasztás a PR-en az emberé.
+  if [ -z "$CYCLE" ]; then
+    case "${HEAD_REF:-}" in
+      *project-setup*)
+        log "$(ui_text cirm_setup_pr_skip 'ez a projekt-beállítás PR-je ({head_ref} → {base}), nincs benne ciklus — a PR-kör itt nem fut; a job zölden zár' head_ref="${HEAD_REF}" base="${BASE}")"
+        exit 0 ;;
+    esac
+  fi
   resolve_cycle
   detect_fork
   ce_pre

@@ -31,7 +31,7 @@ Ez **nem fázis**, hanem segédparancs: a projektben dolgozó fejlesztő kérdez
 | egy sürgős feladat a futó ciklus elé | `full-flow.md` (egy ciklus elé szúrása) | `/as-add-cycle-before-current` |
 | a keret elakadt vagy rosszul viselkedett | `troubleshooting.md` | `/as-report-alespec-issue` |
 | egy megállás vagy hibaüzenet jelentése | `troubleshooting.md` (tünet-tábla, szójegyzék) | a tünet sorának teendője |
-| a ciklusvég, PR, merge, deploy | `full-flow.md`, `centralized-ci.md` | `/as-merge-deploy-test` · `/as-create-pr` → `/as-merge` |
+| a ciklusvég, PR, merge, deploy | `full-flow.md`, `centralized-ci.md` | `/as-merge-deploy-test` · `/as-create-pr` → `/as-merge` (vagy a szolgáltatónál beolvasztott PR után `/as-finish-pr`) |
 | emberi review a spec / terv piszkozatára (PR / MR) | `cycle-artifacts.md`, `full-flow.md` | `/as-external-review-create` → `/as-external-review-process pr: <N>` |
 | CI/CD, központosított út | `centralized-ci.md` | — |
 | modellek, effort, költség | `model-selection.md`, `platform-integration.md` | — |

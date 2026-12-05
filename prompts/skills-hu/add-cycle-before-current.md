@@ -14,6 +14,7 @@ shared:
 ---
 # Add cycle before current — egy sürgős ciklus a futó ciklus elé
 <!-- INCLUDE:lang/output-language.md#output-language -->
+<!-- INCLUDE-TRAINING:shared/training-banner.md -->
 
 Ez **nem fázis**, hanem segédparancs: egy **nem hiba jellegű**, sürgős feladat egy saját ciklust kap, amely **a futó ciklus elé** kerül — a futó ciklus számát veszi át (`cycle-NN_priority_<név>`, quick-flow-ban `cycle-NN_priority_quick-flow_<név>`), a futó és minden mögötte álló, nem lezárt ciklus **eggyel hátrébb tolódik**, a futó **felfüggesztődik**, és a sürgős ciklus beolvadása után a szinkronnal folytatódik — ugyanúgy, mint egy hibajavító ciklus után. **Hibánál nem ez a belépő**, hanem a `/as-report-bug` (az alsorszámos hibajavító ciklust és a hibajegyet ő adja). Kódot nem ír, fázist nem futtat (`PE1`).
 
@@ -41,6 +42,22 @@ Ez **nem fázis**, hanem segédparancs: egy **nem hiba jellegű**, sürgős fela
 <!-- INCLUDE:shared/untrusted-input.md -->
 
 ---
+
+## 0. A ciklusok előfeltétele — minden más előtt
+
+```bash
+python3 <platform-scripts-mappa>/main-ahead-check.py --skill as-add-cycle-before-current
+```
+
+`exit 1` → **STOP**: a kimenetét írd ki **szó szerint** — a projekt-beállítás kötelező bemenetéből (architektúra, projekt-dokumentációk legalább az LLD-vel, teszt-konvenciók) hiányzik valami, vagy a `conventions.md` egy kapuja áll meg; a kimenet a pótlás parancsait példákkal adja. Ne kérdezz rá helyettük, és ne nyiss ciklust.
+
+Utána — még a feladat bekérése előtt — azt, hogy van-e futó ciklus, amely elé az új bekerülhet (mellékhatás nélkül):
+
+```bash
+python3 <platform-scripts-mappa>/cycle-renumber.py --check-running
+```
+
+`exit 1` → **STOP**: a kimenetét írd ki szó szerint (például: még nincs futó ciklus — az első ciklust az `/as-add-cycles` nyitja, egy kis feladatot az `/as-quick-flow`), és ne kérdezd be a feladatot.
 
 ## 1. A bemenet
 
@@ -114,4 +131,4 @@ Az új ágon, a `opened.folder` mappában a **`cycle-design-input.md`** (a `02` 
 
 A `phase-commit.py --phase add-cycle-before-current` az új mappát, a `specs/roadmap.md`-t és a `specs/renumber-log.md`-t commitolja (`cycle-NN: add-cycle-before-current`). `exit 1` → commit nélkül állt meg: a kimenet teendőjét hajtsd végre, és hívd újra.
 
-**A visszatérés:** az előrevett ciklus a szokásos úton fut végig (`02`–`09`, vagy quick-flow + merge-ág), a merge-kor `MINOR`-t léptet (nem `PATCH`). A ciklusvég záró üzenete a `cycle-design-input.md` `<field:f_suspended_cycle>` mezője alapján, a scriptből figyelmeztet a felfüggesztett ciklusra, a fő ágon állva a váltás parancsát is adja; az első lépés a felfüggesztett ágon: `/as-synchronize-cycle` — a roadmapot a napló szerint fésüli össze.
+**A visszatérés:** az előrevett ciklus a szokásos úton fut végig (`02`–`09`, vagy quick-flow + merge-ág), a merge-kor `MINOR`-t léptet (nem `PATCH`). A ciklusvég záró üzenete a `cycle-design-input.md` `<field:f_suspended_cycle>` mezője alapján, a scriptből figyelmeztet a felfüggesztett ciklusra, a fő ágon állva a váltás parancsát is adja; az első lépés a felfüggesztett ágon: `/as-synchronize` — a roadmapot a napló szerint fésüli össze.

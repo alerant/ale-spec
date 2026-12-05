@@ -133,7 +133,7 @@ flowchart TD
     P07_Run -- "green (steps 1-3 of the full round)" --> P07_Review
     P07_Run -. "failed test / plugin item / DoD<br/>(the review does not even run)" .-> DocReport
     P07_Review --> DocReport
-    P07_Review -- "full round, the cycle affects deployment" --> P07_Sandbox["trial deploy: .alespec-hooks/sandbox.sh<br/>down → up → smoke → (diag on a failure) → down<br/>into a trial target — it does not touch the running dev instance"]:::dev
+    P07_Review -- "full round, the cycle affects deployment, and the plan decides yes" --> P07_Sandbox["trial deploy: .alespec-hooks/sandbox.sh<br/>down → up → smoke → (diag on a failure) → down<br/>into a trial target — it does not touch the running dev instance"]:::dev
     P07_Sandbox --> P07_DevDeploy["dev deploy, if the project asks for it: run-tests.py --dev-deploy<br/>deploy → health check → dev test on the shared dev environment<br/>(one confirmation at the start of the run; rollback only at a stop)"]:::dev
     P07_DevDeploy --> DocReport
     P07_DevDeploy -. "exit 4: environment error → stop + rollback" .-> P07_Stop

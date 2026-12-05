@@ -36,4 +36,4 @@ _If the script cannot be run, the link before the command:_
 ```
 <full flow: /as-write-spec input: @specs/<cycle-NN_priority_slug> | quick-flow: /as-quick-flow input: @specs/<cycle-NN_priority_quick-flow_slug>/cycle-design-input.md>
 ```
-*After the priority cycle is merged, the closing message of the cycle end leads back into the suspended cycle (`/as-synchronize-cycle`)."*
+*After the priority cycle is merged, the closing message of the cycle end leads back into the suspended cycle (`/as-synchronize`)."*

@@ -403,7 +403,7 @@ class Chain:
             raise Violation(f"DRIVER: fresh rc={r.returncode}: {text.strip()[-300:]}")
         if g1:
             self.violate("G1", f"a 07 zárt, utána nem változott kód, mégis megállt: {text.strip()[-240:]}")
-        if "/as-synchronize-cycle" in text:
+        if "/as-synchronize" in text:
             return "sync"
         if "nem követett fájlok voltak" in text:
             if "/as-validate" in text:

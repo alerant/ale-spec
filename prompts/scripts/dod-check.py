@@ -54,7 +54,8 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from lang_keys import ui  # noqa: E402
-from doc_parsers import plan_dod_test_ids, plan_test_case_map  # noqa: E402
+from doc_parsers import (inventory_selectors, plan_dod_test_ids, plan_test_case_map, read_inventory,  # noqa: E402
+                         ts_scenarios)
 
 DOD_LINE_RE = re.compile(r"^(?P<prefix>\s*- \[)(?P<mark>[ xX])(?P<mid>\]\s*\**\s*)(?P<id>DoD-\d+)",
                          re.MULTILINE)
@@ -130,7 +131,7 @@ def index_text_cases(results, index):
     return index
 
 
-def plan_tests_for(dod_id, plan_text, index):
+def plan_tests_for(dod_id, plan_text, index, project_root="."):
     """[(teszt-függvény, állapot)] a terv láncán (DoD → TC/TS → teszt-függvény), a kör
     indexében megtalált függvényekre."""
     ids = plan_dod_test_ids(plan_text).get(dod_id, set())
@@ -142,7 +143,58 @@ def plan_tests_for(dod_id, plan_text, index):
             found, state = match_test(fn, index)
             if found:
                 out.append((fn, state))
+    # egy meglévő, újrahasznált teszt (`TI-…`): a leltár-tétel futtató parancsának szelektora a tesztnév
+    tis = sorted(i for i in ids if i.startswith("TI-"))
+    if tis:
+        items = {it["id"]: it for it in (read_inventory(project_root) or [])}
+        for ti in tis:
+            for name in inventory_selectors(items.get(ti) or {}):
+                found, state = match_test(name, index)
+                if found:
+                    out.append((f"{ti}: {found}", state))
+                    break
     return out
+
+
+def _cmd_key(cmd):
+    """Egy parancs összevetési kulcsa: a tokenek a kapcsolók (`-x`, `--x`) és a `clean` nélkül —
+    `./mvnw -B -ntp clean verify` és `./mvnw -B verify` ugyanaz a futás."""
+    import shlex
+    try:
+        toks = shlex.split(str(cmd or "").strip().strip("`"))
+    except ValueError:
+        toks = str(cmd or "").split()
+    return tuple(t for t in toks if not t.startswith("-") and t != "clean")
+
+
+def plan_cmds_for(dod_id, plan_text, results):
+    """(parancs, állapot) a terv láncán egy leírás-alakú `cmd:` bizonyítékhoz: a `Spec-lefedettség` a
+    `DoD-NN`-hez `TS-NN`-t rendel, a forgatókönyv lépésének parancsa egy lefutott kategória parancsával
+    egyenértékű (`_cmd_key`) → annak az állapota; nincs ilyen → None."""
+    ids = {i for i in plan_dod_test_ids(plan_text).get(dod_id, set()) if i.startswith("TS-")}
+    if not ids or not results:
+        return None
+    runs = {}
+    for r in results:
+        for part in re.split(r"\s*(?:&&|;)\s*", r.get("parancs", "") or ""):
+            k = _cmd_key(part)
+            if k:
+                runs.setdefault(k, (r.get("parancs", ""), r.get("status", "FAIL")))
+    hits = []
+    for scn in ts_scenarios(plan_text):
+        if scn.get("id") not in ids:
+            continue
+        for stp in scn.get("steps") or []:
+            for call in re.findall(r"`([^`]+)`", stp.get("call") or "") or [stp.get("call") or ""]:
+                k = _cmd_key(call)
+                if k and k in runs:
+                    hits.append(runs[k])
+    if not hits:
+        return None
+    status = "PASS"
+    for _c, stt in hits:
+        status = _worse(status, stt if stt in _STATE_RANK else "FAIL")
+    return hits[0][0], status
 
 
 def looks_descriptive(evidence):
@@ -231,6 +283,8 @@ def main():
         return 2
 
     cycle = Path(args.cycle_dir)
+    # a projekt gyökere (a leltár ott): `specs/cycle-NN-…` → két szinttel feljebb
+    project_root = cycle.resolve().parents[1] if cycle.resolve().parent.name == "specs" else Path(".")
     spec = cycle / "spec.md"
     if not spec.exists():
         print(ui("dod_no_spec", spec=spec), file=sys.stderr)
@@ -266,11 +320,16 @@ def main():
             needle = evidence.split(":", 1)[1].strip()
             found, status = match_cmd(needle, results)
             label = f"parancs: `{found}`" if found else ui("dod_w_not_run", needle=needle)
+            if not found:
+                via = plan_cmds_for(dod_id, plan_text, results)
+                if via:
+                    found, status = via
+                    label = ui("dod_via_plan_cmd", cmd=found)
         else:
             found, status = match_test(evidence, index)
             label = f"teszt: `{found}`" if found else ui("dod_w_no_test", evidence=evidence)
             if not found:
-                via = plan_tests_for(dod_id, plan_text, index)
+                via = plan_tests_for(dod_id, plan_text, index, project_root)
                 if via:
                     status = "PASS"
                     for _fn, state in via:

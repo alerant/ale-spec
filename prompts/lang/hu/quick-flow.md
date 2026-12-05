@@ -26,4 +26,4 @@ _(Egyszerűsített [quick-flow] ciklus. A lezáráskor a címsor `✅` jelet kap
 - **<azonosító>** — Terv: <mit ír ma a `docs-generated/`>. As-built: <mit változtatott ez a ciklus>. Indok/státusz: egyszerűsített ciklus `cycle-NN_quick-flow_<cycle-name>`, a `docs-generated/` átvezetése a következő teljes ciklus `08-doc-sync` fázisára vár.
 
 <!-- ANCHOR:LD10-teszt-leltar-drift-sor -->
-- **teszt-leltár** — Terv: a `docs-generated/test-description.md` a `cycle-NN` előtti tesztkészletet írja le. As-built: ez a ciklus tesztet adott/módosított (`<mely tesztfájl(ok)>`). Indok/státusz: egyszerűsített ciklus `cycle-NN_quick-flow_<cycle-name>`, a leltár átvezetése a következő teljes ciklus `08-doc-sync` fázisára vár (a gazda a `08`, LD1).
+- **teszt-leltár** — Terv: a `docs-generated/test-inventory/` a `cycle-NN` előtti tesztkészletet írja le. As-built: ez a ciklus tesztet adott/módosított (`<mely tesztfájl(ok)>`). Indok/státusz: egyszerűsített ciklus `cycle-NN_quick-flow_<cycle-name>`, a leltár átvezetése a következő teljes ciklus `08-doc-sync` fázisára vár (a gazda a `08`, LD1).

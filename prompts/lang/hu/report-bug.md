@@ -50,7 +50,7 @@
 **Miért:** a `<cycle-NN.M_bugfix_slug>` hibajavító ciklus fut előbb (`/as-report-bug`)
 **<field:f_bugfix_cycle>:** `<cycle-NN.M_bugfix_slug>`
 
-Amíg ez a fájl itt áll, a fázis-skillek **megállnak**. Visszatéréskor — a hibajavító ciklus beolvasztása után — először: `/as-synchronize-cycle input: @specs/<ez a ciklus>`. A szinkron végén ez a fájl commitolva törlődik.
+Amíg ez a fájl itt áll, a fázis-skillek **megállnak**. Visszatéréskor — a hibajavító ciklus beolvasztása után — először: `/as-synchronize input: @specs/<ez a ciklus>`. A szinkron végén ez a fájl commitolva törlődik.
 <!-- ANCHOR:hianyzo-adat-kerdes -->
 *„Egy dolog hiányzik még a hibajegyből: <a hiányzó adat — pl. a repró-lépések / az érintett kiadás / a várt viselkedés>. <egyetlen, konkrét kérdés>"*
 <!-- ANCHOR:itelet-kerdes -->
@@ -67,9 +67,9 @@ python3 <platform-scripts-mappa>/phase-commit.py --phase report-bug-fix --cycle 
 ```
 
 _Ha a script nem futtatható, a link a parancs előtt:_
-*<doc-link:`/as-synchronize-cycle`|skills-and-agents#as-synchronize-cycle>*
+*<doc-link:`/as-synchronize`|skills-and-agents#as-synchronize>*
 ```
-/as-synchronize-cycle input: @specs/<cycle-NN-név>
+/as-synchronize input: @specs/<cycle-NN-név>
 ```
 *"*
 <!-- ANCHOR:zaro-uzenet-nem-hiba -->
@@ -95,4 +95,4 @@ _Ha a script nem futtatható, a link a parancs előtt:_
 ```
 <teljes flow: /as-write-spec input: @specs/<cycle-NN.M_bugfix_slug> | quick-flow: /as-quick-flow input: @specs/<cycle-NN.M_bugfix_quick-flow_slug>/bugfix-01/bug-report.md>
 ```
-*<Ha felfüggesztett ciklus áll:> A hibajavító ciklus beolvasztása után válts vissza a felfüggesztett ágra, és futtasd: `/as-synchronize-cycle input: @specs/<cycle-NN-név>`."*
+*<Ha felfüggesztett ciklus áll:> A hibajavító ciklus beolvasztása után válts vissza a felfüggesztett ágra, és futtasd: `/as-synchronize input: @specs/<cycle-NN-név>`."*

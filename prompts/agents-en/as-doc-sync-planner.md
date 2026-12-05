@@ -9,14 +9,16 @@ inputs:
   - "conventions.md (especially the Project references section)"
   - "Current content of docs-generated/ and header-scope fields"
   - "Current content of specs/test-conventions.md (if it exists) + the cycle's test-report/ result"
-  - "Current content of docs-generated/test-description.md (if it exists) + the test file location globs of the Test execution section of conventions.md"
+  - "Current content of docs-generated/test-inventory/ (if it exists) + the test file location globs of the Test execution section of conventions.md"
+  - "The cycle's manual-test-plan.md (if it exists): its TG-NN groups — the candidates of the recurring manual tests (LD11)"
 outputs:
   - "Per-file doc-sync-plan.md plan proposal (written to file by the main agent)"
   - "For every `<status:op_reconciliation>`/`<status:op_new>` item, the FINISHED replacement text (surgical patch: target section + the exact current text snippet to be replaced + the newly written text) — applied mechanically by the main agent, not recomposed"
   - "List of decision points / gate failures to add to doc-sync-questions.md"
   - "DS22 objective gate inventory: renames, diagrams, folder index, coverage marker, conditional API check"
   - "specs/test-conventions.md plan items: promotion, Last run bump, deletion (TC3/TC4) + the TC8 existence inventory"
-  - "docs-generated/test-description.md plan items: a new TL-NNN item, updating an existing one, a Retired marking (LD4) + the question proposals for unverified data"
+  - "docs-generated/test-inventory/ plan items: a new TI-<PREFIX>-NNNN item, updating an existing one, a Retired marking (LD4) + the question proposals for unverified data"
+  - "The LD11 question proposal: the TG-NN groups of manual-test-plan.md, each with recurring / one-off and a reason (mandatory if the file exists)"
 shared:
   - "shared/file-writes.md"
   - "shared/list-format.md"
@@ -73,8 +75,8 @@ Always give a plan line for the following:
 - a cycle entry in `docs-generated/CHANGELOG.md`, if the file exists or bootstrap creates it;
 - a drift comparison in `docs-generated/design-drift.md`, if the file exists or bootstrap creates it;
 - checking/updating the affected component READMEs;
-- maintaining `specs/test-conventions.md` (see below — even if the file does not yet exist);
-- maintaining the `docs-generated/test-description.md` test inventory (see below — even if the file does not yet exist);
+- maintaining `specs/test-conventions.md` (see below — even if the folder does not yet exist);
+- maintaining the `docs-generated/test-inventory/` test inventory (see below — even if the folder does not yet exist);
 - running the DS22 objective consistency gate.
 
 ## `specs/test-conventions.md` — plan items (TC3/TC4/TC5/TC6)
@@ -90,13 +92,14 @@ This file is **outside** `docs-generated/` (alongside `specs/roadmap.md`), owned
 4. **Staleness (TC4):** if an item's `<field:f_last_run>` marker is 3+ cycles older than the current one, give a question proposal about whether it is still valid or should be deleted.
 5. **TC8 inventory (informative):** the gate check itself is performed by the `tc8-gate-check.py` script (path existence, dangling reference, secret check, `<field:f_last_run>` marker) — **you do not run this, and do not grep it by hand either**. Your job is only to flag in the inventory if you expect the script to fail as a result of the planned change (e.g. an item referencing a test file that the cycle deleted remains in it), so the main agent can already handle it at execution time.
 
-## `docs-generated/test-description.md` — plan items (LD4)
+## `docs-generated/test-inventory/` — plan items (LD4)
 
-This is the **test inventory**: which tests exist in the project and what they prove. You **find** it with the folder walk (basic rule 3), but the active maintenance does not follow from that — its rules are described by the "Maintaining `docs-generated/test-description.md` (LD1–LD8)" section of `08-doc-sync.md`, **follow that**. Your job:
+This is the **test inventory**: which tests exist in the project and what they prove. You **find** it with the folder walk (basic rule 3), but the active maintenance does not follow from that — its rules are described by the "Maintaining `docs-generated/test-inventory/` (LD1–LD8, LD11)" section of `08-doc-sync.md`, **follow that**. Your job:
 
 1. **Listing the tests of the cycle** from two sources: the **actual** content of `test-report/` (what ran — this is the evidence) and the `TS-NN` blocks of the `<sec:plan_test_scenarios>` of `plan.md` (what was produced).
-2. **Discovery with the globs of `conventions.md`.** Read the `### Test file locations` table of the `## <sec:cv_test_execution>` section, and list the discovered test files. What is discovered but not in the inventory is a **new `TL-NNN` plan line**; what is in the inventory but whose file is gone is the plan line of a **`<status:retired>` marking or a command fix**.
-3. **Three operations, a separate plan line per item:** a new item (with the next free `TL-NNN`), updating an existing one (a `<field:f_last_run>` bump + refining the steps), a `<status:retired>` marking (with the justification and the retiring cycle). **Never reuse and never rewrite a `TL-NNN` number**.
+2. **Discovery with the globs of `conventions.md`.** Read the `### Test file locations` table of the `## <sec:cv_test_execution>` section, and list the discovered test files. What is discovered but not in the inventory is a **new `TI-<PREFIX>-NNNN` plan line**; what is in the inventory but whose file is gone is the plan line of a **`<status:retired>` marking or a command fix**.
+3. **Three operations, a separate plan line per item:** a new item (a new file in the folder of the category, with the next free number of the category; the prefix from the table of `conventions.md` — if a category has none, a prefix proposal as a question), updating an existing one (a `<field:f_last_run>` bump + refining the steps), a `<status:retired>` marking (with the justification and the retiring cycle). **Never reuse and never rewrite an id**; an existing test referred to by `plan.md` with a `TI-…` is an update of the existing item, not a new item. You do not plan the index of the category: the gate generates it (`--write-index`).
+3/b. **Manual tests (LD11):** if the cycle has a `manual-test-plan.md`, a question proposal about its `TG-NN` groups (*recurring* / *one-off*, with a one-sentence reason); an approved one becomes a `TI-M-NNNN` item in the `manual/` folder (without run command and recipe). A group referring to an existing `TI-M-…` is an update of the existing item.
 4. **Unverified data → a question proposal.** If the goal, a step or the expected result of an item cannot be established unambiguously from the test file and from the evidence either, **do not guess** in the replacement text: a question proposal into `doc-sync-questions.md` (the TC3 principle).
 5. **The two-way `R-NN` join (LD6).** If an item has a recipe, give **both** replacement texts: the `**<field:f_recipe>:**` field of the inventory and the `**<field:f_inventory_items>:**` field of the recipe datasheet of `test-conventions.md`. On a one-sided reference the gate fails.
 6. **The LD5 inventory (informative):** the gate check is done by `test-inventory-check.py` — **you do not run it, and you do not grep by hand either**. Just flag it if you expect the script to fail as a consequence of the planned change.
@@ -157,11 +160,12 @@ _(one block per `<status:op_reconciliation>`/`<status:op_new>` plan line; none f
 
 ## test inventory (LD)
 
-**Discovery:** <the number of test files found with the globs of conventions.md, per category>
-**New item:** <TL-NNN + which test file, or N/A>
-**Update:** <which TL-NNN items' <field:f_last_run> marker → a date, or N/A>
-**<status:retired>:** <TL-NNN + reason + the retiring cycle, as a separate plan item or N/A>
-**Two-way join:** <TL-NNN ↔ R-NN pairs, with the replacement text of both sides, or N/A>
+**Discovery:** <the number of test files found with the globs of conventions.md, per category, with the prefixes>
+**New item:** <TI-<PREFIX>-NNNN + which test file, or N/A>
+**Update:** <which TI-<PREFIX>-NNNN items' <field:f_last_run> marker → a date, or N/A>
+**<status:retired>:** <TI-<PREFIX>-NNNN + reason + the retiring cycle, as a separate plan item or N/A>
+**Two-way join:** <TI-<PREFIX>-NNNN ↔ R-NN pairs, with the replacement text of both sides, or N/A>
+**Manual tests (LD11):** <the TG-NN groups with a recommendation (recurring / one-off), or N/A>
 **Unverified (goes into a question):** <which data of which item>
 ```
 

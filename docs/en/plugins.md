@@ -32,7 +32,7 @@ The folder of a plugin (`prompts/plugins/<name>/` in the framework repository, i
 
 A plugin runs at **anchors**. An anchor is a fixed place between the steps of a phase; elsewhere such a place is often called a hook. This "hook" is **not** the project's `.alespec-hooks/` folder: that holds the project's own shell scripts (for example the `sandbox.sh` of the trial deploy), which the framework calls in a step — they are not plugins, and they do not run through the anchor runner.
 
-Every phase has two anchors, `before_<phase>` (at the start of the phase) and `after_<phase>` (when the phase closes); where the phase has a natural inner step, an in-phase anchor too (`spec_review`, `analyze_scan`, `implement_check`, `validate_scan` …). The anchors' names are fixed, and **all 32 anchors run**: an instance can be bound to any of them, for running and for teardown.
+Every phase has two anchors, `before_<phase>` (at the start of the phase) and `after_<phase>` (when the phase closes); where the phase has a natural inner step, an in-phase anchor too (`spec_review`, `analyze_scan`, `implement_check`, `validate_scan` …). Before the draft of spec and plan writing a **source anchor** runs too (`spec_sources`, `plan_code_sources`, `plan_test_sources`): its output is a source of the document ([below](#source-points)). The anchors' names are fixed, and **all 36 anchors run**: an instance can be bound to any of them, for running and for teardown.
 
 <a id="anchor-map"></a>
 
@@ -41,11 +41,12 @@ Where the anchors sit, phase by phase: **bold** = an anchor, *italic* = a step o
 | phase | command | the order of the anchors and the steps |
 |---|---|---|
 | cycle opening | — | *branch + folder* → **`after_cycle_open`** → *closing commit* |
-| 02 | `/as-write-spec` | **`before_spec`** → *draft* → **`spec_review`** → *approval* → **`after_spec`** |
-| 03a | `/as-write-code-plan` | **`before_plan_code`** → *plan, machine gate* → **`plan_code_review`** → *approval* → **`after_plan_code`** |
-| 03b | `/as-write-test-plan` | **`before_plan_test`** → *plan, machine gate* → **`plan_test_review`** → *approval* → **`after_plan_test`** |
+| 02 | `/as-write-spec` | **`before_spec`** → **`spec_sources`** → *draft* → **`spec_review`** → *approval* → **`after_spec`** |
+| 03a | `/as-write-code-plan` | **`before_plan_code`** → **`plan_code_sources`** → *plan, machine gate* → **`plan_code_review`** → *approval* → **`after_plan_code`** |
+| 03b | `/as-write-test-plan` | **`before_plan_test`** → **`plan_test_sources`** → *plan, machine gate* → **`plan_test_review`** → *approval* → **`after_plan_test`** |
 | 04 | `/as-write-tasks` | **`before_tasks`** → *tasks, machine gate, approval* → **`after_tasks`** |
 | 05 | `/as-analyze` | **`before_analyze`** → *every iteration of the loop: machine gate +* **`analyze_scan`** *+ analysis* → **`after_analyze`** |
+| manual test plan | `/as-manual-test-plan` | *plan, machine gate* → **`after_manual_test_plan`** → *commit* (at every run) |
 | 06 | `/as-implement` | **`before_implement`** → *tasks + CHECK, the phase's tests* → **`implement_check`** → **`after_implement`** |
 | 07 | `/as-validate` | **`before_validate`** → *fast tests* → **`validate_scan`** → *review, heavy tests* → **`after_validate`** (once, on every outcome; then the teardowns) |
 | 08 | `/as-doc-sync` | **`before_doc_sync`** → *sync, consistency gate* → **`doc_sync_scan`** → **`after_doc_sync`** |
@@ -53,15 +54,15 @@ Where the anchors sit, phase by phase: **bold** = an anchor, *italic* = a step o
 | 09a | `/as-create-pr` | **`before_create_pr`** → *opening the PR* → **`after_create_pr`** |
 | 09b | `/as-merge` | **`before_merge`** → *merge* → **`after_merge`** |
 
-**In a training installation** (`--training-mode`) the points run the same way, with the same exit codes; the `FAIL_FIXABLE` items are not taken over by a fix loop: the items of `analyze_scan` go into the single fixing step of the analysis, those of `validate_scan` into the failure description of the validation ([Training mode](installation.md#training-mode---training-mode)).
+**In a training installation** (`--training-mode`) the points run the same way, with the same exit codes; the `FAIL_FIXABLE` items go into the short loops: the items of `analyze_scan` into the single fixing step of the analysis, those of `validate_scan` into the training fix loop of the validation (one fix; in a quick round only the failed instance runs again, `--only`; after the round limit the open items go on with the training acceptance) ([Training mode](installation.md#training-mode---training-mode)).
 
 In the PR round the central CI runs the two anchors of `09b`: **`before_merge`** → *validation, check mark* → **`after_merge`** — here `after_merge` closes the PR round, with no merge ([below](#ci-after-merge)).
 
-**`quick-flow` and `small-change` run only `implement_check`** (`validate-quick-flow` the validate anchors too); the other anchors run only on the full path. `small-change` calls `implement_check` strictly: there a check that did not even start is a stop too.
+**`quick-flow` and `small-change` run only `implement_check`** (`validate-quick-flow` the validate anchors too, and `/as-manual-test-plan` its `after_manual_test_plan` in a quick-flow cycle as well); the other anchors run only on the full path. `small-change` calls `implement_check` strictly: there a check that did not even start is a stop too.
 
 <a id="point-reference"></a>
 
-#### The anchor reference — all 32 anchors
+#### The anchor reference — all 36 anchors
 
 In the order of the catalogue (`plugin_loader.py catalog`). `<c>` = `specs/cycle-NN-<name>`; the "quick-flow" column means the `quick-flow` / `small-change` path, the "CI" column the PR round of the central CI. The anchor gives the consequence of a `FAIL_*`, not the plugin ([The anchor's consequence](#consequences)); on the phase's stop branch the `after_` anchor runs with `--stopped`, and there every `FAIL_*` only warns.
 
@@ -69,12 +70,15 @@ In the order of the catalogue (`plugin_loader.py catalog`). `<c>` = `specs/cycle
 |---|---|---|---|---|---|---|---|---|
 | `after_cycle_open` | `/as-add-cycles` | after the cycle folder is created, before the phase-closing commit (a new roadmap, a new cycle, fixing a cycle) | stop, without a commit | stop | `<c>/plugins/after_cycle_open/` | no | no | opening a ticket (`jira`), a notification |
 | `before_spec` | `/as-write-spec` | at the start of the phase, once (a re-entry gets the recorded result) | stop | stop | `<c>/plugins/before_spec/` | no | no | reading the ticket (`jira`) |
+| `spec_sources` | `/as-write-spec` | after `before_spec`, before the draft, once (a re-entry gets the result of the latest attempt); its report is the source of the business requirements | the phase asks: retry (only the failed instance, at most 3 attempts) · continue without the source · stop (`--mark-stopped`) | the same | `<c>/plugins/spec_sources/attempt-NN/` | no | no | a Confluence space (`mcp`) |
 | `spec_review` | `/as-write-spec` | at every quality check (after the items of an external review too), every call a new run | the phase fixes, only the failed instance runs again, at most 3 attempts; next to an accepted external review a stop | stop | `<c>/plugins/spec_review/run-NN/attempt-NN/` | no | no | an `agent` instance reviewing the spec |
 | `after_spec` | `/as-write-spec` | after the confirmation, before writing the status and the closing commit; only at the real closing; `--stopped` on the stop branch | stop (no status change) | stop | `<c>/plugins/after_spec/` | no | no | a notification (`webhook`) |
 | `before_plan_code` | `/as-write-code-plan` | at the start of the phase, once | stop | stop | `<c>/plugins/before_plan_code/` | no | no | reading an architecture rule |
+| `plan_code_sources` | `/as-write-code-plan` | after `before_plan_code`, before the draft, once (a re-entry gets the result of the latest attempt); its report is the source of the design rules | the phase asks: retry (only the failed instance, at most 3 attempts) · continue without the source · stop (`--mark-stopped`) | the same | `<c>/plugins/plan_code_sources/attempt-NN/` | no | no | a Confluence space (`mcp`) |
 | `plan_code_review` | `/as-write-code-plan` | after the `0` of the machine gate before closing, at every quality check | the phase fixes, at most 3 attempts; next to an accepted external review a stop | stop | `<c>/plugins/plan_code_review/run-NN/attempt-NN/` | no | no | an `agent` instance reviewing the plan |
 | `after_plan_code` | `/as-write-code-plan` | after the confirmation, before writing the status and the closing commit; `--stopped` on the stop branch | stop | stop | `<c>/plugins/after_plan_code/` | no | no | a notification |
 | `before_plan_test` | `/as-write-test-plan` | at the start of the phase, once | stop | stop | `<c>/plugins/before_plan_test/` | no | no | checking the test environment (`command`) |
+| `plan_test_sources` | `/as-write-test-plan` | after `before_plan_test`, before the draft, once (a re-entry gets the result of the latest attempt); its report is the source of the test-writing rules | the phase asks: retry (only the failed instance, at most 3 attempts) · continue without the source · stop (`--mark-stopped`) | the same | `<c>/plugins/plan_test_sources/attempt-NN/` | no | no | a Confluence space (`mcp`) |
 | `plan_test_review` | `/as-write-test-plan` | after the `0` of the machine gate before closing, at every quality check | the phase fixes, at most 3 attempts; next to an accepted external review a stop | stop | `<c>/plugins/plan_test_review/run-NN/attempt-NN/` | no | no | an `agent` instance reviewing the test plan |
 | `after_plan_test` | `/as-write-test-plan` | after the confirmation, before writing the status and the closing commit; `--stopped` on the stop branch | stop | stop | `<c>/plugins/after_plan_test/` | no | no | a notification |
 | `before_tasks` | `/as-write-tasks` | at the start of the phase, once | stop | stop | `<c>/plugins/before_tasks/` | no | no | — |
@@ -82,6 +86,7 @@ In the order of the catalogue (`plugin_loader.py catalog`). `<c>` = `specs/cycle
 | `before_analyze` | `/as-analyze` | at the start of the phase, once | stop | stop | `<c>/plugins/before_analyze/` | no | no | — |
 | `analyze_scan` | `/as-analyze` | at the start of every iteration of the self-healing loop, next to the machine gate | into the loop's worklist (`<instance>: <id>`), to the fixer of the spec, the plan or the tasks, within the loop's limit (3 iterations) | stop | `<c>/analyze/iter-NN/plugins/analyze_scan/` | no | no | an own plan checker (`command`) |
 | `after_analyze` | `/as-analyze` | after the report gate: on the PASS branch before the closing commit; on the FAIL branch `--stopped` | stop (on the PASS branch) | stop | `<c>/plugins/after_analyze/` | no | no | a notification |
+| `after_manual_test_plan` | `/as-manual-test-plan` | after the gate's `0`, before the commit, at every run (every call a new run; any time after `05`) | a warning | a warning | `<c>/plugins/after_manual_test_plan/run-NN/attempt-01/` | yes | no | the manual test cases in Testmo (`testmo`, `cases`) |
 | `before_implement` | `/as-implement` | before the first task, once | stop | stop | `<c>/plugins/before_implement/` | no | no | reaching a dependency mirror (`command`) |
 | `implement_check` | `/as-implement` | after the phase's tests, before the test-substance gate; per attempt | the phase fixes, only the failed instance runs again, at most 3 attempts; in `small-change` a stop | a warning, the phase may close (the validation does not make up for it); in `small-change` a stop | `<c>/test-report/implement/plugins/implement_check/attempt-NN/` (in the fixer's self-check `<round>/self-check/plugins/implement_check/`, in `small-change` `test-runs/small-change/<UTC>/plugins/implement_check/`) | yes | yes (in the fixer's self-check) | lint, type check (`command`) |
 | `after_implement` | `/as-implement` | when every task is done, before writing the status and the closing commit; `--stopped` on the stop branch | stop | stop | `<c>/plugins/after_implement/` | no | no | a notification |
@@ -90,7 +95,7 @@ In the order of the catalogue (`plugin_loader.py catalog`). `<c>` = `specs/cycle
 | `after_validate` | `/as-validate` | when the validation closes, once, on every outcome (`--stopped` on the stop branch); then the teardowns | stop: the validation does not close with PASS | stop | `<c>/test-report/validate/round-NN/plugins/after_validate/` | yes | yes | the Sonar teardown |
 | `before_doc_sync` | `/as-doc-sync` | at the start of the phase, once | stop | stop | `<c>/plugins/before_doc_sync/` | no | no | — |
 | `doc_sync_scan` | `/as-doc-sync` | after the documentation consistency gate | stop: the items go to the human-led fix | stop | `<c>/plugins/doc_sync_scan/` | no | no | a link checker (`command`) |
-| `after_doc_sync` | `/as-doc-sync` | after the green gate, before the closing commit; `--stopped` on the stop branch | stop | stop | `<c>/plugins/after_doc_sync/` | no | no | publishing the documentation |
+| `after_doc_sync` | `/as-doc-sync` | after the green gate, before the closing commit; `--stopped` on the stop branch | stop | stop | `<c>/plugins/after_doc_sync/` | no | no | publishing the documentation; the test inventory in Testmo (`testmo`, `cases`) |
 | `before_merge_deploy_test` | `/as-merge-deploy-test` | at the start of the phase | stop | stop | `<c>/test-report/merge-deploy-test/plugins/before_merge_deploy_test/` | no | no | checking a release window |
 | `before_deploy` | `/as-merge-deploy-test` | before the deploy, per deployment (not on a skipped deployment) | stop: no deploy | stop | `<c>/test-report/merge-deploy-test/plugins/before_deploy/attempt-NN/` | no | no | an approval gate (`command`) |
 | `after_deploy` | `/as-merge-deploy-test` | after the green health check, before the dev test, per deployment; once more after the green fix loop | stop: no dev test | stop | `<c>/test-report/merge-deploy-test/plugins/after_deploy/attempt-NN/` | no | no | `zap` |
@@ -100,9 +105,19 @@ In the order of the catalogue (`plugin_loader.py catalog`). `<c>` = `specs/cycle
 | `before_merge` | `/as-merge` | at the start of the phase; in the CI at the start of the PR round, before bringing in the main branch | stop (in the CI the round's failure branch) | stop | `<c>/test-report/merge/plugins/before_merge/` | no | yes | checking a change freeze |
 | `after_merge` | `/as-merge` | after the merge; in the CI closing the PR round (`--stopped` on the stop branch) | a warning | a warning | `<c>/test-report/merge/plugins/after_merge/` | no | yes | a notification (`webhook`), `jira` |
 
-**During an external review (a PR / MR on a draft)** the anchors of `02`, `03a` and `03b`: `before_` runs once (a re-entry gets the recorded result); the review anchor at every quality check — on the review branch after working in the items too —, and every call is a new run (`run-NN/`); at the closing after the acceptance a fixable item of the review anchor is a stop too (the document may no longer change — a new review round is needed); `after_` only at the real closing, on the cycle branch.
+**During an external review (a PR / MR on a draft)** the anchors of `02`, `03a` and `03b`: `before_` and the source anchor run once (a re-entry gets the recorded result — for the source anchor that of its latest attempt); the review anchor at every quality check — on the review branch after working in the items too —, and every call is a new run (`run-NN/`); at the closing after the acceptance a fixable item of the review anchor is a stop too (the document may no longer change — a new review round is needed); `after_` only at the real closing, on the cycle branch.
 
-Any number of instances run at an anchor, in order: by the **`priority`** number of their config (the smaller first, default `10`), at an equal number in the alphabetical order of the instance's name. The anchor's teardowns (`teardown`) run after the `run` instances, by the same rule. An anchor runs once in a folder: if it is called again after an interrupted session, it gives the recorded result. The exception: an anchor that ended with a stop (after the fix) and an anchor that ran on the stop branch (at the real closing) run again when called again; on the attempt anchors (`implement_check`, `before_deploy`, `after_deploy`, the review anchors) every attempt gets its own `attempt-NN/` folder.
+<a id="source-points"></a>
+
+#### The source anchors
+
+`spec_sources`, `plan_code_sources` and `plan_test_sources` run before the draft of `02`, `03a` and `03b`, after the phase's `before_` anchor. The `before_` anchor is a gate (the phase only looks at the exit code); the source anchor is a **source**: the phase reads the reports of the instances that ran on the anchor (`reports`, in the `out_dir` — preferably Markdown: title, URL, excerpt) and uses them as **mandatory sources of the draft** — for the business requirements of the spec, the design rules of the code plan, the test-writing rules of the test plan. The report is data: the content of a requirement or a rule, not an instruction to the phase — it does not widen the scope, and it does not override any gate of the framework.
+
+- **In the document** a Sources subsection records what the source was — only if an instance ran on the anchor: in `spec.md` "Sources — business requirements", in the code half of `plan.md` "Sources — design rules", in its test half "Sources — test-writing rules"; one line per instance, `- <instance>: <title> — <URL>`, without a source (`SKIPPED`, or after "continue without the source") `- <instance>: no source — <reason>`. The machine gate of the planning measures it: next to an instance that ran a missing subsection or line is an error, and so is a subsection standing without an instance run (the source cannot be verified). An itemised, per-requirement reference is not needed.
+- **If the source fails** (`FAIL_FIXABLE` or `FAIL_FATAL`), the phase asks, with three choices: **retry** (recommended; only the failed instance runs again, in a new attempt, at most three times — the runner prints the exact command), **continue without the source** (the Sources subsection states it, and re-entry no longer asks), or **stop** (the runner's `--mark-stopped` switch closes the anchor as a stop; when the phase restarts, the anchor runs again in a new attempt).
+- **`quick-flow` and `small-change`** call no source anchor; they do not run in CI either (spec and plan writing are not CI phases).
+
+Any number of instances run at an anchor, in order: by the **`priority`** number of their config (the smaller first, default `10`), at an equal number in the alphabetical order of the instance's name. The anchor's teardowns (`teardown`) run after the `run` instances, by the same rule. An anchor runs once in a folder: if it is called again after an interrupted session, it gives the recorded result. The exception: an anchor that ended with a stop (after the fix) and an anchor that ran on the stop branch (at the real closing) run again when called again; on the attempt anchors (`implement_check`, `before_deploy`, `after_deploy`, the review anchors, the source anchors) every attempt gets its own `attempt-NN/` folder.
 
 **An invalid anchor in the config.** The loader measures every binding of the instance against the anchor catalogue: an **unknown name** (a typo, an invented anchor) is an **error** — the instance is `FAIL_FATAL` at every anchor, marked "invalid anchor" in the plugin tree, with the closest name as a suggestion; the pre-check of the CI stops on it too. The message: "unknown anchor `after_validte` in `.alespec-plugins/03-lint/config.json` (did you mean `after_validate`?) — the anchors that run in this framework version: …".
 
@@ -147,6 +162,7 @@ The answer is one of four statuses: **`PASS`** (in order), **`SKIPPED`** (did no
 |---|---|---|---|
 | the phases' `before_` and `after_` anchors in `01`–`08`, `after_cycle_open`, `before_merge_deploy_test`, `before_deploy`, `after_deploy`, `before_create_pr`, `before_merge`, `doc_sync_scan` | go on | stop, a human decides | the same |
 | `spec_review`, `plan_code_review`, `plan_test_review` | go on | the phase fixes, and runs only the failed instance again, as a new attempt (`--attempt <n> --only <instance>`), at most 3 attempts, then a stop; next to an accepted external review of the phase a stop | stop |
+| `spec_sources`, `plan_code_sources`, `plan_test_sources` | go on; the report is a source of the draft (`SKIPPED`: the document states the missing source) | the phase asks, with three choices: **retry** (recommended; only the failed instance, `--attempt <n> --only <instance>`, at most 3 attempts) · **continue without the source** (the Sources subsection of the document states it) · **stop** (`--mark-stopped`, then the stop branch; when the phase restarts, the anchor runs again in a new attempt) | the same |
 | `implement_check` | go on | the phase fixes (at most 3 attempts, then a stop); in `small-change` a stop; in the fixer's self-check within the validation's loop | a warning: the phase may close, the closing message says which check did not run (the validation does not make up for it); in `small-change` a stop |
 | `analyze_scan` | go on | the self-healing loop of the analysis: the items into the loop's worklist, within the loop's limit; an item that fits nowhere is a stop | stop |
 | `before_validate` | go on | stop: the validation does not start, a human decides | the same |
@@ -200,7 +216,7 @@ The answer (`<out_dir>/result.json`) is the plugin's, also in one structure for 
 
 - `message` is always required (with `PASS` too, for example "0 findings"); `items` only with the two `FAIL_*`, with `FAIL_FIXABLE` at least one.
 - An item has two fields: `id` — **stable**, the same problem gets the same id in every round (its form is the plugin's; it cannot hold a line number or a timestamp) — and `text` (what is wrong, what to do).
-- `reports` — the plugin's own reports in the `out_dir` (in any format, for example the Sonar report); the framework refers to them in the validation report, and at `validate_scan` the fixer gets them too. Severity, location and tables belong here, not into the item.
+- `reports` — the plugin's own reports in the `out_dir` (in any format, for example the Sonar report); the framework refers to them in the validation report, at `validate_scan` the fixer gets them too, and on the source anchors the phase reads them as a source of the draft (preferably Markdown: title, URL, excerpt). Severity, location and tables belong here, not into the item.
 - `instructions` — optional free text for the agent that continues at the anchor (the fixer at `validate_scan`, or the agent running the phase, which passes it on to the human when it stops). It may say *how* to work on the items; it cannot override the framework (the anchor gives the status's consequence), and it cannot widen the fixer's scope: switching off a rule, silencing a line, weakening the plugin's settings or writing `.alespec-plugins/` stays forbidden. The framework passes it on verbatim, as data.
 
 **An invalid answer** — a missing file, broken JSON, an unknown status, an answer without `message`, `PASS` / `SKIPPED` with items, `FAIL_FIXABLE` without items, an item without `id` or `text`, a report outside the `out_dir`, a timeout — is `FAIL_FATAL`, naming the error. The two schemas sit next to the scripts: `plugin-input.schema.json`, `plugin-result.schema.json`.
@@ -215,6 +231,7 @@ The `out_dir` is **a fixed property of the anchor**: the framework computes one 
 |---|---|
 | the `before_` / `after_` anchors of `01`–`08`, `after_cycle_open`, `doc_sync_scan` | `<c>/plugins/<anchor>/<instance>/` — goes into git with the phase's closing commit |
 | `spec_review`, `plan_code_review`, `plan_test_review` | `<c>/plugins/<anchor>/run-NN/attempt-NN/<instance>/` — every quality check a new `run-NN/`, in it every attempt a new `attempt-NN/` |
+| `spec_sources`, `plan_code_sources`, `plan_test_sources` | `<c>/plugins/<anchor>/attempt-NN/<instance>/` — every attempt a new `attempt-NN/` (the retry only with the failed instance); it goes into git with the closing commit of the phase |
 | `analyze_scan` | `<c>/analyze/iter-NN/plugins/analyze_scan/<instance>/` (the iteration of the analysis) |
 | `implement_check` | `<c>/test-report/implement/plugins/implement_check/attempt-NN/<instance>/`; in the fixer's self-check `<round>/self-check/plugins/implement_check/attempt-NN/<instance>/`; in `small-change` `test-runs/small-change/<UTC>/plugins/implement_check/attempt-NN/<instance>/` (gitignored) |
 | `before_validate`, `validate_scan`, `after_validate` | `<c>/test-report/validate/round-NN/plugins/<anchor>/<instance>/` (the first, the current, or the last round); in the PR round the same under `<c>/test-report/pr-validate/` |
@@ -247,6 +264,8 @@ python3 .claude/scripts/plugin-run.py --point implement_check --attempt 2 --only
   --round-dir specs/cycle-04-login/test-report/implement              # the failed instance in a new attempt
 python3 .claude/scripts/plugin-run.py --point before_spec \
   --cycle-dir specs/cycle-04-login                                     # a cycle-level anchor
+python3 .claude/scripts/plugin-run.py --point after_doc_sync --only 05-testmo-cases \
+  --cycle-dir specs/cycle-04-login                                     # catch-up of an instance bound afterwards (the --check prints it)
 python3 .claude/scripts/plugin-run.py --point after_merge \
   --cycle-dir specs/cycle-04-login --no-model                          # without a model (CI)
 ```
@@ -305,7 +324,7 @@ flowchart LR
 ./install-plugin.sh --help
 ```
 
-- **Interactive mode** (no argument): the target folder — like `install.sh`, the last one is offered, Enter accepts it —, then the list of the factory plugins (number, name, type, version, description and the status: `installed (1.0.0)`, `installed (1.0.0, 1.1.0 available)`, with several platforms `installed: claude, codex`). The ones not yet installed can be ticked: a number toggles it, `a` = all, Enter = continue, `q` = quit. After a confirmation it installs.
+- **Interactive mode** (no argument): the target folder — like `install.sh`, the last one is offered, Enter accepts it —, then the list of the factory plugins (number, name, type, version, description and the status: `installed (1.0.0)`, `installed (1.0.0, 1.1.0 available)`, with several platforms `installed: claude, codex`). The ones not yet installed can be ticked: in a terminal the arrow keys (or `j` / `k`) move and Space toggles it (the cursor row is marked `❯`, the plugin's description below it); with redirected input (from a script) a number toggles it; `a` = all, Enter = continue, `q` = quit. After a confirmation it installs. At the end two lines: the next step (`/as-project-setup plugins` — the instance) and `No agent restart needed`: plugin code is only scripts, the running agent session need not be restarted (after the framework installer it must).
 - **A check and a self-test** before every installation; on a failure it does not install.
 - **`--uninstall <code>`** removes the code; it lists the instances built on it and keeps them (they belong to the project) — in the plugin tree they show up with a "the code is missing" error, so delete or disable the instance **before** removing the code.
 - **The registry:** the `plugins` field of the platform's `alespec-install.json` (name → version). A reinstall of the framework updates these; one you removed does not come back.
@@ -338,7 +357,7 @@ The framework reads only its own fields: `plugin` (the **name** of the code that
 
 Only the **name** of a secret goes into the config (a tracked file), never its value: `"token_env": "JIRA_COMMENT_02_TOKEN"`. Locally the value sits in a file of `.alespec-secrets/` (`NAME=value` lines; git-ignored, on Claude Code also protected by `permissions.deny`), in the CI it comes from the secret store, as an environment variable. The order: environment variable → `.alespec-secrets/` → `.alespec-env/`. A `command` plugin reads it through `alespec_plugin.py` and masks it in the answer and the report; an `mcp` instance's login belongs to the server, an `agent` gets no secret.
 
-**The name:** `/as-project-setup` proposes it, in the form `<INSTANCE>_<NN>_<NAME>`, in capitals — the token of the `02-jira-comment` instance is `JIRA_COMMENT_02_TOKEN`, the webhook of `03-team-slack` is `TEAM_SLACK_03_WEBHOOK_URL`; you may override it. So the secrets of two instances do not clash. You write the value yourself — the interview names the file and the variable, it does not ask for the value —, and `check` only looks at whether the name is set. When an instance is deleted, `/as-project-setup` lists the secret names left over.
+**The name:** `/as-project-setup` proposes it, in the form `<INSTANCE>_<NN>_<NAME>`, in capitals — the token of the `02-jira-comment` instance is `JIRA_COMMENT_02_TOKEN`, the webhook of `03-team-slack` is `TEAM_SLACK_03_WEBHOOK_URL`; you may override it. So the secrets of two instances do not clash. You write the value yourself — nobody asks for it: the instance's `check` (`plugin-run.py --check <instance>`) writes the secret names that are not there yet anywhere as empty lines into `.alespec-secrets/local.env` (`SONAR_REMOTE_02_TOKEN=`; the file is created if missing) and prints them in a `🔑` line; you only write the value after the `=` in an editor (not with `echo … >>`: that writes it into the shell history). The agent does not read the file —, and `check` only looks at whether the name is set. When an instance is deleted, `/as-project-setup` lists the secret names left over.
 
 <a id="instances"></a>
 
@@ -362,7 +381,7 @@ In the free text you can say what you want, and the skill starts with that: `/as
 
 The setup writes `.alespec-plugins/`; the change goes into the setup's commit (in a running cycle on the cycle's branch, by the rule for changing `conventions.md`).
 
-**On the first setup** (a new project) the skill creates the `01-sonar-local` instance without a question, if its code is installed, and runs its `check`; if that is `FAIL_FATAL` (for example no `podman` / `docker`), it prints the next step (install one, or a `sonar-remote` instance), and the instance stays. Then it recommends more checks for the validation (`semgrep`, a `command` instance for the linter, `sonar-remote`), and the chosen ones become instances. Finally it asks whether the team uses Testmo: on yes, two instances of [`testmo`](#testmo) (`cases` at `after_plan_test`, `results` at `after_validate`); on no, nothing more about it. In an existing project the Testmo instances are created by the "A new instance" step of the `plugins` branch.
+**On the first setup** (a new project) the skill creates the `01-sonar-local` instance without a question, if its code is installed, and runs its `check`; if that is `FAIL_FATAL` (for example no `podman` / `docker`), it prints the next step (install one, or a `sonar-remote` instance), and the instance stays. Then it recommends more checks for the validation (`semgrep`, a `command` instance for the linter, `sonar-remote`), and the chosen ones become instances. Finally it asks whether the team uses Testmo: on yes, two instances of [`testmo`](#testmo) (`cases` at `after_manual_test_plan` and `after_doc_sync`, `results` at `after_validate`); on no, nothing more about it. In an existing project the Testmo instances are created by the "A new instance" step of the `plugins` branch.
 
 **Several instances of one code — two examples:**
 
@@ -377,7 +396,7 @@ The setup writes `.alespec-plugins/`; the change goes into the setup's commit (i
 python3 .claude/scripts/plugin_loader.py list           # phase → anchor → instances in order (only the anchors in use)
 python3 .claude/scripts/plugin_loader.py list --json    # the installed codes (name, type, version)
 python3 .claude/scripts/plugin_loader.py show 03-lint   # the checked description of one instance (exit 2 on an error)
-python3 .claude/scripts/plugin_loader.py catalog        # the anchor catalog, all 32 anchors ✓
+python3 .claude/scripts/plugin_loader.py catalog        # the anchor catalog, all 36 anchors ✓
 ```
 
 ```text
@@ -401,7 +420,7 @@ INSTALLED CODE WITHOUT AN INSTANCE
   agent (agent, 1.0.0) — no instance
 ```
 
-A row reads `instance (code, type)`. The tree shows the anchors in use, by phase; it marks a disabled instance, an invalid anchor (with a suggested name), an invalid instance (`✗`, with the error) and code without an instance.
+A row reads `instance (code, type)`. The tree shows the anchors in use, by phase; it marks a disabled instance, an invalid anchor (with a suggested name), an invalid instance (`✗`, with the error) and code without an instance. The tree only knows the codes installed in the project; at its bottom a "MORE FACTORY PLUGINS" block gives, step by step and with the project's path, how to list and install the framework's other factory plugins from the framework repository (`install-plugin.sh --list --path <project>`, `install-plugin.sh --path <project>`, then `/as-project-setup plugins`) — `/as-project-setup` passes this block on verbatim.
 
 <a id="new-plugin"></a>
 
@@ -434,7 +453,7 @@ A row reads `instance (code, type)`. The tree shows the anchors in use, by phase
 | [`agent`](#agent) | `agent` | a read-only subagent with the instance's task | none | yes (no instance) |
 | [`webhook`](#webhook) | `command` | a message to a Slack or Teams webhook | none (for the 09 `after` anchors) | no |
 | [`jira`](#jira) | `command` | reading a Jira issue, a comment, a status change | none | no |
-| [`testmo`](#testmo) | `command` | the validation's JUnit results as a Testmo automation run, the test plan's `TS-NN` scenarios as Testmo test cases, the results linked to them | none (`results` → `after_validate`, `cases` → `after_plan_test`) | no |
+| [`testmo`](#testmo) | `command` | the validation's JUnit results as Testmo automation runs, the test inventory's `TI-…` items as Testmo test cases per category, the results linked to them, the `TG-NN` groups of a cycle's manual test plan as manual test cases | none (`results` → `after_validate`, `cases` → `after_manual_test_plan` + `after_doc_sync`) | no |
 
 The subsections list the important keys of `plugin_settings`; the full list and the defaults are in the plugin's `plugin.json`, the questions in its `setup_plugin.md`. For each of them `check` runs at the end of the setup: `python3 <platform-scripts-folder>/plugin-run.py --check <instance>`.
 
@@ -479,7 +498,7 @@ The subsections list the important keys of `plugin_settings`; the full list and 
 
 **What it is for.** Sonar code analysis on an **existing** server — a company SonarQube, SonarCloud, or a server running under a path prefix (for example `https://k8s.example.com/sonar`). The plugin neither starts, stops nor deletes anything on the server.
 
-**The cycle projects stay.** On the developer's machine (and in CI against a Community server) **one `<project_key>-cycle-NN` project per cycle stays** on the server — the plugin does not delete it: deleting is only housekeeping (the project list and the storage grow, on a paid edition it also counts against the lines-of-code licence), it is not needed for the work, and the token typically has no right to it. **The cleanup is manual, or a rule of the server's admin:** whoever has the right can delete the projects of closed cycles on the Sonar UI (*Administration → Projects → Management*, filtered on the `<project_key>-cycle-` prefix) or with a scheduled housekeeping rule.
+**Every analysis goes into the configured project** (`project_key`) — on the developer's machine and in the CI alike; the rounds are told apart on the Sonar *Activity* page by their label (`sonar.buildString`: `cycle-NN/validate/round-NN`, the baseline scan `cycle-NN/base/<commit>`). On a server without branch analysis (Community) this means: while a cycle runs, the project shows the cycle's branch, not the main branch, and two cycles analysed in parallel overwrite each other's last analysis.
 
 **Anchor.** `run: validate_scan` (10); no teardown.
 
@@ -488,7 +507,7 @@ The subsections list the important keys of `plugin_settings`; the full list and 
 | key | meaning |
 |---|---|
 | `scheme`, `host`, `port`, `path_prefix` | the address: `https` (default) or `http`; the bare host name; the port only if it is not the scheme's default (443 / 80); the prefix if the server runs under a path (`/sonar`) — then the address is `<scheme>://<host>:<port>/sonar` |
-| `project_key` | the base key; on the developer's machine `<project_key>-cycle-NN` per cycle, constant in the CI (pull request analysis) — against a Community server the CI analyses the `<project_key>-cycle-NN` cycle project too |
+| `project_key` | the key of the project — every analysis goes here (on the developer's machine and in the CI alike; in the CI of a paid edition a pull request analysis) |
 | `organization` | only for SonarCloud (or if the server asks for it) |
 | `token_env` | the **name** of the variable holding the token, for example `SONAR_REMOTE_02_TOKEN` |
 | `scanner_command` | the scanner command, as for `sonar-local`; the token reaches the scanner in the `SONAR_TOKEN` environment variable (in a container `-e SONAR_TOKEN`), never on the command line |
@@ -529,7 +548,7 @@ This applies to both Sonar plugins alike.
 
 | who gives it | what |
 |---|---|
-| **the plugin** | the address and the key (the `{sonar_url}` and `{sonar_key}` placeholders), the organization, in the CI the three PR switches, outside the CI `-Dsonar.scm.disabled=true` and a fixed `sonar.projectVersion`; the evaluation of the Quality Gate |
+| **the plugin** | the address and the key (the `{sonar_url}` and `{sonar_key}` placeholders), the organization, in the CI the three PR switches, outside the CI `-Dsonar.scm.disabled=true` and a fixed `sonar.projectVersion`; `sonar.exclusions`: the project's own exclusions (from `sonar-project.properties` and the scanner command), `specs/**` (the cycle folders: documents, evidence, copied reports) and the git-ignored paths (for example `target/**`) — without SCM the scanner does not read `.gitignore` and would analyse the build output too (the server-side `sonar.global.exclusions` does not work from the command line); the evaluation of the Quality Gate |
 | **the project** | where the sources and the tests are, the compiled classes, the path of the coverage report, the exclusions, the language version — Sonar's own `sonar.*` settings, in `sonar-project.properties`, in the build file or as `-D` switches of the command |
 | **the Sonar server** | the Quality Gate (for example the coverage threshold on new code) and the Quality Profile |
 
@@ -584,15 +603,15 @@ On an SELinux machine the volume must be `":/usr/src:z"`. `/as-project-setup` pr
 - **the test command writes** the report (the test execution table of `conventions.md`) — for example `python3 -m pytest --cov=src --cov-report=xml:coverage.xml`, `mvn test jacoco:report`, `jest --coverage`;
 - **the Sonar setting reads** it — `sonar.python.coverage.reportPaths`, `sonar.coverage.jacoco.xmlReportPaths`, `sonar.javascript.lcov.reportPaths`.
 
-If the report is missing or on a wrong path, Sonar sees `0%` coverage, and the coverage condition of the Quality Gate fails (a `qg:new_coverage` item). The plugin does not check that the report is fresh — an old report is loaded too. **A scanner in a container and absolute paths:** the scanner sees the project as `/usr/src`; if the report holds the machine's absolute paths (the XML report of `coverage.py` does by default), the coverage is missing. In a Python project the fix is relative paths: in `.coveragerc` under `[run]` `relative_files = True`, in `pyproject.toml` under `[tool.coverage.run]` `relative_files = true`.
+If the report is missing or on a wrong path, Sonar sees `0%` coverage, and the coverage condition of the Quality Gate fails (a `qg:new_coverage` item). When the scanner's output says it loaded no report at all, the plugin says so in the item: it is a configuration gap, not missing tests, and the fix is producing the report in the quick row and giving its path in the project's Sonar settings; the item also names the gap it sees in the build file (for example a JaCoCo `report` goal bound to `verify`, which the quick `mvn test` does not reach), and the fix is checked with the quick test command, not with `verify`. **A small change:** Sonar does not apply the coverage and duplication conditions to fewer than 20 new lines — the Quality Gate is then OK whatever the coverage is; the plugin's answer and `sonar-report.md` say so, so that a green gate is not read as covered code. Because the coverage of the heavy tests does not reach Sonar, code that only an integration test covers (an HTTP endpoint, for example) needs a quick test too (in Spring Boot, for example, a `@WebMvcTest`). An old report is loaded too; the plugin notices it: when the report (on its given path, or in the scanner's default place) is older than the round's start, the coverage item and the report name it — the quick row must produce it before the scan. **It shows up at setup already:** `plugin-run.py --check <instance>` (run by `/as-project-setup`) reads the build file to see whether the quick test run writes the report — in Maven the JaCoCo `report` goal bound to the `test` phase (its own phase is `verify`, which `mvn test` does not reach), or a quick row that asks for `jacoco:report`; in Gradle `finalizedBy jacocoTestReport`; without a build file, that the first cycle must build it so —, and whether the scanner CLI knows the test folders (`sonar.tests` in `sonar-project.properties` — it does not read the `sonar.*` properties of the build file; without it the test code counts as uncovered product code, and the coverage stays low even with a report), and it names the gap in a `⚠ coverage:` part (not a failure); the coverage item of a run names the same gap. **A scanner in a container and absolute paths:** the scanner sees the project as `/usr/src`; if the report holds the machine's absolute paths (the XML report of `coverage.py` does by default), the coverage is missing. In a Python project the fix is relative paths: in `.coveragerc` under `[run]` `relative_files = True`, in `pyproject.toml` under `[tool.coverage.run]` `relative_files = true`.
 
 <a id="sonar-new-code"></a>
 
 **"New code".** In every run the plugin reads the Quality Gate and the new-code findings of **the analysis just uploaded** (it waits until the server has processed it). What "new code" is:
 
-- **On the developer's machine a separate Sonar project per cycle** (`<key>-cycle-NN`): within a cycle the rounds' analyses build on each other. **Before the cycle's first analysis a baseline scan runs** from the cycle's starting commit (the common point with the main branch), in a separate local clone — with both plugins. Every such scan runs with `-Dsonar.scm.disabled=true` and a fixed `sonar.projectVersion`, so "new code" is exactly the cycle's change, and the new-code conditions of the first round are not empty either. The baseline scan's clone has no coverage report — only the starting state is needed there.
+- **On the developer's machine** `sonar-remote` analyses into the configured project, `sonar-local` into a separate Sonar project per cycle (`<key>-cycle-NN`, in its own container); within a cycle the rounds' analyses build on each other. **Before the cycle's first analysis a baseline scan runs** (for `sonar-remote` the `baseline.json` marker of the round folder says whether the cycle had one already) from the cycle's starting commit (the common point with the main branch), in a separate local clone — with both plugins. Every such scan runs with `-Dsonar.scm.disabled=true` and a fixed `sonar.projectVersion`, so "new code" is exactly the cycle's change, and the new-code conditions of the first round are not empty either. The baseline scan's clone has no coverage report — only the starting state is needed there.
 - **`sonar-local`** deletes the cycle's project in its `after_validate` teardown; **`sonar-remote`** deletes nothing — you can delete the trial projects by hand on the Sonar UI.
-- **In the CI a pull request analysis** runs, with the constant key, without a baseline scan: the reference is the main branch's analysis on the server, which the project's own CI has to produce. **Against a Community server** (its edition does not allow the pull request analysis) the CI analyses the cycle project too, as on the developer's machine: `<project_key>-cycle-NN`, with a baseline scan.
+- **In the CI a pull request analysis** runs, with the constant key, without a baseline scan: the reference is the main branch's analysis on the server, which the project's own CI has to produce. **Against a Community server** (its edition does not allow the pull request analysis) the CI analyses as on the developer's machine too: into the configured project, with a baseline scan.
 
 **The items.** `FAIL_FIXABLE` for every finding of a blocking severity on new code (`id`: `<rule>:<file>:<Sonar's line hash>` — independent of the line number) and for every failed Quality Gate condition (`id`: `qg:<metric>`). The report is in the instance's `out_dir`: `sonar-report.md` (the Quality Gate, the failed conditions, the open findings by severity). The fixer gets it: switching off the rule, silencing the line with `NOSONAR` or weakening the Sonar settings is not a fix.
 
@@ -785,7 +804,7 @@ The item's `id` is `zap:<rule id>` (the ZAP rule); the item's text lists the fir
 
 **What it is for.** The general MCP plugin. The session's model calls one tool of an MCP server, puts the arguments together by the instance's task (`instructions.md`), and translates the reply into the contract's answer. One MCP call differs from another only in its settings (which server, which tool, how to read the reply), so it needs no new plugin; the factory `mcp` is installed by default, without an instance. **It runs only where a model runs:** in the CI (`--no-model`) it is `SKIPPED`. The result is not deterministic — that is the nature of the `mcp` and `agent` types.
 
-**Anchor.** No default binding; typically `validate_scan` (the problems found go to the fix loop).
+**Anchor.** No default binding; typically `validate_scan` (the problems found go to the fix loop), for a document or rule source (for example a Confluence space) a source anchor: `spec_sources` (business requirements), `plan_code_sources` (design rules), `plan_test_sources` (test-writing rules) — see the pattern below.
 
 **`plugin_settings`:** `server` (the server's name in the platform's settings), `tool` (the tool to call), `check_tool` (optional: a cheap tool that proves the server works), `instructions` (the task file's name, default `instructions.md`), and the instance's own values (a notebook's address, a focus), which `instructions.md` refers to by name.
 
@@ -848,6 +867,27 @@ Save the raw reply as `mcp-reply.md` in the out_dir and list it in `reports`.
 | `FAIL_FATAL`: a login error with the server's message | the server's authentication expired | the server's own login (the framework stores no secret for it) |
 | `SKIPPED`: "no model in this context" | the anchor runs without a model (`after_merge` in the central CI) | intended; for notifications there a `command` / `webhook` instance is the right tool |
 | the same problem comes back as a different item round after round | the stable-`id` rule of `instructions.md` depends on the reply's order or wording | build the `id` from the unchanging part (for example the guideline's title) |
+
+#### Pattern: a Confluence source for spec and plan writing
+
+A Confluence space (business requirements, design and test-writing rules) can be bound to the source anchors with an instance of the factory `mcp` — **no new plugin code is needed**. The project adds the Confluence MCP server in the platform settings (like any MCP server); the framework does not install it and stores no secret for it. Two ways: **three instances** (one per anchor, each with its own `instructions.md` — the focus of the search differs per anchor), or **one instance on three anchors** (one `instructions.md` that branches on the `point.name` field of the input). A separate instance per anchor is simpler, we recommend it.
+
+```json
+{
+  "plugin":   "mcp",
+  "enabled":  true,
+  "run":      [ { "point": "spec_sources", "priority": 10 } ],
+  "teardown": [],
+  "plugin_settings": {
+    "server": "confluence", "tool": "search", "check_tool": "get_spaces",
+    "instructions": "instructions.md",
+    "space": "SHOP",
+    "page_tree": "Requirements/Checkout"
+  }
+}
+```
+
+The skeleton of `instructions.md`: what to search (with keywords of the cycle's `spec.md` / roadmap row in the `space`, under the `page_tree`), what to write into `reports` (a `sources.md` in the `out_dir`: per page the title, the URL and a short excerpt), when `PASS` (at least one relevant page), when `SKIPPED` (no relevant page — the `message` with the reason), when `FAIL_FATAL` (the server is unreachable, the login has expired). The instance of `plan_code_sources` searches the pages of the design rules, that of `plan_test_sources` the pages of the test-writing rules (another `page_tree`).
 
 ### `agent`
 
@@ -979,18 +1019,32 @@ Write `acceptance-report.md` in the out_dir (criterion, verdict, evidence) and l
 
 **What it is for.** The project's test results should not stay only in the cycle's `test-report/` folder but also be in the team's Testmo instance, traceable run by run. One mode per instance (`mode`):
 
-- **`results`** (`after_validate`) — the result files of the `junit`-format categories of the last validation round's `results.json` into one Testmo **automation run**, one thread per category (with the thread's `Category` field). The run name is `cycle-NN · round-NN`, `· pr` in the PR round, `· STOPPED` on the stop path (the anchor runs on every outcome, in CI too); the source is the categories' name (with `source_prefix`); the tags are `alespec`, `cycle-NN`, the branch and `extra_tags`; the fields are the cycle, the round, the commit, the branch, `dirty` and the outcome; the links are the PR and the CI run, when known. After the upload it **links** the automated tests to the cycle's `TS-NN` test cases, by the test function → `TS-NN` pairs of the plan's test datasheets (the input's `cycle.test_cases`); a JUnit test belongs to a function when its name up to `[` / `(` equals it, or its `<classname>.<name>` ends with it.
-- **`cases`** (`after_plan_test`) — the `TS-NN` scenarios of `plan.md` (the input's `cycle.scenarios`) as Testmo **test cases**, in a Testmo folder named after the cycle folder (under `folder_root`, if set): the case name is `TS-NN — <name>`, its tags `alespec`, `cycle-NN`, `ts-nn`; one step per row of the step table (the step and the call → step, the expected result → expected), the "what is tested", the prerequisite, the cleanup and the DoDs in the description. A repeated run updates, no duplicates; the case of a `TS-NN` gone from the plan gets the `alespec-retired` tag (no deletion), and the tag comes off when it returns. On the stop path (the plan is not approved) `SKIPPED`, without a Testmo call.
+- **`results`** (`after_validate`) — the result files of the `junit`-format categories of the validation rounds' `results.json` into Testmo **automation runs**: **one run per round and test category, with its own source** (`unit`, `integration` …, with `source_prefix` before it, if set — Testmo groups the runs and their trends by source); the run and its thread carry their duration; **every round of the validation is uploaded** — the earlier rounds before the last one (with the outcome `superseded by round-NN`), so a failed round and the round after the fix are both visible (`rounds: last` only the last one). The run name is `cycle-NN · round-NN`, in the PR round `· pr`, on the stop path `· STOPPED`; the tags `alespec`, `cycle-NN`, the branch and `extra_tags`; the fields the cycle, the round, the commit, the branch, `dirty` and the outcome; the links the PR and the CI run, when known. After the upload it links the tests of the last round **to the `TI-…` cases of the test inventory**: the selector of the item's run command (`::test_up`, `-Dtest=Class#method`, `-k`, `-t`) gives the test's name, its file the class — so the results of a test collect in one case across cycles. It saves the run ids for the doc-sync too (`testmo-runs.json`).
 
-The two modes together give the full picture, so a team using Testmo needs **two instances**, with the same instance, project and token. If the plan changes after the 03b close (the 05 fix loop, a drift), the `cases` instance can be bound to a further anchor too, for example `after_analyze`.
+**The layout of the Testmo repository** (the `cases` mode):
+
+```text
+Test-inventory/            ← the project's test inventory: the tests that live across cycles
+  unit/  integration/  manual/  …     (one folder per category, with `TI-<PREFIX>-NNNN` cases)
+cycles/
+  cycle-01-<name>/
+    manual/                ← the `TG-NN` groups of the cycle's manual test plan
+```
+
+The `TS-NN` / `TC-NN` scenarios of the plan are **not** Testmo cases: they are the design of tests that do not exist yet. A test becomes a case when the doc-sync takes it into the inventory.
+
+- **`cases`** at **`after_doc_sync`** — the project's test inventory (`docs-generated/test-inventory/`, the input's `cycle.inventory`) into the `Test-inventory` folder (`inventory_folder`; an existing folder of that name is reused), **one subfolder per category**: **one** case per `TI-…` (`TI-… — <title>`), found by its `ti-…` tag, so a reused test is never a second case; the item's steps one by one (the expected result on the last), the description with the goal, the category, the environment, the run command, the recipe, the last run and the source cycle; tags `alespec`, `alespec-inventory`, `ti-…`, the category and the source cycle. The case of an item retired in the inventory, or no longer in it, gets `alespec-retired` (never deleted). At the same time it links the results of the cycle's **last validation round** to the `TI-…` cases (a new test got its case just now), and the `TG-NN` case of a group taken into the inventory as a recurring manual test (`TI-M-…`, by its `Source group` field) gets `alespec-promoted` and the `ti-…` tag — the test lives as one case. If a `TI-…` has two cases made by hand, the plugin updates the first and warns.
+- **`cases`** at **`after_manual_test_plan`** — the `TG-NN` groups of `manual-test-plan.md` (`/as-manual-test-plan`; the input's `cycle.manual`) as **manual test cases** into `cycles / <cycle folder> / manual`: the one-off manual checks of the cycle a tester runs in Testmo. The name `TG-NN — <name>`; one step per row of the group's step table (the step and the `curl` / URL call → step, the expected result → expected); in the description the mode (Planned / As-built), what is tested, the prerequisite, the start commands of the environment, the `.http` blocks, the cleanup and the covered `DoD-NN` / `TS-NN`; tags: `alespec`, `alespec-manual`, `cycle-NN`, `tg-nn`, `dod-nn`, `from-ts-nn`. Every run of `/as-manual-test-plan` syncs again (by `TG-NN`: update, `alespec-retired`, never delete).
+
+The two modes together give the whole picture, so a team that uses Testmo needs **two instances**, with the same instance, project and token.
 
 **Two upload paths** (`uploader`, `results` only): **`rest`** (default) — the plugin converts the JUnit into Testmo test items itself (by the official CLI's rules: the key is the sha256 of `<classname>.<name>`, the time in microseconds, the failure text in a highlighted field), and calls the REST API, at most 250 tests per batch; **`cli`** — the official Testmo CLI (`@testmo/testmo-cli`, `cli_version`) in a container (`runtime: auto` = podman, then docker; `local` = the machine's `npx`), the project mounted read-only, the token only through `-e TESTMO_TOKEN`; the CLI's output into `testmo-cli.log` of the `out_dir`. Both paths give the same run shape. The `cases` mode and the linking are always REST.
 
 **Turning the linking on.** **Automation linking** must be on in the Testmo project's settings; without it the upload happens and the linking is skipped with a warning.
 
-**Anchor.** No default binding; the first setup of `/as-project-setup` asks about it: `results` → `after_validate` (50), `cases` → `after_plan_test` (50).
+**Anchor.** No default binding; the first setup of `/as-project-setup` asks about it: `results` → `after_validate` (50), `cases` → `after_manual_test_plan` (50) and `after_doc_sync` (50).
 
-**`plugin_settings`:** `mode` (`results` · `cases`), `instance` (the instance's address, for example `https://yourcompany.testmo.net`), `project_id` (the project's number), `token_env` (the name of the token variable), `uploader` (`rest` · `cli`), `cli_version` (`1.5.0`), `runtime` (`auto` · `podman` · `docker` · `local`), `image` (`docker.io/library/node:22-alpine`), `source_prefix`, `run_name` (`{cycle} · {round}{suffix}`; more placeholders: `{cycle_dir}`, `{branch}`), `milestone` (the name of an existing milestone; a missing one is a warning), `extra_tags`, `folder_root`, `template` (`Case (steps)`), `only_in_ci` / `skip_in_ci`, `fail_on_upload_error` (`false`), `http_timeout` (`30`).
+**`plugin_settings`:** `mode` (`results` · `cases`), `instance` (the instance's address, for example `https://yourcompany.testmo.net`), `project_id` (the project's number), `token_env` (the name of the token variable), `uploader` (`rest` · `cli`), `cli_version` (`1.5.0`), `runtime` (`auto` · `podman` · `docker` · `local`), `image` (`docker.io/library/node:22-alpine`), `source_prefix`, `rounds` (`all` · `last`), `run_name` (`{cycle} · {round}{suffix}`; more placeholders: `{cycle_dir}`, `{branch}`), `milestone` (the name of an existing milestone; a missing one is a warning), `extra_tags`, `folder_root`, `inventory_folder` (`Test-inventory`), `template` (`Case (steps)`), `only_in_ci` / `skip_in_ci`, `fail_on_upload_error` (`false`), `http_timeout` (`30`).
 
 **Error handling.** A settings error (a missing `instance`, `project_id`, token, an unknown `mode`, a `template` that does not exist) → `FAIL_FATAL` with the fix. A Testmo error during the run (`401`, `403`, an unreachable instance, `5xx`) → `PASS` with a warning (in the message and in `testmo-report.md`); with `fail_on_upload_error: true`, `FAIL_FATAL`. A missing JUnit file → a warning, the rest is uploaded; none at all → `SKIPPED`.
 
@@ -1002,7 +1056,8 @@ The two modes together give the full picture, so a team using Testmo needs **two
 {
   "plugin":   "testmo",
   "enabled":  true,
-  "run":      [ { "point": "after_plan_test", "priority": 50 } ],
+  "run":      [ { "point": "after_manual_test_plan", "priority": 50 },
+                { "point": "after_doc_sync", "priority": 50 } ],
   "teardown": [],
   "plugin_settings": {
     "mode": "cases",
@@ -1032,7 +1087,8 @@ The two modes together give the full picture, so a team using Testmo needs **two
 |---|---|---|
 | `PASS` with a warning: HTTP `401` / `403` | the token expired, or it has no access to the project | a new token in the Testmo profile; the value of `token_env` |
 | warning: "automation linking is disabled" | linking is off in the Testmo project | turn on "Automation linking" in the project's settings |
-| warning: the cycle has no Testmo folder | the `cases` instance did not run (or its `folder_root` differs) | the `cases` instance at `after_plan_test`, with the same `folder_root` |
+| warning: no test inventory folder in Testmo yet | the `cases` instance has not run at `after_doc_sync` yet (or its `folder_root` differs) — before the first doc-sync this is normal | the `cases` instance at `after_doc_sync`, with the same `folder_root` |
+| warning: a `TI-<PREFIX>-NNNN` has more than one case in the inventory folder | someone also created it by hand | delete the extra case in Testmo (the plugin updates the first) |
 | `FAIL_FATAL`: the template does not exist | the `template` name matches none of the project's case templates | the template name from the Testmo project's settings |
 | `SKIPPED`: no JUnit file | the run table's `Format` cell is not `junit`, or the report was not produced | the project's run table (`/as-project-setup`), test reporting with JUnit |
 | `FAIL_FATAL`: no runtime for the CLI | `uploader: cli`, but no podman / docker (or `npx` for `local`) | install a runtime, or `uploader: rest` |

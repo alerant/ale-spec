@@ -1101,6 +1101,17 @@ def _marker_is_standalone(match):
         after = len(text)
     return not text[before:match.start()].strip() and not text[match.end():after].strip()
 
+# Gyakorló telepítésbe szánt blokk: `<!-- INCLUDE-TRAINING:shared/<blokk>.md -->` — gyakorló módban
+# közönséges `INCLUDE`, különben a marker (a sorával együtt) nyomtalanul eltűnik.
+_TRAINING_INCLUDE_RE = re.compile(r'(?m)^[ \t]*<!--\s*INCLUDE-TRAINING:\s*(?P<path>[^\s]+?)\s*-->[ \t]*\n?')
+
+
+def _training_includes(content):
+    if TRAINING_MODE:
+        return _TRAINING_INCLUDE_RE.sub(lambda m: f"<!-- INCLUDE:{m.group('path')} -->\n", content)
+    return _TRAINING_INCLUDE_RE.sub("", content)
+
+
 def inline_shared_includes(content, src_dir, _depth=0):
     """A skill törzsében lévő `<!-- INCLUDE:shared/... -->` markereket a
     hivatkozott fájl tartalmára cseréli. Ha egy marker fájlja nem található,
@@ -1113,6 +1124,8 @@ def inline_shared_includes(content, src_dir, _depth=0):
     teljes legyen, és ne kelljen a teljes fázis-skillt beolvasnia."""
     if _depth >= _MAX_INCLUDE_DEPTH:
         return content
+    if _depth == 0:
+        content = _training_includes(content)
     def _repl(match):
         rel_path = match.group('path')
         try:
@@ -1642,6 +1655,33 @@ def process_claude(src_dir, dest_path, models):
     scripts_dest = dest_path / ".claude/scripts"
     copy_helper_scripts(src_dir, scripts_dest)
 
+# A Copilot CLI (mérve: 1.0.116) az ágens-frontmatter ismeretlen kulcsaira minden közvetlen
+# ágens-indításkor figyelmeztet („unknown fields ignored: role, called_by, inputs, outputs,
+# shared”). Ezek a keret saját nyilvántartása (a forrásban maradnak, a doksi-kapu onnan olvas);
+# a telepített `.agent.md`-ből a Copilot-ágon kimaradnak.
+COPILOT_AGENT_DROP_KEYS = ("role", "called_by", "inputs", "outputs", "shared")
+
+
+def drop_frontmatter_keys(content, keys):
+    """A frontmatter felső szintű `keys` kulcsai a folytatósoraikkal (behúzott sor, `- …`
+    listaelem) együtt kimaradnak; a törzs változatlan."""
+    if not content.startswith('---'):
+        return content
+    end = content.find('\n---', 3)
+    if end < 0:
+        return content
+    head, rest = content[3:end], content[end:]
+    out, skipping = [], False
+    for line in head.split('\n'):
+        top = line and not line[0].isspace() and not line.startswith('-')
+        if top:
+            key = line.split(':', 1)[0].strip()
+            skipping = key in keys
+        if not skipping:
+            out.append(line)
+    return '---' + '\n'.join(out) + rest
+
+
 def process_copilot(src_dir, dest_path, models):
     dest_path = Path(dest_path)
     agents_src = agents_src_dir(src_dir)
@@ -1661,6 +1701,7 @@ def process_copilot(src_dir, dest_path, models):
 
         new_content = inject_markdown_model(content, model, "Copilot", effort,
                                             effort_key="reasoning-effort")
+        new_content = drop_frontmatter_keys(new_content, COPILOT_AGENT_DROP_KEYS)
 
         write_tracked(agents_dest / f"{agent_name}.agent.md", new_content)
             
@@ -2628,6 +2669,89 @@ _SECRETS_GITIGNORE = (".alespec-secrets/*", "!.alespec-secrets/README.md",
 _SECRETS_DENY = ("Read(./.alespec-secrets/**)", "Edit(./.alespec-secrets/**)")
 
 
+# ── az ágens-fájlok a `.gitignore`-ban (csak izolált telepítésnél) ─────────────────────
+# Izolált úton a telepített keret (skillek, subagentek, scriptek, blokkok, a platform
+# beállítása és nyilvántartása) a fejlesztő gépéé: minden telepítés újraírja, ezért nem
+# követett. A szabályok a telepítő által most kiírt utak második szintjéből jönnek (pl.
+# `.claude/skills/`, `.github/agents/`), így a `.github/workflows/` — a projekt pipeline-ja — és
+# a projekt más saját fájljai érintetlenek. Központosított úton a CI a repóból futtatja a
+# keretet, ezért ott a blokk kimarad (egy korábbi izolált telepítés blokkját a telepítő
+# kiveszi). A már követett fájlokhoz a telepítő nem nyúl: a kivétel parancsát kiírja.
+AGENT_GITIGNORE_HEAD = "# ale-spec: agent files (isolated install; every install rewrites them)"
+
+
+def agent_gitignore_rules(platform, new_files):
+    rules = set()
+    for rel in new_files:
+        parts = rel.split("/")
+        if len(parts) < 2 or parts[0].startswith(".alespec-") or parts[0] == ".ci":
+            continue
+        rules.add(f"{parts[0]}/{parts[1]}" + ("/" if len(parts) > 2 else ""))
+    rules.add(registry_rel(platform))
+    # a platform beállítását a telepítő a fájllistán kívül írja (közös fájl): az is ágens-fájl
+    if platform == "copilot":
+        rules.add(".github/copilot/settings.json")
+    elif platform == "claude":
+        rules.add(".claude/settings.json")
+    return sorted(rules)
+
+
+def _drop_agent_block(lines):
+    """A `.gitignore` sorai a telepítő ágens-blokkja nélkül (a fejléctől az első üres sorig)."""
+    out, skip = [], False
+    for line in lines:
+        if line == AGENT_GITIGNORE_HEAD:
+            skip = True
+            continue
+        if skip and not line.strip():
+            skip = False
+            continue
+        if not skip:
+            out.append(line)
+    return out
+
+
+def setup_agent_gitignore(dest_path, platform, new_files):
+    dest = Path(dest_path)
+    gitignore = dest / ".gitignore"
+    lines = gitignore.read_text(encoding="utf-8").splitlines() if gitignore.exists() else []
+    if SDD_MODE == "centralized":
+        if AGENT_GITIGNORE_HEAD in lines:
+            gitignore.write_text("\n".join(_drop_agent_block(lines)).rstrip("\n") + "\n", encoding="utf-8")
+            print("  .gitignore: the agent-file rules of an earlier isolated install were removed — "
+                  "on the centralized path the CI runs the framework from the repository.")
+        return
+    rules = agent_gitignore_rules(platform, new_files)
+    old = set()
+    if AGENT_GITIGNORE_HEAD in lines:
+        i = lines.index(AGENT_GITIGNORE_HEAD) + 1
+        while i < len(lines) and lines[i].strip():
+            old.add(lines[i]); i += 1
+    merged = sorted(old | set(rules))
+    if merged != sorted(old) or AGENT_GITIGNORE_HEAD not in lines:
+        body = _drop_agent_block(lines)
+        while body and not body[-1].strip():
+            body.pop()
+        if body:
+            body.append("")
+        body += [AGENT_GITIGNORE_HEAD] + merged + [""]
+        gitignore.write_text("\n".join(body), encoding="utf-8")
+    import subprocess
+    try:
+        r = subprocess.run(["git", "ls-files", "-z", "--", *[x.rstrip("/") for x in merged]], cwd=dest,
+                           capture_output=True, text=True, timeout=30)
+        tracked = [t for t in r.stdout.split("\0") if t] if r.returncode == 0 else []
+    except (OSError, subprocess.SubprocessError):
+        tracked = []
+    if tracked:
+        paths = [m.rstrip("/") for m in merged
+                 if any(t == m or (m.endswith("/") and t.startswith(m)) for t in tracked)]
+        print("  .gitignore: the agent files are ignored now, but " + str(len(tracked)) + " of them are still "
+              "tracked by git. To stop tracking them (the files stay on disk), run in the project:")
+        print("    git rm -r --cached -- " + " ".join(paths))
+        print('    git commit -m "chore: ale-spec agent files out of git (.gitignore)"')
+
+
 def setup_secrets(src_dir, dest_path, platform):
     """A `.alespec-secrets/` és a `.alespec-env/` mappa, a `.gitignore`-szabály, és Claude
     Code-nál a `permissions.deny`. A README-ket a `refresh_alespec_readmes` írja (minden
@@ -2776,13 +2900,17 @@ def setup_hooks(src_dir, dest_path):
 
 # ── `install-plugin.sh` / `install-plugin.ps1`: a plugin-kód telepítése ──
 # A két shell-csomagoló vékony: a lista, a telepítés és az eltávolítás itt él, egy logikával.
-#   install-helper.py --plugin list      <src_dir> <dest> [--marked a,b]   # a lista (a jelöléssel)
+#   install-helper.py --plugin list      <src_dir> <dest> [--marked a,b] [--cursor N]   # a lista (a jelöléssel; a kurzor sora)
 #   install-helper.py --plugin names     <src_dir> <dest>                  # sorszám<TAB>név<TAB>jelölhető (0/1)
 #   install-helper.py --plugin install   <src_dir> <dest> <név>…
 #   install-helper.py --plugin uninstall <src_dir> <dest> <név>…
 # Kilépő kód: 0 rendben · 1 hibás hívás, ismeretlen vagy nem telepített plugin, nem létező
 # mappa · 2 a plugin ellenőrzése vagy öntesztje bukott (semmi nem települt) · 3 a mappában
 # nincs telepített keret („run install.sh first”). A kiírás angol (a telepítő felülete).
+# A plugin-kód csak script (a skillek és az ágensek nem változnak): a futó ágens-munkamenet a
+# következő pont-futtatáskor már az új kódot hívja — újraindítás nem kell (a keret telepítője kéri).
+PLUGIN_NO_RESTART = ("No agent restart needed: plugin code is only scripts (the skills and agents did not change); "
+                     "running agent sessions use it at the next anchor run.")
 PLUGIN_NEXT_STEP = ("Next step: create an instance in your agent with /as-project-setup plugins "
                     "(the installer installs code only, no instance).")
 
@@ -2873,9 +3001,9 @@ def _plugin_target(dest):
     return plats, None
 
 
-def plugin_list(src_dir, dest, marked=None):
+def plugin_list(src_dir, dest, marked=None, cursor=None):
     """A gyári pluginok listája az állapottal; `marked` mellett (interaktív mód) a jelölhetők
-    előtt `[ ]` / `[x]`."""
+    előtt `[ ]` / `[x]`; `cursor` mellett (a nyilas kijelölő) a kurzor sora előtt `❯`."""
     plats, err = _plugin_target(dest)
     if err is not None:
         return err
@@ -2885,15 +3013,19 @@ def plugin_list(src_dir, dest, marked=None):
     print("")
     width = max([len(r[0]) for r in rows] + [6])
     lead = "    " if marked is not None else ""
-    print(f"  {lead}{'#':>2}  {'Plugin':<{width}}  {'Type':<7}  {'Version':<7}  Status")
+    pointer = "  " if cursor is not None else ""
+    print(f"  {pointer}{lead}{'#':>2}  {'Plugin':<{width}}  {'Type':<7}  {'Version':<7}  Status")
     for i, (name, manifest, _, status, selectable) in enumerate(rows, 1):
         m = manifest or {}
         if marked is not None:
             lead = ("[x] " if name in marked else "[ ] ") if selectable else "    "
+        if cursor is not None:
+            lead = ("❯ " if i == cursor else "  ") + lead
         print(f"  {lead}{i:>2}  {name:<{width}}  {str(m.get('type', '?')):<7}  "
               f"{str(m.get('version', '?')):<7}  {status}".rstrip())
         desc = m.get("description") if manifest is not None else "(invalid plugin.json)"
-        if desc:
+        # a kurzoros (nyilas) módban csak a kurzor sorának leírása: a kép rövid, nem görget
+        if desc and (cursor is None or i == cursor):
             print(f"  {' ' * len(lead)}    {desc}")
     return 0
 
@@ -2966,6 +3098,7 @@ def plugin_install(src_dir, dest, names):
         if line:
             print(f"  ⚠  {line.lstrip('⚠ ').strip()}")
     print(f"  {PLUGIN_NEXT_STEP}")
+    print(f"  {PLUGIN_NO_RESTART}")
     return 0
 
 
@@ -3038,12 +3171,16 @@ def plugin_main(argv):
         return plugin_error(usage)
     cmd, src_dir, dest, rest = argv[0], argv[1], argv[2], argv[3:]
     if cmd == "list":
-        marked = None
-        if rest[:1] == ["--marked"] and len(rest) == 2:
-            marked = {x for x in rest[1].split(",") if x}
-        elif rest:
-            return plugin_error(usage)
-        return plugin_list(src_dir, dest, marked)
+        marked = cursor = None
+        while rest:
+            if rest[0] == "--marked" and len(rest) >= 2:
+                marked = {x for x in rest[1].split(",") if x}
+            elif rest[0] == "--cursor" and len(rest) >= 2 and rest[1].isdigit():
+                cursor = int(rest[1])
+            else:
+                return plugin_error(usage)
+            rest = rest[2:]
+        return plugin_list(src_dir, dest, marked, cursor)
     if cmd == "names" and not rest:
         return plugin_names(src_dir, dest)
     if cmd in ("install", "uninstall"):
@@ -3352,6 +3489,7 @@ def main():
     files = apply_plan(dest_path, platform, new_files, plan, ON_MODIFIED, ON_CONFLICT)
     sync_git_provider(dest_path, platform)
     setup_secrets(src_dir, dest_path, platform)
+    setup_agent_gitignore(dest_path, platform, new_files)
     setup_hooks(src_dir, dest_path)
     if platform == "copilot":
         COPILOT_SETTINGS_ENTRY = apply_copilot_settings(dest_path, models, own_registry,

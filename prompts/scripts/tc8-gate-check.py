@@ -44,7 +44,8 @@ Kilépő kód: 0 = minden kemény check PASS (WARN megengedett),
             1 = legalább egy FAIL,
             2 = használati hiba.
 A nem létező `test-conventions.md` NEM hiba (TC6: korai ciklusban a fájl
-jogosan nincs meg) — ilyenkor a script 0-val, „kihagyva" jelzéssel tér vissza.
+jogosan nincs meg) — ilyenkor a script 0-val, „kihagyva" jelzéssel tér vissza; ugyanígy, ha a fájl
+csak a `00` „még nincs megadva” nyilatkozatát hordozza (`**Állapot:** még nincs megadva — <indok>`).
 """
 import argparse
 import re
@@ -66,8 +67,11 @@ _HEADER_CELLS = _HEADER_CELLS_BASE | {"bizonyíték", fld("f_evidence").lower()}
 SECTION_RE = re.compile(r"^##\s*(\d)\.")
 RECIPE_HEADING_RE = re.compile(r"^###\s*(R\d+)\b")
 RECIPE_REF_RE = re.compile(r"\bR\d+\b")
-LAST_RUN_RE = re.compile(re.escape(fld("f_last_run")) + r":\s*\**\s*(cycle-\d+(?:\.\d+)?)",
+# A `00-project-setup` is jelölő: a beállításkor ellenőrzött indító recept (a `00` írja az `R01`-et, ha
+# a repó egy ellenőrzött indító parancsot mutat) — a kora a `cycle-00`-é.
+LAST_RUN_RE = re.compile(re.escape(fld("f_last_run")) + r":\s*\**\s*(cycle-\d+(?:\.\d+)?|00-project-setup)",
                          re.IGNORECASE)
+SETUP_MARKER = "00-project-setup"
 # A ciklusazonosító (`cycle-12`, `cycle-12.1`): a kor a ciklusok egész részéből számol — egy
 # beszúrt hibajavító ciklus (`12.1`) a 12-es korú.
 CYCLE_NUM_RE = re.compile(r"cycle-0*(\d+)(?:\.\d+)?")
@@ -349,6 +353,8 @@ def check_last_run(lines, section_of, fenced, marker, stale_after):
             m = CYCLE_NUM_RE.search(it["marker"])
             if m:
                 age = current - int(m.group(1))
+            elif it["marker"].lower() == SETUP_MARKER:
+                age = current
         if age is not None and stale_after is not None and age >= stale_after:
             results.append({**it, "status": "WARN", "age": age})
         else:
@@ -730,6 +736,12 @@ def main():
         return 0
 
     text = tc_path.read_text(encoding="utf-8")
+    from doc_parsers import _TC_NOT_YET_RE
+    if _TC_NOT_YET_RE.search(text):
+        # a `00` nyilatkozata („még nincs megadva”): a döntés nyoma, nem regiszter — mint a hiányzó fájl
+        print(ui("tc8_not_yet", tc_path=tc_path))
+        print(ui("tc8_overall_skipped"))
+        return 0
     lines = text.splitlines()
     section_of = split_sections(lines)
     fenced = in_fence(lines)

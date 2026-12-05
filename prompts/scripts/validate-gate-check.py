@@ -120,8 +120,11 @@ def get_status(path):
 
 
 class Report:
-    def __init__(self):
+    def __init__(self, accepted=False):
         self.failed = False
+        # gyakorló elfogadás (`training-accept.py`): a ✗ figyelmeztetés lesz, a kapu átenged
+        self.accepted = accepted
+        self.waived = 0
 
     def ok(self, msg):
         print(f"  ✓ {msg}")
@@ -130,8 +133,23 @@ class Report:
         print(f"  · {msg}")
 
     def bad(self, msg):
+        if self.accepted:
+            print(f"  ⚠ {msg} — {ui('vg_training_waived')}")
+            self.waived += 1
+            return
         print(f"  ✗ {msg}")
         self.failed = True
+
+
+def training_accepted(cycle, folder):
+    """A gyakorló elfogadás rekordja az utolsó lezárt körre (csak gyakorló telepítésben), vagy None."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("training_accept", Path(__file__).resolve().parent / "training-accept.py")
+    if spec is None or not (Path(__file__).resolve().parent / "training-accept.py").is_file():
+        return None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.active(cycle, folder)
 
 
 def split_sections(text):
@@ -1084,7 +1102,7 @@ def check_run_coverage(cycle, rep, stage):
             conv = Path(CONVENTIONS)
             info = rt.deploy_state(conv.read_text(encoding="utf-8"))
             if info.get("trial_target") \
-                    and rt.cycle_deploy_affected(cycle, conv)[0]:
+                    and rt.cycle_deploy_trial(cycle, conv, ci=Path(str(BASE)).name == "pr-validate")[0]:
                 expected = list(expected) + ["sandbox"]
         except (OSError, AttributeError):
             pass
@@ -1498,11 +1516,18 @@ def check_deploy_drift(cycle, rep, folder):
     except OSError:
         return
     active = info["state"] == "ready" or info.get("trial_status") in ("ready", "planned", "needed")
-    if not active or not info["deploy_files"]:
+    if not active:
         return
-    from doc_parsers import deploy_affected_by_paths, deploy_affected_field
+    from doc_parsers import deploy_affected_by_paths, deploy_affected_field, deploy_trial_field
     field = deploy_affected_field(plan_text)
     if field["value"] == "yes":
+        # A terv kipróbálási döntése kötelező a telepítést érintő ciklusban — csendes alapérték
+        # nincs. A PR körében (`pr-validate`) a tény dönt, ott nem kell.
+        if folder != "pr-validate" and deploy_trial_field(plan_text)["value"] is None:
+            rep.bad(ui("vg_deploy_trial_missing", name=fld("f_deploy_trial"), v1=fld("f_deploy_affected"),
+                       cycle=cycle.as_posix(), folder=folder))
+        return
+    if not info["deploy_files"]:
         return
     hits = deploy_affected_by_paths(rt.changed_paths_since_main("."), info["deploy_files"])
     if not hits:
@@ -1606,7 +1631,10 @@ def main():
     global BASE
     BASE = args.folder
 
-    rep = Report()
+    accept = training_accepted(cycle, BASE) if args.stage == "close" else None
+    rep = Report(accepted=bool(accept))
+    if accept:
+        print(ui("vg_training_accept", round=accept.get("round"), items=", ".join(accept.get("items") or []) or "—"))
     if args.review_only:
         print(ui("vg_review_title", cycle=cycle))
         skipped = cycle / "test-report" / BASE / "skipped.md"

@@ -34,7 +34,7 @@ This is **not a phase:** it is not part of the `00–09` chain, it does **not to
 | Not a phase | It does not change a status, does not write a cycle artifact, runs without a subagent, does not touch the `00`–`09` chain. |
 | The output (KT5) | `test-runs/<category>/<UTC-timestamp>/<env>/` + `test-runs/latest.json`. You write **nowhere** else. |
 | The firewall | The result is not cycle evidence; the gates of `07` reject it. **You state this in the closing message.** |
-| The inventory join (KT5) | The `<TL-NNN>` path segment joins the result to the test inventory — traceable per item. |
+| The inventory join (KT5) | The `<TI-…>` path segment joins the result to the test inventory — traceable per item. |
 | Cleanup | `test-runs/` **never cleans up by itself**; you print its size, and you offer thinning only on an explicit request. |
 
 ---
@@ -87,7 +87,7 @@ This is **not a phase:** it is not part of the `00–09` chain, it does **not to
 
 5. **The exit codes — what they mean here:** `0` = every run category is green · `1` = at least one category failed (or ran 0 tests — TR2) · `2` = there is no table or the category is unknown → **STOP**, with adding `conventions.md` · `3` = a placeholder error in the table → **STOP**, `conventions.md` has to be fixed · `4` = the table is environment-broken: a non-local category points to a local target (EV5) → **NOT runnable**, because a green result would then not be about the deployed component.
 
-6. **The inventory join (KT5).** If the `docs-generated/test-description.md` test inventory exists in the project, place the result of the run **per item** as well: inside the round folder, into a `<TL-NNN>/` subfolder the report artifact belonging to that item. **This is the second benefit of the inventory**: the result of a central run is traceable per item. If a run test **cannot be mapped** to a `TL-NNN`, it goes under `unmapped/<test-name>/`, and you flag it in the closing message — this signals a gap of the `LD5` gate, so it is a task for the next `08-doc-sync`. **Do NOT touch the inventory itself** (its owner is `08`, LD1).
+6. **The inventory join (KT5).** If the `docs-generated/test-inventory/` test inventory exists in the project, place the result of the run **per item** as well: inside the round folder, into a `<TI-…>/` subfolder the report artifact belonging to that item. **This is the second benefit of the inventory**: the result of a central run is traceable per item. If a run test **cannot be mapped** to a `TI-…`, it goes under `unmapped/<test-name>/`, and you flag it in the closing message — this signals a gap of the `LD5` gate, so it is a task for the next `08-doc-sync`. **Do NOT touch the inventory itself** (its owner is `08`, LD1).
 
 7. **Updating `test-runs/latest.json`.** The path and the summary of the **last** run per category. The file stands in the root of `test-runs/`, and it is a **file, not a symlink** (a symlink requires a separate right on Windows):
 
@@ -139,7 +139,7 @@ The PE1 part of the common block (the phase boundary + the command of the next p
 
 - **Do not write into the `test-report/` folder of the cycle** and do not copy anything there from `test-runs/`.
 - **Do not touch the status chain of the cycle** (`spec.md` / `plan.md` / `tasks.md`) or the artifacts of `06`/`07`/`08`/`09`.
-- **Do not write the `docs-generated/test-description.md` test inventory** — its owner is `08-doc-sync` (LD1). A test that cannot be matched to a `TL-NNN` you only **flag**.
+- **Do not write the `docs-generated/test-inventory/` test inventory** — its owner is `08-doc-sync` (LD1). A test that cannot be matched to a `TI-…` you only **flag**.
 - **Do not edit `conventions.md`** without the explicit confirmation of the user, and even then **only** the `## <sec:cv_test_execution>` section.
 - **Do not guess a command.** If the table gives no command for a category, that is a gap of `conventions.md` — a question, not improvisation.
 - **Do not delete an earlier run** without asking.

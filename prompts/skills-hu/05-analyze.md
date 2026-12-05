@@ -27,6 +27,7 @@ scripts:
 ---
 # 05 — Analyze (kereszt-fázisos konzisztencia ellenőrzés + önjavító hurok)
 <!-- INCLUDE:lang/output-language.md#output-language -->
+<!-- INCLUDE-TRAINING:shared/training-banner.md -->
 <!-- INCLUDE:shared/context-check.md -->
 
 <!-- INCLUDE:shared/targeted-reading.md -->

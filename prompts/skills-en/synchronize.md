@@ -1,5 +1,5 @@
 ---
-name: as-synchronize-cycle
+name: as-synchronize
 description: "(descriptions.json)"
 output:
   - "the cycle branch with the fresh main branch (branches A and C)"
@@ -10,8 +10,9 @@ scripts:
   - "scripts/phase-commit.py"
   - "scripts/cycle-status.py — where the cycle stands, and which bug report waits to be incorporated"
 ---
-# Synchronize cycle — synchronizing a cycle
+# Synchronize — synchronizing (the cycle branch, the suspension, the bugfix)
 <!-- INCLUDE:lang/output-language.md#output-language -->
+<!-- INCLUDE-TRAINING:shared/training-banner.md -->
 
 This is **not a phase** but a helper command: it **routes and keeps the books**, the phases are run by the user. **One entry point, three branches** — you read the situation from the disk and from git, not from the conversation:
 

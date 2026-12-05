@@ -226,6 +226,10 @@ def load_secrets(start=None, quiet=False):
     loaded = {SECRETS_DIR: [], ENV_DIR: []}
     for folder in (SECRETS_DIR, ENV_DIR):
         for name, value in read_folder(root / folder):
+            # az üres érték (`NÉV=` — a `check` által előkészített hely) nem megadott érték: nem
+            # takarhatja el egy másik fájl vagy mappa értékét
+            if value == "":
+                continue
             if name not in os.environ:
                 os.environ[name] = value
                 loaded[folder].append(name)

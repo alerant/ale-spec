@@ -1359,12 +1359,71 @@ def cycle_deploy_affected(cycle, conventions_path, repo="."):
     `Telepítést érint` mezője dönt (a kapu a feltétel-tábla jeleivel már összevetette); quick-flow
     ciklusban (nincs `plan.md`) a ciklus diffje és a `spec-plan.md` fájl-hivatkozásai a
     `Telepítést érintő változások` tábla `files` mintáira."""
-    from doc_parsers import deploy_affected_field
+    from doc_parsers import deploy_affected_field, deploy_gate_active
+    try:
+        info = deploy_state(Path(conventions_path).read_text(encoding="utf-8"))
+    except (OSError, TypeError):
+        info = None
+    if info is not None and not deploy_gate_active(info):
+        # a projekt nem kezel telepítést (dev deploy és próba-telepítés sem): nincs mit kipróbálni —
+        # ugyanaz a szabály, mint a tervezés kapujáé (DA)
+        return False, ui("rt_deploy_not_managed", v1=fld("f_deploy_state"), v2=fld("f_trial_deploy_status"),
+                         s1=info.get("state") or "—", s2=info.get("trial_status") or "—")
     cycle = Path(cycle) if cycle else None
     if cycle and (cycle / "plan.md").is_file():
         field = deploy_affected_field((cycle / "plan.md").read_text(encoding="utf-8"))
         return field["value"] == "yes", f"plan.md: {fld('f_deploy_affected')}: {field['raw'] or '—'}"
     return quick_flow_deploy_affected(cycle, conventions_path, repo)
+
+
+def is_pr_round(round_dir=None):
+    """A PR köre-e (a `pr-validate` kör-mappa, vagy a CI-futás `AS_CI_RUN=1`) — ott a terv
+    kipróbálási döntése nem számít: a ciklus telepítési érintettsége dönt."""
+    if os.environ.get("AS_CI_RUN") == "1":
+        return True
+    return bool(round_dir) and "pr-validate" in Path(str(round_dir)).parts
+
+
+def deploy_trial_declined(cycle, ci=False):
+    """A terv kipróbálási döntésének `nem` ága → a kimaradás oka (str), egyébként `None`.
+    Teljes flow-ban a `plan.md`, quick-flow-ban a `spec-plan.md` `Telepítés kipróbálása a
+    validálásban` mezője; a hiányzó mező nem `nem` (a teljes flow-ban a kapuk kérik, a
+    quick-flow-ban a hiány = `igen`). A PR körében (`ci`) mindig `None`."""
+    from doc_parsers import deploy_trial_field
+    if ci or os.environ.get("AS_CI_RUN") == "1" or not cycle:
+        return None
+    cycle = Path(cycle)
+    for name in ("plan.md", "spec-plan.md"):
+        doc = cycle / name
+        if doc.is_file():
+            field = deploy_trial_field(doc.read_text(encoding="utf-8"))
+            if field["value"] != "no":
+                return None
+            return ui("rt_trial_skip", v1=fld("f_deploy_trial"), reason=field["reason"] or "—")
+    return None
+
+
+def cycle_deploy_trial(cycle, conventions_path, repo=".", ci=False):
+    """(fut-e, ok) — a fejlesztő gépén futó validálás kipróbálja-e a telepítést: a ciklus a
+    telepítést érinti (`cycle_deploy_affected`), ÉS a terv döntése nem `nem`. A PR körében
+    (`ci`, vagy `AS_CI_RUN=1`) a döntés-mezőt nem nézi — ott a tény dönt. A próba-telepítés,
+    a dev deploy, a `--deploy-affected` döntés-sora, a tábla-futás `package-smoke` sora, a PS1
+    és a validálás várt kategóriái ezt a pontot hívják."""
+    affected, why = cycle_deploy_affected(cycle, conventions_path, repo)
+    if not affected:
+        return False, why
+    declined = deploy_trial_declined(cycle, ci)
+    if declined:
+        return False, declined
+    return True, why
+
+
+def cycle_trial_declined(cycle, conventions_path, repo=".", ci=False):
+    """A telepítést érintő ciklus kipróbálását a terv `nem`-mel kikapcsolta → az ok, egyébként
+    `None` (a nem érintett ciklusban a `package-smoke` és a PS1 változatlan)."""
+    if not cycle or not cycle_deploy_affected(cycle, conventions_path, repo)[0]:
+        return None
+    return deploy_trial_declined(cycle, ci)
 
 
 def changed_paths_since_main(repo=".", base=None):
@@ -1585,9 +1644,13 @@ def sandbox_entry(conventions_path, round_dir, version, cycle, repo, timeout, ci
         info = deploy_state(Path(conventions_path).read_text(encoding="utf-8"))
     except OSError:
         return not_run("nincs conventions.md")
+    ci = ci or is_pr_round(round_dir)
     affected, why = cycle_deploy_affected(cycle, conventions_path, repo)
     if not affected:
         return not_run(ui("sb_not_affected") + f" ({why})")
+    declined = deploy_trial_declined(cycle, ci)
+    if declined:
+        return not_run(declined)
     if info["errors"]:
         for err in info["errors"]:
             print(ui("rt_error", err=err), file=sys.stderr)
@@ -1767,6 +1830,9 @@ def dev_deploy_decision(conventions_path, cycle, folder, repo="."):
         affected, why = cycle_deploy_affected(cycle, conventions_path, repo)
         if not affected:
             return False, ui("dd_skip_not_affected", why=why), info
+        declined = deploy_trial_declined(cycle)
+        if declined:
+            return False, declined, info
         if cond["dev_deploy"] == "undecided":
             return False, ui("dd_skip_undecided", v1=fld("f_dev_deploy_validate")), info
         if cond["dev_deploy"] == "no":
@@ -2035,12 +2101,12 @@ def package_smoke_trial_finding(conventions_path, plan_text, rows):
     próba-telepítése nem próba-cél (nem `ready`), a `package-smoke` sor a
     telepítéshez hasonló konfigurációval fut: a terv `Smoke-konfiguráció` mezője kell
     (a tartalmát az `analyze-gate-check.py` `DA3`-ja veti össze a KF1-gyel)."""
-    from doc_parsers import deploy_affected_field, smoke_config_field
+    from doc_parsers import deploy_affected_field, deploy_gate_active, smoke_config_field
     try:
         info = deploy_state(Path(conventions_path).read_text(encoding="utf-8"))
     except OSError:
         return None
-    if info["trial_target"]:
+    if info["trial_target"] or not deploy_gate_active(info):
         return None
     if deploy_affected_field(plan_text)["value"] != "yes":
         return None
@@ -2116,7 +2182,10 @@ def lint_main(args, table_file, table_text, table_section, cycle, from_secrets):
                              "uzenet": ui("rt_d_devlocal_msg", env=(row.get("kornyezet") or "").strip() or "—",
                                           v1=", ".join(f"`{w}`" for w in bad)),
                              "javaslat": ui("rt_d_devlocal_fix")})
-    smoke = package_smoke_finding(args.conventions, rows)
+    # A terv `nem` döntése mellett (a telepítést érintő ciklus kipróbálása a fejlesztő gépén
+    # kimarad) a PS1 erre a ciklusra nem jelez; a nem érintett ciklusban változatlan.
+    trial_declined = cycle_trial_declined(cycle, args.conventions, args.repo)
+    smoke = None if trial_declined else package_smoke_finding(args.conventions, rows)
     if smoke:
         findings.append(smoke)
     findings.extend(http_findings(args.conventions, table_text if args.table_source == "plan" else "", rows))
@@ -2130,7 +2199,7 @@ def lint_main(args, table_file, table_text, table_section, cycle, from_secrets):
                              "szabaly": "PS1", "sulyossag": MUST,
                              "uzenet": ui("rt_d_ps1_prep_msg"),
                              "javaslat": ui("rt_d_ps1_prep_fix")})
-    if args.table_source == "plan":
+    if args.table_source == "plan" and not trial_declined:
         smoke2 = package_smoke_trial_finding(args.conventions, table_text, rows)
         if smoke2:
             findings.append(smoke2)
@@ -2279,11 +2348,14 @@ def main():
     if args.product_change:
         return product_change_main(args.product_change, args.conventions, args.repo, args.base)
     if args.deploy_affected:
+        # Két sor: a tény (`DEPLOY-AFFECTED`) és a döntés (`DEPLOY-TRIAL`); a kilépő kód a
+        # döntésé (0 = a kipróbálás fut). A `quick-flow` a tény sorát olvassa (kérdez-e), a
+        # `validate-quick-flow` a kilépő kódot.
         yes, why = cycle_deploy_affected(args.deploy_affected, args.conventions, args.repo)
-        from lang_keys import lang
-        words = ("YES", "NO") if lang() == "en" else ("IGEN", "NEM")
-        print(f"{words[0] if yes else words[1]}: {why}")
-        return 0 if yes else 1
+        print(f"DEPLOY-AFFECTED: {'yes' if yes else 'no'} — {why}")
+        trial, twhy = cycle_deploy_trial(args.deploy_affected, args.conventions, args.repo)
+        print(f"DEPLOY-TRIAL: {'yes' if trial else 'no'} — {twhy}")
+        return 0 if trial else 1
     if args.user_skip is not None and not args.dev_test_attempt:
         print(ui("rt_user_skip_needs_attempt"), file=sys.stderr)
         return 2
@@ -2565,9 +2637,19 @@ def run_table(args):
                         print(f"    {label}: {subst(part, round_dir, phase_dir)}")
         return 0
 
+    # A terv `nem` döntése (a telepítést érintő ciklus kipróbálása a fejlesztő gépén kimarad):
+    # a `package-smoke` sor nem indul — `NOT_RUN`, a `kimaradas` mezőben az okkal. A PR körében
+    # (`pr-validate`, `AS_CI_RUN=1`) a döntés nem számít.
+    trial_skip = None
+    if any((r["kategoria"] or "").strip().lower() == "package-smoke" for r in selected) and not central:
+        trial_skip = cycle_trial_declined(cycle, args.conventions, args.repo, ci=is_pr_round(args.round_dir))
+    skipped_rows = [r for r in selected if trial_skip and (r["kategoria"] or "").strip().lower() == "package-smoke"]
+    for row in skipped_rows:
+        print(ui("rt_trial_skip_row", cat=row["kategoria"], reason=trial_skip))
+
     # A cellák `${VAR}` hivatkozásai: ami se a környezetben, se a `.alespec-secrets/` mappában
     # nincs, az a kör ELŐTT állít meg, név szerint — nem a kategória bukásaként.
-    missing_vars = unresolved_variables(selected)
+    missing_vars = unresolved_variables([r for r in selected if r not in skipped_rows])
     if missing_vars:
         print(ui("rt_undefined_vars"),
               file=sys.stderr)
@@ -2582,6 +2664,15 @@ def run_table(args):
     tb3_notes = []          # TB3 — futásidő-heurisztika, SOHA nem FAIL (BD12)
     for row in selected:
         cat = row["kategoria"]
+        if row in skipped_rows:
+            results.append({"kategoria": cat, "tipus": row["tipus"], "fazis": sorted(row_phases(row)),
+                            "forras": row.get("forras", args.table_source),
+                            "parancs": subst(row["parancs"], round_dir, phase_dir),
+                            "kornyezet": (row.get("kornyezet") or "").strip() or "—",
+                            "passed": 0, "failed": 0, "skipped": 0, "failed_items": [],
+                            "eredmeny": None, "status": "NOT_RUN", "kimaradas": trial_skip,
+                            "megjegyzes": ui("rt_trial_skip_row", cat=cat, reason=trial_skip)})
+            continue
         cmd = subst(row["parancs"], round_dir, phase_dir)
         entry = {"kategoria": cat, "tipus": row["tipus"], "fazis": sorted(row_phases(row)),
                  "forras": row.get("forras", args.table_source),
@@ -2630,31 +2721,45 @@ def run_table(args):
         parsed = None
         stale_note = None
         result_file = subst(row["eredmeny"], round_dir, phase_dir)
+        many = []
         if not is_empty(result_file):
             src = Path(args.repo) / result_file
             if not src.exists():
                 src = Path(result_file)
             if not src.exists():
-                # a futtató a kör-mappán kívül írhat (a build saját mappájába): glob is lehet
+                # a futtató a kör-mappán kívül írhat (a build saját mappájába): glob is lehet —
+                # ilyenkor MINDEN friss találat a kör-mappába kerül, a saját nevén, és mind számít
                 matches = sorted(Path(args.repo).glob(result_file)) if any(ch in result_file for ch in "*?[") else []
-                fresh = [m for m in matches if m.stat().st_mtime >= row_started - 2]
+                fresh = [m for m in matches if m.is_file() and m.stat().st_mtime >= row_started - 2]
                 if matches and not fresh:
                     stale_note = (ui("rt_c153", result_file=result_file))
+                many = fresh[:-1]
                 src = fresh[-1] if fresh else Path("/nonexistent")
             elif src.stat().st_mtime < row_started - 2:
                 stale_note = (ui("rt_c154", result_file=result_file))
                 src = Path("/nonexistent")
             if src.exists():
-                dest = round_dir / Path(result_file).name
-                if src.resolve() != dest.resolve():
-                    try:
-                        shutil.copy(src, dest)
-                    except Exception:
-                        dest = src
-                entry["eredmeny"] = str(dest)
+                dests = []
+                for one in many + [src]:
+                    globbed = any(ch in Path(result_file).name for ch in "*?[")
+                    dest = round_dir / (one.name if globbed else Path(result_file).name)
+                    if one.resolve() != dest.resolve():
+                        try:
+                            shutil.copy(one, dest)
+                        except Exception:
+                            dest = one
+                    dests.append(dest)
+                # egy fájl: az útja; több (glob): a minta a kör-mappában — a fogyasztó kibontja
+                entry["eredmeny"] = (str(dests[0]) if len(dests) == 1
+                                     else str(round_dir / Path(result_file).name))
                 if row["formatum"].startswith("junit"):
-                    parsed = parse_junit(dest)
-                    all_zero, n_cases = junit_zero_time(dest)
+                    parts = [parse_junit(d) for d in dests]
+                    parts = [x for x in parts if x is not None]
+                    parsed = (tuple(sum(x[i] for x in parts) for i in range(3))
+                              + ([n for x in parts for n in x[3]],)) if parts else None
+                    zeros = [junit_zero_time(d) for d in dests]
+                    n_cases = sum(n for _, n in zeros)
+                    all_zero = bool(n_cases) and all(z for z, n in zeros if n)
                     if all_zero and n_cases:
                         tb3_notes.append(
                             ui("rt_c157", cat=cat, n_cases=n_cases))

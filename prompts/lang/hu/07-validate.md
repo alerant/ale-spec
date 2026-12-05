@@ -118,7 +118,7 @@ _(megerősítő kör: minden lépés lefutott)_
 [VALIDATE · <nem javítható eset>]                        ← a hurok javítás nélkül állt meg
 
 <!-- ANCHOR:dev-deploy-megerosites -->
-> *"A ciklus a telepítést érinti (`<a teljesülő feltétel>`), és a projekt a validálásban dev deployt kér. **Mit:** a ciklus kódja, `<a ciklus-címke, pl. 1.4.0-cycle-07-a1b2c3d>`. **Hova:** `<cél-környezet>` — a közös dev-környezet, a futó példány felülíródik. **Parancs:** `<a build és deploy parancs szó szerint>`. **A hurok köreiben** egy bukás után a javított kód **újra települ**, külön kérdés nélkül; a `<visszaállító parancs>` csak a hurok megállásakor fut, zöld végén a példány marad. Telepíthetem?"*
+> *"A ciklus a telepítést érinti (`<a teljesülő feltétel>`), a terv döntése `igen` (a telepítés kipróbálása a validálásban), és a projekt a validálásban dev deployt kér. **Mit:** a ciklus kódja, `<a ciklus-címke, pl. 1.4.0-cycle-07-a1b2c3d>`. **Hova:** `<cél-környezet>` — a közös dev-környezet, a futó példány felülíródik. **Parancs:** `<a build és deploy parancs szó szerint>`. **A hurok köreiben** egy bukás után a javított kód **újra települ**, külön kérdés nélkül; a `<visszaállító parancs>` csak a hurok megállásakor fut, zöld végén a példány marad. Telepíthetem?"*
 >
 > *Választás: **telepítés** (a futás végéig érvényes) · **nem** (a validálás nem indul; ha a projekt a validálásban nem kér dev deployt: `Dev deploy a validálásban: no — <indok>`, parancs: `/as-project-setup deploy`)*
 

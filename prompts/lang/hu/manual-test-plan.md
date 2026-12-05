@@ -52,7 +52,7 @@ klaszter-, registry-, VPN-, IAM- és éles credential viszont **csak pointerkén
 
 ## 4. <sec:mt_manual_groups>
 
-### TG-01 — <a csoport neve>  (DoD-03, DoD-07)
+### TG-01 — <a csoport neve>  (DoD-03, DoD-07 · TS-02)
 
 **<field:f_what_we_test>:** <egy-két mondat: milyen viselkedést igazol ez a csoport>
 **<field:f_prerequisite>:** <mi álljon készen a csoport előtt>

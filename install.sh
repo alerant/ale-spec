@@ -49,7 +49,7 @@ PLAN_SUMMARY=""    # a helper `--plan` kimenetének összesítő sora (`PLAN …
 # ── Nyelvi választás (LG1/LG7) ──────────────────────────────────────────────
 # KÉT FÜGGETLEN tengely, mindkettő `hu` | `en`, és ORTOGONÁLISAK:
 #   PROMPT_LANG_CHOICE  — milyen nyelvű INSTRUKCIÓT kap az ágens (default: en)
-#   PROJECT_LANG_CHOICE — milyen nyelven ÍR a projektbe és a felhasználónak (default: hu)
+#   PROJECT_LANG_CHOICE — milyen nyelven ÍR a projektbe és a felhasználónak (default: en)
 # Mindkettő BUILD-TIME dől el és bedrótozódik a telepített promptba (LG2): a
 # projektben semmilyen nyelvi mező nem marad (LG17), tehát utólag csak
 # újratelepítéssel változtatható. Ezért írja ki a záró összefoglaló hangosan (12.3).
@@ -175,6 +175,10 @@ show_welcome() {
   echo ""
   echo -e "  ${DIM}AleSpec source: ${CYAN}${SCRIPT_DIR}${RESET}"
   echo ""
+  if [[ "${TRAINING_MODE}" -eq 1 ]]; then
+    echo -e "  ${RED}${BOLD}TRAINING MODE — DO NOT USE IN PRODUCTION. 05-analyze, 07-validate and validate-quick-flow are the short training versions (at most two validation rounds; open items are accepted).${RESET}"
+    echo ""
+  fi
   separator
 }
 
@@ -284,6 +288,33 @@ check_legacy_antigravity_flag() {
 }
 
 # ── 2. lépés: Agent platform választó ───────────────────────────────────────
+# A célmappában már telepített platform verziója (a platform mappájának `alespec-install.json`-ja,
+# a `platform` mező egyezésével) — a platform-menü „Already installed (<verzió>)” jelölése; üres, ha nincs.
+installed_version() {
+  local platform="$1" dir
+  case "${platform}" in
+    claude) dir=".claude" ;; cursor) dir=".cursor" ;; codex) dir=".codex" ;;
+    copilot) dir=".github" ;; antigravity|antigravity-legacy) dir=".agents" ;; *) return 0 ;;
+  esac
+  [[ -n "${PROJECT_PATH}" && -f "${PROJECT_PATH}/${dir}/alespec-install.json" ]] || return 0
+  python3 - "${PROJECT_PATH}/${dir}/alespec-install.json" "${platform}" <<'PY' 2>/dev/null
+import json, sys
+try:
+    d = json.load(open(sys.argv[1], encoding="utf-8"))
+except Exception:
+    sys.exit(0)
+if d.get("platform") == sys.argv[2]:
+    print(d.get("version") or "unknown", end="")
+PY
+}
+
+# A platform-menü sorának jelölése: narancssárga „Already installed (<verzió>)”, ha a célmappában van.
+installed_mark() {
+  local v
+  v="$(installed_version "$1")"
+  [[ -n "${v}" ]] && printf ' %b' "${ORANGE}Already installed (${v})${RESET}"
+}
+
 ask_agent_platform() {
   step "Step 2: Choose the agent platform"
   echo ""
@@ -302,13 +333,13 @@ ask_agent_platform() {
 
   echo -e "  ${GRAY}Which AI agent platform do you use?${RESET}"
   echo ""
-  echo -e "  ${CYAN}1)${RESET} ${GREEN}●${RESET} Google Antigravity CLI (agy ${AGY_MD_MIN_VERSION} or newer)${mark_new}"
-  echo -e "  ${CYAN}2)${RESET} ${GREEN}●${RESET} Google Antigravity CLI — legacy, before agy ${AGY_MD_MIN_VERSION} (deprecated)${mark_legacy}"
+  echo -e "  ${CYAN}1)${RESET} ${GREEN}●${RESET} Google Antigravity CLI (agy ${AGY_MD_MIN_VERSION} or newer)${mark_new}$(installed_mark antigravity)"
+  echo -e "  ${CYAN}2)${RESET} ${GREEN}●${RESET} Google Antigravity CLI — legacy, before agy ${AGY_MD_MIN_VERSION} (deprecated)${mark_legacy}$(installed_mark antigravity-legacy)"
   echo -e "  ${CYAN}3)${RESET} ${GRAY}○${RESET} Google Gemini CLI"
-  echo -e "  ${CYAN}4)${RESET} ${GREEN}●${RESET} Claude Code"
-  echo -e "  ${CYAN}5)${RESET} ${GREEN}●${RESET} Cursor"
-  echo -e "  ${CYAN}6)${RESET} ${GREEN}●${RESET} GitHub Copilot (CLI & IDE)"
-  echo -e "  ${CYAN}7)${RESET} ${GREEN}●${RESET} Codex CLI"
+  echo -e "  ${CYAN}4)${RESET} ${GREEN}●${RESET} Claude Code$(installed_mark claude)"
+  echo -e "  ${CYAN}5)${RESET} ${GREEN}●${RESET} Cursor$(installed_mark cursor)"
+  echo -e "  ${CYAN}6)${RESET} ${GREEN}●${RESET} GitHub Copilot (CLI & IDE)$(installed_mark copilot)"
+  echo -e "  ${CYAN}7)${RESET} ${GREEN}●${RESET} Codex CLI$(installed_mark codex)"
   echo ""
 
   local choice="" confirm=""
@@ -418,6 +449,10 @@ ask_languages() {
     echo ""
     echo -e "  ${CYAN}1)${RESET} English ${GRAY}[default]${RESET}"
     echo -e "  ${CYAN}2)${RESET} Hungarian"
+    # A tervezett nyelvek: szürkén, sorszám nélkül — még nem választhatók.
+    echo -e "  ${DIM}${GRAY}   German   (coming soon)${RESET}"
+    echo -e "  ${DIM}${GRAY}   Spanish  (coming soon)${RESET}"
+    echo -e "  ${DIM}${GRAY}   Polish   (coming soon)${RESET}"
     echo ""
     while true; do
       echo -ne "  ${MAGENTA}❯${RESET} Choice [1-2, Enter = 1]: "
@@ -435,15 +470,19 @@ ask_languages() {
     echo -e "  ${WHITE}Which language should the PROJECT be in?${RESET}"
     echo -e "  ${GRAY}(what the agent WRITES: spec.md, plan.md, reports, and its answers to you)${RESET}"
     echo ""
-    echo -e "  ${CYAN}1)${RESET} Hungarian ${GRAY}[default]${RESET}"
-    echo -e "  ${CYAN}2)${RESET} English"
+    echo -e "  ${CYAN}1)${RESET} English ${GRAY}[default]${RESET}"
+    echo -e "  ${CYAN}2)${RESET} Hungarian"
+    # A tervezett projekt-nyelvek: szürkén, sorszám nélkül — még nem választhatók.
+    echo -e "  ${DIM}${GRAY}   German   (coming soon)${RESET}"
+    echo -e "  ${DIM}${GRAY}   Spanish  (coming soon)${RESET}"
+    echo -e "  ${DIM}${GRAY}   Polish   (coming soon)${RESET}"
     echo ""
     while true; do
       echo -ne "  ${MAGENTA}❯${RESET} Choice [1-2, Enter = 1]: "
       read -r choice
       case "${choice}" in
-        ""|1) PROJECT_LANG_CHOICE="hu"; break ;;
-        2)    PROJECT_LANG_CHOICE="en"; break ;;
+        ""|1) PROJECT_LANG_CHOICE="en"; break ;;
+        2)    PROJECT_LANG_CHOICE="hu"; break ;;
         *)    warn "Please choose 1 or 2." ;;
       esac
     done
@@ -489,6 +528,32 @@ keep_inherited_provider() {
   fi
 }
 
+# A célmappa git-tárolójából felismert szolgáltató (a menü `DETECTED` jelölése): az `origin`
+# (ennek hiányában az első) remote URL-jének hostja szerint; remote nélküli tároló → `local`;
+# nincs git vagy ismeretlen host → üres.
+detect_git_provider() {
+  local dir="$1" url remote
+  [[ -n "${dir}" ]] && command -v git >/dev/null 2>&1 || return 0
+  git -C "${dir}" rev-parse --git-dir >/dev/null 2>&1 || return 0
+  url="$(git -C "${dir}" remote get-url origin 2>/dev/null)"
+  if [[ -z "${url}" ]]; then
+    remote="$(git -C "${dir}" remote 2>/dev/null | head -n 1)"
+    [[ -n "${remote}" ]] && url="$(git -C "${dir}" remote get-url "${remote}" 2>/dev/null)"
+  fi
+  if [[ -z "${url}" ]]; then
+    printf 'local'
+    return 0
+  fi
+  url="$(lower "${url}")"
+  case "${url}" in
+    *github.com[:/]*)                       printf 'github' ;;
+    *bitbucket.org[:/]*)                    printf 'bitbucket-cloud' ;;
+    *dev.azure.com*|*visualstudio.com*)     printf 'azure' ;;
+    *gitlab*)                               printf 'gitlab' ;;
+    *bitbucket*|*/scm/*)                    printf 'bitbucket-server' ;;
+  esac
+}
+
 ask_git_provider() {
   # Flaggel megadott értéket nem kérdezünk újra (12.4); nem interaktívan a korábbi érték marad.
   [[ -n "${GIT_PROVIDER_CHOICE}" ]] && return 0
@@ -501,13 +566,29 @@ ask_git_provider() {
   echo ""
   echo -e "  ${GRAY}The pull requests (merge requests), the CI status and the PR comments go here.${RESET}"
   echo ""
-  echo -e "  ${CYAN}1)${RESET} ${GREEN}●${RESET} GitHub"
-  echo -e "  ${CYAN}2)${RESET} ${GREEN}●${RESET} GitLab"
-  echo -e "  ${CYAN}3)${RESET} ${GREEN}●${RESET} Bitbucket Cloud"
-  echo -e "  ${CYAN}4)${RESET} ${GREEN}●${RESET} Bitbucket Server"
-  echo -e "  ${CYAN}5)${RESET} ${GREEN}●${RESET} Local (no PR)"
-  echo -e "  ${CYAN}6)${RESET} ${GRAY}○${RESET} Azure DevOps"
-  if [[ -n "${PROVIDER_INHERITED}" ]]; then
+  local detected mark_gh="" mark_gl="" mark_bc="" mark_bs="" mark_lo="" mark_az=""
+  local tag=" ${ORANGE}${BOLD}DETECTED${RESET}"
+  detected="$(detect_git_provider "${PROJECT_PATH}")"
+  case "${detected}" in
+    github)           mark_gh="${tag}" ;;
+    gitlab)           mark_gl="${tag}" ;;
+    bitbucket-cloud)  mark_bc="${tag}" ;;
+    bitbucket-server) mark_bs="${tag}" ;;
+    local)            mark_lo="${tag}" ;;
+    azure)            mark_az="${tag}" ;;
+  esac
+  echo -e "  ${CYAN}1)${RESET} ${GREEN}●${RESET} GitHub${mark_gh}"
+  echo -e "  ${CYAN}2)${RESET} ${GREEN}●${RESET} GitLab${mark_gl}"
+  echo -e "  ${CYAN}3)${RESET} ${GREEN}●${RESET} Bitbucket Cloud${mark_bc}"
+  echo -e "  ${CYAN}4)${RESET} ${GREEN}●${RESET} Bitbucket Server${mark_bs}"
+  echo -e "  ${CYAN}5)${RESET} ${GREEN}●${RESET} Local (no PR)${mark_lo}"
+  echo -e "  ${CYAN}6)${RESET} ${GRAY}○${RESET} Azure DevOps${mark_az}"
+  # A felismert (és választható) szolgáltató az Enter alapértéke — a korábbi telepítés értéke elé.
+  local enter_detected=""
+  [[ -n "${detected}" && "${detected}" != "azure" ]] && enter_detected="${detected}"
+  if [[ -n "${enter_detected}" ]]; then
+    echo -e "  ${GRAY}Enter: [default: ${RESET}${ORANGE}$(provider_label "${enter_detected}")${RESET}${GRAY} — detected]${RESET}"
+  elif [[ -n "${PROVIDER_INHERITED}" ]]; then
     echo -e "  ${GRAY}Enter: [default: keep ${PROVIDER_INHERITED}] — the value of the previous installation${RESET}"
   else
     echo -e "  ${GRAY}Enter: [default] not decided now — /as-project-setup asks${RESET}"
@@ -519,7 +600,9 @@ ask_git_provider() {
     echo -ne "  ${MAGENTA}❯${RESET} Choice [1-6, Enter = default]: "
     read -r choice
     case "${choice}" in
-      "") keep_inherited_provider; break ;;
+      "")
+        if [[ -n "${enter_detected}" ]]; then GIT_PROVIDER_CHOICE="${enter_detected}"; else keep_inherited_provider; fi
+        break ;;
       1)  GIT_PROVIDER_CHOICE="github"; break ;;
       2)  GIT_PROVIDER_CHOICE="gitlab"; break ;;
       3)  GIT_PROVIDER_CHOICE="bitbucket-cloud"; break ;;
@@ -1069,7 +1152,7 @@ show_summary() {
   # ── Gyakorló mód ──
   if [[ "${TRAINING_MODE}" -eq 1 ]]; then
     echo ""
-    echo -e "  ${RED}${BOLD}Training mode: ON — 05-analyze, 07-validate and validate-quick-flow are the short training versions (no fix loop). Do not use for real projects.${RESET}"
+    echo -e "  ${RED}${BOLD}TRAINING MODE — DO NOT USE IN PRODUCTION. 05-analyze, 07-validate and validate-quick-flow are the short training versions (at most two validation rounds; open items are accepted).${RESET}"
   fi
 
   if [[ "${PLATFORM_CHOICE}" == antigravity* ]]; then
@@ -1147,6 +1230,11 @@ show_summary() {
     echo -e "  ${GRAY}To start, in the Copilot Chat window or in the Copilot CLI"
     echo -e "  call the ${CYAN}/as-project-setup${GRAY} skill!${RESET}"
   fi
+  # A futó ágens-munkamenetek a skilleket és az ágenseket csak induláskor töltik be.
+  echo ""
+  echo -e "  ${ORANGE}${BOLD}⚠  RESTART EVERY AGENT in the target project.${RESET}"
+  echo -e "  ${GRAY}Running agent sessions (CLI and IDE chat windows) load the skills and agents only when they"
+  echo -e "  start: close them and start them again in ${BOLD}${PROJECT_PATH}${RESET}${GRAY}.${RESET}"
   echo ""
 }
 
@@ -1164,7 +1252,7 @@ Options:
                          | antigravity-legacy (deprecated: agent.json, for agy CLIs
                          before 1.2.11 — only with --force)
   --prompt-lang <lang>   hu | en    — the language of the agent INSTRUCTIONS (default: en)
-  --project-lang <lang>  hu | en    — what the agent WRITES into the project  (default: hu)
+  --project-lang <lang>  hu | en    — what the agent WRITES into the project  (default: en)
   --path <path>          the folder of the target project
   --force                overwrites the locally modified framework files (without it,
                          non-interactive mode STOPS); it does not overwrite the
@@ -1194,7 +1282,7 @@ Options:
                          skip: --dangerously-skip-permissions — only on a disposable,
                          isolated runner, with a narrow set of secrets
   --training-mode        training mode: 05-analyze, 07-validate and validate-quick-flow are
-                         installed in a short version (no fix loop, one review) that runs in
+                         installed in a short version (a short fix loop, at most two rounds) that runs in
                          minutes; every cycle file gets a red warning. Only with
                          --sdd-mode isolated; a reinstall without it brings back the full
                          versions. Not for real projects.
@@ -1258,7 +1346,7 @@ parse_args() {
       --force)
         FORCE=1; NON_INTERACTIVE=1; shift ;;
       --training-mode)
-        TRAINING_MODE=1; NON_INTERACTIVE=1; shift ;;
+        TRAINING_MODE=1; shift ;;
       --uninstall)
         UNINSTALL=1; shift ;;
       --on-copilot-settings)
@@ -1318,10 +1406,15 @@ parse_args() {
   # adod meg, vagy interaktívan kérdezzük.
   if [[ "${NON_INTERACTIVE}" -eq 1 ]]; then
     [[ -n "${PROMPT_LANG_CHOICE}" ]]  || PROMPT_LANG_CHOICE="en"
-    [[ -n "${PROJECT_LANG_CHOICE}" ]] || PROJECT_LANG_CHOICE="hu"
+    [[ -n "${PROJECT_LANG_CHOICE}" ]] || PROJECT_LANG_CHOICE="en"
     # A biztonságos irány az alapértelmezés: a hallgatás IZOLÁLT utat
     # jelent, tehát a `.ci/` nem jön létre magától.
     [[ -n "${SDD_MODE_CHOICE}" ]]     || SDD_MODE_CHOICE="isolated"
+  fi
+  # A gyakorló mód csak izolált ciklusvéggel él: a ciklusvég-menü kimarad, a többi kérdés
+  # (a projekt, a platform, a nyelvek, a git-szolgáltató) interaktívan megmarad.
+  if [[ "${TRAINING_MODE}" -eq 1 && -z "${SDD_MODE_CHOICE}" ]]; then
+    SDD_MODE_CHOICE="isolated"
   fi
 
   # A hibát ITT kapjuk el, nem éles PR-en.

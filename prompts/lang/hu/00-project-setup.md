@@ -14,7 +14,7 @@
 
 # Projekt konvenciók
 
-**Konvenciók formátuma:** 7
+**Konvenciók formátuma:** 8
 
 _A fenti sor gépi jelölő: a keret ebből ismeri fel, hogy ez a fájl a mai formátumban áll. Ne írd át kézzel; egy régebbi formátumot a `/as-project-setup frissítés` vezet át. A nem-mag mezők értéke lehet `undecided` (angol literál, fordítás nélkül): még nincs eldöntve — a fázis, amelynek a mező kell, megáll rajta, és a pótlás parancsát adja (`/as-project-setup <szakasz>`)._
 
@@ -36,7 +36,7 @@ _A projekt célja egy-két mondatban. Mi a rendszer feladata?_
 A fejlesztés és a doc-sync (08) során az alábbi globális tervezési, API és külső referencia-dokumentumok az irányadóak. Az ágens köteles ezeket figyelembe venni a ciklusok tervezésekor és a generált dokumentáció drift-összevetésekor:
 
 - **HLD (High Level Design):** _(pl. docs/design/hld.md vagy hagyd üresen)_
-- **LLD (Low Level Design):** _(pl. docs/design/lld.md vagy hagyd üresen)_
+- **LLD (Low Level Design):** _(**kötelező** — az `/as-add-cycles` ebből tervezi a ciklusokat, nélküle nem indul; pl. docs/design/lld.md vagy egy Confluence-oldal URL-je)_
 - **API Specifikáció / API-leírók:** _(pl. docs/api/openapi.yaml vagy hagyd üresen; ha ki van töltve, a 08-doc-sync DS22 Réteg 2 ellenőrzése összeveti vele a generált interfész/endpoint-leltárt)_
 - **API design guideline / API-szabályzat (BD9):** _(pl. docs/api/guidelines.md vagy URL, vagy hagyd üresen — REST konvenciók, verziózás, hibaformátum, elnevezés. A 02–03 fázis ebből dolgozik. **Nagy dokumentum esetén** ne a teljes szöveg kerüljön ide: pointer + az `as-researcher`-rel készített tömör szabály-checklist — BD10.)_
 - **Adatbázis Séma:** _(pl. docs/db/schema.sql vagy hagyd üresen)_
@@ -90,7 +90,7 @@ Minden ciklus mappája: `specs/cycle-NN-<cycle-name>/`
 - **Verziókezelő:** _(git | „NINCS verziókezelő (se GIT, se más), és nem is lesz." — BD11)_ — ha a „NINCS" flag van beírva, a 00/01 és a 02–09 fázisok **minden git-lépést kihagynak** (nincs branch, figyelmeztetés, commit).
 - **Fő branch:** `main` — a ciklus-branch-ek leágazási bázisa (BD2). _(Projekt eltérhet, pl. `master`; a branch-logika ezt a mezőt olvassa.)_
 - **Cycle branch:** minden fejlesztési ciklus **saját branch-en** él, `main`-ről ágazva (BD1–BD2). A branch a `specs/`, `docs/` és `src/` változásokat egyaránt tartalmazza.
-- **Branch nyitás:** a **ciklusok kezelése fázisban (01)** jön létre, a ciklus legelején (nem a 02/06-ban); a 00 projekt-beállítás maga a `feature/project-setup` branch-en fut (BD12).
+- **Branch nyitás:** a **ciklusok kezelése fázisban (01)** jön létre, a ciklus legelején (nem a 02/06-ban); a 00 projekt-beállítás soha nem a fő ágon fut: egy futó ciklus ágán a ciklus része, különben a saját `feature/project-setup` ágán (foglalt névnél `-2`, `-3` …), és PR-es projektben az `/as-create-pr` nyit rá PR-t (BD12).
 - **Branch-elnevezési stratégia (BD8):** `feature/cycle-NN-<name>` _(sablon, helyőrzőkkel: `cycle-NN` — a ciklus azonosítója, `<name>` — a ciklus neve, `<jira>` — a jegyszám, ha a szervezet kéri, pl. `feature/<jira>-cycle-NN-<name>`; a ciklus nyitásakor a keret helyettesíti be, és ha `<jira>` áll benne, elkéri a jegyszámot; az apró út (`/as-small-change`) ágánál a `cycle-NN-<name>` helyére `small-change-<slug>` kerül)_ — a **mappanév** ettől függetlenül mindig prefix nélkül, tisztán `cycle-NN-<name>` (BD3).
 - **Merge / visszaintegrálás:** a `## Merge stratégia` szekció szerint (PR vagy közvetlen merge; ha nincs döntés/remote, default a közvetlen merge — BQ7), a 09 sikeres lefutása után; ugyanez a szekció adja a 00 beállító ága visszaintegrálását is (BD7/BD15).
 - **Commit granularitás:** taskonként egy commit.
@@ -162,7 +162,7 @@ _Példák (GNU `sed`):_
 
 ## Deploy a teszt-környezetre
 
-_**A valódi telepítést a PR nélküli ciklusvég (`/as-merge-deploy-test`) használja, és — ha a `## Telepítést érintő változások` szakasz kéri — a validálás teljes köre is, a fejlesztő gépéről; a `### Próba-telepítés` alszakaszt mindkét ág** (a validálás teljes köre helyben, a PR körében és a ciklusvég javító hurkában). A `Deploy állapota` mező öt értéke (angol literál, fordítás nélkül): `undecided` — még nem tudjuk, lesz-e távoli deploy; `not-needed — <indok>` — ebben a projektben nincs deploy, a `dev-test` fázis a tervben sem engedélyezett; `needed` — **lesz** távoli deploy és dev-teszt, de a módja még nincs kitalálva; `planned` — tudjuk, hogyan, de még nincs megvalósítva (parancs ilyenkor még nincs a szakaszban, csak a cél-környezet és az engedélyezett célok, ha tudhatók, és ha ismert, melyik ciklus építi meg a telepítőt); `ready` — a `Build és deploy parancs`, a `Health-check` és a `Visszaállító parancs` valós (csak így írható), a ciklusvég telepít és dev-tesztet futtat. Az `undecided`, a `needed` és a `planned` mellett a ciklusvég telepítés és dev-teszt nélkül olvaszt be, kimondva, a pótlás parancsával (`/as-project-setup deploy`); a szakaszt az a ciklus tölti ki `ready`-re, amelyik a telepítőt építi, és a spec-írás minden ciklusban figyelmeztet a nem kész állapotra. A mező kötelező: a hiánya hiba, a keret nem következtet. A szakaszt egy helyről olvassa a keret (`run-tests.py --deploy-state`). PR-es úton a ciklusvégen nincs deploy-lépés: ami a merge után jön, az a projekt CI/CD-jéé (a validálás dev deployja a `## Telepítést érintő változások` útvonala szerint fut)._
+_**A valódi telepítést a PR nélküli ciklusvég (`/as-merge-deploy-test`) használja, és — ha a `## Telepítést érintő változások` szakasz kéri, és a ciklus terve így dönt — a validálás teljes köre is, a fejlesztő gépéről; a `### Próba-telepítés` alszakaszt mindkét ág** (a validálás teljes köre helyben, a PR körében és a ciklusvég javító hurkában). A `Deploy állapota` mező öt értéke (angol literál, fordítás nélkül): `undecided` — még nem tudjuk, lesz-e távoli deploy; `not-needed — <indok>` — ebben a projektben nincs deploy, a `dev-test` fázis a tervben sem engedélyezett; `needed` — **lesz** távoli deploy és dev-teszt, de a módja még nincs kitalálva; `planned` — tudjuk, hogyan, de még nincs megvalósítva (parancs ilyenkor még nincs a szakaszban, csak a cél-környezet és az engedélyezett célok, ha tudhatók, és ha ismert, melyik ciklus építi meg a telepítőt); `ready` — a `Build és deploy parancs`, a `Health-check` és a `Visszaállító parancs` valós (csak így írható), a ciklusvég telepít és dev-tesztet futtat. Az `undecided`, a `needed` és a `planned` mellett a ciklusvég telepítés és dev-teszt nélkül olvaszt be, kimondva, a pótlás parancsával (`/as-project-setup deploy`); a szakaszt az a ciklus tölti ki `ready`-re, amelyik a telepítőt építi, és a spec-írás minden ciklusban figyelmeztet a nem kész állapotra. A mező kötelező: a hiánya hiba, a keret nem következtet. A szakaszt egy helyről olvassa a keret (`run-tests.py --deploy-state`). PR-es úton a ciklusvégen nincs deploy-lépés: ami a merge után jön, az a projekt CI/CD-jéé (a validálás dev deployja a `## Telepítést érintő változások` útvonala szerint fut)._
 
 **Deploy állapota:** `undecided` _(`undecided` · `not-needed — <indok>` · `needed` · `planned` · `ready`)_
 
@@ -205,13 +205,13 @@ _**A valódi telepítést a PR nélküli ciklusvég (`/as-merge-deploy-test`) ha
 
 _**A mezők (mind szó szerinti érték, amit a skill végrehajt).** **Cél-környezet:** a név és az elérés (pl. `dev — https://dev.example.com`). **Build és deploy parancs:** a csomag előállítása és telepítése; a `{version}` helyőrző a léptetett `VERSION`-re cserélődik. **Csomag-címke:** a csomag / image címkéje — a léptetett `VERSION`, pl. `registry.example.com/app:{version}`. **Health-check:** a cél-hostra irányuló parancs, amely akkor ad nulla kilépő kódot, ha a rendszer kész a tesztre. **Rollout-időkorlát:** meddig vár a skill a zöld health-checkre, mielőtt a deployt bukottnak veszi (pl. `5m`). **Visszaállító parancs:** a teszt-környezetet az előző verzióra állítja — **nélküle a deploy nem indul**, mert egy bukott dev-teszt a környezetet hibás verzión hagyná. **Futó verzió lekérdezése:** opcionális; ha van, a skill összeveti a futó verziót a `VERSION`-nel és a címkével. **Csomag tárolója:** ha a `Csomag-címke` tárolót nevez (registry-cím, artefakt-tár), **kötelező** — a cél-környezet onnan tölti le a csomagot, tehát a `Build és deploy parancs`-nak a feltöltést is tartalmaznia kell, vagy a mező kimondja, hogy a feltöltés más úton történik (a `--deploy-state` hiányát hibának veszi). **package-smoke:** `ready` deploy mellett a tesztelési terv `package-smoke` sora (`Fázis: validate`) a megépített csomagot a telepítési sablon szerinti konfigurációval elindítja, és a health-checket várja, még a ciklusvégi deploy előtt; a kategória ezért a `Teszt-kategóriák` szótárába is bekerül. Hiánya csak kimondott kivétellel megengedett: `none — <ki, mikor, miért>` (indok nélkül hiba) — különben a validálás belépője megáll. **Hiba-diagnosztika:** a ciklusvég bukás-ága a visszaállítás **előtt** lefuttatja, a kimenetét a `test-report/dev-test/diagnostics.log`-ba menti; üresen a hibaleírás jelzi, hogy az ok a visszaállítás után nem visszakereshető. **Az utolsó sikeres deploy nyoma nem ide kerül:** a keret a `.alespec-env/deploy.env` `DEPLOY_LAST_SUCCESS` sorába írja (a próba-deploy és minden sikeres ciklusvégi deploy); ez a szakasz ember által szerkesztett szabály, állapotot nem tart. **A többi új mező** (`Engedélyezett célok`, `Hozzáférés`, `Előfeltétel-ellenőrzés`, `Szükséges eszközök`, `Szükséges titkok`, `Hálózat`, `Mikor használandó`, `Hiba-diagnosztika`) **opcionális**; a mezők neve és alakja a csoportosítás mellett is a régi (`**Mező:** érték`), így egy lapos, régi szekció változatlanul működik. Ha az `Előfeltétel-ellenőrzés` ki van töltve, a skill a deploy megerősítése ELŐTT lefuttatja; a `Health-check` elvárt eredményét összeveti a kimenettel._
 
-_**A próba-telepítés** (`### Próba-telepítés`): ha egy ciklus a telepítést érinti (a terve kimondja, vagy a változása a `## Telepítést érintő változások` feltételeire esik), a validálás teljes köre a ciklus kódját egy **próba-célba** telepíti, és ott smoke-teszteli — a közös fejlesztői környezet futó példányához nem nyúl. A próba-telepítés **állapota** ugyanaz az öt literál, mint a dev deployé — a kettő eltérhet —, a **módja** külön mező: `sandbox` (a fejlesztői gép eléri a fejlesztői környezet egy homokozóját) vagy `local-cluster` (a fejlesztői gépen futó, egygépes klaszter). Próba-cél csak a `ready` állapot, kitöltött móddal és hookkal; a `not-needed — <indok>` (egyik sem elérhető) mellett a `package-smoke` fut a telepítéshez hasonló konfigurációval; az `undecided`, a `needed` és a `planned` ugyanezen az ágon megy, de a validálás kimondja a kihagyást, és a pótlás parancsát adja. A próba-telepítést a projekt saját hookja végzi: `.alespec-hooks/sandbox.sh up|smoke|diag|down` — a próba-készletet futásidőben a végleges telepítő készletből állítja elő (a nevekben a ciklus neve, egy homokozó-utótag és a verzió), így nincs második készlet. A két állapot-mező mindig kötelező; `ready` dev deploy vagy `ready` próba-telepítés mellett a `## Telepítést érintő változások` táblájában legalább egy `files` sor is; `ready` próba-telepítésnél a hook kitöltött (a `--deploy-state` a váz-hookot hibának veszi)._
+_**A próba-telepítés** (`### Próba-telepítés`): ha egy ciklus a telepítést érinti (a terve kimondja, vagy a változása a `## Telepítést érintő változások` feltételeire esik), és a terve a kipróbálásról `igen`-nel dönt (`Telepítés kipróbálása a validálásban`; a tervíráskor a Felhasználó dönti el, ciklusonként), a validálás teljes köre a ciklus kódját egy **próba-célba** telepíti, és ott smoke-teszteli — a közös fejlesztői környezet futó példányához nem nyúl. A próba-telepítés **állapota** ugyanaz az öt literál, mint a dev deployé — a kettő eltérhet —, a **módja** külön mező: `sandbox` (a fejlesztői gép eléri a fejlesztői környezet egy homokozóját) vagy `local-cluster` (a fejlesztői gépen futó, egygépes klaszter). Próba-cél csak a `ready` állapot, kitöltött móddal és hookkal; a `not-needed — <indok>` (egyik sem elérhető) mellett a `package-smoke` fut a telepítéshez hasonló konfigurációval; az `undecided`, a `needed` és a `planned` ugyanezen az ágon megy, de a validálás kimondja a kihagyást, és a pótlás parancsát adja. A próba-telepítést a projekt saját hookja végzi: `.alespec-hooks/sandbox.sh up|smoke|diag|down` — a próba-készletet futásidőben a végleges telepítő készletből állítja elő (a nevekben a ciklus neve, egy homokozó-utótag és a verzió), így nincs második készlet. A két állapot-mező mindig kötelező; `ready` dev deploy vagy `ready` próba-telepítés mellett a `## Telepítést érintő változások` táblájában legalább egy `files` sor is; `ready` próba-telepítésnél a hook kitöltött (a `--deploy-state` a váz-hookot hibának veszi)._
 
 _A deploy a beolvasztás ELŐTT fut, a ciklus egyesített és léptetett ágáról, minden alkalommal **kifejezett megerősítés után**. A dev-teszt tesztjeit a `plan.md` gépi táblájának `dev-test` értékű sorai adják (a `Riport-fázisok` mező `dev-test` értéke kéri számon a riportjukat — a `## Teszt-riportolás` táblának csak azokat a sorait, amelyek futtatási kategóriája a dev-tesztben lefutott)._
 
 ## Telepítést érintő változások
 
-_**Mikor érinti egy ciklus a telepítést** — a keret egyetlen forrása erre (a terv kapuja, a validálás próba-telepítése és dev deployja is ebből dönt). Soronként egy feltétel: **`files`** — glob-minta a repó gyökeréhez képest (`deploy/**`, `helm/**`, `Dockerfile*`, `src/main/resources/application*.yml`); a terv tervezett módosításainak fájljaira és a validálás belépőjén a ciklus diffjére (a fő ág óta) illesztve. **`config`** — a terv konfigurációs táblájának sorai: `any` (bármely új vagy módosított paraméter), `env` (a `Honnan jön` cella környezeti változót nevez — az `env` szó vagy egy csupa nagybetűs, `_`-os név), `deploy-source` (a `Dev deploy` cella telepítéskor beadott forrást nevez). A `config` feltételt csak a terv méri; a quick-flow-ban, ahol nincs konfigurációs tábla, csak a `files` sorok döntenek. A tábla üres sora, ismeretlen fajtája vagy `config` értéke hiba (`conventions-check.py values`)._
+_**Mikor érinti egy ciklus a telepítést** — a keret egyetlen forrása erre (a terv kapuja, a validálás próba-telepítése és dev deployja is ebből dönt). A tábla a **tényt** dönti el; hogy a fejlesztő gépén futó validálás ki is próbálja-e a telepítést (próba-telepítés, `package-smoke`, dev deploy), azt a ciklus terve dönti el (`Telepítés kipróbálása a validálásban: igen | nem — <indok>`); a PR köre a tényből dönt. Soronként egy feltétel: **`files`** — glob-minta a repó gyökeréhez képest (`deploy/**`, `helm/**`, `Dockerfile*`, `src/main/resources/application*.yml`); a terv tervezett módosításainak fájljaira és a validálás belépőjén a ciklus diffjére (a fő ág óta) illesztve. **`config`** — a terv konfigurációs táblájának sorai: `any` (bármely új vagy módosított paraméter), `env` (a `Honnan jön` cella környezeti változót nevez — az `env` szó vagy egy csupa nagybetűs, `_`-os név), `deploy-source` (a `Dev deploy` cella telepítéskor beadott forrást nevez). A `config` feltételt csak a terv méri; a quick-flow-ban, ahol nincs konfigurációs tábla, csak a `files` sorok döntenek. A tábla üres sora, ismeretlen fajtája vagy `config` értéke hiba (`conventions-check.py values`)._
 
 | Fajta | Minta | Miért |
 |---|---|---|
@@ -220,7 +220,7 @@ _**Mikor érinti egy ciklus a telepítést** — a keret egyetlen forrása erre 
 **Dev deploy a validálásban:** `undecided` _(`undecided` · `no — <indok>` · `yes`)_
 **Dev deploy útvonala:** — _(`all` · `no-pr`; csak `yes` mellett, különben `—`)_
 
-_**A két mező.** **Dev deploy a validálásban:** ha egy feltétel teljesül, a validálás (`/as-validate`, `/as-validate-quick-flow`) teljes köre a próba-telepítés után a ciklus kódját **a közös dev-környezetre is telepíti** (a `## Deploy a teszt-környezetre` parancsaival, a ciklus-címkével mint verzióval), health-checket és dev-tesztet futtat — `yes`; `no — <indok>`: nem, a dev deploy csak a ciklusvégen fut; `undecided`: még nincs eldöntve — a validálás kimondja a kihagyást, és a pótlás parancsát adja (`/as-project-setup deploy`). A lépés a futás elején egyszer kér megerősítést; bukáskor a javító hurok újra telepíthet, a `Visszaállító parancs` csak a hurok megállásakor fut. A dev deploy csak `Deploy állapota: ready` mellett indul. **Dev deploy útvonala:** melyik ciklusvég-úton fut a validálás dev deployja — `all`: a PR-es és a PR nélküli úton is, `no-pr`: csak PR nélkül (`PR submission: no`). A dev deploy mindig a fejlesztő gépén, a helyi validálásban fut; a PR köre (`pr-validate`) nem telepít a dev-környezetre. A `## Deploy a teszt-környezetre` `ready` állapota vagy `ready` próba-telepítés mellett a táblában legalább egy `files` sor kell._
+_**A két mező.** **Dev deploy a validálásban:** ha egy feltétel teljesül, és a ciklus terve a kipróbálásról `igen`-nel dönt, a validálás (`/as-validate`, `/as-validate-quick-flow`) teljes köre a próba-telepítés után a ciklus kódját **a közös dev-környezetre is telepíti** (a `## Deploy a teszt-környezetre` parancsaival, a ciklus-címkével mint verzióval), health-checket és dev-tesztet futtat — `yes`; `no — <indok>`: nem, a dev deploy csak a ciklusvégen fut; `undecided`: még nincs eldöntve — a validálás kimondja a kihagyást, és a pótlás parancsát adja (`/as-project-setup deploy`). A lépés a futás elején egyszer kér megerősítést; bukáskor a javító hurok újra telepíthet, a `Visszaállító parancs` csak a hurok megállásakor fut. A dev deploy csak `Deploy állapota: ready` mellett indul. **Dev deploy útvonala:** melyik ciklusvég-úton fut a validálás dev deployja — `all`: a PR-es és a PR nélküli úton is, `no-pr`: csak PR nélkül (`PR submission: no`). A dev deploy mindig a fejlesztő gépén, a helyi validálásban fut; a PR köre (`pr-validate`) nem telepít a dev-környezetre. A `## Deploy a teszt-környezetre` `ready` állapota vagy `ready` próba-telepítés mellett a táblában legalább egy `files` sor kell._
 
 ## Tesztelési segédkód
 
@@ -274,6 +274,7 @@ _Az alábbiak **ajánlott default-ok** modern, korszerű eszközökkel (lokális
   - Python test függőségek: `requirements-test.txt` vagy `pyproject.toml [test]` szekció
 - **E2E infrastruktúra:** `docker compose` — konténerizált teljes stack
   - E2E compose fájl: `docker-compose.e2e.yml` a projekt gyökerében
+- **Lefedettség:** _az eszköz, és hogyan írja meg a gyors tesztfutás a riportját (például JaCoCo, a `report` cél a `test` fázishoz kötve → `target/site/jacoco/jacoco.xml`) — a kódelemzés közvetlenül a gyors tesztek után olvassa_
 - **Mock eszközök:** _projekt-specifikusan töltendő ki — milyen mock framework-öket, szervereket, stub eszközöket használunk_
 
 ## Teszt-riportolás
@@ -312,7 +313,7 @@ _**Teszt-menedzsment (pl. TestDino) — a kereten KÍVÜL.** A keret teszteredm�
 
 ## Teszt-futtatás
 
-_**Kötelező szekció (KT1).** Ez a szekció a **cikluson kívüli** teszt-futtatás egyetlen gépi igazságforrása: a `/as-run-tests` segédparancs ebből olvassa ki, mely kategóriát milyen paranccsal futtasson, és a `08-doc-sync` teszt-leltára (`docs-generated/test-description.md`) ebből deríti fel, milyen tesztfájlok léteznek. A **ciklus**-szintű futtatást továbbra is a `plan.md` gépi futtatási táblája adja (TP4) — a kettő nem helyettesíti egymást: ez a szekció projekt-szintű és ciklus-független, az pedig egy ciklus egy körére szól._
+_**Kötelező szekció (KT1).** Ez a szekció a **cikluson kívüli** teszt-futtatás egyetlen gépi igazságforrása: a `/as-run-tests` segédparancs ebből olvassa ki, mely kategóriát milyen paranccsal futtasson, és a `08-doc-sync` teszt-leltára (`docs-generated/test-inventory/`) ebből deríti fel, milyen tesztfájlok léteznek. A **ciklus**-szintű futtatást továbbra is a `plan.md` gépi futtatási táblája adja (TP4) — a kettő nem helyettesíti egymást: ez a szekció projekt-szintű és ciklus-független, az pedig egy ciklus egy körére szól._
 
 **Teszt-kategóriák:** unit, rest-e2e, ui
 
@@ -331,18 +332,22 @@ _Kitöltési szabályok:_
 - **A `Fázis` oszlop itt `—`:** ez **kimondott jelölés** („nem fázis-kötött"), nem üres cella és nem hallgatólagos alapértelmezés — a cikluson kívüli futásnak nincs fázisa. A `/as-run-tests` fázis-szűrő nélkül hívja a szkriptet, tehát a szűrő ága le sem fut. **A `plan.md` gépi táblájában viszont az üres cella HIBA** (PH1): ott minden sor explicit, vesszős felsorolást visel (`implement`, `validate`).
 - **A `{round}` és a `{phase}` helyőrző itt is működik:** a `/as-run-tests` a `test-runs/…` futás-mappát adja át `--round-dir`-ként, tehát a `{round}` arra oldódik fel — nem ciklus-mappára.
 - **EV-szabályok érvényesek:** a `remote` környezetű sor parancsa **literálisan** tartalmazza a cél-hostot (EV3), és van hozzá `Előfeltétel`-probe ugyanarra a célra (EV4); `localhost` / `127.0.0.1` deklarált port-forward nélkül **TILOS** (EV5). A `run-tests.py` ezt futásidőben is méri (`exit 4`).
+- **Lefedettség a kódelemzéshez:** ha a `validate_scan` ponton Sonar-példány fut, a `gyors` sor parancsa **maga írja meg a lefedettség-riportot** (Maven: a JaCoCo `report` célja a `test` fázishoz kötve, vagy `… test jacoco:report`; Gradle: `test { finalizedBy jacocoTestReport }`; pytest: `--cov-report=xml`) — az elemzés közvetlenül a gyors tesztek után fut, a kör riport-lépése előtt. Ha a build-fájl még nincs meg, a `## Teszt keretrendszer` szakasz `Lefedettség` sora mondja meg, hogyan építse az első ciklus.
 
 ### Tesztfájl-helyek
 
 _A **gépi felderítés** globjai, kategóriánként. Ez a `test-inventory-check.py` (LD5) egyetlen bemenete, és ez az **egyetlen szabályozott hely**, ahol a teszt-leltár hatóköre szűkíthető: ami itt nincs deklarálva, azt a leltár-kapu nem is keresi._
 
-| Kategória | Glob |
-|---|---|
-| unit | `test/unit/**/test_*.py` |
-| rest-e2e | `test/e2e/**/*.spec.ts` |
-| ui | `test/ui/**/*.spec.ts` |
+| Kategória | Glob | Prefix |
+|---|---|---|
+| unit | `test/unit/**/test_*.py` | `U` |
+| rest-e2e | `test/e2e/**/*.spec.ts` | `E2E` |
+| ui | `test/ui/**/*.spec.ts` | `UI` |
+| manual | — | `M` |
 
 _A `## Teszt keretrendszer` szekció szöveges „Tesztfájlok helye" sora **embernek** szól és megmarad — de értéket nem duplikál: a gépiesen olvasott globok **kizárólag itt** élnek (RP1: egy fogalom, egy hely). Ha egy kategóriának nincs tesztfájlja, a `Glob` cellába `—` kerül; a kategória akkor is a szótár része marad._
+
+_**A `Prefix` oszlop** a teszt-leltár azonosítójának kategória-része (`TI-<PREFIX>-0001`, LD1): a kategória rövid neve, **a felhasználóval megállapodva** — csupa nagybetű, számjegy és kötőjel, nagybetűvel kezdődik, és két kategóriáé nem ütközhet (például `unit` → `U`, `integration` → `I`, `e2e-dev` → `E2E-DEV`). A **kézi** kategória (`manual`, `Glob: —`, prefix `M`) a visszatérő kézi teszteké: a felderítés nem keres hozzá fájlt, a tételeit a doc-sync a felhasználó jóváhagyásával veszi fel a kézi tesztterv csoportjaiból (LD11). Minta és tétel nélküli kategóriának (például `coverage`) nem kell prefix._
 
 ## Naming konvenciók
 
@@ -384,7 +389,7 @@ _Projekt szintű technikai korlátok, elfogadott POC határok._
 *„A validálásban (a `validate_scan` ponton) a kódelemzés alapból a keret helyi Sonar-konténere (`01-sonar-local`). Fusson-e mellette további ellenőrzés plugin-példányként? A projekt stackje alapján ezeket ajánlom (mind választható, lehetőleg konténerből): <a stackhez illő lista — SAST: `semgrep` (`owasp-top-ten`) · titok-szkenner: `gitleaks` (a munkafa és a ciklus commitjai) · függőség-szkenner: `trivy-fs` (a lock-fájlok ismert sebezhetőségei) · egy lint vagy függőség-szkenner a validálásban: a `command` gyári plugin egy példánya (`npm audit --audit-level=high`, `trivy fs` …)>. Egy meglévő Sonar-szerverhez: `sonar-remote`."*
 
 <!-- ANCHOR:testmo-kerdes -->
-*„Használ a csapat Testmo-t? Ha igen: a `testmo` gyári plugin két példányát ajánlom — `results` az `after_validate`-re (a validálás JUnit-eredményei egy Testmo automation run-ba), `cases` az `after_plan_test`-re (a teszt-terv `TS-NN` forgatókönyvei Testmo-tesztesetként, az eredmények hozzájuk kötve). Ugyanaz a Testmo-cím, projekt és token mindkettőnél."*
+*„Használ a csapat Testmo-t? Ha igen: a `testmo` gyári plugin két példányát ajánlom — `results` az `after_validate`-re (a validálás JUnit-eredményei egy Testmo automation run-ba), `cases` az `after_manual_test_plan`-re és az `after_doc_sync`-re (a projekt teszt-leltára Testmo-tesztesetként, kategóriánként egy mappában, az eredmények hozzájuk kötve; és egy ciklus kézi teszttervének — `/as-manual-test-plan` — csoportjai kézi tesztesetként, a részletes lépéseikkel). Ugyanaz a Testmo-cím, projekt és token mindkettőnél."*
 
 <!-- ANCHOR:teszt-stack-kerdes -->
 *„A javasolt teszt stack: <default>. Megfelelő, vagy mást szeretnél?"*
@@ -393,7 +398,7 @@ _Projekt szintű technikai korlátok, elfogadott POC határok._
 *„Milyen riportot generál a teszt-eszközötök, és milyen paranccsal? (pl. Allure HTML, Playwright HTML report, pytest-html, JUnit XML, coverage) — ez minden ciklusban bekerül a `specs/cycle-NN-<name>/test-report/` mappába — körönkénti almappákba —, és a validálás determinisztikus kapuval ellenőrzi a meglétét."*
 
 <!-- ANCHOR:KT1-futtatas-kerdes -->
-*„Milyen teszt-kategóriákra bomlik a projekt tesztkészlete (pl. `unit`, `rest-e2e`, `ui`, `coverage`), melyik kategóriát milyen **szó szerinti paranccsal** futtatom le a teljes projektre, és hol vannak a kategória tesztfájljai (glob)? Ezt a cikluson kívüli futtatás (`/as-run-tests`) és a teszt-leltár felderítése használja — a ciklus-szintű futtatást továbbra is a `plan.md` táblája adja."*
+*„Milyen teszt-kategóriákra bomlik a projekt tesztkészlete (pl. `unit`, `rest-e2e`, `ui`, `coverage`), melyik kategóriát milyen **szó szerinti paranccsal** futtatom le a teljes projektre, hol vannak a kategória tesztfájljai (glob), és mi legyen a kategória rövid neve a teszt-leltár azonosítójában (prefix — javaslom: <`unit` → `U`, `integration` → `I`, …>)? Van-e visszatérő kézi teszt (például kiadás előtti ellenőrzés) — ha igen, a `manual` kategória `M` prefixszel? Ezt a cikluson kívüli futtatás (`/as-run-tests`) és a teszt-leltár felderítése használja — a ciklus-szintű futtatást továbbra is a `plan.md` táblája adja."*
 
 <!-- ANCHOR:KT7-gitignore-felajanlas -->
 > *„A `test-runs/` mappa most nincs kizárva a verziókezelésből. Ide a `/as-run-tests` cikluson kívüli teszt-futtatásai írnak: gépfüggő, bármikor újragenerálható eredmények, amelyek a keret bizonyíték-logikájában amúgy sem számítanak. Javaslom felvenni a `.gitignore`-ba a `test-runs/` bejegyzést. Felvegyem?"*
@@ -438,13 +443,15 @@ _a vázlat a telepítő váza fejlécének szerződését tartja: a `up` a végl
 <!-- ANCHOR:zaro-uzenet -->
    **A záró üzenet:** a fázis saját mondata, utána a `phase-close.py` kimenete — futtasd, és **szó szerint** add tovább; utána semmi. A script a commit sorát, a következő lépés leírásának linkjét, a `/clear` felszólítást és a parancsot adja, ebben a sorrendben:
 
-   > *"A projekt konvenciók rögzítve. Megkezdhető a ciklusok kezelése."*
+   > *"A projekt konvenciók rögzítve, a(z) `<ág>` ágon commitolva."*
+
+   A következő lépést a script az ágból és a `PR submission` mezőből választja: ciklus ágán a ciklus első nyitott fázisa (a változás a ciklus része), a beállítás ágán PR-es projektben az `/as-create-pr` (a beállítás PR-je), különben az `/as-add-cycles`.
 
    ```bash
    python3 <platform-scripts-mappa>/phase-close.py --phase 00 --result pass
    ```
 
-   _Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben:_
+   _Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben — a beállítás ágán, PR-es projektben a parancs az `/as-create-pr` (a linkje <doc-link:`/as-create-pr`|skills-and-agents#as-create-pr>), különben:_
    > `Commit: <azonosító> — <üzenet>`
    > <doc-link:`/as-add-cycles`|skills-and-agents#as-add-cycles>
    > *A következő fázis indítása előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez, majd használd ezt a parancsot:*

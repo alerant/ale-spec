@@ -108,9 +108,11 @@ load helpers
 }
 
 # @case T1-015 switches=--platform,--path
-@test "T1-015 nem interaktív alapértelmezés: prompt en, projekt hu, izolált" {
+@test "T1-015 nem interaktív alapértelmezés: prompt en, projekt en, izolált" {
   install_ok --platform claude
-  grep -q '"lang": "hu"' "$PROJ/.claude/scripts/lang-keys.json"
+  # a záró üzenet: minden ágenst újra kell indítani a célprojektben
+  assert_output_has "RESTART EVERY AGENT in the target project."
+  grep -q '"lang": "en"' "$PROJ/.claude/scripts/lang-keys.json"
   [ ! -d "$PROJ/.ci" ]
 }
 
@@ -362,6 +364,33 @@ load helpers
   grep -q '^LAST_PLATFORM=claude$' "$SRC/history"
 }
 
+# @case T1-118 platforms=claude
+@test "T1-118 interaktív: a célmappa git-tárolójából felismert szolgáltató: DETECTED, és az Enter ezt választja" {
+  git -C "$PROJ" init -q
+  git -C "$PROJ" remote add origin "git@github.com:acme/shop.git"
+  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' '' | '$INSTALL'"
+  assert_status 0
+  assert_output_has "GitHub DETECTED"
+  [[ "$output" != *"GitLab DETECTED"* ]]
+  assert_output_has "Enter: [default: GitHub — detected]"
+  assert_output_has "Git provider: GitHub"
+  # remote nélküli tároló: Local — a felismert érték az Enteren a korábbi telepítés értéke (GitHub) elé kerül
+  git -C "$PROJ" remote remove origin
+  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' '' | '$INSTALL'"
+  assert_output_has "Local (no PR) DETECTED"
+  assert_output_has "Git provider: Local (no PR)"
+}
+
+# @case T1-119 platforms=claude
+@test "T1-119 interaktív: a célmappában már telepített platform sora: Already installed (<verzió>)" {
+  install_ok --platform claude
+  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' '' | '$INSTALL'"
+  assert_status 0
+  assert_output_has "Claude Code Already installed ("
+  [[ "$output" != *"Cursor Already installed"* ]]
+  [[ "$output" != *"Codex CLI Already installed"* ]]
+}
+
 # @case T1-051 errors="The folder does not exist:"
 @test "T1-051 interaktív: nem létező, majd létező mappa" {
   run bash -c "printf '%s\n' '$PROJ/nincs' '$PROJ' 4 '' '' '' '' | '$INSTALL'"
@@ -408,7 +437,7 @@ load helpers
 
 # @case T1-056
 @test "T1-056 interaktív: magyar prompt, angol projekt (érvénytelen válasz után)" {
-  run bash -c "printf '%s\n' '$PROJ' 4 x 2 2 '' '' | '$INSTALL'"
+  run bash -c "printf '%s\n' '$PROJ' 4 x 2 1 '' '' | '$INSTALL'"
   assert_status 0
   assert_output_has "Please choose 1 or 2."
   grep -q '"lang": "en"' "$PROJ/.claude/scripts/lang-keys.json"
@@ -777,7 +806,7 @@ PY
   [ "$(reg .agents/alespec-install.json "['displaced'].count('.agents/skills/as-version/SKILL.md')")" = "1" ]
   run python3 "$PROJ/.agents/scripts/alespec-version.py" --verify
   assert_status 1
-  assert_output_has "hiányzik (egy másik platform telepítése felülírta): .agents/skills/as-version/SKILL.md"
+  assert_output_has "missing (overwritten by the installation of another platform): .agents/skills/as-version/SKILL.md"
   # és fordítva: Antigravity a Codex után — a Codex listájából kerülnek ki; az Antigravity
   # eltávolítása után a Codex újratelepítése visszahozza a skilljeit
   run "$INSTALL" --platform antigravity --path "$PROJ" --force --sdd-mode centralized --ci-agent cursor
@@ -1323,7 +1352,9 @@ provider_query() { python3 "$SRC/prompts/scripts/install-helper.py" --print-git-
 # @case T1-113 switches=--training-mode platforms=claude
 @test "T1-113 --training-mode: a három skill a gyakorló változat, a nyilvántartás kulcsa, az ON sor" {
   install_ok --platform claude --prompt-lang hu --project-lang hu --training-mode
-  assert_output_has "Training mode: ON — 05-analyze, 07-validate and validate-quick-flow are the short training versions"
+  assert_output_has "TRAINING MODE — DO NOT USE IN PRODUCTION. 05-analyze, 07-validate and validate-quick-flow are the short training versions"
+  # a sor a nyitóképernyőn (a „Welcome” blokk alatt) és az összefoglalóban is áll
+  [ "$(printf '%s\n' "$output" | grep -c 'TRAINING MODE — DO NOT USE IN PRODUCTION')" -ge 2 ]
   for s in as-05-analyze as-07-validate as-validate-quick-flow; do
     grep -q 'alespec:training-version' "$PROJ/.claude/skills/$s/SKILL.md"
   done
@@ -1347,6 +1378,29 @@ provider_query() { python3 "$SRC/prompts/scripts/install-helper.py" --print-git-
   assert_output_has "Training mode: OFF — the full 05-analyze, 07-validate and validate-quick-flow are installed again"
   ! grep -q 'alespec:training-version' "$PROJ/.claude/skills/as-05-analyze/SKILL.md"
   ! grep -q 'training_mode' "$PROJ/.claude/alespec-install.json"
+}
+
+# @case T1-117 switches=--training-mode platforms=claude
+@test "T1-117 --training-mode interaktívan: a nyelvekre kérdez, a ciklusvég-menü kimarad (izolált)" {
+  run bash -c "printf '%s\n' '$PROJ' 4 2 3 '' '' | '$INSTALL' --training-mode"
+  assert_status 0
+  assert_output_has "Which language should the PROMPTS be in?"
+  assert_output_has "Which language should the PROJECT be in?"
+  # a projekt-nyelv: 1) English [default] · 2) Hungarian; a tervezettek szürkén, sorszám nélkül —
+  # a 3 nem választható (figyelmeztet, újra kérdez), az Enter az angol
+  assert_output_has "1) English [default]"
+  assert_output_has "Polish   (coming soon)"
+  assert_output_has "German   (coming soon)"
+  assert_output_has "Spanish  (coming soon)"
+  # a szürke sorok mindkét nyelvi menüben (prompt és projekt), a lengyel az utolsó
+  [ "$(printf '%s\n' "$output" | grep -c 'Polish   (coming soon)')" -eq 2 ]
+  [ "$(printf '%s\n' "$output" | grep -o 'German   (coming soon)\|Spanish  (coming soon)\|Polish   (coming soon)' | head -3 | tr '\n' '|')" = "German   (coming soon)|Spanish  (coming soon)|Polish   (coming soon)|" ]
+  assert_output_has "Please choose 1 or 2."
+  [[ "$output" != *"How does a cycle close?"* ]]
+  grep -q '"prompt_lang": "hu"' "$PROJ/.claude/alespec-install.json"
+  grep -q '"project_lang": "en"' "$PROJ/.claude/alespec-install.json"
+  grep -q '"training_mode": true' "$PROJ/.claude/alespec-install.json"
+  [ ! -d "$PROJ/.ci" ]
 }
 
 # @case T1-116 switches=--training-mode platforms=claude

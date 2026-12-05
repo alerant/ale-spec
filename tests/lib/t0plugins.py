@@ -299,7 +299,7 @@ def _preflight(ctx):
 def _catalog(ctx):
     """E24, E5c, E5d, E17 — ismeretlen pont: a példány `FAIL_FATAL` a javasolt névvel, a
     `--preflight` megáll; minden katalógusbeli pont fut (a „még nincs megvalósítva”
-    figyelmeztetés nem jön elő, a `catalog` mind a 32 pontot ✓-gal mutatja); kikapcsolt példány
+    figyelmeztetés nem jön elő, a `catalog` mind a 36 pontot ✓-gal mutatja); kikapcsolt példány
     nem fut (a takarítása sem); hiányzó kód: `FAIL_FATAL` az `install-plugin` parancsával; rossz
     példánynév: hiba; a plugin-fa mindet jelöli."""
     problems = []
@@ -327,10 +327,16 @@ def _catalog(ctx):
            "érvénytelen példánynév: `Rossz_Nev`", problems=problems, label="plugin-fa")
     if "még nem fut" in r.stdout:
         problems.append("a plugin-fa még „nem fut” jelölést mutat")
+    # a fa alján a további gyári pluginok útja: az install-plugin lépései a projekt útjával
+    if "TOVÁBBI GYÁRI PLUGINOK" not in r.stdout or f"install-plugin.sh --list --path {root.resolve().as_posix()}" not in r.stdout:
+        problems.append("a plugin-fa alján nincs az install-plugin útmutatója a projekt útjával")
     r = _run(ctx, root, codes, "catalog", script="plugin_loader.py")
     rows = [ln.split("\t") for ln in r.stdout.splitlines() if ln.strip()]
-    if len(rows) != 32 or any(len(row) != 3 or row[2] != "✓" for row in rows):
-        problems.append(f"a `catalog`: nem mind a 32 pont ✓ ({len(rows)} sor)")
+    if len(rows) != 36 or any(len(row) != 3 or row[2] != "✓" for row in rows):
+        problems.append(f"a `catalog`: nem mind a 36 pont ✓ ({len(rows)} sor)")
+    for src in ("spec_sources", "plan_code_sources", "plan_test_sources"):
+        if not any(len(row) == 3 and row[1] == src and row[2] == "✓" for row in rows):
+            problems.append(f"a `catalog`-ban nincs (✓) `{src}`")
     r = _run(ctx, root, codes, "catalog", "--json", script="plugin_loader.py")
     names = [row["point"] for row in json.loads(r.stdout or "[]")]
     for doc in ("docs/hu/plugins.md", "docs/en/plugins.md"):
@@ -605,7 +611,8 @@ def _deploy_attempts(ctx):
 SKILL_OF_PHASE = {"cycle_open": "01-add-cycles", "spec": "02-write-spec", "plan_code": "03a-write-code-plan",
                   "plan_test": "03b-write-test-plan", "tasks": "04-write-tasks", "analyze": "05-analyze",
                   "implement": "06-implement", "validate": "07-validate", "doc_sync": "08-doc-sync",
-                  "merge_deploy_test": "09-merge-deploy-test", "create_pr": "09a-create-pr", "merge": "09b-merge"}
+                  "merge_deploy_test": "09-merge-deploy-test", "create_pr": "09a-create-pr", "merge": "09b-merge",
+                  "manual_test_plan": "manual-test-plan"}
 CLOSE_HEAD = {"hu": "### Fázis-záró commit", "en": "### Phase-closing commit"}
 
 
@@ -634,8 +641,10 @@ def _phase_calls(ctx):
             text = sk(SKILL_OF_PHASE[phase])
             if f"plugin-run.py --point {point}" not in text:
                 problems.append(f"{lang}: `{point}` hívása nincs az `as-{SKILL_OF_PHASE[phase]}` skillben")
-            # az `after_cycle_open`-nek nincs megállás-ága (a 01-ben nincs előtte pont)
-            if point.startswith("after_") and point != "after_cycle_open" and "--stopped" not in text:
+            # az `after_cycle_open`-nek és az `after_manual_test_plan`-nek nincs megállás-ága (előttük
+            # nincs pont)
+            if point.startswith("after_") and point not in ("after_cycle_open", "after_manual_test_plan") \
+                    and "--stopped" not in text:
                 problems.append(f"{lang}: az `as-{SKILL_OF_PHASE[phase]}` skillben nincs `--stopped` ág ({point})")
         spec = sk("02-write-spec")
         if spec.find("--point after_spec") < 0 or spec.find("--point after_spec") > spec.find(CLOSE_HEAD[lang]):
@@ -794,8 +803,262 @@ def _input_fields(ctx):
     return done(ctx, problems)
 
 
+# ── a forrás-pontok (`spec_sources`, `plan_code_sources`, `plan_test_sources`) ──
+
+SRC_BASE = f"{CYCLE}/plugins/spec_sources"
+
+
+def _src_run(ctx, root, codes, *extra):
+    return _run(ctx, root, codes, "--point", "spec_sources", "--cycle-dir", CYCLE, *extra)
+
+
+def _src_project(ctx, status="FAIL_FATAL"):
+    root, codes = _project(ctx)
+    _instance(root, "01-confluence", "probe", run=[("spec_sources", 10)],
+              settings={"status": status, "reports": ["sources.md"]})
+    _instance(root, "02-wiki", "probe", run=[("spec_sources", 20)], settings={"reports": ["sources.md"]})
+    return root, codes
+
+
+def _src_fail_exit1(ctx):
+    """A forrás-pont bukása — `FAIL_FATAL` és `FAIL_FIXABLE` is — `exit 1` (a fázis kérdez), a bukott példány
+    `source-failed:` sorban, és a következő lépés pontos parancsa (`SOURCE-RETRY: 1/3`, `--attempt 2 --only`)."""
+    problems = []
+    for status in ("FAIL_FATAL", "FAIL_FIXABLE"):
+        root, codes = _src_project(ctx, status)
+        r = _src_run(ctx, root, codes)
+        expect(r, 1, 'source-failed: "01-confluence"', "SOURCE-RETRY: 1/3", "--attempt 2 --only 01-confluence",
+               problems=problems, label=status)
+        if 'source-failed: "02-wiki"' in r.stdout:
+            problems.append(f"{status}: a zöld példány is bukottként áll")
+        import shutil
+        shutil.rmtree(root)
+    return done(ctx, problems)
+
+
+def _src_only_retry(ctx):
+    """Az újrapróbálás: `--attempt 2 --only <példány>` csak a bukott példányt futtatja, az `attempt-02/`-be."""
+    problems = []
+    root, codes = _src_project(ctx)
+    _src_run(ctx, root, codes)
+    _instance(root, "01-confluence", "probe", run=[("spec_sources", 10)], settings={"reports": ["sources.md"]})
+    before = len(_log(root))
+    r = _src_run(ctx, root, codes, "--attempt", "2", "--only", "01-confluence")
+    expect(r, 0, problems=problems, label="--attempt 2 --only")
+    again = _log(root)[before:]
+    if [ln.split()[0] for ln in again] != ["01-confluence"] or "attempt-02/01-confluence" not in again[0]:
+        problems.append(f"a második kísérlet: {again}")
+    return done(ctx, problems)
+
+
+def _src_reentry_latest(ctx):
+    """Az újrabelépés (kapcsoló nélküli hívás) a legutolsó kísérlet rögzített eredményét kapja — nem az
+    `attempt-01/`-ét, és nem futtat újra."""
+    problems = []
+    root, codes = _src_project(ctx)
+    _src_run(ctx, root, codes)
+    _instance(root, "01-confluence", "probe", run=[("spec_sources", 10)], settings={"reports": ["sources.md"]})
+    _src_run(ctx, root, codes, "--attempt", "2", "--only", "01-confluence")
+    before = len(_log(root))
+    r = _src_run(ctx, root, codes)
+    expect(r, 0, "attempt-02", problems=problems, label="újrabelépés")
+    if _log(root)[before:]:
+        problems.append(f"az újrabelépés újra futtatott: {_log(root)[before:]}")
+    return done(ctx, problems)
+
+
+def _src_restart_after_stop(ctx):
+    """A megállás: `--mark-stopped` a legutolsó kísérletet megállásként zárja (`exit 0`); a kapcsoló nélküli
+    újrahívás új kísérletben (`attempt-02/`) újra futtatja a pontot, a kísérlet-számláló újraindul
+    (`SOURCE-RETRY: 1/3`); a `--mark-stopped` más ponton hiba."""
+    problems = []
+    root, codes = _src_project(ctx)
+    _src_run(ctx, root, codes)
+    r = _src_run(ctx, root, codes, "--mark-stopped")
+    expect(r, 0, "spec_sources", problems=problems, label="--mark-stopped")
+    st = _result(root, f"{SRC_BASE}/attempt-01/plugin-run.json")
+    if st.get("exit") != 2 or not st.get("marked_stopped"):
+        problems.append(f"a megállás állapota: exit={st.get('exit')} marked={st.get('marked_stopped')}")
+    before = len(_log(root))
+    r = _src_run(ctx, root, codes)
+    expect(r, 1, "SOURCE-RETRY: 1/3", "--attempt 3", problems=problems, label="újraindítás")
+    again = _log(root)[before:]
+    if len(again) != 2 or any("attempt-02/" not in ln for ln in again):
+        problems.append(f"az újraindítás nem új kísérletben futott: {again}")
+    r = _run(ctx, root, codes, "--point", "before_spec", "--cycle-dir", CYCLE, "--mark-stopped")
+    expect(r, 2, "--mark-stopped", problems=problems, label="--mark-stopped nem forrás-ponton")
+    return done(ctx, problems)
+
+
+def _src_attempts(ctx):
+    """A kísérletes mappa: `<ciklus>/plugins/spec_sources/attempt-NN/<példány>/` (a riport is ott); három
+    bukott kísérlet után a kimenet kimondja, hogy a kísérletek elfogytak."""
+    problems = []
+    root, codes = _src_project(ctx)
+    _src_run(ctx, root, codes)
+    for name in ("01-confluence/result.json", "01-confluence/sources.md", "02-wiki/result.json"):
+        if not (root / SRC_BASE / "attempt-01" / name).is_file():
+            problems.append(f"hiányzik: attempt-01/{name}")
+    _src_run(ctx, root, codes, "--attempt", "2", "--only", "01-confluence")
+    r = _src_run(ctx, root, codes, "--attempt", "3", "--only", "01-confluence")
+    expect(r, 1, "SOURCE-RETRY: 3/3", "elfogytak", problems=problems, label="a korlát")
+    return done(ctx, problems)
+
+
+def _check_secret_placeholder(ctx):
+    """A `--check` a példány titok-neveinek (`plugin_settings` `*_env`) helyét elkészíti: a még sehol nem
+    álló név üres sorként a `.alespec-secrets/local.env`-be kerül (a fájl létrejön, fejléc-megjegyzéssel),
+    a kimenetben `🔑` sorral; újrahívásra nem duplikál; a környezetben álló vagy már kitöltött névhez nem
+    nyúl; értéket nem ír."""
+    problems = []
+    root, codes = _project(ctx)
+    _instance(root, "02-probe-secret", "probe", run=[("validate_scan", 10)],
+              settings={"token_env": "PROBE_SECRET_02_TOKEN", "user_env": "PROBE_SECRET_02_USER",
+                        "url_env": "FROM_ENV_02_URL"})
+    r = _run(ctx, root, codes, "--check", "02-probe-secret", env={"FROM_ENV_02_URL": "https://x"})
+    f = root / ".alespec-secrets" / "local.env"
+    text = f.read_text(encoding="utf-8") if f.is_file() else ""
+    lines = [ln for ln in text.splitlines() if not ln.startswith("#")]
+    if lines != ["PROBE_SECRET_02_TOKEN=", "PROBE_SECRET_02_USER="] or not text.startswith("#"):
+        problems.append(f"a local.env: {text!r}")
+    if "🔑" not in r.stdout or "PROBE_SECRET_02_TOKEN=" not in r.stdout:
+        problems.append(f"a kimenetben nincs a 🔑 sor: {r.stdout[-300:]}")
+    f.write_text(text.replace("PROBE_SECRET_02_TOKEN=", "PROBE_SECRET_02_TOKEN=s3cr3t"), encoding="utf-8")
+    r = _run(ctx, root, codes, "--check", "02-probe-secret", env={"FROM_ENV_02_URL": "https://x"})
+    again = f.read_text(encoding="utf-8")
+    if again.count("PROBE_SECRET_02_USER=") != 1 or "PROBE_SECRET_02_TOKEN=s3cr3t" not in again or "FROM_ENV" in again:
+        problems.append(f"az újrahívás után: {again!r}")
+    if "🔑" in r.stdout or "s3cr3t" in r.stdout + r.stderr:
+        problems.append(f"az újrahívás kimenete: {r.stdout[-300:]}")
+    return done(ctx, problems)
+
+
+# ── SRC1 — a forrás-pont a dokumentumban (`analyze-gate-check.py`) ──────────────
+
+SRC_SPEC = "# Spec\n\nx\n\n## Ideiglenes szerkezetek\n\nnincs ideiglenes szerkezet\n"
+
+
+def _src1_project(ctx, runs, spec_extra=""):
+    """`runs`: [(kísérlet, példány, státusz)] → `<ciklus>/plugins/spec_sources/attempt-NN/<példány>/result.json`."""
+    root = ctx.workdir / f"src1-{len(list(ctx.workdir.iterdir()))}"
+    c = root / CYCLE
+    c.mkdir(parents=True)
+    (root / "conventions.md").write_text("# Projekt konvenciók\n", encoding="utf-8")
+    (c / "spec.md").write_text(SRC_SPEC + spec_extra, encoding="utf-8")
+    for n, inst, status in runs:
+        d = c / "plugins" / "spec_sources" / f"attempt-{n:02d}" / inst
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "result.json").write_text(json.dumps({"contract": 1, "status": status, "message": "x",
+                                                   "items": [], "reports": []}), encoding="utf-8")
+    return root
+
+
+def _src1(ctx, root):
+    return _run(ctx, root, root, CYCLE, "--temp-only", "--conventions", "conventions.md",
+                script="analyze-gate-check.py")
+
+
+SRC1_SEC = "\n## Források — üzleti követelmények\n\n"
+
+
+def _src1_missing_section(ctx):
+    """`SRC1`: `PASS` példány mellett a Források alszakasz nélkül Must fix; az alszakasszal zöld."""
+    problems = []
+    root = _src1_project(ctx, [(1, "01-confluence", "PASS")])
+    expect(_src1(ctx, root), 1, "SRC1", "01-confluence", problems=problems, label="alszakasz nélkül")
+    (root / CYCLE / "spec.md").write_text(SRC_SPEC + SRC1_SEC + "- 01-confluence: Számlázás — https://wiki/x\n",
+                                          encoding="utf-8")
+    expect(_src1(ctx, root), 0, "SRC1", problems=problems, label="alszakasszal")
+    return done(ctx, problems)
+
+
+def _src1_instance_missing(ctx):
+    """`SRC1`: két futott példány, az alszakaszban csak az egyik sora → Must fix a másik nevével."""
+    problems = []
+    root = _src1_project(ctx, [(1, "01-confluence", "PASS"), (1, "02-wiki", "PASS")],
+                         SRC1_SEC + "- 01-confluence: Számlázás — https://wiki/x\n")
+    r = _src1(ctx, root)
+    expect(r, 1, "02-wiki", problems=problems, label="hiányzó példány-sor")
+    return done(ctx, problems)
+
+
+def _src1_no_source_line_ok(ctx):
+    """`SRC1`: a bukott (vagy `SKIPPED`) példány `nincs forrás — <ok>` sorral zöld."""
+    problems = []
+    root = _src1_project(ctx, [(1, "01-confluence", "FAIL_FATAL")],
+                         SRC1_SEC + "- 01-confluence: nincs forrás — a szerver nem érhető el\n")
+    expect(_src1(ctx, root), 0, problems=problems, label="nincs forrás")
+    return done(ctx, problems)
+
+
+def _src1_no_instance_no_section(ctx):
+    """`SRC1`: futott példány nélkül az alszakasz nem kell (zöld); a `--paths-only` kimenete nem változik."""
+    problems = []
+    root = _src1_project(ctx, [])
+    expect(_src1(ctx, root), 0, problems=problems, label="példány nélkül")
+    r = _run(ctx, root, root, CYCLE, "--paths-only", script="analyze-gate-check.py")
+    if "SRC1" in r.stdout + r.stderr:
+        problems.append("a `--paths-only` kimenetében SRC1 áll")
+    return done(ctx, problems)
+
+
+def _src1_section_without_run(ctx):
+    """`SRC1`: futott példány nélkül álló Források alszakasz Must fix (a forrás nem igazolható)."""
+    problems = []
+    root = _src1_project(ctx, [], SRC1_SEC + "- 01-confluence: Számlázás — https://wiki/x\n")
+    expect(_src1(ctx, root), 1, "SRC1", problems=problems, label="alszakasz futás nélkül")
+    return done(ctx, problems)
+
+
+def _src1_two_instances_retry(ctx):
+    """`SRC1`: az `attempt-01/` két példánya, az `attempt-02/`-ben csak az újrapróbált — a futott példányok
+    halmaza mindkettő; mindkét sor kell."""
+    problems = []
+    root = _src1_project(ctx, [(1, "01-confluence", "FAIL_FATAL"), (1, "02-wiki", "PASS"), (2, "01-confluence", "PASS")],
+                         SRC1_SEC + "- 01-confluence: Számlázás — https://wiki/x\n")
+    expect(_src1(ctx, root), 1, "02-wiki", problems=problems, label="az újrapróbálás után")
+    (root / CYCLE / "spec.md").write_text(SRC_SPEC + SRC1_SEC + "- 01-confluence: Számlázás — https://wiki/x\n"
+                                          "- 02-wiki: Fogalomtár — https://wiki/y\n", encoding="utf-8")
+    expect(_src1(ctx, root), 0, problems=problems, label="mindkét sorral")
+    return done(ctx, problems)
+
+
+def _missed_point(ctx):
+    """Utólag bekötött példány: a futó ciklus már túl van a pontján (`after_plan_test` lefutott nélküle)
+    → a `--check` egy `⚠` sorban kimondja, és kiírja a pótló parancsot (`--only`); a pótlás csak az új
+    példányt futtatja, a korábbi eredmény marad; utána a `--check` már nem figyelmeztet, és a pont
+    újrahívása `--only` nélkül a „már lefutott” válasz."""
+    problems = []
+    root, codes = _project(ctx, "missed")
+    _instance(root, "01-early", "probe", run=[("after_plan_test", 10)])
+    r = _run(ctx, root, codes, "--point", "after_plan_test", "--cycle-dir", CYCLE)
+    expect(r, 0, problems=problems, label="a pont első futása")
+    _instance(root, "02-late", "probe", run=[("after_plan_test", 20)])
+    r = _run(ctx, root, codes, "--check", "02-late")
+    want = f"--point after_plan_test --cycle-dir {CYCLE} --only 02-late"
+    expect(r, 0, "02-late", "after_plan_test", want, problems=problems, label="a check figyelmeztet")
+    r = _run(ctx, root, codes, "--point", "after_plan_test", "--cycle-dir", CYCLE, "--only", "02-late")
+    expect(r, 0, "02-late", problems=problems, label="a pótlás")
+    log = (root / ".probe-log").read_text(encoding="utf-8").splitlines()
+    runs = [x.split()[0] for x in log if " run after_plan_test " in x]
+    if runs != ["01-early", "02-late"]:
+        problems.append(f"a pótlás nem csak az új példányt futtatta: {runs}")
+    rec = json.loads((root / CYCLE / "plugins" / "after_plan_test" / "plugin-run.json").read_text(encoding="utf-8"))
+    if {st["instance"] for st in rec.get("order", [])} != {"01-early", "02-late"} or len(rec.get("results", {})) != 2:
+        problems.append(f"a pont rekordja nem őrizte meg a korábbi eredményt: {rec.get('order')} {rec.get('results')}")
+    r = _run(ctx, root, codes, "--check", "02-late")
+    if "--only 02-late" in r.stdout:
+        problems.append("a pótlás után is figyelmeztet a check")
+    r = _run(ctx, root, codes, "--point", "after_plan_test", "--cycle-dir", CYCLE)
+    if len([x for x in (root / ".probe-log").read_text(encoding="utf-8").splitlines()
+            if " run after_plan_test " in x]) != 2:
+        problems.append("a pont újrahívása --only nélkül újra futtatott")
+    return done(ctx, problems)
+
+
 CASES = [
     ("plugin-run/validate-scan-fixable", _scan_fixable),
+    ("plugin-run/missed-point", _missed_point),
     ("plugin-run/edge-anchors-stop", _edges_stop),
     ("plugin-run/teardown-once", _teardown_once),
     ("plugin-run/invalid-answers", _invalid_answers),
@@ -811,4 +1074,16 @@ CASES = [
     ("plugin-run/deploy-attempts", _deploy_attempts),
     ("plugin-run/phase-calls", _phase_calls),
     ("plugin-run/input-fields", _input_fields),
+    ("plugin-run/check-secret-placeholder", _check_secret_placeholder),
+    ("plugin-run/source-point-fail-exit1", _src_fail_exit1),
+    ("plugin-run/source-point-only-retry", _src_only_retry),
+    ("plugin-run/source-point-reentry-latest", _src_reentry_latest),
+    ("plugin-run/source-point-restart-after-stop", _src_restart_after_stop),
+    ("plugin-run/source-point-attempts", _src_attempts),
+    ("analyze-gate-check/src1-missing-section", _src1_missing_section),
+    ("analyze-gate-check/src1-instance-missing", _src1_instance_missing),
+    ("analyze-gate-check/src1-no-source-line-ok", _src1_no_source_line_ok),
+    ("analyze-gate-check/src1-no-instance-no-section", _src1_no_instance_no_section),
+    ("analyze-gate-check/src1-section-without-run", _src1_section_without_run),
+    ("analyze-gate-check/src1-two-instances-retry", _src1_two_instances_retry),
 ]

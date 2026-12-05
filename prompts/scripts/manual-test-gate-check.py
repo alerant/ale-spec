@@ -29,6 +29,9 @@ Amit ellenőriz:
   MG9  ahol `curl` van a lépés-táblában, ott ```http blokk is van (és fordítva)
   MG10 a `TG-NN` azonosítók egyediek és hézagmentesek, és a lefedettségi tábla
        `DoD-NN → TG-NN` párjai megegyeznek a csoport-fejlécekkel
+  MG11 a csoport-fejlécek `TS-NN` hivatkozásai léteznek a `plan.md`-ben
+  MG12 a csoport-fejlécek `TI-<PREFIX>-NNNN` hivatkozásai létező, nem kivezetett leltár-tételek (egy
+       meglévő teszt újrahasznosítása — a csoport nem írja le újra, amit a leltár már tartalmaz)
 
 Kilépő kód: 0 = tiszta · 1 = legalább egy ✗ · 2 = használati/előfeltétel-hiba
             (nem létező ciklusmappa, hiányzó `manual-test-plan.md`, olvashatatlan
@@ -145,6 +148,8 @@ DOD_BULLET_RE = re.compile(r"^\s*-\s*\[[ xX]\]\s*(.+)$")
 # A tesztcsoport-fejléc kötött formája: `### TG-NN — <név>  (DoD-NN, DoD-NN)`
 TG_HEADING_RE = re.compile(r"^###\s+(TG-(\d+))\b(.*)$")
 TG_TOKEN_RE = re.compile(r"\bTG-(\d+)\b")
+TS_TOKEN_RE = re.compile(r"\bTS-\d+\b")
+from doc_parsers import INVENTORY_DIR, TI_ID_RE, read_inventory  # noqa: E402
 # Az MG3 nyelvsemleges helyőrző-mintája. A generikus `<...>` alak KÉT esetben
 # helyőrző (és nem pl. egy XML-tag a payloadban): ha a tartalma szóközt
 # tartalmaz (`<a csoport neve>`), vagy ha CSUPA NAGYBETŰS/aláhúzásos
@@ -324,6 +329,8 @@ def test_groups(lines):
                 "num": int(m.group(2)),
                 "lineno": i + 1,
                 "dods": [f"DoD-{d}" for d in DOD_RE.findall(m.group(3))],
+                "ts": TS_TOKEN_RE.findall(m.group(3)),
+                "ti": TI_ID_RE.findall(m.group(3)),
                 "start": i + 1,
                 "end": end,
             })
@@ -422,6 +429,35 @@ def check_group_ids(lines, groups, f):
             f.add("MG10", "—", ui("mtg_pair_not_in_table", v1=pair[0], v2=pair[1], v3=sec('mt_coverage')))
         for pair in sorted(table_pairs - header_pairs):
             f.add("MG10", "—", ui("mtg_pair_not_in_heading", v1=pair[0], v2=pair[1], v3=sec('mt_coverage')))
+
+
+# ── MG11 ──────────────────────────────────────────────────────────────────────
+def check_ts_refs(groups, plan_text, f):
+    """MG11 — a csoport-fejlécek `TS-NN` hivatkozásai léteznek a `plan.md`-ben (a forgatókönyv a
+    csoport forrása; a Testmo plugin ezzel köti a kézi esetet az automatához). `plan.md` nélkül
+    (quick-flow) nincs mit mérni."""
+    if plan_text is None:
+        return
+    known = set(TS_TOKEN_RE.findall(plan_text))
+    for g in groups:
+        for ts in g.get("ts") or []:
+            if ts not in known:
+                f.add("MG11", "—", ui("mtg_ts_unknown", v1=g["id"], v2=g["lineno"], v3=ts))
+
+
+# ── MG12 ──────────────────────────────────────────────────────────────────────
+def check_ti_refs(groups, repo_root, f):
+    """MG12 — a csoport-fejlécek `TI-…` hivatkozásai létező, nem kivezetett leltár-tételek."""
+    refs = [(g, ti) for g in groups for ti in g.get("ti") or []]
+    if not refs:
+        return
+    items = {it["id"]: it for it in (read_inventory(repo_root) or [])}
+    for g, ti in refs:
+        it = items.get(ti)
+        if it is None:
+            f.add("MG12", "—", ui("mtg_ti_unknown", v1=g["id"], v2=g["lineno"], v3=ti, path=INVENTORY_DIR))
+        elif it.get("retired"):
+            f.add("MG12", "—", ui("mtg_ti_retired", v1=g["id"], v2=g["lineno"], v3=ti, v4=st("retired")))
 
 
 # ── MG5 ───────────────────────────────────────────────────────────────────────
@@ -706,6 +742,14 @@ def main():
     before = len(f.items)
     check_group_ids(lines, groups, f)
     print(ui("mtg_mg10", v1='✓' if len(f.items) == before else '✗', v2=len(f.items) - before))
+
+    before = len(f.items)
+    check_ts_refs(groups, plan_text, f)
+    print(ui("mtg_mg11", v1='✓' if len(f.items) == before else '✗', v2=len(f.items) - before))
+
+    before = len(f.items)
+    check_ti_refs(groups, Path(args.repo_root), f)
+    print(ui("mtg_mg12", v1='✓' if len(f.items) == before else '✗', v2=len(f.items) - before))
 
     if not f.items:
         print(ui("mtg_ok"))

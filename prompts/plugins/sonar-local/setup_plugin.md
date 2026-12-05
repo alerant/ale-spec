@@ -32,8 +32,14 @@ in the project's `.alespec-env/local/<instance>.json` (machine state, not the co
    address, a key or a token into it. The plugin adds `-Dsonar.scm.disabled=true` and a fixed
    `sonar.projectVersion` itself (so that "new code" is exactly the cycle's change). Project-side
    scanner settings (sources, tests, **the coverage report path**, exclusions) belong in
-   `sonar-project.properties` or the build file — ask where they live, and remind that without the
-   coverage report the new-code coverage condition fails.
+   `sonar-project.properties` or the build file — ask where they live. **The coverage report must come from the fast test command:** the plugin
+   runs at `validate_scan`, right after the fast tests, so a report made later (a goal bound to
+   `verify`, or the round's report step at its end) is missing or stale at the scan, and the
+   new-code coverage condition fails. Propose it for the stack: Maven — the JaCoCo `report` goal
+   bound to the `test` phase; Gradle — `test { finalizedBy jacocoTestReport }` with the XML report;
+   pytest — `--cov --cov-report=xml`; Jest / Vitest — `--coverage` with `lcov`. If the build file
+   does not exist yet, write it into the coverage line of the test framework section of
+   `conventions.md`, so the first cycle builds it that way. The check below names a gap it sees.
 4. **Where it runs** (`skip_in_ci`) — `true` by default: in CI the plugin answers `SKIPPED` (a CI
    runner rarely has a container runtime with enough memory; CI usually analyses with
    `sonar-remote`, `only_in_ci: true`). Set it to `false` only if the CI runner can run podman or
@@ -55,3 +61,7 @@ At the end run:
 `PASS` means podman or docker is installed and the settings are complete; the container itself is
 created on the first validation (the image is pulled then — it may take minutes). On `FAIL_FATAL`
 show the message and the instructions (install podman / docker, or switch to `sonar-remote`).
+
+A `⚠ coverage:` part in the message is not a failure: the build file will not give the scan a
+coverage report. Show it verbatim and offer the fix it names (a project change: as part of the
+running cycle, or the `Coverage` line of `conventions.md` for the cycle that creates the build file).

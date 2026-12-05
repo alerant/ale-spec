@@ -31,7 +31,7 @@ This is **not a phase** but a helper command: the developer working in the proje
 | an urgent task before the running cycle | `full-flow.md` (inserting a cycle before the running one) | `/as-add-cycle-before-current` |
 | the framework got stuck or behaved wrongly | `troubleshooting.md` | `/as-report-alespec-issue` |
 | the meaning of a stop or an error message | `troubleshooting.md` (symptom table, glossary) | the action of the symptom's row |
-| the cycle end, PR, merge, deploy | `full-flow.md`, `centralized-ci.md` | `/as-merge-deploy-test` · `/as-create-pr` → `/as-merge` |
+| the cycle end, PR, merge, deploy | `full-flow.md`, `centralized-ci.md` | `/as-merge-deploy-test` · `/as-create-pr` → `/as-merge` (or after a PR merged at the provider `/as-finish-pr`) |
 | a human review on the draft of the spec / plan (PR / MR) | `cycle-artifacts.md`, `full-flow.md` | `/as-external-review-create` → `/as-external-review-process pr: <N>` |
 | CI/CD, the centralized route | `centralized-ci.md` | — |
 | models, effort, cost | `model-selection.md`, `platform-integration.md` | — |

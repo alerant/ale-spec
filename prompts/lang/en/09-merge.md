@@ -35,11 +35,11 @@ _If the script cannot run, the tail by hand, in the same order — ONE command a
 
 _For a bugfix cycle, if the `Suspended cycle` field of `bugfix-01/bug-report.md` names a cycle and it is still suspended, instead of the command its continuation:_
 > `Commit: <identifier> — <message>`
-> *<doc-link:`/as-synchronize-cycle`|skills-and-agents#as-synchronize-cycle>*
+> *<doc-link:`/as-synchronize`|skills-and-agents#as-synchronize>*
 > ⚠ *The bugfix cycle is done — the suspended cycle can continue now: `<cycle-NN-name>`, branch `<branch>`; it stopped at: <its first unclosed phase>.*
 > *Before it, run a `/clear` command to empty the context:*
 > ```
-> /as-synchronize-cycle input: @specs/<cycle-NN-name>
+> /as-synchronize input: @specs/<cycle-NN-name>
 > ```
 > *Shall I switch back to the `<branch>` branch now?*
 
@@ -158,9 +158,9 @@ _If the script cannot run, the tail by hand, in the same order:_
 > **At the end of the answer: a clickable link to the failure description and to `dev-test-report.md`.**
 
 <!-- ANCHOR:zaro-uzenet-create-pr -->
-> *"The PR is open: `<PR link>`. The cycle branch is pushed and `cycle-status.md` is updated. The cycle is still open: the PR round closes it — bringing in the main branch, the validation into the `test-report/pr-validate/` folder, and the merge. In isolated SDD `as-merge` does this. In centralized SDD the CI/CD starts it automatically when the PR is opened, without the merge: after the green check you (or the approver of the PR) merge the PR at the provider."*
+> *"The PR is open: `<PR link>`. The cycle branch is pushed, the cycle is closed in the roadmap (`✅` — it is merged together with the PR), and `cycle-status.md` is updated. The PR round — bringing in the main branch, the validation into the `test-report/pr-validate/` folder, and the merge — is the job of `as-merge` in isolated SDD. In centralized SDD the CI/CD starts it automatically when the PR is opened, without the merge: after the green check you (or the approver of the PR) merge the PR at the provider. If the PR is merged on the provider's web page, `as-finish-pr` closes the cycle on your machine after the merge."*
 
-Then the output of `phase-close.py`, **verbatim**. If its last line is the switch-back question (on the centralized path a suspended cycle waits), wait for the answer — this is the only exception to “verbatim, nothing after”:
+Then the output of `phase-close.py`, **verbatim**:
 
 ```bash
 python3 <platform-scripts-mappa>/phase-close.py --phase 09a --result pass --cycle specs/cycle-NN-<cycle-name>
@@ -175,22 +175,16 @@ _Isolated SDD (`SDD mode: isolated`):_
 > ```
 > /as-merge input: @specs/cycle-NN-<cycle-name>
 > ```
+> _If the PR is merged on the provider's web page instead of from your machine, `/as-finish-pr input: @specs/cycle-NN-<cycle-name>` closes the cycle after the merge._
 
-_Centralized SDD (`SDD mode: centralized`) — without `/clear` and without a command:_
+_Centralized SDD (`SDD mode: centralized`):_
 > `Commit: <identifier> — <message>`
-> *<doc-link:the PR round in the central CI|centralized-ci>*
+> *<doc-link:`/as-finish-pr`|skills-and-agents#as-finish-pr>*
 > <ui:pc_09a_centralized>
-
-_For a bugfix cycle, if the `Suspended cycle` field of `bugfix-01/bug-report.md` names a cycle and it is still suspended, instead of the command its continuation:_
-> `Commit: <identifier> — <message>`
-> *<doc-link:`/as-synchronize-cycle`|skills-and-agents#as-synchronize-cycle>*
-> ⚠ *The bugfix cycle is done — the suspended cycle can continue now: `<cycle-NN-name>`, branch `<branch>`; it stopped at: <its first unclosed phase>.*
-> <ui:pc_resume_09a_centralized>
 > *Before it, run a `/clear` command to empty the context:*
 > ```
-> /as-synchronize-cycle input: @specs/<cycle-NN-name>
+> /as-finish-pr input: @specs/cycle-NN-<cycle-name>
 > ```
-> *Shall I switch back to the `<branch>` branch now?*
 
 <!-- ANCHOR:zaro-uzenet-merge -->
 > *"The validation of the PR round was green (or explicitly skipped, because the local validation was for this same code), its evidence is in the `test-report/pr-validate/` folder, and the cycle has been merged into the main branch — the cycle is closed, and it produced version `<X.Y.Z>` (`VERSION`)."*
@@ -211,10 +205,10 @@ _If the script cannot run, the tail by hand, in the same order — ONE command a
 
 _For a bugfix cycle, if the `Suspended cycle` field of `bugfix-01/bug-report.md` names a cycle and it is still suspended, instead of the command its continuation:_
 > `Commit: <identifier> — <message>`
-> *<doc-link:`/as-synchronize-cycle`|skills-and-agents#as-synchronize-cycle>*
+> *<doc-link:`/as-synchronize`|skills-and-agents#as-synchronize>*
 > ⚠ *The bugfix cycle is done — the suspended cycle can continue now: `<cycle-NN-name>`, branch `<branch>`; it stopped at: <its first unclosed phase>.*
 > *Before it, run a `/clear` command to empty the context:*
 > ```
-> /as-synchronize-cycle input: @specs/<cycle-NN-name>
+> /as-synchronize input: @specs/<cycle-NN-name>
 > ```
 > *Shall I switch back to the `<branch>` branch now?*

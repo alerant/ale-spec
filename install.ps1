@@ -22,7 +22,7 @@ param(
     [ValidateSet("hu", "en")]
     [string]$PromptLang = "",
 
-    # Amit az ágens ÍR a projektbe és neked (default: hu) — LG7
+    # Amit az ágens ÍR a projektbe és neked (default: en) — LG7
     [ValidateSet("hu", "en")]
     [string]$ProjectLang = "",
 
@@ -157,7 +157,7 @@ $PYTHON_PRE = @()
 # ── Nyelvi választás (LG1/LG7) ──────────────────────────────────────────────
 # KÉT FÜGGETLEN tengely, mindkettő `hu` | `en`:
 #   PROMPT_LANG_CHOICE  — milyen nyelvű INSTRUKCIÓT kap az ágens (default: en)
-#   PROJECT_LANG_CHOICE — milyen nyelven ÍR a projektbe és a felhasználónak (default: hu)
+#   PROJECT_LANG_CHOICE — milyen nyelven ÍR a projektbe és a felhasználónak (default: en)
 # Mindkettő BUILD-TIME dől el és bedrótozódik a telepített promptba (LG2); a
 # projektben semmilyen nyelvi mező nem marad (LG17), tehát utólag csak
 # újratelepítéssel változtatható. Ezért írja ki a záró összefoglaló hangosan.
@@ -231,6 +231,10 @@ function Show-Welcome {
     Write-Host ""
     Write-Host "  ${DIM}AleSpec source: ${CYAN}${SCRIPT_DIR}${RESET}"
     Write-Host ""
+    if ($script:TRAINING_MODE) {
+        Write-Host "  ${RED}${BOLD}TRAINING MODE — DO NOT USE IN PRODUCTION. 05-analyze, 07-validate and validate-quick-flow are the short training versions (at most two validation rounds; open items are accepted).${RESET}"
+        Write-Host ""
+    }
     Write-Separator
 }
 
@@ -351,6 +355,27 @@ function Test-LegacyAntigravityParam {
     [Console]::Error.WriteLine("  ⚠  Continuing with the legacy option (-Force).")
 }
 
+# A célmappában már telepített platform verziója (a platform mappájának `alespec-install.json`-ja,
+# a `platform` mező egyezésével) — a platform-menü „Already installed (<verzió>)” jelölése; üres, ha nincs.
+function Get-InstalledVersion([string]$Platform) {
+    $dirs = @{ "claude" = ".claude"; "cursor" = ".cursor"; "codex" = ".codex"; "copilot" = ".github";
+               "antigravity" = ".agents"; "antigravity-legacy" = ".agents" }
+    if ([string]::IsNullOrWhiteSpace($script:PROJECT_PATH) -or -not $dirs.ContainsKey($Platform)) { return "" }
+    $file = Join-Path (Join-Path $script:PROJECT_PATH $dirs[$Platform]) "alespec-install.json"
+    if (-not (Test-Path $file -PathType Leaf)) { return "" }
+    try { $d = Get-Content $file -Raw -Encoding UTF8 | ConvertFrom-Json } catch { return "" }
+    if ($d.platform -ne $Platform) { return "" }
+    if ([string]::IsNullOrWhiteSpace($d.version)) { return "unknown" }
+    return [string]$d.version
+}
+
+# A platform-menü sorának jelölése: narancssárga „Already installed (<verzió>)”, ha a célmappában van.
+function Get-InstalledMark([string]$Platform) {
+    $v = Get-InstalledVersion $Platform
+    if ([string]::IsNullOrWhiteSpace($v)) { return "" }
+    return " ${ORANGE}Already installed ($v)${RESET}"
+}
+
 # ── 2. lépés: Agent platform választó ───────────────────────────────────────
 function Ask-AgentPlatform {
     Write-Step "Step 2: Choose the agent platform"
@@ -371,13 +396,13 @@ function Ask-AgentPlatform {
 
     Write-Host "  ${GRAY}Which AI agent platform do you use?${RESET}"
     Write-Host ""
-    Write-Host "  ${CYAN}1)${RESET} ${GREEN}●${RESET} Google Antigravity CLI (agy $AGY_MD_MIN_VERSION or newer)$mark_new"
-    Write-Host "  ${CYAN}2)${RESET} ${GREEN}●${RESET} Google Antigravity CLI — legacy, before agy $AGY_MD_MIN_VERSION (deprecated)$mark_legacy"
+    Write-Host "  ${CYAN}1)${RESET} ${GREEN}●${RESET} Google Antigravity CLI (agy $AGY_MD_MIN_VERSION or newer)$mark_new$(Get-InstalledMark 'antigravity')"
+    Write-Host "  ${CYAN}2)${RESET} ${GREEN}●${RESET} Google Antigravity CLI — legacy, before agy $AGY_MD_MIN_VERSION (deprecated)$mark_legacy$(Get-InstalledMark 'antigravity-legacy')"
     Write-Host "  ${CYAN}3)${RESET} ${GRAY}○${RESET} Google Gemini CLI"
-    Write-Host "  ${CYAN}4)${RESET} ${GREEN}●${RESET} Claude Code"
-    Write-Host "  ${CYAN}5)${RESET} ${GREEN}●${RESET} Cursor"
-    Write-Host "  ${CYAN}6)${RESET} ${GREEN}●${RESET} GitHub Copilot (CLI & IDE)"
-    Write-Host "  ${CYAN}7)${RESET} ${GREEN}●${RESET} Codex CLI"
+    Write-Host "  ${CYAN}4)${RESET} ${GREEN}●${RESET} Claude Code$(Get-InstalledMark 'claude')"
+    Write-Host "  ${CYAN}5)${RESET} ${GREEN}●${RESET} Cursor$(Get-InstalledMark 'cursor')"
+    Write-Host "  ${CYAN}6)${RESET} ${GREEN}●${RESET} GitHub Copilot (CLI & IDE)$(Get-InstalledMark 'copilot')"
+    Write-Host "  ${CYAN}7)${RESET} ${GREEN}●${RESET} Codex CLI$(Get-InstalledMark 'codex')"
     Write-Host ""
 
     $choice = ""
@@ -494,6 +519,10 @@ function Ask-Languages {
         Write-Host ""
         Write-Host "  ${CYAN}1)${RESET} English ${GRAY}[default]${RESET}"
         Write-Host "  ${CYAN}2)${RESET} Hungarian"
+        # A tervezett nyelvek: szürkén, sorszám nélkül — még nem választhatók.
+        Write-Host "  ${DIM}${GRAY}   German   (coming soon)${RESET}"
+        Write-Host "  ${DIM}${GRAY}   Spanish  (coming soon)${RESET}"
+        Write-Host "  ${DIM}${GRAY}   Polish   (coming soon)${RESET}"
         Write-Host ""
         while ($true) {
             Write-Host -NoNewline "  ${MAGENTA}❯${RESET} Choice [1-2, Enter = 1]: "
@@ -509,14 +538,18 @@ function Ask-Languages {
         Write-Host "  ${WHITE}Which language should the PROJECT be in?${RESET}"
         Write-Host "  ${GRAY}(what the agent WRITES: spec.md, plan.md, reports, and its answers to you)${RESET}"
         Write-Host ""
-        Write-Host "  ${CYAN}1)${RESET} Hungarian ${GRAY}[default]${RESET}"
-        Write-Host "  ${CYAN}2)${RESET} English"
+        Write-Host "  ${CYAN}1)${RESET} English ${GRAY}[default]${RESET}"
+        Write-Host "  ${CYAN}2)${RESET} Hungarian"
+        # A tervezett projekt-nyelvek: szürkén, sorszám nélkül — még nem választhatók.
+        Write-Host "  ${DIM}${GRAY}   German   (coming soon)${RESET}"
+        Write-Host "  ${DIM}${GRAY}   Spanish  (coming soon)${RESET}"
+        Write-Host "  ${DIM}${GRAY}   Polish   (coming soon)${RESET}"
         Write-Host ""
         while ($true) {
             Write-Host -NoNewline "  ${MAGENTA}❯${RESET} Choice [1-2, Enter = 1]: "
             $choice = Read-Host
-            if ([string]::IsNullOrWhiteSpace($choice) -or $choice -eq "1") { $script:PROJECT_LANG_CHOICE = "hu"; break }
-            if ($choice -eq "2") { $script:PROJECT_LANG_CHOICE = "en"; break }
+            if ([string]::IsNullOrWhiteSpace($choice) -or $choice -eq "1") { $script:PROJECT_LANG_CHOICE = "en"; break }
+            if ($choice -eq "2") { $script:PROJECT_LANG_CHOICE = "hu"; break }
             Write-Warn "Please choose 1 or 2."
         }
         Write-Host ""
@@ -574,6 +607,31 @@ function Use-InheritedProvider {
     }
 }
 
+# A célmappa git-tárolójából felismert szolgáltató (a menü `DETECTED` jelölése): az `origin`
+# (ennek hiányában az első) remote URL-jének hostja szerint; remote nélküli tároló → `local`;
+# nincs git vagy ismeretlen host → üres.
+function Get-DetectedProvider([string]$Dir) {
+    if ([string]::IsNullOrWhiteSpace($Dir)) { return "" }
+    if (-not (Get-Command git -ErrorAction SilentlyContinue)) { return "" }
+    & git -C $Dir rev-parse --git-dir 2>$null | Out-Null
+    if ($LASTEXITCODE -ne 0) { return "" }
+    $url = (& git -C $Dir remote get-url origin 2>$null | Out-String).Trim()
+    if ([string]::IsNullOrWhiteSpace($url)) {
+        $remote = (& git -C $Dir remote 2>$null | Select-Object -First 1 | Out-String).Trim()
+        if (-not [string]::IsNullOrWhiteSpace($remote)) {
+            $url = (& git -C $Dir remote get-url $remote 2>$null | Out-String).Trim()
+        }
+    }
+    if ([string]::IsNullOrWhiteSpace($url)) { return "local" }
+    $url = $url.ToLower()
+    if ($url -match 'github\.com[:/]') { return "github" }
+    if ($url -match 'bitbucket\.org[:/]') { return "bitbucket-cloud" }
+    if ($url -match 'dev\.azure\.com|visualstudio\.com') { return "azure" }
+    if ($url -match 'gitlab') { return "gitlab" }
+    if ($url -match 'bitbucket|/scm/') { return "bitbucket-server" }
+    return ""
+}
+
 function Ask-GitProvider {
     # Paraméterrel megadott értéket nem kérdezünk újra; nem interaktívan a korábbi érték marad.
     if (-not [string]::IsNullOrWhiteSpace($script:GIT_PROVIDER_CHOICE)) { return }
@@ -583,13 +641,24 @@ function Ask-GitProvider {
     Write-Host ""
     Write-Host "  ${GRAY}The pull requests (merge requests), the CI status and the PR comments go here.${RESET}"
     Write-Host ""
-    Write-Host "  ${CYAN}1)${RESET} ${GREEN}●${RESET} GitHub"
-    Write-Host "  ${CYAN}2)${RESET} ${GREEN}●${RESET} GitLab"
-    Write-Host "  ${CYAN}3)${RESET} ${GREEN}●${RESET} Bitbucket Cloud"
-    Write-Host "  ${CYAN}4)${RESET} ${GREEN}●${RESET} Bitbucket Server"
-    Write-Host "  ${CYAN}5)${RESET} ${GREEN}●${RESET} Local (no PR)"
-    Write-Host "  ${CYAN}6)${RESET} ${GRAY}○${RESET} Azure DevOps"
-    if (-not [string]::IsNullOrWhiteSpace($script:PROVIDER_INHERITED)) {
+    $detected = Get-DetectedProvider $script:PROJECT_PATH
+    $tag = " ${ORANGE}${BOLD}DETECTED${RESET}"
+    $mark = @{}
+    foreach ($k in @("github", "gitlab", "bitbucket-cloud", "bitbucket-server", "local", "azure")) {
+        if ($detected -eq $k) { $mark[$k] = $tag } else { $mark[$k] = "" }
+    }
+    Write-Host "  ${CYAN}1)${RESET} ${GREEN}●${RESET} GitHub$($mark['github'])"
+    Write-Host "  ${CYAN}2)${RESET} ${GREEN}●${RESET} GitLab$($mark['gitlab'])"
+    Write-Host "  ${CYAN}3)${RESET} ${GREEN}●${RESET} Bitbucket Cloud$($mark['bitbucket-cloud'])"
+    Write-Host "  ${CYAN}4)${RESET} ${GREEN}●${RESET} Bitbucket Server$($mark['bitbucket-server'])"
+    Write-Host "  ${CYAN}5)${RESET} ${GREEN}●${RESET} Local (no PR)$($mark['local'])"
+    Write-Host "  ${CYAN}6)${RESET} ${GRAY}○${RESET} Azure DevOps$($mark['azure'])"
+    # A felismert (és választható) szolgáltató az Enter alapértéke — a korábbi telepítés értéke elé.
+    $enterDetected = ""
+    if (-not [string]::IsNullOrWhiteSpace($detected) -and $detected -ne "azure") { $enterDetected = $detected }
+    if (-not [string]::IsNullOrWhiteSpace($enterDetected)) {
+        Write-Host "  ${GRAY}Enter: [default: ${RESET}${ORANGE}$(Get-ProviderLabel $enterDetected)${RESET}${GRAY} — detected]${RESET}"
+    } elseif (-not [string]::IsNullOrWhiteSpace($script:PROVIDER_INHERITED)) {
         Write-Host "  ${GRAY}Enter: [default: keep $($script:PROVIDER_INHERITED)] — the value of the previous installation${RESET}"
     } else {
         Write-Host "  ${GRAY}Enter: [default] not decided now — /as-project-setup asks${RESET}"
@@ -602,7 +671,10 @@ function Ask-GitProvider {
         $choice = Read-Host
         $done = $true
         switch ($choice) {
-            "" { Use-InheritedProvider }
+            "" {
+                if (-not [string]::IsNullOrWhiteSpace($enterDetected)) { $script:GIT_PROVIDER_CHOICE = $enterDetected }
+                else { Use-InheritedProvider }
+            }
             "1" { $script:GIT_PROVIDER_CHOICE = "github" }
             "2" { $script:GIT_PROVIDER_CHOICE = "gitlab" }
             "3" { $script:GIT_PROVIDER_CHOICE = "bitbucket-cloud" }
@@ -1182,7 +1254,7 @@ function Show-Summary {
     # ── Gyakorló mód ──
     if ($script:TRAINING_MODE) {
         Write-Host ""
-        Write-Host "  ${RED}${BOLD}Training mode: ON — 05-analyze, 07-validate and validate-quick-flow are the short training versions (no fix loop). Do not use for real projects.${RESET}"
+        Write-Host "  ${RED}${BOLD}TRAINING MODE — DO NOT USE IN PRODUCTION. 05-analyze, 07-validate and validate-quick-flow are the short training versions (at most two validation rounds; open items are accepted).${RESET}"
     }
 
     if ($script:PLATFORM_CHOICE -like "antigravity*") {
@@ -1261,6 +1333,11 @@ function Show-Summary {
         Write-Host "  ${GRAY}To start, in the Copilot Chat window or in the Copilot CLI"
         Write-Host "  call the ${CYAN}/as-project-setup${GRAY} skill!${RESET}"
     }
+    # A futó ágens-munkamenetek a skilleket és az ágenseket csak induláskor töltik be.
+    Write-Host ""
+    Write-Host "  ${ORANGE}${BOLD}⚠  RESTART EVERY AGENT in the target project.${RESET}"
+    Write-Host "  ${GRAY}Running agent sessions (CLI and IDE chat windows) load the skills and agents only when they"
+    Write-Host "  start: close them and start them again in ${BOLD}$($script:PROJECT_PATH)${RESET}${GRAY}.${RESET}"
     Write-Host ""
 }
 
@@ -1279,7 +1356,7 @@ Parameters:
                          | antigravity-legacy (deprecated: agent.json, for agy CLIs
                          before 1.2.11 - only with -Force)
   -PromptLang <lang>     hu | en    - the language of the agent INSTRUCTIONS (default: en)
-  -ProjectLang <lang>    hu | en    - what the agent WRITES into the project  (default: hu)
+  -ProjectLang <lang>    hu | en    - what the agent WRITES into the project  (default: en)
   -Path <path>           the folder of the target project
   -Force                 overwrites the locally modified framework files (without it,
                          non-interactive mode STOPS); it does not overwrite the
@@ -1309,7 +1386,7 @@ Parameters:
                          there is none, it is not decided, and /as-project-setup asks.
                          '-SddMode centralized' needs github or gitlab.
   -TrainingMode          training mode: 05-analyze, 07-validate and validate-quick-flow are
-                         installed in a short version (no fix loop, one review) that runs in
+                         installed in a short version (a short fix loop, at most two rounds) that runs in
                          minutes; every cycle file gets a red warning. Only with
                          -SddMode isolated; a reinstall without it brings back the full
                          versions. Not for real projects.
@@ -1343,7 +1420,7 @@ function Initialize-FromParams {
     if (-not [string]::IsNullOrWhiteSpace($PromptLang))  { $script:PROMPT_LANG_CHOICE = $PromptLang; $script:NON_INTERACTIVE = $true }
     if (-not [string]::IsNullOrWhiteSpace($ProjectLang)) { $script:PROJECT_LANG_CHOICE = $ProjectLang; $script:NON_INTERACTIVE = $true }
     if ($Force) { $script:FORCE_OVERWRITE = $true; $script:NON_INTERACTIVE = $true }
-    if ($TrainingMode) { $script:TRAINING_MODE = $true; $script:NON_INTERACTIVE = $true }
+    if ($TrainingMode) { $script:TRAINING_MODE = $true }
     if ($OnCopilotSettings) { $script:COPILOT_SETTINGS_CHOICE = $OnCopilotSettings; $script:NON_INTERACTIVE = $true }
 
     if (-not [string]::IsNullOrWhiteSpace($SddMode))        { $script:SDD_MODE_CHOICE = $SddMode;               $script:NON_INTERACTIVE = $true }
@@ -1371,10 +1448,15 @@ function Initialize-FromParams {
     # Nem interaktív módban a hiányzó nyelvi értékek a defaultra esnek (LG7).
     if ($script:NON_INTERACTIVE) {
         if ([string]::IsNullOrWhiteSpace($script:PROMPT_LANG_CHOICE))  { $script:PROMPT_LANG_CHOICE = "en" }
-        if ([string]::IsNullOrWhiteSpace($script:PROJECT_LANG_CHOICE)) { $script:PROJECT_LANG_CHOICE = "hu" }
+        if ([string]::IsNullOrWhiteSpace($script:PROJECT_LANG_CHOICE)) { $script:PROJECT_LANG_CHOICE = "en" }
         # A biztonságos irány az alapértelmezés: a hallgatás IZOLÁLT utat
         # jelent, tehát a `.ci/` nem jön létre magától.
         if ([string]::IsNullOrWhiteSpace($script:SDD_MODE_CHOICE))     { $script:SDD_MODE_CHOICE = "isolated" }
+    }
+    # A gyakorló mód csak izolált ciklusvéggel él: a ciklusvég-menü kimarad, a többi kérdés
+    # (a projekt, a platform, a nyelvek, a git-szolgáltató) interaktívan megmarad.
+    if ($script:TRAINING_MODE -and [string]::IsNullOrWhiteSpace($script:SDD_MODE_CHOICE)) {
+        $script:SDD_MODE_CHOICE = "isolated"
     }
 
     # A hibát ITT kapjuk el, nem éles PR-en.

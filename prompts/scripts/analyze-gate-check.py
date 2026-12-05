@@ -114,8 +114,13 @@ Mit ellenőriz:
                                        `needed`); és az opcionális
                                        `A ciklus maga telepít: igen` mellett a
                                        `Telepítést érint: nem` ellentmondás
-                                       (minden módban)
-  DA2 a telepítés kipróbálása        — `Telepítést érint: igen` mellett a gépi
+                                       (minden módban); `Telepítést érint:
+                                       igen` mellett a `Telepítés kipróbálása
+                                       a validálásban: igen | nem — <indok>`
+                                       döntés (hiánya, ismeretlen szava, indok
+                                       nélküli `nem` Must fix)
+  DA2 a telepítés kipróbálása        — `Telepítést érint: igen` és a döntés
+                                       nem `nem` (DA3, DA4 ugyanígy) mellett a gépi
                                        táblában `sandbox` sor (próba-cél:
                                        `ready`), különben `package-smoke`
                                        sor (a projekt-tábla öröklött sora is);
@@ -163,7 +168,14 @@ Mit ellenőriz:
                                        megnevez egy forgatókönyvet (vagy az
                                        indoklást, ha nem tesztelhető): a spec
                                        teszt-szekciójának SZERKEZETE nem
-                                       másolható át szabad szövegként
+                                       másolható át szabad szövegként; egy
+                                       meglévő teszt `TI-…`-je is lefedi
+  TR1–TR4 meglévő teszt újrahaszn.     — a terv `TI-…` hivatkozása létező, nem
+                                       `retired` leltár-tétel (TR1); a leltárban
+                                       már szereplő tesztfájl blokkja (TR2) és
+                                       `Regressziós hatás` sora (TR3) megnevezi a
+                                       `TI-…`-t; a hivatkozott tétel kategóriáját
+                                       a gépi tábla `validate` fázisa futtatja (TR4)
   TA1 teszt-artefaktum adatlap         — minden tesztfájl-fejléc alatt ott a
                                        futtató parancs, a fixture/tesztadat és a
                                        teszt-függvény → `TC-ID`/`TS-NN` leképezés
@@ -1461,11 +1473,10 @@ def deploy_signals(plan_text, conventions_path):
 
 
 def _deploy_gate_active(info):
-    """A `DA` szabályok csak akkor élnek, ha a projekt a telepítést kezeli: `ready` dev
-    deploy, vagy a próba-telepítés `ready` / `planned` / `needed` (az `undecided` és a
-    `not-needed` nem kapcsolja be)."""
-    return bool(info) and (info["state"] == "ready"
-                           or info.get("trial_status") in ("ready", "planned", "needed"))
+    """A `DA` szabályok csak akkor élnek, ha a projekt a telepítést kezeli (a közös
+    `doc_parsers.deploy_gate_active` — a validálás ugyanezt hívja)."""
+    from doc_parsers import deploy_gate_active
+    return deploy_gate_active(info)
 
 
 def check_deploy_affected(plan_text, conventions_path, f):
@@ -1485,6 +1496,7 @@ def check_deploy_affected(plan_text, conventions_path, f):
     if field["value"] == "yes":
         if not field["reason"]:
             f.add("DA1", "03", ui("ag_deploy_yes_no_reason", v1=field['line'], name=name))
+        check_deploy_trial_decision(plan_text, f, where)
         return
     if field["value"] == "no" and not field["reason"]:
         f.add("DA1", "03", ui("ag_deploy_no_reason", v1=field['line'], name=name))
@@ -1498,6 +1510,88 @@ def check_deploy_affected(plan_text, conventions_path, f):
                                                 for p, c, k in kf_rows[:6])))
     state = ui("ag_c000") if field["value"] is None else ui("ag_w_no", v1=field['line'])
     f.add("DA1", "03", ui("ag_deploy_field_missing", v1='; '.join(signals), name=name, state=state, v2=where[0].upper() + where[1:]))
+
+
+def check_deploy_trial_decision(plan_text, f, where):
+    """DA1 (a döntés) — `Telepítést érint: igen` mellett a terv `Telepítés kipróbálása a
+    validálásban: igen | nem — <indok>` mezője kötelező: a hiánya, az ismeretlen szava és az
+    indok nélküli `nem` Must fix (a ciklus kipróbálásáról a Felhasználó dönt, csendes
+    alapérték nincs)."""
+    from doc_parsers import deploy_trial_field
+    trial = deploy_trial_field(plan_text)
+    name = fld("f_deploy_trial")
+    if trial["raw"] is None:
+        f.add("DA1", "03", ui("ag_trial_missing", name=name, v1=fld("f_deploy_affected"),
+                              v2=where[0].upper() + where[1:]))
+    elif trial["value"] is None:
+        f.add("DA1", "03", ui("ag_trial_unknown", v1=trial['line'], name=name, v2=trial['raw']))
+    elif trial["value"] == "no" and not trial["reason"]:
+        f.add("DA1", "03", ui("ag_trial_no_reason", v1=trial['line'], name=name))
+
+
+def deploy_trial_on(plan_text):
+    """A telepítést érintő ciklus kipróbálása a validálásban fut-e a terv szerint:
+    `Telepítést érint: igen`, és a döntés-mező nem `nem` (a hiányát a DA1 jelzi). A DA2,
+    a DA3 és a DA4 csak ekkor él."""
+    from doc_parsers import deploy_affected_field, deploy_trial_field
+    return (deploy_affected_field(plan_text)["value"] == "yes"
+            and deploy_trial_field(plan_text)["value"] != "no")
+
+
+SOURCE_POINT_SECTIONS = (("spec_sources", "spec.md", "02"), ("plan_code_sources", "plan.md", "03a"),
+                         ("plan_test_sources", "plan.md", "03b"))
+
+
+def source_point_runs(cycle, point):
+    """A forrás-pont futott példányai → {példány: státusz}. A ponton futott példányok halmaza az
+    összes `attempt-NN/` példány-mappájából áll; példányonként a legutolsó kísérlet
+    `result.json`-ja számít (az `--only`-s újrapróbálás csak a bukott példányt futtatja)."""
+    import json
+    base = Path(cycle) / "plugins" / point
+    out = {}
+    if not base.is_dir():
+        return out
+    attempts = sorted((int(m.group(1)), d) for d in base.iterdir()
+                      if d.is_dir() and (m := re.fullmatch(r"attempt-(\d+)", d.name)))
+    for _n, d in attempts:
+        for inst in sorted(x for x in d.iterdir() if x.is_dir()):
+            res = inst / "result.json"
+            if not res.is_file():
+                continue
+            try:
+                out[inst.name] = (json.loads(res.read_text(encoding="utf-8")).get("status") or "?")
+            except (OSError, ValueError):
+                out[inst.name] = "?"
+    return out
+
+
+def check_source_sections(cycle, texts, f, points=None):
+    """SRC1 — a forrás-pont kimenete a dokumentumban: ha a ponton példány futott, a dokumentum
+    `## <Források …>` alszakasza példányonként egy sort hordoz (`- <példány>: <cím> — <URL>` vagy
+    `- <példány>: nincs forrás — <ok>`); a hiányzó alszakasz vagy egy futott példány hiányzó sora
+    Must fix. Ha a ponton nem futott példány, az alszakasz nem kell — ha mégis áll, Must fix (a
+    forrás nem igazolható). `texts`: {"spec.md": …, "plan.md": …}; `points`: a mért pontok."""
+    for point, doc, phase in SOURCE_POINT_SECTIONS:
+        if points is not None and point not in points:
+            continue
+        text = texts.get(doc)
+        if text is None:
+            continue
+        title = sec(point)
+        has = any(line.startswith("## ") and title in line for line in text.splitlines())
+        runs = source_point_runs(cycle, point)
+        if not runs:
+            if has:
+                f.add("SRC1", phase, ui("ag_src1_no_run", doc=doc, section=title, point=point))
+            continue
+        if not has:
+            f.add("SRC1", phase, ui("ag_src1_missing", doc=doc, point=point, section=title,
+                                    names=", ".join(f"`{n}`" for n in runs)))
+            continue
+        body = section_text(text, title)
+        for name in runs:
+            if not re.search(r"^\s*[-*]\s*`?" + re.escape(name) + r"`?\s*:", body, re.MULTILINE):
+                f.add("SRC1", phase, ui("ag_src1_instance", doc=doc, section=title, name=name, point=point))
 
 
 def check_self_deploys(plan_text, f):
@@ -1529,7 +1623,7 @@ def check_deploy_trial_row(plan_text, conventions_path, f):
     öröklött sora is elég)."""
     from doc_parsers import deploy_affected_field, parse_matrix
     info = _deploy_conventions(conventions_path)
-    if not _deploy_gate_active(info) or deploy_affected_field(plan_text)["value"] != "yes":
+    if not _deploy_gate_active(info) or not deploy_trial_on(plan_text):
         return
     cats = {(r.get("kategoria") or "").strip().strip("`").lower()
             for r in parse_matrix(plan_text, sec("machine_run_table"))}
@@ -1555,7 +1649,7 @@ def check_smoke_config(plan_text, conventions_path, repo_root, f):
     fájlban szó szerint kereshető, a fájlban is."""
     from doc_parsers import deploy_affected_field, smoke_config_field
     info = _deploy_conventions(conventions_path)
-    if not _deploy_gate_active(info) or deploy_affected_field(plan_text)["value"] != "yes":
+    if not _deploy_gate_active(info) or not deploy_trial_on(plan_text):
         return
     if info["trial_target"]:
         return
@@ -1601,7 +1695,7 @@ def check_dev_deploy_validation(plan_text, conventions_path, repo_root, f, code_
     cond = info["conditions"]
     if cond["dev_deploy"] != "yes" or not dev_deploy_route_fits(cond["route"], pr_submission(conventions_path)):
         return
-    if deploy_affected_field(plan_text)["value"] != "yes":
+    if not deploy_trial_on(plan_text):
         return
     name = fld("f_dev_deploy_validate")
     where = ui("ag_w_subsection", v1=sec('environment_coords'), v2=sec('plan_deployment'))
@@ -2460,6 +2554,7 @@ def check_decision_table(plan_text, f):
 # csak tábla-sorok, nem végrehajtható forgatókönyvek.
 
 TS_REF_RE = re.compile(r"\bTS-(\d+)\b")
+from doc_parsers import TI_ID_RE  # noqa: E402
 # Indoklás, ami miatt egy spec-esethez nem tartozik forgatókönyv (hu + en).
 TS7_EXEMPT_WORDS = (
     "nem tesztelhető", "nem automatizálható", "nem automatizalhato", "manuális", "manualis",
@@ -2485,6 +2580,8 @@ def check_spec_coverage_scenarios(plan_text, f):
                 if n not in known:
                     f.add("TS7", "03", ui("ag_ts7_bad_ref", v1=sec('spec_coverage'), v2=source[:50], n=n))
             continue
+        if TI_ID_RE.search(cell):
+            continue  # egy meglévő leltár-tétel bizonyítja (a létezését a TR1 méri)
         low = cell.lower()
         if any(w in low for w in TS7_EXEMPT_WORDS):
             f.note("TEST_COVERAGE", ui("ag_no_ts_reason", v1=source[:50], v2=cell[:60]))
@@ -2551,6 +2648,86 @@ def check_test_artifact_datasheet(plan_text, f):
                 f.add("TA1", "03", ui("ag_ta1_missing", v1=b['path'])
                       + ", ".join(f"`**{name}:**`" for name in missing)
                       + ui("ag_ta1_missing_tail", v1=sec('planned_changes')))
+
+
+# ── TR1–TR4 — a meglévő teszt újrahasznosítása (a teszt-leltár `TI-…` tételei) ──
+# Miért kell: a terv eddig csak „kérte", hogy ne írjon elő újra egy már létező tesztet — mező és mérés
+# nélkül. Egy meglévő teszt így új `TS`/`TC`-ként jelent meg, a regressziós kör fájl-listája nem kötődött
+# a leltárhoz, és egy újrahasznált teszt eredménye nem a projektszintű `TI-…` történetéhez került.
+# A `docs-generated/test-inventory/` megléte esetén a terv a meglévő tesztet `TI-…`-nel nevezi meg.
+
+def check_test_reuse(plan_text, repo_root, f, conventions_path=None):
+    """TR1 — a terv `TI-…` hivatkozásai léteznek a leltárban, és nem `retired`.
+    TR2 — egy teszt-szakasz fájl-blokkja, amelynek fájlja már a leltárban van, megnevezi a `TI-…`-t.
+    TR3 — a `Regressziós hatás` sora, amelynek fájlja a leltárban van, megnevezi a `TI-…`-t.
+    TR4 — a hivatkozott `TI-…` kategóriáját a gépi tábla `validate` fázisa futtatja (a kézi, minta nélküli
+    kategória kivétel: azt kézzel hajtják végre, nem a validálás)."""
+    from doc_parsers import (TI_NUM_RE, INVENTORY_PATH, inventory_index, manual_categories, parse_matrix,
+                             plan_ti_refs, read_inventory)
+    refs = plan_ti_refs(plan_text)
+    items = read_inventory(repo_root)
+    if items is None:
+        if refs:
+            f.add("TR1", "03b", ui("ag_tr1_no_inventory", ids=", ".join(sorted(refs)), path=INVENTORY_PATH))
+        return
+    by_id = {it["id"]: it for it in items}
+    for ti in sorted(refs):
+        it = by_id.get(ti)
+        if it is None:
+            f.add("TR1", "03b", ui("ag_tr1_unknown", ti=ti, path=INVENTORY_PATH))
+        elif it.get("retired"):
+            f.add("TR1", "03b", ui("ag_tr1_retired", ti=ti, path=INVENTORY_PATH, v1=st("retired")))
+    index = inventory_index(items, repo_root)
+    if not index:
+        return
+
+    def owners(text):
+        hits = {}
+        for path, tis in index.items():
+            if re.search(r"(?<![\w./-])" + re.escape(path) + r"(?![\w/-])", text):
+                hits[path] = tis
+        return hits
+
+    for key in TA1_TEST_SECTIONS:
+        body = section_body(plan_text, sec(key))
+        cur, blocks = None, []
+        for line in body.splitlines():
+            m = TA1_HEADING_RE.match(line)
+            if m:
+                cur = {"path": m.group(1).lstrip("./"), "lines": [line]}
+                blocks.append(cur)
+                continue
+            if HEADING_RE.match(line):
+                cur = None
+                continue
+            if cur is not None:
+                cur["lines"].append(line)
+        for b in blocks:
+            tis = index.get(b["path"])
+            if not tis:
+                continue
+            named = set(TI_NUM_RE.findall("\n".join(b["lines"])))
+            if not named & set(tis):
+                f.add("TR2", "03b", ui("ag_tr2_unnamed", path=b["path"], ids=", ".join(tis), v1=sec(key)))
+    for row in table_rows(plan_text, sec("regression_impact")):
+        text = " | ".join(row)
+        named = set(TI_NUM_RE.findall(text))
+        for path, tis in owners(text).items():
+            if not named & set(tis):
+                f.add("TR3", "03b", ui("ag_tr3_unnamed", path=path, ids=", ".join(tis),
+                                       v1=sec("regression_impact")))
+    validate = st("phase_validate").lower()
+    run_cats = {r["kategoria"].strip().strip("`*_").lower() for r in parse_matrix(plan_text)
+                if validate in r["fazis"]}
+    conv = Path(conventions_path) if conventions_path else None
+    manual = {c.lower() for c in manual_categories(conv.read_text(encoding="utf-8"))} \
+        if conv and conv.is_file() else set()
+    for ti in sorted(refs):
+        it = by_id.get(ti)
+        cat = ((it or {}).get("category") or "").strip()
+        if it and not it.get("retired") and cat and cat.lower() not in run_cats and cat.lower() not in manual:
+            f.add("TR4", "03b", ui("ag_tr4_not_run", ti=ti, cat=cat, v1=sec("machine_run_table"),
+                                   v2=st("phase_validate")))
 
 
 # ── TI1/TI2/TX1 — teszt-azonosítók: a plan és a tasks közös névtere ──────────
@@ -4694,8 +4871,9 @@ def main():
         f = Findings()
         check_temp_structures(read(spec_path), cycle, f)
         check_open_assumptions(read(spec_path), f)
+        check_source_sections(cycle, {"spec.md": read(spec_path)}, f, points=("spec_sources",))
         if f.items:
-            print(f"TEMP-GATE (TMP1–TMP5, FT1): {len(f)} {st('must_fix')}\n")
+            print(f"TEMP-GATE (TMP1–TMP5, FT1, SRC1): {len(f)} {st('must_fix')}\n")
             for code, phase, message in f.items:
                 print(ui("ag_item", code=code, phase=phase, message=message))
             return 1
@@ -4759,6 +4937,11 @@ def main():
     check_http_everywhere(spec_text, plan_text, Path(args.conventions), f)
     check_tls_connections(plan_text, Path(args.conventions), f, plan_only=not code_only)
     check_env_coordinates(plan_text, f)
+    # SRC1: a `--plan-code-only` (a 03a) a kód-felet, a `--plan-only` (a 03b) a két terv-felet, a
+    # teljes futás (a 05) a spec-et is
+    check_source_sections(cycle, {"spec.md": spec_text, "plan.md": plan_text}, f,
+                          points=("plan_code_sources",) if code_only
+                          else ("plan_code_sources", "plan_test_sources") if args.plan_only else None)
 
     if not args.plan_only:
         check_temp_structures(spec_text, cycle, f)
@@ -4809,6 +4992,7 @@ def main():
         check_deploy_trial_row(plan_text, Path(args.conventions), f)
         check_smoke_config(plan_text, Path(args.conventions), Path(args.repo_root), f)
         check_test_ids(plan_text, f)
+        check_test_reuse(plan_text, Path(args.repo_root), f, Path(args.conventions))
     if code_only:
         check_gate_stamp(plan_text, f, field="f_gate_code",
                          status_key="ready_for_test_plan", mode="--plan-code-only")

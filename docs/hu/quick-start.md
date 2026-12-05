@@ -18,7 +18,7 @@ cd alespec
 
 ### Gyakorló telepítés (`--training-mode`)
 
-Oktatáshoz, gyakorláshoz: a `--training-mode` kapcsolóval az elemzés (`/as-analyze`) és a két validálás (`/as-validate`, `/as-validate-quick-flow`) egy **rövid, percek alatt lefutó** változattal települ — két elemzés egy javító lépéssel, illetve egy validálási kör javítás nélkül; a parancsok ugyanazok.
+Oktatáshoz, gyakorláshoz: a `--training-mode` kapcsolóval az elemzés (`/as-analyze`) és a két validálás (`/as-validate`, `/as-validate-quick-flow`) egy **rövid, percek alatt lefutó** változattal települ — két elemzés egy javító lépéssel, illetve legfeljebb három validálási kör rövid javító hurokkal, utána nyitott tétellel is tovább; a parancsok ugyanazok.
 
 ```bash
 ./install.sh --platform claude --prompt-lang hu --project-lang hu --path ~/textkit --training-mode
@@ -28,7 +28,7 @@ Oktatáshoz, gyakorláshoz: a `--training-mode` kapcsolóval az elemzés (`/as-a
 
 ```markdown
 > [!CAUTION]
-> ❗ **GYAKORLÓ MÓD — ÉLES (PRODUCTION) HASZNÁLATRA TILOS.** Ez a fájl egy `--training-mode`-dal telepített keretben készült: az elemzés és a validálás rövidített, javító hurok és teljes review nélkül fut.
+> ❗ **GYAKORLÓ MÓD — ÉLES (PRODUCTION) HASZNÁLATRA TILOS.** Ez a fájl egy `--training-mode`-dal telepített keretben készült: az elemzés és a validálás rövidített: a validálás legfeljebb két kört fut egy javítással, és nyitott tétellel is továbbléphet.
 ```
 
 Csak izolált ciklusvéggel adható meg; a teljes változathoz telepíts újra a kapcsoló nélkül (`--force`). A részletek: [Gyakorló mód](installation.md#gyakorló-mód---training-mode).
@@ -42,7 +42,7 @@ Ha a ciklus végén PR-t adsz fel, és a PR-t a projekt saját CI-a dolgozza fel
              --sdd-mode isolated --git-provider github      # vagy: --git-provider gitlab
 ```
 
-A `/as-project-setup` ciklusvég-kérdésére („Van-e PR feladás?”) `igen` → a `conventions.md` `## Review and merge` szakaszába `PR submission: yes` kerül. A ciklus végén a `/as-merge-deploy-test` helyett két lépés jön: `/as-create-pr` (a fejlesztő gépéről nyitja a PR-t, `gh pr create` / `glab mr create`), majd a CI zöldje és a jóváhagyás után `/as-merge`. A gyakorló móddal együtt is működik (`--training-mode`).
+A `/as-project-setup` ciklusvég-kérdésére („Van-e PR feladás?”) `igen` → a `conventions.md` `## Review and merge` szakaszába `PR submission: yes` kerül. A ciklus végén a `/as-merge-deploy-test` helyett két lépés jön: `/as-create-pr` (a fejlesztő gépéről nyitja a PR-t, `gh pr create` / `glab mr create`), majd a CI zöldje és a jóváhagyás után `/as-merge` — vagy, ha a PR-t a szolgáltató felületén olvasztjátok be, a beolvasztás után `/as-finish-pr`. A gyakorló móddal együtt is működik (`--training-mode`).
 
 ## Projekt-beállítás
 
@@ -52,7 +52,7 @@ A `/as-project-setup` ciklusvég-kérdésére („Van-e PR feladás?”) `igen` 
 
 A keret a repó fájljaiból javasol (itt: Python, `unittest`, a teszt-parancs), legfeljebb hat fő kérdést tesz fel ajánlással, a többi beállítást egy táblában kéri jóváhagyásra (`mind ok`). A próbák — a teszt-parancs próba-futása, a tábla ellenőrzése — a jóváhagyás után futnak.
 
-**Keletkezik:** `conventions.md` (a projekt konvenciói), `VERSION` (`0.1.0`), `.alespec-env/`; a `feature/project-setup` ág beolvad a `main`-be.
+**Keletkezik:** `conventions.md` (a projekt konvenciói — benne az architektúra és a begyűjtött projekt-dokumentációk), `specs/test-conventions.md` (a teszt-konvenciók; mindhárom a ciklusok előfeltétele, lehet „még nincs megadva” is), `VERSION` (`0.1.0`), `.alespec-env/`; a `feature/project-setup` ág beolvad a `main`-be (PR-es projektben a záró üzenet az `/as-create-pr`-t adja: a beállítás is PR-rel kerül a fő ágra).
 
 ```text
 A projekt konvenciók rögzítve. Megkezdhető a ciklusok kezelése.
@@ -168,7 +168,7 @@ Az implementáció kész: a `slugify` bekerült a `src/textkit/__init__.py`-ba, 
 /as-validate input: @specs/cycle-01-slugify
 ```
 
-Gyors tesztek, statikus ellenőrzés, kódreview, nehéz tesztek és a DoD-kapu egy önjavító körben, legfeljebb három javítási kísérlettel. A zöld kör végén egy ágens a teszteket is átnézi. Gyakorló telepítésben egy kör fut, javító hurok, tesztátnézés és telepítés nélkül; bukásnál hibaleírás jön.
+Gyors tesztek, statikus ellenőrzés, kódreview, nehéz tesztek és a DoD-kapu egy önjavító körben, legfeljebb három javítási kísérlettel. A zöld kör végén egy ágens a teszteket is átnézi. Gyakorló telepítésben legfeljebb két kör fut, egy javítással, tesztátnézés és telepítés nélkül — egy kör gépi részét egy script végzi, összesen körülbelül tíz perc alatt; a 2. kör után a nyitva maradt tételekkel is tovább lehet lépni.
 
 **Keletkezik:** `test-report/validate/validation-report.md`, körönként `round-NN/` (review, eredmények); a spec, a terv és a feladatlista `Kész`.
 
@@ -201,7 +201,7 @@ A dokumentáció szinkronban van a megvalósult rendszerrel, a konzisztencia-kap
 /as-merge-deploy-test input: @specs/cycle-01-slugify
 ```
 
-PR nélküli projektben (ez a példa) a ciklusvég ellenőrzi, hogy a validálás a mai fő ágon futott (ha a fő ág mozdult, megáll, és a szinkron meg az újravalidálás parancsát adja), lépteti a verziót (`0.1.0` → `0.2.0`), a ciklus ágán lezárja a roadmapot, és megerősítés után beolvaszt — minden commit előtt titok-próbával; ha be van állítva telepítés, előtte telepít a teszt-környezetre, és dev-tesztet futtat. PR-es projektben izolált úton két lépés: `/as-create-pr`, majd `/as-merge`; központosított úton a `/as-create-pr` után a PR körét a CI viszi, a zöld pipa után a PR-t te olvasztod be. A PR-es lezárás izolált módban: lásd a [Telepítés](#telepítés) példáját.
+PR nélküli projektben (ez a példa) a ciklusvég ellenőrzi, hogy a validálás a mai fő ágon futott (ha a fő ág mozdult, megáll, és a szinkron meg az újravalidálás parancsát adja), lépteti a verziót (`0.1.0` → `0.2.0`), a ciklus ágán lezárja a roadmapot, és megerősítés után beolvaszt — minden commit előtt titok-próbával; ha be van állítva telepítés, előtte telepít a teszt-környezetre, és dev-tesztet futtat. PR-es projektben izolált úton két lépés: `/as-create-pr`, majd `/as-merge`; központosított úton a `/as-create-pr` után a PR körét a CI viszi, a zöld pipa után a PR-t te olvasztod be, és utána az `/as-finish-pr` zárja le a ciklust a gépeden. A PR-es lezárás izolált módban: lásd a [Telepítés](#telepítés) példáját.
 
 **Keletkezik:** `VERSION` `0.2.0`, a roadmapon `✅`, a ciklus a `main`-en.
 

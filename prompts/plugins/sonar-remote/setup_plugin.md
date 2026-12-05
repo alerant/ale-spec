@@ -25,16 +25,17 @@ properties) and name where you found them.
      `https://k8s.example.com:443/sonar`, and every Web API call goes under the prefix). Never put
      the prefix into `host` or `port`.
    Tip: `curl <scheme>://<host>:<port><path_prefix>/api/system/status` must answer `UP`.
-2. **Project key** (`project_key`) — the base key of the project on the server. On the developer's
-   machine every cycle gets its own Sonar project, `<project_key>-cycle-NN` (the plugin creates it
-   with the first analysis, after a baseline scan of the cycle's starting point); in CI the key is
-   used as it is (constant) for a pull request analysis, so there the project must already exist.
+2. **Project key** (`project_key`) — the key of the project on the server: every analysis goes
+   here, on the developer's machine and in CI alike (the first analysis of a cycle is preceded by a
+   baseline scan of the cycle's starting point; the rounds carry a label on the Activity page). On a
+   server without branch analysis (Community) the project shows the running cycle's branch until it
+   is merged. In CI of a paid edition it is a pull request analysis, so there the project must exist.
 3. **Organization** (`organization`) — only for SonarCloud (or a server that asks for it); else
    leave it empty.
 4. **The token's secret name** (`token_env`) — propose `<INSTANCE>_<NN>_TOKEN` in capitals from the
    instance name: for `02-sonar-remote` it is `SONAR_REMOTE_02_TOKEN`. Write only the **name** into
-   the config, never the value. Tell the developer to put `SONAR_REMOTE_02_TOKEN=<token>` into a
-   file of `.alespec-secrets/` themselves (generated on the Sonar UI: *My Account → Security*). Do
+   the config, never the value. Tell the developer to put `SONAR_REMOTE_02_TOKEN=<token>` into
+   `.alespec-secrets/local.env` themselves (open it in an editor — it is created if missing — and add the line) (generated on the Sonar UI: *My Account → Security*). Do
    not ask for the value, do not read it, do not write it anywhere. In CI the same name must be a
    secret of the CI platform, exported into the job; `SONAR_TOKEN` is accepted there as a fallback.
 5. **Scanner command** (`scanner_command`) — the default runs the official scanner container:
@@ -45,8 +46,14 @@ properties) and name where you found them.
    or `./gradlew sonar -Dsonar.projectKey={sonar_key} -Dsonar.host.url={sonar_url}`. Never write
    the address, the key or a token value into it: the scanner gets the token in the `SONAR_TOKEN`
    environment variable. Project-side scanner settings (sources, tests, **the coverage report
-   path**, exclusions) belong in `sonar-project.properties` or the build file — ask where they live,
-   and remind that without the coverage report the new-code coverage condition fails.
+   path**, exclusions) belong in `sonar-project.properties` or the build file — ask where they live. **The coverage report must come from the fast test command:** the plugin
+   runs at `validate_scan`, right after the fast tests, so a report made later (a goal bound to
+   `verify`, or the round's report step at its end) is missing or stale at the scan, and the
+   new-code coverage condition fails. Propose it for the stack: Maven — the JaCoCo `report` goal
+   bound to the `test` phase; Gradle — `test { finalizedBy jacocoTestReport }` with the XML report;
+   pytest — `--cov --cov-report=xml`; Jest / Vitest — `--coverage` with `lcov`. If the build file
+   does not exist yet, write it into the coverage line of the test framework section of
+   `conventions.md`, so the first cycle builds it that way. The check below names a gap it sees.
 6. **Where it runs** (`only_in_ci`, `skip_in_ci`) — both `false` by default (it runs on the
    developer's machine and in CI). The common company setup is `sonar-local` on the machine and
    `sonar-remote` in CI: then set `only_in_ci: true` here (and `sonar-local` keeps its default
@@ -73,3 +80,7 @@ At the end run:
 the instructions (an unreachable address, a missing or refused token) and offer to fix the
 setting; with `only_in_ci: true` on the developer's machine the check only looks at the settings
 (`SKIPPED`), the server is checked by the CI pre-check.
+
+A `⚠ coverage:` part in the message is not a failure: the build file will not give the scan a
+coverage report. Show it verbatim and offer the fix it names (a project change: as part of the
+running cycle, or the `Coverage` line of `conventions.md` for the cycle that creates the build file).

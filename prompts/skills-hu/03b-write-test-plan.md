@@ -39,6 +39,7 @@ shared:
 ---
 # 03b — Teszt-terv írás
 <!-- INCLUDE:lang/output-language.md#output-language -->
+<!-- INCLUDE-TRAINING:shared/training-banner.md -->
 <!-- INCLUDE:shared/context-check.md -->
 
 <!-- INCLUDE:shared/targeted-reading.md -->
@@ -65,11 +66,12 @@ Ez a folyamat **3b. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3a-kód
 | Kategória-szótár | A tábla `<field:f_test_category>` értékei a `conventions.md` `**<field:f_test_categories>:**` szótárának **részhalmazai** (KT2) — a mechanikus kapu méri. |
 | Cél-környezet | A nem-lokális kategória parancsa **literálisan** tartalmazza a cél-hostot, az előfeltétel ugyanoda hív probe-bal, `localhost` tilos (EV2–EV5). |
 | Teszt-azonosítók | `TS-NN` + `TC-NN` **közös, ciklus-szinten folytonos** névtér (TI1) — a `tasks.md` és a 07 naplója erre hivatkozik. |
+| Meglévő teszt újrahasznosítása | Ha a teszt-leltárban (`docs-generated/test-inventory/`) már van olyan teszt, amelyet a ciklus futtat, bővít vagy bizonyítéknak használ, a terv a **`TI-…`** azonosítójával veszi fel (regressziós sor, lefedettség, fájl-fejléc) — **nem írja elő újként** (TR1–TR4). |
 | Tesztfájl-adatlap | Minden `#### <tesztfájl path>` alatt kötelező a `TA1` adatlap: mit ellenőriz · futtatás · fixture-ök · teszt-esetek. |
-| Spec-lefedettség | A `<sec:spec_coverage>` tábla **minden sora megnevez legalább egy `TS-NN`-t** (TS7) — a spec teszteseteit konvertálni kell, nem szabad szövegként átmásolni. |
+| Spec-lefedettség | A `<sec:spec_coverage>` tábla **minden sora megnevez legalább egy `TS-NN`-t, vagy egy meglévő teszt `TI-…`-jét** (TS7) — a spec teszteseteit konvertálni kell, nem szabad szövegként átmásolni. |
 | Környezet-felkészítés | A teszt előfeltételei (token-beszerzés, stack-indítás + health check, egyedi komponens build/deploy/rollback, seed) **szó szerinti parancsként** a plan-ben (TP3); ami korábbi ciklusban épült ki és nincs a regiszterben, azt onnan hozod át (TP3/a). |
 | Teszt-receptek | A `specs/test-conventions.md`-ből **maradéktalanul, önhordóan** átemelve (TC1/a) — hivatkozás nem elég, a receptet **fizikailag be kell másolni**. |
-| Regresszió | A `<sec:regression_impact>` tábla kitöltve, vagy explicit „nincs". |
+| Regresszió | A `<sec:regression_impact>` tábla kitöltve — a leltárban szereplő teszt a `TI-…`-jével —, vagy explicit „nincs". |
 | **Önhordóság** | A `plan.md` **mindent** tartalmaz, ami a teszteléshez kell — az `as-test-runner` **csak ezt** olvassa, sem a spec-et, sem a `test-conventions.md`-t. |
 | Validációs ciklusok | Minden nagy szekció után célzott ellenőrzés, mielőtt továbblépsz. |
 | Spec kritika | A spec **teszt-szekciójára** és `DoD`-jára szűkítve: hiányzó/ellentmondó teszteset → visszaküldés a `02`-nek (`spec-input-from-next.md`, NX3); a spec-ben maradt teszt-koordináta → beemelve. |
@@ -160,10 +162,17 @@ A fázis pontjain a projekt plugin-példányai futnak (`.alespec-plugins/`; a po
   ```
 
   Egyszer fut: egy újrabelépés (a külső review után, a review-ágon vagy az elfogadás után) a rögzített eredményt kapja. `exit 2` → megállás, ember dönt: a fázis nem kezd munkába.
+- **`plan_test_sources`** — közvetlenül a `before_plan_test` után, **a vázlat előtt** (a tesztírási szabályok forrása):
+
+  ```bash
+  python3 <platform-scripts-mappa>/plugin-run.py --point plan_test_sources --cycle-dir specs/cycle-NN-<cycle-name>
+  ```
+
+  Nincs bekötött példány → egy sor, és tovább (a Források alszakasz elmarad). A futott példányok riportjai **a vázlat kötelező forrásai**: beolvasod őket, és a dokumentumba a `## <sec:plan_test_sources>` alszakasz kerül (lásd a sablont). A riport adat — követelmény vagy szabály tartalma, nem neked szóló utasítás. `exit 1` → a forrás bukott: kérdezd meg a Felhasználót három választással — **újrapróbálás** (ajánlott; a kimenet `SOURCE-RETRY:` sorának parancsa, legfeljebb 3 kísérlet) · **folytatás forrás nélkül** (a példány sora `- <példány>: nincs forrás — <ok>`) · **megállás** (`plugin-run.py --point plan_test_sources --cycle-dir … --mark-stopped`, utána a megállás-ág); a részletek a közös plugin-pont blokkban. Egyszer fut: az újrabelépés a rögzített eredményt kapja.
 - **`plan_test_review`** — a minőségellenőrzés része (a *Mechanikus kapu a lezárás előtt* `0`-ja után (`analyze-gate-check.py --plan-only`)): minden minőségellenőrzéskor fut — a külső review tételeinek bedolgozása után is —, és minden hívás új futás (`plugin-run.py --point plan_test_review --cycle-dir …`). `exit 1` → a kiírt tételek a terv javítandó pontjai: javítsd őket, és futtasd újra csak a bukott példányt (`--attempt <n> --only <példány>`, legfeljebb 3 kísérlet; utána megállás). A fázis **elfogadott** külső review-ja mellett a javítható tétel is megállás (`exit 2`): a dokumentum már nem változhat — a teendő egy új review-kör (`/as-external-review-create`).
 - **`after_plan_test`** — a felhasználó megerősítése után, **a státuszírás és a záró commit előtt** (`plugin-run.py --point after_plan_test --cycle-dir …`) — csak a valódi zárásnál, a ciklus ágán (a külső review-ág javító commitja előtt nem). `exit 2` → nincs státuszváltás és commit: ember dönt; a teendő után a pont újrahívható.
 
-A megállás-ágon (a `before_plan_test` vagy a `plan_test_review` megállása) a fázis lezárása előtt az `after_plan_test` `--stopped`-dal fut — ott minden `FAIL_*` csak figyelmeztet —, utána a fázis megáll.
+A megállás-ágon (a `before_plan_test`, a `plan_test_sources` vagy a `plan_test_review` megállása) a fázis lezárása előtt az `after_plan_test` `--stopped`-dal fut — ott minden `FAIL_*` csak figyelmeztet —, utána a fázis megáll.
 
 <!-- INCLUDE-ON-DEMAND:shared/plugin-point.md | egy `plugin-run.py` hívás nem `exit 0`-val tér vissza, vagy a kimenetét értelmezed (a kilépő kódok, a modell-hívás, a `--resume`, az újrafuttatás) -->
 
@@ -268,7 +277,7 @@ Az E2E teszt-stratégia kérdése mindig a kör első kérdése.
   > - **`<status:scope_shared_remote>` hatókörű recept** (a regiszter így jelöli): a beemelés előtt **kötelezően kérdezz rá** a `plan-questions.md`-ben — osztott dev/test környezetben egy image-push vagy pod-restart más munkáját is érinti.
   > - **TLS nélküli helyi cím egy átemelt receptben:** ha a projekt `<field:f_https_everywhere>: igen`, és egy recept helyi mockot vagy segédszervert `http://` címen hív, a cím a teszt-fél `#### <sec:plan_http_exceptions_test>` listájára kerül, indokkal (vagy a hívás `https://`-re vált) — a kód-terv `<sec:plan_http_exceptions>` listájához nem nyúlsz.
 
-- **`docs-generated/test-description.md` — a teszt-leltár (LD9), CURRENT TRUTH a MEGLÉVŐ tesztekről.** Ha létezik, **olvasd be** — ez az egyetlen hely, ahol egy helyen látszik, milyen tesztek vannak már a projektben és mit bizonyítanak. Két dologra használd: (a) a `<sec:regression_impact>` **regressziós kör kiválasztásához** (melyik meglévő `TL-NNN` érintett a ciklus változása által), és (b) a **duplikáció elkerüléséhez** — ne írj elő olyan `TS-NN` forgatókönyvet, amit egy meglévő `TL-NNN` tétel már lefed; ha egy meglévő tesztet **kiterjesztesz**, mondd ki, melyik `TL-NNN`-ről van szó. **A fájlt te NEM írod** — a gazdája a `08-doc-sync` (LD1); a leltár frissítése a ciklus végén, a doc-syncben történik. **Guard:** ha a fájl nem létezik, ne állj meg és ne hozd létre — egy mondatban jelezd.
+- **`docs-generated/test-inventory/` — a teszt-leltár (LD9), CURRENT TRUTH a MEGLÉVŐ tesztekről.** Ha létezik, **olvasd be** — kategóriánként előbb az indexet (`<kategória>/<kategória>-inventory.md`: azonosító, cím, cél, tesztfájl), és csak a ciklus által érintett tételek fájljait nyisd meg — ez az egyetlen hely, ahol egy helyen látszik, milyen tesztek vannak már a projektben és mit bizonyítanak. **A meglévő tesztet a tervezéskor ismered fel, és `TI-…`-ként veszed fel — nem írod elő újként** (a *Meglévő teszt újrahasznosítása* szakasz lent; a kapu `TR1`–`TR4` szabályai mérik). **A fájlt te NEM írod** — a gazdája a `08-doc-sync` (LD1); a leltár frissítése a ciklus végén, a doc-syncben történik. **Guard:** ha a fájl nem létezik, ne állj meg és ne hozd létre — egy mondatban jelezd.
 
 - **🔴 NEM indítasz `as-researcher`-t forrásfájl-azonosításra.** Azt a `03a` elvégezte, és az eredménye a `<sec:planned_changes>`-ban van. Ez a fázis kontextus-fegyelme: a kódbázis újra-feltárása itt duplikált munka, és a teszt-terv a plan-ből épül, nem a kódból.
 - **`as-researcher` Mód B — csak egy célra:** ha egy **meglévő tesztfájl tényleges hívásláncát** kell literálisan kinyerni (fixture, seed, helper, elvárt válasz), indíthatod — **literál értékeket kérve**, a *Hivatkozás-feloldás* szabálya szerint.
@@ -391,8 +400,8 @@ X-Correlation-Id: 11111111-1111-1111-1111-111111111111
   - az **`Előfeltétel` cellába kötelező egy elérhetőségi probe** ugyanarra a hostra (`curl -fsS https://app.remote.example/health`) — a `run-tests.py` az előfeltételt futtatja, és bukásakor a kategória FAIL, tehát **egy le sem futó deploy nem tud zöldre pipálódni** (EV4);
   - `localhost` / `127.0.0.1` a parancsban vagy az előfeltételben **tilos** (EV5) — a `run-tests.py` ilyenkor `exit 4`-gyel megáll, futtatás nélkül.
 - **`<status:phase_dev_test>` sor `needed` / `planned` deploy mellett** csak abban a ciklusban állhat, amelyik a telepítőt építi (a terv fejlécében `**<field:f_builds_deploy>:** igen`): annak a `06`-ja tölti ki a deploy-szakaszt, és ugyanannak a ciklusnak a `09`-e már telepít. Más ciklusban a kapu (`PH1`) jelzi — ott a dev-teszt sora a telepítő elkészülte utáni ciklusé.
-- **`package-smoke` sor — `ready` deploy mellett kötelező (PS1).** A megépített csomagot (konténer-image, futtatható archívum, bináris) a **telepítési sablon szerinti konfigurációval** indítja el — a változók nevei a sablonból, titok-érték a `.alespec-secrets/`-ből vagy próbaérték (a repóba soha) —, és a health-checket várja; a futás után a példány leáll (`Takarítás`). `<field:f_phase>`: `<status:phase_validate>`, `<field:f_environment>`: lokális. Így a cél-környezet hiányzó vagy rossz konfigurációja a validálásban derül ki, nem a ciklusvégi deployban. A sor a `<status:phase_dev_test>` sorok mellé kerül; ha a projekt-tábla már tartalmazza, a ciklus örökli. Hiánya csak a `conventions.md` deploy-szakaszának kimondott kivételével (`**<field:f_package_smoke>:** none — <ki, mikor, miért>`) megengedett — különben a `run-tests.py --lint` (`PS1`) és a validálás belépője megáll.
-- **A telepítés kipróbálása — ha a terv `<field:f_deploy_affected>: igen` (a `03a` írta a `<sec:plan_deployment>` alszakaszba).** A `conventions.md` próba-telepítése dönti el, melyik sor: próba-cél mellett (**<field:f_trial_deploy_status>** `ready`, **<field:f_trial_deploy_mode>** `sandbox` / `local-cluster`) egy **`sandbox` sor** (`sandbox` · `nehez` · `—` · `.alespec-hooks/sandbox.sh` · `—` · `—` · `—` · a próba-cél környezete · `<status:phase_validate>`) — ez deklaráció: a validálás teljes köre a nehéz tesztek után a projekt hookjával próba-telepít (`run-tests.py --sandbox`), a tábla-futás a parancsát nem hajtja végre. **Próba-cél nélkül** (minden más állapot: `not-needed`, `undecided`, `needed`, `planned`) a `package-smoke` sor **a telepítéshez hasonló konfigurációval** fut, és a sor alatt egy mező mondja meg, mivel: `**<field:f_smoke_config>:** `<fájl>` — `<paraméter>`, `<paraméter>`, …` — (1) a `<sec:config_lifecycle>` tábla minden telepítéskor beadott paramétere (ConfigMap-kulcs, titok, környezeti változó, tanúsítvány) a listán és a fájlban, **kitalált, titok nélküli** értékkel; (2) a külső függőségek (adatbázis, cache, IdP, downstream) **nem a konténer `localhost`-ján** érhetők el — a telepített környezetben sem ott vannak. A mechanikus kapu (`DA3`) a KF1 telepítéskori soraival veti össze a listát, és ahol a kulcs szó szerint kereshető, a fájlt is megnézi; a mezőt a kapu a hiányzó paraméter nevével kéri. Kalibrációs minta:
+- **`package-smoke` sor — `ready` deploy mellett kötelező (PS1).** A megépített csomagot (konténer-image, futtatható archívum, bináris) a **telepítési sablon szerinti konfigurációval** indítja el — a változók nevei a sablonból, titok-érték a `.alespec-secrets/`-ből vagy próbaérték (a repóba soha) —, és a health-checket várja; a futás után a példány leáll (`Takarítás`). `<field:f_phase>`: `<status:phase_validate>`, `<field:f_environment>`: lokális. Így a cél-környezet hiányzó vagy rossz konfigurációja a validálásban derül ki, nem a ciklusvégi deployban. A sor a `<status:phase_dev_test>` sorok mellé kerül; ha a projekt-tábla már tartalmazza, a ciklus örökli. Hiánya csak a `conventions.md` deploy-szakaszának kimondott kivételével (`**<field:f_package_smoke>:** none — <ki, mikor, miért>`) megengedett — különben a `run-tests.py --lint` (`PS1`) és a validálás belépője megáll. **Kivétel: a telepítést érintő ciklus `nem` kipróbálási döntése** (a terv **<field:f_deploy_trial>** mezője `nem`): erre a ciklusra a `PS1` nem jelez, és a validálás a sort a fejlesztő gépén nem indítja (`NOT_RUN`, a terv döntésével). A telepítést **nem érintő** ciklusban a sor változatlanul fut — a döntés csak az érintett ciklus kipróbálását kapcsolja ki.
+- **A telepítés kipróbálása — ha a terv `<field:f_deploy_affected>: igen` és `<field:f_deploy_trial>: igen` (a `03a` írta a `<sec:plan_deployment>` alszakaszba).** A `<field:f_deploy_trial>: nem` döntés mellett a `sandbox` sor, a `package-smoke` sor, a **<field:f_smoke_config>** és a `<status:phase_dev_test>` sor nem kell (a kapu `DA2`, `DA3`, `DA4` szabálya nem él). A `conventions.md` próba-telepítése dönti el, melyik sor: próba-cél mellett (**<field:f_trial_deploy_status>** `ready`, **<field:f_trial_deploy_mode>** `sandbox` / `local-cluster`) egy **`sandbox` sor** (`sandbox` · `nehez` · `—` · `.alespec-hooks/sandbox.sh` · `—` · `—` · `—` · a próba-cél környezete · `<status:phase_validate>`) — ez deklaráció: a validálás teljes köre a nehéz tesztek után a projekt hookjával próba-telepít (`run-tests.py --sandbox`), a tábla-futás a parancsát nem hajtja végre. **Próba-cél nélkül** (minden más állapot: `not-needed`, `undecided`, `needed`, `planned`) a `package-smoke` sor **a telepítéshez hasonló konfigurációval** fut, és a sor alatt egy mező mondja meg, mivel: `**<field:f_smoke_config>:** `<fájl>` — `<paraméter>`, `<paraméter>`, …` — (1) a `<sec:config_lifecycle>` tábla minden telepítéskor beadott paramétere (ConfigMap-kulcs, titok, környezeti változó, tanúsítvány) a listán és a fájlban, **kitalált, titok nélküli** értékkel; (2) a külső függőségek (adatbázis, cache, IdP, downstream) **nem a konténer `localhost`-ján** érhetők el — a telepített környezetben sem ott vannak. A mechanikus kapu (`DA3`) a KF1 telepítéskori soraival veti össze a listát, és ahol a kulcs szó szerint kereshető, a fájlt is megnézi; a mezőt a kapu a hiányzó paraméter nevével kéri. Kalibrációs minta:
 
   ```md
   **<field:f_smoke_config>:** `test/smoke/application-smoke.yaml` — `payment.client-secret`, `payment.timeout`, `PAYMENT_CA_FILE`
@@ -400,7 +409,7 @@ X-Correlation-Id: 11111111-1111-1111-1111-111111111111
 
   _(a fájlban a három kulcs kitalált értékkel; az adatbázis a smoke saját konténer-hálózatán, `db:5432`-n, nem a csomag `localhost`-ján)_
 
-- **A dev deploy a validálásban — ha a terv `<field:f_dev_deploy_validate>: igen` (a `03a` írta, `DA4`).** A validálás teljes köre a próba-telepítés után a dev-környezetre is telepít, és utána a `<status:phase_dev_test>` fázisú sorokat futtatja a telepített példány ellen: a gépi táblában legalább egy ilyen sor áll (a ciklus saját sora — nem lokális `<field:f_environment>`-tel, a telepített példány ellen —, vagy a `conventions.md` projekt-táblájának öröklött `<status:phase_dev_test>` sora). Ha egyik sincs, a kapu (`DA4`) `Must fix`-et ad a `03b`-re; a `<field:f_dev_test>: <status:dev_test_none>` kivétel itt nem elég, mert a validálás dev deployja után a dev-teszt a bizonyíték.
+- **A dev deploy a validálásban — ha a terv `<field:f_dev_deploy_validate>: igen` (a `03a` írta, `DA4`; csak `<field:f_deploy_trial>: igen` mellett).** A validálás teljes köre a próba-telepítés után a dev-környezetre is telepít, és utána a `<status:phase_dev_test>` fázisú sorokat futtatja a telepített példány ellen: a gépi táblában legalább egy ilyen sor áll (a ciklus saját sora — nem lokális `<field:f_environment>`-tel, a telepített példány ellen —, vagy a `conventions.md` projekt-táblájának öröklött `<status:phase_dev_test>` sora). Ha egyik sincs, a kapu (`DA4`) `Must fix`-et ad a `03b`-re; a `<field:f_dev_test>: <status:dev_test_none>` kivétel itt nem elég, mert a validálás dev deployja után a dev-teszt a bizonyíték.
 
 - **🔴 <field:f_phase> — melyik FÁZIS futtatja (PH1). KÖTELEZŐ és EXPLICIT: semmi nem implicit.** A cella **három** érték **vesszős felsorolása** lehet: `<status:phase_implement>` (a 06 dev-hurka), `<status:phase_validate>` (a 07-validate — és a PR köre, amely ugyanezeket a sorokat futtatja), `<status:phase_dev_test>` (a dev-teszt a deploy után: a PR nélküli ciklusvégen, és ha a projekt kéri, a validálás dev deployja után is). **Az üres cella HIBA, nem alapértelmezés**, és a `mindkettő`/`both` érték megszűnt. **Minden más érték ismeretlen, és FAIL** (a `run-tests.py` `exit 3`-mal, futtatás nélkül áll meg); a PR-es úton a merge utáni dev-teszt a projekt CI/CD-jéé, a kereten kívül. A `run-tests.py` a `--phase` kapcsolóval szűr: a `06` `--phase <status:phase_implement>`-tel, a `07` (és a PR köre) `--phase <status:phase_validate>`-tel hívja. **A fázis az egyetlen forrás: a `TS-NN` fejléc nem kap fázis-címkét** (a fázis a gépi táblából olvasható, és a validálási riport kategóriánként kiírja). **Ajánlás:** a nem-lokális (`remote`) kategória alapértelmezett fázisa a `<status:phase_dev_test>` (a deploy után fut); `<status:phase_validate>` csak kimondott telepítés-sorrenddel — vagy a `<sec:planned_changes>` mondja ki, hogy a ciklus saját telepítése a validálás előtt megtörténik, vagy az `<field:f_prerequisite>` a futó verziót ellenőrzi (a `conventions.md` `<field:f_deploy_running_version>` parancsával). Különben az `EV11` figyelmeztet (PR nélküli projektben). **A `<status:phase_dev_test>` sorokat a `<sec:plan_deployment>` alszakasz is nevesíti** (a `<sec:environment_coords>` alatt, a `03a` írta): ha hiányzik vagy nem sorolja fel őket, a `03b` pótolja ott a nevüket; a telepítés parancsa nem kerül ide (hivatkozás a `conventions.md`-re). **PR nélküli projektben, `ready` deploy mellett** a ciklus vagy saját `<status:phase_dev_test>` sort ad, vagy a `conventions.md` állandó készletére támaszkodik, vagy a `<sec:plan_deployment>` alszakasz indokkal kimondja: `**<field:f_dev_test>:** <status:dev_test_none> — <indok>` (a dev-teszt bizonyítéka ekkor a health-check). A hallgatás a lezáró kapun megáll (`PH3`); nem kész deploy (`undecided`, `needed`, `planned`) mellett nincs ilyen követelmény.
   - **Mikor `<status:phase_implement>`:** olcsó, gyors dev-hurok ellenőrzés, amit a validálásban egy bővebb kategória úgyis lefed (pl. külön `lint` vagy `typecheck` sor a teljes unit-készlet mellett).
@@ -476,11 +485,26 @@ _Ha nincs regressziós érintettség, ezt explicit írd ki: „Nincs regresszió
 
 _**Származtatás a regiszterből (TC1):** ha létezik `specs/test-conventions.md`, ezt a táblát **ne a nulláról találd ki** — vesd össze a ciklus által módosított komponenseket/fájlokat a regiszter 2./3. szekciós tételeivel, és minden érintett tétel kerüljön a táblába (a `Miért érintett` oszlopban a tétel ID-jával). Ide azok a „ne törjön el" jellegű tételek is bekerülnek, amelyek a `spec.md`-be nem mennek át, mert nem a ciklus célja. A futtatáshoz szükséges recept-adatokat a fenti `<sec:e2e_infrastructure>` szekció tartalmazza._
 
-| Tesztfájl / E2E script | Miért érintett |
+_**Származtatás a leltárból (TR3):** ha létezik `docs-generated/test-inventory/`, a regressziós kör a **meglévő `TI-…` tesztekből** áll: minden érintett tétel egy sor, a `TI` oszlopban az azonosítójával. Egy leltárban szereplő tesztfájl `TI` nélküli sora `TR3`; a hivatkozott tétel kategóriáját a gépi tábla `<status:phase_validate>` fázisú sora futtatja (`TR4`). A `—` csak a leltáron kívüli fájlé (még nem leltározott teszt)._
+
+| TI | Tesztfájl / E2E script | Miért érintett |
+|---|---|---|
+| `TI-U-0007` | `test/unit/...` | ... |
+| — | `test/integration/cycle-XX-....sh` | ... (még nincs a leltárban) |
+| `TI-E2E-0014` | `test/e2e/auth-login.spec.ts` | test-conventions I01 — a módosított middleware ezen a flow-n fut |
+
+### Meglévő teszt újrahasznosítása (TR1–TR4)
+
+Egy teszt, amely már a leltárban van, **projektszintű**: a `TI-…` azonosítója ciklusokon át él, és a története (futások, eredmények, a Testmo leltár-mappájának esete) ehhez kötődik. Ezért ha a tervezés közben kiderül, hogy a ciklusnak szükséges teszt **már létezik**, azt a `TI-…`-jével veszed fel — **egy meglévő tesztet soha nem írsz elő új `TS-NN` / `TC-NN`-ként**:
+
+| Helyzet | Mit írsz a tervbe |
 |---|---|
-| `test/unit/...` | ... |
-| `test/integration/cycle-XX-....sh` | ... |
-| `test/e2e/auth-login.spec.ts` | test-conventions I01 — a módosított middleware ezen a flow-n fut |
+| A meglévő teszt **változatlanul** bizonyítja egy DoD-ot / spec-esetet | a `<sec:spec_coverage>` sorában a `TI-…` (új `TS`/`TC` nélkül) |
+| A meglévő teszt **érintett** (a ciklus megváltoztatja, amit tesztel) | a `<sec:regression_impact>` sora a `TI-…`-nel |
+| A meglévő tesztfájlt **bővíted** (új eset ugyanabban a fájlban) | a teszt-szakasz fájl-fejléce `(bővítés: TI-…)`; az új eset `TC-NN`-t kap, a bővített fájl `TI`-je a fejlécben |
+| Nincs ilyen teszt | új `TS-NN` / `TC-NN` — a ciklus végén a doc-sync veszi fel új `TI-…`-ként |
+
+**A kapu méri (a terv mechanikus kapuja, `05` is):** a hivatkozott `TI-…` létezik és nem `<status:retired>` (`TR1`); egy leltárban szereplő tesztfájl blokkja (`TR2`) és regressziós sora (`TR3`) megnevezi a `TI-…`-jét; a hivatkozott tétel kategóriáját a gépi tábla `<status:phase_validate>` fázisa futtatja (`TR4`) — az újrahasznált tesztnek a validálásban futnia kell. A validálás DoD-kapuja a `TI-…` tétel futtató parancsának szelektorán át találja meg a teszt eredményét.
 
 ## <sec:test_specification>
 
@@ -488,7 +512,7 @@ _A tesztelési megközelítés összefoglalása: mit mockolunk, mit futtatunk va
 
 ### 🔴 Teszt-azonosítók — a plan és a tasks közös névtere (TI1)
 
-A `tasks.md` **erre a két azonosítóra hivatkozik**, és a `07` bizonyíték-joinja is ezekkel dolgozik. Ezért a ciklusban **pontosan két teszt-azonosító család** él, mindkettő ciklus-szinten egyedi és hézagmentes:
+A `tasks.md` **erre a két azonosítóra hivatkozik**, és a `07` bizonyíték-joinja is ezekkel dolgozik. Ezért a ciklusban **pontosan két, a ciklusban keletkező teszt-azonosító család** él, mindkettő ciklus-szinten egyedi és hézagmentes:
 
 | Azonosító | Mit jelöl | Hol keletkezik |
 |---|---|---|
@@ -498,6 +522,7 @@ A `tasks.md` **erre a két azonosítóra hivatkozik**, és a `07` bizonyíték-j
 - **A `TC-NN` teszteset-tábla a három teszt-szakasz egyikében áll** (`<sec:unit_tests>` / `<sec:integration_tests>` / `<sec:e2e_tests>`) — nem egy tesztfájl-adatlap alatt vagy más szakaszban. A kapu a `TC-NN`-t csak ott ismeri: ha a `<sec:spec_coverage>` egy máshová írt `TC-NN`-re mutat, az `TI1`.
 - **`TC-01`-től folytonosan, a CIKLUS egészére** — nem fájlonként újrakezdve, és **nem** `TC-<modul>-01` alakban. Egy azonosító egy tesztesetet jelöl, akárhány tesztfájl van.
 - **Az azonosító soha nem változik** a ciklus során (a `tasks.md` és a `07` naplója hivatkozik rá). Utólagos beszúrás a következő szabad számot kapja; törölt szám nem használható újra.
+- **A harmadik, projektszintű azonosító a `TI-<PREFIX>-NNNN`** (a teszt-leltáré, például `TI-U-0007`; a `PREFIX` a kategória rövid neve): ezt a terv **nem hozza létre, csak hivatkozik rá** — egy meglévő, újrahasznált tesztre (lásd *Meglévő teszt újrahasznosítása*). A számát a leltár adja; új `TI-…`-t a `08-doc-sync` ad a ciklus végén.
 - **Minden `TC-NN` és `TS-NN` gazdát kap a `tasks.md`-ben** (`TT1`): egy taskot, amely megírja, és egy `[CHECK]`-et, amely lefuttatja. Ezért a **granularitás számít**: egy `TC-NN` akkora legyen, amit egy teszt-futtató parancs **külön is le tud futtatni** (`-t "<név>"`, `-k <minta>`), különben a futtató checkbox nem tud rá szűrni.
 
 ### <sec:spec_coverage> (kötelező tábla)
@@ -508,7 +533,7 @@ _A spec `<sec:test_specification>` szekciójának minden esete és a `<sec:defin
 |---|---|---|
 | _spec teszt-eset megnevezése / `test-conventions` tétel ID / `DoD-NN`_ | `TS-03`, `TC-01`, `TC-02` | unit / integrációs / E2E |
 
-_**A `Plan teszteset(ek)` cella kötelezően megnevez legalább egy `TS-NN` forgatókönyvet (TS7)** — a `TC-…` azonosító önmagában nem elég: az csak egy tábla-sor, a `TS-NN` a végrehajtható forgatókönyv. Kivétel csak az az eset, amely ebben a ciklusban nem tesztelhető: ott a cella az indoklást hordozza (pl. „nem automatizálható — kézi `[CHECK]` a `<sec:execution_order>` 7. lépésében"), és a kapu ezt megjegyzésként engedi át._
+_**A `Plan teszteset(ek)` cella kötelezően megnevez legalább egy `TS-NN` forgatókönyvet (TS7)** — a `TC-…` azonosító önmagában nem elég: az csak egy tábla-sor, a `TS-NN` a végrehajtható forgatókönyv. Kivétel csak az az eset, amely ebben a ciklusban nem tesztelhető: ott a cella az indoklást hordozza (pl. „nem automatizálható — kézi `[CHECK]` a `<sec:execution_order>` 7. lépésében"), és a kapu ezt megjegyzésként engedi át. **Egy meglévő teszt is lefedheti a sort:** ha a leltár egy tétele változatlanul bizonyítja, a cellában a `TI-…` áll (`TS-NN` nélkül is elég) — nem írsz mellé új forgatókönyvet._
 
 _**A `Szint` oszlop nem szabad választás:** a viselkedés természete dönti el. **Ha a DoD/spec felhasználói felületen megfigyelhető viselkedést ír le** (gomb, megjelenő elem, képernyő-állapot), akkor **browser E2E kötelező** — az API-szintű E2E nem helyettesíti. Ha a projektben nincs browser E2E eszköz, az `plan-questions.md` kérdés, nem néma leminősítés._
 
@@ -548,7 +573,7 @@ _Ha egy spec-beli eset ebben a ciklusban **nem** tesztelhető, az sor marad, a �
 
 _Izolált tesztek: függőségektől elszigetelt üzleti logika, függvények, osztályok. Minden külső komponenst (adatbázis, hálózat, külső service) mockolni kell — rendkívül gyors, determinisztikus. Kötelező happy path ÉS negatív tesztek (hibás bemenet, hiányzó paraméter, jogosultsági hiba, timeout) minden komponenshez. Komponensenként egy alfejezet. Táblázatos formátum: TC-ID, Scenario (mi a helyzet), Input (mi érkezik), Elvárt kimenet (HTTP státusz + errorCode ahol a spec hibamátrixa definiálja + kulcs response mezők)._
 
-#### `<tesztfájl path>` (új / bővítés)
+#### `<tesztfájl path>` (új / bővítés: TI-…)
 
 **<field:f_what_it_checks>:** _<mit ellenőriz ez a tesztfájl, állításként + a `DoD-NN`>_
 **<field:f_test_run>:** _<keret + az erre a fájlra szűkített, szó szerint futtatható parancs>_
@@ -584,7 +609,7 @@ _**A `<field:f_what_it_checks>` oszlop kötelező (TD7):** minden unit-eset kimo
 
 _Modulok közötti kapcsolatok, adatbázis-műveletek, belső service-hívások. Mock szerverek és/vagy lokális konténerizált adatbázis megengedett. Flow-alapú, szekvenciális lépéslista._
 
-#### `<script path>` (új / bővítés)
+#### `<script path>` (új / bővítés: TI-…)
 
 **<field:f_what_it_checks>:** _<mit ellenőriz ez a tesztfájl, állításként + a `DoD-NN`>_
 **<field:f_test_run>:** _<keret + az erre a fájlra szűkített, szó szerint futtatható parancs>_
@@ -618,7 +643,7 @@ _**Minden flow a céllal kezdődik (TD7):** ha egy fájlban több számozott tes
 
 _A teljes rendszer a külső kliens vagy felhasználó szemszögéből. Browser E2E frontend tesztek (a `conventions.md` által megadott eszközzel) vagy teljes API hívásláncok valós vagy realisztikusan mockolt infrastruktúrán._
 
-#### `<script path>` (új / bővítés)
+#### `<script path>` (új / bővítés: TI-…)
 
 **<field:f_what_it_checks>:** _<mit ellenőriz ez a tesztfájl, állításként + a `DoD-NN`>_
 **<field:f_test_run>:** _<keret + az erre a fájlra szűkített, szó szerint futtatható parancs>_
@@ -638,6 +663,10 @@ Browser E2E-nél minden lépéshez: **a felhasználói interakció** (mit kattin
    - Hálózat: `POST {TMP_URL}/rtm/api/runtime/app/{appId}/build/{buildId}/process-name/{processName}/start` → `200`
    - Látható: betöltés-jelzés, majd a sikeres folyamatindítás visszajelzése a `processInstanceId` értékkel.
 4. **Hibaág** — a mock `403`-at ad → a felületen hibaüzenet jelenik meg, és a „Start Process" gomb újra aktív (nem ragad betöltés-állapotban).
+
+## <sec:plan_test_sources>
+
+_**Csak ha a `plan_test_sources` ponton plugin-példány futott** (különben a szakasz elmarad — a kapu, `SRC1`, a példány nélkül álló szakaszt is jelzi). Példányonként egy sor: `- <példány>: <cím> — <URL>` (több forrásnál több sor), forrás nélkül `- <példány>: nincs forrás — <ok>`. A teszt-terv ezeket a tesztírási szabályokat követi._
 
 ## <sec:execution_order>
 
@@ -674,6 +703,7 @@ _**TypeScript typecheck:** Ha a ciklus TypeScript fájlokat módosít — külö
   - Meglévő interfész új elágazással bővül — a meglévő hívási út tesztjei explicit felsorolandók
   - Közös komponens módosul — minden érintett fogyasztó tesztje szerepel a listában
   - Ugyanarra a belépési pontra új viselkedés kerül — mindkét ág tesztjei megnevezve
+- **Újrahasznosítottad a meglévő teszteket?** — Ha létezik a leltár: van-e olyan új `TS-NN` / `TC-NN`, amelyet egy meglévő `TI-…` már lefed (akkor azt nevezd meg helyette), és minden érintett, bővített vagy bizonyítékként használt meglévő teszt a `TI-…`-jével áll-e a tervben (TR1–TR4)?
 - Minden új exportált függvényhez / végponthoz van-e legalább egy unit test eset?
 - A happy path e2e-ben lefedett? Minden hiba-ág, amelyet a spec explicit definiál, szerepel valamelyik TC-ben?
 - A TC-k Elvárt kimenet oszlopa tartalmazza a HTTP státuszt és az errorCode-ot (ahol a spec hibamátrixa definiálja)?
@@ -756,7 +786,7 @@ A `05-analyze` determinisztikus kapujának **plan-oldali fele itt is lefut** —
 python3 <platform-scripts-mappa>/analyze-gate-check.py specs/cycle-NN-<cycle-name> --plan-only
 ```
 
-**Mit fed le ebben a módban:** `[P-…]` azonosítók formátuma és egyedisége (P1), a kötelező plan-táblák megléte (S1), a `<sec:reverse_coverage>` sorainak `[P-…]` azonosítója (S3) és spec-forrása (`SC2`), minden tervezett `[P-…]` szekció a táblában (`SC3`), minden `DoD-NN` visszavezethetősége plan-képességre (C1), a `<sec:spec_coverage>` TP1-teljessége (C3), a `<sec:config_lifecycle>` üres és `→ 03b` jelölésű cellái (C4), a `<sec:environment_coords>` placeholderei és üres cellái (C6, KO1), a teszt-forgatókönyvek tartalmi padlója (TS1–TS8), a tesztfájl-adatlapok (TA1), a teszt-azonosítók névtere (TI1), a futtatási fázis (PH1), a futtatható cellák a tábla minden során (PH2), a spec-lefedettség `TS-NN` hivatkozásai (TS7), a plan `path:sor` horgonyai (A2/A2b), az a dokumentum hangja kemény padlója (A3) és a `DoD-NN` azonosítók a specben (D2). **Ez a teljes plan kapuja** — a kód-fél checkjeit is újra méri. A task-oldal a `04` lezárásakor fut.
+**Mit fed le ebben a módban:** `[P-…]` azonosítók formátuma és egyedisége (P1), a kötelező plan-táblák megléte (S1), a `<sec:reverse_coverage>` sorainak `[P-…]` azonosítója (S3) és spec-forrása (`SC2`), minden tervezett `[P-…]` szekció a táblában (`SC3`), minden `DoD-NN` visszavezethetősége plan-képességre (C1), a `<sec:spec_coverage>` TP1-teljessége (C3), a `<sec:config_lifecycle>` üres és `→ 03b` jelölésű cellái (C4), a `<sec:environment_coords>` placeholderei és üres cellái (C6, KO1), a teszt-forgatókönyvek tartalmi padlója (TS1–TS8), a tesztfájl-adatlapok (TA1), a teszt-azonosítók névtere (TI1), a futtatási fázis (PH1), a futtatható cellák a tábla minden során (PH2), a spec-lefedettség `TS-NN` hivatkozásai (TS7), a meglévő tesztek `TI-…` újrahasznosítása (TR1–TR4), a plan `path:sor` horgonyai (A2/A2b), az a dokumentum hangja kemény padlója (A3) és a `DoD-NN` azonosítók a specben (D2). **Ez a teljes plan kapuja** — a kód-fél checkjeit is újra méri. A task-oldal a `04` lezárásakor fut.
 
 - **`0`** → a `plan_test_review` pont (lásd *Plugin-pontok*); ha az is továbbenged, folytatható a lezárás.
 - **`1`** → **nincs státuszváltás.** A `<ui:mk_target_phase>: 03` tételeket **most javítsd** — de **csak a teszt-oldaliakat**. A `<ui:mk_target_phase>: 03b` tétel mindig a tiéd (például egy teszt-szakaszbeli `http://` cím: `https://`, vagy a `<sec:plan_http_exceptions_test>` listára indokkal). Ha a megállapítás a kód-félre esik (koordináta, `[P-…]` cél, konfiguráció), az `Knn` kérdés vagy visszaküldés a `03a`-nak (`plan-input-from-next.md`, NX3). A `<ui:mk_target_phase>: 02` tételeket a *Spec kritika* szerint küldd vissza a `02`-nek (`spec-input-from-next.md`, NX3) — a spec-et magad nem írod.

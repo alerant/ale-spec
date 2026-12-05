@@ -136,6 +136,7 @@ Describe 'install-plugin.ps1' {
         $r.Out | Should -Match ([regex]::Escape('semgrep 1.0.0 installed (code only) into: claude, codex'))
         $r.Out | Should -Match ([regex]::Escape('webhook 1.0.0 installed (code only) into: claude, codex'))
         $r.Out | Should -Match ([regex]::Escape('/as-project-setup plugins'))
+        $r.Out | Should -Match 'No agent restart needed'
         foreach ($d in '.claude/scripts', '.codex/scripts') {
             Join-Path $PROJ "$d/plugins/semgrep/run.py" | Should -Exist
             Join-Path $PROJ "$d/plugins/webhook/plugin.json" | Should -Exist

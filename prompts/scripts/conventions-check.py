@@ -21,14 +21,19 @@ Használat:
         2 = nincs `conventions.md`
 
   conventions-check.py upgrade [--conventions conventions.md] [--json] [--apply]
+      A `8`-as formátum tételei: a `Tesztfájl-helyek` tábla új `Prefix` oszlopa — kategóriánként a
+      javasolt prefix (a teszt-leltár azonosítójának kategória-része, `TI-<PREFIX>-NNNN`; a felhasználó
+      jóváhagyja, egy eltérő választást a jóváhagyás után a cellában írsz át) —, és ha a régi,
+      egyfájlos `docs-generated/test-description.md` megvan, az átalakítása (`test-inventory-check.py
+      --migrate`, az `--apply` után).
       A `7`-es formátum tételei egy régebbi `conventions.md`-ben (a `/as-project-setup frissítés`
       táblájához): a `## Statikus és biztonsági ellenőrzések` tábla minden sora egy gyári `command`
       plugin-példány lesz az `implement_check` ponton (`.alespec-plugins/<NN>-<név>/config.json`: a
       sor neve, a parancsa szó szerint — a `{round}` helyőrző `{out_dir}`-re írva —, a `priority` a
       sorok sorrendjében), a szakasz törlődik (a kimondottan üres táblánál csak ez), és a jelölő
-      `7`-re emelkedik. Egy `plugin:` sor nem példány (a régi plugin-modell maradéka): a sor
+      a mai formátumra emelkedik. Egy `plugin:` sor nem példány (a régi plugin-modell maradéka): a sor
       kimarad, és egy figyelmeztető sor mondja ki. A régi plugin-tartalmat (a `Kódelemzés` és a
-      Sonar-szakasz) nem vezeti át. Az `--apply` a jóváhagyás után írja; a jelölőt csak `6`-os
+      Sonar-szakasz) nem vezeti át. Az `--apply` a jóváhagyás után írja; a jelölőt csak `6`-os vagy `7`-es
       fájlon emeli (a régebbi formátum többi tételét a `frissítés` maga vezeti át); a létrehozott
       példányok `check`-jét a `frissítés` futtatja (`plugin-run.py --check <példány>`).
         0 = nincs tétel (a fájl már `7`-es), vagy az `--apply` lefutott
@@ -143,10 +148,74 @@ def instance_slug(name):
     return s[:INSTANCE_MAX - 3].rstrip("-")
 
 
+LEGACY_INVENTORY = "docs-generated/test-description.md"
+MANUAL_WORDS = ("manual", "kézi", "kezi")
+
+
+def suggest_prefixes(cats):
+    """{kategória: javasolt prefix}: egyszavas név → a kezdőbetű (`unit` → `U`), többszavas → a név
+    nagybetűvel (`e2e-dev` → `E2E-DEV`); ütközésnél a teljes név, aztán számozva. A minta nélküli
+    kategória csak akkor kap, ha kézi (`manual` → `M`)."""
+    out, used = {}, set()
+    for cat, globs in cats:
+        if not globs and not any(w in cat.lower() for w in MANUAL_WORDS):
+            out[cat] = ""
+            continue
+        words = [w for w in re.split(r"[-_\s]+", cat) if w]
+        cands = ([words[0][0].upper()] if len(words) == 1 and words[0][0].isalpha() else []) \
+            + ["-".join(w.upper() for w in words)]
+        pick = next((c for c in cands if c and c[0].isalpha() and c not in used), None)
+        if pick is None:
+            base = cands[-1] if cands[-1][:1].isalpha() else "T" + cands[-1]
+            k = 2
+            while f"{base}{k}" in used:
+                k += 1
+            pick = f"{base}{k}"
+        used.add(pick)
+        out[cat] = pick
+    return out
+
+
+def locations_table(text):
+    """A `### Tesztfájl-helyek` tábla: (fejléc sor-index, [(sor-index, kategória, globok)], van-e Prefix
+    oszlop) a sorokra bontott szövegben, vagy None."""
+    from doc_parsers import MD_ROW_RE, MD_SEPARATOR_RE, section_body, split_cells
+    lines = text.split("\n")
+    body = section_body(text, sec("cv_test_execution"))
+    if not body:
+        return None
+    start = text.find(body)
+    first = text[:start].count("\n")
+    head, rows, has_prefix = None, [], False
+    for i in range(first, first + body.count("\n") + 1):
+        if i >= len(lines):
+            break
+        m = MD_ROW_RE.match(lines[i])
+        if not m:
+            if head is not None and rows:
+                break
+            continue
+        if MD_SEPARATOR_RE.match(lines[i]):
+            continue
+        cells = [c.strip().strip("`").strip() for c in split_cells(m.group(1))]
+        low = [c.lower() for c in cells]
+        if head is None:
+            if "glob" in low:
+                head, has_prefix = i, "prefix" in low
+            continue
+        glob = cells[low.index("glob") if "glob" in low else 1] if len(cells) > 1 else ""
+        rows.append((i, cells[0], [] if glob in ("", "—", "-") else [glob]))
+    return (head, rows, has_prefix) if head is not None else None
+
+
 def upgrade_items(text, plugins_dir=None):
-    """A `7`-es formátum tételei: a statikus tábla sorai (példány), a szakasz törlése, a jelölő.
-    {"items": […], "format": a mostani jelölő, "section": (kezdet, vég) | None}."""
+    """A `7`-es és a `8`-as formátum tételei: a statikus tábla sorai (példány), a szakasz törlése; a
+    `Tesztfájl-helyek` tábla `Prefix` oszlopa (kategóriánként a javasolt prefix — a teszt-leltár
+    azonosítójának kategória-része, a felhasználó jóváhagyásával), a régi egyfájlos teszt-leltár
+    átalakítása; a jelölő. {"items": […], "format": a mostani jelölő, "section": (kezdet, vég) | None,
+    "prefixes": {kategória: prefix}}."""
     items = []
+    prefixes = {}
     marker = format_marker(text)
     found = static_section(text)
     if found:
@@ -168,9 +237,16 @@ def upgrade_items(text, plugins_dir=None):
                           "instance": f"{nn:02d}-{instance_slug(row['name'])}",
                           "command": row["command"].replace("{round}", "{out_dir}"), "priority": prio})
         items.append({"what": "section", "title": sec("cv_static_checks")})
+    table = locations_table(text)
+    if table and not table[2]:
+        prefixes = suggest_prefixes([(c, g) for _i, c, g in table[1]])
+        for cat, pre in prefixes.items():
+            items.append({"what": "prefix", "category": cat, "new": pre or "—"})
+    if plugins_dir and (Path(plugins_dir).parent / LEGACY_INVENTORY).is_file():
+        items.append({"what": "migrate", "path": LEGACY_INVENTORY})
     if marker is None or marker < CONVENTIONS_FORMAT:
         items.append({"what": "marker", "found": marker, "new": CONVENTIONS_FORMAT})
-    return {"items": items, "format": marker, "section": found[:2] if found else None}
+    return {"items": items, "format": marker, "section": found[:2] if found else None, "prefixes": prefixes}
 
 
 def apply_upgrade(text, plan, root):
@@ -184,10 +260,22 @@ def apply_upgrade(text, plan, root):
                "run": [{"point": "implement_check", "priority": it["priority"]}], "teardown": [],
                "plugin_settings": {"cmd": it["command"]}}
         (d / "config.json").write_text(json.dumps(cfg, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    if plan.get("prefixes"):
+        table = locations_table(text)
+        if table and not table[2]:
+            lines = text.split("\n")
+            head = table[0]
+            lines[head] = lines[head].rstrip().rstrip("|").rstrip() + " | Prefix |"
+            if head + 1 < len(lines) and re.match(r"^\s*\|[\s:|-]+\|\s*$", lines[head + 1]):
+                lines[head + 1] = lines[head + 1].rstrip() + "---|"
+            for i, cat, _g in table[1]:
+                pre = plan["prefixes"].get(cat) or ""
+                lines[i] = lines[i].rstrip().rstrip("|").rstrip() + (f" | `{pre}` |" if pre else " | — |")
+            text = "\n".join(lines)
     if plan["section"]:
         start, end = plan["section"]
         text = text[:start] + text[end:].lstrip("\n")
-    if plan["format"] == CONVENTIONS_FORMAT - 1:
+    if plan["format"] is not None and plan["format"] >= CONVENTIONS_FORMAT - 2:
         text = re.sub(r"(\*\*" + re.escape(fld("f_conventions_format")) + r":\*\*[ \t]*`?)\d+",
                       lambda m: m.group(1) + str(CONVENTIONS_FORMAT), text, count=1)
     return text
@@ -219,7 +307,9 @@ def cmd_upgrade(args):
     made = [it["instance"] for it in plan["items"] if it["what"] == "instance"]
     if made:
         print(ui("cc_up_check", cmds="\n".join(f"  plugin-run.py --check {n}" for n in made)))
-    if plan["format"] not in (None, CONVENTIONS_FORMAT - 1) and plan["format"] < CONVENTIONS_FORMAT:
+    if any(it["what"] == "migrate" for it in plan["items"]):
+        print(ui("cc_up_migrate_next", path=LEGACY_INVENTORY))
+    if plan["format"] is not None and plan["format"] < CONVENTIONS_FORMAT - 2:
         print(ui("cc_up_older", v=plan["format"]))
     return 0
 
@@ -231,6 +321,10 @@ def _upgrade_line(it):
         return ui("cc_up_plugin_row", name=it["name"])
     if it["what"] == "section":
         return ui("cc_up_section", title=it["title"])
+    if it["what"] == "prefix":
+        return ui("cc_up_prefix", category=it["category"], prefix=it["new"])
+    if it["what"] == "migrate":
+        return ui("cc_up_migrate", path=it["path"])
     return ui("cc_up_marker", found=it["found"] if it["found"] is not None else "—", new=it["new"])
 
 

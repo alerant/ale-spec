@@ -37,6 +37,7 @@ shared:
 ---
 # Quick-flow validation and code review
 <!-- INCLUDE:lang/output-language.md#output-language -->
+<!-- INCLUDE-TRAINING:shared/training-banner.md -->
 <!-- INCLUDE:shared/context-check.md -->
 
 <!-- INCLUDE:shared/file-writes.md -->
@@ -101,13 +102,13 @@ The caller may give two parameters in the input (see "The parameters of the call
      - **a `${…}` variable is set nowhere** (a listed category of the table of `conventions.md` references it, but it is neither in the environment nor in the `.alespec-secrets/` folder) → **stop before the round**, and name the variable to the user: it has to be set in `.alespec-secrets/<file>` (`NAME=value`) or as an env var. This is a missing piece of the environment, not the failure of the category — you open no round and start no fixer.
    - **The `PRODUCT-CHANGE` and `QUICK-CATEGORY` lines — the kind of the round.** The entry prints whether the cycle has a product change (`PRODUCT-CHANGE: yes|no — <reason>`; by the `## <sec:cv_support_code>` table of `conventions.md`), and next to `no`, whether there is a runnable quick category (`QUICK-CATEGORY: yes|no — <reason>`). **`no` + `yes` → a support-code round:** every round of the phase is `round-log.py open --type support`, and only the fast tests run (the quick categories of `<field:f_validation_categories>`); the static layer, the code review, the heavy tests, the trial deploy, the dev deploy, the tasks and report gates are left out — with a `<status:skipped> — no product change` line in the step table; green → PASS (`failure-counter.py … --result PASS --round-type support`), red → the usual fix loop, then a support-code round again. **`no` + `no`** → the full round runs, and the first line of the step table states: the cycle would be a support-code cycle, but there is no runnable quick category. **`yes`** → the full round. The decision belongs to the line of the entry — not to the exit code of `run-tests.py`, and not to your own judgement.
 
-3.b **Does the cycle affect the deployment — a machine decision, without a field.** `spec-plan.md` has no `<field:f_deploy_affected>` field: the decision comes from the diff of the cycle (since the main branch) and the file references of `spec-plan.md`, by the `files` rows of the `## <sec:cv_deploy_conditions>` table of `conventions.md` (it does not measure the `config` conditions here — the quick-flow has no configuration lifecycle table):
+3.b **Does the cycle affect the deployment, and does the validation try it out — a machine decision.** `spec-plan.md` has no `<field:f_deploy_affected>` field: the fact comes from the diff of the cycle (since the main branch) and the file references of `spec-plan.md`, by the `files` rows of the `## <sec:cv_deploy_conditions>` table of `conventions.md` (it does not measure the `config` conditions here — the quick-flow has no configuration lifecycle table):
 
    ```bash
    python3 <platform-scripts-mappa>/run-tests.py --deploy-affected specs/cycle-NN_quick-flow_<cycle-name>
    ```
 
-   `YES` (`exit 0`) → the full round runs a trial deploy after the heavy tests (step 3/b below; without a trial target `package-smoke` protects, and the review checks that the configuration of the smoke is deployment-like — the quick-flow has no configuration lifecycle table for the gate to compare it with); If the project also asks for a dev deploy during validation, the full round, after the trial deploy, also deploys onto the shared dev environment (step 3/c below, with the `<status:phase_dev_test>` rows of the project table); `NO` (`exit 1`) → the steps are skipped, the report states it in one line. The decision goes into the first round block of the report.
+   The output is two lines: the fact (`DEPLOY-AFFECTED: yes|no — <reason>`) and the decision (`DEPLOY-TRIAL: yes|no — <reason>`; the **<field:f_deploy_trial>** field of `spec-plan.md`, written by the quick-flow based on the User's answer — **a missing field = `yes`**). The exit code belongs to the decision. `exit 0` → the full round runs a trial deploy after the heavy tests (step 3/b below; without a trial target `package-smoke` protects, and the review checks that the configuration of the smoke is deployment-like — the quick-flow has no configuration lifecycle table for the gate to compare it with); If the project also asks for a dev deploy during validation, the full round, after the trial deploy, also deploys onto the shared dev environment (step 3/c below, with the `<status:phase_dev_test>` rows of the project table); `exit 1` → the steps are skipped (for a cycle that is not affected; or with the plan's `no` decision — then the `package-smoke` row does not start either, its exempting row as step 3 describes), the report states it in one line. The decision goes into the first round block of the report.
 
 3.c **HTTPS everywhere — a warning.** If `conventions.md` says `<field:f_https_everywhere>: yes`, one call lists the `http://` addresses of `spec-plan.md` (by the `HT1` rule of the full flow, with the `<sec:plan_http_exceptions>` list of `spec-plan.md`): `python3 <platform-scripts-mappa>/analyze-gate-check.py specs/cycle-NN_quick-flow_<cycle-name> --http-only`. The output is a **warning**, it does not stop the round: write it in one line into the first round block of the report, and the review treats a mock / helper server started on plain HTTP as `Must fix`.
 
@@ -118,12 +119,13 @@ The caller may give two parameters in the input (see "The parameters of the call
 4. **Runnability gate (PH2) — every row of the project-level table, BEFORE the round:**
 
    ```bash
-   python3 <platform-scripts-mappa>/run-tests.py --table-source conventions --lint
+   python3 <platform-scripts-mappa>/run-tests.py --table-source conventions --lint \
+     --round-dir specs/cycle-NN_quick-flow_<cycle-name>/test-report/<val-folder>/round-01
    ```
 
    - **`exit 0`** → the validation can start;
    - **`exit 1`** → the printed cell holds something other than a command (an explanation, a parenthesised remark): this is a **mechanical** error — fix the cell in the table of `conventions.md` (only the command stays), leave the other columns of the row alone, and run it again.
-   - **`✗ PS1`** → next to a `ready` deploy the project table has no `package-smoke` row, and no exception either: the validation does not start — the deploy section of `/as-project-setup` adds the row or the exception.
+   - **`✗ PS1`** → next to a `ready` deploy the project table has no `package-smoke` row, and no exception either (with the `no` decision of a cycle that affects the deployment it does not signal — that is why the call gets the round folder): the validation does not start — the deploy section of `/as-project-setup` adds the row or the exception.
 
 <!-- INCLUDE:shared/python-cmd.md -->
 

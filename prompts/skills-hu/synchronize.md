@@ -1,5 +1,5 @@
 ---
-name: as-synchronize-cycle
+name: as-synchronize
 description: "(descriptions.json)"
 output:
   - "a ciklus ága a friss fő branch-csel (A és C ág)"
@@ -10,8 +10,9 @@ scripts:
   - "scripts/phase-commit.py"
   - "scripts/cycle-status.py — hol tart a ciklus, és melyik hibajegy vár bedolgozásra"
 ---
-# Synchronize cycle — a ciklus szinkronizálása
+# Synchronize — szinkronizálás (a ciklus ága, a felfüggesztés, a hibajavítás)
 <!-- INCLUDE:lang/output-language.md#output-language -->
+<!-- INCLUDE-TRAINING:shared/training-banner.md -->
 
 Ez **nem fázis**, hanem segédparancs: **irányít és könyvel**, a fázisokat a felhasználó futtatja. **Egy belépő, három ág** — a helyzetet a lemezről és a gitből olvasod, nem a beszélgetésből:
 

@@ -212,9 +212,11 @@ Describe 'install.ps1' {
     }
 
     # @case T1-015 switches=Platform,Path
-    It 'T1-015 nem interaktív alapértelmezés: projekt hu, izolált' {
-        Install-Ok @('-Platform', 'claude') | Out-Null
-        Get-Content (Join-Path $PROJ '.claude/scripts/lang-keys.json') -Raw | Should -Match '"lang": "hu"'
+    It 'T1-015 nem interaktív alapértelmezés: projekt en, izolált' {
+        $r = Install-Ok @('-Platform', 'claude')
+        # a záró üzenet: minden ágenst újra kell indítani a célprojektben
+        $r.Out | Should -Match 'RESTART EVERY AGENT in the target project\.'
+        Get-Content (Join-Path $PROJ '.claude/scripts/lang-keys.json') -Raw | Should -Match '"lang": "en"'
         Join-Path $PROJ '.ci' | Should -Not -Exist
     }
 
@@ -452,6 +454,32 @@ Describe 'install.ps1' {
         Get-Content (Join-Path $SRC 'history') -Raw | Should -Match ([regex]::Escape("LAST_PROJECT_PATH=$PROJ"))
     }
 
+    # @case T1-118 platforms=claude
+    It 'T1-118 interaktív: a célmappa git-tárolójából felismert szolgáltató: DETECTED, és az Enter ezt választja' {
+        & git -C $PROJ init -q
+        & git -C $PROJ remote add origin 'git@github.com:acme/shop.git'
+        $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '', '')
+        $r.Code | Should -Be 0
+        $r.Out | Should -Match 'GitHub DETECTED'
+        $r.Out | Should -Not -Match 'GitLab DETECTED'
+        $r.Out | Should -Match 'Enter: \[default: GitHub — detected\]'
+        $r.Out | Should -Match 'Git provider: GitHub'
+        & git -C $PROJ remote remove origin
+        $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '', '')
+        $r.Out | Should -Match 'Local \(no PR\) DETECTED'
+        $r.Out | Should -Match 'Git provider: Local \(no PR\)'
+    }
+
+    # @case T1-119 platforms=claude
+    It 'T1-119 interaktív: a célmappában már telepített platform sora: Already installed (<verzió>)' {
+        Install-Ok @('-Platform', 'claude') | Out-Null
+        $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '', '')
+        $r.Code | Should -Be 0
+        $r.Out | Should -Match 'Claude Code Already installed \('
+        $r.Out | Should -Not -Match 'Cursor Already installed'
+        $r.Out | Should -Not -Match 'Codex CLI Already installed'
+    }
+
     # @case T1-051 errors="The folder does not exist:"
     It 'T1-051 interaktív: nem létező, majd létező mappa' {
         $r = Invoke-Install -Stdin @((Join-Path $PROJ 'nincs'), $PROJ, '4', '', '', '', '')
@@ -497,7 +525,7 @@ Describe 'install.ps1' {
 
     # @case T1-056
     It 'T1-056 interaktív: magyar prompt, angol projekt' {
-        $r = Invoke-Install -Stdin @($PROJ, '4', 'x', '2', '2', '', '')
+        $r = Invoke-Install -Stdin @($PROJ, '4', 'x', '2', '1', '', '')
         $r.Code | Should -Be 0
         $r.Out | Should -Match 'Please choose 1 or 2.'
         Get-Content (Join-Path $PROJ '.claude/scripts/lang-keys.json') -Raw | Should -Match '"lang": "en"'
@@ -860,7 +888,7 @@ Describe 'install.ps1' {
         @((Get-Reg '.agents/alespec-install.json').displaced) | Should -Contain '.agents/skills/as-version/SKILL.md'
         $v = & python3 (Join-Path $PROJ '.agents/scripts/alespec-version.py') --verify | Out-String
         $LASTEXITCODE | Should -Be 1
-        $v | Should -Match ([regex]::Escape('hiányzik (egy másik platform telepítése felülírta): .agents/skills/as-version/SKILL.md'))
+        $v | Should -Match ([regex]::Escape('missing (overwritten by the installation of another platform): .agents/skills/as-version/SKILL.md'))
         $r = Invoke-Install -ArgList @('-Platform', 'antigravity', '-Path', $PROJ, '-Force', '-SddMode', 'centralized', '-CiAgent', 'cursor')
         $r.Code | Should -Be 0
         @((Get-Reg '.codex/alespec-install.json').displaced) | Should -Contain '.agents/skills/as-version/SKILL.md'
@@ -1376,7 +1404,9 @@ Describe 'install.ps1' {
     # @case T1-113 switches=TrainingMode platforms=claude
     It 'T1-113 -TrainingMode: a három skill a gyakorló változat, a nyilvántartás kulcsa, az ON sor' {
         $r = Install-Ok @('-Platform', 'claude', '-PromptLang', 'hu', '-ProjectLang', 'hu', '-TrainingMode')
-        $r.Out | Should -Match 'Training mode: ON'
+        $r.Out | Should -Match 'TRAINING MODE — DO NOT USE IN PRODUCTION'
+        # a sor a nyitóképernyőn (a „Welcome” blokk alatt) és az összefoglalóban is áll
+        ([regex]::Matches($r.Out, 'TRAINING MODE — DO NOT USE IN PRODUCTION')).Count | Should -BeGreaterOrEqual 2
         foreach ($s in @('as-05-analyze', 'as-07-validate', 'as-validate-quick-flow')) {
             Join-Path $PROJ ".claude/skills/$s/SKILL.md" | Should -FileContentMatch 'alespec:training-version'
         }
@@ -1390,6 +1420,29 @@ Describe 'install.ps1' {
         $r.Code | Should -Be 2
         $r.Out | Should -Match '-TrainingMode only works with -SddMode isolated\.'
         @(Get-ChildItem -Force $PROJ).Count | Should -Be 0
+    }
+
+    # @case T1-117 switches=TrainingMode platforms=claude
+    It 'T1-117 -TrainingMode interaktívan: a nyelvekre kérdez, a ciklusvég-menü kimarad (izolált)' {
+        $r = Invoke-Install -ArgList @('-TrainingMode') -Stdin @($PROJ, '4', '2', '3', '', '')
+        $r.Code | Should -Be 0
+        $r.Out | Should -Match 'Which language should the PROMPTS be in\?'
+        $r.Out | Should -Match 'Which language should the PROJECT be in\?'
+        # a projekt-nyelv: 1) English [default] · 2) Hungarian; a tervezettek szürkén, nem választhatók
+        $r.Out | Should -Match '1\) English \[default\]'
+        $r.Out | Should -Match 'Polish   \(coming soon\)'
+        $r.Out | Should -Match 'German   \(coming soon\)'
+        $r.Out | Should -Match 'Spanish  \(coming soon\)'
+        # a szürke sorok mindkét nyelvi menüben (prompt és projekt), a lengyel az utolsó
+        ([regex]::Matches($r.Out, 'Polish   \(coming soon\)')).Count | Should -Be 2
+        $r.Out | Should -Match '(?s)German   \(coming soon\).*Spanish  \(coming soon\).*Polish   \(coming soon\)'
+        $r.Out | Should -Match 'Please choose 1 or 2\.'
+        $r.Out | Should -Not -Match 'How does a cycle close\?'
+        $reg = Get-Content (Join-Path $PROJ '.claude/alespec-install.json') -Raw
+        $reg | Should -Match '"prompt_lang": "hu"'
+        $reg | Should -Match '"project_lang": "en"'
+        $reg | Should -Match '"training_mode": true'
+        Join-Path $PROJ '.ci' | Should -Not -Exist
     }
 
     # @case T1-115 switches=TrainingMode platforms=claude

@@ -301,6 +301,10 @@ def check_install(combo, dest):
             head = f.read_text(encoding="utf-8").split("---")[1] if f.read_text(encoding="utf-8").startswith("---") else ""
             if re.search(r"^effort:", head, re.M):
                 problems.append(f"{f.relative_to(dest)}: `effort:` a `reasoning-effort:` helyett")
+            # a Copilot CLI az ismeretlen kulcsra minden ágens-indításkor figyelmeztet (mérve: 1.0.116)
+            extra = [k for k in ("role", "called_by", "inputs", "outputs", "shared") if re.search(rf"^{k}:", head, re.M)]
+            if extra:
+                problems.append(f"{f.relative_to(dest)}: a Copilot számára ismeretlen kulcs: {', '.join(extra)}")
     elif "phase-effort.json" in have_scripts:
         problems.append(f"{layout.SCRIPTS_DIR[plat]}/phase-effort.json: csak Copilot-telepítésben állhat")
     problems += _check_plugins(combo, dest, sdir)
@@ -988,25 +992,32 @@ def training_content_problems(stem, text, src_text):
             if need not in text and need.replace("<platform-scripts-mappa>", "") not in text:
                 p.append(f"hiányzik: `{need}`")
     else:
-        for bad in ("as-test-reviewer", "as-implement-fixer", "as-review-fixer"):
-            if bad in agents:
-                p.append(f"a subagent-listán: `{bad}`")
-        for bad in ("contract-guard.py", "--snapshot"):
-            if bad in text:
-                p.append(f"a javító hurok lépése maradt: `{bad}`")
-        need = ["run-tests.py", "validate_scan", 'round-log.py step', '--skip-category "sandbox|',
-                '--skip-category "dev-deploy|', "--require-review", "failed-validation.py next",
-                "--result stop"]
+        # a rövid javító hurok (legfeljebb három kör): a két javító ágens és a két kapu megvan,
+        # a tesztek átnézése és a megerősítő teljes kör nincs; a körkorlát után gyakorló elfogadás
+        if "as-test-reviewer" in agents:
+            p.append("a subagent-listán: `as-test-reviewer`")
+        for need_agent in ("as-implement-fixer", "as-review-fixer"):
+            if need_agent not in agents:
+                p.append(f"nincs a subagent-listán: `{need_agent}`")
+        # a kör gépi részét a `training-round.py` végzi (legfeljebb két kör, egy javítás)
+        need = ["training-round.py run", "--type full", "--type quick", "training-round.py close",
+                "training-round.py fix-begin", "training-round.py fix-end", "training-round.py accept",
+                "--require-review", "failed-validation.py next", "--result stop", "--only <"]
+        if "--max-fixes 2" in text or "--type full --timestamp" in text:
+            p.append("a régi, kézi kör-lépések maradtak (`--max-fixes 2` / a kézi `round-log.py open`)")
         if stem == "07-validate":
-            need += ["report-gate-check.py", "test-substance-check.py", "dod-check.py", "phase-commit.py --phase 07"]
+            need += ["phase-commit.py --phase 07"]
         else:
-            need += ["phase-commit.py --phase validate-quick-flow"]
+            need += ["--flow quick-flow", "phase-commit.py --phase validate-quick-flow"]
         for n in need:
             if n not in text:
                 p.append(f"hiányzik: `{n}`")
     if "as-reviewer" not in agents and stem != "05-analyze":
         p.append("nincs `as-reviewer` a subagent-listán")
     return p
+
+
+TRAINING_AGENT_MARK = {"hu": "## Gyakorló telepítés —", "en": "## Training installation —"}
 
 
 def _training_case(platform):
@@ -1024,9 +1035,28 @@ def _training_case(platform):
             problems += [f"{lang}: {x}" for x in check_install(training, dt)]
             a, b = tree_hashes(dn), tree_hashes(dt)
             diff = sorted(r for r in set(a) | set(b) if a.get(r) != b.get(r))
-            want = sorted(layout.skill_file(platform, s) for s in TRAINING_SKILLS)
+            # a három gyakorló skill, és minden fájlt író skill, amely a gyakorló figyelmeztetést
+            # (`<!-- INCLUDE-TRAINING:… -->`) csak gyakorló telepítésben kapja meg
+            banner = {f.stem for f in (ROOT / "prompts" / f"skills-{lang}").glob("*.md")
+                      if "<!-- INCLUDE-TRAINING:" in f.read_text(encoding="utf-8")}
+            # az ágensek közül azok, amelyek gyakorló blokkot (`<!-- INCLUDE-TRAINING:… -->`) kapnak: a rövid
+            # review és a könnyű javítás csak gyakorló telepítésben áll bennük
+            tagents = sorted(f.stem for f in (ROOT / "prompts" / f"agents-{lang}").glob("*.md")
+                             if "<!-- INCLUDE-TRAINING:" in f.read_text(encoding="utf-8"))
+            want = sorted({layout.skill_file(platform, s) for s in set(TRAINING_SKILLS) | banner}
+                          | {layout.agent_file(platform, a) for a in tagents})
             if diff != want:
-                problems.append(f"{lang}: az eltérés nem pontosan a három skill: {diff[:8]}")
+                extra, missing = sorted(set(diff) - set(want)), sorted(set(want) - set(diff))
+                problems.append(f"{lang}: az eltérés nem pontosan a gyakorló és a figyelmeztető skillek és ágensek: "
+                                f"több {extra[:5]}, hiányzik {missing[:5]}")
+            for a in tagents:
+                rel = layout.agent_file(platform, a)
+                tn, tt = (dn / rel).read_text(encoding="utf-8"), (dt / rel).read_text(encoding="utf-8")
+                mark = TRAINING_AGENT_MARK[lang]
+                if mark in tn or "INCLUDE-TRAINING" in tn:
+                    problems.append(f"{lang}: {rel}: az ÉLES telepítésben is benne a gyakorló blokk")
+                if mark not in tt:
+                    problems.append(f"{lang}: {rel}: a gyakorló telepítésből hiányzik a gyakorló blokk")
             pdir = layout.PLATFORM_DIR[platform]
             ia = json.loads((dn / pdir / "alespec-install.json").read_text(encoding="utf-8"))
             ib = json.loads((dt / pdir / "alespec-install.json").read_text(encoding="utf-8"))

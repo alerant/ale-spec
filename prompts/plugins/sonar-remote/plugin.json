@@ -2,7 +2,7 @@
   "contract": 1,
   "name": "sonar-remote",
   "type": "command",
-  "version": "1.1.0",
+  "version": "1.2.8",
   "description": "Sonar code analysis on an existing server (company SonarQube, SonarCloud, a server under a path prefix) with the Quality Gate verdict; pull request analysis in CI.",
   "defaults": {
     "run": [

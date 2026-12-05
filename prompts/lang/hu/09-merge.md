@@ -35,11 +35,11 @@ _Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben — a par
 
 _Hibajavító ciklusnál, ha a `bugfix-01/bug-report.md` `Felfüggesztett ciklus` mezője egy ciklust nevez meg, és az még felfüggesztve áll, a parancs helyett a folytatása:_
 > `Commit: <azonosító> — <üzenet>`
-> *<doc-link:`/as-synchronize-cycle`|skills-and-agents#as-synchronize-cycle>*
+> *<doc-link:`/as-synchronize`|skills-and-agents#as-synchronize>*
 > ⚠ *A hibajavító ciklus kész — a felfüggesztett ciklus most folytatható: `<cycle-NN-név>`, ág `<ág>`; ott állt meg: <az első le nem zárt fázisa>.*
 > *Előtte futtass egy `/clear` parancsot a kontextus kiürítéséhez:*
 > ```
-> /as-synchronize-cycle input: @specs/<cycle-NN-név>
+> /as-synchronize input: @specs/<cycle-NN-név>
 > ```
 > *Visszaváltsak most a `<ág>` ágra?*
 
@@ -158,9 +158,9 @@ _Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben:_
 > **A válasz végén: kattintható link a hibaleírásra és a `dev-test-report.md`-re.**
 
 <!-- ANCHOR:zaro-uzenet-create-pr -->
-> *"A PR megnyitva: `<PR link>`. A ciklus ága felküldve, a `cycle-status.md` frissítve. A ciklus még nyitott: a PR köre zárja — a fő branch behozása, a validálás a `test-report/pr-validate/` mappába, és a beolvasztás. Izolált SDD-ben ezt az `as-merge` végzi. Központosított SDD-ben a CI/CD indítja automatikusan a PR megnyitására, a beolvasztás nélkül: a zöld pipa után a PR-t te (vagy a PR elfogadója) olvasztod be a szolgáltatónál."*
+> *"A PR megnyitva: `<PR link>`. A ciklus ága felküldve, a roadmapban a ciklus lezárva (`✅` — a PR-rel együtt olvad be), a `cycle-status.md` frissítve. A PR köre — a fő branch behozása, a validálás a `test-report/pr-validate/` mappába, és a beolvasztás — izolált SDD-ben az `as-merge` dolga. Központosított SDD-ben a CI/CD indítja automatikusan a PR megnyitására, a beolvasztás nélkül: a zöld pipa után a PR-t te (vagy a PR elfogadója) olvasztod be a szolgáltatónál. Ha a PR-t a szolgáltató felületén olvasztjátok be, a beolvasztás után az `as-finish-pr` zárja le a ciklust a gépeden."*
 
-Utána a `phase-close.py` kimenete, **szó szerint**. Ha az utolsó sora a visszaváltás kérdése (központosított úton egy felfüggesztett ciklus vár), várd meg a választ — ez az egyetlen kivétel a „szó szerint, utána semmi” alól:
+Utána a `phase-close.py` kimenete, **szó szerint**:
 
 ```bash
 python3 <platform-scripts-mappa>/phase-close.py --phase 09a --result pass --cycle specs/cycle-NN-<cycle-name>
@@ -175,22 +175,16 @@ _Izolált SDD (`SDD mode: isolated`):_
 > ```
 > /as-merge input: @specs/cycle-NN-<cycle-name>
 > ```
+> _Ha a PR-t nem a gépedről, hanem a szolgáltató felületén olvasztjátok be, a beolvasztás után az `/as-finish-pr input: @specs/cycle-NN-<cycle-name>` zárja le a ciklust._
 
-_Központosított SDD (`SDD mode: centralized`) — `/clear` és parancs nélkül:_
+_Központosított SDD (`SDD mode: centralized`):_
 > `Commit: <azonosító> — <üzenet>`
-> *<doc-link:a PR köre a központi CI-ben|centralized-ci>*
+> *<doc-link:`/as-finish-pr`|skills-and-agents#as-finish-pr>*
 > <ui:pc_09a_centralized>
-
-_Hibajavító ciklusnál, ha a `bugfix-01/bug-report.md` `Felfüggesztett ciklus` mezője egy ciklust nevez meg, és az még felfüggesztve áll, a parancs helyett a folytatása:_
-> `Commit: <azonosító> — <üzenet>`
-> *<doc-link:`/as-synchronize-cycle`|skills-and-agents#as-synchronize-cycle>*
-> ⚠ *A hibajavító ciklus kész — a felfüggesztett ciklus most folytatható: `<cycle-NN-név>`, ág `<ág>`; ott állt meg: <az első le nem zárt fázisa>.*
-> <ui:pc_resume_09a_centralized>
 > *Előtte futtass egy `/clear` parancsot a kontextus kiürítéséhez:*
 > ```
-> /as-synchronize-cycle input: @specs/<cycle-NN-név>
+> /as-finish-pr input: @specs/cycle-NN-<cycle-name>
 > ```
-> *Visszaváltsak most a `<ág>` ágra?*
 
 <!-- ANCHOR:zaro-uzenet-merge -->
 > *"A PR körének validálása zöld volt (vagy kimondottan kihagyva, mert a helyi validálás ugyanerre a kódra szólt), a bizonyítéka a `test-report/pr-validate/` mappában, és a ciklus beolvadt a fő branch-be — a ciklus lezárult, és a `<X.Y.Z>` verziót állította elő (`VERSION`)."*
@@ -211,10 +205,10 @@ _Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben — a par
 
 _Hibajavító ciklusnál, ha a `bugfix-01/bug-report.md` `Felfüggesztett ciklus` mezője egy ciklust nevez meg, és az még felfüggesztve áll, a parancs helyett a folytatása:_
 > `Commit: <azonosító> — <üzenet>`
-> *<doc-link:`/as-synchronize-cycle`|skills-and-agents#as-synchronize-cycle>*
+> *<doc-link:`/as-synchronize`|skills-and-agents#as-synchronize>*
 > ⚠ *A hibajavító ciklus kész — a felfüggesztett ciklus most folytatható: `<cycle-NN-név>`, ág `<ág>`; ott állt meg: <az első le nem zárt fázisa>.*
 > *Előtte futtass egy `/clear` parancsot a kontextus kiürítéséhez:*
 > ```
-> /as-synchronize-cycle input: @specs/<cycle-NN-név>
+> /as-synchronize input: @specs/<cycle-NN-név>
 > ```
 > *Visszaváltsak most a `<ág>` ágra?*

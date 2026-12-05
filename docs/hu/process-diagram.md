@@ -133,7 +133,7 @@ flowchart TD
     P07_Run -- "zöld (teljes kör 1-3. lépés)" --> P07_Review
     P07_Run -. "bukott teszt / plugin-tétel / DoD<br/>(a review nem is fut)" .-> DocReport
     P07_Review --> DocReport
-    P07_Review -- "teljes kör, a ciklus a telepítést érinti" --> P07_Sandbox["próba-telepítés: .alespec-hooks/sandbox.sh<br/>down → up → smoke → (bukáskor diag) → down<br/>egy próba-célba — a dev-környezet futó példányához nem nyúl"]:::dev
+    P07_Review -- "teljes kör, a ciklus a telepítést érinti, és a terv döntése igen" --> P07_Sandbox["próba-telepítés: .alespec-hooks/sandbox.sh<br/>down → up → smoke → (bukáskor diag) → down<br/>egy próba-célba — a dev-környezet futó példányához nem nyúl"]:::dev
     P07_Sandbox --> P07_DevDeploy["dev deploy, ha a projekt kéri: run-tests.py --dev-deploy<br/>deploy → health-check → dev-teszt a közös dev-környezeten<br/>(egyszeri megerősítés a futás elején; visszaállítás csak megálláskor)"]:::dev
     P07_DevDeploy --> DocReport
     P07_DevDeploy -. "exit 4: környezeti hiba → megállás + visszaállítás" .-> P07_Stop

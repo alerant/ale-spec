@@ -74,11 +74,14 @@ FRAMEWORK_FIELDS = ("plugin", "enabled", "run", "teardown", "timeout", "plugin_s
 # őket, csak megvalósítják. A `plugins.md` ábrája ugyanezeket a neveket mutatja.
 POINTS = (
     ("cycle_open", "after_cycle_open"),
-    ("spec", "before_spec"), ("spec", "spec_review"), ("spec", "after_spec"),
-    ("plan_code", "before_plan_code"), ("plan_code", "plan_code_review"), ("plan_code", "after_plan_code"),
-    ("plan_test", "before_plan_test"), ("plan_test", "plan_test_review"), ("plan_test", "after_plan_test"),
+    ("spec", "before_spec"), ("spec", "spec_sources"), ("spec", "spec_review"), ("spec", "after_spec"),
+    ("plan_code", "before_plan_code"), ("plan_code", "plan_code_sources"), ("plan_code", "plan_code_review"),
+    ("plan_code", "after_plan_code"),
+    ("plan_test", "before_plan_test"), ("plan_test", "plan_test_sources"), ("plan_test", "plan_test_review"),
+    ("plan_test", "after_plan_test"),
     ("tasks", "before_tasks"), ("tasks", "after_tasks"),
     ("analyze", "before_analyze"), ("analyze", "analyze_scan"), ("analyze", "after_analyze"),
+    ("manual_test_plan", "after_manual_test_plan"),
     ("implement", "before_implement"), ("implement", "implement_check"), ("implement", "after_implement"),
     ("validate", "before_validate"), ("validate", "validate_scan"), ("validate", "after_validate"),
     ("doc_sync", "before_doc_sync"), ("doc_sync", "doc_sync_scan"), ("doc_sync", "after_doc_sync"),
@@ -634,6 +637,12 @@ def tree(root=None, codes_root=None):
                 lines.append(f"  {n} ({c.type}, {c.version}) — {ui('pl_tree_no_instance')}")
     if not lines:
         lines.append(ui("pl_tree_empty"))
+    # A keret további gyári pluginjai: a projekt csak a telepítettek kódját látja — a többit a
+    # keret repójának `install-plugin`-ja listázza és telepíti (a lépések szó szerint).
+    proj = Path(root).resolve() if root else Path.cwd()
+    from lang_keys import commands
+    lines.append("")
+    lines.append(commands(ui("pl_tree_more", path=proj.as_posix())))
     return "\n".join(lines)
 
 

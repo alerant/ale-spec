@@ -9,12 +9,14 @@ output:
 scripts:
   - "scripts/phase-commit.py"
   - "scripts/manual-test-gate-check.py — the deterministic quality gate"
+  - "scripts/plugin-run.py — the after_manual_test_plan anchor (for example the Testmo manual cases)"
 shared:
   - "shared/phase-commit.md"
   - "shared/list-format.md"
 ---
 # Manual test plan (`as-manual-test-plan`) — a helper command
 <!-- INCLUDE:lang/output-language.md#output-language -->
+<!-- INCLUDE-TRAINING:shared/training-banner.md -->
 <!-- INCLUDE:shared/context-check.md -->
 
 ---
@@ -35,7 +37,8 @@ This is **not a phase:** it is not part of the `00–09` chain, it **does not to
 | Prerequisite (MT1) | `analyze-report.md` = `PASS`. Without it **STOP** and back to `05` — that <sec:environment_coords> of `plan.md` is filled in is guaranteed by the mechanical gate of `05`, and that is the single real input of this phase. **In a simplified (quick-flow) cycle** — where there is no `plan.md` — the gate looks at the status of `tasks.md` (QF8). |
 | Two modes (MT3) | It is decided from the status of `tasks.md`: `<status:mtp_planned>` (there is no finished code yet) or `<status:mtp_as_built>` (the code is finished: `<status:ready_for_validate>` or `<status:done>`). The user may override it. |
 | Coverage (MT6) | Every test group leads back to a `DoD-NN` or to a spec test case, and every `DoD-NN` has a group **or** an MT10 justification. **You do not invent a new requirement.** |
-| Output (MT4) | **Exclusively** `manual-test-plan.md`. There is no result file, no execution log, and neither `07` nor `09` gates on it. |
+| Output (MT4) | **Exclusively** `manual-test-plan.md` (and the folder of the `after_manual_test_plan` anchor, if an instance is bound to it). There is no result file, no execution log, and neither `07` nor `09` gates on it. |
+| Anchor | `after_manual_test_plan` — after the gate, before the commit, at every run (for example the Testmo `cases` instance: the `TG-NN` groups as manual test cases). A failure only warns. |
 | Re-run (MT7) | It merges without a question: the manual content stays, the generated sections are refreshed, the change goes into <sec:mt_changelog>. |
 | Gate (MT5) | `manual-test-gate-check.py` — deterministic. `exit 0` → commit; `exit 1` → fixing (max 2 rounds); `exit 2` → STOP. |
 | Commit (MT9) | `cycle-NN: manual-test-plan`. `phase-commit.py` commits — **during a loop** only `manual-test-plan.md`. |
@@ -53,7 +56,7 @@ This is **not a phase:** it is not part of the `00–09` chain, it **does not to
 | **the test groups themselves: steps, calls, expected result** | **`plan.md` → <sec:plan_test_scenarios> (`TS-NN`) — this is the primary source of the `TG-NN` groups** |
 | what we test with a group | `spec.md` → <sec:test_specification> + <sec:definition_of_done> (`DoD-NN`) |
 | automated test commands | `plan.md` → <sec:machine_run_table> |
-| **the inventory of the existing tests — the THIRD source of the `TG-NN` groups** | **`docs-generated/test-description.md` (`TL-NNN` items) — LD9** |
+| **the inventory of the existing tests — the THIRD source of the `TG-NN` groups** | **`docs-generated/test-inventory/` (`TI-…` items) — LD9** |
 | where the results go | `conventions.md` → `## <sec:cv_test_reporting>` (TR3 + the TR5 round-folder marker) |
 
 ---
@@ -106,9 +109,11 @@ Read **only** these sections, not the whole files:
 - **`plan.md`:** <sec:environment_coords> (and its subsections: <sec:components_endpoints>, <sec:rest_calls_examples>, <sec:test_api_users>, <sec:other_parameters>, <sec:network_access_prereqs>), <sec:testing_strategy>, <sec:machine_run_table>;
 - **`spec.md`:** <sec:definition_of_done> (with the `DoD-NN` identifiers), <sec:test_specification>;
 - **`conventions.md`:** `## <sec:cv_test_reporting>` (together with the TR5 `<field:f_artifact_path_base>` marker), `## <sec:cv_git_conventions>` (to decide the No-VCS branch);
-- **`docs-generated/test-description.md`** — the test inventory, if it exists (LD9): the **goal / steps / expected result** fields of the `TL-NNN` items.
+- **`docs-generated/test-inventory/`** — the test inventory, if it exists (LD9): the **goal / steps / expected result** fields of the `TI-…` items.
 
-> **The inventory is the THIRD input (LD9).** The "I assemble, I do not discover" principle is strongest here: a `TL-NNN` item **already** carries the concrete steps and the concrete expected result, so the `TG-NN` group can be **assembled** from it — it does not have to be invented again. What you must do in that case: in the header of the `TG-NN`, beside the `DoD-NN`, **name the covered `TL-NNN`s as well** (`### TG-03 — <name>  (DoD-02, DoD-05 · TL-014, TL-018)`). This `TL` ↔ `TG` join strengthens the MT6 coverage too: it becomes visible which existing test a manual step builds on, and which `TG-NN` is the one that has no automated pair. **You do NOT write the inventory** — its owner is `08-doc-sync`. If the file does not exist, this input is skipped, and the `TS-NN` blocks of `plan.md` remain the primary source.
+> **The inventory is the THIRD input (LD9).** The "I assemble, I do not discover" principle is strongest here: a `TI-…` item **already** carries the concrete steps and the concrete expected result, so the `TG-NN` group can be **assembled** from it — it does not have to be invented again. What you must do in that case: in the header of the `TG-NN`, beside the `DoD-NN`, **name the covered `TI-…`s as well** (`### TG-03 — <name>  (DoD-02, DoD-05 · TS-03 · TI-E2E-0014, TI-E2E-0018)`). This `TI` ↔ `TG` join strengthens the MT6 coverage too: it becomes visible which existing test a manual step builds on, and which `TG-NN` is the one that has no automated pair. **You do NOT write the inventory** — its owner is `08-doc-sync`. If the file does not exist, this input is skipped, and the `TS-NN` blocks of `plan.md` remain the primary source.
+
+> **Reusing a recurring manual test (MG12).** The `manual/` category of the inventory (`TI-M-…`) holds the **recurring** manual tests of the project (a check before every release, for example). If the manual testing of the cycle needs such a check, you **do not describe it again**: the `TG-NN` group is assembled from the existing `TI-M-…` item (its steps and expected values verbatim), and its heading names it (`### TG-04 — <name>  (DoD-03 · TI-M-0002)`). The gate measures that a `TI-…` reference of the heading is an existing, not retired item (`MG12`). Whether a new manual group of the cycle becomes a recurring test is asked of the user by the doc-sync at the end of the cycle (LD11).
 
 > **In a simplified (quick-flow) cycle the `plan.md` does not exist (QF8).** Read from `spec-plan.md` instead: the **technical outline** (affected files, key elements, <sec:execution_order>, error-handling decision) provides the coordinates in place of <sec:environment_coords>, and the **Mandatory Testing Strategy** provides the `<field:f_target_env>` field, the `[local]` / `[remote]` scope labels, the reachability probes and the test steps — form the `TG-NN` groups from these. The **selector-scoped commands** of the test steps of `tasks.md` go into the automated tests block (there is no machine run table in this flow). Instead of `DoD-NN` identifiers, reference the goal points of `spec-plan.md`, and trace the MT6 coverage back to those.
 
@@ -138,7 +143,7 @@ The shared context comes first (startup, test data, automated tests), and after 
 
 **Fixed formal rules** (the gate builds on these):
 
-- the form of the test-group header is `### TG-NN — <name>  (DoD-NN[, DoD-NN...])`;
+- the form of the test-group header is `### TG-NN — <name>  (DoD-NN[, DoD-NN...][ · TS-NN[, TS-NN...]][ · TI-<PREFIX>-NNNN[, TI-<PREFIX>-NNNN...]])` — the `DoD-NN`s it covers, then the `TS-NN` scenarios of `plan.md` it was assembled from (none in a quick-flow cycle), then the covered `TI-…` inventory items; a named `TS-NN` must exist in `plan.md` (the gate checks it: MG11);
 - the `TG-NN` identifiers are **unique** within the file and numbered without gaps;
 - for a UI test the "Call / operation" cell contains the **exact URL** and the click step; for REST a `curl`, and the group also has at least one code block with an `http` infostring (the VSCode REST Client / IntelliJ `.http` form);
 - the `<field:f_expected_result>` cell of every step row is **concrete** (a status code, a field name, a screen element) — "it works" and "it runs flawlessly" are not acceptable;
@@ -148,7 +153,7 @@ The shared context comes first (startup, test data, automated tests), and after 
 
 ## Forming the test groups (MT6 + MT10)
 
-1. Every group proves **one coherent behavior**, and its header lists the `DoD-NN` items it covers.
+1. Every group proves **one coherent behavior**, and its header lists the `DoD-NN` items it covers and the `TS-NN` scenarios it was assembled from — the Testmo plugin (and any reader) joins the manual case to the automated scenario by these.
 2. The content of the group is assembled from the cases of <sec:test_specification> in `spec.md` and from the sequences of <sec:rest_calls_examples> in `plan.md` — **you do not invent a new requirement**, and you do not add an exploratory group.
 3. Every group has **test data** (referring to section 2 or in place) and a **cleanup** (`<field:f_cleanup>`).
 4. **A `DoD-NN` that cannot be tested manually (MT10):** whatever cannot be checked by hand (an internal refactor, a lint rule, a coverage threshold, a CI configuration) goes into the <sec:mt_not_manual> table: `DoD-NN` + **a one-sentence justification** + which automated test or gate covers it. Do not invent a meaningless manual step instead.
@@ -216,6 +221,21 @@ python3 <platform-scripts-mappa>/manual-test-gate-check.py specs/cycle-NN-<cycle
 3. Neither **a manual step nor an MT10 justification** can be formed for a `DoD-NN` → **ask** (one question at a time, and wait for the answer).
 4. The gate **fails even after two fixing rounds** → STOP, with the output of the gate.
 5. The commit check **fails twice** (see step 4 of the *Phase-closing commit* block) → STOP.
+
+---
+
+## The plugin anchor (`after_manual_test_plan`)
+
+After the gate's `0`, **before the commit**, at every run (a re-run too — every call is a new run):
+
+```bash
+python3 <platform-scripts-mappa>/plugin-run.py --point after_manual_test_plan --cycle-dir specs/cycle-NN-<cycle-name>
+```
+
+- No instance bound → one line, and on.
+- The instances get the parsed plan in their input (`cycle.manual`: the mode, the startup commands, the `TG-NN` groups with their steps). The common one is the `cases` instance of `testmo`: it writes the groups as **manual test cases** into the `manual` subfolder of the cycle's Testmo folder, next to the automated `TS-NN` cases.
+- A failure **only warns** (this is a helper command, not a phase): pass the `⚠` lines on verbatim, and go on to the commit.
+- The folder of the anchor (`specs/cycle-NN-<cycle-name>/plugins/after_manual_test_plan/run-NN/`) goes into the commit with the plan.
 
 ---
 

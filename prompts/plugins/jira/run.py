@@ -180,7 +180,7 @@ def check(ctx, s):
             ctx.finish(ap.PASS, f"settings complete; {names} not set locally (only_in_ci: must be in the CI secret store)")
         ctx.finish(ap.FAIL_FATAL, f"secret {names} is not set (jira {s['operation']})",
                    instructions="Put " + " and ".join(f"{n}=..." for n in missing)
-                                + " into a file in .alespec-secrets/ (on CI: add them to the CI secret store / environment).")
+                                + " into .alespec-secrets/local.env (create the file if missing; on CI: add them to the CI secret store / environment).")
     ctx.finish(ap.PASS, f"jira {s['operation']} configured ({s['deployment']}, {', '.join(needed_secrets(s))} set)")
 
 
@@ -283,7 +283,7 @@ def main():
     missing = [n for n in needed_secrets(s) if not ctx.has_secret(n)]
     if missing:
         ctx.finish(ap.SKIPPED, f"secret {', '.join(missing)} is not set - Jira not called",
-                   instructions="Put " + " and ".join(f"{n}=..." for n in missing) + " into .alespec-secrets/ "
+                   instructions="Put " + " and ".join(f"{n}=..." for n in missing) + " into .alespec-secrets/local.env "
                                 "(on CI: the secret store).")
     cycle = ctx.cycle or {}
     point = ctx.point or {}

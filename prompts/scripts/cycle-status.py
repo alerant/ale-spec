@@ -682,7 +682,7 @@ def suspension_and_bug_reports(cycle_path):
     """(felfüggesztve-e, [(hibajegy, státusz), …]).
 
     A `suspended.md` jelölőt az `as-report-bug` commitolja a futó ciklus mappájába,
-    amikor egy külön hibajavító ciklus miatt leparkolja; az `as-synchronize-cycle`
+    amikor egy külön hibajavító ciklus miatt leparkolja; az `as-synchronize`
     törli. A `bugfix-XX/bug-report.md` hibajegyek státusza (`Rögzítve` /
     `Bedolgozva (…)`) a fejlécük státusz-mezőjéből jön."""
     suspended = (cycle_path / "suspended.md").is_file()
@@ -863,6 +863,9 @@ def bug_results(cycle_path, round_path):
         for entry in data.get("results", []):
             ref = entry.get("eredmeny")
             if not ref:
+                continue
+            if any(ch in Path(ref).name for ch in "*?["):
+                files.extend(sorted(Path(round_path).glob(Path(ref).name)))
                 continue
             for cand in (Path(ref), Path(round_path) / Path(ref).name):
                 if cand.is_file():

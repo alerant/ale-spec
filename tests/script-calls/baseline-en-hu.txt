@@ -1800,15 +1800,15 @@ TELJESSÉGE, prompt-szintű ígéret helyett kemény kapu védi.
 
 A leltár hatóköre a `conventions.md` `## <Teszt-futtatás>` szekciójának
 `### Tesztfájl-helyek` tábláját követi — ez az EGYETLEN szabályozott kiskapu:
-`TL-EXEMPT` felmentő lista NINCS. Amit a projekt ott glob-bal deklarál, arra a
+`TI-EXEMPT` felmentő lista NINCS. Amit a projekt ott glob-bal deklarál, arra a
 kapu leltár-tételt követel; amit nem deklarál, azt nem is keresi.
 
 A hét check:
 
   1. Felderítés ↔ leltár halmaz-egyezés (LD5/1) — a deklarált globokkal
-     összeszedett minden tesztfájlhoz tartozik legalább egy `TL-NNN` tétel, és
+     összeszedett minden tesztfájlhoz tartozik legalább egy `TI-NNN` tétel, és
      minden nem-`retired` tétel `Futtató parancs`-a létező fájlra mutat.
-  2. Hézagmentes, egyedi `TL-NNN` (LD5/2, a TS6 mintája) — a sorszám globális,
+  2. Hézagmentes, egyedi `TI-NNN` (LD5/2, a TS6 mintája) — a sorszám globális,
      soha nem újrahasznosított és soha nem átírt, tehát a hézag azt jelenti,
      hogy egy tétel eltűnt a fájlból (`retired` jelölés helyett).
   3. Kötelező mezők (LD5/3, LD2) — a tétel adatlapja hiánytalan.
@@ -1818,7 +1818,7 @@ A hét check:
      `test-runs/<kategória>/<időbélyeg>/<env>/` útvonal-szegmensre joinol, ezért
      NYELVFÜGGETLEN literál.
   6. Kétirányú `R-NN` join (LD5/6, LD6) — ha egy tétel receptre hivatkozik, a
-     `test-conventions.md` recept-adatlapja visszahivatkozik a `TL-NNN`-re. Ez a
+     `test-conventions.md` recept-adatlapja visszahivatkozik a `TI-NNN`-re. Ez a
      a mező-szintű tulajdon mitigációja: a két artefaktum ugyanazt a tesztet EMLÍTHETI, de
      egyetlen mezőt sem duplikál, és a hivatkozás mindkét irányban látszik.
   7. Elavult cél-host (LD5/7, LD7) — **WARN**, nem bukás: a tétel parancsában
@@ -1834,7 +1834,7 @@ Kilépő kód: 0 = minden kemény check PASS (WARN megengedett),
             1 = legalább egy FAIL (tételes hiánylistával),
             2 = használati hiba.
 A hiányzó (felderített, de leltár nélküli) tesztfájlokhoz a hibalista után
-bemásolható `TL-NNN` vázat ír ki: a következő szabad sorszámok (a legnagyobb
+bemásolható `TI-NNN` vázat ír ki: a következő szabad sorszámok (a legnagyobb
 meglévő után, hézag nélkül), a fájl útvonala, a felfedező glob kategóriája és a
 forrás-ciklus (a fájlt behozó commit tárgysorából, `cycle-NN`). A futtató parancs
 helyén `<parancs>` áll a fájl útvonalával — a szelektort a kitöltő írja be.

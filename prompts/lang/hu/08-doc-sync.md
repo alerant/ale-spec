@@ -132,7 +132,7 @@ _**🔴 Ha egy cím lokálisnak LÁTSZIK, de távolra visz** (`kubectl`/`oc port
 - **Leállítás / takarítás:** <hogyan állítom le a felhúzott környezetet, mit kell törölni>
 - **Előfeltétel / sorrend:** <mi kell hozzá — másik receptre `R-ID`-vel hivatkozva, mi jön előtte/utána>
 - **Hatókör:** `lokális` | `osztott-remote` — <ha osztott, a beemelésnél a 03 kötelezően rákérdez>
-- **Leltár-tételek:** <a receptre hivatkozó `TL-NNN` tételek a teszt-leltárból, vagy `—` — a hivatkozás KÉTIRÁNYÚ (LD6), a kapu mindkét irányt méri>
+- **Leltár-tételek:** <a receptre hivatkozó `TI-<PREFIX>-NNNN` tételek a teszt-leltárból, vagy `—` — a hivatkozás KÉTIRÁNYÚ (LD6), a kapu mindkét irányt méri>
 - **Utolsó futás:** cycle-NN
 
 ## 2. Minden körben szükséges lokális (mock alapú) tesztek
@@ -175,21 +175,8 @@ _(Opcionális appendix, TC12 — nem számozott szekció. Ide kerül, amit a fel
 
 - <önhordó viselkedés-leírás> — döntés: `nem promótálandó` (<indok>) · cycle-NN
 
-<!-- ANCHOR:LD1-test-description-vaz -->
-> **Lefedve:** cycle-NN-ig · **Utolsó frissítés:** cycle-NN (YYYY-MM-DD) · **Generátor/scope:** a projekt teljes tesztkészlete — minden tesztfájl, amit a `conventions.md` `## Teszt-futtatás` szekciója glob-bal deklarál; forrás: a ciklusok `test-report/` bizonyítékai + a `plan.md` teszt-forgatókönyvei.
-
-# Teszt-leltár
-
-_Ez a fájl arra a kérdésre válaszol, hogy **milyen tesztek léteznek a projektben, és mit bizonyítanak** — egy helyen, végigolvashatóan, egy friss kontextusú ágensnek és egy új kollégának egyaránt. A gazdája a `08-doc-sync`: más fázis és más parancs nem írja._
-
-_**Amit ez a fájl NEM:** nem futtatható forrás és nem recept-regiszter. Az indítást, a példa hívást, az előfeltételt és a takarítást a `specs/test-conventions.md` hordozza (mező-szintű tulajdon: azonos mezőt a kettő nem duplikál), a ciklus-szintű futtatást pedig a `plan.md` gépi futtatási táblája. Innen a **cél / lépések / elvárt eredmény** az igazság._
-
-_A tételek **kategóriánként** csoportosulnak (a `conventions.md` kategória-szótára szerint), a `TL-NNN` sorszám viszont **projekt-szintű és globális**: soha nem újrahasznosított, és a kategória-váltás sem írja át._
-
-## <kategória — a `conventions.md` `Teszt-kategóriák` szótárából>
-
 <!-- ANCHOR:LD2-tl-adatlap-vaz -->
-### TL-NNN — <a tétel önhordó címe: milyen bemenetre mi a helyes kimenet>
+# TI-<PREFIX>-NNNN — <a tétel önhordó címe: milyen bemenetre mi a helyes kimenet>
 
 - **Környezet:** local | remote
 - **Cél:** <egy állítás-mondat: mit bizonyít ez a teszt, és melyik képességről>
@@ -203,7 +190,7 @@ _A tételek **kategóriánként** csoportosulnak (a `conventions.md` kategória-
 - **Forrás-ciklus:** cycle-NN
 
 <!-- ANCHOR:LD2-tl-adatlap-pelda -->
-### TL-014 — A token-init végpont ugyanarra a payloadra ugyanazt a hash-t adja, ismételt initre 409-et
+# TI-E2E-0014 — A token-init végpont ugyanarra a payloadra ugyanazt a hash-t adja, ismételt initre 409-et
 
 - **Környezet:** remote
 - **Cél:** bizonyítja, hogy az init-hash idempotens, és a duplikált init nem hoz létre második session-t.
@@ -218,9 +205,9 @@ _A tételek **kategóriánként** csoportosulnak (a `conventions.md` kategória-
 - **Forrás-ciklus:** cycle-16
 
 <!-- ANCHOR:LD3-retired-jeloles -->
-### TL-007 — A régi /init-cache végpont 200-at ad érvényes payloadra — **Kivezetve**
+# TI-E2E-0007 — A régi /init-cache végpont 200-at ad érvényes payloadra — **Kivezetve**
 
-- **Kivezetve:** a végpont a cycle-16-ban `/init-hash`-re neveződött át, a régi útvonal megszűnt. A tétel utódja: `TL-014`.
+- **Kivezetve:** a végpont a cycle-16-ban `/init-hash`-re neveződött át, a régi útvonal megszűnt. A tétel utódja: `TI-E2E-0014`.
 - **Forrás-ciklus:** cycle-11
 
 <!-- ANCHOR:LD4-leltar-kerdes -->
@@ -228,10 +215,21 @@ _A tételek **kategóriánként** csoportosulnak (a `conventions.md` kategória-
 
 | # | Tétel | Mi hiányzik / mi bizonytalan | Miért nem írom be magamtól |
 |---|---|---|---|
-| 1 | TL-018 (`test/e2e/payment.spec.ts`) | mit bizonyít a teszt (cél) és mi az elvárt eredmény | a tesztfájl neve nem mondja meg, és ebben a ciklusban nem futott — találgatni tilos |
-| 2 | TL-009 | a parancs a `old-app.stale.example` hostra hív, amit a `conventions.md` már nem deklarál | vagy a tétel elavult, vagy a `conventions.md` környezet-deklarációja — ezt nem dönthetem el |
+| 1 | TI-E2E-0018 (`test/e2e/payment.spec.ts`) | mit bizonyít a teszt (cél) és mi az elvárt eredmény | a tesztfájl neve nem mondja meg, és ebben a ciklusban nem futott — találgatni tilos |
+| 2 | TI-E2E-0009 | a parancs a `old-app.stale.example` hostra hív, amit a `conventions.md` már nem deklarál | vagy a tétel elavult, vagy a `conventions.md` környezet-deklarációja — ezt nem dönthetem el |
 
 **Válaszként elég a hiányzó adat megadása tételenként** (vagy „töröld"/„jelöld kivezetettnek", ha a teszt már nem él).
+
+<!-- ANCHOR:LD11-kezi-promocio -->
+- [ ] K05 — Melyik kézi tesztcsoport legyen visszatérő kézi teszt a leltárban (`manual/`, `TI-M-NNNN`)?
+
+| # | Csoport | Mit ellenőriz | Javaslat | Indok |
+|---|---|---|---|---|
+| 1 | TG-01 — A nyitólap betölt a kiadott verzióval | a nyitólap és a fejléc verziószáma a telepítés után | visszatérő | minden kiadás után ugyanígy ellenőrizni kell |
+| 2 | TG-02 — A cycle-24 migrációja után a régi rekordok olvashatók | a migrált rekordok a listában | egyszeri | egyszeri adatmigráció, nem ismétlődik |
+| 3 | TG-03 — A bejelentkezés a dev környezetben | a belépés és a kilépés a böngészőben | már leltárban: `TI-M-0002` | a csoport a meglévő tételre hivatkozik — azt frissítem, nem veszem fel újra |
+
+**Válaszként elég a sorszámok felsorolása** (pl. „1" vagy „mindet" / „egyiket sem"). A visszatérőkből `TI-M-NNNN` tétel lesz a `docs-generated/test-inventory/manual/` mappában; az egyszeriek a ciklus kézi tesztervében maradnak.
 
 <!-- ANCHOR:DS21-readme-index-vaz -->
 - `<fájlnév>` — <egysoros leírás: mi ez, ki/mikor írja>

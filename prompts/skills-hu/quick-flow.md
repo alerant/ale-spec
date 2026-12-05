@@ -17,6 +17,7 @@ shared:
 ---
 # SDD (Spec-Driven Development) — Egyszerűsített (Lightweight) Flow
 <!-- INCLUDE:lang/output-language.md#output-language -->
+<!-- INCLUDE-TRAINING:shared/training-banner.md -->
 <!-- INCLUDE:shared/context-check.md -->
 
 ## Mikor ezt a flow-t, és mikor a teljes alespec-et?
@@ -176,6 +177,7 @@ Ebben a fázisban tisztázzuk a követelményeket és rögzítjük a pontos tech
     *   A `README.md` frissítésének terve.
 *   **Konzisztencia-ellenőrzés (kötelező, a fázis végén):** Mielőtt a `spec-plan.md`-t a Felhasználó elé adnád jóváhagyásra, **nézd át az egész dokumentumot, és ellenőrizd a visszatérő értékek konzisztenciáját**: elérési utak/útvonalak, szerver-/hostnevek, felhasználónevek, port-számok, adatbázis-/erőforrásnevek, környezeti változók, fájlnevek stb. — ugyanaz az érték szerepeljen mindenhol, ahol ugyanarra a dologra hivatkozol. Ha valahol **gyanúsan eltér** egy érték (pl. két helyen más-más usernév vagy hostnév, elgépelésnek tűnő különbség), **ne javítsd csendben**: hívd fel rá a Felhasználó figyelmét, jelezd hol és mire tér el, és kérdezz rá a helyes értékre.
 *   **RP1 útvonal-kapu (kötelező, a konzisztencia-ellenőrzés után):** futtasd a `--paths-only` hívást a ciklus mappájára (lásd az „Útvonal-formátum" blokkot). Nem `0` kilépő kód → javítsd a talált útvonalakat (vagy a `VS1` mezőt), és futtasd újra; a fázis kapu-`PASS` nélkül nem záródik.
+*   **A telepítés kipróbálása (a `--paths-only` után):** `python3 <platform-scripts-mappa>/run-tests.py --deploy-affected <a ciklus mappája>` — a `DEPLOY-AFFECTED:` sort olvasd, ne a kilépő kódot. `yes` → kérdezd meg a Felhasználót, kontextussal (mi változik a telepítésben, a validálás próba-telepítést / `package-smoke`-ot és — ha a projekt kéri — dev deployt futtatna; PR-es úton a PR köre a CI-ben akkor is próba-telepít), **az `igen` ajánlásával**, és a választ a `spec-plan.md`-be írd: `**<field:f_deploy_trial>:** igen | nem — <indok; `nem`-nél a maradék kockázat>`. `no` → nincs mező (a hiányzó mező = `igen`).
 *   **Szabály (Kritikus):**
     *   Ebben a fázisban semmilyen projektfájlt (kód, meglévő dokumentáció) ne módosíts.
     *   **⛔ ÁLLJ MEG a fázis végén.** A 2. fázist (a `tasks.md`-t) **csak akkor kezdd el, ha a Felhasználó kifejezetten (explicit módon) jóváhagyta** a `spec-plan.md`-t. Jóváhagyás nélkül ne lépj tovább.
@@ -231,7 +233,7 @@ Ebben a fázisban történik a tényleges kódolás a feladatlista alapján.
     <!-- INCLUDE:lang/quick-flow.md#BS-drift-sor -->
 
     **és** mondd ki a Felhasználónak, hogy a `docs-generated/` a következő teljes ciklus `08-doc-sync` fázisáig elavult marad. Indok: a `02-write-spec` a `system-overview.md`-t **current truth**-ként olvassa be, tehát egy jelöletlen drift a következő nagy ciklus specjét mérgezi. A `docs-generated/` **többi** fájljához (`system-overview.md`, `architecture.md`, `CHANGELOG.md`, mappa-index) **ne nyúlj** — azok gazdája a `08-doc-sync`. Ha a mappa nem létezik, ez a pont kimarad.
-*   **Teszt-leltár drift-jelzés (LD10):** ha ez a ciklus **tesztet adott vagy módosított**, a `docs-generated/test-description.md` a következő teljes ciklus `08-doc-sync` fázisáig **elavult marad** — a leltár gazdája a `08` (LD1), ehhez a fájlhoz **ne nyúlj**. Ilyenkor **két dolog kötelező**: egy külön drift-sor a `design-drift.md`-be,
+*   **Teszt-leltár drift-jelzés (LD10):** ha ez a ciklus **tesztet adott vagy módosított**, a `docs-generated/test-inventory/` a következő teljes ciklus `08-doc-sync` fázisáig **elavult marad** — a leltár gazdája a `08` (LD1), ehhez a fájlhoz **ne nyúlj**. Ilyenkor **két dolog kötelező**: egy külön drift-sor a `design-drift.md`-be,
 
     <!-- INCLUDE:lang/quick-flow.md#LD10-teszt-leltar-drift-sor -->
 

@@ -77,9 +77,10 @@ def check_rename_leftovers(docs_dir, renames):
 
 
 def check_folder_index(docs_dir, readme_name="README.md"):
-    """A docs-generated/ tényleges .md fájllistája == a README.md bejegyzései."""
+    """A docs-generated/ tényleges .md fájllistája és almappái (`test-inventory/`) == a README.md bejegyzései."""
     readme_path = docs_dir / readme_name
     actual_files = {p.name for p in docs_dir.glob("*.md") if p.name != readme_name}
+    actual_files |= {p.name + "/" for p in docs_dir.iterdir() if p.is_dir() and not p.name.startswith(".")}
 
     indexed_files = set()
     if readme_path.exists():

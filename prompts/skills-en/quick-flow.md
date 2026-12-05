@@ -17,6 +17,7 @@ shared:
 ---
 # SDD (Spec-Driven Development) — Simplified (Lightweight) Flow
 <!-- INCLUDE:lang/output-language.md#output-language -->
+<!-- INCLUDE-TRAINING:shared/training-banner.md -->
 <!-- INCLUDE:shared/context-check.md -->
 
 ## When to use this flow, and when the full alespec?
@@ -176,6 +177,7 @@ In this phase we clarify the requirements and record the precise technical plan.
     *   The plan for updating the `README.md`.
 *   **Consistency check (mandatory, at the end of the phase):** Before presenting the `spec-plan.md` to the User for approval, **review the whole document, and check the consistency of recurring values**: paths/routes, server/host names, usernames, port numbers, database/resource names, environment variables, file names, etc. — the same value should appear everywhere you reference the same thing. If a value **suspiciously differs** somewhere (e.g. a different username or hostname in two places, a difference that looks like a typo), **do not silently fix it**: draw the User's attention to it, indicate where and how it differs, and ask about the correct value.
 *   **RP1 path gate (mandatory, after the consistency check):** run the `--paths-only` call on the cycle folder (see the "Path format" block). A non-`0` exit code → fix the paths (or the `VS1` field) found, and rerun; the phase does not close without a gate `PASS`.
+*   **Trying out the deployment (after `--paths-only`):** `python3 <platform-scripts-mappa>/run-tests.py --deploy-affected <the cycle folder>` — read the `DEPLOY-AFFECTED:` line, not the exit code. `yes` → ask the User, with context (what changes in the deployment, the validation would run a trial deploy / `package-smoke` and — if the project asks for it — a dev deploy; on the PR path the PR round still runs a trial deploy in CI), **recommending `yes`**, and write the answer into `spec-plan.md`: `**<field:f_deploy_trial>:** yes | no — <reason; with `no` the remaining risk>`. `no` → no field (a missing field = `yes`).
 *   **Rule (Critical):**
     *   In this phase, do not modify any project file (code, existing documentation).
     *   **⛔ STOP at the end of the phase.** Only start Phase 2 (the `tasks.md`) **once the User has explicitly approved** the `spec-plan.md`. Do not proceed without approval.
@@ -231,7 +233,7 @@ In this phase the actual coding happens according to the task list.
     <!-- INCLUDE:lang/quick-flow.md#BS-drift-sor -->
 
     **and** state to the User that `docs-generated/` remains outdated until the `08-doc-sync` phase of the next full cycle. The reason: `02-write-spec` reads `system-overview.md` as **current truth**, so an unmarked drift poisons the spec of the next full cycle. Do **not touch** the **other** files of `docs-generated/` (`system-overview.md`, `architecture.md`, `CHANGELOG.md`, the folder index) — their owner is `08-doc-sync`. If the folder does not exist, this point is skipped.
-*   **Test inventory drift note (LD10):** if this cycle **added or changed a test**, `docs-generated/test-description.md` **remains outdated** until the `08-doc-sync` phase of the next full cycle — the owner of the inventory is `08` (LD1), do **not touch** that file. In that case **two things are mandatory**: a separate drift row into `design-drift.md`,
+*   **Test inventory drift note (LD10):** if this cycle **added or changed a test**, `docs-generated/test-inventory/` **remains outdated** until the `08-doc-sync` phase of the next full cycle — the owner of the inventory is `08` (LD1), do **not touch** that file. In that case **two things are mandatory**: a separate drift row into `design-drift.md`,
 
     <!-- INCLUDE:lang/quick-flow.md#LD10-teszt-leltar-drift-sor -->
 
