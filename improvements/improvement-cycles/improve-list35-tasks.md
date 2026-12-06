@@ -60,7 +60,7 @@
 - [x] `E9` — a `confluence` plugin T0-esetei
 - [x] `E10` — a Dokumentáció szakasz és a söprés
 - [ ] `E11` — élő próba az `adam-demo`-n
-- [ ] `E12` — a keret tesztje zöld
+- [x] `E12` — a keret tesztje zöld
 
 ## D. Beolvasztás
 
