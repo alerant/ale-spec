@@ -6,7 +6,7 @@
 
 Minden ciklus saját mappát kap: `specs/cycle-NN-<cycle-name>/`
 
-**Gyakorló telepítésben** (`--training-mode`) minden itt felsorolt Markdown-fájl, a `specs/roadmap.md` és a `conventions.md` egy piros figyelmeztető blokkal kezdődik (`> [!CAUTION]` · „❗ **GYAKORLÓ MÓD — ÉLES (PRODUCTION) HASZNÁLATRA TILOS.** …”) — a fázis-záró commit teszi be; az elemzés ott egy-két iterációt (`iter-01`, javítás után `iter-02`) hagy, a validálás legfeljebb három kört (`round-01`–`round-02`), és ha a 2. kör után nyitott tétel maradt, a `test-report/validate/training-accept.json` rögzíti a gyakorló elfogadást. Lásd [Gyakorló mód](installation.md#gyakorló-mód---training-mode).
+**Gyakorló telepítésben** (`--training-mode`) minden itt felsorolt Markdown-fájl, a `specs/roadmap.md` és a `conventions.md` egy piros figyelmeztető blokkal kezdődik (`> [!CAUTION]` · „❗ **GYAKORLÓ MÓD — ÉLES (PRODUCTION) HASZNÁLATRA TILOS.** …”) — a fázis-záró commit teszi be; az elemzés ott egy-két iterációt (`iter-01`, javítás után `iter-02`) hagy, a validálás legfeljebb három kört (`round-01`–`round-02`), és ha a 2. kör után nyitott tétel maradt, a `test-report/validate/training-accept.json` rögzíti a gyakorló elfogadást — ezzel a `/as-cycle-status` a validálást KÉSZ-nek mutatja (a ciklus a szabály szerint továbbment), nem FOLYAMATBAN-nak. Lásd [Gyakorló mód](installation.md#gyakorló-mód---training-mode).
 
 | Fájl | Fázis | Tartalom |
 |------|-------|----------|

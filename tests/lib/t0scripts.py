@@ -10882,7 +10882,8 @@ def _trr_flow(ctx):
     gyakorló telepítésben a `close` a kör gépi adataiból és a review-ból zár — bukott teszt és `MF-01`
     → `exit 1`, a munkalista a két javítóval, a `SG-01` „nem javítjuk”; a 2. kör (csak egy bizonyítatlan
     DoD; a review az előző kör tételei közt `MF-01 — lezárva` sort hoz, ez nem nyitott Must fix) → `exit 3`, az
-    előző kör `MF-01`-e lezárult; az `accept` után a záró kapu átenged."""
+    előző kör `MF-01`-e lezárult; az `accept` után a záró kapu átenged, és a `cycle-status.py` a validálást DONE-nak mutatja
+    (éles scriptekkel ugyanez IN PROGRESS)."""
     problems = []
     cyc = "specs/cycle-01-x"
     root = project(ctx, conventions(), cycle="cycle-01-x")
@@ -10974,6 +10975,16 @@ def _trr_flow(ctx):
         if (base / "training-accept.json").is_file() else {}
     if acc.get("round") != 2 or "DoD-02" not in acc.get("items", []):
         problems.append(f"a training-accept.json: {acc}")
+    # a `cycle-status.py` az elfogadott validálást DONE-nak mutatja (a ciklus a szabály szerint
+    # továbbment); ugyanaz a rekord éles scriptekkel nem számít — ott a nyitott tétel IN PROGRESS
+    for tools, want in ((gy, ("DONE", "KÉSZ")), (normal, ("IN PROGRESS", "FOLYAMATBAN"))):
+        r = ctx.run([sys.executable, str(tools / "cycle-status.py"), cyc], cwd=root, env=env,
+                    stdin_devnull=True, timeout=60)
+        line = next((ln for ln in re.sub(r"\x1b\[[0-9;]*m", "", r.stdout).splitlines()
+                     if "Validation + review" in ln or "Validálás + review" in ln), "")
+        if not line.rstrip().endswith(want):
+            problems.append(f"cycle-status ({'gyakorló' if tools == gy else 'éles'}): {line.strip()!r}, "
+                            f"várt: {' / '.join(want)}")
     return done(ctx, problems)
 
 

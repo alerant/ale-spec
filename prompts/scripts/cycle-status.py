@@ -286,6 +286,24 @@ def _flag_on(value):
     return flag_on(value)
 
 
+def training_accepted(cycle_path, folder=rr.DEFAULT_BASE):
+    """A gyakorló elfogadás (`training-accept.py`) rekordja az utolsó lezárt körre, vagy None.
+
+    Gyakorló telepítésben (`--training-mode`) a validálás a körkorlát után a nyitott tételekkel
+    együtt továbbmehet; a rekord a kör-mappában áll, és csak az utolsó lezárt körre érvényes.
+    Ilyenkor a nyitott tétel nem tartja `IN PROGRESS`-ben a validálást — a ciklus a szabály
+    szerint már továbblépett (doc-sync, merge), és a ✗ sorok a záró kapuban is
+    figyelmeztetéssé váltak."""
+    import importlib.util
+    path = Path(__file__).resolve().parent / "training-accept.py"
+    if not path.is_file():
+        return None
+    spec = importlib.util.spec_from_file_location("training_accept", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.active(cycle_path, folder)
+
+
 def pr_round_state(cycle_path):
     """A PR körének állapota a COMMITOLT bizonyítékból (`test-report/pr-validate/`).
 
@@ -297,7 +315,8 @@ def pr_round_state(cycle_path):
     if report.exists():
         closed = rr.closed_rounds(report.read_text(encoding="utf-8"))
         verdict = get_report_verdict(report) or ""
-        review_open = bool(closed) and bool(rr.open_must_fix(closed[-1]["block"]))
+        review_open = (bool(closed) and bool(rr.open_must_fix(closed[-1]["block"]))
+                       and not training_accepted(cycle_path, "pr-validate"))
         return (DONE if "pass" in verdict and not review_open else IN_PROGRESS), str(report)
     if (folder / "skipped.md").exists():
         return DONE, str(folder / "skipped.md")
@@ -434,7 +453,8 @@ def analyze_cycle(cycle_path):
         review_open = False
         closed = rr.closed_rounds(val_file.read_text(encoding='utf-8')) if val_file else []
         if closed and not (review_file.exists() or review_file_legacy.exists()):
-            review_open = bool(rr.open_must_fix(closed[-1]["block"]))
+            review_open = (bool(rr.open_must_fix(closed[-1]["block"]))
+                           and not training_accepted(cycle_path))
         else:
             for rf in (review_file, review_file_legacy):
                 if rf.exists():
@@ -559,7 +579,8 @@ def analyze_cycle(cycle_path):
         if val_file.exists():
             closed = rr.closed_rounds(val_file.read_text(encoding="utf-8"))
             verdict = get_report_verdict(val_file) or ""
-            review_open = bool(closed) and bool(rr.open_must_fix(closed[-1]["block"]))
+            review_open = (bool(closed) and bool(rr.open_must_fix(closed[-1]["block"]))
+                           and not training_accepted(cycle_path))
             phases.append((ui("ph_validate"),
                            DONE if "pass" in verdict and not review_open else IN_PROGRESS))
         elif tasks_status == _S_READY_VALIDATE:

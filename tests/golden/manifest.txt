@@ -57,7 +57,7 @@ antigravity-legacy/en-en/isolated	.agents/scripts/contract-guard.py	f1d57ef403d7
 antigravity-legacy/en-en/isolated	.agents/scripts/conventions-check.py	9b0791ca76f0346165679c5856363cb2edca9ba5f5345cf5cb0c0c8a0f413acf
 antigravity-legacy/en-en/isolated	.agents/scripts/cycle-open.py	6ec265ea692d97d4a58c667d03517ff9df80fd73e204d1e884fa56a2c4952bd5
 antigravity-legacy/en-en/isolated	.agents/scripts/cycle-renumber.py	3d56dbb706ac73c22011e20bd181fe455a3282dcda1d99a2d51a82b4fc763690
-antigravity-legacy/en-en/isolated	.agents/scripts/cycle-status.py	4ac292397a53276ff3ba6caf8d3b9c7d434cc53e548321256e1a3f5e75e90434
+antigravity-legacy/en-en/isolated	.agents/scripts/cycle-status.py	009e03707c94a33b0f2ab223a262439aa5ac101f36f5e98041509f547354a2a5
 antigravity-legacy/en-en/isolated	.agents/scripts/cycle_ids.py	e50152b06ff86aa60e77a609ddc7c782764af9841ea0950619af6c25d4c9d430
 antigravity-legacy/en-en/isolated	.agents/scripts/doc_parsers.py	3f8e20ebd4a047d0a9f3ef441fc6544815ac47e0bf668258ab09da82142c51bd
 antigravity-legacy/en-en/isolated	.agents/scripts/dod-check.py	0e0b486355a9e56ea4d5212c860f5a5aeeb77c5996b9620d4976c9866fa8de37
@@ -153,7 +153,7 @@ antigravity-legacy/en-en/isolated	.alespec-docs/assets/worktree-vscode-source-co
 antigravity-legacy/en-en/isolated	.alespec-docs/centralized-ci.md	4a2c5e8ba122a743fd0d45d6b4fbff86fd29fe6d8e05ccf76d39c41003af5fb7
 antigravity-legacy/en-en/isolated	.alespec-docs/concepts.md	40274aeaa9755b4bac765b3f41e0ff9cbc50b080d2e6d635845ee1dba05c74d6
 antigravity-legacy/en-en/isolated	.alespec-docs/conventions.md	7eecb6a907593e1db870978c2292d160900cddc127340abd0543dbba0d43836f
-antigravity-legacy/en-en/isolated	.alespec-docs/cycle-artifacts.md	91f3139d9541d29dc620fbd5a1bfae5db8260752c532b9ea7e38533c82fef55c
+antigravity-legacy/en-en/isolated	.alespec-docs/cycle-artifacts.md	b00c72f10d43079d19b9e742470cd1ab51600009a043c2b659750b281c1eb27c
 antigravity-legacy/en-en/isolated	.alespec-docs/existing-project.md	fe7b6ec12cb5d90da17b56d1a30748fea08b08437e1a1373d724a8940268d1ad
 antigravity-legacy/en-en/isolated	.alespec-docs/full-flow.md	4c707e1cf86ddbbdbb747a137fe94fedfd54d247e09381af361c23a7f86cf425
 antigravity-legacy/en-en/isolated	.alespec-docs/installation.md	ba5fd31162d47ebd6192c26bb5240a546e20127a7a1de27285fe7eeac2a9742f
@@ -234,7 +234,7 @@ antigravity-legacy/en-hu/isolated	.agents/scripts/contract-guard.py	f1d57ef403d7
 antigravity-legacy/en-hu/isolated	.agents/scripts/conventions-check.py	9b0791ca76f0346165679c5856363cb2edca9ba5f5345cf5cb0c0c8a0f413acf
 antigravity-legacy/en-hu/isolated	.agents/scripts/cycle-open.py	6ec265ea692d97d4a58c667d03517ff9df80fd73e204d1e884fa56a2c4952bd5
 antigravity-legacy/en-hu/isolated	.agents/scripts/cycle-renumber.py	3d56dbb706ac73c22011e20bd181fe455a3282dcda1d99a2d51a82b4fc763690
-antigravity-legacy/en-hu/isolated	.agents/scripts/cycle-status.py	4ac292397a53276ff3ba6caf8d3b9c7d434cc53e548321256e1a3f5e75e90434
+antigravity-legacy/en-hu/isolated	.agents/scripts/cycle-status.py	009e03707c94a33b0f2ab223a262439aa5ac101f36f5e98041509f547354a2a5
 antigravity-legacy/en-hu/isolated	.agents/scripts/cycle_ids.py	e50152b06ff86aa60e77a609ddc7c782764af9841ea0950619af6c25d4c9d430
 antigravity-legacy/en-hu/isolated	.agents/scripts/doc_parsers.py	3f8e20ebd4a047d0a9f3ef441fc6544815ac47e0bf668258ab09da82142c51bd
 antigravity-legacy/en-hu/isolated	.agents/scripts/dod-check.py	0e0b486355a9e56ea4d5212c860f5a5aeeb77c5996b9620d4976c9866fa8de37
@@ -330,7 +330,7 @@ antigravity-legacy/en-hu/isolated	.alespec-docs/assets/worktree-vscode-source-co
 antigravity-legacy/en-hu/isolated	.alespec-docs/centralized-ci.md	e202250addfd96e328e57f38f9d6effdc78eb2a0207784d5f40fb2b9df737a89
 antigravity-legacy/en-hu/isolated	.alespec-docs/concepts.md	cc1b11dd653c24801750b60a4e342fb950b092ee28f8ab9e6afec7c38b16d68b
 antigravity-legacy/en-hu/isolated	.alespec-docs/conventions.md	951e7dc9d2bad898aa31bcb36a5fd139ed8982a94de3e646b9c14b7f845e0829
-antigravity-legacy/en-hu/isolated	.alespec-docs/cycle-artifacts.md	88e3927de0ea25841ea2536159f0dcb8f1317a0b4a3bf3747a7592c412d1989b
+antigravity-legacy/en-hu/isolated	.alespec-docs/cycle-artifacts.md	51f7aa8cac415b98100fb0e6efef5b7c3534c4981bbf5d799a14d7c3849264e4
 antigravity-legacy/en-hu/isolated	.alespec-docs/existing-project.md	87b1a4d73ea3e5a6b392b79682570fb1eea6476c3a08796b9a316fc0103ad960
 antigravity-legacy/en-hu/isolated	.alespec-docs/full-flow.md	22902d0a4b925c5292d5383930ef43a097519abc165f94599a132f80f7f5fd38
 antigravity-legacy/en-hu/isolated	.alespec-docs/installation.md	c391b50fc8e9f71bd779a9bac240f2753b368e5c5a519c8eb630f52002b16259
@@ -411,7 +411,7 @@ antigravity-legacy/hu-en/isolated	.agents/scripts/contract-guard.py	f1d57ef403d7
 antigravity-legacy/hu-en/isolated	.agents/scripts/conventions-check.py	9b0791ca76f0346165679c5856363cb2edca9ba5f5345cf5cb0c0c8a0f413acf
 antigravity-legacy/hu-en/isolated	.agents/scripts/cycle-open.py	6ec265ea692d97d4a58c667d03517ff9df80fd73e204d1e884fa56a2c4952bd5
 antigravity-legacy/hu-en/isolated	.agents/scripts/cycle-renumber.py	3d56dbb706ac73c22011e20bd181fe455a3282dcda1d99a2d51a82b4fc763690
-antigravity-legacy/hu-en/isolated	.agents/scripts/cycle-status.py	4ac292397a53276ff3ba6caf8d3b9c7d434cc53e548321256e1a3f5e75e90434
+antigravity-legacy/hu-en/isolated	.agents/scripts/cycle-status.py	009e03707c94a33b0f2ab223a262439aa5ac101f36f5e98041509f547354a2a5
 antigravity-legacy/hu-en/isolated	.agents/scripts/cycle_ids.py	e50152b06ff86aa60e77a609ddc7c782764af9841ea0950619af6c25d4c9d430
 antigravity-legacy/hu-en/isolated	.agents/scripts/doc_parsers.py	3f8e20ebd4a047d0a9f3ef441fc6544815ac47e0bf668258ab09da82142c51bd
 antigravity-legacy/hu-en/isolated	.agents/scripts/dod-check.py	0e0b486355a9e56ea4d5212c860f5a5aeeb77c5996b9620d4976c9866fa8de37
@@ -507,7 +507,7 @@ antigravity-legacy/hu-en/isolated	.alespec-docs/assets/worktree-vscode-source-co
 antigravity-legacy/hu-en/isolated	.alespec-docs/centralized-ci.md	4a2c5e8ba122a743fd0d45d6b4fbff86fd29fe6d8e05ccf76d39c41003af5fb7
 antigravity-legacy/hu-en/isolated	.alespec-docs/concepts.md	40274aeaa9755b4bac765b3f41e0ff9cbc50b080d2e6d635845ee1dba05c74d6
 antigravity-legacy/hu-en/isolated	.alespec-docs/conventions.md	7eecb6a907593e1db870978c2292d160900cddc127340abd0543dbba0d43836f
-antigravity-legacy/hu-en/isolated	.alespec-docs/cycle-artifacts.md	91f3139d9541d29dc620fbd5a1bfae5db8260752c532b9ea7e38533c82fef55c
+antigravity-legacy/hu-en/isolated	.alespec-docs/cycle-artifacts.md	b00c72f10d43079d19b9e742470cd1ab51600009a043c2b659750b281c1eb27c
 antigravity-legacy/hu-en/isolated	.alespec-docs/existing-project.md	fe7b6ec12cb5d90da17b56d1a30748fea08b08437e1a1373d724a8940268d1ad
 antigravity-legacy/hu-en/isolated	.alespec-docs/full-flow.md	4c707e1cf86ddbbdbb747a137fe94fedfd54d247e09381af361c23a7f86cf425
 antigravity-legacy/hu-en/isolated	.alespec-docs/installation.md	ba5fd31162d47ebd6192c26bb5240a546e20127a7a1de27285fe7eeac2a9742f
@@ -588,7 +588,7 @@ antigravity-legacy/hu-hu/isolated	.agents/scripts/contract-guard.py	f1d57ef403d7
 antigravity-legacy/hu-hu/isolated	.agents/scripts/conventions-check.py	9b0791ca76f0346165679c5856363cb2edca9ba5f5345cf5cb0c0c8a0f413acf
 antigravity-legacy/hu-hu/isolated	.agents/scripts/cycle-open.py	6ec265ea692d97d4a58c667d03517ff9df80fd73e204d1e884fa56a2c4952bd5
 antigravity-legacy/hu-hu/isolated	.agents/scripts/cycle-renumber.py	3d56dbb706ac73c22011e20bd181fe455a3282dcda1d99a2d51a82b4fc763690
-antigravity-legacy/hu-hu/isolated	.agents/scripts/cycle-status.py	4ac292397a53276ff3ba6caf8d3b9c7d434cc53e548321256e1a3f5e75e90434
+antigravity-legacy/hu-hu/isolated	.agents/scripts/cycle-status.py	009e03707c94a33b0f2ab223a262439aa5ac101f36f5e98041509f547354a2a5
 antigravity-legacy/hu-hu/isolated	.agents/scripts/cycle_ids.py	e50152b06ff86aa60e77a609ddc7c782764af9841ea0950619af6c25d4c9d430
 antigravity-legacy/hu-hu/isolated	.agents/scripts/doc_parsers.py	3f8e20ebd4a047d0a9f3ef441fc6544815ac47e0bf668258ab09da82142c51bd
 antigravity-legacy/hu-hu/isolated	.agents/scripts/dod-check.py	0e0b486355a9e56ea4d5212c860f5a5aeeb77c5996b9620d4976c9866fa8de37
@@ -684,7 +684,7 @@ antigravity-legacy/hu-hu/isolated	.alespec-docs/assets/worktree-vscode-source-co
 antigravity-legacy/hu-hu/isolated	.alespec-docs/centralized-ci.md	e202250addfd96e328e57f38f9d6effdc78eb2a0207784d5f40fb2b9df737a89
 antigravity-legacy/hu-hu/isolated	.alespec-docs/concepts.md	cc1b11dd653c24801750b60a4e342fb950b092ee28f8ab9e6afec7c38b16d68b
 antigravity-legacy/hu-hu/isolated	.alespec-docs/conventions.md	951e7dc9d2bad898aa31bcb36a5fd139ed8982a94de3e646b9c14b7f845e0829
-antigravity-legacy/hu-hu/isolated	.alespec-docs/cycle-artifacts.md	88e3927de0ea25841ea2536159f0dcb8f1317a0b4a3bf3747a7592c412d1989b
+antigravity-legacy/hu-hu/isolated	.alespec-docs/cycle-artifacts.md	51f7aa8cac415b98100fb0e6efef5b7c3534c4981bbf5d799a14d7c3849264e4
 antigravity-legacy/hu-hu/isolated	.alespec-docs/existing-project.md	87b1a4d73ea3e5a6b392b79682570fb1eea6476c3a08796b9a316fc0103ad960
 antigravity-legacy/hu-hu/isolated	.alespec-docs/full-flow.md	22902d0a4b925c5292d5383930ef43a097519abc165f94599a132f80f7f5fd38
 antigravity-legacy/hu-hu/isolated	.alespec-docs/installation.md	c391b50fc8e9f71bd779a9bac240f2753b368e5c5a519c8eb630f52002b16259
@@ -765,7 +765,7 @@ antigravity/en-en/isolated	.agents/scripts/contract-guard.py	f1d57ef403d7a8b72e2
 antigravity/en-en/isolated	.agents/scripts/conventions-check.py	9b0791ca76f0346165679c5856363cb2edca9ba5f5345cf5cb0c0c8a0f413acf
 antigravity/en-en/isolated	.agents/scripts/cycle-open.py	6ec265ea692d97d4a58c667d03517ff9df80fd73e204d1e884fa56a2c4952bd5
 antigravity/en-en/isolated	.agents/scripts/cycle-renumber.py	3d56dbb706ac73c22011e20bd181fe455a3282dcda1d99a2d51a82b4fc763690
-antigravity/en-en/isolated	.agents/scripts/cycle-status.py	4ac292397a53276ff3ba6caf8d3b9c7d434cc53e548321256e1a3f5e75e90434
+antigravity/en-en/isolated	.agents/scripts/cycle-status.py	009e03707c94a33b0f2ab223a262439aa5ac101f36f5e98041509f547354a2a5
 antigravity/en-en/isolated	.agents/scripts/cycle_ids.py	e50152b06ff86aa60e77a609ddc7c782764af9841ea0950619af6c25d4c9d430
 antigravity/en-en/isolated	.agents/scripts/doc_parsers.py	3f8e20ebd4a047d0a9f3ef441fc6544815ac47e0bf668258ab09da82142c51bd
 antigravity/en-en/isolated	.agents/scripts/dod-check.py	0e0b486355a9e56ea4d5212c860f5a5aeeb77c5996b9620d4976c9866fa8de37
@@ -861,7 +861,7 @@ antigravity/en-en/isolated	.alespec-docs/assets/worktree-vscode-source-control.p
 antigravity/en-en/isolated	.alespec-docs/centralized-ci.md	4a2c5e8ba122a743fd0d45d6b4fbff86fd29fe6d8e05ccf76d39c41003af5fb7
 antigravity/en-en/isolated	.alespec-docs/concepts.md	40274aeaa9755b4bac765b3f41e0ff9cbc50b080d2e6d635845ee1dba05c74d6
 antigravity/en-en/isolated	.alespec-docs/conventions.md	7eecb6a907593e1db870978c2292d160900cddc127340abd0543dbba0d43836f
-antigravity/en-en/isolated	.alespec-docs/cycle-artifacts.md	91f3139d9541d29dc620fbd5a1bfae5db8260752c532b9ea7e38533c82fef55c
+antigravity/en-en/isolated	.alespec-docs/cycle-artifacts.md	b00c72f10d43079d19b9e742470cd1ab51600009a043c2b659750b281c1eb27c
 antigravity/en-en/isolated	.alespec-docs/existing-project.md	fe7b6ec12cb5d90da17b56d1a30748fea08b08437e1a1373d724a8940268d1ad
 antigravity/en-en/isolated	.alespec-docs/full-flow.md	4c707e1cf86ddbbdbb747a137fe94fedfd54d247e09381af361c23a7f86cf425
 antigravity/en-en/isolated	.alespec-docs/installation.md	ba5fd31162d47ebd6192c26bb5240a546e20127a7a1de27285fe7eeac2a9742f
@@ -942,7 +942,7 @@ antigravity/en-hu/isolated	.agents/scripts/contract-guard.py	f1d57ef403d7a8b72e2
 antigravity/en-hu/isolated	.agents/scripts/conventions-check.py	9b0791ca76f0346165679c5856363cb2edca9ba5f5345cf5cb0c0c8a0f413acf
 antigravity/en-hu/isolated	.agents/scripts/cycle-open.py	6ec265ea692d97d4a58c667d03517ff9df80fd73e204d1e884fa56a2c4952bd5
 antigravity/en-hu/isolated	.agents/scripts/cycle-renumber.py	3d56dbb706ac73c22011e20bd181fe455a3282dcda1d99a2d51a82b4fc763690
-antigravity/en-hu/isolated	.agents/scripts/cycle-status.py	4ac292397a53276ff3ba6caf8d3b9c7d434cc53e548321256e1a3f5e75e90434
+antigravity/en-hu/isolated	.agents/scripts/cycle-status.py	009e03707c94a33b0f2ab223a262439aa5ac101f36f5e98041509f547354a2a5
 antigravity/en-hu/isolated	.agents/scripts/cycle_ids.py	e50152b06ff86aa60e77a609ddc7c782764af9841ea0950619af6c25d4c9d430
 antigravity/en-hu/isolated	.agents/scripts/doc_parsers.py	3f8e20ebd4a047d0a9f3ef441fc6544815ac47e0bf668258ab09da82142c51bd
 antigravity/en-hu/isolated	.agents/scripts/dod-check.py	0e0b486355a9e56ea4d5212c860f5a5aeeb77c5996b9620d4976c9866fa8de37
@@ -1038,7 +1038,7 @@ antigravity/en-hu/isolated	.alespec-docs/assets/worktree-vscode-source-control.p
 antigravity/en-hu/isolated	.alespec-docs/centralized-ci.md	e202250addfd96e328e57f38f9d6effdc78eb2a0207784d5f40fb2b9df737a89
 antigravity/en-hu/isolated	.alespec-docs/concepts.md	cc1b11dd653c24801750b60a4e342fb950b092ee28f8ab9e6afec7c38b16d68b
 antigravity/en-hu/isolated	.alespec-docs/conventions.md	951e7dc9d2bad898aa31bcb36a5fd139ed8982a94de3e646b9c14b7f845e0829
-antigravity/en-hu/isolated	.alespec-docs/cycle-artifacts.md	88e3927de0ea25841ea2536159f0dcb8f1317a0b4a3bf3747a7592c412d1989b
+antigravity/en-hu/isolated	.alespec-docs/cycle-artifacts.md	51f7aa8cac415b98100fb0e6efef5b7c3534c4981bbf5d799a14d7c3849264e4
 antigravity/en-hu/isolated	.alespec-docs/existing-project.md	87b1a4d73ea3e5a6b392b79682570fb1eea6476c3a08796b9a316fc0103ad960
 antigravity/en-hu/isolated	.alespec-docs/full-flow.md	22902d0a4b925c5292d5383930ef43a097519abc165f94599a132f80f7f5fd38
 antigravity/en-hu/isolated	.alespec-docs/installation.md	c391b50fc8e9f71bd779a9bac240f2753b368e5c5a519c8eb630f52002b16259
@@ -1119,7 +1119,7 @@ antigravity/hu-en/isolated	.agents/scripts/contract-guard.py	f1d57ef403d7a8b72e2
 antigravity/hu-en/isolated	.agents/scripts/conventions-check.py	9b0791ca76f0346165679c5856363cb2edca9ba5f5345cf5cb0c0c8a0f413acf
 antigravity/hu-en/isolated	.agents/scripts/cycle-open.py	6ec265ea692d97d4a58c667d03517ff9df80fd73e204d1e884fa56a2c4952bd5
 antigravity/hu-en/isolated	.agents/scripts/cycle-renumber.py	3d56dbb706ac73c22011e20bd181fe455a3282dcda1d99a2d51a82b4fc763690
-antigravity/hu-en/isolated	.agents/scripts/cycle-status.py	4ac292397a53276ff3ba6caf8d3b9c7d434cc53e548321256e1a3f5e75e90434
+antigravity/hu-en/isolated	.agents/scripts/cycle-status.py	009e03707c94a33b0f2ab223a262439aa5ac101f36f5e98041509f547354a2a5
 antigravity/hu-en/isolated	.agents/scripts/cycle_ids.py	e50152b06ff86aa60e77a609ddc7c782764af9841ea0950619af6c25d4c9d430
 antigravity/hu-en/isolated	.agents/scripts/doc_parsers.py	3f8e20ebd4a047d0a9f3ef441fc6544815ac47e0bf668258ab09da82142c51bd
 antigravity/hu-en/isolated	.agents/scripts/dod-check.py	0e0b486355a9e56ea4d5212c860f5a5aeeb77c5996b9620d4976c9866fa8de37
@@ -1215,7 +1215,7 @@ antigravity/hu-en/isolated	.alespec-docs/assets/worktree-vscode-source-control.p
 antigravity/hu-en/isolated	.alespec-docs/centralized-ci.md	4a2c5e8ba122a743fd0d45d6b4fbff86fd29fe6d8e05ccf76d39c41003af5fb7
 antigravity/hu-en/isolated	.alespec-docs/concepts.md	40274aeaa9755b4bac765b3f41e0ff9cbc50b080d2e6d635845ee1dba05c74d6
 antigravity/hu-en/isolated	.alespec-docs/conventions.md	7eecb6a907593e1db870978c2292d160900cddc127340abd0543dbba0d43836f
-antigravity/hu-en/isolated	.alespec-docs/cycle-artifacts.md	91f3139d9541d29dc620fbd5a1bfae5db8260752c532b9ea7e38533c82fef55c
+antigravity/hu-en/isolated	.alespec-docs/cycle-artifacts.md	b00c72f10d43079d19b9e742470cd1ab51600009a043c2b659750b281c1eb27c
 antigravity/hu-en/isolated	.alespec-docs/existing-project.md	fe7b6ec12cb5d90da17b56d1a30748fea08b08437e1a1373d724a8940268d1ad
 antigravity/hu-en/isolated	.alespec-docs/full-flow.md	4c707e1cf86ddbbdbb747a137fe94fedfd54d247e09381af361c23a7f86cf425
 antigravity/hu-en/isolated	.alespec-docs/installation.md	ba5fd31162d47ebd6192c26bb5240a546e20127a7a1de27285fe7eeac2a9742f
@@ -1296,7 +1296,7 @@ antigravity/hu-hu/isolated	.agents/scripts/contract-guard.py	f1d57ef403d7a8b72e2
 antigravity/hu-hu/isolated	.agents/scripts/conventions-check.py	9b0791ca76f0346165679c5856363cb2edca9ba5f5345cf5cb0c0c8a0f413acf
 antigravity/hu-hu/isolated	.agents/scripts/cycle-open.py	6ec265ea692d97d4a58c667d03517ff9df80fd73e204d1e884fa56a2c4952bd5
 antigravity/hu-hu/isolated	.agents/scripts/cycle-renumber.py	3d56dbb706ac73c22011e20bd181fe455a3282dcda1d99a2d51a82b4fc763690
-antigravity/hu-hu/isolated	.agents/scripts/cycle-status.py	4ac292397a53276ff3ba6caf8d3b9c7d434cc53e548321256e1a3f5e75e90434
+antigravity/hu-hu/isolated	.agents/scripts/cycle-status.py	009e03707c94a33b0f2ab223a262439aa5ac101f36f5e98041509f547354a2a5
 antigravity/hu-hu/isolated	.agents/scripts/cycle_ids.py	e50152b06ff86aa60e77a609ddc7c782764af9841ea0950619af6c25d4c9d430
 antigravity/hu-hu/isolated	.agents/scripts/doc_parsers.py	3f8e20ebd4a047d0a9f3ef441fc6544815ac47e0bf668258ab09da82142c51bd
 antigravity/hu-hu/isolated	.agents/scripts/dod-check.py	0e0b486355a9e56ea4d5212c860f5a5aeeb77c5996b9620d4976c9866fa8de37
@@ -1392,7 +1392,7 @@ antigravity/hu-hu/isolated	.alespec-docs/assets/worktree-vscode-source-control.p
 antigravity/hu-hu/isolated	.alespec-docs/centralized-ci.md	e202250addfd96e328e57f38f9d6effdc78eb2a0207784d5f40fb2b9df737a89
 antigravity/hu-hu/isolated	.alespec-docs/concepts.md	cc1b11dd653c24801750b60a4e342fb950b092ee28f8ab9e6afec7c38b16d68b
 antigravity/hu-hu/isolated	.alespec-docs/conventions.md	951e7dc9d2bad898aa31bcb36a5fd139ed8982a94de3e646b9c14b7f845e0829
-antigravity/hu-hu/isolated	.alespec-docs/cycle-artifacts.md	88e3927de0ea25841ea2536159f0dcb8f1317a0b4a3bf3747a7592c412d1989b
+antigravity/hu-hu/isolated	.alespec-docs/cycle-artifacts.md	51f7aa8cac415b98100fb0e6efef5b7c3534c4981bbf5d799a14d7c3849264e4
 antigravity/hu-hu/isolated	.alespec-docs/existing-project.md	87b1a4d73ea3e5a6b392b79682570fb1eea6476c3a08796b9a316fc0103ad960
 antigravity/hu-hu/isolated	.alespec-docs/full-flow.md	22902d0a4b925c5292d5383930ef43a097519abc165f94599a132f80f7f5fd38
 antigravity/hu-hu/isolated	.alespec-docs/installation.md	c391b50fc8e9f71bd779a9bac240f2753b368e5c5a519c8eb630f52002b16259
@@ -1444,7 +1444,7 @@ claude/en-en/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b
 claude/en-en/isolated	.alespec-docs/centralized-ci.md	4a2c5e8ba122a743fd0d45d6b4fbff86fd29fe6d8e05ccf76d39c41003af5fb7
 claude/en-en/isolated	.alespec-docs/concepts.md	40274aeaa9755b4bac765b3f41e0ff9cbc50b080d2e6d635845ee1dba05c74d6
 claude/en-en/isolated	.alespec-docs/conventions.md	7eecb6a907593e1db870978c2292d160900cddc127340abd0543dbba0d43836f
-claude/en-en/isolated	.alespec-docs/cycle-artifacts.md	91f3139d9541d29dc620fbd5a1bfae5db8260752c532b9ea7e38533c82fef55c
+claude/en-en/isolated	.alespec-docs/cycle-artifacts.md	b00c72f10d43079d19b9e742470cd1ab51600009a043c2b659750b281c1eb27c
 claude/en-en/isolated	.alespec-docs/existing-project.md	fe7b6ec12cb5d90da17b56d1a30748fea08b08437e1a1373d724a8940268d1ad
 claude/en-en/isolated	.alespec-docs/full-flow.md	4c707e1cf86ddbbdbb747a137fe94fedfd54d247e09381af361c23a7f86cf425
 claude/en-en/isolated	.alespec-docs/installation.md	ba5fd31162d47ebd6192c26bb5240a546e20127a7a1de27285fe7eeac2a9742f
@@ -1504,7 +1504,7 @@ claude/en-en/isolated	.claude/scripts/contract-guard.py	f1d57ef403d7a8b72e2c7870
 claude/en-en/isolated	.claude/scripts/conventions-check.py	9b0791ca76f0346165679c5856363cb2edca9ba5f5345cf5cb0c0c8a0f413acf
 claude/en-en/isolated	.claude/scripts/cycle-open.py	6ec265ea692d97d4a58c667d03517ff9df80fd73e204d1e884fa56a2c4952bd5
 claude/en-en/isolated	.claude/scripts/cycle-renumber.py	3d56dbb706ac73c22011e20bd181fe455a3282dcda1d99a2d51a82b4fc763690
-claude/en-en/isolated	.claude/scripts/cycle-status.py	4ac292397a53276ff3ba6caf8d3b9c7d434cc53e548321256e1a3f5e75e90434
+claude/en-en/isolated	.claude/scripts/cycle-status.py	009e03707c94a33b0f2ab223a262439aa5ac101f36f5e98041509f547354a2a5
 claude/en-en/isolated	.claude/scripts/cycle_ids.py	e50152b06ff86aa60e77a609ddc7c782764af9841ea0950619af6c25d4c9d430
 claude/en-en/isolated	.claude/scripts/doc_parsers.py	3f8e20ebd4a047d0a9f3ef441fc6544815ac47e0bf668258ab09da82142c51bd
 claude/en-en/isolated	.claude/scripts/dod-check.py	0e0b486355a9e56ea4d5212c860f5a5aeeb77c5996b9620d4976c9866fa8de37
@@ -1622,7 +1622,7 @@ claude/en-hu/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b
 claude/en-hu/isolated	.alespec-docs/centralized-ci.md	e202250addfd96e328e57f38f9d6effdc78eb2a0207784d5f40fb2b9df737a89
 claude/en-hu/isolated	.alespec-docs/concepts.md	cc1b11dd653c24801750b60a4e342fb950b092ee28f8ab9e6afec7c38b16d68b
 claude/en-hu/isolated	.alespec-docs/conventions.md	951e7dc9d2bad898aa31bcb36a5fd139ed8982a94de3e646b9c14b7f845e0829
-claude/en-hu/isolated	.alespec-docs/cycle-artifacts.md	88e3927de0ea25841ea2536159f0dcb8f1317a0b4a3bf3747a7592c412d1989b
+claude/en-hu/isolated	.alespec-docs/cycle-artifacts.md	51f7aa8cac415b98100fb0e6efef5b7c3534c4981bbf5d799a14d7c3849264e4
 claude/en-hu/isolated	.alespec-docs/existing-project.md	87b1a4d73ea3e5a6b392b79682570fb1eea6476c3a08796b9a316fc0103ad960
 claude/en-hu/isolated	.alespec-docs/full-flow.md	22902d0a4b925c5292d5383930ef43a097519abc165f94599a132f80f7f5fd38
 claude/en-hu/isolated	.alespec-docs/installation.md	c391b50fc8e9f71bd779a9bac240f2753b368e5c5a519c8eb630f52002b16259
@@ -1682,7 +1682,7 @@ claude/en-hu/isolated	.claude/scripts/contract-guard.py	f1d57ef403d7a8b72e2c7870
 claude/en-hu/isolated	.claude/scripts/conventions-check.py	9b0791ca76f0346165679c5856363cb2edca9ba5f5345cf5cb0c0c8a0f413acf
 claude/en-hu/isolated	.claude/scripts/cycle-open.py	6ec265ea692d97d4a58c667d03517ff9df80fd73e204d1e884fa56a2c4952bd5
 claude/en-hu/isolated	.claude/scripts/cycle-renumber.py	3d56dbb706ac73c22011e20bd181fe455a3282dcda1d99a2d51a82b4fc763690
-claude/en-hu/isolated	.claude/scripts/cycle-status.py	4ac292397a53276ff3ba6caf8d3b9c7d434cc53e548321256e1a3f5e75e90434
+claude/en-hu/isolated	.claude/scripts/cycle-status.py	009e03707c94a33b0f2ab223a262439aa5ac101f36f5e98041509f547354a2a5
 claude/en-hu/isolated	.claude/scripts/cycle_ids.py	e50152b06ff86aa60e77a609ddc7c782764af9841ea0950619af6c25d4c9d430
 claude/en-hu/isolated	.claude/scripts/doc_parsers.py	3f8e20ebd4a047d0a9f3ef441fc6544815ac47e0bf668258ab09da82142c51bd
 claude/en-hu/isolated	.claude/scripts/dod-check.py	0e0b486355a9e56ea4d5212c860f5a5aeeb77c5996b9620d4976c9866fa8de37
@@ -1800,7 +1800,7 @@ claude/hu-en/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b
 claude/hu-en/isolated	.alespec-docs/centralized-ci.md	4a2c5e8ba122a743fd0d45d6b4fbff86fd29fe6d8e05ccf76d39c41003af5fb7
 claude/hu-en/isolated	.alespec-docs/concepts.md	40274aeaa9755b4bac765b3f41e0ff9cbc50b080d2e6d635845ee1dba05c74d6
 claude/hu-en/isolated	.alespec-docs/conventions.md	7eecb6a907593e1db870978c2292d160900cddc127340abd0543dbba0d43836f
-claude/hu-en/isolated	.alespec-docs/cycle-artifacts.md	91f3139d9541d29dc620fbd5a1bfae5db8260752c532b9ea7e38533c82fef55c
+claude/hu-en/isolated	.alespec-docs/cycle-artifacts.md	b00c72f10d43079d19b9e742470cd1ab51600009a043c2b659750b281c1eb27c
 claude/hu-en/isolated	.alespec-docs/existing-project.md	fe7b6ec12cb5d90da17b56d1a30748fea08b08437e1a1373d724a8940268d1ad
 claude/hu-en/isolated	.alespec-docs/full-flow.md	4c707e1cf86ddbbdbb747a137fe94fedfd54d247e09381af361c23a7f86cf425
 claude/hu-en/isolated	.alespec-docs/installation.md	ba5fd31162d47ebd6192c26bb5240a546e20127a7a1de27285fe7eeac2a9742f
@@ -1860,7 +1860,7 @@ claude/hu-en/isolated	.claude/scripts/contract-guard.py	f1d57ef403d7a8b72e2c7870
 claude/hu-en/isolated	.claude/scripts/conventions-check.py	9b0791ca76f0346165679c5856363cb2edca9ba5f5345cf5cb0c0c8a0f413acf
 claude/hu-en/isolated	.claude/scripts/cycle-open.py	6ec265ea692d97d4a58c667d03517ff9df80fd73e204d1e884fa56a2c4952bd5
 claude/hu-en/isolated	.claude/scripts/cycle-renumber.py	3d56dbb706ac73c22011e20bd181fe455a3282dcda1d99a2d51a82b4fc763690
-claude/hu-en/isolated	.claude/scripts/cycle-status.py	4ac292397a53276ff3ba6caf8d3b9c7d434cc53e548321256e1a3f5e75e90434
+claude/hu-en/isolated	.claude/scripts/cycle-status.py	009e03707c94a33b0f2ab223a262439aa5ac101f36f5e98041509f547354a2a5
 claude/hu-en/isolated	.claude/scripts/cycle_ids.py	e50152b06ff86aa60e77a609ddc7c782764af9841ea0950619af6c25d4c9d430
 claude/hu-en/isolated	.claude/scripts/doc_parsers.py	3f8e20ebd4a047d0a9f3ef441fc6544815ac47e0bf668258ab09da82142c51bd
 claude/hu-en/isolated	.claude/scripts/dod-check.py	0e0b486355a9e56ea4d5212c860f5a5aeeb77c5996b9620d4976c9866fa8de37
@@ -1978,7 +1978,7 @@ claude/hu-hu/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b
 claude/hu-hu/isolated	.alespec-docs/centralized-ci.md	e202250addfd96e328e57f38f9d6effdc78eb2a0207784d5f40fb2b9df737a89
 claude/hu-hu/isolated	.alespec-docs/concepts.md	cc1b11dd653c24801750b60a4e342fb950b092ee28f8ab9e6afec7c38b16d68b
 claude/hu-hu/isolated	.alespec-docs/conventions.md	951e7dc9d2bad898aa31bcb36a5fd139ed8982a94de3e646b9c14b7f845e0829
-claude/hu-hu/isolated	.alespec-docs/cycle-artifacts.md	88e3927de0ea25841ea2536159f0dcb8f1317a0b4a3bf3747a7592c412d1989b
+claude/hu-hu/isolated	.alespec-docs/cycle-artifacts.md	51f7aa8cac415b98100fb0e6efef5b7c3534c4981bbf5d799a14d7c3849264e4
 claude/hu-hu/isolated	.alespec-docs/existing-project.md	87b1a4d73ea3e5a6b392b79682570fb1eea6476c3a08796b9a316fc0103ad960
 claude/hu-hu/isolated	.alespec-docs/full-flow.md	22902d0a4b925c5292d5383930ef43a097519abc165f94599a132f80f7f5fd38
 claude/hu-hu/isolated	.alespec-docs/installation.md	c391b50fc8e9f71bd779a9bac240f2753b368e5c5a519c8eb630f52002b16259
@@ -2038,7 +2038,7 @@ claude/hu-hu/isolated	.claude/scripts/contract-guard.py	f1d57ef403d7a8b72e2c7870
 claude/hu-hu/isolated	.claude/scripts/conventions-check.py	9b0791ca76f0346165679c5856363cb2edca9ba5f5345cf5cb0c0c8a0f413acf
 claude/hu-hu/isolated	.claude/scripts/cycle-open.py	6ec265ea692d97d4a58c667d03517ff9df80fd73e204d1e884fa56a2c4952bd5
 claude/hu-hu/isolated	.claude/scripts/cycle-renumber.py	3d56dbb706ac73c22011e20bd181fe455a3282dcda1d99a2d51a82b4fc763690
-claude/hu-hu/isolated	.claude/scripts/cycle-status.py	4ac292397a53276ff3ba6caf8d3b9c7d434cc53e548321256e1a3f5e75e90434
+claude/hu-hu/isolated	.claude/scripts/cycle-status.py	009e03707c94a33b0f2ab223a262439aa5ac101f36f5e98041509f547354a2a5
 claude/hu-hu/isolated	.claude/scripts/cycle_ids.py	e50152b06ff86aa60e77a609ddc7c782764af9841ea0950619af6c25d4c9d430
 claude/hu-hu/isolated	.claude/scripts/doc_parsers.py	3f8e20ebd4a047d0a9f3ef441fc6544815ac47e0bf668258ab09da82142c51bd
 claude/hu-hu/isolated	.claude/scripts/dod-check.py	0e0b486355a9e56ea4d5212c860f5a5aeeb77c5996b9620d4976c9866fa8de37
@@ -2186,7 +2186,7 @@ codex/en-en/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5
 codex/en-en/isolated	.alespec-docs/centralized-ci.md	4a2c5e8ba122a743fd0d45d6b4fbff86fd29fe6d8e05ccf76d39c41003af5fb7
 codex/en-en/isolated	.alespec-docs/concepts.md	40274aeaa9755b4bac765b3f41e0ff9cbc50b080d2e6d635845ee1dba05c74d6
 codex/en-en/isolated	.alespec-docs/conventions.md	7eecb6a907593e1db870978c2292d160900cddc127340abd0543dbba0d43836f
-codex/en-en/isolated	.alespec-docs/cycle-artifacts.md	91f3139d9541d29dc620fbd5a1bfae5db8260752c532b9ea7e38533c82fef55c
+codex/en-en/isolated	.alespec-docs/cycle-artifacts.md	b00c72f10d43079d19b9e742470cd1ab51600009a043c2b659750b281c1eb27c
 codex/en-en/isolated	.alespec-docs/existing-project.md	fe7b6ec12cb5d90da17b56d1a30748fea08b08437e1a1373d724a8940268d1ad
 codex/en-en/isolated	.alespec-docs/full-flow.md	4c707e1cf86ddbbdbb747a137fe94fedfd54d247e09381af361c23a7f86cf425
 codex/en-en/isolated	.alespec-docs/installation.md	ba5fd31162d47ebd6192c26bb5240a546e20127a7a1de27285fe7eeac2a9742f
@@ -2246,7 +2246,7 @@ codex/en-en/isolated	.codex/scripts/contract-guard.py	f1d57ef403d7a8b72e2c7870a2
 codex/en-en/isolated	.codex/scripts/conventions-check.py	9b0791ca76f0346165679c5856363cb2edca9ba5f5345cf5cb0c0c8a0f413acf
 codex/en-en/isolated	.codex/scripts/cycle-open.py	6ec265ea692d97d4a58c667d03517ff9df80fd73e204d1e884fa56a2c4952bd5
 codex/en-en/isolated	.codex/scripts/cycle-renumber.py	3d56dbb706ac73c22011e20bd181fe455a3282dcda1d99a2d51a82b4fc763690
-codex/en-en/isolated	.codex/scripts/cycle-status.py	4ac292397a53276ff3ba6caf8d3b9c7d434cc53e548321256e1a3f5e75e90434
+codex/en-en/isolated	.codex/scripts/cycle-status.py	009e03707c94a33b0f2ab223a262439aa5ac101f36f5e98041509f547354a2a5
 codex/en-en/isolated	.codex/scripts/cycle_ids.py	e50152b06ff86aa60e77a609ddc7c782764af9841ea0950619af6c25d4c9d430
 codex/en-en/isolated	.codex/scripts/doc_parsers.py	3f8e20ebd4a047d0a9f3ef441fc6544815ac47e0bf668258ab09da82142c51bd
 codex/en-en/isolated	.codex/scripts/dod-check.py	0e0b486355a9e56ea4d5212c860f5a5aeeb77c5996b9620d4976c9866fa8de37
@@ -2363,7 +2363,7 @@ codex/en-hu/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5
 codex/en-hu/isolated	.alespec-docs/centralized-ci.md	e202250addfd96e328e57f38f9d6effdc78eb2a0207784d5f40fb2b9df737a89
 codex/en-hu/isolated	.alespec-docs/concepts.md	cc1b11dd653c24801750b60a4e342fb950b092ee28f8ab9e6afec7c38b16d68b
 codex/en-hu/isolated	.alespec-docs/conventions.md	951e7dc9d2bad898aa31bcb36a5fd139ed8982a94de3e646b9c14b7f845e0829
-codex/en-hu/isolated	.alespec-docs/cycle-artifacts.md	88e3927de0ea25841ea2536159f0dcb8f1317a0b4a3bf3747a7592c412d1989b
+codex/en-hu/isolated	.alespec-docs/cycle-artifacts.md	51f7aa8cac415b98100fb0e6efef5b7c3534c4981bbf5d799a14d7c3849264e4
 codex/en-hu/isolated	.alespec-docs/existing-project.md	87b1a4d73ea3e5a6b392b79682570fb1eea6476c3a08796b9a316fc0103ad960
 codex/en-hu/isolated	.alespec-docs/full-flow.md	22902d0a4b925c5292d5383930ef43a097519abc165f94599a132f80f7f5fd38
 codex/en-hu/isolated	.alespec-docs/installation.md	c391b50fc8e9f71bd779a9bac240f2753b368e5c5a519c8eb630f52002b16259
@@ -2423,7 +2423,7 @@ codex/en-hu/isolated	.codex/scripts/contract-guard.py	f1d57ef403d7a8b72e2c7870a2
 codex/en-hu/isolated	.codex/scripts/conventions-check.py	9b0791ca76f0346165679c5856363cb2edca9ba5f5345cf5cb0c0c8a0f413acf
 codex/en-hu/isolated	.codex/scripts/cycle-open.py	6ec265ea692d97d4a58c667d03517ff9df80fd73e204d1e884fa56a2c4952bd5
 codex/en-hu/isolated	.codex/scripts/cycle-renumber.py	3d56dbb706ac73c22011e20bd181fe455a3282dcda1d99a2d51a82b4fc763690
-codex/en-hu/isolated	.codex/scripts/cycle-status.py	4ac292397a53276ff3ba6caf8d3b9c7d434cc53e548321256e1a3f5e75e90434
+codex/en-hu/isolated	.codex/scripts/cycle-status.py	009e03707c94a33b0f2ab223a262439aa5ac101f36f5e98041509f547354a2a5
 codex/en-hu/isolated	.codex/scripts/cycle_ids.py	e50152b06ff86aa60e77a609ddc7c782764af9841ea0950619af6c25d4c9d430
 codex/en-hu/isolated	.codex/scripts/doc_parsers.py	3f8e20ebd4a047d0a9f3ef441fc6544815ac47e0bf668258ab09da82142c51bd
 codex/en-hu/isolated	.codex/scripts/dod-check.py	0e0b486355a9e56ea4d5212c860f5a5aeeb77c5996b9620d4976c9866fa8de37
@@ -2540,7 +2540,7 @@ codex/hu-en/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5
 codex/hu-en/isolated	.alespec-docs/centralized-ci.md	4a2c5e8ba122a743fd0d45d6b4fbff86fd29fe6d8e05ccf76d39c41003af5fb7
 codex/hu-en/isolated	.alespec-docs/concepts.md	40274aeaa9755b4bac765b3f41e0ff9cbc50b080d2e6d635845ee1dba05c74d6
 codex/hu-en/isolated	.alespec-docs/conventions.md	7eecb6a907593e1db870978c2292d160900cddc127340abd0543dbba0d43836f
-codex/hu-en/isolated	.alespec-docs/cycle-artifacts.md	91f3139d9541d29dc620fbd5a1bfae5db8260752c532b9ea7e38533c82fef55c
+codex/hu-en/isolated	.alespec-docs/cycle-artifacts.md	b00c72f10d43079d19b9e742470cd1ab51600009a043c2b659750b281c1eb27c
 codex/hu-en/isolated	.alespec-docs/existing-project.md	fe7b6ec12cb5d90da17b56d1a30748fea08b08437e1a1373d724a8940268d1ad
 codex/hu-en/isolated	.alespec-docs/full-flow.md	4c707e1cf86ddbbdbb747a137fe94fedfd54d247e09381af361c23a7f86cf425
 codex/hu-en/isolated	.alespec-docs/installation.md	ba5fd31162d47ebd6192c26bb5240a546e20127a7a1de27285fe7eeac2a9742f
@@ -2600,7 +2600,7 @@ codex/hu-en/isolated	.codex/scripts/contract-guard.py	f1d57ef403d7a8b72e2c7870a2
 codex/hu-en/isolated	.codex/scripts/conventions-check.py	9b0791ca76f0346165679c5856363cb2edca9ba5f5345cf5cb0c0c8a0f413acf
 codex/hu-en/isolated	.codex/scripts/cycle-open.py	6ec265ea692d97d4a58c667d03517ff9df80fd73e204d1e884fa56a2c4952bd5
 codex/hu-en/isolated	.codex/scripts/cycle-renumber.py	3d56dbb706ac73c22011e20bd181fe455a3282dcda1d99a2d51a82b4fc763690
-codex/hu-en/isolated	.codex/scripts/cycle-status.py	4ac292397a53276ff3ba6caf8d3b9c7d434cc53e548321256e1a3f5e75e90434
+codex/hu-en/isolated	.codex/scripts/cycle-status.py	009e03707c94a33b0f2ab223a262439aa5ac101f36f5e98041509f547354a2a5
 codex/hu-en/isolated	.codex/scripts/cycle_ids.py	e50152b06ff86aa60e77a609ddc7c782764af9841ea0950619af6c25d4c9d430
 codex/hu-en/isolated	.codex/scripts/doc_parsers.py	3f8e20ebd4a047d0a9f3ef441fc6544815ac47e0bf668258ab09da82142c51bd
 codex/hu-en/isolated	.codex/scripts/dod-check.py	0e0b486355a9e56ea4d5212c860f5a5aeeb77c5996b9620d4976c9866fa8de37
@@ -2717,7 +2717,7 @@ codex/hu-hu/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5
 codex/hu-hu/isolated	.alespec-docs/centralized-ci.md	e202250addfd96e328e57f38f9d6effdc78eb2a0207784d5f40fb2b9df737a89
 codex/hu-hu/isolated	.alespec-docs/concepts.md	cc1b11dd653c24801750b60a4e342fb950b092ee28f8ab9e6afec7c38b16d68b
 codex/hu-hu/isolated	.alespec-docs/conventions.md	951e7dc9d2bad898aa31bcb36a5fd139ed8982a94de3e646b9c14b7f845e0829
-codex/hu-hu/isolated	.alespec-docs/cycle-artifacts.md	88e3927de0ea25841ea2536159f0dcb8f1317a0b4a3bf3747a7592c412d1989b
+codex/hu-hu/isolated	.alespec-docs/cycle-artifacts.md	51f7aa8cac415b98100fb0e6efef5b7c3534c4981bbf5d799a14d7c3849264e4
 codex/hu-hu/isolated	.alespec-docs/existing-project.md	87b1a4d73ea3e5a6b392b79682570fb1eea6476c3a08796b9a316fc0103ad960
 codex/hu-hu/isolated	.alespec-docs/full-flow.md	22902d0a4b925c5292d5383930ef43a097519abc165f94599a132f80f7f5fd38
 codex/hu-hu/isolated	.alespec-docs/installation.md	c391b50fc8e9f71bd779a9bac240f2753b368e5c5a519c8eb630f52002b16259
@@ -2777,7 +2777,7 @@ codex/hu-hu/isolated	.codex/scripts/contract-guard.py	f1d57ef403d7a8b72e2c7870a2
 codex/hu-hu/isolated	.codex/scripts/conventions-check.py	9b0791ca76f0346165679c5856363cb2edca9ba5f5345cf5cb0c0c8a0f413acf
 codex/hu-hu/isolated	.codex/scripts/cycle-open.py	6ec265ea692d97d4a58c667d03517ff9df80fd73e204d1e884fa56a2c4952bd5
 codex/hu-hu/isolated	.codex/scripts/cycle-renumber.py	3d56dbb706ac73c22011e20bd181fe455a3282dcda1d99a2d51a82b4fc763690
-codex/hu-hu/isolated	.codex/scripts/cycle-status.py	4ac292397a53276ff3ba6caf8d3b9c7d434cc53e548321256e1a3f5e75e90434
+codex/hu-hu/isolated	.codex/scripts/cycle-status.py	009e03707c94a33b0f2ab223a262439aa5ac101f36f5e98041509f547354a2a5
 codex/hu-hu/isolated	.codex/scripts/cycle_ids.py	e50152b06ff86aa60e77a609ddc7c782764af9841ea0950619af6c25d4c9d430
 codex/hu-hu/isolated	.codex/scripts/doc_parsers.py	3f8e20ebd4a047d0a9f3ef441fc6544815ac47e0bf668258ab09da82142c51bd
 codex/hu-hu/isolated	.codex/scripts/dod-check.py	0e0b486355a9e56ea4d5212c860f5a5aeeb77c5996b9620d4976c9866fa8de37
@@ -2864,7 +2864,7 @@ copilot/en-en/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1
 copilot/en-en/isolated	.alespec-docs/centralized-ci.md	4a2c5e8ba122a743fd0d45d6b4fbff86fd29fe6d8e05ccf76d39c41003af5fb7
 copilot/en-en/isolated	.alespec-docs/concepts.md	40274aeaa9755b4bac765b3f41e0ff9cbc50b080d2e6d635845ee1dba05c74d6
 copilot/en-en/isolated	.alespec-docs/conventions.md	7eecb6a907593e1db870978c2292d160900cddc127340abd0543dbba0d43836f
-copilot/en-en/isolated	.alespec-docs/cycle-artifacts.md	91f3139d9541d29dc620fbd5a1bfae5db8260752c532b9ea7e38533c82fef55c
+copilot/en-en/isolated	.alespec-docs/cycle-artifacts.md	b00c72f10d43079d19b9e742470cd1ab51600009a043c2b659750b281c1eb27c
 copilot/en-en/isolated	.alespec-docs/existing-project.md	fe7b6ec12cb5d90da17b56d1a30748fea08b08437e1a1373d724a8940268d1ad
 copilot/en-en/isolated	.alespec-docs/full-flow.md	4c707e1cf86ddbbdbb747a137fe94fedfd54d247e09381af361c23a7f86cf425
 copilot/en-en/isolated	.alespec-docs/installation.md	ba5fd31162d47ebd6192c26bb5240a546e20127a7a1de27285fe7eeac2a9742f
@@ -2925,7 +2925,7 @@ copilot/en-en/isolated	.github/scripts/contract-guard.py	f1d57ef403d7a8b72e2c787
 copilot/en-en/isolated	.github/scripts/conventions-check.py	9b0791ca76f0346165679c5856363cb2edca9ba5f5345cf5cb0c0c8a0f413acf
 copilot/en-en/isolated	.github/scripts/cycle-open.py	6ec265ea692d97d4a58c667d03517ff9df80fd73e204d1e884fa56a2c4952bd5
 copilot/en-en/isolated	.github/scripts/cycle-renumber.py	3d56dbb706ac73c22011e20bd181fe455a3282dcda1d99a2d51a82b4fc763690
-copilot/en-en/isolated	.github/scripts/cycle-status.py	4ac292397a53276ff3ba6caf8d3b9c7d434cc53e548321256e1a3f5e75e90434
+copilot/en-en/isolated	.github/scripts/cycle-status.py	009e03707c94a33b0f2ab223a262439aa5ac101f36f5e98041509f547354a2a5
 copilot/en-en/isolated	.github/scripts/cycle_ids.py	e50152b06ff86aa60e77a609ddc7c782764af9841ea0950619af6c25d4c9d430
 copilot/en-en/isolated	.github/scripts/doc_parsers.py	3f8e20ebd4a047d0a9f3ef441fc6544815ac47e0bf668258ab09da82142c51bd
 copilot/en-en/isolated	.github/scripts/dod-check.py	0e0b486355a9e56ea4d5212c860f5a5aeeb77c5996b9620d4976c9866fa8de37
@@ -3043,7 +3043,7 @@ copilot/en-hu/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1
 copilot/en-hu/isolated	.alespec-docs/centralized-ci.md	e202250addfd96e328e57f38f9d6effdc78eb2a0207784d5f40fb2b9df737a89
 copilot/en-hu/isolated	.alespec-docs/concepts.md	cc1b11dd653c24801750b60a4e342fb950b092ee28f8ab9e6afec7c38b16d68b
 copilot/en-hu/isolated	.alespec-docs/conventions.md	951e7dc9d2bad898aa31bcb36a5fd139ed8982a94de3e646b9c14b7f845e0829
-copilot/en-hu/isolated	.alespec-docs/cycle-artifacts.md	88e3927de0ea25841ea2536159f0dcb8f1317a0b4a3bf3747a7592c412d1989b
+copilot/en-hu/isolated	.alespec-docs/cycle-artifacts.md	51f7aa8cac415b98100fb0e6efef5b7c3534c4981bbf5d799a14d7c3849264e4
 copilot/en-hu/isolated	.alespec-docs/existing-project.md	87b1a4d73ea3e5a6b392b79682570fb1eea6476c3a08796b9a316fc0103ad960
 copilot/en-hu/isolated	.alespec-docs/full-flow.md	22902d0a4b925c5292d5383930ef43a097519abc165f94599a132f80f7f5fd38
 copilot/en-hu/isolated	.alespec-docs/installation.md	c391b50fc8e9f71bd779a9bac240f2753b368e5c5a519c8eb630f52002b16259
@@ -3104,7 +3104,7 @@ copilot/en-hu/isolated	.github/scripts/contract-guard.py	f1d57ef403d7a8b72e2c787
 copilot/en-hu/isolated	.github/scripts/conventions-check.py	9b0791ca76f0346165679c5856363cb2edca9ba5f5345cf5cb0c0c8a0f413acf
 copilot/en-hu/isolated	.github/scripts/cycle-open.py	6ec265ea692d97d4a58c667d03517ff9df80fd73e204d1e884fa56a2c4952bd5
 copilot/en-hu/isolated	.github/scripts/cycle-renumber.py	3d56dbb706ac73c22011e20bd181fe455a3282dcda1d99a2d51a82b4fc763690
-copilot/en-hu/isolated	.github/scripts/cycle-status.py	4ac292397a53276ff3ba6caf8d3b9c7d434cc53e548321256e1a3f5e75e90434
+copilot/en-hu/isolated	.github/scripts/cycle-status.py	009e03707c94a33b0f2ab223a262439aa5ac101f36f5e98041509f547354a2a5
 copilot/en-hu/isolated	.github/scripts/cycle_ids.py	e50152b06ff86aa60e77a609ddc7c782764af9841ea0950619af6c25d4c9d430
 copilot/en-hu/isolated	.github/scripts/doc_parsers.py	3f8e20ebd4a047d0a9f3ef441fc6544815ac47e0bf668258ab09da82142c51bd
 copilot/en-hu/isolated	.github/scripts/dod-check.py	0e0b486355a9e56ea4d5212c860f5a5aeeb77c5996b9620d4976c9866fa8de37
@@ -3222,7 +3222,7 @@ copilot/hu-en/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1
 copilot/hu-en/isolated	.alespec-docs/centralized-ci.md	4a2c5e8ba122a743fd0d45d6b4fbff86fd29fe6d8e05ccf76d39c41003af5fb7
 copilot/hu-en/isolated	.alespec-docs/concepts.md	40274aeaa9755b4bac765b3f41e0ff9cbc50b080d2e6d635845ee1dba05c74d6
 copilot/hu-en/isolated	.alespec-docs/conventions.md	7eecb6a907593e1db870978c2292d160900cddc127340abd0543dbba0d43836f
-copilot/hu-en/isolated	.alespec-docs/cycle-artifacts.md	91f3139d9541d29dc620fbd5a1bfae5db8260752c532b9ea7e38533c82fef55c
+copilot/hu-en/isolated	.alespec-docs/cycle-artifacts.md	b00c72f10d43079d19b9e742470cd1ab51600009a043c2b659750b281c1eb27c
 copilot/hu-en/isolated	.alespec-docs/existing-project.md	fe7b6ec12cb5d90da17b56d1a30748fea08b08437e1a1373d724a8940268d1ad
 copilot/hu-en/isolated	.alespec-docs/full-flow.md	4c707e1cf86ddbbdbb747a137fe94fedfd54d247e09381af361c23a7f86cf425
 copilot/hu-en/isolated	.alespec-docs/installation.md	ba5fd31162d47ebd6192c26bb5240a546e20127a7a1de27285fe7eeac2a9742f
@@ -3283,7 +3283,7 @@ copilot/hu-en/isolated	.github/scripts/contract-guard.py	f1d57ef403d7a8b72e2c787
 copilot/hu-en/isolated	.github/scripts/conventions-check.py	9b0791ca76f0346165679c5856363cb2edca9ba5f5345cf5cb0c0c8a0f413acf
 copilot/hu-en/isolated	.github/scripts/cycle-open.py	6ec265ea692d97d4a58c667d03517ff9df80fd73e204d1e884fa56a2c4952bd5
 copilot/hu-en/isolated	.github/scripts/cycle-renumber.py	3d56dbb706ac73c22011e20bd181fe455a3282dcda1d99a2d51a82b4fc763690
-copilot/hu-en/isolated	.github/scripts/cycle-status.py	4ac292397a53276ff3ba6caf8d3b9c7d434cc53e548321256e1a3f5e75e90434
+copilot/hu-en/isolated	.github/scripts/cycle-status.py	009e03707c94a33b0f2ab223a262439aa5ac101f36f5e98041509f547354a2a5
 copilot/hu-en/isolated	.github/scripts/cycle_ids.py	e50152b06ff86aa60e77a609ddc7c782764af9841ea0950619af6c25d4c9d430
 copilot/hu-en/isolated	.github/scripts/doc_parsers.py	3f8e20ebd4a047d0a9f3ef441fc6544815ac47e0bf668258ab09da82142c51bd
 copilot/hu-en/isolated	.github/scripts/dod-check.py	0e0b486355a9e56ea4d5212c860f5a5aeeb77c5996b9620d4976c9866fa8de37
@@ -3401,7 +3401,7 @@ copilot/hu-hu/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1
 copilot/hu-hu/isolated	.alespec-docs/centralized-ci.md	e202250addfd96e328e57f38f9d6effdc78eb2a0207784d5f40fb2b9df737a89
 copilot/hu-hu/isolated	.alespec-docs/concepts.md	cc1b11dd653c24801750b60a4e342fb950b092ee28f8ab9e6afec7c38b16d68b
 copilot/hu-hu/isolated	.alespec-docs/conventions.md	951e7dc9d2bad898aa31bcb36a5fd139ed8982a94de3e646b9c14b7f845e0829
-copilot/hu-hu/isolated	.alespec-docs/cycle-artifacts.md	88e3927de0ea25841ea2536159f0dcb8f1317a0b4a3bf3747a7592c412d1989b
+copilot/hu-hu/isolated	.alespec-docs/cycle-artifacts.md	51f7aa8cac415b98100fb0e6efef5b7c3534c4981bbf5d799a14d7c3849264e4
 copilot/hu-hu/isolated	.alespec-docs/existing-project.md	87b1a4d73ea3e5a6b392b79682570fb1eea6476c3a08796b9a316fc0103ad960
 copilot/hu-hu/isolated	.alespec-docs/full-flow.md	22902d0a4b925c5292d5383930ef43a097519abc165f94599a132f80f7f5fd38
 copilot/hu-hu/isolated	.alespec-docs/installation.md	c391b50fc8e9f71bd779a9bac240f2753b368e5c5a519c8eb630f52002b16259
@@ -3462,7 +3462,7 @@ copilot/hu-hu/isolated	.github/scripts/contract-guard.py	f1d57ef403d7a8b72e2c787
 copilot/hu-hu/isolated	.github/scripts/conventions-check.py	9b0791ca76f0346165679c5856363cb2edca9ba5f5345cf5cb0c0c8a0f413acf
 copilot/hu-hu/isolated	.github/scripts/cycle-open.py	6ec265ea692d97d4a58c667d03517ff9df80fd73e204d1e884fa56a2c4952bd5
 copilot/hu-hu/isolated	.github/scripts/cycle-renumber.py	3d56dbb706ac73c22011e20bd181fe455a3282dcda1d99a2d51a82b4fc763690
-copilot/hu-hu/isolated	.github/scripts/cycle-status.py	4ac292397a53276ff3ba6caf8d3b9c7d434cc53e548321256e1a3f5e75e90434
+copilot/hu-hu/isolated	.github/scripts/cycle-status.py	009e03707c94a33b0f2ab223a262439aa5ac101f36f5e98041509f547354a2a5
 copilot/hu-hu/isolated	.github/scripts/cycle_ids.py	e50152b06ff86aa60e77a609ddc7c782764af9841ea0950619af6c25d4c9d430
 copilot/hu-hu/isolated	.github/scripts/doc_parsers.py	3f8e20ebd4a047d0a9f3ef441fc6544815ac47e0bf668258ab09da82142c51bd
 copilot/hu-hu/isolated	.github/scripts/dod-check.py	0e0b486355a9e56ea4d5212c860f5a5aeeb77c5996b9620d4976c9866fa8de37
@@ -3580,7 +3580,7 @@ cursor/en-en/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b
 cursor/en-en/isolated	.alespec-docs/centralized-ci.md	4a2c5e8ba122a743fd0d45d6b4fbff86fd29fe6d8e05ccf76d39c41003af5fb7
 cursor/en-en/isolated	.alespec-docs/concepts.md	40274aeaa9755b4bac765b3f41e0ff9cbc50b080d2e6d635845ee1dba05c74d6
 cursor/en-en/isolated	.alespec-docs/conventions.md	7eecb6a907593e1db870978c2292d160900cddc127340abd0543dbba0d43836f
-cursor/en-en/isolated	.alespec-docs/cycle-artifacts.md	91f3139d9541d29dc620fbd5a1bfae5db8260752c532b9ea7e38533c82fef55c
+cursor/en-en/isolated	.alespec-docs/cycle-artifacts.md	b00c72f10d43079d19b9e742470cd1ab51600009a043c2b659750b281c1eb27c
 cursor/en-en/isolated	.alespec-docs/existing-project.md	fe7b6ec12cb5d90da17b56d1a30748fea08b08437e1a1373d724a8940268d1ad
 cursor/en-en/isolated	.alespec-docs/full-flow.md	4c707e1cf86ddbbdbb747a137fe94fedfd54d247e09381af361c23a7f86cf425
 cursor/en-en/isolated	.alespec-docs/installation.md	ba5fd31162d47ebd6192c26bb5240a546e20127a7a1de27285fe7eeac2a9742f
@@ -3640,7 +3640,7 @@ cursor/en-en/isolated	.cursor/scripts/contract-guard.py	f1d57ef403d7a8b72e2c7870
 cursor/en-en/isolated	.cursor/scripts/conventions-check.py	9b0791ca76f0346165679c5856363cb2edca9ba5f5345cf5cb0c0c8a0f413acf
 cursor/en-en/isolated	.cursor/scripts/cycle-open.py	6ec265ea692d97d4a58c667d03517ff9df80fd73e204d1e884fa56a2c4952bd5
 cursor/en-en/isolated	.cursor/scripts/cycle-renumber.py	3d56dbb706ac73c22011e20bd181fe455a3282dcda1d99a2d51a82b4fc763690
-cursor/en-en/isolated	.cursor/scripts/cycle-status.py	4ac292397a53276ff3ba6caf8d3b9c7d434cc53e548321256e1a3f5e75e90434
+cursor/en-en/isolated	.cursor/scripts/cycle-status.py	009e03707c94a33b0f2ab223a262439aa5ac101f36f5e98041509f547354a2a5
 cursor/en-en/isolated	.cursor/scripts/cycle_ids.py	e50152b06ff86aa60e77a609ddc7c782764af9841ea0950619af6c25d4c9d430
 cursor/en-en/isolated	.cursor/scripts/doc_parsers.py	3f8e20ebd4a047d0a9f3ef441fc6544815ac47e0bf668258ab09da82142c51bd
 cursor/en-en/isolated	.cursor/scripts/dod-check.py	0e0b486355a9e56ea4d5212c860f5a5aeeb77c5996b9620d4976c9866fa8de37
@@ -3757,7 +3757,7 @@ cursor/en-hu/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b
 cursor/en-hu/isolated	.alespec-docs/centralized-ci.md	e202250addfd96e328e57f38f9d6effdc78eb2a0207784d5f40fb2b9df737a89
 cursor/en-hu/isolated	.alespec-docs/concepts.md	cc1b11dd653c24801750b60a4e342fb950b092ee28f8ab9e6afec7c38b16d68b
 cursor/en-hu/isolated	.alespec-docs/conventions.md	951e7dc9d2bad898aa31bcb36a5fd139ed8982a94de3e646b9c14b7f845e0829
-cursor/en-hu/isolated	.alespec-docs/cycle-artifacts.md	88e3927de0ea25841ea2536159f0dcb8f1317a0b4a3bf3747a7592c412d1989b
+cursor/en-hu/isolated	.alespec-docs/cycle-artifacts.md	51f7aa8cac415b98100fb0e6efef5b7c3534c4981bbf5d799a14d7c3849264e4
 cursor/en-hu/isolated	.alespec-docs/existing-project.md	87b1a4d73ea3e5a6b392b79682570fb1eea6476c3a08796b9a316fc0103ad960
 cursor/en-hu/isolated	.alespec-docs/full-flow.md	22902d0a4b925c5292d5383930ef43a097519abc165f94599a132f80f7f5fd38
 cursor/en-hu/isolated	.alespec-docs/installation.md	c391b50fc8e9f71bd779a9bac240f2753b368e5c5a519c8eb630f52002b16259
@@ -3817,7 +3817,7 @@ cursor/en-hu/isolated	.cursor/scripts/contract-guard.py	f1d57ef403d7a8b72e2c7870
 cursor/en-hu/isolated	.cursor/scripts/conventions-check.py	9b0791ca76f0346165679c5856363cb2edca9ba5f5345cf5cb0c0c8a0f413acf
 cursor/en-hu/isolated	.cursor/scripts/cycle-open.py	6ec265ea692d97d4a58c667d03517ff9df80fd73e204d1e884fa56a2c4952bd5
 cursor/en-hu/isolated	.cursor/scripts/cycle-renumber.py	3d56dbb706ac73c22011e20bd181fe455a3282dcda1d99a2d51a82b4fc763690
-cursor/en-hu/isolated	.cursor/scripts/cycle-status.py	4ac292397a53276ff3ba6caf8d3b9c7d434cc53e548321256e1a3f5e75e90434
+cursor/en-hu/isolated	.cursor/scripts/cycle-status.py	009e03707c94a33b0f2ab223a262439aa5ac101f36f5e98041509f547354a2a5
 cursor/en-hu/isolated	.cursor/scripts/cycle_ids.py	e50152b06ff86aa60e77a609ddc7c782764af9841ea0950619af6c25d4c9d430
 cursor/en-hu/isolated	.cursor/scripts/doc_parsers.py	3f8e20ebd4a047d0a9f3ef441fc6544815ac47e0bf668258ab09da82142c51bd
 cursor/en-hu/isolated	.cursor/scripts/dod-check.py	0e0b486355a9e56ea4d5212c860f5a5aeeb77c5996b9620d4976c9866fa8de37
@@ -3934,7 +3934,7 @@ cursor/hu-en/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b
 cursor/hu-en/isolated	.alespec-docs/centralized-ci.md	4a2c5e8ba122a743fd0d45d6b4fbff86fd29fe6d8e05ccf76d39c41003af5fb7
 cursor/hu-en/isolated	.alespec-docs/concepts.md	40274aeaa9755b4bac765b3f41e0ff9cbc50b080d2e6d635845ee1dba05c74d6
 cursor/hu-en/isolated	.alespec-docs/conventions.md	7eecb6a907593e1db870978c2292d160900cddc127340abd0543dbba0d43836f
-cursor/hu-en/isolated	.alespec-docs/cycle-artifacts.md	91f3139d9541d29dc620fbd5a1bfae5db8260752c532b9ea7e38533c82fef55c
+cursor/hu-en/isolated	.alespec-docs/cycle-artifacts.md	b00c72f10d43079d19b9e742470cd1ab51600009a043c2b659750b281c1eb27c
 cursor/hu-en/isolated	.alespec-docs/existing-project.md	fe7b6ec12cb5d90da17b56d1a30748fea08b08437e1a1373d724a8940268d1ad
 cursor/hu-en/isolated	.alespec-docs/full-flow.md	4c707e1cf86ddbbdbb747a137fe94fedfd54d247e09381af361c23a7f86cf425
 cursor/hu-en/isolated	.alespec-docs/installation.md	ba5fd31162d47ebd6192c26bb5240a546e20127a7a1de27285fe7eeac2a9742f
@@ -3994,7 +3994,7 @@ cursor/hu-en/isolated	.cursor/scripts/contract-guard.py	f1d57ef403d7a8b72e2c7870
 cursor/hu-en/isolated	.cursor/scripts/conventions-check.py	9b0791ca76f0346165679c5856363cb2edca9ba5f5345cf5cb0c0c8a0f413acf
 cursor/hu-en/isolated	.cursor/scripts/cycle-open.py	6ec265ea692d97d4a58c667d03517ff9df80fd73e204d1e884fa56a2c4952bd5
 cursor/hu-en/isolated	.cursor/scripts/cycle-renumber.py	3d56dbb706ac73c22011e20bd181fe455a3282dcda1d99a2d51a82b4fc763690
-cursor/hu-en/isolated	.cursor/scripts/cycle-status.py	4ac292397a53276ff3ba6caf8d3b9c7d434cc53e548321256e1a3f5e75e90434
+cursor/hu-en/isolated	.cursor/scripts/cycle-status.py	009e03707c94a33b0f2ab223a262439aa5ac101f36f5e98041509f547354a2a5
 cursor/hu-en/isolated	.cursor/scripts/cycle_ids.py	e50152b06ff86aa60e77a609ddc7c782764af9841ea0950619af6c25d4c9d430
 cursor/hu-en/isolated	.cursor/scripts/doc_parsers.py	3f8e20ebd4a047d0a9f3ef441fc6544815ac47e0bf668258ab09da82142c51bd
 cursor/hu-en/isolated	.cursor/scripts/dod-check.py	0e0b486355a9e56ea4d5212c860f5a5aeeb77c5996b9620d4976c9866fa8de37
@@ -4111,7 +4111,7 @@ cursor/hu-hu/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b
 cursor/hu-hu/isolated	.alespec-docs/centralized-ci.md	e202250addfd96e328e57f38f9d6effdc78eb2a0207784d5f40fb2b9df737a89
 cursor/hu-hu/isolated	.alespec-docs/concepts.md	cc1b11dd653c24801750b60a4e342fb950b092ee28f8ab9e6afec7c38b16d68b
 cursor/hu-hu/isolated	.alespec-docs/conventions.md	951e7dc9d2bad898aa31bcb36a5fd139ed8982a94de3e646b9c14b7f845e0829
-cursor/hu-hu/isolated	.alespec-docs/cycle-artifacts.md	88e3927de0ea25841ea2536159f0dcb8f1317a0b4a3bf3747a7592c412d1989b
+cursor/hu-hu/isolated	.alespec-docs/cycle-artifacts.md	51f7aa8cac415b98100fb0e6efef5b7c3534c4981bbf5d799a14d7c3849264e4
 cursor/hu-hu/isolated	.alespec-docs/existing-project.md	87b1a4d73ea3e5a6b392b79682570fb1eea6476c3a08796b9a316fc0103ad960
 cursor/hu-hu/isolated	.alespec-docs/full-flow.md	22902d0a4b925c5292d5383930ef43a097519abc165f94599a132f80f7f5fd38
 cursor/hu-hu/isolated	.alespec-docs/installation.md	c391b50fc8e9f71bd779a9bac240f2753b368e5c5a519c8eb630f52002b16259
@@ -4171,7 +4171,7 @@ cursor/hu-hu/isolated	.cursor/scripts/contract-guard.py	f1d57ef403d7a8b72e2c7870
 cursor/hu-hu/isolated	.cursor/scripts/conventions-check.py	9b0791ca76f0346165679c5856363cb2edca9ba5f5345cf5cb0c0c8a0f413acf
 cursor/hu-hu/isolated	.cursor/scripts/cycle-open.py	6ec265ea692d97d4a58c667d03517ff9df80fd73e204d1e884fa56a2c4952bd5
 cursor/hu-hu/isolated	.cursor/scripts/cycle-renumber.py	3d56dbb706ac73c22011e20bd181fe455a3282dcda1d99a2d51a82b4fc763690
-cursor/hu-hu/isolated	.cursor/scripts/cycle-status.py	4ac292397a53276ff3ba6caf8d3b9c7d434cc53e548321256e1a3f5e75e90434
+cursor/hu-hu/isolated	.cursor/scripts/cycle-status.py	009e03707c94a33b0f2ab223a262439aa5ac101f36f5e98041509f547354a2a5
 cursor/hu-hu/isolated	.cursor/scripts/cycle_ids.py	e50152b06ff86aa60e77a609ddc7c782764af9841ea0950619af6c25d4c9d430
 cursor/hu-hu/isolated	.cursor/scripts/doc_parsers.py	3f8e20ebd4a047d0a9f3ef441fc6544815ac47e0bf668258ab09da82142c51bd
 cursor/hu-hu/isolated	.cursor/scripts/dod-check.py	0e0b486355a9e56ea4d5212c860f5a5aeeb77c5996b9620d4976c9866fa8de37
