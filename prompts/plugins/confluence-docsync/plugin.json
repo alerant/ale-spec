@@ -2,7 +2,7 @@
   "contract": 1,
   "name": "confluence-docsync",
   "type": "command",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Keeps the project's generated documents in Confluence: after doc-sync it publishes the docs-generated/ top-level files (and, optionally, the per-category test inventory summaries) into its own folders under the project's Confluence folder named in conventions.md, updating each page in place; never runs on CI; a failed call is SKIPPED with a warning.",
   "defaults": {
     "run": [

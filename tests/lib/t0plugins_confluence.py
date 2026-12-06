@@ -27,6 +27,7 @@ class FakeConfluence:
     def __init__(self, fail_post_title=None, fail_all=None, target_code=200, signed_in=True):
         self.pages, self.props, self.next_id = {}, {}, 1000
         self.folders = {}  # id -> {title, parentId}
+        self.moves, self.put_parent = [], []
         self.signed_in = signed_in
         self.fail_post_title, self.fail_all, self.target_code = fail_post_title, fail_all, target_code
         self.srv = FakeServer(self.reply)
@@ -77,14 +78,24 @@ class FakeConfluence:
             self.pages[pid] = {"title": body["title"], "spaceId": body["spaceId"], "parentId": body.get("parentId"),
                                "version": 1, "body": body["body"]["value"], "repr": body["body"]["representation"]}
             return 200, {"id": pid}
+        mv = path.split("/")
+        if m == "PUT" and len(mv) == 9 and mv[2:5] == ["rest", "api", "content"] and mv[6:8] == ["move", "append"]:
+            # a felület költöztető hívása: ez frissíti az oldalfát is
+            if mv[5] not in self.pages:
+                return 404, {"message": "no page"}
+            self.pages[mv[5]]["parentId"] = mv[8]
+            self.moves.append((mv[5], mv[8]))
+            return 200, {"pageId": mv[5]}
         parts = path.split("/")
         if len(parts) >= 6 and parts[4] == "pages" and parts[5] in self.pages:
             pid, pg = parts[5], self.pages[parts[5]]
             if len(parts) == 6 and m == "PUT":
                 if body.get("version", {}).get("number") != pg["version"] + 1:
                     return 409, {"message": "version conflict"}
-                pg.update(version=pg["version"] + 1, body=body["body"]["value"], title=body["title"],
-                          parentId=body.get("parentId", pg["parentId"]))
+                # a v2 `parentId` az oldalfát nem követi: a hamis szerver nem költöztet vele (a plugin a move hívást használja)
+                if "parentId" in body:
+                    self.put_parent.append(pid)
+                pg.update(version=pg["version"] + 1, body=body["body"]["value"], title=body["title"])
                 return 200, {"id": pid}
             if len(parts) == 6 and m == "GET":
                 return 200, {"id": pid, "version": {"number": pg["version"]}}
@@ -152,7 +163,8 @@ def _publish_cases(ctx):
     (címsor, beágyazott lista, tábla, `mermaid` és `python` kódmakró, belső link oldal-linkként, a fel
     nem tett fájlra mutató link sima szöveg az útvonallal); a második futás a meglévő mappát találja
     meg (nincs új mappa), változatlan tartalom → nincs írás; megváltozott dokumentum → helyben frissítés
-    új verzióval; egy másutt álló oldalt a frissítés a plugin mappájába költöztet."""
+    új verzióval; egy másutt álló oldalt a plugin a felület move hívásával (`/rest/api/content/<id>/move/append/<mappa>`,
+    amely az oldalfát is frissíti) a mappájába költöztet, változatlan tartalomnál új verzió nélkül; a v2 `PUT` nem visz `parentId`-t."""
     problems = []
     conf = FakeConfluence()
     try:
@@ -212,10 +224,19 @@ def _publish_cases(ctx):
         root4 = _proj(ctx, "pub4", conf.target())
         (root4 / "docs-generated/architecture.md").write_text("# Architecture\n\nchanged\n", encoding="utf-8")
         r = _publish(ctx, root4)
-        expect(r, 0, "PASS — published 2 of 2 document(s): 0 created, 1 updated, 1 unchanged",
+        expect(r, 0, "PASS — published 2 of 2 document(s): 0 created, 0 updated, 2 unchanged",
                "moved into the plugin's folder: docs-generated/README.md", problems=problems, label="költöztetés")
+        report = sorted(root4.rglob(f"{INST}/publish.md"))[-1].read_text(encoding="utf-8")
+        if "| unchanged (moved into the folder) |" not in report:
+            problems.append("költöztetés: a publish.md nem írja, hogy a változatlan oldal átköltözött")
         if readme_pg["parentId"] != docs_id:
             problems.append(f"költöztetés: a README szülője {readme_pg['parentId']}")
+        if [mv for mv in conf.moves if mv[1] == docs_id] != [(next(i for i, pg in conf.pages.items() if pg is readme_pg), docs_id)]:
+            problems.append(f"költöztetés: nem a felület move hívásával ment: {conf.moves}")
+        if readme_pg["version"] != 1:
+            problems.append(f"költöztetés: a változatlan README új verziót kapott ({readme_pg['version']})")
+        if conf.put_parent:
+            problems.append(f"költöztetés: a v2 PUT parentId-t vitt: {conf.put_parent}")
     finally:
         conf.close()
     return done(ctx, problems)

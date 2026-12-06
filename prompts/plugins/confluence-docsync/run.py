@@ -21,8 +21,9 @@ How (Confluence Cloud REST v2, `/wiki/api/v2`): the space id from the root (`GET
 `POST /folders`; per document a stable title, `<title_prefix> — <path without .md>` (the prefix
 defaults to the project folder's name); the existing page is found by title in the space
 (`GET /pages?space-id=..&title=..`) and updated in place with a new version (`PUT /pages/<id>`; a page
-found under another parent, e.g. an earlier target, is moved into the plugin's folder with
-`parentId`), else created there (`POST /pages`, `parentId`). A content fingerprint (SHA-256 of the
+found under another parent, e.g. an earlier target, is moved into the plugin's folder with the move call of
+the UI, `PUT /wiki/rest/api/content/<id>/move/append/<folder>` — a v2 `PUT` with `parentId` changes the parent but
+can leave the page out of the page tree), else created there (`POST /pages`, `parentId`). A content fingerprint (SHA-256 of the
 storage body) is kept in the page property `alespec-fingerprint`; unchanged content -> no new version.
 The markdown -> storage conversion is this file's own code (standard library only): headings,
 paragraphs, lists (nested by indentation), tables, fenced code (a code macro; `mermaid` too, titled
@@ -168,9 +169,15 @@ class Confluence:
             return False
         return isinstance(data, dict) and data.get("type") != "anonymous"
 
-    def call(self, method, path, body=None):
+    def move(self, pid, parent_id):
+        """Moves a page under `parent_id` the way the Confluence UI does (`PUT /wiki/rest/api/content/<id>/move/
+        append/<parent>`): unlike a v2 `PUT` with `parentId`, it also updates the page tree, so the moved page shows
+        in the folder's listing and in the sidebar."""
+        return self.call("PUT", f"/content/{pid}/move/append/{parent_id}", base=self.site + "/rest/api")
+
+    def call(self, method, path, body=None, base=None):
         data = json.dumps(body).encode("utf-8") if body is not None else None
-        req = urllib.request.Request(self.base + path, data=data, method=method,
+        req = urllib.request.Request((base or self.base) + path, data=data, method=method,
                                      headers={"Authorization": self.auth, "Accept": "application/json",
                                               "Content-Type": "application/json", "User-Agent": "ale-spec-confluence-docsync"})
         try:
@@ -400,16 +407,17 @@ def publish_one(api, space_id, target, rel, title, body):
         moved = str(page.get("parentId") or "") != str(target["id"])
         props = api.call("GET", f"/pages/{pid}/properties?" + urllib.parse.urlencode({"key": FINGERPRINT_KEY}))
         prop = (props.get("results") or [None])[0]
-        if prop and str(prop.get("value")) == digest and not moved:
-            return pid, "unchanged"
+        if moved:
+            # the page tree follows only this call (a v2 PUT with parentId leaves the page out of the tree)
+            api.move(pid, target["id"])
+        if prop and str(prop.get("value")) == digest:
+            return pid, "unchanged, moved" if moved else "unchanged"
         number = int(((page.get("version") or {}).get("number")) or 0)
         if not number:
             number = int(((api.call("GET", f"/pages/{pid}").get("version") or {}).get("number")) or 1)
         update = {"id": pid, "status": "current", "title": title,
                   "body": {"representation": "storage", "value": body},
                   "version": {"number": number + 1, "message": "ale-spec doc-sync"}}
-        if moved:
-            update["parentId"] = target["id"]
         api.call("PUT", f"/pages/{pid}", update)
         if prop:
             api.call("PUT", f"/pages/{pid}/properties/{prop.get('id')}",
@@ -417,7 +425,7 @@ def publish_one(api, space_id, target, rel, title, body):
                       "version": {"number": int((prop.get("version") or {}).get("number") or 1) + 1}})
         else:
             api.call("POST", f"/pages/{pid}/properties", {"key": FINGERPRINT_KEY, "value": digest})
-        return pid, "moved" if moved else "updated"
+        return pid, "updated, moved" if moved else "updated"
     created = api.call("POST", "/pages", {"spaceId": space_id, "status": "current", "title": title,
                                           "parentId": target["id"],
                                           "body": {"representation": "storage", "value": body}})
@@ -558,9 +566,9 @@ def main():
             body = Converter(titles, rel).convert((root / rel).read_text(encoding="utf-8"))
             try:
                 pid, result = publish_one(api, space_id, folder, rel, titles[rel], body)
-                if result == "moved":
+                if result.endswith(", moved"):
                     moved.append(rel)
-                    result = "updated (moved into the folder)"
+                    result = result[: -len(", moved")] + " (moved into the folder)"
                 counts[result.split()[0]] += 1
                 rows.append((rel, titles[rel], result, f"{api.site}/spaces/{target['space_key']}/pages/{pid}"))
             except (HTTPFail, Skip) as e:
