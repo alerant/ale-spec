@@ -38,7 +38,9 @@ holds the task itself: what to read or check depends on the anchor (`point.name`
 4. Read the instance's `instructions.md` if it exists (missing is normal).
 5. Do the task of the anchor (next section). Call only the allowed tools, at most `max_calls`
    calls in all. Save each raw reply as `<out_dir>/mcp-reply-<n>.md` (or `.json`), `<n>` from 1
-   in call order. Reaching `max_calls` is not an error: stop calling, work from what you have,
+   in call order. A long reply (a search with many hits, a long page) may be saved shortened:
+   keep its title, URL or id, and the parts you used verbatim, and mark each omission as
+   `[… omitted: <what>]`; nothing reads these files but a human checking your summary. Reaching `max_calls` is not an error: stop calling, work from what you have,
    and add a `warnings` line saying the limit was reached and what was left unread.
 6. Translate the result into the answer (contract below).
 7. Write `<out_dir>/result.json`, then run the command the runner printed (`… --resume`).

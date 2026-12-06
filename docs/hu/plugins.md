@@ -907,7 +907,7 @@ Save every raw reply as `mcp-reply-<n>.md` in the out_dir and list them all in `
 | `implement_sources` (20) | a tudásbázis kódolási és kommentezési standardjait |
 | `validate_scan` (40) | a ciklus változását (`git diff <base_commit>..<head_commit>`) a céges standardokhoz méri |
 
-**A forrás-pontokon** a riport a `kb-sources.md`: oldalanként a cím, az URL, a származás (`given page` / `knowledge base`) és az, amit az oldal a ciklusra és a pont témájára kimond, az oldal saját szavaival. A fázis ezt olvassa forrásként, és a dokumentum Források mezője megnevezi; a nyers válaszok `mcp-reply-<n>.md` néven mellette állnak. A tudásbázisból pontonként legfeljebb 5 oldalt olvas. `PASS`, ha legalább egy oldalt elolvasott; `SKIPPED`, ha a ponthoz se tudásbázis, se megadott oldal nincs, vagy a keresés nem talált semmit (a `message` megmondja, mire keresett); egy olvashatatlan oldal csak egy `warnings` sor. Ha a forrás nem érhető el, a forrás-pont szokásos kérdése jön (újrapróbálás · folytatás forrás nélkül · megállás).
+**A forrás-pontokon** a riport a `kb-sources.md`: oldalanként a cím, az URL, a származás (`given page` / `knowledge base`) és az, amit az oldal a ciklusra és a pont témájára kimond, az oldal saját szavaival. A fázis ezt olvassa forrásként, és a dokumentum Források mezője megnevezi; a nyers válaszok `mcp-reply-<n>.md` néven mellette állnak (a hosszú rövidítve, a kihagyások jelölve). A tudásbázisból pontonként legfeljebb 5 oldalt olvas. `PASS`, ha legalább egy oldalt elolvasott; `SKIPPED`, ha a ponthoz se tudásbázis, se megadott oldal nincs, vagy a keresés nem talált semmit (a `message` megmondja, mire keresett); egy olvashatatlan oldal csak egy `warnings` sor. Ha a forrás nem érhető el, a forrás-pont szokásos kérdése jön (újrapróbálás · folytatás forrás nélkül · megállás).
 
 **A review (`validate_scan`).** A standardok a `standard_pages` oldalai; ha a lista üres, a plugin a tudásbázisban keresi a kódolási és kommentezési standardokat (legfeljebb 5 oldalt, és ami egy standard részeként hivatkozik, legfeljebb még 3-at). Csak a változott sorokat és az általuk érintett kódot ítéli meg. Szabályonként és fájlonként egy `FAIL_FIXABLE` tétel: a szabály az oldal szavaival és címével, a fájl és a teendő. Az `id` stabil, `kb-` kezdetű (`kb-<a szabály slugja>-<a fájl útvonala>`), így a javító hurok körről körre ugyanannak a tételnek látja. Se tudásbázis, se `standard_pages` → `SKIPPED`. Ha a standardok nem olvashatók (eszközhiba, belépés, hozzáférés), `FAIL_FATAL`; ezért az `/as-project-setup` a review-hoz az **`on_fatal: ask`** keret-mezőt javasolja: egy lejárt belépés nem állítja meg a validálást, hanem a fejlesztő dönt (újrapróbálás · folytatás e review nélkül · megállás).
 
@@ -935,7 +935,7 @@ Save every raw reply as `mcp-reply-<n>.md` in the out_dir and list them all in `
   "teardown": [],
   "plugin_settings": {
     "server": "atlassian",
-    "tools": ["searchConfluenceUsingCql", "getConfluencePage"],
+    "tools": ["searchConfluence", "getConfluenceContent"],
     "max_calls": 10,
     "check_tool": "",
     "standard_pages": ["https://<site>.atlassian.net/wiki/spaces/<KULCS>/pages/<id>"],
@@ -951,7 +951,7 @@ Save every raw reply as `mcp-reply-<n>.md` in the out_dir and list them all in `
 |---|---|---|
 | `FAIL_FATAL`: „MCP server `<server>` is not available in this session” | a szerver nincs felvéve a platform beállításában, vagy a munkamenet a felvétel előtt indult | vedd fel (például a `.mcp.json`-ba), indítsd újra a munkamenetet, lépj be, majd `/as-project-setup <példány>` |
 | `FAIL_FATAL`: „the instance has no MCP server / tool configured” | a `server` üres, vagy a `tools` lista üres | `/as-project-setup <példány>` |
-| `FAIL_FATAL`: „MCP tool `<tool>` is not available on `<server>`” | egy felsorolt eszköz nincs a szerver látható eszközei közt | `/as-project-setup <példány>`, az eszköz nevét a szerver eszköz-listájából |
+| `FAIL_FATAL`: „MCP tool `<tool>` is not available on `<server>`” | egy felsorolt eszköz nincs a szerver látható eszközei közt (például egy régi, Atlassian `/v1/`-es eszköznév: `searchConfluenceUsingCql`, `getConfluencePage`) | `/as-project-setup <példány>`, az eszköz nevét a szerver eszköz-listájából |
 | `FAIL_FATAL`: belépési hiba a szerver üzenetével | a szerver hitelesítése lejárt | lépj be újra a saját fiókoddal az MCP-szerveren, majd a fázis kérdésére az újrapróbálást válaszd |
 | `SKIPPED`: „no company standard to review against” | a `conventions.md`-ben nincs tudásbázis-sor, és a `standard_pages` üres | `/as-project-setup references` (a `**Céges tudásbázis:**` sor), vagy a `standard_pages` (`/as-project-setup <példány>`) |
 | egy forrás-pont `SKIPPED`, a `message` a keresett szavakkal | a tudásbázisban nincs a témához illő oldal, vagy a keresés rossz szavakkal ment | a projekt fókusza a példány `instructions.md`-jébe (keresőszavak, terek, oldalak) |
@@ -980,7 +980,7 @@ Egy csak forrásként használt példány (a fejlesztő a `validate_scan`-t elha
   "teardown": [],
   "plugin_settings": {
     "server": "atlassian",
-    "tools": ["searchConfluenceUsingCql", "getConfluencePage"],
+    "tools": ["searchConfluence", "getConfluenceContent"],
     "max_calls": 10,
     "instructions": "instructions.md",
     "skip_in_ci": true
@@ -1302,7 +1302,7 @@ Ez a recept lépésenként köti be a projektet a céges Atlassian-környezetbe:
 
 **2. A `conventions.md` két sora.** `/as-project-setup references` — a referenciák interjúja két sort kérdez: a `**Céges tudásbázis:**` sort (a tudásbázis URL-je — Confluence-tér vagy -oldal, wiki, SharePoint-webhely —, egy mondattal, mire való: kódolási, komment- és API-standardok, tervezési szabályok) és a `**Generált dokumentumok a Confluence-ben:**` sort (a cél Confluence-mappa vagy szülőoldal URL-je, például `https://<site>.atlassian.net/wiki/spaces/<KULCS>/folder/<id>`). Mindkettőre mondható `nincs — <indok>`; ilyenkor a `knowledge-base` csak a ciklushoz megadott oldalakat olvassa (a review-hoz `standard_pages` kell), a `confluence` pedig `FAIL_FATAL`. A címek így nem a configban állnak: ha a tér vagy a mappa költözik, egy sort kell átírni ([conventions.md](conventions.md)).
 
-**3. Az Atlassian MCP-szerver (a Confluence olvasásához).** Claude Code-on a projekt gyökerében a `.mcp.json`-ba veszed fel az Atlassian MCP-szervert a szerver saját leírása szerint (a többi platformon a saját MCP-beállításába: [Ágens-specifikus integráció](platform-integration.md#mcp-servers)), majd újraindítod a munkamenetet — a futó munkamenet az új szervert nem látja. Az első híváskor egyszer belépsz rajta a saját Atlassian-fiókoddal (OAuth). Token nem kell: a `.alespec-secrets/`-be és a configba semmi nem kerül. A szerver `.mcp.json`-beli neve (például `atlassian`) lesz a `knowledge-base` példány `server` beállítása. A belépés személyes, a CI-ben nincs meg — ezért a `knowledge-base` alapértéke `skip_in_ci: true`.
+**3. Az Atlassian MCP-szerver (a Confluence olvasásához).** Claude Code-on a projekt gyökerében a `.mcp.json`-ba veszed fel az Atlassian MCP-szervert (távoli `http`-szerver, címe `https://mcp.atlassian.com/v2/mcp`; a régi `/v1/` címet kivezetik) a szerver saját leírása szerint (a többi platformon a saját MCP-beállításába: [Ágens-specifikus integráció](platform-integration.md#mcp-servers)), majd újraindítod a munkamenetet — a futó munkamenet az új szervert nem látja. Az első híváskor egyszer belépsz rajta a saját Atlassian-fiókoddal (OAuth): a jóváhagyó oldalon a cég site-ját választod; az olvasáshoz a Read és a Search jog elég. Token nem kell: a `.alespec-secrets/`-be és a configba semmi nem kerül. A szerver `.mcp.json`-beli neve (például `atlassian`) lesz a `knowledge-base` példány `server` beállítása. A belépés személyes, a CI-ben nincs meg — ezért a `knowledge-base` alapértéke `skip_in_ci: true`.
 
 **4. Az Atlassian API-token (a két REST-pluginhoz).** A `jira` és a `confluence` egy Atlassian Cloud API-tokennel és a fiók e-mail-címével hív (a token fiókhoz kötött, mindkét termékre jó). Az 5. és a 7. lépés példányainak beállításakor az `/as-project-setup` példányonként javasol egy változónév-párt (például `JIRA_READ_02_USER` / `JIRA_READ_02_TOKEN`, `CONFLUENCE_06_USER` / `CONFLUENCE_06_TOKEN`); a példány `check`-je üres sorként a `.alespec-secrets/local.env`-be írja őket, és te szerkesztőben beírod az értékeket — minden példány nevei mögé ugyanazt a tokent és e-mail-címet. A configba csak a nevek kerülnek, az érték soha. Központi CI mellett a token és az e-mail-cím a CI titok-tárába is kell, ugyanezeken a neveken ([A titkok](#secrets)); a `jira` léptető példányáé mindig, mert a PR körének előellenőrzése a `before_validate` miatt keresi.
 
@@ -1331,7 +1331,7 @@ Ez a recept lépésenként köti be a projektet a céges Atlassian-környezetbe:
 - **A forrás-pontokon** (`cycle_open_sources`, `spec_sources`, `plan_code_sources`, `plan_test_sources`, `implement_sources`) a címet a `**Céges tudásbázis:**` sorból veszi, és pontonként a fázishoz illő szabályokat keresi; a `cycle_open_sources`-on és a `spec_sources`-on a ciklushoz megadott oldalakat is olvassa (a `cycle-sources.md` *Megadott oldalak* táblája). A riport a `kb-sources.md`.
 - **A `validate_scan`-en** a ciklus változását a standardokhoz méri (a `standard_pages` oldalai, vagy a tudásbázisban keresve), az eltérés javítható tétel a javító hurokba. A review-hoz az `on_fatal: ask` keret-mező illik: ha a Confluence nem érhető el, a validálás nem áll meg, hanem kérdez.
 
-A beállítás: `server: atlassian`, a `tools` a szerver keresés- és oldal-lekérés-eszköze, `max_calls: 10`, `skip_in_ci: true`, és ha a fejlesztő ismeri, a standardok oldalai (`standard_pages`). Feladat-fájl nem kell; `instructions.md` csak a projekt saját fókuszához. A kész config: [`knowledge-base`](#knowledge-base).
+A beállítás: `server: atlassian`, a `tools` a szerver keresés- és oldal-lekérés-eszköze (az Atlassian-szerveren `searchConfluence` és `getConfluenceContent`), `max_calls: 10`, `skip_in_ci: true`, és ha a fejlesztő ismeri, a standardok oldalai (`standard_pages`). Feladat-fájl nem kell; `instructions.md` csak a projekt saját fókuszához. A kész config: [`knowledge-base`](#knowledge-base).
 
 **7. A `confluence` az `after_doc_sync`-en** (`/as-project-setup plugins`, `confluence`). Az alap-bekötése `after_doc_sync` (50); a célt a `conventions.md` sorából veszi, a példányban csak a `title_prefix` (a projekt neve) és a titok-nevek állnak. A `check` a CI-n kívül lekéri a célt (`401` / `403`: a token vagy a jog; `404`: hibás cím). A kész config: [`confluence`](#confluence).
 

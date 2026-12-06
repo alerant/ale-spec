@@ -131,7 +131,10 @@ def git_out(*args):
 
 
 def dirty_files():
-    out = git_out("status", "--porcelain", "--untracked-files=all")
+    # nem a `git_out`-tal: annak `strip()`-je az első ` M` sor vezető szóközét is levágná
+    r = subprocess.run(["git", "status", "--porcelain", "--untracked-files=all"], cwd=config.ROOT,
+                       capture_output=True, text=True)
+    out = r.stdout if r.returncode == 0 else ""
     return sorted(line[3:].split(" -> ")[-1] for line in out.splitlines() if line.strip())
 
 

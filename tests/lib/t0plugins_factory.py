@@ -287,7 +287,7 @@ def _mcp_resume(ctx):
     expect(r, 0, "mcp/mcp.md", problems=problems, label="check a modellé")
     root2, _ = _project(ctx, "proj2")
     _instance(root2, "05-kb", "mcp", run=[("validate_scan", 30)],
-              settings={"server": "atlassian", "tools": ["search", "getConfluencePage"], "max_calls": 5,
+              settings={"server": "atlassian", "tools": ["searchConfluence", "getConfluenceContent"], "max_calls": 5,
                         "instructions": "instructions.md"})
     (root2 / ".alespec-plugins/05-kb/instructions.md").write_text("# task\n", encoding="utf-8")
     r = _pr(ctx, root2, "--point", "validate_scan", "--round-dir", ROUND)
@@ -295,7 +295,7 @@ def _mcp_resume(ctx):
            problems=problems, label="hívás, `tools`-os példány")
     root3, _ = _project(ctx, "proj3")
     _instance(root3, "07-kb", "knowledge-base", run=[("validate_scan", 40)],
-              settings={"server": "atlassian", "tools": ["search", "getConfluencePage"], "skip_in_ci": True})
+              settings={"server": "atlassian", "tools": ["searchConfluence", "getConfluenceContent"], "skip_in_ci": True})
     r = _pr(ctx, root3, "--point", "validate_scan", "--round-dir", ROUND)
     expect(r, 3, "HÍVÁS KELL", "knowledge-base/mcp.md", "--resume", problems=problems,
            label="knowledge-base hívás (instructions.md nélkül)")
