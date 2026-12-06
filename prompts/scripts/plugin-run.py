@@ -511,7 +511,8 @@ def resume_cmd(args):
 
 def catch_up(args):
     """Az `--only` egy nem javítható ponton is áll, ha a pont már lefutott, és a nevek közt utólag
-    bekötött példány van (a `--check` pótló parancsa)."""
+    bekötött példány van (a `--check` pótló parancsa), vagy olyan, amelynek a rögzített eredménye
+    nem `PASS` (egy hiba utáni újrapróbálás — például a `confluence` „publish again” parancsa)."""
     if args.resume or args.teardown:
         return False
     try:
@@ -519,8 +520,15 @@ def catch_up(args):
         state = load_state(point_dir(args, root)[0])
     except SystemExit:
         return False
-    return bool(state and state.get("done")
-                and set(args.only) - {st["instance"] for st in state.get("order") or []})
+    if not (state and state.get("done")):
+        return False
+    ran = {st["instance"] for st in state.get("order") or []}
+    return bool(set(args.only) - ran or set(args.only) & retry_names(state))
+
+
+def retry_names(state):
+    """A lefutott pont példányai, amelyek rögzített eredménye nem `PASS` (újrapróbálhatók)."""
+    return {r["instance"] for r in (state.get("results") or {}).values() if r.get("status") != "PASS"}
 
 
 def run_point(args):
@@ -548,7 +556,8 @@ def run_point(args):
                          done=False, pending=None, exit=None)
         else:
             state = None
-    elif state and state.get("done") and set(args.only) - {st["instance"] for st in state.get("order") or []}:
+    elif state and state.get("done") and (set(args.only) - {st["instance"] for st in state.get("order") or []}
+                                          or set(args.only) & retry_names(state)):
         # utólag bekötött példány pótlása egy már lefutott ponton: a korábbi eredmények maradnak,
         # csak a `--only` új példányai futnak (lent, a sorrend bővítésével)
         print(ui("plr_catch_up", point=args.point, names=", ".join(args.only)))
@@ -564,8 +573,12 @@ def run_point(args):
         for w in i.warnings:
             print(f"⚠ {i.name}: {w}", file=sys.stderr)
     if state and state.get("done") and args.only:
+        # egy nem `PASS` eredményű, megnevezett példány újra fut: a régi eredménye kiesik
+        again = set(args.only) & retry_names(state)
+        if again:
+            state = dict(state, results={k: r for k, r in state["results"].items() if r["instance"] not in again})
         more = [st for st in plan(list(insts.values()), args.point, args.teardown, args.only)
-                if key(st) not in state["results"]]
+                if key(st) not in state["results"] and key(st) not in {key(o) for o in state["order"]}]
         state = dict(state, order=list(state["order"]) + more, done=False, pending=None)
     if not state:
         cycle = cycle_info(root, cdir, rdir, args.point, args.target)

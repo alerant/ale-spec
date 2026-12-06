@@ -2740,18 +2740,22 @@ def run_table(args):
                 src = Path("/nonexistent")
             if src.exists():
                 dests = []
+                globbed = any(ch in Path(result_file).name for ch in "*?[")
+                # a glob találatai kategóriánként saját almappába: két kategória azonos mintája
+                # (`TEST-*.xml`) így nem olvassa a másik eredményét is
+                dest_dir = round_dir / re.sub(r"[^\w.-]", "_", cat) if globbed else round_dir
                 for one in many + [src]:
-                    globbed = any(ch in Path(result_file).name for ch in "*?[")
-                    dest = round_dir / (one.name if globbed else Path(result_file).name)
+                    dest = dest_dir / (one.name if globbed else Path(result_file).name)
                     if one.resolve() != dest.resolve():
                         try:
+                            dest.parent.mkdir(parents=True, exist_ok=True)
                             shutil.copy(one, dest)
                         except Exception:
                             dest = one
                     dests.append(dest)
-                # egy fájl: az útja; több (glob): a minta a kör-mappában — a fogyasztó kibontja
+                # egy fájl: az útja; több (glob): a minta a kategória almappájában — a fogyasztó kibontja
                 entry["eredmeny"] = (str(dests[0]) if len(dests) == 1
-                                     else str(round_dir / Path(result_file).name))
+                                     else str(dest_dir / Path(result_file).name))
                 if row["formatum"].startswith("junit"):
                     parts = [parse_junit(d) for d in dests]
                     parts = [x for x in parts if x is not None]

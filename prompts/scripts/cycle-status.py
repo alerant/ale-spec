@@ -865,7 +865,8 @@ def bug_results(cycle_path, round_path):
             if not ref:
                 continue
             if any(ch in Path(ref).name for ch in "*?["):
-                files.extend(sorted(Path(round_path).glob(Path(ref).name)))
+                hits = sorted(Path(ref).parent.glob(Path(ref).name)) if Path(ref).parent.is_dir() else []
+                files.extend(hits or sorted(Path(round_path).glob(Path(ref).name)))
                 continue
             for cand in (Path(ref), Path(round_path) / Path(ref).name):
                 if cand.is_file():

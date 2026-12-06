@@ -1728,9 +1728,11 @@ def _rt_code_fingerprint(ctx):
 
 def _rt_junit_glob(ctx):
     """`run-tests.py`: a `Result file` cellája glob (`build/TEST-*.xml`) — MINDEN friss találat a
-    kör-mappába kerül a saját nevén (nem egy `TEST-*.xml` nevű fájlba), és a darabszám mindegyikből
-    összeadódik (két osztály: 2 + 1 eset → `passed: 3`)."""
-    row = ("| unit | gyors | — | `python3 gen.py` | `build/TEST-*.xml` | junit | — | lokális | validate |\n")
+    kategória almappájába (`<kör>/unit/`) kerül a saját nevén (nem egy `TEST-*.xml` nevű fájlba), és a
+    darabszám mindegyikből összeadódik (két osztály: 2 + 1 eset → `passed: 3`); egy második kategória
+    azonos nevű mintája (`build2/TEST-*.xml`) a saját almappájába kerül, és nem olvassa az elsőét."""
+    row = ("| unit | gyors | — | `python3 gen.py` | `build/TEST-*.xml` | junit | — | lokális | validate |\n"
+           "| integration | gyors | — | `python3 gen2.py` | `build2/TEST-*.xml` | junit | — | lokális | validate |\n")
     conv = conventions().replace("**Teszt-kategóriák:** unit\n\n", "**Teszt-kategóriák:** unit\n\n" + DT_HEAD + row + "\n")
     suite = ('<testsuite name="{n}" tests="{t}" failures="0" errors="0" skipped="0">'
              + '<testcase classname="{n}" name="a" time="0.01"/>' * 1 + '{more}</testsuite>')
@@ -1738,23 +1740,35 @@ def _rt_junit_glob(ctx):
            "Path('build').mkdir(exist_ok=True)\n"
            f"Path('build/TEST-A.xml').write_text({suite.format(n='A', t=2, more='<testcase classname="A" name="b" time="0.01"/>')!r})\n"
            f"Path('build/TEST-B.xml').write_text({suite.format(n='B', t=1, more='')!r})\n")
-    root = project(ctx, conv, cycle="cycle-01-x", files={"src/a.py": "A = 1\n", "gen.py": gen,
-                                                          ".gitignore": "build/\n"})
+    gen2 = ("from pathlib import Path\n"
+            "Path('build2').mkdir(exist_ok=True)\n"
+            f"Path('build2/TEST-C.xml').write_text({suite.format(n='C', t=1, more='')!r})\n")
+    root = project(ctx, conv, cycle="cycle-01-x", files={"src/a.py": "A = 1\n", "gen.py": gen, "gen2.py": gen2,
+                                                          ".gitignore": "build/\nbuild2/\n"})
     rd = "specs/cycle-01-x/test-report/validate/round-01"
     problems = []
     expect(script(ctx, "run-tests.py", "conventions.md", "--table-source", "conventions",
                   "--round-dir", rd, cwd=root), 0, "VERDICT: PASS", problems=problems, label="glob")
-    names = sorted(f.name for f in (root / rd).glob("TEST-*"))
+    names = sorted(f.name for f in (root / rd / "unit").glob("TEST-*"))
     if names != ["TEST-A.xml", "TEST-B.xml"]:
-        problems.append(f"a kör-mappában nem a két fájl a saját nevén: {names}")
+        problems.append(f"a unit almappában nem a két fájl a saját nevén: {names}")
+    if sorted(f.name for f in (root / rd / "integration").glob("TEST-*")) != ["TEST-C.xml"]:
+        problems.append("az integration almappában nem csak a saját fájlja van")
+    if list((root / rd).glob("TEST-*")):
+        problems.append("a kör gyökerébe is került eredményfájl")
     try:
-        entry = json.loads((root / rd / "results.json").read_text(encoding="utf-8"))["results"][0]
+        entries = json.loads((root / rd / "results.json").read_text(encoding="utf-8"))["results"]
+        entry, entry2 = entries[0], entries[1]
     except (OSError, ValueError, KeyError, IndexError):
-        entry = {}
+        entry, entry2 = {}, {}
     if entry.get("passed") != 3:
         problems.append(f"a darabszám nem a két fájl összege (3): {entry.get('passed')}")
-    if not str(entry.get("eredmeny", "")).endswith("TEST-*.xml"):
-        problems.append(f"az eredmeny nem a minta a kör-mappában: {entry.get('eredmeny')}")
+    if entry2.get("passed") != 1:
+        problems.append(f"a második kategória darabszáma nem 1: {entry2.get('passed')}")
+    if not str(entry.get("eredmeny", "")).endswith("unit/TEST-*.xml"):
+        problems.append(f"az eredmeny nem a minta a kategória almappájában: {entry.get('eredmeny')}")
+    if not str(entry2.get("eredmeny", "")).endswith("integration/TEST-C.xml"):
+        problems.append(f"a második kategória eredmeny-e nem a saját almappája: {entry2.get('eredmeny')}")
     return done(ctx, problems)
 
 def _rt_failed_round(ctx):

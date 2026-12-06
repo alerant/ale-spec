@@ -202,6 +202,16 @@ def _error_cases(ctx):
         r = _publish(ctx, root)
         expect(r, 0, "SKIPPED — nothing published: 3 page(s) failed", "⚠ 06-confluence:", problems=problems,
                label="minden hibás")
+        # a plugin „publish again” parancsa: a lefutott, nem javítható ponton a nem `PASS` példány
+        # `--only`-val újra fut, a hiba megszűnte után közzétesz
+        conf.fail_all = None
+        r = _publish(ctx, root, "--only", "06-confluence")
+        expect(r, 0, "PASS — published 3 of 3 document(s): 3 created", problems=problems, label="publish again (--only)")
+        r = _publish(ctx, root, "--only", "06-confluence")
+        if r.returncode == 0:
+            problems.append("--only egy már PASS példányra a nem javítható ponton: nem utasította el")
+        if len(conf.pages) != 3:
+            problems.append(f"publish again: {len(conf.pages)} oldal jött létre, nem 3")
     finally:
         conf.close()
     root = _proj(ctx, "err3", f"http://127.0.0.1:{closed_port()}/wiki/spaces/DT/folder/{FOLDER}")

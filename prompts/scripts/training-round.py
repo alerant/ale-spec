@@ -194,7 +194,7 @@ def generate_reports(rd):
 
 def catch_up_missed(rnd):
     """Az elmaradt ciklus-szintű plugin-pontok pótlása (egy utólag bekötött példány, például a Testmo
-    `cases` módja az `after_plan_test`-en): a `plugin-run.py --check` ugyanezt ajánlja fel kézi
+    `cases` módja az `after_doc_sync`-en): a `plugin-run.py --check` ugyanezt ajánlja fel kézi
     parancsként; gyakorló módban a validálás első köre elvégzi, hogy az eredményeknek legyen mihez
     kötődniük. A bukás csak a lépés-sorban áll, a kört nem állítja meg."""
     import importlib.util

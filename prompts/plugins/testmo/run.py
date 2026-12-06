@@ -215,7 +215,7 @@ def settings_problem(ctx, s):
     mode = str(s.get("mode") or "").strip()
     if mode not in MODES:
         return (f"setting `mode` is {mode!r}, not one of {', '.join(MODES)}",
-                f"Set `mode` to `results` (bind to after_validate) or `cases` (bind to after_plan_test, "
+                f"Set `mode` to `results` (bind to after_validate) or `cases` (bind to "
                 f"after_manual_test_plan and after_doc_sync) "
                 f"with {hint}.")
     if not re.match(r"^https?://[^/\s]+", str(s.get("instance") or "").strip()):
