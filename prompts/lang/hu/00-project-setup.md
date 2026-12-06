@@ -42,7 +42,7 @@ A fejlesztés és a doc-sync (08) során az alábbi globális tervezési, API é
 - **Adatbázis Séma:** _(pl. docs/db/schema.sql vagy hagyd üresen)_
 - **Külső / üzleti referencia-doksik:** _(pl. docs/poc.md, vendor dokumentáció, üzleti folyamatleírások vagy hagyd üresen)_
 - **Céges tudásbázis:** _(a tudásbázis URL-je — Confluence-tér vagy -oldal, wiki, SharePoint-webhely, … —, egy mondattal, mire való — kódolási, komment- és API-standardok, tervezési szabályok; a `knowledge-base` plugin (a forrás-pontok és a standard szerinti review) innen olvas; vagy `nincs — <indok>`)_
-- **Generált dokumentumok a Confluence-ben:** _(a cél Confluence-mappa vagy szülőoldal URL-je, egy mondattal — ide teszi fel a `confluence` plugin a `docs-generated/` fő dokumentumait és a leltár-összesítőt; vagy `nincs — <indok>`)_
+- **Generált dokumentumok a Confluence-ben:** _(a projekt Confluence-mappájának (vagy szülőoldalának) URL-je, egy mondattal — a `confluence-docsync` plugin e mappa alatt tartja a saját, ciklustól független mappáiban a `docs-generated/` fő dokumentumait (és ha kéred, a leltár-összesítőket); vagy `nincs — <indok>`)_
 - **Branching-szabályzat (BD8/BD10, ha nagy dokumentum):** _(pointer + kivonat; a kis branching-szabály inkább szó szerint a `## Git és branching konvenciók`-ba)_
 
 ## Projekt struktúra

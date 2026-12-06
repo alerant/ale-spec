@@ -512,7 +512,7 @@ def resume_cmd(args):
 def catch_up(args):
     """Az `--only` egy nem javítható ponton is áll, ha a pont már lefutott, és a nevek közt utólag
     bekötött példány van (a `--check` pótló parancsa), vagy olyan, amelynek a rögzített eredménye
-    nem `PASS` (egy hiba utáni újrapróbálás — például a `confluence` „publish again” parancsa)."""
+    nem `PASS` (egy hiba utáni újrapróbálás — például a `confluence-docsync` „publish again” parancsa)."""
     if args.resume or args.teardown:
         return False
     try:

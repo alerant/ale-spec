@@ -12,14 +12,29 @@ several instances (e.g. `02-jira-read`, `04-jira-comment`, `05-jira-move`). A fa
 no `cycle-sources.md`, server unreachable, HTTP error, unknown transition) is `SKIPPED` with the
 reason; it never stops a phase. Issues left out of a transition are `warnings` lines.
 
-**The usual pair for a cycle** (recommend it when the project takes its work from Jira):
+## 0. The role of Jira — the first question
 
-- `02-jira-read` — `operation: read`, `issues_from: cycle-sources`, bound to
+Ask first, before anything else: **is Jira only the source of the cycles, or should the plugin move
+the issues too?**
+
+- **only the source** — one instance, `operation: read`, `issues_from: cycle-sources`, bound to
   `cycle_open_sources` (and `spec_sources` when the stories' descriptions are the spec's source):
   `/as-add-cycles` writes the Jira input into `cycle-sources.md`, the instance reads it (an epic's
-  children, another issue's linked issues), and its `issues.md` is the source of the roadmap block;
-- `05-jira-move` — `operation: transition`, `issues_from: cycle-sources`, a `transition_map` on
-  the four anchors of question 5: every issue of the cycle follows the cycle's phases.
+  children, another issue's linked issues), and its `issues.md` is the source of the roadmap block.
+  The issues' statuses are left to the team.
+- **the source, and the issues follow the cycle** — **recommended** when the team tracks its work on
+  a Jira board: the `read` instance above, then a second instance, `operation: transition`,
+  `issues_from: cycle-sources`, with a `transition_map` on the anchors of question 5 — every issue
+  of the cycle moves with the cycle's phases (e.g. In Progress → In Review), without anyone moving
+  it by hand.
+
+One instance is one operation: on the second answer this instance becomes the `read` one (e.g.
+`05-jira-read`), and when its setup is done you create the second one by step 1 of the `plugins`
+branch (e.g. `06-jira-move`; same server and secret names — reuse them, no new secret) and run its
+setup from question 1 with `transition` (the server questions are already answered: confirm them).
+Ask the question even when the developer named only one instance: say in one sentence what moving
+the issues gives. A `comment` instance (question 1) is a separate, optional third one — offer it
+only when the team asks for comments on the issues.
 
 ## 1. `operation`
 

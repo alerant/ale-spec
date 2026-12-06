@@ -1,0 +1,27 @@
+{
+  "contract": 1,
+  "name": "confluence-docsync",
+  "type": "command",
+  "version": "2.0.0",
+  "description": "Keeps the project's generated documents in Confluence: after doc-sync it publishes the docs-generated/ top-level files (and, optionally, the per-category test inventory summaries) into its own folders under the project's Confluence folder named in conventions.md, updating each page in place; never runs on CI; a failed call is SKIPPED with a warning.",
+  "defaults": {
+    "run": [
+      {
+        "point": "after_doc_sync",
+        "priority": 50
+      }
+    ],
+    "teardown": [],
+    "timeout": 600,
+    "plugin_settings": {
+      "base_url": "",
+      "deployment": "cloud",
+      "user_env": "",
+      "token_env": "",
+      "title_prefix": "",
+      "sync_docs": true,
+      "sync_test_inventory": false,
+      "http_timeout": 30
+    }
+  }
+}

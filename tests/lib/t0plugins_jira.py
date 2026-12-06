@@ -1,4 +1,4 @@
-"""T0/scripts — a `jira` plugin 1.1.0 (improve-list35 `L35-D6`, `L35-D7`, `L35-D12`, E8b), token
+"""T0/scripts — a `jira` plugin 1.1.1 (improve-list35 `L35-D6`, `L35-D7`, `L35-D12`, E8b), token
 nélkül, egy állapotot tartó hamis Jira ellen: a ciklus jegyei a `cycle-sources.md`-ből, az epic
 gyerekei és a hivatkozott jegyek, a `transition_map` a négy ponton, a megállás-ág, a CI és a
 `check` státusz-ellenőrzése.
