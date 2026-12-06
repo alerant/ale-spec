@@ -31,7 +31,7 @@ antigravity-legacy/en-en/isolated	.agents/agents/as-plugin-agent-low/agent.json	
 antigravity-legacy/en-en/isolated	.agents/agents/as-plugin-agent-medium/agent.json	709b626e27f18fe7b3c0559ac0003cded721690500342b0820122112923d72d6
 antigravity-legacy/en-en/isolated	.agents/agents/as-researcher/agent.json	dd2040c862cdaee07f7d3a18f363d5f5c0db2ce2b6b4713eb1fb3db60099b7ff
 antigravity-legacy/en-en/isolated	.agents/agents/as-review-fixer/agent.json	94c8ec51ef283962e9aa469c6551a0554ae744622a6ac21fec87d32513fb8e41
-antigravity-legacy/en-en/isolated	.agents/agents/as-reviewer/agent.json	7821b6579007c31935e2a4582a053ea822d72944437a7a57c270c3e97c70c568
+antigravity-legacy/en-en/isolated	.agents/agents/as-reviewer/agent.json	abe526731e6eb148817d5bbe79f159c1c8c09477d60e73ce98a57c2d2e08ba08
 antigravity-legacy/en-en/isolated	.agents/agents/as-spec-fixer/agent.json	5fd4803287c26e1df7d3113209345f2342edeaa79401e1252c3c8fd71c1d2d6f
 antigravity-legacy/en-en/isolated	.agents/agents/as-tasks-fixer/agent.json	6b07f24c0ed02f2db0bf0b7d674ce50cd6ab015be30bca044c34396fd23231bc
 antigravity-legacy/en-en/isolated	.agents/agents/as-test-reviewer/agent.json	0d6d5016d306d8d0337756460cef6ceb0a2101657ef0f0cb613af261576f7002
@@ -208,7 +208,7 @@ antigravity-legacy/en-hu/isolated	.agents/agents/as-plugin-agent-low/agent.json	
 antigravity-legacy/en-hu/isolated	.agents/agents/as-plugin-agent-medium/agent.json	2990d2886bb621e0ae01c3e417e6e1d6147f6fa8db6545f3fa0825b7b55a5e62
 antigravity-legacy/en-hu/isolated	.agents/agents/as-researcher/agent.json	828c8f8046717828efd1b410ce8398e548ac4dd988cd4d09e266a5f42314457e
 antigravity-legacy/en-hu/isolated	.agents/agents/as-review-fixer/agent.json	8e34f877599fada9e1ba6f4fffdc1436897f434e326cc2281cbbfa875fe46d81
-antigravity-legacy/en-hu/isolated	.agents/agents/as-reviewer/agent.json	9b206915c4f22297b6563aee15824564365aa55272a40fbeea68a09bdd286c70
+antigravity-legacy/en-hu/isolated	.agents/agents/as-reviewer/agent.json	0396d42b04430e26362fceddea72d14294cba797942168f08929a98c514d122a
 antigravity-legacy/en-hu/isolated	.agents/agents/as-spec-fixer/agent.json	e070e0807398ed889b3ad8987e16f386a493d81cb435e8ad1ee6aff48d5e62de
 antigravity-legacy/en-hu/isolated	.agents/agents/as-tasks-fixer/agent.json	b78026c7000b094313764bc09b14954f56e58e344489c2be32dbfe17d2a65670
 antigravity-legacy/en-hu/isolated	.agents/agents/as-test-reviewer/agent.json	9d5d27e33bb27b91934f0012d1f613b6cfb4ae132c6df11919493b7ee121cf91
@@ -385,7 +385,7 @@ antigravity-legacy/hu-en/isolated	.agents/agents/as-plugin-agent-low/agent.json	
 antigravity-legacy/hu-en/isolated	.agents/agents/as-plugin-agent-medium/agent.json	ba0c4b1077aa1f326373081941a77597439539578d30f874226515d608a7b229
 antigravity-legacy/hu-en/isolated	.agents/agents/as-researcher/agent.json	c0d07a99115efc80bbc1fd1b192aea716c4fab42c894b77deb154e7c0f4c350d
 antigravity-legacy/hu-en/isolated	.agents/agents/as-review-fixer/agent.json	7ee14f538a04d2b72a668acc7dc47e27ee9c8c090868cf09be0334071bb6cff4
-antigravity-legacy/hu-en/isolated	.agents/agents/as-reviewer/agent.json	16a790afcdc82afcc71d22f43c6a90600349c7a65b145527cb104d011514acc3
+antigravity-legacy/hu-en/isolated	.agents/agents/as-reviewer/agent.json	3a39b8f8f27ec8d9ba28fc880b7eec1bd336d9fefb8de981ef9ec741516d72bb
 antigravity-legacy/hu-en/isolated	.agents/agents/as-spec-fixer/agent.json	71e75877ac05588bafcb6fd292d0a37f39d6dab10e93666fd7c1a4909a57dd40
 antigravity-legacy/hu-en/isolated	.agents/agents/as-tasks-fixer/agent.json	40805f8479f27be8a88e6969b6554cecba4fdf54672263ec8dbe43547e3606a9
 antigravity-legacy/hu-en/isolated	.agents/agents/as-test-reviewer/agent.json	b71bf323e16c0b7b35f34cc9288c22b7c2775dc3dbb2eaa8f7edce87a065d203
@@ -562,7 +562,7 @@ antigravity-legacy/hu-hu/isolated	.agents/agents/as-plugin-agent-low/agent.json	
 antigravity-legacy/hu-hu/isolated	.agents/agents/as-plugin-agent-medium/agent.json	0a44b0e559693cae9f5be0dc0dccd7c29b6848713038abeb08bbf47467e63423
 antigravity-legacy/hu-hu/isolated	.agents/agents/as-researcher/agent.json	87172e5d754d6feddc74b36efc2f283add3380803438071aec3357c6bf493236
 antigravity-legacy/hu-hu/isolated	.agents/agents/as-review-fixer/agent.json	cce9c13212f59a6aea3d414980215189f3dd0a9328f142ce4a4a09cccc4d1547
-antigravity-legacy/hu-hu/isolated	.agents/agents/as-reviewer/agent.json	9f8cf8d065738a8ae73bbb9c7b69655e98ed064a67a5c3f1040ebcf2d63ad096
+antigravity-legacy/hu-hu/isolated	.agents/agents/as-reviewer/agent.json	8c14db2e3891997eb7243cc2c9e844d9c8c7626c55ace8daa861fd0a83780db7
 antigravity-legacy/hu-hu/isolated	.agents/agents/as-spec-fixer/agent.json	2f22936099749e9c69ef4fe0faa6ea6861fd1cd8c3107b81b60f9307dd987a3b
 antigravity-legacy/hu-hu/isolated	.agents/agents/as-tasks-fixer/agent.json	a67fa2cb115207e2397949156bbbc690cb548b7fc30b69b50a451493166015c9
 antigravity-legacy/hu-hu/isolated	.agents/agents/as-test-reviewer/agent.json	0dcaf744b64b162ccc5e93c04cb5d5e1afceaccd3e04ee415db3fe3bf5a2c890
@@ -739,7 +739,7 @@ antigravity/en-en/isolated	.agents/agents/as-plugin-agent-low/agent.md	17fc8a0bb
 antigravity/en-en/isolated	.agents/agents/as-plugin-agent-medium/agent.md	169fc9027469507e6f0249fb0ab5752da9596a51dec6e6e0807599e77dd1aabc
 antigravity/en-en/isolated	.agents/agents/as-researcher/agent.md	d33028de0c4de0f314fa8c6fd6fbbff7f2067a7c17d772b9c3b983d721832503
 antigravity/en-en/isolated	.agents/agents/as-review-fixer/agent.md	c712adc50545c2fbbbc821f932218b8db43f0529bb66706852ac1deeb1612f73
-antigravity/en-en/isolated	.agents/agents/as-reviewer/agent.md	318684b0829bb1eb4cc5d37b1126dca0275f34e103655cb8df95134cfffe197d
+antigravity/en-en/isolated	.agents/agents/as-reviewer/agent.md	04d7f449cf60364c95c740cfdc5f42b5ac2e4f0710d4a208a5db95cf6789e2cb
 antigravity/en-en/isolated	.agents/agents/as-spec-fixer/agent.md	329a610e46a5dc1ef7996f37ef4dab72a44d81ca32464a241921f1915291141f
 antigravity/en-en/isolated	.agents/agents/as-tasks-fixer/agent.md	9342bc6cd04d9070bb37720d7f3df5fb8224d372c8cb2716b3d424447eb3fa8c
 antigravity/en-en/isolated	.agents/agents/as-test-reviewer/agent.md	8d5056fc6f911360ce25f10cf1ad84c3eaf27c1e43f1f7ec612689efa21b1cf0
@@ -916,7 +916,7 @@ antigravity/en-hu/isolated	.agents/agents/as-plugin-agent-low/agent.md	5467f6bd7
 antigravity/en-hu/isolated	.agents/agents/as-plugin-agent-medium/agent.md	c9eb29c3dc77f3422d4e1c779281f2067ad51311d2312f1d93cc250b8bb5f008
 antigravity/en-hu/isolated	.agents/agents/as-researcher/agent.md	8ddf3748da84a6b2cedc93b6c8567ea688386316368c091664b497a0ed697213
 antigravity/en-hu/isolated	.agents/agents/as-review-fixer/agent.md	453202a3934b3591ca6b206cc695fdc066fa22cb60df9b397acc12689c332205
-antigravity/en-hu/isolated	.agents/agents/as-reviewer/agent.md	1b64468d727cc74d11495dd0478da5a5ee873075c80ca85055e765dcb700bdc2
+antigravity/en-hu/isolated	.agents/agents/as-reviewer/agent.md	4b4309dd4ae2d44e107a8a8b07f3c95489f756a5620b29ff2eef416b3631520f
 antigravity/en-hu/isolated	.agents/agents/as-spec-fixer/agent.md	5b37fcf1fda48212b389c996dc3c6d02848adb1cb3fd80626ea9a9c8dc94ef50
 antigravity/en-hu/isolated	.agents/agents/as-tasks-fixer/agent.md	8c2ee7bf721e835e849cc99082c1581f6d650c4a43cf76d1213e021f18290e3e
 antigravity/en-hu/isolated	.agents/agents/as-test-reviewer/agent.md	ffba67b13030de5a95f2c07a7f9709c553d57f6628ea7fb0d3a79fdd6252fbc1
@@ -1093,7 +1093,7 @@ antigravity/hu-en/isolated	.agents/agents/as-plugin-agent-low/agent.md	d7b4f52a5
 antigravity/hu-en/isolated	.agents/agents/as-plugin-agent-medium/agent.md	8424be213b27eecf720fcfbde0066822f9771a23e1bb768dbf6a17301b85522b
 antigravity/hu-en/isolated	.agents/agents/as-researcher/agent.md	fcea6d3fdf0881da9679ab09bf7ee8e756d7838879014d462115578aa5400fd9
 antigravity/hu-en/isolated	.agents/agents/as-review-fixer/agent.md	71a0d8514b22b81ab02593ef71afd6b614d7f9fa040d8f743af1ef029e7e1b2f
-antigravity/hu-en/isolated	.agents/agents/as-reviewer/agent.md	c7f861a90cdf183694639cd1462e538be2135bb831991b45a48bbca5522a33ff
+antigravity/hu-en/isolated	.agents/agents/as-reviewer/agent.md	a20ebaf397949328ae44cbf468c3d94bcb79d2dbf5f049ad7e3cc6829a434e9c
 antigravity/hu-en/isolated	.agents/agents/as-spec-fixer/agent.md	0ab0a2744450e5ce31ebb3b9a78194aa23bfd166794dd19ebd43b15e016247e3
 antigravity/hu-en/isolated	.agents/agents/as-tasks-fixer/agent.md	d8571a4ea5ec5108594a9e52eaa5321ecce8f8a1f5e731cded55ff3991c3d1d4
 antigravity/hu-en/isolated	.agents/agents/as-test-reviewer/agent.md	d231c4398dd3cf8ba416615888214262505e7d8b093f81620ce39604b9978347
@@ -1270,7 +1270,7 @@ antigravity/hu-hu/isolated	.agents/agents/as-plugin-agent-low/agent.md	b5a21b929
 antigravity/hu-hu/isolated	.agents/agents/as-plugin-agent-medium/agent.md	b78e53accc064d16a462d426595279933ae92eda20843ae6f2fed1f76fe7c2a9
 antigravity/hu-hu/isolated	.agents/agents/as-researcher/agent.md	36b52a46e6894d46fe8a245cbaa8d22608ee384c7c50b35e34b288f49cdcb0ae
 antigravity/hu-hu/isolated	.agents/agents/as-review-fixer/agent.md	e320c7004268c6b118daaa1e4410fa6cea27042a0629b84252748c1ef5924a3b
-antigravity/hu-hu/isolated	.agents/agents/as-reviewer/agent.md	e4202ab0443ee33ae9c98a38930c13e03ef7a43442f899920908b6887da9c717
+antigravity/hu-hu/isolated	.agents/agents/as-reviewer/agent.md	91c9c81734026e65e723d318aad0b5da8e0a8164b0e4372229eeb510514b90b6
 antigravity/hu-hu/isolated	.agents/agents/as-spec-fixer/agent.md	3085f9902af482eb9c3af65f4892d1ba3a649a4b152a6735750944451a8efa9e
 antigravity/hu-hu/isolated	.agents/agents/as-tasks-fixer/agent.md	90dc72c36a129050554a1a635f0b635294d6be3892c8b021a03fc9faf60a1ba3
 antigravity/hu-hu/isolated	.agents/agents/as-test-reviewer/agent.md	bb35964ca5fcfa3b69b2f526662ebd8828ba821ef3e8bd0c6b6f660d3b650306
@@ -1478,7 +1478,7 @@ claude/en-en/isolated	.claude/agents/as-plugin-agent-low.md	ade3453bd481ece07df3
 claude/en-en/isolated	.claude/agents/as-plugin-agent-medium.md	8cc8b2f8c5cf240d957a62c37a9f929bc516a2c7112589a801f6523630244f92
 claude/en-en/isolated	.claude/agents/as-researcher.md	51114ec0b8ffadcfb16804001e6c0d83c7a2c0f48367d7bc13190f13e26dfaf2
 claude/en-en/isolated	.claude/agents/as-review-fixer.md	6a1b8d959016e84f5cf62ae71aeed2620a077f62057bf4a59ecb3b5ac3ad158d
-claude/en-en/isolated	.claude/agents/as-reviewer.md	af553527e4f77014d13a0ed71e995edeb20bcc1ac028d3a5536d6dab21296f4e
+claude/en-en/isolated	.claude/agents/as-reviewer.md	940a34e3f7e1c564c00b4ff1c75bb281734e752a6c0975fcab6b158d563b2b52
 claude/en-en/isolated	.claude/agents/as-spec-fixer.md	83aa1c80bcb3f179cebad66057cf6242d240af916af049e4c05e05c5465b8861
 claude/en-en/isolated	.claude/agents/as-tasks-fixer.md	61159999549536d2ca9fc81fbf8d714563cea12eaa6327df453aa046734c5f1f
 claude/en-en/isolated	.claude/agents/as-test-reviewer.md	bcd27770943185d6c27158683864b471390d9929a33a62eacda9007677ecde0b
@@ -1656,7 +1656,7 @@ claude/en-hu/isolated	.claude/agents/as-plugin-agent-low.md	195a7b66dc69d3e8c379
 claude/en-hu/isolated	.claude/agents/as-plugin-agent-medium.md	14e98efde678993353fba3803d403fa962c06b0e37c9f4312ef23243e4ff1b79
 claude/en-hu/isolated	.claude/agents/as-researcher.md	b01911cec4ccfe3ce1dbefa6ed1bcafed093931773b665e189938116515808e5
 claude/en-hu/isolated	.claude/agents/as-review-fixer.md	91a8c66d63dee194d3960b7248fb8273875ffce9cf13f2c4a3af8d4fcaf81a60
-claude/en-hu/isolated	.claude/agents/as-reviewer.md	e16a4e244cafad205f54f68f36659283016b1fd28cc2c281ebc7ff35706a85cb
+claude/en-hu/isolated	.claude/agents/as-reviewer.md	e2621a4b106cf42d081407198cf0cd48cef43a4145b3d26bb014e29e81270719
 claude/en-hu/isolated	.claude/agents/as-spec-fixer.md	5e50778389b02efe534896e09623990529618318cf63d581e363b295dbd18413
 claude/en-hu/isolated	.claude/agents/as-tasks-fixer.md	b8f3e1d7415087376e72f4b03a8f7dd7abd3080e5bfd6e249e1a6610827d19f6
 claude/en-hu/isolated	.claude/agents/as-test-reviewer.md	ed1f4242c19091a89e1f1d58741a08d89e54c183e8f0d92361d918a8cc7a781a
@@ -1834,7 +1834,7 @@ claude/hu-en/isolated	.claude/agents/as-plugin-agent-low.md	de0dc568eba48f2938d6
 claude/hu-en/isolated	.claude/agents/as-plugin-agent-medium.md	843aec9d7c0f6eee152b0c0144a29ae46388a3fa2e0a00c8d99de085a40c4482
 claude/hu-en/isolated	.claude/agents/as-researcher.md	c35d467884b487c6a1c98ac7146d840d302bb9c1f5c963f80e739bd9154acabe
 claude/hu-en/isolated	.claude/agents/as-review-fixer.md	634194395fba77cbe02c5786834cec6ac0d888afb2703ae17643765d1a08900e
-claude/hu-en/isolated	.claude/agents/as-reviewer.md	cd7977fe4d5675240c47718d5ed42a29314e30bc21f9d594db503600c2fc6095
+claude/hu-en/isolated	.claude/agents/as-reviewer.md	4b6dc4572cdf1c11241f4b0e26e705d7c521f6a764a28d2284b20d74cfb67fa3
 claude/hu-en/isolated	.claude/agents/as-spec-fixer.md	5d248944ff33a3b679bd90a96a256d02fbd90b9f5a4de9f2898e231c0358cc11
 claude/hu-en/isolated	.claude/agents/as-tasks-fixer.md	e48976c7952d562ca045491f3d716bb4a74e8913f41e74927b25ea8a7230f818
 claude/hu-en/isolated	.claude/agents/as-test-reviewer.md	ed7a73bb399eed2fcd78b5c4e41e37b4a8de17bcc0a465239e8ecd609938e4b5
@@ -2012,7 +2012,7 @@ claude/hu-hu/isolated	.claude/agents/as-plugin-agent-low.md	e368a5af86e52c086fd1
 claude/hu-hu/isolated	.claude/agents/as-plugin-agent-medium.md	a49602adfa348a7ea9316f9e491fc739624de8ea8b6479745af02743f66a10d7
 claude/hu-hu/isolated	.claude/agents/as-researcher.md	3ac3a7805ebb10f29babe45311733e97252b99d23cc7272c230b4141fdc665f6
 claude/hu-hu/isolated	.claude/agents/as-review-fixer.md	3e9db3305b78dbebc5b3882d870d4aad187d9e36aa2d5f25b67a20426aa117e6
-claude/hu-hu/isolated	.claude/agents/as-reviewer.md	2c99d963b4094007dce664a8230ab402217976da87816c6d27b6ed843df48610
+claude/hu-hu/isolated	.claude/agents/as-reviewer.md	4b38eb18a59da50e5b0e4ffdef8a7fcf564acd05d20bc6e85a6e95102a6e9ab8
 claude/hu-hu/isolated	.claude/agents/as-spec-fixer.md	ddcabe64cebe91b244cec2fe267949239b7ae1e24dbdba72c2418fba3833fb7a
 claude/hu-hu/isolated	.claude/agents/as-tasks-fixer.md	fefc634ac971becf73a7ce77f850ff719cd36cd8efa97ab4972501bf5cea2092
 claude/hu-hu/isolated	.claude/agents/as-test-reviewer.md	fbff420ca5d793f60404bcfbb107547dbb9145dbbfb4b572d43bae589c6aea1d
@@ -2220,7 +2220,7 @@ codex/en-en/isolated	.codex/agents/as-plugin-agent-low.toml	b9b81c2480d0bb897dd6
 codex/en-en/isolated	.codex/agents/as-plugin-agent-medium.toml	ec8a919b66fa110c64bef0aa81d040331d9c5ada289e02e7665af9078cb6e4a8
 codex/en-en/isolated	.codex/agents/as-researcher.toml	18f0ae579c8e1c98f86fab4e6a632c166c2f41f96541e704f0dc9c06351b364b
 codex/en-en/isolated	.codex/agents/as-review-fixer.toml	77d244ce50cd86f970b6353b119453bde85385817f65cb392d68ec53740d48e2
-codex/en-en/isolated	.codex/agents/as-reviewer.toml	d657ba51f2784f6d015a1cde423625b6f4254c41cda667198429ca67f18adce7
+codex/en-en/isolated	.codex/agents/as-reviewer.toml	459ebe1e7cbb58744dc367e05abc7342f58fd4a12b37aa856b5ff19384584315
 codex/en-en/isolated	.codex/agents/as-spec-fixer.toml	b9858a37338c0b160efd737f2da0d8978d9bbe73999abdd9b49bb0cdc0bd101b
 codex/en-en/isolated	.codex/agents/as-tasks-fixer.toml	88ac5ea06230cd8aee9d5b51855102d21cfe9d64c8ac15ec5e0b8ada07de0c2d
 codex/en-en/isolated	.codex/agents/as-test-reviewer.toml	7f58adcf14f0312a8f27cbc49ff9882bd2bd05ccae4fc17ee9b169600d3b70dd
@@ -2397,7 +2397,7 @@ codex/en-hu/isolated	.codex/agents/as-plugin-agent-low.toml	3af656a122db64d021bf
 codex/en-hu/isolated	.codex/agents/as-plugin-agent-medium.toml	e86089fc514b87247a79b33e451e8d6d4a92653e97c27d20ae5805ac93c81884
 codex/en-hu/isolated	.codex/agents/as-researcher.toml	0b0f75c06ff8a046ba109d4f3aa1b5229323aa7f2862d73e8dacf89e7dca25ac
 codex/en-hu/isolated	.codex/agents/as-review-fixer.toml	9225d5119714983d7cddce5f9bba46e98a20c2d22ed8f272a3b991c3e0ddad0f
-codex/en-hu/isolated	.codex/agents/as-reviewer.toml	f5b2c4afb314fea221c61c3e71d831f5b8b45bbf6311aaedc15fa2eba7bbbf21
+codex/en-hu/isolated	.codex/agents/as-reviewer.toml	f4b9f3bc1ca9c4b52501f277d4019f7926eec862cb00451a885e2a40b44717a7
 codex/en-hu/isolated	.codex/agents/as-spec-fixer.toml	e198494681223d17ce38a1f84c3e28e87c0d4d61b4aa67c9d00c113f10c3a9ca
 codex/en-hu/isolated	.codex/agents/as-tasks-fixer.toml	f0d002a1661d9296fc83cfb20426b2ff53d41148beec5f5930d4b36734948f2f
 codex/en-hu/isolated	.codex/agents/as-test-reviewer.toml	c809a6d529f33abaa3d4b47739ed7cf30761b45b343cdbfa3dda5a5084f943f0
@@ -2574,7 +2574,7 @@ codex/hu-en/isolated	.codex/agents/as-plugin-agent-low.toml	823cd3c33982fcc154ac
 codex/hu-en/isolated	.codex/agents/as-plugin-agent-medium.toml	732e259778fc3b531db5812c616ac9031f5406f87b87aedf0ec966c875ca540d
 codex/hu-en/isolated	.codex/agents/as-researcher.toml	ef26c304110ef3f6ca67d3c4df0a4efa95d1bfa18cd15c81feb549138282e523
 codex/hu-en/isolated	.codex/agents/as-review-fixer.toml	6ba7349958c1cd0d49ab232c87637e30cf0f2c35763ead4cebf56afa7ce53947
-codex/hu-en/isolated	.codex/agents/as-reviewer.toml	413d9a1e4cfb4ed9bbde7aea7cfe31fba9541b47e24e1a72cfc010b0b0b3488e
+codex/hu-en/isolated	.codex/agents/as-reviewer.toml	0438244c14ec3f99e0229898c6420f1f8fb4bccf4250e001aa7e7661123e5201
 codex/hu-en/isolated	.codex/agents/as-spec-fixer.toml	48c9f3e10964d4b01b16bdfca6a6232504d8400744d3af5b1d7de4a81e8f91c8
 codex/hu-en/isolated	.codex/agents/as-tasks-fixer.toml	dfcd9579a9ee15d4feb0b826bf4c9f5a7cd976cf5b49d793b22b5efaad64d3d0
 codex/hu-en/isolated	.codex/agents/as-test-reviewer.toml	283babd48d4d751600cb5e036818fb94eb2ac2dea63133056cdd214b7a8cd1a0
@@ -2751,7 +2751,7 @@ codex/hu-hu/isolated	.codex/agents/as-plugin-agent-low.toml	2d078df294ade0a9b865
 codex/hu-hu/isolated	.codex/agents/as-plugin-agent-medium.toml	3a320d96f0abe24d200926c616e4c3e69bc6353df1fab402e23dfa69bab4c504
 codex/hu-hu/isolated	.codex/agents/as-researcher.toml	ca7953852a2f786685f74ecb0e6be91052300676624312417545f5fcb702acb8
 codex/hu-hu/isolated	.codex/agents/as-review-fixer.toml	d65bb99a430f2536832a20782618b6a8174ac5c89231293e8d0169339f50d628
-codex/hu-hu/isolated	.codex/agents/as-reviewer.toml	ec016c7bdde7717ac900754421458f05883dcd0568a2679b771b62e20078e6ea
+codex/hu-hu/isolated	.codex/agents/as-reviewer.toml	da02198f34e5dbb1275e4a4ffcf94b8921fed474bfdefad6b5c810715770fb8f
 codex/hu-hu/isolated	.codex/agents/as-spec-fixer.toml	7f8817c02ee68d39a7f3891d3bfbc4eeaaa29957f1eb303b27744584b3b38522
 codex/hu-hu/isolated	.codex/agents/as-tasks-fixer.toml	37234f30b3e4b5a659692fd97cfbde1beb03a7998add192412ba31f600983e2b
 codex/hu-hu/isolated	.codex/agents/as-test-reviewer.toml	d26684ae0ce179e5e469b764b1d4dfc8bb42e085e3c046bda037aa36d40ee873
@@ -2898,7 +2898,7 @@ copilot/en-en/isolated	.github/agents/as-plugin-agent-low.agent.md	8275a45222141
 copilot/en-en/isolated	.github/agents/as-plugin-agent-medium.agent.md	36be1a531e01cdfb8dfb8a744920ea535ce8ecf46eb0d6fe568330b6017be9fc
 copilot/en-en/isolated	.github/agents/as-researcher.agent.md	1cd91e01b4e2ddd3db0b4ab590d576a7bb0d949daf6fd9b18261f0d86803c347
 copilot/en-en/isolated	.github/agents/as-review-fixer.agent.md	f205509c2594ca99bf489b8036d4a04d638fdf43fc48dc18df0727848437081e
-copilot/en-en/isolated	.github/agents/as-reviewer.agent.md	dab7f195a7b1d68435b1ba94519f547612b06d27e17f222d61242bab3bf6cfa6
+copilot/en-en/isolated	.github/agents/as-reviewer.agent.md	3a756904d416264f73dfece5b33698f00abfdc6d46c3f9993d1cb934962a77fb
 copilot/en-en/isolated	.github/agents/as-spec-fixer.agent.md	173e4dc3e6ed6867a08144911a75697e60275c349c1501c660aeddbf01fb7f31
 copilot/en-en/isolated	.github/agents/as-tasks-fixer.agent.md	88777297109ae852d106fdae929c2ae5cc6dd0ac107a0dadcf80c8d84bc1fab8
 copilot/en-en/isolated	.github/agents/as-test-reviewer.agent.md	0e22b72d9a346d184daa6d5d5209995e42b4466282c5779bd5548ff3ece352c4
@@ -3077,7 +3077,7 @@ copilot/en-hu/isolated	.github/agents/as-plugin-agent-low.agent.md	7b49e3b693ffa
 copilot/en-hu/isolated	.github/agents/as-plugin-agent-medium.agent.md	29b5185fda7a9960a6315b39a5ac92f766423a4f74d4b8fc0cd61c42652a8cf5
 copilot/en-hu/isolated	.github/agents/as-researcher.agent.md	c68a3d8c063f89610654f8285638a14cd0cd38713352d8818397bf9c152d861a
 copilot/en-hu/isolated	.github/agents/as-review-fixer.agent.md	4311376404bab090f8428b3f911f7ab3512a2873fe8c54dbda7a2a22b784d413
-copilot/en-hu/isolated	.github/agents/as-reviewer.agent.md	d370ac32dde07b4ee55bcc9a2cce5b3af887c9b933c33c38866572979159f503
+copilot/en-hu/isolated	.github/agents/as-reviewer.agent.md	74d06c1dcd30e334d84a151adafc3844b416d73b5bee80f2066575432b43d3bf
 copilot/en-hu/isolated	.github/agents/as-spec-fixer.agent.md	abb8dc798af3ef81946942b01eea20dbd9ce6ee7b8a87a87769810d7e51fae9a
 copilot/en-hu/isolated	.github/agents/as-tasks-fixer.agent.md	4b06a13208113358ba6895c71e4910c2394036f7cfafde630dd2037d741700c7
 copilot/en-hu/isolated	.github/agents/as-test-reviewer.agent.md	ea876fab65225fa165e4f7ceae0401057403a2cb99246cb0cc077f2614dea4a7
@@ -3256,7 +3256,7 @@ copilot/hu-en/isolated	.github/agents/as-plugin-agent-low.agent.md	a7c242f0bd205
 copilot/hu-en/isolated	.github/agents/as-plugin-agent-medium.agent.md	65e562bea73fd8c4e8183d4b327f82752dc925450f547f281bc13314e9a0b38c
 copilot/hu-en/isolated	.github/agents/as-researcher.agent.md	6f5f7a0ac0317341a209e23702f98eba3591d173f075a83f72c1b3171a0d87d5
 copilot/hu-en/isolated	.github/agents/as-review-fixer.agent.md	4d40389046e6ed767065d19f6d502fb41358314a324c3e4736f9c0d1cbacb326
-copilot/hu-en/isolated	.github/agents/as-reviewer.agent.md	82b46876d748944254504c9d3f9814119d3a8fe5edf3058b0ec3bd7606c778a3
+copilot/hu-en/isolated	.github/agents/as-reviewer.agent.md	ba43e9925e59460e0ec923b02e376bef1ffe4c0c2542c41df7f718afd9752807
 copilot/hu-en/isolated	.github/agents/as-spec-fixer.agent.md	5e9e62c194b74d9c24ecfb9092294335e9f03968d662d39765db7ed74ef5a0fb
 copilot/hu-en/isolated	.github/agents/as-tasks-fixer.agent.md	d2ae241c9e4168f2a4e573ec2ded2bee68c0cbd559c7d4219f9b9cc0a048f6fc
 copilot/hu-en/isolated	.github/agents/as-test-reviewer.agent.md	95a7844176950ab5bbc98566007539210233f3b8d128c849c7c25cefc4fb2b6c
@@ -3435,7 +3435,7 @@ copilot/hu-hu/isolated	.github/agents/as-plugin-agent-low.agent.md	592cfcede0e74
 copilot/hu-hu/isolated	.github/agents/as-plugin-agent-medium.agent.md	badfe62dc63a2aeed19e0879b7d937653859495416cd5147788044fe5a483c49
 copilot/hu-hu/isolated	.github/agents/as-researcher.agent.md	41fc1ba3f6957c705b9fd46b59f351ff8d4bff32074d80634cc7b95f70a60c2a
 copilot/hu-hu/isolated	.github/agents/as-review-fixer.agent.md	64d52e869f3b1c3b6fa3ece647382ddb791562d69200036a051a0a17498ee7d4
-copilot/hu-hu/isolated	.github/agents/as-reviewer.agent.md	2ada1d62ce423c34a6e61f093a2e2f814d1f65e7fb94afe731967b8f2a31554d
+copilot/hu-hu/isolated	.github/agents/as-reviewer.agent.md	d4ae84d1ff5ee00462e811c71e64a3dec2e9a41ad365ff4b37757c77e6dc72d2
 copilot/hu-hu/isolated	.github/agents/as-spec-fixer.agent.md	8877d7d6d0592d3b624944d3bc78e91fb0a56651213721c980445af8338dc2ee
 copilot/hu-hu/isolated	.github/agents/as-tasks-fixer.agent.md	094855d584ce2d972ec7af26b722771f1dcf20325d89479de3427e627184bcce
 copilot/hu-hu/isolated	.github/agents/as-test-reviewer.agent.md	889831d760d66cfdce666de7736a7be43920510544f45d5910871a861effb641
@@ -3614,7 +3614,7 @@ cursor/en-en/isolated	.cursor/agents/as-plugin-agent-low.md	51382e9a849f9a0e4ab0
 cursor/en-en/isolated	.cursor/agents/as-plugin-agent-medium.md	90b44f34905c5fc5803e30699d734714bf5152369b70ccd1b10a2dd54593742b
 cursor/en-en/isolated	.cursor/agents/as-researcher.md	270ba9657510268063feca725cf4f2b9e12921c286cf6e0a7099cff32fd64ed0
 cursor/en-en/isolated	.cursor/agents/as-review-fixer.md	cbdaee2db03ac04b6e8fdfea7a3e5614b68132efe2ecfeb44778c9a0a4c5782b
-cursor/en-en/isolated	.cursor/agents/as-reviewer.md	ad61e339ff6648d9606c4106c64772e89ac8be8f297f03b9c63c47e146c5d3d6
+cursor/en-en/isolated	.cursor/agents/as-reviewer.md	9b2e8cc2fbd5350b1c6528a53f33aaced9f80e75b4d3b209b8618ab9ac3bc429
 cursor/en-en/isolated	.cursor/agents/as-spec-fixer.md	ffd28ac2abb86064b1950a5b697f5fb4946fe693703f607cc6d14bbe7842e826
 cursor/en-en/isolated	.cursor/agents/as-tasks-fixer.md	1376edb88345a7bfa9d79e4627941c4d9fc1e1f26de79b7d4daa21c707785802
 cursor/en-en/isolated	.cursor/agents/as-test-reviewer.md	bd2227c2839ddbefdb2402f43c597b21e35aeb9a6258689c9c58aaf82c2561e7
@@ -3791,7 +3791,7 @@ cursor/en-hu/isolated	.cursor/agents/as-plugin-agent-low.md	5afb47b547f13e0171c1
 cursor/en-hu/isolated	.cursor/agents/as-plugin-agent-medium.md	7145d2d446744623d0b2ee4a9e43e2b1b8713f8211c29fdeabad1b017afcc84c
 cursor/en-hu/isolated	.cursor/agents/as-researcher.md	0780115c59d9a230827a9270b6ff250d15fcc34a294387422531d7d0a97eca13
 cursor/en-hu/isolated	.cursor/agents/as-review-fixer.md	3baf999b5499748a737b0e4bcf3a089f76d6460c6b050b4fefed296e69f9f279
-cursor/en-hu/isolated	.cursor/agents/as-reviewer.md	adfb46e2622932540d4805035da89b4bc710b4bbf900acf5ec95e00385a1a559
+cursor/en-hu/isolated	.cursor/agents/as-reviewer.md	25bd8b5f5bf2ca75780ecb87e775335c6077a213abb4a69ee8124487770ea5a5
 cursor/en-hu/isolated	.cursor/agents/as-spec-fixer.md	876c9bb123c2ac621a40502a6e0c675b27257412b51d2da8b588601cb8382f27
 cursor/en-hu/isolated	.cursor/agents/as-tasks-fixer.md	2ff3d4de669e679566f2e1eced0d1234038da3dc157c9f409bdf0a3303bebc2e
 cursor/en-hu/isolated	.cursor/agents/as-test-reviewer.md	2f5b6c2f40fe08c790ef29c6222d78bd0b40857f2289449822291829e18796a4
@@ -3968,7 +3968,7 @@ cursor/hu-en/isolated	.cursor/agents/as-plugin-agent-low.md	b5747660d77da65ad3c0
 cursor/hu-en/isolated	.cursor/agents/as-plugin-agent-medium.md	0adece8a882d3bb13f91a0f971a6a9da280883da66b402a8f7a18880e5e6db3d
 cursor/hu-en/isolated	.cursor/agents/as-researcher.md	ea88eac7b96298846e30921108b037a5a309f5e15f9a4832bad51e035278c4fd
 cursor/hu-en/isolated	.cursor/agents/as-review-fixer.md	7669ab316045bd4871ffe68529e2ebd0f3a3546117a0c9996bb6b1ab4b9af949
-cursor/hu-en/isolated	.cursor/agents/as-reviewer.md	9bac15f0909d5c70598f776255d4c15cfcff1a3cf1d00df28dc59a0889851be1
+cursor/hu-en/isolated	.cursor/agents/as-reviewer.md	30dca4f0401f03703aa97104baac70096d78d1fc5f6faf2294ce671f11b83785
 cursor/hu-en/isolated	.cursor/agents/as-spec-fixer.md	6a40031a2fda816a31152b1e7973fa5a8df2c3922ba028fbe42990eb1359cdc6
 cursor/hu-en/isolated	.cursor/agents/as-tasks-fixer.md	c9b4d175ed1805aa62d9ab93bf6925600915b098c2244317733305dc44452136
 cursor/hu-en/isolated	.cursor/agents/as-test-reviewer.md	6d38825652ae794c98e5060efbef2437ac95522853619715f97146bcc96cbd3d
@@ -4145,7 +4145,7 @@ cursor/hu-hu/isolated	.cursor/agents/as-plugin-agent-low.md	13e69603302e0f793135
 cursor/hu-hu/isolated	.cursor/agents/as-plugin-agent-medium.md	fcfd5aa4bd553461b3709bf780d9af8bace7a172bc975898fe5e92496a603776
 cursor/hu-hu/isolated	.cursor/agents/as-researcher.md	b69c6eb10292b7bc5089d660a66e1ca6e3581ac57d77308aa873a5de2963c689
 cursor/hu-hu/isolated	.cursor/agents/as-review-fixer.md	2f86a7811cc31907e688fb8473333067caa7823ca1aae5ad41ea50128b60fe89
-cursor/hu-hu/isolated	.cursor/agents/as-reviewer.md	14c80ca27efe75b952e595d0e5c2e39455c0cccaaf148351a00c2d92f84b647d
+cursor/hu-hu/isolated	.cursor/agents/as-reviewer.md	368656ebf29cc5762f984856c3e49fc0c9c54cc5c063cf930f70c7191ffc4964
 cursor/hu-hu/isolated	.cursor/agents/as-spec-fixer.md	32695a14d3b7b5c34c2182d7eb08ba67e5b1903aa33ad52e66c78c8ee3648ba8
 cursor/hu-hu/isolated	.cursor/agents/as-tasks-fixer.md	e1b41bb9965910ab0df869512b5f81b2629cdbd221e2dd61a62322677af452f9
 cursor/hu-hu/isolated	.cursor/agents/as-test-reviewer.md	752d570787b8ddff706ca15e9e59672b0e1bedde2c92d2c346aef73932cff40e
