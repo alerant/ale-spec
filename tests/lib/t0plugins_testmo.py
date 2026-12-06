@@ -28,6 +28,20 @@ STUB_PY = r'''
 import json, os, sys, threading, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+
+
+def unescaped(case):
+    """As Testmo stores a case: the HTML entities of the text fields resolved (`&#x27;` → `'`)."""
+    import html as _html
+    fix = lambda v: _html.unescape(v) if isinstance(v, str) else v  # noqa: E731
+    out = {}
+    for k, v in case.items():
+        if k.startswith("custom_") and isinstance(v, list):
+            v = [{kk: fix(vv) for kk, vv in s.items()} if isinstance(s, dict) else s for s in v]
+        elif k.startswith("custom_"):
+            v = fix(v)
+        out[k] = v
+    return out
 d = Path(sys.argv[1])
 lock = threading.Lock()
 TEMPLATES = [{"id": 2, "name": "Case (steps)", "fields": [{"id": 3, "name": "Description", "type": 2},
@@ -146,7 +160,7 @@ class H(BaseHTTPRequestHandler):
                     return self.answer(422, {"message": "The cases may not have more than 100 items."})
                 made = []
                 for x in body["cases"]:
-                    x = dict(x, id=nid(st, "case"), tags=tag_ids(st, x.get("tags", [])), links=[])
+                    x = dict(unescaped(x), id=nid(st, "case"), tags=tag_ids(st, x.get("tags", [])), links=[])
                     cases.append(x)
                     made.append(x)
                 st.setdefault("posts", []).append(len(made))
@@ -167,7 +181,7 @@ class H(BaseHTTPRequestHandler):
                             elif k == "automation_links":
                                 x["links"] = list(v)
                             else:
-                                x[k] = v
+                                x[k] = unescaped({k: v})[k]
                 save(st)
                 return self.answer(200, {"result": []})
         if m == "POST" and p == proj + "/automation/runs":
@@ -696,7 +710,7 @@ def _inv_items(root, nums, cat="unit", prefix="U"):
     base.mkdir(parents=True, exist_ok=True)
     for n in nums:
         (base / f"TI-{prefix}-{n:04d}.md").write_text(
-            f"# TI-{prefix}-{n:04d} — Teszt {n}\n\n- **Környezet:** local\n- **Cél:** a {n}. viselkedés\n- **Lépések:**\n"
+            f"# TI-{prefix}-{n:04d} — Teszt {n}\n\n- **Környezet:** local\n- **Cél:** a {n}. \"viselkedés\" (it's)\n- **Lépések:**\n"
             f"  1. `pytest test/unit/test_{n}.py::test_{n}`\n  2. a válasz\n- **Elvárt eredmény:** `{n}`\n"
             f"- **Futtató parancs:** `pytest test/unit/test_{n}.py::test_{n}`\n- **Recept:** —\n"
             "- **Utolsó futás:** 2026-11-30 (local)\n- **Forrás-ciklus:** cycle-01\n", encoding="utf-8")
@@ -730,8 +744,16 @@ def _cases(ctx, kit):
     c1 = next((c for c in cases if c["name"].startswith("TI-U-0001")), {})
     if len(c1.get("custom_steps", [])) != 2 or c1.get("template_id") != 2:
         problems.append(f"a TI-U-0001 lépései vagy sablonja: {c1.get('custom_steps')}, {c1.get('template_id')}")
+    kit.requests(clear=True)
     r = _doc_sync_point(ctx, root)
-    expect(r, 0, "PASS", "0 created, 3 updated", problems=problems, label="ismételt szinkron")
+    expect(r, 0, "PASS", "0 created, 0 updated, 3 unchanged", problems=problems, label="ismételt szinkron")
+    if any(x["m"] == "PATCH" for x in kit.requests(clear=True)):
+        problems.append("a változatlan leltár ismételt szinkronja PATCH-et küldött (új esetverzió a Testmo-ban)")
+    # egy tétel címe változik → csak az az egy frissül
+    inv1 = next(root.glob("docs-generated/test-inventory/unit/TI-U-0001.md"))
+    inv1.write_text(inv1.read_text(encoding="utf-8").replace("Teszt 1", "Teszt 1b"), encoding="utf-8")
+    r = _doc_sync_point(ctx, root)
+    expect(r, 0, "PASS", "0 created, 1 updated, 2 unchanged", problems=problems, label="egy megváltozott tétel")
     if len(kit.state().get("cases", [])) != 3:
         problems.append("az ismételt futás duplikált")
     # a leltárból kikerült TI-U-0003 → alespec-retired
@@ -854,7 +876,7 @@ MANUAL = """# Kézi tesztterv — cycle-01-x
 
 TG_BLOCK = """### TG-{n:02d} — Kézi csoport {n}  (DoD-01 · TS-{n:02d})
 
-**Mit tesztelünk:** a {n}. kézi viselkedés
+**Mit tesztelünk:** a {n}. kézi viselkedés (it's "quoted")
 **Előfeltétel:** az api fut
 
 | # | Lépések | Hívás / művelet | Elvárt eredmény |
@@ -928,7 +950,7 @@ def _manual_cases(ctx, kit):
     # újra: új futás, frissítés; TG-02 megszűnik → retired
     _manual(root, [1])
     r = _manual_point(ctx, root)
-    expect(r, 0, "PASS", "0 created, 1 updated, 1 retired", problems=problems, label="újrafuttatás")
+    expect(r, 0, "PASS", "0 created, 0 updated, 1 unchanged, 1 retired", problems=problems, label="újrafuttatás")
     if not (root / CYCLE / "plugins" / "after_manual_test_plan" / "run-02").is_dir():
         problems.append("az újrafuttatás nem kapott run-02 mappát")
     # a TS-NN forgatókönyvekből nem lesz eset: csak a két TG-eset van
@@ -1056,7 +1078,7 @@ def _inventory(ctx, kit):
                         f"TG-02 {[names[t] for t in g2.get('tags', [])]}")
     # újra: frissít, nem duplikál, a kötés megmarad
     r = _doc_sync_point(ctx, root)
-    expect(r, 0, "PASS", "0 created, 3 updated", problems=problems, label="ismételt after_doc_sync")
+    expect(r, 0, "PASS", "0 created, 0 updated, 3 unchanged", problems=problems, label="ismételt after_doc_sync")
     st = kit.state()
     if len([c for c in st.get("cases", []) if c["name"].startswith("TI-")]) != 3:
         problems.append("az ismételt after_doc_sync duplikált TI-esetet hozott létre")

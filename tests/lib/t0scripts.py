@@ -3629,7 +3629,8 @@ def _install_plugins_upgrade(ctx):
     vissza), és a régi telepítés `sonar_common.py` / `sonar-gate.py` scriptjét — a
     nyilvántartásban állt, a keret már nem szállítja — eltávolítja; a `.alespec-plugins/`
     mappát a README-vel már az első telepítés létrehozza (példány nélkül), az új (példány-)
-    modell szövegével; a példánnyal bíró kódra az újratelepítés nem ír önteszt-figyelmeztetést."""
+    modell szövegével; a példánnyal bíró kódra az újratelepítés és az `install-plugin` frissítése sem ír
+    önteszt-figyelmeztetést."""
     import hashlib
     from . import layout
     from .matrix import Combo
@@ -3689,6 +3690,17 @@ def _install_plugins_upgrade(ctx):
     reg = json.loads(reg_path.read_text(encoding="utf-8"))
     if ".alespec-plugins/README.md" not in reg.get("files", {}):
         problems.append("a .alespec-plugins/README.md nincs a nyilvántartásban")
+    # az `install-plugin` útja: a gyári alapértékkel figyelmeztető kód (`testmo`, üres `mode`) példány
+    # nélkül figyelmeztet, egy beállított példány mellett a frissítése már nem
+    r = ctx.run(helper + ["install", str(ROOT), str(root), "testmo"], stdin_devnull=True, timeout=120)
+    if "self-test" not in r.stdout + r.stderr:
+        problems.append("az install-plugin a példány nélküli testmo-ra nem figyelmeztetett")
+    (root / ".alespec-plugins" / "02-testmo").mkdir(parents=True)
+    (root / ".alespec-plugins" / "02-testmo" / "config.json").write_text(
+        '{"plugin": "testmo", "enabled": true, "run": []}\n', encoding="utf-8")
+    r = ctx.run(helper + ["install", str(ROOT), str(root), "testmo"], stdin_devnull=True, timeout=120)
+    if r.returncode != 0 or "self-test" in r.stdout + r.stderr:
+        problems.append(f"az install-plugin a példánnyal bíró testmo-ra is figyelmeztet: {(r.stdout + r.stderr)[-240:]}")
     return done(ctx, problems)
 
 

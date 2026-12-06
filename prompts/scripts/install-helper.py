@@ -3114,7 +3114,8 @@ def plugin_install(src_dir, dest, names):
             _install_code(dest, entry, name, files, version)
         print(f"  ✔  {name} {version} installed (code only) into: "
               f"{', '.join(p for p, _, _, _ in plats)}")
-        if line:
+        # a gyári alapértékekkel futó önteszt egy már beállított példány mellett félrevezető
+        if line and not plugin_instances(dest, name):
             print(f"  ⚠  {line.lstrip('⚠ ').strip()}")
     print(f"  {PLUGIN_NEXT_STEP}")
     print(f"  {PLUGIN_NO_RESTART}")
