@@ -40,7 +40,7 @@ class FakeConfluence:
             return (self.target_code, {"id": FOLDER, "spaceId": SPACE_ID}) if self.target_code == 200 \
                 else (self.target_code, {"message": "no"})
         if path == "/wiki/api/v2/pages" and m == "GET":
-            res = [dict(id=i, title=pg["title"], version={"number": pg["version"]})
+            res = [dict(id=i, title=pg["title"], parentId=pg["parentId"], version={"number": pg["version"]})
                    for i, pg in self.pages.items() if pg["title"] == q.get("title") and pg["spaceId"] == q.get("space-id")]
             return 200, {"results": res}
         if path == "/wiki/api/v2/pages" and m == "POST":
@@ -57,7 +57,8 @@ class FakeConfluence:
             if len(parts) == 6 and m == "PUT":
                 if body.get("version", {}).get("number") != pg["version"] + 1:
                     return 409, {"message": "version conflict"}
-                pg.update(version=pg["version"] + 1, body=body["body"]["value"], title=body["title"])
+                pg.update(version=pg["version"] + 1, body=body["body"]["value"], title=body["title"],
+                          parentId=body.get("parentId", pg["parentId"]))
                 return 200, {"id": pid}
             if len(parts) == 6 and m == "GET":
                 return 200, {"id": pid, "version": {"number": pg["version"]}}
@@ -167,6 +168,16 @@ def _publish_cases(ctx):
             problems.append(f"frissítés: verzió {arch_pg['version']}, törzs {arch_pg['body'][:60]!r}")
         if [w for w in conf.writes()[n:] if w[0] == "POST" and w[1] == "/wiki/api/v2/pages"]:
             problems.append("frissítés: új oldal jött létre a meglévő helyett")
+        # a cél változott: a másutt álló (változatlan tartalmú) oldal a cél alá költözik
+        readme_pg = next(pg for pg in conf.pages.values() if pg["title"] == "demo — README")
+        readme_pg["parentId"] = "old-folder"
+        root4 = _proj(ctx, "pub4", conf.target())
+        (root4 / "docs-generated/architecture.md").write_text("# Architecture\n\nchanged\n", encoding="utf-8")
+        r = _publish(ctx, root4)
+        expect(r, 0, "PASS — published 3 of 3 document(s): 0 created, 1 updated, 2 unchanged",
+               "moved under the target: docs-generated/README.md", problems=problems, label="költöztetés")
+        if readme_pg["parentId"] != FOLDER:
+            problems.append(f"költöztetés: a README szülője {readme_pg['parentId']}")
     finally:
         conf.close()
     return done(ctx, problems)

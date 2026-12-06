@@ -11,7 +11,8 @@ Default anchor: `after_doc_sync` (after the green gate of 08, before its closing
 How (Confluence Cloud REST v2, `/wiki/api/v2`): the space id from the target (`GET /folders/<id>` or
 `GET /pages/<id>`); per document a stable title, `<title_prefix> — <path without .md>` (the prefix
 defaults to the project folder's name); the existing page is found by title in the space
-(`GET /pages?space-id=..&title=..`) and updated in place with a new version (`PUT /pages/<id>`), else
+(`GET /pages?space-id=..&title=..`) and updated in place with a new version (`PUT /pages/<id>`; a page
+found under another parent, e.g. an earlier target, is moved under the target with `parentId`), else
 created under the target (`POST /pages`, `parentId`). A content fingerprint (SHA-256 of the storage
 body) is kept in the page property `alespec-fingerprint`; unchanged content -> no new version.
 The markdown -> storage conversion is this file's own code (standard library only): headings,
@@ -361,23 +362,29 @@ def publish_one(api, space_id, target, rel, title, body):
     if found:
         page = found[0]
         pid = str(page.get("id"))
+        # a cím a térben egyedi: egy másutt (egy korábbi cél alatt) álló oldalt a frissítés a
+        # mostani cél alá költöztet — a cél a `conventions.md` sora, ha az változik, az oldalak követik
+        moved = str(page.get("parentId") or "") != str(target["id"])
         props = api.call("GET", f"/pages/{pid}/properties?" + urllib.parse.urlencode({"key": FINGERPRINT_KEY}))
         prop = (props.get("results") or [None])[0]
-        if prop and str(prop.get("value")) == digest:
+        if prop and str(prop.get("value")) == digest and not moved:
             return pid, "unchanged"
         number = int(((page.get("version") or {}).get("number")) or 0)
         if not number:
             number = int(((api.call("GET", f"/pages/{pid}").get("version") or {}).get("number")) or 1)
-        api.call("PUT", f"/pages/{pid}", {"id": pid, "status": "current", "title": title,
-                                          "body": {"representation": "storage", "value": body},
-                                          "version": {"number": number + 1, "message": "ale-spec doc-sync"}})
+        update = {"id": pid, "status": "current", "title": title,
+                  "body": {"representation": "storage", "value": body},
+                  "version": {"number": number + 1, "message": "ale-spec doc-sync"}}
+        if moved:
+            update["parentId"] = target["id"]
+        api.call("PUT", f"/pages/{pid}", update)
         if prop:
             api.call("PUT", f"/pages/{pid}/properties/{prop.get('id')}",
                      {"key": FINGERPRINT_KEY, "value": digest,
                       "version": {"number": int((prop.get("version") or {}).get("number") or 1) + 1}})
         else:
             api.call("POST", f"/pages/{pid}/properties", {"key": FINGERPRINT_KEY, "value": digest})
-        return pid, "updated"
+        return pid, "moved" if moved else "updated"
     created = api.call("POST", "/pages", {"spaceId": space_id, "status": "current", "title": title,
                                           "parentId": target["id"],
                                           "body": {"representation": "storage", "value": body}})
@@ -471,12 +478,15 @@ def main():
     except (HTTPFail, Skip) as e:
         why = f"nothing published: {e}"
         ctx.finish(ap.SKIPPED, why, warnings=[f"{why}; {again}"])
-    rows, warnings, counts = [], [], {"created": 0, "updated": 0, "unchanged": 0}
+    rows, warnings, counts, moved = [], [], {"created": 0, "updated": 0, "unchanged": 0}, []
     for rel in docs:
         body = Converter(titles, rel).convert((root / rel).read_text(encoding="utf-8"))
         try:
             pid, result = publish_one(api, space_id, target, rel, titles[rel], body)
-            counts[result] += 1
+            if result == "moved":
+                moved.append(rel)
+                result = "updated (moved under the target)"
+            counts[result.split()[0]] += 1
             rows.append((rel, titles[rel], result, f"{api.site}/spaces/{target['space_key']}/pages/{pid}"))
         except (HTTPFail, Skip) as e:
             rows.append((rel, titles[rel], f"failed: {e}", ""))
@@ -492,6 +502,9 @@ def main():
                    warnings=warnings + [again])
     if warnings:
         warnings.append(again)
+    if moved:
+        warnings.append(f"{len(moved)} page(s) stood elsewhere in the space (an earlier target) and were "
+                        f"moved under the target: {', '.join(moved)}")
     ctx.finish(ap.PASS, f"published {done_n} of {len(docs)} document(s): {summary}", reports=["publish.md"],
                warnings=warnings)
 
