@@ -579,6 +579,11 @@ def run_point(args):
         inst = insts.get(p["instance"])
         out_dir = pdir / p["instance"] / ("teardown" if p["kind"] == "teardown" else "")
         data, problem = pl.check_result(out_dir / pl.RESULT_NAME, out_dir)
+        # egy `mcp` válasz, amely tool-hívásra épül (PASS / FAIL_FIXABLE), a nyers válaszokat is
+        # elmenti: nélkülük az összefoglaló nem ellenőrizhető
+        if (not problem and inst is not None and inst.code.type == "mcp"
+                and data.get("status") in ("PASS", "FAIL_FIXABLE") and not any(out_dir.glob("mcp-reply-*"))):
+            problem = ui("plr_mcp_no_reply")
         if problem:
             data = pl.fatal(ui("plr_invalid_answer", name=p["instance"], why=problem))
         state["results"][key(p)] = entry(p, inst, data, out_dir, root)

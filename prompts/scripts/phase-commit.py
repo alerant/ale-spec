@@ -147,7 +147,7 @@ import sys
 from pathlib import Path
 
 sys.dont_write_bytecode = True
-from lang_keys import doc, fld, st, ui  # noqa: E402
+from lang_keys import doc, fld, sec, st, ui  # noqa: E402
 from cycle_ids import fmt, parse  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
@@ -238,6 +238,32 @@ def is_no_vcs(conventions):
         return False
     value = value.strip("_*`\"„” ").lower()
     return value.startswith("nincs") or value.startswith("no ") or value == "no"
+
+
+def implement_sources_problems(cycle_dir):
+    """Az SRC1 mérése a `06` naplóján (`analyze-gate-check.py` `source_point_runs` /
+    `source_trace_problems` — egy szabály a `06` lezárásának és a `07` belépőjének) → a hibák
+    szövege; üres lista, ha rendben van, vagy a mérő nem tölthető be."""
+    import importlib.util
+    path = HERE / "analyze-gate-check.py"
+    if not path.is_file():
+        return []
+    spec = importlib.util.spec_from_file_location("analyze_gate_check_pcm", path)
+    agc = importlib.util.module_from_spec(spec)
+    try:
+        spec.loader.exec_module(agc)
+    except Exception:  # noqa: BLE001 — a mérő hiánya nem akasztja meg a commitot
+        return []
+    rel = "test-report/implement/check-log.md"
+    runs = agc.source_point_runs(cycle_dir, "implement_sources")
+    if not runs:
+        return []
+    log = cycle_dir / rel
+    if not log.is_file():
+        return [ui("ag_src1_missing", doc=rel, point="implement_sources", section=sec("implement_sources"),
+                   names=", ".join(f"`{n}`" for n in runs))]
+    return [ui(key, **params) for key, params in
+            agc.source_trace_problems(cycle_dir, "implement_sources", rel, log.read_text(encoding="utf-8"))]
 
 
 def main_branch(conventions):
@@ -666,6 +692,14 @@ def main():
         bad = spec_gate_stamp_missing(root / cycle / "spec.md")
         if bad:
             return stop(1, ui("pcm_spec_gate_stamp", v1=fld("f_gate"), cycle=cycle.as_posix(), got=bad))
+
+    # 2/b3b. A `06` lezárása: ha az `implement_sources` ponton példány futott, a `check-log.md`
+    # Források-alszakasza példányonként egy sort hordoz — ugyanaz a mérés (SRC1), amelyet a `07`
+    # belépője végez; a lezárás itt áll meg, nem a következő fázisban
+    if args.phase == "06" and args.result == "pass":
+        bad = implement_sources_problems(root / cycle)
+        if bad:
+            return stop(1, ui("pcm_src1_open", cycle=cycle.as_posix(), problems="; ".join(bad)))
 
     # 2/b4. A `08` ciklus mellett: a doksi-szinkron munkafájljai a ciklus mappájában állnak — a
     # gyökér `temp/` csak a ciklus nélküli bootstrapé, nem követett, és a commit nem viszi.

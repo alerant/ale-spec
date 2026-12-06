@@ -293,12 +293,24 @@ def _mcp_resume(ctx):
     r = _pr(ctx, root2, "--point", "validate_scan", "--round-dir", ROUND)
     expect(r, 3, "HÍVÁS KELL", "mcp/mcp.md", ".alespec-plugins/05-kb/instructions.md", "--resume",
            problems=problems, label="hívás, `tools`-os példány")
+    out2 = root2 / ROUND / "plugins/validate_scan/05-kb"
+    (out2 / "result.json").write_text(json.dumps({"contract": 1, "status": "PASS", "message": "read 2 pages"}),
+                                      encoding="utf-8")
+    r = _pr(ctx, root2, "--point", "validate_scan", "--round-dir", ROUND, "--resume")
+    expect(r, 2, "05-kb (mcp, mcp): FAIL_FATAL", "nyers válasza sincs", problems=problems,
+           label="PASS nyers MCP-válasz nélkül")
     root3, _ = _project(ctx, "proj3")
     _instance(root3, "07-kb", "knowledge-base", run=[("validate_scan", 40)],
               settings={"server": "atlassian", "tools": ["searchConfluence", "getConfluenceContent"], "skip_in_ci": True})
     r = _pr(ctx, root3, "--point", "validate_scan", "--round-dir", ROUND)
     expect(r, 3, "HÍVÁS KELL", "knowledge-base/mcp.md", "--resume", problems=problems,
            label="knowledge-base hívás (instructions.md nélkül)")
+    out3 = root3 / ROUND / "plugins/validate_scan/07-kb"
+    (out3 / "mcp-reply-1.md").write_text("# 01-coding-standards\n[… omitted: sections 3-5]\n", encoding="utf-8")
+    (out3 / "result.json").write_text(json.dumps({"contract": 1, "status": "PASS", "message": "1 page, no violation",
+                                                  "reports": ["mcp-reply-1.md"]}), encoding="utf-8")
+    r = _pr(ctx, root3, "--point", "validate_scan", "--round-dir", ROUND, "--resume")
+    expect(r, 0, "07-kb (knowledge-base, mcp): PASS", problems=problems, label="knowledge-base PASS nyers válasszal")
     root4, _ = _project(ctx, "proj4")
     _instance(root4, "07-kb", "knowledge-base", run=[("validate_scan", 40)],
               settings={"server": "atlassian", "tools": ["search"], "skip_in_ci": True})

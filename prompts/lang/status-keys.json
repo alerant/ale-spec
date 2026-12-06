@@ -2997,6 +2997,7 @@
       "plr_timeout": "`{name}`: időtúllépés ({timeout} s) — a példány configjának `timeout` mezője emelhető",
       "plr_exit_code": " (a plugin kilépő kódja: {code})",
       "plr_invalid_answer": "`{name}`: érvénytelen válasz — {why}",
+      "plr_mcp_no_reply": "egy MCP-hívás nyers válasza sincs elmentve (`mcp-reply-<n>.md` az `out_dir`-ben) — az összefoglaló így nem ellenőrizhető; mentsd el a válaszokat (a hosszút rövidítve), sorold fel őket a `reports`-ban, és ismételd meg",
       "plr_nothing_pending": "nincs folytatandó hívás ezen a ponton: `{point}` (`--resume` csak egy `mcp` / `agent` hívás után)",
       "plr_already_done": "ez a pont ebben a mappában már lefutott: `{point}` ({path}) — a rögzített eredmény:",
       "plr_rerun_after_stop": "a pont legutóbb megállással (vagy a megállás-ágon) zárt: `{point}` — most újra fut",
@@ -3252,7 +3253,8 @@
       "dod_via_plan_cmd": "parancs (a terv láncán: Spec-lefedettség → forgatókönyv lépése): `{cmd}`",
       "trr_nothing_fixed": "Egyetlen tétel sem javult (a javító ESZKALÁCIÓ / KÉRDÉS sorral tért vissza): nincs 2. kör — `training-round.py accept` (a tételek nyitva maradnak).",
       "trr_fixer_prompt": "  A javító utasítása — SZÓ SZERINT ezt add át, saját kiegészítés és korlátozás nélkül (a tétel teendőjét a munkalista mondja):\n  „Javító mód. Munkalista: {worklist} · a kör mappája: {round}. Javítsd a munkalista neked szóló tételeit, úgy, ahogy a munkalista leírja. A végén tételenként egy `JAVÍTVA:` vagy `ESZKALÁCIÓ:` sor.”",
-      "pcm_doc_sync_open": "a doksi-szinkron nincs kész: kipipálatlan tétel vagy nyitott kérdés maradt ({items}) — pipáld ki a `doc-sync-plan.md` elvégzett tételeit (`[x]`), a még el nem végzetteket végezd el, a nyitott kérdést tedd fel, és hívd újra"
+      "pcm_doc_sync_open": "a doksi-szinkron nincs kész: kipipálatlan tétel vagy nyitott kérdés maradt ({items}) — pipáld ki a `doc-sync-plan.md` elvégzett tételeit (`[x]`), a még el nem végzetteket végezd el, a nyitott kérdést tedd fel, és hívd újra",
+      "pcm_src1_open": "a `06` nem zárható: a `{cycle}/test-report/implement/check-log.md` Források-alszakasza hiányos (SRC1) — {problems}. Írd be példányonként a sort (`- <példány>: <cím> — <URL>`, vagy `- <példány>: nincs forrás — <ok>`), majd zárd újra a fázist"
     }
   },
   "en": {
@@ -6253,6 +6255,7 @@
       "plr_timeout": "`{name}`: timeout after {timeout} s — raise the `timeout` field of the instance config",
       "plr_exit_code": " (the plugin's exit code: {code})",
       "plr_invalid_answer": "`{name}`: invalid answer — {why}",
+      "plr_mcp_no_reply": "no raw MCP reply is saved (`mcp-reply-<n>.md` in the `out_dir`) — the summary cannot be checked; save the replies (a long one shortened), list them in `reports`, and retry",
       "plr_nothing_pending": "no call waits at this anchor: `{point}` (`--resume` only after an `mcp` / `agent` call)",
       "plr_already_done": "this anchor has already run in this folder: `{point}` ({path}) — the recorded result:",
       "plr_rerun_after_stop": "the anchor last ended with a stop (or on the stop branch): `{point}` — it runs again now",
@@ -6508,7 +6511,8 @@
       "dod_via_plan_cmd": "command (along the plan: Spec coverage → scenario step): `{cmd}`",
       "trr_nothing_fixed": "No item was fixed (the fixer returned an ESCALATION / QUESTION line): no round 2 — `training-round.py accept` (the items stay open).",
       "trr_fixer_prompt": "  The prompt of the fixer — pass THIS VERBATIM, with no addition or restriction of your own (the work list says what each item needs):\n  \"Fix mode. Work list: {worklist} · round folder: {round}. Fix the items of the work list addressed to you, the way the work list describes them. At the end one `FIXED:` or `ESCALATION:` line per item.\"",
-      "pcm_doc_sync_open": "the doc sync is not finished: an unticked item or an open question is left ({items}) — tick the done items of `doc-sync-plan.md` (`[x]`), do the ones not done yet, ask the open question, and call again"
+      "pcm_doc_sync_open": "the doc sync is not finished: an unticked item or an open question is left ({items}) — tick the done items of `doc-sync-plan.md` (`[x]`), do the ones not done yet, ask the open question, and call again",
+      "pcm_src1_open": "`06` cannot close: the Sources subsection of `{cycle}/test-report/implement/check-log.md` is incomplete (SRC1) — {problems}. Write one line per instance (`- <instance>: <title> — <URL>`, or `- <instance>: no source — <reason>`), then close the phase again"
     }
   }
 }

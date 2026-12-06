@@ -3609,12 +3609,13 @@ def _pl_project_owned(ctx):
 
 def _install_plugins_upgrade(ctx):
     """A keret telepítője a plugin-kódból csak az alap hármast hozza (`agent`, `mcp`,
-    `sonar-local`, példány és `.alespec-plugins/` nélkül), a nyilvántartás `plugins` mezőjébe
+    `sonar-local`, példány nélkül), a nyilvántartás `plugins` mezőjébe
     írva; az `install-plugin` magja (`install-helper.py --plugin`) egy továbbit telepít és egyet
     eltávolít; az újratelepítés a nyilvántartás pluginjait megtartja (az eltávolított nem jön
     vissza), és a régi telepítés `sonar_common.py` / `sonar-gate.py` scriptjét — a
     nyilvántartásban állt, a keret már nem szállítja — eltávolítja; a `.alespec-plugins/`
-    README-je csak a meglévő mappába kerül, az új (példány-) modell szövegével."""
+    mappát a README-vel már az első telepítés létrehozza (példány nélkül), az új (példány-)
+    modell szövegével; a példánnyal bíró kódra az újratelepítés nem ír önteszt-figyelmeztetést."""
     import hashlib
     from . import layout
     from .matrix import Combo
@@ -3636,8 +3637,8 @@ def _install_plugins_upgrade(ctx):
 
     if installed() != ["agent", "mcp", "sonar-local"] or registered() != installed():
         problems.append(f"az első telepítés pluginjai: {installed()}, nyilvántartva: {registered()}")
-    if (root / ".alespec-plugins").exists():
-        problems.append("a telepítő létrehozta a .alespec-plugins/ mappát")
+    if sorted(x.name for x in (root / ".alespec-plugins").iterdir()) != ["README.md"]:
+        problems.append("a telepítő a .alespec-plugins/ mappába a README-n kívül mást is írt (vagy a README hiányzik)")
     helper = [sys.executable, str(SCRIPTS / "install-helper.py"), "--plugin"]
     for args in (["install", str(ROOT), str(root), "semgrep"],
                  ["uninstall", str(ROOT), str(root), "sonar-local"]):
@@ -3653,9 +3654,16 @@ def _install_plugins_upgrade(ctx):
         reg["files"][f".claude/scripts/{name}"] = hashlib.sha256(data).hexdigest()
     reg_path.write_text(json.dumps(reg, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     (root / ".alespec-plugins" / "01-lint").mkdir(parents=True)
+    (root / ".alespec-plugins" / "01-lint" / "config.json").write_text(
+        '{"plugin": "semgrep", "enabled": true, "run": []}\n', encoding="utf-8")
     res = layout.install(combo, root, extra_args=["--force"])
     if res.returncode != 0:
         return done(ctx, [f"az újratelepítés bukott: {res.stderr[-300:]}"])
+    # a példánnyal bíró kód: se önteszt-figyelmeztetés, se „példány nélkül” felsorolás
+    out = (res.stdout or "") + (res.stderr or "")
+    bare = [ln for ln in out.splitlines() if "no instance" in ln or "példány nélkül" in ln]
+    if any("Plugin semgrep: ⚠" in ln for ln in out.splitlines()) or any("semgrep" in ln for ln in bare):
+        problems.append("újratelepítéskor a példánnyal bíró semgrep-kódra is figyelmeztet / példány nélkülinek mondja")
     if installed() != ["agent", "mcp", "semgrep"] or registered() != installed():
         problems.append(f"újratelepítés után a pluginok: {installed()}, nyilvántartva: {registered()}")
     for name in ("sonar_common.py", "sonar-gate.py"):
@@ -5577,6 +5585,32 @@ def _pcm_doc_sync_open(ctx):
     if r.returncode != 0 or _subject(root) != "cycle-01: 08-doc-sync":
         problems.append(f"mind kész: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-240:]}")
     return done(ctx, problems)
+
+def _pcm_src1_open(ctx):
+    """A `06` lezárása nem commitol (`exit 1`, `SRC1` a kimenetben), ha az `implement_sources`
+    ponton példány futott, de a `check-log.md` Források-alszakaszából hiányzik a sora — ugyanaz a
+    mérés, amelyet a `07` belépője végez; a sorral átmegy."""
+    problems = []
+    root, c = _pcm_repo(ctx)
+    res = root / c / "plugins/implement_sources/attempt-01/07-kb"
+    res.mkdir(parents=True)
+    (res / "result.json").write_text('{"contract": 1, "status": "PASS", "message": "1 page"}\n', encoding="utf-8")
+    log = root / c / "test-report/implement/check-log.md"
+    log.parent.mkdir(parents=True)
+    log.write_text("# Check log\n\n- T001 ok\n", encoding="utf-8")
+    head = git(root, "rev-parse", "HEAD").stdout.strip()
+    r = _pcm(ctx, root, "--phase", "06", "--cycle", c, "--no-close", "--message", "cycle-01: 06-implement")
+    out = r.stdout + r.stderr
+    if r.returncode != 1 or "SRC1" not in out or git(root, "rev-parse", "HEAD").stdout.strip() != head:
+        problems.append(f"hiányzó Források-sor: rc={r.returncode} — {out.strip()[-240:]}")
+    log.write_text("# Check log\n\n## Források — kódolási szabályok\n\n"
+                   "- 07-kb: Coding standards — https://kb.example/pages/1\n\n- T001 ok\n", encoding="utf-8")
+    r = _pcm(ctx, root, "--phase", "06", "--cycle", c, "--no-close", "--message", "cycle-01: 06-implement")
+    out = r.stdout + r.stderr
+    if "SRC1" in out:
+        problems.append(f"a Források-sorral is SRC1: rc={r.returncode} — {out.strip()[-240:]}")
+    return done(ctx, problems)
+
 
 def _pcm_outside(ctx):
     problems = []
@@ -10521,6 +10555,7 @@ CASES = [
     ("phase-commit/spec-gate-stamp", _pcm_spec_gate_stamp),
     ("phase-commit/doc-sync-temp", _pcm_doc_sync_temp),
     ("phase-commit/doc-sync-open", _pcm_doc_sync_open),
+    ("phase-commit/src1-open", _pcm_src1_open),
     ("phase-commit/outside-keep", _pcm_outside),
     ("phase-commit/no-vcs", _pcm_no_vcs),
     ("phase-commit/missing-script", _pcm_missing_script),

@@ -377,8 +377,13 @@ def _check_plugins(combo, dest, sdir):
             reg = None
         if reg != want_reg:
             problems.append(f"{info_file.relative_to(dest).as_posix()}: a `plugins` mező {reg!r}, várt: {want_reg!r}")
-    if (dest / ".alespec-plugins").exists():
-        problems.append(".alespec-plugins/: a telepítő nem hozhat létre példányt")
+    # a mappát a telepítő létrehozza a README-vel, de példányt (al-mappát, más fájlt) soha
+    extra = sorted(x.name for x in (dest / ".alespec-plugins").iterdir() if x.name != "README.md") \
+        if (dest / ".alespec-plugins").is_dir() else []
+    if extra:
+        problems.append(f".alespec-plugins/: a telepítő nem hozhat létre példányt: {extra}")
+    if not (dest / ".alespec-plugins" / "README.md").is_file():
+        problems.append(".alespec-plugins/README.md: a telepítő nem hozta létre")
     return problems
 
 

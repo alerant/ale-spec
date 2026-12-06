@@ -405,6 +405,10 @@ def copy_installed_plugins(src_dir, scripts_dest):
     factory = factory_plugins(src_dir)
     installed = {}
     selftest_now = MODE == "install" and not PLAN_ONLY
+    # újratelepítéskor a projekt példányai: egy kód, amelynek már van példánya, a gyári
+    # alapértékekkel futó önteszt környezeti `FAIL_FATAL`-ját nem kiabálja (a példány saját
+    # `check`-je a mérce), és a záró sor sem mondja rá, hogy nincs példánya
+    with_instance = project_instance_codes(Path(scripts_dest).parent.parent)
     for name in names:
         if name not in factory:
             AFTER_INSTALL.append(lambda n=name: print(
@@ -418,13 +422,27 @@ def copy_installed_plugins(src_dir, scripts_dest):
         for rel, data in plugin_source_files(src_dir, name).items():
             write_tracked(Path(scripts_dest) / "plugins" / name / rel, data)
         installed[name] = version
-        if line:
+        if line and name not in with_instance:
             AFTER_INSTALL.append(lambda n=name, l=line: print(f"  Plugin {n}: {l.strip()}"))
     INSTALLED_PLUGINS = dict(sorted(installed.items()))
-    if installed and selftest_now:
+    bare = sorted(n for n in installed if n not in with_instance)
+    if bare and selftest_now:
         AFTER_INSTALL.append(lambda: print(
-            f"  Plugins (code only, no instance): {', '.join(sorted(installed))} — more with "
+            f"  Plugins (code only, no instance): {', '.join(bare)} — more with "
             "install-plugin.sh / install-plugin.ps1, instances with /as-project-setup plugins"))
+
+
+def project_instance_codes(project):
+    """A projekt `.alespec-plugins/<NN>-<név>/config.json` példányainak kódnevei (`plugin`)."""
+    codes = set()
+    for cfg in sorted(Path(project).glob(".alespec-plugins/*/config.json")):
+        try:
+            data = json.loads(cfg.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if isinstance(data, dict) and isinstance(data.get("plugin"), str):
+            codes.add(data["plugin"])
+    return codes
 
 
 # ── `prompts/ci/*.sh` → `<projekt>/.ci/` (CE13) ──────────────────────────────
@@ -2791,8 +2809,9 @@ def setup_secrets(src_dir, dest_path, platform):
 
 # A `.alespec-*` mappák README-je a KERETÉ (nyilvántartott keretfájl, rögzített úton): minden
 # telepítéskor frissül (a mappa többi fájljához a telepítő nem nyúl). Az első sora ezt ki is
-# mondja. A telepítő az `ALESPEC_ALWAYS_CREATED` mappáit maga hozza létre; a többi (a
-# `.alespec-issues/`, a `.alespec-plugins/`) README-je akkor települ, ha a mappa már létezik.
+# mondja. A telepítő az `ALESPEC_ALWAYS_CREATED` mappáit maga hozza létre (a `.alespec-plugins/`-t
+# is: a beállítás első példánya már az első commitba a README-vel kerül); a `.alespec-issues/`
+# README-je akkor települ, ha a mappa már létezik.
 ALESPEC_READMES = {
     ".alespec-env": "env-readme.md",
     ".alespec-secrets": "secrets-readme.md",
@@ -2805,7 +2824,7 @@ ALESPEC_READMES = {
 
 
 ALESPEC_ALWAYS_CREATED = (".alespec-env", ".alespec-secrets", ".alespec-hooks", ".alespec-tls",
-                          ".alespec-requests")
+                          ".alespec-requests", ".alespec-plugins")
 
 
 def refresh_alespec_readmes(src_dir, dest_path):
