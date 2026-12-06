@@ -26,12 +26,19 @@ the issues too?**
   a Jira board: the `read` instance above, then a second instance, `operation: transition`,
   `issues_from: cycle-sources`, with a `transition_map` on the anchors of question 5 — every issue
   of the cycle moves with the cycle's phases (e.g. In Progress → In Review), without anyone moving
-  it by hand.
+  it by hand. **And to Done after the merge:** offer a third instance with it (recommended): `operation:
+  transition`, `issues_from: cycle-sources`, `transition: Done` (or the project's closing status),
+  bound to `after_merge`, with `skip_in_ci: true` (e.g. `07-jira-done`). It cannot be a row of the
+  `transition_map`: `skip_in_ci` holds for a whole instance, and the move instance has to run in the
+  central CI too (`after_create_pr`), while `after_merge` there only closes the PR round — the real
+  merge closes with `/as-finish-pr` (`09c`) or `/as-merge` (`09b`), and there `after_merge` runs. Without
+  this instance nothing moves the issues to Done.
 
 One instance is one operation: on the second answer this instance becomes the `read` one (e.g.
-`05-jira-read`), and when its setup is done you create the second one by step 1 of the `plugins`
-branch (e.g. `06-jira-move`; same server and secret names — reuse them, no new secret) and run its
-setup from question 1 with `transition` (the server questions are already answered: confirm them).
+`05-jira-read`), and when its setup is done you create the second one (and the Done one) by step 1
+of the `plugins` branch (e.g. `06-jira-move`, `07-jira-done`; same server and secret names — reuse
+them, no new secret) and run its setup from question 1 with `transition` (the server questions are
+already answered: confirm them).
 Ask the question even when the developer named only one instance: say in one sentence what moving
 the issues gives. A `comment` instance (question 1) is a separate, optional third one — offer it
 only when the team asks for comments on the issues.

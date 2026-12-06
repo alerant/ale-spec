@@ -1094,7 +1094,8 @@ def _inventory(ctx, kit):
 @_kit_case
 def _inventory_link_kinds(ctx, kit):
     """E8/b — a leltár-kötés két nehezebb esete: a Maven IT-tétel (`-Dit.test=HealthIT#ok -Dtest=NONE`) a
-    saját tesztjéhez kötődik (a `NONE` nem tesztnév); két E2E-tétel ugyanabból a szkriptből, szelektor nélkül,
+    saját tesztjéhez kötődik (a `NONE` nem tesztnév), egy beágyazott (`@Nested`) osztály tesztje
+    (`HealthIT$NoServer#quiet`, JUnit `classname` `com.x.HealthIT$NoServer`) a külső osztály fájljához; két E2E-tétel ugyanabból a szkriptből, szelektor nélkül,
     mindegyik csak a szövegében megnevezett teszthez (`TS-01`, illetve `TS-02`); egyetlen tétel a szkriptre a fájl
     minden tesztjéhez (a szövege nem sorolja fel mindet)."""
     problems = []
@@ -1114,20 +1115,22 @@ def _inventory_link_kinds(ctx, kit):
     for ti, title, goal, cmd, exp in (
             ("TI-I-0001", "ok", "a health ok", "./mvnw -B verify -Dit.test=HealthIT#ok -Dtest=NONE", "zöld"),
             ("TI-I-0002", "E2E egy", "a szkript első forgatókönyve", "bash test/e2e/run.sh", "a `TS-01` eset zöld"),
-            ("TI-I-0003", "E2E kettő", "a szkript második forgatókönyve", "bash test/e2e/run.sh", "a `TS-02` eset zöld")):
+            ("TI-I-0003", "E2E kettő", "a szkript második forgatókönyve", "bash test/e2e/run.sh", "a `TS-02` eset zöld"),
+            ("TI-I-0004", "beágyazott", "a @Nested osztály tesztje",
+             "./mvnw -B verify -Dit.test='HealthIT$NoServer#quiet' -Dtest=NONE", "zöld")):
         (base / f"{ti}.md").write_text(item.format(ti=ti, title=title, goal=goal, cmd=cmd, exp=exp), encoding="utf-8")
     _instance(root, "05-testmo-cases", "testmo", run=[("after_doc_sync", 50)], settings=_settings(url, mode="cases"))
     _instance(root, "06-testmo-results", "testmo", run=[("after_validate", 50)], settings=_settings(url))
-    expect(_doc_sync_point(ctx, root), 0, "PASS", "3 created", problems=problems, label="a leltár")
+    expect(_doc_sync_point(ctx, root), 0, "PASS", "4 created", problems=problems, label="a leltár")
     junit = _junit([("com.x.HealthIT", "ok", "passed", "0"), ("run", "TS-01", "passed", "0"),
-                    ("run", "TS-02", "passed", "0")])
+                    ("run", "TS-02", "passed", "0"), ("com.x.HealthIT$NoServer", "quiet", "passed", "0")])
     rd = _round(root, 1, [("integration", "junit", ROUND.format(1) + "/it.xml", junit)])
     expect(_validate(ctx, root, rd), 0, "PASS", problems=problems, label="results")
     cases = {c["name"].split(" ")[0]: c for c in kit.state().get("cases", [])}
     keys = kit.state().get("keys", {})
     by_key = {v: k for k, v in keys.items()} if isinstance(keys, dict) else {}
-    counts = {ti: len(cases.get(ti, {}).get("links") or []) for ti in ("TI-I-0001", "TI-I-0002", "TI-I-0003")}
-    if counts != {"TI-I-0001": 1, "TI-I-0002": 1, "TI-I-0003": 1}:
+    counts = {ti: len(cases.get(ti, {}).get("links") or []) for ti in ("TI-I-0001", "TI-I-0002", "TI-I-0003", "TI-I-0004")}
+    if counts != {"TI-I-0001": 1, "TI-I-0002": 1, "TI-I-0003": 1, "TI-I-0004": 1}:
         problems.append(f"a kötések száma tételenként: {counts} — {_report(root, rd, '06-testmo-results')[-600:]}")
     l2, l3 = (cases.get("TI-I-0002", {}).get("links") or [None])[0], (cases.get("TI-I-0003", {}).get("links") or [None])[0]
     if l2 is not None and l2 == l3:

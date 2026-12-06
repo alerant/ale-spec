@@ -679,8 +679,9 @@ def patch_links(api, case, ids):
 def file_matches(path, test):
     """The JUnit test comes from this test file: its class (`folder`) is the file's module path
     (`src/test/java/com/x/AppTest.java` -> `com.x.AppTest`; `test/unit/test_a.py` -> `test.unit.test_a`)
-    or names the file's stem as one of its parts."""
-    folder = str(test.get("folder") or "").replace("::", ".").replace("/", ".").strip(".")
+    or names the file's stem as one of its parts. A nested class (`com.x.AppIT$NoServer`, JUnit 5
+    `@Nested`) belongs to its outer class's file: `$` is a class boundary like `.`."""
+    folder = str(test.get("folder") or "").replace("::", ".").replace("/", ".").replace("$", ".").strip(".")
     if not folder:
         return False
     mod = re.sub(r"\.[A-Za-z0-9]{1,6}$", "", str(path)).replace("/", ".").strip(".")
