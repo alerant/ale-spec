@@ -667,7 +667,7 @@ check_git_provider() {
 }
 
 # ── 2/d. lépés: A ciklusvég üzemmódja és a CI-ágens ────────────────
-# Két kérdés, a másodikat csak a központosított válasz nyitja meg. Izolált
+# Két kérdés, a másodikat csak a központosított válasz nyitja meg (fut-e a keret a CI-ben; ha igen, melyik ágens). Izolált
 # válasznál a `.ci/` mappa NEM jön létre — a hiánya is információ: a
 # `00-project-setup` kereszt-ellenőrzése ezt veti össze az `SDD mode` mezővel.
 ask_sdd_mode() {
@@ -715,6 +715,29 @@ ask_sdd_mode() {
   fi
 
   [[ -n "${CI_AGENT_CHOICE}" ]] && return 0
+
+  # Fut-e a keret a CI-ben (L35-D14): szabály alapú zárásnál a PR körét a projekt saját
+  # szabályai viszik (kötelező reviewer, saját pipeline) — nincs CI-ágens, nincs belépő.
+  echo -e "  ${WHITE}Will ale-spec run on CI?${RESET}"
+  echo ""
+  echo -e "  ${CYAN}1)${RESET} Yes, ale-spec ${GRAY}— an agent on CI runs the review and the validation of the PR, and sets the check${RESET}"
+  echo -e "  ${CYAN}2)${RESET} No, rule-based ${GRAY}— the rules of your platform take the PR (required reviewers, your own pipeline);${RESET}"
+  echo -e "     ${GRAY}no CI agent and no .ci/ entry points; after the merge, /as-finish-pr closes the cycle${RESET}"
+  echo ""
+  while true; do
+    echo -ne "  ${MAGENTA}❯${RESET} Choice [1-2]: "
+    read -r choice
+    case "${choice}" in
+      1) break ;;
+      2) CI_AGENT_CHOICE="none"; break ;;
+      *) warn "Please choose 1 or 2." ;;
+    esac
+  done
+  echo ""
+  if [[ "${CI_AGENT_CHOICE}" == "none" ]]; then
+    success "Cycle end: ${BOLD}centralized${RESET} · rule-based ${GRAY}(ale-spec does not run on CI)${RESET}"
+    return 0
+  fi
 
   echo -e "  ${WHITE}Which agent should run on CI?${RESET}"
   echo -e "  ${GRAY}(its command is HARD-WIRED into the .ci/ entry points — to switch, reinstall)${RESET}"
@@ -1138,8 +1161,13 @@ show_summary() {
   # tehát a felhasználó utólag sehol nem tudja megnézni, mit választott.
   if [[ "${SDD_MODE_CHOICE}" == "centralized" ]]; then
     echo ""
-    echo -e "  ${WHITE}Cycle end:${RESET} ${BOLD}centralized${RESET} ${GRAY}(the review and the merge run on CI/CD)${RESET}"
-    echo -e "  ${WHITE}CI agent:${RESET}  ${BOLD}${CI_AGENT_CHOICE}${RESET} ${GRAY}(hard-wired into the ${BOLD}.ci/${RESET}${GRAY} entry points)${RESET}"
+    if [[ "${CI_AGENT_CHOICE}" == "none" ]]; then
+      echo -e "  ${WHITE}Cycle end:${RESET} ${BOLD}centralized${RESET} ${GRAY}(after the PR, the rules of the platform take it)${RESET}"
+      echo -e "  ${WHITE}CI agent:${RESET}  ${BOLD}none${RESET} ${GRAY}(rule-based: ale-spec does not run on CI, the rules of the platform take the PR)${RESET}"
+    else
+      echo -e "  ${WHITE}Cycle end:${RESET} ${BOLD}centralized${RESET} ${GRAY}(the review and the merge run on CI/CD)${RESET}"
+      echo -e "  ${WHITE}CI agent:${RESET}  ${BOLD}${CI_AGENT_CHOICE}${RESET} ${GRAY}(hard-wired into the ${BOLD}.ci/${RESET}${GRAY} entry points)${RESET}"
+    fi
     if [[ "${CI_AGENT_CHOICE}" == "antigravity" ]]; then
       echo -e "  ${WHITE}Permissions:${RESET} ${BOLD}${CI_AGENT_PERMISSIONS_CHOICE:-rules}${RESET} ${GRAY}(the commands of the project: AS_CI_ALLOWED_COMMANDS)${RESET}"
     fi
@@ -1267,8 +1295,10 @@ Options:
                          --platform and --path it asks interactively
   --sdd-mode <mode>      isolated | centralized                       (default: isolated)
                          `centralized` creates the `.ci/` folder
-  --ci-agent <name>      claude-code | cursor | copilot | antigravity | command
+  --ci-agent <name>      claude-code | cursor | copilot | antigravity | command | none
                          REQUIRED with `--sdd-mode centralized`.
+                         `none` = rule-based: ale-spec does not run on CI, the rules of
+                         the platform take the PR (`.ci/` holds only a README).
                          `antigravity` is the `agy` CLI (`agy -p`, 1.2.11+).
   --ci-agent-command <s> the command template of the `command` branch, with the `{prompt}` placeholder
   --git-provider <name>  github | gitlab | bitbucket-cloud | bitbucket-server | local
@@ -1366,8 +1396,8 @@ parse_args() {
       --ci-agent)
         [[ -n "${2:-}" ]] || { error "--ci-agent is missing its value."; exit 2; }
         case "$2" in
-          claude-code|cursor|copilot|antigravity|command) CI_AGENT_CHOICE="$2" ;;
-          *) error "Unknown CI agent: '$2'. Possible: claude-code, cursor, copilot, antigravity, command."; exit 2 ;;
+          claude-code|cursor|copilot|antigravity|command|none) CI_AGENT_CHOICE="$2" ;;
+          *) error "Unknown CI agent: '$2'. Possible: claude-code, cursor, copilot, antigravity, command, none."; exit 2 ;;
         esac
         NON_INTERACTIVE=1; shift 2 ;;
       --ci-agent-permissions)
@@ -1419,7 +1449,7 @@ parse_args() {
 
   # A hibát ITT kapjuk el, nem éles PR-en.
   if [[ "${SDD_MODE_CHOICE}" == "centralized" && -z "${CI_AGENT_CHOICE}" && "${NON_INTERACTIVE}" -eq 1 ]]; then
-    error "With --sdd-mode centralized, --ci-agent is required (claude-code | cursor | copilot | antigravity | command)."
+    error "With --sdd-mode centralized, --ci-agent is required (claude-code | cursor | copilot | antigravity | command | none)."
     exit 2
   fi
   if [[ "${SDD_MODE_CHOICE}" != "centralized" && -n "${CI_AGENT_CHOICE}" ]]; then
@@ -1432,6 +1462,10 @@ parse_args() {
   fi
   if [[ -n "${CI_AGENT_PERMISSIONS_CHOICE}" && "${SDD_MODE_CHOICE}" != "centralized" ]]; then
     error "--ci-agent-permissions only makes sense with --sdd-mode centralized --ci-agent antigravity."
+    exit 2
+  fi
+  if [[ -n "${CI_AGENT_COMMAND_CHOICE}" && "${CI_AGENT_CHOICE}" == "none" ]]; then
+    error "--ci-agent-command only makes sense with --ci-agent command (with none, ale-spec does not run on CI)."
     exit 2
   fi
   if [[ "${CI_AGENT_CHOICE}" == "command" && -z "${CI_AGENT_COMMAND_CHOICE}" && "${NON_INTERACTIVE}" -eq 1 ]]; then

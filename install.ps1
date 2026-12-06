@@ -51,7 +51,8 @@ param(
     # A CI-ben futó ágens. BUILD-TIME dől el és BEDRÓTOZÓDIK a `.ci/` belépőibe
     # — nem a `conventions.md` futásidejű mezője. Az `antigravity` az `agy` CLI
     # print módja (`agy -p`, 1.2.11+).
-    [ValidateSet("claude-code", "cursor", "copilot", "antigravity", "command")]
+    # A `none` a szabály alapú zárás (L35-D14): a keret nem fut a CI-ben, a `.ci/`-ben csak README.
+    [ValidateSet("claude-code", "cursor", "copilot", "antigravity", "command", "none")]
     [string]$CiAgent = "",
 
     # A `command` ág parancs-sablonja, `{prompt}` helyőrzővel.
@@ -774,6 +775,31 @@ function Ask-SddMode {
 
     if (-not [string]::IsNullOrWhiteSpace($script:CI_AGENT_CHOICE)) { return }
 
+    # Fut-e a keret a CI-ben (L35-D14): szabály alapú zárásnál a PR körét a projekt saját
+    # szabályai viszik (kötelező reviewer, saját pipeline) - nincs CI-ágens, nincs belépő.
+    Write-Host "  ${WHITE}Will ale-spec run on CI?${RESET}"
+    Write-Host ""
+    Write-Host "  ${CYAN}1)${RESET} Yes, ale-spec ${GRAY}- an agent on CI runs the review and the validation of the PR, and sets the check${RESET}"
+    Write-Host "  ${CYAN}2)${RESET} No, rule-based ${GRAY}- the rules of your platform take the PR (required reviewers, your own pipeline);${RESET}"
+    Write-Host "     ${GRAY}no CI agent and no .ci/ entry points; after the merge, /as-finish-pr closes the cycle${RESET}"
+    Write-Host ""
+    $alespecOnCi = $null
+    while ($null -eq $alespecOnCi) {
+        Write-Host -NoNewline "  ${MAGENTA}>${RESET} Choice [1-2]: "
+        $choice = Read-Host
+        switch ($choice) {
+            "1" { $alespecOnCi = $true }
+            "2" { $alespecOnCi = $false }
+            default { Write-Warn "Please choose 1 or 2." }
+        }
+    }
+    Write-Host ""
+    if (-not $alespecOnCi) {
+        $script:CI_AGENT_CHOICE = "none"
+        Write-Success "Cycle end: ${BOLD}centralized${RESET} · rule-based ${GRAY}(ale-spec does not run on CI)${RESET}"
+        return
+    }
+
     Write-Host "  ${WHITE}Which agent should run on CI?${RESET}"
     Write-Host "  ${GRAY}(its command is HARD-WIRED into the .ci/ entry points - to switch, reinstall)${RESET}"
     Write-Host ""
@@ -1238,8 +1264,13 @@ function Show-Summary {
     # tehát a felhasználó utólag sehol nem tudja megnézni, mit választott.
     if ($script:SDD_MODE_CHOICE -eq "centralized") {
         Write-Host ""
-        Write-Host "  ${WHITE}Cycle end:${RESET} ${BOLD}centralized${RESET} ${GRAY}(the review and the merge run on CI/CD)${RESET}"
-        Write-Host "  ${WHITE}CI agent:${RESET}  ${BOLD}$($script:CI_AGENT_CHOICE)${RESET} ${GRAY}(hard-wired into the ${BOLD}.ci/${RESET}${GRAY} entry points)${RESET}"
+        if ($script:CI_AGENT_CHOICE -eq "none") {
+            Write-Host "  ${WHITE}Cycle end:${RESET} ${BOLD}centralized${RESET} ${GRAY}(after the PR, the rules of the platform take it)${RESET}"
+            Write-Host "  ${WHITE}CI agent:${RESET}  ${BOLD}none${RESET} ${GRAY}(rule-based: ale-spec does not run on CI, the rules of the platform take the PR)${RESET}"
+        } else {
+            Write-Host "  ${WHITE}Cycle end:${RESET} ${BOLD}centralized${RESET} ${GRAY}(the review and the merge run on CI/CD)${RESET}"
+            Write-Host "  ${WHITE}CI agent:${RESET}  ${BOLD}$($script:CI_AGENT_CHOICE)${RESET} ${GRAY}(hard-wired into the ${BOLD}.ci/${RESET}${GRAY} entry points)${RESET}"
+        }
         if ($script:CI_AGENT_CHOICE -eq "antigravity") {
             $perm = $script:CI_AGENT_PERMISSIONS_CHOICE
             if ([string]::IsNullOrWhiteSpace($perm)) { $perm = "rules" }
@@ -1371,8 +1402,10 @@ Parameters:
                          -Platform and -Path it asks interactively
   -SddMode <mode>        isolated | centralized                      (default: isolated)
                          `centralized` creates the `.ci/` folder
-  -CiAgent <name>        claude-code | cursor | copilot | antigravity | command
+  -CiAgent <name>        claude-code | cursor | copilot | antigravity | command | none
                          REQUIRED with `-SddMode centralized`.
+                         'none' = rule-based: ale-spec does not run on CI, the rules of
+                         the platform take the PR ('.ci/' holds only a README).
                          'antigravity' is the 'agy' CLI ('agy -p', 1.2.11+).
   -CiAgentCommand <s>    the command template of the `command` branch, with the `{prompt}` placeholder
   -CiAgentPermissions <m> rules | skip   (default: rules; only with '-CiAgent antigravity')
@@ -1462,7 +1495,7 @@ function Initialize-FromParams {
     # A hibát ITT kapjuk el, nem éles PR-en.
     if ($script:SDD_MODE_CHOICE -eq "centralized" -and
         [string]::IsNullOrWhiteSpace($script:CI_AGENT_CHOICE) -and $script:NON_INTERACTIVE) {
-        Write-Error "With -SddMode centralized, -CiAgent is required (claude-code | cursor | copilot | antigravity | command)."
+        Write-Error "With -SddMode centralized, -CiAgent is required (claude-code | cursor | copilot | antigravity | command | none)."
         exit 2
     }
     if ($script:SDD_MODE_CHOICE -ne "centralized" -and
@@ -1477,6 +1510,10 @@ function Initialize-FromParams {
     }
     if (-not [string]::IsNullOrWhiteSpace($script:CI_AGENT_PERMISSIONS_CHOICE) -and $script:SDD_MODE_CHOICE -ne "centralized") {
         Write-Error "-CiAgentPermissions only makes sense with -SddMode centralized -CiAgent antigravity."
+        exit 2
+    }
+    if (-not [string]::IsNullOrWhiteSpace($script:CI_AGENT_COMMAND_CHOICE) -and $script:CI_AGENT_CHOICE -eq "none") {
+        Write-Error "-CiAgentCommand only makes sense with -CiAgent command (with none, ale-spec does not run on CI)."
         exit 2
     }
     if ($script:CI_AGENT_CHOICE -eq "command" -and

@@ -44,6 +44,7 @@
 - [x] `P10` — az új `confluence` plugin
 - [x] `P11` — a dokumentáció és a kör-összefoglaló
 - [ ] `P12` — élő próba az `adam-demo`-n (teszt-jegyek megerősítés után)
+- [x] `P13` — a szabály alapú központosított zárás (`--ci-agent none`)
 
 ## C2. Elfogadási próbák
 
@@ -61,6 +62,7 @@
 - [x] `E10` — a Dokumentáció szakasz és a söprés
 - [ ] `E11` — élő próba az `adam-demo`-n
 - [x] `E12` — a keret tesztje zöld
+- [x] `E13` — `--ci-agent none`: a telepítő, a `.ci/` README-je, a `09a` farka
 
 ## D. Beolvasztás
 

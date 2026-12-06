@@ -381,6 +381,24 @@ load helpers
   assert_output_has "Git provider: Local (no PR)"
 }
 
+# @case T1-120 switches=--ci-agent errors="--ci-agent-command only makes sense with --ci-agent command"
+@test "T1-120 --ci-agent none mellett --ci-agent-command → exit 2" {
+  run "$INSTALL" --platform claude --path "$PROJ" --sdd-mode centralized --ci-agent none \
+    --ci-agent-command 'x {prompt}'
+  assert_status 2
+  assert_output_has "--ci-agent-command only makes sense with --ci-agent command"
+}
+
+# @case T1-121 platforms=claude
+@test "T1-121 interaktív: központosított → szabály alapú (L35-D14): a .ci/-ben csak a README, CI_AGENT=\"none\"" {
+  run bash -c "printf '%s\n' '$PROJ' 4 '' '' 1 2 2 | '$INSTALL'"
+  assert_status 0
+  assert_output_has "Will ale-spec run on CI?"
+  assert_output_has "Cycle end: centralized · rule-based"
+  [[ -f "$PROJ/.ci/README.md" && ! -e "$PROJ/.ci/ci-run-skill.sh" ]]
+  grep -qx 'CI_AGENT="none"' "$PROJ/.ci/README.md"
+}
+
 # @case T1-119 platforms=claude
 @test "T1-119 interaktív: a célmappában már telepített platform sora: Already installed (<verzió>)" {
   install_ok --platform claude
@@ -445,7 +463,7 @@ load helpers
 
 # @case T1-057 ci=antigravity
 @test "T1-057 interaktív: központosított, antigravity, skip engedély" {
-  run bash -c "printf '%s\n' '$PROJ' 1 '' '' '' 2 4 2 | '$INSTALL'"
+  run bash -c "printf '%s\n' '$PROJ' 1 '' '' '' 2 1 4 2 | '$INSTALL'"
   assert_status 0
   grep -q '^CI_AGENT="antigravity"' "$PROJ/.ci/ci-run-skill.sh"
   grep -q '^CI_AGENT_PERMISSIONS="skip"' "$PROJ/.ci/ci-run-skill.sh"
@@ -453,7 +471,7 @@ load helpers
 
 # @case T1-058 ci=command
 @test "T1-058 interaktív: command ág, a sablon {prompt} nélkül nem fogadható el" {
-  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' 2 7 5 'tool run' 'tool run {prompt}' | '$INSTALL'"
+  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' 2 1 7 5 'tool run' 'tool run {prompt}' | '$INSTALL'"
   assert_status 0
   assert_output_has "Please choose from 1 to 5."
   assert_output_has "The template must contain the {prompt} placeholder."
@@ -1332,7 +1350,7 @@ provider_query() { python3 "$SRC/prompts/scripts/install-helper.py" --print-git-
   assert_status 2
   assert_output_has "is wired to gitlab: an isolated installation cannot switch it to github."
   [ "$(full_hash)" = "$before" ]
-  run bash -c "printf '%s\n' '$PROJ' 6 '' '' 1 2 1 | '$INSTALL'"
+  run bash -c "printf '%s\n' '$PROJ' 6 '' '' 1 2 1 1 | '$INSTALL'"
   assert_status 0
   [ "$(cat "$PROJ"/.ci/*.sh | grep -c '^CI_PROVIDER="github"$')" = "3" ]
   [ "$(reg .claude/alespec-install.json "['git_provider']")" = "github" ]

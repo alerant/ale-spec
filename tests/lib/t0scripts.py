@@ -4016,6 +4016,53 @@ def _ci_skip_undecided(ctx):
     return done(ctx, problems)
 
 
+def _install_ci_agent_none(ctx):
+    """A szabály alapú központosított zárás (L35-D14, `--ci-agent none`): a `.ci/`-ben csak a
+    `README.md` áll a `CI_AGENT="none"` és a `CI_PROVIDER` sorral, belépő nélkül; az ágens-fájlok a
+    `.gitignore`-ban (mint izolált úton); a `--print-git-provider` a README-ből örököl; az ágenses
+    újratelepítés a belépőket hozza, a `none`-ra visszaváltás elviszi őket; a `none` mellett a
+    `--ci-agent-command` és a `--ci-agent-permissions` hiba."""
+    from . import layout
+    from .matrix import Combo
+    problems = []
+    root = project(ctx, conventions(pr="yes"))
+    base = ["--sdd-mode", "centralized", "--git-provider", "github"]
+
+    def inst(*args):
+        return layout.install(Combo("claude", "hu", "hu"), root, extra_args=[*base, *args])
+
+    def ci_files():
+        return sorted(f.name for f in (root / ".ci").iterdir()) if (root / ".ci").is_dir() else []
+
+    r = inst("--ci-agent", "none")
+    if r.returncode != 0:
+        return Result("fail", f"a `none` telepítés bukott (rc={r.returncode}): {(r.stdout + r.stderr)[-300:]}")
+    if ci_files() != ["README.md"]:
+        problems.append(f"none: a .ci/ tartalma {ci_files()} (várt: csak README.md)")
+    readme = (root / ".ci" / "README.md").read_text(encoding="utf-8") if (root / ".ci" / "README.md").is_file() else ""
+    for line in ('CI_AGENT="none"', 'CI_PROVIDER="github"'):
+        if line not in readme.splitlines():
+            problems.append(f"none: a .ci/README.md-ből hiányzik: {line}")
+    gi = (root / ".gitignore").read_text(encoding="utf-8") if (root / ".gitignore").is_file() else ""
+    if ".claude/" not in gi:
+        problems.append("none: az ágens-fájlok nincsenek a .gitignore-ban (izolált út szerint kellene)")
+    pg = ctx.run([sys.executable, str(ROOT / "prompts/scripts/install-helper.py"), "--print-git-provider",
+                  str(root), "cursor"], cwd=root, stdin_devnull=True)
+    if "ci=github ci_agent=none" not in (pg.stdout or ""):
+        problems.append(f"none: a --print-git-provider nem a README-ből örököl: {(pg.stdout or '').strip()}")
+    r = inst("--ci-agent", "claude-code")
+    if r.returncode != 0 or "ci-run-skill.sh" not in ci_files():
+        problems.append(f"claude-code: rc={r.returncode}, .ci/ = {ci_files()}")
+    r = inst("--ci-agent", "none")
+    if r.returncode != 0 or ci_files() != ["README.md"]:
+        problems.append(f"vissza none-ra: rc={r.returncode}, .ci/ = {ci_files()} (várt: csak README.md)")
+    for extra, want in ((["--ci-agent-command", "x {prompt}"], "--ci-agent-command only makes sense"),
+                        (["--ci-agent-permissions", "rules"], "--ci-agent-permissions only makes sense")):
+        r = inst("--ci-agent", "none", *extra)
+        expect(r, 2, want, problems=problems, label=f"none + {extra[0]}")
+    return done(ctx, problems)
+
+
 # A CI-esetek régi segédei — a Sonar a plugin-modellben nem a `conventions.md`-é; a P12 írja át őket.
 SCAN = "echo SCAN"
 SONAR_ROW = ""
@@ -7059,6 +7106,20 @@ def _phase_close_09a_sdd(ctx):
                    problems=problems, label=mode)
         else:
             expect(r, 2, "SDD mode", problems=problems, label=mode)
+    # szabály alapú zárás (L35-D14): a `.ci/`-ben csak a README áll, `CI_AGENT="none"` → a szabályok
+    # mondata, az `/as-finish-pr` marad; egy belépő mellett a CI mondata
+    (root / "conventions.md").write_text(
+        conventions(pr="yes").replace("**SDD mode:** isolated", "**SDD mode:** centralized"), encoding="utf-8")
+    (root / ".ci").mkdir(exist_ok=True)
+    (root / ".ci" / "README.md").write_text('# x\n\n```\nCI_AGENT="none"\nCI_PROVIDER="github"\n```\n',
+                                           encoding="utf-8")
+    r = script(ctx, "phase-close.py", "--phase", "09a", "--result", "pass", "--cycle", c, cwd=root)
+    expect(r, 0, keys["pc_09a_rules"], f"/as-finish-pr input: @{c}", problems=problems, label="rules")
+    if keys["pc_09a_centralized"] in (r.stdout or ""):
+        problems.append("rules: a CI mondata is kiíródott")
+    (root / ".ci" / "ci-run-skill.sh").write_text('CI_AGENT="claude-code"\n', encoding="utf-8")
+    r = script(ctx, "phase-close.py", "--phase", "09a", "--result", "pass", "--cycle", c, cwd=root)
+    expect(r, 0, keys["pc_09a_centralized"], problems=problems, label="rules+belépő")
     return done(ctx, problems)
 
 
@@ -10671,6 +10732,7 @@ CASES = [
     ("round-log/open-wrong-form", _rl_open_wrong_form),
     ("run-tests/phase-folder-name", _rt_phase_folder),
     ("install/ci-agent-effort", _install_ci_agent_effort),
+    ("install/ci-agent-none", _install_ci_agent_none),
     ("alespec-version/format-line-lang", _av_format_line_lang),
     ("cycle-open/planned-behind", _co_planned_behind),
     ("cycle-open/planned-refs", _co_planned_refs),

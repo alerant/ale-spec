@@ -387,6 +387,30 @@ még a plugin setup közben”*).
 - **A beállításkor** a `check` `FAIL_FATAL`-ja a teendővel (bejelentkezés, token); a beállítás nem zárul.
   *Alap:* `docs/hu/plugins.md:94,117,169`, `Q12`.
 
+**`L35-D14` — a központosított zárás szabály alapú változata: `--ci-agent none`** (`Q19`; a Felhasználó, 2026-12-06:
+*„mikor rákérdez, hogy central vagy local CI, és a central-t választjuk, akkor kéne még egy kérdés, hogy ale-spec lesz
+e használva a ci-ben vagy szabály alapú lesz. Ha lesz, csak akkor kell ez a választó képernyő”* — a CI-ágens menüje;
+*„most készüljön, ebben a körben”*).
+- **A telepítő** (`install.sh`, `install.ps1`) a `Centralized` válasz után új kérdést tesz fel: *Will ale-spec run on
+  CI?* — `1) Yes, ale-spec` (utána a CI-ágens mai menüje) · `2) No, rule-based`. A 2. válasz értéke a meglévő
+  kapcsoló új értéke: `--ci-agent none` (`-CiAgent none`). A `none` mellett a `--ci-agent-command` és a
+  `--ci-agent-permissions` hiba (`exit 2`).
+- **Mit jelent:** a fejlesztő oldala változatlan (a `/as-create-pr` megnyitja a PR-t és megáll); a CI-n a keret
+  **nem fut** — a PR-t a szolgáltató szabályai viszik (kötelező reviewer, a projekt saját pipeline-ja, branch
+  policy), a beolvasztás után az `/as-finish-pr` zár. A fő ág behozása, a verzió-léptetés, a PR körének validálása
+  és a pipa itt nem fut (a szolgáltatónál beolvasztott izolált PR mintájára; ha kell, a projekt pipeline-jáé).
+- **Hol rögzül** (a Felhasználó választása: *„--ci-agent none”*): a `.ci/`-be csak egy `README.md` kerül, a
+  `CI_AGENT="none"` és a `CI_PROVIDER` sorral, belépő nélkül. Így a `/as-project-setup` mai felismerése marad (a
+  `.ci/` léte → `SDD mode: centralized`), a belépő hiánya mondja, hogy CI-ágens és selftest nincs; az öröklés
+  (`install-helper.py --print-git-provider`) a README sorait olvassa, ha nincs `ci-run-skill.sh`. A
+  `SUPPORTED_CI_AGENTS` (és vele a teszt-mátrix) nem bővül: a `none` külön állandó (`CI_AGENT_NONE`).
+- **Az ágens-fájlok** a `.gitignore`-ban maradnak, mint izolált úton (a CI nem futtatja a keretet a repóból).
+- **A `09a` farka** (`phase-close.py`): szabály alapú zárásnál a CI mondata helyett a szabályoké
+  (`pc_09a_rules`), a parancs ugyanaz (`/as-finish-pr`).
+  *Alap:* `install.sh:683-772`, `install-helper.py:522` (`copy_ci_scripts`), `:2640` (`print_git_provider`),
+  `prompts/skills-hu/09c-finish-pr.md:30` (*„ahogy a projekt akarja (ágenssel vagy anélkül)”*),
+  `prompts/skills-hu/09a-create-pr.md:188`.
+
 ## 4. Kérdések
 
 | # | kérdés | állapot | válasz → hová |
@@ -410,6 +434,7 @@ még a plugin setup közben”*).
 | `Q17` | (validálás, 2. kör, 2026-12-05) Az `mcp` egy eszközt hív, egyszer, az olvasónak és a review-nak több hívás kell — `mcp` 1.1.0, az `agent` MCP-vel, vagy egy hívás marad? | lezárva | „mcp 1.1.0, több hívás” (2026-12-05): `tools: [...]`, `max_calls` (alap 10), a régi példány változatlan → `L35-D2`, `P8`, `E8`, `plugins.md` sorai |
 | `Q18` | (validálás, 3. kör, 2026-12-05) Ki ellenőrzi az `mcp` 1.1.0 `tools` / `max_calls` beállítását: a modell (`mcp.md`) vagy a futtató (`plugin-run.py`)? | lezárva | „A modell ellenőriz” (2026-12-05): az `mcp.md` 4. lépése és a `check`; a futtató nem vizsgálja; a T0 a szöveget és a hívás kérését méri → `P8`, `E8` |
 | `Q10` | Az `01` / `02` indításakor megadott Confluence-oldalak: a mondat befejezése („ahonnan …”) — ad hoc forrásként a ciklus bemenetébe? | lezárva | az értelmezés megerősítve; „Igen, cycle-sources.md” (2026-12-05) → `L35-D10` |
+| `Q19` | (végrehajtás közben, 2026-12-06) A központosított zárásnál új kérdés: fut-e az ale-spec a CI-ben, vagy szabály alapú — mit jelent a szabály alapú, hol rögzül, mikor készül? | lezárva | „Így” (a CI-n nem fut a keret, a PR-t a platform szabályai viszik), „--ci-agent none”, „list35 új csomagja” — „most készüljön, ebben a körben” (2026-12-06) → `L35-D14`, `P13`, `E13` |
 
 ## 5. Végrehajtási csomagok
 
@@ -427,6 +452,7 @@ még a plugin setup közben”*).
 | `P10` | az új gyári `confluence` plugin (`prompts/plugins/confluence/`: `plugin.json`, `run.py`, `setup_plugin.md`): Confluence REST v2 (`/wiki/api/v2/pages`, `parentId`, a mappa-cél, az ujjlenyomat oldal-tulajdonságban), a cél a `conventions.md`-ből, a fő doksik + a kategóriánkénti `<kategória>-inventory.md`, helyben frissítés ujjlenyomattal, a markdown → storage átalakítás (a fel nem kerülő fájlra mutató link sima szöveg), `check`, hiba → `SKIPPED`, a kiesés és a kimaradt oldal a `warnings` mezőben (`Q14`); T0 álszerverrel (`tests/lib/t0plugins_confluence.py`); a telepítő és a katalógus (`install-plugin.sh`/`.ps1`, ha listáz) | `L35-D2`, `L35-D8`, `L35-D9` |
 | `P11` | a dokumentáció maradéka: a 9. szakasz azon sorai, amelyeket a `P1`–`P10` nem vitt (minden csomag a saját sorait a saját commitjában viszi); az `E10` grep-ellenőrzése; a meta-prompt kör-összefoglalója (angolul) | mind |
 | `P12` | **élő próba** az `adam-demo`-n (`L35-D11`): a státuszok mérése, a teszt-jegyek (megerősítés után), a beállítás, egy ciklus `01`–`09a`; a talált hibák javítása a hozzájuk tartozó csomag mintájára | `L35-D11` |
+| `P13` | a szabály alapú központosított zárás: `install.sh` / `install.ps1` (a *Will ale-spec run on CI?* kérdés, `--ci-agent none` / `-CiAgent none`, a két tiltott kombináció, az összefoglaló, a súgó); `install-helper.py` (`CI_AGENT_NONE`, a csak README-s `.ci/`, az öröklés a README-ből, a `.gitignore` izolált szabálya); `phase-close.py` (`ci_rules_based`, `pc_09a_rules`, hu, en); a `00` (`skills-{hu,en}`, `lang/{hu,en}`) és a `09a` (hu, en) szövege; T0: `install/ci-agent-none`, a `phase-close/09a-sdd-mode` szabály alapú ága; T1 / T1′: `T1-120` (hiba), `T1-121` (interaktív) | `L35-D14` |
 
 ## 6. Elfogadási próbák
 
@@ -487,6 +513,7 @@ még a plugin setup közben”*).
   tudásbázisra és a jegyekre hivatkozik; a `validate_scan` review-példánya lefut; a doc-sync után a `dtdemo` mappában
   a fő doksik és a leltár-összesítő oldalai; egy második doc-sync változatlan tartalomnál nem nyit új verziót.
 - **`E12`** — a keret tesztje (`--auto --plan`) zöld.
+- **`E13`** — `--ci-agent none`: a `.ci/`-ben csak a `README.md` (`CI_AGENT="none"`, `CI_PROVIDER`), az ágens-fájlok a `.gitignore`-ban, a `--print-git-provider` a README-ből örököl, az ágenses újratelepítés hozza, a `none` elviszi a belépőket; a `none` + `--ci-agent-command` / `--ci-agent-permissions` `exit 2`; az interaktív út (`Centralized` → `2`) a README-t írja; a `09a` farka szabály alapú `.ci/` mellett a `pc_09a_rules` mondatát adja, belépő mellett a CI-ét (T0 `install/ci-agent-none`, `phase-close/09a-sdd-mode`; T1 `T1-120`, `T1-121`).
 
 ### 6.1 Tesztelés
 
@@ -515,6 +542,7 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
 
 ## 7. Napló
 
+- 2026-12-06 — `P13` (`L35-D14`, `Q19`) a Felhasználó kérésére, végrehajtás közben: a központosított zárás új kérdése (*Will ale-spec run on CI?*), a szabály alapú változat `--ci-agent none`-nal (a `.ci/`-ben csak README, belépő nélkül), a `09a` farka, a `00` és a `09a` szövege, a `installation.md` és a `centralized-ci.md` (hu, en); T0 `install/ci-agent-none` és a `phase-close/09a-sdd-mode` új ága zöld, bats `T1-120`, `T1-121` zöld; a meglévő interaktív esetek (`T1-057`, `T1-058`, `T1-111`, bats és pester) bemenete az új kérdés válaszával; referencia-jegyzék `--accept` (`tests/results/20261206T161245Z-dev`); a keret tesztje: `tests/results/20261206T161345Z-auto` (T0 + T1 + T1′, 1063 zöld, 0 piros, 16,2 perc).
 - 2026-12-06 — E12 újrafuttatva tiszta munkafán a `8a5ba7f` (confluence-docbridge 3.0.0) után: `tests/results/20261206T151649Z-auto` (T0 + T1 + T1′, 1057 zöld, 0 piros, 16,3 perc); az E11 és a cycle-02 továbbra is az MR !7 merge-ére vár
 - 2026-12-06 — `P12` a Felhasználó kérésére: a `confluence-docsync` → **`confluence-docbridge` 3.0.0**, két szereppel, szerepenként egy példány, közös fiókkal és tokennel (`role`: `design-input` · `doc-sync`); a **`design-input`** a `conventions.md` LLD- / HLD-sorában álló Confluence-oldalt a négy tervező forrás-ponton és a `before_doc_sync`-en élőben olvassa (REST v2 storage → saját markdown-átalakítás a futás git elől rejtett `pages/` mappájába, sosem commitolva; a commitolt nyom a `design-input.md` a verzióval; verzióváltás a ciklus közben `⚠`); rossz pontra kötött példány `FAIL_FATAL`; a `doc-sync` a korábbi működés; az interjú első kérdése: tervezési bemenet / dokumentum-szinkron / mindkettő (két példány); a `01` és a `08` a `design-input` riportjából olvassa az URL-es LLD-t; az `alespec_plugin` `reference()` az `lld` / `hld` sort is ismeri; dokumentáció (hu, en) mindenütt; T0: két új eset (`confluence-docbridge/design-input`, `…/design-input-errors`; négy mutációval ellenőrizve), a teljes T0 csak a szándékolt jegyzék-eltérést mutatta, `--accept` (`tests/results/20261206T151506Z-dev`); élő próba az `adam-demo`-n a Felhasználó LLD-oldalával (`5046273`): mindkét `check` `PASS`, a `design-input` az oldal 1. verzióját olvasta, a teljes oldal hibátlanul alakult markdownná, a git a `pages/`-t nem látja; a `doc-sync` 5 oldalt változatlannak talált
 - 2026-12-06 — `P12` élő próba közben talált hiba javítva: a `/as-cycle-status` a gyakorló módban elfogadott validálást („PASS (training acceptance)”, nyitott DoD-tételekkel) FOLYAMATBAN-nak mutatta, miközben a ciklus a szabály szerint már továbbment (doc-sync, merge KÉSZ) — a `cycle-status.py` most a `training-accept.json` élő rekordját (`training-accept.py active`, csak gyakorló telepítésben, csak az utolsó lezárt körre) figyelembe veszi a teljes flow-ban, a quick-flow-ban és a PR-körben; a Felhasználó a régi `adam-demo.old` másolatban (tanuló módú ciklus) futtatta, ott derült ki; T0 `training-round/flow` kiegészítve (gyakorló scriptekkel KÉSZ, élessel FOLYAMATBAN; mutációval ellenőrizve), `cycle-artifacts.md` (hu, en) egy mondattal; referencia-jegyzék `--accept` (`tests/results/20261206T134628Z-dev`), a teljes T0 előtte csak a két szándékolt fájl-eltérést mutatta
@@ -645,6 +673,7 @@ ugyanabban a csomag-commitban, amelyik a változást hozza; a sorszámok a `hu` 
 | `docs/{hu,en}/existing-project.md` | `:14` az ágnév `<jira>` helyőrzője | `<jira>` = a fő kulcs; a meglévő projekt `conventions.md`-je a két új sorral (`/as-project-setup references`) | `L35-D4`, `L35-D6`, `L35-D8` |
 | `docs/{hu,en}/lightweight-flow.md` | `:166` *A plugin-pontok a könnyített utakon* | egy mondat: a gyors út nem kap forrás-pontot és `cycle-sources.md`-t; a négy léptető pont közül csak a `before_validate` fut rajta, és a `cycle-sources.md` hiányában `SKIPPED`; az apró úton egyik sem; a `validate_scan` `on_fatal: ask`-ja a gyors út validálásában is kérdez | `L35-D5`, `L35-D7`, `L35-D13` |
 | `docs/{hu,en}/centralized-ci.md` | `:382` a CI-ben futó pontok; `:684` a titkok táblája; `:695` az előellenőrzés bekezdése; `:1153` a `CE-PRE` sor (a léptető `jira` példánynál a teendő nem `skip_in_ci`, hanem a token a titok-tárba, `Q16`) | a léptető példány CI-szabálya (a `before_validate`-en nincs váltás, a CI-ben nyitott PR-nél az `after_create_pr` léptet) és a review-példány `skip_in_ci`-je, okkal; a táblában az Atlassian-token sora (a `jira` léptető példányhoz; központi CI mellett mindig kell, mert az előellenőrzés a `before_validate` példányát is nézi) | `L35-D7`, `L35-D13` |
+| `docs/{hu,en}/centralized-ci.md`, `docs/{hu,en}/installation.md` | a két üzemmód leírása (`:20-30`); a ciklusvég üzemmódja és a CI-ágens (`:55`, `:68-80`) | a szabály alapú változat bekezdése; a `--ci-agent` sorában a `none` | `L35-D14` |
 | `docs/{hu,en}/upgrade.md` | a frissítés lépései | a két új `conventions.md` sor (`/as-project-setup references`); a `jira` 1.1.0, az `mcp` 1.1.0 és az `agent` 1.1.0 (`install-plugin --force`, a meglévő példány a mai módon fut: `issues_from: branch`, egy `tool`); központi CI mellett az Atlassian-token a titok-tárba; 38 pont | `L35-D4`, `L35-D5`, `L35-D8`, `L35-D9` |
 | `docs/{hu,en}/process-diagram.md` | `:27` *User Input: HLD/LLD vagy leírás*; `:188` a plugin-pontok bekezdése | a bemenetben a Jira és a Confluence; a forrás-pontok (az `01`, `02`, `03`, `06` vázlata előtt) egy mondatban | `L35-D5`, `L35-D6` |
 | `docs/{hu,en}/platform-integration.md` | `:73` az MCP öröklése | az Atlassian MCP-szerver platformonkénti beállítása (Claude Code: `.mcp.json`; a többi platform a saját MCP-beállításával) és a bejelentkezés; a forrás-pontok és a review modellel futnak | `L35-D2` |

@@ -222,6 +222,10 @@ PYTHON_CMD = "python3"
 DOCS_REPO_NAME = "ale-spec"
 DOCS_TEMPLATE_FIELDS = ("ref", "lang", "page", "anchor")
 SUPPORTED_CI_AGENTS = ("claude-code", "cursor", "copilot", "antigravity", "command")
+# A szabály alapú központosított zárás (L35-D14): a keret NEM fut a CI-ben, a PR körét a
+# platform szabályai viszik. Nem ágens, ezért nincs a `SUPPORTED_CI_AGENTS`-ben (a teszt-mátrix
+# abból épül); a `.ci/`-be csak a `README.md` kerül, a `CI_AGENT="none"` sorral.
+CI_AGENT_NONE = "none"
 # A telepítés módja és a shell döntései (a `--plan` kimenete alapján kérdez):
 #   --plan                 csak az összevetés (mit írna felül, mi ütközik), írás nélkül
 #   --uninstall            eltávolítás a fájllista alapján (`--plan`-nel csak a lista)
@@ -519,13 +523,39 @@ def _shell_double_quoted(value):
     return f'"{value}"'
 
 
+CI_RULES_README = """# .ci/ — rule-based centralized cycle end
+
+This project closes its cycles on the **centralized** path, **rule-based**: ale-spec does
+**not** run on CI. The developer opens the PR with `/as-create-pr`; the rules of the git
+provider take it from there (required reviewers, the project's own pipeline, the branch
+policy). After the merge, `/as-finish-pr` closes the cycle on the developer machine.
+
+This folder holds no CI entry point on purpose. It is written by the ale-spec installer
+(`--sdd-mode centralized --ci-agent none`) and overwritten on reinstall — do not edit it.
+`/as-project-setup` reads the mode from it (`SDD mode: centralized`). To run ale-spec on CI,
+reinstall with `--ci-agent <claude-code|cursor|copilot|antigravity|command>`.
+
+```
+CI_AGENT="none"
+CI_PROVIDER="{provider}"
+```
+"""
+
+
 def copy_ci_scripts(src_dir, dest_path):
     """A `.ci/` mappa kiírása a bedrótozott ágens-paranccsal.
 
     `isolated` üzemmódban NEM jön létre: a `00-project-setup` kereszt-ellenőrzése
     a mappa meglétét/hiányát veti össze az `SDD mode` mezővel, tehát a hiánya
-    is információ."""
+    is információ. Szabály alapú zárásnál (`--ci-agent none`) csak a `README.md`
+    jön létre, belépő nélkül: a mappa léte mondja a `00`-nak, hogy a projekt
+    központosított, a belépő hiánya, hogy a keret nem fut a CI-ben."""
     if SDD_MODE != "centralized":
+        return
+    if CI_AGENT == CI_AGENT_NONE:
+        ci_dest = Path(dest_path) / ".ci"
+        write_tracked(ci_dest / "README.md", CI_RULES_README.replace("{provider}", GIT_PROVIDER or ""))
+        AFTER_INSTALL.append(lambda: print(f"  CI: {ci_dest} (rule-based — ale-spec does not run on CI)"))
         return
     ci_src_dir = Path(src_dir) / "prompts/ci"
     if not ci_src_dir.is_dir():
@@ -2656,6 +2686,9 @@ def print_git_provider(dest_path, platform):
     if held:
         ci = _ci_value(dest / ".ci" / "ci-run-review-merge.sh", "CI_PROVIDER")
         ci_agent = _ci_value(dest / ".ci" / "ci-run-skill.sh", "CI_AGENT")
+        if not ci_agent:  # szabály alapú zárás: csak a README áll, a két sorral
+            ci = _ci_value(dest / ".ci" / "README.md", "CI_PROVIDER")
+            ci_agent = _ci_value(dest / ".ci" / "README.md", "CI_AGENT")
     print(f"PROVIDER inherited={inherited} ci={ci} ci_agent={ci_agent}")
 
 
@@ -2733,7 +2766,8 @@ def setup_agent_gitignore(dest_path, platform, new_files):
     dest = Path(dest_path)
     gitignore = dest / ".gitignore"
     lines = gitignore.read_text(encoding="utf-8").splitlines() if gitignore.exists() else []
-    if SDD_MODE == "centralized":
+    # szabály alapú zárásnál a CI nem futtatja a keretet: az ágens-fájlok úgy, mint izolált úton
+    if SDD_MODE == "centralized" and CI_AGENT != CI_AGENT_NONE:
         if AGENT_GITIGNORE_HEAD in lines:
             gitignore.write_text("\n".join(_drop_agent_block(lines)).rstrip("\n") + "\n", encoding="utf-8")
             print("  .gitignore: the agent-file rules of an earlier isolated install were removed — "
@@ -3349,11 +3383,15 @@ def _validate_ci_flags():
 
     if not CI_AGENT:
         print("Error: with `--sdd-mode centralized` --ci-agent is REQUIRED "
-              f"(supported: {', '.join(SUPPORTED_CI_AGENTS)}).")
+              f"(supported: {', '.join(SUPPORTED_CI_AGENTS + (CI_AGENT_NONE,))}).")
         sys.exit(1)
-    if CI_AGENT not in SUPPORTED_CI_AGENTS:
+    if CI_AGENT not in SUPPORTED_CI_AGENTS + (CI_AGENT_NONE,):
         print(f"Error: unknown CI agent: '{CI_AGENT}' "
-              f"(supported: {', '.join(SUPPORTED_CI_AGENTS)}).")
+              f"(supported: {', '.join(SUPPORTED_CI_AGENTS + (CI_AGENT_NONE,))}).")
+        sys.exit(1)
+    if CI_AGENT == CI_AGENT_NONE and CI_AGENT_COMMAND.strip():
+        print("Error: --ci-agent-command only makes sense with `--ci-agent command` "
+              "(with `none`, ale-spec does not run on CI).")
         sys.exit(1)
     # Az engedély-mód csak az `antigravity` ágé: a többi ág az engedélyeit a saját
     # parancsában adja (`--allowedTools`, `--force`, `--allow-all-tools`).

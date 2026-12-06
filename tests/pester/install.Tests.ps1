@@ -470,6 +470,24 @@ Describe 'install.ps1' {
         $r.Out | Should -Match 'Git provider: Local \(no PR\)'
     }
 
+    # @case T1-120 switches=CiAgent errors="-CiAgentCommand only makes sense with -CiAgent command"
+    It 'T1-120 -CiAgent none mellett -CiAgentCommand → exit 2' {
+        $r = Invoke-Install -ArgList @('-Platform', 'claude', '-Path', $PROJ, '-SddMode', 'centralized', '-CiAgent', 'none', '-CiAgentCommand', 'x {prompt}')
+        $r.Code | Should -Be 2
+        $r.Out | Should -Match '-CiAgentCommand only makes sense with -CiAgent command'
+    }
+
+    # @case T1-121 platforms=claude
+    It 'T1-121 interaktív: központosított → szabály alapú (L35-D14): a .ci/-ben csak a README, CI_AGENT="none"' {
+        $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '1', '2', '2')
+        $r.Code | Should -Be 0
+        $r.Out | Should -Match 'Will ale-spec run on CI\?'
+        $r.Out | Should -Match 'rule-based'
+        Test-Path (Join-Path $PROJ '.ci/README.md') | Should -BeTrue
+        Test-Path (Join-Path $PROJ '.ci/ci-run-skill.sh') | Should -BeFalse
+        (Get-Content (Join-Path $PROJ '.ci/README.md')) -contains 'CI_AGENT="none"' | Should -BeTrue
+    }
+
     # @case T1-119 platforms=claude
     It 'T1-119 interaktív: a célmappában már telepített platform sora: Already installed (<verzió>)' {
         Install-Ok @('-Platform', 'claude') | Out-Null
@@ -533,7 +551,7 @@ Describe 'install.ps1' {
 
     # @case T1-057 ci=antigravity
     It 'T1-057 interaktív: központosított, antigravity, skip engedély' {
-        $r = Invoke-Install -Stdin @($PROJ, '1', '', '', '', '2', '4', '2')
+        $r = Invoke-Install -Stdin @($PROJ, '1', '', '', '', '2', '1', '4', '2')
         $r.Code | Should -Be 0
         $body = Get-Content (Join-Path $PROJ '.ci/ci-run-skill.sh') -Raw
         $body | Should -Match '(?m)^CI_AGENT="antigravity"'
@@ -542,7 +560,7 @@ Describe 'install.ps1' {
 
     # @case T1-058 ci=command
     It 'T1-058 interaktív: command ág, a sablon {prompt} nélkül nem fogadható el' {
-        $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '', '2', '7', '5', 'tool run', 'tool run {prompt}')
+        $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '', '2', '1', '7', '5', 'tool run', 'tool run {prompt}')
         $r.Code | Should -Be 0
         $r.Out | Should -Match 'The template must contain the \{prompt\} placeholder.'
         Get-Content (Join-Path $PROJ '.ci/ci-run-skill.sh') -Raw | Should -Match 'tool run \{prompt\}'
@@ -1384,7 +1402,7 @@ Describe 'install.ps1' {
         $r.Code | Should -Be 2
         $r.Out | Should -Match ([regex]::Escape('is wired to gitlab: an isolated installation cannot switch it to github.'))
         Get-TreeHash $PROJ | Should -Be $before
-        $r = Invoke-Install -Stdin @($PROJ, '6', '', '', '1', '2', '1')
+        $r = Invoke-Install -Stdin @($PROJ, '6', '', '', '1', '2', '1', '1')
         $r.Code | Should -Be 0
         Get-CiProviderCount 'github' | Should -Be 3
         Get-Provider '.claude/alespec-install.json' | Should -Be 'github'
