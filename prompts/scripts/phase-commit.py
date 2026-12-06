@@ -673,6 +673,17 @@ def main():
         stray = [f"temp/{n}" for n in ("doc-sync-plan.md", "doc-sync-questions.md") if (root / "temp" / n).is_file()]
         if stray:
             return stop(1, ui("pcm_doc_sync_temp", files=", ".join(stray), cycle=cycle.as_posix()))
+        # a terv minden tétele kész, és nincs nyitott kérdés — ugyanaz a feltétel, amelyet a `09a`
+        # belépője mér; a lezárás itt áll meg, nem a következő fázisban
+        open_items = []
+        for name, pat in (("doc-sync-plan.md", r"^\s*[-*]\s+\[ \]"), ("doc-sync-questions.md", r"^\s*[-*]\s+\[ \]\s*Q")):
+            f = root / cycle / name
+            if f.is_file():
+                n = sum(1 for line in f.read_text(encoding="utf-8").splitlines() if re.match(pat, line))
+                if n:
+                    open_items.append(f"{cycle.as_posix()}/{name}: {n}")
+        if open_items:
+            return stop(1, ui("pcm_doc_sync_open", items="; ".join(open_items)))
 
     # 2/c. A validálás záró kapuja (a sikeres lezárásnál).
     if args.phase in CLOSE_GATE_PHASES and args.result == "pass":

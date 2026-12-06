@@ -71,7 +71,7 @@ antigravity-legacy/en-en/isolated	.agents/scripts/finish-pr.py	11ec80d49b781a383
 antigravity-legacy/en-en/isolated	.agents/scripts/framework_files.py	7cf1a9826b763d9e7507bf81b48573ae15a78596569141ade6a5f6f6e6e536e7
 antigravity-legacy/en-en/isolated	.agents/scripts/git-preflight.py	d4f7abe55578b42bc9c6d4c89773837597bc122489c196ddff3d0125cd59e064
 antigravity-legacy/en-en/isolated	.agents/scripts/issues-readme.md	c4ed9dc28a56613e1d7cd51c72bd6d2003ea0a0d2a04f7f723d3cb3a53fcd545
-antigravity-legacy/en-en/isolated	.agents/scripts/lang-keys.json	3c552c834444b95df0e69bb67a9ee7b893b7126da32e671b1f721d9ed2294779
+antigravity-legacy/en-en/isolated	.agents/scripts/lang-keys.json	6138c1d9c41f7a27bfa88269bdf9012cb69e06823566c7ce49abe789d017ffc6
 antigravity-legacy/en-en/isolated	.agents/scripts/lang_keys.py	f5fecd33e6f2d08b15febfd4f217e904c74155ad009508d4d04d98766b6880e4
 antigravity-legacy/en-en/isolated	.agents/scripts/list-format-check.py	f3c85a79718d8fe0b919f409700135ad48ddb55b92a109de2f579a3e9cb84737
 antigravity-legacy/en-en/isolated	.agents/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
@@ -79,7 +79,7 @@ antigravity-legacy/en-en/isolated	.agents/scripts/main-ahead-check.py	63fa0e4c69
 antigravity-legacy/en-en/isolated	.agents/scripts/manual-test-gate-check.py	6b207abeddf71f61c71acfbb84f5e1400bcad19cca938451cb90f6971b75da4d
 antigravity-legacy/en-en/isolated	.agents/scripts/phase-close-links.json	6cab609b0c7897d1ca43d1902b76dddf54b5c6ebbe6b266f6138e89c9edbc144
 antigravity-legacy/en-en/isolated	.agents/scripts/phase-close.py	7f8d9604939260850eeef7919af6d404bf02c05d1a0490a3b7eb101d1e0c4ff1
-antigravity-legacy/en-en/isolated	.agents/scripts/phase-commit.py	e8c8a8a39867e12b3752dff7c2c630b468a38ccdda3e68329939b088f417c473
+antigravity-legacy/en-en/isolated	.agents/scripts/phase-commit.py	f142b2bbfa1573bb0e7edbaec11ef09cd9e601500ea4d05ed3f0b4814e1d5e7d
 antigravity-legacy/en-en/isolated	.agents/scripts/plugin-input.schema.json	b0a051984685de1c6da6698978af1b86e22d29c8ecd422d1aa7966a13bd35841
 antigravity-legacy/en-en/isolated	.agents/scripts/plugin-result.schema.json	3b0d4330476e96114849542388e5961bbe2d1ac59bdd00e100e812c2991c8a19
 antigravity-legacy/en-en/isolated	.agents/scripts/plugin-run.py	f6f9d11473c5c2a1312a672d6dd02419427400792fe012c6451f039afc230f0e
@@ -247,7 +247,7 @@ antigravity-legacy/en-hu/isolated	.agents/scripts/finish-pr.py	11ec80d49b781a383
 antigravity-legacy/en-hu/isolated	.agents/scripts/framework_files.py	7cf1a9826b763d9e7507bf81b48573ae15a78596569141ade6a5f6f6e6e536e7
 antigravity-legacy/en-hu/isolated	.agents/scripts/git-preflight.py	d4f7abe55578b42bc9c6d4c89773837597bc122489c196ddff3d0125cd59e064
 antigravity-legacy/en-hu/isolated	.agents/scripts/issues-readme.md	87230870e5c1125829464e1b62f7db80b6d4eb1c2eb61bf86d74251cdf65f8aa
-antigravity-legacy/en-hu/isolated	.agents/scripts/lang-keys.json	331e44659f5855b69b06d8daf587a124b59eb8a22cbd67deb8b8d003dc6f0914
+antigravity-legacy/en-hu/isolated	.agents/scripts/lang-keys.json	ea24910d41cda6ad91aadb3a5259de86aa4c2268e6da190b0968822308806dba
 antigravity-legacy/en-hu/isolated	.agents/scripts/lang_keys.py	f5fecd33e6f2d08b15febfd4f217e904c74155ad009508d4d04d98766b6880e4
 antigravity-legacy/en-hu/isolated	.agents/scripts/list-format-check.py	f3c85a79718d8fe0b919f409700135ad48ddb55b92a109de2f579a3e9cb84737
 antigravity-legacy/en-hu/isolated	.agents/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
@@ -255,7 +255,7 @@ antigravity-legacy/en-hu/isolated	.agents/scripts/main-ahead-check.py	63fa0e4c69
 antigravity-legacy/en-hu/isolated	.agents/scripts/manual-test-gate-check.py	6b207abeddf71f61c71acfbb84f5e1400bcad19cca938451cb90f6971b75da4d
 antigravity-legacy/en-hu/isolated	.agents/scripts/phase-close-links.json	8a6004dacf5a8d17e15d071760afbd7836f27a80d1b101ed72f947cb6f88fc93
 antigravity-legacy/en-hu/isolated	.agents/scripts/phase-close.py	7f8d9604939260850eeef7919af6d404bf02c05d1a0490a3b7eb101d1e0c4ff1
-antigravity-legacy/en-hu/isolated	.agents/scripts/phase-commit.py	e8c8a8a39867e12b3752dff7c2c630b468a38ccdda3e68329939b088f417c473
+antigravity-legacy/en-hu/isolated	.agents/scripts/phase-commit.py	f142b2bbfa1573bb0e7edbaec11ef09cd9e601500ea4d05ed3f0b4814e1d5e7d
 antigravity-legacy/en-hu/isolated	.agents/scripts/plugin-input.schema.json	b0a051984685de1c6da6698978af1b86e22d29c8ecd422d1aa7966a13bd35841
 antigravity-legacy/en-hu/isolated	.agents/scripts/plugin-result.schema.json	3b0d4330476e96114849542388e5961bbe2d1ac59bdd00e100e812c2991c8a19
 antigravity-legacy/en-hu/isolated	.agents/scripts/plugin-run.py	f6f9d11473c5c2a1312a672d6dd02419427400792fe012c6451f039afc230f0e
@@ -423,7 +423,7 @@ antigravity-legacy/hu-en/isolated	.agents/scripts/finish-pr.py	11ec80d49b781a383
 antigravity-legacy/hu-en/isolated	.agents/scripts/framework_files.py	7cf1a9826b763d9e7507bf81b48573ae15a78596569141ade6a5f6f6e6e536e7
 antigravity-legacy/hu-en/isolated	.agents/scripts/git-preflight.py	d4f7abe55578b42bc9c6d4c89773837597bc122489c196ddff3d0125cd59e064
 antigravity-legacy/hu-en/isolated	.agents/scripts/issues-readme.md	c4ed9dc28a56613e1d7cd51c72bd6d2003ea0a0d2a04f7f723d3cb3a53fcd545
-antigravity-legacy/hu-en/isolated	.agents/scripts/lang-keys.json	3c552c834444b95df0e69bb67a9ee7b893b7126da32e671b1f721d9ed2294779
+antigravity-legacy/hu-en/isolated	.agents/scripts/lang-keys.json	6138c1d9c41f7a27bfa88269bdf9012cb69e06823566c7ce49abe789d017ffc6
 antigravity-legacy/hu-en/isolated	.agents/scripts/lang_keys.py	f5fecd33e6f2d08b15febfd4f217e904c74155ad009508d4d04d98766b6880e4
 antigravity-legacy/hu-en/isolated	.agents/scripts/list-format-check.py	f3c85a79718d8fe0b919f409700135ad48ddb55b92a109de2f579a3e9cb84737
 antigravity-legacy/hu-en/isolated	.agents/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
@@ -431,7 +431,7 @@ antigravity-legacy/hu-en/isolated	.agents/scripts/main-ahead-check.py	63fa0e4c69
 antigravity-legacy/hu-en/isolated	.agents/scripts/manual-test-gate-check.py	6b207abeddf71f61c71acfbb84f5e1400bcad19cca938451cb90f6971b75da4d
 antigravity-legacy/hu-en/isolated	.agents/scripts/phase-close-links.json	6cab609b0c7897d1ca43d1902b76dddf54b5c6ebbe6b266f6138e89c9edbc144
 antigravity-legacy/hu-en/isolated	.agents/scripts/phase-close.py	7f8d9604939260850eeef7919af6d404bf02c05d1a0490a3b7eb101d1e0c4ff1
-antigravity-legacy/hu-en/isolated	.agents/scripts/phase-commit.py	e8c8a8a39867e12b3752dff7c2c630b468a38ccdda3e68329939b088f417c473
+antigravity-legacy/hu-en/isolated	.agents/scripts/phase-commit.py	f142b2bbfa1573bb0e7edbaec11ef09cd9e601500ea4d05ed3f0b4814e1d5e7d
 antigravity-legacy/hu-en/isolated	.agents/scripts/plugin-input.schema.json	b0a051984685de1c6da6698978af1b86e22d29c8ecd422d1aa7966a13bd35841
 antigravity-legacy/hu-en/isolated	.agents/scripts/plugin-result.schema.json	3b0d4330476e96114849542388e5961bbe2d1ac59bdd00e100e812c2991c8a19
 antigravity-legacy/hu-en/isolated	.agents/scripts/plugin-run.py	f6f9d11473c5c2a1312a672d6dd02419427400792fe012c6451f039afc230f0e
@@ -599,7 +599,7 @@ antigravity-legacy/hu-hu/isolated	.agents/scripts/finish-pr.py	11ec80d49b781a383
 antigravity-legacy/hu-hu/isolated	.agents/scripts/framework_files.py	7cf1a9826b763d9e7507bf81b48573ae15a78596569141ade6a5f6f6e6e536e7
 antigravity-legacy/hu-hu/isolated	.agents/scripts/git-preflight.py	d4f7abe55578b42bc9c6d4c89773837597bc122489c196ddff3d0125cd59e064
 antigravity-legacy/hu-hu/isolated	.agents/scripts/issues-readme.md	87230870e5c1125829464e1b62f7db80b6d4eb1c2eb61bf86d74251cdf65f8aa
-antigravity-legacy/hu-hu/isolated	.agents/scripts/lang-keys.json	331e44659f5855b69b06d8daf587a124b59eb8a22cbd67deb8b8d003dc6f0914
+antigravity-legacy/hu-hu/isolated	.agents/scripts/lang-keys.json	ea24910d41cda6ad91aadb3a5259de86aa4c2268e6da190b0968822308806dba
 antigravity-legacy/hu-hu/isolated	.agents/scripts/lang_keys.py	f5fecd33e6f2d08b15febfd4f217e904c74155ad009508d4d04d98766b6880e4
 antigravity-legacy/hu-hu/isolated	.agents/scripts/list-format-check.py	f3c85a79718d8fe0b919f409700135ad48ddb55b92a109de2f579a3e9cb84737
 antigravity-legacy/hu-hu/isolated	.agents/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
@@ -607,7 +607,7 @@ antigravity-legacy/hu-hu/isolated	.agents/scripts/main-ahead-check.py	63fa0e4c69
 antigravity-legacy/hu-hu/isolated	.agents/scripts/manual-test-gate-check.py	6b207abeddf71f61c71acfbb84f5e1400bcad19cca938451cb90f6971b75da4d
 antigravity-legacy/hu-hu/isolated	.agents/scripts/phase-close-links.json	8a6004dacf5a8d17e15d071760afbd7836f27a80d1b101ed72f947cb6f88fc93
 antigravity-legacy/hu-hu/isolated	.agents/scripts/phase-close.py	7f8d9604939260850eeef7919af6d404bf02c05d1a0490a3b7eb101d1e0c4ff1
-antigravity-legacy/hu-hu/isolated	.agents/scripts/phase-commit.py	e8c8a8a39867e12b3752dff7c2c630b468a38ccdda3e68329939b088f417c473
+antigravity-legacy/hu-hu/isolated	.agents/scripts/phase-commit.py	f142b2bbfa1573bb0e7edbaec11ef09cd9e601500ea4d05ed3f0b4814e1d5e7d
 antigravity-legacy/hu-hu/isolated	.agents/scripts/plugin-input.schema.json	b0a051984685de1c6da6698978af1b86e22d29c8ecd422d1aa7966a13bd35841
 antigravity-legacy/hu-hu/isolated	.agents/scripts/plugin-result.schema.json	3b0d4330476e96114849542388e5961bbe2d1ac59bdd00e100e812c2991c8a19
 antigravity-legacy/hu-hu/isolated	.agents/scripts/plugin-run.py	f6f9d11473c5c2a1312a672d6dd02419427400792fe012c6451f039afc230f0e
@@ -775,7 +775,7 @@ antigravity/en-en/isolated	.agents/scripts/finish-pr.py	11ec80d49b781a3834acb646
 antigravity/en-en/isolated	.agents/scripts/framework_files.py	7cf1a9826b763d9e7507bf81b48573ae15a78596569141ade6a5f6f6e6e536e7
 antigravity/en-en/isolated	.agents/scripts/git-preflight.py	d4f7abe55578b42bc9c6d4c89773837597bc122489c196ddff3d0125cd59e064
 antigravity/en-en/isolated	.agents/scripts/issues-readme.md	c4ed9dc28a56613e1d7cd51c72bd6d2003ea0a0d2a04f7f723d3cb3a53fcd545
-antigravity/en-en/isolated	.agents/scripts/lang-keys.json	3c552c834444b95df0e69bb67a9ee7b893b7126da32e671b1f721d9ed2294779
+antigravity/en-en/isolated	.agents/scripts/lang-keys.json	6138c1d9c41f7a27bfa88269bdf9012cb69e06823566c7ce49abe789d017ffc6
 antigravity/en-en/isolated	.agents/scripts/lang_keys.py	f5fecd33e6f2d08b15febfd4f217e904c74155ad009508d4d04d98766b6880e4
 antigravity/en-en/isolated	.agents/scripts/list-format-check.py	f3c85a79718d8fe0b919f409700135ad48ddb55b92a109de2f579a3e9cb84737
 antigravity/en-en/isolated	.agents/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
@@ -783,7 +783,7 @@ antigravity/en-en/isolated	.agents/scripts/main-ahead-check.py	63fa0e4c69a130613
 antigravity/en-en/isolated	.agents/scripts/manual-test-gate-check.py	6b207abeddf71f61c71acfbb84f5e1400bcad19cca938451cb90f6971b75da4d
 antigravity/en-en/isolated	.agents/scripts/phase-close-links.json	6cab609b0c7897d1ca43d1902b76dddf54b5c6ebbe6b266f6138e89c9edbc144
 antigravity/en-en/isolated	.agents/scripts/phase-close.py	7f8d9604939260850eeef7919af6d404bf02c05d1a0490a3b7eb101d1e0c4ff1
-antigravity/en-en/isolated	.agents/scripts/phase-commit.py	e8c8a8a39867e12b3752dff7c2c630b468a38ccdda3e68329939b088f417c473
+antigravity/en-en/isolated	.agents/scripts/phase-commit.py	f142b2bbfa1573bb0e7edbaec11ef09cd9e601500ea4d05ed3f0b4814e1d5e7d
 antigravity/en-en/isolated	.agents/scripts/plugin-input.schema.json	b0a051984685de1c6da6698978af1b86e22d29c8ecd422d1aa7966a13bd35841
 antigravity/en-en/isolated	.agents/scripts/plugin-result.schema.json	3b0d4330476e96114849542388e5961bbe2d1ac59bdd00e100e812c2991c8a19
 antigravity/en-en/isolated	.agents/scripts/plugin-run.py	f6f9d11473c5c2a1312a672d6dd02419427400792fe012c6451f039afc230f0e
@@ -951,7 +951,7 @@ antigravity/en-hu/isolated	.agents/scripts/finish-pr.py	11ec80d49b781a3834acb646
 antigravity/en-hu/isolated	.agents/scripts/framework_files.py	7cf1a9826b763d9e7507bf81b48573ae15a78596569141ade6a5f6f6e6e536e7
 antigravity/en-hu/isolated	.agents/scripts/git-preflight.py	d4f7abe55578b42bc9c6d4c89773837597bc122489c196ddff3d0125cd59e064
 antigravity/en-hu/isolated	.agents/scripts/issues-readme.md	87230870e5c1125829464e1b62f7db80b6d4eb1c2eb61bf86d74251cdf65f8aa
-antigravity/en-hu/isolated	.agents/scripts/lang-keys.json	331e44659f5855b69b06d8daf587a124b59eb8a22cbd67deb8b8d003dc6f0914
+antigravity/en-hu/isolated	.agents/scripts/lang-keys.json	ea24910d41cda6ad91aadb3a5259de86aa4c2268e6da190b0968822308806dba
 antigravity/en-hu/isolated	.agents/scripts/lang_keys.py	f5fecd33e6f2d08b15febfd4f217e904c74155ad009508d4d04d98766b6880e4
 antigravity/en-hu/isolated	.agents/scripts/list-format-check.py	f3c85a79718d8fe0b919f409700135ad48ddb55b92a109de2f579a3e9cb84737
 antigravity/en-hu/isolated	.agents/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
@@ -959,7 +959,7 @@ antigravity/en-hu/isolated	.agents/scripts/main-ahead-check.py	63fa0e4c69a130613
 antigravity/en-hu/isolated	.agents/scripts/manual-test-gate-check.py	6b207abeddf71f61c71acfbb84f5e1400bcad19cca938451cb90f6971b75da4d
 antigravity/en-hu/isolated	.agents/scripts/phase-close-links.json	8a6004dacf5a8d17e15d071760afbd7836f27a80d1b101ed72f947cb6f88fc93
 antigravity/en-hu/isolated	.agents/scripts/phase-close.py	7f8d9604939260850eeef7919af6d404bf02c05d1a0490a3b7eb101d1e0c4ff1
-antigravity/en-hu/isolated	.agents/scripts/phase-commit.py	e8c8a8a39867e12b3752dff7c2c630b468a38ccdda3e68329939b088f417c473
+antigravity/en-hu/isolated	.agents/scripts/phase-commit.py	f142b2bbfa1573bb0e7edbaec11ef09cd9e601500ea4d05ed3f0b4814e1d5e7d
 antigravity/en-hu/isolated	.agents/scripts/plugin-input.schema.json	b0a051984685de1c6da6698978af1b86e22d29c8ecd422d1aa7966a13bd35841
 antigravity/en-hu/isolated	.agents/scripts/plugin-result.schema.json	3b0d4330476e96114849542388e5961bbe2d1ac59bdd00e100e812c2991c8a19
 antigravity/en-hu/isolated	.agents/scripts/plugin-run.py	f6f9d11473c5c2a1312a672d6dd02419427400792fe012c6451f039afc230f0e
@@ -1127,7 +1127,7 @@ antigravity/hu-en/isolated	.agents/scripts/finish-pr.py	11ec80d49b781a3834acb646
 antigravity/hu-en/isolated	.agents/scripts/framework_files.py	7cf1a9826b763d9e7507bf81b48573ae15a78596569141ade6a5f6f6e6e536e7
 antigravity/hu-en/isolated	.agents/scripts/git-preflight.py	d4f7abe55578b42bc9c6d4c89773837597bc122489c196ddff3d0125cd59e064
 antigravity/hu-en/isolated	.agents/scripts/issues-readme.md	c4ed9dc28a56613e1d7cd51c72bd6d2003ea0a0d2a04f7f723d3cb3a53fcd545
-antigravity/hu-en/isolated	.agents/scripts/lang-keys.json	3c552c834444b95df0e69bb67a9ee7b893b7126da32e671b1f721d9ed2294779
+antigravity/hu-en/isolated	.agents/scripts/lang-keys.json	6138c1d9c41f7a27bfa88269bdf9012cb69e06823566c7ce49abe789d017ffc6
 antigravity/hu-en/isolated	.agents/scripts/lang_keys.py	f5fecd33e6f2d08b15febfd4f217e904c74155ad009508d4d04d98766b6880e4
 antigravity/hu-en/isolated	.agents/scripts/list-format-check.py	f3c85a79718d8fe0b919f409700135ad48ddb55b92a109de2f579a3e9cb84737
 antigravity/hu-en/isolated	.agents/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
@@ -1135,7 +1135,7 @@ antigravity/hu-en/isolated	.agents/scripts/main-ahead-check.py	63fa0e4c69a130613
 antigravity/hu-en/isolated	.agents/scripts/manual-test-gate-check.py	6b207abeddf71f61c71acfbb84f5e1400bcad19cca938451cb90f6971b75da4d
 antigravity/hu-en/isolated	.agents/scripts/phase-close-links.json	6cab609b0c7897d1ca43d1902b76dddf54b5c6ebbe6b266f6138e89c9edbc144
 antigravity/hu-en/isolated	.agents/scripts/phase-close.py	7f8d9604939260850eeef7919af6d404bf02c05d1a0490a3b7eb101d1e0c4ff1
-antigravity/hu-en/isolated	.agents/scripts/phase-commit.py	e8c8a8a39867e12b3752dff7c2c630b468a38ccdda3e68329939b088f417c473
+antigravity/hu-en/isolated	.agents/scripts/phase-commit.py	f142b2bbfa1573bb0e7edbaec11ef09cd9e601500ea4d05ed3f0b4814e1d5e7d
 antigravity/hu-en/isolated	.agents/scripts/plugin-input.schema.json	b0a051984685de1c6da6698978af1b86e22d29c8ecd422d1aa7966a13bd35841
 antigravity/hu-en/isolated	.agents/scripts/plugin-result.schema.json	3b0d4330476e96114849542388e5961bbe2d1ac59bdd00e100e812c2991c8a19
 antigravity/hu-en/isolated	.agents/scripts/plugin-run.py	f6f9d11473c5c2a1312a672d6dd02419427400792fe012c6451f039afc230f0e
@@ -1303,7 +1303,7 @@ antigravity/hu-hu/isolated	.agents/scripts/finish-pr.py	11ec80d49b781a3834acb646
 antigravity/hu-hu/isolated	.agents/scripts/framework_files.py	7cf1a9826b763d9e7507bf81b48573ae15a78596569141ade6a5f6f6e6e536e7
 antigravity/hu-hu/isolated	.agents/scripts/git-preflight.py	d4f7abe55578b42bc9c6d4c89773837597bc122489c196ddff3d0125cd59e064
 antigravity/hu-hu/isolated	.agents/scripts/issues-readme.md	87230870e5c1125829464e1b62f7db80b6d4eb1c2eb61bf86d74251cdf65f8aa
-antigravity/hu-hu/isolated	.agents/scripts/lang-keys.json	331e44659f5855b69b06d8daf587a124b59eb8a22cbd67deb8b8d003dc6f0914
+antigravity/hu-hu/isolated	.agents/scripts/lang-keys.json	ea24910d41cda6ad91aadb3a5259de86aa4c2268e6da190b0968822308806dba
 antigravity/hu-hu/isolated	.agents/scripts/lang_keys.py	f5fecd33e6f2d08b15febfd4f217e904c74155ad009508d4d04d98766b6880e4
 antigravity/hu-hu/isolated	.agents/scripts/list-format-check.py	f3c85a79718d8fe0b919f409700135ad48ddb55b92a109de2f579a3e9cb84737
 antigravity/hu-hu/isolated	.agents/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
@@ -1311,7 +1311,7 @@ antigravity/hu-hu/isolated	.agents/scripts/main-ahead-check.py	63fa0e4c69a130613
 antigravity/hu-hu/isolated	.agents/scripts/manual-test-gate-check.py	6b207abeddf71f61c71acfbb84f5e1400bcad19cca938451cb90f6971b75da4d
 antigravity/hu-hu/isolated	.agents/scripts/phase-close-links.json	8a6004dacf5a8d17e15d071760afbd7836f27a80d1b101ed72f947cb6f88fc93
 antigravity/hu-hu/isolated	.agents/scripts/phase-close.py	7f8d9604939260850eeef7919af6d404bf02c05d1a0490a3b7eb101d1e0c4ff1
-antigravity/hu-hu/isolated	.agents/scripts/phase-commit.py	e8c8a8a39867e12b3752dff7c2c630b468a38ccdda3e68329939b088f417c473
+antigravity/hu-hu/isolated	.agents/scripts/phase-commit.py	f142b2bbfa1573bb0e7edbaec11ef09cd9e601500ea4d05ed3f0b4814e1d5e7d
 antigravity/hu-hu/isolated	.agents/scripts/plugin-input.schema.json	b0a051984685de1c6da6698978af1b86e22d29c8ecd422d1aa7966a13bd35841
 antigravity/hu-hu/isolated	.agents/scripts/plugin-result.schema.json	3b0d4330476e96114849542388e5961bbe2d1ac59bdd00e100e812c2991c8a19
 antigravity/hu-hu/isolated	.agents/scripts/plugin-run.py	f6f9d11473c5c2a1312a672d6dd02419427400792fe012c6451f039afc230f0e
@@ -1509,7 +1509,7 @@ claude/en-en/isolated	.claude/scripts/finish-pr.py	11ec80d49b781a3834acb6469fedd
 claude/en-en/isolated	.claude/scripts/framework_files.py	7cf1a9826b763d9e7507bf81b48573ae15a78596569141ade6a5f6f6e6e536e7
 claude/en-en/isolated	.claude/scripts/git-preflight.py	d4f7abe55578b42bc9c6d4c89773837597bc122489c196ddff3d0125cd59e064
 claude/en-en/isolated	.claude/scripts/issues-readme.md	c4ed9dc28a56613e1d7cd51c72bd6d2003ea0a0d2a04f7f723d3cb3a53fcd545
-claude/en-en/isolated	.claude/scripts/lang-keys.json	3c552c834444b95df0e69bb67a9ee7b893b7126da32e671b1f721d9ed2294779
+claude/en-en/isolated	.claude/scripts/lang-keys.json	6138c1d9c41f7a27bfa88269bdf9012cb69e06823566c7ce49abe789d017ffc6
 claude/en-en/isolated	.claude/scripts/lang_keys.py	f5fecd33e6f2d08b15febfd4f217e904c74155ad009508d4d04d98766b6880e4
 claude/en-en/isolated	.claude/scripts/list-format-check.py	f3c85a79718d8fe0b919f409700135ad48ddb55b92a109de2f579a3e9cb84737
 claude/en-en/isolated	.claude/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
@@ -1517,7 +1517,7 @@ claude/en-en/isolated	.claude/scripts/main-ahead-check.py	63fa0e4c69a13061387c5e
 claude/en-en/isolated	.claude/scripts/manual-test-gate-check.py	6b207abeddf71f61c71acfbb84f5e1400bcad19cca938451cb90f6971b75da4d
 claude/en-en/isolated	.claude/scripts/phase-close-links.json	6cab609b0c7897d1ca43d1902b76dddf54b5c6ebbe6b266f6138e89c9edbc144
 claude/en-en/isolated	.claude/scripts/phase-close.py	7f8d9604939260850eeef7919af6d404bf02c05d1a0490a3b7eb101d1e0c4ff1
-claude/en-en/isolated	.claude/scripts/phase-commit.py	e8c8a8a39867e12b3752dff7c2c630b468a38ccdda3e68329939b088f417c473
+claude/en-en/isolated	.claude/scripts/phase-commit.py	f142b2bbfa1573bb0e7edbaec11ef09cd9e601500ea4d05ed3f0b4814e1d5e7d
 claude/en-en/isolated	.claude/scripts/plugin-input.schema.json	b0a051984685de1c6da6698978af1b86e22d29c8ecd422d1aa7966a13bd35841
 claude/en-en/isolated	.claude/scripts/plugin-result.schema.json	3b0d4330476e96114849542388e5961bbe2d1ac59bdd00e100e812c2991c8a19
 claude/en-en/isolated	.claude/scripts/plugin-run.py	f6f9d11473c5c2a1312a672d6dd02419427400792fe012c6451f039afc230f0e
@@ -1686,7 +1686,7 @@ claude/en-hu/isolated	.claude/scripts/finish-pr.py	11ec80d49b781a3834acb6469fedd
 claude/en-hu/isolated	.claude/scripts/framework_files.py	7cf1a9826b763d9e7507bf81b48573ae15a78596569141ade6a5f6f6e6e536e7
 claude/en-hu/isolated	.claude/scripts/git-preflight.py	d4f7abe55578b42bc9c6d4c89773837597bc122489c196ddff3d0125cd59e064
 claude/en-hu/isolated	.claude/scripts/issues-readme.md	87230870e5c1125829464e1b62f7db80b6d4eb1c2eb61bf86d74251cdf65f8aa
-claude/en-hu/isolated	.claude/scripts/lang-keys.json	331e44659f5855b69b06d8daf587a124b59eb8a22cbd67deb8b8d003dc6f0914
+claude/en-hu/isolated	.claude/scripts/lang-keys.json	ea24910d41cda6ad91aadb3a5259de86aa4c2268e6da190b0968822308806dba
 claude/en-hu/isolated	.claude/scripts/lang_keys.py	f5fecd33e6f2d08b15febfd4f217e904c74155ad009508d4d04d98766b6880e4
 claude/en-hu/isolated	.claude/scripts/list-format-check.py	f3c85a79718d8fe0b919f409700135ad48ddb55b92a109de2f579a3e9cb84737
 claude/en-hu/isolated	.claude/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
@@ -1694,7 +1694,7 @@ claude/en-hu/isolated	.claude/scripts/main-ahead-check.py	63fa0e4c69a13061387c5e
 claude/en-hu/isolated	.claude/scripts/manual-test-gate-check.py	6b207abeddf71f61c71acfbb84f5e1400bcad19cca938451cb90f6971b75da4d
 claude/en-hu/isolated	.claude/scripts/phase-close-links.json	8a6004dacf5a8d17e15d071760afbd7836f27a80d1b101ed72f947cb6f88fc93
 claude/en-hu/isolated	.claude/scripts/phase-close.py	7f8d9604939260850eeef7919af6d404bf02c05d1a0490a3b7eb101d1e0c4ff1
-claude/en-hu/isolated	.claude/scripts/phase-commit.py	e8c8a8a39867e12b3752dff7c2c630b468a38ccdda3e68329939b088f417c473
+claude/en-hu/isolated	.claude/scripts/phase-commit.py	f142b2bbfa1573bb0e7edbaec11ef09cd9e601500ea4d05ed3f0b4814e1d5e7d
 claude/en-hu/isolated	.claude/scripts/plugin-input.schema.json	b0a051984685de1c6da6698978af1b86e22d29c8ecd422d1aa7966a13bd35841
 claude/en-hu/isolated	.claude/scripts/plugin-result.schema.json	3b0d4330476e96114849542388e5961bbe2d1ac59bdd00e100e812c2991c8a19
 claude/en-hu/isolated	.claude/scripts/plugin-run.py	f6f9d11473c5c2a1312a672d6dd02419427400792fe012c6451f039afc230f0e
@@ -1863,7 +1863,7 @@ claude/hu-en/isolated	.claude/scripts/finish-pr.py	11ec80d49b781a3834acb6469fedd
 claude/hu-en/isolated	.claude/scripts/framework_files.py	7cf1a9826b763d9e7507bf81b48573ae15a78596569141ade6a5f6f6e6e536e7
 claude/hu-en/isolated	.claude/scripts/git-preflight.py	d4f7abe55578b42bc9c6d4c89773837597bc122489c196ddff3d0125cd59e064
 claude/hu-en/isolated	.claude/scripts/issues-readme.md	c4ed9dc28a56613e1d7cd51c72bd6d2003ea0a0d2a04f7f723d3cb3a53fcd545
-claude/hu-en/isolated	.claude/scripts/lang-keys.json	3c552c834444b95df0e69bb67a9ee7b893b7126da32e671b1f721d9ed2294779
+claude/hu-en/isolated	.claude/scripts/lang-keys.json	6138c1d9c41f7a27bfa88269bdf9012cb69e06823566c7ce49abe789d017ffc6
 claude/hu-en/isolated	.claude/scripts/lang_keys.py	f5fecd33e6f2d08b15febfd4f217e904c74155ad009508d4d04d98766b6880e4
 claude/hu-en/isolated	.claude/scripts/list-format-check.py	f3c85a79718d8fe0b919f409700135ad48ddb55b92a109de2f579a3e9cb84737
 claude/hu-en/isolated	.claude/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
@@ -1871,7 +1871,7 @@ claude/hu-en/isolated	.claude/scripts/main-ahead-check.py	63fa0e4c69a13061387c5e
 claude/hu-en/isolated	.claude/scripts/manual-test-gate-check.py	6b207abeddf71f61c71acfbb84f5e1400bcad19cca938451cb90f6971b75da4d
 claude/hu-en/isolated	.claude/scripts/phase-close-links.json	6cab609b0c7897d1ca43d1902b76dddf54b5c6ebbe6b266f6138e89c9edbc144
 claude/hu-en/isolated	.claude/scripts/phase-close.py	7f8d9604939260850eeef7919af6d404bf02c05d1a0490a3b7eb101d1e0c4ff1
-claude/hu-en/isolated	.claude/scripts/phase-commit.py	e8c8a8a39867e12b3752dff7c2c630b468a38ccdda3e68329939b088f417c473
+claude/hu-en/isolated	.claude/scripts/phase-commit.py	f142b2bbfa1573bb0e7edbaec11ef09cd9e601500ea4d05ed3f0b4814e1d5e7d
 claude/hu-en/isolated	.claude/scripts/plugin-input.schema.json	b0a051984685de1c6da6698978af1b86e22d29c8ecd422d1aa7966a13bd35841
 claude/hu-en/isolated	.claude/scripts/plugin-result.schema.json	3b0d4330476e96114849542388e5961bbe2d1ac59bdd00e100e812c2991c8a19
 claude/hu-en/isolated	.claude/scripts/plugin-run.py	f6f9d11473c5c2a1312a672d6dd02419427400792fe012c6451f039afc230f0e
@@ -2040,7 +2040,7 @@ claude/hu-hu/isolated	.claude/scripts/finish-pr.py	11ec80d49b781a3834acb6469fedd
 claude/hu-hu/isolated	.claude/scripts/framework_files.py	7cf1a9826b763d9e7507bf81b48573ae15a78596569141ade6a5f6f6e6e536e7
 claude/hu-hu/isolated	.claude/scripts/git-preflight.py	d4f7abe55578b42bc9c6d4c89773837597bc122489c196ddff3d0125cd59e064
 claude/hu-hu/isolated	.claude/scripts/issues-readme.md	87230870e5c1125829464e1b62f7db80b6d4eb1c2eb61bf86d74251cdf65f8aa
-claude/hu-hu/isolated	.claude/scripts/lang-keys.json	331e44659f5855b69b06d8daf587a124b59eb8a22cbd67deb8b8d003dc6f0914
+claude/hu-hu/isolated	.claude/scripts/lang-keys.json	ea24910d41cda6ad91aadb3a5259de86aa4c2268e6da190b0968822308806dba
 claude/hu-hu/isolated	.claude/scripts/lang_keys.py	f5fecd33e6f2d08b15febfd4f217e904c74155ad009508d4d04d98766b6880e4
 claude/hu-hu/isolated	.claude/scripts/list-format-check.py	f3c85a79718d8fe0b919f409700135ad48ddb55b92a109de2f579a3e9cb84737
 claude/hu-hu/isolated	.claude/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
@@ -2048,7 +2048,7 @@ claude/hu-hu/isolated	.claude/scripts/main-ahead-check.py	63fa0e4c69a13061387c5e
 claude/hu-hu/isolated	.claude/scripts/manual-test-gate-check.py	6b207abeddf71f61c71acfbb84f5e1400bcad19cca938451cb90f6971b75da4d
 claude/hu-hu/isolated	.claude/scripts/phase-close-links.json	8a6004dacf5a8d17e15d071760afbd7836f27a80d1b101ed72f947cb6f88fc93
 claude/hu-hu/isolated	.claude/scripts/phase-close.py	7f8d9604939260850eeef7919af6d404bf02c05d1a0490a3b7eb101d1e0c4ff1
-claude/hu-hu/isolated	.claude/scripts/phase-commit.py	e8c8a8a39867e12b3752dff7c2c630b468a38ccdda3e68329939b088f417c473
+claude/hu-hu/isolated	.claude/scripts/phase-commit.py	f142b2bbfa1573bb0e7edbaec11ef09cd9e601500ea4d05ed3f0b4814e1d5e7d
 claude/hu-hu/isolated	.claude/scripts/plugin-input.schema.json	b0a051984685de1c6da6698978af1b86e22d29c8ecd422d1aa7966a13bd35841
 claude/hu-hu/isolated	.claude/scripts/plugin-result.schema.json	3b0d4330476e96114849542388e5961bbe2d1ac59bdd00e100e812c2991c8a19
 claude/hu-hu/isolated	.claude/scripts/plugin-run.py	f6f9d11473c5c2a1312a672d6dd02419427400792fe012c6451f039afc230f0e
@@ -2247,7 +2247,7 @@ codex/en-en/isolated	.codex/scripts/finish-pr.py	11ec80d49b781a3834acb6469fedd47
 codex/en-en/isolated	.codex/scripts/framework_files.py	7cf1a9826b763d9e7507bf81b48573ae15a78596569141ade6a5f6f6e6e536e7
 codex/en-en/isolated	.codex/scripts/git-preflight.py	d4f7abe55578b42bc9c6d4c89773837597bc122489c196ddff3d0125cd59e064
 codex/en-en/isolated	.codex/scripts/issues-readme.md	c4ed9dc28a56613e1d7cd51c72bd6d2003ea0a0d2a04f7f723d3cb3a53fcd545
-codex/en-en/isolated	.codex/scripts/lang-keys.json	3c552c834444b95df0e69bb67a9ee7b893b7126da32e671b1f721d9ed2294779
+codex/en-en/isolated	.codex/scripts/lang-keys.json	6138c1d9c41f7a27bfa88269bdf9012cb69e06823566c7ce49abe789d017ffc6
 codex/en-en/isolated	.codex/scripts/lang_keys.py	f5fecd33e6f2d08b15febfd4f217e904c74155ad009508d4d04d98766b6880e4
 codex/en-en/isolated	.codex/scripts/list-format-check.py	f3c85a79718d8fe0b919f409700135ad48ddb55b92a109de2f579a3e9cb84737
 codex/en-en/isolated	.codex/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
@@ -2255,7 +2255,7 @@ codex/en-en/isolated	.codex/scripts/main-ahead-check.py	63fa0e4c69a13061387c5eb0
 codex/en-en/isolated	.codex/scripts/manual-test-gate-check.py	6b207abeddf71f61c71acfbb84f5e1400bcad19cca938451cb90f6971b75da4d
 codex/en-en/isolated	.codex/scripts/phase-close-links.json	6cab609b0c7897d1ca43d1902b76dddf54b5c6ebbe6b266f6138e89c9edbc144
 codex/en-en/isolated	.codex/scripts/phase-close.py	7f8d9604939260850eeef7919af6d404bf02c05d1a0490a3b7eb101d1e0c4ff1
-codex/en-en/isolated	.codex/scripts/phase-commit.py	e8c8a8a39867e12b3752dff7c2c630b468a38ccdda3e68329939b088f417c473
+codex/en-en/isolated	.codex/scripts/phase-commit.py	f142b2bbfa1573bb0e7edbaec11ef09cd9e601500ea4d05ed3f0b4814e1d5e7d
 codex/en-en/isolated	.codex/scripts/plugin-input.schema.json	b0a051984685de1c6da6698978af1b86e22d29c8ecd422d1aa7966a13bd35841
 codex/en-en/isolated	.codex/scripts/plugin-result.schema.json	3b0d4330476e96114849542388e5961bbe2d1ac59bdd00e100e812c2991c8a19
 codex/en-en/isolated	.codex/scripts/plugin-run.py	f6f9d11473c5c2a1312a672d6dd02419427400792fe012c6451f039afc230f0e
@@ -2423,7 +2423,7 @@ codex/en-hu/isolated	.codex/scripts/finish-pr.py	11ec80d49b781a3834acb6469fedd47
 codex/en-hu/isolated	.codex/scripts/framework_files.py	7cf1a9826b763d9e7507bf81b48573ae15a78596569141ade6a5f6f6e6e536e7
 codex/en-hu/isolated	.codex/scripts/git-preflight.py	d4f7abe55578b42bc9c6d4c89773837597bc122489c196ddff3d0125cd59e064
 codex/en-hu/isolated	.codex/scripts/issues-readme.md	87230870e5c1125829464e1b62f7db80b6d4eb1c2eb61bf86d74251cdf65f8aa
-codex/en-hu/isolated	.codex/scripts/lang-keys.json	331e44659f5855b69b06d8daf587a124b59eb8a22cbd67deb8b8d003dc6f0914
+codex/en-hu/isolated	.codex/scripts/lang-keys.json	ea24910d41cda6ad91aadb3a5259de86aa4c2268e6da190b0968822308806dba
 codex/en-hu/isolated	.codex/scripts/lang_keys.py	f5fecd33e6f2d08b15febfd4f217e904c74155ad009508d4d04d98766b6880e4
 codex/en-hu/isolated	.codex/scripts/list-format-check.py	f3c85a79718d8fe0b919f409700135ad48ddb55b92a109de2f579a3e9cb84737
 codex/en-hu/isolated	.codex/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
@@ -2431,7 +2431,7 @@ codex/en-hu/isolated	.codex/scripts/main-ahead-check.py	63fa0e4c69a13061387c5eb0
 codex/en-hu/isolated	.codex/scripts/manual-test-gate-check.py	6b207abeddf71f61c71acfbb84f5e1400bcad19cca938451cb90f6971b75da4d
 codex/en-hu/isolated	.codex/scripts/phase-close-links.json	8a6004dacf5a8d17e15d071760afbd7836f27a80d1b101ed72f947cb6f88fc93
 codex/en-hu/isolated	.codex/scripts/phase-close.py	7f8d9604939260850eeef7919af6d404bf02c05d1a0490a3b7eb101d1e0c4ff1
-codex/en-hu/isolated	.codex/scripts/phase-commit.py	e8c8a8a39867e12b3752dff7c2c630b468a38ccdda3e68329939b088f417c473
+codex/en-hu/isolated	.codex/scripts/phase-commit.py	f142b2bbfa1573bb0e7edbaec11ef09cd9e601500ea4d05ed3f0b4814e1d5e7d
 codex/en-hu/isolated	.codex/scripts/plugin-input.schema.json	b0a051984685de1c6da6698978af1b86e22d29c8ecd422d1aa7966a13bd35841
 codex/en-hu/isolated	.codex/scripts/plugin-result.schema.json	3b0d4330476e96114849542388e5961bbe2d1ac59bdd00e100e812c2991c8a19
 codex/en-hu/isolated	.codex/scripts/plugin-run.py	f6f9d11473c5c2a1312a672d6dd02419427400792fe012c6451f039afc230f0e
@@ -2599,7 +2599,7 @@ codex/hu-en/isolated	.codex/scripts/finish-pr.py	11ec80d49b781a3834acb6469fedd47
 codex/hu-en/isolated	.codex/scripts/framework_files.py	7cf1a9826b763d9e7507bf81b48573ae15a78596569141ade6a5f6f6e6e536e7
 codex/hu-en/isolated	.codex/scripts/git-preflight.py	d4f7abe55578b42bc9c6d4c89773837597bc122489c196ddff3d0125cd59e064
 codex/hu-en/isolated	.codex/scripts/issues-readme.md	c4ed9dc28a56613e1d7cd51c72bd6d2003ea0a0d2a04f7f723d3cb3a53fcd545
-codex/hu-en/isolated	.codex/scripts/lang-keys.json	3c552c834444b95df0e69bb67a9ee7b893b7126da32e671b1f721d9ed2294779
+codex/hu-en/isolated	.codex/scripts/lang-keys.json	6138c1d9c41f7a27bfa88269bdf9012cb69e06823566c7ce49abe789d017ffc6
 codex/hu-en/isolated	.codex/scripts/lang_keys.py	f5fecd33e6f2d08b15febfd4f217e904c74155ad009508d4d04d98766b6880e4
 codex/hu-en/isolated	.codex/scripts/list-format-check.py	f3c85a79718d8fe0b919f409700135ad48ddb55b92a109de2f579a3e9cb84737
 codex/hu-en/isolated	.codex/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
@@ -2607,7 +2607,7 @@ codex/hu-en/isolated	.codex/scripts/main-ahead-check.py	63fa0e4c69a13061387c5eb0
 codex/hu-en/isolated	.codex/scripts/manual-test-gate-check.py	6b207abeddf71f61c71acfbb84f5e1400bcad19cca938451cb90f6971b75da4d
 codex/hu-en/isolated	.codex/scripts/phase-close-links.json	6cab609b0c7897d1ca43d1902b76dddf54b5c6ebbe6b266f6138e89c9edbc144
 codex/hu-en/isolated	.codex/scripts/phase-close.py	7f8d9604939260850eeef7919af6d404bf02c05d1a0490a3b7eb101d1e0c4ff1
-codex/hu-en/isolated	.codex/scripts/phase-commit.py	e8c8a8a39867e12b3752dff7c2c630b468a38ccdda3e68329939b088f417c473
+codex/hu-en/isolated	.codex/scripts/phase-commit.py	f142b2bbfa1573bb0e7edbaec11ef09cd9e601500ea4d05ed3f0b4814e1d5e7d
 codex/hu-en/isolated	.codex/scripts/plugin-input.schema.json	b0a051984685de1c6da6698978af1b86e22d29c8ecd422d1aa7966a13bd35841
 codex/hu-en/isolated	.codex/scripts/plugin-result.schema.json	3b0d4330476e96114849542388e5961bbe2d1ac59bdd00e100e812c2991c8a19
 codex/hu-en/isolated	.codex/scripts/plugin-run.py	f6f9d11473c5c2a1312a672d6dd02419427400792fe012c6451f039afc230f0e
@@ -2775,7 +2775,7 @@ codex/hu-hu/isolated	.codex/scripts/finish-pr.py	11ec80d49b781a3834acb6469fedd47
 codex/hu-hu/isolated	.codex/scripts/framework_files.py	7cf1a9826b763d9e7507bf81b48573ae15a78596569141ade6a5f6f6e6e536e7
 codex/hu-hu/isolated	.codex/scripts/git-preflight.py	d4f7abe55578b42bc9c6d4c89773837597bc122489c196ddff3d0125cd59e064
 codex/hu-hu/isolated	.codex/scripts/issues-readme.md	87230870e5c1125829464e1b62f7db80b6d4eb1c2eb61bf86d74251cdf65f8aa
-codex/hu-hu/isolated	.codex/scripts/lang-keys.json	331e44659f5855b69b06d8daf587a124b59eb8a22cbd67deb8b8d003dc6f0914
+codex/hu-hu/isolated	.codex/scripts/lang-keys.json	ea24910d41cda6ad91aadb3a5259de86aa4c2268e6da190b0968822308806dba
 codex/hu-hu/isolated	.codex/scripts/lang_keys.py	f5fecd33e6f2d08b15febfd4f217e904c74155ad009508d4d04d98766b6880e4
 codex/hu-hu/isolated	.codex/scripts/list-format-check.py	f3c85a79718d8fe0b919f409700135ad48ddb55b92a109de2f579a3e9cb84737
 codex/hu-hu/isolated	.codex/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
@@ -2783,7 +2783,7 @@ codex/hu-hu/isolated	.codex/scripts/main-ahead-check.py	63fa0e4c69a13061387c5eb0
 codex/hu-hu/isolated	.codex/scripts/manual-test-gate-check.py	6b207abeddf71f61c71acfbb84f5e1400bcad19cca938451cb90f6971b75da4d
 codex/hu-hu/isolated	.codex/scripts/phase-close-links.json	8a6004dacf5a8d17e15d071760afbd7836f27a80d1b101ed72f947cb6f88fc93
 codex/hu-hu/isolated	.codex/scripts/phase-close.py	7f8d9604939260850eeef7919af6d404bf02c05d1a0490a3b7eb101d1e0c4ff1
-codex/hu-hu/isolated	.codex/scripts/phase-commit.py	e8c8a8a39867e12b3752dff7c2c630b468a38ccdda3e68329939b088f417c473
+codex/hu-hu/isolated	.codex/scripts/phase-commit.py	f142b2bbfa1573bb0e7edbaec11ef09cd9e601500ea4d05ed3f0b4814e1d5e7d
 codex/hu-hu/isolated	.codex/scripts/plugin-input.schema.json	b0a051984685de1c6da6698978af1b86e22d29c8ecd422d1aa7966a13bd35841
 codex/hu-hu/isolated	.codex/scripts/plugin-result.schema.json	3b0d4330476e96114849542388e5961bbe2d1ac59bdd00e100e812c2991c8a19
 codex/hu-hu/isolated	.codex/scripts/plugin-run.py	f6f9d11473c5c2a1312a672d6dd02419427400792fe012c6451f039afc230f0e
@@ -2922,7 +2922,7 @@ copilot/en-en/isolated	.github/scripts/finish-pr.py	11ec80d49b781a3834acb6469fed
 copilot/en-en/isolated	.github/scripts/framework_files.py	7cf1a9826b763d9e7507bf81b48573ae15a78596569141ade6a5f6f6e6e536e7
 copilot/en-en/isolated	.github/scripts/git-preflight.py	d4f7abe55578b42bc9c6d4c89773837597bc122489c196ddff3d0125cd59e064
 copilot/en-en/isolated	.github/scripts/issues-readme.md	c4ed9dc28a56613e1d7cd51c72bd6d2003ea0a0d2a04f7f723d3cb3a53fcd545
-copilot/en-en/isolated	.github/scripts/lang-keys.json	3c552c834444b95df0e69bb67a9ee7b893b7126da32e671b1f721d9ed2294779
+copilot/en-en/isolated	.github/scripts/lang-keys.json	6138c1d9c41f7a27bfa88269bdf9012cb69e06823566c7ce49abe789d017ffc6
 copilot/en-en/isolated	.github/scripts/lang_keys.py	f5fecd33e6f2d08b15febfd4f217e904c74155ad009508d4d04d98766b6880e4
 copilot/en-en/isolated	.github/scripts/list-format-check.py	f3c85a79718d8fe0b919f409700135ad48ddb55b92a109de2f579a3e9cb84737
 copilot/en-en/isolated	.github/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
@@ -2930,7 +2930,7 @@ copilot/en-en/isolated	.github/scripts/main-ahead-check.py	63fa0e4c69a13061387c5
 copilot/en-en/isolated	.github/scripts/manual-test-gate-check.py	6b207abeddf71f61c71acfbb84f5e1400bcad19cca938451cb90f6971b75da4d
 copilot/en-en/isolated	.github/scripts/phase-close-links.json	6cab609b0c7897d1ca43d1902b76dddf54b5c6ebbe6b266f6138e89c9edbc144
 copilot/en-en/isolated	.github/scripts/phase-close.py	7f8d9604939260850eeef7919af6d404bf02c05d1a0490a3b7eb101d1e0c4ff1
-copilot/en-en/isolated	.github/scripts/phase-commit.py	e8c8a8a39867e12b3752dff7c2c630b468a38ccdda3e68329939b088f417c473
+copilot/en-en/isolated	.github/scripts/phase-commit.py	f142b2bbfa1573bb0e7edbaec11ef09cd9e601500ea4d05ed3f0b4814e1d5e7d
 copilot/en-en/isolated	.github/scripts/phase-effort.json	5f538b7d92eac70737d9982e7b28e78cadd205276f4e2fd24fa8dc65e6c2a34b
 copilot/en-en/isolated	.github/scripts/plugin-input.schema.json	b0a051984685de1c6da6698978af1b86e22d29c8ecd422d1aa7966a13bd35841
 copilot/en-en/isolated	.github/scripts/plugin-result.schema.json	3b0d4330476e96114849542388e5961bbe2d1ac59bdd00e100e812c2991c8a19
@@ -3100,7 +3100,7 @@ copilot/en-hu/isolated	.github/scripts/finish-pr.py	11ec80d49b781a3834acb6469fed
 copilot/en-hu/isolated	.github/scripts/framework_files.py	7cf1a9826b763d9e7507bf81b48573ae15a78596569141ade6a5f6f6e6e536e7
 copilot/en-hu/isolated	.github/scripts/git-preflight.py	d4f7abe55578b42bc9c6d4c89773837597bc122489c196ddff3d0125cd59e064
 copilot/en-hu/isolated	.github/scripts/issues-readme.md	87230870e5c1125829464e1b62f7db80b6d4eb1c2eb61bf86d74251cdf65f8aa
-copilot/en-hu/isolated	.github/scripts/lang-keys.json	331e44659f5855b69b06d8daf587a124b59eb8a22cbd67deb8b8d003dc6f0914
+copilot/en-hu/isolated	.github/scripts/lang-keys.json	ea24910d41cda6ad91aadb3a5259de86aa4c2268e6da190b0968822308806dba
 copilot/en-hu/isolated	.github/scripts/lang_keys.py	f5fecd33e6f2d08b15febfd4f217e904c74155ad009508d4d04d98766b6880e4
 copilot/en-hu/isolated	.github/scripts/list-format-check.py	f3c85a79718d8fe0b919f409700135ad48ddb55b92a109de2f579a3e9cb84737
 copilot/en-hu/isolated	.github/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
@@ -3108,7 +3108,7 @@ copilot/en-hu/isolated	.github/scripts/main-ahead-check.py	63fa0e4c69a13061387c5
 copilot/en-hu/isolated	.github/scripts/manual-test-gate-check.py	6b207abeddf71f61c71acfbb84f5e1400bcad19cca938451cb90f6971b75da4d
 copilot/en-hu/isolated	.github/scripts/phase-close-links.json	8a6004dacf5a8d17e15d071760afbd7836f27a80d1b101ed72f947cb6f88fc93
 copilot/en-hu/isolated	.github/scripts/phase-close.py	7f8d9604939260850eeef7919af6d404bf02c05d1a0490a3b7eb101d1e0c4ff1
-copilot/en-hu/isolated	.github/scripts/phase-commit.py	e8c8a8a39867e12b3752dff7c2c630b468a38ccdda3e68329939b088f417c473
+copilot/en-hu/isolated	.github/scripts/phase-commit.py	f142b2bbfa1573bb0e7edbaec11ef09cd9e601500ea4d05ed3f0b4814e1d5e7d
 copilot/en-hu/isolated	.github/scripts/phase-effort.json	5f538b7d92eac70737d9982e7b28e78cadd205276f4e2fd24fa8dc65e6c2a34b
 copilot/en-hu/isolated	.github/scripts/plugin-input.schema.json	b0a051984685de1c6da6698978af1b86e22d29c8ecd422d1aa7966a13bd35841
 copilot/en-hu/isolated	.github/scripts/plugin-result.schema.json	3b0d4330476e96114849542388e5961bbe2d1ac59bdd00e100e812c2991c8a19
@@ -3278,7 +3278,7 @@ copilot/hu-en/isolated	.github/scripts/finish-pr.py	11ec80d49b781a3834acb6469fed
 copilot/hu-en/isolated	.github/scripts/framework_files.py	7cf1a9826b763d9e7507bf81b48573ae15a78596569141ade6a5f6f6e6e536e7
 copilot/hu-en/isolated	.github/scripts/git-preflight.py	d4f7abe55578b42bc9c6d4c89773837597bc122489c196ddff3d0125cd59e064
 copilot/hu-en/isolated	.github/scripts/issues-readme.md	c4ed9dc28a56613e1d7cd51c72bd6d2003ea0a0d2a04f7f723d3cb3a53fcd545
-copilot/hu-en/isolated	.github/scripts/lang-keys.json	3c552c834444b95df0e69bb67a9ee7b893b7126da32e671b1f721d9ed2294779
+copilot/hu-en/isolated	.github/scripts/lang-keys.json	6138c1d9c41f7a27bfa88269bdf9012cb69e06823566c7ce49abe789d017ffc6
 copilot/hu-en/isolated	.github/scripts/lang_keys.py	f5fecd33e6f2d08b15febfd4f217e904c74155ad009508d4d04d98766b6880e4
 copilot/hu-en/isolated	.github/scripts/list-format-check.py	f3c85a79718d8fe0b919f409700135ad48ddb55b92a109de2f579a3e9cb84737
 copilot/hu-en/isolated	.github/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
@@ -3286,7 +3286,7 @@ copilot/hu-en/isolated	.github/scripts/main-ahead-check.py	63fa0e4c69a13061387c5
 copilot/hu-en/isolated	.github/scripts/manual-test-gate-check.py	6b207abeddf71f61c71acfbb84f5e1400bcad19cca938451cb90f6971b75da4d
 copilot/hu-en/isolated	.github/scripts/phase-close-links.json	6cab609b0c7897d1ca43d1902b76dddf54b5c6ebbe6b266f6138e89c9edbc144
 copilot/hu-en/isolated	.github/scripts/phase-close.py	7f8d9604939260850eeef7919af6d404bf02c05d1a0490a3b7eb101d1e0c4ff1
-copilot/hu-en/isolated	.github/scripts/phase-commit.py	e8c8a8a39867e12b3752dff7c2c630b468a38ccdda3e68329939b088f417c473
+copilot/hu-en/isolated	.github/scripts/phase-commit.py	f142b2bbfa1573bb0e7edbaec11ef09cd9e601500ea4d05ed3f0b4814e1d5e7d
 copilot/hu-en/isolated	.github/scripts/phase-effort.json	5f538b7d92eac70737d9982e7b28e78cadd205276f4e2fd24fa8dc65e6c2a34b
 copilot/hu-en/isolated	.github/scripts/plugin-input.schema.json	b0a051984685de1c6da6698978af1b86e22d29c8ecd422d1aa7966a13bd35841
 copilot/hu-en/isolated	.github/scripts/plugin-result.schema.json	3b0d4330476e96114849542388e5961bbe2d1ac59bdd00e100e812c2991c8a19
@@ -3456,7 +3456,7 @@ copilot/hu-hu/isolated	.github/scripts/finish-pr.py	11ec80d49b781a3834acb6469fed
 copilot/hu-hu/isolated	.github/scripts/framework_files.py	7cf1a9826b763d9e7507bf81b48573ae15a78596569141ade6a5f6f6e6e536e7
 copilot/hu-hu/isolated	.github/scripts/git-preflight.py	d4f7abe55578b42bc9c6d4c89773837597bc122489c196ddff3d0125cd59e064
 copilot/hu-hu/isolated	.github/scripts/issues-readme.md	87230870e5c1125829464e1b62f7db80b6d4eb1c2eb61bf86d74251cdf65f8aa
-copilot/hu-hu/isolated	.github/scripts/lang-keys.json	331e44659f5855b69b06d8daf587a124b59eb8a22cbd67deb8b8d003dc6f0914
+copilot/hu-hu/isolated	.github/scripts/lang-keys.json	ea24910d41cda6ad91aadb3a5259de86aa4c2268e6da190b0968822308806dba
 copilot/hu-hu/isolated	.github/scripts/lang_keys.py	f5fecd33e6f2d08b15febfd4f217e904c74155ad009508d4d04d98766b6880e4
 copilot/hu-hu/isolated	.github/scripts/list-format-check.py	f3c85a79718d8fe0b919f409700135ad48ddb55b92a109de2f579a3e9cb84737
 copilot/hu-hu/isolated	.github/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
@@ -3464,7 +3464,7 @@ copilot/hu-hu/isolated	.github/scripts/main-ahead-check.py	63fa0e4c69a13061387c5
 copilot/hu-hu/isolated	.github/scripts/manual-test-gate-check.py	6b207abeddf71f61c71acfbb84f5e1400bcad19cca938451cb90f6971b75da4d
 copilot/hu-hu/isolated	.github/scripts/phase-close-links.json	8a6004dacf5a8d17e15d071760afbd7836f27a80d1b101ed72f947cb6f88fc93
 copilot/hu-hu/isolated	.github/scripts/phase-close.py	7f8d9604939260850eeef7919af6d404bf02c05d1a0490a3b7eb101d1e0c4ff1
-copilot/hu-hu/isolated	.github/scripts/phase-commit.py	e8c8a8a39867e12b3752dff7c2c630b468a38ccdda3e68329939b088f417c473
+copilot/hu-hu/isolated	.github/scripts/phase-commit.py	f142b2bbfa1573bb0e7edbaec11ef09cd9e601500ea4d05ed3f0b4814e1d5e7d
 copilot/hu-hu/isolated	.github/scripts/phase-effort.json	5f538b7d92eac70737d9982e7b28e78cadd205276f4e2fd24fa8dc65e6c2a34b
 copilot/hu-hu/isolated	.github/scripts/plugin-input.schema.json	b0a051984685de1c6da6698978af1b86e22d29c8ecd422d1aa7966a13bd35841
 copilot/hu-hu/isolated	.github/scripts/plugin-result.schema.json	3b0d4330476e96114849542388e5961bbe2d1ac59bdd00e100e812c2991c8a19
@@ -3633,7 +3633,7 @@ cursor/en-en/isolated	.cursor/scripts/finish-pr.py	11ec80d49b781a3834acb6469fedd
 cursor/en-en/isolated	.cursor/scripts/framework_files.py	7cf1a9826b763d9e7507bf81b48573ae15a78596569141ade6a5f6f6e6e536e7
 cursor/en-en/isolated	.cursor/scripts/git-preflight.py	d4f7abe55578b42bc9c6d4c89773837597bc122489c196ddff3d0125cd59e064
 cursor/en-en/isolated	.cursor/scripts/issues-readme.md	c4ed9dc28a56613e1d7cd51c72bd6d2003ea0a0d2a04f7f723d3cb3a53fcd545
-cursor/en-en/isolated	.cursor/scripts/lang-keys.json	3c552c834444b95df0e69bb67a9ee7b893b7126da32e671b1f721d9ed2294779
+cursor/en-en/isolated	.cursor/scripts/lang-keys.json	6138c1d9c41f7a27bfa88269bdf9012cb69e06823566c7ce49abe789d017ffc6
 cursor/en-en/isolated	.cursor/scripts/lang_keys.py	f5fecd33e6f2d08b15febfd4f217e904c74155ad009508d4d04d98766b6880e4
 cursor/en-en/isolated	.cursor/scripts/list-format-check.py	f3c85a79718d8fe0b919f409700135ad48ddb55b92a109de2f579a3e9cb84737
 cursor/en-en/isolated	.cursor/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
@@ -3641,7 +3641,7 @@ cursor/en-en/isolated	.cursor/scripts/main-ahead-check.py	63fa0e4c69a13061387c5e
 cursor/en-en/isolated	.cursor/scripts/manual-test-gate-check.py	6b207abeddf71f61c71acfbb84f5e1400bcad19cca938451cb90f6971b75da4d
 cursor/en-en/isolated	.cursor/scripts/phase-close-links.json	6cab609b0c7897d1ca43d1902b76dddf54b5c6ebbe6b266f6138e89c9edbc144
 cursor/en-en/isolated	.cursor/scripts/phase-close.py	7f8d9604939260850eeef7919af6d404bf02c05d1a0490a3b7eb101d1e0c4ff1
-cursor/en-en/isolated	.cursor/scripts/phase-commit.py	e8c8a8a39867e12b3752dff7c2c630b468a38ccdda3e68329939b088f417c473
+cursor/en-en/isolated	.cursor/scripts/phase-commit.py	f142b2bbfa1573bb0e7edbaec11ef09cd9e601500ea4d05ed3f0b4814e1d5e7d
 cursor/en-en/isolated	.cursor/scripts/plugin-input.schema.json	b0a051984685de1c6da6698978af1b86e22d29c8ecd422d1aa7966a13bd35841
 cursor/en-en/isolated	.cursor/scripts/plugin-result.schema.json	3b0d4330476e96114849542388e5961bbe2d1ac59bdd00e100e812c2991c8a19
 cursor/en-en/isolated	.cursor/scripts/plugin-run.py	f6f9d11473c5c2a1312a672d6dd02419427400792fe012c6451f039afc230f0e
@@ -3809,7 +3809,7 @@ cursor/en-hu/isolated	.cursor/scripts/finish-pr.py	11ec80d49b781a3834acb6469fedd
 cursor/en-hu/isolated	.cursor/scripts/framework_files.py	7cf1a9826b763d9e7507bf81b48573ae15a78596569141ade6a5f6f6e6e536e7
 cursor/en-hu/isolated	.cursor/scripts/git-preflight.py	d4f7abe55578b42bc9c6d4c89773837597bc122489c196ddff3d0125cd59e064
 cursor/en-hu/isolated	.cursor/scripts/issues-readme.md	87230870e5c1125829464e1b62f7db80b6d4eb1c2eb61bf86d74251cdf65f8aa
-cursor/en-hu/isolated	.cursor/scripts/lang-keys.json	331e44659f5855b69b06d8daf587a124b59eb8a22cbd67deb8b8d003dc6f0914
+cursor/en-hu/isolated	.cursor/scripts/lang-keys.json	ea24910d41cda6ad91aadb3a5259de86aa4c2268e6da190b0968822308806dba
 cursor/en-hu/isolated	.cursor/scripts/lang_keys.py	f5fecd33e6f2d08b15febfd4f217e904c74155ad009508d4d04d98766b6880e4
 cursor/en-hu/isolated	.cursor/scripts/list-format-check.py	f3c85a79718d8fe0b919f409700135ad48ddb55b92a109de2f579a3e9cb84737
 cursor/en-hu/isolated	.cursor/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
@@ -3817,7 +3817,7 @@ cursor/en-hu/isolated	.cursor/scripts/main-ahead-check.py	63fa0e4c69a13061387c5e
 cursor/en-hu/isolated	.cursor/scripts/manual-test-gate-check.py	6b207abeddf71f61c71acfbb84f5e1400bcad19cca938451cb90f6971b75da4d
 cursor/en-hu/isolated	.cursor/scripts/phase-close-links.json	8a6004dacf5a8d17e15d071760afbd7836f27a80d1b101ed72f947cb6f88fc93
 cursor/en-hu/isolated	.cursor/scripts/phase-close.py	7f8d9604939260850eeef7919af6d404bf02c05d1a0490a3b7eb101d1e0c4ff1
-cursor/en-hu/isolated	.cursor/scripts/phase-commit.py	e8c8a8a39867e12b3752dff7c2c630b468a38ccdda3e68329939b088f417c473
+cursor/en-hu/isolated	.cursor/scripts/phase-commit.py	f142b2bbfa1573bb0e7edbaec11ef09cd9e601500ea4d05ed3f0b4814e1d5e7d
 cursor/en-hu/isolated	.cursor/scripts/plugin-input.schema.json	b0a051984685de1c6da6698978af1b86e22d29c8ecd422d1aa7966a13bd35841
 cursor/en-hu/isolated	.cursor/scripts/plugin-result.schema.json	3b0d4330476e96114849542388e5961bbe2d1ac59bdd00e100e812c2991c8a19
 cursor/en-hu/isolated	.cursor/scripts/plugin-run.py	f6f9d11473c5c2a1312a672d6dd02419427400792fe012c6451f039afc230f0e
@@ -3985,7 +3985,7 @@ cursor/hu-en/isolated	.cursor/scripts/finish-pr.py	11ec80d49b781a3834acb6469fedd
 cursor/hu-en/isolated	.cursor/scripts/framework_files.py	7cf1a9826b763d9e7507bf81b48573ae15a78596569141ade6a5f6f6e6e536e7
 cursor/hu-en/isolated	.cursor/scripts/git-preflight.py	d4f7abe55578b42bc9c6d4c89773837597bc122489c196ddff3d0125cd59e064
 cursor/hu-en/isolated	.cursor/scripts/issues-readme.md	c4ed9dc28a56613e1d7cd51c72bd6d2003ea0a0d2a04f7f723d3cb3a53fcd545
-cursor/hu-en/isolated	.cursor/scripts/lang-keys.json	3c552c834444b95df0e69bb67a9ee7b893b7126da32e671b1f721d9ed2294779
+cursor/hu-en/isolated	.cursor/scripts/lang-keys.json	6138c1d9c41f7a27bfa88269bdf9012cb69e06823566c7ce49abe789d017ffc6
 cursor/hu-en/isolated	.cursor/scripts/lang_keys.py	f5fecd33e6f2d08b15febfd4f217e904c74155ad009508d4d04d98766b6880e4
 cursor/hu-en/isolated	.cursor/scripts/list-format-check.py	f3c85a79718d8fe0b919f409700135ad48ddb55b92a109de2f579a3e9cb84737
 cursor/hu-en/isolated	.cursor/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
@@ -3993,7 +3993,7 @@ cursor/hu-en/isolated	.cursor/scripts/main-ahead-check.py	63fa0e4c69a13061387c5e
 cursor/hu-en/isolated	.cursor/scripts/manual-test-gate-check.py	6b207abeddf71f61c71acfbb84f5e1400bcad19cca938451cb90f6971b75da4d
 cursor/hu-en/isolated	.cursor/scripts/phase-close-links.json	6cab609b0c7897d1ca43d1902b76dddf54b5c6ebbe6b266f6138e89c9edbc144
 cursor/hu-en/isolated	.cursor/scripts/phase-close.py	7f8d9604939260850eeef7919af6d404bf02c05d1a0490a3b7eb101d1e0c4ff1
-cursor/hu-en/isolated	.cursor/scripts/phase-commit.py	e8c8a8a39867e12b3752dff7c2c630b468a38ccdda3e68329939b088f417c473
+cursor/hu-en/isolated	.cursor/scripts/phase-commit.py	f142b2bbfa1573bb0e7edbaec11ef09cd9e601500ea4d05ed3f0b4814e1d5e7d
 cursor/hu-en/isolated	.cursor/scripts/plugin-input.schema.json	b0a051984685de1c6da6698978af1b86e22d29c8ecd422d1aa7966a13bd35841
 cursor/hu-en/isolated	.cursor/scripts/plugin-result.schema.json	3b0d4330476e96114849542388e5961bbe2d1ac59bdd00e100e812c2991c8a19
 cursor/hu-en/isolated	.cursor/scripts/plugin-run.py	f6f9d11473c5c2a1312a672d6dd02419427400792fe012c6451f039afc230f0e
@@ -4161,7 +4161,7 @@ cursor/hu-hu/isolated	.cursor/scripts/finish-pr.py	11ec80d49b781a3834acb6469fedd
 cursor/hu-hu/isolated	.cursor/scripts/framework_files.py	7cf1a9826b763d9e7507bf81b48573ae15a78596569141ade6a5f6f6e6e536e7
 cursor/hu-hu/isolated	.cursor/scripts/git-preflight.py	d4f7abe55578b42bc9c6d4c89773837597bc122489c196ddff3d0125cd59e064
 cursor/hu-hu/isolated	.cursor/scripts/issues-readme.md	87230870e5c1125829464e1b62f7db80b6d4eb1c2eb61bf86d74251cdf65f8aa
-cursor/hu-hu/isolated	.cursor/scripts/lang-keys.json	331e44659f5855b69b06d8daf587a124b59eb8a22cbd67deb8b8d003dc6f0914
+cursor/hu-hu/isolated	.cursor/scripts/lang-keys.json	ea24910d41cda6ad91aadb3a5259de86aa4c2268e6da190b0968822308806dba
 cursor/hu-hu/isolated	.cursor/scripts/lang_keys.py	f5fecd33e6f2d08b15febfd4f217e904c74155ad009508d4d04d98766b6880e4
 cursor/hu-hu/isolated	.cursor/scripts/list-format-check.py	f3c85a79718d8fe0b919f409700135ad48ddb55b92a109de2f579a3e9cb84737
 cursor/hu-hu/isolated	.cursor/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
@@ -4169,7 +4169,7 @@ cursor/hu-hu/isolated	.cursor/scripts/main-ahead-check.py	63fa0e4c69a13061387c5e
 cursor/hu-hu/isolated	.cursor/scripts/manual-test-gate-check.py	6b207abeddf71f61c71acfbb84f5e1400bcad19cca938451cb90f6971b75da4d
 cursor/hu-hu/isolated	.cursor/scripts/phase-close-links.json	8a6004dacf5a8d17e15d071760afbd7836f27a80d1b101ed72f947cb6f88fc93
 cursor/hu-hu/isolated	.cursor/scripts/phase-close.py	7f8d9604939260850eeef7919af6d404bf02c05d1a0490a3b7eb101d1e0c4ff1
-cursor/hu-hu/isolated	.cursor/scripts/phase-commit.py	e8c8a8a39867e12b3752dff7c2c630b468a38ccdda3e68329939b088f417c473
+cursor/hu-hu/isolated	.cursor/scripts/phase-commit.py	f142b2bbfa1573bb0e7edbaec11ef09cd9e601500ea4d05ed3f0b4814e1d5e7d
 cursor/hu-hu/isolated	.cursor/scripts/plugin-input.schema.json	b0a051984685de1c6da6698978af1b86e22d29c8ecd422d1aa7966a13bd35841
 cursor/hu-hu/isolated	.cursor/scripts/plugin-result.schema.json	3b0d4330476e96114849542388e5961bbe2d1ac59bdd00e100e812c2991c8a19
 cursor/hu-hu/isolated	.cursor/scripts/plugin-run.py	f6f9d11473c5c2a1312a672d6dd02419427400792fe012c6451f039afc230f0e

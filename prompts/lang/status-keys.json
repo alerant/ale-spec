@@ -3251,7 +3251,8 @@
       "cc_up_migrate_next": "Következik: a régi teszt-leltár (`{path}`) átalakítása — `python3 <platform-scripts-mappa>/test-inventory-check.py --migrate` (a kiírt régi → új azonosítókkal javítsd egy nyitott ciklus `plan.md`-jének és `manual-test-plan.md`-jének hivatkozásait).",
       "dod_via_plan_cmd": "parancs (a terv láncán: Spec-lefedettség → forgatókönyv lépése): `{cmd}`",
       "trr_nothing_fixed": "Egyetlen tétel sem javult (a javító ESZKALÁCIÓ / KÉRDÉS sorral tért vissza): nincs 2. kör — `training-round.py accept` (a tételek nyitva maradnak).",
-      "trr_fixer_prompt": "  A javító utasítása — SZÓ SZERINT ezt add át, saját kiegészítés és korlátozás nélkül (a tétel teendőjét a munkalista mondja):\n  „Javító mód. Munkalista: {worklist} · a kör mappája: {round}. Javítsd a munkalista neked szóló tételeit, úgy, ahogy a munkalista leírja. A végén tételenként egy `JAVÍTVA:` vagy `ESZKALÁCIÓ:` sor.”"
+      "trr_fixer_prompt": "  A javító utasítása — SZÓ SZERINT ezt add át, saját kiegészítés és korlátozás nélkül (a tétel teendőjét a munkalista mondja):\n  „Javító mód. Munkalista: {worklist} · a kör mappája: {round}. Javítsd a munkalista neked szóló tételeit, úgy, ahogy a munkalista leírja. A végén tételenként egy `JAVÍTVA:` vagy `ESZKALÁCIÓ:` sor.”",
+      "pcm_doc_sync_open": "a doksi-szinkron nincs kész: kipipálatlan tétel vagy nyitott kérdés maradt ({items}) — pipáld ki a `doc-sync-plan.md` elvégzett tételeit (`[x]`), a még el nem végzetteket végezd el, a nyitott kérdést tedd fel, és hívd újra"
     }
   },
   "en": {
@@ -6506,7 +6507,8 @@
       "cc_up_migrate_next": "Next: converting the old test inventory (`{path}`) — `python3 <platform-scripts-mappa>/test-inventory-check.py --migrate` (fix the references of the `plan.md` and `manual-test-plan.md` of an open cycle by the printed old → new ids).",
       "dod_via_plan_cmd": "command (along the plan: Spec coverage → scenario step): `{cmd}`",
       "trr_nothing_fixed": "No item was fixed (the fixer returned an ESCALATION / QUESTION line): no round 2 — `training-round.py accept` (the items stay open).",
-      "trr_fixer_prompt": "  The prompt of the fixer — pass THIS VERBATIM, with no addition or restriction of your own (the work list says what each item needs):\n  \"Fix mode. Work list: {worklist} · round folder: {round}. Fix the items of the work list addressed to you, the way the work list describes them. At the end one `FIXED:` or `ESCALATION:` line per item.\""
+      "trr_fixer_prompt": "  The prompt of the fixer — pass THIS VERBATIM, with no addition or restriction of your own (the work list says what each item needs):\n  \"Fix mode. Work list: {worklist} · round folder: {round}. Fix the items of the work list addressed to you, the way the work list describes them. At the end one `FIXED:` or `ESCALATION:` line per item.\"",
+      "pcm_doc_sync_open": "the doc sync is not finished: an unticked item or an open question is left ({items}) — tick the done items of `doc-sync-plan.md` (`[x]`), do the ones not done yet, ask the open question, and call again"
     }
   }
 }

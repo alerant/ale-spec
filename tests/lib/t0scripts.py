@@ -5555,6 +5555,29 @@ def _pcm_doc_sync_temp(ctx):
         problems.append(f"a ciklus mappájában: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-240:]}")
     return done(ctx, problems)
 
+def _pcm_doc_sync_open(ctx):
+    """A `08` lezárása kipipálatlan `doc-sync-plan.md` tétellel vagy nyitott `doc-sync-questions.md`
+    kérdéssel nem commitol (`exit 1`, a fájl és a darabszám a kimenetben) — ugyanaz a feltétel,
+    amelyet a `09a` belépője mér; minden tétel `[x]` és megválaszolt kérdés mellett átmegy."""
+    problems = []
+    root, c = _pcm_repo(ctx)
+    (root / "docs-generated").mkdir(exist_ok=True)
+    (root / "docs-generated" / "x.md").write_text("# X\n", encoding="utf-8")
+    (root / c / "doc-sync-plan.md").write_text("# Terv\n\n- [x] a.md — új\n- [ ] b.md — új\n", encoding="utf-8")
+    (root / c / "doc-sync-questions.md").write_text("# Kérdések\n\n- [ ] Q01 — út?\n", encoding="utf-8")
+    head = git(root, "rev-parse", "HEAD").stdout.strip()
+    r = _pcm(ctx, root, "--phase", "08", "--cycle", c, "--no-close")
+    out = r.stdout + r.stderr
+    if r.returncode != 1 or "doc-sync-plan.md: 1" not in out or "doc-sync-questions.md: 1" not in out \
+            or git(root, "rev-parse", "HEAD").stdout.strip() != head:
+        problems.append(f"nyitott tétel: rc={r.returncode} — {out.strip()[-240:]}")
+    (root / c / "doc-sync-plan.md").write_text("# Terv\n\n- [x] a.md — új\n- [x] b.md — új\n", encoding="utf-8")
+    (root / c / "doc-sync-questions.md").write_text("# Kérdések\n\n- [x] Q01 — út? → (b)\n", encoding="utf-8")
+    r = _pcm(ctx, root, "--phase", "08", "--cycle", c, "--no-close")
+    if r.returncode != 0 or _subject(root) != "cycle-01: 08-doc-sync":
+        problems.append(f"mind kész: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-240:]}")
+    return done(ctx, problems)
+
 def _pcm_outside(ctx):
     problems = []
     root, c = _pcm_repo(ctx)
@@ -10497,6 +10520,7 @@ CASES = [
     ("phase-commit/implement-code-left", _pcm_implement_code_left),
     ("phase-commit/spec-gate-stamp", _pcm_spec_gate_stamp),
     ("phase-commit/doc-sync-temp", _pcm_doc_sync_temp),
+    ("phase-commit/doc-sync-open", _pcm_doc_sync_open),
     ("phase-commit/outside-keep", _pcm_outside),
     ("phase-commit/no-vcs", _pcm_no_vcs),
     ("phase-commit/missing-script", _pcm_missing_script),
