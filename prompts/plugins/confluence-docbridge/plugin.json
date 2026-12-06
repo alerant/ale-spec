@@ -1,0 +1,24 @@
+{
+  "contract": 1,
+  "name": "confluence-docbridge",
+  "type": "command",
+  "version": "3.0.0",
+  "description": "The bridge between the repository and Confluence, one instance per role with one shared account and token: design-input reads the LLD / HLD pages named in conventions.md live at the cycle's source anchors (never copied into the repository); doc-sync publishes the generated documents after doc-sync into its own folders under the project's Confluence folder, updating each page in place. Never runs on CI.",
+  "defaults": {
+    "run": [],
+    "teardown": [],
+    "timeout": 600,
+    "plugin_settings": {
+      "role": "",
+      "base_url": "",
+      "deployment": "cloud",
+      "user_env": "",
+      "token_env": "",
+      "references": ["LLD", "HLD"],
+      "title_prefix": "",
+      "sync_docs": true,
+      "sync_test_inventory": false,
+      "http_timeout": 30
+    }
+  }
+}

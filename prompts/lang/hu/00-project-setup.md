@@ -36,13 +36,13 @@ _A projekt célja egy-két mondatban. Mi a rendszer feladata?_
 A fejlesztés és a doc-sync (08) során az alábbi globális tervezési, API és külső referencia-dokumentumok az irányadóak. Az ágens köteles ezeket figyelembe venni a ciklusok tervezésekor és a generált dokumentáció drift-összevetésekor:
 
 - **HLD (High Level Design):** _(pl. docs/design/hld.md vagy hagyd üresen)_
-- **LLD (Low Level Design):** _(**kötelező** — az `/as-add-cycles` ebből tervezi a ciklusokat, nélküle nem indul; pl. docs/design/lld.md vagy egy Confluence-oldal URL-je)_
+- **LLD (Low Level Design):** _(**kötelező** — az `/as-add-cycles` ebből tervezi a ciklusokat, nélküle nem indul; pl. docs/design/lld.md, vagy egy Confluence-oldal URL-je — azt a `confluence-docbridge` `design-input` példánya olvassa élőben)_
 - **API Specifikáció / API-leírók:** _(pl. docs/api/openapi.yaml vagy hagyd üresen; ha ki van töltve, a 08-doc-sync DS22 Réteg 2 ellenőrzése összeveti vele a generált interfész/endpoint-leltárt)_
 - **API design guideline / API-szabályzat (BD9):** _(pl. docs/api/guidelines.md vagy URL, vagy hagyd üresen — REST konvenciók, verziózás, hibaformátum, elnevezés. A 02–03 fázis ebből dolgozik. **Nagy dokumentum esetén** ne a teljes szöveg kerüljön ide: pointer + az `as-researcher`-rel készített tömör szabály-checklist — BD10.)_
 - **Adatbázis Séma:** _(pl. docs/db/schema.sql vagy hagyd üresen)_
 - **Külső / üzleti referencia-doksik:** _(pl. docs/poc.md, vendor dokumentáció, üzleti folyamatleírások vagy hagyd üresen)_
 - **Céges tudásbázis:** _(a tudásbázis URL-je — Confluence-tér vagy -oldal, wiki, SharePoint-webhely, … —, egy mondattal, mire való — kódolási, komment- és API-standardok, tervezési szabályok; a `knowledge-base` plugin (a forrás-pontok és a standard szerinti review) innen olvas; vagy `nincs — <indok>`)_
-- **Generált dokumentumok a Confluence-ben:** _(a projekt Confluence-mappájának (vagy szülőoldalának) URL-je, egy mondattal — a `confluence-docsync` plugin e mappa alatt tartja a saját, ciklustól független mappáiban a `docs-generated/` fő dokumentumait (és ha kéred, a leltár-összesítőket); vagy `nincs — <indok>`)_
+- **Generált dokumentumok a Confluence-ben:** _(a projekt Confluence-mappájának (vagy szülőoldalának) URL-je, egy mondattal — a `confluence-docbridge` plugin `doc-sync` példánya e mappa alatt tartja a saját, ciklustól független mappáiban a `docs-generated/` fő dokumentumait (és ha kéred, a leltár-összesítőket); vagy `nincs — <indok>`)_
 - **Branching-szabályzat (BD8/BD10, ha nagy dokumentum):** _(pointer + kivonat; a kis branching-szabály inkább szó szerint a `## Git és branching konvenciók`-ba)_
 
 ## Projekt struktúra

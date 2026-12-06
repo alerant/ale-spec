@@ -26,7 +26,7 @@ A keretrendszer referencia-dokumentációja, témánként egy oldal. Az angol fa
 | **Beállítás és integráció** | |
 | [conventions.md — Projekt konvenciók](conventions.md) | A projekt konvenciós fájlja, a branching stratégia, a worktree-k és a fázis-záró commit. |
 | [Modellek és effort-szintek automatikus választása](model-selection.md) | Melyik lépés melyik modellen, mekkora efforton fut, és hogy ezt a `models.json` hogyan vezérli. |
-| [Pluginok](plugins.md) | Hogyan épül fel egy plugin (a pontok és mind a 38 pont referenciája, a bemenet és a válasz), a kód és a példány, a példányosítás az `/as-project-setup`-pal, az új plugin — és a tizennégy gyári plugin (köztük a Sonar, a `gitleaks`, a `trivy-fs`, a `zap`, a `testmo`, a `confluence-docsync` és a `knowledge-base`). |
+| [Pluginok](plugins.md) | Hogyan épül fel egy plugin (a pontok és mind a 38 pont referenciája, a bemenet és a válasz), a kód és a példány, a példányosítás az `/as-project-setup`-pal, az új plugin — és a tizennégy gyári plugin (köztük a Sonar, a `gitleaks`, a `trivy-fs`, a `zap`, a `testmo`, a `confluence-docbridge` és a `knowledge-base`). |
 | [CICD](centralized-ci.md) | A PR feladása utáni gépi kör: a lánc, a `.ci/` belépők, a szolgáltatói beállítások, a titkok és a hibakeresés. |
 | [Ágens-specifikus integráció](platform-integration.md) | A platform-korlátok: parancs-futtatás a subagentekben, Antigravity CLI, Codex CLI. |
 | **Referencia** | |

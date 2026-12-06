@@ -224,7 +224,7 @@ The full roadmap is created and committed on the **first cycle's feature branch*
 
 ### Your task
 
-Based on the HLD/LLD, determine the development cycles, and describe them in the `specs/roadmap.md` file. **Their source is the `## <sec:cv_references>` section of `conventions.md`:** the pointer of the LLD is mandatory (the entry checked it), that of the HLD if there is one — read them (a file in the repo; with a URL ask the user for the content or an extract if you cannot reach it). If the user gave another input too (`input: @…`, `brainstorm: NN`), it applies next to them.
+Based on the HLD/LLD, determine the development cycles, and describe them in the `specs/roadmap.md` file. **Their source is the `## <sec:cv_references>` section of `conventions.md`:** the pointer of the LLD is mandatory (the entry checked it), that of the HLD if there is one — read them (a file in the repo; a Confluence page URL is read by the `design-input` instance of `confluence-docbridge` at the `cycle_open_sources` anchor — in mode A before the planning —, and its report's `pages/LLD.md` / `pages/HLD.md` is the document's text: plan from it, do not ask for it; with another URL, or without such an instance, ask the user for the content or an extract if you cannot reach it). If the user gave another input too (`input: @…`, `brainstorm: NN`), it applies next to them.
 
 **The most important principle: vertical slicing.** Don't slice by layer (e.g. "Cycle 1: database, Cycle 2: API"), but by feature — every cycle should end with a testable, end-to-end working behavior.
 

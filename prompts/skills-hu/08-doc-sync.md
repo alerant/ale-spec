@@ -95,7 +95,7 @@ A fázis pontjain a projekt plugin-példányai futnak (`.alespec-plugins/`; a po
   python3 <platform-scripts-mappa>/plugin-run.py --point before_doc_sync --cycle-dir specs/cycle-NN-<cycle-name>
   ```
 
-  Egyszer fut: egy újrabelépés a rögzített eredményt kapja. `exit 2` → megállás, ember dönt: a fázis nem kezd munkába.
+  Egyszer fut: egy újrabelépés a rögzített eredményt kapja. `exit 2` → megállás, ember dönt: a fázis nem kezd munkába. Ha itt egy `confluence-docbridge` `design-input` példány futott, a riportja `pages/LLD.md` / `pages/HLD.md` fájlja a ciklus tervezési szándéka (a `conventions.md` LLD- / HLD-sora egy Confluence-oldal): az eltérés-vizsgálat (DS20) ezt a szöveget olvassa; a verzióváltásról szóló `⚠` sora azt jelzi, hogy a terv a ciklus közben változott.
 - **`doc_sync_scan`** — a DS22 magkapu (Réteg 1) után, ugyanígy (`plugin-run.py --point doc_sync_scan --cycle-dir …`). Minden `FAIL_*` megállás (`exit 2`): a tételek a `doc-sync-questions.md`-be kerülnek új `Knn`-ként, és az ember vezette javítás (DS10) dolgozik rajtuk — a doc-sync nem önjavító hurok; a javítás után a pont újrahívható.
 - **`after_doc_sync`** — a zöld kapu után, a záró commit előtt (`plugin-run.py --point after_doc_sync --cycle-dir …`). `exit 2` → nincs commit: ember dönt; a teendő után a pont újrahívható.
 
@@ -125,7 +125,7 @@ A doc-sync egyértelmű prioritási sorrendet követ; **ütközéskor a feljebb 
 
 1. **Mérvadó (mi VAN — as-built):** `src/` (tényleges kód: route-ok / handlerek / modulok — **ez az elsődleges igazság**), a lezárt ciklus-`spec.md`-k (későbbi nyer), config; **opcionálisan** egy API-leíró (openapi/swagger), **ha** a `conventions.md` `## <sec:cv_references>` szekciója megadja.
 2. **Konszolidált összefoglaló:** `specs/roadmap.md`, `docs-generated/architecture.md`.
-3. **Szándék / kontextus (mit TERVEZTÜNK):** HLD (`README.md`), LLD, külső doksik, POC-leírás — terminológia, struktúra, indoklás, drift-referencia. **NEM** írja felül a kód valóságát; az eltérés a `design-drift.md`-be kerül (DS20).
+3. **Szándék / kontextus (mit TERVEZTÜNK):** HLD (`README.md`), LLD (Confluence-oldalnál a `before_doc_sync` `design-input` riportja), külső doksik, POC-leírás — terminológia, struktúra, indoklás, drift-referencia. **NEM** írja felül a kód valóságát; az eltérés a `design-drift.md`-be kerül (DS20).
 
 A 3. szint **projekt-specifikus** elérési útjait a doc-sync a **`conventions.md` `## <sec:cv_references>`** szekciójából olvassa — **nem hardcode-ol** fájlt. Ha a szekció üres vagy hiányzik, a 3. szintet kihagyod (a drift-összevetés ekkor csak a ciklus-spec által explicit megnevezett eltérésekre szorítkozik).
 

@@ -141,6 +141,8 @@ _REFERENCE_LINE_RES = {
                                  re.MULTILINE | re.IGNORECASE),
     "publish": re.compile(r"^\s*[-*]\s*\*\*(?:Generált dokumentumok a Confluence-ben|Generated docs in Confluence)"
                           r"\b[^*]*:\*\*[ \t]*(.*)$", re.MULTILINE | re.IGNORECASE),
+    "lld": re.compile(r"^\s*[-*]\s*\*\*LLD\b[^*]*:\*\*[ \t]*(.*)$", re.MULTILINE),
+    "hld": re.compile(r"^\s*[-*]\s*\*\*HLD\b[^*]*:\*\*[ \t]*(.*)$", re.MULTILINE),
 }
 NO_POINTER_RE = re.compile(r"^(?:|[-—–]|n/?a|nincs\b.*|még nincs\b.*|none\b.*|not yet\b.*|not provided\b.*|"
                            r"`?undecided`?.*|_\(.*)$", re.IGNORECASE)
@@ -149,7 +151,7 @@ NO_POINTER_RE = re.compile(r"^(?:|[-—–]|n/?a|nincs\b.*|még nincs\b.*|none\b
 def reference_pointer(text, kind):
     """The pointer of a `conventions.md` reference line in `text` (`kind`: `knowledge_base` - the
     *Céges tudásbázis* / *Company knowledge base* line; `publish` - the *Generált dokumentumok a
-    Confluence-ben* / *Generated docs in Confluence* line): the first word (a path or URL, also in
+    Confluence-ben* / *Generated docs in Confluence* line; `lld` / `hld` - the *LLD* / *HLD* line): the first word (a path or URL, also in
     `<...>` or backticks), or None (no line, a template placeholder, `-`, `undecided`, `nincs` / `none`)."""
     m = _REFERENCE_LINE_RES[kind].search(text or "")
     if not m:

@@ -36,13 +36,13 @@ _The goal of the project in one or two sentences. What is the task of the system
 During development and doc-sync (08), the global design, API and external reference documents below are authoritative. The agent must take them into account when planning cycles and when comparing the generated documentation for drift:
 
 - **HLD (High Level Design):** _(e.g. docs/design/hld.md, or leave it empty)_
-- **LLD (Low Level Design):** _(**mandatory** — `/as-add-cycles` plans the cycles from it, and does not start without it; e.g. docs/design/lld.md or the URL of a Confluence page)_
+- **LLD (Low Level Design):** _(**mandatory** — `/as-add-cycles` plans the cycles from it, and does not start without it; e.g. docs/design/lld.md, or the URL of a Confluence page — read live by the `design-input` instance of `confluence-docbridge`)_
 - **API specification / API descriptors:** _(e.g. docs/api/openapi.yaml, or leave it empty; if it is filled in, the DS22 Layer 2 check of 08-doc-sync compares the generated interface/endpoint inventory against it)_
 - **API design guideline / API policy (BD9):** _(e.g. docs/api/guidelines.md or a URL, or leave it empty — REST conventions, versioning, error format, naming. Phases 02–03 work from this. **For a large document**, do not put the full text here: a pointer + a concise rule checklist prepared with the `as-researcher` — BD10.)_
 - **Database schema:** _(e.g. docs/db/schema.sql, or leave it empty)_
 - **External / business reference documents:** _(e.g. docs/poc.md, vendor documentation, business process descriptions, or leave it empty)_
 - **Company knowledge base:** _(the URL of the knowledge base — a Confluence space or page, a wiki, a SharePoint site, … —, with one sentence on what it is for — coding, comment and API standards, design rules; the `knowledge-base` plugin (the source anchors and the review against the standards) reads from here; or `none — <reason>`)_
-- **Generated docs in Confluence:** _(the URL of the project's Confluence folder (or parent page), with one sentence — under it the `confluence-docsync` plugin keeps the main documents of `docs-generated/` (and, on request, the inventory summaries) in its own folders, the same in every cycle; or `none — <reason>`)_
+- **Generated docs in Confluence:** _(the URL of the project's Confluence folder (or parent page), with one sentence — under it the `doc-sync` instance of the `confluence-docbridge` plugin keeps the main documents of `docs-generated/` (and, on request, the inventory summaries) in its own folders, the same in every cycle; or `none — <reason>`)_
 - **Branching policy (BD8/BD10, if it is a large document):** _(pointer + excerpt; a small branching rule rather goes verbatim into `## Git and branching conventions`)_
 
 ## Project structure

@@ -1773,7 +1773,7 @@ def knowledge_base_pointer(conventions_text):
 def confluence_publish_target(conventions_text):
     """A `## Projekt referenciák` szakasz *Generált dokumentumok a Confluence-ben* / *Generated docs in
     Confluence* sorának mutatója (a projekt Confluence-mappájának vagy szülőoldalának URL-je) — vagy None.
-    A `confluence-docsync` plugin e mappa alatti saját mappáiba teszi fel a `docs-generated/` dokumentumait."""
+    A `confluence-docbridge` plugin `doc-sync` példánya e mappa alatti saját mappáiba teszi fel a `docs-generated/` dokumentumait."""
     return _reference_pointer(conventions_text, "publish")
 
 

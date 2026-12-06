@@ -95,7 +95,7 @@ At the phase's anchors the project's plugin instances run (`.alespec-plugins/`; 
   python3 <platform-scripts-mappa>/plugin-run.py --point before_doc_sync --cycle-dir specs/cycle-NN-<cycle-name>
   ```
 
-  It runs once: a re-entry gets the recorded result. `exit 2` → stop, a human decides: the phase does not start working.
+  It runs once: a re-entry gets the recorded result. `exit 2` → stop, a human decides: the phase does not start working. If a `confluence-docbridge` `design-input` instance ran here, its report's `pages/LLD.md` / `pages/HLD.md` is the design intent of this cycle (the LLD / HLD line of `conventions.md` is a Confluence page): the drift comparison (DS20) reads that text; its `⚠` line on a version change says that the design changed during the cycle.
 - **`doc_sync_scan`** — after the DS22 core gate (Layer 1), the same way (`plugin-run.py --point doc_sync_scan --cycle-dir …`). Every `FAIL_*` is a stop (`exit 2`): the items go into `doc-sync-questions.md` as new `Knn`, and the human-led fix (DS10) works on them — the doc-sync is not a self-healing loop; after the fix the anchor can be called again.
 - **`after_doc_sync`** — after the green gate, before the closing commit (`plugin-run.py --point after_doc_sync --cycle-dir …`). `exit 2` → no commit: a human decides; after the fix the anchor can be called again.
 
@@ -125,7 +125,7 @@ The doc-sync follows an unambiguous priority order; **in case of a conflict the 
 
 1. **Authoritative (what IS — as-built):** `src/` (the actual code: routes / handlers / modules — **this is the primary truth**), the closed cycle `spec.md` files (the later one wins), config; **optionally** an API descriptor (openapi/swagger), **if** the `## <sec:cv_references>` section of `conventions.md` gives it.
 2. **Consolidated summary:** `specs/roadmap.md`, `docs-generated/architecture.md`.
-3. **Intent / context (what we PLANNED):** the HLD (`README.md`), the LLD, external documents, the POC description — terminology, structure, justification, a drift reference. It does **NOT** override the reality of the code; the deviation goes into `design-drift.md` (DS20).
+3. **Intent / context (what we PLANNED):** the HLD (`README.md`), the LLD (a Confluence page: the `design-input` report of `before_doc_sync`), external documents, the POC description — terminology, structure, justification, a drift reference. It does **NOT** override the reality of the code; the deviation goes into `design-drift.md` (DS20).
 
 The **project-specific** paths of level 3 are read by the doc-sync from the **`## <sec:cv_references>` of `conventions.md`** — it does **not hardcode** a file. If the section is empty or missing, you skip level 3 (the drift comparison is then restricted to the deviations named explicitly by the cycle spec).
 
