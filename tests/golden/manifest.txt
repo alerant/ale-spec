@@ -169,7 +169,7 @@ antigravity-legacy/en-en/isolated	.alespec-docs/routes.md	c042d15d2b912df232f515
 antigravity-legacy/en-en/isolated	.alespec-docs/self-healing-loops.md	fb00380c04c387204e34e855bf0e7749a830e11032ba092f6af1540c10dabe8a
 antigravity-legacy/en-en/isolated	.alespec-docs/skills-and-agents.md	c284f628e1d916bdc763fe9502bd3e1285889ad10060f019eb343d50610d6839
 antigravity-legacy/en-en/isolated	.alespec-docs/troubleshooting.md	e263572dc9b19b4e714c46e020595a72945c829080d685e4fdd3cd8150452559
-antigravity-legacy/en-en/isolated	.alespec-docs/upgrade.md	4c61d56d228883e20f8bb99ecf2eb14889afc32068b55663b5a8009abfe466a4
+antigravity-legacy/en-en/isolated	.alespec-docs/upgrade.md	823007b2c24e360cf5f56ae8d5cfebb94d5cd0f945de83a33262212df96f5a1a
 antigravity-legacy/en-en/isolated	.alespec-env/README.md	ed40af3a403c63ef0cfced3ae9ba8da37bb12de24a8445bfa70c3367a721fdf8
 antigravity-legacy/en-en/isolated	.alespec-hooks/README.md	34ba2a80116a2294ef33243a5f4c2ee04c6a3ac9ea05a4fd99cd61e26cd979d6
 antigravity-legacy/en-en/isolated	.alespec-hooks/sandbox.sh	8655efda778f74342dc89be5f527a62c47bfa8c4e900c38b953e0995577c6441
@@ -346,7 +346,7 @@ antigravity-legacy/en-hu/isolated	.alespec-docs/routes.md	d405b99aba1d4e49bf26b0
 antigravity-legacy/en-hu/isolated	.alespec-docs/self-healing-loops.md	6a82cca716739eaf554e5540e7758ee9b020e852bbcab6c83a3367cb98887436
 antigravity-legacy/en-hu/isolated	.alespec-docs/skills-and-agents.md	57049ee7729f2fc3a6c354cdde0cc27a2a0280c8de576923a17edd8eb6c2c5ce
 antigravity-legacy/en-hu/isolated	.alespec-docs/troubleshooting.md	42c24d8d3e64700fc147c6c5e2f7bf79a8395fd8c5c1071998cb1d38c7a1ab21
-antigravity-legacy/en-hu/isolated	.alespec-docs/upgrade.md	25eeea79adf09550c3f14ce7e6eb2d06ab54a8a7ef1e418935b7737dc5f732d1
+antigravity-legacy/en-hu/isolated	.alespec-docs/upgrade.md	9b8a4c926b55a0a8a2b444e777337a927608bfb51fbc45cba19d848a283b0414
 antigravity-legacy/en-hu/isolated	.alespec-env/README.md	60eeba06ff641a67f43b1518ba9519b392cb4fd77f2fe4ebea782bc3b192f54c
 antigravity-legacy/en-hu/isolated	.alespec-hooks/README.md	c88e995064e12fcbccf64f2b49b675ea9fbeda82c386ba6a9268fd2ab5596262
 antigravity-legacy/en-hu/isolated	.alespec-hooks/sandbox.sh	5bf7b82502e0a82795c2f44f62e9f9caffebc38c3b7752ccb67fabb2d441e37e
@@ -523,7 +523,7 @@ antigravity-legacy/hu-en/isolated	.alespec-docs/routes.md	c042d15d2b912df232f515
 antigravity-legacy/hu-en/isolated	.alespec-docs/self-healing-loops.md	fb00380c04c387204e34e855bf0e7749a830e11032ba092f6af1540c10dabe8a
 antigravity-legacy/hu-en/isolated	.alespec-docs/skills-and-agents.md	c284f628e1d916bdc763fe9502bd3e1285889ad10060f019eb343d50610d6839
 antigravity-legacy/hu-en/isolated	.alespec-docs/troubleshooting.md	e263572dc9b19b4e714c46e020595a72945c829080d685e4fdd3cd8150452559
-antigravity-legacy/hu-en/isolated	.alespec-docs/upgrade.md	4c61d56d228883e20f8bb99ecf2eb14889afc32068b55663b5a8009abfe466a4
+antigravity-legacy/hu-en/isolated	.alespec-docs/upgrade.md	823007b2c24e360cf5f56ae8d5cfebb94d5cd0f945de83a33262212df96f5a1a
 antigravity-legacy/hu-en/isolated	.alespec-env/README.md	ed40af3a403c63ef0cfced3ae9ba8da37bb12de24a8445bfa70c3367a721fdf8
 antigravity-legacy/hu-en/isolated	.alespec-hooks/README.md	34ba2a80116a2294ef33243a5f4c2ee04c6a3ac9ea05a4fd99cd61e26cd979d6
 antigravity-legacy/hu-en/isolated	.alespec-hooks/sandbox.sh	8655efda778f74342dc89be5f527a62c47bfa8c4e900c38b953e0995577c6441
@@ -700,7 +700,7 @@ antigravity-legacy/hu-hu/isolated	.alespec-docs/routes.md	d405b99aba1d4e49bf26b0
 antigravity-legacy/hu-hu/isolated	.alespec-docs/self-healing-loops.md	6a82cca716739eaf554e5540e7758ee9b020e852bbcab6c83a3367cb98887436
 antigravity-legacy/hu-hu/isolated	.alespec-docs/skills-and-agents.md	57049ee7729f2fc3a6c354cdde0cc27a2a0280c8de576923a17edd8eb6c2c5ce
 antigravity-legacy/hu-hu/isolated	.alespec-docs/troubleshooting.md	42c24d8d3e64700fc147c6c5e2f7bf79a8395fd8c5c1071998cb1d38c7a1ab21
-antigravity-legacy/hu-hu/isolated	.alespec-docs/upgrade.md	25eeea79adf09550c3f14ce7e6eb2d06ab54a8a7ef1e418935b7737dc5f732d1
+antigravity-legacy/hu-hu/isolated	.alespec-docs/upgrade.md	9b8a4c926b55a0a8a2b444e777337a927608bfb51fbc45cba19d848a283b0414
 antigravity-legacy/hu-hu/isolated	.alespec-env/README.md	60eeba06ff641a67f43b1518ba9519b392cb4fd77f2fe4ebea782bc3b192f54c
 antigravity-legacy/hu-hu/isolated	.alespec-hooks/README.md	c88e995064e12fcbccf64f2b49b675ea9fbeda82c386ba6a9268fd2ab5596262
 antigravity-legacy/hu-hu/isolated	.alespec-hooks/sandbox.sh	5bf7b82502e0a82795c2f44f62e9f9caffebc38c3b7752ccb67fabb2d441e37e
@@ -877,7 +877,7 @@ antigravity/en-en/isolated	.alespec-docs/routes.md	c042d15d2b912df232f5150a29b5e
 antigravity/en-en/isolated	.alespec-docs/self-healing-loops.md	fb00380c04c387204e34e855bf0e7749a830e11032ba092f6af1540c10dabe8a
 antigravity/en-en/isolated	.alespec-docs/skills-and-agents.md	c284f628e1d916bdc763fe9502bd3e1285889ad10060f019eb343d50610d6839
 antigravity/en-en/isolated	.alespec-docs/troubleshooting.md	e263572dc9b19b4e714c46e020595a72945c829080d685e4fdd3cd8150452559
-antigravity/en-en/isolated	.alespec-docs/upgrade.md	4c61d56d228883e20f8bb99ecf2eb14889afc32068b55663b5a8009abfe466a4
+antigravity/en-en/isolated	.alespec-docs/upgrade.md	823007b2c24e360cf5f56ae8d5cfebb94d5cd0f945de83a33262212df96f5a1a
 antigravity/en-en/isolated	.alespec-env/README.md	ed40af3a403c63ef0cfced3ae9ba8da37bb12de24a8445bfa70c3367a721fdf8
 antigravity/en-en/isolated	.alespec-hooks/README.md	34ba2a80116a2294ef33243a5f4c2ee04c6a3ac9ea05a4fd99cd61e26cd979d6
 antigravity/en-en/isolated	.alespec-hooks/sandbox.sh	8655efda778f74342dc89be5f527a62c47bfa8c4e900c38b953e0995577c6441
@@ -1054,7 +1054,7 @@ antigravity/en-hu/isolated	.alespec-docs/routes.md	d405b99aba1d4e49bf26b06ac3603
 antigravity/en-hu/isolated	.alespec-docs/self-healing-loops.md	6a82cca716739eaf554e5540e7758ee9b020e852bbcab6c83a3367cb98887436
 antigravity/en-hu/isolated	.alespec-docs/skills-and-agents.md	57049ee7729f2fc3a6c354cdde0cc27a2a0280c8de576923a17edd8eb6c2c5ce
 antigravity/en-hu/isolated	.alespec-docs/troubleshooting.md	42c24d8d3e64700fc147c6c5e2f7bf79a8395fd8c5c1071998cb1d38c7a1ab21
-antigravity/en-hu/isolated	.alespec-docs/upgrade.md	25eeea79adf09550c3f14ce7e6eb2d06ab54a8a7ef1e418935b7737dc5f732d1
+antigravity/en-hu/isolated	.alespec-docs/upgrade.md	9b8a4c926b55a0a8a2b444e777337a927608bfb51fbc45cba19d848a283b0414
 antigravity/en-hu/isolated	.alespec-env/README.md	60eeba06ff641a67f43b1518ba9519b392cb4fd77f2fe4ebea782bc3b192f54c
 antigravity/en-hu/isolated	.alespec-hooks/README.md	c88e995064e12fcbccf64f2b49b675ea9fbeda82c386ba6a9268fd2ab5596262
 antigravity/en-hu/isolated	.alespec-hooks/sandbox.sh	5bf7b82502e0a82795c2f44f62e9f9caffebc38c3b7752ccb67fabb2d441e37e
@@ -1231,7 +1231,7 @@ antigravity/hu-en/isolated	.alespec-docs/routes.md	c042d15d2b912df232f5150a29b5e
 antigravity/hu-en/isolated	.alespec-docs/self-healing-loops.md	fb00380c04c387204e34e855bf0e7749a830e11032ba092f6af1540c10dabe8a
 antigravity/hu-en/isolated	.alespec-docs/skills-and-agents.md	c284f628e1d916bdc763fe9502bd3e1285889ad10060f019eb343d50610d6839
 antigravity/hu-en/isolated	.alespec-docs/troubleshooting.md	e263572dc9b19b4e714c46e020595a72945c829080d685e4fdd3cd8150452559
-antigravity/hu-en/isolated	.alespec-docs/upgrade.md	4c61d56d228883e20f8bb99ecf2eb14889afc32068b55663b5a8009abfe466a4
+antigravity/hu-en/isolated	.alespec-docs/upgrade.md	823007b2c24e360cf5f56ae8d5cfebb94d5cd0f945de83a33262212df96f5a1a
 antigravity/hu-en/isolated	.alespec-env/README.md	ed40af3a403c63ef0cfced3ae9ba8da37bb12de24a8445bfa70c3367a721fdf8
 antigravity/hu-en/isolated	.alespec-hooks/README.md	34ba2a80116a2294ef33243a5f4c2ee04c6a3ac9ea05a4fd99cd61e26cd979d6
 antigravity/hu-en/isolated	.alespec-hooks/sandbox.sh	8655efda778f74342dc89be5f527a62c47bfa8c4e900c38b953e0995577c6441
@@ -1408,7 +1408,7 @@ antigravity/hu-hu/isolated	.alespec-docs/routes.md	d405b99aba1d4e49bf26b06ac3603
 antigravity/hu-hu/isolated	.alespec-docs/self-healing-loops.md	6a82cca716739eaf554e5540e7758ee9b020e852bbcab6c83a3367cb98887436
 antigravity/hu-hu/isolated	.alespec-docs/skills-and-agents.md	57049ee7729f2fc3a6c354cdde0cc27a2a0280c8de576923a17edd8eb6c2c5ce
 antigravity/hu-hu/isolated	.alespec-docs/troubleshooting.md	42c24d8d3e64700fc147c6c5e2f7bf79a8395fd8c5c1071998cb1d38c7a1ab21
-antigravity/hu-hu/isolated	.alespec-docs/upgrade.md	25eeea79adf09550c3f14ce7e6eb2d06ab54a8a7ef1e418935b7737dc5f732d1
+antigravity/hu-hu/isolated	.alespec-docs/upgrade.md	9b8a4c926b55a0a8a2b444e777337a927608bfb51fbc45cba19d848a283b0414
 antigravity/hu-hu/isolated	.alespec-env/README.md	60eeba06ff641a67f43b1518ba9519b392cb4fd77f2fe4ebea782bc3b192f54c
 antigravity/hu-hu/isolated	.alespec-hooks/README.md	c88e995064e12fcbccf64f2b49b675ea9fbeda82c386ba6a9268fd2ab5596262
 antigravity/hu-hu/isolated	.alespec-hooks/sandbox.sh	5bf7b82502e0a82795c2f44f62e9f9caffebc38c3b7752ccb67fabb2d441e37e
@@ -1460,7 +1460,7 @@ claude/en-en/isolated	.alespec-docs/routes.md	c042d15d2b912df232f5150a29b5ec8d72
 claude/en-en/isolated	.alespec-docs/self-healing-loops.md	fb00380c04c387204e34e855bf0e7749a830e11032ba092f6af1540c10dabe8a
 claude/en-en/isolated	.alespec-docs/skills-and-agents.md	c284f628e1d916bdc763fe9502bd3e1285889ad10060f019eb343d50610d6839
 claude/en-en/isolated	.alespec-docs/troubleshooting.md	e263572dc9b19b4e714c46e020595a72945c829080d685e4fdd3cd8150452559
-claude/en-en/isolated	.alespec-docs/upgrade.md	4c61d56d228883e20f8bb99ecf2eb14889afc32068b55663b5a8009abfe466a4
+claude/en-en/isolated	.alespec-docs/upgrade.md	823007b2c24e360cf5f56ae8d5cfebb94d5cd0f945de83a33262212df96f5a1a
 claude/en-en/isolated	.alespec-env/README.md	ed40af3a403c63ef0cfced3ae9ba8da37bb12de24a8445bfa70c3367a721fdf8
 claude/en-en/isolated	.alespec-hooks/README.md	34ba2a80116a2294ef33243a5f4c2ee04c6a3ac9ea05a4fd99cd61e26cd979d6
 claude/en-en/isolated	.alespec-hooks/sandbox.sh	8655efda778f74342dc89be5f527a62c47bfa8c4e900c38b953e0995577c6441
@@ -1638,7 +1638,7 @@ claude/en-hu/isolated	.alespec-docs/routes.md	d405b99aba1d4e49bf26b06ac360338666
 claude/en-hu/isolated	.alespec-docs/self-healing-loops.md	6a82cca716739eaf554e5540e7758ee9b020e852bbcab6c83a3367cb98887436
 claude/en-hu/isolated	.alespec-docs/skills-and-agents.md	57049ee7729f2fc3a6c354cdde0cc27a2a0280c8de576923a17edd8eb6c2c5ce
 claude/en-hu/isolated	.alespec-docs/troubleshooting.md	42c24d8d3e64700fc147c6c5e2f7bf79a8395fd8c5c1071998cb1d38c7a1ab21
-claude/en-hu/isolated	.alespec-docs/upgrade.md	25eeea79adf09550c3f14ce7e6eb2d06ab54a8a7ef1e418935b7737dc5f732d1
+claude/en-hu/isolated	.alespec-docs/upgrade.md	9b8a4c926b55a0a8a2b444e777337a927608bfb51fbc45cba19d848a283b0414
 claude/en-hu/isolated	.alespec-env/README.md	60eeba06ff641a67f43b1518ba9519b392cb4fd77f2fe4ebea782bc3b192f54c
 claude/en-hu/isolated	.alespec-hooks/README.md	c88e995064e12fcbccf64f2b49b675ea9fbeda82c386ba6a9268fd2ab5596262
 claude/en-hu/isolated	.alespec-hooks/sandbox.sh	5bf7b82502e0a82795c2f44f62e9f9caffebc38c3b7752ccb67fabb2d441e37e
@@ -1816,7 +1816,7 @@ claude/hu-en/isolated	.alespec-docs/routes.md	c042d15d2b912df232f5150a29b5ec8d72
 claude/hu-en/isolated	.alespec-docs/self-healing-loops.md	fb00380c04c387204e34e855bf0e7749a830e11032ba092f6af1540c10dabe8a
 claude/hu-en/isolated	.alespec-docs/skills-and-agents.md	c284f628e1d916bdc763fe9502bd3e1285889ad10060f019eb343d50610d6839
 claude/hu-en/isolated	.alespec-docs/troubleshooting.md	e263572dc9b19b4e714c46e020595a72945c829080d685e4fdd3cd8150452559
-claude/hu-en/isolated	.alespec-docs/upgrade.md	4c61d56d228883e20f8bb99ecf2eb14889afc32068b55663b5a8009abfe466a4
+claude/hu-en/isolated	.alespec-docs/upgrade.md	823007b2c24e360cf5f56ae8d5cfebb94d5cd0f945de83a33262212df96f5a1a
 claude/hu-en/isolated	.alespec-env/README.md	ed40af3a403c63ef0cfced3ae9ba8da37bb12de24a8445bfa70c3367a721fdf8
 claude/hu-en/isolated	.alespec-hooks/README.md	34ba2a80116a2294ef33243a5f4c2ee04c6a3ac9ea05a4fd99cd61e26cd979d6
 claude/hu-en/isolated	.alespec-hooks/sandbox.sh	8655efda778f74342dc89be5f527a62c47bfa8c4e900c38b953e0995577c6441
@@ -1994,7 +1994,7 @@ claude/hu-hu/isolated	.alespec-docs/routes.md	d405b99aba1d4e49bf26b06ac360338666
 claude/hu-hu/isolated	.alespec-docs/self-healing-loops.md	6a82cca716739eaf554e5540e7758ee9b020e852bbcab6c83a3367cb98887436
 claude/hu-hu/isolated	.alespec-docs/skills-and-agents.md	57049ee7729f2fc3a6c354cdde0cc27a2a0280c8de576923a17edd8eb6c2c5ce
 claude/hu-hu/isolated	.alespec-docs/troubleshooting.md	42c24d8d3e64700fc147c6c5e2f7bf79a8395fd8c5c1071998cb1d38c7a1ab21
-claude/hu-hu/isolated	.alespec-docs/upgrade.md	25eeea79adf09550c3f14ce7e6eb2d06ab54a8a7ef1e418935b7737dc5f732d1
+claude/hu-hu/isolated	.alespec-docs/upgrade.md	9b8a4c926b55a0a8a2b444e777337a927608bfb51fbc45cba19d848a283b0414
 claude/hu-hu/isolated	.alespec-env/README.md	60eeba06ff641a67f43b1518ba9519b392cb4fd77f2fe4ebea782bc3b192f54c
 claude/hu-hu/isolated	.alespec-hooks/README.md	c88e995064e12fcbccf64f2b49b675ea9fbeda82c386ba6a9268fd2ab5596262
 claude/hu-hu/isolated	.alespec-hooks/sandbox.sh	5bf7b82502e0a82795c2f44f62e9f9caffebc38c3b7752ccb67fabb2d441e37e
@@ -2202,7 +2202,7 @@ codex/en-en/isolated	.alespec-docs/routes.md	c042d15d2b912df232f5150a29b5ec8d72b
 codex/en-en/isolated	.alespec-docs/self-healing-loops.md	fb00380c04c387204e34e855bf0e7749a830e11032ba092f6af1540c10dabe8a
 codex/en-en/isolated	.alespec-docs/skills-and-agents.md	c284f628e1d916bdc763fe9502bd3e1285889ad10060f019eb343d50610d6839
 codex/en-en/isolated	.alespec-docs/troubleshooting.md	e263572dc9b19b4e714c46e020595a72945c829080d685e4fdd3cd8150452559
-codex/en-en/isolated	.alespec-docs/upgrade.md	4c61d56d228883e20f8bb99ecf2eb14889afc32068b55663b5a8009abfe466a4
+codex/en-en/isolated	.alespec-docs/upgrade.md	823007b2c24e360cf5f56ae8d5cfebb94d5cd0f945de83a33262212df96f5a1a
 codex/en-en/isolated	.alespec-env/README.md	ed40af3a403c63ef0cfced3ae9ba8da37bb12de24a8445bfa70c3367a721fdf8
 codex/en-en/isolated	.alespec-hooks/README.md	34ba2a80116a2294ef33243a5f4c2ee04c6a3ac9ea05a4fd99cd61e26cd979d6
 codex/en-en/isolated	.alespec-hooks/sandbox.sh	8655efda778f74342dc89be5f527a62c47bfa8c4e900c38b953e0995577c6441
@@ -2379,7 +2379,7 @@ codex/en-hu/isolated	.alespec-docs/routes.md	d405b99aba1d4e49bf26b06ac3603386661
 codex/en-hu/isolated	.alespec-docs/self-healing-loops.md	6a82cca716739eaf554e5540e7758ee9b020e852bbcab6c83a3367cb98887436
 codex/en-hu/isolated	.alespec-docs/skills-and-agents.md	57049ee7729f2fc3a6c354cdde0cc27a2a0280c8de576923a17edd8eb6c2c5ce
 codex/en-hu/isolated	.alespec-docs/troubleshooting.md	42c24d8d3e64700fc147c6c5e2f7bf79a8395fd8c5c1071998cb1d38c7a1ab21
-codex/en-hu/isolated	.alespec-docs/upgrade.md	25eeea79adf09550c3f14ce7e6eb2d06ab54a8a7ef1e418935b7737dc5f732d1
+codex/en-hu/isolated	.alespec-docs/upgrade.md	9b8a4c926b55a0a8a2b444e777337a927608bfb51fbc45cba19d848a283b0414
 codex/en-hu/isolated	.alespec-env/README.md	60eeba06ff641a67f43b1518ba9519b392cb4fd77f2fe4ebea782bc3b192f54c
 codex/en-hu/isolated	.alespec-hooks/README.md	c88e995064e12fcbccf64f2b49b675ea9fbeda82c386ba6a9268fd2ab5596262
 codex/en-hu/isolated	.alespec-hooks/sandbox.sh	5bf7b82502e0a82795c2f44f62e9f9caffebc38c3b7752ccb67fabb2d441e37e
@@ -2556,7 +2556,7 @@ codex/hu-en/isolated	.alespec-docs/routes.md	c042d15d2b912df232f5150a29b5ec8d72b
 codex/hu-en/isolated	.alespec-docs/self-healing-loops.md	fb00380c04c387204e34e855bf0e7749a830e11032ba092f6af1540c10dabe8a
 codex/hu-en/isolated	.alespec-docs/skills-and-agents.md	c284f628e1d916bdc763fe9502bd3e1285889ad10060f019eb343d50610d6839
 codex/hu-en/isolated	.alespec-docs/troubleshooting.md	e263572dc9b19b4e714c46e020595a72945c829080d685e4fdd3cd8150452559
-codex/hu-en/isolated	.alespec-docs/upgrade.md	4c61d56d228883e20f8bb99ecf2eb14889afc32068b55663b5a8009abfe466a4
+codex/hu-en/isolated	.alespec-docs/upgrade.md	823007b2c24e360cf5f56ae8d5cfebb94d5cd0f945de83a33262212df96f5a1a
 codex/hu-en/isolated	.alespec-env/README.md	ed40af3a403c63ef0cfced3ae9ba8da37bb12de24a8445bfa70c3367a721fdf8
 codex/hu-en/isolated	.alespec-hooks/README.md	34ba2a80116a2294ef33243a5f4c2ee04c6a3ac9ea05a4fd99cd61e26cd979d6
 codex/hu-en/isolated	.alespec-hooks/sandbox.sh	8655efda778f74342dc89be5f527a62c47bfa8c4e900c38b953e0995577c6441
@@ -2733,7 +2733,7 @@ codex/hu-hu/isolated	.alespec-docs/routes.md	d405b99aba1d4e49bf26b06ac3603386661
 codex/hu-hu/isolated	.alespec-docs/self-healing-loops.md	6a82cca716739eaf554e5540e7758ee9b020e852bbcab6c83a3367cb98887436
 codex/hu-hu/isolated	.alespec-docs/skills-and-agents.md	57049ee7729f2fc3a6c354cdde0cc27a2a0280c8de576923a17edd8eb6c2c5ce
 codex/hu-hu/isolated	.alespec-docs/troubleshooting.md	42c24d8d3e64700fc147c6c5e2f7bf79a8395fd8c5c1071998cb1d38c7a1ab21
-codex/hu-hu/isolated	.alespec-docs/upgrade.md	25eeea79adf09550c3f14ce7e6eb2d06ab54a8a7ef1e418935b7737dc5f732d1
+codex/hu-hu/isolated	.alespec-docs/upgrade.md	9b8a4c926b55a0a8a2b444e777337a927608bfb51fbc45cba19d848a283b0414
 codex/hu-hu/isolated	.alespec-env/README.md	60eeba06ff641a67f43b1518ba9519b392cb4fd77f2fe4ebea782bc3b192f54c
 codex/hu-hu/isolated	.alespec-hooks/README.md	c88e995064e12fcbccf64f2b49b675ea9fbeda82c386ba6a9268fd2ab5596262
 codex/hu-hu/isolated	.alespec-hooks/sandbox.sh	5bf7b82502e0a82795c2f44f62e9f9caffebc38c3b7752ccb67fabb2d441e37e
@@ -2880,7 +2880,7 @@ copilot/en-en/isolated	.alespec-docs/routes.md	c042d15d2b912df232f5150a29b5ec8d7
 copilot/en-en/isolated	.alespec-docs/self-healing-loops.md	fb00380c04c387204e34e855bf0e7749a830e11032ba092f6af1540c10dabe8a
 copilot/en-en/isolated	.alespec-docs/skills-and-agents.md	c284f628e1d916bdc763fe9502bd3e1285889ad10060f019eb343d50610d6839
 copilot/en-en/isolated	.alespec-docs/troubleshooting.md	e263572dc9b19b4e714c46e020595a72945c829080d685e4fdd3cd8150452559
-copilot/en-en/isolated	.alespec-docs/upgrade.md	4c61d56d228883e20f8bb99ecf2eb14889afc32068b55663b5a8009abfe466a4
+copilot/en-en/isolated	.alespec-docs/upgrade.md	823007b2c24e360cf5f56ae8d5cfebb94d5cd0f945de83a33262212df96f5a1a
 copilot/en-en/isolated	.alespec-env/README.md	ed40af3a403c63ef0cfced3ae9ba8da37bb12de24a8445bfa70c3367a721fdf8
 copilot/en-en/isolated	.alespec-hooks/README.md	34ba2a80116a2294ef33243a5f4c2ee04c6a3ac9ea05a4fd99cd61e26cd979d6
 copilot/en-en/isolated	.alespec-hooks/sandbox.sh	8655efda778f74342dc89be5f527a62c47bfa8c4e900c38b953e0995577c6441
@@ -3059,7 +3059,7 @@ copilot/en-hu/isolated	.alespec-docs/routes.md	d405b99aba1d4e49bf26b06ac36033866
 copilot/en-hu/isolated	.alespec-docs/self-healing-loops.md	6a82cca716739eaf554e5540e7758ee9b020e852bbcab6c83a3367cb98887436
 copilot/en-hu/isolated	.alespec-docs/skills-and-agents.md	57049ee7729f2fc3a6c354cdde0cc27a2a0280c8de576923a17edd8eb6c2c5ce
 copilot/en-hu/isolated	.alespec-docs/troubleshooting.md	42c24d8d3e64700fc147c6c5e2f7bf79a8395fd8c5c1071998cb1d38c7a1ab21
-copilot/en-hu/isolated	.alespec-docs/upgrade.md	25eeea79adf09550c3f14ce7e6eb2d06ab54a8a7ef1e418935b7737dc5f732d1
+copilot/en-hu/isolated	.alespec-docs/upgrade.md	9b8a4c926b55a0a8a2b444e777337a927608bfb51fbc45cba19d848a283b0414
 copilot/en-hu/isolated	.alespec-env/README.md	60eeba06ff641a67f43b1518ba9519b392cb4fd77f2fe4ebea782bc3b192f54c
 copilot/en-hu/isolated	.alespec-hooks/README.md	c88e995064e12fcbccf64f2b49b675ea9fbeda82c386ba6a9268fd2ab5596262
 copilot/en-hu/isolated	.alespec-hooks/sandbox.sh	5bf7b82502e0a82795c2f44f62e9f9caffebc38c3b7752ccb67fabb2d441e37e
@@ -3238,7 +3238,7 @@ copilot/hu-en/isolated	.alespec-docs/routes.md	c042d15d2b912df232f5150a29b5ec8d7
 copilot/hu-en/isolated	.alespec-docs/self-healing-loops.md	fb00380c04c387204e34e855bf0e7749a830e11032ba092f6af1540c10dabe8a
 copilot/hu-en/isolated	.alespec-docs/skills-and-agents.md	c284f628e1d916bdc763fe9502bd3e1285889ad10060f019eb343d50610d6839
 copilot/hu-en/isolated	.alespec-docs/troubleshooting.md	e263572dc9b19b4e714c46e020595a72945c829080d685e4fdd3cd8150452559
-copilot/hu-en/isolated	.alespec-docs/upgrade.md	4c61d56d228883e20f8bb99ecf2eb14889afc32068b55663b5a8009abfe466a4
+copilot/hu-en/isolated	.alespec-docs/upgrade.md	823007b2c24e360cf5f56ae8d5cfebb94d5cd0f945de83a33262212df96f5a1a
 copilot/hu-en/isolated	.alespec-env/README.md	ed40af3a403c63ef0cfced3ae9ba8da37bb12de24a8445bfa70c3367a721fdf8
 copilot/hu-en/isolated	.alespec-hooks/README.md	34ba2a80116a2294ef33243a5f4c2ee04c6a3ac9ea05a4fd99cd61e26cd979d6
 copilot/hu-en/isolated	.alespec-hooks/sandbox.sh	8655efda778f74342dc89be5f527a62c47bfa8c4e900c38b953e0995577c6441
@@ -3417,7 +3417,7 @@ copilot/hu-hu/isolated	.alespec-docs/routes.md	d405b99aba1d4e49bf26b06ac36033866
 copilot/hu-hu/isolated	.alespec-docs/self-healing-loops.md	6a82cca716739eaf554e5540e7758ee9b020e852bbcab6c83a3367cb98887436
 copilot/hu-hu/isolated	.alespec-docs/skills-and-agents.md	57049ee7729f2fc3a6c354cdde0cc27a2a0280c8de576923a17edd8eb6c2c5ce
 copilot/hu-hu/isolated	.alespec-docs/troubleshooting.md	42c24d8d3e64700fc147c6c5e2f7bf79a8395fd8c5c1071998cb1d38c7a1ab21
-copilot/hu-hu/isolated	.alespec-docs/upgrade.md	25eeea79adf09550c3f14ce7e6eb2d06ab54a8a7ef1e418935b7737dc5f732d1
+copilot/hu-hu/isolated	.alespec-docs/upgrade.md	9b8a4c926b55a0a8a2b444e777337a927608bfb51fbc45cba19d848a283b0414
 copilot/hu-hu/isolated	.alespec-env/README.md	60eeba06ff641a67f43b1518ba9519b392cb4fd77f2fe4ebea782bc3b192f54c
 copilot/hu-hu/isolated	.alespec-hooks/README.md	c88e995064e12fcbccf64f2b49b675ea9fbeda82c386ba6a9268fd2ab5596262
 copilot/hu-hu/isolated	.alespec-hooks/sandbox.sh	5bf7b82502e0a82795c2f44f62e9f9caffebc38c3b7752ccb67fabb2d441e37e
@@ -3596,7 +3596,7 @@ cursor/en-en/isolated	.alespec-docs/routes.md	c042d15d2b912df232f5150a29b5ec8d72
 cursor/en-en/isolated	.alespec-docs/self-healing-loops.md	fb00380c04c387204e34e855bf0e7749a830e11032ba092f6af1540c10dabe8a
 cursor/en-en/isolated	.alespec-docs/skills-and-agents.md	c284f628e1d916bdc763fe9502bd3e1285889ad10060f019eb343d50610d6839
 cursor/en-en/isolated	.alespec-docs/troubleshooting.md	e263572dc9b19b4e714c46e020595a72945c829080d685e4fdd3cd8150452559
-cursor/en-en/isolated	.alespec-docs/upgrade.md	4c61d56d228883e20f8bb99ecf2eb14889afc32068b55663b5a8009abfe466a4
+cursor/en-en/isolated	.alespec-docs/upgrade.md	823007b2c24e360cf5f56ae8d5cfebb94d5cd0f945de83a33262212df96f5a1a
 cursor/en-en/isolated	.alespec-env/README.md	ed40af3a403c63ef0cfced3ae9ba8da37bb12de24a8445bfa70c3367a721fdf8
 cursor/en-en/isolated	.alespec-hooks/README.md	34ba2a80116a2294ef33243a5f4c2ee04c6a3ac9ea05a4fd99cd61e26cd979d6
 cursor/en-en/isolated	.alespec-hooks/sandbox.sh	8655efda778f74342dc89be5f527a62c47bfa8c4e900c38b953e0995577c6441
@@ -3773,7 +3773,7 @@ cursor/en-hu/isolated	.alespec-docs/routes.md	d405b99aba1d4e49bf26b06ac360338666
 cursor/en-hu/isolated	.alespec-docs/self-healing-loops.md	6a82cca716739eaf554e5540e7758ee9b020e852bbcab6c83a3367cb98887436
 cursor/en-hu/isolated	.alespec-docs/skills-and-agents.md	57049ee7729f2fc3a6c354cdde0cc27a2a0280c8de576923a17edd8eb6c2c5ce
 cursor/en-hu/isolated	.alespec-docs/troubleshooting.md	42c24d8d3e64700fc147c6c5e2f7bf79a8395fd8c5c1071998cb1d38c7a1ab21
-cursor/en-hu/isolated	.alespec-docs/upgrade.md	25eeea79adf09550c3f14ce7e6eb2d06ab54a8a7ef1e418935b7737dc5f732d1
+cursor/en-hu/isolated	.alespec-docs/upgrade.md	9b8a4c926b55a0a8a2b444e777337a927608bfb51fbc45cba19d848a283b0414
 cursor/en-hu/isolated	.alespec-env/README.md	60eeba06ff641a67f43b1518ba9519b392cb4fd77f2fe4ebea782bc3b192f54c
 cursor/en-hu/isolated	.alespec-hooks/README.md	c88e995064e12fcbccf64f2b49b675ea9fbeda82c386ba6a9268fd2ab5596262
 cursor/en-hu/isolated	.alespec-hooks/sandbox.sh	5bf7b82502e0a82795c2f44f62e9f9caffebc38c3b7752ccb67fabb2d441e37e
@@ -3950,7 +3950,7 @@ cursor/hu-en/isolated	.alespec-docs/routes.md	c042d15d2b912df232f5150a29b5ec8d72
 cursor/hu-en/isolated	.alespec-docs/self-healing-loops.md	fb00380c04c387204e34e855bf0e7749a830e11032ba092f6af1540c10dabe8a
 cursor/hu-en/isolated	.alespec-docs/skills-and-agents.md	c284f628e1d916bdc763fe9502bd3e1285889ad10060f019eb343d50610d6839
 cursor/hu-en/isolated	.alespec-docs/troubleshooting.md	e263572dc9b19b4e714c46e020595a72945c829080d685e4fdd3cd8150452559
-cursor/hu-en/isolated	.alespec-docs/upgrade.md	4c61d56d228883e20f8bb99ecf2eb14889afc32068b55663b5a8009abfe466a4
+cursor/hu-en/isolated	.alespec-docs/upgrade.md	823007b2c24e360cf5f56ae8d5cfebb94d5cd0f945de83a33262212df96f5a1a
 cursor/hu-en/isolated	.alespec-env/README.md	ed40af3a403c63ef0cfced3ae9ba8da37bb12de24a8445bfa70c3367a721fdf8
 cursor/hu-en/isolated	.alespec-hooks/README.md	34ba2a80116a2294ef33243a5f4c2ee04c6a3ac9ea05a4fd99cd61e26cd979d6
 cursor/hu-en/isolated	.alespec-hooks/sandbox.sh	8655efda778f74342dc89be5f527a62c47bfa8c4e900c38b953e0995577c6441
@@ -4127,7 +4127,7 @@ cursor/hu-hu/isolated	.alespec-docs/routes.md	d405b99aba1d4e49bf26b06ac360338666
 cursor/hu-hu/isolated	.alespec-docs/self-healing-loops.md	6a82cca716739eaf554e5540e7758ee9b020e852bbcab6c83a3367cb98887436
 cursor/hu-hu/isolated	.alespec-docs/skills-and-agents.md	57049ee7729f2fc3a6c354cdde0cc27a2a0280c8de576923a17edd8eb6c2c5ce
 cursor/hu-hu/isolated	.alespec-docs/troubleshooting.md	42c24d8d3e64700fc147c6c5e2f7bf79a8395fd8c5c1071998cb1d38c7a1ab21
-cursor/hu-hu/isolated	.alespec-docs/upgrade.md	25eeea79adf09550c3f14ce7e6eb2d06ab54a8a7ef1e418935b7737dc5f732d1
+cursor/hu-hu/isolated	.alespec-docs/upgrade.md	9b8a4c926b55a0a8a2b444e777337a927608bfb51fbc45cba19d848a283b0414
 cursor/hu-hu/isolated	.alespec-env/README.md	60eeba06ff641a67f43b1518ba9519b392cb4fd77f2fe4ebea782bc3b192f54c
 cursor/hu-hu/isolated	.alespec-hooks/README.md	c88e995064e12fcbccf64f2b49b675ea9fbeda82c386ba6a9268fd2ab5596262
 cursor/hu-hu/isolated	.alespec-hooks/sandbox.sh	5bf7b82502e0a82795c2f44f62e9f9caffebc38c3b7752ccb67fabb2d441e37e
