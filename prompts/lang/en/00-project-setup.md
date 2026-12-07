@@ -14,7 +14,7 @@
 
 # Project conventions
 
-**Conventions format:** 8
+**Conventions format:** 9
 
 _The line above is a machine marker: the framework recognises from it that this file is in today's format. Do not edit it by hand; an older format is carried over by `/as-project-setup update`. The value of a non-core field may be `undecided` (an English literal, not translated): not decided yet — the phase that needs the field stops on it, and gives the command to fill it in (`/as-project-setup <section>`)._
 
@@ -152,15 +152,15 @@ _**Validity rules** (00 checks them at write time, because a configuration error
 
 ## Versioning
 
-**Version sync command:** — _(the command, `—`, or `undecided`)_
+| Module | Working directory | Version sync command |
+|---|---|---|
+| — | — | — |
+
+_One module per row: the command runs from its working directory (empty = the repository root), in order; an error in one row stops the bump. The cell holds the command, `—` (no native version file), `undecided`, or `planned — <the planned command>` (the build does not exist yet — the first cycle builds it; until then the bump stops)._
 
 _**The version of the product.** The `VERSION` file in the project root is a single line of semver (`MAJOR.MINOR.PATCH`) — this is the truth. The framework bumps it on the merge branch of the cycle end — on the PR path after bringing in the main branch, on the PR-less path after the main-branch check (`version-bump.py`): a normal cycle → `MINOR` +1 (`PATCH` resets), a bugfix cycle (`cycle-NN.M_bugfix_…`, without a running cycle `cycle-NN_bugfix_…`) → `PATCH` +1, the `**Version step:** major` field of `plan.md` → `MAJOR` +1; the small-change path (`/as-small-change`) does not bump by default, only on explicit request `PATCH` +1, in the same commit; a support-code cycle (by `## Test support code` only support code changed) does not bump. The step **always computes from the `VERSION` of the main branch**. The framework does **not** write a native version file (`pom.xml`, `package.json`, `.csproj`) — if the project has one, the **Version sync command** brings it into sync: a verbatim command, the `{version}` placeholder is replaced by the new version (the `AS_VERSION` environment variable carries it too); `—` = there is no native version file. The command has to run wherever the merge branch runs (on the centralized path on the CI runner too). On a failed sync the bump is restored, and `VP2` and the merge do not run._
 
-_Examples (GNU `sed`):_
-- _Maven: `mvn -q versions:set -DnewVersion={version} -DgenerateBackupPoms=false`_
-- _npm: `npm version {version} --no-git-tag-version --allow-same-version`_
-- _.NET: `sed -i 's#<Version>.*</Version>#<Version>{version}</Version>#' src/App/App.csproj`_
-- _Gradle: `sed -i 's/^version=.*/version={version}/' gradle.properties`_
+_The setup engine proposes the per-stack default (Maven, Gradle, npm, .NET, Python, Go), per module._
 
 ## Deploy to the test environment
 
@@ -295,12 +295,12 @@ _**The marker is mandatory (TR5/b).** The meaning of the last column changed on 
 
 _**The boundary towards `specs/test-conventions.md` (TC1/c):** the **report artifacts, their path base and the report-generating commands** belong here, into `conventions.md` — this is what the TR3 gate reads. The **test recipes and coordinates** (how the stack starts, which call, which test user) belong into `specs/test-conventions.md`, which 08-doc-sync maintains. The report layout or a report command changes → **`conventions.md`**; "how it runs / what it needs" changes → **`test-conventions.md`**; if both → **both**. Mixing the two up is the most frequent source of the gate of 07 looking in the old place._
 
-| Test category | Run categories | Tool | Report-generating command | Artifact in the round folder |
-|---|---|---|---|---|
-| E2E | ui, rest-e2e | Playwright (+ Allure) | `npx playwright test --reporter=html && npx allure generate ./allure-results --single-file -o ./allure-report` | `allure-report.html` |
-| Unit / integration | unit | _the chosen runner_ | `<report-generating command>` | `unit-report.html` |
-| Coverage | unit | _e.g. c8 / coverage.py_ | `<command>` | `coverage/` |
-| Application-side audit / REST request-response | rest-e2e | _the service's own log writing_ | _a by-product of the test run — the command is turning the logging on_ | `e2e/rest-logs/` |
+| Test category | Run categories | Tool | Report-generating command | Artifact in the round folder | Working directory |
+|---|---|---|---|---|---|
+| E2E | ui, rest-e2e | Playwright (+ Allure) | `npx playwright test --reporter=html && npx allure generate ./allure-results --single-file -o ./allure-report` | `allure-report.html` | — |
+| Unit / integration | unit | _the chosen runner_ | `<report-generating command>` | `unit-report.html` | — |
+| Coverage | unit | _e.g. c8 / coverage.py_ | `<command>` | `coverage/` | — |
+| Application-side audit / REST request-response | rest-e2e | _the service's own log writing_ | _a by-product of the test run — the command is turning the logging on_ | `e2e/rest-logs/` | — |
 
 _Rules for filling it in:_
 - **Prefer a single-file HTML** (`allure generate --single-file`, `--reporter=html` into one file), because the report goes into the git diff of the cycle. If the tool can only produce a folder (e.g. a full Allure static site), that is acceptable too — then the folder name should end with `/` (`allure-report/`).
@@ -325,12 +325,14 @@ _The category dictionary of the project, listed with commas (recommended baselin
 
 _The column schema is **identical** to the machine-readable run table of `plan.md` (TP4/b) — one parser, one rule. `run-tests.py` reads with FIXED column positions, so the first column is always `Category`, and the order cannot be swapped. The values of the `Type` column (`gyors` / `nehez`) are the language-independent values of the script's `--type` flag — they are not translated._
 
-| Category | Type | Prerequisite | Command | Result file | Format | Cleanup | Environment | Phase | Preparation |
-|---|---|---|---|---|---|---|---|---|---|
-| unit | gyors | — | `<verbatim command, with a machine-readable reporter>` | `junit.xml` | junit | — | local | — | — |
-| rest-e2e | nehez | `<the reachability probe of the target>` | `<command with the target host>` | `<file>` | junit | `<teardown>` | `<remote — the name of the target environment>` | — |
+| Category | Type | Prerequisite | Command | Result file | Format | Cleanup | Environment | Phase | Preparation | Working directory |
+|---|---|---|---|---|---|---|---|---|---|---|
+| unit | gyors | — | `<verbatim command, with a machine-readable reporter>` | `junit.xml` | junit | — | local | — | — | — |
+| rest-e2e | nehez | `<the reachability probe of the target>` | `<command with the target host>` | `<file>` | junit | `<teardown>` | `<remote — the name of the target environment>` | — | — | — |
 
 _Filling rules:_
+- **The `Working directory` column** (the last one): the row's commands (preparation, prerequisite, command, cleanup) run from this folder, relative to the repository root; empty or `—` = the root. With several modules (for example `frontend/` and `backend/`) one row per module. The `Result file` path is relative to it as well; `{round}` then resolves to an absolute path.
+- **`planned — <the planned command>`** in the `Command` cell: the build (or a part of it, for example the reporter) does not exist yet — **the first cycle builds it**, and rewrites the row to the real command. No probe runs on it; the phase entry does not stop on it, the validation and the cycle end do (the fixing command: the cycle's plan, or `/as-project-setup test-execution`).
 - **The `Phase` column is `—` here:** this is an **explicit marker** ("not phase-bound"), not an empty cell and not a silent default — an out-of-cycle run has no phase. `/as-run-tests` calls the script without a phase filter, so that branch of the filter does not even run. **In the machine table of `plan.md` an empty cell is an ERROR though** (PH1): there every row carries an explicit, comma-separated list (`implement`, `validate`).
 - **The `{round}` and `{phase}` placeholders work here too:** `/as-run-tests` passes the `test-runs/…` run folder as `--round-dir`, so `{round}` resolves to that — not to a cycle folder.
 - **The EV rules apply:** the command of a `remote` environment row contains the target host **literally** (EV3), and there is a `Prerequisite` probe to the same target for it (EV4); `localhost` / `127.0.0.1` without a declared port-forward is **FORBIDDEN** (EV5). `run-tests.py` measures this at runtime as well (`exit 4`).

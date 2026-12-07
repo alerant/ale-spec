@@ -572,6 +572,37 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
   sémája, a szakasz-mód, a `frissítés` 7 → 8) zöld; a `se_` előtag a paritás-ellenőrző script-üzenetei közé. A teljes T0
   (`20261207T231101Z-dev`): 547 zöld, 145 piros — 144 a telepítési manifest (a `P8` fogadja el), egy a
   `static/script-messages` (két argparse-súgó a nyelvi táblán kívül) — javítva, újrafuttatva, zöld.
+- 2026-12-08 — `P10` kész: a modul-felismerők, a munkakönyvtár, a stack-alapértékek, a `planned` build-sorok és a `9`-es
+  formátum. A motor (`setup-engine.py`) a modulokat a build-fájlokból ismeri fel (a gyökérben, vagy egy szint mélyen),
+  stackenként (Maven, Gradle, Angular, Node, Python, .NET, Go, Rust) javasol parancsot, eredményfájlt, teszt-globot és
+  verzió-szinkront, modulonként egy futtatási sorral (`unit-<mappa>`) és egy új `run_workdir.<kategória>` kérdéssel; a
+  hiányzó build vagy riportoló (például a `karma-junit-reporter`) mellett a sor `planned — <parancs>`, a `finish`
+  felsorolja; a verzió-szinkron próbája (a `00` régi 11. pontja) soronként a modul mappájából fut — a `00` T11-sora és a
+  11. pont szövege a `P7` vékony skilljébe megy (a lista a `00:190` / `:379` átírását a `P10`-be tette; a motor már
+  végzi). A `Munkakönyvtár` oszlop a futtatási és a riport-tábla végén, a `plan.md` gépi táblájában is (Q6):
+  `doc_parsers.py` (`row_workdir`, `planned_command`, `WD1`), `run-tests.py` (soronkénti `cwd`, abszolút `{round}`; a
+  `planned` sor `exit 2` a javító paranccsal), `report-gate-check.py` (6 oszlop; a lefutott kategória `planned` sora
+  `exit 1`), `version-bump.py` (a verzió-szinkron kis táblája, soronként a munkakönyvtárból; `planned` → `exit 1`),
+  `analyze-gate-check.py` (a TP4/b séma-szövege), `contract-guard.py` (a jóváhagyott terv sorának munkakönyvtár-váltása
+  szerződés-változás; az oszlop `—`-vel hozzáadása nem), a `command` plugin `cwd` beállítása (1.2.0). A `plugin-run.py`
+  nem változott: a `cwd`-t a pluginra hagyja (a `command` plugin `run.py`-ja kezeli). A `main-ahead-check.py` sem változott: a `planned` soron a belépő szándékosan
+  nem áll meg (L36-D13), a `07` / `09` kapuja a `run-tests.py` / `version-bump.py` / `report-gate-check.py`-ban van. Az
+  `f_builds_build` mező (`03a`, `03b`), az `01` tétele (`conventions-check.py planned`), a quick-flow belépőjének mondata
+  (`context-check.md`). A formátum `9`: `conventions-check.py upgrade` 8 → 9 (az üres oszlop, a mezőből egysoros tábla).
+  Közben talált hiba (a `P6`-ból): a `se_c_version_sync` szövegében álló `{version}` a `next` kérdésnél `KeyError`-t
+  dobott — `{{version}}`-re javítva. A termékkódból a kör-azonosítók (`L36-D12`/`D13`) kikerültek (`product-text-check`).
+  Doksi: `conventions.md` (a jelölő `9`, a verzió-tábla, a `Munkakönyvtár` és a `planned` bekezdése), `cycle-artifacts.md`,
+  `living-docs.md`, `skills-and-agents.md` (az „utolsó” szó nélkül), `alespec-sdlc.md`, `full-flow.md` (a buildet építő
+  ciklus), `lightweight-flow.md`, `troubleshooting.md` (három sor és a `WD1` a szójegyzékbe), `upgrade.md`, `plugins.md`
+  (`cwd`), `centralized-ci.md` (a verzió-szinkron táblája — a lista nem sorolta, de a régi mezőt írta), a
+  könyvtárszerkezet és a `meta-improve-prompts.md` `03b`-sora, hu és en. T0 (új modul: `tests/lib/t0workdir.py`):
+  `setup-engine/two-modules` (E12), `setup-engine/empty-repo` (E13, a telepített `as-quick-flow` ≤ 445 sor mindkét
+  nyelven), `setup-engine/stacks` (E18), `conventions-check/upgrade-9` (E14), `run-tests/workdir` (E19),
+  `run-tests/planned-gates`, `version-bump/workdir-rows`, `plugin-run/command-cwd`, `contract-guard/workdir` — zöldek; a meglévő esetek mintái és
+  a `tests/t0-data/after-03b-hu` mintaadat a `9`-es formátumra. A teljes T0 első futása (`20261207T233733Z-dev`) a saját
+  `run-tests/workdir` esetemen bukott (az előre megírt `r.xml` régebbi volt a futás kezdeténél — tesztelési hiba, a
+  fixture most a futás közben írja; az analyze-kapu `spec.md` nélkül nem is futott — pótolva); a második
+  (`20261207T234844Z-dev`): 557 zöld, 144 piros — mind a telepítési manifest (a `P8` fogadja el).
 
 ## 8. Végrehajtási utasítás
 

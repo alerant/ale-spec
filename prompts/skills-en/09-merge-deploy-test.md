@@ -156,7 +156,7 @@ python3 <platform-scripts-mappa>/version-bump.py specs/cycle-NN-<cycle-name> --b
 _In a remote-less repository `--base main`; in place of `main` goes the `<field:f_main_branch>` field._
 
 - **The target is always computed from the `VERSION` of `main`, not from the working tree** — so a rerun (e.g. after fixing a dev test) never bumps twice. The step type: a `major` value of the **<field:f_version_step>** field of `plan.md` (in a quick-flow cycle `spec-plan.md`) → `MAJOR`; the `bugfix` part of the cycle name (`cycle-NN.M_bugfix_…`, the old `bugfix-for-MM` too) → `PATCH`; otherwise `MINOR`.
-- **`exit 0`** → `VERSION` and the files modified by the **<field:f_version_sync_command>** of the `## <sec:cv_versioning>` section of `conventions.md` are in the working tree; the `CHANGED` lines of the output list them, together with the `version-bump.json` trace written into the cycle folder. **Commit it now, onto the cycle branch** — so the deploy installs a committed state, and the dev test report records the identifier of this commit:
+- **`exit 0`** → `VERSION` and the files modified by the **<field:f_version_sync_command>** table (one row per module, run from its working directory) of the `## <sec:cv_versioning>` section of `conventions.md` are in the working tree; the `CHANGED` lines of the output list them, together with the `version-bump.json` trace written into the cycle folder. **Commit it now, onto the cycle branch** — so the deploy installs a committed state, and the dev test report records the identifier of this commit:
   ```bash
   python3 <platform-scripts-mappa>/secrets-check.py
   git add VERSION specs/cycle-NN-<cycle-name>/version-bump.json <the files of the CHANGED lines>

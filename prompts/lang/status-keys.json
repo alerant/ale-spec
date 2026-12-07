@@ -368,7 +368,10 @@
       "f_er_previous": "Előző PR",
       "f_er_processed": "Feldolgozott visszajelzés",
       "f_er_pr_state": "A PR állapota",
-      "f_source_group": "Forrás-csoport"
+      "f_source_group": "Forrás-csoport",
+      "f_workdir": "Munkakönyvtár",
+      "f_builds_build": "A ciklus a buildet építi",
+      "f_vs_module": "Modul"
     },
     "status": {
       "draft": "Piszkozat",
@@ -3544,7 +3547,7 @@
       "se_q_version": "Mi a projekt verziója?",
       "se_c_version": "SemVer (`1.2.3`); a `VERSION` fájlba kerül, ha még nincs. `undecided`, ha később.",
       "se_q_version_sync": "Melyik parancs írja a verziót a build-fájlba?",
-      "se_c_version_sync": "A `{version}` helyőrzőt kapja; `—`, ha nincs build-fájl.",
+      "se_c_version_sync": "A `{{version}}` helyőrzőt kapja; `—`, ha nincs build-fájl. Több modulnál soronként `<mappa>: <parancs>`, pontosvesszővel; a még meg nem épített build sora `planned — <parancs>`.",
       "se_q_gitignore_test_runs": "Kerüljön a `test-runs/` a `.gitignore`-ba?",
       "se_c_gitignore_test_runs": "A cikluson kívüli teszt-futások mappája; általában nem követett.",
       "se_q_deploy_conditions": "Mely fájlok változása kér telepítést?",
@@ -3637,7 +3640,25 @@
       "se_reason_upgrade": "a mai formátum kéri",
       "se_table_accepted": "✓ A tábla elfogadva: {n} sor az ajánlásával. Következő: setup-engine.py next",
       "se_h_id": "a kérdés azonosítója, vagy `table` (a tábla egy jóváhagyással)",
-      "se_h_answers": "JSON-válaszlap: {\"<id>\": \"<érték>\"} — sorban, az első hiányzóig"
+      "se_h_answers": "JSON-válaszlap: {\"<id>\": \"<érték>\"} — sorban, az első hiányzóig",
+      "rt_planned_stop": "⛔ A futtatási tábla tervezett (`planned`) sora még nincs megépítve: {rows}. Az első ciklus építi meg a buildet, és a sort a valódi parancsra írja át (`{field}: igen` a terv fejlécében). Javítás: a ciklus terve, vagy `{cmd}`.",
+      "rt_d_wd1_msg": "a munkakönyvtár nem létezik: `{wd}`",
+      "rt_d_wd1_fix": "írd át a cellát egy létező mappára (a repó gyökeréhez képest), vagy hagyd üresen (= a gyökér); egy még nem létező modulnál a sor `planned — <parancs>`",
+      "vbm_planned": "⛔ A verzió-szinkron sora tervezett (`planned`): {row}. A ciklus, amely a buildet építi, a sort a valódi parancsra írja át; addig a léptetés nem fut. Javítás: `{cmd}`.",
+      "vbm_sync_row": "  · szinkron-parancs ({wd}): {cmd}",
+      "rg_planned": "⛔ A riport-tábla tervezett (`planned`) sora a körben lefutott kategóriához tartozik: {rows} — a ciklus, amely a buildet építi, a sort a valódi parancsra írja át. Javítás: a ciklus terve, vagy `{cmd}`.",
+      "cc_up_workdir": "a `{table}` tábla `{col}` oszlopot kap (üresen: a gyökér)",
+      "cc_up_version_table": "a `{field}` mező kis táblává válik (modul · munkakönyvtár · parancs), egy sorral: {value}",
+      "se_probe_vs_ok": "a verzió-szinkron ({wd}) a mostani verzióval lefutott, a natív fájl nem változott",
+      "se_probe_vs_tool": "a verzió-szinkron ({wd}) eszköze nincs meg ezen a gépen: {out}",
+      "se_probe_vs_fail": "a verzió-szinkron ({wd}) bukott: {out}",
+      "se_probe_vs_changed": "a verzió-szinkron ({wd}) a {version} verzióval megváltoztatta a natív fájlt — a kezdőérték nem egyezik a natív verzióval; állítsd vissza (git checkout), és javítsd a VERSION-t",
+      "se_planned_row": "az első ciklus építi: {what} → {cmd} (a próba addig nem fut; a validálás és a ciklusvég megáll rajta)",
+      "se_q_run_workdir": "Melyik mappából fusson a(z) {category}?",
+      "se_c_run_workdir": "A modul mappája a repó gyökeréhez képest (például `frontend`); `—` = a gyökér.",
+      "cc_planned_none": "Nincs tervezett (`planned`) sor: a build megvan.",
+      "cc_planned_head": "{n} tervezett (`planned`) sor — az első ciklus építi meg (a terv fejlécében `{field}: igen`):",
+      "cc_h_planned": "a még meg nem épített build sorai (`planned — …`)"
     }
   },
   "en": {
@@ -4009,7 +4030,10 @@
       "f_er_previous": "Previous PR",
       "f_er_processed": "Processed feedback",
       "f_er_pr_state": "PR state",
-      "f_source_group": "Source group"
+      "f_source_group": "Source group",
+      "f_workdir": "Working directory",
+      "f_builds_build": "The cycle builds the build system",
+      "f_vs_module": "Module"
     },
     "status": {
       "draft": "Draft",
@@ -7185,7 +7209,7 @@
       "se_q_version": "What is the project's version?",
       "se_c_version": "SemVer (`1.2.3`); it goes into the `VERSION` file if there is none yet. `undecided` if later.",
       "se_q_version_sync": "Which command writes the version into the build file?",
-      "se_c_version_sync": "It gets the `{version}` placeholder; `—` if there is no build file.",
+      "se_c_version_sync": "It gets the `{{version}}` placeholder; `—` if there is no build file. With several modules `<folder>: <command>` per row, separated by semicolons; the row of a build not built yet is `planned — <command>`.",
       "se_q_gitignore_test_runs": "Should `test-runs/` go into `.gitignore`?",
       "se_c_gitignore_test_runs": "The folder of test runs outside a cycle; usually not tracked.",
       "se_q_deploy_conditions": "Which file changes call for a deployment?",
@@ -7278,7 +7302,25 @@
       "se_reason_upgrade": "today's format requires it",
       "se_table_accepted": "✓ The table is accepted: {n} row(s) with their recommendation. Next: setup-engine.py next",
       "se_h_id": "the question's id, or `table` (the table in one approval)",
-      "se_h_answers": "JSON answer sheet: {\"<id>\": \"<value>\"} — in order, until the first missing one"
+      "se_h_answers": "JSON answer sheet: {\"<id>\": \"<value>\"} — in order, until the first missing one",
+      "rt_planned_stop": "⛔ A planned (`planned`) row of the run table is not built yet: {rows}. The first cycle builds the build and rewrites the row to the real command (`{field}: yes` in the plan header). Fix: the cycle's plan, or `{cmd}`.",
+      "rt_d_wd1_msg": "the working directory does not exist: `{wd}`",
+      "rt_d_wd1_fix": "rewrite the cell to an existing folder (relative to the repository root), or leave it empty (= the root); for a module that does not exist yet the row is `planned — <command>`",
+      "vbm_planned": "⛔ The version sync row is planned (`planned`): {row}. The cycle that builds the build rewrites the row to the real command; until then the bump does not run. Fix: `{cmd}`.",
+      "vbm_sync_row": "  · sync command ({wd}): {cmd}",
+      "rg_planned": "⛔ A planned (`planned`) row of the report table belongs to a category that ran in the round: {rows} — the cycle that builds the build rewrites the row to the real command. Fix: the cycle's plan, or `{cmd}`.",
+      "cc_up_workdir": "the `{table}` table gets a `{col}` column (empty: the root)",
+      "cc_up_version_table": "the `{field}` field becomes a small table (module · working directory · command), with one row: {value}",
+      "se_probe_vs_ok": "the version sync ({wd}) ran with the current version, the native file did not change",
+      "se_probe_vs_tool": "the tool of the version sync ({wd}) is missing on this machine: {out}",
+      "se_probe_vs_fail": "the version sync ({wd}) failed: {out}",
+      "se_probe_vs_changed": "the version sync ({wd}) changed the native file with version {version} — the initial value differs from the native version; restore it (git checkout), and fix VERSION",
+      "se_planned_row": "the first cycle builds it: {what} → {cmd} (no probe until then; the validation and the cycle end stop on it)",
+      "se_q_run_workdir": "Which folder should {category} run from?",
+      "se_c_run_workdir": "The module's folder relative to the repository root (for example `frontend`); `—` = the root.",
+      "cc_planned_none": "No planned (`planned`) row: the build exists.",
+      "cc_planned_head": "{n} planned (`planned`) row(s) — the first cycle builds them (`{field}: yes` in the plan header):",
+      "cc_h_planned": "the rows of the build not built yet (`planned — …`)"
     }
   }
 }

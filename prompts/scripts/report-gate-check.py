@@ -136,7 +136,7 @@ from datetime import datetime
 from pathlib import Path
 
 from lang_keys import fld, sec, ui, doc
-from doc_parsers import split_cells
+from doc_parsers import WORKDIR_HEADER_WORDS, planned_command, split_cells
 
 _SEC_REPORTING = sec("cv_test_reporting")
 _F_REQUIRED = fld("f_report_required")
@@ -223,7 +223,8 @@ def parse_table(section_lines):
         if len(cells) == 4:
             rows.append((cells[0], None, cells[1], cells[2], cells[-1]))
         else:
-            rows.append((cells[0], cells[1], cells[2], cells[3], cells[-1]))
+            # az ötödik cella az artefaktum; a hatodik (ha van) a `Munkakönyvtár` (a `9`-es formátum)
+            rows.append((cells[0], cells[1], cells[2], cells[3], cells[4]))
     return header or [], rows, bad
 
 
@@ -237,7 +238,8 @@ def header_problem(header):
     régi tábla nem ide tartozik (`table_is_old`). → None, vagy a talált fejléc szövege."""
     if len(header) == 4:
         return None
-    if len(header) == 5 and header[1].strip().lower() == fld("f_run_categories").lower():
+    if len(header) in (5, 6) and header[1].strip().lower() == fld("f_run_categories").lower() and (
+            len(header) == 5 or header[5].strip().lower() in WORKDIR_HEADER_WORDS):
         return None
     return " | ".join(header) or "—"
 
@@ -733,6 +735,14 @@ def main():
         print(ui("rg_freshness_skipped"))
     else:
         print(ui("rg_freshness_floor", since_from=since_from, v1=datetime.fromtimestamp(since).strftime('%Y-%m-%d %H:%M')))
+    # a tervezett (`planned`) riport-sor, amelynek kategóriája a körben lefutott: a build még nincs kész
+    planned = [f"`{k}`" for k, fut, _e, par, _a in rows
+               if planned_command(par) is not None and row_required(run_categories(fut), ran)]
+    if planned:
+        from lang_keys import commands
+        print(ui("rg_planned", rows=", ".join(planned), cmd=commands("/as-project-setup test-report")),
+              file=sys.stderr)
+        return 1
     failures = []
     checked = declared = 0
     for kategoria, futtatasi, eszkoz, _parancs, artefakt in rows:

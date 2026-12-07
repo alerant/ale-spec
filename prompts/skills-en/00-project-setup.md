@@ -69,7 +69,7 @@ The question has **two named choices**, both written out: **(A) yes — the docu
 ```markdown
 # <the title of the template>
 
-**<field:f_conventions_format>:** <the marker's number in the template, today 8>
+**<field:f_conventions_format>:** <the marker's number in the template, today 9>
 **Setup state:** plugins-only
 
 _The project setup is not finished: only the plugin instances and their own lines are here. The cycles cannot start; continue with `/as-project-setup`._

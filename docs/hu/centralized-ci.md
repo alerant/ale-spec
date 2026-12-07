@@ -1055,7 +1055,7 @@ case "$rc" in
 esac
 ```
 
-**15. A verzió-léptetés a CI-ben** — a verzió-léptetés a fő branch egyesítése **után**, a validálás **előtt** fut: a `version-bump.py` a fő branch `VERSION`-jéből számol, beírja a `VERSION`-t, és lefuttatja a `conventions.md` `## Verziózás` szekciójának `Verzió-szinkron parancs`-át; a léptetés a bizonyíték-committal kerül a PR ágára, tehát a merge-commit része. Segédkód-ciklusban (nincs termék-változás) nem léptet: a `VERSION` és a szinkron-parancs nem fut, csak a nyom kerül a bizonyíték-commitba. **A pipeline dolga egyetlen dolog:** a szinkron-parancs eszköze legyen ott a runneren — pl. egy Maven-projektnél:
+**15. A verzió-léptetés a CI-ben** — a verzió-léptetés a fő branch egyesítése **után**, a validálás **előtt** fut: a `version-bump.py` a fő branch `VERSION`-jéből számol, beírja a `VERSION`-t, és lefuttatja a `conventions.md` `## Verziózás` szekciójának verzió-szinkron tábláját (modulonként egy sor, a munkakönyvtárából); a léptetés a bizonyíték-committal kerül a PR ágára, tehát a merge-commit része. Segédkód-ciklusban (nincs termék-változás) nem léptet: a `VERSION` és a szinkron-parancs nem fut, csak a nyom kerül a bizonyíték-commitba. **A pipeline dolga egyetlen dolog:** a szinkron-parancs eszköze legyen ott a runneren — pl. egy Maven-projektnél:
 
 ```yaml
       - uses: actions/setup-java@v4

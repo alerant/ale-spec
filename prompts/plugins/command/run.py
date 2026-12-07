@@ -7,6 +7,10 @@ Settings (`plugin_settings`, defaults in plugin.json):
                 project root), `{cycle}` = the cycle id from the input (`cycle-NN`; empty
                 outside a cycle, e.g. in a small change)
   teardown_cmd  optional: the command line for `action: teardown` (empty: nothing to tear down)
+  cwd           optional: the working directory relative to the project root (empty: the root) — one
+                instance per module (`frontend`, `backend`); `{out_dir}` is then an absolute path
+                A `cmd` of `planned — <command>` is a build not built yet (the first cycle builds it):
+                `check` passes with that note, a run is FAIL_FATAL until the cycle rewrites `cmd`.
   skip_in_ci    true: SKIPPED on a CI runner (CI=true or AS_CI_RUN=1)
   only_in_ci    true: SKIPPED outside CI
 
@@ -21,6 +25,7 @@ config, out_dir, id and report.
 """
 
 import hashlib
+import re
 import os
 import shlex
 import shutil
@@ -69,10 +74,16 @@ def program_found(ctx, prog):
     return shutil.which(prog) is not None
 
 
+def workdir(ctx):
+    """The instance's working directory: `<project root>/<cwd>`, or the project root."""
+    sub = str(ctx.settings().get("cwd") or "").strip().strip("/")
+    return Path(ctx.project_root) / sub if sub else Path(ctx.project_root)
+
+
 def run_line(ctx, cmd):
-    """(exit code, output) — the command line in the project root, stdout and stderr together."""
+    """(exit code, output) — the command line in its working directory, stdout and stderr together."""
     try:
-        proc = subprocess.run(cmd, shell=True, cwd=str(ctx.project_root), stdout=subprocess.PIPE,
+        proc = subprocess.run(cmd, shell=True, cwd=str(workdir(ctx)), stdout=subprocess.PIPE,
                               stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace",
                               stdin=subprocess.DEVNULL)
         return proc.returncode, proc.stdout or ""
@@ -82,7 +93,10 @@ def run_line(ctx, cmd):
 
 def expand(ctx, cmd):
     """The two placeholders of the command line: `{out_dir}` and `{cycle}`."""
-    return (cmd.replace("{out_dir}", ctx.out_dir_rel or ".")
+    out_dir = ctx.out_dir_rel or "."
+    if workdir(ctx) != Path(ctx.project_root):
+        out_dir = str((Path(ctx.project_root) / out_dir).resolve())
+    return (cmd.replace("{out_dir}", out_dir)
                .replace("{cycle}", str((ctx.cycle or {}).get("id") or "")))
 
 
@@ -101,6 +115,17 @@ def main():
     if not cmd:
         ctx.finish(ap.FAIL_FATAL, "the instance has no command line (`cmd`)",
                    instructions=f"Set the command line (`cmd`) with {setup_hint(ctx)}.")
+
+    planned = re.match(r"^`?planned`?\s*(?:[—–-]+\s*(.*))?$", cmd, re.IGNORECASE)
+    if planned:
+        if ctx.action == "check":
+            ctx.finish(ap.PASS, f"planned — the first cycle builds it: {planned.group(1) or '—'}")
+        ctx.finish(ap.FAIL_FATAL, "the command line is planned: the build does not exist yet",
+                   instructions=("The cycle that builds the build system rewrites `cmd` to the real command "
+                                 f"({setup_hint(ctx)})."))
+    if workdir(ctx) != Path(ctx.project_root) and not workdir(ctx).is_dir():
+        ctx.finish(ap.FAIL_FATAL, f"the working directory `{s.get('cwd')}` does not exist",
+                   instructions=f"Fix `cwd` with {setup_hint(ctx)}.")
 
     if ctx.action == "check":
         prog = program(cmd)

@@ -621,7 +621,7 @@ def _doctor_secrets(ctx):
         return Result("fail", err)
     r = alespec(ctx, root, "doctor")
     expect(r, 0, "Python", "claude: telepítve", "nincs conventions.md", "Ép", problems=problems, label="friss")
-    (root / "conventions.md").write_text(conventions().replace("**Konvenciók formátuma:** 8",
+    (root / "conventions.md").write_text(conventions().replace("**Konvenciók formátuma:** 9",
                                                                "**Konvenciók formátuma:** 5"), encoding="utf-8")
     r = alespec(ctx, root, "doctor")
     expect(r, 1, "a conventions.md formátuma régi: 5", "/as-project-setup frissítés", problems=problems,
@@ -699,7 +699,7 @@ SETUP_SHEET = {
     "merge_type": "ok", "overview": "Egy kis demó szolgáltatás.", "language": "Python", "runtime": "CPython 3.12",
     "framework": "—", "package_manager": "pip", "build_tool": "—", "containerization": "ok",
     "test_framework": "pytest", "test_categories": "unit", "run_command.unit": "python3 -c pass",
-    "run_env.unit": "ok", "test_glob.unit": "tests/**/test_*.py", "implement_checks": "none",
+    "run_env.unit": "ok", "run_workdir.unit": "ok", "test_glob.unit": "tests/**/test_*.py", "implement_checks": "none",
     "architecture": "none — egyetlen modul", "ref_lld": "docs/lld.md", "ref_hld": "ok", "ref_api": "ok",
     "ref_api_guideline": "ok", "ref_db": "ok", "ref_external": "ok", "ref_kb": "ok", "ref_confluence": "ok",
     "test_conventions": "not-yet — a csapat később adja meg", "report": "undecided", "pr_submission": "ok",
@@ -795,14 +795,14 @@ def _setup_engine(ctx):
         problems.append("a szakasz-mód nem a meglévő conventions.md-t írta át")
     alespec(ctx, root, "setup-engine", "reset")
     # a frissítés: régi formátum-jelölő → upgrade
-    (root / "conventions.md").write_text(conv.replace("**Konvenciók formátuma:** 8", "**Konvenciók formátuma:** 7"),
+    (root / "conventions.md").write_text(conv.replace("**Konvenciók formátuma:** 9", "**Konvenciók formátuma:** 8"),
                                          encoding="utf-8")
     r = alespec(ctx, root, "setup-engine", "next", "--update")
     expect(r, 0, "[upgrade]", problems=problems, label="update")
     r = alespec(ctx, root, "setup-engine", "answer", "upgrade", "yes")
     r = alespec(ctx, root, "setup-engine", "render")
     expect(r, 0, "upgrade --apply", problems=problems, label="update render")
-    if "**Konvenciók formátuma:** 8" not in (root / "conventions.md").read_text(encoding="utf-8"):
+    if "**Konvenciók formátuma:** 9" not in (root / "conventions.md").read_text(encoding="utf-8"):
         problems.append("a frissítés nem vitte a jelölőt a mai formátumra")
     return done(ctx, problems)
 

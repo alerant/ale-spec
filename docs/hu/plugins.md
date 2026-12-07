@@ -689,7 +689,7 @@ Ha a riport hiányzik vagy rossz úton áll, a Sonar `0%` lefedettséget lát, �
 
 **Pont.** Alapból `validate_scan` (20); bármelyik pontra köthető. **Az `implement` fázis gyors ellenőrzései** (lint, típus-ellenőrzés, gyors titok-szkenner) `command` példányok az `implement_check` ponton — a `06` a tesztjei után futtatja őket, és a bukást maga javítja; egy e-mail a 09-es `after` pontokra köthető. A parancsban két helyőrző: `{out_dir}` (a példány kimeneti mappája, a projekt gyökeréhez képest — oda írhat riportot) és `{cycle}` (a ciklus azonosítója, `cycle-NN`; a `small-change`-ben üres).
 
-**`plugin_settings`:** `cmd` (kötelező — a parancs nem módosíthat fájlt, `--fix`-szerű kapcsoló nem való bele: a javító hurok a tételeken dolgozik), `teardown_cmd` (választható: a takarítás parancsa, ha a példány takarításra is be van kötve), `skip_in_ci` / `only_in_ci` (mindkettő `false` alapból, a kettő együtt nem lehet `true`).
+**`plugin_settings`:** `cmd` (kötelező — a parancs nem módosíthat fájlt, `--fix`-szerű kapcsoló nem való bele: a javító hurok a tételeken dolgozik), `teardown_cmd` (választható: a takarítás parancsa, ha a példány takarításra is be van kötve), `cwd` (választható: a munkakönyvtár a projekt gyökeréhez képest — például `frontend`; üres = a gyökér; a `{out_dir}` ilyenkor abszolút út; egy `planned — <parancs>` `cmd` a még meg nem épített build: a `check` zöld, a futás `FAIL_FATAL`), `skip_in_ci` / `only_in_ci` (mindkettő `false` alapból, a kettő együtt nem lehet `true`).
 
 **Titok:** a parancs örökli a környezetet; ha tokent kér, az a `.alespec-secrets/`-be kerül a javasolt néven (például `LINT_TOKEN`), és a parancs a változóra hivatkozik. A configba érték soha.
 

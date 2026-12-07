@@ -26,7 +26,7 @@
 - [x] `P4` — az alapértelmezett ágens, `agent_call.py`, M8–M10, az M9 mérése
 - [x] `P5` — `doctor`, `secrets`, `test` (`latest.json` a `run-tests.py`-ban)
 - [x] `P6` — a beállítás motorja (`setup-engine.py`)
-- [ ] `P10` — modul-felismerők, munkakönyvtár, stack-alapértékek, `planned` build-sorok, formátum `9` (a `P6` után)
+- [x] `P10` — modul-felismerők, munkakönyvtár, stack-alapértékek, `planned` build-sorok, formátum `9` (a `P6` után)
 - [ ] `P7` — a vékony `/as-project-setup`, a plugin-ág törlése, a 30 hivatkozás
 - [ ] `P8` — a tesztek összefésülése, a referencia-manifest
 - [ ] `P9` — a dokumentáció maradéka, a régi fogalmak söprése
@@ -45,14 +45,14 @@
 - [ ] `E9` — `setup-engine.py` üres fixture-ön, megszakítás és folytatás
 - [ ] `E10` — telepített `as-project-setup` ≤ 500 sor; a régi fogalmak grepje
 - [ ] `E11` — `lang-parity-check.py` (alap, `--strict`); a keret-teszt (`--auto --plan`)
-- [ ] `E12` — almappás Angular + Maven: munkakönyvtárak, a verzió-szinkron két sora
-- [ ] `E13` — üres repó: `planned` sorok, a `07` / `09` kapuja, `f_builds_build`, `as-quick-flow` ≤ 445 sor
-- [ ] `E14` — `8` → `9` `upgrade --apply`; `upgrade` nélkül `exit 1`
+- [x] `E12` — almappás Angular + Maven: munkakönyvtárak, a verzió-szinkron két sora
+- [x] `E13` — üres repó: `planned` sorok, a `07` / `09` kapuja, `f_builds_build`, `as-quick-flow` ≤ 445 sor
+- [x] `E14` — `8` → `9` `upgrade --apply`; `upgrade` nélkül `exit 1`
 - [ ] `E15` — `plugin update --set` csak a megadott kulcsot írja át
 - [ ] `E16` — M9 / M10 tartaléka ál-ágenssel; a Codex `codex exec` parancsa
 - [ ] `E17` — az 1. szintű parancsok és az `agent set` egy-egy hívása
-- [ ] `E18` — egymodulos fixture stackenként; ismeretlen stack
-- [ ] `E19` — a `plan.md` `Munkakönyvtár` oszlopa; a régi terv a gyökérből fut
+- [x] `E18` — egymodulos fixture stackenként; ismeretlen stack
+- [x] `E19` — a `plan.md` `Munkakönyvtár` oszlopa; a régi terv a gyökérből fut
 
 ## D. Beolvasztás
 

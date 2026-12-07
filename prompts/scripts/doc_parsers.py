@@ -72,6 +72,32 @@ COMMAND_CELLS = ("elokeszites", "elofeltetel", "parancs", "takaritas")
 # Az opcionális `Előkészítés` oszlop fejléce mindkét projekt-nyelven (nyelvfüggetlenül
 # felismerve — a tábla a projekt nyelvén áll, a kulcs-szelet csak az egyiket ismeri).
 PREP_HEADER_WORDS = ("előkészítés", "elokeszites", "preparation")
+# Az opcionális `Munkakönyvtár` oszlop (a `9`-es formátum): a sor parancsai innen futnak
+# (a repó gyökeréhez képest; üres = a gyökér). Ugyanúgy a fejlécéből, nyelvfüggetlenül.
+WORKDIR_HEADER_WORDS = ("munkakönyvtár", "munkakonyvtar", "working directory", "workdir")
+
+# A még meg nem épített build sora: `planned — <a tervezett parancs>` — az első ciklus
+# építi meg, és írja át a valódi parancsra. A próba nem fut rá; a `07` / `09` megáll rajta.
+PLANNED_RE = re.compile(r"^\s*`?planned`?\s*(?:[—–-]+\s*(?P<cmd>.*?))?\s*$", re.IGNORECASE)
+
+
+def planned_command(value):
+    """A `planned — <parancs>` cella tervezett parancsa (lehet üres szöveg), vagy None, ha a cella nem
+    tervezett."""
+    v = (value or "").strip()
+    if v.startswith("`") and v.endswith("`") and v.count("`") == 2:
+        v = v[1:-1]
+    m = PLANNED_RE.match(v)
+    if not m:
+        return None
+    return (m.group("cmd") or "").strip().strip("`")
+
+
+def row_workdir(row, repo="."):
+    """A sor munkakönyvtára: `<repo>/<cella>`, vagy a repó gyökere (üres cella)."""
+    from pathlib import Path as _P
+    wd = (row.get("munkakonyvtar") or "").strip().strip("`")
+    return _P(repo) / wd if wd and wd.lower() not in EMPTY else _P(repo)
 
 
 # A `Környezet` cella lokális szavai — egy helyen (a futtató és a terv kapuja is innen olvas).
@@ -181,6 +207,8 @@ def parse_matrix(text, section=None, with_meta=False):
     # olvasók (a `Fázis` a 9. cella) így változatlanok.
     prep_idx = next((i for i, h in enumerate(header_cells)
                      if i >= 9 and h.strip().lower() in PREP_HEADER_WORDS), None)
+    wd_idx = next((i for i, h in enumerate(header_cells)
+                   if i >= 9 and h.strip().lower() in WORKDIR_HEADER_WORDS), None)
 
     rows = []
     for i, line in enumerate(lines):
@@ -207,7 +235,9 @@ def parse_matrix(text, section=None, with_meta=False):
             "fazis": cells[8].strip().lower().strip("`*"),
             "elokeszites": cells[prep_idx] if prep_idx is not None and prep_idx < len(cells) else "",
             "_has_prep": prep_idx is not None,
+            "munkakonyvtar": cells[wd_idx] if wd_idx is not None and wd_idx < len(cells) else "",
         }
+        row["planned"] = planned_command(row["parancs"])
         if with_meta:
             row["_sor"] = first_line + i
             row["_cellak"] = n_cells
@@ -1561,6 +1591,14 @@ def lint_run_table(text, section=None):
                 "szabaly": "G6", "sulyossag": MUST,
                 "uzenet": ui("dp_d_cells", v1=row['_cellak'], v2=row['_fejlec']),
                 "javaslat": ui("dp_d_pipe")})
+        if row.get("planned") is not None:
+            continue            # a tervezett sor parancsát az építő ciklus írja; a munkakönyvtár is akkor jön létre
+        wd = (row.get("munkakonyvtar") or "").strip().strip("`")
+        if wd and wd.lower() not in EMPTY and not Path(wd).is_dir():
+            findings.append({
+                "sor": row["_sor"], "kategoria": row["kategoria"], "oszlop": fld("f_workdir"),
+                "szabaly": "WD1", "sulyossag": MUST, "uzenet": ui("rt_d_wd1_msg", wd=wd),
+                "javaslat": ui("rt_d_wd1_fix")})
         for key in COMMAND_CELLS:
             for code, severity, message in lint_cell(row[key]):
                 findings.append({
@@ -1821,7 +1859,9 @@ _FORMAT_LABELS = ("Konvenciók formátuma", "Conventions format")
 # biztonsági ellenőrzések` tábla megszűnt: a gyors ellenőrzések az `implement_check` pont
 # `command` példányai (a `conventions-check.py upgrade --apply` a tábla soraiból példányt hoz
 # létre, és törli a szakaszt).
-CONVENTIONS_FORMAT = 8
+# `9` — a futtatási és a riport-tábla `Munkakönyvtár` oszlopa, a verzió-szinkron kis táblája (modul ·
+# munkakönyvtár · parancs) a mező helyén, a `planned — <parancs>` sor.
+CONVENTIONS_FORMAT = 9
 
 # A félkész `conventions.md` állapotmezője — mindig angolul, a projekt nyelvétől függetlenül: egy
 # üres projektben a plugin-beállítás (`/as-project-setup plugins` / `<példány>`) hozza létre a fájlt
@@ -1918,6 +1958,10 @@ def undecided_fields(conventions_text):
             body = section_body(conventions_text or "", _section_title(ref))
             hit = None
             for line in body.splitlines():
+                if field is None and line.strip().startswith("|") and any(
+                        c.strip().strip("`").lower() == UNDECIDED for c in split_cells(line.strip().strip("|"))):
+                    hit = _section_title(ref)       # egy táblacella (a verzió-szinkron táblája)
+                    break
                 m = _UNDECIDED_LINE_RE.match(line)
                 if not m:
                     continue

@@ -208,6 +208,65 @@ def locations_table(text):
     return (head, rows, has_prefix) if head is not None else None
 
 
+def _table_header_line(lines, start, end, first_words):
+    """Az első olyan táblafej sorindexe [start, end) között, amelyet elválasztó sor követ, és amelynek első
+    cellája a `first_words` egyike; vagy None."""
+    for i in range(start, min(end, len(lines) - 1)):
+        s = lines[i].strip()
+        if s.startswith("|") and SEP_RE.match(lines[i + 1]):
+            first = s.strip("|").split("|")[0].strip().strip("`*").lower()
+            if first in first_words:
+                return i
+    return None
+
+
+def _section_range(lines, title):
+    for i, line in enumerate(lines):
+        if re.match(r"^##[ \t]+" + re.escape(title) + r"[ \t]*$", line.strip(), re.IGNORECASE):
+            j = next((k for k in range(i + 1, len(lines)) if lines[k].startswith("## ")), len(lines))
+            return i + 1, j
+    return None
+
+
+WORKDIR_TABLES = (("cv_test_execution", ("kategória", "kategoria", "category")),
+                  ("cv_test_reporting", ("teszt-kategória", "test category")))
+
+
+def workdir_targets(text):
+    """A `9`-es formátum tábláinak fejléc-indexei, amelyekből hiányzik a `Munkakönyvtár` oszlop."""
+    from doc_parsers import WORKDIR_HEADER_WORDS
+    lines = text.split("\n")
+    out = []
+    for key, words in WORKDIR_TABLES:
+        rng = _section_range(lines, sec(key))
+        if not rng:
+            continue
+        i = rng[0]
+        while True:
+            h = _table_header_line(lines, i, rng[1], words)
+            if h is None:
+                break
+            cells = [c.strip().lower() for c in lines[h].strip().strip("|").split("|")]
+            if not any(c in WORKDIR_HEADER_WORDS for c in cells) and "glob" not in cells:
+                out.append((key, h))
+            i = h + 2
+    return out
+
+
+def version_field(text):
+    """A régi `**Verzió-szinkron parancs:** <érték>` sor (sorindex, érték), vagy None."""
+    lines = text.split("\n")
+    rng = _section_range(lines, sec("cv_versioning"))
+    if not rng:
+        return None
+    rx = re.compile(r"^\s*-?\s*\*\*" + re.escape(fld("f_version_sync_command")) + r":\*\*[ \t]*(.*?)\s*$")
+    for i in range(*rng):
+        m = rx.match(lines[i])
+        if m:
+            return i, re.sub(r"\s*_\(.*\)_\s*$", "", m.group(1)).strip() or "—"
+    return None
+
+
 def upgrade_items(text, plugins_dir=None):
     """A `7`-es és a `8`-as formátum tételei: a statikus tábla sorai (példány), a szakasz törlése; a
     `Tesztfájl-helyek` tábla `Prefix` oszlopa (kategóriánként a javasolt prefix — a teszt-leltár
@@ -244,6 +303,11 @@ def upgrade_items(text, plugins_dir=None):
             items.append({"what": "prefix", "category": cat, "new": pre or "—"})
     if plugins_dir and (Path(plugins_dir).parent / LEGACY_INVENTORY).is_file():
         items.append({"what": "migrate", "path": LEGACY_INVENTORY})
+    for key, _h in workdir_targets(text):
+        items.append({"what": "workdir", "table": sec(key)})
+    vf = version_field(text)
+    if vf:
+        items.append({"what": "version_table", "value": vf[1]})
     if marker is None or marker < CONVENTIONS_FORMAT:
         items.append({"what": "marker", "found": marker, "new": CONVENTIONS_FORMAT})
     return {"items": items, "format": marker, "section": found[:2] if found else None, "prefixes": prefixes}
@@ -275,6 +339,25 @@ def apply_upgrade(text, plan, root):
     if plan["section"]:
         start, end = plan["section"]
         text = text[:start] + text[end:].lstrip("\n")
+    if any(it["what"] == "workdir" for it in plan["items"]):
+        lines = text.split("\n")
+        for _key, h in workdir_targets(text):
+            lines[h] = lines[h].rstrip().rstrip("|").rstrip() + f" | {fld('f_workdir')} |"
+            lines[h + 1] = lines[h + 1].rstrip() + "---|"
+            k = h + 2
+            while k < len(lines) and lines[k].strip().startswith("|"):
+                lines[k] = lines[k].rstrip().rstrip("|").rstrip() + " | — |"
+                k += 1
+        text = "\n".join(lines)
+    vf = version_field(text)
+    if vf and any(it["what"] == "version_table" for it in plan["items"]):
+        lines = text.split("\n")
+        value = vf[1]
+        cell = value if value.startswith("`") or value.lower() in EMPTY or value.lower() == "undecided" \
+            else f"`{value.strip('`')}`"
+        lines[vf[0]:vf[0] + 1] = [f"| {fld('f_vs_module')} | {fld('f_workdir')} | {fld('f_version_sync_command')} |",
+                                  "|---|---|---|", f"| — | — | {cell} |"]
+        text = "\n".join(lines)
     if plan["format"] is not None and plan["format"] >= CONVENTIONS_FORMAT - 2:
         text = re.sub(r"(\*\*" + re.escape(fld("f_conventions_format")) + r":\*\*[ \t]*`?)\d+",
                       lambda m: m.group(1) + str(CONVENTIONS_FORMAT), text, count=1)
@@ -325,7 +408,50 @@ def _upgrade_line(it):
         return ui("cc_up_prefix", category=it["category"], prefix=it["new"])
     if it["what"] == "migrate":
         return ui("cc_up_migrate", path=it["path"])
+    if it["what"] == "workdir":
+        return ui("cc_up_workdir", table=it["table"], col=fld("f_workdir"))
+    if it["what"] == "version_table":
+        return ui("cc_up_version_table", field=fld("f_version_sync_command"), value=it["value"])
     return ui("cc_up_marker", found=it["found"] if it["found"] is not None else "—", new=it["new"])
+
+
+def planned_rows(text):
+    """A `planned — <parancs>` sorok: [(hely, kategória / modul, a tervezett parancs)] — a futtatási tábla, a
+    riport-tábla és a verzió-szinkron táblája."""
+    from doc_parsers import parse_matrix, planned_command, section_body, split_cells, MD_ROW_RE, MD_SEPARATOR_RE
+    out = []
+    for row in parse_matrix(text, sec("cv_test_execution")):
+        if row.get("planned") is not None:
+            out.append((sec("cv_test_execution"), row["kategoria"], row["planned"]))
+    for key, cmd_idx in (("cv_test_reporting", 3), ("cv_versioning", 2)):
+        for line in section_body(text, sec(key)).splitlines():
+            m = MD_ROW_RE.match(line)
+            if not m or MD_SEPARATOR_RE.match(line):
+                continue
+            cells = [c.strip() for c in split_cells(m.group(1))]
+            if len(cells) > cmd_idx and planned_command(cells[cmd_idx]) is not None:
+                out.append((sec(key), cells[0], planned_command(cells[cmd_idx])))
+    return out
+
+
+def cmd_planned(args):
+    path = conventions_path(args.conventions)
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        print(ui("cc_no_conventions", path=path), file=sys.stderr)
+        return 2
+    rows = planned_rows(text)
+    if args.json:
+        print(json.dumps([{"section": s, "row": r, "planned": c} for s, r, c in rows], ensure_ascii=False, indent=2))
+        return 0
+    if not rows:
+        print(ui("cc_planned_none"))
+        return 0
+    print(ui("cc_planned_head", n=len(rows), field=fld("f_builds_build")))
+    for s_, r, c in rows:
+        print(f"  - {s_} · {r}: {c or '—'}")
+    return 0
 
 
 def cmd_get(args):
@@ -353,8 +479,11 @@ def main():
     u.add_argument("--conventions", help=ui("cc_h_conventions"))
     u.add_argument("--json", action="store_true", help=ui("cc_h_json"))
     u.add_argument("--apply", action="store_true", help=ui("cc_h_apply"))
+    pl = sub.add_parser("planned", help=ui("cc_h_planned"))
+    pl.add_argument("--conventions", help=ui("cc_h_conventions"))
+    pl.add_argument("--json", action="store_true", help=ui("cc_h_json"))
     args = ap.parse_args()
-    return {"values": cmd_values, "get": cmd_get, "upgrade": cmd_upgrade}[args.mode](args)
+    return {"values": cmd_values, "get": cmd_get, "upgrade": cmd_upgrade, "planned": cmd_planned}[args.mode](args)
 
 
 if __name__ == "__main__":

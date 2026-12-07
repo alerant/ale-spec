@@ -14,7 +14,7 @@
 
 # Projekt konvenciók
 
-**Konvenciók formátuma:** 8
+**Konvenciók formátuma:** 9
 
 _A fenti sor gépi jelölő: a keret ebből ismeri fel, hogy ez a fájl a mai formátumban áll. Ne írd át kézzel; egy régebbi formátumot a `/as-project-setup frissítés` vezet át. A nem-mag mezők értéke lehet `undecided` (angol literál, fordítás nélkül): még nincs eldöntve — a fázis, amelynek a mező kell, megáll rajta, és a pótlás parancsát adja (`/as-project-setup <szakasz>`)._
 
@@ -152,15 +152,15 @@ _**Érvényességi szabályok** (a `00` a beíráskor ellenőrzi, mert konfigur�
 
 ## Verziózás
 
-**Verzió-szinkron parancs:** — _(a parancs, `—`, vagy `undecided`)_
+| Modul | Munkakönyvtár | Verzió-szinkron parancs |
+|---|---|---|
+| — | — | — |
+
+_Soronként egy modul: a parancs a munkakönyvtárából fut (üres = a repó gyökere), sorban; egy sor hibája megállítja a léptetést. A cella értéke a parancs, `—` (nincs natív verzió-fájl), `undecided`, vagy `planned — <a tervezett parancs>` (a build még nincs meg — az első ciklus építi; addig a léptetés megáll)._
 
 _**A termék verziója.** A projekt gyökerében álló `VERSION` fájl egyetlen sor semver (`MAJOR.MINOR.PATCH`) — ez az igazság. A keret a ciklusvég merge-ágán lépteti — a PR-es ágon a fő branch behozása után, a PR nélküli ágon a fő ág ellenőrzése után (`version-bump.py`): normál ciklus → `MINOR` +1 (a `PATCH` nullázódik), hibajavító ciklus (`cycle-NN.M_bugfix_…`, futó ciklus nélkül `cycle-NN_bugfix_…`) → `PATCH` +1, a `plan.md` `**Verzió-lépés:** major` mezője → `MAJOR` +1; az apró út (`/as-small-change`) alapból nem léptet, csak kifejezett kérésre `PATCH` +1-et, ugyanabban a commitban; a segédkód-ciklus (a `## Tesztelési segédkód` szerint csak segédkód változott) nem léptet. A lépés **mindig a fő branch `VERSION`-jéből** számol. A keret natív verzió-fájlt (`pom.xml`, `package.json`, `.csproj`) **nem ír** — ha a projektnek van ilyen, a **Verzió-szinkron parancs** hozza szinkronba: szó szerinti parancs, a `{version}` helyőrző az új verzióra cserélődik (az `AS_VERSION` környezeti változó is ezt hordozza); `—` = nincs natív verzió-fájl. A parancsnak ott is futnia kell, ahol a merge-ág fut (központosított úton a CI runnerén is). Bukott szinkronnál a léptetés visszaáll, és a `VP2` meg a merge nem fut._
 
-_Példák (GNU `sed`):_
-- _Maven: `mvn -q versions:set -DnewVersion={version} -DgenerateBackupPoms=false`_
-- _npm: `npm version {version} --no-git-tag-version --allow-same-version`_
-- _.NET: `sed -i 's#<Version>.*</Version>#<Version>{version}</Version>#' src/App/App.csproj`_
-- _Gradle: `sed -i 's/^version=.*/version={version}/' gradle.properties`_
+_A stack-enkénti alapértéket (Maven, Gradle, npm, .NET, Python, Go) a beállítás motorja javasolja, modulonként._
 
 ## Deploy a teszt-környezetre
 
@@ -295,12 +295,12 @@ _**A jelölő kötelező (TR5/b).** Az utolsó oszlop jelentése 2026-08-07-én 
 
 _**Határvonal a `specs/test-conventions.md`-hez (TC1/c):** ide, a `conventions.md`-be tartoznak a **riport-artefaktumok, az útvonal-alapjuk és a riport-generáló parancsok** — ezt olvassa a TR3 kapu. A `specs/test-conventions.md`-be tartoznak a **teszt-receptek és koordináták** (hogyan indul a stack, milyen hívás, milyen teszt-user), amit a 08-doc-sync tart karban. Riport-layout vagy riport-parancs változik → **`conventions.md`**; „hogyan fut / mi kell hozzá" változik → **`test-conventions.md`**; ha mindkettő → **mindkettő**. A kettő összekeverése a leggyakoribb forrása annak, hogy a 07 kapuja a régi helyen keres._
 
-| Teszt-kategória | Futtatási kategóriák | Eszköz | Riport-generáló parancs | Artefaktum a kör-mappában |
-|---|---|---|---|---|
-| E2E | ui, rest-e2e | Playwright (+ Allure) | `npx playwright test --reporter=html && npx allure generate ./allure-results --single-file -o ./allure-report` | `allure-report.html` |
-| Unit / integrációs | unit | _a választott futtató_ | `<riport-generáló parancs>` | `unit-report.html` |
-| Lefedettség | unit | _pl. c8 / coverage.py_ | `<parancs>` | `coverage/` |
-| Alkalmazás-oldali audit / REST kérés-válasz | rest-e2e | _a szolgáltatás saját napló-írása_ | _a teszt-futás mellékterméke — a naplózás bekapcsolása a parancs_ | `e2e/rest-logs/` |
+| Teszt-kategória | Futtatási kategóriák | Eszköz | Riport-generáló parancs | Artefaktum a kör-mappában | Munkakönyvtár |
+|---|---|---|---|---|---|
+| E2E | ui, rest-e2e | Playwright (+ Allure) | `npx playwright test --reporter=html && npx allure generate ./allure-results --single-file -o ./allure-report` | `allure-report.html` | — |
+| Unit / integrációs | unit | _a választott futtató_ | `<riport-generáló parancs>` | `unit-report.html` | — |
+| Lefedettség | unit | _pl. c8 / coverage.py_ | `<parancs>` | `coverage/` | — |
+| Alkalmazás-oldali audit / REST kérés-válasz | rest-e2e | _a szolgáltatás saját napló-írása_ | _a teszt-futás mellékterméke — a naplózás bekapcsolása a parancs_ | `e2e/rest-logs/` | — |
 
 _Kitöltési szabályok:_
 - **Egyfájlos HTML-t preferálj** (`allure generate --single-file`, `--reporter=html` egy fájlba), mert a riport a ciklus git-diffjébe kerül. Ha az eszköz csak mappát tud (pl. teljes Allure static site), az is elfogadható — akkor a mappa neve `/`-re végződjön (`allure-report/`).
@@ -325,12 +325,14 @@ _A projekt kategória-szótára, vesszővel felsorolva (ajánlott alap: `unit` �
 
 _Az oszlop-séma **azonos** a `plan.md` gépi futtatási táblájával (TP4/b) — egy parser, egy szabály. A `run-tests.py` FIX oszlop-pozíciókkal olvas, tehát az első oszlop mindig a `Kategória`, és a sorrend nem cserélhető fel. A `Típus` oszlop értékei (`gyors` / `nehez`) a szkript `--type` kapcsolójának nyelvfüggetlen értékei — ezeket nem fordítjuk._
 
-| Kategória | Típus | Előfeltétel | Parancs | Eredményfájl | Formátum | Takarítás | Környezet | Fázis | Előkészítés |
-|---|---|---|---|---|---|---|---|---|---|
-| unit | gyors | — | `<szó szerinti parancs, gépi riporterrel>` | `junit.xml` | junit | — | lokális | — | — |
-| rest-e2e | nehéz | `<a cél elérhetőségi probe-ja>` | `<parancs a cél-hosttal>` | `<fájl>` | junit | `<lebontás>` | `<remote — a cél-környezet neve>` | — |
+| Kategória | Típus | Előfeltétel | Parancs | Eredményfájl | Formátum | Takarítás | Környezet | Fázis | Előkészítés | Munkakönyvtár |
+|---|---|---|---|---|---|---|---|---|---|---|
+| unit | gyors | — | `<szó szerinti parancs, gépi riporterrel>` | `junit.xml` | junit | — | lokális | — | — | — |
+| rest-e2e | nehéz | `<a cél elérhetőségi probe-ja>` | `<parancs a cél-hosttal>` | `<fájl>` | junit | `<lebontás>` | `<remote — a cél-környezet neve>` | — | — | — |
 
 _Kitöltési szabályok:_
+- **A `Munkakönyvtár` oszlop** (az utolsó): a sor parancsai (előkészítés, előfeltétel, parancs, takarítás) ebből a mappából futnak, a repó gyökeréhez képest; üres vagy `—` = a gyökér. Több modulnál (például `frontend/` és `backend/`) modulonként külön sor. Az `Eredményfájl` útja is ehhez képest értendő; a `{round}` ilyenkor abszolút útra oldódik fel.
+- **`planned — <a tervezett parancs>`** a `Parancs` cellában: a build (vagy egy darabja, például a riportoló) még nincs meg — **az első ciklus építi**, és a sort a valódi parancsra írja át. A próba nem fut rá; a fázisok belépője nem áll meg rajta, a validálás és a ciklusvég igen (a javító parancs: a ciklus terve, vagy `/as-project-setup test-execution`).
 - **A `Fázis` oszlop itt `—`:** ez **kimondott jelölés** („nem fázis-kötött"), nem üres cella és nem hallgatólagos alapértelmezés — a cikluson kívüli futásnak nincs fázisa. A `/as-run-tests` fázis-szűrő nélkül hívja a szkriptet, tehát a szűrő ága le sem fut. **A `plan.md` gépi táblájában viszont az üres cella HIBA** (PH1): ott minden sor explicit, vesszős felsorolást visel (`implement`, `validate`).
 - **A `{round}` és a `{phase}` helyőrző itt is működik:** a `/as-run-tests` a `test-runs/…` futás-mappát adja át `--round-dir`-ként, tehát a `{round}` arra oldódik fel — nem ciklus-mappára.
 - **EV-szabályok érvényesek:** a `remote` környezetű sor parancsa **literálisan** tartalmazza a cél-hostot (EV3), és van hozzá `Előfeltétel`-probe ugyanarra a célra (EV4); `localhost` / `127.0.0.1` deklarált port-forward nélkül **TILOS** (EV5). A `run-tests.py` ezt futásidőben is méri (`exit 4`).

@@ -103,6 +103,7 @@ SECTION_WORDS = {
     "support-code": ("support_code",), "tesztelési-segédkód": ("support_code",),
     "secret-exceptions": ("secret_exceptions",), "titok-kivételek": ("secret_exceptions",),
     "test-conventions": ("test_conventions",), "teszt-konvenciók": ("test_conventions",),
+    "test-execution": ("tests",), "teszt-futtatás": ("tests",),
 }
 
 
@@ -154,18 +155,133 @@ def _no_credentials(url):
 
 # ── a felismerők (M1 előtt a gépies rész) ──────────────────────────────────────
 
-STACKS = (
-    # (jelző fájl, nyelv, runtime, csomagkezelő, build, teszt-keret, unit parancs, unit glob)
-    ("pom.xml", "Java", "JVM", "Maven", "Maven", "JUnit 5", "mvn -q test", "src/test/java/**/*Test.java"),
-    ("build.gradle.kts", "Kotlin", "JVM", "Gradle", "Gradle", "JUnit 5", "./gradlew test",
-     "src/test/**/*Test.kt"),
-    ("build.gradle", "Java", "JVM", "Gradle", "Gradle", "JUnit 5", "./gradlew test", "src/test/java/**/*Test.java"),
-    ("package.json", "JavaScript", "Node.js", "npm", "npm", "Jest", "npm test", "**/*.test.js"),
-    ("pyproject.toml", "Python", "CPython 3", "pip", "—", "pytest", "python3 -m pytest", "tests/**/test_*.py"),
-    ("requirements.txt", "Python", "CPython 3", "pip", "—", "pytest", "python3 -m pytest", "tests/**/test_*.py"),
-    ("go.mod", "Go", "Go", "go modules", "go", "go test", "go test ./...", "**/*_test.go"),
-    ("Cargo.toml", "Rust", "native", "cargo", "cargo", "cargo test", "cargo test", "tests/**/*.rs"),
-)
+# A stack-enkénti alapértékek: a parancs, a riport (eredményfájl a munkakönyvtárhoz képest, formátum), a
+# teszt-glob és a verzió-szinkron. A `needs` a riportoló csomag: ha a modul nem hozza, a sor `planned — <parancs>`
+# (a beállítás termékfájlt nem ír; az első ciklus építi meg).
+STACK_DEFAULTS = {
+    "maven": dict(language="Java", runtime="JVM", package_manager="Maven", build_tool="Maven", test_framework="JUnit 5",
+                  command="mvn -q test", result="target/surefire-reports/TEST-*.xml", format="junit",
+                  glob="src/test/java/**/*Test.java",
+                  version_sync="mvn -q versions:set -DnewVersion={version} -DgenerateBackupPoms=false"),
+    "gradle": dict(language="Java", runtime="JVM", package_manager="Gradle", build_tool="Gradle",
+                   test_framework="JUnit 5", command="./gradlew test", result="build/test-results/test/TEST-*.xml",
+                   format="junit", glob="src/test/**/*Test.*",
+                   version_sync="sed -i 's/^version=.*/version={version}/' gradle.properties"),
+    "angular": dict(language="TypeScript", runtime="Node.js", package_manager="npm", build_tool="Angular CLI",
+                    framework="Angular", test_framework="Karma + Jasmine",
+                    command="npx ng test --watch=false --browsers=ChromeHeadless --reporters=junit",
+                    result="TESTS-*.xml", format="junit", glob="src/**/*.spec.ts", needs="karma-junit-reporter",
+                    version_sync="npm version {version} --no-git-tag-version --allow-same-version"),
+    "node": dict(language="JavaScript", runtime="Node.js", package_manager="npm", build_tool="npm",
+                 test_framework="Jest", command="npx jest --ci --reporters=default --reporters=jest-junit",
+                 result="junit.xml", format="junit", glob="**/*.test.*", needs="jest-junit",
+                 version_sync="npm version {version} --no-git-tag-version --allow-same-version"),
+    "python": dict(language="Python", runtime="CPython 3", package_manager="pip", build_tool="—",
+                   test_framework="pytest", command="python3 -m pytest --junitxml=junit.xml", result="junit.xml",
+                   format="junit", glob="tests/**/test_*.py",
+                   version_sync="sed -i 's/^version = .*/version = \"{version}\"/' pyproject.toml"),
+    "dotnet": dict(language="C#", runtime=".NET", package_manager="NuGet", build_tool="dotnet", test_framework="xUnit",
+                   command="dotnet test", result="—", format="—", glob="**/*Tests.cs",
+                   version_sync="sed -i 's#<Version>.*</Version>#<Version>{version}</Version>#' {csproj}"),
+    "go": dict(language="Go", runtime="Go", package_manager="go modules", build_tool="go", test_framework="go test",
+               command="go test ./...", result="—", format="—", glob="**/*_test.go", version_sync="—"),
+    "rust": dict(language="Rust", runtime="native", package_manager="cargo", build_tool="cargo",
+                 test_framework="cargo test", command="cargo test", result="—", format="—", glob="tests/**/*.rs",
+                 version_sync="—"),
+}
+# a nyelv válaszából a stack (üres repóban: a sorok `planned`-ek a nyelv stackjének parancsával)
+LANGUAGE_STACKS = {"java": "maven", "kotlin": "gradle", "typescript": "node", "javascript": "node",
+                   "python": "python", "go": "go", "golang": "go", "c#": "dotnet", "csharp": "dotnet",
+                   ".net": "dotnet", "rust": "rust", "angular": "angular"}
+SKIP_DIRS = {"node_modules", "target", "build", "dist", "out", "venv", ".venv", "test-runs", "export", "specs",
+             "docs", "docs-generated"}
+
+
+def stack_of(d):
+    """A mappa stackje a build-fájljaiból (kulcs, adatok) — vagy None."""
+    if (d / "angular.json").is_file() and (d / "package.json").is_file():
+        key = "angular"
+    elif (d / "pom.xml").is_file():
+        key = "maven"
+    elif (d / "build.gradle").is_file() or (d / "build.gradle.kts").is_file():
+        key = "gradle"
+    elif (d / "package.json").is_file():
+        key = "node"
+    elif (d / "pyproject.toml").is_file() or (d / "requirements.txt").is_file():
+        key = "python"
+    elif any(d.glob("*.csproj")) or any(d.glob("*.sln")):
+        key = "dotnet"
+    elif (d / "go.mod").is_file():
+        key = "go"
+    elif (d / "Cargo.toml").is_file():
+        key = "rust"
+    else:
+        return None
+    st_ = dict(STACK_DEFAULTS[key], key=key)
+    if key == "gradle" and (d / "build.gradle.kts").is_file():
+        st_["language"] = "Kotlin"
+    if key == "dotnet":
+        proj = next(iter(sorted(d.glob("*.csproj"))), None)
+        st_["version_sync"] = st_["version_sync"].replace("{csproj}", proj.name) if proj else "—"
+    if key in ("node", "angular"):
+        try:
+            pkg = json.loads(_read(d / "package.json") or "{}")
+        except ValueError:
+            pkg = {}
+        deps = {**(pkg.get("dependencies") or {}), **(pkg.get("devDependencies") or {})}
+        if key == "node":
+            if (d / "tsconfig.json").is_file() or "typescript" in deps:
+                st_["language"] = "TypeScript"
+            if "vitest" in deps:
+                st_.update(test_framework="Vitest", command="npx vitest run --reporter=junit --outputFile=junit.xml",
+                           needs=None)
+            for dep, fw in (("next", "Next.js"), ("@nestjs/core", "NestJS"), ("express", "Express"),
+                            ("react", "React"), ("vue", "Vue")):
+                if dep in deps:
+                    st_["framework"] = fw
+                    break
+        elif "jest" in deps:
+            st_.update(test_framework="Jest", command="npx jest --ci --reporters=default --reporters=jest-junit",
+                       result="junit.xml", needs="jest-junit")
+        for lock, pm in (("pnpm-lock.yaml", "pnpm"), ("yarn.lock", "yarn")):
+            if (d / lock).is_file():
+                st_["package_manager"] = pm
+        scripts = pkg.get("scripts") or {}
+        st_["lint"] = "npm run lint" if "lint" in scripts else None
+        st_["version"] = pkg.get("version")
+        st_["missing"] = st_.get("needs") if st_.get("needs") and st_["needs"] not in deps else None
+    elif key == "maven":
+        pom = _read(d / "pom.xml")
+        if "spring-boot" in pom:
+            st_["framework"] = "Spring Boot"
+        m = re.search(r"<artifactId>[^<]+</artifactId>\s*<version>([^<]+)</version>", pom)
+        st_["version"] = m.group(1).replace("-SNAPSHOT", "") if m else None
+    elif key == "python":
+        text = (_read(d / "pyproject.toml") + _read(d / "requirements.txt")).lower()
+        for dep, fw in (("fastapi", "FastAPI"), ("django", "Django"), ("flask", "Flask")):
+            if dep in text:
+                st_["framework"] = fw
+                break
+        if not (d / "pyproject.toml").is_file():
+            st_["version_sync"] = "—"
+    return st_
+
+
+def detect_modules(root):
+    """A modulok: a gyökér, ha build-fájlja van, különben egy szint mélyen a build-fájlos mappák."""
+    top = stack_of(root)
+    if top:
+        return [{"dir": "", "stack": top}]
+    out = []
+    for d in sorted(p for p in root.iterdir() if p.is_dir()):
+        if d.name.startswith(".") or d.name in SKIP_DIRS:
+            continue
+        st_ = stack_of(d)
+        if st_:
+            out.append({"dir": d.name, "stack": st_})
+    return out
+
+
 DEPLOY_GLOBS = (("deploy", "deploy/**"), ("k8s", "k8s/**"), ("helm", "helm/**"), ("charts", "charts/**"),
                 ("manifests", "manifests/**"))
 SUPPORT_DIRS = ("mocks", "mock-server", "stubs", "fixtures", "test-apps", "testdata")
@@ -199,50 +315,8 @@ def detect(root):
     ci = root / ".ci"
     f["sdd_mode"] = "centralized" if ci.is_dir() else "isolated"
     f["ci_rule_based"] = ci.is_dir() and not (ci / "ci-run-skill.sh").is_file()
-    stack = None
-    for marker, *rest in STACKS:
-        if (root / marker).is_file():
-            stack = dict(zip(("marker", "language", "runtime", "package_manager", "build_tool", "test_framework",
-                              "unit_command", "unit_glob"), (marker, *rest)))
-            break
-    if stack and stack["marker"] == "package.json":
-        try:
-            pkg = json.loads(_read(root / "package.json") or "{}")
-        except ValueError:
-            pkg = {}
-        deps = {**(pkg.get("dependencies") or {}), **(pkg.get("devDependencies") or {})}
-        if (root / "tsconfig.json").is_file() or "typescript" in deps:
-            stack["language"] = "TypeScript"
-            stack["unit_glob"] = "**/*.test.ts"
-        for lock, pm in (("pnpm-lock.yaml", "pnpm"), ("yarn.lock", "yarn")):
-            if (root / lock).is_file():
-                stack["package_manager"] = stack["build_tool"] = pm
-        if "vitest" in deps:
-            stack["test_framework"] = "Vitest"
-        for dep, fw in (("next", "Next.js"), ("@nestjs/core", "NestJS"), ("express", "Express"), ("react", "React"),
-                        ("vue", "Vue"), ("@angular/core", "Angular")):
-            if dep in deps:
-                stack["framework"] = fw
-                break
-        scripts = pkg.get("scripts") or {}
-        stack["lint"] = "npm run lint" if "lint" in scripts else None
-        stack["version"] = pkg.get("version")
-        stack["version_sync"] = "npm version {version} --no-git-tag-version --allow-same-version"
-    elif stack and stack["marker"] == "pom.xml":
-        pom = _read(root / "pom.xml")
-        if "spring-boot" in pom:
-            stack["framework"] = "Spring Boot"
-        m = re.search(r"<artifactId>[^<]+</artifactId>\s*<version>([^<]+)</version>", pom)
-        stack["version"] = m.group(1).replace("-SNAPSHOT", "") if m else None
-        stack["version_sync"] = "mvn -q versions:set -DnewVersion={version} -DgenerateBackupPoms=false"
-    elif stack and stack["marker"] in ("pyproject.toml", "requirements.txt"):
-        text = (_read(root / "pyproject.toml") + _read(root / "requirements.txt")).lower()
-        for dep, fw in (("fastapi", "FastAPI"), ("django", "Django"), ("flask", "Flask")):
-            if dep in text:
-                stack["framework"] = fw
-                break
-        if "poetry" in text:
-            stack["package_manager"] = "poetry"
+    f["modules"] = detect_modules(root)
+    stack = dict(f["modules"][0]["stack"]) if f["modules"] else None
     f["stack"] = stack or {}
     f["docker"] = any(root.glob("Dockerfile*"))
     f["compose"] = any(root.glob("docker-compose*")) or any(root.glob("compose.y*ml"))
@@ -478,8 +552,11 @@ def Q(qid, group, check, default=None, when=None, table=None, section=None, opti
             "section": section or group, "options": options, "multi": multi}
 
 
+_STACK_ALIASES = {"unit_command": "command", "unit_glob": "glob"}
+
+
 def _stack(f, key, fallback="—"):
-    return (f.get("stack") or {}).get(key) or fallback
+    return (f.get("stack") or {}).get(_STACK_ALIASES.get(key, key)) or fallback
 
 
 def _vcs(a):
@@ -508,7 +585,7 @@ def static_questions():
         Q("containerization", "stack", v_text(),
           lambda f, a: "Docker" + (" + Docker Compose" if f["compose"] else "") if f["docker"] else "—"),
         Q("test_framework", "tests", v_text(), lambda f, a: _stack(f, "test_framework", None)),
-        Q("test_categories", "tests", v_list, lambda f, a: "unit", multi=True),
+        Q("test_categories", "tests", v_list, lambda f, a: ", ".join(default_categories(f)), multi=True),
         # (a kategóriánkénti parancs, környezet és glob a `dynamic_questions`-ben)
         Q("implement_checks", "checks", v_checks,
           lambda f, a: ("lint=" + _stack(f, "lint")) if _stack(f, "lint", None) else None, multi=True),
@@ -565,8 +642,8 @@ def static_questions():
           when=lambda a: a.get("issue_target") == "alespec-repo", table="T10"),
         Q("version", "version", v_semver_or_undecided,
           lambda f, a: f["version_file"] or _stack(f, "version", None) or "0.1.0", table="T11"),
-        Q("version_sync", "version", v_text(False),
-          lambda f, a: UNDECIDED if a.get("version") == UNDECIDED else _stack(f, "version_sync"),
+        Q("version_sync", "version", v_version_sync,
+          lambda f, a: UNDECIDED if a.get("version") == UNDECIDED else default_version_sync(f, a),
           when=lambda a: "version" in a, table="T11"),
         Q("gitignore_test_runs", "gitignore", v_choice("yes", "no"), lambda f, a: "yes",
           when=lambda a: _vcs(a) and not _FACTS.get("gitignore_test_runs"), table="T13", options=("yes", "no")),
@@ -599,23 +676,114 @@ def _guess_provider(f):
     return "local" if not url else None
 
 
+def default_categories(f):
+    """Modulonként egy gyors kategória (`unit`; több modulnál `unit-<mappa>`)."""
+    mods = f.get("modules") or []
+    if len(mods) <= 1:
+        return ["unit"]
+    return [f"unit-{m['dir']}" if m["dir"] else "unit" for m in mods]
+
+
+def module_of(cat, a):
+    """A kategória modulja: a `default_categories` szerinti párosítás; vagy None."""
+    mods = _FACTS.get("modules") or []
+    for m, name in zip(mods, default_categories(_FACTS)):
+        if name == cat:
+            return m
+    return None
+
+
+def stack_for(cat, a):
+    """A kategória stackje: a moduljáé; üres repóban a nyelv válaszáé (`planned` sorokhoz); vagy None."""
+    m = module_of(cat, a)
+    if m:
+        return m["stack"]
+    if not _FACTS.get("modules") and cat == (_cats(a) or [None])[0]:
+        key = LANGUAGE_STACKS.get((a.get("language") or "").strip().lower())
+        if key:
+            return dict(STACK_DEFAULTS[key], key=key, missing="build")
+    return None
+
+
+def default_command(cat, a):
+    """A kategória ajánlott parancsa: a stack alapértéke; a hiányzó build vagy riportoló mellett `planned — …`."""
+    st_ = stack_for(cat, a)
+    if not st_:
+        return None
+    return f"planned — {st_['command']}" if st_.get("missing") else st_["command"]
+
+
+def default_version_sync(f, a):
+    """A verzió-szinkron ajánlása: modulonként `<mappa>: <parancs>` (`;`), egy gyökér-modulnál a parancs; üres
+    repóban a nyelv stackjének parancsa `planned`-ként."""
+    mods = f.get("modules") or []
+    if not mods:
+        st_ = stack_for((_cats(a) or ["unit"])[0], a)
+        vs = st_["version_sync"] if st_ else "—"
+        return f"planned — {vs}" if vs != "—" else "—"
+    parts = [(m["dir"], m["stack"].get("version_sync") or "—") for m in mods]
+    parts = [(d, c) for d, c in parts if c != "—"]
+    if not parts:
+        return "—"
+    if len(parts) == 1 and not parts[0][0]:
+        return parts[0][1]
+    return "; ".join(f"{d or '.'}: {c}" for d, c in parts)
+
+
+def v_version_sync(v, _a):
+    """`—` · `undecided` · egy parancs (a gyökérből) · `<mappa>: <parancs>; …` (soronként egy modul; a parancs lehet
+    `planned — <parancs>`). → [{"module", "wd", "cmd"}] vagy a két szó."""
+    val = v.strip()
+    if _is_undecided(val):
+        return UNDECIDED
+    if val in ("", "—", "-") or val.lower() in ("none", "nincs"):
+        return "—"
+    rows = []
+    for part in [p.strip() for p in re.split(r"\s*;\s*|\n", val) if p.strip()]:
+        m = re.match(r"^([\w./-]+):\s+(.+)$", part)
+        if m and not m.group(1).lower().startswith(("planned", "http")):
+            wd = "" if m.group(1) == "." else m.group(1).strip("/")
+            rows.append({"module": wd or "—", "wd": wd, "cmd": m.group(2).strip().strip("`")})
+        else:
+            rows.append({"module": "—", "wd": "", "cmd": part.strip("`")})
+    return rows
+
+
 def dynamic_questions(a):
     """A kategóriánkénti kérdések (a `test_categories` válasza után)."""
     out = []
     f = _FACTS
     for i, cat in enumerate(_cats(a)):
-        unit = i == 0 and cat == "unit"
         out.append(Q(f"run_command.{cat}", "tests", v_text(),
-                     (lambda f, a, unit=unit: _stack(f, "unit_command", None) if unit else None)))
+                     (lambda f, a, cat=cat: default_command(cat, a))))
+        out.append(Q(f"run_workdir.{cat}", "tests", v_text(False),
+                     (lambda f, a, cat=cat: (module_of(cat, a) or {}).get("dir") or "—")))
         out.append(Q(f"run_env.{cat}", "tests", v_choice("local", "remote"), lambda f, a: "local",
                      options=("local", "remote")))
         out.append(Q(f"run_target.{cat}", "tests", v_text(), None,
                      when=(lambda a, cat=cat: a.get(f"run_env.{cat}") == "remote")))
         out.append(Q(f"run_probe.{cat}", "tests", v_text(), None,
                      when=(lambda a, cat=cat: a.get(f"run_env.{cat}") == "remote")))
-        out.append(Q(f"test_glob.{cat}", "tests", v_text(),
-                     (lambda f, a, unit=unit: _stack(f, "unit_glob", None) if unit else None)))
+        out.append(Q(f"test_glob.{cat}", "tests", v_text(), (lambda f, a, cat=cat: default_glob(cat, a))))
     return out
+
+
+def default_glob(cat, a):
+    st_ = stack_for(cat, a)
+    if not st_:
+        return None
+    wd = (module_of(cat, a) or {}).get("dir")
+    return f"{wd}/{st_['glob']}" if wd else st_["glob"]
+
+
+def run_result(cat, a):
+    """(eredményfájl, formátum) a kategória sorához: a stack alapértéke, ha a parancs az ajánlott (vagy annak
+    tervezett alakja); különben `—` (a szöveges kimenetet a futtató olvassa)."""
+    st_ = stack_for(cat, a)
+    cmd = (a.get(f"run_command.{cat}") or "").strip().strip("`")
+    if st_ and cmd.split("—", 1)[-1].strip() == st_["command"]:
+        return st_["result"], st_["format"]
+    return "—", "—"
 
 
 _FACTS = {}
@@ -880,7 +1048,10 @@ def render_conventions(root, a, base_text):
     text = put(text, L("sdd_mode"), _FACTS.get("sdd_mode", "isolated"))
     # verziózás
     if "version_sync" in a:
-        text = put(text, L("version_sync"), _code(a["version_sync"]))
+        vs = a["version_sync"]
+        vrows = [f"| — | — | {_code(vs)} |"] if isinstance(vs, str) else [
+            f"| {r['module']} | {_code(r['wd']) if r['wd'] else '—'} | {_code(r['cmd'])} |" for r in vs]
+        text = replace_table_rows(text, fld("f_vs_module"), vrows, within=section_span(text, sec("cv_versioning")))
     # deploy
     if "deploy_state" in a:
         text = put(text, fld("f_deploy_state"), _code(a["deploy_state"]))
@@ -947,7 +1118,7 @@ def render_conventions(root, a, base_text):
             text = put(text, fld("f_report_required"), f"{L('no')} — {rep['reason']}")
             text = replace_table_rows(text, _report_head(), [], within=section_span(text, title))
         else:
-            rows = ["| " + " | ".join(_cell(c) if i != 3 else _code(c) for i, c in enumerate(r)) + " |"
+            rows = ["| " + " | ".join(_cell(c) if i != 3 else _code(c) for i, c in enumerate(r)) + " | — |"
                     for r in rep["rows"]]
             text = replace_table_rows(text, _report_head(), rows, within=section_span(text, title))
     # teszt-futtatás
@@ -959,10 +1130,13 @@ def render_conventions(root, a, base_text):
         for i, cat in enumerate(cats):
             remote = a.get(f"run_env.{cat}") == "remote"
             env = f"remote — {a.get(f'run_target.{cat}', '—')}" if remote else L("local_env")
-            kind = L("heavy") if remote or i > 0 else L("fast")
+            kind = L("heavy") if remote else L("fast")
             probe = _code(a.get(f"run_probe.{cat}")) if remote else "—"
             cmd = a.get(f"run_command.{cat}")
-            rows.append(f"| {cat} | {kind} | {probe} | {_code(cmd)} | — | — | — | {env} | — | — |")
+            result, fmt = run_result(cat, a)
+            wd = (a.get(f"run_workdir.{cat}") or "—").strip().strip("`/") or "—"
+            rows.append(f"| {cat} | {kind} | {probe} | {_code(cmd)} | {_code(result)} | {fmt} | — | {env} | — | — | "
+                        f"{_code(wd) if wd != '—' else '—'} |")
             glob = a.get(f"test_glob.{cat}") or "—"
             loc_rows.append(f"| {cat} | {_code(glob) if glob != '—' else '—'} | `{_prefix_for(cat, used)}` |")
         span = section_span(text, title)
@@ -1157,6 +1331,7 @@ def probes(root, a):
                            capture_output=True, text=True, env=dict(os.environ, ALESPEC_PROJECT=str(root)))
         out.append(("✓" if r.returncode == 0 else "⚠", ui("se_probe_plugins", out=_last(r.stdout + r.stderr)),
                     None if r.returncode == 0 else "./alespec plugin check"))
+    out += version_sync_probe(root, a)
     sh = root / ".ci" / "ci-run-skill.sh"
     if sh.is_file() and shutil.which("bash"):
         r = subprocess.run(["bash", str(sh), "--selftest"], cwd=str(root), capture_output=True, text=True)
@@ -1189,6 +1364,53 @@ UNDECIDED_FIELDS = (("report", "test-report"), ("pr_submission", "review-and-mer
                     ("skip_pr_validation", "review-and-merge"), ("deploy_state", "deploy"),
                     ("trial_state", "deploy"), ("dev_deploy_validate", "deploy"), ("https", "https"),
                     ("issue_target", "issue-report"), ("version", "versioning"), ("version_sync", "versioning"))
+
+
+def version_sync_probe(root, a):
+    """A verzió-szinkron próbája (a régi 11. pont): soronként egyszer, a mostani `VERSION`-nel, a sor
+    munkakönyvtárából — sikeresen kell futnia, és a natív verzió-fájl nem változhat (különben a kezdőérték nem
+    egyezik). A `planned` sor kimarad (az első ciklus építi). A hiányzó eszköz (`exit 127`) csak figyelmeztetés."""
+    from doc_parsers import planned_command
+    vs = a.get("version_sync")
+    version = _read(root / "VERSION").strip()
+    if not isinstance(vs, list) or not version:
+        return []
+    out = []
+    for r in vs:
+        if planned_command(r["cmd"]) is not None or r["cmd"] in ("—", "-"):
+            continue
+        before = _git(root, "status", "--porcelain") if _FACTS.get("git") else None
+        cwd = root / r["wd"] if r["wd"] else root
+        proc = subprocess.run(r["cmd"].replace("{version}", version), shell=True, cwd=str(cwd), capture_output=True,
+                              text=True, env=dict(os.environ, AS_VERSION=version), timeout=900)
+        after = _git(root, "status", "--porcelain") if _FACTS.get("git") else None
+        where = r["wd"] or "."
+        if proc.returncode == 127:
+            out.append(("⚠", ui("se_probe_vs_tool", wd=where, out=_last(proc.stdout + proc.stderr)), None))
+        elif proc.returncode != 0:
+            out.append(("✗", ui("se_probe_vs_fail", wd=where, out=_last(proc.stdout + proc.stderr)),
+                        f"{command_prefix()}as-project-setup versioning"))
+        elif before is not None and after != before:
+            out.append(("✗", ui("se_probe_vs_changed", wd=where, version=version), None))
+        else:
+            out.append(("✓", ui("se_probe_vs_ok", wd=where), None))
+    return out
+
+
+def planned_rows(a):
+    """A `planned` (az első ciklus építi) sorok: [(mi, a tervezett parancs)] — a záró üzenet sorolja fel."""
+    from doc_parsers import planned_command
+    out = []
+    for cat in _cats(a):
+        p = planned_command(a.get(f"run_command.{cat}") or "")
+        if p is not None:
+            out.append((cat, p))
+    vs = a.get("version_sync")
+    for r in vs if isinstance(vs, list) else []:
+        p = planned_command(r["cmd"])
+        if p is not None:
+            out.append((f"{fld('f_version_sync_command')} ({r['wd'] or '.'})", p))
+    return out
 
 
 def open_rows(a):
@@ -1474,6 +1696,8 @@ def cmd_finish(root, state, args):
     print(ui("se_committed", sha=committed) if committed else ui("se_not_committed"))
     for qid, cmd in rows:
         print("  · " + ui("se_open_row", field=ui("se_q_" + qid, category=""), cmd=cmd))
+    for what, cmd in planned_rows(state["answers"]):
+        print("  · " + ui("se_planned_row", what=what, cmd=cmd or "—"))
     pc = HERE / "phase-close.py"
     if pc.is_file():
         r = subprocess.run([sys.executable, str(pc), "--phase", "00"], cwd=str(root), capture_output=True, text=True)

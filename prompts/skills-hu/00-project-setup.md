@@ -69,7 +69,7 @@ A kérdésnek **két megnevezett választása** van, mindkettő kiírva: **(A) i
 ```markdown
 # <a sablon címe>
 
-**<field:f_conventions_format>:** <a sablon jelölőjének száma, ma 8>
+**<field:f_conventions_format>:** <a sablon jelölőjének száma, ma 9>
 **Setup state:** plugins-only
 
 _The project setup is not finished: only the plugin instances and their own lines are here. The cycles cannot start; continue with `/as-project-setup`._

@@ -2,8 +2,8 @@
   "contract": 1,
   "name": "command",
   "type": "command",
-  "version": "1.1.0",
-  "description": "General command plugin: runs one command line from the instance settings in the project root; exit code 0 passes, any other code is one fixable item with the output in a report.",
+  "version": "1.2.0",
+  "description": "General command plugin: runs one command line from the instance settings in the project root (or the instance's working directory); exit code 0 passes, any other code is one fixable item with the output in a report.",
   "defaults": {
     "run": [
       {
@@ -16,7 +16,8 @@
       "cmd": "",
       "teardown_cmd": "",
       "skip_in_ci": false,
-      "only_in_ci": false
+      "only_in_ci": false,
+      "cwd": ""
     }
   }
 }

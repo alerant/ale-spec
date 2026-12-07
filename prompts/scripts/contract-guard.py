@@ -229,8 +229,14 @@ def compare_run_table(old_text, new_text):
     for key in old.keys() & new.keys():
         a, b = old[key], new[key]
         for col, label in (("tipus", ui("cg_col_type")), ("kornyezet", fld("f_environment")),
-                           ("eredmeny", ui("cg_col_result")), ("formatum", ui("cg_col_format"))):
-            if (a[col] or "").strip().lower() != (b[col] or "").strip().lower():
+                           ("eredmeny", ui("cg_col_result")), ("formatum", ui("cg_col_format")),
+                           ("munkakonyvtar", fld("f_workdir"))):
+            # a munkakönyvtár: az üres cella és a `—` ugyanaz (a gyökér) — egy régi, oszlop nélküli tábla
+            # oszloppal bővítése nem változás
+            va, vb = ((x.get(col) or "").strip().strip("`").lower() for x in (a, b))
+            if col == "munkakonyvtar":
+                va, vb = ("" if v in ("—", "-", "–", ".") else v.rstrip("/") for v in (va, vb))
+            if va != vb:
                 out.append((key, f"`{label}`: `{a[col]}` → `{b[col]}`"))
         sa, sb = selector_tokens(a["parancs"]), selector_tokens(b["parancs"])
         if sa != sb:

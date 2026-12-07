@@ -7,6 +7,11 @@
       "required": true
     },
     {
+      "id": "cwd",
+      "type": "string",
+      "advanced": true
+    },
+    {
       "id": "@run",
       "type": "points",
       "recommend": [

@@ -5,6 +5,10 @@
       "label": "Command line",
       "help": "Run by the system shell in the project root (pipes and && work). It must exit non-zero on a problem and must not change files (no --fix). Placeholders: {out_dir} (the instance's output folder), {cycle} (the cycle id). Recommended: the project's own script (npm run lint, make typecheck). A token goes into .alespec-secrets/local.env and the command references the variable."
     },
+    "cwd": {
+      "label": "Working directory",
+      "help": "The command runs from this folder, relative to the project root (empty: the root) — with several modules one instance per module (frontend, backend)."
+    },
     "@run": {
       "label": "Where it is bound",
       "help": "implement_check: the quick checks at the end of the implementation (lint, type check, a fast secret scan); validate_scan: the heavier checks of the validation."

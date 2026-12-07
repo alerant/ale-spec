@@ -70,9 +70,11 @@ The step happens in the **merge branch** — on the PR branch after bringing in 
 last gate measures exactly what lands, and an abandoned cycle does not "consume" a version.
 
 Keeping the native version (`pom.xml`, `package.json`, `Chart.yaml`) in sync goes through the
-optional `Version sync command` field of the `## Versioning` section of `conventions.md` (the bump itself is done by `version-bump.py`, in a single call): the native file is written by **the
+version sync table (module · working directory · command) of the `## Versioning` section of `conventions.md` — one row per module, from the module's folder (the bump itself is done by `version-bump.py`, in a single call): the native file is written by **the
 project's own tooling**, not by the framework. That is what keeps the framework
 ecosystem-neutral.
+
+**The first cycle builds the build.** In an empty (or half-built) repository the setup writes the build-dependent rows — test execution, report, version sync — as `planned — <the planned command>`: the phases do not stop on them, `07` and `09` do. `01` takes the list of `conventions-check.py planned` as a mandatory item of the next cycle; the plan's header says `The cycle builds the build system: yes`, and the cycle rewrites the rows to the real command — the probe runs in its own validation (after the pattern of the cycle that builds the deployer).
 
 ### A worked example
 

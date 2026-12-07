@@ -1,6 +1,6 @@
 # Projekt konvenciók
 
-**Konvenciók formátuma:** 8
+**Konvenciók formátuma:** 9
 
 _A fenti sor gépi jelölő: a keret ebből ismeri fel, hogy ez a fájl a mai formátumban áll. Ne írd át kézzel; egy régebbi formátumot a `/as-project-setup frissítés` vezet át. A nem-mag mezők értéke lehet `undecided` (angol literál, fordítás nélkül): még nincs eldöntve — a fázis, amelynek a mező kell, megáll rajta, és a pótlás parancsát adja (`/as-project-setup <szakasz>`)._
 
@@ -99,7 +99,9 @@ _`PR submission: no` → a ciklust egyetlen skill zárja: `/as-merge-deploy-test
 
 ## Verziózás
 
-**Verzió-szinkron parancs:** —
+| Modul | Munkakönyvtár | Verzió-szinkron parancs |
+|---|---|---|
+| — | — | — |
 
 _**A termék verziója.** A projekt gyökerében álló `VERSION` fájl egyetlen sor semver (`MAJOR.MINOR.PATCH`) — ez az igazság (kezdő érték: `0.1.0`). A keret a ciklusvég merge-ágán, a fő branch behozása után lépteti (`version-bump.py`): normál ciklus → `MINOR` +1 (a `PATCH` nullázódik), hibajavító ciklus (`cycle-NN.M_bugfix_…`, futó ciklus nélkül `cycle-NN_bugfix_…`) → `PATCH` +1, a `plan.md` `**Verzió-lépés:** major` mezője → `MAJOR` +1. A lépés **mindig a fő branch `VERSION`-jéből** számol. Natív verzió-fájl nincs, ezért a szinkron-parancs `—`._
 

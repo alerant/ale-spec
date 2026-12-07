@@ -69,8 +69,10 @@ A léptetés a **merge ágában** történik — a PR-es ágon a fő branch beho
 kapu pontosan azt méri, ami landol, és egy félbehagyott ciklus nem „fogyaszt" verziót.
 
 A natív verzió (`pom.xml`, `package.json`, `Chart.yaml`) szinkronban tartása a `conventions.md`
-`## Verziózás` szekciójának opcionális `Verzió-szinkron parancs` mezőjén át megy (a léptetést a `version-bump.py` végzi, egyetlen hívással): a natív fájlt **a projekt saját eszköze** írja,
+`## Verziózás` szekciójának verzió-szinkron tábláján (modul · munkakönyvtár · parancs) át megy — modulonként egy sor, a modul mappájából (a léptetést a `version-bump.py` végzi, egyetlen hívással): a natív fájlt **a projekt saját eszköze** írja,
 nem a keret. Ettől marad a keret ökoszisztéma-semleges.
+
+**Az első ciklus építi a buildet.** Egy üres (vagy félkész) repóban a beállítás a build-függő sorokat — a teszt-futtatás, a riport, a verzió-szinkron — `planned — <a tervezett parancs>` alakban írja: a fázisok nem állnak meg rajta, a `07` és a `09` igen. Az `01` a `conventions-check.py planned` listáját a következő ciklus kötelező tételeként veszi fel; a terv fejléce `A ciklus a buildet építi: igen`, és a ciklus a sorokat a valódi parancsra írja át — a próba a saját validálásában fut (a deployert építő ciklus mintájára).
 
 ### Kidolgozott példa
 

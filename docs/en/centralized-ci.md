@@ -1056,7 +1056,7 @@ case "$rc" in
 esac
 ```
 
-**15. The version bump in the CI** — the version bump runs **after** the main branch is merged in and **before** the validation: `version-bump.py` computes from the `VERSION` of the main branch, writes `VERSION`, and runs the `Version sync command` of the `## Versioning` section of `conventions.md`; the bump reaches the PR branch with the evidence commit, so it is part of the merge commit. In a support-code cycle (no product change) it does not bump: `VERSION` and the sync command do not run, only the trace goes into the evidence commit. **The pipeline's only job:** the tool of the sync command has to be on the runner — e.g. for a Maven project:
+**15. The version bump in the CI** — the version bump runs **after** the main branch is merged in and **before** the validation: `version-bump.py` computes from the `VERSION` of the main branch, writes `VERSION`, and runs the version sync table (one row per module, from its working directory) of the `## Versioning` section of `conventions.md`; the bump reaches the PR branch with the evidence commit, so it is part of the merge commit. In a support-code cycle (no product change) it does not bump: `VERSION` and the sync command do not run, only the trace goes into the evidence commit. **The pipeline's only job:** the tool of the sync command has to be on the runner — e.g. for a Maven project:
 
 ```yaml
       - uses: actions/setup-java@v4
