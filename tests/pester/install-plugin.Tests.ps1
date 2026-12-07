@@ -237,17 +237,18 @@ Describe 'install-plugin.ps1' {
         Join-Path $PROJ '.claude/scripts/plugins/fk-env/run.py' | Should -Exist
     }
 
-    # @case T1-210
-    It 'T1-210 interaktív: a history mappája, a telepített is jelölhető (újratelepítés), minden platformra; history vissza' {
+    # @case T1-210 errors="is up to date - nothing to install or update."
+    It 'T1-210 interaktív: a history mappája, két jelölő-oszlop (Install, Update), a naprakész nem jelölhető, minden platformra; history vissza' {
         Install-Framework @('claude', 'codex')
         Set-Content (Join-Path $SRC 'history') @('# h', "LAST_PROJECT_PATH=$PROJ", 'LAST_PLATFORM=claude')
         $r = Invoke-Plugin -Stdin @('', (Get-PNum 'mcp'), (Get-PNum 'semgrep'), (Get-PNum 'webhook'), (Get-PNum 'webhook'), '', 'y')
         $r.Code | Should -Be 0
         $r.Out | Should -Match ([regex]::Escape("Last installation location: $PROJ"))
+        $r.Out | Should -Match 'Install Update'
         $r.Out | Should -Match 'up to date'
+        $r.Out | Should -Match ([regex]::Escape('mcp is up to date - nothing to install or update.'))
         $r.Out | Should -Match '\[x\]'
-        $r.Out | Should -Match ([regex]::Escape('Install (code only): mcp semgrep'))
-        $r.Out | Should -Match ([regex]::Escape('reinstalled (code only) into: claude, codex'))
+        $r.Out | Should -Match ([regex]::Escape('Install (code only): semgrep'))
         $r.Out | Should -Match ([regex]::Escape('semgrep 1.0.0 installed (code only) into: claude, codex'))
         Join-Path $PROJ '.codex/scripts/plugins/semgrep/plugin.json' | Should -Exist
         Join-Path $PROJ '.claude/scripts/plugins/webhook' | Should -Not -Exist

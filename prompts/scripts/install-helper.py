@@ -3025,9 +3025,9 @@ def _plugin_code_changed(entry, name, files):
 
 
 def plugin_rows(src_dir, dest):
-    """[(név, adatlap, {platform: verzió vagy None}, állapot-szöveg, jelölés)] — a jelölés: 0 érvénytelen
-    adatlap (nem jelölhető), 1 telepítve és naprakész (újratelepítésre jelölhető), 2 telepítendő (nincs
-    fent minden platformon, régebbi verzió, vagy azonos verziószámmal eltérő kód — az `a` ezeket jelöli)."""
+    """[(név, adatlap, {platform: verzió vagy None}, állapot-szöveg, teendő)] — a teendő: `install` (nincs fent
+    minden platformon), `update` (régebbi verzió, vagy azonos verziószámmal eltérő kód), vagy "" (naprakész,
+    vagy érvénytelen adatlap: nem jelölhető)."""
     plats = plugin_platforms(dest)
     multi = len(plats) > 1
     rows = []
@@ -3051,9 +3051,9 @@ def plugin_rows(src_dir, dest):
             missing = [p for p, v in per.items() if not v]
             if missing:
                 status += f"; not on: {', '.join(missing)}"
-        stale = any(not v or v != src_version for v in per.values()) or bool(changed)
-        mark = 0 if manifest is None else 2 if stale else 1
-        rows.append((name, manifest, per, status, mark))
+        action = ("" if manifest is None else "install" if any(not v for v in per.values())
+                  else "update" if any(v != src_version for v in per.values()) or changed else "")
+        rows.append((name, manifest, per, status, action))
     return rows
 
 
@@ -3080,13 +3080,19 @@ def plugin_list(src_dir, dest, marked=None, cursor=None):
     print(f"  Installed platforms: {', '.join(p for p, _, _, _ in plats)}")
     print("")
     width = max([len(r[0]) for r in rows] + [6])
-    lead = "    " if marked is not None else ""
+    # interaktív módban két jelölő-oszlop: Install (zöld) a még nem telepítettnek, Update (sárga) a
+    # régebbinek vagy a változottnak; a naprakésznek egyik sincs
+    color = not os.environ.get("NO_COLOR")
+    green, yellow, reset = ("\033[38;5;82m", "\033[38;5;220m", "\033[0m") if color else ("", "", "")
+    lead = "Install Update  " if marked is not None else ""
     pointer = "  " if cursor is not None else ""
     print(f"  {pointer}{lead}{'#':>2}  {'Plugin':<{width}}  {'Type':<7}  {'Version':<7}  Status")
-    for i, (name, manifest, _, status, selectable) in enumerate(rows, 1):
+    for i, (name, manifest, _, status, action) in enumerate(rows, 1):
         m = manifest or {}
         if marked is not None:
-            lead = ("[x] " if name in marked else "[ ] ") if selectable else "    "  # 1 és 2: jelölhető
+            box = "[x]" if name in marked else "[ ]"
+            lead = ((f"  {green}{box}{reset}  " if action == "install" else "       ")
+                    + (f"  {yellow}{box}{reset}    " if action == "update" else "         "))
         if cursor is not None:
             lead = ("❯ " if i == cursor else "  ") + lead
         print(f"  {lead}{i:>2}  {name:<{width}}  {str(m.get('type', '?')):<7}  "
@@ -3094,7 +3100,7 @@ def plugin_list(src_dir, dest, marked=None, cursor=None):
         desc = m.get("description") if manifest is not None else "(invalid plugin.json)"
         # a kurzoros (nyilas) módban csak a kurzor sorának leírása: a kép rövid, nem görget
         if desc and (cursor is None or i == cursor):
-            print(f"  {' ' * len(lead)}    {desc}")
+            print(f"  {' ' * len(re.sub(r'\033\[[0-9;]*m', '', lead))}    {desc}")
     return 0
 
 
@@ -3102,8 +3108,8 @@ def plugin_names(src_dir, dest):
     plats, err = _plugin_target(dest)
     if err is not None:
         return err
-    for i, (name, _, _, _, selectable) in enumerate(plugin_rows(src_dir, dest), 1):
-        print(f"{i}\t{name}\t{selectable}")
+    for i, (name, _, _, _, action) in enumerate(plugin_rows(src_dir, dest), 1):
+        print(f"{i}\t{name}\t{1 if action else 0}")
     return 0
 
 
@@ -3160,10 +3166,12 @@ def plugin_install(src_dir, dest, names):
         version, line = checked[name]
         files = plugin_source_files(src_dir, name)
         before = sorted({v for v in (_installed_plugin_version(dest, srel, name) for _, _, srel, _ in plats) if v})
+        changed = any(_plugin_code_changed(e, name, files) for e in plats)
         for entry in plats:
             _install_code(dest, entry, name, files, version)
-        how = ("installed" if not before else "reinstalled" if before == [version]
-               else f"updated from {', '.join(before)}")
+        how = ("installed" if not before
+               else f"updated from {', '.join(before)}" if before != [version]
+               else "updated (new code under the same version)" if changed else "reinstalled (unchanged)")
         print(f"  ✔  {name} {version} {how} (code only) into: "
               f"{', '.join(p for p, _, _, _ in plats)}")
         # a gyári alapértékekkel futó önteszt egy már beállított példány mellett félrevezető
