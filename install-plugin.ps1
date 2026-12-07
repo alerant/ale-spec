@@ -42,6 +42,24 @@ function Write-Warn { param([string]$msg) Write-Host "  ${YELLOW}⚠${RESET}  $m
 function Write-Err { param([string]$msg) Write-Host "  ${RED}✖${RESET}  $msg" }
 function Write-Step { param([string]$msg) Write-Host "`n  ${BLUE}▸${RESET} ${BOLD}$msg${RESET}" }
 
+# ── Logo (the same as in install.ps1) ───────────────────────────────────────
+$DIM = if ($env:NO_COLOR) { "" } else { "$ESC[2m" }
+function Get-LogoLines {
+    @("", "${BOLD}${CYAN}") + @(
+    "    ╔══════════════════════════════════════════════════════════════╗",
+    "    ║                                                              ║",
+    "    ║    █████╗ ██╗     ███████╗███████╗██████╗ ███████╗ ██████╗   ║",
+    "    ║   ██╔══██╗██║     ██╔════╝██╔════╝██╔══██╗██╔════╝██╔════╝   ║",
+    "    ║   ███████║██║     █████╗  ███████╗██████╔╝█████╗  ██║        ║",
+    "    ║   ██╔══██║██║     ██╔══╝  ╚════██║██╔═══╝ ██╔══╝  ██║        ║",
+    "    ║   ██║  ██║███████╗███████╗███████║██║     ███████╗╚██████╗   ║",
+    "    ║   ╚═╝  ╚═╝╚══════╝╚══════╝╚══════╝╚═╝     ╚══════╝ ╚═════╝   ║",
+    "    ║                                                              ║",
+    "    ╚══════════════════════════════════════════════════════════════╝"
+    ) + @("${RESET}", "  ${DIM}Spec-Driven Development Framework${RESET}", "  ${DIM}${GRAY}Plugin installer${RESET}", "")
+}
+function Show-Logo { Get-LogoLines | ForEach-Object { Write-Host $_ } }
+
 $SCRIPT_DIR = $PSScriptRoot
 if ([string]::IsNullOrEmpty($SCRIPT_DIR)) { $SCRIPT_DIR = (Get-Location).Path }
 # A `history` fajl kozos az `install.sh` / `install.ps1`-gyel (`LAST_PROJECT_PATH`).
@@ -229,7 +247,10 @@ function Invoke-Interactive {
         [Console]::Write("$e[?25l$e[H$e[2J")
         try {
         while ($true) {
-            $lines = @("", "  ${BLUE}▸${RESET} ${BOLD}Step 2: Plugins${RESET}", "")
+            $lines = @()
+            # the logo stays on the picker's screen when the terminal is tall enough (else it would scroll)
+            if ([Console]::WindowHeight -ge $total + 30) { $lines += Get-LogoLines }
+            $lines += @("", "  ${BLUE}▸${RESET} ${BOLD}Step 2: Plugins${RESET}", "")
             $lines += Get-HelperLines @("list", $SCRIPT_DIR, $script:PROJECT_PATH, "--marked", ($picked -join ","), "--cursor", "$cursor")
             $lines += ""
             $lines += "  ${GRAY}${BOLD}Up/Down${RESET}${GRAY} move, ${BOLD}Space${RESET}${GRAY} tick or untick (an installed one is reinstalled), ${BOLD}a${RESET}${GRAY} = all to install or update,"
@@ -335,6 +356,7 @@ function Main {
     }
     $script:PROJECT_PATH = $Path
     Select-Python
+    Show-Logo
     if ($modes -eq 0) { Invoke-Interactive }
     Resolve-Target
     if ($List) {

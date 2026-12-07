@@ -25,6 +25,29 @@ warn()    { echo -e "  ${YELLOW}⚠${RESET}  $*"; }
 error()   { echo -e "  ${RED}✖${RESET}  $*" >&2; }
 step()    { echo ""; echo -e "  ${BLUE}▸${RESET} ${BOLD}$*${RESET}"; }
 
+# ── Logo (ugyanaz, mint az `install.sh`-ban) ─────────────────────────────────
+LOGO_LINES=16
+show_logo() {
+  echo ""
+  echo -e "${BOLD}${CYAN}"
+  cat << 'LOGO'
+    ╔══════════════════════════════════════════════════════════════╗
+    ║                                                              ║
+    ║    █████╗ ██╗     ███████╗███████╗██████╗ ███████╗ ██████╗   ║
+    ║   ██╔══██╗██║     ██╔════╝██╔════╝██╔══██╗██╔════╝██╔════╝   ║
+    ║   ███████║██║     █████╗  ███████╗██████╔╝█████╗  ██║        ║
+    ║   ██╔══██║██║     ██╔══╝  ╚════██║██╔═══╝ ██╔══╝  ██║        ║
+    ║   ██║  ██║███████╗███████╗███████║██║     ███████╗╚██████╗   ║
+    ║   ╚═╝  ╚═╝╚══════╝╚══════╝╚══════╝╚═╝     ╚══════╝ ╚═════╝   ║
+    ║                                                              ║
+    ╚══════════════════════════════════════════════════════════════╝
+LOGO
+  echo -e "${RESET}"
+  echo -e "  ${DIM}Spec-Driven Development Framework${RESET}"
+  echo -e "  ${DIM}${GRAY}Plugin installer${RESET}"
+  echo ""
+}
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # A `history` fájl közös az `install.sh`-val: a legutóbbi célmappa (`LAST_PROJECT_PATH`).
 HISTORY_FILE="${SCRIPT_DIR}/history"
@@ -262,6 +285,8 @@ interactive() {
         joined="$(IFS=,; echo "${picked[*]}")"
       fi
       frame="$(
+        # a logó a kijelölő képén is fent marad, ha a terminál elég magas (különben görgetne)
+        if (( $(tput lines 2>/dev/null || echo 0) >= total + LOGO_LINES + 14 )); then show_logo; fi
         step "Step 2: Plugins"
         echo ""
         helper list "${SCRIPT_DIR}" "${PROJECT_PATH}" --marked "${joined}" --cursor "${cursor}"
@@ -393,6 +418,7 @@ main() {
     error "Python was not found on the system! The framework needs at least Python 3.9 (python3)."
     exit 1
   fi
+  show_logo
   if [[ ${LIST} -eq 0 && ${#NAMES[@]} -eq 0 && ${#UNINSTALL[@]} -eq 0 ]]; then
     # argumentum nélkül (vagy csak `--path`-szal) interaktív
     interactive
