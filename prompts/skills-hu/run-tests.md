@@ -89,13 +89,13 @@ Ez **nem fázis:** a `00–09` láncnak nem része, a ciklus státusz-láncához
 
 6. **Leltár-join (KT5).** Ha a projektben létezik a `docs-generated/test-inventory/` teszt-leltár, a futás eredményét **tételenként** is helyezd el: a kör-mappán belül `<TI-…>/` alkönyvtárba az adott tételhez tartozó riport-artefaktumot. **Ez a leltár második haszna**: egy központi futás eredménye tételenként visszakereshető. Ha egy futtatott teszt **nem azonosítható** `TI-…`-hez, az `unmapped/<teszt-név>/` alá kerül, és a záró üzenetben jelzed — ez az `LD5` kapu hiányát jelzi, tehát a következő `08-doc-sync` teendője. **A leltárhoz magához NE nyúlj** (a gazdája a `08`, LD1).
 
-7. **`test-runs/latest.json` frissítése.** Kategóriánként az **utolsó** futás útvonala és összegzése. A fájl a `test-runs/` gyökerében áll, és **fájl, nem szimlink** (a szimlink Windowson külön jogot igényel):
+7. **`test-runs/latest.json`.** Kategóriánként az **utolsó** futás útvonala és összegzése, a `test-runs/` gyökerében — **fájl, nem szimlink**. **A `run-tests.py` írja** a 4. lépés futásának végén (csak a lefutott kategória kulcsát cseréli, a többit meghagyja); te nem írod, csak a záró üzenethez olvasod:
 
    ```json
    <!-- INCLUDE:lang/run-tests.md#latest-json-vaz -->
    ```
 
-   Csak a most futtatott kategória kulcsát írd át; a többi kategória bejegyzését **hagyd érintetlenül**.
+   A 3–4. és a 7. lépés modell nélkül is fut: `./alespec test <kategória> [local|remote]` — a fejlesztő ezt a terminálból is hívhatja; a te többleted a 6. lépés (a leltár-illesztés).
 
 ---
 

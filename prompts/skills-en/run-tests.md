@@ -89,13 +89,13 @@ This is **not a phase:** it is not part of the `00–09` chain, it does **not to
 
 6. **The inventory join (KT5).** If the `docs-generated/test-inventory/` test inventory exists in the project, place the result of the run **per item** as well: inside the round folder, into a `<TI-…>/` subfolder the report artifact belonging to that item. **This is the second benefit of the inventory**: the result of a central run is traceable per item. If a run test **cannot be mapped** to a `TI-…`, it goes under `unmapped/<test-name>/`, and you flag it in the closing message — this signals a gap of the `LD5` gate, so it is a task for the next `08-doc-sync`. **Do NOT touch the inventory itself** (its owner is `08`, LD1).
 
-7. **Updating `test-runs/latest.json`.** The path and the summary of the **last** run per category. The file stands in the root of `test-runs/`, and it is a **file, not a symlink** (a symlink requires a separate right on Windows):
+7. **`test-runs/latest.json`.** The path and the summary of the **last** run per category, in the root of `test-runs/` — **a file, not a symlink**. **`run-tests.py` writes it** at the end of the run of step 4 (it replaces only the key of the category that ran and keeps the others); you do not write it, you only read it for the closing message:
 
    ```json
    <!-- INCLUDE:lang/run-tests.md#latest-json-vaz -->
    ```
 
-   Rewrite only the key of the category just run; **leave** the entries of the other categories **untouched**.
+   Steps 3–4 and 7 also run without a model: `./alespec test <category> [local|remote]` — the developer can call it from the terminal too; what you add is step 6 (the inventory mapping).
 
 ---
 

@@ -605,6 +605,95 @@ def _agent_m9_tty(ctx):
     return done(ctx, problems)
 
 
+
+def _doctor_secrets(ctx):
+    """`./alespec doctor` (E8): egy friss telepítésen `exit 0` (figyelmeztetés lehet); régi
+    formátum-jelölőnél és egy platform hiányzó nyilvántartásánál a hibát és a javító parancsot írja,
+    `exit 1`. `./alespec secrets`: a nevek, honnan jön az érték, CI-ben kell-e — az érték soha;
+    egy üres hely `exit 1`."""
+    import json
+    from . import layout
+    from .matrix import Combo
+    from .t0scripts import conventions
+    problems = []
+    root, err = install(ctx, "hu")
+    if err:
+        return Result("fail", err)
+    r = alespec(ctx, root, "doctor")
+    expect(r, 0, "Python", "claude: telepítve", "nincs conventions.md", "Ép", problems=problems, label="friss")
+    (root / "conventions.md").write_text(conventions().replace("**Konvenciók formátuma:** 8",
+                                                               "**Konvenciók formátuma:** 5"), encoding="utf-8")
+    r = alespec(ctx, root, "doctor")
+    expect(r, 1, "a conventions.md formátuma régi: 5", "/as-project-setup frissítés", problems=problems,
+           label="régi jelölő")
+    (root / "conventions.md").write_text(conventions(), encoding="utf-8")
+    res = layout.install(Combo("copilot", "hu", "hu"), root)
+    if res.returncode != 0:
+        return Result("fail", f"a copilot telepítése bukott: {(res.stdout + res.stderr)[-300:]}")
+    (root / ".github" / "alespec-install.json").unlink()
+    r = alespec(ctx, root, "doctor")
+    expect(r, 1, "copilot: a keret scriptjei megvannak, de a nyilvántartás (.github/alespec-install.json) hiányzik",
+           "./install.sh --platform copilot", problems=problems, label="hiányzó nyilvántartás")
+    inst = root / ".alespec-plugins" / "07-jira-x"
+    inst.mkdir(parents=True, exist_ok=True)
+    (inst / "config.json").write_text(json.dumps({"plugin": "jira", "enabled": True, "plugin_settings": {
+        "token_env": "JIRA_X_TOKEN", "email_env": "JIRA_X_EMAIL"}}), encoding="utf-8")
+    sec = root / ".alespec-secrets"
+    sec.mkdir(exist_ok=True)
+    (sec / "local.env").write_text("JIRA_X_TOKEN=titkos-ertek-42\nJIRA_X_EMAIL=\n", encoding="utf-8")
+    r = alespec(ctx, root, "secrets")
+    expect(r, 1, "JIRA_X_TOKEN", "beállítva: .alespec-secrets/local.env", "JIRA_X_EMAIL",
+           "ÜRES: .alespec-secrets/local.env", "CI-ben is kell", "07-jira-x", problems=problems, label="secrets")
+    if "titkos-ertek-42" in r.stdout + r.stderr:
+        problems.append("a secrets kiírta egy titok értékét")
+    (sec / "local.env").write_text("JIRA_X_TOKEN=titkos-ertek-42\nJIRA_X_EMAIL=a@b.c\n", encoding="utf-8")
+    r = alespec(ctx, root, "secrets")
+    expect(r, 0, "Minden szükséges titok be van állítva", problems=problems, label="secrets, mind kész")
+    return done(ctx, problems)
+
+
+def _test_latest(ctx):
+    """`./alespec test unit` (E7): a futás mappája `test-runs/unit/<UTC>/local/` a `results.json`-nel;
+    a `test-runs/latest.json` fájl (nem link), a `unit` kulcsa a futásé, a többi kategória kulcsa
+    marad; kategória nélkül a használat és a kategóriák, `exit 2`."""
+    import json
+    import re as _re
+    from .t0scripts import DT_HEAD, conventions
+    problems = []
+    root, err = install(ctx, "hu")
+    if err:
+        return Result("fail", err)
+    row = "| unit | gyors | — | `python3 -c pass` | — | — | — | lokális | validate |\n"
+    (root / "conventions.md").write_text(
+        conventions().replace("**Teszt-kategóriák:** unit\n\n", "**Teszt-kategóriák:** unit\n\n" + DT_HEAD + row
+                              + "\n"), encoding="utf-8")
+    (root / "test-runs").mkdir()
+    old = {"e2e": {"path": "test-runs/e2e/2026-01-01T00-00Z/remote", "env": "remote",
+                   "finished_at": "2026-01-01T00-00Z", "verdict": "FAIL", "passed": 1, "failed": 1, "skipped": 0}}
+    (root / "test-runs" / "latest.json").write_text(json.dumps(old), encoding="utf-8")
+    r = alespec(ctx, root, "test")
+    expect(r, 2, "./alespec test <kategória>", "unit", problems=problems, label="kategória nélkül")
+    r = alespec(ctx, root, "test", "unit")
+    expect(r, 0, "VERDICT: PASS", problems=problems, label="test unit")
+    runs = sorted((root / "test-runs" / "unit").glob("*/local/results.json"))
+    if len(runs) != 1 or not _re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d-\d\dZ", runs[0].parent.parent.name):
+        problems.append(f"a futás mappája nem test-runs/unit/<UTC>/local/: {runs}")
+    latest = root / "test-runs" / "latest.json"
+    if latest.is_symlink() or not latest.is_file():
+        problems.append("a latest.json nem fájl")
+    else:
+        data = json.loads(latest.read_text(encoding="utf-8"))
+        u = data.get("unit") or {}
+        if u.get("verdict") != "PASS" or u.get("env") != "local" or not runs \
+                or u.get("path") != runs[0].parent.relative_to(root).as_posix():
+            problems.append(f"a latest.json unit kulcsa nem a futásé: {u}")
+        if data.get("e2e") != old["e2e"]:
+            problems.append("a latest.json más kategóriájának kulcsa megváltozott")
+    r = alespec(ctx, root, "test", "unit", "staging")
+    expect(r, 2, problems=problems, label="ismeretlen környezet")
+    return done(ctx, problems)
+
+
 CASES = [
     ("alespec-cli/help", _help),
     ("alespec-cli/wrapper-branches", _wrapper_branches),
@@ -617,4 +706,6 @@ CASES = [
     ("alespec-cli/agent-default", _agent_default),
     ("alespec-cli/agent-model-calls", _agent_model_calls),
     ("alespec-cli/agent-m9-tty", _agent_m9_tty),
+    ("alespec-cli/doctor-secrets", _doctor_secrets),
+    ("alespec-cli/test-latest", _test_latest),
 ]

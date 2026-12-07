@@ -291,7 +291,7 @@ At the end of a green full round the **`as-test-reviewer`** agent compares the t
 
 **In a support-code cycle** (only test support code changed) `07` — and the PR round — runs a **support-code round**: only the quick tests, without code review, the static layer and the heavy tests; a green support-code round is a PASS, and if a product change comes meanwhile, the round is not valid.
 
-**Outside a cycle**, `/as-run-tests` runs tests from the project-level run table. Its result is
+**Outside a cycle**, `/as-run-tests` (without a model: `./alespec test`) runs tests from the project-level run table. Its result is
 **never cycle evidence** — the gates reject it mechanically. The checks of **the small-change path**
 (`/as-small-change`) run outside a cycle in the same way: the `gyors` (fast) tests of the
 project-level table and the quick checks of the `implement_check` anchor, under `test-runs/small-change/`,

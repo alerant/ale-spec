@@ -284,7 +284,7 @@ A zöld teljes kör végén az **`as-test-reviewer`** ágens összeveti a teszte
 
 **Segédkód-ciklusban** (csak tesztelési segédkód változott) a `07` — és a PR köre — **segédkód-kört** futtat: csak a gyors tesztek, kódreview, statikus réteg és nehéz tesztek nélkül; a zöld segédkód-kör PASS, és ha közben termék-változás jön, a kör nem érvényes.
 
-**Cikluson kívül** a `/as-run-tests` futtat tesztet, a projekt-szintű futtatási táblából. Ennek az
+**Cikluson kívül** a `/as-run-tests` (modell nélkül: `./alespec test`) futtat tesztet, a projekt-szintű futtatási táblából. Ennek az
 eredménye **soha nem ciklus-bizonyíték** — a kapuk gépiesen visszautasítják. Ugyanígy cikluson
 kívül fut **az apró út** (`/as-small-change`) ellenőrzése: a projekt-szintű tábla `gyors` tesztjei és
 az `implement_check` pont gyors ellenőrzései, a `test-runs/small-change/` alá, **kódreview nélkül** — ezért

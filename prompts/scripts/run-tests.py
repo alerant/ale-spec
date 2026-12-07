@@ -553,6 +553,39 @@ def is_central_run(raw):
     return bool(parts) and parts[0] == CENTRAL_RUN_ROOT
 
 
+LATEST_NAME = "latest.json"
+
+
+def update_latest(round_dir, results, repo="."):
+    """`test-runs/latest.json` (KT5): kategóriánként az utolsó futás útvonala és összegzése — fájl,
+    nem link. Csak a most futtatott kategóriák kulcsa változik; a többi marad. A kör-mappa alakja
+    `test-runs/<kategória>/<YYYY-MM-DDTHH-MMZ>/<env>`; más alaknál nem ír (→ None)."""
+    parts = [x for x in str(round_dir).replace("\\", "/").strip("/").split("/") if x and x != "."]
+    if len(parts) != 4 or parts[0] != CENTRAL_RUN_ROOT:
+        return None
+    _root, _cat, stamp, env = parts
+    path = Path(repo) / CENTRAL_RUN_ROOT / LATEST_NAME
+    try:
+        data = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    except (OSError, ValueError):
+        data = {}
+    if not isinstance(data, dict):
+        data = {}
+    for e in results:
+        cat = e.get("kategoria")
+        if not cat or e.get("status") == "NOT_RUN":
+            continue
+        data[cat] = {"path": "/".join(parts), "env": env, "finished_at": stamp,
+                     "verdict": "PASS" if e.get("status") == "PASS" else "FAIL",
+                     "passed": e.get("passed", 0), "failed": e.get("failed", 0),
+                     "skipped": e.get("skipped", 0)}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="\n") as fh:
+        json.dump(data, fh, ensure_ascii=False, indent=2)
+        fh.write("\n")
+    return path
+
+
 def cycle_of_round_dir(raw):
     """A `--table-source conventions` futás ciklusa a kör-mappából, vagy None.
 
@@ -2852,6 +2885,8 @@ def run_table(args):
     with open(out_json, "w", encoding="utf-8", newline="\n") as fh:
         json.dump(payload, fh, ensure_ascii=False, indent=2)
     _RUN["out_json"] = out_json
+    if central and not args.json:
+        update_latest(args.round_dir, results, args.repo)
 
     print(ui("rt_title", round_dir=round_dir))
     for e in results:

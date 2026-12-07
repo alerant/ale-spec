@@ -534,6 +534,22 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
   eset csak a referencia-manifest miatt (a `P8` fogadja el, lásd `P1`); a `T0/completeness` hiányát (a
   `--default-agent` érték nélküli hibája) a bats `T1-123` pótolta; a `notify-plugins/validate-selftest` a `P2` óta
   elavult állítást tett (`lang/` mappa nincs) — mostantól csak a `setup.json` állhat ott; mindkettő újrafuttatva, zöld.
+- 2026-12-07 — `P5` kész: `alespec_doctor.py` (az `alespec_cli` tölti be) — `./alespec doctor` (Python, a platformok
+  nyilvántartása és keretfájljai az `alespec-version.py --verify`-jal, a nyilvántartás nélküli scripts-mappa hiba,
+  a plugin-kódok és -példányok, a `conventions.md` formátum-jelölője, az alapértelmezett ágens CLI-je, a git-remote
+  hitelesítő adat nélkül; minden hiba alatt a javító parancs; `exit 1` hibánál), `./alespec secrets` (a példányok
+  `*_env` nevei, honnan jön az értékük — környezet, fájl, üres hely, sehol —, kell-e a CI-ben; érték soha; `exit 1`,
+  ha egy nincs beállítva), `./alespec test <kategória> [local|remote]` (az UTC mappa és a `run-tests.py
+  --table-source conventions --only`; kategória nélkül a deklarált kategóriák, `exit 2`; leltár esetén a záró sor a
+  `/as-run-tests`-et ajánlja). A `test-runs/latest.json`-t mostantól a `run-tests.py` írja minden `test-runs/` alatti
+  futás végén (`update_latest`: csak a lefutott kategóriák kulcsa változik); a `/as-run-tests` 7. lépése ezt olvassa.
+  A segéd-skill leírásában a `./alespec test` is (`descriptions.json`, hu, en). Doksi: `installation.md` (a három
+  parancs), `living-docs.md`, `alespec-sdlc.md`, `skills-and-agents.md` (hu, en), a két script-tábla, a `run-tests.py`
+  sora. Eltérés: a `living-docs.md` fejlécét nem bővítettem a `./alespec test`-tel, mert a `cycle-artifacts.md` a
+  horgonyára hivatkozik (a doksi-fa ellenőrzés jelezte); a parancs a szakasz szövegébe került. T0: `alespec-cli/doctor-secrets`
+  (E8), `alespec-cli/test-latest` (E7) zöld; az érintett 53 eset, a paritás (alap, `--strict`), a doksi-fa, a
+  termékszöveg zöld. A teljes T0 (`20261207T225226Z-dev`): 547 zöld, 144 piros — mind a 144 a
+  telepítési eset referencia-jegyzéke (a `P1` óta várt eltérés, a `P8` fogadja el).
 
 ## 8. Végrehajtási utasítás
 

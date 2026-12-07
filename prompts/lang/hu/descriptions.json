@@ -26,7 +26,7 @@
   "as-small-change": "alespec apró út — nagyon apró, viselkedést nem érintő változás ciklus nélkül, egy jóváhagyással (POC-hoz).",
   "as-validate-quick-flow": "alespec quick-flow validálás — a quick-flow kötelező záró lépése: tesztek, statikus ellenőrzés, kódreview, javító hurok.",
   "as-manual-test-plan": "alespec segédparancs — kézi tesztterv a ciklushoz: indítás, tesztadatok, curl és .http hívások, elvárt eredmények.",
-  "as-run-tests": "alespec segédparancs — teszt-futtatás cikluson kívül, kategóriánként, a conventions.md táblájából; nem ciklus-bizonyíték.",
+  "as-run-tests": "alespec segédparancs — teszt-futtatás cikluson kívül, kategóriánként, a conventions.md táblájából; nem ciklus-bizonyíték. Terminálban: ./alespec test",
   "as-analyzer-exec": {
     "description": "Read-only VÉGREHAJTHATÓSÁGI diagnózis a plan.md/tasks.md párra az implementáció előtt (a 6. kategória ítélet-igényes checkjei: a terv szövegében ígért teszt, fájlhatár, destruktív művelet teljessége, hivatkozott szimbólum, a dokumentum hangja). Az `as-analyzer`-rel PÁRHUZAMOSAN fut.",
     "role": "Végrehajthatóság- és fájlhatár-elemző specialista ágens"

@@ -26,7 +26,7 @@
   "as-small-change": "alespec small-change — a very small change that touches no behavior, without a cycle, with one approval (for a POC).",
   "as-validate-quick-flow": "alespec quick-flow validation — the mandatory closing step of the quick-flow: tests, static checks, review, fix loop.",
   "as-manual-test-plan": "alespec helper — a manual test plan for the cycle: startup, test data, curl and .http calls, expected results.",
-  "as-run-tests": "alespec helper — run tests outside a cycle, by category, from the table of conventions.md; not cycle evidence.",
+  "as-run-tests": "alespec helper — run tests outside a cycle, by category, from the table of conventions.md; not cycle evidence. In the terminal: ./alespec test",
   "as-analyzer-exec": {
     "description": "Read-only EXECUTABILITY diagnosis of the plan.md/tasks.md pair before the implementation (the judgement-heavy checks of category 6: a test promised in the text of the plan, artifact ownership, the completeness of a destructive operation, anchor symbols, artifact voice). It runs IN PARALLEL with the `as-analyzer`.",
     "role": "Executability and artifact-ownership analysis specialist agent"
