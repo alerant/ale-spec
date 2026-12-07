@@ -67,4 +67,4 @@
 ## D. Beolvasztás
 
 - [x] merge a `main`-be, `chore: improvement-status`
-- [ ] release-döntés (`v5.0.0`: a `list28`–`list35` együtt)
+- [x] release-döntés (`v5.0.0`: a `list28`–`list35` együtt) — _kiadva 2026-12-07, angol jegyzettel_
