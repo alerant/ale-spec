@@ -5,6 +5,8 @@ import fnmatch
 import hashlib
 import json
 import re
+
+_ANSI_RE = re.compile(r"\033\[[0-9;]*m")  # színkódok; f-stringen kívül (Python < 3.12)
 import shutil
 from pathlib import Path
 
@@ -3100,7 +3102,8 @@ def plugin_list(src_dir, dest, marked=None, cursor=None):
         desc = m.get("description") if manifest is not None else "(invalid plugin.json)"
         # a kurzoros (nyilas) módban csak a kurzor sorának leírása: a kép rövid, nem görget
         if desc and (cursor is None or i == cursor):
-            print(f"  {' ' * len(re.sub(r'\033\[[0-9;]*m', '', lead))}    {desc}")
+            pad = " " * len(_ANSI_RE.sub("", lead))
+            print(f"  {pad}    {desc}")
     return 0
 
 
