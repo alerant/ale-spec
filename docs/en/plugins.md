@@ -367,11 +367,11 @@ The framework reads only its own fields: `plugin` (the **name** of the code that
 
 ### Secrets
 
-Only the **name** of a secret goes into the config (a tracked file), never its value: `"token_env": "JIRA_COMMENT_02_TOKEN"`. Locally the value sits in a file of `.alespec-secrets/` (`NAME=value` lines; git-ignored, on Claude Code also protected by `permissions.deny`), in the CI it comes from the secret store, as an environment variable. The order: environment variable → `.alespec-secrets/` → `.alespec-env/`. A `command` plugin reads it through `alespec_plugin.py` and masks it in the answer and the report; an `mcp` instance's login belongs to the server, an `agent` gets no secret.
+Only the **name** of a secret goes into the config (a tracked file), never its value: `"token_env": "JIRA_COMMENT_TOKEN"`. Locally the value sits in a file of `.alespec-secrets/` (`NAME=value` lines; git-ignored, on Claude Code also protected by `permissions.deny`), in the CI it comes from the secret store, as an environment variable. The order: environment variable → `.alespec-secrets/` → `.alespec-env/`. A `command` plugin reads it through `alespec_plugin.py` and masks it in the answer and the report; an `mcp` instance's login belongs to the server, an `agent` gets no secret.
 
-**The Atlassian token:** the two REST plugins, `jira` and `confluence-docbridge` (both of its instances), call with the same Atlassian Cloud API token and account e-mail address; in `.alespec-secrets/local.env` the same value goes behind each instance's own variable names (for example `JIRA_MOVE_05_TOKEN` and `CONFLUENCE_06_TOKEN`). Searching the knowledge base (with the [`knowledge-base`](#knowledge-base) plugin, over MCP) needs no token: the developer signs in on the MCP server with their own account ([Recipe: Atlassian setup](#atlassian-setup)). Both roles of `confluence-docbridge` — reading the LLD too — call over REST, with the shared token.
+**The Atlassian token:** the two REST plugins, `jira` and `confluence-docbridge` (both of its instances), call with the same Atlassian Cloud API token and account e-mail address; they share one pair of names in `.alespec-secrets/local.env` (for example `ATLASSIAN_USER` and `ATLASSIAN_TOKEN`: the setup recommends the identifier of the instance that already uses the account). Searching the knowledge base (with the [`knowledge-base`](#knowledge-base) plugin, over MCP) needs no token: the developer signs in on the MCP server with their own account ([Recipe: Atlassian setup](#atlassian-setup)). Both roles of `confluence-docbridge` — reading the LLD too — call over REST, with the shared token.
 
-**The name:** `/as-project-setup` proposes it, in the form `<INSTANCE>_<NN>_<NAME>`, in capitals — the token of the `02-jira-comment` instance is `JIRA_COMMENT_02_TOKEN`, the webhook of `03-team-slack` is `TEAM_SLACK_03_WEBHOOK_URL`; you may override it. So the secrets of two instances do not clash. You write the value yourself — nobody asks for it: the instance's `check` (`plugin-run.py --check <instance>`) writes the secret names that are not there yet anywhere as empty lines into `.alespec-secrets/local.env` (`SONAR_REMOTE_02_TOKEN=`; the file is created if missing) and prints them in a `🔑` line; you only write the value after the `=` in an editor (not with `echo … >>`: that writes it into the shell history). The agent does not read the file —, and `check` only looks at whether the name is set. With central CI the secret of a `command` instance bound to a CI anchor must be in the secret store even when the instance does no work on that anchor in the CI: the PR round's pre-check always looks for the token of the `jira` transition instance because of `before_validate` ([The anchors in the central CI](#ci-after-merge)). When an instance is deleted, `/as-project-setup` lists the secret names left over.
+**The name:** `<IDENTIFIER>_<NAME>`, in capitals, with no sequence number. When an instance is set up, `/as-project-setup` always asks the identifier, for every plugin, so that you can tell the names apart from the other instances' names — with a recommendation: the identifier of an instance that already uses the same account (then the names are shared), otherwise a word naming the account or the service; any word will do (for example `LLD`). The plugin gives only the ending: identifier `JIRA_COMMENT` → `JIRA_COMMENT_TOKEN`, `TEAM_SLACK` → `TEAM_SLACK_WEBHOOK_URL`, `ATLASSIAN` → `ATLASSIAN_USER`, `ATLASSIAN_TOKEN`. If a name is already taken by an instance with another account, it asks for another identifier, so the secrets of two accounts do not clash. You write the value yourself — nobody asks for it: the instance's `check` (`plugin-run.py --check <instance>`) writes the secret names that are not there yet anywhere as empty lines into `.alespec-secrets/local.env` (`SONAR_REMOTE_TOKEN=`; the file is created if missing) and prints them in a `🔑` line; you only write the value after the `=` in an editor (not with `echo … >>`: that writes it into the shell history). The agent does not read the file —, and `check` only looks at whether the name is set. With central CI the secret of a `command` instance bound to a CI anchor must be in the secret store even when the instance does no work on that anchor in the CI: the PR round's pre-check always looks for the token of the `jira` transition instance because of `before_validate` ([The anchors in the central CI](#ci-after-merge)). When an instance is deleted, `/as-project-setup` lists the secret names left over.
 
 <a id="instances"></a>
 
@@ -537,12 +537,12 @@ The subsections list the important keys of `plugin_settings`; the full list and 
 | `scheme`, `host`, `port`, `path_prefix` | the address: `https` (default) or `http`; the bare host name; the port only if it is not the scheme's default (443 / 80); the prefix if the server runs under a path (`/sonar`) — then the address is `<scheme>://<host>:<port>/sonar` |
 | `project_key` | the key of the project — every analysis goes here (on the developer's machine and in the CI alike; in the CI of a paid edition a pull request analysis) |
 | `organization` | only for SonarCloud (or if the server asks for it) |
-| `token_env` | the **name** of the variable holding the token, for example `SONAR_REMOTE_02_TOKEN` |
+| `token_env` | the **name** of the variable holding the token, for example `SONAR_REMOTE_TOKEN` |
 | `scanner_command` | the scanner command, as for `sonar-local`; the token reaches the scanner in the `SONAR_TOKEN` environment variable (in a container `-e SONAR_TOKEN`), never on the command line |
 | `only_in_ci`, `skip_in_ci` | where it runs: both `false` by default (it runs everywhere) |
 | `blocking_severities`, `analysis_wait` | as for `sonar-local` |
 
-**Secret:** the token (`token_env`), in a file of `.alespec-secrets/`, for example `SONAR_REMOTE_02_TOKEN=<token>`; in the CI a secret of the CI platform under the same name (`SONAR_TOKEN` is accepted as a fallback). There is no password setting: if you only have a user name and a password for the server, generate a token on the Sonar UI (*My Account → Security*).
+**Secret:** the token (`token_env`), in a file of `.alespec-secrets/`, for example `SONAR_REMOTE_TOKEN=<token>`; in the CI a secret of the CI platform under the same name (`SONAR_TOKEN` is accepted as a fallback). There is no password setting: if you only have a user name and a password for the server, generate a token on the Sonar UI (*My Account → Security*).
 
 **A ready instance** (on the developer's machine `01-sonar-local`, in the CI this one):
 
@@ -556,7 +556,7 @@ The subsections list the important keys of `plugin_settings`; the full list and 
   "plugin_settings": {
     "scheme": "https", "host": "sonar.example.com", "port": "", "path_prefix": "",
     "project_key": "shop", "organization": "",
-    "token_env": "SONAR_REMOTE_02_TOKEN",
+    "token_env": "SONAR_REMOTE_TOKEN",
     "only_in_ci": true
   }
 }
@@ -671,7 +671,7 @@ If the report is missing or on a wrong path, Sonar sees `0%` coverage, and the c
 
 **`plugin_settings`:** `cmd` (required — the command must not change files, an `--fix`-like switch does not belong in it: the fix loop works on the items), `teardown_cmd` (optional: the teardown's command, if the instance is bound to a teardown too), `skip_in_ci` / `only_in_ci` (both `false` by default, never both `true`).
 
-**Secret:** the command inherits the environment; if it needs a token, that goes into `.alespec-secrets/` under the proposed name (for example `LINT_03_TOKEN`), and the command refers to the variable. Never a value in the config.
+**Secret:** the command inherits the environment; if it needs a token, that goes into `.alespec-secrets/` under the proposed name (for example `LINT_TOKEN`), and the command refers to the variable. Never a value in the config.
 
 **A ready instance:**
 
@@ -1070,7 +1070,7 @@ Write `acceptance-report.md` in the out_dir (criterion, verdict, evidence) and l
 
 **`plugin_settings`:** `format` (`slack` · `teams` — for Slack the *Incoming Webhook* URL of a Slack app, for Teams the URL of a *Workflows* flow "Post to a channel when a webhook request is received"; the plugin sends one Adaptive Card), `url_env` (the **name** of the variable holding the webhook URL), `text` and `title` (templates with placeholders: `{cycle}`, `{cycle_dir}`, `{point}`, `{phase}`, `{branch}`, `{outcome}`, `{where}` — `CI` or `local` —, `{run_url}`, `{instance}`), `skip_in_ci` / `only_in_ci`, `http_timeout`. `{outcome}` is made from the cycle's files: a newer `failed-validation-NN.md` → "stopped - human decision needed (…)", a report → "passed", otherwise "finished"; at the CI's `after_merge` "PR round closed (CI, no merge)" goes in front. The message sent is the `message.json` report.
 
-**Secret:** the webhook URL — itself a credential. Locally in a file of `.alespec-secrets/` (`TEAM_SLACK_03_WEBHOOK_URL=https://…`), in the CI in the secret store under the same name.
+**Secret:** the webhook URL — itself a credential. Locally in a file of `.alespec-secrets/` (`TEAM_SLACK_WEBHOOK_URL=https://…`), in the CI in the secret store under the same name.
 
 **A ready instance:**
 
@@ -1081,7 +1081,7 @@ Write `acceptance-report.md` in the out_dir (criterion, verdict, evidence) and l
   "run":      [ { "point": "after_merge", "priority": 10 } ],
   "teardown": [],
   "plugin_settings": {
-    "format": "slack", "url_env": "TEAM_SLACK_03_WEBHOOK_URL",
+    "format": "slack", "url_env": "TEAM_SLACK_WEBHOOK_URL",
     "text": "ale-spec {cycle}: {point} on {branch} - {outcome} {run_url}",
     "only_in_ci": true
   }
@@ -1125,7 +1125,7 @@ The instance is bound to the anchors of the rows. Without a PR (direct merge, `0
 
 **`plugin_settings`:** `operation` (`read` · `comment` · `transition`), `base_url` (for example `https://yourcompany.atlassian.net`, without `/rest/...`), `deployment` (`cloud` — e-mail and API token, Basic authentication; `datacenter` — a personal access token, Bearer), `user_env` (Cloud only: the name of the variable holding the e-mail address), `token_env` (the name of the token's variable), `issue_pattern` (the key's pattern, default `[A-Z][A-Z0-9]+-\d+`), `issues_from` (`branch` · `cycle-sources`, default `branch`), `text` (the comment template, with the `webhook` placeholders and `{issue}`), `transition` (the transition's name), `transition_map` (anchor → transition or target status name), `project_key` (the Jira project key; required with `transition_map`), `skip_issue_types` (the issue types left out of the transition), `fields` (the fields of `read`), `skip_in_ci` / `only_in_ci`, `http_timeout`.
 
-**Secret:** on Cloud an Atlassian Cloud API token (bound to an account) and the account's e-mail address, on datacenter the personal access token. Locally in `.alespec-secrets/local.env`, under the instance's variable names: `JIRA_COMMENT_02_TOKEN=…`, `JIRA_COMMENT_02_USER=name@example.com`; in the CI in the secret store under the same names. Only the variable name goes into the config; the token never reaches the output.
+**Secret:** on Cloud an Atlassian Cloud API token (bound to an account) and the account's e-mail address, on datacenter the personal access token. Locally in `.alespec-secrets/local.env`, under the instance's variable names: `JIRA_COMMENT_TOKEN=…`, `JIRA_COMMENT_USER=name@example.com`; in the CI in the secret store under the same names. Only the variable name goes into the config; the token never reaches the output.
 
 **A ready instance:**
 
@@ -1138,7 +1138,7 @@ The instance is bound to the anchors of the rows. Without a PR (direct merge, `0
   "plugin_settings": {
     "operation": "comment",
     "base_url": "https://yourcompany.atlassian.net", "deployment": "cloud",
-    "user_env": "JIRA_COMMENT_02_USER", "token_env": "JIRA_COMMENT_02_TOKEN",
+    "user_env": "JIRA_COMMENT_USER", "token_env": "JIRA_COMMENT_TOKEN",
     "text": "ale-spec {cycle}: {point} on {branch} - {outcome}"
   }
 }
@@ -1156,7 +1156,7 @@ The instance is bound to the anchors of the rows. Without a PR (direct merge, `0
   "plugin_settings": {
     "operation": "transition", "issues_from": "cycle-sources",
     "base_url": "https://yourcompany.atlassian.net", "deployment": "cloud",
-    "user_env": "JIRA_MOVE_05_USER", "token_env": "JIRA_MOVE_05_TOKEN",
+    "user_env": "ATLASSIAN_USER", "token_env": "ATLASSIAN_TOKEN",
     "project_key": "AD",
     "transition_map": { "after_cycle_open": "In Sdd Spec", "before_implement": "In Sdd Impl",
                         "before_validate": "In Sdd Validate", "after_create_pr": "In Human Review" },
@@ -1220,7 +1220,7 @@ The script calls Confluence, the model does not. The role knows its anchors: the
 
 **`plugin_settings`:** `role` (`design-input` or `doc-sync`, required), `base_url` (empty: taken from the address URL, for example `https://yourcompany.atlassian.net`), `deployment` (`cloud`; Confluence Data Center has no REST v2, not supported), `user_env` (the name of the variable holding the account e-mail), `token_env` (the name of the token variable), `references` (`design-input`: `["LLD", "HLD"]`), `title_prefix` (`doc-sync`: the prefix of the folder and page titles; empty: the project folder's name), `sync_docs` (`doc-sync`: `true`), `sync_test_inventory` (`doc-sync`: `false`), `http_timeout` (`30`).
 
-**Secret:** an Atlassian Cloud API token (bound to the account; the same token works for Jira and Confluence) and the account's e-mail address, **under the same names in the two instances**. A script cannot use the Atlassian MCP login of the agent session, hence the token. Locally in `.alespec-secrets/local.env`, one line each: `CONFLUENCE_06_USER=name@example.com`, `CONFLUENCE_06_TOKEN=…`. If the project already has a `jira` instance with the same account, its variable names can be reused. The account needs read access to the design pages, and write access to the space of the doc-sync folder (it creates folders and pages).
+**Secret:** an Atlassian Cloud API token (bound to the account; the same token works for Jira and Confluence) and the account's e-mail address, **under the same names in the two instances**. A script cannot use the Atlassian MCP login of the agent session, hence the token. Locally in `.alespec-secrets/local.env`, one line each: `ATLASSIAN_USER=name@example.com`, `ATLASSIAN_TOKEN=…`. If the project already has a `jira` instance with the same account, the setup recommends its identifier, so the names are shared. The account needs read access to the design pages, and write access to the space of the doc-sync folder (it creates folders and pages).
 
 **Installing:** not part of the base install: `./install-plugin.sh confluence-docbridge --path <project>`, then `/as-project-setup plugins`. The whole Atlassian setup: [Recipe: Atlassian setup](#atlassian-setup).
 
@@ -1240,7 +1240,7 @@ The script calls Confluence, the model does not. The role knows its anchors: the
   "plugin_settings": {
     "role": "design-input", "references": ["LLD", "HLD"],
     "deployment": "cloud",
-    "user_env": "CONFLUENCE_06_USER", "token_env": "CONFLUENCE_06_TOKEN"
+    "user_env": "ATLASSIAN_USER", "token_env": "ATLASSIAN_TOKEN"
   }
 }
 ```
@@ -1254,7 +1254,7 @@ The script calls Confluence, the model does not. The role knows its anchors: the
   "plugin_settings": {
     "role": "doc-sync",
     "deployment": "cloud",
-    "user_env": "CONFLUENCE_06_USER", "token_env": "CONFLUENCE_06_TOKEN",
+    "user_env": "ATLASSIAN_USER", "token_env": "ATLASSIAN_TOKEN",
     "title_prefix": "adam-demo",
     "sync_docs": true, "sync_test_inventory": false
   }
@@ -1310,7 +1310,7 @@ The two modes together give the whole picture, so a team that uses Testmo needs 
 
 **Error handling.** A settings error (a missing `instance`, `project_id`, token, an unknown `mode`, a `template` that does not exist) → `FAIL_FATAL` with the fix. A Testmo error during the run (`401`, `403`, an unreachable instance, `5xx`) → `PASS` with a warning (in the message and in `testmo-report.md`); with `fail_on_upload_error: true`, `FAIL_FATAL`. A missing JUnit file → a warning, the rest is uploaded; none at all → `SKIPPED`.
 
-**Secret:** the Testmo API token (Testmo: your profile, API access), in `.alespec-secrets/`: `TESTMO_05_TOKEN=…`; the second instance uses the same name. In CI in the secret store under the same name, with `TESTMO_TOKEN` as a fallback. The token goes only into the `Authorization: Bearer` header; never on a command line, in a log or in a report.
+**Secret:** the Testmo API token (Testmo: your profile, API access), in `.alespec-secrets/`: `QA_TESTMO_TOKEN=…`; the second instance uses the same name. In CI in the secret store under the same name, with `TESTMO_TOKEN` as a fallback. The token goes only into the `Authorization: Bearer` header; never on a command line, in a log or in a report.
 
 **Two ready instances:**
 
@@ -1324,7 +1324,7 @@ The two modes together give the whole picture, so a team that uses Testmo needs 
   "plugin_settings": {
     "mode": "cases",
     "instance": "https://yourcompany.testmo.net", "project_id": "1",
-    "token_env": "TESTMO_05_TOKEN"
+    "token_env": "QA_TESTMO_TOKEN"
   }
 }
 ```
@@ -1338,7 +1338,7 @@ The two modes together give the whole picture, so a team that uses Testmo needs 
   "plugin_settings": {
     "mode": "results",
     "instance": "https://yourcompany.testmo.net", "project_id": "1",
-    "token_env": "TESTMO_05_TOKEN", "uploader": "rest"
+    "token_env": "QA_TESTMO_TOKEN", "uploader": "rest"
   }
 }
 ```
@@ -1373,7 +1373,7 @@ This recipe connects the project to the company's Atlassian environment step by 
 
 **3. The Atlassian MCP server (for reading Confluence).** On Claude Code, add the Atlassian MCP server (a remote `http` server, address `https://mcp.atlassian.com/v2/mcp`; the old `/v1/` address is being retired) to `.mcp.json` in the project root as the server's own documentation describes (on the other platforms to their own MCP settings: [Agent-specific integration](platform-integration.md#mcp-servers)), then restart the session — a running session does not see the new server. On the first call you sign in on it once with your own Atlassian account (OAuth): on the consent page choose the company's site; reading needs only the Read and Search permissions. No token is needed: nothing goes into `.alespec-secrets/` or the config. The server's name in `.mcp.json` (for example `atlassian`) becomes the `server` setting of the `knowledge-base` instance. The sign-in is personal and CI does not have it — that is why `knowledge-base` defaults to `skip_in_ci: true`.
 
-**4. The Atlassian API token (for the two REST plugins).** `jira` and `confluence-docbridge` call with an Atlassian Cloud API token and the account's e-mail address (the token is bound to the account and works for both products). When the instances of steps 5 and 7 are set up, `/as-project-setup` proposes a pair of variable names (for example `JIRA_READ_02_USER` / `JIRA_READ_02_TOKEN`, `CONFLUENCE_06_USER` / `CONFLUENCE_06_TOKEN`; the two instances of `confluence-docbridge` get the same pair, and reusing the `jira` names is fine); the instance's `check` writes them as empty lines into `.alespec-secrets/local.env`, and you type the values in an editor — the same token and e-mail address behind every instance's names. Only the names go into the config, never the value. With central CI the token and the e-mail address of the `jira` instances also go into the CI's secret store under the same names ([Secrets](#secrets)) — `confluence-docbridge` never runs on CI —; those of the `jira` transition instance always, because the PR round's preflight looks for them because of `before_validate`.
+**4. The Atlassian API token (for the two REST plugins).** `jira` and `confluence-docbridge` call with an Atlassian Cloud API token and the account's e-mail address (the token is bound to the account and works for both products). When the instances of steps 5 and 7 are set up, `/as-project-setup` asks the identifier of the variable names: at the first instance answer `ATLASSIAN` (the recommendation) → `ATLASSIAN_USER` / `ATLASSIAN_TOKEN`; at the others it recommends the same identifier, so every `jira` and `confluence-docbridge` instance uses this one pair. The first instance's `check` writes them as empty lines into `.alespec-secrets/local.env`, and you type the values in an editor once. Only the names go into the config, never the value. With central CI the token and the e-mail address of the `jira` instances also go into the CI's secret store under the same names ([Secrets](#secrets)) — `confluence-docbridge` never runs on CI —; those of the `jira` transition instance always, because the PR round's preflight looks for them because of `before_validate`.
 
 **5. `jira`: a read instance and a transition instance** (`/as-project-setup plugins`, `jira`). The interview's first question: is Jira only the source of the cycles, or should the plugin move the issues too — on the second answer (recommended with a Jira board) it makes both instances below, and the Done instance after the merge (`transition: Done`, `after_merge`, `skip_in_ci: true`); on the first only the reader.
 
@@ -1390,7 +1390,7 @@ This recipe connects the project to the company's Atlassian environment step by 
   "plugin_settings": {
     "operation": "read", "issues_from": "cycle-sources",
     "base_url": "https://yourcompany.atlassian.net", "deployment": "cloud",
-    "user_env": "JIRA_READ_02_USER", "token_env": "JIRA_READ_02_TOKEN"
+    "user_env": "ATLASSIAN_USER", "token_env": "ATLASSIAN_TOKEN"
   }
 }
 ```

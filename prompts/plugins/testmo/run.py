@@ -226,7 +226,7 @@ def settings_problem(ctx, s):
                 f"Set `project_id` to the numeric id of the Testmo project (in the project's URL) with {hint}.")
     if not str(s.get("token_env") or "").strip():
         return ("setting `token_env` is empty",
-                f"Set `token_env` to the NAME of the token variable (e.g. TESTMO_05_TOKEN) with {hint}.")
+                f"Set `token_env` to the NAME of the token variable (e.g. QA_TESTMO_TOKEN) with {hint}.")
     if mode == "results" and str(s.get("uploader") or "rest").strip() not in UPLOADERS:
         return (f"setting `uploader` is {s.get('uploader')!r}, not one of {', '.join(UPLOADERS)}",
                 f"Set `uploader` to `rest` or `cli` with {hint}.")

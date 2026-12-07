@@ -32,9 +32,9 @@ properties) and name where you found them.
    is merged. In CI of a paid edition it is a pull request analysis, so there the project must exist.
 3. **Organization** (`organization`) — only for SonarCloud (or a server that asks for it); else
    leave it empty.
-4. **The token's secret name** (`token_env`) — propose `<INSTANCE>_<NN>_TOKEN` in capitals from the
-   instance name: for `02-sonar-remote` it is `SONAR_REMOTE_02_TOKEN`. Write only the **name** into
-   the config, never the value. Tell the developer to put `SONAR_REMOTE_02_TOKEN=<token>` into
+4. **The token's secret name** (`token_env`) — from the identifier question of `/as-project-setup` (always asked; the names are `<IDENTIFIER>_<NAME>`, no sequence number),
+   ending `_TOKEN`: identifier `SONAR_REMOTE` → `SONAR_REMOTE_TOKEN`. Write only the **name** into
+   the config, never the value. Tell the developer to put `SONAR_REMOTE_TOKEN=<token>` into
    `.alespec-secrets/local.env` themselves (open it in an editor — it is created if missing — and add the line) (generated on the Sonar UI: *My Account → Security*). Do
    not ask for the value, do not read it, do not write it anywhere. In CI the same name must be a
    secret of the CI platform, exported into the job; `SONAR_TOKEN` is accepted there as a fallback.

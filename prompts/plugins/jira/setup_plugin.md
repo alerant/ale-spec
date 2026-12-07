@@ -74,18 +74,19 @@ merge-bound instance (typically a `transition` to "Done" at `after_merge`) must 
 `base_url`: e.g. `https://yourcompany.atlassian.net` (no `/rest/...`). `deployment`:
 
 - `cloud` — Basic auth with the account e-mail and an API token: ask for `user_env`, the NAME of
-  the variable holding the e-mail (propose `<INSTANCE>_<NN>_USER`);
+  the variable holding the e-mail (ending `_USER`);
 - `datacenter` — a personal access token (Bearer); no `user_env`.
 
 ## 4. `token_env` — the name of the secret
 
-Only the variable NAME goes into the config. Propose `<INSTANCE>_<NN>_TOKEN` — the instance's
-name part in capitals with `-` → `_`, and its sequence number, e.g. instance `02-jira-comment` →
-`JIRA_COMMENT_02_TOKEN` (and for Cloud `JIRA_COMMENT_02_USER`). The developer may override it.
+Only the variable NAME goes into the config. The name comes from the identifier question of `/as-project-setup` (always asked; the names are `<IDENTIFIER>_<NAME>`, no sequence number): the endings are `_TOKEN`
+(and for Cloud `_USER`), e.g. identifier `ATLASSIAN` → `ATLASSIAN_TOKEN`, `ATLASSIAN_USER`. When
+another instance (another `jira` or a `confluence-docbridge`) already uses the same account,
+recommend its identifier: the names are shared.
 Tell them where the values go (do not ask for them):
 
 - locally: `.alespec-secrets/local.env` (git-ignored; create it if missing), one line each, e.g.
-  `JIRA_COMMENT_02_TOKEN=...`, `JIRA_COMMENT_02_USER=name@example.com`;
+  `JIRA_COMMENT_TOKEN=...`, `JIRA_COMMENT_USER=name@example.com`;
 - on CI: the CI secret store, exposed to the job as environment variables of the same names.
   The CI preflight (`plugin-run.py --preflight`) stops before the agent if one is missing.
   **With central CI a `transition` instance bound to `before_validate` (a `transition_map` row)

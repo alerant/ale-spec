@@ -687,9 +687,9 @@ A service principal / managed identity utat **szándékosan elvetettük**: az Az
 |---|---|---|---|
 | provider token | git push · státusz-kiírás · PR-komment | a CI-belépő | **fix**: GitHub `GH_TOKEN` · GitLab `GITLAB_TOKEN` · Azure `SYSTEM_ACCESSTOKEN` |
 | ágens API-kulcs | a validálás (review, javítás) | maga az ágens CLI | **fix**: `ANTHROPIC_API_KEY` · `CURSOR_API_KEY` · `GEMINI_API_KEY` (az `antigravity` ág, lásd lent) · … |
-| Sonar-szerver tokenje (ha a projekt `sonar-remote` példányt köt be) | a `validate_scan` pont kódelemzése | a `sonar-remote` plugin | **konfigurálható**: a példány `token_env` beállítása adja a NEVÉT (például `SONAR_REMOTE_02_TOKEN`); a CI-ben a `SONAR_TOKEN` tartalékként is jó. A cím és a kulcs nem titok, a példány configjában áll — a CI-ben a `SONAR_HOST_URL`, a `SONAR_PROJECT_KEY` és a `SONAR_ORGANIZATION` felülírja (lásd lent: [Sonar a központi CI-ben](#sonar-a-központi-ci-ben)); a `sonar-local` példánynak nincs tokene |
-| értesítés (Slack / Teams webhook) | az `after_merge` pont egy `webhook` példánya | a `webhook` plugin | **konfigurálható**: a példány `url_env` beállítása adja a NEVÉT (például `TEAM_SLACK_03_WEBHOOK_URL`) |
-| Atlassian-token és a fiók e-mail-címe (ha a projekt `jira` váltó példányt köt be) | a ciklus jegyeinek léptetése (`after_create_pr`, ha a CI nyitja a PR-t); központi CI mellett **mindig kell**, mert a PR körének előellenőrzése a `before_validate`-re kötött példány `check`-jét is futtatja — bár ott a CI-ben nincs váltás | a `jira` plugin | **konfigurálható**: a példány `token_env` és `user_env` beállítása adja a NEVÉT (például `JIRA_MOVE_05_TOKEN`, `JIRA_MOVE_05_USER`); Cloudnál fiókhoz kötött Atlassian Cloud API-token |
+| Sonar-szerver tokenje (ha a projekt `sonar-remote` példányt köt be) | a `validate_scan` pont kódelemzése | a `sonar-remote` plugin | **konfigurálható**: a példány `token_env` beállítása adja a NEVÉT (például `SONAR_REMOTE_TOKEN`); a CI-ben a `SONAR_TOKEN` tartalékként is jó. A cím és a kulcs nem titok, a példány configjában áll — a CI-ben a `SONAR_HOST_URL`, a `SONAR_PROJECT_KEY` és a `SONAR_ORGANIZATION` felülírja (lásd lent: [Sonar a központi CI-ben](#sonar-a-központi-ci-ben)); a `sonar-local` példánynak nincs tokene |
+| értesítés (Slack / Teams webhook) | az `after_merge` pont egy `webhook` példánya | a `webhook` plugin | **konfigurálható**: a példány `url_env` beállítása adja a NEVÉT (például `TEAM_SLACK_WEBHOOK_URL`) |
+| Atlassian-token és a fiók e-mail-címe (ha a projekt `jira` váltó példányt köt be) | a ciklus jegyeinek léptetése (`after_create_pr`, ha a CI nyitja a PR-t); központi CI mellett **mindig kell**, mert a PR körének előellenőrzése a `before_validate`-re kötött példány `check`-jét is futtatja — bár ott a CI-ben nincs váltás | a `jira` plugin | **konfigurálható**: a példány `token_env` és `user_env` beállítása adja a NEVÉT (például `ATLASSIAN_TOKEN`, `ATLASSIAN_USER`); Cloudnál fiókhoz kötött Atlassian Cloud API-token |
 
 > **Két különböző hitelesítés, könnyű összekeverni:** a **git push** a credential helperen megy, az **API-hívás** (státusz, PR-állapot, merge) a tokenen. Ugyanaz a token szolgálhatja mindkettőt, de a beállításuk **külön lépés**.
 
@@ -1030,10 +1030,10 @@ bash .ci/ci-run-review-merge.sh --local --dry-run
 
 A konténer `ale-spec.managed=local` címkét visel, `127.0.0.1`-re kötött, tartós kötettel; a validálás végén a példány takarítása (az `after_validate` ponton) leállítja, ha ő indította, és törli a ciklus Sonar-projektjét. Egy címke nélküli (például régi, kézzel indított `sonarqube`) konténerhez a plugin nem nyúl. A `--local` kör a fejlesztő gépén fut, ezért a plugin-példányok nem veszik CI-futásnak (a belépő `AS_CI_LOCAL=1`-et ad): a `01-sonar-local` a `skip_in_ci: true` alapértékkel is fut, egy `only_in_ci: true` `sonar-remote` pedig `SKIPPED`.
 
-**(B) A felhasználó kezelte, tokenes helyi Sonar: egy `sonar-remote` példány.** Ha a gépeden tartósan futó, saját Sonart használsz (nem a keret indítja és állítja le), az egy `sonar-remote` példány (`/as-project-setup plugins`): a configjában a cím (`scheme: http`, `host: 127.0.0.1`, `port: 9000`), a kulcs és a token **neve** (`token_env`, például `SONAR_REMOTE_02_TOKEN`); az értéket te írod a `.alespec-secrets/` egy fájljába:
+**(B) A felhasználó kezelte, tokenes helyi Sonar: egy `sonar-remote` példány.** Ha a gépeden tartósan futó, saját Sonart használsz (nem a keret indítja és állítja le), az egy `sonar-remote` példány (`/as-project-setup plugins`): a configjában a cím (`scheme: http`, `host: 127.0.0.1`, `port: 9000`), a kulcs és a token **neve** (`token_env`, például `SONAR_REMOTE_TOKEN`); az értéket te írod a `.alespec-secrets/` egy fájljába:
 
 ```bash
-printf 'SONAR_REMOTE_02_TOKEN=%s\n' "<a tokened>" > .alespec-secrets/local.env
+printf 'SONAR_REMOTE_TOKEN=%s\n' "<a tokened>" > .alespec-secrets/local.env
 python3 .claude/scripts/plugin-run.py --check 02-sonar-remote
 bash .ci/ci-run-review-merge.sh --local --dry-run
 ```

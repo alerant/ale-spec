@@ -367,11 +367,11 @@ A `.alespec-plugins/` a projekt fájlja: a kódreview látja, de a validálás j
 
 ### A titkok
 
-A configba (követett fájl) csak a titok **neve** kerül, az értéke soha: `"token_env": "JIRA_COMMENT_02_TOKEN"`. Az érték helyben a `.alespec-secrets/` egy fájljában áll (`NÉV=érték` sorok; gitignore-olt, Claude Code-on a `permissions.deny` is védi), a CI-ben a titok-tárból jön, környezeti változóként. A sorrend: környezeti változó → `.alespec-secrets/` → `.alespec-env/`. A `command` plugin az `alespec_plugin.py`-on át olvassa, és a válaszban, a riportban maszkolja; az `mcp` hitelesítése a szerveré, az `agent` titkot nem kap.
+A configba (követett fájl) csak a titok **neve** kerül, az értéke soha: `"token_env": "JIRA_COMMENT_TOKEN"`. Az érték helyben a `.alespec-secrets/` egy fájljában áll (`NÉV=érték` sorok; gitignore-olt, Claude Code-on a `permissions.deny` is védi), a CI-ben a titok-tárból jön, környezeti változóként. A sorrend: környezeti változó → `.alespec-secrets/` → `.alespec-env/`. A `command` plugin az `alespec_plugin.py`-on át olvassa, és a válaszban, a riportban maszkolja; az `mcp` hitelesítése a szerveré, az `agent` titkot nem kap.
 
-**Az Atlassian-token:** a két REST-plugin, a `jira` és a `confluence-docbridge` (mindkét példánya) ugyanazzal az Atlassian Cloud API-tokennel és fiók-e-mail-címmel hív; a `.alespec-secrets/local.env`-be példányonként a saját változónevei mögé kerül ugyanaz az érték (például `JIRA_MOVE_05_TOKEN` és `CONFLUENCE_06_TOKEN`). A tudásbázisban való kereséshez (a [`knowledge-base`](#knowledge-base) pluginnal, MCP-n át) token nem kell: a fejlesztő a saját fiókjával lép be az MCP-szerveren ([Recept: Atlassian-bekötés](#atlassian-setup)). A `confluence-docbridge` mindkét szerepe — az LLD olvasása is — REST-en hív, a közös tokennel.
+**Az Atlassian-token:** a két REST-plugin, a `jira` és a `confluence-docbridge` (mindkét példánya) ugyanazzal az Atlassian Cloud API-tokennel és fiók-e-mail-címmel hív; a `.alespec-secrets/local.env`-ben egy közös névpárt használnak (például `ATLASSIAN_USER` és `ATLASSIAN_TOKEN`: a beállítás a fiókot már használó példány azonosítóját ajánlja). A tudásbázisban való kereséshez (a [`knowledge-base`](#knowledge-base) pluginnal, MCP-n át) token nem kell: a fejlesztő a saját fiókjával lép be az MCP-szerveren ([Recept: Atlassian-bekötés](#atlassian-setup)). A `confluence-docbridge` mindkét szerepe — az LLD olvasása is — REST-en hív, a közös tokennel.
 
-**A név:** az `/as-project-setup` javasolja, `<PÉLDÁNY>_<NN>_<NÉV>` alakban, nagybetűvel — a `02-jira-comment` példány tokenje `JIRA_COMMENT_02_TOKEN`, a `03-team-slack` webhookja `TEAM_SLACK_03_WEBHOOK_URL`; felülírhatod. Így két példány titka nem ütközik. Az értéket te írod be — az értéket senki nem kéri: a példány `check`-je (`plugin-run.py --check <példány>`) a még sehol nem álló titok-neveket üres sorként a `.alespec-secrets/local.env`-be írja (`SONAR_REMOTE_02_TOKEN=`; a fájl létrejön, ha nincs), és egy `🔑` sorban kiírja; neked csak szerkesztőben az `=` után be kell írnod az értéket (`echo … >>`-val ne: az a shell előzményeibe írja). Az ágens a fájlt nem olvassa —, a `check` csak azt nézi, hogy a név be van-e töltve. Központi CI mellett a CI-pontra kötött `command` példány titka akkor is a titok-tárba kell, ha a példány azon a ponton a CI-ben nem dolgozik: a `jira` váltó példányának tokenjét a PR körének előellenőrzése a `before_validate` miatt mindig keresi ([A pontok a központi CI-ben](#ci-after-merge)). Egy példány törlésekor az `/as-project-setup` kiírja, mely titoknevek maradtak fölöslegesen.
+**A név:** `<AZONOSÍTÓ>_<NÉV>`, nagybetűvel, sorszám nélkül. Egy példány beállításakor az `/as-project-setup` minden pluginnál megkérdezi az azonosítót, hogy a neveket meg tudd különböztetni a többi példányétól — ajánlással: ha egy példány már ugyanazt a fiókot használja, annak az azonosítóját (ilyenkor a nevek közösek), különben a fiókot vagy a szolgáltatást megnevező szót; bármilyen szó jó (például `LLD`). A plugin csak a végződést adja: a `JIRA_COMMENT` azonosítóval `JIRA_COMMENT_TOKEN`, a `TEAM_SLACK`-kel `TEAM_SLACK_WEBHOOK_URL`, az `ATLASSIAN`-nal `ATLASSIAN_USER`, `ATLASSIAN_TOKEN`. Ha egy nevet már egy másik fiókú példány használ, másik azonosítót kér, így két fiók titka nem ütközik. Az értéket te írod be — az értéket senki nem kéri: a példány `check`-je (`plugin-run.py --check <példány>`) a még sehol nem álló titok-neveket üres sorként a `.alespec-secrets/local.env`-be írja (`SONAR_REMOTE_TOKEN=`; a fájl létrejön, ha nincs), és egy `🔑` sorban kiírja; neked csak szerkesztőben az `=` után be kell írnod az értéket (`echo … >>`-val ne: az a shell előzményeibe írja). Az ágens a fájlt nem olvassa —, a `check` csak azt nézi, hogy a név be van-e töltve. Központi CI mellett a CI-pontra kötött `command` példány titka akkor is a titok-tárba kell, ha a példány azon a ponton a CI-ben nem dolgozik: a `jira` váltó példányának tokenjét a PR körének előellenőrzése a `before_validate` miatt mindig keresi ([A pontok a központi CI-ben](#ci-after-merge)). Egy példány törlésekor az `/as-project-setup` kiírja, mely titoknevek maradtak fölöslegesen.
 
 <a id="instances"></a>
 
@@ -537,12 +537,12 @@ Az alfejezetek a `plugin_settings` fontos kulcsait sorolják; a teljes lista és
 | `scheme`, `host`, `port`, `path_prefix` | a cím: `https` (alap) vagy `http`; a puszta hostnév; a port csak akkor, ha nem a séma alapértéke (443 / 80); az előtag, ha a szerver útvonal alatt fut (`/sonar`) — a cím ekkor `<séma>://<host>:<port>/sonar` |
 | `project_key` | a projekt kulcsa — minden elemzés ide megy (a fejlesztő gépén és a CI-ben is; a CI-ben fizetős kiadásnál PR-elemzés) |
 | `organization` | csak SonarCloudnál (vagy ha a szerver kéri) |
-| `token_env` | a tokent tartó változó **neve**, például `SONAR_REMOTE_02_TOKEN` |
+| `token_env` | a tokent tartó változó **neve**, például `SONAR_REMOTE_TOKEN` |
 | `scanner_command` | a scanner parancsa, mint a `sonar-local`-nál; a token a `SONAR_TOKEN` környezeti változóban jut a scannerhez (konténerben `-e SONAR_TOKEN`), a parancsba soha |
 | `only_in_ci`, `skip_in_ci` | hol fusson: mindkettő `false` alapból (mindenhol fut) |
 | `blocking_severities`, `analysis_wait` | mint a `sonar-local`-nál |
 
-**Titok:** a token (`token_env`), a `.alespec-secrets/` egy fájljában, például `SONAR_REMOTE_02_TOKEN=<token>`; a CI-ben a CI-platform titka ugyanezen a néven (tartalékként a `SONAR_TOKEN` is elfogadott). Jelszó-beállítás nincs: ha a szerverhez csak felhasználónév és jelszó van, generálj tokent a Sonar felületén (*My Account → Security*).
+**Titok:** a token (`token_env`), a `.alespec-secrets/` egy fájljában, például `SONAR_REMOTE_TOKEN=<token>`; a CI-ben a CI-platform titka ugyanezen a néven (tartalékként a `SONAR_TOKEN` is elfogadott). Jelszó-beállítás nincs: ha a szerverhez csak felhasználónév és jelszó van, generálj tokent a Sonar felületén (*My Account → Security*).
 
 **Egy kész példány** (a fejlesztő gépén a `01-sonar-local`, a CI-ben ez):
 
@@ -556,7 +556,7 @@ Az alfejezetek a `plugin_settings` fontos kulcsait sorolják; a teljes lista és
   "plugin_settings": {
     "scheme": "https", "host": "sonar.example.com", "port": "", "path_prefix": "",
     "project_key": "shop", "organization": "",
-    "token_env": "SONAR_REMOTE_02_TOKEN",
+    "token_env": "SONAR_REMOTE_TOKEN",
     "only_in_ci": true
   }
 }
@@ -671,7 +671,7 @@ Ha a riport hiányzik vagy rossz úton áll, a Sonar `0%` lefedettséget lát, �
 
 **`plugin_settings`:** `cmd` (kötelező — a parancs nem módosíthat fájlt, `--fix`-szerű kapcsoló nem való bele: a javító hurok a tételeken dolgozik), `teardown_cmd` (választható: a takarítás parancsa, ha a példány takarításra is be van kötve), `skip_in_ci` / `only_in_ci` (mindkettő `false` alapból, a kettő együtt nem lehet `true`).
 
-**Titok:** a parancs örökli a környezetet; ha tokent kér, az a `.alespec-secrets/`-be kerül a javasolt néven (például `LINT_03_TOKEN`), és a parancs a változóra hivatkozik. A configba érték soha.
+**Titok:** a parancs örökli a környezetet; ha tokent kér, az a `.alespec-secrets/`-be kerül a javasolt néven (például `LINT_TOKEN`), és a parancs a változóra hivatkozik. A configba érték soha.
 
 **Egy kész példány:**
 
@@ -1070,7 +1070,7 @@ Write `acceptance-report.md` in the out_dir (criterion, verdict, evidence) and l
 
 **`plugin_settings`:** `format` (`slack` · `teams` — Slacknél egy Slack-app *Incoming Webhook* címe, Teamsnél egy *Workflows* folyam „Post to a channel when a webhook request is received” címe; a plugin egy Adaptive Cardot küld), `url_env` (a webhook címét tartó változó **neve**), `text` és `title` (sablonok, helyőrzőkkel: `{cycle}`, `{cycle_dir}`, `{point}`, `{phase}`, `{branch}`, `{outcome}`, `{where}` — `CI` vagy `local` —, `{run_url}`, `{instance}`), `skip_in_ci` / `only_in_ci`, `http_timeout`. Az `{outcome}` a ciklus fájljaiból készül: egy frissebb `failed-validation-NN.md` → „stopped - human decision needed (…)”, egy riport → „passed”, egyébként „finished”; a CI `after_merge`-jén elé kerül: „PR round closed (CI, no merge)”. Az elküldött üzenet a `message.json` riport.
 
-**Titok:** a webhook címe — maga is hitelesítő adat. Helyben a `.alespec-secrets/` egy fájljában (`TEAM_SLACK_03_WEBHOOK_URL=https://…`), a CI-ben a titok-tárban ugyanezen a néven.
+**Titok:** a webhook címe — maga is hitelesítő adat. Helyben a `.alespec-secrets/` egy fájljában (`TEAM_SLACK_WEBHOOK_URL=https://…`), a CI-ben a titok-tárban ugyanezen a néven.
 
 **Egy kész példány:**
 
@@ -1081,7 +1081,7 @@ Write `acceptance-report.md` in the out_dir (criterion, verdict, evidence) and l
   "run":      [ { "point": "after_merge", "priority": 10 } ],
   "teardown": [],
   "plugin_settings": {
-    "format": "slack", "url_env": "TEAM_SLACK_03_WEBHOOK_URL",
+    "format": "slack", "url_env": "TEAM_SLACK_WEBHOOK_URL",
     "text": "ale-spec {cycle}: {point} on {branch} - {outcome} {run_url}",
     "only_in_ci": true
   }
@@ -1125,7 +1125,7 @@ A példány a sorok pontjaira kötődik. PR nélkül (közvetlen beolvasztás, `
 
 **`plugin_settings`:** `operation` (`read` · `comment` · `transition`), `base_url` (például `https://yourcompany.atlassian.net`, `/rest/...` nélkül), `deployment` (`cloud` — e-mail és API-token, Basic hitelesítéssel; `datacenter` — személyes hozzáférési token, Bearer), `user_env` (csak Cloudnál: az e-mail-címet tartó változó neve), `token_env` (a token változójának neve), `issue_pattern` (a jegyszám mintája, alap `[A-Z][A-Z0-9]+-\d+`), `issues_from` (`branch` · `cycle-sources`, alap `branch`), `text` (a komment sablonja, a `webhook` helyőrzőivel és az `{issue}`-val), `transition` (az átmenet neve), `transition_map` (pont → átmenet vagy cél-státusz neve), `project_key` (a Jira-projekt kulcsa; a `transition_map` mellé kötelező), `skip_issue_types` (a váltásból kihagyott jegytípusok), `fields` (a `read` mezői), `skip_in_ci` / `only_in_ci`, `http_timeout`.
 
-**Titok:** Cloudnál egy Atlassian Cloud API-token (fiókhoz kötött) és a fiók e-mail-címe, datacenteren a személyes hozzáférési token. Helyben a `.alespec-secrets/local.env`-ben, a példány változóneveivel: `JIRA_COMMENT_02_TOKEN=…`, `JIRA_COMMENT_02_USER=nev@example.com`; a CI-ben a titok-tárban ugyanezeken a neveken. A configba csak a változó neve kerül; a token soha nem kerül a kimenetbe.
+**Titok:** Cloudnál egy Atlassian Cloud API-token (fiókhoz kötött) és a fiók e-mail-címe, datacenteren a személyes hozzáférési token. Helyben a `.alespec-secrets/local.env`-ben, a példány változóneveivel: `JIRA_COMMENT_TOKEN=…`, `JIRA_COMMENT_USER=nev@example.com`; a CI-ben a titok-tárban ugyanezeken a neveken. A configba csak a változó neve kerül; a token soha nem kerül a kimenetbe.
 
 **Egy kész példány:**
 
@@ -1138,7 +1138,7 @@ A példány a sorok pontjaira kötődik. PR nélkül (közvetlen beolvasztás, `
   "plugin_settings": {
     "operation": "comment",
     "base_url": "https://yourcompany.atlassian.net", "deployment": "cloud",
-    "user_env": "JIRA_COMMENT_02_USER", "token_env": "JIRA_COMMENT_02_TOKEN",
+    "user_env": "JIRA_COMMENT_USER", "token_env": "JIRA_COMMENT_TOKEN",
     "text": "ale-spec {cycle}: {point} on {branch} - {outcome}"
   }
 }
@@ -1156,7 +1156,7 @@ A példány a sorok pontjaira kötődik. PR nélkül (közvetlen beolvasztás, `
   "plugin_settings": {
     "operation": "transition", "issues_from": "cycle-sources",
     "base_url": "https://yourcompany.atlassian.net", "deployment": "cloud",
-    "user_env": "JIRA_MOVE_05_USER", "token_env": "JIRA_MOVE_05_TOKEN",
+    "user_env": "ATLASSIAN_USER", "token_env": "ATLASSIAN_TOKEN",
     "project_key": "AD",
     "transition_map": { "after_cycle_open": "In Sdd Spec", "before_implement": "In Sdd Impl",
                         "before_validate": "In Sdd Validate", "after_create_pr": "In Human Review" },
@@ -1220,7 +1220,7 @@ A Confluence-t a script hívja, a modell nem. A szerep tudja a pontjait: az inte
 
 **`plugin_settings`:** `role` (`design-input` vagy `doc-sync`, kötelező), `base_url` (üresen a cím URL-jéből jön, például `https://yourcompany.atlassian.net`), `deployment` (`cloud`; a Confluence Data Centernek nincs REST v2-je, nem támogatott), `user_env` (a fiók e-mail-címét tartó változó neve), `token_env` (a token változójának neve), `references` (`design-input`: `["LLD", "HLD"]`), `title_prefix` (`doc-sync`: a mappa- és oldalcímek előtagja; üresen a projekt mappájának neve), `sync_docs` (`doc-sync`: `true`), `sync_test_inventory` (`doc-sync`: `false`), `http_timeout` (`30`).
 
-**Titok:** egy Atlassian Cloud API-token (fiókhoz kötött; ugyanaz a token jó a Jirához és a Confluence-hez) és a fiók e-mail-címe, **a két példányban ugyanazokkal a nevekkel**. Egy script nem használhatja az ágens-munkamenet Atlassian MCP-bejelentkezését, ezért kell a token. Helyben a `.alespec-secrets/local.env`-ben, soronként egy: `CONFLUENCE_06_USER=nev@example.com`, `CONFLUENCE_06_TOKEN=…`. Ha a projektben már van egy `jira` példány ugyanazzal a fiókkal, a változónevei újra használhatók. A fióknak olvasási joga kell a tervezési oldalakhoz, és írási joga a `doc-sync` mappájának terében (mappát és oldalt hoz létre).
+**Titok:** egy Atlassian Cloud API-token (fiókhoz kötött; ugyanaz a token jó a Jirához és a Confluence-hez) és a fiók e-mail-címe, **a két példányban ugyanazokkal a nevekkel**. Egy script nem használhatja az ágens-munkamenet Atlassian MCP-bejelentkezését, ezért kell a token. Helyben a `.alespec-secrets/local.env`-ben, soronként egy: `ATLASSIAN_USER=nev@example.com`, `ATLASSIAN_TOKEN=…`. Ha a projektben már van egy `jira` példány ugyanazzal a fiókkal, a beállítás annak az azonosítóját ajánlja, így a nevek közösek. A fióknak olvasási joga kell a tervezési oldalakhoz, és írási joga a `doc-sync` mappájának terében (mappát és oldalt hoz létre).
 
 **Telepítés:** nem része az alap-telepítésnek: `./install-plugin.sh confluence-docbridge --path <projekt>`, utána `/as-project-setup plugins`. A teljes Atlassian-bekötés: [Recept: Atlassian-bekötés](#atlassian-setup).
 
@@ -1240,7 +1240,7 @@ A Confluence-t a script hívja, a modell nem. A szerep tudja a pontjait: az inte
   "plugin_settings": {
     "role": "design-input", "references": ["LLD", "HLD"],
     "deployment": "cloud",
-    "user_env": "CONFLUENCE_06_USER", "token_env": "CONFLUENCE_06_TOKEN"
+    "user_env": "ATLASSIAN_USER", "token_env": "ATLASSIAN_TOKEN"
   }
 }
 ```
@@ -1254,7 +1254,7 @@ A Confluence-t a script hívja, a modell nem. A szerep tudja a pontjait: az inte
   "plugin_settings": {
     "role": "doc-sync",
     "deployment": "cloud",
-    "user_env": "CONFLUENCE_06_USER", "token_env": "CONFLUENCE_06_TOKEN",
+    "user_env": "ATLASSIAN_USER", "token_env": "ATLASSIAN_TOKEN",
     "title_prefix": "adam-demo",
     "sync_docs": true, "sync_test_inventory": false
   }
@@ -1310,7 +1310,7 @@ A két mód együtt adja a teljes képet, ezért egy Testmo-t használó csapatn
 
 **Hibakezelés.** Beállítási hiba (hiányzó `instance`, `project_id`, token, ismeretlen `mode`, nem létező `template`) → `FAIL_FATAL` a teendővel. Futás közbeni Testmo-hiba (`401`, `403`, elérhetetlen példány, `5xx`) → `PASS` figyelmeztetéssel (az üzenetben és a `testmo-report.md`-ben); `fail_on_upload_error: true` mellett `FAIL_FATAL`. Hiányzó JUnit-fájl → figyelmeztetés, a többi feltöltődik; egyetlen sincs → `SKIPPED`.
 
-**Titok:** a Testmo API-token (Testmo: a profil, API access), a `.alespec-secrets/`-ben: `TESTMO_05_TOKEN=…`; a második példány ugyanazt a nevet használja. A CI-ben a titok-tárban ugyanezen a néven, tartalékként `TESTMO_TOKEN`-ként. A token csak az `Authorization: Bearer` fejlécbe kerül; parancssorba, naplóba, riportba soha.
+**Titok:** a Testmo API-token (Testmo: a profil, API access), a `.alespec-secrets/`-ben: `QA_TESTMO_TOKEN=…`; a második példány ugyanazt a nevet használja. A CI-ben a titok-tárban ugyanezen a néven, tartalékként `TESTMO_TOKEN`-ként. A token csak az `Authorization: Bearer` fejlécbe kerül; parancssorba, naplóba, riportba soha.
 
 **Két kész példány:**
 
@@ -1324,7 +1324,7 @@ A két mód együtt adja a teljes képet, ezért egy Testmo-t használó csapatn
   "plugin_settings": {
     "mode": "cases",
     "instance": "https://yourcompany.testmo.net", "project_id": "1",
-    "token_env": "TESTMO_05_TOKEN"
+    "token_env": "QA_TESTMO_TOKEN"
   }
 }
 ```
@@ -1338,7 +1338,7 @@ A két mód együtt adja a teljes képet, ezért egy Testmo-t használó csapatn
   "plugin_settings": {
     "mode": "results",
     "instance": "https://yourcompany.testmo.net", "project_id": "1",
-    "token_env": "TESTMO_05_TOKEN", "uploader": "rest"
+    "token_env": "QA_TESTMO_TOKEN", "uploader": "rest"
   }
 }
 ```
@@ -1373,7 +1373,7 @@ Ez a recept lépésenként köti be a projektet a céges Atlassian-környezetbe:
 
 **3. Az Atlassian MCP-szerver (a Confluence olvasásához).** Claude Code-on a projekt gyökerében a `.mcp.json`-ba veszed fel az Atlassian MCP-szervert (távoli `http`-szerver, címe `https://mcp.atlassian.com/v2/mcp`; a régi `/v1/` címet kivezetik) a szerver saját leírása szerint (a többi platformon a saját MCP-beállításába: [Ágens-specifikus integráció](platform-integration.md#mcp-servers)), majd újraindítod a munkamenetet — a futó munkamenet az új szervert nem látja. Az első híváskor egyszer belépsz rajta a saját Atlassian-fiókoddal (OAuth): a jóváhagyó oldalon a cég site-ját választod; az olvasáshoz a Read és a Search jog elég. Token nem kell: a `.alespec-secrets/`-be és a configba semmi nem kerül. A szerver `.mcp.json`-beli neve (például `atlassian`) lesz a `knowledge-base` példány `server` beállítása. A belépés személyes, a CI-ben nincs meg — ezért a `knowledge-base` alapértéke `skip_in_ci: true`.
 
-**4. Az Atlassian API-token (a két REST-pluginhoz).** A `jira` és a `confluence-docbridge` egy Atlassian Cloud API-tokennel és a fiók e-mail-címével hív (a token fiókhoz kötött, mindkét termékre jó). Az 5. és a 7. lépés példányainak beállításakor az `/as-project-setup` javasol egy változónév-párt (például `JIRA_READ_02_USER` / `JIRA_READ_02_TOKEN`, `CONFLUENCE_06_USER` / `CONFLUENCE_06_TOKEN`; a `confluence-docbridge` két példánya ugyanazt a párt kapja, és a `jira` nevei is újra használhatók); a példány `check`-je üres sorként a `.alespec-secrets/local.env`-be írja őket, és te szerkesztőben beírod az értékeket — minden példány nevei mögé ugyanazt a tokent és e-mail-címet. A configba csak a nevek kerülnek, az érték soha. Központi CI mellett a `jira` példányok tokenje és e-mail-címe a CI titok-tárába is kell, ugyanezeken a neveken ([A titkok](#secrets)) — a `confluence-docbridge` CI-ben sosem fut —; a `jira` léptető példányáé mindig, mert a PR körének előellenőrzése a `before_validate` miatt keresi.
+**4. Az Atlassian API-token (a két REST-pluginhoz).** A `jira` és a `confluence-docbridge` egy Atlassian Cloud API-tokennel és a fiók e-mail-címével hív (a token fiókhoz kötött, mindkét termékre jó). Az 5. és a 7. lépés példányainak beállításakor az `/as-project-setup` megkérdezi a változónevek azonosítóját: az első példánynál add meg az `ATLASSIAN`-t (ez az ajánlás) → `ATLASSIAN_USER` / `ATLASSIAN_TOKEN`; a többinél ugyanezt ajánlja, így minden `jira` és `confluence-docbridge` példány ezt az egy párt használja. Az első példány `check`-je üres sorként a `.alespec-secrets/local.env`-be írja őket, és te szerkesztőben egyszer beírod az értékeket. A configba csak a nevek kerülnek, az érték soha. Központi CI mellett a `jira` példányok tokenje és e-mail-címe a CI titok-tárába is kell, ugyanezeken a neveken ([A titkok](#secrets)) — a `confluence-docbridge` CI-ben sosem fut —; a `jira` léptető példányáé mindig, mert a PR körének előellenőrzése a `before_validate` miatt keresi.
 
 **5. A `jira`: egy olvasó és egy léptető példány** (`/as-project-setup plugins`, `jira`). Az interjú első kérdése: a Jira csak a ciklusok forrása, vagy a plugin a jegyeket is léptesse — a második válaszra (Jira-tábla mellett ajánlott) mindkét alábbi példány elkészül, és a merge utáni Done-példány is (`transition: Done`, `after_merge`, `skip_in_ci: true`); az elsőre csak az olvasó.
 
@@ -1390,7 +1390,7 @@ Ez a recept lépésenként köti be a projektet a céges Atlassian-környezetbe:
   "plugin_settings": {
     "operation": "read", "issues_from": "cycle-sources",
     "base_url": "https://yourcompany.atlassian.net", "deployment": "cloud",
-    "user_env": "JIRA_READ_02_USER", "token_env": "JIRA_READ_02_TOKEN"
+    "user_env": "ATLASSIAN_USER", "token_env": "ATLASSIAN_TOKEN"
   }
 }
 ```

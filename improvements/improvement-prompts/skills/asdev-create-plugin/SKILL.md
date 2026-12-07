@@ -70,7 +70,7 @@ answers go among the decisions:
    reachability, secret) — a missing machine is `FAIL_FATAL` with `instructions`, not a
    failed installation;
 7. **the `plugin_settings`** and their defaults (`defaults.plugin_settings`), the questions
-   of the `setup_plugin.md` interview, the **names** of the secrets (`<INSTANCE>_<NN>_<NAME>`);
+   of the `setup_plugin.md` interview, the **names** of the secrets (`<IDENTIFIER>_<NAME>`: `/as-project-setup` always asks the identifier, the plugin gives only the ending);
 8. **the conditions of running:** container, network, CI (`skip_in_ci` / `only_in_ci`),
    time limit (`timeout`).
 

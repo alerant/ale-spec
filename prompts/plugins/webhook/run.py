@@ -8,7 +8,7 @@ phase: an unreachable webhook or a non-2xx answer is `SKIPPED` with the reason.
 plugin_settings
     format        slack | teams
     url_env       the NAME of the secret that holds the webhook URL (never the URL itself),
-                  e.g. TEAM_SLACK_03_WEBHOOK_URL; the value comes from the environment,
+                  e.g. TEAM_SLACK_WEBHOOK_URL; the value comes from the environment,
                   `.alespec-secrets/` or `.alespec-env/`
     text          the message template; placeholders: {cycle} {cycle_dir} {point} {phase}
                   {branch} {outcome} {where} {run_url} {instance}; an unknown placeholder

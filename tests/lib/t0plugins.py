@@ -1379,6 +1379,26 @@ def _reference_pointers(ctx):
                 problems.append(f"{rel}: nincs benne {n}")
     return done(ctx, problems)
 
+
+def _secret_identifier(ctx):
+    """A titok- és paraméternevek azonosítóját az `/as-project-setup` minden pluginnál megkérdezi
+    (`<AZONOSÍTÓ>_<NÉV>`, sorszám nélkül): a `00` skillje (hu, en) kimondja, a pluginok
+    `setup_plugin.md`-je nem javasol sorszámos nevet, és a titkot kérő plugin a közös kérdésre utal."""
+    problems = []
+    root = SCRIPTS.parent
+    for rel, needle in (("skills-en/00-project-setup.md", "the identifier of the names — you always ask it, for every plugin"),
+                        ("skills-hu/00-project-setup.md", "a nevek azonosítóját mindig megkérdezed, minden pluginnál")):
+        if needle not in (root / rel).read_text(encoding="utf-8"):
+            problems.append(f"{rel}: nincs benne az azonosító-kérdés")
+    for sp in sorted((root / "plugins").glob("*/setup_plugin.md")):
+        text = sp.read_text(encoding="utf-8")
+        if re.search(r"<NN>_|_<NN>|\b[A-Z][A-Z_]*_\d\d_[A-Z]", text):
+            problems.append(f"{sp.parent.name}: sorszámos titoknév-javaslat")
+        if re.search(r"`(token|user|url)_env`", text) and "identifier question" not in text:
+            problems.append(f"{sp.parent.name}: titkot kér, de nem utal az azonosító-kérdésre")
+    return done(ctx, problems)
+
+
 CASES = [
     ("plugin-run/validate-scan-fixable", _scan_fixable),
     ("plugin-run/missed-point", _missed_point),
@@ -1411,6 +1431,7 @@ CASES = [
     ("analyze-gate-check/src1-two-instances-retry", _src1_two_instances_retry),
     ("plugin-run/source-point-new-anchors", _src_new_anchors),
     ("plugin-run/source-point-project-setup", _src_setup_point),
+    ("plugin-run/secret-identifier", _secret_identifier),
     ("plugin-run/warnings", _warnings),
     ("plugin-run/on-fatal-ask", _on_fatal_ask),
     ("plugin-run/skip-in-ci-model", _skip_in_ci_model),

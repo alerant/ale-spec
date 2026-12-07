@@ -38,5 +38,5 @@ _The **names** of the variables in use, with a one-sentence description (no valu
 
 | Name | What it is for |
 |------|----------------|
-| `<INSTANCE>_<NN>_<NAME>` | the secret of a plugin instance — the instance's config (`.alespec-plugins/<NN>-<name>/config.json`) holds only its name, for example `SONAR_REMOTE_02_TOKEN` (a `sonar-remote` instance), `JIRA_COMMENT_03_TOKEN`, `TEAM_SLACK_04_WEBHOOK_URL`; `/as-project-setup` proposes the name. In the central CI the secret goes among the secrets of the CI platform |
+| `<IDENTIFIER>_<NAME>` | the secret of a plugin instance — the instance's config (`.alespec-plugins/<NN>-<name>/config.json`) holds only its name, for example `SONAR_REMOTE_TOKEN` (a `sonar-remote` instance), `JIRA_COMMENT_TOKEN`, `TEAM_SLACK_WEBHOOK_URL`; `/as-project-setup` asks the identifier (with a recommendation) when the instance is set up. In the central CI the secret goes among the secrets of the CI platform |
 | `ALESPEC_ISSUE_GITHUB_TOKEN` | sending the framework issue reports (`alespec-issue.env`; with the `alespec-repo` target): a GitHub token, only for the target repo, with `Issues: Read and write`. If it is set, the report goes through the GitHub API, without `gh` |

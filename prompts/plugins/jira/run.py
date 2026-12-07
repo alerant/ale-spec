@@ -36,7 +36,7 @@ plugin_settings
     deployment     cloud      -> Basic auth with `<e-mail>:<API token>`
                    datacenter -> Bearer auth with a personal access token (PAT)
     user_env       cloud only: the NAME of the variable that holds the account e-mail
-    token_env      the NAME of the secret that holds the API token / PAT, e.g. JIRA_COMMENT_02_TOKEN
+    token_env      the NAME of the secret that holds the API token / PAT, e.g. JIRA_COMMENT_TOKEN
     issue_pattern  regex for the issue key (default `[A-Z][A-Z0-9]+-\\d+`)
     issues_from    branch | cycle-sources (see above; default branch)
     text           comment template; placeholders: {issue} {cycle} {cycle_dir} {point} {phase}

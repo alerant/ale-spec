@@ -72,9 +72,9 @@ anchor: a run at an anchor that is not its role's stops with `FAIL_FATAL`.
 - `user_env` and `token_env` — the NAMES of the variables holding the account e-mail and an
   Atlassian API token (one token of the account works for Jira and Confluence). A script cannot use
   the Atlassian MCP login of the agent session, hence the token. **The two instances use the same
-  names.** If the project already has a `jira` instance with the same account, recommend reusing
-  its names (no new secret); otherwise propose `CONFLUENCE_<NN>_USER` / `CONFLUENCE_<NN>_TOKEN`
-  with the `NN` of the first instance. Tell them where the values go (do not ask for them):
+  names.** The names come from the identifier question of `/as-project-setup` (always asked; the names are `<IDENTIFIER>_<NAME>`, no sequence number), endings `_USER` / `_TOKEN`. If the project already has a
+  `jira` instance with the same account, recommend its identifier (no new secret); otherwise
+  recommend `ATLASSIAN` (`ATLASSIAN_USER` / `ATLASSIAN_TOKEN`). Tell them where the values go (do not ask for them):
   `.alespec-secrets/local.env` (the check prepares the empty lines). No CI secret is needed. The
   account needs read access to the design pages, and write access to the space of the doc-sync
   folder (it creates folders and pages).

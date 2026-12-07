@@ -62,13 +62,12 @@ one `unit` source (their trends mix) and their test inventories into one `Test-i
 
 ## 3. `token_env` — the name of the secret
 
-Only the variable NAME goes into the config. For the first instance propose
-`TESTMO_<NN>_TOKEN` (the instance's sequence number), e.g. `TESTMO_05_TOKEN`. **For the second
-instance propose the first instance's name** (the same token for both — this departs from the
-usual `<INSTANCE>_<NN>_<NAME>` rule on purpose). Tell them where the value goes (do not ask
+Only the variable NAME goes into the config. The name comes from the identifier question of `/as-project-setup` (always asked; the names are `<IDENTIFIER>_<NAME>`, no sequence number), ending `_TOKEN`, e.g.
+identifier `QA_TESTMO` → `QA_TESTMO_TOKEN`. **For the second instance recommend the first
+instance's identifier** (the same token for both). Tell them where the value goes (do not ask
 for it):
 
-- locally: `.alespec-secrets/local.env` (git-ignored; create it if missing), one line: `TESTMO_05_TOKEN=...`
+- locally: `.alespec-secrets/local.env` (git-ignored; create it if missing), one line: `QA_TESTMO_TOKEN=...`
   (the token: Testmo, your profile, API access);
 - on CI: the CI secret store under the same name; `TESTMO_TOKEN` is also accepted there.
 
