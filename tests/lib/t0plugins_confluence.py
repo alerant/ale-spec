@@ -446,7 +446,7 @@ def _check_cases(ctx):
 
 # ── design-input ───────────────────────────────────────────────────────────────
 
-DI_POINTS = (("cycle_open_sources", 20), ("spec_sources", 20), ("plan_code_sources", 20), ("plan_test_sources", 20),
+DI_POINTS = (("project_setup_sources", 20), ("cycle_open_sources", 20), ("spec_sources", 20), ("plan_code_sources", 20), ("plan_test_sources", 20),
              ("before_doc_sync", 50))
 
 
@@ -520,6 +520,16 @@ def _design_cases(ctx):
             problems.append("CI: a plugin hívta a Confluence-t")
         if conf.writes():
             problems.append(f"design-input: írt a Confluence-be {conf.writes()}")
+        # a `/as-project-setup` második futása: ciklus nélkül, a nyom a `specs/project-setup/`-ban
+        r = _run(ctx, root, "--point", "project_setup_sources", "--no-model")
+        expect(r, 0, "PASS — read live from Confluence: LLD 'LLD' version 4", problems=problems,
+               label="project_setup_sources")
+        setup = root / "specs/project-setup/plugins/project_setup_sources/attempt-01" / INST_DI
+        if not (setup / "pages" / "LLD.md").is_file() or "anchor: `project_setup_sources`" not in (
+                (setup / "design-input.md").read_text(encoding="utf-8") if (setup / "design-input.md").is_file() else ""):
+            problems.append("project_setup_sources: nincs `pages/LLD.md` vagy `design-input.md` a `specs/project-setup/` alatt")
+        if "changed during the cycle" in r.stdout:
+            problems.append("project_setup_sources: ciklus nélkül verzióváltást jelzett")
         root = _di_proj(ctx, "di2", "docs/lld.md")
         r = _point(ctx, root, "spec_sources")
         expect(r, 0, "SKIPPED — the LLD, HLD line(s) point into the repository", problems=problems, label="repóbeli LLD")
@@ -544,7 +554,7 @@ def _design_error_cases(ctx):
         expect(r, 1, "FAIL_FATAL", "role must be design-input", problems=problems, label="nincs role")
         root = _di_proj(ctx, "die2", url, run=[("after_doc_sync", 50)])
         r = _point(ctx, root, "after_doc_sync")
-        expect(r, 2, "FAIL_FATAL", "the design-input role runs at cycle_open_sources", "belongs to the doc-sync role",
+        expect(r, 2, "FAIL_FATAL", "the design-input role runs at project_setup_sources, cycle_open_sources", "belongs to the doc-sync role",
                problems=problems, label="design-input az after_doc_sync-en")
         root = _proj(ctx, "die3", conf.target())
         _instance(root, INST, "confluence-docbridge", run=[("spec_sources", 20)],

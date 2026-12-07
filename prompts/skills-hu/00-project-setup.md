@@ -49,6 +49,56 @@ A `00-project-setup` **maga is ágon dolgozik**: egy futó ciklus ágán, vagy a
 
 ---
 
+## Üres projekt — előbb a dokumentum-pluginok (`plugins-only`)
+
+**Az első kérdés üres projektben.** Ha nincs `conventions.md`, és a parancs nem visz szakasz-szót vagy példánynevet, akkor a „Feladatod” előtt — a Git-előkészítés után — **egy** kérdést teszel fel, a közös kérdés-alakban, értelemben szó szerint:
+
+*„Akarsz előbb dokumentum-kezelő pluginokat beállítani — az LLD / HLD a Confluence-ben (`confluence-docbridge`), a céges tudásbázis (`knowledge-base`), a Jira (`jira`)? Ha igen, előbb ezeket kötjük be, és a beállítás utána ezekből javasol. Ajánlott, ha az LLD nem a repóban van.”*
+
+- **igen** → „Pluginok üres projektben” (lent): elsőként a dokumentum-kódokat ajánlod, de bármely telepített kód kaphat példányt; a végén az első futás zárása, és a beállítás ott megáll;
+- **nem** → „Feladatod”, a mai módon.
+
+**Pluginok üres projektben.** A `/as-project-setup plugins` és a `/as-project-setup <példány>` `conventions.md` nélkül is fut, **bármely** telepített plugin-kóddal (lásd „Pluginok”: a fa, az új példány, a beállítási interjú, a `check`). Minden plugin **csak a saját sorait** tölti ki a `conventions.md`-ben — azokat, amelyeket a `setup_plugin.md`-je ír (pl. a `confluence-docbridge` `design-input` példánya az LLD / HLD sort, a `doc-sync` példánya a *Generált dokumentumok a Confluence-ben* sort, a `knowledge-base` a *Céges tudásbázis* sort), a sablon szakaszcímeivel és mezőneveivel, a projekt nyelvén. Ha még nincs `conventions.md`, a **félkész** alakját hozod létre, és más nem kerül bele — más szakasz sem, `undecided` sem:
+
+```markdown
+# <a sablon címe>
+
+**<field:f_conventions_format>:** <a sablon száma>
+**Setup state:** plugins-only
+
+_The project setup is not finished: only the plugin instances and their own lines are here. The cycles cannot start; continue with `/as-project-setup`._
+
+## <sec:cv_references>
+
+- **<a plugin sora, pl. LLD (Low Level Design)>:** <az értéke>
+```
+
+(Ha egy plugin interjúja a sablon egy másik szakaszába ír, az a szakaszcím is bekerül, csak azzal a sorral.)
+
+A `Setup state` sor és az alatta álló mondat **mindig angol**, a projekt nyelvétől függetlenül; az érték `plugins-only`. Egy későbbi plugin a saját sorait ugyanebbe a fájlba teszi, az állapot marad. Az első futás `01-sonar-local` példánya itt nem készül el (a második futásban jön, „Pluginok”, a következő szabad `NN`-nel). A titkok és a `check` a „Pluginok” szerint mennek.
+
+**Az első futás zárása.** A commit (csak VCS-sel), a Git-előkészítés ágán (`feature/project-setup`) — a fő ágra csak a kész fájl kerül, ezért itt nincs visszaintegrálás:
+
+```bash
+git add conventions.md .alespec-plugins/ && git commit -m "chore: project setup — plugins first (Setup state: plugins-only)"
+```
+
+A záró üzenet felsorolja a példányokat (név, pontok, a `check` eredménye) és az általuk írt sorokat, majd megadja a következő lépést: *„Ha MCP-szervert vettél fel (pl. a `knowledge-base`-hez), most indítsd újra az ágenst — az eszközei csak új munkamenetben jelennek meg. Utána futtasd újra: `/as-project-setup` — ezekből a forrásokból folytatja.”* Addig minden fázis belépője megáll (`main-ahead-check.py`, a `/as-project-setup` paranccsal).
+
+**A második futás — folytatás a `plugins-only` állapotból.** Ha a `conventions.md`-ben `Setup state: plugins-only` áll:
+
+1. A Git-előkészítés a szokott módon (a beállítás ága: `(continued)`).
+2. A pluginok által írt sorokat egy táblában megmutatod, és **nem kérdezed újra** (változtatás: `/as-project-setup <példány>`); a projekt-dokumentumoknál (`## <sec:cv_references>`) csak a még hiányzó sorokat kérdezed.
+3. **A források a javaslatok előtt.** Ha a `project_setup_sources` pontra példány van kötve (pl. a `confluence-docbridge` `design-input` példánya), az első javaslat előtt lefuttatod:
+   ```bash
+   python3 <platform-scripts-mappa>/plugin-run.py --point project_setup_sources
+   ```
+   `exit 0` → elolvasod a riportjait (pl. a `design-input` példány `pages/LLD.md`-jét — az LLD élőben olvasott szövege, a git elől rejtve): a mag, az architektúra, a tech stack, a tesztelés és a telepítés javaslatai ezekből a forrásokból és a repóból jönnek, és egy sor indoka megnevezi a forrást (pl. „LLD 3. fejezet”). `exit 1` → a forrás bukott: kérdezel — újrapróbálás (`--attempt <n> --only <példány>`, ajánlott) · folytatás forrás nélkül · megállás (`--mark-stopped`). `exit 3` → egy `mcp` / `agent` példány: a kiírt utasítás szerint hívod, utána `--resume`. Kötött példány nélkül a futtató ezt kiírja, és mész tovább. A nyom a `specs/project-setup/plugins/project_setup_sources/`-be kerül (a beállítás commitjába; a `pages/` oldalszövege soha).
+4. Utána a „Feladatod”, mint egy új projektnél — a formátum-jelölő és a pluginok sorai maradnak.
+5. **A végén**, a minőségellenőrzés átmenete után **törlöd** a `Setup state` sort és az alatta álló mondatot: onnantól a `conventions.md` kész, és a fázisok indulnak.
+
+---
+
 ## Feladatod
 
 Hozz létre egy `conventions.md` fájlt a projekt gyökerében az alábbi struktúra szerint, a felhasználóval közösen. A struktúrában szereplő technológiák (pl. Playwright, pytest) és beállítások **ajánlott default-ok**; ezeket a projekt tényleges tech stackje alapján testre kell szabni (pl. Node/Jest, Go/go test stb.).
@@ -187,7 +237,7 @@ Ne kezdj spec-et, plan-t vagy implementációt. Ez a lépés kizárólag a proje
 
 **Kód és példány.** A plugin *kódja* a platform plugin-mappájában áll (`<platform-scripts-mappa>/plugins/<kód>/`) — az `install-plugin` teszi oda a keret repójából, **te kódot nem telepítesz és nem távolítasz el**. A *példány* a projekté: `.alespec-plugins/<NN>-<név>/config.json` (követett, a platformok közt közös) — ezt te hozod létre, állítod be, kötöd be, kapcsolod be és ki, nevezed át és törlöd. Egy kódból több példány lehet (két MCP-szerver, két Sonar-futtatás, több `command`). A config JSON: megjegyzés nem állhat benne, a fájl-író eszközzel írod.
 
-**Az első futáskor (új projekt)**, a mag után: ha a `sonar-local` kódja telepítve van, **kérdés nélkül** létrehozod a `01-sonar-local` példányt a kód alapértékeiből (lent: „Új példány”, interjú nélkül), és lefuttatod a `check`-jét — a Sonar így alapból a validálás része, a keret helyi konténerével. Ha a `check` `FAIL_FATAL` (például nincs `podman` / `docker`), a plugin utasítását a projekt nyelvén adod tovább (telepítés, vagy egy `sonar-remote` példány), a példány marad. Utána a validálás további ellenőrzéseit ajánlod (<!-- INCLUDE:lang/00-project-setup.md#biztonsagi-szkenner-kerdes -->), és a választottakból példány lesz. Ezután egy kérdés a Testmóról (<!-- INCLUDE:lang/00-project-setup.md#testmo-kerdes -->): igen esetén két példány lesz (`<NN>-testmo-cases` az `after_manual_test_plan`-en és az `after_doc_sync`-en, `<NN>-testmo-results` az `after_validate`-en, a `testmo` kód `setup_plugin.md`-je szerint, a második ugyanazzal a token-névvel); ha a `testmo` kódja nincs telepítve, a telepítő parancsát mondod meg („Új példány”); nem esetén nincs több szó róla. **A konfiguráció kötés-ellenőrzése:** kérdezd meg, van-e (vagy legyen-e) a projektben egy teszt vagy parancs, amely a valódi, telepítéskori konfigurációs fájl **minden kulcsát** beköti, és a kötés nélküli kulcsra (egy indokolt kivétel-listán kívül) bukik — mert egy kulcs, amelyet a kód nem olvas, vagy amelyet a keretrendszer csendben eldob, csak a telepített környezetben derül ki. Ha van, egy `command` példány lesz belőle: gyors parancsnál az `implement_check`, lassúnál a `validate_scan` ponton.
+**Az első futáskor (új projekt)**, a mag után: ha a `sonar-local` kódja telepítve van, **kérdés nélkül** létrehozod a `01-sonar-local` példányt (egy `plugins-only` indulás után a következő szabad `NN`-nel, pl. `03-sonar-local`) a kód alapértékeiből (lent: „Új példány”, interjú nélkül), és lefuttatod a `check`-jét — a Sonar így alapból a validálás része, a keret helyi konténerével. Ha a `check` `FAIL_FATAL` (például nincs `podman` / `docker`), a plugin utasítását a projekt nyelvén adod tovább (telepítés, vagy egy `sonar-remote` példány), a példány marad. Utána a validálás további ellenőrzéseit ajánlod (<!-- INCLUDE:lang/00-project-setup.md#biztonsagi-szkenner-kerdes -->), és a választottakból példány lesz. Ezután egy kérdés a Testmóról (<!-- INCLUDE:lang/00-project-setup.md#testmo-kerdes -->): igen esetén két példány lesz (`<NN>-testmo-cases` az `after_manual_test_plan`-en és az `after_doc_sync`-en, `<NN>-testmo-results` az `after_validate`-en, a `testmo` kód `setup_plugin.md`-je szerint, a második ugyanazzal a token-névvel); ha a `testmo` kódja nincs telepítve, a telepítő parancsát mondod meg („Új példány”); nem esetén nincs több szó róla. **A konfiguráció kötés-ellenőrzése:** kérdezd meg, van-e (vagy legyen-e) a projektben egy teszt vagy parancs, amely a valódi, telepítéskori konfigurációs fájl **minden kulcsát** beköti, és a kötés nélküli kulcsra (egy indokolt kivétel-listán kívül) bukik — mert egy kulcs, amelyet a kód nem olvas, vagy amelyet a keretrendszer csendben eldob, csak a telepített környezetben derül ki. Ha van, egy `command` példány lesz belőle: gyors parancsnál az `implement_check`, lassúnál a `validate_scan` ponton.
 
 **Az argumentumok.** `/as-project-setup plugins [szabad szöveg]` — kirajzolod a plugin-fát, és felkínálod a műveleteket; `/as-project-setup <példány> [szabad szöveg]` (például `01-sonar-local`) — egy meglévő példány közvetlenül. A szabad szöveg a kérés (például `plugins hozz létre egy sonar-remote példányt a k8s szerverre`): azzal a művelettel kezdesz. Egy kódnév önmagában nem argumentum (`/as-project-setup sonar-remote` nem példány: a `plugins` ágra mész, és megkérdezed, új példányt kér-e).
 
@@ -196,7 +246,7 @@ Ne kezdj spec-et, plan-t vagy implementációt. Ez a lépés kizárólag a proje
 ```bash
 python3 <platform-scripts-mappa>/plugin_loader.py list           # fázis → pont → példányok sorrendben
 python3 <platform-scripts-mappa>/plugin_loader.py list --json    # a telepített kódok (név, típus, verzió, van-e setup_plugin.md)
-python3 <platform-scripts-mappa>/plugin_loader.py catalog        # a pont-katalógus (mind a 38 pont fut)
+python3 <platform-scripts-mappa>/plugin_loader.py catalog        # a pont-katalógus (mind a 39 pont fut)
 ```
 
 A fa jelöli a kikapcsolt példányt, a hibás pontot (javasolt névvel), a hibás példányt (`✗`, a hibával) és a példány nélküli kódot. Egy hibás sort a felhasználóval javítasz. **A fa alján a „TOVÁBBI GYÁRI PLUGINOK” blokk** megmondja, hogy a projektben csak a telepített kódok látszanak, és a keret többi gyári pluginját az `install-plugin` listázza és telepíti, lépésenként, a projekt útjával: ezt a blokkot a fa megmutatásakor **szó szerint** add tovább a felhasználónak (a műveletek felajánlása előtt). Egy nem telepített kódot te nem telepítesz — a kód a felhasználó terminál-lépése, utána a példány a te dolgod (1. művelet).
@@ -260,6 +310,9 @@ Ha a 00 fázis félbeszakadt és új sessionban folytatódik:
 0. Létezik `.alespec-requests/conventions-pending.md`?
    → Egy javaslat jóváhagyásra vár: a „A jóváhagyásra váró javaslat — a lemezen” szerint folytasd.
 
+0.b A conventions.md-ben `Setup state: plugins-only` áll?
+   → Csak a pluginok vannak beállítva: „A második futás — folytatás a `plugins-only` állapotból” szerint folytasd.
+
 1. Létezik már conventions.md?
    → Olvasd be, és nézd meg, mely szekciók kitöltöttek.
    → Folytasd az első hiányos/üres szekciótól — ne kezdd elölről.
@@ -277,11 +330,12 @@ Ha a 00 fázis félbeszakadt és új sessionban folytatódik:
 
 ## Lezárás
 
-> **A `conventions.md` „kész" jelölése a puszta léte** — nincs külön státuszmező. Ezért a fájl csak akkor jöhet létre véglegesen (commitba kerülve), ha minden szekció kitöltött és a minőségellenőrzés átment. A 01–08 fázisok ezután csak létezés-ellenőrzést végeznek.
+> **A `conventions.md` „kész" jelölése a léte `Setup state` mező nélkül.** A `Setup state: plugins-only` mezős fájl egy üres projekt félkész fájlja (csak a pluginok sorai, „Üres projekt”): minden fázis belépője megáll rajta. Ezért a teljes fájl csak akkor jöhet létre véglegesen (commitba kerülve), ha minden szekció kitöltött és a minőségellenőrzés átment — és a mező törölve. A 01–08 fázisok ezután csak létezés-ellenőrzést végeznek (és a belépőjük a mező ellenőrzését).
 
 ### Minőségellenőrzés — lezárás előtt
 
 Mielőtt lezárod, ellenőrizd:
+0. **Eltűnt a `Setup state` mező?** — egy `plugins-only` indulás után a `**Setup state:** plugins-only` sor és az alatta álló mondat törölve (amíg áll, minden fázis megáll).
 1. Minden szekció kitöltött (nincs üresen hagyott pre-fill placeholder)? A nem-mag szakasz lehet kimondottan `undecided` — ha a felhasználó a táblában ezt mondta rá; a mag (git, tech stack, teszt-stack, teszt-futtatás, statikus ellenőrzések) nem.
 2. A Teszt keretrendszer a fejlesztővel egyeztetett (nem csak a default maradt megerősítés nélkül)?
 2.a/b **Ki van töltve az `**<field:f_artifact_path_base>:**` mező (TR5/b)?** — új projektben `kör-mappa`. Enélkül a `07-validate` TR3 kapuja `exit 2`-vel megáll. (`undecided` teszt-riportnál a sor kimarad.)
@@ -332,6 +386,7 @@ Ha a minőségellenőrzés átment:
    python3 <platform-scripts-mappa>/training_banner.py conventions.md specs/test-conventions.md
    git add conventions.md VERSION .alespec-hooks/ specs/test-conventions.md && git commit -m "cycle-NN: 00-project-setup"
    ```
+   _(Egy `plugins-only` indulás után a források nyoma ugyanebbe a commitba kerül: `git add specs/project-setup/`, ha létezik.)_
    _(A 00 fázis nem ciklusspecifikus; a `cycle-NN:` prefix az első ciklusra utal — pl. `cycle-01: 00-project-setup`.)_
 2. **Visszaintegrálás `main`-be (csak VCS esetén, BD7/BD12):**
    - **ciklus ágán:** nincs — a változás a ciklus része, a ciklus PR-jével (vagy beolvasztásával) kerül a fő ágra;

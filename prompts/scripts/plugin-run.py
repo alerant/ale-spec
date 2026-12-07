@@ -34,17 +34,19 @@ záró üzenetébe viszi.
                                                         önellenőrzése: <kör>/self-check; a
                                                         small-change: test-runs/small-change/<UTC>)
   a 01–08. fázis többi pontja       <ciklus>/plugins/<pont>/<példány>/
+  project_setup_sources             specs/project-setup/plugins/<pont>/<példány>/ (ciklus nélkül,
+                                    `--cycle-dir` nem kell: a `/as-project-setup` második futása)
   a 09-es pontok                    <ciklus>/test-report/<fázis>/plugins/<pont>/<példány>/
                                     (<fázis>: merge-deploy-test · create-pr · merge)
 
-A kísérletes pontokon (`implement_check`, `before_deploy`, `after_deploy`, a három review-pont és az
-öt forrás-pont)
+A kísérletes pontokon (`implement_check`, `before_deploy`, `after_deploy`, a három review-pont és a
+hat forrás-pont)
 a `<példány>/` előtt egy `attempt-NN/` almappa áll: az első futás `attempt-01/`, a `--attempt <n>`
 az `attempt-<n>/`. A review-pontokon (`spec_review`, `plan_code_review`, `plan_test_review`)
 előtte még egy `run-NN/`: minden új hívás (kapcsoló nélkül) a következő szabad `run-NN/`-t
 nyitja — a fázis minden minőségellenőrzése új futás —, a `--attempt n` és a `--resume` a
-legutolsóban fut. A forrás-pontokon (`cycle_open_sources`, `spec_sources`, `plan_code_sources`,
-`plan_test_sources`, `implement_sources`) a kapcsoló nélküli hívás a legutolsó kísérletet kapja (az újrabelépés a rögzített eredményt), a
+legutolsóban fut. A forrás-pontokon (`project_setup_sources`, `cycle_open_sources`, `spec_sources`,
+`plan_code_sources`, `plan_test_sources`, `implement_sources`) a kapcsoló nélküli hívás a legutolsó kísérletet kapja (az újrabelépés a rögzített eredményt), a
 `--mark-stopped`-dal megállásként zárt kísérlet után a következőt nyitja. A takarítás a példány mappájának `teardown/` almappájába ír. A 09-es pontok
 mappája elrejti magát a git elől (`.gitignore` = `*`): a fázis a pont után már nem commitol.
 
@@ -60,9 +62,9 @@ mappája elrejti magát a git elől (`.gitignore` = `*`): a fázis a pont után 
   spec_review, plan_code_review,     FAIL_FIXABLE → exit 1 (a fázis javít, `--attempt n --only
   plan_test_review, implement_check  <példány>`-nyal újrafuttat); egy review-pont FAIL_FIXABLE-je
                                      a fázis elfogadott külső review-ja mellett exit 2
-  a forrás-pontok (cycle_open_,      FAIL_FIXABLE és FAIL_FATAL → exit 1 (a fázis kérdez:
-  spec_, plan_code_, plan_test_,     újrapróbálás `--attempt n --only <példány>`-nyal, legfeljebb 3
-  implement_sources)                 kísérlet · folytatás forrás nélkül · megállás `--mark-stopped`-dal)
+  a forrás-pontok (project_setup_,   FAIL_FIXABLE és FAIL_FATAL → exit 1 (a fázis kérdez:
+  cycle_open_, spec_, plan_code_,    újrapróbálás `--attempt n --only <példány>`-nyal, legfeljebb 3
+  plan_test_, implement_sources)     kísérlet · folytatás forrás nélkül · megállás `--mark-stopped`-dal)
   implement_check FAIL_FATAL         figyelmeztető sor, exit 0 (az ellenőrzés nem futott, a fázis
                                      lezárható); `--strict` mellett (a small-change) exit 2
   a 09-es `after_merge_deploy_test`, `after_create_pr`, `after_merge`
@@ -78,6 +80,7 @@ megállás-ágon (`--stopped`) futott pont: a `--stopped` nélküli hívás (a v
 Használat:
 
   plugin-run.py --point <pont> (--round-dir <kör> | --cycle-dir <ciklus>) [--stopped] [--no-model]
+  plugin-run.py --point project_setup_sources   # ciklus nélkül: a `/as-project-setup` forrásai
   plugin-run.py --point <pont> … --resume       # a modell hívása után: a válasz ellenőrzése, tovább
   plugin-run.py --point <pont> … --teardown     # csak a pont takarításai
   plugin-run.py --point <pont> … --attempt <n> --only <példány>   # újrafuttatás: csak a bukott példány
@@ -119,11 +122,15 @@ PHASE_DIRS = {"before_merge_deploy_test": "merge-deploy-test", "before_deploy": 
 NINE_POINTS = tuple(PHASE_DIRS)
 # a review-pontok és a fázisuk (a külső review kivonat-fájljához)
 REVIEW_POINTS = {"spec_review": "02", "plan_code_review": "03a", "plan_test_review": "03b"}
-# a forrás-pontok (az `01` roadmap-blokkja, a `02` / `03a` / `03b` vázlata és a `06` első taskja előtt):
-# a kimenetük a dokumentum (a roadmap-blokk, az `implement-log`) forrása; a FAIL_FIXABLE és a FAIL_FATAL
-# is exit 1 — a fázis kérdez (újrapróbálás / folytatás forrás nélkül / megállás `--mark-stopped`-dal)
-SOURCE_POINTS = ("cycle_open_sources", "spec_sources", "plan_code_sources", "plan_test_sources",
-                 "implement_sources")
+# a forrás-pontok (a `00` második futásának javaslatai, az `01` roadmap-blokkja, a `02` / `03a` / `03b`
+# vázlata és a `06` első taskja előtt): a kimenetük a dokumentum (a javaslat-tábla, a roadmap-blokk, az
+# `implement-log`) forrása; a FAIL_FIXABLE és a FAIL_FATAL is exit 1 — a fázis kérdez (újrapróbálás /
+# folytatás forrás nélkül / megállás `--mark-stopped`-dal)
+SOURCE_POINTS = ("project_setup_sources", "cycle_open_sources", "spec_sources", "plan_code_sources",
+                 "plan_test_sources", "implement_sources")
+# a ciklus nélküli pontok: a mappájuk a `specs/project-setup/plugins/<pont>/` (a `00` nyoma, commitolva)
+SETUP_POINTS = ("project_setup_sources",)
+SETUP_DIR = Path("specs") / "project-setup"
 SOURCE_RETRY_LIMIT = 3
 # a megismételhető pontok: minden hívás új futás (`run-NN/`) — a `/as-manual-test-plan` a terv minden
 # írása után (Tervezett, majd Megvalósult mód) újra szinkronizál
@@ -290,7 +297,10 @@ def point_dir(args, root):
     hibánál `SystemExit(2)`."""
     point = args.point
     rd = None
-    if point in ROUND_POINTS:
+    if point in SETUP_POINTS:
+        cycle = None
+        base = root / SETUP_DIR / "plugins" / point
+    elif point in ROUND_POINTS:
         if not args.round_dir:
             die(ui("plr_need_round_dir", point=point))
         rd = resolve(args.round_dir, root)
@@ -358,7 +368,9 @@ def source_retry_line(pdir, point, failed):
     if since >= SOURCE_RETRY_LIMIT:
         return ui("plr_source_retry_limit", n=since, limit=SOURCE_RETRY_LIMIT)
     only = " ".join(f"--only {name}" for name in failed)
-    return ui("plr_source_retry", n=since, limit=SOURCE_RETRY_LIMIT, point=point, next=current + 1, only=only)
+    line = ui("plr_source_retry", n=since, limit=SOURCE_RETRY_LIMIT, point=point, next=current + 1, only=only)
+    # a ciklus nélküli pont parancsában nincs `--cycle-dir`
+    return re.sub(r" --cycle-dir <[^>]+>", "", line) if point in SETUP_POINTS else line
 
 
 def mark_stopped(args):
@@ -581,7 +593,8 @@ def run_point(args):
                 if key(st) not in state["results"] and key(st) not in {key(o) for o in state["order"]}]
         state = dict(state, order=list(state["order"]) + more, done=False, pending=None)
     if not state:
-        cycle = cycle_info(root, cdir, rdir, args.point, args.target)
+        # a ciklus nélküli pont bemenetében nincs `cycle` (a `/as-project-setup` forrásai)
+        cycle = None if args.point in SETUP_POINTS else cycle_info(root, cdir, rdir, args.point, args.target)
         state = {"point": args.point, "stopped": args.stopped, "no_model": args.no_model,
                  "strict": args.strict, "attempt": int(pdir.name.split("-")[1]) if args.point in ATTEMPT_POINTS else None,
                  "cycle": cycle, "order": plan(list(insts.values()), args.point, args.teardown, args.only),

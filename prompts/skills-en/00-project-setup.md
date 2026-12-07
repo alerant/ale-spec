@@ -49,6 +49,56 @@ The `00-project-setup` **itself works on a branch** too: on the branch of a runn
 
 ---
 
+## An empty project — the document plugins first (`plugins-only`)
+
+**The first question in an empty project.** If there is no `conventions.md` and the command carries no section word or instance name, then before "Your task" — after the Git preparation — you ask **one** question, in the common question form, verbatim in meaning:
+
+*"Do you want to set up document-management plugins first — the LLD / HLD in Confluence (`confluence-docbridge`), the company knowledge base (`knowledge-base`), Jira (`jira`)? If yes, we bind these first, and the setup then proposes from them. Recommended when the LLD is not in the repository."*
+
+- **yes** → "Plugins in an empty project" (below): you recommend the document codes first, but any installed code may get an instance; at the end the closing of the first run, and the setup stops there;
+- **no** → "Your task", as today.
+
+**Plugins in an empty project.** `/as-project-setup plugins` and `/as-project-setup <instance>` run without `conventions.md` too, with **any** installed plugin code (see "Plugins": the tree, the new instance, the setup interview, the `check`). Each plugin fills in **only its own lines** of `conventions.md` — the ones its `setup_plugin.md` writes (e.g. the `design-input` instance of `confluence-docbridge` the LLD / HLD line, its `doc-sync` instance the *Generated docs in Confluence* line, `knowledge-base` the *Company knowledge base* line), with the section headings and the field names of the template in the project's language. If there is no `conventions.md` yet, you create its **partial** form, and nothing else goes into it — no other section, no `undecided`:
+
+```markdown
+# <the title of the template>
+
+**<field:f_conventions_format>:** <the number of the template>
+**Setup state:** plugins-only
+
+_The project setup is not finished: only the plugin instances and their own lines are here. The cycles cannot start; continue with `/as-project-setup`._
+
+## <sec:cv_references>
+
+- **<the plugin's line, e.g. LLD (Low Level Design)>:** <its value>
+```
+
+(If a plugin's interview writes into another section of the template, that section heading comes too, with only that line.)
+
+The `Setup state` line and the sentence under it are **always English**, whatever the project's language; the value is `plugins-only`. A later plugin adds its own lines into the same file, the state stays. The `01-sonar-local` instance of the first run is not made here (it comes in the second run, "Plugins", with the next free `NN`). The secrets and the `check` go as in "Plugins".
+
+**The closing of the first run.** The commit (VCS only), on the branch of the Git preparation (`feature/project-setup`) — the main branch gets only the finished file, so there is no back-integration here:
+
+```bash
+git add conventions.md .alespec-plugins/ && git commit -m "chore: project setup — plugins first (Setup state: plugins-only)"
+```
+
+The closing message lists the instances (name, anchors, the `check` result) and the lines they wrote, then gives the next step: *"If you added an MCP server (e.g. for `knowledge-base`), restart the agent now — its tools appear only in a new session. Then run `/as-project-setup` again: it continues from these sources."* Until then the entry of every phase stops (`main-ahead-check.py`, with the command `/as-project-setup`).
+
+**The second run — continuing from `plugins-only`.** If `conventions.md` holds `Setup state: plugins-only`:
+
+1. The Git preparation as usual (the setup branch: `(continued)`).
+2. You show the lines the plugins wrote in one table, and **do not ask them again** (a change: `/as-project-setup <instance>`); in the project documents (`## <sec:cv_references>`) you ask only the rows that are still missing.
+3. **The sources before the proposals.** If an instance is bound to the `project_setup_sources` anchor (e.g. the `design-input` instance of `confluence-docbridge`), you run it before the first proposal:
+   ```bash
+   python3 <platform-scripts-mappa>/plugin-run.py --point project_setup_sources
+   ```
+   `exit 0` → you read its reports (e.g. `pages/LLD.md` of the `design-input` instance — the LLD's text, read live, hidden from git): the proposals of the core, the architecture, the tech stack, the tests and the deploy come from these sources and from the repo, and the reason of a row names the source (e.g. "LLD §3"). `exit 1` → the source failed: you ask — retry (`--attempt <n> --only <instance>`, recommended) · continue without the source · stop (`--mark-stopped`). `exit 3` → an `mcp` / `agent` instance: you call it by the printed instructions, then `--resume`. With no bound instance the runner says so, and you go on. The trace goes to `specs/project-setup/plugins/project_setup_sources/` (into the setup's commit; the page text in `pages/` never).
+4. Then "Your task", as for a new project — the format marker and the plugins' lines stay.
+5. **At the end**, after the quality check has passed, you **delete** the `Setup state` line and the sentence under it: from then on `conventions.md` is done, and the phases start.
+
+---
+
 ## Your task
 
 Create a `conventions.md` file in the project root according to the structure below, together with the user. The technologies (e.g. Playwright, pytest) and settings appearing in the structure are **recommended defaults**; these must be customized based on the project's actual tech stack (e.g. Node/Jest, Go/go test, etc.).
@@ -187,7 +237,7 @@ Do not start a spec, plan, or implementation. This step only records the project
 
 **Code and instance.** A plugin's *code* sits in the platform's plugin folder (`<platform-scripts-mappa>/plugins/<code>/`) — `install-plugin` puts it there from the framework repository, **you do not install or remove code**. An *instance* belongs to the project: `.alespec-plugins/<NN>-<name>/config.json` (tracked, shared by the platforms) — you create it, set it up, bind it, enable and disable it, rename and delete it. One code can have several instances (two MCP servers, two Sonar runs, several `command`s). The config is JSON: no comment can stand in it; you write it with the file-writing tool.
 
-**On the first run (a new project)**, after the core: if the code of `sonar-local` is installed, you create the `01-sonar-local` instance **without asking**, from the code's defaults (below: "A new instance", without an interview), and run its `check` — so Sonar is part of the validation by default, with the framework's local container. If the `check` is `FAIL_FATAL` (for example no `podman` / `docker`), you pass the plugin's instructions on in the project's language (installing it, or a `sonar-remote` instance); the instance stays. Then you recommend the validation's further checks (<!-- INCLUDE:lang/00-project-setup.md#biztonsagi-szkenner-kerdes -->), and the chosen ones become instances. Then one question about Testmo (<!-- INCLUDE:lang/00-project-setup.md#testmo-kerdes -->): on yes, two instances (`<NN>-testmo-cases` at `after_manual_test_plan` and `after_doc_sync`, `<NN>-testmo-results` at `after_validate`, by the `setup_plugin.md` of the `testmo` code, the second with the same token name); if the `testmo` code is not installed, you give the installer command ("A new instance"); on no, nothing more about it. **The binding check of the configuration:** ask whether the project has (or should have) a test or a command that binds **every key** of the real, deploy-time configuration file, and fails on a key without a binding (outside a justified exception list) — because a key the code does not read, or one the framework silently drops, only surfaces in the deployed environment. If there is one, it becomes a `command` instance: at the `implement_check` anchor for a quick command, at `validate_scan` for a slow one.
+**On the first run (a new project)**, after the core: if the code of `sonar-local` is installed, you create the `01-sonar-local` instance **without asking** (after a `plugins-only` start with the next free `NN`, e.g. `03-sonar-local`), from the code's defaults (below: "A new instance", without an interview), and run its `check` — so Sonar is part of the validation by default, with the framework's local container. If the `check` is `FAIL_FATAL` (for example no `podman` / `docker`), you pass the plugin's instructions on in the project's language (installing it, or a `sonar-remote` instance); the instance stays. Then you recommend the validation's further checks (<!-- INCLUDE:lang/00-project-setup.md#biztonsagi-szkenner-kerdes -->), and the chosen ones become instances. Then one question about Testmo (<!-- INCLUDE:lang/00-project-setup.md#testmo-kerdes -->): on yes, two instances (`<NN>-testmo-cases` at `after_manual_test_plan` and `after_doc_sync`, `<NN>-testmo-results` at `after_validate`, by the `setup_plugin.md` of the `testmo` code, the second with the same token name); if the `testmo` code is not installed, you give the installer command ("A new instance"); on no, nothing more about it. **The binding check of the configuration:** ask whether the project has (or should have) a test or a command that binds **every key** of the real, deploy-time configuration file, and fails on a key without a binding (outside a justified exception list) — because a key the code does not read, or one the framework silently drops, only surfaces in the deployed environment. If there is one, it becomes a `command` instance: at the `implement_check` anchor for a quick command, at `validate_scan` for a slow one.
 
 **The arguments.** `/as-project-setup plugins [free text]` — you draw the plugin tree and offer the operations; `/as-project-setup <instance> [free text]` (for example `01-sonar-local`) — one existing instance directly. The free text is the request (for example `plugins create a sonar-remote instance for the k8s server`): you start with that operation. A code name alone is not an argument (`/as-project-setup sonar-remote` is not an instance: you go to the `plugins` branch and ask whether a new instance is wanted).
 
@@ -196,7 +246,7 @@ Do not start a spec, plan, or implementation. This step only records the project
 ```bash
 python3 <platform-scripts-mappa>/plugin_loader.py list           # phase → anchor → instances in order
 python3 <platform-scripts-mappa>/plugin_loader.py list --json    # the installed codes (name, type, version, whether setup_plugin.md exists)
-python3 <platform-scripts-mappa>/plugin_loader.py catalog        # the anchor catalog (all 38 anchors run)
+python3 <platform-scripts-mappa>/plugin_loader.py catalog        # the anchor catalog (all 39 anchors run)
 ```
 
 The tree marks a disabled instance, an invalid anchor (with a suggested name), an invalid instance (`✗`, with the error) and a code without an instance. You fix an invalid line with the user. **At the bottom of the tree the "MORE FACTORY PLUGINS" block** says that the project only shows the installed codes, and that `install-plugin` lists and installs the framework's other factory plugins, step by step, with the project's path: when you show the tree, pass this block on to the user **verbatim** (before offering the operations). You do not install a code that is not installed — the code is the user's terminal step, the instance after it is yours (operation 1).
@@ -260,6 +310,9 @@ If phase 00 was interrupted and continues in a new session:
 0. Does `.alespec-requests/conventions-pending.md` exist?
    → A proposal is waiting for approval: continue per "The proposal waiting for approval — on disk".
 
+0.b Does conventions.md hold `Setup state: plugins-only`?
+   → Only the plugins are set up: continue per "The second run — continuing from `plugins-only`".
+
 1. Does conventions.md already exist?
    → Read it, and check which sections are filled in.
    → Continue from the first incomplete/empty section — do not start over.
@@ -277,11 +330,12 @@ If phase 00 was interrupted and continues in a new session:
 
 ## Closing
 
-> **The "done" marking of `conventions.md` is its mere existence** — there is no separate status field. Therefore the file may only be finally created (committed) once every section is filled in and the quality check has passed. Phases 01–08 afterward only perform an existence check.
+> **The "done" marking of `conventions.md` is its existence without a `Setup state` field.** A file with `Setup state: plugins-only` is the partial file of an empty project (only the plugins' lines, "An empty project"): the entry of every phase stops on it. Therefore the complete file may only be finally created (committed) once every section is filled in and the quality check has passed — and the field is deleted. Phases 01–08 afterward only perform an existence check (and their entry the field check).
 
 ### Quality check — before closing
 
 Before closing, check:
+0. **Is the `Setup state` field gone?** — after a `plugins-only` start the `**Setup state:** plugins-only` line and the sentence under it are deleted (as long as they stand, every phase stops).
 1. Is every section filled in (no pre-fill placeholder left empty)? A non-core section may be explicitly `undecided` — if the user said so in the table; the core (git, tech stack, test stack, test execution, static checks) may not.
 2. Has the Test framework been agreed with the developer (not just left as the default without confirmation)?
 2.a/b **Is the `**<field:f_artifact_path_base>:**` field filled in (TR5/b)?** — for a new project, `round-folder`. Without this, the `07-validate` TR3 gate stops with `exit 2`. (With an `undecided` test reporting the row is skipped.)
@@ -332,6 +386,7 @@ If the quality check has passed:
    python3 <platform-scripts-mappa>/training_banner.py conventions.md specs/test-conventions.md
    git add conventions.md VERSION .alespec-hooks/ specs/test-conventions.md && git commit -m "cycle-NN: 00-project-setup"
    ```
+   _(After a `plugins-only` start the trace of the sources goes into the same commit: `git add specs/project-setup/`, if it exists.)_
    _(Phase 00 is not cycle-specific; the `cycle-NN:` prefix refers to the first cycle — e.g. `cycle-01: 00-project-setup`.)_
 2. **Back-integration into `main` (VCS only, BD7/BD12):**
    - **on a cycle branch:** none — the change is part of the cycle, it gets to the main branch with the cycle's PR (or merge);

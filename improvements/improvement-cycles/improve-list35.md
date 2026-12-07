@@ -411,6 +411,34 @@ e használva a ci-ben vagy szabály alapú lesz. Ha lesz, csak akkor kell ez a v
   `prompts/skills-hu/09c-finish-pr.md:30` (*„ahogy a projekt akarja (ágenssel vagy anélkül)”*),
   `prompts/skills-hu/09a-create-pr.md:188`.
 
+**`L35-D15` — üres projektben előbb a pluginok: `Setup state: plugins-only`** (`Q20`; a Felhasználó, 2026-12-07:
+*„ha még semmi sincs, és kiadom az as-project-setup -ot akkor kérdezze meg, hogy akarok e dokuemntum kezelő plugineket
+haználni, mert akkor azoknak a beállításával kezdejme, és utána futtassam újra ezt”*; *„de ne korlátozzuk ezekre a
+pluginekre. bármilyen plugint lehessen üres projektben példányosítani”*; *„Lehet mindig angul a convensin.md-ben ez a
+státusz”*; *„most csináld meg, és a dokumentációt is firssísd majd”*).
+- **Az első kérdés üres projektben** (nincs `conventions.md`, a parancs nem visz szakasz-szót): akar-e a Felhasználó
+  előbb dokumentum-kezelő pluginokat beállítani (`confluence-docbridge`, `knowledge-base`, `jira`) — ajánlott, ha az
+  LLD nem a repóban van. Igen → előbb a pluginok, a végén az újraindítás (MCP-szerver felvétele után kell) és a
+  `/as-project-setup` újrafuttatása; nem → a mai út.
+- **Bármely plugin példányosítható üres projektben** (`/as-project-setup plugins` / `<példány>` `conventions.md`
+  nélkül is fut). Minden plugin csak a saját sorait írja (a `setup_plugin.md`-je szerint); ha nincs `conventions.md`,
+  a beállítás a félkész alakját hozza létre: a formátum-jelölő, a `**Setup state:** plugins-only` sor egy
+  magyarázó mondattal (**mindig angolul**), és a pluginok sorai — más szakasz és `undecided` nem.
+- **Egy kapu:** a `main-ahead-check.py` új 0. lépése minden fázist `exit 1`-gyel megállít a `/as-project-setup`
+  paranccsal (CI-ben és a fő ágon is); a formátumot és a kötött mezőket ilyenkor nem kéri számon. Kivétel az
+  `as-project-setup` és az `as-help`, az `as-cycle-status` csak figyelmeztet, a CI `--format-only`-ja is megáll.
+- **A második futás** a `plugins-only` állapotból folytat: a pluginok sorait nem kérdezi újra; egy **új,
+  ciklus nélküli forrás-ponton** (`project_setup_sources`, a katalógus első pontja, 39 pont; mappa:
+  `specs/project-setup/plugins/project_setup_sources/attempt-NN/<példány>/`, a bemenetben nincs `cycle`) elolvastatja a
+  bekötött forrásokat (a `confluence-docbridge` `design-input` szerepe ide is köt), és a javaslatait ezekből teszi; a
+  minőségellenőrzés után törli a mezőt. A régi szabály („a `conventions.md` megléte a kész jel, külön státuszmező
+  nincs”) így változik: a kész jel a léte a mező nélkül.
+- **Commit:** az első futás a `feature/project-setup` ágra (visszaintegrálás nélkül, a fő ágra csak a kész fájl
+  kerül); a második futás commitjába a `specs/project-setup/` nyoma is (a `pages/` oldalszövege soha).
+  *Alap:* `prompts/skills-hu/00-project-setup.md:280` (a régi kész-jel szabály), `prompts/scripts/main-ahead-check.py`
+  (a belépő), `prompts/plugins/confluence-docbridge/setup_plugin.md:13` (a `design-input` csak ciklus-ponton futott),
+  improvements/brainstorm/16 (a tervezés).
+
 ## 4. Kérdések
 
 | # | kérdés | állapot | válasz → hová |
@@ -434,6 +462,7 @@ e használva a ci-ben vagy szabály alapú lesz. Ha lesz, csak akkor kell ez a v
 | `Q17` | (validálás, 2. kör, 2026-12-05) Az `mcp` egy eszközt hív, egyszer, az olvasónak és a review-nak több hívás kell — `mcp` 1.1.0, az `agent` MCP-vel, vagy egy hívás marad? | lezárva | „mcp 1.1.0, több hívás” (2026-12-05): `tools: [...]`, `max_calls` (alap 10), a régi példány változatlan → `L35-D2`, `P8`, `E8`, `plugins.md` sorai |
 | `Q18` | (validálás, 3. kör, 2026-12-05) Ki ellenőrzi az `mcp` 1.1.0 `tools` / `max_calls` beállítását: a modell (`mcp.md`) vagy a futtató (`plugin-run.py`)? | lezárva | „A modell ellenőriz” (2026-12-05): az `mcp.md` 4. lépése és a `check`; a futtató nem vizsgálja; a T0 a szöveget és a hívás kérését méri → `P8`, `E8` |
 | `Q10` | Az `01` / `02` indításakor megadott Confluence-oldalak: a mondat befejezése („ahonnan …”) — ad hoc forrásként a ciklus bemenetébe? | lezárva | az értelmezés megerősítve; „Igen, cycle-sources.md” (2026-12-05) → `L35-D10` |
+| `Q20` | (végrehajtás közben, 2026-12-07) Új projektnél mi a jó sorrend: előbb a projekt-beállítás vagy a dokumentum-pluginok (az LLD a Confluence-ben)? Hogyan tudja a beállítás, hogy az LLD-t onnan kell olvasni? | lezárva | „ha még semmi sincs … kérdezze meg, hogy akarok e dokuemntum kezelő plugineket haználni”, „bármilyen plugint lehessen üres projektben példányosítani”, „mindig angul … ez a státusz”, „most csináld meg” (2026-12-07) → `L35-D15`, `P14`, `E14` |
 | `Q19` | (végrehajtás közben, 2026-12-06) A központosított zárásnál új kérdés: fut-e az ale-spec a CI-ben, vagy szabály alapú — mit jelent a szabály alapú, hol rögzül, mikor készül? | lezárva | „Így” (a CI-n nem fut a keret, a PR-t a platform szabályai viszik), „--ci-agent none”, „list35 új csomagja” — „most készüljön, ebben a körben” (2026-12-06) → `L35-D14`, `P13`, `E13` |
 
 ## 5. Végrehajtási csomagok
@@ -453,6 +482,7 @@ e használva a ci-ben vagy szabály alapú lesz. Ha lesz, csak akkor kell ez a v
 | `P11` | a dokumentáció maradéka: a 9. szakasz azon sorai, amelyeket a `P1`–`P10` nem vitt (minden csomag a saját sorait a saját commitjában viszi); az `E10` grep-ellenőrzése; a meta-prompt kör-összefoglalója (angolul) | mind |
 | `P12` | **élő próba** az `adam-demo`-n (`L35-D11`): a státuszok mérése, a teszt-jegyek (megerősítés után), a beállítás, egy ciklus `01`–`09a`; a talált hibák javítása a hozzájuk tartozó csomag mintájára | `L35-D11` |
 | `P13` | a szabály alapú központosított zárás: `install.sh` / `install.ps1` (a *Will ale-spec run on CI?* kérdés, `--ci-agent none` / `-CiAgent none`, a két tiltott kombináció, az összefoglaló, a súgó); `install-helper.py` (`CI_AGENT_NONE`, a csak README-s `.ci/`, az öröklés a README-ből, a `.gitignore` izolált szabálya); `phase-close.py` (`ci_rules_based`, `pc_09a_rules`, hu, en); a `00` (`skills-{hu,en}`, `lang/{hu,en}`) és a `09a` (hu, en) szövege; T0: `install/ci-agent-none`, a `phase-close/09a-sdd-mode` szabály alapú ága; T1 / T1′: `T1-120` (hiba), `T1-121` (interaktív) | `L35-D14` |
+| `P14` | üres projektben előbb a pluginok: `doc_parsers.setup_state` (`SETUP_STATE_FIELD`, `SETUP_PLUGINS_ONLY`); `main-ahead-check.py` 0. lépése (`setup_state_gate`, a `--format-only` is) és két új üzenet (`mac_setup_plugins_only`, `_ci`; hu, en); `plugin_loader.POINTS` + `project_setup_sources` (39); `plugin-run.py` (`SETUP_POINTS`, a ciklus nélküli mappa, a bemenet `cycle` nélkül, a `SOURCE-RETRY` parancsa `--cycle-dir` nélkül); `confluence-docbridge` `design-input` az új ponton; a `00` (`skills-{hu,en}`: „Üres projekt”, a folytatás 0.b, a kész-jel szabálya, a minőségellenőrzés 0. pontja, a commit) és a `context-check` (`shared-{hu,en}`); T0: `main-ahead-check/plugins-only`, `plugin-run/source-point-project-setup`, a `catalog` 39, a `phase-calls` a `00`-ban, a docbridge `design-input` a ciklus nélküli ponton | `L35-D15` |
 
 ## 6. Elfogadási próbák
 
@@ -514,6 +544,14 @@ e használva a ci-ben vagy szabály alapú lesz. Ha lesz, csak akkor kell ez a v
   a fő doksik és a leltár-összesítő oldalai; egy második doc-sync változatlan tartalomnál nem nyit új verziót.
 - **`E12`** — a keret tesztje (`--auto --plan`) zöld.
 - **`E13`** — `--ci-agent none`: a `.ci/`-ben csak a `README.md` (`CI_AGENT="none"`, `CI_PROVIDER`), az ágens-fájlok a `.gitignore`-ban, a `--print-git-provider` a README-ből örököl, az ágenses újratelepítés hozza, a `none` elviszi a belépőket; a `none` + `--ci-agent-command` / `--ci-agent-permissions` `exit 2`; az interaktív út (`Centralized` → `2`) a README-t írja; a `09a` farka szabály alapú `.ci/` mellett a `pc_09a_rules` mondatát adja, belépő mellett a CI-ét (T0 `install/ci-agent-none`, `phase-close/09a-sdd-mode`; T1 `T1-120`, `T1-121`).
+- **`E14`** — üres projekt, előbb a pluginok: a félkész `conventions.md` (`Setup state: plugins-only`) mellett az
+  `as-add-cycles`, `as-write-spec`, `as-report-bug`, `as-synchronize` belépője `exit 1` a `/as-project-setup`
+  paranccsal (formátum- és kötött-mező hiba nélkül), az `as-project-setup` és az `as-help` átmegy, az
+  `as-cycle-status` figyelmeztet, a `--format-only` `exit 1`; a mező nélkül a mai út. A `project_setup_sources`
+  `--cycle-dir` nélkül fut, a mappája `specs/project-setup/plugins/…/attempt-NN/`, a bemenetben nincs `cycle`, a bukás
+  `exit 1` a három választással; a `catalog` 39 pontot mutat; a `00` skillje (hu, en) hívja a pontot; a `design-input`
+  ciklus nélkül olvassa az LLD-t (`pages/LLD.md`, `design-input.md`); a `plugins.md`, a `conventions.md`, a
+  `quick-start.md`, a `troubleshooting.md`, a `skills-and-agents.md` (hu, en) leírja.
 
 ### 6.1 Tesztelés
 
@@ -542,6 +580,7 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
 
 ## 7. Napló
 
+- 2026-12-07 — `P14` (`L35-D15`, `Q20`) a Felhasználó kérésére, végrehajtás közben: üres projektben előbb a pluginok — a félkész `conventions.md` (`Setup state: plugins-only`, mindig angolul) és a kapuja (`main-ahead-check.py` 0. lépése), bármely plugin példányosítható `conventions.md` nélkül, az új ciklus nélküli forrás-pont (`project_setup_sources`, 39 pont), a `confluence-docbridge` `design-input` ezen is, a `00` két futása (hu, en) és a dokumentáció (hu, en); T0 `main-ahead-check/plugins-only`, `plugin-run/source-point-project-setup`, a docbridge ciklus nélküli olvasása zöld; `--type auto --level 0` 674 zöld (`tests/results/20261207T002227Z-dev`), a 144 telepítési eltérés szándékos, referencia-jegyzék `--accept` (`tests/results/20261207T002131Z-dev`). Közben talált hiba javítva: a `P13` négy termékfájlban körazonosítót (`L35-D14`) hagyott a megjegyzésekben (`product-text-check.py` PT3) — törölve.
 - 2026-12-06 — `P13` (`L35-D14`, `Q19`) a Felhasználó kérésére, végrehajtás közben: a központosított zárás új kérdése (*Will ale-spec run on CI?*), a szabály alapú változat `--ci-agent none`-nal (a `.ci/`-ben csak README, belépő nélkül), a `09a` farka, a `00` és a `09a` szövege, a `installation.md` és a `centralized-ci.md` (hu, en); T0 `install/ci-agent-none` és a `phase-close/09a-sdd-mode` új ága zöld, bats `T1-120`, `T1-121` zöld; a meglévő interaktív esetek (`T1-057`, `T1-058`, `T1-111`, bats és pester) bemenete az új kérdés válaszával; referencia-jegyzék `--accept` (`tests/results/20261206T161245Z-dev`); a keret tesztje: `tests/results/20261206T161345Z-auto` (T0 + T1 + T1′, 1063 zöld, 0 piros, 16,2 perc).
 - 2026-12-06 — E12 újrafuttatva tiszta munkafán a `8a5ba7f` (confluence-docbridge 3.0.0) után: `tests/results/20261206T151649Z-auto` (T0 + T1 + T1′, 1057 zöld, 0 piros, 16,3 perc); az E11 és a cycle-02 továbbra is az MR !7 merge-ére vár
 - 2026-12-06 — `P12` a Felhasználó kérésére: a `confluence-docsync` → **`confluence-docbridge` 3.0.0**, két szereppel, szerepenként egy példány, közös fiókkal és tokennel (`role`: `design-input` · `doc-sync`); a **`design-input`** a `conventions.md` LLD- / HLD-sorában álló Confluence-oldalt a négy tervező forrás-ponton és a `before_doc_sync`-en élőben olvassa (REST v2 storage → saját markdown-átalakítás a futás git elől rejtett `pages/` mappájába, sosem commitolva; a commitolt nyom a `design-input.md` a verzióval; verzióváltás a ciklus közben `⚠`); rossz pontra kötött példány `FAIL_FATAL`; a `doc-sync` a korábbi működés; az interjú első kérdése: tervezési bemenet / dokumentum-szinkron / mindkettő (két példány); a `01` és a `08` a `design-input` riportjából olvassa az URL-es LLD-t; az `alespec_plugin` `reference()` az `lld` / `hld` sort is ismeri; dokumentáció (hu, en) mindenütt; T0: két új eset (`confluence-docbridge/design-input`, `…/design-input-errors`; négy mutációval ellenőrizve), a teljes T0 csak a szándékolt jegyzék-eltérést mutatta, `--accept` (`tests/results/20261206T151506Z-dev`); élő próba az `adam-demo`-n a Felhasználó LLD-oldalával (`5046273`): mindkét `check` `PASS`, a `design-input` az oldal 1. verzióját olvasta, a teljes oldal hibátlanul alakult markdownná, a git a `pages/`-t nem látja; a `doc-sync` 5 oldalt változatlannak talált
@@ -618,7 +657,7 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
 
 ## 8. Végrehajtási utasítás
 
-1. A csomagok az 5. szakasz sorrendjében (`P1` → `P12`), csomagonként egy commit
+1. A csomagok az 5. szakasz sorrendjében (`P1` → `P14`), csomagonként egy commit
    (`feat|fix|docs: improve-list35 Pk — …`). A `P2` a `P3`/`P4` előtt: az angol lista-fejlécet a kapu már olvassa.
 2. A `P3`–`P4` fordítás: a jelentés nem változik, csak a nyelv; ha a fordítás közben egy szabály ellentmondónak
    vagy elavultnak bizonyul, nem írod át — a Naplóba kerül, és egy későbbi körbe.
@@ -682,6 +721,7 @@ ugyanabban a csomag-commitban, amelyik a változást hozza; a sorszámok a `hu` 
 | `ale-spec-directory-structure.md` | `prompts/plugins/`, a ciklus mappája, `improvements/`, a pontszám | `confluence/`, `mcp/examples/`, az `mcp/` leírása (`:245`: egy vagy több eszköz), a `cycle-sources.md`, a magyar archív (`improvements/meta-improve-history-hu.md`), 38 pont | `L35-D2`, `L35-D3`, `L35-D5`, `L35-D10` |
 | `improvements/README.md`, `improvements/framework-development.md` | egész | angolul; a munkanyelv szabálya; a kétnyelvű kapu (a fejléc-mezők és commit-tárgyak két alakja) | `L35-D3` |
 | `improvements/meta-improve-prompts.md` | a szabály-szakaszok, a prompt-tábla, „A promptok aktuális állapota” | angolul; a történet az archívba; a kör összefoglalója angolul | `L35-D3` |
+| `docs/{hu,en}/plugins.md`, `conventions.md`, `quick-start.md`, `troubleshooting.md`, `skills-and-agents.md`, `upgrade.md`, `installation.md`, `full-flow.md`, `README.md`; a gyökér `README.md`, `README-HU.md`, `ale-spec-directory-structure.md` | a pontszám (38); a `00` leírása; a belépő vizsgálatai; a `design-input` pontjai | 39 pont, a `project_setup_sources` sora a pont-ábrán, a pont-referenciában, a következmény- és a mappa-táblában; az „Üres projektben előbb a pluginok” bekezdés és a recept megjegyzése; a `Setup state: plugins-only` a `conventions.md`-ben; a gyors kezdés első kérdése; új hibaelhárítási sor; a belépő 0. lépése | `L35-D15` |
 | `docs/{hu,en}/quick-start.md`, `model-selection.md` | `:74` a ciklus mappája; `:29` a `validate_scan` ágense | mérve: nem érintett (a `cycle-sources.md` csak Jira-forrásnál keletkezik; az ágens-modell nem változik) | — |
 | a többi `docs/{hu,en}` oldal | — | mérve: a fogalmak egyike sem fordul elő bennük — nem érintett | — |
 

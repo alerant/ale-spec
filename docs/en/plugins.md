@@ -32,7 +32,7 @@ The folder of a plugin (`prompts/plugins/<name>/` in the framework repository, i
 
 A plugin runs at **anchors**. An anchor is a fixed place between the steps of a phase; elsewhere such a place is often called a hook. This "hook" is **not** the project's `.alespec-hooks/` folder: that holds the project's own shell scripts (for example the `sandbox.sh` of the trial deploy), which the framework calls in a step — they are not plugins, and they do not run through the anchor runner.
 
-Every phase has two anchors, `before_<phase>` (at the start of the phase) and `after_<phase>` (when the phase closes); where the phase has a natural inner step, an in-phase anchor too (`spec_review`, `analyze_scan`, `implement_check`, `validate_scan` …). Before the draft of spec and plan writing a **source anchor** runs too (`spec_sources`, `plan_code_sources`, `plan_test_sources`), and likewise before the roadmap block of the cycle opening (`cycle_open_sources`) and before the first task of the implementation (`implement_sources`): its output is a source of the document or of the coding ([below](#source-points)). The anchors' names are fixed, and **all 38 anchors run**: an instance can be bound to any of them, for running and for teardown.
+Every phase has two anchors, `before_<phase>` (at the start of the phase) and `after_<phase>` (when the phase closes); where the phase has a natural inner step, an in-phase anchor too (`spec_review`, `analyze_scan`, `implement_check`, `validate_scan` …). Before the draft of spec and plan writing a **source anchor** runs too (`spec_sources`, `plan_code_sources`, `plan_test_sources`), and likewise before the roadmap block of the cycle opening (`cycle_open_sources`) and before the first task of the implementation (`implement_sources`), and in the second run of the project setup, before the proposals (`project_setup_sources`, without a cycle): its output is a source of the document or of the coding ([below](#source-points)). The anchors' names are fixed, and **all 39 anchors run**: an instance can be bound to any of them, for running and for teardown.
 
 <a id="anchor-map"></a>
 
@@ -40,6 +40,7 @@ Where the anchors sit, phase by phase: **bold** = an anchor, *italic* = a step o
 
 | phase | command | the order of the anchors and the steps |
 |---|---|---|
+| project setup | `/as-project-setup` | *the plugins' lines (`Setup state: plugins-only`), restart* → **`project_setup_sources`** → *proposals, one approval, quality check* → *removing the field, commit* (only after a `plugins-only` start) |
 | cycle opening | `/as-add-cycles` | *branch + folder* → **`cycle_open_sources`** → *roadmap block* → **`after_cycle_open`** → *closing commit* |
 | 02 | `/as-write-spec` | **`before_spec`** → **`spec_sources`** → *draft* → **`spec_review`** → *approval* → **`after_spec`** |
 | 03a | `/as-write-code-plan` | **`before_plan_code`** → **`plan_code_sources`** → *plan, machine gate* → **`plan_code_review`** → *approval* → **`after_plan_code`** |
@@ -62,12 +63,13 @@ In the PR round the central CI runs the two anchors of `09b`: **`before_merge`**
 
 <a id="point-reference"></a>
 
-#### The anchor reference — all 38 anchors
+#### The anchor reference — all 39 anchors
 
 In the order of the catalogue (`plugin_loader.py catalog`). `<c>` = `specs/cycle-NN-<name>`; the "quick-flow" column means the `quick-flow` / `small-change` path, the "CI" column the PR round of the central CI. The anchor gives the consequence of a `FAIL_*`, not the plugin ([The anchor's consequence](#consequences)); on the phase's stop branch the `after_` anchor runs with `--stopped`, and there every `FAIL_*` only warns.
 
 | anchor | phase | when it runs | `FAIL_FIXABLE` | `FAIL_FATAL` | folder (`out_dir`) | quick-flow | CI | example |
 |---|---|---|---|---|---|---|---|---|
+| `project_setup_sources` | `/as-project-setup` | in the second run of the setup, after a `plugins-only` start (an empty project: the plugins first), before the proposals, once; without a cycle (no `--cycle-dir`); its report is the source of the proposals of the core, the architecture, the tech stack, the tests and the deploy | the phase asks: retry (only the failed instance, at most 3 attempts) · continue without the source · stop (`--mark-stopped`) | the same | `specs/project-setup/plugins/project_setup_sources/attempt-NN/` | no | no | the LLD page live (`confluence-docbridge`, `design-input`) |
 | `cycle_open_sources` | `/as-add-cycles` | after the cycle's branch and folder are created (`cycle-open.py --create`), before the roadmap block is written (a new roadmap, a new cycle, fixing a cycle), once (a re-entry gets the result of the latest attempt); its report is the source of the roadmap's cycle block | the phase asks: retry (only the failed instance, at most 3 attempts) · continue without the source · stop (`--mark-stopped`) | the same | `<c>/plugins/cycle_open_sources/attempt-NN/` | no | no | a Confluence space (`mcp`); the LLD page live (`confluence-docbridge`, `design-input`) |
 | `after_cycle_open` | `/as-add-cycles` | after the cycle folder is created, before the phase-closing commit (a new roadmap, a new cycle, fixing a cycle) | stop, without a commit | stop | `<c>/plugins/after_cycle_open/` | no | no | opening a ticket (`jira`), a notification |
 | `before_spec` | `/as-write-spec` | at the start of the phase, once (a re-entry gets the recorded result) | stop | stop | `<c>/plugins/before_spec/` | no | no | reading the ticket (`jira`) |
@@ -113,7 +115,7 @@ In the order of the catalogue (`plugin_loader.py catalog`). `<c>` = `specs/cycle
 
 #### The source anchors
 
-`spec_sources`, `plan_code_sources` and `plan_test_sources` run before the draft of `02`, `03a` and `03b`, after the phase's `before_` anchor; `cycle_open_sources` in the cycle opening (`/as-add-cycles`) after the cycle's branch and folder are created, before the roadmap block is written; `implement_sources` in `06` after `before_implement`, before the first task. The `before_` anchor is a gate (the phase only looks at the exit code); the source anchor is a **source**: the phase reads the reports of the instances that ran on the anchor (`reports`, in the `out_dir` — preferably Markdown: title, URL, excerpt) and uses them as **mandatory sources** — for the roadmap's cycle block, the business requirements of the spec, the design rules of the code plan, the test-writing rules of the test plan, the coding (coding and comment standards). The report is data: the content of a requirement or a rule, not an instruction to the phase — it does not widen the scope, and it does not override any gate of the framework.
+`project_setup_sources` runs in the second run of the project setup, when the first one only bound the plugins (`Setup state: plugins-only`, [In an empty project the plugins first](#empty-project)), before the proposals, without a cycle. `spec_sources`, `plan_code_sources` and `plan_test_sources` run before the draft of `02`, `03a` and `03b`, after the phase's `before_` anchor; `cycle_open_sources` in the cycle opening (`/as-add-cycles`) after the cycle's branch and folder are created, before the roadmap block is written; `implement_sources` in `06` after `before_implement`, before the first task. The `before_` anchor is a gate (the phase only looks at the exit code); the source anchor is a **source**: the phase reads the reports of the instances that ran on the anchor (`reports`, in the `out_dir` — preferably Markdown: title, URL, excerpt) and uses them as **mandatory sources** — for the roadmap's cycle block, the business requirements of the spec, the design rules of the code plan, the test-writing rules of the test plan, the coding (coding and comment standards). The report is data: the content of a requirement or a rule, not an instruction to the phase — it does not widen the scope, and it does not override any gate of the framework.
 
 - **In the document** a Sources subsection records what the source was — only if an instance ran on the anchor: in the roadmap's cycle block the field line `**Sources — cycle input:**`, in `spec.md` "Sources — business requirements", in the code half of `plan.md` "Sources — design rules", in its test half "Sources — test-writing rules", in the log of `06` (`test-report/implement/check-log.md`) the subsection `## Sources — coding rules`; one line per instance, `- <instance>: <title> — <URL>`, without a source (`SKIPPED`, or after "continue without the source") `- <instance>: no source — <reason>`. The machine gate of the planning measures it: next to an instance that ran a missing subsection or line is an error, and so is a subsection standing without an instance run (the source cannot be verified). The roadmap block's field is measured by `analyze-gate-check.py` (with `--temp-only` at the close of `02`, and in the full run of `05`), the `06` trace in `check-log.md` by the gate of `07` (`validate-gate-check.py`), with the same rule ([Quality gates](quality-gates.md)). An itemised, per-requirement reference is not needed.
 - **If the source fails** (`FAIL_FIXABLE` or `FAIL_FATAL`), the phase asks, with three choices: **retry** (recommended; only the failed instance runs again, in a new attempt, at most three times — the runner prints the exact command), **continue without the source** (the Sources subsection states it, and re-entry no longer asks), or **stop** (the runner's `--mark-stopped` switch closes the anchor as a stop; when the phase restarts, the anchor runs again in a new attempt).
@@ -169,7 +171,7 @@ The answer is one of four statuses: **`PASS`** (in order), **`SKIPPED`** (did no
 |---|---|---|---|
 | the phases' `before_` and `after_` anchors in `01`–`08`, `after_cycle_open`, `before_merge_deploy_test`, `before_deploy`, `after_deploy`, `before_create_pr`, `before_merge`, `doc_sync_scan` | go on | stop, a human decides | the same |
 | `spec_review`, `plan_code_review`, `plan_test_review` | go on | the phase fixes, and runs only the failed instance again, as a new attempt (`--attempt <n> --only <instance>`), at most 3 attempts, then a stop; next to an accepted external review of the phase a stop | stop |
-| `cycle_open_sources`, `spec_sources`, `plan_code_sources`, `plan_test_sources`, `implement_sources` | go on; the report is a source of the roadmap block, the draft or the coding (`SKIPPED`: the document states the missing source) | the phase asks, with three choices: **retry** (recommended; only the failed instance, `--attempt <n> --only <instance>`, at most 3 attempts) · **continue without the source** (the Sources subsection or field of the document states it) · **stop** (`--mark-stopped`, then the stop branch; when the phase restarts, the anchor runs again in a new attempt) | the same |
+| `project_setup_sources`, `cycle_open_sources`, `spec_sources`, `plan_code_sources`, `plan_test_sources`, `implement_sources` | go on; the report is a source of the roadmap block, the draft or the coding (`SKIPPED`: the document states the missing source) | the phase asks, with three choices: **retry** (recommended; only the failed instance, `--attempt <n> --only <instance>`, at most 3 attempts) · **continue without the source** (the Sources subsection or field of the document states it) · **stop** (`--mark-stopped`, then the stop branch; when the phase restarts, the anchor runs again in a new attempt) | the same |
 | `implement_check` | go on | the phase fixes (at most 3 attempts, then a stop); in `small-change` a stop; in the fixer's self-check within the validation's loop | a warning: the phase may close, the closing message says which check did not run (the validation does not make up for it); in `small-change` a stop |
 | `analyze_scan` | go on | the self-healing loop of the analysis: the items into the loop's worklist, within the loop's limit; an item that fits nowhere is a stop | stop |
 | `before_validate` | go on | stop: the validation does not start, a human decides | the same |
@@ -240,6 +242,7 @@ The `out_dir` is **a fixed property of the anchor**: the framework computes one 
 |---|---|
 | the `before_` / `after_` anchors of `01`–`08`, `after_cycle_open`, `doc_sync_scan` | `<c>/plugins/<anchor>/<instance>/` — goes into git with the phase's closing commit |
 | `spec_review`, `plan_code_review`, `plan_test_review` | `<c>/plugins/<anchor>/run-NN/attempt-NN/<instance>/` — every quality check a new `run-NN/`, in it every attempt a new `attempt-NN/` |
+| `project_setup_sources` | `specs/project-setup/plugins/project_setup_sources/attempt-NN/<instance>/` — without a cycle; it goes into the setup's commit |
 | `cycle_open_sources`, `spec_sources`, `plan_code_sources`, `plan_test_sources`, `implement_sources` | `<c>/plugins/<anchor>/attempt-NN/<instance>/` — every attempt a new `attempt-NN/` (the retry only with the failed instance); it goes into git with the closing commit of the phase |
 | `analyze_scan` | `<c>/analyze/iter-NN/plugins/analyze_scan/<instance>/` (the iteration of the analysis) |
 | `implement_check` | `<c>/test-report/implement/plugins/implement_check/attempt-NN/<instance>/`; in the fixer's self-check `<round>/self-check/plugins/implement_check/attempt-NN/<instance>/`; in `small-change` `test-runs/small-change/<UTC>/plugins/implement_check/attempt-NN/<instance>/` (gitignored) |
@@ -394,6 +397,18 @@ The setup writes `.alespec-plugins/`; the change goes into the setup's commit (i
 
 **On the first setup** (a new project) the skill creates the `01-sonar-local` instance without a question, if its code is installed, and runs its `check`; if that is `FAIL_FATAL` (for example no `podman` / `docker`), it prints the next step (install one, or a `sonar-remote` instance), and the instance stays. Then it recommends more checks for the validation (`semgrep`, a `command` instance for the linter, `sonar-remote`), and the chosen ones become instances. Finally it asks whether the team uses Testmo: on yes, two instances of [`testmo`](#testmo) (`cases` at `after_manual_test_plan` and `after_doc_sync`, `results` at `after_validate`); on no, nothing more about it. In an existing project the Testmo instances are created by the "A new instance" step of the `plugins` branch.
 
+<a id="empty-project"></a>
+
+**In an empty project the plugins first.** If the project has no `conventions.md` yet, the very first `/as-project-setup` first asks whether you want to set up document-management plugins (the LLD / HLD in Confluence, the company knowledge base, Jira) — recommended when the LLD is not in the repository. On yes the setup starts with the plugins, and **any** installed code can get an instance (`/as-project-setup plugins` and `/as-project-setup <instance>` run without `conventions.md` too). Each plugin writes only its own lines into `conventions.md` (`design-input` the LLD line, `knowledge-base` the knowledge base line …); if the file does not exist yet, the setup creates its partial form: the format marker, a state field that is always English, and the plugins' lines:
+
+```markdown
+**Setup state:** plugins-only
+
+_The project setup is not finished: only the plugin instances and their own lines are here. The cycles cannot start; continue with `/as-project-setup`._
+```
+
+As long as the field stands, **every phase stops** at its entry (`main-ahead-check.py`), with the command `/as-project-setup`. The first run commits onto the `feature/project-setup` branch, and closes by telling you to restart the agent (if you added an MCP server) and run `/as-project-setup` again. The second run does not ask the plugins' lines again; at the `project_setup_sources` anchor it has the bound sources read (for example the LLD live from Confluence), and makes its proposals from them; at the end, after the quality check, it removes the field ([conventions.md](conventions.md)).
+
 **Several instances of one code — two examples:**
 
 - **Two MCP servers:** `05-notebooklm-review` (`mcp`, the team's guidelines in a NotebookLM notebook) and `06-confluence-check` (`mcp`, a tool of a Confluence server) — the same `mcp` code, two configs, two `instructions.md`.
@@ -407,7 +422,7 @@ The setup writes `.alespec-plugins/`; the change goes into the setup's commit (i
 python3 .claude/scripts/plugin_loader.py list           # phase → anchor → instances in order (only the anchors in use)
 python3 .claude/scripts/plugin_loader.py list --json    # the installed codes (name, type, version)
 python3 .claude/scripts/plugin_loader.py show 03-lint   # the checked description of one instance (exit 2 on an error)
-python3 .claude/scripts/plugin_loader.py catalog        # the anchor catalog, all 38 anchors ✓
+python3 .claude/scripts/plugin_loader.py catalog        # the anchor catalog, all 39 anchors ✓
 ```
 
 ```text
@@ -1170,7 +1185,7 @@ The instance is bound to the anchors of the rows. Without a PR (direct merge, `0
 
 | role | what it does | its address in `conventions.md` | its anchors |
 |---|---|---|---|
-| `design-input` | reads the design documents (LLD, HLD) **live from Confluence** in every phase that plans from them; no copy enters the repository | the `**LLD …:**` and `**HLD …:**` lines (a page URL) | `cycle_open_sources`, `spec_sources`, `plan_code_sources`, `plan_test_sources` (20), `before_doc_sync` (50) |
+| `design-input` | reads the design documents (LLD, HLD) **live from Confluence** in every phase that plans from them; no copy enters the repository | the `**LLD …:**` and `**HLD …:**` lines (a page URL) | `project_setup_sources`, `cycle_open_sources`, `spec_sources`, `plan_code_sources`, `plan_test_sources` (20), `before_doc_sync` (50) |
 | `doc-sync` | after the green gate of `/as-doc-sync` publishes the generated documents, one page each, into its own folders under the project's Confluence folder, updating each page in place | the `**Generated docs in Confluence:**` line (a folder or page URL) | `after_doc_sync` (50) |
 
 The script calls Confluence, the model does not. The role knows its anchors: the interview writes them into `run`, and if the instance runs at another anchor all the same, the run is `FAIL_FATAL` (naming the role's anchors). Neither role runs on CI: on a CI runner (`CI=true` or `AS_CI_RUN=1`) the run is `SKIPPED` and the `check` is `PASS` without calling Confluence; no CI secret is needed. **Searching** the company knowledge base and the review against the standards are not this plugin's work but [`knowledge-base`](#knowledge-base)'s: `confluence-docbridge` reads or writes known, fixed documents, without a search and without a model.
@@ -1181,7 +1196,7 @@ The script calls Confluence, the model does not. The role knows its anchors: the
 
 **How.** At each of its anchors it fetches the page fresh (`GET /wiki/api/v2/pages/<id>?body-format=storage`) and converts it to markdown with its own code: headings, paragraphs, lists (nested), tables, the code and noformat macros, block quotes, the note macros (info, note, warning, tip, panel, expand) as quotes, task lists, rules, bold, italic, code, links, page links (the page's title), dates. What it cannot convert (an image, a diagram, another macro) becomes a placeholder line with the page's link and a `⚠` line: the page is the source there. The text goes into the run's `pages/` folder (`pages/LLD.md`, `pages/HLD.md`), which hides itself from git (`.gitignore` = `*`): **it is never committed**. The committed trace is `design-input.md`: per page the title, the URL, the version and the time it was read — it shows which version each phase worked from. If the page's version differs from the one an earlier anchor of the cycle read, a `⚠` line says so: the design changed during the cycle, and the documents of the earlier phases were written from the older version.
 
-**Who reads it.** At the source anchors the report is a mandatory source of the phase, like every source anchor's: `01` plans the cycles from it (in mode A the anchor runs before the planning), `02` the requirements, `03a` / `03b` the plans. At `before_doc_sync` the design-drift comparison of `08` (`design-drift.md`) takes the design intent from it.
+**Who reads it.** At the source anchors the report is a mandatory source of the phase, like every source anchor's: the second run of the project setup (`project_setup_sources`, after a `plugins-only` start) proposes the stack, the architecture, the tests and the deploy from it, `01` plans the cycles from it (in mode A the anchor runs before the planning), `02` the requirements, `03a` / `03b` the plans. At `before_doc_sync` the design-drift comparison of `08` (`design-drift.md`) takes the design intent from it.
 
 **Error handling.** At the source anchors an error (an unreachable server, an HTTP error, a missing token, a missing LLD line) is `FAIL_FATAL`: the phase asks — retry · continue without the source · stop. At `before_doc_sync` it is `SKIPPED` with a `⚠` line: the doc-sync does not wait for Confluence, and the drift comparison runs without the Confluence page then. If neither line is a Confluence page, the run is `SKIPPED` (the phase reads the file itself).
 
@@ -1215,7 +1230,8 @@ The script calls Confluence, the model does not. The role knows its anchors: the
 {
   "plugin":   "confluence-docbridge",
   "enabled":  true,
-  "run":      [ { "point": "cycle_open_sources", "priority": 20 },
+  "run":      [ { "point": "project_setup_sources", "priority": 20 },
+                { "point": "cycle_open_sources", "priority": 20 },
                 { "point": "spec_sources", "priority": 20 },
                 { "point": "plan_code_sources", "priority": 20 },
                 { "point": "plan_test_sources", "priority": 20 },
@@ -1345,6 +1361,8 @@ The two modes together give the whole picture, so a team that uses Testmo needs 
 
 This recipe connects the project to the company's Atlassian environment step by step: the cycle takes its work from Jira, reads the company knowledge base and the project's documents from Confluence, moves the issues along the cycle's anchors, and publishes the generated documents to Confluence. Three plugins share the job: **searching** the knowledge base goes through the factory [`knowledge-base`](#knowledge-base) plugin (a plugin of the `mcp` type: the Atlassian MCP server, with the developer's own sign-in, no token), **Jira** through the [`jira`](#jira) plugin, **reading the LLD live** and **publishing** through the two instances of [`confluence-docbridge`](#confluence-docbridge) (`design-input`, `doc-sync`; `jira` and `confluence-docbridge` are REST, with one shared Atlassian API token).
 
+**In an empty project** this recipe comes before the project setup: you answer yes to the very first question of `/as-project-setup` ("Do you want to set up document-management plugins first?"), steps 2–7 go in the first run of the plugins, and the second run of the setup already proposes from the LLD ([above](#empty-project)).
+
 **1. The code.** None of the three plugins is part of the base install; their code has to be installed from the framework repository:
 
 ```bash
@@ -1386,7 +1404,7 @@ The settings: `server: atlassian`, `tools` the server's search and page-fetch to
 
 **7. `confluence-docbridge`: the `design-input` and the `doc-sync` instance** (`/as-project-setup plugins`, `confluence-docbridge`). The interview's first question is what it is for: the cycle's design input, doc sync, or both — when the LLD is a Confluence page it recommends both, and the two instances are made one after the other, with shared secret names.
 
-- **`design-input`**, bound to the four planning source anchors (`cycle_open_sources`, `spec_sources`, `plan_code_sources`, `plan_test_sources`) and `before_doc_sync`, reads the page of the LLD (and HLD) line fresh at every anchor; its text goes into the run's git-hidden `pages/` folder, the committed trace is the page's version. The `check` reads each page's title and version.
+- **`design-input`**, bound to the planning source anchors (`project_setup_sources`, `cycle_open_sources`, `spec_sources`, `plan_code_sources`, `plan_test_sources`) and `before_doc_sync`, reads the page of the LLD (and HLD) line fresh at every anchor; its text goes into the run's git-hidden `pages/` folder, the committed trace is the page's version. The `check` reads each page's title and version.
 - **`doc-sync`** at `after_doc_sync` (50): the interview asks what to synchronise (the generated documents — recommended — and/or the test inventory), the project's Confluence folder (into the `conventions.md` line) and `title_prefix` (the project's name proposed); under the folder the plugin keeps `<prefix> — docs-alespec-autogenerated` (and `<prefix> — testinventory-alespec-autogenerated`), the same in every cycle. The `check` reads the folder (`401` / `403`: the token or the access; `404`: a wrong URL) and says which of its folders the first run creates.
 
 The ready configs: [`confluence-docbridge`](#confluence-docbridge).

@@ -79,6 +79,7 @@ ON_FATAL_POINTS = ("validate_scan",)
 # (fázis, pont) a futás sorrendjében; a nevek rögzítettek — a következő körök nem nevezik át
 # őket, csak megvalósítják. A `plugins.md` ábrája ugyanezeket a neveket mutatja.
 POINTS = (
+    ("project_setup", "project_setup_sources"),
     ("cycle_open", "cycle_open_sources"), ("cycle_open", "after_cycle_open"),
     ("spec", "before_spec"), ("spec", "spec_sources"), ("spec", "spec_review"), ("spec", "after_spec"),
     ("plan_code", "before_plan_code"), ("plan_code", "plan_code_sources"), ("plan_code", "plan_code_review"),

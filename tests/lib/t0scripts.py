@@ -411,6 +411,41 @@ def _mac_bad_value(ctx):
     return done(ctx, problems)
 
 
+PLUGINS_ONLY = ("# Projekt konvenciók\n\n" + MARKER.strip() + "\n**Setup state:** plugins-only\n\n"
+                "_The project setup is not finished: only the plugin instances and their own lines are here._\n\n"
+                "## Projekt referenciák\n\n- **LLD (Low Level Design):** "
+                "https://x.atlassian.net/wiki/spaces/A/pages/1/LLD\n")
+
+
+def _mac_plugins_only(ctx):
+    """E14 — a félkész `conventions.md` (`Setup state: plugins-only`): minden fázis `exit 1`-gyel áll meg a
+    `/as-project-setup` paranccsal (a formátum- és a kötött-mező hibát nem írja ki), az `as-project-setup` és
+    az `as-help` átmegy, az `as-cycle-status` csak figyelmeztet, a CI-belépő `--format-only`-ja `exit 1` a
+    CI-szöveggel; a mező törlése után a fázis a mai módon fut tovább (itt: a ciklusok előfeltétele állít meg)."""
+    problems = []
+    root = project(ctx, PLUGINS_ONLY)
+    for skill in ("as-add-cycles", "as-write-spec", "as-report-bug", "as-synchronize"):
+        r = script(ctx, "main-ahead-check.py", "--skill", skill, cwd=root)
+        expect(r, 1, "⛔", "Setup state: plugins-only", "/as-project-setup", problems=problems, label=skill)
+        if "régi formátumú" in (r.stdout or "") or "Merge típusa" in (r.stdout or ""):
+            problems.append(f"{skill}: a félkész fájlra formátum- vagy kötött-mező hibát írt")
+    for skill in ("as-project-setup", "as-help"):
+        r = script(ctx, "main-ahead-check.py", "--skill", skill, cwd=root)
+        expect(r, 0, problems=problems, label=skill)
+        if "plugins-only" in (r.stdout or ""):
+            problems.append(f"{skill}: a kivételes skillnek is megállást írt")
+    r = script(ctx, "main-ahead-check.py", "--skill", "as-cycle-status", cwd=root)
+    expect(r, 0, "⚠", "plugins-only", problems=problems, label="cycle-status")
+    r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
+    expect(r, 1, "plugins-only", "a PR köre nem indul", problems=problems, label="--format-only")
+    (root / "conventions.md").write_text(PLUGINS_ONLY.replace("**Setup state:** plugins-only\n", ""),
+                                         encoding="utf-8")
+    r = script(ctx, "main-ahead-check.py", "--skill", "as-add-cycles", cwd=root)
+    if "plugins-only" in (r.stdout or ""):
+        problems.append("a mező törlése után is a félkész állapotot jelzi")
+    return done(ctx, problems)
+
+
 def _ci_pre_values(ctx):
     """A `CE-PRE` formátum-próbája a kötött mezőket is méri: a hibás `Merge típusa` mellett a
     `--local --dry-run` `✗` sorral és `exit 2`-vel áll meg, az ágens előtt."""
@@ -10460,6 +10495,7 @@ CASES = [
     ("main-ahead-check/old-format-sync", _mac_old_format_sync),
     ("main-ahead-check/old-format-2", _mac_format_2),
     ("main-ahead-check/format-only", _mac_format_only),
+    ("main-ahead-check/plugins-only", _mac_plugins_only),
     ("main-ahead-check/old-format-3", _mac_format_3),
     ("report-gate-check/remote-only-dev-test", _rg_remote_only),
     ("report-gate-check/missing-ran-category", _rg_missing_ran),

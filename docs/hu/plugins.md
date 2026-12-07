@@ -32,7 +32,7 @@ Egy plugin mappája (`prompts/plugins/<név>/` a keret repójában, telepítve `
 
 A plugin **pontokon** fut. A pont egy rögzített hely egy fázis lépései között (angolul *anchor*); máshol az ilyen helyet gyakran hooknak hívják. Ez a „hook” **nem** a projekt `.alespec-hooks/` mappája: ott a projekt saját shell-scriptjei állnak (például a próba-telepítés `sandbox.sh`-ja), amelyeket a keret egy-egy lépésben meghív — azok nem pluginok, és nem a pont-futtatón át futnak.
 
-Minden fázisnak két pontja van, `before_<fázis>` (a fázis elején) és `after_<fázis>` (a fázis zárásakor); ahol a fázisnak természetes belső lépése van, ott egy fázison belüli pont is (`spec_review`, `analyze_scan`, `implement_check`, `validate_scan` …). A spec- és a terv-írás vázlata előtt egy **forrás-pont** is fut (`spec_sources`, `plan_code_sources`, `plan_test_sources`), és ugyanígy a ciklusnyitás roadmap-blokkja előtt (`cycle_open_sources`) és a megvalósítás első taskja előtt (`implement_sources`): a kimenete a dokumentum, illetve a kódolás forrása ([lent](#source-points)). A pontok neve rögzített, és **mind a 38 pont fut**: bármelyikre köthető példány, futásra és takarításra is.
+Minden fázisnak két pontja van, `before_<fázis>` (a fázis elején) és `after_<fázis>` (a fázis zárásakor); ahol a fázisnak természetes belső lépése van, ott egy fázison belüli pont is (`spec_review`, `analyze_scan`, `implement_check`, `validate_scan` …). A spec- és a terv-írás vázlata előtt egy **forrás-pont** is fut (`spec_sources`, `plan_code_sources`, `plan_test_sources`), és ugyanígy a ciklusnyitás roadmap-blokkja előtt (`cycle_open_sources`) és a megvalósítás első taskja előtt (`implement_sources`), valamint a projekt-beállítás második futásában, a javaslatok előtt (`project_setup_sources`, ciklus nélkül): a kimenete a dokumentum, illetve a kódolás forrása ([lent](#source-points)). A pontok neve rögzített, és **mind a 39 pont fut**: bármelyikre köthető példány, futásra és takarításra is.
 
 <a id="anchor-map"></a>
 
@@ -40,6 +40,7 @@ A pontok helye fázisonként: **félkövér** = pont, *dőlt* = a fázis saját 
 
 | fázis | parancs | a pontok és a lépések sorrendje |
 |---|---|---|
+| projekt-beállítás | `/as-project-setup` | *a pluginok sorai (`Setup state: plugins-only`), újraindítás* → **`project_setup_sources`** → *javaslatok, egy jóváhagyás, minőségellenőrzés* → *a mező törlése, commit* (csak egy `plugins-only` indulás után) |
 | ciklusnyitás | `/as-add-cycles` | *ág + mappa* → **`cycle_open_sources`** → *roadmap-blokk* → **`after_cycle_open`** → *záró commit* |
 | 02 | `/as-write-spec` | **`before_spec`** → **`spec_sources`** → *vázlat* → **`spec_review`** → *jóváhagyás* → **`after_spec`** |
 | 03a | `/as-write-code-plan` | **`before_plan_code`** → **`plan_code_sources`** → *terv, gépi kapu* → **`plan_code_review`** → *jóváhagyás* → **`after_plan_code`** |
@@ -62,12 +63,13 @@ A központi CI a PR körében a `09b` két pontját futtatja: **`before_merge`**
 
 <a id="point-reference"></a>
 
-#### A pont-referencia — mind a 38 pont
+#### A pont-referencia — mind a 39 pont
 
 A katalógus sorrendjében (`plugin_loader.py catalog`). `<c>` = `specs/cycle-NN-<név>`; a „quick-flow” oszlop a `quick-flow` / `small-change` útját, a „CI” a központi CI PR-körét jelenti. A `FAIL_*` következményét a pont adja, nem a plugin ([A pont következménye](#consequences)); a fázis megállás-ágán az `after_` pont `--stopped`-dal fut, ott minden `FAIL_*` csak figyelmeztet.
 
 | pont | fázis | mikor fut | `FAIL_FIXABLE` | `FAIL_FATAL` | mappa (`out_dir`) | quick-flow | CI | példa |
 |---|---|---|---|---|---|---|---|---|
+| `project_setup_sources` | `/as-project-setup` | a beállítás második futásában, egy `plugins-only` indulás után (üres projekt: előbb a pluginok), a javaslatok előtt, egyszer; ciklus nélkül (`--cycle-dir` nem kell); a riportja a mag, az architektúra, a tech stack, a tesztelés és a telepítés javaslatainak forrása | a fázis kérdez: újrapróbálás (csak a bukott példány, legfeljebb 3 kísérlet) · folytatás forrás nélkül · megállás (`--mark-stopped`) | ugyanaz | `specs/project-setup/plugins/project_setup_sources/attempt-NN/` | nem | nem | az LLD-oldal élőben (`confluence-docbridge`, `design-input`) |
 | `cycle_open_sources` | `/as-add-cycles` | a ciklus ágának és mappájának létrehozása (`cycle-open.py --create`) után, a roadmap-blokk megírása előtt (új roadmap, új ciklus, egy ciklus javítása), egyszer (az újrabelépés a legutolsó kísérlet eredményét kapja); a riportja a roadmap ciklus-blokkjának forrása | a fázis kérdez: újrapróbálás (csak a bukott példány, legfeljebb 3 kísérlet) · folytatás forrás nélkül · megállás (`--mark-stopped`) | ugyanaz | `<c>/plugins/cycle_open_sources/attempt-NN/` | nem | nem | egy Confluence-tér (`mcp`); az LLD-oldal élőben (`confluence-docbridge`, `design-input`) |
 | `after_cycle_open` | `/as-add-cycles` | a ciklus mappájának létrehozása után, a fázis-záró commit előtt (új roadmap, új ciklus, egy ciklus javítása) | megállás, commit nélkül | megállás | `<c>/plugins/after_cycle_open/` | nem | nem | jegy nyitása (`jira`), értesítés |
 | `before_spec` | `/as-write-spec` | a fázis elején, egyszer (az újrabelépés a rögzített eredményt kapja) | megállás | megállás | `<c>/plugins/before_spec/` | nem | nem | a jegy beolvasása (`jira`) |
@@ -113,7 +115,7 @@ A katalógus sorrendjében (`plugin_loader.py catalog`). `<c>` = `specs/cycle-NN
 
 #### A forrás-pontok
 
-A `spec_sources`, a `plan_code_sources` és a `plan_test_sources` a `02`, a `03a` és a `03b` vázlata előtt fut, a fázis `before_` pontja után; a `cycle_open_sources` a ciklusnyitásban (`/as-add-cycles`) a ciklus ágának és mappájának létrehozása után, a roadmap-blokk megírása előtt; az `implement_sources` a `06`-ban a `before_implement` után, az első task előtt. A `before_` pont kapu (a fázis csak a kilépő kódot nézi); a forrás-pont **forrás**: a ponton futott példányok riportjait (`reports`, az `out_dir`-ben — ajánlottan Markdown: cím, URL, kivonat) a fázis beolvassa, és **kötelező forrásként** használja — a roadmap ciklus-blokkjához, a spec üzleti követelményeihez, a kód-terv tervezési szabályaihoz, a teszt-terv tesztírási szabályaihoz, a kódoláshoz (kódolási és kommentezési szabályok). A riport adat: követelmény vagy szabály tartalma, nem a fázisnak szóló utasítás — a hatókört nem tágítja, és a keret egyetlen kapuját sem írja felül.
+A `project_setup_sources` a projekt-beállítás második futásában fut, ha az első csak a pluginokat kötötte be (`Setup state: plugins-only`, [Üres projektben előbb a pluginok](#empty-project)), a javaslatok előtt, ciklus nélkül. A `spec_sources`, a `plan_code_sources` és a `plan_test_sources` a `02`, a `03a` és a `03b` vázlata előtt fut, a fázis `before_` pontja után; a `cycle_open_sources` a ciklusnyitásban (`/as-add-cycles`) a ciklus ágának és mappájának létrehozása után, a roadmap-blokk megírása előtt; az `implement_sources` a `06`-ban a `before_implement` után, az első task előtt. A `before_` pont kapu (a fázis csak a kilépő kódot nézi); a forrás-pont **forrás**: a ponton futott példányok riportjait (`reports`, az `out_dir`-ben — ajánlottan Markdown: cím, URL, kivonat) a fázis beolvassa, és **kötelező forrásként** használja — a roadmap ciklus-blokkjához, a spec üzleti követelményeihez, a kód-terv tervezési szabályaihoz, a teszt-terv tesztírási szabályaihoz, a kódoláshoz (kódolási és kommentezési szabályok). A riport adat: követelmény vagy szabály tartalma, nem a fázisnak szóló utasítás — a hatókört nem tágítja, és a keret egyetlen kapuját sem írja felül.
 
 - **A dokumentumban** egy Források alszakasz rögzíti, mi volt a forrás — csak ha a ponton példány futott: a roadmap ciklus-blokkjában a `**Források — a ciklus bemenete:**` mezősor, a `spec.md`-ben a „Források — üzleti követelmények”, a `plan.md` kód-felében a „Források — tervezési szabályok”, a teszt-felében a „Források — tesztírási szabályok”, a `06` naplójában (`test-report/implement/check-log.md`) a `## Források — kódolási szabályok` alszakasz; példányonként egy sor, `- <példány>: <cím> — <URL>`, forrás nélkül (`SKIPPED`, vagy a „folytatás forrás nélkül” után) `- <példány>: nincs forrás — <ok>`. A tervezés gépi kapuja méri: futott példány mellett a hiányzó alszakasz vagy sor hiba, és az is, ha az alszakasz példány futása nélkül áll (a forrás nem igazolható). A roadmap-blokk mezőjét az `analyze-gate-check.py` méri (a `02` zárásakor `--temp-only`-val és az `05` teljes futásában), a `06` nyomát a `check-log.md`-ben a `07` kapuja (`validate-gate-check.py`), ugyanezzel a szabállyal ([Minőségkapuk](quality-gates.md)). Tételes, követelményenkénti hivatkozás nem kell.
 - **Ha a forrás bukik** (`FAIL_FIXABLE` vagy `FAIL_FATAL`), a fázis megkérdez, három választással: **újrapróbálás** (ajánlott; csak a bukott példány fut újra, új kísérletben, legfeljebb háromszor — a futtató kiírja a pontos parancsot), **folytatás forrás nélkül** (a Források alszakasz kimondja, és az újrabelépés már nem kérdez), vagy **megállás** (a futtató `--mark-stopped` kapcsolója a pontot megállásként zárja; a fázis újraindításakor a pont új kísérletben újra fut).
@@ -169,7 +171,7 @@ A válasz négy státusz egyike: **`PASS`** (rendben), **`SKIPPED`** (nem futott
 |---|---|---|---|
 | a fázisok `before_` és `after_` pontjai a `01`–`08`-ban, `after_cycle_open`, `before_merge_deploy_test`, `before_deploy`, `after_deploy`, `before_create_pr`, `before_merge`, `doc_sync_scan` | tovább | megállás, ember dönt | ugyanaz |
 | `spec_review`, `plan_code_review`, `plan_test_review` | tovább | a fázis javít, és csak a bukott példányt futtatja újra, új kísérletként (`--attempt <n> --only <példány>`), legfeljebb 3 kísérlet, utána megállás; a fázis elfogadott külső review-ja mellett megállás | megállás |
-| `cycle_open_sources`, `spec_sources`, `plan_code_sources`, `plan_test_sources`, `implement_sources` | tovább; a riport a roadmap-blokk, a vázlat, illetve a kódolás forrása (`SKIPPED`: a dokumentum a forrás hiányát mondja ki) | a fázis kérdez, három választással: **újrapróbálás** (ajánlott; csak a bukott példány, `--attempt <n> --only <példány>`, legfeljebb 3 kísérlet) · **folytatás forrás nélkül** (a dokumentum Források alszakasza vagy mezője kimondja) · **megállás** (`--mark-stopped`, utána a megállás-ág; a fázis újraindításakor a pont új kísérletben újra fut) | ugyanaz |
+| `project_setup_sources`, `cycle_open_sources`, `spec_sources`, `plan_code_sources`, `plan_test_sources`, `implement_sources` | tovább; a riport a roadmap-blokk, a vázlat, illetve a kódolás forrása (`SKIPPED`: a dokumentum a forrás hiányát mondja ki) | a fázis kérdez, három választással: **újrapróbálás** (ajánlott; csak a bukott példány, `--attempt <n> --only <példány>`, legfeljebb 3 kísérlet) · **folytatás forrás nélkül** (a dokumentum Források alszakasza vagy mezője kimondja) · **megállás** (`--mark-stopped`, utána a megállás-ág; a fázis újraindításakor a pont új kísérletben újra fut) | ugyanaz |
 | `implement_check` | tovább | a fázis javít (legfeljebb 3 kísérlet, utána megállás); a `small-change`-ben megállás; a javító önellenőrzésében a validálás hurkán belül | figyelmeztetés: a fázis lezárható, a záró üzenet kimondja, melyik ellenőrzés nem futott (a validálás nem pótolja); a `small-change`-ben megállás |
 | `analyze_scan` | tovább | az analízis önjavító hurka: a tételek a hurok munkalistájába, a hurok korlátjával; egy sehová nem sorolható tétel megállás | megállás |
 | `before_validate` | tovább | megállás: a validálás nem indul, ember dönt | ugyanaz |
@@ -240,6 +242,7 @@ Az `out_dir` **a pont rögzített tulajdonsága**: a keret pontonként egy helye
 |---|---|
 | a `01`–`08` `before_` / `after_` pontjai, `after_cycle_open`, `doc_sync_scan` | `<c>/plugins/<pont>/<példány>/` — a fázis záró commitjával a gitbe kerül |
 | `spec_review`, `plan_code_review`, `plan_test_review` | `<c>/plugins/<pont>/run-NN/attempt-NN/<példány>/` — minden minőségellenőrzés új `run-NN/`, benne minden kísérlet új `attempt-NN/` |
+| `project_setup_sources` | `specs/project-setup/plugins/project_setup_sources/attempt-NN/<példány>/` — ciklus nélkül; a beállítás commitjába kerül |
 | `cycle_open_sources`, `spec_sources`, `plan_code_sources`, `plan_test_sources`, `implement_sources` | `<c>/plugins/<pont>/attempt-NN/<példány>/` — minden kísérlet új `attempt-NN/` (az újrapróbálás csak a bukott példánnyal); a fázis záró commitjával a gitbe kerül |
 | `analyze_scan` | `<c>/analyze/iter-NN/plugins/analyze_scan/<példány>/` (az analízis iterációja) |
 | `implement_check` | `<c>/test-report/implement/plugins/implement_check/attempt-NN/<példány>/`; a javító önellenőrzésében `<kör>/self-check/plugins/implement_check/attempt-NN/<példány>/`; a `small-change`-ben `test-runs/small-change/<UTC>/plugins/implement_check/attempt-NN/<példány>/` (gitignore-olt) |
@@ -394,6 +397,18 @@ A beállítás a `.alespec-plugins/`-t írja; a változás a beállítás commit
 
 **Első beállításkor** (új projekt) a skill kérdés nélkül létrehozza a `01-sonar-local` példányt, ha a kódja telepítve van, és lefuttatja a `check`-jét; ha az `FAIL_FATAL` (például nincs `podman` / `docker`), a teendőt kiírja (telepítés, vagy egy `sonar-remote` példány), a példány marad. Utána további ellenőrzéseket ajánl a validáláshoz (`semgrep`, `command` példány a linthez, `sonar-remote`), és a választottakból példány lesz. Végül megkérdezi, használ-e a csapat Testmo-t: igen esetén a [`testmo`](#testmo) két példánya lesz (`cases` az `after_manual_test_plan`-en és az `after_doc_sync`-en, `results` az `after_validate`-en); nem esetén nincs több szó róla. Meglévő projektben a Testmo-példányokat a `plugins` ág „Új példány” lépése hozza létre.
 
+<a id="empty-project"></a>
+
+**Üres projektben előbb a pluginok.** Ha a projektben még nincs `conventions.md`, a legelső `/as-project-setup` először azt kérdezi, akarsz-e dokumentum-kezelő pluginokat beállítani (az LLD / HLD a Confluence-ben, céges tudásbázis, Jira) — ajánlott, ha az LLD nem a repóban van. Igen esetén a beállítás a pluginokkal kezd, és **bármely** telepített kód kaphat példányt (a `/as-project-setup plugins` és a `/as-project-setup <példány>` is fut `conventions.md` nélkül). Minden plugin csak a saját sorait írja a `conventions.md`-be (a `design-input` az LLD-sort, a `knowledge-base` a tudásbázis sorát …); ha a fájl még nincs, a beállítás a félkész alakját hozza létre: a formátum-jelölő, egy mindig angol állapotmező és a pluginok sorai:
+
+```markdown
+**Setup state:** plugins-only
+
+_The project setup is not finished: only the plugin instances and their own lines are here. The cycles cannot start; continue with `/as-project-setup`._
+```
+
+Amíg a mező áll, **minden fázis megáll** a belépőjén (`main-ahead-check.py`), a `/as-project-setup` paranccsal. Az első futás a `feature/project-setup` ágra commitol, és azzal zárul, hogy indítsd újra az ágenst (ha MCP-szervert vettél fel), és futtasd újra a `/as-project-setup`-ot. A második futás a pluginok sorait nem kérdezi újra; a `project_setup_sources` ponton elolvastatja a bekötött forrásokat (például az LLD-t élőben a Confluence-ből), és a javaslatait ezekből teszi; a végén, a minőségellenőrzés után törli a mezőt ([conventions.md](conventions.md)).
+
 **Egy kódból több példány — két példa:**
 
 - **Két MCP-szerver:** `05-notebooklm-review` (`mcp`, a csapat irányelvei egy NotebookLM-notebookban) és `06-confluence-check` (`mcp`, egy Confluence-szerver eszköze) — ugyanaz az `mcp` kód, két config, két `instructions.md`.
@@ -407,7 +422,7 @@ A beállítás a `.alespec-plugins/`-t írja; a változás a beállítás commit
 python3 .claude/scripts/plugin_loader.py list           # fázis → pont → példányok sorrendben (csak a használt pontok)
 python3 .claude/scripts/plugin_loader.py list --json    # a telepített kódok (név, típus, verzió)
 python3 .claude/scripts/plugin_loader.py show 03-lint   # egy példány ellenőrzött leírása (hibánál exit 2)
-python3 .claude/scripts/plugin_loader.py catalog        # a pont-katalógus, mind a 38 pont ✓
+python3 .claude/scripts/plugin_loader.py catalog        # a pont-katalógus, mind a 39 pont ✓
 ```
 
 ```text
@@ -1170,7 +1185,7 @@ A példány a sorok pontjaira kötődik. PR nélkül (közvetlen beolvasztás, `
 
 | szerep | mit csinál | a címe a `conventions.md`-ben | a pontjai |
 |---|---|---|---|
-| `design-input` | a tervezési dokumentumokat (LLD, HLD) **élőben olvassa a Confluence-ből** minden fázisban, amely belőlük tervez; a repóba nem kerül másolat | az `**LLD …:**` és a `**HLD …:**` sor (oldal-URL) | `cycle_open_sources`, `spec_sources`, `plan_code_sources`, `plan_test_sources` (20), `before_doc_sync` (50) |
+| `design-input` | a tervezési dokumentumokat (LLD, HLD) **élőben olvassa a Confluence-ből** minden fázisban, amely belőlük tervez; a repóba nem kerül másolat | az `**LLD …:**` és a `**HLD …:**` sor (oldal-URL) | `project_setup_sources`, `cycle_open_sources`, `spec_sources`, `plan_code_sources`, `plan_test_sources` (20), `before_doc_sync` (50) |
 | `doc-sync` | a `/as-doc-sync` zöld kapuja után közzéteszi a generált dokumentumokat, dokumentumonként egy oldalon, a projekt Confluence-mappája alatti saját mappáiba, helyben frissítve | a `**Generált dokumentumok a Confluence-ben:**` sor (mappa- vagy oldal-URL) | `after_doc_sync` (50) |
 
 A Confluence-t a script hívja, a modell nem. A szerep tudja a pontjait: az interjú ezeket írja a `run`-ba, és ha a példány mégis más ponton fut, a futás `FAIL_FATAL` (megnevezi a szerep pontjait). CI-ben egyik szerep sem fut: CI-futtatón (`CI=true` vagy `AS_CI_RUN=1`) a futás `SKIPPED`, a `check` `PASS`, Confluence-hívás nélkül; CI-titok nem kell. A céges tudásbázisban való **keresés** és a standard szerinti review nem ennek a pluginnak a dolga, hanem a [`knowledge-base`](#knowledge-base)-é: a `confluence-docbridge` egy-egy ismert, rögzített dokumentumot olvas vagy ír, keresés és modell nélkül.
@@ -1181,7 +1196,7 @@ A Confluence-t a script hívja, a modell nem. A szerep tudja a pontjait: az inte
 
 **Hogyan.** Minden pontján frissen lekéri az oldalt (`GET /wiki/api/v2/pages/<id>?body-format=storage`), és a saját kódjával markdownra alakítja: címsorok, bekezdések, listák (egymásba ágyazva), táblák, kód- és noformat-makró, idézet, a megjegyzés-makrók (info, note, warning, tip, panel, expand) idézetként, feladatlista, vízszintes vonal, félkövér, dőlt, kód, hivatkozás, oldal-hivatkozás (az oldal címe), dátum. Amit nem tud átalakítani (kép, diagram, más makró), arra helyőrző sort tesz az oldal linkjével, és egy `⚠` sort ad: ott az oldal a forrás. A szöveg a futás `pages/` mappájába kerül (`pages/LLD.md`, `pages/HLD.md`), amely elrejti magát a git elől (`.gitignore` = `*`): **sosem kerül commitba**. A commitolt nyom a `design-input.md`: oldalanként a cím, az URL, a verziószám és az olvasás ideje — ebből látszik, melyik fázis melyik változatból dolgozott. Ha az oldal verziója eltér attól, amit a ciklus egy korábbi pontja olvasott, egy `⚠` sor jelzi: a terv a ciklus közben változott, a korábbi fázisok dokumentumai a régebbi változatból készültek.
 
-**Ki olvassa.** A forrás-pontokon a riport a fázis kötelező forrása, mint minden forrás-pontnál: a `01` ebből tervezi a ciklusokat (A módban a pont a tervezés előtt fut), a `02` a követelményeket, a `03a` / `03b` a terveket. A `before_doc_sync`-en a `08` eltérés-vizsgálata (`design-drift.md`) ebből veszi a tervezési szándékot.
+**Ki olvassa.** A forrás-pontokon a riport a fázis kötelező forrása, mint minden forrás-pontnál: a projekt-beállítás második futása (`project_setup_sources`, egy `plugins-only` indulás után) ebből javasolja a stack-et, az architektúrát, a tesztelést és a telepítést, a `01` ebből tervezi a ciklusokat (A módban a pont a tervezés előtt fut), a `02` a követelményeket, a `03a` / `03b` a terveket. A `before_doc_sync`-en a `08` eltérés-vizsgálata (`design-drift.md`) ebből veszi a tervezési szándékot.
 
 **Hibakezelés.** A forrás-pontokon a hiba (elérhetetlen szerver, HTTP-hiba, hiányzó token, hiányzó LLD-sor) `FAIL_FATAL`: a fázis kérdez — újrapróbálás · folytatás forrás nélkül · megállás. A `before_doc_sync`-en `SKIPPED` és egy `⚠` sor: a doc-sync nem vár a Confluence-re, az eltérés-vizsgálat ilyenkor a Confluence-oldal nélkül fut. Ha egyik sor sem Confluence-oldal, a futás `SKIPPED` (a fázis maga olvassa a fájlt).
 
@@ -1215,7 +1230,8 @@ A Confluence-t a script hívja, a modell nem. A szerep tudja a pontjait: az inte
 {
   "plugin":   "confluence-docbridge",
   "enabled":  true,
-  "run":      [ { "point": "cycle_open_sources", "priority": 20 },
+  "run":      [ { "point": "project_setup_sources", "priority": 20 },
+                { "point": "cycle_open_sources", "priority": 20 },
                 { "point": "spec_sources", "priority": 20 },
                 { "point": "plan_code_sources", "priority": 20 },
                 { "point": "plan_test_sources", "priority": 20 },
@@ -1345,6 +1361,8 @@ A két mód együtt adja a teljes képet, ezért egy Testmo-t használó csapatn
 
 Ez a recept lépésenként köti be a projektet a céges Atlassian-környezetbe: a ciklus a munkáját Jirából kapja, a céges tudásbázist és a projekt dokumentumait Confluence-ből olvassa, a jegyeket a ciklus pontjain lépteti, a generált dokumentumokat pedig Confluence-be teszi közzé. Három plugin osztozik a feladaton: a tudásbázisban való **keresés** a gyári [`knowledge-base`](#knowledge-base) pluginnal megy (egy `mcp` típusú plugin: Atlassian MCP-szerver, a fejlesztő saját belépésével, token nélkül), a **Jira** a [`jira`](#jira), az **LLD élő olvasása** és a **közzététel** a [`confluence-docbridge`](#confluence-docbridge) két példányával (`design-input`, `doc-sync`; a `jira` és a `confluence-docbridge` REST, egy közös Atlassian API-tokennel).
 
+**Üres projektben** ez a recept a projekt-beállítás előtt jön: a legelső `/as-project-setup` kérdésére („Akarsz előbb dokumentum-kezelő pluginokat beállítani?”) igennel válaszolsz, a 2–7. lépés a pluginok első futásában megy, és a beállítás második futása már az LLD-ből javasol ([fent](#empty-project)).
+
 **1. A kód.** A három plugin egyike sem része az alap-telepítésnek; a kódjukat a keret repójából kell feltenni:
 
 ```bash
@@ -1386,7 +1404,7 @@ A beállítás: `server: atlassian`, a `tools` a szerver keresés- és oldal-lek
 
 **7. A `confluence-docbridge`: a `design-input` és a `doc-sync` példány** (`/as-project-setup plugins`, `confluence-docbridge`). Az interjú első kérdése, mire kell: a ciklus tervezési bemenete, dokumentum-szinkron, vagy mindkettő — ha az LLD Confluence-oldal, a mindkettőt ajánlja, és egymás után elkészül a két példány, közös titoknevekkel.
 
-- **A `design-input`** a négy tervező forrás-pontra (`cycle_open_sources`, `spec_sources`, `plan_code_sources`, `plan_test_sources`) és a `before_doc_sync`-re kötve az LLD- (és HLD-) sorban álló oldalt minden ponton frissen olvassa; a szövege a futás git elől rejtett `pages/` mappájába kerül, a commitolt nyom az oldal verziója. A `check` oldalanként lekéri a címet és a verziót.
+- **A `design-input`** a tervező forrás-pontokra (`project_setup_sources`, `cycle_open_sources`, `spec_sources`, `plan_code_sources`, `plan_test_sources`) és a `before_doc_sync`-re kötve az LLD- (és HLD-) sorban álló oldalt minden ponton frissen olvassa; a szövege a futás git elől rejtett `pages/` mappájába kerül, a commitolt nyom az oldal verziója. A `check` oldalanként lekéri a címet és a verziót.
 - **A `doc-sync`** az `after_doc_sync`-en (50): az interjú megkérdezi, mit szinkronizáljon (a generált dokumentumokat — ajánlott — és/vagy a teszt-leltárt), a projekt Confluence-mappáját (a `conventions.md` sorába) és a `title_prefix`-et (a projekt nevét ajánlva); a mappa alatt a plugin a `<előtag> — docs-alespec-autogenerated` (és a `<előtag> — testinventory-alespec-autogenerated`) mappát tartja, minden ciklusban ugyanazt. A `check` lekéri a mappát (`401` / `403`: a token vagy a jog; `404`: hibás cím), és megmondja, melyik mappáját hozza létre az első futás.
 
 A kész configok: [`confluence-docbridge`](#confluence-docbridge).

@@ -3,14 +3,16 @@
 Read by the model during `/as-project-setup <instance>`. Ask one question at a time; for every
 question say in one sentence what it is about and give your recommendation. Write the instance's
 `.alespec-plugins/<instance>/config.json` (`run` and `plugin_settings`) and the Confluence lines of
-`conventions.md`; never ask for and never write a secret value.
+`conventions.md`; never ask for and never write a secret value. In an empty project (no
+`conventions.md` yet) the setup creates the file in its `plugins-only` state with only these lines
+(the rule of `/as-project-setup`, "Plugins in an empty project").
 
 What the plugin does: it is the bridge between the repository and Confluence, in two roles — **one
 instance per role**, both from this one code, with one shared Confluence account and token:
 
 | role | what it does | its address in `conventions.md` | its anchors |
 |---|---|---|---|
-| `design-input` | reads the design documents (LLD, HLD) **live from Confluence** at every phase that plans from them; the repository never holds a copy | the `**LLD …:**` and `**HLD …:**` lines (a page URL) | `cycle_open_sources`, `spec_sources`, `plan_code_sources`, `plan_test_sources`, `before_doc_sync` |
+| `design-input` | reads the design documents (LLD, HLD) **live from Confluence** at every phase that plans from them; the repository never holds a copy | the `**LLD …:**` and `**HLD …:**` lines (a page URL) | `project_setup_sources`, `cycle_open_sources`, `spec_sources`, `plan_code_sources`, `plan_test_sources`, `before_doc_sync` |
 | `doc-sync` | publishes the generated documents after the green doc-sync gate, one page each, into its own folders under the project's Confluence folder, updating each page in place | the `**Generated docs in Confluence:**` line (a folder or page URL) | `after_doc_sync` |
 
 The script reads and writes Confluence; the model never calls it. Neither role runs on CI.
@@ -34,13 +36,14 @@ instance's `plugin_settings`.
 The role decides the anchors; write them into `run` and show them, e.g.
 
 ```
-13-docbridge-design-input → cycle_open_sources (20), spec_sources (20), plan_code_sources (20),
-                            plan_test_sources (20), before_doc_sync (50)
+13-docbridge-design-input → project_setup_sources (20), cycle_open_sources (20), spec_sources (20),
+                            plan_code_sources (20), plan_test_sources (20), before_doc_sync (50)
 06-docbridge-doc-sync     → after_doc_sync (50)
 ```
 
-`design-input`: at the source anchors the page's text is a mandatory source of the phase (01 plans
-the cycles from it, 02 the requirements, 03a / 03b the plans); at `before_doc_sync` it is the
+`design-input`: at the source anchors the page's text is a mandatory source of the phase (the second
+run of `/as-project-setup` proposes the stack, the architecture, the tests and the deploy from it,
+01 plans the cycles from it, 02 the requirements, 03a / 03b the plans); at `before_doc_sync` it is the
 design intent of the design-drift comparison. The text goes into the run's `pages/` folder, hidden
 from git — never committed; the committed trace is the page's title, URL and version per phase,
 and a version change during the cycle is a `⚠` warning. `doc-sync`: the doc-sync gate is green at

@@ -302,7 +302,7 @@ def _preflight(ctx):
 def _catalog(ctx):
     """E24, E5c, E5d, E17 — ismeretlen pont: a példány `FAIL_FATAL` a javasolt névvel, a
     `--preflight` megáll; minden katalógusbeli pont fut (a „még nincs megvalósítva”
-    figyelmeztetés nem jön elő, a `catalog` mind a 38 pontot ✓-gal mutatja); kikapcsolt példány
+    figyelmeztetés nem jön elő, a `catalog` mind a 39 pontot ✓-gal mutatja); kikapcsolt példány
     nem fut (a takarítása sem); hiányzó kód: `FAIL_FATAL` az `install-plugin` parancsával; rossz
     példánynév: hiba; a plugin-fa mindet jelöli."""
     problems = []
@@ -335,8 +335,8 @@ def _catalog(ctx):
         problems.append("a plugin-fa alján nincs az install-plugin útmutatója a projekt útjával")
     r = _run(ctx, root, codes, "catalog", script="plugin_loader.py")
     rows = [ln.split("\t") for ln in r.stdout.splitlines() if ln.strip()]
-    if len(rows) != 38 or any(len(row) != 3 or row[2] != "✓" for row in rows):
-        problems.append(f"a `catalog`: nem mind a 38 pont ✓ ({len(rows)} sor)")
+    if len(rows) != 39 or any(len(row) != 3 or row[2] != "✓" for row in rows):
+        problems.append(f"a `catalog`: nem mind a 39 pont ✓ ({len(rows)} sor)")
     for src in ("spec_sources", "plan_code_sources", "plan_test_sources"):
         if not any(len(row) == 3 and row[1] == src and row[2] == "✓" for row in rows):
             problems.append(f"a `catalog`-ban nincs (✓) `{src}`")
@@ -611,7 +611,7 @@ def _deploy_attempts(ctx):
 
 # ── a pontok a telepített skillekben ────────────────────────────────────────────
 
-SKILL_OF_PHASE = {"cycle_open": "01-add-cycles", "spec": "02-write-spec", "plan_code": "03a-write-code-plan",
+SKILL_OF_PHASE = {"project_setup": "00-project-setup", "cycle_open": "01-add-cycles", "spec": "02-write-spec", "plan_code": "03a-write-code-plan",
                   "plan_test": "03b-write-test-plan", "tasks": "04-write-tasks", "analyze": "05-analyze",
                   "implement": "06-implement", "validate": "07-validate", "doc_sync": "08-doc-sync",
                   "merge_deploy_test": "09-merge-deploy-test", "create_pr": "09a-create-pr", "merge": "09b-merge",
@@ -1080,6 +1080,38 @@ def _src_new_anchors(ctx):
     return done(ctx, problems)
 
 
+def _src_setup_point(ctx):
+    """E14 — a ciklus nélküli `project_setup_sources` (a `/as-project-setup` második futása): `--cycle-dir`
+    nélkül fut, a mappa `specs/project-setup/plugins/project_setup_sources/attempt-01/<példány>/`, a bemenetben
+    nincs `cycle`, a pont fázisa `project_setup`; a bukás `exit 1` (`source-failed:`, a `SOURCE-RETRY` parancsa
+    `--cycle-dir` nélkül), a `--mark-stopped` után a következő hívás új kísérlet, a sikeres futás `exit 0`."""
+    problems = []
+    point = "project_setup_sources"
+    root, codes = _project(ctx, name="setup-point")
+    _instance(root, "01-design", "probe", run=[(point, 10)], settings={"status": "FAIL_FATAL"})
+    _instance(root, "02-kb", "probe", run=[(point, 20)])
+    r = _run(ctx, root, codes, "--point", point)
+    expect(r, 1, 'source-failed: "01-design"', "SOURCE-RETRY: 1/3", "--attempt 2 --only 01-design",
+           problems=problems, label="bukás")
+    if "--cycle-dir" in r.stdout + r.stderr:
+        problems.append("a ciklus nélküli pont parancsában `--cycle-dir` áll")
+    base = root / "specs" / "project-setup" / "plugins" / point
+    inp = base / "attempt-01" / "02-kb" / "input.json"
+    if not inp.is_file():
+        problems.append("a mappa nem `specs/project-setup/plugins/project_setup_sources/attempt-01/<példány>/`")
+    else:
+        data = json.loads(inp.read_text(encoding="utf-8"))
+        if "cycle" in data or (data.get("point") or {}).get("phase") != "project_setup":
+            problems.append(f"a bemenet: cycle={data.get('cycle')!r}, point={data.get('point')!r}")
+    expect(_run(ctx, root, codes, "--point", point, "--mark-stopped"), 0, problems=problems, label="--mark-stopped")
+    _instance(root, "01-design", "probe", run=[(point, 10)])
+    r = _run(ctx, root, codes, "--point", point)
+    expect(r, 0, problems=problems, label="új kísérlet, PASS")
+    if not (base / "attempt-02" / "01-design" / "result.json").is_file():
+        problems.append("a megállás utáni hívás nem az `attempt-02/`-ben futott")
+    return done(ctx, problems)
+
+
 def _warnings(ctx):
     """E5b — a válasz `warnings` mezője: `PASS` és `SKIPPED` mellett is `⚠ <példány>: <szöveg>` sor, és a
     `plugin-run-summary.json`-ban; a `warnings` nélküli válasz a mai módon fut; a nem lista `warnings`
@@ -1378,6 +1410,7 @@ CASES = [
     ("analyze-gate-check/src1-section-without-run", _src1_section_without_run),
     ("analyze-gate-check/src1-two-instances-retry", _src1_two_instances_retry),
     ("plugin-run/source-point-new-anchors", _src_new_anchors),
+    ("plugin-run/source-point-project-setup", _src_setup_point),
     ("plugin-run/warnings", _warnings),
     ("plugin-run/on-fatal-ask", _on_fatal_ask),
     ("plugin-run/skip-in-ci-model", _skip_in_ci_model),

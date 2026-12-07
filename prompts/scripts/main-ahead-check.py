@@ -2,6 +2,12 @@
 """A fázis belépője — a közös `context-check` blokk hívja minden fázis-skill elején,
 LLM nélkül, egyetlen hívással. Hét vizsgálat, ebben a sorrendben:
 
+  0. a félkész `conventions.md` (`**Setup state:** plugins-only` — mindig angolul): egy üres
+     projektben a plugin-beállítás hozta létre a pluginok saját soraival, a projekt-beállítás még
+     nem futott végig → `exit 1`, a `/as-project-setup` paranccsal (CI-ben és a fő ágon is). A
+     formátum-jelölőt és a kötött mezőket ilyenkor nem kéri számon (a fájl szándékosan félkész).
+     Kivétel az `as-project-setup` (ő fejezi be) és az `as-help`; az `as-cycle-status` csak
+     figyelmeztet;
   1. a `conventions.md` formátum-jelölője (`Konvenciók formátuma: 5`): hiányzik vagy
      régebbi → `exit 1`, a `/as-project-setup frissítés` (en: `update`) paranccsal.
      Kivétel az `as-project-setup` és az `as-synchronize` (a fő ág frissített
@@ -109,7 +115,8 @@ Formátum-mód (a CI-belépő `CE-PRE`-je hívja, a drága ágens-futás előtt)
 
   main-ahead-check.py --format-only [--conventions conventions.md]
 
-  Önálló mód, `--skill` nélkül: a formátum-jelölőt és a kötött mezők értékét nézi (ugyanaz
+  Önálló mód, `--skill` nélkül: a félkész állapotot (`Setup state: plugins-only` → `exit 1`), a
+  formátum-jelölőt és a kötött mezők értékét nézi (ugyanaz
   az összevetés, mint az 1. és az 1b. lépésé), kivétel nélkül — a felfüggesztést, az
   `undecided` mezőket, a quick-flow-t és a fő ág előresietését nem. Sikerkor egy sorban a
   talált jelölő-értéket írja ki; régi vagy hiányzó jelölőnél, illetve hibás kötött mezőnél a
@@ -123,7 +130,7 @@ Kilépő kódok:
   0 = rendben (a 3. lépés deploy-figyelmeztetése mellett is) · nem jár előrébb · kivételes skill · CI-futás · No-VCS · a fő branch
       nem található · a `fetch` nem sikerült (figyelmeztetéssel) · az
       `as-cycle-status` (ott csak figyelmeztet)
-  1 = régi formátumú `conventions.md` · nem megengedett kötött érték · felfüggesztett ciklus · el nem döntött szükséges
+  1 = félkész `conventions.md` (`Setup state: plugins-only`) · régi formátumú `conventions.md` · nem megengedett kötött érték · felfüggesztett ciklus · el nem döntött szükséges
       mező · a quick-flow visszatérésekor a ciklus mappáján kívüli változás · a fő branch
       előrébb jár: a kimenet a tény, a javaslat és a parancs
   2 = használati hiba (a quick-flow írási határának mérése sem futott le)
@@ -137,9 +144,12 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 from lang_keys import commands, fld, load_keys, st, ui  # noqa: E402
-from doc_parsers import (CONVENTIONS_FORMAT, SKILL_REQUIRED_FIELDS, UNDECIDED_FIELDS,  # noqa: E402
-                         bound_error_line, bound_field_errors, deploy_state, lld_pointer, test_conventions_state,
-                         undecided_fields)
+from doc_parsers import (CONVENTIONS_FORMAT, SETUP_PLUGINS_ONLY, SKILL_REQUIRED_FIELDS,  # noqa: E402
+                         UNDECIDED_FIELDS, bound_error_line, bound_field_errors, deploy_state, lld_pointer,
+                         setup_state, test_conventions_state, undecided_fields)
+
+# a félkész (`Setup state: plugins-only`) `conventions.md` mellett is futhat: ő fejezi be · a súgó
+SETUP_STATE_EXEMPT = {"project-setup", "help"}
 
 # ő vezeti át a régi formátumot · a szinkron hozza át a fő ág frissített `conventions.md`-jét (a jelölőt
 # és a kötött mezőket nem használja; ha utána is régi, a következő fázis belépője megáll)
@@ -383,12 +393,33 @@ def format_value(conventions):
     return value, number, number is not None and number >= CONVENTIONS_FORMAT
 
 
+def plugins_only(conventions):
+    """A `conventions.md` félkész-e (`Setup state: plugins-only`)."""
+    try:
+        text = Path(conventions).read_text(encoding="utf-8")
+    except OSError:
+        return False
+    return setup_state(text) == SETUP_PLUGINS_ONLY
+
+
+def setup_state_gate(skill, conventions):
+    """0. lépés — a félkész `conventions.md`. (kilépő kód | None a folytatáshoz)."""
+    if skill in SETUP_STATE_EXEMPT or not plugins_only(conventions):
+        return None
+    warn_only = skill in WARN_ONLY
+    print(("⚠ " if warn_only else "⛔ ") + ui("mac_setup_plugins_only"))
+    return 0 if warn_only else 1
+
+
 def check_format_only(args):
-    """`--format-only` — a CI-belépő formátum-próbája: kivétel nélkül csak a jelölő."""
+    """`--format-only` — a CI-belépő formátum-próbája: kivétel nélkül a félkész állapot és a jelölő."""
     conventions = conventions_path(args.conventions)
     if not conventions.is_file():
         print(ui("rt_no_conventions", conventions_path=conventions), file=sys.stderr)
         return 2
+    if plugins_only(conventions):
+        print(ui("mac_setup_plugins_only_ci"))
+        return 1
     value, number, current = format_value(conventions)
     if not current:
         print(ui("mac_old_format_ci", v1=fld("f_conventions_format"), v2=CONVENTIONS_FORMAT,
@@ -674,6 +705,14 @@ def main():
     conventions = conventions_path(args.conventions)
     top = out(["rev-parse", "--show-toplevel"], None)
     root = Path(top) if top else Path.cwd()
+    if plugins_only(conventions):
+        # a félkész fájl: a megállás (vagy a kivételes skill) — a formátumot és a kötött mezőket nem
+        # kéri számon; a kivételes skill a többi vizsgálatot sem kapja (a fájl szándékosan félkész)
+        rc = setup_state_gate(skill, conventions)
+        if rc is not None:
+            return rc
+        print(ui("mac_exempt", skill=args.skill))
+        return 0
     rc = format_gate(skill, conventions)
     if rc:
         return rc
