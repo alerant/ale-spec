@@ -694,6 +694,119 @@ def _test_latest(ctx):
     return done(ctx, problems)
 
 
+SETUP_SHEET = {
+    "vcs": "git", "main_branch": "ok", "branch_naming": "ok", "provider": "local", "repo_url": "ok",
+    "merge_type": "ok", "overview": "Egy kis demó szolgáltatás.", "language": "Python", "runtime": "CPython 3.12",
+    "framework": "—", "package_manager": "pip", "build_tool": "—", "containerization": "ok",
+    "test_framework": "pytest", "test_categories": "unit", "run_command.unit": "python3 -c pass",
+    "run_env.unit": "ok", "test_glob.unit": "tests/**/test_*.py", "implement_checks": "none",
+    "architecture": "none — egyetlen modul", "ref_lld": "docs/lld.md", "ref_hld": "ok", "ref_api": "ok",
+    "ref_api_guideline": "ok", "ref_db": "ok", "ref_external": "ok", "ref_kb": "ok", "ref_confluence": "ok",
+    "test_conventions": "not-yet — a csapat később adja meg", "report": "undecided", "pr_submission": "ok",
+    "skip_pr_validation": "ok", "deploy_state": "ok", "trial_state": "ok", "https": "ok", "local_tls": "ok",
+    "issue_target": "undecided", "version": "ok", "version_sync": "ok", "gitignore_test_runs": "ok",
+    "deploy_conditions": "ok", "dev_deploy_validate": "ok", "support_code": "ok"}
+
+
+def _setup_engine(ctx):
+    """`./alespec setup-engine` (E9): egy üres projekten a válaszlappal végigvezetve olyan `conventions.md`-t
+    renderel, amelyre a `conventions-check.py values` és a `run-tests.py --deploy-state --allow-undecided`
+    `exit 0`; a félbehagyott lap után a teljes lap onnan folytat (nem kérdez újra); a `finish` a beállítás
+    ágán commitol, és törli az állapotfájlokat; a mag nem lehet `undecided`; a szakasz-mód csak a szakasz
+    kérdéseit adja; a `frissítés` a régi formátumot a `conventions-check.py upgrade`-del vezeti át."""
+    import json
+    problems = []
+    root, err = install(ctx, "hu")
+    if err:
+        return Result("fail", err)
+    scripts = root / ".claude" / "scripts"
+    if not (scripts / "conventions-template.md").is_file():
+        problems.append("a telepítő nem írta ki a conventions-template.md-t")
+    sheet = ctx.workdir / "sheet.json"
+    half = ctx.workdir / "half.json"
+    sheet.write_text(json.dumps(SETUP_SHEET, ensure_ascii=False), encoding="utf-8")
+    half.write_text(json.dumps(dict(list(SETUP_SHEET.items())[:10]), ensure_ascii=False), encoding="utf-8")
+    r = alespec(ctx, root, "setup-engine", "next")
+    expect(r, 0, "[vcs]", "Ajánlás: git", problems=problems, label="next")
+    r = alespec(ctx, root, "setup-engine", "answer", "architecture", "undecided")
+    expect(r, 2, "most kell dönteni", problems=problems, label="a mag nem undecided")
+    # a modell javaslat-fájlja (M1–M7): az érvényes bejegyzés ajánlás, a sémán kívüli kimarad
+    (root / ".alespec-requests" / "setup-proposals.json").write_text(json.dumps({
+        "architecture": {"value": "api: végpontok -> service; service: üzleti logika -> —", "reason": "a kódból"},
+        "overview": "nem objektum"}, ensure_ascii=False), encoding="utf-8")
+    r = alespec(ctx, root, "setup-engine", "next")
+    expect(r, 0, "„overview” bejegyzése nem a séma szerinti", problems=problems, label="javaslat-séma")
+    r = alespec(ctx, root, "setup-engine", "answer", "architecture", "ok")
+    expect(r, 0, "service", problems=problems, label="javaslat elfogadva")
+    alespec(ctx, root, "setup-engine", "reset")
+    r = alespec(ctx, root, "setup-engine", "answer", "--answers", str(half))
+    expect(r, 1, "nincs válasz a lapon", problems=problems, label="félbehagyott lap")
+    state = json.loads((root / ".alespec-requests" / "setup-state.json").read_text(encoding="utf-8"))
+    first = dict(state["answers"])
+    r = alespec(ctx, root, "setup-engine", "answer", "--answers", str(sheet))
+    expect(r, 0, "minden kérdés megválaszolva", problems=problems, label="teljes lap")
+    state = json.loads((root / ".alespec-requests" / "setup-state.json").read_text(encoding="utf-8"))
+    if any(state["answers"].get(k) != v for k, v in first.items()):
+        problems.append("a folytatás felülírta a korábbi válaszokat")
+    r = alespec(ctx, root, "setup-engine", "table")
+    expect(r, 0, "| T06 |", "NEM ALKALMAZVA", problems=problems, label="table")
+    pending = root / ".alespec-requests" / "conventions-pending.md"
+    if "**Dátum:**" not in (pending.read_text(encoding="utf-8") if pending.is_file() else ""):
+        problems.append("a conventions-pending.md nem a Dátum-sorral készült")
+    r = alespec(ctx, root, "setup-engine", "render")
+    expect(r, 0, "conventions.md", problems=problems, label="render")
+    conv = (root / "conventions.md").read_text(encoding="utf-8") if (root / "conventions.md").is_file() else ""
+    for needle in ("Egy kis demó szolgáltatás.", "**LLD (Low Level Design):** docs/lld.md",
+                   "**Deploy állapota:** `undecided`", "| unit | gyors | — | `python3 -c pass` |",
+                   "nincs előírás — egyetlen modul"):
+        if needle not in conv:
+            problems.append(f"a renderelt conventions.md-ből hiányzik: {needle}")
+    for args, label in ((["conventions-check.py", "values"], "values"),
+                        (["run-tests.py", "--deploy-state", "--allow-undecided"], "deploy-state")):
+        r = ctx.run(["python3", str(scripts / args[0]), *args[1:]], cwd=root)
+        expect(r, 0, problems=problems, label=label)
+    r = alespec(ctx, root, "setup-engine", "check")
+    expect(r, 0, "A minőségi ellenőrzés zöld", problems=problems, label="check")
+    r = alespec(ctx, root, "setup-engine", "finish")
+    expect(r, 0, "Commitolva", "/as-project-setup deploy", problems=problems, label="finish")
+    branch = git(root, "branch", "--show-current").stdout.strip()
+    if branch != "feature/project-setup":
+        problems.append(f"a finish nem a beállítás ágán commitolt: {branch}")
+    left = [n for n in ("setup-state.json", "setup-proposals.json", "conventions-pending.md")
+            if (root / ".alespec-requests" / n).exists()]
+    if left:
+        problems.append(f"a finish után megmaradt: {left}")
+    # a szakasz-mód: csak a szakasz kérdései
+    r = alespec(ctx, root, "setup-engine", "next", "--section", "deploy", "--json")
+    expect(r, 0, problems=problems, label="szakasz")
+    try:
+        if json.loads(r.stdout)["id"] != "deploy_state":
+            problems.append(f"a deploy szakasz első kérdése nem a deploy_state: {r.stdout[:120]}")
+    except (ValueError, KeyError):
+        problems.append(f"a szakasz-mód kimenete nem JSON: {r.stdout[:120]}")
+    for qid, val in (("deploy_state", "not-needed — nincs telepítés"), ("trial_state", "not-needed — nincs"),
+                     ("deploy_conditions", "none"), ("dev_deploy_validate", "no — nincs dev-környezet")):
+        alespec(ctx, root, "setup-engine", "answer", qid, val)
+    r = alespec(ctx, root, "setup-engine", "next")
+    expect(r, 0, "Minden kérdés megválaszolva", problems=problems, label="szakasz vége")
+    r = alespec(ctx, root, "setup-engine", "render")
+    conv = (root / "conventions.md").read_text(encoding="utf-8")
+    if "**Deploy állapota:** `not-needed — nincs telepítés`" not in conv or "Egy kis demó" not in conv:
+        problems.append("a szakasz-mód nem a meglévő conventions.md-t írta át")
+    alespec(ctx, root, "setup-engine", "reset")
+    # a frissítés: régi formátum-jelölő → upgrade
+    (root / "conventions.md").write_text(conv.replace("**Konvenciók formátuma:** 8", "**Konvenciók formátuma:** 7"),
+                                         encoding="utf-8")
+    r = alespec(ctx, root, "setup-engine", "next", "--update")
+    expect(r, 0, "[upgrade]", problems=problems, label="update")
+    r = alespec(ctx, root, "setup-engine", "answer", "upgrade", "yes")
+    r = alespec(ctx, root, "setup-engine", "render")
+    expect(r, 0, "upgrade --apply", problems=problems, label="update render")
+    if "**Konvenciók formátuma:** 8" not in (root / "conventions.md").read_text(encoding="utf-8"):
+        problems.append("a frissítés nem vitte a jelölőt a mai formátumra")
+    return done(ctx, problems)
+
+
 CASES = [
     ("alespec-cli/help", _help),
     ("alespec-cli/wrapper-branches", _wrapper_branches),
@@ -708,4 +821,5 @@ CASES = [
     ("alespec-cli/agent-m9-tty", _agent_m9_tty),
     ("alespec-cli/doctor-secrets", _doctor_secrets),
     ("alespec-cli/test-latest", _test_latest),
+    ("alespec-cli/setup-engine", _setup_engine),
 ]

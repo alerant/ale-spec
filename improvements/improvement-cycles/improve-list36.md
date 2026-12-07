@@ -550,6 +550,28 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
   (E8), `alespec-cli/test-latest` (E7) zöld; az érintett 53 eset, a paritás (alap, `--strict`), a doksi-fa, a
   termékszöveg zöld. A teljes T0 (`20261207T225226Z-dev`): 547 zöld, 144 piros — mind a 144 a
   telepítési eset referencia-jegyzéke (a `P1` óta várt eltérés, a `P8` fogadja el).
+- 2026-12-08 — `P6` kész: `setup-engine.py` (állapotgép a lemezen) és a `./alespec setup-engine` (`setup_engine_cli.py`).
+  `next [--section] [--update] [--json]` a kérdést kontextussal, lehetőségekkel, ajánlással és az okával adja (repóból
+  felismerve · a modell javaslata · a keret alapértéke); `answer <id> <érték>` (`ok` = az ajánlás; `answer table ok` = a
+  javasolt értékes tábla egy jóváhagyással; `answer --answers <lap>` sorban az első hiányzóig, ott `exit 1`); a mag és az
+  előfeltétel nem lehet `undecided` (`exit 2`). Állapot: `setup-state.json`; a modell javaslatai (M1–M7):
+  `setup-proposals.json` (`{"<id>": {"value", "reason"}}`, a sémán kívüli bejegyzés figyelmeztetéssel kimarad); a `table`
+  a `conventions-pending.md`-t írja (a `**Dátum:**` sorral). `render`: a `conventions.md` a `conventions-template.md`-ből,
+  amelyet a telepítő a projekt nyelvén a scriptek mellé ír (`write_conventions_template`) — eltérés a 3. fejezet
+  `alespec-blocks/` gondolatától: a `lang-keys.json` mintája egyszerűbb, és a skill-hívások előtagját a motor teszi rá —;
+  szakasz-módban a meglévő fájl; a `specs/test-conventions.md`, a `VERSION`, a `.gitignore`, a `secret-exceptions.txt`, az
+  `alespec-issue.env`, a `sonar-local` és a `command` példányok a `plugin setup`-pal; `--update`: `conventions-check.py
+  upgrade --apply`. `check`: `conventions-check.py values`, `run-tests.py --deploy-state --allow-undecided` és `--lint`,
+  `plugin_loader.py list`, az `/as-add-cycles` belépője, a próbák (a provider CLI hozzáférése, `plugin check --all`, a
+  `.ci` önellenőrzése — figyelmeztetésként), a mezők ellentmondásai. `finish`: a `setup-branch.py`-on át (a fő ágon soha
+  nem commitol — az első próbán a commit még a `main`-re ment, ezért került be), `cycle-01: 00-project-setup`, a nyitott
+  sorok a parancsukkal, az állapotfájlok törölve. A provider a nyilvántartás `git_provider` mezőjéből jön (ugyanaz, amit az
+  `alespec-version.py --json` ad). Doksi: a két script-tábla, a `.alespec-requests/` és a `lang-keys.json` mondata, a
+  `requests-readme.md` (hu, en). T0: `alespec-cli/setup-engine` (E9: a félbehagyott, majd a teljes válaszlap — nem kérdez
+  újra —, `values` és `--deploy-state` `exit 0`, `check` zöld, `finish` a `feature/project-setup` ágon, a javaslat-fájl
+  sémája, a szakasz-mód, a `frissítés` 7 → 8) zöld; a `se_` előtag a paritás-ellenőrző script-üzenetei közé. A teljes T0
+  (`20261207T231101Z-dev`): 547 zöld, 145 piros — 144 a telepítési manifest (a `P8` fogadja el), egy a
+  `static/script-messages` (két argparse-súgó a nyelvi táblán kívül) — javítva, újrafuttatva, zöld.
 
 ## 8. Végrehajtási utasítás
 

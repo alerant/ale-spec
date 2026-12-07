@@ -317,6 +317,7 @@ def copy_helper_scripts(src_dir, scripts_dest):
         write_tracked(scripts_dest / script_src.name, script_src.read_bytes(),
                       executable=script_src.suffix in (".py", ".sh"))
     write_lang_keys(src_dir, scripts_dest)
+    write_conventions_template(src_dir, scripts_dest)
     write_phase_close_links(src_dir, scripts_dest)
     copy_installed_plugins(src_dir, scripts_dest)
     # Az `alespec-issue.py next` ebből hozza létre a `.alespec-issues/README.md`-t, amikor
@@ -662,6 +663,15 @@ def write_lang_keys(src_dir, scripts_dest):
     payload = {"lang": PROJECT_LANG}
     payload.update(keys)
     write_tracked(scripts_dest / "lang-keys.json", json.dumps(payload, ensure_ascii=False, indent=2) + "\n")
+
+
+def write_conventions_template(src_dir, scripts_dest):
+    """A `conventions.md` sablonja a PROJEKT nyelvén, a scriptek mellé (`conventions-template.md`): ebből
+    renderel a beállítás motorja (`setup-engine.py`). A skill-hívások előtagját a motor teszi rá
+    (`lang_keys.commands`), ezért a fájl platformtól független."""
+    text = _read_shared_include(src_dir, "lang/00-project-setup.md#conventions-sablon")
+    text = resolve_lang_tokens(text, src_dir)
+    write_tracked(scripts_dest / "conventions-template.md", text.strip("\n") + "\n")
 
 # ── Közös leírás-részletek build-time inline-olása a skillekbe (BD13/BD14) ────
 # A skillek `<!-- INCLUDE:shared/<fájl> -->` markert tartalmazhatnak. Mivel a
