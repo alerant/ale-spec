@@ -58,7 +58,7 @@
 | [`list32`](improvement-cycles/improve-list32.md) | `list32` — A `testmo` gyári plugin: a validálás eredményei és a teszt-forgatókönyvek a Testmo-ban | `Merged to main` (2026-11-29) | `improve-list32` | 2026-11-29 | 2026-11-29 `be7eab9` | — | beolvasztva a `main`-be, új GitHub-release nélkül |
 | [`list33`](improvement-cycles/improve-list33.md) | `list33` — Gyakorló mód: `install.sh --training-mode`, percek alatt lefutó analyze és validate | `Merged to main` (2026-11-29) | `improve-list33` | 2026-11-29 | 2026-11-29 `cb0a6c8` | — | beolvasztva a `main`-be, új GitHub-release nélkül |
 | [`list34`](improvement-cycles/improve-list34.md) | `list34` — A telepítés kipróbálása a validálásban: ciklusonkénti döntés a terv írásakor; forrás-pontok a spec- és terv-íráshoz | `Merged to main` (2026-12-05) | `improve-list34` | 2026-11-29 | 2026-12-05 `1d7fa41` | — | a keret-teszt a `list35` végén fut |
-| [`list35`](improvement-cycles/improve-list35.md) | `list35` — Atlassian-bekötés: céges tudásbázis és projekt-dokumentáció Confluence-ből, a generált dokumentumok Confluence-be, Jira mint a ciklus bemenete és a jegyek léptetése; az `asdev` skillek angolul | `In implementation` (2026-12-05) | `improve-list35` | 2026-12-05 | — | — | a csomagok sorban, `P1`-től |
+| [`list35`](improvement-cycles/improve-list35.md) | `list35` — Atlassian-bekötés: céges tudásbázis és projekt-dokumentáció Confluence-ből, a generált dokumentumok Confluence-be, Jira mint a ciklus bemenete és a jegyek léptetése; az `asdev` skillek angolul | `Implementation done` (2026-12-07) | `improve-list35` | 2026-12-05 | — | — | minden csomag kész; az élő próbát a Felhasználó végezte az `adam-demo`-n, a végső állapotra a keret tesztje a Felhasználó döntésével később fut |
 
 ## Bug fixes
 

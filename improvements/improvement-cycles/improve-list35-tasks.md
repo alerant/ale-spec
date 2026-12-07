@@ -43,7 +43,7 @@
 - [x] `P9` — a `jira` plugin bővítése (1.1.0: több jegy, bejárás, `transition_map`)
 - [x] `P10` — az új `confluence` plugin
 - [x] `P11` — a dokumentáció és a kör-összefoglaló
-- [ ] `P12` — élő próba az `adam-demo`-n (teszt-jegyek megerősítés után)
+- [x] `P12` — élő próba az `adam-demo`-n (teszt-jegyek megerősítés után) — _a Felhasználó végezte, 2026-12-07_
 - [x] `P13` — a szabály alapú központosított zárás (`--ci-agent none`)
 
 ## C2. Elfogadási próbák
@@ -60,7 +60,7 @@
 - [x] `E8b` — a `jira` plugin 1.1.0 T0-esetei
 - [x] `E9` — a `confluence` plugin T0-esetei
 - [x] `E10` — a Dokumentáció szakasz és a söprés
-- [ ] `E11` — élő próba az `adam-demo`-n
+- [x] `E11` — élő próba az `adam-demo`-n — _a Felhasználó végezte, 2026-12-07; a keret tesztje a végső állapotra később fut_
 - [x] `E12` — a keret tesztje zöld
 - [x] `E13` — `--ci-agent none`: a telepítő, a `.ci/` README-je, a `09a` farka
 
