@@ -20,8 +20,8 @@
   "as-add-cycle-before-current": "alespec helper — an urgent, non-bug cycle before the running one: it and the later cycles move back by one, the running one is suspended.",
   "as-report-alespec-issue": "alespec helper — an analysis of the framework getting stuck, for its developers; no customer data goes out, with approval.",
   "as-synchronize": "alespec helper — synchronise a cycle: the fresh main branch, lifting a suspension, incorporating a bugfix.",
-  "as-cycle-status": "alespec helper — the phase state of the cycles on both paths; --write: the cycle-status.md of a cycle.",
-  "as-export-doc": "alespec helper — a versioned PDF from markdown docs (with mermaid diagrams) into the export/ folder.",
+  "as-cycle-status": "alespec helper — the phase state of the cycles on both paths; --write: the cycle-status.md of a cycle. In a terminal: ./alespec status",
+  "as-export-doc": "alespec helper — a versioned PDF from markdown docs (with mermaid diagrams) into the export/ folder. In a terminal: ./alespec export-doc",
   "as-quick-flow": "alespec quick-flow — a simplified three-phase flow for small tasks: spec-plan.md, tasks.md, implementation.",
   "as-small-change": "alespec small-change — a very small change that touches no behavior, without a cycle, with one approval (for a POC).",
   "as-validate-quick-flow": "alespec quick-flow validation — the mandatory closing step of the quick-flow: tests, static checks, review, fix loop.",
@@ -75,8 +75,8 @@
     "description": "A test-review diagnostician (it does not modify code or tests, it only writes its own output file): it measures the tests of the cycle against test-conventions.md, the spec and the plan, and writes into the round folder (test-report/validate/round-NN/test-review.md; Must fix / Suggested / Nice to have). It runs at the end of the green full round.",
     "role": "Test-review specialist agent"
   },
-  "as-version": "alespec helper — the installed ale-spec version in one line; --verify: the installed files, --check: a newer release.",
-  "as-help": "alespec helper — a question about using the framework (commands, settings, conventions.md, bug fixing, CI/CD), from the local docs.",
+  "as-version": "alespec helper — the installed ale-spec version; --verify: the installed files, --check: a newer release. In a terminal: ./alespec version",
+  "as-help": "alespec helper — a question about using the framework (commands, settings, bug fixing, CI/CD), from the local docs. The commands: ./alespec help",
   "as-plugin-agent-high": {
     "description": "The subagent of an `agent` plugin instance (high level): it judges from the cycle's files by the factory `agent` rule and the instance's task; it runs no commands, it writes only into `out_dir` (result.json).",
     "role": "Plugin subagent (high)"

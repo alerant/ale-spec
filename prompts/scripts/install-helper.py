@@ -590,6 +590,16 @@ def copy_ci_scripts(src_dir, dest_path):
     AFTER_INSTALL.append(lambda: print(f"  CI entry points: {ci_dest} (agent: {CI_AGENT}{extra})"))
 
 
+def write_cli_entry(src_dir, dest_path):
+    """A projekt parancssora a gyökérben: `alespec` (bash, futtatható) és `alespec.ps1`
+    (Windows). Megosztott keretfájl (`FIXED_FRAMEWORK_PATHS`): minden platform nyilvántartja, a
+    tartalma platformtól független — a burok bármely telepített platform scripts-mappáját
+    megtalálja, és ott az `alespec_cli.py`-t futtatja."""
+    cli_src = Path(src_dir) / "prompts" / "cli"
+    write_tracked(Path(dest_path) / "alespec", (cli_src / "alespec").read_bytes(), executable=True)
+    write_tracked(Path(dest_path) / "alespec.ps1", (cli_src / "alespec.ps1").read_bytes())
+
+
 def write_lang_keys(src_dir, scripts_dest):
     """A `status-keys.json` PROJEKT-nyelvi szeletét a scriptek MELLÉ írja
     `lang-keys.json` néven (10.6). Ebből dolgozik a `lang_keys.py` betöltő, így a
@@ -1945,7 +1955,8 @@ INSTALL_SCHEMA = 2
 # A projekt gyökerébe írt keretfájlok rögzített útjai: a nevük a kereté, ezért egy
 # nyilvántartás nélkül talált példányuk sem ütköző fájl, és több platform közösen tartja
 # nyilván őket (a tartalmuk tervezetten azonos — „megosztott keretfájl”).
-FIXED_FRAMEWORK_PATHS = (".ci/*.sh", ".alespec-env/README.md", ".alespec-secrets/README.md",
+FIXED_FRAMEWORK_PATHS = ("alespec", "alespec.ps1",
+                         ".ci/*.sh", ".alespec-env/README.md", ".alespec-secrets/README.md",
                          ".alespec-hooks/README.md", ".alespec-tls/README.md",
                          ".alespec-issues/README.md", ".alespec-requests/README.md",
                          ".alespec-plugins/README.md",
@@ -3573,6 +3584,7 @@ def main():
     # A `.ci/` a projekt GYÖKERÉBE megy, nem az ágens-mappába (CE13) — ezért
     # a platform-ág UTÁN, egyszer, platformfüggetlenül.
     copy_ci_scripts(src_dir, dest_path)
+    write_cli_entry(src_dir, dest_path)
     refresh_alespec_readmes(src_dir, dest_path)
     install_alespec_docs(src_dir, dest_path)
     new_files, COLLECT = COLLECT, None

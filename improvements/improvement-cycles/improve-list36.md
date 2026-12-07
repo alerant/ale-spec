@@ -1,6 +1,6 @@
 # `list36` — `./alespec`: a projekt-beállítás és a plugin-kezelés scriptből, a modell csak ott, ahol ítélet kell
 
-> **Állapot:** `Végrehajtásra kész` (2026-12-07) — validálva két körben (33 lelet javítva, 4 döntés: `Q4`–`Q7`)
+> **Állapot:** `Végrehajtás alatt` (2026-12-07) — a csomagok végrehajtása folyik
 > **Branch:** `improve-list36`
 >
 > **A cél** (a Felhasználó, 2026-12-07, a 17-es ötletelés): a `/as-project-setup` ma modell-vezérelt skill;
@@ -465,6 +465,14 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
   `Q5` (Codex-ág + `ci_agent`), `Q6` (`Munkakönyvtár` mindkét táblában), `Q7` (a verzió-szinkron kis tábla).
 - 2026-12-07 — validálás, 2. kör: 10 lelet, mind javítható, javítva (sorszámok, a `ci_agent` a nyilvántartásba, a
   `Munkakönyvtár` oszlop helye és ellenőrzői, `E19`, hiányzó doksi-sorok); döntés nem kellett.
+- 2026-12-07 — `P1` kész: `prompts/cli/alespec` + `alespec.ps1` (a telepítő a gyökérbe írja, `FIXED_FRAMEWORK_PATHS`,
+  `write_cli_entry`), `alespec_cli.py` (`help`, `version`, `status`, `gate`, `export-doc`, `tls`; a többi parancs a saját
+  moduljából regisztrál), 12 `ui` kulcs két nyelven; a négy segéd-skill leírásában a `./alespec` parancsa; doksi:
+  `installation.md` (hu, en), `ale-spec-directory-structure.md`, a meta-prompt script-táblája. A súgó a skill
+  `name:` mezőjét írja, nem a mappa nevét (`as-00-project-setup` → `/as-project-setup`, a próba hozta). T0: új
+  `tests/lib/t0cli.py` (`alespec-cli/help`, `wrapper-branches`, `level1`, `shared-file`) zöld; a nyelvi paritás (alap,
+  `--strict`), a doksi-fa, a termékszöveg, a `script-messages` és a `T0/completeness` zöld. A referencia-manifest a
+  `P8`-ban fogadjuk el (addig a telepítési esetek az új gyökér-fájlok miatt eltérnek).
 
 ## 8. Végrehajtási utasítás
 

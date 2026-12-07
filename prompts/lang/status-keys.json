@@ -3261,7 +3261,19 @@
       "trr_nothing_fixed": "Egyetlen tétel sem javult (a javító ESZKALÁCIÓ / KÉRDÉS sorral tért vissza): nincs 2. kör — `training-round.py accept` (a tételek nyitva maradnak).",
       "trr_fixer_prompt": "  A javító utasítása — SZÓ SZERINT ezt add át, saját kiegészítés és korlátozás nélkül (a tétel teendőjét a munkalista mondja):\n  „Javító mód. Munkalista: {worklist} · a kör mappája: {round}. Javítsd a munkalista neked szóló tételeit, úgy, ahogy a munkalista leírja. A végén tételenként egy `JAVÍTVA:` vagy `ESZKALÁCIÓ:` sor.”",
       "pcm_doc_sync_open": "a doksi-szinkron nincs kész: kipipálatlan tétel vagy nyitott kérdés maradt ({items}) — pipáld ki a `doc-sync-plan.md` elvégzett tételeit (`[x]`), a még el nem végzetteket végezd el, a nyitott kérdést tedd fel, és hívd újra",
-      "pcm_src1_open": "a `06` nem zárható: a `{cycle}/test-report/implement/check-log.md` Források-alszakasza hiányos (SRC1) — {problems}. Írd be példányonként a sort (`- <példány>: <cím> — <URL>`, vagy `- <példány>: nincs forrás — <ok>`), majd zárd újra a fázist"
+      "pcm_src1_open": "a `06` nem zárható: a `{cycle}/test-report/implement/check-log.md` Források-alszakasza hiányos (SRC1) — {problems}. Írd be példányonként a sort (`- <példány>: <cím> — <URL>`, vagy `- <példány>: nincs forrás — <ok>`), majd zárd újra a fázist",
+      "cli_desc_version": "a telepített ale-spec verziója (--verify: a keretfájlok, --check: van-e újabb kiadás)",
+      "cli_desc_status": "a ciklusok fázis-állapota (egy ciklus: a mappája neve)",
+      "cli_desc_gate": "miért nem indul egy fázis — a fázisok belépőjének ellenőrzése",
+      "cli_usage_gate": "pl. {entry} gate --skill write-spec",
+      "cli_desc_export_doc": "verziózott PDF a markdown dokumentumokból az export/ mappába",
+      "cli_desc_tls": "helyi TLS-tanúsítványok a tesztekhez (.alespec-tls/)",
+      "cli_desc_help": "ez a lista: a parancsok és a fázis-skillek",
+      "cli_help_title": "ale-spec — a projekt parancssora ({entry} <parancs> [argumentumok])",
+      "cli_help_commands": "Parancsok:",
+      "cli_help_skills": "Fázis- és segéd-skillek (az ágensben):",
+      "cli_help_more": "Egy parancs részletei: {entry} <parancs> --help",
+      "cli_unknown_command": "Ismeretlen parancs: {name} — a parancsok listája: {entry} help"
     }
   },
   "en": {
@@ -6526,7 +6538,19 @@
       "trr_nothing_fixed": "No item was fixed (the fixer returned an ESCALATION / QUESTION line): no round 2 — `training-round.py accept` (the items stay open).",
       "trr_fixer_prompt": "  The prompt of the fixer — pass THIS VERBATIM, with no addition or restriction of your own (the work list says what each item needs):\n  \"Fix mode. Work list: {worklist} · round folder: {round}. Fix the items of the work list addressed to you, the way the work list describes them. At the end one `FIXED:` or `ESCALATION:` line per item.\"",
       "pcm_doc_sync_open": "the doc sync is not finished: an unticked item or an open question is left ({items}) — tick the done items of `doc-sync-plan.md` (`[x]`), do the ones not done yet, ask the open question, and call again",
-      "pcm_src1_open": "`06` cannot close: the Sources subsection of `{cycle}/test-report/implement/check-log.md` is incomplete (SRC1) — {problems}. Write one line per instance (`- <instance>: <title> — <URL>`, or `- <instance>: no source — <reason>`), then close the phase again"
+      "pcm_src1_open": "`06` cannot close: the Sources subsection of `{cycle}/test-report/implement/check-log.md` is incomplete (SRC1) — {problems}. Write one line per instance (`- <instance>: <title> — <URL>`, or `- <instance>: no source — <reason>`), then close the phase again",
+      "cli_desc_version": "the installed ale-spec version (--verify: the framework files, --check: is there a newer release)",
+      "cli_desc_status": "the phase state of the cycles (one cycle: its folder name)",
+      "cli_desc_gate": "why a phase does not start — the check of the phases' entry",
+      "cli_usage_gate": "e.g. {entry} gate --skill write-spec",
+      "cli_desc_export_doc": "a versioned PDF from the markdown documents into the export/ folder",
+      "cli_desc_tls": "local TLS certificates for the tests (.alespec-tls/)",
+      "cli_desc_help": "this list: the commands and the phase skills",
+      "cli_help_title": "ale-spec — the project's command line ({entry} <command> [arguments])",
+      "cli_help_commands": "Commands:",
+      "cli_help_skills": "Phase and helper skills (in the agent):",
+      "cli_help_more": "The details of a command: {entry} <command> --help",
+      "cli_unknown_command": "Unknown command: {name} — the list of commands: {entry} help"
     }
   }
 }

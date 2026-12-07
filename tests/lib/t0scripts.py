@@ -10948,6 +10948,9 @@ CASES += t0plugins_zap.CASES
 from . import t0plugins_testmo  # noqa: E402
 
 CASES += t0plugins_testmo.CASES
+from . import t0cli  # noqa: E402
+
+CASES += t0cli.CASES
 
 # ── training_banner — a gyakorló mód figyelmeztetése ─────────────────────────────
 
@@ -11334,7 +11337,7 @@ TB_GATE_SCRIPTS = ("analyze-gate-check", "validate-gate-check", "dod-check", "ro
 
 REQUIRED_SCRIPT_CASES = ("main-ahead-check", "git-preflight", "cycle-open", "phase-commit", "round-log",
                          "small-change-check", "list-format-check", "conventions-check", "review-diff", "cycle-ids",
-                         "cycle-renumber", "plugin-run", "external-review-check")
+                         "cycle-renumber", "plugin-run", "external-review-check", "alespec-cli")
 
 
 CASES += [

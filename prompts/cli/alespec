@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# ./alespec — the project's ale-spec command line (Linux, macOS, Git Bash on Windows).
+# Written by the ale-spec installer into the project root; reinstalling overwrites it — do not edit.
+# A thin wrapper: it finds an installed platform's scripts folder and runs `alespec_cli.py` there
+# with Python 3.9 or newer. Every command and message lives in `alespec_cli.py`.
+
+here="$(cd "$(dirname "$0")" && pwd)"
+
+# The platforms in a fixed order (claude, antigravity, codex, copilot, cursor): the first installed one.
+scripts=""
+for d in .claude .agents .codex .github .cursor; do
+  if [ -f "$here/$d/alespec-install.json" ] && [ -f "$here/$d/scripts/alespec_cli.py" ]; then
+    scripts="$here/$d/scripts"
+    break
+  fi
+done
+
+lang="en"
+if [ -n "$scripts" ] && grep -q '"lang": "hu"' "$scripts/lang-keys.json" 2>/dev/null; then
+  lang="hu"
+fi
+
+if [ -z "$scripts" ]; then
+  echo "alespec: no installed ale-spec platform in this project (.claude, .agents, .codex, .github, .cursor) — install it from the framework repository: ./install.sh --platform <name> --path <project>" >&2
+  echo "alespec: ebben a projektben nincs telepített ale-spec platform — telepítsd a keret repójából: ./install.sh --platform <név> --path <projekt>" >&2
+  exit 2
+fi
+
+py=""
+for c in python3 python; do
+  if command -v "$c" >/dev/null 2>&1 && "$c" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)' >/dev/null 2>&1; then
+    py="$c"
+    break
+  fi
+done
+
+if [ -z "$py" ]; then
+  if [ "$lang" = "hu" ]; then
+    echo "alespec: Python 3.9 vagy újabb kell — telepítsd (https://www.python.org/downloads/), és futtasd újra: ./alespec help" >&2
+  else
+    echo "alespec: Python 3.9 or newer is needed — install it (https://www.python.org/downloads/) and run again: ./alespec help" >&2
+  fi
+  exit 2
+fi
+
+exec "$py" "$scripts/alespec_cli.py" "$@"
