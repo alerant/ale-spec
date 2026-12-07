@@ -213,7 +213,7 @@ CENTRALIZED_GIT_PROVIDERS = ("github", "gitlab")
 # dokumentációjára mutat (`docs_ref`: a forrás címkéje, különben a commit SHA-ja, git
 # nélkül `main`), a projekt nyelvén. Az alap paraméterezhető (céges fork, tükör), és a
 # teljes sablon is megadható (GitLab `/-/blob/`, Bitbucket `/src/`).
-DOCS_BASE_URL = os.environ.get("ALESPEC_DOCS_BASE_URL") or "https://github.com/berkiadamalerant"
+DOCS_BASE_URL = os.environ.get("ALESPEC_DOCS_BASE_URL") or "https://github.com/alerant"
 DOCS_URL_TEMPLATE = ""
 # A telepítő által FUTTATVA kiválasztott Python-parancs (`--python-cmd`; Windowson gyakran
 # `py -3` vagy `python`, mert a `python3` ott sokszor a Store stubja). A telepített fában a

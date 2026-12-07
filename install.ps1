@@ -1431,7 +1431,7 @@ Parameters:
                          centralized only with -CiAgent none; a reinstall without it brings back the full
                          versions. Not for real projects.
   -DocsBaseUrl <URL>     the base of the documentation links in the closing messages
-                         (default: https://github.com/berkiadamalerant; also via the
+                         (default: https://github.com/alerant; also via the
                          environment variable ALESPEC_DOCS_BASE_URL)
   -DocsUrlTemplate <s>   the full link template, overrides the GitHub form:
                          with the {ref}, {lang}, {page}, {anchor} placeholders

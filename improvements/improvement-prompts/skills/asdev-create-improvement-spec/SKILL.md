@@ -104,9 +104,9 @@ No push. **If the round's source is a GitHub issue** (`Source:` line): after the
 language):
 
 ```bash
-GH_TOKEN="$(gh_token ale-spec)" env -u GITHUB_TOKEN gh label create in-progress --color 0075ca --description "Taken up by an improvement cycle" -R berkiadamalerant/ale-spec   # if missing
-GH_TOKEN="$(gh_token ale-spec)" env -u GITHUB_TOKEN gh issue edit <number> -R berkiadamalerant/ale-spec --add-label in-progress --remove-label reported
-GH_TOKEN="$(gh_token ale-spec)" env -u GITHUB_TOKEN gh issue comment <number> -R berkiadamalerant/ale-spec --body "Taken up: \`improve-listNN\`, \`improvements/improvement-cycles/improve-listNN.md\`."
+GH_TOKEN="$(gh_token ale-spec)" env -u GITHUB_TOKEN gh label create in-progress --color 0075ca --description "Taken up by an improvement cycle" -R alerant/ale-spec   # if missing
+GH_TOKEN="$(gh_token ale-spec)" env -u GITHUB_TOKEN gh issue edit <number> -R alerant/ale-spec --add-label in-progress --remove-label reported
+GH_TOKEN="$(gh_token ale-spec)" env -u GITHUB_TOKEN gh issue comment <number> -R alerant/ale-spec --body "Taken up: \`improve-listNN\`, \`improvements/improvement-cycles/improve-listNN.md\`."
 ```
 
 This is not a file write but an outward-facing step: without a yes it is skipped. The

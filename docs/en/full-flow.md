@@ -290,7 +290,7 @@ Run the command: `/as-add-cycles input: New cycle — OIDC login for the web fro
 Run the command: `/as-write-spec input: @specs/roadmap.md`
    → at most five questions with a proposal + the assumptions in one itemised approval (`all ok`) → answers → "the spec is ready, go" → spec.md (Ready for planning)
    → the phase's own sentence with the link of spec.md, then the closing message (the output of phase-close.py, the end of the answer): the commit line → the description of the next step:
-     The description of `/as-write-code-plan`: https://github.com/berkiadamalerant/ale-spec/blob/<tag>/docs/en/skills-and-agents.md#as-write-code-plan
+     The description of `/as-write-code-plan`: https://github.com/alerant/ale-spec/blob/<tag>/docs/en/skills-and-agents.md#as-write-code-plan
      → /clear, then /as-write-code-plan …
 
 #     (optional) external review on the draft of the spec, instead of the confirmation:

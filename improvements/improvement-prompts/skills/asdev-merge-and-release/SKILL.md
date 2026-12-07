@@ -71,9 +71,9 @@ commit's short SHA (in the round's language), and remove the `in-progress` label
 on the issue, that is not an error):
 
 ```bash
-GH_TOKEN="$(gh_token ale-spec)" env -u GITHUB_TOKEN gh issue close <number> -R berkiadamalerant/ale-spec --reason completed \
+GH_TOKEN="$(gh_token ale-spec)" env -u GITHUB_TOKEN gh issue close <number> -R alerant/ale-spec --reason completed \
   --comment "Fixed: \`<list>\`, merged into main: <merge-sha>."
-GH_TOKEN="$(gh_token ale-spec)" env -u GITHUB_TOKEN gh issue edit <number> -R berkiadamalerant/ale-spec --remove-label in-progress
+GH_TOKEN="$(gh_token ale-spec)" env -u GITHUB_TOKEN gh issue edit <number> -R alerant/ale-spec --remove-label in-progress
 ```
 
 If only part of an issue was fixed in the round, or part of it had already gone earlier, the
@@ -103,7 +103,7 @@ If the User asks for no release: ask whether `main` should be pushed (`git push 
 
 By the meta-prompt's "GitHub release" procedure, with the chosen `vX.Y.Z`:
 
-1. checking the token (`asdev-common.md` 5.: `ale-spec`, `berkiadamalerant/ale-spec`) — on
+1. checking the token (`asdev-common.md` 5.: `ale-spec`, `alerant/ale-spec`) — on
    `401` or a missing right, stop;
 2. `git tag -a vX.Y.Z -m "vX.Y.Z — <one sentence: which rounds, what matters>"`;
 3. regenerating the table (the tag appears in the release column),
@@ -119,7 +119,7 @@ By the meta-prompt's "GitHub release" procedure, with the chosen `vX.Y.Z`:
    ```
    the output is one `<URL>\t<list>` per line — one line per issue in the notes: with a
    `#<number>` link, its title and the project's code
-   (`GH_TOKEN="$(gh_token ale-spec)" env -u GITHUB_TOKEN gh issue view <number> --json title,labels -R berkiadamalerant/ale-spec`
+   (`GH_TOKEN="$(gh_token ale-spec)" env -u GITHUB_TOKEN gh issue view <number> --json title,labels -R alerant/ale-spec`
    — the code from the `project:` label), which round fixed it, and a half sentence about the
    fix (from the round's list); if only part of an issue was fixed, the line says so. With an
    empty output the section's only sentence is:
@@ -131,7 +131,7 @@ By the meta-prompt's "GitHub release" procedure, with the chosen `vX.Y.Z`:
    ```bash
    git push origin main && git push origin vX.Y.Z
    GH_TOKEN="$(gh_token ale-spec)" env -u GITHUB_TOKEN gh release create vX.Y.Z --verify-tag --latest \
-     --title "vX.Y.Z — <short title>" --notes-file <notes> -R berkiadamalerant/ale-spec
+     --title "vX.Y.Z — <short title>" --notes-file <notes> -R alerant/ale-spec
    ```
 6. if issues were closed at merge: one more comment on each with the version
    (`Released: vX.Y.Z`, in the round's language), with the same confirmation;
