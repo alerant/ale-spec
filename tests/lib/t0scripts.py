@@ -7338,6 +7338,44 @@ def _setup_branch(ctx):
     return done(ctx, problems)
 
 
+
+def _setup_branch_install_files(ctx):
+    """A friss telepítés commitolatlan keret-fájljai (`install_files.py`): a `00` git-preflightja nem
+    piszkos fának veszi őket (`branch` + `install_files`), a `setup-branch.py` a beállítás ágán commitolja
+    őket, a fő ág érintetlen; egy saját fájl vagy egy saját `.gitignore`-sor továbbra is `dirty`."""
+    problems = []
+    root = project(ctx, conventions(pr="yes"), remote=True, files={".gitignore": "target/\n"})
+    git(root, "add", "-A"); git(root, "commit", "-q", "-m", "gitignore"); git(root, "push", "-q", "origin", "main")
+    for rel, text in {".alespec-env/README.md": "x\n", ".alespec-hooks/sandbox.sh": "x\n", ".ci/README.md": "x\n"}.items():
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
+        (root / rel).write_text(text, encoding="utf-8")
+    with open(root / ".gitignore", "a", encoding="utf-8") as f:
+        f.write(".alespec-secrets/*\n!.alespec-secrets/README.md\n\n# ale-spec: agent files\n.claude/skills/\n")
+    r, d = _gp(ctx, root, "--cycle", "feature/project-setup")
+    if d.get("next") != "branch" or d.get("dirty") or len(d.get("install_files", [])) != 4:
+        problems.append(f"csak keret-fájlok: {d}")
+    r, d = _gp(ctx, root)
+    if d.get("next") != "dirty":
+        problems.append(f"nem a beállítás hívása — a keret-fájl is piszkos: {d}")
+    (root / "sajat.txt").write_text("x\n", encoding="utf-8")
+    with open(root / ".gitignore", "a", encoding="utf-8") as f:
+        f.write("node_modules/\n")
+    r, d = _gp(ctx, root, "--cycle", "feature/project-setup")
+    if d.get("next") != "dirty" or sorted(d.get("dirty", [])) != [".gitignore", "sajat.txt"]:
+        problems.append(f"saját fájl és saját .gitignore-sor: {d}")
+    (root / "sajat.txt").unlink()
+    lines = (root / ".gitignore").read_text(encoding="utf-8").splitlines()
+    (root / ".gitignore").write_text("\n".join(lines[:-1]) + "\n", encoding="utf-8")
+    r = script(ctx, "setup-branch.py", cwd=root)
+    expect(r, 0, "chore: ale-spec install files", problems=problems, label="a beállítás ága")
+    if git(root, "status", "--porcelain").stdout.strip():
+        problems.append("a keret-fájlok commitja után a fa nem tiszta")
+    if git(root, "log", "-1", "--format=%s").stdout.strip() != "chore: ale-spec install files":
+        problems.append("nincs `chore: ale-spec install files` commit a beállítás ágán")
+    if git(root, "rev-list", "--count", "origin/main..main").stdout.strip() != "0":
+        problems.append("a fő ágra is került commit")
+    return done(ctx, problems)
+
 def _phase_close_00_branch(ctx):
     """A `00` farka az ág szerint: a beállítás ágán PR-es projektben, ha az ág túl van a fő ágon,
     `/as-create-pr` (input nélkül), commit nélkül `/as-add-cycles`; PR nélkül `/as-add-cycles`; egy ciklus ágán a ciklus első nyitott fázisa (nem `/as-add-cycles`)."""
@@ -10632,6 +10670,7 @@ CASES = [
     ("finish-pr/setup", _finish_pr_setup),
     ("finish-pr/reused-branch", _finish_pr_reused_branch),
     ("setup-branch/modes", _setup_branch),
+    ("setup-branch/install-files", _setup_branch_install_files),
     ("phase-close/00-branch", _phase_close_00_branch),
     ("finish-pr/gitlab", _finish_pr_gitlab),
     ("finish-pr/stops", _finish_pr_stops),

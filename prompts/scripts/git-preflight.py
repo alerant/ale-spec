@@ -23,9 +23,13 @@ A kimenet (`--json`):
   {"vcs": "git" | "none", "worktree": "main" | "linked" | null,
    "head": "main" | "own-cycle" | "foreign-cycle" | "detached" | null,
    "branch": str | null, "main_branch": str, "own_cycle": str | null,
-   "dirty": [útvonal, …], "unpushed": int | null, "main_fresh": bool | null,
+   "dirty": [útvonal, …], "install_files": [útvonal, …], "unpushed": int | null, "main_fresh": bool | null,
    "behind": int | null, "tools_present": bool, "fetch_error": str | null,
    "next": a javasolt lépés kulcsa, "message": a javaslat a pontos paranccsal}
+
+  `install_files`: csak a beállítás hívásában (`--cycle …project-setup…`) — a telepítő saját,
+  commitolatlan fájljai (`install_files.py`); ezek nem piszkos fa: a beállítás ágára mennek,
+  és ott a `setup-branch.py` commitolja őket.
 
   next: `no-vcs` (minden git-lépés kimarad) · `dirty` (kérdezd meg: commit vagy
   folytatás) · `tools-missing` (`worktree-setup.py`) · `foreign-cycle` (a soros /
@@ -48,6 +52,7 @@ from lang_keys import commands, doc, fld, ui  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 # A ciklusazonosító (`cycle-12`, `cycle-12.1`) a `cycle_ids` közös olvasójával.
+import install_files  # noqa: E402
 from cycle_ids import fmt as _id_fmt, parse as _id_parse, to_id as _to_id  # noqa: E402
 ROADMAP_HEAD_RE = re.compile(r"^#{2,4}\s+(?:cycle|ciklus)[\s-]*0*(\d+(?:\.\d+)?)(?![\d.]\d)(.*)$",
                              re.IGNORECASE | re.MULTILINE)
@@ -139,7 +144,7 @@ def scripts_rel():
 
 def measure(args):
     res = {"vcs": "git", "worktree": None, "head": None, "branch": None, "main_branch": None,
-           "own_cycle": None, "dirty": [], "unpushed": None, "main_fresh": None, "behind": None,
+           "own_cycle": None, "dirty": [], "install_files": [], "unpushed": None, "main_fresh": None, "behind": None,
            "tools_present": True, "fetch_error": None, "next": None, "message": None}
     top = out(["rev-parse", "--show-toplevel"])
     conventions = Path(args.conventions) if args.conventions else (Path(top) if top else Path(".")) / "conventions.md"
@@ -175,6 +180,8 @@ def measure(args):
         res["head"] = "foreign-cycle"
     status = out(["status", "--porcelain"], root) or ""
     res["dirty"] = [line[3:] for line in status.splitlines() if line.strip()]
+    if args.cycle and "project-setup" in args.cycle and res["dirty"]:
+        res["install_files"], res["dirty"] = install_files.split_dirty(root)
     remotes = (out(["remote"], root) or "").split()
     if "origin" in remotes:
         r = git(["fetch", "--quiet", "origin", main], root, timeout=args.fetch_timeout)
@@ -213,6 +220,8 @@ def decide(res, root):
         res["next"], res["message"] = "pull", ui("gp_pull", n=res["behind"], main=res["main_branch"])
     elif res["head"] == "main":
         msg = ui("gp_branch_ready", main=res["main_branch"])
+        if res["install_files"]:
+            msg += " " + ui("gp_install_carry", n=len(res["install_files"]))
         if res["fetch_error"]:
             msg += " " + ui("gp_fetch_failed", error=res["fetch_error"])
         res["next"], res["message"] = "branch", msg

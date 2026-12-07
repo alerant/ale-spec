@@ -35,6 +35,8 @@ The script measures the working tree once, mechanically (the No-VCS flag, the wo
 | `branch` | a clean, fresh main branch (or a linked worktree with a detached HEAD on a fresh `origin/<main branch>`) | branching off can go — the phase opens the branch of the cycle by its own logic (`00` at once, `01` AFTER the cycle name is settled — BD5) |
 | `detached` | a detached HEAD somewhere else | pass on the recommendation, and wait for the user's decision |
 
+**The files of the ale-spec install (`00` only).** In the `00` call (`--cycle feature/project-setup`) the uncommitted files the installer wrote — the `.alespec-*/` and `.ci/` files, the framework lines of `.gitignore`, the registered files of the platform folder — are not in `dirty` but in the `install_files` list: they are **no obstacle**, you do **not** commit them on the main branch and do not ask about them. They go onto the setup branch, and `setup-branch.py` commits them there (`chore: ale-spec install files`).
+
 #### Decision gate (PW3) — `foreign-cycle`
 
 Already **in your first reply**, in **one single** question, offer both paths, and wait for the answer — do not start planning until then. In a linked worktree path **A)** cannot be taken (the main branch is checked out in the main worktree): there the user either closes the other cycle and moves back to the main worktree, or a new worktree opens per **B)**.

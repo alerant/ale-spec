@@ -35,6 +35,8 @@ A script egyszer, gépiesen méri a munkafát (a No-VCS jelölőt, a worktree-he
 | `branch` | tiszta, friss fő ág (vagy linked worktree leválasztott HEAD-del, friss `origin/<fő ág>`-on) | mehet a leágazás — a ciklus ágát a fázis nyitja meg a saját logikája szerint (a `00` azonnal, az `01` a ciklusnév meghatározása UTÁN — BD5) |
 | `detached` | leválasztott HEAD idegen helyen | add tovább a javaslatot, és várd meg a felhasználó döntését |
 
+**Az ale-spec telepítés fájljai (csak a `00`-ban).** A `00` hívásában (`--cycle feature/project-setup`) a telepítő által írt, commitolatlan fájlok — a `.alespec-*/` és a `.ci/` fájljai, a `.gitignore` keret-sorai, a platform-mappa nyilvántartott fájljai — nem a `dirty`, hanem az `install_files` listában vannak: **nem akadályok**, a fő ágra **nem** commitolod őket, és nem kérdezel rájuk. A beállítás ágára kerülnek, és ott a `setup-branch.py` commitolja őket (`chore: ale-spec install files`).
+
 #### Döntési kapu (PW3) — `foreign-cycle`
 
 Már az **első válaszodban**, **egyetlen** kérdésben ajánld fel mindkét utat, és várd meg a választ — addig ne kezdj tervezni. Linked worktree-ben az **A)** ág nem járható (a fő ág a fő worktree-ben áll): ott a felhasználó vagy lezárja a másik ciklust és visszaköltözik a fő worktree-be, vagy a **B)** szerint új worktree nyílik.

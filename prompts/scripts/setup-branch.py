@@ -12,6 +12,11 @@ beállítás soha nem a fő ágon fut:
   · egy korábbi, még be nem olvasztott `…project-setup…` ágon áll → ott folytatja;
   · más ágon (vagy leválasztott HEAD-en) → STOP: a teendő a fő ágra vagy a ciklus ágára váltás.
 
+A telepítő saját, commitolatlan fájljai (`install_files.py`: a `.alespec-*/` és a `.ci/`
+fájljai, a `.gitignore` keret-sorai, a platform-mappa nyilvántartott fájljai) az új (vagy a
+folytatott) beállítás-ágon egy `chore: ale-spec install files` commitba kerülnek — a fő ágra
+soha; a felhasználó más változásához nem nyúl.
+
 A fő ág neve a `conventions.md` `Fő branch` mezőjéből; ha még nincs `conventions.md` (az
 első beállítás), az `origin/HEAD`-ből, különben a `main` / `master` / `develop` / `trunk`
 közül az első létező.
@@ -33,8 +38,10 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.dont_write_bytecode = True
 sys.path.insert(0, str(HERE))
 
+import install_files  # noqa: E402
 from lang_keys import doc, fld, ui  # noqa: E402
 
 SETUP_BASE = "feature/project-setup"
@@ -78,6 +85,25 @@ def free_name():
     return f"{SETUP_BASE}-{n}"
 
 
+def commit_install_files(dry_run):
+    """A telepítő saját fájljai egy commitba az aktuális (beállítás-) ágon."""
+    root = git("rev-parse", "--show-toplevel").stdout.strip()
+    own, _ = install_files.split_dirty(root)
+    if not own:
+        return 0
+    if dry_run:
+        print(ui("sb_install_pending", n=len(own)))
+        return 0
+    r = git("add", "-A", "--", *own)
+    if r.returncode == 0:
+        r = git("commit", "-q", "-m", "chore: ale-spec install files", "--", *own)
+    if r.returncode != 0:
+        print(ui("sb_install_failed", err=(r.stderr or r.stdout).strip()[-300:]))
+        return 1
+    print(ui("sb_install_committed", n=len(own)))
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=doc(__doc__.split("\n")[0], "sb_doc"))
     ap.add_argument("--conventions", default="conventions.md")
@@ -98,7 +124,7 @@ def main():
     if "project-setup" in cur:
         print(f"SETUP-BRANCH: {cur} (continued)")
         print(ui("sb_continued", branch=cur))
-        return 0
+        return commit_install_files(a.dry_run)
     main_b = main_branch(a.conventions)
     if cur != main_b:
         print(ui("sb_other", branch=cur, main=main_b))
@@ -111,7 +137,7 @@ def main():
             return 1
     print(f"SETUP-BRANCH: {name} (new)")
     print(ui("sb_new", branch=name, main=main_b))
-    return 0
+    return commit_install_files(a.dry_run)
 
 
 if __name__ == "__main__":
