@@ -18,7 +18,7 @@ markdownra alakítja a futás git elől rejtett `pages/` mappájába, és a verz
 import json
 import urllib.parse
 
-from .t0scripts import done, expect
+from .t0scripts import SCRIPTS, done, expect
 from .t0plugins import _instance
 from .t0plugins_notify import CYCLE, EMAIL, TOKEN, FakeServer, _point, _project, _run, _secrets, closed_port
 
@@ -538,6 +538,55 @@ def _design_cases(ctx):
     return done(ctx, problems)
 
 
+def _design_list_cases(ctx):
+    """Az LLD több Confluence-oldalon: a sor üres, alatta felsorolás, elemenként egy URL → mindkét oldalt
+    olvassa, sorrendben (`LLD 1`, `LLD 2`; `pages/LLD-1.md`, `pages/LLD-2.md`; a nyomban mindkét sor), a
+    `check` mindkettőt eléri; a ciklusok kapuja (`lld_pointer`) a felsorolásos LLD-sort is mutatónak veszi;
+    egy későbbi pont verzióváltása oldalanként jelez."""
+    problems = []
+    conf = FakeConfluence()
+    second = "5046274"
+    conf.design[second] = {"title": "Time API", "version": 1, "storage": "<h1>Time API</h1><p>GET /time</p>"}
+    try:
+        root = _di_proj(ctx, "dil1", "")
+        listed = (f"- **LLD (Low Level Design):**\n  - {conf.target('pages', DESIGN_ID)}/LLD — az áttekintés\n"
+                  f"  - <{conf.target('pages', second)}/Time-API>\n")
+        text = (root / "conventions.md").read_text(encoding="utf-8")
+        text = "\n".join(ln for ln in text.split("\n") if not ln.startswith("- **LLD")) + "\n" + listed
+        (root / "conventions.md").write_text(text, encoding="utf-8")
+        r = _point(ctx, root, "spec_sources")
+        expect(r, 0, "PASS — read live from Confluence: LLD 1 'LLD' version 3; LLD 2 'Time API' version 1",
+               problems=problems, label="két oldal")
+        out = _di_out(root, "spec_sources")
+        for name, needle in (("LLD-1.md", "# LLD 1: LLD"), ("LLD-2.md", "# LLD 2: Time API")):
+            f = out / "pages" / name if out else None
+            if not f or not f.is_file() or needle not in f.read_text(encoding="utf-8"):
+                problems.append(f"nincs vagy hibás: pages/{name}")
+        trace = (out / "design-input.md").read_text(encoding="utf-8") if out else ""
+        for row in (f"| LLD 1 | LLD | {conf.target('pages', DESIGN_ID)}/LLD | 3 |",
+                    f"| LLD 2 | Time API | {conf.target('pages', second)}/Time-API | 1 |"):
+            if row not in trace:
+                problems.append(f"design-input.md: hiányzik {row!r}")
+        r = _run(ctx, root, "--check", INST_DI)
+        expect(r, 0, "LLD 1 'LLD' version 3", "LLD 2 'Time API' version 1", problems=problems, label="check")
+        conf.design[second]["version"] = 2
+        r = _point(ctx, root, "plan_code_sources")
+        expect(r, 0, "LLD 2 changed during the cycle: version 2 now, 1 at spec_sources", problems=problems,
+               label="verzióváltás")
+        if "LLD 1 changed" in r.stdout:
+            problems.append("a változatlan első oldalra is verzióváltást jelzett")
+        gate = __import__("subprocess").run(
+            [__import__("sys").executable, "-c",
+             "import sys; sys.path.insert(0, sys.argv[1]); import doc_parsers as d;"
+             " print(d.lld_pointer(open(sys.argv[2], encoding='utf-8').read()))",
+             str(SCRIPTS), str(root / "conventions.md")], capture_output=True, text=True)
+        if f"/pages/{DESIGN_ID}/LLD" not in gate.stdout:
+            problems.append(f"lld_pointer a felsorolásos sorra: {gate.stdout.strip() or gate.stderr[-300:]!r}")
+    finally:
+        conf.close()
+    return done(ctx, problems)
+
+
 def _design_error_cases(ctx):
     """A szerepek határa és a hibák: hiányzó vagy ismeretlen `role` → `FAIL_FATAL`; a `design-input` példány az
     `after_doc_sync`-en → `FAIL_FATAL` (a doc-sync szerep pontja), a `doc-sync` példány egy forrás-ponton →
@@ -607,5 +656,6 @@ CASES = [
     ("confluence-docbridge/errors", _error_cases),
     ("confluence-docbridge/check", _check_cases),
     ("confluence-docbridge/design-input", _design_cases),
+    ("confluence-docbridge/design-input-list", _design_list_cases),
     ("confluence-docbridge/design-input-errors", _design_error_cases),
 ]

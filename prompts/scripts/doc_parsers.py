@@ -1738,21 +1738,14 @@ def deploy_gate_active(info):
                            or info.get("trial_status") in ("ready", "planned", "needed"))
 
 
-_LLD_LINE_RE = re.compile(r"^\s*[-*]\s*\*\*LLD\b[^*]*:\*\*[ \t]*(.*)$", re.MULTILINE)
-_NO_POINTER_RE = re.compile(r"^(?:|[-—–]|n/?a|nincs\b.*|még nincs\b.*|none\b.*|not yet\b.*|not provided\b.*|"
-                            r"`?undecided`?.*|_\(.*)$", re.IGNORECASE)
 
 
 def lld_pointer(conventions_text):
     """A `## Projekt referenciák` (`cv_references`) szakasz `LLD` sorának mutatója — vagy None, ha a sor
     hiányzik, üres, sablon-helyőrző (`_(…)_`), `—`, `undecided`, vagy „nincs / még nincs”. Az
-    `/as-add-cycles` addig nem indul, amíg nincs megadva: a ciklusok tervezése ebből indul."""
-    body = section_body(conventions_text or "", _section_title("cv_references"))
-    m = _LLD_LINE_RE.search(body)
-    if not m:
-        return None
-    value = m.group(1).strip()
-    return None if _NO_POINTER_RE.match(value) else value
+    `/as-add-cycles` addig nem indul, amíg nincs megadva: a ciklusok tervezése ebből indul. A sor alatti
+    felsorolás (több Confluence-oldal) is mutató: ilyenkor az első eleme."""
+    return _reference_pointer(conventions_text, "lld")
 
 
 def _reference_pointer(conventions_text, kind):

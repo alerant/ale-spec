@@ -451,6 +451,16 @@ a példán telepítésektől meg tudja különböztetni. Ez minden plugin-re leg
   *Alap:* az élő próba (`adam-demo`): a hat Atlassian-példány közös neve `CONFLUENCE_01_*` lett — a `01` semmit nem
   mond, a `CONFLUENCE` a Jira-példányokra félrevezető.
 
+**`L35-D17` — az LLD (és a HLD) több Confluence-oldalon: felsorolás a sor alatt** (`Q22`; a Felhasználó, 2026-12-07:
+*„módosítjuk úgy az LLD részt, hogy URL listát tudjon kezelni, több confluenc oldalt meg lehessen adni, felsorolásban”*).
+- A `conventions.md` LLD- és HLD-sora alatt felsorolás állhat, elemenként egy URL (a sor maga üres); a mutató-olvasó
+  (`alespec_plugin.reference_pointers`, `ctx.references`) a sor saját mutatóját és a mélyebbre húzott elemeket adja,
+  sorrendben. A `confluence-docbridge` `design-input` szerepe minden oldalt olvas (`LLD 1`, `LLD 2` …; `pages/LLD-1.md` …;
+  a nyomban oldalanként egy sor, a verzióváltás oldalanként), a `check` mindet eléri; a ciklusok kapuja (`lld_pointer`)
+  a felsorolásos sort is mutatónak veszi.
+  *Alap:* `prompts/scripts/alespec_plugin.py` `reference_pointer` (csak a sor első szava), a `confluence-docbridge`
+  `design_pages` (soronként egy oldal).
+
 ## 4. Kérdések
 
 | # | kérdés | állapot | válasz → hová |
@@ -476,6 +486,7 @@ a példán telepítésektől meg tudja különböztetni. Ez minden plugin-re leg
 | `Q10` | Az `01` / `02` indításakor megadott Confluence-oldalak: a mondat befejezése („ahonnan …”) — ad hoc forrásként a ciklus bemenetébe? | lezárva | az értelmezés megerősítve; „Igen, cycle-sources.md” (2026-12-05) → `L35-D10` |
 | `Q20` | (végrehajtás közben, 2026-12-07) Új projektnél mi a jó sorrend: előbb a projekt-beállítás vagy a dokumentum-pluginok (az LLD a Confluence-ben)? Hogyan tudja a beállítás, hogy az LLD-t onnan kell olvasni? | lezárva | „ha még semmi sincs … kérdezze meg, hogy akarok e dokuemntum kezelő plugineket haználni”, „bármilyen plugint lehessen üres projektben példányosítani”, „mindig angul … ez a státusz”, „most csináld meg” (2026-12-07) → `L35-D15`, `P14`, `E14` |
 | `Q21` | (végrehajtás közben, 2026-12-07) A titok-sor neve (`CONFLUENCE_01_TOKEN`) miért sorszámos, kerülhet-e bele emberi szó? | lezárva | „kérdezze meg a user-töl mindig … milyen unifier -t használjon … Ez minden plugin-re legyen így” (2026-12-07) → `L35-D16`, `P15`, `E15` |
+| `Q22` | (végrehajtás közben, 2026-12-07) Hány URL-t kezel a `confluence-docbridge` az LLD-hez? | lezárva | „URL listát tudjon kezelni … felsorolásban” (2026-12-07) → `L35-D17`, `P16`, `E16` |
 | `Q19` | (végrehajtás közben, 2026-12-06) A központosított zárásnál új kérdés: fut-e az ale-spec a CI-ben, vagy szabály alapú — mit jelent a szabály alapú, hol rögzül, mikor készül? | lezárva | „Így” (a CI-n nem fut a keret, a PR-t a platform szabályai viszik), „--ci-agent none”, „list35 új csomagja” — „most készüljön, ebben a körben” (2026-12-06) → `L35-D14`, `P13`, `E13` |
 
 ## 5. Végrehajtási csomagok
@@ -497,6 +508,7 @@ a példán telepítésektől meg tudja különböztetni. Ez minden plugin-re leg
 | `P13` | a szabály alapú központosított zárás: `install.sh` / `install.ps1` (a *Will ale-spec run on CI?* kérdés, `--ci-agent none` / `-CiAgent none`, a két tiltott kombináció, az összefoglaló, a súgó); `install-helper.py` (`CI_AGENT_NONE`, a csak README-s `.ci/`, az öröklés a README-ből, a `.gitignore` izolált szabálya); `phase-close.py` (`ci_rules_based`, `pc_09a_rules`, hu, en); a `00` (`skills-{hu,en}`, `lang/{hu,en}`) és a `09a` (hu, en) szövege; T0: `install/ci-agent-none`, a `phase-close/09a-sdd-mode` szabály alapú ága; T1 / T1′: `T1-120` (hiba), `T1-121` (interaktív) | `L35-D14` |
 | `P14` | üres projektben előbb a pluginok: `doc_parsers.setup_state` (`SETUP_STATE_FIELD`, `SETUP_PLUGINS_ONLY`); `main-ahead-check.py` 0. lépése (`setup_state_gate`, a `--format-only` is) és két új üzenet (`mac_setup_plugins_only`, `_ci`; hu, en); `plugin_loader.POINTS` + `project_setup_sources` (39); `plugin-run.py` (`SETUP_POINTS`, a ciklus nélküli mappa, a bemenet `cycle` nélkül, a `SOURCE-RETRY` parancsa `--cycle-dir` nélkül); `confluence-docbridge` `design-input` az új ponton; a `00` (`skills-{hu,en}`: „Üres projekt”, a folytatás 0.b, a kész-jel szabálya, a minőségellenőrzés 0. pontja, a commit) és a `context-check` (`shared-{hu,en}`); T0: `main-ahead-check/plugins-only`, `plugin-run/source-point-project-setup`, a `catalog` 39, a `phase-calls` a `00`-ban, a docbridge `design-input` a ciklus nélküli ponton | `L35-D15` |
 | `P15` | a titoknevek azonosítója: a `00` skillje (hu, en) — az azonosító-kérdés minden pluginnál, ajánlással, sorszám nélkül; a `jira`, `confluence-docbridge`, `testmo`, `sonar-remote`, `webhook`, `command` `setup_plugin.md`-je csak a végződést adja; a `asdev-create-plugin` skillje és mintája; a `secrets-readme.md` (hu, en); a `docs/{hu,en}` példanevei (`plugins.md`, `centralized-ci.md`, `installation.md`, `troubleshooting.md`) és a `run.py`-k példái; T0-eset (`plugin-run/secret-identifier`) | `L35-D16` |
+| `P16` | az LLD / HLD felsorolása: `alespec_plugin.reference_pointers` és `ctx.references`, `doc_parsers.lld_pointer` rajta át; a `confluence-docbridge` `design_pages` (oldalanként, számozott címke), a `pages/` fájlnevei, a nyom és a verzióváltás; a `setup_plugin.md` 3. kérdése; a `00` és az `01` skillje (hu, en); `docs/{hu,en}/plugins.md`; T0-eset (`confluence-docbridge/design-input-list`) | `L35-D17` |
 
 ## 6. Elfogadási próbák
 
@@ -569,6 +581,9 @@ a példán telepítésektől meg tudja különböztetni. Ez minden plugin-re leg
 - **`E15`** — a titoknevek azonosítója: a `00` (hu, en) kimondja az azonosító-kérdést; egyik plugin `setup_plugin.md`-je
   sem javasol sorszámos nevet, és amelyik titkot kér (`token_env`, `user_env`, `url_env`), a közös kérdésre utal
   (`plugin-run/secret-identifier`); élőben: az `adam-demo` Atlassian-példányai közös `ATLASSIAN_*` neveket kapnak.
+- **`E16`** — az LLD felsorolása: két oldal a sor alatt → mindkettő olvasva (`LLD 1`, `LLD 2`, `pages/LLD-1.md`,
+  `pages/LLD-2.md`, a nyomban két sor), a `check` mindkettőt eléri, a második oldal verzióváltása csak rá jelez, a
+  `lld_pointer` a felsorolásos sort is mutatónak veszi (`confluence-docbridge/design-input-list`).
 
 ### 6.1 Tesztelés
 
@@ -597,6 +612,7 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
 
 ## 7. Napló
 
+- 2026-12-07 — `P16` (`L35-D17`, `Q22`) a Felhasználó kérésére: az LLD és a HLD több Confluence-oldalon, felsorolásban a sor alatt (elemenként egy URL); a mutató-olvasó, a `lld_pointer`, a `confluence-docbridge` `design-input` szerepe, a beállítás kérdése, a `00` / `01` skillje és a dokumentáció; T0-eset (`confluence-docbridge/design-input-list`). A T0-t a Felhasználó futtatja (*„elég a tesztből, majd én tesztelem”*): az új eset és a referencia-jegyzék elfogadása (`--accept`) nála van.
 - 2026-12-07 — `P14` élő próba, a Felhasználó kérésére (*„mondja meg azt is, hogy mit kell tenni”*): az üres projekt első kérdése alatt a `00` (hu, en) kimásolhatóan megadja a lépéseket — (1) a keret repójában `./install-plugin.sh <a hiányzó dokumentum-kódok> --path <projekt>`, (2) az ágens újraindítása, csak az (1) után, (3) a projektben példányonként `/as-project-setup plugins add <kód>` (`confluence-docbridge`, `knowledge-base`, `jira`); ha minden kód telepítve van, ugyanabban a futásban folytat; a kérdés két megnevezett választása: (A) igen — előbb a dokumentum-pluginok, (B) nem — plugin telepítése nélkül folytatom a projekt beállítását. `docs/{hu,en}/plugins.md` (`#empty-project`); T0-őr a `main-ahead-check/plugins-only` esetben.
 - 2026-12-07 — `P15` (`L35-D16`, `Q21`) a Felhasználó kérésére, az élő próba közben: a titok- és paraméternevek azonosítóját az `/as-project-setup` minden pluginnál megkérdezi (`<AZONOSÍTÓ>_<NÉV>`, sorszám nélkül, ajánlással; a fiókot már használó példány azonosítója közös nevet ad); a `confluence-docbridge` és a `testmo` kivétele megszűnt, a dokumentáció példanevei sorszám nélküliek; T0-őr (`plugin-run/secret-identifier`).
 - 2026-12-07 — E12 zöld tiszta fán a `322e482` után: `tests/results/20261207T010212Z-auto` (T0 + T1 + T1′, 1065 zöld, 0 piros, 16,0 perc). Az előző futás egyetlen pirosa (`T1p/equal`, `20261207T003117Z-auto`) a futás közbeni skill-szerkesztés miatt volt. **Az élő próba megállt:** a titok-értékek (Atlassian-, Testmo-, Sonar-token) az `adam-demo` nullázásakor elvesztek; a Kukában maradt régi `local.env`-ből a visszatöltésüket az automatikus jogosultság-ellenőrzés megtagadta — a Felhasználó keze kell.
@@ -678,7 +694,7 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
 
 ## 8. Végrehajtási utasítás
 
-1. A csomagok az 5. szakasz sorrendjében (`P1` → `P15`), csomagonként egy commit
+1. A csomagok az 5. szakasz sorrendjében (`P1` → `P16`), csomagonként egy commit
    (`feat|fix|docs: improve-list35 Pk — …`). A `P2` a `P3`/`P4` előtt: az angol lista-fejlécet a kapu már olvassa.
 2. A `P3`–`P4` fordítás: a jelentés nem változik, csak a nyelv; ha a fordítás közben egy szabály ellentmondónak
    vagy elavultnak bizonyul, nem írod át — a Naplóba kerül, és egy későbbi körbe.

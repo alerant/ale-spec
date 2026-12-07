@@ -36,6 +36,8 @@ the instructions and the files listed in `reports`.
 issues and the pages given for the cycle (None when the file is missing).
 `ctx.reference("publish")` / `ctx.reference("knowledge_base")` (or `reference_pointer(text, kind)`)
 reads a pointer line of the project's `conventions.md` references (None when missing or `nincs`).
+`ctx.references("lld")` (or `reference_pointers(text, kind)`) gives every pointer of a line: the line's own
+and the items of the list right under it ([] when there is none).
 """
 
 import json
@@ -148,18 +150,51 @@ NO_POINTER_RE = re.compile(r"^(?:|[-—–]|n/?a|nincs\b.*|még nincs\b.*|none\b
                            r"`?undecided`?.*|_\(.*)$", re.IGNORECASE)
 
 
-def reference_pointer(text, kind):
-    """The pointer of a `conventions.md` reference line in `text` (`kind`: `knowledge_base` - the
-    *Céges tudásbázis* / *Company knowledge base* line; `publish` - the *Generált dokumentumok a
-    Confluence-ben* / *Generated docs in Confluence* line; `lld` / `hld` - the *LLD* / *HLD* line): the first word (a path or URL, also in
-    `<...>` or backticks), or None (no line, a template placeholder, `-`, `undecided`, `nincs` / `none`)."""
-    m = _REFERENCE_LINE_RES[kind].search(text or "")
-    if not m:
-        return None
-    value = m.group(1).strip()
+def _pointer_word(value):
+    value = (value or "").strip()
     if NO_POINTER_RE.match(value):
         return None
     return value.split()[0].strip("<>`") or None
+
+
+def reference_pointers(text, kind):
+    """Every pointer of a `conventions.md` reference line in `text` (`kind`: `knowledge_base` - the
+    *Céges tudásbázis* / *Company knowledge base* line; `publish` - the *Generált dokumentumok a
+    Confluence-ben* / *Generated docs in Confluence* line; `lld` / `hld` - the *LLD* / *HLD* line), in
+    order: the first word of the line itself (a path or URL, also in `<...>` or backticks), then the
+    first word of each item of the list right under it (items indented deeper than the line), e.g.
+
+        - **LLD (Low Level Design):**
+          - https://<site>.atlassian.net/wiki/spaces/DT/pages/111/Overview
+          - https://<site>.atlassian.net/wiki/spaces/DT/pages/222/Time-API
+
+    A template placeholder, `-`, `undecided`, `nincs` / `none` is no pointer; [] when there is none."""
+    text = text or ""
+    m = _REFERENCE_LINE_RES[kind].search(text)
+    if not m:
+        return []
+    out = []
+    first = _pointer_word(m.group(1))
+    if first:
+        out.append(first)
+    line_start = text.rfind("\n", 0, m.start(1)) + 1
+    indent = len(re.match(r"[ \t]*", text[line_start:]).group(0).expandtabs(4))
+    for line in text[m.end():].split("\n")[1:]:
+        if not line.strip():
+            break
+        item = re.match(r"^([ \t]*)[-*][ \t]+(.*)$", line)
+        if not item or len(item.group(1).expandtabs(4)) <= indent:
+            break
+        word = _pointer_word(item.group(2))
+        if word:
+            out.append(word)
+    return out
+
+
+def reference_pointer(text, kind):
+    """The first pointer of a `conventions.md` reference line (see `reference_pointers`), or None."""
+    found = reference_pointers(text, kind)
+    return found[0] if found else None
 
 
 class PluginInputError(Exception):
@@ -320,11 +355,16 @@ class Context:
 
     def reference(self, kind):
         """A pointer line of the project's `conventions.md` (see `reference_pointer`); None if missing."""
+        found = self.references(kind)
+        return found[0] if found else None
+
+    def references(self, kind):
+        """Every pointer of a `conventions.md` reference line, the list under it too (see `reference_pointers`)."""
         try:
             text = (Path(self.project_root) / "conventions.md").read_text(encoding="utf-8")
         except OSError:
-            return None
-        return reference_pointer(text, kind)
+            return []
+        return reference_pointers(text, kind)
 
     def path(self, rel):
         """A project-relative path as an absolute Path."""

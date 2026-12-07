@@ -54,7 +54,16 @@ anchor: a run at an anchor that is not its role's stops with `FAIL_FATAL`.
 
 - **`design-input`:** the URL of the LLD page — `https://<site>.atlassian.net/wiki/spaces/<KEY>/pages/<id>/...`
   — goes into the `**LLD (Low Level Design):**` line (section *Project references*), as the line's
-  pointer; the HLD page, if there is one, into the `**HLD …:**` line. `references` says which lines
+  pointer; the HLD page, if there is one, into the `**HLD …:**` line. **More pages** (the LLD split
+  into several Confluence pages): ask for every URL, and write them as a list right under the line,
+  one URL per item, the line itself left empty — every page is read, in this order:
+
+  ```
+  - **LLD (Low Level Design):**
+    - https://<site>.atlassian.net/wiki/spaces/<KEY>/pages/<id>/<overview>
+    - https://<site>.atlassian.net/wiki/spaces/<KEY>/pages/<id>/<time-api>
+  ```
+ `references` says which lines
   the instance reads: `["LLD", "HLD"]` (default) or `["LLD"]`. A line that keeps a repository path is
   read by the phase itself, as before. If the line already holds a URL or a path, show it and ask
   whether it stays.

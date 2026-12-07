@@ -6,12 +6,13 @@ Confluence account and token, each has its own address in `conventions.md`:
 
 - `design-input` — the design documents as the cycle's input, read live from Confluence, never copied into the
   repository. The address: the `conventions.md` lines `**LLD …:**` / `**HLD …:**` (`references`: which of them,
-  default both), a page URL `.../wiki/spaces/<KEY>/pages/<id>/...`; a line holding a repository path is the
-  phase's own to read (nothing to do here). Anchors (the role knows them): `project_setup_sources` (00, the
+  default both), a page URL `.../wiki/spaces/<KEY>/pages/<id>/...` — or more pages: a list under the line, one
+  URL per item, every page read (`LLD 1`, `LLD 2` …); a line holding a repository path is the phase's own to read
+  (nothing to do here). Anchors (the role knows them): `project_setup_sources` (00, the
   second run of the project setup proposes the stack and the architecture from it; no cycle: the trace goes to
   `specs/project-setup/plugins/`), `cycle_open_sources` (01, the cycle plan), `spec_sources` (02), `plan_code_sources` (03a), `plan_test_sources` (03b) — the report is a mandatory
   source of the phase — and `before_doc_sync` (08, the design-drift comparison). At each run the page is fetched
-  (`GET /wiki/api/v2/pages/<id>?body-format=storage`) and converted to markdown into `<out_dir>/pages/<LLD|HLD>.md`
+  (`GET /wiki/api/v2/pages/<id>?body-format=storage`) and converted to markdown into `<out_dir>/pages/<LLD|HLD>.md` (more pages: `LLD-1.md`, `LLD-2.md` …)
   — a folder hidden from git (`.gitignore` = `*`): the text is never committed; the committed trace is
   `design-input.md` (per page the title, the URL, the version and the time it was read). A page whose version
   differs from the one an earlier anchor of the cycle read is a `warnings` line (the design changed during the
@@ -659,15 +660,17 @@ PAGE_RE = re.compile(r"^(https?://[^/]+)(?:/wiki)?/spaces/([^/]+)/pages/(\d+)")
 
 
 def design_pages(ctx, s):
-    """[(kind, pointer, page target or None)] of the `references` lines; a line without a pointer is left out."""
+    """[(label, pointer, page target or None)] of the `references` lines, every page of a line: its own pointer
+    and the list under it. The label is the line's name (`LLD`), numbered when the line lists more pages
+    (`LLD 1`, `LLD 2`); a line without a pointer is left out."""
     out = []
     for kind in references_of(s) or []:
-        pointer = ctx.reference(kind.lower())
-        if not pointer:
-            continue
-        m = PAGE_RE.match(pointer)
-        out.append((kind, pointer, {"origin": m.group(1), "space_key": m.group(2), "kind": "pages",
-                                    "id": m.group(3)} if m else None))
+        pointers = ctx.references(kind.lower())
+        for i, pointer in enumerate(pointers, 1):
+            m = PAGE_RE.match(pointer)
+            out.append((f"{kind} {i}" if len(pointers) > 1 else kind, pointer,
+                        {"origin": m.group(1), "space_key": m.group(2), "kind": "pages", "id": m.group(3)}
+                        if m else None))
     return out
 
 
@@ -686,7 +689,7 @@ def earlier_versions(ctx, instance, page_id):
         except OSError:
             continue
         m = re.search(r"^anchor: `([^`]+)`", text, re.M)
-        for v in re.finditer(r"\| [A-Z]+ \| [^|]* \| \S*/pages/" + re.escape(page_id) + r"\S* \| (\d+) \|", text):
+        for v in re.finditer(r"\| [A-Z]+(?: \d+)? \| [^|]* \| \S*/pages/" + re.escape(page_id) + r"\S* \| (\d+) \|", text):
             out[m.group(1) if m else rep.parent.as_posix()] = int(v.group(1))
     return out
 
@@ -704,7 +707,8 @@ def design_input(ctx, s, point):
     confluence = [p for p in pages if p[2]]
     if not pages:
         fail("conventions.md has no " + " / ".join(references_of(s)) + " line with a pointer",
-             "Run /as-project-setup references and put the URL of the Confluence page into the LLD line.")
+             "Run /as-project-setup references and put the URL of the Confluence page into the LLD line"
+             " (more pages: a list under the line, one URL per item).")
     if not confluence:
         ctx.finish(ap.SKIPPED, "the " + ", ".join(k for k, _, _ in pages) + " line(s) point into the repository, "
                    "not to a Confluence page - the phase reads them itself")
@@ -736,7 +740,7 @@ def design_input(ctx, s, point):
         conv = StorageToMarkdown(url)
         md = conv.convert(storage)
         warnings += [f"{kind}: {w}" for w in conv.warnings]
-        name = f"{kind}.md"
+        name = kind.replace(" ", "-") + ".md"
         (pdir / name).write_text(
             f"<!-- {kind} read live from Confluence by {ctx.instance} at the {point} anchor — not a repository copy:"
             f" never committed, never edited. Source: {url} · page version {version} · read {now} -->\n\n"
@@ -761,7 +765,8 @@ def design_input(ctx, s, point):
 
 def check_design_input(ctx, s):
     pages = design_pages(ctx, s)
-    hint = "Run /as-project-setup references and put the URL of the Confluence page into the LLD (and HLD) line."
+    hint = ("Run /as-project-setup references and put the URL of the Confluence page into the LLD (and HLD) line"
+            " (more pages: a list under the line, one URL per item).")
     if not pages:
         ctx.finish(ap.FAIL_FATAL, "conventions.md has no " + " / ".join(references_of(s)) + " line with a pointer",
                    instructions=hint)
