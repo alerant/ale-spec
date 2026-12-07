@@ -3177,9 +3177,29 @@ def plugin_install(src_dir, dest, names):
         # a gyári alapértékekkel futó önteszt egy már beállított példány mellett félrevezető
         if line and not plugin_instances(dest, name):
             print(f"  ⚠  {line.lstrip('⚠ ').strip()}")
+    stale = _framework_behind(src_dir, plats)
+    if stale:
+        print(f"  ⚠  The framework in the project ({stale}) is not the one of this repository "
+              f"({source_version(src_dir).get('version')}): the plugin code may call what only the newer framework"
+              f" has. Install the framework again first: ./install.sh --path {project_root(dest)} --force"
+              " (Windows: .\\install.ps1 -Path <project> -Force), then run the instance's check.")
     print(f"  {PLUGIN_NEXT_STEP}")
     print(f"  {PLUGIN_NO_RESTART}")
     return 0
+
+
+def _framework_behind(src_dir, plats):
+    """A projektben telepített keret verziója, ha nem az, amiből a plugint most telepítjük (a plugin-kód a
+    keret scriptjeit — `alespec_plugin.py`, `plugin-run.py` — hívja: az újabb kód a régebbi kereten elbukhat);
+    None, ha egyezik, vagy nem mérhető (a forrás git nélküli és verziója ismeretlen)."""
+    src = source_version(src_dir)
+    for _, _, _, reg in plats:
+        if src.get("commit") and reg.get("commit"):
+            if reg["commit"] != src["commit"]:
+                return reg.get("version") or reg["commit"][:7]
+        elif src.get("version") not in (None, "unknown") and reg.get("version") != src.get("version"):
+            return reg.get("version") or "unknown"
+    return None
 
 
 def plugin_instances(dest, name):
