@@ -280,7 +280,7 @@ If `conventions.md` is already **complete** (every section is filled in) and the
 
 ### `update` (hu: `frissítés`) — carrying over a `conventions.md` in the old format
 
-If the command is `/as-project-setup update` or `/as-project-setup frissítés` (you accept both words), or the **<field:f_conventions_format>** marker is missing from the top of `conventions.md` (or older than the current one, `7`), this branch runs — the entry of the phases sends the user to this command. **You do not ask about everything:** you show the existing values in one table, in the shape of the *table of proposed values* (field · the current value · the proposed new value · a one-sentence reason), and write it back **with one approval**:
+If the command is `/as-project-setup update` or `/as-project-setup frissítés` (you accept both words), or the **<field:f_conventions_format>** marker is missing from the top of `conventions.md` (or older than the current one, `8`), this branch runs — the entry of the phases sends the user to this command. **You do not ask about everything:** you show the existing values in one table, in the shape of the *table of proposed values* (field · the current value · the proposed new value · a one-sentence reason), and write it back **with one approval**:
 
 - **taking over** — what is valid in today's format too stays unchanged;
 - **deleting the retired field** — the `Default flow` field and the `### Flow selection` subsection;

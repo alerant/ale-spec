@@ -105,15 +105,14 @@ By the meta-prompt's "GitHub release" procedure, with the chosen `vX.Y.Z`:
 
 1. checking the token (`asdev-common.md` 5.: `ale-spec`, `alerant/ale-spec`) — on
    `401` or a missing right, stop;
-2. `git tag -a vX.Y.Z -m "vX.Y.Z — <one sentence: which rounds, what matters>"`;
+2. `git tag -a vX.Y.Z -m "vX.Y.Z — <one sentence in English: which rounds, what matters>"`;
 3. regenerating the table (the tag appears in the release column),
    `git commit -am "chore: improvement-status — vX.Y.Z"`;
-4. the release notes into the scratchpad (in Hungarian, with a short English summary at the
-   end — the meta-prompt's rule): the rounds since the previous tag; **upgrading an existing
+4. the release notes into the scratchpad (**in English**, the title too, whatever the round's
+   language — the meta-prompt's rule): the rounds since the previous tag; **upgrading an existing
    project** (reinstall with `--force`, rerunning `/as-project-setup`, what running cycles must
    do); **breaking changes** per round (the field names from `status-keys.json`, checked in
-   both languages); new features; and the mandatory **"Fixed issues"** section
-   (`Javított issue-k`):
+   both languages); new features; and the mandatory **"Fixed issues"** section:
    ```bash
    python3 improvements/scripts/improvement-gate.py release-issues <previous-tag>
    ```
@@ -123,15 +122,14 @@ By the meta-prompt's "GitHub release" procedure, with the chosen `vX.Y.Z`:
    — the code from the `project:` label), which round fixed it, and a half sentence about the
    fix (from the round's list); if only part of an issue was fixed, the line says so. With an
    empty output the section's only sentence is:
-   `Ebben a kiadásban nincs bejelentett issue javítása.` At the end of the English summary one
-   line: `Fixed issues: #8, …` (or `Fixed issues: none`). `exit 1` (a bad `Source:` item) →
+   `No reported issue is fixed in this release.` `exit 1` (a bad `Source:` item) →
    stop, and show the gate's reason;
 5. **confirmation** — show the exact commands and the notes (with the "Fixed issues"
    section), and only after a yes:
    ```bash
    git push origin main && git push origin vX.Y.Z
    GH_TOKEN="$(gh_token ale-spec)" env -u GITHUB_TOKEN gh release create vX.Y.Z --verify-tag --latest \
-     --title "vX.Y.Z — <short title>" --notes-file <notes> -R alerant/ale-spec
+     --title "vX.Y.Z — <short English title>" --notes-file <notes> -R alerant/ale-spec
    ```
 6. if issues were closed at merge: one more comment on each with the version
    (`Released: vX.Y.Z`, in the round's language), with the same confirmation;

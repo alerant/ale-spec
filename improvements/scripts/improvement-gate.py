@@ -48,7 +48,7 @@ kapu azon a gépen és klónban fut, ahol a végrehajtás.
 elválasztva); minden elemnek `https://github.com/<owner>/<repo>/issues/<n>` alakúnak kell lennie,
 különben `ZÁR` (`exit 1`). Az `asdev-merge-and-release` ebből zárja az issue-kat a beolvasztáskor.
 
-`release-issues`: a kiadási jegyzet „Javított issue-k” szakaszához. A körök közül azok, amelyeknek
+`release-issues`: a kiadási jegyzet „Fixed issues” szakaszához. A körök közül azok, amelyeknek
 a fejléce `Master merge kész`, és a merge commitja (az első fő-ági commit, amely az ág csúcsát
 tartalmazza — az `improvement-status.py` merge-felismerésével, egy forrásból) nincs benne a
 `<címke>`-ben, de benne van a `main`-ben; ezek `Forrás:` sorának URL-jei, az `issues` szabályával

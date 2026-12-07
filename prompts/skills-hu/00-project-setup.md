@@ -280,7 +280,7 @@ Ha a `conventions.md` már **kész** (minden szekció kitöltött), és a felhas
 
 ### `frissítés` (en: `update`) — a régi formátumú `conventions.md` átvezetése
 
-Ha a parancs `/as-project-setup frissítés` vagy `/as-project-setup update` (mindkét szót elfogadod), vagy a `conventions.md` elejéről hiányzik a **<field:f_conventions_format>** jelölő (vagy régebbi a mostaninál, `7`), ez az ág fut — a fázisok belépője erre a parancsra küldi a felhasználót. **Nem kérdezel végig mindent:** a meglévő értékeket egy táblában mutatod, a *javasolt értékes tábla* alakjával (mező · a mostani érték · a javasolt új érték · egy mondat indok), és **egy jóváhagyással** írod vissza:
+Ha a parancs `/as-project-setup frissítés` vagy `/as-project-setup update` (mindkét szót elfogadod), vagy a `conventions.md` elejéről hiányzik a **<field:f_conventions_format>** jelölő (vagy régebbi a mostaninál, `8`), ez az ág fut — a fázisok belépője erre a parancsra küldi a felhasználót. **Nem kérdezel végig mindent:** a meglévő értékeket egy táblában mutatod, a *javasolt értékes tábla* alakjával (mező · a mostani érték · a javasolt új érték · egy mondat indok), és **egy jóváhagyással** írod vissza:
 
 - **átvétel** — ami a mai formátumban is érvényes, változatlanul marad;
 - **a megszűnt mező törlése** — az `Alapértelmezett flow` mező és a `### Flow-választás` alszakasz;
