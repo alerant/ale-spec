@@ -19,7 +19,7 @@
 
 The framework has **two modes**, and the dividing line runs at a single point: **the submission of the PR**.
 
-The [training mode](installation.md#training-mode---training-mode) (`--training-mode`) can only be chosen on the isolated route; a centralized installation runs the full validation.
+The [training mode](installation.md#training-mode---training-mode) (`--training-mode`) works centralized only on the rule-based route (`--ci-agent none`): ale-spec does not run on CI there; with a CI agent the installer stops, the CI always runs the full validation.
 
 On the **isolated** route everything runs on the developer's machine, all the way to the merge. On the **centralized** route the developer pushes the branch with a single push (the generated cycle status committed before the push) and opens the PR with the `/as-create-pr` phase — so opening the PR starts one round —, **and stops there**. The cycle is already closed in the roadmap in the PR (`✅`), so the merge brings the closed roadmap to the main branch. The cycle closes with the merge; after it, `/as-finish-pr` notices it on the developer's machine: it asks the provider whether the PR was merged, brings in the main branch, and gives the next step (at the end of a bugfix cycle the continuation of the suspended cycle). From there bringing in the main branch, the validation (with a fix loop), the evidence and the green check run **without a human**, on the CI/CD; after the green check **a human merges** the PR at the provider — the CI does not merge. On the **no-PR** branch there is no CI round: there the cycle closes with the deploy to the test environment and the dev test (`as-merge-deploy-test`) — this page describes the PR branch.
 

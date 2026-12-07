@@ -31,7 +31,7 @@ For teaching and practice: with the `--training-mode` switch the analysis (`/as-
 > ❗ **TRAINING MODE — DO NOT USE IN PRODUCTION.** This file was made in a framework installed with `--training-mode`: the analysis and the validation are shortened: the validation runs at most two rounds with one fix, and it may go on with open items.
 ```
 
-It can only be given with an isolated cycle end; for the full version reinstall without the switch (`--force`). The details: [Training mode](installation.md#training-mode---training-mode).
+It works with the isolated cycle end, and with the centralized one only rule-based (`--ci-agent none`); for the full version reinstall without the switch (`--force`). The details: [Training mode](installation.md#training-mode---training-mode).
 
 ### PR-based closing in isolated mode
 

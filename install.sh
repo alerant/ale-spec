@@ -720,7 +720,11 @@ ask_sdd_mode() {
   # szabályai viszik (kötelező reviewer, saját pipeline) — nincs CI-ágens, nincs belépő.
   echo -e "  ${WHITE}Will ale-spec run on CI?${RESET}"
   echo ""
-  echo -e "  ${CYAN}1)${RESET} Yes, ale-spec ${GRAY}— an agent on CI runs the review and the validation of the PR, and sets the check${RESET}"
+  if [[ "${TRAINING_MODE}" -eq 1 ]]; then
+    echo -e "  ${CYAN}1)${RESET} ${GRAY}○ Yes, ale-spec — not in training mode: CI would accept a PR on the short training validation${RESET}"
+  else
+    echo -e "  ${CYAN}1)${RESET} Yes, ale-spec ${GRAY}— an agent on CI runs the review and the validation of the PR, and sets the check${RESET}"
+  fi
   echo -e "  ${CYAN}2)${RESET} No, rule-based ${GRAY}— the rules of your platform take the PR (required reviewers, your own pipeline);${RESET}"
   echo -e "     ${GRAY}no CI agent and no .ci/ entry points; after the merge, /as-finish-pr closes the cycle${RESET}"
   echo ""
@@ -728,7 +732,11 @@ ask_sdd_mode() {
     echo -ne "  ${MAGENTA}❯${RESET} Choice [1-2]: "
     read -r choice
     case "${choice}" in
-      1) break ;;
+      1) if [[ "${TRAINING_MODE}" -eq 1 ]]; then
+           warn "In training mode ale-spec does not run on CI — choose 2 (rule-based)."
+         else
+           break
+         fi ;;
       2) CI_AGENT_CHOICE="none"; break ;;
       *) warn "Please choose 1 or 2." ;;
     esac
@@ -795,11 +803,12 @@ ask_sdd_mode() {
   success "Cycle end: ${BOLD}centralized${RESET} · CI agent: ${BOLD}${CI_AGENT_CHOICE}${RESET}"
 }
 
-# A gyakorló mód csak izolált ciklusvéggel él — a menüben választott `centralized` is itt áll meg,
-# még a telepítés előtt.
+# A gyakorló mód izolált vagy szabály alapú központosított ciklusvéggel él (`--ci-agent none`: az
+# ale-spec nem fut a CI-ben). CI-ágenssel a CI a rövid, nyitott tételeket elfogadó validálással engedne
+# be PR-t — ez itt áll meg, még a telepítés előtt.
 check_training_mode() {
-  if [[ "${TRAINING_MODE}" -eq 1 && "${SDD_MODE_CHOICE:-isolated}" != "isolated" ]]; then
-    error "--training-mode only works with --sdd-mode isolated."
+  if [[ "${TRAINING_MODE}" -eq 1 && "${SDD_MODE_CHOICE:-isolated}" == "centralized" && "${CI_AGENT_CHOICE}" != "none" ]]; then
+    error "--training-mode with --sdd-mode centralized only works with --ci-agent none (ale-spec does not run on CI)."
     exit 2
   fi
 }
@@ -1313,8 +1322,8 @@ Options:
                          isolated runner, with a narrow set of secrets
   --training-mode        training mode: 05-analyze, 07-validate and validate-quick-flow are
                          installed in a short version (a short fix loop, at most two rounds) that runs in
-                         minutes; every cycle file gets a red warning. Only with
-                         --sdd-mode isolated; a reinstall without it brings back the full
+                         minutes; every cycle file gets a red warning. Isolated, or
+                         centralized only with --ci-agent none; a reinstall without it brings back the full
                          versions. Not for real projects.
   --docs-base-url <URL>  the base of the documentation links in the closing messages
                          (default: https://github.com/berkiadamalerant; also via the
@@ -1441,12 +1450,6 @@ parse_args() {
     # jelent, tehát a `.ci/` nem jön létre magától.
     [[ -n "${SDD_MODE_CHOICE}" ]]     || SDD_MODE_CHOICE="isolated"
   fi
-  # A gyakorló mód csak izolált ciklusvéggel él: a ciklusvég-menü kimarad, a többi kérdés
-  # (a projekt, a platform, a nyelvek, a git-szolgáltató) interaktívan megmarad.
-  if [[ "${TRAINING_MODE}" -eq 1 && -z "${SDD_MODE_CHOICE}" ]]; then
-    SDD_MODE_CHOICE="isolated"
-  fi
-
   # A hibát ITT kapjuk el, nem éles PR-en.
   if [[ "${SDD_MODE_CHOICE}" == "centralized" && -z "${CI_AGENT_CHOICE}" && "${NON_INTERACTIVE}" -eq 1 ]]; then
     error "With --sdd-mode centralized, --ci-agent is required (claude-code | cursor | copilot | antigravity | command | none)."

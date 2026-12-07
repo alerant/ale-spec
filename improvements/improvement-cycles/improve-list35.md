@@ -461,6 +461,17 @@ a példán telepítésektől meg tudja különböztetni. Ez minden plugin-re leg
   *Alap:* `prompts/scripts/alespec_plugin.py` `reference_pointer` (csak a sor első szava), a `confluence-docbridge`
   `design_pages` (soronként egy oldal).
 
+**`L35-D18` — gyakorló mód szabály alapú központosított ciklusvéggel is** (`Q23`; a Felhasználó, 2026-12-07:
+*„--traingin-mode telepítéskor nem kérdezte meg, hogogyy centralizált e a folyamat … ez trainging módban is kell, nem?”*,
+majd *„mehet a javítás”*). Felülírja az `L33-D6`-ot (csak izolált).
+- `--training-mode` mellett is jön a ciklusvég-menü és központosítottnál a „Will ale-spec run on CI?” kérdés; az első
+  (CI-ágens) válasz szürke, választva figyelmeztet, csak a szabály alapú (`--ci-agent none`) választható.
+- Kapcsolókkal: `--training-mode --sdd-mode centralized --ci-agent none` telepít; CI-ágenssel `exit 2` írás nélkül
+  (`--training-mode with --sdd-mode centralized only works with --ci-agent none (ale-spec does not run on CI).`) —
+  különben a CI a rövid, nyitott tételeket elfogadó validálással engedne be PR-t.
+  *Alap:* `install.sh` `check_training_mode` és a menü kihagyása, `install.ps1` `Test-TrainingMode`,
+  `install-helper.py` a CI-jelzők ellenőrzése; a `P13` szabály alapú útja azóta pontosan a `Q5` helyzetét írja le.
+
 ## 4. Kérdések
 
 | # | kérdés | állapot | válasz → hová |
@@ -487,6 +498,7 @@ a példán telepítésektől meg tudja különböztetni. Ez minden plugin-re leg
 | `Q20` | (végrehajtás közben, 2026-12-07) Új projektnél mi a jó sorrend: előbb a projekt-beállítás vagy a dokumentum-pluginok (az LLD a Confluence-ben)? Hogyan tudja a beállítás, hogy az LLD-t onnan kell olvasni? | lezárva | „ha még semmi sincs … kérdezze meg, hogy akarok e dokuemntum kezelő plugineket haználni”, „bármilyen plugint lehessen üres projektben példányosítani”, „mindig angul … ez a státusz”, „most csináld meg” (2026-12-07) → `L35-D15`, `P14`, `E14` |
 | `Q21` | (végrehajtás közben, 2026-12-07) A titok-sor neve (`CONFLUENCE_01_TOKEN`) miért sorszámos, kerülhet-e bele emberi szó? | lezárva | „kérdezze meg a user-töl mindig … milyen unifier -t használjon … Ez minden plugin-re legyen így” (2026-12-07) → `L35-D16`, `P15`, `E15` |
 | `Q22` | (végrehajtás közben, 2026-12-07) Hány URL-t kezel a `confluence-docbridge` az LLD-hez? | lezárva | „URL listát tudjon kezelni … felsorolásban” (2026-12-07) → `L35-D17`, `P16`, `E16` |
+| `Q23` | (végrehajtás közben, 2026-12-07) Gyakorló módban miért nem kérdez a telepítő a ciklusvégről (központosított, CI)? | lezárva | „ez trainging módban is kell”, „mehet a javítás” (2026-12-07) → `L35-D18`, `P17`, `E17` |
 | `Q19` | (végrehajtás közben, 2026-12-06) A központosított zárásnál új kérdés: fut-e az ale-spec a CI-ben, vagy szabály alapú — mit jelent a szabály alapú, hol rögzül, mikor készül? | lezárva | „Így” (a CI-n nem fut a keret, a PR-t a platform szabályai viszik), „--ci-agent none”, „list35 új csomagja” — „most készüljön, ebben a körben” (2026-12-06) → `L35-D14`, `P13`, `E13` |
 
 ## 5. Végrehajtási csomagok
@@ -509,6 +521,7 @@ a példán telepítésektől meg tudja különböztetni. Ez minden plugin-re leg
 | `P14` | üres projektben előbb a pluginok: `doc_parsers.setup_state` (`SETUP_STATE_FIELD`, `SETUP_PLUGINS_ONLY`); `main-ahead-check.py` 0. lépése (`setup_state_gate`, a `--format-only` is) és két új üzenet (`mac_setup_plugins_only`, `_ci`; hu, en); `plugin_loader.POINTS` + `project_setup_sources` (39); `plugin-run.py` (`SETUP_POINTS`, a ciklus nélküli mappa, a bemenet `cycle` nélkül, a `SOURCE-RETRY` parancsa `--cycle-dir` nélkül); `confluence-docbridge` `design-input` az új ponton; a `00` (`skills-{hu,en}`: „Üres projekt”, a folytatás 0.b, a kész-jel szabálya, a minőségellenőrzés 0. pontja, a commit) és a `context-check` (`shared-{hu,en}`); T0: `main-ahead-check/plugins-only`, `plugin-run/source-point-project-setup`, a `catalog` 39, a `phase-calls` a `00`-ban, a docbridge `design-input` a ciklus nélküli ponton | `L35-D15` |
 | `P15` | a titoknevek azonosítója: a `00` skillje (hu, en) — az azonosító-kérdés minden pluginnál, ajánlással, sorszám nélkül; a `jira`, `confluence-docbridge`, `testmo`, `sonar-remote`, `webhook`, `command` `setup_plugin.md`-je csak a végződést adja; a `asdev-create-plugin` skillje és mintája; a `secrets-readme.md` (hu, en); a `docs/{hu,en}` példanevei (`plugins.md`, `centralized-ci.md`, `installation.md`, `troubleshooting.md`) és a `run.py`-k példái; T0-eset (`plugin-run/secret-identifier`) | `L35-D16` |
 | `P16` | az LLD / HLD felsorolása: `alespec_plugin.reference_pointers` és `ctx.references`, `doc_parsers.lld_pointer` rajta át; a `confluence-docbridge` `design_pages` (oldalanként, számozott címke), a `pages/` fájlnevei, a nyom és a verzióváltás; a `setup_plugin.md` 3. kérdése; a `00` és az `01` skillje (hu, en); `docs/{hu,en}/plugins.md`; T0-eset (`confluence-docbridge/design-input-list`) | `L35-D17` |
+| `P17` | gyakorló mód szabály alapú központosítottal: `install.sh` (`check_training_mode`, a menü nem marad ki, a CI-kérdés első válasza szürke), `install.ps1` (ugyanígy), `install-helper.py` (a CI-jelzők ellenőrzése); a súgók; T1-114, T1-117 (bats, Pester) és az új T1-122; `docs/{hu,en}/installation.md`, `upgrade.md`, `troubleshooting.md`, `centralized-ci.md`, `quick-start.md` | `L35-D18` |
 
 ## 6. Elfogadási próbák
 
@@ -584,6 +597,9 @@ a példán telepítésektől meg tudja különböztetni. Ez minden plugin-re leg
 - **`E16`** — az LLD felsorolása: két oldal a sor alatt → mindkettő olvasva (`LLD 1`, `LLD 2`, `pages/LLD-1.md`,
   `pages/LLD-2.md`, a nyomban két sor), a `check` mindkettőt eléri, a második oldal verzióváltása csak rá jelez, a
   `lld_pointer` a felsorolásos sort is mutatónak veszi (`confluence-docbridge/design-input-list`).
+- **`E17`** — gyakorló mód: interaktívan jön a ciklusvég-menü (T1-117), központosítottnál a CI-ágens nem választható,
+  a szabály alapú települ (`.ci/README.md` `CI_AGENT="none"`, `training_mode: true` — T1-122); CI-ágenssel `exit 2` írás
+  nélkül az új üzenettel (T1-114).
 
 ### 6.1 Tesztelés
 
@@ -612,6 +628,7 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
 
 ## 7. Napló
 
+- 2026-12-07 — `P17` (`L35-D18`, `Q23`; felülírja az `L33-D6`-ot): gyakorló módban is jön a ciklusvég-menü; központosítottan csak a szabály alapú út (`--ci-agent none`) választható, CI-ágenssel `exit 2`. Kézi próba: interaktívan a CI-ágens választása figyelmeztet, a szabály alapú települ; `--ci-agent claude-code`-dal `exit 2`, üres mappa. A T1 / T1′ a Felhasználónál.
 - 2026-12-07 — élő próba (`adam-demo`, Copilot): a `design-input` `check`-je „the plugin wrote no answer” — a keret 09:46-kor az `ef17be1`-ből települt, a `confluence-docbridge` 10:40-kor a `P16` utáni kódból, amely a régi keretben még nem létező `ctx.references`-t hívja. A plugin jó; a hiba az, hogy az `install-plugin` nem jelezte a keret és a forrás eltérését → most `⚠` sorral jelzi (a projekt nyilvántartásának `commit`-ja, git nélküli forrásnál a `version` a forráshoz mérve) és megadja az `./install.sh --path <projekt> --force` parancsot; `docs/{hu,en}/plugins.md`. Kézi próba ideiglenes projekten.
 - 2026-12-07 — a Felhasználó kérésére (*„két [ ] oszlop legyen … install (zöld) … update (sárga) … Amiből nincs újabb, ott nincs update”*): az `install-plugin` interaktív listája két jelölő-oszlopot kap — Install (zöld) a még nem telepítettnek, Update (sárga) a régebbinek vagy az azonos verziószám mellett változott kódúnak; a naprakésznek nincs jelölője (`… is up to date — nothing to install or update.`), így a korábbi „bármelyik újratelepíthető” megszűnt. A záró sor `installed` / `updated from <régi>` / `updated (new code under the same version)`. T1-210 (bats, Pester) és `docs/{hu,en}/plugins.md` ehhez igazítva; kézi próba ideiglenes projekten.
 - 2026-12-07 — a Felhasználó kérésére (*„az install-plugin elején is legyen ott az Ale-spec logo mint az install.sh -ban”*): az `install-plugin.sh` / `.ps1` minden módja (a súgó kivételével) az `install.sh` logójával indul („Plugin installer” alcímmel); a nyilas kijelölő képén is fent marad, ha a terminál elég magas.
@@ -698,7 +715,7 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
 
 ## 8. Végrehajtási utasítás
 
-1. A csomagok az 5. szakasz sorrendjében (`P1` → `P16`), csomagonként egy commit
+1. A csomagok az 5. szakasz sorrendjében (`P1` → `P17`), csomagonként egy commit
    (`feat|fix|docs: improve-list35 Pk — …`). A `P2` a `P3`/`P4` előtt: az angol lista-fejlécet a kapu már olvassa.
 2. A `P3`–`P4` fordítás: a jelentés nem változik, csak a nyelv; ha a fordítás közben egy szabály ellentmondónak
    vagy elavultnak bizonyul, nem írod át — a Naplóba kerül, és egy későbbi körbe.

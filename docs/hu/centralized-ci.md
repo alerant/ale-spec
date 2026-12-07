@@ -19,7 +19,7 @@
 
 A keretnek **két üzemmódja** van, és a határvonal egyetlen ponton húzódik: **a PR feladásánál**.
 
-A [gyakorló mód](installation.md#gyakorló-mód---training-mode) (`--training-mode`) csak izolált úton választható; a központosított telepítés a teljes validálást futtatja.
+A [gyakorló mód](installation.md#gyakorló-mód---training-mode) (`--training-mode`) központosítottan csak a szabály alapú úton (`--ci-agent none`) választható: ott az ale-spec nem fut a CI-ben; CI-ágenssel a telepítő megáll, a CI mindig a teljes validálást futtatja.
 
 **Izolált úton** minden a fejlesztő gépén fut, a beolvasztásig. **Központosított úton** a fejlesztő a `/as-create-pr` fázissal egyetlen push-sal felküldi az ágat (a generált ciklus-státusz a push előtt commitolva) és megnyitja a PR-t — így a PR megnyitása egy kört indít —, **és ott megáll**. A roadmapban a ciklus már a PR-ben lezárul (`✅`), így a beolvasztás a lezárt roadmapot viszi a fő branch-re. A ciklus a beolvasztással zárul; utána a fejlesztő gépén az `/as-finish-pr` veszi észre: megkérdezi a szolgáltatótól, beolvadt-e a PR, behozza a fő branch-et, és a következő lépést adja (hibajavító ciklus végén a felfüggesztett ciklus folytatását). Innen a fő branch behozása, a validálás (javító hurokkal), a bizonyíték és a zöld pipa **ember nélkül**, a CI/CD-ben fut; a PR-t a zöld pipa után **az ember olvasztja be** a szolgáltatónál — a CI nem olvaszt be. A **PR nélküli** ágon nincs CI-kör: ott a ciklus a teszt-környezetre telepítéssel és a dev-teszttel zárul (`as-merge-deploy-test`) — ez az oldal a PR-es ágat írja le.
 

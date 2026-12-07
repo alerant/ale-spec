@@ -31,7 +31,7 @@ Oktatáshoz, gyakorláshoz: a `--training-mode` kapcsolóval az elemzés (`/as-a
 > ❗ **GYAKORLÓ MÓD — ÉLES (PRODUCTION) HASZNÁLATRA TILOS.** Ez a fájl egy `--training-mode`-dal telepített keretben készült: az elemzés és a validálás rövidített: a validálás legfeljebb két kört fut egy javítással, és nyitott tétellel is továbbléphet.
 ```
 
-Csak izolált ciklusvéggel adható meg; a teljes változathoz telepíts újra a kapcsoló nélkül (`--force`). A részletek: [Gyakorló mód](installation.md#gyakorló-mód---training-mode).
+Izolált ciklusvéggel, központosítottal csak szabály alapúan (`--ci-agent none`) adható meg; a teljes változathoz telepíts újra a kapcsoló nélkül (`--force`). A részletek: [Gyakorló mód](installation.md#gyakorló-mód---training-mode).
 
 ### PR-es lezárás izolált módban
 

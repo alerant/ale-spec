@@ -3411,8 +3411,9 @@ def _validate_ci_flags():
         print(f"Error: centralized SDD needs GitHub or GitLab (got: '{GIT_PROVIDER}').")
         sys.exit(1)
 
-    if TRAINING_MODE and SDD_MODE != "isolated":
-        print("Error: --training-mode only works with --sdd-mode isolated.")
+    if TRAINING_MODE and SDD_MODE == "centralized" and CI_AGENT != "none":
+        print("Error: --training-mode with --sdd-mode centralized only works with --ci-agent none "
+              "(ale-spec does not run on CI).")
         sys.exit(1)
 
     global CI_AGENT_PERMISSIONS

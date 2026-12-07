@@ -477,6 +477,17 @@ Describe 'install.ps1' {
         $r.Out | Should -Match '-CiAgentCommand only makes sense with -CiAgent command'
     }
 
+    # @case T1-122 switches=TrainingMode platforms=claude
+    It 'T1-122 -TrainingMode interaktívan: központosított → a CI-ágens nem választható, szabály alapú' {
+        $r = Invoke-Install -ArgList @('-TrainingMode') -Stdin @($PROJ, '4', '', '', '1', '2', '1', '2')
+        $r.Code | Should -Be 0
+        $r.Out | Should -Match 'not in training mode'
+        $r.Out | Should -Match ([regex]::Escape('In training mode ale-spec does not run on CI - choose 2 (rule-based).'))
+        $r.Out | Should -Match 'rule-based'
+        (Get-Content (Join-Path $PROJ '.ci/README.md')) -contains 'CI_AGENT="none"' | Should -BeTrue
+        (Get-Content (Join-Path $PROJ '.claude/alespec-install.json') -Raw) | Should -Match '"training_mode": true'
+    }
+
     # @case T1-121 platforms=claude
     It 'T1-121 interaktív: központosított → szabály alapú (L35-D14): a .ci/-ben csak a README, CI_AGENT="none"' {
         $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '1', '2', '2')
@@ -1432,17 +1443,17 @@ Describe 'install.ps1' {
         Join-Path $PROJ '.claude/alespec-install.json' | Should -FileContentMatch '"training_mode": true'
     }
 
-    # @case T1-114 switches=TrainingMode,SddMode errors="-TrainingMode only works with -SddMode isolated." ci=claude-code
-    It 'T1-114 -TrainingMode + centralized → exit 2, írás nélkül' {
+    # @case T1-114 switches=TrainingMode,SddMode errors="-TrainingMode with -SddMode centralized only works with -CiAgent none" ci=claude-code
+    It 'T1-114 -TrainingMode + centralized CI-ágenssel → exit 2, írás nélkül' {
         $r = Invoke-Install -ArgList @('-Platform', 'claude', '-Path', $PROJ, '-TrainingMode', '-SddMode', 'centralized', '-CiAgent', 'claude-code', '-GitProvider', 'github')
         $r.Code | Should -Be 2
-        $r.Out | Should -Match '-TrainingMode only works with -SddMode isolated\.'
+        $r.Out | Should -Match ([regex]::Escape('-TrainingMode with -SddMode centralized only works with -CiAgent none (ale-spec does not run on CI).'))
         @(Get-ChildItem -Force $PROJ).Count | Should -Be 0
     }
 
     # @case T1-117 switches=TrainingMode platforms=claude
-    It 'T1-117 -TrainingMode interaktívan: a nyelvekre kérdez, a ciklusvég-menü kimarad (izolált)' {
-        $r = Invoke-Install -ArgList @('-TrainingMode') -Stdin @($PROJ, '4', '2', '3', '', '')
+    It 'T1-117 -TrainingMode interaktívan: a nyelvekre és a ciklusvégre is kérdez (Enter = izolált)' {
+        $r = Invoke-Install -ArgList @('-TrainingMode') -Stdin @($PROJ, '4', '2', '3', '', '', '')
         $r.Code | Should -Be 0
         $r.Out | Should -Match 'Which language should the PROMPTS be in\?'
         $r.Out | Should -Match 'Which language should the PROJECT be in\?'
@@ -1455,7 +1466,7 @@ Describe 'install.ps1' {
         ([regex]::Matches($r.Out, 'Polish   \(coming soon\)')).Count | Should -Be 2
         $r.Out | Should -Match '(?s)German   \(coming soon\).*Spanish  \(coming soon\).*Polish   \(coming soon\)'
         $r.Out | Should -Match 'Please choose 1 or 2\.'
-        $r.Out | Should -Not -Match 'How does a cycle close\?'
+        $r.Out | Should -Match 'How does a cycle close\?'
         $reg = Get-Content (Join-Path $PROJ '.claude/alespec-install.json') -Raw
         $reg | Should -Match '"prompt_lang": "hu"'
         $reg | Should -Match '"project_lang": "en"'
