@@ -506,6 +506,35 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
   egy ál-terminálban kézzel kipróbálva. A 92 érintett T0-eset, a paritás (alap és `--strict`), a doksi-fa, a
   termékszöveg, a teljesség zöld.
 
+- 2026-12-07 — `P4` kész: az alapértelmezett ágens — `install.sh` / `install.ps1` `--default-agent` / `-DefaultAgent`
+  és a kérdés (csak ha a projektben már van másik platform), a `.alespec-env/agent.local.env` és a `.gitignore`-sora,
+  `./alespec agent show|set`; `agent_call.py` öt platform-ággal (`claude -p`, `codex exec`, `copilot -p`,
+  `cursor-agent -p`, `agy -p`), a kimenet egy fájl, egy újrapróba, utána a tartalék; M8 (`instructions.md`), M9
+  (eszközlista), M10 (`setup <kód> "<kérés>"`), `--no-model` / `ALESPEC_NO_MODEL`. A `models.json` `codex.ci_agent`
+  (`gpt-5.6-luna`, `medium`); a telepítő minden platform nyilvántartásába a `ci_agent` kulcsot írja. Eltérés a
+  listától: a `CI_AGENT_SECTION` nem bővült a `codex`-szel (annak a CI-ághoz rendelt szakaszok a táblái, Codex
+  CI-ág nincs); a `codex` értékét az új `PLATFORM_CI_SECTION` táblán át ugyanaz az ellenőrzés méri. **Mérések:**
+  a `codex exec` kapcsolói (`codex-cli` 0.147.0, `--help`): `--sandbox workspace-write`, `--skip-git-repo-check`,
+  `-C`, `-m`, `-c model_reasoning_effort=…` (értékek: `none`…`xhigh`). Az M9 — a háttér-munkamenet látja-e a
+  projekt MCP-szerverét (saját stdio-szerver a projekt konfigjaiban): claude igen (10 s), antigravity igen (21 s),
+  codex egyet sem (12 s), copilot csak a felhasználói szervereket, a projekt fájljáét nem (17 s), cursor nem
+  mérhető (nincs belépve) — ezért az M9 csak claude-dal és antigravityvel hív, máshol rögtön a kézi lista (a
+  `SEES_PROJECT_MCP` tábla, a kiírás megnevezi az okot). Egy `codex exec` effort-próba (`bogus` értékkel) a
+  kapcsolók mérésekor egy apró, valódi modellhívást indított — nem ismétlődik. **Talált termékhiba, javítva:** az
+  `antigravity.ci_agent` modellje (`gemini-3.8-flash-medium`) az `agy` 1.5.22 listájában már nincs, az `agy`
+  hibával állt meg. Mérve (300 szavas válasz, közepes szint): hydrogen 23 s, neon 42 s, carbon 48 s → az új alap a
+  `gemini-4-hydrogen-medium`; a `models.json`, a telepítő hibaüzenetének példája, a `model-selection.md` és a
+  `centralized-ci.md` (hu, en) igazítva. Doksi: `model-selection.md` (codex sor, a `ci_agent` a `./alespec`
+  modellje), `platform-integration.md` (a hívás, az exit kód, az MCP-mérés), `installation.md` (a kapcsoló-sor,
+  az alapértelmezett ágens bekezdése, az `agent.local.env` nem követett), `plugins.md` (a modell a beállításban,
+  `setup <kód> "<kérés>"`), `env-readme.md`, a két script-tábla, az `alespec-install.json` leírása. Tesztek: T0
+  `alespec-cli/ci-agent-registry`, `agent-default` (E5, E17), `agent-model-calls` (E6, E16, a codex argv, az M9
+  kihagyása Codexnél), `agent-m9-tty`; bats `T1-123` zöld; a Pester `T1-123` megírva, de PowerShell nincs a gépen,
+  nem futott. A teljes T0 (`20261207T223303Z-dev`): 543 zöld, 146 piros — 144 telepítési
+  eset csak a referencia-manifest miatt (a `P8` fogadja el, lásd `P1`); a `T0/completeness` hiányát (a
+  `--default-agent` érték nélküli hibája) a bats `T1-123` pótolta; a `notify-plugins/validate-selftest` a `P2` óta
+  elavult állítást tett (`lang/` mappa nincs) — mostantól csak a `setup.json` állhat ott; mindkettő újrafuttatva, zöld.
+
 ## 8. Végrehajtási utasítás
 
 - Sorrend: `P1` → `P2` → `P3` → `P4` → `P5` → `P6` → `P10` → `P7` → `P8` → `P9` (a `P10` a `P6` felismerőire, a `P7`

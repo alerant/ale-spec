@@ -383,7 +383,7 @@ The instances are managed by the project's command line: `./alespec plugin …` 
 | command | what it does |
 |---|---|
 | `./alespec plugin list [--json]` | the plugin tree: phase → anchor → instances, the installed codes and the "MORE FACTORY PLUGINS" block ([The plugin tree](#plugin-tree)) |
-| `./alespec plugin setup <code> [--name <name>]` | **a new instance** from installed code: the name is `<NN>-<name>` (the highest number + 1; the name by default from the schema), the first config from the code's defaults, then the schema's questions and the binding, finally the `check`. If the code is not installed, it prints the `install-plugin` command and writes nothing. A schema that fans out makes several instances: the "source and transitions" answer of `jira` makes three, the "both" answer of `confluence-docbridge` two, with shared secret names |
+| `./alespec plugin setup <code> ["<request>"] [--name <name>]` | **a new instance** from installed code: the name is `<NN>-<name>` (the highest number + 1; the name by default from the schema), the first config from the code's defaults, then the schema's questions and the binding, finally the `check`. If the code is not installed, it prints the `install-plugin` command and writes nothing. A schema that fans out makes several instances: the "source and transitions" answer of `jira` makes three, the "both" answer of `confluence-docbridge` two, with shared secret names |
 | `./alespec plugin update <instance>` | **the settings of an existing instance**: the schema's questions again, the current values are the defaults; with `--set` only the given keys change; at the end the `check` |
 | `./alespec plugin check <instance>` · `--all` | the check of the instance (`plugin-run.py --check`); for an `mcp` / `agent` instance the model does it, by the plugin's rule |
 | `./alespec plugin enable <instance>` · `disable <instance>` | switching on and off (the `enabled` field); a disabled instance runs at none of its anchors, not even its teardown |
@@ -410,6 +410,8 @@ The instances are managed by the project's command line: `./alespec plugin …` 
 ```
 
 **The exit code** (`setup`, `update`): `0` done, the `check` is green · `1` the instance is made, the `check` prints a next step (for example an empty secret — the `🔑` line) · `2` a wrong call or answer, nothing was written. If a plugin update asks for a new field without a default, the `check` names it: `./alespec plugin update <instance> --set <key>=<value>`.
+
+**The model in the setup.** Where judgement is needed, the command calls the project's default agent non-interactively ([Installation](installation.md), [Agent-specific integration](platform-integration.md)), and shows back what the model proposes for approval (in a terminal Enter accepts it; with `--yes` it is accepted): **the `instructions.md`** (`mcp` / `agent`) from the developer's sentences — fallback: the template of `setup.json`, with the sentences; **the tool list** (`knowledge-base` / `mcp`) from the server visible in the session — fallback, and where the background session does not see the project's MCP servers (Codex, Copilot, Cursor) from the start: by hand; **a free-text request** — `./alespec plugin setup jira "move the tickets"` — into the answers of the schema — fallback: the questions one by one. After a wrong output one retry, then the fallback; the model never blocks. `--no-model` (or `ALESPEC_NO_MODEL=1`): without a model, straight to the fallback.
 
 The commands write `.alespec-plugins/` and the plugins' own lines of `conventions.md` (they make no commit); the change goes into the setup's commit (in a running cycle on the cycle's branch, by the rule for changing `conventions.md`).
 
@@ -858,7 +860,7 @@ The item's `id` is `zap:<rule id>` (the ZAP rule); the item's text lists the fir
 
 **Secret:** none — the login belongs to the server. MCP needs no token: the developer signs in once with their own account (OAuth) on the MCP server, and nothing goes into `.alespec-secrets/`. You add the MCP server in the platform's settings (on Claude Code in the project's `.mcp.json` or in the user settings; on the other platforms: [Agent-specific integration](platform-integration.md#mcp-servers)); the plugin does not start it. Whether the server is added is told by the instance's `check` (by calling `check_tool`, if set). Because the login is personal and does not exist in CI, such an instance should have `skip_in_ci: true` (for `knowledge-base` this is the default).
 
-**For the company knowledge base, `knowledge-base`.** `mcp` ships no ready task file: the task is written in the instance's `instructions.md`, which `./alespec plugin setup` writes from the template of `setup.json`, with the developer's sentences (the `file:instructions` question). For reading the company knowledge base and the pages given for the cycle, and for a review against the company standards, the interview recommends the factory [`knowledge-base`](#knowledge-base) plugin: its task is in its code, it knows where to bind itself, and it is updated with the framework. Tool names differ between MCP servers: list the server's tools during the setup and use those.
+**For the company knowledge base, `knowledge-base`.** `mcp` ships no ready task file: the task is written in the instance's `instructions.md`, which `./alespec plugin setup` writes with the model from the developer's sentences (the `file:instructions` question) — as a fallback from the template of `setup.json`, with the sentences. For reading the company knowledge base and the pages given for the cycle, and for a review against the company standards, the interview recommends the factory [`knowledge-base`](#knowledge-base) plugin: its task is in its code, it knows where to bind itself, and it is updated with the framework. Tool names differ between MCP servers: list the server's tools during the setup and use those.
 
 **Example — `05-notebooklm-review`:** the team's architecture and security guidelines are in a NotebookLM notebook; the instance asks whether the cycle's change breaks one of them.
 
@@ -877,7 +879,7 @@ The item's `id` is `zap:<rule id>` (the ZAP rule); the item's text lists the fir
 }
 ```
 
-`.alespec-plugins/05-notebooklm-review/instructions.md` (in English; `./alespec plugin setup` writes it from the template of `setup.json`, putting the developer's sentences into the *Task* part):
+`.alespec-plugins/05-notebooklm-review/instructions.md` (in English; `./alespec plugin setup` writes it with the model from the developer's sentences — as a fallback from the template of `setup.json`, putting the sentences into the *Task* part):
 
 ```markdown
 # 05-notebooklm-review — MCP task

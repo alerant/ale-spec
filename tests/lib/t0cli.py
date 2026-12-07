@@ -37,6 +37,7 @@ def install(ctx, project_lang="hu", platform="claude", sub="proj", prompt_lang=N
 
 def alespec(ctx, root, *args, env=None, timeout=120, entry="alespec"):
     full = dict(os.environ, **GIT_ENV)
+    full["ALESPEC_NO_MODEL"] = "1"          # a T0 valódi modellt sosem hív; a modell-esetek csonkkal futnak
     full.update(env or {})
     full.pop("ALESPEC_PROJECT", None)
     return ctx.run([str(Path(root) / entry), *args], cwd=root, env=full, stdin_devnull=True, timeout=timeout)
@@ -352,6 +353,258 @@ def _plugin_update_set(ctx):
     return done(ctx, problems)
 
 
+# ── az alapértelmezett ágens és a modellhívás (`./alespec agent`, `agent_call.py`) ─────────────
+
+PLATFORM_SECTION = {"claude": "claude", "antigravity": "antigravity", "codex": "codex", "copilot": "copilot",
+                    "cursor": "cursor"}
+PLATFORM_BASE = {"claude": ".claude", "antigravity": ".agents", "codex": ".codex", "copilot": ".github",
+                 "cursor": ".cursor"}
+
+STUB = """#!/usr/bin/env python3
+import json, os, sys
+d = os.environ["STUB_DIR"]
+task = os.environ.get("ALESPEC_AGENT_TASK", "")
+out = os.environ.get("ALESPEC_AGENT_OUT")
+log = os.path.join(d, "calls.log")
+with open(log, "a", encoding="utf-8") as f:
+    f.write(json.dumps({"bin": os.path.basename(sys.argv[0]), "argv": sys.argv[1:], "task": task}) + "\\n")
+plan = json.load(open(os.path.join(d, "plan.json"), encoding="utf-8"))
+seq = plan.get(task) or []
+n = sum(1 for line in open(log, encoding="utf-8") if json.loads(line)["task"] == task)
+if seq and out:
+    content = seq[min(n, len(seq)) - 1]
+    if content is not None:
+        open(out, "w", encoding="utf-8").write(content)
+"""
+
+
+def _stub(ctx, plan, bins=("claude", "codex")):
+    """Ál-ágens a valódi CLI helyett: (env, a hívások listáját adó függvény)."""
+    import json
+    d = ctx.workdir / "stub"
+    d.mkdir(exist_ok=True)
+    (d / "plan.json").write_text(json.dumps(plan), encoding="utf-8")
+    (d / "calls.log").write_text("", encoding="utf-8")
+    for b in bins:
+        (d / b).write_text(STUB, encoding="utf-8")
+        (d / b).chmod(0o755)
+    env = {"STUB_DIR": str(d), "PATH": f"{d}{os.pathsep}{os.environ.get('PATH', '')}", "ALESPEC_NO_MODEL": ""}
+
+    def calls():
+        return [json.loads(x) for x in (d / "calls.log").read_text(encoding="utf-8").splitlines() if x.strip()]
+    return env, calls
+
+
+def _registry(root, platform):
+    import json
+    return json.loads((root / PLATFORM_BASE[platform] / "alespec-install.json").read_text(encoding="utf-8"))
+
+
+def _ci_agent_registry(ctx):
+    """Minden platform nyilvántartásában ott a `ci_agent` (a `models.json` `<platform>.ci_agent`
+    értéke; `@inherit` → `null`), a Codexé is; a `--default-agent` egy nem telepített platformra a
+    telepítés előtt megáll, ismeretlen értékre a burok `exit 2`."""
+    import json
+    from . import layout
+    from .matrix import Combo
+    problems = []
+    root, err = install(ctx, "hu")
+    if err:
+        return Result("fail", err)
+    models = json.loads((ROOT / "prompts" / "models.json").read_text(encoding="utf-8"))
+    for plat in ("antigravity", "codex", "copilot", "cursor"):
+        r = layout.install(Combo(plat, "hu", "hu"), root)
+        if r.returncode != 0:
+            problems.append(f"{plat} telepítése bukott: {(r.stdout + r.stderr)[-300:]}")
+    for plat in PLATFORM_SECTION:
+        want = models[PLATFORM_SECTION[plat]].get("ci_agent") or {}
+        model = want.get("model")
+        model = None if model in (None, "", "@inherit", "inherit") else model
+        got = _registry(root, plat).get("ci_agent")
+        if got != {"model": model, "effort": want.get("effort") or None}:
+            problems.append(f"{plat}: a nyilvántartás `ci_agent`-je {got}, várt {{model: {model}, effort: {want.get('effort')}}}")
+    r = layout.install(Combo("claude", "hu", "hu"), root, extra_args=("--default-agent", "nincs"))
+    if r.returncode != 2 or "Unknown default agent" not in r.stdout + r.stderr:
+        problems.append(f"ismeretlen --default-agent: rc={r.returncode} {(r.stdout + r.stderr)[-200:]}")
+    other, err = install(ctx, "hu", sub="only-claude")
+    if err:
+        return Result("fail", err)
+    r = layout.install(Combo("claude", "hu", "hu"), other, extra_args=("--default-agent", "codex"))
+    if r.returncode == 0 or "is not installed in this project" not in r.stdout + r.stderr:
+        problems.append(f"nem telepített --default-agent: rc={r.returncode} {(r.stdout + r.stderr)[-200:]}")
+    return done(ctx, problems)
+
+
+def _agent_default(ctx):
+    """Az alapértelmezett ágens (E5, E17): egy platformnál az a forrás nélküli alap; a második
+    platform `--default-agent`-tel kérdés nélkül ír; `./alespec agent show` a választást írja; a
+    `.alespec-env/agent.local.env`-t a `git check-ignore` kihagyottnak méri; `agent set` vált,
+    nem telepített platformra `exit 2`."""
+    from . import layout
+    from .matrix import Combo
+    problems = []
+    root, err = install(ctx, "hu")
+    if err:
+        return Result("fail", err)
+    r = alespec(ctx, root, "agent", "show")
+    expect(r, 0, "Alapértelmezett ágens: claude", "az első telepített platform", "claude-sonnet-5-5",
+           problems=problems, label="agent show (egy platform)")
+    r = layout.install(Combo("cursor", "hu", "hu"), root, extra_args=("--default-agent", "cursor"))
+    if r.returncode != 0:
+        return Result("fail", f"a cursor telepítése bukott: {(r.stdout + r.stderr)[-300:]}")
+    env_file = root / ".alespec-env" / "agent.local.env"
+    if not env_file.is_file() or "ALESPEC_DEFAULT_AGENT=cursor" not in env_file.read_text(encoding="utf-8"):
+        problems.append("a --default-agent nem írta az agent.local.env-et")
+    if git(root, "check-ignore", "-q", ".alespec-env/agent.local.env").returncode != 0:
+        problems.append("az agent.local.env nincs kihagyva (git check-ignore)")
+    if git(root, "check-ignore", "-q", ".alespec-env/README.md").returncode == 0:
+        problems.append("a .alespec-env/ többi része is kimaradt a gitből")
+    r = alespec(ctx, root, "agent", "show")
+    expect(r, 0, "Alapértelmezett ágens: cursor", "a te választásod", "További telepített platform: claude",
+           problems=problems, label="agent show (választás)")
+    r = alespec(ctx, root, "agent", "set", "claude")
+    expect(r, 0, "✓ Az alapértelmezett ágens: claude", problems=problems, label="agent set claude")
+    r = alespec(ctx, root, "agent")
+    expect(r, 0, "Alapértelmezett ágens: claude", problems=problems, label="agent (show)")
+    r = alespec(ctx, root, "agent", "set", "codex")
+    expect(r, 2, "claude, cursor", problems=problems, label="agent set nem telepítettre")
+    return done(ctx, problems)
+
+
+def _agent_model_calls(ctx):
+    """A modellhívás ál-ágenssel (E6, E16): M8 hibás kimenet kétszer → az `instructions.md` a
+    sablonból, a fejlesztő mondataival, `exit 0`; M8 jó kimenet → a modell szövege; M10 hibás
+    kimenet kétszer → a kérdések egyenként (a válaszfájllal `exit 0`), jó kimenet → a javasolt
+    válaszok (egy olvasó `jira` példány); Codex alapértelmezett ágensnél a `codex exec` a
+    nyilvántartás `ci_agent` modelljével."""
+    import json
+    from . import layout
+    from .matrix import Combo
+    problems = []
+    root, err = _with_codes(ctx, ("jira",))
+    if err:
+        return Result("fail", err)
+    sentences = "Nézd meg, hogy a módosított végpontok megfelelnek-e az API-szabványnak."
+    base = {"server": "atlassian", "tools": ["getPage"], "@run": "validate_scan", "file:instructions": sentences}
+    env, calls = _stub(ctx, {"instructions": ["nem json", "{\"task\": \"\"}"]})
+    r = alespec(ctx, root, "plugin", "setup", "mcp", "--answers", str(_answers_file(ctx, "m8a", base)), "--yes",
+                "--no-check", env=env)
+    expect(r, 0, "a tartalék jön", "a sablonból", problems=problems, label="M8 tartalék")
+    ins = root / ".alespec-plugins" / "01-mcp" / "instructions.md"
+    if not ins.is_file() or sentences not in ins.read_text(encoding="utf-8"):
+        problems.append("M8 tartalék: az instructions.md nem a fejlesztő mondataival készült")
+    if len([c for c in calls() if c["task"] == "instructions"]) != 2:
+        problems.append(f"M8: nem két próba: {calls()}")
+    env, calls = _stub(ctx, {"instructions": ["{\"task\": \"Check every changed endpoint against the API standard.\"}"]})
+    r = alespec(ctx, root, "plugin", "setup", "mcp", "--answers", str(_answers_file(ctx, "m8b", base)), "--yes",
+                "--no-check", env=env)
+    expect(r, 0, "A modell javaslata", problems=problems, label="M8 jó kimenet")
+    ins = root / ".alespec-plugins" / "02-mcp" / "instructions.md"
+    if not ins.is_file() or "Check every changed endpoint" not in ins.read_text(encoding="utf-8"):
+        problems.append("M8: az instructions.md nem a modell szövegét hordozza")
+    claude_argv = calls()[0]["argv"] if calls() else []
+    for needle in ("-p", "--permission-mode", "acceptEdits", "--model", "claude-sonnet-5-5", "--effort", "medium"):
+        if needle not in claude_argv:
+            problems.append(f"a claude-hívásból hiányzik: {needle} ({claude_argv[1:]})")
+    minimal = {"base_url": "https://x.atlassian.net", "project_key": "DEMO", "identifier": "ATLASSIAN"}
+    env, calls = _stub(ctx, {"answers": ["{}", "{\"answers\": {\"role\": \"nincs-ilyen\"}}"]})
+    r = alespec(ctx, root, "plugin", "setup", "jira", "csak olvassuk a jegyeket", "--answers",
+                str(_answers_file(ctx, "m10a", minimal)), "--yes", "--no-check", env=env)
+    expect(r, 0, "a kérdések egyenként", problems=problems, label="M10 tartalék")
+    env, calls = _stub(ctx, {"answers": [json.dumps({"answers": {"role": "source", "base_url": "https://y.atlassian.net",
+                                                                  "identifier": "JIRA_Y"}})]})
+    r = alespec(ctx, root, "plugin", "setup", "jira", "csak forrásnak kell, a y szerveren", "--yes", "--no-check",
+                env=env)
+    expect(r, 0, "A modell javaslata", "role = source", problems=problems, label="M10 jó kimenet")
+    new = sorted(p.name for p in (root / ".alespec-plugins").iterdir() if p.is_dir() and "jira" in p.name)[-1:]
+    if not new or not new[0].endswith("-jira-read"):
+        problems.append(f"M10: nem egy olvasó példány lett: {new}")
+    else:
+        s = _cfg(root, new[0])["plugin_settings"]
+        if s["base_url"] != "https://y.atlassian.net" or s["token_env"] != "JIRA_Y_TOKEN":
+            problems.append(f"M10: a javasolt válaszok nem kerültek a configba: {s}")
+    r = layout.install(Combo("codex", "hu", "hu"), root, extra_args=("--default-agent", "codex"))
+    if r.returncode != 0:
+        return Result("fail", f"a codex telepítése bukott: {(r.stdout + r.stderr)[-300:]}")
+    env, calls = _stub(ctx, {"instructions": ["{\"task\": \"Check the endpoints.\"}"]})
+    r = alespec(ctx, root, "plugin", "setup", "mcp", "--answers", str(_answers_file(ctx, "m8c", base)), "--yes",
+                "--no-check", env=env)
+    expect(r, 0, problems=problems, label="M8 a Codexszel")
+    got = [c for c in calls() if c["bin"] == "codex"]
+    argv = got[0]["argv"] if got else []
+    models = json.loads((ROOT / "prompts" / "models.json").read_text(encoding="utf-8"))["codex"]["ci_agent"]
+    for needle in ("exec", "--sandbox", "workspace-write", "--skip-git-repo-check", "-C", "-m", models["model"],
+                   f'model_reasoning_effort="{models["effort"]}"'):
+        if needle not in argv:
+            problems.append(f"a codex exec hívásból hiányzik: {needle} ({argv[:-1]})")
+    # M9 a Codexszel: a háttér-munkamenete nem látja a projekt MCP-szervereit (mérve) → nincs
+    # eszközlista-hívás, a kézi lista jön (a meg nem válaszolt kérdés `--yes`-szel is hiányzó válasz)
+    env, calls = _stub(ctx, {"tools": ["{\"server_visible\": true, \"tools\": [\"getPage\"]}"],
+                             "instructions": ["{\"task\": \"Check the endpoints.\"}"]})
+    no_tools = {k: v for k, v in base.items() if k != "tools"}
+    r = alespec(ctx, root, "plugin", "setup", "mcp", "--answers", str(_answers_file(ctx, "m9c", no_tools)), "--yes",
+                "--no-check", env=env)
+    if "nem látja a projekt MCP-szervereit" not in r.stdout + r.stderr:
+        problems.append(f"M9 a Codexszel: nincs a kézi lista oka: {(r.stdout + r.stderr)[-400:]}")
+    if [c for c in calls() if c["task"] == "tools"]:
+        problems.append("M9 a Codexszel: mégis volt eszközlista-hívás")
+    return done(ctx, problems)
+
+
+def _agent_m9_tty(ctx):
+    """M9 terminálban, ál-ágenssel (E16): hibás kimenet kétszer → a kézi lista (a kérdés),
+    `exit 0`; jó kimenet → a modell listája az alapérték (Enter elfogadja)."""
+    import pty
+    import select
+    import time
+    problems = []
+    root, err = _with_codes(ctx, ("knowledge-base",))
+    if err:
+        return Result("fail", err)
+
+    def run_pty(env, keys):
+        full = dict(os.environ, **GIT_ENV, **env)
+        full.pop("ALESPEC_PROJECT", None)
+        pid, fd = pty.fork()
+        if pid == 0:
+            os.chdir(root)
+            os.execvpe(str(root / "alespec"), [str(root / "alespec"), "plugin", "setup", "knowledge-base",
+                                                "--set", "server=atlassian", "--set", "@run=spec_sources",
+                                                "--no-check"], full)
+        out = b""
+        end = time.time() + 60
+        sent = 0
+        while time.time() < end:
+            r, _, _ = select.select([fd], [], [], 0.3)
+            if r:
+                try:
+                    chunk = os.read(fd, 4096)
+                except OSError:
+                    break
+                if not chunk:
+                    break
+                out += chunk
+            elif sent < len(keys) and b"> " in out[-200:]:
+                os.write(fd, keys[sent])
+                sent += 1
+        _p, status = os.waitpid(pid, 0)
+        return os.waitstatus_to_exitcode(status), out.decode("utf-8", "replace")
+
+    env, calls = _stub(ctx, {"tools": ["x", "{\"server_visible\": false, \"tools\": []}"]})
+    rc, out = run_pty(env, [b"searchConfluence\n"] + [b"\n"] * 12)
+    if rc != 0 or "kézzel add meg" not in out:
+        problems.append(f"M9 tartalék: rc={rc} {out[-600:]}")
+    elif _cfg(root, "01-knowledge-base")["plugin_settings"]["tools"] != ["searchConfluence"]:
+        problems.append("M9 tartalék: a kézi lista nem került a configba")
+    env, calls = _stub(ctx, {"tools": ["{\"server_visible\": true, \"tools\": [\"mcp__atlassian__search\", \"getPage\"]}"]})
+    rc, out = run_pty(env, [b"\n"] * 12)
+    if rc != 0:
+        problems.append(f"M9 jó kimenet: rc={rc} {out[-600:]}")
+    elif _cfg(root, "02-knowledge-base")["plugin_settings"]["tools"] != ["search", "getPage"]:
+        problems.append(f"M9: a modell listája nem lett az alapérték: {_cfg(root, '02-knowledge-base')['plugin_settings']['tools']}")
+    return done(ctx, problems)
+
+
 CASES = [
     ("alespec-cli/help", _help),
     ("alespec-cli/wrapper-branches", _wrapper_branches),
@@ -360,4 +613,8 @@ CASES = [
     ("alespec-cli/plugin-setup-all", _plugin_setup_all),
     ("alespec-cli/plugin-manage", _plugin_manage),
     ("alespec-cli/plugin-update-set", _plugin_update_set),
+    ("alespec-cli/ci-agent-registry", _ci_agent_registry),
+    ("alespec-cli/agent-default", _agent_default),
+    ("alespec-cli/agent-model-calls", _agent_model_calls),
+    ("alespec-cli/agent-m9-tty", _agent_m9_tty),
 ]

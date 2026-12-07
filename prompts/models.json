@@ -33,15 +33,18 @@
       "_model_values": [
         "A KÖZPONTOSÍTOTT CI FŐ ÁGENSE (`.ci/ci-run-skill.sh`, `agy -p … --model <érték>`).",
         "ÉRTÉKKÉSZLET — itt NEM tier, hanem az `agy` CLI-modellazonosítója (az `agy models` első oszlopa),",
-        "  pl. gemini-3.8-flash-medium (az alap) | gemini-3.8-flash-high | gemini-3.1-pro-high (Pro, választható)",
+        "  pl. gemini-4-hydrogen-medium (az alap) | gemini-4-hydrogen-high | gemini-4-neon-high (erősebb, lassabb)",
         "  @inherit → nincs `--model`: a CLI alapértelmezése fut (a hitelesítéstől függ).",
         "A gondolkodási szintet az azonosító hordozza (-high / -medium / -low).",
-        "Miért Flash az alap: a CI-validálás sok rövid modell-körből áll — a futásidő a körök száma ×",
+        "Miért a leggyorsabb az alap: a CI-validálás sok rövid modell-körből áll — a futásidő a körök száma ×",
         "  a válaszidő, és a Pro egy-egy válasza percekig tarthat. A Pro választható, ha a minőség kell.",
         "Kulccsal (GEMINI_API_KEY) csak Gemini-modellek érhetők el; ingyenes kulccsal a Pro nem fut.",
-        "A telepítő beégeti a CI-ágba — változtatás után telepíts újra."
+        "A telepítő beégeti a CI-ágba — változtatás után telepíts újra.",
+        "MÉRVE 2026-12-07 (agy 1.5.22): a gemini-3.8-flash-medium már nincs az `agy models` listájában (a CLI",
+        "  `--model`-re hibával áll meg). Egy 300 szavas válasz ideje a közepes szinteken: hydrogen 23 s,",
+        "  neon 42 s, carbon 48 s — ezért a Hydrogen az alap (a korábbi Flash szerepe)."
       ],
-      "model": "gemini-3.8-flash-medium",
+      "model": "gemini-4-hydrogen-medium",
       "effort": null
     },
     "deep_reasoning_agent": {
@@ -365,6 +368,17 @@
       "  auto  → a `model =` sor kimarad a TOML-ból",
       "A felsorolás NEM teljes: az aktuális készletet a Codex CLI dokumentációja adja."
     ],
+    "ci_agent": {
+      "_model_values": [
+        "A `./alespec` NEM INTERAKTÍV HÍVÁSÁNAK modellje Codex alapértelmezett ágensnél",
+        "  (`codex exec -m <model> -c model_reasoning_effort=\"<effort>\"`). Központosított CI-ág a Codexnek nincs.",
+        "Az érték az OpenAI model-ID (lásd fent), NEM tier. @inherit → nincs `-m`: a CLI alapértelmezése fut.",
+        "Az `effort`: none | minimal | low | medium | high | xhigh, vagy null → nincs `model_reasoning_effort`.",
+        "A telepítő a platform `alespec-install.json`-jába írja (`ci_agent`) — változtatás után telepíts újra."
+      ],
+      "model": "gpt-5.6-luna",
+      "effort": "medium"
+    },
     "deep_reasoning_agent": {
       "model": "gpt-5.6-sol",
       "effort": "high"

@@ -459,7 +459,7 @@ LITERAL_CHECK_EXEMPT = {("status", "dev_test_none"), ("status", "bug_sev_blocker
 # nem kell, hogy szó szerint ott álljon. A literál-ellenőrzés a címkékre és a promptok
 # által idézett jelölőkre (`mk_…`) szól.
 SCRIPT_MESSAGE_PREFIXES = (
-    "ag_", "ai_", "av_", "cg_", "cis_", "cirm_", "cist_", "cla_", "cli_", "co_", "cst_", "d22_", "dc_",
+    "ag_", "agc_", "ai_", "av_", "cg_", "cis_", "cirm_", "cist_", "cla_", "cli_", "co_", "cst_", "d22_", "dc_",
     "dod_", "dp_", "edc_", "fcn_", "fvd_", "gp_", "lk_", "mah_", "mtg_", "nt_", "pcl_", "pcm_", "plc_",
     "prr_", "rcl_", "rg_", "rl_", "rt_", "scc_", "sg_", "sqc_", "sx_", "tc8_", "ti_", "tlsc_",
     "tsc_", "vbm_", "vg_", "wsc_", "wts_",

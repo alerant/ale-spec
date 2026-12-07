@@ -383,7 +383,7 @@ A példányokat a projekt parancssora kezeli: `./alespec plugin …` (Windowson 
 | parancs | mit csinál |
 |---|---|
 | `./alespec plugin list [--json]` | a plugin-fa: fázis → pont → példányok, a telepített kódok és a „TOVÁBBI GYÁRI PLUGINOK” blokk ([A plugin-fa](#plugin-tree)) |
-| `./alespec plugin setup <kód> [--name <név>]` | **új példány** egy telepített kódból: a név `<NN>-<név>` (a legnagyobb sorszám + 1; a név alapból a séma szerinti), az első config a kód alapértékeiből, utána a séma kérdései és a bekötés, végül a `check`. Ha a kód nincs telepítve, kiírja az `install-plugin` parancsát, és nem ír semmit. Egy szétágazó séma több példányt hoz létre: a `jira` „forrás és léptetés” válasza hármat, a `confluence-docbridge` „mindkettő” válasza kettőt, közös titok-nevekkel |
+| `./alespec plugin setup <kód> ["<kérés>"] [--name <név>]` | **új példány** egy telepített kódból: a név `<NN>-<név>` (a legnagyobb sorszám + 1; a név alapból a séma szerinti), az első config a kód alapértékeiből, utána a séma kérdései és a bekötés, végül a `check`. Ha a kód nincs telepítve, kiírja az `install-plugin` parancsát, és nem ír semmit. Egy szétágazó séma több példányt hoz létre: a `jira` „forrás és léptetés” válasza hármat, a `confluence-docbridge` „mindkettő” válasza kettőt, közös titok-nevekkel |
 | `./alespec plugin update <példány>` | **egy meglévő példány paraméterei**: a séma kérdései újra, a mostani értékek az alapértékek; `--set` mellett csak a megadott kulcsok változnak; a végén a `check` |
 | `./alespec plugin check <példány>` · `--all` | a példány próbája (`plugin-run.py --check`); az `mcp` / `agent` példányét a modell végzi, a plugin szabálya szerint |
 | `./alespec plugin enable <példány>` · `disable <példány>` | be- és kikapcsolás (az `enabled` mező); a kikapcsolt példány egyik pontján sem fut, a takarítása sem |
@@ -410,6 +410,8 @@ A példányokat a projekt parancssora kezeli: `./alespec plugin …` (Windowson 
 ```
 
 **A kilépő kód** (`setup`, `update`): `0` kész, a `check` zöld · `1` a példány elkészült, a `check` teendőt ír (például egy üres titok — a `🔑` sor) · `2` hibás hívás vagy válasz, semmi nem íródott. Ha egy plugin-frissítés új, alapérték nélküli mezőt kér, a `check` megnevezi: `./alespec plugin update <példány> --set <kulcs>=<érték>`.
+
+**A modell a beállításban.** Ahol ítélet kell, a parancs a projekt alapértelmezett ágensét hívja nem interaktívan ([Telepítés](installation.md), [Ágens-specifikus integráció](platform-integration.md)), és amit a modell javasol, azt jóváhagyásra visszamutatja (terminálban az Enter elfogadja; `--yes` mellett elfogadott): **az `instructions.md`** (`mcp` / `agent`) a fejlesztő mondataiból — tartalék: a `setup.json` sablonja, a mondatokkal; **az eszközlista** (`knowledge-base` / `mcp`) a munkamenetben látható szerverből — tartalék, és ahol a háttér-munkamenet a projekt MCP-szervereit nem látja (Codex, Copilot, Cursor), eleve: kézzel; **egy szabad szöveges kérés** — `./alespec plugin setup jira "mozogjanak a jegyek"` — a séma válaszaivá — tartalék: a kérdések egyenként. Rossz kimenet után egy újrapróba, utána a tartalék; a modell sosem blokkol. `--no-model` (vagy `ALESPEC_NO_MODEL=1`): modell nélkül, rögtön a tartalék.
 
 A parancsok a `.alespec-plugins/`-t és a pluginok saját `conventions.md`-sorait írják (commitot nem készítenek); a változás a beállítás commitjába kerül (futó ciklusban a ciklus ágán, a `conventions.md` változásának szabálya szerint).
 
@@ -858,7 +860,7 @@ A tétel `id`-je `zap:<szabály-azonosító>` (a ZAP szabálya); a tétel szöve
 
 **Titok:** nincs — a belépés a szerveré. Az MCP-hez token nem kell: a fejlesztő egyszer, a saját fiókjával belép (OAuth) az MCP-szerveren, és a `.alespec-secrets/`-be semmi nem kerül. Az MCP-szervert te veszed fel a platform beállításában (Claude Code-on a projekt `.mcp.json`-jában vagy a felhasználói beállításokban; a többi platformon: [Ágens-specifikus integráció](platform-integration.md#mcp-servers)); a plugin nem indítja. Hogy a szerver fel van-e véve, a példány `check`-je mondja meg (a `check_tool` hívásával, ha van). Mivel a belépés személyes, és a CI-ben nincs meg, az ilyen példány `skip_in_ci: true`-val álljon (a `knowledge-base`-nél ez az alapérték).
 
-**A céges tudásbázisra a `knowledge-base`.** Az `mcp` kész feladat-fájlt nem hoz: a feladatot a példány `instructions.md`-je írja le, amelyet a `./alespec plugin setup` a `setup.json` sablonjából ír, a fejlesztő mondataival (a `file:instructions` kérdés). A céges tudásbázis és a ciklushoz megadott oldalak olvasására, valamint a céges standard szerinti review-ra az interjú a gyári [`knowledge-base`](#knowledge-base) plugint ajánlja: annak a feladata a kódjában van, maga tudja, hova kell kötni, és a kerettel együtt frissül. Az eszközök neve MCP-szerverenként más: a beállításkor a szerver eszközeit listázd, és azokat írd be.
+**A céges tudásbázisra a `knowledge-base`.** Az `mcp` kész feladat-fájlt nem hoz: a feladatot a példány `instructions.md`-je írja le, amelyet a `./alespec plugin setup` a fejlesztő mondataiból (a `file:instructions` kérdés) a modellel ír — tartalékként a `setup.json` sablonjából, a mondatokkal. A céges tudásbázis és a ciklushoz megadott oldalak olvasására, valamint a céges standard szerinti review-ra az interjú a gyári [`knowledge-base`](#knowledge-base) plugint ajánlja: annak a feladata a kódjában van, maga tudja, hova kell kötni, és a kerettel együtt frissül. Az eszközök neve MCP-szerverenként más: a beállításkor a szerver eszközeit listázd, és azokat írd be.
 
 **Példa — `05-notebooklm-review`:** a csapat architektúra- és biztonsági irányelvei egy NotebookLM-notebookban állnak; a példány megkérdezi, sérti-e a ciklus változása valamelyiket.
 
@@ -877,7 +879,7 @@ A tétel `id`-je `zap:<szabály-azonosító>` (a ZAP szabálya); a tétel szöve
 }
 ```
 
-A `.alespec-plugins/05-notebooklm-review/instructions.md` (angolul; a `./alespec plugin setup` a `setup.json` sablonjából írja, a *Task* részbe a fejlesztő mondatait téve):
+A `.alespec-plugins/05-notebooklm-review/instructions.md` (angolul; a `./alespec plugin setup` a modellel írja a fejlesztő mondataiból — tartalékként a `setup.json` sablonjából, a *Task* részbe a mondatokat téve):
 
 ```markdown
 # 05-notebooklm-review — MCP task

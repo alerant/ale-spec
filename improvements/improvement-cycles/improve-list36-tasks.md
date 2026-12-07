@@ -23,7 +23,7 @@
 - [x] `P1` — `./alespec` + `alespec.ps1`, `alespec_cli.py`, az 1. szint parancsai
 - [x] `P2` — `setup.json` a 14 kódra, `plugin_loader.py validate`, `setup_plugin.md` törölve
 - [x] `P3` — a plugin-motor és a nyolc parancs
-- [ ] `P4` — az alapértelmezett ágens, `agent_call.py`, M8–M10, az M9 mérése
+- [x] `P4` — az alapértelmezett ágens, `agent_call.py`, M8–M10, az M9 mérése
 - [ ] `P5` — `doctor`, `secrets`, `test` (`latest.json` a `run-tests.py`-ban)
 - [ ] `P6` — a beállítás motorja (`setup-engine.py`)
 - [ ] `P10` — modul-felismerők, munkakönyvtár, stack-alapértékek, `planned` build-sorok, formátum `9` (a `P6` után)

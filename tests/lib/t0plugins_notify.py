@@ -515,8 +515,11 @@ def _validate_selftest(ctx):
         expect(r, 0, f"`{name}` (command, {version})", problems=problems, label=f"{name} validate")
         r = _run(ctx, ctx.workdir, "selftest", d, script="plugin_loader.py")
         expect(r, 0, f"`{name}`", problems=problems, label=f"{name} selftest")
-        if (CODES / name / "lang").exists():
-            problems.append(f"{name}: van lang/ mappa")
+        # a `lang/` mappában csak a beállítás kérdései (`setup.json`) állhatnak — a futás szövegei angolok
+        extra = sorted(p.relative_to(CODES / name).as_posix() for p in (CODES / name / "lang").rglob("*")
+                       if p.is_file() and p.name != "setup.json") if (CODES / name / "lang").exists() else []
+        if extra:
+            problems.append(f"{name}: a lang/ mappában a setup.json-on kívül más is áll: {extra}")
     return done(ctx, problems)
 
 

@@ -259,6 +259,11 @@ def skills_src_dir(src_dir):
 # `"training_mode": true` kerül (csak bekapcsolva); a `phase-commit.py` ebből tudja, hogy a
 # ciklus fájljai elé a gyakorló figyelmeztetést kell tennie. Csak izolált módban.
 TRAINING_MODE = False
+# `--default-agent`: a `./alespec` nem interaktív hívásainak ágense (fejlesztőnként, a
+# `.alespec-env/agent.local.env`-ben — nem követett).
+DEFAULT_AGENT = ""
+DEFAULT_AGENTS = ("claude", "antigravity", "codex", "copilot", "cursor")
+AGENT_LOCAL_ENV = ".alespec-env/agent.local.env"
 TRAINING_SKILLS = ("05-analyze.md", "07-validate.md", "validate-quick-flow.md")
 
 
@@ -476,10 +481,16 @@ _CI_PROVIDER_PLACEHOLDER = re.compile(r'^(CI_PROVIDER=)".*"$', re.MULTILINE)
 # A CI-ágens → a `models.json` szakasza; a `command` ágnak nincs (a sablon a projekté).
 CI_AGENT_SECTION = {"claude-code": "claude", "cursor": "cursor", "copilot": "copilot",
                     "antigravity": "antigravity"}
-# A CLI-k effort-kapcsolójának értékkészlete (`--help`, mérve 2026-10-15).
+# A platform → a `models.json` szakasza: a `./alespec` nem interaktív hívása minden platformon a
+# szakasz `ci_agent`-jét hívja (a Codex is — a CI-ágban nincs, ezért a `CI_AGENT_SECTION`-ben nem áll).
+PLATFORM_CI_SECTION = {"claude": "claude", "antigravity": "antigravity", "antigravity-legacy": "antigravity",
+                       "codex": "codex", "copilot": "copilot", "cursor": "cursor"}
+# A CLI-k effort-kapcsolójának értékkészlete (`--help`, mérve 2026-10-15; a Codexé a
+# `model_reasoning_effort` TOML-mező dokumentált értékei).
 CI_AGENT_EFFORTS = {"claude": ("low", "medium", "high", "xhigh", "max"),
                     "copilot": ("none", "minimal", "low", "medium", "high", "xhigh", "max"),
-                    "cursor": ("low", "medium", "high", "xhigh", "max")}
+                    "cursor": ("low", "medium", "high", "xhigh", "max"),
+                    "codex": ("none", "minimal", "low", "medium", "high", "xhigh")}
 
 
 def ci_agent_config(models, agent):
@@ -490,6 +501,11 @@ def ci_agent_config(models, agent):
     section = CI_AGENT_SECTION.get(agent)
     if not section:
         return "", ""
+    return ci_agent_values(models, section)
+
+
+def ci_agent_values(models, section):
+    """A `models.json` `<section>.ci_agent` (modell, effort) párja, érvényesítve (lásd fent)."""
     entry = models.get(section, {}).get("ci_agent", {})
     entry = entry if isinstance(entry, dict) else {}
     model = (entry.get("model") or "").strip()
@@ -500,7 +516,7 @@ def ci_agent_config(models, agent):
     if section == "antigravity":
         if model in ("pro", "flash", "auto"):
             print(f"Error: the {field}.model` value is a tier ('{model}'), "
-                  "not an `agy` CLI model ID (e.g. gemini-3.8-flash-medium; see: agy models).")
+                  "not an `agy` CLI model ID (e.g. gemini-4-hydrogen-medium; see: agy models).")
             sys.exit(1)
         if effort:
             print(f"Error: the {field}.effort` value is '{effort}' — with `agy` the thinking level is part "
@@ -588,6 +604,42 @@ def copy_ci_scripts(src_dir, dest_path):
     if CI_AGENT == "antigravity":
         extra += f", permissions: {CI_AGENT_PERMISSIONS}"
     AFTER_INSTALL.append(lambda: print(f"  CI entry points: {ci_dest} (agent: {CI_AGENT}{extra})"))
+
+
+PLATFORM_CI_AGENT = {}
+
+
+def _agent_name(platform):
+    return "antigravity" if platform.startswith("antigravity") else platform
+
+
+def check_default_agent(dest_path, platform):
+    """A `--default-agent` értéke a telepítendő platform, vagy egy már telepített — különben a
+    telepítés előtt megáll (`exit 1`) a telepített platformok listájával."""
+    if not DEFAULT_AGENT or DEFAULT_AGENT == _agent_name(platform):
+        return
+    installed = sorted({_agent_name(p) for p in SCRIPTS_DIR_BY_PLATFORM
+                        if (Path(dest_path) / registry_rel(p)).is_file()})
+    if DEFAULT_AGENT not in installed:
+        print(f"Error: --default-agent {DEFAULT_AGENT} is not installed in this project "
+              f"(installed: {', '.join(installed + [_agent_name(platform)])}).")
+        sys.exit(1)
+
+
+def write_default_agent(dest_path, platform):
+    """`--default-agent` → `.alespec-env/agent.local.env` (`ALESPEC_DEFAULT_AGENT=<platform>`);
+    a fájl többi sora marad. Nélküle nem ír: a `./alespec` a meglévő választást, vagy a rögzített
+    sorrend első telepített platformját hívja."""
+    if not DEFAULT_AGENT or PLAN_ONLY:
+        return
+    path = Path(dest_path) / AGENT_LOCAL_ENV
+    lines = path.read_text(encoding="utf-8").splitlines() if path.is_file() else []
+    lines = [ln for ln in lines if not ln.startswith("ALESPEC_DEFAULT_AGENT=")]
+    lines.append(f"ALESPEC_DEFAULT_AGENT={DEFAULT_AGENT}")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    AFTER_INSTALL.append(lambda: print(f"  Default agent of ./alespec: {DEFAULT_AGENT} "
+                                       f"({AGENT_LOCAL_ENV}, not tracked)"))
 
 
 def write_cli_entry(src_dir, dest_path):
@@ -2609,6 +2661,7 @@ def write_install_info(src_dir, dest_path, platform, files):
         "git_provider": GIT_PROVIDER,
         "plugins": dict(INSTALLED_PLUGINS or {}),
         "training_mode": TRAINING_MODE,
+        "ci_agent": PLATFORM_CI_AGENT,
     })
     # a `copilot_settings` és a `git_provider` csak értékkel kerül be: a `git_provider` hiánya
     # azt jelenti, hogy a szolgáltató még nincs eldöntve (a 00 kérdez)
@@ -2616,7 +2669,7 @@ def write_install_info(src_dir, dest_path, platform, files):
                                     "base_version", "commits_since", "source", "source_url",
                                     "installed_at", "platform", "prompt_lang", "project_lang",
                                     "git_provider", "docs_base_url", "docs_ref", "copilot_settings",
-                                    "training_mode", "plugins", "files")
+                                    "training_mode", "ci_agent", "plugins", "files")
                if k not in ("copilot_settings", "git_provider", "training_mode") or info.get(k)}
     target = Path(dest_path) / registry_rel(platform)
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -2726,7 +2779,7 @@ def print_install_version(src_dir, info):
 # régi alakot felismerik, és a kézi lépésekkel állnak meg.
 # A `.alespec-docs/` a telepítés terméke (minden telepítés újraírja) — README-kivétel nélkül
 # gitignore-olt; egy már követett régi mappához a telepítő nem nyúl.
-_SECRETS_GITIGNORE = (".alespec-secrets/*", "!.alespec-secrets/README.md",
+_SECRETS_GITIGNORE = (".alespec-secrets/*", "!.alespec-secrets/README.md", AGENT_LOCAL_ENV,
                       ".alespec-tls/*", "!.alespec-tls/README.md",
                       ".alespec-requests/*", "!.alespec-requests/README.md",
                       ".alespec-docs/*")
@@ -3313,13 +3366,21 @@ def _parse_ci_flags(argv):
     global SDD_MODE, CI_AGENT, CI_AGENT_COMMAND, CI_AGENT_PERMISSIONS, DOCS_BASE_URL, DOCS_URL_TEMPLATE
     global GIT_PROVIDER
     global MODE, PLAN_ONLY, ON_MODIFIED, ON_CONFLICT, PYTHON_CMD, ON_COPILOT_SETTINGS
-    global TRAINING_MODE
+    global TRAINING_MODE, DEFAULT_AGENT
     rest, i = [], 0
     while i < len(argv):
         arg = argv[i]
         if arg == "--training-mode":
             TRAINING_MODE = True
             i += 1
+            continue
+        if arg == "--default-agent":
+            value = argv[i + 1].strip().lower() if i + 1 < len(argv) else ""
+            if value not in DEFAULT_AGENTS:
+                print(f"Error: the value of {arg}: {' | '.join(DEFAULT_AGENTS)} (got: '{value}').")
+                sys.exit(1)
+            DEFAULT_AGENT = value
+            i += 2
             continue
         if arg in ("--plan", "--uninstall"):
             if arg == "--plan":
@@ -3483,7 +3544,7 @@ def _validate_ci_flags():
 
 def main():
     global PROMPT_LANG, PROJECT_LANG, CI_AGENT_MODEL, CI_AGENT_EFFORT, COLLECT, COLLECT_ROOT, PLAN_OUT
-    global COPILOT_SETTINGS_ENTRY
+    global COPILOT_SETTINGS_ENTRY, PLATFORM_CI_AGENT
 
     # Az `install-plugin.sh` / `.ps1` magja (a keret telepítésétől független hívás).
     if sys.argv[1:2] == ["--plugin"]:
@@ -3553,6 +3614,10 @@ def main():
 
     if SDD_MODE == "centralized":
         CI_AGENT_MODEL, CI_AGENT_EFFORT = ci_agent_config(models, CI_AGENT)
+    if MODE == "install":
+        _m, _e = ci_agent_values(models, PLATFORM_CI_SECTION[platform])
+        PLATFORM_CI_AGENT = {"model": _m or None, "effort": _e or None}
+        check_default_agent(dest_path, platform)
 
     if MODE == "uninstall" and registry_rel(platform) in load_registries(dest_path):
         uninstall(dest_path, platform, PLAN_ONLY)
@@ -3609,6 +3674,7 @@ def main():
     files = apply_plan(dest_path, platform, new_files, plan, ON_MODIFIED, ON_CONFLICT)
     sync_git_provider(dest_path, platform)
     setup_secrets(src_dir, dest_path, platform)
+    write_default_agent(dest_path, platform)
     setup_agent_gitignore(dest_path, platform, new_files)
     setup_hooks(src_dir, dest_path)
     if platform == "copilot":

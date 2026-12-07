@@ -1440,3 +1440,36 @@ provider_query() { python3 "$SRC/prompts/scripts/install-helper.py" --print-git-
   [ ! -d "$PROJ/.ci" ]
   grep -q '"training_mode": true' "$PROJ/.claude/alespec-install.json"
 }
+
+# @case T1-123 switches=--default-agent platforms=claude,copilot errors="Unknown default agent:|is not installed in this project|--default-agent is missing its value."
+@test "T1-123 --default-agent: a választás az agent.local.env-be (nem követett); érvénytelen → exit 2; nem telepített → exit 1; interaktívan csak második platformnál kérdez" {
+  run "$INSTALL" --platform claude --path "$PROJ" --default-agent bogus
+  assert_status 2
+  assert_output_has "Unknown default agent: 'bogus'"
+  run "$INSTALL" --platform claude --path "$PROJ" --default-agent
+  assert_status 2
+  assert_output_has "--default-agent is missing its value."
+  run "$INSTALL" --platform claude --path "$PROJ" --default-agent copilot
+  assert_status 1
+  assert_output_has "--default-agent copilot is not installed in this project"
+  [ ! -e "$PROJ/.alespec-env/agent.local.env" ]
+  # egy platform: nincs kérdés, és nincs fájl
+  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' '' | '$INSTALL'"
+  assert_status 0
+  [[ "$output" != *"The default agent of ./alespec"* ]]
+  [ ! -e "$PROJ/.alespec-env/agent.local.env" ]
+  # a nyilvántartásban a ci_agent kulcs (a ./alespec modellje)
+  [ "$(reg .claude/alespec-install.json "['ci_agent']['model']")" = "$(python3 -c "import json;print(json.load(open('$SRC/prompts/models.json'))['claude']['ci_agent']['model'])")" ]
+  # második platform nem interaktívan: a választás a fájlba, a .gitignore-ba a sor
+  run "$INSTALL" --platform copilot --path "$PROJ" --default-agent copilot
+  assert_status 0
+  assert_output_has "Default agent of ./alespec: copilot"
+  grep -qx 'ALESPEC_DEFAULT_AGENT=copilot' "$PROJ/.alespec-env/agent.local.env"
+  grep -qx '.alespec-env/agent.local.env' "$PROJ/.gitignore"
+  # interaktívan, két platformmal: kérdez; az Enter a mentett választás (copilot), az 1 a telepítendő
+  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' '' 1 | '$INSTALL'"
+  assert_status 0
+  assert_output_has "The default agent of ./alespec"
+  grep -qx 'ALESPEC_DEFAULT_AGENT=claude' "$PROJ/.alespec-env/agent.local.env"
+  [ "$(grep -c ALESPEC_DEFAULT_AGENT "$PROJ/.alespec-env/agent.local.env")" = "1" ]
+}

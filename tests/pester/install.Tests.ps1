@@ -488,6 +488,33 @@ Describe 'install.ps1' {
         (Get-Content (Join-Path $PROJ '.claude/alespec-install.json') -Raw) | Should -Match '"training_mode": true'
     }
 
+    # @case T1-123 switches=DefaultAgent platforms=claude,copilot errors="is not installed in this project"
+    It 'T1-123 -DefaultAgent: a választás az agent.local.env-be (nem követett); nem telepített → exit 1; interaktívan csak második platformnál kérdez' {
+        $envFile = Join-Path $PROJ '.alespec-env/agent.local.env'
+        $r = Invoke-Install -ArgList @('-Platform', 'claude', '-Path', $PROJ, '-DefaultAgent', 'copilot')
+        $r.Code | Should -Be 1
+        $r.Out | Should -Match '--default-agent copilot is not installed in this project'
+        Test-Path $envFile | Should -BeFalse
+        # egy platform: nincs kérdés, és nincs fájl
+        $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '', '')
+        $r.Code | Should -Be 0
+        $r.Out | Should -Not -Match 'The default agent of'
+        Test-Path $envFile | Should -BeFalse
+        (Get-Reg '.claude/alespec-install.json').ci_agent.model | Should -Not -BeNullOrEmpty
+        # második platform nem interaktívan: a választás a fájlba, a .gitignore-ba a sor
+        $r = Invoke-Install -ArgList @('-Platform', 'copilot', '-Path', $PROJ, '-DefaultAgent', 'copilot')
+        $r.Code | Should -Be 0
+        $r.Out | Should -Match 'Default agent of \./alespec: copilot'
+        (Get-Content $envFile) | Should -Contain 'ALESPEC_DEFAULT_AGENT=copilot'
+        (Get-Content (Join-Path $PROJ '.gitignore')) | Should -Contain '.alespec-env/agent.local.env'
+        # interaktívan, két platformmal: kérdez; az 1 a telepítendő (claude)
+        $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '', '', '1')
+        $r.Code | Should -Be 0
+        $r.Out | Should -Match 'The default agent of'
+        (Get-Content $envFile) | Should -Contain 'ALESPEC_DEFAULT_AGENT=claude'
+        @((Get-Content $envFile) | Where-Object { $_ -like 'ALESPEC_DEFAULT_AGENT=*' }).Count | Should -Be 1
+    }
+
     # @case T1-121 platforms=claude
     It 'T1-121 interaktív: központosított → szabály alapú (L35-D14): a .ci/-ben csak a README, CI_AGENT="none"' {
         $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '1', '2', '2')

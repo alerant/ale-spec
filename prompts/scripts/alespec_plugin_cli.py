@@ -40,6 +40,7 @@ import shutil
 import sys
 from pathlib import Path
 
+import agent_call
 import alespec_cli as cli
 import plugin_loader as pl
 from doc_parsers import CONVENTIONS_FORMAT, SETUP_PLUGINS_ONLY
@@ -58,6 +59,33 @@ SETUP_STATE_NOTE = ("_The project setup is not finished: only the plugin instanc
 
 
 KEEP = object()     # `update`: a meglévő `instructions.md` marad
+
+
+# A modell feladatai — a kimenet mindig egy JSON-fájl (`{out}`), a motor méri.
+M8_PROMPT = """You write the task of an ale-spec plugin instance (plugin `{code}`, instance `{name}`).
+The developer described it in their own words (any language):
+
+{sentences}
+
+Rewrite it as the "Task" part of the instance's instructions: plain English, 1-6 sentences, imperative and
+concrete (what to check or do, and what counts as a problem). No headings, no Markdown fences, no placeholders.
+Write JSON into the file {out}: {{"task": "<the English task text>"}}"""
+
+M9_PROMPT = """List the tools that the MCP server `{server}` offers in THIS session: look at your own tool list,
+do not call any tool. Write JSON into the file {out}:
+{{"server_visible": true, "tools": ["<tool name as the server names it>", ...]}}
+If you see no MCP server with this name, write {{"server_visible": false, "tools": []}}."""
+
+M10_PROMPT = """You fill in the setup answers of the ale-spec plugin `{code}` from the developer's request (any language):
+
+{request}
+
+The questions (JSON; `choices` are the only valid values of an enum; `points` takes a list of anchor names):
+{questions}
+
+Answer only what the request says or clearly implies; leave every other question out. Never put a secret value
+anywhere (a secret is referred to by its variable name only).
+Write JSON into the file {out}: {{"answers": {{"<question id>": <value>, ...}}}}"""
 
 
 class Stop(Exception):
@@ -507,6 +535,8 @@ class Asker:
         self.missing = []
         self.identifier = None
         self.ident_default = None
+        self.model = False          # a modell hívható-e (`--no-model` / `ALESPEC_NO_MODEL` nélkül)
+        self.suggested = {}         # M10: a szabad szöveges kérésből javasolt válaszok
 
     def qtext(self, qid):
         if qid == "@fanout":
@@ -553,6 +583,11 @@ class Asker:
         """A kérdés értéke: a válaszfájlból, `--yes`-szel / haladónál az alapérték, TTY-n kérdezve;
         különben a hiányzók listájára kerül (az alapértékkel)."""
         found, raw = self.answers.get(q["id"], spec)
+        if not found and q["id"] in self.suggested:
+            if self.tty and not self.answers.yes:
+                default = self.suggested[q["id"]]
+            else:
+                found, raw = True, self.suggested[q["id"]]
         if found:
             try:
                 value = parse_value(q, raw)
@@ -575,6 +610,11 @@ class Asker:
         if self.identifier:
             return self.identifier
         raw = self.answers.identifier
+        if raw is None and "identifier" in self.suggested:
+            if self.tty and not self.answers.yes:
+                recommend = str(self.suggested["identifier"]).upper().replace("-", "_")
+            else:
+                raw = self.suggested["identifier"]
         if raw is None and (self.answers.yes or (self.mode == "update" and self.answers.given)):
             raw = recommend
         if raw is None and self.tty:
@@ -600,6 +640,106 @@ class Asker:
             raise Stop(ui("plc_bad_ident", value=value))
         self.identifier = value
         return value
+
+
+    # ── a modell (M8, M9) ──
+
+    def model_task(self, sentences, d):
+        """M8: az `instructions.md` *Task* része a fejlesztő mondataiból (angolul); tartalék: a
+        mondatok szó szerint a sablonba."""
+        if not self.model or not isinstance(sentences, str) or not sentences.strip():
+            return sentences
+        prompt = M8_PROMPT.format(code=self.code.name, name=d.name, sentences=sentences.strip(), out="{out}")
+        task = agent_call.call("instructions", prompt, _parse_task, self.root)
+        if task is None:
+            print("  " + ui("plc_m8_fallback"))
+            return sentences
+        print("  " + ui("plc_m8_proposal"))
+        for line in task.splitlines():
+            print(f"    | {line}")
+        if self.tty and not self.answers.yes and not _confirm(ui("plc_accept")):
+            return sentences
+        return task
+
+    def model_tools(self, d):
+        """M9: a `server` eszközei a munkamenetből — a kérdés alapértéke; tartalék: kézi lista."""
+        server = d.lookup("server")
+        if not self.model or not server:
+            return None
+        agent, sees = agent_call.sees_project_mcp(self.root)
+        if agent and not sees:
+            print("  " + ui("plc_m9_no_mcp", agent=agent, server=server))
+            return None
+        tools = agent_call.call("tools", M9_PROMPT.format(server=server, out="{out}"),
+                                lambda text: _parse_tools(text, server), self.root)
+        if tools is None:
+            print("  " + ui("plc_m9_fallback", server=server))
+            return None
+        print("  " + ui("plc_m9_proposal", server=server, tools=", ".join(tools)))
+        return tools
+
+
+def _parse_task(text):
+    data = agent_call.parse_json_object(text)
+    task = data.get("task")
+    if not isinstance(task, str) or not task.strip():
+        raise ValueError('"task" is missing or empty')
+    if "```" in task or len(task) > 3000:
+        raise ValueError('"task" must be plain text, at most 3000 characters')
+    return task.strip()
+
+
+def _parse_tools(text, server):
+    data = agent_call.parse_json_object(text)
+    if data.get("server_visible") is not True:
+        raise ValueError(f"the MCP server `{server}` is not visible in the session")
+    tools = data.get("tools")
+    if not isinstance(tools, list) or not tools or not all(isinstance(t, str) and t.strip() for t in tools):
+        raise ValueError('"tools" must be a non-empty list of names')
+    out = []
+    for t in tools:
+        t = t.strip()
+        if t.startswith("mcp__") and t.count("__") >= 2:      # a Claude Code alakja: mcp__<szerver>__<eszköz>
+            t = t.split("__", 2)[2]
+        if t not in out:
+            out.append(t)
+    return out
+
+
+def _parse_answers(text, questions, extra):
+    """M10: a javasolt válaszok — csak a séma kérdései (és a szétágazás, az azonosító), mindegyik a
+    kérdés típusa szerint mérve."""
+    data = agent_call.parse_json_object(text)
+    answers = data.get("answers")
+    if not isinstance(answers, dict):
+        raise ValueError('"answers" must be an object')
+    qmap = {q["id"]: q for q in questions}
+    out = {}
+    for k, v in answers.items():
+        if k == "identifier":
+            value = str(v).upper().replace("-", "_")
+            if not IDENT_RE.match(value):
+                raise ValueError(f"identifier: {value}")
+            out[k] = value
+        elif k in extra:
+            if str(v) not in extra[k]:
+                raise ValueError(f"{k}: not one of {', '.join(extra[k])}")
+            out[k] = str(v)
+        elif k in qmap:
+            if k.startswith("file:"):
+                raise ValueError(f"{k}: not answerable here")
+            out[k] = parse_value(qmap[k], v)
+        else:
+            raise ValueError(f"unknown question id: {k}")
+    return out
+
+
+def _confirm(question):
+    try:
+        raw = input(f"  {question} ").strip().lower()
+    except EOFError:
+        return True
+    return raw in ("",) + YES
 
 
 def _ident_recommend(code, root, own=None):
@@ -680,8 +820,15 @@ def interview(asker, drafts, only_keys=None):
             d0 = group[0]
             prefix = f"[{d0.name}] " if len(groups) > 1 else ""
             spec = (d0.spec or {}).get("name")
-            value = asker.resolve(q, _default(q, d0, asker.mode, root), spec=spec, label=label,
-                                  prefix=prefix, advanced=is_adv)
+            default = _default(q, d0, asker.mode, root)
+            if q.get("model") == "tools" and not asker.answers.get(q["id"], spec)[0] \
+                    and q["id"] not in asker.suggested and (asker.tty or asker.answers.yes):
+                found_tools = asker.model_tools(d0)
+                if found_tools:
+                    default = found_tools
+            value = asker.resolve(q, default, spec=spec, label=label, prefix=prefix, advanced=is_adv)
+            if q.get("model") == "instructions" and value is not KEEP:
+                value = asker.model_task(value, d0)
             for d in group:
                 d.apply(q, value)
 
@@ -705,6 +852,7 @@ def _answer_flags(ap):
     ap.add_argument("--set", action="append", default=[], metavar="KEY=VALUE", help=ui("plc_h_set"))
     ap.add_argument("--yes", action="store_true", help=ui("plc_h_yes"))
     ap.add_argument("--no-check", action="store_true", help=ui("plc_h_no_check"))
+    ap.add_argument("--no-model", action="store_true", help=ui("plc_h_no_model"))
 
 
 def _instance_dir(name, root):
@@ -807,6 +955,7 @@ def _summary(drafts, conv_lines, root, used=None):
 def cmd_setup(args):
     ap = _parser("setup")
     ap.add_argument("code")
+    ap.add_argument("request", nargs="?", help=ui("plc_h_request"))
     ap.add_argument("--name", help=ui("plc_h_name"))
     _answer_flags(ap)
     a = ap.parse_args(args)
@@ -816,7 +965,10 @@ def cmd_setup(args):
     text = pl.setup_text(code.dir, lang())
     answers = Answers(a.answers, a.set, a.yes)
     asker = Asker(code, text, answers, "setup", root)
+    asker.model = not a.no_model and not agent_call.disabled()
     fan = schema.get("fanout")
+    if a.request:
+        asker.suggested = _model_answers(asker, a.request, fan) or {}
     specs = [{"name": code.name, "set": {}}]
     choice = None
     if fan:
@@ -824,6 +976,8 @@ def cmd_setup(args):
         label = (text.get("fanout") or {}).get("label") or fan["id"]
         asker_q = dict(fq)
         found, raw = answers.get(fan["id"])
+        if not found and fan["id"] in asker.suggested and not (asker.tty and not answers.yes):
+            found, raw = True, asker.suggested[fan["id"]]
         if found:
             try:
                 choice = parse_value(fq, raw)
@@ -833,7 +987,7 @@ def cmd_setup(args):
             choice = fan.get("default", fan["choices"][0])
         elif asker.tty:
             asker_q["id"] = "@fanout"
-            choice = asker._prompt(asker_q, label, fan.get("default"))
+            choice = asker._prompt(asker_q, label, asker.suggested.get(fan["id"], fan.get("default")))
         else:
             asker.missing.append(fan["id"])
             choice = fan.get("default", fan["choices"][0])
@@ -874,6 +1028,42 @@ def cmd_setup(args):
     return rc
 
 
+def _model_answers(asker, request, fan):
+    """M10: a szabad szöveges kérésből a séma válaszai (a modell javaslata); tartalék: a kérdések
+    egyenként (`None`)."""
+    if not asker.model:
+        print("  " + ui("plc_m10_off"))
+        return None
+    questions = []
+    for q in asker.code.setup["questions"]:
+        if q["id"].startswith("file:"):
+            continue
+        t = asker.qtext(q["id"])
+        item = {k: q[k] for k in ("id", "type", "choices", "default", "required") if k in q}
+        item.update({"label": t.get("label", ""), "help": t.get("help", "")})
+        questions.append(item)
+    extra = {}
+    if fan:
+        ft = asker.qtext("@fanout")
+        questions.insert(0, {"id": fan["id"], "type": "enum", "choices": fan["choices"],
+                             "label": ft.get("label", ""), "help": ft.get("help", "")})
+        extra[fan["id"]] = [str(c) for c in fan["choices"]]
+    if any(q["type"] == "secret-name" for q in asker.code.setup["questions"]):
+        questions.append({"id": "identifier", "type": "string",
+                          "help": "the identifier of the secret names: <IDENTIFIER>_<SUFFIX>, capitals"})
+    prompt = M10_PROMPT.format(code=asker.code.name, request=request.strip(),
+                               questions=json.dumps(questions, ensure_ascii=False, indent=1), out="{out}")
+    got = agent_call.call("answers", prompt,
+                          lambda text: _parse_answers(text, asker.code.setup["questions"], extra), asker.root)
+    if got is None:
+        print("  " + ui("plc_m10_fallback"))
+        return None
+    print("  " + ui("plc_m10_proposal"))
+    for k, v in got.items():
+        print(f"    {k} = {_show(v)}")
+    return got
+
+
 def _next_steps(drafts, root):
     print()
     print(ui("plc_next", entry=cli.entry(), cmd=f"{command_prefix()}as-project-setup"))
@@ -910,6 +1100,7 @@ def cmd_update(args):
     if instructions.is_file():
         d.existing_instructions = instructions.read_text(encoding="utf-8")
     asker = Asker(code, text, answers, "update", root)
+    asker.model = not a.no_model and not agent_call.disabled()
     asker.ident_default = _ident_recommend(code, root, own=cfg)
     only = None
     if a.set and not a.answers:
