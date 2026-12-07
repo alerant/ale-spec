@@ -1,4 +1,4 @@
-<!-- Forrás-jegyzet: CSAK gyakorló telepítésbe kerül be (`<!-- INCLUDE-TRAINING:shared/training-banner.md -->`;
+<!-- Forrás-jegyzet: CSAK gyakorló telepítésbe kerül be (az `INCLUDE-TRAINING:shared/training-banner.md` jelölő;
      normál telepítésben a marker nyomtalanul eltűnik). A figyelmeztetés így már a fájl létrejöttekor ott van,
      nem csak a commitnál (a `phase-commit.py` ott is beírja). Egy helyen szerkeszd. -->
 **Gyakorló telepítés — a figyelmeztetés már íráskor.** Ez a keret gyakorló módban (`--training-mode`) van telepítve. Amikor létrehozol vagy átírsz egy dokumentumot — a `specs/roadmap.md`-t, a `conventions.md`-t vagy a ciklus mappájának bármely `.md` fájlját, a nyitott kérdésekkel álló piszkozatot is —, az írás után **azonnal** futtasd: `python3 <platform-scripts-mappa>/training_banner.py <a fájl útja>` (több fájlnál egy hívásban, szóközzel elválasztva). A script a fájl elejére teszi a „GYAKORLÓ MÓD — éles (production) használatra tilos” blokkot (ezt a lépést kihagyni TILOS); idempotens, a meglévőt nem duplázza.

@@ -1,4 +1,4 @@
-<!-- Source note: it goes ONLY into a training installation (`<!-- INCLUDE-TRAINING:shared/training-banner.md -->`;
+<!-- Source note: it goes ONLY into a training installation (the `INCLUDE-TRAINING:shared/training-banner.md` marker;
      in a normal installation the marker disappears without a trace). So the warning is there already when the
      file is created, not only at the commit (`phase-commit.py` writes it there too). Edit it in one place. -->
 **Training installation — the warning already at writing.** This framework is installed in training mode (`--training-mode`). When you create or rewrite a document — `specs/roadmap.md`, `conventions.md` or any `.md` file of the cycle folder, the draft with open questions too —, **right after** the writing run: `python3 <platform-scripts-mappa>/training_banner.py <the path of the file>` (for several files in one call, separated by spaces). The script puts the "TRAINING MODE — DO NOT USE IN PRODUCTION" block at the top of the file (NEVER leave this step out); it is idempotent, it does not duplicate an existing one.

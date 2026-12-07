@@ -118,7 +118,7 @@ specs/cycle-NN-<cycle-name>/
 
 ## Plugin-pontok
 
-A fázis pontjain a projekt plugin-példányai futnak (`.alespec-plugins/`; a pont-futtató a `plugin-run.py`). Nincs bekötött példány → egy sor, és tovább. A pontok kimenete a fázis záró commitjával kerül a gitbe.
+A fázis pontjain a projekt plugin-példányai futnak (`.alespec-plugins/`; a pont-futtató a `plugin-run.py`, a ciklus mappájával). Nincs bekötött példány → egy sor, és tovább. A pontok kimenete (`specs/cycle-NN-<cycle-name>/plugins/<pont>/`) a fázis záró commitjával kerül a gitbe. Egy megállás (`exit 2`) után, a teendő elvégzése után a pont újrahívható — újra fut.
 
 - **`before_analyze`** — **most**, az előfeltételek után, a munka előtt:
 
@@ -126,7 +126,7 @@ A fázis pontjain a projekt plugin-példányai futnak (`.alespec-plugins/`; a po
   python3 <platform-scripts-mappa>/plugin-run.py --point before_analyze --cycle-dir specs/cycle-NN-<cycle-name>
   ```
 
-  `exit 2` → megállás, ember dönt: a fázis nem kezd munkába.
+  Egyszer fut: egy újrabelépés a rögzített eredményt kapja. `exit 2` → megállás, ember dönt: a fázis nem kezd munkába.
 - **`analyze_scan`** — mindkét iteráció 0. lépésében, az iteráció mappájával:
 
   ```bash
@@ -134,8 +134,8 @@ A fázis pontjain a projekt plugin-példányai futnak (`.alespec-plugins/`; a po
     --round-dir specs/cycle-NN-<cycle-name>/analyze/iter-NN
   ```
 
-  `exit 1` → a kiírt `fixable-item: "<példány>: <id>"` tételek `<status:must_fix>` tételek: az 1. iterációban a javító lépés munkalistájára kerülnek (a célfázist a tétel szövege dönti el), a záró ellenőrzésben `FAIL`-t adnak. `exit 2` → megállás, ember dönt.
-- **`after_analyze`** — a lezárás előtt, a riport kapuja után: a PASS ágon a záró commit előtt (`plugin-run.py --point after_analyze --cycle-dir …`); a FAIL ágon `--stopped`-dal. `exit 2` a PASS ágon → nincs záró commit: ember dönt.
+  `exit 1` → a kiírt `fixable-item: "<példány>: <id>"` tételek `<status:must_fix>` tételek: az 1. iterációban a riport táblájába és a javító lépés munkalistájára kerülnek (az azonosítójuk `<példány>: <id>`), a célfázist a tétel szövege dönti el (a spec, a terv vagy a tasks hibája → `as-spec-fixer` / `as-plan-fixer` / `as-tasks-fixer`); ha egy tétel egyikhez sem sorolható, megállás (ember dönt). A záró ellenőrzésben `FAIL`-t adnak. `exit 2` → megállás, ember dönt.
+- **`after_analyze`** — a lezárás előtt, a riport kapuja után: a PASS ágon a záró commit előtt (`plugin-run.py --point after_analyze --cycle-dir …`); a FAIL ágon `--stopped`-dal (ott minden `FAIL_*` csak figyelmeztet). `exit 2` a PASS ágon → nincs záró commit: ember dönt; a teendő után a pont újrahívható.
 
 <!-- INCLUDE-ON-DEMAND:shared/plugin-point.md | egy `plugin-run.py` hívás nem `exit 0`-val tér vissza, vagy a kimenetét értelmezed (a kilépő kódok, a modell-hívás, a `--resume`, az újrafuttatás) -->
 

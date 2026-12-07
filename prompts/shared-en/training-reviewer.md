@@ -1,4 +1,4 @@
-<!-- Source note: it goes ONLY into a training installation (`<!-- INCLUDE-TRAINING:shared/training-reviewer.md -->`
+<!-- Source note: it goes ONLY into a training installation (the `INCLUDE-TRAINING:shared/training-reviewer.md` marker
      in `as-reviewer`; in a production installation the marker disappears without a trace). -->
 ## Training installation — a short review (stronger than the rules below)
 
