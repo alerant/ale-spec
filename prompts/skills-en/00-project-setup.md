@@ -55,8 +55,14 @@ The `00-project-setup` **itself works on a branch** too: on the branch of a runn
 
 *"Do you want to set up document-management plugins first — the LLD / HLD in Confluence (`confluence-docbridge`), the company knowledge base (`knowledge-base`), Jira (`jira`)? If yes, we bind these first, and the setup then proposes from them. Recommended when the LLD is not in the repository."*
 
-- **yes** → "Plugins in an empty project" (below): you recommend the document codes first, but any installed code may get an instance; at the end the closing of the first run, and the setup stops there;
-- **no** → "Your task", as today.
+The question has **two named choices**, both written out: **(A) yes — the document plugins first** (the steps below) and **(B) no — I continue the project setup without plugins** (plugins can be added any time later with `/as-project-setup plugins`). Under choice A you also give **the steps**, verbatim, ready to copy — the steps belong to the question, so that the developer sees what "yes" means. First you look at the installed codes (`python3 <platform-scripts-mappa>/plugin_loader.py list --json`), and you write step 1 only for the document codes that are missing:
+
+1. *in the framework's repository* (where `install.sh` is): `./install-plugin.sh <the missing codes, space-separated> --path <the project's absolute path>` (on Windows `.\install-plugin.ps1`) — only if a code is not installed yet;
+2. *restart the agent* (here: `<the platform's agent, e.g. Copilot CLI>`) — the new code is loaded only by a new session; needed only after step 1;
+3. *here, in this project*, one instance at a time: `/as-project-setup plugins add <code>` — the document-management codes: `confluence-docbridge` (the LLD / HLD from Confluence; the generated docs into Confluence), `knowledge-base` (the company knowledge base over MCP), `jira` (the cycles' issues from Jira; moving them on the board).
+
+- **yes** → if every document code the developer wants is installed, you continue in this run with "Plugins in an empty project" (below), without a restart; if one is missing, you stop after the steps above (the developer installs, restarts, and starts step 3). You recommend the document codes first, but any installed code may get an instance; at the end the closing of the first run, and the setup stops there;
+- **no** (choice B) → "Your task", as today, in this run: no plugin is installed or asked about.
 
 **Plugins in an empty project.** `/as-project-setup plugins` and `/as-project-setup <instance>` run without `conventions.md` too, with **any** installed plugin code (see "Plugins": the tree, the new instance, the setup interview, the `check`). Each plugin fills in **only its own lines** of `conventions.md` — the ones its `setup_plugin.md` writes (e.g. the `design-input` instance of `confluence-docbridge` the LLD / HLD line, its `doc-sync` instance the *Generated docs in Confluence* line, `knowledge-base` the *Company knowledge base* line), with the section headings and the field names of the template in the project's language. If there is no `conventions.md` yet, you create its **partial** form, and nothing else goes into it — no other section, no `undecided`:
 

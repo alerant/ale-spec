@@ -55,8 +55,14 @@ A `00-project-setup` **maga is ágon dolgozik**: egy futó ciklus ágán, vagy a
 
 *„Akarsz előbb dokumentum-kezelő pluginokat beállítani — az LLD / HLD a Confluence-ben (`confluence-docbridge`), a céges tudásbázis (`knowledge-base`), a Jira (`jira`)? Ha igen, előbb ezeket kötjük be, és a beállítás utána ezekből javasol. Ajánlott, ha az LLD nem a repóban van.”*
 
-- **igen** → „Pluginok üres projektben” (lent): elsőként a dokumentum-kódokat ajánlod, de bármely telepített kód kaphat példányt; a végén az első futás zárása, és a beállítás ott megáll;
-- **nem** → „Feladatod”, a mai módon.
+A kérdésnek **két megnevezett választása** van, mindkettő kiírva: **(A) igen — előbb a dokumentum-pluginok** (a lenti lépések) és **(B) nem — plugin telepítése nélkül folytatom a projekt beállítását** (plugin később is bármikor felvehető: `/as-project-setup plugins`). Az A választás alá **a lépéseket** is megadod, szó szerint, kimásolhatóan — a lépések a kérdéshez tartoznak, hogy a fejlesztő lássa, mit jelent az „igen”. Előbb megnézed a telepített kódokat (`python3 <platform-scripts-mappa>/plugin_loader.py list --json`), és az 1. lépést csak a hiányzó dokumentum-kódokra írod:
+
+1. *a keret repójában* (ahol az `install.sh` van): `./install-plugin.sh <a hiányzó kódok, szóközzel> --path <a projekt abszolút útvonala>` (Windowson `.\install-plugin.ps1`) — csak ha egy kód még nincs telepítve;
+2. *indítsd újra az ágenst* (itt: `<a platform ágense, pl. Copilot CLI>`) — az új kódot csak új munkamenet tölti be; csak az 1. lépés után kell;
+3. *itt, ebben a projektben*, példányonként: `/as-project-setup plugins add <kód>` — a dokumentum-kezelő kódok: `confluence-docbridge` (az LLD / HLD a Confluence-ből; a generált dokumentumok a Confluence-be), `knowledge-base` (a céges tudásbázis MCP-n át), `jira` (a ciklusok jegyei a Jirából; a léptetésük a táblán).
+
+- **igen** → ha minden kívánt dokumentum-kód telepítve van, ebben a futásban folytatod a „Pluginok üres projektben” szerint (lent), újraindítás nélkül; ha egy hiányzik, a fenti lépések után megállsz (a fejlesztő telepít, újraindít, és a 3. lépéssel indul). Elsőként a dokumentum-kódokat ajánlod, de bármely telepített kód kaphat példányt; a végén az első futás zárása, és a beállítás ott megáll;
+- **nem** (B választás) → „Feladatod”, a mai módon, ebben a futásban: plugint nem telepítesz, és nem kérdezel róla.
 
 **Pluginok üres projektben.** A `/as-project-setup plugins` és a `/as-project-setup <példány>` `conventions.md` nélkül is fut, **bármely** telepített plugin-kóddal (lásd „Pluginok”: a fa, az új példány, a beállítási interjú, a `check`). Minden plugin **csak a saját sorait** tölti ki a `conventions.md`-ben — azokat, amelyeket a `setup_plugin.md`-je ír (pl. a `confluence-docbridge` `design-input` példánya az LLD / HLD sort, a `doc-sync` példánya a *Generált dokumentumok a Confluence-ben* sort, a `knowledge-base` a *Céges tudásbázis* sort), a sablon szakaszcímeivel és mezőneveivel, a projekt nyelvén. Ha még nincs `conventions.md`, a **félkész** alakját hozod létre, és más nem kerül bele — más szakasz sem, `undecided` sem:
 
