@@ -63,7 +63,7 @@ A `00-project-setup` **maga is ágon dolgozik**: egy futó ciklus ágán, vagy a
 ```markdown
 # <a sablon címe>
 
-**<field:f_conventions_format>:** <a sablon száma>
+**<field:f_conventions_format>:** <a sablon jelölőjének száma, ma 8>
 **Setup state:** plugins-only
 
 _The project setup is not finished: only the plugin instances and their own lines are here. The cycles cannot start; continue with `/as-project-setup`._
@@ -75,7 +75,7 @@ _The project setup is not finished: only the plugin instances and their own line
 
 (Ha egy plugin interjúja a sablon egy másik szakaszába ír, az a szakaszcím is bekerül, csak azzal a sorral.)
 
-A `Setup state` sor és az alatta álló mondat **mindig angol**, a projekt nyelvétől függetlenül; az érték `plugins-only`. Egy későbbi plugin a saját sorait ugyanebbe a fájlba teszi, az állapot marad. Az első futás `01-sonar-local` példánya itt nem készül el (a második futásban jön, „Pluginok”, a következő szabad `NN`-nel). A titkok és a `check` a „Pluginok” szerint mennek.
+A formátum-jelölő sora **kötelező** — a sablonból másolod (`## conventions.md struktúra`), nélküle a kész fájl a régi formátumon állna meg. A `Setup state` sor és az alatta álló mondat **mindig angol**, a projekt nyelvétől függetlenül; az érték `plugins-only`. Egy későbbi plugin a saját sorait ugyanebbe a fájlba teszi, az állapot marad. Az első futás `01-sonar-local` példánya itt nem készül el (a második futásban jön, „Pluginok”, a következő szabad `NN`-nel). A titkok és a `check` a „Pluginok” szerint mennek.
 
 **Az első futás zárása.** A commit (csak VCS-sel), a Git-előkészítés ágán (`feature/project-setup`) — a fő ágra csak a kész fájl kerül, ezért itt nincs visszaintegrálás:
 
@@ -88,7 +88,7 @@ A záró üzenet felsorolja a példányokat (név, pontok, a `check` eredménye)
 **A második futás — folytatás a `plugins-only` állapotból.** Ha a `conventions.md`-ben `Setup state: plugins-only` áll:
 
 1. A Git-előkészítés a szokott módon (a beállítás ága: `(continued)`).
-2. A pluginok által írt sorokat egy táblában megmutatod, és **nem kérdezed újra** (változtatás: `/as-project-setup <példány>`); a projekt-dokumentumoknál (`## <sec:cv_references>`) csak a még hiányzó sorokat kérdezed.
+2. **Előbb minden példány `check`-je** (`plugin-run.py --check <példány>`; az `mcp` / `agent` példányé a plugin szabálya szerint): a bukót most javíttatod (leggyakrabban az első futásban üresen maradt titok-értékeket — a „Pluginok” lépései), minden más előtt. Utána a pluginok által írt sorokat egy táblában megmutatod, és **nem kérdezed újra** (változtatás: `/as-project-setup <példány>`); a projekt-dokumentumoknál (`## <sec:cv_references>`) csak a még hiányzó sorokat kérdezed.
 3. **A források a javaslatok előtt.** Ha a `project_setup_sources` pontra példány van kötve (pl. a `confluence-docbridge` `design-input` példánya), az első javaslat előtt lefuttatod:
    ```bash
    python3 <platform-scripts-mappa>/plugin-run.py --point project_setup_sources

@@ -63,7 +63,7 @@ The `00-project-setup` **itself works on a branch** too: on the branch of a runn
 ```markdown
 # <the title of the template>
 
-**<field:f_conventions_format>:** <the number of the template>
+**<field:f_conventions_format>:** <the marker's number in the template, today 8>
 **Setup state:** plugins-only
 
 _The project setup is not finished: only the plugin instances and their own lines are here. The cycles cannot start; continue with `/as-project-setup`._
@@ -75,7 +75,7 @@ _The project setup is not finished: only the plugin instances and their own line
 
 (If a plugin's interview writes into another section of the template, that section heading comes too, with only that line.)
 
-The `Setup state` line and the sentence under it are **always English**, whatever the project's language; the value is `plugins-only`. A later plugin adds its own lines into the same file, the state stays. The `01-sonar-local` instance of the first run is not made here (it comes in the second run, "Plugins", with the next free `NN`). The secrets and the `check` go as in "Plugins".
+The format marker line is **mandatory** — copied from the template (`## conventions.md structure`), without it the finished file would stop on the old format. The `Setup state` line and the sentence under it are **always English**, whatever the project's language; the value is `plugins-only`. A later plugin adds its own lines into the same file, the state stays. The `01-sonar-local` instance of the first run is not made here (it comes in the second run, "Plugins", with the next free `NN`). The secrets and the `check` go as in "Plugins".
 
 **The closing of the first run.** The commit (VCS only), on the branch of the Git preparation (`feature/project-setup`) — the main branch gets only the finished file, so there is no back-integration here:
 
@@ -88,7 +88,7 @@ The closing message lists the instances (name, anchors, the `check` result) and 
 **The second run — continuing from `plugins-only`.** If `conventions.md` holds `Setup state: plugins-only`:
 
 1. The Git preparation as usual (the setup branch: `(continued)`).
-2. You show the lines the plugins wrote in one table, and **do not ask them again** (a change: `/as-project-setup <instance>`); in the project documents (`## <sec:cv_references>`) you ask only the rows that are still missing.
+2. **First the `check` of every instance** (`plugin-run.py --check <instance>`; an `mcp` / `agent` instance by the plugin's rule): a failing one is fixed now (most often the secret values the first run left empty — the steps of "Plugins"), before anything else. Then you show the lines the plugins wrote in one table, and **do not ask them again** (a change: `/as-project-setup <instance>`); in the project documents (`## <sec:cv_references>`) you ask only the rows that are still missing.
 3. **The sources before the proposals.** If an instance is bound to the `project_setup_sources` anchor (e.g. the `design-input` instance of `confluence-docbridge`), you run it before the first proposal:
    ```bash
    python3 <platform-scripts-mappa>/plugin-run.py --point project_setup_sources

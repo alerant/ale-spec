@@ -443,6 +443,12 @@ def _mac_plugins_only(ctx):
     r = script(ctx, "main-ahead-check.py", "--skill", "as-add-cycles", cwd=root)
     if "plugins-only" in (r.stdout or ""):
         problems.append("a mező törlése után is a félkész állapotot jelzi")
+    # a `00` félkész-fájl mintája a jelölő mai számát szó szerint írja: a formátum léptetésekor ez is lépjen
+    fmt = re.search(r"^CONVENTIONS_FORMAT\s*=\s*(\d+)", (SCRIPTS / "doc_parsers.py").read_text(encoding="utf-8"),
+                    re.MULTILINE).group(1)
+    for lang, needle in (("en", f"today {fmt}>"), ("hu", f"ma {fmt}>")):
+        if needle not in (ROOT / "prompts" / f"skills-{lang}" / "00-project-setup.md").read_text(encoding="utf-8"):
+            problems.append(f"{lang}: a `00` félkész-fájl mintájában a jelölő száma nem a mai ({fmt})")
     return done(ctx, problems)
 
 
