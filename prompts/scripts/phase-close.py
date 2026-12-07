@@ -259,7 +259,7 @@ def cycle_end_next(c):
 
 
 def ci_rules_based(root=Path(".")):
-    """Szabály alapú központosított zárás (L35-D14): a `.ci/`-ben nincs belépő, a `README.md`
+    """Szabály alapú központosított zárás: a `.ci/`-ben nincs belépő, a `README.md`
     `CI_AGENT="none"` sort hordoz (`install.sh --ci-agent none`) — a keret nem fut a CI-ben."""
     ci = root / ".ci"
     if (ci / "ci-run-skill.sh").is_file():

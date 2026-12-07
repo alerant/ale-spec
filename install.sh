@@ -716,7 +716,7 @@ ask_sdd_mode() {
 
   [[ -n "${CI_AGENT_CHOICE}" ]] && return 0
 
-  # Fut-e a keret a CI-ben (L35-D14): szabály alapú zárásnál a PR körét a projekt saját
+  # Fut-e a keret a CI-ben: szabály alapú zárásnál a PR körét a projekt saját
   # szabályai viszik (kötelező reviewer, saját pipeline) — nincs CI-ágens, nincs belépő.
   echo -e "  ${WHITE}Will ale-spec run on CI?${RESET}"
   echo ""

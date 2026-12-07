@@ -222,7 +222,7 @@ PYTHON_CMD = "python3"
 DOCS_REPO_NAME = "ale-spec"
 DOCS_TEMPLATE_FIELDS = ("ref", "lang", "page", "anchor")
 SUPPORTED_CI_AGENTS = ("claude-code", "cursor", "copilot", "antigravity", "command")
-# A szabály alapú központosított zárás (L35-D14): a keret NEM fut a CI-ben, a PR körét a
+# A szabály alapú központosított zárás: a keret NEM fut a CI-ben, a PR körét a
 # platform szabályai viszik. Nem ágens, ezért nincs a `SUPPORTED_CI_AGENTS`-ben (a teszt-mátrix
 # abból épül); a `.ci/`-be csak a `README.md` kerül, a `CI_AGENT="none"` sorral.
 CI_AGENT_NONE = "none"

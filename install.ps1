@@ -51,7 +51,7 @@ param(
     # A CI-ben futó ágens. BUILD-TIME dől el és BEDRÓTOZÓDIK a `.ci/` belépőibe
     # — nem a `conventions.md` futásidejű mezője. Az `antigravity` az `agy` CLI
     # print módja (`agy -p`, 1.2.11+).
-    # A `none` a szabály alapú zárás (L35-D14): a keret nem fut a CI-ben, a `.ci/`-ben csak README.
+    # A `none` a szabály alapú zárás: a keret nem fut a CI-ben, a `.ci/`-ben csak README.
     [ValidateSet("claude-code", "cursor", "copilot", "antigravity", "command", "none")]
     [string]$CiAgent = "",
 
@@ -775,7 +775,7 @@ function Ask-SddMode {
 
     if (-not [string]::IsNullOrWhiteSpace($script:CI_AGENT_CHOICE)) { return }
 
-    # Fut-e a keret a CI-ben (L35-D14): szabály alapú zárásnál a PR körét a projekt saját
+    # Fut-e a keret a CI-ben: szabály alapú zárásnál a PR körét a projekt saját
     # szabályai viszik (kötelező reviewer, saját pipeline) - nincs CI-ágens, nincs belépő.
     Write-Host "  ${WHITE}Will ale-spec run on CI?${RESET}"
     Write-Host ""
