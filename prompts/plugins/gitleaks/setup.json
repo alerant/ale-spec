@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "questions": [
+    {
+      "id": "runtime",
+      "type": "enum",
+      "choices": [
+        "auto",
+        "podman",
+        "docker"
+      ],
+      "advanced": true
+    },
+    {
+      "id": "config",
+      "type": "string"
+    },
+    {
+      "id": "scan_commits",
+      "type": "bool"
+    },
+    {
+      "id": "image",
+      "type": "string",
+      "advanced": true
+    },
+    {
+      "id": "command",
+      "type": "string",
+      "advanced": true
+    }
+  ]
+}

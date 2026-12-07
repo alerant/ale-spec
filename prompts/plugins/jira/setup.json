@@ -1,0 +1,297 @@
+{
+  "schema": 1,
+  "identifier": "ATLASSIAN",
+  "fanout": {
+    "id": "role",
+    "type": "enum",
+    "choices": [
+      "follow",
+      "source",
+      "custom"
+    ],
+    "default": "follow",
+    "instances": {
+      "source": [
+        {
+          "name": "jira-read",
+          "set": {
+            "operation": "read",
+            "issues_from": "cycle-sources",
+            "@run": [
+              {
+                "point": "cycle_open_sources",
+                "priority": 20
+              },
+              {
+                "point": "spec_sources",
+                "priority": 20
+              }
+            ]
+          }
+        }
+      ],
+      "follow": [
+        {
+          "name": "jira-read",
+          "set": {
+            "operation": "read",
+            "issues_from": "cycle-sources",
+            "@run": [
+              {
+                "point": "cycle_open_sources",
+                "priority": 20
+              },
+              {
+                "point": "spec_sources",
+                "priority": 20
+              }
+            ]
+          }
+        },
+        {
+          "name": "jira-move",
+          "set": {
+            "operation": "transition",
+            "issues_from": "cycle-sources",
+            "transition": ""
+          }
+        },
+        {
+          "name": "jira-done",
+          "set": {
+            "operation": "transition",
+            "issues_from": "cycle-sources",
+            "transition": "Done",
+            "skip_in_ci": true,
+            "only_in_ci": false,
+            "@run": [
+              {
+                "point": "after_merge",
+                "priority": 20
+              }
+            ]
+          }
+        }
+      ],
+      "custom": [
+        {
+          "name": "jira",
+          "set": {}
+        }
+      ]
+    }
+  },
+  "questions": [
+    {
+      "id": "operation",
+      "type": "enum",
+      "choices": [
+        "read",
+        "comment",
+        "transition"
+      ],
+      "required": true
+    },
+    {
+      "id": "issues_from",
+      "type": "enum",
+      "choices": [
+        "branch",
+        "cycle-sources"
+      ],
+      "when": {
+        "operation": [
+          "read",
+          "transition"
+        ]
+      }
+    },
+    {
+      "id": "base_url",
+      "type": "url",
+      "required": true,
+      "shared": true
+    },
+    {
+      "id": "deployment",
+      "type": "enum",
+      "choices": [
+        "cloud",
+        "datacenter"
+      ],
+      "shared": true
+    },
+    {
+      "id": "user_env",
+      "type": "secret-name",
+      "suffix": "USER",
+      "required": true,
+      "shared": true,
+      "when": {
+        "deployment": [
+          "cloud"
+        ]
+      }
+    },
+    {
+      "id": "token_env",
+      "type": "secret-name",
+      "suffix": "TOKEN",
+      "required": true,
+      "shared": true
+    },
+    {
+      "id": "transition",
+      "type": "string",
+      "when": {
+        "operation": [
+          "transition"
+        ]
+      }
+    },
+    {
+      "id": "project_key",
+      "type": "string",
+      "required": true,
+      "shared": true,
+      "when": {
+        "operation": [
+          "transition"
+        ],
+        "transition": [
+          ""
+        ]
+      }
+    },
+    {
+      "id": "transition_map.after_cycle_open",
+      "type": "string",
+      "default": "In Sdd Spec",
+      "empty": "omit",
+      "when": {
+        "operation": [
+          "transition"
+        ],
+        "transition": [
+          ""
+        ]
+      }
+    },
+    {
+      "id": "transition_map.before_implement",
+      "type": "string",
+      "default": "In Sdd Impl",
+      "empty": "omit",
+      "when": {
+        "operation": [
+          "transition"
+        ],
+        "transition": [
+          ""
+        ]
+      }
+    },
+    {
+      "id": "transition_map.before_validate",
+      "type": "string",
+      "default": "In Sdd Validate",
+      "empty": "omit",
+      "when": {
+        "operation": [
+          "transition"
+        ],
+        "transition": [
+          ""
+        ]
+      }
+    },
+    {
+      "id": "transition_map.after_create_pr",
+      "type": "string",
+      "default": "In Human Review",
+      "empty": "omit",
+      "when": {
+        "operation": [
+          "transition"
+        ],
+        "transition": [
+          ""
+        ]
+      }
+    },
+    {
+      "id": "@run",
+      "type": "points",
+      "required": true,
+      "from_map": "transition_map",
+      "priority": 20,
+      "recommend": [
+        "after_merge_deploy_test",
+        "after_create_pr",
+        "after_merge",
+        "cycle_open_sources",
+        "spec_sources",
+        "before_validate"
+      ]
+    },
+    {
+      "id": "text",
+      "type": "string",
+      "when": {
+        "operation": [
+          "comment"
+        ]
+      }
+    },
+    {
+      "id": "fields",
+      "type": "string",
+      "advanced": true,
+      "when": {
+        "operation": [
+          "read"
+        ]
+      }
+    },
+    {
+      "id": "skip_issue_types",
+      "type": "list",
+      "advanced": true,
+      "when": {
+        "operation": [
+          "transition"
+        ]
+      }
+    },
+    {
+      "id": "issue_pattern",
+      "type": "string",
+      "advanced": true
+    },
+    {
+      "id": "where",
+      "type": "enum",
+      "key": null,
+      "choices": [
+        "everywhere",
+        "local",
+        "ci"
+      ],
+      "default": "everywhere",
+      "sets": {
+        "everywhere": {
+          "skip_in_ci": false,
+          "only_in_ci": false
+        },
+        "local": {
+          "skip_in_ci": true,
+          "only_in_ci": false
+        },
+        "ci": {
+          "skip_in_ci": false,
+          "only_in_ci": true
+        }
+      }
+    }
+  ]
+}

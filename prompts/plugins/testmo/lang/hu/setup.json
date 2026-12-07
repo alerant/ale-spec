@@ -1,0 +1,96 @@
+{
+  "intro": "Testmo, két módban: results — a validálás JUnit-eredményei automatizált futásként; cases — a teszt-leltár és a kézi tesztterv a repository eseteiként. A Testmót használó csapat rendszerint mindkettőt kéri, ugyanazzal a projekttel és tokennel.",
+  "fanout": {
+    "label": "Mire kell a Testmo",
+    "help": "Ajánlott: mindkettő (két példány, ugyanaz a projekt és token).",
+    "choices": {
+      "both": "mindkettő: esetek és eredmények",
+      "cases": "csak a repository esetei",
+      "results": "csak a validálás eredményei"
+    }
+  },
+  "questions": {
+    "instance": {
+      "label": "A Testmo címe",
+      "help": "pl. https://yourcompany.testmo.net (/api/... nélkül)."
+    },
+    "project_id": {
+      "label": "Projekt-azonosító",
+      "help": "A projekt száma (a projekt oldalainak címében áll)."
+    },
+    "app_name": {
+      "label": "Az alkalmazás neve egy közös projektben",
+      "help": "Ha ezt a Testmo-projektet más alkalmazás is használja, a projekt neve választja szét a mappákat és a forrásokat (kétség esetén ajánlott); üres, ha a Testmo-projekt csak ezé az alkalmazásé."
+    },
+    "token_env": {
+      "label": "A token neve",
+      "help": "A Testmo API-tokent tartó változó (a profilod, API access). A configba csak a NÉV kerül; az érték a .alespec-secrets/local.env-be (az üres sort a check készíti elő), a CI-ben a titok-tárba. A CI-ben a TESTMO_TOKEN is jó."
+    },
+    "uploader": {
+      "label": "Feltöltő",
+      "help": "rest (alap, külön eszköz nélkül) vagy cli (a hivatalos Testmo CLI konténerben).",
+      "choices": {
+        "rest": "rest",
+        "cli": "cli"
+      }
+    },
+    "rounds": {
+      "label": "Mely körök",
+      "help": "all: a validálás minden köre egy futás; last: csak az utolsó kör.",
+      "choices": {
+        "all": "all",
+        "last": "last"
+      }
+    },
+    "milestone": {
+      "label": "Mérföldkő",
+      "help": "Egy meglévő mérföldkő neve, vagy üres."
+    },
+    "template": {
+      "label": "Eset-sablon",
+      "help": "Alap: Case (steps) — legyen benne lépés-mező."
+    },
+    "inventory_folder": {
+      "label": "A leltár mappája",
+      "help": "Alap: Test-inventory."
+    },
+    "run_name": {
+      "label": "A futás neve",
+      "help": "Alap: {cycle} · {round}{suffix}."
+    },
+    "cli_version": {
+      "label": "A CLI verziója",
+      "help": "A rögzített @testmo/testmo-cli verzió."
+    },
+    "runtime": {
+      "label": "A CLI futtatója",
+      "help": "auto: podman, utána docker; local: npx a gépen.",
+      "choices": {
+        "auto": "auto",
+        "local": "local"
+      }
+    },
+    "image": {
+      "label": "Image",
+      "help": "A konténer image-e; csak céges tükörhöz vagy rögzített verzióhoz változtasd."
+    },
+    "extra_tags": {
+      "label": "További címkék",
+      "help": "Címkék a futásokon és az eseteken, vesszővel."
+    },
+    "fail_on_upload_error": {
+      "label": "Megállás feltöltési hibánál",
+      "help": "Alapból nem: a Testmo-hiba figyelmeztetés."
+    },
+    "where": {
+      "label": "Hol fut",
+      "help": "A fejlesztő gépén és a CI-ben is (alap); csak helyben (a CI-ben SKIPPED); vagy csak a CI-ben.",
+      "choices": {
+        "everywhere": "mindenhol (helyben és a CI-ben)",
+        "local": "csak helyben (skip_in_ci)",
+        "ci": "csak a CI-ben (only_in_ci)"
+      }
+    }
+  },
+  "check": "Az összekötéshez (results) a Testmo-projektben az Automation linkingnek bekapcsolva kell lennie — nélküle az eredmények feltöltődnek, de nem kötődnek az esetekhez."
+}

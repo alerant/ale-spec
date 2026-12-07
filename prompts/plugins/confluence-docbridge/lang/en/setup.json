@@ -1,0 +1,51 @@
+{
+  "intro": "The bridge between the repository and Confluence, one instance per role, with one shared account and token: design-input reads the LLD / HLD live from Confluence at every phase that plans from them; doc-sync publishes the generated documents after the green doc-sync gate. Neither runs on CI.",
+  "fanout": {
+    "label": "What Confluence is for",
+    "help": "Recommended: both when the LLD is a Confluence page; doc sync alone when the design documents are files in the repository.",
+    "choices": {
+      "both": "both (two instances)",
+      "design-input": "the cycle's design input (LLD / HLD from Confluence)",
+      "doc-sync": "publishing the generated documents"
+    }
+  },
+  "questions": {
+    "conventions:lld": {
+      "label": "The LLD page(s)",
+      "help": "The URL of the LLD page (…/wiki/spaces/<KEY>/pages/<id>/…); several pages comma-separated, read in this order. It goes into the LLD line of conventions.md."
+    },
+    "conventions:hld": {
+      "label": "The HLD page(s)",
+      "help": "Optional: the URL of the HLD page; it goes into the HLD line of conventions.md."
+    },
+    "references": {
+      "label": "The lines it reads",
+      "help": "Default LLD, HLD."
+    },
+    "conventions:publish": {
+      "label": "The project's Confluence folder",
+      "help": "The URL of the folder or parent page where the project lives (…/folder/<id> or …/pages/<id>/…); recommended: the project's own folder. It goes into the Generated docs in Confluence line of conventions.md."
+    },
+    "user_env": {
+      "label": "The e-mail's name",
+      "help": "The variable holding the Atlassian account e-mail. Only the NAME goes into the config; the value goes into .alespec-secrets/local.env (the check prepares the empty line), in CI into the secret store."
+    },
+    "token_env": {
+      "label": "The token's name",
+      "help": "The variable holding an Atlassian API token (one token works for Jira and Confluence). Only the NAME goes into the config; the value goes into .alespec-secrets/local.env (the check prepares the empty line), in CI into the secret store."
+    },
+    "sync_docs": {
+      "label": "Publish the generated documents",
+      "help": "Yes (recommended): every top-level file of docs-generated/."
+    },
+    "sync_test_inventory": {
+      "label": "Publish the test inventory",
+      "help": "No by default: the test inventory normally goes to Testmo."
+    },
+    "title_prefix": {
+      "label": "Title prefix",
+      "help": "It prefixes the folders and pages (Confluence titles are unique in a space). Recommended: the project's name."
+    }
+  },
+  "check": "Order: the settings and the conventions.md lines → the check prepares the empty secret lines → the developer types the e-mail and the token into .alespec-secrets/local.env → the check again. HTTP 401/403: the token, the e-mail or the access; 404: the URL."
+}

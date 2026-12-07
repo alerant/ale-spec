@@ -22,9 +22,10 @@ Egy plugin mappája (`prompts/plugins/<név>/` a keret repójában, telepítve `
 |---|---|---|
 | `plugin.json` | igen | az adatlap: `contract` (a szerződés-változat, ma `1`), `name`, `type`, `version`, `description` (angolul) és a `defaults` — az alap-bekötés, a `timeout` (ha a keret 1800 másodperce nem elég) és a plugin saját beállításainak alapértéke (`plugin_settings`) |
 | `run.py` / `mcp.md` / `agent.md` | a típusé, pontosan egy | a belépési pont |
-| `setup_plugin.md` | nem | a beállítási interjú: ezt kérdezi végig az `/as-project-setup` egy új példánynál |
+| `setup.json` | igen | a beállítás kérdés-sémája, nyelvfüggetlenül: beállításonként egy típusos kérdés (`string`, `url`, `enum`, `bool`, `int`, `list`, `secret-name` — a titok nevének végződése —, `points` — a bekötés), az alapértéke, a feltétele (`when`: csak egy korábbi válasz mellett), és ha egy válasz több példányt ad, a szétágazás (`fanout` — pl. a `jira` első kérdése egy, illetve három példányt hoz létre); ezt kérdezi végig a `./alespec plugin setup` és `update` |
+| `lang/hu/setup.json`, `lang/en/setup.json` | igen | a séma szövegei a két projekt-nyelven: kérdésenként a cím és egy-két mondatos magyarázat, a választások feliratai, a bevezető és a `check` utáni megjegyzés |
 
-**A plugin egészében angol** — az adatlap, az interjú, a válasz és a riportjai is; nyelvi mappája nincs. A felhasználónak a modell a projekt nyelvén adja tovább (az interjú kérdéseit, a validálási riport sorait), a plugin szövegét nem írja át, csak idézi vagy összefoglalja.
+**A plugin egészében angol** — az adatlap, a válasz és a riportjai is —, egyetlen kivétellel: a beállítás szövegei a `lang/hu/` és a `lang/en/` mappában állnak (csak a `setup.json`, más fájl nem). A `plugin_loader.py validate` a sémát és a két szöveget is méri: hiányzó kérdés-szövegnél, ismeretlen beállítás-kulcsnál vagy egy régi, `setup_plugin.md`-s, séma nélküli kódnál `exit 2` a teendővel (a friss kód: `install-plugin`). A validálási riport sorait a modell a projekt nyelvén adja tovább, a plugin szövegét nem írja át, csak idézi vagy összefoglalja.
 
 <a id="anchors"></a>
 
@@ -460,7 +461,7 @@ A sor alakja `példány (kód, típus)`. A fa a használt pontokat mutatja, fáz
 
 **Új gyári plugin csak az ale-spec repóban készül.** A termékben nincs plugin-létrehozó parancs, és az `install-plugin` más forrásból nem telepít: minden plugin gyári. Egy új plugint (például egy `gitleaks`- vagy `trivy`-szkennert) a keret fejlesztője vesz fel, az ale-spec repóban, a `/asdev-create-plugin` fejlesztői skillel: ez egy fejlesztési kört nyit plugin-szabásra — a kérdései a pluginéi (név és típus, az alap-bekötés pontja és sorrendje, mit vizsgál, mikor `PASS` / `SKIPPED` / `FAIL_FIXABLE` / `FAIL_FATAL`, a stabil `id` szabálya, a `check`, a `teardown`, a `plugin_settings` és az interjú kérdései, a futás feltételei) —, és a kör a szokásos úton megy végig (validálás, végrehajtás, kiadás). Új `mcp` vagy `agent` igényre a skill figyelmeztet: az példány, nem plugin.
 
-**A szerződés egy új `command` pluginnak** — a fenti fejezetek összefoglalása: a mappa `prompts/plugins/<név>/` (`plugin.json`, `run.py`, választhatóan `setup_plugin.md`, mind angolul); a `run.py` az `AS_INPUT`-ból olvas, és az `out_dir`-be írja a `result.json`-t; a keretből csak az `alespec_plugin.py`-t importálja; a `check` nem ír configot és nem indít drága futást; a tétel-`id` stabil; amit a plugin létrehoz (konténer, ideiglenes projekt), azt a saját `teardown`-ja bontja le. A minta bármelyik gyári `command` plugin (a legegyszerűbb a `command`, a legteljesebb a `sonar-local`).
+**A szerződés egy új `command` pluginnak** — a fenti fejezetek összefoglalása: a mappa `prompts/plugins/<név>/` (`plugin.json`, `run.py`, `setup.json`, angolul, és a beállítás szövegei a `lang/hu/setup.json`-ban és a `lang/en/setup.json`-ban); a `run.py` az `AS_INPUT`-ból olvas, és az `out_dir`-be írja a `result.json`-t; a keretből csak az `alespec_plugin.py`-t importálja; a `check` nem ír configot és nem indít drága futást; a tétel-`id` stabil; amit a plugin létrehoz (konténer, ideiglenes projekt), azt a saját `teardown`-ja bontja le. A minta bármelyik gyári `command` plugin (a legegyszerűbb a `command`, a legteljesebb a `sonar-local`).
 
 <a id="factory-plugins"></a>
 

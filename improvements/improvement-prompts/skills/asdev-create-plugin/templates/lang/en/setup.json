@@ -1,0 +1,10 @@
+{
+  "intro": "<One or two sentences: what one instance does, where it runs, what it needs.>",
+  "questions": {
+    "<setting>": {"label": "<Setting>", "help": "<What it is, the proposed value, when to choose what.>"},
+    "token_env": {"label": "The token's name", "help": "Only the NAME goes into the config; the value goes into .alespec-secrets/local.env (the check prepares the empty line), in CI into the secret store."},
+    "where": {"label": "Where it runs", "help": "On the developer's machine and in CI (default); only locally; or only in CI.",
+              "choices": {"everywhere": "everywhere (local and CI)", "local": "only locally (skip_in_ci)", "ci": "only in CI (only_in_ci)"}}
+  },
+  "check": "<What PASS means; what to do on FAIL_FATAL.>"
+}

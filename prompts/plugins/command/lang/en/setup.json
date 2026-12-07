@@ -1,0 +1,26 @@
+{
+  "intro": "One instance runs one command line in the project root: exit code 0 is PASS, any other code is one fixable item with the output in command-output.log. One instance = one command (lint and type checking are two instances).",
+  "questions": {
+    "cmd": {
+      "label": "Command line",
+      "help": "Run by the system shell in the project root (pipes and && work). It must exit non-zero on a problem and must not change files (no --fix). Placeholders: {out_dir} (the instance's output folder), {cycle} (the cycle id). Recommended: the project's own script (npm run lint, make typecheck). A token goes into .alespec-secrets/local.env and the command references the variable."
+    },
+    "@run": {
+      "label": "Where it is bound",
+      "help": "implement_check: the quick checks at the end of the implementation (lint, type check, a fast secret scan); validate_scan: the heavier checks of the validation."
+    },
+    "where": {
+      "label": "Where it runs",
+      "help": "On the developer's machine and in CI (default); only locally (CI answers SKIPPED); or only in CI.",
+      "choices": {
+        "everywhere": "everywhere (local and CI)",
+        "local": "only locally (skip_in_ci)",
+        "ci": "only in CI (only_in_ci)"
+      }
+    },
+    "teardown_cmd": {
+      "label": "Teardown command",
+      "help": "Optional, only when the instance is also bound to a teardown (e.g. stopping something the command started)."
+    }
+  }
+}

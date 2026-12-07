@@ -1,0 +1,43 @@
+{
+  "intro": "A keret saját, helyi SonarQube-konténere a projektnek (127.0.0.1, token nélkül): akkor indul, amikor a validálásnak kell, és a végén leáll. Podman vagy docker kell hozzá. Egy meglévő szerver (céges SonarQube, SonarCloud) a sonar-remote plugin.",
+  "questions": {
+    "runtime": {
+      "label": "Konténer-futtató",
+      "help": "auto: a podman, utána a docker (ajánlott). Csak akkor nevezz meg egyet, ha mindkettő telepítve van, és a projektnek egy bizonyos kell.",
+      "choices": {
+        "auto": "auto (podman, utána docker)",
+        "podman": "podman",
+        "docker": "docker"
+      }
+    },
+    "project_key": {
+      "label": "Projektkulcs",
+      "help": "Az alapkulcs: minden ciklus saját Sonar-projektet kap, <kulcs>-cycle-NN. Üresen a projekt mappájának neve."
+    },
+    "scanner_command": {
+      "label": "Szkenner-parancs",
+      "help": "Az alapérték a hivatalos szkenner-konténert futtatja. Mavennél / Gradle-nél a build saját célja (mvn sonar:sonar …, ./gradlew sonar …). Helyőrzők: {sonar_url}, {sonar_key}, {scan_dir}, {runtime}; cím, kulcs vagy token soha. A lefedettségi riportot a gyors teszt-parancsnak kell előállítania (a JaCoCo report a test fázishoz kötve, pytest --cov-report=xml, Jest --coverage)."
+    },
+    "skip_in_ci": {
+      "label": "Kihagyás a CI-ben",
+      "help": "Alapból igen: egy CI-futtatón ritkán van elég memóriájú konténer-futtató (a CI a sonar-remote-tal elemez). Csak akkor nem, ha a CI-futtató podmant vagy docker-in-dockert futtat."
+    },
+    "image": {
+      "label": "Image",
+      "help": "A konténer image-e; csak céges tükörhöz vagy rögzített verzióhoz változtasd."
+    },
+    "blocking_severities": {
+      "label": "Blokkoló súlyosságok",
+      "help": "Ezekből lesz javítható tétel (alap: BLOCKER, CRITICAL, MAJOR)."
+    },
+    "startup_timeout": {
+      "label": "Indulási idő (mp)",
+      "help": "Meddig vár a konténer indulására (alap 300)."
+    },
+    "analysis_wait": {
+      "label": "Elemzési várakozás (mp)",
+      "help": "Meddig vár, amíg a szerver feldolgozza az elemzést (alap 300)."
+    }
+  },
+  "check": "PASS: a podman vagy a docker telepítve van, és a beállítás teljes; a konténer az első validáláskor készül el. A ⚠ coverage: rész nem hiba — a build-fájlt a szerint javítsd, amit mond."
+}

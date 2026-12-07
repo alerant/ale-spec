@@ -1,0 +1,45 @@
+{
+  "intro": "Trivy (trivy fs, vulnerabilities only) in a container scans the dependencies from the lock files; a vulnerability at or above the threshold with a fixed version is a fixable item (the fix is the upgrade). No secret is needed.",
+  "questions": {
+    "threshold": {
+      "label": "Threshold",
+      "help": "high by default; a lower threshold means more fix rounds.",
+      "choices": {
+        "critical": "critical",
+        "high": "high",
+        "medium": "medium",
+        "low": "low",
+        "unknown": "unknown"
+      }
+    },
+    "ignore_unfixed": {
+      "label": "Only fixable vulnerabilities",
+      "help": "Yes by default: one without a fixed version goes into the report only."
+    },
+    "skip_dirs": {
+      "label": "Skipped folders",
+      "help": "Vendored or generated trees (e.g. examples/, test/fixtures/), comma-separated. Never skip the project's own lock files."
+    },
+    "cache_volume": {
+      "label": "Database cache volume",
+      "help": "The named volume of Trivy's database (downloaded once). Empty: no cache."
+    },
+    "runtime": {
+      "label": "Container runtime",
+      "help": "auto: podman, then docker (recommended). Name one only if both are installed and the project needs a specific one.",
+      "choices": {
+        "auto": "auto (podman, then docker)",
+        "podman": "podman",
+        "docker": "docker"
+      }
+    },
+    "image": {
+      "label": "Image",
+      "help": "The container image; change it only for a company mirror or a pinned version."
+    },
+    "command": {
+      "label": "Local tool instead of the container",
+      "help": "Optional: a shell command that writes the Trivy JSON report to $AS_TRIVY_REPORT. Empty: the container."
+    }
+  }
+}

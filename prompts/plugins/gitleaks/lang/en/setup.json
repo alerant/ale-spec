@@ -1,0 +1,30 @@
+{
+  "intro": "Gitleaks in a container (podman, else docker): the working tree and the cycle's commits are scanned for secrets. The fix of a finding is to remove the secret AND rotate it. No secret is needed.",
+  "questions": {
+    "runtime": {
+      "label": "Container runtime",
+      "help": "auto: podman, then docker (recommended). Name one only if both are installed and the project needs a specific one.",
+      "choices": {
+        "auto": "auto (podman, then docker)",
+        "podman": "podman",
+        "docker": "docker"
+      }
+    },
+    "config": {
+      "label": "Rules file",
+      "help": "Optional path of a .gitleaks.toml (extra rules, an allowlist of deliberate test values). Empty: Gitleaks' own rules. Never allowlist a real secret."
+    },
+    "scan_commits": {
+      "label": "Scan the cycle's commits",
+      "help": "Yes by default: a secret that reached a commit is compromised even if a later commit removed it."
+    },
+    "image": {
+      "label": "Image",
+      "help": "The container image; change it only for a company mirror or a pinned version."
+    },
+    "command": {
+      "label": "Local tool instead of the container",
+      "help": "Optional: a shell command that writes the JSON report to $AS_GITLEAKS_REPORT (mode in $AS_GITLEAKS_MODE, range in $AS_GITLEAKS_LOG_OPTS). Empty: the container."
+    }
+  }
+}

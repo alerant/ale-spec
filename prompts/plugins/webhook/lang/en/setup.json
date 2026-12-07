@@ -1,0 +1,38 @@
+{
+  "intro": "A short message to a Slack or Microsoft Teams incoming webhook. A failed delivery is SKIPPED with the reason — a notifier never stops a phase. For e-mail use a command instance (msmtp, sendmail).",
+  "questions": {
+    "@run": {
+      "label": "Where it is bound",
+      "help": "One of the cycle-end anchors per instance: after_merge_deploy_test (deploy and dev test done), after_create_pr (the PR is open), after_merge (on central CI: the close of the PR round, no merge)."
+    },
+    "format": {
+      "label": "Format",
+      "help": "slack: an Incoming Webhook URL; teams: a Teams Workflows flow URL (one Adaptive Card).",
+      "choices": {
+        "slack": "Slack",
+        "teams": "Microsoft Teams"
+      }
+    },
+    "url_env": {
+      "label": "The webhook URL's name",
+      "help": "The webhook URL is a credential. Only the NAME goes into the config; the value goes into .alespec-secrets/local.env (the check prepares the empty line), in CI into the secret store."
+    },
+    "where": {
+      "label": "Where it runs",
+      "help": "On the developer's machine and in CI (default); only locally (CI answers SKIPPED); or only in CI.",
+      "choices": {
+        "everywhere": "everywhere (local and CI)",
+        "local": "only locally (skip_in_ci)",
+        "ci": "only in CI (only_in_ci)"
+      }
+    },
+    "text": {
+      "label": "Text",
+      "help": "Default ale-spec {cycle}: {point} on {branch} - {outcome}; placeholders {cycle}, {cycle_dir}, {point}, {phase}, {branch}, {outcome}, {where}, {run_url}, {instance}."
+    },
+    "title": {
+      "label": "Title",
+      "help": "Default ale-spec {cycle}."
+    }
+  }
+}

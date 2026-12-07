@@ -2953,7 +2953,7 @@
       "pl_bad_defaults": "a `defaults` `{why}` mezője hibás ({path})",
       "pl_no_entry": "a `{type}` típus belépési pontja hiányzik: {file}",
       "pl_extra_entry": "a pluginban pontosan a típusának (`{type}`) belépési pontja állhat — fölösleges: {files} ({path})",
-      "pl_lang_dir": "a pluginban nincs nyelvi mappa — a plugin egészében angol: {path}",
+      "pl_lang_dir": "a plugin egyetlen nyelvi mappája a beállítás szövegeié (lang/hu/setup.json, lang/en/setup.json), más fájl nem állhat benne: {path}",
       "pl_internal_import": "a plugin a keret belső modulját importálja: `{module}` ({file}:{line}) — a keretből csak az `alespec_plugin` importálható",
       "pl_code_missing": "a kód hiányzik: `{code}` — telepítés a keret repójából: `install-plugin.sh {code} --path <projekt>` (Windowson `install-plugin.ps1`)",
       "pl_instance_name": "érvénytelen példánynév: `{name}` — az alak `<NN>-<név>` (két számjegy, kötőjel, kisbetűvel kezdődő név kisbetűvel, számmal, kötőjellel), legfeljebb {max} karakter; javítás: `/as-project-setup plugins`",
@@ -3273,7 +3273,11 @@
       "cli_help_commands": "Parancsok:",
       "cli_help_skills": "Fázis- és segéd-skillek (az ágensben):",
       "cli_help_more": "Egy parancs részletei: {entry} <parancs> --help",
-      "cli_unknown_command": "Ismeretlen parancs: {name} — a parancsok listája: {entry} help"
+      "cli_unknown_command": "Ismeretlen parancs: {name} — a parancsok listája: {entry} help",
+      "pl_setup_bad": "a beállítás sémája hibás: {path} — {why}",
+      "pl_setup_missing": "a plugin kódjából hiányzik a beállítás sémája: {path}",
+      "pl_setup_text_missing": "a beállítás szövege hiányzik: {path}",
+      "pl_setup_old": "a `{code}` kódja régi alakú (`setup_plugin.md`, `setup.json` nélkül): {path}\n    Teendő a keret repójában: `./install-plugin.sh {code} --path <projekt>` (Windowson `.\\install-plugin.ps1 {code} -Path <projekt>`) — a friss kód hozza a sémát."
     }
   },
   "en": {
@@ -6230,7 +6234,7 @@
       "pl_bad_defaults": "the `{why}` field of `defaults` is invalid ({path})",
       "pl_no_entry": "the entry point of type `{type}` is missing: {file}",
       "pl_extra_entry": "a plugin holds exactly the entry point of its type (`{type}`) — not needed: {files} ({path})",
-      "pl_lang_dir": "a plugin has no language folder — a plugin is entirely in English: {path}",
+      "pl_lang_dir": "a plugin's only language folder holds the setup texts (lang/hu/setup.json, lang/en/setup.json), no other file may stand in it: {path}",
       "pl_internal_import": "the plugin imports an internal framework module: `{module}` ({file}:{line}) — from the framework only `alespec_plugin` may be imported",
       "pl_code_missing": "the code is missing: `{code}` — install it from the framework repository: `install-plugin.sh {code} --path <project>` (on Windows `install-plugin.ps1`)",
       "pl_instance_name": "invalid instance name: `{name}` — the form is `<NN>-<name>` (two digits, a hyphen, a name starting with a lowercase letter, then lowercase letters, digits, hyphens), at most {max} characters; fix it with `/as-project-setup plugins`",
@@ -6550,7 +6554,11 @@
       "cli_help_commands": "Commands:",
       "cli_help_skills": "Phase and helper skills (in the agent):",
       "cli_help_more": "The details of a command: {entry} <command> --help",
-      "cli_unknown_command": "Unknown command: {name} — the list of commands: {entry} help"
+      "cli_unknown_command": "Unknown command: {name} — the list of commands: {entry} help",
+      "pl_setup_bad": "the setup schema is invalid: {path} — {why}",
+      "pl_setup_missing": "the plugin code has no setup schema: {path}",
+      "pl_setup_text_missing": "the setup texts are missing: {path}",
+      "pl_setup_old": "the code of `{code}` has the old form (`setup_plugin.md`, without `setup.json`): {path}\n    In the framework repository: `./install-plugin.sh {code} --path <project>` (on Windows `.\\install-plugin.ps1 {code} -Path <project>`) — the fresh code brings the schema."
     }
   }
 }

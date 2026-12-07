@@ -1,0 +1,214 @@
+{
+  "schema": 1,
+  "identifier": "QA_TESTMO",
+  "fanout": {
+    "id": "use",
+    "type": "enum",
+    "choices": [
+      "both",
+      "cases",
+      "results"
+    ],
+    "default": "both",
+    "instances": {
+      "cases": [
+        {
+          "name": "testmo-cases",
+          "set": {
+            "mode": "cases",
+            "@run": [
+              {
+                "point": "after_manual_test_plan",
+                "priority": 50
+              },
+              {
+                "point": "after_doc_sync",
+                "priority": 50
+              }
+            ]
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "testmo-results",
+          "set": {
+            "mode": "results",
+            "@run": [
+              {
+                "point": "after_validate",
+                "priority": 50
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "questions": [
+    {
+      "id": "instance",
+      "type": "url",
+      "required": true,
+      "shared": true
+    },
+    {
+      "id": "project_id",
+      "type": "string",
+      "required": true,
+      "shared": true,
+      "pattern": "^[0-9]+$"
+    },
+    {
+      "id": "app_name",
+      "type": "string",
+      "keys": [
+        "folder_root",
+        "source_prefix"
+      ],
+      "shared": true,
+      "detect": "project_name"
+    },
+    {
+      "id": "token_env",
+      "type": "secret-name",
+      "suffix": "TOKEN",
+      "required": true,
+      "shared": true
+    },
+    {
+      "id": "uploader",
+      "type": "enum",
+      "choices": [
+        "rest",
+        "cli"
+      ],
+      "when": {
+        "mode": [
+          "results"
+        ]
+      }
+    },
+    {
+      "id": "rounds",
+      "type": "enum",
+      "choices": [
+        "all",
+        "last"
+      ],
+      "when": {
+        "mode": [
+          "results"
+        ]
+      }
+    },
+    {
+      "id": "milestone",
+      "type": "string",
+      "when": {
+        "mode": [
+          "results"
+        ]
+      }
+    },
+    {
+      "id": "template",
+      "type": "string",
+      "when": {
+        "mode": [
+          "cases"
+        ]
+      }
+    },
+    {
+      "id": "inventory_folder",
+      "type": "string",
+      "advanced": true,
+      "when": {
+        "mode": [
+          "cases"
+        ]
+      }
+    },
+    {
+      "id": "run_name",
+      "type": "string",
+      "advanced": true,
+      "when": {
+        "mode": [
+          "results"
+        ]
+      }
+    },
+    {
+      "id": "cli_version",
+      "type": "string",
+      "advanced": true,
+      "when": {
+        "uploader": [
+          "cli"
+        ]
+      }
+    },
+    {
+      "id": "runtime",
+      "type": "enum",
+      "choices": [
+        "auto",
+        "local"
+      ],
+      "advanced": true,
+      "when": {
+        "uploader": [
+          "cli"
+        ]
+      }
+    },
+    {
+      "id": "image",
+      "type": "string",
+      "advanced": true,
+      "when": {
+        "uploader": [
+          "cli"
+        ]
+      }
+    },
+    {
+      "id": "extra_tags",
+      "type": "list",
+      "advanced": true
+    },
+    {
+      "id": "fail_on_upload_error",
+      "type": "bool",
+      "advanced": true
+    },
+    {
+      "id": "where",
+      "type": "enum",
+      "key": null,
+      "choices": [
+        "everywhere",
+        "local",
+        "ci"
+      ],
+      "default": "everywhere",
+      "sets": {
+        "everywhere": {
+          "skip_in_ci": false,
+          "only_in_ci": false
+        },
+        "local": {
+          "skip_in_ci": true,
+          "only_in_ci": false
+        },
+        "ci": {
+          "skip_in_ci": false,
+          "only_in_ci": true
+        }
+      },
+      "advanced": true
+    }
+  ]
+}

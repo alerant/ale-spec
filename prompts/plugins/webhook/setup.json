@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "identifier": "TEAM_SLACK",
+  "questions": [
+    {
+      "id": "@run",
+      "type": "points",
+      "required": true,
+      "recommend": [
+        "after_merge_deploy_test",
+        "after_create_pr",
+        "after_merge"
+      ],
+      "priority": 10
+    },
+    {
+      "id": "format",
+      "type": "enum",
+      "choices": [
+        "slack",
+        "teams"
+      ]
+    },
+    {
+      "id": "url_env",
+      "type": "secret-name",
+      "suffix": "WEBHOOK_URL",
+      "required": true
+    },
+    {
+      "id": "where",
+      "type": "enum",
+      "key": null,
+      "choices": [
+        "everywhere",
+        "local",
+        "ci"
+      ],
+      "default": "everywhere",
+      "sets": {
+        "everywhere": {
+          "skip_in_ci": false,
+          "only_in_ci": false
+        },
+        "local": {
+          "skip_in_ci": true,
+          "only_in_ci": false
+        },
+        "ci": {
+          "skip_in_ci": false,
+          "only_in_ci": true
+        }
+      }
+    },
+    {
+      "id": "text",
+      "type": "string",
+      "advanced": true
+    },
+    {
+      "id": "title",
+      "type": "string",
+      "advanced": true
+    }
+  ]
+}

@@ -343,15 +343,28 @@ def _check_statuses(ctx):
 
 
 def _setup_text(ctx):
-    """E8b — a `jira` `setup_plugin.md` és a `00` prompt (hu, en) a négy státusz kérdését (az
-    ideális és a tartalék javaslattal) és a hibás sor újrakérdezését tartalmazza."""
+    """E8b — a `jira` `setup.json`-ja a négy státusz kérdését (az ideális alapértékkel, a szövegben a
+    tartalékkal), a projektkulcsot, a kihagyott típusokat és a jegyek forrását kérdezi; a `check` szövege a
+    hibás sor újrakérdezését adja; a `00` prompt (hu, en) a négy státuszt említi."""
+    import json
     from .t0scripts import ROOT
     problems = []
-    setup = (ROOT / "prompts/plugins/jira/setup_plugin.md").read_text(encoding="utf-8")
-    for needle in ("transition_map", "project_key", "skip_issue_types", "In Sdd Spec", "In Sdd Impl",
-                   "In Sdd Validate", "In Human Review", "In Progress", "ask again only the", "issues_from"):
-        if needle not in setup:
-            problems.append(f"jira/setup_plugin.md: hiányzik {needle!r}")
+    jdir = ROOT / "prompts/plugins/jira"
+    schema = json.loads((jdir / "setup.json").read_text(encoding="utf-8"))
+    qs = {q["id"]: q for q in schema["questions"]}
+    for point, ideal in (("after_cycle_open", "In Sdd Spec"), ("before_implement", "In Sdd Impl"),
+                         ("before_validate", "In Sdd Validate"), ("after_create_pr", "In Human Review")):
+        q = qs.get(f"transition_map.{point}")
+        if not q or q.get("default") != ideal or q.get("empty") != "omit":
+            problems.append(f"jira/setup.json: a `transition_map.{point}` kérdés hiányzik vagy nem {ideal!r}")
+    for key in ("project_key", "skip_issue_types", "issues_from"):
+        if key not in qs:
+            problems.append(f"jira/setup.json: hiányzik a `{key}` kérdés")
+    for lang, again in (("hu", "csak azt a sort"), ("en", "for that row only")):
+        text = (jdir / "lang" / lang / "setup.json").read_text(encoding="utf-8")
+        for needle in ("In Progress", "In Review", again):
+            if needle not in text:
+                problems.append(f"jira/lang/{lang}/setup.json: hiányzik {needle!r}")
     for lang, needles in (("hu", ("In Sdd Spec", "In Human Review", "transition_map", "újra")),
                           ("en", ("In Sdd Spec", "In Human Review", "transition_map", "again"))):
         text = (ROOT / f"prompts/skills-{lang}/00-project-setup.md").read_text(encoding="utf-8")

@@ -5,8 +5,9 @@
 **Kód és példány.** A plugin *kódja* a platform plugin-mappájában áll
 (`<platform-scripts-mappa>/plugins/<kód>/`, a forrásfában `prompts/plugins/<kód>/`; az
 `install-plugin` teszi oda): `plugin.json` (az adatlap) és a típus belépési pontja —
-`run.py` (`command`), `mcp.md` (`mcp`), `agent.md` (`agent`) —, választhatóan
-`setup_plugin.md` (a beállítási interjú). A *példány* a projekté:
+`run.py` (`command`), `mcp.md` (`mcp`), `agent.md` (`agent`) —, és a beállítás kérdés-sémája
+(`setup.json`, a szövegei a `lang/{hu,en}/setup.json`-ban — a plugin egyetlen nyelvi mappája; a
+`./alespec plugin setup` / `update` olvassa). A *példány* a projekté:
 `.alespec-plugins/<NN>-<név>/config.json` (követett, a platformok közt közös):
 
     {"plugin": "<kód>", "enabled": true,
@@ -57,7 +58,23 @@ from lang_keys import ui
 CONTRACT = 1
 KINDS = ("command", "mcp", "agent")
 ENTRY = {"command": "run.py", "mcp": "mcp.md", "agent": "agent.md"}
-SETUP_FILE = "setup_plugin.md"
+SETUP_FILE = "setup.json"
+OLD_SETUP_FILE = "setup_plugin.md"     # a régi, modell-olvasta interjú — ma hiba, a teendővel
+SETUP_LANGS = ("hu", "en")
+SETUP_SCHEMA = 1
+# a kérdések típusai; a `key`: `null` (csak a motoré), `<kulcs>` / `<kulcs>.<alkulcs>` (a `plugin_settings`),
+# `@run` / `@teardown` / `@on_fatal` / `@timeout` (a keret mezői), `conventions:<sor>` (a `conventions.md`
+# referencia-sora), `file:instructions` (a példány `instructions.md`-je)
+SETUP_TYPES = ("string", "url", "enum", "bool", "int", "list", "secret-name", "points")
+SETUP_FRAMEWORK_KEYS = ("@run", "@teardown", "@on_fatal", "@timeout")
+SETUP_CONVENTIONS_LINES = ("lld", "hld", "publish", "knowledge_base")
+SETUP_FILE_KEYS = ("file:instructions",)
+SETUP_MODEL_HINTS = ("instructions", "tools")
+SETUP_DETECT = ("sonar_project_key", "sonar_scanner", "sonar_scanner_token", "project_name", "dev_url")
+SETUP_QUESTION_FIELDS = ("id", "type", "key", "keys", "default", "choices", "sets", "required", "when", "shared",
+                         "advanced", "pattern", "min", "max", "suffix", "item", "empty", "recommend", "priority",
+                         "from_map", "model", "detect")
+SETUP_ID_RE = re.compile(r"^(@[a-z_]+|[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)?|conventions:[a-z_]+|file:[a-z_]+)$")
 STATUSES = ("PASS", "SKIPPED", "FAIL_FIXABLE", "FAIL_FATAL")
 ACTIONS = ("run", "teardown", "check")
 PROJECT_DIR = ".alespec-plugins"
@@ -175,6 +192,7 @@ class Code:
         self.defaults = manifest.get("defaults") or {}
         self.entry = self.dir / ENTRY[self.type]
         self.has_setup = (self.dir / SETUP_FILE).is_file()
+        self.setup = None           # a `setup.json` (a `validate_code` tölti be)
 
     def default_timeout(self):
         t = self.defaults.get("timeout")
@@ -220,8 +238,10 @@ def _bindings_problems(entries, where, kind):
     return errors, warnings
 
 
-def validate_code(directory):
-    """A kód ellenőrzése: `Code`, vagy `PluginError` a hiba megnevezésével."""
+def validate_code(directory, setup=False):
+    """A kód ellenőrzése: `Code`, vagy `PluginError` a hiba megnevezésével. A `setup=True` a beállítás
+    sémáját is méri (`validate` parancs, a telepítő, a `./alespec plugin`); a futás szerződése a
+    `plugin.json` és a belépési pont — a séma nélküli kód fut."""
     directory = Path(directory).resolve()
     path = directory / "plugin.json"
     if not path.is_file():
@@ -263,13 +283,161 @@ def validate_code(directory):
     others = [ENTRY[k] for k in KINDS if k != m["type"] and (directory / ENTRY[k]).is_file()]
     if others:
         raise PluginError(ui("pl_extra_entry", type=m["type"], files=", ".join(others), path=directory.as_posix()))
-    if (directory / "lang").is_dir():
-        raise PluginError(ui("pl_lang_dir", path=(directory / "lang").as_posix()))
+    _check_lang_dir(directory)
     bad = forbidden_imports(directory)
     if bad:
         f, line, mod = bad[0]
         raise PluginError(ui("pl_internal_import", file=f, line=line, module=mod))
-    return Code(directory, m)
+    code = Code(directory, m)
+    if setup:
+        code.setup = validate_setup(directory, m)
+    return code
+
+
+def _check_lang_dir(directory):
+    """A plugin egészében angol; egyetlen nyelvi mappája a beállítás szövegeié:
+    `lang/{hu,en}/setup.json`, más fájl nem állhat benne."""
+    lang_dir = directory / "lang"
+    if not lang_dir.is_dir():
+        return
+    allowed = {f"lang/{code}/{SETUP_FILE}" for code in SETUP_LANGS}
+    for f in sorted(lang_dir.rglob("*")):
+        rel = f.relative_to(directory).as_posix()
+        if f.is_file() and rel not in allowed:
+            raise PluginError(ui("pl_lang_dir", path=f.as_posix()))
+
+
+def _setup_error(path, why):
+    return PluginError(ui("pl_setup_bad", path=path.as_posix(), why=why))
+
+
+def setup_text(directory, lang_code):
+    """A `lang/<nyelv>/setup.json` szövegei (dict); hiányzó fájlnál az angol."""
+    for code in (lang_code, "en"):
+        path = Path(directory) / "lang" / (code or "en") / SETUP_FILE
+        if path.is_file():
+            return json.loads(path.read_text(encoding="utf-8"))
+    return {}
+
+
+def validate_setup(directory, manifest):
+    """A beállítás kérdés-sémája (`setup.json`) és a két nyelvi szövege: a séma dict-je, vagy
+    `PluginError`. A régi interjú (`setup_plugin.md`, séma nélkül) hiba, a teendővel."""
+    directory = Path(directory)
+    path = directory / SETUP_FILE
+    if not path.is_file():
+        if (directory / OLD_SETUP_FILE).is_file():
+            raise PluginError(ui("pl_setup_old", code=manifest.get("name", directory.name), path=directory.as_posix()))
+        raise PluginError(ui("pl_setup_missing", path=path.as_posix()))
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        raise PluginError(ui("pl_bad_json", path=path.as_posix(), err=e))
+    if not isinstance(data, dict) or data.get("schema") != SETUP_SCHEMA:
+        raise _setup_error(path, f"schema != {SETUP_SCHEMA}")
+    questions = data.get("questions")
+    if not isinstance(questions, list):
+        raise _setup_error(path, "questions")
+    settings = ((manifest.get("defaults") or {}).get("plugin_settings") or {})
+    known = []
+    fanout = data.get("fanout")
+    fan_keys = set()
+    if fanout is not None:
+        if not isinstance(fanout, dict) or fanout.get("type") != "enum" or not fanout.get("id") \
+                or not isinstance(fanout.get("choices"), list) or not isinstance(fanout.get("instances"), dict):
+            raise _setup_error(path, "fanout")
+        for choice in fanout["choices"]:
+            specs = fanout["instances"].get(choice)
+            if choice not in fanout["instances"] and fanout.get("default") != choice and choice != "both":
+                raise _setup_error(path, f"fanout.instances.{choice}")
+            for spec in specs or []:
+                if not isinstance(spec, dict) or not CODE_NAME_RE.match(str(spec.get("name", ""))):
+                    raise _setup_error(path, f"fanout.instances.{choice}.name")
+                for key in (spec.get("set") or {}):
+                    fan_keys.add(key)
+                    if not key.startswith("@") and key.split(".")[0] not in settings:
+                        raise _setup_error(path, f"fanout.instances.{choice}.set.{key}")
+        known.append(fanout["id"])
+    for n, q in enumerate(questions, 1):
+        if not isinstance(q, dict):
+            raise _setup_error(path, f"questions[{n}]")
+        qid = q.get("id")
+        where = f"questions[{n}] ({qid})"
+        if not isinstance(qid, str) or not SETUP_ID_RE.match(qid) or qid in known:
+            raise _setup_error(path, f"{where}: id")
+        extra = sorted(set(q) - set(SETUP_QUESTION_FIELDS))
+        if extra:
+            raise _setup_error(path, f"{where}: {', '.join(extra)}")
+        if q.get("type") not in SETUP_TYPES:
+            raise _setup_error(path, f"{where}: type")
+        if q["type"] == "enum" and (not isinstance(q.get("choices"), list) or not q["choices"]):
+            raise _setup_error(path, f"{where}: choices")
+        if q["type"] == "secret-name" and not re.match(r"^[A-Z][A-Z0-9_]*$", str(q.get("suffix", ""))):
+            raise _setup_error(path, f"{where}: suffix")
+        if q.get("sets"):
+            if q["type"] != "enum" or set(q["sets"]) - set(q["choices"]):
+                raise _setup_error(path, f"{where}: sets")
+            for values in q["sets"].values():
+                for key in values:
+                    if key.split(".")[0] not in settings:
+                        raise _setup_error(path, f"{where}: sets.{key}")
+        targets = q.get("keys") or ([q["key"]] if "key" in q else [None if q.get("sets") else qid])
+        for key in targets:
+            if key is None:
+                continue
+            if key.startswith("@"):
+                if key not in SETUP_FRAMEWORK_KEYS:
+                    raise _setup_error(path, f"{where}: {key}")
+            elif key.startswith("conventions:"):
+                if key.split(":", 1)[1] not in SETUP_CONVENTIONS_LINES:
+                    raise _setup_error(path, f"{where}: {key}")
+            elif key.startswith("file:"):
+                if key not in SETUP_FILE_KEYS:
+                    raise _setup_error(path, f"{where}: {key}")
+            elif key.split(".")[0] not in settings and not q.get("required"):
+                # alapérték nélküli kulcs csak kötelező kérdésként (pl. az `agent` `subagent`-je)
+                raise _setup_error(path, f"{where}: {key} ∉ plugin_settings")
+        for dep in (q.get("when") or {}):
+            if dep not in known and dep not in settings and dep not in fan_keys and not dep.startswith("@"):
+                raise _setup_error(path, f"{where}: when.{dep}")
+        if q.get("model") and q["model"] not in SETUP_MODEL_HINTS:
+            raise _setup_error(path, f"{where}: model")
+        if q.get("detect") and q["detect"] not in SETUP_DETECT:
+            raise _setup_error(path, f"{where}: detect")
+        if q.get("pattern"):
+            try:
+                re.compile(q["pattern"])
+            except re.error:
+                raise _setup_error(path, f"{where}: pattern")
+        for p in (q.get("recommend") or []):
+            if p not in POINT_NAMES:
+                raise _setup_error(path, f"{where}: recommend.{p}")
+        known.append(qid)
+    if any(q.get("key", q["id"]) == "file:instructions" for q in questions) \
+            and not isinstance(data.get("instructions_template"), str):
+        raise _setup_error(path, "instructions_template")
+    # a két nyelvi szöveg: minden kérdésnek címe, minden választásnak felirata
+    for code in SETUP_LANGS:
+        tpath = directory / "lang" / code / SETUP_FILE
+        if not tpath.is_file():
+            raise PluginError(ui("pl_setup_text_missing", path=tpath.as_posix()))
+        try:
+            text = json.loads(tpath.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as e:
+            raise PluginError(ui("pl_bad_json", path=tpath.as_posix(), err=e))
+        if not isinstance(text, dict) or not isinstance(text.get("intro"), str):
+            raise _setup_error(tpath, "intro")
+        qtext = text.get("questions") or {}
+        items = list(questions) + ([fanout] if fanout else [])
+        for q in items:
+            t = qtext.get(q["id"]) if q is not fanout else text.get("fanout")
+            if not isinstance(t, dict) or not t.get("label") or not t.get("help"):
+                raise _setup_error(tpath, f"{q['id']}: label / help")
+            if q.get("type") == "enum":
+                missing = [c for c in q["choices"] if c not in (t.get("choices") or {})]
+                if missing:
+                    raise _setup_error(tpath, f"{q['id']}: choices {', '.join(map(str, missing))}")
+    return data
 
 
 def forbidden_imports(directory):
@@ -698,7 +866,7 @@ def _main(argv):
         return 0
     if args.cmd == "validate":
         try:
-            c = validate_code(args.dir)
+            c = validate_code(args.dir, setup=True)
         except PluginError as e:
             print(ui("pl_error_prefix") + str(e), file=sys.stderr)
             return 2

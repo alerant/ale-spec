@@ -1,0 +1,46 @@
+{
+  "intro": "A céges tudásbázis és a ciklus megadott oldalai egy MCP-szerveren át (Confluence, Notion, SharePoint, wiki) minden fázis forrásaként, és a változások review-ja a céges szabványokhoz mérve. A feladata be van építve. A conventions.md „Céges tudásbázis” sorát olvassa (beállítása: /as-project-setup references).",
+  "questions": {
+    "server": {
+      "label": "MCP-szerver",
+      "help": "A szerver neve ezen a platformon (Atlassiannál rendszerint atlassian). Ha még nincs beállítva: add hozzá a szerver dokumentációja szerint, indítsd újra az ágenst, és jelentkezz be egyszer a saját fiókoddal."
+    },
+    "tools": {
+      "label": "Eszközök",
+      "help": "Egy kereső és egy oldal-lekérő (pl. Confluence-en CQL-keresés és oldal-lekérés), vesszővel."
+    },
+    "max_calls": {
+      "label": "Hívás-korlát",
+      "help": "Alap 10 (az újrapróbálás is számít); sok megadott oldal olvasásához több kellhet."
+    },
+    "check_tool": {
+      "label": "Ellenőrző eszköz",
+      "help": "Nem kötelező: egy olcsó eszköz, amely bizonyítja, hogy a bejelentkezés él."
+    },
+    "@run": {
+      "label": "Hová kötöd",
+      "help": "Alapból az öt forrás-pont és a validate_scan (a review); hagyd el azokat, amelyekhez a tudásbázisnak nincs mondanivalója."
+    },
+    "@on_fatal": {
+      "label": "Ha a review nem végezhető el",
+      "help": "ask (ajánlott): egy elveszett bejelentkezésnél kérdez, nem állítja meg a validálást.",
+      "choices": {
+        "stop": "stop",
+        "ask": "ask"
+      }
+    },
+    "standard_pages": {
+      "label": "Szabványok a review-hoz",
+      "help": "Nem kötelező: a kódolási és kommentelési szabványok oldalainak címei, vesszővel; üresen a review a tudásbázisban keres."
+    },
+    "file:instructions": {
+      "label": "A projekt fókusza",
+      "help": "Nem kötelező: előnyben részesítendő keresőszavak, space-ek vagy oldalak, hangsúlyos szabványok. Megadva egy rövid instructions.md lesz belőle; üresen nincs."
+    },
+    "skip_in_ci": {
+      "label": "Kihagyás a CI-ben",
+      "help": "Igen, hacsak a szervernek nincs a CI-nek is elérhető, nem személyes bejelentkezése."
+    }
+  },
+  "check": "A checket a modell végzi (a futtató ezt kiírja): a beállítás, a conventions.md sora, a check_tool, ha van, és minden eszköz látszik."
+}

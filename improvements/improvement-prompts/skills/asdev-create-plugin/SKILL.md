@@ -10,7 +10,7 @@ argument-hint: "[the plugin's name and purpose]"
 
 Every plugin of the framework is a **factory** plugin: its code lives in the ale-spec
 repository's `prompts/plugins/<name>/` folder, the project installs it with `install-plugin`,
-and `/as-project-setup` instantiates it. A new plugin is therefore **an improvement round** —
+and `./alespec plugin setup <name>` instantiates it. A new plugin is therefore **an improvement round** —
 this skill is the round's intake, in plugin shape. Output: the list and the `-tasks.md`, the
 branch, the intake commit. You do **not** write the plugin's files: the round's execution
 (`/asdev-impl-improvement-from-spec`) makes them, from the pattern in `templates/`.
@@ -37,7 +37,7 @@ CI) and the point consequences (what a `FAIL_*` means there).
 A new factory plugin can **only be of type `command`** (its own `run.py`). If the User's need
 is calling a tool of an MCP server or a check by a subagent, that is **not a new plugin**: it
 is a new **instance** of the factory `mcp` or `agent` in the project
-(`/as-project-setup plugins`, with its own `instructions.md`). Then say so, recommend the
+(`./alespec plugin setup mcp` / `./alespec plugin setup agent`, with its own `instructions.md`). Then say so, recommend the
 instance **together with the suggested point** (from the catalog, by its role — for example a
 Confluence source on a source point `cycle_open_sources` / `spec_sources` /
 `plan_code_sources` / `plan_test_sources` / `implement_sources`, a code analysis on
@@ -70,15 +70,20 @@ answers go among the decisions:
    reachability, secret) — a missing machine is `FAIL_FATAL` with `instructions`, not a
    failed installation;
 7. **the `plugin_settings`** and their defaults (`defaults.plugin_settings`), the questions
-   of the `setup_plugin.md` interview, the **names** of the secrets (`<IDENTIFIER>_<NAME>`: `/as-project-setup` always asks the identifier, the plugin gives only the ending);
+   of the setup schema (`setup.json`: per setting a typed question — `string`, `url`, `enum`, `bool`, `int`,
+   `list`, `secret-name`, `points` —, its default, its condition `when`, and a `fanout` when one answer makes
+   several instances), the **names** of the secrets (`<IDENTIFIER>_<NAME>`: the setup engine always asks the
+   identifier, a `secret-name` question gives only the ending);
 8. **the conditions of running:** container, network, CI (`skip_in_ci` / `only_in_ci`),
    time limit (`timeout`).
 
 ## 4. The usual packages — into section 5 of the list
 
-- **the plugin's files:** `prompts/plugins/<name>/plugin.json`, `run.py`, `setup_plugin.md` —
-  in English, without `lang/`; from the framework only `alespec_plugin` can be imported; the
-  pattern is `templates/`;
+- **the plugin's files:** `prompts/plugins/<name>/plugin.json`, `run.py`, `setup.json` (the setup
+  schema) — in English —, and the setup texts in both project languages: `lang/hu/setup.json`,
+  `lang/en/setup.json` (the plugin's only language folder; every question has a `label` and a `help`,
+  every `enum` choice a label); from the framework only `alespec_plugin` can be imported; the pattern is
+  `templates/`; `plugin_loader.py validate` measures the schema and the two texts;
 - **the T0 cases:** a `tests/lib/t0plugins_<name>.py` module (the pattern:
   `templates/t0_cases.py`), wired into the `CASES` of `tests/lib/t0scripts.py`; a fake server
   / fake CLI stands in for the real tool; `plugin_loader.py validate` and `selftest` too;

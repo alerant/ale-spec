@@ -1,0 +1,149 @@
+{
+  "schema": 1,
+  "identifier": "ATLASSIAN",
+  "fanout": {
+    "id": "use",
+    "type": "enum",
+    "choices": [
+      "both",
+      "design-input",
+      "doc-sync"
+    ],
+    "default": "both",
+    "instances": {
+      "design-input": [
+        {
+          "name": "docbridge-design-input",
+          "set": {
+            "role": "design-input",
+            "@run": [
+              {
+                "point": "project_setup_sources",
+                "priority": 20
+              },
+              {
+                "point": "cycle_open_sources",
+                "priority": 20
+              },
+              {
+                "point": "spec_sources",
+                "priority": 20
+              },
+              {
+                "point": "plan_code_sources",
+                "priority": 20
+              },
+              {
+                "point": "plan_test_sources",
+                "priority": 20
+              },
+              {
+                "point": "before_doc_sync",
+                "priority": 50
+              }
+            ]
+          }
+        }
+      ],
+      "doc-sync": [
+        {
+          "name": "docbridge-doc-sync",
+          "set": {
+            "role": "doc-sync",
+            "@run": [
+              {
+                "point": "after_doc_sync",
+                "priority": 50
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "questions": [
+    {
+      "id": "conventions:lld",
+      "type": "list",
+      "required": true,
+      "item": "url",
+      "when": {
+        "role": [
+          "design-input"
+        ]
+      }
+    },
+    {
+      "id": "conventions:hld",
+      "type": "list",
+      "item": "url",
+      "when": {
+        "role": [
+          "design-input"
+        ]
+      }
+    },
+    {
+      "id": "references",
+      "type": "list",
+      "advanced": true,
+      "when": {
+        "role": [
+          "design-input"
+        ]
+      }
+    },
+    {
+      "id": "conventions:publish",
+      "type": "url",
+      "required": true,
+      "when": {
+        "role": [
+          "doc-sync"
+        ]
+      }
+    },
+    {
+      "id": "user_env",
+      "type": "secret-name",
+      "suffix": "USER",
+      "required": true,
+      "shared": true
+    },
+    {
+      "id": "token_env",
+      "type": "secret-name",
+      "suffix": "TOKEN",
+      "required": true,
+      "shared": true
+    },
+    {
+      "id": "sync_docs",
+      "type": "bool",
+      "when": {
+        "role": [
+          "doc-sync"
+        ]
+      }
+    },
+    {
+      "id": "sync_test_inventory",
+      "type": "bool",
+      "when": {
+        "role": [
+          "doc-sync"
+        ]
+      }
+    },
+    {
+      "id": "title_prefix",
+      "type": "string",
+      "detect": "project_name",
+      "when": {
+        "role": [
+          "doc-sync"
+        ]
+      }
+    }
+  ]
+}

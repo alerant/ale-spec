@@ -1,0 +1,45 @@
+{
+  "intro": "Trivy (trivy fs, csak sérülékenységek) konténerben a lock-fájlokból vizsgálja a függőségeket; a küszöb feletti, javított verzióval bíró sérülékenység javítható tétel (a javítás a frissítés). Titok nem kell hozzá.",
+  "questions": {
+    "threshold": {
+      "label": "Küszöb",
+      "help": "Alapból high; alacsonyabb küszöbbel több javító kör jön.",
+      "choices": {
+        "critical": "critical",
+        "high": "high",
+        "medium": "medium",
+        "low": "low",
+        "unknown": "unknown"
+      }
+    },
+    "ignore_unfixed": {
+      "label": "Csak a javítható sérülékenységek",
+      "help": "Alapból igen: amelyiknek nincs javított verziója, az csak a riportba kerül."
+    },
+    "skip_dirs": {
+      "label": "Kihagyott mappák",
+      "help": "Beemelt vagy generált fák (pl. examples/, test/fixtures/), vesszővel. A projekt saját lock-fájljait soha ne hagyd ki."
+    },
+    "cache_volume": {
+      "label": "Az adatbázis gyorsítótára",
+      "help": "A Trivy adatbázisának nevesített kötete (egyszer töltődik le). Üresen nincs gyorsítótár."
+    },
+    "runtime": {
+      "label": "Konténer-futtató",
+      "help": "auto: a podman, utána a docker (ajánlott). Csak akkor nevezz meg egyet, ha mindkettő telepítve van, és a projektnek egy bizonyos kell.",
+      "choices": {
+        "auto": "auto (podman, utána docker)",
+        "podman": "podman",
+        "docker": "docker"
+      }
+    },
+    "image": {
+      "label": "Image",
+      "help": "A konténer image-e; csak céges tükörhöz vagy rögzített verzióhoz változtasd."
+    },
+    "command": {
+      "label": "Helyi eszköz a konténer helyett",
+      "help": "Nem kötelező: egy shell-parancs, amely a Trivy JSON-riportját a $AS_TRIVY_REPORT útra írja. Üresen a konténer."
+    }
+  }
+}

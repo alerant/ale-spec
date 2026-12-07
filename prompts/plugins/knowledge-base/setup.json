@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "instructions_template": "# {instance} — focus\n\n## Focus\n{task}\n",
+  "questions": [
+    {
+      "id": "server",
+      "type": "string",
+      "required": true
+    },
+    {
+      "id": "tools",
+      "type": "list",
+      "required": true,
+      "model": "tools"
+    },
+    {
+      "id": "max_calls",
+      "type": "int",
+      "min": 1
+    },
+    {
+      "id": "check_tool",
+      "type": "string"
+    },
+    {
+      "id": "@run",
+      "type": "points",
+      "required": true,
+      "recommend": [
+        "cycle_open_sources",
+        "spec_sources",
+        "plan_code_sources",
+        "plan_test_sources",
+        "implement_sources",
+        "validate_scan"
+      ]
+    },
+    {
+      "id": "@on_fatal",
+      "type": "enum",
+      "choices": [
+        "stop",
+        "ask"
+      ],
+      "default": "ask",
+      "when": {
+        "@run": [
+          "validate_scan"
+        ]
+      }
+    },
+    {
+      "id": "standard_pages",
+      "type": "list",
+      "item": "url"
+    },
+    {
+      "id": "file:instructions",
+      "type": "string"
+    },
+    {
+      "id": "skip_in_ci",
+      "type": "bool",
+      "advanced": true
+    }
+  ]
+}

@@ -473,6 +473,18 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
   `tests/lib/t0cli.py` (`alespec-cli/help`, `wrapper-branches`, `level1`, `shared-file`) zöld; a nyelvi paritás (alap,
   `--strict`), a doksi-fa, a termékszöveg, a `script-messages` és a `T0/completeness` zöld. A referencia-manifest a
   `P8`-ban fogadjuk el (addig a telepítési esetek az új gyökér-fájlok miatt eltérnek).
+- 2026-12-07 — `P2` kész: a 14 gyári kódnak `setup.json` (típusos kérdések, `when`, `sets`, `shared`, `fanout` — a
+  `jira` `follow` / `source` / `custom`, a `confluence-docbridge` és a `testmo` `both` ága; a `conventions:<sor>`,
+  `file:instructions` és `@run` / `@on_fatal` célkulcsok; az `mcp` / `agent` / `knowledge-base` `instructions_template`-je)
+  és `lang/{hu,en}/setup.json`; a 14 `setup_plugin.md` törölve. `plugin_loader.py`: `validate_setup` (a séma és a két
+  szöveg), a nyelvi mappa kivétele (`_check_lang_dir`), a régi alak `pl_setup_old` teendővel; a `validate` parancs és
+  a telepítő (`check_plugin`) méri a sémát, a futás nem (a próba hozta: a tesztek séma nélküli kódjai futnak, és a
+  séma a beállítás ideje — `L36-D2`). Egy alapérték nélküli kulcs csak kötelező kérdés lehet (az `agent` `subagent`-je:
+  a T0 tiltja az alapértékét). Az `asdev-create-plugin` skill és a `templates/` (`setup.json`, `lang/{hu,en}/`). Doksi:
+  `plugins.md` (hu, en: a fájl-tábla, a nyelvi kivétel, a szerződés), `installation.md`, `ale-spec-directory-structure.md`,
+  a meta-prompt. T0: új `plugin-loader/setup-schema`; átírva `plugin-run/secret-identifier`,
+  `factory-plugins/shape-and-text`, `jira/setup-text`, `plugin-loader/selftest`, `sonar-plugins/selftest`; az
+  `install*`, `plugin-*`, `factory-plugins/*`, `jira/*` esetek (52) zöldek; a paritás, a doksi-fa, a termékszöveg zöld.
 
 ## 8. Végrehajtási utasítás
 

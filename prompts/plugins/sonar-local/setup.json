@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "questions": [
+    {
+      "id": "runtime",
+      "type": "enum",
+      "choices": [
+        "auto",
+        "podman",
+        "docker"
+      ]
+    },
+    {
+      "id": "project_key",
+      "type": "string",
+      "detect": "sonar_project_key"
+    },
+    {
+      "id": "scanner_command",
+      "type": "string",
+      "required": true,
+      "detect": "sonar_scanner"
+    },
+    {
+      "id": "skip_in_ci",
+      "type": "bool"
+    },
+    {
+      "id": "image",
+      "type": "string",
+      "advanced": true
+    },
+    {
+      "id": "blocking_severities",
+      "type": "list",
+      "advanced": true
+    },
+    {
+      "id": "startup_timeout",
+      "type": "int",
+      "min": 30,
+      "advanced": true
+    },
+    {
+      "id": "analysis_wait",
+      "type": "int",
+      "min": 30,
+      "advanced": true
+    }
+  ]
+}

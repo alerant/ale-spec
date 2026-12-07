@@ -1,0 +1,42 @@
+{
+  "intro": "Egy MCP-szerver felsorolt eszközeit a modell hívja (legfeljebb max_calls hívás), a válaszokból lesz a plugin válasza. Csak ott fut, ahol modell fut. A céges tudásbázis olvasására a gyári knowledge-base plugin való (`knowledge-base`: a feladata be van építve).",
+  "questions": {
+    "file:instructions": {
+      "label": "Mit érjen el a hívás?",
+      "help": "Egy-két mondat a saját szavaiddal (pl. kérdezd meg a jegyzetfüzetünket, sért-e a változás egy architektúra-irányelvet). A példány instructions.md-jének feladata lesz."
+    },
+    "server": {
+      "label": "MCP-szerver",
+      "help": "A szerver neve, ahogy ezen a platformon be van állítva (pl. a .mcp.json-ban). A bejelentkezés a szerveré; a .alespec-secrets/-be semmi nem kerül."
+    },
+    "tools": {
+      "label": "Eszközök",
+      "help": "Az eszközök, amelyeket a modell hívhat, vesszővel; a legkevesebb, amely a feladatot elvégzi."
+    },
+    "max_calls": {
+      "label": "Hívás-korlát",
+      "help": "Egy futás legtöbb hívása, az újrapróbálással együtt (alap 10)."
+    },
+    "check_tool": {
+      "label": "Ellenőrző eszköz",
+      "help": "Nem kötelező: egy olcsó eszköz, amely bizonyítja, hogy a szerver működik."
+    },
+    "@run": {
+      "label": "Hová kötöd",
+      "help": "Rendszerint a validate_scan; dokumentum- vagy szabályforrásnak egy forrás-pont (cycle_open_sources, spec_sources, plan_code_sources, plan_test_sources, implement_sources). Ahol nem fut modell (a CI after_merge), ott SKIPPED."
+    },
+    "@on_fatal": {
+      "label": "Ha a hívás nem végezhető el a validate_scan-en",
+      "help": "ask (külső szolgáltatásnál ajánlott): a validálás kérdez — újra, nélküle tovább, megállás; stop: a validálás megáll.",
+      "choices": {
+        "stop": "stop",
+        "ask": "ask"
+      }
+    },
+    "skip_in_ci": {
+      "label": "Kihagyás a CI-ben",
+      "help": "Igen, ha a szerver személyes bejelentkezést (OAuth) kér, amely a CI-nek nincs."
+    }
+  },
+  "check": "Egy mcp példány checkjét a modell végzi (a futtató ezt kiírja): a szerver eszközei látszanak, és a tools minden eleme köztük van."
+}

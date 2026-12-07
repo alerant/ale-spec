@@ -1,0 +1,35 @@
+{
+  "intro": "Egy csak olvasó alágens a pontján elvégzi a feladatot, és megírja a plugin válaszát; parancsot nem futtat (a ciklus diffjéből és fájljaiból dolgozik). Csak ott fut, ahol modell fut.",
+  "questions": {
+    "file:instructions": {
+      "label": "Mit ellenőrizzen vagy állítson elő az alágens?",
+      "help": "Egy-két mondat a saját szavaiddal (pl. nézze meg, van-e bejegyzés a változásnaplóban). A példány instructions.md-jének feladata lesz. Egy eszköz kimenete (lefedettség, napló) egy kisebb prioritású command példánytól jön ugyanazon a ponton."
+    },
+    "subagent": {
+      "label": "Az alágens szintje",
+      "help": "low: gyors és olcsó, ellenőrzőlista-szerű feladatokra; medium: a legtöbb review-feladat (ajánlott); high: lassú és drága, nagy diff fölötti mérlegelésre.",
+      "choices": {
+        "low": "low",
+        "medium": "medium",
+        "high": "high"
+      }
+    },
+    "@run": {
+      "label": "Hová kötöd",
+      "help": "Rendszerint a validate_scan (a problémák a javító hurokba mennek) vagy az after_validate; dokumentum- vagy szabályforrásnak egy forrás-pont. Ahol nem fut modell (a CI after_merge), ott SKIPPED."
+    },
+    "@on_fatal": {
+      "label": "Ha a feladat nem végezhető el a validate_scan-en",
+      "help": "stop (alap) vagy ask — ajánlott, ha a feladat külső forrásra támaszkodik.",
+      "choices": {
+        "stop": "stop",
+        "ask": "ask"
+      }
+    },
+    "skip_in_ci": {
+      "label": "Kihagyás a CI-ben",
+      "help": "Igen, ha a feladathoz a fejlesztő munkamenete kell (személyes MCP-bejelentkezés), vagy elég a helyi futás."
+    }
+  },
+  "check": "Egy agent példány checkjét a modell végzi (a futtató ezt kiírja): a config, az alágens szintje, a nem üres instructions-fájl."
+}

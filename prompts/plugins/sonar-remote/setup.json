@@ -1,0 +1,88 @@
+{
+  "schema": 1,
+  "identifier": "SONAR_REMOTE",
+  "questions": [
+    {
+      "id": "scheme",
+      "type": "enum",
+      "choices": [
+        "https",
+        "http"
+      ]
+    },
+    {
+      "id": "host",
+      "type": "string",
+      "required": true,
+      "pattern": "^[A-Za-z0-9.-]+$"
+    },
+    {
+      "id": "port",
+      "type": "string",
+      "pattern": "^(|[0-9]{1,5})$"
+    },
+    {
+      "id": "path_prefix",
+      "type": "string",
+      "pattern": "^(|/[^\\s]*[^/\\s])$"
+    },
+    {
+      "id": "project_key",
+      "type": "string",
+      "required": true,
+      "detect": "sonar_project_key"
+    },
+    {
+      "id": "organization",
+      "type": "string"
+    },
+    {
+      "id": "token_env",
+      "type": "secret-name",
+      "suffix": "TOKEN",
+      "required": true
+    },
+    {
+      "id": "scanner_command",
+      "type": "string",
+      "required": true,
+      "detect": "sonar_scanner_token"
+    },
+    {
+      "id": "where",
+      "type": "enum",
+      "key": null,
+      "choices": [
+        "everywhere",
+        "local",
+        "ci"
+      ],
+      "default": "everywhere",
+      "sets": {
+        "everywhere": {
+          "skip_in_ci": false,
+          "only_in_ci": false
+        },
+        "local": {
+          "skip_in_ci": true,
+          "only_in_ci": false
+        },
+        "ci": {
+          "skip_in_ci": false,
+          "only_in_ci": true
+        }
+      }
+    },
+    {
+      "id": "blocking_severities",
+      "type": "list",
+      "advanced": true
+    },
+    {
+      "id": "analysis_wait",
+      "type": "int",
+      "min": 30,
+      "advanced": true
+    }
+  ]
+}

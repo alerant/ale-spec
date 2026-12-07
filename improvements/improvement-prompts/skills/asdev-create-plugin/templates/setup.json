@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "identifier": "<IDENTIFIER>",
+  "questions": [
+    {"id": "<setting>", "type": "string", "required": true},
+    {"id": "token_env", "type": "secret-name", "suffix": "TOKEN", "required": true},
+    {"id": "where", "type": "enum", "key": null, "choices": ["everywhere", "local", "ci"], "default": "everywhere",
+     "sets": {"everywhere": {"skip_in_ci": false, "only_in_ci": false},
+              "local": {"skip_in_ci": true, "only_in_ci": false},
+              "ci": {"skip_in_ci": false, "only_in_ci": true}}}
+  ]
+}

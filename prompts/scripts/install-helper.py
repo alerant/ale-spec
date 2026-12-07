@@ -383,7 +383,7 @@ def check_plugin(src_dir, name, run_selftest=True):
     pl = plugin_loader_module()
     directory = Path(src_dir) / "prompts" / "plugins" / name
     try:
-        code = pl.validate_code(directory)
+        code = pl.validate_code(directory, setup=True)
     except pl.PluginError as e:
         return False, None, str(e)
     if not run_selftest:
