@@ -66,9 +66,11 @@ Usage:
 Modes:
   interactive   Asks for the target folder (the last one used by install.ps1 or by this
                 script is offered: Enter accepts it), lists every factory plugin with its
-                status, and lets you tick the not yet installed ones: in a terminal the
+                status (an installed one: "up to date", "<new> available", or "changed in the
+                source" when the code changed under the same version number), and lets you
+                tick any of them - an installed one is reinstalled: in a terminal the
                 arrow keys (or j/k) move and Space toggles [x]; with redirected input a
-                number toggles it; a = all, Enter = continue, q = quit. After a confirmation the code goes into
+                number toggles it; a = all to install or update, Enter = continue, q = quit. After a confirmation the code goes into
                 every installed platform of the project.
   -List         Prints the list (number, name, type, version, description, status:
                 "installed (1.0.0)", "installed (1.0.0, 1.1.0 available)", or per platform
@@ -209,11 +211,11 @@ function Invoke-Interactive {
         Invoke-Helper @("list", $SCRIPT_DIR, $script:PROJECT_PATH) | Out-Null
         exit $script:HELPER_RC
     }
-    $names = @(); $selectable = @()
+    $names = @(); $selectable = @(); $stale = @()
     foreach ($row in $rows) {
         $f = $row -split "`t"
         if ($f.Count -lt 3) { continue }
-        $names += $f[1]; $selectable += ($f[2] -eq "1")
+        $names += $f[1]; $selectable += ($f[2] -ne "0"); $stale += ($f[2] -eq "2")
     }
     $picked = New-Object System.Collections.ArrayList
     # Terminalon nyilas kijelolo (fel/le vagy j/k, szokoz = pipa, a = mind, Enter = tovabb, q = kilep);
@@ -230,7 +232,7 @@ function Invoke-Interactive {
             $lines = @("", "  ${BLUE}▸${RESET} ${BOLD}Step 2: Plugins${RESET}", "")
             $lines += Get-HelperLines @("list", $SCRIPT_DIR, $script:PROJECT_PATH, "--marked", ($picked -join ","), "--cursor", "$cursor")
             $lines += ""
-            $lines += "  ${GRAY}${BOLD}Up/Down${RESET}${GRAY} move, ${BOLD}Space${RESET}${GRAY} tick or untick (only the not installed ones), ${BOLD}a${RESET}${GRAY} = all,"
+            $lines += "  ${GRAY}${BOLD}Up/Down${RESET}${GRAY} move, ${BOLD}Space${RESET}${GRAY} tick or untick (an installed one is reinstalled), ${BOLD}a${RESET}${GRAY} = all to install or update,"
             $lines += "  ${BOLD}Enter${RESET}${GRAY} = continue, ${BOLD}q${RESET}${GRAY} = quit.${RESET}"
             if ($msg) { $lines += "  ${YELLOW}⚠${RESET}  $msg" } else { $lines += "" }
             [Console]::Write("$e[H" + (($lines | ForEach-Object { "$_$e[K" }) -join "`n") + "$e[J")
@@ -247,13 +249,13 @@ function Invoke-Interactive {
             }
             if ($k.Key -eq [ConsoleKey]::Spacebar) {
                 $name = $names[$cursor - 1]
-                if (-not $selectable[$cursor - 1]) { $msg = "$name is already installed on every platform."; continue }
+                if (-not $selectable[$cursor - 1]) { continue }  # invalid plugin.json: the list shows it
                 if ($picked.Contains($name)) { $picked.Remove($name) } else { [void]$picked.Add($name) }
                 continue
             }
             if ($k.KeyChar -eq 'a' -or $k.KeyChar -eq 'A') {
                 $picked.Clear()
-                for ($i = 0; $i -lt $total; $i++) { if ($selectable[$i]) { [void]$picked.Add($names[$i]) } }
+                for ($i = 0; $i -lt $total; $i++) { if ($stale[$i]) { [void]$picked.Add($names[$i]) } }
                 continue
             }
             if ($k.KeyChar -eq 'q' -or $k.KeyChar -eq 'Q') { Write-Host ""; Write-Info "Cancelled - nothing was installed."; exit 0 }
@@ -268,7 +270,7 @@ function Invoke-Interactive {
         Write-Host ""
         Invoke-Helper @("list", $SCRIPT_DIR, $script:PROJECT_PATH, "--marked", ($picked -join ",")) | Out-Null
         Write-Host ""
-        Write-Host "  ${GRAY}Type a number to tick or untick a plugin (only the not installed ones), ${BOLD}a${RESET}${GRAY} = all,"
+        Write-Host "  ${GRAY}Type a number to tick or untick a plugin (an installed one is reinstalled), ${BOLD}a${RESET}${GRAY} = all to install or update,"
         Write-Host "  ${BOLD}Enter${RESET}${GRAY} = continue, ${BOLD}q${RESET}${GRAY} = quit.${RESET}"
         Write-Host -NoNewline "  ${MAGENTA}❯${RESET} Choice: "
         $answer = Read-Host
@@ -278,13 +280,13 @@ function Invoke-Interactive {
         if ($answer -eq "q") { Write-Info "Cancelled - nothing was installed."; exit 0 }
         if ($answer -eq "a") {
             $picked.Clear()
-            for ($i = 0; $i -lt $names.Count; $i++) { if ($selectable[$i]) { [void]$picked.Add($names[$i]) } }
+            for ($i = 0; $i -lt $names.Count; $i++) { if ($stale[$i]) { [void]$picked.Add($names[$i]) } }
             continue
         }
         $n = 0
         if ([int]::TryParse($answer, [ref]$n) -and $n -ge 1 -and $n -le $names.Count) {
             $name = $names[$n - 1]
-            if (-not $selectable[$n - 1]) { Write-Warn "$name is already installed on every platform."; continue }
+            if (-not $selectable[$n - 1]) { continue }  # invalid plugin.json: the list shows it
             if ($picked.Contains($name)) { $picked.Remove($name) } else { [void]$picked.Add($name) }
             continue
         }

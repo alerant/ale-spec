@@ -48,9 +48,11 @@ Usage:
 Modes:
   interactive   Asks for the target folder (the last one used by install.sh or by this
                 script is offered: Enter accepts it), lists every factory plugin with its
-                status, and lets you tick the not yet installed ones: in a terminal the
+                status (an installed one: "up to date", "<new> available", or "changed in the
+                source" when the code changed under the same version number), and lets you
+                tick any of them — an installed one is reinstalled: in a terminal the
                 arrow keys (or j/k) move and Space toggles [x]; with redirected input a
-                number toggles it; a = all, Enter = continue, q = quit. After a confirmation the code goes into
+                number toggles it; a = all to install or update, Enter = continue, q = quit. After a confirmation the code goes into
                 every installed platform of the project.
   --list        Prints the list (number, name, type, version, description, status:
                 "installed (1.0.0)", "installed (1.0.0, 1.1.0 available)", or per platform
@@ -264,7 +266,7 @@ interactive() {
         echo ""
         helper list "${SCRIPT_DIR}" "${PROJECT_PATH}" --marked "${joined}" --cursor "${cursor}"
         echo ""
-        echo -e "  ${GRAY}${BOLD}↑/↓${RESET}${GRAY} move, ${BOLD}Space${RESET}${GRAY} tick or untick (only the not installed ones), ${BOLD}a${RESET}${GRAY} = all,"
+        echo -e "  ${GRAY}${BOLD}↑/↓${RESET}${GRAY} move, ${BOLD}Space${RESET}${GRAY} tick or untick (an installed one is reinstalled), ${BOLD}a${RESET}${GRAY} = all to install or update,"
         echo -e "  ${BOLD}Enter${RESET}${GRAY} = continue, ${BOLD}q${RESET}${GRAY} = quit.${RESET}"
         if [[ -n "${msg}" ]]; then warn "${msg}"; else echo ""; fi
       )"
@@ -280,8 +282,8 @@ interactive() {
         $'\033[B'|j) (( cursor < total )) && cursor=$((cursor + 1)) || cursor=1 ;;
         " ")
           i=$((cursor - 1)); name="${names[$i]}"
-          if [[ "${selectable[$i]}" != "1" ]]; then
-            msg="${name} is already installed on every platform."
+          if [[ "${selectable[$i]}" == "0" ]]; then
+            :  # érvénytelen plugin.json: a lista „(invalid plugin.json)” sora mutatja, nem jelölhető
           elif contains "${name}" "${picked[@]+"${picked[@]}"}"; then
             local rest_picked=() x
             for x in "${picked[@]}"; do
@@ -295,7 +297,7 @@ interactive() {
         a|A)
           picked=()
           for ((i = 0; i < total; i++)); do
-            [[ "${selectable[$i]}" == "1" ]] && picked+=("${names[$i]}")
+            [[ "${selectable[$i]}" == "2" ]] && picked+=("${names[$i]}")
           done
           ;;
         q|Q) echo ""; info "Cancelled — nothing was installed."; exit 0 ;;
@@ -313,7 +315,7 @@ interactive() {
     fi
     helper list "${SCRIPT_DIR}" "${PROJECT_PATH}" --marked "${joined}"
     echo ""
-    echo -e "  ${GRAY}Type a number to tick or untick a plugin (only the not installed ones), ${BOLD}a${RESET}${GRAY} = all,"
+    echo -e "  ${GRAY}Type a number to tick or untick a plugin (an installed one is reinstalled), ${BOLD}a${RESET}${GRAY} = all to install or update,"
     echo -e "  ${BOLD}Enter${RESET}${GRAY} = continue, ${BOLD}q${RESET}${GRAY} = quit.${RESET}"
     echo -ne "  ${MAGENTA}❯${RESET} Choice: "
     if ! read -r answer; then
@@ -332,16 +334,15 @@ interactive() {
     if [[ "${answer}" == "a" ]]; then
       picked=()
       for ((i = 0; i < ${#names[@]}; i++)); do
-        [[ "${selectable[$i]}" == "1" ]] && picked+=("${names[$i]}")
+        [[ "${selectable[$i]}" == "2" ]] && picked+=("${names[$i]}")
       done
       continue
     fi
     if [[ "${answer}" =~ ^[0-9]+$ ]] && (( 10#${answer} >= 1 && 10#${answer} <= ${#names[@]} )); then
       i=$((10#${answer} - 1))
       name="${names[$i]}"
-      if [[ "${selectable[$i]}" != "1" ]]; then
-        warn "${name} is already installed on every platform."
-        continue
+      if [[ "${selectable[$i]}" == "0" ]]; then
+        continue  # érvénytelen plugin.json: a lista „(invalid plugin.json)” sora mutatja
       fi
       if contains "${name}" "${picked[@]+"${picked[@]}"}"; then
         local rest=() x

@@ -450,9 +450,9 @@ def _mac_plugins_only(ctx):
         if needle not in (ROOT / "prompts" / f"skills-{lang}" / "00-project-setup.md").read_text(encoding="utf-8"):
             problems.append(f"{lang}: a `00` félkész-fájl mintájában a jelölő száma nem a mai ({fmt})")
     # az első kérdés alatt a lépések: telepítés, újraindítás, példányonként a plugins add
-    for lang, needles in (("en", ("./install-plugin.sh", "restart the agent", "/as-project-setup plugins add <code>",
+    for lang, needles in (("en", ("./install-plugin.sh", "copilot mcp add --transport http", "/as-project-setup plugins add <code>",
                                  "(B) no — I continue the project setup without plugins")),
-                          ("hu", ("./install-plugin.sh", "indítsd újra az ágenst", "/as-project-setup plugins add <kód>",
+                          ("hu", ("./install-plugin.sh", "copilot mcp add --transport http", "/as-project-setup plugins add <kód>",
                                  "(B) nem — plugin telepítése nélkül folytatom a projekt beállítását"))):
         text = (ROOT / "prompts" / f"skills-{lang}" / "00-project-setup.md").read_text(encoding="utf-8")
         head = text.split("**Plugins in an empty project.**" if lang == "en" else "**Pluginok üres projektben.**")[0]

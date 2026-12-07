@@ -208,16 +208,17 @@ reg_plugins() {
   [ -f "$PROJ/.claude/scripts/plugins/fk-env/run.py" ]
 }
 
-# @case T1-210 errors="already installed on every platform"
-@test "T1-210 interaktív: a history mappája, csak a nem telepített jelölhető, minden platformra; history vissza" {
+# @case T1-210
+@test "T1-210 interaktív: a history mappája, a telepített is jelölhető (újratelepítés), minden platformra; history vissza" {
   framework claude codex
   printf '# h\nLAST_PROJECT_PATH=%s\nLAST_PLATFORM=claude\n' "$PROJ" > "$SRC/history"
   run bash -c "printf '%s\n' '' $(pnum mcp) $(pnum semgrep) $(pnum webhook) $(pnum webhook) '' y | '$PLUGIN'"
   assert_status 0
   assert_output_has "Last installation location: $PROJ"
-  assert_output_has "mcp is already installed on every platform."
+  assert_output_has "up to date"
   assert_output_has "[x]"
-  assert_output_has "Install (code only): semgrep"
+  assert_output_has "Install (code only): mcp semgrep"
+  assert_output_has "reinstalled (code only) into: claude, codex"
   assert_output_has "semgrep 1.0.0 installed (code only) into: claude, codex"
   assert_output_has "/as-project-setup plugins"
   [ -f "$PROJ/.codex/scripts/plugins/semgrep/plugin.json" ]
