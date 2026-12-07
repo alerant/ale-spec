@@ -328,7 +328,7 @@ def copy_helper_scripts(src_dir, scripts_dest):
 # (`plugin_loader.validate_code`) és önteszt (`plugin_loader.selftest`) után kerül a
 # helyére; a fájljai a nyilvántartás `files` listájában (sha256), a neve és a verziója a
 # `plugins` mezőben (`{név: verzió}`). A példányt (`.alespec-plugins/<NN>-<név>/`) az
-# `/as-project-setup` hozza létre — a telepítő nem.
+# `./alespec plugin setup` hozza létre — a telepítő nem.
 DEFAULT_PLUGINS = ("sonar-local", "mcp", "agent")
 INSTALLED_PLUGINS = None   # a futó telepítés `plugins` mezője: {név: verzió}
 _PLUGIN_LOADER = None
@@ -435,7 +435,7 @@ def copy_installed_plugins(src_dir, scripts_dest):
     if bare and selftest_now:
         AFTER_INSTALL.append(lambda: print(
             f"  Plugins (code only, no instance): {', '.join(bare)} — more with "
-            "install-plugin.sh / install-plugin.ps1, instances with /as-project-setup plugins"))
+            "install-plugin.sh / install-plugin.ps1, instances with ./alespec plugin setup <code>"))
 
 
 def project_instance_codes(project):
@@ -2977,8 +2977,8 @@ def setup_hooks(src_dir, dest_path):
 # következő pont-futtatáskor már az új kódot hívja — újraindítás nem kell (a keret telepítője kéri).
 PLUGIN_NO_RESTART = ("No agent restart needed: plugin code is only scripts (the skills and agents did not change); "
                      "running agent sessions use it at the next anchor run.")
-PLUGIN_NEXT_STEP = ("Next step: create an instance in your agent with /as-project-setup plugins "
-                    "(the installer installs code only, no instance).")
+PLUGIN_NEXT_STEP = ("Next step, in the project's root: ./alespec plugin setup <code> (on Windows: "
+                    ".\\alespec.ps1 plugin setup <code>) — the installer installs code only, no instance.")
 
 
 def plugin_error(message, code=1):
@@ -3269,7 +3269,7 @@ def plugin_uninstall(src_dir, dest, names):
         if kept:
             print(f"  Kept instances of {name} (they belong to the project): {', '.join(kept)}")
             print("     Without the code they stop with FAIL_FATAL (\"code missing\") — delete or "
-                  "switch them off with /as-project-setup plugins, or install the code again.")
+                  "switch them off with ./alespec plugin delete | disable <instance>, or install the code again.")
     return 0
 
 

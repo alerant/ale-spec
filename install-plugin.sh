@@ -5,7 +5,7 @@ set -euo pipefail
 # AleSpec plugin installer
 # A keret gyári pluginjainak kódját (`prompts/plugins/<név>/`) telepíti egy már telepített
 # projekt minden platformjára (`<platform-scripts-mappa>/plugins/<név>/`), vagy eltávolítja.
-# Csak kódot: a példányt az `/as-project-setup plugins` hozza létre. A logika az
+# Csak kódot: a példányt a projektben a `./alespec plugin setup <kód>` hozza létre. A logika az
 # `install-helper.py --plugin` alatt él (a `install-plugin.ps1` ugyanazt hívja); ez a fájl a
 # felület: a súgó, a kapcsolók, az interaktív mód. A kiírás angol. Bash 3.2-kompatibilis
 # (a macOS gyári bash-e): nincs asszociatív tömb, kisbetűsítő kifejtés, `read -i`.
@@ -57,8 +57,8 @@ show_help() {
   cat <<'EOF'
 AleSpec plugin installer — installs the CODE of a factory plugin of this repository
 (prompts/plugins/<name>/) into every installed platform of a project. It never creates
-an instance: instances are created, configured and switched on/off in your agent with
-/as-project-setup plugins.
+an instance: instances are created, configured and switched on/off in the project with
+./alespec plugin (setup <code>, update, enable, disable, delete).
 
 Usage:
   ./install-plugin.sh [--path <dir>]               interactive mode
@@ -97,7 +97,7 @@ Examples:
   ./install-plugin.sh semgrep webhook --path ~/work/my-app
   ./install-plugin.sh --uninstall sonar-local --path ~/work/my-app
 
-Next step after an install: /as-project-setup plugins (creating an instance).
+Next step after an install, in the project's root: ./alespec plugin setup <code> (creating an instance).
 EOF
 }
 

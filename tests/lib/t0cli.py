@@ -6,6 +6,7 @@ Python, nincs telepített platform) egy szűkített `PATH`-szal, illetve egy ür
 """
 
 import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -154,9 +155,209 @@ def _shared_file(ctx):
     return done(ctx, problems)
 
 
+# ── a plugin-parancsok (`./alespec plugin …`) ───────────────────────────────────
+
+FACTORY_CODES = ("agent", "command", "confluence-docbridge", "gitleaks", "jira", "knowledge-base", "mcp", "semgrep",
+                 "sonar-local", "sonar-remote", "testmo", "trivy-fs", "webhook", "zap")
+
+# kódonként egy válaszfájl (a többi kérdésre a `--yes` alapértéke)
+ANSWERS = {
+    "agent": {"file:instructions": "Check that the changelog names the change.", "subagent": "low",
+              "@run": "validate_scan"},
+    "command": {"cmd": "true"},
+    "confluence-docbridge": {"identifier": "ATLASSIAN", "use": "both",
+                             "conventions:lld": ["https://x.atlassian.net/wiki/spaces/D/pages/1/LLD"],
+                             "conventions:publish": "https://x.atlassian.net/wiki/spaces/D/pages/9/Docs"},
+    "gitleaks": {},
+    "jira": {"identifier": "ATLASSIAN", "role": "follow", "base_url": "https://x.atlassian.net",
+             "project_key": "DEMO"},
+    "knowledge-base": {"server": "atlassian", "tools": "searchConfluence", "@run": "spec_sources"},
+    "mcp": {"file:instructions": "Check the changed API endpoints.", "server": "atlassian", "tools": ["getPage"],
+            "@run": "validate_scan"},
+    "semgrep": {"config": "p/ci"},
+    "sonar-local": {},
+    "sonar-remote": {"host": "sonar.example.com", "project_key": "demo"},
+    "testmo": {"use": "both", "instance": "https://acme.testmo.net", "project_id": "12"},
+    "trivy-fs": {},
+    "webhook": {"@run": "after_merge"},
+    "zap": {"target_url": "http://localhost:8080"},
+}
+
+
+def _with_codes(ctx, codes, sub="proj"):
+    """Egy friss telepítés a megadott plugin-kódokkal (`install-plugin.sh`); (útvonal, hiba)."""
+    root, err = install(ctx, "hu", sub=sub)
+    if err:
+        return root, err
+    missing = [c for c in codes if not (root / ".claude" / "scripts" / "plugins" / c).is_dir()]
+    if missing:
+        r = ctx.run([str(ROOT / "install-plugin.sh"), *missing, "--path", str(root)], cwd=ROOT,
+                    stdin_devnull=True, timeout=600)
+        if r.returncode != 0:
+            return root, f"az install-plugin bukott (rc={r.returncode}): {(r.stdout + r.stderr)[-300:]}"
+    return root, None
+
+
+def _cfg(root, name):
+    import json
+    return json.loads((root / ".alespec-plugins" / name / "config.json").read_text(encoding="utf-8"))
+
+
+def _answers_file(ctx, name, data):
+    import json
+    path = ctx.workdir / f"answers-{name}.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    return path
+
+
+def _plugin_setup_all(ctx):
+    """Mind a 14 gyári kódra egy `setup --answers … --yes` végigfutás: `exit 0`, a példányok a
+    `plugin_loader.py show`-n átmennek, a fán nincs hibás sor; a `jira` „forrás és léptetés”
+    válasza három példány (olvasás, léptetés a térképpel, Done a merge után) azonos titok-nevekkel
+    (E2); a `confluence-docbridge` a félkész `conventions.md`-be írja a saját sorait; titok-érték
+    sehol."""
+    problems = []
+    root, err = _with_codes(ctx, FACTORY_CODES)
+    if err:
+        return Result("fail", err)
+    for code in FACTORY_CODES:
+        r = alespec(ctx, root, "plugin", "setup", code, "--answers", str(_answers_file(ctx, code, ANSWERS[code])),
+                    "--yes", "--no-check")
+        expect(r, 0, "✓", problems=problems, label=f"setup {code}")
+    names = sorted(p.name for p in (root / ".alespec-plugins").iterdir() if p.is_dir())
+    if len(names) != 18:
+        problems.append(f"18 példány várt, van {len(names)}: {names}")
+    for name in names:
+        r = ctx.run(["python3", str(root / ".claude/scripts/plugin_loader.py"), "show", name], cwd=root,
+                    stdin_devnull=True)
+        if r.returncode != 0:
+            problems.append(f"`show {name}` rc={r.returncode}: {(r.stdout + r.stderr)[-200:]}")
+    r = alespec(ctx, root, "plugin", "list")
+    if r.returncode != 0 or "✗" in r.stdout:
+        problems.append(f"a fán hibás sor: {r.stdout[-400:]}")
+    jira = [n for n in names if "-jira-" in n]
+    if [n.split("-", 1)[1] for n in jira] != ["jira-read", "jira-move", "jira-done"]:
+        problems.append(f"a `jira` példányai: {jira}")
+    else:
+        read, move, done_ = (_cfg(root, n) for n in jira)
+        s = [c["plugin_settings"] for c in (read, move, done_)]
+        if {x["token_env"] for x in s} != {"ATLASSIAN_TOKEN"} or {x["user_env"] for x in s} != {"ATLASSIAN_USER"}:
+            problems.append("a `jira` példányainak titok-nevei nem azonosak")
+        if s[0]["operation"] != "read" or s[1]["operation"] != "transition" or s[2]["transition"] != "Done":
+            problems.append("a `jira` példányainak műveletei hibásak")
+        if s[1]["transition_map"].get("after_create_pr") != "In Human Review" or s[2]["transition_map"] \
+                or s[0]["transition_map"]:
+            problems.append("a léptető térkép nem csak a `jira-move` példányé")
+        if [e["point"] for e in done_["run"]] != ["after_merge"] or not s[2]["skip_in_ci"]:
+            problems.append("a Done-példány nem az `after_merge`-en, `skip_in_ci`-vel áll")
+    conv = (root / "conventions.md").read_text(encoding="utf-8") if (root / "conventions.md").is_file() else ""
+    for needle in ("**Setup state:** plugins-only", "**Konvenciók formátuma:**", "## Projekt referenciák",
+                   "- **LLD (Low Level Design):** https://x.atlassian.net/wiki/spaces/D/pages/1/LLD",
+                   "- **Generált dokumentumok a Confluence-ben:** https://x.atlassian.net/wiki/spaces/D/pages/9/Docs"):
+        if needle not in conv:
+            problems.append(f"a félkész `conventions.md`-ből hiányzik: {needle}")
+    for name in ("01-agent", "10-mcp"):
+        if not (root / ".alespec-plugins" / name / "instructions.md").is_file():
+            problems.append(f"`{name}`: nincs `instructions.md`")
+    if (root / ".alespec-secrets").exists() and any((root / ".alespec-secrets").iterdir()):
+        text = "".join(f.read_text(encoding="utf-8") for f in (root / ".alespec-secrets").glob("*.env"))
+        if re.search(r"^[A-Z_]+=\S", text, re.M):
+            problems.append("a titok-fájlba érték került")
+    return done(ctx, problems)
+
+
+def _plugin_manage(ctx):
+    """`enable`, `disable`, `rename`, `delete` a fán látszik (E4); a `delete` megerősítés nélkül nem
+    töröl (`exit 2`), `--yes`-szel töröl, és kiírja a gazdátlan titok-neveket; a hibás hívások
+    `exit 2`-vel, a teendővel."""
+    problems = []
+    root, err = _with_codes(ctx, ("jira", "command"))
+    if err:
+        return Result("fail", err)
+    r = alespec(ctx, root, "plugin", "setup", "jira", "--answers",
+                str(_answers_file(ctx, "jira", ANSWERS["jira"])), "--yes", "--no-check")
+    expect(r, 0, problems=problems, label="setup jira")
+    r = alespec(ctx, root, "plugin", "disable", "03-jira-done")
+    expect(r, 0, "kikapcsolva", problems=problems, label="disable")
+    r = alespec(ctx, root, "plugin", "list")
+    if not re.search(r"03-jira-done .*kikapcsolva", r.stdout):
+        problems.append("a kikapcsolt példány nem látszik a fán")
+    r = alespec(ctx, root, "plugin", "enable", "03-jira-done")
+    expect(r, 0, "bekapcsolva", problems=problems, label="enable")
+    r = alespec(ctx, root, "plugin", "rename", "03-jira-done", "jira-close")
+    expect(r, 0, "03-jira-close", problems=problems, label="rename")
+    r = alespec(ctx, root, "plugin", "rename", "03-jira-close", "05-other")
+    expect(r, 2, "sorszám", problems=problems, label="rename más sorszámmal")
+    r = alespec(ctx, root, "plugin", "list")
+    if "03-jira-close" not in r.stdout or "03-jira-done" in r.stdout:
+        problems.append("az átnevezés nem látszik a fán")
+    r = alespec(ctx, root, "plugin", "delete", "03-jira-close")
+    expect(r, 2, "--yes", problems=problems, label="delete megerősítés nélkül")
+    if not (root / ".alespec-plugins" / "03-jira-close").is_dir():
+        problems.append("a megerősítés nélküli `delete` törölt")
+    r = alespec(ctx, root, "plugin", "delete", "03-jira-close", "--yes")
+    expect(r, 0, "törölve", problems=problems, label="delete --yes")
+    if "Gazdátlan" in r.stdout:
+        problems.append("közös titok-nevet gazdátlannak írt")
+    alespec(ctx, root, "plugin", "delete", "01-jira-read", "--yes")
+    r = alespec(ctx, root, "plugin", "delete", "02-jira-move", "--yes")
+    expect(r, 0, "Gazdátlan", "ATLASSIAN_TOKEN", "ATLASSIAN_USER", ".alespec-secrets/local.env",
+           problems=problems, label="az utolsó példány törlése")
+    r = alespec(ctx, root, "plugin", "setup", "zap", "--yes")
+    expect(r, 2, "install-plugin.sh zap --path", problems=problems, label="nem telepített kód")
+    r = alespec(ctx, root, "plugin", "setup", "command")
+    expect(r, 2, "Megválaszolatlan", "--yes", problems=problems, label="válasz nélkül, nem terminálban")
+    r = alespec(ctx, root, "plugin", "setup", "command", "--set", "cmdx=1", "--yes")
+    expect(r, 2, "Ismeretlen válasz-kulcs: cmdx", problems=problems, label="ismeretlen kulcs")
+    r = alespec(ctx, root, "plugin", "setup", "command", "--set", "cmd=true", "--set", "@run=validate_scn", "--yes")
+    expect(r, 2, "validate_scan", problems=problems, label="elírt pont")
+    if (root / ".alespec-plugins").is_dir() and any(p.is_dir() for p in (root / ".alespec-plugins").iterdir()):
+        problems.append("hibás hívás után példány maradt")
+    r = alespec(ctx, root, "plugin", "frob")
+    expect(r, 2, "./alespec plugin help", problems=problems, label="ismeretlen alparancs")
+    r = alespec(ctx, root, "plugin")
+    expect(r, 0, "plugin setup", "plugin delete", "install-plugin.sh", problems=problems, label="plugin súgó")
+    return done(ctx, problems)
+
+
+def _plugin_update_set(ctx):
+    """`update <példány> --set k=v --yes` csak a `k` kulcsot írja át, a többi érték marad, a végén
+    a `check` fut (E15); a válaszfájlos `update` a meg nem válaszolt kulcsokat a meglévő értéken hagyja."""
+    problems = []
+    root, err = _with_codes(ctx, ("command", "jira"))
+    if err:
+        return Result("fail", err)
+    r = alespec(ctx, root, "plugin", "setup", "command", "--name", "lint", "--set", "cmd=true",
+                "--set", "@run=implement_check", "--set", "where=local", "--yes")
+    expect(r, 0, "01-lint: PASS", problems=problems, label="setup + check")
+    before = _cfg(root, "01-lint")
+    r = alespec(ctx, root, "plugin", "update", "01-lint", "--set", "cmd=true --version", "--yes")
+    expect(r, 0, "— check: 01-lint", "01-lint: PASS", problems=problems, label="update --set")
+    after = _cfg(root, "01-lint")
+    if after["plugin_settings"]["cmd"] != "true --version":
+        problems.append(f"a `cmd` nem változott: {after['plugin_settings']['cmd']!r}")
+    rest_b = {k: v for k, v in before["plugin_settings"].items() if k != "cmd"}
+    rest_a = {k: v for k, v in after["plugin_settings"].items() if k != "cmd"}
+    if rest_a != rest_b or after["run"] != before["run"]:
+        problems.append(f"az `update --set` más kulcsot is átírt: {before} → {after}")
+    alespec(ctx, root, "plugin", "setup", "jira", "--answers", str(_answers_file(ctx, "jira", ANSWERS["jira"])),
+            "--yes", "--no-check")
+    path = _answers_file(ctx, "upd", {"transition_map.after_create_pr": "In Review"})
+    r = alespec(ctx, root, "plugin", "update", "03-jira-move", "--answers", str(path), "--no-check")
+    expect(r, 0, problems=problems, label="update --answers")
+    s = _cfg(root, "03-jira-move")["plugin_settings"]
+    if s["transition_map"].get("after_create_pr") != "In Review" or s["project_key"] != "DEMO" \
+            or s["token_env"] != "ATLASSIAN_TOKEN":
+        problems.append(f"a válaszfájlos `update` hibás: {s}")
+    return done(ctx, problems)
+
+
 CASES = [
     ("alespec-cli/help", _help),
     ("alespec-cli/wrapper-branches", _wrapper_branches),
     ("alespec-cli/level1", _level1),
     ("alespec-cli/shared-file", _shared_file),
+    ("alespec-cli/plugin-setup-all", _plugin_setup_all),
+    ("alespec-cli/plugin-manage", _plugin_manage),
+    ("alespec-cli/plugin-update-set", _plugin_update_set),
 ]

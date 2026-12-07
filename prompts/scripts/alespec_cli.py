@@ -77,6 +77,7 @@ def installed_platforms(root=None):
 
 def run_script(name, args, root=None):
     """Egy szomszéd script futtatása a projekt gyökerében; a kilépő kódja."""
+    sys.stdout.flush()
     r = subprocess.run([sys.executable, str(HERE / name), *args], cwd=str(root or project_root()))
     return r.returncode
 

@@ -2,7 +2,7 @@
 # AleSpec plugin installer (Windows PowerShell)
 # A keret gyari pluginjainak kodjat (`prompts/plugins/<nev>/`) telepiti egy mar telepitett
 # projekt minden platformjara (`<platform-scripts-mappa>/plugins/<nev>/`), vagy eltavolitja.
-# Csak kodot: a peldanyt az `/as-project-setup plugins` hozza letre. A logika az
+# Csak kodot: a peldanyt a projektben a `.\alespec.ps1 plugin setup <kod>` hozza letre. A logika az
 # `install-helper.py --plugin` alatt el (az `install-plugin.sh` ugyanazt hivja); ez a fajl a
 # felulet. A kiiras angol. Windows PowerShell 5.1-kompatibilis.
 # -----------------------------------------------------------------------------
@@ -70,8 +70,8 @@ function Show-Help {
     @"
 AleSpec plugin installer - installs the CODE of a factory plugin of this repository
 (prompts/plugins/<name>/) into every installed platform of a project. It never creates
-an instance: instances are created, configured and switched on/off in your agent with
-/as-project-setup plugins.
+an instance: instances are created, configured and switched on/off in the project with
+.\alespec.ps1 plugin (setup <code>, update, enable, disable, delete).
 
 Usage:
   .\install-plugin.ps1 [-Path <dir>]                interactive mode
@@ -110,7 +110,7 @@ Examples:
   .\install-plugin.ps1 semgrep webhook -Path C:\work\my-app
   .\install-plugin.ps1 -Uninstall sonar-local -Path C:\work\my-app
 
-Next step after an install: /as-project-setup plugins (creating an instance).
+Next step after an install, in the project's root: .\alespec.ps1 plugin setup <code> (creating an instance).
 "@ | Write-Host
 }
 

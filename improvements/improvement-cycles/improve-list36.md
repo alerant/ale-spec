@@ -485,6 +485,26 @@ további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes réte
   a meta-prompt. T0: új `plugin-loader/setup-schema`; átírva `plugin-run/secret-identifier`,
   `factory-plugins/shape-and-text`, `jira/setup-text`, `plugin-loader/selftest`, `sonar-plugins/selftest`; az
   `install*`, `plugin-*`, `factory-plugins/*`, `jira/*` esetek (52) zöldek; a paritás, a doksi-fa, a termékszöveg zöld.
+- 2026-12-07 — `P3` kész: `alespec_plugin_cli.py` (az `alespec_cli` tölti be) — `list`, `setup <kód> [--name]`,
+  `update <példány>`, `check <példány>|--all`, `enable`, `disable`, `rename`, `delete`; TTY-n kérdez (Enter = az
+  alapérték, a haladó kérdések csak kérésre), nem interaktívan `--answers` / `--set` / `--yes`, `--no-check`; a
+  `fanout`, a `when` / `sets` / `shared` / `from_map` / `detect`, a titok-azonosító a motor közös kérdése, a
+  `conventions:` sorok (a félkész `plugins-only` alak, ha nincs `conventions.md`), az `instructions.md` a sablonból.
+  Kilépő kód: `0` kész · `1` a `check` teendőt ír · `2` hibás hívás, semmi nem íródott. Próba közben talált hibák,
+  javítva: a `default_config()` sekély másolata miatt a beágyazott `transition_map` közös volt a fanout-példányok
+  és a kód alapértékei közt (mély másolat); a `--set cmd=true` logikai értéket adott (a `--set` mostantól szöveg, a
+  típust a kérdés adja); a stdout pufferelése miatt a `check` kimenete a fejléc elé került (`run_script` ürít). A
+  lista „másik fiókú példány → másik azonosító” mondata nem mérhető (a fiókot a motor nem ismeri; a `jira` és a
+  `confluence-docbridge` szándékosan közös nevet használ): a motor kiírja, melyik meglévő példány használja ugyanazt
+  a nevet, a doksi ezt mondja. Előrehozva a `P7`-ből: az `install-plugin.sh` / `.ps1` és az `install-helper.py`
+  öt „következő lépés” üzenete (`./alespec plugin setup <kód>`) — a doksi ebben a commitban már ezt írja. A
+  `lang-parity-check.py` script-üzenet előtagjai közé a `plc_` és a `cli_` (a 11.5 a rövid `plc_no` → „nem”
+  értékre tévesen jelzett). Doksi: `plugins.md` (hu, en) — új *A `./alespec plugin` parancsok* szakasz, az ábra,
+  az install-szakasz, a titkok, a kérdések helye, a Sonar-váltás, az `instructions.md`, a `jira` / `knowledge-base`
+  / `confluence-docbridge` / `testmo` / `zap` szakaszok és a recept; a két script-tábla. T0: `alespec-cli/plugin-setup-all`
+  (mind a 14 kód `--answers`-szel, E2), `plugin-manage` (E4 és a hibaágak), `plugin-update-set` (E15); a TTY-ág
+  egy ál-terminálban kézzel kipróbálva. A 92 érintett T0-eset, a paritás (alap és `--strict`), a doksi-fa, a
+  termékszöveg, a teljesség zöld.
 
 ## 8. Végrehajtási utasítás
 
