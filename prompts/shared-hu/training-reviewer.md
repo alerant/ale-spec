@@ -1,4 +1,4 @@
-<!-- Forrás-megjegyzés: CSAK gyakorló telepítésbe kerül (`<!-- INCLUDE-TRAINING:shared/training-reviewer.md -->`
+<!-- Forrás-megjegyzés: CSAK gyakorló telepítésbe kerül (az `INCLUDE-TRAINING:shared/training-reviewer.md` jelölő
      az `as-reviewer`-ben; éles telepítésben a jelölés nyomtalanul eltűnik). -->
 ## Gyakorló telepítés — rövid review (erősebb a lenti szabályoknál)
 

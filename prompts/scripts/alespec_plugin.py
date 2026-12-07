@@ -31,6 +31,13 @@ The answer (`result.json`):
 
 `finish()` masks every secret value read through `secret()` in the message, the items,
 the instructions and the files listed in `reports`.
+
+`ctx.cycle_sources()` (or `cycle_sources(path)`) reads the cycle's `cycle-sources.md`: the Jira
+issues and the pages given for the cycle (None when the file is missing).
+`ctx.reference("publish")` / `ctx.reference("knowledge_base")` (or `reference_pointer(text, kind)`)
+reads a pointer line of the project's `conventions.md` references (None when missing or `nincs`).
+`ctx.references("lld")` (or `reference_pointers(text, kind)`) gives every pointer of a line: the line's own
+and the items of the list right under it ([] when there is none).
 """
 
 import json
@@ -49,6 +56,145 @@ ENV_DIR = ".alespec-env"
 CONFIG_NAME = "config.json"
 RESULT_NAME = "result.json"
 MASK = "***"
+
+
+CYCLE_SOURCES_NAME = "cycle-sources.md"
+CS_JIRA_TITLES = ("Jira-jegyek", "Jira issues")
+CS_PAGE_TITLES = ("Megadott oldalak", "Given pages")
+# the role's language-independent key (the table's Hungarian or English word -> key)
+CS_ROLES = {"fő": "main", "main": "main", "gyerek": "child", "child": "child",
+            "hivatkozott": "linked", "linked": "linked", "megadott": "given", "given": "given"}
+_CS_HEADING_RE = re.compile(r"^(#{2,4})\s+(.*)$")
+_CS_ROW_RE = re.compile(r"^\s*\|(.+)\|\s*$")
+_CS_SEPARATOR_RE = re.compile(r"^\s*\|[\s:|-]+\|\s*$")
+_CS_PLACEHOLDER_RE = re.compile(r"^\s*(_.*_|\.\.\.|—|-{1,3}|<.*>)\s*$")
+_CS_CELL_SPLIT_RE = re.compile(r"(?<!\\)\|")
+
+
+def _cs_section(text, title):
+    """The body of a `##`-`####` heading holding `title`, up to the next heading of the same or a
+    higher level (a `#` line inside a code fence is not a heading)."""
+    lines = text.splitlines()
+    start = level = None
+    in_fence = False
+    for i, line in enumerate(lines):
+        if re.match(r"^\s*(```|~~~)", line):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        m = _CS_HEADING_RE.match(line)
+        if not m:
+            continue
+        if start is None:
+            if title in m.group(2):
+                start, level = i + 1, len(m.group(1))
+            continue
+        if len(m.group(1)) <= level:
+            return "\n".join(lines[start:i])
+    return "" if start is None else "\n".join(lines[start:])
+
+
+def _cs_rows(text, titles, width):
+    body = ""
+    for title in titles:
+        body = _cs_section(text, title)
+        if body:
+            break
+    rows, seen_header = [], False
+    for line in body.splitlines():
+        m = _CS_ROW_RE.match(line)
+        if not m or _CS_SEPARATOR_RE.match(line):
+            continue
+        if not seen_header:
+            seen_header = True
+            continue
+        cells = [c.replace("\\|", "|").strip().strip("`").strip() for c in _CS_CELL_SPLIT_RE.split(m.group(1))]
+        cells = (cells + [""] * width)[:width]
+        if not cells[0] or _CS_PLACEHOLDER_RE.match(cells[0]):
+            continue
+        rows.append(cells)
+    return rows
+
+
+def cycle_sources(source):
+    """The cycle's source file (`specs/cycle-NN-<name>/cycle-sources.md`, its folder, or its text)
+    -> `{"jira": [{"key", "type", "title", "role"}], "pages": [{"url", "title", "purpose",
+    "phase"}]}`; `role` is a language-independent key (`main` · `child` · `linked` · `given`; an
+    unknown word stays as it is). A missing file -> None. The headers may be Hungarian or English."""
+    text = source
+    if isinstance(source, Path) or (isinstance(source, str) and "\n" not in source and source.endswith(".md")):
+        path = Path(source)
+        if path.is_dir():
+            path = path / CYCLE_SOURCES_NAME
+        if not path.is_file():
+            return None
+        text = path.read_text(encoding="utf-8")
+    jira = [{"key": k.strip("`"), "type": t, "title": ti, "role": CS_ROLES.get(r.strip("`").lower(), r.strip("`"))}
+            for k, t, ti, r in _cs_rows(text, CS_JIRA_TITLES, 4)]
+    pages = [{"url": u.strip("<>`"), "title": ti, "purpose": pu, "phase": ph}
+            for u, ti, pu, ph in _cs_rows(text, CS_PAGE_TITLES, 4)]
+    return {"jira": jira, "pages": pages}
+
+
+# the pointer lines of the `conventions.md` references section (Hungarian or English label)
+_REFERENCE_LINE_RES = {
+    "knowledge_base": re.compile(r"^\s*[-*]\s*\*\*(?:Céges tudásbázis|Company knowledge base)\b[^*]*:\*\*[ \t]*(.*)$",
+                                 re.MULTILINE | re.IGNORECASE),
+    "publish": re.compile(r"^\s*[-*]\s*\*\*(?:Generált dokumentumok a Confluence-ben|Generated docs in Confluence)"
+                          r"\b[^*]*:\*\*[ \t]*(.*)$", re.MULTILINE | re.IGNORECASE),
+    "lld": re.compile(r"^\s*[-*]\s*\*\*LLD\b[^*]*:\*\*[ \t]*(.*)$", re.MULTILINE),
+    "hld": re.compile(r"^\s*[-*]\s*\*\*HLD\b[^*]*:\*\*[ \t]*(.*)$", re.MULTILINE),
+}
+NO_POINTER_RE = re.compile(r"^(?:|[-—–]|n/?a|nincs\b.*|még nincs\b.*|none\b.*|not yet\b.*|not provided\b.*|"
+                           r"`?undecided`?.*|_\(.*)$", re.IGNORECASE)
+
+
+def _pointer_word(value):
+    value = (value or "").strip()
+    if NO_POINTER_RE.match(value):
+        return None
+    return value.split()[0].strip("<>`") or None
+
+
+def reference_pointers(text, kind):
+    """Every pointer of a `conventions.md` reference line in `text` (`kind`: `knowledge_base` - the
+    *Céges tudásbázis* / *Company knowledge base* line; `publish` - the *Generált dokumentumok a
+    Confluence-ben* / *Generated docs in Confluence* line; `lld` / `hld` - the *LLD* / *HLD* line), in
+    order: the first word of the line itself (a path or URL, also in `<...>` or backticks), then the
+    first word of each item of the list right under it (items indented deeper than the line), e.g.
+
+        - **LLD (Low Level Design):**
+          - https://<site>.atlassian.net/wiki/spaces/DT/pages/111/Overview
+          - https://<site>.atlassian.net/wiki/spaces/DT/pages/222/Time-API
+
+    A template placeholder, `-`, `undecided`, `nincs` / `none` is no pointer; [] when there is none."""
+    text = text or ""
+    m = _REFERENCE_LINE_RES[kind].search(text)
+    if not m:
+        return []
+    out = []
+    first = _pointer_word(m.group(1))
+    if first:
+        out.append(first)
+    line_start = text.rfind("\n", 0, m.start(1)) + 1
+    indent = len(re.match(r"[ \t]*", text[line_start:]).group(0).expandtabs(4))
+    for line in text[m.end():].split("\n")[1:]:
+        if not line.strip():
+            break
+        item = re.match(r"^([ \t]*)[-*][ \t]+(.*)$", line)
+        if not item or len(item.group(1).expandtabs(4)) <= indent:
+            break
+        word = _pointer_word(item.group(2))
+        if word:
+            out.append(word)
+    return out
+
+
+def reference_pointer(text, kind):
+    """The first pointer of a `conventions.md` reference line (see `reference_pointers`), or None."""
+    found = reference_pointers(text, kind)
+    return found[0] if found else None
 
 
 class PluginInputError(Exception):
@@ -200,6 +346,26 @@ class Context:
 
     # ── paths ─────────────────────────────────────────────────────────────────
 
+    def cycle_sources(self):
+        """The cycle's `cycle-sources.md` (see `cycle_sources`); None without a cycle folder or file."""
+        cdir = (self.cycle or {}).get("dir") or ""
+        if not cdir:
+            return None
+        return cycle_sources(Path(self.project_root) / cdir / CYCLE_SOURCES_NAME)
+
+    def reference(self, kind):
+        """A pointer line of the project's `conventions.md` (see `reference_pointer`); None if missing."""
+        found = self.references(kind)
+        return found[0] if found else None
+
+    def references(self, kind):
+        """Every pointer of a `conventions.md` reference line, the list under it too (see `reference_pointers`)."""
+        try:
+            text = (Path(self.project_root) / "conventions.md").read_text(encoding="utf-8")
+        except OSError:
+            return []
+        return reference_pointers(text, kind)
+
     def path(self, rel):
         """A project-relative path as an absolute Path."""
         return self.project_root / rel
@@ -210,7 +376,9 @@ class Context:
 
     # ── the answer ────────────────────────────────────────────────────────────
 
-    def result(self, status, message, items=(), reports=(), instructions=None):
+    def result(self, status, message, items=(), reports=(), instructions=None, warnings=()):
+        """The answer as a dict (masked). `warnings`: optional texts the runner prints as
+        `⚠ <instance>: <text>` lines with any status, and the phase carries into its closing message."""
         if status not in STATUSES:
             raise ValueError(f"unknown status: {status!r}")
         data = {"contract": CONTRACT, "status": status, "message": self.mask(message)}
@@ -221,11 +389,14 @@ class Context:
             data["reports"] = [str(r) for r in reports]
         if instructions:
             data["instructions"] = self.mask(instructions)
+        warnings = [self.mask(w) for w in (warnings or ()) if str(w).strip()]
+        if warnings:
+            data["warnings"] = warnings
         return data
 
-    def finish(self, status, message, items=(), reports=(), instructions=None, code=0):
+    def finish(self, status, message, items=(), reports=(), instructions=None, code=0, warnings=()):
         """Write `<out_dir>/result.json` (masked) and exit."""
-        data = self.result(status, message, items, reports, instructions)
+        data = self.result(status, message, items, reports, instructions, warnings)
         for rel in data.get("reports", []):
             p = self.out_dir / rel
             if p.is_file() and self._secrets:

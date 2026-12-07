@@ -104,12 +104,13 @@ Describe 'install-plugin.ps1' {
         $r.Code | Should -Be 0
         foreach ($d in Get-ChildItem -Directory (Join-Path $SRC 'prompts/plugins')) { $r.Out | Should -Match ([regex]::Escape($d.Name)) }
         foreach ($p in 'sonar-local', 'mcp', 'agent') {
-            $r.Out | Should -Match ("(?m)^ +[0-9]+ +" + [regex]::Escape($p) + " +[a-z]+ +[0-9.]+ +installed \(1\.0\.0\)\r?$")
+            $r.Out | Should -Match ("(?m)^ +[0-9]+ +" + [regex]::Escape($p) + " +[a-z]+ +([0-9.]+) +installed \(\1\)\r?$")
         }
         $r.Out | Should -Match '(?m)^ +[0-9]+ +semgrep +command +[0-9.]+\r?$'
         $r.Out | Should -Not -Match '\[ \]'
         Join-Path $SRC 'history' | Should -Not -Exist
-        Join-Path $PROJ '.alespec-plugins' | Should -Not -Exist
+        (Get-ChildItem -Force (Join-Path $PROJ '.alespec-plugins')).Name -join ',' | Should -Be 'README.md'
+
     }
 
     # @case T1-203 switches=List
@@ -118,14 +119,16 @@ Describe 'install-plugin.ps1' {
         $r = Invoke-Plugin -ArgList @('-List', '-Path', $PROJ)
         $r.Code | Should -Be 0
         $r.Out | Should -Match ([regex]::Escape('Installed platforms: claude, codex'))
-        $r.Out | Should -Match ([regex]::Escape('installed: claude, codex (1.0.0)'))
         $mj = Join-Path $SRC 'prompts/plugins/mcp/plugin.json'
-        Set-Content -Path $mj -NoNewline -Value ((Get-Content $mj -Raw) -replace '"version": "1.0.0"', '"version": "1.1.0"')
+        $v = (Get-Content $mj -Raw | ConvertFrom-Json).version
+        $va = (Get-Content (Join-Path $SRC 'prompts/plugins/agent/plugin.json') -Raw | ConvertFrom-Json).version
+        $r.Out | Should -Match ([regex]::Escape("installed: claude, codex ($v)"))
+        Set-Content -Path $mj -NoNewline -Value ((Get-Content $mj -Raw) -replace ('"version": "' + [regex]::Escape($v) + '"'), '"version": "9.9.9"')
         Remove-Item -Recurse -Force (Join-Path $PROJ '.codex/scripts/plugins/agent')
         $r = Invoke-Plugin -ArgList @('-List', '-Path', $PROJ)
         $r.Code | Should -Be 0
-        $r.Out | Should -Match ([regex]::Escape('installed: claude, codex (1.0.0, 1.1.0 available)'))
-        $r.Out | Should -Match ([regex]::Escape('installed: claude (1.0.0); not on: codex'))
+        $r.Out | Should -Match ([regex]::Escape("installed: claude, codex ($v, 9.9.9 available)"))
+        $r.Out | Should -Match ([regex]::Escape("installed: claude ($va); not on: codex"))
     }
 
     # @case T1-204 switches=Names,Path errors="The target folder does not exist"
@@ -143,7 +146,7 @@ Describe 'install-plugin.ps1' {
         }
         Get-RegPlugins '.claude/alespec-install.json' | Should -Be 'agent,mcp,semgrep,sonar-local,webhook'
         Get-RegPlugins '.codex/alespec-install.json' | Should -Be 'agent,mcp,semgrep,sonar-local,webhook'
-        Join-Path $PROJ '.alespec-plugins' | Should -Not -Exist
+        (Get-ChildItem -Force (Join-Path $PROJ '.alespec-plugins')).Name -join ',' | Should -Be 'README.md'
         $r = Invoke-Plugin -ArgList @('-List', '-Path', (Join-Path $PROJ 'nincs'))
         $r.Code | Should -Be 1
         $r.Out | Should -Match 'The target folder does not exist'
@@ -234,14 +237,16 @@ Describe 'install-plugin.ps1' {
         Join-Path $PROJ '.claude/scripts/plugins/fk-env/run.py' | Should -Exist
     }
 
-    # @case T1-210 errors="already installed on every platform"
-    It 'T1-210 interaktív: a history mappája, csak a nem telepített jelölhető, minden platformra; history vissza' {
+    # @case T1-210 errors="is up to date - nothing to install or update."
+    It 'T1-210 interaktív: a history mappája, két jelölő-oszlop (Install, Update), a naprakész nem jelölhető, minden platformra; history vissza' {
         Install-Framework @('claude', 'codex')
         Set-Content (Join-Path $SRC 'history') @('# h', "LAST_PROJECT_PATH=$PROJ", 'LAST_PLATFORM=claude')
         $r = Invoke-Plugin -Stdin @('', (Get-PNum 'mcp'), (Get-PNum 'semgrep'), (Get-PNum 'webhook'), (Get-PNum 'webhook'), '', 'y')
         $r.Code | Should -Be 0
         $r.Out | Should -Match ([regex]::Escape("Last installation location: $PROJ"))
-        $r.Out | Should -Match 'mcp is already installed on every platform.'
+        $r.Out | Should -Match 'Install Update'
+        $r.Out | Should -Match 'up to date'
+        $r.Out | Should -Match ([regex]::Escape('mcp is up to date - nothing to install or update.'))
         $r.Out | Should -Match '\[x\]'
         $r.Out | Should -Match ([regex]::Escape('Install (code only): semgrep'))
         $r.Out | Should -Match ([regex]::Escape('semgrep 1.0.0 installed (code only) into: claude, codex'))

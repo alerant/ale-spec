@@ -1,181 +1,209 @@
-# A fejlesztői skillek közös szabályai (`asdev-*`)
+# Common rules of the developer skills (`asdev-*`)
 
-Minden `asdev-` skill az első lépésében beolvassa ezt a fájlt. Itt csak az áll, ami a nyolc
-skillben közös, és a meta-promptban nincs meg; **a kör szabályai** (a két szakasz, a
-Dokumentáció szakasz, a státuszok, az állapot-tábla, az ellenőrzési lista, a kiadás menete)
-**az `improvements/meta-improve-prompts.md`-ben és az `improvements/framework-development.md`-ben
-állnak** — onnan olvasd be őket, ne emlékezetből dolgozz, és ne másold át őket a lista
-szövegébe sem.
+Every `asdev-` skill reads this file in its first step. It holds only what the eight skills
+share and the meta-prompt does not; **the rules of a round** (the two stages, the
+Documentation section, the statuses, the status table, the checklist, the release procedure)
+**live in `improvements/meta-improve-prompts.md` and `improvements/framework-development.md`**
+— read them from there, do not work from memory, and do not copy them into the text of the
+list either.
 
-## 1. A modell-őr — minden lépés előtt
+## 1. The model guard — before every step
 
-A fejlesztői skillek **mindig `claude-opus-5-5`-tel** futnak. A skill frontmatterének `model`
-mezője csak az első körre szól: a Felhasználó következő üzenetétől a munkamenet modellje
-folytatja. Ezért:
+The developer skills **always run with `claude-opus-5-5`**. The `model` field of the skill's
+frontmatter applies to the first turn only: from the User's next message the session's model
+takes over. Therefore:
 
-- **minden lépés előtt** — különösen a Felhasználó minden válasza után — nézd meg a saját
-  modell-azonosítódat (a munkamenet közli veled: „The exact model ID is …”);
-- ha az nem `claude-opus-5-5`: **állj meg**, ne folytasd a lépést, és írd ki:
-  > A fejlesztői skillek csak Opus 5.5-tel futnak. Váltás: `/model claude-opus-5-5`, majd
-  > hívd újra a skillt (`/<skill neve> <argumentum>`).
-- a tartós beállítást az `improvements/install.sh` írja a `.claude/settings.local.json`-ba
-  (`"model": "claude-opus-5-5"`); ha a munkamenet mégis mással indult, ezt is említsd.
+- **before every step** — especially after every answer of the User — check your own model
+  ID (the session tells you: "The exact model ID is …");
+- if it is not `claude-opus-5-5`: **stop**, do not continue the step, and write (in the
+  User's language):
+  > The developer skills run only with Opus 5.5. Switch: `/model claude-opus-5-5`, then
+  > call the skill again (`/<skill name> <argument>`).
+- the persistent setting is written by `improvements/install.sh` into
+  `.claude/settings.local.json` (`"model": "claude-opus-5-5"`); if the session still started
+  with another model, mention this too.
 
-## 2. Viselkedés
+## 2. Behaviour
 
-- **A Felhasználóval mindig magyarul beszélsz** — kérdés, közbülső üzenet, záró üzenet —,
-  akkor is, ha az ő üzenete, egy issue, egy ágens vagy egy eszköz kimenete angol, vagy a
-  munkamenet keretszövege angol. A fájlnevek, parancsok, azonosítók és idézett kimenetek
-  maradnak, ahogy vannak. A kör fájljaiba is magyarul írsz.
-- **A specifikáló skillek** (`asdev-create-improvement-spec`, `asdev-create-plugin`, `asdev-report-bug`,
-  `asdev-create-spec-from-issue`, `asdev-validate-improvement`) **csak a kör fájljait** írják
-  — a listát, a `-tasks.md`-t, a `-validation.md`-t — és a generált állapot-táblát
-  (`improvements/improvement-status.md`). Promptot, scriptet, dokumentációt, telepítőt és a
-  meta-promptot nem, akkor sem, ha a javítás egysoros. Mérni szabad és kell: `grep`,
-  scriptek, próba-projekt a scratchpadben. Ha egy kérés végrehajtásnak hangzik („írjuk át”),
-  a változás a listába kerül. Az issue életútjának GitHub-lépései (címke, komment, lezárás —
-  a felvételkor és a beolvasztáskor) nem fájl-írások, hanem kifelé ható lépések: mindig külön
-  megerősítéssel.
-- **A beszélgető skill** (`asdev-brainstorm`) **csak a saját munkafájlját** írja
-  (`improvements/brainstorm/NN-<slug>.md`, gitignore-olt) — promptot, scriptet, dokumentációt,
-  kör-listát nem, nem commitol, GitHubot nem hív; olvasni és mérni szabad.
-- **Döntési kérdés előtt mindig elmagyarázod, miről szól:** melyik fájl, script vagy lépés,
-  mikor fut, mi a két (három) út, és mindegyiknek mi a következménye. Egyszerre egy kérdés.
-  Ha van ajánlásod, mondd meg, és indokold egy mondatban.
-- **Nincs suta tükörfordítás** a szövegben (*validált alap*, *triázs*, *próza* helyett
-  természetes magyar). A mérce: a keretet nem ismerő fejlesztő a szóból érti-e.
-- **Kifelé ható lépés** (push, `gh release create`, issue-címke, címke létrehozása) előtt
-  külön megerősítést kérsz, és csak a megerősítés után futtatod.
+- **The working language is the User's.** You talk to the User in the language they write
+  in — questions, progress messages, closing message — even if an issue, an agent or a tool
+  output is in another language, or the session's framing text is English. File names,
+  commands, identifiers and quoted outputs stay as they are.
+  **A round's files are written in the round's language** (the list, the `-tasks.md`, the
+  `-validation.md`): at intake it is the User's language; afterwards **the field name of the
+  list's first header line fixes it** (`Állapot:` → Hungarian, `Status:` → English; there is
+  no separate language line), and it stays so until the end of the round — even if the User
+  later writes in the other language. The round's vocabulary (header fields, statuses,
+  section titles, commit subjects) is in section 4; the gate (`improvement-gate.py`) and the
+  status table read both forms.
+- **The specifying skills** (`asdev-create-improvement-spec`, `asdev-create-plugin`,
+  `asdev-report-bug`, `asdev-create-spec-from-issue`, `asdev-validate-improvement`) write
+  **only the round's files** — the list, the `-tasks.md`, the `-validation.md` — and the
+  generated status table (`improvements/improvement-status.md`). No prompt, script,
+  documentation, installer or the meta-prompt, not even when the fix is one line. Measuring
+  is allowed and required: `grep`, scripts, a trial project in the scratchpad. If a request
+  sounds like execution ("let's rewrite"), the change goes into the list. The GitHub steps of
+  an issue's life (label, comment, closing — at intake and at merge) are not file writes but
+  outward-facing steps: always with a separate confirmation.
+- **The conversational skill** (`asdev-brainstorm`) writes **only its own working file**
+  (`improvements/brainstorm/NN-<slug>.md`, gitignored) — no prompt, script, documentation or
+  round list, it does not commit and does not call GitHub; reading and measuring are allowed.
+- **Before a decision question, always explain what it is about:** which file, script or
+  step, when it runs, what the two (three) paths are, and what each leads to. One question
+  at a time. If you have a recommendation, say it and give the reason in one sentence.
+- **No clumsy literal translation** in the text (in Hungarian: natural wording instead of
+  calques such as `validált alap`, `triázs`, `próza`; in English: plain words instead of
+  jargon). The yardstick: a developer who does not know the framework understands the word.
+- **Before an outward-facing step** (push, `gh release create`, issue label, creating a
+  label) ask for a separate confirmation, and run it only after the confirmation.
 
-## 3. Útvonalak és scriptek
+## 3. Paths and scripts
 
-| mi | hol |
+| what | where |
 |---|---|
-| a körök listái | `improvements/improvement-cycles/improve-listNN[.M].md` + `-tasks.md` (+ `-validation.md`) |
-| a hibajavító listák | `improvements/improvement-cycles/bugfix-<ÉÉÉÉ-HH-NN>-<slug>.md` + `-tasks.md` |
-| az ág | `improve-listNN[.M]`, hibajavításnál `bugfix/<slug>` |
-| az állapot-tábla | `improvements/improvement-status.md` — `python3 improvements/scripts/improvement-status.py` (`--check`) |
-| a kapuk | `python3 improvements/scripts/improvement-gate.py next-number [--under N]`, `can-implement <lista>`, `can-merge <lista>` (a terv típusa szerinti zöld keret-teszt futást is kér erre a listára), `issues <lista>` (a fejléc `Forrás:` sorának issue-URL-jei), `release-issues <címke>` (a címke óta beolvasztott körök issue-i, a kiadási jegyzet „Javított issue-k” szakaszához) |
-| a keret tesztjei | `python3 tests/run-framework-test.py --auto --plan <lista>` — a terv `type:`-ja szerint: `auto` = T0 + T1 + T1′ (tokenmentes), `e2e` = ugyanez + a végigfutás (`--dry-run`: a rétegek, a lánc és a becslés) — `framework-development.md` 6. |
-| a meta-prompt | `improvements/meta-improve-prompts.md` |
-| a folyamat leírása | `improvements/framework-development.md` |
-| az ellenőrző ágens | `improvement-validator` (`improvements/improvement-prompts/agents/`) |
+| the rounds' lists | `improvements/improvement-cycles/improve-listNN[.M].md` + `-tasks.md` (+ `-validation.md`) |
+| the bug-fix lists | `improvements/improvement-cycles/bugfix-<YYYY-MM-DD>-<slug>.md` + `-tasks.md` |
+| the branch | `improve-listNN[.M]`, for a bug fix `bugfix/<slug>` |
+| the status table | `improvements/improvement-status.md` — `python3 improvements/scripts/improvement-status.py` (`--check`) |
+| the gates | `python3 improvements/scripts/improvement-gate.py next-number [--under N]`, `can-implement <list>`, `can-merge <list>` (also asks for a green framework-test run of the plan's type for this list), `issues <list>` (the issue URLs of the header's `Source:` / `Forrás:` line), `release-issues <tag>` (the issues of the rounds merged since the tag, for the "Fixed issues" section of the release notes) |
+| the framework tests | `python3 tests/run-framework-test.py --auto --plan <list>` — by the plan's `type:`: `auto` = T0 + T1 + T1′ (token-free), `e2e` = the same + the end-to-end run (`--dry-run`: the layers, the chain and the estimate) — `framework-development.md` 6. |
+| the meta-prompt | `improvements/meta-improve-prompts.md` (the rules); the history of the rounds: `improvements/meta-improve-history-hu.md` (read it only by search, never whole) |
+| the description of the process | `improvements/framework-development.md` |
+| the checking agent | `improvement-validator` (`improvements/improvement-prompts/agents/`) |
 
-A `<slug>` kisbetű, szám és kötőjel (`[a-z0-9-]`), rövid, a hibát nevezi meg
+The `<slug>` is lowercase letters, digits and hyphens (`[a-z0-9-]`), short, and names the bug
 (`secrets-check-wb1`).
 
-## 4. Commit és tábla
+## 4. The round's vocabulary, commit and table
 
-- Minden státuszváltáskor a lista fejlécének `Állapot:` sorát átírod, **és ugyanabban a
-  commitban** újragenerálod a táblát; commit előtt `improvement-status.py --check` zöld.
-- A commit-üzenetek tárgya — a kapu ezekből olvas, ezért pontosan így:
-  - felvétel: `docs: improve-listNN — felvétel` / `docs: bugfix-<slug> — felvétel`;
-  - validálás: `docs: improve-listNN — validálva, Végrehajtásra kész` /
-    `docs: bugfix-<slug> — validálva, Végrehajtásra kész`;
-  - végrehajtás: `feat|fix|docs: improve-listNN Pk — <egy félmondat>`.
-- A commit végén a munkamenet által előírt társszerző-sor.
-- **Push** egyik skill sem végez, kivéve az `asdev-merge-and-release`-t, külön megerősítéssel.
+**The two vocabularies** — a round uses the one of its language (section 2) throughout; the
+gate and the status table read both:
 
-## 5. GitHub — a token és a lejárata
+| what | English round | Hungarian round |
+|---|---|---|
+| header fields | `Status:`, `Branch:`, `Source:` | `Állapot:`, `Branch:`, `Forrás:` |
+| the five statuses, in order | `In specification` → `Ready for implementation` → `In implementation` → `Implementation done` → `Merged to main` | `Specifikáció alatt` → `Végrehajtásra kész` → `Végrehajtás alatt` → `Végrehajtás kész` → `Master merge kész` |
+| spec-kit draft status | `Draft` | `Vázlat` |
+| list sections | `1. Scope`, `2. Measured state`, `3. Decisions`, `4. Questions`, `5. Execution packages`, `6. Acceptance tests`, `### 6.1 Testing`, `7. Log`, `8. Execution instructions`, `9. Documentation` | `1. A kör hatóköre`, `2. A mért állapot`, `3. Döntések`, `4. Kérdések`, `5. Végrehajtási csomagok`, `6. Elfogadási próbák`, `### 6.1 Tesztelés`, `7. Napló`, `8. Végrehajtási utasítás`, `9. Dokumentáció` |
+| the word of an open question (Questions section) | `open` (the state cell of the table) | `nyitva` |
+| `-tasks.md` sections | `A. Intake`, `B. Specification`, `C. Execution`, `D. Merge` | `A. Felvétel`, `B. Specifikáció`, `C. Végrehajtás`, `D. Beolvasztás` |
+| intake commit | `docs: improve-listNN — intake` / `docs: bugfix-<slug> — intake` | `docs: improve-listNN — felvétel` / `docs: bugfix-<slug> — felvétel` |
+| specification commit | `docs: improve-listNN — specification: <what changed>` | `docs: improve-listNN — specifikáció: <mi változott>` |
+| validation commit | `docs: improve-listNN — validated, Ready for implementation` (bug fix: `docs: bugfix-<slug> — …`) | `docs: improve-listNN — validálva, Végrehajtásra kész` (bug fix: `docs: bugfix-<slug> — …`) |
+| execution commit (shared) | `feat\|fix\|docs: improve-listNN Pk — <half sentence>` | the same |
+| closing commit | `docs: improve-listNN — Implementation done` | `docs: improve-listNN — Végrehajtás kész` |
 
-A token helye és kiolvasása a meta-prompt „GitHub-release” bekezdésében áll (a `gh_token`
-függvény, `secrets/gh-api-key`, repónként egy bejegyzés: `ale-spec:`, `ale-spec-test:`); a
-token értékét **soha** ne írd ki, ne másold, ne tedd parancssori argumentumba.
+- On every status change you rewrite the header's status line, **and in the same commit**
+  you regenerate the table; before committing, `improvement-status.py --check` is green.
+- The commit subjects — the gate reads them, so exactly as in the table above.
+- At the end of the commit message, the co-author line prescribed by the session.
+- **No skill pushes**, except `asdev-merge-and-release`, with a separate confirmation.
 
-A GitHubot hívó skillek: az `asdev-create-spec-from-issue` (olvasás, címke, komment, a nem
-releváns issue zárása), az `asdev-create-improvement-spec` (csak issue-forrásnál: `in-progress`
-címke (a `reported` le) és komment), az `asdev-merge-and-release` (az issue-k zárása, a kiadás).
+## 5. GitHub — the token and its expiry
 
-**Minden GitHub-hívás előtt** ellenőrizd a tokent (a `<repo-kulcs>` `ale-spec` vagy
-`ale-spec-test`, a `<owner/repo>` a hívott repó):
+Where the token lives and how to read it is in the meta-prompt's "GitHub release" paragraph
+(the `gh_token` function, `secrets/gh-api-key`, one entry per repository: `ale-spec:`,
+`ale-spec-test:`); **never** print, copy or put the token's value into a command-line
+argument.
+
+The skills that call GitHub: `asdev-create-spec-from-issue` (reading, label, comment, closing
+an irrelevant issue), `asdev-create-improvement-spec` (only with an issue source: the
+`in-progress` label (`reported` removed) and a comment), `asdev-merge-and-release` (closing
+the issues, the release).
+
+**Before every GitHub call** check the token (`<repo-key>` is `ale-spec` or
+`ale-spec-test`, `<owner/repo>` the repository called):
 
 ```bash
 gh_token() { awk -v r="$1:" '$1==r{f=1;next} /^[^ ]/{f=0} f&&/api-key:/{sub(/.*api-key:[[:space:]]*/,"");print;exit}' secrets/gh-api-key | tr -d '[:space:]'; }
 hdr=$(curl -s -o /dev/null -D - -w 'HTTP %{http_code}\n' \
-  -K <(printf 'header = "Authorization: Bearer %s"\n' "$(gh_token <repo-kulcs>)") \
+  -K <(printf 'header = "Authorization: Bearer %s"\n' "$(gh_token <repo-key>)") \
   https://api.github.com/repos/<owner/repo>)
 echo "$hdr" | grep -iE '^HTTP |^github-authentication-token-expiration:'
 ```
 
-- **`HTTP 401`**: állj meg — „a `secrets/gh-api-key` `<repo-kulcs>` tokenje lejárt vagy
-  visszavonták; újat kell beállítani”. Ne próbálkozz más tokennel (a `GITHUB_TOKEN`
-  környezeti változó egy másik fiókhoz tartozik).
-- **`HTTP 403` / `404`**: a tokennek nincs joga ehhez a repóhoz — állj meg, és mondd meg,
-  melyik jog hiányzik (issue-hoz `Issues: Read and write`, kiadáshoz `Contents: Read and write`).
-- **lejárat 7 napon belül**: figyelmeztess (a dátummal), és folytasd.
-- A `gh` hívás alakja: `GH_TOKEN="$(gh_token <repo-kulcs>)" env -u GITHUB_TOKEN gh … -R <owner/repo>`.
+- **`HTTP 401`**: stop — "the `<repo-key>` token in `secrets/gh-api-key` has expired or been
+  revoked; a new one must be set". Do not try another token (the `GITHUB_TOKEN` environment
+  variable belongs to a different account).
+- **`HTTP 403` / `404`**: the token has no right to this repository — stop, and say which
+  right is missing (for issues `Issues: Read and write`, for a release `Contents: Read and
+  write`).
+- **expiry within 7 days**: warn (with the date) and continue.
+- The form of a `gh` call: `GH_TOKEN="$(gh_token <repo-key>)" env -u GITHUB_TOKEN gh … -R <owner/repo>`.
 
-## 6. A lista sablonja
+## 6. The list template
 
-**Fő kör** (`improve-listNN[.M].md`):
+**Main round** (`improve-listNN[.M].md`), shown in English; a Hungarian round uses the
+Hungarian column of section 4:
 
 ```markdown
-# `listNN` — <cím>
+# `listNN` — <title>
 
-> **Állapot:** `Specifikáció alatt` (<ÉÉÉÉ-HH-NN>) — <egy félmondat>
+> **Status:** `In specification` (<YYYY-MM-DD>) — <half sentence>
 > **Branch:** `improve-listNN`
-> **Forrás:** <issue-URL>, <issue-URL>      (csak ha a kör forrása GitHub-issue; az `improvement-gate.py issues` olvassa)
+> **Source:** <issue-URL>, <issue-URL>      (only if the round's source is a GitHub issue; `improvement-gate.py issues` reads it)
 >
-> <a kör célja a Felhasználó szavaival, dátummal; honnan indul (`main` <sha>)>
+> <the round's goal in the User's words, with a date; where it starts from (`main` <sha>)>
 
-## 1. A kör hatóköre        (benne van / nincs benne)
-## 2. A mért állapot (<dátum>, `main` <sha>)      (mérés, fájl:sor hivatkozásokkal)
-## 3. Döntések              (`LNN-D1` …, mindegyik egy mérésre vagy lezárt kérdésre épül)
-## 4. Kérdések              (`Q1` …, nyitva / lezárva, a válasz és hová került)
-## 5. Végrehajtási csomagok (`P1` … — melyik döntést hajtja végre)
-## 6. Elfogadási próbák     (`E1` … — mérhető, eldönti, kész-e)
-### 6.1 Tesztelés          (a ```framework-test blokk + indoklás; a --auto --dry-run kimenete)
-## 7. Napló                 (dátumos sorok)
-## 8. Végrehajtási utasítás (sorrend, csomagonként commit, megállás)
-## 9. Dokumentáció          (oldal | szakasz | változás | döntés — grep-méréssel)
+## 1. Scope                     (in / out)
+## 2. Measured state (<date>, `main` <sha>)      (measurement, with file:line references)
+## 3. Decisions                 (`LNN-D1` …, each built on a measurement or a closed question)
+## 4. Questions                 (`Q1` …, open / closed, the answer and where it went)
+## 5. Execution packages        (`P1` … — which decision it carries out)
+## 6. Acceptance tests          (`E1` … — measurable, decides whether it is done)
+### 6.1 Testing                 (the ```framework-test block + reasoning; the --auto --dry-run output)
+## 7. Log                       (dated lines)
+## 8. Execution instructions    (order, one commit per package, stopping)
+## 9. Documentation             (page | section | change | decision — with grep measurement)
 ```
 
-**Hibajavítás** (`bugfix-<dátum>-<slug>.md`) — ugyanaz a két fejlécsor (`Branch:` `bugfix/<slug>`),
-rövidebben: `1. Hatókör`, `2. A mért állapot` (a hiba reprodukálva a mai `main`-en),
-`3. Döntések` (`BF-D1` …), `4. Kérdések` (ha van), `5. Végrehajtási csomagok`,
-`6. Elfogadási próbák` (köztük a hibát reprodukáló próba; alatta `### 6.1 Tesztelés`), `7. Napló`,
-`8. Végrehajtási utasítás`, `9. Dokumentáció`.
+**Bug fix** (`bugfix-<date>-<slug>.md`) — the same two header lines (`Branch:` `bugfix/<slug>`),
+shorter: `1. Scope`, `2. Measured state` (the bug reproduced on today's `main`),
+`3. Decisions` (`BF-D1` …), `4. Questions` (if any), `5. Execution packages`,
+`6. Acceptance tests` (including the test that reproduces the bug; below it `### 6.1 Testing`),
+`7. Log`, `8. Execution instructions`, `9. Documentation`.
 
-**A `6.1 Tesztelés` alszakasz** mindkettőnél (a szakaszok számozása nem változik — a kapu a `## `
-címekből olvas):
+**The `6.1 Testing` subsection** in both (the numbering of the sections does not change — the
+gate reads the `## ` titles):
 
 ````markdown
-### 6.1 Tesztelés
+### 6.1 Testing
 
-<melyik típus és miért; mely skip van felmentve — a `tests/run-framework-test.py --auto --dry-run
---plan <lista>` kimenetével (a rétegek és a becslés)>
+<which type and why; which skip is exempted — with the output of `tests/run-framework-test.py --auto --dry-run
+--plan <list>` (the layers and the estimate)>
 
 ```framework-test
-type: auto            # auto = T0 + T1 + T1′ (tokenmentes) | e2e = ugyanez + a végigfutás (csak kérésre)
-skip_exemptions: []   # - name: <eset> / reason: <indok>
+type: auto            # auto = T0 + T1 + T1′ (token-free) | e2e = the same + the end-to-end run (only on request)
+skip_exemptions: []   # - name: <case> / reason: <reason>
 ```
 
-A `type: e2e` csak a Felhasználó kérésére: a végigfutás tokenbe kerül (legfeljebb 2,30 USD, egy
-lépés ismétlésére további legfeljebb 1 USD, ~20 perc), ezért a kör alapból a tokenmentes rétegekkel
-zár.
+`type: e2e` only at the User's request: the end-to-end run costs tokens (at most 2.30 USD, a
+step's retry at most 1 USD more, ~20 minutes), so by default the round closes with the
+token-free layers.
 ````
 
-**A `-tasks.md`** mindkettőnél:
+**The `-tasks.md`** in both:
 
 ```markdown
-# `<név>` — <cím>: feladatlista és állapot
+# `<name>` — <title>: task list and status
 
-> Az `improvements/improvement-cycles/<név>.md` tételeinek állapota. `[x]` = kész, `[ ]` = hátra van.
-> Branch: `<ág>` (a `main` <sha>-ról). A végrehajtás csak validálás után, a Felhasználó jelére indul.
+> Status of the items of `improvements/improvement-cycles/<name>.md`. `[x]` = done, `[ ]` = to do.
+> Branch: `<branch>` (from `main` <sha>). Execution starts only after validation, at the User's signal.
 
-## A. Felvétel
-## B. Specifikáció        (minden `Q…` egy sor; a validálás egy sor)
-## C. Végrehajtás         (minden `P…` egy sor)
-## D. Beolvasztás         (merge, `chore: improvement-status`, release-döntés)
+## A. Intake
+## B. Specification        (one line per `Q…`; one line for the validation)
+## C. Execution            (one line per `P…`)
+## D. Merge                (merge, `chore: improvement-status`, release decision)
 ```
 
-A **Dokumentáció szakasz** mindig mérésből készül: `grep` a megváltozó fogalmakra a `docs/hu`,
-`docs/en` fában, a nyitólapokon (`README.md`, `README-HU.md`), az
-`ale-spec-directory-structure.md`-ben, az `improvements/framework-development.md`-ben és a
-meta-promptban; a nem érintett oldal is kimondva, „mérve” jelöléssel.
+The **Documentation section** is always built from measurement: `grep` for the changing
+concepts in the `docs/hu` and `docs/en` trees, on the landing pages (`README.md`,
+`README-HU.md`), in `ale-spec-directory-structure.md`, in
+`improvements/framework-development.md` and in the meta-prompt; a page that is not affected is
+stated too, marked "measured".
 
-## 7. Záró üzenet
+## 7. Closing message
 
-Minden skill a végén egy rövid üzenetet ad: mi készült (fájlok, commit), és **a pontos
-következő parancs**. **`/clear`-t csak az `asdev-validate-improvement` sikeres zárása ajánl**
-(a végrehajtás előtt, hogy az `impl` friss kontextussal induljon); a többi skill nem.
+Every skill ends with a short message: what was made (files, commit), and **the exact next
+command**. **Only a successful close of `asdev-validate-improvement` recommends `/clear`**
+(before execution, so that `impl` starts with a fresh context); the other skills do not.

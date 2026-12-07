@@ -2,7 +2,7 @@
 
 # `.alespec-plugins/` — a projekt plugin-példányai
 
-Ez a mappa a **projekté**, és **követett**: a projekt plugin-**példányai** állnak benne, a telepített platformok közösen használják. Egy mappa egy példány: `.alespec-plugins/<NN>-<név>/config.json` (például `01-sonar-local/config.json`); az `mcp` és az `agent` példány mellett az `instructions.md` is itt áll.
+Ez a mappa a **projekté**, és **követett**: a projekt plugin-**példányai** állnak benne, a telepített platformok közösen használják. Egy mappa egy példány: `.alespec-plugins/<NN>-<név>/config.json` (például `01-sonar-local/config.json`); az `mcp` és az `agent` példány mellett az `instructions.md` is itt áll. A céges tudásbázis olvasását (a forrás-pontokon) és a standard szerinti review-t (`validate_scan`) a `knowledge-base` példány végzi: a feladata a kódjában van, ezért `instructions.md` csak a projekt saját fókuszához kell. A `jira` példány a ciklus jegyeit a `cycle-sources.md`-ből is veheti (`issues_from: cycle-sources`), és a `transition_map`-pel a ciklus pontjain lépteti őket; a nem léptethető jegyek `⚠` sorként jelennek meg. A `confluence-docbridge` kódból szerepenként egy példány áll, közös Confluence-fiókkal és tokennel: a `design-input` példány a `conventions.md` LLD- (és HLD-) sorában álló Confluence-oldalt minden tervező fázisban élőben olvassa (a ciklus forrás-pontjain és a `before_doc_sync`-en; a szövege a repóba nem kerül be); a `doc-sync` példány az `/as-doc-sync` zöld kapuja után (`after_doc_sync`) a `docs-generated/` dokumentumait a `conventions.md`-ben megadott projekt-mappa alatti saját Confluence-mappáiba teszi fel; ha nem sikerül, `⚠` sor jelzi, és `--only <példány>`-nyal pótolható.
 
 ## Kód és példány
 
@@ -22,7 +22,7 @@ Ez a mappa a **projekté**, és **követett**: a projekt plugin-**példányai** 
 }
 ```
 
-A `plugin` a telepített kódot nevezi meg; a `run` és a `teardown` köti a példányt a fázisok pontjaihoz; a `plugin_settings` a pluginé. Titok sosem kerül ide — csak a változó neve, az érték a `.alespec-secrets/`-ben él. A teljes leírás (a pontok, a plugin válasza, a gyári pluginok): a keret dokumentációjának „Pluginok” oldala (`.alespec-docs/plugins.md`), vagy kérdezd az `/as-help`-et.
+A `plugin` a telepített kódot nevezi meg; a `run` és a `teardown` köti a példányt a fázisok pontjaihoz; a választható `on_fatal` (`stop` | `ask`, csak a `validate_scan`-en) mondja meg, hogy a példány `FAIL_FATAL`-ja megállítsa-e a validálást, vagy a fázis kérdezzen; a `plugin_settings` a pluginé. Titok sosem kerül ide — csak a változó neve, az érték a `.alespec-secrets/`-ben él. A teljes leírás (a pontok, a plugin válasza, a gyári pluginok): a keret dokumentációjának „Pluginok” oldala (`.alespec-docs/plugins.md`), vagy kérdezd az `/as-help`-et.
 
 ## A kód része
 

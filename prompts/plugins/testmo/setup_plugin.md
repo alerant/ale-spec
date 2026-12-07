@@ -44,15 +44,30 @@ unreachable server) is a warning and the phase continues, unless `fail_on_upload
 (Testmo: the project's settings). Without it the results are uploaded but not linked — a
 warning, not an error. Tell the developer.
 
+## 2b. Does another app use this Testmo project? — `folder_root` and `source_prefix` together
+
+Ask it right after the project: **does any other application (another project or module) use this
+Testmo project?** In Testmo the repository folders and the automation sources are project-wide and
+the sources cannot be put in folders: without a project-level name, two apps' `unit` runs fall into
+one `unit` source (their trends mix) and their test inventories into one `Test-inventory` folder.
+
+- **yes** (recommended to assume when unsure) — both settings get the project's name (propose the
+  project folder's name; the developer may give another): `folder_root` (`cases`: the repository
+  folder above `cycles` and the inventory folder, e.g. `adam-demo / Test-inventory`,
+  `adam-demo / cycles / cycle-01-… / manual`) and `source_prefix` (`results`: the source names, e.g.
+  `adam-demo-unit`, `adam-demo-integration`). Put the same value into **both** instances (`cases` and
+  `results`), so the two never part.
+- **no** (the project belongs to this app alone) — both stay empty: the project itself keeps the app
+  apart, and a prefix only lengthens the names.
+
 ## 3. `token_env` — the name of the secret
 
-Only the variable NAME goes into the config. For the first instance propose
-`TESTMO_<NN>_TOKEN` (the instance's sequence number), e.g. `TESTMO_05_TOKEN`. **For the second
-instance propose the first instance's name** (the same token for both — this departs from the
-usual `<INSTANCE>_<NN>_<NAME>` rule on purpose). Tell them where the value goes (do not ask
+Only the variable NAME goes into the config. The name comes from the identifier question of `/as-project-setup` (always asked; the names are `<IDENTIFIER>_<NAME>`, no sequence number), ending `_TOKEN`, e.g.
+identifier `QA_TESTMO` → `QA_TESTMO_TOKEN`. **For the second instance recommend the first
+instance's identifier** (the same token for both). Tell them where the value goes (do not ask
 for it):
 
-- locally: `.alespec-secrets/local.env` (git-ignored; create it if missing), one line: `TESTMO_05_TOKEN=...`
+- locally: `.alespec-secrets/local.env` (git-ignored; create it if missing), one line: `QA_TESTMO_TOKEN=...`
   (the token: Testmo, your profile, API access);
 - on CI: the CI secret store under the same name; `TESTMO_TOKEN` is also accepted there.
 
@@ -64,8 +79,7 @@ for it):
   already relies on the CLI's conversion.
 - `milestone` — an existing milestone's name, or empty (default). A missing one is a warning.
 - `rounds` — `all` (default: every round of the validation is its own run, the failed ones too) or `last` (only the last round);
-- `source_prefix` — put before the Testmo source name (the test category: one source and one run per category, `unit`, `integration` …), e.g. the app name when several apps share a Testmo project;
-  empty by default.
+- `source_prefix` — put before the Testmo source name (the test category: one source and one run per category, `unit`, `integration` …): set by question 2b (the project's name when the Testmo project is shared, otherwise empty).
 - `run_name` — default `{cycle} · {round}{suffix}`; placeholders `{cycle}`, `{round}`,
   `{suffix}`, `{cycle_dir}`, `{branch}`.
 
@@ -73,8 +87,8 @@ for it):
 
 - `template` — the case template's name, default `Case (steps)` (it must have a steps field; the
   check looks it up).
-- `folder_root` — an optional parent folder above `cycles` and the inventory folder (e.g. the app name);
-  empty by default.
+- `folder_root` — the parent folder above `cycles` and the inventory folder: set by question 2b (the
+  project's name when the Testmo project is shared, otherwise empty).
 - `inventory_folder` — the folder of the test inventory's `TI-…` cases (one subfolder per category), next to `cycles`;
   default `Test-inventory`. An existing folder of that name is reused.
 

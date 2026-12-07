@@ -23,7 +23,7 @@ scripts:
   - "scripts/phase-commit.py"
   - "scripts/round-log.py — opening/closing the `## <sec:round> N` block + the round-NN folder (VD9, TR5)"
   - "scripts/run-tests.py — running the tests from the machine table of the plan, with machine counts (TR1/TR2)"
-  - "scripts/plugin-run.py — the plugin instances of the three points of the validation (before_validate, validate_scan, after_validate)"
+  - "scripts/plugin-run.py — the plugin instances of the three validation anchors (before_validate, validate_scan, after_validate)"
   - "scripts/dod-check.py — DoD ↔ evidence join (DI1)"
   - "scripts/test-substance-check.py — vacuous test body (TB1) and selector existence (TB2)"
   - "scripts/validate-gate-check.py — status/task/DoD/IP1/review/round-block/CK1/RUN1/SK1/RL1/RL2 collecting gate"
@@ -78,7 +78,7 @@ This is **phase 7 (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3-pl
 | What | In training mode |
 |---|---|
 | The number of rounds | **at most two**: round 1 is full, round 2 is a quick round after the one fix; there is no confirming full round (see "The training validation") |
-| The steps of the round | **one call** of `training-round.py run`: quick tests → the `validate_scan` point → the diff of the review → heavy tests (**in every round**, even after a failed quick step) → the DoD, test-substance and report gate (TR3); then **one** `as-reviewer`, and `training-round.py close` |
+| The steps of the round | **one call** of `training-round.py run`: quick tests → the `validate_scan` anchor → the diff of the review → heavy tests (**in every round**, even after a failed quick step) → the DoD, test-substance and report gate (TR3); then **one** `as-reviewer`, and `training-round.py close` |
 | Skipped | **3/b. trial deploy** and **3/c. dev deploy** — in the step table with a `skipped — training mode` row (the script writes it); **the test review** (`as-test-reviewer`) does not run |
 | Failure | **one fix**: only for the `<status:must_fix>` items, with a light fixer and the two gates (VD3a); after round 2 the open items stay by a **training acceptance**, and the cycle goes on; a stop only for a non-fixable reason (environment, configuration) |
 | The included shared text | where it mentions a confirming round, three fix attempts, fixing a `<status:suggested>` item, a drift, or a script call that `training-round.py` makes, that does **not** hold in training mode — this table and "The training validation" are the stronger |
@@ -187,7 +187,7 @@ If the last round of the report is still `in progress` (the run was interrupted)
 
 ---
 
-<!-- INCLUDE-ON-DEMAND:shared/plugin-point.md | egy `plugin-run.py` hívás nem `exit 0`-val tér vissza, vagy a kimenetét értelmezed (a kilépő kódok, a modell-hívás, a `--resume`, az újrafuttatás) -->
+<!-- INCLUDE-ON-DEMAND:shared/plugin-point.md | a `plugin-run.py` call does not return `exit 0`, or you interpret its output (the exit codes, the model call, `--resume`, the re-run) -->
 
 <!-- INCLUDE:shared/training-validate-loop.md -->
 
@@ -214,7 +214,7 @@ At an environment error, missing configuration or a failure with `may-fix: no`, 
    <!-- INCLUDE:lang/07-validate.md#failed-validation-sablon -->
    ```
 
-4. **The `after_validate` point on the stopping branch:** `plugin-run.py --point after_validate --stopped --round-dir specs/cycle-NN-<cycle-name>/test-report/<val-folder>/round-NN` — once, before the closing commit.
+4. **The `after_validate` anchor on the stopping branch:** `plugin-run.py --point after_validate --stopped --round-dir specs/cycle-NN-<cycle-name>/test-report/<val-folder>/round-NN` — once, before the closing commit.
 5. **A single closing commit — mandatory**, with the failure description and the evidence of the round, by the `phase-commit.py --result stop` call of the message below.
 6. **Signalling the stop to the user**, with this header: `[VALIDATE · <the reason of the stop> · training mode]`, by the message below:
 <!-- INCLUDE:lang/07-validate.md#megallas-folytatas-uzenet -->
@@ -243,7 +243,7 @@ In the block above the value of `<PHASE-TAG>` in this phase is: **`07-validate`*
 
 ### PASS
 
-A green round (full, quick or support-code) — every test passed (with evidence — TR1/TR2), every point of the DoD is met, every task is `[x]`, every plugin of `validate_scan` is `PASS` or `SKIPPED`, the test report gate (TR3) is `exit 0`, `test-substance-check.py` is `exit 0`, and **the code review ran, without an open `<status:must_fix>` (RV1)** —, **or the training acceptance** after the round limit (`training-round.py accept`: without its record the closing gate does not let it through).
+A green round (full, quick or support-code) — every test passed (with evidence — TR1/TR2), every point of the DoD is met, every task is `[x]`, every plugin of `validate_scan` is `PASS` or `SKIPPED` (an instance skipped by the User's decision after `on_fatal: ask` with a `⚠` line), the test report gate (TR3) is `exit 0`, `test-substance-check.py` is `exit 0`, and **the code review ran, without an open `<status:must_fix>` (RV1)** —, **or the training acceptance** after the round limit (`training-round.py accept`: without its record the closing gate does not let it through).
 
 Steps:
 1. **The round is closed:** by `training-round.py close` (a green round — the report, the run log and, after a quick round, the training record are ready) or by `training-round.py accept` (the training acceptance).
@@ -253,7 +253,7 @@ Steps:
      --folder <val-folder> --round N --timestamp "2026-08-10 11:40"
    ```
 3. **The statuses:** `spec.md`, `plan.md` and `tasks.md` → `<status:done>` (left out in the `dev-test` round folder).
-3.b **The `after_validate` point:** `plugin-run.py --point after_validate --round-dir <the folder of the round>` — `exit 0` → move on; `exit 2` → **no PASS**: the stopping branch.
+3.b **The `after_validate` anchor:** `plugin-run.py --point after_validate --round-dir <the folder of the round>` — `exit 0` → move on; `exit 2` → **no PASS**: the stopping branch.
 4. **A single closing commit — mandatory**: done by the `phase-commit.py --phase 07` call of the closing message (with a non-default round folder `--folder <val-folder>`). The script first runs the closing gate.
 <!-- INCLUDE:lang/07-validate.md#zaro-uzenet -->
    > **Place the direct, clickable link of `validation-report.md`** — in the phase's own sentence, **before** the output of `phase-commit.py`.

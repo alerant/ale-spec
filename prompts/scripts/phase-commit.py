@@ -72,8 +72,10 @@ feltolt fej-commitja így nem indít új PR-kört.
 
 Fázistábla (`cycle-NN: <tag>`, ha nincs `--message`):
   01                 01-cycles            specs/roadmap.md + <ciklus>/cycle-design-input.md
-                                          + <ciklus>/plugins/ (az `after_cycle_open` mappája)
-  01-repair          01-cycles            specs/roadmap.md (+ <ciklus>/plugins/, `--cycle`-lal)
+                                          + <ciklus>/plugins/ (a `cycle_open_sources` és az
+                                          `after_cycle_open` mappája) + <ciklus>/cycle-sources.md
+  01-repair          01-cycles            specs/roadmap.md (+ <ciklus>/plugins/ és
+                                          <ciklus>/cycle-sources.md, `--cycle`-lal)
   02                 02-spec              a mappa (+ specs/roadmap.md, ha a spec `TMP-NN` sort
                                           deklarál) · írási határ
   03a / 03b / 04     03a-code-plan / 03b-test-plan / 04-tasks   a mappa · írási határ
@@ -145,7 +147,7 @@ import sys
 from pathlib import Path
 
 sys.dont_write_bytecode = True
-from lang_keys import doc, fld, st, ui  # noqa: E402
+from lang_keys import doc, fld, sec, st, ui  # noqa: E402
 from cycle_ids import fmt, parse  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
@@ -236,6 +238,32 @@ def is_no_vcs(conventions):
         return False
     value = value.strip("_*`\"„” ").lower()
     return value.startswith("nincs") or value.startswith("no ") or value == "no"
+
+
+def implement_sources_problems(cycle_dir):
+    """Az SRC1 mérése a `06` naplóján (`analyze-gate-check.py` `source_point_runs` /
+    `source_trace_problems` — egy szabály a `06` lezárásának és a `07` belépőjének) → a hibák
+    szövege; üres lista, ha rendben van, vagy a mérő nem tölthető be."""
+    import importlib.util
+    path = HERE / "analyze-gate-check.py"
+    if not path.is_file():
+        return []
+    spec = importlib.util.spec_from_file_location("analyze_gate_check_pcm", path)
+    agc = importlib.util.module_from_spec(spec)
+    try:
+        spec.loader.exec_module(agc)
+    except Exception:  # noqa: BLE001 — a mérő hiánya nem akasztja meg a commitot
+        return []
+    rel = "test-report/implement/check-log.md"
+    runs = agc.source_point_runs(cycle_dir, "implement_sources")
+    if not runs:
+        return []
+    log = cycle_dir / rel
+    if not log.is_file():
+        return [ui("ag_src1_missing", doc=rel, point="implement_sources", section=sec("implement_sources"),
+                   names=", ".join(f"`{n}`" for n in runs))]
+    return [ui(key, **params) for key, params in
+            agc.source_trace_problems(cycle_dir, "implement_sources", rel, log.read_text(encoding="utf-8"))]
 
 
 def main_branch(conventions):
@@ -347,11 +375,15 @@ def stage_list(args, rule, cycle, root):
     """(git add útvonalak, `git add -u` kell-e) a tábla szabálya szerint."""
     c = cycle.as_posix()
     paths, tracked = [], False
+    # a ciklus forrásfájlja (`cycle-sources.md`, az `01` írja a Jira-bemenetből és a megadott
+    # oldalakból) — csak ha áll
+    sources = [f"{c}/cycle-sources.md"] if (root / c / "cycle-sources.md").is_file() else []
     if rule == "roadmap+design":
-        paths = ["specs/roadmap.md", f"{c}/cycle-design-input.md", f"{c}/plugins"]
+        paths = ["specs/roadmap.md", f"{c}/cycle-design-input.md", f"{c}/plugins"] + sources
     elif rule == "roadmap":
-        # a `01-repair` (a C ág) az `after_cycle_open` pont mappáját is viszi
-        paths = ["specs/roadmap.md"] + ([f"{c}/plugins"] if args.cycle and args.phase == "01-repair" else [])
+        # a `01-repair` (a C ág) az `after_cycle_open` és a `cycle_open_sources` pont mappáját és a
+        # `cycle-sources.md`-t is viszi
+        paths = ["specs/roadmap.md"] + ([f"{c}/plugins"] + sources if args.cycle and args.phase == "01-repair" else [])
     elif rule == "cycle":
         paths = [c]
     elif rule == "cycle+tmp":
@@ -661,12 +693,31 @@ def main():
         if bad:
             return stop(1, ui("pcm_spec_gate_stamp", v1=fld("f_gate"), cycle=cycle.as_posix(), got=bad))
 
+    # 2/b3b. A `06` lezárása: ha az `implement_sources` ponton példány futott, a `check-log.md`
+    # Források-alszakasza példányonként egy sort hordoz — ugyanaz a mérés (SRC1), amelyet a `07`
+    # belépője végez; a lezárás itt áll meg, nem a következő fázisban
+    if args.phase == "06" and args.result == "pass":
+        bad = implement_sources_problems(root / cycle)
+        if bad:
+            return stop(1, ui("pcm_src1_open", cycle=cycle.as_posix(), problems="; ".join(bad)))
+
     # 2/b4. A `08` ciklus mellett: a doksi-szinkron munkafájljai a ciklus mappájában állnak — a
     # gyökér `temp/` csak a ciklus nélküli bootstrapé, nem követett, és a commit nem viszi.
     if args.phase == "08":
         stray = [f"temp/{n}" for n in ("doc-sync-plan.md", "doc-sync-questions.md") if (root / "temp" / n).is_file()]
         if stray:
             return stop(1, ui("pcm_doc_sync_temp", files=", ".join(stray), cycle=cycle.as_posix()))
+        # a terv minden tétele kész, és nincs nyitott kérdés — ugyanaz a feltétel, amelyet a `09a`
+        # belépője mér; a lezárás itt áll meg, nem a következő fázisban
+        open_items = []
+        for name, pat in (("doc-sync-plan.md", r"^\s*[-*]\s+\[ \]"), ("doc-sync-questions.md", r"^\s*[-*]\s+\[ \]\s*Q")):
+            f = root / cycle / name
+            if f.is_file():
+                n = sum(1 for line in f.read_text(encoding="utf-8").splitlines() if re.match(pat, line))
+                if n:
+                    open_items.append(f"{cycle.as_posix()}/{name}: {n}")
+        if open_items:
+            return stop(1, ui("pcm_doc_sync_open", items="; ".join(open_items)))
 
     # 2/c. A validálás záró kapuja (a sikeres lezárásnál).
     if args.phase in CLOSE_GATE_PHASES and args.result == "pass":

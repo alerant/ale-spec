@@ -27,7 +27,8 @@ A döntések forrása:
     `validate-quick-flow`): `yes` → `/as-create-pr`, `no` és `n/a` (verziókezelő nélkül) →
     `/as-merge-deploy-test` — hiányzó vagy érvénytelen érték → `exit 2` a mező nevével;
   · a `conventions.md` `SDD mode` mezője a `09a` után: `centralized` → a PR körét a CI viszi,
-    a beolvasztás a PR-en a fejlesztőé; utána `/as-finish-pr`; `isolated` → `/as-merge`, és egy
+    a beolvasztás a PR-en a fejlesztőé; utána `/as-finish-pr` (szabály alapú zárásnál — a
+    `.ci/README.md` `CI_AGENT="none"` sora, belépő nélkül — a PR-t a platform szabályai viszik); `isolated` → `/as-merge`, és egy
     sor arról, hogy a szolgáltatónál beolvasztott PR után az `/as-finish-pr` zár; hibás vagy
     hiányzó érték → `exit 2` a hiba sorával;
   · a `specs/roadmap.md` (`09`, `09b`, `09c`): az első `cycle-NN` címsor a mostani után,
@@ -257,6 +258,18 @@ def cycle_end_next(c):
     return f"/as-merge-deploy-test input: @{c}", "as-merge-deploy-test"
 
 
+def ci_rules_based(root=Path(".")):
+    """Szabály alapú központosított zárás: a `.ci/`-ben nincs belépő, a `README.md`
+    `CI_AGENT="none"` sort hordoz (`install.sh --ci-agent none`) — a keret nem fut a CI-ben."""
+    ci = root / ".ci"
+    if (ci / "ci-run-skill.sh").is_file():
+        return False
+    try:
+        return re.search(r'^CI_AGENT="none"$', (ci / "README.md").read_text(encoding="utf-8"), re.M) is not None
+    except OSError:
+        return False
+
+
 def create_pr_tail(links, c):
     """A `09a` farka az `SDD mode` szerint: központosított úton a PR körét a CI viszi, a
     beolvasztás a szolgáltatónál az emberé — utána az `/as-finish-pr` zár; izolált úton a fejlesztő
@@ -266,7 +279,8 @@ def create_pr_tail(links, c):
     if err:
         fail(err)
     if mode == "centralized":
-        return emit(links, f"/as-finish-pr input: @{c}", "as-finish-pr", note_key="pc_09a_centralized")
+        note = "pc_09a_rules" if ci_rules_based() else "pc_09a_centralized"
+        return emit(links, f"/as-finish-pr input: @{c}", "as-finish-pr", note_key=note)
     cmd, key = full_flow_next(c, "09a")
     return emit(links, cmd, key, extra=commands(ui("pc_09a_isolated_alt", cycle=c)))
 

@@ -27,8 +27,8 @@ sentences, give a recommendation, and accept the developer's answer. Leave the f
    machine has (a local service, a GUI); `only_in_ci: true` when it should run only on the CI
    runner. Default: both false (it runs everywhere). Never both true.
 4. **Secrets** — the command inherits the environment; if it needs a token, tell the developer to
-   put it into `.alespec-secrets/local.env` (create it if missing) under the suggested name `<INSTANCE>_<NN>_<NAME>` (for example
-   `LINT_03_TOKEN`) and to reference the variable inside the command. Never write a secret value
+   put it into `.alespec-secrets/local.env` (create it if missing) under a name from the identifier question of `/as-project-setup` (always asked; the names are `<IDENTIFIER>_<NAME>`, no sequence number)
+   (for example `LINT_TOKEN`) and to reference the variable inside the command. Never write a secret value
    into the config: it is committed.
 
 ## Check

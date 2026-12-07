@@ -11,7 +11,8 @@ The short setup of `/as-project-setup` **proposes from the files of the repo**: 
 **What to watch:**
 - the **test run table** should hold the *real* command of the existing test suite (the one the CI runs too), with a machine reporter (`junit.xml`) — every later validation builds on it;
 - the globs of the **test file locations** describe where the existing tests are; the test inventory is made from them at the first take of the documentation;
-- the **main branch** and the **branch-name template** should be the team's current practice (if the Jira ticket number is part of the branch name, the `<jira>` placeholder goes into the template).
+- the **main branch** and the **branch-name template** should be the team's current practice (if the Jira ticket number is part of the branch name, the `<jira>` placeholder goes into the template — its value is the main key of the cycle's Jira input);
+- the company knowledge base and the Confluence target of the generated documents can be added to the **project references** too (`/as-project-setup references`; if not needed: `none — <reason>`).
 
 ## The first cycle: small and bounded
 

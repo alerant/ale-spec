@@ -1,4 +1,4 @@
-<!-- Source note: it goes ONLY into a training installation (`<!-- INCLUDE-TRAINING:shared/training-fixer.md -->`
+<!-- Source note: it goes ONLY into a training installation (the `INCLUDE-TRAINING:shared/training-fixer.md` marker
      in `as-implement-fixer` and `as-review-fixer`; in a production installation the marker disappears without a trace). -->
 ## Training installation — a light fix (stronger than the Fix mode below)
 

@@ -25,6 +25,29 @@ warn()    { echo -e "  ${YELLOW}⚠${RESET}  $*"; }
 error()   { echo -e "  ${RED}✖${RESET}  $*" >&2; }
 step()    { echo ""; echo -e "  ${BLUE}▸${RESET} ${BOLD}$*${RESET}"; }
 
+# ── Logo (ugyanaz, mint az `install.sh`-ban) ─────────────────────────────────
+LOGO_LINES=16
+show_logo() {
+  echo ""
+  echo -e "${BOLD}${CYAN}"
+  cat << 'LOGO'
+    ╔══════════════════════════════════════════════════════════════╗
+    ║                                                              ║
+    ║    █████╗ ██╗     ███████╗███████╗██████╗ ███████╗ ██████╗   ║
+    ║   ██╔══██╗██║     ██╔════╝██╔════╝██╔══██╗██╔════╝██╔════╝   ║
+    ║   ███████║██║     █████╗  ███████╗██████╔╝█████╗  ██║        ║
+    ║   ██╔══██║██║     ██╔══╝  ╚════██║██╔═══╝ ██╔══╝  ██║        ║
+    ║   ██║  ██║███████╗███████╗███████║██║     ███████╗╚██████╗   ║
+    ║   ╚═╝  ╚═╝╚══════╝╚══════╝╚══════╝╚═╝     ╚══════╝ ╚═════╝   ║
+    ║                                                              ║
+    ╚══════════════════════════════════════════════════════════════╝
+LOGO
+  echo -e "${RESET}"
+  echo -e "  ${DIM}Spec-Driven Development Framework${RESET}"
+  echo -e "  ${DIM}${GRAY}Plugin installer${RESET}"
+  echo ""
+}
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # A `history` fájl közös az `install.sh`-val: a legutóbbi célmappa (`LAST_PROJECT_PATH`).
 HISTORY_FILE="${SCRIPT_DIR}/history"
@@ -48,9 +71,12 @@ Usage:
 Modes:
   interactive   Asks for the target folder (the last one used by install.sh or by this
                 script is offered: Enter accepts it), lists every factory plugin with its
-                status, and lets you tick the not yet installed ones: in a terminal the
+                status in two tick columns: Install (green) for the not yet installed ones,
+                Update (yellow) for an installed one with a newer version ("<new> available")
+                or with code changed under the same version number ("changed in the
+                source"); an up-to-date one has no box: in a terminal the
                 arrow keys (or j/k) move and Space toggles [x]; with redirected input a
-                number toggles it; a = all, Enter = continue, q = quit. After a confirmation the code goes into
+                number toggles it; a = all (install and update), Enter = continue, q = quit. After a confirmation the code goes into
                 every installed platform of the project.
   --list        Prints the list (number, name, type, version, description, status:
                 "installed (1.0.0)", "installed (1.0.0, 1.1.0 available)", or per platform
@@ -260,11 +286,13 @@ interactive() {
         joined="$(IFS=,; echo "${picked[*]}")"
       fi
       frame="$(
+        # a logó a kijelölő képén is fent marad, ha a terminál elég magas (különben görgetne)
+        if (( $(tput lines 2>/dev/null || echo 0) >= total + LOGO_LINES + 14 )); then show_logo; fi
         step "Step 2: Plugins"
         echo ""
         helper list "${SCRIPT_DIR}" "${PROJECT_PATH}" --marked "${joined}" --cursor "${cursor}"
         echo ""
-        echo -e "  ${GRAY}${BOLD}↑/↓${RESET}${GRAY} move, ${BOLD}Space${RESET}${GRAY} tick or untick (only the not installed ones), ${BOLD}a${RESET}${GRAY} = all,"
+        echo -e "  ${GRAY}${BOLD}↑/↓${RESET}${GRAY} move, ${BOLD}Space${RESET}${GRAY} tick or untick (${GREEN}Install${RESET}${GRAY}: not installed yet, ${YELLOW}Update${RESET}${GRAY}: a newer one), ${BOLD}a${RESET}${GRAY} = all,"
         echo -e "  ${BOLD}Enter${RESET}${GRAY} = continue, ${BOLD}q${RESET}${GRAY} = quit.${RESET}"
         if [[ -n "${msg}" ]]; then warn "${msg}"; else echo ""; fi
       )"
@@ -281,7 +309,7 @@ interactive() {
         " ")
           i=$((cursor - 1)); name="${names[$i]}"
           if [[ "${selectable[$i]}" != "1" ]]; then
-            msg="${name} is already installed on every platform."
+            msg="${name} is up to date — nothing to install or update."
           elif contains "${name}" "${picked[@]+"${picked[@]}"}"; then
             local rest_picked=() x
             for x in "${picked[@]}"; do
@@ -313,7 +341,7 @@ interactive() {
     fi
     helper list "${SCRIPT_DIR}" "${PROJECT_PATH}" --marked "${joined}"
     echo ""
-    echo -e "  ${GRAY}Type a number to tick or untick a plugin (only the not installed ones), ${BOLD}a${RESET}${GRAY} = all,"
+    echo -e "  ${GRAY}Type a number to tick or untick a plugin (${GREEN}Install${RESET}${GRAY}: not installed yet, ${YELLOW}Update${RESET}${GRAY}: a newer one), ${BOLD}a${RESET}${GRAY} = all,"
     echo -e "  ${BOLD}Enter${RESET}${GRAY} = continue, ${BOLD}q${RESET}${GRAY} = quit.${RESET}"
     echo -ne "  ${MAGENTA}❯${RESET} Choice: "
     if ! read -r answer; then
@@ -340,7 +368,7 @@ interactive() {
       i=$((10#${answer} - 1))
       name="${names[$i]}"
       if [[ "${selectable[$i]}" != "1" ]]; then
-        warn "${name} is already installed on every platform."
+        warn "${name} is up to date — nothing to install or update."
         continue
       fi
       if contains "${name}" "${picked[@]+"${picked[@]}"}"; then
@@ -392,6 +420,7 @@ main() {
     error "Python was not found on the system! The framework needs at least Python 3.9 (python3)."
     exit 1
   fi
+  show_logo
   if [[ ${LIST} -eq 0 && ${#NAMES[@]} -eq 0 && ${#UNINSTALL[@]} -eq 0 ]]; then
     # argumentum nélkül (vagy csak `--path`-szal) interaktív
     interactive

@@ -31,7 +31,7 @@ Oktatáshoz, gyakorláshoz: a `--training-mode` kapcsolóval az elemzés (`/as-a
 > ❗ **GYAKORLÓ MÓD — ÉLES (PRODUCTION) HASZNÁLATRA TILOS.** Ez a fájl egy `--training-mode`-dal telepített keretben készült: az elemzés és a validálás rövidített: a validálás legfeljebb két kört fut egy javítással, és nyitott tétellel is továbbléphet.
 ```
 
-Csak izolált ciklusvéggel adható meg; a teljes változathoz telepíts újra a kapcsoló nélkül (`--force`). A részletek: [Gyakorló mód](installation.md#gyakorló-mód---training-mode).
+Izolált ciklusvéggel, központosítottal csak szabály alapúan (`--ci-agent none`) adható meg; a teljes változathoz telepíts újra a kapcsoló nélkül (`--force`). A részletek: [Gyakorló mód](installation.md#gyakorló-mód---training-mode).
 
 ### PR-es lezárás izolált módban
 
@@ -51,6 +51,8 @@ A `/as-project-setup` ciklusvég-kérdésére („Van-e PR feladás?”) `igen` 
 ```
 
 A keret a repó fájljaiból javasol (itt: Python, `unittest`, a teszt-parancs), legfeljebb hat fő kérdést tesz fel ajánlással, a többi beállítást egy táblában kéri jóváhagyásra (`mind ok`). A próbák — a teszt-parancs próba-futása, a tábla ellenőrzése — a jóváhagyás után futnak.
+
+Egy üres projektben az első kérdés az, hogy akarsz-e előbb dokumentum-kezelő pluginokat beállítani (LLD / HLD a Confluence-ben, céges tudásbázis, Jira). Itt `nem` (a textkit dokumentumai a repóban vannak); ha az LLD a Confluence-ben áll, `igen` — akkor előbb a pluginok készülnek el, és a második `/as-project-setup` már az LLD-ből javasol ([Üres projektben előbb a pluginok](plugins.md#empty-project)).
 
 **Keletkezik:** `conventions.md` (a projekt konvenciói — benne az architektúra és a begyűjtött projekt-dokumentációk), `specs/test-conventions.md` (a teszt-konvenciók; mindhárom a ciklusok előfeltétele, lehet „még nincs megadva” is), `VERSION` (`0.1.0`), `.alespec-env/`; a `feature/project-setup` ág beolvad a `main`-be (PR-es projektben a záró üzenet az `/as-create-pr`-t adja: a beállítás is PR-rel kerül a fő ágra).
 

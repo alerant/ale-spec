@@ -371,6 +371,11 @@ class Findings:
         return len(self.items)
 
 
+def read_optional(path):
+    """A fájl szövege, vagy None, ha nincs (a roadmap a ciklus nélkül is hiányozhat)."""
+    return read(path) if Path(path).is_file() else None
+
+
 def read(path):
     try:
         return path.read_text(encoding="utf-8")
@@ -1538,8 +1543,10 @@ def deploy_trial_on(plan_text):
             and deploy_trial_field(plan_text)["value"] != "no")
 
 
-SOURCE_POINT_SECTIONS = (("spec_sources", "spec.md", "02"), ("plan_code_sources", "plan.md", "03a"),
-                         ("plan_test_sources", "plan.md", "03b"))
+SOURCE_POINT_SECTIONS = (("cycle_open_sources", "roadmap.md", "01"), ("spec_sources", "spec.md", "02"),
+                         ("plan_code_sources", "plan.md", "03a"), ("plan_test_sources", "plan.md", "03b"))
+# a roadmap-blokk nyoma nem `## ` alszakasz, hanem a ciklus-blokk egy mezője (`**<cím>:**`), alatta a sorok
+FIELD_TRACE_DOCS = ("roadmap.md",)
 
 
 def source_point_runs(cycle, point):
@@ -1565,33 +1572,80 @@ def source_point_runs(cycle, point):
     return out
 
 
+def roadmap_cycle_block(cycle, text):
+    """A roadmap ciklus-blokkja (a `## Cycle NN — …` címsortól a következő `## ` címsorig) — vagy
+    None, ha a roadmapben nincs a ciklusnak címsora."""
+    from cycle_ids import heading_matches, parse
+    cid = parse(Path(cycle).name)
+    if text is None or cid is None:
+        return None
+    out = None
+    for line in text.splitlines():
+        if line.startswith("## "):
+            if out is not None:
+                break
+            if heading_matches(line, cid):
+                out = []
+            continue
+        if out is not None:
+            out.append(line)
+    return "\n".join(out) if out is not None else None
+
+
+def _field_trace(block, title):
+    """(van-e, törzs) — a blokk `**<cím>:**` mezője és az alatta álló sorok a következő mezőig."""
+    lines = block.splitlines()
+    for n, line in enumerate(lines):
+        if line.lstrip().startswith("**" + title):
+            body = [line.split(":**", 1)[1] if ":**" in line else ""]
+            for nxt in lines[n + 1:]:
+                if re.match(r"^\*\*[^*]+:\*\*", nxt.strip()):
+                    break
+                body.append(nxt)
+            return True, "\n".join(body)
+    return False, ""
+
+
+def source_trace_problems(cycle, point, doc, text, field=False):
+    """SRC1 egy forrás-pont nyomára → [(kulcs, paraméterek)]: ha a ponton példány futott, a
+    dokumentum nyoma (`## <cím>` alszakasz, vagy `field` mellett a `**<cím>:**` mező) példányonként egy
+    sort hordoz (`- <példány>: <cím> — <URL>` vagy `- <példány>: nincs forrás — <ok>`); ha nem futott,
+    a nyom nem állhat. A `07` kapuja (`validate-gate-check.py`) is ezt hívja."""
+    title = sec(point)
+    if field:
+        has, body = _field_trace(text, title)
+        keys = ("ag_src1_rm_no_run", "ag_src1_rm_missing", "ag_src1_rm_instance")
+    else:
+        has = any(line.startswith("## ") and title in line for line in text.splitlines())
+        body = section_text(text, title) if has else ""
+        keys = ("ag_src1_no_run", "ag_src1_missing", "ag_src1_instance")
+    runs = source_point_runs(cycle, point)
+    if not runs:
+        return [(keys[0], dict(doc=doc, section=title, point=point))] if has else []
+    if not has:
+        return [(keys[1], dict(doc=doc, point=point, section=title, names=", ".join(f"`{n}`" for n in runs)))]
+    return [(keys[2], dict(doc=doc, section=title, name=name, point=point)) for name in runs
+            if not re.search(r"^\s*[-*]\s*`?" + re.escape(name) + r"`?\s*:", body, re.MULTILINE)]
+
+
 def check_source_sections(cycle, texts, f, points=None):
     """SRC1 — a forrás-pont kimenete a dokumentumban: ha a ponton példány futott, a dokumentum
     `## <Források …>` alszakasza példányonként egy sort hordoz (`- <példány>: <cím> — <URL>` vagy
     `- <példány>: nincs forrás — <ok>`); a hiányzó alszakasz vagy egy futott példány hiányzó sora
     Must fix. Ha a ponton nem futott példány, az alszakasz nem kell — ha mégis áll, Must fix (a
-    forrás nem igazolható). `texts`: {"spec.md": …, "plan.md": …}; `points`: a mért pontok."""
+    forrás nem igazolható). `texts`: {"spec.md": …, "plan.md": …, "roadmap.md": …}; a roadmapnél a
+    ciklus blokkja számít, és a nyom a blokk `**<cím>:**` mezője; `points`: a mért pontok."""
     for point, doc, phase in SOURCE_POINT_SECTIONS:
         if points is not None and point not in points:
             continue
         text = texts.get(doc)
+        field = doc in FIELD_TRACE_DOCS
+        if field:
+            text = roadmap_cycle_block(cycle, text)
         if text is None:
             continue
-        title = sec(point)
-        has = any(line.startswith("## ") and title in line for line in text.splitlines())
-        runs = source_point_runs(cycle, point)
-        if not runs:
-            if has:
-                f.add("SRC1", phase, ui("ag_src1_no_run", doc=doc, section=title, point=point))
-            continue
-        if not has:
-            f.add("SRC1", phase, ui("ag_src1_missing", doc=doc, point=point, section=title,
-                                    names=", ".join(f"`{n}`" for n in runs)))
-            continue
-        body = section_text(text, title)
-        for name in runs:
-            if not re.search(r"^\s*[-*]\s*`?" + re.escape(name) + r"`?\s*:", body, re.MULTILINE):
-                f.add("SRC1", phase, ui("ag_src1_instance", doc=doc, section=title, name=name, point=point))
+        for key, params in source_trace_problems(cycle, point, doc, text, field=field):
+            f.add("SRC1", phase, ui(key, **params))
 
 
 def check_self_deploys(plan_text, f):
@@ -4871,7 +4925,8 @@ def main():
         f = Findings()
         check_temp_structures(read(spec_path), cycle, f)
         check_open_assumptions(read(spec_path), f)
-        check_source_sections(cycle, {"spec.md": read(spec_path)}, f, points=("spec_sources",))
+        check_source_sections(cycle, {"spec.md": read(spec_path), "roadmap.md": read_optional(cycle.parent / "roadmap.md")},
+                              f, points=("cycle_open_sources", "spec_sources"))
         if f.items:
             print(f"TEMP-GATE (TMP1–TMP5, FT1, SRC1): {len(f)} {st('must_fix')}\n")
             for code, phase, message in f.items:
@@ -4939,7 +4994,8 @@ def main():
     check_env_coordinates(plan_text, f)
     # SRC1: a `--plan-code-only` (a 03a) a kód-felet, a `--plan-only` (a 03b) a két terv-felet, a
     # teljes futás (a 05) a spec-et is
-    check_source_sections(cycle, {"spec.md": spec_text, "plan.md": plan_text}, f,
+    check_source_sections(cycle, {"spec.md": spec_text, "plan.md": plan_text,
+                                  "roadmap.md": read_optional(cycle.parent / "roadmap.md")}, f,
                           points=("plan_code_sources",) if code_only
                           else ("plan_code_sources", "plan_test_sources") if args.plan_only else None)
 

@@ -2,7 +2,7 @@
 
 ← [Vissza a főoldalra](../../README-HU.md) · [Oldalindex](README.md)
 
-A keret egyes fázisainak meghatározott pontjain **pluginok** futhatnak: a validálásban egy kódelemző (alapból a Sonar), egy lint vagy egy biztonsági szkenner, a fázisok végén egy Slack-értesítés vagy egy Jira-komment. Egy plugin egy kis, önálló egység, amelyet a keret a pontján meghív, és amelynek a válaszából tudja, mehet-e tovább. Ez az oldal öt kérdésre felel: **hogyan épül fel** egy plugin és hol futhat; **hogyan települ** (a kód és a példány különbsége); **hogyan példányosítható** egy projektben; **hogyan írható új**; és **mit tudnak a gyári pluginok** — mind a tizenkettő, a beállításukkal, a titkaikkal, egy kész példával és a jellemző hibáikkal.
+A keret egyes fázisainak meghatározott pontjain **pluginok** futhatnak: a validálásban egy kódelemző (alapból a Sonar), egy lint vagy egy biztonsági szkenner, a fázisok végén egy Slack-értesítés vagy egy Jira-komment. Egy plugin egy kis, önálló egység, amelyet a keret a pontján meghív, és amelynek a válaszából tudja, mehet-e tovább. Ez az oldal öt kérdésre felel: **hogyan épül fel** egy plugin és hol futhat; **hogyan települ** (a kód és a példány különbsége); **hogyan példányosítható** egy projektben; **hogyan írható új**; és **mit tudnak a gyári pluginok** — mind a tizennégy, a beállításukkal, a titkaikkal, egy kész példával és a jellemző hibáikkal.
 
 ## Hogyan épül fel
 
@@ -13,7 +13,7 @@ A plugin a keret szemében **fekete doboz**: kap egy bemenetet (`input.json`), l
 | típus | belépési pont | ki futtatja |
 |---|---|---|
 | `command` | `run.py` | a keret scriptje (a pont-futtató, `plugin-run.py`), ugyanazzal a Pythonnal, mint a keretet |
-| `mcp` | `mcp.md` | a munkamenet modellje: egy MCP-szerver egy eszközét hívja a szabály szerint |
+| `mcp` | `mcp.md` | a munkamenet modellje: egy MCP-szerver egy vagy több eszközét hívja a szabály szerint, legfeljebb `max_calls`-szor |
 | `agent` | `agent.md` | egy csak olvasó alágens (`as-plugin-agent-low` / `-medium` / `-high`) |
 
 Egy plugin mappája (`prompts/plugins/<név>/` a keret repójában, telepítve `<platform-scripts-mappa>/plugins/<név>/`):
@@ -32,7 +32,7 @@ Egy plugin mappája (`prompts/plugins/<név>/` a keret repójában, telepítve `
 
 A plugin **pontokon** fut. A pont egy rögzített hely egy fázis lépései között (angolul *anchor*); máshol az ilyen helyet gyakran hooknak hívják. Ez a „hook” **nem** a projekt `.alespec-hooks/` mappája: ott a projekt saját shell-scriptjei állnak (például a próba-telepítés `sandbox.sh`-ja), amelyeket a keret egy-egy lépésben meghív — azok nem pluginok, és nem a pont-futtatón át futnak.
 
-Minden fázisnak két pontja van, `before_<fázis>` (a fázis elején) és `after_<fázis>` (a fázis zárásakor); ahol a fázisnak természetes belső lépése van, ott egy fázison belüli pont is (`spec_review`, `analyze_scan`, `implement_check`, `validate_scan` …). A spec- és a terv-írás vázlata előtt egy **forrás-pont** is fut (`spec_sources`, `plan_code_sources`, `plan_test_sources`): a kimenete a dokumentum forrása ([lent](#source-points)). A pontok neve rögzített, és **mind a 36 pont fut**: bármelyikre köthető példány, futásra és takarításra is.
+Minden fázisnak két pontja van, `before_<fázis>` (a fázis elején) és `after_<fázis>` (a fázis zárásakor); ahol a fázisnak természetes belső lépése van, ott egy fázison belüli pont is (`spec_review`, `analyze_scan`, `implement_check`, `validate_scan` …). A spec- és a terv-írás vázlata előtt egy **forrás-pont** is fut (`spec_sources`, `plan_code_sources`, `plan_test_sources`), és ugyanígy a ciklusnyitás roadmap-blokkja előtt (`cycle_open_sources`) és a megvalósítás első taskja előtt (`implement_sources`), valamint a projekt-beállítás második futásában, a javaslatok előtt (`project_setup_sources`, ciklus nélkül): a kimenete a dokumentum, illetve a kódolás forrása ([lent](#source-points)). A pontok neve rögzített, és **mind a 39 pont fut**: bármelyikre köthető példány, futásra és takarításra is.
 
 <a id="anchor-map"></a>
 
@@ -40,14 +40,15 @@ A pontok helye fázisonként: **félkövér** = pont, *dőlt* = a fázis saját 
 
 | fázis | parancs | a pontok és a lépések sorrendje |
 |---|---|---|
-| ciklusnyitás | — | *ág + mappa* → **`after_cycle_open`** → *záró commit* |
+| projekt-beállítás | `/as-project-setup` | *a pluginok sorai (`Setup state: plugins-only`), újraindítás* → **`project_setup_sources`** → *javaslatok, egy jóváhagyás, minőségellenőrzés* → *a mező törlése, commit* (csak egy `plugins-only` indulás után) |
+| ciklusnyitás | `/as-add-cycles` | *ág + mappa* → **`cycle_open_sources`** → *roadmap-blokk* → **`after_cycle_open`** → *záró commit* |
 | 02 | `/as-write-spec` | **`before_spec`** → **`spec_sources`** → *vázlat* → **`spec_review`** → *jóváhagyás* → **`after_spec`** |
 | 03a | `/as-write-code-plan` | **`before_plan_code`** → **`plan_code_sources`** → *terv, gépi kapu* → **`plan_code_review`** → *jóváhagyás* → **`after_plan_code`** |
 | 03b | `/as-write-test-plan` | **`before_plan_test`** → **`plan_test_sources`** → *terv, gépi kapu* → **`plan_test_review`** → *jóváhagyás* → **`after_plan_test`** |
 | 04 | `/as-write-tasks` | **`before_tasks`** → *taskok, gépi kapu, jóváhagyás* → **`after_tasks`** |
 | 05 | `/as-analyze` | **`before_analyze`** → *a hurok minden iterációja: gépi kapu +* **`analyze_scan`** *+ elemzés* → **`after_analyze`** |
 | kézi tesztterv | `/as-manual-test-plan` | *terv, gépi kapu* → **`after_manual_test_plan`** → *commit* (minden futáskor) |
-| 06 | `/as-implement` | **`before_implement`** → *taskok + CHECK, a fázis tesztjei* → **`implement_check`** → **`after_implement`** |
+| 06 | `/as-implement` | **`before_implement`** → **`implement_sources`** → *taskok + CHECK, a fázis tesztjei* → **`implement_check`** → **`after_implement`** |
 | 07 | `/as-validate` | **`before_validate`** → *gyors tesztek* → **`validate_scan`** → *review, nehéz tesztek* → **`after_validate`** (egyszer, minden kimeneten; utána a takarítások) |
 | 08 | `/as-doc-sync` | **`before_doc_sync`** → *szinkron, konzisztencia-kapu* → **`doc_sync_scan`** → **`after_doc_sync`** |
 | 09 | `/as-merge-deploy-test` | **`before_merge_deploy_test`** → *léptetés, merge* → **`before_deploy`** → *deploy, health-check* → **`after_deploy`** → *dev-teszt* → **`after_merge_deploy_test`** |
@@ -62,23 +63,25 @@ A központi CI a PR körében a `09b` két pontját futtatja: **`before_merge`**
 
 <a id="point-reference"></a>
 
-#### A pont-referencia — mind a 36 pont
+#### A pont-referencia — mind a 39 pont
 
 A katalógus sorrendjében (`plugin_loader.py catalog`). `<c>` = `specs/cycle-NN-<név>`; a „quick-flow” oszlop a `quick-flow` / `small-change` útját, a „CI” a központi CI PR-körét jelenti. A `FAIL_*` következményét a pont adja, nem a plugin ([A pont következménye](#consequences)); a fázis megállás-ágán az `after_` pont `--stopped`-dal fut, ott minden `FAIL_*` csak figyelmeztet.
 
 | pont | fázis | mikor fut | `FAIL_FIXABLE` | `FAIL_FATAL` | mappa (`out_dir`) | quick-flow | CI | példa |
 |---|---|---|---|---|---|---|---|---|
+| `project_setup_sources` | `/as-project-setup` | a beállítás második futásában, egy `plugins-only` indulás után (üres projekt: előbb a pluginok), a javaslatok előtt, egyszer; ciklus nélkül (`--cycle-dir` nem kell); a riportja a mag, az architektúra, a tech stack, a tesztelés és a telepítés javaslatainak forrása | a fázis kérdez: újrapróbálás (csak a bukott példány, legfeljebb 3 kísérlet) · folytatás forrás nélkül · megállás (`--mark-stopped`) | ugyanaz | `specs/project-setup/plugins/project_setup_sources/attempt-NN/` | nem | nem | az LLD-oldal élőben (`confluence-docbridge`, `design-input`) |
+| `cycle_open_sources` | `/as-add-cycles` | a ciklus ágának és mappájának létrehozása (`cycle-open.py --create`) után, a roadmap-blokk megírása előtt (új roadmap, új ciklus, egy ciklus javítása), egyszer (az újrabelépés a legutolsó kísérlet eredményét kapja); a riportja a roadmap ciklus-blokkjának forrása | a fázis kérdez: újrapróbálás (csak a bukott példány, legfeljebb 3 kísérlet) · folytatás forrás nélkül · megállás (`--mark-stopped`) | ugyanaz | `<c>/plugins/cycle_open_sources/attempt-NN/` | nem | nem | egy Confluence-tér (`mcp`); az LLD-oldal élőben (`confluence-docbridge`, `design-input`) |
 | `after_cycle_open` | `/as-add-cycles` | a ciklus mappájának létrehozása után, a fázis-záró commit előtt (új roadmap, új ciklus, egy ciklus javítása) | megállás, commit nélkül | megállás | `<c>/plugins/after_cycle_open/` | nem | nem | jegy nyitása (`jira`), értesítés |
 | `before_spec` | `/as-write-spec` | a fázis elején, egyszer (az újrabelépés a rögzített eredményt kapja) | megállás | megállás | `<c>/plugins/before_spec/` | nem | nem | a jegy beolvasása (`jira`) |
-| `spec_sources` | `/as-write-spec` | a `before_spec` után, a vázlat előtt, egyszer (az újrabelépés a legutolsó kísérlet eredményét kapja); a riportja az üzleti követelmények forrása | a fázis kérdez: újrapróbálás (csak a bukott példány, legfeljebb 3 kísérlet) · folytatás forrás nélkül · megállás (`--mark-stopped`) | ugyanaz | `<c>/plugins/spec_sources/attempt-NN/` | nem | nem | egy Confluence-tér (`mcp`) |
+| `spec_sources` | `/as-write-spec` | a `before_spec` után, a vázlat előtt, egyszer (az újrabelépés a legutolsó kísérlet eredményét kapja); a riportja az üzleti követelmények forrása | a fázis kérdez: újrapróbálás (csak a bukott példány, legfeljebb 3 kísérlet) · folytatás forrás nélkül · megállás (`--mark-stopped`) | ugyanaz | `<c>/plugins/spec_sources/attempt-NN/` | nem | nem | egy Confluence-tér (`mcp`); az LLD-oldal élőben (`confluence-docbridge`, `design-input`) |
 | `spec_review` | `/as-write-spec` | minden minőségellenőrzéskor (a külső review tételei után is), minden hívás új futás | a fázis javít, csak a bukott példány fut újra, legfeljebb 3 kísérlet; elfogadott külső review mellett megállás | megállás | `<c>/plugins/spec_review/run-NN/attempt-NN/` | nem | nem | egy `agent` példány a spec átnézésére |
 | `after_spec` | `/as-write-spec` | a megerősítés után, a státuszírás és a záró commit előtt; csak a valódi zárásnál; megállás-ágon `--stopped` | megállás (nincs státuszváltás) | megállás | `<c>/plugins/after_spec/` | nem | nem | értesítés (`webhook`) |
 | `before_plan_code` | `/as-write-code-plan` | a fázis elején, egyszer | megállás | megállás | `<c>/plugins/before_plan_code/` | nem | nem | egy architektúra-szabály beolvasása |
-| `plan_code_sources` | `/as-write-code-plan` | a `before_plan_code` után, a vázlat előtt, egyszer (az újrabelépés a legutolsó kísérlet eredményét kapja); a riportja a tervezési szabályok forrása | a fázis kérdez: újrapróbálás (csak a bukott példány, legfeljebb 3 kísérlet) · folytatás forrás nélkül · megállás (`--mark-stopped`) | ugyanaz | `<c>/plugins/plan_code_sources/attempt-NN/` | nem | nem | egy Confluence-tér (`mcp`) |
+| `plan_code_sources` | `/as-write-code-plan` | a `before_plan_code` után, a vázlat előtt, egyszer (az újrabelépés a legutolsó kísérlet eredményét kapja); a riportja a tervezési szabályok forrása | a fázis kérdez: újrapróbálás (csak a bukott példány, legfeljebb 3 kísérlet) · folytatás forrás nélkül · megállás (`--mark-stopped`) | ugyanaz | `<c>/plugins/plan_code_sources/attempt-NN/` | nem | nem | egy Confluence-tér (`mcp`); az LLD-oldal élőben (`confluence-docbridge`, `design-input`) |
 | `plan_code_review` | `/as-write-code-plan` | a lezárás előtti gépi kapu `0`-ja után, minden minőségellenőrzéskor | a fázis javít, legfeljebb 3 kísérlet; elfogadott külső review mellett megállás | megállás | `<c>/plugins/plan_code_review/run-NN/attempt-NN/` | nem | nem | egy `agent` példány a terv átnézésére |
 | `after_plan_code` | `/as-write-code-plan` | a megerősítés után, a státuszírás és a záró commit előtt; megállás-ágon `--stopped` | megállás | megállás | `<c>/plugins/after_plan_code/` | nem | nem | értesítés |
 | `before_plan_test` | `/as-write-test-plan` | a fázis elején, egyszer | megállás | megállás | `<c>/plugins/before_plan_test/` | nem | nem | a teszt-környezet ellenőrzése (`command`) |
-| `plan_test_sources` | `/as-write-test-plan` | a `before_plan_test` után, a vázlat előtt, egyszer (az újrabelépés a legutolsó kísérlet eredményét kapja); a riportja a tesztírási szabályok forrása | a fázis kérdez: újrapróbálás (csak a bukott példány, legfeljebb 3 kísérlet) · folytatás forrás nélkül · megállás (`--mark-stopped`) | ugyanaz | `<c>/plugins/plan_test_sources/attempt-NN/` | nem | nem | egy Confluence-tér (`mcp`) |
+| `plan_test_sources` | `/as-write-test-plan` | a `before_plan_test` után, a vázlat előtt, egyszer (az újrabelépés a legutolsó kísérlet eredményét kapja); a riportja a tesztírási szabályok forrása | a fázis kérdez: újrapróbálás (csak a bukott példány, legfeljebb 3 kísérlet) · folytatás forrás nélkül · megállás (`--mark-stopped`) | ugyanaz | `<c>/plugins/plan_test_sources/attempt-NN/` | nem | nem | egy Confluence-tér (`mcp`); az LLD-oldal élőben (`confluence-docbridge`, `design-input`) |
 | `plan_test_review` | `/as-write-test-plan` | a lezárás előtti gépi kapu `0`-ja után, minden minőségellenőrzéskor | a fázis javít, legfeljebb 3 kísérlet; elfogadott külső review mellett megállás | megállás | `<c>/plugins/plan_test_review/run-NN/attempt-NN/` | nem | nem | egy `agent` példány a teszt-terv átnézésére |
 | `after_plan_test` | `/as-write-test-plan` | a megerősítés után, a státuszírás és a záró commit előtt; megállás-ágon `--stopped` | megállás | megállás | `<c>/plugins/after_plan_test/` | nem | nem | értesítés |
 | `before_tasks` | `/as-write-tasks` | a fázis elején, egyszer | megállás | megállás | `<c>/plugins/before_tasks/` | nem | nem | — |
@@ -88,14 +91,15 @@ A katalógus sorrendjében (`plugin_loader.py catalog`). `<c>` = `specs/cycle-NN
 | `after_analyze` | `/as-analyze` | a riport-kapu után: a PASS ágon a záró commit előtt; a FAIL ágon `--stopped` | megállás (PASS ágon) | megállás | `<c>/plugins/after_analyze/` | nem | nem | értesítés |
 | `after_manual_test_plan` | `/as-manual-test-plan` | a kapu `0`-ja után, a commit előtt, minden futáskor (minden hívás új futás; a `05` után bármikor) | figyelmeztetés | figyelmeztetés | `<c>/plugins/after_manual_test_plan/run-NN/attempt-01/` | igen | nem | a kézi tesztesetek a Testmóban (`testmo`, `cases`) |
 | `before_implement` | `/as-implement` | az első task előtt, egyszer | megállás | megállás | `<c>/plugins/before_implement/` | nem | nem | egy függőség-tükör elérése (`command`) |
+| `implement_sources` | `/as-implement` | a `before_implement` után, az első task előtt, egyszer (az újrabelépés a legutolsó kísérlet eredményét kapja); a riportja a kódolás kötelező forrása (kódolási és kommentezési szabályok) | a fázis kérdez: újrapróbálás (csak a bukott példány, legfeljebb 3 kísérlet) · folytatás forrás nélkül · megállás (`--mark-stopped`) | ugyanaz | `<c>/plugins/implement_sources/attempt-NN/` | nem | nem | egy Confluence-tér (`mcp`) |
 | `implement_check` | `/as-implement` | a fázis tesztjei után, a teszt-tartalom kapu előtt; kísérletenként | a fázis javít, csak a bukott példány fut újra, legfeljebb 3 kísérlet; a `small-change`-ben megállás | figyelmeztetés, a fázis lezárható (a validálás nem pótolja); a `small-change`-ben megállás | `<c>/test-report/implement/plugins/implement_check/attempt-NN/` (a javító önellenőrzésében `<kör>/self-check/plugins/implement_check/`, a `small-change`-ben `test-runs/small-change/<UTC>/plugins/implement_check/`) | igen | igen (a javító önellenőrzésében) | lint, típus-ellenőrzés (`command`) |
 | `after_implement` | `/as-implement` | ha minden task kész, a státuszírás és a záró commit előtt; megállás-ágon `--stopped` | megállás | megállás | `<c>/plugins/after_implement/` | nem | nem | értesítés |
 | `before_validate` | `/as-validate` | a validálás első körének megnyitása után, a tesztek előtt, egyszer | megállás: a validálás nem indul | megállás | `<c>/test-report/validate/round-NN/plugins/before_validate/` | igen (a `validate-quick-flow`-ban) | igen | adatbázis indítása (`command`) |
-| `validate_scan` | `/as-validate` | minden körben, a gyors tesztek után, a review és a nehéz tesztek előtt; gyors körben csak a bukott példány | a validálás javító hurka | megállás | `<c>/test-report/validate/round-NN/plugins/validate_scan/` | igen | igen | Sonar, `semgrep`, `gitleaks`, `trivy-fs` |
+| `validate_scan` | `/as-validate` | minden körben, a gyors tesztek után, a review és a nehéz tesztek előtt; gyors körben csak a bukott példány | a validálás javító hurka | megállás; `on_fatal: ask` példánynál a fázis kérdez (újrapróbálás · folytatás nélküle · megállás) | `<c>/test-report/validate/round-NN/plugins/validate_scan/` | igen | igen | Sonar, `semgrep`, `gitleaks`, `trivy-fs` |
 | `after_validate` | `/as-validate` | a validálás zárásakor, egyszer, minden kimeneten (megállás-ágon `--stopped`); utána a takarítások | megállás: a validálás nem zárul PASS-szal | megállás | `<c>/test-report/validate/round-NN/plugins/after_validate/` | igen | igen | a Sonar takarítása |
-| `before_doc_sync` | `/as-doc-sync` | a fázis elején, egyszer | megállás | megállás | `<c>/plugins/before_doc_sync/` | nem | nem | — |
+| `before_doc_sync` | `/as-doc-sync` | a fázis elején, egyszer | megállás | megállás | `<c>/plugins/before_doc_sync/` | nem | nem | a ciklus LLD-je élőben a Confluence-ből, az eltérés-vizsgálathoz (`confluence-docbridge`, `design-input`) |
 | `doc_sync_scan` | `/as-doc-sync` | a dokumentáció konzisztencia-kapuja után | megállás: a tételek az ember vezette javításhoz | megállás | `<c>/plugins/doc_sync_scan/` | nem | nem | egy linkellenőrző (`command`) |
-| `after_doc_sync` | `/as-doc-sync` | a zöld kapu után, a záró commit előtt; megállás-ágon `--stopped` | megállás | megállás | `<c>/plugins/after_doc_sync/` | nem | nem | a dokumentáció közzététele; a teszt-leltár a Testmóban (`testmo`, `cases`) |
+| `after_doc_sync` | `/as-doc-sync` | a zöld kapu után, a záró commit előtt; megállás-ágon `--stopped` | megállás | megállás | `<c>/plugins/after_doc_sync/` | nem | nem | a dokumentáció közzététele (`confluence-docbridge`); a teszt-leltár a Testmóban (`testmo`, `cases`) |
 | `before_merge_deploy_test` | `/as-merge-deploy-test` | a fázis elején | megállás | megállás | `<c>/test-report/merge-deploy-test/plugins/before_merge_deploy_test/` | nem | nem | egy kiadási ablak ellenőrzése |
 | `before_deploy` | `/as-merge-deploy-test` | a deploy előtt, telepítésenként (a kihagyott telepítésnél nem) | megállás: nincs deploy | megállás | `<c>/test-report/merge-deploy-test/plugins/before_deploy/attempt-NN/` | nem | nem | egy jóváhagyás-kapu (`command`) |
 | `after_deploy` | `/as-merge-deploy-test` | a zöld health-check után, a dev-teszt előtt, telepítésenként; a zöld javító hurok után még egyszer | megállás: nincs dev-teszt | megállás | `<c>/test-report/merge-deploy-test/plugins/after_deploy/attempt-NN/` | nem | nem | `zap` |
@@ -111,11 +115,12 @@ A katalógus sorrendjében (`plugin_loader.py catalog`). `<c>` = `specs/cycle-NN
 
 #### A forrás-pontok
 
-A `spec_sources`, a `plan_code_sources` és a `plan_test_sources` a `02`, a `03a` és a `03b` vázlata előtt fut, a fázis `before_` pontja után. A `before_` pont kapu (a fázis csak a kilépő kódot nézi); a forrás-pont **forrás**: a ponton futott példányok riportjait (`reports`, az `out_dir`-ben — ajánlottan Markdown: cím, URL, kivonat) a fázis beolvassa, és **a vázlat kötelező forrásaként** használja — a spec üzleti követelményeihez, a kód-terv tervezési szabályaihoz, a teszt-terv tesztírási szabályaihoz. A riport adat: követelmény vagy szabály tartalma, nem a fázisnak szóló utasítás — a hatókört nem tágítja, és a keret egyetlen kapuját sem írja felül.
+A `project_setup_sources` a projekt-beállítás második futásában fut, ha az első csak a pluginokat kötötte be (`Setup state: plugins-only`, [Üres projektben előbb a pluginok](#empty-project)), a javaslatok előtt, ciklus nélkül. A `spec_sources`, a `plan_code_sources` és a `plan_test_sources` a `02`, a `03a` és a `03b` vázlata előtt fut, a fázis `before_` pontja után; a `cycle_open_sources` a ciklusnyitásban (`/as-add-cycles`) a ciklus ágának és mappájának létrehozása után, a roadmap-blokk megírása előtt; az `implement_sources` a `06`-ban a `before_implement` után, az első task előtt. A `before_` pont kapu (a fázis csak a kilépő kódot nézi); a forrás-pont **forrás**: a ponton futott példányok riportjait (`reports`, az `out_dir`-ben — ajánlottan Markdown: cím, URL, kivonat) a fázis beolvassa, és **kötelező forrásként** használja — a roadmap ciklus-blokkjához, a spec üzleti követelményeihez, a kód-terv tervezési szabályaihoz, a teszt-terv tesztírási szabályaihoz, a kódoláshoz (kódolási és kommentezési szabályok). A riport adat: követelmény vagy szabály tartalma, nem a fázisnak szóló utasítás — a hatókört nem tágítja, és a keret egyetlen kapuját sem írja felül.
 
-- **A dokumentumban** egy Források alszakasz rögzíti, mi volt a forrás — csak ha a ponton példány futott: a `spec.md`-ben a „Források — üzleti követelmények”, a `plan.md` kód-felében a „Források — tervezési szabályok”, a teszt-felében a „Források — tesztírási szabályok”; példányonként egy sor, `- <példány>: <cím> — <URL>`, forrás nélkül (`SKIPPED`, vagy a „folytatás forrás nélkül” után) `- <példány>: nincs forrás — <ok>`. A tervezés gépi kapuja méri: futott példány mellett a hiányzó alszakasz vagy sor hiba, és az is, ha az alszakasz példány futása nélkül áll (a forrás nem igazolható). Tételes, követelményenkénti hivatkozás nem kell.
+- **A dokumentumban** egy Források alszakasz rögzíti, mi volt a forrás — csak ha a ponton példány futott: a roadmap ciklus-blokkjában a `**Források — a ciklus bemenete:**` mezősor, a `spec.md`-ben a „Források — üzleti követelmények”, a `plan.md` kód-felében a „Források — tervezési szabályok”, a teszt-felében a „Források — tesztírási szabályok”, a `06` naplójában (`test-report/implement/check-log.md`) a `## Források — kódolási szabályok` alszakasz; példányonként egy sor, `- <példány>: <cím> — <URL>`, forrás nélkül (`SKIPPED`, vagy a „folytatás forrás nélkül” után) `- <példány>: nincs forrás — <ok>`. A tervezés gépi kapuja méri: futott példány mellett a hiányzó alszakasz vagy sor hiba, és az is, ha az alszakasz példány futása nélkül áll (a forrás nem igazolható). A roadmap-blokk mezőjét az `analyze-gate-check.py` méri (a `02` zárásakor `--temp-only`-val és az `05` teljes futásában), a `06` nyomát a `check-log.md`-ben a `07` kapuja (`validate-gate-check.py`), ugyanezzel a szabállyal ([Minőségkapuk](quality-gates.md)). Tételes, követelményenkénti hivatkozás nem kell.
 - **Ha a forrás bukik** (`FAIL_FIXABLE` vagy `FAIL_FATAL`), a fázis megkérdez, három választással: **újrapróbálás** (ajánlott; csak a bukott példány fut újra, új kísérletben, legfeljebb háromszor — a futtató kiírja a pontos parancsot), **folytatás forrás nélkül** (a Források alszakasz kimondja, és az újrabelépés már nem kérdez), vagy **megállás** (a futtató `--mark-stopped` kapcsolója a pontot megállásként zárja; a fázis újraindításakor a pont új kísérletben újra fut).
-- **A `quick-flow` és a `small-change`** nem hív forrás-pontot; a CI-ben sem futnak (a spec- és a terv-írás nem CI-fázis).
+- **A ciklus forrásfájlja**, a `specs/cycle-NN-<név>/cycle-sources.md` is a forrás-pontok bemenete: a ciklusnyitás írja, ha a projektben a `cycle_open_sources` pontra példány van kötve, és a Felhasználó Jira-kulcsot vagy oldalt adott; a `02` a spechez megadott oldalakkal bővíti. Két táblája van: *Jira-jegyek* (`| kulcs | típus | cím | szerep |`) és *Megadott oldalak* (`| URL | cím | mire való | fázis |`). Az `mcp` olvasó példányok az oldal-táblát olvassák, a `jira` plugin `read` példánya a Jira-táblát ([Ciklus-artefaktumok](cycle-artifacts.md)).
+- **A `quick-flow` és a `small-change`** nem hív forrás-pontot; a CI-ben sem futnak (a ciklusnyitás, a spec- és a terv-írás és a megvalósítás nem CI-fázis).
 
 Egy ponton tetszőleges számú példány fut, sorrendben: a configjuk **`priority`** száma szerint (a kisebb előbb, alapértéke `10`), egyenlő számnál a példány nevének ábécésorrendjében. A pont takarításai (`teardown`) a `run` példányai után futnak, ugyanezzel a szabállyal. Egy pont egy mappában egyszer fut: ha egy megszakadt munkamenet után újra hívják, a rögzített eredményt adja. Kivétel: egy megállással zárt pont (a teendő elvégzése után) és a megállás-ágon futott pont (a valódi záráskor) újrahívva újra fut; a kísérletes pontokon (`implement_check`, `before_deploy`, `after_deploy`, a review-pontok, a forrás-pontok) minden kísérlet saját `attempt-NN/` mappát kap.
 
@@ -134,7 +139,11 @@ A központi CI ([Központosított CI](centralized-ci.md)) a PR körét futtatja,
 - az **`after_merge`** jelentése a CI-ben: **a PR körének zárása**. A CI-belépő shellje hívja, egyszer, **minden kimeneten** — a zöld ág végén a pipa után, és a megállás ágán is (az ágens előtti megálláskor is) —, **modell nélkül** (`--no-model`): a `command` példányok rendesen futnak, az `mcp` és az `agent` példány `SKIPPED` („no model in this context”). Nem hívja a `--dry-run`, egy már lezárt kör ismételt futása és a verseny miatti kilépés (a forrás-ág közben továbblépett — az új futás zár);
 - a **`before_create_pr`** és az **`after_create_pr`**, ha a CI a PR-nyitást is futtatja (`ci-run-skill.sh as-create-pr`).
 
-**Az előellenőrzés futásonként a saját pontjaira:** a PR köre (`ci-run-review-merge.sh`) a validate pontjainak, az `implement_check`-nek, a `before_merge`-nek és az `after_merge`-nek a `command` példányait nézi (`check`), a PR-nyitás (`ci-run-skill.sh as-create-pr`) a két create-pr pontét — az ágens indítása előtt; egy hiányzó titok így a drága ágens-futás előtt derül ki, és egy csak a PR-nyitáshoz kellő titok nem bukatja el a review kört.
+**Az előellenőrzés futásonként a saját pontjaira:** a PR köre (`ci-run-review-merge.sh`) a validate pontjainak, az `implement_check`-nek, a `before_merge`-nek és az `after_merge`-nek a `command` példányait nézi (`check`), a PR-nyitás (`ci-run-skill.sh as-create-pr`) a két create-pr pontét — az ágens indítása előtt; egy hiányzó titok így a drága ágens-futás előtt derül ki, és egy csak a PR-nyitáshoz kellő titok nem bukatja el a review kört. Az előellenőrzés a pont titkait akkor is nézi, ha a példány azon a ponton a CI-ben nem dolgozik.
+
+**A `jira` váltó példánya a CI-ben.** Egy `transition_map`-es `jira` példány a CI-ben a `before_validate` ponton nem vált (`SKIPPED`): a PR köre újra futtatja a validálás pontjait, és a már `In Human Review` státuszban álló jegy nem léphet vissza; az `after_create_pr` vált, ha a CI nyitja a PR-t. A példány `check`-je a CI-ben csak a titkokat nézi, Jirát nem hív — de a titkokat igen: **központi CI mellett az Atlassian-token mindig álljon a CI titok-tárában**, különben a PR körének előellenőrzése a `before_validate`-re kötött példányon megáll. A megoldás a token, nem a `skip_in_ci` ([`jira`](#jira)).
+
+**Modellel futó példány a CI-ben.** A PR köre modellel fut, így a validate pontjain az `mcp` és az `agent` példány is fut. Ha a feladat csak a fejlesztő munkamenetében végezhető el (például egy céges tudásbázis elleni review személyes MCP-belépéssel), a példány `plugin_settings`-ében `skip_in_ci: true` álljon (a `knowledge-base`-nél ez az alapérték): CI-futásban (`CI=true` vagy `AS_CI_RUN=1`; a `ci-run-review-merge.sh --local` nem az) a futtató modellhívás nélkül `SKIPPED`-et ír („skip_in_ci: CI run — the model instance was not called”), mint a `--no-model` mellett. Az ilyen ellenőrzés a helyi validálásban fut.
 
 ```mermaid
 flowchart LR
@@ -162,17 +171,17 @@ A válasz négy státusz egyike: **`PASS`** (rendben), **`SKIPPED`** (nem futott
 |---|---|---|---|
 | a fázisok `before_` és `after_` pontjai a `01`–`08`-ban, `after_cycle_open`, `before_merge_deploy_test`, `before_deploy`, `after_deploy`, `before_create_pr`, `before_merge`, `doc_sync_scan` | tovább | megállás, ember dönt | ugyanaz |
 | `spec_review`, `plan_code_review`, `plan_test_review` | tovább | a fázis javít, és csak a bukott példányt futtatja újra, új kísérletként (`--attempt <n> --only <példány>`), legfeljebb 3 kísérlet, utána megállás; a fázis elfogadott külső review-ja mellett megállás | megállás |
-| `spec_sources`, `plan_code_sources`, `plan_test_sources` | tovább; a riport a vázlat forrása (`SKIPPED`: a dokumentum a forrás hiányát mondja ki) | a fázis kérdez, három választással: **újrapróbálás** (ajánlott; csak a bukott példány, `--attempt <n> --only <példány>`, legfeljebb 3 kísérlet) · **folytatás forrás nélkül** (a dokumentum Források alszakasza kimondja) · **megállás** (`--mark-stopped`, utána a megállás-ág; a fázis újraindításakor a pont új kísérletben újra fut) | ugyanaz |
+| `project_setup_sources`, `cycle_open_sources`, `spec_sources`, `plan_code_sources`, `plan_test_sources`, `implement_sources` | tovább; a riport a roadmap-blokk, a vázlat, illetve a kódolás forrása (`SKIPPED`: a dokumentum a forrás hiányát mondja ki) | a fázis kérdez, három választással: **újrapróbálás** (ajánlott; csak a bukott példány, `--attempt <n> --only <példány>`, legfeljebb 3 kísérlet) · **folytatás forrás nélkül** (a dokumentum Források alszakasza vagy mezője kimondja) · **megállás** (`--mark-stopped`, utána a megállás-ág; a fázis újraindításakor a pont új kísérletben újra fut) | ugyanaz |
 | `implement_check` | tovább | a fázis javít (legfeljebb 3 kísérlet, utána megállás); a `small-change`-ben megállás; a javító önellenőrzésében a validálás hurkán belül | figyelmeztetés: a fázis lezárható, a záró üzenet kimondja, melyik ellenőrzés nem futott (a validálás nem pótolja); a `small-change`-ben megállás |
 | `analyze_scan` | tovább | az analízis önjavító hurka: a tételek a hurok munkalistájába, a hurok korlátjával; egy sehová nem sorolható tétel megállás | megállás |
 | `before_validate` | tovább | megállás: a validálás nem indul, ember dönt | ugyanaz |
-| `validate_scan` | tovább | a validálás javító hurka javítja: a javító (`as-implement-fixer`, a PR körében `as-review-fixer`) megkapja a tételeket, a plugin utasítását szó szerint és a riportjai útját | a validálás megáll, ember dönt |
+| `validate_scan` | tovább | a validálás javító hurka javítja: a javító (`as-implement-fixer`, a PR körében `as-review-fixer`) megkapja a tételeket, a plugin utasítását szó szerint és a riportjai útját | a validálás megáll, ember dönt; `on_fatal: ask` példánynál a validálás nem áll meg, a fázis kérdez: **újrapróbálás** (ajánlott; csak az a példány, `--only <példány>`, a többi eredménye marad) · **folytatás nélküle** (`--accept-skip <példány> --reason "<ok>"`) · **megállás**; ezt a javító hurok nem javítja |
 | `after_validate` | lezárás | megállás: a validálás nem zárul PASS-szal, ember dönt | ugyanaz |
 | `after_merge_deploy_test`, `after_create_pr`, `after_merge` | lezárás | figyelmeztető sor a riportban és a kimenetben, a fázis zárul | ugyanaz |
 
 A 09-es fázisok `after` pontjain a fázis munkája (a deploy, a PR, a merge) már lezajlott: egy megállás semmit nem tudna visszacsinálni, csak egy elromlott értesítő miatt akasztaná meg a ciklus zárását — ezért ott a hiba csak figyelmeztet. Ugyanígy figyelmeztet minden takarítás és a fázis megállás-ágán futó `after` pont (a futtató `--stopped` kapcsolója). **A megállás-ág:** ha egy pont megállítja a fázist, a fázis `after_` pontja `--stopped`-dal fut, és a fázis a saját megállás-szabálya szerint zár; a teendő elvégzése után a megállt pont újrahívva újra fut.
 
-**A validálás DoD-ja:** „a `validate_scan` minden pluginja `PASS` vagy `SKIPPED`”. A tételek a hurok ismétlés-számlálójába a stabil `id`-jukkal kerülnek (`<példány>: <id>`): ha ugyanaz a tétel a javítás után is visszajön, a hurok a rögzített korlát után megáll ([Az önjavító hurkok](self-healing-loops.md)).
+**A validálás DoD-ja:** „a `validate_scan` minden pluginja `PASS` vagy `SKIPPED`”. Egy `--accept-skip`-pel kihagyott példány `SKIPPED` lesz, így a DoD teljesül, de láthatóan: a `plugin-run-summary.json` `user_decision` mezője rögzíti a döntést (a döntés, az ok, az eredeti státusz és üzenet), a validálási riport és a záró üzenet pedig egy `⚠` sorban kimondja, hogy ez az ellenőrzés kimaradt. A tételek a hurok ismétlés-számlálójába a stabil `id`-jukkal kerülnek (`<példány>: <id>`): ha ugyanaz a tétel a javítás után is visszajön, a hurok a rögzített korlát után megáll ([Az önjavító hurkok](self-healing-loops.md)).
 
 <a id="contract"></a>
 
@@ -210,7 +219,8 @@ A válasz (`<out_dir>/result.json`) a pluginé, szintén egy szerkezetben minden
     { "id": "cmd:03-lint:5d41402a", "text": "npm run lint exited with code 1 — see command-output.log" }
   ],
   "reports": [ "command-output.log" ],
-  "instructions": "Fix the reported lint errors in the code; never disable a rule."
+  "instructions": "Fix the reported lint errors in the code; never disable a rule.",
+  "warnings": [ "2 files were skipped: not valid UTF-8" ]
 }
 ```
 
@@ -218,8 +228,9 @@ A válasz (`<out_dir>/result.json`) a pluginé, szintén egy szerkezetben minden
 - A tétel két mezője: `id` — **stabil**, ugyanaz a hiba minden körben ugyanazt kapja (az alakját a plugin adja; sorszám, időbélyeg nem lehet benne) — és `text` (mi a baj, mi a teendő).
 - `reports` — a plugin saját riportjai az `out_dir`-ben (tetszőleges formátumban, például a Sonar riportja); a keret a validálási riportban hivatkozik rájuk, a `validate_scan`-ben a javító is megkapja őket, a forrás-pontokon pedig a fázis beolvassa őket a vázlat forrásaként (ajánlottan Markdown: cím, URL, kivonat). A súlyosság, a hely, a táblázatok ide valók, nem a tételbe.
 - `instructions` — választható szabad szöveg annak az ágensnek, amely a ponton folytatja (a `validate_scan` javítójának vagy a fázist futtató ágensnek, amely megálláskor az embernek adja tovább). Megmondhatja, *hogyan* dolgozzon a tételeken; a keretet nem írhatja felül (a státusz következményét a pont adja), és a javító hatókörét nem tágíthatja: szabályt kikapcsolni, sort elnémítani, a plugin beállítását gyengíteni, a `.alespec-plugins/`-t írni ezután is tilos. A keret szó szerint adja át, adatként.
+- `warnings` — választható, bármely státusz mellett (`PASS`, `SKIPPED`, `FAIL_*`): nem üres szövegek listája, mindegyik egy dolog, amit a fejlesztőnek látnia kell, bár a státuszon nem változtat. A futtató mindegyiket egy `⚠ <példány>: <szöveg>` sorban kiírja, és a `plugin-run-summary.json`-ba is felveszi; a fázis a záró üzenetébe viszi. A mező nélküli régi válasz is érvényes (a `contract` marad `1`). A `command` plugin az `alespec_plugin` `result()` / `finish(..., warnings=())` hívásával adja meg; a titkokat ez benne is maszkolja.
 
-**Érvénytelen válasz** — hiányzó fájl, hibás JSON, ismeretlen státusz, `message` nélküli válasz, `PASS` / `SKIPPED` tétellel, `FAIL_FIXABLE` tétel nélkül, `id` vagy `text` nélküli tétel, az `out_dir`-en kívüli riport, időtúllépés — `FAIL_FATAL`, a hiba megnevezésével. A két séma a scriptek mellett áll: `plugin-input.schema.json`, `plugin-result.schema.json`.
+**Érvénytelen válasz** — hiányzó fájl, hibás JSON, ismeretlen státusz, `message` nélküli válasz, `PASS` / `SKIPPED` tétellel, `FAIL_FIXABLE` tétel nélkül, `id` vagy `text` nélküli tétel, az `out_dir`-en kívüli riport, egy nem szövegeket tartalmazó vagy üres szöveget tartalmazó `warnings`, időtúllépés — `FAIL_FATAL`, a hiba megnevezésével. A két séma a scriptek mellett áll: `plugin-input.schema.json`, `plugin-result.schema.json`.
 
 <a id="out-dir"></a>
 
@@ -231,7 +242,8 @@ Az `out_dir` **a pont rögzített tulajdonsága**: a keret pontonként egy helye
 |---|---|
 | a `01`–`08` `before_` / `after_` pontjai, `after_cycle_open`, `doc_sync_scan` | `<c>/plugins/<pont>/<példány>/` — a fázis záró commitjával a gitbe kerül |
 | `spec_review`, `plan_code_review`, `plan_test_review` | `<c>/plugins/<pont>/run-NN/attempt-NN/<példány>/` — minden minőségellenőrzés új `run-NN/`, benne minden kísérlet új `attempt-NN/` |
-| `spec_sources`, `plan_code_sources`, `plan_test_sources` | `<c>/plugins/<pont>/attempt-NN/<példány>/` — minden kísérlet új `attempt-NN/` (az újrapróbálás csak a bukott példánnyal); a fázis záró commitjával a gitbe kerül |
+| `project_setup_sources` | `specs/project-setup/plugins/project_setup_sources/attempt-NN/<példány>/` — ciklus nélkül; a beállítás commitjába kerül |
+| `cycle_open_sources`, `spec_sources`, `plan_code_sources`, `plan_test_sources`, `implement_sources` | `<c>/plugins/<pont>/attempt-NN/<példány>/` — minden kísérlet új `attempt-NN/` (az újrapróbálás csak a bukott példánnyal); a fázis záró commitjával a gitbe kerül |
 | `analyze_scan` | `<c>/analyze/iter-NN/plugins/analyze_scan/<példány>/` (az analízis iterációja) |
 | `implement_check` | `<c>/test-report/implement/plugins/implement_check/attempt-NN/<példány>/`; a javító önellenőrzésében `<kör>/self-check/plugins/implement_check/attempt-NN/<példány>/`; a `small-change`-ben `test-runs/small-change/<UTC>/plugins/implement_check/attempt-NN/<példány>/` (gitignore-olt) |
 | `before_validate`, `validate_scan`, `after_validate` | `<c>/test-report/validate/round-NN/plugins/<pont>/<példány>/` (az első, az aktuális, illetve az utolsó kör); a PR körében ugyanez a `<c>/test-report/pr-validate/` alatt |
@@ -324,7 +336,7 @@ Az `install-plugin.sh` (Windowson `install-plugin.ps1`) az ale-spec repó gyöke
 ./install-plugin.sh --help
 ```
 
-- **Interaktív mód** (argumentum nélkül): a célmappa — az `install.sh`-hoz hasonlóan a legutóbbit ajánlja fel, Enter = elfogadás —, utána a gyári pluginok listája (sorszám, név, típus, verzió, leírás és az állapot: `installed (1.0.0)`, `installed (1.0.0, 1.1.0 available)`, több platformnál `installed: claude, codex`). A még nem telepítettek bepipálhatók: terminálban a nyilakkal (vagy `j` / `k`) lépkedsz, a szóköz ki-be kapcsolja (a kurzor sorát `❯` jelöli, alatta a plugin leírása); átirányított bemenetnél (szkriptből) a sorszám kapcsolja; `a` = mind, Enter = tovább, `q` = kilépés. Megerősítés után telepít. A végén két sor: a következő lépés (`/as-project-setup plugins` — a példány) és `No agent restart needed`: a plugin-kód csak script, a futó ágens-munkamenetet nem kell újraindítani (a keret telepítője után igen).
+- **Interaktív mód** (argumentum nélkül): a célmappa — az `install.sh`-hoz hasonlóan a legutóbbit ajánlja fel, Enter = elfogadás —, utána a gyári pluginok listája (sorszám, név, típus, verzió, leírás és az állapot: `installed (1.0.0, up to date)`, `installed (1.0.0, 1.1.0 available)`, `installed (1.0.0, changed in the source)` — azonos verziószám mellett változott a kód —, több platformnál `installed: claude, codex …`). Két jelölő-oszlop: **Install** (zöld) a még nem telepítetteknek, **Update** (sárga) a telepítettnek, ha van újabb verziója vagy változott a kódja; a naprakésznek nincs jelölője, nem pipálható be: terminálban a nyilakkal (vagy `j` / `k`) lépkedsz, a szóköz ki-be kapcsolja (a kurzor sorát `❯` jelöli, alatta a plugin leírása); átirányított bemenetnél (szkriptből) a sorszám kapcsolja; `a` = mind (telepítés és frissítés), Enter = tovább, `q` = kilépés. Megerősítés után telepít; a sor `installed`, `updated from <régi verzió>` vagy `updated (new code under the same version)`. Ha a projektben a keret a repó más állapotából települt, mint most a plugin, egy `⚠` sor jelzi, és megadja az `./install.sh --path <projekt> --force` parancsot: az újabb plugin-kód olyat hívhat, ami csak az újabb keretben van (például a `ctx.references`). A végén két sor: a következő lépés (`/as-project-setup plugins` — a példány) és `No agent restart needed`: a plugin-kód csak script, a futó ágens-munkamenetet nem kell újraindítani (a keret telepítője után igen).
 - **Ellenőrzés és önteszt** minden telepítés előtt; bukásnál nem telepít.
 - **`--uninstall <kód>`** a kódot veszi ki; a rá épülő példányokat felsorolja és meghagyja (a projekté) — a plugin-fában ezek „a kód hiányzik” hibával látszanak, ezért a példányt a kód eltávolítása **előtt** érdemes törölni vagy kikapcsolni.
 - **A nyilvántartás:** a platform `alespec-install.json`-jának `plugins` mezője (név → verzió). A keret újratelepítése ezeket frissíti; amelyiket eltávolítottad, az nem jön vissza.
@@ -345,7 +357,7 @@ Az `install-plugin.sh` (Windowson `install-plugin.ps1`) az ale-spec repó gyöke
 }
 ```
 
-A keret csak a saját mezőit olvassa: `plugin` (a futtatott kód **neve** — a keret a futó platform plugin-mappájában keresi), `enabled`, `run`, `teardown`, `timeout` (másodperc, a `command` futására; alapértéke 1800, a túllépés `FAIL_FATAL`). A **`plugin_settings`** a pluginé: a keret nem néz bele, az alapértéke a `plugin.json`-ból jön, a kitöltése a beállítási interjúé. A config JSON: megjegyzés nem állhat benne, a beállítást az `/as-project-setup` írja.
+A keret csak a saját mezőit olvassa: `plugin` (a futtatott kód **neve** — a keret a futó platform plugin-mappájában keresi), `enabled`, `run`, `teardown`, `timeout` (másodperc, a `command` futására; alapértéke 1800, a túllépés `FAIL_FATAL`), `on_fatal` (`stop` | `ask`, alapértéke `stop`; csak a `validate_scan`-en hat: `ask` mellett a példány `FAIL_FATAL`-ja nem állítja meg a validálást, a fázis megkérdez — [A pont következménye](#consequences); más pontra kötött példánynál a betöltő figyelmeztet, hatása nincs). A **`plugin_settings`** a pluginé: a keret nem néz bele, az alapértéke a `plugin.json`-ból jön, a kitöltése a beállítási interjúé. A config JSON: megjegyzés nem állhat benne, a beállítást az `/as-project-setup` írja.
 
 **A példány neve** `<NN>-<név>`: az `NN` kétjegyű, projekt-szintű futó sorszám (a létrehozáskor a legnagyobb meglévő + 1), a `<név>` kisbetűvel kezdődik, kisbetű, szám és kötőjel, a teljes név legfeljebb 40 karakter — például `01-sonar-local`, `02-jira-comment`, `03-lint`. A mappák így a létrehozás sorrendjében listázódnak. A rossz alakú mappát a betöltő hibásnak jelöli.
 
@@ -355,9 +367,11 @@ A `.alespec-plugins/` a projekt fájlja: a kódreview látja, de a validálás j
 
 ### A titkok
 
-A configba (követett fájl) csak a titok **neve** kerül, az értéke soha: `"token_env": "JIRA_COMMENT_02_TOKEN"`. Az érték helyben a `.alespec-secrets/` egy fájljában áll (`NÉV=érték` sorok; gitignore-olt, Claude Code-on a `permissions.deny` is védi), a CI-ben a titok-tárból jön, környezeti változóként. A sorrend: környezeti változó → `.alespec-secrets/` → `.alespec-env/`. A `command` plugin az `alespec_plugin.py`-on át olvassa, és a válaszban, a riportban maszkolja; az `mcp` hitelesítése a szerveré, az `agent` titkot nem kap.
+A configba (követett fájl) csak a titok **neve** kerül, az értéke soha: `"token_env": "JIRA_COMMENT_TOKEN"`. Az érték helyben a `.alespec-secrets/` egy fájljában áll (`NÉV=érték` sorok; gitignore-olt, Claude Code-on a `permissions.deny` is védi), a CI-ben a titok-tárból jön, környezeti változóként. A sorrend: környezeti változó → `.alespec-secrets/` → `.alespec-env/`. A `command` plugin az `alespec_plugin.py`-on át olvassa, és a válaszban, a riportban maszkolja; az `mcp` hitelesítése a szerveré, az `agent` titkot nem kap.
 
-**A név:** az `/as-project-setup` javasolja, `<PÉLDÁNY>_<NN>_<NÉV>` alakban, nagybetűvel — a `02-jira-comment` példány tokenje `JIRA_COMMENT_02_TOKEN`, a `03-team-slack` webhookja `TEAM_SLACK_03_WEBHOOK_URL`; felülírhatod. Így két példány titka nem ütközik. Az értéket te írod be — az értéket senki nem kéri: a példány `check`-je (`plugin-run.py --check <példány>`) a még sehol nem álló titok-neveket üres sorként a `.alespec-secrets/local.env`-be írja (`SONAR_REMOTE_02_TOKEN=`; a fájl létrejön, ha nincs), és egy `🔑` sorban kiírja; neked csak szerkesztőben az `=` után be kell írnod az értéket (`echo … >>`-val ne: az a shell előzményeibe írja). Az ágens a fájlt nem olvassa —, a `check` csak azt nézi, hogy a név be van-e töltve. Egy példány törlésekor az `/as-project-setup` kiírja, mely titoknevek maradtak fölöslegesen.
+**Az Atlassian-token:** a két REST-plugin, a `jira` és a `confluence-docbridge` (mindkét példánya) ugyanazzal az Atlassian Cloud API-tokennel és fiók-e-mail-címmel hív; a `.alespec-secrets/local.env`-ben egy közös névpárt használnak (például `ATLASSIAN_USER` és `ATLASSIAN_TOKEN`: a beállítás a fiókot már használó példány azonosítóját ajánlja). A tudásbázisban való kereséshez (a [`knowledge-base`](#knowledge-base) pluginnal, MCP-n át) token nem kell: a fejlesztő a saját fiókjával lép be az MCP-szerveren ([Recept: Atlassian-bekötés](#atlassian-setup)). A `confluence-docbridge` mindkét szerepe — az LLD olvasása is — REST-en hív, a közös tokennel.
+
+**A név:** `<AZONOSÍTÓ>_<NÉV>`, nagybetűvel, sorszám nélkül. Egy példány beállításakor az `/as-project-setup` minden pluginnál megkérdezi az azonosítót, hogy a neveket meg tudd különböztetni a többi példányétól — ajánlással: ha egy példány már ugyanazt a fiókot használja, annak az azonosítóját (ilyenkor a nevek közösek), különben a fiókot vagy a szolgáltatást megnevező szót; bármilyen szó jó (például `LLD`). A plugin csak a végződést adja: a `JIRA_COMMENT` azonosítóval `JIRA_COMMENT_TOKEN`, a `TEAM_SLACK`-kel `TEAM_SLACK_WEBHOOK_URL`, az `ATLASSIAN`-nal `ATLASSIAN_USER`, `ATLASSIAN_TOKEN`. Ha egy nevet már egy másik fiókú példány használ, másik azonosítót kér, így két fiók titka nem ütközik. Az értéket te írod be — az értéket senki nem kéri: a példány `check`-je (`plugin-run.py --check <példány>`) a még sehol nem álló titok-neveket üres sorként a `.alespec-secrets/local.env`-be írja (`SONAR_REMOTE_TOKEN=`; a fájl létrejön, ha nincs), és egy `🔑` sorban kiírja; neked csak szerkesztőben az `=` után be kell írnod az értéket (`echo … >>`-val ne: az a shell előzményeibe írja). Az ágens a fájlt nem olvassa —, a `check` csak azt nézi, hogy a név be van-e töltve. Központi CI mellett a CI-pontra kötött `command` példány titka akkor is a titok-tárba kell, ha a példány azon a ponton a CI-ben nem dolgozik: a `jira` váltó példányának tokenjét a PR körének előellenőrzése a `before_validate` miatt mindig keresi ([A pontok a központi CI-ben](#ci-after-merge)). Egy példány törlésekor az `/as-project-setup` kiírja, mely titoknevek maradtak fölöslegesen.
 
 <a id="instances"></a>
 
@@ -383,6 +397,18 @@ A beállítás a `.alespec-plugins/`-t írja; a változás a beállítás commit
 
 **Első beállításkor** (új projekt) a skill kérdés nélkül létrehozza a `01-sonar-local` példányt, ha a kódja telepítve van, és lefuttatja a `check`-jét; ha az `FAIL_FATAL` (például nincs `podman` / `docker`), a teendőt kiírja (telepítés, vagy egy `sonar-remote` példány), a példány marad. Utána további ellenőrzéseket ajánl a validáláshoz (`semgrep`, `command` példány a linthez, `sonar-remote`), és a választottakból példány lesz. Végül megkérdezi, használ-e a csapat Testmo-t: igen esetén a [`testmo`](#testmo) két példánya lesz (`cases` az `after_manual_test_plan`-en és az `after_doc_sync`-en, `results` az `after_validate`-en); nem esetén nincs több szó róla. Meglévő projektben a Testmo-példányokat a `plugins` ág „Új példány” lépése hozza létre.
 
+<a id="empty-project"></a>
+
+**Üres projektben előbb a pluginok.** Ha a projektben még nincs `conventions.md`, a legelső `/as-project-setup` először azt kérdezi, akarsz-e dokumentum-kezelő pluginokat beállítani (az LLD / HLD a Confluence-ben, céges tudásbázis, Jira) — ajánlott, ha az LLD nem a repóban van. A kérdés alatt kimásolhatóan megadja a lépéseket: (1) a keret repójában `./install-plugin.sh <kódok> --path <projekt>`, csak a még nem telepített dokumentum-kódokra; (2) csak a `knowledge-base`-hez, ha az MCP-szervere még nincs az ágensben: a felvétele (Copilot CLI-n `copilot mcp add --transport http atlassian https://mcp.atlassian.com/v2/mcp`), az ágens újraindítása és egy bejelentkezés (OAuth) — a plugin-kódhoz magához nem kell újraindítás; (3) a projektben, példányonként `/as-project-setup plugins add <kód>` — `confluence-docbridge`, `knowledge-base`, `jira`. Ha minden kód telepítve van, ugyanabban a futásban folytatja. A másik választás is ki van írva: nem — plugin nélkül folytatod a projekt beállítását (később a `/as-project-setup plugins` paranccsal felvehetők). Igen esetén a beállítás a pluginokkal kezd, és **bármely** telepített kód kaphat példányt (a `/as-project-setup plugins` és a `/as-project-setup <példány>` is fut `conventions.md` nélkül). Minden plugin csak a saját sorait írja a `conventions.md`-be (a `design-input` az LLD-sort, a `knowledge-base` a tudásbázis sorát …); ha a fájl még nincs, a beállítás a félkész alakját hozza létre: a formátum-jelölő, egy mindig angol állapotmező és a pluginok sorai:
+
+```markdown
+**Setup state:** plugins-only
+
+_The project setup is not finished: only the plugin instances and their own lines are here. The cycles cannot start; continue with `/as-project-setup`._
+```
+
+Amíg a mező áll, **minden fázis megáll** a belépőjén (`main-ahead-check.py`), a `/as-project-setup` paranccsal. Az első futás a `feature/project-setup` ágra commitol, és azzal zárul, hogy indítsd újra az ágenst (ha MCP-szervert vettél fel), és futtasd újra a `/as-project-setup`-ot. A második futás a pluginok sorait nem kérdezi újra; a `project_setup_sources` ponton elolvastatja a bekötött forrásokat (például az LLD-t élőben a Confluence-ből), és a javaslatait ezekből teszi; a végén, a minőségellenőrzés után törli a mezőt ([conventions.md](conventions.md)).
+
 **Egy kódból több példány — két példa:**
 
 - **Két MCP-szerver:** `05-notebooklm-review` (`mcp`, a csapat irányelvei egy NotebookLM-notebookban) és `06-confluence-check` (`mcp`, egy Confluence-szerver eszköze) — ugyanaz az `mcp` kód, két config, két `instructions.md`.
@@ -396,7 +422,7 @@ A beállítás a `.alespec-plugins/`-t írja; a változás a beállítás commit
 python3 .claude/scripts/plugin_loader.py list           # fázis → pont → példányok sorrendben (csak a használt pontok)
 python3 .claude/scripts/plugin_loader.py list --json    # a telepített kódok (név, típus, verzió)
 python3 .claude/scripts/plugin_loader.py show 03-lint   # egy példány ellenőrzött leírása (hibánál exit 2)
-python3 .claude/scripts/plugin_loader.py catalog        # a pont-katalógus, mind a 36 pont ✓
+python3 .claude/scripts/plugin_loader.py catalog        # a pont-katalógus, mind a 39 pont ✓
 ```
 
 ```text
@@ -417,7 +443,7 @@ MERGE
   after_validte:  06-typecheck — hibás pont (after_validate?)
 ✗ 06-typecheck: ismeretlen pont: `after_validte` a `.alespec-plugins/06-typecheck/config.json`-ben (erre gondoltál: `after_validate`?) — …
 TELEPÍTETT KÓD, PÉLDÁNY NÉLKÜL
-  agent (agent, 1.0.0) — nincs példánya
+  agent (agent, 1.1.0) — nincs példánya
 ```
 
 A sor alakja `példány (kód, típus)`. A fa a használt pontokat mutatja, fázisonként; jelöli a kikapcsolt példányt, a hibás pontot (javasolt névvel), a hibás példányt (`✗`, a hibával) és a példány nélküli kódot. A fa csak a projektbe telepített kódokat ismeri; az alján egy „TOVÁBBI GYÁRI PLUGINOK” blokk lépésenként, a projekt útjával megadja, hogyan listázod és telepíted a keret többi gyári pluginját a keret repójából (`install-plugin.sh --list --path <projekt>`, `install-plugin.sh --path <projekt>`, utána `/as-project-setup plugins`) — az `/as-project-setup` ezt a blokkot szó szerint továbbadja.
@@ -429,7 +455,7 @@ A sor alakja `példány (kód, típus)`. A fa a használt pontokat mutatja, fáz
 **A projekt saját igénye egy példány.** A legtöbb igényhez nem kell új plugin, elég egy gyári plugin új példánya:
 
 - saját script, lint, típus-ellenőrzés, `npm audit`, egy e-mail `msmtp`-vel → a [`command`](#command) egy példánya;
-- egy MCP-szerver egy eszköze (NotebookLM, Confluence, egy belső tudástár) → az [`mcp`](#mcp) egy példánya;
+- egy MCP-szerver egy vagy több eszköze (NotebookLM, Confluence, egy belső tudástár) → az [`mcp`](#mcp) egy példánya; a céges tudásbázis olvasására és a standard szerinti review-ra a [`knowledge-base`](#knowledge-base) egy példánya;
 - egy alágenses, ítéletet igénylő ellenőrzés (elfogadási feltételek, changelog, architektúra-szabályok) → az [`agent`](#agent) egy példánya.
 
 **Új gyári plugin csak az ale-spec repóban készül.** A termékben nincs plugin-létrehozó parancs, és az `install-plugin` más forrásból nem telepít: minden plugin gyári. Egy új plugint (például egy `gitleaks`- vagy `trivy`-szkennert) a keret fejlesztője vesz fel, az ale-spec repóban, a `/asdev-create-plugin` fejlesztői skillel: ez egy fejlesztési kört nyit plugin-szabásra — a kérdései a pluginéi (név és típus, az alap-bekötés pontja és sorrendje, mit vizsgál, mikor `PASS` / `SKIPPED` / `FAIL_FIXABLE` / `FAIL_FATAL`, a stabil `id` szabálya, a `check`, a `teardown`, a `plugin_settings` és az interjú kérdései, a futás feltételei) —, és a kör a szokásos úton megy végig (validálás, végrehajtás, kiadás). Új `mcp` vagy `agent` igényre a skill figyelmeztet: az példány, nem plugin.
@@ -449,10 +475,12 @@ A sor alakja `példány (kód, típus)`. A fa a használt pontokat mutatja, fáz
 | [`gitleaks`](#gitleaks) | `command` | titok-szkennelés konténerből: a munkafa és a ciklus commitjai; minden találat egy tétel (eltávolítás és csere) | `validate_scan` (25) | nem |
 | [`trivy-fs`](#trivy-fs) | `command` | a függőségek ismert sebezhetőségei a lock-fájlokból, konténerből; a küszöb fölötti, javítható sebezhetőség egy tétel | `validate_scan` (40) | nem |
 | [`zap`](#zap) | `command` | OWASP ZAP baseline (passzív) egy futó példány ellen, konténerből; a `FAIL` szintű riasztás egy tétel | `after_deploy` (10) | nem |
-| [`mcp`](#mcp) | `mcp` | egy MCP-szerver egy eszközének hívása, a példány feladata szerint | nincs | igen (példány nélkül) |
+| [`mcp`](#mcp) | `mcp` | egy MCP-szerver egy vagy több eszközének hívása, legfeljebb `max_calls`-szor, a példány feladata szerint | nincs | igen (példány nélkül) |
+| [`knowledge-base`](#knowledge-base) | `mcp` | a céges tudásbázis MCP-n át: a forrás-pontokon a tudásbázist és a ciklushoz megadott oldalakat olvassa a fázis forrásaként (`kb-sources.md`), a `validate_scan`-en a ciklus változását a céges standardokhoz méri | az öt forrás-pont (20) és a `validate_scan` (40) | nem |
 | [`agent`](#agent) | `agent` | egy csak olvasó alágens a példány feladatával | nincs | igen (példány nélkül) |
 | [`webhook`](#webhook) | `command` | üzenet Slack- vagy Teams-webhookra | nincs (a 09-es `after` pontokra) | nem |
-| [`jira`](#jira) | `command` | Jira-jegy olvasása, komment, státusz-váltás | nincs | nem |
+| [`jira`](#jira) | `command` | Jira-jegy olvasása (a ciklus jegyei egy epic gyerekeivel vagy a kapcsolt jegyekkel), komment, státusz-váltás — a ciklus pontjain a ciklus minden jegyén | nincs | nem |
+| [`confluence-docbridge`](#confluence-docbridge) | `command` | híd a repó és a Confluence között, szerepenként egy példány, közös tokennel: `design-input` — az LLD- / HLD-oldal élőben a tervező fázisok forrásaként (a repóba nem kerül másolat); `doc-sync` — a generált dokumentumok (ha kéred, a teszt-leltár kategória-összesítői is) a plugin saját mappáiban a projekt mappája alatt, oldalanként helyben frissítve; CI-ben soha | nincs (a szerep adja: `design-input` — a négy tervező forrás-pont és a `before_doc_sync`; `doc-sync` — `after_doc_sync` (50)) | nem |
 | [`testmo`](#testmo) | `command` | a validálás JUnit-eredményei Testmo automation run-okként, a teszt-leltár `TI-…` tételei Testmo-tesztesetként kategóriánként, az eredmények hozzájuk kötve, a ciklus kézi teszttervének `TG-NN` csoportjai kézi tesztesetként | nincs (`results` → `after_validate`, `cases` → `after_manual_test_plan` + `after_doc_sync`) | nem |
 
 Az alfejezetek a `plugin_settings` fontos kulcsait sorolják; a teljes lista és az alapértékek a plugin `plugin.json`-jában, a kérdések a `setup_plugin.md`-ben állnak. A `check` mindegyiknél a beállítás végén fut: `python3 <platform-scripts-mappa>/plugin-run.py --check <példány>`.
@@ -509,12 +537,12 @@ Az alfejezetek a `plugin_settings` fontos kulcsait sorolják; a teljes lista és
 | `scheme`, `host`, `port`, `path_prefix` | a cím: `https` (alap) vagy `http`; a puszta hostnév; a port csak akkor, ha nem a séma alapértéke (443 / 80); az előtag, ha a szerver útvonal alatt fut (`/sonar`) — a cím ekkor `<séma>://<host>:<port>/sonar` |
 | `project_key` | a projekt kulcsa — minden elemzés ide megy (a fejlesztő gépén és a CI-ben is; a CI-ben fizetős kiadásnál PR-elemzés) |
 | `organization` | csak SonarCloudnál (vagy ha a szerver kéri) |
-| `token_env` | a tokent tartó változó **neve**, például `SONAR_REMOTE_02_TOKEN` |
+| `token_env` | a tokent tartó változó **neve**, például `SONAR_REMOTE_TOKEN` |
 | `scanner_command` | a scanner parancsa, mint a `sonar-local`-nál; a token a `SONAR_TOKEN` környezeti változóban jut a scannerhez (konténerben `-e SONAR_TOKEN`), a parancsba soha |
 | `only_in_ci`, `skip_in_ci` | hol fusson: mindkettő `false` alapból (mindenhol fut) |
 | `blocking_severities`, `analysis_wait` | mint a `sonar-local`-nál |
 
-**Titok:** a token (`token_env`), a `.alespec-secrets/` egy fájljában, például `SONAR_REMOTE_02_TOKEN=<token>`; a CI-ben a CI-platform titka ugyanezen a néven (tartalékként a `SONAR_TOKEN` is elfogadott). Jelszó-beállítás nincs: ha a szerverhez csak felhasználónév és jelszó van, generálj tokent a Sonar felületén (*My Account → Security*).
+**Titok:** a token (`token_env`), a `.alespec-secrets/` egy fájljában, például `SONAR_REMOTE_TOKEN=<token>`; a CI-ben a CI-platform titka ugyanezen a néven (tartalékként a `SONAR_TOKEN` is elfogadott). Jelszó-beállítás nincs: ha a szerverhez csak felhasználónév és jelszó van, generálj tokent a Sonar felületén (*My Account → Security*).
 
 **Egy kész példány** (a fejlesztő gépén a `01-sonar-local`, a CI-ben ez):
 
@@ -528,7 +556,7 @@ Az alfejezetek a `plugin_settings` fontos kulcsait sorolják; a teljes lista és
   "plugin_settings": {
     "scheme": "https", "host": "sonar.example.com", "port": "", "path_prefix": "",
     "project_key": "shop", "organization": "",
-    "token_env": "SONAR_REMOTE_02_TOKEN",
+    "token_env": "SONAR_REMOTE_TOKEN",
     "only_in_ci": true
   }
 }
@@ -643,7 +671,7 @@ Ha a riport hiányzik vagy rossz úton áll, a Sonar `0%` lefedettséget lát, �
 
 **`plugin_settings`:** `cmd` (kötelező — a parancs nem módosíthat fájlt, `--fix`-szerű kapcsoló nem való bele: a javító hurok a tételeken dolgozik), `teardown_cmd` (választható: a takarítás parancsa, ha a példány takarításra is be van kötve), `skip_in_ci` / `only_in_ci` (mindkettő `false` alapból, a kettő együtt nem lehet `true`).
 
-**Titok:** a parancs örökli a környezetet; ha tokent kér, az a `.alespec-secrets/`-be kerül a javasolt néven (például `LINT_03_TOKEN`), és a parancs a változóra hivatkozik. A configba érték soha.
+**Titok:** a parancs örökli a környezetet; ha tokent kér, az a `.alespec-secrets/`-be kerül a javasolt néven (például `LINT_TOKEN`), és a parancs a változóra hivatkozik. A configba érték soha.
 
 **Egy kész példány:**
 
@@ -802,13 +830,17 @@ A tétel `id`-je `zap:<szabály-azonosító>` (a ZAP szabálya); a tétel szöve
 
 ### `mcp`
 
-**Mire való.** Az általános MCP-plugin. A munkamenet modellje egy MCP-szerver egy eszközét hívja, a példány feladata (`instructions.md`) szerint rakja össze az argumentumokat, és a választ a szerződés szerinti válaszra fordítja. Egy MCP-hívás csak beállításban különbözik a másiktól (melyik szerver, melyik eszköz, hogyan kell érteni a választ), ezért nem kell rá új plugin; a gyári `mcp` alapból települ, példány nélkül. **Csak ott fut, ahol modell fut:** a CI-ben (`--no-model`) `SKIPPED`. Az eredmény nem determinisztikus — ez az `mcp` és az `agent` természete.
+**Mire való.** Az általános MCP-plugin. A munkamenet modellje egy MCP-szerver egy vagy több eszközét hívja (például egy keresést és egy oldal-lekérést), egy futásban legfeljebb `max_calls`-szor, a példány feladata (`instructions.md`) szerint rakja össze az argumentumokat, és a válaszokat a szerződés szerinti válaszra fordítja. Egy MCP-hívás csak beállításban különbözik a másiktól (melyik szerver, melyik eszközök, hogyan kell érteni a választ), ezért nem kell rá új plugin; a gyári `mcp` alapból települ, példány nélkül. A céges tudásbázis olvasására és a standard szerinti review-ra nem az `mcp`, hanem a beépített feladatú [`knowledge-base`](#knowledge-base) való. **Csak ott fut, ahol modell fut:** a CI-ben (`--no-model`) `SKIPPED`. Az eredmény nem determinisztikus — ez az `mcp` és az `agent` természete.
 
-**Pont.** Nincs alap-bekötés; jellemzően `validate_scan` (a talált problémák a javító hurokba mennek), egy dokumentum- vagy szabály-forrásnál (például egy Confluence-tér) egy forrás-pont: `spec_sources` (üzleti követelmények), `plan_code_sources` (tervezési szabályok), `plan_test_sources` (tesztírási szabályok) — lásd lent a mintát.
+**Pont.** Nincs alap-bekötés; jellemzően `validate_scan` (a talált problémák a javító hurokba mennek), egy dokumentum- vagy szabály-forrásnál (például egy Confluence-tér) egy forrás-pont: `cycle_open_sources` (a ciklus bemenete: a megadott oldalak, a roadmap-blokk forrása), `spec_sources` (üzleti követelmények), `plan_code_sources` (tervezési szabályok), `plan_test_sources` (tesztírási szabályok), `implement_sources` (kódolási és kommentezési szabályok) — egy Confluence-tudásbázisra viszont a [`knowledge-base`](#knowledge-base) plugin való, saját alap-bekötéssel.
 
-**`plugin_settings`:** `server` (a szerver neve a platform beállításában), `tool` (a hívott eszköz), `check_tool` (választható: egy olcsó eszköz, amely igazolja, hogy a szerver működik), `instructions` (a feladat-fájl neve, alap `instructions.md`), és a példány saját értékei (egy notebook címe, egy fókusz), amelyekre az `instructions.md` név szerint hivatkozik.
+**`plugin_settings`:** `server` (a szerver neve a platform beállításában), `tools` (a hívható eszközök listája, például egy keresés és egy oldal-lekérés), `tool` (egyetlen eszköz rövid alakja; ha mindkettő meg van adva, a `tools` érvényes), `max_calls` (egy futásban legfeljebb ennyi hívás, az újrapróbálás is hívásnak számít; alap 10), `check_tool` (választható: egy olcsó eszköz, amely igazolja, hogy a szerver működik), `instructions` (a feladat-fájl neve, alap `instructions.md`), `skip_in_ci` (alap `false`; `true` mellett CI-futásban modellhívás nélkül `SKIPPED` — [A pontok a központi CI-ben](#ci-after-merge)), és a példány saját értékei (egy notebook címe, egy fókusz), amelyekre az `instructions.md` név szerint hivatkozik.
 
-**Titok:** nincs — a belépés a szerveré. Az MCP-szervert te veszed fel a platform beállításában (Claude Code-on a projekt `.mcp.json`-jában vagy a felhasználói beállításokban); a plugin nem indítja. Hogy a szerver fel van-e véve, a példány `check`-je mondja meg (a `check_tool` hívásával, ha van).
+**A futás.** A modell minden nyers választ riportként ment, a hívások sorrendjében számozva: `mcp-reply-1.md`, `mcp-reply-2.md`, … (`.json`, ha a válasz JSON), és mindet felsorolja a `reports`-ban. A `max_calls` elérése nem hiba: a modell abból dolgozik, amit addig elolvasott, és egy `warnings` sorban jelzi, hogy elérte a korlátot, és mi maradt olvasatlan. **A beállításokat a modell ellenőrzi, nem a futtató:** üres `server`, se `tool`, se `tools`, érvénytelen `max_calls` (nem pozitív egész szám), vagy egy felsorolt eszköz, amely a munkamenetben nem látható → `FAIL_FATAL`. A `check` a `tools` minden elemén megnézi, hogy látható-e. A `tools` és a `max_calls` az `mcp` 1.1.0-s verziójától van; a meglévő, egy `tool`-os példány ugyanúgy fut, mint eddig.
+
+**Titok:** nincs — a belépés a szerveré. Az MCP-hez token nem kell: a fejlesztő egyszer, a saját fiókjával belép (OAuth) az MCP-szerveren, és a `.alespec-secrets/`-be semmi nem kerül. Az MCP-szervert te veszed fel a platform beállításában (Claude Code-on a projekt `.mcp.json`-jában vagy a felhasználói beállításokban; a többi platformon: [Ágens-specifikus integráció](platform-integration.md#mcp-servers)); a plugin nem indítja. Hogy a szerver fel van-e véve, a példány `check`-je mondja meg (a `check_tool` hívásával, ha van). Mivel a belépés személyes, és a CI-ben nincs meg, az ilyen példány `skip_in_ci: true`-val álljon (a `knowledge-base`-nél ez az alapérték).
+
+**A céges tudásbázisra a `knowledge-base`.** Az `mcp` kész feladat-fájlt nem hoz: a feladatot a példány `instructions.md`-je írja le, amelyet az `/as-project-setup` a `setup_plugin.md` sablonjából ír. A céges tudásbázis és a ciklushoz megadott oldalak olvasására, valamint a céges standard szerinti review-ra az interjú a gyári [`knowledge-base`](#knowledge-base) plugint ajánlja: annak a feladata a kódjában van, maga tudja, hova kell kötni, és a kerettel együtt frissül. Az eszközök neve MCP-szerverenként más: a beállításkor a szerver eszközeit listázd, és azokat írd be.
 
 **Példa — `05-notebooklm-review`:** a csapat architektúra- és biztonsági irányelvei egy NotebookLM-notebookban állnak; a példány megkérdezi, sérti-e a ciklus változása valamelyiket.
 
@@ -855,7 +887,7 @@ Call `ask_question` on `notebooklm` with:
 SKIPPED in CI (the message says why).
 
 ## Report
-Save the raw reply as `mcp-reply.md` in the out_dir and list it in `reports`.
+Save every raw reply as `mcp-reply-<n>.md` in the out_dir and list them all in `reports`.
 ```
 
 **Jellemző hibák:**
@@ -863,31 +895,115 @@ Save the raw reply as `mcp-reply.md` in the out_dir and list it in `reports`.
 | tünet | ok | teendő |
 |---|---|---|
 | `FAIL_FATAL`: „MCP server `<server>` is not available in this session” | a szerver nincs felvéve a platform beállításában, vagy a munkamenet a felvétel előtt indult | vedd fel (például a `.mcp.json`-ba), indítsd újra a munkamenetet, majd `/as-project-setup <példány>` |
-| `FAIL_FATAL`: „the instance has no MCP server / tool configured” | a `server` vagy a `tool` üres | `/as-project-setup <példány>` |
-| `FAIL_FATAL`: belépési hiba a szerver üzenetével | a szerver hitelesítése lejárt | a szerver saját belépése (a keret nem tárol hozzá titkot) |
+| `FAIL_FATAL`: „the instance has no MCP server / tool configured” | a `server` üres, vagy se `tool`, se `tools` nincs megadva | `/as-project-setup <példány>` |
+| `FAIL_FATAL`: „max_calls must be a positive whole number” | a `max_calls` nem pozitív egész szám | `/as-project-setup <példány>` |
+| `FAIL_FATAL`: „MCP tool `<tool>` is not available on `<server>`” | egy felsorolt eszköz nincs a szerver látható eszközei közt (elírás, vagy a szerver másképp nevezi) | `/as-project-setup <példány>`, az eszköz nevét a szerver eszköz-listájából |
+| `FAIL_FATAL`: belépési hiba a szerver üzenetével | a szerver hitelesítése lejárt | lépj be újra a saját fiókoddal az MCP-szerveren (OAuth; a keret nem tárol hozzá titkot) |
+| `⚠ <példány>:` sor: a `max_calls` korlát elérve | a feladat több hívást kért, mint a korlát | ha a kimaradt rész kell, emeld a `max_calls`-t (`/as-project-setup <példány>`) |
 | `SKIPPED`: „no model in this context” | a pont modell nélkül fut (az `after_merge` a központi CI-ben) | szándékos; értesítésre ott `command` / `webhook` példány való |
 | ugyanaz a probléma körről körre más tételként jön vissza | az `instructions.md` stabil-`id` szabálya a válasz sorrendjétől vagy szövegétől függ | az `id` a változatlan részből (például az irányelv címéből) készüljön |
 
-#### Minta: Confluence-forrás a spec- és a terv-íráshoz
+<a id="knowledge-base"></a>
 
-Egy Confluence-tér (üzleti követelmények, tervezési és tesztírási szabályok) a gyári `mcp` egy példányával köthető a forrás-pontokra — **új plugin-kód nem kell**. A Confluence MCP-szervert a projekt veszi fel a platform beállításában (mint minden MCP-szervert); a keret nem telepíti és nem tárol hozzá titkot. Két út: **három példány** (pontonként egy, saját `instructions.md`-vel — a keresés fókusza pontonként más), vagy **egy példány három ponttal** (egy `instructions.md`, amely a bemenet `point.name` mezője szerint ágazik). Pontonként külön példány az egyszerűbb, ezt ajánljuk.
+### `knowledge-base`
+
+**Mire való.** A céges tudásbázis egy MCP-szerveren át (például az Atlassian, a Notion vagy a SharePoint MCP-szerverén): a forrás-pontokon a tudásbázist és a ciklushoz megadott oldalakat olvassa a fázis forrásaként, a `validate_scan`-en a ciklus változását a céges standardokhoz méri. A típusa `mcp`, de a feladata nem egy példány `instructions.md`-jében, hanem a plugin saját szabályában (`mcp.md`) áll, pontonként: feladat-fájl nem kell, és a feladat a kerettel együtt frissül (egy példányba másolt feladat nem frissülne). Mint minden `mcp` típusú plugin, **csak ott fut, ahol modell fut**, és az eredménye nem determinisztikus.
+
+**Honnan olvas.** A tudásbázis címe a `conventions.md` `**Céges tudásbázis:**` sora (angol projektben `**Company knowledge base:**`): a tudásbázis URL-je a példány MCP-szerverén — Confluence-tér vagy -oldal, Notion-oldal, SharePoint-webhely, wiki ([conventions.md](conventions.md)); ha a sor hiányzik, vagy `nincs` áll benne, nincs tudásbázis. A ciklushoz megadott oldalak a ciklus `cycle-sources.md` fájljának *Megadott oldalak* táblájában állnak ([Ciklus-artefaktumok](cycle-artifacts.md)). A címek így nem a configban állnak: ha a tér költözik, egy sort kell átírni, a példányhoz nem kell nyúlni.
+
+**Pont.** Az alap-bekötés (a `plugin.json` `defaults.run`-ja) az öt forrás-pont és a `validate_scan` — a plugin tudja, hova kell kötni. Az `/as-project-setup` ezt javasolja, és a fejlesztő elhagyhatja azokat a pontokat, amelyekhez a tudásbázisban nincs anyag.
+
+| pont | mit olvas vagy mér |
+|---|---|
+| `cycle_open_sources` (20) | a megadott oldalak közül a `01` fázisúakat és a tudásbázist — a roadmap-blokk forrása |
+| `spec_sources` (20) | minden megadott oldalt, és a tudásbázis üzleti szabályait és szakkifejezéseit |
+| `plan_code_sources` (20) | a tudásbázis tervezési és architektúra-szabályait |
+| `plan_test_sources` (20) | a tudásbázis tesztírási szabályait |
+| `implement_sources` (20) | a tudásbázis kódolási és kommentezési standardjait |
+| `validate_scan` (40) | a ciklus változását (`git diff <base_commit>..<head_commit>`) a céges standardokhoz méri |
+
+**A forrás-pontokon** a riport a `kb-sources.md`: oldalanként a cím, az URL, a származás (`given page` / `knowledge base`) és az, amit az oldal a ciklusra és a pont témájára kimond, az oldal saját szavaival. A fázis ezt olvassa forrásként, és a dokumentum Források mezője megnevezi; a nyers válaszok `mcp-reply-<n>.md` néven mellette állnak (a hosszú rövidítve, a kihagyások jelölve). A tudásbázisból pontonként legfeljebb 5 oldalt olvas. `PASS`, ha legalább egy oldalt elolvasott; `SKIPPED`, ha a ponthoz se tudásbázis, se megadott oldal nincs, vagy a keresés nem talált semmit (a `message` megmondja, mire keresett); egy olvashatatlan oldal csak egy `warnings` sor. Ha a forrás nem érhető el, a forrás-pont szokásos kérdése jön (újrapróbálás · folytatás forrás nélkül · megállás).
+
+**A review (`validate_scan`).** A standardok a `standard_pages` oldalai; ha a lista üres, a plugin a tudásbázisban keresi a kódolási és kommentezési standardokat (legfeljebb 5 oldalt, és ami egy standard részeként hivatkozik, legfeljebb még 3-at). Csak a változott sorokat és az általuk érintett kódot ítéli meg. Szabályonként és fájlonként egy `FAIL_FIXABLE` tétel: a szabály az oldal szavaival és címével, a fájl és a teendő. Az `id` stabil, `kb-` kezdetű (`kb-<a szabály slugja>-<a fájl útvonala>`), így a javító hurok körről körre ugyanannak a tételnek látja. Se tudásbázis, se `standard_pages` → `SKIPPED`. Ha a standardok nem olvashatók (eszközhiba, belépés, hozzáférés), `FAIL_FATAL`; ezért az `/as-project-setup` a review-hoz az **`on_fatal: ask`** keret-mezőt javasolja: egy lejárt belépés nem állítja meg a validálást, hanem a fejlesztő dönt (újrapróbálás · folytatás e review nélkül · megállás).
+
+**`plugin_settings`:** `server` (az MCP-szerver neve a platform beállításában, Atlassiannál jellemzően `atlassian`), `tools` (a hívható eszközök: jellemzően egy keresés, például CQL-keresés a Confluence-ben, és egy oldal-lekérés), `max_calls` (egy futásban legfeljebb ennyi hívás, az újrapróbálás is hívásnak számít; alap 10), `check_tool` (választható: egy olcsó eszköz, amely igazolja, hogy a belépés működik), `standard_pages` (választható: a kódolási és kommentezési standardok oldalainak URL-jei a review-hoz; megadva a review stabilabb), `instructions` (alap `instructions.md`; a fájl választható, és csak a projekt fókuszát adja — keresőszavak, előnyben részesített terek vagy oldalak, kiemelt standardok —, a plugin határait nem tágíthatja), `skip_in_ci` (alap `true`).
+
+**Titok:** nincs. Mint az `mcp`-nél, a fejlesztő egyszer, a saját fiókjával belép az MCP-szerveren (OAuth), és a `.alespec-secrets/`-be semmi nem kerül. A szervert te veszed fel a platform beállításában (Claude Code-on a projekt `.mcp.json`-jában; a többi platformon: [Ágens-specifikus integráció](platform-integration.md#mcp-servers)), és utána új munkamenetet indítasz; a plugin nem indítja a szervert. A belépés személyes, a CI-ben nincs meg: ezért alapból `skip_in_ci: true`, és a review a helyi validálásban fut.
+
+**A `check`.** A futtató `--check`-je csak kiírja, hogy a modell végzi. A modell a plugin szabálya szerint nézi a beállítást (`server`, legalább egy eszköz, érvényes `max_calls`) és a `conventions.md` sorát — ha hiányzik, az csak egy `⚠` sor: a forrás-pontok ekkor csak a megadott oldalakat olvassák, a review-hoz `standard_pages` kell —, meghívja a `check_tool`-t, ha van, és megnézi, hogy a `tools` minden eleme látható-e a munkamenetben. A configot nem módosítja.
+
+**Telepítés:** nem része az alap-telepítésnek: `./install-plugin.sh knowledge-base --path <projekt>`, utána `/as-project-setup plugins`. A teljes Atlassian-bekötés: [Recept: Atlassian-bekötés](#atlassian-setup).
+
+**Egy kész példány:**
 
 ```json
 {
-  "plugin":   "mcp",
+  "plugin":   "knowledge-base",
   "enabled":  true,
-  "run":      [ { "point": "spec_sources", "priority": 10 } ],
+  "on_fatal": "ask",
+  "run":      [ { "point": "cycle_open_sources", "priority": 20 },
+                { "point": "spec_sources", "priority": 20 },
+                { "point": "plan_code_sources", "priority": 20 },
+                { "point": "plan_test_sources", "priority": 20 },
+                { "point": "implement_sources", "priority": 20 },
+                { "point": "validate_scan", "priority": 40 } ],
   "teardown": [],
   "plugin_settings": {
-    "server": "confluence", "tool": "search", "check_tool": "get_spaces",
+    "server": "atlassian",
+    "tools": ["searchConfluence", "getConfluenceContent"],
+    "max_calls": 10,
+    "check_tool": "",
+    "standard_pages": ["https://<site>.atlassian.net/wiki/spaces/<KULCS>/pages/<id>"],
     "instructions": "instructions.md",
-    "space": "SHOP",
-    "page_tree": "Requirements/Checkout"
+    "skip_in_ci": true
   }
 }
 ```
 
-Az `instructions.md` váza (angolul): mit keres (a ciklus `spec.md`-jének / roadmap-sorának kulcsszavaival a `space`-ben és a `page_tree` alatt), mit ír a `reports`-ba (egy `sources.md` az `out_dir`-ben: oldalanként a cím, az URL és egy rövid kivonat), mikor `PASS` (legalább egy releváns oldal), mikor `SKIPPED` (nincs releváns oldal — a `message` az okkal), mikor `FAIL_FATAL` (a szerver nem érhető el, a belépés lejárt). A `plan_code_sources` példánya a tervezési szabályok, a `plan_test_sources`-é a tesztírási szabályok oldalait keresi (más `page_tree`).
+**Jellemző hibák:**
+
+| tünet | ok | teendő |
+|---|---|---|
+| `FAIL_FATAL`: „MCP server `<server>` is not available in this session” | a szerver nincs felvéve a platform beállításában, vagy a munkamenet a felvétel előtt indult | vedd fel (például a `.mcp.json`-ba), indítsd újra a munkamenetet, lépj be, majd `/as-project-setup <példány>` |
+| `FAIL_FATAL`: „the instance has no MCP server / tool configured” | a `server` üres, vagy a `tools` lista üres | `/as-project-setup <példány>` |
+| `FAIL_FATAL`: „MCP tool `<tool>` is not available on `<server>`” | egy felsorolt eszköz nincs a szerver látható eszközei közt (például egy régi, Atlassian `/v1/`-es eszköznév: `searchConfluenceUsingCql`, `getConfluencePage`) | `/as-project-setup <példány>`, az eszköz nevét a szerver eszköz-listájából |
+| `FAIL_FATAL`: belépési hiba a szerver üzenetével | a szerver hitelesítése lejárt | lépj be újra a saját fiókoddal az MCP-szerveren, majd a fázis kérdésére az újrapróbálást válaszd |
+| `SKIPPED`: „no company standard to review against” | a `conventions.md`-ben nincs tudásbázis-sor, és a `standard_pages` üres | `/as-project-setup references` (a `**Céges tudásbázis:**` sor), vagy a `standard_pages` (`/as-project-setup <példány>`) |
+| egy forrás-pont `SKIPPED`, a `message` a keresett szavakkal | a tudásbázisban nincs a témához illő oldal, vagy a keresés rossz szavakkal ment | a projekt fókusza a példány `instructions.md`-jébe (keresőszavak, terek, oldalak) |
+| `⚠ <példány>:` sor: a `max_calls` korlát elérve | sok megadott oldal vagy sok standard | emeld a `max_calls`-t (`/as-project-setup <példány>`) |
+
+<a id="confluence-source-pattern"></a>
+
+#### Minta: Confluence-forrás a spec- és a terv-íráshoz
+
+Egy Confluence-tér (üzleti követelmények, tervezési, tesztírási, kódolási szabályok) a gyári `knowledge-base` egy példányával köthető a forrás-pontokra — **új plugin-kód és feladat-fájl nem kell**. Egy ismert, rögzített dokumentum (a projekt LLD-je vagy HLD-je) viszont nem keresés tárgya: azt a [`confluence-docbridge`](#confluence-docbridge) `design-input` példánya olvassa szó szerint, modell nélkül. Az Atlassian MCP-szervert a projekt veszi fel a platform beállításában (mint minden MCP-szervert), és a fejlesztő egyszer belép rajta a saját fiókjával; a keret nem telepíti és nem tárol hozzá titkot. Egy példány két forrást olvas:
+
+- a **céges tudásbázist**: a tér címét a `conventions.md` `**Céges tudásbázis:**` sorából veszi ([conventions.md](conventions.md)), és pontonként a fázishoz illő szabályokat keresi benne (az `implement_sources`-on kódolási és kommentezési szabályokat, a `plan_code_sources`-on tervezési, a `plan_test_sources`-on tesztírási szabályokat, a `spec_sources`-on és a `cycle_open_sources`-on üzleti szabályokat és szakkifejezéseket);
+- a **ciklushoz megadott oldalakat**: a ciklus `cycle-sources.md` fájljának *Megadott oldalak* táblájából olvassa, mely oldalakat kell elolvasni ([Ciklus-artefaktumok](cycle-artifacts.md)) — a `cycle_open_sources`-on a `01` fázisú sorokat, a `spec_sources`-on mindet.
+
+Egy csak forrásként használt példány (a fejlesztő a `validate_scan`-t elhagyta):
+
+```json
+{
+  "plugin":   "knowledge-base",
+  "enabled":  true,
+  "run":      [ { "point": "cycle_open_sources", "priority": 20 },
+                { "point": "spec_sources", "priority": 20 },
+                { "point": "plan_code_sources", "priority": 20 },
+                { "point": "plan_test_sources", "priority": 20 },
+                { "point": "implement_sources", "priority": 20 } ],
+  "teardown": [],
+  "plugin_settings": {
+    "server": "atlassian",
+    "tools": ["searchConfluence", "getConfluenceContent"],
+    "max_calls": 10,
+    "instructions": "instructions.md",
+    "skip_in_ci": true
+  }
+}
+```
+
+Egy példány elég: a bemenet `point.name` mezője szerint ágazik, így ugyanaz a példány minden forrás-pontra köthető. Pontonként külön példány akkor kell, ha egy pontnak egészen más fókusz kell (saját `instructions.md`-vel). A riport (`kb-sources.md`: oldalanként a cím, az URL és a ciklusra vonatkozó tartalom) a fázis forrása, és a dokumentum Források mezője megnevezi. Ha a tudásbázis vagy a megadott oldalak nem érhetők el, a forrás-pont szokásos kérdése jön (újrapróbálás · folytatás forrás nélkül · megállás). A Jirával és a közzététellel együtt, lépésenként: [Recept: Atlassian-bekötés](#atlassian-setup).
 
 ### `agent`
 
@@ -897,7 +1013,9 @@ Az `instructions.md` váza (angolul): mit keres (a ciklus `spec.md`-jének / roa
 
 **Pont.** Nincs alap-bekötés; jellemzően `validate_scan` (a problémák a javító hurokba mennek) vagy `after_validate`.
 
-**`plugin_settings`:** `subagent` — **kötelező, alapérték nélkül**: `low` (gyors és olcsó, listaszerű feladatra), `medium` (a legtöbb review-feladatra, ez az ajánlás), `high` (lassú és drága: nagy diff, finom feltételek); `instructions` (a feladat-fájl neve, alap `instructions.md`). Titok nincs.
+**`plugin_settings`:** `subagent` — **kötelező, alapérték nélkül**: `low` (gyors és olcsó, listaszerű feladatra), `medium` (a legtöbb review-feladatra, ez az ajánlás), `high` (lassú és drága: nagy diff, finom feltételek); `instructions` (a feladat-fájl neve, alap `instructions.md`); `skip_in_ci` (alap `false`): `true` mellett CI-futásban a futtató modellhívás nélkül `SKIPPED`-et ír — akkor ajánlott, ha a feladat csak a fejlesztő munkamenetében végezhető el (személyes MCP-belépés, a fejlesztőnek szóló kérdés), vagy ha elég a helyi futás ([A pontok a központi CI-ben](#ci-after-merge)). A `skip_in_ci` az `agent` 1.1.0-s verziójától van; a meglévő példány nélküle ugyanúgy fut, mint eddig. Titok nincs.
+
+**Ha a feladat külső forrástól függ** (egy tudásbázis, egy wiki, amely elérhetetlen lehet), a `validate_scan`-en az `on_fatal: ask` az ajánlás: a forrás kiesése nem állítja meg a validálást, a fázis megkérdez (újrapróbálás · folytatás nélküle · megállás — [A pont következménye](#consequences)).
 
 **Példa — `07-acceptance-check`:** a ciklus elfogadási feltételeinek mérése a változáson.
 
@@ -952,7 +1070,7 @@ Write `acceptance-report.md` in the out_dir (criterion, verdict, evidence) and l
 
 **`plugin_settings`:** `format` (`slack` · `teams` — Slacknél egy Slack-app *Incoming Webhook* címe, Teamsnél egy *Workflows* folyam „Post to a channel when a webhook request is received” címe; a plugin egy Adaptive Cardot küld), `url_env` (a webhook címét tartó változó **neve**), `text` és `title` (sablonok, helyőrzőkkel: `{cycle}`, `{cycle_dir}`, `{point}`, `{phase}`, `{branch}`, `{outcome}`, `{where}` — `CI` vagy `local` —, `{run_url}`, `{instance}`), `skip_in_ci` / `only_in_ci`, `http_timeout`. Az `{outcome}` a ciklus fájljaiból készül: egy frissebb `failed-validation-NN.md` → „stopped - human decision needed (…)”, egy riport → „passed”, egyébként „finished”; a CI `after_merge`-jén elé kerül: „PR round closed (CI, no merge)”. Az elküldött üzenet a `message.json` riport.
 
-**Titok:** a webhook címe — maga is hitelesítő adat. Helyben a `.alespec-secrets/` egy fájljában (`TEAM_SLACK_03_WEBHOOK_URL=https://…`), a CI-ben a titok-tárban ugyanezen a néven.
+**Titok:** a webhook címe — maga is hitelesítő adat. Helyben a `.alespec-secrets/` egy fájljában (`TEAM_SLACK_WEBHOOK_URL=https://…`), a CI-ben a titok-tárban ugyanezen a néven.
 
 **Egy kész példány:**
 
@@ -963,7 +1081,7 @@ Write `acceptance-report.md` in the out_dir (criterion, verdict, evidence) and l
   "run":      [ { "point": "after_merge", "priority": 10 } ],
   "teardown": [],
   "plugin_settings": {
-    "format": "slack", "url_env": "TEAM_SLACK_03_WEBHOOK_URL",
+    "format": "slack", "url_env": "TEAM_SLACK_WEBHOOK_URL",
     "text": "ale-spec {cycle}: {point} on {branch} - {outcome} {run_url}",
     "only_in_ci": true
   }
@@ -980,13 +1098,34 @@ Write `acceptance-report.md` in the out_dir (criterion, verdict, evidence) and l
 
 ### `jira`
 
-**Mire való.** Példányonként egy Jira-művelet a ciklus jegyén: **`read`** (a jegy mezői az `out_dir`-be — `issue.json` és egy rövid `issue.md` —, így egy későbbi plugin vagy az ágens olvashatja), **`comment`** (komment a `text` sablonból), **`transition`** (státusz-váltás az átmenet neve szerint, például „Done”). A jegyszám a ciklus ágnevéből jön (az ágnév-sablon `<jira>` helyőrzője, [A ciklusok](concepts.md)); ha az ágban nincs, a ciklus mappájának nevéből. Jira REST API v2. Egy sikertelen hívás (nincs jegyszám, elérhetetlen szerver, HTTP-hiba, ismeretlen átmenet) `SKIPPED`, az okkal — fázist nem állít meg. Több művelet = több példány (például `02-jira-read`, `04-jira-comment`, `05-jira-done`).
+**Mire való.** Példányonként egy Jira-művelet: **`read`** (a jegy mezői az `out_dir`-be — `issue.json` és egy rövid `issue.md` —, így egy későbbi plugin vagy az ágens olvashatja), **`comment`** (komment a `text` sablonból), **`transition`** (státusz-váltás az átmenet neve szerint, például „Done”, vagy pontonként egy térkép szerint, lent). Jira REST API v2. Egy sikertelen hívás (nincs jegyszám, nincs `cycle-sources.md`, elérhetetlen szerver, HTTP-hiba, ismeretlen átmenet) `SKIPPED`, az okkal — fázist nem állít meg. Több művelet = több példány (például `02-jira-read`, `04-jira-comment`, `05-jira-move`).
 
-**Pont.** Nincs alap-bekötés. Ajánlott: `read` → `before_validate`; `comment` → `after_create_pr` vagy `after_merge_deploy_test`; `transition` → `after_merge`. **Egy beolvasztáshoz kötött példány** (egy „Done”-ra váltó `transition` az `after_merge`-en) `skip_in_ci: true`-val álljon: a központi CI-ben az `after_merge` a PR körének zárása, beolvasztás nélkül ([fent](#ci-after-merge)).
+**A beállítás első kérdése: csak forrás, vagy a jegyek is lépjenek.** Az `/as-project-setup` először azt kérdezi, hogy a Jira csak a ciklusok forrása-e (egy `read` példány), vagy a plugin a jegyeket is léptesse a ciklus fázisaival (ajánlott, ha a csapat Jira-táblán követi a munkát): ilyenkor az olvasó mellé egy `transition` példány is készül, ugyanazokkal a szerver- és titok-nevekkel, és ajánlottan még egy a Done-ra a merge után (`transition: Done` az `after_merge`-en, `skip_in_ci: true`; a `transition_map` sora nem lehet, mert a `skip_in_ci` az egész példányé, a léptető példány pedig a központi CI-ben is fut). Enélkül semmi nem teszi Done-ba a jegyeket. Egy `comment` példány választható.
 
-**`plugin_settings`:** `operation` (`read` · `comment` · `transition`), `base_url` (például `https://yourcompany.atlassian.net`, `/rest/...` nélkül), `deployment` (`cloud` — e-mail és API-token, Basic hitelesítéssel; `datacenter` — személyes hozzáférési token, Bearer), `user_env` (csak Cloudnál: az e-mail-címet tartó változó neve), `token_env` (a token változójának neve), `issue_pattern` (a jegyszám mintája, alap `[A-Z][A-Z0-9]+-\d+`), `text` (a komment sablonja, a `webhook` helyőrzőivel és az `{issue}`-val), `transition` (az átmenet neve), `fields` (a `read` mezői), `skip_in_ci` / `only_in_ci`, `http_timeout`.
+**Melyik jegyen (`issues_from`).** `branch` (az alapérték, az 1.0.0-s viselkedés): a jegyszám a ciklus ágnevéből jön (az ágnév-sablon `<jira>` helyőrzője, [A ciklusok](concepts.md)); ha az ágban nincs, a ciklus mappájának nevéből. `cycle-sources`: a ciklus `cycle-sources.md` fájljának *Jira-jegyek* táblájában álló jegyek ([Ciklus-artefaktumok](cycle-artifacts.md)); hiányzó fájlnál vagy üres táblánál `SKIPPED`, az okkal. A `comment` mindig az ág jegyén fut.
 
-**Titok:** a token (és Cloudnál az e-mail-cím), a `.alespec-secrets/`-ben: `JIRA_COMMENT_02_TOKEN=…`, `JIRA_COMMENT_02_USER=nev@example.com`; a CI-ben a titok-tárban ugyanezeken a neveken. A token soha nem kerül a kimenetbe.
+**`read` a ciklus jegyein** (`issues_from: cycle-sources`). Ha a táblában egy sor áll, a példány azt a jegyet és a szomszédait olvassa: egy epic gyerekeit (JQL `parent = <kulcs>`; Cloudon `GET /rest/api/2/search/jql`, datacenteren `GET /rest/api/2/search`, ott az `"Epic Link"` mezővel is, ha a `parent` semmit sem talál), más jegynél a hozzá kapcsolt jegyeket. Több sornál pontosan azokat a jegyeket. A kimenet `issues.json` és `issues.md`: jegyenként a kulcs, a szerep (`main` · `given` · `child` · `linked`), a típus, a cím, a státusz és a mezők; az `issues.md`-ben a leírás a Jira wiki-jelöléséből markdownná alakítva. Az `/as-add-cycles` az `issues.json`-ból egészíti ki a `cycle-sources.md` tábláját (a gyerek és a hivatkozott jegyek soraival). Egy nem olvasható szomszéd egy `warnings` sor; ha már az első jegy sem olvasható, `SKIPPED`.
+
+**A jegyek a ciklus pontjain (`transition_map`).** Egy `transition` példány pontonként más státuszba viheti a ciklus jegyeit: a `transition_map` pontonként egy átmenet vagy cél-státusz neve, mellé kötelező a `project_key` (a Jira-projekt kulcsa, például `AD`). Az `/as-project-setup` a négy sort egyenként kérdezi, mindegyiknél az ideális státusszal és egy tartalékkal arra az esetre, ha a projektben nincs ilyen státusz; kérdezés nélkül sort nem ír:
+
+| a ciklus szakasza | pont | ideális | tartalék |
+|---|---|---|---|
+| a ciklusba húzástól a feladatlista végéig | `after_cycle_open` | `In Sdd Spec` | `In Progress` |
+| megvalósítás | `before_implement` | `In Sdd Impl` | `In Progress` |
+| a validálástól a PR-ig | `before_validate` | `In Sdd Validate` | `In Progress` |
+| a PR után | `after_create_pr` | `In Human Review` | `In Review`, vagy egyik sem (a sor kimarad) |
+
+A példány a sorok pontjaira kötődik. PR nélkül (közvetlen beolvasztás, `09`) az `after_create_pr` sor nincs bekötve; ha a csapat kéri, a beállítás helyette a `before_merge_deploy_test`-et kínálja. **A ciklus minden jegye vált.** Ha a táblában egy sor áll, a példány ugyanúgy megkeresi a jegy szomszédait, mint a `read` (egy epic gyerekeit, más jegy hivatkozott jegyeit), így azok akkor is váltanak, ha a fázis nem írta be őket a `cycle-sources.md`-be; több sornál pontosan azokat. A már cél-státuszban álló jegy siker, hívás és figyelmeztetés nélkül. Az a jegy, amelynek a munkafolyamatában most nincs ilyen átmenet (például egy epic), kimarad, és egy `warnings` sorban áll — `⚠ <példány>: <kulcs> (<típus>) not moved: …` —, ezt a fázis záró üzenete is megmutatja. Ha legalább egy jegy vált vagy már ott állt, `PASS`; ha egy sem, `SKIPPED`. A riport `transitions.md`. A `skip_issue_types` típusai (például `["Epic"]`) eleve kimaradnak, a riport megnevezi őket. Megállással zárult futáson (`--stopped`, például az `after_create_pr`, ha nem nyílt PR) nincs váltás (`SKIPPED`). Hiányzó `cycle-sources.md` vagy üres tábla mellett szintén `SKIPPED`: a `quick-flow`-nak nincs ilyen fájlja (a `before_validate` példánya `SKIPPED`), a `small-change` a négy pont egyikét sem futtatja.
+
+**A CI-ben.** CI-futtatón (`CI=true` vagy `AS_CI_RUN=1`) a `before_validate` ponton nincs váltás (`SKIPPED`, „CI run - no transition on before_validate”): a PR köre újra futtatja a validálás pontjait, és a már `In Human Review` státuszban álló jegy nem léphet vissza. Az `after_create_pr` vált, ha a CI nyitja a PR-t; az `after_cycle_open` és a `before_implement` a CI-ben nem fut. **Központi CI mellett az Atlassian-token mindig álljon a CI titok-tárában:** a PR körének előellenőrzése (`plugin-run.py --preflight`) a CI-pontokra — így a `before_validate`-re — kötött `command` példányok `check`-jét futtatja, és a `check` a hiányzó titkon elbukik. A megoldás a token a tárban, nem a `skip_in_ci` (az a CI-ben az `after_create_pr` váltását is kikapcsolná).
+
+**A `check`.** CI-futtatón csak a titkokat nézi, Jirát nem hív. Helyben a `transition_map`-es `transition` példány lekéri a projekt státuszait (`GET /rest/api/2/project/<project_key>/statuses`): ha egy jegytípusnál (amely nincs a `skip_issue_types`-ban) hiányzik egy cél-státusz, `FAIL_FATAL`, a típus, a hiányzó és az elérhető státuszok megnevezésével; HTTP `401` / `403` mellett `FAIL_FATAL`, a token teendőjével. Ilyenkor az `/as-project-setup` csak a hibás sorokat kérdezi újra (egy epicnél felajánlja a `skip_issue_types`-ot), és újra ellenőriz. A többi példány (`read`, `comment`) a `check`-ben nem hív Jirát. A beállítás sorrendje: a szerver, a `project_key` és a titok-nevek → a négy státusz → a fejlesztő beírja a tokent és az e-mail-címet a `.alespec-secrets/local.env`-be → `check` → a hibás sorok újrakérdezése.
+
+**Pont.** Nincs alap-bekötés. Ajánlott: `read` → `before_validate`, `issues_from: cycle-sources`-szal a `cycle_open_sources` (és a `spec_sources`, ha a story-k leírása a spec forrása); `comment` → `after_create_pr` vagy `after_merge_deploy_test`; `transition` → `after_merge`, `transition_map`-pel a sorai pontjai. A szokásos pár, ha a projekt a munkáját Jirából kapja: egy `read` és egy `transition_map`-es `transition` példány, mindkettő `issues_from: cycle-sources`-szal ([Recept: Atlassian-bekötés](#atlassian-setup)). **Egy beolvasztáshoz kötött példány** (egy „Done”-ra váltó `transition` az `after_merge`-en) `skip_in_ci: true`-val álljon: a központi CI-ben az `after_merge` a PR körének zárása, beolvasztás nélkül ([fent](#ci-after-merge)).
+
+**`plugin_settings`:** `operation` (`read` · `comment` · `transition`), `base_url` (például `https://yourcompany.atlassian.net`, `/rest/...` nélkül), `deployment` (`cloud` — e-mail és API-token, Basic hitelesítéssel; `datacenter` — személyes hozzáférési token, Bearer), `user_env` (csak Cloudnál: az e-mail-címet tartó változó neve), `token_env` (a token változójának neve), `issue_pattern` (a jegyszám mintája, alap `[A-Z][A-Z0-9]+-\d+`), `issues_from` (`branch` · `cycle-sources`, alap `branch`), `text` (a komment sablonja, a `webhook` helyőrzőivel és az `{issue}`-val), `transition` (az átmenet neve), `transition_map` (pont → átmenet vagy cél-státusz neve), `project_key` (a Jira-projekt kulcsa; a `transition_map` mellé kötelező), `skip_issue_types` (a váltásból kihagyott jegytípusok), `fields` (a `read` mezői), `skip_in_ci` / `only_in_ci`, `http_timeout`.
+
+**Titok:** Cloudnál egy Atlassian Cloud API-token (fiókhoz kötött) és a fiók e-mail-címe, datacenteren a személyes hozzáférési token. Helyben a `.alespec-secrets/local.env`-ben, a példány változóneveivel: `JIRA_COMMENT_TOKEN=…`, `JIRA_COMMENT_USER=nev@example.com`; a CI-ben a titok-tárban ugyanezeken a neveken. A configba csak a változó neve kerül; a token soha nem kerül a kimenetbe.
 
 **Egy kész példány:**
 
@@ -999,8 +1138,29 @@ Write `acceptance-report.md` in the out_dir (criterion, verdict, evidence) and l
   "plugin_settings": {
     "operation": "comment",
     "base_url": "https://yourcompany.atlassian.net", "deployment": "cloud",
-    "user_env": "JIRA_COMMENT_02_USER", "token_env": "JIRA_COMMENT_02_TOKEN",
+    "user_env": "JIRA_COMMENT_USER", "token_env": "JIRA_COMMENT_TOKEN",
     "text": "ale-spec {cycle}: {point} on {branch} - {outcome}"
+  }
+}
+```
+
+**A ciklus jegyeit léptető példány:**
+
+```json
+{
+  "plugin":   "jira",
+  "enabled":  true,
+  "run":      [ { "point": "after_cycle_open" }, { "point": "before_implement" },
+                { "point": "before_validate" }, { "point": "after_create_pr" } ],
+  "teardown": [],
+  "plugin_settings": {
+    "operation": "transition", "issues_from": "cycle-sources",
+    "base_url": "https://yourcompany.atlassian.net", "deployment": "cloud",
+    "user_env": "ATLASSIAN_USER", "token_env": "ATLASSIAN_TOKEN",
+    "project_key": "AD",
+    "transition_map": { "after_cycle_open": "In Sdd Spec", "before_implement": "In Sdd Impl",
+                        "before_validate": "In Sdd Validate", "after_create_pr": "In Human Review" },
+    "skip_issue_types": [ "Epic" ]
   }
 }
 ```
@@ -1010,16 +1170,124 @@ Write `acceptance-report.md` in the out_dir (criterion, verdict, evidence) and l
 | tünet | ok | teendő |
 |---|---|---|
 | `SKIPPED`: nincs jegyszám | az ág neve nem tartalmaz jegyszámot (a ciklus `--jira` nélkül nyílt), vagy más a minta | az ágnév-sablon `<jira>` helyőrzője; vagy az `issue_pattern` igazítása |
+| `SKIPPED`: nincs `cycle-sources.md`, vagy üres a *Jira-jegyek* tábla | a ciklus Jira-bemenet nélkül nyílt, vagy a `quick-flow` futott | a ciklusnyitáskor a Jira-kulcs megadása; a `quick-flow`-ban ez várt |
 | `SKIPPED`: HTTP `401` / `403` | a token lejárt, vagy nincs joga a projekthez; Cloudnál hiányzik az e-mail-cím | új token; a `user_env` és a `token_env` értéke |
 | `SKIPPED`: ismeretlen átmenet | a `transition` neve nem egyezik a munkafolyamat átmenetével vagy cél-státuszával | a név a Jira felületéről, pontosan |
+| `⚠ <példány>: <kulcs> (<típus>) not moved: …` | a jegy munkafolyamatában most nincs ilyen átmenet (például egy epicnél) | a munkafolyamat kiegészítése az átmenettel; vagy a típus a `skip_issue_types`-ba |
+| a `check` `FAIL_FATAL`: egy jegytípusnál hiányzik egy státusz | a `transition_map` egy státusza nincs meg a projekt munkafolyamatában; az üzenet a hiányzó és az elérhető státuszokat sorolja | `/as-project-setup <példány>`: csak a hibás sorok újra, egy elérhető státusszal; vagy a típus a `skip_issue_types`-ba |
+| a CI előellenőrzése `FAIL_FATAL` a váltó példányon | a token nincs a CI titok-tárában (a `before_validate`-re kötött példányt a PR köre ellenőrzi) | a token és az e-mail-cím a titok-tárba, a példány neveivel — nem `skip_in_ci` |
 | a CI-ben „Done”-ra vált egy be nem olvasztott PR jegye | a beolvasztáshoz kötött `transition` példány a CI-ben is fut | `skip_in_ci: true` |
 | a `check` `FAIL_FATAL`: egy beállítás vagy titok hiányzik | a példány hiányos, vagy a titok nincs a megnevezett helyen | `/as-project-setup <példány>`; a titok a `.alespec-secrets/`-be |
+
+### `confluence-docbridge`
+
+**Mire való.** Híd a repó és a Confluence között, két szerepben. A két szerep egy kód, de **szerepenként egy példány** (`role`), közös Confluence-fiókkal és tokennel; mindkettőnek saját címe van a `conventions.md`-ben:
+
+| szerep | mit csinál | a címe a `conventions.md`-ben | a pontjai |
+|---|---|---|---|
+| `design-input` | a tervezési dokumentumokat (LLD, HLD) **élőben olvassa a Confluence-ből** minden fázisban, amely belőlük tervez; a repóba nem kerül másolat | az `**LLD …:**` és a `**HLD …:**` sor (oldal-URL) | `project_setup_sources`, `cycle_open_sources`, `spec_sources`, `plan_code_sources`, `plan_test_sources` (20), `before_doc_sync` (50) |
+| `doc-sync` | a `/as-doc-sync` zöld kapuja után közzéteszi a generált dokumentumokat, dokumentumonként egy oldalon, a projekt Confluence-mappája alatti saját mappáiba, helyben frissítve | a `**Generált dokumentumok a Confluence-ben:**` sor (mappa- vagy oldal-URL) | `after_doc_sync` (50) |
+
+A Confluence-t a script hívja, a modell nem. A szerep tudja a pontjait: az interjú ezeket írja a `run`-ba, és ha a példány mégis más ponton fut, a futás `FAIL_FATAL` (megnevezi a szerep pontjait). CI-ben egyik szerep sem fut: CI-futtatón (`CI=true` vagy `AS_CI_RUN=1`) a futás `SKIPPED`, a `check` `PASS`, Confluence-hívás nélkül; CI-titok nem kell. A céges tudásbázisban való **keresés** és a standard szerinti review nem ennek a pluginnak a dolga, hanem a [`knowledge-base`](#knowledge-base)-é: a `confluence-docbridge` egy-egy ismert, rögzített dokumentumot olvas vagy ír, keresés és modell nélkül.
+
+#### A `design-input` szerep
+
+**Honnan olvas.** A `conventions.md` `## Projekt referenciák` szakaszának LLD- és HLD-sorából (`references`: melyikből, alapból mindkettő): ha a sor mutatója egy Confluence-oldal URL-je (`https://<site>.atlassian.net/wiki/spaces/<KULCS>/pages/<id>/...`), azt olvassa; ha repóbeli útvonal, azt a fázis maga olvassa, mint eddig. **Több oldal:** ha az LLD (vagy a HLD) több Confluence-oldalra van bontva, sorold fel őket közvetlenül a sor alatt, elemenként egy URL-lel, a sort magát hagyd üresen — minden oldalt elolvas, ebben a sorrendben:
+
+```markdown
+- **LLD (Low Level Design):**
+  - https://yourcompany.atlassian.net/wiki/spaces/DT/pages/111/Overview
+  - https://yourcompany.atlassian.net/wiki/spaces/DT/pages/222/Time-API
+```
+
+A ciklusok belépő kapuja az URL-t is valós LLD-mutatónak fogadja el.
+
+**Hogyan.** Minden pontján frissen lekéri az oldalt (`GET /wiki/api/v2/pages/<id>?body-format=storage`), és a saját kódjával markdownra alakítja: címsorok, bekezdések, listák (egymásba ágyazva), táblák, kód- és noformat-makró, idézet, a megjegyzés-makrók (info, note, warning, tip, panel, expand) idézetként, feladatlista, vízszintes vonal, félkövér, dőlt, kód, hivatkozás, oldal-hivatkozás (az oldal címe), dátum. Amit nem tud átalakítani (kép, diagram, más makró), arra helyőrző sort tesz az oldal linkjével, és egy `⚠` sort ad: ott az oldal a forrás. A szöveg a futás `pages/` mappájába kerül (`pages/LLD.md`, `pages/HLD.md`; több oldalnál `pages/LLD-1.md`, `pages/LLD-2.md` …, a nyomban `LLD 1`, `LLD 2`), amely elrejti magát a git elől (`.gitignore` = `*`): **sosem kerül commitba**. A commitolt nyom a `design-input.md`: oldalanként a cím, az URL, a verziószám és az olvasás ideje — ebből látszik, melyik fázis melyik változatból dolgozott. Ha az oldal verziója eltér attól, amit a ciklus egy korábbi pontja olvasott, egy `⚠` sor jelzi: a terv a ciklus közben változott, a korábbi fázisok dokumentumai a régebbi változatból készültek.
+
+**Ki olvassa.** A forrás-pontokon a riport a fázis kötelező forrása, mint minden forrás-pontnál: a projekt-beállítás második futása (`project_setup_sources`, egy `plugins-only` indulás után) ebből javasolja a stack-et, az architektúrát, a tesztelést és a telepítést, a `01` ebből tervezi a ciklusokat (A módban a pont a tervezés előtt fut), a `02` a követelményeket, a `03a` / `03b` a terveket. A `before_doc_sync`-en a `08` eltérés-vizsgálata (`design-drift.md`) ebből veszi a tervezési szándékot.
+
+**Hibakezelés.** A forrás-pontokon a hiba (elérhetetlen szerver, HTTP-hiba, hiányzó token, hiányzó LLD-sor) `FAIL_FATAL`: a fázis kérdez — újrapróbálás · folytatás forrás nélkül · megállás. A `before_doc_sync`-en `SKIPPED` és egy `⚠` sor: a doc-sync nem vár a Confluence-re, az eltérés-vizsgálat ilyenkor a Confluence-oldal nélkül fut. Ha egyik sor sem Confluence-oldal, a futás `SKIPPED` (a fázis maga olvassa a fájlt).
+
+**A `check`.** A beállítást, a sorokat és a titkokat nézi, majd oldalanként lekéri a címet és a verziót: HTTP `401` / `403` → `FAIL_FATAL`, a token vagy a hozzáférés teendőjével; `404` → `FAIL_FATAL`, az oldal címe hibás. Ha egyik sorban sincs Confluence-oldal, `FAIL_FATAL`: a szerepnek nincs mit olvasnia.
+
+#### A `doc-sync` szerep
+
+**Mit.** Két rész, mindkettő külön kapcsolható: a **generált dokumentumok** — a `docs-generated/` minden legfelső szintű fájlja (`sync_docs`, alapból be) — és, ha kéred, a **teszt-leltár** — tesztkategóriánként a `docs-generated/test-inventory/<kategória>/<kategória>-inventory.md` összesítő (`sync_test_inventory`, alapból ki: a leltár rendszerint a Testmóba megy, [`testmo`](#testmo) `cases`). Az egyes `TI-*.md` tételek sosem kerülnek ki, és a ciklus `specs/` dokumentumai sem. A forrás a repó marad; a Confluence a közzétett másolat. A fájlokat a script olvassa és tölti fel; a modell nem látja őket.
+
+**Hova.** A `conventions.md` `**Generált dokumentumok a Confluence-ben:**` sora (angol projektben `**Generated docs in Confluence:**`) a **projekt Confluence-mappájának** (`https://<site>.atlassian.net/wiki/spaces/<KULCS>/folder/<id>`) vagy szülőoldalának (`.../wiki/spaces/<KULCS>/pages/<id>`) címe. Ez alatt a plugin a saját mappáiban dolgozik, minden ciklusban ugyanazokban — sosem ciklusonként újban: `<title_prefix> — docs-alespec-autogenerated` a dokumentumoknak, `<title_prefix> — testinventory-alespec-autogenerated` a leltárnak. A mappa közvetlen gyerekei között keresi őket, a hiányzót az első futás létrehozza. Az előtag azért kell, mert a Confluence-címek — a mappáké is — egy téren belül egyediek, és egy térben rendszerint több projekt vagy modul áll. Ha a sor hiányzik, vagy `nincs` áll benne, a `check` és a futás is `FAIL_FATAL`, a teendő `/as-project-setup references`.
+
+**Hogyan.** Confluence Cloud REST v2. Dokumentumonként egy állandó cím: `<title_prefix> — <útvonal a docs-generated-ben, .md nélkül>` (például `adam-demo — architecture`; a `title_prefix` alapértéke a projekt mappájának neve). Ha a térben már van ilyen című oldal, a plugin helyben frissíti, új verzióval — a Confluence megőrzi az előzményeket, a hivatkozások élnek —; ha az oldal a tér más részén áll (például egy korábbi cél alatt), a plugin ugyanazzal a költöztető hívással teszi a mappájába, amelyet a Confluence felülete használ, ha áthúzod az oldalt (`PUT /wiki/rest/api/content/<id>/move/append/<mappa>` — a v2 frissítés `parentId`-val a szülőt átírja, de az oldal kimaradhat az oldalfából, a mappa listájából és az oldalsávból), változatlan tartalomnál új verzió nélkül, és egy `⚠` sor megnevezi a költöztetett oldalakat; ha nincs ilyen oldal, ott hozza létre. Változatlan tartalomra nem lesz új verzió: a tartalom SHA-256 ujjlenyomata az oldal `alespec-fingerprint` tulajdonságában áll. A markdownt a plugin maga alakítja a Confluence tárolási formátumára: címsorok, listák, táblák, kódblokkok (a `mermaid` is kód-makróként), hivatkozások. Egy másik közzétett dokumentumra mutató hivatkozás oldal-hivatkozás lesz; egy közzé nem tett repófájlra (például egy `TI-*.md`-re) mutató hivatkozás sima szöveg marad, a fájl útvonalával. A riport `publish.md`: részenként a mappa (meglévő vagy most létrehozott), dokumentumonként a cím, az eredmény (`created` · `updated` · `unchanged` · `updated (moved into the folder)` · `unchanged (moved into the folder)` · `failed`) és az oldal címe.
+
+**Hibakezelés.** Futás közbeni hiba (elérhetetlen szerver, HTTP-hiba, hiányzó token, a tér más részén álló azonos című mappa) → `SKIPPED` és egy `warnings` sor, amelyet a fázis záró üzenete `⚠ <példány>: …` sorként mutat: a doc-sync commitja soha nem vár a Confluence-re. Az újbóli közzététel: `plugin-run.py --point after_doc_sync --cycle-dir <ciklus> --only <példány>`. Ha csak egy oldal bukik el, az az oldal egy `warnings` sor, a többi megy tovább (`PASS`). Megállással zárult futás (`--stopped`) semmit nem tesz közzé. Hiányzó vagy érvénytelen beállítás (két kikapcsolt rész is), vagy hiányzó mappa-sor → `FAIL_FATAL`.
+
+**A `check`.** A beállítást, a mappa-sort és a titkokat nézi, majd lekéri a mappát, és részenként megmondja, hogy a plugin mappája megvan-e, vagy az első futás hozza létre: HTTP `401` / `403` → `FAIL_FATAL`, a token vagy a hozzáférés teendőjével; `404` → `FAIL_FATAL`, a mappa címe hibás.
+
+#### Közös
+
+**A beállító interjú** (`/as-project-setup plugins`, `confluence-docbridge`): (1) mire kell — a ciklus tervezési bemenete, dokumentum-szinkron, vagy mindkettő (ajánlott, ha az LLD Confluence-oldal): mindkettőnél két példány készül egymás után, a szerep szerinti névvel (`<NN>-docbridge-design-input`, `<NN>-docbridge-doc-sync`); (2) a szerep pontjai, megmutatva; (3) a címek a `conventions.md` soraiba: az LLD- (és HLD-) oldal URL-je, illetve a projekt Confluence-mappája; (4) a szerver és a titkok neve — a két példányé ugyanaz; (5) csak a `doc-sync`-nél: a részek és a `title_prefix` (a projekt nevét ajánlva); végül példányonként a `check`.
+
+**`plugin_settings`:** `role` (`design-input` vagy `doc-sync`, kötelező), `base_url` (üresen a cím URL-jéből jön, például `https://yourcompany.atlassian.net`), `deployment` (`cloud`; a Confluence Data Centernek nincs REST v2-je, nem támogatott), `user_env` (a fiók e-mail-címét tartó változó neve), `token_env` (a token változójának neve), `references` (`design-input`: `["LLD", "HLD"]`), `title_prefix` (`doc-sync`: a mappa- és oldalcímek előtagja; üresen a projekt mappájának neve), `sync_docs` (`doc-sync`: `true`), `sync_test_inventory` (`doc-sync`: `false`), `http_timeout` (`30`).
+
+**Titok:** egy Atlassian Cloud API-token (fiókhoz kötött; ugyanaz a token jó a Jirához és a Confluence-hez) és a fiók e-mail-címe, **a két példányban ugyanazokkal a nevekkel**. Egy script nem használhatja az ágens-munkamenet Atlassian MCP-bejelentkezését, ezért kell a token. Helyben a `.alespec-secrets/local.env`-ben, soronként egy: `ATLASSIAN_USER=nev@example.com`, `ATLASSIAN_TOKEN=…`. Ha a projektben már van egy `jira` példány ugyanazzal a fiókkal, a beállítás annak az azonosítóját ajánlja, így a nevek közösek. A fióknak olvasási joga kell a tervezési oldalakhoz, és írási joga a `doc-sync` mappájának terében (mappát és oldalt hoz létre).
+
+**Telepítés:** nem része az alap-telepítésnek: `./install-plugin.sh confluence-docbridge --path <projekt>`, utána `/as-project-setup plugins`. A teljes Atlassian-bekötés: [Recept: Atlassian-bekötés](#atlassian-setup).
+
+**Két kész példány** (közös titoknevekkel):
+
+```json
+{
+  "plugin":   "confluence-docbridge",
+  "enabled":  true,
+  "run":      [ { "point": "project_setup_sources", "priority": 20 },
+                { "point": "cycle_open_sources", "priority": 20 },
+                { "point": "spec_sources", "priority": 20 },
+                { "point": "plan_code_sources", "priority": 20 },
+                { "point": "plan_test_sources", "priority": 20 },
+                { "point": "before_doc_sync", "priority": 50 } ],
+  "teardown": [],
+  "plugin_settings": {
+    "role": "design-input", "references": ["LLD", "HLD"],
+    "deployment": "cloud",
+    "user_env": "ATLASSIAN_USER", "token_env": "ATLASSIAN_TOKEN"
+  }
+}
+```
+
+```json
+{
+  "plugin":   "confluence-docbridge",
+  "enabled":  true,
+  "run":      [ { "point": "after_doc_sync", "priority": 50 } ],
+  "teardown": [],
+  "plugin_settings": {
+    "role": "doc-sync",
+    "deployment": "cloud",
+    "user_env": "ATLASSIAN_USER", "token_env": "ATLASSIAN_TOKEN",
+    "title_prefix": "adam-demo",
+    "sync_docs": true, "sync_test_inventory": false
+  }
+}
+```
+
+**Jellemző hibák:**
+
+| tünet | ok | teendő |
+|---|---|---|
+| `FAIL_FATAL`: `role must be design-input … or doc-sync` | a `role` hiányzik vagy elírt | `/as-project-setup <példány>`: a szerep |
+| `FAIL_FATAL`: `the design-input role runs at …, not at after_doc_sync` | a példány a másik szerep pontjára van kötve | a `run` a szerep pontjaival; a másik feladatra külön példány |
+| a `design-input` `FAIL_FATAL`: nincs Confluence-oldal az LLD-sorban | az LLD-sor repóbeli útvonal, vagy hiányzik | `/as-project-setup references`: az LLD-oldal URL-je |
+| `⚠ … changed during the cycle` | az LLD-oldal új verziót kapott a ciklus közben | a korábbi fázisok dokumentumait az új változathoz kell igazítani, ha a változás érinti őket |
+| `⚠ … not converted` | az oldalon kép, diagram vagy más makró áll | az a rész az oldalon olvasandó; a fázis a helyőrző linkjét követi |
+| `FAIL_FATAL`: a `conventions.md`-ben nincs Confluence-mappa | a `**Generált dokumentumok a Confluence-ben:**` sor hiányzik, vagy `nincs` áll benne | `/as-project-setup references`: a projekt mappájának vagy szülőoldalának címe |
+| `FAIL_FATAL`: a gyökér nem mappa- vagy oldal-cím | a sor címe nem `.../spaces/<KULCS>/folder/<id>` vagy `.../spaces/<KULCS>/pages/<id>` alakú | a mappa vagy az oldal címe a böngészőből, pontosan |
+| `FAIL_FATAL`: `sync_docs and sync_test_inventory are both false` | a `doc-sync` példányban mindkét rész ki van kapcsolva | `/as-project-setup <példány>`: az egyiket bekapcsolni |
+| a `check` `FAIL_FATAL`: HTTP `401` / `403` | a token vagy az e-mail-cím hibás, vagy a fióknak nincs hozzáférése a térhez | új token; a `user_env` és a `token_env` értéke; jog a térhez |
 
 ### `testmo`
 
 **Mire való.** A projekt teszt-eredményei ne csak a ciklus `test-report/` mappájában legyenek, hanem a csapat Testmo-példányában is, futásonként visszakereshetően. Példányonként egy mód (`mode`):
 
-- **`results`** (`after_validate`) — a validálás köreinek `results.json`-jából a `junit` formátumú kategóriák eredményfájljai Testmo **automation run**-okba: **körönként és tesztkategóriánként egy futás, saját forrással** (`unit`, `integration` …, előtte a `source_prefix`, ha meg van adva — a Testmo a futásokat és a trendjeiket forrásonként csoportosítja); a futás és a szála az időtartamát is hordozza; **a validálás minden köre felkerül** — az utolsó előtt a korábbi körök (`superseded by round-NN` kimenettel), így a bukott kör és a javítás utáni kör is látszik (`rounds: last` csak az utolsót). A futás neve `cycle-NN · round-NN`, a PR körében `· pr`, a megállás-ágon `· STOPPED`; a címkék `alespec`, `cycle-NN`, az ág és az `extra_tags`; a mezők a ciklus, a kör, a commit, az ág, a `dirty` és a kimenet; a linkek a PR és a CI-futás, ha ismertek. Feltöltés után az utolsó kör tesztjeit **a teszt-leltár `TI-…` eseteihez köti**: a tétel futtató parancsának szelektora (`::test_up`, `-Dtest=Osztály#metódus`, `-k`, `-t`) adja a teszt nevét, a fájlja az osztályt — így egy teszt eredményei ciklusokon át egy esetnél gyűlnek. A futások azonosítóit a doc-syncnek is elmenti (`testmo-runs.json`).
+- **`results`** (`after_validate`) — a validálás köreinek `results.json`-jából a `junit` formátumú kategóriák eredményfájljai Testmo **automation run**-okba: **körönként és tesztkategóriánként egy futás, saját forrással** (`unit`, `integration` …, előtte a `source_prefix`, ha meg van adva — a Testmo a futásokat és a trendjeiket forrásonként csoportosítja); a futás és a szála az időtartamát is hordozza; **a validálás minden köre felkerül** — az utolsó előtt a korábbi körök (`superseded by round-NN` kimenettel), így a bukott kör és a javítás utáni kör is látszik (`rounds: last` csak az utolsót). A futás neve `cycle-NN · round-NN`, a PR körében `· pr`, a megállás-ágon `· STOPPED`; a címkék `alespec`, `cycle-NN`, az ág és az `extra_tags`; a mezők a ciklus, a kör, a commit, az ág, a `dirty` és a kimenet; a linkek a PR és a CI-futás, ha ismertek. Feltöltés után az utolsó kör tesztjeit **a teszt-leltár `TI-…` eseteihez köti**: a tétel futtató parancsának szelektora (`::test_up`, `-Dtest=Osztály#metódus`, `-k`, `-t`) adja a teszt nevét, a fájlja az osztályt (a beágyazott osztály, `Külső$Belső`, a külső osztály fájljához tartozik) — így egy teszt eredményei ciklusokon át egy esetnél gyűlnek. A futások azonosítóit a doc-syncnek is elmenti (`testmo-runs.json`).
 
 **A Testmo-tárhely szerkezete** (a `cases` mód):
 
@@ -1034,9 +1302,11 @@ cycles/
 A terv `TS-NN` / `TC-NN` forgatókönyvei **nem** Testmo-esetek: a még nem létező tesztek terve. Egy teszt akkor lesz eset, amikor a doc-sync a leltárba veszi.
 
 - **`cases`** az **`after_doc_sync`**-en — a projekt teszt-leltára (`docs-generated/test-inventory/`, a bemenet `cycle.inventory`) a `Test-inventory` mappába (`inventory_folder`; a meglévő azonos nevű mappát használja), **kategóriánként egy almappával**: `TI-…`-nként **egy** eset (`TI-… — <cím>`), a `ti-…` címke szerint megtalálva, ezért egy újrahasznált teszt soha nem lesz második eset; a tétel lépései lépésenként (az elvárt eredmény az utolsón), a leírásban a cél, a kategória, a környezet, a futtató parancs, a recept, az utolsó futás és a forrás-ciklus; címkék `alespec`, `alespec-inventory`, `ti-…`, a kategória és a forrás-ciklus. A leltárban kivezetett, vagy a leltárban már nem szereplő tétel esete `alespec-retired` (törlés soha). Ugyanekkor a ciklus **utolsó validálási körének eredményeit** a `TI-…` esetekhez köti (az új teszt épp most kapott esetet), és a leltárba visszatérő kézi tesztként átemelt csoport (`TI-M-…`, a `Forrás-csoport` mezője szerint) `TG-NN` esete `alespec-promoted` és `ti-…` címkét kap — a teszt egy élő esettel él. Ha egy `TI-…`-nek kézzel két esete van, a plugin az elsőt frissíti, és figyelmeztet.
-- **`cases`** az **`after_manual_test_plan`**-en — a `manual-test-plan.md` (`/as-manual-test-plan`; a bemenet `cycle.manual`) `TG-NN` csoportjai **kézi tesztesetként** a `cycles / <ciklus mappa> / manual` mappába: a ciklus egyszeri kézi ellenőrzései, amelyeket a tesztelő a Testmóban futtat. A név `TG-NN — <név>`; a csoport lépés-táblájának soronként egy lépés (a lépés és a `curl` / URL hívás → lépés, az elvárt eredmény → elvárt); a leírásban a mód (Tervezett / Megvalósult), mit tesztelünk, az előfeltétel, a környezet indító parancsai, a `.http` blokkok, a takarítás és a lefedett `DoD-NN` / `TS-NN`; címkék: `alespec`, `alespec-manual`, `cycle-NN`, `tg-nn`, `dod-nn`, `from-ts-nn`. A `/as-manual-test-plan` minden futása újra szinkronizál (`TG-NN` szerint: frissítés, `alespec-retired`, törlés soha).
+- **`cases`** az **`after_manual_test_plan`**-en — a `manual-test-plan.md` (`/as-manual-test-plan`; a bemenet `cycle.manual`) `TG-NN` csoportjai **kézi tesztesetként** a `cycles / <ciklus mappa> / manual` mappába: a ciklus egyszeri kézi ellenőrzései, amelyeket a tesztelő a Testmóban futtat. A név `TG-NN — <név>`; a csoport lépés-táblájának soronként egy lépés (a lépés és a `curl` / URL hívás → lépés, az elvárt eredmény → elvárt); a leírásban a mód (Tervezett / Megvalósult), mit tesztelünk, az előfeltétel, a környezet indító parancsai, a `.http` blokkok, a takarítás és a lefedett `DoD-NN` / `TS-NN`; címkék: `alespec`, `alespec-manual`, `cycle-NN`, `tg-nn`, `dod-nn`, `from-ts-nn`. A `/as-manual-test-plan` minden futása újra szinkronizál (`TG-NN` szerint: frissítés, `alespec-retired`, törlés soha). Mindkét `cases`-ponton a változatlan tartalmú esethez nem nyúl (`unchanged`; a HTML-entitásokat feloldva veti össze, ahogy a Testmo tárolja), így az ismételt szinkron nem nyit új esetverziót a Testmo-ban.
 
 A két mód együtt adja a teljes képet, ezért egy Testmo-t használó csapatnak **két példány** kell, ugyanazzal a példánnyal, projekttel és tokennel.
+
+**Több alkalmazás közös Testmo-projektje.** A Testmóban a repository mappái és az automation források projektszintűek, és egy forrás nem tehető mappába. A beállítás ezért megkérdezi, használja-e más alkalmazás is ugyanazt a Testmo-projektet: ha igen, mindkét példány a projekt nevét kapja `folder_root`-nak (a repository: `adam-demo / Test-inventory / <kategória>`, `adam-demo / cycles / <ciklus-mappa> / manual`) és `source_prefix`-nek (a források: `adam-demo-unit`, `adam-demo-integration`) — enélkül két alkalmazás `unit` futásai egy forrásba esnek, és a trendjeik összekeverednek; ha a projekt csak az alkalmazásé, mindkettő üres marad.
 
 **Két feltöltési út** (`uploader`, csak a `results`-nél): **`rest`** (alap) — a plugin maga alakítja a JUnit-et a Testmo teszt-tételévé (a hivatalos CLI szabályai szerint: a kulcs a `<classname>.<name>` sha256-ja, az idő mikroszekundumban, a hiba szövege kiemelt mezőben), és a REST API-t hívja, kötegenként legfeljebb 250 teszttel; **`cli`** — a hivatalos Testmo CLI (`@testmo/testmo-cli`, `cli_version`) egy konténerben (`runtime: auto` = podman, aztán docker; `local` = a gépen lévő `npx`), a kör mappája csak olvasható kötettel, a token csak `-e TESTMO_TOKEN`-nel; a CLI kimenete az `out_dir` `testmo-cli.log`-jába. A két út ugyanazt a futás-alakot adja. A `cases` mód és az összekötés mindig REST.
 
@@ -1048,7 +1318,7 @@ A két mód együtt adja a teljes képet, ezért egy Testmo-t használó csapatn
 
 **Hibakezelés.** Beállítási hiba (hiányzó `instance`, `project_id`, token, ismeretlen `mode`, nem létező `template`) → `FAIL_FATAL` a teendővel. Futás közbeni Testmo-hiba (`401`, `403`, elérhetetlen példány, `5xx`) → `PASS` figyelmeztetéssel (az üzenetben és a `testmo-report.md`-ben); `fail_on_upload_error: true` mellett `FAIL_FATAL`. Hiányzó JUnit-fájl → figyelmeztetés, a többi feltöltődik; egyetlen sincs → `SKIPPED`.
 
-**Titok:** a Testmo API-token (Testmo: a profil, API access), a `.alespec-secrets/`-ben: `TESTMO_05_TOKEN=…`; a második példány ugyanazt a nevet használja. A CI-ben a titok-tárban ugyanezen a néven, tartalékként `TESTMO_TOKEN`-ként. A token csak az `Authorization: Bearer` fejlécbe kerül; parancssorba, naplóba, riportba soha.
+**Titok:** a Testmo API-token (Testmo: a profil, API access), a `.alespec-secrets/`-ben: `QA_TESTMO_TOKEN=…`; a második példány ugyanazt a nevet használja. A CI-ben a titok-tárban ugyanezen a néven, tartalékként `TESTMO_TOKEN`-ként. A token csak az `Authorization: Bearer` fejlécbe kerül; parancssorba, naplóba, riportba soha.
 
 **Két kész példány:**
 
@@ -1062,7 +1332,7 @@ A két mód együtt adja a teljes képet, ezért egy Testmo-t használó csapatn
   "plugin_settings": {
     "mode": "cases",
     "instance": "https://yourcompany.testmo.net", "project_id": "1",
-    "token_env": "TESTMO_05_TOKEN"
+    "token_env": "QA_TESTMO_TOKEN"
   }
 }
 ```
@@ -1076,7 +1346,7 @@ A két mód együtt adja a teljes képet, ezért egy Testmo-t használó csapatn
   "plugin_settings": {
     "mode": "results",
     "instance": "https://yourcompany.testmo.net", "project_id": "1",
-    "token_env": "TESTMO_05_TOKEN", "uploader": "rest"
+    "token_env": "QA_TESTMO_TOKEN", "uploader": "rest"
   }
 }
 ```
@@ -1092,6 +1362,70 @@ A két mód együtt adja a teljes képet, ezért egy Testmo-t használó csapatn
 | `FAIL_FATAL`: a sablon nem létezik | a `template` neve nem egyezik a projekt egyik eset-sablonjával | a sablon neve a Testmo-projekt beállításaiból |
 | `SKIPPED`: nincs JUnit-fájl | a futtatási tábla `Formátum` cellája nem `junit`, vagy a riport nem jött létre | a projekt futtatási táblája (`/as-project-setup`), a teszt-riportolás JUnit-tel |
 | `FAIL_FATAL`: nincs futtató a CLI-hez | `uploader: cli`, de nincs podman / docker (vagy `npx` a `local`-hoz) | a futtató telepítése, vagy `uploader: rest` |
+
+<a id="atlassian-setup"></a>
+
+## Recept: Atlassian-bekötés
+
+Ez a recept lépésenként köti be a projektet a céges Atlassian-környezetbe: a ciklus a munkáját Jirából kapja, a céges tudásbázist és a projekt dokumentumait Confluence-ből olvassa, a jegyeket a ciklus pontjain lépteti, a generált dokumentumokat pedig Confluence-be teszi közzé. Három plugin osztozik a feladaton: a tudásbázisban való **keresés** a gyári [`knowledge-base`](#knowledge-base) pluginnal megy (egy `mcp` típusú plugin: Atlassian MCP-szerver, a fejlesztő saját belépésével, token nélkül), a **Jira** a [`jira`](#jira), az **LLD élő olvasása** és a **közzététel** a [`confluence-docbridge`](#confluence-docbridge) két példányával (`design-input`, `doc-sync`; a `jira` és a `confluence-docbridge` REST, egy közös Atlassian API-tokennel).
+
+**Üres projektben** ez a recept a projekt-beállítás előtt jön: a legelső `/as-project-setup` kérdésére („Akarsz előbb dokumentum-kezelő pluginokat beállítani?”) igennel válaszolsz, a 2–7. lépés a pluginok első futásában megy, és a beállítás második futása már az LLD-ből javasol ([fent](#empty-project)).
+
+**1. A kód.** A három plugin egyike sem része az alap-telepítésnek; a kódjukat a keret repójából kell feltenni:
+
+```bash
+./install-plugin.sh jira confluence-docbridge knowledge-base --path <projekt>
+```
+
+**2. A `conventions.md` sorai.** `/as-project-setup references` — a referenciák interjúja az LLD helyét mindig kérdezi: ha az LLD Confluence-oldal, az `**LLD (Low Level Design):**` sorba az oldal URL-je kerül (például `https://<site>.atlassian.net/wiki/spaces/<KULCS>/pages/<id>/LLD`), és a `design-input` példány onnan olvassa — a HLD-sor ugyanígy. Mellette két Confluence-sort kérdez: a `**Céges tudásbázis:**` sort (a tudásbázis URL-je — Confluence-tér vagy -oldal, wiki, SharePoint-webhely —, egy mondattal, mire való: kódolási, komment- és API-standardok, tervezési szabályok) és a `**Generált dokumentumok a Confluence-ben:**` sort (a projekt Confluence-mappájának vagy szülőoldalának URL-je — a `confluence-docbridge` `doc-sync` példánya e mappa alatt tartja a saját mappáit —, például `https://<site>.atlassian.net/wiki/spaces/<KULCS>/folder/<id>`). Mindkettőre mondható `nincs — <indok>`; ilyenkor a `knowledge-base` csak a ciklushoz megadott oldalakat olvassa (a review-hoz `standard_pages` kell), a `doc-sync` példány pedig `FAIL_FATAL`. A címek így nem a configban állnak: ha a tér vagy a mappa költözik, egy sort kell átírni ([conventions.md](conventions.md)).
+
+**3. Az Atlassian MCP-szerver (a Confluence olvasásához).** Claude Code-on a projekt gyökerében a `.mcp.json`-ba veszed fel az Atlassian MCP-szervert (távoli `http`-szerver, címe `https://mcp.atlassian.com/v2/mcp`; a régi `/v1/` címet kivezetik) a szerver saját leírása szerint (a többi platformon a saját MCP-beállításába: [Ágens-specifikus integráció](platform-integration.md#mcp-servers)), majd újraindítod a munkamenetet — a futó munkamenet az új szervert nem látja. Az első híváskor egyszer belépsz rajta a saját Atlassian-fiókoddal (OAuth): a jóváhagyó oldalon a cég site-ját választod; az olvasáshoz a Read és a Search jog elég. Token nem kell: a `.alespec-secrets/`-be és a configba semmi nem kerül. A szerver `.mcp.json`-beli neve (például `atlassian`) lesz a `knowledge-base` példány `server` beállítása. A belépés személyes, a CI-ben nincs meg — ezért a `knowledge-base` alapértéke `skip_in_ci: true`.
+
+**4. Az Atlassian API-token (a két REST-pluginhoz).** A `jira` és a `confluence-docbridge` egy Atlassian Cloud API-tokennel és a fiók e-mail-címével hív (a token fiókhoz kötött, mindkét termékre jó). Az 5. és a 7. lépés példányainak beállításakor az `/as-project-setup` megkérdezi a változónevek azonosítóját: az első példánynál add meg az `ATLASSIAN`-t (ez az ajánlás) → `ATLASSIAN_USER` / `ATLASSIAN_TOKEN`; a többinél ugyanezt ajánlja, így minden `jira` és `confluence-docbridge` példány ezt az egy párt használja. Az első példány `check`-je üres sorként a `.alespec-secrets/local.env`-be írja őket, és te szerkesztőben egyszer beírod az értékeket. A configba csak a nevek kerülnek, az érték soha. Központi CI mellett a `jira` példányok tokenje és e-mail-címe a CI titok-tárába is kell, ugyanezeken a neveken ([A titkok](#secrets)) — a `confluence-docbridge` CI-ben sosem fut —; a `jira` léptető példányáé mindig, mert a PR körének előellenőrzése a `before_validate` miatt keresi.
+
+**5. A `jira`: egy olvasó és egy léptető példány** (`/as-project-setup plugins`, `jira`). Az interjú első kérdése: a Jira csak a ciklusok forrása, vagy a plugin a jegyeket is léptesse — a második válaszra (Jira-tábla mellett ajánlott) mindkét alábbi példány elkészül, és a merge utáni Done-példány is (`transition: Done`, `after_merge`, `skip_in_ci: true`); az elsőre csak az olvasó.
+
+- **Az olvasó** (`operation: read`, `issues_from: cycle-sources`) a `cycle_open_sources`-ra és a `spec_sources`-ra kötve: a ciklusnyitáskor egy kulcsnál az epic gyerekeit vagy a hivatkozott jegyeket is beolvassa (`issues.json`, `issues.md`), a spec írásakor a story-k leírása a spec forrása.
+- **A léptető** (`operation: transition`, `issues_from: cycle-sources`, `project_key`, `transition_map`): a beállítás a négy ciklus-szakasz státuszát egyenként kérdezi, az ideálissal és egy tartalékkal — `after_cycle_open` → `In Sdd Spec` (tartalék `In Progress`), `before_implement` → `In Sdd Impl` (`In Progress`), `before_validate` → `In Sdd Validate` (`In Progress`), `after_create_pr` → `In Human Review` (`In Review`, vagy egyik sem). A token beírása után a `check` jegytípusonként lekéri a projekt státuszait; ha egy hiányzik, megnevezi a hiányzót és az elérhetőket, és az `/as-project-setup` csak a hibás sorokat kérdezi újra (egy epicnél felajánlja a `skip_issue_types`-ot). A kész config: [`jira` — a ciklus jegyeit léptető példány](#jira).
+
+```json
+{
+  "plugin":   "jira",
+  "enabled":  true,
+  "run":      [ { "point": "cycle_open_sources", "priority": 10 },
+                { "point": "spec_sources", "priority": 10 } ],
+  "teardown": [],
+  "plugin_settings": {
+    "operation": "read", "issues_from": "cycle-sources",
+    "base_url": "https://yourcompany.atlassian.net", "deployment": "cloud",
+    "user_env": "ATLASSIAN_USER", "token_env": "ATLASSIAN_TOKEN"
+  }
+}
+```
+
+**6. A `knowledge-base`: a tudásbázis, a megadott oldalak és a review** (`/as-project-setup plugins`, `knowledge-base`; az interjú a szerver eszközeit listázza). Egy példány elég: az alap-bekötése az öt forrás-pont és a `validate_scan`, ezt az `/as-project-setup` javasolja, és a fejlesztő elhagyhatja a pontokat, amelyekhez a tudásbázisban nincs anyag.
+
+- **A forrás-pontokon** (`cycle_open_sources`, `spec_sources`, `plan_code_sources`, `plan_test_sources`, `implement_sources`) a címet a `**Céges tudásbázis:**` sorból veszi, és pontonként a fázishoz illő szabályokat keresi; a `cycle_open_sources`-on és a `spec_sources`-on a ciklushoz megadott oldalakat is olvassa (a `cycle-sources.md` *Megadott oldalak* táblája). A riport a `kb-sources.md`.
+- **A `validate_scan`-en** a ciklus változását a standardokhoz méri (a `standard_pages` oldalai, vagy a tudásbázisban keresve), az eltérés javítható tétel a javító hurokba. A review-hoz az `on_fatal: ask` keret-mező illik: ha a Confluence nem érhető el, a validálás nem áll meg, hanem kérdez.
+
+A beállítás: `server: atlassian`, a `tools` a szerver keresés- és oldal-lekérés-eszköze (az Atlassian-szerveren `searchConfluence` és `getConfluenceContent`), `max_calls: 10`, `skip_in_ci: true`, és ha a fejlesztő ismeri, a standardok oldalai (`standard_pages`). Feladat-fájl nem kell; `instructions.md` csak a projekt saját fókuszához. A kész config: [`knowledge-base`](#knowledge-base).
+
+**7. A `confluence-docbridge`: a `design-input` és a `doc-sync` példány** (`/as-project-setup plugins`, `confluence-docbridge`). Az interjú első kérdése, mire kell: a ciklus tervezési bemenete, dokumentum-szinkron, vagy mindkettő — ha az LLD Confluence-oldal, a mindkettőt ajánlja, és egymás után elkészül a két példány, közös titoknevekkel.
+
+- **A `design-input`** a tervező forrás-pontokra (`project_setup_sources`, `cycle_open_sources`, `spec_sources`, `plan_code_sources`, `plan_test_sources`) és a `before_doc_sync`-re kötve az LLD- (és HLD-) sorban álló oldalt minden ponton frissen olvassa; a szövege a futás git elől rejtett `pages/` mappájába kerül, a commitolt nyom az oldal verziója. A `check` oldalanként lekéri a címet és a verziót.
+- **A `doc-sync`** az `after_doc_sync`-en (50): az interjú megkérdezi, mit szinkronizáljon (a generált dokumentumokat — ajánlott — és/vagy a teszt-leltárt), a projekt Confluence-mappáját (a `conventions.md` sorába) és a `title_prefix`-et (a projekt nevét ajánlva); a mappa alatt a plugin a `<előtag> — docs-alespec-autogenerated` (és a `<előtag> — testinventory-alespec-autogenerated`) mappát tartja, minden ciklusban ugyanazt. A `check` lekéri a mappát (`401` / `403`: a token vagy a jog; `404`: hibás cím), és megmondja, melyik mappáját hozza létre az első futás.
+
+A kész configok: [`confluence-docbridge`](#confluence-docbridge).
+
+**8. Egy ciklus a bekötés után.**
+
+- **`/as-add-cycles` (01):** a ciklus nyitásakor a fázis elkéri a Jira-bemenetet (egy kulcs — például egy epicé —, kulcslista vagy `nincs`; a feladat szövegében álló kulcsot javasolja) és a megadott oldalakat (Confluence, wiki, SharePoint, …), és megírja a `cycle-sources.md`-t. A `cycle_open_sources`-on az olvasó `jira` bejárja az epic gyerekeit, a `design-input` élőben olvassa az LLD-oldalt (a ciklusok tervezésének alapja), a `knowledge-base` a tudásbázist és a megadott oldalakat olvassa; a talált anyag a roadmap-blokk *Források* sorába kerül. Az `after_cycle_open` a jegyeket `In Sdd Spec`-be lépteti.
+- **`/as-write-spec` (02) és a tervek:** újabb oldalak adhatók (a fázis a `cycle-sources.md`-hez fűzi őket); a `spec_sources` riportjai (a story-k leírása, a tudásbázis üzleti szabályai, a megadott oldalak) a spec forrásai, a spec Források alszakasza megnevezi őket. A terv-írás (`plan_code_sources`, `plan_test_sources`) és a megvalósítás (`implement_sources`) ugyanígy a tudásbázis szabályait kapja; a spec és a tervek az LLD-t a `design-input` friss olvasásából kapják, és ha az oldal a ciklus közben új verziót kapott, egy `⚠` sor jelzi.
+- **A jegyek a pontokkal haladnak:** `before_implement` → `In Sdd Impl`, `before_validate` → `In Sdd Validate`, `after_create_pr` → `In Human Review`. A kimaradt jegy (például egy epic) egy `⚠` sor a fázis záró üzenetében.
+- **`/as-validate` (07):** a `validate_scan`-en a `knowledge-base` standard szerinti review-ja; az eltérést a javító hurok javítja.
+- **`/as-doc-sync` (08):** a `before_doc_sync`-en a `design-input` az eltérés-vizsgálathoz újra olvassa az LLD-t; a zöld kapu után, az `after_doc_sync`-en a `doc-sync` példány a saját mappáiba teszi a `docs-generated/` fő dokumentumait (és ha be van kapcsolva, a leltár-összesítőket), a meglévő oldalakat helyben frissítve. Ha a Confluence nem érhető el, egy `⚠` sor jelzi, a pótlás `--only`-val megy.
+
+Ha egy forrás kiesik, vagy az MCP-belépés lejárt, a fázis megkérdez: [Hibaelhárítás](troubleshooting.md).
 
 ## Lásd még
 

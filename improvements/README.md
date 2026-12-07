@@ -1,90 +1,94 @@
-# `improvements/` — a keret fejlesztésének eszköztára
+# `improvements/` — the framework's development toolkit
 
-Ez a mappa a keret (ale-spec) **saját fejlesztéséhez** kell: a fejlesztési körök fájljai, a
-kört vezető skillek és ágens, a scriptjeik és a telepítőjük. **Nem a termék része:** nem
-települ a célprojektbe, a termék telepítője (`install.sh`, `install.ps1` a repó gyökerében)
-nem nyúl hozzá, és kívül esik a `lang-parity-check.py` és a `product-text-check.py`
-hatókörén. Csak magyarul van, és csak Claude Code-ra.
+This folder is needed for the **own development** of the framework (ale-spec): the files of the
+development rounds, the skills and agent that drive a round, their scripts and their installer.
+**It is not part of the product:** it is not installed into the target project, the product's
+installer (`install.sh`, `install.ps1` in the repo root) does not touch it, and it is outside the
+scope of `lang-parity-check.py` and `product-text-check.py`. It is written in English, and for
+Claude Code only. The skills work in the User's language (English or Hungarian): a round's files
+are in the round's language, fixed by the field name of the list's first header line (`Status:` →
+English, `Állapot:` → Hungarian).
 
-## A mappa szerkezete
+## The folder's structure
 
 ```
 improvements/
-  improvement-cycles/          a körök fájljai: improve-listNN[.M].md + -tasks.md (+ -notes, -validation),
-                               és a hibajavítások: bugfix-<dátum>-<slug>.md + -tasks.md
+  improvement-cycles/          the rounds' files: improve-listNN[.M].md + -tasks.md (+ -notes, -validation),
+                               and the bug fixes: bugfix-<date>-<slug>.md + -tasks.md
   improvement-prompts/
-    asdev-common.md            a nyolc skill közös szabályai (modell-őr, commit-alakok, token, sablon)
-    skills/asdev-*/SKILL.md    a nyolc fejlesztői skill forrása
-    agents/improvement-validator.md   az ellenőrző ágens forrása
+    asdev-common.md            the shared rules of the eight skills (model guard, commit forms, token, template, the two languages' vocabulary)
+    skills/asdev-*/SKILL.md    the source of the eight developer skills
+    agents/improvement-validator.md   the source of the checking agent
   scripts/
-    improvement-status.py      az állapot-tábla generálása és ellenőrzése
-    improvement-gate.py        a kapuk: next-number, can-implement, can-merge (zöld keret-teszt futással), issues (a Forrás: sor), release-issues (a kiadás javított issue-i)
-  meta-improve-prompts.md      a tudásbázis: a workflow, a prompt-fájlok, a tervezési elvek, a szabályok
-  framework-development.md     a fejlesztési folyamat: a két szakasz, az ellenőrzések, a státuszok, a kiadás, a keret tesztjei
-  improvement-status.md        generált tábla: melyik kör hol tart
-  improvement-history.json     a régi, szabad szövegű fejlécű körök rögzített sorai
-  install.sh                   a skillek és az ágens telepítője
-  README.md                    ez a fájl
+    improvement-status.py      generating and checking the status table
+    improvement-gate.py        the gates: next-number, can-implement, can-merge (with a green framework-test run), issues (the Source: line), release-issues (the issues fixed in a release)
+  meta-improve-prompts.md      the knowledge base: the workflow, the prompt files, the design principles, the rules
+  meta-improve-history-hu.md   the rounds' history (Hungarian archive), read only by search
+  framework-development.md     the development process: the two stages, the checks, the statuses, the release, the framework's tests
+  improvement-status.md        generated table: where each round stands
+  improvement-history.json     the fixed rows of the old rounds with free-text headers
+  install.sh                   the installer of the skills and the agent
+  README.md                    this file
 ```
 
-## A nyolc skill és a sorrendjük
+## The eight skills and their order
 
 ```
   /asdev-create-improvement-spec ─┐
   /asdev-create-plugin ───────────┤
   /asdev-report-bug ──────────────┼─→ /asdev-validate-improvement ─→ /clear ─→ /asdev-impl-improvement-from-spec ─→ /asdev-merge-and-release
-  /asdev-create-spec-from-issue ──┘        (mindig a második lépés)
+  /asdev-create-spec-from-issue ──┘        (always the second step)
 
-  /asdev-brainstorm  — bármikor, a kör előtt: beszélgetés a keretről; ha kör lesz belőle,
-                       a felvétel parancsát adja (/asdev-create-improvement-spec brainstorm: NN)
+  /asdev-brainstorm  — any time, before the round: a conversation about the framework; if it becomes a round,
+                       it gives the intake command (/asdev-create-improvement-spec brainstorm: NN)
 ```
 
-| skill | mit csinál | státusz utána |
+| skill | what it does | status after |
 |---|---|---|
-| `/asdev-create-improvement-spec [cél]` | frissíti a `main`-t, felajánlja a következő sorszámot (vagy egy alsorszámot), ágat nyit (`improve-listNN`), megírja a listát és a `-tasks.md`-t a Dokumentáció szakasszal, commitol | `Specifikáció alatt` |
-| `/asdev-create-plugin [név és cél]` | új gyári plugin: egy kör felvétele plugin-szabásra — csak `command` típus (egy `mcp` / `agent` igény a gyári plugin egy példánya, egy parancssor a `command` példánya); a plugin kérdései (név, pont, a négy státusz szabálya, a stabil `id`, a `check`, a `plugin_settings`, a titkok nevei), a lista szokásos csomagjai (a plugin fájljai a `templates/` mintájára, T0-esetek, a `plugins.md` sora); a végrehajtás a szokásos úton | `Specifikáció alatt` |
-| `/asdev-report-bug [leírás]` | bekéri a hiba adatait, reprodukálja a mai `main`-en, `bugfix/<slug>` ágat nyit, javítási listát ír, commitol | `Specifikáció alatt` |
-| `/asdev-create-spec-from-issue <URL\|fájl>` | egy GitHub-issue-ból (vagy issue-fájlból) ugyanezt; a jelentés verzióját a mai `main`-nel veti össze; megerősítés után felteszi az issue címkéit és az `in-progress` címkét egy „felvéve” kommenttel; a fejlécbe a `Forrás:` sor kerül | `Specifikáció alatt` |
-| `/asdev-brainstorm [téma \| NN]` | beszélgetés a keretről: ötletelés, kérdés, hogy mi hogyan működik — a forrásból, `fájl:sor`-ral; csak a gitignore-olt munkafájlját írja (`improvements/brainstorm/NN-<slug>.md`), nem commitol; ha kör lesz belőle, kész `/asdev-create-improvement-spec` parancsot ad | — |
-| `/asdev-validate-improvement <lista>` | az `improvement-validator` ágenssel friss szemmel ellenőrizteti a listát, a javíthatót javítja, a többit megkérdezi, commitol | `Végrehajtásra kész` |
-| `/asdev-impl-improvement-from-spec <lista>` | a kapu (`can-implement`) után csomagonként végrehajt, pipál, commitol; a kör végén a keret tesztjét futtatja a kör tervével (piros futással megáll); megszakadás után ugyanez a parancs folytatja | `Végrehajtás alatt` → `Végrehajtás kész` |
-| `/asdev-merge-and-release <lista>` | a kapu (`can-merge`, zöld keret-teszt futást is kér) után a `main`-be olvaszt, frissíti a táblát; a lista `Forrás:` sorának issue-it lezárja (`completed`, komment a merge-SHA-val); kérésre kiadást készít verziószám-ajánlással; push, release és az issue-lépések csak megerősítéssel | `Master merge kész` |
+| `/asdev-create-improvement-spec [goal]` | updates `main`, offers the next number (or a sub-number), opens a branch (`improve-listNN`), writes the list and the `-tasks.md` with the Documentation section, commits | `In specification` (`Specifikáció alatt`) |
+| `/asdev-create-plugin [name and goal]` | a new factory plugin: taking up a round tailored to a plugin — `command` type only (an `mcp` / `agent` need is an instance of the factory plugin, a command line is an instance of `command`); the plugin's questions (name, point, the rule of the four statuses, the stable `id`, the `check`, the `plugin_settings`, the names of the secrets), the list's usual packages (the plugin's files modelled on `templates/`, T0 cases, the `plugins.md` row); the implementation follows the usual path | `In specification` |
+| `/asdev-report-bug [description]` | asks for the bug's details, reproduces it on today's `main`, opens a `bugfix/<slug>` branch, writes a fix list, commits | `In specification` |
+| `/asdev-create-spec-from-issue <URL\|file>` | the same from a GitHub issue (or an issue file); compares the report's version with today's `main`; after confirmation it sets the issue's labels and the `in-progress` label with a "taken up" comment; the `Source:` line goes into the header | `In specification` |
+| `/asdev-brainstorm [topic \| NN]` | a conversation about the framework: brainstorming, a question, how something works — from the source, with `file:line`; it writes only its gitignored working file (`improvements/brainstorm/NN-<slug>.md`), does not commit; if it becomes a round, it gives a ready `/asdev-create-improvement-spec` command | — |
+| `/asdev-validate-improvement <list>` | has the list checked with fresh eyes by the `improvement-validator` agent, fixes what is fixable, asks about the rest, commits | `Ready for implementation` (`Végrehajtásra kész`) |
+| `/asdev-impl-improvement-from-spec <list>` | after the gate (`can-implement`) implements package by package, ticks, commits; at the end of the round it runs the framework test with the round's plan (stops on a red run); after an interruption the same command resumes | `In implementation` (`Végrehajtás alatt`) → `Implementation done` (`Végrehajtás kész`) |
+| `/asdev-merge-and-release <list>` | after the gate (`can-merge`, also asks for a green framework-test run) merges into `main`, updates the table; closes the issues of the list's `Source:` line (`completed`, a comment with the merge SHA); on request prepares a release with a version-number proposal; push, release and the issue steps only with confirmation | `Merged to main` (`Master merge kész`) |
 
-A skillek **csak kézi hívásra** futnak (`disable-model-invocation: true`) — magától egyik sem
-indul. A specifikáló skillek (`create`, `create-plugin`, `report-bug`, `from-issue`, `validate`) csak a kör
-fájljait és az állapot-táblát írják, a beszélgető `brainstorm` csak a saját munkafájlját. A validálás után, a végrehajtás előtt `/clear` kell, hogy
-az `impl` friss kontextussal induljon.
+The skills run **only on a manual call** (`disable-model-invocation: true`) — none of them starts
+on its own. The specifying skills (`create`, `create-plugin`, `report-bug`, `from-issue`, `validate`) write only the round's
+files and the status table, the conversational `brainstorm` only its own working file. After validation, before implementation, `/clear` is needed so that
+`impl` starts with a fresh context.
 
-## Telepítés
+## Installation
 
 ```bash
-improvements/install.sh            # szimbolikus linkkel: a forrás szerkesztése azonnal él
-improvements/install.sh --copy     # másolással
-improvements/install.sh --force    # egy idegen, azonos nevű skillt / ágenst is felülír
+improvements/install.sh            # with a symbolic link: editing the source takes effect immediately
+improvements/install.sh --copy     # by copying
+improvements/install.sh --force    # also overwrites a foreign skill / agent of the same name
 ```
 
-A telepítő a repó `.claude/skills/` és `.claude/agents/` mappájába telepít (a `.gitignore`
-kizárja őket), a saját korábbi telepítését mindig frissíti, és a munkamenet modelljét a
-`.claude/settings.local.json`-ba írja. A skillek egy **új** Claude Code munkamenetben jelennek meg.
+The installer installs into the repo's `.claude/skills/` and `.claude/agents/` folders (`.gitignore`
+excludes them), always updates its own earlier installation, and writes the session's model into
+`.claude/settings.local.json`. The skills appear in a **new** Claude Code session.
 
-## A modell: mindig Opus 5.5
+## The model: always Opus 5.5
 
-A skillek és az ágens frontmatterében `model: claude-opus-5-5` áll — a skillnél ez csak az első
-körre szól, ezért a telepítő a munkamenet modelljét is beállítja (`"model": "claude-opus-5-5"`
-a `.claude/settings.local.json`-ban), és minden skill minden lépése előtt ellenőrzi a saját
-modelljét: ha nem Opus 5.5, megáll, és a `/model claude-opus-5-5` parancsot ajánlja.
+The frontmatter of the skills and the agent says `model: claude-opus-5-5` — for a skill this applies only to
+the first turn, so the installer also sets the session's model (`"model": "claude-opus-5-5"`
+in `.claude/settings.local.json`), and every skill checks its own model before every step:
+if it is not Opus 5.5, it stops and recommends the `/model claude-opus-5-5` command.
 
-## A kapuk és a tábla
+## The gates and the table
 
 ```bash
-python3 improvements/scripts/improvement-status.py           # a tábla újragenerálása
-python3 improvements/scripts/improvement-status.py --check   # minden kör-commit előtt
+python3 improvements/scripts/improvement-status.py           # regenerating the table
+python3 improvements/scripts/improvement-status.py --check   # before every round commit
 python3 improvements/scripts/improvement-gate.py next-number [--under N]
-python3 improvements/scripts/improvement-gate.py can-implement <lista>
-python3 improvements/scripts/improvement-gate.py can-merge <lista>      # a terv típusa szerinti zöld tests/run-framework-test.py futást is kér
-python3 improvements/scripts/improvement-gate.py issues <lista>         # a fejléc `Forrás:` sorának issue-URL-jei
-python3 improvements/scripts/improvement-gate.py release-issues <címke> # a címke óta beolvasztott körök issue-i (a kiadási jegyzethez)
+python3 improvements/scripts/improvement-gate.py can-implement <list>
+python3 improvements/scripts/improvement-gate.py can-merge <list>      # also asks for a green tests/run-framework-test.py run matching the plan's type
+python3 improvements/scripts/improvement-gate.py issues <list>         # the issue URLs of the header's `Source:` line
+python3 improvements/scripts/improvement-gate.py release-issues <tag>  # the issues of the rounds merged since the tag (for the release notes)
 ```
 
-A folyamat részletei: `framework-development.md`; a szabályok és a tudásbázis:
-`meta-improve-prompts.md`.
+The details of the process: `framework-development.md`; the rules and the knowledge base:
+`meta-improve-prompts.md`; the rounds' history: `meta-improve-history-hu.md` (Hungarian, read by search).

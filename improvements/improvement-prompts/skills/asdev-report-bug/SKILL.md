@@ -1,79 +1,81 @@
 ---
 name: asdev-report-bug
-description: A keret egy hibájának felvétele hibajavító körként — frissíti a main-t, bekéri az elérhető információt, reprodukálja a hibát a mai main-en, bugfix/<slug> ágat nyit, és megírja a javítási listát (bugfix-<dátum>-<slug>.md + -tasks.md). Státusz → Specifikáció alatt.
+description: Intake of a framework bug as a bug-fix round — updates main, asks for the available information, reproduces the bug on today's main, opens a bugfix/<slug> branch, and writes the fix list (bugfix-<date>-<slug>.md + -tasks.md). Status → In specification.
 model: claude-opus-5-5
 disable-model-invocation: true
-argument-hint: "[a hiba rövid leírása]"
+argument-hint: "[short description of the bug]"
 ---
 
-# asdev-report-bug — hibajavító kör felvétele
+# asdev-report-bug — intake of a bug-fix round
 
-A keret (ale-spec) saját hibáját veszed fel egy rövidebb, de a fő körrel azonos formátumú
-listába, hogy utána a `validate` és az `impl` változatlanul fusson rajta. (A célprojekt
-hibáját a termék `as-report-bug`-ja rögzíti — az más.)
+You take up a bug of the framework (ale-spec) itself in a shorter list with the same format as
+a main round, so that `validate` and `impl` then run on it unchanged. (A bug of the target
+project is recorded by the product's `as-report-bug` — that is something else.)
 
-**Minden lépés előtt — a Felhasználó minden válasza után is — a modell-őr**
-(`improvements/improvement-prompts/asdev-common.md` 1.): ha nem `claude-opus-5-5` vagy, állj meg.
+**Before every step — after every answer of the User too — the model guard**
+(`improvements/improvement-prompts/asdev-common.md` 1.): if you are not `claude-opus-5-5`, stop.
 
-## 1. Beolvasás
+## 1. Reading
 
-`improvements/improvement-prompts/asdev-common.md` (a hibajavítás sablonja a 6. pontban); a
-meta-prompt (`improvements/meta-improve-prompts.md`) **Feladatod** szakasza és a hibajelentésekről
-szóló bekezdése; `improvements/framework-development.md`.
+`improvements/improvement-prompts/asdev-common.md` (the round's language and vocabulary in 2.
+and 4., the bug-fix template in 6.); from the meta-prompt (`improvements/meta-improve-prompts.md`)
+the **Your task** section and its paragraph about defect reports from projects;
+`improvements/framework-development.md`.
 
-## 2. A `main` frissítése
+## 2. Updating `main`
 
 ```bash
-git status --porcelain     # ha nem üres: állj meg — „a munkakönyvtár nem tiszta”
+git status --porcelain     # if not empty: stop — "the working tree is not clean"
 git switch main && git pull --ff-only
 ```
 
-## 3. Az információ
+## 3. The information
 
-Kérd be — egyszerre egy kérdéssel, és csak azt, ami még hiányzik (az argumentumból és a
-munkamenetből vedd, ami megvan):
+Ask for it — one question at a time, and only what is still missing (take what is there from
+the argument and the session):
 
-- mi történt, és mi lett volna a helyes viselkedés;
-- hogyan reprodukálható (parancs, bemenet, platform);
-- melyik keret-verzión látszott (címke, ág, commit — ha ismert);
-- ha tudja: melyik fájl, script vagy skill érintett.
+- what happened, and what the correct behaviour would have been;
+- how it can be reproduced (command, input, platform);
+- on which framework version it showed (tag, branch, commit — if known);
+- if they know: which file, script or skill is affected.
 
-Utána **mérj**: reprodukáld a hibát a mai `main`-en (a scratchpadben, próba-projekttel, ha
-kell), és keresd meg a forrását (`grep -n`, `git log -S`). Ha a mai `main`-en a hiba nem
-jön elő, mondd meg (melyik commit javította), és kérdezd meg, kell-e mégis lista.
+Then **measure**: reproduce the bug on today's `main` (in the scratchpad, with a trial project
+if needed), and find its source (`grep -n`, `git log -S`). If the bug does not appear on
+today's `main`, say so (which commit fixed it), and ask whether a list is still needed.
 
-## 4. A név, az ág és a két fájl
+## 4. The name, the branch and the two files
 
-Ajánlj egy `<slug>`-ot (`[a-z0-9-]`, rövid, a hibát nevezi meg), és kérdezd meg, jó-e.
+Recommend a `<slug>` (`[a-z0-9-]`, short, naming the bug), and ask whether it is good.
 
 ```bash
 git switch -c bugfix/<slug>
 ```
 
-Írd meg a `improvements/improvement-cycles/bugfix-<ma>-<slug>.md`-t és a `-tasks.md`-t a
-hibajavítás sablonja szerint: fejléc (`Specifikáció alatt`, `Branch:` `bugfix/<slug>`),
-hatókör, **mért állapot** (a reprodukció és a forrás, fájl:sor), döntések, csomag(ok),
-próbák (köztük a hibát reprodukáló próba), alattuk a **6.1 Tesztelés** (a `framework-test`
-blokk — `type: auto`, `e2e` csak kérésre — és a `python3 tests/run-framework-test.py --auto
---dry-run --plan <lista>` kimenete, mint a fő körnél), napló, végrehajtási utasítás,
-**Dokumentáció** (grep-méréssel, mint a fő körnél). Ami nem dönthető el méréssel, az kérdés — kontextussal.
+Write `improvements/improvement-cycles/bugfix-<today>-<slug>.md` and the `-tasks.md` by the
+bug-fix template, in the User's language: header (`In specification` / `Specifikáció alatt`,
+`Branch:` `bugfix/<slug>`), scope, **measured state** (the reproduction and the source,
+file:line), decisions, package(s), tests (including the test that reproduces the bug), below
+them **6.1 Testing** (the `framework-test` block — `type: auto`, `e2e` only on request — and
+the output of `python3 tests/run-framework-test.py --auto --dry-run --plan <list>`, as for a
+main round), log, execution instructions, **Documentation** (with grep measurement, as for a
+main round). What cannot be decided by measurement is a question — with context.
 
-A specifikálás alatt csak ezt a két fájlt és az állapot-táblát írod.
+During specification you write only these two files and the status table.
 
-## 5. A felvételi commit
+## 5. The intake commit
 
 ```bash
 python3 improvements/scripts/improvement-status.py
 python3 improvements/scripts/improvement-status.py --check
-git add improvements/improvement-cycles/bugfix-<ma>-<slug>.md improvements/improvement-cycles/bugfix-<ma>-<slug>-tasks.md improvements/improvement-status.md
-git commit -m "docs: bugfix-<slug> — felvétel"
+git add improvements/improvement-cycles/bugfix-<today>-<slug>.md improvements/improvement-cycles/bugfix-<today>-<slug>-tasks.md improvements/improvement-status.md
+git commit -m "docs: bugfix-<slug> — intake"      # Hungarian round: "docs: bugfix-<slug> — felvétel"
 ```
 
-Push nincs.
+No push.
 
-## 6. Záró üzenet
+## 6. Closing message
 
-- a két fájl, az ág, a commit; a tábla „Hibajavítások” részében a sor;
-- a következő lépés: `/asdev-validate-improvement bugfix-<ma>-<slug>`.
+- the two files, the branch, the commit; the row in the "Bug fixes" part of the table;
+- the next step: `/asdev-validate-improvement bugfix-<today>-<slug>`.
 
-Itt **nem** ajánlasz `/clear`-t.
+Do **not** recommend `/clear` here.

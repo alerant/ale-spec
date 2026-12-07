@@ -18,6 +18,10 @@ Tartalom:
   · `parse_drift_file`, `cycle_drifts` — a drift-fájlok (`spec-drift-NN.md`,
     `plan-drift-NN.md`, a `tasks.md` `## drift-NN` szekciói);
   · `split_cells`, `strip_cell`, `parse_matrix` — a gépi futtatási tábla;
+  · `lld_pointer`, `knowledge_base_pointer`, `confluence_publish_target` — a `conventions.md`
+    `## Projekt referenciák` szakaszának mutatói (az LLD, a céges tudásbázis, a közzétételi cél);
+  · `cycle_sources` — a ciklus forrásfájlja (`cycle-sources.md`): a *Jira-jegyek* és a
+    *Megadott oldalak* táblája (a `jira` plugin, a forrás-pontok és a fázisok közös olvasója);
   · `split_commands` — egy cella parancsai `;` mentén, idézőjel-tudatosan;
   · `lint_run_table` — a cellák statikus ellenőrzése futtatás nélkül
     (`G1`–`G6`, `S1`), a tábla MINDEN során, fázis-szűrés nélkül;
@@ -1565,11 +1569,11 @@ def lint_run_table(text, section=None):
                     "uzenet": message, "javaslat": SONAR_ADVICE if code == "G7" else ADVICE})
         # PR1 — az `Előkészítés` / `Takarítás` cellában hivatkozott szkript létezik és futtatható
         for key in ("elokeszites", "takaritas"):
-            for script, problem in _script_problems(row.get(key) or ""):
+            for script, kind, problem in _script_problems(row.get(key) or ""):
                 findings.append({
                     "sor": row["_sor"], "kategoria": row["kategoria"], "oszlop": CELL_LABELS[key],
                     "szabaly": "PR1", "sulyossag": MUST, "szkript": script,
-                    "hianyzik": problem == "nem létezik",
+                    "hianyzik": kind == "missing",
                     "uzenet": ui("dp_w_script", script=script, problem=problem),
                     "javaslat": ui("dp_d_stack_script")})
         # PR2 — régi, `Előkészítés` oszlop nélküli tábla, az `Előfeltétel` stacket indít
@@ -1587,8 +1591,9 @@ STACK_START_RE = re.compile(r"(docker|podman)[- ]compose\b[^;|]*\bup\b|\bcompose
 
 
 def _script_problems(cell):
-    """[(szkript, probléma)] — a cella szkript-hivatkozásai, amelyek nem léteznek, vagy
-    közvetlen hívásnál nem futtathatók. Csak a kérdésesen fájl-útvonalú tokeneket nézi."""
+    """[(szkript, fajta, probléma)] — a cella szkript-hivatkozásai, amelyek nem léteznek, vagy
+    közvetlen hívásnál nem futtathatók. A `fajta` nyelvfüggetlen (`missing` · `not_executable`),
+    a `probléma` a felület nyelvén. Csak a kérdésesen fájl-útvonalú tokeneket nézi."""
     out = []
     for cmd in split_commands(cell):
         try:
@@ -1602,9 +1607,9 @@ def _script_problems(cell):
                 continue
             path = Path(tok)
             if not path.exists():
-                out.append((tok, ui("dp_c066")))
+                out.append((tok, "missing", ui("dp_c066")))
             elif pos == 0 and not os.access(path, os.X_OK):
-                out.append((tok, ui("dp_c067")))
+                out.append((tok, "not_executable", ui("dp_c067")))
     return out
 
 
@@ -1733,21 +1738,36 @@ def deploy_gate_active(info):
                            or info.get("trial_status") in ("ready", "planned", "needed"))
 
 
-_LLD_LINE_RE = re.compile(r"^\s*[-*]\s*\*\*LLD\b[^*]*:\*\*[ \t]*(.*)$", re.MULTILINE)
-_NO_POINTER_RE = re.compile(r"^(?:|[-—–]|n/?a|nincs\b.*|még nincs\b.*|none\b.*|not yet\b.*|not provided\b.*|"
-                            r"`?undecided`?.*|_\(.*)$", re.IGNORECASE)
 
 
 def lld_pointer(conventions_text):
     """A `## Projekt referenciák` (`cv_references`) szakasz `LLD` sorának mutatója — vagy None, ha a sor
     hiányzik, üres, sablon-helyőrző (`_(…)_`), `—`, `undecided`, vagy „nincs / még nincs”. Az
-    `/as-add-cycles` addig nem indul, amíg nincs megadva: a ciklusok tervezése ebből indul."""
+    `/as-add-cycles` addig nem indul, amíg nincs megadva: a ciklusok tervezése ebből indul. A sor alatti
+    felsorolás (több Confluence-oldal) is mutató: ilyenkor az első eleme."""
+    return _reference_pointer(conventions_text, "lld")
+
+
+def _reference_pointer(conventions_text, kind):
+    """A `cv_references` szakasz egy mutató-sora; az olvasó az `alespec_plugin`-é (a `command` plugin
+    csak azt importálhatja), a keret a szakasz törzsét adja át neki."""
+    import alespec_plugin
     body = section_body(conventions_text or "", _section_title("cv_references"))
-    m = _LLD_LINE_RE.search(body)
-    if not m:
-        return None
-    value = m.group(1).strip()
-    return None if _NO_POINTER_RE.match(value) else value
+    return alespec_plugin.reference_pointer(body, kind)
+
+
+def knowledge_base_pointer(conventions_text):
+    """A `## Projekt referenciák` szakasz *Céges tudásbázis* / *Company knowledge base* sorának mutatója
+    (egy Confluence-tér vagy -oldal, wiki, SharePoint-webhely URL-je, vagy egy útvonal) — vagy None (hiányzó sor, helyőrző, `—`,
+    `undecided`, „nincs”). A `knowledge-base` plugin (a forrás-pontok és a review) innen veszi a címet."""
+    return _reference_pointer(conventions_text, "knowledge_base")
+
+
+def confluence_publish_target(conventions_text):
+    """A `## Projekt referenciák` szakasz *Generált dokumentumok a Confluence-ben* / *Generated docs in
+    Confluence* sorának mutatója (a projekt Confluence-mappájának vagy szülőoldalának URL-je) — vagy None.
+    A `confluence-docbridge` plugin `doc-sync` példánya e mappa alatti saját mappáiba teszi fel a `docs-generated/` dokumentumait."""
+    return _reference_pointer(conventions_text, "publish")
 
 
 def test_conventions_state(root="."):
@@ -1802,6 +1822,21 @@ _FORMAT_LABELS = ("Konvenciók formátuma", "Conventions format")
 # `command` példányai (a `conventions-check.py upgrade --apply` a tábla soraiból példányt hoz
 # létre, és törli a szakaszt).
 CONVENTIONS_FORMAT = 8
+
+# A félkész `conventions.md` állapotmezője — mindig angolul, a projekt nyelvétől függetlenül: egy
+# üres projektben a plugin-beállítás (`/as-project-setup plugins` / `<példány>`) hozza létre a fájlt
+# a saját soraival, ezzel a mezővel; a projekt-beállítás a minőségi ellenőrzés után törli. Amíg áll,
+# a `main-ahead-check.py` minden fázist megállít (a `/as-project-setup` átmegy).
+SETUP_STATE_FIELD = "Setup state"
+SETUP_PLUGINS_ONLY = "plugins-only"
+_SETUP_STATE_RE = re.compile(r"^\s*[-*]?\s*\*\*" + re.escape(SETUP_STATE_FIELD) + r":\*\*[ \t]*`?([\w-]+)",
+                             re.MULTILINE)
+
+
+def setup_state(conventions_text):
+    """A `**Setup state:**` mező értéke (pl. `plugins-only`), vagy None, ha a mező nincs (a kész fájl)."""
+    m = _SETUP_STATE_RE.search(conventions_text or "")
+    return m.group(1) if m else None
 
 
 def format_marker(conventions_text):
@@ -2522,3 +2557,14 @@ def inventory_categories(conventions_text):
 def manual_categories(conventions_text):
     """A minta nélküli (kézi) kategóriák nevei."""
     return {c for c, v in inventory_categories(conventions_text).items() if not v["globs"]}
+
+
+# ── a ciklus forrásfájlja: `cycle-sources.md` ─────────────────────────────────
+def cycle_sources(source):
+    """A ciklus forrásfájlja (`specs/cycle-NN-<név>/cycle-sources.md`, a mappája vagy a szövege) →
+    `{"jira": [{"key", "type", "title", "role"}], "pages": [{"url", "title", "purpose",
+    "phase"}]}`; a `role` nyelvfüggetlen kulcs (`main` · `child` · `linked` · `given`). Hiányzó
+    fájl → None. Az olvasó az `alespec_plugin`-é (a `command` plugin csak azt importálhatja);
+    a keret ugyanezt hívja, így a pluginok és a fázisok ugyanazt a táblát látják."""
+    import alespec_plugin
+    return alespec_plugin.cycle_sources(source)

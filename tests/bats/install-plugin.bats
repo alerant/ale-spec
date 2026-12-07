@@ -56,13 +56,14 @@ reg_plugins() {
     assert_output_has "$(basename "$d")"
   done
   for p in sonar-local mcp agent; do
-    printf '%s\n' "$output" | grep -E "^ +[0-9]+ +$p +[a-z]+ +[0-9.]+ +installed \(1\.0\.0\)$"
+    printf '%s\n' "$output" | grep -E "^ +[0-9]+ +$p +[a-z]+ +([0-9.]+) +installed \(\1\)$"
   done
   printf '%s\n' "$output" | grep -E "^ +[0-9]+ +semgrep +command +[0-9.]+$"
   [[ "$output" != *"[ ]"* ]]
   # nem írt semmit, a history-t sem
   [ ! -e "$SRC/history" ]
-  [ ! -e "$PROJ/.alespec-plugins" ]
+  # a .alespec-plugins/ mappában csak a keret telepítőjének README-je
+  [ "$(ls -A "$PROJ/.alespec-plugins")" = "README.md" ]
 }
 
 # @case T1-203 switches=--list
@@ -71,13 +72,15 @@ reg_plugins() {
   run "$PLUGIN" --list --path "$PROJ"
   assert_status 0
   assert_output_has "Installed platforms: claude, codex"
-  assert_output_has "installed: claude, codex (1.0.0)"
-  sed -i 's/"version": "1.0.0"/"version": "1.1.0"/' "$SRC/prompts/plugins/mcp/plugin.json"
+  v=$(sed -n 's/.*"version": "\([0-9.]*\)".*/\1/p' "$SRC/prompts/plugins/mcp/plugin.json")
+  va=$(sed -n 's/.*"version": "\([0-9.]*\)".*/\1/p' "$SRC/prompts/plugins/agent/plugin.json")
+  assert_output_has "installed: claude, codex ($v)"
+  sed -i "s/\"version\": \"$v\"/\"version\": \"9.9.9\"/" "$SRC/prompts/plugins/mcp/plugin.json"
   rm -rf "$PROJ/.codex/scripts/plugins/agent"
   run "$PLUGIN" --list --path "$PROJ"
   assert_status 0
-  assert_output_has "installed: claude, codex (1.0.0, 1.1.0 available)"
-  assert_output_has "installed: claude (1.0.0); not on: codex"
+  assert_output_has "installed: claude, codex ($v, 9.9.9 available)"
+  assert_output_has "installed: claude ($va); not on: codex"
 }
 
 # @case T1-204 switches=--path errors="The target folder does not exist"
@@ -96,8 +99,8 @@ reg_plugins() {
   [ "$(reg_plugins .claude/alespec-install.json)" = "agent,mcp,semgrep,sonar-local,webhook" ]
   [ "$(reg_plugins .codex/alespec-install.json)" = "agent,mcp,semgrep,sonar-local,webhook" ]
   grep -q '".claude/scripts/plugins/semgrep/run.py"' "$PROJ/.claude/alespec-install.json"
-  # a példányt nem a telepítő hozza létre
-  [ ! -e "$PROJ/.alespec-plugins" ]
+  # a példányt nem a telepítő hozza létre: a mappában csak a keret README-je
+  [ "$(ls -A "$PROJ/.alespec-plugins")" = "README.md" ]
   run "$PLUGIN" --list --path "$PROJ/nincs"
   assert_status 1
   assert_output_has "The target folder does not exist"
@@ -205,14 +208,16 @@ reg_plugins() {
   [ -f "$PROJ/.claude/scripts/plugins/fk-env/run.py" ]
 }
 
-# @case T1-210 errors="already installed on every platform"
-@test "T1-210 interaktív: a history mappája, csak a nem telepített jelölhető, minden platformra; history vissza" {
+# @case T1-210 errors="is up to date — nothing to install or update."
+@test "T1-210 interaktív: a history mappája, két jelölő-oszlop (Install, Update), a naprakész nem jelölhető, minden platformra; history vissza" {
   framework claude codex
   printf '# h\nLAST_PROJECT_PATH=%s\nLAST_PLATFORM=claude\n' "$PROJ" > "$SRC/history"
   run bash -c "printf '%s\n' '' $(pnum mcp) $(pnum semgrep) $(pnum webhook) $(pnum webhook) '' y | '$PLUGIN'"
   assert_status 0
   assert_output_has "Last installation location: $PROJ"
-  assert_output_has "mcp is already installed on every platform."
+  assert_output_has "Install Update"
+  assert_output_has "up to date"
+  assert_output_has "mcp is up to date — nothing to install or update."
   assert_output_has "[x]"
   assert_output_has "Install (code only): semgrep"
   assert_output_has "semgrep 1.0.0 installed (code only) into: claude, codex"

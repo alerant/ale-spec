@@ -30,12 +30,10 @@ Adaptive Card).
 
 ## 3. `url_env` — the name of the secret
 
-The webhook URL is a credential: only its variable NAME goes into the config. Propose the name
-`<INSTANCE>_<NN>_WEBHOOK_URL` — the instance's name part in capitals with `-` → `_`, and its
-sequence number, e.g. instance `03-team-slack` → `TEAM_SLACK_03_WEBHOOK_URL`. The developer may
-override it. Then tell them where the value goes (do not ask for it):
+The webhook URL is a credential: only its variable NAME goes into the config. The name comes
+from the identifier question of `/as-project-setup` (always asked; the names are `<IDENTIFIER>_<NAME>`, no sequence number), ending `_WEBHOOK_URL`, e.g. identifier `TEAM_SLACK` → `TEAM_SLACK_WEBHOOK_URL`. Then tell them where the value goes (do not ask for it):
 
-- locally: `.alespec-secrets/local.env` (git-ignored; create it if missing), one line `TEAM_SLACK_03_WEBHOOK_URL=https://...`;
+- locally: `.alespec-secrets/local.env` (git-ignored; create it if missing), one line `TEAM_SLACK_WEBHOOK_URL=https://...`;
 - on CI: the CI secret store, exposed to the job as the environment variable of the same name.
 
 ## 4. `text` and `title` (optional)

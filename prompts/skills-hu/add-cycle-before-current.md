@@ -117,6 +117,8 @@ Az új ágon, a `opened.folder` mappában a **`cycle-design-input.md`** (a `02` 
 <!-- INCLUDE:lang/add-cycle-before-current.md#design-input-sablon -->
 ```
 
+**A ciklus bemenete és forrásai** (csak teljes flow-nál; a quick-flow nem kap forrás-pontot): a roadmap-bejegyzés előtt a `01` *A ciklus bemenete és forrásai* szakasza szerint — ha a `cycle_open_sources` pontra példány van kötve, a Jira-bemenet és a megadott oldalak kérdése, a `<opened.folder>/cycle-sources.md`, majd `python3 <platform-scripts-mappa>/plugin-run.py --point cycle_open_sources --cycle-dir <opened.folder>`; a riportok a ciklus-blokk forrásai, és a blokkba a `**<sec:cycle_open_sources>:**` mező kerül. A fájlt és a pont mappáját a 7. lépés commitja viszi (a ciklus mappájával).
+
 **Roadmap-bejegyzés** (ha a `specs/roadmap.md` létezik) — teljes flow-nál a `01` ciklus-blokkja, quick-flow-nál a quick-flow roadmap-sora, a `roadmap_insert_before` címsora elé:
 
 ```md

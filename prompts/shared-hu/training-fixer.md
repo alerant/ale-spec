@@ -1,4 +1,4 @@
-<!-- Forrás-megjegyzés: CSAK gyakorló telepítésbe kerül (`<!-- INCLUDE-TRAINING:shared/training-fixer.md -->`
+<!-- Forrás-megjegyzés: CSAK gyakorló telepítésbe kerül (az `INCLUDE-TRAINING:shared/training-fixer.md` jelölő
      az `as-implement-fixer`-ben és az `as-review-fixer`-ben; éles telepítésben a jelölés nyomtalanul eltűnik). -->
 ## Gyakorló telepítés — könnyű javítás (erősebb a lenti Fix módnál)
 

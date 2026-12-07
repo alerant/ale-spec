@@ -38,5 +38,5 @@ _A használt változók **nevei**, egy-egy mondatos leírással (érték nélkü
 
 | Név | Mire kell |
 |-----|-----------|
-| `<PÉLDÁNY>_<NN>_<NÉV>` | egy plugin-példány titka — a példány configja (`.alespec-plugins/<NN>-<név>/config.json`) csak a nevét tartja, például `SONAR_REMOTE_02_TOKEN` (egy `sonar-remote` példány), `JIRA_COMMENT_03_TOKEN`, `TEAM_SLACK_04_WEBHOOK_URL`; az `/as-project-setup` javasolja a nevet. A központi CI-ben a titok a CI-platform titkai közé kerül |
+| `<AZONOSÍTÓ>_<NÉV>` | egy plugin-példány titka — a példány configja (`.alespec-plugins/<NN>-<név>/config.json`) csak a nevét tartja, például `SONAR_REMOTE_TOKEN` (egy `sonar-remote` példány), `JIRA_COMMENT_TOKEN`, `TEAM_SLACK_WEBHOOK_URL`; az azonosítót az `/as-project-setup` kérdezi meg (ajánlással) a példány beállításakor. A központi CI-ben a titok a CI-platform titkai közé kerül |
 | `ALESPEC_ISSUE_GITHUB_TOKEN` | a keret-hibajelentések küldése (`alespec-issue.env`; `alespec-repo` célnál): GitHub-token, csak a cél-repóra, `Issues: Read and write` joggal. Ha van, a küldés a GitHub API-n megy, `gh` nélkül |

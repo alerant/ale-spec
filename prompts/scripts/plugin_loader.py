@@ -15,8 +15,10 @@
      "timeout":  1800,
      "plugin_settings": {...}}
 
-A keret csak a saját mezőit olvassa (`plugin`, `enabled`, `run`, `teardown`, `timeout`); a
-`plugin_settings` a pluginé.
+A keret csak a saját mezőit olvassa (`plugin`, `enabled`, `run`, `teardown`, `timeout`,
+`on_fatal`); a `plugin_settings` a pluginé. Az `on_fatal` (`stop` | `ask`, alap `stop`) csak a
+`validate_scan`-en hat: `ask` mellett a példány `FAIL_FATAL`-ja nem állítja meg a validálást, a fázis
+kérdez; más ponton kötött példánynál figyelmeztetés.
 
 **A pont-katalógus** (`POINTS`): minden fázis `before_<fázis>` / `after_<fázis>` pontja és a
 fázison belüli pontok; a nevek rögzítettek, és minden pont fut (a futásra és a takarításra is
@@ -67,13 +69,18 @@ INSTANCE_MAX = 40
 DEFAULT_PRIORITY = 10
 DEFAULT_TIMEOUT = 1800
 SELFTEST_TIMEOUT = 120
-FRAMEWORK_FIELDS = ("plugin", "enabled", "run", "teardown", "timeout", "plugin_settings")
+FRAMEWORK_FIELDS = ("plugin", "enabled", "run", "teardown", "timeout", "on_fatal", "plugin_settings")
+# `on_fatal`: mi legyen a `validate_scan` `FAIL_FATAL`-jánál — `stop` (alap: a validálás megáll) vagy
+# `ask` (a fázis megkérdezi a Felhasználót: újrapróbálás · folytatás nélküle · megállás); más ponton nem hat
+ON_FATAL = ("stop", "ask")
+ON_FATAL_POINTS = ("validate_scan",)
 
 # ── a pont-katalógus ────────────────────────────────────────────────────────────
 # (fázis, pont) a futás sorrendjében; a nevek rögzítettek — a következő körök nem nevezik át
 # őket, csak megvalósítják. A `plugins.md` ábrája ugyanezeket a neveket mutatja.
 POINTS = (
-    ("cycle_open", "after_cycle_open"),
+    ("project_setup", "project_setup_sources"),
+    ("cycle_open", "cycle_open_sources"), ("cycle_open", "after_cycle_open"),
     ("spec", "before_spec"), ("spec", "spec_sources"), ("spec", "spec_review"), ("spec", "after_spec"),
     ("plan_code", "before_plan_code"), ("plan_code", "plan_code_sources"), ("plan_code", "plan_code_review"),
     ("plan_code", "after_plan_code"),
@@ -82,7 +89,8 @@ POINTS = (
     ("tasks", "before_tasks"), ("tasks", "after_tasks"),
     ("analyze", "before_analyze"), ("analyze", "analyze_scan"), ("analyze", "after_analyze"),
     ("manual_test_plan", "after_manual_test_plan"),
-    ("implement", "before_implement"), ("implement", "implement_check"), ("implement", "after_implement"),
+    ("implement", "before_implement"), ("implement", "implement_sources"), ("implement", "implement_check"),
+    ("implement", "after_implement"),
     ("validate", "before_validate"), ("validate", "validate_scan"), ("validate", "after_validate"),
     ("doc_sync", "before_doc_sync"), ("doc_sync", "doc_sync_scan"), ("doc_sync", "after_doc_sync"),
     ("merge_deploy_test", "before_merge_deploy_test"), ("merge_deploy_test", "before_deploy"),
@@ -328,6 +336,7 @@ class Instance:
         self.errors, self.warnings = [], []
         self.enabled = False
         self.timeout = DEFAULT_TIMEOUT
+        self.on_fatal = "stop"
 
     @property
     def number(self):
@@ -363,7 +372,7 @@ class Instance:
     def describe(self):
         return {"name": self.name, "dir": self.dir.as_posix(), "code": self.code_name,
                 "type": self.type, "enabled": self.enabled, "run": self.bindings("run"),
-                "teardown": self.bindings("teardown"), "timeout": self.timeout,
+                "teardown": self.bindings("teardown"), "timeout": self.timeout, "on_fatal": self.on_fatal,
                 "errors": self.errors, "warnings": self.warnings}
 
 
@@ -409,6 +418,15 @@ def load_instance(directory, codes_root=None):
         inst.timeout = t
     else:
         inst.errors.append(ui("pl_cfg_field", field="timeout", where=where, want="<seconds>"))
+    of = cfg.get("on_fatal")
+    if of is not None:
+        if of not in ON_FATAL:
+            inst.errors.append(ui("pl_cfg_field", field="on_fatal", where=where, want=" | ".join(ON_FATAL)))
+        else:
+            inst.on_fatal = of
+            if of != "stop" and not any(p in ON_FATAL_POINTS for p in inst.points("run")):
+                inst.warnings.append(ui("pl_on_fatal_point", where=where, value=of,
+                                        points=", ".join(ON_FATAL_POINTS)))
     if not isinstance(cfg.get("plugin_settings", {}), dict):
         inst.errors.append(ui("pl_cfg_field", field="plugin_settings", where=where, want="{…}"))
     return inst
@@ -479,7 +497,10 @@ def check_result(path, out_dir):
             return None, ui("pl_res_report_outside", path=r)
     if "instructions" in data and not isinstance(data["instructions"], str):
         return None, ui("pl_res_instructions")
-    data["items"], data["reports"] = items, reports
+    warnings = data.get("warnings", [])
+    if not isinstance(warnings, list) or not all(isinstance(w, str) and w.strip() for w in warnings):
+        return None, ui("pl_res_warnings")
+    data["items"], data["reports"], data["warnings"] = items, reports, warnings
     return data, None
 
 

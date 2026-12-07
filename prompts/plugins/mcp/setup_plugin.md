@@ -2,11 +2,19 @@
 
 You configure one instance of the general `mcp` plugin: `.alespec-plugins/<instance>/config.json`
 (the `plugin_settings` key) and the instance's own task file, `instructions.md`, in the same
-folder. The plugin calls one tool of an MCP server and turns the reply into the plugin answer;
-the model does the call (see `mcp.md`), so the instance only runs where a model runs — in CI with
-`--no-model` it is `SKIPPED`. Explain each question in one or two sentences, give a
+folder. The plugin calls the listed tools of an MCP server (at most `max_calls` calls) and turns
+the replies into the plugin answer; the model does the calls (see `mcp.md`), so the instance only
+runs where a model runs — in CI with `--no-model`, or with `skip_in_ci: true`, it is `SKIPPED`. Explain each question in one or two sentences, give a
 recommendation, and accept the developer's answer. Leave the framework fields (`run`,
 `teardown`, `enabled`, `timeout`) to `/as-project-setup`; the plugin has no default binding.
+
+## Reading a company knowledge base? Use the `knowledge-base` plugin
+
+For reading the company knowledge base or the cycle's given pages (Confluence, Notion, SharePoint, a wiki) as a phase source,
+and for a review against the company standards, recommend the factory `knowledge-base` plugin
+instead of an `mcp` instance (`./install-plugin.sh knowledge-base --path <project>` from the framework repository): its task is built in, it binds
+itself to the source anchors and `validate_scan`, and it is updated with the framework. Use an
+`mcp` instance for any other MCP task.
 
 ## Questions
 
@@ -17,19 +25,29 @@ recommendation, and accept the developer's answer. Leave the framework fields (`
    in `.mcp.json` or the user settings). If it is not configured yet, tell the developer how to add
    it (the server's own documentation) and that the session must be restarted; the plugin never
    starts a server. Login belongs to the server; nothing goes into `.alespec-secrets/`.
-3. **Tool** (`tool`) — the tool to call. If the server is visible in this session, list its tools
-   and recommend one.
+3. **Tools** (`tools`, or `tool` for one) — the tools the model may call (for example a search
+   and a page fetch). If the server is visible in this session, list its tools and recommend the
+   fewest that do the task. One tool may stay in `tool`; with more, write them all into `tools`
+   (when both are set, `tools` is valid).
+   **Call limit** (`max_calls`) — the most calls in one run, a retry included (default 10).
+   Recommend the default; a reader of many pages may need more. Reaching it is not an error: the
+   model works from what it read and adds a `warnings` line.
+   **In CI** (`skip_in_ci`) — `true` when the server needs a personal login (OAuth) that CI does
+   not have; then the instance is `SKIPPED` in CI without a model call.
 4. **Check tool** (`check_tool`) — optional, a cheap tool that proves the server works (a health
    or status tool). Recommend one if the server has it; otherwise leave it empty and the check
    only looks for the server's tools.
 5. **Extra values** — anything the task needs that may change later (a notebook URL, a project
    key, a focus): add them as further `plugin_settings` keys and refer to them by name in
    `instructions.md`. No secrets here: the config is committed.
-6. **Point** — which point it runs at (usually `validate_scan`; the 09 `after` points for a
+6. **Point** — which point it runs at (usually `validate_scan`, where for a task that depends on
+   an outside service recommend the framework field `on_fatal: ask`; the 09 `after` points for a
    notification; for a document or rule source — e.g. a Confluence space — a source point:
+   `cycle_open_sources` for the cycle's input (the given pages, the roadmap block),
    `spec_sources` for business requirements, `plan_code_sources` for design rules,
-   `plan_test_sources` for test-writing rules: the report is then read as a source of the spec /
-   plan, and `instructions.md` says what to search and what to write into `reports`). Warn if the point also runs without a model (CI `after_merge`): there the
+   `plan_test_sources` for test-writing rules, `implement_sources` for coding and comment
+   standards: the report is then read as a source of the roadmap block / spec / plan / code, and
+   `instructions.md` says what to search and what to write into `reports`). Warn if the point also runs without a model (CI `after_merge`): there the
    instance is `SKIPPED`; for notifications recommend a `command` instance instead.
 
 `instructions` stays `instructions.md` unless the developer wants another file name.
@@ -45,7 +63,7 @@ Fill this template from the answers and show it to the developer before saving:
 <one paragraph: what to ask and why, from question 1>
 
 ## Arguments
-Call `<tool>` on `<server>` with:
+Call `<tool>` (one of `tools`) on `<server>` with:
 - `<argument>`: <where the value comes from: a plugin_settings key, the cycle's spec,
   a summary of `git diff <base_commit>..<head_commit>`, ...>
 
@@ -63,7 +81,7 @@ timestamp or position in the reply.
 <e.g. SKIPPED in CI (the message says why); or: run normally>
 
 ## Report
-Save the raw reply as `mcp-reply.md` in the out_dir and list it in `reports`.
+Save every raw reply as `mcp-reply-<n>.md` in the out_dir and list them all in `reports`.
 ```
 
 ## Check
@@ -73,7 +91,7 @@ At the end run:
     python3 <platform-scripts-folder>/plugin-run.py --check <instance>
 
 For an `mcp` instance the runner only prints that the model does the check: do it yourself by the
-`action: check` section of `mcp.md` (call `check_tool` if set, otherwise confirm the server's tools
-are visible and `tool` is among them). Report `PASS`, or `FAIL_FATAL` with the next step (most
+`action: check` section of `mcp.md` (call `check_tool` if set, and confirm the server's tools
+are visible and every element of `tools` — or `tool` — is among them). Report `PASS`, or `FAIL_FATAL` with the next step (most
 often: add the server to the platform's MCP settings, e.g. `.mcp.json`, and restart the session).
 Do not change the config during the check.

@@ -1,111 +1,125 @@
 ---
 name: asdev-create-improvement-spec
-description: A keret új fejlesztési körének felvétele — frissíti a main-t, felajánlja a következő sorszámot (vagy egy alsorszámot), ágat nyit, és a meta-prompt alapján megírja a listát és a -tasks.md-t, a Dokumentáció szakasszal együtt. Státusz → Specifikáció alatt.
+description: Intake of a new improvement round of the framework — updates main, offers the next number (or a sub-number), opens a branch, and from the meta-prompt writes the list and the -tasks.md, with the Documentation section. Status → In specification.
 model: claude-opus-5-5
 disable-model-invocation: true
-argument-hint: "[a kör célja]"
+argument-hint: "[the goal of the round]"
 ---
 
-# asdev-create-improvement-spec — új fejlesztési kör felvétele
+# asdev-create-improvement-spec — intake of a new improvement round
 
-A keret (ale-spec) egy új fejlesztési körét veszed fel, és a specifikálás végéig viszed.
-Kimenet: `improvements/improvement-cycles/improve-listNN[.M].md` és `-tasks.md`, egy ág
-(`improve-listNN[.M]`) és egy felvételi commit. A végrehajtás **nem** a te dolgod.
+You take up a new improvement round of the framework (ale-spec) and carry it to the end of
+the specification. Output: `improvements/improvement-cycles/improve-listNN[.M].md` and
+`-tasks.md`, a branch (`improve-listNN[.M]`) and an intake commit. Execution is **not** your
+job.
 
-**Minden lépés előtt — a Felhasználó minden válasza után is — a modell-őr**
-(`improvements/improvement-prompts/asdev-common.md` 1.): ha nem `claude-opus-5-5` vagy, állj meg.
+**Before every step — after every answer of the User too — the model guard**
+(`improvements/improvement-prompts/asdev-common.md` 1.): if you are not `claude-opus-5-5`, stop.
 
-## 1. Beolvasás
+## 1. Reading
 
-1. `improvements/improvement-prompts/asdev-common.md` — a közös szabályok, a sablon, a commit-alakok.
-2. `improvements/meta-improve-prompts.md` — a teljes fájl: a workflow, a prompt-fájlok, a
-   scriptek, a **Tervezési elvek** (különösen a `7/*` körök), „A promptok aktuális állapota”
-   és a **Feladatod** szakasz szabályai és ellenőrzési listája.
+1. `improvements/improvement-prompts/asdev-common.md` — the common rules, the round's
+   language and vocabulary, the template, the commit forms.
+2. `improvements/meta-improve-prompts.md` — the whole file: the workflow, the prompt files,
+   the scripts, the **Design principles** (especially the `7/*` rounds) and the rules and
+   checklist of the **Your task** section. The rounds' history
+   (`improvements/meta-improve-history-hu.md`) only by search (`grep -n` for the concepts of
+   the goal), never whole.
 3. `improvements/framework-development.md`.
 
-## 2. A `main` frissítése
+## 2. Updating `main`
 
 ```bash
-git status --porcelain     # ha nem üres: állj meg — „a munkakönyvtár nem tiszta”, és sorold fel
+git status --porcelain     # if not empty: stop — "the working tree is not clean", and list it
 git switch main && git pull --ff-only
 ```
 
-Ha a `pull` nem fast-forward, állj meg, és mondd meg, miért.
+If the `pull` is not a fast-forward, stop and say why.
 
-## 3. A sorszám
-
-```bash
-python3 improvements/scripts/improvement-gate.py next-number            # a következő fő sorszám
-python3 improvements/scripts/improvement-gate.py next-number --under N  # N alatt a szabad N.M
-```
-
-Magyarázd el a választást: a **fő sorszám** új témájú kört nyit; az **alsorszám** (`N.M`)
-egy meglévő kör (`N`) pontosítása vagy folytatása — ilyenkor a Felhasználó mondja meg az
-`N`-t, és te a `--under N` eredményét ajánlod. Mélyebb szint (`N.M.K`) nincs. Kérdezd meg,
-melyik legyen; ajánld a fő sorszámot, ha a cél nem egy meglévő kör folytatása.
-
-Ha a cél nincs az argumentumban, kérdezd meg (egy mondatban: mit szeretne elérni a kör). Ha az argumentum `brainstorm: NN`: olvasd be az `improvements/brainstorm/NN-*.md` munkafájlt — a cél, a döntések és a `Javasolt kör-vágás` a kör kiinduló bemenete; a benne álló tényeket a felvételkor **újra méred** a mai `main`-en.
-
-## 4. Az ág és a két fájl
+## 3. The number
 
 ```bash
-git switch -c improve-listNN      # a frissített main-ről
+python3 improvements/scripts/improvement-gate.py next-number            # the next main number
+python3 improvements/scripts/improvement-gate.py next-number --under N  # the free N.M under N
 ```
 
-Írd meg a listát és a `-tasks.md`-t a közös sablon (`asdev-common.md` 6.) szerint:
+Explain the choice: a **main number** opens a round with a new topic; a **sub-number**
+(`N.M`) refines or continues an existing round (`N`) — then the User tells you the `N`, and
+you recommend the result of `--under N`. There is no deeper level (`N.M.K`). Ask which one it
+should be; recommend the main number if the goal does not continue an existing round.
 
-- a fejléc két gépi sora: `` > **Állapot:** `Specifikáció alatt` (<ma>) — <félmondat> `` és
-  `` > **Branch:** `improve-listNN` ``; ha a kör forrása GitHub-issue, utánuk a
-  `` > **Forrás:** <issue-URL>, <issue-URL> `` sor (a beolvasztáskor ebből zárulnak:
-  `improvement-gate.py issues <lista>`);
-- a cél a Felhasználó szavaival és a kiinduló `main` commitjával;
-- **2. A mért állapot**: mérj, mielőtt döntést írsz — `grep -n`, `wc -l`, a scriptek
-  futtatása, szükség esetén próba a scratchpadben; fájl:sor hivatkozással. Ha a kör forrása
-  egy projekt hibajelentése, a jelentés telepített verzióját a mai `main`-nel veted össze,
-  és a mért állapot kerül ide, nem a jelentés szövege;
-- **3. Döntések** és **4. Kérdések**: ami nem dönthető el méréssel, az kérdés — a
-  közös szabály szerint (kontextussal, egyszerre egy) teszed fel, és a választ a
-  kérdés-táblába és a döntésbe írod;
-- **9. Dokumentáció — mindig.** `grep` a megváltozó fogalmakra a `docs/hu`, `docs/en`
-  fában, a nyitólapokon, az `ale-spec-directory-structure.md`-ben, az
-  `improvements/framework-development.md`-ben és a meta-promptban; minden találat egy
-  sor (oldal, szakasz, változás, döntés), a nem érintett oldal kimondva, „mérve”.
-- **6.1 Tesztelés — mindig** (a sablon szerint, `asdev-common.md` 6.): a ```` ```framework-test ````
-  blokk — `type: auto`, `type: e2e` csak a Felhasználó kérésére (a végigfutás tokenbe kerül);
-  a `skip_exemptions` indokkal —, és a `python3 tests/run-framework-test.py --auto --dry-run
-  --plan <lista>` kimenete (a rétegek és a becsült idő) a szakaszba írva, az indoklással.
+If the goal is not in the argument, ask for it (in one sentence: what the round should
+achieve). If the argument is `brainstorm: NN`: read the working file
+`improvements/brainstorm/NN-*.md` — the goal, the decisions and the `Proposed round cut` are
+the round's starting input; at intake you **re-measure** the facts in it on today's `main`.
 
-A specifikálás alatt **csak ezt a két fájlt** és az állapot-táblát írod (közös szabály 2.).
+## 4. The branch and the two files
 
-## 5. A felvételi commit
+```bash
+git switch -c improve-listNN      # from the updated main
+```
+
+Write the list and the `-tasks.md` by the common template (`asdev-common.md` 6.), **in the
+User's language** (`asdev-common.md` 2.: the field name of the first header line fixes the
+round's language):
+
+- the two machine lines of the header: `` > **Status:** `In specification` (<today>) — <half sentence> ``
+  (Hungarian: `` > **Állapot:** `Specifikáció alatt` … ``) and `` > **Branch:** `improve-listNN` ``;
+  if the round's source is a GitHub issue, after them the
+  `` > **Source:** <issue-URL>, <issue-URL> `` line (Hungarian: `Forrás:`; at merge the issues
+  are closed from it: `improvement-gate.py issues <list>`);
+- the goal in the User's words, and the commit of the starting `main`;
+- **2. Measured state**: measure before you write a decision — `grep -n`, `wc -l`, running
+  the scripts, a trial in the scratchpad if needed; with file:line references. If the round's
+  source is a project's bug report, you compare the report's installed version with today's
+  `main`, and the measured state goes here, not the report's text;
+- **3. Decisions** and **4. Questions**: what cannot be decided by measurement is a question
+  — you ask it by the common rule (with context, one at a time), and write the answer into
+  the question table and into the decision;
+- **9. Documentation — always.** `grep` for the changing concepts in the `docs/hu` and
+  `docs/en` trees, on the landing pages, in `ale-spec-directory-structure.md`, in
+  `improvements/framework-development.md` and in the meta-prompt; every hit is a line (page,
+  section, change, decision), a page that is not affected is stated, "measured".
+- **6.1 Testing — always** (by the template, `asdev-common.md` 6.): the ```` ```framework-test ````
+  block — `type: auto`, `type: e2e` only at the User's request (the end-to-end run costs
+  tokens); `skip_exemptions` with reasons —, and the output of
+  `python3 tests/run-framework-test.py --auto --dry-run --plan <list>` (the layers and the
+  estimated time) written into the section, with the reasoning.
+
+During specification you write **only these two files** and the status table (common rule 2.).
+
+## 5. The intake commit
 
 ```bash
 python3 improvements/scripts/improvement-status.py
 python3 improvements/scripts/improvement-status.py --check
 git add improvements/improvement-cycles/improve-listNN.md improvements/improvement-cycles/improve-listNN-tasks.md improvements/improvement-status.md
-git commit -m "docs: improve-listNN — felvétel"
+git commit -m "docs: improve-listNN — intake"      # Hungarian round: "docs: improve-listNN — felvétel"
 ```
 
-Push nincs. **Ha a kör forrása GitHub-issue** (`Forrás:` sor): a commit után, **egy megerősítés
-után** jelöld őket „folyamatban”-nak — a token ellenőrzése (`asdev-common.md` 5.), a hiányzó
-`in-progress` címke létrehozása, a címke (a `reported` bejelentés-címke le — ha nincs rajta, nem
-hiba) és egy komment issue-nként:
+No push. **If the round's source is a GitHub issue** (`Source:` line): after the commit,
+**after one confirmation**, mark them "in progress" — checking the token (`asdev-common.md`
+5.), creating the missing `in-progress` label, the label (the `reported` report label removed
+— if it is not on the issue, that is not an error) and one comment per issue (in the round's
+language):
 
 ```bash
-GH_TOKEN="$(gh_token ale-spec)" env -u GITHUB_TOKEN gh label create in-progress --color 0075ca --description "Taken up by an improvement cycle" -R berkiadamalerant/ale-spec   # ha hiányzik
-GH_TOKEN="$(gh_token ale-spec)" env -u GITHUB_TOKEN gh issue edit <szám> -R berkiadamalerant/ale-spec --add-label in-progress --remove-label reported
-GH_TOKEN="$(gh_token ale-spec)" env -u GITHUB_TOKEN gh issue comment <szám> -R berkiadamalerant/ale-spec --body "Felvéve: \`improve-listNN\`, \`improvements/improvement-cycles/improve-listNN.md\`."
+GH_TOKEN="$(gh_token ale-spec)" env -u GITHUB_TOKEN gh label create in-progress --color 0075ca --description "Taken up by an improvement cycle" -R alerant/ale-spec   # if missing
+GH_TOKEN="$(gh_token ale-spec)" env -u GITHUB_TOKEN gh issue edit <number> -R alerant/ale-spec --add-label in-progress --remove-label reported
+GH_TOKEN="$(gh_token ale-spec)" env -u GITHUB_TOKEN gh issue comment <number> -R alerant/ale-spec --body "Taken up: \`improve-listNN\`, \`improvements/improvement-cycles/improve-listNN.md\`."
 ```
 
-Ez nem fájl-írás, de kifelé ható lépés: nem nélkül kimarad. A specifikálás ezután is folytatódhat ebben a munkamenetben (kérdések,
-mérések, a lista bővítése) — a további változásokat a Felhasználó kérésére commitolod
-(`docs: improve-listNN — specifikáció: <mi változott>`).
+This is not a file write but an outward-facing step: without a yes it is skipped. The
+specification may go on in this session afterwards (questions, measurements, extending the
+list) — you commit the further changes at the User's request
+(`docs: improve-listNN — specification: <what changed>`; Hungarian:
+`docs: improve-listNN — specifikáció: <mi változott>`).
 
-## 6. Záró üzenet
+## 6. Closing message
 
-- a két fájl útvonala, az ág, a commit;
-- a nyitott kérdések száma (ha van);
-- **a következő lépés**, ha a specifikáció kész: `/asdev-validate-improvement improve-listNN`
-  — a validálás nélkül nincs végrehajtás.
+- the paths of the two files, the branch, the commit;
+- the number of open questions (if any);
+- **the next step**, if the specification is done: `/asdev-validate-improvement improve-listNN`
+  — no execution without validation.
 
-Itt **nem** ajánlasz `/clear`-t.
+Do **not** recommend `/clear` here.

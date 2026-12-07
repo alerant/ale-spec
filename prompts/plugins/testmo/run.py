@@ -215,7 +215,7 @@ def settings_problem(ctx, s):
     mode = str(s.get("mode") or "").strip()
     if mode not in MODES:
         return (f"setting `mode` is {mode!r}, not one of {', '.join(MODES)}",
-                f"Set `mode` to `results` (bind to after_validate) or `cases` (bind to after_plan_test, "
+                f"Set `mode` to `results` (bind to after_validate) or `cases` (bind to "
                 f"after_manual_test_plan and after_doc_sync) "
                 f"with {hint}.")
     if not re.match(r"^https?://[^/\s]+", str(s.get("instance") or "").strip()):
@@ -226,7 +226,7 @@ def settings_problem(ctx, s):
                 f"Set `project_id` to the numeric id of the Testmo project (in the project's URL) with {hint}.")
     if not str(s.get("token_env") or "").strip():
         return ("setting `token_env` is empty",
-                f"Set `token_env` to the NAME of the token variable (e.g. TESTMO_05_TOKEN) with {hint}.")
+                f"Set `token_env` to the NAME of the token variable (e.g. QA_TESTMO_TOKEN) with {hint}.")
     if mode == "results" and str(s.get("uploader") or "rest").strip() not in UPLOADERS:
         return (f"setting `uploader` is {s.get('uploader')!r}, not one of {', '.join(UPLOADERS)}",
                 f"Set `uploader` to `rest` or `cli` with {hint}.")
@@ -679,8 +679,9 @@ def patch_links(api, case, ids):
 def file_matches(path, test):
     """The JUnit test comes from this test file: its class (`folder`) is the file's module path
     (`src/test/java/com/x/AppTest.java` -> `com.x.AppTest`; `test/unit/test_a.py` -> `test.unit.test_a`)
-    or names the file's stem as one of its parts."""
-    folder = str(test.get("folder") or "").replace("::", ".").replace("/", ".").strip(".")
+    or names the file's stem as one of its parts. A nested class (`com.x.AppIT$NoServer`, JUnit 5
+    `@Nested`) belongs to its outer class's file: `$` is a class boundary like `.`."""
+    folder = str(test.get("folder") or "").replace("::", ".").replace("/", ".").replace("$", ".").strip(".")
     if not folder:
         return False
     mod = re.sub(r"\.[A-Za-z0-9]{1,6}$", "", str(path)).replace("/", ".").strip(".")
@@ -898,6 +899,27 @@ def inventory_cases(api, folder, warnings):
     return out
 
 
+def case_same(case, body):
+    """True when the existing case already holds the body (name, tags, every field the body sets): then no
+    PATCH, so an unchanged sync adds no new case version in Testmo. Testmo stores the HTML with its
+    entities resolved (`&#x27;` → `'`), so both sides are compared unescaped."""
+    if set(body.get("tags") or []) != {t for t in case.get("tag_names") or [] if t}:
+        return False
+    text = lambda v: html.unescape(str(v or ""))  # noqa: E731
+    for key, want in body.items():
+        if key == "tags":
+            continue
+        have = case.get(key)
+        if isinstance(want, list):
+            norm = lambda xs: [(text(x.get("text1")), text(x.get("text3"))) if isinstance(x, dict)  # noqa: E731
+                               else x for x in xs or []]
+            if norm(want) != norm(have if isinstance(have, list) else []):
+                return False
+        elif text(want) != text(have):
+            return False
+    return True
+
+
 def inventory_body(item, s, template):
     """The Testmo case of one `TI-…` item: the steps (the expected result on the last one), the
     description with the goal, the environment, the run command, the recipe, the last run and the source
@@ -939,7 +961,7 @@ def sync_inventory(ctx, s, api, template, warnings, lines):
     for cat in sorted({it.get("category") or "" for it in items}):
         folders[cat] = api.inventory_folder(s, cat, create=True)
         existing.update(inventory_cases(api, folders[cat], warnings))
-    new, updated, retired = [], [], []
+    new, updated, retired, same = [], [], [], []
     for it in items:
         ti = it["id"].upper()
         folder = folders[it.get("category") or ""]
@@ -952,8 +974,11 @@ def sync_inventory(ctx, s, api, template, warnings, lines):
         else:
             extra = [t for t in case["tag_names"] if t and t != RETIRED and t not in body["tags"]]
             body["tags"] = body["tags"] + extra
-            api.call("PATCH", f"projects/{api.project}/cases", dict(body, ids=[case["id"]]))
-            updated.append(ti)
+            if case_same(case, body):
+                same.append(ti)
+            else:
+                api.call("PATCH", f"projects/{api.project}/cases", dict(body, ids=[case["id"]]))
+                updated.append(ti)
         if it.get("retired"):
             retired.append(ti)
     for i in range(0, len(new), CASES_PER_BATCH):
@@ -975,9 +1000,10 @@ def sync_inventory(ctx, s, api, template, warnings, lines):
               f"({', '.join(f'`{c}`' for c in sorted(folders))})", "",
               f"- Created: {', '.join(created) if created else 'none'}",
               f"- Updated: {', '.join(updated) if updated else 'none'}",
+              f"- Unchanged: {', '.join(same) if same else 'none'}",
               f"- Retired in the inventory (`alespec-retired`): {', '.join(retired) if retired else 'none'}",
               f"- No longer in the inventory (`alespec-retired`): {', '.join(gone) if gone else 'none'}", ""]
-    return created, updated, retired, where
+    return created, updated, retired, where, same
 
 
 def last_validation_runs(ctx):
@@ -1039,7 +1065,7 @@ def mode_inventory(ctx, s, warnings, lines):
                                "TS-NN scenarios are not Testmo cases: the results link to the inventory)")
     api = Testmo(ctx, s, token_of(ctx, s))
     template = template_of(api, s)
-    created, updated, retired, where = sync_inventory(ctx, s, api, template, warnings, lines)
+    created, updated, retired, where, same = sync_inventory(ctx, s, api, template, warnings, lines)
     linked, promoted = [], []
     if (ctx.point or {}).get("name") == DOC_SYNC_POINT:
         run_ids = last_validation_runs(ctx)
@@ -1056,8 +1082,9 @@ def mode_inventory(ctx, s, warnings, lines):
     note = f", {len(retired)} retired" if retired else ""
     extra = (f"; {len(linked)} linked to the last validation round" if linked else "") \
         + (f"; {len(promoted)} manual group(s) promoted" if promoted else "")
-    ctx.finish(ap.PASS, f"{len(created) + len(updated)} TI-… inventory item(s) synced to Testmo folder `{where}`: "
-                        f"{len(created)} created, {len(updated)} updated{note}{extra}", reports=[REPORT_NAME])
+    ctx.finish(ap.PASS, f"{len(created) + len(updated) + len(same)} TI-… inventory item(s) synced to Testmo folder "
+                        f"`{where}`: {len(created)} created, {len(updated)} updated, {len(same)} unchanged{note}{extra}",
+               reports=[REPORT_NAME])
 
 
 MANUAL_POINT = "after_manual_test_plan"
@@ -1129,7 +1156,7 @@ def mode_manual(ctx, s, warnings, lines):
             tg = m.group(0).upper() if m else None
         if tg and tg not in existing:
             existing[tg] = c
-    new, updated, retired, revived = [], [], [], []
+    new, updated, retired, revived, same = [], [], [], [], []
     for grp in groups:
         tg = grp["id"].upper()
         body = manual_body(grp, label, s, template, manual)
@@ -1141,6 +1168,9 @@ def mode_manual(ctx, s, warnings, lines):
             revived.append(tg)
         extra = [t for t in case["tag_names"] if t and t != RETIRED and t not in body["tags"]]
         body["tags"] = body["tags"] + extra
+        if case_same(case, body):
+            same.append(tg)
+            continue
         api.call("PATCH", f"projects/{api.project}/cases", dict(body, ids=[case["id"]]))
         updated.append(tg)
     for i in range(0, len(new), CASES_PER_BATCH):
@@ -1158,7 +1188,7 @@ def mode_manual(ctx, s, warnings, lines):
         + " / " + MANUAL_FOLDER
     lines += [f"Folder: `{where}` (id {folder}) in project {api.project}, template `{template.get('name')}`",
               f"Manual test plan: {manual.get('status') or '—'}", ""]
-    for title, ids in (("Created", created), ("Updated", updated), ("Tagged `alespec-retired` (no longer in "
+    for title, ids in (("Created", created), ("Updated", updated), ("Unchanged", same), ("Tagged `alespec-retired` (no longer in "
                                                                      "the manual test plan)", retired),
                        ("`alespec-retired` removed (back in the manual test plan)", revived)):
         lines.append(f"- {title}: {', '.join(ids) if ids else 'none'}")
@@ -1166,7 +1196,8 @@ def mode_manual(ctx, s, warnings, lines):
     write_report(ctx, lines, warnings)
     note = f", {len(retired)} retired" if retired else ""
     ctx.finish(ap.PASS, f"{len(groups)} TG-NN manual test group(s) synced to Testmo folder `{where}`: "
-                        f"{len(created)} created, {len(updated)} updated{note}", reports=[REPORT_NAME])
+                        f"{len(created)} created, {len(updated)} updated, {len(same)} unchanged{note}",
+               reports=[REPORT_NAME])
 
 # ── report, check, main ───────────────────────────────────────────────────────
 

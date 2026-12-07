@@ -381,6 +381,35 @@ load helpers
   assert_output_has "Git provider: Local (no PR)"
 }
 
+# @case T1-120 switches=--ci-agent errors="--ci-agent-command only makes sense with --ci-agent command"
+@test "T1-120 --ci-agent none mellett --ci-agent-command → exit 2" {
+  run "$INSTALL" --platform claude --path "$PROJ" --sdd-mode centralized --ci-agent none \
+    --ci-agent-command 'x {prompt}'
+  assert_status 2
+  assert_output_has "--ci-agent-command only makes sense with --ci-agent command"
+}
+
+# @case T1-122 switches=--training-mode platforms=claude
+@test "T1-122 --training-mode interaktívan: központosított → a CI-ágens nem választható, szabály alapú" {
+  run bash -c "printf '%s\n' '$PROJ' 4 '' '' 1 2 1 2 | '$INSTALL' --training-mode"
+  assert_status 0
+  assert_output_has "not in training mode"
+  assert_output_has "In training mode ale-spec does not run on CI — choose 2 (rule-based)."
+  assert_output_has "Cycle end: centralized · rule-based"
+  grep -qx 'CI_AGENT="none"' "$PROJ/.ci/README.md"
+  grep -q '"training_mode": true' "$PROJ/.claude/alespec-install.json"
+}
+
+# @case T1-121 platforms=claude
+@test "T1-121 interaktív: központosított → szabály alapú (L35-D14): a .ci/-ben csak a README, CI_AGENT=\"none\"" {
+  run bash -c "printf '%s\n' '$PROJ' 4 '' '' 1 2 2 | '$INSTALL'"
+  assert_status 0
+  assert_output_has "Will ale-spec run on CI?"
+  assert_output_has "Cycle end: centralized · rule-based"
+  [[ -f "$PROJ/.ci/README.md" && ! -e "$PROJ/.ci/ci-run-skill.sh" ]]
+  grep -qx 'CI_AGENT="none"' "$PROJ/.ci/README.md"
+}
+
 # @case T1-119 platforms=claude
 @test "T1-119 interaktív: a célmappában már telepített platform sora: Already installed (<verzió>)" {
   install_ok --platform claude
@@ -445,7 +474,7 @@ load helpers
 
 # @case T1-057 ci=antigravity
 @test "T1-057 interaktív: központosított, antigravity, skip engedély" {
-  run bash -c "printf '%s\n' '$PROJ' 1 '' '' '' 2 4 2 | '$INSTALL'"
+  run bash -c "printf '%s\n' '$PROJ' 1 '' '' '' 2 1 4 2 | '$INSTALL'"
   assert_status 0
   grep -q '^CI_AGENT="antigravity"' "$PROJ/.ci/ci-run-skill.sh"
   grep -q '^CI_AGENT_PERMISSIONS="skip"' "$PROJ/.ci/ci-run-skill.sh"
@@ -453,7 +482,7 @@ load helpers
 
 # @case T1-058 ci=command
 @test "T1-058 interaktív: command ág, a sablon {prompt} nélkül nem fogadható el" {
-  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' 2 7 5 'tool run' 'tool run {prompt}' | '$INSTALL'"
+  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' 2 1 7 5 'tool run' 'tool run {prompt}' | '$INSTALL'"
   assert_status 0
   assert_output_has "Please choose from 1 to 5."
   assert_output_has "The template must contain the {prompt} placeholder."
@@ -1332,7 +1361,7 @@ provider_query() { python3 "$SRC/prompts/scripts/install-helper.py" --print-git-
   assert_status 2
   assert_output_has "is wired to gitlab: an isolated installation cannot switch it to github."
   [ "$(full_hash)" = "$before" ]
-  run bash -c "printf '%s\n' '$PROJ' 6 '' '' 1 2 1 | '$INSTALL'"
+  run bash -c "printf '%s\n' '$PROJ' 6 '' '' 1 2 1 1 | '$INSTALL'"
   assert_status 0
   [ "$(cat "$PROJ"/.ci/*.sh | grep -c '^CI_PROVIDER="github"$')" = "3" ]
   [ "$(reg .claude/alespec-install.json "['git_provider']")" = "github" ]
@@ -1363,11 +1392,11 @@ provider_query() { python3 "$SRC/prompts/scripts/install-helper.py" --print-git-
   python3 "$PROJ/.claude/scripts/alespec-version.py" | grep -q '(training mode)'
 }
 
-# @case T1-114 switches=--training-mode,--sdd-mode errors="--training-mode only works with --sdd-mode isolated." ci=claude-code
-@test "T1-114 --training-mode + centralized → exit 2, írás nélkül" {
+# @case T1-114 switches=--training-mode,--sdd-mode errors="--training-mode with --sdd-mode centralized only works with --ci-agent none" ci=claude-code
+@test "T1-114 --training-mode + centralized CI-ágenssel → exit 2, írás nélkül" {
   run "$INSTALL" --platform claude --path "$PROJ" --training-mode --sdd-mode centralized --ci-agent claude-code --git-provider github
   assert_status 2
-  assert_output_has "--training-mode only works with --sdd-mode isolated."
+  assert_output_has "--training-mode with --sdd-mode centralized only works with --ci-agent none (ale-spec does not run on CI)."
   [ -z "$(ls -A "$PROJ")" ]
 }
 
@@ -1381,8 +1410,8 @@ provider_query() { python3 "$SRC/prompts/scripts/install-helper.py" --print-git-
 }
 
 # @case T1-117 switches=--training-mode platforms=claude
-@test "T1-117 --training-mode interaktívan: a nyelvekre kérdez, a ciklusvég-menü kimarad (izolált)" {
-  run bash -c "printf '%s\n' '$PROJ' 4 2 3 '' '' | '$INSTALL' --training-mode"
+@test "T1-117 --training-mode interaktívan: a nyelvekre és a ciklusvégre is kérdez (Enter = izolált)" {
+  run bash -c "printf '%s\n' '$PROJ' 4 2 3 '' '' '' | '$INSTALL' --training-mode"
   assert_status 0
   assert_output_has "Which language should the PROMPTS be in?"
   assert_output_has "Which language should the PROJECT be in?"
@@ -1396,7 +1425,7 @@ provider_query() { python3 "$SRC/prompts/scripts/install-helper.py" --print-git-
   [ "$(printf '%s\n' "$output" | grep -c 'Polish   (coming soon)')" -eq 2 ]
   [ "$(printf '%s\n' "$output" | grep -o 'German   (coming soon)\|Spanish  (coming soon)\|Polish   (coming soon)' | head -3 | tr '\n' '|')" = "German   (coming soon)|Spanish  (coming soon)|Polish   (coming soon)|" ]
   assert_output_has "Please choose 1 or 2."
-  [[ "$output" != *"How does a cycle close?"* ]]
+  assert_output_has "How does a cycle close?"
   grep -q '"prompt_lang": "hu"' "$PROJ/.claude/alespec-install.json"
   grep -q '"project_lang": "en"' "$PROJ/.claude/alespec-install.json"
   grep -q '"training_mode": true' "$PROJ/.claude/alespec-install.json"

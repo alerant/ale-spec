@@ -73,6 +73,25 @@ _A ciklus **állapotát a címsor jelölése** hordozza, és a ciklusvég skillj
 
 <!-- Írj ide. -->
 
+<!-- ANCHOR:cycle-sources-sablon -->
+# cycle NN — források (`cycle-sources.md`)
+
+> A ciklus **gépi** forráslistája: a Jira-bemenet és a megadott oldalak (Confluence, wiki, SharePoint, …). Az `01` írja a ciklus nyitásakor,
+> a `02` új sort fűzhet hozzá (a meglévőt nem írja át). Olvassa: a `jira` plugin (a jegyek beolvasása és léptetése),
+> a forrás-pontok példányai és a fázisok. Csak a két táblát szerkeszd, a fejlécüket ne.
+
+## Jira-jegyek
+
+| kulcs | típus | cím | szerep |
+|---|---|---|---|
+| <kulcs> | <Epic / Story / …> | <a jegy címe> | <fő / gyerek / hivatkozott / megadott> |
+
+## Megadott oldalak
+
+| URL | cím | mire való | fázis |
+|---|---|---|---|
+| <URL> | <az oldal címe> | <mire forrás: követelmény, tervezési szabály, …> | <01 / 02> |
+
 <!-- ANCHOR:specs-ures-kerdes -->
 > *"A `specs/` könyvtár üres. Mit szeretnél csinálni?*
 > *A) Teljes roadmap tervezés — meghatározzuk az összes fejlesztési ciklust és létrehozzuk a `specs/roadmap.md`-t*

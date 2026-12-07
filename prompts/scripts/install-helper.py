@@ -213,7 +213,7 @@ CENTRALIZED_GIT_PROVIDERS = ("github", "gitlab")
 # dokumentációjára mutat (`docs_ref`: a forrás címkéje, különben a commit SHA-ja, git
 # nélkül `main`), a projekt nyelvén. Az alap paraméterezhető (céges fork, tükör), és a
 # teljes sablon is megadható (GitLab `/-/blob/`, Bitbucket `/src/`).
-DOCS_BASE_URL = os.environ.get("ALESPEC_DOCS_BASE_URL") or "https://github.com/berkiadamalerant"
+DOCS_BASE_URL = os.environ.get("ALESPEC_DOCS_BASE_URL") or "https://github.com/alerant"
 DOCS_URL_TEMPLATE = ""
 # A telepítő által FUTTATVA kiválasztott Python-parancs (`--python-cmd`; Windowson gyakran
 # `py -3` vagy `python`, mert a `python3` ott sokszor a Store stubja). A telepített fában a
@@ -222,6 +222,10 @@ PYTHON_CMD = "python3"
 DOCS_REPO_NAME = "ale-spec"
 DOCS_TEMPLATE_FIELDS = ("ref", "lang", "page", "anchor")
 SUPPORTED_CI_AGENTS = ("claude-code", "cursor", "copilot", "antigravity", "command")
+# A szabály alapú központosított zárás: a keret NEM fut a CI-ben, a PR körét a
+# platform szabályai viszik. Nem ágens, ezért nincs a `SUPPORTED_CI_AGENTS`-ben (a teszt-mátrix
+# abból épül); a `.ci/`-be csak a `README.md` kerül, a `CI_AGENT="none"` sorral.
+CI_AGENT_NONE = "none"
 # A telepítés módja és a shell döntései (a `--plan` kimenete alapján kérdez):
 #   --plan                 csak az összevetés (mit írna felül, mi ütközik), írás nélkül
 #   --uninstall            eltávolítás a fájllista alapján (`--plan`-nel csak a lista)
@@ -405,6 +409,10 @@ def copy_installed_plugins(src_dir, scripts_dest):
     factory = factory_plugins(src_dir)
     installed = {}
     selftest_now = MODE == "install" and not PLAN_ONLY
+    # újratelepítéskor a projekt példányai: egy kód, amelynek már van példánya, a gyári
+    # alapértékekkel futó önteszt környezeti `FAIL_FATAL`-ját nem kiabálja (a példány saját
+    # `check`-je a mérce), és a záró sor sem mondja rá, hogy nincs példánya
+    with_instance = project_instance_codes(Path(scripts_dest).parent.parent)
     for name in names:
         if name not in factory:
             AFTER_INSTALL.append(lambda n=name: print(
@@ -418,13 +426,27 @@ def copy_installed_plugins(src_dir, scripts_dest):
         for rel, data in plugin_source_files(src_dir, name).items():
             write_tracked(Path(scripts_dest) / "plugins" / name / rel, data)
         installed[name] = version
-        if line:
+        if line and name not in with_instance:
             AFTER_INSTALL.append(lambda n=name, l=line: print(f"  Plugin {n}: {l.strip()}"))
     INSTALLED_PLUGINS = dict(sorted(installed.items()))
-    if installed and selftest_now:
+    bare = sorted(n for n in installed if n not in with_instance)
+    if bare and selftest_now:
         AFTER_INSTALL.append(lambda: print(
-            f"  Plugins (code only, no instance): {', '.join(sorted(installed))} — more with "
+            f"  Plugins (code only, no instance): {', '.join(bare)} — more with "
             "install-plugin.sh / install-plugin.ps1, instances with /as-project-setup plugins"))
+
+
+def project_instance_codes(project):
+    """A projekt `.alespec-plugins/<NN>-<név>/config.json` példányainak kódnevei (`plugin`)."""
+    codes = set()
+    for cfg in sorted(Path(project).glob(".alespec-plugins/*/config.json")):
+        try:
+            data = json.loads(cfg.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if isinstance(data, dict) and isinstance(data.get("plugin"), str):
+            codes.add(data["plugin"])
+    return codes
 
 
 # ── `prompts/ci/*.sh` → `<projekt>/.ci/` (CE13) ──────────────────────────────
@@ -501,13 +523,39 @@ def _shell_double_quoted(value):
     return f'"{value}"'
 
 
+CI_RULES_README = """# .ci/ — rule-based centralized cycle end
+
+This project closes its cycles on the **centralized** path, **rule-based**: ale-spec does
+**not** run on CI. The developer opens the PR with `/as-create-pr`; the rules of the git
+provider take it from there (required reviewers, the project's own pipeline, the branch
+policy). After the merge, `/as-finish-pr` closes the cycle on the developer machine.
+
+This folder holds no CI entry point on purpose. It is written by the ale-spec installer
+(`--sdd-mode centralized --ci-agent none`) and overwritten on reinstall — do not edit it.
+`/as-project-setup` reads the mode from it (`SDD mode: centralized`). To run ale-spec on CI,
+reinstall with `--ci-agent <claude-code|cursor|copilot|antigravity|command>`.
+
+```
+CI_AGENT="none"
+CI_PROVIDER="{provider}"
+```
+"""
+
+
 def copy_ci_scripts(src_dir, dest_path):
     """A `.ci/` mappa kiírása a bedrótozott ágens-paranccsal.
 
     `isolated` üzemmódban NEM jön létre: a `00-project-setup` kereszt-ellenőrzése
     a mappa meglétét/hiányát veti össze az `SDD mode` mezővel, tehát a hiánya
-    is információ."""
+    is információ. Szabály alapú zárásnál (`--ci-agent none`) csak a `README.md`
+    jön létre, belépő nélkül: a mappa léte mondja a `00`-nak, hogy a projekt
+    központosított, a belépő hiánya, hogy a keret nem fut a CI-ben."""
     if SDD_MODE != "centralized":
+        return
+    if CI_AGENT == CI_AGENT_NONE:
+        ci_dest = Path(dest_path) / ".ci"
+        write_tracked(ci_dest / "README.md", CI_RULES_README.replace("{provider}", GIT_PROVIDER or ""))
+        AFTER_INSTALL.append(lambda: print(f"  CI: {ci_dest} (rule-based — ale-spec does not run on CI)"))
         return
     ci_src_dir = Path(src_dir) / "prompts/ci"
     if not ci_src_dir.is_dir():
@@ -2638,6 +2686,9 @@ def print_git_provider(dest_path, platform):
     if held:
         ci = _ci_value(dest / ".ci" / "ci-run-review-merge.sh", "CI_PROVIDER")
         ci_agent = _ci_value(dest / ".ci" / "ci-run-skill.sh", "CI_AGENT")
+        if not ci_agent:  # szabály alapú zárás: csak a README áll, a két sorral
+            ci = _ci_value(dest / ".ci" / "README.md", "CI_PROVIDER")
+            ci_agent = _ci_value(dest / ".ci" / "README.md", "CI_AGENT")
     print(f"PROVIDER inherited={inherited} ci={ci} ci_agent={ci_agent}")
 
 
@@ -2715,7 +2766,8 @@ def setup_agent_gitignore(dest_path, platform, new_files):
     dest = Path(dest_path)
     gitignore = dest / ".gitignore"
     lines = gitignore.read_text(encoding="utf-8").splitlines() if gitignore.exists() else []
-    if SDD_MODE == "centralized":
+    # szabály alapú zárásnál a CI nem futtatja a keretet: az ágens-fájlok úgy, mint izolált úton
+    if SDD_MODE == "centralized" and CI_AGENT != CI_AGENT_NONE:
         if AGENT_GITIGNORE_HEAD in lines:
             gitignore.write_text("\n".join(_drop_agent_block(lines)).rstrip("\n") + "\n", encoding="utf-8")
             print("  .gitignore: the agent-file rules of an earlier isolated install were removed — "
@@ -2791,8 +2843,9 @@ def setup_secrets(src_dir, dest_path, platform):
 
 # A `.alespec-*` mappák README-je a KERETÉ (nyilvántartott keretfájl, rögzített úton): minden
 # telepítéskor frissül (a mappa többi fájljához a telepítő nem nyúl). Az első sora ezt ki is
-# mondja. A telepítő az `ALESPEC_ALWAYS_CREATED` mappáit maga hozza létre; a többi (a
-# `.alespec-issues/`, a `.alespec-plugins/`) README-je akkor települ, ha a mappa már létezik.
+# mondja. A telepítő az `ALESPEC_ALWAYS_CREATED` mappáit maga hozza létre (a `.alespec-plugins/`-t
+# is: a beállítás első példánya már az első commitba a README-vel kerül); a `.alespec-issues/`
+# README-je akkor települ, ha a mappa már létezik.
 ALESPEC_READMES = {
     ".alespec-env": "env-readme.md",
     ".alespec-secrets": "secrets-readme.md",
@@ -2805,7 +2858,7 @@ ALESPEC_READMES = {
 
 
 ALESPEC_ALWAYS_CREATED = (".alespec-env", ".alespec-secrets", ".alespec-hooks", ".alespec-tls",
-                          ".alespec-requests")
+                          ".alespec-requests", ".alespec-plugins")
 
 
 def refresh_alespec_readmes(src_dir, dest_path):
@@ -2962,8 +3015,19 @@ def _write_registry(dest, rel, reg):
     (Path(dest) / rel).write_text(json.dumps(out, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
+def _plugin_code_changed(entry, name, files):
+    """Eltér-e egy platformon telepített kód a gyári forrástól (azonos verziószám mellett is):
+    a nyilvántartás fájl-lenyomatai a forrás fájljaihoz mérve."""
+    _, _, scripts_rel, reg = entry
+    prefix = f"{scripts_rel}/plugins/{name}/"
+    installed = {rel[len(prefix):]: h for rel, h in (reg.get("files") or {}).items() if rel.startswith(prefix)}
+    return installed != {rel: _sha256(data) for rel, data in files.items()}
+
+
 def plugin_rows(src_dir, dest):
-    """[(név, adatlap, {platform: verzió vagy None}, állapot-szöveg, jelölhető)]."""
+    """[(név, adatlap, {platform: verzió vagy None}, állapot-szöveg, teendő)] — a teendő: `install` (nincs fent
+    minden platformon), `update` (régebbi verzió, vagy azonos verziószámmal eltérő kód), vagy "" (naprakész,
+    vagy érvénytelen adatlap: nem jelölhető)."""
     plats = plugin_platforms(dest)
     multi = len(plats) > 1
     rows = []
@@ -2971,21 +3035,25 @@ def plugin_rows(src_dir, dest):
         src_version = (manifest or {}).get("version") or "?"
         per = {p: _installed_plugin_version(dest, srel, name) for p, _, srel, _ in plats}
         inst = {p: v for p, v in per.items() if v}
+        files = plugin_source_files(src_dir, name) if manifest is not None else {}
+        changed = {e[0] for e in plats if per.get(e[0]) == src_version and _plugin_code_changed(e, name, files)}
         status = ""
         if inst:
             groups = {}
             for p, v in inst.items():
-                groups.setdefault(v, []).append(p)
+                note = (f", {src_version} available" if v != src_version
+                        else ", changed in the source" if p in changed else ", up to date")
+                groups.setdefault((v, note), []).append(p)
             parts = []
-            for v, ps in sorted(groups.items()):
-                avail = f", {src_version} available" if v != src_version else ""
-                parts.append((f"{', '.join(ps)} " if multi else "") + f"({v}{avail})")
+            for (v, note), ps in sorted(groups.items()):
+                parts.append((f"{', '.join(ps)} " if multi else "") + f"({v}{note})")
             status = ("installed: " if multi else "installed ") + "; ".join(parts)
             missing = [p for p, v in per.items() if not v]
             if missing:
                 status += f"; not on: {', '.join(missing)}"
-        selectable = manifest is not None and any(not v for v in per.values())
-        rows.append((name, manifest, per, status, selectable))
+        action = ("" if manifest is None else "install" if any(not v for v in per.values())
+                  else "update" if any(v != src_version for v in per.values()) or changed else "")
+        rows.append((name, manifest, per, status, action))
     return rows
 
 
@@ -3012,13 +3080,19 @@ def plugin_list(src_dir, dest, marked=None, cursor=None):
     print(f"  Installed platforms: {', '.join(p for p, _, _, _ in plats)}")
     print("")
     width = max([len(r[0]) for r in rows] + [6])
-    lead = "    " if marked is not None else ""
+    # interaktív módban két jelölő-oszlop: Install (zöld) a még nem telepítettnek, Update (sárga) a
+    # régebbinek vagy a változottnak; a naprakésznek egyik sincs
+    color = not os.environ.get("NO_COLOR")
+    green, yellow, reset = ("\033[38;5;82m", "\033[38;5;220m", "\033[0m") if color else ("", "", "")
+    lead = "Install Update  " if marked is not None else ""
     pointer = "  " if cursor is not None else ""
     print(f"  {pointer}{lead}{'#':>2}  {'Plugin':<{width}}  {'Type':<7}  {'Version':<7}  Status")
-    for i, (name, manifest, _, status, selectable) in enumerate(rows, 1):
+    for i, (name, manifest, _, status, action) in enumerate(rows, 1):
         m = manifest or {}
         if marked is not None:
-            lead = ("[x] " if name in marked else "[ ] ") if selectable else "    "
+            box = "[x]" if name in marked else "[ ]"
+            lead = ((f"  {green}{box}{reset}  " if action == "install" else "       ")
+                    + (f"  {yellow}{box}{reset}    " if action == "update" else "         "))
         if cursor is not None:
             lead = ("❯ " if i == cursor else "  ") + lead
         print(f"  {lead}{i:>2}  {name:<{width}}  {str(m.get('type', '?')):<7}  "
@@ -3026,7 +3100,7 @@ def plugin_list(src_dir, dest, marked=None, cursor=None):
         desc = m.get("description") if manifest is not None else "(invalid plugin.json)"
         # a kurzoros (nyilas) módban csak a kurzor sorának leírása: a kép rövid, nem görget
         if desc and (cursor is None or i == cursor):
-            print(f"  {' ' * len(lead)}    {desc}")
+            print(f"  {' ' * len(re.sub(r'\033\[[0-9;]*m', '', lead))}    {desc}")
     return 0
 
 
@@ -3034,8 +3108,8 @@ def plugin_names(src_dir, dest):
     plats, err = _plugin_target(dest)
     if err is not None:
         return err
-    for i, (name, _, _, _, selectable) in enumerate(plugin_rows(src_dir, dest), 1):
-        print(f"{i}\t{name}\t{1 if selectable else 0}")
+    for i, (name, _, _, _, action) in enumerate(plugin_rows(src_dir, dest), 1):
+        print(f"{i}\t{name}\t{1 if action else 0}")
     return 0
 
 
@@ -3091,15 +3165,41 @@ def plugin_install(src_dir, dest, names):
     for name in names:
         version, line = checked[name]
         files = plugin_source_files(src_dir, name)
+        before = sorted({v for v in (_installed_plugin_version(dest, srel, name) for _, _, srel, _ in plats) if v})
+        changed = any(_plugin_code_changed(e, name, files) for e in plats)
         for entry in plats:
             _install_code(dest, entry, name, files, version)
-        print(f"  ✔  {name} {version} installed (code only) into: "
+        how = ("installed" if not before
+               else f"updated from {', '.join(before)}" if before != [version]
+               else "updated (new code under the same version)" if changed else "reinstalled (unchanged)")
+        print(f"  ✔  {name} {version} {how} (code only) into: "
               f"{', '.join(p for p, _, _, _ in plats)}")
-        if line:
+        # a gyári alapértékekkel futó önteszt egy már beállított példány mellett félrevezető
+        if line and not plugin_instances(dest, name):
             print(f"  ⚠  {line.lstrip('⚠ ').strip()}")
+    stale = _framework_behind(src_dir, plats)
+    if stale:
+        print(f"  ⚠  The framework in the project ({stale}) is not the one of this repository "
+              f"({source_version(src_dir).get('version')}): the plugin code may call what only the newer framework"
+              f" has. Install the framework again first: ./install.sh --path {project_root(dest)} --force"
+              " (Windows: .\\install.ps1 -Path <project> -Force), then run the instance's check.")
     print(f"  {PLUGIN_NEXT_STEP}")
     print(f"  {PLUGIN_NO_RESTART}")
     return 0
+
+
+def _framework_behind(src_dir, plats):
+    """A projektben telepített keret verziója, ha nem az, amiből a plugint most telepítjük (a plugin-kód a
+    keret scriptjeit — `alespec_plugin.py`, `plugin-run.py` — hívja: az újabb kód a régebbi kereten elbukhat);
+    None, ha egyezik, vagy nem mérhető (a forrás git nélküli és verziója ismeretlen)."""
+    src = source_version(src_dir)
+    for _, _, _, reg in plats:
+        if src.get("commit") and reg.get("commit"):
+            if reg["commit"] != src["commit"]:
+                return reg.get("version") or reg["commit"][:7]
+        elif src.get("version") not in (None, "unknown") and reg.get("version") != src.get("version"):
+            return reg.get("version") or "unknown"
+    return None
 
 
 def plugin_instances(dest, name):
@@ -3311,8 +3411,9 @@ def _validate_ci_flags():
         print(f"Error: centralized SDD needs GitHub or GitLab (got: '{GIT_PROVIDER}').")
         sys.exit(1)
 
-    if TRAINING_MODE and SDD_MODE != "isolated":
-        print("Error: --training-mode only works with --sdd-mode isolated.")
+    if TRAINING_MODE and SDD_MODE == "centralized" and CI_AGENT != "none":
+        print("Error: --training-mode with --sdd-mode centralized only works with --ci-agent none "
+              "(ale-spec does not run on CI).")
         sys.exit(1)
 
     global CI_AGENT_PERMISSIONS
@@ -3329,11 +3430,15 @@ def _validate_ci_flags():
 
     if not CI_AGENT:
         print("Error: with `--sdd-mode centralized` --ci-agent is REQUIRED "
-              f"(supported: {', '.join(SUPPORTED_CI_AGENTS)}).")
+              f"(supported: {', '.join(SUPPORTED_CI_AGENTS + (CI_AGENT_NONE,))}).")
         sys.exit(1)
-    if CI_AGENT not in SUPPORTED_CI_AGENTS:
+    if CI_AGENT not in SUPPORTED_CI_AGENTS + (CI_AGENT_NONE,):
         print(f"Error: unknown CI agent: '{CI_AGENT}' "
-              f"(supported: {', '.join(SUPPORTED_CI_AGENTS)}).")
+              f"(supported: {', '.join(SUPPORTED_CI_AGENTS + (CI_AGENT_NONE,))}).")
+        sys.exit(1)
+    if CI_AGENT == CI_AGENT_NONE and CI_AGENT_COMMAND.strip():
+        print("Error: --ci-agent-command only makes sense with `--ci-agent command` "
+              "(with `none`, ale-spec does not run on CI).")
         sys.exit(1)
     # Az engedély-mód csak az `antigravity` ágé: a többi ág az engedélyeit a saját
     # parancsában adja (`--allowedTools`, `--force`, `--allow-all-tools`).

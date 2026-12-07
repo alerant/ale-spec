@@ -12,7 +12,7 @@ Settings (`plugin_settings`, defaults in plugin.json):
   project_key         the project key — every analysis goes into this project (on a developer
                       machine and in CI alike); the rounds are told apart by their label
   organization        SonarCloud organization (empty = none)
-  token_env           the NAME of the secret holding the token (e.g. SONAR_REMOTE_02_TOKEN);
+  token_env           the NAME of the secret holding the token (e.g. SONAR_REMOTE_TOKEN);
                       the value comes from the environment, .alespec-secrets/ or .alespec-env/
   scanner_command     the scanner command; placeholders: {sonar_url} {sonar_key} {scan_dir} {runtime}
                       ({runtime} = podman or docker, whichever is installed). The scanner gets the

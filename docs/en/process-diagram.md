@@ -24,7 +24,7 @@ flowchart TD
         P01["01 — Managing cycles"]:::setup
         P01_Loop{"Any open questions left?"}:::decision
         DocRoadmap["specs/roadmap.md (Status: Done)"]:::doc
-        In01(["User Input: HLD/LLD or description"]):::userInput
+        In01(["User Input: HLD/LLD or description, Jira key, given pages"]):::userInput
     end
 
     subgraph Design ["<b>📐 DESIGN PHASE (PER CYCLE)</b>"]
@@ -185,4 +185,4 @@ flowchart TD
     End -. "after the merge (PR branch only)" .-> DevTest["Dev deploy + dev-test<br/>project CI/CD — outside the framework"]:::out
 ```
 
-**The plugin anchors.** The diagram shows validation's `validate_scan` anchor; besides it, every phase has a `before_` and an `after_` anchor, and several phases an inner anchor too (for example `spec_review`, `analyze_scan`, `implement_check`, `doc_sync_scan`, and in 09 `before_deploy` and `after_deploy`), where the project's plugin instances run. Which anchor runs at which step of the phase, and what a failure leads to: [The plugin anchors by phase](full-flow.md#the-plugin-anchors-by-phase) and [Plugins — the anchor reference](plugins.md#point-reference).
+**The plugin anchors.** The diagram shows validation's `validate_scan` anchor; besides it, every phase has a `before_` and an `after_` anchor, and several phases an inner anchor too (for example `spec_review`, `analyze_scan`, `implement_check`, `doc_sync_scan`, and in 09 `before_deploy` and `after_deploy`), where the project's plugin instances run. Before the draft of `01`, `02`, `03a` / `03b` and `06` (the roadmap block, the spec, the plan, the first task) a source anchor runs too (`cycle_open_sources`, `spec_sources`, `plan_code_sources`, `plan_test_sources`, `implement_sources`), whose report is a mandatory source of the phase. Which anchor runs at which step of the phase, and what a failure leads to: [The plugin anchors by phase](full-flow.md#the-plugin-anchors-by-phase) and [Plugins — the anchor reference](plugins.md#point-reference).

@@ -90,7 +90,9 @@ A fázis pontjain a projekt plugin-példányai futnak (`.alespec-plugins/`; a po
   ```
 
   Egyszer fut: egy újrabelépés (a külső review után, a review-ágon vagy az elfogadás után) a rögzített eredményt kapja. `exit 2` → megállás, ember dönt: a fázis nem kezd munkába.
-- **`spec_sources`** — közvetlenül a `before_spec` után, **a vázlat előtt** (az üzleti követelmények forrása, például egy Confluence-tér):
+- **`spec_sources`** — közvetlenül a `before_spec` után, **a vázlat előtt** (az üzleti követelmények forrása, például egy Confluence-tér vagy egy wiki):
+
+  **A megadott oldalak** (csak ha a `spec_sources` pontra példány van kötve — `plugin_loader.py list --json`): ha a felhasználó az argumentumban (`input:` mellett) vagy az interjúban oldal-URL-t adott (Confluence, wiki, SharePoint, …) a spec forrásaként, a pont előtt írd be őket a `specs/cycle-NN-<cycle-name>/cycle-sources.md` *Megadott oldalak* táblájába (oldalanként egy új sor, a fázis `02`; a meglévő sorokat nem írod át; ha a fájl nincs, hozd létre: `# cycle NN — források`, egy üres `## Jira-jegyek` tábla (`| kulcs | típus | cím | szerep |`) és a `## Megadott oldalak` tábla (`| URL | cím | mire való | fázis |`)). A pont példányai a táblát is beolvassák. A fájl a fázis záró commitjával kerül a gitbe.
 
   ```bash
   python3 <platform-scripts-mappa>/plugin-run.py --point spec_sources --cycle-dir specs/cycle-NN-<cycle-name>

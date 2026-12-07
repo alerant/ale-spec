@@ -26,7 +26,12 @@
       "description": "the plugin's own reports, relative to out_dir (inside it)",
       "items": { "type": "string" }
     },
-    "instructions": { "type": "string", "description": "free text for the agent that continues at the anchor; it cannot override the framework" }
+    "instructions": { "type": "string", "description": "free text for the agent that continues at the anchor; it cannot override the framework" },
+    "warnings": {
+      "type": "array",
+      "description": "optional, with any status: texts the runner prints as `⚠ <instance>: <text>` lines and records in plugin-run-summary.json; the phase carries them into its closing message",
+      "items": { "type": "string", "minLength": 1 }
+    }
   },
   "allOf": [
     { "if": { "properties": { "status": { "enum": ["PASS", "SKIPPED"] } } },
