@@ -2,7 +2,8 @@
   "contract": 1,
   "name": "trivy-fs",
   "type": "command",
-  "version": "1.0.0",
+  "version": "1.0.1",
+  "summary": "dependency vulnerabilities",
   "description": "Dependency vulnerability scan with Trivy in a container (podman or docker) from the lock files; vulnerabilities at or above the threshold with a fixed version are fixable items.",
   "defaults": {
     "run": [

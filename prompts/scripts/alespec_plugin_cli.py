@@ -1,34 +1,44 @@
 #!/usr/bin/env python3
-"""`./alespec plugin …` — a plugin-példányok parancsai (a `alespec_cli.py` tölti be).
+"""`./alespec plugin …` — commands for plugin instances (loaded by `alespec_cli.py`).
 
-A kód (`<platform>/scripts/plugins/<kód>/`) az `install-plugin` dolga; itt a projekt példányai
-(`.alespec-plugins/<NN>-<név>/config.json`) születnek és változnak, a kód `setup.json`
-kérdés-sémája szerint:
+The plugin code (`<platform>/scripts/plugins/<code>/`) is installed by `install-plugin`; this module creates and
+changes the project's instances (`.alespec-plugins/<NN>-<name>/config.json`) according to the question schema
+in the code's `setup.json`:
 
-    ./alespec plugin list [--json]                   a fa: fázis → pont → példányok (`plugin_loader.py list`)
-    ./alespec plugin setup <kód> [--name <név>]      új példány (vagy a séma szétágazása szerint több)
-    ./alespec plugin update <példány>                egy meglévő példány paraméterei
-    ./alespec plugin check <példány> | --all         a példány próbája (`plugin-run.py --check`)
-    ./alespec plugin enable | disable <példány>      be- és kikapcsolás
-    ./alespec plugin rename <példány> <új-név>       átnevezés (a sorszám marad)
-    ./alespec plugin delete <példány>                törlés megerősítéssel; kiírja a gazdátlan titok-neveket
+    ./alespec plugin list [--json]                   the tree: phase → point → instances (`plugin_loader.py list`)
+    ./alespec plugin schema <code> [--json]          the setup questions (for an agent: build the answers file)
+    ./alespec plugin setup <code> [--name <name>]    a new instance (or several, if the schema fans out)
+    ./alespec plugin update <instance> [--group]     the parameters of an existing instance (or of its group)
+    ./alespec plugin check <instance> [--group] | --all   test the instance (`plugin-run.py --check`)
+    ./alespec plugin enable | disable <instance> [--group]   turn on and off
+    ./alespec plugin rename <instance> <new-name>    rename (the sequence number stays)
+    ./alespec plugin delete <instance> [--group]     delete after confirmation; lists orphaned secret names
 
-Válaszok: TTY-n kérdez; nem interaktívan `--answers <fájl.json>`, `--set kulcs=érték` (többször),
-`--yes` (a meg nem válaszolt kérdésre az alapérték; a törlés megerősítése). A `setup` és az
-`update` végén a `check` fut (`--no-check`: kihagyja). A titok értékét sosem kéri: a configba
-csak a változó neve kerül (`<AZONOSÍTÓ>_<VÉGZŐDÉS>`), az üres sort a `check` írja a
-`.alespec-secrets/local.env`-be.
+The instances one setup created together (a fan-out) are a group in `.alespec-plugins/groups.json`
+(`plugin_loader.read_groups`): `--group` acts on all members, the shared questions asked once.
 
-A válaszfájl (JSON):
+Answers: on a TTY it asks; non-interactively via `--answers <file.json>`, `--set key=value` (repeatable),
+`--yes` (default value for unanswered questions; confirms deletion). At the end of `setup` and `update`, on a
+terminal it asks for the values of secrets that are still empty (visible input — the user's request; Enter:
+later) and writes them to a file in `.alespec-secrets/` — it never prints them; then `check` runs and also
+tests the connection (`--no-check`: skip it). Only the variable name goes into the config
+(`<IDENTIFIER>_<SUFFIX>`); non-interactively it does not ask for secrets, and `check` writes the empty line
+into `.alespec-secrets/local.env`.
+
+A service URL can be pasted from any of its pages: following the schema's `normalize` rule (declared by the
+plugin in its `setup.json`) the command takes the root from it, and also suggests whatever else can be read
+from it (the project key, its ID, the scheme, the port) (`normalize`).
+
+The answers file (JSON):
 
     {"identifier": "ATLASSIAN", "role": "follow", "base_url": "https://example.atlassian.net",
      "instances": {"jira-move": {"transition_map.after_create_pr": "In Review"}}}
 
-a kulcsok a séma kérdés-azonosítói (a szétágazásé is); az `identifier` a titok-nevek azonosítója;
-az `instances` alatt egy-egy példány (a séma szerinti neve) saját válaszai.
+the keys are the schema's question IDs (including the fan-out's); `identifier` is the identifier used in
+secret names; under `instances`, each instance (by its name in the schema) has its own answers.
 
-Kilépő kód: 0 kész (a `check` zöld) · 1 a példány elkészült, a `check` teendőt ír · 2 hibás
-hívás vagy válasz — ilyenkor semmi nem íródik.
+Exit code: 0 done (`check` is green) · 1 the instance was created, `check` reports something to do · 2 invalid
+call or answer — in that case nothing is written.
 """
 
 import argparse
@@ -58,10 +68,10 @@ SETUP_STATE_NOTE = ("_The project setup is not finished: only the plugin instanc
                     "The cycles cannot start; continue with `{cmd}`._")
 
 
-KEEP = object()     # `update`: a meglévő `instructions.md` marad
+KEEP = object()     # `update`: keep the existing `instructions.md`
 
 
-# A modell feladatai — a kimenet mindig egy JSON-fájl (`{out}`), a motor méri.
+# Tasks for the model — the output is always a JSON file (`{out}`), which the engine validates.
 M8_PROMPT = """You write the task of an ale-spec plugin instance (plugin `{code}`, instance `{name}`).
 The developer described it in their own words (any language):
 
@@ -89,7 +99,7 @@ Write JSON into the file {out}: {{"answers": {{"<question id>": <value>, ...}}}}
 
 
 class Stop(Exception):
-    """Hibás hívás vagy válasz: a szöveg a stderr-re, `exit 2`, semmi nem íródik."""
+    """Invalid call or answer: the message goes to stderr, `exit 2`, nothing is written."""
 
 
 def _root():
@@ -126,10 +136,10 @@ def _tty():
     return sys.stdin.isatty() and sys.stdout.isatty()
 
 
-# ── a válaszok ──────────────────────────────────────────────────────────────────
+# ── answers ─────────────────────────────────────────────────────────────────────
 
 class Answers:
-    """A nem interaktív válaszok: a fájl (`--answers`) és a `--set` párok, a `--yes`."""
+    """Non-interactive answers: the file (`--answers`), the `--set` pairs, and `--yes`."""
 
     def __init__(self, path=None, sets=(), yes=False):
         self.top, self.per, self.identifier = {}, {}, None
@@ -155,7 +165,7 @@ class Answers:
                 raise Stop(ui("plc_set_bad", pair=pair))
             k, v = pair.split("=", 1)
             k = k.strip()
-            value = v       # szöveg; a típus szerinti átalakítás a kérdésé (`parse_value`)
+            value = v       # text; converting it by type is up to the question (`parse_value`)
             if v.strip()[:1] == "[":
                 try:
                     value = json.loads(v)
@@ -184,30 +194,110 @@ class Answers:
             raise Stop(ui("plc_answers_unknown", keys=", ".join(bad), valid=", ".join(sorted(allowed))))
 
 
-# ── az érték ellenőrzése ────────────────────────────────────────────────────────
+# ── value validation ────────────────────────────────────────────────────────────
 
-# a Jira felületének útjai: ami előttük áll, az a Jira gyökere (Data Centeren a kontextus-úttal, pl. `/jira`)
-JIRA_UI_PATHS = ("/browse/", "/projects/", "/secure/", "/rest/", "/plugins/", "/issues/", "/software/",
-                 "/servicedesk/", "/jira/your-work", "/jira/dashboards", "/jira/core/", "/jira/servicedesk/")
+# further answers read from a normalized URL, keyed by question ID ({question: {other question: value}});
+# `interview` takes them out (`_apply_extras`)
+URL_EXTRAS = {}
 
 
-def jira_root(url):
-    """Egy bármilyen Jira-oldal címéből (board, backlog, jegy, projekt) a Jira gyökere: Cloudon
-    (`*.atlassian.net`) a séma és a host; máshol a felület első ismert útja előtti rész (a kontextus-út marad).
-    A plugin ehhez fűzi a `/rest/api/…` utat."""
-    from urllib.parse import urlsplit
-    u = urlsplit(url.strip())
-    base = f"{u.scheme}://{u.netloc}"
-    if u.netloc.lower().endswith(".atlassian.net"):
-        return base
-    path = u.path + "/"
-    cut = min((path.find(m) for m in JIRA_UI_PATHS if path.find(m) >= 0), default=-1)
-    path = path[:cut] if cut >= 0 else path
-    return base + path.rstrip("/")
+def _cut(path, markers):
+    path = path + "/"
+    cut = min((path.find(m) for m in markers if path.find(m) >= 0), default=-1)
+    return (path[:cut] if cut >= 0 else path).rstrip("/")
+
+
+def probe_url(url, timeout=6):
+    """Whether an address answers: ("ok" | "warn" | "down", detail), or None when probing is off
+    (`ALESPEC_NO_URL_PROBE=1`). No credentials are sent: a login wall (401 / 403) or a hidden page (404) is a
+    warning only — the instance's `check` reads the address with its secret at the end."""
+    if os.environ.get("ALESPEC_NO_URL_PROBE"):
+        return None
+    import urllib.error
+    import urllib.request
+    for method in ("HEAD", "GET"):
+        req = urllib.request.Request(url, method=method, headers={"User-Agent": "ale-spec-setup"})
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return "ok", f"HTTP {resp.status}"
+        except urllib.error.HTTPError as e:
+            if e.code in (405, 501) and method == "HEAD":
+                continue
+            if e.code in (401, 403, 404):
+                return "warn", f"HTTP {e.code}"
+            return ("warn" if e.code < 500 else "down"), f"HTTP {e.code}"
+        except (urllib.error.URLError, OSError, ValueError) as e:
+            return "down", str(getattr(e, "reason", e))
+    return "down", "?"
+
+
+def _probe_ok(q, url):
+    """Probe one address on a terminal and say what came back; an unreachable one is kept only on request.
+    A question switches it off with `"probe": false` in the plugin's `setup.json`."""
+    if q.get("probe") is False:
+        return True
+    got = probe_url(url)
+    if got is None:
+        return True
+    state, detail = got
+    if state == "ok":
+        print("    ✓ " + ui("plc_probe_ok", detail=detail))
+        return True
+    if state == "warn":
+        print("    ⚠ " + ui("plc_probe_warn", detail=detail))
+        return True
+    print("    ✗ " + ui("plc_probe_down", url=url, detail=detail))
+    try:
+        raw = input("    " + ui("plc_probe_keep") + " ").strip().lower()
+    except EOFError:
+        raw = ""
+    return raw in YES
+
+
+def normalize(q, value):
+    """(the rewritten value, {other question: value}) by the question's `normalize` rule — declared by the plugin
+    in its `setup.json` (`plugin_loader.NORMALIZE_FIELDS`): the root from the address of any page of a service,
+    and what else can be read from it (a project key, an ID, the scheme, the port). An address the rule's
+    `require` refuses is a `ValueError` with the plugin's own `invalid_url` text."""
+    from urllib.parse import unquote, urlsplit
+    rule = q.get("normalize")
+    if not isinstance(rule, dict) or not value or not re.match(r"^https?://\S+$", value):
+        return value, {}
+    url = value.strip()
+    for pattern, replacement in rule.get("rewrite") or []:
+        url = re.sub(pattern, replacement, url)
+    if rule.get("require") and not re.match(rule["require"], url):
+        raise ValueError((rule.get("_invalid") or ui("plc_bad_url", value="{value}")).replace("{value}", value))
+    u = urlsplit(url)
+    markers = rule.get("path_until") or []
+    before = _cut(u.path, markers) if markers else u.path.rstrip("/")
+    keep = rule.get("keep", "url")
+    if keep == "origin":
+        out = f"{u.scheme}://{u.netloc}"
+        unless = rule.get("path_unless_host")
+        if markers and not (unless and re.search(unless, u.hostname or "")):
+            out += before
+    elif keep == "hostname":
+        out = u.hostname or value
+    else:
+        out = url.split("?", 1)[0].split("#", 1)[0].rstrip("/")
+    extras = {}
+    for other, how in (rule.get("extract") or {}).items():
+        if how == "@scheme":
+            extras[other] = u.scheme
+        elif how == "@port":
+            extras[other] = str(u.port or "")
+        elif how == "@path_until":
+            extras[other] = before
+        else:
+            m = re.search(how, url)
+            if m:
+                extras[other] = unquote(m.group(1))
+    return out, extras
 
 
 def parse_value(q, raw):
-    """A válasz a kérdés típusa szerint (érték), vagy `ValueError` az okkal."""
+    """The answer converted by the question's type (the value), or `ValueError` with the reason."""
     kind = q["type"]
     if isinstance(raw, str):
         raw = raw.strip()
@@ -215,7 +305,9 @@ def parse_value(q, raw):
             raw = ""
     if kind in ("list", "points"):
         if isinstance(raw, str):
-            items = [x.strip() for x in raw.split(",")]
+            # a list of addresses may also be separated by spaces or line breaks (pasted from anywhere)
+            sep = r"[,\s]+" if q.get("item") == "url" else ","
+            items = [x.strip() for x in re.split(sep, raw)]
         elif isinstance(raw, list):
             items = [str(x).strip() for x in raw]
         else:
@@ -230,6 +322,12 @@ def parse_value(q, raw):
             for x in items:
                 if not re.match(r"^https?://\S+$", x):
                     raise ValueError(ui("plc_bad_url", value=x))
+            if q.get("normalize"):
+                fixed = [normalize(q, x)[0] for x in items]
+                for given, root in zip(items, fixed):
+                    if root != given:
+                        print("  " + ui("plc_url_root", given=given, root=root))
+                items = fixed
         return items
     if kind == "bool":
         if isinstance(raw, bool):
@@ -258,11 +356,13 @@ def parse_value(q, raw):
         return value
     if kind == "url" and value and not re.match(r"^https?://\S+$", value):
         raise ValueError(ui("plc_bad_url", value=value))
-    if kind == "url" and value and q.get("normalize") == "jira-root":
-        root = jira_root(value)
+    if q.get("normalize") and value:
+        root, extras = normalize(q, value)
         if root != value:
             print("  " + ui("plc_url_root", given=value, root=root))
             value = root
+        if extras:
+            URL_EXTRAS[q["id"]] = extras
     if kind == "secret-name" and value:
         value = value.upper().replace("-", "_")
         if not IDENT_RE.match(value):
@@ -272,24 +372,7 @@ def parse_value(q, raw):
     return value
 
 
-# ── a repó felismerései (a `detect` mező) ───────────────────────────────────────
-
-def _sonar_key(root):
-    f = root / "sonar-project.properties"
-    if f.is_file():
-        m = re.search(r"^\s*sonar\.projectKey\s*=\s*(\S+)", f.read_text(encoding="utf-8", errors="replace"), re.M)
-        if m:
-            return m.group(1)
-    return None
-
-
-def _sonar_scanner(root):
-    if (root / "pom.xml").is_file():
-        return "mvn -B sonar:sonar -Dsonar.projectKey={sonar_key} -Dsonar.host.url={sonar_url}"
-    if (root / "build.gradle").is_file() or (root / "build.gradle.kts").is_file():
-        return "./gradlew sonar -Dsonar.projectKey={sonar_key} -Dsonar.host.url={sonar_url}"
-    return None
-
+# ── repository detection (the `detect` field) ───────────────────────────────────
 
 def _dev_url(root):
     f = root / CONVENTIONS
@@ -304,19 +387,28 @@ def _dev_url(root):
     return None
 
 
-def detect(kind, root):
-    if kind == "project_name":
+def detect(rule, root):
+    """A value read from the project for a question's `detect`: a built-in fact (`project_name`, `dev_url`), or
+    the plugin's own rules from its `setup.json` — the first rule whose file exists (and whose `pattern`
+    matches) gives the value."""
+    if rule == "project_name":
         return root.name
-    if kind == "sonar_project_key":
-        return _sonar_key(root)
-    if kind in ("sonar_scanner", "sonar_scanner_token"):
-        return _sonar_scanner(root)
-    if kind == "dev_url":
+    if rule == "dev_url":
         return _dev_url(root)
+    for r in rule if isinstance(rule, list) else []:
+        for name in (r["file"] if isinstance(r["file"], list) else [r["file"]]):
+            f = root / name
+            if not f.is_file():
+                continue
+            if "value" in r:
+                return r["value"]
+            m = re.search(r["pattern"], f.read_text(encoding="utf-8", errors="replace"), re.M)
+            if m:
+                return m.group(1)
     return None
 
 
-# ── a conventions.md sorai ──────────────────────────────────────────────────────
+# ── conventions.md lines ────────────────────────────────────────────────────────
 
 def conventions_values(root):
     from alespec_plugin import reference_pointers
@@ -335,9 +427,9 @@ def _line_block(kind, value):
 
 
 def write_conventions(root, lines):
-    """A pluginok `conventions.md`-sorai: a meglévő sor cseréje, vagy új sor a szakasz végén;
-    ha nincs `conventions.md`, a félkész (`Setup state: plugins-only`) alak. A változott sorok
-    címkéi."""
+    """The plugins' `conventions.md` lines: replace the existing line, or add a new line at the end of the
+    section; if there is no `conventions.md`, write the partial (`Setup state: plugins-only`) form. Returns the
+    labels of the changed lines."""
     from alespec_plugin import _REFERENCE_LINE_RES
     lines = {k: v for k, v in lines.items() if not _empty(v)}
     if not lines:
@@ -361,7 +453,7 @@ def write_conventions(root, lines):
     for kind in CONV_LINE_KEYS:
         if kind not in lines:
             continue
-        # ugyanaz az érték (a mutatók listája): a sor érintetlen marad, a magyarázó farkával együtt
+        # same value (the list of pointers): leave the line untouched, including its explanatory tail
         new = [str(x).strip() for x in (lines[kind] if isinstance(lines[kind], list) else [lines[kind]])
                if not _empty(x)]
         if reference_pointers("\n".join(rows), kind) == new:
@@ -390,15 +482,15 @@ def write_conventions(root, lines):
             last -= 1
         rows[last:last] = block
     if changed:
-        # a fájl vége az eredeti marad (a `split` / `join` pár ugyanazt adja vissza)
+        # the end of the file stays as it was (`split` / `join` round-trips it)
         path.write_text("\n".join(rows), encoding="utf-8")
     return [ui(CONV_LINE_KEYS[k]) for k in changed]
 
 
-# ── a példány építése ───────────────────────────────────────────────────────────
+# ── building an instance ────────────────────────────────────────────────────────
 
 def targets(q):
-    """A kérdés cél-kulcsai (a `sets`-es kérdésé a beállított kulcsok)."""
+    """The question's target keys (for a question with `sets`, the keys it sets)."""
     if q.get("keys"):
         return list(q["keys"])
     if "key" in q:
@@ -418,11 +510,11 @@ def secret_names(cfg):
 
 
 class Draft:
-    """Egy készülő (vagy átírt) példány: a config, a szétágazás ága, a válaszok."""
+    """An instance being created (or rewritten): the config, the fan-out branch, the answers."""
 
     def __init__(self, code, cfg, spec=None, fanout=None, name=None, conv=None, existing_instructions=None):
         self.code = code
-        self.cfg = json.loads(json.dumps(cfg))      # mély másolat: a beágyazott alapértékek ne legyenek közösek
+        self.cfg = json.loads(json.dumps(cfg))      # deep copy: nested defaults must not be shared
         self.spec = spec or {}
         self.fixed = set((self.spec.get("set") or {}))
         self.fanout = fanout
@@ -542,7 +634,7 @@ class Draft:
         return out
 
     def instructions(self):
-        """Az `instructions.md` szövege a sablonból (a fejlesztő mondataival), vagy None."""
+        """The text of `instructions.md` from the template (with the developer's sentences), or None."""
         template = self.code.setup.get("instructions_template")
         if not template or _empty(self.task):
             return None
@@ -559,10 +651,10 @@ class _Keep(dict):
         return "{" + key + "}"
 
 
-# ── a kérdezés ──────────────────────────────────────────────────────────────────
+# ── asking ──────────────────────────────────────────────────────────────────────
 
 class Asker:
-    """Egy `setup` / `update` kérdezése: a válaszfájl, a `--yes`, különben a TTY; a hiányzók listája."""
+    """Questioning for one `setup` / `update`: the answers file, `--yes`, else the TTY; collects missing answers."""
 
     def __init__(self, code, text, answers, mode, root):
         self.code, self.text, self.answers, self.mode, self.root = code, text, answers, mode, root
@@ -570,8 +662,8 @@ class Asker:
         self.missing = []
         self.identifier = None
         self.ident_default = None
-        self.model = False          # a modell hívható-e (`--no-model` / `ALESPEC_NO_MODEL` nélkül)
-        self.suggested = {}         # M10: a szabad szöveges kérésből javasolt válaszok
+        self.model = False          # whether the model may be called (no `--no-model` / `ALESPEC_NO_MODEL`)
+        self.suggested = {}         # M10: answers suggested from the free-text request
 
     def qtext(self, qid):
         if qid == "@fanout":
@@ -584,6 +676,8 @@ class Asker:
         print(f"{prefix}{label}")
         if t.get("help"):
             print(f"    {t['help']}")
+        if q["id"] in FOUND and not _empty(default):
+            print("    " + ui("plc_found_existing", instance=FOUND[q["id"]]))
         if q["type"] == "enum":
             for n, c in enumerate(q["choices"], 1):
                 mark = " *" if c == default else ""
@@ -591,6 +685,8 @@ class Asker:
                 print(f"    {n}) {shown_c} — {(t.get('choices') or {}).get(c, c)}{mark}")
         elif q["type"] == "points" and q.get("recommend"):
             print("    " + ui("plc_points_recommend", points=", ".join(q["recommend"])))
+        if q["type"] == "list" and q.get("item") == "url":
+            return self._ask_url_list(q, default)
         while True:
             shown = _show(default)
             try:
@@ -612,11 +708,46 @@ class Asker:
             if q.get("required") and _empty(value):
                 print("    " + ui("plc_required"))
                 continue
+            if q["type"] == "url" and value and not _probe_ok(q, value):
+                continue
             return value
 
+    def _ask_url_list(self, q, default):
+        """A list of addresses (any question with `"type": "list", "item": "url"` in a plugin's `setup.json`):
+        one address per numbered line, each probed as it is given (`_probe_ok`); an empty line ends the list —
+        on the first line it keeps the current list."""
+        current = list(default) if isinstance(default, list) else []
+        print("    " + ui("plc_list_hint"))
+        if current:
+            print("    " + ui("plc_list_keep", items=", ".join(current)))
+        items = []
+        while True:
+            try:
+                raw = input(f"  {len(items) + 1}> ")
+            except EOFError:
+                raise Stop(ui("plc_aborted"))
+            if not raw.strip():
+                if items:
+                    break
+                if q.get("required") and not current:
+                    print("    " + ui("plc_required"))
+                    continue
+                return default
+            try:
+                given = parse_value(q, raw)
+            except ValueError as e:
+                print(f"    ✗ {e}")
+                continue
+            for url in given:
+                if url not in items and _probe_ok(q, url):
+                    items.append(url)
+        if len(items) > 1:
+            print("    " + ui("plc_list_got", n=len(items), items=", ".join(items)))
+        return items
+
     def resolve(self, q, default, spec=None, label=None, prefix="", advanced=False):
-        """A kérdés értéke: a válaszfájlból, `--yes`-szel / haladónál az alapérték, TTY-n kérdezve;
-        különben a hiányzók listájára kerül (az alapértékkel)."""
+        """The question's value: from the answers file; the default with `--yes` or for an advanced question;
+        asked on a TTY; otherwise it goes on the list of missing answers (with the default)."""
         found, raw = self.answers.get(q["id"], spec)
         if not found and q["id"] in self.suggested:
             if self.tty and not self.answers.yes:
@@ -677,11 +808,11 @@ class Asker:
         return value
 
 
-    # ── a modell (M8, M9) ──
+    # ── the model (M8, M9) ──
 
     def model_task(self, sentences, d):
-        """M8: az `instructions.md` *Task* része a fejlesztő mondataiból (angolul); tartalék: a
-        mondatok szó szerint a sablonba."""
+        """M8: the *Task* part of `instructions.md` from the developer's sentences (in English); fallback: the
+        sentences verbatim in the template."""
         if not self.model or not isinstance(sentences, str) or not sentences.strip():
             return sentences
         prompt = M8_PROMPT.format(code=self.code.name, name=d.name, sentences=sentences.strip(), out="{out}")
@@ -697,7 +828,7 @@ class Asker:
         return task
 
     def model_tools(self, d):
-        """M9: a `server` eszközei a munkamenetből — a kérdés alapértéke; tartalék: kézi lista."""
+        """M9: the tools of `server` from the session — the question's default; fallback: a manual list."""
         server = d.lookup("server")
         if not self.model or not server:
             return None
@@ -734,7 +865,7 @@ def _parse_tools(text, server):
     out = []
     for t in tools:
         t = t.strip()
-        if t.startswith("mcp__") and t.count("__") >= 2:      # a Claude Code alakja: mcp__<szerver>__<eszköz>
+        if t.startswith("mcp__") and t.count("__") >= 2:      # Claude Code form: mcp__<server>__<tool>
             t = t.split("__", 2)[2]
         if t not in out:
             out.append(t)
@@ -742,8 +873,8 @@ def _parse_tools(text, server):
 
 
 def _parse_answers(text, questions, extra):
-    """M10: a javasolt válaszok — csak a séma kérdései (és a szétágazás, az azonosító), mindegyik a
-    kérdés típusa szerint mérve."""
+    """M10: the suggested answers — only the schema's questions (plus the fan-out and the identifier), each
+    validated by the question's type."""
     data = agent_call.parse_json_object(text)
     answers = data.get("answers")
     if not isinstance(answers, dict):
@@ -778,8 +909,8 @@ def _confirm(question):
 
 
 def _ident_recommend(code, root, own=None):
-    """Az ajánlott titok-azonosító: a példány sajátja (`update`), a kód egy meglévő példányáé, a
-    séma `identifier`-e, vagy a kód neve."""
+    """The recommended secret identifier: the instance's own (`update`), that of an existing instance of the
+    code, the schema's `identifier`, or the code's name."""
     suffixes = [q["suffix"] for q in code.setup["questions"] if q["type"] == "secret-name"]
     base = _plugins_dir(root)
     cfgs = [own] if own else []
@@ -802,6 +933,37 @@ def _read_cfg(d):
         return None
 
 
+# question ID → the instance whose existing value we recommend (the question shows where it comes from)
+FOUND = {}
+REUSE_TYPES = ("url", "string", "list", "int", "enum", "bool")
+
+
+def _existing_value(q, d, root):
+    """The value of an already configured instance of the same code for this question: (value, instance) or
+    None. First from an instance with the same role (same name without the sequence number, e.g. `jira-move`),
+    most recent first; then from any. A question with `sets` (e.g. where it runs) is read from the instance's
+    switches. Binding (`@…`), `file:` and `conventions:` questions are skipped (they are not the instance's own
+    values)."""
+    if q["type"] not in REUSE_TYPES or q["id"].startswith(("@", "file:", "conventions:")):
+        return None
+    base = _plugins_dir(root)
+    role = re.sub(r"^\d+-", "", d.name or "")
+    folders = [f for f in sorted(base.iterdir(), reverse=True) if f.is_dir() and f.name != d.name] \
+        if base.is_dir() else []
+    folders.sort(key=lambda f: re.sub(r"^\d+-", "", f.name) != role)     # stable: same role first
+    for folder in folders:
+        cfg = _read_cfg(folder)
+        if not cfg or cfg.get("plugin") != d.code.name:
+            continue
+        value = Draft(d.code, cfg).current(q)
+        if isinstance(value, str) and q.get("normalize"):
+            # an older instance may still hold a page URL (from before trimming): recommend the root here too
+            value = normalize(q, value)[0]
+        if not _empty(value):
+            return value, folder.name
+    return None
+
+
 def _default(q, d, mode, root):
     if q["id"].startswith("file:") and mode == "update" and d.existing_instructions is not None:
         return KEEP
@@ -815,25 +977,37 @@ def _default(q, d, mode, root):
         pts = [p for p in m if p in pl.POINT_NAMES] if isinstance(m, dict) else []
         if pts:
             return pts
+    if mode == "setup" and not d.is_fixed(q):
+        found = _existing_value(q, d, root)
+        if found:
+            FOUND[q["id"]] = found[1]
+            return found[0]
     if "default" in q:
         return q["default"]
     if q.get("detect"):
         found = detect(q["detect"], root)
-        if found is not None and (_empty(cur) or q["detect"] in ("sonar_scanner", "sonar_scanner_token")):
+        # a plugin's own detection rule beats the code's default; a built-in fact only fills an empty value
+        if found is not None and (_empty(cur) or isinstance(q["detect"], list)):
             return found
     return cur
 
 
 def interview(asker, drafts, only_keys=None):
-    """A séma kérdései a példányokra, a sorrendjükben. `only_keys`: csak ezek (`update --set`)."""
+    """The schema's questions for the instances, in order. `only_keys`: only these (`update --set`)."""
     code, root = asker.code, asker.root
     questions = code.setup["questions"]
     advanced = [q for q in questions if q.get("advanced")]
     want_advanced = None
+    asked = set()
     for q in questions:
         if only_keys is not None and q["id"] not in only_keys:
             continue
-        here = list(drafts) if only_keys is not None else [d for d in drafts if not d.is_fixed(q) and d.when_ok(q)]
+        if only_keys is None:
+            here = [d for d in drafts if not d.is_fixed(q) and d.when_ok(q)]
+        elif len(drafts) == 1:
+            here = list(drafts)
+        else:                       # `--set` on a group: only where the question applies (other members unchanged)
+            here = [d for d in drafts if not d.is_fixed(q) and d.when_ok(q)]
         if not here:
             continue
         is_adv = bool(q.get("advanced")) and only_keys is None
@@ -861,11 +1035,38 @@ def interview(asker, drafts, only_keys=None):
                 found_tools = asker.model_tools(d0)
                 if found_tools:
                     default = found_tools
+            URL_EXTRAS.pop(q["id"], None)
             value = asker.resolve(q, default, spec=spec, label=label, prefix=prefix, advanced=is_adv)
             if q.get("model") == "instructions" and value is not KEEP:
                 value = asker.model_task(value, d0)
             for d in group:
                 d.apply(q, value)
+            _apply_extras(asker, q, group, asked, only_keys)
+        asked.add(q["id"])
+
+
+def _apply_extras(asker, q, group, asked, only_keys=None):
+    """The other answers read from a normalized URL: for an already answered question (the Sonar scheme and
+    port; with `update --set` also for one not asked) it goes into the instances; for a later question it
+    becomes the suggestion (on a terminal the default; non-interactively the answer, if the answers file
+    does not provide one)."""
+    extras = URL_EXTRAS.pop(q["id"], None) or {}
+    by_id = {x["id"]: x for x in asker.code.setup["questions"]}
+    shown = []
+    for qid, value in extras.items():
+        other = by_id.get(qid)
+        if not other:
+            continue
+        if qid in asked or (only_keys is not None and qid not in only_keys):
+            for d in group:
+                d.apply(other, value)
+        elif asker.answers.get(qid)[0]:
+            continue
+        else:
+            asker.suggested[qid] = value
+        shown.append(f"{qid}={value if value != '' else chr(34) * 2}")
+    if shown:
+        print("  " + ui("plc_url_extras", values=", ".join(shown)))
 
 
 def _ask_advanced(n):
@@ -876,7 +1077,7 @@ def _ask_advanced(n):
     return raw in YES
 
 
-# ── a parancsok ─────────────────────────────────────────────────────────────────
+# ── commands ────────────────────────────────────────────────────────────────────
 
 def _parser(sub):
     return argparse.ArgumentParser(prog=f"{cli.entry()} plugin {sub}", description=ui(f"plc_desc_{sub}"))
@@ -909,9 +1110,14 @@ def _load_code(code_name, root):
     if isinstance(code, pl.PluginError):
         raise Stop(str(code))
     try:
-        return pl.validate_code(code.dir, setup=True)
+        code = pl.validate_code(code.dir, setup=True)
     except pl.PluginError as e:
         raise Stop(str(e))
+    invalid = pl.setup_text(code.dir, lang()).get("invalid_url")
+    for q in code.setup["questions"]:
+        if isinstance(q.get("normalize"), dict) and invalid:
+            q["normalize"]["_invalid"] = invalid       # the plugin's own text for an address `require` refuses
+    return code
 
 
 def _next_number(root):
@@ -935,7 +1141,7 @@ def _fail_missing(asker):
 
 
 def _write(drafts, root):
-    """A példányok és a `conventions.md` sorai a lemezre; a `conventions.md` változott sorai."""
+    """Write the instances and the `conventions.md` lines to disk; returns the changed `conventions.md` lines."""
     for d in drafts:
         folder = _plugins_dir(root) / d.name
         pl.write_json(folder / pl.CONFIG_NAME, d.ordered_config())
@@ -959,7 +1165,7 @@ def _check(names, root):
 
 
 def _shared_names(drafts, root):
-    """{titok-név: [más, meglévő példányok]} — a közös név szándékos (ugyanaz a fiók), vagy ütközés."""
+    """{secret name: [other existing instances]} — a shared name is either intended (same account) or a clash."""
     mine = {d.name for d in drafts}
     used = {}
     base = _plugins_dir(root)
@@ -987,6 +1193,239 @@ def _summary(drafts, conv_lines, root, used=None):
         print(ui("plc_conv_written", label=label, path=CONVENTIONS))
 
 
+SECRET_FILE = ".alespec-secrets/local.env"
+
+
+def _secret_hint(name):
+    for end, key in (("_USER", "plc_secret_hint_user"), ("_TOKEN", "plc_secret_hint_token"),
+                     ("_PASSWORD", "plc_secret_hint_token"), ("_URL", "plc_secret_hint_url")):
+        if name.endswith(end):
+            return ui(key)
+    return ""
+
+
+def _secret_target(root, name):
+    """Where the secret goes: the file in `.alespec-secrets/` where the name stands as an empty line;
+    otherwise `local.env`."""
+    from secrets_env import SECRETS_DIR, parse_line
+    folder = Path(root) / SECRETS_DIR
+    for f in sorted(folder.iterdir()) if folder.is_dir() else []:
+        if f.is_file() and f.name != "README.md":
+            try:
+                lines = f.read_text(encoding="utf-8").splitlines()
+            except (OSError, UnicodeDecodeError):
+                continue
+            if any((parse_line(x) or ("", ""))[0] == name for x in lines):
+                return f
+    return Path(root) / SECRET_FILE
+
+
+def _secret_file_safe(root, target):
+    """The secrets file must not end up in the repo: never write to a tracked or non-ignored file in a git worktree."""
+    import subprocess
+    rel = target.relative_to(root).as_posix()
+
+    def git(*a):
+        try:
+            return subprocess.run(["git", "-C", str(root), *a], capture_output=True, text=True).returncode
+        except OSError:
+            return None
+    if git("rev-parse", "--is-inside-work-tree") != 0:
+        return True
+    return git("ls-files", "--error-unmatch", rel) != 0 and git("check-ignore", "-q", rel) == 0
+
+
+def store_secret(root, name, value):
+    """Write `NAME=value` into the secrets file: in place of the existing (empty or old) line, otherwise at the
+    end of `local.env` (the file is created, readable only by its owner). Never prints the value. → the file's
+    path, or None if the file could end up in the repo."""
+    from secrets_env import parse_line
+    root = Path(root)
+    target = _secret_target(root, name)
+    if not _secret_file_safe(root, target):
+        return None
+    target.parent.mkdir(parents=True, exist_ok=True)
+    new = not target.is_file()
+    lines = [] if new else target.read_text(encoding="utf-8").splitlines()
+    line = f"{name}={value}"
+    for i, x in enumerate(lines):
+        if (parse_line(x) or ("", ""))[0] == name:
+            lines[i] = line
+            break
+    else:
+        if new:
+            lines.append(ui("plr_secret_file_head"))
+        lines.append(line)
+    target.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    if new:
+        try:
+            os.chmod(target, 0o600)
+        except OSError:
+            pass
+    return target
+
+
+def ask_secrets(drafts, root, asker):
+    """End of `setup` / `update`: the instances' still-empty secrets, with hidden input on a terminal
+    (`prompt_secrets`). Non-interactively (`--answers`, `--set`, `--yes`, no TTY) it does not ask — the agent
+    does not handle secrets."""
+    if not asker.tty or asker.answers.yes or asker.answers.given:
+        return
+    prompt_secrets(list(dict.fromkeys(n for d in drafts for n in sorted(secret_names(d.cfg)))), root)
+
+
+def prompt_secrets(names, root):
+    """The secrets for the names, one by one, with visible input (`input`): asks for those still empty; does
+    not ask again for one already set — asks whether to keep it (Enter: yes; `n`: asks for a new one and
+    replaces it; a value coming from an environment variable stays). The typed value goes into a file in
+    `.alespec-secrets/` (`store_secret`), never printed. Enter on an empty one: skip it (fill in later with an
+    editor). → [the saved names]."""
+    from alespec_doctor import secret_state
+    saved = []
+    if not names:
+        return saved
+    states = {n: secret_state(Path(root), n) for n in names}
+    print()
+    print(ui("plc_secret_ask_head", file=SECRET_FILE))
+    for name in names:
+        state, where = states[name]
+        hint = _secret_hint(name)
+        label = f"  {name}{' (' + hint + ')' if hint else ''}"
+        try:
+            if state == "env":
+                print(label + ": " + ui("plc_secret_env_kept"))
+                continue
+            if state == "file":
+                raw = input(label + ": " + ui("plc_secret_keep_ask", file=where) + " ").strip().lower()
+                if raw in ("", "y", "yes", "i", "igen"):
+                    print("    " + ui("plc_secret_kept", name=name))
+                    continue
+            value = input(f"{label}: ").strip()
+        except (EOFError, KeyboardInterrupt):
+            print()
+            print("  " + ui("plc_secret_ask_stop", file=SECRET_FILE))
+            return saved
+        if not value:
+            print("    " + (ui("plc_secret_kept", name=name) if state == "file"
+                            else ui("plc_secret_skipped", name=name, file=SECRET_FILE)))
+            continue
+        target = store_secret(root, name, value)
+        if target is None:
+            print("    " + ui("plc_secret_unsafe", file=SECRET_FILE))
+            return saved
+        saved.append(name)
+        print("    " + ui("plc_secret_saved", name=name, file=target.relative_to(Path(root)).as_posix()))
+    return saved
+
+
+def _existing_choice(code, root, a):
+    """Before `setup`, on a terminal: if the code already has an instance, asks — modify an existing one
+    (`update`), create a new instance, or quit. For modification the list starts with the groups
+    (`groups.json`: instances created together by one setup — shared questions asked once), then the
+    instances one by one. Non-interactively (`--answers` / `--set` / `--yes`) it does not ask. → None (new),
+    "cancel", or the `update` arguments."""
+    if not _tty() or a.answers or a.set or a.yes:
+        return None
+    base = _plugins_dir(root)
+    have = [f.name for f in sorted(base.iterdir()) if f.is_dir() and (_read_cfg(f) or {}).get("plugin") == code.name] \
+        if base.is_dir() else []
+    if not have:
+        return None
+    print(ui("plc_exists_head", code=code.name, n=len(have), names=", ".join(have)))
+    opts = [("update", ui("plc_exists_update")), ("new", ui("plc_exists_new")), ("cancel", ui("plc_exists_cancel"))]
+    for i, (_, label) in enumerate(opts, 1):
+        print(f"    {i}) {label}{' *' if i == 1 else ''}")
+    pick = _pick_number(len(opts), 1)
+    if pick is None or pick == 3:
+        return "cancel"
+    if pick == 2:
+        return None
+    entries = []
+    for g in pl.read_groups(root):
+        members = [n for n in g["instances"] if n in have]
+        if len(members) > 1:
+            entries.append((ui("plc_exists_group", n=len(members), names=", ".join(members), id=g["id"]),
+                            [members[0], "--group"]))
+    entries += [(name, [name]) for name in have]
+    if len(entries) == 1:
+        return entries[0][1]
+    print(ui("plc_exists_which"))
+    for i, (label, _) in enumerate(entries, 1):
+        print(f"    {i}) {label}{' *' if i == 1 else ''}")
+    pick = _pick_number(len(entries), 1)
+    return "cancel" if pick is None else entries[pick - 1][1]
+
+
+def _pick_number(n, default):
+    """A number between 1..n (Enter: the default); Ctrl+C / Ctrl+D → None."""
+    while True:
+        try:
+            raw = input(f"  > [{default}] ").strip()
+        except (EOFError, KeyboardInterrupt):
+            print()
+            return None
+        if not raw:
+            return default
+        if raw.isdigit() and 1 <= int(raw) <= n:
+            return int(raw)
+        print("  " + ui("plc_exists_bad"))
+
+
+def _fan_specs(fan, choice):
+    """The instances for one fan-out choice (no choice: every branch, once)."""
+    specs = fan["instances"].get(choice)
+    if specs is not None:
+        return specs
+    seen, out = set(), []
+    for c in fan["choices"]:
+        for s in fan["instances"].get(c) or []:
+            if s["name"] not in seen:
+                seen.add(s["name"])
+                out.append(s)
+    return out
+
+
+def _fan_warning(code, fan, text):
+    """At the start of setup: if a choice creates several instances, says up front how many each choice
+    creates and at which points — and that the instances of one setup stay together as a group."""
+    rows = {c: _fan_specs(fan, c) for c in fan["choices"]}
+    if not any(len(v) > 1 for v in rows.values()):
+        return
+    print()
+    print(ui("plc_fan_warn", code=code.name))
+    width = max(len(str(c)) for c in rows)
+    for c, specs in rows.items():
+        parts = []
+        for spec in specs:
+            run = (spec.get("set") or {}).get("@run") or []
+            pts = [e["point"] if isinstance(e, dict) else e for e in run]
+            parts.append(f"{spec['name']} ({', '.join(pts) if pts else ui('plc_fan_points_later')})")
+        print(f"    {str(c):<{width}} → " + ui("plc_fan_count", n=len(specs)) + (": " + "; ".join(parts) if parts else ""))
+    print("  " + ui("plc_fan_group", path=f"{pl.PROJECT_DIR}/{pl.GROUPS_NAME}"))
+
+
+def _group_members(root, name):
+    """The existing members of the instance's group (in group order); without a group: [name]."""
+    g = pl.group_of(root, name)
+    members = [n for n in (g or {}).get("instances", []) if (_plugins_dir(root) / n).is_dir()]
+    return members if len(members) > 1 else [name]
+
+
+def _add_group(root, code, choice, names):
+    """Record the several instances of one setup as a group in `groups.json` (ID: `<code>-<number>`)."""
+    if len(names) < 2:
+        return
+    groups = pl.read_groups(root)
+    used = {g["id"] for g in groups}
+    n = 1
+    while f"{code.name}-{n}" in used:
+        n += 1
+    gid = f"{code.name}-{n}"
+    groups.append({"id": gid, "code": code.name, "choice": choice, "instances": list(names)})
+    pl.write_groups(root, groups)
+    print(ui("plc_group_written", id=gid, names=", ".join(names), path=f"{pl.PROJECT_DIR}/{pl.GROUPS_NAME}"))
+
+
 def cmd_setup(args):
     ap = _parser("setup")
     ap.add_argument("code")
@@ -996,6 +1435,14 @@ def cmd_setup(args):
     a = ap.parse_args(args)
     root = _root()
     code = _load_code(a.code, root)
+    if not a.name:
+        target = _existing_choice(code, root, a)
+        if target == "cancel":
+            print(ui("plc_exists_cancelled"))
+            return 0
+        if target:
+            print(ui("plc_exists_to_update", entry=cli.entry(), name=" ".join(target)))
+            return cmd_update(target + (["--no-check"] if a.no_check else []) + (["--no-model"] if a.no_model else []))
     schema = code.setup
     text = pl.setup_text(code.dir, lang())
     answers = Answers(a.answers, a.set, a.yes)
@@ -1007,6 +1454,7 @@ def cmd_setup(args):
     specs = [{"name": code.name, "set": {}}]
     choice = None
     if fan:
+        _fan_warning(code, fan, text)
         fq = {"id": fan["id"], "type": "enum", "choices": fan["choices"], "required": True}
         label = (text.get("fanout") or {}).get("label") or fan["id"]
         asker_q = dict(fq)
@@ -1026,14 +1474,7 @@ def cmd_setup(args):
         else:
             asker.missing.append(fan["id"])
             choice = fan.get("default", fan["choices"][0])
-        specs = fan["instances"].get(choice)
-        if specs is None:
-            seen, specs = set(), []
-            for c in fan["choices"]:
-                for s in fan["instances"].get(c) or []:
-                    if s["name"] not in seen:
-                        seen.add(s["name"])
-                        specs.append(s)
+        specs = _fan_specs(fan, choice)
     allowed = {q["id"] for q in schema["questions"]} | ({fan["id"]} if fan else set())
     answers.check_keys(allowed, {s["name"] for s in specs})
     if a.name and len(specs) > 1:
@@ -1058,14 +1499,16 @@ def cmd_setup(args):
     used = _shared_names(drafts, root)
     conv_lines = _write(drafts, root)
     _summary(drafts, conv_lines, root, used)
+    _add_group(root, code, choice, [d.name for d in drafts])
+    ask_secrets(drafts, root, asker)
     rc = 0 if a.no_check else _check([d.name for d in drafts], root)
     _next_steps(drafts, root)
     return rc
 
 
 def _model_answers(asker, request, fan):
-    """M10: a szabad szöveges kérésből a séma válaszai (a modell javaslata); tartalék: a kérdések
-    egyenként (`None`)."""
+    """M10: the schema's answers from the free-text request (the model's suggestion); fallback: the questions
+    one by one (`None`)."""
     if not asker.model:
         print("  " + ui("plc_m10_off"))
         return None
@@ -1105,38 +1548,67 @@ def _next_steps(drafts, root):
 
 
 def cmd_update(args):
+    """`update <instance> [--group]`: one instance — or with `--group` its whole group (`groups.json`): shared
+    questions once, per-instance questions for each instance. On a terminal, if the instance belongs to a group
+    and `--group` is not given, it asks (Enter: the whole group)."""
     ap = _parser("update")
     ap.add_argument("instance")
+    ap.add_argument("--group", action="store_true", help=ui("plc_h_group"))
+    ap.add_argument("--no-group", action="store_true", help=ui("plc_h_no_group"))
     _answer_flags(ap)
     a = ap.parse_args(args)
     root = _root()
     folder = _instance_dir(a.instance, root)
-    cfg = _read_cfg(folder)
-    if cfg is None or not isinstance(cfg.get("plugin"), str):
-        raise Stop(ui("plc_cfg_bad", path=(folder / pl.CONFIG_NAME).relative_to(root).as_posix()))
-    code = _load_code(cfg["plugin"], root)
+    group = None if a.no_group else pl.group_of(root, folder.name)
+    names = [folder.name]
+    if group:
+        members = [n for n in group["instances"] if (_plugins_dir(root) / n).is_dir()]
+        whole = a.group
+        if not whole and _tty() and not (a.answers or a.set or a.yes) and len(members) > 1:
+            try:
+                raw = input(ui("plc_update_group_ask", id=group["id"], names=", ".join(members)) + " ").strip().lower()
+            except (EOFError, KeyboardInterrupt):
+                print()
+                return 0
+            whole = raw in ("",) + tuple(YES)
+        if whole:
+            names = members
+    elif a.group:
+        print(ui("plc_update_no_group", name=folder.name))
+    drafts, code, cfg0 = [], None, None
+    for name in names:
+        f = _plugins_dir(root) / name
+        cfg = _read_cfg(f)
+        if cfg is None or not isinstance(cfg.get("plugin"), str):
+            raise Stop(ui("plc_cfg_bad", path=(f / pl.CONFIG_NAME).relative_to(root).as_posix()))
+        if code is None:
+            code, cfg0 = _load_code(cfg["plugin"], root), cfg
+        elif cfg["plugin"] != code.name:
+            raise Stop(ui("plc_cfg_bad", path=(f / pl.CONFIG_NAME).relative_to(root).as_posix()))
+        base = pl.INSTANCE_RE.match(name).group(2) if pl.INSTANCE_RE.match(name) else name
+        spec = None
+        fan = code.setup.get("fanout")
+        if fan:
+            for c in fan["choices"]:
+                for s in fan["instances"].get(c) or []:
+                    if s["name"] == base:
+                        spec = s
+        d = Draft(code, cfg, None, None, name, conventions_values(root))
+        if spec:
+            d.fixed = set(spec.get("set") or {})
+        instructions = f / INSTRUCTIONS
+        if instructions.is_file():
+            d.existing_instructions = instructions.read_text(encoding="utf-8")
+        d.base = base
+        drafts.append(d)
     schema = code.setup
     text = pl.setup_text(code.dir, lang())
     answers = Answers(a.answers, a.set, a.yes)
-    base = pl.INSTANCE_RE.match(folder.name).group(2) if pl.INSTANCE_RE.match(folder.name) else folder.name
-    fan = schema.get("fanout")
-    spec, fanout = None, None
-    if fan:
-        for c in fan["choices"]:
-            for s in fan["instances"].get(c) or []:
-                if s["name"] == base:
-                    spec = s
     allowed = {q["id"] for q in schema["questions"]}
-    answers.check_keys(allowed, {base})
-    instructions = folder / INSTRUCTIONS
-    d = Draft(code, cfg, None, fanout, folder.name, conventions_values(root))
-    if spec:
-        d.fixed = set(spec.get("set") or {})
-    if instructions.is_file():
-        d.existing_instructions = instructions.read_text(encoding="utf-8")
+    answers.check_keys(allowed, {d.base for d in drafts})
     asker = Asker(code, text, answers, "update", root)
     asker.model = not a.no_model and not agent_call.disabled()
-    asker.ident_default = _ident_recommend(code, root, own=cfg)
+    asker.ident_default = _ident_recommend(code, root, own=cfg0)
     only = None
     if a.set and not a.answers:
         only = {k.split("=", 1)[0].strip() for k in a.set} - {"identifier"}
@@ -1144,13 +1616,77 @@ def cmd_update(args):
             only |= {q["id"] for q in schema["questions"] if q["type"] == "secret-name"}
         answers.yes = True
         asker.tty = False
-    print(ui("plc_update_head", name=folder.name, code=code.name))
-    interview(asker, [d], only_keys=only)
+    print(ui("plc_update_head", name=", ".join(d.name for d in drafts), code=code.name))
+    interview(asker, drafts, only_keys=only)
     _fail_missing(asker)
-    used = _shared_names([d], root)
-    conv_lines = _write([d], root)
-    _summary([d], conv_lines, root, used)
-    return 0 if a.no_check else _check([d.name], root)
+    used = _shared_names(drafts, root)
+    conv_lines = _write(drafts, root)
+    _summary(drafts, conv_lines, root, used)
+    ask_secrets(drafts, root, asker)
+    return 0 if a.no_check else _check([d.name for d in drafts], root)
+
+
+def cmd_schema(args):
+    """`plugin schema <code> [--json]`: the setup questions as an agent would ask them — the ID, the type, the
+    choices with their text, the recommended value (the schema default or one detected from the project),
+    whether it is required, the condition (`when`), the text in the project's language; plus the fan-out and the
+    recommended secret identifier. The answers file is built from this:
+    `{entry} plugin setup <code> --answers <file.json> --yes`. Writes nothing."""
+    ap = _parser("schema")
+    ap.add_argument("code")
+    ap.add_argument("--json", action="store_true")
+    a = ap.parse_args(args)
+    root = _root()
+    code = _load_code(a.code, root)
+    schema = code.setup
+    text = pl.setup_text(code.dir, lang())
+    d = Draft(code, code.default_config(), None, None, code.name, conventions_values(root))
+    out = {"code": code.name, "version": code.version, "intro": text.get("intro", ""),
+           "identifier": _ident_recommend(code, root), "questions": []}
+    fan = schema.get("fanout")
+    if fan:
+        ft = text.get("fanout") or {}
+        out["fanout"] = {"id": fan["id"], "choices": fan["choices"], "default": fan.get("default"),
+                         "label": ft.get("label", ""), "help": ft.get("help", ""),
+                         "choice_texts": ft.get("choices") or {},
+                         "instances": {c: [s["name"] for s in fan["instances"].get(c) or []] for c in fan["choices"]}}
+    for q in schema["questions"]:
+        t = (text.get("questions") or {}).get(q["id"]) or {}
+        default = _default(q, d, "setup", root)
+        item = {"id": q["id"], "type": q["type"], "label": t.get("label", ""), "help": t.get("help", ""),
+                "required": bool(q.get("required")), "advanced": bool(q.get("advanced")),
+                "recommendation": None if default is KEEP else default}
+        for k in ("choices", "when", "shared", "suffix", "item", "normalize", "recommend"):
+            if k in q:
+                item[k] = q[k]
+        if isinstance(item.get("normalize"), dict):     # the plugin's rule, without the CLI's own additions
+            item["normalize"] = {k: v for k, v in item["normalize"].items() if not k.startswith("_")}
+        if t.get("choices"):
+            item["choice_texts"] = t["choices"]
+        if q["id"] in FOUND and not _empty(item["recommendation"]):
+            item["from_instance"] = FOUND[q["id"]]
+        if q["type"] == "secret-name":
+            item["recommendation"] = f"{out['identifier']}_{q['suffix']}"
+            item["note"] = ui("plc_schema_secret")
+        out["questions"].append(item)
+    out["run"] = f"{cli.entry()} plugin setup {code.name} --answers <file.json> --yes"
+    if a.json:
+        print(json.dumps(out, ensure_ascii=False, indent=2))
+        return 0
+    print(f"{code.name} {code.version} — {out['intro']}")
+    if fan:
+        print(f"  [{fan['id']}] {out['fanout']['label']}: {' | '.join(map(str, fan['choices']))}"
+              f" (→ {fan.get('default')})")
+    print(f"  [identifier] → {out['identifier']}")
+    for item in out["questions"]:
+        rec = item["recommendation"]
+        flags = ("*" if item["required"] else "") + (" (advanced)" if item["advanced"] else "")
+        print(f"  [{item['id']}]{flags} {item['label']} — {item['type']}"
+              + (f": {' | '.join(map(str, item['choices']))}" if item.get("choices") else "")
+              + (f" (→ {_show(rec)})" if not _empty(rec) else ""))
+    print()
+    print(out["run"])
+    return 0
 
 
 def cmd_list(args):
@@ -1161,6 +1697,7 @@ def cmd_check(args):
     ap = _parser("check")
     ap.add_argument("instance", nargs="?")
     ap.add_argument("--all", action="store_true")
+    ap.add_argument("--group", action="store_true", help=ui("plc_h_group_delete"))
     a = ap.parse_args(args)
     root = _root()
     if a.all:
@@ -1178,21 +1715,26 @@ def cmd_check(args):
     if not a.instance:
         raise Stop(ui("plc_usage_check", entry=cli.entry()))
     _instance_dir(a.instance, root)
+    if a.group:
+        return _check(_group_members(root, a.instance), root)
     return cli.run_script("plugin-run.py", ["--check", a.instance], root)
 
 
 def _toggle(args, on):
     ap = _parser("enable" if on else "disable")
     ap.add_argument("instance")
+    ap.add_argument("--group", action="store_true", help=ui("plc_h_group_delete"))
     a = ap.parse_args(args)
     root = _root()
-    folder = _instance_dir(a.instance, root)
-    cfg = _read_cfg(folder)
-    if cfg is None:
-        raise Stop(ui("plc_cfg_bad", path=(folder / pl.CONFIG_NAME).relative_to(root).as_posix()))
-    cfg["enabled"] = on
-    pl.write_json(folder / pl.CONFIG_NAME, cfg)
-    print(ui("plc_enabled" if on else "plc_disabled_done", name=folder.name))
+    _instance_dir(a.instance, root)
+    for name in (_group_members(root, a.instance) if a.group else [a.instance]):
+        folder = _plugins_dir(root) / name
+        cfg = _read_cfg(folder)
+        if cfg is None:
+            raise Stop(ui("plc_cfg_bad", path=(folder / pl.CONFIG_NAME).relative_to(root).as_posix()))
+        cfg["enabled"] = on
+        pl.write_json(folder / pl.CONFIG_NAME, cfg)
+        print(ui("plc_enabled" if on else "plc_disabled_done", name=folder.name))
     return 0
 
 
@@ -1216,35 +1758,77 @@ def cmd_rename(args):
         raise Stop(ui("pl_instance_name", name=new, max=pl.INSTANCE_MAX))
     full = _valid_name(f"{m.group(1)}-{new}", root)
     folder.rename(folder.parent / full)
+    groups = pl.read_groups(root)
+    if any(folder.name in g["instances"] for g in groups):
+        for g in groups:
+            g["instances"] = [full if n == folder.name else n for n in g["instances"]]
+        pl.write_groups(root, groups)
     print(ui("plc_renamed", old=folder.name, new=full))
     return 0
 
 
 def cmd_delete(args):
+    """`delete <instance> [--group] [--yes]`: one instance, or with `--group` its whole group (`groups.json`).
+    On a terminal, for a group member without `--group`, it asks: just this one, the whole group, or nothing;
+    then the confirmation. Non-interactively `--yes` is required (without `--group`, only the named instance)."""
     ap = _parser("delete")
     ap.add_argument("instance")
+    ap.add_argument("--group", action="store_true", help=ui("plc_h_group_delete"))
+    ap.add_argument("--no-group", action="store_true", help=ui("plc_h_no_group"))
     ap.add_argument("--yes", action="store_true", help=ui("plc_h_yes"))
     a = ap.parse_args(args)
     root = _root()
     folder = _instance_dir(a.instance, root)
-    mine = secret_names(_read_cfg(folder) or {})
+    group = None if a.no_group else pl.group_of(root, folder.name)
+    members = [n for n in (group or {}).get("instances", []) if (_plugins_dir(root) / n).is_dir()]
+    targets = [folder.name]
+    if group and len(members) > 1:
+        if a.group:
+            targets = members
+        elif not a.yes and _tty():
+            print(ui("plc_delete_group_head", name=folder.name, id=group["id"], names=", ".join(members)))
+            opts = [ui("plc_delete_only", name=folder.name), ui("plc_delete_whole", n=len(members), id=group["id"]),
+                    ui("plc_exists_cancel")]
+            for i, label in enumerate(opts, 1):
+                print(f"    {i}) {label}{' *' if i == 1 else ''}")
+            pick = _pick_number(len(opts), 1)
+            if pick is None or pick == 3:
+                print(ui("plc_not_deleted", name=folder.name))
+                return 0
+            if pick == 2:
+                targets = members
+    elif a.group:
+        print(ui("plc_delete_no_group", name=folder.name))
+    shown = ", ".join(targets)
+    paths = [_plugins_dir(root) / n for n in targets]
+    mine = set()
+    for f in paths:
+        mine |= secret_names(_read_cfg(f) or {})
     others = set()
     for d in sorted(_plugins_dir(root).iterdir()):
-        if d.is_dir() and d != folder:
+        if d.is_dir() and d not in paths:
             others |= secret_names(_read_cfg(d) or {})
     orphans = sorted(mine - others)
     if not a.yes:
         if not _tty():
-            raise Stop(ui("plc_confirm_needed", name=folder.name))
+            raise Stop(ui("plc_confirm_needed", name=shown))
         try:
-            raw = input(ui("plc_confirm_delete", name=folder.name) + " ").strip().lower()
+            raw = input(ui("plc_confirm_delete", name=shown) + " ").strip().lower()
         except EOFError:
             raw = ""
         if raw not in YES:
-            print(ui("plc_not_deleted", name=folder.name))
+            print(ui("plc_not_deleted", name=shown))
             return 0
-    shutil.rmtree(folder)
-    print(ui("plc_deleted", name=folder.name))
+    groups = pl.read_groups(root)
+    for f in paths:
+        shutil.rmtree(f)
+        print(ui("plc_deleted", name=f.name))
+    hit = next((g for g in groups if folder.name in g["instances"]), None)
+    if hit:
+        hit["instances"] = [n for n in hit["instances"] if n not in targets]
+        pl.write_groups(root, groups)
+        print(ui("plc_group_left", id=hit["id"], names=", ".join(hit["instances"]))
+              if len(hit["instances"]) > 1 else ui("plc_group_gone", id=hit["id"]))
     if orphans:
         print(ui("plc_orphans", names=", ".join(orphans), path=".alespec-secrets/local.env"))
     return 0
@@ -1252,6 +1836,7 @@ def cmd_delete(args):
 
 SUBCOMMANDS = {
     "list": (cmd_list, "plc_usage_list"),
+    "schema": (cmd_schema, "plc_usage_schema"),
     "setup": (cmd_setup, "plc_usage_setup"),
     "update": (cmd_update, "plc_usage_update"),
     "check": (cmd_check, "plc_usage_check"),

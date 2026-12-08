@@ -11,7 +11,7 @@
     },
     "host": {
       "label": "Hoszt",
-      "help": "A puszta hosztnév, séma és útvonal nélkül (pl. sonar.example.com, sonarcloud.io)."
+      "help": "A hosztnév (pl. sonar.example.com, sonarcloud.io) — vagy másold be bármelyik Sonar-oldal címét: a parancs kiveszi belőle a hosztot, és kitölti a sémát, a portot, az út-előtagot (és a projekt kulcsát, ha a címben áll)."
     },
     "port": {
       "label": "Port",

@@ -3,6 +3,7 @@
   "name": "command",
   "type": "command",
   "version": "1.2.0",
+  "summary": "own command at an anchor",
   "description": "General command plugin: runs one command line from the instance settings in the project root (or the instance's working directory); exit code 0 passes, any other code is one fixable item with the output in a report.",
   "defaults": {
     "run": [

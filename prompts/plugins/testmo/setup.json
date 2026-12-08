@@ -49,6 +49,7 @@
     {
       "id": "instance",
       "type": "url",
+      "normalize": {"keep": "origin", "extract": {"project_id": "/(?:projects/view|repositories)/(\\d+)(?:[/?#]|$)"}},
       "required": true,
       "shared": true
     },

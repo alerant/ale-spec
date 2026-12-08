@@ -12,7 +12,7 @@
   "questions": {
     "instance": {
       "label": "A Testmo címe",
-      "help": "pl. https://yourcompany.testmo.net (/api/... nélkül)."
+      "help": "pl. https://yourcompany.testmo.net — bármelyik Testmo-oldal címe is jó (projekt, repository, futás): a parancs a gyökeret veszi belőle, és a projekt azonosítóját is javasolja, ha a címben áll."
     },
     "project_id": {
       "label": "Projekt-azonosító",

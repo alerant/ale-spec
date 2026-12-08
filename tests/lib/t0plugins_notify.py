@@ -491,6 +491,7 @@ def _jira_preflight(ctx):
     r = _run(ctx, root, "--check", "02-jira-comment")
     expect(r, 2, "FAIL_FATAL", "JIRA_COMMENT_02_TOKEN", problems=problems, label="check hiányzó titok")
     _secrets(root, JIRA_COMMENT_02_TOKEN=TOKEN)
+    # az előellenőrzés a kapcsolatot nem próbálja (`AS_PLUGIN_PREFLIGHT`): a jira.example.com nem kell elérni
     r = _run(ctx, root, "--preflight")
     expect(r, 0, "02-jira-comment (jira): PASS", problems=problems, label="preflight meglévő titok")
     if TOKEN in r.stdout + r.stderr:

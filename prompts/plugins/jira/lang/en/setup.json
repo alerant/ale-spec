@@ -29,7 +29,7 @@
     },
     "base_url": {
       "label": "Jira address",
-      "help": "e.g. https://yourcompany.atlassian.net — the address of any Jira page is fine too (board, backlog, issue): the command cuts the root from it, and shows it."
+      "help": "e.g. https://yourcompany.atlassian.net — the address of any Jira page is fine too (board, backlog, issue): the command cuts the root from it, and shows it; it also proposes the project key if the address holds it."
     },
     "deployment": {
       "label": "Deployment",

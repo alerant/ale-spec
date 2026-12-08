@@ -847,8 +847,8 @@ def publish_one(api, space_id, target, rel, title, body):
     if found:
         page = found[0]
         pid = str(page.get("id"))
-        # a cím a térben egyedi: egy másutt (egy korábbi cél alatt) álló oldalt a frissítés a
-        # mostani cél alá költöztet — a cél a `conventions.md` sora, ha az változik, az oldalak követik
+        # the title is unique in the space: a page standing elsewhere (under an earlier target) is moved by the
+        # update under the current target — the target is the `conventions.md` line; if it changes, the pages follow
         moved = str(page.get("parentId") or "") != str(target["id"])
         props = api.call("GET", f"/pages/{pid}/properties?" + urllib.parse.urlencode({"key": FINGERPRINT_KEY}))
         prop = (props.get("results") or [None])[0]

@@ -47,10 +47,10 @@ A segéd-skillek mellett a projekt gyökerében egy parancssor is fut — ezek a
 | Parancs | Mire való |
 |---|---|
 | `./alespec help` | a parancsok listája a projekt nyelvén |
-| `./alespec plugin list` · `setup <kód>` · `update <példány>` · `check [--all]` · `enable` · `disable` · `rename` · `delete` | a plugin-példányok kezelése ([Pluginok](plugins.md#instances)) — a régi `/as-project-setup plugins` helyett |
+| `./alespec plugin list` · `schema <kód>` · `setup <kód>` · `update <példány>` · `check [--all]` · `enable` · `disable` · `rename` · `delete` | a plugin-példányok kezelése ([Pluginok](plugins.md#instances)) — a régi `/as-project-setup plugins` helyett |
 | `./alespec setup-engine next` · `answer` · `table` · `render` · `check` · `finish` · `status` · `reset` | a beállítás motorja: ezt hívja az `/as-project-setup` (`next --round`: egy kör, legfeljebb öt kérdés); kézzel ritkán kell (a `status` megmutatja, hol tart egy megszakított beállítás) |
 | `./alespec doctor` | a telepítés és a beállítás állapota, minden hiba alatt a javító paranccsal |
-| `./alespec secrets` | a példányok szükséges titok-nevei és hogy be vannak-e állítva (érték soha) |
+| `./alespec secrets` · `secrets set [példány]` | a példányok szükséges titok-nevei és hogy be vannak-e állítva (érték soha); a `set` terminálban az üreseket bekéri, a beállítottra rákérdez, megtartod-e, utána a `check` a kapcsolatot is kipróbálja |
 | `./alespec test <kategória> [local\|remote]` | a `/as-run-tests` gépies része |
 | `./alespec agent show` · `set <platform>` | az alapértelmezett ágens (a nem interaktív modellhívásokhoz) |
 | `./alespec version` · `status` · `gate --skill <fázis>` · `export-doc` · `tls` | a `/as-version`, a `/as-cycle-status`, a fázis-belépő, a `/as-export-doc` gépies párja és a helyi tanúsítványok |

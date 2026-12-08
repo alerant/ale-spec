@@ -837,6 +837,13 @@ def _setup_engine(ctx):
     return done(ctx, problems)
 
 
+def _schema_q(code, qid):
+    """A question of a factory plugin's own `setup.json` (its `normalize` / `detect` rule is the plugin's)."""
+    import json
+    data = json.loads((ROOT / "prompts" / "plugins" / code / "setup.json").read_text(encoding="utf-8"))
+    return next(q for q in data["questions"] if q["id"] == qid)
+
+
 def _plugin_jira_root(ctx):
     """A `jira` címe bármelyik Jira-oldalról (board, backlog) a gyökérre vágódik, és a CLI kiírja, mire —
     élő próba: a felhasználó a backlog címét adta, a plugin ehhez fűzte volna a `/rest/api/…` utat."""
@@ -863,8 +870,601 @@ def _plugin_jira_root(ctx):
                          "https://jira.corp.example/jira"),
                         ("https://jira.corp.example/browse/ABC-12", "https://jira.corp.example"),
                         ("https://x.atlassian.net", "https://x.atlassian.net")):
-        if cli.jira_root(given) != want:
-            problems.append(f"jira_root({given!r}) = {cli.jira_root(given)!r}, nem {want!r}")
+        got = cli.normalize(_schema_q("jira", "base_url"), given)[0]
+        if got != want:
+            problems.append(f"jira base_url normalize({given!r}) = {got!r}, nem {want!r}")
+    return done(ctx, problems)
+
+
+def _pty_run(root, args, rules, env=None, limit=90):
+    """Egy `./alespec` futás terminálon (pty): minden kérdésre (a kiírás vége `>`, `:`, `]` vagy `)`) az
+    első még nem használt, a kérdés előtti szövegben álló minta válasza, különben Enter. → (kód, kiírás)."""
+    import pty
+    import select
+    import signal
+    import time
+    full = dict(os.environ, **GIT_ENV)
+    full["ALESPEC_NO_MODEL"] = "1"
+    full["ALESPEC_NO_URL_PROBE"] = "1"
+    full.update(env or {})
+    full.pop("ALESPEC_PROJECT", None)
+    pid, fd = pty.fork()
+    if pid == 0:
+        os.chdir(str(root))
+        os.execve(str(Path(root) / "alespec"), ["alespec", *args], full)
+    pending, out, used = "", "", []
+    deadline = time.time() + limit
+    while time.time() < deadline:
+        ready, _, _ = select.select([fd], [], [], 0.4)
+        if ready:
+            try:
+                data = os.read(fd, 4096).decode("utf-8", "replace")
+            except OSError:
+                break
+            if not data:
+                break
+            pending += data
+            out += data
+            continue
+        if pending and pending.rstrip(" ").endswith((">", ":", "]", ")")):
+            answer = ""
+            for k, v in rules.items():
+                if k in pending and k not in used:
+                    answer = v
+                    used.append(k)
+                    break
+            os.write(fd, (answer + "\r").encode())
+            pending = ""
+    else:
+        os.kill(pid, signal.SIGKILL)
+        out += "\n== TIMEOUT"
+    _, status = os.waitpid(pid, 0)
+    return os.waitstatus_to_exitcode(status), out
+
+
+def _plugin_url_normalize(ctx):
+    """improve-list36 — egy szolgáltatás bármelyik oldalának címe jó: a `testmo` címéből a gyökér és a
+    projekt azonosítója (`site-root`), a `sonar-remote` hosztjába beillesztett címből a host, a séma, a
+    port, az út-előtag és a projekt kulcsa (`url-host`) — egy válaszfájlban adott kulcs (itt a sémáé)
+    erősebb a címnél, ha a kérdés később jön; a `jira` címéből a projekt kulcsa is; a Confluence-oldal
+    címe a szerkesztő útja és a paraméterek nélkül, a rövid link hibás válasz (`confluence-page`)."""
+    problems = []
+    root, err = _with_codes(ctx, ("testmo", "sonar-remote", "jira", "confluence-docbridge"))
+    if err:
+        return Result("fail", err)
+    # a `require`-nek nem megfelelő cím hibája a plugin saját nyelvi szövege (`invalid_url`), nem a kereté
+    ans = {"use": "design-input", "identifier": "CONF", "conventions:lld": "https://x.atlassian.net/wiki/x/AbCd"}
+    r = alespec(ctx, root, "plugin", "setup", "confluence-docbridge", "--answers", str(_answers_file(ctx, "cf", ans)),
+                "--yes", "--no-check")
+    expect(r, 2, "/wiki/spaces/<KULCS>/pages/<szám>/", problems=problems, label="confluence rövid link")
+    ans = {"identifier": "QA", "use": "both", "instance": "https://acme.testmo.net/projects/view/7"}
+    r = alespec(ctx, root, "plugin", "setup", "testmo", "--answers", str(_answers_file(ctx, "tm", ans)), "--yes",
+                "--no-check")
+    expect(r, 0, "https://acme.testmo.net", "project_id=7", problems=problems, label="setup testmo")
+    for cfg in sorted((root / ".alespec-plugins").glob("*-testmo-*/config.json")):
+        import json
+        s = json.loads(cfg.read_text(encoding="utf-8")).get("plugin_settings", {})
+        if (s.get("instance"), str(s.get("project_id"))) != ("https://acme.testmo.net", "7"):
+            problems.append(f"{cfg.parent.name}: {s.get('instance')!r}, {s.get('project_id')!r}")
+    ans = {"identifier": "SQ", "host": "http://sonar.corp.example:9000/sonar/dashboard?id=shop-api"}
+    r = alespec(ctx, root, "plugin", "setup", "sonar-remote", "--answers", str(_answers_file(ctx, "sq", ans)),
+                "--yes", "--no-check")
+    expect(r, 0, "sonar.corp.example", "port=9000", "path_prefix=/sonar", problems=problems, label="setup sonar")
+    name = next((p.name for p in sorted((root / ".alespec-plugins").glob("*-sonar-remote"))), None)
+    s = _cfg(root, name).get("plugin_settings", {}) if name else {}
+    want = {"scheme": "http", "host": "sonar.corp.example", "port": "9000", "path_prefix": "/sonar",
+            "project_key": "shop-api"}
+    got = {k: s.get(k) for k in want}
+    if got != want:
+        problems.append(f"sonar-remote: {got} (várt {want})")
+    import importlib
+    import importlib.util
+    import json
+    import sys
+    sys.path.insert(0, str(ROOT / "prompts" / "scripts"))
+    cli = importlib.import_module("alespec_plugin_cli")
+    q = _schema_q("jira", "base_url")
+    if cli.normalize(q, "https://x.atlassian.net/browse/SHOP-12") != ("https://x.atlassian.net", {"project_key": "SHOP"}):
+        problems.append(f"jira: {cli.normalize(q, 'https://x.atlassian.net/browse/SHOP-12')}")
+    q = _schema_q("confluence-docbridge", "conventions:lld")
+    got = cli.parse_value(q, "https://x.atlassian.net/wiki/spaces/D/pages/edit-v2/12?draftShareId=1, "
+                             "https://x.atlassian.net/wiki/spaces/D/pages/34/LLD?atlOrigin=a")
+    if got != ["https://x.atlassian.net/wiki/spaces/D/pages/12", "https://x.atlassian.net/wiki/spaces/D/pages/34/LLD"]:
+        problems.append(f"confluence-page: {got}")
+    # több cím: egy sorban szóközzel vagy sortöréssel is; terminálon az első után soronként még egy (üres: kész)
+    got = cli.parse_value(q, "https://x.atlassian.net/wiki/spaces/D/pages/1/A https://x.atlassian.net/wiki/spaces/D/pages/2/B\n"
+                             "https://x.atlassian.net/wiki/spaces/D/pages/3/C")
+    if len(got) != 3:
+        problems.append(f"a szóközzel / sortöréssel elválasztott címek: {got}")
+    # terminálon a címlista (`"type": "list", "item": "url"` — bármelyik plugin sémájában): soronként egy,
+    # sorszámmal; minden cím rögtön kipróbálva; üres sor: kész; az első sorban az üres a mostanit hagyja
+    import builtins
+    os.environ["ALESPEC_NO_URL_PROBE"] = "1"
+    feed = iter(["https://x.atlassian.net/wiki/spaces/D/pages/1/A", "nem-cím",
+                 "https://x.atlassian.net/wiki/spaces/D/pages/7/B?atlOrigin=x https://x.atlassian.net/wiki/spaces/D/pages/1/A",
+                 "https://x.atlassian.net/wiki/spaces/D/pages/8/C", "", ""])
+    real_input = builtins.input
+    builtins.input = lambda prompt="": next(feed)
+    try:
+        asker = object.__new__(cli.Asker)
+        got = asker._ask_url_list(q, [])
+        kept = asker._ask_url_list(q, ["https://x.atlassian.net/wiki/spaces/D/pages/9/OLD"])
+    finally:
+        builtins.input = real_input
+        os.environ.pop("ALESPEC_NO_URL_PROBE", None)
+    if got != ["https://x.atlassian.net/wiki/spaces/D/pages/1/A", "https://x.atlassian.net/wiki/spaces/D/pages/7/B",
+               "https://x.atlassian.net/wiki/spaces/D/pages/8/C"]:
+        problems.append(f"a soronkénti címlista: {got}")
+    if kept != ["https://x.atlassian.net/wiki/spaces/D/pages/9/OLD"]:
+        problems.append(f"az első üres sor nem a mostani listát hagyta: {kept}")
+    # a cím kipróbálása (`probe_url`): 200 → ok, 401 → warn (bejelentkezés kellhet), zárt port → down
+    import http.server
+    import socket
+    import threading
+
+    class H(http.server.BaseHTTPRequestHandler):
+        def do_HEAD(self):
+            self.send_response(401 if self.path.startswith("/login") else 200)
+            self.end_headers()
+
+        def log_message(self, *a):
+            pass
+    srv = http.server.HTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{srv.server_address[1]}"
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        closed = sock.getsockname()[1]
+    try:
+        states = [(cli.probe_url(u, timeout=3) or ("off",))[0]
+                  for u in (base + "/page", base + "/login", f"http://127.0.0.1:{closed}/x")]
+    finally:
+        srv.shutdown()
+    if states != ["ok", "warn", "down"]:
+        problems.append(f"probe_url: {states} (várt ok, warn, down)")
+    try:
+        cli.parse_value(dict(q, type="url"), "https://x.atlassian.net/wiki/x/AbCd")
+        problems.append("confluence-page: a rövid linket elfogadta")
+    except ValueError:
+        pass
+    q = _schema_q("sonar-remote", "host")
+    if cli.normalize(q, "sonarcloud.io") != ("sonarcloud.io", {}):
+        problems.append("url-host: a puszta hosztot is átírta")
+    # egy régebbi példányban oldal-cím áll (a levágás előttről): az új példány ajánlása mégis a gyökér
+    cfg = next(iter(sorted((root / ".alespec-plugins").glob("*-testmo-*/config.json"))), None)
+    if cfg:
+        data = json.loads(cfg.read_text(encoding="utf-8"))
+        data["plugin_settings"]["instance"] = "https://acme.testmo.net/projects/view/7"
+        cfg.write_text(json.dumps(data, indent=2), encoding="utf-8")
+        r = alespec(ctx, root, "plugin", "schema", "testmo", "--json")
+        try:
+            rec = {x["id"]: x.get("recommendation") for x in json.loads(r.stdout)["questions"]}.get("instance")
+        except (ValueError, KeyError):
+            rec = r.stdout[-300:]
+        if rec != "https://acme.testmo.net":
+            problems.append(f"a meglévő példány oldal-címét ajánlotta, nem a gyökeret: {rec!r}")
+    # a jira plugin a HTML-választ (az oldal-címre állított base_url-t) a gyökér megnevezésével jelzi
+    spec = importlib.util.spec_from_file_location("jira_run_t0", ROOT / "prompts" / "plugins" / "jira" / "run.py")
+    try:
+        jr = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(jr)
+        j = object.__new__(jr.Jira)
+        j.base = "https://x.atlassian.net/jira/software/projects/SCRUM/boards/1/backlog"
+        if "set it to https://x.atlassian.net" not in j._page_hint():
+            problems.append(f"jira: az oldal-cím jelzése hiányzik: {j._page_hint()!r}")
+        j.base = "https://x.atlassian.net"
+        if j._page_hint():
+            problems.append("jira: a gyökérre is oldal-címet jelzett")
+    except Exception as e:   # noqa: BLE001 — a teszt hibája a jegyzőkönyvbe
+        problems.append(f"jira run.py betöltése: {e}")
+    return done(ctx, problems)
+
+
+def _plugin_secret_prompt(ctx):
+    """improve-list36 — terminálon a `setup` végén a még üres titkot bekéri: a beírt érték
+    a `.alespec-secrets/local.env`-be kerül (a fájl csak a tulajdonosé), a kiírásban nem jelenik meg; Enter
+    kihagyja; egy már beállított titkot nem kér újra, csak rákérdez, azt használja-e (Enter: marad, `n`: az új
+    váltja); a meglévő példány értéke az ajánlás; nem interaktívan (`--answers`) nem kérdez; a `secrets set`
+    után az érintett példányok `check`-je fut, terminál nélkül `exit 2`."""
+    problems = []
+    root, err = _with_codes(ctx, ("webhook",))
+    if err:
+        return Result("fail", err)
+    secret = "https://hooks.example/T0-very-secret-value"
+    code, out = _pty_run(root, ["plugin", "setup", "webhook", "--no-check"],
+                         {"Hová kötöd": "after_merge", "<AZONOSÍTÓ>": "TEAM_SLACK",
+                          "TEAM_SLACK_WEBHOOK_URL": secret})
+    if code != 0:
+        problems.append(f"setup webhook (pty): exit {code}: {out[-600:]}")
+    for needle in ("🔑", "TEAM_SLACK_WEBHOOK_URL", "✓ TEAM_SLACK_WEBHOOK_URL"):
+        if needle not in out:
+            problems.append(f"a kiírásból hiányzik: {needle!r}")
+    if out.count(secret) > 1:          # a bevitel látható (a felhasználó kérése): csak a beírás visszhangja
+        problems.append("a titok értékét a parancs is kiírta")
+    env = root / ".alespec-secrets" / "local.env"
+    text = env.read_text(encoding="utf-8") if env.is_file() else ""
+    if f"TEAM_SLACK_WEBHOOK_URL={secret}" not in text.splitlines():
+        problems.append("a titok nem került a local.env-be")
+    if env.is_file() and env.stat().st_mode & 0o077:
+        problems.append(f"a local.env mások számára is olvasható: {oct(env.stat().st_mode)}")
+    # a már beállított titkot nem kéri újra: rákérdez, azt használja-e (Enter: marad); a meglévő példány
+    # értéke (a formátum) az ajánlás, a példány nevével
+    code, out = _pty_run(root, ["plugin", "setup", "webhook", "--name", "chat2", "--no-check"],
+                         {"Hová kötöd": "after_merge", "<AZONOSÍTÓ>": "TEAM_SLACK"})
+    if "már be van állítva" not in out or "marad a meglévő" not in out:
+        problems.append(f"a beállított titokra nem kérdezett rá: {out[-500:]}")
+    if "a meglévő 01-webhook példány értéke" not in out:
+        problems.append(f"a meglévő példány értékét nem ajánlotta: {out[-800:]}")
+    if f"TEAM_SLACK_WEBHOOK_URL={secret}" not in env.read_text(encoding="utf-8").splitlines():
+        problems.append("a megtartott titok megváltozott")
+    # név nélküli `setup`, ha a kódból már van példány: előbb rákérdez — `3` kilép, semmi sem változik;
+    # `1` → a meglévő módosítása (`update`) a választott példányon
+    before = sorted(x.name for x in (root / ".alespec-plugins").iterdir())
+    code, out = _pty_run(root, ["plugin", "setup", "webhook", "--no-check"], {"Újat adsz hozzá": "3"})
+    if code != 0 or "01-webhook" not in out or "semmi sem változott" not in out \
+            or sorted(x.name for x in (root / ".alespec-plugins").iterdir()) != before:
+        problems.append(f"setup a meglévő mellett (kilépés): exit {code}: {out[-500:]}")
+    code, out = _pty_run(root, ["plugin", "setup", "webhook", "--no-check"],
+                         {"Újat adsz hozzá": "1", "Melyiket módosítod": "2"})
+    if code != 0 or "plugin update 02-chat2" not in out \
+            or sorted(x.name for x in (root / ".alespec-plugins").iterdir()) != before:
+        problems.append(f"setup a meglévő mellett (módosítás): exit {code}: {out[-700:]}")
+    code, out = _pty_run(root, ["plugin", "setup", "webhook", "--name", "chat3", "--no-check"],
+                         {"Hová kötöd": "after_merge", "<AZONOSÍTÓ>": "OPS_CHAT"})
+    if "OPS_CHAT_WEBHOOK_URL: " not in out or "kihagyva" not in out:
+        problems.append(f"az Enter nem hagyta ki a titkot: {out[-400:]}")
+    if "OPS_CHAT_WEBHOOK_URL=" in (env.read_text(encoding="utf-8") if env.is_file() else ""):
+        problems.append("a kihagyott titok sora mégis bekerült")
+    # `secrets set`: az üreset kéri; a beállítottra rákérdez — `n` → az újat kéri, és lecseréli; utána a check
+    secret2 = "https://hooks.example/T0-rotated"
+    code, out = _pty_run(root, ["secrets", "set"], {"ezt használod?": "n", "TEAM_SLACK_WEBHOOK_URL": secret2,
+                                                    "OPS_CHAT_WEBHOOK_URL": "https://hooks.example/ops"})
+    if "✓ OPS_CHAT_WEBHOOK_URL" not in out or "✓ TEAM_SLACK_WEBHOOK_URL" not in out or "-chat3" not in out:
+        problems.append(f"secrets set: {out[-600:]}")
+    if out.count("https://hooks.example/ops") > 1 or out.count(secret2) > 1:
+        problems.append("secrets set: a titok értéke megjelent a kiírásban")
+    lines = env.read_text(encoding="utf-8").splitlines()
+    if f"TEAM_SLACK_WEBHOOK_URL={secret2}" not in lines or sum(x.startswith("TEAM_SLACK_WEBHOOK_URL=") for x in lines) != 1:
+        problems.append("a lecserélt titok nem egy sorban, az új értékkel áll")
+    r = alespec(ctx, root, "secrets", "set")
+    expect(r, 2, problems=problems, label="secrets set terminál nélkül")
+    r = alespec(ctx, root, "plugin", "setup", "webhook", "--name", "chat4", "--answers",
+                str(_answers_file(ctx, "wh", {"identifier": "CI_CHAT", "@run": "after_merge"})), "--yes", "--no-check")
+    expect(r, 0, problems=problems, label="nem interaktív")
+    if "🔑" in r.stdout:
+        problems.append("nem interaktívan is kérte a titkot")
+    return done(ctx, problems)
+
+
+def _pty_keys(root, keys, limit=60):
+    """`./alespec` paraméter nélkül, terminálon (pty): a billentyűk sorban (up, down, left, enter, esc, q
+    vagy szöveg), 0.4 s szünettel. → (kód, a kiírás az ANSI-vezérlők nélkül)."""
+    import pty
+    import select
+    import signal
+    import time
+    codes = {"up": "\x1b[A", "down": "\x1b[B", "right": "\x1b[C", "left": "\x1b[D", "enter": "\r", "esc": "\x1b"}
+    full = dict(os.environ, **GIT_ENV)
+    full["ALESPEC_NO_MODEL"] = "1"
+    full["ALESPEC_NO_URL_PROBE"] = "1"
+    for k in ("CI", "AS_CI_RUN", "ALESPEC_NO_MENU", "ALESPEC_PROJECT"):
+        full.pop(k, None)
+    full.update({"COLUMNS": "100", "LINES": "40"})
+    pid, fd = pty.fork()
+    if pid == 0:
+        os.chdir(str(root))
+        os.execve(str(Path(root) / "alespec"), ["alespec"], full)
+    out = []
+
+    def drain(t):
+        end = time.time() + t
+        while time.time() < end:
+            if select.select([fd], [], [], 0.05)[0]:
+                try:
+                    out.append(os.read(fd, 65536).decode("utf-8", "replace"))
+                except OSError:
+                    return
+    drain(1.5)
+    for k in keys:
+        os.write(fd, codes.get(k, k).encode())
+        drain(0.4)
+    deadline = time.time() + limit
+    code = None
+    while time.time() < deadline:
+        drain(0.3)
+        done_pid, status = os.waitpid(pid, os.WNOHANG)
+        if done_pid:
+            code = os.waitstatus_to_exitcode(status)
+            break
+    if code is None:
+        os.kill(pid, signal.SIGKILL)
+        os.waitpid(pid, 0)
+    return code, re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", "".join(out))
+
+
+def _menu(ctx):
+    """improve-list36 — `./alespec` paraméter nélkül, terminálban: angol menü nyilakkal (a parancsok rövid
+    leírással, a súgósor), a `plugin` alparancsai, a telepített kódok, a példányok; ←/Esc vissza, q kilép
+    (`exit 0`); Enter a kiválasztottat futtatja, előtte kiírja a teljes parancsot; terminál nélkül a súgó."""
+    problems = []
+    root, err = _with_codes(ctx, ("testmo",))
+    if err:
+        return Result("fail", err)
+    code, out = _pty_keys(root, ["q"])
+    for needle in ("plugin", "manage plugins", "secrets", "↑/↓ move", "←/Esc: back", "q: quit"):
+        if needle not in out:
+            problems.append(f"a menüből hiányzik: {needle!r}")
+    if code != 0:
+        problems.append(f"q: exit {code}")
+    code, out = _pty_keys(root, ["enter", "down", "enter", "esc", "esc", "q"])
+    for needle in ("plugin › setup", "testmo", "Testmo: cases and results", "new instance"):
+        if needle not in out:
+            problems.append(f"plugin › setup: hiányzik {needle!r}")
+    if code != 0:
+        problems.append(f"vissza, majd q: exit {code}")
+    idx = [n for n in ("plugin", "secrets", "doctor", "status", "gate", "test", "agent", "version")]
+    code, out = _pty_keys(root, ["down"] * idx.index("version") + ["enter", "enter", "q"])
+    if "→ ./alespec version" not in out or "ale-spec v" not in out:
+        problems.append(f"version a menüből: {out[-400:]}")
+    # a parancs után: Enter vissza a menübe (a főmenü, a `version` során), q kilép
+    after = out.split("back to the menu", 1)[-1] if "back to the menu" in out else ""
+    if not after or "installed version" not in after or code != 0:
+        problems.append(f"a parancs után nem tért vissza a menübe (exit {code}): {out[-500:]}")
+    # egy csoport (a testmo `both` ága: két példány) a példánylistán egy sor, a darabszámmal; kiválasztva a
+    # második szint: „all 2 together” (→ `--group`), alatta a tagok
+    ans = {"identifier": "QA", "use": "both", "instance": "https://acme.testmo.net", "project_id": "7"}
+    r = alespec(ctx, root, "plugin", "setup", "testmo", "--answers", str(_answers_file(ctx, "menu-grp", ans)), "--yes",
+                "--no-check")
+    expect(r, 0, problems=problems, label="setup testmo both")
+    code, out = _pty_keys(root, ["enter", "down", "down", "enter", "enter", "esc", "esc", "esc", "q"])
+    for needle in ("testmo-1", "group of 2", "all 2 together"):
+        if needle not in out:
+            problems.append(f"plugin › update: a csoport sorából hiányzik {needle!r}: {out[-600:]}")
+    code, out = _pty_keys(root, ["enter"] + ["down"] * 4 + ["enter", "enter", "enter", "enter", "q"])
+    if "--group" not in out or out.count("enabled") + out.count("bekapcsolva") < 2:
+        problems.append(f"plugin › enable › a csoport egyben: {out[-600:]}")
+    # vissza oda, ahonnan indult: a `plugin` szintje (a menü útja és az alparancsok)
+    after = out.split("back to the menu", 1)[-1] if "back to the menu" in out else ""
+    if "./alespec › plugin" not in after or "settings of an instance" not in after or code != 0:
+        problems.append(f"a plugin-művelet után nem a plugin szintjére tért vissza (exit {code}): {out[-500:]}")
+    r = alespec(ctx, root)
+    if "Commands" not in r.stdout and "Parancsok" not in r.stdout:
+        problems.append("terminál nélkül nem a súgó jött")
+    return done(ctx, problems)
+
+
+def _setup_engine_training(ctx):
+    """improve-list36 — gyakorló telepítésben a beállítás csak a legszükségesebbet kérdezi: a motor minden
+    ajánlását maga fogadja el (`auto: training`), és csak a `TRAINING_ASK` kérdéseit (`"ask": true`) és az
+    ajánlás nélkülieket (`"invent": true` — a modell találja ki) adja; az LLD-t (`ref_lld`) is a modellnek;
+    a rendes telepítésben és a szakasz-módban minden a régi úton megy."""
+    import json
+    problems = []
+    root, err = install(ctx, "hu")
+    if err:
+        return Result("fail", err)
+    env = {"ALESPEC_SETUP_TRAINING": "1"}
+    seen, asked, invented = [], [], []
+    for _ in range(40):
+        r = alespec(ctx, root, "setup-engine", "next", "--json", env=env)
+        try:
+            view = json.loads(r.stdout)
+        except ValueError:
+            problems.append(f"next --json: {r.stdout[-300:]} {r.stderr[-300:]}")
+            break
+        if view.get("done"):
+            break
+        seen.append(view["id"])
+        if not view.get("training"):
+            problems.append(f"{view['id']}: a nézetből hiányzik a training jelzés")
+        (asked if view.get("ask") else invented).append(view["id"])
+        value = {"overview": "Egy webshop kosár-szolgáltatása.", "language": "Java 21",
+                 "framework": "Spring Boot"}.get(view["id"]) or view.get("recommendation") or {
+            "ref_lld": "docs/lld.md", "architecture": "none — gyakorló projekt",
+            "test_conventions": "not-yet — gyakorló projekt", "implement_checks": "none",
+            "issue_project_code": "SHOP", "issue_customer_terms": "none"}.get(view["id"], "—")
+        if view["id"] == "ref_lld":
+            (root / "docs").mkdir(exist_ok=True)
+            (root / "docs" / "lld.md").write_text("# LLD\n", encoding="utf-8")
+        r = alespec(ctx, root, "setup-engine", "answer", view["id"], str(value), env=env)
+        if r.returncode != 0:
+            problems.append(f"answer {view['id']}={value!r}: {r.stdout[-200:]} {r.stderr[-200:]}")
+            break
+    if asked[:3] != ["overview", "language", "framework"]:
+        problems.append(f"a kérdezett kérdések: {asked} (várt: overview, language, framework)")
+    if "ref_lld" not in invented:
+        problems.append(f"az LLD nem a modellé (invent): {invented}")
+    if len(seen) > 12:
+        problems.append(f"túl sok kérdés jött gyakorló módban ({len(seen)}): {seen}")
+    for q in ("vcs", "main_branch", "merge_type", "version"):
+        if q in seen:
+            problems.append(f"gyakorló módban is megkérdezte: {q}")
+    state = json.loads((root / ".alespec-requests" / "setup-state.json").read_text(encoding="utf-8"))
+    if (state.get("auto") or {}).get("vcs") != "training":
+        problems.append(f"a motor nem jelölte a maga döntését: {state.get('auto')}")
+    # rendes telepítésben az első kérdés a vcs, ask/invent nélkül
+    root2, err = install(ctx, "hu", sub="normal")
+    if err:
+        return Result("fail", err)
+    r = alespec(ctx, root2, "setup-engine", "next", "--json")
+    try:
+        view = json.loads(r.stdout)
+        if view["id"] != "vcs" or "training" in view:
+            problems.append(f"rendes telepítés: {view['id']}, {sorted(view)}")
+    except (ValueError, KeyError):
+        problems.append(f"rendes next --json: {r.stdout[-200:]}")
+    return done(ctx, problems)
+
+
+def _plugin_groups(ctx):
+    """improve-list36 — egy beállítás több példánya csoport (`.alespec-plugins/groups.json`): a setup elején
+    figyelmeztet, hogy a választástól függően több példány jön létre (melyik hány, melyik pontokra); a setup
+    beírja a csoportot, a `list` mutatja; az `update --group` a közös kérdést egyszer, mindhárom példányba
+    írja, a példányonkéntit csak oda, ahol érvényes; terminálon a csoporttag update-je rákérdez, a meglévő
+    melletti setup a csoportot kínálja elsőnek; a `rename` átírja, a `delete` kiveszi a nevet (egy tagnál a
+    csoport, üresen a fájl megszűnik); terminálon egy csoporttag törlése rákérdez (csak ez / az egész csoport /
+    semmi), a `delete --group` az egész csoportot törli; a doctor a nem létező tagot jelzi."""
+    import json
+    problems = []
+    root, err = _with_codes(ctx, ("jira",))
+    if err:
+        return Result("fail", err)
+    gfile = root / ".alespec-plugins" / "groups.json"
+    ans = {"role": "follow", "base_url": "https://acme.atlassian.net", "deployment": "cloud",
+           "identifier": "ACME", "project_key": "ZZ"}
+    r = alespec(ctx, root, "plugin", "setup", "jira", "--answers", str(_answers_file(ctx, "grp", ans)), "--yes",
+                "--no-check")
+    expect(r, 0, "több példányt is létrehozhat", "follow", "3 példány", "1 példány", "jira-done (after_merge)",
+           "a(z) jira-1 csoport", problems=problems, label="setup jira follow")
+    names = sorted(f.name for f in (root / ".alespec-plugins").glob("*-jira-*"))
+    groups = json.loads(gfile.read_text(encoding="utf-8")).get("groups") if gfile.is_file() else None
+    if groups != [{"id": "jira-1", "code": "jira", "choice": "follow", "instances": names}]:
+        return Result("fail", f"groups.json: {groups!r} (példányok: {names})")
+    r = alespec(ctx, root, "plugin", "list")
+    expect(r, 0, "CSOPORTOK", "jira-1 (jira, follow): " + ", ".join(names), problems=problems, label="list")
+    read, move, done_ = names
+    r = alespec(ctx, root, "plugin", "update", move, "--group", "--set", "base_url=https://other.atlassian.net",
+                "--set", "project_key=QQ", "--no-check")
+    expect(r, 0, problems=problems, label="update --group --set")
+    for n in names:
+        st = _cfg(root, n).get("plugin_settings", {})
+        if st.get("base_url") != "https://other.atlassian.net":
+            problems.append(f"{n}: a csoport közös címe nem változott: {st.get('base_url')!r}")
+    if _cfg(root, move)["plugin_settings"].get("project_key") != "QQ":
+        problems.append("a jira-move projektkulcsa nem változott")
+    if _cfg(root, read)["plugin_settings"].get("project_key") not in (None, "", "ZZ"):
+        problems.append("a jira-read a nem rá érvényes kérdés értékét kapta")
+    code, out = _pty_run(root, ["plugin", "update", read, "--no-check"], {"csoport tagja": ""})
+    if code != 0 or ", ".join(names) not in out:
+        problems.append(f"a csoporttag update-je nem az egész csoportot vette: exit {code}: {out[-600:]}")
+    code, out = _pty_run(root, ["plugin", "setup", "jira", "--no-check"],
+                         {"Újat adsz hozzá": "1", "Melyiket módosítod": "1"})
+    if code != 0 or "--group" not in out or "jira-1" not in out:
+        problems.append(f"a meglévő melletti setup nem a csoportot kínálta: exit {code}: {out[-600:]}")
+    if sorted(f.name for f in (root / ".alespec-plugins").glob("*-jira-*")) != names:
+        problems.append("a csoport módosítása új példányt hozott létre")
+    new_done = done_.split("-", 1)[0] + "-jira-close"
+    r = alespec(ctx, root, "plugin", "rename", done_, "jira-close")
+    expect(r, 0, problems=problems, label="rename")
+    g = json.loads(gfile.read_text(encoding="utf-8"))["groups"][0]["instances"]
+    if g != [read, move, new_done]:
+        problems.append(f"a rename nem írta át a csoportot: {g}")
+    # a doctor a nem létező tagot jelzi
+    bad = {"groups": [{"id": "jira-1", "code": "jira", "choice": "follow", "instances": [read, move, new_done,
+                                                                                       "77-ghost"]}]}
+    saved = gfile.read_text(encoding="utf-8")
+    gfile.write_text(json.dumps(bad), encoding="utf-8")
+    r = alespec(ctx, root, "doctor")
+    if "77-ghost" not in r.stdout + r.stderr:
+        problems.append(f"a doctor nem jelezte a nem létező csoporttagot: {(r.stdout + r.stderr)[-500:]}")
+    gfile.write_text(saved, encoding="utf-8")
+    # terminálon egy csoporttag törlése rákérdez: csak ez / az egész csoport / semmi — itt: semmi
+    code, out = _pty_run(root, ["plugin", "delete", read], {"Mit törölsz": "3"})
+    if "egész csoportot" not in out or not (root / ".alespec-plugins" / read).is_dir():
+        problems.append(f"a csoporttag törlése nem kérdezett, vagy mégis törölt: {out[-500:]}")
+    r = alespec(ctx, root, "plugin", "delete", read, "--yes")
+    expect(r, 0, "csoportban maradt", problems=problems, label="delete 1")
+    r = alespec(ctx, root, "plugin", "delete", move, "--yes")
+    expect(r, 0, "megszűnt", problems=problems, label="delete 2")
+    if gfile.exists():
+        problems.append("az egy tagúra fogyott csoport után a groups.json megmaradt")
+    alespec(ctx, root, "plugin", "delete", new_done, "--yes")
+    # az egész csoport egyben: `--group --yes`, és terminálon a 2-es választás
+    for how in ("flag", "pty"):
+        r = alespec(ctx, root, "plugin", "setup", "jira", "--answers", str(_answers_file(ctx, "grp2", ans)), "--yes",
+                    "--no-check")
+        fresh = sorted(f.name for f in (root / ".alespec-plugins").glob("*-jira-*"))
+        if len(fresh) != 3 or not gfile.is_file():
+            problems.append(f"{how}: az újabb setup: {fresh}")
+            break
+        if how == "flag":
+            r = alespec(ctx, root, "plugin", "delete", fresh[1], "--group", "--yes")
+            expect(r, 0, "megszűnt", problems=problems, label="delete --group")
+        else:
+            code, out = _pty_run(root, ["plugin", "delete", fresh[0]], {"Mit törölsz": "2", "Törlöd": "i"})
+        left = sorted(f.name for f in (root / ".alespec-plugins").glob("*-jira-*"))
+        if left or gfile.exists():
+            problems.append(f"{how}: az egész csoport törlése után maradt: {left}, groups.json: {gfile.exists()}")
+    return done(ctx, problems)
+
+
+def _plugin_reuse_previous(ctx):
+    """improve-list36 — új példány egy már beállított kód mellé: a kérdések ajánlása a korábbi példányok
+    értéke, előbb az azonos szerepűé (a sorszám nélkül azonos név, pl. `jira-move`) — a cím, a projekt
+    kulcsa, a státuszok, és a `sets`-es kérdés (hol fut) is; Enterrel elfogadva az új példány ugyanazt kapja."""
+    import json
+    problems = []
+    root, err = _with_codes(ctx, ("jira",))
+    if err:
+        return Result("fail", err)
+    ans = {"role": "follow", "base_url": "https://acme.atlassian.net", "deployment": "cloud",
+           "identifier": "ACME", "project_key": "ZZ", "transition_map.after_cycle_open": "Custom Spec"}
+    r = alespec(ctx, root, "plugin", "setup", "jira", "--answers", str(_answers_file(ctx, "reuse", ans)), "--yes",
+                "--no-check")
+    expect(r, 0, problems=problems, label="az első jira-beállítás")
+    old = {re.sub(r"^\d+-", "", f.name): f.name for f in (root / ".alespec-plugins").glob("*-jira-*")}
+    if set(old) != {"jira-read", "jira-move", "jira-done"}:
+        return Result("fail", f"a példányok: {sorted(old.values())}")
+    r = alespec(ctx, root, "plugin", "update", old["jira-move"], "--set", "where=local", "--no-check")
+    expect(r, 0, problems=problems, label="update where=local")
+    code, out = _pty_run(root, ["plugin", "setup", "jira", "--no-check"], {"Újat adsz hozzá": "2"})
+    if code != 0:
+        problems.append(f"a második setup: exit {code}: {out[-800:]}")
+    new = {re.sub(r"^\d+-", "", f.name): f.name for f in (root / ".alespec-plugins").glob("*-jira-*")
+           if f.name not in old.values()}
+    if set(new) != {"jira-read", "jira-move", "jira-done"}:
+        return Result("fail", f"az új példányok: {sorted(new.values())}: {out[-800:]}")
+    for role in new:
+        a = _cfg(root, old[role]).get("plugin_settings", {})
+        b = _cfg(root, new[role]).get("plugin_settings", {})
+        for key in ("base_url", "user_env", "token_env", "project_key", "transition_map", "skip_in_ci",
+                    "only_in_ci"):
+            if a.get(key) != b.get(key):
+                problems.append(f"{new[role]}.{key}: {b.get(key)!r} (a régi {old[role]}: {a.get(key)!r})")
+    if not _cfg(root, new["jira-move"]).get("plugin_settings", {}).get("skip_in_ci"):
+        problems.append("az új jira-move nem örökölte a régi jira-move `where=local`-ját")
+    if _cfg(root, new["jira-read"]).get("plugin_settings", {}).get("skip_in_ci"):
+        problems.append("az új jira-read a jira-move `where=local`-ját kapta, nem az azonos szerepűét")
+    if "a meglévő" not in out:
+        problems.append(f"a kérdésnél nem írta ki, melyik példány értéke: {out[-600:]}")
+    return done(ctx, problems)
+
+
+def _plugin_schema(ctx):
+    """improve-list36 — `./alespec plugin schema <kód> --json`: a beállítás kérdései az ágensnek (a
+    szétágazás, a titok-azonosító ajánlása, a kérdések szövege a projekt nyelvén, az ajánlás); a válaszaiból a
+    `plugin setup <kód> --answers … --yes` nem interaktívan példányt ír; nem telepített kód → `exit 2`."""
+    import json
+    problems = []
+    root, err = _with_codes(ctx, ("testmo",))
+    if err:
+        return Result("fail", err)
+    r = alespec(ctx, root, "plugin", "schema", "testmo", "--json")
+    try:
+        data = json.loads(r.stdout)
+    except ValueError:
+        return done(ctx, [f"schema --json: {r.stdout[-300:]} {r.stderr[-300:]}"])
+    ids = [q["id"] for q in data.get("questions", [])]
+    if data.get("fanout", {}).get("id") != "use" or "instance" not in ids or not data.get("identifier"):
+        problems.append(f"a séma: fanout {data.get('fanout', {}).get('id')}, {ids[:5]}, {data.get('identifier')}")
+    tok = next((q for q in data["questions"] if q["id"] == "token_env"), {})
+    if not str(tok.get("recommendation", "")).endswith("_TOKEN") or "secrets set" not in tok.get("note", ""):
+        problems.append(f"token_env: {tok}")
+    inst = next((q for q in data["questions"] if q["id"] == "instance"), {})
+    if not inst.get("label") or (inst.get("normalize") or {}).get("keep") != "origin" \
+            or "_invalid" in (inst.get("normalize") or {}):
+        problems.append(f"instance: {inst}")
+    answers = {"use": "results", "identifier": "QA", "instance": "https://acme.testmo.net/projects/view/3"}
+    r = alespec(ctx, root, "plugin", "setup", "testmo", "--answers", str(_answers_file(ctx, "sch", answers)),
+                "--yes", "--no-check")
+    expect(r, 0, problems=problems, label="setup a séma válaszaival")
+    # a meglévő példány értéke a következő beállítás ajánlása (a példány nevével)
+    r = alespec(ctx, root, "plugin", "schema", "testmo", "--json")
+    inst = next((q for q in json.loads(r.stdout)["questions"] if q["id"] == "instance"), {})
+    if inst.get("recommendation") != "https://acme.testmo.net" or not inst.get("from_instance"):
+        problems.append(f"a meglévő példány címe nem az ajánlás: {inst}")
+    r = alespec(ctx, root, "plugin", "schema", "zap", "--json")
+    expect(r, 2, "install-plugin", problems=problems, label="nem telepített kód")
     return done(ctx, problems)
 
 
@@ -912,6 +1512,13 @@ CASES = [
     ("alespec-cli/plugin-update-set", _plugin_update_set),
     ("alespec-cli/plugin-conventions-keep", _plugin_conventions_keep),
     ("alespec-cli/plugin-jira-root", _plugin_jira_root),
+    ("alespec-cli/plugin-url-normalize", _plugin_url_normalize),
+    ("alespec-cli/plugin-secret-prompt", _plugin_secret_prompt),
+    ("alespec-cli/plugin-reuse-previous", _plugin_reuse_previous),
+    ("alespec-cli/plugin-groups", _plugin_groups),
+    ("alespec-cli/menu", _menu),
+    ("alespec-cli/setup-engine-training", _setup_engine_training),
+    ("alespec-cli/plugin-schema", _plugin_schema),
     ("alespec-cli/ci-agent-registry", _ci_agent_registry),
     ("alespec-cli/agent-default", _agent_default),
     ("alespec-cli/agent-model-calls", _agent_model_calls),

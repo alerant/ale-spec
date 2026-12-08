@@ -1,4 +1,5 @@
 {
+  "invalid_url": "ez a cím nem mondja meg az oldalt és a teret ({value}) — nyisd meg az oldalt (vagy mappát) a böngészőben, és a címsorból másold be a teljes címet: …/wiki/spaces/<KULCS>/pages/<szám>/… (a rövid /wiki/x/… link nem jó)",
   "intro": "Híd a repó és a Confluence között, szerepenként egy példány, egy közös fiókkal és tokennel: a design-input minden olyan fázisban élőben olvassa az LLD-t / HLD-t a Confluence-ből, amely belőle tervez; a doc-sync a zöld doc-sync kapu után közzéteszi a generált dokumentumokat. A CI-ben egyik sem fut.",
   "fanout": {
     "label": "Mire kell a Confluence",
@@ -12,11 +13,11 @@
   "questions": {
     "conventions:lld": {
       "label": "Az LLD oldal(ai)",
-      "help": "Az LLD oldal címe (…/wiki/spaces/<KULCS>/pages/<id>/…); több oldal vesszővel, ebben a sorrendben olvasva. A conventions.md LLD sorába kerül."
+      "help": "Az LLD oldal címe (…/wiki/spaces/<KULCS>/pages/<id>/…); több oldal is lehet: soronként egy, sorszámmal, üres sor zárja — ebben a sorrendben olvasva; minden címet a megadásakor kipróbál. A conventions.md LLD sorába kerül. A böngésző címsorából másold be (a szerkesztő linkje is jó); a rövid /wiki/x/… link nem."
     },
     "conventions:hld": {
       "label": "A HLD oldal(ai)",
-      "help": "Nem kötelező: a HLD oldal címe; a conventions.md HLD sorába kerül."
+      "help": "Nem kötelező: a HLD oldal címe; több oldal is lehet, soronként egy, sorszámmal, üres sor zárja. A conventions.md HLD sorába kerül."
     },
     "references": {
       "label": "Az olvasott sorok",
@@ -24,7 +25,7 @@
     },
     "conventions:publish": {
       "label": "A projekt Confluence-mappája",
-      "help": "A mappa vagy a szülőoldal címe, ahol a projekt él (…/folder/<id> vagy …/pages/<id>/…); ajánlott a projekt saját mappája. A conventions.md „Generált dokumentumok a Confluence-ben” sorába kerül."
+      "help": "A mappa vagy a szülőoldal címe, ahol a projekt él (…/folder/<id> vagy …/pages/<id>/…); ajánlott a projekt saját mappája. A conventions.md „Generált dokumentumok a Confluence-ben” sorába kerül. A böngésző címsorából másold be (a szerkesztő linkje is jó); a rövid /wiki/x/… link nem."
     },
     "user_env": {
       "label": "Az e-mail-cím neve",

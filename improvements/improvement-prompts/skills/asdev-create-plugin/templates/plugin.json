@@ -4,11 +4,16 @@
   "type": "command",
   "version": "1.0.0",
   "description": "<One English sentence: what the plugin checks or does.>",
+  "summary": "<A few English words, at most 48 chars>",
   "defaults": {
     "run": [ { "point": "validate_scan", "priority": 30 } ],
     "teardown": [],
     "timeout": 1800,
     "plugin_settings": {
+      "<setting>": "",
+      "url": "",
+      "pages": [],
+      "token_env": "",
       "skip_in_ci": false,
       "only_in_ci": false
     }

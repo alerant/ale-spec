@@ -3349,7 +3349,18 @@ def plugin_main(argv):
     cmd, src_dir, dest, rest = argv[0], argv[1], argv[2], argv[3:]
     if cmd == "list":
         marked = cursor = None
+        # `--marked=a,b` is: a Windows PowerShell 5.1 a natív programnak az üres argumentumot eldobja
+        # (`--marked ""` → `--marked`), ezért a PowerShell-felület az egybeírt alakot adja; a különírt alak
+        # érték nélkül (a végén, vagy egy kapcsoló előtt) üres jelölés
         while rest:
+            if rest[0].startswith("--marked="):
+                marked = {x for x in rest[0].split("=", 1)[1].split(",") if x}
+                rest = rest[1:]
+                continue
+            if rest[0] == "--marked" and (len(rest) == 1 or rest[1].startswith("--")):
+                marked = set()
+                rest = rest[1:]
+                continue
             if rest[0] == "--marked" and len(rest) >= 2:
                 marked = {x for x in rest[1].split(",") if x}
             elif rest[0] == "--cursor" and len(rest) >= 2 and rest[1].isdigit():

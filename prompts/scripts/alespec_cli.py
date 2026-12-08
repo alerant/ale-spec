@@ -15,6 +15,9 @@ saját logikát futtat. Minden kiírás a nyelvi tábla `ui` részéből jön, a
 A többi parancsot (`plugin`, `agent`, `doctor`, `secrets`, `test`, `setup-engine`) a saját
 moduljuk regisztrálja (`COMMANDS`).
 
+Paraméter nélkül, terminálban a parancsok menüje nyílik (`alespec_menu.py`: nyilakkal, kiemelt sorral,
+visszalépéssel); nem terminálban (ágens, CI) vagy `ALESPEC_NO_MENU=1` mellett a súgó.
+
 Kilépő kód: a hívott script kódja; ismeretlen parancs `2`.
 """
 
@@ -192,6 +195,10 @@ def main(argv=None):
     sys.path.insert(0, str(HERE))
     sys.modules.setdefault("alespec_cli", sys.modules[__name__])
     _load_extensions()
+    if not argv and (HERE / "alespec_menu.py").is_file():
+        import alespec_menu
+        if alespec_menu.available():
+            return alespec_menu.run()
     if not argv or argv[0] in ("-h", "--help"):
         return _help([])
     name, rest = argv[0], argv[1:]

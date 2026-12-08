@@ -1,0 +1,7 @@
+<!-- Source note: it goes ONLY into a training installation (the `INCLUDE-TRAINING:shared/training-setup.md` marker of
+     `00-project-setup`); in a normal installation the marker disappears without a trace. -->
+**Training installation — the setup asks only the essentials.** The engine knows it is a training installation: it accepts every recommendation by itself, and `next --json --round` gives you only two kinds of question (the view carries `"training": true`):
+- **`"ask": true`** — what the project is, its language and its framework: these you ask, in one message.
+- **`"invent": true`** — a question without a recommendation: you **do not ask it**; you answer it yourself with a plausible value consistent with the project's description and stack (`./alespec setup-engine answer <id> "<value>"`), and remember it for the closing summary. If there is no LLD, you write a short one — `docs/lld.md`: the components, their interfaces and the data, from the description and the stack, with the training banner (`training_banner.py docs/lld.md`) — and answer `ref_lld` with its path.
+
+The table (step 4): you approve it yourself (`./alespec setup-engine answer table ok`), and show it only as information. Before `finish` there is no question about the checks of the validation and Testmo, and no plugin is set up — the defaults stay. In the closing message you list in one short table what you decided yourself (the question · the value · one word of reason), so the user can change it later (`/as-project-setup <section word>`).

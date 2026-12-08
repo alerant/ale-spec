@@ -67,6 +67,7 @@
       "type": "list",
       "required": true,
       "item": "url",
+      "normalize": {"rewrite": [["/pages/(?:edit-v2|edit|editpage)/(\\d+)", "/pages/\\1"]], "require": "^https?://[^/?#]+(?:/wiki)?/spaces/[^/?#]+/(?:folder|pages)/\\d+", "keep": "url"},
       "when": {
         "role": [
           "design-input"
@@ -77,6 +78,7 @@
       "id": "conventions:hld",
       "type": "list",
       "item": "url",
+      "normalize": {"rewrite": [["/pages/(?:edit-v2|edit|editpage)/(\\d+)", "/pages/\\1"]], "require": "^https?://[^/?#]+(?:/wiki)?/spaces/[^/?#]+/(?:folder|pages)/\\d+", "keep": "url"},
       "when": {
         "role": [
           "design-input"
@@ -96,6 +98,7 @@
     {
       "id": "conventions:publish",
       "type": "url",
+      "normalize": {"rewrite": [["/pages/(?:edit-v2|edit|editpage)/(\\d+)", "/pages/\\1"]], "require": "^https?://[^/?#]+(?:/wiki)?/spaces/[^/?#]+/(?:folder|pages)/\\d+", "keep": "url"},
       "required": true,
       "when": {
         "role": [

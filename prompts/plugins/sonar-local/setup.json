@@ -13,13 +13,13 @@
     {
       "id": "project_key",
       "type": "string",
-      "detect": "sonar_project_key"
+      "detect": [{"file": "sonar-project.properties", "pattern": "^\\s*sonar\\.projectKey\\s*=\\s*(\\S+)"}]
     },
     {
       "id": "scanner_command",
       "type": "string",
       "required": true,
-      "detect": "sonar_scanner"
+      "detect": [{"file": "pom.xml", "value": "mvn -B sonar:sonar -Dsonar.projectKey={sonar_key} -Dsonar.host.url={sonar_url}"}, {"file": ["build.gradle", "build.gradle.kts"], "value": "./gradlew sonar -Dsonar.projectKey={sonar_key} -Dsonar.host.url={sonar_url}"}]
     },
     {
       "id": "skip_in_ci",

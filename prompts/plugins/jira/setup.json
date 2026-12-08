@@ -109,7 +109,7 @@
     {
       "id": "base_url",
       "type": "url",
-      "normalize": "jira-root",
+      "normalize": {"keep": "origin", "path_until": ["/browse/", "/projects/", "/secure/", "/rest/", "/plugins/", "/issues/", "/software/", "/servicedesk/", "/jira/your-work", "/jira/dashboards", "/jira/core/", "/jira/servicedesk/"], "path_unless_host": "\\.atlassian\\.net$", "extract": {"project_key": "/(?:projects|browse)/([A-Z][A-Z0-9_]+)(?:[-/?#]|$)"}},
       "required": true,
       "shared": true
     },

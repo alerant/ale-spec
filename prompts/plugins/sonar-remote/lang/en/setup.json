@@ -11,7 +11,7 @@
     },
     "host": {
       "label": "Host",
-      "help": "The bare host name, without scheme and path (e.g. sonar.example.com, sonarcloud.io)."
+      "help": "The host name (e.g. sonar.example.com, sonarcloud.io) — or paste the address of any Sonar page: the command takes the host from it, and fills the scheme, the port, the path prefix (and the project key, if the address holds it)."
     },
     "port": {
       "label": "Port",

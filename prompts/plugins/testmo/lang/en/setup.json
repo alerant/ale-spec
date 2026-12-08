@@ -12,7 +12,7 @@
   "questions": {
     "instance": {
       "label": "Testmo address",
-      "help": "e.g. https://yourcompany.testmo.net (no /api/...)."
+      "help": "e.g. https://yourcompany.testmo.net — the address of any Testmo page is fine too (project, repository, run): the command takes the root from it, and proposes the project id if the address holds it."
     },
     "project_id": {
       "label": "Project ID",

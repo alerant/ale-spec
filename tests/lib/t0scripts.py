@@ -3667,6 +3667,33 @@ def _pl_project_owned(ctx):
     return done(ctx, problems)
 
 
+def _install_plugin_marked_forms(ctx):
+    """improve-list36 — Windows PowerShell 5.1 a natív programnak az üres argumentumot eldobja: a
+    `--marked ""` ott `--marked` lett, és a nyilas választó a pluginlista helyett a használati hibát
+    mutatta. A segéd a `--marked=a,b` és az érték nélküli `--marked` alakot is elfogadja; az
+    `install-plugin.ps1` az egybeírt alakot adja, és a futás idejére UTF-8-ra állítja a konzol kimenetét."""
+    from . import layout
+    from .matrix import Combo
+    problems = []
+    root = ctx.workdir / "proj"
+    root.mkdir(parents=True, exist_ok=True)
+    res = layout.install(Combo("claude", "en", "en"), root)
+    if res.returncode != 0:
+        return done(ctx, [f"a telepítés bukott: {res.stderr[-300:]}"])
+    helper = [sys.executable, str(SCRIPTS / "install-helper.py"), "--plugin", "list", str(ROOT), str(root)]
+    for extra in (["--marked=", "--cursor", "2"], ["--marked", "--cursor", "2"], ["--marked"],
+                  ["--marked=semgrep,zap"], ["--marked", "semgrep", "--cursor", "1"]):
+        r = ctx.run(helper + extra, stdin_devnull=True, timeout=120)
+        if r.returncode != 0 or "Usage" in r.stdout + r.stderr or "semgrep" not in r.stdout:
+            problems.append(f"list {' '.join(extra)}: rc={r.returncode} {(r.stdout + r.stderr)[-200:]}")
+    ps1 = (ROOT / "install-plugin.ps1").read_text(encoding="utf-8-sig")
+    if '"--marked", (' in ps1 or '"--marked=$(' not in ps1:
+        problems.append("az install-plugin.ps1 a --marked értékét külön argumentumként adja (PS 5.1 eldobja az üreset)")
+    if "OutputEncoding" not in ps1:
+        problems.append("az install-plugin.ps1 nem állítja UTF-8-ra a konzol kimenetét")
+    return done(ctx, problems)
+
+
 def _install_plugins_upgrade(ctx):
     """A keret telepítője a plugin-kódból csak az alap hármast hozza (`agent`, `mcp`,
     `sonar-local`, példány nélkül), a nyilvántartás `plugins` mezőjébe
@@ -3736,11 +3763,12 @@ def _install_plugins_upgrade(ctx):
     reg = json.loads(reg_path.read_text(encoding="utf-8"))
     if ".alespec-plugins/README.md" not in reg.get("files", {}):
         problems.append("a .alespec-plugins/README.md nincs a nyilvántartásban")
-    # az `install-plugin` útja: a gyári alapértékkel figyelmeztető kód (`testmo`, üres `mode`) példány
-    # nélkül figyelmeztet, egy beállított példány mellett a frissítése már nem
+    # az `install-plugin` útja: a gyári alapértékkel csak a beállítást hiányoló kód (`testmo`, üres `mode`)
+    # példány nélkül nem ijeszt önteszt-figyelmeztetéssel (improve-list36: `pl_selftest_config`), csak a
+    # `plugin setup` teendőjét írja; egy beállított példány mellett a frissítése sem figyelmeztet
     r = ctx.run(helper + ["install", str(ROOT), str(root), "testmo"], stdin_devnull=True, timeout=120)
-    if "self-test" not in r.stdout + r.stderr:
-        problems.append("az install-plugin a példány nélküli testmo-ra nem figyelmeztetett")
+    if "self-test" in r.stdout + r.stderr or "plugin setup" not in r.stdout + r.stderr:
+        problems.append(f"az install-plugin a példány nélküli testmo-ra: {(r.stdout + r.stderr)[-240:]}")
     (root / ".alespec-plugins" / "02-testmo").mkdir(parents=True)
     (root / ".alespec-plugins" / "02-testmo" / "config.json").write_text(
         '{"plugin": "testmo", "enabled": true, "run": []}\n', encoding="utf-8")
@@ -10673,6 +10701,7 @@ CASES = [
     ("run-tests/dev-test-local-phase", _dt_phase),
     ("framework-files/alespec-plugins", _pl_project_owned),
     ("install-helper/plugins-upgrade", _install_plugins_upgrade),
+    ("install-helper/plugin-list-marked-forms", _install_plugin_marked_forms),
     ("conventions-check/upgrade-7", _cc_upgrade),
     ("conventions-check/upgrade-8-prefix", _cc_upgrade_prefix),
     ("main-ahead-check/suspended", _mac_suspended(True)),

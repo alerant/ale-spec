@@ -228,8 +228,8 @@ def _shape(ctx):
         if needle not in mcp:
             problems.append(f"mcp.md: hiányzik: {needle!r}")
     mcp_defaults = json.loads((PLUGINS / "mcp" / "plugin.json").read_text(encoding="utf-8"))
-    if mcp_defaults.get("version") != "1.1.0" or (mcp_defaults["defaults"].get("plugin_settings") or {}).get("max_calls") != 10:
-        problems.append("mcp: nem 1.1.0, vagy a `max_calls` alapértéke nem 10")
+    if mcp_defaults.get("version") != "1.1.1" or (mcp_defaults["defaults"].get("plugin_settings") or {}).get("max_calls") != 10:
+        problems.append("mcp: nem 1.1.1, vagy a `max_calls` alapértéke nem 10")
     if (PLUGINS / "mcp" / "examples").exists():
         problems.append("mcp/examples: a mintákat a `knowledge-base` plugin váltotta fel")
     for lang in ("hu", "en"):
@@ -392,6 +392,31 @@ def _setup_schema(ctx):
         (d / "lang" / "hu" / "notes.md").write_text("x\n", encoding="utf-8")
     r = broken("stray", stray)
     expect(r, 2, "notes.md", problems=problems, label="idegen fájl a nyelvi mappában")
+
+    # a `normalize` és a `detect` a plugin saját, deklarált szabálya: a jól formált átmegy, a régi névvel
+    # (a keretbe drótozott szabály) vagy hibás mintával `exit 2`; a `require`-hoz a plugin saját `invalid_url`
+    # szövege kell (mindkét nyelven, `{value}`-val)
+    def rule(**fields):
+        def mutate(d):
+            data = json.loads((d / "setup.json").read_text(encoding="utf-8"))
+            q = next(x for x in data["questions"] if x["id"] == "cmd")
+            q.update(fields)
+            (d / "setup.json").write_text(json.dumps(data), encoding="utf-8")
+        return mutate
+    for label, fields, code, needle in (
+            ("normalize: hosztnév", {"normalize": {"keep": "hostname", "extract": {"cwd": "[?&]dir=([^&]+)"}}}, 0, ""),
+            ("normalize: régi név", {"normalize": "jira-root"}, 2, "normalize"),
+            ("normalize: típushoz nem illő", {"normalize": {"keep": "origin"}}, 2, "normalize"),
+            ("normalize: nem létező kérdésbe", {"normalize": {"keep": "hostname", "extract": {"nincs": "@port"}}}, 2,
+             "normalize.extract.nincs"),
+            ("normalize: require szöveg nélkül", {"normalize": {"keep": "hostname", "require": "^https://"}}, 2,
+             "invalid_url"),
+            ("detect: szabálylista", {"detect": [{"file": ["pom.xml", "build.gradle"], "value": "mvn test"},
+                                                 {"file": "Makefile", "pattern": "^test:\\s*(\\S+)"}]}, 0, ""),
+            ("detect: régi név", {"detect": "sonar_scanner"}, 2, "detect"),
+            ("detect: a projekten kívüli fájl", {"detect": [{"file": "../x", "value": "a"}]}, 2, "detect")):
+        r = broken("rule-" + str(abs(hash(label))), rule(**fields))
+        expect(r, code, *([needle] if needle else []), problems=problems, label=label)
     return done(ctx, problems)
 
 CASES = [

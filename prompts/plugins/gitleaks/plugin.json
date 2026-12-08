@@ -2,7 +2,8 @@
   "contract": 1,
   "name": "gitleaks",
   "type": "command",
-  "version": "1.0.0",
+  "version": "1.0.1",
+  "summary": "secret scanning",
   "description": "Secret scan with Gitleaks in a container (podman or docker): the working tree and the commits of the cycle; every finding is a fixable item - remove the secret and rotate it.",
   "defaults": {
     "run": [

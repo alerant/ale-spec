@@ -125,6 +125,8 @@ def _check_plugins(rep, root):
             rep.line(ERR, ui("doc_instance_bad", name=inst.name, err=inst.errors[0]), fix)
         for w in inst.warnings:
             rep.line(WARN, f"{inst.name}: {w}")
+    for problem in pl.group_problems(root):
+        rep.line(WARN, problem)
     rep.line(OK if not bad and not broken else WARN,
              ui("doc_plugins", codes=len(codes) - len(bad), instances=len(insts) - broken))
 
@@ -255,13 +257,38 @@ def secret_state(root, name):
     return ("empty", empty) if empty else ("missing", None)
 
 
-@cli.command("secrets", "cli_desc_secrets")
+def _secrets_set(root, inv, only):
+    """`secrets set [példány]`: a még üres titkok bekérése (terminálon), utána az érintett
+    példányok `check`-je — a kapcsolat próbája."""
+    import alespec_plugin_cli as pc
+    if not (sys.stdin.isatty() and sys.stdout.isatty()):
+        print(ui("sec_set_tty", entry=cli.entry()), file=sys.stderr)
+        return 2
+    names = sorted(n for n, e in inv.items() if not only or only in e["instances"])
+    if only and not names:
+        print(ui("sec_set_none_for", name=only, entry=cli.entry()), file=sys.stderr)
+        return 2
+    pc.prompt_secrets(names, root)
+    insts = sorted({i for n in names for i in inv[n]["instances"]} if not only else {only})
+    return pc._check(insts, root)
+
+
+@cli.command("secrets", "cli_desc_secrets", "cli_usage_secrets")
 def _secrets(args):
     if args and args[0] in ("-h", "--help"):
         print(ui("cli_desc_secrets"))
+        print(ui("cli_usage_secrets", entry=cli.entry()))
         return 0
     root = cli.project_root()
     inv = secret_inventory(root)
+    if args and args[0] == "set":
+        if len(args) > 2:
+            print(ui("cli_usage_secrets", entry=cli.entry()), file=sys.stderr)
+            return 2
+        if not inv:
+            print(ui("sec_none"))
+            return 0
+        return _secrets_set(root, inv, args[1] if len(args) > 1 else None)
     if not inv:
         print(ui("sec_none"))
         return 0
@@ -278,7 +305,7 @@ def _secrets(args):
         ci = ui("sec_ci_yes") if inv[name]["ci"] else ui("sec_ci_no")
         print(f"  {mark} {name.ljust(width)}  {text} · {ci} · {', '.join(inv[name]['instances'])}")
     print()
-    print(ui("sec_hint_unset", n=unset) if unset else ui("sec_all_set"))
+    print(ui("sec_hint_unset", n=unset, entry=cli.entry()) if unset else ui("sec_all_set"))
     return 1 if unset else 0
 
 

@@ -937,7 +937,25 @@ def recommend(q, facts, answers, proposals):
     return value, (ui("se_reason_detected") if value not in (None, "—", UNDECIDED) else ui("se_reason_default"))
 
 
-def question_view(q, facts, answers, proposals, remaining):
+# Gyakorló telepítésben (`"training_mode": true`, `--training-mode`) a beállítás csak ezeket kérdezi; a többi
+# ajánlását a motor maga fogadja el (`state["auto"][id] = "training"`), az ajánlás nélkülit a modell találja ki
+# (`"invent": true` — a modell válaszol, nem kérdez). A szakasz-újraállítás és a frissítés a rendes úton megy.
+TRAINING_ASK = ("overview", "language", "framework")
+
+
+def training(state=None):
+    if os.environ.get("ALESPEC_SETUP_TRAINING") in ("0", "1"):         # a tesztek kapcsolója
+        return os.environ["ALESPEC_SETUP_TRAINING"] == "1"
+    if state is not None and (state.get("sections") or state.get("update")):
+        return False
+    try:
+        from training_banner import training_mode
+    except ImportError:
+        return False
+    return training_mode(HERE)
+
+
+def question_view(q, facts, answers, proposals, remaining, train=False):
     value, why = recommend(q, facts, answers, proposals)
     base = q["id"].split(".", 1)[0]
     cat = q["id"].split(".", 1)[1] if "." in q["id"] else None
@@ -946,7 +964,9 @@ def question_view(q, facts, answers, proposals, remaining):
             "context": ui(f"se_c_{base}", category=cat or ""),
             "options": list(q["options"]) if q["options"] else None,
             "recommendation": value, "reason": why,
-            "undecided_allowed": bool(q["table"]), "remaining": remaining}
+            "undecided_allowed": bool(q["table"]), "remaining": remaining,
+            **({"training": True, "ask": q["id"] in TRAINING_ASK, "invent": q["id"] not in TRAINING_ASK}
+               if train else {})}
 
 
 def next_question(root, state):
@@ -959,11 +979,23 @@ def next_question(root, state):
         if answers.get("vcs", "git") == "git" and "vcs" in answers:
             answers["provider"] = facts["provider_installed"]
             state.setdefault("auto", {})["provider"] = "install"
-    pending = [q for q in all_questions(answers)
-               if in_scope(q, state) and applicable(q, answers) and q["id"] not in answers]
-    if not pending:
-        return None, 0
-    return pending[0], len(pending)
+    train = training(state)
+    while True:
+        pending = [q for q in all_questions(answers)
+                   if in_scope(q, state) and applicable(q, answers) and q["id"] not in answers]
+        if not pending:
+            return None, 0
+        q = pending[0]
+        if not train or q["id"] in TRAINING_ASK:
+            return q, len(pending)
+        value, _why = recommend(q, facts, answers, proposals)
+        if value is None:
+            return q, len(pending)                 # a modell találja ki (`invent`)
+        try:
+            answers[q["id"]] = q["check"](value, answers)
+        except Bad:
+            return q, len(pending)
+        state.setdefault("auto", {})[q["id"]] = "training"
 
 
 # ── a renderelés ───────────────────────────────────────────────────────────────
@@ -1644,7 +1676,7 @@ def cmd_next(root, state, args):
     proposals, warns = load_proposals(root)
     if args.round and args.round > 1:
         return print_round(root, state, args, proposals, warns)
-    view = question_view(q, _FACTS, state["answers"], proposals, remaining)
+    view = question_view(q, _FACTS, state["answers"], proposals, remaining, training(state))
     if q["id"] == "upgrade":
         view["context"] += "\n" + "\n".join(upgrade_plan(root))
     if args.json:
@@ -1673,7 +1705,7 @@ def next_round(root, state, proposals, size):
         q, remaining = next_question(root, sim)
         if q is None:
             break
-        view = question_view(q, _FACTS, sim["answers"], proposals, remaining)
+        view = question_view(q, _FACTS, sim["answers"], proposals, remaining, training(sim))
         if q["id"] == "upgrade":
             view["context"] += "\n" + "\n".join(upgrade_plan(root))
         views.append(view)

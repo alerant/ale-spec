@@ -1,45 +1,42 @@
 #!/usr/bin/env python3
-"""A pluginok betöltője — egy olvasó minden fogyasztónak (a `plugin-run.py`, az
-`install-plugin`, az `/as-project-setup` plugin-fája).
+"""The plugin loader: one reader for every consumer (`plugin-run.py`, `install-plugin` and the plugin tree of
+`/as-project-setup`).
 
-**Kód és példány.** A plugin *kódja* a platform plugin-mappájában áll
-(`<platform-scripts-mappa>/plugins/<kód>/`, a forrásfában `prompts/plugins/<kód>/`; az
-`install-plugin` teszi oda): `plugin.json` (az adatlap) és a típus belépési pontja —
-`run.py` (`command`), `mcp.md` (`mcp`), `agent.md` (`agent`) —, és a beállítás kérdés-sémája
-(`setup.json`, a szövegei a `lang/{hu,en}/setup.json`-ban — a plugin egyetlen nyelvi mappája; a
-`./alespec plugin setup` / `update` olvassa). A *példány* a projekté:
-`.alespec-plugins/<NN>-<név>/config.json` (követett, a platformok közt közös):
+**Code and instance.** A plugin's *code* lives in the platform's plugin directory
+(`<platform-scripts-dir>/plugins/<code>/`, `prompts/plugins/<code>/` in the source tree; `install-plugin` puts it
+there): `plugin.json` (the manifest), the entry point for its type (`run.py` for `command`, `mcp.md` for `mcp`,
+`agent.md` for `agent`) and the setup question schema (`setup.json`, with its texts in `lang/{hu,en}/setup.json`,
+the plugin's only language directory; read by `./alespec plugin setup` / `update`). The *instance* belongs to the
+project: `.alespec-plugins/<NN>-<name>/config.json` (tracked, shared across platforms):
 
-    {"plugin": "<kód>", "enabled": true,
+    {"plugin": "<code>", "enabled": true,
      "run":      [{"point": "validate_scan", "priority": 10}],
      "teardown": [{"point": "after_validate", "priority": 10}],
      "timeout":  1800,
      "plugin_settings": {...}}
 
-A keret csak a saját mezőit olvassa (`plugin`, `enabled`, `run`, `teardown`, `timeout`,
-`on_fatal`); a `plugin_settings` a pluginé. Az `on_fatal` (`stop` | `ask`, alap `stop`) csak a
-`validate_scan`-en hat: `ask` mellett a példány `FAIL_FATAL`-ja nem állítja meg a validálást, a fázis
-kérdez; más ponton kötött példánynál figyelmeztetés.
+The framework reads only its own fields (`plugin`, `enabled`, `run`, `teardown`, `timeout`, `on_fatal`);
+`plugin_settings` belongs to the plugin. `on_fatal` (`stop` | `ask`, default `stop`) only affects `validate_scan`:
+with `ask`, an instance's `FAIL_FATAL` does not stop validation and the phase asks instead; on an instance bound
+to any other point it produces a warning.
 
-**A pont-katalógus** (`POINTS`): minden fázis `before_<fázis>` / `after_<fázis>` pontja és a
-fázison belüli pontok; a nevek rögzítettek, és minden pont fut (a futásra és a takarításra is
-köthető). A configban egy ismeretlen pont hiba (a példány minden ponton `FAIL_FATAL`, javasolt
-névvel).
+**The point catalog** (`POINTS`): every phase's `before_<phase>` / `after_<phase>` points plus the points inside
+the phase. The names are fixed and every point runs (it can be bound for both run and teardown). An unknown point
+in a config is an error (the instance is `FAIL_FATAL` on every point, with a suggested name).
 
-**A szerződés** (`contract: 1`): a bemenet `input.json`, a válasz `<out_dir>/result.json` —
-a séma a scriptek mellett (`plugin-input.schema.json`, `plugin-result.schema.json`); a
-`check_result` ugyanezt méri. A `command` plugin a keretből csak az `alespec_plugin.py`-t
-importálhatja (`forbidden_imports`).
+**The contract** (`contract: 1`): the input is `input.json`, the response is `<out_dir>/result.json`, with the
+schemas next to the scripts (`plugin-input.schema.json`, `plugin-result.schema.json`); `check_result` checks the
+same thing. A `command` plugin may import only `alespec_plugin.py` from the framework (`forbidden_imports`).
 
 CLI:
-    plugin_loader.py list [--json]          # a plugin-fa: fázis → pont → példányok sorrendben
-    plugin_loader.py show <példány> [--json] # egy példány ellenőrzött leírása; hibánál exit 2
-    plugin_loader.py catalog [--json]       # a pont-katalógus (minden pont fut, ✓)
-    plugin_loader.py validate <kód-mappa>   # a kód ellenőrzése (adatlap, belépési pont, import)
-    plugin_loader.py selftest <kód-mappa>   # a kód öntesztje: `action: check` a `defaults`-szal
+    plugin_loader.py list [--json]           # the plugin tree: phase -> point -> instances in order
+    plugin_loader.py show <instance> [--json] # a checked description of one instance; exit 2 on error
+    plugin_loader.py catalog [--json]        # the point catalog (every point runs, ✓)
+    plugin_loader.py validate <code-dir>     # check the code (manifest, entry point, imports)
+    plugin_loader.py selftest <code-dir>     # self-test of the code: `action: check` with the `defaults`
 
-Kilépő kód: 0 = rendben (a `selftest`-nél a környezet miatti `FAIL_FATAL` is, figyelmeztető
-sorral) · 2 = hiba (a hiba megnevezésével).
+Exit code: 0 = OK (for `selftest` also an environment-caused `FAIL_FATAL`, with a warning line) · 2 = error
+(naming the error).
 """
 
 import ast
@@ -57,24 +54,36 @@ from lang_keys import ui
 
 CONTRACT = 1
 KINDS = ("command", "mcp", "agent")
+SUMMARY_MAX = 48            # `summary` in plugin.json: a few words, shown next to the code in lists and menus
 ENTRY = {"command": "run.py", "mcp": "mcp.md", "agent": "agent.md"}
 SETUP_FILE = "setup.json"
-OLD_SETUP_FILE = "setup_plugin.md"     # a régi, modell-olvasta interjú — ma hiba, a teendővel
+OLD_SETUP_FILE = "setup_plugin.md"     # the old model-read interview; now an error, with the fix
 SETUP_LANGS = ("hu", "en")
 SETUP_SCHEMA = 1
-# a kérdések típusai; a `key`: `null` (csak a motoré), `<kulcs>` / `<kulcs>.<alkulcs>` (a `plugin_settings`),
-# `@run` / `@teardown` / `@on_fatal` / `@timeout` (a keret mezői), `conventions:<sor>` (a `conventions.md`
-# referencia-sora), `file:instructions` (a példány `instructions.md`-je)
+# the question types; `key` is: `null` (engine-only), `<key>` / `<key>.<subkey>` (in `plugin_settings`),
+# `@run` / `@teardown` / `@on_fatal` / `@timeout` (framework fields), `conventions:<line>` (a reference line in
+# `conventions.md`), `file:instructions` (the instance's `instructions.md`)
 SETUP_TYPES = ("string", "url", "enum", "bool", "int", "list", "secret-name", "points")
 SETUP_FRAMEWORK_KEYS = ("@run", "@teardown", "@on_fatal", "@timeout")
 SETUP_CONVENTIONS_LINES = ("lld", "hld", "publish", "knowledge_base")
 SETUP_FILE_KEYS = ("file:instructions",)
 SETUP_MODEL_HINTS = ("instructions", "tools")
-SETUP_DETECT = ("sonar_project_key", "sonar_scanner", "sonar_scanner_token", "project_name", "dev_url")
+# `detect`: a built-in fact of the project (`project_name`: the folder's name; `dev_url`: the first address of the
+# `## Deploy` section of conventions.md) — or the plugin's own rule list: [{"file": <path or [paths]>, "pattern":
+# <regex, group 1 is the value> | "value": <the value when the file exists>}], the first hit wins
+SETUP_DETECT = ("project_name", "dev_url")
 SETUP_QUESTION_FIELDS = ("id", "type", "key", "keys", "default", "choices", "sets", "required", "when", "shared",
                          "advanced", "pattern", "min", "max", "suffix", "item", "empty", "recommend", "priority",
-                         "from_map", "model", "detect", "normalize")
-SETUP_NORMALIZERS = ("jira-root",)   # a `normalize` értékei: a CLI a választ ezzel írja át (`jira_root`)
+                         "from_map", "model", "detect", "normalize", "probe")
+# `normalize`: the plugin's own rule for an address answer (`alespec_plugin_cli.normalize`), declared in its
+# `setup.json` — so the framework knows no service: `rewrite` ([[regex, replacement], …] applied first), `require`
+# (a regex the address must match; else the error is the plugin's `invalid_url` text), `keep` (what remains:
+# `origin` = scheme://host[:port], with `path_until` the path before the first marker, unless the host matches
+# `path_unless_host`; `url` = the address without query and fragment; `hostname` = the host only), `extract`
+# ({question id: regex with one group, or `@scheme` / `@port` / `@path_until`} — further answers read from it)
+NORMALIZE_FIELDS = ("rewrite", "require", "keep", "path_until", "path_unless_host", "extract")
+NORMALIZE_KEEP = {"origin": ("url", "list"), "url": ("url", "list"), "hostname": ("string",)}
+NORMALIZE_AT = ("@scheme", "@port", "@path_until")
 SETUP_ID_RE = re.compile(r"^(@[a-z_]+|[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)?|conventions:[a-z_]+|file:[a-z_]+)$")
 STATUSES = ("PASS", "SKIPPED", "FAIL_FIXABLE", "FAIL_FATAL")
 ACTIONS = ("run", "teardown", "check")
@@ -88,14 +97,14 @@ DEFAULT_PRIORITY = 10
 DEFAULT_TIMEOUT = 1800
 SELFTEST_TIMEOUT = 120
 FRAMEWORK_FIELDS = ("plugin", "enabled", "run", "teardown", "timeout", "on_fatal", "plugin_settings")
-# `on_fatal`: mi legyen a `validate_scan` `FAIL_FATAL`-jánál — `stop` (alap: a validálás megáll) vagy
-# `ask` (a fázis megkérdezi a Felhasználót: újrapróbálás · folytatás nélküle · megállás); más ponton nem hat
+# `on_fatal`: what happens on a `FAIL_FATAL` at `validate_scan`: `stop` (default: validation stops) or
+# `ask` (the phase asks the User: retry · continue without it · stop); it has no effect on other points
 ON_FATAL = ("stop", "ask")
 ON_FATAL_POINTS = ("validate_scan",)
 
-# ── a pont-katalógus ────────────────────────────────────────────────────────────
-# (fázis, pont) a futás sorrendjében; a nevek rögzítettek — a következő körök nem nevezik át
-# őket, csak megvalósítják. A `plugins.md` ábrája ugyanezeket a neveket mutatja.
+# ── the point catalog ───────────────────────────────────────────────────────────
+# (phase, point) in run order; the names are fixed: later rounds do not rename them, they only
+# implement them. The diagram in `plugins.md` shows the same names.
 POINTS = (
     ("project_setup", "project_setup_sources"),
     ("cycle_open", "cycle_open_sources"), ("cycle_open", "after_cycle_open"),
@@ -123,19 +132,19 @@ _HERE = Path(__file__).resolve().parent
 
 
 class PluginError(Exception):
-    """A kód vagy a példány hibája (a hívó `exit 2`-vel áll meg)."""
+    """An error in the code or the instance (the caller stops with `exit 2`)."""
 
 
-# ── a helyek ────────────────────────────────────────────────────────────────────
+# ── locations ───────────────────────────────────────────────────────────────────
 
 def scripts_dir():
-    """A scriptek mappája (az `alespec_plugin.py` itt áll — a plugin `PYTHONPATH`-ja)."""
+    """The scripts directory (where `alespec_plugin.py` lives; the plugin's `PYTHONPATH`)."""
     return _HERE
 
 
 def code_root():
-    """A futó platform plugin-mappája: telepítve a scriptek mellett (`<scripts>/plugins/`), a
-    forrásfában a `prompts/plugins/`; az `AS_PLUGIN_CODE_DIR` felülírja (tesztek)."""
+    """The running platform's plugin directory: next to the scripts when installed (`<scripts>/plugins/`),
+    `prompts/plugins/` in the source tree; `AS_PLUGIN_CODE_DIR` overrides it (tests)."""
     env = os.environ.get("AS_PLUGIN_CODE_DIR")
     if env:
         return Path(env)
@@ -146,8 +155,8 @@ def code_root():
 
 
 def project_root(start=None):
-    """A projekt gyökere: a munkakönyvtárból felfelé az első mappa, amelyben a
-    `conventions.md`, a `.alespec-plugins/` vagy a `.git` áll; ennek híján a munkakönyvtár."""
+    """The project root: walking up from the working directory, the first directory that contains
+    `conventions.md`, `.alespec-plugins/` or `.git`; failing that, the working directory."""
     here = Path(start or Path.cwd()).resolve()
     for d in (here, *here.parents):
         if (d / "conventions.md").is_file() or (d / PROJECT_DIR).is_dir() or (d / ".git").exists():
@@ -156,8 +165,8 @@ def project_root(start=None):
 
 
 def framework_modules():
-    """A keret belső Python-moduljai (a scriptek mappájának `.py` fájljai) — a plugin ezek
-    közül csak az `alespec_plugin`-t importálhatja."""
+    """The framework's internal Python modules (the `.py` files in the scripts directory); of these,
+    a plugin may import only `alespec_plugin`."""
     return {p.stem.replace("-", "_") for p in _HERE.glob("*.py")} - {"alespec_plugin"}
 
 
@@ -165,8 +174,8 @@ _CYCLE_RE = re.compile(r"cycle-0*(\d+(?:\.\d+)?)(?![\d.]\d)(_priority(?=_))?")
 
 
 def cycle_token(*candidates):
-    """`cycle-NN` az első olyan útvonalból/névből, amelyben van; különben None. Az előrevett
-    ciklus (`cycle-13_priority_x`) `cycle-13-priority`."""
+    """`cycle-NN` from the first path/name that contains one; otherwise None. A prioritized
+    cycle (`cycle-13_priority_x`) gives `cycle-13-priority`."""
     for c in candidates:
         if not c:
             continue
@@ -178,10 +187,10 @@ def cycle_token(*candidates):
     return None
 
 
-# ── a kód ───────────────────────────────────────────────────────────────────────
+# ── code ────────────────────────────────────────────────────────────────────────
 
 class Code:
-    """Egy telepített (vagy forrásbeli) plugin kódja, ellenőrizve."""
+    """The code of an installed (or source-tree) plugin, validated."""
 
     def __init__(self, directory, manifest):
         self.dir = Path(directory)
@@ -190,17 +199,19 @@ class Code:
         self.type = manifest["type"]
         self.version = str(manifest["version"])
         self.description = manifest["description"]
+        # a few words for lists and menus (`summary`, optional); without it the description's first clause
+        self.summary = (manifest.get("summary") or re.split(r"[:;.(]", self.description, 1)[0]).strip()
         self.defaults = manifest.get("defaults") or {}
         self.entry = self.dir / ENTRY[self.type]
         self.has_setup = (self.dir / SETUP_FILE).is_file()
-        self.setup = None           # a `setup.json` (a `validate_code` tölti be)
+        self.setup = None           # the `setup.json` (loaded by `validate_code`)
 
     def default_timeout(self):
         t = self.defaults.get("timeout")
         return t if isinstance(t, int) and t > 0 else DEFAULT_TIMEOUT
 
     def default_config(self):
-        """Egy új példány első `config.json`-ja (az `/as-project-setup` és az önteszt)."""
+        """The initial `config.json` of a new instance (for `/as-project-setup` and the self-test)."""
         d = self.defaults
         cfg = {"plugin": self.name, "enabled": True,
                "run": [dict(x) for x in d.get("run") or []],
@@ -212,12 +223,12 @@ class Code:
 
     def describe(self):
         return {"name": self.name, "type": self.type, "version": self.version,
-                "description": self.description, "dir": self.dir.as_posix(),
+                "description": self.description, "summary": self.summary, "dir": self.dir.as_posix(),
                 "setup": self.has_setup, "defaults": self.defaults}
 
 
 def _bindings_problems(entries, where, kind):
-    """(hibák, figyelmeztetések) egy `run` / `teardown` listára."""
+    """(errors, warnings) for a `run` / `teardown` list."""
     errors, warnings = [], []
     if entries is None:
         return errors, warnings
@@ -240,9 +251,9 @@ def _bindings_problems(entries, where, kind):
 
 
 def validate_code(directory, setup=False):
-    """A kód ellenőrzése: `Code`, vagy `PluginError` a hiba megnevezésével. A `setup=True` a beállítás
-    sémáját is méri (`validate` parancs, a telepítő, a `./alespec plugin`); a futás szerződése a
-    `plugin.json` és a belépési pont — a séma nélküli kód fut."""
+    """Validate the code: returns a `Code`, or raises `PluginError` naming the error. `setup=True` also checks
+    the setup schema (the `validate` command, the installer, `./alespec plugin`); the run contract is just
+    `plugin.json` and the entry point, so code without a schema still runs."""
     directory = Path(directory).resolve()
     path = directory / "plugin.json"
     if not path.is_file():
@@ -267,6 +278,9 @@ def validate_code(directory, setup=False):
         raise PluginError(ui("pl_unknown_type", type=m["type"], path=path.as_posix(), types=" · ".join(KINDS)))
     if not m["description"].isascii():
         raise PluginError(ui("pl_desc_ascii", path=path.as_posix()))
+    if "summary" in m and (not isinstance(m["summary"], str) or not m["summary"].strip()
+                           or not m["summary"].isascii() or len(m["summary"]) > SUMMARY_MAX):
+        raise PluginError(ui("pl_bad_summary", path=path.as_posix(), max=SUMMARY_MAX))
     d = m.get("defaults", {})
     if not isinstance(d, dict):
         raise PluginError(ui("pl_bad_defaults", path=path.as_posix(), why="defaults"))
@@ -296,8 +310,8 @@ def validate_code(directory, setup=False):
 
 
 def _check_lang_dir(directory):
-    """A plugin egészében angol; egyetlen nyelvi mappája a beállítás szövegeié:
-    `lang/{hu,en}/setup.json`, más fájl nem állhat benne."""
+    """A plugin is entirely in English; its only language directory holds the setup texts:
+    `lang/{hu,en}/setup.json`, and no other file may be in it."""
     lang_dir = directory / "lang"
     if not lang_dir.is_dir():
         return
@@ -313,7 +327,7 @@ def _setup_error(path, why):
 
 
 def setup_text(directory, lang_code):
-    """A `lang/<nyelv>/setup.json` szövegei (dict); hiányzó fájlnál az angol."""
+    """The texts of `lang/<lang>/setup.json` (a dict); falls back to English if the file is missing."""
     for code in (lang_code, "en"):
         path = Path(directory) / "lang" / (code or "en") / SETUP_FILE
         if path.is_file():
@@ -321,9 +335,60 @@ def setup_text(directory, lang_code):
     return {}
 
 
+def _regex_ok(value, groups=0):
+    try:
+        return isinstance(value, str) and re.compile(value).groups >= groups
+    except re.error:
+        return False
+
+
+def _normalize_ok(q):
+    """Whether a question's `normalize` rule is well-formed and fits its type."""
+    rule = q["normalize"]
+    if not isinstance(rule, dict) or set(rule) - set(NORMALIZE_FIELDS):
+        return False
+    types = NORMALIZE_KEEP.get(rule.get("keep", "url"))
+    if not types or q["type"] not in types or (q["type"] == "list" and q.get("item") != "url"):
+        return False
+    rw = rule.get("rewrite", [])
+    if not isinstance(rw, list) or not all(isinstance(x, list) and len(x) == 2 and _regex_ok(x[0])
+                                           and isinstance(x[1], str) for x in rw):
+        return False
+    if "require" in rule and not _regex_ok(rule["require"]):
+        return False
+    if "path_unless_host" in rule and not _regex_ok(rule["path_unless_host"]):
+        return False
+    markers = rule.get("path_until", [])
+    if not isinstance(markers, list) or not all(isinstance(m, str) and m.startswith("/") for m in markers):
+        return False
+    extract = rule.get("extract", {})
+    return isinstance(extract, dict) and all(
+        isinstance(k, str) and (v in NORMALIZE_AT or _regex_ok(v, 1)) for k, v in extract.items())
+
+
+def _detect_ok(rule):
+    """`detect`: a built-in fact name, or a list of {"file", "pattern" | "value"} rules."""
+    if isinstance(rule, str):
+        return rule in SETUP_DETECT
+    if not isinstance(rule, list) or not rule:
+        return False
+    for r in rule:
+        if not isinstance(r, dict) or set(r) - {"file", "pattern", "value"} or ("pattern" in r) == ("value" in r):
+            return False
+        files = r.get("file")
+        files = files if isinstance(files, list) else [files]
+        if not files or not all(isinstance(f, str) and f and not f.startswith("/") and ".." not in f for f in files):
+            return False
+        if "pattern" in r and not _regex_ok(r["pattern"], 1):
+            return False
+        if "value" in r and not isinstance(r["value"], str):
+            return False
+    return True
+
+
 def validate_setup(directory, manifest):
-    """A beállítás kérdés-sémája (`setup.json`) és a két nyelvi szövege: a séma dict-je, vagy
-    `PluginError`. A régi interjú (`setup_plugin.md`, séma nélkül) hiba, a teendővel."""
+    """Validate the setup question schema (`setup.json`) and its two language texts: returns the schema dict, or
+    raises `PluginError`. The old interview (`setup_plugin.md`, no schema) is an error, with the fix."""
     directory = Path(directory)
     path = directory / SETUP_FILE
     if not path.is_file():
@@ -371,8 +436,12 @@ def validate_setup(directory, manifest):
             raise _setup_error(path, f"{where}: {', '.join(extra)}")
         if q.get("type") not in SETUP_TYPES:
             raise _setup_error(path, f"{where}: type")
-        if "normalize" in q and (q["type"] != "url" or q["normalize"] not in SETUP_NORMALIZERS):
+        if "normalize" in q and not _normalize_ok(q):
             raise _setup_error(path, f"{where}: normalize")
+        # `probe`: false switches off the reachability probe of an address question (on by default)
+        if "probe" in q and (not isinstance(q["probe"], bool)
+                             or not (q["type"] == "url" or (q["type"] == "list" and q.get("item") == "url"))):
+            raise _setup_error(path, f"{where}: probe")
         if q["type"] == "enum" and (not isinstance(q.get("choices"), list) or not q["choices"]):
             raise _setup_error(path, f"{where}: choices")
         if q["type"] == "secret-name" and not re.match(r"^[A-Z][A-Z0-9_]*$", str(q.get("suffix", ""))):
@@ -398,14 +467,14 @@ def validate_setup(directory, manifest):
                 if key not in SETUP_FILE_KEYS:
                     raise _setup_error(path, f"{where}: {key}")
             elif key.split(".")[0] not in settings and not q.get("required"):
-                # alapérték nélküli kulcs csak kötelező kérdésként (pl. az `agent` `subagent`-je)
+                # a key without a default is allowed only on a required question (e.g. the `agent` type's `subagent`)
                 raise _setup_error(path, f"{where}: {key} ∉ plugin_settings")
         for dep in (q.get("when") or {}):
             if dep not in known and dep not in settings and dep not in fan_keys and not dep.startswith("@"):
                 raise _setup_error(path, f"{where}: when.{dep}")
         if q.get("model") and q["model"] not in SETUP_MODEL_HINTS:
             raise _setup_error(path, f"{where}: model")
-        if q.get("detect") and q["detect"] not in SETUP_DETECT:
+        if q.get("detect") and not _detect_ok(q["detect"]):
             raise _setup_error(path, f"{where}: detect")
         if q.get("pattern"):
             try:
@@ -416,10 +485,14 @@ def validate_setup(directory, manifest):
             if p not in POINT_NAMES:
                 raise _setup_error(path, f"{where}: recommend.{p}")
         known.append(qid)
+    for q in questions:
+        for other in ((q.get("normalize") or {}).get("extract") or {}):
+            if other not in known:
+                raise _setup_error(path, f"{q['id']}: normalize.extract.{other}")
     if any(q.get("key", q["id"]) == "file:instructions" for q in questions) \
             and not isinstance(data.get("instructions_template"), str):
         raise _setup_error(path, "instructions_template")
-    # a két nyelvi szöveg: minden kérdésnek címe, minden választásnak felirata
+    # the two language texts: every question needs a label, every choice a caption
     for code in SETUP_LANGS:
         tpath = directory / "lang" / code / SETUP_FILE
         if not tpath.is_file():
@@ -430,6 +503,9 @@ def validate_setup(directory, manifest):
             raise PluginError(ui("pl_bad_json", path=tpath.as_posix(), err=e))
         if not isinstance(text, dict) or not isinstance(text.get("intro"), str):
             raise _setup_error(tpath, "intro")
+        if any((q.get("normalize") or {}).get("require") for q in questions) \
+                and not (isinstance(text.get("invalid_url"), str) and "{value}" in text["invalid_url"]):
+            raise _setup_error(tpath, "invalid_url ({value})")
         qtext = text.get("questions") or {}
         items = list(questions) + ([fanout] if fanout else [])
         for q in items:
@@ -444,7 +520,7 @@ def validate_setup(directory, manifest):
 
 
 def forbidden_imports(directory):
-    """[(fájl, sor, modul)] — a plugin `.py` fájljaiban a keret belső moduljainak importja."""
+    """[(file, line, module)]: imports of the framework's internal modules in the plugin's `.py` files."""
     banned = framework_modules()
     out = []
     for f in sorted(Path(directory).rglob("*.py")):
@@ -472,7 +548,7 @@ def forbidden_imports(directory):
 
 
 def installed_codes(root=None):
-    """{név: Code vagy PluginError} — a futó platform plugin-mappájának kódjai."""
+    """{name: Code or PluginError}: the plugin codes in the running platform's plugin directory."""
     base = Path(root) if root else code_root()
     out = {}
     if not base.is_dir():
@@ -493,11 +569,11 @@ def load_code(name, root=None):
     return validate_code(d)
 
 
-# ── a példány ───────────────────────────────────────────────────────────────────
+# ── instances ───────────────────────────────────────────────────────────────────
 
 class Instance:
-    """Egy példány (`.alespec-plugins/<NN>-<név>/`): a config, a kód, a hibák és a
-    figyelmeztetések. A hibás példány minden ponton `FAIL_FATAL`."""
+    """One instance (`.alespec-plugins/<NN>-<name>/`): its config, code, errors and warnings.
+    A faulty instance is `FAIL_FATAL` on every point."""
 
     def __init__(self, directory):
         self.dir = Path(directory)
@@ -604,7 +680,7 @@ def load_instance(directory, codes_root=None):
 
 
 def instances(root=None, codes_root=None):
-    """A projekt példányai, a mappanév sorrendjében."""
+    """The project's instances, ordered by directory name."""
     base = Path(root or project_root()) / PROJECT_DIR
     if not base.is_dir():
         return []
@@ -613,12 +689,12 @@ def instances(root=None, codes_root=None):
 
 
 def bound(insts, point, kind="run"):
-    """A pont bekötött, bekapcsolt példányai a futás sorrendjében: `priority`, majd a név."""
+    """The enabled instances bound to the point, in run order: by `priority`, then by name."""
     out = [i for i in insts if i.enabled and point in i.points(kind)]
     return sorted(out, key=lambda i: (i.priority(point, kind), i.name))
 
 
-# ── a válasz ellenőrzése ────────────────────────────────────────────────────────
+# ── checking the response ───────────────────────────────────────────────────────
 
 def _inside(path, folder):
     try:
@@ -629,8 +705,8 @@ def _inside(path, folder):
 
 
 def check_result(path, out_dir):
-    """(adat, hiba) — a `result.json` a szerződéshez mérve (`plugin-result.schema.json`); a
-    hiba szövege a megnevezés (az érvénytelen válasz `FAIL_FATAL`)."""
+    """(data, error): `result.json` checked against the contract (`plugin-result.schema.json`); the
+    error text names the problem (an invalid response is `FAIL_FATAL`)."""
     path = Path(path)
     if not path.is_file():
         return None, ui("pl_res_missing", path=path.as_posix())
@@ -676,11 +752,83 @@ def check_result(path, out_dir):
 
 
 def fatal(message, instructions=None):
-    """A keret által előállított `FAIL_FATAL` válasz (a plugin nem futott, vagy érvénytelen
-    választ adott)."""
+    """A `FAIL_FATAL` response produced by the framework (the plugin did not run, or returned an
+    invalid response)."""
     out = {"contract": CONTRACT, "status": "FAIL_FATAL", "message": message, "items": [], "reports": []}
     if instructions:
         out["instructions"] = instructions
+    return out
+
+
+GROUPS_NAME = "groups.json"
+
+
+def groups_path(root=None):
+    return Path(root or project_root()) / PROJECT_DIR / GROUPS_NAME
+
+
+def read_groups(root=None):
+    """The groups in `.alespec-plugins/groups.json`: instances created together by one setup (fan-out), as
+    `[{"id", "code", "choice", "instances": [...]}]`. A missing or unreadable file gives [] (the doctor reports it)."""
+    path = groups_path(root)
+    if not path.is_file():
+        return []
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except ValueError:
+        return []
+    groups = data.get("groups") if isinstance(data, dict) else None
+    if not isinstance(groups, list):
+        return []
+    return [g for g in groups if isinstance(g, dict) and isinstance(g.get("id"), str)
+            and isinstance(g.get("instances"), list) and all(isinstance(n, str) for n in g["instances"])]
+
+
+def write_groups(root, groups):
+    """Write the groups back; a group left with fewer than two members is dropped, and so is the file when empty."""
+    groups = [g for g in groups if len(g.get("instances") or []) > 1]
+    path = groups_path(root)
+    if not groups:
+        if path.is_file():
+            path.unlink()
+        return
+    write_json(path, {"groups": groups})
+
+
+def group_of(root, name):
+    """The instance's group (a dict), or None."""
+    return next((g for g in read_groups(root) if name in g["instances"]), None)
+
+
+def group_problems(root=None):
+    """Problems in `groups.json`: unreadable; nonexistent instance; one instance in two groups; an instance
+    of a different code in the group. Returns [text]."""
+    path = groups_path(root)
+    if not path.is_file():
+        return []
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(data, dict) or not isinstance(data.get("groups"), list):
+            raise ValueError("groups")
+    except ValueError:
+        return [ui("pl_groups_unreadable", path=f"{PROJECT_DIR}/{GROUPS_NAME}")]
+    out, seen = [], {}
+    base = Path(root or project_root()) / PROJECT_DIR
+    for g in read_groups(root):
+        for n in g["instances"]:
+            cfg = base / n / CONFIG_NAME
+            if not cfg.is_file():
+                out.append(ui("pl_groups_missing", group=g["id"], name=n))
+                continue
+            try:
+                code = json.loads(cfg.read_text(encoding="utf-8")).get("plugin")
+            except ValueError:
+                code = None
+            if g.get("code") and code and code != g["code"]:
+                out.append(ui("pl_groups_code", group=g["id"], name=n, code=code, want=g["code"]))
+            if n in seen:
+                out.append(ui("pl_groups_twice", name=n, groups=f"{seen[n]}, {g['id']}"))
+            seen.setdefault(n, g["id"])
     return out
 
 
@@ -690,7 +838,7 @@ def write_json(path, data):
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
-# ── a `command` futtatása ───────────────────────────────────────────────────────
+# ── running a `command` ─────────────────────────────────────────────────────────
 
 def plugin_env(input_path):
     env = dict(os.environ)
@@ -703,7 +851,7 @@ def plugin_env(input_path):
 
 
 def run_command(code, input_path, cwd, timeout):
-    """A `run.py` ugyanazzal a Pythonnal. (kilépő kód vagy None időtúllépésnél, kimenet)."""
+    """Run `run.py` with the same Python. Returns (exit code, or None on timeout; output)."""
     try:
         proc = subprocess.run([sys.executable, str(code.entry)], cwd=str(cwd), env=plugin_env(input_path),
                               capture_output=True, text=True, encoding="utf-8", errors="replace",
@@ -716,13 +864,13 @@ def run_command(code, input_path, cwd, timeout):
     return proc.returncode, (proc.stdout or "") + (proc.stderr or "")
 
 
-# ── az önteszt ──────────────────────────────────────────────────────────────────
+# ── self-test ───────────────────────────────────────────────────────────────────
 
 def selftest(directory):
-    """(rendben?, sor) — `action: check` a `defaults`-szal, egy ideiglenes projektben. A
-    kód bukik: érvénytelen válasz, összeomlás, időtúllépés, belső import, régi szerződés.
-    A környezet miatti `FAIL_FATAL` nem bukás — a sor a figyelmeztetés az `instructions`-szel.
-    Az `mcp` és az `agent` típusnak futó önteszt nincs (a script nem hívhatja): az alak a mérce."""
+    """(ok?, line): `action: check` with the `defaults`, in a temporary project. The code fails on:
+    invalid response, crash, timeout, internal import, old contract.
+    An environment-caused `FAIL_FATAL` is not a failure; the line is then a warning with the `instructions`.
+    The `mcp` and `agent` types have no runtime self-test (a script cannot call them): their shape is the check."""
     try:
         code = validate_code(directory)
     except PluginError as e:
@@ -750,8 +898,9 @@ def selftest(directory):
         if res["status"] == "FAIL_FIXABLE":
             return False, ui("pl_selftest_fixable", name=code.name)
         if res["status"] == "FAIL_FATAL" and "plugin update" in (res.get("instructions") or ""):
-            # a hiba a beállításé (a `defaults` szerepe még nincs megadva — egy több szerepű kódnál ez a rend),
-            # nem a gépé: a példány adja (élő próba: a „nem futna ezen a gépen” telepítéskor ijesztett)
+            # the problem is the configuration (the `defaults` role is not set yet, which is normal for a multi-role
+            # code), not the machine: the instance provides it (live test: "would not run on this machine" at
+            # install time alarmed users)
             return True, ui("pl_selftest_config", name=code.name, message=res["message"])
         if res["status"] == "FAIL_FATAL":
             return True, ui("pl_selftest_env", name=code.name, message=res["message"],
@@ -761,11 +910,11 @@ def selftest(directory):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
-# ── a plugin-fa ─────────────────────────────────────────────────────────────────
+# ── the plugin tree ─────────────────────────────────────────────────────────────
 
 def tree(root=None, codes_root=None):
-    """A plugin-fa szövege: fázis → pont → példányok sorrendben (példány (kód, típus)), a
-    kikapcsolt, a még nem futó és a hibás pont jelölésével; alatta a példány nélküli kódok."""
+    """The plugin tree as text: phase -> point -> instances in order (instance (code, type)), marking
+    disabled, not-yet-running and faulty points; below it, the codes without an instance."""
     insts = instances(root, codes_root)
     codes = installed_codes(codes_root)
     lines = []
@@ -811,6 +960,14 @@ def tree(root=None, codes_root=None):
         for i, p in unknown:
             near = difflib.get_close_matches(p, POINT_NAMES, n=1)
             lines.append(f"  {p}:  {i.name} — {ui('pl_tree_bad_point')}" + (f" ({near[0]}?)" if near else ""))
+    groups = read_groups(root)
+    if groups:
+        lines.append(ui("pl_tree_groups"))
+        for g in groups:
+            lines.append(f"  {g['id']} ({g.get('code') or '?'}" + (f", {g['choice']}" if g.get("choice") else "")
+                         + "): " + ", ".join(g["instances"]))
+    for problem in group_problems(root):
+        lines.append(f"⚠ {problem}")
     unbound = [i for i in insts if not i.points("run") and not i.points("teardown")]
     if unbound:
         lines.append(ui("pl_tree_unbound"))
@@ -833,8 +990,8 @@ def tree(root=None, codes_root=None):
                 lines.append(f"  {n} ({c.type}, {c.version}) — {ui('pl_tree_no_instance')}")
     if not lines:
         lines.append(ui("pl_tree_empty"))
-    # A keret további gyári pluginjai: a projekt csak a telepítettek kódját látja — a többit a
-    # keret repójának `install-plugin`-ja listázza és telepíti (a lépések szó szerint).
+    # The framework's other built-in plugins: the project sees only the installed codes; the rest are
+    # listed and installed by `install-plugin` in the framework repo (the steps spelled out verbatim).
     proj = Path(root).resolve() if root else Path.cwd()
     from lang_keys import commands
     lines.append("")

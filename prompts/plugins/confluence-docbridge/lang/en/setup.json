@@ -1,4 +1,5 @@
 {
+  "invalid_url": "this address does not name the page and the space ({value}) — open the page (or folder) in the browser and paste the full address from the address bar: …/wiki/spaces/<KEY>/pages/<number>/… (the short /wiki/x/… link will not do)",
   "intro": "The bridge between the repository and Confluence, one instance per role, with one shared account and token: design-input reads the LLD / HLD live from Confluence at every phase that plans from them; doc-sync publishes the generated documents after the green doc-sync gate. Neither runs on CI.",
   "fanout": {
     "label": "What Confluence is for",
@@ -12,11 +13,11 @@
   "questions": {
     "conventions:lld": {
       "label": "The LLD page(s)",
-      "help": "The URL of the LLD page (…/wiki/spaces/<KEY>/pages/<id>/…); several pages comma-separated, read in this order. It goes into the LLD line of conventions.md."
+      "help": "The URL of the LLD page (…/wiki/spaces/<KEY>/pages/<id>/…); several pages too: one per numbered line, an empty line ends the list — read in this order; each address is tried as you give it. It goes into the LLD line of conventions.md. Paste it from the browser's address bar (the editor's link will do too); the short /wiki/x/… link will not."
     },
     "conventions:hld": {
       "label": "The HLD page(s)",
-      "help": "Optional: the URL of the HLD page; it goes into the HLD line of conventions.md."
+      "help": "Optional: the URL of the HLD page; several pages too, one per numbered line, an empty line ends the list. It goes into the HLD line of conventions.md."
     },
     "references": {
       "label": "The lines it reads",
@@ -24,7 +25,7 @@
     },
     "conventions:publish": {
       "label": "The project's Confluence folder",
-      "help": "The URL of the folder or parent page where the project lives (…/folder/<id> or …/pages/<id>/…); recommended: the project's own folder. It goes into the Generated docs in Confluence line of conventions.md."
+      "help": "The URL of the folder or parent page where the project lives (…/folder/<id> or …/pages/<id>/…); recommended: the project's own folder. It goes into the Generated docs in Confluence line of conventions.md. Paste it from the browser's address bar (the editor's link will do too); the short /wiki/x/… link will not."
     },
     "user_env": {
       "label": "The e-mail's name",

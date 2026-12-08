@@ -864,8 +864,8 @@ def field_key(name):
 
 
 def md(text):
-    """A terv cellájának markdownja a Testmo HTML-mezőjébe: `kód` → <code>, **félkövér** → <strong>
-    (különben a backtick nyersen, és ha a cella kódon túl szöveget is tartalmaz, elcsúszva látszik)."""
+    """The markdown of a plan cell into Testmo's HTML field: `code` → <code>, **bold** → <strong>
+    (otherwise the backtick shows raw, and shifted when the cell holds text besides the code)."""
     t = html.escape(str(text or ""))
     t = re.sub(r"`([^`]+)`", r"<code>\1</code>", t)
     return re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", t)

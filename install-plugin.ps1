@@ -252,7 +252,7 @@ function Invoke-Interactive {
             # the logo stays on the picker's screen when the terminal is tall enough (else it would scroll)
             if ([Console]::WindowHeight -ge $total + 30) { $lines += Get-LogoLines }
             $lines += @("", "  ${BLUE}▸${RESET} ${BOLD}Step 2: Plugins${RESET}", "")
-            $lines += Get-HelperLines @("list", $SCRIPT_DIR, $script:PROJECT_PATH, "--marked", ($picked -join ","), "--cursor", "$cursor")
+            $lines += Get-HelperLines @("list", $SCRIPT_DIR, $script:PROJECT_PATH, "--marked=$($picked -join ',')", "--cursor", "$cursor")
             $lines += ""
             $lines += "  ${GRAY}${BOLD}Up/Down${RESET}${GRAY} move, ${BOLD}Space${RESET}${GRAY} tick or untick (${GREEN}Install${RESET}${GRAY}: not installed yet, ${YELLOW}Update${RESET}${GRAY}: a newer one), ${BOLD}a${RESET}${GRAY} = all,"
             $lines += "  ${BOLD}Enter${RESET}${GRAY} = continue, ${BOLD}q${RESET}${GRAY} = quit.${RESET}"
@@ -290,7 +290,7 @@ function Invoke-Interactive {
     Write-Step "Step 2: Plugins"
     while ($true) {
         Write-Host ""
-        Invoke-Helper @("list", $SCRIPT_DIR, $script:PROJECT_PATH, "--marked", ($picked -join ",")) | Out-Null
+        Invoke-Helper @("list", $SCRIPT_DIR, $script:PROJECT_PATH, "--marked=$($picked -join ',')") | Out-Null
         Write-Host ""
         Write-Host "  ${GRAY}Type a number to tick or untick a plugin (${GREEN}Install${RESET}${GRAY}: not installed yet, ${YELLOW}Update${RESET}${GRAY}: a newer one), ${BOLD}a${RESET}${GRAY} = all,"
         Write-Host "  ${BOLD}Enter${RESET}${GRAY} = continue, ${BOLD}q${RESET}${GRAY} = quit.${RESET}"
@@ -371,4 +371,12 @@ function Main {
 }
 
 $script:FROM_GIVEN = $PSBoundParameters.ContainsKey('From')
-Main
+# A Python-mag UTF-8-at ir (PYTHONIOENCODING); a Windows PowerShell 5.1 a beolvasott kimenetet a konzol
+# kodlapjaval fejtene vissza (a keret es a pipa karakterei zagyvak lennenek): a futas idejere UTF-8, utana vissza.
+$script:OLD_OUT_ENCODING = $null
+try { $script:OLD_OUT_ENCODING = [Console]::OutputEncoding; [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false } catch { }
+try {
+    Main
+} finally {
+    if ($null -ne $script:OLD_OUT_ENCODING) { try { [Console]::OutputEncoding = $script:OLD_OUT_ENCODING } catch { } }
+}

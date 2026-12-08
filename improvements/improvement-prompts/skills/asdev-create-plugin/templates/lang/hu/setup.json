@@ -2,9 +2,12 @@
   "intro": "<Egy-két mondat: mit végez egy példány, hol fut, mi kell hozzá.>",
   "questions": {
     "<setting>": {"label": "<Beállítás>", "help": "<Mi ez, a javasolt érték, mikor mit válassz.>"},
+    "url": {"label": "<Szerver címe>", "help": "<Bármelyik oldala bemásolható; a gyökeret veszi.>"},
+    "pages": {"label": "<Oldalak>", "help": "<Soronként egy, üres sor zárja a listát.>"},
     "token_env": {"label": "A token neve", "help": "A configba csak a NÉV kerül; az érték a .alespec-secrets/local.env-be (az üres sort a check készíti elő), a CI-ben a titok-tárba."},
     "where": {"label": "Hol fut", "help": "A fejlesztő gépén és a CI-ben is (alap); csak helyben; vagy csak a CI-ben.",
               "choices": {"everywhere": "mindenhol (helyben és a CI-ben)", "local": "csak helyben (skip_in_ci)", "ci": "csak a CI-ben (only_in_ci)"}}
   },
+  "invalid_url": "<Nem használható cím: {value}>",
   "check": "<Mit jelent a PASS; mi a teendő FAIL_FATAL-nál.>"
 }

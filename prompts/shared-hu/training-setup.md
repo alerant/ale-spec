@@ -1,0 +1,7 @@
+<!-- Forrás-megjegyzés: CSAK gyakorló telepítésbe kerül (a `00-project-setup` `INCLUDE-TRAINING:shared/training-setup.md`
+     jelölője); rendes telepítésben a jelölő nyomtalanul eltűnik. -->
+**Gyakorló telepítés — a beállítás csak a legszükségesebbet kérdezi.** A motor tudja, hogy gyakorló telepítésben fut: minden ajánlását maga fogadja el, és a `next --json --round` csak kétféle kérdést ad neked (a nézetben `"training": true`):
+- **`"ask": true`** — mi a projekt, a nyelve és a keretrendszere: ezeket megkérdezed, egy üzenetben.
+- **`"invent": true`** — egy ajánlás nélküli kérdés: **nem kérdezed meg**; magad válaszolsz rá egy hihető, a projekt leírásával és stackjével összeillő értékkel (`./alespec setup-engine answer <id> "<érték>"`), és megjegyzed a záró összefoglalóhoz. Ha nincs LLD, írsz egy rövidet — `docs/lld.md`: a komponensek, a felületeik és az adatok, a leírásból és a stackből, a gyakorló sávval (`training_banner.py docs/lld.md`) —, és a `ref_lld`-re az útját adod.
+
+A táblát (4. lépés) magad hagyod jóvá (`./alespec setup-engine answer table ok`), és csak tájékoztatásul mutatod meg. A `finish` előtt nincs kérdés a validálás ellenőrzéseiről és a Testmóról, és plugint sem állítasz be — az alapértékek maradnak. A záró üzenetben egy rövid táblában felsorolod, mit döntöttél el magad (a kérdés · az érték · egy szó indok), hogy a felhasználó később átírhassa (`/as-project-setup <szakasz-szó>`).

@@ -47,10 +47,10 @@ Next to the helper skills a command line runs in the project root too — these 
 | Command | What it is for |
 |---|---|
 | `./alespec help` | the list of commands in the project's language |
-| `./alespec plugin list` · `setup <code>` · `update <instance>` · `check [--all]` · `enable` · `disable` · `rename` · `delete` | managing the plugin instances ([Plugins](plugins.md#instances)) — instead of the old `/as-project-setup plugins` |
+| `./alespec plugin list` · `schema <code>` · `setup <code>` · `update <instance>` · `check [--all]` · `enable` · `disable` · `rename` · `delete` | managing the plugin instances ([Plugins](plugins.md#instances)) — instead of the old `/as-project-setup plugins` |
 | `./alespec setup-engine next` · `answer` · `table` · `render` · `check` · `finish` · `status` · `reset` | the setup engine: `/as-project-setup` calls it (`next --round`: one round, at most five questions); rarely needed by hand (`status` shows where an interrupted setup stands) |
 | `./alespec doctor` | the state of the installation and the setup, with the fixing command under every error |
-| `./alespec secrets` | the secret names the instances need and whether they are set (never a value) |
+| `./alespec secrets` · `secrets set [instance]` | the secret names the instances need and whether they are set (never a value); `set` asks the empty ones in a terminal, for a set one whether to keep it, then the `check` also tries the connection |
 | `./alespec test <category> [local\|remote]` | the mechanical part of `/as-run-tests` |
 | `./alespec agent show` · `set <platform>` | the default agent (for the non-interactive model calls) |
 | `./alespec version` · `status` · `gate --skill <phase>` · `export-doc` · `tls` | the mechanical pair of `/as-version`, `/as-cycle-status`, the phase entry, `/as-export-doc`, and the local certificates |

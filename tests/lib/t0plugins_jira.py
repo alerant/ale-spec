@@ -78,6 +78,8 @@ class FakeJira:
             return 200, {"issues": found, "startAt": 0, "total": len(found)}
         if path == "/rest/api/2/myself" and m == "GET":
             return (200, {"accountId": "a1"}) if self.signed_in else (401, {"errorMessages": ["anonymous"]})
+        if path == "/rest/api/2/project/AD" and m == "GET" and self.signed_in:
+            return 200, {"key": "AD", "name": "Adam demo"}
         if path == "/rest/api/2/project/AD/statuses" and m == "GET":
             if self.statuses_code != 200:
                 return self.statuses_code, {"errorMessages": ["no"]}
@@ -342,6 +344,36 @@ def _check_statuses(ctx):
     return done(ctx, problems)
 
 
+def _check_connection(ctx):
+    """improve-list36 — a nem `transition_map`-es példány `check`-je a CI-n kívül kipróbálja a
+    kapcsolatot: `/myself` (belépve → `PASS` a fiók nevével, a projekttel; rossz belépés →
+    `FAIL_FATAL` a token teendőjével), utána a `project_key` projektje (hiányzik → `FAIL_FATAL`);
+    a CI-n nem hív."""
+    problems = []
+    for signed_in, key, code, needles, label in (
+            (True, "AD", 0, ("PASS", "connected as", "project AD reachable"), "belépve"),
+            (False, "AD", 2, ("FAIL_FATAL", "not accepted", "JIRA_02_USER"), "rossz belépés"),
+            (True, "ZZ", 2, ("FAIL_FATAL", "Jira project ZZ not found"), "hiányzó projekt")):
+        jira = FakeJira(signed_in=signed_in)
+        try:
+            root = _proj(ctx, f"conn-{label.replace(' ', '-')}")
+            _instance(root, "02-jira-read", "jira", run=[("after_cycle_open", 10)],
+                      settings=_settings(jira.url, "read", project_key=key))
+            r = _run(ctx, root, "--check", "02-jira-read")
+            expect(r, code, *needles, problems=problems, label=label)
+            if TOKEN in (r.stdout or "") + (r.stderr or ""):
+                problems.append(f"{label}: a token kiszivárgott")
+            if signed_in and key == "AD":
+                calls = len(jira.srv.requests)
+                r = _run(ctx, root, "--check", "02-jira-read", env={"CI": "true"})
+                expect(r, 0, "PASS", problems=problems, label="CI")
+                if len(jira.srv.requests) != calls:
+                    problems.append("CI check: a plugin hívta a Jirát")
+        finally:
+            jira.close()
+    return done(ctx, problems)
+
+
 def _setup_text(ctx):
     """E8b — a `jira` `setup.json`-ja a négy státusz kérdését (az ideális alapértékkel, a szövegben a
     tartalékkal), a projektkulcsot, a kihagyott típusokat és a jegyek forrását kérdezi; a `check` szövege a
@@ -374,5 +406,6 @@ CASES = [
     ("jira/transition-map", _transition_map),
     ("jira/transition-ci", _transition_ci),
     ("jira/check-statuses", _check_statuses),
+    ("jira/check-connection", _check_connection),
     ("jira/setup-text", _setup_text),
 ]

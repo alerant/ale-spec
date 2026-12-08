@@ -13,6 +13,7 @@
     {
       "id": "host",
       "type": "string",
+      "normalize": {"keep": "hostname", "path_until": ["/dashboard", "/project/", "/projects", "/component", "/code", "/issues", "/api/", "/sessions/", "/admin", "/security_hotspots", "/summary", "/account", "/coding_rules", "/quality", "/portfolio", "/organizations/"], "extract": {"scheme": "@scheme", "port": "@port", "path_prefix": "@path_until", "project_key": "[?&]id=([^&#]+)"}},
       "required": true,
       "pattern": "^[A-Za-z0-9.-]+$"
     },
@@ -30,7 +31,7 @@
       "id": "project_key",
       "type": "string",
       "required": true,
-      "detect": "sonar_project_key"
+      "detect": [{"file": "sonar-project.properties", "pattern": "^\\s*sonar\\.projectKey\\s*=\\s*(\\S+)"}]
     },
     {
       "id": "organization",
@@ -46,7 +47,7 @@
       "id": "scanner_command",
       "type": "string",
       "required": true,
-      "detect": "sonar_scanner_token"
+      "detect": [{"file": "pom.xml", "value": "mvn -B sonar:sonar -Dsonar.projectKey={sonar_key} -Dsonar.host.url={sonar_url}"}, {"file": ["build.gradle", "build.gradle.kts"], "value": "./gradlew sonar -Dsonar.projectKey={sonar_key} -Dsonar.host.url={sonar_url}"}]
     },
     {
       "id": "where",

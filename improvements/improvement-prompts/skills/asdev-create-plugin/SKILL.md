@@ -73,17 +73,39 @@ answers go among the decisions:
    of the setup schema (`setup.json`: per setting a typed question — `string`, `url`, `enum`, `bool`, `int`,
    `list`, `secret-name`, `points` —, its default, its condition `when`, and a `fanout` when one answer makes
    several instances), the **names** of the secrets (`<IDENTIFIER>_<NAME>`: the setup engine always asks the
-   identifier, a `secret-name` question gives only the ending);
+   identifier, a `secret-name` question gives only the ending). The engine is generic — nothing of the
+   plugin is hard-wired into it; what a question needs beyond the type goes into the schema:
+   - a **URL list** (several pages, several addresses): `"type": "list", "item": "url"` — the engine asks
+     it on numbered lines (`1>`, `2>`; an empty line ends) and tries every address;
+   - **reachability:** every `url` (and URL-list item) is tried without credentials (`401`/`403`/`404` is
+     only a warning, an unreachable address asks "keep anyway"); `"probe": false` switches it off;
+   - **cleaning a pasted address** — the declarative `normalize` (no code): `rewrite`
+     (`[[regex, replacement], …]`), `require` (a regex the address must match — its error text is the
+     `invalid_url` key of both lang files, with `{value}`), `keep` (`origin` / `url` / `hostname`),
+     `path_until` (the path is kept up to the first of these segments), `path_unless_host` (a host regex
+     where the path is dropped), `extract` (`{"<question id>": "<regex with one group>" | "@scheme" |
+     "@port" | "@path_until"}` — fills other questions' defaults from the same address);
+   - **a proposed default from the project** — `detect`: a built-in fact (`"project_name"`,
+     `"dev_url"`) or a list of rules `[{"file": "<path>" | ["<path>", …], "pattern": "<regex with one
+     group>"}` or `"value": "<fixed value>"}]` — the first hit wins;
+   - the defaults' order on a new instance: an earlier instance of the same plugin (same role first),
+     then `default`, then `detect`;
+   - a **`fanout`** makes several instances on different points: the engine warns at the start and
+     keeps them together as a **group** (`.alespec-plugins/groups.json`) — `update`, `delete`, `check`,
+     `enable`, `disable` take the whole group with `--group`; you do not write anything for this;
 8. **the conditions of running:** container, network, CI (`skip_in_ci` / `only_in_ci`),
    time limit (`timeout`).
 
 ## 4. The usual packages — into section 5 of the list
 
-- **the plugin's files:** `prompts/plugins/<name>/plugin.json`, `run.py`, `setup.json` (the setup
-  schema) — in English —, and the setup texts in both project languages: `lang/hu/setup.json`,
-  `lang/en/setup.json` (the plugin's only language folder; every question has a `label` and a `help`,
-  every `enum` choice a label); from the framework only `alespec_plugin` can be imported; the pattern is
-  `templates/`; `plugin_loader.py validate` measures the schema and the two texts;
+- **the plugin's files:** `prompts/plugins/<name>/plugin.json` (with a `summary`: a few ASCII English
+  words, at most 48 characters — the menu shows it beside `name (type)`), `run.py`, `setup.json` (the
+  setup schema) — in English —, and the setup texts in both project languages: `lang/hu/setup.json`,
+  `lang/en/setup.json` (the plugin's only language folder; the texts are matched to the questions **by
+  `id`**: every question has a `label` and a `help`, every `enum` choice a label; a `normalize` with
+  `require` needs the `invalid_url` key); from the framework only `alespec_plugin` can be imported; the
+  pattern is `templates/`; `plugin_loader.py validate` measures the schema, the rules and the two texts;
+  a new plugin shows up in the menu and in `./alespec plugin setup` by itself, nothing to register;
 - **the T0 cases:** a `tests/lib/t0plugins_<name>.py` module (the pattern:
   `templates/t0_cases.py`), wired into the `CASES` of `tests/lib/t0scripts.py`; a fake server
   / fake CLI stands in for the real tool; `plugin_loader.py validate` and `selftest` too;
