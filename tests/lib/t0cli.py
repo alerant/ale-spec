@@ -837,6 +837,37 @@ def _setup_engine(ctx):
     return done(ctx, problems)
 
 
+def _plugin_jira_root(ctx):
+    """A `jira` címe bármelyik Jira-oldalról (board, backlog) a gyökérre vágódik, és a CLI kiírja, mire —
+    élő próba: a felhasználó a backlog címét adta, a plugin ehhez fűzte volna a `/rest/api/…` utat."""
+    problems = []
+    root, err = _with_codes(ctx, ("jira",))
+    if err:
+        return Result("fail", err)
+    board = "https://x.atlassian.net/jira/software/projects/SCRUM/boards/1/backlog"
+    ans = {"identifier": "ATLASSIAN", "role": "follow", "base_url": board, "deployment": "cloud",
+           "project_key": "SCRUM"}
+    r = alespec(ctx, root, "plugin", "setup", "jira", "--answers", str(_answers_file(ctx, "jr", ans)), "--yes",
+                "--no-check")
+    expect(r, 0, "https://x.atlassian.net", problems=problems, label="setup jira")
+    import json
+    for cfg in sorted((root / ".alespec-plugins").glob("*-jira-*/config.json")):
+        got = json.loads(cfg.read_text(encoding="utf-8")).get("plugin_settings", {}).get("base_url")
+        if got != "https://x.atlassian.net":
+            problems.append(f"{cfg.parent.name}: a base_url nem a gyökér: {got!r}")
+    import importlib
+    import sys
+    sys.path.insert(0, str(ROOT / "prompts" / "scripts"))
+    cli = importlib.import_module("alespec_plugin_cli")
+    for given, want in (("https://jira.corp.example/jira/secure/RapidBoard.jspa?rapidView=1",
+                         "https://jira.corp.example/jira"),
+                        ("https://jira.corp.example/browse/ABC-12", "https://jira.corp.example"),
+                        ("https://x.atlassian.net", "https://x.atlassian.net")):
+        if cli.jira_root(given) != want:
+            problems.append(f"jira_root({given!r}) = {cli.jira_root(given)!r}, nem {want!r}")
+    return done(ctx, problems)
+
+
 def _plugin_conventions_keep(ctx):
     """A `plugin setup` a `conventions.md` referencia-sorát csak akkor írja, ha az érték (a mutatók
     listája) változott: ugyanaz az URL → a sor a magyarázó farkával együtt marad, és nem szerepel a
@@ -880,6 +911,7 @@ CASES = [
     ("alespec-cli/plugin-manage", _plugin_manage),
     ("alespec-cli/plugin-update-set", _plugin_update_set),
     ("alespec-cli/plugin-conventions-keep", _plugin_conventions_keep),
+    ("alespec-cli/plugin-jira-root", _plugin_jira_root),
     ("alespec-cli/ci-agent-registry", _ci_agent_registry),
     ("alespec-cli/agent-default", _agent_default),
     ("alespec-cli/agent-model-calls", _agent_model_calls),

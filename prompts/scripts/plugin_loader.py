@@ -73,7 +73,8 @@ SETUP_MODEL_HINTS = ("instructions", "tools")
 SETUP_DETECT = ("sonar_project_key", "sonar_scanner", "sonar_scanner_token", "project_name", "dev_url")
 SETUP_QUESTION_FIELDS = ("id", "type", "key", "keys", "default", "choices", "sets", "required", "when", "shared",
                          "advanced", "pattern", "min", "max", "suffix", "item", "empty", "recommend", "priority",
-                         "from_map", "model", "detect")
+                         "from_map", "model", "detect", "normalize")
+SETUP_NORMALIZERS = ("jira-root",)   # a `normalize` értékei: a CLI a választ ezzel írja át (`jira_root`)
 SETUP_ID_RE = re.compile(r"^(@[a-z_]+|[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)?|conventions:[a-z_]+|file:[a-z_]+)$")
 STATUSES = ("PASS", "SKIPPED", "FAIL_FIXABLE", "FAIL_FATAL")
 ACTIONS = ("run", "teardown", "check")
@@ -370,6 +371,8 @@ def validate_setup(directory, manifest):
             raise _setup_error(path, f"{where}: {', '.join(extra)}")
         if q.get("type") not in SETUP_TYPES:
             raise _setup_error(path, f"{where}: type")
+        if "normalize" in q and (q["type"] != "url" or q["normalize"] not in SETUP_NORMALIZERS):
+            raise _setup_error(path, f"{where}: normalize")
         if q["type"] == "enum" and (not isinstance(q.get("choices"), list) or not q["choices"]):
             raise _setup_error(path, f"{where}: choices")
         if q["type"] == "secret-name" and not re.match(r"^[A-Z][A-Z0-9_]*$", str(q.get("suffix", ""))):

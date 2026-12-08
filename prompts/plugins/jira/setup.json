@@ -109,6 +109,7 @@
     {
       "id": "base_url",
       "type": "url",
+      "normalize": "jira-root",
       "required": true,
       "shared": true
     },

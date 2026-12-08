@@ -186,6 +186,26 @@ class Answers:
 
 # ── az érték ellenőrzése ────────────────────────────────────────────────────────
 
+# a Jira felületének útjai: ami előttük áll, az a Jira gyökere (Data Centeren a kontextus-úttal, pl. `/jira`)
+JIRA_UI_PATHS = ("/browse/", "/projects/", "/secure/", "/rest/", "/plugins/", "/issues/", "/software/",
+                 "/servicedesk/", "/jira/your-work", "/jira/dashboards", "/jira/core/", "/jira/servicedesk/")
+
+
+def jira_root(url):
+    """Egy bármilyen Jira-oldal címéből (board, backlog, jegy, projekt) a Jira gyökere: Cloudon
+    (`*.atlassian.net`) a séma és a host; máshol a felület első ismert útja előtti rész (a kontextus-út marad).
+    A plugin ehhez fűzi a `/rest/api/…` utat."""
+    from urllib.parse import urlsplit
+    u = urlsplit(url.strip())
+    base = f"{u.scheme}://{u.netloc}"
+    if u.netloc.lower().endswith(".atlassian.net"):
+        return base
+    path = u.path + "/"
+    cut = min((path.find(m) for m in JIRA_UI_PATHS if path.find(m) >= 0), default=-1)
+    path = path[:cut] if cut >= 0 else path
+    return base + path.rstrip("/")
+
+
 def parse_value(q, raw):
     """A válasz a kérdés típusa szerint (érték), vagy `ValueError` az okkal."""
     kind = q["type"]
@@ -238,6 +258,11 @@ def parse_value(q, raw):
         return value
     if kind == "url" and value and not re.match(r"^https?://\S+$", value):
         raise ValueError(ui("plc_bad_url", value=value))
+    if kind == "url" and value and q.get("normalize") == "jira-root":
+        root = jira_root(value)
+        if root != value:
+            print("  " + ui("plc_url_root", given=value, root=root))
+            value = root
     if kind == "secret-name" and value:
         value = value.upper().replace("-", "_")
         if not IDENT_RE.match(value):

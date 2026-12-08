@@ -29,7 +29,7 @@
     },
     "base_url": {
       "label": "A Jira címe",
-      "help": "pl. https://yourcompany.atlassian.net (/rest/... nélkül)."
+      "help": "pl. https://yourcompany.atlassian.net — bármelyik Jira-oldal címe is jó (board, backlog, jegy): a gyökeret a parancs vágja le belőle, és kiírja."
     },
     "deployment": {
       "label": "Telepítés",
