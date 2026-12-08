@@ -14,7 +14,7 @@ cd alespec
 ./install.sh --platform claude --prompt-lang en --project-lang en --path ~/textkit
 ```
 
-**Made:** in the project `.claude/skills/as-*/`, `.claude/agents/`, `.claude/scripts/` (the framework's scripts), an `alespec-install.json`, and `.alespec-docs/` — this documentation, in the language of the project; its start file is `.alespec-docs/00-START-HERE.md`. A question about the framework? `/as-help <question>` — it answers from this folder. The prerequisites and the other platforms: [Installation](installation.md).
+**Made:** in the project `.claude/skills/as-*/`, `.claude/agents/`, `.claude/scripts/` (the framework's scripts), an `alespec-install.json`, and `.alespec-docs/` — this documentation, in the language of the project; its start file is `.alespec-docs/00-START-HERE.md`. A question about the framework? `/as-help <question>` — it answers from this folder. The command line is in the project root too: `./alespec help` (on Windows `.\alespec.ps1 help`) lists its commands — for example `./alespec doctor`, the state of the installation. The prerequisites and the other platforms: [Installation](installation.md).
 
 ### A training installation (`--training-mode`)
 
@@ -50,7 +50,7 @@ Answer `yes` to the cycle-end question of `/as-project-setup` ("Is there a PR su
 /as-project-setup
 ```
 
-The framework proposes from the files of the repo (here: Python, `unittest`, the test command), asks at most six core questions with a recommendation, and asks for the other settings in one table to approve (`all ok`). The probes — a trial run of the test command, the check of the table — run after the approval.
+The framework proposes from the files of the repo (here: Python, `unittest`, the test command), the setup engine asks, the model recommends; after the core questions it asks for the prerequisites of the cycles (architecture, references, test conventions), and asks for the other settings in one table to approve (`all ok`). The probes — a trial run of the test command, the check of the table — run after the approval.
 
 In an empty project the first question is whether you want to set up document-management plugins first (the LLD / HLD in Confluence, the company knowledge base, Jira). Here `no` (the documents of textkit are in the repo); if the LLD stands in Confluence, `yes` — then the plugins are made first, and the second `/as-project-setup` already proposes from the LLD ([In an empty project the plugins first](plugins.md#empty-project)).
 

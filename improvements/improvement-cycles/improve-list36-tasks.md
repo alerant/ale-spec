@@ -29,7 +29,7 @@
 - [x] `P10` — modul-felismerők, munkakönyvtár, stack-alapértékek, `planned` build-sorok, formátum `9` (a `P6` után)
 - [x] `P7` — a vékony `/as-project-setup`, a plugin-ág törlése, a 30 hivatkozás
 - [x] `P8` — a tesztek összefésülése, a referencia-manifest
-- [ ] `P9` — a dokumentáció maradéka, a régi fogalmak söprése
+- [x] `P9` — a dokumentáció maradéka, a régi fogalmak söprése
 - [ ] a keret-teszt (`--auto --plan`) zöld, a Naplóba
 
 ## C2. Elfogadási próbák

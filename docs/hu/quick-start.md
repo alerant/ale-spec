@@ -14,7 +14,7 @@ cd alespec
 ./install.sh --platform claude --prompt-lang hu --project-lang hu --path ~/textkit
 ```
 
-**Keletkezik:** a projektben a `.claude/skills/as-*/`, `.claude/agents/`, `.claude/scripts/` (a keret scriptjei), egy `alespec-install.json`, és a `.alespec-docs/` — ez a dokumentáció, a projekt nyelvén; az induló fájlja a `.alespec-docs/00-KEZDD-ITT.md`. Kérdésed van a keretről? `/as-help <kérdés>` — ebből a mappából válaszol. Az előfeltételek és a többi platform: [Installáció](installation.md).
+**Keletkezik:** a projektben a `.claude/skills/as-*/`, `.claude/agents/`, `.claude/scripts/` (a keret scriptjei), egy `alespec-install.json`, és a `.alespec-docs/` — ez a dokumentáció, a projekt nyelvén; az induló fájlja a `.alespec-docs/00-KEZDD-ITT.md`. Kérdésed van a keretről? `/as-help <kérdés>` — ebből a mappából válaszol. A projekt gyökerében a parancssor is ott van: `./alespec help` (Windowson `.\alespec.ps1 help`) a parancsait sorolja — például `./alespec doctor`, a telepítés állapota. Az előfeltételek és a többi platform: [Installáció](installation.md).
 
 ### Gyakorló telepítés (`--training-mode`)
 
@@ -50,7 +50,7 @@ A `/as-project-setup` ciklusvég-kérdésére („Van-e PR feladás?”) `igen` 
 /as-project-setup
 ```
 
-A keret a repó fájljaiból javasol (itt: Python, `unittest`, a teszt-parancs), legfeljebb hat fő kérdést tesz fel ajánlással, a többi beállítást egy táblában kéri jóváhagyásra (`mind ok`). A próbák — a teszt-parancs próba-futása, a tábla ellenőrzése — a jóváhagyás után futnak.
+A keret a repó fájljaiból javasol (itt: Python, `unittest`, a teszt-parancs): a beállítás motorja kérdez, a modell ajánl; a mag kérdései után a ciklusok előfeltételét (architektúra, referenciák, teszt-konvenciók) kérdezi, a többi beállítást egy táblában kéri jóváhagyásra (`mind ok`). A próbák — a teszt-parancs próba-futása, a tábla ellenőrzése — a jóváhagyás után futnak.
 
 Egy üres projektben az első kérdés az, hogy akarsz-e előbb dokumentum-kezelő pluginokat beállítani (LLD / HLD a Confluence-ben, céges tudásbázis, Jira). Itt `nem` (a textkit dokumentumai a repóban vannak); ha az LLD a Confluence-ben áll, `igen` — akkor előbb a pluginok készülnek el, és a második `/as-project-setup` már az LLD-ből javasol ([Üres projektben előbb a pluginok](plugins.md#empty-project)).
 
