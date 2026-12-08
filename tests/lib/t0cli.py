@@ -793,10 +793,15 @@ def _setup_engine(ctx):
     conv = (root / "conventions.md").read_text(encoding="utf-8")
     if "**Deploy állapota:** `not-needed — nincs telepítés`" not in conv or "Egy kis demó" not in conv:
         problems.append("a szakasz-mód nem a meglévő conventions.md-t írta át")
-    alespec(ctx, root, "setup-engine", "reset")
+    # a szakasz-mód is commitol (a `vcs` itt nem kérdés: a tároló dönt), és csak utána törli az állapotot
+    r = alespec(ctx, root, "setup-engine", "finish")
+    expect(r, 0, "Commitolva", problems=problems, label="szakasz finish")
+    if git(root, "log", "-1", "--format=%s").stdout.strip() != "chore: project setup — deploy":
+        problems.append("a szakasz-mód finish-e nem commitolt (vagy nem a szakasz üzenetével)")
     # a frissítés: régi formátum-jelölő → upgrade
     (root / "conventions.md").write_text(conv.replace("**Konvenciók formátuma:** 9", "**Konvenciók formátuma:** 8"),
                                          encoding="utf-8")
+    git(root, "commit", "-q", "-am", "régi formátum")
     r = alespec(ctx, root, "setup-engine", "next", "--update")
     expect(r, 0, "[upgrade]", problems=problems, label="update")
     r = alespec(ctx, root, "setup-engine", "answer", "upgrade", "yes")
@@ -804,6 +809,12 @@ def _setup_engine(ctx):
     expect(r, 0, "upgrade --apply", problems=problems, label="update render")
     if "**Konvenciók formátuma:** 9" not in (root / "conventions.md").read_text(encoding="utf-8"):
         problems.append("a frissítés nem vitte a jelölőt a mai formátumra")
+    r = alespec(ctx, root, "setup-engine", "finish")
+    expect(r, 0, "Commitolva", problems=problems, label="update finish")
+    if git(root, "log", "-1", "--format=%s").stdout.strip() != "chore: project setup — update":
+        problems.append("a frissítés finish-e nem commitolt (élő próba: az állapot törlődött, a commit elmaradt)")
+    if git(root, "status", "--porcelain", "--", "conventions.md").stdout.strip():
+        problems.append("a frissítés után a conventions.md commitolatlan maradt")
     return done(ctx, problems)
 
 

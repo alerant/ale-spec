@@ -1429,7 +1429,9 @@ def finish(root, state, commit=True):
                                               ".alespec-env/alespec-issue.env", "specs/project-setup")
                                   if (root / p).exists()]
     committed = None
-    if commit and a.get("vcs") == "git" and _git(root, "rev-parse", "--is-inside-work-tree") == "true":
+    # frissítéskor és egy szakasz újraállításakor a `vcs` nem kérdés (nincs a válaszok között): a tároló dönt
+    in_git = _git(root, "rev-parse", "--is-inside-work-tree") == "true"
+    if commit and a.get("vcs", "git" if in_git else "none") == "git" and in_git:
         # az ág: a beállítás soha nem a fő ágon commitol (BD12) — a `setup-branch.py` dönt, idempotensen
         r = subprocess.run([sys.executable, str(HERE / "setup-branch.py")], cwd=str(root), capture_output=True,
                            text=True)
@@ -1440,7 +1442,8 @@ def finish(root, state, commit=True):
             subprocess.run([sys.executable, str(tb), "conventions.md", "specs/test-conventions.md"], cwd=str(root),
                            capture_output=True)
         subprocess.run(["git", "-C", str(root), "add", "--", *files], capture_output=True)
-        msg = "cycle-01: 00-project-setup" if not state.get("sections") else \
+        msg = "chore: project setup — update" if state.get("update") else \
+            "cycle-01: 00-project-setup" if not state.get("sections") else \
             f"chore: project setup — {', '.join(state['sections'])}"
         r = subprocess.run(["git", "-C", str(root), "commit", "-q", "-m", msg], capture_output=True, text=True)
         committed = _git(root, "rev-parse", "--short", "HEAD") if r.returncode == 0 else None

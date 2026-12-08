@@ -117,7 +117,7 @@ antigravity-legacy/en-en/isolated	.agents/scripts/run-tests.py	4f4b40b2f1fc58482
 antigravity-legacy/en-en/isolated	.agents/scripts/secrets-check.py	5e30a3c2a2e520fc317ca4502734ae895c5abfc0365dddb18f0693ae7c6f0830
 antigravity-legacy/en-en/isolated	.agents/scripts/secrets_env.py	e8c991fee0102cda7d80e0cafc7838938b44793c58ec9cd4e16673a08dde134a
 antigravity-legacy/en-en/isolated	.agents/scripts/setup-branch.py	8a56d29fab10ca087da95e24b8d8b318c91e3a6ebcff99e4a4bdaa2625f2fa89
-antigravity-legacy/en-en/isolated	.agents/scripts/setup-engine.py	0f3b9632be9c2ae54574d1a8cc1fb1df7ea9c125da2dc76377eb439dde149cdd
+antigravity-legacy/en-en/isolated	.agents/scripts/setup-engine.py	c0fd7e16945122fdcd7851faa83d4f0610f04b22dac40d060fd3ff94f8e5b72a
 antigravity-legacy/en-en/isolated	.agents/scripts/setup_engine_cli.py	56d377051a8ca53144e35453c420ea252c6c32299d0502ebb8d5699f32d296cc
 antigravity-legacy/en-en/isolated	.agents/scripts/small-change-check.py	6c6d01be22ca4a41bf5a7590d41b9188b0a0e2821c8737c2c1a88d555fc7c2d4
 antigravity-legacy/en-en/isolated	.agents/scripts/tc8-gate-check.py	3ae16deb3e815233715102b10a49a884b0896cf68a3f2af4ff9a5d6bc2c523ec
@@ -310,7 +310,7 @@ antigravity-legacy/en-hu/isolated	.agents/scripts/run-tests.py	4f4b40b2f1fc58482
 antigravity-legacy/en-hu/isolated	.agents/scripts/secrets-check.py	5e30a3c2a2e520fc317ca4502734ae895c5abfc0365dddb18f0693ae7c6f0830
 antigravity-legacy/en-hu/isolated	.agents/scripts/secrets_env.py	e8c991fee0102cda7d80e0cafc7838938b44793c58ec9cd4e16673a08dde134a
 antigravity-legacy/en-hu/isolated	.agents/scripts/setup-branch.py	8a56d29fab10ca087da95e24b8d8b318c91e3a6ebcff99e4a4bdaa2625f2fa89
-antigravity-legacy/en-hu/isolated	.agents/scripts/setup-engine.py	0f3b9632be9c2ae54574d1a8cc1fb1df7ea9c125da2dc76377eb439dde149cdd
+antigravity-legacy/en-hu/isolated	.agents/scripts/setup-engine.py	c0fd7e16945122fdcd7851faa83d4f0610f04b22dac40d060fd3ff94f8e5b72a
 antigravity-legacy/en-hu/isolated	.agents/scripts/setup_engine_cli.py	56d377051a8ca53144e35453c420ea252c6c32299d0502ebb8d5699f32d296cc
 antigravity-legacy/en-hu/isolated	.agents/scripts/small-change-check.py	6c6d01be22ca4a41bf5a7590d41b9188b0a0e2821c8737c2c1a88d555fc7c2d4
 antigravity-legacy/en-hu/isolated	.agents/scripts/tc8-gate-check.py	3ae16deb3e815233715102b10a49a884b0896cf68a3f2af4ff9a5d6bc2c523ec
@@ -503,7 +503,7 @@ antigravity-legacy/hu-en/isolated	.agents/scripts/run-tests.py	4f4b40b2f1fc58482
 antigravity-legacy/hu-en/isolated	.agents/scripts/secrets-check.py	5e30a3c2a2e520fc317ca4502734ae895c5abfc0365dddb18f0693ae7c6f0830
 antigravity-legacy/hu-en/isolated	.agents/scripts/secrets_env.py	e8c991fee0102cda7d80e0cafc7838938b44793c58ec9cd4e16673a08dde134a
 antigravity-legacy/hu-en/isolated	.agents/scripts/setup-branch.py	8a56d29fab10ca087da95e24b8d8b318c91e3a6ebcff99e4a4bdaa2625f2fa89
-antigravity-legacy/hu-en/isolated	.agents/scripts/setup-engine.py	0f3b9632be9c2ae54574d1a8cc1fb1df7ea9c125da2dc76377eb439dde149cdd
+antigravity-legacy/hu-en/isolated	.agents/scripts/setup-engine.py	c0fd7e16945122fdcd7851faa83d4f0610f04b22dac40d060fd3ff94f8e5b72a
 antigravity-legacy/hu-en/isolated	.agents/scripts/setup_engine_cli.py	56d377051a8ca53144e35453c420ea252c6c32299d0502ebb8d5699f32d296cc
 antigravity-legacy/hu-en/isolated	.agents/scripts/small-change-check.py	6c6d01be22ca4a41bf5a7590d41b9188b0a0e2821c8737c2c1a88d555fc7c2d4
 antigravity-legacy/hu-en/isolated	.agents/scripts/tc8-gate-check.py	3ae16deb3e815233715102b10a49a884b0896cf68a3f2af4ff9a5d6bc2c523ec
@@ -696,7 +696,7 @@ antigravity-legacy/hu-hu/isolated	.agents/scripts/run-tests.py	4f4b40b2f1fc58482
 antigravity-legacy/hu-hu/isolated	.agents/scripts/secrets-check.py	5e30a3c2a2e520fc317ca4502734ae895c5abfc0365dddb18f0693ae7c6f0830
 antigravity-legacy/hu-hu/isolated	.agents/scripts/secrets_env.py	e8c991fee0102cda7d80e0cafc7838938b44793c58ec9cd4e16673a08dde134a
 antigravity-legacy/hu-hu/isolated	.agents/scripts/setup-branch.py	8a56d29fab10ca087da95e24b8d8b318c91e3a6ebcff99e4a4bdaa2625f2fa89
-antigravity-legacy/hu-hu/isolated	.agents/scripts/setup-engine.py	0f3b9632be9c2ae54574d1a8cc1fb1df7ea9c125da2dc76377eb439dde149cdd
+antigravity-legacy/hu-hu/isolated	.agents/scripts/setup-engine.py	c0fd7e16945122fdcd7851faa83d4f0610f04b22dac40d060fd3ff94f8e5b72a
 antigravity-legacy/hu-hu/isolated	.agents/scripts/setup_engine_cli.py	56d377051a8ca53144e35453c420ea252c6c32299d0502ebb8d5699f32d296cc
 antigravity-legacy/hu-hu/isolated	.agents/scripts/small-change-check.py	6c6d01be22ca4a41bf5a7590d41b9188b0a0e2821c8737c2c1a88d555fc7c2d4
 antigravity-legacy/hu-hu/isolated	.agents/scripts/tc8-gate-check.py	3ae16deb3e815233715102b10a49a884b0896cf68a3f2af4ff9a5d6bc2c523ec
@@ -889,7 +889,7 @@ antigravity/en-en/isolated	.agents/scripts/run-tests.py	4f4b40b2f1fc58482d155089
 antigravity/en-en/isolated	.agents/scripts/secrets-check.py	5e30a3c2a2e520fc317ca4502734ae895c5abfc0365dddb18f0693ae7c6f0830
 antigravity/en-en/isolated	.agents/scripts/secrets_env.py	e8c991fee0102cda7d80e0cafc7838938b44793c58ec9cd4e16673a08dde134a
 antigravity/en-en/isolated	.agents/scripts/setup-branch.py	8a56d29fab10ca087da95e24b8d8b318c91e3a6ebcff99e4a4bdaa2625f2fa89
-antigravity/en-en/isolated	.agents/scripts/setup-engine.py	0f3b9632be9c2ae54574d1a8cc1fb1df7ea9c125da2dc76377eb439dde149cdd
+antigravity/en-en/isolated	.agents/scripts/setup-engine.py	c0fd7e16945122fdcd7851faa83d4f0610f04b22dac40d060fd3ff94f8e5b72a
 antigravity/en-en/isolated	.agents/scripts/setup_engine_cli.py	56d377051a8ca53144e35453c420ea252c6c32299d0502ebb8d5699f32d296cc
 antigravity/en-en/isolated	.agents/scripts/small-change-check.py	6c6d01be22ca4a41bf5a7590d41b9188b0a0e2821c8737c2c1a88d555fc7c2d4
 antigravity/en-en/isolated	.agents/scripts/tc8-gate-check.py	3ae16deb3e815233715102b10a49a884b0896cf68a3f2af4ff9a5d6bc2c523ec
@@ -1082,7 +1082,7 @@ antigravity/en-hu/isolated	.agents/scripts/run-tests.py	4f4b40b2f1fc58482d155089
 antigravity/en-hu/isolated	.agents/scripts/secrets-check.py	5e30a3c2a2e520fc317ca4502734ae895c5abfc0365dddb18f0693ae7c6f0830
 antigravity/en-hu/isolated	.agents/scripts/secrets_env.py	e8c991fee0102cda7d80e0cafc7838938b44793c58ec9cd4e16673a08dde134a
 antigravity/en-hu/isolated	.agents/scripts/setup-branch.py	8a56d29fab10ca087da95e24b8d8b318c91e3a6ebcff99e4a4bdaa2625f2fa89
-antigravity/en-hu/isolated	.agents/scripts/setup-engine.py	0f3b9632be9c2ae54574d1a8cc1fb1df7ea9c125da2dc76377eb439dde149cdd
+antigravity/en-hu/isolated	.agents/scripts/setup-engine.py	c0fd7e16945122fdcd7851faa83d4f0610f04b22dac40d060fd3ff94f8e5b72a
 antigravity/en-hu/isolated	.agents/scripts/setup_engine_cli.py	56d377051a8ca53144e35453c420ea252c6c32299d0502ebb8d5699f32d296cc
 antigravity/en-hu/isolated	.agents/scripts/small-change-check.py	6c6d01be22ca4a41bf5a7590d41b9188b0a0e2821c8737c2c1a88d555fc7c2d4
 antigravity/en-hu/isolated	.agents/scripts/tc8-gate-check.py	3ae16deb3e815233715102b10a49a884b0896cf68a3f2af4ff9a5d6bc2c523ec
@@ -1275,7 +1275,7 @@ antigravity/hu-en/isolated	.agents/scripts/run-tests.py	4f4b40b2f1fc58482d155089
 antigravity/hu-en/isolated	.agents/scripts/secrets-check.py	5e30a3c2a2e520fc317ca4502734ae895c5abfc0365dddb18f0693ae7c6f0830
 antigravity/hu-en/isolated	.agents/scripts/secrets_env.py	e8c991fee0102cda7d80e0cafc7838938b44793c58ec9cd4e16673a08dde134a
 antigravity/hu-en/isolated	.agents/scripts/setup-branch.py	8a56d29fab10ca087da95e24b8d8b318c91e3a6ebcff99e4a4bdaa2625f2fa89
-antigravity/hu-en/isolated	.agents/scripts/setup-engine.py	0f3b9632be9c2ae54574d1a8cc1fb1df7ea9c125da2dc76377eb439dde149cdd
+antigravity/hu-en/isolated	.agents/scripts/setup-engine.py	c0fd7e16945122fdcd7851faa83d4f0610f04b22dac40d060fd3ff94f8e5b72a
 antigravity/hu-en/isolated	.agents/scripts/setup_engine_cli.py	56d377051a8ca53144e35453c420ea252c6c32299d0502ebb8d5699f32d296cc
 antigravity/hu-en/isolated	.agents/scripts/small-change-check.py	6c6d01be22ca4a41bf5a7590d41b9188b0a0e2821c8737c2c1a88d555fc7c2d4
 antigravity/hu-en/isolated	.agents/scripts/tc8-gate-check.py	3ae16deb3e815233715102b10a49a884b0896cf68a3f2af4ff9a5d6bc2c523ec
@@ -1468,7 +1468,7 @@ antigravity/hu-hu/isolated	.agents/scripts/run-tests.py	4f4b40b2f1fc58482d155089
 antigravity/hu-hu/isolated	.agents/scripts/secrets-check.py	5e30a3c2a2e520fc317ca4502734ae895c5abfc0365dddb18f0693ae7c6f0830
 antigravity/hu-hu/isolated	.agents/scripts/secrets_env.py	e8c991fee0102cda7d80e0cafc7838938b44793c58ec9cd4e16673a08dde134a
 antigravity/hu-hu/isolated	.agents/scripts/setup-branch.py	8a56d29fab10ca087da95e24b8d8b318c91e3a6ebcff99e4a4bdaa2625f2fa89
-antigravity/hu-hu/isolated	.agents/scripts/setup-engine.py	0f3b9632be9c2ae54574d1a8cc1fb1df7ea9c125da2dc76377eb439dde149cdd
+antigravity/hu-hu/isolated	.agents/scripts/setup-engine.py	c0fd7e16945122fdcd7851faa83d4f0610f04b22dac40d060fd3ff94f8e5b72a
 antigravity/hu-hu/isolated	.agents/scripts/setup_engine_cli.py	56d377051a8ca53144e35453c420ea252c6c32299d0502ebb8d5699f32d296cc
 antigravity/hu-hu/isolated	.agents/scripts/small-change-check.py	6c6d01be22ca4a41bf5a7590d41b9188b0a0e2821c8737c2c1a88d555fc7c2d4
 antigravity/hu-hu/isolated	.agents/scripts/tc8-gate-check.py	3ae16deb3e815233715102b10a49a884b0896cf68a3f2af4ff9a5d6bc2c523ec
@@ -1692,7 +1692,7 @@ claude/en-en/isolated	.claude/scripts/run-tests.py	4f4b40b2f1fc58482d155089e7b83
 claude/en-en/isolated	.claude/scripts/secrets-check.py	5e30a3c2a2e520fc317ca4502734ae895c5abfc0365dddb18f0693ae7c6f0830
 claude/en-en/isolated	.claude/scripts/secrets_env.py	e8c991fee0102cda7d80e0cafc7838938b44793c58ec9cd4e16673a08dde134a
 claude/en-en/isolated	.claude/scripts/setup-branch.py	8a56d29fab10ca087da95e24b8d8b318c91e3a6ebcff99e4a4bdaa2625f2fa89
-claude/en-en/isolated	.claude/scripts/setup-engine.py	0f3b9632be9c2ae54574d1a8cc1fb1df7ea9c125da2dc76377eb439dde149cdd
+claude/en-en/isolated	.claude/scripts/setup-engine.py	c0fd7e16945122fdcd7851faa83d4f0610f04b22dac40d060fd3ff94f8e5b72a
 claude/en-en/isolated	.claude/scripts/setup_engine_cli.py	56d377051a8ca53144e35453c420ea252c6c32299d0502ebb8d5699f32d296cc
 claude/en-en/isolated	.claude/scripts/small-change-check.py	6c6d01be22ca4a41bf5a7590d41b9188b0a0e2821c8737c2c1a88d555fc7c2d4
 claude/en-en/isolated	.claude/scripts/tc8-gate-check.py	3ae16deb3e815233715102b10a49a884b0896cf68a3f2af4ff9a5d6bc2c523ec
@@ -1886,7 +1886,7 @@ claude/en-hu/isolated	.claude/scripts/run-tests.py	4f4b40b2f1fc58482d155089e7b83
 claude/en-hu/isolated	.claude/scripts/secrets-check.py	5e30a3c2a2e520fc317ca4502734ae895c5abfc0365dddb18f0693ae7c6f0830
 claude/en-hu/isolated	.claude/scripts/secrets_env.py	e8c991fee0102cda7d80e0cafc7838938b44793c58ec9cd4e16673a08dde134a
 claude/en-hu/isolated	.claude/scripts/setup-branch.py	8a56d29fab10ca087da95e24b8d8b318c91e3a6ebcff99e4a4bdaa2625f2fa89
-claude/en-hu/isolated	.claude/scripts/setup-engine.py	0f3b9632be9c2ae54574d1a8cc1fb1df7ea9c125da2dc76377eb439dde149cdd
+claude/en-hu/isolated	.claude/scripts/setup-engine.py	c0fd7e16945122fdcd7851faa83d4f0610f04b22dac40d060fd3ff94f8e5b72a
 claude/en-hu/isolated	.claude/scripts/setup_engine_cli.py	56d377051a8ca53144e35453c420ea252c6c32299d0502ebb8d5699f32d296cc
 claude/en-hu/isolated	.claude/scripts/small-change-check.py	6c6d01be22ca4a41bf5a7590d41b9188b0a0e2821c8737c2c1a88d555fc7c2d4
 claude/en-hu/isolated	.claude/scripts/tc8-gate-check.py	3ae16deb3e815233715102b10a49a884b0896cf68a3f2af4ff9a5d6bc2c523ec
@@ -2080,7 +2080,7 @@ claude/hu-en/isolated	.claude/scripts/run-tests.py	4f4b40b2f1fc58482d155089e7b83
 claude/hu-en/isolated	.claude/scripts/secrets-check.py	5e30a3c2a2e520fc317ca4502734ae895c5abfc0365dddb18f0693ae7c6f0830
 claude/hu-en/isolated	.claude/scripts/secrets_env.py	e8c991fee0102cda7d80e0cafc7838938b44793c58ec9cd4e16673a08dde134a
 claude/hu-en/isolated	.claude/scripts/setup-branch.py	8a56d29fab10ca087da95e24b8d8b318c91e3a6ebcff99e4a4bdaa2625f2fa89
-claude/hu-en/isolated	.claude/scripts/setup-engine.py	0f3b9632be9c2ae54574d1a8cc1fb1df7ea9c125da2dc76377eb439dde149cdd
+claude/hu-en/isolated	.claude/scripts/setup-engine.py	c0fd7e16945122fdcd7851faa83d4f0610f04b22dac40d060fd3ff94f8e5b72a
 claude/hu-en/isolated	.claude/scripts/setup_engine_cli.py	56d377051a8ca53144e35453c420ea252c6c32299d0502ebb8d5699f32d296cc
 claude/hu-en/isolated	.claude/scripts/small-change-check.py	6c6d01be22ca4a41bf5a7590d41b9188b0a0e2821c8737c2c1a88d555fc7c2d4
 claude/hu-en/isolated	.claude/scripts/tc8-gate-check.py	3ae16deb3e815233715102b10a49a884b0896cf68a3f2af4ff9a5d6bc2c523ec
@@ -2274,7 +2274,7 @@ claude/hu-hu/isolated	.claude/scripts/run-tests.py	4f4b40b2f1fc58482d155089e7b83
 claude/hu-hu/isolated	.claude/scripts/secrets-check.py	5e30a3c2a2e520fc317ca4502734ae895c5abfc0365dddb18f0693ae7c6f0830
 claude/hu-hu/isolated	.claude/scripts/secrets_env.py	e8c991fee0102cda7d80e0cafc7838938b44793c58ec9cd4e16673a08dde134a
 claude/hu-hu/isolated	.claude/scripts/setup-branch.py	8a56d29fab10ca087da95e24b8d8b318c91e3a6ebcff99e4a4bdaa2625f2fa89
-claude/hu-hu/isolated	.claude/scripts/setup-engine.py	0f3b9632be9c2ae54574d1a8cc1fb1df7ea9c125da2dc76377eb439dde149cdd
+claude/hu-hu/isolated	.claude/scripts/setup-engine.py	c0fd7e16945122fdcd7851faa83d4f0610f04b22dac40d060fd3ff94f8e5b72a
 claude/hu-hu/isolated	.claude/scripts/setup_engine_cli.py	56d377051a8ca53144e35453c420ea252c6c32299d0502ebb8d5699f32d296cc
 claude/hu-hu/isolated	.claude/scripts/small-change-check.py	6c6d01be22ca4a41bf5a7590d41b9188b0a0e2821c8737c2c1a88d555fc7c2d4
 claude/hu-hu/isolated	.claude/scripts/tc8-gate-check.py	3ae16deb3e815233715102b10a49a884b0896cf68a3f2af4ff9a5d6bc2c523ec
@@ -2498,7 +2498,7 @@ codex/en-en/isolated	.codex/scripts/run-tests.py	4f4b40b2f1fc58482d155089e7b8343
 codex/en-en/isolated	.codex/scripts/secrets-check.py	5e30a3c2a2e520fc317ca4502734ae895c5abfc0365dddb18f0693ae7c6f0830
 codex/en-en/isolated	.codex/scripts/secrets_env.py	e8c991fee0102cda7d80e0cafc7838938b44793c58ec9cd4e16673a08dde134a
 codex/en-en/isolated	.codex/scripts/setup-branch.py	8a56d29fab10ca087da95e24b8d8b318c91e3a6ebcff99e4a4bdaa2625f2fa89
-codex/en-en/isolated	.codex/scripts/setup-engine.py	0f3b9632be9c2ae54574d1a8cc1fb1df7ea9c125da2dc76377eb439dde149cdd
+codex/en-en/isolated	.codex/scripts/setup-engine.py	c0fd7e16945122fdcd7851faa83d4f0610f04b22dac40d060fd3ff94f8e5b72a
 codex/en-en/isolated	.codex/scripts/setup_engine_cli.py	56d377051a8ca53144e35453c420ea252c6c32299d0502ebb8d5699f32d296cc
 codex/en-en/isolated	.codex/scripts/small-change-check.py	6c6d01be22ca4a41bf5a7590d41b9188b0a0e2821c8737c2c1a88d555fc7c2d4
 codex/en-en/isolated	.codex/scripts/tc8-gate-check.py	3ae16deb3e815233715102b10a49a884b0896cf68a3f2af4ff9a5d6bc2c523ec
@@ -2691,7 +2691,7 @@ codex/en-hu/isolated	.codex/scripts/run-tests.py	4f4b40b2f1fc58482d155089e7b8343
 codex/en-hu/isolated	.codex/scripts/secrets-check.py	5e30a3c2a2e520fc317ca4502734ae895c5abfc0365dddb18f0693ae7c6f0830
 codex/en-hu/isolated	.codex/scripts/secrets_env.py	e8c991fee0102cda7d80e0cafc7838938b44793c58ec9cd4e16673a08dde134a
 codex/en-hu/isolated	.codex/scripts/setup-branch.py	8a56d29fab10ca087da95e24b8d8b318c91e3a6ebcff99e4a4bdaa2625f2fa89
-codex/en-hu/isolated	.codex/scripts/setup-engine.py	0f3b9632be9c2ae54574d1a8cc1fb1df7ea9c125da2dc76377eb439dde149cdd
+codex/en-hu/isolated	.codex/scripts/setup-engine.py	c0fd7e16945122fdcd7851faa83d4f0610f04b22dac40d060fd3ff94f8e5b72a
 codex/en-hu/isolated	.codex/scripts/setup_engine_cli.py	56d377051a8ca53144e35453c420ea252c6c32299d0502ebb8d5699f32d296cc
 codex/en-hu/isolated	.codex/scripts/small-change-check.py	6c6d01be22ca4a41bf5a7590d41b9188b0a0e2821c8737c2c1a88d555fc7c2d4
 codex/en-hu/isolated	.codex/scripts/tc8-gate-check.py	3ae16deb3e815233715102b10a49a884b0896cf68a3f2af4ff9a5d6bc2c523ec
@@ -2884,7 +2884,7 @@ codex/hu-en/isolated	.codex/scripts/run-tests.py	4f4b40b2f1fc58482d155089e7b8343
 codex/hu-en/isolated	.codex/scripts/secrets-check.py	5e30a3c2a2e520fc317ca4502734ae895c5abfc0365dddb18f0693ae7c6f0830
 codex/hu-en/isolated	.codex/scripts/secrets_env.py	e8c991fee0102cda7d80e0cafc7838938b44793c58ec9cd4e16673a08dde134a
 codex/hu-en/isolated	.codex/scripts/setup-branch.py	8a56d29fab10ca087da95e24b8d8b318c91e3a6ebcff99e4a4bdaa2625f2fa89
-codex/hu-en/isolated	.codex/scripts/setup-engine.py	0f3b9632be9c2ae54574d1a8cc1fb1df7ea9c125da2dc76377eb439dde149cdd
+codex/hu-en/isolated	.codex/scripts/setup-engine.py	c0fd7e16945122fdcd7851faa83d4f0610f04b22dac40d060fd3ff94f8e5b72a
 codex/hu-en/isolated	.codex/scripts/setup_engine_cli.py	56d377051a8ca53144e35453c420ea252c6c32299d0502ebb8d5699f32d296cc
 codex/hu-en/isolated	.codex/scripts/small-change-check.py	6c6d01be22ca4a41bf5a7590d41b9188b0a0e2821c8737c2c1a88d555fc7c2d4
 codex/hu-en/isolated	.codex/scripts/tc8-gate-check.py	3ae16deb3e815233715102b10a49a884b0896cf68a3f2af4ff9a5d6bc2c523ec
@@ -3077,7 +3077,7 @@ codex/hu-hu/isolated	.codex/scripts/run-tests.py	4f4b40b2f1fc58482d155089e7b8343
 codex/hu-hu/isolated	.codex/scripts/secrets-check.py	5e30a3c2a2e520fc317ca4502734ae895c5abfc0365dddb18f0693ae7c6f0830
 codex/hu-hu/isolated	.codex/scripts/secrets_env.py	e8c991fee0102cda7d80e0cafc7838938b44793c58ec9cd4e16673a08dde134a
 codex/hu-hu/isolated	.codex/scripts/setup-branch.py	8a56d29fab10ca087da95e24b8d8b318c91e3a6ebcff99e4a4bdaa2625f2fa89
-codex/hu-hu/isolated	.codex/scripts/setup-engine.py	0f3b9632be9c2ae54574d1a8cc1fb1df7ea9c125da2dc76377eb439dde149cdd
+codex/hu-hu/isolated	.codex/scripts/setup-engine.py	c0fd7e16945122fdcd7851faa83d4f0610f04b22dac40d060fd3ff94f8e5b72a
 codex/hu-hu/isolated	.codex/scripts/setup_engine_cli.py	56d377051a8ca53144e35453c420ea252c6c32299d0502ebb8d5699f32d296cc
 codex/hu-hu/isolated	.codex/scripts/small-change-check.py	6c6d01be22ca4a41bf5a7590d41b9188b0a0e2821c8737c2c1a88d555fc7c2d4
 codex/hu-hu/isolated	.codex/scripts/tc8-gate-check.py	3ae16deb3e815233715102b10a49a884b0896cf68a3f2af4ff9a5d6bc2c523ec
@@ -3242,7 +3242,7 @@ copilot/en-en/isolated	.github/scripts/run-tests.py	4f4b40b2f1fc58482d155089e7b8
 copilot/en-en/isolated	.github/scripts/secrets-check.py	5e30a3c2a2e520fc317ca4502734ae895c5abfc0365dddb18f0693ae7c6f0830
 copilot/en-en/isolated	.github/scripts/secrets_env.py	e8c991fee0102cda7d80e0cafc7838938b44793c58ec9cd4e16673a08dde134a
 copilot/en-en/isolated	.github/scripts/setup-branch.py	8a56d29fab10ca087da95e24b8d8b318c91e3a6ebcff99e4a4bdaa2625f2fa89
-copilot/en-en/isolated	.github/scripts/setup-engine.py	0f3b9632be9c2ae54574d1a8cc1fb1df7ea9c125da2dc76377eb439dde149cdd
+copilot/en-en/isolated	.github/scripts/setup-engine.py	c0fd7e16945122fdcd7851faa83d4f0610f04b22dac40d060fd3ff94f8e5b72a
 copilot/en-en/isolated	.github/scripts/setup_engine_cli.py	56d377051a8ca53144e35453c420ea252c6c32299d0502ebb8d5699f32d296cc
 copilot/en-en/isolated	.github/scripts/small-change-check.py	6c6d01be22ca4a41bf5a7590d41b9188b0a0e2821c8737c2c1a88d555fc7c2d4
 copilot/en-en/isolated	.github/scripts/tc8-gate-check.py	3ae16deb3e815233715102b10a49a884b0896cf68a3f2af4ff9a5d6bc2c523ec
@@ -3437,7 +3437,7 @@ copilot/en-hu/isolated	.github/scripts/run-tests.py	4f4b40b2f1fc58482d155089e7b8
 copilot/en-hu/isolated	.github/scripts/secrets-check.py	5e30a3c2a2e520fc317ca4502734ae895c5abfc0365dddb18f0693ae7c6f0830
 copilot/en-hu/isolated	.github/scripts/secrets_env.py	e8c991fee0102cda7d80e0cafc7838938b44793c58ec9cd4e16673a08dde134a
 copilot/en-hu/isolated	.github/scripts/setup-branch.py	8a56d29fab10ca087da95e24b8d8b318c91e3a6ebcff99e4a4bdaa2625f2fa89
-copilot/en-hu/isolated	.github/scripts/setup-engine.py	0f3b9632be9c2ae54574d1a8cc1fb1df7ea9c125da2dc76377eb439dde149cdd
+copilot/en-hu/isolated	.github/scripts/setup-engine.py	c0fd7e16945122fdcd7851faa83d4f0610f04b22dac40d060fd3ff94f8e5b72a
 copilot/en-hu/isolated	.github/scripts/setup_engine_cli.py	56d377051a8ca53144e35453c420ea252c6c32299d0502ebb8d5699f32d296cc
 copilot/en-hu/isolated	.github/scripts/small-change-check.py	6c6d01be22ca4a41bf5a7590d41b9188b0a0e2821c8737c2c1a88d555fc7c2d4
 copilot/en-hu/isolated	.github/scripts/tc8-gate-check.py	3ae16deb3e815233715102b10a49a884b0896cf68a3f2af4ff9a5d6bc2c523ec
@@ -3632,7 +3632,7 @@ copilot/hu-en/isolated	.github/scripts/run-tests.py	4f4b40b2f1fc58482d155089e7b8
 copilot/hu-en/isolated	.github/scripts/secrets-check.py	5e30a3c2a2e520fc317ca4502734ae895c5abfc0365dddb18f0693ae7c6f0830
 copilot/hu-en/isolated	.github/scripts/secrets_env.py	e8c991fee0102cda7d80e0cafc7838938b44793c58ec9cd4e16673a08dde134a
 copilot/hu-en/isolated	.github/scripts/setup-branch.py	8a56d29fab10ca087da95e24b8d8b318c91e3a6ebcff99e4a4bdaa2625f2fa89
-copilot/hu-en/isolated	.github/scripts/setup-engine.py	0f3b9632be9c2ae54574d1a8cc1fb1df7ea9c125da2dc76377eb439dde149cdd
+copilot/hu-en/isolated	.github/scripts/setup-engine.py	c0fd7e16945122fdcd7851faa83d4f0610f04b22dac40d060fd3ff94f8e5b72a
 copilot/hu-en/isolated	.github/scripts/setup_engine_cli.py	56d377051a8ca53144e35453c420ea252c6c32299d0502ebb8d5699f32d296cc
 copilot/hu-en/isolated	.github/scripts/small-change-check.py	6c6d01be22ca4a41bf5a7590d41b9188b0a0e2821c8737c2c1a88d555fc7c2d4
 copilot/hu-en/isolated	.github/scripts/tc8-gate-check.py	3ae16deb3e815233715102b10a49a884b0896cf68a3f2af4ff9a5d6bc2c523ec
@@ -3827,7 +3827,7 @@ copilot/hu-hu/isolated	.github/scripts/run-tests.py	4f4b40b2f1fc58482d155089e7b8
 copilot/hu-hu/isolated	.github/scripts/secrets-check.py	5e30a3c2a2e520fc317ca4502734ae895c5abfc0365dddb18f0693ae7c6f0830
 copilot/hu-hu/isolated	.github/scripts/secrets_env.py	e8c991fee0102cda7d80e0cafc7838938b44793c58ec9cd4e16673a08dde134a
 copilot/hu-hu/isolated	.github/scripts/setup-branch.py	8a56d29fab10ca087da95e24b8d8b318c91e3a6ebcff99e4a4bdaa2625f2fa89
-copilot/hu-hu/isolated	.github/scripts/setup-engine.py	0f3b9632be9c2ae54574d1a8cc1fb1df7ea9c125da2dc76377eb439dde149cdd
+copilot/hu-hu/isolated	.github/scripts/setup-engine.py	c0fd7e16945122fdcd7851faa83d4f0610f04b22dac40d060fd3ff94f8e5b72a
 copilot/hu-hu/isolated	.github/scripts/setup_engine_cli.py	56d377051a8ca53144e35453c420ea252c6c32299d0502ebb8d5699f32d296cc
 copilot/hu-hu/isolated	.github/scripts/small-change-check.py	6c6d01be22ca4a41bf5a7590d41b9188b0a0e2821c8737c2c1a88d555fc7c2d4
 copilot/hu-hu/isolated	.github/scripts/tc8-gate-check.py	3ae16deb3e815233715102b10a49a884b0896cf68a3f2af4ff9a5d6bc2c523ec
@@ -4020,7 +4020,7 @@ cursor/en-en/isolated	.cursor/scripts/run-tests.py	4f4b40b2f1fc58482d155089e7b83
 cursor/en-en/isolated	.cursor/scripts/secrets-check.py	5e30a3c2a2e520fc317ca4502734ae895c5abfc0365dddb18f0693ae7c6f0830
 cursor/en-en/isolated	.cursor/scripts/secrets_env.py	e8c991fee0102cda7d80e0cafc7838938b44793c58ec9cd4e16673a08dde134a
 cursor/en-en/isolated	.cursor/scripts/setup-branch.py	8a56d29fab10ca087da95e24b8d8b318c91e3a6ebcff99e4a4bdaa2625f2fa89
-cursor/en-en/isolated	.cursor/scripts/setup-engine.py	0f3b9632be9c2ae54574d1a8cc1fb1df7ea9c125da2dc76377eb439dde149cdd
+cursor/en-en/isolated	.cursor/scripts/setup-engine.py	c0fd7e16945122fdcd7851faa83d4f0610f04b22dac40d060fd3ff94f8e5b72a
 cursor/en-en/isolated	.cursor/scripts/setup_engine_cli.py	56d377051a8ca53144e35453c420ea252c6c32299d0502ebb8d5699f32d296cc
 cursor/en-en/isolated	.cursor/scripts/small-change-check.py	6c6d01be22ca4a41bf5a7590d41b9188b0a0e2821c8737c2c1a88d555fc7c2d4
 cursor/en-en/isolated	.cursor/scripts/tc8-gate-check.py	3ae16deb3e815233715102b10a49a884b0896cf68a3f2af4ff9a5d6bc2c523ec
@@ -4213,7 +4213,7 @@ cursor/en-hu/isolated	.cursor/scripts/run-tests.py	4f4b40b2f1fc58482d155089e7b83
 cursor/en-hu/isolated	.cursor/scripts/secrets-check.py	5e30a3c2a2e520fc317ca4502734ae895c5abfc0365dddb18f0693ae7c6f0830
 cursor/en-hu/isolated	.cursor/scripts/secrets_env.py	e8c991fee0102cda7d80e0cafc7838938b44793c58ec9cd4e16673a08dde134a
 cursor/en-hu/isolated	.cursor/scripts/setup-branch.py	8a56d29fab10ca087da95e24b8d8b318c91e3a6ebcff99e4a4bdaa2625f2fa89
-cursor/en-hu/isolated	.cursor/scripts/setup-engine.py	0f3b9632be9c2ae54574d1a8cc1fb1df7ea9c125da2dc76377eb439dde149cdd
+cursor/en-hu/isolated	.cursor/scripts/setup-engine.py	c0fd7e16945122fdcd7851faa83d4f0610f04b22dac40d060fd3ff94f8e5b72a
 cursor/en-hu/isolated	.cursor/scripts/setup_engine_cli.py	56d377051a8ca53144e35453c420ea252c6c32299d0502ebb8d5699f32d296cc
 cursor/en-hu/isolated	.cursor/scripts/small-change-check.py	6c6d01be22ca4a41bf5a7590d41b9188b0a0e2821c8737c2c1a88d555fc7c2d4
 cursor/en-hu/isolated	.cursor/scripts/tc8-gate-check.py	3ae16deb3e815233715102b10a49a884b0896cf68a3f2af4ff9a5d6bc2c523ec
@@ -4406,7 +4406,7 @@ cursor/hu-en/isolated	.cursor/scripts/run-tests.py	4f4b40b2f1fc58482d155089e7b83
 cursor/hu-en/isolated	.cursor/scripts/secrets-check.py	5e30a3c2a2e520fc317ca4502734ae895c5abfc0365dddb18f0693ae7c6f0830
 cursor/hu-en/isolated	.cursor/scripts/secrets_env.py	e8c991fee0102cda7d80e0cafc7838938b44793c58ec9cd4e16673a08dde134a
 cursor/hu-en/isolated	.cursor/scripts/setup-branch.py	8a56d29fab10ca087da95e24b8d8b318c91e3a6ebcff99e4a4bdaa2625f2fa89
-cursor/hu-en/isolated	.cursor/scripts/setup-engine.py	0f3b9632be9c2ae54574d1a8cc1fb1df7ea9c125da2dc76377eb439dde149cdd
+cursor/hu-en/isolated	.cursor/scripts/setup-engine.py	c0fd7e16945122fdcd7851faa83d4f0610f04b22dac40d060fd3ff94f8e5b72a
 cursor/hu-en/isolated	.cursor/scripts/setup_engine_cli.py	56d377051a8ca53144e35453c420ea252c6c32299d0502ebb8d5699f32d296cc
 cursor/hu-en/isolated	.cursor/scripts/small-change-check.py	6c6d01be22ca4a41bf5a7590d41b9188b0a0e2821c8737c2c1a88d555fc7c2d4
 cursor/hu-en/isolated	.cursor/scripts/tc8-gate-check.py	3ae16deb3e815233715102b10a49a884b0896cf68a3f2af4ff9a5d6bc2c523ec
@@ -4599,7 +4599,7 @@ cursor/hu-hu/isolated	.cursor/scripts/run-tests.py	4f4b40b2f1fc58482d155089e7b83
 cursor/hu-hu/isolated	.cursor/scripts/secrets-check.py	5e30a3c2a2e520fc317ca4502734ae895c5abfc0365dddb18f0693ae7c6f0830
 cursor/hu-hu/isolated	.cursor/scripts/secrets_env.py	e8c991fee0102cda7d80e0cafc7838938b44793c58ec9cd4e16673a08dde134a
 cursor/hu-hu/isolated	.cursor/scripts/setup-branch.py	8a56d29fab10ca087da95e24b8d8b318c91e3a6ebcff99e4a4bdaa2625f2fa89
-cursor/hu-hu/isolated	.cursor/scripts/setup-engine.py	0f3b9632be9c2ae54574d1a8cc1fb1df7ea9c125da2dc76377eb439dde149cdd
+cursor/hu-hu/isolated	.cursor/scripts/setup-engine.py	c0fd7e16945122fdcd7851faa83d4f0610f04b22dac40d060fd3ff94f8e5b72a
 cursor/hu-hu/isolated	.cursor/scripts/setup_engine_cli.py	56d377051a8ca53144e35453c420ea252c6c32299d0502ebb8d5699f32d296cc
 cursor/hu-hu/isolated	.cursor/scripts/small-change-check.py	6c6d01be22ca4a41bf5a7590d41b9188b0a0e2821c8737c2c1a88d555fc7c2d4
 cursor/hu-hu/isolated	.cursor/scripts/tc8-gate-check.py	3ae16deb3e815233715102b10a49a884b0896cf68a3f2af4ff9a5d6bc2c523ec
