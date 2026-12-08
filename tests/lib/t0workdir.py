@@ -5,6 +5,7 @@ fixture stackenként), E19 (a `plan.md` `Munkakönyvtár` oszlopa), és a `comma
 """
 import json
 import os
+import shutil
 from pathlib import Path
 
 from .cases import Result
@@ -143,6 +144,31 @@ def _engine_two_modules(ctx):
 
 # ── E13 — üres repó ──────────────────────────────────────────────────────────
 
+def _round_lists(ctx, root, env, problems):
+    """A kör (`next --round`) a lista-választ a tárolt alakjában számolja tovább (élő próba: a `test_categories`
+    szövege karakterenként bomlott, `run_command.u` lett); a `planned` sor indoka a nyelv válasza. A végén az
+    állapot törölve (a hívó újra végigjár)."""
+    alespec(ctx, root, "setup-engine", "reset", env=env)
+    for qid, val in (("vcs", "git"), ("main_branch", "main"), ("branch_naming", "ok"), ("provider", "local"),
+                     ("merge_type", "squash"), ("overview", "x"), ("language", "Java 21"), ("runtime", "ok"),
+                     ("framework", "Spring Boot"), ("package_manager", "ok"), ("build_tool", "ok"),
+                     ("containerization", "—"), ("test_framework", "ok")):
+        alespec(ctx, root, "setup-engine", "answer", qid, val, env=env)
+    r = alespec(ctx, root, "setup-engine", "next", "--json", "--round", env=env)
+    try:
+        views = json.loads(r.stdout)["round"]
+    except (ValueError, KeyError):
+        problems.append(f"a kör kimenete nem JSON: {r.stdout[:160]}")
+        return
+    ids = [v["id"] for v in views]
+    if "run_command.unit" not in ids or any(i in ("run_command.u", "run_command.n") for i in ids):
+        problems.append(f"a kör a kategória-listát nem a tárolt alakban számolta: {ids}")
+    row = next((v for v in views if v["id"] == "run_command.unit"), {})
+    if row.get("recommendation") != "planned — mvn -q test" or "Java 21" not in (row.get("reason") or ""):
+        problems.append(f"a kör `planned` sora vagy indoka hibás: {row}")
+    alespec(ctx, root, "setup-engine", "reset", env=env)
+
+
 def _engine_empty_repo(ctx):
     """E13 — üres repó (csak `README.md`), a nyelv `Java`: a beállítás végigér, a teszt-sor és a verzió-szinkron
     `planned — <a Maven parancs>`, próba nem fut rájuk, a záró üzenet felsorolja; a `conventions-check.py planned`
@@ -154,17 +180,28 @@ def _engine_empty_repo(ctx):
     if err:
         return Result("fail", err)
     (root / "VERSION").write_text("0.1.0\n", encoding="utf-8")
+    (root / "docs").mkdir(exist_ok=True)                 # az API-leíró a név közepén „openapi” (élő próba)
+    (root / "docs" / "time-service-openapi.yaml").write_text("openapi: 3.0.3\n", encoding="utf-8")
     path, log = _stub_bin(ctx, ("mvn",))
     env = {"PATH": path}
-    answers = dict(BASE_ANSWERS, vcs="git", provider="local", language="Java", runtime="JVM 21",
-                   framework="Spring Boot", package_manager="Maven", build_tool="Maven", test_framework="JUnit 5")
+    # a nyelv a kérdés kérte alakban (a fő nyelv, a többi zárójelben) — élő próba: a „Java 21” nem ismerte fel;
+    # a futtatókörnyezet, a csomagkezelő, a build és a teszt-keret ajánlása a nyelv stackjéből jön
+    answers = dict(BASE_ANSWERS, vcs="git", provider="local", language="Java 21 (SQL)", framework="Spring Boot")
     recs, err = _walk(ctx, root, answers, env=env)
     if err:
         problems.append(err)
+    want = {"runtime": "JVM", "package_manager": "Maven", "build_tool": "Maven", "test_framework": "JUnit 5"}
+    got = {k: recs.get(k) for k in want}
+    if got != want:
+        problems.append(f"üres repóban a stack-kérdések ajánlása nem a nyelvből jött: {got}")
+    if recs.get("ref_api") != "docs/time-service-openapi.yaml":
+        problems.append(f"az API-leírót nem ismerte fel: {recs.get('ref_api')!r}")
     if recs.get("run_command.unit") != "planned — mvn -q test":
         problems.append(f"az üres repó teszt-sora nem `planned`: {recs.get('run_command.unit')!r}")
     if not str(recs.get("version_sync") or "").startswith("planned — mvn"):
         problems.append(f"az üres repó verzió-szinkronja nem `planned`: {recs.get('version_sync')!r}")
+    _round_lists(ctx, root, env, problems)
+    _walk(ctx, root, answers, env=env)
     r = alespec(ctx, root, "setup-engine", "render", env=env)
     expect(r, 0, problems=problems, label="render")
     r = alespec(ctx, root, "setup-engine", "check", env=env)
@@ -195,6 +232,23 @@ def _engine_empty_repo(ctx):
     expect(r, 1, "planned", "/as-project-setup versioning", problems=problems, label="a 09 kapuja")
     if (root / "VERSION").read_text(encoding="utf-8").strip() != "0.1.0":
         problems.append("a tervezett sor mellett a VERSION mégis lépett")
+    # egy `knowledge-base` példány mellett a tudásbázis sora nem `—`: a motor nem ajánl, a gyökéroldalt kéri
+    kb = root / ".alespec-plugins" / "09-knowledge-base"
+    kb.mkdir(parents=True, exist_ok=True)
+    (kb / "config.json").write_text('{"plugin": "knowledge-base", "enabled": true}\n', encoding="utf-8")
+    alespec(ctx, root, "setup-engine", "next", "--section", "references", env=env)
+    for qid in ("ref_lld", "ref_hld", "ref_api", "ref_api_guideline", "ref_db", "ref_external"):
+        alespec(ctx, root, "setup-engine", "answer", qid, "docs/lld.md" if qid == "ref_lld" else "—", env=env)
+    r = alespec(ctx, root, "setup-engine", "next", "--json", env=env)
+    try:
+        view = json.loads(r.stdout)
+        if view.get("id") != "ref_kb" or view.get("recommendation") is not None or \
+                "knowledge-base" not in (view.get("reason") or ""):
+            problems.append(f"a knowledge-base példány mellett a tudásbázis sora mégis ajánlott: {view}")
+    except ValueError:
+        problems.append(f"a tudásbázis kérdése nem JSON: {r.stdout[:160]}")
+    alespec(ctx, root, "setup-engine", "reset", env=env)
+    shutil.rmtree(kb)
     for lang in ("hu", "en"):
         skills = ROOT / "prompts" / f"skills-{lang}"
         if "conventions-check.py planned" not in (skills / "01-add-cycles.md").read_text(encoding="utf-8"):
@@ -212,6 +266,40 @@ def _engine_empty_repo(ctx):
         n = len(qf.read_text(encoding="utf-8").splitlines()) if qf else 0
         if not qf or n > 445:
             problems.append(f"{lang}: a telepített as-quick-flow {n} sor (> 445, vagy hiányzik)")
+    return done(ctx, problems)
+
+
+def _engine_plugins_only_refs(ctx):
+    """A `plugins-only` félkész `conventions.md` referencia-sorai (a `plugin setup` írta: LLD, HLD, tudásbázis,
+    Confluence-mappa) a motor ajánlásai, „a meglévő conventions.md sorából” indokkal — élő próba: a motor `—`-t
+    ajánlott, ami a renderben felülírta volna a plugin sorát."""
+    problems = []
+    root, err = install(ctx, "en")
+    if err:
+        return Result("fail", err)
+    lld, hld = "https://x.atlassian.net/wiki/spaces/D/pages/1/LLD", "https://x.atlassian.net/wiki/spaces/D/pages/2/HLD"
+    kb, pub = "https://x.atlassian.net/wiki/spaces/KB/overview", "https://x.atlassian.net/wiki/spaces/D/folder/3/demo"
+    (root / "conventions.md").write_text(
+        "# Project conventions\n\n**Conventions format:** 9\n**Setup state:** plugins-only\n\n## Project references\n\n"
+        f"- **LLD (Low Level Design):** {lld}\n- **HLD (High Level Design):** {hld}\n"
+        f"- **Company knowledge base:** {kb}\n- **Generated docs in Confluence:** {pub}\n", encoding="utf-8")
+    alespec(ctx, root, "setup-engine", "next", "--section", "references")
+    got = {}
+    for _ in range(3):
+        r = alespec(ctx, root, "setup-engine", "next", "--json", "--round")
+        try:
+            views = json.loads(r.stdout).get("round") or []
+        except ValueError:
+            break
+        for v in views:
+            got[v["id"]] = (v["recommendation"], v["reason"])
+            alespec(ctx, root, "setup-engine", "answer", v["id"], "ok")
+        if not views:
+            break
+    for qid, want in (("ref_lld", lld), ("ref_hld", hld), ("ref_kb", kb), ("ref_confluence", pub)):
+        rec, why = got.get(qid, (None, ""))
+        if rec != want or "conventions.md" not in (why or ""):
+            problems.append(f"{qid}: az ajánlás nem a meglévő sor: {rec!r} ({why!r})")
     return done(ctx, problems)
 
 
@@ -527,6 +615,7 @@ def _cg_workdir(ctx):
 CASES = [
     ("setup-engine/two-modules", _engine_two_modules),
     ("setup-engine/empty-repo", _engine_empty_repo),
+    ("setup-engine/plugins-only-refs", _engine_plugins_only_refs),
     ("setup-engine/stacks", _engine_stacks),
     ("conventions-check/upgrade-9", _cc_upgrade_9),
     ("run-tests/workdir", _rt_workdir),

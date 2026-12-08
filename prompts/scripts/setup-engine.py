@@ -351,13 +351,21 @@ def detect(root):
             refs.setdefault("lld", rel)
         elif "hld" in name or "high-level" in name or "architecture" in name:
             refs.setdefault("hld", rel)
-        elif name.startswith(("openapi", "swagger")):
-            refs.setdefault("api", rel)
+        elif ("openapi" in name or "swagger" in name) and name.endswith((".yaml", ".yml", ".json")):
+            refs.setdefault("api", rel)            # a név közepén is (`time-service-openapi.yaml`, élő próba)
         elif name.endswith(".sql") or "schema" in name:
             refs.setdefault("db", rel)
-    for p in list(root.glob("openapi*")) + list(root.glob("swagger*")):
+    for p in sorted(list(root.glob("*openapi*.y*ml")) + list(root.glob("*openapi*.json"))
+                    + list(root.glob("*swagger*.y*ml")) + list(root.glob("*swagger*.json"))):
         refs.setdefault("api", p.name)
     f["refs"] = refs
+    # egy `knowledge-base` példány a `Company knowledge base` sorát olvassa: ilyenkor a sor nem `—`
+    f["kb_instance"] = any('"knowledge-base"' in _read(c) for c in (root / ".alespec-plugins").glob("*/config.json"))
+    # a meglévő `conventions.md` sorai (a `plugins-only` félkész fájlban a pluginok írták az LLD / HLD / tudásbázis /
+    # Confluence sorát): a referencia-kérdések ezt ajánlják, különben a `—` válasz felülírná
+    conv = root / "conventions.md"
+    f["conv_lines"] = {m.group(1).strip(): m.group(2).strip()
+                       for m in re.finditer(r"^- \*\*([^*]+):\*\* (.+)$", _read(conv), re.M)} if conv.is_file() else {}
     f["top_dirs"] = sorted(p.name for p in root.iterdir() if p.is_dir() and not p.name.startswith(".")
                            and p.name not in ("node_modules", "test-runs", "export"))
     readme = _read(root / "README.md")
@@ -555,12 +563,58 @@ def Q(qid, group, check, default=None, when=None, table=None, section=None, opti
 _STACK_ALIASES = {"unit_command": "command", "unit_glob": "glob"}
 
 
-def _stack(f, key, fallback="—"):
-    return (f.get("stack") or {}).get(_STACK_ALIASES.get(key, key)) or fallback
+def lang_stack_key(a):
+    """A nyelv válaszának stackje (`LANGUAGE_STACKS` kulcsa) — a válasz első szavából is („Java 21 (SQL)” → `java`,
+    a kérdés maga kéri a zárójeles mellék-nyelveket); vagy None."""
+    s = (a.get("language") or "").strip().lower()
+    if s in LANGUAGE_STACKS:
+        return LANGUAGE_STACKS[s]
+    m = re.match(r"[a-z#.+]+", s)
+    return LANGUAGE_STACKS.get(m.group(0)) if m else None
+
+
+LANGUAGE_DERIVED = ("runtime", "package_manager", "build_tool", "test_framework")
+
+
+def _stack(f, key, fallback="—", a=None):
+    """A felismert stack értéke; üres repóban (nincs modul) a nyelv válaszának stack-alapértéke; vagy `fallback`."""
+    v = (f.get("stack") or {}).get(_STACK_ALIASES.get(key, key))
+    if not v and a is not None and not f.get("modules"):
+        k = lang_stack_key(a)
+        v = STACK_DEFAULTS[k].get(key) if k else None
+    return v or fallback
 
 
 def _vcs(a):
     return a.get("vcs") == "git"
+
+
+# a keret állandó alapértékei: az ajánlás indoka nem „a repóból felismerve” (élő próba: a `0.1.0` verzió és a
+# `squash` is felismertnek látszott)
+FIXED_DEFAULTS = {"branch_naming", "merge_type", "run_env", "https", "local_tls", "issue_target", "issue_repo",
+                  "gitignore_test_runs", "skip_pr_validation", "trial_mode", "dev_deploy_route", "deploy_rollout"}
+
+
+def _fixed_default(qid, facts):
+    base = qid.split(".", 1)[0]
+    if base in FIXED_DEFAULTS:
+        return True
+    if base == "version":
+        return not facts.get("version_file") and not (facts.get("stack") or {}).get("version")
+    if base == "deploy_conditions":
+        return not facts.get("deploy_globs")
+    return False
+
+
+CONV_REFS = {"ref_lld": "lld", "ref_hld": "hld", "ref_kb": "kb", "ref_confluence": "confluence"}
+
+
+def _conv_ref(f, key):
+    """A meglévő `conventions.md` referencia-sorának értéke (egy plugin írta), ha valódi mutató; vagy None."""
+    v = (f.get("conv_lines") or {}).get(L(key)) or ""
+    if not v or v in ("—", "-", "`—`") or _is_undecided(v.strip("`")) or v.startswith(("<", "_")):
+        return None
+    return v
 
 
 def static_questions():
@@ -578,13 +632,13 @@ def static_questions():
           when=_vcs, options=("squash", "merge commit", "rebase"), section="review_and_merge"),
         Q("overview", "stack", v_text(), lambda f, a: f.get("readme_first")),
         Q("language", "stack", v_text(), lambda f, a: _stack(f, "language", None)),
-        Q("runtime", "stack", v_text(), lambda f, a: _stack(f, "runtime")),
+        Q("runtime", "stack", v_text(), lambda f, a: _stack(f, "runtime", a=a)),
         Q("framework", "stack", v_text(), lambda f, a: _stack(f, "framework")),
-        Q("package_manager", "stack", v_text(), lambda f, a: _stack(f, "package_manager")),
-        Q("build_tool", "stack", v_text(), lambda f, a: _stack(f, "build_tool")),
+        Q("package_manager", "stack", v_text(), lambda f, a: _stack(f, "package_manager", a=a)),
+        Q("build_tool", "stack", v_text(), lambda f, a: _stack(f, "build_tool", a=a)),
         Q("containerization", "stack", v_text(),
           lambda f, a: "Docker" + (" + Docker Compose" if f["compose"] else "") if f["docker"] else "—"),
-        Q("test_framework", "tests", v_text(), lambda f, a: _stack(f, "test_framework", None)),
+        Q("test_framework", "tests", v_text(), lambda f, a: _stack(f, "test_framework", None, a=a)),
         Q("test_categories", "tests", v_list, lambda f, a: ", ".join(default_categories(f)), multi=True),
         # (a kategóriánkénti parancs, környezet és glob a `dynamic_questions`-ben)
         Q("implement_checks", "checks", v_checks,
@@ -595,14 +649,14 @@ def static_questions():
         Q("architecture", "architecture", v_arch, lambda f, a: None),
         Q("arch_model", "architecture", v_text(False), lambda f, a: "—",
           when=lambda a: not (a.get("architecture") or {}).get("none")),
-        Q("ref_lld", "refs", v_lld, lambda f, a: f["refs"].get("lld")),
-        Q("ref_hld", "refs", v_ref, lambda f, a: f["refs"].get("hld") or "—"),
+        Q("ref_lld", "refs", v_lld, lambda f, a: _conv_ref(f, "lld") or f["refs"].get("lld")),
+        Q("ref_hld", "refs", v_ref, lambda f, a: _conv_ref(f, "hld") or f["refs"].get("hld") or "—"),
         Q("ref_api", "refs", v_ref, lambda f, a: f["refs"].get("api") or "—"),
         Q("ref_api_guideline", "refs", v_ref, lambda f, a: "—"),
         Q("ref_db", "refs", v_ref, lambda f, a: f["refs"].get("db") or "—"),
         Q("ref_external", "refs", v_ref, lambda f, a: "—"),
-        Q("ref_kb", "refs", v_ref, lambda f, a: "—"),
-        Q("ref_confluence", "refs", v_ref, lambda f, a: "—"),
+        Q("ref_kb", "refs", v_ref, lambda f, a: _conv_ref(f, "kb") or (None if f.get("kb_instance") else "—")),
+        Q("ref_confluence", "refs", v_ref, lambda f, a: _conv_ref(f, "confluence") or "—"),
         Q("test_conventions", "test_conventions", v_test_conventions, lambda f, a: None),
         # ── a javasolt értékes tábla (T-sorok; `undecided` mondható) ──
         Q("report", "report", v_report, lambda f, a: UNDECIDED, table="T02"),
@@ -699,7 +753,7 @@ def stack_for(cat, a):
     if m:
         return m["stack"]
     if not _FACTS.get("modules") and cat == (_cats(a) or [None])[0]:
-        key = LANGUAGE_STACKS.get((a.get("language") or "").strip().lower())
+        key = lang_stack_key(a)
         if key:
             return dict(STACK_DEFAULTS[key], key=key, missing="build")
     return None
@@ -867,8 +921,18 @@ def recommend(q, facts, answers, proposals):
     if q["default"] is None:
         return None, ui("se_reason_none")
     value = q["default"](facts, answers)
+    if q["id"] == "ref_kb" and value is None:
+        return None, ui("se_reason_kb_instance")
+    if q["id"] in CONV_REFS and value and value == _conv_ref(facts, CONV_REFS[q["id"]]):
+        return value, ui("se_reason_conventions")
+    if _fixed_default(q["id"], facts):
+        return value, ui("se_reason_default")
     if q["id"] == "provider" and facts.get("provider_installed"):
         return value, ui("se_reason_provider_installed")
+    derived = q["id"] in LANGUAGE_DERIVED and not (facts.get("stack") or {}).get(q["id"])
+    planned = q["id"].split(".", 1)[0] in ("run_command", "test_glob", "version_sync") and not facts.get("modules")
+    if (derived or planned) and value not in (None, "—", UNDECIDED):
+        return value, ui("se_reason_language", language=answers.get("language") or "—")
     return value, (ui("se_reason_detected") if value not in (None, "—", UNDECIDED) else ui("se_reason_default"))
 
 
@@ -1502,6 +1566,7 @@ def main(argv=None):
     n.add_argument("--section", action="append", default=[])
     n.add_argument("--update", action="store_true")
     n.add_argument("--json", action="store_true")
+    n.add_argument("--round", type=int, nargs="?", const=5, default=0, metavar="N")
     an = sub.add_parser("answer")
     an.add_argument("id", nargs="?", help=ui("se_h_id"))
     an.add_argument("value", nargs="?")
@@ -1548,6 +1613,8 @@ def cmd_next(root, state, args):
         print(json.dumps(data, ensure_ascii=False) if args.json else ui("se_all_answered"))
         return 0
     proposals, warns = load_proposals(root)
+    if args.round and args.round > 1:
+        return print_round(root, state, args, proposals, warns)
     view = question_view(q, _FACTS, state["answers"], proposals, remaining)
     if q["id"] == "upgrade":
         view["context"] += "\n" + "\n".join(upgrade_plan(root))
@@ -1563,6 +1630,49 @@ def cmd_next(root, state, args):
         if view["recommendation"] is not None:
             print("  " + ui("se_recommend", value=view["recommendation"], why=view["reason"]))
         print("  " + ui("se_answer_how", id=view["id"], remaining=remaining))
+    return 0
+
+
+def next_round(root, state, proposals, size):
+    """Egy kérdés-kör (`next --round N`): a soron következő legfeljebb N kérdés. A következőt úgy számolja, mintha az
+    előző az ajánlásával lenne megválaszolva (egy másolaton — az állapot nem változik); ajánlás nélküli kérdésnél a
+    kör véget ér. A modell a válaszokat sorban adja vissza (`answer`); ha egy válasz eltér az ajánlástól, a következő
+    `next` a valódi válaszokból számol újra."""
+    sim = json.loads(json.dumps(state))
+    views = []
+    while len(views) < size:
+        q, remaining = next_question(root, sim)
+        if q is None:
+            break
+        view = question_view(q, _FACTS, sim["answers"], proposals, remaining)
+        if q["id"] == "upgrade":
+            view["context"] += "\n" + "\n".join(upgrade_plan(root))
+        views.append(view)
+        if view["recommendation"] is None:
+            break
+        try:                                  # a tárolt alak, mint az `answer` után (a lista lista, nem szöveg)
+            sim["answers"][q["id"]] = q["check"](view["recommendation"], sim["answers"])
+        except Bad:
+            break
+    return views
+
+
+def print_round(root, state, args, proposals, warns):
+    views = next_round(root, state, proposals, args.round)
+    _q, remaining = next_question(root, json.loads(json.dumps(state)))
+    if args.json:
+        print(json.dumps({"round": views, "remaining": remaining}, ensure_ascii=False, indent=2))
+        return 0
+    for w in warns:
+        print("⚠ " + w)
+    for view in views:
+        print(f"[{view['id']}] {view['question']}")
+        print(f"  {view['context']}")
+        if view["options"]:
+            print("  " + ui("se_options", options=" · ".join(view["options"])))
+        if view["recommendation"] is not None:
+            print("  " + ui("se_recommend", value=view["recommendation"], why=view["reason"]))
+    print(ui("se_round_how", count=len(views), remaining=remaining))
     return 0
 
 

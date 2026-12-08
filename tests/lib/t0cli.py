@@ -728,6 +728,23 @@ def _setup_engine(ctx):
     half.write_text(json.dumps(dict(list(SETUP_SHEET.items())[:10]), ensure_ascii=False), encoding="utf-8")
     r = alespec(ctx, root, "setup-engine", "next")
     expect(r, 0, "[vcs]", "Ajánlás: git", problems=problems, label="next")
+    # egy kör (élő Copilot-próba: egyesével 32 kérdés): legfeljebb öt kérdés, a későbbiek az ajánlásokból;
+    # az állapot nem változik
+    r = alespec(ctx, root, "setup-engine", "next", "--json", "--round")
+    try:
+        views = json.loads(r.stdout)["round"]
+        ids = [v["id"] for v in views]
+        if len(ids) != 5 or ids[0] != "vcs" or "main_branch" not in ids:
+            problems.append(f"a kör nem az első öt kérdés: {ids}")
+        # a keret állandó alapértéke nem „a repóból felismerve” (élő próba: a `0.1.0`, a `squash`)
+        why = {v["id"]: v["reason"] for v in views}
+        if why.get("merge_type") != "a keret alapértéke" or why.get("vcs") != "a repóból felismerve":
+            problems.append(f"az ajánlás indoka hibás: {why}")
+    except (ValueError, KeyError):
+        problems.append(f"a kör kimenete nem JSON: {r.stdout[:160]}")
+    state = json.loads((root / ".alespec-requests" / "setup-state.json").read_text(encoding="utf-8"))
+    if state["answers"]:
+        problems.append(f"a kör megválaszolt kérdést hagyott az állapotban: {list(state['answers'])}")
     r = alespec(ctx, root, "setup-engine", "answer", "architecture", "undecided")
     expect(r, 2, "most kell dönteni", problems=problems, label="a mag nem undecided")
     # a modell javaslat-fájlja (M1–M7): az érvényes bejegyzés ajánlás, a sémán kívüli kimarad

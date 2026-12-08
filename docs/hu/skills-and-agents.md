@@ -48,7 +48,7 @@ A segéd-skillek mellett a projekt gyökerében egy parancssor is fut — ezek a
 |---|---|
 | `./alespec help` | a parancsok listája a projekt nyelvén |
 | `./alespec plugin list` · `setup <kód>` · `update <példány>` · `check [--all]` · `enable` · `disable` · `rename` · `delete` | a plugin-példányok kezelése ([Pluginok](plugins.md#instances)) — a régi `/as-project-setup plugins` helyett |
-| `./alespec setup-engine next` · `answer` · `table` · `render` · `check` · `finish` · `status` · `reset` | a beállítás motorja: ezt hívja az `/as-project-setup`; kézzel ritkán kell (a `status` megmutatja, hol tart egy megszakított beállítás) |
+| `./alespec setup-engine next` · `answer` · `table` · `render` · `check` · `finish` · `status` · `reset` | a beállítás motorja: ezt hívja az `/as-project-setup` (`next --round`: egy kör, legfeljebb öt kérdés); kézzel ritkán kell (a `status` megmutatja, hol tart egy megszakított beállítás) |
 | `./alespec doctor` | a telepítés és a beállítás állapota, minden hiba alatt a javító paranccsal |
 | `./alespec secrets` | a példányok szükséges titok-nevei és hogy be vannak-e állítva (érték soha) |
 | `./alespec test <kategória> [local\|remote]` | a `/as-run-tests` gépies része |

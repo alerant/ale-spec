@@ -48,7 +48,7 @@ Next to the helper skills a command line runs in the project root too — these 
 |---|---|
 | `./alespec help` | the list of commands in the project's language |
 | `./alespec plugin list` · `setup <code>` · `update <instance>` · `check [--all]` · `enable` · `disable` · `rename` · `delete` | managing the plugin instances ([Plugins](plugins.md#instances)) — instead of the old `/as-project-setup plugins` |
-| `./alespec setup-engine next` · `answer` · `table` · `render` · `check` · `finish` · `status` · `reset` | the setup engine: `/as-project-setup` calls it; rarely needed by hand (`status` shows where an interrupted setup stands) |
+| `./alespec setup-engine next` · `answer` · `table` · `render` · `check` · `finish` · `status` · `reset` | the setup engine: `/as-project-setup` calls it (`next --round`: one round, at most five questions); rarely needed by hand (`status` shows where an interrupted setup stands) |
 | `./alespec doctor` | the state of the installation and the setup, with the fixing command under every error |
 | `./alespec secrets` | the secret names the instances need and whether they are set (never a value) |
 | `./alespec test <category> [local\|remote]` | the mechanical part of `/as-run-tests` |
