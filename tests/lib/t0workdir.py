@@ -204,7 +204,11 @@ def _engine_empty_repo(ctx):
     _walk(ctx, root, answers, env=env)
     r = alespec(ctx, root, "setup-engine", "render", env=env)
     expect(r, 0, problems=problems, label="render")
+    (root / ".alespec-secrets").mkdir(exist_ok=True)      # a titok-betöltés jelzése nem a ✓ sor részlete
+    (root / ".alespec-secrets" / "local.env").write_text("DEMO_TOKEN=x\n", encoding="utf-8")
     r = alespec(ctx, root, "setup-engine", "check", env=env)
+    if ".alespec-secrets/:" in (r.stdout or ""):
+        problems.append("a check egy ✓ sor részleteként a betöltött titkok neveit mutatja (élő próba: üresnek olvasták)")
     if log.is_file() and log.read_text(encoding="utf-8").strip():
         problems.append(f"a próba a tervezett sorra is futott: {log.read_text(encoding='utf-8')!r}")
     r = alespec(ctx, root, "setup-engine", "finish", env=env)

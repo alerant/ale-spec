@@ -767,6 +767,8 @@ def _setup_engine(ctx):
         problems.append("a folytatás felülírta a korábbi válaszokat")
     r = alespec(ctx, root, "setup-engine", "table")
     expect(r, 0, "| T06 |", "NEM ALKALMAZVA", problems=problems, label="table")
+    if re.search(r'\{"|\[\]|\[\{', r.stdout or ""):
+        problems.append("a tábla nyers JSON-t mutat (élő próba: a riport, a verzió-szinkron, a listák)")
     pending = root / ".alespec-requests" / "conventions-pending.md"
     if "**Dátum:**" not in (pending.read_text(encoding="utf-8") if pending.is_file() else ""):
         problems.append("a conventions-pending.md nem a Dátum-sorral készült")

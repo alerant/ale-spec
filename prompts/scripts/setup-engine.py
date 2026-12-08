@@ -1404,7 +1404,9 @@ def probes(root, a):
 
 
 def _last(msg):
-    lines = [x for x in msg.splitlines() if x.strip()]
+    """A kimenet utolsó érdemi sora. A titok-betöltés jelzése (`.alespec-secrets/: <nevek>` — a betöltött nevek,
+    a stderr-en) nem az: élő próbán a modell üres titkoknak olvasta."""
+    lines = [x for x in msg.splitlines() if x.strip() and not re.match(r"^\.alespec-(secrets|env)/: ", x.strip())]
     return lines[-1][:200] if lines else ""
 
 
@@ -1536,6 +1538,33 @@ def write_pending(root, state, table_rows):
     return p
 
 
+def shown(value):
+    """A tárolt válasz a válasz-alakjában (a tábla és a mentés üzenete — nem nyers JSON): a riport-sorok
+    `a | b | c | d | e; …`, a verzió-szinkron `<mappa>: <parancs>; …`, a deploy-feltételek `<glob> — <ok>; …`,
+    a gyors ellenőrzések `<név>=<parancs>, …`, egy üres lista `none`."""
+    if isinstance(value, str):
+        return value
+    if isinstance(value, dict) and "required" in value:
+        if not value["required"]:
+            return f"no — {value.get('reason') or '—'}"
+        return "; ".join(" | ".join(r) for r in value.get("rows") or [])
+    if isinstance(value, list):
+        if not value:
+            return "none"
+        parts = []
+        for x in value:
+            if isinstance(x, dict) and "name" in x and "cmd" in x:
+                parts.append(f"{x['name']}={x['cmd']}")
+            elif isinstance(x, dict) and "cmd" in x:
+                parts.append(f"{x['wd']}: {x['cmd']}" if x.get("wd") else x["cmd"])
+            elif isinstance(x, dict) and "glob" in x:
+                parts.append(f"{x['glob']} — {x['why']}")
+            else:
+                parts.append(x if isinstance(x, str) else json.dumps(x, ensure_ascii=False))
+        return "; ".join(parts)
+    return json.dumps(value, ensure_ascii=False)
+
+
 def table_rows(state):
     facts, a = _FACTS, state["answers"]
     if state.get("update"):
@@ -1551,9 +1580,8 @@ def table_rows(state):
             value, why = a[q["id"]], ui("se_reason_answered")
         else:
             value, why = recommend(q, facts, a, proposals)
-        shown = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
         rows.append(f"| {q['table']} | {ui('se_q_' + q['id'].split('.', 1)[0], category='')} | "
-                    f"{_cell(shown)} | {_cell(why)} |")
+                    f"{_cell(shown(value))} | {_cell(why)} |")
     return rows
 
 
@@ -1752,8 +1780,7 @@ def answer_one(root, state, qid, raw, as_json, quiet=False):
     if as_json:
         print(json.dumps({"id": q["id"], "value": value}, ensure_ascii=False))
     else:
-        print(ui("se_saved", id=q["id"], value=value if isinstance(value, str) else json.dumps(value,
-                                                                                            ensure_ascii=False)))
+        print(ui("se_saved", id=q["id"], value=shown(value)))
     return 0
 
 
