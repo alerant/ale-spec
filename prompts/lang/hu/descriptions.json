@@ -1,5 +1,5 @@
 {
-  "as-project-setup": "alespec 00 — projekt-beállítás: a conventions.md, egy szakasza (/as-project-setup <szakasz> <kérés>), a plugin-példányok (plugins), frissítés.",
+  "as-project-setup": "alespec 00 — projekt-beállítás: a motor kérdez, a modell javasol; a conventions.md, egy szakasza (/as-project-setup <szakasz> <kérés>), frissítés.",
   "as-add-cycles": "alespec 01 — a ciklusok (roadmap) tervezése: új ciklus, egy tervezett tétel indítása, egy ciklus elvetése; HLD/LLD-ből vagy brainstormból.",
   "as-write-spec": "alespec 02 — a ciklus spec.md-je a roadmapból: üzleti viselkedés, DoD, tesztesetek; kérdésekkel és feltevésekkel.",
   "as-write-code-plan": "alespec 03a — a terv kód-fele, ha a spec.md Tervezésre kész: koordináták, tervezett módosítások, architektúra, konfiguráció.",

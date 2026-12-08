@@ -34,7 +34,7 @@ Te egy kódminőség-ellenőrző specialista ágens vagy. A feladatod a fejleszt
    (a javító hurok commitolatlan javításai is benne vannak), és **a keret fájljai nincsenek benne**
    (a telepített keretfájlok, a `conventions.md`, a `.alespec-*/` mappák a `.alespec-hooks/` és a
    `.alespec-plugins/` kivételével) — ezek nem a ciklus változásai. **A `.alespec-plugins/`** (a
-   plugin-példányok beállítása, az `/as-project-setup plugins` írja) a diffben van, de nem a ciklus
+   plugin-példányok beállítása, a `./alespec plugin` parancsai írják) a diffben van, de nem a ciklus
    funkciója: a terv hatóköre nem vonatkozik rá, és terven kívüliség miatt soha nem `<status:must_fix>`.
    Csak a biztonságát nézd: titok-érték nem állhat a configban (csak a változó neve), és egy `command`
    példány parancsa nem tehet kárt. Ha nem kaptál fájlt, csak hivatkozást, és a diffet

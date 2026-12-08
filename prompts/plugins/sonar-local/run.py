@@ -67,7 +67,7 @@ REPORT_NAME = "sonar-report.md"
 LOG_NAME = "scanner.log"
 NO_RUNTIME = ("Install podman (recommended) or docker, then run the validation again. If no container "
               "runtime can be installed on this machine, use the sonar-remote plugin with an existing Sonar "
-              "server instead: `install-plugin sonar-remote`, then `/as-project-setup plugins` (a new "
+              "server instead: `install-plugin sonar-remote`, then `./alespec plugin setup sonar-remote` (a new "
               "sonar-remote instance; disable or remove this one).")
 
 
@@ -83,7 +83,7 @@ class Fatal(Exception):
 # ── settings and machine state ──────────────────────────────────────────────────
 
 def setup_hint(ctx):
-    return f"Fix the settings with `/as-project-setup {ctx.instance}`."
+    return f"Fix the settings with `./alespec plugin update {ctx.instance}`."
 
 
 def flag(s, name):

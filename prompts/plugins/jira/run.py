@@ -70,7 +70,7 @@ merge); " is put in front.
 
 Errors: the server unreachable, an HTTP error, no key, an unknown transition name -> `SKIPPED`
 with the reason (the token is never printed; every secret read is masked in the answer and the
-reports). Missing or invalid settings -> `FAIL_FATAL` with `/as-project-setup <instance>`.
+reports). Missing or invalid settings -> `FAIL_FATAL` with `./alespec plugin update <instance>`.
 
 action: check — the settings complete and the secrets set -> PASS, else FAIL_FATAL naming the
 variable. With `skip_in_ci` on a CI runner it passes; with `only_in_ci` off a CI runner a
@@ -171,7 +171,7 @@ def outcome(root, cycle_dir, point):
 
 
 def setup_hint(ctx):
-    return f"Run /as-project-setup {ctx.instance} to fix the settings in .alespec-plugins/{ctx.instance}/config.json."
+    return f"Run ./alespec plugin update {ctx.instance} to fix the settings in .alespec-plugins/{ctx.instance}/config.json."
 
 
 def settings_problem(s):

@@ -15,7 +15,7 @@ Settings (`plugin_settings`, defaults in plugin.json):
   only_in_ci    true: SKIPPED outside CI
 
 Answer: exit code 0 -> PASS; any other exit code -> FAIL_FIXABLE with one item and the full
-output in `command-output.log`; no `cmd` -> FAIL_FATAL (`/as-project-setup <instance>`).
+output in `command-output.log`; no `cmd` -> FAIL_FATAL (`./alespec plugin update <instance>`).
 `action: check`: `cmd` is set and its program is found (on PATH, or as a path) -> PASS.
 
 Stable id: `cmd:<instance>:<8 hex of the command line's sha1>` — it depends on the instance
@@ -43,7 +43,7 @@ BUILTINS = {"cd", "exit", "true", "false", "test", "[", "echo", "export", "set",
 
 
 def setup_hint(ctx):
-    return f"/as-project-setup {ctx.instance}" if ctx.instance else "/as-project-setup plugins"
+    return f"./alespec plugin update {ctx.instance}" if ctx.instance else "./alespec plugin setup command"
 
 
 def flag(value):

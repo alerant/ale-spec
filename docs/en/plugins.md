@@ -292,7 +292,7 @@ The exit code: `0` = go on · `1` = fixable items (at the fixable anchors: `spec
 - **A versioned contract:** the input and the answer are `contract: 1`, with a JSON schema. A plugin built for an older contract is named by the installer, not silently tolerated.
 - **One public module:** from the framework a `command` plugin may import **only** `alespec_plugin.py` (reading the input, `plugin_settings` completed with the defaults, reading and masking a secret, writing the answer). The installer rejects an import of an internal module, with the file and the line.
 - **Self-test:** on installation and on a framework update the plugin runs with an `action: check` input, with the `defaults` of its `plugin.json`, and the answer is measured against the schema. **The self-test measures the code, not the machine:** an installation fails only on an invalid answer, a crash or an internal import; if something is missing on the machine (no `podman` / `docker`, an unreachable server), the code is installed, and the output shows the next step in a warning line. `mcp` and `agent` plugins have no running self-test (a script cannot call them): for them the installer checks that the files exist and have the right shape.
-- **A new plugin version, an old config:** an update replaces the code and does not touch the instance config. A setting missing from the config is read from the default in `plugin.json` (the file stays as it is); if a new field has no default, `check` and the run are `FAIL_FATAL` with the next step (`/as-project-setup <instance>`), and `/as-project-setup` asks only the new question.
+- **A new plugin version, an old config:** an update replaces the code and does not touch the instance config. A setting missing from the config is read from the default in `plugin.json` (the file stays as it is); if a new field has no default, `check` and the run are `FAIL_FATAL` with the next step (`./alespec plugin update <instance>`), and `/as-project-setup` asks only the new question.
 
 <a id="install"></a>
 
@@ -466,7 +466,7 @@ INSTALLED CODE WITHOUT AN INSTANCE
   agent (agent, 1.1.0) — no instance
 ```
 
-A row reads `instance (code, type)`. The tree shows the anchors in use, by phase; it marks a disabled instance, an invalid anchor (with a suggested name), an invalid instance (`✗`, with the error) and code without an instance. The tree only knows the codes installed in the project; at its bottom a "MORE FACTORY PLUGINS" block gives, step by step and with the project's path, how to list and install the framework's other factory plugins from the framework repository (`install-plugin.sh --list --path <project>`, `install-plugin.sh --path <project>`, then `/as-project-setup plugins`) — `/as-project-setup` passes this block on verbatim.
+A row reads `instance (code, type)`. The tree shows the anchors in use, by phase; it marks a disabled instance, an invalid anchor (with a suggested name), an invalid instance (`✗`, with the error) and code without an instance. The tree only knows the codes installed in the project; at its bottom a "MORE FACTORY PLUGINS" block gives, step by step and with the project's path, how to list and install the framework's other factory plugins from the framework repository (`install-plugin.sh --list --path <project>`, `install-plugin.sh --path <project>`, then `./alespec plugin setup <code>`).
 
 <a id="new-plugin"></a>
 
@@ -674,13 +674,13 @@ If the report is missing or on a wrong path, Sonar sees `0%` coverage, and the c
 | symptom | cause | what to do |
 |---|---|---|
 | `FAIL_FATAL`: no `podman` / `docker` (`sonar-local`) | the local container needs a container runtime | install one, or switch to `sonar-remote` ([above](#sonar-remote)) |
-| `FAIL_FATAL`: the server did not start in time (`sonar-local`) | the first start (pulling the image, starting the server) is slow, or memory is short | run again; on a slow machine raise `startup_timeout` (`/as-project-setup 01-sonar-local`) |
+| `FAIL_FATAL`: the server did not start in time (`sonar-local`) | the first start (pulling the image, starting the server) is slow, or memory is short | run again; on a slow machine raise `startup_timeout` (`./alespec plugin update 01-sonar-local`) |
 | `FAIL_FATAL`: the server is unreachable, or `401` (`sonar-remote`) | a wrong address, the server is down, the token is missing or lacks the right | test the address: `curl <scheme>://<host>:<port><prefix>/api/system/status` → `UP`; the token in `.alespec-secrets/` under the `token_env` name |
 | `404` from the API, although in the browser Sonar lives at `…/sonar` | the server runs under a path prefix, `path_prefix` is empty | `path_prefix: "/sonar"` (no prefix in the host or the port) |
-| `FAIL_FATAL`: the scanner returned a non-zero code | the scanner command or the project-side setting is wrong (for Java often `sonar.java.binaries`) | the scanner's log in the instance's `out_dir`; fix the command: `/as-project-setup <instance>` |
+| `FAIL_FATAL`: the scanner returned a non-zero code | the scanner command or the project-side setting is wrong (for Java often `sonar.java.binaries`) | the scanner's log in the instance's `out_dir`; fix the command: `./alespec plugin update <instance>` |
 | a `qg:new_coverage` item although there are tests | Sonar does not see the coverage: the test command writes no report, writes it elsewhere, or with absolute paths | see [above](#sonar-coverage) |
 | `404` for the project in the CI | for a PR analysis the project must exist with the constant key; a private project answers `404` to an unauthorized request too | `SONAR_PROJECT_KEY`, `SONAR_ORGANIZATION` and the token's rights |
-| `SKIPPED`: "only in CI" / "skipped in CI" | by its `only_in_ci` / `skip_in_ci` setting the instance does not run in this place | intended; if it must run here, `/as-project-setup <instance>` |
+| `SKIPPED`: "only in CI" / "skipped in CI" | by its `only_in_ci` / `skip_in_ci` setting the instance does not run in this place | intended; if it must run here, `./alespec plugin update <instance>` |
 | the teardown warns: the cycle's key cannot be deleted (`sonar-local`) | the container's admin password was changed | if the container's content is not needed, delete it with its volume (the plugin creates it again), or add it as `sonar-remote`, with a token |
 
 ### `command`
@@ -711,7 +711,7 @@ The item's `id` is `cmd:<instance>:<8 hex of the command line's sha1>`: it depen
 
 | symptom | cause | what to do |
 |---|---|---|
-| `FAIL_FATAL`: no `cmd` | the instance's setup is incomplete | `/as-project-setup <instance>` |
+| `FAIL_FATAL`: no `cmd` | the instance's setup is incomplete | `./alespec plugin update <instance>` |
 | `check` is `FAIL_FATAL`: the program is not found | the command's first word is not on `PATH` and is not a path in the project | install the tool, or change the command |
 | `FAIL_FATAL`: timeout | the command runs longer than the `timeout` (1800 s by default) | raise the config's `timeout` field, or use a faster command |
 | the fix loop stops on the same item | the command still fails after the fix | `command-output.log` in the instance's `out_dir`; if the error is not in the code (environment, network), it is not a code bug |
@@ -844,7 +844,7 @@ The item's `id` is `zap:<rule id>` (the ZAP rule); the item's text lists the fir
 
 | symptom | cause | what to do |
 |---|---|---|
-| `FAIL_FATAL`: no `target_url` | the instance is not set up | `/as-project-setup <instance>` — the address of the running instance |
+| `FAIL_FATAL`: no `target_url` | the instance is not set up | `./alespec plugin update <instance>` — the address of the running instance |
 | `FAIL_FATAL`: no readable report | the target is not reachable from the container, or the image cannot be pulled | the `network` (`host` for a local target), the address, the mirror |
 | too many items | a low `fail_risk` | raise `fail_risk`, or justified `WARN` / `IGNORE` rows in a rules file — not to get green |
 
@@ -914,12 +914,12 @@ Save every raw reply as `mcp-reply-<n>.md` in the out_dir and list them all in `
 
 | symptom | cause | what to do |
 |---|---|---|
-| `FAIL_FATAL`: "MCP server `<server>` is not available in this session" | the server is not added in the platform's settings, or the session started before it was added | add it (for example into `.mcp.json`), restart the session, then `/as-project-setup <instance>` |
-| `FAIL_FATAL`: "the instance has no MCP server / tool configured" | `server` is empty, or neither `tool` nor `tools` is set | `/as-project-setup <instance>` |
-| `FAIL_FATAL`: "max_calls must be a positive whole number" | `max_calls` is not a positive whole number | `/as-project-setup <instance>` |
-| `FAIL_FATAL`: "MCP tool `<tool>` is not available on `<server>`" | a listed tool is not among the server's visible tools (a typo, or the server names it differently) | `/as-project-setup <instance>`, with the tool's name from the server's tool list |
+| `FAIL_FATAL`: "MCP server `<server>` is not available in this session" | the server is not added in the platform's settings, or the session started before it was added | add it (for example into `.mcp.json`), restart the session, then `./alespec plugin update <instance>` |
+| `FAIL_FATAL`: "the instance has no MCP server / tool configured" | `server` is empty, or neither `tool` nor `tools` is set | `./alespec plugin update <instance>` |
+| `FAIL_FATAL`: "max_calls must be a positive whole number" | `max_calls` is not a positive whole number | `./alespec plugin update <instance>` |
+| `FAIL_FATAL`: "MCP tool `<tool>` is not available on `<server>`" | a listed tool is not among the server's visible tools (a typo, or the server names it differently) | `./alespec plugin update <instance>`, with the tool's name from the server's tool list |
 | `FAIL_FATAL`: a login error with the server's message | the server's authentication expired | sign in again with your own account on the MCP server (OAuth; the framework stores no secret for it) |
-| a `⚠ <instance>:` line: the `max_calls` limit was reached | the task needed more calls than the limit | if the unread part is needed, raise `max_calls` (`/as-project-setup <instance>`) |
+| a `⚠ <instance>:` line: the `max_calls` limit was reached | the task needed more calls than the limit | if the unread part is needed, raise `max_calls` (`./alespec plugin update <instance>`) |
 | `SKIPPED`: "no model in this context" | the anchor runs without a model (`after_merge` in the central CI) | intended; for notifications there a `command` / `webhook` instance is the right tool |
 | the same problem comes back as a different item round after round | the stable-`id` rule of `instructions.md` depends on the reply's order or wording | build the `id` from the unchanging part (for example the guideline's title) |
 
@@ -984,13 +984,13 @@ Save every raw reply as `mcp-reply-<n>.md` in the out_dir and list them all in `
 
 | symptom | cause | what to do |
 |---|---|---|
-| `FAIL_FATAL`: "MCP server `<server>` is not available in this session" | the server is not added in the platform's settings, or the session started before it was added | add it (for example into `.mcp.json`), restart the session, sign in, then `/as-project-setup <instance>` |
-| `FAIL_FATAL`: "the instance has no MCP server / tool configured" | `server` is empty, or the `tools` list is empty | `/as-project-setup <instance>` |
-| `FAIL_FATAL`: "MCP tool `<tool>` is not available on `<server>`" | a listed tool is not among the server's visible tools (for example an old Atlassian `/v1/` tool name: `searchConfluenceUsingCql`, `getConfluencePage`) | `/as-project-setup <instance>`, with the tool's name from the server's tool list |
+| `FAIL_FATAL`: "MCP server `<server>` is not available in this session" | the server is not added in the platform's settings, or the session started before it was added | add it (for example into `.mcp.json`), restart the session, sign in, then `./alespec plugin update <instance>` |
+| `FAIL_FATAL`: "the instance has no MCP server / tool configured" | `server` is empty, or the `tools` list is empty | `./alespec plugin update <instance>` |
+| `FAIL_FATAL`: "MCP tool `<tool>` is not available on `<server>`" | a listed tool is not among the server's visible tools (for example an old Atlassian `/v1/` tool name: `searchConfluenceUsingCql`, `getConfluencePage`) | `./alespec plugin update <instance>`, with the tool's name from the server's tool list |
 | `FAIL_FATAL`: a login error with the server's message | the server's authentication expired | sign in again with your own account on the MCP server, then answer the phase's question with retry |
-| `SKIPPED`: "no company standard to review against" | `conventions.md` has no knowledge base line, and `standard_pages` is empty | `/as-project-setup references` (the `**Company knowledge base:**` line), or `standard_pages` (`/as-project-setup <instance>`) |
+| `SKIPPED`: "no company standard to review against" | `conventions.md` has no knowledge base line, and `standard_pages` is empty | `/as-project-setup references` (the `**Company knowledge base:**` line), or `standard_pages` (`./alespec plugin update <instance>`) |
 | a source anchor is `SKIPPED`, the `message` names the terms searched | the knowledge base has no page for the topic, or the search used the wrong terms | the project's focus into the instance's `instructions.md` (search terms, spaces, pages) |
-| `⚠ <instance>:` line: the `max_calls` limit reached | many given pages or many standards | raise `max_calls` (`/as-project-setup <instance>`) |
+| `⚠ <instance>:` line: the `max_calls` limit reached | many given pages or many standards | raise `max_calls` (`./alespec plugin update <instance>`) |
 
 <a id="confluence-source-pattern"></a>
 
@@ -1077,7 +1077,7 @@ Write `acceptance-report.md` in the out_dir (criterion, verdict, evidence) and l
 
 | symptom | cause | what to do |
 |---|---|---|
-| `FAIL_FATAL` / the runner stops: `subagent` is missing or invalid | the required level is not given | `/as-project-setup <instance>` — `low`, `medium` or `high` |
+| `FAIL_FATAL` / the runner stops: `subagent` is missing or invalid | the required level is not given | `./alespec plugin update <instance>` — `low`, `medium` or `high` |
 | `FAIL_FATAL`: a needed output is missing | the task would need a command's output, but the subagent runs no commands | a `command` instance with a smaller `priority` writes it, and `instructions.md` points to it |
 | the subagent does not start on the platform | the three plugin subagents are not installed (an old installation) | reinstall the framework (`install.sh`) |
 | `SKIPPED`: "no model in this context" | the anchor runs without a model (CI) | intended |
@@ -1194,10 +1194,10 @@ The instance is bound to the anchors of the rows. Without a PR (direct merge, `0
 | `SKIPPED`: HTTP `401` / `403` | the token expired or lacks rights on the project; on Cloud the e-mail address is missing | a new token; the values of `user_env` and `token_env` |
 | `SKIPPED`: unknown transition | the `transition` name does not match a transition or target status of the workflow | the exact name from the Jira UI |
 | `⚠ <instance>: <key> (<type>) not moved: …` | the issue's workflow has no such transition now (for example for an epic) | add the transition to the workflow; or put the type into `skip_issue_types` |
-| `check` is `FAIL_FATAL`: a status is missing for an issue type | a status of `transition_map` is not in the project's workflow; the message lists the missing and the available statuses | `/as-project-setup <instance>`: only the failing rows again, with an available status; or put the type into `skip_issue_types` |
+| `check` is `FAIL_FATAL`: a status is missing for an issue type | a status of `transition_map` is not in the project's workflow; the message lists the missing and the available statuses | `./alespec plugin update <instance>`: only the failing rows again, with an available status; or put the type into `skip_issue_types` |
 | the CI pre-check is `FAIL_FATAL` on the transition instance | the token is not in the CI secret store (the PR round checks the instance bound to `before_validate`) | the token and the e-mail address into the secret store, under the instance's names — not `skip_in_ci` |
 | in the CI the issue of an unmerged PR moves to "Done" | the merge-bound `transition` instance runs in the CI too | `skip_in_ci: true` |
-| `check` is `FAIL_FATAL`: a setting or a secret is missing | the instance is incomplete, or the secret is not in the named place | `/as-project-setup <instance>`; the secret into `.alespec-secrets/` |
+| `check` is `FAIL_FATAL`: a setting or a secret is missing | the instance is incomplete, or the secret is not in the named place | `./alespec plugin update <instance>`; the secret into `.alespec-secrets/` |
 
 ### `confluence-docbridge`
 
@@ -1293,14 +1293,14 @@ The entry gate of the cycles accepts the URL as a real LLD pointer too.
 
 | symptom | cause | what to do |
 |---|---|---|
-| `FAIL_FATAL`: `role must be design-input … or doc-sync` | `role` is missing or misspelt | `/as-project-setup <instance>`: the role |
+| `FAIL_FATAL`: `role must be design-input … or doc-sync` | `role` is missing or misspelt | `./alespec plugin update <instance>`: the role |
 | `FAIL_FATAL`: `the design-input role runs at …, not at after_doc_sync` | the instance is bound to the other role's anchor | `run` with the role's anchors; a separate instance for the other job |
 | `design-input` `FAIL_FATAL`: no Confluence page in the LLD line | the LLD line is a repository path, or missing | `/as-project-setup references`: the URL of the LLD page |
 | `⚠ … changed during the cycle` | the LLD page got a new version during the cycle | bring the documents of the earlier phases in line with the new version if the change touches them |
 | `⚠ … not converted` | an image, a diagram or another macro stands on the page | that part is read on the page; the phase follows the placeholder's link |
 | `FAIL_FATAL`: no Confluence folder in `conventions.md` | the `**Generated docs in Confluence:**` line is missing or says `none` | `/as-project-setup references`: the URL of the project's folder or parent page |
 | `FAIL_FATAL`: the root is not a folder or page URL | the line's URL is not of the form `.../spaces/<KEY>/folder/<id>` or `.../spaces/<KEY>/pages/<id>` | the folder's or page's URL from the browser, exactly |
-| `FAIL_FATAL`: `sync_docs and sync_test_inventory are both false` | both parts are switched off in the `doc-sync` instance | `/as-project-setup <instance>`: switch one on |
+| `FAIL_FATAL`: `sync_docs and sync_test_inventory are both false` | both parts are switched off in the `doc-sync` instance | `./alespec plugin update <instance>`: switch one on |
 | the `check` `FAIL_FATAL`: HTTP `401` / `403` | the token or the e-mail is wrong, or the account has no access to the space | a new token; the values of `user_env` and `token_env`; access to the space |
 
 ### `testmo`

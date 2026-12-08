@@ -365,12 +365,7 @@ def _setup_text(ctx):
         for needle in ("In Progress", "In Review", again):
             if needle not in text:
                 problems.append(f"jira/lang/{lang}/setup.json: hiányzik {needle!r}")
-    for lang, needles in (("hu", ("In Sdd Spec", "In Human Review", "transition_map", "újra")),
-                          ("en", ("In Sdd Spec", "In Human Review", "transition_map", "again"))):
-        text = (ROOT / f"prompts/skills-{lang}/00-project-setup.md").read_text(encoding="utf-8")
-        for needle in needles:
-            if needle not in text:
-                problems.append(f"skills-{lang}/00-project-setup.md: hiányzik {needle!r}")
+    # a jira beállítását a `./alespec plugin setup jira` a `setup.json`-ból kérdezi; a `00` skill nem szól róla
     return done(ctx, problems)
 
 

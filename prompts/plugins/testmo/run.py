@@ -153,7 +153,7 @@ def tag(text):
 
 
 def setup_hint(ctx):
-    return f"/as-project-setup {ctx.instance}" if ctx.instance else "/as-project-setup plugins"
+    return f"./alespec plugin update {ctx.instance}" if ctx.instance else "./alespec plugin setup testmo"
 
 
 def git(root, *args):
@@ -856,7 +856,7 @@ def template_of(api, s):
             return t
     raise Fatal(f"the Testmo case template `{want}` does not exist in project {api.project}",
                 f"Set `template` to an existing case template's name (Testmo: project settings, templates; "
-                f"e.g. `Case (steps)`) with /as-project-setup <instance>.")
+                f"e.g. `Case (steps)`) with ./alespec plugin update <instance>.")
 
 
 def field_key(name):

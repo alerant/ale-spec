@@ -168,7 +168,7 @@ def ci_gate(ctx, s):
 
 
 def setup_hint(ctx):
-    return f"Run /as-project-setup {ctx.instance} to fix the settings in .alespec-plugins/{ctx.instance}/config.json."
+    return f"Run ./alespec plugin update {ctx.instance} to fix the settings in .alespec-plugins/{ctx.instance}/config.json."
 
 
 def check(ctx, s):

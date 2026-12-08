@@ -1372,8 +1372,9 @@ def _reference_pointers(ctx):
     root = SCRIPTS.parent
     for rel, needles in (("lang/hu/00-project-setup.md", ("**Céges tudásbázis:**", "**Generált dokumentumok a Confluence-ben:**")),
                          ("lang/en/00-project-setup.md", ("**Company knowledge base:**", "**Generated docs in Confluence:**")),
-                         ("skills-hu/00-project-setup.md", ("*Céges tudásbázis*", "*Generált dokumentumok a Confluence-ben*")),
-                         ("skills-en/00-project-setup.md", ("*Company knowledge base*", "*Generated docs in Confluence*"))):
+                         # a referencia-kérdéseket a beállítás motorja teszi fel (a `00` skill vékony közvetítő)
+                         ("scripts/setup-engine.py", ("Céges tudásbázis", "Generált dokumentumok a Confluence-ben",
+                                                      "Company knowledge base", "Generated docs in Confluence"))):
         text = (root / rel).read_text(encoding="utf-8")
         for n in needles:
             if n not in text:
@@ -1388,10 +1389,13 @@ def _secret_identifier(ctx):
     azonosító-kérdés ezekre fut)."""
     problems = []
     root = SCRIPTS.parent
-    for rel, needle in (("skills-en/00-project-setup.md", "the identifier of the names — you always ask it, for every plugin"),
-                        ("skills-hu/00-project-setup.md", "a nevek azonosítóját mindig megkérdezed, minden pluginnál")):
-        if needle not in (root / rel).read_text(encoding="utf-8"):
-            problems.append(f"{rel}: nincs benne az azonosító-kérdés")
+    # az azonosító-kérdést a `./alespec plugin setup` teszi fel, minden pluginnál (a `00` skill már nem)
+    keys = json.loads((root / "lang" / "status-keys.json").read_text(encoding="utf-8"))
+    for lang in ("hu", "en"):
+        if not all(keys[lang]["ui"].get(k) for k in ("plc_ident_label", "plc_ident_help")):
+            problems.append(f"status-keys {lang}: nincs benne az azonosító-kérdés")
+    if "identifier" not in (root / "scripts" / "alespec_plugin_cli.py").read_text(encoding="utf-8"):
+        problems.append("alespec_plugin_cli.py: nem kérdezi az azonosítót")
     schemas = sorted((root / "plugins").glob("*/setup.json"))
     if len(schemas) != len(list((root / "plugins").glob("*/plugin.json"))):
         problems.append("nem minden gyári pluginnak van `setup.json`-ja")

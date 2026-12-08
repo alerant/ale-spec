@@ -1864,7 +1864,7 @@ _FORMAT_LABELS = ("Konvenciók formátuma", "Conventions format")
 CONVENTIONS_FORMAT = 9
 
 # A félkész `conventions.md` állapotmezője — mindig angolul, a projekt nyelvétől függetlenül: egy
-# üres projektben a plugin-beállítás (`/as-project-setup plugins` / `<példány>`) hozza létre a fájlt
+# üres projektben a plugin-beállítás (`./alespec plugin setup <kód>`) hozza létre a fájlt
 # a saját soraival, ezzel a mezővel; a projekt-beállítás a minőségi ellenőrzés után törli. Amíg áll,
 # a `main-ahead-check.py` minden fázist megállít (a `/as-project-setup` átmegy).
 SETUP_STATE_FIELD = "Setup state"

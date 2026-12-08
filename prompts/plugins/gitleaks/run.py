@@ -63,7 +63,7 @@ def find_runtime(choice):
 
 
 def setup_hint(ctx):
-    return f"/as-project-setup {ctx.instance}" if ctx.instance else "/as-project-setup plugins"
+    return f"./alespec plugin update {ctx.instance}" if ctx.instance else "./alespec plugin setup gitleaks"
 
 
 def no_runtime(ctx, s):

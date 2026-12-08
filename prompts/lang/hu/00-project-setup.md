@@ -379,70 +379,14 @@ _A titkok helye a projekt gyökerének `.alespec-secrets/` mappája (`NÉV=ért�
 
 _Projekt szintű technikai korlátok, elfogadott POC határok._
 
-<!-- ANCHOR:BD11-vcs-kerdes -->
-*„Van a projektben verziókezelő (git)? Ha nincs, tervezel-e bevezetni?"*
-
-<!-- ANCHOR:BD11-nincs-vcs-flag -->
-„NINCS verziókezelő (se GIT, se más), és nem is lesz."
-
-<!-- ANCHOR:statikus-ellenorzes-kerdes -->
-*„Milyen gyors ellenőrzések fussanak az implementálás végén (lint, típus-ellenőrzés, gyors titok-szkenner — szerver nélkül, másodpercek alatt)? Mindegyikhez a **szó szerinti parancsot** kérem; bukás a nem nulla kilépő kód. Mindegyikből a `command` plugin egy példánya lesz az `implement_check` ponton (`.alespec-plugins/<NN>-<név>/`). Ha egy sincs, mondd ki: akkor nem lesz ilyen példány. (A validálás ellenőrzései — kódelemzés, biztonsági szkenner — a `validate_scan` pont példányai, azokat külön ajánlom.)"*
-
-
 <!-- ANCHOR:biztonsagi-szkenner-kerdes -->
 *„A validálásban (a `validate_scan` ponton) a kódelemzés alapból a keret helyi Sonar-konténere (`01-sonar-local`). Fusson-e mellette további ellenőrzés plugin-példányként? A projekt stackje alapján ezeket ajánlom (mind választható, lehetőleg konténerből): <a stackhez illő lista — SAST: `semgrep` (`owasp-top-ten`) · titok-szkenner: `gitleaks` (a munkafa és a ciklus commitjai) · függőség-szkenner: `trivy-fs` (a lock-fájlok ismert sebezhetőségei) · egy lint vagy függőség-szkenner a validálásban: a `command` gyári plugin egy példánya (`npm audit --audit-level=high`, `trivy fs` …)>. Egy meglévő Sonar-szerverhez: `sonar-remote`."*
 
 <!-- ANCHOR:testmo-kerdes -->
 *„Használ a csapat Testmo-t? Ha igen: a `testmo` gyári plugin két példányát ajánlom — `results` az `after_validate`-re (a validálás JUnit-eredményei egy Testmo automation run-ba), `cases` az `after_manual_test_plan`-re és az `after_doc_sync`-re (a projekt teszt-leltára Testmo-tesztesetként, kategóriánként egy mappában, az eredmények hozzájuk kötve; és egy ciklus kézi teszttervének — `/as-manual-test-plan` — csoportjai kézi tesztesetként, a részletes lépéseikkel). Ugyanaz a Testmo-cím, projekt és token mindkettőnél."*
 
-<!-- ANCHOR:teszt-stack-kerdes -->
-*„A javasolt teszt stack: <default>. Megfelelő, vagy mást szeretnél?"*
-
-<!-- ANCHOR:TR3-riport-kerdes -->
-*„Milyen riportot generál a teszt-eszközötök, és milyen paranccsal? (pl. Allure HTML, Playwright HTML report, pytest-html, JUnit XML, coverage) — ez minden ciklusban bekerül a `specs/cycle-NN-<name>/test-report/` mappába — körönkénti almappákba —, és a validálás determinisztikus kapuval ellenőrzi a meglétét."*
-
-<!-- ANCHOR:KT1-futtatas-kerdes -->
-*„Milyen teszt-kategóriákra bomlik a projekt tesztkészlete (pl. `unit`, `rest-e2e`, `ui`, `coverage`), melyik kategóriát milyen **szó szerinti paranccsal** futtatom le a teljes projektre, hol vannak a kategória tesztfájljai (glob), és mi legyen a kategória rövid neve a teszt-leltár azonosítójában (prefix — javaslom: <`unit` → `U`, `integration` → `I`, …>)? Van-e visszatérő kézi teszt (például kiadás előtti ellenőrzés) — ha igen, a `manual` kategória `M` prefixszel? Ezt a cikluson kívüli futtatás (`/as-run-tests`) és a teszt-leltár felderítése használja — a ciklus-szintű futtatást továbbra is a `plan.md` táblája adja."*
-
-<!-- ANCHOR:KT7-gitignore-felajanlas -->
-> *„A `test-runs/` mappa most nincs kizárva a verziókezelésből. Ide a `/as-run-tests` cikluson kívüli teszt-futtatásai írnak: gépfüggő, bármikor újragenerálható eredmények, amelyek a keret bizonyíték-logikájában amúgy sem számítanak. Javaslom felvenni a `.gitignore`-ba a `test-runs/` bejegyzést. Felvegyem?"*
-
-<!-- ANCHOR:BD9-api-guideline-kerdes -->
-*„Van követendő API design guideline / API-szabályzat (REST konvenciók, verziózás, hibaformátum, elnevezés)? Ha igen, hol a dokumentuma?"*
-
-<!-- ANCHOR:RM8-review-merge-kerdes -->
-*„Hogyan zárul a ciklus ebben a projektben? **Van-e PR feladás**, vagy a ciklus ága közvetlenül, a te gépeden kerül vissza a fő branch-re? Ez dönti el, hogy a ciklus végén egyetlen skill fut (`/as-merge-deploy-test`), vagy kettő (`/as-create-pr` → `/as-merge`)."*
-
-<!-- ANCHOR:architektura-kerdes -->
-*„Ír-e elő a projekt **architektúrát**? Ha igen: milyen **rétegek** (vagy komponensek) vannak, mit tartalmaz mindegyik, és melyik melyiket **hívhatja** — és van-e előírt **feldolgozási modell** (például nem-blokkoló, eseményvezérelt) a tiltásaival együtt, és ennek van-e **tesztelési következménye**? Ha nincs előírás, mondd ki: akkor a ciklusok terve ezt a mondatot írja, és a ciklus által érintett modulokat sorolja fel.”*
-
-<!-- ANCHOR:PR-validalas-kihagyas-kerdes -->
-*„A PR körében a validálás a friss fő branch-csel egyesített kódon újra lefut (ugyanaz, mint a te gépeden). **Kihagyható-e**, ha a helyi validálás zöld teljes köre ugyanerre a kódra szól — a fő branch azóta nem ment előre, és kódváltozás sem történt?"*
-
-<!-- ANCHOR:deploy-kerdes -->
-*„Van-e a projektnek **teszt-környezete**, ahová a ciklus a beolvasztás előtt települhet, és ahol a dev-teszt lefuthat? Ha igen, kérem: a környezet nevét és elérését, a build és deploy parancsot **szó szerint** (a `{version}` helyőrzővel), a csomag-címkét, a health-check parancsot, a rollout-időkorlátot és — **kötelezően** — a **visszaállító parancsot**, amely az előző verzióra állítja a környezetet. Ha nincs ilyen, mondd ki (`not-needed`, egy mondatnyi indokkal): akkor a ciklus a verzió-léptetés után beolvad, dev-teszt nélkül. **Ha lesz, de a részletek még nem ismertek** (például a telepítőt egy későbbi ciklus építi meg), az is jó válasz: akkor a szakasz `needed` (a módja még nincs kitalálva) vagy `planned` (tudjuk, hogyan, csak még nincs megvalósítva) állapotot kap, parancs nélkül — elég a cél-környezet, az engedélyezett célok, és ha tudod, melyik ciklus építi meg. Ha még azt sem tudod, lesz-e: `undecided`."*
-
-_A kérdezés **csoportonként, egyszerre egy csoportra** megy a deploy-szekció al-címsorai szerint: (1) **Hova** — a cél-környezet és az engedélyezett célok; (2) **Előfeltételek** — hozzáférés, előfeltétel-ellenőrzés, eszközök, titkok (csak a nevük), hálózat; (3) **Előállítás** — a build és deploy parancs, a címke, és **honnan tölti le a cél-környezet a csomagot**: ha a címke tárolót nevez, a parancs feltölti-e oda (pl. push egy registrybe), vagy más úton kerül oda — a válasz a `Csomag tárolója` mezőbe kerül, és ilyenkor kötelező; (4) **Deploy-ellenőrzés** — a health-check és az elvárt eredménye, a futó verzió lekérdezése, az időkorlát; (5) **Visszaállítás** — a parancs és mikor kell, utána: *„Ha a deploy vagy a dev-teszt bukik, milyen parancs menti el az okot a visszaállítás előtt (a futó példány logja, a cél-környezet eseményei)?”* — a `Hiba-diagnosztika` mező; a parancs a bukás pillanatképét is mentse az `$AS_DIAG_DIR` mappába `deploy-snapshot.md` néven (a telepített példány környezeti változóinak és csatolt konfigurációs / titok-forrásainak **nevei és kulcsai, értékek nélkül**) — a hibaleírás okát ebből lehet ellenőrizni; (6) **package-smoke** — *„A megépített csomag elindítható-e helyben a cél-környezet konfigurációjával (a sablon szerinti változókkal, próbaértékű titkokkal), hogy a hibás konfiguráció ne csak a deployban derüljön ki?”* — igen esetén a `package-smoke` kategória a szótárba kerül, és a ciklusok tesztelési terve felveszi; nem esetén csak kimondott kivétellel (`none — <ki, mikor, miért>`). Az új mezők (az 1. csoport engedélyezett céljain, a `Visszaállító parancson`, a `Build és deploy parancson`, a tárolót nevező címke `Csomag tárolóján` és a `package-smoke`-on kívül mind) kihagyhatók._
-
-_**Próba-deploy — a `ready` állapot előtt.** Amikor a szakasz `ready`-re áll, **ajánld fel** a lánc kipróbálását a fő ág aktuális verziójával: a `Build és deploy parancs`, a `Health-check`, majd a `Visszaállító parancs` — a felhasználó kifejezett jóváhagyásával, mert a cél-környezetet érinti. Siker után a nyom: `python3 <platform-scripts-mappa>/run-tests.py --conventions conventions.md --deploy-success <verzió>` (a `.alespec-env/deploy.env`-be; a szakasz commitjával együtt commitold). Ha a felhasználó nem kéri, a szakasz így is `ready` lehet — az első ciklusvégi deploy ilyenkor kimondja, hogy ez a lánc első futása._
-
-<!-- ANCHOR:deploy-sarkalatos -->
-*„A telepítés a fejlesztés egyik sarkalatos pontja. Ha most nem tisztázzuk, **hogyan és mikor** tudunk a fejlesztői környezetbe — és egy próba-célba — telepíteni, akkor a telepítés hibája (hiányzó konfiguráció a telepítési sablonban, a klaszterben másképp viselkedő kód, egy nem használt tanúsítvány) csak a ciklus végén vagy a merge után derül ki, és kézzel kell javítani. Ha a validálás egy próba-célba is telepíthet, ugyanez a hiba a javító hurokban derül ki, ahol a keret maga kijavítja. Ezért két dolgot kérdezek külön: a valódi telepítést, és a próba-telepítést. Ha valamelyikre még nincs válasz, az is jó válasz — akkor kimondott, nyitott állapotot kap, és a keret emlékeztet rá.”*
-
-<!-- ANCHOR:proba-telepites-kerdes -->
-*„A próba-telepítés: mit ér el a fejlesztői gép (és a PR körének CI-je), ahová a validálás a ciklus kódját telepítheti anélkül, hogy a közös fejlesztői környezet futó példányát cserélné? (a) **homokozó** a fejlesztői környezetben (`sandbox` — egy külön névtér / projekt / erőforráscsoport, ahová a gép telepíthet); (b) **helyi klaszter** a fejlesztői gépen (`local-cluster` — egygépes Kubernetes-szerű klaszter, konténer-futtató); (c) **semmi** (`not-needed`) — akkor a csomag helyi indítása véd, a telepítéshez hasonló konfigurációval; (d) **kell, de még nem tudjuk, hogyan** (`needed`), vagy **még azt sem tudjuk, lesz-e** (`undecided`). Ha az (a) vagy a (b) kitalált, de még nincs kiépítve, az állapot `planned`, a mód mellette. És melyek a telepítő készlet fájljai (sablonok, chartok, manifestek, a csomag építőfájlja)? — a repóból javaslatot teszek.”*
-
 <!-- ANCHOR:sandbox-vazlat -->
 _a vázlat a telepítő váza fejlécének szerződését tartja: a `up` a végleges készletből futásidőben állítja elő a próba-készletet — a nevekbe a `$AS_CYCLE` és egy homokozó-utótag kerül, a csomag-címkébe a `$AS_VERSION` —, telepít a próba-célba, és megvárja az indulást (a `Health-check` mintájára); a `smoke` legalább az indulást és a health-checket nézi, az eredményt az `$AS_RESULT_DIR`-be írja (lehetőleg JUnit XML); a `diag` a példány logját, a cél-környezet eseményeit, a generált készletet és egy `deploy-snapshot.md`-t (a környezeti változók és a csatolt konfigurációs / titok-források nevei és kulcsai, értékek nélkül) menti az `$AS_DIAG_DIR`-be; a `down` név szerint bont, idempotensen. A kód: `0` rendben · `1` bukott · `4` környezeti hiba (a próba-cél nem érhető el, hiányzó eszköz vagy hozzáférés). A titkok a `.alespec-secrets/` mappából jönnek, a hookba nem kerül titok. Két kitöltött példát a dokumentáció mutat (dev-homokozó · helyi, egygépes klaszter)._
-
-<!-- ANCHOR:https-kiemelt -->
-*„Enterprise környezetben minden komponens HTTPS-en fut, és a tanúsítvány-kezelés a telepítés egyik leggyakoribb hibája: ha a helyi tesztek sima HTTP-n futnak, a kliensek tanúsítvány-konfigurációját semmi nem próbálja ki, és a hiba csak a telepített környezetben, a valódi tanúsítványlánccal derül ki. Ezért a keret alapból **mindenhol HTTPS-t** vár — a fejlesztett alkalmazáson, **minden mockon és segédkomponensen** is —, a helyi tanúsítványokat egy segéd (`local-tls.py`) futásonként generálja, és minden HTTPS-kapcsolathoz pozitív és negatív teszt készül. Marad az alapérték, vagy van indok, amiért ebben a projektben nem így lesz?”*
-
-<!-- ANCHOR:alespec-hibajelentes-kerdes -->
-*„Ha az ale-spec keret ebben a projektben elakad vagy rosszul viselkedik, a `/as-report-alespec-issue` elemzést ír róla — hova továbbítsuk a keret fejlesztőinek? Alapból issue egy GitHub-repóban (`alespec-repo`) — melyikben (a címe; üresen a keret saját repója)? A küldéshez egy, csak erre a repóra szóló token kell (`Issues: Read and write`), amit te írsz a `.alespec-secrets/alespec-issue.env` fájlba, vagy a bejelentkezett `gh`; lehet egy saját parancs (`command`), vagy csak helyben (`helyben`). És mi legyen a projekt rövid kódja (pl. `ACME-PAY`) — ebből látszik, honnan jött a jelentés?”*
-
-<!-- ANCHOR:VS1-verzio-kerdes -->
-*„Milyen verzión áll most a termék? **Új projektnél `0.0.0`** — még semmi nincs leszállítva, az első ciklus merge-e `0.1.0`-t ad. Ha a keret egy **élő termékre** kerül, a mostani verziót add meg (pl. a `pom.xml`-ből: `2.3.1`) — különben az első merge visszaléptetné a natív verziót. És van-e **natív verzió-fájl** (`pom.xml`, `package.json`, `.csproj`, `gradle.properties`), amit a `VERSION`-nel együtt kell léptetni? Ha igen, milyen paranccsal (a `{version}` helyőrző az új verzió)?"*
 
 <!-- ANCHOR:zaro-uzenet -->
    **A záró üzenet:** a fázis saját mondata, utána a `phase-close.py` kimenete — futtasd, és **szó szerint** add tovább; utána semmi. A script a commit sorát, a következő lépés leírásának linkjét, a `/clear` felszólítást és a parancsot adja, ebben a sorrendben:

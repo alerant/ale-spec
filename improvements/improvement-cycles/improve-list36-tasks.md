@@ -27,7 +27,7 @@
 - [x] `P5` — `doctor`, `secrets`, `test` (`latest.json` a `run-tests.py`-ban)
 - [x] `P6` — a beállítás motorja (`setup-engine.py`)
 - [x] `P10` — modul-felismerők, munkakönyvtár, stack-alapértékek, `planned` build-sorok, formátum `9` (a `P6` után)
-- [ ] `P7` — a vékony `/as-project-setup`, a plugin-ág törlése, a 30 hivatkozás
+- [x] `P7` — a vékony `/as-project-setup`, a plugin-ág törlése, a 30 hivatkozás
 - [ ] `P8` — a tesztek összefésülése, a referencia-manifest
 - [ ] `P9` — a dokumentáció maradéka, a régi fogalmak söprése
 - [ ] a keret-teszt (`--auto --plan`) zöld, a Naplóba
@@ -43,7 +43,7 @@
 - [ ] `E7` — `./alespec test unit` → `results.json` + `latest.json`
 - [ ] `E8` — `doctor` hiányos / ép telepítésen; `secrets` érték nélkül
 - [ ] `E9` — `setup-engine.py` üres fixture-ön, megszakítás és folytatás
-- [ ] `E10` — telepített `as-project-setup` ≤ 500 sor; a régi fogalmak grepje
+- [x] `E10` — telepített `as-project-setup` ≤ 500 sor; a régi fogalmak grepje
 - [ ] `E11` — `lang-parity-check.py` (alap, `--strict`); a keret-teszt (`--auto --plan`)
 - [x] `E12` — almappás Angular + Maven: munkakönyvtárak, a verzió-szinkron két sora
 - [x] `E13` — üres repó: `planned` sorok, a `07` / `09` kapuja, `f_builds_build`, `as-quick-flow` ≤ 445 sor

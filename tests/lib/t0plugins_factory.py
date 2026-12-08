@@ -114,11 +114,11 @@ def _command_two_instances(ctx):
     expect(r, 0, "03-lint: PASS", problems=problems, label="check rendben")
     _instance(root, "05-gone", "command", settings={"cmd": "no-such-program-xyz --all"})
     r = _pr(ctx, root, "--check", "05-gone")
-    expect(r, 2, "FAIL_FATAL", "no-such-program-xyz", "/as-project-setup 05-gone",
+    expect(r, 2, "FAIL_FATAL", "no-such-program-xyz", "./alespec plugin update 05-gone",
            problems=problems, label="check hiányzó program")
     _instance(root, "06-empty", "command")
     r = _pr(ctx, root, "--check", "06-empty")
-    expect(r, 2, "FAIL_FATAL", "/as-project-setup 06-empty", problems=problems, label="check üres cmd")
+    expect(r, 2, "FAIL_FATAL", "./alespec plugin update 06-empty", problems=problems, label="check üres cmd")
     _instance(root, "07-local", "command", run=[("after_merge", 10)], settings={"cmd": bad_cmd, "skip_in_ci": True})
     r = _pr(ctx, root, "--point", "after_merge", "--cycle-dir", "specs/cycle-01-x", "--no-model", env={"CI": "true"})
     expect(r, 0, "07-local (command, command): SKIPPED — skipped in CI", problems=problems, label="skip_in_ci")

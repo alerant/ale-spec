@@ -37,7 +37,7 @@ Confluence account and token, each has its own address in `conventions.md`:
 
 Both roles: never on a CI runner (CI=true / AS_CI_RUN=1 -> `SKIPPED`; the check `PASS` without a call). A run at
 an anchor that is not its role's -> `FAIL_FATAL` naming the role's anchors. Missing or invalid settings ->
-`FAIL_FATAL` (`/as-project-setup <instance>`); a missing address line -> `FAIL_FATAL`
+`FAIL_FATAL` (`./alespec plugin update <instance>`); a missing address line -> `FAIL_FATAL`
 (`/as-project-setup references`). The conversions both ways are this file's own code (standard library only).
 
 plugin_settings
@@ -100,7 +100,7 @@ class HTTPFail(Exception):
 # ── settings ───────────────────────────────────────────────────────────────────
 
 def setup_hint(ctx):
-    return f"Run /as-project-setup {ctx.instance} to fix the settings in .alespec-plugins/{ctx.instance}/config.json."
+    return f"Run ./alespec plugin update {ctx.instance} to fix the settings in .alespec-plugins/{ctx.instance}/config.json."
 
 
 def parse_target(url):
@@ -983,7 +983,7 @@ def main():
                 else "")
         ctx.finish(ap.FAIL_FATAL, f"the {role} role runs at {', '.join(ROLE_POINTS[role])}, not at {point or 'no anchor'}"
                    + hint, instructions=f"Fix the run list of .alespec-plugins/{ctx.instance}/config.json with "
-                                        f"/as-project-setup {ctx.instance} (the role's anchors).")
+                                        f"./alespec plugin update {ctx.instance} (the role's anchors).")
     if ap.in_ci():
         ctx.finish(ap.SKIPPED, f"CI run - confluence-docbridge never runs on CI, Confluence not called")
     if role == DESIGN_INPUT:

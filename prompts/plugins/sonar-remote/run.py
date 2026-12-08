@@ -90,7 +90,7 @@ class Fatal(Exception):
 # ── settings ────────────────────────────────────────────────────────────────────
 
 def setup_hint(ctx):
-    return f"Fix the settings with `/as-project-setup {ctx.instance}` (never edit the value of a secret into the config)."
+    return f"Fix the settings with `./alespec plugin update {ctx.instance}` (never edit the value of a secret into the config)."
 
 
 def flag(s, name):
@@ -331,7 +331,7 @@ def check_template(ctx, s, need_runtime=True):
                     "docker is installed",
                     "Install podman or docker, or set `scanner_command` to a scanner installed on this machine "
                     "(e.g. `mvn sonar:sonar -Dsonar.projectKey={sonar_key} -Dsonar.host.url={sonar_url}`) "
-                    f"with `/as-project-setup {ctx.instance}`.")
+                    f"with `./alespec plugin update {ctx.instance}`.")
     return tpl
 
 

@@ -292,7 +292,7 @@ A kilépő kód: `0` = tovább · `1` = javítható tételek (a javítható pont
 - **Verziózott szerződés:** a bemenet és a válasz `contract: 1`, JSON-sémával. A régebbi szerződésre készült plugint a telepítő kimondja, nem tűri csendben.
 - **Egy nyilvános modul:** a `command` plugin a keretből **csak** az `alespec_plugin.py`-t importálhatja (a bemenet beolvasása, a `plugin_settings` az alapértékekkel kiegészítve, a titok olvasása és maszkolása, a válasz írása). A belső modul importját a telepítő elutasítja, a fájllal és a sorral.
 - **Önteszt:** telepítéskor és a keret frissítésekor a plugin `action: check` bemenettel lefut, a `plugin.json` `defaults`-ával, és a válasz a sémához mérődik. **Az önteszt a kódot méri, nem a gépet:** a telepítés csak érvénytelen válaszra, összeomlásra vagy belső importra bukik; ha a gépen hiányzik valami (nincs `podman` / `docker`, nem érhető el a szerver), a kód települ, és a kiírás egy figyelmeztető sorban mutatja a teendőt. Az `mcp` és az `agent` pluginnak futó önteszt nincs (a scriptből nem hívható): náluk a telepítő a fájlok meglétét és alakját méri.
-- **Új plugin-verzió, régi config:** a frissítés a kódot cseréli, a példány configjához nem nyúl. A configban hiányzó beállítást a plugin a `plugin.json` alapértékéből olvassa (a fájl változatlan marad); ha egy új mezőnek nincs alapértéke, a `check` és a futás `FAIL_FATAL` a teendővel (`/as-project-setup <példány>`), és az `/as-project-setup` csak az új kérdést teszi fel.
+- **Új plugin-verzió, régi config:** a frissítés a kódot cseréli, a példány configjához nem nyúl. A configban hiányzó beállítást a plugin a `plugin.json` alapértékéből olvassa (a fájl változatlan marad); ha egy új mezőnek nincs alapértéke, a `check` és a futás `FAIL_FATAL` a teendővel (`./alespec plugin update <példány>`), és az `/as-project-setup` csak az új kérdést teszi fel.
 
 <a id="install"></a>
 
@@ -466,7 +466,7 @@ TELEPÍTETT KÓD, PÉLDÁNY NÉLKÜL
   agent (agent, 1.1.0) — nincs példánya
 ```
 
-A sor alakja `példány (kód, típus)`. A fa a használt pontokat mutatja, fázisonként; jelöli a kikapcsolt példányt, a hibás pontot (javasolt névvel), a hibás példányt (`✗`, a hibával) és a példány nélküli kódot. A fa csak a projektbe telepített kódokat ismeri; az alján egy „TOVÁBBI GYÁRI PLUGINOK” blokk lépésenként, a projekt útjával megadja, hogyan listázod és telepíted a keret többi gyári pluginját a keret repójából (`install-plugin.sh --list --path <projekt>`, `install-plugin.sh --path <projekt>`, utána `/as-project-setup plugins`) — az `/as-project-setup` ezt a blokkot szó szerint továbbadja.
+A sor alakja `példány (kód, típus)`. A fa a használt pontokat mutatja, fázisonként; jelöli a kikapcsolt példányt, a hibás pontot (javasolt névvel), a hibás példányt (`✗`, a hibával) és a példány nélküli kódot. A fa csak a projektbe telepített kódokat ismeri; az alján egy „TOVÁBBI GYÁRI PLUGINOK” blokk lépésenként, a projekt útjával megadja, hogyan listázod és telepíted a keret többi gyári pluginját a keret repójából (`install-plugin.sh --list --path <projekt>`, `install-plugin.sh --path <projekt>`, utána `./alespec plugin setup <kód>`).
 
 <a id="new-plugin"></a>
 
@@ -674,13 +674,13 @@ Ha a riport hiányzik vagy rossz úton áll, a Sonar `0%` lefedettséget lát, �
 | tünet | ok | teendő |
 |---|---|---|
 | `FAIL_FATAL`: nincs `podman` / `docker` (`sonar-local`) | a helyi konténerhez konténer-futtató kell | telepíts egyet, vagy válts `sonar-remote`-ra ([fent](#sonar-remote)) |
-| `FAIL_FATAL`: a szerver nem indult el időben (`sonar-local`) | az első indulás (a kép letöltése, a szerver indulása) lassú, vagy kevés a memória | futtasd újra; tartósan lassú gépen emeld a `startup_timeout`-ot (`/as-project-setup 01-sonar-local`) |
+| `FAIL_FATAL`: a szerver nem indult el időben (`sonar-local`) | az első indulás (a kép letöltése, a szerver indulása) lassú, vagy kevés a memória | futtasd újra; tartósan lassú gépen emeld a `startup_timeout`-ot (`./alespec plugin update 01-sonar-local`) |
 | `FAIL_FATAL`: a szerver nem érhető el, vagy `401` (`sonar-remote`) | rossz cím, a szerver nem fut, a token hiányzik vagy nincs joga | a cím próbája: `curl <séma>://<host>:<port><előtag>/api/system/status` → `UP`; a token a `.alespec-secrets/`-ben a `token_env` nevén |
 | `404` az API-ra, pedig a böngészőben a Sonar a `…/sonar` címen él | a szerver útvonal-előtag alatt fut, a `path_prefix` üres | `path_prefix: "/sonar"` (a hostba és a portba ne írj előtagot) |
-| `FAIL_FATAL`: a scanner nem nulla kóddal tért vissza | a scanner-parancs vagy a projekt-oldali beállítás hibás (Java-nál gyakran a `sonar.java.binaries`) | a példány `out_dir`-jében a scanner naplója; a parancs javítása: `/as-project-setup <példány>` |
+| `FAIL_FATAL`: a scanner nem nulla kóddal tért vissza | a scanner-parancs vagy a projekt-oldali beállítás hibás (Java-nál gyakran a `sonar.java.binaries`) | a példány `out_dir`-jében a scanner naplója; a parancs javítása: `./alespec plugin update <példány>` |
 | `qg:new_coverage` tétel, pedig vannak tesztek | a Sonar nem látja a lefedettséget: a tesztparancs nem ír riportot, más úton írja, vagy abszolút utakkal | lásd [fent](#sonar-coverage) |
 | A CI-ben `404` a projektre | PR-elemzésnél a projektnek az állandó kulccsal léteznie kell; egy privát projekt jogosulatlan kérésre is `404`-et ad | a `SONAR_PROJECT_KEY`, a `SONAR_ORGANIZATION` és a token joga |
-| `SKIPPED`: „only in CI” / „skipped in CI” | a példány `only_in_ci` / `skip_in_ci` beállítása szerint nem ezen a helyen fut | ez szándékos; ha mégis itt kell, `/as-project-setup <példány>` |
+| `SKIPPED`: „only in CI” / „skipped in CI” | a példány `only_in_ci` / `skip_in_ci` beállítása szerint nem ezen a helyen fut | ez szándékos; ha mégis itt kell, `./alespec plugin update <példány>` |
 | A takarítás figyelmeztet: a ciklus kulcsa nem törölhető (`sonar-local`) | a konténer admin jelszavát átírták | ha a konténer tartalma nem kell, töröld a kötetével együtt (a plugin újra létrehozza), vagy vedd fel `sonar-remote`-ként, tokennel |
 
 ### `command`
@@ -711,7 +711,7 @@ A tétel `id`-je `cmd:<példány>:<a parancssor sha1-ének 8 jele>`: a példány
 
 | tünet | ok | teendő |
 |---|---|---|
-| `FAIL_FATAL`: nincs `cmd` | a példány beállítása hiányos | `/as-project-setup <példány>` |
+| `FAIL_FATAL`: nincs `cmd` | a példány beállítása hiányos | `./alespec plugin update <példány>` |
 | a `check` `FAIL_FATAL`: a program nem található | a parancs első szava nincs a `PATH`-on, és nem egy út a projektben | telepítsd az eszközt, vagy írd át a parancsot |
 | `FAIL_FATAL`: időtúllépés | a parancs a `timeout`-nál (alap 1800 s) tovább fut | a config `timeout` mezőjének emelése, vagy egy gyorsabb parancs |
 | a javító hurok ugyanazon a tételen megáll | a parancs a javítás után is bukik | a `command-output.log` a példány `out_dir`-jében; ha a hiba nem a kódban van (környezet, hálózat), ez nem kód-hiba |
@@ -844,7 +844,7 @@ A tétel `id`-je `zap:<szabály-azonosító>` (a ZAP szabálya); a tétel szöve
 
 | tünet | ok | teendő |
 |---|---|---|
-| `FAIL_FATAL`: nincs `target_url` | a példány nincs beállítva | `/as-project-setup <példány>` — a futó példány címe |
+| `FAIL_FATAL`: nincs `target_url` | a példány nincs beállítva | `./alespec plugin update <példány>` — a futó példány címe |
 | `FAIL_FATAL`: nincs olvasható riport | a cél a konténerből nem érhető el, vagy a kép nem tölthető le | a `network` (helyi célnál `host`), a cím, a tükör |
 | túl sok tétel | az alacsony `fail_risk` | a `fail_risk` emelése, vagy egy szabályfájl indokolt `WARN` / `IGNORE` soraival — nem a zöldért |
 
@@ -914,12 +914,12 @@ Save every raw reply as `mcp-reply-<n>.md` in the out_dir and list them all in `
 
 | tünet | ok | teendő |
 |---|---|---|
-| `FAIL_FATAL`: „MCP server `<server>` is not available in this session” | a szerver nincs felvéve a platform beállításában, vagy a munkamenet a felvétel előtt indult | vedd fel (például a `.mcp.json`-ba), indítsd újra a munkamenetet, majd `/as-project-setup <példány>` |
-| `FAIL_FATAL`: „the instance has no MCP server / tool configured” | a `server` üres, vagy se `tool`, se `tools` nincs megadva | `/as-project-setup <példány>` |
-| `FAIL_FATAL`: „max_calls must be a positive whole number” | a `max_calls` nem pozitív egész szám | `/as-project-setup <példány>` |
-| `FAIL_FATAL`: „MCP tool `<tool>` is not available on `<server>`” | egy felsorolt eszköz nincs a szerver látható eszközei közt (elírás, vagy a szerver másképp nevezi) | `/as-project-setup <példány>`, az eszköz nevét a szerver eszköz-listájából |
+| `FAIL_FATAL`: „MCP server `<server>` is not available in this session” | a szerver nincs felvéve a platform beállításában, vagy a munkamenet a felvétel előtt indult | vedd fel (például a `.mcp.json`-ba), indítsd újra a munkamenetet, majd `./alespec plugin update <példány>` |
+| `FAIL_FATAL`: „the instance has no MCP server / tool configured” | a `server` üres, vagy se `tool`, se `tools` nincs megadva | `./alespec plugin update <példány>` |
+| `FAIL_FATAL`: „max_calls must be a positive whole number” | a `max_calls` nem pozitív egész szám | `./alespec plugin update <példány>` |
+| `FAIL_FATAL`: „MCP tool `<tool>` is not available on `<server>`” | egy felsorolt eszköz nincs a szerver látható eszközei közt (elírás, vagy a szerver másképp nevezi) | `./alespec plugin update <példány>`, az eszköz nevét a szerver eszköz-listájából |
 | `FAIL_FATAL`: belépési hiba a szerver üzenetével | a szerver hitelesítése lejárt | lépj be újra a saját fiókoddal az MCP-szerveren (OAuth; a keret nem tárol hozzá titkot) |
-| `⚠ <példány>:` sor: a `max_calls` korlát elérve | a feladat több hívást kért, mint a korlát | ha a kimaradt rész kell, emeld a `max_calls`-t (`/as-project-setup <példány>`) |
+| `⚠ <példány>:` sor: a `max_calls` korlát elérve | a feladat több hívást kért, mint a korlát | ha a kimaradt rész kell, emeld a `max_calls`-t (`./alespec plugin update <példány>`) |
 | `SKIPPED`: „no model in this context” | a pont modell nélkül fut (az `after_merge` a központi CI-ben) | szándékos; értesítésre ott `command` / `webhook` példány való |
 | ugyanaz a probléma körről körre más tételként jön vissza | az `instructions.md` stabil-`id` szabálya a válasz sorrendjétől vagy szövegétől függ | az `id` a változatlan részből (például az irányelv címéből) készüljön |
 
@@ -984,13 +984,13 @@ Save every raw reply as `mcp-reply-<n>.md` in the out_dir and list them all in `
 
 | tünet | ok | teendő |
 |---|---|---|
-| `FAIL_FATAL`: „MCP server `<server>` is not available in this session” | a szerver nincs felvéve a platform beállításában, vagy a munkamenet a felvétel előtt indult | vedd fel (például a `.mcp.json`-ba), indítsd újra a munkamenetet, lépj be, majd `/as-project-setup <példány>` |
-| `FAIL_FATAL`: „the instance has no MCP server / tool configured” | a `server` üres, vagy a `tools` lista üres | `/as-project-setup <példány>` |
-| `FAIL_FATAL`: „MCP tool `<tool>` is not available on `<server>`” | egy felsorolt eszköz nincs a szerver látható eszközei közt (például egy régi, Atlassian `/v1/`-es eszköznév: `searchConfluenceUsingCql`, `getConfluencePage`) | `/as-project-setup <példány>`, az eszköz nevét a szerver eszköz-listájából |
+| `FAIL_FATAL`: „MCP server `<server>` is not available in this session” | a szerver nincs felvéve a platform beállításában, vagy a munkamenet a felvétel előtt indult | vedd fel (például a `.mcp.json`-ba), indítsd újra a munkamenetet, lépj be, majd `./alespec plugin update <példány>` |
+| `FAIL_FATAL`: „the instance has no MCP server / tool configured” | a `server` üres, vagy a `tools` lista üres | `./alespec plugin update <példány>` |
+| `FAIL_FATAL`: „MCP tool `<tool>` is not available on `<server>`” | egy felsorolt eszköz nincs a szerver látható eszközei közt (például egy régi, Atlassian `/v1/`-es eszköznév: `searchConfluenceUsingCql`, `getConfluencePage`) | `./alespec plugin update <példány>`, az eszköz nevét a szerver eszköz-listájából |
 | `FAIL_FATAL`: belépési hiba a szerver üzenetével | a szerver hitelesítése lejárt | lépj be újra a saját fiókoddal az MCP-szerveren, majd a fázis kérdésére az újrapróbálást válaszd |
-| `SKIPPED`: „no company standard to review against” | a `conventions.md`-ben nincs tudásbázis-sor, és a `standard_pages` üres | `/as-project-setup references` (a `**Céges tudásbázis:**` sor), vagy a `standard_pages` (`/as-project-setup <példány>`) |
+| `SKIPPED`: „no company standard to review against” | a `conventions.md`-ben nincs tudásbázis-sor, és a `standard_pages` üres | `/as-project-setup references` (a `**Céges tudásbázis:**` sor), vagy a `standard_pages` (`./alespec plugin update <példány>`) |
 | egy forrás-pont `SKIPPED`, a `message` a keresett szavakkal | a tudásbázisban nincs a témához illő oldal, vagy a keresés rossz szavakkal ment | a projekt fókusza a példány `instructions.md`-jébe (keresőszavak, terek, oldalak) |
-| `⚠ <példány>:` sor: a `max_calls` korlát elérve | sok megadott oldal vagy sok standard | emeld a `max_calls`-t (`/as-project-setup <példány>`) |
+| `⚠ <példány>:` sor: a `max_calls` korlát elérve | sok megadott oldal vagy sok standard | emeld a `max_calls`-t (`./alespec plugin update <példány>`) |
 
 <a id="confluence-source-pattern"></a>
 
@@ -1077,7 +1077,7 @@ Write `acceptance-report.md` in the out_dir (criterion, verdict, evidence) and l
 
 | tünet | ok | teendő |
 |---|---|---|
-| `FAIL_FATAL` / a futtató megáll: a `subagent` hiányzik vagy hibás | a kötelező szint nincs megadva | `/as-project-setup <példány>` — `low`, `medium` vagy `high` |
+| `FAIL_FATAL` / a futtató megáll: a `subagent` hiányzik vagy hibás | a kötelező szint nincs megadva | `./alespec plugin update <példány>` — `low`, `medium` vagy `high` |
 | `FAIL_FATAL`: egy szükséges kimenet hiányzik | a feladat egy parancs kimenetét kérné, de az alágens parancsot nem futtat | egy kisebb `priority`-jű `command` példány írja meg, és az `instructions.md` arra mutasson |
 | az alágens nem indul a platformon | a három plugin-alágens nincs telepítve (régi telepítés) | a keret újratelepítése (`install.sh`) |
 | `SKIPPED`: „no model in this context” | a pont modell nélkül fut (CI) | szándékos |
@@ -1194,10 +1194,10 @@ A példány a sorok pontjaira kötődik. PR nélkül (közvetlen beolvasztás, `
 | `SKIPPED`: HTTP `401` / `403` | a token lejárt, vagy nincs joga a projekthez; Cloudnál hiányzik az e-mail-cím | új token; a `user_env` és a `token_env` értéke |
 | `SKIPPED`: ismeretlen átmenet | a `transition` neve nem egyezik a munkafolyamat átmenetével vagy cél-státuszával | a név a Jira felületéről, pontosan |
 | `⚠ <példány>: <kulcs> (<típus>) not moved: …` | a jegy munkafolyamatában most nincs ilyen átmenet (például egy epicnél) | a munkafolyamat kiegészítése az átmenettel; vagy a típus a `skip_issue_types`-ba |
-| a `check` `FAIL_FATAL`: egy jegytípusnál hiányzik egy státusz | a `transition_map` egy státusza nincs meg a projekt munkafolyamatában; az üzenet a hiányzó és az elérhető státuszokat sorolja | `/as-project-setup <példány>`: csak a hibás sorok újra, egy elérhető státusszal; vagy a típus a `skip_issue_types`-ba |
+| a `check` `FAIL_FATAL`: egy jegytípusnál hiányzik egy státusz | a `transition_map` egy státusza nincs meg a projekt munkafolyamatában; az üzenet a hiányzó és az elérhető státuszokat sorolja | `./alespec plugin update <példány>`: csak a hibás sorok újra, egy elérhető státusszal; vagy a típus a `skip_issue_types`-ba |
 | a CI előellenőrzése `FAIL_FATAL` a váltó példányon | a token nincs a CI titok-tárában (a `before_validate`-re kötött példányt a PR köre ellenőrzi) | a token és az e-mail-cím a titok-tárba, a példány neveivel — nem `skip_in_ci` |
 | a CI-ben „Done”-ra vált egy be nem olvasztott PR jegye | a beolvasztáshoz kötött `transition` példány a CI-ben is fut | `skip_in_ci: true` |
-| a `check` `FAIL_FATAL`: egy beállítás vagy titok hiányzik | a példány hiányos, vagy a titok nincs a megnevezett helyen | `/as-project-setup <példány>`; a titok a `.alespec-secrets/`-be |
+| a `check` `FAIL_FATAL`: egy beállítás vagy titok hiányzik | a példány hiányos, vagy a titok nincs a megnevezett helyen | `./alespec plugin update <példány>`; a titok a `.alespec-secrets/`-be |
 
 ### `confluence-docbridge`
 
@@ -1293,14 +1293,14 @@ A ciklusok belépő kapuja az URL-t is valós LLD-mutatónak fogadja el.
 
 | tünet | ok | teendő |
 |---|---|---|
-| `FAIL_FATAL`: `role must be design-input … or doc-sync` | a `role` hiányzik vagy elírt | `/as-project-setup <példány>`: a szerep |
+| `FAIL_FATAL`: `role must be design-input … or doc-sync` | a `role` hiányzik vagy elírt | `./alespec plugin update <példány>`: a szerep |
 | `FAIL_FATAL`: `the design-input role runs at …, not at after_doc_sync` | a példány a másik szerep pontjára van kötve | a `run` a szerep pontjaival; a másik feladatra külön példány |
 | a `design-input` `FAIL_FATAL`: nincs Confluence-oldal az LLD-sorban | az LLD-sor repóbeli útvonal, vagy hiányzik | `/as-project-setup references`: az LLD-oldal URL-je |
 | `⚠ … changed during the cycle` | az LLD-oldal új verziót kapott a ciklus közben | a korábbi fázisok dokumentumait az új változathoz kell igazítani, ha a változás érinti őket |
 | `⚠ … not converted` | az oldalon kép, diagram vagy más makró áll | az a rész az oldalon olvasandó; a fázis a helyőrző linkjét követi |
 | `FAIL_FATAL`: a `conventions.md`-ben nincs Confluence-mappa | a `**Generált dokumentumok a Confluence-ben:**` sor hiányzik, vagy `nincs` áll benne | `/as-project-setup references`: a projekt mappájának vagy szülőoldalának címe |
 | `FAIL_FATAL`: a gyökér nem mappa- vagy oldal-cím | a sor címe nem `.../spaces/<KULCS>/folder/<id>` vagy `.../spaces/<KULCS>/pages/<id>` alakú | a mappa vagy az oldal címe a böngészőből, pontosan |
-| `FAIL_FATAL`: `sync_docs and sync_test_inventory are both false` | a `doc-sync` példányban mindkét rész ki van kapcsolva | `/as-project-setup <példány>`: az egyiket bekapcsolni |
+| `FAIL_FATAL`: `sync_docs and sync_test_inventory are both false` | a `doc-sync` példányban mindkét rész ki van kapcsolva | `./alespec plugin update <példány>`: az egyiket bekapcsolni |
 | a `check` `FAIL_FATAL`: HTTP `401` / `403` | a token vagy az e-mail-cím hibás, vagy a fióknak nincs hozzáférése a térhez | új token; a `user_env` és a `token_env` értéke; jog a térhez |
 
 ### `testmo`

@@ -349,7 +349,8 @@ def check_includes_within_language(prompts_dir, langs, rep):
     # (b) árva horgony — egyetlen nyelv egyetlen prompt-fája sem hivatkozza. A
     #     `doc-link.md#doc-link` mondatát nem marker, hanem a telepítő `<doc-link:…>`
     #     token-feloldása olvassa — az a hivatkozása.
-    installer_read = {"doc-link.md#doc-link", "alespec-docs.md#indulo-fajl"}
+    installer_read = {"doc-link.md#doc-link", "alespec-docs.md#indulo-fajl",
+                      "00-project-setup.md#conventions-sablon"}  # a telepítő és a `setup-engine.py` olvassa
     for lang in langs:
         for a in sorted(anchors[lang] - set(markers) - installer_read):
             rep.fail("11.3", f"lang/{lang}/{a}", "árva horgony — egyetlen marker sem hivatkozza")
@@ -452,7 +453,10 @@ def check_argument_hints(prompts_dir, langs, rep):
 # (`kész`, `nincs`, `blokkoló`), amely a nyelvi blokkok szövegében a kulcstól függetlenül, más
 # jelentésben áll — a „párja hiányzik” jelzés ott téves riasztás volna. A kulcs-paritás
 # (mindkét nyelvi szeletben megvan) rájuk is érvényes.
-LITERAL_CHECK_EXEMPT = {("status", "dev_test_none"), ("status", "bug_sev_blocker")}
+# A `sections:plan_deployment` (`Telepítés` / `Deployment`) a magyarban más mezőnevek eleje is
+# (`Telepítés kipróbálása a validálásban` — angolul `Deploy trial …`), ezért nem jelzi a szakasznevet.
+LITERAL_CHECK_EXEMPT = {("status", "dev_test_none"), ("status", "bug_sev_blocker"),
+                        ("sections", "plan_deployment")}
 
 # A scriptek üzenetei (a script előtagjával kezdődő `ui` kulcsok) szabad mondatok: a
 # szövegük vagy egy részük a blokkok leírásában is előfordulhat, a fordításuk viszont

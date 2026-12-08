@@ -403,9 +403,9 @@ python3 <platform-scripts-mappa>/plugin-run.py --point implement_check \
   --round-dir specs/cycle-NN-<cycle-name>/test-report/implement
 ```
 
-- **`exit 0`** → zöld (vagy nincs bekötött példány) — tovább. Egy `⚠ … FAIL_FATAL` figyelmeztetés (egy ellenőrzés el sem indult: hiányzó eszköz, hibás beállítás) nem állít meg: a fázis lezárható, de a záró üzenet **kimondja**, melyik ellenőrzés nem futott és mi a teendője (a kiírt utasítás). A validálás `validate_scan`-je ezt **nem pótolja**: az ellenőrzés legközelebb a javító önellenőrzésében fut — ha a validálásban is kell, a példány a `validate_scan` pontra is köthető (`/as-project-setup <példány>`);
+- **`exit 0`** → zöld (vagy nincs bekötött példány) — tovább. Egy `⚠ … FAIL_FATAL` figyelmeztetés (egy ellenőrzés el sem indult: hiányzó eszköz, hibás beállítás) nem állít meg: a fázis lezárható, de a záró üzenet **kimondja**, melyik ellenőrzés nem futott és mi a teendője (a kiírt utasítás). A validálás `validate_scan`-je ezt **nem pótolja**: az ellenőrzés legközelebb a javító önellenőrzésében fut — ha a validálásban is kell, a példány a `validate_scan` pontra is köthető (`./alespec plugin update <példány>`);
 - **`exit 1`** → a kiírt `fixable-item: "<példány>: <id>"` tétel a **saját kódod** hibája: javítsd, ugyanúgy, mint egy PH1 tesztbukást, és futtasd újra **csak a bukott példányt**, új kísérletként: ugyanaz a hívás `--attempt 2 --only <példány>`-nyal (majd `--attempt 3`); **legfeljebb 3 kísérlet** — utána is maradt tétel → STOP + humán, a megállás-ág (lent: `after_implement --stopped`);
-- **`exit 2`** → egy példány hibás (ismeretlen pont, hiányzó kód, hibás config) — a projekt beállításának hiánya: STOP + humán, a kiírt teendővel (például `/as-project-setup <példány>`);
+- **`exit 2`** → egy példány hibás (ismeretlen pont, hiányzó kód, hibás config) — a projekt beállításának hiánya: STOP + humán, a kiírt teendővel (például `./alespec plugin update <példány>`);
 - **`exit 3`** → egy `mcp` / `agent` példány hívása, utána a kiírt `--resume`.
 
 <!-- INCLUDE-ON-DEMAND:shared/plugin-point.md | egy `plugin-run.py` hívás nem `exit 0`-val tér vissza, vagy a kimenetét értelmezed (a kilépő kódok, a modell-hívás, a `--resume`, az újrafuttatás) -->

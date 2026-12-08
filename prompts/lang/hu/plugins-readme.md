@@ -7,7 +7,7 @@ Ez a mappa a **projekté**, és **követett**: a projekt plugin-**példányai** 
 ## Kód és példány
 
 - **A plugin kódja** nem itt van: minden telepített platform plugin-mappájában áll (`<platform-scripts-folder>/plugins/<kód>/`). A keret gyári pluginjai közül az `install-plugin.sh <kód>` telepíti (Windowson `install-plugin.ps1 <kód>`), az ale-spec repóból futtatva; az `install-plugin.sh --list` felsorolja őket, a `--uninstall <kód>` eltávolít egy kódot (a rá épülő példányok maradnak). A keret telepítője alapból a `sonar-local`, az `mcp` és az `agent` kódját telepíti. Saját plugin-kódja a projektnek nincs.
-- **A példányt** az `/as-project-setup plugins` hozza létre, állítja be, kapcsolja be és ki, és törli (egy meglévőt az `/as-project-setup <példány>`) — kézzel ne írd. Egy kódból több példány is lehet (két MCP-szerver, két `command`-ellenőrzés).
+- **A példányt** a `./alespec plugin` parancsai hozzák létre (`setup <kód>`), állítják be (`update <példány>`), kapcsolják be és ki (`enable` / `disable`), és törlik (`delete`) — kézzel ne írd. Egy kódból több példány is lehet (két MCP-szerver, két `command`-ellenőrzés).
 
 ## A `config.json`
 

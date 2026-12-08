@@ -443,20 +443,17 @@ def _mac_plugins_only(ctx):
     r = script(ctx, "main-ahead-check.py", "--skill", "as-add-cycles", cwd=root)
     if "plugins-only" in (r.stdout or ""):
         problems.append("a mező törlése után is a félkész állapotot jelzi")
-    # a `00` félkész-fájl mintája a jelölő mai számát szó szerint írja: a formátum léptetésekor ez is lépjen
-    fmt = re.search(r"^CONVENTIONS_FORMAT\s*=\s*(\d+)", (SCRIPTS / "doc_parsers.py").read_text(encoding="utf-8"),
-                    re.MULTILINE).group(1)
-    for lang, needle in (("en", f"today {fmt}>"), ("hu", f"ma {fmt}>")):
-        if needle not in (ROOT / "prompts" / f"skills-{lang}" / "00-project-setup.md").read_text(encoding="utf-8"):
-            problems.append(f"{lang}: a `00` félkész-fájl mintájában a jelölő száma nem a mai ({fmt})")
-    # az első kérdés alatt a lépések: telepítés, újraindítás, példányonként a plugins add
-    for lang, needles in (("en", ("./install-plugin.sh", "copilot mcp add --transport http", "/as-project-setup plugins add <code>",
-                                 "(B) no — I continue the project setup without plugins")),
-                          ("hu", ("./install-plugin.sh", "copilot mcp add --transport http", "/as-project-setup plugins add <kód>",
-                                 "(B) nem — plugin telepítése nélkül folytatom a projekt beállítását"))):
+    # a félkész fájlt a `./alespec plugin` írja, a jelölő a `CONVENTIONS_FORMAT`-ból (nem a skill mintájából)
+    # az első kérdés alatt a lépések: telepítés, az MCP-szerver, példányonként a `./alespec plugin setup`
+    for lang, needles in (("en", ("./install-plugin.sh", "copilot mcp add --transport http", "./alespec plugin setup <code>",
+                                 "(B) no — I continue the setup without a plugin")),
+                          ("hu", ("./install-plugin.sh", "copilot mcp add --transport http", "./alespec plugin setup <kód>",
+                                 "(B) nem — plugin nélkül folytatom a beállítást"))):
         text = (ROOT / "prompts" / f"skills-{lang}" / "00-project-setup.md").read_text(encoding="utf-8")
-        head = text.split("**Plugins in an empty project.**" if lang == "en" else "**Pluginok üres projektben.**")[0]
+        head = text.split("**The second run" if lang == "en" else "**A második futás")[0]
         problems.extend(f"{lang}: az első kérdés alatt nincs ott: {n}" for n in needles if n not in head)
+        if "/as-project-setup plugins" in text:
+            problems.append(f"{lang}: a `00` még a megszűnt `plugins` ágra mutat")
     return done(ctx, problems)
 
 

@@ -1,5 +1,5 @@
 {
-  "as-project-setup": "alespec 00 — project setup: conventions.md, one section (/as-project-setup <section> <request>), the plugin instances (plugins), update.",
+  "as-project-setup": "alespec 00 — project setup: the engine asks, the model proposes; conventions.md, one section (/as-project-setup <section> <request>), update.",
   "as-add-cycles": "alespec 01 — plan the cycles (roadmap): a new cycle, starting a planned item, abandoning a cycle; from an HLD/LLD or a brainstorm.",
   "as-write-spec": "alespec 02 — the spec.md of a cycle from the roadmap: business behavior, DoD, test cases; with questions and assumptions.",
   "as-write-code-plan": "alespec 03a — the code half of the plan once spec.md is Ready for planning: coordinates, planned changes, architecture, config.",

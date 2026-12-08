@@ -89,24 +89,24 @@ for every `mcp` instance; the instance's `instructions.md` says what this partic
 
 - `server` not set, or neither `tool` nor `tools` set, or `max_calls` not a positive whole
   number → `FAIL_FATAL`, message `the instance has no MCP server / tool configured` (or `max_calls
-  must be a positive whole number`), instructions `/as-project-setup <instance>`.
+  must be a positive whole number`), instructions `./alespec plugin update <instance>`.
 - A tool of `tools` (or `tool`) is not among the server's visible tools → `FAIL_FATAL`, message
-  `MCP tool <tool> is not available on <server>`, instructions `/as-project-setup <instance>`.
+  `MCP tool <tool> is not available on <server>`, instructions `./alespec plugin update <instance>`.
 - The server is set but its tools are not visible in this session → `FAIL_FATAL`, message
   `MCP server <server> is not available in this session`, instructions: add the server to this
   platform's MCP settings (for example `.mcp.json` in the project root for Claude Code), restart
-  the session, then run `/as-project-setup <instance>` to check it.
-- The task file is missing → `FAIL_FATAL`, instructions `/as-project-setup <instance>`.
+  the session, then run `./alespec plugin update <instance>` to check it.
+- The task file is missing → `FAIL_FATAL`, instructions `./alespec plugin update <instance>`.
 
 ## `action: check`
 
-Used by `/as-project-setup <instance>` at the end of the setup (and whenever the developer asks).
+Used by `./alespec plugin update <instance>` at the end of the setup (and whenever the developer asks).
 The runner's `--check` does not call you with an input file; it only prints that the model does
 the check. Do this:
 
 1. Read the instance's config and task file (step 2-3 above). Missing `server`, neither `tool`
    nor `tools`, an invalid `max_calls` or a missing task file → `FAIL_FATAL` with
-   `/as-project-setup <instance>`.
+   `./alespec plugin update <instance>`.
 2. If `check_tool` is set, call it (no arguments unless the task file says otherwise). A normal
    reply → `PASS`; an error or a login problem → `FAIL_FATAL` with the server's message and the
    next step.

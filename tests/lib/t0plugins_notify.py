@@ -282,7 +282,7 @@ def _webhook_check(ctx):
     _instance(root, "03-team-slack", "webhook", run=[("after_merge", 10)],
               settings={"format": "discord", "url_env": "TEAM_SLACK_03_WEBHOOK_URL"})
     r = _run(ctx, root, "--check", "03-team-slack")
-    expect(r, 2, "FAIL_FATAL", "format must be one of slack | teams", "/as-project-setup 03-team-slack",
+    expect(r, 2, "FAIL_FATAL", "format must be one of slack | teams", "./alespec plugin update 03-team-slack",
            problems=problems, label="rossz format")
     return done(ctx, problems)
 
@@ -480,7 +480,7 @@ def _jira_skips(ctx):
 def _jira_preflight(ctx):
     """E18 — a hiányzó `JIRA_COMMENT_02_TOKEN` mellett a `--preflight` megáll (exit 2) a névvel és a
     teendővel, a `--check` is; meglévő titokkal továbbenged; hiányos beállítás → `FAIL_FATAL` az
-    `/as-project-setup <példány>` teendővel."""
+    `./alespec plugin update <példány>` teendővel."""
     problems = []
     root = _project(ctx)
     _instance(root, "02-jira-comment", "jira", run=[("after_merge", 10)],
@@ -499,7 +499,7 @@ def _jira_preflight(ctx):
               settings={"operation": "transition", "base_url": "https://jira.example.com", "deployment": "cloud",
                         "token_env": "JIRA_CLOUD_03_TOKEN"})
     r = _run(ctx, root, "--check", "03-jira-cloud")
-    expect(r, 2, "FAIL_FATAL", "user_env is empty", "/as-project-setup 03-jira-cloud", problems=problems,
+    expect(r, 2, "FAIL_FATAL", "user_env is empty", "./alespec plugin update 03-jira-cloud", problems=problems,
            label="hiányos beállítás")
     return done(ctx, problems)
 

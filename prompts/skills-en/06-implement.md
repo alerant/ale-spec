@@ -403,9 +403,9 @@ python3 <platform-scripts-mappa>/plugin-run.py --point implement_check \
   --round-dir specs/cycle-NN-<cycle-name>/test-report/implement
 ```
 
-- **`exit 0`** → green (or no instance is bound) — go on. A `⚠ … FAIL_FATAL` warning (a check did not even start: a missing tool, a wrong setting) does not stop: the phase may close, but the closing message **says** which check did not run and what to do about it (the printed instructions). The validation's `validate_scan` does **not** make up for it: the check runs next in the fixer's self-check — if it is needed in the validation too, the instance can be bound to `validate_scan` as well (`/as-project-setup <instance>`);
+- **`exit 0`** → green (or no instance is bound) — go on. A `⚠ … FAIL_FATAL` warning (a check did not even start: a missing tool, a wrong setting) does not stop: the phase may close, but the closing message **says** which check did not run and what to do about it (the printed instructions). The validation's `validate_scan` does **not** make up for it: the check runs next in the fixer's self-check — if it is needed in the validation too, the instance can be bound to `validate_scan` as well (`./alespec plugin update <instance>`);
 - **`exit 1`** → the printed `fixable-item: "<instance>: <id>"` item is an error of **your own code**: fix it, the same way as a PH1 test failure, and run **only the failed instance** again, as a new attempt: the same call with `--attempt 2 --only <instance>` (then `--attempt 3`); **at most 3 attempts** — an item still left after that → STOP + human, the stop branch (below: `after_implement --stopped`);
-- **`exit 2`** → an instance is invalid (unknown anchor, missing code, invalid config) — a gap of the project setup: STOP + human, with the printed fix (for example `/as-project-setup <instance>`);
+- **`exit 2`** → an instance is invalid (unknown anchor, missing code, invalid config) — a gap of the project setup: STOP + human, with the printed fix (for example `./alespec plugin update <instance>`);
 - **`exit 3`** → a call of an `mcp` / `agent` instance, then the printed `--resume`.
 
 <!-- INCLUDE-ON-DEMAND:shared/plugin-point.md | a `plugin-run.py` call does not return `exit 0`, or you interpret its output (the exit codes, the model call, `--resume`, the re-run) -->
