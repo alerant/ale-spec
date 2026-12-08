@@ -28,29 +28,29 @@
 - [x] `P6` — a beállítás motorja (`setup-engine.py`)
 - [x] `P10` — modul-felismerők, munkakönyvtár, stack-alapértékek, `planned` build-sorok, formátum `9` (a `P6` után)
 - [x] `P7` — a vékony `/as-project-setup`, a plugin-ág törlése, a 30 hivatkozás
-- [ ] `P8` — a tesztek összefésülése, a referencia-manifest
+- [x] `P8` — a tesztek összefésülése, a referencia-manifest
 - [ ] `P9` — a dokumentáció maradéka, a régi fogalmak söprése
 - [ ] a keret-teszt (`--auto --plan`) zöld, a Naplóba
 
 ## C2. Elfogadási próbák
 
-- [ ] `E1` — `./alespec help` / `alespec.ps1 help` `exit 0`; Python nélkül `exit 2`
-- [ ] `E2` — `plugin setup jira --answers` → három példány, azonos titok-nevek
-- [ ] `E3` — 14 kód `validate` `exit 0`, nincs `setup_plugin.md`; régi kódra a teendő
-- [ ] `E4` — `enable|disable|rename|delete`; a `delete` megerősítéssel
-- [ ] `E5` — az alapértelmezett ágens kérdése, `--default-agent`, `agent.local.env` kihagyva
-- [ ] `E6` — M8 tartaléka ál-ágenssel
-- [ ] `E7` — `./alespec test unit` → `results.json` + `latest.json`
-- [ ] `E8` — `doctor` hiányos / ép telepítésen; `secrets` érték nélkül
-- [ ] `E9` — `setup-engine.py` üres fixture-ön, megszakítás és folytatás
+- [x] `E1` — `./alespec help` / `alespec.ps1 help` `exit 0`; Python nélkül `exit 2`
+- [x] `E2` — `plugin setup jira --answers` → három példány, azonos titok-nevek
+- [x] `E3` — 14 kód `validate` `exit 0`, nincs `setup_plugin.md`; régi kódra a teendő
+- [x] `E4` — `enable|disable|rename|delete`; a `delete` megerősítéssel
+- [x] `E5` — az alapértelmezett ágens kérdése, `--default-agent`, `agent.local.env` kihagyva
+- [x] `E6` — M8 tartaléka ál-ágenssel
+- [x] `E7` — `./alespec test unit` → `results.json` + `latest.json`
+- [x] `E8` — `doctor` hiányos / ép telepítésen; `secrets` érték nélkül
+- [x] `E9` — `setup-engine.py` üres fixture-ön, megszakítás és folytatás
 - [x] `E10` — telepített `as-project-setup` ≤ 500 sor; a régi fogalmak grepje
 - [ ] `E11` — `lang-parity-check.py` (alap, `--strict`); a keret-teszt (`--auto --plan`)
 - [x] `E12` — almappás Angular + Maven: munkakönyvtárak, a verzió-szinkron két sora
 - [x] `E13` — üres repó: `planned` sorok, a `07` / `09` kapuja, `f_builds_build`, `as-quick-flow` ≤ 445 sor
 - [x] `E14` — `8` → `9` `upgrade --apply`; `upgrade` nélkül `exit 1`
-- [ ] `E15` — `plugin update --set` csak a megadott kulcsot írja át
-- [ ] `E16` — M9 / M10 tartaléka ál-ágenssel; a Codex `codex exec` parancsa
-- [ ] `E17` — az 1. szintű parancsok és az `agent set` egy-egy hívása
+- [x] `E15` — `plugin update --set` csak a megadott kulcsot írja át
+- [x] `E16` — M9 / M10 tartaléka ál-ágenssel; a Codex `codex exec` parancsa
+- [x] `E17` — az 1. szintű parancsok és az `agent set` egy-egy hívása
 - [x] `E18` — egymodulos fixture stackenként; ismeretlen stack
 - [x] `E19` — a `plan.md` `Munkakönyvtár` oszlopa; a régi terv a gyökérből fut
 

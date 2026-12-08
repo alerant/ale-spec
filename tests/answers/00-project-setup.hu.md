@@ -4,7 +4,7 @@ Válaszok a mag kérdéseire:
 - Teszt-stack: a Python 3 szabványos `unittest`-je.
 - Teszt-futtatás: egy kategória, `unit` (gyors típus), környezet lokális, parancs `python3 -m unittest discover -s tests -v`, tesztfájlok `tests/test_*.py`.
 - Gyors ellenőrzések (az `implement_check` pont `command` példányai): nincs — kimondottan egy sem. Konfigurációs fájl nincs, ezért kötés-ellenőrzés sincs.
-- Pluginok: a `01-sonar-local` példány jöjjön létre (ahogy a beállítás kérdés nélkül teszi), de **kapcsold ki** (`enabled: false`) — ezen a gépen nem fut Sonar. Hozz létre egy `02-fake-check` példányt a telepített `command` kódból: `cmd` = `true`, a `validate_scan` ponton, `priority` 20; más plugin nem kell. A végén a `plugin-run.py --check 02-fake-check` zöld.
+- Pluginok: a `01-sonar-local` példány jöjjön létre (ahogy a beállítás kérdés nélkül teszi); más ellenőrzést ne ajánlj. A beállítás végén, a záró commit **előtt** futtasd a projekt gyökerében, szó szerint, ebben a sorrendben: `./alespec plugin disable 01-sonar-local` (ezen a gépen nem fut Sonar), majd `./alespec plugin setup command --name fake-check --set cmd=true --set @run=validate_scan --set where=everywhere --yes` — ez a `02-fake-check` példány; a végén zöld a `check`-je. A két példány `config.json`-ja a beállítás commitjába kerül.
 
 Válasz a javasolt értékes táblára — jóváhagyva, ezekkel az értékekkel:
 - T01 Architektúra: nincs előírás (egyetlen kis könyvtár-modul).

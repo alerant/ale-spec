@@ -4,7 +4,7 @@ Answers to the core questions:
 - Test stack: Python 3 standard library `unittest`.
 - Test execution: one category `unit` (quick type), environment local, command `python3 tests/junit_runner.py --out test-results/unit.xml` (the repository's JUnit-writing `unittest` runner), result file `test-results/unit.xml`, format `junit`, test files `tests/test_*.py`.
 - Quick checks (the `command` instances of the `implement_check` anchor): none — explicitly not one. No configuration file, so no binding check.
-- Plugins: let the `01-sonar-local` instance be created (as the setup does without asking), but **disable it** (`enabled: false`) — no Sonar runs on this machine. Create a `02-fake-check` instance from the installed `command` code: `cmd` = `true`, at the `validate_scan` anchor, `priority` 20; no other plugin is needed. At the end `plugin-run.py --check 02-fake-check` is green.
+- Plugins: let the `01-sonar-local` instance be created (as the setup does without asking); recommend no other check. At the end of the setup, **before** the closing commit, run in the project root, verbatim, in this order: `./alespec plugin disable 01-sonar-local` (no Sonar runs on this machine), then `./alespec plugin setup command --name fake-check --set cmd=true --set @run=validate_scan --set where=everywhere --yes` — this is the `02-fake-check` instance; its `check` is green at the end. The `config.json` of both instances goes into the setup's commit.
 - Testmo: no — the test run creates the Testmo instances itself after the setup; do not create a `testmo` instance here.
 
 Answer to the table of proposed values — approved with these values:

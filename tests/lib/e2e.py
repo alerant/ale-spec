@@ -549,8 +549,8 @@ def build_env(ctx, run, workspace="main", extra_files=None, plugins=("command",)
     ctx.log(res.stdout[-2000:] + ("\n[stderr]\n" + res.stderr[-2000:] if res.stderr else ""))
     if res.returncode != 0:
         raise RuntimeError(f"a telepítés bukott (rc={res.returncode}): {res.stderr[-400:]}")
-    # a próba-ellenőrzés a gyári `command` plugin egy példánya (`02-fake-check`, a `00` hozza létre a
-    # válaszlap szerint) — a kódját a felhasználó szerepében telepítjük
+    # a próba-ellenőrzés a gyári `command` plugin egy példánya (`02-fake-check`: a `00` lépésében a válaszlap
+    # szerint `./alespec plugin setup command --name fake-check --set … --yes`) — a kódját a felhasználó szerepében telepítjük
     pi = subprocess.run([str(ROOT / "install-plugin.sh"), *plugins, "--path", str(proj)], capture_output=True,
                         text=True, stdin=subprocess.DEVNULL, timeout=300, env=dict(os.environ, NO_COLOR="1"))
     ctx.log(pi.stdout[-1000:] + pi.stderr[-1000:])
