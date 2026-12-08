@@ -210,6 +210,13 @@ def _shape(ctx):
                 problems.append(f"{name}: nincs `{rel}`")
         if (d / "setup_plugin.md").exists():
             problems.append(f"{name}: a régi `setup_plugin.md` megmaradt")
+    # több szerepű kód (a `defaults` szerepe üres): a telepítéskori önteszt nem „ezen a gépen nem futna” —
+    # a beállítást a példány adja (élő próba: az `install-plugin.sh` ijesztő figyelmeztetése)
+    for name in ("confluence-docbridge", "jira"):
+        r = _run(ctx, ctx.workdir, PLUGINS, "selftest", str(PLUGINS / name), script="plugin_loader.py")
+        expect(r, 0, "a kód rendben", f"./alespec plugin setup {name}", problems=problems, label=f"selftest {name}")
+        if "nem futna" in (r.stdout or ""):
+            problems.append(f"{name}: a beállítás hiánya gép-hibaként jelent meg")
     agent = (PLUGINS / "agent" / "agent.md").read_text(encoding="utf-8")
     for needle in ("You run no commands", "You write only inside `out_dir`", "Stable `id`"):
         if needle not in agent:

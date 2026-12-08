@@ -186,7 +186,13 @@ def _engine_empty_repo(ctx):
     env = {"PATH": path}
     # a nyelv a kérdés kérte alakban (a fő nyelv, a többi zárójelben) — élő próba: a „Java 21” nem ismerte fel;
     # a futtatókörnyezet, a csomagkezelő, a build és a teszt-keret ajánlása a nyelv stackjéből jön
-    answers = dict(BASE_ANSWERS, vcs="git", provider="local", language="Java 21 (SQL)", framework="Spring Boot")
+    # a tervezett sor elfogadása a parancs maga (élő próba: a modell a `planned — ` előtag nélkül adta vissza) —
+    # a motor a tervezett alakot tárolja, különben a próba `pom.xml` nélkül futna, és a `check` bukna
+    answers = dict(BASE_ANSWERS, vcs="git", provider="local", language="Java 21 (SQL)", framework="Spring Boot",
+                   test_categories="unit, integration", **{"run_command.integration": "mvn -q verify",
+                                                           "test_glob.integration": "src/test/java/**/*IT.java",
+                                                           "run_command.unit": "mvn -q test",
+                      "version_sync": "mvn -q versions:set -DnewVersion={version} -DgenerateBackupPoms=false"})
     recs, err = _walk(ctx, root, answers, env=env)
     if err:
         problems.append(err)
@@ -194,6 +200,11 @@ def _engine_empty_repo(ctx):
     got = {k: recs.get(k) for k in want}
     if got != want:
         problems.append(f"üres repóban a stack-kérdések ajánlása nem a nyelvből jött: {got}")
+    st = json.loads((root / ".alespec-requests" / "setup-state.json").read_text(encoding="utf-8"))["answers"]
+    if st.get("run_command.unit") != "planned — mvn -q test":
+        problems.append(f"a tervezett sor elfogadása nem a tervezett alakban tárolódott: {st.get('run_command.unit')!r}")
+    if st.get("run_command.integration") != "planned — mvn -q verify":
+        problems.append(f"üres repóban a build-eszköz parancsa nem tervezett sor: {st.get('run_command.integration')!r}")
     if recs.get("ref_api") != "docs/time-service-openapi.yaml":
         problems.append(f"az API-leírót nem ismerte fel: {recs.get('ref_api')!r}")
     if recs.get("run_command.unit") != "planned — mvn -q test":

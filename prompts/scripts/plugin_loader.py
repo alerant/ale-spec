@@ -746,6 +746,10 @@ def selftest(directory):
             return False, ui("pl_selftest_invalid", name=code.name, why=problem) + (f"\n{tail}" if tail else "")
         if res["status"] == "FAIL_FIXABLE":
             return False, ui("pl_selftest_fixable", name=code.name)
+        if res["status"] == "FAIL_FATAL" and "plugin update" in (res.get("instructions") or ""):
+            # a hiba a beállításé (a `defaults` szerepe még nincs megadva — egy több szerepű kódnál ez a rend),
+            # nem a gépé: a példány adja (élő próba: a „nem futna ezen a gépen” telepítéskor ijesztett)
+            return True, ui("pl_selftest_config", name=code.name, message=res["message"])
         if res["status"] == "FAIL_FATAL":
             return True, ui("pl_selftest_env", name=code.name, message=res["message"],
                             instructions=res.get("instructions") or "—")

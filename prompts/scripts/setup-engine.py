@@ -573,6 +573,7 @@ def lang_stack_key(a):
     return LANGUAGE_STACKS.get(m.group(0)) if m else None
 
 
+BUILD_TOOLS = {"mvn", "./mvnw", "gradle", "./gradlew", "npm", "npx", "yarn", "pnpm", "dotnet", "go", "cargo"}
 LANGUAGE_DERIVED = ("runtime", "package_manager", "build_tool", "test_framework")
 
 
@@ -1752,6 +1753,26 @@ def answer_file(root, state, args):
         n += 1
 
 
+def keep_planned(root, q, a, raw):
+    """Ha az ajánlás `planned — <parancs>` (a build még nincs), és a válasz maga a parancs (a `planned — ` előtag
+    nélkül — élő próbán a modell így adta vissza az elfogadott ajánlást), a válasz a tervezett alak marad: a
+    parancs nem futhat, amíg az első ciklus meg nem építi a buildet."""
+    if q["id"].split(".", 1)[0] not in ("run_command", "version_sync"):
+        return raw
+    from doc_parsers import planned_command
+    proposals, _w = load_proposals(root)
+    rec, _why = recommend(q, _FACTS, a, proposals)
+    plan = planned_command(rec) if isinstance(rec, str) else None
+    cmd = raw.strip().strip("`")
+    if plan and cmd == plan:
+        return rec
+    # üres repóban (nincs build-fájl) a build-eszköz parancsa nem futhat: tervezett sor (élő próba: az
+    # `integration` kategória `mvn -q verify` válasza — ajánlás nélkül — valódi parancsként állt volna)
+    if not _FACTS.get("modules") and planned_command(cmd) is None and cmd.split(" ", 1)[0] in BUILD_TOOLS:
+        return f"planned — {cmd}"
+    return raw
+
+
 def answer_one(root, state, qid, raw, as_json, quiet=False):
     a = state["answers"]
     q = next((x for x in all_questions(a) if x["id"] == qid), None)
@@ -1764,6 +1785,7 @@ def answer_one(root, state, qid, raw, as_json, quiet=False):
             raise Bad(ui("se_no_recommendation", id=qid))
     if _is_undecided(raw) and not q["table"]:
         raise Bad(ui("se_no_undecided", id=qid))
+    raw = keep_planned(root, q, a, raw)
     value = q["check"](raw, a)
     a[q["id"]] = value
     # a változó válasz után a tőle függő, már nem alkalmazható válaszok kiesnek
