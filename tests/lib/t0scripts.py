@@ -5734,6 +5734,32 @@ def _pcm_src1_open(ctx):
     return done(ctx, problems)
 
 
+def _pcm_src1_roadmap(ctx):
+    """A `01` lezárása nem commitol (`exit 1`, `SRC1`), ha a `cycle_open_sources` ponton példány futott, de a
+    roadmap ciklus-blokkjából hiányzik a Források-mező (élő Copilot-próba: a hiány csak a `02` kapujában derült
+    ki, ahol a skill a roadmaphez nem nyúlhat); a mezővel átmegy."""
+    problems = []
+    root, c = _pcm_repo(ctx)
+    res = root / c / "plugins/cycle_open_sources/attempt-01/03-knowledge-base"
+    res.mkdir(parents=True)
+    (res / "result.json").write_text('{"contract": 1, "status": "PASS", "message": "2 pages"}\n', encoding="utf-8")
+    (root / c / "cycle-design-input.md").write_text("# Bemenet\n", encoding="utf-8")
+    head = git(root, "rev-parse", "HEAD").stdout.strip()
+    r = _pcm(ctx, root, "--phase", "01", "--cycle", c, "--no-close")
+    out = r.stdout + r.stderr
+    if r.returncode != 1 or "SRC1" not in out or "roadmap.md" not in out \
+            or git(root, "rev-parse", "HEAD").stdout.strip() != head:
+        problems.append(f"hiányzó Források-mező: rc={r.returncode} — {out.strip()[-240:]}")
+    (root / "specs/roadmap.md").write_text(
+        "# Roadmap\n\n## Cycle 01 — x\n\n**Források — a ciklus bemenete:**\n"
+        "- 03-knowledge-base: Spring Boot standards — https://kb.example/pages/1\n", encoding="utf-8")
+    r = _pcm(ctx, root, "--phase", "01", "--cycle", c, "--no-close")
+    out = r.stdout + r.stderr
+    if "SRC1" in out or r.returncode != 0:
+        problems.append(f"a Források-mezővel is megállt: rc={r.returncode} — {out.strip()[-240:]}")
+    return done(ctx, problems)
+
+
 def _pcm_outside(ctx):
     problems = []
     root, c = _pcm_repo(ctx)
@@ -10731,6 +10757,7 @@ CASES = [
     ("phase-commit/doc-sync-temp", _pcm_doc_sync_temp),
     ("phase-commit/doc-sync-open", _pcm_doc_sync_open),
     ("phase-commit/src1-open", _pcm_src1_open),
+    ("phase-commit/src1-roadmap", _pcm_src1_roadmap),
     ("phase-commit/outside-keep", _pcm_outside),
     ("phase-commit/no-vcs", _pcm_no_vcs),
     ("phase-commit/missing-script", _pcm_missing_script),
