@@ -54,7 +54,7 @@ antigravity-legacy/en-en/isolated	.agents/scripts/alespec-version.py	6c38eeac46b
 antigravity-legacy/en-en/isolated	.agents/scripts/alespec_cli.py	231b8db842b17fc0d1b54b2648839cedfe186dad0c8083c69167103c70202a67
 antigravity-legacy/en-en/isolated	.agents/scripts/alespec_doctor.py	a76e0e39d0fefb78d3b70e73ffd35eed6c0c6a4dd4fac521bcd00cea36357cd6
 antigravity-legacy/en-en/isolated	.agents/scripts/alespec_plugin.py	3a0e06639bf96aab4625740c4b02d0fe230c74e6c255f9003f440f1fb32eac13
-antigravity-legacy/en-en/isolated	.agents/scripts/alespec_plugin_cli.py	82ac1f8b87b7539f48d0301eb5bebbbe282a2820bd8efa527d90bc77f8eace8a
+antigravity-legacy/en-en/isolated	.agents/scripts/alespec_plugin_cli.py	7bd83b9797b100c34e8df3b83050d9d8951c72c56f99a953f62d9089d5df65ea
 antigravity-legacy/en-en/isolated	.agents/scripts/analyze-gate-check.py	f039b20744673c244ae7806c5d00632b2f8a62cf19deceaf278419417baef3e4
 antigravity-legacy/en-en/isolated	.agents/scripts/check-log-append.py	fbca4f6557db730df2cf209801d5c46d40f14b79070cf70c26db202ad09c0cea
 antigravity-legacy/en-en/isolated	.agents/scripts/contract-guard.py	00c2f9a8e18d6d3ad9cd57370e95a2b0a9a92ac1b5f8328cce57ad3024d6534f
@@ -247,7 +247,7 @@ antigravity-legacy/en-hu/isolated	.agents/scripts/alespec-version.py	6c38eeac46b
 antigravity-legacy/en-hu/isolated	.agents/scripts/alespec_cli.py	231b8db842b17fc0d1b54b2648839cedfe186dad0c8083c69167103c70202a67
 antigravity-legacy/en-hu/isolated	.agents/scripts/alespec_doctor.py	a76e0e39d0fefb78d3b70e73ffd35eed6c0c6a4dd4fac521bcd00cea36357cd6
 antigravity-legacy/en-hu/isolated	.agents/scripts/alespec_plugin.py	3a0e06639bf96aab4625740c4b02d0fe230c74e6c255f9003f440f1fb32eac13
-antigravity-legacy/en-hu/isolated	.agents/scripts/alespec_plugin_cli.py	82ac1f8b87b7539f48d0301eb5bebbbe282a2820bd8efa527d90bc77f8eace8a
+antigravity-legacy/en-hu/isolated	.agents/scripts/alespec_plugin_cli.py	7bd83b9797b100c34e8df3b83050d9d8951c72c56f99a953f62d9089d5df65ea
 antigravity-legacy/en-hu/isolated	.agents/scripts/analyze-gate-check.py	f039b20744673c244ae7806c5d00632b2f8a62cf19deceaf278419417baef3e4
 antigravity-legacy/en-hu/isolated	.agents/scripts/check-log-append.py	fbca4f6557db730df2cf209801d5c46d40f14b79070cf70c26db202ad09c0cea
 antigravity-legacy/en-hu/isolated	.agents/scripts/contract-guard.py	00c2f9a8e18d6d3ad9cd57370e95a2b0a9a92ac1b5f8328cce57ad3024d6534f
@@ -440,7 +440,7 @@ antigravity-legacy/hu-en/isolated	.agents/scripts/alespec-version.py	6c38eeac46b
 antigravity-legacy/hu-en/isolated	.agents/scripts/alespec_cli.py	231b8db842b17fc0d1b54b2648839cedfe186dad0c8083c69167103c70202a67
 antigravity-legacy/hu-en/isolated	.agents/scripts/alespec_doctor.py	a76e0e39d0fefb78d3b70e73ffd35eed6c0c6a4dd4fac521bcd00cea36357cd6
 antigravity-legacy/hu-en/isolated	.agents/scripts/alespec_plugin.py	3a0e06639bf96aab4625740c4b02d0fe230c74e6c255f9003f440f1fb32eac13
-antigravity-legacy/hu-en/isolated	.agents/scripts/alespec_plugin_cli.py	82ac1f8b87b7539f48d0301eb5bebbbe282a2820bd8efa527d90bc77f8eace8a
+antigravity-legacy/hu-en/isolated	.agents/scripts/alespec_plugin_cli.py	7bd83b9797b100c34e8df3b83050d9d8951c72c56f99a953f62d9089d5df65ea
 antigravity-legacy/hu-en/isolated	.agents/scripts/analyze-gate-check.py	f039b20744673c244ae7806c5d00632b2f8a62cf19deceaf278419417baef3e4
 antigravity-legacy/hu-en/isolated	.agents/scripts/check-log-append.py	fbca4f6557db730df2cf209801d5c46d40f14b79070cf70c26db202ad09c0cea
 antigravity-legacy/hu-en/isolated	.agents/scripts/contract-guard.py	00c2f9a8e18d6d3ad9cd57370e95a2b0a9a92ac1b5f8328cce57ad3024d6534f
@@ -633,7 +633,7 @@ antigravity-legacy/hu-hu/isolated	.agents/scripts/alespec-version.py	6c38eeac46b
 antigravity-legacy/hu-hu/isolated	.agents/scripts/alespec_cli.py	231b8db842b17fc0d1b54b2648839cedfe186dad0c8083c69167103c70202a67
 antigravity-legacy/hu-hu/isolated	.agents/scripts/alespec_doctor.py	a76e0e39d0fefb78d3b70e73ffd35eed6c0c6a4dd4fac521bcd00cea36357cd6
 antigravity-legacy/hu-hu/isolated	.agents/scripts/alespec_plugin.py	3a0e06639bf96aab4625740c4b02d0fe230c74e6c255f9003f440f1fb32eac13
-antigravity-legacy/hu-hu/isolated	.agents/scripts/alespec_plugin_cli.py	82ac1f8b87b7539f48d0301eb5bebbbe282a2820bd8efa527d90bc77f8eace8a
+antigravity-legacy/hu-hu/isolated	.agents/scripts/alespec_plugin_cli.py	7bd83b9797b100c34e8df3b83050d9d8951c72c56f99a953f62d9089d5df65ea
 antigravity-legacy/hu-hu/isolated	.agents/scripts/analyze-gate-check.py	f039b20744673c244ae7806c5d00632b2f8a62cf19deceaf278419417baef3e4
 antigravity-legacy/hu-hu/isolated	.agents/scripts/check-log-append.py	fbca4f6557db730df2cf209801d5c46d40f14b79070cf70c26db202ad09c0cea
 antigravity-legacy/hu-hu/isolated	.agents/scripts/contract-guard.py	00c2f9a8e18d6d3ad9cd57370e95a2b0a9a92ac1b5f8328cce57ad3024d6534f
@@ -826,7 +826,7 @@ antigravity/en-en/isolated	.agents/scripts/alespec-version.py	6c38eeac46bf56ff3c
 antigravity/en-en/isolated	.agents/scripts/alespec_cli.py	231b8db842b17fc0d1b54b2648839cedfe186dad0c8083c69167103c70202a67
 antigravity/en-en/isolated	.agents/scripts/alespec_doctor.py	a76e0e39d0fefb78d3b70e73ffd35eed6c0c6a4dd4fac521bcd00cea36357cd6
 antigravity/en-en/isolated	.agents/scripts/alespec_plugin.py	3a0e06639bf96aab4625740c4b02d0fe230c74e6c255f9003f440f1fb32eac13
-antigravity/en-en/isolated	.agents/scripts/alespec_plugin_cli.py	82ac1f8b87b7539f48d0301eb5bebbbe282a2820bd8efa527d90bc77f8eace8a
+antigravity/en-en/isolated	.agents/scripts/alespec_plugin_cli.py	7bd83b9797b100c34e8df3b83050d9d8951c72c56f99a953f62d9089d5df65ea
 antigravity/en-en/isolated	.agents/scripts/analyze-gate-check.py	f039b20744673c244ae7806c5d00632b2f8a62cf19deceaf278419417baef3e4
 antigravity/en-en/isolated	.agents/scripts/check-log-append.py	fbca4f6557db730df2cf209801d5c46d40f14b79070cf70c26db202ad09c0cea
 antigravity/en-en/isolated	.agents/scripts/contract-guard.py	00c2f9a8e18d6d3ad9cd57370e95a2b0a9a92ac1b5f8328cce57ad3024d6534f
@@ -1019,7 +1019,7 @@ antigravity/en-hu/isolated	.agents/scripts/alespec-version.py	6c38eeac46bf56ff3c
 antigravity/en-hu/isolated	.agents/scripts/alespec_cli.py	231b8db842b17fc0d1b54b2648839cedfe186dad0c8083c69167103c70202a67
 antigravity/en-hu/isolated	.agents/scripts/alespec_doctor.py	a76e0e39d0fefb78d3b70e73ffd35eed6c0c6a4dd4fac521bcd00cea36357cd6
 antigravity/en-hu/isolated	.agents/scripts/alespec_plugin.py	3a0e06639bf96aab4625740c4b02d0fe230c74e6c255f9003f440f1fb32eac13
-antigravity/en-hu/isolated	.agents/scripts/alespec_plugin_cli.py	82ac1f8b87b7539f48d0301eb5bebbbe282a2820bd8efa527d90bc77f8eace8a
+antigravity/en-hu/isolated	.agents/scripts/alespec_plugin_cli.py	7bd83b9797b100c34e8df3b83050d9d8951c72c56f99a953f62d9089d5df65ea
 antigravity/en-hu/isolated	.agents/scripts/analyze-gate-check.py	f039b20744673c244ae7806c5d00632b2f8a62cf19deceaf278419417baef3e4
 antigravity/en-hu/isolated	.agents/scripts/check-log-append.py	fbca4f6557db730df2cf209801d5c46d40f14b79070cf70c26db202ad09c0cea
 antigravity/en-hu/isolated	.agents/scripts/contract-guard.py	00c2f9a8e18d6d3ad9cd57370e95a2b0a9a92ac1b5f8328cce57ad3024d6534f
@@ -1212,7 +1212,7 @@ antigravity/hu-en/isolated	.agents/scripts/alespec-version.py	6c38eeac46bf56ff3c
 antigravity/hu-en/isolated	.agents/scripts/alespec_cli.py	231b8db842b17fc0d1b54b2648839cedfe186dad0c8083c69167103c70202a67
 antigravity/hu-en/isolated	.agents/scripts/alespec_doctor.py	a76e0e39d0fefb78d3b70e73ffd35eed6c0c6a4dd4fac521bcd00cea36357cd6
 antigravity/hu-en/isolated	.agents/scripts/alespec_plugin.py	3a0e06639bf96aab4625740c4b02d0fe230c74e6c255f9003f440f1fb32eac13
-antigravity/hu-en/isolated	.agents/scripts/alespec_plugin_cli.py	82ac1f8b87b7539f48d0301eb5bebbbe282a2820bd8efa527d90bc77f8eace8a
+antigravity/hu-en/isolated	.agents/scripts/alespec_plugin_cli.py	7bd83b9797b100c34e8df3b83050d9d8951c72c56f99a953f62d9089d5df65ea
 antigravity/hu-en/isolated	.agents/scripts/analyze-gate-check.py	f039b20744673c244ae7806c5d00632b2f8a62cf19deceaf278419417baef3e4
 antigravity/hu-en/isolated	.agents/scripts/check-log-append.py	fbca4f6557db730df2cf209801d5c46d40f14b79070cf70c26db202ad09c0cea
 antigravity/hu-en/isolated	.agents/scripts/contract-guard.py	00c2f9a8e18d6d3ad9cd57370e95a2b0a9a92ac1b5f8328cce57ad3024d6534f
@@ -1405,7 +1405,7 @@ antigravity/hu-hu/isolated	.agents/scripts/alespec-version.py	6c38eeac46bf56ff3c
 antigravity/hu-hu/isolated	.agents/scripts/alespec_cli.py	231b8db842b17fc0d1b54b2648839cedfe186dad0c8083c69167103c70202a67
 antigravity/hu-hu/isolated	.agents/scripts/alespec_doctor.py	a76e0e39d0fefb78d3b70e73ffd35eed6c0c6a4dd4fac521bcd00cea36357cd6
 antigravity/hu-hu/isolated	.agents/scripts/alespec_plugin.py	3a0e06639bf96aab4625740c4b02d0fe230c74e6c255f9003f440f1fb32eac13
-antigravity/hu-hu/isolated	.agents/scripts/alespec_plugin_cli.py	82ac1f8b87b7539f48d0301eb5bebbbe282a2820bd8efa527d90bc77f8eace8a
+antigravity/hu-hu/isolated	.agents/scripts/alespec_plugin_cli.py	7bd83b9797b100c34e8df3b83050d9d8951c72c56f99a953f62d9089d5df65ea
 antigravity/hu-hu/isolated	.agents/scripts/analyze-gate-check.py	f039b20744673c244ae7806c5d00632b2f8a62cf19deceaf278419417baef3e4
 antigravity/hu-hu/isolated	.agents/scripts/check-log-append.py	fbca4f6557db730df2cf209801d5c46d40f14b79070cf70c26db202ad09c0cea
 antigravity/hu-hu/isolated	.agents/scripts/contract-guard.py	00c2f9a8e18d6d3ad9cd57370e95a2b0a9a92ac1b5f8328cce57ad3024d6534f
@@ -1629,7 +1629,7 @@ claude/en-en/isolated	.claude/scripts/alespec-version.py	6c38eeac46bf56ff3c555f2
 claude/en-en/isolated	.claude/scripts/alespec_cli.py	231b8db842b17fc0d1b54b2648839cedfe186dad0c8083c69167103c70202a67
 claude/en-en/isolated	.claude/scripts/alespec_doctor.py	a76e0e39d0fefb78d3b70e73ffd35eed6c0c6a4dd4fac521bcd00cea36357cd6
 claude/en-en/isolated	.claude/scripts/alespec_plugin.py	3a0e06639bf96aab4625740c4b02d0fe230c74e6c255f9003f440f1fb32eac13
-claude/en-en/isolated	.claude/scripts/alespec_plugin_cli.py	82ac1f8b87b7539f48d0301eb5bebbbe282a2820bd8efa527d90bc77f8eace8a
+claude/en-en/isolated	.claude/scripts/alespec_plugin_cli.py	7bd83b9797b100c34e8df3b83050d9d8951c72c56f99a953f62d9089d5df65ea
 claude/en-en/isolated	.claude/scripts/analyze-gate-check.py	f039b20744673c244ae7806c5d00632b2f8a62cf19deceaf278419417baef3e4
 claude/en-en/isolated	.claude/scripts/check-log-append.py	fbca4f6557db730df2cf209801d5c46d40f14b79070cf70c26db202ad09c0cea
 claude/en-en/isolated	.claude/scripts/contract-guard.py	00c2f9a8e18d6d3ad9cd57370e95a2b0a9a92ac1b5f8328cce57ad3024d6534f
@@ -1823,7 +1823,7 @@ claude/en-hu/isolated	.claude/scripts/alespec-version.py	6c38eeac46bf56ff3c555f2
 claude/en-hu/isolated	.claude/scripts/alespec_cli.py	231b8db842b17fc0d1b54b2648839cedfe186dad0c8083c69167103c70202a67
 claude/en-hu/isolated	.claude/scripts/alespec_doctor.py	a76e0e39d0fefb78d3b70e73ffd35eed6c0c6a4dd4fac521bcd00cea36357cd6
 claude/en-hu/isolated	.claude/scripts/alespec_plugin.py	3a0e06639bf96aab4625740c4b02d0fe230c74e6c255f9003f440f1fb32eac13
-claude/en-hu/isolated	.claude/scripts/alespec_plugin_cli.py	82ac1f8b87b7539f48d0301eb5bebbbe282a2820bd8efa527d90bc77f8eace8a
+claude/en-hu/isolated	.claude/scripts/alespec_plugin_cli.py	7bd83b9797b100c34e8df3b83050d9d8951c72c56f99a953f62d9089d5df65ea
 claude/en-hu/isolated	.claude/scripts/analyze-gate-check.py	f039b20744673c244ae7806c5d00632b2f8a62cf19deceaf278419417baef3e4
 claude/en-hu/isolated	.claude/scripts/check-log-append.py	fbca4f6557db730df2cf209801d5c46d40f14b79070cf70c26db202ad09c0cea
 claude/en-hu/isolated	.claude/scripts/contract-guard.py	00c2f9a8e18d6d3ad9cd57370e95a2b0a9a92ac1b5f8328cce57ad3024d6534f
@@ -2017,7 +2017,7 @@ claude/hu-en/isolated	.claude/scripts/alespec-version.py	6c38eeac46bf56ff3c555f2
 claude/hu-en/isolated	.claude/scripts/alespec_cli.py	231b8db842b17fc0d1b54b2648839cedfe186dad0c8083c69167103c70202a67
 claude/hu-en/isolated	.claude/scripts/alespec_doctor.py	a76e0e39d0fefb78d3b70e73ffd35eed6c0c6a4dd4fac521bcd00cea36357cd6
 claude/hu-en/isolated	.claude/scripts/alespec_plugin.py	3a0e06639bf96aab4625740c4b02d0fe230c74e6c255f9003f440f1fb32eac13
-claude/hu-en/isolated	.claude/scripts/alespec_plugin_cli.py	82ac1f8b87b7539f48d0301eb5bebbbe282a2820bd8efa527d90bc77f8eace8a
+claude/hu-en/isolated	.claude/scripts/alespec_plugin_cli.py	7bd83b9797b100c34e8df3b83050d9d8951c72c56f99a953f62d9089d5df65ea
 claude/hu-en/isolated	.claude/scripts/analyze-gate-check.py	f039b20744673c244ae7806c5d00632b2f8a62cf19deceaf278419417baef3e4
 claude/hu-en/isolated	.claude/scripts/check-log-append.py	fbca4f6557db730df2cf209801d5c46d40f14b79070cf70c26db202ad09c0cea
 claude/hu-en/isolated	.claude/scripts/contract-guard.py	00c2f9a8e18d6d3ad9cd57370e95a2b0a9a92ac1b5f8328cce57ad3024d6534f
@@ -2211,7 +2211,7 @@ claude/hu-hu/isolated	.claude/scripts/alespec-version.py	6c38eeac46bf56ff3c555f2
 claude/hu-hu/isolated	.claude/scripts/alespec_cli.py	231b8db842b17fc0d1b54b2648839cedfe186dad0c8083c69167103c70202a67
 claude/hu-hu/isolated	.claude/scripts/alespec_doctor.py	a76e0e39d0fefb78d3b70e73ffd35eed6c0c6a4dd4fac521bcd00cea36357cd6
 claude/hu-hu/isolated	.claude/scripts/alespec_plugin.py	3a0e06639bf96aab4625740c4b02d0fe230c74e6c255f9003f440f1fb32eac13
-claude/hu-hu/isolated	.claude/scripts/alespec_plugin_cli.py	82ac1f8b87b7539f48d0301eb5bebbbe282a2820bd8efa527d90bc77f8eace8a
+claude/hu-hu/isolated	.claude/scripts/alespec_plugin_cli.py	7bd83b9797b100c34e8df3b83050d9d8951c72c56f99a953f62d9089d5df65ea
 claude/hu-hu/isolated	.claude/scripts/analyze-gate-check.py	f039b20744673c244ae7806c5d00632b2f8a62cf19deceaf278419417baef3e4
 claude/hu-hu/isolated	.claude/scripts/check-log-append.py	fbca4f6557db730df2cf209801d5c46d40f14b79070cf70c26db202ad09c0cea
 claude/hu-hu/isolated	.claude/scripts/contract-guard.py	00c2f9a8e18d6d3ad9cd57370e95a2b0a9a92ac1b5f8328cce57ad3024d6534f
@@ -2435,7 +2435,7 @@ codex/en-en/isolated	.codex/scripts/alespec-version.py	6c38eeac46bf56ff3c555f2c7
 codex/en-en/isolated	.codex/scripts/alespec_cli.py	231b8db842b17fc0d1b54b2648839cedfe186dad0c8083c69167103c70202a67
 codex/en-en/isolated	.codex/scripts/alespec_doctor.py	a76e0e39d0fefb78d3b70e73ffd35eed6c0c6a4dd4fac521bcd00cea36357cd6
 codex/en-en/isolated	.codex/scripts/alespec_plugin.py	3a0e06639bf96aab4625740c4b02d0fe230c74e6c255f9003f440f1fb32eac13
-codex/en-en/isolated	.codex/scripts/alespec_plugin_cli.py	82ac1f8b87b7539f48d0301eb5bebbbe282a2820bd8efa527d90bc77f8eace8a
+codex/en-en/isolated	.codex/scripts/alespec_plugin_cli.py	7bd83b9797b100c34e8df3b83050d9d8951c72c56f99a953f62d9089d5df65ea
 codex/en-en/isolated	.codex/scripts/analyze-gate-check.py	f039b20744673c244ae7806c5d00632b2f8a62cf19deceaf278419417baef3e4
 codex/en-en/isolated	.codex/scripts/check-log-append.py	fbca4f6557db730df2cf209801d5c46d40f14b79070cf70c26db202ad09c0cea
 codex/en-en/isolated	.codex/scripts/contract-guard.py	00c2f9a8e18d6d3ad9cd57370e95a2b0a9a92ac1b5f8328cce57ad3024d6534f
@@ -2628,7 +2628,7 @@ codex/en-hu/isolated	.codex/scripts/alespec-version.py	6c38eeac46bf56ff3c555f2c7
 codex/en-hu/isolated	.codex/scripts/alespec_cli.py	231b8db842b17fc0d1b54b2648839cedfe186dad0c8083c69167103c70202a67
 codex/en-hu/isolated	.codex/scripts/alespec_doctor.py	a76e0e39d0fefb78d3b70e73ffd35eed6c0c6a4dd4fac521bcd00cea36357cd6
 codex/en-hu/isolated	.codex/scripts/alespec_plugin.py	3a0e06639bf96aab4625740c4b02d0fe230c74e6c255f9003f440f1fb32eac13
-codex/en-hu/isolated	.codex/scripts/alespec_plugin_cli.py	82ac1f8b87b7539f48d0301eb5bebbbe282a2820bd8efa527d90bc77f8eace8a
+codex/en-hu/isolated	.codex/scripts/alespec_plugin_cli.py	7bd83b9797b100c34e8df3b83050d9d8951c72c56f99a953f62d9089d5df65ea
 codex/en-hu/isolated	.codex/scripts/analyze-gate-check.py	f039b20744673c244ae7806c5d00632b2f8a62cf19deceaf278419417baef3e4
 codex/en-hu/isolated	.codex/scripts/check-log-append.py	fbca4f6557db730df2cf209801d5c46d40f14b79070cf70c26db202ad09c0cea
 codex/en-hu/isolated	.codex/scripts/contract-guard.py	00c2f9a8e18d6d3ad9cd57370e95a2b0a9a92ac1b5f8328cce57ad3024d6534f
@@ -2821,7 +2821,7 @@ codex/hu-en/isolated	.codex/scripts/alespec-version.py	6c38eeac46bf56ff3c555f2c7
 codex/hu-en/isolated	.codex/scripts/alespec_cli.py	231b8db842b17fc0d1b54b2648839cedfe186dad0c8083c69167103c70202a67
 codex/hu-en/isolated	.codex/scripts/alespec_doctor.py	a76e0e39d0fefb78d3b70e73ffd35eed6c0c6a4dd4fac521bcd00cea36357cd6
 codex/hu-en/isolated	.codex/scripts/alespec_plugin.py	3a0e06639bf96aab4625740c4b02d0fe230c74e6c255f9003f440f1fb32eac13
-codex/hu-en/isolated	.codex/scripts/alespec_plugin_cli.py	82ac1f8b87b7539f48d0301eb5bebbbe282a2820bd8efa527d90bc77f8eace8a
+codex/hu-en/isolated	.codex/scripts/alespec_plugin_cli.py	7bd83b9797b100c34e8df3b83050d9d8951c72c56f99a953f62d9089d5df65ea
 codex/hu-en/isolated	.codex/scripts/analyze-gate-check.py	f039b20744673c244ae7806c5d00632b2f8a62cf19deceaf278419417baef3e4
 codex/hu-en/isolated	.codex/scripts/check-log-append.py	fbca4f6557db730df2cf209801d5c46d40f14b79070cf70c26db202ad09c0cea
 codex/hu-en/isolated	.codex/scripts/contract-guard.py	00c2f9a8e18d6d3ad9cd57370e95a2b0a9a92ac1b5f8328cce57ad3024d6534f
@@ -3014,7 +3014,7 @@ codex/hu-hu/isolated	.codex/scripts/alespec-version.py	6c38eeac46bf56ff3c555f2c7
 codex/hu-hu/isolated	.codex/scripts/alespec_cli.py	231b8db842b17fc0d1b54b2648839cedfe186dad0c8083c69167103c70202a67
 codex/hu-hu/isolated	.codex/scripts/alespec_doctor.py	a76e0e39d0fefb78d3b70e73ffd35eed6c0c6a4dd4fac521bcd00cea36357cd6
 codex/hu-hu/isolated	.codex/scripts/alespec_plugin.py	3a0e06639bf96aab4625740c4b02d0fe230c74e6c255f9003f440f1fb32eac13
-codex/hu-hu/isolated	.codex/scripts/alespec_plugin_cli.py	82ac1f8b87b7539f48d0301eb5bebbbe282a2820bd8efa527d90bc77f8eace8a
+codex/hu-hu/isolated	.codex/scripts/alespec_plugin_cli.py	7bd83b9797b100c34e8df3b83050d9d8951c72c56f99a953f62d9089d5df65ea
 codex/hu-hu/isolated	.codex/scripts/analyze-gate-check.py	f039b20744673c244ae7806c5d00632b2f8a62cf19deceaf278419417baef3e4
 codex/hu-hu/isolated	.codex/scripts/check-log-append.py	fbca4f6557db730df2cf209801d5c46d40f14b79070cf70c26db202ad09c0cea
 codex/hu-hu/isolated	.codex/scripts/contract-guard.py	00c2f9a8e18d6d3ad9cd57370e95a2b0a9a92ac1b5f8328cce57ad3024d6534f
@@ -3178,7 +3178,7 @@ copilot/en-en/isolated	.github/scripts/alespec-version.py	6c38eeac46bf56ff3c555f
 copilot/en-en/isolated	.github/scripts/alespec_cli.py	231b8db842b17fc0d1b54b2648839cedfe186dad0c8083c69167103c70202a67
 copilot/en-en/isolated	.github/scripts/alespec_doctor.py	a76e0e39d0fefb78d3b70e73ffd35eed6c0c6a4dd4fac521bcd00cea36357cd6
 copilot/en-en/isolated	.github/scripts/alespec_plugin.py	3a0e06639bf96aab4625740c4b02d0fe230c74e6c255f9003f440f1fb32eac13
-copilot/en-en/isolated	.github/scripts/alespec_plugin_cli.py	82ac1f8b87b7539f48d0301eb5bebbbe282a2820bd8efa527d90bc77f8eace8a
+copilot/en-en/isolated	.github/scripts/alespec_plugin_cli.py	7bd83b9797b100c34e8df3b83050d9d8951c72c56f99a953f62d9089d5df65ea
 copilot/en-en/isolated	.github/scripts/analyze-gate-check.py	f039b20744673c244ae7806c5d00632b2f8a62cf19deceaf278419417baef3e4
 copilot/en-en/isolated	.github/scripts/check-log-append.py	fbca4f6557db730df2cf209801d5c46d40f14b79070cf70c26db202ad09c0cea
 copilot/en-en/isolated	.github/scripts/contract-guard.py	00c2f9a8e18d6d3ad9cd57370e95a2b0a9a92ac1b5f8328cce57ad3024d6534f
@@ -3373,7 +3373,7 @@ copilot/en-hu/isolated	.github/scripts/alespec-version.py	6c38eeac46bf56ff3c555f
 copilot/en-hu/isolated	.github/scripts/alespec_cli.py	231b8db842b17fc0d1b54b2648839cedfe186dad0c8083c69167103c70202a67
 copilot/en-hu/isolated	.github/scripts/alespec_doctor.py	a76e0e39d0fefb78d3b70e73ffd35eed6c0c6a4dd4fac521bcd00cea36357cd6
 copilot/en-hu/isolated	.github/scripts/alespec_plugin.py	3a0e06639bf96aab4625740c4b02d0fe230c74e6c255f9003f440f1fb32eac13
-copilot/en-hu/isolated	.github/scripts/alespec_plugin_cli.py	82ac1f8b87b7539f48d0301eb5bebbbe282a2820bd8efa527d90bc77f8eace8a
+copilot/en-hu/isolated	.github/scripts/alespec_plugin_cli.py	7bd83b9797b100c34e8df3b83050d9d8951c72c56f99a953f62d9089d5df65ea
 copilot/en-hu/isolated	.github/scripts/analyze-gate-check.py	f039b20744673c244ae7806c5d00632b2f8a62cf19deceaf278419417baef3e4
 copilot/en-hu/isolated	.github/scripts/check-log-append.py	fbca4f6557db730df2cf209801d5c46d40f14b79070cf70c26db202ad09c0cea
 copilot/en-hu/isolated	.github/scripts/contract-guard.py	00c2f9a8e18d6d3ad9cd57370e95a2b0a9a92ac1b5f8328cce57ad3024d6534f
@@ -3568,7 +3568,7 @@ copilot/hu-en/isolated	.github/scripts/alespec-version.py	6c38eeac46bf56ff3c555f
 copilot/hu-en/isolated	.github/scripts/alespec_cli.py	231b8db842b17fc0d1b54b2648839cedfe186dad0c8083c69167103c70202a67
 copilot/hu-en/isolated	.github/scripts/alespec_doctor.py	a76e0e39d0fefb78d3b70e73ffd35eed6c0c6a4dd4fac521bcd00cea36357cd6
 copilot/hu-en/isolated	.github/scripts/alespec_plugin.py	3a0e06639bf96aab4625740c4b02d0fe230c74e6c255f9003f440f1fb32eac13
-copilot/hu-en/isolated	.github/scripts/alespec_plugin_cli.py	82ac1f8b87b7539f48d0301eb5bebbbe282a2820bd8efa527d90bc77f8eace8a
+copilot/hu-en/isolated	.github/scripts/alespec_plugin_cli.py	7bd83b9797b100c34e8df3b83050d9d8951c72c56f99a953f62d9089d5df65ea
 copilot/hu-en/isolated	.github/scripts/analyze-gate-check.py	f039b20744673c244ae7806c5d00632b2f8a62cf19deceaf278419417baef3e4
 copilot/hu-en/isolated	.github/scripts/check-log-append.py	fbca4f6557db730df2cf209801d5c46d40f14b79070cf70c26db202ad09c0cea
 copilot/hu-en/isolated	.github/scripts/contract-guard.py	00c2f9a8e18d6d3ad9cd57370e95a2b0a9a92ac1b5f8328cce57ad3024d6534f
@@ -3763,7 +3763,7 @@ copilot/hu-hu/isolated	.github/scripts/alespec-version.py	6c38eeac46bf56ff3c555f
 copilot/hu-hu/isolated	.github/scripts/alespec_cli.py	231b8db842b17fc0d1b54b2648839cedfe186dad0c8083c69167103c70202a67
 copilot/hu-hu/isolated	.github/scripts/alespec_doctor.py	a76e0e39d0fefb78d3b70e73ffd35eed6c0c6a4dd4fac521bcd00cea36357cd6
 copilot/hu-hu/isolated	.github/scripts/alespec_plugin.py	3a0e06639bf96aab4625740c4b02d0fe230c74e6c255f9003f440f1fb32eac13
-copilot/hu-hu/isolated	.github/scripts/alespec_plugin_cli.py	82ac1f8b87b7539f48d0301eb5bebbbe282a2820bd8efa527d90bc77f8eace8a
+copilot/hu-hu/isolated	.github/scripts/alespec_plugin_cli.py	7bd83b9797b100c34e8df3b83050d9d8951c72c56f99a953f62d9089d5df65ea
 copilot/hu-hu/isolated	.github/scripts/analyze-gate-check.py	f039b20744673c244ae7806c5d00632b2f8a62cf19deceaf278419417baef3e4
 copilot/hu-hu/isolated	.github/scripts/check-log-append.py	fbca4f6557db730df2cf209801d5c46d40f14b79070cf70c26db202ad09c0cea
 copilot/hu-hu/isolated	.github/scripts/contract-guard.py	00c2f9a8e18d6d3ad9cd57370e95a2b0a9a92ac1b5f8328cce57ad3024d6534f
@@ -3957,7 +3957,7 @@ cursor/en-en/isolated	.cursor/scripts/alespec-version.py	6c38eeac46bf56ff3c555f2
 cursor/en-en/isolated	.cursor/scripts/alespec_cli.py	231b8db842b17fc0d1b54b2648839cedfe186dad0c8083c69167103c70202a67
 cursor/en-en/isolated	.cursor/scripts/alespec_doctor.py	a76e0e39d0fefb78d3b70e73ffd35eed6c0c6a4dd4fac521bcd00cea36357cd6
 cursor/en-en/isolated	.cursor/scripts/alespec_plugin.py	3a0e06639bf96aab4625740c4b02d0fe230c74e6c255f9003f440f1fb32eac13
-cursor/en-en/isolated	.cursor/scripts/alespec_plugin_cli.py	82ac1f8b87b7539f48d0301eb5bebbbe282a2820bd8efa527d90bc77f8eace8a
+cursor/en-en/isolated	.cursor/scripts/alespec_plugin_cli.py	7bd83b9797b100c34e8df3b83050d9d8951c72c56f99a953f62d9089d5df65ea
 cursor/en-en/isolated	.cursor/scripts/analyze-gate-check.py	f039b20744673c244ae7806c5d00632b2f8a62cf19deceaf278419417baef3e4
 cursor/en-en/isolated	.cursor/scripts/check-log-append.py	fbca4f6557db730df2cf209801d5c46d40f14b79070cf70c26db202ad09c0cea
 cursor/en-en/isolated	.cursor/scripts/contract-guard.py	00c2f9a8e18d6d3ad9cd57370e95a2b0a9a92ac1b5f8328cce57ad3024d6534f
@@ -4150,7 +4150,7 @@ cursor/en-hu/isolated	.cursor/scripts/alespec-version.py	6c38eeac46bf56ff3c555f2
 cursor/en-hu/isolated	.cursor/scripts/alespec_cli.py	231b8db842b17fc0d1b54b2648839cedfe186dad0c8083c69167103c70202a67
 cursor/en-hu/isolated	.cursor/scripts/alespec_doctor.py	a76e0e39d0fefb78d3b70e73ffd35eed6c0c6a4dd4fac521bcd00cea36357cd6
 cursor/en-hu/isolated	.cursor/scripts/alespec_plugin.py	3a0e06639bf96aab4625740c4b02d0fe230c74e6c255f9003f440f1fb32eac13
-cursor/en-hu/isolated	.cursor/scripts/alespec_plugin_cli.py	82ac1f8b87b7539f48d0301eb5bebbbe282a2820bd8efa527d90bc77f8eace8a
+cursor/en-hu/isolated	.cursor/scripts/alespec_plugin_cli.py	7bd83b9797b100c34e8df3b83050d9d8951c72c56f99a953f62d9089d5df65ea
 cursor/en-hu/isolated	.cursor/scripts/analyze-gate-check.py	f039b20744673c244ae7806c5d00632b2f8a62cf19deceaf278419417baef3e4
 cursor/en-hu/isolated	.cursor/scripts/check-log-append.py	fbca4f6557db730df2cf209801d5c46d40f14b79070cf70c26db202ad09c0cea
 cursor/en-hu/isolated	.cursor/scripts/contract-guard.py	00c2f9a8e18d6d3ad9cd57370e95a2b0a9a92ac1b5f8328cce57ad3024d6534f
@@ -4343,7 +4343,7 @@ cursor/hu-en/isolated	.cursor/scripts/alespec-version.py	6c38eeac46bf56ff3c555f2
 cursor/hu-en/isolated	.cursor/scripts/alespec_cli.py	231b8db842b17fc0d1b54b2648839cedfe186dad0c8083c69167103c70202a67
 cursor/hu-en/isolated	.cursor/scripts/alespec_doctor.py	a76e0e39d0fefb78d3b70e73ffd35eed6c0c6a4dd4fac521bcd00cea36357cd6
 cursor/hu-en/isolated	.cursor/scripts/alespec_plugin.py	3a0e06639bf96aab4625740c4b02d0fe230c74e6c255f9003f440f1fb32eac13
-cursor/hu-en/isolated	.cursor/scripts/alespec_plugin_cli.py	82ac1f8b87b7539f48d0301eb5bebbbe282a2820bd8efa527d90bc77f8eace8a
+cursor/hu-en/isolated	.cursor/scripts/alespec_plugin_cli.py	7bd83b9797b100c34e8df3b83050d9d8951c72c56f99a953f62d9089d5df65ea
 cursor/hu-en/isolated	.cursor/scripts/analyze-gate-check.py	f039b20744673c244ae7806c5d00632b2f8a62cf19deceaf278419417baef3e4
 cursor/hu-en/isolated	.cursor/scripts/check-log-append.py	fbca4f6557db730df2cf209801d5c46d40f14b79070cf70c26db202ad09c0cea
 cursor/hu-en/isolated	.cursor/scripts/contract-guard.py	00c2f9a8e18d6d3ad9cd57370e95a2b0a9a92ac1b5f8328cce57ad3024d6534f
@@ -4536,7 +4536,7 @@ cursor/hu-hu/isolated	.cursor/scripts/alespec-version.py	6c38eeac46bf56ff3c555f2
 cursor/hu-hu/isolated	.cursor/scripts/alespec_cli.py	231b8db842b17fc0d1b54b2648839cedfe186dad0c8083c69167103c70202a67
 cursor/hu-hu/isolated	.cursor/scripts/alespec_doctor.py	a76e0e39d0fefb78d3b70e73ffd35eed6c0c6a4dd4fac521bcd00cea36357cd6
 cursor/hu-hu/isolated	.cursor/scripts/alespec_plugin.py	3a0e06639bf96aab4625740c4b02d0fe230c74e6c255f9003f440f1fb32eac13
-cursor/hu-hu/isolated	.cursor/scripts/alespec_plugin_cli.py	82ac1f8b87b7539f48d0301eb5bebbbe282a2820bd8efa527d90bc77f8eace8a
+cursor/hu-hu/isolated	.cursor/scripts/alespec_plugin_cli.py	7bd83b9797b100c34e8df3b83050d9d8951c72c56f99a953f62d9089d5df65ea
 cursor/hu-hu/isolated	.cursor/scripts/analyze-gate-check.py	f039b20744673c244ae7806c5d00632b2f8a62cf19deceaf278419417baef3e4
 cursor/hu-hu/isolated	.cursor/scripts/check-log-append.py	fbca4f6557db730df2cf209801d5c46d40f14b79070cf70c26db202ad09c0cea
 cursor/hu-hu/isolated	.cursor/scripts/contract-guard.py	00c2f9a8e18d6d3ad9cd57370e95a2b0a9a92ac1b5f8328cce57ad3024d6534f

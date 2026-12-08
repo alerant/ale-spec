@@ -329,11 +329,19 @@ def write_conventions(root, lines):
                 body += _line_block(kind, lines[kind])
         path.write_text("\n".join(body) + "\n", encoding="utf-8")
         return [ui(CONV_LINE_KEYS[k]) for k in CONV_LINE_KEYS if k in lines]
+    from alespec_plugin import reference_pointers
     text = path.read_text(encoding="utf-8")
     rows = text.split("\n")
+    changed = []
     for kind in CONV_LINE_KEYS:
         if kind not in lines:
             continue
+        # ugyanaz az érték (a mutatók listája): a sor érintetlen marad, a magyarázó farkával együtt
+        new = [str(x).strip() for x in (lines[kind] if isinstance(lines[kind], list) else [lines[kind]])
+               if not _empty(x)]
+        if reference_pointers("\n".join(rows), kind) == new:
+            continue
+        changed.append(kind)
         block = _line_block(kind, lines[kind])
         rx = _REFERENCE_LINE_RES[kind]
         at = next((i for i, r in enumerate(rows) if rx.match(r)), None)
@@ -349,15 +357,17 @@ def write_conventions(root, lines):
         if start is None:
             while rows and not rows[-1].strip():
                 rows.pop()
-            rows += ["", head, ""] + block
+            rows += ["", head, ""] + block + [""]
             continue
         end = next((i for i in range(start + 1, len(rows)) if rows[i].startswith("## ")), len(rows))
         last = end
         while last > start + 1 and not rows[last - 1].strip():
             last -= 1
         rows[last:last] = block
-    path.write_text("\n".join(rows).rstrip("\n") + "\n", encoding="utf-8")
-    return [ui(CONV_LINE_KEYS[k]) for k in CONV_LINE_KEYS if k in lines]
+    if changed:
+        # a fájl vége az eredeti marad (a `split` / `join` pár ugyanazt adja vissza)
+        path.write_text("\n".join(rows), encoding="utf-8")
+    return [ui(CONV_LINE_KEYS[k]) for k in changed]
 
 
 # ── a példány építése ───────────────────────────────────────────────────────────

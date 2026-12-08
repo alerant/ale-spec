@@ -807,6 +807,40 @@ def _setup_engine(ctx):
     return done(ctx, problems)
 
 
+def _plugin_conventions_keep(ctx):
+    """A `plugin setup` a `conventions.md` referencia-sorát csak akkor írja, ha az érték (a mutatók
+    listája) változott: ugyanaz az URL → a sor a magyarázó farkával együtt marad, és nem szerepel a
+    változott sorok között; más URL → csak az a sor cserélődik; a fájl vége (a záró üres sor is) marad."""
+    problems = []
+    root, err = _with_codes(ctx, ("confluence-docbridge",))
+    if err:
+        return Result("fail", err)
+    lld = "https://x.atlassian.net/wiki/spaces/D/pages/1/LLD"
+    conv = ("# Projekt konvenciók\n\n**Konvenciók formátuma:** 9\n\n## Projekt referenciák\n\n"
+            f"- **LLD (Low Level Design):** {lld} — az időszolgáltatás terve, a `design-input` olvassa.\n"
+            "- **HLD (High Level Design):** nincs\n\n## Más\n\nszöveg\n\n")
+    path = root / "conventions.md"
+    path.write_text(conv, encoding="utf-8")
+    ans = {"identifier": "ATLASSIAN", "use": "design-input", "conventions:lld": [lld]}
+    r = alespec(ctx, root, "plugin", "setup", "confluence-docbridge", "--answers",
+                str(_answers_file(ctx, "keep", ans)), "--yes", "--no-check")
+    expect(r, 0, "✓", problems=problems, label="setup, ugyanaz az LLD")
+    if path.read_text(encoding="utf-8") != conv:
+        problems.append("ugyanazzal az LLD-vel is változott a `conventions.md`")
+    if "conventions.md: LLD" in (r.stdout or ""):
+        problems.append("a változatlan LLD-sor a változott sorok között áll")
+    ans = {"conventions:lld": ["https://x.atlassian.net/wiki/spaces/D/pages/2/LLD-v2"]}
+    r = alespec(ctx, root, "plugin", "update", "01-docbridge-design-input", "--answers",
+                str(_answers_file(ctx, "keep2", ans)), "--yes", "--no-check")
+    expect(r, 0, problems=problems, label="update, új LLD")
+    got = path.read_text(encoding="utf-8")
+    want = conv.replace(f"{lld} — az időszolgáltatás terve, a `design-input` olvassa.",
+                        "https://x.atlassian.net/wiki/spaces/D/pages/2/LLD-v2")
+    if got != want:
+        problems.append(f"az új LLD után a fájl nem csak abban a sorban változott: {got[-300:]!r}")
+    return done(ctx, problems)
+
+
 CASES = [
     ("alespec-cli/help", _help),
     ("alespec-cli/wrapper-branches", _wrapper_branches),
@@ -815,6 +849,7 @@ CASES = [
     ("alespec-cli/plugin-setup-all", _plugin_setup_all),
     ("alespec-cli/plugin-manage", _plugin_manage),
     ("alespec-cli/plugin-update-set", _plugin_update_set),
+    ("alespec-cli/plugin-conventions-keep", _plugin_conventions_keep),
     ("alespec-cli/ci-agent-registry", _ci_agent_registry),
     ("alespec-cli/agent-default", _agent_default),
     ("alespec-cli/agent-model-calls", _agent_model_calls),
