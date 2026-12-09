@@ -95,6 +95,7 @@ FORCE=0
 TRAINING_MODE=0
 # a .github/copilot/settings.json eltérő `model` / `effortLevel` kulcsa: overwrite | keep | "" (kérdés)
 COPILOT_SETTINGS_CHOICE=""
+DEFAULT_AGENT_CHOICE=""  # `--default-agent`: a `./alespec` nem interaktív hívásainak ágense (fejlesztőnként)
 
 # ── Segédfüggvények ─────────────────────────────────────────────────────────
 info()    { echo -e "  ${CYAN}ℹ${RESET}  $*"; }
@@ -826,6 +827,47 @@ build_helper_ci_args() {
   [[ -n "${DOCS_BASE_URL_CHOICE}" ]] && HELPER_CI_ARGS+=(--docs-base-url "${DOCS_BASE_URL_CHOICE}")
   [[ -n "${DOCS_URL_TEMPLATE_CHOICE}" ]] && HELPER_CI_ARGS+=(--docs-url-template "${DOCS_URL_TEMPLATE_CHOICE}")
   [[ "${TRAINING_MODE}" -eq 1 ]] && HELPER_CI_ARGS+=(--training-mode)
+  [[ -n "${DEFAULT_AGENT_CHOICE}" ]] && HELPER_CI_ARGS+=(--default-agent "${DEFAULT_AGENT_CHOICE}")
+  return 0
+}
+
+# Az alapértelmezett ágens (`./alespec` — a plugin-beállítás modellhívásai): csak akkor kérdez,
+# ha a célprojektben már van MÁSIK telepített platform; egy platformnál az az alapértelmezett.
+# A választás a `.alespec-env/agent.local.env`-be kerül (nem követett, fejlesztőnként).
+ask_default_agent() {
+  [[ -n "${DEFAULT_AGENT_CHOICE}" || "${NON_INTERACTIVE}" -eq 1 || -z "${PROJECT_PATH}" ]] && return 0
+  local current="${PLATFORM_CHOICE%-legacy}" others=() p v
+  for p in claude antigravity codex copilot cursor; do
+    [[ "${p}" == "${current}" ]] && continue
+    v="$(installed_version "${p}")"
+    [[ -n "${v}" ]] && others+=("${p}")
+  done
+  [[ ${#others[@]} -eq 0 ]] && return 0
+  local options=("${current}" "${others[@]}") saved="" i choice
+  if [[ -f "${PROJECT_PATH}/.alespec-env/agent.local.env" ]]; then
+    saved="$(sed -n 's/^ALESPEC_DEFAULT_AGENT=//p' "${PROJECT_PATH}/.alespec-env/agent.local.env" | tail -1)"
+  fi
+  step "Step 2/e: The default agent of ./alespec"
+  echo ""
+  echo -e "  ${GRAY}The project has more than one agent platform. ./alespec (the project's command line) calls one of them${RESET}"
+  echo -e "  ${GRAY}non-interactively when the plugin setup needs a model; the choice is yours only (not tracked).${RESET}"
+  echo ""
+  for i in "${!options[@]}"; do
+    local mark=""
+    [[ "${options[$i]}" == "${saved:-${current}}" ]] && mark=" ${GRAY}[default]${RESET}"
+    echo -e "  ${CYAN}$((i + 1)))${RESET} ${options[$i]}${mark}"
+  done
+  echo ""
+  while true; do
+    echo -ne "  ${MAGENTA}❯${RESET} Choice [1-${#options[@]}, Enter = default]: "
+    read -r choice
+    if [[ -z "${choice}" ]]; then
+      DEFAULT_AGENT_CHOICE="${saved:-${current}}"; break
+    fi
+    if [[ "${choice}" =~ ^[0-9]+$ ]] && (( choice >= 1 && choice <= ${#options[@]} )); then
+      DEFAULT_AGENT_CHOICE="${options[$((choice - 1))]}"; break
+    fi
+  done
   return 0
 }
 
@@ -1325,6 +1367,10 @@ Options:
                          minutes; every cycle file gets a red warning. Isolated, or
                          centralized only with --ci-agent none; a reinstall without it brings back the full
                          versions. Not for real projects.
+  --default-agent <p>    claude | antigravity | codex | copilot | cursor — the agent ./alespec calls
+                         non-interactively (the plugin setup's model calls); stored per developer in
+                         .alespec-env/agent.local.env (not tracked). Without it, with a second platform
+                         in the project, the interactive installer asks; otherwise the first installed one.
   --docs-base-url <URL>  the base of the documentation links in the closing messages
                          (default: https://github.com/alerant; also via the
                          environment variable ALESPEC_DOCS_BASE_URL)
@@ -1427,6 +1473,13 @@ parse_args() {
           *) error "Unknown git provider: '$2'. Possible: github, gitlab, bitbucket-cloud, bitbucket-server, local."; exit 2 ;;
         esac
         NON_INTERACTIVE=1; shift 2 ;;
+      --default-agent)
+        [[ -n "${2:-}" ]] || { error "--default-agent is missing its value."; exit 2; }
+        case "$2" in
+          claude|antigravity|codex|copilot|cursor) DEFAULT_AGENT_CHOICE="$2" ;;
+          *) error "Unknown default agent: '$2'. Possible: claude, antigravity, codex, copilot, cursor."; exit 2 ;;
+        esac
+        NON_INTERACTIVE=1; shift 2 ;;
       --docs-base-url)
         [[ -n "${2:-}" ]] || { error "--docs-base-url is missing its value."; exit 2; }
         DOCS_BASE_URL_CHOICE="$2"; shift 2 ;;
@@ -1523,6 +1576,7 @@ main() {
   ask_sdd_mode
   check_training_mode
   check_git_provider
+  ask_default_agent
   build_helper_ci_args
   install_platforms
   # A célmappa megjegyzése a következő futtatáshoz (lásd `history` fájl) — csak az

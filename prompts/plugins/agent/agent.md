@@ -77,7 +77,7 @@ the input (`input.json`), the instance's task (`instructions.md`) and where the 
 
 ## `action: check`
 
-Used by `/as-project-setup <instance>` at the end of the setup; the main model does it by this
+Used by `./alespec plugin update <instance>` at the end of the setup; the main model does it by this
 section (no subagent call is needed). Check, without running anything:
 
 1. `.alespec-plugins/<instance>/config.json` exists and is valid JSON, with `"plugin": "agent"`.
@@ -86,5 +86,5 @@ section (no subagent call is needed). Check, without running anything:
    instance folder and is not empty.
 
 All three → `PASS`; otherwise `FAIL_FATAL` naming what is missing, with the instructions
-`/as-project-setup <instance>`. Write a `result.json` only when an input file with `action: check`
+`./alespec plugin update <instance>`. Write a `result.json` only when an input file with `action: check`
 was given (into its `out_dir`). Never change the config during the check.

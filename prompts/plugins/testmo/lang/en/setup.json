@@ -1,0 +1,96 @@
+{
+  "intro": "Testmo, in two modes: results — the validation's JUnit results as automation runs; cases — the test inventory and the manual test plan as repository cases. A team using Testmo usually wants both, with the same project and token.",
+  "fanout": {
+    "label": "What Testmo is for",
+    "help": "Recommended: both (two instances, the same project and token).",
+    "choices": {
+      "both": "both: cases and results",
+      "cases": "only the repository cases",
+      "results": "only the validation results"
+    }
+  },
+  "questions": {
+    "instance": {
+      "label": "Testmo address",
+      "help": "e.g. https://yourcompany.testmo.net — the address of any Testmo page is fine too (project, repository, run): the command takes the root from it, and proposes the project id if the address holds it."
+    },
+    "project_id": {
+      "label": "Project ID",
+      "help": "The project's number (in the address of the project's pages)."
+    },
+    "app_name": {
+      "label": "The application's name in a shared project",
+      "help": "If another application uses this Testmo project too, the project's name keeps the folders and the sources apart (recommended when unsure); empty if the Testmo project belongs to this app alone."
+    },
+    "token_env": {
+      "label": "The token's name",
+      "help": "The variable holding the Testmo API token (your profile, API access). Only the NAME goes into the config; the value goes into .alespec-secrets/local.env (the check prepares the empty line), in CI into the secret store. In CI TESTMO_TOKEN is accepted too."
+    },
+    "uploader": {
+      "label": "Uploader",
+      "help": "rest (default, no extra tool) or cli (the official Testmo CLI in a container).",
+      "choices": {
+        "rest": "rest",
+        "cli": "cli"
+      }
+    },
+    "rounds": {
+      "label": "Which rounds",
+      "help": "all: every round of the validation is a run; last: only the last round.",
+      "choices": {
+        "all": "all",
+        "last": "last"
+      }
+    },
+    "milestone": {
+      "label": "Milestone",
+      "help": "An existing milestone's name, or empty."
+    },
+    "template": {
+      "label": "Case template",
+      "help": "Default Case (steps) — it must have a steps field."
+    },
+    "inventory_folder": {
+      "label": "Inventory folder",
+      "help": "Default Test-inventory."
+    },
+    "run_name": {
+      "label": "Run name",
+      "help": "Default {cycle} · {round}{suffix}."
+    },
+    "cli_version": {
+      "label": "CLI version",
+      "help": "The pinned @testmo/testmo-cli version."
+    },
+    "runtime": {
+      "label": "CLI runtime",
+      "help": "auto: podman then docker; local: npx on the machine.",
+      "choices": {
+        "auto": "auto",
+        "local": "local"
+      }
+    },
+    "image": {
+      "label": "Image",
+      "help": "The container image; change it only for a company mirror or a pinned version."
+    },
+    "extra_tags": {
+      "label": "Extra tags",
+      "help": "Tags on the runs and the cases, comma-separated."
+    },
+    "fail_on_upload_error": {
+      "label": "Stop on an upload error",
+      "help": "No by default: a Testmo error is a warning."
+    },
+    "where": {
+      "label": "Where it runs",
+      "help": "On the developer's machine and in CI (default); only locally (CI answers SKIPPED); or only in CI.",
+      "choices": {
+        "everywhere": "everywhere (local and CI)",
+        "local": "only locally (skip_in_ci)",
+        "ci": "only in CI (only_in_ci)"
+      }
+    }
+  },
+  "check": "For the linking (results) the Testmo project's Automation linking must be on — without it the results are uploaded but not linked."
+}

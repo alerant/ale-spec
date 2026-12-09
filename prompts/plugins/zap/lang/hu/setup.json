@@ -1,0 +1,53 @@
+{
+  "intro": "OWASP ZAP baseline vizsgálat (passzív, támadás nélkül) konténerben egy futó példány ellen, a merge-deploy-test fázis telepítése után. A FAIL szintű riasztás megállítja a fázist (ember dönt). Titok nem kell hozzá.",
+  "questions": {
+    "target_url": {
+      "label": "Cél-cím",
+      "help": "A futó példány címe — ajánlott a projekt dev címe (a conventions.md deploy szakasza)."
+    },
+    "fail_risk": {
+      "label": "FAIL ettől a kockázattól",
+      "help": "Ettől a kockázattól a riasztás FAIL szintű (alap high); none: csak a szabályfájl dönt.",
+      "choices": {
+        "high": "high",
+        "medium": "medium",
+        "low": "low",
+        "informational": "informational",
+        "none": "none"
+      }
+    },
+    "rules_file": {
+      "label": "Szabályfájl",
+      "help": "Nem kötelező ZAP baseline szabályfájl a projektben (<szabály-azonosító> TAB IGNORE|WARN|FAIL sorok)."
+    },
+    "network": {
+      "label": "Hálózat",
+      "help": "host (alap): a localhoston futó cél elérhető; üresen a futtató alap-hálózata (távoli cél).",
+      "choices": {
+        "host": "host",
+        "": "a futtató alap-hálózata"
+      }
+    },
+    "spider_minutes": {
+      "label": "Bejárási idő (perc)",
+      "help": "Alapból 1; egy nagy alkalmazásnak több kell."
+    },
+    "runtime": {
+      "label": "Konténer-futtató",
+      "help": "auto: a podman, utána a docker (ajánlott). Csak akkor nevezz meg egyet, ha mindkettő telepítve van, és a projektnek egy bizonyos kell.",
+      "choices": {
+        "auto": "auto (podman, utána docker)",
+        "podman": "podman",
+        "docker": "docker"
+      }
+    },
+    "image": {
+      "label": "Image",
+      "help": "A konténer image-e; csak céges tükörhöz vagy rögzített verzióhoz változtasd."
+    },
+    "command": {
+      "label": "Helyi eszköz a konténer helyett",
+      "help": "Nem kötelező: egy shell-parancs, amely a ZAP JSON-riportját a $AS_ZAP_REPORT útra írja (a cél a $AS_ZAP_TARGET-ben)."
+    }
+  }
+}

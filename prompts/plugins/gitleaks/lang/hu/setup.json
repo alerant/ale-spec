@@ -1,0 +1,30 @@
+{
+  "intro": "Gitleaks konténerben (podman, különben docker): a munkafát és a ciklus commitjait titkok után vizsgálja. A találat javítása: a titok eltávolítása ÉS lecserélése. Titok nem kell hozzá.",
+  "questions": {
+    "runtime": {
+      "label": "Konténer-futtató",
+      "help": "auto: a podman, utána a docker (ajánlott). Csak akkor nevezz meg egyet, ha mindkettő telepítve van, és a projektnek egy bizonyos kell.",
+      "choices": {
+        "auto": "auto (podman, utána docker)",
+        "podman": "podman",
+        "docker": "docker"
+      }
+    },
+    "config": {
+      "label": "Szabályfájl",
+      "help": "Nem kötelező: egy .gitleaks.toml útja (további szabályok, a szándékos tesztértékek engedélylistája). Üresen a Gitleaks saját szabályai. Valódi titkot soha ne engedj át."
+    },
+    "scan_commits": {
+      "label": "A ciklus commitjai is",
+      "help": "Alapból igen: a commitba került titok kompromittált, akkor is, ha egy későbbi commit eltávolította."
+    },
+    "image": {
+      "label": "Image",
+      "help": "A konténer image-e; csak céges tükörhöz vagy rögzített verzióhoz változtasd."
+    },
+    "command": {
+      "label": "Helyi eszköz a konténer helyett",
+      "help": "Nem kötelező: egy shell-parancs, amely a JSON-riportot a $AS_GITLEAKS_REPORT útra írja (a mód a $AS_GITLEAKS_MODE-ban, a tartomány a $AS_GITLEAKS_LOG_OPTS-ban). Üresen a konténer."
+    }
+  }
+}

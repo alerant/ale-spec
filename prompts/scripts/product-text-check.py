@@ -142,7 +142,11 @@ RETIRED = [
     (re.compile(r"\bfix_guide\b"),
      "a `fix_guide` megszűnt: a plugin válaszának `instructions` mezője viszi a javítónak szóló útmutatást"),
     (re.compile(r"static-checks"),
-     "a statikus tábla, a `static-checks.py` és az `/as-project-setup static-checks` szakasz-szó megszűnt: a gyors ellenőrzések az `implement_check` pont `command` példányai (`/as-project-setup plugins`)"),
+     "a statikus tábla, a `static-checks.py` és az `/as-project-setup static-checks` szakasz-szó megszűnt: a gyors ellenőrzések az `implement_check` pont `command` példányai (`./alespec plugin setup command`)"),
+    (re.compile(r"as-project-setup\s+plugins\b|\(plugins\)"),
+     "az `/as-project-setup plugins` ág és a `<példány>` argumentum megszűnt: a plugin-példányokat a `./alespec plugin` parancsai kezelik (`setup`, `update`, `check`, `enable`, `disable`, `rename`, `delete`)"),
+    (re.compile(r"setup_plugin\.md"),
+     "a `setup_plugin.md` (a modell-olvasta beállító interjú) megszűnt: a plugin beállítása a `setup.json` sémája, a `./alespec plugin setup` kérdez"),
     (re.compile(r"Notification channel|Értesítési csatorna"),
      "a `Notification channel` mező megszűnt: az értesítés a `webhook` plugin példánya a 09-es fázisok `after` pontjain"),
 ]

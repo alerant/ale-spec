@@ -1,0 +1,41 @@
+{
+  "intro": "Semgrep in a container (podman or docker) over the project root: every finding at or above the threshold is a fixable item, the rest goes into the report.",
+  "questions": {
+    "runtime": {
+      "label": "Container runtime",
+      "help": "auto: podman, then docker (recommended). Name one only if both are installed and the project needs a specific one.",
+      "choices": {
+        "auto": "auto (podman, then docker)",
+        "podman": "podman",
+        "docker": "docker"
+      }
+    },
+    "config": {
+      "label": "Rulesets",
+      "help": "Semgrep registry rulesets or local rule files, comma-separated. Default p/owasp-top-ten; add a language pack if the project is mainly one language (p/python, p/javascript, p/java)."
+    },
+    "threshold": {
+      "label": "Threshold",
+      "help": "Findings at or above it are items for the fix loop (recommended: high).",
+      "choices": {
+        "critical": "critical",
+        "high": "high",
+        "medium": "medium",
+        "low": "low",
+        "info": "info"
+      }
+    },
+    "exclude": {
+      "label": "Excluded paths",
+      "help": "Paths or globs to skip (generated code, vendored libraries, fixtures), comma-separated. Never exclude source code to make the scan pass."
+    },
+    "image": {
+      "label": "Image",
+      "help": "The container image; change it only for a company mirror or a pinned version."
+    },
+    "command": {
+      "label": "Local tool instead of the container",
+      "help": "Optional: a shell command that writes SARIF to $AS_SEMGREP_SARIF (the rulesets are in $AS_SEMGREP_CONFIG), e.g. for a local semgrep. Empty: the container."
+    }
+  }
+}

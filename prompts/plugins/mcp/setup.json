@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "instructions_template": "# {instance} — MCP task\n\n## Task\n{task}\n\n## Arguments\nCall one of the allowed tools ({tools}) on `{server}`; take the arguments from the task above, the\n`plugin_settings` keys, the cycle's spec or a summary of `git diff <base_commit>..<head_commit>`.\n\n## Reading the reply\n- PASS when: the reply shows no problem.\n- FAIL_FIXABLE when: the reply names problems the code can fix; one item per problem.\n- FAIL_FATAL when: the tool errors, the reply cannot be read, or login / access is missing;\n  put the next step for a human into `instructions`.\n\n## Stable item id\nA lowercase slug of the problem's subject. Never a line number, timestamp or position in the reply.\n\n## In CI\n{in_ci}\n\n## Report\nSave every raw reply as `mcp-reply-<n>.md` in the out_dir and list them all in `reports`.\n",
+  "questions": [
+    {
+      "id": "file:instructions",
+      "type": "string",
+      "required": true,
+      "model": "instructions"
+    },
+    {
+      "id": "server",
+      "type": "string",
+      "required": true
+    },
+    {
+      "id": "tools",
+      "type": "list",
+      "required": true,
+      "model": "tools"
+    },
+    {
+      "id": "max_calls",
+      "type": "int",
+      "min": 1
+    },
+    {
+      "id": "check_tool",
+      "type": "string"
+    },
+    {
+      "id": "@run",
+      "type": "points",
+      "required": true,
+      "priority": 20,
+      "recommend": [
+        "validate_scan",
+        "cycle_open_sources",
+        "spec_sources",
+        "plan_code_sources",
+        "plan_test_sources",
+        "implement_sources",
+        "after_validate"
+      ]
+    },
+    {
+      "id": "@on_fatal",
+      "type": "enum",
+      "choices": [
+        "stop",
+        "ask"
+      ],
+      "default": "ask",
+      "when": {
+        "@run": [
+          "validate_scan"
+        ]
+      }
+    },
+    {
+      "id": "skip_in_ci",
+      "type": "bool"
+    }
+  ]
+}

@@ -406,14 +406,15 @@ def _selftest(ctx):
     ok = _code(codes, "fine")
     ag = _code(codes, "ag", typ="agent")
     lang = _code(codes, "withlang")
-    (lang / "lang").mkdir()
+    (lang / "lang" / "hu").mkdir(parents=True)
+    (lang / "lang" / "hu" / "notes.md").write_text("x\n", encoding="utf-8")
     cwd = ctx.workdir
     for d, rc, needles, label in ((bad, 2, ["secrets_env", "run.py:1"], "belső import"),
                                   (old, 2, ["`0`", "`1`"], "contract 0"),
                                   (env, 0, ["⚠", "podman not found", "install podman"], "környezeti FAIL_FATAL"),
                                   (ok, 0, ["PASS"], "rendben"),
                                   (ag, 0, ["az alak rendben"], "agent"),
-                                  (lang, 2, ["nyelvi mappa"], "lang/")):
+                                  (lang, 2, ["nyelvi mappája", "notes.md"], "lang/")):
         r = _run(ctx, cwd, codes, "selftest", str(d), script="plugin_loader.py")
         expect(r, rc, *needles, problems=problems, label=label)
     return done(ctx, problems)
@@ -1371,8 +1372,9 @@ def _reference_pointers(ctx):
     root = SCRIPTS.parent
     for rel, needles in (("lang/hu/00-project-setup.md", ("**Céges tudásbázis:**", "**Generált dokumentumok a Confluence-ben:**")),
                          ("lang/en/00-project-setup.md", ("**Company knowledge base:**", "**Generated docs in Confluence:**")),
-                         ("skills-hu/00-project-setup.md", ("*Céges tudásbázis*", "*Generált dokumentumok a Confluence-ben*")),
-                         ("skills-en/00-project-setup.md", ("*Company knowledge base*", "*Generated docs in Confluence*"))):
+                         # a referencia-kérdéseket a beállítás motorja teszi fel (a `00` skill vékony közvetítő)
+                         ("scripts/setup-engine.py", ("Céges tudásbázis", "Generált dokumentumok a Confluence-ben",
+                                                      "Company knowledge base", "Generated docs in Confluence"))):
         text = (root / rel).read_text(encoding="utf-8")
         for n in needles:
             if n not in text:
@@ -1383,19 +1385,34 @@ def _reference_pointers(ctx):
 def _secret_identifier(ctx):
     """A titok- és paraméternevek azonosítóját az `/as-project-setup` minden pluginnál megkérdezi
     (`<AZONOSÍTÓ>_<NÉV>`, sorszám nélkül): a `00` skillje (hu, en) kimondja, a pluginok
-    `setup_plugin.md`-je nem javasol sorszámos nevet, és a titkot kérő plugin a közös kérdésre utal."""
+    `setup.json`-ja nem javasol sorszámos nevet, és minden `*_env` beállításuk `secret-name` kérdés (a közös
+    azonosító-kérdés ezekre fut)."""
     problems = []
     root = SCRIPTS.parent
-    for rel, needle in (("skills-en/00-project-setup.md", "the identifier of the names — you always ask it, for every plugin"),
-                        ("skills-hu/00-project-setup.md", "a nevek azonosítóját mindig megkérdezed, minden pluginnál")):
-        if needle not in (root / rel).read_text(encoding="utf-8"):
-            problems.append(f"{rel}: nincs benne az azonosító-kérdés")
-    for sp in sorted((root / "plugins").glob("*/setup_plugin.md")):
-        text = sp.read_text(encoding="utf-8")
-        if re.search(r"<NN>_|_<NN>|\b[A-Z][A-Z_]*_\d\d_[A-Z]", text):
-            problems.append(f"{sp.parent.name}: sorszámos titoknév-javaslat")
-        if re.search(r"`(token|user|url)_env`", text) and "identifier question" not in text:
-            problems.append(f"{sp.parent.name}: titkot kér, de nem utal az azonosító-kérdésre")
+    # az azonosító-kérdést a `./alespec plugin setup` teszi fel, minden pluginnál (a `00` skill már nem)
+    keys = json.loads((root / "lang" / "status-keys.json").read_text(encoding="utf-8"))
+    for lang in ("hu", "en"):
+        if not all(keys[lang]["ui"].get(k) for k in ("plc_ident_label", "plc_ident_help")):
+            problems.append(f"status-keys {lang}: nincs benne az azonosító-kérdés")
+    if "identifier" not in (root / "scripts" / "alespec_plugin_cli.py").read_text(encoding="utf-8"):
+        problems.append("alespec_plugin_cli.py: nem kérdezi az azonosítót")
+    schemas = sorted((root / "plugins").glob("*/setup.json"))
+    if len(schemas) != len(list((root / "plugins").glob("*/plugin.json"))):
+        problems.append("nem minden gyári pluginnak van `setup.json`-ja")
+    for sp in schemas:
+        schema = json.loads(sp.read_text(encoding="utf-8"))
+        settings = json.loads((sp.parent / "plugin.json").read_text(encoding="utf-8"))["defaults"]["plugin_settings"]
+        secret_qs = {q["id"]: q for q in schema["questions"] if q["type"] == "secret-name"}
+        for q in secret_qs.values():
+            if re.search(r"\d", q.get("suffix", "")):
+                problems.append(f"{sp.parent.name}: sorszámos titoknév-végződés: {q['suffix']}")
+        for key in settings:
+            if key.endswith("_env") and key not in secret_qs:
+                problems.append(f"{sp.parent.name}: a `{key}` nem `secret-name` kérdés")
+        for lang in ("hu", "en"):
+            text = (sp.parent / "lang" / lang / "setup.json").read_text(encoding="utf-8")
+            if re.search(r"<NN>_|_<NN>|\b[A-Z][A-Z_]*_\d\d_[A-Z]", text):
+                problems.append(f"{sp.parent.name} ({lang}): sorszámos titoknév-javaslat")
     return done(ctx, problems)
 
 

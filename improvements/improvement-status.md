@@ -59,6 +59,7 @@
 | [`list33`](improvement-cycles/improve-list33.md) | `list33` — Gyakorló mód: `install.sh --training-mode`, percek alatt lefutó analyze és validate | `Merged to main` (2026-11-29) | `improve-list33` | 2026-11-29 | 2026-11-29 `cb0a6c8` | `v5.0.0` (2026-12-07) | beolvasztva a `main`-be, új GitHub-release nélkül |
 | [`list34`](improvement-cycles/improve-list34.md) | `list34` — A telepítés kipróbálása a validálásban: ciklusonkénti döntés a terv írásakor; forrás-pontok a spec- és terv-íráshoz | `Merged to main` (2026-12-05) | `improve-list34` | 2026-11-29 | 2026-12-05 `1d7fa41` | `v5.0.0` (2026-12-07) | a keret-teszt a `list35` végén fut |
 | [`list35`](improvement-cycles/improve-list35.md) | `list35` — Atlassian-bekötés: céges tudásbázis és projekt-dokumentáció Confluence-ből, a generált dokumentumok Confluence-be, Jira mint a ciklus bemenete és a jegyek léptetése; az `asdev` skillek angolul | `Merged to main` (2026-12-07) | `improve-list35` | 2026-12-05 | 2026-12-07 `1d85b29` | `v5.0.0` (2026-12-07) | a Felhasználó döntésével a végső állapot keret-tesztje nélkül; a teszt később pótlandó |
+| [`list36`](improvement-cycles/improve-list36.md) | `list36` — `./alespec`: a projekt-beállítás és a plugin-kezelés scriptből, a modell csak ott, ahol ítélet kell | `Merged to main` (2026-12-09) | `improve-list36` | 2026-12-09 | — | — | a `./alespec` parancssor és a plugin-kezelés a `main`-ben; kiadás nélkül |
 
 ## Bug fixes
 

@@ -156,7 +156,7 @@ python3 <platform-scripts-mappa>/version-bump.py specs/cycle-NN-<cycle-name> --b
 _Remote nélküli repóban `--base main`; a `main` helyére a `<field:f_main_branch>` mező kerül._
 
 - **A cél mindig a `main` `VERSION`-jéből számolódik, nem a munkafáéból** — ezért az újrafuttatás (pl. egy dev-teszt javítása után) sosem léptet kétszer. A lépés-típus: a `plan.md` (quick-flow ciklusban a `spec-plan.md`) **<field:f_version_step>** mezőjének `major` értéke → `MAJOR`; a ciklusnév `bugfix` tagje (`cycle-NN.M_bugfix_…`, a régi `bugfix-for-MM` is) → `PATCH`; egyébként `MINOR`.
-- **`exit 0`** → a `VERSION` és a `conventions.md` `## <sec:cv_versioning>` szekciójának **<field:f_version_sync_command>** által módosított fájlok a munkafában vannak; a kimenet `CHANGED` sorai sorolják fel őket, a ciklus mappájába írt `version-bump.json` nyommal együtt. **Commitold most, a ciklus ágára** — így a deploy egy commitolt állapotot telepít, és a dev-teszt riportja ennek a commitnak az azonosítóját rögzíti:
+- **`exit 0`** → a `VERSION` és a `conventions.md` `## <sec:cv_versioning>` szekciójának **<field:f_version_sync_command>** táblája (modulonként egy sor, a munkakönyvtárából futva) által módosított fájlok a munkafában vannak; a kimenet `CHANGED` sorai sorolják fel őket, a ciklus mappájába írt `version-bump.json` nyommal együtt. **Commitold most, a ciklus ágára** — így a deploy egy commitolt állapotot telepít, és a dev-teszt riportja ennek a commitnak az azonosítóját rögzíti:
   ```bash
   python3 <platform-scripts-mappa>/secrets-check.py
   git add VERSION specs/cycle-NN-<cycle-name>/version-bump.json <a CHANGED sorok fájljai>

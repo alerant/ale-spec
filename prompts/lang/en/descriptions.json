@@ -1,5 +1,5 @@
 {
-  "as-project-setup": "alespec 00 — project setup: conventions.md, one section (/as-project-setup <section> <request>), the plugin instances (plugins), update.",
+  "as-project-setup": "alespec 00 — project setup: the engine asks, the model proposes; conventions.md, one section (/as-project-setup <section> <request>), update.",
   "as-add-cycles": "alespec 01 — plan the cycles (roadmap): a new cycle, starting a planned item, abandoning a cycle; from an HLD/LLD or a brainstorm.",
   "as-write-spec": "alespec 02 — the spec.md of a cycle from the roadmap: business behavior, DoD, test cases; with questions and assumptions.",
   "as-write-code-plan": "alespec 03a — the code half of the plan once spec.md is Ready for planning: coordinates, planned changes, architecture, config.",
@@ -20,13 +20,13 @@
   "as-add-cycle-before-current": "alespec helper — an urgent, non-bug cycle before the running one: it and the later cycles move back by one, the running one is suspended.",
   "as-report-alespec-issue": "alespec helper — an analysis of the framework getting stuck, for its developers; no customer data goes out, with approval.",
   "as-synchronize": "alespec helper — synchronise a cycle: the fresh main branch, lifting a suspension, incorporating a bugfix.",
-  "as-cycle-status": "alespec helper — the phase state of the cycles on both paths; --write: the cycle-status.md of a cycle.",
-  "as-export-doc": "alespec helper — a versioned PDF from markdown docs (with mermaid diagrams) into the export/ folder.",
+  "as-cycle-status": "alespec helper — the phase state of the cycles on both paths; --write: the cycle-status.md of a cycle. In a terminal: ./alespec status",
+  "as-export-doc": "alespec helper — a versioned PDF from markdown docs (with mermaid diagrams) into the export/ folder. In a terminal: ./alespec export-doc",
   "as-quick-flow": "alespec quick-flow — a simplified three-phase flow for small tasks: spec-plan.md, tasks.md, implementation.",
   "as-small-change": "alespec small-change — a very small change that touches no behavior, without a cycle, with one approval (for a POC).",
   "as-validate-quick-flow": "alespec quick-flow validation — the mandatory closing step of the quick-flow: tests, static checks, review, fix loop.",
   "as-manual-test-plan": "alespec helper — a manual test plan for the cycle: startup, test data, curl and .http calls, expected results.",
-  "as-run-tests": "alespec helper — run tests outside a cycle, by category, from the table of conventions.md; not cycle evidence.",
+  "as-run-tests": "alespec helper — run tests outside a cycle, by category, from the table of conventions.md; not cycle evidence. In the terminal: ./alespec test",
   "as-analyzer-exec": {
     "description": "Read-only EXECUTABILITY diagnosis of the plan.md/tasks.md pair before the implementation (the judgement-heavy checks of category 6: a test promised in the text of the plan, artifact ownership, the completeness of a destructive operation, anchor symbols, artifact voice). It runs IN PARALLEL with the `as-analyzer`.",
     "role": "Executability and artifact-ownership analysis specialist agent"
@@ -75,8 +75,8 @@
     "description": "A test-review diagnostician (it does not modify code or tests, it only writes its own output file): it measures the tests of the cycle against test-conventions.md, the spec and the plan, and writes into the round folder (test-report/validate/round-NN/test-review.md; Must fix / Suggested / Nice to have). It runs at the end of the green full round.",
     "role": "Test-review specialist agent"
   },
-  "as-version": "alespec helper — the installed ale-spec version in one line; --verify: the installed files, --check: a newer release.",
-  "as-help": "alespec helper — a question about using the framework (commands, settings, conventions.md, bug fixing, CI/CD), from the local docs.",
+  "as-version": "alespec helper — the installed ale-spec version; --verify: the installed files, --check: a newer release. In a terminal: ./alespec version",
+  "as-help": "alespec helper — a question about using the framework (commands, settings, bug fixing, CI/CD), from the local docs. The commands: ./alespec help",
   "as-plugin-agent-high": {
     "description": "The subagent of an `agent` plugin instance (high level): it judges from the cycle's files by the factory `agent` rule and the instance's task; it runs no commands, it writes only into `out_dir` (result.json).",
     "role": "Plugin subagent (high)"

@@ -3112,7 +3112,7 @@ DURATION_CELL_RE = re.compile(r"^\d+(?:[.,]\d+)?\s*(?:s|m|h|mp|perc|sec|min|ms)$
 
 def _run_table_schema_text():
     cols = RUN_TABLE_COLUMNS.get(lang() or "hu", RUN_TABLE_COLUMNS["hu"])
-    return " · ".join(cols + (fld("f_environment"), fld("f_phase")))
+    return " · ".join(cols + (fld("f_environment"), fld("f_phase"), fld("f_preparation"), fld("f_workdir")))
 
 
 def check_run_table_schema(plan_text, f):

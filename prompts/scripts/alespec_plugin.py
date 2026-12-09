@@ -321,7 +321,7 @@ class Context:
         if not value:
             for folder in (SECRETS_DIR, ENV_DIR):
                 for n, v in _env_file(self.project_root / folder):
-                    if n == name and v:    # az üres sor (`NAME=`) nem érték
+                    if n == name and v:    # an empty line (`NAME=`) is not a value
                         value = v
                         break
                 if value:

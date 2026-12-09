@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "questions": [
+    {
+      "id": "runtime",
+      "type": "enum",
+      "choices": [
+        "auto",
+        "podman",
+        "docker"
+      ]
+    },
+    {
+      "id": "project_key",
+      "type": "string",
+      "detect": [{"file": "sonar-project.properties", "pattern": "^\\s*sonar\\.projectKey\\s*=\\s*(\\S+)"}]
+    },
+    {
+      "id": "scanner_command",
+      "type": "string",
+      "required": true,
+      "detect": [{"file": "pom.xml", "value": "mvn -B sonar:sonar -Dsonar.projectKey={sonar_key} -Dsonar.host.url={sonar_url}"}, {"file": ["build.gradle", "build.gradle.kts"], "value": "./gradlew sonar -Dsonar.projectKey={sonar_key} -Dsonar.host.url={sonar_url}"}]
+    },
+    {
+      "id": "skip_in_ci",
+      "type": "bool"
+    },
+    {
+      "id": "image",
+      "type": "string",
+      "advanced": true
+    },
+    {
+      "id": "blocking_severities",
+      "type": "list",
+      "advanced": true
+    },
+    {
+      "id": "startup_timeout",
+      "type": "int",
+      "min": 30,
+      "advanced": true
+    },
+    {
+      "id": "analysis_wait",
+      "type": "int",
+      "min": 30,
+      "advanced": true
+    }
+  ]
+}

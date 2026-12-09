@@ -282,7 +282,7 @@ def _webhook_check(ctx):
     _instance(root, "03-team-slack", "webhook", run=[("after_merge", 10)],
               settings={"format": "discord", "url_env": "TEAM_SLACK_03_WEBHOOK_URL"})
     r = _run(ctx, root, "--check", "03-team-slack")
-    expect(r, 2, "FAIL_FATAL", "format must be one of slack | teams", "/as-project-setup 03-team-slack",
+    expect(r, 2, "FAIL_FATAL", "format must be one of slack | teams", "./alespec plugin update 03-team-slack",
            problems=problems, label="rossz format")
     return done(ctx, problems)
 
@@ -480,7 +480,7 @@ def _jira_skips(ctx):
 def _jira_preflight(ctx):
     """E18 — a hiányzó `JIRA_COMMENT_02_TOKEN` mellett a `--preflight` megáll (exit 2) a névvel és a
     teendővel, a `--check` is; meglévő titokkal továbbenged; hiányos beállítás → `FAIL_FATAL` az
-    `/as-project-setup <példány>` teendővel."""
+    `./alespec plugin update <példány>` teendővel."""
     problems = []
     root = _project(ctx)
     _instance(root, "02-jira-comment", "jira", run=[("after_merge", 10)],
@@ -491,6 +491,7 @@ def _jira_preflight(ctx):
     r = _run(ctx, root, "--check", "02-jira-comment")
     expect(r, 2, "FAIL_FATAL", "JIRA_COMMENT_02_TOKEN", problems=problems, label="check hiányzó titok")
     _secrets(root, JIRA_COMMENT_02_TOKEN=TOKEN)
+    # az előellenőrzés a kapcsolatot nem próbálja (`AS_PLUGIN_PREFLIGHT`): a jira.example.com nem kell elérni
     r = _run(ctx, root, "--preflight")
     expect(r, 0, "02-jira-comment (jira): PASS", problems=problems, label="preflight meglévő titok")
     if TOKEN in r.stdout + r.stderr:
@@ -499,7 +500,7 @@ def _jira_preflight(ctx):
               settings={"operation": "transition", "base_url": "https://jira.example.com", "deployment": "cloud",
                         "token_env": "JIRA_CLOUD_03_TOKEN"})
     r = _run(ctx, root, "--check", "03-jira-cloud")
-    expect(r, 2, "FAIL_FATAL", "user_env is empty", "/as-project-setup 03-jira-cloud", problems=problems,
+    expect(r, 2, "FAIL_FATAL", "user_env is empty", "./alespec plugin update 03-jira-cloud", problems=problems,
            label="hiányos beállítás")
     return done(ctx, problems)
 
@@ -515,8 +516,11 @@ def _validate_selftest(ctx):
         expect(r, 0, f"`{name}` (command, {version})", problems=problems, label=f"{name} validate")
         r = _run(ctx, ctx.workdir, "selftest", d, script="plugin_loader.py")
         expect(r, 0, f"`{name}`", problems=problems, label=f"{name} selftest")
-        if (CODES / name / "lang").exists():
-            problems.append(f"{name}: van lang/ mappa")
+        # a `lang/` mappában csak a beállítás kérdései (`setup.json`) állhatnak — a futás szövegei angolok
+        extra = sorted(p.relative_to(CODES / name).as_posix() for p in (CODES / name / "lang").rglob("*")
+                       if p.is_file() and p.name != "setup.json") if (CODES / name / "lang").exists() else []
+        if extra:
+            problems.append(f"{name}: a lang/ mappában a setup.json-on kívül más is áll: {extra}")
     return done(ctx, problems)
 
 

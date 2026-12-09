@@ -1,0 +1,42 @@
+{
+  "intro": "The listed tools of an MCP server, called by the model (at most max_calls calls), the replies turned into the plugin answer. It runs only where a model runs. For reading the company knowledge base use the factory knowledge-base plugin instead (`knowledge-base`: its task is built in).",
+  "questions": {
+    "file:instructions": {
+      "label": "What should the call achieve?",
+      "help": "One or two sentences in your words (e.g. ask our notebook whether the change breaks an architecture guideline). It becomes the task of the instance's instructions.md."
+    },
+    "server": {
+      "label": "MCP server",
+      "help": "The server's name as configured on this platform (e.g. in .mcp.json). Login belongs to the server; nothing goes into .alespec-secrets/."
+    },
+    "tools": {
+      "label": "Tools",
+      "help": "The tools the model may call, comma-separated; the fewest that do the task."
+    },
+    "max_calls": {
+      "label": "Call limit",
+      "help": "The most calls in one run, a retry included (default 10)."
+    },
+    "check_tool": {
+      "label": "Check tool",
+      "help": "Optional: a cheap tool that proves the server works."
+    },
+    "@run": {
+      "label": "Where it is bound",
+      "help": "Usually validate_scan; a source anchor (cycle_open_sources, spec_sources, plan_code_sources, plan_test_sources, implement_sources) for a document or rule source. Where no model runs (CI after_merge) it is SKIPPED."
+    },
+    "@on_fatal": {
+      "label": "When the call cannot be done on validate_scan",
+      "help": "ask (recommended for an outside service): the validation asks — retry, continue without it, stop; stop: the validation stops.",
+      "choices": {
+        "stop": "stop",
+        "ask": "ask"
+      }
+    },
+    "skip_in_ci": {
+      "label": "Skip in CI",
+      "help": "Yes when the server needs a personal login (OAuth) that CI does not have."
+    }
+  },
+  "check": "The model does the check of an mcp instance (the runner says so): the server's tools are visible and every element of tools is among them."
+}

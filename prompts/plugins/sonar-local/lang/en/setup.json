@@ -1,0 +1,43 @@
+{
+  "intro": "The framework's own local SonarQube container for the project (127.0.0.1, no token): started when the validation needs it, stopped at its end. It needs podman or docker. An existing server (a company SonarQube, SonarCloud) is the sonar-remote plugin.",
+  "questions": {
+    "runtime": {
+      "label": "Container runtime",
+      "help": "auto: podman, then docker (recommended). Name one only if both are installed and the project needs a specific one.",
+      "choices": {
+        "auto": "auto (podman, then docker)",
+        "podman": "podman",
+        "docker": "docker"
+      }
+    },
+    "project_key": {
+      "label": "Project key",
+      "help": "The base key: every cycle gets its own Sonar project, <key>-cycle-NN. Empty: the project folder's name."
+    },
+    "scanner_command": {
+      "label": "Scanner command",
+      "help": "The default runs the official scanner container. For Maven / Gradle the build's own goal (mvn sonar:sonar …, ./gradlew sonar …). Placeholders: {sonar_url}, {sonar_key}, {scan_dir}, {runtime}; never an address, key or token. The coverage report must come from the fast test command (JaCoCo report bound to test, pytest --cov-report=xml, Jest --coverage)."
+    },
+    "skip_in_ci": {
+      "label": "Skip in CI",
+      "help": "Yes by default: a CI runner rarely has a container runtime with enough memory (CI analyses with sonar-remote). No only if the CI runner can run podman or docker-in-docker."
+    },
+    "image": {
+      "label": "Image",
+      "help": "The container image; change it only for a company mirror or a pinned version."
+    },
+    "blocking_severities": {
+      "label": "Blocking severities",
+      "help": "The severities that become fixable items (default BLOCKER, CRITICAL, MAJOR)."
+    },
+    "startup_timeout": {
+      "label": "Startup timeout (s)",
+      "help": "How long to wait for the container to start (default 300)."
+    },
+    "analysis_wait": {
+      "label": "Analysis wait (s)",
+      "help": "How long to wait for the server to process an analysis (default 300)."
+    }
+  },
+  "check": "PASS: podman or docker is installed and the settings are complete; the container is created on the first validation. A ⚠ coverage: part is not a failure — fix the build file as it says."
+}

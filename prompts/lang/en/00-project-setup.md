@@ -14,7 +14,7 @@
 
 # Project conventions
 
-**Conventions format:** 8
+**Conventions format:** 9
 
 _The line above is a machine marker: the framework recognises from it that this file is in today's format. Do not edit it by hand; an older format is carried over by `/as-project-setup update`. The value of a non-core field may be `undecided` (an English literal, not translated): not decided yet — the phase that needs the field stops on it, and gives the command to fill it in (`/as-project-setup <section>`)._
 
@@ -152,15 +152,15 @@ _**Validity rules** (00 checks them at write time, because a configuration error
 
 ## Versioning
 
-**Version sync command:** — _(the command, `—`, or `undecided`)_
+| Module | Working directory | Version sync command |
+|---|---|---|
+| — | — | — |
+
+_One module per row: the command runs from its working directory (empty = the repository root), in order; an error in one row stops the bump. The cell holds the command, `—` (no native version file), `undecided`, or `planned — <the planned command>` (the build does not exist yet — the first cycle builds it; until then the bump stops)._
 
 _**The version of the product.** The `VERSION` file in the project root is a single line of semver (`MAJOR.MINOR.PATCH`) — this is the truth. The framework bumps it on the merge branch of the cycle end — on the PR path after bringing in the main branch, on the PR-less path after the main-branch check (`version-bump.py`): a normal cycle → `MINOR` +1 (`PATCH` resets), a bugfix cycle (`cycle-NN.M_bugfix_…`, without a running cycle `cycle-NN_bugfix_…`) → `PATCH` +1, the `**Version step:** major` field of `plan.md` → `MAJOR` +1; the small-change path (`/as-small-change`) does not bump by default, only on explicit request `PATCH` +1, in the same commit; a support-code cycle (by `## Test support code` only support code changed) does not bump. The step **always computes from the `VERSION` of the main branch**. The framework does **not** write a native version file (`pom.xml`, `package.json`, `.csproj`) — if the project has one, the **Version sync command** brings it into sync: a verbatim command, the `{version}` placeholder is replaced by the new version (the `AS_VERSION` environment variable carries it too); `—` = there is no native version file. The command has to run wherever the merge branch runs (on the centralized path on the CI runner too). On a failed sync the bump is restored, and `VP2` and the merge do not run._
 
-_Examples (GNU `sed`):_
-- _Maven: `mvn -q versions:set -DnewVersion={version} -DgenerateBackupPoms=false`_
-- _npm: `npm version {version} --no-git-tag-version --allow-same-version`_
-- _.NET: `sed -i 's#<Version>.*</Version>#<Version>{version}</Version>#' src/App/App.csproj`_
-- _Gradle: `sed -i 's/^version=.*/version={version}/' gradle.properties`_
+_The setup engine proposes the per-stack default (Maven, Gradle, npm, .NET, Python, Go), per module._
 
 ## Deploy to the test environment
 
@@ -295,12 +295,12 @@ _**The marker is mandatory (TR5/b).** The meaning of the last column changed on 
 
 _**The boundary towards `specs/test-conventions.md` (TC1/c):** the **report artifacts, their path base and the report-generating commands** belong here, into `conventions.md` — this is what the TR3 gate reads. The **test recipes and coordinates** (how the stack starts, which call, which test user) belong into `specs/test-conventions.md`, which 08-doc-sync maintains. The report layout or a report command changes → **`conventions.md`**; "how it runs / what it needs" changes → **`test-conventions.md`**; if both → **both**. Mixing the two up is the most frequent source of the gate of 07 looking in the old place._
 
-| Test category | Run categories | Tool | Report-generating command | Artifact in the round folder |
-|---|---|---|---|---|
-| E2E | ui, rest-e2e | Playwright (+ Allure) | `npx playwright test --reporter=html && npx allure generate ./allure-results --single-file -o ./allure-report` | `allure-report.html` |
-| Unit / integration | unit | _the chosen runner_ | `<report-generating command>` | `unit-report.html` |
-| Coverage | unit | _e.g. c8 / coverage.py_ | `<command>` | `coverage/` |
-| Application-side audit / REST request-response | rest-e2e | _the service's own log writing_ | _a by-product of the test run — the command is turning the logging on_ | `e2e/rest-logs/` |
+| Test category | Run categories | Tool | Report-generating command | Artifact in the round folder | Working directory |
+|---|---|---|---|---|---|
+| E2E | ui, rest-e2e | Playwright (+ Allure) | `npx playwright test --reporter=html && npx allure generate ./allure-results --single-file -o ./allure-report` | `allure-report.html` | — |
+| Unit / integration | unit | _the chosen runner_ | `<report-generating command>` | `unit-report.html` | — |
+| Coverage | unit | _e.g. c8 / coverage.py_ | `<command>` | `coverage/` | — |
+| Application-side audit / REST request-response | rest-e2e | _the service's own log writing_ | _a by-product of the test run — the command is turning the logging on_ | `e2e/rest-logs/` | — |
 
 _Rules for filling it in:_
 - **Prefer a single-file HTML** (`allure generate --single-file`, `--reporter=html` into one file), because the report goes into the git diff of the cycle. If the tool can only produce a folder (e.g. a full Allure static site), that is acceptable too — then the folder name should end with `/` (`allure-report/`).
@@ -325,12 +325,14 @@ _The category dictionary of the project, listed with commas (recommended baselin
 
 _The column schema is **identical** to the machine-readable run table of `plan.md` (TP4/b) — one parser, one rule. `run-tests.py` reads with FIXED column positions, so the first column is always `Category`, and the order cannot be swapped. The values of the `Type` column (`gyors` / `nehez`) are the language-independent values of the script's `--type` flag — they are not translated._
 
-| Category | Type | Prerequisite | Command | Result file | Format | Cleanup | Environment | Phase | Preparation |
-|---|---|---|---|---|---|---|---|---|---|
-| unit | gyors | — | `<verbatim command, with a machine-readable reporter>` | `junit.xml` | junit | — | local | — | — |
-| rest-e2e | nehez | `<the reachability probe of the target>` | `<command with the target host>` | `<file>` | junit | `<teardown>` | `<remote — the name of the target environment>` | — |
+| Category | Type | Prerequisite | Command | Result file | Format | Cleanup | Environment | Phase | Preparation | Working directory |
+|---|---|---|---|---|---|---|---|---|---|---|
+| unit | gyors | — | `<verbatim command, with a machine-readable reporter>` | `junit.xml` | junit | — | local | — | — | — |
+| rest-e2e | nehez | `<the reachability probe of the target>` | `<command with the target host>` | `<file>` | junit | `<teardown>` | `<remote — the name of the target environment>` | — | — | — |
 
 _Filling rules:_
+- **The `Working directory` column** (the last one): the row's commands (preparation, prerequisite, command, cleanup) run from this folder, relative to the repository root; empty or `—` = the root. With several modules (for example `frontend/` and `backend/`) one row per module. The `Result file` path is relative to it as well; `{round}` then resolves to an absolute path.
+- **`planned — <the planned command>`** in the `Command` cell: the build (or a part of it, for example the reporter) does not exist yet — **the first cycle builds it**, and rewrites the row to the real command. No probe runs on it; the phase entry does not stop on it, the validation and the cycle end do (the fixing command: the cycle's plan, or `/as-project-setup test-execution`).
 - **The `Phase` column is `—` here:** this is an **explicit marker** ("not phase-bound"), not an empty cell and not a silent default — an out-of-cycle run has no phase. `/as-run-tests` calls the script without a phase filter, so that branch of the filter does not even run. **In the machine table of `plan.md` an empty cell is an ERROR though** (PH1): there every row carries an explicit, comma-separated list (`implement`, `validate`).
 - **The `{round}` and `{phase}` placeholders work here too:** `/as-run-tests` passes the `test-runs/…` run folder as `--round-dir`, so `{round}` resolves to that — not to a cycle folder.
 - **The EV rules apply:** the command of a `remote` environment row contains the target host **literally** (EV3), and there is a `Prerequisite` probe to the same target for it (EV4); `localhost` / `127.0.0.1` without a declared port-forward is **FORBIDDEN** (EV5). `run-tests.py` measures this at runtime as well (`exit 4`).
@@ -377,70 +379,14 @@ _Secrets live in the `.alespec-secrets/` folder at the project root (`NAME=value
 
 _Project-level technical limitations, accepted POC boundaries._
 
-<!-- ANCHOR:BD11-vcs-kerdes -->
-*"Is there version control (git) in the project? If not, are you planning to introduce it?"*
-
-<!-- ANCHOR:BD11-nincs-vcs-flag -->
-"NO version control (neither GIT nor anything else), and none is planned."
-
-<!-- ANCHOR:statikus-ellenorzes-kerdes -->
-*"Which quick checks should run at the end of the implementation (lint, type check, a quick secret scanner — without a server, in seconds)? For each I ask for the **verbatim command**; a non-zero exit code is a failure. Each becomes an instance of the `command` plugin at the `implement_check` anchor (`.alespec-plugins/<NN>-<name>/`). If there is none, say so: then there will be no such instance. (The validation's checks — code analysis, security scanner — are instances at the `validate_scan` anchor; I recommend those separately.)"*
-
-
 <!-- ANCHOR:biztonsagi-szkenner-kerdes -->
 *"In the validation (at the `validate_scan` anchor) the code analysis is the framework's local Sonar container by default (`01-sonar-local`). Should a further check run next to it, as a plugin instance? Based on the stack of the project I recommend these (all optional, preferably from a container): <a list fitting the stack — SAST: `semgrep` (`owasp-top-ten`) · secret scanner: `gitleaks` (the working tree and the commits of the cycle) · dependency scanner: `trivy-fs` (the known vulnerabilities of the lock files) · a lint or dependency scanner in the validation: an instance of the `command` factory plugin (`npm audit --audit-level=high`, `trivy fs` …)>. For an existing Sonar server: `sonar-remote`."*
 
 <!-- ANCHOR:testmo-kerdes -->
 *"Does the team use Testmo? If so, I recommend two instances of the `testmo` factory plugin — `results` at `after_validate` (the validation's JUnit results as a Testmo automation run), `cases` at `after_manual_test_plan` and `after_doc_sync` (the project's test inventory as Testmo test cases, one folder per category, the results linked to them; and the groups of a cycle's manual test plan, `/as-manual-test-plan`, as manual test cases with their detailed steps). The same Testmo address, project and token for both."*
 
-<!-- ANCHOR:teszt-stack-kerdes -->
-*"The suggested test stack: <default>. Is it suitable, or would you like something else?"*
-
-<!-- ANCHOR:TR3-riport-kerdes -->
-*"What report does your test tool generate, and with which command? (e.g. Allure HTML, Playwright HTML report, pytest-html, JUnit XML, coverage) — this gets into the `specs/cycle-NN-<name>/test-report/` folder in every cycle — into per-round subfolders —, and the validation checks its presence with a deterministic gate."*
-
-<!-- ANCHOR:KT1-futtatas-kerdes -->
-*"Which test categories does the project's test suite break down into (e.g. `unit`, `rest-e2e`, `ui`, `coverage`), with which **verbatim command** do I run each category over the whole project, where are the test files of the category (glob), and what should be the short name of the category in the id of the test inventory (prefix — I propose: <`unit` → `U`, `integration` → `I`, …>)? Is there a recurring manual test (a check before a release, for example) — if so, the `manual` category with the `M` prefix? This is used by out-of-cycle execution (`/as-run-tests`) and by the discovery of the test inventory — cycle-level execution is still given by the table of `plan.md`."*
-
-<!-- ANCHOR:KT7-gitignore-felajanlas -->
-> *"The `test-runs/` folder is currently not excluded from version control. The out-of-cycle test runs of `/as-run-tests` write here: machine-dependent results, regenerable at any time, which do not count in the evidence logic of the framework anyway. I recommend adding the `test-runs/` entry into `.gitignore`. Should I add it?"*
-
-<!-- ANCHOR:BD9-api-guideline-kerdes -->
-*"Is there an API design guideline / API policy to follow (REST conventions, versioning, error format, naming)? If yes, where is its document?"*
-
-<!-- ANCHOR:RM8-review-merge-kerdes -->
-*"How does a cycle close in this project? **Is there a PR submission**, or does the cycle branch go back into the main branch directly, on your machine? This decides whether a single skill runs at the end of the cycle (`/as-merge-deploy-test`) or two (`/as-create-pr` → `/as-merge`)."*
-
-<!-- ANCHOR:architektura-kerdes -->
-*"Does the project prescribe an **architecture**? If so: what **layers** (or components) are there, what does each contain, and which one **may call** which — and is there a prescribed **processing model** (for example non-blocking, event-driven) together with its prohibitions, and does it have a **testing consequence**? If nothing is prescribed, say so: then the plans of the cycles write this sentence and list the modules the cycle touches."*
-
-<!-- ANCHOR:PR-validalas-kihagyas-kerdes -->
-*"In the PR round the validation runs again on the code merged with the fresh main branch (the same as on your machine). **May it be skipped** if the green full round of the local validation is for this same code — the main branch has not moved ahead since, and there has been no code change either?"*
-
-<!-- ANCHOR:deploy-kerdes -->
-*"Does the project have a **test environment** the cycle can be deployed to before the merge, and where the dev test can run? If so, please give: the name and address of the environment, the build and deploy command **verbatim** (with the `{version}` placeholder), the package tag, the health-check command, the rollout timeout and — **mandatorily** — the **rollback command** that puts the environment back on the previous version. If there is none, say so (`not-needed`, with a one-sentence reason): then the cycle is merged after the version bump, without a dev test. **If there will be one, but the details are not known yet** (for example a later cycle builds the deployer), that is a good answer too: then the section gets the `needed` (how is not worked out yet) or `planned` (we know how, it is just not built yet) state, without a command — the target environment, the allowed targets, and if you know it, which cycle builds it, are enough. If you do not even know whether there will be one: `undecided`."*
-
-_Ask **group by group, one group at a time**, following the sub-headings of the deploy section: (1) **Where** — the target environment and the allowed targets; (2) **Prerequisites** — access, the prerequisite check, tools, secrets (only their names), network; (3) **Build** — the build and deploy command, the tag, and **where the target environment downloads the package from**: if the tag names a registry, does the command upload it there (e.g. a push into a registry), or does it get there another way — the answer goes into the `Package registry` field, and in this case it is mandatory; (4) **Deploy verification** — the health check and its expected result, the running version query, the timeout; (5) **Rollback** — the command and when it is needed, then: *"If the deploy or the dev test fails, which command saves the cause before the rollback (the log of the running instance, the events of the target environment)?"* — the `Failure diagnostics` field; the command should also save the snapshot of the failure into the `$AS_DIAG_DIR` folder as `deploy-snapshot.md` (the **names and keys of the environment variables and of the mounted configuration / secret sources** of the deployed instance, **without values**) — the cause of the failure description can be verified from it; (6) **package-smoke** — *"Can the built package be started locally with the configuration of the target environment (with the variables of the template, with trial values for the secrets), so that a faulty configuration does not surface only in the deploy?"* — on yes the `package-smoke` category goes into the dictionary, and the test plan of the cycles includes it; on no only with a stated exception (`none — <who, when, why>`). The new fields (all except the allowed targets of group 1, the `Rollback command`, the `Build and deploy command`, the `Package registry` of a tag naming a registry, and `package-smoke`) may be skipped._
-
-_**Trial deploy — before the `ready` state.** When the section is set to `ready`, **offer** to try the chain with the current version of the main branch: the `Build and deploy command`, the `Health check`, then the `Rollback command` — with the user's explicit approval, because it touches the target environment. After a success the trace: `python3 <platform-scripts-mappa>/run-tests.py --conventions conventions.md --deploy-success <version>` (into `.alespec-env/deploy.env`; commit it together with the commit of the section). If the user does not ask for it, the section can still be `ready` — the first deploy at the end of a cycle then states that this is the first run of the chain._
-
-<!-- ANCHOR:deploy-sarkalatos -->
-*"Deployment is one of the cornerstones of the development. If we do not settle now **how and when** we can deploy to the development environment — and to a trial target —, a deployment error (a configuration missing from the deployment template, code that behaves differently in the cluster, a certificate that is not used) only shows at the end of the cycle or after the merge, and has to be fixed by hand. If the validation can also deploy to a trial target, the same error shows in the fix loop, where the framework fixes it itself. So I ask about two things separately: the real deploy, and the trial deploy. If there is no answer to one of them yet, that is a good answer too — it gets a stated, open state, and the framework reminds you of it."*
-
-<!-- ANCHOR:proba-telepites-kerdes -->
-*"The trial deploy: what can the developer machine (and the CI of the PR round) reach, where the validation can deploy the code of the cycle without replacing the running instance of the shared development environment? (a) a **sandbox** in the development environment (`sandbox` — a separate namespace / project / resource group the machine can deploy to); (b) a **local cluster** on the developer machine (`local-cluster` — a single-machine Kubernetes-like cluster, a container runtime); (c) **nothing** (`not-needed`) — then a local start of the package protects, with a deployment-like configuration; (d) **needed, but we do not know how yet** (`needed`), or **we do not even know whether there will be one** (`undecided`). If (a) or (b) is worked out but not built yet, the state is `planned`, with the mode next to it. And which are the files of the deployment set (templates, charts, manifests, the build file of the package)? — I propose them from the repo."*
-
 <!-- ANCHOR:sandbox-vazlat -->
 _the draft keeps the contract in the header of the skeleton: `up` produces the trial set at run time from the final set — `$AS_CYCLE` and a sandbox suffix go into the names, `$AS_VERSION` into the package tag —, deploys to the trial target and waits for the start (following the `Health check`); `smoke` checks at least the start and the health check, and writes the result into `$AS_RESULT_DIR` (preferably JUnit XML); `diag` saves the log of the instance, the events of the target environment, the generated set and a `deploy-snapshot.md` (the names and keys of the environment variables and of the mounted configuration / secret sources, without values) into `$AS_DIAG_DIR`; `down` tears down by name, idempotently. The code: `0` ok · `1` failed · `4` environment error (the trial target cannot be reached, a missing tool or access). The secrets come from the `.alespec-secrets/` folder, no secret goes into the hook. The documentation shows two filled-in examples (dev sandbox · local single-machine cluster)._
-
-<!-- ANCHOR:https-kiemelt -->
-*"In an enterprise environment every component runs on HTTPS, and certificate handling is one of the most frequent deployment errors: if the local tests run on plain HTTP, nothing tries out the certificate configuration of the clients, and the error shows only in the deployed environment, with the real certificate chain. So by default the framework expects **HTTPS everywhere** — on the developed application, and on **every mock and helper component** too —, a helper (`local-tls.py`) generates the local certificates per run, and every HTTPS connection gets a positive and a negative test. Do we keep the default, or is there a reason why it will not be so in this project?"*
-
-<!-- ANCHOR:alespec-hibajelentes-kerdes -->
-*"If the ale-spec framework gets stuck or behaves wrongly in this project, `/as-report-alespec-issue` writes an analysis about it — where should we forward it to the framework's developers? By default an issue in a GitHub repo (`alespec-repo`) — which one (its address; empty: the framework's own repo)? Sending needs a token for this repo only (`Issues: Read and write`), which you write into the `.alespec-secrets/alespec-issue.env` file, or the logged-in `gh`; it can be a command of your own (`command`), or local only (`local`). And what should be the short code of the project (e.g. `ACME-PAY`) — it shows where the report came from?"*
-
-<!-- ANCHOR:VS1-verzio-kerdes -->
-*"Which version is the product at right now? **For a new project `0.0.0`** — nothing has been delivered yet, the merge of the first cycle gives `0.1.0`. If the framework goes onto a **live product**, give the current version (e.g. from `pom.xml`: `2.3.1`) — otherwise the first merge would step the native version back. And is there a **native version file** (`pom.xml`, `package.json`, `.csproj`, `gradle.properties`) that has to be bumped together with `VERSION`? If so, with which command (the `{version}` placeholder is the new version)?"*
 
 <!-- ANCHOR:zaro-uzenet -->
    **The closing message:** the phase's own sentence, then the output of `phase-close.py` — run it, and pass it on **verbatim**; nothing after it. The script gives the commit line, the link to the description of the next step, the `/clear` prompt and the command, in this order:

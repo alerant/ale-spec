@@ -80,6 +80,11 @@ param(
     # települ. Csak izolált módban; nem öröklődik.
     [switch]$TrainingMode,
 
+    # A `.\alespec.ps1` nem interaktív hívásainak ágense (a plugin-beállítás modellhívásai),
+    # fejlesztőnként: `.alespec-env/agent.local.env` (nem követett).
+    [ValidateSet("claude", "antigravity", "codex", "copilot", "cursor")]
+    [string]$DefaultAgent = "",
+
     [switch]$Help
 )
 
@@ -188,6 +193,7 @@ $PROVIDER_CI_AGENT = ""        # … és a `CI_AGENT` sora — nem üres = egy m
 $NON_INTERACTIVE = $false
 $FORCE_OVERWRITE = $false
 $TRAINING_MODE = $false
+$DEFAULT_AGENT_CHOICE = ""
 $COPILOT_SETTINGS_CHOICE = ""
 
 # ── Segédfüggvények ─────────────────────────────────────────────────────────
@@ -736,6 +742,48 @@ function Test-GitProvider {
 }
 
 # ── 2/d. lépés: A ciklusvég üzemmódja és a CI-ágens ────────────────
+# Az alapértelmezett ágens (`.\alespec.ps1` — a plugin-beállítás modellhívásai): csak akkor kérdez,
+# ha a célprojektben már van MÁSIK telepített platform; egy platformnál az az alapértelmezett.
+function Ask-DefaultAgent {
+    if (-not [string]::IsNullOrWhiteSpace($script:DEFAULT_AGENT_CHOICE) -or $script:NON_INTERACTIVE -or
+        [string]::IsNullOrWhiteSpace($script:PROJECT_PATH)) { return }
+    $current = $script:PLATFORM_CHOICE -replace '-legacy$', ''
+    $others = @()
+    foreach ($p in @("claude", "antigravity", "codex", "copilot", "cursor")) {
+        if ($p -eq $current) { continue }
+        if (-not [string]::IsNullOrWhiteSpace((Get-InstalledVersion $p))) { $others += $p }
+    }
+    if ($others.Count -eq 0) { return }
+    $options = @($current) + $others
+    $saved = ""
+    $envFile = Join-Path (Join-Path $script:PROJECT_PATH ".alespec-env") "agent.local.env"
+    if (Test-Path $envFile -PathType Leaf) {
+        foreach ($line in (Get-Content $envFile -Encoding UTF8)) {
+            if ($line -match '^ALESPEC_DEFAULT_AGENT=(.+)$') { $saved = $Matches[1].Trim() }
+        }
+    }
+    $fallback = if ([string]::IsNullOrWhiteSpace($saved)) { $current } else { $saved }
+    Write-Step "Step 2/e: The default agent of .\alespec.ps1"
+    Write-Host ""
+    Write-Host "  ${GRAY}The project has more than one agent platform. .\alespec.ps1 (the project's command line) calls one of them${RESET}"
+    Write-Host "  ${GRAY}non-interactively when the plugin setup needs a model; the choice is yours only (not tracked).${RESET}"
+    Write-Host ""
+    for ($i = 0; $i -lt $options.Count; $i++) {
+        $mark = if ($options[$i] -eq $fallback) { " ${GRAY}[default]${RESET}" } else { "" }
+        Write-Host "  ${CYAN}$($i + 1))${RESET} $($options[$i])$mark"
+    }
+    Write-Host ""
+    while ($true) {
+        Write-Host -NoNewline "  ${MAGENTA}>${RESET} Choice [1-$($options.Count), Enter = default]: "
+        $choice = Read-Host
+        if ([string]::IsNullOrWhiteSpace($choice)) { $script:DEFAULT_AGENT_CHOICE = $fallback; break }
+        $n = 0
+        if ([int]::TryParse($choice, [ref]$n) -and $n -ge 1 -and $n -le $options.Count) {
+            $script:DEFAULT_AGENT_CHOICE = $options[$n - 1]; break
+        }
+    }
+}
+
 function Ask-SddMode {
     if (-not [string]::IsNullOrWhiteSpace($script:SDD_MODE_CHOICE)) { return }
 
@@ -904,6 +952,9 @@ function Build-HelperCiArgs {
     }
     if ($script:TRAINING_MODE) {
         $args_list += @("--training-mode")
+    }
+    if (-not [string]::IsNullOrWhiteSpace($script:DEFAULT_AGENT_CHOICE)) {
+        $args_list += @("--default-agent", $script:DEFAULT_AGENT_CHOICE)
     }
     # a kiválasztott Python-parancs a telepített fába (a scriptek hívás-előtagja)
     if (-not [string]::IsNullOrWhiteSpace($script:PYTHON_CMD) -and $script:PYTHON_CMD -ne "python3") {
@@ -1430,6 +1481,10 @@ Parameters:
                          minutes; every cycle file gets a red warning. Isolated, or
                          centralized only with -CiAgent none; a reinstall without it brings back the full
                          versions. Not for real projects.
+  -DefaultAgent <p>      claude | antigravity | codex | copilot | cursor — the agent .\alespec.ps1 calls
+                         non-interactively (the plugin setup's model calls); stored per developer in
+                         .alespec-env\agent.local.env (not tracked). Without it, with a second platform
+                         in the project, the interactive installer asks; otherwise the first installed one.
   -DocsBaseUrl <URL>     the base of the documentation links in the closing messages
                          (default: https://github.com/alerant; also via the
                          environment variable ALESPEC_DOCS_BASE_URL)
@@ -1461,6 +1516,7 @@ function Initialize-FromParams {
     if (-not [string]::IsNullOrWhiteSpace($ProjectLang)) { $script:PROJECT_LANG_CHOICE = $ProjectLang; $script:NON_INTERACTIVE = $true }
     if ($Force) { $script:FORCE_OVERWRITE = $true; $script:NON_INTERACTIVE = $true }
     if ($TrainingMode) { $script:TRAINING_MODE = $true }
+    if (-not [string]::IsNullOrWhiteSpace($DefaultAgent)) { $script:DEFAULT_AGENT_CHOICE = $DefaultAgent; $script:NON_INTERACTIVE = $true }
     if ($OnCopilotSettings) { $script:COPILOT_SETTINGS_CHOICE = $OnCopilotSettings; $script:NON_INTERACTIVE = $true }
 
     if (-not [string]::IsNullOrWhiteSpace($SddMode))        { $script:SDD_MODE_CHOICE = $SddMode;               $script:NON_INTERACTIVE = $true }
@@ -1583,6 +1639,7 @@ function Main {
     Ask-SddMode
     Test-TrainingMode
     Test-GitProvider
+    Ask-DefaultAgent
     Build-HelperCiArgs
     Install-Platforms
     # A célmappa megjegyzése a következő futtatáshoz (lásd `history` fájl) — csak az

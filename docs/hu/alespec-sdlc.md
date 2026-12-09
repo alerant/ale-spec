@@ -69,8 +69,10 @@ A léptetés a **merge ágában** történik — a PR-es ágon a fő branch beho
 kapu pontosan azt méri, ami landol, és egy félbehagyott ciklus nem „fogyaszt" verziót.
 
 A natív verzió (`pom.xml`, `package.json`, `Chart.yaml`) szinkronban tartása a `conventions.md`
-`## Verziózás` szekciójának opcionális `Verzió-szinkron parancs` mezőjén át megy (a léptetést a `version-bump.py` végzi, egyetlen hívással): a natív fájlt **a projekt saját eszköze** írja,
+`## Verziózás` szekciójának verzió-szinkron tábláján (modul · munkakönyvtár · parancs) át megy — modulonként egy sor, a modul mappájából (a léptetést a `version-bump.py` végzi, egyetlen hívással): a natív fájlt **a projekt saját eszköze** írja,
 nem a keret. Ettől marad a keret ökoszisztéma-semleges.
+
+**Az első ciklus építi a buildet.** Egy üres (vagy félkész) repóban a beállítás a build-függő sorokat — a teszt-futtatás, a riport, a verzió-szinkron — `planned — <a tervezett parancs>` alakban írja: a fázisok nem állnak meg rajta, a `07` és a `09` igen. Az `01` a `conventions-check.py planned` listáját a következő ciklus kötelező tételeként veszi fel; a terv fejléce `A ciklus a buildet építi: igen`, és a ciklus a sorokat a valódi parancsra írja át — a próba a saját validálásában fut (a deployert építő ciklus mintájára).
 
 ### Kidolgozott példa
 
@@ -284,7 +286,7 @@ A zöld teljes kör végén az **`as-test-reviewer`** ágens összeveti a teszte
 
 **Segédkód-ciklusban** (csak tesztelési segédkód változott) a `07` — és a PR köre — **segédkód-kört** futtat: csak a gyors tesztek, kódreview, statikus réteg és nehéz tesztek nélkül; a zöld segédkód-kör PASS, és ha közben termék-változás jön, a kör nem érvényes.
 
-**Cikluson kívül** a `/as-run-tests` futtat tesztet, a projekt-szintű futtatási táblából. Ennek az
+**Cikluson kívül** a `/as-run-tests` (modell nélkül: `./alespec test`) futtat tesztet, a projekt-szintű futtatási táblából. Ennek az
 eredménye **soha nem ciklus-bizonyíték** — a kapuk gépiesen visszautasítják. Ugyanígy cikluson
 kívül fut **az apró út** (`/as-small-change`) ellenőrzése: a projekt-szintű tábla `gyors` tesztjei és
 az `implement_check` pont gyors ellenőrzései, a `test-runs/small-change/` alá, **kódreview nélkül** — ezért

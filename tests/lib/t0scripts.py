@@ -27,7 +27,7 @@ GIT_ENV = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAM
 
 # ── a minta-`conventions.md` darabjai ────────────────────────────────────────
 
-MARKER = "**Konvenciók formátuma:** 8\n\n"
+MARKER = "**Konvenciók formátuma:** 9\n\n"
 GIT = "## Git és branching konvenciók\n\n- **Verziókezelő:** git\n- **Fő branch:** `main`\n" \
       "- **Branch-elnevezési stratégia (BD8):** `feature/cycle-NN-<name>`\n\n"
 NO_VCS = "## Git és branching konvenciók\n\n- **Verziókezelő:** NINCS verziókezelő (se GIT, se más), " \
@@ -46,7 +46,7 @@ TLS = "## HTTPS és tanúsítványok\n\n**HTTPS mindenhol:** {https}\n**Helyi ta
 TESTS = ("## Teszt-futtatás\n\n**Teszt-kategóriák:** unit\n\n")
 # A mai sablon többi nem-mag szakasza: a jelölővel bíró fájlból hiányzó szakasz el nem
 # döntött, ezért a minta mindet hordozza (egy eset a `rest=""`-tel hagyja el őket).
-REST = ("## Teszt-riportolás\n\nnincs előírás\n\n## Verziózás\n\n**Verzió-szinkron parancs:** nincs\n\n"
+REST = ("## Teszt-riportolás\n\nnincs előírás\n\n## Verziózás\n\n| Modul | Munkakönyvtár | Verzió-szinkron parancs |\n|---|---|---|\n| — | — | — |\n\n"
         "## Projekt referenciák\n\nnincs\n\n## Ale-spec hibajelentés\n\n**Cél:** helyben\n\n")
 
 
@@ -443,20 +443,17 @@ def _mac_plugins_only(ctx):
     r = script(ctx, "main-ahead-check.py", "--skill", "as-add-cycles", cwd=root)
     if "plugins-only" in (r.stdout or ""):
         problems.append("a mező törlése után is a félkész állapotot jelzi")
-    # a `00` félkész-fájl mintája a jelölő mai számát szó szerint írja: a formátum léptetésekor ez is lépjen
-    fmt = re.search(r"^CONVENTIONS_FORMAT\s*=\s*(\d+)", (SCRIPTS / "doc_parsers.py").read_text(encoding="utf-8"),
-                    re.MULTILINE).group(1)
-    for lang, needle in (("en", f"today {fmt}>"), ("hu", f"ma {fmt}>")):
-        if needle not in (ROOT / "prompts" / f"skills-{lang}" / "00-project-setup.md").read_text(encoding="utf-8"):
-            problems.append(f"{lang}: a `00` félkész-fájl mintájában a jelölő száma nem a mai ({fmt})")
-    # az első kérdés alatt a lépések: telepítés, újraindítás, példányonként a plugins add
-    for lang, needles in (("en", ("./install-plugin.sh", "copilot mcp add --transport http", "/as-project-setup plugins add <code>",
-                                 "(B) no — I continue the project setup without plugins")),
-                          ("hu", ("./install-plugin.sh", "copilot mcp add --transport http", "/as-project-setup plugins add <kód>",
-                                 "(B) nem — plugin telepítése nélkül folytatom a projekt beállítását"))):
+    # a félkész fájlt a `./alespec plugin` írja, a jelölő a `CONVENTIONS_FORMAT`-ból (nem a skill mintájából)
+    # az első kérdés alatt a lépések: telepítés, az MCP-szerver, példányonként a `./alespec plugin setup`
+    for lang, needles in (("en", ("./install-plugin.sh", "copilot mcp add --transport http", "./alespec plugin setup <code>",
+                                 "(B) no — I continue the setup without a plugin")),
+                          ("hu", ("./install-plugin.sh", "copilot mcp add --transport http", "./alespec plugin setup <kód>",
+                                 "(B) nem — plugin nélkül folytatom a beállítást"))):
         text = (ROOT / "prompts" / f"skills-{lang}" / "00-project-setup.md").read_text(encoding="utf-8")
-        head = text.split("**Plugins in an empty project.**" if lang == "en" else "**Pluginok üres projektben.**")[0]
+        head = text.split("**The second run" if lang == "en" else "**A második futás")[0]
         problems.extend(f"{lang}: az első kérdés alatt nincs ott: {n}" for n in needles if n not in head)
+        if "/as-project-setup plugins" in text:
+            problems.append(f"{lang}: a `00` még a megszűnt `plugins` ágra mutat")
     return done(ctx, problems)
 
 
@@ -3670,6 +3667,33 @@ def _pl_project_owned(ctx):
     return done(ctx, problems)
 
 
+def _install_plugin_marked_forms(ctx):
+    """improve-list36 — Windows PowerShell 5.1 a natív programnak az üres argumentumot eldobja: a
+    `--marked ""` ott `--marked` lett, és a nyilas választó a pluginlista helyett a használati hibát
+    mutatta. A segéd a `--marked=a,b` és az érték nélküli `--marked` alakot is elfogadja; az
+    `install-plugin.ps1` az egybeírt alakot adja, és a futás idejére UTF-8-ra állítja a konzol kimenetét."""
+    from . import layout
+    from .matrix import Combo
+    problems = []
+    root = ctx.workdir / "proj"
+    root.mkdir(parents=True, exist_ok=True)
+    res = layout.install(Combo("claude", "en", "en"), root)
+    if res.returncode != 0:
+        return done(ctx, [f"a telepítés bukott: {res.stderr[-300:]}"])
+    helper = [sys.executable, str(SCRIPTS / "install-helper.py"), "--plugin", "list", str(ROOT), str(root)]
+    for extra in (["--marked=", "--cursor", "2"], ["--marked", "--cursor", "2"], ["--marked"],
+                  ["--marked=semgrep,zap"], ["--marked", "semgrep", "--cursor", "1"]):
+        r = ctx.run(helper + extra, stdin_devnull=True, timeout=120)
+        if r.returncode != 0 or "Usage" in r.stdout + r.stderr or "semgrep" not in r.stdout:
+            problems.append(f"list {' '.join(extra)}: rc={r.returncode} {(r.stdout + r.stderr)[-200:]}")
+    ps1 = (ROOT / "install-plugin.ps1").read_text(encoding="utf-8-sig")
+    if '"--marked", (' in ps1 or '"--marked=$(' not in ps1:
+        problems.append("az install-plugin.ps1 a --marked értékét külön argumentumként adja (PS 5.1 eldobja az üreset)")
+    if "OutputEncoding" not in ps1:
+        problems.append("az install-plugin.ps1 nem állítja UTF-8-ra a konzol kimenetét")
+    return done(ctx, problems)
+
+
 def _install_plugins_upgrade(ctx):
     """A keret telepítője a plugin-kódból csak az alap hármast hozza (`agent`, `mcp`,
     `sonar-local`, példány nélkül), a nyilvántartás `plugins` mezőjébe
@@ -3739,11 +3763,12 @@ def _install_plugins_upgrade(ctx):
     reg = json.loads(reg_path.read_text(encoding="utf-8"))
     if ".alespec-plugins/README.md" not in reg.get("files", {}):
         problems.append("a .alespec-plugins/README.md nincs a nyilvántartásban")
-    # az `install-plugin` útja: a gyári alapértékkel figyelmeztető kód (`testmo`, üres `mode`) példány
-    # nélkül figyelmeztet, egy beállított példány mellett a frissítése már nem
+    # az `install-plugin` útja: a gyári alapértékkel csak a beállítást hiányoló kód (`testmo`, üres `mode`)
+    # példány nélkül nem ijeszt önteszt-figyelmeztetéssel (improve-list36: `pl_selftest_config`), csak a
+    # `plugin setup` teendőjét írja; egy beállított példány mellett a frissítése sem figyelmeztet
     r = ctx.run(helper + ["install", str(ROOT), str(root), "testmo"], stdin_devnull=True, timeout=120)
-    if "self-test" not in r.stdout + r.stderr:
-        problems.append("az install-plugin a példány nélküli testmo-ra nem figyelmeztetett")
+    if "self-test" in r.stdout + r.stderr or "plugin setup" not in r.stdout + r.stderr:
+        problems.append(f"az install-plugin a példány nélküli testmo-ra: {(r.stdout + r.stderr)[-240:]}")
     (root / ".alespec-plugins" / "02-testmo").mkdir(parents=True)
     (root / ".alespec-plugins" / "02-testmo" / "config.json").write_text(
         '{"plugin": "testmo", "enabled": true, "run": []}\n', encoding="utf-8")
@@ -3773,15 +3798,15 @@ def _cc_upgrade(ctx):
     old = (STATIC_TABLE + "| lint | `echo lint > {round}/lint.txt` | kilépő kód ≠ 0 | implement |\n"
            "| Type Check | `true` | kilépő kód ≠ 0 | implement |\n"
            "| sonar | `x` | `plugin: sonar` | validate |\n\n## Kockázatok\n\nnincs\n")
-    conv = set_marker(conventions(), 6) + old
+    conv = set_marker(conventions(), 7) + old
     (root / "conventions.md").write_text(conv, encoding="utf-8")
     r = script(ctx, "conventions-check.py", "upgrade", "--conventions", "conventions.md", cwd=root)
-    expect(r, 1, "6 → 8", "02-lint", "03-type-check", "`plugin:` sor", problems=problems, label="a tételek")
+    expect(r, 1, "7 → 9", "02-lint", "03-type-check", "`plugin:` sor", problems=problems, label="a tételek")
     r = script(ctx, "conventions-check.py", "upgrade", "--apply", "--conventions", "conventions.md", cwd=root)
     expect(r, 0, "plugin-run.py --check 02-lint", problems=problems, label="--apply")
     text = (root / "conventions.md").read_text(encoding="utf-8")
-    if "**Konvenciók formátuma:** 8" not in text or "Statikus és biztonsági" in text or "## Kockázatok" not in text:
-        problems.append("az átvezetés után: a jelölő nem 8, a szakasz maradt, vagy a következő szakasz sérült")
+    if "**Konvenciók formátuma:** 9" not in text or "Statikus és biztonsági" in text or "## Kockázatok" not in text:
+        problems.append("az átvezetés után: a jelölő nem 9, a szakasz maradt, vagy a következő szakasz sérült")
     for name, cmd, prio in (("02-lint", "echo lint > {out_dir}/lint.txt", 10), ("03-type-check", "true", 20)):
         cfg_path = root / ".alespec-plugins" / name / "config.json"
         cfg = json.loads(cfg_path.read_text(encoding="utf-8")) if cfg_path.is_file() else {}
@@ -3793,7 +3818,7 @@ def _cc_upgrade(ctx):
     r = script(ctx, "conventions-check.py", "values", "--conventions", "conventions.md", cwd=root)
     expect(r, 0, problems=problems, label="values az átvezetés után")
     r = script(ctx, "conventions-check.py", "upgrade", "--conventions", "conventions.md", cwd=root)
-    expect(r, 0, "már a `8` formátumban", problems=problems, label="második futás")
+    expect(r, 0, "már a `9` formátumban", problems=problems, label="második futás")
     git(root, "init", "-q", "-b", "main")
     git(root, "add", "-A")
     git(root, "commit", "-q", "-m", "init")
@@ -3806,11 +3831,11 @@ def _cc_upgrade(ctx):
         problems.append("a `{out_dir}` helyőrző nincs behelyettesítve (nincs `lint.txt` a példány mappájában)")
     root2 = ctx.workdir / "empty"
     root2.mkdir()
-    (root2 / "conventions.md").write_text(set_marker(conventions(), 6) + STATIC_TABLE, encoding="utf-8")
+    (root2 / "conventions.md").write_text(set_marker(conventions(), 7) + STATIC_TABLE, encoding="utf-8")
     r = script(ctx, "conventions-check.py", "upgrade", "--apply", "--conventions", "conventions.md", cwd=root2)
     expect(r, 0, problems=problems, label="üres tábla --apply")
     text = (root2 / "conventions.md").read_text(encoding="utf-8")
-    if "Statikus és biztonsági" in text or (root2 / ".alespec-plugins").exists() or "formátuma:** 8" not in text:
+    if "Statikus és biztonsági" in text or (root2 / ".alespec-plugins").exists() or "formátuma:** 9" not in text:
         problems.append("üres táblánál: nem csak a szakasz törlődött (és a jelölő)")
     root = project(ctx, set_marker(conventions(), 6))
     r = script(ctx, "main-ahead-check.py", "--skill", "as-write-spec", cwd=root)
@@ -3839,18 +3864,18 @@ def _cc_upgrade_prefix(ctx):
                                          encoding="utf-8")
     r = script(ctx, "conventions-check.py", "upgrade", "--conventions", "conventions.md", cwd=root)
     expect(r, 1, "`unit` → `U`", "`ui` → `UI`", "`e2e-dev` → `E2E-DEV`", "`manual` → `M`", "`coverage` → `—`",
-           "test-description.md", "7 → 8", problems=problems, label="a tételek")
+           "test-description.md", "7 → 9", problems=problems, label="a tételek")
     r = script(ctx, "conventions-check.py", "upgrade", "--apply", "--conventions", "conventions.md", cwd=root)
     expect(r, 0, "test-inventory-check.py --migrate", problems=problems, label="--apply")
     text = (root / "conventions.md").read_text(encoding="utf-8")
-    for want in ("**Konvenciók formátuma:** 8", "| Kategória | Glob | Prefix |", "|---|---|---|",
+    for want in ("**Konvenciók formátuma:** 9", "| Kategória | Glob | Prefix |", "|---|---|---|",
                  "| unit | `test/unit/**` | `U` |", "| e2e-dev | `test/e2e/**` | `E2E-DEV` |", "| manual | — | `M` |",
                  "| coverage | — | — |", "## Kockázatok"):
         if want not in text:
             problems.append(f"az átvezetés után hiányzik: {want!r}")
     (root / "docs-generated" / "test-description.md").unlink()
     r = script(ctx, "conventions-check.py", "upgrade", "--conventions", "conventions.md", cwd=root)
-    expect(r, 0, "már a `8` formátumban", problems=problems, label="második futás")
+    expect(r, 0, "már a `9` formátumban", problems=problems, label="második futás")
     return done(ctx, problems)
 
 def _mac_suspended(vcs):
@@ -4408,12 +4433,15 @@ def _mac_format_only(ctx):
     r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
     expect(r, 1, "régi formátumú", "`7`", "/as-project-setup frissítés", problems=problems, label="jelölő 7")
     (root / "conventions.md").write_text(set_marker(base, 8), encoding="utf-8")
+    r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
+    expect(r, 1, "régi formátumú", "`8`", "/as-project-setup frissítés", problems=problems, label="jelölő 8")
+    (root / "conventions.md").write_text(set_marker(base, 9), encoding="utf-8")
     git(root, "switch", "-q", "main")
     git(root, "commit", "-q", "--allow-empty", "-m", "előre")
     git(root, "push", "-q", "origin", "main")
     git(root, "switch", "-q", "feature/cycle-01-x")
     r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
-    expect(r, 0, "8", problems=problems, label="jelölő 8, előrement fő ág, undecided mező")
+    expect(r, 0, "9", problems=problems, label="jelölő 9, előrement fő ág, undecided mező")
     (root / "conventions.md").unlink()
     r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
     expect(r, 2, "conventions.md", problems=problems, label="conventions.md nélkül")
@@ -5734,6 +5762,32 @@ def _pcm_src1_open(ctx):
     return done(ctx, problems)
 
 
+def _pcm_src1_roadmap(ctx):
+    """A `01` lezárása nem commitol (`exit 1`, `SRC1`), ha a `cycle_open_sources` ponton példány futott, de a
+    roadmap ciklus-blokkjából hiányzik a Források-mező (élő Copilot-próba: a hiány csak a `02` kapujában derült
+    ki, ahol a skill a roadmaphez nem nyúlhat); a mezővel átmegy."""
+    problems = []
+    root, c = _pcm_repo(ctx)
+    res = root / c / "plugins/cycle_open_sources/attempt-01/03-knowledge-base"
+    res.mkdir(parents=True)
+    (res / "result.json").write_text('{"contract": 1, "status": "PASS", "message": "2 pages"}\n', encoding="utf-8")
+    (root / c / "cycle-design-input.md").write_text("# Bemenet\n", encoding="utf-8")
+    head = git(root, "rev-parse", "HEAD").stdout.strip()
+    r = _pcm(ctx, root, "--phase", "01", "--cycle", c, "--no-close")
+    out = r.stdout + r.stderr
+    if r.returncode != 1 or "SRC1" not in out or "roadmap.md" not in out \
+            or git(root, "rev-parse", "HEAD").stdout.strip() != head:
+        problems.append(f"hiányzó Források-mező: rc={r.returncode} — {out.strip()[-240:]}")
+    (root / "specs/roadmap.md").write_text(
+        "# Roadmap\n\n## Cycle 01 — x\n\n**Források — a ciklus bemenete:**\n"
+        "- 03-knowledge-base: Spring Boot standards — https://kb.example/pages/1\n", encoding="utf-8")
+    r = _pcm(ctx, root, "--phase", "01", "--cycle", c, "--no-close")
+    out = r.stdout + r.stderr
+    if "SRC1" in out or r.returncode != 0:
+        problems.append(f"a Források-mezővel is megállt: rc={r.returncode} — {out.strip()[-240:]}")
+    return done(ctx, problems)
+
+
 def _pcm_outside(ctx):
     problems = []
     root, c = _pcm_repo(ctx)
@@ -5958,7 +6012,7 @@ def _pcm_request_file(ctx):
 
 # ── alespec-issue — az ügyféladat-szűrés (`scan --strict`, a `send` kapuja) ───
 
-ISSUE_CONV = ("# K\n\n**Konvenciók formátuma:** 8\n\n## Ale-spec hibajelentés\n\n"
+ISSUE_CONV = ("# K\n\n**Konvenciók formátuma:** 9\n\n## Ale-spec hibajelentés\n\n"
               "**Hibajelentés célja:** `{target}`\n**Projekt-kód:** PRJ-42\n{terms}"
               "**Hibajelentés parancs:** cp {{file}} ../sent-issue.md\n")
 ISSUE_FULL = ("# A keret elakadt az apps/acme-bank/login modulon\n\n**Érintett ciklus:** cycle-03-login\n"
@@ -6736,8 +6790,7 @@ def _sc_not_ff(ctx):
 def _sc_version(ctx):
     """`version-bump.py --small-change`: PATCH a fő ág `VERSION`-jéből, nyom nélkül; ciklussal
     együtt használati hiba."""
-    root = _sc_repo(ctx, extra="## Verziózás\n\n**Verzió-szinkron parancs:** —\n")
-    git(root, "commit", "-qam", "verziózás")
+    root = _sc_repo(ctx)
     _co(ctx, root, "--create", "v", "--flow", "small-change")
     problems = []
     r = script(ctx, "version-bump.py", "--small-change", cwd=root)
@@ -10648,6 +10701,7 @@ CASES = [
     ("run-tests/dev-test-local-phase", _dt_phase),
     ("framework-files/alespec-plugins", _pl_project_owned),
     ("install-helper/plugins-upgrade", _install_plugins_upgrade),
+    ("install-helper/plugin-list-marked-forms", _install_plugin_marked_forms),
     ("conventions-check/upgrade-7", _cc_upgrade),
     ("conventions-check/upgrade-8-prefix", _cc_upgrade_prefix),
     ("main-ahead-check/suspended", _mac_suspended(True)),
@@ -10732,6 +10786,7 @@ CASES = [
     ("phase-commit/doc-sync-temp", _pcm_doc_sync_temp),
     ("phase-commit/doc-sync-open", _pcm_doc_sync_open),
     ("phase-commit/src1-open", _pcm_src1_open),
+    ("phase-commit/src1-roadmap", _pcm_src1_roadmap),
     ("phase-commit/outside-keep", _pcm_outside),
     ("phase-commit/no-vcs", _pcm_no_vcs),
     ("phase-commit/missing-script", _pcm_missing_script),
@@ -10948,6 +11003,12 @@ CASES += t0plugins_zap.CASES
 from . import t0plugins_testmo  # noqa: E402
 
 CASES += t0plugins_testmo.CASES
+from . import t0cli  # noqa: E402
+
+CASES += t0cli.CASES
+from . import t0workdir  # noqa: E402
+
+CASES += t0workdir.CASES
 
 # ── training_banner — a gyakorló mód figyelmeztetése ─────────────────────────────
 
@@ -11334,7 +11395,7 @@ TB_GATE_SCRIPTS = ("analyze-gate-check", "validate-gate-check", "dod-check", "ro
 
 REQUIRED_SCRIPT_CASES = ("main-ahead-check", "git-preflight", "cycle-open", "phase-commit", "round-log",
                          "small-change-check", "list-format-check", "conventions-check", "review-diff", "cycle-ids",
-                         "cycle-renumber", "plugin-run", "external-review-check")
+                         "cycle-renumber", "plugin-run", "external-review-check", "alespec-cli")
 
 
 CASES += [

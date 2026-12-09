@@ -1,0 +1,89 @@
+{
+  "schema": 1,
+  "identifier": "SONAR_REMOTE",
+  "questions": [
+    {
+      "id": "scheme",
+      "type": "enum",
+      "choices": [
+        "https",
+        "http"
+      ]
+    },
+    {
+      "id": "host",
+      "type": "string",
+      "normalize": {"keep": "hostname", "path_until": ["/dashboard", "/project/", "/projects", "/component", "/code", "/issues", "/api/", "/sessions/", "/admin", "/security_hotspots", "/summary", "/account", "/coding_rules", "/quality", "/portfolio", "/organizations/"], "extract": {"scheme": "@scheme", "port": "@port", "path_prefix": "@path_until", "project_key": "[?&]id=([^&#]+)"}},
+      "required": true,
+      "pattern": "^[A-Za-z0-9.-]+$"
+    },
+    {
+      "id": "port",
+      "type": "string",
+      "pattern": "^(|[0-9]{1,5})$"
+    },
+    {
+      "id": "path_prefix",
+      "type": "string",
+      "pattern": "^(|/[^\\s]*[^/\\s])$"
+    },
+    {
+      "id": "project_key",
+      "type": "string",
+      "required": true,
+      "detect": [{"file": "sonar-project.properties", "pattern": "^\\s*sonar\\.projectKey\\s*=\\s*(\\S+)"}]
+    },
+    {
+      "id": "organization",
+      "type": "string"
+    },
+    {
+      "id": "token_env",
+      "type": "secret-name",
+      "suffix": "TOKEN",
+      "required": true
+    },
+    {
+      "id": "scanner_command",
+      "type": "string",
+      "required": true,
+      "detect": [{"file": "pom.xml", "value": "mvn -B sonar:sonar -Dsonar.projectKey={sonar_key} -Dsonar.host.url={sonar_url}"}, {"file": ["build.gradle", "build.gradle.kts"], "value": "./gradlew sonar -Dsonar.projectKey={sonar_key} -Dsonar.host.url={sonar_url}"}]
+    },
+    {
+      "id": "where",
+      "type": "enum",
+      "key": null,
+      "choices": [
+        "everywhere",
+        "local",
+        "ci"
+      ],
+      "default": "everywhere",
+      "sets": {
+        "everywhere": {
+          "skip_in_ci": false,
+          "only_in_ci": false
+        },
+        "local": {
+          "skip_in_ci": true,
+          "only_in_ci": false
+        },
+        "ci": {
+          "skip_in_ci": false,
+          "only_in_ci": true
+        }
+      }
+    },
+    {
+      "id": "blocking_severities",
+      "type": "list",
+      "advanced": true
+    },
+    {
+      "id": "analysis_wait",
+      "type": "int",
+      "min": 30,
+      "advanced": true
+    }
+  ]
+}

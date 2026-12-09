@@ -1,5 +1,5 @@
 {
-  "as-project-setup": "alespec 00 — projekt-beállítás: a conventions.md, egy szakasza (/as-project-setup <szakasz> <kérés>), a plugin-példányok (plugins), frissítés.",
+  "as-project-setup": "alespec 00 — projekt-beállítás: a motor kérdez, a modell javasol; a conventions.md, egy szakasza (/as-project-setup <szakasz> <kérés>), frissítés.",
   "as-add-cycles": "alespec 01 — a ciklusok (roadmap) tervezése: új ciklus, egy tervezett tétel indítása, egy ciklus elvetése; HLD/LLD-ből vagy brainstormból.",
   "as-write-spec": "alespec 02 — a ciklus spec.md-je a roadmapból: üzleti viselkedés, DoD, tesztesetek; kérdésekkel és feltevésekkel.",
   "as-write-code-plan": "alespec 03a — a terv kód-fele, ha a spec.md Tervezésre kész: koordináták, tervezett módosítások, architektúra, konfiguráció.",
@@ -20,13 +20,13 @@
   "as-add-cycle-before-current": "alespec segédparancs — egy sürgős, nem hiba jellegű ciklus a futó elé: a futó és a mögötte állók eggyel hátrébb, a futó felfüggesztve.",
   "as-report-alespec-issue": "alespec segédparancs — elemzés a keret elakadásáról a keret fejlesztőinek; kifelé ügyféladat nélkül, jóváhagyással.",
   "as-synchronize": "alespec segédparancs — a ciklus szinkronja: a friss fő branch, a felfüggesztés feloldása, a hibajavítás bedolgozása.",
-  "as-cycle-status": "alespec segédparancs — a ciklusok fázis-állapota mindkét úton; --write: a ciklus cycle-status.md-je.",
-  "as-export-doc": "alespec segédparancs — verziózott PDF markdown doksikból (mermaid ábrákkal) az export/ mappába.",
+  "as-cycle-status": "alespec segédparancs — a ciklusok fázis-állapota mindkét úton; --write: a ciklus cycle-status.md-je. Terminálban: ./alespec status",
+  "as-export-doc": "alespec segédparancs — verziózott PDF markdown doksikból (mermaid ábrákkal) az export/ mappába. Terminálban: ./alespec export-doc",
   "as-quick-flow": "alespec quick-flow — egyszerűsített, háromfázisú flow kis feladatokra: spec-plan.md, tasks.md, implementáció.",
   "as-small-change": "alespec apró út — nagyon apró, viselkedést nem érintő változás ciklus nélkül, egy jóváhagyással (POC-hoz).",
   "as-validate-quick-flow": "alespec quick-flow validálás — a quick-flow kötelező záró lépése: tesztek, statikus ellenőrzés, kódreview, javító hurok.",
   "as-manual-test-plan": "alespec segédparancs — kézi tesztterv a ciklushoz: indítás, tesztadatok, curl és .http hívások, elvárt eredmények.",
-  "as-run-tests": "alespec segédparancs — teszt-futtatás cikluson kívül, kategóriánként, a conventions.md táblájából; nem ciklus-bizonyíték.",
+  "as-run-tests": "alespec segédparancs — teszt-futtatás cikluson kívül, kategóriánként, a conventions.md táblájából; nem ciklus-bizonyíték. Terminálban: ./alespec test",
   "as-analyzer-exec": {
     "description": "Read-only VÉGREHAJTHATÓSÁGI diagnózis a plan.md/tasks.md párra az implementáció előtt (a 6. kategória ítélet-igényes checkjei: a terv szövegében ígért teszt, fájlhatár, destruktív művelet teljessége, hivatkozott szimbólum, a dokumentum hangja). Az `as-analyzer`-rel PÁRHUZAMOSAN fut.",
     "role": "Végrehajthatóság- és fájlhatár-elemző specialista ágens"
@@ -75,8 +75,8 @@
     "description": "Teszt-átnéző diagnoszta (kódot és tesztet nem módosít, csak a saját kimeneti fájlját írja): a ciklus tesztjeit a test-conventions.md-hez, a spec-hez és a planhez méri, és a kör mappájába írja (test-report/validate/round-NN/test-review.md; Must fix / Suggested / Nice to have). A zöld teljes kör végén fut.",
     "role": "Teszt-átnéző specialista ágens"
   },
-  "as-version": "alespec segédparancs — a telepített ale-spec verziója egy sorban; --verify: a telepített fájlok, --check: újabb kiadás.",
-  "as-help": "alespec segédparancs — kérdés a keret használatáról (parancsok, beállítások, conventions.md, hibajavítás, CI/CD), a helyi doksiból.",
+  "as-version": "alespec segédparancs — a telepített ale-spec verziója; --verify: a telepített fájlok, --check: újabb kiadás. Terminálban: ./alespec version",
+  "as-help": "alespec segédparancs — kérdés a keret használatáról (parancsok, beállítások, hibajavítás, CI/CD), a helyi doksiból. A parancsok: ./alespec help",
   "as-plugin-agent-high": {
     "description": "Egy `agent` plugin-példány alágense (magas szint): a gyári `agent` szabálya és a példány feladata szerint a ciklus fájljaiból ítél; parancsot nem futtat, csak az `out_dir`-be ír (result.json).",
     "role": "Plugin-alágens (magas)"

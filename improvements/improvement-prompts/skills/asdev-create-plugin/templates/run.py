@@ -12,7 +12,7 @@ def check(ctx, s):
     # look at the settings and the environment; never write the config
     if not s.get("token_env"):
         ctx.finish(ap.FAIL_FATAL, "setting `token_env` is empty",
-                   instructions=f"Run /as-project-setup {ctx.instance} to set it.")
+                   instructions=f"Set it with ./alespec plugin update {ctx.instance}.")
     if not ctx.has_secret(s["token_env"]):
         ctx.finish(ap.FAIL_FATAL, f"secret {s['token_env']} is not set",
                    instructions=f"Put {s['token_env']}=<value> into a file in .alespec-secrets/.")

@@ -1,0 +1,35 @@
+{
+  "intro": "A read-only subagent does the task at its anchor and writes the plugin answer; it runs no commands (it works from the cycle's diff and files). It runs only where a model runs.",
+  "questions": {
+    "file:instructions": {
+      "label": "What should the subagent check or produce?",
+      "help": "One or two sentences in your words (e.g. check that the changelog has an entry for the change). It becomes the task of the instance's instructions.md. A tool's output (coverage, a log) comes from a command instance with a smaller priority at the same anchor."
+    },
+    "subagent": {
+      "label": "Subagent level",
+      "help": "low: fast and cheap, checklist-like tasks; medium: most review tasks (recommended); high: slow and costly, judgement over a large diff.",
+      "choices": {
+        "low": "low",
+        "medium": "medium",
+        "high": "high"
+      }
+    },
+    "@run": {
+      "label": "Where it is bound",
+      "help": "Usually validate_scan (problems go to the fix loop) or after_validate; a source anchor for a document or rule source. Where no model runs (CI after_merge) it is SKIPPED."
+    },
+    "@on_fatal": {
+      "label": "When the task cannot be done on validate_scan",
+      "help": "stop (default) or ask — recommended when the task depends on an outside source.",
+      "choices": {
+        "stop": "stop",
+        "ask": "ask"
+      }
+    },
+    "skip_in_ci": {
+      "label": "Skip in CI",
+      "help": "Yes when the task needs the developer's session (a personal MCP login), or a local run is enough."
+    }
+  },
+  "check": "The model does the check of an agent instance (the runner says so): the config, the subagent level, a non-empty instructions file."
+}

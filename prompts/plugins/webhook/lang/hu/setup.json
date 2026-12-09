@@ -1,0 +1,38 @@
+{
+  "intro": "Rövid üzenet egy Slack vagy Microsoft Teams bejövő webhookra. A sikertelen kézbesítés SKIPPED az okkal — egy értesítő soha nem állít meg fázist. E-mailhez command példány kell (msmtp, sendmail).",
+  "questions": {
+    "@run": {
+      "label": "Hová kötöd",
+      "help": "Példányonként a ciklusvég egyik pontja: after_merge_deploy_test (kész a deploy és a dev-teszt), after_create_pr (megnyílt a PR), after_merge (a központi CI-ben a PR-kör zárása, merge nélkül)."
+    },
+    "format": {
+      "label": "Formátum",
+      "help": "slack: egy Incoming Webhook címe; teams: egy Teams Workflows folyamat címe (egy Adaptive Card).",
+      "choices": {
+        "slack": "Slack",
+        "teams": "Microsoft Teams"
+      }
+    },
+    "url_env": {
+      "label": "A webhook-cím neve",
+      "help": "A webhook címe hitelesítő adat. A configba csak a NÉV kerül; az érték a .alespec-secrets/local.env-be (az üres sort a check készíti elő), a CI-ben a titok-tárba."
+    },
+    "where": {
+      "label": "Hol fut",
+      "help": "A fejlesztő gépén és a CI-ben is (alap); csak helyben (a CI-ben SKIPPED); vagy csak a CI-ben.",
+      "choices": {
+        "everywhere": "mindenhol (helyben és a CI-ben)",
+        "local": "csak helyben (skip_in_ci)",
+        "ci": "csak a CI-ben (only_in_ci)"
+      }
+    },
+    "text": {
+      "label": "Szöveg",
+      "help": "Alap: ale-spec {cycle}: {point} on {branch} - {outcome}; helyőrzők {cycle}, {cycle_dir}, {point}, {phase}, {branch}, {outcome}, {where}, {run_url}, {instance}."
+    },
+    "title": {
+      "label": "Cím",
+      "help": "Alap: ale-spec {cycle}."
+    }
+  }
+}

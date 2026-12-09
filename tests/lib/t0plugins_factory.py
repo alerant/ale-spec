@@ -114,11 +114,11 @@ def _command_two_instances(ctx):
     expect(r, 0, "03-lint: PASS", problems=problems, label="check rendben")
     _instance(root, "05-gone", "command", settings={"cmd": "no-such-program-xyz --all"})
     r = _pr(ctx, root, "--check", "05-gone")
-    expect(r, 2, "FAIL_FATAL", "no-such-program-xyz", "/as-project-setup 05-gone",
+    expect(r, 2, "FAIL_FATAL", "no-such-program-xyz", "./alespec plugin update 05-gone",
            problems=problems, label="check hiányzó program")
     _instance(root, "06-empty", "command")
     r = _pr(ctx, root, "--check", "06-empty")
-    expect(r, 2, "FAIL_FATAL", "/as-project-setup 06-empty", problems=problems, label="check üres cmd")
+    expect(r, 2, "FAIL_FATAL", "./alespec plugin update 06-empty", problems=problems, label="check üres cmd")
     _instance(root, "07-local", "command", run=[("after_merge", 10)], settings={"cmd": bad_cmd, "skip_in_ci": True})
     r = _pr(ctx, root, "--point", "after_merge", "--cycle-dir", "specs/cycle-01-x", "--no-model", env={"CI": "true"})
     expect(r, 0, "07-local (command, command): SKIPPED — skipped in CI", problems=problems, label="skip_in_ci")
@@ -194,7 +194,8 @@ def _semgrep(ctx):
 def _shape(ctx):
     """E4, E5f, E5g, E19, E21 — a négy gyári plugin átmegy a `validate`-en és a `selftest`-en
     (az `mcp` / `agent`: csak az alak); az `agent.md` kimondja, hogy az alágens parancsot nem
-    futtat; a `prompts/plugins/*` egyikében sincs `lang/` mappa, és minden `description` ASCII."""
+    futtat; a `prompts/plugins/*` `lang/` mappájában csak a beállítás szövegei (`lang/{hu,en}/setup.json`) állnak,
+    és minden `description` ASCII."""
     problems = []
     for name, typ in (("command", "command"), ("semgrep", "command"), ("mcp", "mcp"), ("agent", "agent"),
                       ("knowledge-base", "mcp")):
@@ -204,8 +205,18 @@ def _shape(ctx):
         expect(r, 0, f"`{name}` ({typ}, {version})", problems=problems, label=f"validate {name}")
         r = _run(ctx, ctx.workdir, PLUGINS, "selftest", str(d), script="plugin_loader.py")
         expect(r, 0, *(["az alak rendben"] if typ != "command" else []), problems=problems, label=f"selftest {name}")
-        if not (d / "setup_plugin.md").is_file():
-            problems.append(f"{name}: nincs `setup_plugin.md`")
+        for rel in ("setup.json", "lang/hu/setup.json", "lang/en/setup.json"):
+            if not (d / rel).is_file():
+                problems.append(f"{name}: nincs `{rel}`")
+        if (d / "setup_plugin.md").exists():
+            problems.append(f"{name}: a régi `setup_plugin.md` megmaradt")
+    # több szerepű kód (a `defaults` szerepe üres): a telepítéskori önteszt nem „ezen a gépen nem futna” —
+    # a beállítást a példány adja (élő próba: az `install-plugin.sh` ijesztő figyelmeztetése)
+    for name in ("confluence-docbridge", "jira"):
+        r = _run(ctx, ctx.workdir, PLUGINS, "selftest", str(PLUGINS / name), script="plugin_loader.py")
+        expect(r, 0, "a kód rendben", f"./alespec plugin setup {name}", problems=problems, label=f"selftest {name}")
+        if "nem futna" in (r.stdout or ""):
+            problems.append(f"{name}: a beállítás hiánya gép-hibaként jelent meg")
     agent = (PLUGINS / "agent" / "agent.md").read_text(encoding="utf-8")
     for needle in ("You run no commands", "You write only inside `out_dir`", "Stable `id`"):
         if needle not in agent:
@@ -217,12 +228,14 @@ def _shape(ctx):
         if needle not in mcp:
             problems.append(f"mcp.md: hiányzik: {needle!r}")
     mcp_defaults = json.loads((PLUGINS / "mcp" / "plugin.json").read_text(encoding="utf-8"))
-    if mcp_defaults.get("version") != "1.1.0" or (mcp_defaults["defaults"].get("plugin_settings") or {}).get("max_calls") != 10:
-        problems.append("mcp: nem 1.1.0, vagy a `max_calls` alapértéke nem 10")
+    if mcp_defaults.get("version") != "1.1.1" or (mcp_defaults["defaults"].get("plugin_settings") or {}).get("max_calls") != 10:
+        problems.append("mcp: nem 1.1.1, vagy a `max_calls` alapértéke nem 10")
     if (PLUGINS / "mcp" / "examples").exists():
         problems.append("mcp/examples: a mintákat a `knowledge-base` plugin váltotta fel")
-    if "`knowledge-base`" not in (PLUGINS / "mcp" / "setup_plugin.md").read_text(encoding="utf-8"):
-        problems.append("mcp/setup_plugin.md: nem ajánlja a `knowledge-base` plugint")
+    for lang in ("hu", "en"):
+        intro = json.loads((PLUGINS / "mcp" / "lang" / lang / "setup.json").read_text(encoding="utf-8"))["intro"]
+        if "`knowledge-base`" not in intro:
+            problems.append(f"mcp/lang/{lang}/setup.json: nem ajánlja a `knowledge-base` plugint")
     kb_dir = PLUGINS / "knowledge-base"
     kb = json.loads((kb_dir / "plugin.json").read_text(encoding="utf-8"))
     want = ["cycle_open_sources", "spec_sources", "plan_code_sources", "plan_test_sources", "implement_sources",
@@ -246,7 +259,9 @@ def _shape(ctx):
         problems.append("agent: a `subagent`-nek nem lehet alapértéke")
     for d in sorted(p for p in PLUGINS.iterdir() if p.is_dir()):
         if (d / "lang").is_dir():
-            problems.append(f"{d.name}: `lang/` mappa")
+            extra = sorted(f.relative_to(d).as_posix() for f in (d / "lang").rglob("*") if f.is_file())
+            if extra != ["lang/en/setup.json", "lang/hu/setup.json"]:
+                problems.append(f"{d.name}: a `lang/` mappában más is áll: {extra}")
         mf = d / "plugin.json"
         if mf.is_file():
             try:
@@ -323,7 +338,89 @@ def _mcp_resume(ctx):
     return done(ctx, problems)
 
 
+
+def _setup_schema(ctx):
+    """A 14 gyári kód `setup.json`-ja átmegy a `plugin_loader.py validate`-en (`exit 0`), és nincs
+    `setup_plugin.md` a `prompts/plugins/` alatt; a régi alakú kód (`setup_plugin.md`, séma nélkül) `exit 2` a
+    teendővel (`install-plugin.sh <kód> --path`); hibás séma, hiányzó nyelvi szöveg és idegen fájl a nyelvi
+    mappában `exit 2` a hiba megnevezésével."""
+    import shutil
+    problems = []
+    codes = sorted(p.parent for p in PLUGINS.glob("*/plugin.json"))
+    if len(codes) != 14:
+        problems.append(f"{len(codes)} gyári kód, nem 14")
+    for d in codes:
+        r = _run(ctx, ctx.workdir, PLUGINS, "validate", str(d), script="plugin_loader.py")
+        expect(r, 0, f"`{d.name}`", problems=problems, label=f"validate {d.name}")
+    if list(PLUGINS.glob("*/setup_plugin.md")):
+        problems.append("maradt `setup_plugin.md` a `prompts/plugins/` alatt")
+
+    def broken(name, mutate):
+        d = ctx.workdir / name / "command"
+        shutil.copytree(PLUGINS / "command", d, ignore=shutil.ignore_patterns("__pycache__"))
+        mutate(d)
+        return _run(ctx, ctx.workdir, d.parent, "validate", str(d), script="plugin_loader.py")
+
+    def old_form(d):
+        (d / "setup.json").unlink()
+        shutil.rmtree(d / "lang")
+        (d / "setup_plugin.md").write_text("# command — setup interview\n", encoding="utf-8")
+    r = broken("old", old_form)
+    expect(r, 2, "setup_plugin.md", "install-plugin.sh command --path", problems=problems, label="régi alak")
+
+    def bad_key(d):
+        data = json.loads((d / "setup.json").read_text(encoding="utf-8"))
+        data["questions"].append({"id": "nincs_ilyen", "type": "string"})
+        (d / "setup.json").write_text(json.dumps(data), encoding="utf-8")
+    r = broken("badkey", bad_key)
+    expect(r, 2, "nincs_ilyen", problems=problems, label="ismeretlen beállítás-kulcs")
+
+    def no_text(d):
+        (d / "lang" / "hu" / "setup.json").unlink()
+    r = broken("notext", no_text)
+    expect(r, 2, "lang/hu/setup.json", problems=problems, label="hiányzó magyar szöveg")
+
+    def missing_label(d):
+        path = d / "lang" / "en" / "setup.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        del data["questions"]["cmd"]
+        path.write_text(json.dumps(data), encoding="utf-8")
+    r = broken("nolabel", missing_label)
+    expect(r, 2, "cmd", problems=problems, label="hiányzó kérdés-szöveg")
+
+    def stray(d):
+        (d / "lang" / "hu" / "notes.md").write_text("x\n", encoding="utf-8")
+    r = broken("stray", stray)
+    expect(r, 2, "notes.md", problems=problems, label="idegen fájl a nyelvi mappában")
+
+    # a `normalize` és a `detect` a plugin saját, deklarált szabálya: a jól formált átmegy, a régi névvel
+    # (a keretbe drótozott szabály) vagy hibás mintával `exit 2`; a `require`-hoz a plugin saját `invalid_url`
+    # szövege kell (mindkét nyelven, `{value}`-val)
+    def rule(**fields):
+        def mutate(d):
+            data = json.loads((d / "setup.json").read_text(encoding="utf-8"))
+            q = next(x for x in data["questions"] if x["id"] == "cmd")
+            q.update(fields)
+            (d / "setup.json").write_text(json.dumps(data), encoding="utf-8")
+        return mutate
+    for label, fields, code, needle in (
+            ("normalize: hosztnév", {"normalize": {"keep": "hostname", "extract": {"cwd": "[?&]dir=([^&]+)"}}}, 0, ""),
+            ("normalize: régi név", {"normalize": "jira-root"}, 2, "normalize"),
+            ("normalize: típushoz nem illő", {"normalize": {"keep": "origin"}}, 2, "normalize"),
+            ("normalize: nem létező kérdésbe", {"normalize": {"keep": "hostname", "extract": {"nincs": "@port"}}}, 2,
+             "normalize.extract.nincs"),
+            ("normalize: require szöveg nélkül", {"normalize": {"keep": "hostname", "require": "^https://"}}, 2,
+             "invalid_url"),
+            ("detect: szabálylista", {"detect": [{"file": ["pom.xml", "build.gradle"], "value": "mvn test"},
+                                                 {"file": "Makefile", "pattern": "^test:\\s*(\\S+)"}]}, 0, ""),
+            ("detect: régi név", {"detect": "sonar_scanner"}, 2, "detect"),
+            ("detect: a projekten kívüli fájl", {"detect": [{"file": "../x", "value": "a"}]}, 2, "detect")):
+        r = broken("rule-" + str(abs(hash(label))), rule(**fields))
+        expect(r, code, *([needle] if needle else []), problems=problems, label=label)
+    return done(ctx, problems)
+
 CASES = [
+    ("plugin-loader/setup-schema", _setup_schema),
     ("factory-plugins/command-two-instances", _command_two_instances),
     ("factory-plugins/semgrep-sarif", _semgrep),
     ("factory-plugins/shape-and-text", _shape),

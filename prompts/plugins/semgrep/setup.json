@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "questions": [
+    {
+      "id": "runtime",
+      "type": "enum",
+      "choices": [
+        "auto",
+        "podman",
+        "docker"
+      ]
+    },
+    {
+      "id": "config",
+      "type": "list",
+      "required": true
+    },
+    {
+      "id": "threshold",
+      "type": "enum",
+      "choices": [
+        "critical",
+        "high",
+        "medium",
+        "low",
+        "info"
+      ]
+    },
+    {
+      "id": "exclude",
+      "type": "list"
+    },
+    {
+      "id": "image",
+      "type": "string",
+      "advanced": true
+    },
+    {
+      "id": "command",
+      "type": "string",
+      "advanced": true
+    }
+  ]
+}

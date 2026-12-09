@@ -1,0 +1,105 @@
+{
+  "intro": "Példányonként egy Jira-művelet (olvasás, komment vagy léptetés), az ág nevében álló jegyen, vagy a ciklus cycle-sources.md-jében felsorolt jegyeken. A sikertelen hívás SKIPPED az okkal; fázist soha nem állít meg.",
+  "fanout": {
+    "label": "A Jira szerepe",
+    "help": "A Jira csak a ciklusok forrása, vagy a jegyek kövessék is a ciklust? Ajánlott, ha a csapat Jira-táblán követi a munkáját: a forrás és a léptetés — három példány: olvasás, léptetés a fázisokkal, és Done a merge után (ugyanaz a szerver és ugyanazok a titok-nevek).",
+    "choices": {
+      "follow": "a forrás, és a jegyek követik a ciklust (három példány)",
+      "source": "csak a ciklusok forrása (egy olvasó példány)",
+      "custom": "egy példány választott művelettel (pl. komment)"
+    }
+  },
+  "questions": {
+    "operation": {
+      "label": "Művelet",
+      "help": "read: a jegy mezői az out_dir-be; comment: komment egy sablonból; transition: státuszváltás név szerint vagy egy pont → státusz térképpel.",
+      "choices": {
+        "read": "olvasás (read)",
+        "comment": "komment (comment)",
+        "transition": "léptetés (transition)"
+      }
+    },
+    "issues_from": {
+      "label": "Mely jegyek",
+      "help": "branch: az ág nevében álló kulcs; cycle-sources: a ciklus cycle-sources.md-jének sorai (olvasásnál és térképnél ajánlott).",
+      "choices": {
+        "branch": "branch",
+        "cycle-sources": "cycle-sources"
+      }
+    },
+    "base_url": {
+      "label": "A Jira címe",
+      "help": "pl. https://yourcompany.atlassian.net — bármelyik Jira-oldal címe is jó (board, backlog, jegy): a gyökeret a parancs vágja le belőle, és kiírja; a projekt kulcsát is javasolja, ha a címben áll."
+    },
+    "deployment": {
+      "label": "Telepítés",
+      "help": "cloud: a fiók e-mail-címe és egy API-token; datacenter: személyes hozzáférési token.",
+      "choices": {
+        "cloud": "cloud",
+        "datacenter": "datacenter"
+      }
+    },
+    "user_env": {
+      "label": "Az e-mail-cím neve",
+      "help": "A fiók e-mail-címét tartó változó (Cloud). A configba csak a NÉV kerül; az érték a .alespec-secrets/local.env-be (az üres sort a check készíti elő), a CI-ben a titok-tárba."
+    },
+    "token_env": {
+      "label": "A token neve",
+      "help": "Az API-tokent tartó változó. A configba csak a NÉV kerül; az érték a .alespec-secrets/local.env-be (az üres sort a check készíti elő), a CI-ben a titok-tárba. Egy ugyanazzal a fiókkal dolgozó jira vagy confluence-docbridge példánnyal közösek a nevek."
+    },
+    "transition": {
+      "label": "Léptetés",
+      "help": "A léptetés (vagy a cél-státusz) neve, pl. Done. Üresen egy pont → státusz térkép követi a ciklus fázisait."
+    },
+    "project_key": {
+      "label": "A Jira projektkulcs",
+      "help": "pl. AD — a check ezzel olvassa a projekt státuszait."
+    },
+    "transition_map.after_cycle_open": {
+      "label": "Státusz a ciklusba vételtől a feladatlistáig (after_cycle_open)",
+      "help": "Ideális: In Sdd Spec; tartalék: In Progress. Üresen nincs sor."
+    },
+    "transition_map.before_implement": {
+      "label": "Státusz az implementáció alatt (before_implement)",
+      "help": "Ideális: In Sdd Impl; tartalék: In Progress. Üresen nincs sor."
+    },
+    "transition_map.before_validate": {
+      "label": "Státusz a validálástól a PR-ig (before_validate)",
+      "help": "Ideális: In Sdd Validate; tartalék: In Progress. Üresen nincs sor."
+    },
+    "transition_map.after_create_pr": {
+      "label": "Státusz a PR után (after_create_pr)",
+      "help": "Ideális: In Human Review; tartalék: In Review. Üresen nincs sor (PR nélkül hagyd ki)."
+    },
+    "@run": {
+      "label": "Hová kötöd",
+      "help": "Térképnél a sorai pontjai. Különben pl. after_create_pr, after_merge (a központi CI-ben a PR-kör zárása: a merge-höz kötött példány skip_in_ci-t kap), olvasásnál cycle_open_sources / spec_sources."
+    },
+    "text": {
+      "label": "A komment szövege",
+      "help": "Alap: ale-spec {cycle}: {point} on {branch} - {outcome}; helyőrzők {issue}, {cycle}, {cycle_dir}, {point}, {phase}, {branch}, {outcome}, {where}, {instance}."
+    },
+    "fields": {
+      "label": "Olvasott mezők",
+      "help": "Alap: summary,status,issuetype,priority,assignee,reporter,labels,description."
+    },
+    "skip_issue_types": {
+      "label": "Kihagyott jegytípusok",
+      "help": "pl. Epic, amelynek a munkafolyamatában ezek a státuszok nincsenek — csak akkor töltsd ki, ha a check ilyen típust nevez meg."
+    },
+    "issue_pattern": {
+      "label": "A jegykulcs mintája",
+      "help": "Alap: [A-Z][A-Z0-9]+-\\d+ — csak akkor változtasd, ha a kulcsok másképp néznek ki."
+    },
+    "where": {
+      "label": "Hol fut",
+      "help": "Alapból mindkettő. Az after_merge-höz kötött példány skip_in_ci-t kap (a központi CI-ben az after_merge csak a PR-kör zárása).",
+      "choices": {
+        "everywhere": "mindenhol (helyben és a CI-ben)",
+        "local": "csak helyben (skip_in_ci)",
+        "ci": "csak a CI-ben (only_in_ci)"
+      }
+    }
+  },
+  "check": "Sorrend: a szerver és a titok-nevek → a fejlesztő beírja a tokent (és az e-mail-címet) a .alespec-secrets/local.env-be → a check. Térképnél a check olvassa a projekt státuszait: hiányzó státusznál csak azt a sort írd át (./alespec plugin update <példány> --set transition_map.<pont>=<státusz>), vagy a típust hagyd ki a skip_issue_types-szal."
+}

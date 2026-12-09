@@ -240,19 +240,43 @@ def is_no_vcs(conventions):
     return value.startswith("nincs") or value.startswith("no ") or value == "no"
 
 
-def implement_sources_problems(cycle_dir):
-    """Az SRC1 mérése a `06` naplóján (`analyze-gate-check.py` `source_point_runs` /
-    `source_trace_problems` — egy szabály a `06` lezárásának és a `07` belépőjének) → a hibák
-    szövege; üres lista, ha rendben van, vagy a mérő nem tölthető be."""
+def _agc():
+    """Az `analyze-gate-check.py` modulja — vagy None, ha nem tölthető be (a mérő hiánya nem akasztja meg a
+    commitot)."""
     import importlib.util
     path = HERE / "analyze-gate-check.py"
     if not path.is_file():
-        return []
+        return None
     spec = importlib.util.spec_from_file_location("analyze_gate_check_pcm", path)
     agc = importlib.util.module_from_spec(spec)
     try:
         spec.loader.exec_module(agc)
-    except Exception:  # noqa: BLE001 — a mérő hiánya nem akasztja meg a commitot
+    except Exception:  # noqa: BLE001
+        return None
+    return agc
+
+
+def cycle_open_sources_problems(root, cycle_dir):
+    """Az SRC1 mérése a `01` roadmap-blokkján (a `cycle_open_sources` pont nyoma, a blokk mezője) — ugyanaz a
+    szabály, amelyet a `02` kapuja (`analyze-gate-check.py --temp-only`) mér; élő próbán a hiányzó mező csak a
+    `02`-ben derült ki, ahol a skill a `01` fájljához már nem nyúlhat. → a hibák szövege."""
+    agc = _agc()
+    roadmap = root / "specs" / "roadmap.md"
+    if agc is None or not roadmap.is_file():
+        return []
+    block = agc.roadmap_cycle_block(cycle_dir, roadmap.read_text(encoding="utf-8"))
+    if block is None:
+        return []
+    return [ui(key, **params) for key, params in
+            agc.source_trace_problems(cycle_dir, "cycle_open_sources", "roadmap.md", block, field=True)]
+
+
+def implement_sources_problems(cycle_dir):
+    """Az SRC1 mérése a `06` naplóján (`analyze-gate-check.py` `source_point_runs` /
+    `source_trace_problems` — egy szabály a `06` lezárásának és a `07` belépőjének) → a hibák
+    szövege; üres lista, ha rendben van, vagy a mérő nem tölthető be."""
+    agc = _agc()
+    if agc is None:
         return []
     rel = "test-report/implement/check-log.md"
     runs = agc.source_point_runs(cycle_dir, "implement_sources")
@@ -692,6 +716,13 @@ def main():
         bad = spec_gate_stamp_missing(root / cycle / "spec.md")
         if bad:
             return stop(1, ui("pcm_spec_gate_stamp", v1=fld("f_gate"), cycle=cycle.as_posix(), got=bad))
+
+    # 2/b3a. A `01` lezárása: ha a `cycle_open_sources` ponton példány futott, a roadmap ciklus-blokkja a
+    # Források-mezőt hordozza (SRC1) — a lezárás itt áll meg, nem a `02` kapujában
+    if args.phase in ("01", "01-repair"):
+        bad = cycle_open_sources_problems(root, root / cycle)
+        if bad:
+            return stop(1, ui("pcm_src1_roadmap", cycle=cycle.as_posix(), problems="; ".join(bad)))
 
     # 2/b3b. A `06` lezárása: ha az `implement_sources` ponton példány futott, a `check-log.md`
     # Források-alszakasza példányonként egy sort hordoz — ugyanaz a mérés (SRC1), amelyet a `07`

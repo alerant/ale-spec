@@ -1,0 +1,52 @@
+{
+  "invalid_url": "ez a cím nem mondja meg az oldalt és a teret ({value}) — nyisd meg az oldalt (vagy mappát) a böngészőben, és a címsorból másold be a teljes címet: …/wiki/spaces/<KULCS>/pages/<szám>/… (a rövid /wiki/x/… link nem jó)",
+  "intro": "Híd a repó és a Confluence között, szerepenként egy példány, egy közös fiókkal és tokennel: a design-input minden olyan fázisban élőben olvassa az LLD-t / HLD-t a Confluence-ből, amely belőle tervez; a doc-sync a zöld doc-sync kapu után közzéteszi a generált dokumentumokat. A CI-ben egyik sem fut.",
+  "fanout": {
+    "label": "Mire kell a Confluence",
+    "help": "Ajánlott: mindkettő, ha az LLD Confluence-oldal; csak a dokumentum-szinkron, ha a tervdokumentumok fájlok a repóban.",
+    "choices": {
+      "both": "mindkettő (két példány)",
+      "design-input": "a ciklus tervezési bemenete (LLD / HLD a Confluence-ből)",
+      "doc-sync": "a generált dokumentumok közzététele"
+    }
+  },
+  "questions": {
+    "conventions:lld": {
+      "label": "Az LLD oldal(ai)",
+      "help": "Az LLD oldal címe (…/wiki/spaces/<KULCS>/pages/<id>/…); több oldal is lehet: soronként egy, sorszámmal, üres sor zárja — ebben a sorrendben olvasva; minden címet a megadásakor kipróbál. A conventions.md LLD sorába kerül. A böngésző címsorából másold be (a szerkesztő linkje is jó); a rövid /wiki/x/… link nem."
+    },
+    "conventions:hld": {
+      "label": "A HLD oldal(ai)",
+      "help": "Nem kötelező: a HLD oldal címe; több oldal is lehet, soronként egy, sorszámmal, üres sor zárja. A conventions.md HLD sorába kerül."
+    },
+    "references": {
+      "label": "Az olvasott sorok",
+      "help": "Alap: LLD, HLD."
+    },
+    "conventions:publish": {
+      "label": "A projekt Confluence-mappája",
+      "help": "A mappa vagy a szülőoldal címe, ahol a projekt él (…/folder/<id> vagy …/pages/<id>/…); ajánlott a projekt saját mappája. A conventions.md „Generált dokumentumok a Confluence-ben” sorába kerül. A böngésző címsorából másold be (a szerkesztő linkje is jó); a rövid /wiki/x/… link nem."
+    },
+    "user_env": {
+      "label": "Az e-mail-cím neve",
+      "help": "Az Atlassian-fiók e-mail-címét tartó változó. A configba csak a NÉV kerül; az érték a .alespec-secrets/local.env-be (az üres sort a check készíti elő), a CI-ben a titok-tárba."
+    },
+    "token_env": {
+      "label": "A token neve",
+      "help": "Az Atlassian API-tokent tartó változó (egy token jó a Jirához és a Confluence-hez is). A configba csak a NÉV kerül; az érték a .alespec-secrets/local.env-be (az üres sort a check készíti elő), a CI-ben a titok-tárba."
+    },
+    "sync_docs": {
+      "label": "A generált dokumentumok közzététele",
+      "help": "Igen (ajánlott): a docs-generated/ minden felső szintű fájlja."
+    },
+    "sync_test_inventory": {
+      "label": "A teszt-leltár közzététele",
+      "help": "Alapból nem: a teszt-leltár rendszerint a Testmóba megy."
+    },
+    "title_prefix": {
+      "label": "Cím-előtag",
+      "help": "A mappák és az oldalak elé kerül (a Confluence-címek egy space-ben egyediek). Ajánlott: a projekt neve."
+    }
+  },
+  "check": "Sorrend: a beállítás és a conventions.md sorai → a check előkészíti az üres titok-sorokat → a fejlesztő beírja az e-mail-címet és a tokent a .alespec-secrets/local.env-be → újra a check. HTTP 401/403: a token, az e-mail-cím vagy a hozzáférés; 404: a cím."
+}

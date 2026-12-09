@@ -1,0 +1,41 @@
+{
+  "intro": "Semgrep konténerben (podman vagy docker) a projekt gyökerén: a küszöb feletti találat javítható tétel, a többi a riportba kerül.",
+  "questions": {
+    "runtime": {
+      "label": "Konténer-futtató",
+      "help": "auto: a podman, utána a docker (ajánlott). Csak akkor nevezz meg egyet, ha mindkettő telepítve van, és a projektnek egy bizonyos kell.",
+      "choices": {
+        "auto": "auto (podman, utána docker)",
+        "podman": "podman",
+        "docker": "docker"
+      }
+    },
+    "config": {
+      "label": "Szabálykészletek",
+      "help": "Semgrep-registry szabálykészletek vagy helyi szabályfájlok, vesszővel. Alap a p/owasp-top-ten; ha a projekt főleg egy nyelvű, mellé egy nyelvi csomag (p/python, p/javascript, p/java)."
+    },
+    "threshold": {
+      "label": "Küszöb",
+      "help": "Ettől a súlyosságtól a találat tétel a javító hurokban (ajánlott: high).",
+      "choices": {
+        "critical": "critical",
+        "high": "high",
+        "medium": "medium",
+        "low": "low",
+        "info": "info"
+      }
+    },
+    "exclude": {
+      "label": "Kihagyott utak",
+      "help": "Kihagyandó utak vagy minták (generált kód, beemelt könyvtárak, tesztadatok), vesszővel. Forráskódot soha ne zárj ki, hogy zöld legyen."
+    },
+    "image": {
+      "label": "Image",
+      "help": "A konténer image-e; csak céges tükörhöz vagy rögzített verzióhoz változtasd."
+    },
+    "command": {
+      "label": "Helyi eszköz a konténer helyett",
+      "help": "Nem kötelező: egy shell-parancs, amely a SARIF-ot a $AS_SEMGREP_SARIF útra írja (a szabálykészletek a $AS_SEMGREP_CONFIG-ban), pl. egy helyi semgrephez. Üresen a konténer."
+    }
+  }
+}

@@ -152,7 +152,7 @@ import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from lang_keys import fld, sec, st, ui
+from lang_keys import commands, fld, sec, st, ui
 
 # A tábla bontása, a cellák `;`-darabolása és a lint a közös parser-modulban él:
 # a kapu (`analyze-gate-check.py`) és ez a futtató UGYANAZT a cellát látja.
@@ -160,7 +160,7 @@ from doc_parsers import (DEPLOY_OPEN, DEPLOY_SKIP_MARK, EMPTY, USER_SKIP_MARK, M
                          deploy_state, dev_test_env_local, dev_test_report_path, env_is_local as _shared_env_is_local,
                          last_dev_test_attempt, sandbox_hook_state,
                          format_finding, is_empty, lint_run_table, parse_matrix,
-                         split_commands, unresolved_variables)
+                         row_workdir, split_commands, unresolved_variables)
 from secrets_env import load_secrets
 import framework_files
 
@@ -551,6 +551,39 @@ def is_central_run(raw):
     """A `--round-dir` a `test-runs/` fa alá mutat-e (KT5/KT6)."""
     parts = [x for x in str(raw).replace("\\", "/").strip("/").split("/") if x and x != "."]
     return bool(parts) and parts[0] == CENTRAL_RUN_ROOT
+
+
+LATEST_NAME = "latest.json"
+
+
+def update_latest(round_dir, results, repo="."):
+    """`test-runs/latest.json` (KT5): kategóriánként az utolsó futás útvonala és összegzése — fájl,
+    nem link. Csak a most futtatott kategóriák kulcsa változik; a többi marad. A kör-mappa alakja
+    `test-runs/<kategória>/<YYYY-MM-DDTHH-MMZ>/<env>`; más alaknál nem ír (→ None)."""
+    parts = [x for x in str(round_dir).replace("\\", "/").strip("/").split("/") if x and x != "."]
+    if len(parts) != 4 or parts[0] != CENTRAL_RUN_ROOT:
+        return None
+    _root, _cat, stamp, env = parts
+    path = Path(repo) / CENTRAL_RUN_ROOT / LATEST_NAME
+    try:
+        data = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    except (OSError, ValueError):
+        data = {}
+    if not isinstance(data, dict):
+        data = {}
+    for e in results:
+        cat = e.get("kategoria")
+        if not cat or e.get("status") == "NOT_RUN":
+            continue
+        data[cat] = {"path": "/".join(parts), "env": env, "finished_at": stamp,
+                     "verdict": "PASS" if e.get("status") == "PASS" else "FAIL",
+                     "passed": e.get("passed", 0), "failed": e.get("failed", 0),
+                     "skipped": e.get("skipped", 0)}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="\n") as fh:
+        json.dump(data, fh, ensure_ascii=False, indent=2)
+        fh.write("\n")
+    return path
 
 
 def cycle_of_round_dir(raw):
@@ -2658,6 +2691,14 @@ def run_table(args):
         print(ui("rt_undefined_vars_tail"), file=sys.stderr)
         return 4
 
+    # A tervezett (`planned`) sor még nincs megépítve: futtatni nem lehet, a kör megáll a javító
+    # paranccsal — az első ciklus építi meg, és a sort a valódi parancsra írja át.
+    planned_rows = [r for r in selected if r.get("planned") is not None]
+    if planned_rows:
+        print(ui("rt_planned_stop", rows=", ".join(f"`{r['kategoria']}`" for r in planned_rows),
+                 field=fld("f_builds_build"), cmd=commands("/as-project-setup test-execution")), file=sys.stderr)
+        return 2
+
     results = []
     any_fail = False
     any_env = False
@@ -2673,7 +2714,10 @@ def run_table(args):
                             "eredmeny": None, "status": "NOT_RUN", "kimaradas": trial_skip,
                             "megjegyzes": ui("rt_trial_skip_row", cat=cat, reason=trial_skip)})
             continue
-        cmd = subst(row["parancs"], round_dir, phase_dir)
+        # a sor munkakönyvtára: ott futnak a parancsai; a `{round}` ilyenkor abszolút út
+        cwd = str(row_workdir(row, args.repo))
+        rd = round_dir if cwd == str(args.repo) else (Path(args.repo) / round_dir).resolve()
+        cmd = subst(row["parancs"], rd, phase_dir)
         entry = {"kategoria": cat, "tipus": row["tipus"], "fazis": sorted(row_phases(row)),
                  "forras": row.get("forras", args.table_source),
                  "parancs": cmd,
@@ -2691,10 +2735,10 @@ def run_table(args):
             if env_fail or is_empty(row.get(key) or ""):
                 continue
             for pre in split_commands(row[key]):
-                pre = subst(pre, round_dir, phase_dir)
+                pre = subst(pre, rd, phase_dir)
                 if not pre:
                     continue
-                code, out, _ = run_shell(pre, args.repo, args.timeout)
+                code, out, _ = run_shell(pre, cwd, args.timeout)
                 if code != 0:
                     env_fail = (label, pre, f"[exit {code}]\n" + out)
                     break
@@ -2706,30 +2750,32 @@ def run_table(args):
             any_env = True
             if not is_empty(row.get("elokeszites") or "") and not is_empty(row["takaritas"]):
                 for post in split_commands(row["takaritas"]):
-                    post = subst(post, round_dir, phase_dir)
+                    post = subst(post, rd, phase_dir)
                     if post:
-                        run_shell(post, args.repo, args.timeout)
+                        run_shell(post, cwd, args.timeout)
             results.append(entry)
             continue
 
         row_started = time.time()
-        code, output, elapsed = run_shell(cmd, args.repo, args.timeout)
+        code, output, elapsed = run_shell(cmd, cwd, args.timeout)
         entry["exit_code"] = code
         entry["elapsed_s"] = round(elapsed, 1)
         cached = CACHE_RE.search(output or "")
 
         parsed = None
         stale_note = None
-        result_file = subst(row["eredmeny"], round_dir, phase_dir)
+        result_file = subst(row["eredmeny"], rd, phase_dir)
         many = []
         if not is_empty(result_file):
-            src = Path(args.repo) / result_file
+            src = Path(cwd) / result_file
+            if not src.exists():
+                src = Path(args.repo) / result_file
             if not src.exists():
                 src = Path(result_file)
             if not src.exists():
                 # a futtató a kör-mappán kívül írhat (a build saját mappájába): glob is lehet —
                 # ilyenkor MINDEN friss találat a kör-mappába kerül, a saját nevén, és mind számít
-                matches = sorted(Path(args.repo).glob(result_file)) if any(ch in result_file for ch in "*?[") else []
+                matches = sorted(Path(cwd).glob(result_file)) if any(ch in result_file for ch in "*?[") else []
                 fresh = [m for m in matches if m.is_file() and m.stat().st_mtime >= row_started - 2]
                 if matches and not fresh:
                     stale_note = (ui("rt_c153", result_file=result_file))
@@ -2805,9 +2851,9 @@ def run_table(args):
 
         if not is_empty(row["takaritas"]):
             for post in split_commands(row["takaritas"]):
-                post = subst(post, round_dir, phase_dir)
+                post = subst(post, rd, phase_dir)
                 if post:
-                    run_shell(post, args.repo, args.timeout)
+                    run_shell(post, cwd, args.timeout)
 
         results.append(entry)
 
@@ -2852,6 +2898,8 @@ def run_table(args):
     with open(out_json, "w", encoding="utf-8", newline="\n") as fh:
         json.dump(payload, fh, ensure_ascii=False, indent=2)
     _RUN["out_json"] = out_json
+    if central and not args.json:
+        update_latest(args.round_dir, results, args.repo)
 
     print(ui("rt_title", round_dir=round_dir))
     for e in results:

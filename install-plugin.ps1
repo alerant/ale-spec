@@ -2,7 +2,7 @@
 # AleSpec plugin installer (Windows PowerShell)
 # A keret gyari pluginjainak kodjat (`prompts/plugins/<nev>/`) telepiti egy mar telepitett
 # projekt minden platformjara (`<platform-scripts-mappa>/plugins/<nev>/`), vagy eltavolitja.
-# Csak kodot: a peldanyt az `/as-project-setup plugins` hozza letre. A logika az
+# Csak kodot: a peldanyt a projektben a `.\alespec.ps1 plugin setup <kod>` hozza letre. A logika az
 # `install-helper.py --plugin` alatt el (az `install-plugin.sh` ugyanazt hivja); ez a fajl a
 # felulet. A kiiras angol. Windows PowerShell 5.1-kompatibilis.
 # -----------------------------------------------------------------------------
@@ -70,8 +70,8 @@ function Show-Help {
     @"
 AleSpec plugin installer - installs the CODE of a factory plugin of this repository
 (prompts/plugins/<name>/) into every installed platform of a project. It never creates
-an instance: instances are created, configured and switched on/off in your agent with
-/as-project-setup plugins.
+an instance: instances are created, configured and switched on/off in the project with
+.\alespec.ps1 plugin (setup <code>, update, enable, disable, delete).
 
 Usage:
   .\install-plugin.ps1 [-Path <dir>]                interactive mode
@@ -110,7 +110,7 @@ Examples:
   .\install-plugin.ps1 semgrep webhook -Path C:\work\my-app
   .\install-plugin.ps1 -Uninstall sonar-local -Path C:\work\my-app
 
-Next step after an install: /as-project-setup plugins (creating an instance).
+Next step after an install, in the project's root: .\alespec.ps1 plugin setup <code> (creating an instance).
 "@ | Write-Host
 }
 
@@ -252,7 +252,7 @@ function Invoke-Interactive {
             # the logo stays on the picker's screen when the terminal is tall enough (else it would scroll)
             if ([Console]::WindowHeight -ge $total + 30) { $lines += Get-LogoLines }
             $lines += @("", "  ${BLUE}▸${RESET} ${BOLD}Step 2: Plugins${RESET}", "")
-            $lines += Get-HelperLines @("list", $SCRIPT_DIR, $script:PROJECT_PATH, "--marked", ($picked -join ","), "--cursor", "$cursor")
+            $lines += Get-HelperLines @("list", $SCRIPT_DIR, $script:PROJECT_PATH, "--marked=$($picked -join ',')", "--cursor", "$cursor")
             $lines += ""
             $lines += "  ${GRAY}${BOLD}Up/Down${RESET}${GRAY} move, ${BOLD}Space${RESET}${GRAY} tick or untick (${GREEN}Install${RESET}${GRAY}: not installed yet, ${YELLOW}Update${RESET}${GRAY}: a newer one), ${BOLD}a${RESET}${GRAY} = all,"
             $lines += "  ${BOLD}Enter${RESET}${GRAY} = continue, ${BOLD}q${RESET}${GRAY} = quit.${RESET}"
@@ -290,7 +290,7 @@ function Invoke-Interactive {
     Write-Step "Step 2: Plugins"
     while ($true) {
         Write-Host ""
-        Invoke-Helper @("list", $SCRIPT_DIR, $script:PROJECT_PATH, "--marked", ($picked -join ",")) | Out-Null
+        Invoke-Helper @("list", $SCRIPT_DIR, $script:PROJECT_PATH, "--marked=$($picked -join ',')") | Out-Null
         Write-Host ""
         Write-Host "  ${GRAY}Type a number to tick or untick a plugin (${GREEN}Install${RESET}${GRAY}: not installed yet, ${YELLOW}Update${RESET}${GRAY}: a newer one), ${BOLD}a${RESET}${GRAY} = all,"
         Write-Host "  ${BOLD}Enter${RESET}${GRAY} = continue, ${BOLD}q${RESET}${GRAY} = quit.${RESET}"
@@ -371,4 +371,12 @@ function Main {
 }
 
 $script:FROM_GIVEN = $PSBoundParameters.ContainsKey('From')
-Main
+# A Python-mag UTF-8-at ir (PYTHONIOENCODING); a Windows PowerShell 5.1 a beolvasott kimenetet a konzol
+# kodlapjaval fejtene vissza (a keret es a pipa karakterei zagyvak lennenek): a futas idejere UTF-8, utana vissza.
+$script:OLD_OUT_ENCODING = $null
+try { $script:OLD_OUT_ENCODING = [Console]::OutputEncoding; [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false } catch { }
+try {
+    Main
+} finally {
+    if ($null -ne $script:OLD_OUT_ENCODING) { try { [Console]::OutputEncoding = $script:OLD_OUT_ENCODING } catch { } }
+}

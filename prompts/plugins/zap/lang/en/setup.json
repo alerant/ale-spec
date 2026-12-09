@@ -1,0 +1,53 @@
+{
+  "intro": "An OWASP ZAP baseline scan (passive, no attack) in a container against a running instance, after the deployment of the merge-deploy-test phase. A FAIL-level alert stops the phase (a human decides). No secret is needed.",
+  "questions": {
+    "target_url": {
+      "label": "Target URL",
+      "help": "The address of the running instance — recommended: the project's dev address (the deploy section of conventions.md)."
+    },
+    "fail_risk": {
+      "label": "FAIL from risk",
+      "help": "An alert at or above this risk is FAIL-level (default high); none: only the rules file decides.",
+      "choices": {
+        "high": "high",
+        "medium": "medium",
+        "low": "low",
+        "informational": "informational",
+        "none": "none"
+      }
+    },
+    "rules_file": {
+      "label": "Rules file",
+      "help": "Optional ZAP baseline rules file in the project (<rule id> TAB IGNORE|WARN|FAIL lines)."
+    },
+    "network": {
+      "label": "Network",
+      "help": "host (default) reaches a target on localhost; empty: the runtime's default network (a remote target).",
+      "choices": {
+        "host": "host",
+        "": "the runtime's default"
+      }
+    },
+    "spider_minutes": {
+      "label": "Spider time (minutes)",
+      "help": "1 by default; more for a large application."
+    },
+    "runtime": {
+      "label": "Container runtime",
+      "help": "auto: podman, then docker (recommended). Name one only if both are installed and the project needs a specific one.",
+      "choices": {
+        "auto": "auto (podman, then docker)",
+        "podman": "podman",
+        "docker": "docker"
+      }
+    },
+    "image": {
+      "label": "Image",
+      "help": "The container image; change it only for a company mirror or a pinned version."
+    },
+    "command": {
+      "label": "Local tool instead of the container",
+      "help": "Optional: a shell command that writes the ZAP JSON report to $AS_ZAP_REPORT (the target is in $AS_ZAP_TARGET)."
+    }
+  }
+}

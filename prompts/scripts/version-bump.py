@@ -126,15 +126,38 @@ def field_value(lines, name):
     return None
 
 
-def read_sync_command(conventions):
+def read_sync_rows(conventions):
+    """A verzió-szinkron kis táblája (a `9`-es formátum): [(modul, munkakönyvtár, parancs)] — a
+    parancs nélküli (`—`) sor kimarad; a `planned — …` sor a parancs-cellájával együtt jön (a hívó áll meg rajta).
+    A tábla fejlécének utolsó cellája a `Verzió-szinkron parancs`."""
     try:
         text = Path(conventions).read_text(encoding="utf-8")
     except OSError:
-        return None
-    value = field_value(section_lines(text, sec("cv_versioning")), fld("f_version_sync_command"))
-    if value is None or value.strip().lower() in EMPTY:
-        return None
-    return value
+        return []
+    rows, header = [], None
+    for line in section_lines(text, sec("cv_versioning")):
+        s = line.strip()
+        if not s.startswith("|"):
+            if header is not None and rows:
+                break
+            continue
+        cells = [c.replace("\\|", "|").strip() for c in re.split(r"(?<!\\)\|", s.strip("|"))]
+        if cells and cells[-1].strip("`* ").lower() == fld("f_version_sync_command").lower():
+            header = cells
+            continue
+        if header is None:
+            continue
+        if re.match(r"^[\s:|-]+$", s.strip("|")):
+            continue
+        cells += [""] * (3 - len(cells))
+        module, wd, cmd = cells[0].strip("`"), cells[1].strip("`"), cells[2]
+        bare = cmd.strip()
+        if bare.startswith("`") and bare.endswith("`") and bare.count("`") == 2:
+            bare = bare[1:-1].strip()
+        if bare.lower() in EMPTY:
+            continue
+        rows.append((module if module.lower() not in EMPTY else "", wd if wd.lower() not in EMPTY else "", bare))
+    return rows
 
 
 def main_branch_name(conventions):
@@ -271,12 +294,19 @@ def emit(frm, nxt, step, changed=()):
 
 def write_and_sync(target, conventions, vcs, before, old_worktree, prev_changed=frozenset()):
     """A `VERSION` írása és a szinkron-parancs; bukásnál visszaállít. (kód, a változott utak)."""
+    from doc_parsers import planned_command
+    from lang_keys import commands
+    rows = read_sync_rows(conventions)
+    planned = [r for r in rows if planned_command(r[2]) is not None]
+    if planned:
+        print(ui("vbm_planned", row=", ".join(f"`{m or wd or '—'}`" for m, wd, _c in planned),
+                 cmd=commands("/as-project-setup versioning")), file=sys.stderr)
+        return 1, []
     Path("VERSION").write_text(target + "\n", encoding="utf-8")
-    command = read_sync_command(conventions)
-    if command:
-        print(f"  · szinkron-parancs: {command.replace('{version}', target)}")
+    for _module, wd, command in rows:
+        print(ui("vbm_sync_row", wd=wd or ".", cmd=command.replace("{version}", target)))
         env = dict(os.environ, AS_VERSION=target)
-        proc = subprocess.run(command.replace("{version}", target), shell=True, env=env,
+        proc = subprocess.run(command.replace("{version}", target), shell=True, env=env, cwd=wd or None,
                               capture_output=True, text=True, timeout=900)
         if proc.returncode != 0:
             changed = ((dirty_paths() - before) | set(prev_changed) | {"VERSION"}) if vcs else {"VERSION"}
@@ -286,7 +316,7 @@ def write_and_sync(target, conventions, vcs, before, old_worktree, prev_changed=
             if not vcs:
                 print(ui("vbm_novcs_files"), file=sys.stderr)
             return 1, []
-    else:
+    if not rows:
         print(ui("vbm_no_sync"))
     changed = sorted(((dirty_paths() - before) | set(prev_changed) | {"VERSION"}) if vcs else {"VERSION"})
     return 0, changed

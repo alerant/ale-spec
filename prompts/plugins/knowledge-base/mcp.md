@@ -138,13 +138,13 @@ standards).
 
 - `server` not set, no tool, or `max_calls` not a positive whole number → `FAIL_FATAL`, message
   `the instance has no MCP server / tool configured` (or `max_calls must be a positive whole
-  number`), instructions `/as-project-setup <instance>`.
+  number`), instructions `./alespec plugin update <instance>`.
 - The server's tools are not visible in this session → `FAIL_FATAL`, message `MCP server
   <server> is not available in this session`, instructions: add the server to this platform's MCP
   settings (for Claude Code `.mcp.json` in the project root), restart the session, sign in, then
-  `/as-project-setup <instance>`.
+  `./alespec plugin update <instance>`.
 - A tool of `tools` is not among the server's tools → `FAIL_FATAL`, message `MCP tool <tool> is
-  not available on <server>`, instructions `/as-project-setup <instance>`.
+  not available on <server>`, instructions `./alespec plugin update <instance>`.
 
 ## In CI
 
@@ -153,11 +153,11 @@ so the runner writes `SKIPPED` without calling you. The review runs in the local
 
 ## `action: check`
 
-Used by `/as-project-setup <instance>`. The runner's `--check` only prints that the model does the
+Used by `./alespec plugin update <instance>`. The runner's `--check` only prints that the model does the
 check. Do this, and never change the config:
 
 1. Read the config (step 2). Missing `server`, no tool, or an invalid `max_calls` →
-   `FAIL_FATAL` with `/as-project-setup <instance>`.
+   `FAIL_FATAL` with `./alespec plugin update <instance>`.
 2. Read `conventions.md`: no knowledge base line (or `nincs` / `none`) → say so in a warning
    line: the source anchors then read only the cycle's given pages, and the review needs
    `standard_pages` (recommend `/as-project-setup references`). This alone is not a failure.

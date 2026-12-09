@@ -1,0 +1,59 @@
+{
+  "intro": "An existing Sonar server (a company SonarQube, SonarCloud, a server under a path prefix): a failed Quality Gate becomes fixable items. The plugin neither starts nor deletes anything on the server.",
+  "questions": {
+    "scheme": {
+      "label": "Scheme",
+      "help": "https (recommended) or http.",
+      "choices": {
+        "https": "https",
+        "http": "http"
+      }
+    },
+    "host": {
+      "label": "Host",
+      "help": "The host name (e.g. sonar.example.com, sonarcloud.io) — or paste the address of any Sonar page: the command takes the host from it, and fills the scheme, the port, the path prefix (and the project key, if the address holds it)."
+    },
+    "port": {
+      "label": "Port",
+      "help": "Empty for the scheme's default (443 / 80); fill it only for a non-standard port."
+    },
+    "path_prefix": {
+      "label": "Path prefix",
+      "help": "Only if the server runs under a path, e.g. /sonar; never put it into the host."
+    },
+    "project_key": {
+      "label": "Project key",
+      "help": "The key of the project on the server: every analysis goes here, locally and in CI."
+    },
+    "organization": {
+      "label": "Organization",
+      "help": "Only for SonarCloud (or a server that asks for it); otherwise empty."
+    },
+    "token_env": {
+      "label": "The token's name",
+      "help": "The variable holding the token (generated on the Sonar UI: My Account → Security). Only the NAME goes into the config; the value goes into .alespec-secrets/local.env (the check prepares the empty line), in CI into the secret store. In CI SONAR_TOKEN is accepted too."
+    },
+    "scanner_command": {
+      "label": "Scanner command",
+      "help": "The default runs the official scanner container with SONAR_TOKEN. For Maven / Gradle the build's own goal. Placeholders: {sonar_url}, {sonar_key}, {scan_dir}, {runtime}; never the address, key or a token value. The coverage report must come from the fast test command."
+    },
+    "where": {
+      "label": "Where it runs",
+      "help": "Both by default. The common company setup: sonar-local on the machine and sonar-remote only in CI.",
+      "choices": {
+        "everywhere": "everywhere (local and CI)",
+        "local": "only locally (skip_in_ci)",
+        "ci": "only in CI (only_in_ci)"
+      }
+    },
+    "blocking_severities": {
+      "label": "Blocking severities",
+      "help": "The severities that become fixable items (default BLOCKER, CRITICAL, MAJOR)."
+    },
+    "analysis_wait": {
+      "label": "Analysis wait (s)",
+      "help": "How long to wait for the server's processing (default 300)."
+    }
+  },
+  "check": "PASS: the server answers UP and accepts the token. With only_in_ci the local check looks only at the settings."
+}

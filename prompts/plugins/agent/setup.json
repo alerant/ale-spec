@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "instructions_template": "# {instance} — agent task\n\n## Task\n{task}\n\nRead the cycle's files you need (the spec, the plan) and the prepared `input/diff.patch` and\n`input/changed-files.txt`.\n\n## Judging\n- PASS when: the task finds no problem in the change (list what you checked in the report).\n- FAIL_FIXABLE when: the change has a problem the code can fix; one item per problem, the text names\n  it and what is missing, with file references.\n- FAIL_FATAL when: an input the task needs cannot be found; put the next step for a human into\n  `instructions`.\n\n## Stable item id\nA lowercase slug of the problem's subject (e.g. `changelog-missing`). Never a line number or a position.\n\n## In CI\nRun normally (the runner skips it where there is no model).\n\n## Report\nWrite `agent-report.md` in the out_dir (what you checked, the verdict, the evidence) and list it in\n`reports`.\n",
+  "questions": [
+    {
+      "id": "file:instructions",
+      "type": "string",
+      "required": true,
+      "model": "instructions"
+    },
+    {
+      "id": "subagent",
+      "type": "enum",
+      "choices": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "required": true,
+      "default": "medium"
+    },
+    {
+      "id": "@run",
+      "type": "points",
+      "required": true,
+      "priority": 20,
+      "recommend": [
+        "validate_scan",
+        "after_validate",
+        "cycle_open_sources",
+        "spec_sources",
+        "plan_code_sources",
+        "plan_test_sources",
+        "implement_sources"
+      ]
+    },
+    {
+      "id": "@on_fatal",
+      "type": "enum",
+      "choices": [
+        "stop",
+        "ask"
+      ],
+      "default": "stop",
+      "when": {
+        "@run": [
+          "validate_scan"
+        ]
+      }
+    },
+    {
+      "id": "skip_in_ci",
+      "type": "bool"
+    }
+  ]
+}

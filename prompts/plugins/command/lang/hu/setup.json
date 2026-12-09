@@ -1,0 +1,30 @@
+{
+  "intro": "Egy példány egy parancssort futtat a projekt gyökerében: a 0 kilépő kód PASS, minden más egy javítható tétel, a kimenet a command-output.log-ba kerül. Egy példány = egy parancs (a lint és a típusellenőrzés két példány).",
+  "questions": {
+    "cmd": {
+      "label": "Parancssor",
+      "help": "A rendszer shellje futtatja a projekt gyökerében (a csővezeték és a && működik). Hibánál nem nulla kóddal kell kilépnie, és fájlt nem módosíthat (nincs --fix). Helyőrzők: {out_dir} (a példány kimeneti mappája), {cycle} (a ciklus azonosítója). Ajánlott a projekt saját scriptje (npm run lint, make typecheck). Egy token a .alespec-secrets/local.env-be kerül, a parancs a változóra hivatkozik."
+    },
+    "cwd": {
+      "label": "Munkakönyvtár",
+      "help": "A parancs ebből a mappából fut, a projekt gyökeréhez képest (üres: a gyökér) — több modulnál modulonként egy példány (frontend, backend)."
+    },
+    "@run": {
+      "label": "Hová kötöd",
+      "help": "implement_check: a gyors ellenőrzések az implementáció végén (lint, típusellenőrzés, gyors titok-keresés); validate_scan: a validálás nehezebb ellenőrzései."
+    },
+    "where": {
+      "label": "Hol fut",
+      "help": "A fejlesztő gépén és a CI-ben is (alap); csak helyben (a CI-ben SKIPPED); vagy csak a CI-ben.",
+      "choices": {
+        "everywhere": "mindenhol (helyben és a CI-ben)",
+        "local": "csak helyben (skip_in_ci)",
+        "ci": "csak a CI-ben (only_in_ci)"
+      }
+    },
+    "teardown_cmd": {
+      "label": "Takarító parancs",
+      "help": "Nem kötelező; csak ha a példány takarításra is kötött (pl. leállítja, amit a parancs elindított)."
+    }
+  }
+}

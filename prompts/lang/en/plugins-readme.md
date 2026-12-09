@@ -7,7 +7,7 @@ This folder belongs to the **project**, and it is **tracked**: it holds the proj
 ## Code and instance
 
 - **The code** of a plugin is not here: it lives in the plugin folder of each installed platform (`<platform-scripts-folder>/plugins/<code>/`). It is installed from the framework's factory plugins with `install-plugin.sh <code>` (Windows: `install-plugin.ps1 <code>`), run from the ale-spec repository; `install-plugin.sh --list` shows them, and `--uninstall <code>` removes a code (the instances built on it stay). The framework installer installs `sonar-local`, `mcp` and `agent` by default. The project has no plugin code of its own.
-- **An instance** is created, configured, switched on and off, and deleted by `/as-project-setup plugins` (or `/as-project-setup <instance>` for an existing one) — do not write it by hand. One code can have several instances (two MCP servers, two `command` checks).
+- **An instance** is created (`setup <code>`), configured (`update <instance>`), switched on and off (`enable` / `disable`), and deleted (`delete`) by the `./alespec plugin` commands — do not write it by hand. One code can have several instances (two MCP servers, two `command` checks). The instances one setup created together (e.g. the jira reading, moving and Done instances) are a **group** in `groups.json` here: `update <instance> --group` changes their shared settings together, `delete <instance> --group` deletes them together; the commands keep the file — do not edit it by hand.
 
 ## The `config.json`
 

@@ -970,8 +970,10 @@ def _codes_selftest(ctx):
             r = ctx.run(loader + [cmd, str(d)], stdin_devnull=True, timeout=150)
             if r.returncode != 0:
                 problems.append(f"{code} {cmd}: rc={r.returncode} — {_out(r)[-300:]}")
-        if (d / "lang").exists():
-            problems.append(f"{code}: van lang/ mappája")
+        stray = [f for f in (d / "lang").rglob("*") if f.is_file() and f.name != "setup.json"] \
+            if (d / "lang").exists() else []
+        if stray:
+            problems.append(f"{code}: a lang/ mappában a beállítás szövegén kívül más is áll: {stray[0]}")
         other = "sonar_remote" if code == "sonar-local" else "sonar_local"
         src = (d / "run.py").read_text(encoding="utf-8")
         if other in src or "sonar_common" in src:

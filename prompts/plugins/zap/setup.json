@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "questions": [
+    {
+      "id": "target_url",
+      "type": "url",
+      "required": true,
+      "detect": "dev_url"
+    },
+    {
+      "id": "fail_risk",
+      "type": "enum",
+      "choices": [
+        "high",
+        "medium",
+        "low",
+        "informational",
+        "none"
+      ]
+    },
+    {
+      "id": "rules_file",
+      "type": "string"
+    },
+    {
+      "id": "network",
+      "type": "enum",
+      "choices": [
+        "host",
+        ""
+      ]
+    },
+    {
+      "id": "spider_minutes",
+      "type": "int",
+      "min": 1
+    },
+    {
+      "id": "runtime",
+      "type": "enum",
+      "choices": [
+        "auto",
+        "podman",
+        "docker"
+      ],
+      "advanced": true
+    },
+    {
+      "id": "image",
+      "type": "string",
+      "advanced": true
+    },
+    {
+      "id": "command",
+      "type": "string",
+      "advanced": true
+    }
+  ]
+}

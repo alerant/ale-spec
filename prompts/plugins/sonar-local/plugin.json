@@ -2,7 +2,8 @@
   "contract": 1,
   "name": "sonar-local",
   "type": "command",
-  "version": "1.0.10",
+  "version": "1.0.11",
+  "summary": "Sonar in a local container",
   "description": "Sonar code analysis in the project's own local container (podman or docker, 127.0.0.1, no token) with the Quality Gate verdict; the container is stopped at the end of the validation.",
   "defaults": {
     "run": [

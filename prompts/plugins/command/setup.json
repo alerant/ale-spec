@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "questions": [
+    {
+      "id": "cmd",
+      "type": "string",
+      "required": true
+    },
+    {
+      "id": "cwd",
+      "type": "string",
+      "advanced": true
+    },
+    {
+      "id": "@run",
+      "type": "points",
+      "recommend": [
+        "implement_check",
+        "validate_scan"
+      ]
+    },
+    {
+      "id": "where",
+      "type": "enum",
+      "key": null,
+      "choices": [
+        "everywhere",
+        "local",
+        "ci"
+      ],
+      "default": "everywhere",
+      "sets": {
+        "everywhere": {
+          "skip_in_ci": false,
+          "only_in_ci": false
+        },
+        "local": {
+          "skip_in_ci": true,
+          "only_in_ci": false
+        },
+        "ci": {
+          "skip_in_ci": false,
+          "only_in_ci": true
+        }
+      }
+    },
+    {
+      "id": "teardown_cmd",
+      "type": "string",
+      "advanced": true
+    }
+  ]
+}

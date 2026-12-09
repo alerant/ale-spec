@@ -7,7 +7,9 @@ Ez a mappa a projekt-konvenció (`conventions.md`) **módosítási kéréseit** 
 ## Mi kerül ide
 
 - `conventions-NN.md` — egy kérés: melyik szakaszt (szakaszokat) érinti, mit kell rajta változtatni, és miért.
-- `conventions-pending.md` — az `/as-project-setup` jóváhagyásra váró javaslata (a tábla, a dátum, a mód, a keret verziója és a `conventions.md` `sha256`-a). Írja és a jóváhagyás után törli az `/as-project-setup`; a fázisok belépője jelzi, amíg itt áll.
+- `conventions-pending.md` — az `/as-project-setup` jóváhagyásra váró javaslata (a tábla, a dátum, a mód, a keret verziója és a `conventions.md` `sha256`-a). Írja a beállítás motorja (`setup-engine.py table`), és a záráskor törli; a fázisok belépője jelzi, amíg itt áll.
+- `setup-state.json` — a beállítás motorjának állapota (a megválaszolt kérdések, a szakasz, a mód): egy megszakított beállítás innen folytatódik, nem kérdez újra. A záráskor (`setup-engine.py finish`) törlődik.
+- `setup-proposals.json` — a modell javaslatai az ítéletet kívánó kérdésekre (repó-felmérés, architektúra, referenciák, teszt-konvenciók …), kérdésenként `{"value": …, "reason": …}`; a motor a sémához méri, és ajánlásként adja. A záráskor törlődik.
 
 ## Ki írja, ki olvassa
 

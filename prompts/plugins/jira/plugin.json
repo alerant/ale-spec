@@ -2,7 +2,8 @@
   "contract": 1,
   "name": "jira",
   "type": "command",
-  "version": "1.1.2",
+  "version": "1.2.0",
+  "summary": "Jira: source and issue moves",
   "description": "One Jira operation per instance: read (the branch's issue, or the cycle's issues from cycle-sources.md with an epic's children or linked issues), comment, or transition (one name, or a point -> status map, on every issue of the cycle); a failed call is SKIPPED with the reason, issues left out are warnings.",
   "defaults": {
     "run": [],

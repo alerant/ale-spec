@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "questions": [
+    {
+      "id": "threshold",
+      "type": "enum",
+      "choices": [
+        "critical",
+        "high",
+        "medium",
+        "low",
+        "unknown"
+      ]
+    },
+    {
+      "id": "ignore_unfixed",
+      "type": "bool"
+    },
+    {
+      "id": "skip_dirs",
+      "type": "list"
+    },
+    {
+      "id": "cache_volume",
+      "type": "string",
+      "advanced": true
+    },
+    {
+      "id": "runtime",
+      "type": "enum",
+      "choices": [
+        "auto",
+        "podman",
+        "docker"
+      ],
+      "advanced": true
+    },
+    {
+      "id": "image",
+      "type": "string",
+      "advanced": true
+    },
+    {
+      "id": "command",
+      "type": "string",
+      "advanced": true
+    }
+  ]
+}

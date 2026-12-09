@@ -1,0 +1,105 @@
+{
+  "intro": "One Jira operation per instance (read, comment or transition), on the issue in the branch name or on the cycle's issues listed in cycle-sources.md. A failed call is SKIPPED with the reason; it never stops a phase.",
+  "fanout": {
+    "label": "The role of Jira",
+    "help": "Is Jira only the source of the cycles, or should the issues follow the cycle too? Recommended when the team tracks its work on a Jira board: the source and the moves — three instances: reading, moving with the phases, and Done after the merge (same server and secret names).",
+    "choices": {
+      "follow": "the source, and the issues follow the cycle (three instances)",
+      "source": "only the source of the cycles (one read instance)",
+      "custom": "one instance with a chosen operation (e.g. a comment)"
+    }
+  },
+  "questions": {
+    "operation": {
+      "label": "Operation",
+      "help": "read: the issue's fields into the out_dir; comment: a comment from a template; transition: a status change by name or by a point → status map.",
+      "choices": {
+        "read": "read",
+        "comment": "comment",
+        "transition": "transition"
+      }
+    },
+    "issues_from": {
+      "label": "Which issues",
+      "help": "branch: the key in the branch name; cycle-sources: the rows of the cycle's cycle-sources.md (recommended for read and for a map).",
+      "choices": {
+        "branch": "branch",
+        "cycle-sources": "cycle-sources"
+      }
+    },
+    "base_url": {
+      "label": "Jira address",
+      "help": "e.g. https://yourcompany.atlassian.net — the address of any Jira page is fine too (board, backlog, issue): the command cuts the root from it, and shows it; it also proposes the project key if the address holds it."
+    },
+    "deployment": {
+      "label": "Deployment",
+      "help": "cloud: the account e-mail and an API token; datacenter: a personal access token.",
+      "choices": {
+        "cloud": "cloud",
+        "datacenter": "datacenter"
+      }
+    },
+    "user_env": {
+      "label": "The e-mail's name",
+      "help": "The variable holding the account e-mail (Cloud). Only the NAME goes into the config; the value goes into .alespec-secrets/local.env (the check prepares the empty line), in CI into the secret store."
+    },
+    "token_env": {
+      "label": "The token's name",
+      "help": "The variable holding the API token. Only the NAME goes into the config; the value goes into .alespec-secrets/local.env (the check prepares the empty line), in CI into the secret store. A jira or confluence-docbridge instance with the same account shares the names."
+    },
+    "transition": {
+      "label": "Transition",
+      "help": "The transition (or target status) name, e.g. Done. Empty: a point → status map follows the cycle's phases."
+    },
+    "project_key": {
+      "label": "Jira project key",
+      "help": "e.g. AD — the check reads the project's statuses with it."
+    },
+    "transition_map.after_cycle_open": {
+      "label": "Status from pulling into the cycle to the task list (after_cycle_open)",
+      "help": "Ideal In Sdd Spec; fallback In Progress. Empty: no row."
+    },
+    "transition_map.before_implement": {
+      "label": "Status during the implementation (before_implement)",
+      "help": "Ideal In Sdd Impl; fallback In Progress. Empty: no row."
+    },
+    "transition_map.before_validate": {
+      "label": "Status from the validation to the PR (before_validate)",
+      "help": "Ideal In Sdd Validate; fallback In Progress. Empty: no row."
+    },
+    "transition_map.after_create_pr": {
+      "label": "Status after the PR (after_create_pr)",
+      "help": "Ideal In Human Review; fallback In Review. Empty: no row (without a PR leave it out)."
+    },
+    "@run": {
+      "label": "Where it is bound",
+      "help": "For a map: the anchors of its rows. Otherwise e.g. after_create_pr, after_merge (on central CI the close of the PR round: a merge-bound instance gets skip_in_ci), for read cycle_open_sources / spec_sources."
+    },
+    "text": {
+      "label": "Comment text",
+      "help": "Default ale-spec {cycle}: {point} on {branch} - {outcome}; placeholders {issue}, {cycle}, {cycle_dir}, {point}, {phase}, {branch}, {outcome}, {where}, {instance}."
+    },
+    "fields": {
+      "label": "Fields to read",
+      "help": "Default summary,status,issuetype,priority,assignee,reporter,labels,description."
+    },
+    "skip_issue_types": {
+      "label": "Issue types left out",
+      "help": "e.g. Epic, whose workflow has none of these statuses — fill it only when the check names such a type."
+    },
+    "issue_pattern": {
+      "label": "Issue key pattern",
+      "help": "Default [A-Z][A-Z0-9]+-\\d+ — change it only if the keys look different."
+    },
+    "where": {
+      "label": "Where it runs",
+      "help": "Both by default. An instance bound to after_merge gets skip_in_ci (on central CI after_merge is only the close of the PR round).",
+      "choices": {
+        "everywhere": "everywhere (local and CI)",
+        "local": "only locally (skip_in_ci)",
+        "ci": "only in CI (only_in_ci)"
+      }
+    }
+  },
+  "check": "Order: the server and the secret names → the developer types the token (and the e-mail) into .alespec-secrets/local.env → the check. For a transition map the check reads the project's statuses: a missing status → run the update for that row only (./alespec plugin update <instance> --set transition_map.<point>=<status>), or leave the type out with skip_issue_types."
+}

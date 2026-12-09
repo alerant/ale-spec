@@ -1,0 +1,59 @@
+{
+  "intro": "Egy meglévő Sonar-szerver (céges SonarQube, SonarCloud, útvonal-előtag mögötti szerver): a bukott Quality Gate-ből javítható tételek lesznek. A plugin a szerveren semmit nem indít és nem töröl.",
+  "questions": {
+    "scheme": {
+      "label": "Séma",
+      "help": "https (ajánlott) vagy http.",
+      "choices": {
+        "https": "https",
+        "http": "http"
+      }
+    },
+    "host": {
+      "label": "Hoszt",
+      "help": "A hosztnév (pl. sonar.example.com, sonarcloud.io) — vagy másold be bármelyik Sonar-oldal címét: a parancs kiveszi belőle a hosztot, és kitölti a sémát, a portot, az út-előtagot (és a projekt kulcsát, ha a címben áll)."
+    },
+    "port": {
+      "label": "Port",
+      "help": "Üresen a séma alapértéke (443 / 80); csak nem szokásos portnál töltsd ki."
+    },
+    "path_prefix": {
+      "label": "Útvonal-előtag",
+      "help": "Csak ha a szerver egy útvonal alatt fut, pl. /sonar; a hosztba soha ne írd."
+    },
+    "project_key": {
+      "label": "Projektkulcs",
+      "help": "A projekt kulcsa a szerveren: minden elemzés ide megy, helyben és a CI-ben is."
+    },
+    "organization": {
+      "label": "Szervezet",
+      "help": "Csak SonarCloudnál (vagy ha a szerver kéri); különben üres."
+    },
+    "token_env": {
+      "label": "A token neve",
+      "help": "A tokent tartó változó (a Sonar felületén: My Account → Security). A configba csak a NÉV kerül; az érték a .alespec-secrets/local.env-be (az üres sort a check készíti elő), a CI-ben a titok-tárba. A CI-ben a SONAR_TOKEN is jó."
+    },
+    "scanner_command": {
+      "label": "Szkenner-parancs",
+      "help": "Az alapérték a hivatalos szkenner-konténert futtatja a SONAR_TOKEN-nel. Mavennél / Gradle-nél a build saját célja. Helyőrzők: {sonar_url}, {sonar_key}, {scan_dir}, {runtime}; cím, kulcs vagy token-érték soha. A lefedettségi riportot a gyors teszt-parancsnak kell előállítania."
+    },
+    "where": {
+      "label": "Hol fut",
+      "help": "Alapból mindkettő. A szokásos céges felállás: a gépen a sonar-local, a sonar-remote csak a CI-ben.",
+      "choices": {
+        "everywhere": "mindenhol (helyben és a CI-ben)",
+        "local": "csak helyben (skip_in_ci)",
+        "ci": "csak a CI-ben (only_in_ci)"
+      }
+    },
+    "blocking_severities": {
+      "label": "Blokkoló súlyosságok",
+      "help": "Ezekből lesz javítható tétel (alap: BLOCKER, CRITICAL, MAJOR)."
+    },
+    "analysis_wait": {
+      "label": "Elemzési várakozás (mp)",
+      "help": "Meddig vár a szerver feldolgozására (alap 300)."
+    }
+  },
+  "check": "PASS: a szerver UP-pal válaszol, és elfogadja a tokent. Csak CI-s (only_in_ci) példánynál a helyi check csak a beállítást nézi."
+}

@@ -70,7 +70,7 @@ merge); " is put in front.
 
 Errors: the server unreachable, an HTTP error, no key, an unknown transition name -> `SKIPPED`
 with the reason (the token is never printed; every secret read is masked in the answer and the
-reports). Missing or invalid settings -> `FAIL_FATAL` with `/as-project-setup <instance>`.
+reports). Missing or invalid settings -> `FAIL_FATAL` with `./alespec plugin update <instance>`.
 
 action: check — the settings complete and the secrets set -> PASS, else FAIL_FATAL naming the
 variable. With `skip_in_ci` on a CI runner it passes; with `only_in_ci` off a CI runner a
@@ -79,7 +79,10 @@ calls Jira. Off a CI runner, for a `transition` instance with `transition_map`, 
 `GET /rest/api/2/project/<project_key>/statuses`: a status of the map missing for an issue type
 (not in `skip_issue_types`) -> FAIL_FATAL naming the type, the missing status and the available
 ones; HTTP 401/403, or a 404 while /myself refuses the login (Atlassian answers a wrong login anonymously),
--> FAIL_FATAL with the token's next step. Other instances: no Jira call.
+-> FAIL_FATAL with the token's next step. Every other instance off a CI runner (and not in the preflight,
+`AS_PLUGIN_PREFLIGHT=1`) tries the connection:
+`GET /rest/api/2/myself` (401/403/404 -> FAIL_FATAL with the token's next step), then, with a
+`project_key`, `GET /rest/api/2/project/<key>` (404 -> FAIL_FATAL: the project not found).
 """
 
 import base64
@@ -171,7 +174,7 @@ def outcome(root, cycle_dir, point):
 
 
 def setup_hint(ctx):
-    return f"Run /as-project-setup {ctx.instance} to fix the settings in .alespec-plugins/{ctx.instance}/config.json."
+    return f"Run ./alespec plugin update {ctx.instance} to fix the settings in .alespec-plugins/{ctx.instance}/config.json."
 
 
 def settings_problem(s):
@@ -238,7 +241,38 @@ def check(ctx, s):
                                 + " into .alespec-secrets/local.env (create the file if missing; on CI: add them to the CI secret store / environment).")
     if str(s["operation"]).strip().lower() == "transition" and s.get("transition_map") and not ap.in_ci():
         check_statuses(ctx, s)
+    if not ap.in_ci() and not os.environ.get("AS_PLUGIN_PREFLIGHT"):
+        check_connection(ctx, s)
     ctx.finish(ap.PASS, f"jira {s['operation']} configured ({s['deployment']}, {', '.join(needed_secrets(s))} set)")
+
+
+def check_connection(ctx, s):
+    """Off CI, every instance: the login (`/myself`), then the project if one is set."""
+    jira = Jira(ctx, s)
+    try:
+        me = jira.call("GET", "/rest/api/2/myself", raise_http=True) or {}
+    except JiraHTTPError as e:
+        if e.code in (401, 403, 404):
+            ctx.finish(ap.FAIL_FATAL, f"Jira answered HTTP {e.code} on the login - the token or the e-mail is not accepted",
+                       instructions=auth_hint(s))
+        ctx.finish(ap.FAIL_FATAL, f"Jira answered HTTP {e.code} on the login",
+                   instructions="Check base_url (the Jira root, e.g. https://yourcompany.atlassian.net), then run the check again.")
+    except Skip as e:
+        ctx.finish(ap.FAIL_FATAL, str(e), instructions="Check base_url and the network, then run the check again.")
+    who = (me.get("displayName") if isinstance(me, dict) else "") or "the account"
+    key = str(s.get("project_key") or "").strip()
+    if key:
+        try:
+            jira.call("GET", f"/rest/api/2/project/{urllib.parse.quote(key)}", raise_http=True)
+        except JiraHTTPError as e:
+            if e.code == 404:
+                ctx.finish(ap.FAIL_FATAL, f"Jira project {key} not found for {who} (HTTP 404)", instructions=setup_hint(ctx))
+            ctx.finish(ap.FAIL_FATAL, f"Jira answered HTTP {e.code} on project {key}",
+                       instructions="Check the account's access to the project, then run the check again.")
+        except Skip as e:
+            ctx.finish(ap.FAIL_FATAL, str(e), instructions="Check base_url and the network, then run the check again.")
+    ctx.finish(ap.PASS, f"jira {s['operation']} configured ({s['deployment']}); connected as {who}"
+               + (f", project {key} reachable" if key else ""))
 
 
 def auth_hint(s):
@@ -329,7 +363,16 @@ class Jira:
         try:
             return json.loads(raw) if raw.strip() else {}
         except ValueError:
-            raise Skip(f"Jira answered non-JSON on {method} {path}")
+            raise Skip(f"Jira answered non-JSON on {method} {path}{self._page_hint()}")
+
+    def _page_hint(self):
+        """`base_url` is the address of a Jira page (board, backlog, issue), not the root: then the answer is HTML."""
+        u = urllib.parse.urlsplit(self.base)
+        root = f"{u.scheme}://{u.netloc}"
+        if u.path.strip("/") and (u.netloc.lower().endswith(".atlassian.net")
+                                  or re.search(r"/(browse|projects|jira|secure|software)/", u.path + "/")):
+            return f" — base_url is a page address, not the Jira root; set it to {root}"
+        return ""
 
 
 _WIKI_FENCE_RE = re.compile(r"\{(code|noformat)(?::([^}]*))?\}(.*?)\{\1\}", re.DOTALL)
