@@ -329,7 +329,7 @@ Run the command: `/as-implement input: @specs/cycle-02-oidc-login/tasks.md`
 Run the command: `/as-validate input: @specs/cycle-02-oidc-login`
    → entry lint (with a ready deploy a package-smoke row or an exception) → before_validate → fast tests → validate_scan anchor (plugin instances, plugin-run.py) + code review (as-reviewer subagent) → heavy tests + DoD → test review (as-test-reviewer);
      on FAIL a self-healing loop → PASS → status of spec/plan/tasks: Done
-   → (in a training installation: at most two rounds with one fix, without a test review, a trial deploy and a dev deploy; then a training acceptance)
+   → (in a training installation: at most two rounds with one fix, without a test review, a trial deploy and a dev deploy; then a training acceptance — on an unfixable stop one question: closing with a training acceptance)
 
 # ⑩  08 — Doc-sync
 Run the command: `/as-doc-sync input: @specs/cycle-02-oidc-login`

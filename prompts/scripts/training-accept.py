@@ -16,10 +16,14 @@ elfogadás nyitott tétellel.
 Használat:
   training-accept.py <ciklus> [--folder validate] --item <azonosító> [--item …]
                      --reason "<egy mondat>" --timestamp "YYYY-MM-DD HH:MM"
+  training-accept.py <ciklus> [--folder validate] --stopped --failure <failed-validation-NN.md>
+                     [--item <azonosító> …] --reason "<egy mondat>" --timestamp "YYYY-MM-DD HH:MM"
+                     # a megállt validálás lezárása a Felhasználó igenje után (a rekordban `stopped: true`;
+                     # kör nélkül is — ha a megállás az első kör előtt történt)
   training-accept.py <ciklus> [--folder validate] --show      # a rekord, ha van
 
-Kilépő kód: 0 = a rekord kész (vagy `--show`); 1 = nincs lezárt kör; 2 = nem gyakorló telepítés,
-vagy használati hiba.
+Kilépő kód: 0 = a rekord kész (vagy `--show`); 1 = nincs lezárt kör (a `--stopped` nélkül); 2 = nem
+gyakorló telepítés, vagy használati hiba (a `--stopped` mellett hiányzó hibaleírás).
 """
 import argparse
 import json
@@ -62,6 +66,8 @@ def main(argv=None):
     ap.add_argument("--reason", default="")
     ap.add_argument("--timestamp", default="")
     ap.add_argument("--show", action="store_true")
+    ap.add_argument("--stopped", action="store_true")
+    ap.add_argument("--failure", default="")
     args = ap.parse_args(argv)
     if args.show:
         data = active(args.cycle_dir, args.folder)
@@ -74,14 +80,29 @@ def main(argv=None):
         print(ui("ta_need_args"), file=sys.stderr)
         return 2
     num = last_closed_round(args.cycle_dir, args.folder)
-    if num is None:
+    record = {"round": num, "items": args.item, "reason": args.reason, "timestamp": args.timestamp}
+    if args.stopped:
+        # the stopped validation, closed with the User's yes: the failure description stays (open), the record
+        # names it; a stop before the first round has no closed round (`round: null` — the reader matches it)
+        failure = Path(args.failure) if args.failure else None
+        if failure is None or not failure.is_file():
+            print(ui("ta_need_failure", v1=args.failure or "—"), file=sys.stderr)
+            return 2
+        record.update({"stopped": True, "failure": failure.name})
+    elif args.failure:
+        print(ui("ta_failure_without_stopped"), file=sys.stderr)
+        return 2
+    elif num is None:
         print(ui("ta_no_round", folder=args.folder), file=sys.stderr)
         return 1
     out = record_path(args.cycle_dir, args.folder)
-    out.write_text(json.dumps({"round": num, "items": args.item, "reason": args.reason,
-                               "timestamp": args.timestamp}, ensure_ascii=False, indent=1) + "\n",
-                   encoding="utf-8")
-    print(ui("ta_written", path=out.as_posix(), round=num, n=len(args.item)))
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(record, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    if args.stopped:
+        print(ui("ta_written_stopped", path=out.as_posix(), failure=record["failure"],
+                 round=num if num is not None else "—"))
+    else:
+        print(ui("ta_written", path=out.as_posix(), round=num, n=len(args.item)))
     return 0
 
 

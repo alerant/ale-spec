@@ -120,10 +120,12 @@ def get_status(path):
 
 
 class Report:
-    def __init__(self, accepted=False):
+    def __init__(self, accepted=False, stopped=False):
         self.failed = False
         # gyakorló elfogadás (`training-accept.py`): a ✗ figyelmeztetés lesz, a kapu átenged
         self.accepted = accepted
+        # a megállt validálás elfogadása (`--stopped`): a figyelmeztetés a megállást nevezi meg
+        self.stopped = stopped
         self.waived = 0
 
     def ok(self, msg):
@@ -134,7 +136,7 @@ class Report:
 
     def bad(self, msg):
         if self.accepted:
-            print(f"  ⚠ {msg} — {ui('vg_training_waived')}")
+            print(f"  ⚠ {msg} — {ui('vg_training_waived_stopped' if self.stopped else 'vg_training_waived')}")
             self.waived += 1
             return
         print(f"  ✗ {msg}")
@@ -1658,8 +1660,10 @@ def main():
     BASE = args.folder
 
     accept = training_accepted(cycle, BASE) if args.stage == "close" else None
-    rep = Report(accepted=bool(accept))
-    if accept:
+    rep = Report(accepted=bool(accept), stopped=bool(accept and accept.get("stopped")))
+    if accept and accept.get("stopped"):
+        print(ui("vg_training_accept_stopped", failure=accept.get("failure") or "—"))
+    elif accept:
         print(ui("vg_training_accept", round=accept.get("round"), items=", ".join(accept.get("items") or []) or "—"))
     if args.review_only:
         print(ui("vg_review_title", cycle=cycle))

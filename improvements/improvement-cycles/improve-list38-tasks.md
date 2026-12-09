@@ -43,7 +43,7 @@
   - [ ] elfogadási próba: `E5`, `E7`
 - [x] `P4` — a visszaküldés szabálya; gyakorló módban nincs visszaküldés
   - [ ] elfogadási próba: `E6`
-- [ ] `P6` — a megállt gyakorló validálás lezárása
+- [x] `P6` — a megállt gyakorló validálás lezárása
   - [ ] elfogadási próba: `E8`, `E15`, `E35`
 - [ ] `P7` — a `03b` belépője
   - [ ] elfogadási próba: `E11`

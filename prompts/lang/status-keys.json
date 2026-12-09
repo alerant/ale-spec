@@ -3786,7 +3786,13 @@
       "nx_check_ok": "A visszaküldött tételek rendben (gépi sor, korlát).",
       "nx_status_none": "Nincs visszaküldött tétel.",
       "nx_status_row": "{pair}: {batches}/{max} köteg; nyitott: {open}",
-      "ag_nx6_invalid": "a visszaküldés nem a scripten át készült: {text}"
+      "ag_nx6_invalid": "a visszaküldés nem a scripten át készült: {text}",
+      "ta_need_failure": "a --stopped mellé a megállás hibaleírása kell (--failure <failed-validation-NN.md>), és a fájlnak léteznie kell: {v1}",
+      "ta_failure_without_stopped": "a --failure csak a --stopped mellett értelmes (a megállt validálás lezárása)",
+      "ta_written_stopped": "gyakorló elfogadás a megállt validálásra: {path} (a hibaleírás: {failure}, az utolsó lezárt kör: {round}) — a hibaleírás nyitva marad, a riport FAIL (megállt) marad",
+      "cs_stopped_accepted": "lezárva gyakorló elfogadással (a validálás megállt): `{folder}/`, a hibaleírás: `{failure}`",
+      "vg_training_waived_stopped": "gyakorló elfogadás (a megállt validálás a Felhasználó igenjével lezárult)",
+      "vg_training_accept_stopped": "⚠ GYAKORLÓ ELFOGADÁS — a validálás megállt (a hibaleírás: {failure}), és a Felhasználó igenjével lezárul; a riport FAIL (megállt) marad, a lenti ✗ sorok figyelmeztetések. Éles telepítésben ilyen nincs."
     }
   },
   "en": {
@@ -7576,7 +7582,13 @@
       "nx_check_ok": "The sent-back items are in order (machine line, limit).",
       "nx_status_none": "There are no sent-back items.",
       "nx_status_row": "{pair}: {batches}/{max} batches; open: {open}",
-      "ag_nx6_invalid": "the sending back did not go through the script: {text}"
+      "ag_nx6_invalid": "the sending back did not go through the script: {text}",
+      "ta_need_failure": "--stopped needs the failure description of the stop (--failure <failed-validation-NN.md>), and the file must exist: {v1}",
+      "ta_failure_without_stopped": "--failure makes sense only with --stopped (closing a stopped validation)",
+      "ta_written_stopped": "training acceptance of the stopped validation: {path} (the failure description: {failure}, the last closed round: {round}) — the failure description stays open, the report stays FAIL (stopped)",
+      "cs_stopped_accepted": "closed with a training acceptance (the validation stopped): `{folder}/`, the failure description: `{failure}`",
+      "vg_training_waived_stopped": "training acceptance (the stopped validation closed with the User's yes)",
+      "vg_training_accept_stopped": "⚠ TRAINING ACCEPTANCE — the validation stopped (the failure description: {failure}), and closes with the User's yes; the report stays FAIL (stopped), the ✗ lines below are warnings. A production install has no such thing."
     }
   }
 }

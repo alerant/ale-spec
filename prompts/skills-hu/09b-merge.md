@@ -23,6 +23,7 @@ scripts:
   - "scripts/roadmap-close.py — a ciklus lezárása a roadmapban (✅), a beolvasztás előtt"
   - "scripts/secrets-check.py — a lezáró commit előtt: nincs követett titokfájl a .alespec-secrets/ alatt"
 shared:
+  - "shared/training-stop-accept.md"
   - "shared/file-writes.md"
 ---
 # 09b — Merge (a PR körének validálásával)
@@ -228,6 +229,10 @@ _(Bitbucket: a `conventions.md` access-parancsa. A merge típusa ott is a <field
 > <!-- INCLUDE:lang/09-merge.md#RD8-merge-megerosites -->
 
 ### Megállás — a validálás vagy egy kapu nem engedte tovább
+
+<!-- INCLUDE-TRAINING:shared/training-stop-accept.md -->
+
+**A gyakorló elfogadás itt (csak gyakorló telepítésben):** ha a hibaleírás a `test-report/pr-validate/` alatt áll, a kérdés az 1. pont előtt jön. **Igen esetén:** az 1. pont (a léptetés visszaállítása) **kimarad**; a 2. pont commitja a rekorddal együtt kerül a ciklus ágára; a 3. pont (`after_merge --stopped`) nem fut; utána a *3. A beolvaszthatóság* lépés jön — a PR-kör scriptje a rekorddal a kört átengedettnek látja. **Nem esetén**, és ha a megállásnak nincs hibaleírása (egy kapu állt meg), a pontok sorrendben.
 
 1. **A léptetést állítsd vissza** — a megállt kör nem viszi magával a `VERSION`-t, különben a közben előrelépő fő branch-csel ütközne; a javítás utáni újrafuttatás újraszámolja:
    ```bash

@@ -1117,6 +1117,16 @@ def _training_case(platform):
                         problems.append(f"{lang}: {rel}: a gyakorló telepítésből hiányzik: `{m}`")
                     if m in tn:
                         problems.append(f"{lang}: {rel}: az ÉLES telepítésben is benne: `{m}`")
+            # the closing of a stopped validation (training only): the training `07` / `validate-quick-flow` always,
+            # `09` and `09b` only in a training installation
+            stop = {"hu": "a megállt validálás lezárható", "en": "a stopped validation can be closed"}[lang]
+            for stem in ("07-validate", "validate-quick-flow", "09-merge-deploy-test", "09b-merge"):
+                rel = layout.skill_file(platform, stem)
+                tn, tt = (dn / rel).read_text(encoding="utf-8"), (dt / rel).read_text(encoding="utf-8")
+                if stop not in tt or "training-accept.py" not in tt or "--stopped" not in tt:
+                    problems.append(f"{lang}: {rel}: the training installation lacks the closing of a stopped validation")
+                if stop in tn:
+                    problems.append(f"{lang}: {rel}: the production installation holds the closing of a stopped validation")
             pdir = layout.PLATFORM_DIR[platform]
             ia = json.loads((dn / pdir / "alespec-install.json").read_text(encoding="utf-8"))
             ib = json.loads((dt / pdir / "alespec-install.json").read_text(encoding="utf-8"))

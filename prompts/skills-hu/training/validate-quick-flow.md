@@ -29,6 +29,7 @@ scripts:
   - "scripts/training-accept.py — a gyakorló elfogadás a körkorlát után"
   - "scripts/training-round.py — a gyakorló validálás kör-futtatója (run · close · fix-begin · fix-end · accept)"
 shared:
+  - "shared/training-stop-accept.md"
   - "shared/review-checklist.md"
   - "shared/validate-round.md"
   - "shared/validate-steps.md"
@@ -190,6 +191,12 @@ Környezeti hiba, hiányzó konfiguráció vagy `javíthat: nem` melletti bukás
    ```md
    <!-- INCLUDE:lang/07-validate.md#failed-validation-sablon -->
    ```
+
+**A lezárás kérdése — a 3. lépés után:**
+
+<!-- INCLUDE:shared/training-stop-accept.md -->
+
+**Igen esetén a 4–6. lépés így megy:** a 4. lépés változatlan; előtte a státuszok: a `spec-plan.md` és a `tasks.md` → `<status:done>` (a `dev-test` kör-mappában elmarad); az 5. lépés commitja a PASS útja — `phase-commit.py --phase validate-quick-flow` (nem alapértelmezett kör-mappánál `--folder <val-mappa>`), `--result stop` és `--failure-description` nélkül: a záró kapu a rekorddal átenged; a 6. lépés helyett a PASS záró üzenete, egy mondattal a megállásról és a hibaleírás linkjével.
 
 4. **Az `after_validate` pont a megállás ágán:** `plugin-run.py --point after_validate --stopped --round-dir specs/cycle-NN_quick-flow_<cycle-name>/test-report/<val-mappa>/round-NN`.
 5. **Egyetlen lezáró commit — kötelező** (lásd „Fázis-záró commit"), a hibaleírással:

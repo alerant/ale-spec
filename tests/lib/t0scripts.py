@@ -11867,6 +11867,93 @@ def _ta_readers_accept(ctx):
     return done(ctx, problems)
 
 
+def _ta_stopped(ctx):
+    """E8 — `training-accept.py --stopped`: a validation stopped (`FAIL (megállt)`) with a failure description;
+    in a production installation the record → `exit 2`; without `--failure` → `exit 2`; in a training
+    installation the record (`stopped: true`), and after it the closing gate (`validate-gate-check.py --stage
+    close`) → `exit 0` with ⚠ lines, `phase-close.py validated()` and `pr-round.py _green_round()` let it
+    through, and `cycle-status.py` says "closed with a training acceptance (the validation stopped)"; the same
+    tree with the production scripts stops. A stop before the first round: the record has no round, and
+    `validated()` lets it through in training mode only."""
+    problems = []
+    cyc = "specs/cycle-01-x"
+    root = project(ctx, conventions(), cycle="cycle-01-x")
+    gy, normal = _ta_tools(ctx, True), _ta_tools(ctx, False)
+    env = dict(os.environ, **GIT_ENV)
+    for k in CI_ENV_KEYS:
+        env.pop(k, None)
+    run = lambda tools, name, *a: ctx.run([sys.executable, str(tools / name), *a], cwd=root, env=env,  # noqa: E731
+                                          stdin_devnull=True, timeout=120)
+    report = f"{cyc}/test-report/validate/validation-report.md"
+    probe = ("import importlib.util, sys; from pathlib import Path\n"
+             "tools = Path(sys.argv[1]); sys.path.insert(0, str(tools))\n"
+             "def load(n):\n"
+             "    spec = importlib.util.spec_from_file_location(n.replace('-', '_'), tools / n)\n"
+             "    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); return m\n"
+             "pc = load('phase-close.py'); pr = load('pr-round.py')\n"
+             "c = Path(sys.argv[2]); last, data, commit, why = pr._green_round(c)\n"
+             "print('validated=%s green_commit=%s' % (pc.validated(c), commit))\n")
+
+    def readers(tools, cycle=cyc):
+        r = ctx.run([sys.executable, "-c", probe, str(tools), cycle], cwd=root, env=env, stdin_devnull=True,
+                    timeout=120)
+        return r.stdout.strip() + r.stderr.strip()[-300:]
+
+    # a stop before the first round: no closed round, only the failure description
+    early = "specs/cycle-02-y"
+    (root / early / "test-report" / "validate").mkdir(parents=True)
+    (root / early / "test-report" / "validate" / "failed-validation-01.md").write_text("# x\n", encoding="utf-8")
+    stop0 = ("--stopped", "--failure", f"{early}/test-report/validate/failed-validation-01.md",
+             "--reason", "env error", "--timestamp", "2026-12-09 10:00")
+    expect(run(gy, "training-accept.py", early, *stop0), 0, "training-accept.json", problems=problems,
+           label="a stop before the first round")
+    if "validated=True" not in readers(gy, early) or "validated=False" not in readers(normal, early):
+        problems.append(f"before the first round: {readers(gy, early)} / {readers(normal, early)}")
+
+    expect(run(gy, "round-log.py", "open", report, "--type", "full", "--timestamp", "2026-12-09 10:01"), 0,
+           problems=problems, label="open the round")
+    rd = root / cyc / "test-report" / "validate" / "round-01"
+    rd.mkdir(parents=True, exist_ok=True)
+    (rd / "close.json").write_text(json.dumps({"steps": [], "findings": [
+        {"id": "MF-01", "severity": "Must fix", "what": "x — src/a.py:1", "state": "new"}],
+        "decision": "FAIL"}), encoding="utf-8")
+    (rd / "results.json").write_text(json.dumps({"commit": "abc1234"}), encoding="utf-8")
+    expect(run(gy, "round-log.py", "close", report, "--result", "FAIL", "--final", "FAIL (megállt)",
+               "--timestamp", "2026-12-09 10:11", "--findings-file", str(rd / "close.json")), 0,
+           problems=problems, label="close the round, stopped")
+    failure = root / cyc / "test-report" / "validate" / "failed-validation-01.md"
+    failure.write_text("# Failed validation 01\n", encoding="utf-8")
+    stop = ("--stopped", "--failure", str(failure), "--item", "MF-01", "--reason", "the environment is missing",
+            "--timestamp", "2026-12-09 10:20")
+    gate = lambda tools: run(tools, "validate-gate-check.py", cyc, "--folder", "validate", "--stage", "close",  # noqa: E731
+                             "--conventions", "conventions.md")
+    expect(gate(gy), 1, "MF-01", problems=problems, label="the gate before the record")
+    expect(run(normal, "training-accept.py", cyc, *stop), 2, "--training-mode", problems=problems,
+           label="production installation")
+    expect(run(gy, "training-accept.py", cyc, "--stopped", "--reason", "x", "--timestamp", "2026-12-09 10:20"), 2,
+           "--failure", problems=problems, label="--stopped without --failure")
+    expect(run(gy, "training-accept.py", cyc, *stop), 0, "failed-validation-01.md", problems=problems,
+           label="the stopped record")
+    rec = json.loads((root / cyc / "test-report" / "validate" / "training-accept.json").read_text(encoding="utf-8"))
+    if rec.get("stopped") is not True or rec.get("failure") != "failed-validation-01.md" or rec.get("round") != 1:
+        problems.append(f"the record: {rec}")
+    r = gate(gy)
+    expect(r, 0, "MF-01", "a validálás megállt", problems=problems, label="the gate with the record")
+    if "\n  ✗ " in r.stdout:
+        problems.append(f"a ✗ line is left with the record: {r.stdout[-400:]}")
+    expect(gate(normal), 1, problems=problems, label="the gate with the production scripts")
+    if "validated=True green_commit=abc1234" not in readers(gy):
+        problems.append(f"the readers (training): {readers(gy)}")
+    if "validated=False green_commit=None" not in readers(normal):
+        problems.append(f"the readers (production): {readers(normal)}")
+    r = run(gy, "cycle-status.py", cyc)
+    expect(r, 0, "lezárva gyakorló elfogadással (a validálás megállt)", "failed-validation-01.md",
+           problems=problems, label="cycle-status")
+    r = run(normal, "cycle-status.py", cyc)
+    if "lezárva gyakorló elfogadással" in r.stdout:
+        problems.append("cycle-status with the production scripts shows the acceptance")
+    return done(ctx, problems)
+
 AN_TRAINING_PROBE = r"""
 import importlib.util, sys, io, contextlib; from pathlib import Path
 tools = Path(sys.argv[1]); sys.path.insert(0, str(tools))
@@ -12240,6 +12327,7 @@ CASES += [
     ("analyze-gate-check/t7-parallel-missing", _ag_t7_parallel_missing),
     ("training-accept/reader-inventory", _ta_reader_inventory),
     ("training-accept/readers-accept", _ta_readers_accept),
+    ("training-accept/stopped", _ta_stopped),
     ("training-accept/analyze-pass-training", _an_training_accept),
     ("analyze-gate-check/training-stamp", _ag_training_stamp),
     ("analyze-gate-check/training-demote", _ag_training_demote),

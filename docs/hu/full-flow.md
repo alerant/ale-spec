@@ -329,7 +329,7 @@ Futtasd a parancsot: `/as-implement input: @specs/cycle-02-oidc-login/tasks.md`
 Futtasd a parancsot: `/as-validate input: @specs/cycle-02-oidc-login`
    → belépő lint (`ready` deploy mellett package-smoke sor vagy kivétel) → before_validate → gyors tesztek → validate_scan pont (plugin-példányok, plugin-run.py) + kódreview (as-reviewer subagent) → nehéz tesztek + DoD → a tesztek átnézése (as-test-reviewer);
      FAIL esetén önjavító hurok → PASS → spec/plan/tasks státusz: Kész
-   → (gyakorló telepítésben: legfeljebb két kör egy javítással, tesztátnézés, próba-telepítés és dev deploy nélkül; utána gyakorló elfogadás)
+   → (gyakorló telepítésben: legfeljebb két kör egy javítással, tesztátnézés, próba-telepítés és dev deploy nélkül; utána gyakorló elfogadás — nem javítható megállásnál egy kérdés: lezárás gyakorló elfogadással)
 
 # ⑩  08 — Doc-sync
 Futtasd a parancsot: `/as-doc-sync input: @specs/cycle-02-oidc-login`

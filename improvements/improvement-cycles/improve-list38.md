@@ -954,6 +954,27 @@ skip_exemptions: []
   módban nincs visszaküldés), `skills-and-agents.md` (`03a`, `04` sora), `installation.md` (gyakorló mód) — hu, en.
   Referencia-jegyzék elfogadva. Célzott futás `20261209T204042Z-targeted`: 1062 pass, 15,9 perc; `lang-parity` (alap,
   `--strict`), `product-text`, `docs-tree` zöld.
+- 2026-12-09 — `P6` kész: `training-accept.py --stopped --failure <failed-validation-NN.md>` (a rekordban
+  `stopped: true` és a hibaleírás neve; kör nélkül is — `round: null`, a közös olvasó ezt is egyezőnek veszi; rendes
+  telepítésben `exit 2`, `--failure` nélkül `exit 2`). Az olvasók: a `validate-gate-check.py` saját fejléc- és
+  ⚠-szöveggel (a megállást nevezi meg), a `cycle-status.py` ⚠ sora „lezárva gyakorló elfogadással (a validálás
+  megállt)”, és a validálás fázisa elfogadásnál kész (`DONE`); a `phase-close.py validated()` a riport nélküli, első
+  kör előtti megállás rekordját is látja (csak gyakorló telepítésben). A `pr-round.py _green_round()` változatlanul
+  a közös olvasón át enged. 8 új `ui` kulcs (hu, en). A kérdés: új `shared/training-stop-accept.md` (hu, en) — a
+  gyakorló `07` és `validate-quick-flow` megállás-ágában `INCLUDE`-dal (igen esetén a státuszok `<status:done>`, a
+  commit a PASS útja, `--result stop` nélkül), a rendes `09` és `09b` megállás-ágában `INCLUDE-TRAINING`-gel (a
+  `09`: a dev-környezet visszaállítása marad, a léptetés visszaállítása kimarad, a beolvasztás „dev-teszt nélkül
+  (gyakorló elfogadás)” sorral; a `09b`: a léptetés visszaállítása és az `after_merge --stopped` kimarad, a 3. lépés
+  jön). Eltérés a listától (mért): a `09` / `09b` feltételét a telepítő `INCLUDE-TRAINING` jelölője adja (rendes
+  telepítésben a szöveg nincs is ott), nem futás közbeni `training_mode()` kérdés — az eredmény ugyanaz, a szöveg
+  rövidebb; a `09` / `09b` validálását maga a gyakorló `07` futtatja (`kör-mappa`), így a kérdés elsőként ott hangzik
+  el, és a `09` / `09b` a már álló rekordnál nem kérdez újra. Teszt: új `training-accept/stopped` (`E8`: rendes →
+  `2`, gyakorló → rekord, a záró kapu `0` ⚠-sorokkal, a `validated()` és a `_green_round()` átenged, a
+  `cycle-status` sora; ugyanez rendes scriptekkel megáll; az első kör előtti megállás), a `T0/training-mode/<platform>`
+  a blokkot a gyakorló telepítésben megköveteli, a rendesben tiltja. Doksi: `self-healing-loops.md`, `full-flow.md`,
+  `lightweight-flow.md`, `installation.md`, `troubleshooting.md` (új sor) — hu, en; `ale-spec-directory-structure.md`
+  (a script sora, a shared sor). Referencia-jegyzék elfogadva. Célzott futás `20261209T210858Z-targeted`: 1063 pass,
+  20,5 perc; `lang-parity` (alap, `--strict`), `product-text`, `docs-tree` zöld.
 
 ## 8. Végrehajtási utasítás
 

@@ -132,7 +132,7 @@ Walking through a small task. There is **a single starting prompt** here; after 
 # ⑥  Mandatory validation
 /as-validate-quick-flow input: @specs/cycle-03_quick-flow_add-health-check
    → tests + static checks + code review, with a fix loop → PASS → tasks.md = Done
-   → (in a training installation: at most two rounds with one fix, then a training acceptance)
+   → (in a training installation: at most two rounds with one fix, then a training acceptance — on an unfixable stop one question: closing with a training acceptance)
 ```
 
 > If it turns out during the interview (②) that the task is bigger after all, the agent stops here and proposes the full flow (`01-add-cycles`) — see the "it outgrows this" branch of the [flowchart](#flowchart). The decision to switch flows is yours.

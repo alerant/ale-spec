@@ -133,7 +133,7 @@ Egy kis feladat végigvitele. Itt **egyetlen indító prompt** van; utána a flo
 # ⑥  Kötelező validálás
 /as-validate-quick-flow input: @specs/cycle-03_quick-flow_add-health-check
    → tesztek + statikus ellenőrzés + kódreview, javító hurokkal → PASS → tasks.md = Kész
-   → (gyakorló telepítésben: legfeljebb két kör egy javítással, utána gyakorló elfogadás)
+   → (gyakorló telepítésben: legfeljebb két kör egy javítással, utána gyakorló elfogadás — nem javítható megállásnál egy kérdés: lezárás gyakorló elfogadással)
 ```
 
 > Ha az interjú (②) alatt kiderül, hogy a feladat mégis nagyobb, az ágens itt megáll, és a teljes flow-t (`01-add-cycles`) javasolja — lásd a [folyamatábra](#folyamatábra) „túlnő rajta" ágát. A flow-váltás döntése a tiéd.

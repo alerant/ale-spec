@@ -298,6 +298,17 @@ def training_accepted(cycle_path, folder=rr.DEFAULT_BASE):
     return training_banner.training_accepted(cycle_path, folder)
 
 
+def stopped_acceptances(cycle_path):
+    """The stopped validations closed with the User's yes (`training-accept.py --stopped`), one line each —
+    the round folders `validate`, `dev-test`, `pr-validate`."""
+    out = []
+    for folder in (rr.DEFAULT_BASE, "dev-test", "pr-validate"):
+        rec = training_accepted(cycle_path, folder)
+        if rec and rec.get("stopped"):
+            out.append(ui("cs_stopped_accepted", folder=folder, failure=rec.get("failure") or "—"))
+    return out
+
+
 def pr_round_state(cycle_path):
     """A PR körének állapota a COMMITOLT bizonyítékból (`test-report/pr-validate/`).
 
@@ -466,7 +477,7 @@ def analyze_cycle(cycle_path):
                     verdict = "pass" if "PASS" in val_file.read_text(encoding='utf-8') else ""
                 except Exception:
                     verdict = ""
-            if "pass" in verdict and not review_open:
+            if ("pass" in verdict or training_accepted(cycle_path)) and not review_open:
                 phases.append((ui("ph_validate"), DONE))
             else:
                 phases.append((ui("ph_validate"), IN_PROGRESS))
@@ -976,6 +987,8 @@ def render_cycle_status(cycle_path):
         lines.append(f"**{ui('cs_send_back')}:** ⏸ " + ui("cs_send_back_item", id=item["id"], file=item["file"],
                      source=item["source"], target=item["target"],
                      cmd=send_back_command(item["target"], cycle_path)))
+    for line in stopped_acceptances(cycle_path):
+        lines.append(f"**{fld('f_status')}:** ⚠ {line}")
     dline = deploy_line()
     if dline:
         lines.append(f"**{ui('cs_deploy')}:** {dline}")
@@ -1098,6 +1111,8 @@ def print_cycle_phases(cycle_path):
         print(f"{BOLD}{YELLOW}⏸ {ui('cs_send_back')}:{RESET} " + ui("cs_send_back_item", id=item["id"],
               file=item["file"], source=item["source"], target=item["target"],
               cmd=send_back_command(item["target"], cycle_path)))
+    for line in stopped_acceptances(cycle_path):
+        print(f"{BOLD}{YELLOW}⚠ {line}{RESET}")
     dline = deploy_line()
     if dline:
         print(f"{BOLD}{ui('cs_deploy')}:{RESET} {dline}")

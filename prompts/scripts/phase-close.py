@@ -633,10 +633,13 @@ def validated(cycle):
     try:
         text = rr.report_path(cycle, "validate").read_text(encoding="utf-8")
     except OSError:
-        return False
-    closed = rr.closed_rounds(text)
+        text = ""
+    closed = rr.closed_rounds(text) if text else []
     if not closed:
-        return False
+        # a stop before the first round, closed with the User's yes (training installation only)
+        import training_banner
+        rec = training_banner.training_accepted(cycle, "validate")
+        return bool(rec and rec.get("stopped"))
     if closed[-1]["type"] in ("full", "support") and "pass" in closed[-1]["result"]:
         return True
     # training installation: the round limit's acceptance (or a stopped validation closed with the
