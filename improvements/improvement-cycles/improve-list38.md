@@ -847,6 +847,19 @@ skip_exemptions: []
   szándékos eltérése (8 script-fájl); az alap-futás élesben is lefutott (144 saját, 0 örökölt); a jegyzék elfogadva
   (`--type auto --level 0 --accept`, 144 telepítés, 0,9 perc). `docs-tree`, `product-text`, `lang-parity` (alap,
   `--strict`) zöld; doksi: `ale-spec-directory-structure.md` (`training_banner.py`, `training-accept.py` sora).
+- 2026-12-09 — `P1` kész: a `04` (rendes és gyakorló, hu, en) szabálya kötelező `⟂` a külön fájlba író, nem függő
+  `[RED]`/`[GREEN]` taskokra, kivétel-sorral (`<field:f_no_parallel>`, új mező-kulcs; a „csak ha valóban időt takarít
+  meg” mondat kikerült); a `lang/{hu,en}/04-write-tasks.md` mintája egy jelölt `[RED]`-hármassal (3. csoport, a
+  lefedettségi táblák soraival); `analyze-gate-check.py` `T7` (`ag_task_parallel_missing`, `Suggested`). **Mérés és
+  döntés:** a `T7` a gépen lévő 57 valódi `tasks.md`-ből 30-ban jelzett volna — 22 `[RED]`-futam (külön tesztfájlok,
+  valóban párhuzamosíthatók) és 52 `[GREEN]`-futam, ezekben gyakori a fájl-oszlopból nem látható függőség (pl. a
+  `RedisConfig` a `RedisProperties`-t használja, a `build.gradle` függősége kell a kódhoz) — a 8. szakasz megállási
+  feltétele; a Felhasználó döntése (2026-12-09): **a `T7` csak `[RED]`-futamra jelez**, a `04` szabálya marad
+  `[RED]`/`[GREEN]`-re. Új T0: `analyze-gate-check/t7-parallel-missing` (`E2`: három `[RED]` → `Suggested`; kivétel-sor,
+  jelölés, két task, közös fájl, három `[GREEN]` → nincs jelzés; soha `Must fix`). Doksi: `cycle-artifacts.md` (hu, en,
+  *Párhuzamos feladatok*: kötelező feltétel, kivétel-sor, a kapu javaslata), `quality-gates.md` (hu, en, új bekezdés),
+  `troubleshooting.md` szójegyzék (`T4`, `T7`). Tesztek: referencia-jegyzék elfogadva (144, 1,0 perc), célzott futás
+  `20261209T183521Z-targeted`: 650 pass, 5,7 perc; `lang-parity` (alap, `--strict`), `product-text`, `docs-tree` zöld.
 
 ## 8. Végrehajtási utasítás
 

@@ -46,6 +46,13 @@ _Az implementáló agent ezeket olvassa be a végrehajtás előtt._
 - [ ] T006 [CHECK] Futtasd: `pytest test/integration/cycle_NN_test.py -k ts01` — plan [P-ROUTING] — test [TS-01]
 - [ ] T007 [CHECK] Futtasd: `npm run typecheck` — plan [P-ROUTING]
 
+## <Logikai csoport 3> — plan [P-AUDIT]
+
+- [ ] T008 [RED] ... — `test/audit/login.test.ts` — plan [P-AUDIT] (belépés esemény) — test [TC-03] ⟂ T009, T010
+- [ ] T009 [RED] ... — `test/audit/logout.test.ts` — plan [P-AUDIT] (kilépés esemény) — test [TC-04] ⟂ T008, T010
+- [ ] T010 [RED] ... — `test/audit/refresh.test.ts` — plan [P-AUDIT] (frissítés esemény) — test [TC-05] ⟂ T008, T009
+- [ ] T011 [CHECK] Futtasd: `npm test -- test/audit/` — plan [P-AUDIT] — test [TC-03, TC-04, TC-05]
+
 ## Plan-lefedettség (fordított tábla)
 
 _Minden `[P-…]` ID-t viselő plan-szekció szerepel itt, a hozzá tartozó taskokkal._
@@ -54,6 +61,7 @@ _Minden `[P-…]` ID-t viselő plan-szekció szerepel itt, a hozzá tartozó tas
 |---|---|---|
 | `[P-CONFIG]` Konfigurációs rendszer | T001, T002, T003, T004 | 1 |
 | `[P-ROUTING]` Dinamikus routing | T005, T006, T007 | 2 |
+| `[P-AUDIT]` Audit-események | T008, T009, T010, T011 | 3 |
 | `[P-DOCS-ONLY]` … | — (nincs task: <indok>) | — |
 
 ## Teszt-lefedettség
@@ -65,6 +73,7 @@ _A plan minden `TS-NN` forgatókönyve és a gépi futtatási tábla minden kate
 | `TC-01` keyNamespace default | T001 | T003 | unit |
 | `TC-02` hiányzó `expiresAt` → hiba | T001 | T004 | unit |
 | `TS-01` Hideg indítású konkurencia | T005 | T006 | pytest, `implement` + `validate` |
+| `TC-03`, `TC-04`, `TC-05` audit-események | T008, T009, T010 | T011 | unit; három külön tesztfájl → `⟂` |
 | unit (gépi tábla) | — | T003, T004 | a 07 a táblából is futtatja |
 | e2e (gépi tábla) | T005 | — | `validate`-fázisú: a 07 futtatja a táblából |
 | `TS-07` Kézi SPI-ellenőrzés | — | — | nem automatizálható: kézi `[OPS]` lépés a T018-ban |

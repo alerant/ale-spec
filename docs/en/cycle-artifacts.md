@@ -374,12 +374,14 @@ If a `[GREEN]` implements **behaviour** (a function, an endpoint) and there is n
 
 #### Parallel tasks (`⟂`)
 
-**What does it mean?** The `⟂ Tkkk` at the end of a line says: this task and `Tkkk` **can be done at the same time** — the implementer (`06`) may edit the two in one step, in parallel, without waiting for one of them to finish. The marking is not mandatory: it stands only where running in parallel really saves time. Without it, the tasks are done in order, one after the other.
+**What does it mean?** The `⟂ Tkkk` at the end of a line says: this task and `Tkkk` **can be done at the same time** — the implementer (`06`) may edit the two in one step, in parallel, without waiting for one of them to finish. Without it, the tasks are done in order, one after the other.
 
-**When is it allowed?** Two conditions together:
+**When is it mandatory?** Within a group, for the `[RED]` and `[GREEN]` tasks, when two conditions hold together:
 
 1. **The file sets of the two tasks do not overlap** — no file is written by both.
 2. **There is no dependency between them** — neither uses, runs or reads what the other creates or changes now.
+
+Then the marking is **mandatory**. Leaving it out is the exception: one line goes under the group heading, with a half-sentence reason — `No parallel tasks: <reason>` (e.g. "`RedisConfig` uses `RedisProperties`"). The machine gate makes a suggestion (it does not stop) if in a group at least three consecutive `[RED]` tasks write separate files with neither a mark nor an exception line; for `[GREEN]` tasks the file column does not show a dependency, so the gate stays silent there.
 
 **The marking is mutual.** If `T012` carries `⟂ T013`, `T013` must carry `⟂ T012` too; the machine gate takes a one-way marking as an error. A task may list several partners: `⟂ T013, T014`.
 

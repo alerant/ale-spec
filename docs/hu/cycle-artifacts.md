@@ -374,12 +374,14 @@ Ha egy `[GREEN]` **viselkedést** valósít meg (egy függvény, egy végpont), 
 
 #### Párhuzamos feladatok (`⟂`)
 
-**Mit jelent?** A sor végén álló `⟂ Tkkk` azt mondja: ez a feladat és a `Tkkk` **egyszerre is elvégezhető** — az implementáló (`06`) a kettőt egy lépésben, párhuzamosan szerkesztheti, nem kell megvárnia, hogy az egyik elkészüljön. Nem kötelező jelölés: csak ott áll, ahol a párhuzamosítás valóban időt takarít meg. Jelölés nélkül a feladatok sorban, egymás után készülnek.
+**Mit jelent?** A sor végén álló `⟂ Tkkk` azt mondja: ez a feladat és a `Tkkk` **egyszerre is elvégezhető** — az implementáló (`06`) a kettőt egy lépésben, párhuzamosan szerkesztheti, nem kell megvárnia, hogy az egyik elkészüljön. Jelölés nélkül a feladatok sorban, egymás után készülnek.
 
-**Mikor szabad?** Két feltétel együtt:
+**Mikor kötelező?** Egy csoporton belül a `[RED]` és `[GREEN]` feladatok, amikor két feltétel együtt teljesül:
 
 1. **A két feladat fájlhalmaza nem fed át** — nincs olyan fájl, amelyet mindkettő ír.
 2. **Nincs köztük függőség** — egyik sem használja, futtatja vagy olvassa azt, amit a másik most hoz létre vagy módosít.
+
+Ilyenkor a jelölés **kötelező**. A kihagyás a kivétel: a csoport fejléce alá egy sor kerül, fél mondatos indokkal — `Párhuzamosítás nélkül: <indok>` (pl. „a `RedisConfig` a `RedisProperties`-t használja”). A gépi kapu javaslatot tesz (nem állít meg), ha egy csoportban legalább három egymást követő `[RED]` feladat külön fájlba ír, és se jelölés, se kivétel-sor nincs mellettük; a `[GREEN]` feladatoknál a függőséget a fájl-oszlop nem mutatja, ott a kapu nem jelez.
 
 **A jelölés kölcsönös.** Ha a `T012` mellett `⟂ T013` áll, a `T013` mellett is ott kell lennie a `⟂ T012`-nek; az egyirányú jelölést a gépi kapu hibának veszi. Egy feladat több társat is felsorolhat: `⟂ T013, T014`.
 

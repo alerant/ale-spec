@@ -372,7 +372,8 @@
       "f_source_group": "Forrás-csoport",
       "f_workdir": "Munkakönyvtár",
       "f_builds_build": "A ciklus a buildet építi",
-      "f_vs_module": "Modul"
+      "f_vs_module": "Modul",
+      "f_no_parallel": "Párhuzamosítás nélkül"
     },
     "status": {
       "draft": "Piszkozat",
@@ -3746,7 +3747,8 @@
       "se_c_run_workdir": "A modul mappája a repó gyökeréhez képest (például `frontend`); `—` = a gyökér.",
       "cc_planned_none": "Nincs tervezett (`planned`) sor: a build megvan.",
       "cc_planned_head": "{n} tervezett (`planned`) sor — az első ciklus építi meg (a terv fejlécében `{field}: igen`):",
-      "cc_h_planned": "a még meg nem épített build sorai (`planned — …`)"
+      "cc_h_planned": "a még meg nem épített build sorai (`planned — …`)",
+      "ag_task_parallel_missing": "tasks.md:{lineno} {n} egymást követő, külön fájlba író task ({tids}) `⟂` nélkül — ha nincs köztük függőség, jelöld őket párhuzamosnak (`⟂ Tkkk`, kölcsönösen); ha van, a csoport fejléce alá egy sor: `Párhuzamosítás nélkül: <indok>`"
     }
   },
   "en": {
@@ -4122,7 +4124,8 @@
       "f_source_group": "Source group",
       "f_workdir": "Working directory",
       "f_builds_build": "The cycle builds the build system",
-      "f_vs_module": "Module"
+      "f_vs_module": "Module",
+      "f_no_parallel": "No parallel tasks"
     },
     "status": {
       "draft": "Draft",
@@ -7496,7 +7499,8 @@
       "se_c_run_workdir": "The module's folder relative to the repository root (for example `frontend`); `—` = the root.",
       "cc_planned_none": "No planned (`planned`) row: the build exists.",
       "cc_planned_head": "{n} planned (`planned`) row(s) — the first cycle builds them (`{field}: yes` in the plan header):",
-      "cc_h_planned": "the rows of the build not built yet (`planned — …`)"
+      "cc_h_planned": "the rows of the build not built yet (`planned — …`)",
+      "ag_task_parallel_missing": "tasks.md:{lineno} {n} consecutive tasks writing separate files ({tids}) without `⟂` — if there is no dependency between them, mark them as parallel (`⟂ Tkkk`, both ways); if there is one, a line under the group heading: `No parallel tasks: <reason>`"
     }
   }
 }

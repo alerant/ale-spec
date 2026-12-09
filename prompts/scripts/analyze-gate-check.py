@@ -484,6 +484,58 @@ def check_parallel_symmetry(tasks_text, f):
                 f.add("T4", "04", ui("ag_task_parallel_oneway", lineno=lineno, tid=tid, peer=peer))
 
 
+TASK_PATH_RE = re.compile(r"`([^`\s]+\.[A-Za-z0-9]{1,6})`")
+PARALLEL_RUN_MIN = 3
+
+
+def _no_parallel_line(line):
+    """The group's exception line: `<field:f_no_parallel>: <reason>` (with or without bold)."""
+    clean = line.strip().lstrip("-").strip().replace("**", "").replace("*", "").replace("`", "").strip()
+    return re.match(r"^" + re.escape(fld("f_no_parallel")) + r"\s*:", clean, re.IGNORECASE) is not None
+
+
+def check_parallel_missing(tasks_text, f):
+    """T7 — a missing parallel mark (a suggestion, not a block).
+
+    In a group (`## …`), a run of at least three consecutive `[RED]` tasks, each naming its file(s),
+    the file sets pairwise disjoint, none of them marked `⟂`, and no `<field:f_no_parallel>` line in the
+    group → `Suggested`. Only `[RED]`: separate test files rarely depend on each other, while a run of
+    `[GREEN]` tasks often does (a class uses another, the code needs a build dependency) and the file
+    column does not show it — measured on 57 real task lists, most `[GREEN]` signals would be noise.
+    The rule of the tasks phase covers both markers; the gate only suggests. A dependency is not a
+    `Must fix` either way: the exception line names it."""
+    group_exempt = False
+    run = []   # (lineno, tid, marker, files, marked)
+
+    def flush():
+        if len(run) >= PARALLEL_RUN_MIN and not group_exempt and not any(r[4] for r in run):
+            files = [r[3] for r in run]
+            if all(files) and all(not (a & b) for i, a in enumerate(files) for b in files[i + 1:]):
+                f.suggest("T7", "04", ui("ag_task_parallel_missing", lineno=run[0][0],
+                                         tids=", ".join(r[1] for r in run), n=len(run)))
+        run.clear()
+
+    for lineno, line in enumerate(tasks_text.splitlines(), start=1):
+        if GROUP_HEADING_RE.match(line):
+            flush()
+            group_exempt = False
+            continue
+        if _no_parallel_line(line):
+            group_exempt = True
+            continue
+        m = TASK_LINE_RE.match(line)
+        if not m:
+            continue
+        mk = MARKER_RE.search(line)
+        marker = mk.group(1) if mk else None
+        if marker != "RED":
+            flush()
+        else:
+            files = set(TASK_PATH_RE.findall(line.split(" — plan ", 1)[0]))
+            run.append((lineno, m.group(1), marker, files, bool(PARALLEL_RE.search(line))))
+    flush()
+
+
 PLACEHOLDER_CURLY_RE = re.compile(r"(?<!\$)\{([A-Za-z][\w-]*)\}")
 PLACEHOLDER_ANGLE_RE = re.compile(r"<([A-Za-z][\w.-]*)>")
 BACKTICKED_RE = re.compile(r"`([^`]+)`")
@@ -5092,6 +5144,7 @@ def main():
         check_plan_coverage(tasks_text, known_ids, referenced, f)
         check_markers(tasks_text, f)
         check_parallel_symmetry(tasks_text, f)
+        check_parallel_missing(tasks_text, f)
         check_task_command_placeholders(tasks_text, f)
         check_required_tables(tasks_text, REQUIRED_TASKS_TABLES, f, "tasks.md")
         check_rollback_state(tasks_text, f)

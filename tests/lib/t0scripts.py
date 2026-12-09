@@ -11553,6 +11553,53 @@ def _ta_accept(ctx):
     expect(gate(gy), 1, "MF-01", problems=problems, label="egy újabb kör után a rekord elavult")
     return done(ctx, problems)
 
+# ── T7 — the missing parallel mark (a suggestion) ────────────────────────────
+
+T7_PROBE = r"""
+import importlib.util, json, sys
+sys.path.insert(0, sys.argv[1])
+spec = importlib.util.spec_from_file_location("agc", sys.argv[1] + "/analyze-gate-check.py")
+agc = importlib.util.module_from_spec(spec); spec.loader.exec_module(agc)
+from lang_keys import fld
+class F:
+    def __init__(self): self.sug, self.must = [], []
+    def add(self, rule, phase, msg): self.must.append(rule)
+    def suggest(self, rule, phase, msg): self.sug.append(rule)
+out = {}
+for name, text in json.loads(sys.stdin.read()).items():
+    f = F(); agc.check_parallel_missing(text.replace("{NOPAR}", fld("f_no_parallel")), f)
+    out[name] = {"sug": f.sug, "must": f.must}
+print(json.dumps(out))
+"""
+
+
+def _ag_t7_parallel_missing(ctx):
+    """`T7`: a group with three `[RED]` tasks into three separate files without `⟂` → one `Suggested`
+    (never a `Must fix`); the same with the exception line (`<field:f_no_parallel>: …`), or marked, or
+    with two tasks only, or a shared file, or three `[GREEN]` tasks → no signal."""
+    def group(tasks, extra=""):
+        return "## Group 1 — plan [P-A]\n" + extra + "\n" + "\n".join(tasks) + \
+            "\n- [ ] T099 [CHECK] Run: `npm test` — plan [P-A]\n"
+    red = [f"- [ ] T00{i} [RED] write test {i} — `test/t{i}.test.ts` — plan [P-A] — test [TC-0{i}]" for i in (1, 2, 3)]
+    marked = [r.replace(" — plan", " — plan").rstrip() + f" ⟂ {', '.join(f'T00{j}' for j in (1, 2, 3) if j != i)}"
+              for i, r in zip((1, 2, 3), red)]
+    shared = red[:2] + ["- [ ] T003 [RED] write test 3 — `test/t1.test.ts` — plan [P-A] — test [TC-03]"]
+    green = [r.replace("[RED]", "[GREEN]").replace("test/t", "src/m") for r in red]
+    texts = {"red3": group(red), "exempt": group(red, "**{NOPAR}:** T002 builds on T001's fixture"),
+             "marked": group(marked), "two": group(red[:2]), "shared": group(shared), "green3": group(green)}
+    r = ctx.run([sys.executable, "-c", T7_PROBE, str(SCRIPTS)], input=json.dumps(texts), timeout=60)
+    try:
+        got = json.loads(r.stdout)
+    except ValueError:
+        return Result("fail", f"probe: rc={r.returncode} {r.stderr[-300:]}")
+    problems = []
+    want = {"red3": ["T7"], "exempt": [], "marked": [], "two": [], "shared": [], "green3": []}
+    for name, sug in want.items():
+        if got[name]["sug"] != sug or "T7" in got[name]["must"]:
+            problems.append(f"{name}: suggested={got[name]['sug']} must={got[name]['must']} (expected {sug}, no Must fix)")
+    return done(ctx, problems)
+
+
 # ── the common reader of the training acceptance ─────────────────────────────
 
 # The scripts that decide from the verdict of `validate/`, `dev-test/` or `pr-validate/`: they read
@@ -11966,6 +12013,7 @@ REQUIRED_SCRIPT_CASES = ("main-ahead-check", "git-preflight", "cycle-open", "pha
 
 CASES += [
     ("validate-gate-check/training-accept", _ta_accept),
+    ("analyze-gate-check/t7-parallel-missing", _ag_t7_parallel_missing),
     ("training-accept/reader-inventory", _ta_reader_inventory),
     ("training-accept/readers-accept", _ta_readers_accept),
     ("training-round/flow", _trr_flow),

@@ -46,6 +46,13 @@ _The implementing agent reads these before execution._
 - [ ] T006 [CHECK] Run: `pytest test/integration/cycle_NN_test.py -k ts01` — plan [P-ROUTING] — test [TS-01]
 - [ ] T007 [CHECK] Run: `npm run typecheck` — plan [P-ROUTING]
 
+## <Logical group 3> — plan [P-AUDIT]
+
+- [ ] T008 [RED] ... — `test/audit/login.test.ts` — plan [P-AUDIT] (login event) — test [TC-03] ⟂ T009, T010
+- [ ] T009 [RED] ... — `test/audit/logout.test.ts` — plan [P-AUDIT] (logout event) — test [TC-04] ⟂ T008, T010
+- [ ] T010 [RED] ... — `test/audit/refresh.test.ts` — plan [P-AUDIT] (refresh event) — test [TC-05] ⟂ T008, T009
+- [ ] T011 [CHECK] Run: `npm test -- test/audit/` — plan [P-AUDIT] — test [TC-03, TC-04, TC-05]
+
 ## Plan coverage (reverse table)
 
 _Every plan section bearing a `[P-…]` ID appears here, with the tasks belonging to it._
@@ -54,6 +61,7 @@ _Every plan section bearing a `[P-…]` ID appears here, with the tasks belongin
 |---|---|---|
 | `[P-CONFIG]` Configuration system | T001, T002, T003, T004 | 1 |
 | `[P-ROUTING]` Dynamic routing | T005, T006, T007 | 2 |
+| `[P-AUDIT]` Audit events | T008, T009, T010, T011 | 3 |
 | `[P-DOCS-ONLY]` … | — (no task: <justification>) | — |
 
 ## Test coverage
@@ -65,6 +73,7 @@ _Every `TS-NN` scenario of the plan and every category of the machine-readable r
 | `TC-01` keyNamespace default | T001 | T003 | unit |
 | `TC-02` missing `expiresAt` → error | T001 | T004 | unit |
 | `TS-01` Cold-start concurrency | T005 | T006 | pytest, `implement` + `validate` |
+| `TC-03`, `TC-04`, `TC-05` audit events | T008, T009, T010 | T011 | unit; three separate test files → `⟂` |
 | unit (run table) | — | T003, T004 | 07 also runs it from the table |
 | e2e (run table) | T005 | — | `validate`-phase: 07 runs it from the table |
 | `TS-07` Manual SPI check | — | — | cannot be automated: a manual `[OPS]` step in T018 |
