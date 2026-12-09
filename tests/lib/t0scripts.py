@@ -8470,6 +8470,15 @@ for c in cases:
     elif c["check"] == "tls":
         open("conventions.md", "w", encoding="utf-8").write(c["conv"])
         agc.check_tls_connections(text, "conventions.md", f, plan_only=True)
+    elif c["check"] == "tls_mark":
+        open("conventions.md", "w", encoding="utf-8").write(c["conv"])
+        sugg = []
+        f.suggest = lambda rule, phase, msg: sugg.append([rule, phase, msg])
+        agc.check_tls_connections(text, "conventions.md", f, plan_only=c.get("plan_only", False))
+        f.items.extend([["s:" + r, p, m] for r, p, m in sugg])
+    elif c["check"] == "ts5":
+        agc.check_test_scenarios(c["spec"].format(dod=sec("definition_of_done")), text, f)
+        agc.check_coverage_chain(c["spec"].format(dod=sec("definition_of_done")), text, "", set(), f, plan_only=True)
     elif c["check"] == "ph3":
         open("conventions.md", "w", encoding="utf-8").write(c["conv"])
         agc.check_dev_test_presence(text, "conventions.md", f)
@@ -8529,6 +8538,68 @@ def _l37_deploy_tls(ctx):
         problems.append(f"`Ciklusvégi dev-teszt: nem` mellett PH3 / EV12 jelez: {rules[5]}")
     if "PH3" not in rules[6] or "EV12" not in rules[6]:
         problems.append(f"`Ciklusvégi dev-teszt: igen` mellett nincs PH3 + EV12: {rules[6]}")
+    return done(ctx, problems)
+
+
+# ── a jelölések (improve-list37 negyedik rész): TLS „nem tesztelhető”, „cikluson kívül” DoD, EV10 üzenet,
+#    a 03b helyben javított spec-je friss bélyeggel ──────────────────────────────────────────────────────────
+
+L37_TLS_ROWS = ("## {environment_coords}\n\n**Cél-környezet:** lokális\n\n### {plan_tls_connections}\n\n"
+                "| Azonosító | Kliens | Cél (host:port) | Helyben | Telepítéskori forrás |\n|---|---|---|---|---|\n"
+                "| TLS-01 | app | api.local:8443 | {cell} | — |\n\nA cím: https://api.local:8443/v1\n")
+L37_SPEC = ("# Spec\n\n## {dod}\n\n- [ ] **DoD-01** — a válasz 200\n"
+            "- [ ] **DoD-02** — a CI zöld a fő ágon {mark}\n")
+
+
+def _l37_marks(ctx):
+    secs = ["environment_coords", "plan_tls_connections"]
+    conv = conventions(https="igen")
+    plan_ts = "# Terv\n\n## {plan_test_scenarios}\n\n### TS-01 — a válasz (DoD-01)\n\n**Mit tesztelünk:** a végpont kétszázat ad vissza a kérésre\n"
+    cases = [
+        {"check": "tls_mark", "secs": secs, "conv": conv, "plan_only": True, "msg": True,
+         "plan": L37_TLS_ROWS.replace("{cell}", "— (nem tesztelhető: a platform saját komponense)")},
+        {"check": "tls_mark", "secs": secs, "conv": conv, "plan_only": True, "msg": True,
+         "plan": L37_TLS_ROWS.replace("{cell}", "— (nem tesztelhető: )")},
+        {"check": "tls_mark", "secs": secs, "conv": conv, "msg": True, "plan": L37_TLS_ROWS.replace("{cell}", "—")},
+        {"check": "tls_mark", "secs": secs, "conv": conv, "msg": True,
+         "plan": L37_TLS_ROWS.replace("{cell}", "— (nem tesztelhető: a platform saját komponense)")},
+        {"check": "ts5", "msg": True, "secs": ["plan_test_scenarios"],
+         "spec": L37_SPEC.replace("{mark}", "[cikluson kívül: CI]"), "plan": plan_ts},
+        {"check": "ts5", "msg": True, "secs": ["plan_test_scenarios"], "spec": L37_SPEC.replace("{mark}", ""), "plan": plan_ts},
+    ]
+    r, out = _ag_probe(ctx, cases)
+    problems = []
+    if out is None:
+        return done(ctx, [f"a próba nem futott: {(r.stdout + r.stderr)[-400:]}"])
+    rules = [[x[0] for x in o] for o in out]
+    if any(x in ("HT2", "HT3", "s:HT3") for x in rules[0]):
+        problems.append(f"a jelölt TLS-sor pár-javaslatot / hibát kap: {out[0]}")
+    if "HT2" not in rules[1]:
+        problems.append(f"az ok nélküli jelölés nem Must fix (HT2): {out[1]}")
+    if "s:HT3" not in rules[2]:
+        problems.append(f"a `--plan-code-only` mód a jelöletlen `—` cellára nem javasol: {out[2]}")
+    if rules[3]:
+        problems.append(f"a jelölt sor a `--plan-code-only` módban jelez: {out[3]}")
+    dod2 = lambda o: [x for x in o if x[0] in ("TS5", "C1", "C3") and "DoD-02" in x[2]]
+    if dod2(out[4]):
+        problems.append(f"a „cikluson kívül” pont forgatókönyvet / lefedést kér: {dod2(out[4])}")
+    if not any(x[0] == "TS5" for x in dod2(out[5])):
+        problems.append(f"a jelöletlen DoD-02 TS5 nélkül átment: {out[5]}")
+    # EV10: az üzenet megnevezi a kézi, helyi CLI-s kivételt
+    keys = json.loads((SCRIPTS.parent / "lang" / "status-keys.json").read_text(encoding="utf-8"))
+    ev10 = [v for grp in keys.values() for g in grp.values() if isinstance(g, dict) for k, v in g.items() if k == "ag_ev10"]
+    if len(ev10) != 2 or not all("[local]" in v and "CHECK" in v for v in ev10):
+        problems.append("az `ag_ev10` üzenete nem nevezi meg a kézi, helyi CLI-s `[local]` kivételt")
+    # dod-check: a jelölt pont „cikluson kívül” sor, bizonyíték nélkül sem bukik
+    c = "specs/cycle-01-x"
+    spec = ("# Spec\n\n## Definition of done\n\n- [ ] **DoD-01** — a\n      · _bizonyíték:_ `manual: kézi ellenőrzés`\n"
+            "- [ ] **DoD-02** — b [cikluson kívül: CI]\n")
+    rd = f"{c}/test-report/validate/round-01"
+    root = project(ctx, conventions(), files={f"{c}/spec.md": spec, f"{rd}/results.json": "{}"})
+    r = script(ctx, "dod-check.py", c, "--round-dir", rd, cwd=root)
+    line = next((ln for ln in ((r.stdout or "") + (r.stderr or "")).splitlines() if "DoD-02" in ln), "")
+    if "cikluson kívül" not in line:
+        problems.append(f"a dod-check nem írja ki a „cikluson kívül” sort: {line!r}")
     return done(ctx, problems)
 
 
@@ -10942,6 +11013,7 @@ CASES = [
     ("run-tests/product-change-conventions-other-section", _pc_conventions_other_section),
     ("run-tests/dev-deploy-dev-test-folder", _dd_dev_test_folder),
     ("analyze-gate-check/l37-deploy-tls", _l37_deploy_tls),
+    ("analyze-gate-check/l37-marks", _l37_marks),
     ("run-tests/dev-deploy-attempt-block", _dd_attempt_block),
     ("run-tests/deploy-failure-no-rollback", _dd_deploy_failure_no_rollback),
     ("validate-gate-check/dev-deploy-expected", _vg_dev_deploy_expected),
