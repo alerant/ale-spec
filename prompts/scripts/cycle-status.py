@@ -294,14 +294,8 @@ def training_accepted(cycle_path, folder=rr.DEFAULT_BASE):
     Ilyenkor a nyitott tétel nem tartja `IN PROGRESS`-ben a validálást — a ciklus a szabály
     szerint már továbblépett (doc-sync, merge), és a ✗ sorok a záró kapuban is
     figyelmeztetéssé váltak."""
-    import importlib.util
-    path = Path(__file__).resolve().parent / "training-accept.py"
-    if not path.is_file():
-        return None
-    spec = importlib.util.spec_from_file_location("training_accept", path)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod.active(cycle_path, folder)
+    import training_banner
+    return training_banner.training_accepted(cycle_path, folder)
 
 
 def pr_round_state(cycle_path):

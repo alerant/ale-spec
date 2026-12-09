@@ -52,6 +52,38 @@ def training_mode(here=HERE):
     return isinstance(data, dict) and data.get("training_mode") is True
 
 
+ACCEPT_RECORD = "training-accept.json"
+
+
+def training_accepted(cycle, folder="validate", here=HERE):
+    """The training acceptance of a round folder (`test-report/<folder>/training-accept.json`,
+    written by `training-accept.py`), or None.
+
+    The one reader every gate uses: a script that decides from the verdict of `validate/`,
+    `dev-test/` or `pr-validate/` asks this function, it does not load the record itself. Not in a
+    training installation → always None. The record holds for the last closed round it was written
+    for; after a newer round the gate is strict again."""
+    if not training_mode(here):
+        return None
+    path = Path(cycle) / "test-report" / folder / ACCEPT_RECORD
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(data, dict):
+        return None
+    try:
+        import round_report as rr
+        report = rr.report_path(Path(cycle), folder)
+        closed = rr.closed_rounds(report.read_text(encoding="utf-8")) if report.is_file() else []
+    except Exception:
+        closed = []
+    last = closed[-1]["num"] if closed else None
+    if data.get("round") != last:
+        return None
+    return data
+
+
 def banner_block():
     """A blokk a projekt nyelvén, utána egy üres sor."""
     try:

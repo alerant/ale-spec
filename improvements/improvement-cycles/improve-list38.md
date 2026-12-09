@@ -834,6 +834,19 @@ skip_exemptions: []
   új `targeted/reasons` túl szigorú volt, javítva), utána a célzott futás `20261209T175533Z-targeted`: 569 pass,
   4,3 perc; az alap-futás kézi próbája a `d2e1eb29`-en lefutott (két kitalált bukás → „saját”); `docs-tree-check`,
   `product-text-check`, `lang-parity --strict` zöld.
+- 2026-12-09 — `P5` kész: `training_banner.training_accepted(cycle, folder)` a gyakorló elfogadás egyetlen olvasója;
+  a `cycle-status.py` és a `validate-gate-check.py` másolt betöltője helyett ezt hívja, a `training-accept.py`
+  `active()`-ja rá delegál, a `phase-close.py validated()` és a `pr-round.py _green_round()` (rajta át a
+  `fresh_decision` és a `skip`) elfogadás mellett zöldnek látja a körkorlát utáni ciklust — a 2.4 rés zárva. **Mért:** a
+  `training-round.py` nem olvas ítéletet, csak a `training-accept.py`-t hívja íróként (alfolyamat), ezért ott nincs
+  átírandó olvasó. A `08` és a `09` (hu, en) státusz-kapuja egy sorral mondja ki a gyakorló elfogadást és a közös
+  olvasót. Új T0: `training-accept/reader-inventory` (`E9`: a terméken zöld, egy visszatett saját betöltővel piros;
+  kivételek indokkal: `round_report.py`, `training-accept.py`, `contract-guard.py`, `training_banner.py`) és
+  `training-accept/readers-accept` (`E10`: a `validated()` és a `_green_round()` elfogadás előtt nem, után igen,
+  éles scriptekkel nem). Célzott futás `20261209T180331Z-targeted`: 443 pass, 144 fail — mind a referencia-jegyzék
+  szándékos eltérése (8 script-fájl); az alap-futás élesben is lefutott (144 saját, 0 örökölt); a jegyzék elfogadva
+  (`--type auto --level 0 --accept`, 144 telepítés, 0,9 perc). `docs-tree`, `product-text`, `lang-parity` (alap,
+  `--strict`) zöld; doksi: `ale-spec-directory-structure.md` (`training_banner.py`, `training-accept.py` sora).
 
 ## 8. Végrehajtási utasítás
 

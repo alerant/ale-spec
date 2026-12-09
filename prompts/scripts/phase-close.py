@@ -635,7 +635,14 @@ def validated(cycle):
     except OSError:
         return False
     closed = rr.closed_rounds(text)
-    return bool(closed) and closed[-1]["type"] in ("full", "support") and "pass" in closed[-1]["result"]
+    if not closed:
+        return False
+    if closed[-1]["type"] in ("full", "support") and "pass" in closed[-1]["result"]:
+        return True
+    # training installation: the round limit's acceptance (or a stopped validation closed with the
+    # User's yes) lets the cycle go on with the open items — the common reader decides
+    import training_banner
+    return bool(training_banner.training_accepted(cycle, "validate"))
 
 
 def emit(links, command, link_key, note_key=None, note_args=None, extra=None, reminder=None):

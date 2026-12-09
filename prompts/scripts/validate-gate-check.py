@@ -142,14 +142,10 @@ class Report:
 
 
 def training_accepted(cycle, folder):
-    """A gyakorló elfogadás rekordja az utolsó lezárt körre (csak gyakorló telepítésben), vagy None."""
-    import importlib.util
-    spec = importlib.util.spec_from_file_location("training_accept", Path(__file__).resolve().parent / "training-accept.py")
-    if spec is None or not (Path(__file__).resolve().parent / "training-accept.py").is_file():
-        return None
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod.active(cycle, folder)
+    """A gyakorló elfogadás rekordja az utolsó lezárt körre (csak gyakorló telepítésben), vagy None —
+    the common reader."""
+    import training_banner
+    return training_banner.training_accepted(cycle, folder)
 
 
 def split_sections(text):

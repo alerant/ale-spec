@@ -78,6 +78,7 @@ Your working files:
    - the status of `tasks.md`: `<status:done>`
    - the status of `plan.md`: `<status:done>`
    - the status of `spec.md`: `<status:done>`
+   - in a training installation the validation can also close with a training acceptance (with open items): the status is `<status:done>` then too, `cycle-status.py` shows the validation as done, the open items stay as ⚠ lines — the gates know this from one common reader (`training_banner.py`); do not read or write the record (`training-accept.json`) by hand
 
    If any of them is not `<status:done>` (e.g. it is still `<status:ready_for_validate>` or a reset `<status:draft>`), the validation has not run successfully yet — return to phase `07`.
 

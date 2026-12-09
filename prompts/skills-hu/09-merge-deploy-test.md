@@ -81,6 +81,7 @@ Ez a folyamat **9. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3-plan �
 3. **Státusz-kapu:** a validálás PASS esetén `<status:done>`-re állítja a ciklus dokumentumainak státuszát. Ellenőrizd:
    - `tasks.md` státusza: `<status:done>` — és **nincs rajta `[validate-loop]` marker** (a marker megrekedt hurkot jelent)
    - teljes flow-ban a `plan.md` és a `spec.md` státusza is `<status:done>` (quick-flow ciklusban ez a pont kimarad: ott a `tasks.md` státusza a belépő kapu)
+   - gyakorló telepítésben a validálás gyakorló elfogadással is lezárulhat (nyitott tételekkel): ilyenkor is `<status:done>` a státusz, a `cycle-status.py` a validálást késznek mutatja, a nyitott tételek ⚠ sorként maradnak — ezt a kapuk egyetlen közös olvasóból (`training_banner.py`) tudják, a rekordot (`training-accept.json`) kézzel ne olvasd és ne írd
 
    Ha bármelyik nem `<status:done>`, a validálás még nem futott le sikeresen — térj vissza a `07` fázishoz (quick-flow ciklusban: `/as-validate-quick-flow`).
 

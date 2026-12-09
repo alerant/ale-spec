@@ -11553,6 +11553,108 @@ def _ta_accept(ctx):
     expect(gate(gy), 1, "MF-01", problems=problems, label="egy újabb kör után a rekord elavult")
     return done(ctx, problems)
 
+# ── the common reader of the training acceptance ─────────────────────────────
+
+# The scripts that decide from the verdict of `validate/`, `dev-test/` or `pr-validate/`: they read
+# the round report (`rr.closed_rounds`, `rr.report_path(`) or keep their own `last_closed_round`.
+# Each must ask `training_banner.training_accepted`; nobody may load `training-accept.py` itself.
+VERDICT_READER_RE = re.compile(r"\brr\.(?:closed_rounds|report_path)\(|^def last_closed_round\b", re.MULTILINE)
+OWN_LOADER_RE = re.compile(r"training-accept\.py[\"']\s*\)|spec_from_file_location\([^)]*training.accept")
+# named exceptions, with the reason
+READER_EXCEPTIONS = {
+    "round_report.py": "the definition of the report reader itself",
+    "training-accept.py": "the writer of the record (its `active()` delegates to the common reader)",
+    "contract-guard.py": "the contract guard compares review IDs of the rounds, it does not judge a verdict",
+    "training_banner.py": "the common reader itself",
+}
+
+
+def reader_inventory_problems(scripts_dir):
+    """The verdict readers that bypass the common reader, and the own loaders of the record."""
+    problems = []
+    for path in sorted(Path(scripts_dir).glob("*.py")):
+        text = path.read_text(encoding="utf-8")
+        if OWN_LOADER_RE.search(text) and path.name != "training-round.py":
+            problems.append(f"{path.name}: loads training-accept.py itself — use training_banner.training_accepted")
+        if path.name in READER_EXCEPTIONS:
+            continue
+        if VERDICT_READER_RE.search(text) and "training_banner.training_accepted" not in text:
+            problems.append(f"{path.name}: decides from a round verdict without training_banner.training_accepted")
+    return problems
+
+
+def _ta_reader_inventory(ctx):
+    """The reader inventory: every script that decides from a round verdict calls
+    `training_banner.training_accepted`, and no script loads `training-accept.py` itself — green
+    on the product; red on a copy where one reader gets its own loader back."""
+    problems = [f"product: {p}" for p in reader_inventory_problems(SCRIPTS)]
+    copy = ctx.workdir / "scripts"
+    shutil.copytree(SCRIPTS, copy, ignore=shutil.ignore_patterns("__pycache__"))
+    target = copy / "phase-close.py"
+    text = target.read_text(encoding="utf-8").replace("training_banner.training_accepted", "_own_accept")
+    text += ("\n\ndef _own_accept(cycle, folder):\n    import importlib.util\n"
+             "    spec = importlib.util.spec_from_file_location(\"ta\", HERE / \"training-accept.py\")\n"
+             "    return spec\n")
+    target.write_text(text, encoding="utf-8")
+    bad = reader_inventory_problems(copy)
+    if not any("phase-close.py" in b for b in bad):
+        problems.append(f"an own loader put back into phase-close.py was not caught: {bad}")
+    return done(ctx, problems)
+
+
+def _ta_readers_accept(ctx):
+    """After the training acceptance at the round limit (the last closed round FAIL), the readers
+    that judge the verdict see the cycle as validated: `phase-close.py validated()` (the
+    synchronize-cycle branch) and `pr-round.py _green_round()`; with the normal scripts the same
+    tree is not validated."""
+    problems = []
+    cyc = "specs/cycle-01-x"
+    root = project(ctx, conventions(), cycle="cycle-01-x")
+    gy, normal = _ta_tools(ctx, True), _ta_tools(ctx, False)
+    env = dict(os.environ, **GIT_ENV)
+    for k in CI_ENV_KEYS:
+        env.pop(k, None)
+    run = lambda tools, name, *a: ctx.run([sys.executable, str(tools / name), *a], cwd=root, env=env,  # noqa: E731
+                                          stdin_devnull=True, timeout=120)
+    report = f"{cyc}/test-report/validate/validation-report.md"
+    expect(run(gy, "round-log.py", "open", report, "--type", "full", "--timestamp", "2026-12-01 10:01"), 0,
+           problems=problems, label="open the round")
+    rd = root / cyc / "test-report" / "validate" / "round-01"
+    rd.mkdir(parents=True, exist_ok=True)
+    (rd / "close.json").write_text(json.dumps({"steps": [], "findings": [
+        {"id": "MF-01", "severity": "Must fix", "what": "x — src/a.py:1", "state": "new"}],
+        "decision": "FAIL"}), encoding="utf-8")
+    (rd / "results.json").write_text(json.dumps({"commit": "abc1234"}), encoding="utf-8")
+    expect(run(gy, "round-log.py", "close", report, "--result", "FAIL", "--timestamp", "2026-12-01 10:11",
+               "--findings-file", str(rd / "close.json")), 0, problems=problems, label="close the round")
+
+    probe = ("import importlib.util, sys; from pathlib import Path\n"
+             "tools = Path(sys.argv[1]); sys.path.insert(0, str(tools))\n"
+             "def load(n):\n"
+             "    spec = importlib.util.spec_from_file_location(n.replace('-', '_'), tools / n)\n"
+             "    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); return m\n"
+             "pc = load('phase-close.py'); pr = load('pr-round.py')\n"
+             "c = Path(sys.argv[2]); last, data, commit, why = pr._green_round(c)\n"
+             "print('validated=%s green_commit=%s' % (pc.validated(c), commit))\n")
+
+    def readers(tools):
+        r = ctx.run([sys.executable, "-c", probe, str(tools), cyc], cwd=root, env=env, stdin_devnull=True,
+                    timeout=120)
+        return r.stdout.strip() + r.stderr.strip()[-300:]
+    before = readers(gy)
+    if "validated=False green_commit=None" not in before:
+        problems.append(f"before the acceptance (training): {before}")
+    expect(run(gy, "training-accept.py", cyc, "--item", "MF-01", "--reason", "round limit", "--timestamp",
+               "2026-12-01 10:20"), 0, problems=problems, label="the acceptance")
+    after = readers(gy)
+    if "validated=True green_commit=abc1234" not in after:
+        problems.append(f"after the acceptance (training): {after}")
+    plain = readers(normal)
+    if "validated=False green_commit=None" not in plain:
+        problems.append(f"after the acceptance (normal scripts): {plain}")
+    return done(ctx, problems)
+
+
 def _trr_flow(ctx):
     """A gyakorló kör-futtató (`training-round.py`): éles telepítésben minden alparancsa `exit 2`;
     gyakorló telepítésben a `close` a kör gépi adataiból és a review-ból zár — bukott teszt és `MF-01`
@@ -11864,6 +11966,8 @@ REQUIRED_SCRIPT_CASES = ("main-ahead-check", "git-preflight", "cycle-open", "pha
 
 CASES += [
     ("validate-gate-check/training-accept", _ta_accept),
+    ("training-accept/reader-inventory", _ta_reader_inventory),
+    ("training-accept/readers-accept", _ta_readers_accept),
     ("training-round/flow", _trr_flow),
     ("training-round/green", _trr_green),
     ("training-round/escalation", _trr_escalation),

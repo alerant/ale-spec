@@ -49,16 +49,9 @@ def last_closed_round(cycle, folder):
 
 
 def active(cycle, folder, here=HERE):
-    """A rekord, ha gyakorló telepítésben az utolsó lezárt körre szól; egyébként None."""
-    if not training_banner.training_mode(here):
-        return None
-    try:
-        data = json.loads(record_path(cycle, folder).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return None
-    if not isinstance(data, dict) or data.get("round") != last_closed_round(cycle, folder):
-        return None
-    return data
+    """The record, if it holds (training installation, the last closed round) — the common
+    reader, `training_banner.training_accepted`."""
+    return training_banner.training_accepted(cycle, folder, here)
 
 
 def main(argv=None):

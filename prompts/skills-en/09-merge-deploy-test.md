@@ -81,6 +81,7 @@ This is **phase 9 of the process (0–9)**: 0-init · 1-cycles · 2-spec · 3-pl
 3. **Status gate:** on a PASS the validation sets the status of the cycle's documents to `<status:done>`. Check:
    - the status of `tasks.md`: `<status:done>` — and **no `[validate-loop]` marker** on it (the marker means a stuck loop)
    - in the full flow the status of `plan.md` and `spec.md` is also `<status:done>` (in a quick-flow cycle this point is skipped: there the status of `tasks.md` is the entry gate)
+   - in a training installation the validation can also close with a training acceptance (with open items): the status is `<status:done>` then too, `cycle-status.py` shows the validation as done, the open items stay as ⚠ lines — the gates know this from one common reader (`training_banner.py`); do not read or write the record (`training-accept.json`) by hand
 
    If any of them is not `<status:done>`, the validation has not run successfully — go back to phase `07` (in a quick-flow cycle: `/as-validate-quick-flow`).
 

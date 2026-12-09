@@ -78,6 +78,7 @@ A munkafájljaid:
    - `tasks.md` státusza: `<status:done>`
    - `plan.md` státusza: `<status:done>`
    - `spec.md` státusza: `<status:done>`
+   - gyakorló telepítésben a validálás gyakorló elfogadással is lezárulhat (nyitott tételekkel): ilyenkor is `<status:done>` a státusz, a `cycle-status.py` a validálást késznek mutatja, a nyitott tételek ⚠ sorként maradnak — ezt a kapuk egyetlen közös olvasóból (`training_banner.py`) tudják, a rekordot (`training-accept.json`) kézzel ne olvasd és ne írd
 
    Ha bármelyik nem `<status:done>` (pl. még `<status:ready_for_validate>` vagy visszaállított `<status:draft>`), a validálás még nem futott le sikeresen — térj vissza a `07` fázishoz.
 
