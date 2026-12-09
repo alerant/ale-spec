@@ -1898,11 +1898,7 @@ def check_tls_connections(plan_text, conventions_path, f, plan_only=False):
         return
     col_target = next((h for h in header if h.lower().startswith(fld("f_tls_target").lower().split(" (")[0])), None)
     col_src = next((h for h in header if h.lower() == fld("f_tls_deploy_source").lower()), None)
-    for row, no in zip(rows, nums):
-        empty = [h for h in header if not (row.get(h) or "").strip()]
-        if empty:
-            f.add("HT2", "03", ui("ag_tls_empty_cell", no=no, table=table)
-                  + ", ".join(f"`{h}`" for h in empty) + ui("ag_tls_empty_cell_tail"))
+    # a nem releváns cella lehet üres vagy `—` (a tábla marad, a cellák nem kötelezőek)
     listed = " ".join((r.get(col_target) or "") for r in rows).lower() if col_target else ""
     for target, no in sorted(targets.items(), key=lambda kv: kv[1]):
         host = target.split(":")[0]
@@ -1926,7 +1922,7 @@ def check_tls_connections(plan_text, conventions_path, f, plan_only=False):
             ids.append(m.group(0))
         else:
             # azonosító nélküli sor kikerülné a pozitív/negatív pár ellenőrzését
-            f.add("HT3", "03", ui("ag_tls_no_id", no=no, table=table, v1=fld('f_tls_ref')))
+            f.suggest("HT3", "03", ui("ag_tls_no_id", no=no, table=table, v1=fld('f_tls_ref')))
     refs = {}
     ref_re = re.compile(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_tls_ref")) + r":\*\*[ \t]*`?(TLS-\d{2})`?\s*(\S+)",
                         re.IGNORECASE)
@@ -1942,7 +1938,7 @@ def check_tls_connections(plan_text, conventions_path, f, plan_only=False):
         have = refs.get(tid, set())
         missing = [w for w, k in ((ui("ag_tls_positive"), "pos"), (ui("ag_tls_negative"), "neg")) if k not in have]
         if missing:
-            f.add("HT3", "03b", ui("ag_tls_no_ts", table=table, tid=tid) + ui("ag_and").join(missing)
+            f.suggest("HT3", "03b", ui("ag_tls_no_ts", table=table, tid=tid) + ui("ag_and").join(missing)
                   + ui("ag_tls_no_ts_tail", v1=fld('f_tls_ref'), tid=tid))
 
 
@@ -2017,6 +2013,22 @@ KO1_PLACEHOLDER_RE = re.compile(
     r"|(?<![\w-])(?:TODO|TBD|FIXME|XXX)(?![\w-])"
     r"|(?<![\w-])(?:pl\.\s*)?<\.\.\.>"
 )
+
+
+def check_no_running_env(plan_text, f):
+    """C6 (KO1) a `--plan-only` módban: a `nincs futó környezet ebben a ciklusban` sor csak akkor áll meg, ha a gépi
+    tábla egyetlen sora sem fut címmel (nem lokális `Környezet`, vagy `http(s)://` cím a parancsban)."""
+    from doc_parsers import no_running_env
+    if not no_running_env(plan_text):
+        return
+    for row in table_rows(plan_text, sec("machine_run_table")):
+        cat = row[0] if row else "?"
+        env = row[7] if len(row) > 7 else ""
+        cmd = row[3] if len(row) > 3 else ""
+        if (env.strip() and not _env_is_local(env)) or re.search(r"https?://", cmd):
+            f.add("C6", "03", ui("ag_ko1_no_env_but_running", cat=cat, v1=sec("environment_coords"),
+                                 v2=st("no_running_env")))
+            return
 
 
 def check_env_coordinates(plan_text, f):
@@ -3373,7 +3385,8 @@ def check_target_environment(plan_text, f, code_only=False):
     """
     coords = section_body(plan_text, sec("environment_coords"))
     target, target_is_local_only = _target_env(plan_text)
-    if not target:
+    from doc_parsers import no_running_env
+    if not target and not no_running_env(plan_text):
         f.add("EV1", "03", ui("ag_ev1_missing", v1=sec('environment_coords'), v2=fld('f_target_env')))
     if code_only:
         return
@@ -3586,9 +3599,20 @@ def dev_test_declared_none(plan_text):
     return True, bool(reason) and not RC_PLACEHOLDER_RE.match(reason) and reason not in ("…", "...")
 
 
+def _cycle_dev_test_on(conventions_path):
+    """A `Ciklusvégi dev-teszt: igen` (és `ready` deploy) — csak ekkor telepít és dev-tesztel a PR nélküli ciklusvég."""
+    from doc_parsers import deploy_state
+    try:
+        return bool(deploy_state(Path(conventions_path).read_text(encoding="utf-8")).get("cycle_dev_test_run"))
+    except (OSError, TypeError):
+        return False
+
+
 def check_dev_test_presence(plan_text, conventions_path, f):
-    """PH3 — PR nélküli projektben, `ready` deploy mellett van mit futtatni a ciklusvégen."""
-    if _pr_submission_on(conventions_path) or not deploy_command(conventions_path):
+    """PH3 — PR nélküli projektben, `ready` deploy és `Ciklusvégi dev-teszt: igen` mellett van mit futtatni a
+    ciklusvégen."""
+    if _pr_submission_on(conventions_path) or not deploy_command(conventions_path) \
+            or not _cycle_dev_test_on(conventions_path):
         return
     for row in table_rows(plan_text, sec("machine_run_table")):
         phases, ok, _legacy = _phase_set(row[8] if len(row) > 8 else "")
@@ -3636,8 +3660,10 @@ def check_dev_test_env(plan_text, f):
 # dev-test sorok futnak utána), mégsem állt egyik ciklus tervében sem. WARN, nem FAIL: a
 # hiány nem mindig hiba. PR-es úton nem kötelező (ott a telepítés a projekt CI/CD-jéé).
 def check_deployment_subsection(plan_text, conventions_path, f):
-    """EV12 — a `Telepítés` alszakasz megléte PR nélküli, deploy-szekciós projektben."""
-    if _pr_submission_on(conventions_path) or not deploy_command(conventions_path):
+    """EV12 — a `Telepítés` alszakasz megléte PR nélküli, deploy-szekciós projektben, `Ciklusvégi dev-teszt: igen`
+    mellett."""
+    if _pr_submission_on(conventions_path) or not deploy_command(conventions_path) \
+            or not _cycle_dev_test_on(conventions_path):
         return
     coords = section_body(plan_text, sec("environment_coords"))
     if re.search(r"^#{3,4}\s*" + re.escape(sec("plan_deployment")), coords or "", re.MULTILINE):
@@ -4992,6 +5018,8 @@ def main():
     check_http_everywhere(spec_text, plan_text, Path(args.conventions), f)
     check_tls_connections(plan_text, Path(args.conventions), f, plan_only=not code_only)
     check_env_coordinates(plan_text, f)
+    if not code_only:
+        check_no_running_env(plan_text, f)
     # SRC1: a `--plan-code-only` (a 03a) a kód-felet, a `--plan-only` (a 03b) a két terv-felet, a
     # teljes futás (a 05) a spec-et is
     check_source_sections(cycle, {"spec.md": spec_text, "plan.md": plan_text,

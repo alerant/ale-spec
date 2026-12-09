@@ -841,6 +841,13 @@ def deploy_state(conventions_text):
             "cycle_dev_test": cycle_dev_test, "cycle_dev_test_run": cycle_dev_test and state == "ready"}
 
 
+def no_running_env(plan_text):
+    """Igaz, ha a terv `Környezeti koordináták` szakasza a `nincs futó környezet ebben a ciklusban` sort hordozza: a
+    ciklus semmit nem futtat címmel, a koordináta-tábla ilyenkor nem kell."""
+    body = section_body(plan_text or "", sec("environment_coords")) or ""
+    return st("no_running_env").lower() in body.lower()
+
+
 def _cycle_dev_test(body):
     """A `Ciklusvégi dev-teszt` mező: igaz, ha `igen` / `yes`. Hiányzó mező = `nem`
     (a régi formátumot a formátum-kapu állítja meg, nem ez)."""
