@@ -153,7 +153,7 @@ python3 tests/run-framework-test.py --type auto --level 0 --accept              
 TESTMO_TOKEN="$(sed -n 's/^TESTMO_TOKEN=//p' secrets/testmo-api-key)" python3 tests/run-framework-test.py --testmo-live   # the live Testmo branch (6.6)
 ```
 
-**The tests do not write into the real repo:** with `--path` the installer does not write the `history` (only an interactively given target folder goes into it), T0's reference comparison extracts the old state from `git archive`, without worktree registration; bats and Pester install from a copy of the source; the end-to-end run builds its project in a temporary folder.
+**The tests do not write into the real repo:** every installation writes the `history` list, a `--path` run too, so the runner, the bats/Pester setup and the T0 layout set `ALESPEC_NO_HISTORY=1` (a test that needs the list unsets it, in a copy of the source; `install-helper/history-real-file` checks that the real file stays unchanged), T0's reference comparison extracts the old state from `git archive`, without worktree registration; bats and Pester install from a copy of the source; the end-to-end run builds its project in a temporary folder.
 
 `--type` is a manual run — a human can start it too, for example before a release or after a suspicious bug. The narrowing switches (`--level 0|1|1p|e2e`; `--skill` — steps of the end-to-end run: the named skill with its ancestors; `--model` — the model of the end-to-end run instead of Haiku, for diagnosis; `--prompt-lang`, `--project-lang` — the T0/T1 matrix) are only for developing the test suite; then the run's type is `dev`, and it does not count for closing a round.
 
