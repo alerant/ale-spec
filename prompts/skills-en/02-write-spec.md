@@ -307,6 +307,8 @@ _Verifiable, checkable conditions. Every item should be concrete and unambiguous
 
 > **The `DoD-NN` identifier is mandatory and stable (DI1).** Every DoD item gets its own, consecutive identifier (`DoD-01`, `DoD-02`, …), and this identifier **never changes** during the cycle — `07-validate` logs the failed DoD items into the failure counter and into the table of the round under this name, and counts the 3-attempt stop under this name. If an item is inserted later, it gets the next free number (do not renumber the list); if an item is deleted, its number cannot be reused. With a paraphrased DoD item or one without an identifier, the stopping mechanism of the loop breaks silently.
 
+> **An item outside the cycle.** The cycle lasts until the local validation (`07`). If a DoD item can only be proven after the merge or the deploy (a running environment, the release process), mark it in the line of the item while writing: `- [ ] **DoD-NN** — <condition> [outside the cycle: <who verifies — CI / release / by hand>]`. For such an item the test plan asks for no scenario, `07` asks for no evidence and does not expect it ticked: the report shows it as an "outside the cycle" row, the closing message lists who verifies it. The marking is an exception, not a way out — what can be proven locally is an item of the cycle; when unsure, ask the user, with a recommendation.
+
 ---
 
 ## Context loading rules

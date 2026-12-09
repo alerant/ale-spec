@@ -307,6 +307,8 @@ _Ellenőrizhető, pipálható feltételek. Minden pont legyen konkrét és egyé
 
 > **A `DoD-NN` azonosító kötelező és stabil (DI1).** Minden DoD-pont saját, sorfolytonos azonosítót kap (`DoD-01`, `DoD-02`, …), és ez az azonosító **soha nem változik meg** a ciklus során — a `07-validate` ezzel a névvel naplózza a bukott DoD-pontokat a bukás-számlálóba és a kör táblájába, és ezen a néven számolja a 3-próba leállást. Ha egy pont utólag beszúrásra kerül, a következő szabad számot kapja (ne számozd újra a listát); ha egy pont törlődik, a száma nem használható újra. Parafrazeált vagy azonosító nélküli DoD-pontnál a hurok leállító-mechanizmusa csendben elromlik.
 
+> **A cikluson kívüli pont.** A ciklus a helyi validálásig (`07`) tart. Ha egy DoD-pont csak a beolvasztás vagy a deploy után igazolható (futó környezet, kiadási folyamat), írás közben jelöld a pont sorában: `- [ ] **DoD-NN** — <feltétel> [cikluson kívül: <ki ellenőrzi — CI / kiadás / kézzel>]`. Ilyen ponthoz a teszt-terv nem kér forgatókönyvet, a `07` nem kér bizonyítékot és nem várja kipipálva: a riport „cikluson kívül” sorként mutatja, a záró üzenet felsorolja, ki ellenőrzi. A jelölés kivétel, nem kibúvó — ami helyben igazolható, az ciklusbeli pont; ha bizonytalan, kérdezd meg a felhasználót, ajánlással.
+
 ---
 
 ## Kontextus betöltési szabályok

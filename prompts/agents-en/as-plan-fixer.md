@@ -107,6 +107,8 @@ If the table is missing or incomplete, add it **with exactly this header** — t
 | TLS-01 | out | `idp.example.internal:443` (in dev) · `localhost:8443` (locally, the mock) | the file of the `payment.idp.ca-file` key | on — `payment.idp.verify-cert` (default: `true`) | on | none | `payment.idp.ca-file` ← Secret `idp-ca` | `local-tls.py --hosts localhost,mock-idp` |
 | TLS-02 | in | `app:8443` | — (the server certificate: `server.ssl.*`) | — | — | none | `server.ssl.key-store` ← Secret `app-tls` | `local-tls.py --hosts localhost,app` |
 
+A connection the project does not build (the platform's own component, for example Argo CD → `kubernetes.default.svc:443`) stays a row, its `<field:f_tls_local>` cell is `— (not exercisable: <reason>)`: write no test pair for such a row (`HT3`), the row is enough for `HT2`. A marking without a reason is `Must fix` — fill in the reason from the rest of the plan if it can be read out; if not, hand it back as a question.
+
 ---
 
 <!-- INCLUDE:shared/dereferencing.md -->

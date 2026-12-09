@@ -65,7 +65,7 @@
 - [x] `P12` — a `09`: a 3/a–3/e lánc csak a „ciklusvégi dev-teszt: igen” mellett
 - [x] `P13` — tesztek és dokumentáció a deploy / TLS részhez
 - [x] `P14` — a kapuk: TLS-jelölés, EV10 üzenet, „cikluson kívül” DoD, helyben javított fájlok
-- [ ] `P15` — a skillek: `02`, `03a`, `03b`, `07`, `09` (hu, en)
+- [x] `P15` — a skillek: `02`, `03a`, `03b`, `07`, `09` (hu, en)
 - [ ] `P16` — tesztek és dokumentáció a teszt-terv elakadásaihoz
 - [ ] `E1`–`E10` — a telepítő próbái (a `P4` után; `E10` Pester)
 - [ ] `E11`–`E15`, `E17`, `E18`, `E24` — a gyakorló spec és terv próbái (a `P8` után)

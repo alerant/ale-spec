@@ -83,7 +83,7 @@ A `FAIL_*` itt csak figyelmeztető sor a záró üzenetben; `exit 3` → egy `mc
 
 ## 3. Lezárás
 
-Egy mondat: a PR beolvadt (a linkjével), a fő branch a gépeden friss, a ciklus lezárult. Utána a `phase-close.py` kimenete, **szó szerint** — a következő lépést a script a roadmapból választja (van-e következő, még nyitott ciklus; hibajavító ciklusnál, ha egy felfüggesztett ciklus vár rá, annak a folytatását). Ha a kimenet utolsó sora a visszaváltás kérdése, várd meg a választ: igenre, ha a munkafa tiszta (`git status --porcelain` üres), futtasd a `git switch <ág>`-at, és mondd ki, hogy most `/clear`, majd a farok parancsa következik; nemre nem váltasz.
+Egy mondat: a PR beolvadt (a linkjével), a fő branch a gépeden friss, a ciklus lezárult. **A cikluson kívüli DoD-pontok** (a spec `[cikluson kívül: …]` jelölésű pontjai): sorold fel őket, mindegyiknél azzal, ki ellenőrzi (CI / kiadás / kézzel) — a ciklus nem igazolta őket, ezek a beolvasztás után maradnak nyitva. Ha nincs ilyen pont, ez a sor elmarad. Utána a `phase-close.py` kimenete, **szó szerint** — a következő lépést a script a roadmapból választja (van-e következő, még nyitott ciklus; hibajavító ciklusnál, ha egy felfüggesztett ciklus vár rá, annak a folytatását). Ha a kimenet utolsó sora a visszaváltás kérdése, várd meg a választ: igenre, ha a munkafa tiszta (`git status --porcelain` üres), futtasd a `git switch <ág>`-at, és mondd ki, hogy most `/clear`, majd a farok parancsa következik; nemre nem váltasz.
 
 ```bash
 python3 <platform-scripts-mappa>/phase-close.py --phase 09c --result pass --cycle specs/cycle-NN-<cycle-name>
