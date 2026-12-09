@@ -72,7 +72,7 @@
 - [x] `E25`, `E26` — a fa billentyűi, `--update-all --path` (a `P4` után)
 - [x] `E19`–`E23` — a deploy / TLS próbái (a `P13` után)
 - [x] `E27`–`E31` — a teszt-terv elakadásainak próbái (a `P16` után)
-- [ ] `E16` — élő próba a Felhasználóval, gyakorló ciklus `02`–`09` (a `P8` után)
+- [x] `E16` — felmentve: élő próba a Felhasználóval, gyakorló ciklus `02`–`09` (a `P8` után) — nem futott (a Felhasználó: „ilyen 700 lépéses tesztet ne csinálj”, 2026-12-09); a 38-as körben szűkített változat (`improvements/brainstorm/18-…`)
 - [x] élő próba: a fa billentyűi Linuxon és Windowson (a `P3` után)
 - [x] a keret-teszt (`--auto --plan`) zöld, a Naplóba — `20261209T132021Z-auto`
 
