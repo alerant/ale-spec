@@ -968,8 +968,18 @@ def _testmo_live(ctx):
 
 
 # ── a gyakorló telepítés (`--training-mode`) ─────────────────────────────────────
-TRAINING_SKILLS = ("05-analyze", "07-validate", "validate-quick-flow")
+TRAINING_SKILLS = ("02-write-spec", "03a-write-code-plan", "03b-write-test-plan", "04-write-tasks", "quick-flow",
+                   "05-analyze", "07-validate", "validate-quick-flow")
+# a fázis-skillek gyakorló változata: a modell dönt (közös blokk), a kapu és a fázis-commit marad
+TRAINING_PHASE_NEEDS = {
+    "02-write-spec": ("--paths-only", "--temp-only", "phase-commit.py"),
+    "03a-write-code-plan": ("--plan-code-only", "phase-commit.py"),
+    "03b-write-test-plan": ("--plan-only", "phase-commit.py"),
+    "04-write-tasks": ("analyze-gate-check.py specs/cycle-NN-<cycle-name>", "phase-commit.py"),
+    "quick-flow": (),
+}
 TRAINING_MARK = "<!-- alespec:training-version -->"
+TRAINING_DECISIONS_MARK = {"hu": "Gyakorló mód — a modell dönt, nem kérdez.", "en": "Training mode — the model decides, it does not ask."}
 
 
 def _subagents(src_text):
@@ -977,12 +987,21 @@ def _subagents(src_text):
     return re.findall(r'agents/([\w-]+)\.md', m.group(1)) if m else []
 
 
-def training_content_problems(stem, text, src_text):
+def training_content_problems(stem, text, src_text, normal=None):
     """A gyakorló skill szerkezete, token nélkül: mit tart meg, mit hagy ki."""
     p = []
     if TRAINING_MARK not in text:
         p.append("nincs benne a gyakorló jelölő sor")
     agents = _subagents(src_text)
+    if stem in TRAINING_PHASE_NEEDS:
+        if not any(m in text for m in TRAINING_DECISIONS_MARK.values()):
+            p.append("nincs benne a közös gyakorló blokk (`shared/training-decisions.md`)")
+        for n in TRAINING_PHASE_NEEDS[stem]:
+            if n not in text:
+                p.append(f"hiányzik: `{n}`")
+        if normal is not None and stem != "quick-flow" and len(text.splitlines()) >= len(normal.splitlines()):
+            p.append("nem rövidebb a rendes változatnál")
+        return p
     if stem == "05-analyze":
         rows_an = re.findall(r"^\|[^|\n]*\| `as-analyzer` \|", text, re.M)
         rows_ex = re.findall(r"^\|[^|\n]*\| `as-analyzer-exec` \|", text, re.M)
@@ -1050,6 +1069,8 @@ def _training_case(platform):
                              if "<!-- INCLUDE-TRAINING:" in f.read_text(encoding="utf-8"))
             want = sorted({layout.skill_file(platform, s) for s in set(TRAINING_SKILLS) | banner}
                           | {layout.agent_file(platform, a) for a in tagents})
+            # a gyakorló fázis-skillek nem emelik be a minőségellenőrző listákat: azok blokkjai elmaradnak
+            want = sorted(set(want) | {r for r in diff if "/alespec-blocks/quality-check-" in r})
             if diff != want:
                 extra, missing = sorted(set(diff) - set(want)), sorted(set(want) - set(diff))
                 problems.append(f"{lang}: az eltérés nem pontosan a gyakorló és a figyelmeztető skillek és ágensek: "
@@ -1078,7 +1099,7 @@ def _training_case(platform):
                 if (fn and fn[0]) != (ft and ft[0]):
                     problems.append(f"{lang}: {rel}: a frontmatter eltér a teljes változatétól")
                 src = (ROOT / "prompts" / f"skills-{lang}" / "training" / f"{stem}.md").read_text(encoding="utf-8")
-                problems += [f"{lang}: {rel}: {x}" for x in training_content_problems(stem, tt, src)]
+                problems += [f"{lang}: {rel}: {x}" for x in training_content_problems(stem, tt, src, normal=tn)]
         for p in problems:
             ctx.log("✗ " + p)
         if problems:

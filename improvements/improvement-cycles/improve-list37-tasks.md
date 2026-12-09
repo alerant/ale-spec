@@ -58,7 +58,7 @@
 - [x] `P5` — dokumentáció (a telepítő)
 - [x] `P6` — a gyakorló profil: a kapu és minden olvasó (előbb a mérés)
 - [x] `P7` — a gyakorló utasítások: `02`, `03a`, `03b`, `04`, `quick-flow` (hu, en)
-- [ ] `P8` — tesztek (a kapu profilja, a gyakorló telepítés, T1′)
+- [x] `P8` — tesztek (a kapu profilja, a gyakorló telepítés, T1′)
 - [ ] `P9` — dokumentáció (a gyakorló mód)
 - [x] `P10` — a beállítás: deploy és HTTPS alapértékek, a meglévők frissítése
 - [x] `P11` — a terv és a kapu: feltételes deploy-rész és KO1, a PH3 / EV12 a mezőhöz, enyhébb TLS
