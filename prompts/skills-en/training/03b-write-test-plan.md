@@ -102,7 +102,7 @@ This is **phase 3b (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3a-
    ```
 
    - **`0`** → you may continue.
-   - **`1`** → in training mode there is no send-back: you fix the `## <status:must_fix>` items in the code half yourself, as a decision (a closed question in `plan-questions.md`, `<status:training_model_decision>`), and rerun the gate; you stop only if the second run gives `1` too.
+   - **`1`** → in training mode there is no send-back, and you do not ask. A **small gap** (a table row, a coordinate, a marking, tightening a DoD or test-case sentence, without production code) you fix in place, its trace is a closed question in `plan-questions.md` (for a spec fix in `spec-questions.md`): `- [x] Qnn → fixed in place in 03b: <what changed>` `<status:training_model_decision>`. On a **substantive** item (a new production `[P-…]`, architecture, a new or dropped requirement) you decide as an assumption — you write the decision into the code half, you do not extend the spec —, with a closed question: `- [x] Qnn → assumption: <the decision, with a one-sentence reason>` `<status:training_model_decision>`. Then you rerun the gate; you stop only if the second run gives `1` too.
    - **`2`** → a usage error → report it, do not guess.
 
 <!-- INCLUDE-ON-DEMAND:shared/reopen-on-input.md | your document already stands at a closed status, and an open input waits in the cycle (a failure description, a bug ticket, a drift) -->

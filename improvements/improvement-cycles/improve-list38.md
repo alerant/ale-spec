@@ -975,6 +975,15 @@ skip_exemptions: []
   `lightweight-flow.md`, `installation.md`, `troubleshooting.md` (új sor) — hu, en; `ale-spec-directory-structure.md`
   (a script sora, a shared sor). Referencia-jegyzék elfogadva. Célzott futás `20261209T210858Z-targeted`: 1063 pass,
   20,5 perc; `lang-parity` (alap, `--strict`), `product-text`, `docs-tree` zöld.
+- 2026-12-09 — `P7` kész: a `03b` belépő kapujának `exit 1` ága (rendes, hu, en) három esetre bomlik: mind `NX4` →
+  a célfázishoz küldés (mint eddig); mind kis rés → helyben javítás az 5. megengedett bővítés szerint, egy
+  jóváhagyással, lezárt kérdéssel („helyben javítva a `03b`-ben”), utána újra `--plan-code-only`; van érdemi → STOP,
+  visszaküldés a `03a`-nak az `input-from-next.py add`-dal. A gyakorló `03b` (hu, en): a kis rés kérdés nélkül
+  helyben, az érdemi tétel feltevés, mindkettő `<status:training_model_decision>`-nel. Közben javítva a `P4` egy
+  hibája: a tétel-író mondatok cseréje a magyar `03b:141` „kerülnek” szavát kettévágta („… (NX3)nek”) — ez az egy hely
+  volt, az új szöveg már helyes. Teszt: új `input-from-next/03b-entry-gate` (`E11`). Doksi: `full-flow.md` (hu, en: a
+  kis rés a belépő kapunál is helyben). Referencia-jegyzék elfogadva. Célzott futás `20261209T213249Z-targeted`:
+  1064 pass, 21,1 perc; `lang-parity` (alap, `--strict`), `product-text`, `docs-tree` zöld.
 
 ## 8. Végrehajtási utasítás
 

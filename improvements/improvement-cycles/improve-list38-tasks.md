@@ -45,7 +45,7 @@
   - [ ] elfogadási próba: `E6`
 - [x] `P6` — a megállt gyakorló validálás lezárása
   - [ ] elfogadási próba: `E8`, `E15`, `E35`
-- [ ] `P7` — a `03b` belépője
+- [x] `P7` — a `03b` belépője
   - [ ] elfogadási próba: `E11`
 - [ ] `P16` — `#21`: a TLS-kapu nem olvassa a `Sources`-linkeket
   - [ ] elfogadási próba: `E29`

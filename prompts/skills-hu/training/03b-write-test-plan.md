@@ -102,7 +102,7 @@ Ez a folyamat **3b. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3a-kód
    ```
 
    - **`0`** → folytathatod.
-   - **`1`** → gyakorló módban nincs visszaküldés: a `## <status:must_fix>` tételeket a kód-félben te javítod, döntésként (lezárt kérdés a `plan-questions.md`-ben, `<status:training_model_decision>`), és a kaput újrafuttatod; csak akkor állsz meg, ha a második futás is `1`.
+   - **`1`** → gyakorló módban nincs visszaküldés, és nem kérdezel. A **kis rést** (egy táblasor, egy koordináta, egy jelölés, egy DoD- vagy teszteset-mondat pontosítása, termelő kód nélkül) helyben javítod, a nyoma lezárt kérdés a `plan-questions.md`-ben (spec-javításnál a `spec-questions.md`-ben): `- [x] Knn → helyben javítva a 03b-ben: <mi változott>` `<status:training_model_decision>`. Az **érdemi** tételről (új termelő `[P-…]`, architektúra, új vagy elhagyott követelmény) feltevésként döntesz — a kód-félbe a döntést beírod, a spec-et nem bővíted —, lezárt kérdéssel: `- [x] Knn → feltevés: <a döntés, egy mondat indokkal>` `<status:training_model_decision>`. Utána a kaput újrafuttatod; csak akkor állsz meg, ha a második futás is `1`.
    - **`2`** → használati hiba → jelezd, ne találgass.
 
 <!-- INCLUDE-ON-DEMAND:shared/reopen-on-input.md | a dokumentumod már lezárt státuszon áll, és a ciklusban nyitott bemenet vár (hibaleírás, hibajegy, drift) -->

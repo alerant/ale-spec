@@ -8591,6 +8591,29 @@ def _nx_rule_texts(ctx):
                 problems.append(f"shared-{lang}/input-from-next.md: missing `{need}`")
     return done(ctx, problems)
 
+def _03b_entry_gate_texts(ctx):
+    """E11 — the `exit 1` branch of the entry gate of `03b` (normal and training, hu, en): the small gap is
+    fixed in place (one approval in the normal skill, none in the training one), a substantive item is sent
+    back through the script (normal) or decided as an assumption (training)."""
+    problems = []
+    needs = {("hu", False): ("**mind kis rés**", "**helyben javítod**", "**egy** jóváhagyásra", "**van köztük érdemi**",
+                             "input-from-next.py add", "helyben javítva a `03b`-ben"),
+             ("en", False): ("**all of them small gaps**", "**you fix them in place**", "on **one** approval",
+                             "**a substantive one among them**", "input-from-next.py add", "fixed in place in `03b`"),
+             ("hu", True): ("A **kis rést**", "helyben javítva a 03b-ben", "Az **érdemi** tételről", "feltevés:"),
+             ("en", True): ("A **small gap**", "fixed in place in 03b", "On a **substantive** item", "assumption:")}
+    for (lang, training), marks in needs.items():
+        rel = f"skills-{lang}/" + ("training/" if training else "") + "03b-write-test-plan.md"
+        text = (ROOT / "prompts" / rel).read_text(encoding="utf-8")
+        m = re.search(r"^   - \*\*`1`\*\* →.*?(?=^   - \*\*`2`\*\*)", text, re.M | re.S)
+        branch = m.group(0) if m else ""
+        for mark in marks:
+            if mark not in branch:
+                problems.append(f"{rel}: the `exit 1` branch of the entry gate lacks `{mark}`")
+        if training and "input-from-next" in branch:
+            problems.append(f"{rel}: the training branch sends back")
+    return done(ctx, problems)
+
 # A kapu egy-egy ellenőrzése közvetlenül, a forrás nyelvi táblájával: a terv a kapu saját
 # szakasz-neveiből épül (`sec`/`fld`), így nyelvtől független.
 AG_PROBE = r"""
@@ -12333,6 +12356,7 @@ CASES += [
     ("analyze-gate-check/training-demote", _ag_training_demote),
     ("input-from-next/writer", _nx_writer),
     ("input-from-next/rule-texts", _nx_rule_texts),
+    ("input-from-next/03b-entry-gate", _03b_entry_gate_texts),
     ("training-round/flow", _trr_flow),
     ("training-round/green", _trr_green),
     ("training-round/escalation", _trr_escalation),
