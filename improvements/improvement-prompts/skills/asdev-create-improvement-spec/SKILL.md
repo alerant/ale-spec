@@ -81,10 +81,11 @@ round's language):
   `improvements/framework-development.md` and in the meta-prompt; every hit is a line (page,
   section, change, decision), a page that is not affected is stated, "measured".
 - **6.1 Testing — always** (by the template, `asdev-common.md` 6.): the ```` ```framework-test ````
-  block — `type: auto`, `type: e2e` only at the User's request (the end-to-end run costs
-  tokens); `skip_exemptions` with reasons —, and the output of
-  `python3 tests/run-framework-test.py --auto --dry-run --plan <list>` (the layers and the
-  estimated time) written into the section, with the reasoning.
+  block — `type: targeted` (the round closes with the cases its diff can affect; whether a
+  development cycle is tried out is asked at the end of the implementation, not here);
+  `skip_exemptions` with reasons —, and the reasoning: which kinds of files the round will
+  change, so which cases the targeted run will select (`python3 tests/run-framework-test.py
+  --auto --dry-run --plan <list>` lists them once the packages exist).
 
 During specification you write **only these two files** and the status table (common rule 2.).
 

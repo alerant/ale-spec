@@ -1,6 +1,6 @@
 # `list38` — a párhuzamos task-jelölés valóban megjelenik; gyakorló módban az elemzés egy kör után, a megállt validálás kérdéssel továbbenged; a visszaküldési pingpong gépiesen lehetetlen; a list37 maradékai
 
-> **Állapot:** `Végrehajtásra kész` (2026-12-09) — validálva: 22 megállapítás átvezetve, a tizenhárom kérdés lezárva
+> **Állapot:** `Végrehajtás alatt` (2026-12-09) — végrehajtás csomagonként, a `P13`-mal kezdve
 > **Branch:** `improve-list38`
 > **Forrás:** https://github.com/alerant/ale-spec/issues/16, https://github.com/alerant/ale-spec/issues/20, https://github.com/alerant/ale-spec/issues/21, https://github.com/alerant/ale-spec/issues/22
 >
@@ -815,6 +815,25 @@ skip_exemptions: []
   szövege, mért számok és sorszámok, hiányzó dokumentáció-sorok, `E34`, `E35`, bővített `E6`/`E23`/`E30`/`E32`, a
   „rács-teszt” helyett „olvasó-leltár teszt”); 1 döntés kell → `Q13` (A: 5 perces küszöb a referencia-jegyzékre,
   `L38-D25`). Állapot: `Végrehajtásra kész`.
+- 2026-12-09 — A Felhasználó kérése a végrehajtás elején: az `alerant/ale-spec-test` próbáiról **teszt-jegyzőkönyv**
+  készüljön — melyik `/as-…` parancs hogyan futott (ágens, indító parancs, kilépési kód / kapu-ítélet), hol voltak
+  hibák (lépés, kimenet), mi mennyi ideig futott; a végén összesítő tábla. A `P15` az `L38-D28` 6. lépését
+  (jegyzőkönyv) így valósítja meg, és a két `E13`-próba jegyzőkönyve ebben az alakban kerül a Naplóba.
+- 2026-12-09 — `P13` kész: `tests/lib/targeted.py` (a diff → eset leképezés egy táblában, az okok, az alap-futás
+  szétválasztása), a futtató `type: targeted`-je (`--auto` mindig célzott; `--type targeted`, `--since`; a `--dry-run`
+  esetenként az okkal; a `summary.json` `targeted` és `baseline` mezője; a `summary.md` „saját / örökölt” része), új
+  `T0/gates/*` esetek (a nyelvi paritás alap és `--strict`, a termék-szöveg, a docs-fa a repón), hat
+  `T0/scripts/targeted/*` eset (`E23`, `E34`), a `can-merge` célzott futást kér a kör kiinduló commitjától
+  (`improvement-gate/can-merge-plan-type` és `bilingual` átírva, `E24`); a skillek, a validátor, az `asdev-common.md`,
+  a `framework-development.md` 1. és 6., a meta-prompt szabálya és 13. pontja, az `improvements/README.md`, az
+  `ale-spec-directory-structure.md` (`E25` a ciklus-próba kérdésével). **Mért (`Q13`):** a referencia-jegyzék
+  elfogadása mind a 144 telepítésre 57 s → a jegyzék teljes marad, prompt-változásnál mind a 144 telepítés fut.
+  **Eltérés:** a lista ```framework-test``` blokkja `type: auto` marad — az átírása a validáló commit óta nem
+  végrehajtási nyom lenne, és a megszakadt végrehajtás kapuja (`can-implement`) nem engedne tovább; a futtató és a
+  kapu a terv `auto`-ját `targeted`-ként olvassa (figyelmeztetéssel). Tesztek: a teljes T0 egyszer (731 pass, 1 fail — az
+  új `targeted/reasons` túl szigorú volt, javítva), utána a célzott futás `20261209T175533Z-targeted`: 569 pass,
+  4,3 perc; az alap-futás kézi próbája a `d2e1eb29`-en lefutott (két kitalált bukás → „saját”); `docs-tree-check`,
+  `product-text-check`, `lang-parity --strict` zöld.
 
 ## 8. Végrehajtási utasítás
 

@@ -1130,6 +1130,26 @@ def _completeness(ctx):
     return Result("pass")
 
 
+# ── the static gates on the repository itself (read-only) ───────────────────
+
+GATE_CASES = {
+    "lang-parity": ["prompts/scripts/lang-parity-check.py"],
+    "lang-parity-strict": ["prompts/scripts/lang-parity-check.py", "--strict"],
+    "product-text": ["prompts/scripts/product-text-check.py", "--check"],
+    "docs-tree": ["prompts/scripts/docs-tree-check.py"],
+}
+
+
+def _gate_case(argv):
+    def run(ctx):
+        r = ctx.run([sys.executable, *argv], cwd=ROOT, timeout=240)
+        if r.returncode == 0:
+            return Result("pass")
+        lines = [l for l in (r.stdout + r.stderr).splitlines() if l.strip()]
+        return Result("fail", f"rc={r.returncode}: {' | '.join(lines[-3:])}"[:300])
+    return run
+
+
 def cases(selection):
     manifest = None if selection.accept else load_manifest()
     out = []
@@ -1138,6 +1158,8 @@ def cases(selection):
                         run=_install_case(combo, selection, manifest),
                         tags={"combo": combo.key, "platform": combo.platform}))
     if not selection.accept:
+        for name, argv in GATE_CASES.items():
+            out.append(Case(id=f"T0/gates/{name}", layer="T0", run=_gate_case(argv)))
         out.append(Case(id="T0/readme-templates", layer="T0", run=_readme_templates))
         out.append(Case(id="T0/static/script-messages", layer="T0", run=_static_messages))
         out.append(Case(id="T0/static/shell-compat", layer="T0", run=_shell_compat))

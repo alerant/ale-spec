@@ -73,8 +73,8 @@ takes over. Therefore:
 | the bug-fix lists | `improvements/improvement-cycles/bugfix-<YYYY-MM-DD>-<slug>.md` + `-tasks.md` |
 | the branch | `improve-listNN[.M]`, for a bug fix `bugfix/<slug>` |
 | the status table | `improvements/improvement-status.md` — `python3 improvements/scripts/improvement-status.py` (`--check`) |
-| the gates | `python3 improvements/scripts/improvement-gate.py next-number [--under N]`, `can-implement <list>`, `can-merge <list>` (also asks for a green framework-test run of the plan's type for this list), `issues <list>` (the issue URLs of the header's `Source:` / `Forrás:` line), `release-issues <tag>` (the issues of the rounds merged since the tag, for the "Fixed issues" section of the release notes) |
-| the framework tests | `python3 tests/run-framework-test.py --auto --plan <list>` — by the plan's `type:`: `auto` = T0 + T1 + T1′ (token-free), `e2e` = the same + the end-to-end run (`--dry-run`: the layers, the chain and the estimate) — `framework-development.md` 6. |
+| the gates | `python3 improvements/scripts/improvement-gate.py next-number [--under N]`, `can-implement <list>`, `can-merge <list>` (also asks for a green **targeted** framework-test run for this list, based on the round's starting commit — with a `type: e2e` plan including the end-to-end run), `issues <list>` (the issue URLs of the header's `Source:` / `Forrás:` line), `release-issues <tag>` (the issues of the rounds merged since the tag, for the "Fixed issues" section of the release notes) |
+| the framework tests | `python3 tests/run-framework-test.py --auto --plan <list>` — the **targeted** run: only the T0 / T1 / T1′ cases that the round's diff (since `git merge-base HEAD main`) can affect, token-free; with a `type: e2e` plan + the end-to-end run (`--dry-run`: the selected cases, each with its reason). The full matrix (`--type auto`) and `--type e2e` are manual runs, not needed to close a round — `framework-development.md` 6. |
 | the meta-prompt | `improvements/meta-improve-prompts.md` (the rules); the history of the rounds: `improvements/meta-improve-history-hu.md` (read it only by search, never whole) |
 | the description of the process | `improvements/framework-development.md` |
 | the checking agent | `improvement-validator` (`improvements/improvement-prompts/agents/`) |
@@ -177,17 +177,18 @@ gate reads the `## ` titles):
 ````markdown
 ### 6.1 Testing
 
-<which type and why; which skip is exempted — with the output of `tests/run-framework-test.py --auto --dry-run
---plan <list>` (the layers and the estimate)>
+<which skip is exempted, and why; the round closes with the targeted run — the cases its diff
+can affect (`tests/run-framework-test.py --auto --dry-run --plan <list>` lists them with the
+reasons once the packages exist)>
 
 ```framework-test
-type: auto            # auto = T0 + T1 + T1′ (token-free) | e2e = the same + the end-to-end run (only on request)
+type: targeted        # targeted = the cases of the round's diff (token-free) | e2e = the same + the end-to-end run
 skip_exemptions: []   # - name: <case> / reason: <reason>
 ```
 
-`type: e2e` only at the User's request: the end-to-end run costs tokens (at most 2.30 USD, a
-step's retry at most 1 USD more, ~20 minutes), so by default the round closes with the
-token-free layers.
+Whether a development cycle is tried out (the end-to-end run, or a live cycle with
+`asdev-cycle-trial`) is not decided here: the implementing skill asks the User at the end of the
+round. `type: e2e` goes into the block only if the User answered so then.
 ````
 
 **The `-tasks.md`** in both:

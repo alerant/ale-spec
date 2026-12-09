@@ -112,7 +112,7 @@ answers go among the decisions:
 - **the documentation:** a subsection in the factory-plugin section of `docs/{hu,en}/plugins.md`
   (what it is for, on which point, the `plugin_settings`, the secrets, an instance config, the
   typical failures);
-- **9. Documentation** with the usual grep measurement, **6.1 Testing** with `type: auto`.
+- **9. Documentation** with the usual grep measurement, **6.1 Testing** with `type: targeted`.
 
 ## 5. The intake commit and the closing message
 

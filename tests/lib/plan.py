@@ -3,7 +3,7 @@
 
 A blokk egy kötött, kis YAML-részhalmaz (külső függőség nélkül olvassuk):
 
-    type: auto | e2e    # auto = T0 + T1 + T1′ (tokenmentes); e2e = ugyanez + a végigfutás
+    type: targeted | e2e  # targeted = the cases the round's diff can affect (token-free); e2e = the same + the end-to-end run
     skip_exemptions:    # névre szóló felmentés indokkal
       - name: T1p/*
         reason: …
@@ -20,7 +20,10 @@ from pathlib import Path
 
 from .config import ROOT
 
-TYPES = ("auto", "e2e")
+# `targeted` = the cases the round's diff can affect (tests/lib/targeted.py); `e2e` = the same + the
+# end-to-end run. `auto` in a plan is the old name of the closing run: read as `targeted`, with a warning.
+TYPES = ("targeted", "e2e")
+OLD_TYPES = {"auto": "targeted"}
 KEYS = ("type", "skip_exemptions")
 # A végigfutás előtti terv kulcsai: tűrve, figyelmen kívül hagyva.
 OLD_KEYS = ("paths", "extra", "refresh_states")
@@ -97,6 +100,11 @@ def parse_block(text):
 def validate(data, path):
     if "type" not in data:
         raise PlanError("hiányzik a `type` kulcs")
+    warnings = []
+    if data["type"] in OLD_TYPES:
+        warnings.append(f"`type: {data['type']}` is the old name of the closing run — read as "
+                        f"`type: {OLD_TYPES[data['type']]}` (the full matrix is a manual run: --type auto)")
+        data["type"] = OLD_TYPES[data["type"]]
     if data["type"] not in TYPES:
         raise PlanError(f"ismeretlen `type`: {data['type']!r} (lehetséges: {', '.join(TYPES)})")
     exemptions = data.get("skip_exemptions", [])
@@ -105,7 +113,7 @@ def validate(data, path):
     for ex in exemptions:
         if not ex.get("name") or not ex.get("reason"):
             raise PlanError(f"a felmentéshez `name` és `reason` kell: {ex!r}")
-    warnings = [f"a(z) `{k}` kulcs elavult, figyelmen kívül hagyva (a hatókör a `type`-ból jön)"
+    warnings += [f"a(z) `{k}` kulcs elavult, figyelmen kívül hagyva (a hatókör a `type`-ból jön)"
                 for k in OLD_KEYS if k in data]
     return Plan(path=path, type=data["type"], skip_exemptions=exemptions, warnings=warnings)
 

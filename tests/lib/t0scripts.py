@@ -8140,16 +8140,18 @@ def _gate_bilingual(ctx):
     r = gate_run("can-implement", "list90")
     if r.returncode != 0:
         problems.append(f"In implementation + Log sor: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-300:]}")
-    # can-merge: `Implementation done`, az Execution szakasz pipálva, zöld auto futás
+    # can-merge: `Implementation done`, the Execution section ticked, a green targeted run
     write(st_en="Implementation done", c="x", st_hu="Végrehajtás kész", c_hu="x")
     commit("docs: improve-list90 — Implementation done")
     head = git(root, "rev-parse", "HEAD").stdout.strip()
+    base = git(root, "merge-base", "HEAD", "main").stdout.strip()
     for n in ("90", "91"):
-        run = root / "tests" / "results" / f"20261205T10000{n[-1]}Z-auto"
+        run = root / "tests" / "results" / f"20261205T10000{n[-1]}Z-targeted"
         run.mkdir(parents=True)
         (run / "summary.json").write_text(_json.dumps({
-            "type": "auto", "valid_for_closure": True, "exit_code": 0, "commit": head, "dirty": [],
-            "plan": {"path": f"improvements/improvement-cycles/improve-list{n}.md", "type": "auto"}}),
+            "type": "targeted", "valid_for_closure": True, "exit_code": 0, "commit": head, "dirty": [],
+            "layers": ["T0", "T1", "T1p"], "targeted": {"base": base, "head": head, "files": []},
+            "plan": {"path": f"improvements/improvement-cycles/improve-list{n}.md", "type": "targeted"}}),
             encoding="utf-8")
     for name in ("list90", "list91"):
         r = gate_run("can-merge", name)
@@ -8160,9 +8162,11 @@ def _gate_bilingual(ctx):
 
 
 def _gate_can_merge_plan_type(ctx):
-    """`improvement-gate.py can-merge` a terv típusa szerint: `type: auto` tervnél egy zöld
-    `auto` futás elég; `type: e2e` tervnél az `auto` futással `exit 1`, a hiányzó végigfutás
-    megnevezésével, egy zöld `e2e` futással `exit 0`."""
+    """`improvement-gate.py can-merge` by the plan's type: a full-matrix `auto` run does not
+    close a round (`exit 1`, "not a targeted run"); with `type: targeted` (and the old
+    `type: auto`) a green targeted run whose base is the round's starting commit is enough; a
+    targeted run with another base → `exit 1`; a later code change → `exit 1` again; with
+    `type: e2e` the targeted run without the end-to-end layer → `exit 1`, with it → `exit 0`."""
     import json as _json
     root = ctx.workdir / "repo"
     cyc = root / "improvements" / "improvement-cycles"
@@ -8182,13 +8186,16 @@ def _gate_can_merge_plan_type(ctx):
         git(root, "add", "-A")
         git(root, "commit", "-q", "-m", f"docs: improve-list90 — {kind}")
 
-    def add_run(name, kind):
+    def add_run(name, kind, base=None, layers=("T0", "T1", "T1p")):
         run = root / "tests" / "results" / name
         run.mkdir(parents=True)
         head = git(root, "rev-parse", "HEAD").stdout.strip()
-        (run / "summary.json").write_text(_json.dumps({
-            "type": kind, "valid_for_closure": True, "exit_code": 0, "commit": head, "dirty": [],
-            "plan": {"path": "improvements/improvement-cycles/improve-list90.md", "type": kind}}), encoding="utf-8")
+        data = {"type": kind, "valid_for_closure": True, "exit_code": 0, "commit": head, "dirty": [],
+                "layers": list(layers),
+                "plan": {"path": "improvements/improvement-cycles/improve-list90.md", "type": kind}}
+        if base is not None:
+            data["targeted"] = {"base": base, "head": head, "files": []}
+        (run / "summary.json").write_text(_json.dumps(data), encoding="utf-8")
 
     def can_merge():
         return ctx.run([sys.executable, str(gate), "--root", str(root), "can-merge", "list90"],
@@ -8199,21 +8206,32 @@ def _gate_can_merge_plan_type(ctx):
     git(root, "commit", "-q", "-m", "init")
     git(root, "checkout", "-q", "-b", "improve-list90")
     problems = []
-    write_list("auto")
+    base = git(root, "rev-parse", "main").stdout.strip()
+
+    def expect(label, rc, word=None):
+        r = can_merge()
+        if r.returncode != rc or (word and word not in r.stdout):
+            problems.append(f"{label}: rc={r.returncode} (expected {rc}{', ' + repr(word) if word else ''}) — "
+                            f"{(r.stdout + r.stderr).strip()[-300:]}")
+    write_list("targeted")
     add_run("20261019T100000Z-auto", "auto")
-    r = can_merge()
-    if r.returncode != 0:
-        problems.append(f"type: auto + auto futás: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-300:]}")
+    expect("type: targeted + full auto run", 1, "not a targeted run")
+    add_run("20261019T100500Z-targeted", "targeted", base="0" * 40)
+    expect("type: targeted + targeted run with another base", 1, "starting commit")
+    add_run("20261019T101000Z-targeted", "targeted", base=base)
+    expect("type: targeted + targeted run", 0)
+    (root / "code.py").write_text("x = 1\n", encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "feat: a later change")
+    expect("a later code change after the green run", 1, "code.py")
+    write_list("auto")
+    add_run("20261019T103000Z-targeted", "targeted", base=base)
+    expect("type: auto (old name) + targeted run", 0)
     write_list("e2e")
-    add_run("20261019T110000Z-auto", "auto")
-    r = can_merge()
-    if r.returncode != 1 or "végigfutás" not in r.stdout:
-        problems.append(f"type: e2e + auto futás: rc={r.returncode} (várt 1, a végigfutás nevével) — "
-                        f"{(r.stdout + r.stderr).strip()[-300:]}")
-    add_run("20261019T120000Z-e2e", "e2e")
-    r = can_merge()
-    if r.returncode != 0:
-        problems.append(f"type: e2e + e2e futás: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-300:]}")
+    add_run("20261019T110000Z-targeted", "targeted", base=base)
+    expect("type: e2e + targeted run without E2E", 1, "end-to-end")
+    add_run("20261019T120000Z-e2e", "e2e", base=base, layers=("T0", "T1", "T1p", "E2E"))
+    expect("type: e2e + targeted run with E2E", 0)
     return done(ctx, problems)
 
 def _gate_release_issues(ctx):
@@ -11416,6 +11434,9 @@ CASES += [
 
 CASES += t0chain.CASES
 # A plugin-modell: a pont-futtató és a betöltő.
+from . import t0targeted  # noqa: E402
+
+CASES += t0targeted.CASES
 from . import t0plugins  # noqa: E402
 
 CASES += t0plugins.CASES

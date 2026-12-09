@@ -71,13 +71,13 @@ list from there, not from memory.
 9. **Language.** Is there clumsy literal translation in the list (the yardstick: a developer
    who does not know the framework understands the word).
 10. **The test plan** (`### 6.1 Testing` / `### 6.1 Tesztelés`). Is the
-    ```` ```framework-test ```` block there, and is it valid by the schema (`type`: `auto` |
-    `e2e`; `skip_exemptions`); did the User ask for `type: e2e` (the list's Questions or the
-    goal paragraph) — without a request it is a finding, because the end-to-end run costs
-    tokens; are the `skip` exemptions justified. Run:
+    ```` ```framework-test ```` block there, and is it valid by the schema (`type`: `targeted` |
+    `e2e`; `skip_exemptions`); `type: e2e` in a specification is a finding (whether a cycle is
+    tried out is asked at the end of the implementation, and it costs tokens), the old
+    `type: auto` too; are the `skip` exemptions justified. Run:
     `python3 tests/run-framework-test.py --auto --dry-run --plan <list>` — an error of the plan
-    (`PlanError`), a warning about an obsolete key, or layers that differ from the list's text
-    are findings.
+    (`PlanError`), a warning about an obsolete key or type, or a selection that misses a kind of
+    file the list's packages change, are findings.
 
 ## The output
 

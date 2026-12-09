@@ -27,8 +27,8 @@
 
 ## C. Végrehajtás
 
-- [ ] `P13` — célzott keret-teszt, a ciklus-próba kérdése
-  - [ ] elfogadási próba: `E23`, `E24`, `E25`, `E34`
+- [x] `P13` — célzott keret-teszt, a ciklus-próba kérdése
+  - [x] elfogadási próba: `E23`, `E24`, `E25`, `E34`
 - [ ] `P5` — a gyakorló elfogadás közös függvénye és a rács-teszt
   - [ ] elfogadási próba: `E9`, `E10`
 - [ ] `P1` — a `⟂` szabály és a `T7` jelzés

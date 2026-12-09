@@ -21,7 +21,7 @@ improvements/
     agents/improvement-validator.md   the source of the checking agent
   scripts/
     improvement-status.py      generating and checking the status table
-    improvement-gate.py        the gates: next-number, can-implement, can-merge (with a green framework-test run), issues (the Source: line), release-issues (the issues fixed in a release)
+    improvement-gate.py        the gates: next-number, can-implement, can-merge (with a green targeted framework-test run), issues (the Source: line), release-issues (the issues fixed in a release)
   meta-improve-prompts.md      the knowledge base: the workflow, the prompt files, the design principles, the rules
   meta-improve-history-hu.md   the rounds' history (Hungarian archive), read only by search
   framework-development.md     the development process: the two stages, the checks, the statuses, the release, the framework's tests
@@ -51,8 +51,8 @@ improvements/
 | `/asdev-create-spec-from-issue <URL\|file>` | the same from a GitHub issue (or an issue file); compares the report's version with today's `main`; after confirmation it sets the issue's labels and the `in-progress` label with a "taken up" comment; the `Source:` line goes into the header | `In specification` |
 | `/asdev-brainstorm [topic \| NN]` | a conversation about the framework: brainstorming, a question, how something works — from the source, with `file:line`; it writes only its gitignored working file (`improvements/brainstorm/NN-<slug>.md`), does not commit; if it becomes a round, it gives a ready `/asdev-create-improvement-spec` command | — |
 | `/asdev-validate-improvement <list>` | has the list checked with fresh eyes by the `improvement-validator` agent, fixes what is fixable, asks about the rest, commits | `Ready for implementation` (`Végrehajtásra kész`) |
-| `/asdev-impl-improvement-from-spec <list>` | after the gate (`can-implement`) implements package by package, ticks, commits; at the end of the round it runs the framework test with the round's plan (stops on a red run); after an interruption the same command resumes | `In implementation` (`Végrehajtás alatt`) → `Implementation done` (`Végrehajtás kész`) |
-| `/asdev-merge-and-release <list>` | after the gate (`can-merge`, also asks for a green framework-test run) merges into `main`, updates the table; closes the issues of the list's `Source:` line (`completed`, a comment with the merge SHA); on request prepares a release with a version-number proposal; push, release and the issue steps only with confirmation | `Merged to main` (`Master merge kész`) |
+| `/asdev-impl-improvement-from-spec <list>` | after the gate (`can-implement`) implements package by package, ticks, commits; at the end of the round it runs the targeted framework test (only what the round changed; stops on a red run), then asks the User whether to try out a development cycle; after an interruption the same command resumes | `In implementation` (`Végrehajtás alatt`) → `Implementation done` (`Végrehajtás kész`) |
+| `/asdev-merge-and-release <list>` | after the gate (`can-merge`, also asks for a green targeted framework-test run) merges into `main`, updates the table; closes the issues of the list's `Source:` line (`completed`, a comment with the merge SHA); on request prepares a release with a version-number proposal; push, release and the issue steps only with confirmation | `Merged to main` (`Master merge kész`) |
 
 The skills run **only on a manual call** (`disable-model-invocation: true`) — none of them starts
 on its own. The specifying skills (`create`, `create-plugin`, `report-bug`, `from-issue`, `validate`) write only the round's
@@ -85,7 +85,7 @@ python3 improvements/scripts/improvement-status.py           # regenerating the 
 python3 improvements/scripts/improvement-status.py --check   # before every round commit
 python3 improvements/scripts/improvement-gate.py next-number [--under N]
 python3 improvements/scripts/improvement-gate.py can-implement <list>
-python3 improvements/scripts/improvement-gate.py can-merge <list>      # also asks for a green tests/run-framework-test.py run matching the plan's type
+python3 improvements/scripts/improvement-gate.py can-merge <list>      # also asks for a green targeted tests/run-framework-test.py run covering the round
 python3 improvements/scripts/improvement-gate.py issues <list>         # the issue URLs of the header's `Source:` line
 python3 improvements/scripts/improvement-gate.py release-issues <tag>  # the issues of the rounds merged since the tag (for the release notes)
 ```

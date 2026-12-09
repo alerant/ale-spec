@@ -36,10 +36,11 @@ ezeket a köröket nem számolja.
     a lista Kérdések szakaszában nem áll a „nyitva” szó.
 `can-merge`: a fejléc `Végrehajtás kész`, a `-tasks.md` Végrehajtás szakasza teljesen
 pipálva, az `improvement-status.py --check` zöld, és a `tests/results/` alatt van egy zöld
-keret-teszt futás (`tests/run-framework-test.py`) erre a listára, a terv típusa szerint: a
-`summary.json` terve ez a lista; a lista ```` ```framework-test ```` blokkjának `type: e2e`-je
-mellett a futás típusa `e2e` (a végigfutás is lefutott), `type: auto` mellett `auto` vagy `e2e`;
-a futás commitja az ág csúcsának őse (vagy maga a csúcs), azóta csak a kör saját fájljai
+**targeted** framework-test run (`tests/run-framework-test.py --auto`) for this list: the plan of
+`summary.json` is this list; its `targeted` base is the round's starting commit (`git merge-base
+HEAD main`), so it covers the round's whole diff; with a `type: e2e` plan the end-to-end run ran
+too (the old `type: auto` reads as `targeted`); a full-matrix run (`--type auto`) does not close a
+round; a futás commitja az ág csúcsának őse (vagy maga a csúcs), azóta csak a kör saját fájljai
 változtak (a lista, a `-tasks.md`, a `-validation.md`, az állapot-tábla), és a futáskor a
 munkafa tiszta volt, vagy csak ezek voltak piszkosak. A `tests/results/` gitignore-olt: a
 kapu azon a gépen és klónban fut, ahol a végrehajtás.
@@ -475,15 +476,27 @@ PLAN_TYPE_RE = re.compile(r"^```framework-test[ \t]*\n(?:.*\n)*?type:[ \t]*([a-z
 
 
 def plan_type(path):
-    """A lista tesztterve: a ```` ```framework-test ```` blokk `type:` értéke (`auto` alapból)."""
+    """The list's test plan: the `type:` of the ```` ```framework-test ```` block — `targeted`
+    (default) or `e2e`; the old `auto` is read as `targeted`."""
     m = PLAN_TYPE_RE.search(path.read_text(encoding="utf-8"))
-    return m.group(1) if m else "auto"
+    t = m.group(1) if m else "targeted"
+    return "targeted" if t == "auto" else t
+
+
+def round_base(root):
+    """The round's starting commit: the merge base of `HEAD` and `main` (or `origin/main`)."""
+    for main in ("main", "origin/main"):
+        r = subprocess.run(["git", "merge-base", "HEAD", main], cwd=root, capture_output=True, text=True)
+        if r.returncode == 0 and r.stdout.strip():
+            return r.stdout.strip()
+    return ""
 
 
 def green_test_run(root, path):
     """A legutóbbi zöld keret-teszt futás erre a listára, a terv típusa szerint, amely az ág
     mai állapotára érvényes."""
     want = plan_type(path)
+    base = round_base(root)
     own = {str(p.relative_to(root)) for p in (path, tasks_of(path),
                                                path.with_name(path.stem + "-validation.md"))}
     own.add("improvements/improvement-status.md")
@@ -501,8 +514,17 @@ def green_test_run(root, path):
         if data.get("exit_code") != 0 or not data.get("valid_for_closure", True):
             reasons.append(f"{name}: nem zöld vagy szűkített (`dev`) futás")
             continue
-        if want == "e2e" and data.get("type") != "e2e":
-            reasons.append(f"{name}: `{data.get('type')}` futás — a terv `type: e2e`, a végigfutás hiányzik")
+        targeted = data.get("targeted") or {}
+        if not targeted:
+            reasons.append(f"{name}: `{data.get('type')}` run — not a targeted run (a round closes with "
+                           f"`--auto`, the targeted run)")
+            continue
+        if want == "e2e" and "E2E" not in (data.get("layers") or []):
+            reasons.append(f"{name}: targeted run without the end-to-end run — the plan is `type: e2e`")
+            continue
+        if base and targeted.get("base") != base:
+            reasons.append(f"{name}: its base (`{(targeted.get('base') or '')[:7]}`) is not the round's "
+                           f"starting commit (`{base[:7]}`)")
             continue
         commit = data.get("commit") or ""
         anc = subprocess.run(["git", "merge-base", "--is-ancestor", commit, "HEAD"], cwd=root,
