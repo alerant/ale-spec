@@ -28,7 +28,7 @@ Minden ciklus saját mappát kap: `specs/cycle-NN-<cycle-name>/`
 | `external-review/pr-<N>-<spec\|plan>.md` | írja: `as-external-review-create` (a fejléc), `as-external-review-process` (a körök) · fogyasztja: **02**, **03a**, **03b** (a célfázis szerint) | A spec vagy a terv piszkozatára kért **külső review** (PR / MR) kivonata: a fejléc (állapot, PR, tárgy, célfázis, review-ág, az átnézésre küldött commit, előző PR), alatta körönként a visszajelzések kivonata és a `- [ ] Rnn` tételek. Csak kérésre jön létre; a review egyetlen gépi nyoma (a dokumentum státusza nem változik) — lásd lent, *Külső review a piszkozatra*. |
 | `analyze/analyze-report.md` | 05 | Kereszt-fázisos konzisztencia jelentés (`PASS` / `FAIL`), **iterációnként** egy fejezet a hurok-naplóban: melyik hat ellenőrzés futott (duplikáció, ambiguitás, alulspecifikáció, konvenció-ütközés, lefedettség, végrehajthatóság — a három szemantikai `as-analyzer`-elemzés, az `as-analyzer-exec` és a mechanikus kapu), a megállapítások táblája (azonosító · súlyosság · mi a baj · célfázis · kérte-e a felhasználó a javítást), a javítás és a végrehajthatósági ellenőrzések. A súlyosság három szint: `Must fix` (blokkol, a javítás kérdés nélkül indul), `Suggested` és `Nice to have` (ezekről a felhasználó dönt). A záró fejezet a jóváhagyott terv lefedettségét mutatja (a kapu generálja). Az iteráció = egy diagnózis + a felhasználó döntése + a javítás. **Az analízis minden fájlja a ciklus `analyze/` almappájában él.** |
 | `analyze/iter-NN/analyze-task.md` | 05 | Az **iteráció munkalistája**: a `Must fix` tételek és azok, amelyek javítását a felhasználó kérte. A fixer-subagentek kizárólag ennek nyitott tételein dolgoznak, a hurok egy iteráción belül nem kérdez. Egyetlen írója az orchestrátor. Mellette az `iter-NN/gate-findings.md` a mechanikus kapu naplója. |
-| `analyze/slices/` | 05 | A mechanikus kapu `--emit-slices` kimenete: a három szemantikai `as-analyzer`-elemzés bemenete, a tervezési dokumentumok szó szerinti kimetszéseként. `.gitignore`-ral rejti magát, nem kerül commitba — csak munkafájl, a felhasználónak nem kell olvasnia. |
+| `analyze/slices/` | 05 | A mechanikus kapu `--emit-slices` kimenete: a három szemantikai `as-analyzer`-elemzés bemenete, a tervezési dokumentumok szó szerinti kimetszéseként. `.gitignore`-ral rejti magát, nem kerül commitba — csak munkafájl, a felhasználónak nem kell olvasnia. A mappa fájljai és egy szelet felépítése: [Az elemzés szeletei](self-healing-loops.md#az-elemzés-szeletei-analyzeslices). |
 | `imp-decision.md` | 06 | Implementációs döntési napló: nem egyértelmű megoldások és a 3-próba szabály utáni leállások. |
 | `test-report/implement/` | 06 | **Hivatalos fázis-mappa.** Mindig tartalmazza a `check-log.md`-t; ha a `conventions.md` `**Riport-fázisok:**` mezője felsorolja az `implement`-et, akkor a 06 záró állapotának riportjait is — a fázisban lefutott kategóriák sorait (ugyanaz a tábla, ugyanaz a `report-gate-check.py` kapu, `--report-subdir test-report/implement`). Ha nem, a bizonyítékot a 07 első TELJES köre adja. Az `implement_check` pont plugin-válaszai kísérletenként: `plugins/implement_check/attempt-NN/<példány>/` (a `07` javítóinak önellenőrzéséé a kör `self-check/plugins/implement_check/…` almappájában, az apró úté a `test-runs/small-change/<UTC>/plugins/implement_check/…` alatt). |
 | `test-report/implement/check-log.md` | 06 | A `[CHECK]` futások append-only naplója: idő, task, hányadik próba, mód (normál / validate-loop), a **ténylegesen kiadott parancs** és a darabszámok (`X passed / Y failed / Z skipped`) — a bukott próbák is. Enélkül az implementációs fázisból csak a `- [x]` pipa maradna, ami állítja a zöldet, de nem bizonyítja (a chat `/clear` után nincs). A sort a `check-log-append.py` írja: a `[CHECK]` parancsot szó szerint futtatja, a darabszámot a futás után azonnal kiolvassa (a kör-mappán kívüli eredményfájlból is), és jelzi, ha az eredményfájl régebbi a futásnál vagy a futtató szerint a teszt gyorsítótárból jött; task nélküli javításnál a `Task` cella `TFV` + a hibaleírás száma (`TFV02`). |
@@ -318,7 +318,7 @@ A `tasks.md` minden feladatsora **egy** jelölővel kezdődik. A jelölő azt mo
 - Egy `[GREEN]` több `[RED]` tesztjét is zöldre válthatja (egy függvény, több teszt).
 - **Minden futtatandó teszt külön `[CHECK]` sor**, pontosan egy teszt-azonosítóval (`— test [TC-01]`), szűrős paranccsal — nem egy „futtasd az összes tesztet” sor.
 - **Minden csoport `[CHECK]`-kel zárul.** Ahol nincs teszt, ott a záró `[CHECK]` egy build, typecheck vagy lint — így a teszt nélküli `[GREEN]` munka sem marad ellenőrzés nélkül.
-- A `⟂` jel a sor végén azt jelenti, hogy két feladat **párhuzamosan** is végezhető (nem ugyanazt a fájlt érintik). Egy `[CHECK]` sosem párhuzamos azzal a feladattal, amely az általa futtatott tesztet vagy kódot írja.
+- A `⟂` jel a sor végén azt jelenti, hogy két feladat **párhuzamosan** is végezhető — a részletek és példák lent, a *Párhuzamos feladatok* részben.
 
 **1. példa — egy függvény, két teszttel.** A klasszikus eset: két teszt, egy implementáció, két ellenőrzés.
 
@@ -337,7 +337,7 @@ A T003 egyedül váltja zöldre a T001 és a T002 tesztjét; a két `[CHECK]` te
 
 ```
 ## 1. csoport — a riport-modul váza  (plan [P-REPORT-SKELETON])
-- [ ] T001 [GREEN] Hozd létre a `src/report/` csomagot (`__init__.py`, üres modulok)
+- [ ] T001 [GREEN] Hozd létre a `src/report/` csomagot (`__init__.py`, üres modulok) ⟂ T002
 - [ ] T002 [GREEN] Vedd fel a `REPORT_DIR` kulcsot a `config/default.toml`-ba ⟂ T001
 - [ ] T003 [CHECK] Futtasd: `python3 -m mypy src/report`
 ```
@@ -371,6 +371,64 @@ Ha egy `[GREEN]` **viselkedést** valósít meg (egy függvény, egy végpont), 
 - [ ] T022 [OPS]   Visszaállítás, ha a T021 elbukik: `./db rollback --env dev`
 - [ ] T023 [CHECK] Futtasd: `./db status --env dev` (a séma verziója az új)
 ```
+
+#### Párhuzamos feladatok (`⟂`)
+
+**Mit jelent?** A sor végén álló `⟂ Tkkk` azt mondja: ez a feladat és a `Tkkk` **egyszerre is elvégezhető** — az implementáló (`06`) a kettőt egy lépésben, párhuzamosan szerkesztheti, nem kell megvárnia, hogy az egyik elkészüljön. Nem kötelező jelölés: csak ott áll, ahol a párhuzamosítás valóban időt takarít meg. Jelölés nélkül a feladatok sorban, egymás után készülnek.
+
+**Mikor szabad?** Két feltétel együtt:
+
+1. **A két feladat fájlhalmaza nem fed át** — nincs olyan fájl, amelyet mindkettő ír.
+2. **Nincs köztük függőség** — egyik sem használja, futtatja vagy olvassa azt, amit a másik most hoz létre vagy módosít.
+
+**A jelölés kölcsönös.** Ha a `T012` mellett `⟂ T013` áll, a `T013` mellett is ott kell lennie a `⟂ T012`-nek; az egyirányú jelölést a gépi kapu hibának veszi. Egy feladat több társat is felsorolhat: `⟂ T013, T014`.
+
+**🔴 Egy `[CHECK]` sosem párhuzamos azzal a feladattal, amely az általa futtatott tesztet vagy kódot írja.** Ha a teszt és a futtatása egyszerre indulna, a `[CHECK]` a régi vagy még hiányzó tesztfájlon futna le, és hamis zöldet adna. Az ellenőrzés gépies: ha a két feladat fájljai közt van közös, vagy az egyik azt futtatja, amit a másik ír — nincs `⟂`.
+
+**6. példa — két független modul: szabad.** Két különböző fájl, egyik sem használja a másikat:
+
+```
+- [ ] T012 [GREEN] Implementáld a slugify függvényt — `src/textkit/slug.py` ⟂ T013
+- [ ] T013 [GREEN] Implementáld a truncate függvényt — `src/textkit/trunc.py` ⟂ T012
+- [ ] T014 [CHECK] Futtasd: `python3 -m unittest tests.test_textkit -k test_slug` — test [TC-01]
+- [ ] T015 [CHECK] Futtasd: `python3 -m unittest tests.test_textkit -k test_trunc` — test [TC-02]
+```
+
+A `T012` és a `T013` egyszerre készülhet; a két `[CHECK]` csak utánuk jön.
+
+**7. példa — két teszt két külön fájlba: szabad.**
+
+```
+- [ ] T001 [RED] Írd meg a slugify tesztjét — `tests/test_slug.py` — test [TC-01] ⟂ T002
+- [ ] T002 [RED] Írd meg a truncate tesztjét — `tests/test_trunc.py` — test [TC-02] ⟂ T001
+```
+
+**8. példa — ugyanaz a fájl: NEM szabad.** Mindkét feladat a `src/textkit/__init__.py`-t írja; párhuzamosan egymás módosítását írnák felül:
+
+```
+- [ ] T020 [GREEN] Vedd fel a slugify exportját — `src/textkit/__init__.py`
+- [ ] T021 [GREEN] Vedd fel a truncate exportját — `src/textkit/__init__.py`
+```
+
+Itt nincs `⟂`: a `T021` megvárja a `T020`-at.
+
+**9. példa — a teszt és a saját ellenőrzése: NEM szabad.**
+
+```
+- [ ] T030 [RED]   Írd meg az üres bemenet tesztjét — `tests/test_slug.py` — test [TC-05]
+- [ ] T031 [CHECK] Futtasd: `python3 -m unittest tests.test_slug -k test_empty` — test [TC-05]
+```
+
+A `T031` azt a tesztet futtatja, amelyet a `T030` ír — ha egyszerre indulnának, a `[CHECK]` a még meg nem írt teszten futna. Nincs `⟂`.
+
+**10. példa — függőség fájlátfedés nélkül: NEM szabad.** Más-más fájl, de a `T041` a `T040` új függvényét hívja:
+
+```
+- [ ] T040 [GREEN] Implementáld a slugify függvényt — `src/textkit/slug.py`
+- [ ] T041 [GREEN] Használd a slugify-t a cím-generálóban — `src/blog/title.py`
+```
+
+A fájlok különböznek, mégsem párhuzamos: a `T041` arra épül, amit a `T040` hoz létre.
 
 **Röviden:** a jelölő a feladat **fajtája** (tesztírás, kódírás, ellenőrzés, művelet); a négyzet az **állapota**. A `[RED]` → `[GREEN]` → `[CHECK]` sorrend biztosítja, hogy minden új viselkedést egy előbb bukó, utána zöld teszt bizonyítson.
 

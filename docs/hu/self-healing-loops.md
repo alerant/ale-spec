@@ -104,6 +104,58 @@ flowchart TD
 
 A hurok két, egymástól független módon áll le: **PASS** (a lezáró iteráció nem hozott új `Must fix`-et, és minden `Must fix` meg minden kért tétel elkészült → marker le, egyetlen commit, tovább a 06-ra), vagy **`max X = 3` elérve PASS nélkül** (a report `FAIL`, a `[analyze-loop]` marker az érintett dokumentumokon marad, az orchestrátor összefoglal és humán döntést kér). **Újrafutás lezárt futás után:** ha a `spec.md` / `plan.md` / `tasks.md` a lezáró `cycle-NN: 05-analyze` commit óta változott (`analyze-gate-check.py --rerun-check`), az `05` megerősítés nélkül új futást indít: a régi futás az `analyze/archive/run-NN/`-be kerül (`--archive-run`), a mechanikus kapu a teljes ciklust méri, az `as-analyzer`-körök viszont csak a változott szakaszok szeletét kapják (`--emit-slices --since auto`; nagy változásnál teljes szeletek). **A korlát tiszta záró ellenőrzéssel `PASS` lehet:** ha a `max X` elérésekor nincs nyitott `Must fix`, a mechanikus kapu és a hurok javításaira szűkített elemzés (`--since HEAD`) tiszta eredménye `PASS`.
 
+### Az elemzés szeletei (`analyze/slices/`)
+
+**Mi ez?** Az `05-analyze` minden iterációjában három `as-analyzer` elemzés fut **párhuzamosan**, mindegyik más hibafajtát keres (duplikáció és alulspecifikáció; ambiguitás és lefedettség; konvenció-ütközés). Ha mindhárom a teljes négy dokumentumot olvasná (`spec.md`, `plan.md`, `tasks.md`, `conventions.md`), a párhuzamosság időt nyerne, de a token-költség megháromszorozódna. Ezért a mechanikus kapu (`analyze-gate-check.py --emit-slices`) **minden elemzésnek kimetszi a saját bemenetét**: csak azokat a szakaszokat, amelyekre annak az elemzésnek szüksége van, szó szerint, változtatás nélkül. Ezek a kimetszések a **szeletek**.
+
+**Hol vannak, és ki nyúl hozzájuk?** A ciklus `analyze/slices/` mappájában. A mappa **munkafájl**: a kapu minden futáskor felülírja, saját `.gitignore`-ja (`*`) miatt nem kerül commitba, és a riportnak sem része. Kézzel nem kell megnyitni, és nem szabad szerkeszteni — a javítás mindig a forrásdokumentumba megy (`spec.md`, `plan.md`, `tasks.md`), a szelet a következő futáskor újra készül.
+
+**A mappa fájljai:**
+
+| Fájl | Melyik elemzés olvassa | Mit keres az elemzés | Mi kerül bele |
+|---|---|---|---|
+| `s1-dup-underspec.md` | az első `as-analyzer` | duplikáció és alulspecifikáció (ugyanaz két helyen, eltérően; ami hiányzik ahhoz, hogy a `06` ne találgasson) | a spec viselkedés-, DoD-, teszt-, séma-, hatókörön-kívüli és ideiglenes-szerkezet szakasza; a terv tervezett módosításai, érintett komponensei, sémái, új függőségei, teszt- és ellenőrzési szakaszai, kockázatai és a két lefedettségi tábla; a teljes `tasks.md` |
+| `s2-coverage.md` | a második `as-analyzer` | ambiguitás, mérhetőség és a lefedettség értelmezése (olyan `DoD-NN`, amely nem ér el a taskig) | a spec DoD-, viselkedés-, teszt- és hatókörön-kívüli szakasza; a terv lefedettségi táblái, teszt-specifikációja, konfiguráció-életútja, környezeti koordinátái és gépi futtatási táblája; a teljes `tasks.md` |
+| `s3-conventions.md` | a harmadik `as-analyzer` | konvenció-ütközés a `conventions.md` kötelező szabályaival | a terv cél- és megközelítés-, módosítás-, függőség-, konfig/build-, teszt- és ellenőrzési szakaszai, gépi táblája, koordinátái és kockázatai; a teljes `conventions.md` |
+| `.gitignore` | — | — | egyetlen sor: `*` — a mappa elrejti magát a git elől |
+
+A negyedik elemzés (`as-analyzer-exec`, a végrehajthatóság) nem szeletből dolgozik, hanem a task-listából és a kapu leltárából.
+
+**Egy szelet felépítése.** Az elején egy rövid, nyelvfüggetlen fejléc áll, utána a kimetszett szakaszok, mindegyik előtt egy jelölő, honnan való:
+
+```
+# SLICE: s2-coverage
+# SCOPE: categories 2+5 (ambiguity/measurability, coverage interpretation) — finding prefix: AC
+# SOURCE-DOCS: spec.md, plan.md, tasks.md
+# ABSENT-SECTIONS: plan.md § Konfiguráció-életút
+# RULE: verbatim extract of the cycle's design documents. Judge from this file.
+#       An ABSENT section is either optional in this cycle, or already reported by
+#       the mechanical gate (S1/S2) — do NOT go hunting for it. …
+
+<!-- SLICE-CUT: spec.md § Definition of done -->
+## Definition of done
+- [ ] **DoD-01** — a slugify kisbetűsít …
+<!-- SLICE-CUT: plan.md § Spec-lefedettség -->
+## Spec-lefedettség
+| Spec-forrás | Plan teszteset(ek) | Szint |
+…
+<!-- SLICE-CUT: tasks.md (whole document) -->
+…
+```
+
+| Fejléc-sor | Jelentése |
+|---|---|
+| `SLICE` | a szelet neve (= a fájl neve) |
+| `SCOPE` | melyik hibafajtát keresi az elemzés, és milyen előtaggal számozza a megállapításait (`AF`, `AC`, `AN`) |
+| `SOURCE-DOCS` | mely dokumentumokból vágott ki szakaszt |
+| `ABSENT-SECTIONS` | a kért, de a dokumentumban üres vagy hiányzó szakaszok — az elemzés ezeket **nem keresi** a repóban: vagy nem kötelezőek ebben a ciklusban, vagy a mechanikus kapu már jelezte őket |
+| `RULE` | az elemzés szabálya: ebből a fájlból ítél; a forrásdokumentumot csak valódi szükség esetén olvassa, és ezt a riportjában jelzi |
+| `CHANGED-SINCE` | csak a változáskövető futásnál (lásd lent) |
+
+**Változáskövető futás (`--since`).** Ha egy korábbi elemzés már lezárult, és azóta csak néhány szakasz változott, a kapu csak a **megváltozott** szakaszokat metszi ki (`CHANGED-SINCE: <commit>` a fejlécben). Ha egy elemzés szakaszai közül egy sem változott, annak a szelete nem készül el, és az `05` azt az elemzést el sem indítja — így egy apró javítás után nem fut feleslegesen három teljes elemzés.
+
+**Röviden:** a szelet egy elemzés **bemenete** — a tervezési dokumentumok szó szerinti, célzott kivonata. Nem riport, nem kell olvasni, nem kell commitolni; a kapu minden futáskor újra előállítja.
+
 ## Az 07-validate önjavító hurok (részletes) — tesztek + kódreview
 
 Ez az ábra **kizárólag az 07-validate lépést** mutatja be, a subagentek feltüntetésével (a fenti analyze-ábra párja). Az orchestrátor (07) PASS-ig **determinisztikus ellenőrző** — a tesztek (unit/integration/E2E) tényleges futtatását az **`as-test-runner` subagent** végzi — a plugin-példányokat (a `validate_scan` pont: kódelemzés, szkennerek) nem ő, hanem a pont-futtató, a `plugin-run.py` (az `as-test-runner` a `default` tier-en — mechanikus végrehajtás, nem dönt, de a megbízható log-/riport-értelmezés miatt szándékosan nem a legolcsóbb tier-en fut), a DoD-ot és a PASS/FAIL döntést az orchestrátor hozza —, FAIL esetén **orchestrátor**: a **javítást** az `as-implement-fixer` és az `as-review-fixer` subagent (= a 06 fix-módja) végzi, a re-validálást és a döntéseket az orchestrátor.

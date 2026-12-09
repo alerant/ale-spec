@@ -104,6 +104,58 @@ flowchart TD
 
 The loop stops in two mutually independent ways: **PASS** (the closing iteration brought no new `Must fix`, and every `Must fix` and every requested item is done → marker removed, a single commit, onwards to 06), or **`max X = 3` reached without a PASS** (the report is `FAIL`, the `[analyze-loop]` marker stays on the affected documents, the orchestrator summarises and asks for a human decision). **A re-run after a closed run:** if `spec.md` / `plan.md` / `tasks.md` changed since the closing `cycle-NN: 05-analyze` commit (`analyze-gate-check.py --rerun-check`), `05` starts a new run without confirmation: the old run goes into `analyze/archive/run-NN/` (`--archive-run`), the mechanical gate measures the whole cycle, while the `as-analyzer` rounds get only the slice of the changed sections (`--emit-slices --since auto`; full slices for a large change). **The limit can be a `PASS` with a clean closing check:** if at reaching `max X` there is no open `Must fix`, a clean result of the mechanical gate and of the analysis narrowed to the fixes of the loop (`--since HEAD`) is a `PASS`.
 
+### The slices of the analysis (`analyze/slices/`)
+
+**What is it?** In every iteration of `05-analyze` three `as-analyzer` analyses run **in parallel**, each looking for a different kind of problem (duplication and under-specification; ambiguity and coverage; convention conflict). If all three read the full four documents (`spec.md`, `plan.md`, `tasks.md`, `conventions.md`), running in parallel would save time but triple the token cost. So the mechanical gate (`analyze-gate-check.py --emit-slices`) **cuts out its own input for every analysis**: only the sections that analysis needs, word for word, unchanged. These cut-outs are the **slices**.
+
+**Where are they, and who touches them?** In the cycle's `analyze/slices/` folder. The folder is a **working file**: the gate overwrites it on every run, its own `.gitignore` (`*`) keeps it out of commits, and it is not part of the report. You do not need to open it, and you must not edit it — a fix always goes into the source document (`spec.md`, `plan.md`, `tasks.md`); the slice is made again on the next run.
+
+**The files of the folder:**
+
+| File | Which analysis reads it | What the analysis looks for | What goes into it |
+|---|---|---|---|
+| `s1-dup-underspec.md` | the first `as-analyzer` | duplication and under-specification (the same thing in two places, differently; what is missing for `06` not to guess) | the spec's behaviour, DoD, test, schema, out-of-scope and temporary-structure sections; the plan's planned changes, affected components, schemas, new dependencies, test and verification sections, risks and the two coverage tables; the whole `tasks.md` |
+| `s2-coverage.md` | the second `as-analyzer` | ambiguity, measurability and the reading of coverage (a `DoD-NN` that does not reach a task) | the spec's DoD, behaviour, test and out-of-scope sections; the plan's coverage tables, test specification, configuration lifecycle, environment coordinates and machine run table; the whole `tasks.md` |
+| `s3-conventions.md` | the third `as-analyzer` | convention conflict with the mandatory rules of `conventions.md` | the plan's goal and approach, change, dependency, configuration/build, test and verification sections, run table, coordinates and risks; the whole `conventions.md` |
+| `.gitignore` | — | — | one line: `*` — the folder hides itself from git |
+
+The fourth analysis (`as-analyzer-exec`, executability) does not work from a slice but from the task list and the gate's inventory.
+
+**The structure of a slice.** It starts with a short, language-independent header, then the cut-out sections, each preceded by a marker that says where it comes from:
+
+```
+# SLICE: s2-coverage
+# SCOPE: categories 2+5 (ambiguity/measurability, coverage interpretation) — finding prefix: AC
+# SOURCE-DOCS: spec.md, plan.md, tasks.md
+# ABSENT-SECTIONS: plan.md § Configuration lifecycle
+# RULE: verbatim extract of the cycle's design documents. Judge from this file.
+#       An ABSENT section is either optional in this cycle, or already reported by
+#       the mechanical gate (S1/S2) — do NOT go hunting for it. …
+
+<!-- SLICE-CUT: spec.md § Definition of done -->
+## Definition of done
+- [ ] **DoD-01** — slugify lower-cases …
+<!-- SLICE-CUT: plan.md § Spec coverage -->
+## Spec coverage
+| Spec source | Plan test case(s) | Level |
+…
+<!-- SLICE-CUT: tasks.md (whole document) -->
+…
+```
+
+| Header line | What it means |
+|---|---|
+| `SLICE` | the name of the slice (= the file name) |
+| `SCOPE` | which kind of problem the analysis looks for, and the prefix it numbers its findings with (`AF`, `AC`, `AN`) |
+| `SOURCE-DOCS` | which documents it cut sections from |
+| `ABSENT-SECTIONS` | sections it asked for that are empty or missing in the document — the analysis does **not** go looking for them in the repository: they are either not mandatory in this cycle, or the mechanical gate has already reported them |
+| `RULE` | the analysis's rule: it judges from this file; it reads the source document only when it really needs to, and says so in its report |
+| `CHANGED-SINCE` | only in a change-tracking run (see below) |
+
+**Change-tracking run (`--since`).** If an earlier analysis has already closed and only a few sections changed since, the gate cuts out only the **changed** sections (`CHANGED-SINCE: <commit>` in the header). If none of an analysis's sections changed, its slice is not made, and `05` does not start that analysis at all — so a small fix is not followed by three full analyses for nothing.
+
+**In short:** a slice is the **input** of one analysis — a word-for-word, targeted extract of the design documents. It is not a report, you do not need to read it, it is not committed; the gate makes it again on every run.
+
 ## The 07-validate self-healing loop (in detail) — tests + code review
 
 This diagram shows **only the 07-validate step**, with the subagents indicated (the counterpart of the analyze diagram above). Up to PASS the orchestrator (07) is a **deterministic checker** — the actual running of tests (unit/integration/E2E) is done by the **`as-test-runner` subagent** — the plugin instances (the `validate_scan` anchor: code analysis, scanners) are run not by it but by the anchor runner, `plugin-run.py` (`as-test-runner` is on the `default` tier — mechanical execution, it makes no decisions, but it deliberately does not run on the cheapest tier because of the reliable interpretation of logs/reports), and the DoD and the PASS/FAIL decision are made by the orchestrator — and on FAIL it becomes an **orchestrator**: the **correction** is done by the `as-implement-fixer` and the `as-review-fixer` subagents (= the fix mode of 06), and the re-validation and the decisions by the orchestrator.
