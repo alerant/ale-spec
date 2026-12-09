@@ -53,7 +53,7 @@
 
 - [x] `P1` — `install-helper.py`: a lista, a felderítés, az alparancsok
 - [x] `P2` — `install.sh`: a nyitó kérdés, a 2-es fa, a 3-as választás, `--update-all`
-- [ ] `P3` — `install.ps1` ugyanígy
+- [x] `P3` — `install.ps1` ugyanígy
 - [ ] `P4` — tesztek (T0, bats, Pester), `ALESPEC_NO_HISTORY`
 - [ ] `P5` — dokumentáció (a telepítő)
 - [ ] `P6` — a gyakorló profil: a kapu és minden olvasó (előbb a mérés)
