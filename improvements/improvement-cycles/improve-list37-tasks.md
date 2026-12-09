@@ -74,7 +74,7 @@
 - [x] `E27`–`E31` — a teszt-terv elakadásainak próbái (a `P16` után)
 - [ ] `E16` — élő próba a Felhasználóval, gyakorló ciklus `02`–`09` (a `P8` után)
 - [x] élő próba: a fa billentyűi Linuxon és Windowson (a `P3` után)
-- [ ] a keret-teszt (`--auto --plan`) zöld, a Naplóba
+- [x] a keret-teszt (`--auto --plan`) zöld, a Naplóba — `20261209T132021Z-auto`
 
 ## D. Beolvasztás
 
