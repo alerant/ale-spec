@@ -8463,9 +8463,73 @@ for c in cases:
         if c.get("da23"):
             agc.check_deploy_trial_row(text, "conventions.md", f)
             agc.check_smoke_config(text, "conventions.md", ".", f)
+    elif c["check"] == "ko1":
+        agc.check_target_environment(text, f, code_only=True)
+        if not c.get("code_only"):
+            agc.check_no_running_env(text, f)
+    elif c["check"] == "tls":
+        open("conventions.md", "w", encoding="utf-8").write(c["conv"])
+        agc.check_tls_connections(text, "conventions.md", f, plan_only=True)
+    elif c["check"] == "ph3":
+        open("conventions.md", "w", encoding="utf-8").write(c["conv"])
+        agc.check_dev_test_presence(text, "conventions.md", f)
+        sugg = []
+        f.suggest = lambda rule, phase, msg: sugg.append([rule, phase])
+        agc.check_deployment_subsection(text, "conventions.md", f)
+        f.items.extend([[r, p, ""] for r, p in sugg])
     out.append([[r, p] + ([m] if c.get("msg") else []) for r, p, m in f.items])
 print(json.dumps(out))
 """
+
+
+# ── a deploy és a TLS enyhítése (improve-list37): KO1 „nincs futó környezet”, HT2 üres cella, HT3 javaslat,
+#    PH3 / EV12 csak `Ciklusvégi dev-teszt: igen` mellett ────────────────────────────────────────────────
+
+L37_NO_ENV = "## {environment_coords}\n\nnincs futó környezet ebben a ciklusban\n\n"
+L37_TLS = ("## {environment_coords}\n\n**Cél-környezet:** lokális\n\n### {plan_tls_connections}\n\n"
+           "| Azonosító | Kliens | Cél (host:port) | Telepítéskori forrás |\n|---|---|---|---|\n"
+           "| TLS-01 | app | api.local:8443 | |\n\nA cím: https://api.local:8443/v1\n")
+
+
+def _l37_deploy_tls(ctx):
+    table = "\n## {machine_run_table}\n\n" + DT_HEAD.replace("{", "{{").replace("}", "}}")
+    secs = ["environment_coords", "machine_run_table", "plan_tls_connections"]
+    ready = conventions(dev="ready").replace("**Deploy állapota:** `ready`\n", DT_READY)
+    no_dt = ("## {environment_coords}\n\n**Cél-környezet:** lokális\n" + table
+             + "| unit | gyors | — | `python3 -c pass` | — | junit | — | lokális | validate |\n")
+    cases = [
+        {"check": "ko1", "secs": secs, "code_only": True, "plan": L37_NO_ENV},
+        {"check": "ko1", "secs": secs, "plan": L37_NO_ENV + table
+         + "| unit | gyors | — | `python3 -c pass` | — | junit | — | lokális | validate |\n"},
+        {"check": "ko1", "secs": secs, "plan": L37_NO_ENV + table
+         + "| e2e | nehéz | — | `npx playwright test` | — | junit | — | remote (dev01) | validate |\n"},
+        {"check": "ko1", "secs": secs, "code_only": True, "plan": "## {environment_coords}\n\nsemmi\n"},
+        {"check": "tls", "secs": secs, "conv": conventions(https="igen"), "plan": L37_TLS},
+        {"check": "ph3", "secs": secs, "conv": ready.replace("**Ciklusvégi dev-teszt:** igen", "**Ciklusvégi dev-teszt:** nem"),
+         "plan": no_dt},
+        {"check": "ph3", "secs": secs, "conv": ready, "plan": no_dt},
+    ]
+    r, out = _ag_probe(ctx, cases)
+    problems = []
+    if out is None:
+        problems.append(f"a próba nem futott: {(r.stdout + r.stderr)[-400:]}")
+        return done(ctx, problems)
+    rules = [[x[0] for x in o] for o in out]
+    if rules[0]:
+        problems.append(f"a `nincs futó környezet` sor a 03a kapuján nem elég: {rules[0]}")
+    if rules[1]:
+        problems.append(f"a sor + lokális gépi tábla bukik: {rules[1]}")
+    if "C6" not in rules[2]:
+        problems.append(f"a sor + címmel futó gépi sor nem Must fix (C6): {rules[2]}")
+    if "EV1" not in rules[3]:
+        problems.append(f"a cél-környezet és a sor nélkül nincs EV1: {rules[3]}")
+    if "HT2" in rules[4] or "HT3" in rules[4]:
+        problems.append(f"a TLS-tábla üres cellája / hiányzó TS-párja Must fix (HT2 / HT3): {out[4]}")
+    if rules[5]:
+        problems.append(f"`Ciklusvégi dev-teszt: nem` mellett PH3 / EV12 jelez: {rules[5]}")
+    if "PH3" not in rules[6] or "EV12" not in rules[6]:
+        problems.append(f"`Ciklusvégi dev-teszt: igen` mellett nincs PH3 + EV12: {rules[6]}")
+    return done(ctx, problems)
 
 
 def _ag_probe(ctx, cases):
@@ -10877,6 +10941,7 @@ CASES = [
     ("run-tests/product-change-conventions-support-only", _pc_conventions_support_only),
     ("run-tests/product-change-conventions-other-section", _pc_conventions_other_section),
     ("run-tests/dev-deploy-dev-test-folder", _dd_dev_test_folder),
+    ("analyze-gate-check/l37-deploy-tls", _l37_deploy_tls),
     ("run-tests/dev-deploy-attempt-block", _dd_attempt_block),
     ("run-tests/deploy-failure-no-rollback", _dd_deploy_failure_no_rollback),
     ("validate-gate-check/dev-deploy-expected", _vg_dev_deploy_expected),
