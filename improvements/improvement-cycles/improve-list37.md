@@ -1,6 +1,6 @@
 # `list37` — a telepítő ismeri a gépen lévő telepítéseket; gyakorló módban gyors spec és terv; a deploy nem kötelező, enyhébb TLS; a teszt-terv nem akad el
 
-> **Állapot:** `Végrehajtásra kész` (2026-12-09) — négy rész (a telepítő listája; gyakorló módban gyors spec és terv; a deploy és a TLS enyhítése; a teszt-terv elakadásai), validálva három körben (20 + 11 + 8 megállapítás, `Q29`–`Q34`)
+> **Állapot:** `Végrehajtás alatt` (2026-12-09) — a csomagok sorban (`P1`–`P5`, `P10`–`P16`, `P6`–`P9`)
 > **Branch:** `improve-list37`
 >
 > **A cél** (a Felhasználó, 2026-12-09): *„mikor telepítünk a ./install.sh -val, akkor nézze meg hogy volt e korábbi
@@ -594,6 +594,7 @@ kimenete (2026-12-09): rétegek T0, T1, T1′; mátrix (T0, T1): 6 platform × 2
   `09a` / `09c`-vel; a `phase-commit` bélyeg-őre; a `03a` figyelmeztetésének mérhető feltétele; a szabály-szövegek a
   shared blokkokban és az ágensekben; a gyakorló változatok és a sorrend; a 9. szakasz sorai; sorszámok). Döntés nem
   kellett; a három kör: 20 + 11 + 8 megállapítás, `Q29`–`Q34` a validálásból.
+- 2026-12-09 — Végrehajtás, `P1`: az `install-helper.py` új `--history` alparancs-csoportja (`last`, `add`, `forget`, `scan`, `rows`, `draw`, `toggle`, `pick`, `settings`, `update`) — a lista új formája (`PROJECT=` sorok, `LAST=`; a régi `LAST_PROJECT_PATH=` olvasva), `ALESPEC_NO_HISTORY` (se nem olvas, se nem ír), a felderítés (platform, verzió, beállítások a naplóból és a `.ci/`-ből; régi napló; törölt; a forrásnál újabb), a fa rajzolása és a pipák logikája, a tömeges újratelepítés (`--plan`-nal előre: ütköző vagy módosított keretfájl, régi napló → kimarad, összesítés). Kipróbálva fixture-projekteken (scratchpad): régi `history` → új forma; törölt sor egyszer; pipa projekt / `all` / ágens; frissítés a gyakorló móddal megtartva, ütköző ágens kihagyva. Eltérés a listától: az `L37-D6` `ci_agent` (modell + effort) mezőjét a forrás `models.json`-ja adja, nincs rá telepítő-kapcsoló — újratelepítéskor a forrásé lesz, nem a régi érték (nem telepítési beállítás). A T0-esetek a `P4`-ben.
 
 ## 8. Végrehajtási utasítás
 
