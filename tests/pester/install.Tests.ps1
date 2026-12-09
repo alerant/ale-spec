@@ -643,7 +643,7 @@ Describe 'install.ps1' {
         $r = Invoke-Install -ArgList @('-Platform', 'codex', '-Path', $PROJ)
         $r.Code | Should -Be 1
         $r.Out | Should -Match 'Stopping in non-interactive mode.'
-        $r = Invoke-Install -Stdin @($PROJ, '7', '', '', '', '', 'n')
+        $r = Invoke-Install -Stdin @($PROJ, '7', '', '', '', '', '', 'n')
         $r.Code | Should -Be 1
         $r.Out | Should -Match 'Installation aborted.'
         Install-Ok @('-Platform', 'codex', '-Force') | Out-Null

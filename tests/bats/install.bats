@@ -511,7 +511,7 @@ load helpers
   run "$INSTALL" --platform codex --path "$PROJ"
   assert_status 1
   assert_output_has "Stopping in non-interactive mode. Pass --force if you overwrite on purpose."
-  run bash -c "printf '%s\n' '$PROJ' 7 '' '' '' '' n | '$INSTALL'"
+  run bash -c "printf '%s\n' '$PROJ' 7 '' '' '' '' '' n | '$INSTALL'"
   assert_status 1
   assert_output_has "Installation aborted."
   install_ok --platform codex --force
@@ -1470,7 +1470,7 @@ provider_query() { python3 "$SRC/prompts/scripts/install-helper.py" --print-git-
   assert_status 2
   assert_output_has "is wired to gitlab: an isolated installation cannot switch it to github."
   [ "$(full_hash)" = "$before" ]
-  run bash -c "printf '%s\n' '$PROJ' 6 '' '' 1 2 1 1 | '$INSTALL'"
+  run bash -c "printf '%s\n' '$PROJ' 6 '' '' 1 2 1 1 '' | '$INSTALL'"
   assert_status 0
   [ "$(cat "$PROJ"/.ci/*.sh | grep -c '^CI_PROVIDER="github"$')" = "3" ]
   [ "$(reg .claude/alespec-install.json "['git_provider']")" = "github" ]
