@@ -14,7 +14,7 @@ Every cycle gets its own folder: `specs/cycle-NN-<cycle-name>/`
 | `spec-questions.md` | 02 | The open questions relating to the specification. The spec is only `Ready for planning` if there is no `- [ ]` here. A rejected assumption becomes a question here too. |
 | `plan.md` | 03 | The technical execution plan, the affected components, the planned changes, the test/verification strategy. **Self-contained:** every test case and `DoD-NN` point of the spec is mapped onto a plan test case (the `Spec coverage` table), the recipes of `test-conventions.md` are physically copied in, the **environment preparation** (token acquisition, starting the stack, the build/deploy/rollback of an individual component, seeding) with verbatim commands, the mandatory **`## Environment coordinates`** section (component base URLs, ports, health endpoints, verbatim start/stop commands, example REST calls including the token acquisition, test and API users with their passwords, every parameter — without a placeholder or an empty cell, enforced by the plan gate; if the cycle runs nothing against an address, a single line instead of the table: `no running environment in this cycle`), the **configuration lifecycle** for every run mode (if the `Dev deploy` cell names a source injected at deploy time, with a `[P-…]` reference or the file of the existing deployment template — the gate checks this —, for a secret with the name in the `Required secrets` field of the deploy section), the **`Affects deployment`** field in the `Deployment` subsection (the subsection stands in the plan only if the project handles deployment: the dev deploy is `ready`, or the trial deploy is `needed` / `planned` / `ready`; `yes — <what changes>` / `no — <why a plain package swap is enough>`; the gate compares it, by the `## Deploy-affecting changes` table of `conventions.md`, with the `[P-…]` files matching the `files` patterns and the rows of the configuration lifecycle that trigger a `config` condition), next to `yes` the **`Deploy trial during validation`** decision (`yes | no — <reason>`, the User's answer; with `no` the trial deploy, the `package-smoke` and the dev deploy are skipped on the developer's machine), if the project asks for a dev deploy during validation, the **`Dev deploy during validation`** (`yes — <which condition>`) and the **`Dev configuration`** field (`<file or ConfigMap / Secret>` — the place of the values of the dev environment, with the covered parameters), beside it the optional **`The cycle deploys itself`** field (`yes — <when, how, which version>`, if the cycle deploys by itself; the confirmation of `09` then recommends skipping the deploy, and with `yes` an `Affects deployment: no` is a contradiction the gate flags) and the **reverse coverage** (a spec source for every plan capability) — before the closing, the full *Closing gate* is mandatory. The three tables read by machine — the **Reverse coverage**, the **Spec coverage** and the **`### Machine-readable run table (run-tests.py)`** — are described, with their structure, role and gates, in [The tables of `plan.md`](#the-tables-of-planmd). Also mandatory is the **`### Test scenarios`** section: one `TS-NN` block per test case with a `DoD-NN` reference, with `What we test` / `Prerequisite` / a step table / `Cleanup` rows — every row of the step table carries a **verbatim runnable call** and a **concrete, checkable expected result**, and for REST steps the block also carries the call in `.http` form (the hard floor of the gate rules out phrasings of the "runs successfully" kind). This is the primary source of the `TG-NN` groups of `as-manual-test-plan`. The **design** of the scenarios is driven by the scenario-design recipe (`shared-hu/test-scenario-design.md`): a dimension inventory for the count, the observation quartet for the content (a counted side effect, directly read state, a negative control), countability, proof of isolation, a calibration sample and a self-check before the closing. Every `[P-…]` entry carries a **`Purpose and rationale`** line (what will be true after the change, what trouble it eliminates, which `DoD-NN` it follows from), every row of the `Spec coverage` table names a `TS-NN` (the test cases of the spec have to be converted, not copied over as free text), and under every `#### <test file path>` heading stands the **test artifact data sheet** (`How to run` · `Fixtures and test data` · `Test cases`). The **`**Target environment:**`** field and the **`Environment`** column of the run table are mandatory: for a non-local category the target host stands **in the command**, the `Prerequisite` calls the same place with a reachability probe, and `localhost` is forbidden. **The architecture in the plan:** under `Goal and approach` there is **always** the `### Architecture in the cycle` subsection (per layer what the cycle gets, the main call chain, the consequence of the processing model — without a prescription the "The project prescribes no architecture; …" sentence said out loud, with the affected modules), and if `conventions.md` prescribes a layer table, every `[P-…]` entry carries a `Layer:` field (a layer name of the table, several layers with commas, `—` for a non-code entry). **The effect of a configuration key:** two more columns of the `Configuration lifecycle` table are `Effect` (what the key changes in the behavior — for a switch for both values) and `Proving test` (`TC-NN` / `TS-NN`, in the code plan still `→ 03b`); for a reference implementation (the `Reference implementation` field of the spec) a `Key parity` table (reference key · new key or `none — <reason>` · effect); the plan gate checks that the two new columns are filled and that the key parity is complete. Under `Risks and decision points` the **decision table** (`### Decisions and simpler alternatives`): next to every new layer, abstraction, dependency or deviating call, the rejected, simpler alternative and why it is not enough (or one `no such decision` row; the gate checks that the table exists and that every new dependency has a row). |
 | `plan-questions.md` | 03 | The open questions of the design stage. The plan is only `Ready for tasks` if there is no `- [ ]` here. |
-| `tasks.md` | 04 | A checkboxed task list (with `[RED]`/`[GREEN]`/`[CHECK]`/`[OPS]` markers — a marker is mandatory on every task) + the prerequisite documents. For a destructive `[OPS]` operation affecting a shared environment, the approver and the rollback task are mandatory. **The plan link:** every task references the plan's stable `[P-…]` section identifier (not a serial number), a single primary source, with a sub-scope marker in the case of several tasks; the group headers list the plan IDs covered, and at the end of the file the reverse `Plan coverage` table (plan section → tasks) **and the `Test coverage` table** (every `TS-NN` scenario and every run-table category → creating task + running task, or a justification) are mandatory. **Entry gate:** the first step of the phase is actually running `analyze-gate-check.py --plan-only` — the status field of the plan is self-declared, and on a failing gate there is no tasks list. The command of a `[CHECK]` is the one-file command of the plan's test data sheet, and two `[CHECK]`s must not write with `>` into the same log file. **The test link:** every test-writing and test-running task refers to the plan's test case at the end of the line in the form `— test [TC-01]` / `— test [TS-03]`, and **every test to be run is a separate checkbox** — one `[CHECK]` runs exactly one identifier, with a test-filtering command. |
+| `tasks.md` | 04 | A checkboxed task list (with `[RED]`/`[GREEN]`/`[CHECK]`/`[OPS]` markers — a marker is mandatory on every task; what they mean, with examples: [The markers of `tasks.md` — TDD](#the-markers-of-tasksmd--tdd)) + the prerequisite documents. For a destructive `[OPS]` operation affecting a shared environment, the approver and the rollback task are mandatory. **The plan link:** every task references the plan's stable `[P-…]` section identifier (not a serial number), a single primary source, with a sub-scope marker in the case of several tasks; the group headers list the plan IDs covered, and at the end of the file the reverse `Plan coverage` table (plan section → tasks) **and the `Test coverage` table** (every `TS-NN` scenario and every run-table category → creating task + running task, or a justification) are mandatory. **Entry gate:** the first step of the phase is actually running `analyze-gate-check.py --plan-only` — the status field of the plan is self-declared, and on a failing gate there is no tasks list. The command of a `[CHECK]` is the one-file command of the plan's test data sheet, and two `[CHECK]`s must not write with `>` into the same log file. **The test link:** every test-writing and test-running task refers to the plan's test case at the end of the line in the form `— test [TC-01]` / `— test [TS-03]`, and **every test to be run is a separate checkbox** — one `[CHECK]` runs exactly one identifier, with a test-filtering command. |
 | `tasks-questions.md` | 04 | The open questions of the tasks stage (used mostly by the 05 fix mode). `tasks.md` is only `Ready for implementation` if there is no `- [ ]` here. |
 | `cycle-design-input.md` | created by: 01 (for a priority cycle `as-add-cycle-before-current`, with the task and the `Suspended cycle` field — the cycle end knows from it where to return) · **filled in by: the user** · consumed by: **02, 03** (in the quick flow `as-quick-flow`) | The cycle design input: a free-form cycle specification written by the user in their own words (expectations, an outline, examples). 01 creates it as an empty template in the cycle folder and draws attention to it; **filling it in is optional**. If there is content in it, `as-write-spec` processes its **behavioural** part (next to the entry in `roadmap.md`, as a primary input), and `as-write-code-plan` reads it automatically and lifts its **technical/procedural** part — self-containedly — into `plan.md`. Neither phase rewrites the file. |
 | `cycle-sources.md` | written by: 01 (the cycle opening, before the `cycle_open_sources` anchor; completed after the anchor), extended by: 02 (with the pages given for the spec) · read by: the instances of the source anchors | The cycle's machine-readable source list, only if an instance is bound to the `cycle_open_sources` anchor in the project and the User gave a Jira key or a page. Two tables: *Jira issues* (`\| key \| type \| title \| role \|`; the role is `main` · `child` · `linked` · `given` — one key gives one `main` row, a key list makes the first `main`, the rest `given`; the `child` and `linked` rows come from the result of the `jira` instance after the anchor) and *Given pages* (`\| URL \| title \| purpose \| phase \|`; the phase is `01` or `02`, an existing row is never rewritten). The Jira table is read by the `jira` plugin's `read` instance, the pages table by the `mcp` reader instances. It goes into git with the closing commit of `01`. The quick flow and the small-change path do not write it. |
@@ -293,6 +293,86 @@ Rules: a test proving a `DoD-NN` is never `implement` only, because `07` joins o
 **The related table.** The project-level table of the `Test execution` section of `conventions.md` uses the same column schema (the `Working directory` column at the end of both, empty = the root; the `Phase` there is `—`), is read by the same `run-tests.py`, and serves the runs outside the cycles — see [Living documents: running tests outside a cycle](living-docs.md#test-runs--running-tests-outside-a-cycle-as-run-tests).
 
 ---
+
+### The markers of `tasks.md` — TDD
+
+Every task line of `tasks.md` starts with **one** marker. The marker says **what kind of work** the task is — not whether it is done (that is the `- [ ]` / `- [x]` box at the start of the line: `06` ticks it when the task is finished). The four markers:
+
+| Marker | What the task does | When we use it |
+|---|---|---|
+| `[RED]` | **Writes a test** — the test comes before the code, so it **fails** first (the test runner shows it red). | Every test written or an existing test updated. |
+| `[GREEN]` | **Writes code or configuration** — what makes the test **pass** (turn green), or preparation work that has nothing to measure in advance. | Every change of a source, configuration or build file. |
+| `[CHECK]` | **Verifies** — runs a command that can be run as written: one test, or at the end of a group a build, a typecheck, a lint. | One separate line for every test to run, and at least one at the end of every group. |
+| `[OPS]` | **Performs an operation** that is not an edit of the repository's files (a server, a database, an environment). | Only for an operation outside the repository; whatever writes a repository file is never `[OPS]`. |
+
+**The point of TDD (test-driven development):** a test describes the behaviour first, and the code is written only after it. The order: **red → green → check.**
+
+1. `[RED]` — you write the test. There is no code yet, so the test fails. This proves the test really measures what it should: if it passed already, it would check nothing.
+2. `[GREEN]` — you write the code that makes the test pass.
+3. `[CHECK]` — you run the test; the green result is the evidence.
+
+**The rules in one place:**
+
+- Every task line has **exactly one** marker.
+- Every `[RED]` is followed by a `[GREEN]` that turns its test green — but **not every `[GREEN]` needs a `[RED]` before it**: preparation work (a package skeleton, a dependency, a configuration key, the first README of a new component) has no test that could fail in advance.
+- One `[GREEN]` may turn the tests of several `[RED]` tasks green (one function, several tests).
+- **Every test to run is a separate `[CHECK]` line**, with exactly one test id (`— test [TC-01]`) and a filtering command — not one "run all the tests" line.
+- **Every group ends with a `[CHECK]`.** Where there is no test, the closing `[CHECK]` is a build, a typecheck or a lint — so `[GREEN]` work without a test is not left unchecked either.
+- The `⟂` sign at the end of a line means two tasks can be done **in parallel** (they do not touch the same file). A `[CHECK]` is never parallel with the task that writes the test or the code it runs.
+
+**Example 1 — one function, two tests.** The classic case: two tests, one implementation, two checks.
+
+```
+## Group 1 — the slugify function  (plan [P-SLUGIFY], [P-TEST-SLUGIFY])
+- [ ] T001 [RED]   Write the lower-casing test — `tests/test_textkit.py` — test [TC-01]
+- [ ] T002 [RED]   Write the space → hyphen test — `tests/test_textkit.py` — test [TC-02]
+- [ ] T003 [GREEN] Implement the slugify function — `src/textkit/__init__.py`
+- [ ] T004 [CHECK] Run: `python3 -m unittest tests.test_textkit -k test_lowercase` — test [TC-01]
+- [ ] T005 [CHECK] Run: `python3 -m unittest tests.test_textkit -k test_spaces` — test [TC-02]
+```
+
+T003 alone turns the tests of T001 and T002 green; the two `[CHECK]` lines prove it test by test.
+
+**Example 2 — preparation without a test.** Here the `[GREEN]` stands at the top of the list, without a `[RED]`: the skeleton of a new package and a configuration key. The group's closing `[CHECK]` is a typecheck.
+
+```
+## Group 1 — the skeleton of the report module  (plan [P-REPORT-SKELETON])
+- [ ] T001 [GREEN] Create the `src/report/` package (`__init__.py`, empty modules)
+- [ ] T002 [GREEN] Add the `REPORT_DIR` key to `config/default.toml` ⟂ T001
+- [ ] T003 [CHECK] Run: `python3 -m mypy src/report`
+```
+
+If a `[GREEN]` implements **behaviour** (a function, an endpoint) and there is no `[RED]` before it, that is a mistake: the test is missing. Preparation is different — there is nothing to measure on it yet.
+
+**Example 3 — a bug fix.** First a test that **reproduces** the bug (it fails now, because the bug is there), then the fix.
+
+```
+## Group 1 — the empty-input bug  (plan [P-FIX-EMPTY])
+- [ ] T001 [RED]   Write the test: for an empty text slugify returns an empty text (today it raises) — test [TC-05]
+- [ ] T002 [GREEN] Fix the empty-input branch of slugify — `src/textkit/__init__.py`
+- [ ] T003 [CHECK] Run: `python3 -m unittest tests.test_textkit -k test_empty` — test [TC-05]
+```
+
+**Example 4 — a browser (UI) E2E test: the exception.** A test written for the user interface runs on the finished interface; it cannot fail in advance. So here the test-writing task is `[GREEN]` too, and it comes **after** the interface.
+
+```
+## Group 2 — the sign-in page  (plan [P-LOGIN-PAGE], [P-TEST-LOGIN-E2E])
+- [ ] T010 [GREEN] Build the sign-in page — `web/src/pages/Login.tsx`
+- [ ] T011 [GREEN] Write the sign-in E2E test (for the finished page) — `e2e/login.spec.ts` — test [TC-08]
+- [ ] T012 [CHECK] Run: `npx playwright test e2e/login.spec.ts --grep "successful sign-in"` — test [TC-08]
+```
+
+**Example 5 — an operation outside the repository.** An `[OPS]` task does not edit a file; it performs an operation in an environment. In a shared environment the approval and the rollback are separate tasks too.
+
+```
+## Group 3 — the test database  (plan [P-TEST-DB])
+- [ ] T020 [OPS]   Ask for approval to extend the dev database schema (shared environment)
+- [ ] T021 [OPS]   Run the migration on the dev database: `./db migrate --env dev`
+- [ ] T022 [OPS]   Roll back if T021 fails: `./db rollback --env dev`
+- [ ] T023 [CHECK] Run: `./db status --env dev` (the schema version is the new one)
+```
+
+**In short:** the marker is the **kind** of the task (writing a test, writing code, checking, an operation); the box is its **state**. The `[RED]` → `[GREEN]` → `[CHECK]` order makes sure every new behaviour is proven by a test that failed first and passes after.
 
 ### Drift files and the `Changes` log
 

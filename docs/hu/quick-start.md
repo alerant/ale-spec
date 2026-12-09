@@ -133,7 +133,7 @@ A plan kész. Folytathatjuk a 4. lépéssel (tasks): plan.md
 /as-write-tasks input: @specs/cycle-01-slugify/plan.md
 ```
 
-A terv mérhető feladatokra bomlik: először a piros teszt (`[RED]`), utána a kód (`[GREEN]`), majd tesztenként külön ellenőrző lépés. Utána az ellenőrzés (`/as-analyze`) a specet, a tervet és a feladatlistát egymáshoz méri; a talált hibát a javító ágensek javítják, a döntést igénylő tételről egy kérdésben, ajánlással kérdez. A [gyakorló telepítésben](installation.md#gyakorló-mód---training-mode) a javaslatokról a modell dönt, két elemzés fut, egy javító lépéssel, újraelemzés nélkül (javítás után egy rövid záró ellenőrzéssel).
+A terv mérhető feladatokra bomlik: először a piros teszt (`[RED]`), utána a kód (`[GREEN]`), majd tesztenként külön ellenőrző lépés (a jelölők jelentése, példákkal: [A `tasks.md` jelölői — TDD](cycle-artifacts.md#a-tasksmd-jelölői--tdd)). Utána az ellenőrzés (`/as-analyze`) a specet, a tervet és a feladatlistát egymáshoz méri; a talált hibát a javító ágensek javítják, a döntést igénylő tételről egy kérdésben, ajánlással kérdez. A [gyakorló telepítésben](installation.md#gyakorló-mód---training-mode) a javaslatokról a modell dönt, két elemzés fut, egy javító lépéssel, újraelemzés nélkül (javítás után egy rövid záró ellenőrzéssel).
 
 ```
 /as-analyze input: @specs/cycle-01-slugify

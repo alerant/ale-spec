@@ -620,6 +620,7 @@ kimenete (2026-12-09): rétegek T0, T1, T1′; mátrix (T0, T1): 6 platform × 2
 - 2026-12-09 — `E16` (élő gyakorló ciklus `02`–`09`, gépi ágenssel): a Felhasználó döntésével nem futott (túl hosszú és drága); nyitott. A gyakorló mód gépi része mérve: a gyakorló fájlok szerkezete (`training-mode/<platform>`), a kapu profilja, a mintaciklus.
 - 2026-12-09 — Új általános szabály az `asdev`-ben (`improvements/improvement-prompts/asdev-common.md` 2.): a másik operációs rendszert konténerben teszteljük, nem hagyjuk ki (`6e25b7f`), a Felhasználó kérésére.
 
+- 2026-12-09 — A Felhasználó kérésére (*„még ebben a körben … akár egy TDD alfejezet, több példával”*): új alfejezet a `docs/{hu,en}/cycle-artifacts.md`-ben — *A `tasks.md` jelölői — TDD* / *The markers of `tasks.md` — TDD*: a négy jelölő (`[RED]`, `[GREEN]`, `[CHECK]`, `[OPS]`) táblában, a piros → zöld → ellenőrzés sorrend, a szabályok egy helyen (egy jelölő soronként; a `[RED]` után mindig `[GREEN]`, de nem minden `[GREEN]` előtt `[RED]`; tesztenként külön `[CHECK]`; csoportzáró `[CHECK]`; `⟂`) és öt példa (egy függvény két teszttel; előkészítés teszt nélkül; hibajavítás reprodukáló teszttel; böngészős E2E kivétel; `[OPS]` jóváhagyással és visszaállítással); hivatkozás a `tasks.md` sorából és a `quick-start`-ból. A nyelvi paritás, a docs-fa és a termékszöveg zöld.
 ## 8. Végrehajtási utasítás
 
 - Sorrend: `P1` → `P2` → `P3` → `P4` → `P5` (a telepítő), majd `P10` → `P11` → `P12` → `P13` (a deploy és a TLS),

@@ -14,7 +14,7 @@ Minden ciklus saját mappát kap: `specs/cycle-NN-<cycle-name>/`
 | `spec-questions.md` | 02 | A specifikációval kapcsolatos nyitott kérdések. A spec csak akkor `Tervezésre kész`, ha itt nincs `- [ ]` — és ha a piszkozatára külső review-t kértél, a review elfogadva. Az elvetett feltevésből is itt lesz kérdés. |
 | `plan.md` | 03 | Technikai végrehajtási terv, érintett komponensek, tervezett módosítások, teszt/ellenőrzési stratégia. **Önhordó:** a spec minden tesztesete és `DoD-NN` pontja leképződik plan-tesztesetre (a `Spec-lefedettség` tábla), a `test-conventions.md` receptjei fizikailag bemásolva, a **környezet-felkészítés** (token-beszerzés, stack-indítás, egyedi komponens build/deploy/rollback, seed) szó szerinti parancsokkal, a kötelező **`## Környezeti koordináták`** szekció (komponens base URL-ek, portok, health endpointok, szó szerinti indító/leállító parancsok, példa REST hívások a token-beszerzéssel, teszt- és API-userek jelszavakkal, minden paraméter — placeholder és üres cella nélkül, amit a terv kapuja ki is kényszerít; ha a ciklus semmit nem futtat egy cím ellen, a tábla helyett egyetlen sor: `nincs futó környezet ebben a ciklusban`), a **konfiguráció-életút** minden futtatási módra (ha a `Dev deploy` cella telepítéskor beadott forrást nevez meg, `[P-…]` hivatkozással vagy a meglévő telepítési sablon fájljával — ezt a kapu ellenőrzi —, titoknál a név a deploy-szekció `Szükséges titkok` mezőjében), a **`Telepítést érint`** mező a `Telepítés` alszakaszban (az alszakasz csak akkor áll a tervben, ha a projekt telepít: a dev deploy `ready`, vagy a próba-telepítés `needed` / `planned` / `ready`; `igen — <mi változik>` / `nem — <miért elég a sima csomag-csere>`; a kapu a `conventions.md` `## Telepítést érintő változások` táblája szerint a `files` mintákra eső `[P-…]` fájlokat és a `config` feltételt kiváltó konfiguráció-életút-sorokat veti össze vele), `igen` mellett a **`Telepítés kipróbálása a validálásban`** döntés (`igen | nem — <indok>`, a Felhasználó válasza; `nem`-nél a fejlesztő gépén a próba-telepítés, a `package-smoke` és a dev deploy kimarad), ha a projekt a validálásban dev deployt kér, a **`Dev deploy a validálásban`** (`igen — <mely feltétel>`) és a **`Dev-konfiguráció`** mező (`<fájl vagy ConfigMap / Secret>` — a dev-környezet értékeinek helye, a lefedett paraméterekkel), mellette az opcionális **`A ciklus maga telepít`** mező (`igen — <mikor, hogyan, melyik verziót>`, ha a ciklus maga telepít; a `09` megerősítése ilyenkor a deploy kihagyását ajánlja, és az `igen` mellett a `Telepítést érint: nem` ellentmondás, amit a kapu jelez) és a **fordított lefedettség** (minden plan-képességhez spec-forrás) — a lezárás előtt kötelező a teljes *Lezárási kapu*. A három gépi úton olvasott tábla — **Fordított lefedettség**, **Spec-lefedettség** és a **`### Gépi futtatási tábla (run-tests.py)`** — felépítésükről, szerepükről és kapuikról lent, [A `plan.md` táblái](#a-planmd-táblái) szakaszban olvashatsz. Szintén kötelező a **`### Teszt-forgatókönyvek`** szekció: tesztesetenként egy `TS-NN` blokk `DoD-NN` hivatkozással, `Mit tesztelünk` / `Előfeltétel` / lépés-tábla / `Takarítás` sorokkal — a lépés-tábla minden sora **szó szerint futtatható hívást** és **konkrét, ellenőrizhető elvárt eredményt** hordoz, REST-lépéseknél pedig a blokk `.http` alakban is tartalmazza a hívást (a „sikeresen lefut" jellegű megfogalmazást a kapu kemény padlója kizárja). Ez az `as-manual-test-plan` `TG-NN` csoportjainak elsődleges forrása. A forgatókönyvek **tervezését** a forgatókönyv-tervezés receptje vezeti (`shared-hu/test-scenario-design.md`): dimenzió-leltár a darabszámhoz, megfigyelési négyes a tartalomhoz (megszámolt mellékhatás, közvetlenül kiolvasott állapot, negatív kontroll), megszámolhatóság, izoláció-igazolás, kalibrációs minta és lezárás előtti önteszt. Minden `[P-…]` bejegyzés visel **`Cél és indoklás`** sort (mi lesz igaz a változás után, milyen bajt szüntet meg, melyik `DoD-NN`-ből következik), a `Spec-lefedettség` tábla minden sora megnevez egy `TS-NN`-t (a spec teszteseteit konvertálni kell, nem szabad szövegként átmásolni), és minden `#### <tesztfájl path>` fejléc alatt ott a **teszt-artefaktum adatlap** (`Futtatás` · `Fixture-ök és tesztadat` · `Teszt-esetek`). Kötelező a **`**Cél-környezet:**`** mező és a futtatási tábla **`Környezet`** oszlopa: nem-lokális kategóriánál a cél-host a **parancsban** áll, az `Előfeltétel` ugyanoda hív elérhetőségi probe-bal, és `localhost` tilos. **Az architektúra a tervben:** a `Cél és megközelítés` alatt **mindig** ott a `### Architektúra a ciklusban` alszakasz (rétegenként, mit kap a ciklus, a fő hívási lánc, a feldolgozási modell következménye — előírás nélkül a kimondott „A projekt nem ír elő architektúrát; …” mondat az érintett modulokkal), és ha a `conventions.md` rétegtáblát ír elő, minden `[P-…]` bejegyzés `Réteg:` mezőt visel (a tábla rétegneve, több réteg vesszővel, nem-kód bejegyzésnél `—`). **A konfigurációs kulcs hatása:** a `Konfiguráció-életút` tábla két további oszlopa a `Hatás` (mit változtat a kulcs a viselkedésen — kapcsolónál mindkét értékre) és az `Igazoló teszt` (`TC-NN` / `TS-NN`, a kód-tervben még `→ 03b`); referencia-implementációnál (a spec `Referencia-implementáció` mezője) egy `Kulcs-paritás` tábla (referencia-kulcs · új kulcs vagy `nincs — <indok>` · hatás); a két új oszlop kitöltését és a kulcs-paritást a terv kapuja ellenőrzi. A `Kockázatok és döntési pontok` alatt a **döntés-tábla** (`### Döntések és egyszerűbb alternatívák`): minden új réteg, absztrakció, függőség vagy eltérő hívás mellett az elvetett, egyszerűbb alternatíva és az, miért nem elég (vagy egy `nincs ilyen döntés` sor; a tábla meglétét és azt, hogy minden új függőségnek van-e sora, a kapu ellenőrzi). |
 | `plan-questions.md` | 03 | A tervezési szakasz nyitott kérdései. A plan csak akkor `Task írásra kész`, ha itt nincs `- [ ]` — és ha a piszkozatára külső review-t kértél, a review elfogadva. |
-| `tasks.md` | 04 | Checkboxos task lista (`[RED]`/`[GREEN]`/`[CHECK]`/`[OPS]` jelölésekkel — marker minden taskon kötelező) + prerequisite dokumentumok. Osztott környezetet érintő destruktív `[OPS]` műveletnél kötelező a jóváhagyó és a rollback task. **Plan-kapcsolat:** minden task a plan stabil `[P-…]` szekció-azonosítójára hivatkozik (nem sorszámra), egy elsődleges forrásra, több task esetén részhatókör-jelöléssel; a csoport-fejlécek felsorolják a lefedett plan-ID-kat, a fájl végén pedig kötelező a `Plan-lefedettség` fordított tábla (plan-szekció → taskok) **és a `Teszt-lefedettség` tábla** (minden `TS-NN` forgatókönyv és minden gépi tábla-kategória → létrehozó task + futtató task, vagy indok). **Belépő kapu:** a fázis első lépése az `analyze-gate-check.py --plan-only` tényleges lefuttatása — a plan státusz-mezője önbevallás, bukó kapunál nincs tasks lista. A `[CHECK]` parancsa a plan teszt-adatlapjának egy fájlra szűkített parancsa, és két `[CHECK]` nem írhat `>`-tal ugyanabba a logfájlba. **Teszt-kapcsolat:** minden teszt-író és teszt-futtató task a sor végén `— test [TC-01]` / `— test [TS-03]` alakban hivatkozik a plan tesztesetére, és **minden futtatandó teszt külön checkbox** — egy `[CHECK]` pontosan egy azonosítót futtat, teszt-szűrős paranccsal. |
+| `tasks.md` | 04 | Checkboxos task lista (`[RED]`/`[GREEN]`/`[CHECK]`/`[OPS]` jelölésekkel — marker minden taskon kötelező; a jelölők jelentése és példák: [A `tasks.md` jelölői — TDD](#a-tasksmd-jelölői--tdd)) + prerequisite dokumentumok. Osztott környezetet érintő destruktív `[OPS]` műveletnél kötelező a jóváhagyó és a rollback task. **Plan-kapcsolat:** minden task a plan stabil `[P-…]` szekció-azonosítójára hivatkozik (nem sorszámra), egy elsődleges forrásra, több task esetén részhatókör-jelöléssel; a csoport-fejlécek felsorolják a lefedett plan-ID-kat, a fájl végén pedig kötelező a `Plan-lefedettség` fordított tábla (plan-szekció → taskok) **és a `Teszt-lefedettség` tábla** (minden `TS-NN` forgatókönyv és minden gépi tábla-kategória → létrehozó task + futtató task, vagy indok). **Belépő kapu:** a fázis első lépése az `analyze-gate-check.py --plan-only` tényleges lefuttatása — a plan státusz-mezője önbevallás, bukó kapunál nincs tasks lista. A `[CHECK]` parancsa a plan teszt-adatlapjának egy fájlra szűkített parancsa, és két `[CHECK]` nem írhat `>`-tal ugyanabba a logfájlba. **Teszt-kapcsolat:** minden teszt-író és teszt-futtató task a sor végén `— test [TC-01]` / `— test [TS-03]` alakban hivatkozik a plan tesztesetére, és **minden futtatandó teszt külön checkbox** — egy `[CHECK]` pontosan egy azonosítót futtat, teszt-szűrős paranccsal. |
 | `tasks-questions.md` | 04 | A tasks szakasz nyitott kérdései (főleg az 05 fix-mód használja). A `tasks.md` csak akkor `Implementálásra kész`, ha itt nincs `- [ ]`. |
 | `cycle-design-input.md` | létrehozza: 01 (az előrevett ciklusnál az `as-add-cycle-before-current`, a feladattal és a `Felfüggesztett ciklus` mezővel — a ciklusvég ebből tudja, hova kell visszatérni) · **kitölti: a felhasználó** · fogyasztja: **02, 03** (quick-flow-ban az `as-quick-flow`) | Ciklus design input: a felhasználó saját szavaival írt, szabad formájú ciklus-specifikáció (elvárások, vázlat, példák). A 01 üres sablonként hozza létre a ciklus mappájában és felhívja rá a figyelmet; **kitöltése opcionális**. Ha van benne tartalom, az `as-write-spec` a **viselkedési** részét dolgozza fel (a `roadmap.md` bejegyzése mellett, elsődleges bemenetként), az `as-write-code-plan` pedig automatikusan beolvassa és a **technikai/eljárás-jellegű** részét emeli — önhordóan — a `plan.md`-be. Egyik fázis sem írja át a fájlt. |
 | `cycle-sources.md` | írja: 01 (a ciklusnyitás, a `cycle_open_sources` pont előtt; a pont után kiegészíti), bővíti: 02 (a spechez megadott oldalakkal) · olvassa: a forrás-pontok példányai | A ciklus gépi olvasású forráslistája, csak ha a projektben a `cycle_open_sources` pontra példány van kötve, és a Felhasználó Jira-kulcsot vagy oldalt adott. Két tábla: *Jira-jegyek* (`\| kulcs \| típus \| cím \| szerep \|`; a szerep `fő` · `gyerek` · `hivatkozott` · `megadott` — egy kulcsnál egy `fő` sor, kulcslistánál az első `fő`, a többi `megadott`; a `gyerek` és a `hivatkozott` sorokat a pont után a `jira` példány eredménye adja) és *Megadott oldalak* (`\| URL \| cím \| mire való \| fázis \|`; a fázis `01` vagy `02`, a meglévő sor nem íródik át). A Jira-táblát a `jira` plugin `read` példánya, az oldal-táblát az `mcp` olvasó példányok olvassák. Az `01` záró commitjával kerül a gitbe. A quick-flow és az apró út nem írja. |
@@ -293,6 +293,86 @@ Szabályok: a `DoD-NN`-t bizonyító teszt sosem csak `implement`, mert a `07` a
 **Rokon tábla.** A `conventions.md` `Teszt-futtatás` szekciójának projekt-szintű táblája azonos oszlop-sémát használ (a `Fázis` ott `—`; a `Munkakönyvtár` oszlop mindkettőben a tábla végén, üres = a gyökér), ugyanazt a `run-tests.py`-t olvassa, és a ciklusokon kívüli futtatást szolgálja — lásd [Élő dokumentumok: cikluson kívüli teszt-futtatás](living-docs.md#test-runs--cikluson-kívüli-teszt-futtatás-as-run-tests).
 
 ---
+
+### A `tasks.md` jelölői — TDD
+
+A `tasks.md` minden feladatsora **egy** jelölővel kezdődik. A jelölő azt mondja meg, **milyen fajta munka** a feladat — nem azt, hogy kész-e (azt a sor elején álló `- [ ]` / `- [x]` négyzet mutatja: a `06` pipálja ki, amikor a feladat elkészült). A négy jelölő:
+
+| Jelölő | Mit csinál a feladat | Mikor használjuk |
+|---|---|---|
+| `[RED]` | **Tesztet ír** — a tesztet a kód előtt, ezért a teszt először **bukik** (a tesztfuttató pirosan jelzi). | Minden teszt-írás és meglévő teszt frissítése. |
+| `[GREEN]` | **Kódot vagy konfigot ír** — azt, amitől a teszt **átmegy** (zöldre vált), vagy előkészítő munkát, amire nincs mit előre mérni. | Minden forrás-, konfig- és build-fájl módosítása. |
+| `[CHECK]` | **Ellenőriz** — egy szó szerint futtatható parancsot futtat: egy tesztet, vagy a csoport végén buildet, typechecket, lintet. | Minden futtatandó tesztre egy külön sor, és minden csoport végén legalább egy. |
+| `[OPS]` | **Műveletet végez**, ami nem a repó fájljainak szerkesztése (szerver, adatbázis, környezet). | Csak repón kívüli műveletre; ami repó-fájlt ír, az sosem `[OPS]`. |
+
+**A TDD (tesztvezérelt fejlesztés) lényege:** a viselkedést előbb egy teszt írja le, és csak utána születik meg a kód. A sorrend: **piros → zöld → ellenőrzés.**
+
+1. `[RED]` — megírod a tesztet. Kód még nincs, a teszt bukik. Ez bizonyítja, hogy a teszt valóban azt méri, amit kell: ha már most átmenne, semmit nem ellenőrizne.
+2. `[GREEN]` — megírod a kódot, amitől a teszt átmegy.
+3. `[CHECK]` — lefuttatod a tesztet; a zöld eredmény a bizonyíték.
+
+**A szabályok egy helyen:**
+
+- Minden feladatsoron **pontosan egy** jelölő áll.
+- Minden `[RED]` mögött van egy `[GREEN]`, amely a tesztjét zöldre váltja — de **nem minden `[GREEN]` előtt kell `[RED]`**: az előkészítő munkára (csomag-váz, függőség, konfig-kulcs, egy új komponens első README-je) nincs előre bukó teszt.
+- Egy `[GREEN]` több `[RED]` tesztjét is zöldre válthatja (egy függvény, több teszt).
+- **Minden futtatandó teszt külön `[CHECK]` sor**, pontosan egy teszt-azonosítóval (`— test [TC-01]`), szűrős paranccsal — nem egy „futtasd az összes tesztet” sor.
+- **Minden csoport `[CHECK]`-kel zárul.** Ahol nincs teszt, ott a záró `[CHECK]` egy build, typecheck vagy lint — így a teszt nélküli `[GREEN]` munka sem marad ellenőrzés nélkül.
+- A `⟂` jel a sor végén azt jelenti, hogy két feladat **párhuzamosan** is végezhető (nem ugyanazt a fájlt érintik). Egy `[CHECK]` sosem párhuzamos azzal a feladattal, amely az általa futtatott tesztet vagy kódot írja.
+
+**1. példa — egy függvény, két teszttel.** A klasszikus eset: két teszt, egy implementáció, két ellenőrzés.
+
+```
+## 1. csoport — a slugify függvény  (plan [P-SLUGIFY], [P-TEST-SLUGIFY])
+- [ ] T001 [RED]   Írd meg a kisbetűsítés tesztjét — `tests/test_textkit.py` — test [TC-01]
+- [ ] T002 [RED]   Írd meg a szóköz → kötőjel tesztjét — `tests/test_textkit.py` — test [TC-02]
+- [ ] T003 [GREEN] Implementáld a slugify függvényt — `src/textkit/__init__.py`
+- [ ] T004 [CHECK] Futtasd: `python3 -m unittest tests.test_textkit -k test_lowercase` — test [TC-01]
+- [ ] T005 [CHECK] Futtasd: `python3 -m unittest tests.test_textkit -k test_spaces` — test [TC-02]
+```
+
+A T003 egyedül váltja zöldre a T001 és a T002 tesztjét; a két `[CHECK]` tesztenként külön bizonyítja.
+
+**2. példa — előkészítés teszt nélkül.** A `[GREEN]` itt a lista elején áll, `[RED]` nélkül: egy új csomag váza és egy konfig-kulcs. A csoport záró `[CHECK]`-je egy build és egy typecheck.
+
+```
+## 1. csoport — a riport-modul váza  (plan [P-REPORT-SKELETON])
+- [ ] T001 [GREEN] Hozd létre a `src/report/` csomagot (`__init__.py`, üres modulok)
+- [ ] T002 [GREEN] Vedd fel a `REPORT_DIR` kulcsot a `config/default.toml`-ba ⟂ T001
+- [ ] T003 [CHECK] Futtasd: `python3 -m mypy src/report`
+```
+
+Ha egy `[GREEN]` **viselkedést** valósít meg (egy függvény, egy végpont), és nincs előtte `[RED]`, az hiba: ott hiányzik a teszt. Az előkészítés más — nincs még mit mérni rajta.
+
+**3. példa — hibajavítás.** Előbb egy teszt, amely a hibát **reprodukálja** (most bukik, mert a hiba él), utána a javítás.
+
+```
+## 1. csoport — az üres bemenet hibája  (plan [P-FIX-EMPTY])
+- [ ] T001 [RED]   Írd meg a tesztet: üres szövegre a slugify üres szöveget ad (ma kivételt dob) — test [TC-05]
+- [ ] T002 [GREEN] Javítsd a slugify üres-bemenet ágát — `src/textkit/__init__.py`
+- [ ] T003 [CHECK] Futtasd: `python3 -m unittest tests.test_textkit -k test_empty` — test [TC-05]
+```
+
+**4. példa — böngészős (UI) E2E teszt: a kivétel.** A felületre írt teszt a kész felületen fut, előre nem bukhat. Ezért itt a teszt-író feladat is `[GREEN]`, és a felület **után** áll.
+
+```
+## 2. csoport — a bejelentkező oldal  (plan [P-LOGIN-PAGE], [P-TEST-LOGIN-E2E])
+- [ ] T010 [GREEN] Készítsd el a bejelentkező oldalt — `web/src/pages/Login.tsx`
+- [ ] T011 [GREEN] Írd meg a bejelentkezés E2E tesztjét (a kész felületre) — `e2e/login.spec.ts` — test [TC-08]
+- [ ] T012 [CHECK] Futtasd: `npx playwright test e2e/login.spec.ts --grep "sikeres belépés"` — test [TC-08]
+```
+
+**5. példa — művelet a repón kívül.** Az `[OPS]` nem fájlt szerkeszt, hanem egy környezetben végez műveletet. Megosztott környezetnél a jóváhagyás és a visszaállítás is külön feladat.
+
+```
+## 3. csoport — a teszt-adatbázis  (plan [P-TEST-DB])
+- [ ] T020 [OPS]   Kérj jóváhagyást a dev adatbázis séma-bővítésére (megosztott környezet)
+- [ ] T021 [OPS]   Futtasd a migrációt a dev adatbázison: `./db migrate --env dev`
+- [ ] T022 [OPS]   Visszaállítás, ha a T021 elbukik: `./db rollback --env dev`
+- [ ] T023 [CHECK] Futtasd: `./db status --env dev` (a séma verziója az új)
+```
+
+**Röviden:** a jelölő a feladat **fajtája** (tesztírás, kódírás, ellenőrzés, művelet); a négyzet az **állapota**. A `[RED]` → `[GREEN]` → `[CHECK]` sorrend biztosítja, hogy minden új viselkedést egy előbb bukó, utána zöld teszt bizonyítson.
 
 ### Drift-fájlok és a `Módosítások` napló
 

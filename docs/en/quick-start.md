@@ -133,7 +133,7 @@ The plan is done. We can continue with step 4 (tasks): plan.md
 /as-write-tasks input: @specs/cycle-01-slugify/plan.md
 ```
 
-The plan breaks into measurable tasks: first the red test (`[RED]`), then the code (`[GREEN]`), then a separate check step per test. Then the analysis (`/as-analyze`) measures the spec, the plan and the task list against each other; a found error is fixed by the fixer agents, and about an item that needs a decision it asks in one question, with a recommendation. In a [training installation](installation.md#training-mode---training-mode) the model decides about the suggestions, two analyses run, with one fixing step, without a re-analysis (after a fix with a short closing check).
+The plan breaks into measurable tasks: first the red test (`[RED]`), then the code (`[GREEN]`), then a separate check step per test (what the markers mean, with examples: [The markers of `tasks.md` — TDD](cycle-artifacts.md#the-markers-of-tasksmd--tdd)). Then the analysis (`/as-analyze`) measures the spec, the plan and the task list against each other; a found error is fixed by the fixer agents, and about an item that needs a decision it asks in one question, with a recommendation. In a [training installation](installation.md#training-mode---training-mode) the model decides about the suggestions, two analyses run, with one fixing step, without a re-analysis (after a fix with a short closing check).
 
 ```
 /as-analyze input: @specs/cycle-01-slugify
