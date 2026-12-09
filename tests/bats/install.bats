@@ -1488,12 +1488,13 @@ provider_query() { python3 "$SRC/prompts/scripts/install-helper.py" --print-git-
 # ── gyakorló mód (--training-mode) ───────────────────────────────────────────
 
 # @case T1-113 switches=--training-mode platforms=claude
-@test "T1-113 --training-mode: a három skill a gyakorló változat, a nyilvántartás kulcsa, az ON sor" {
+@test "T1-113 --training-mode: a nyolc skill a gyakorló változat, a nyilvántartás kulcsa, az ON sor" {
   install_ok --platform claude --prompt-lang hu --project-lang hu --training-mode
-  assert_output_has "TRAINING MODE — DO NOT USE IN PRODUCTION. 05-analyze, 07-validate and validate-quick-flow are the short training versions"
+  assert_output_has "TRAINING MODE — DO NOT USE IN PRODUCTION. 02–05, quick-flow, 07-validate and validate-quick-flow are the short training versions (the model decides instead of asking"
   # a sor a nyitóképernyőn (a „Welcome” blokk alatt) és az összefoglalóban is áll
   [ "$(printf '%s\n' "$output" | grep -c 'TRAINING MODE — DO NOT USE IN PRODUCTION')" -ge 2 ]
-  for s in as-05-analyze as-07-validate as-validate-quick-flow; do
+  for s in as-02-write-spec as-03a-write-code-plan as-03b-write-test-plan as-04-write-tasks as-quick-flow \
+           as-05-analyze as-07-validate as-validate-quick-flow; do
     grep -q 'alespec:training-version' "$PROJ/.claude/skills/$s/SKILL.md"
   done
   ! grep -q 'alespec:training-version' "$PROJ/.claude/skills/as-06-implement/SKILL.md"
@@ -1513,8 +1514,9 @@ provider_query() { python3 "$SRC/prompts/scripts/install-helper.py" --print-git-
 @test "T1-115 újratelepítés kapcsoló nélkül: a teljes változat vissza, az OFF sor, a kulcs nincs" {
   install_ok --platform claude --training-mode
   install_ok --platform claude --force
-  assert_output_has "Training mode: OFF — the full 05-analyze, 07-validate and validate-quick-flow are installed again"
+  assert_output_has "Training mode: OFF — the full 02–05, quick-flow, 07-validate and validate-quick-flow are installed again"
   ! grep -q 'alespec:training-version' "$PROJ/.claude/skills/as-05-analyze/SKILL.md"
+  ! grep -q 'alespec:training-version' "$PROJ/.claude/skills/as-02-write-spec/SKILL.md"
   ! grep -q 'training_mode' "$PROJ/.claude/alespec-install.json"
 }
 

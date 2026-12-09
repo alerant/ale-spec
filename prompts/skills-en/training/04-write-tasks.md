@@ -40,25 +40,7 @@ shared:
 
 ---
 
-> **Training version.** This is a training installation of the framework (`--training-mode`): the task list is done in minutes, so it is shorter than the production version — no question and no confirmation, and the machine gate measures instead of the quality-check list. The structure of the task list, the plan references and the `<sec:plan_coverage>` table are complete: `05` and `06` work from them. It must not be used in a real project: a red warning at the top of the cycle files says so.
-
-We develop software in spec driven development. The development is split into cycles. Every cycle is an independently developable, independently testable part of the whole implementation.
-
-This is **phase 4 (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3-plan · **4-tasks ←** · 5-analyze · 6-implement · 7-validate · 8-doc-sync · 9-merge.
-
----
-
-## Cheat sheet
-
-| Section | In one sentence |
-|---|---|
-| Prerequisite | `plan.md` = `<status:ready_for_tasks>`, and `analyze-gate-check.py --plan-only` **run by you** returned `0` (EG1). |
-| The job | The exact breakdown of `<sec:planned_changes>` into tasks that can be ticked off — no extension, no narrowing. |
-| On every task | A marker (`[RED]` / `[GREEN]` / `[OPS]` / `[CHECK]`), the file path, `— plan [P-…]`; on a test task `— test [TC-NN]` / `[TS-NN]`. |
-| Written in full | The tasks, the plan references of the group headers, the `<sec:plan_coverage>` table. |
-| Marked empty | `<sec:test_coverage>` — heading, empty table, under it `<status:training_unused>`. |
-| Decisions | **You decide** a task-level open point (`tasks-questions.md`, closed, `<status:training_model_decision>`). |
-| Closing | **Mechanical gate** (`analyze-gate-check.py` full mode) → `<status:ready_for_implement>`, phase commit, **without a confirmation**; the decision table in the closing message. |
+This is **phase 4 (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3-plan · **4-tasks ←** · 5-analyze · 6-implement · 7-validate · 8-doc-sync · 9-merge. The job is the exact breakdown of the plan's `<sec:planned_changes>` into tasks that can be ticked off; the structure of the task list, the plan references and the `<sec:plan_coverage>` table are complete in training mode too, because `05` and `06` work from them.
 
 ---
 
@@ -85,7 +67,7 @@ This is **phase 4 (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3-pl
 
 ## Plugin anchors
 
-At the phase's anchors the project's plugin instances run (`.alespec-plugins/`; the anchor runner is `plugin-run.py`, with the cycle folder). No bound instance → one line, and go on. The anchors' output goes into git with the phase's closing commit.
+The project's plugin instances (`.alespec-plugins/`) run through `plugin-run.py`, with the cycle folder; no bound instance → one line, and go on. Their output goes into the closing commit.
 
 - **`before_tasks`** — now, after the prerequisites: `plugin-run.py --point before_tasks --cycle-dir specs/cycle-NN-<cycle-name>`. `exit 2` → stop, a human decides.
 - **`after_tasks`** — before writing the status and the closing commit (`plugin-run.py --point after_tasks --cycle-dir …`). `exit 2` → no status change and no commit: a human decides. On the stop branch it runs with `--stopped`.
@@ -94,17 +76,13 @@ At the phase's anchors the project's plugin instances run (`.alespec-plugins/`; 
 
 ## Continuing after an interrupted run
 
-Read the current state of `tasks.md`, find the first incomplete part (a group without a closing `[CHECK]`, a `[RED]` without its pair, an uncovered `[P-…]`), and continue from there — do not start again. If the list looks complete, run the mechanical gate, and close.
+Read the current state of `tasks.md`, and continue from the first incomplete part (a group without a closing `[CHECK]`, a `[RED]` without its pair, an uncovered `[P-…]`) — do not start again. If the list looks complete, run the mechanical gate, and close.
 
 ---
 
 ## What you have to do
 
-Create `specs/cycle-NN-<cycle-name>/tasks.md` according to *Tasks structure* (if it already exists: complete it, do not start again). **Do not implement anything.**
-
-- **Only by the `<sec:planned_changes>` and the test sections of the plan:** the list is the exact breakdown of the plan — it neither extends nor narrows the scope.
-- **A task-level open point** (breakdown, order, sub-scope): you decide, and record it as a closed question in `tasks-questions.md` (`<status:training_model_decision>`).
-- **If a task cannot be described concretely** (no affected file, no completion criterion), that is a plan gap: a send-back to `03a` or `03b` (`plan-input-from-next.md`, NX3), and you stop. You do not touch `plan.md`.
+Create `specs/cycle-NN-<cycle-name>/tasks.md` according to *Tasks structure* (if it already exists: complete it). **Do not implement anything.** The list is the exact breakdown of the plan's `<sec:planned_changes>` and test sections: it neither extends nor narrows the scope. Record a task-level open point (breakdown, order, sub-scope) in `tasks-questions.md`. If a task cannot be described concretely (no affected file or completion criterion), that is a plan gap: a send-back to `03a` or `03b` (`plan-input-from-next.md`, NX3), and you stop; you do not touch `plan.md`.
 
 <!-- INCLUDE:shared/write-boundary.md#wb-rule -->
 
@@ -114,9 +92,7 @@ Create `specs/cycle-NN-<cycle-name>/tasks.md` according to *Tasks structure* (if
 
 ## Context loading rules
 
-- Read only `plan.md`; the spec and the source files have already been processed in the plan phase.
-- Open a source file only if a task path needs it and the plan does not give it.
-- **`tasks-input-from-prev.md`** (if it exists): build every `[ ]` item in as a task or an ordering constraint, or drop it with a reason, and tick it off. If you have something to hand over to `07`, it goes into `validate-input-from-prev.md` (IP1).
+Read only `plan.md`; open a source file only if a task path needs it and the plan does not give it. Build every `[ ]` item of `tasks-input-from-prev.md` (if it exists) in as a task or an ordering constraint, or drop it with a reason, and tick it off; anything to hand over to `07` goes into `validate-input-from-prev.md` (IP1).
 
 <!-- INCLUDE-ON-DEMAND:shared/input-from-prev.md | you read a `*-input-from-prev.md` or `spec-input-for-upcoming.md` file, or you write an item meant for the next phase / cycle -->
 
@@ -139,7 +115,7 @@ Create `specs/cycle-NN-<cycle-name>/tasks.md` according to *Tasks structure* (if
 - **The command of a `[CHECK]` is runnable verbatim (T5):** no `{round}`, `{n}` or other unfilled placeholder in it. If only a later phase knows the location, it is not a `[CHECK]` but a row of the plan's `<sec:machine_run_table>`.
 - **Parallelization (`⟂ Tkkk`):** only between tasks with disjoint file sets; a `[CHECK]` is never parallel with the task that writes the artifact it runs.
 - **Numbering:** `Tnnn` in the logical groups, `TLASTn` in the documentation group (only if the plan explicitly asks for documentation outside `docs-generated/` and the component READMEs). There is no status-updating task.
-- **The description is a navigation point:** an active verb, one line, the file path; the detail lives in the plan, you do not copy it over.
+- **The description is a navigation point:** an active verb, one line, the file path; the detail lives in the plan. A good task touches at most 2 files, covers one single logical change, and a change appears in only one task.
 
 ---
 
@@ -153,20 +129,14 @@ Create `specs/cycle-NN-<cycle-name>/tasks.md` according to *Tasks structure* (if
 - **🔴 The `<sec:plan_coverage>` table (C) — complete in training mode too:** at the closing you go through the `[P-…]` sections of the plan, and collect the tasks referencing each of them. Every ID appears; a row without a task gets `—` and a one-sentence reason.
 - **The test reference in the task line (TI2):** at the end of every test-writing `[RED]` and every test-running `[CHECK]` line `— test [TC-NN]` / `— test [TS-NN]`, only with existing identifiers of the plan. Every plan test gets an owner: a task that writes it, and a `[CHECK]` that runs it.
 - **Every test to be run is a separate `[CHECK]` (TX1):** exactly one test identifier per line, built on the `<field:f_test_run>` command of the plan, with a filter (`-k`, `-t "<name>"`) (T6); the output file is unique per task.
-- **The `<sec:test_coverage>` table (D) stays empty in training mode:** its heading, an empty table (`Plan test (TS-NN / TC-NN / category)` · `Creating task` · `Running task` · `Note`), under it `<status:training_unused>`.
-- **The closing groups:** the `<sec:regression_review_group>` is left out in training mode (the `<sec:regression_impact>` table of the plan is empty); the `<sec:documentation_group>` is only needed if the plan explicitly asks for a documentation update.
-
-**A good task:** it touches at most 2 files and covers one single logical change; it is concrete; a change appears in only one task.
+- **The `<sec:test_coverage>` table (D) stays empty:** its heading, an empty table (`Plan test (TS-NN / TC-NN / category)` · `Creating task` · `Running task` · `Note`), under it `<status:training_unused>`.
+- **The closing groups:** the `<sec:regression_review_group>` is left out (the `<sec:regression_impact>` table of the plan is empty); the `<sec:documentation_group>` is only needed if the plan explicitly asks for a documentation update.
 
 ---
 
 ## Stopping rules
 
-In training mode you decide a task-level question yourself. You stop:
-
-- if the gate of the plan returns `1` (see *Prerequisite*, point 3);
-- if a task cannot be specified, or no task can be worded for a `<sec:planned_changes>` entry — a send-back to `03a` / `03b` (NX3);
-- if the plan and the existing code contradict each other, or there is an unresolvable circular dependency between the tasks.
+You stop if the gate of the plan returns `1` (*Prerequisite*, point 3); if a task cannot be specified, or no task can be worded for a `<sec:planned_changes>` entry (a send-back to `03a` / `03b`, NX3); if the plan and the existing code contradict each other, or there is an unresolvable circular dependency between the tasks.
 
 ---
 
@@ -174,7 +144,7 @@ In training mode you decide a task-level question yourself. You stop:
 
 ### The mechanical gate before closing (M)
 
-The same deterministic gate that is the first step of `05-analyze`, on the whole of the plan and the task list; the training installation uses the training profile of the gate, which accepts a `<status:training_unused>` section:
+The same gate that is the first step of `05-analyze`, on the whole of the plan and the task list, with the training profile (it accepts a `<status:training_unused>` section):
 
 <!-- INCLUDE:shared/python-cmd.md -->
 
@@ -183,7 +153,7 @@ python3 <platform-scripts-mappa>/analyze-gate-check.py specs/cycle-NN-<cycle-nam
 ```
 
 - **`0`** → you may close; the `## <status:nice_to_have>` and the `## <sec:inventory>` block are informative.
-- **`1`** → no status change. Fix the **`<ui:mk_target_phase>: 04`** items now, and run again; report the `03` / `02` items according to the *Stopping rules* — you do not fix a deficiency of the plan or of the spec.
+- **`1`** → no status change. Fix the **`<ui:mk_target_phase>: 04`** items now, and run again; report the `03` / `02` items according to the *Stopping rules*.
 - **`2`** → a usage error → report it, do not guess.
 
 ### Closing — without a confirmation
@@ -202,7 +172,7 @@ In the block above, the value of `<PHASE-TAG>` in this phase is: **`04-tasks`**,
 
 If the status is `<status:ready_for_implement>` **but the phase-closing commit is missing** (`git log -1 --oneline` does not show the `cycle-NN: 04-tasks` commit), commit first. Do not start implementing or analyzing.
 
-**The closing message:** the phase's own sentence, then the decision table (the question · the decision · one word of reason), and the summary line of the gate — then the output of `phase-commit.py`:
+**The closing message:** the phase's own sentence, then the decision table and the summary line of the gate — then the output of `phase-commit.py`:
 <!-- INCLUDE:lang/04-write-tasks.md#zaro-uzenet -->
 > **Place the direct, clickable link of `tasks.md`** — in the phase's own sentence, **before** the output of `phase-commit.py`: the script's output is the end of the answer, nothing after it.
 

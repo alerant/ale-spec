@@ -8643,6 +8643,75 @@ def _l37_training_profile(ctx):
     return done(ctx, problems)
 
 
+# A gyakorló mintaciklus (`tests/t0-data/training-hu`: a `03b` utáni ciklus, a kimaradó szakaszok — fordított és
+# spec-lefedettség, regressziós érintettség — „Gyakorló módban nincs használva.” jelöléssel): gyakorló telepítésben
+# (a scriptek mellett `training_mode: true`) a kapu és a 2.9 olvasói elakadás nélkül mennek; rendes telepítésben a
+# terv kapuja bukik. A `validate-gate-check` (a `tasks.md` kell hozzá) és a `manual-test-gate-check` (a kézi
+# tesztterv nem a gyakorló folyamat része) nem ennek az állapotnak az olvasója.
+
+TRAINING_READERS = r"""
+import json, sys
+sys.path.insert(0, sys.argv[1])
+import doc_parsers as d
+p = open(sys.argv[2] + "/plan.md", encoding="utf-8").read()
+s = open(sys.argv[2] + "/spec.md", encoding="utf-8").read()
+print(json.dumps({"ts": len(d.ts_scenarios(p)), "blocks": len(d.parse_ts_blocks(p)), "dod": len(d.dod_rows(s)),
+                  "ti": len(d.plan_ti_refs(p)), "tls": len(d.tls_connections(p)),
+                  "unused": sorted(d.training_unused_sections(p))}))
+"""
+
+
+def _l37_training_cycle(ctx):
+    problems = []
+    inst = ctx.workdir / "inst" / ".claude"
+    shutil.copytree(SCRIPTS, inst / "scripts", ignore=shutil.ignore_patterns("__pycache__"))
+    (inst / "lang").mkdir(parents=True)
+    shutil.copy(SCRIPTS.parent / "lang" / "status-keys.json", inst / "lang" / "status-keys.json")
+    (inst / "alespec-install.json").write_text('{"platform": "claude", "training_mode": true}', encoding="utf-8")
+    tscripts = inst / "scripts"
+    root = ctx.workdir / "proj"
+    shutil.copytree(ROOT / "tests" / "t0-data" / "training-hu", root)
+    (root / "docs").mkdir(exist_ok=True)
+    (root / ".gitignore").write_text("__pycache__/\n", encoding="utf-8")
+    git(root, "init", "-q", "-b", "feature/cycle-01-slugify")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "cycle-01: 03b-test-plan")
+    c = "specs/cycle-01-slugify"
+    env = dict(os.environ, **GIT_ENV)
+    for k in CI_ENV_KEYS:
+        env.pop(k, None)
+    def run(name, *args):
+        return ctx.run([sys.executable, str(tscripts / name), *args], cwd=root, env=env, stdin_devnull=True, timeout=300)
+    for mode in ("--plan-code-only", "--plan-only"):
+        r = run("analyze-gate-check.py", c, mode)
+        expect(r, 0, problems=problems, label=f"gyakorló kapu {mode}")
+    r = run("analyze-gate-check.py", c, "--plan-only")
+    if "gyakorló mód:" not in (r.stdout or ""):
+        problems.append("a gyakorló kapu nem írta ki a kimaradt tételek sorát")
+    r = script(ctx, "analyze-gate-check.py", c, "--plan-only", cwd=root)
+    expect(r, 1, "C1", problems=problems, label="ugyanez rendes telepítésben bukik")
+    r = run("run-tests.py", f"{c}/plan.md", "--round-dir", f"{c}/test-report/implement/round-01",
+            "--type", "gyors", "--phase", "implement")
+    expect(r, 0, "VERDICT: PASS", problems=problems, label="run-tests (a gépi tábla megmaradt)")
+    for name, args in (("test-substance-check.py", (c, "--repo-root", ".")), ("drift-check.py", (c,)),
+                       ("cycle-status.py", (c,)),
+                       ("ds22-gate-check.py", ("docs", "--spec-file", f"{c}/spec.md", "--plan-file", f"{c}/plan.md"))):
+        r = run(name, *args)
+        expect(r, 0, problems=problems, label=name)
+        if "Traceback" in (r.stdout or "") + (r.stderr or ""):
+            problems.append(f"{name}: kivétel a jelölt szakaszokon")
+    r = ctx.run([sys.executable, "-c", TRAINING_READERS, str(tscripts), str(root / c)], cwd=root, timeout=60)
+    try:
+        got = json.loads(r.stdout)
+    except ValueError:
+        return done(ctx, problems + [f"a közös olvasó elakadt: {(r.stdout + r.stderr)[-300:]}"])
+    if got["ts"] < 1 or got["blocks"] < 1 or got["dod"] < 1:
+        problems.append(f"a megtartott szakaszok olvasása üres: {got}")
+    if len(got["unused"]) != 3:
+        problems.append(f"a jelölt szakaszok felismerése: {got['unused']}")
+    return done(ctx, problems)
+
+
 def _ag_probe(ctx, cases):
     r = ctx.run([sys.executable, "-c", AG_PROBE, str(SCRIPTS)], cwd=ctx.workdir,
                 input=json.dumps(cases), timeout=60)
@@ -11055,6 +11124,7 @@ CASES = [
     ("analyze-gate-check/l37-deploy-tls", _l37_deploy_tls),
     ("analyze-gate-check/l37-marks", _l37_marks),
     ("analyze-gate-check/l37-training-profile", _l37_training_profile),
+    ("analyze-gate-check/l37-training-cycle", _l37_training_cycle),
     ("run-tests/dev-deploy-attempt-block", _dd_attempt_block),
     ("run-tests/deploy-failure-no-rollback", _dd_deploy_failure_no_rollback),
     ("validate-gate-check/dev-deploy-expected", _vg_dev_deploy_expected),

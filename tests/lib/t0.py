@@ -999,10 +999,22 @@ def training_content_problems(stem, text, src_text, normal=None):
         for n in TRAINING_PHASE_NEEDS[stem]:
             if n not in text:
                 p.append(f"hiányzik: `{n}`")
-        if normal is not None and stem != "quick-flow" and len(text.splitlines()) >= len(normal.splitlines()):
-            p.append("nem rövidebb a rendes változatnál")
+        # a forrásfájlok hossza: a gyakorló változat legfeljebb a rendes fele
+        lang = "en" if "Training mode — the model decides" in text else "hu"
+        full_src = (ROOT / "prompts" / f"skills-{lang}" / f"{stem}.md").read_text(encoding="utf-8")
+        if len(src_text.splitlines()) > len(full_src.splitlines()) // 2:
+            p.append(f"hosszabb a rendes változat felénél: {len(src_text.splitlines())} / {len(full_src.splitlines())} sor")
+        # nincs kérdezési kör, feltevés-jóváhagyás és minőségellenőrző lista
+        for bad in ("INCLUDE:shared/quality-check-", "questions-round", "plan-assumptions"):
+            if bad in src_text:
+                p.append(f"benne maradt: `{bad}`")
         return p
     if stem == "05-analyze":
+        # a javasolt tételekről és a fixer kérdéseiről a modell dönt; az írási határ kérdése marad
+        if not any(m in text for m in TRAINING_DECISIONS_MARK.values()):
+            p.append("nincs benne a közös gyakorló blokk (`shared/training-decisions.md`)")
+        if "WB1" not in text:
+            p.append("hiányzik az írási határ kérdése (WB1)")
         rows_an = re.findall(r"^\|[^|\n]*\| `as-analyzer` \|", text, re.M)
         rows_ex = re.findall(r"^\|[^|\n]*\| `as-analyzer-exec` \|", text, re.M)
         if len(rows_an) != 1 or len(rows_ex) != 1:

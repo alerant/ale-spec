@@ -1567,12 +1567,14 @@ Describe 'install.ps1' {
     # ── -TrainingMode (gyakorló mód) ─────────────────────────────────────────
 
     # @case T1-113 switches=TrainingMode platforms=claude
-    It 'T1-113 -TrainingMode: a három skill a gyakorló változat, a nyilvántartás kulcsa, az ON sor' {
+    It 'T1-113 -TrainingMode: a nyolc skill a gyakorló változat, a nyilvántartás kulcsa, az ON sor' {
         $r = Install-Ok @('-Platform', 'claude', '-PromptLang', 'hu', '-ProjectLang', 'hu', '-TrainingMode')
         $r.Out | Should -Match 'TRAINING MODE — DO NOT USE IN PRODUCTION'
         # a sor a nyitóképernyőn (a „Welcome” blokk alatt) és az összefoglalóban is áll
         ([regex]::Matches($r.Out, 'TRAINING MODE — DO NOT USE IN PRODUCTION')).Count | Should -BeGreaterOrEqual 2
-        foreach ($s in @('as-05-analyze', 'as-07-validate', 'as-validate-quick-flow')) {
+        $r.Out | Should -Match ([regex]::Escape('02–05, quick-flow, 07-validate and validate-quick-flow are the short training versions (the model decides instead of asking'))
+        foreach ($s in @('as-02-write-spec', 'as-03a-write-code-plan', 'as-03b-write-test-plan', 'as-04-write-tasks', 'as-quick-flow',
+                         'as-05-analyze', 'as-07-validate', 'as-validate-quick-flow')) {
             Join-Path $PROJ ".claude/skills/$s/SKILL.md" | Should -FileContentMatch 'alespec:training-version'
         }
         Join-Path $PROJ '.claude/skills/as-06-implement/SKILL.md' | Should -Not -FileContentMatch 'alespec:training-version'
@@ -1616,6 +1618,7 @@ Describe 'install.ps1' {
         $r = Install-Ok @('-Platform', 'claude', '-Force')
         $r.Out | Should -Match 'Training mode: OFF'
         Join-Path $PROJ '.claude/skills/as-05-analyze/SKILL.md' | Should -Not -FileContentMatch 'alespec:training-version'
+        Join-Path $PROJ '.claude/skills/as-02-write-spec/SKILL.md' | Should -Not -FileContentMatch 'alespec:training-version'
         Join-Path $PROJ '.claude/alespec-install.json' | Should -Not -FileContentMatch 'training_mode'
     }
 

@@ -40,25 +40,7 @@ shared:
 
 ---
 
-> **Gyakorló változat.** Ez a keret gyakorló telepítése (`--training-mode`): a task-lista percek alatt elkészül, ezért rövidebb, mint az éles változat — nincs kérdés és nincs megerősítés, a minőségellenőrzési lista helyett a gépi kapu mér. A task-lista szerkezete, a terv-hivatkozások és a `<sec:plan_coverage>` tábla teljes: a `05` és a `06` ezekből dolgozik. Éles projektben nem használható: a ciklus fájljainak elején ezt piros figyelmeztetés jelzi.
-
-Spec driven development-ben fejlesztünk szoftvert. A fejlesztés ciklusokra van bontva. Minden ciklus egy önállóan lefejleszthető, önállóan tesztelhető részegysége a teljes implementációnak.
-
-Ez a folyamat **4. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3-plan · **4-tasks ←** · 5-analyze · 6-implement · 7-validate · 8-doc-sync · 9-merge.
-
----
-
-## Cheat sheet
-
-| Szekció | Egy mondatban |
-|---|---|
-| Előfeltétel | `plan.md` = `<status:ready_for_tasks>`, és az `analyze-gate-check.py --plan-only` **általad lefuttatva** `0`-t adott (EG1). |
-| Feladat | A `<sec:planned_changes>` pontos lebontása pipálható taskokra — se bővítés, se szűkítés. |
-| Minden taskon | Marker (`[RED]` / `[GREEN]` / `[OPS]` / `[CHECK]`), fájl-útvonal, `— plan [P-…]`; teszt-taskon `— test [TC-NN]` / `[TS-NN]`. |
-| Teljesen megírt rész | A taskok, a csoport-fejlécek terv-hivatkozása, a `<sec:plan_coverage>` tábla. |
-| Üresen jelölt rész | `<sec:test_coverage>` — fejléc, üres tábla, alatta `<status:training_unused>`. |
-| Döntések | Task-szintű nyitott pontot te döntesz el (`tasks-questions.md`, lezárva, `<status:training_model_decision>`). |
-| Lezárás | **Mechanikus kapu** (`analyze-gate-check.py` teljes mód) → `<status:ready_for_implement>`, fázis-commit, **megerősítés nélkül**; a záró üzenetben a döntés-tábla. |
+Ez a folyamat **4. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3-plan · **4-tasks ←** · 5-analyze · 6-implement · 7-validate · 8-doc-sync · 9-merge. A feladat a plan `<sec:planned_changes>` szekciójának pontos lebontása pipálható taskokra; a task-lista szerkezete, a terv-hivatkozások és a `<sec:plan_coverage>` tábla gyakorló módban is teljes, mert a `05` és a `06` ezekből dolgozik.
 
 ---
 
@@ -85,7 +67,7 @@ Ez a folyamat **4. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3-plan �
 
 ## Plugin-pontok
 
-A fázis pontjain a projekt plugin-példányai futnak (`.alespec-plugins/`; a pont-futtató a `plugin-run.py`, a ciklus mappájával). Nincs bekötött példány → egy sor, és tovább. A pontok kimenete a fázis záró commitjával kerül a gitbe.
+A projekt plugin-példányai (`.alespec-plugins/`) a `plugin-run.py`-jal futnak, a ciklus mappájával; nincs bekötött példány → egy sor, és tovább. A kimenetük a záró commitba kerül.
 
 - **`before_tasks`** — most, az előfeltételek után: `plugin-run.py --point before_tasks --cycle-dir specs/cycle-NN-<cycle-name>`. `exit 2` → megállás, ember dönt.
 - **`after_tasks`** — a státuszírás és a záró commit előtt (`plugin-run.py --point after_tasks --cycle-dir …`). `exit 2` → nincs státuszváltás és commit: ember dönt. A megállás-ágon `--stopped`-dal fut.
@@ -94,17 +76,13 @@ A fázis pontjain a projekt plugin-példányai futnak (`.alespec-plugins/`; a po
 
 ## Folytatás megszakított futás után
 
-Olvasd be a `tasks.md` aktuális állapotát, keresd meg az első hiányos részt (csoport záró `[CHECK]` nélkül, `[RED]` párja nélkül, lefedetlen `[P-…]`), és onnan folytasd — ne kezdd újra. Ha a lista teljesnek tűnik, futtasd a mechanikus kaput, és zárj.
+Olvasd be a `tasks.md` aktuális állapotát, és az első hiányos résztől folytasd (csoport záró `[CHECK]` nélkül, `[RED]` párja nélkül, lefedetlen `[P-…]`) — ne kezdd újra. Ha a lista teljesnek tűnik, futtasd a mechanikus kaput, és zárj.
 
 ---
 
 ## Feladatod
 
-Hozd létre a `specs/cycle-NN-<cycle-name>/tasks.md`-t a *Tasks struktúra* szerint (ha már létezik: egészítsd ki, ne kezdd újra). **Ne implementálj semmit.**
-
-- **Csak a plan `<sec:planned_changes>` és teszt-szekciói szerint:** a lista a plan pontos lebontása — nem bővíti, nem szűkíti a scope-ot.
-- **Task-szintű nyitott pont** (bontás, sorrend, részhatókör): te döntesz, és lezárt kérdésként rögzíted a `tasks-questions.md`-ben (`<status:training_model_decision>`).
-- **Ha egy taskot nem lehet konkrétan leírni** (nincs érintett fájl, nincs elvégzési kritérium), az terv-hiány: visszaküldés a `03a`-nak vagy a `03b`-nek (`plan-input-from-next.md`, NX3), és megállsz. A `plan.md`-hez nem nyúlsz.
+Hozd létre a `specs/cycle-NN-<cycle-name>/tasks.md`-t a *Tasks struktúra* szerint (ha már létezik: egészítsd ki). **Ne implementálj semmit.** A lista a plan `<sec:planned_changes>` és teszt-szekcióinak pontos lebontása: nem bővíti, nem szűkíti a scope-ot. A task-szintű nyitott pontot (bontás, sorrend, részhatókör) a `tasks-questions.md`-ben rögzíted. Ha egy task nem írható le konkrétan (nincs érintett fájl vagy elvégzési kritérium), az terv-hiány: visszaküldés a `03a`-nak vagy a `03b`-nek (`plan-input-from-next.md`, NX3), és megállsz; a `plan.md`-hez nem nyúlsz.
 
 <!-- INCLUDE:shared/write-boundary.md#wb-rule -->
 
@@ -114,9 +92,7 @@ Hozd létre a `specs/cycle-NN-<cycle-name>/tasks.md`-t a *Tasks struktúra* szer
 
 ## Kontextus betöltési szabályok
 
-- Csak a `plan.md`-t olvasd be; a spec és a forrásfájlok a plan fázisban már fel lettek dolgozva.
-- Egy forrásfájlt csak akkor nyiss meg, ha egy task útvonalához kell, és a plan nem adja.
-- **`tasks-input-from-prev.md`** (ha létezik): minden `[ ]` tételt taskként vagy sorrend-megkötésként beépítesz, vagy indokkal elvetsz, és kipipálod. Ha a `07`-nek van átadnivalód, az a `validate-input-from-prev.md`-be kerül (IP1).
+Csak a `plan.md`-t olvasd be; forrásfájlt csak akkor nyiss meg, ha egy task útvonalához kell, és a plan nem adja. A `tasks-input-from-prev.md` (ha létezik) minden `[ ]` tételét taskként vagy sorrend-megkötésként beépíted, vagy indokkal elveted, és kipipálod; a `07`-nek szóló átadnivaló a `validate-input-from-prev.md`-be kerül (IP1).
 
 <!-- INCLUDE-ON-DEMAND:shared/input-from-prev.md | egy `*-input-from-prev.md` vagy `spec-input-for-upcoming.md` fájlt olvasol, vagy a következő fázisnak / ciklusnak szóló tételt írsz -->
 
@@ -139,7 +115,7 @@ Hozd létre a `specs/cycle-NN-<cycle-name>/tasks.md`-t a *Tasks struktúra* szer
 - **A `[CHECK]` parancsa szó szerint futtatható (T5):** nincs benne `{round}`, `{n}` vagy más kitöltetlen helyőrző. Ha a helyet csak egy későbbi fázis tudja, az nem `[CHECK]`, hanem a plan `<sec:machine_run_table>` sora.
 - **Párhuzamosítás (`⟂ Tkkk`):** csak diszjunkt fájlhalmazú taskok között; egy `[CHECK]` soha nem párhuzamos azzal a taskkal, amely a futtatott artefaktumot írja.
 - **Számozás:** `Tnnn` a logikai csoportokban, `TLASTn` a dokumentáció-csoportban (csak ha a plan kifejezetten kér egy, a `docs-generated/`-en és a komponens-README-ken kívüli dokumentációt). Státusz-frissítő task nincs.
-- **A leírás navigációs pont:** cselekvő igével, egy sorban, a fájl útvonalával; a részlet a planben él, nem másolod át.
+- **A leírás navigációs pont:** cselekvő igével, egy sorban, a fájl útvonalával; a részlet a planben él. Egy jó task legfeljebb 2 fájlt érint, egyetlen logikai változást fed le, és egy változtatás csak egy taskban szerepel.
 
 ---
 
@@ -153,20 +129,14 @@ Hozd létre a `specs/cycle-NN-<cycle-name>/tasks.md`-t a *Tasks struktúra* szer
 - **🔴 A `<sec:plan_coverage>` tábla (C) — gyakorló módban is teljes:** a lezáráskor végigmész a plan `[P-…]` szekcióin, és mindegyikhez kigyűjtöd a rá hivatkozó taskokat. Minden ID szerepel; task nélküli sor `—` és egy mondatos indok.
 - **Teszt-hivatkozás a task sorában (TI2):** minden teszt-író `[RED]` és minden teszt-futtató `[CHECK]` sor végén `— test [TC-NN]` / `— test [TS-NN]`, csak a plan létező azonosítóival. Minden plan-teszt kap gazdát: egy taskot, amely megírja, és egy `[CHECK]`-et, amely lefuttatja.
 - **Minden futtatandó teszt külön `[CHECK]` (TX1):** pontosan egy teszt-azonosító soronként, a plan `<field:f_test_run>` parancsára építve, szűrővel (`-k`, `-t "<név>"`) (T6); a kimeneti fájl taskonként egyedi.
-- **A `<sec:test_coverage>` tábla (D) gyakorló módban üresen marad:** a fejléce, egy üres tábla (`Plan-teszt (TS-NN / TC-NN / kategória)` · `Létrehozó task` · `Futtató task` · `Megjegyzés`), alatta `<status:training_unused>`.
-- **Záró csoportok:** a `<sec:regression_review_group>` gyakorló módban elmarad (a plan `<sec:regression_impact>` táblája üres); a `<sec:documentation_group>` csak akkor kell, ha a plan kifejezetten kér egy dokumentáció-frissítést.
-
-**Egy jó task:** legfeljebb 2 fájlt érint és egyetlen logikai változást fed le; konkrét; egy változtatás csak egy taskban szerepel.
+- **A `<sec:test_coverage>` tábla (D) üresen marad:** a fejléce, egy üres tábla (`Plan-teszt (TS-NN / TC-NN / kategória)` · `Létrehozó task` · `Futtató task` · `Megjegyzés`), alatta `<status:training_unused>`.
+- **Záró csoportok:** a `<sec:regression_review_group>` elmarad (a plan `<sec:regression_impact>` táblája üres); a `<sec:documentation_group>` csak akkor kell, ha a plan kifejezetten kér egy dokumentáció-frissítést.
 
 ---
 
 ## Megállási szabályok
 
-Gyakorló módban a task-szintű kérdést te döntöd el. Megállsz:
-
-- ha a terv kapuja `1`-et ad (lásd *Előfeltétel*, 3. pont);
-- ha egy task nem specifikálható, vagy egy `<sec:planned_changes>` bejegyzéshez nem fogalmazható task — visszaküldés a `03a`-nak / `03b`-nek (NX3);
-- ha a plan és a meglévő kód ellentmond egymásnak, vagy a taskok között feloldhatatlan körkörös függőség áll.
+Megállsz, ha a terv kapuja `1`-et ad (*Előfeltétel*, 3. pont); ha egy task nem specifikálható, vagy egy `<sec:planned_changes>` bejegyzéshez nem fogalmazható task (visszaküldés a `03a`-nak / `03b`-nek, NX3); ha a plan és a meglévő kód ellentmond egymásnak, vagy a taskok között feloldhatatlan körkörös függőség áll.
 
 ---
 
@@ -174,7 +144,7 @@ Gyakorló módban a task-szintű kérdést te döntöd el. Megállsz:
 
 ### Mechanikus kapu a lezárás előtt (M)
 
-Ugyanaz a determinisztikus kapu, ami a `05-analyze` első lépése, a terv és a task-lista egészére; a gyakorló telepítés a kapu gyakorló profilját használja, amely a `<status:training_unused>` szakaszt elfogadja:
+Ugyanaz a kapu, ami a `05-analyze` első lépése, a terv és a task-lista egészére, gyakorló profillal (a `<status:training_unused>` szakaszt elfogadja):
 
 <!-- INCLUDE:shared/python-cmd.md -->
 
@@ -183,7 +153,7 @@ python3 <platform-scripts-mappa>/analyze-gate-check.py specs/cycle-NN-<cycle-nam
 ```
 
 - **`0`** → zárhatsz; a `## <status:nice_to_have>` és a `## <sec:inventory>` blokk tájékoztató.
-- **`1`** → nincs státuszváltás. A **`<ui:mk_target_phase>: 04`** tételeket most javítsd, és futtasd újra; a `03` / `02` tételeket a *Megállási szabályok* szerint jelezd — a terv vagy a spec hiányát nem te javítod.
+- **`1`** → nincs státuszváltás. A **`<ui:mk_target_phase>: 04`** tételeket most javítsd, és futtasd újra; a `03` / `02` tételeket a *Megállási szabályok* szerint jelezd.
 - **`2`** → használati hiba → jelezd, ne találgass.
 
 ### Lezárás — megerősítés nélkül
@@ -202,7 +172,7 @@ A fenti blokkban a `<FÁZIS-TAG>` értéke ebben a fázisban: **`04-tasks`**, a 
 
 Ha a státusz `<status:ready_for_implement>`, **de a fázis-záró commit hiányzik** (`git log -1 --oneline` nem a `cycle-NN: 04-tasks` commitot mutatja), először commitolj. Ne kezdj implementálni vagy analízist.
 
-**A záró üzenet:** a fázis saját mondata, utána a döntés-tábla (a kérdés · a döntés · egy szó indok), és a kapu összefoglaló sora — majd a `phase-commit.py` kimenete:
+**A záró üzenet:** a fázis saját mondata, utána a döntés-tábla és a kapu összefoglaló sora — majd a `phase-commit.py` kimenete:
 <!-- INCLUDE:lang/04-write-tasks.md#zaro-uzenet -->
 > **Helyezd el a `tasks.md` közvetlen, kattintható linkjét** — a fázis saját mondatában, a `phase-commit.py` kimenete **előtt**: a script kimenete a válasz vége, utána semmi.
 
