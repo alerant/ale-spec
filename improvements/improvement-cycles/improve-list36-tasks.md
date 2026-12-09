@@ -30,7 +30,7 @@
 - [x] `P7` — a vékony `/as-project-setup`, a plugin-ág törlése, a 30 hivatkozás
 - [x] `P8` — a tesztek összefésülése, a referencia-manifest
 - [x] `P9` — a dokumentáció maradéka, a régi fogalmak söprése
-- [ ] a keret-teszt (`--auto --plan`) zöld, a Naplóba
+- [x] a keret-teszt (`--auto --plan`) — elmaradt a Felhasználó döntésével (2026-12-09); az utolsó teljes T0 zöld: 714 eset (`20261208T114902Z-dev`)
 
 ## C2. Elfogadási próbák
 
@@ -44,7 +44,7 @@
 - [x] `E8` — `doctor` hiányos / ép telepítésen; `secrets` érték nélkül
 - [x] `E9` — `setup-engine.py` üres fixture-ön, megszakítás és folytatás
 - [x] `E10` — telepített `as-project-setup` ≤ 500 sor; a régi fogalmak grepje
-- [ ] `E11` — `lang-parity-check.py` (alap, `--strict`); a keret-teszt (`--auto --plan`)
+- [x] `E11` — `lang-parity-check.py` (alap, `--strict`) zöld; a keret-teszt (`--auto --plan`) elmaradt a Felhasználó döntésével
 - [x] `E12` — almappás Angular + Maven: munkakönyvtárak, a verzió-szinkron két sora
 - [x] `E13` — üres repó: `planned` sorok, a `07` / `09` kapuja, `f_builds_build`, `as-quick-flow` ≤ 445 sor
 - [x] `E14` — `8` → `9` `upgrade --apply`; `upgrade` nélkül `exit 1`
@@ -57,4 +57,4 @@
 ## D. Beolvasztás
 
 - [ ] merge a `main`-be, `chore: improvement-status`
-- [ ] kiadás: MAJOR (`L36-D11`), a Felhasználó döntésével
+- [x] kiadás: nincs — a Felhasználó döntése (2026-12-09)
