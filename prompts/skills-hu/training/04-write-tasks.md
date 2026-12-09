@@ -8,7 +8,6 @@ output:
   - "specs/cycle-NN-<name>/tasks.md státusz: <status:ready_for_implement>"
   - "specs/cycle-NN-<name>/tasks-questions.md (ha merül fel kérdés)"
   - "specs/cycle-NN-<name>/validate-input-from-prev.md (csak ha van átadandó infó, IP1)"
-  - "specs/cycle-NN-<name>/plan-input-from-next.md (csak visszaküldéskor, NX3)"
 prev: as-write-test-plan
 next: as-analyze
 subagents: []
@@ -27,7 +26,6 @@ shared:
   - "shared/questions.md"
   - "shared/fix-mode-tasks.md"
   - "shared/list-format.md"
-  - "shared/input-from-next.md"
 ---
 # 04 — Tasks írás (gyakorló változat: a modell dönt, megerősítés nélkül zár)
 <!-- alespec:training-version -->
@@ -61,7 +59,7 @@ Ez a folyamat **4. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3-plan �
     - **`1`** → **STOP, ne kezdj tasks listát írni.** Sorold fel a `## <status:must_fix>` tételeket a `<ui:mk_target_phase>` jelöléssel, és irányítsd vissza a felhasználót a `03` fázishoz. A tervet nem te javítod.
     - **`2`** → használati hiba → jelezd, ne találgass.
 
-<!-- INCLUDE-ON-DEMAND:shared/reopen-on-input.md | a dokumentumod már lezárt státuszon áll, és a ciklusban nyitott bemenet vár (hibaleírás, hibajegy, drift, visszaküldött tétel — `*-input-from-next.md`) -->
+<!-- INCLUDE-ON-DEMAND:shared/reopen-on-input.md | a dokumentumod már lezárt státuszon áll, és a ciklusban nyitott bemenet vár (hibaleírás, hibajegy, drift) -->
 
 ---
 
@@ -82,7 +80,7 @@ Olvasd be a `tasks.md` aktuális állapotát, és az első hiányos résztől fo
 
 ## Feladatod
 
-Hozd létre a `specs/cycle-NN-<cycle-name>/tasks.md`-t a *Tasks struktúra* szerint (ha már létezik: egészítsd ki). **Ne implementálj semmit.** A lista a plan `<sec:planned_changes>` és teszt-szekcióinak pontos lebontása: nem bővíti, nem szűkíti a scope-ot. A task-szintű nyitott pontot (bontás, sorrend, részhatókör) a `tasks-questions.md`-ben rögzíted. Ha egy task nem írható le konkrétan (nincs érintett fájl vagy elvégzési kritérium), az terv-hiány: visszaküldés a `03a`-nak vagy a `03b`-nek (`plan-input-from-next.md`, NX3), és megállsz; a `plan.md`-hez nem nyúlsz.
+Hozd létre a `specs/cycle-NN-<cycle-name>/tasks.md`-t a *Tasks struktúra* szerint (ha már létezik: egészítsd ki). **Ne implementálj semmit.** A lista a plan `<sec:planned_changes>` és teszt-szekcióinak pontos lebontása: nem bővíti, nem szűkíti a scope-ot. A task-szintű nyitott pontot (bontás, sorrend, részhatókör) a `tasks-questions.md`-ben rögzíted. Ha egy task nem írható le konkrétan (nincs érintett fájl vagy elvégzési kritérium), az terv-hiány — gyakorló módban nem küldöd vissza: a tervből és a meglévő kódból te döntöd el a konkrét fájlt és kritériumot, és a döntés lezárt kérdés a `tasks-questions.md`-ben (`<status:training_model_decision>`); a `plan.md`-hez nem nyúlsz.
 
 <!-- INCLUDE:shared/write-boundary.md#wb-rule -->
 
@@ -96,7 +94,6 @@ Csak a `plan.md`-t olvasd be; forrásfájlt csak akkor nyiss meg, ha egy task ú
 
 <!-- INCLUDE-ON-DEMAND:shared/input-from-prev.md | egy `*-input-from-prev.md` vagy `spec-input-for-upcoming.md` fájlt olvasol, vagy a következő fázisnak / ciklusnak szóló tételt írsz -->
 
-<!-- INCLUDE-ON-DEMAND:shared/input-from-next.md | egy `*-input-from-next.md` tételt írsz vagy olvasol -->
 
 <!-- INCLUDE:shared/artifact-voice.md -->
 
@@ -136,7 +133,7 @@ Csak a `plan.md`-t olvasd be; forrásfájlt csak akkor nyiss meg, ha egy task ú
 
 ## Megállási szabályok
 
-Megállsz, ha a terv kapuja `1`-et ad (*Előfeltétel*, 3. pont); ha egy task nem specifikálható, vagy egy `<sec:planned_changes>` bejegyzéshez nem fogalmazható task (visszaküldés a `03a`-nak / `03b`-nek, NX3); ha a plan és a meglévő kód ellentmond egymásnak, vagy a taskok között feloldhatatlan körkörös függőség áll.
+Megállsz, ha a terv kapuja `1`-et ad (*Előfeltétel*, 3. pont); ha a plan és a meglévő kód ellentmond egymásnak, vagy a taskok között feloldhatatlan körkörös függőség áll.
 
 ---
 

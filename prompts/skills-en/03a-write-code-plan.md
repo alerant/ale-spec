@@ -623,7 +623,7 @@ The plan phase is the first step where the requirements of the spec collide with
 3. Is there a behavior that the spec assumes but does not describe?
 4. **Am I planning a capability at this component for which there is NO spec sentence and `DoD-NN`?** (a scope overreach — SC1). If yes: you either ask for a DoD from 02, or you take it out of the plan and write it into the `<sec:out_of_scope>`. On the basis of "we will need it anyway" it **cannot be planned in**.
 
-If you find a deficiency or a contradiction, **do not decide it yourself** — send it back to the spec phase (`02`): the reason for the gap goes into an item of `spec-input-from-next.md` (see below, and the send-back rule, NX3).
+If you find a deficiency or a contradiction, **do not decide it yourself** — send it back to the spec phase (`02`): the reason for the gap goes into an item of `spec-input-from-next.md` — written by `input-from-next.py add`, in one batch with the other gaps (NX3) (see below, and the send-back rule, NX3).
 
 ### The spec is TOO technical — coordinate feedback (the mirror of KX)
 
@@ -665,7 +665,7 @@ If any of the following holds while writing the plan, **STOP — stop and tell t
 
 - **An implementation decision point**: several equal-rank technical approaches exist and the choice is not unambiguous based on the spec. → Add it as a question, put it in the next question round, wait for the answer, then continue the plan.
 
-- **A spec deficiency**: the spec does not define a necessary behavior, error case or boundary. → **Do not fill it in yourself.** If the user can decide it with one answer, a `[ ] Qnn` question into `plan-questions.md`; if the spec has to be extended, send it back to `02`: the gap goes into an item of `spec-input-from-next.md`, the user gets the path of the file, the identifier and the command of `02`, and you stop (NX3). `02` reopens, works it in, closes, and sends back here.
+- **A spec deficiency**: the spec does not define a necessary behavior, error case or boundary. → **Do not fill it in yourself.** If the user can decide it with one answer, a `[ ] Qnn` question into `plan-questions.md`; if the spec has to be extended, send it back to `02`: the gap goes into an item of `spec-input-from-next.md` — written by `input-from-next.py add`, in one batch with the other gaps (NX3), the user gets the path of the file, the identifier and the command of `02`, and you stop (NX3). `02` reopens, works it in, closes, and sends back here.
 
 - **A spec contradiction / outdated code**: two points of the spec, or the spec and the existing code, contradict each other. (For example: if the specification asks for the modification of a component that is outdated, out of use, or contradicts the reality of the current code, stop, and ask about it in `plan-questions.md`, do not plan a needless modification with notes!) → State both sides, and wait for the decision of the user. Do not choose.
 

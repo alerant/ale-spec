@@ -939,6 +939,21 @@ skip_exemptions: []
   `troubleshooting.md` (két új sor, a szójegyzékben `NX6`), `ale-spec-directory-structure.md` (a script sora, a shared
   sor) — hu, en. Referencia-jegyzék elfogadva (144, 1,2 perc). Célzott futás `20261209T201010Z-targeted`: 1061 pass,
   22,6 perc; `lang-parity` (alap, `--strict`), `product-text`, `docs-tree` zöld.
+- 2026-12-09 — `P4` kész: a szabály (`shared/input-from-next.md`, hu, en) — `NX1`: új *A küszöb* bekezdés (csak a
+  munkát megakasztó hiány megy vissza; az ellentmondó mondat és a végrehajtási részlet feltevés, lezárt kérdésként;
+  gyakorló telepítésben nincs visszaküldés), a tételt csak az `input-from-next.py` írja; `NX3` 1. pont: *Mindent
+  egyszerre* — egy köteg, a script hívása, a korlát és a kiút („nem próbálkozol újra”); `NX5`: a lezárás a
+  `close`-zal. A `lang/{hu,en}/input-from-next.md` `NX2` mintája gépi sort kapott. A rendes `03a`, `03b`, `04` (hu, en)
+  minden tétel-író mondata megnevezi a scriptet (12 hely). A gyakorló `03a`, `03b`, `04` (hu, en): kikerült a
+  visszaküldés minden ága (a frontmatter sorai, az `INCLUDE-ON-DEMAND`, a `03a` NX5 belépő-pontja — a helyén „Nincs
+  visszaküldés”, a számozás marad —, a `03b` belépő kapujának `1` ága, a megállási listák sorai, a `reopen-on-input`
+  feltételéből a visszaküldött tétel); helyette a fázis dönt, lezárt kérdéssel (`<status:training_model_decision>`).
+  Az angol szóhasználat: a lezárás `→ rejected`, a termék `input-from-prev` blokkjával egyezően (a `→ discarded` az
+  `NX1` / `NX5` és a `cycle-artifacts.md` angol szövegében átírva). Javítás a `P3` naplósorához: az új `ui` kulcs 31,
+  nem 33. Teszt: új `input-from-next/rule-texts` (`E6`). Doksi: `full-flow.md` (a köteg, a korlát, a feltevés; gyakorló
+  módban nincs visszaküldés), `skills-and-agents.md` (`03a`, `04` sora), `installation.md` (gyakorló mód) — hu, en.
+  Referencia-jegyzék elfogadva. Célzott futás `20261209T204042Z-targeted`: 1062 pass, 15,9 perc; `lang-parity` (alap,
+  `--strict`), `product-text`, `docs-tree` zöld.
 
 ## 8. Végrehajtási utasítás
 

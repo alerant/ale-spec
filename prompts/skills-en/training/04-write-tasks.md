@@ -8,7 +8,6 @@ output:
   - "specs/cycle-NN-<name>/tasks.md status: <status:ready_for_implement>"
   - "specs/cycle-NN-<name>/tasks-questions.md (if a question comes up)"
   - "specs/cycle-NN-<name>/validate-input-from-prev.md (only if there is information to hand over, IP1)"
-  - "specs/cycle-NN-<name>/plan-input-from-next.md (only when sending back, NX3)"
 prev: as-write-test-plan
 next: as-analyze
 subagents: []
@@ -27,7 +26,6 @@ shared:
   - "shared/questions.md"
   - "shared/fix-mode-tasks.md"
   - "shared/list-format.md"
-  - "shared/input-from-next.md"
 ---
 # 04 — Writing the tasks (training version: the model decides, it closes without a confirmation)
 <!-- alespec:training-version -->
@@ -61,7 +59,7 @@ This is **phase 4 (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3-pl
     - **`1`** → **STOP, do not start writing a tasks list.** List the `## <status:must_fix>` items with the `<ui:mk_target_phase>` marking, and direct the user back to phase `03`. You do not fix the plan.
     - **`2`** → a usage error → report it, do not guess.
 
-<!-- INCLUDE-ON-DEMAND:shared/reopen-on-input.md | your document already stands at a closed status, and an open input waits in the cycle (a failure description, a bug ticket, a drift, a sent-back item — `*-input-from-next.md`) -->
+<!-- INCLUDE-ON-DEMAND:shared/reopen-on-input.md | your document already stands at a closed status, and an open input waits in the cycle (a failure description, a bug ticket, a drift) -->
 
 ---
 
@@ -82,7 +80,7 @@ Read the current state of `tasks.md`, and continue from the first incomplete par
 
 ## What you have to do
 
-Create `specs/cycle-NN-<cycle-name>/tasks.md` according to *Tasks structure* (if it already exists: complete it). **Do not implement anything.** The list is the exact breakdown of the plan's `<sec:planned_changes>` and test sections: it neither extends nor narrows the scope. Record a task-level open point (breakdown, order, sub-scope) in `tasks-questions.md`. If a task cannot be described concretely (no affected file or completion criterion), that is a plan gap: a send-back to `03a` or `03b` (`plan-input-from-next.md`, NX3), and you stop; you do not touch `plan.md`.
+Create `specs/cycle-NN-<cycle-name>/tasks.md` according to *Tasks structure* (if it already exists: complete it). **Do not implement anything.** The list is the exact breakdown of the plan's `<sec:planned_changes>` and test sections: it neither extends nor narrows the scope. Record a task-level open point (breakdown, order, sub-scope) in `tasks-questions.md`. If a task cannot be described concretely (no affected file or completion criterion), that is a plan gap — in training mode you do not send it back: you decide the concrete file and criterion from the plan and the existing code, and the decision is a closed question in `tasks-questions.md` (`<status:training_model_decision>`); you do not touch `plan.md`.
 
 <!-- INCLUDE:shared/write-boundary.md#wb-rule -->
 
@@ -96,7 +94,6 @@ Read only `plan.md`; open a source file only if a task path needs it and the pla
 
 <!-- INCLUDE-ON-DEMAND:shared/input-from-prev.md | you read a `*-input-from-prev.md` or `spec-input-for-upcoming.md` file, or you write an item meant for the next phase / cycle -->
 
-<!-- INCLUDE-ON-DEMAND:shared/input-from-next.md | you write or read an item of a `*-input-from-next.md` -->
 
 <!-- INCLUDE:shared/artifact-voice.md -->
 
@@ -136,7 +133,7 @@ Read only `plan.md`; open a source file only if a task path needs it and the pla
 
 ## Stopping rules
 
-You stop if the gate of the plan returns `1` (*Prerequisite*, point 3); if a task cannot be specified, or no task can be worded for a `<sec:planned_changes>` entry (a send-back to `03a` / `03b`, NX3); if the plan and the existing code contradict each other, or there is an unresolvable circular dependency between the tasks.
+You stop if the gate of the plan returns `1` (*Prerequisite*, point 3); if the plan and the existing code contradict each other, or there is an unresolvable circular dependency between the tasks.
 
 ---
 

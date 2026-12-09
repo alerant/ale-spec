@@ -9,7 +9,6 @@ output:
   - "specs/cycle-NN-<name>/plan.md status: <status:ready_for_tasks> (the test-plan sections)"
   - "specs/cycle-NN-<name>/plan-questions.md (continuous Qnn)"
   - "specs/cycle-NN-<name>/tasks-input-from-prev.md and/or validate-input-from-prev.md (IP1)"
-  - "specs/cycle-NN-<name>/spec-input-from-next.md and/or plan-input-from-next.md (only when sending back, NX3)"
   - "specs/cycle-NN-<name>/spec.md and spec-questions.md (only for a small gap fixed in place, with a fresh stamp)"
 prev: as-write-code-plan
 next: as-write-tasks
@@ -36,7 +35,6 @@ shared:
   - "shared/subagent-missing.md"
   - "shared/questions.md"
   - "shared/list-format.md"
-  - "shared/input-from-next.md"
 ---
 # 03b — Writing the test plan (training version: the model decides, a short test plan)
 <!-- alespec:training-version -->
@@ -77,9 +75,9 @@ This is **phase 3b (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3a-
 
 **What you do NOT write:** the sections of the code half (`<sec:goal_and_approach>`, `<sec:affected_components>`, `<sec:environment_coords>`, `<sec:planned_changes>`, `<sec:new_dependencies>`, `<sec:config_build_changes>`, `<sec:schema_artifacts>`). From these you **copy literal values** into your test sections.
 
-**The allowed extensions into the code half:** a new row in `<sec:reverse_coverage>` for your own test sections; a new `[P-…]` entry in `<sec:planned_changes>`, **exclusively for a test artifact** (test file, fixture, mock, test helper), with the `**<field:f_purpose>:**` line; a new paragraph about a test-side risk in `<sec:risks_and_decisions>`; filling in the `→ 03b` cells of `<sec:config_lifecycle>`. Never for production code: that is a send-back to `03a` (`plan-input-from-next.md`, NX3).
+**The allowed extensions into the code half:** a new row in `<sec:reverse_coverage>` for your own test sections; a new `[P-…]` entry in `<sec:planned_changes>`, **exclusively for a test artifact** (test file, fixture, mock, test helper), with the `**<field:f_purpose>:**` line; a new paragraph about a test-side risk in `<sec:risks_and_decisions>`; filling in the `→ 03b` cells of `<sec:config_lifecycle>`. A `[P-…]` entry for production code you write in training mode too only if the test cannot be planned without it: as a decision, with a closed question in `plan-questions.md` (`<status:training_model_decision>`), with a one-sentence reason.
 
-**A small gap, fixed in place.** A table row, a coordinate, a marking, or tightening a DoD or test-case sentence, without production code: **you decide it and write it in** (in training mode without an approval). Its trace is a closed question in `plan-questions.md` (for a spec fix in `spec-questions.md`): `- [x] Qnn → fixed in place in 03b: <what changed>` `<status:training_model_decision>`. Then rerun the `--plan-code-only` gate; for a spec fix also the two machine checks of `02` (`--paths-only`, `--temp-only`), and the `**<field:f_gate>:**` line of the spec gets a fresh stamp. For a substantive change (a new production `[P-…]`, a new or dropped requirement) the send-back (NX3) and the stop remain.
+**A small gap, fixed in place.** A table row, a coordinate, a marking, or tightening a DoD or test-case sentence, without production code: **you decide it and write it in** (in training mode without an approval). Its trace is a closed question in `plan-questions.md` (for a spec fix in `spec-questions.md`): `- [x] Qnn → fixed in place in 03b: <what changed>` `<status:training_model_decision>`. Then rerun the `--plan-code-only` gate; for a spec fix also the two machine checks of `02` (`--paths-only`, `--temp-only`), and the `**<field:f_gate>:**` line of the spec gets a fresh stamp. For a substantive change (a new production `[P-…]`, a new or dropped requirement) there is no send-back either: by the training rule you decide — you write the decision into the code half, you do not extend the spec but record the missing requirement as an assumption —, with the same kind of closed question.
 
 **An item outside the cycle.** If a `DoD-NN` can only be proven after the merge or the deploy, and the spec does not mark it, you write the marking into the line of the item yourself (a small gap): `[outside the cycle: <who verifies — CI / release / by hand>]`. A marked item needs no scenario.
 
@@ -104,10 +102,10 @@ This is **phase 3b (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3a-
    ```
 
    - **`0`** → you may continue.
-   - **`1`** → **STOP.** You do not fix the code plan: the `## <status:must_fix>` items go verbatim into an item of `plan-input-from-next.md` (`target phase: 03a`), and the user gets the path of the file, the identifier and the `/as-write-code-plan` command (NX3).
+   - **`1`** → in training mode there is no send-back: you fix the `## <status:must_fix>` items in the code half yourself, as a decision (a closed question in `plan-questions.md`, `<status:training_model_decision>`), and rerun the gate; you stop only if the second run gives `1` too.
    - **`2`** → a usage error → report it, do not guess.
 
-<!-- INCLUDE-ON-DEMAND:shared/reopen-on-input.md | your document already stands at a closed status, and an open input waits in the cycle (a failure description, a bug ticket, a drift, a sent-back item — `*-input-from-next.md`) -->
+<!-- INCLUDE-ON-DEMAND:shared/reopen-on-input.md | your document already stands at a closed status, and an open input waits in the cycle (a failure description, a bug ticket, a drift) -->
 
 <!-- INCLUDE-ON-DEMAND:shared/drift.md#drift-rules | a change of the approved spec or plan comes up (a mechanical fix or a drift) -->
 
@@ -153,7 +151,6 @@ Read the test sections of `plan.md` and `plan-questions.md`: which section is al
 
 <!-- INCLUDE-ON-DEMAND:shared/input-from-prev.md | you read a `*-input-from-prev.md` or `spec-input-for-upcoming.md` file, or you write an item meant for the next phase / cycle -->
 
-<!-- INCLUDE-ON-DEMAND:shared/input-from-next.md | you write or read an item of a `*-input-from-next.md` -->
 
 ---
 
@@ -253,7 +250,7 @@ The `<field:f_test_run>` line is the command of the `[CHECK]` tasks of `04` — 
 In training mode you decide a question that comes up yourself (*Decisions in training mode*). You stop:
 
 - if the gate of the code plan returns `1` (see *Prerequisite*, point 4);
-- if the test would need a change of production code or a new requirement — a send-back (`plan-input-from-next.md` to `03a`, `spec-input-from-next.md` to `02`, NX3);
+- if the test would need a change of production code or a new requirement — you do not send it back: you decide (*What you have to do*), and record it as a closed question;
 - if the closing mechanical gate still returns `1` after the third fix — list the remaining items.
 
 ---
@@ -271,7 +268,7 @@ python3 <platform-scripts-mappa>/analyze-gate-check.py specs/cycle-NN-<cycle-nam
 ```
 
 - **`0`** → the `plan_test_review` anchor; if it lets you on too, you may close.
-- **`1`** → no status change. A `<ui:mk_target_phase>: 03b` item is yours: fix it, and run again. For an item on the code half or on the spec you fix a small gap in place (*What you have to do*), and send a substantive one back (NX3).
+- **`1`** → no status change. A `<ui:mk_target_phase>: 03b` item is yours: fix it, and run again. An item on the code half or on the spec you also decide and fix yourself (*What you have to do*), with a closed question.
 - **`2`** → a usage error → report it, do not guess.
 <!-- INCLUDE:shared/training-gate-lines.md -->
 

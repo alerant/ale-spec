@@ -16,11 +16,13 @@
     - a `TS-12` elvárt eredménye nem eldönthető („sikeresen lefut”).
   - **Hivatkozások:** `DoD-07`, `TS-12`
   - **Mire vár a küldő:** a két teszteset a `spec.md` teszt-specifikációjában, konkrét elvárt értékkel.
+  <!-- nx: 03b→02 batch=1 -->
 - [x] N02 — forrás: 04 (feladatlista), ÉÉÉÉ-HH-NN · célfázis: 03a → beépítve: plan.md `[P-04]` (a migráció futtatási sorrendje)
   - **Mi hiányzik:**
     - a `[P-04]` nem mondja meg, a séma-migráció a szolgáltatás indítása előtt vagy után fut.
   - **Hivatkozások:** `[P-04]`
   - **Mire vár a küldő:** a sorrend a `[P-04]` bejegyzésben.
+  <!-- nx: 04→03a batch=1 -->
 <!-- ANCHOR:NX3-uzenet -->
 **Visszaküldés** — egy korábbi fázis dokumentumában hiányt találtam, amelyet nem én pótolok:
 

@@ -109,7 +109,7 @@ Ha a tasks.md írása félbeszakadt és új sessionban folytatódik:
 
 **Ne vegyél fel taskot, amely nincs a plan `<sec:planned_changes>` szekciójában.** A tasks lista a plan pontos lebontása — nem bővíti, nem szűkíti a scope-ot.
 
-**Ha egy taskot nem lehet konkrétan leírni** (nincs egyértelmű érintett fájl, nincs egyértelmű elvégzési kritérium), az a plan hiányosságát jelzi. Küldd vissza a tervet író fázisnak (NX3): az alulspecifikált lépés pontos leírása a `plan-input-from-next.md` egy tételébe kerül, a `célfázis` a hiány helye szerint `03a` (a kód-fél: koordináta, `[P-…]` bejegyzés, konfiguráció) vagy `03b` (a teszt-fél); a felhasználó a fájl útját, az azonosítót és a célfázis parancsát kapja, és megállsz. A `plan.md`-hez — a státuszához sem — nem nyúlsz: a célfázis újranyitja, bedolgozza, lezárja, és visszaküld ide; a tasks lista ezután folytatható.
+**Ha egy taskot nem lehet konkrétan leírni** (nincs egyértelmű érintett fájl, nincs egyértelmű elvégzési kritérium), az a plan hiányosságát jelzi. Küldd vissza a tervet író fázisnak (NX3): az alulspecifikált lépés pontos leírása a `plan-input-from-next.md` egy tételébe kerül — az `input-from-next.py add` írja, a többi hiánnyal egy kötegben (NX3), a `célfázis` a hiány helye szerint `03a` (a kód-fél: koordináta, `[P-…]` bejegyzés, konfiguráció) vagy `03b` (a teszt-fél); a felhasználó a fájl útját, az azonosítót és a célfázis parancsát kapja, és megállsz. A `plan.md`-hez — a státuszához sem — nem nyúlsz: a célfázis újranyitja, bedolgozza, lezárja, és visszaküld ide; a tasks lista ezután folytatható.
 
 <!-- INCLUDE:shared/write-boundary.md#wb-rule -->
 

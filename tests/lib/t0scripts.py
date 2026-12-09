@@ -8560,6 +8560,37 @@ def _nx_writer(ctx):
     expect(r, 1, "NX6", "N04", "input-from-next.py add", problems=problems, label="gate NX6")
     return done(ctx, problems)
 
+def _nx_rule_texts(ctx):
+    """E6 — the send-back texts, token-free: the normal `03a`, `03b`, `04` (hu, en) send back through
+    `input-from-next.py add`, every item-writing sentence names the script; the training `03a`, `03b`, `04`
+    have no send-back branch (no `input-from-next`, no `NX3`); the shared rule (hu, en) holds "everything at
+    once", the threshold (an assumption) and the way out after the limit."""
+    problems = []
+    prompts = ROOT / "prompts"
+    for lang in ("hu", "en"):
+        for stem in ("03a-write-code-plan", "03b-write-test-plan", "04-write-tasks"):
+            text = (prompts / f"skills-{lang}" / f"{stem}.md").read_text(encoding="utf-8")
+            if "input-from-next.py add" not in text:
+                problems.append(f"{lang}/{stem}: the script is not named")
+            loose = re.findall(r"`(?:spec|plan)-input-from-next\.md` egy tételébe kerül(?! — az `input-from-next\.py add`)"
+                               r"|into an item of `(?:spec|plan)-input-from-next\.md`(?! — written by `input-from-next\.py add`)",
+                               text)
+            if loose:
+                problems.append(f"{lang}/{stem}: an item written without the script: {loose[0]!r}")
+            train = (prompts / f"skills-{lang}" / "training" / f"{stem}.md").read_text(encoding="utf-8")
+            for bad in ("input-from-next", "NX3", "NX5"):
+                if bad in train:
+                    problems.append(f"{lang}/training/{stem}: a send-back branch is left: `{bad}`")
+        rule = (prompts / f"shared-{lang}" / "input-from-next.md").read_text(encoding="utf-8")
+        needs = {"hu": ("Mindent egyszerre", "A küszöb", "feltevés", "nem próbálkozol újra",
+                        "input-from-next.py add", "input-from-next.py close"),
+                 "en": ("Everything at once", "The threshold", "assumption", "you do not retry",
+                        "input-from-next.py add", "input-from-next.py close")}[lang]
+        for need in needs:
+            if need not in rule:
+                problems.append(f"shared-{lang}/input-from-next.md: missing `{need}`")
+    return done(ctx, problems)
+
 # A kapu egy-egy ellenőrzése közvetlenül, a forrás nyelvi táblájával: a terv a kapu saját
 # szakasz-neveiből épül (`sec`/`fld`), így nyelvtől független.
 AG_PROBE = r"""
@@ -12213,6 +12244,7 @@ CASES += [
     ("analyze-gate-check/training-stamp", _ag_training_stamp),
     ("analyze-gate-check/training-demote", _ag_training_demote),
     ("input-from-next/writer", _nx_writer),
+    ("input-from-next/rule-texts", _nx_rule_texts),
     ("training-round/flow", _trr_flow),
     ("training-round/green", _trr_green),
     ("training-round/escalation", _trr_escalation),

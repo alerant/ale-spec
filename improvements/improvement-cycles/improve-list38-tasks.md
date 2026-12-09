@@ -41,7 +41,7 @@
   - [ ] elfogadási próba: `E18`, `E19`
 - [x] `P3` — `input-from-next.py`, `NX6`
   - [ ] elfogadási próba: `E5`, `E7`
-- [ ] `P4` — a visszaküldés szabálya; gyakorló módban nincs visszaküldés
+- [x] `P4` — a visszaküldés szabálya; gyakorló módban nincs visszaküldés
   - [ ] elfogadási próba: `E6`
 - [ ] `P6` — a megállt gyakorló validálás lezárása
   - [ ] elfogadási próba: `E8`, `E15`, `E35`

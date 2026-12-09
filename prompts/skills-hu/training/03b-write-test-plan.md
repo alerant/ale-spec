@@ -9,7 +9,6 @@ output:
   - "specs/cycle-NN-<name>/plan.md státusz: <status:ready_for_tasks> (a teszt-terv szekciói)"
   - "specs/cycle-NN-<name>/plan-questions.md (folytatólagos Knn)"
   - "specs/cycle-NN-<name>/tasks-input-from-prev.md és/vagy validate-input-from-prev.md (IP1)"
-  - "specs/cycle-NN-<name>/spec-input-from-next.md és/vagy plan-input-from-next.md (csak visszaküldéskor, NX3)"
   - "specs/cycle-NN-<name>/spec.md és spec-questions.md (csak helyben javított kis résnél, friss bélyeggel)"
 prev: as-write-code-plan
 next: as-write-tasks
@@ -36,7 +35,6 @@ shared:
   - "shared/subagent-missing.md"
   - "shared/questions.md"
   - "shared/list-format.md"
-  - "shared/input-from-next.md"
 ---
 # 03b — Teszt-terv írás (gyakorló változat: a modell dönt, rövid teszt-terv)
 <!-- alespec:training-version -->
@@ -77,9 +75,9 @@ Ez a folyamat **3b. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3a-kód
 
 **Amit NEM írsz:** a kód-fél szekcióit (`<sec:goal_and_approach>`, `<sec:affected_components>`, `<sec:environment_coords>`, `<sec:planned_changes>`, `<sec:new_dependencies>`, `<sec:config_build_changes>`, `<sec:schema_artifacts>`). Ezekből **literál értékeket másolsz** a teszt-szekcióidba.
 
-**A megengedett bővítések a kód-félbe:** új sor a `<sec:reverse_coverage>`-ba a saját teszt-szekcióidhoz; új `[P-…]` bejegyzés a `<sec:planned_changes>`-ba, **kizárólag teszt-artefaktumra** (tesztfájl, fixture, mock, teszt-helper), a `**<field:f_purpose>:**` sorral; új bekezdés teszt-oldali kockázatról a `<sec:risks_and_decisions>`-ben; a `<sec:config_lifecycle>` `→ 03b` celláinak kitöltése. Termelő kódra soha: az visszaküldés a `03a`-nak (`plan-input-from-next.md`, NX3).
+**A megengedett bővítések a kód-félbe:** új sor a `<sec:reverse_coverage>`-ba a saját teszt-szekcióidhoz; új `[P-…]` bejegyzés a `<sec:planned_changes>`-ba, **kizárólag teszt-artefaktumra** (tesztfájl, fixture, mock, teszt-helper), a `**<field:f_purpose>:**` sorral; új bekezdés teszt-oldali kockázatról a `<sec:risks_and_decisions>`-ben; a `<sec:config_lifecycle>` `→ 03b` celláinak kitöltése. Termelő kódhoz szükséges `[P-…]` bejegyzést gyakorló módban is csak akkor írsz, ha nélküle a teszt nem tervezhető: döntésként, lezárt kérdéssel a `plan-questions.md`-ben (`<status:training_model_decision>`), egy mondat indokkal.
 
-**Kis rés, helyben javítva.** Egy táblasor, egy koordináta, egy jelölés vagy egy DoD- / teszteset-mondat pontosítása, termelő kód nélkül: **te döntöd el és írod be** (gyakorló módban jóváhagyás nélkül). A nyoma lezárt kérdés a `plan-questions.md`-ben (spec-javításnál a `spec-questions.md`-ben): `- [x] Knn → helyben javítva a 03b-ben: <mi változott>` `<status:training_model_decision>`. Utána futtasd újra a `--plan-code-only` kaput; spec-javításnál a `02` két gépi ellenőrzését is (`--paths-only`, `--temp-only`), és a spec `**<field:f_gate>:**` sora friss bélyeget kap. Érdemi változásnál (új termelő `[P-…]`, új vagy elhagyott követelmény) marad a visszaküldés (NX3) és a megállás.
+**Kis rés, helyben javítva.** Egy táblasor, egy koordináta, egy jelölés vagy egy DoD- / teszteset-mondat pontosítása, termelő kód nélkül: **te döntöd el és írod be** (gyakorló módban jóváhagyás nélkül). A nyoma lezárt kérdés a `plan-questions.md`-ben (spec-javításnál a `spec-questions.md`-ben): `- [x] Knn → helyben javítva a 03b-ben: <mi változott>` `<status:training_model_decision>`. Utána futtasd újra a `--plan-code-only` kaput; spec-javításnál a `02` két gépi ellenőrzését is (`--paths-only`, `--temp-only`), és a spec `**<field:f_gate>:**` sora friss bélyeget kap. Érdemi változásnál (új termelő `[P-…]`, új vagy elhagyott követelmény) sincs visszaküldés: a gyakorló szabály szerint te döntesz — a kód-félbe a döntést beírod, a spec-et nem bővíted, hanem a hiányzó követelményt feltevésként rögzíted —, ugyanilyen lezárt kérdéssel.
 
 **A cikluson kívüli pont.** Ha egy `DoD-NN` csak a beolvasztás vagy a deploy után igazolható, és a spec nem jelöli, a jelölést magad írod a pont sorába (kis rés): `[cikluson kívül: <ki ellenőrzi — CI / kiadás / kézzel>]`. Jelölt ponthoz nem kell forgatókönyv.
 
@@ -104,10 +102,10 @@ Ez a folyamat **3b. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3a-kód
    ```
 
    - **`0`** → folytathatod.
-   - **`1`** → **STOP.** A kód-tervet nem javítod: a `## <status:must_fix>` tételek szó szerint a `plan-input-from-next.md` egy tételébe kerülnek (`célfázis: 03a`), és a felhasználó a fájl útját, az azonosítót és a `/as-write-code-plan` parancsot kapja (NX3).
+   - **`1`** → gyakorló módban nincs visszaküldés: a `## <status:must_fix>` tételeket a kód-félben te javítod, döntésként (lezárt kérdés a `plan-questions.md`-ben, `<status:training_model_decision>`), és a kaput újrafuttatod; csak akkor állsz meg, ha a második futás is `1`.
    - **`2`** → használati hiba → jelezd, ne találgass.
 
-<!-- INCLUDE-ON-DEMAND:shared/reopen-on-input.md | a dokumentumod már lezárt státuszon áll, és a ciklusban nyitott bemenet vár (hibaleírás, hibajegy, drift, visszaküldött tétel — `*-input-from-next.md`) -->
+<!-- INCLUDE-ON-DEMAND:shared/reopen-on-input.md | a dokumentumod már lezárt státuszon áll, és a ciklusban nyitott bemenet vár (hibaleírás, hibajegy, drift) -->
 
 <!-- INCLUDE-ON-DEMAND:shared/drift.md#drift-rules | a jóváhagyott spec vagy terv változtatása merül fel (mechanikus javítás vagy drift) -->
 
@@ -153,7 +151,6 @@ A `plan-questions.md` a 03a és a 03b **közös** nyilvántartója: a lezárt be
 
 <!-- INCLUDE-ON-DEMAND:shared/input-from-prev.md | egy `*-input-from-prev.md` vagy `spec-input-for-upcoming.md` fájlt olvasol, vagy a következő fázisnak / ciklusnak szóló tételt írsz -->
 
-<!-- INCLUDE-ON-DEMAND:shared/input-from-next.md | egy `*-input-from-next.md` tételt írsz vagy olvasol -->
 
 ---
 
@@ -253,7 +250,7 @@ A `run-tests.py` ebből a táblából futtatja a teszteket a `06`-ban és a `07`
 Gyakorló módban a felmerülő kérdést te döntöd el (*Döntések gyakorló módban*). Megállsz:
 
 - ha a kód-terv kapuja `1`-et ad (lásd *Előfeltétel*, 4. pont);
-- ha a teszthez egy termelő-kód-változás vagy egy új követelmény kellene — visszaküldés (`plan-input-from-next.md` a `03a`-nak, `spec-input-from-next.md` a `02`-nek, NX3);
+- ha a teszthez egy termelő-kód-változás vagy egy új követelmény kellene — nem küldöd vissza: döntesz (*Feladatod*), és lezárt kérdésként rögzíted;
 - ha a lezáró mechanikus kapu harmadik javítás után is `1`-et ad — sorold fel a megmaradt tételeket.
 
 ---
@@ -271,7 +268,7 @@ python3 <platform-scripts-mappa>/analyze-gate-check.py specs/cycle-NN-<cycle-nam
 ```
 
 - **`0`** → a `plan_test_review` pont; ha az is továbbenged, zárhatsz.
-- **`1`** → nincs státuszváltás. A `<ui:mk_target_phase>: 03b` tétel a tiéd: javítsd, és futtasd újra. A kód-félre vagy a spec-re eső tételnél a kis rést helyben javítod (*Feladatod*), az érdemit visszaküldöd (NX3).
+- **`1`** → nincs státuszváltás. A `<ui:mk_target_phase>: 03b` tétel a tiéd: javítsd, és futtasd újra. A kód-félre vagy a spec-re eső tételt is te döntöd el és javítod (*Feladatod*), lezárt kérdéssel.
 - **`2`** → használati hiba → jelezd, ne találgass.
 <!-- INCLUDE:shared/training-gate-lines.md -->
 

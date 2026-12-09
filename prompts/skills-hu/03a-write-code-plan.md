@@ -623,7 +623,7 @@ A plan fázis az első lépés, ahol a spec követelményei valódi kóddal és 
 3. Van-e olyan viselkedés, amelyet a spec feltételez, de nem ír le?
 4. **Tervezek-e ennél a komponensnél olyan képességet, amire NINCS spec-mondat és `DoD-NN`?** (scope-túlnyúlás — SC1). Ha igen: vagy DoD-ot kérsz a 02-től, vagy kiveszed a plan-ből és `<sec:out_of_scope>`-ba írod. „Úgyis kell majd" alapon **nem tervezhető be**.
 
-Ha hiányosságot vagy ellentmondást találsz, **ne döntsd el magad** — küldd vissza a spec fázisnak (`02`): a hiány oka a `spec-input-from-next.md` egy tételébe kerül (lásd lentebb, és a visszaküldés szabályát, NX3).
+Ha hiányosságot vagy ellentmondást találsz, **ne döntsd el magad** — küldd vissza a spec fázisnak (`02`): a hiány oka a `spec-input-from-next.md` egy tételébe kerül — az `input-from-next.py add` írja, a többi hiánnyal egy kötegben (NX3) (lásd lentebb, és a visszaküldés szabályát, NX3).
 
 ### A spec TÚL technikai — koordináta-visszajelzés (KX tükre)
 
@@ -665,7 +665,7 @@ Ha plan írása közben az alábbiak bármelyike teljesül, **STOP — állj meg
 
 - **Implementációs döntési pont**: több egyenrangú technikai megközelítés létezik és a választás nem egyértelmű a spec alapján. → Vedd fel kérdésként, tedd fel a következő kérdezési körben, várj a válaszra, majd folytasd a plan-t.
 
-- **Spec hiányosság**: a spec nem definiál egy szükséges viselkedést, hibalesetet vagy határt. → **Ne töltsd ki magad.** Ha a felhasználó egy válasszal eldöntheti, `[ ] Knn` kérdés a `plan-questions.md`-be; ha a spec-et kell bővíteni, visszaküldés a `02`-nek: a hiány a `spec-input-from-next.md` egy tételébe kerül, a felhasználó a fájl útját, az azonosítót és a `02` parancsát kapja, és megállsz (NX3). A `02` újranyit, bedolgozza, lezárja, és visszaküld ide.
+- **Spec hiányosság**: a spec nem definiál egy szükséges viselkedést, hibalesetet vagy határt. → **Ne töltsd ki magad.** Ha a felhasználó egy válasszal eldöntheti, `[ ] Knn` kérdés a `plan-questions.md`-be; ha a spec-et kell bővíteni, visszaküldés a `02`-nek: a hiány a `spec-input-from-next.md` egy tételébe kerül — az `input-from-next.py add` írja, a többi hiánnyal egy kötegben (NX3), a felhasználó a fájl útját, az azonosítót és a `02` parancsát kapja, és megállsz (NX3). A `02` újranyit, bedolgozza, lezárja, és visszaküld ide.
 
 - **Spec ellentmondás / elavult kód**: a spec két pontja vagy a spec és a meglévő kód egymásnak ellentmond. (Például: ha a specifikáció olyan komponens módosítását kéri, amely elavult, használaton kívüli, vagy ellentmond a jelenlegi kód valóságának, állj meg, és kérdezz rá a `plan-questions.md`-ben, ne tervezz be felesleges módosítást megjegyzésekkel!) → Jelezd mindkét oldalt, és várd meg a felhasználó döntését. Ne válassz.
 

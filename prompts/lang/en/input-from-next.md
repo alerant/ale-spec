@@ -16,11 +16,13 @@
     - the expected result of `TS-12` cannot be decided ("runs successfully").
   - **References:** `DoD-07`, `TS-12`
   - **What the sender waits for:** the two test cases in the test specification of `spec.md`, with a concrete expected value.
+  <!-- nx: 03b→02 batch=1 -->
 - [x] N02 — source: 04 (task list), YYYY-MM-DD · target phase: 03a → incorporated: plan.md `[P-04]` (the run order of the migration)
   - **What is missing:**
     - `[P-04]` does not say whether the schema migration runs before or after the service starts.
   - **References:** `[P-04]`
   - **What the sender waits for:** the order in the `[P-04]` entry.
+  <!-- nx: 04→03a batch=1 -->
 <!-- ANCHOR:NX3-uzenet -->
 **Sent back** — I found a gap in the document of an earlier phase that is not mine to fill:
 
