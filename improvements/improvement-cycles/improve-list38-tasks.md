@@ -47,7 +47,7 @@
   - [ ] elfogadási próba: `E8`, `E15`, `E35`
 - [x] `P7` — a `03b` belépője
   - [ ] elfogadási próba: `E11`
-- [ ] `P16` — `#21`: a TLS-kapu nem olvassa a `Sources`-linkeket
+- [x] `P16` — `#21`: a TLS-kapu nem olvassa a `Sources`-linkeket
   - [ ] elfogadási próba: `E29`
 - [ ] `P17` — `#22`: az építő ciklus build-fogyasztói leltára, `BC1`
   - [ ] elfogadási próba: `E30`

@@ -1896,6 +1896,24 @@ def _without_section(text, body):
     return text.replace(body, "\n" * body.count("\n"), 1)
 
 
+# A reference line of a source point: `- <instance>: <title> — <URL>` (the `Sources — …` lists, and the same form
+# anywhere) — a link to documentation, not an address of the system.
+_REFERENCE_LINE_RE = re.compile(r"^\s*[-*] [^:\n]+:\s.*\s—\s<?https?://\S+>?\s*$")
+
+
+def _without_references(text):
+    """The plan without the bodies of the `Sources — …` subsections (both halves) and without the reference lines
+    (`- <instance>: <title> — <URL>`), the number of lines kept — their links are not targets of the TLS / HTTP
+    gates. Other free text (risks, reverse coverage) stays measured: a real service address counts there too."""
+    from doc_parsers import section_line_ranges
+    lines = (text or "").split("\n")
+    prefix = sec("plan_code_sources").split(" — ")[0] + " — "
+    for a, b in section_line_ranges(text, prefix):
+        for i in range(a, min(b, len(lines))):  # the heading line (a) stays, the body goes
+            lines[i] = ""
+    return "\n".join("" if _REFERENCE_LINE_RE.match(line) else line for line in lines)
+
+
 def check_http_everywhere(spec_text, plan_text, conventions_path, f):
     """HT1 — `HTTPS mindenhol: igen` mellett a terv minden `http://` címe (koordináták,
     KF1, `[P-…]`, a gépi tábla, a `TS-NN` hívásai és ```http blokkjai) `Must fix`, ha nem
@@ -1912,7 +1930,7 @@ def check_http_everywhere(spec_text, plan_text, conventions_path, f):
     if policy["value"] != "yes":
         return
     exceptions = http_exceptions(plan_text)
-    scan = plan_text
+    scan = _without_references(plan_text)
     for body in http_exception_bodies(plan_text):
         scan = _without_section(scan, body)
     test_ranges = (section_line_ranges(plan_text, sec("testing_strategy"))
@@ -1941,7 +1959,7 @@ def check_tls_connections(plan_text, conventions_path, f, plan_only=False):
     from doc_parsers import parse_ts_blocks, tls_connections
     policy = _https_policy(conventions_path)
     targets = {}
-    for no, line in enumerate((plan_text or "").splitlines(), 1):
+    for no, line in enumerate(_without_references(plan_text).splitlines(), 1):
         for m in HTTPS_URL_RE.finditer(line):
             targets.setdefault(m.group(1).lower(), no)
     if policy["value"] != "yes" and not targets:

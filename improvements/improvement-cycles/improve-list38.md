@@ -984,6 +984,18 @@ skip_exemptions: []
   volt, az új szöveg már helyes. Teszt: új `input-from-next/03b-entry-gate` (`E11`). Doksi: `full-flow.md` (hu, en: a
   kis rés a belépő kapunál is helyben). Referencia-jegyzék elfogadva. Célzott futás `20261209T213249Z-targeted`:
   1064 pass, 21,1 perc; `lang-parity` (alap, `--strict`), `product-text`, `docs-tree` zöld.
+- 2026-12-10 — `P16` kész (`#21`): az `analyze-gate-check.py` új `_without_references()` segédje a cím-gyűjtés előtt
+  kiüríti a `Források — …` / `Sources — …` alszakaszok törzsét (a két terv-félben; a sorok száma marad) és a
+  `- <példány>: <cím> — <URL>` hivatkozás-sorokat; a `check_tls_connections` (`HT2`/`HT3` célok) és a
+  `check_http_everywhere` (`HT1`) ezen gyűjt. Más szabad szöveg (kockázatok, visszafelé lefedettség) mérve marad. A
+  `03a` *TLS-kapcsolatok* szabálya (rendes, hu, en) egy mondattal bővül; a `03b` mondata a közös
+  `shared/test-scenario-design.md`-be került (hu, en: a sor, amely maga mondja, hogy nem a rendszer kapcsolata —
+  rendes módban visszaküldés az `input-from-next.py add`-dal, gyakorló módban feltevés). Teszt: új
+  `analyze-gate-check/tls-sources` (`E29`: `nem` mellett csak forrás-linkekkel zöld, valódi címmel `HT2`, `igen`
+  mellett a tábla kötelező marad, a forrás-linkek nem célok, a `http://` forrás-link nem `HT1`). Doksi:
+  `cycle-artifacts.md`, `quality-gates.md`, `plugins.md` (hu, en). Referencia-jegyzék elfogadva. Célzott futás
+  `20261209T224530Z-targeted`: 1065 pass, 17,7 perc; `lang-parity` (alap, `--strict`), `product-text`, `docs-tree`
+  zöld.
 
 ## 8. Végrehajtási utasítás
 

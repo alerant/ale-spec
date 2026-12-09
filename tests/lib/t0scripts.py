@@ -9259,6 +9259,41 @@ def _ag_https_test_list(ctx):
     return done(ctx, problems)
 
 
+SRC_PLAN = ("## {environment_coords}\n\n**Cél-környezet:** lokális\n\n- API: {api}\n\n"
+            "### {plan_code_sources}\n\n- tervezési szabály: a REST irányelv — https://wiki.example.org/rest-guide\n"
+            "- https://docs.example.org/security\n\n"
+            "## {testing_strategy}\n\n### {plan_test_sources}\n\n- tesztírási szabály: a Playwright útmutató — "
+            "https://playwright.dev/docs/intro\n\n"
+            "## {risks}\n\n- egy hivatkozás: a kiadási folyamat — https://wiki.example.org/release\n")
+
+
+def _ag_tls_sources(ctx):
+    """E29 — `#21`: with `HTTPS everywhere: no` a plan whose every `https://` stands in the `Sources — …` subsections
+    (or in a reference line `- <instance>: <title> — <URL>` elsewhere) needs no TLS table (`--plan-only`: no `HT2`);
+    the same plan with a real `https://<service>:<port>` address in the coordinates gets `HT2`; with `HTTPS
+    everywhere: yes` the table stays mandatory, but the source links are not targets (`HT1` does not see them, and
+    with a table listing only the real target there is no missing-target `HT2`)."""
+    secs = ["environment_coords", "plan_code_sources", "testing_strategy", "plan_test_sources", "risks",
+            "plan_tls_connections"]
+    table = ("\n### {plan_tls_connections}\n\n| Azonosító | Kliens | Cél (host:port) | Telepítéskori forrás |\n"
+             "|---|---|---|---|\n| TLS-01 | app | api.local:8443 | — |\n")
+    cases = [
+        {"check": "tls", "secs": secs, "conv": conventions(), "plan": SRC_PLAN.replace("{api}", "a helyi szolgáltatás")},
+        {"check": "tls", "secs": secs, "conv": conventions(), "plan": SRC_PLAN.replace("{api}", "https://api.local:8443/v1")},
+        {"check": "tls", "secs": secs, "conv": conventions(https="igen"), "plan": SRC_PLAN.replace("{api}", "x")},
+        {"check": "tls", "secs": secs, "conv": conventions(https="igen"),
+         "plan": SRC_PLAN.replace("{api}", "https://api.local:8443/v1") + table},
+        {"check": "http", "secs": secs, "conv": HT_CONV,
+         "plan": SRC_PLAN.replace("{api}", "x").replace("https://", "http://")},
+    ]
+    r, got = _ag_probe(ctx, cases)
+    problems = []
+    rules = [sorted({x[0] for x in g}) for g in got] if got is not None else None
+    want = [[], ["HT2"], ["HT2"], [], []]
+    if r.returncode != 0 or rules is None or [[x for x in g if x in ("HT1", "HT2")] for g in rules] != want:
+        problems.append(f"#21: rc={r.returncode} {got} (want {want}) — {(r.stderr or '').strip()[-300:]}")
+    return done(ctx, problems)
+
 EV_PLAN = ("## {environment_coords}\n\n**{f_target_env}:** dev01 (remote)\n\n"
            "## {testing_strategy}\n\n### {plan_test_scenarios}\n\n#### TS-01 {tag}— Bejelentkezés mockkal\n\n"
            "| # | Lépés | Hívás | Elvárt |\n|---|---|---|---|\n| 1 | hívás | `curl https://localhost:8443/login` | 200 |\n")
@@ -12357,6 +12392,7 @@ CASES += [
     ("input-from-next/writer", _nx_writer),
     ("input-from-next/rule-texts", _nx_rule_texts),
     ("input-from-next/03b-entry-gate", _03b_entry_gate_texts),
+    ("analyze-gate-check/tls-sources", _ag_tls_sources),
     ("training-round/flow", _trr_flow),
     ("training-round/green", _trr_green),
     ("training-round/escalation", _trr_escalation),
