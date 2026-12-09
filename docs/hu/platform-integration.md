@@ -30,7 +30,7 @@ Az integrációk beállításához futtasd a [`install.sh`](../../install.sh) va
   .\install.ps1
   ```
 
-A telepítéshez legalább 3.9-es Python kell; Windowson a telepítő a `py -3`, `python`, `python3` közül az első megfelelőt választja, és ezzel a paranccsal írja be a szkript-hívásokat a telepített skillekbe és ágensekbe (részletek: [Installáció](installation.md)).
+A telepítéshez legalább 3.9-es Python kell (a többi eszközt — a gitet, az ágens és a szolgáltató CLI-jét, a konténer-futtatót, az export eszközeit — a telepítő csak ellenőrzi, és figyelmeztet: [Előfeltételek](installation.md#előfeltételek)); Windowson a telepítő a `py -3`, `python`, `python3` közül az első megfelelőt választja, és ezzel a paranccsal írja be a szkript-hívásokat a telepített skillekbe és ágensekbe (részletek: [Installáció](installation.md)).
 
 ## Platform-korlát: parancs-futtatás a subagentekben
 

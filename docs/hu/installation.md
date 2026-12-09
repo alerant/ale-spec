@@ -9,9 +9,14 @@ A frissítés, az eltávolítás és a megállások teendői: [Frissítés, elt�
 ## Előfeltételek
 
 - **Python 3.9 vagy újabb** (a részletek a 2. lépésnél);
-- **git** (verziókezelés nélküli projekt is lehet, de akkor nincs ág és commit);
+- **git 2.23 vagy újabb** (verziókezelés nélküli projekt is lehet, de akkor nincs ág és commit);
 - **bash 3.2+** (Linux, macOS) vagy **PowerShell 5.1+** (Windows) a telepítőhöz;
-- a választott platform **hitelesített CLI-je vagy IDE-je**: Claude Code (`claude`), Codex CLI (`codex`), Google Antigravity CLI (`agy`), Cursor Agent CLI (`cursor-agent`) vagy GitHub Copilot (`copilot`).
+- a választott platform **hitelesített CLI-je vagy IDE-je**: Claude Code (`claude`), Codex CLI (`codex`), Google Antigravity CLI (`agy`, 1.2.11 vagy újabb), Cursor Agent CLI (`cursor-agent`) vagy GitHub Copilot (`copilot`);
+- a git-szolgáltató CLI-je a pull request és a hibajegy lépéseihez: `gh` (GitHub) vagy `glab` (GitLab);
+- **podman** vagy **docker** a konténeres pluginokhoz (pl. a helyi Sonar);
+- csak a PDF-exporthoz (`/as-export-doc`): `pandoc`, `xelatex` és `mermaid-filter`.
+
+A telepítő ellenőrzi őket: Python 3.9 nélkül megáll; a többi közül a hiányzó vagy túl régi eszköz figyelmeztetés (a talált verzióval, a minimummal, hogy mire kell, és hogyan telepíthető), a telepítés folytatódik.
 
 ## Telepítés lépései:
 1. Nyiss meg egy terminált az `alespec` repository gyökerében.
@@ -24,7 +29,7 @@ A frissítés, az eltávolítás és a megállások teendői: [Frissítés, elt�
      ```powershell
      .\install.ps1
      ```
-   * **Előfeltétel: Python 3.9 vagy újabb.** A telepítő nem csak azt nézi, hogy van-e Python-parancs, hanem le is futtatja, és ellenőrzi a verzióját. Az `install.sh` a `python3`-at vizsgálja: ha nincs, „Python was not found on the system!”, ha nem futtatható vagy 3.9-nél régebbi, „Python is too old or cannot be run” hibával áll meg. Az `install.ps1` Windowson a `py -3`, `python`, `python3` sorrendben (más rendszeren `python3`, `python`, `py -3`) próbálja a parancsokat, és az első legalább 3.9-es verziót választja; ha egyik sem jó, a hibaüzenet megnevezi a minimális verziót és a kipróbált parancsokat. (Windowson a `python3` gyakran csak a Microsoft Store-ra mutató helykitöltő, ezért kerül a sor végére.)
+   * **Előfeltétel: Python 3.9 vagy újabb.** A telepítő nem csak azt nézi, hogy van-e Python-parancs, hanem le is futtatja, és ellenőrzi a verzióját. Az `install.sh` a `python3`-at vizsgálja: ha nincs, „Python was not found on the system!”, ha nem futtatható vagy 3.9-nél régebbi, „Python is too old or cannot be run” hibával áll meg. Az `install.ps1` Windowson a `py -3`, `python`, `python3` sorrendben (más rendszeren `python3`, `python`, `py -3`) próbálja a parancsokat, és az első legalább 3.9-es verziót választja; ha egyik sem jó, a hibaüzenet megnevezi a minimális verziót és a kipróbált parancsokat. (Windowson a `python3` gyakran csak a Microsoft Store-ra mutató helykitöltő, ezért kerül a sor végére.) **A többi eszközt is ellenőrzi** — rögtön az üdvözlő képernyő után az általánosakat (git, konténer-futtató, az export eszközei), a választások után a választott ágens és git-szolgáltató parancsát: a hiányzó vagy túl régi eszköz egy sor a talált verzióval, a minimummal, hogy mire kell, és a telepítési sorral (`Prerequisite missing — …`, `Prerequisite too old — …`; az export eszközei: `Optional tool missing — …`), és a telepítés folytatódik — a nem interaktív futás is kiírja, kérdés nélkül.
    * **A kiválasztott parancs bekerül a telepített fájlokba.** A telepített skillekben és ágensekben a keret szkriptjeinek hívása (`python3 <szkript-mappa>/…`) a választott paranccsal települ, például `py -3 .claude/scripts/…`; a keret forrása nem változik. Ha a gépen később más Python lesz, a skillek közös megjegyzése szerint az ágens `python3`-mal, `python`-nal, majd `py -3`-mal próbálkozik — tartósan a telepítő újrafuttatása javítja.
    * **Régi Windows-kódlap.** A szkriptek UTF-8-ra állítják a kimenetüket, ha a konzol nem UTF-8-as, így egy régi kódlap (például cp1252) mellett sem állnak le `UnicodeEncodeError`-ral.
 3. A script interaktív módon üdvözöl, és bekéri a célprojekted gyökérmappáját.

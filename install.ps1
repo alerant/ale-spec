@@ -1911,6 +1911,30 @@ function Select-Python {
     exit 1
 }
 
+# The other tools of the framework (after Python): from the table of the install helper
+# (`--check-prereqs`, the `.sh` calls the same). It never stops: `warn` → a warning, `info` → information
+# (only for the PDF export). Without arguments the general tools; after the choices the agent and the provider.
+function Test-Prerequisites {
+    param([string[]]$ChoiceArgs = @())
+    $helper_script = Join-Path $SCRIPT_DIR "prompts/scripts/install-helper.py"
+    $pre = $script:PYTHON_PRE
+    $env:PYTHONIOENCODING = "utf-8"
+    $old = $null
+    try { $old = [Console]::OutputEncoding; [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false } catch { }
+    try {
+        $lines = @(& $script:PYTHON_EXE @pre $helper_script --check-prereqs @ChoiceArgs 2>$null)
+    } catch {
+        $lines = @()
+    } finally {
+        if ($null -ne $old) { try { [Console]::OutputEncoding = $old } catch { } }
+    }
+    foreach ($line in $lines) {
+        $parts = "$line" -split "`t", 2
+        if ($parts.Count -lt 2) { continue }
+        if ($parts[0] -eq "info") { Write-Info $parts[1] } else { Write-Warn $parts[1] }
+    }
+}
+
 function Main {
     Initialize-FromParams
     if (-not $Uninstall) { Test-LegacyAntigravityParam }
@@ -1935,6 +1959,7 @@ function Main {
 
     Show-Logo
     Show-Welcome
+    Test-Prerequisites
     if (-not $script:NON_INTERACTIVE) { Invoke-OpeningMenu }
     if ([string]::IsNullOrWhiteSpace($script:PROJECT_PATH)) { Ask-ProjectPath }
     if ([string]::IsNullOrWhiteSpace($script:PLATFORM_CHOICE)) { Ask-AgentPlatform }
@@ -1945,6 +1970,9 @@ function Main {
     Ask-SddMode
     Test-TrainingMode
     Test-GitProvider
+    $choice = @($script:PLATFORM_CHOICE)
+    if (-not [string]::IsNullOrWhiteSpace($script:GIT_PROVIDER_CHOICE)) { $choice += $script:GIT_PROVIDER_CHOICE }
+    Test-Prerequisites -ChoiceArgs $choice
     Ask-DefaultAgent
     Build-HelperCiArgs
     Install-Platforms

@@ -908,6 +908,20 @@ skip_exemptions: []
   `ale-spec-directory-structure.md` (a kapu sora, a fa, a shared sor). Referencia-jegyzék elfogadva (144, 1,1 perc);
   célzott futás `20261209T192127Z-targeted`: 653 pass, 5,7 perc (az előző futás 2 bukása a `l37-training-cycle` régi
   elvárása volt); `lang-parity` (alap, `--strict`), `product-text`, `docs-tree` zöld.
+- 2026-12-09 — `P11` kész: `install-helper.py --check-prereqs [<platform> [<provider>]]` — egy tábla mindkét telepítőnek
+  (`PREREQ_GENERAL`: git 2.23, podman / docker, pandoc, xelatex, mermaid-filter; `PREREQ_AGENT`: `claude`, `copilot`,
+  `codex`, `cursor-agent`, `agy` 1.2.11; `PREREQ_PROVIDER`: `gh`, `glab`), `warn` / `info` sorokkal (a talált verzió, a
+  minimum, mire kell, a telepítési sor; a csak exporthoz kellők `info`). Az `install.sh` `check_prerequisites` és az
+  `install.ps1` `Test-Prerequisites` az üdvözlő képernyő után az általánosakat, a választások után az ágens és a
+  szolgáltató parancsát kéri le; soha nem állít meg. Eltérés a listától (mért): a `check_python` nem olvadt be, mert a
+  segéd maga is Python — a Python-ellenőrzés a segéd hívása előtt marad; az `agy`-menü ajánló jelölése is marad, a
+  minimuma (1.2.11) most a táblában is ott van. Teszt: új T1-129, T1-130 (bats és Pester, szűk `PATH`, hamis régi git);
+  a teljességi teszt (`catalog.py`) a segéd `PREREQ_MESSAGES` szövegeit is a telepítők hibaüzenetei közé veszi. Doksi:
+  `README.md`, `README-HU.md`, `installation.md` (Előfeltételek, 2. lépés), `troubleshooting.md` (két új sor),
+  `platform-integration.md` (hu, en), `ale-spec-directory-structure.md`. Referencia-jegyzék elfogadva (144, 1,1 perc).
+  Célzott futás `20261209T193653Z-targeted` (24,2 perc, a teljes T1 / T1′ a telepítő-változás miatt): 1058 pass, 2 fail —
+  a két új Pester-eset segédfüggvénye a `BeforeAll`-on kívül állt; javítva, a két eset a konténerben újrafuttatva zöld.
+  `lang-parity` (alap, `--strict`), `product-text`, `docs-tree` zöld.
 
 ## 8. Végrehajtási utasítás
 

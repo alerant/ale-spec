@@ -58,6 +58,21 @@ BeforeAll {
         return [pscustomobject]@{ Code = $code; Out = $plain }
     }
 
+    # A narrow `PATH` for the prerequisite check (the `prereq_path` of the `.sh`): Python and the basic tools,
+    # in place of `git` (if asked) a fake old one.
+    function New-PrereqPath([switch]$OldGit) {
+        $bin = New-TempDir
+        foreach ($t in 'python3', 'bash', 'env', 'chmod', 'timeout', 'uname') {
+            $src = (Get-Command $t -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source
+            if ($src) { & ln -sf $src (Join-Path $bin $t) }
+        }
+        if ($OldGit) {
+            Set-Content -Path (Join-Path $bin 'git') -Value "#!/bin/sh`necho `"git version 2.20.1`""
+            & chmod +x (Join-Path $bin 'git')
+        }
+        return $bin
+    }
+
     # A célprojekt egy nyilvántartása (`alespec-install.json`), objektumként.
     function Get-Reg([string]$Rel) { return Get-Content (Join-Path $script:PROJ $Rel) -Raw | ConvertFrom-Json }
 
@@ -678,6 +693,31 @@ Describe 'install.ps1' {
         $r.Code | Should -Be 1
         $r.Out | Should -Match 'Python is too old'
         $r.Out | Should -Match '3\.9'
+    }
+
+    # @case T1-129 errors="Prerequisite too old|Prerequisite missing|Optional tool missing" platforms=copilot
+    It 'T1-129 prerequisites: old git, missing agent, provider, container and export commands → warnings, the install runs' {
+        $bin = New-PrereqPath -OldGit
+        $r = Invoke-Install -ArgList @('-Platform', 'copilot', '-GitProvider', 'github', '-Path', $PROJ) -Env @{ PATH = $bin }
+        $r.Code | Should -Be 0
+        $r.Out | Should -Match ([regex]::Escape('Prerequisite too old — git 2.20.1 (minimum 2.23)'))
+        $r.Out | Should -Match ([regex]::Escape('Prerequisite missing — podman or docker: not found'))
+        $r.Out | Should -Match ([regex]::Escape('Optional tool missing — pandoc: not found'))
+        $r.Out | Should -Match ([regex]::Escape('Prerequisite missing — copilot: not found'))
+        $r.Out | Should -Match ([regex]::Escape('Install: npm install -g @github/copilot'))
+        $r.Out | Should -Match ([regex]::Escape('Prerequisite missing — gh: not found'))
+        $r.Out | Should -Match 'Installation complete!'
+    }
+
+    # @case T1-130 errors="Prerequisite missing" platforms=claude
+    It 'T1-130 prerequisites: without git the install warns about the No-VCS mode, and runs' {
+        $bin = New-PrereqPath
+        $r = Invoke-Install -ArgList @('-Platform', 'claude', '-Path', $PROJ) -Env @{ PATH = $bin }
+        $r.Code | Should -Be 0
+        $r.Out | Should -Match ([regex]::Escape('Prerequisite missing — git: not found (minimum 2.23)'))
+        $r.Out | Should -Match 'No-VCS mode'
+        $r.Out | Should -Match ([regex]::Escape('Prerequisite missing — claude: not found'))
+        $r.Out | Should -Match 'Installation complete!'
     }
 
     # @case T1-064 platforms=claude

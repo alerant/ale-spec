@@ -558,6 +558,44 @@ load helpers
   assert_output_has "at least Python 3.9"
 }
 
+# A narrow `PATH` for the installer's prerequisite check: Python and the installer's basic tools, in place of
+# `git` (if asked) a fake old one; no agent, provider, container or export command.
+prereq_path() {
+  local bin="$BATS_TEST_TMPDIR/prereq-bin" t p
+  mkdir -p "$bin"
+  for t in python3 bash dirname cat sed grep tr mkdir uname printf find cp rm ls chmod head tail sort mktemp date wc env basename readlink tar awk cut; do
+    p="$(type -P "$t" 2>/dev/null)" && ln -sf "$p" "$bin/$t"
+  done
+  if [[ "${1:-}" == "old-git" ]]; then
+    printf '#!/bin/sh\necho "git version 2.20.1"\n' > "$bin/git"
+    chmod +x "$bin/git"
+  fi
+  printf '%s' "$bin"
+}
+
+# @case T1-129 errors="Prerequisite too old|Prerequisite missing|Optional tool missing" platforms=copilot
+@test "T1-129 prerequisites: old git, missing agent, provider, container and export commands → warnings, the install runs" {
+  run env PATH="$(prereq_path old-git)" "$INSTALL" --platform copilot --git-provider github --path "$PROJ"
+  assert_status 0
+  assert_output_has "Prerequisite too old — git 2.20.1 (minimum 2.23)"
+  assert_output_has "Prerequisite missing — podman or docker: not found"
+  assert_output_has "Optional tool missing — pandoc: not found"
+  assert_output_has "Prerequisite missing — copilot: not found"
+  assert_output_has "Install: npm install -g @github/copilot"
+  assert_output_has "Prerequisite missing — gh: not found"
+  assert_output_has "Installation complete!"
+}
+
+# @case T1-130 errors="Prerequisite missing" platforms=claude
+@test "T1-130 prerequisites: without git the install warns about the No-VCS mode, and runs" {
+  run env PATH="$(prereq_path)" "$INSTALL" --platform claude --path "$PROJ"
+  assert_status 0
+  assert_output_has "Prerequisite missing — git: not found (minimum 2.23)"
+  assert_output_has "No-VCS mode"
+  assert_output_has "Prerequisite missing — claude: not found"
+  assert_output_has "Installation complete!"
+}
+
 # @case T1-064 platforms=claude
 @test "T1-064 a működő Python választva, a telepített fában a hívás-előtagja" {
   install_ok --platform claude

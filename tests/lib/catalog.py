@@ -54,8 +54,12 @@ def installer_errors():
         return re.split(r"\$\{|\$[A-Za-z(]|'\$", msg)[0].strip()
     sh = (ROOT / "install.sh").read_text(encoding="utf-8")
     ps = (ROOT / "install.ps1").read_text(encoding="utf-8")
-    return ({stem(m) for m in _SH_ERR.findall(sh) if stem(m)},
-            {stem(m) for m in _PS_ERR.findall(ps) if stem(m)})
+    # the prerequisite lines of the install helper (`--check-prereqs`): both installers print them
+    helper = (ROOT / "prompts" / "scripts" / "install-helper.py").read_text(encoding="utf-8")
+    m = re.search(r"^PREREQ_MESSAGES = \(([^)]*)\)", helper, re.MULTILINE)
+    prereq = set(re.findall(r'"([^"]+)"', m.group(1))) if m else set()
+    return ({stem(m) for m in _SH_ERR.findall(sh) if stem(m)} | prereq,
+            {stem(m) for m in _PS_ERR.findall(ps) if stem(m)} | prereq)
 
 
 def _covers(annotated, message):

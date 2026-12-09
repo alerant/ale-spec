@@ -30,7 +30,7 @@ To set up the integrations, run the [`install.sh`](../../install.sh) or the [`in
   .\install.ps1
   ```
 
-The installation needs Python 3.9 or newer; on Windows the installer picks the first suitable one of `py -3`, `python`, `python3`, and writes the script calls into the installed skills and agents with that command (details: [Installation](installation.md)).
+The installation needs Python 3.9 or newer (the other tools — git, the agent and provider CLIs, the container runtime, the export tools — the installer only checks and warns about: [Prerequisites](installation.md#prerequisites)); on Windows the installer picks the first suitable one of `py -3`, `python`, `python3`, and writes the script calls into the installed skills and agents with that command (details: [Installation](installation.md)).
 
 ## A platform limitation: running commands in the subagents
 

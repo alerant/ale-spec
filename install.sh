@@ -1845,6 +1845,18 @@ check_python() {
   fi
 }
 
+# The other tools of the framework (after Python): from the table of the install helper
+# (`--check-prereqs`, the `.ps1` calls the same). It never stops: a missing or old tool is a warning
+# (`warn`), one needed only for the PDF export is information (`info`). Without arguments the general
+# tools; after the choices the command of the chosen agent and git provider.
+check_prerequisites() {
+  local level text
+  while IFS=$'\t' read -r level text; do
+    [[ -n "${level}" ]] || continue
+    if [[ "${level}" == "info" ]]; then info "${text}"; else warn "${text}"; fi
+  done < <(python3 "${SCRIPT_DIR}/prompts/scripts/install-helper.py" --check-prereqs "$@" 2>/dev/null || true)
+}
+
 main() {
   parse_args "$@"
   check_python
@@ -1863,6 +1875,7 @@ main() {
   check_legacy_antigravity_flag
   show_logo
   show_welcome
+  check_prerequisites
   [[ "${NON_INTERACTIVE}" -eq 1 ]] || opening_menu
   [[ -n "${PROJECT_PATH}" ]] || ask_project_path
   [[ -n "${PLATFORM_CHOICE}" ]] || ask_agent_platform
@@ -1873,6 +1886,7 @@ main() {
   ask_sdd_mode
   check_training_mode
   check_git_provider
+  check_prerequisites "${PLATFORM_CHOICE}" "${GIT_PROVIDER_CHOICE}"
   ask_default_agent
   build_helper_ci_args
   install_platforms

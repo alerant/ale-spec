@@ -2739,6 +2739,99 @@ def _ci_value(path, name):
     return ""
 
 
+# ── The prerequisites of the framework (`--check-prereqs`) ─────────────────────
+# One table for `install.sh` and `install.ps1`: the tool, the command that proves it, the minimum version (None:
+# only its presence counts — no minimum can be shown from the switches the framework uses), the level, what it
+# is needed for, and how to install it. Python (at least 3.9) is checked by the installers themselves before
+# this helper can run: without it they stop. `git` 2.23: the framework uses `git switch` / `git restore`.
+# Node.js is not on the list: the framework does not use it; where a tool is an npm package, its install line
+# says so.
+PREREQ_MESSAGES = ("Prerequisite missing", "Prerequisite too old", "Optional tool missing")
+PREREQ_GENERAL = (
+    ("git", ("git",), "2.23", "warn", "version control (without git the framework runs in No-VCS mode)",
+     "https://git-scm.com/downloads (Linux: your package manager)"),
+    ("podman or docker", ("podman", "docker"), None, "warn",
+     "the container plugins (e.g. a local Sonar)",
+     "https://podman.io/docs/installation or https://docs.docker.com/get-docker/"),
+    ("pandoc", ("pandoc",), None, "info", "the PDF export (/as-export-doc) only", "https://pandoc.org/installing.html"),
+    ("xelatex", ("xelatex",), None, "info", "the PDF export (/as-export-doc) only",
+     "a TeX distribution: TeX Live (Linux, macOS) or MiKTeX (Windows)"),
+    ("mermaid-filter", ("mermaid-filter",), None, "info", "the PDF export (/as-export-doc) only",
+     "npm install -g mermaid-filter (needs Node.js)"),
+)
+PREREQ_AGENT = {
+    "claude": ("claude", "npm install -g @anthropic-ai/claude-code (needs Node.js)"),
+    "copilot": ("copilot", "npm install -g @github/copilot (needs Node.js)"),
+    "codex": ("codex", "npm install -g @openai/codex (needs Node.js)"),
+    "cursor": ("cursor-agent", "curl https://cursor.com/install -fsS | bash"),
+    "antigravity": ("agy", "the Google Antigravity CLI — see its installation guide", "1.2.11"),
+    "antigravity-legacy": ("agy", "the Google Antigravity CLI — see its installation guide"),
+}
+PREREQ_PROVIDER = {
+    "github": ("gh", "https://cli.github.com"),
+    "gitlab": ("glab", "https://gitlab.com/gitlab-org/cli"),
+}
+
+
+def _tool_version(cmd):
+    """The first `N.N[.N]` of `<cmd> --version`, or "" if it prints none."""
+    import subprocess
+    try:
+        out = subprocess.run([cmd, "--version"], capture_output=True, text=True, timeout=20)
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    m = re.search(r"(\d+)\.(\d+)(?:\.(\d+))?", (out.stdout or "") + (out.stderr or ""))
+    return m.group(0) if m else ""
+
+
+def _older(found, minimum):
+    def parts(v):
+        return tuple(int(x) for x in v.split("."))
+    try:
+        return parts(found)[:len(parts(minimum))] < parts(minimum)
+    except ValueError:
+        return False
+
+
+def prereq_lines(platform=None, provider=None):
+    """The `<level>\t<text>` lines of the missing or too old tools. Without a platform: the general tools;
+    with one: the command of the chosen agent and of the chosen git provider."""
+    rows = []
+    if platform is None:
+        rows = list(PREREQ_GENERAL)
+    else:
+        if platform in PREREQ_AGENT:
+            # the `agy` minimum: from 1.2.11 it loads the Markdown agents of `.agents/agents/` (the menu of the
+            # installers recommends the row by the same version)
+            cmd, how, *minimum = PREREQ_AGENT[platform]
+            rows.append((cmd, (cmd,), minimum[0] if minimum else None, "warn",
+                         f"running the skills with the chosen agent ({platform})", how))
+        if provider in PREREQ_PROVIDER:
+            cmd, how = PREREQ_PROVIDER[provider]
+            rows.append((cmd, (cmd,), None, "warn", f"the steps on the git provider ({provider}: pull request, issues, CI status)", how))
+    out = []
+    for name, cmds, minimum, level, why, how in rows:
+        found = next((c for c in cmds if shutil.which(c)), None)
+        need = f" (minimum {minimum})" if minimum else ""
+        if found is None:
+            head = PREREQ_MESSAGES[2] if level == "info" else PREREQ_MESSAGES[0]
+            out.append(f"{level}\t{head} — {name}: not found{need}; needed for: {why}. Install: {how}")
+            continue
+        if minimum:
+            ver = _tool_version(found)
+            if ver and _older(ver, minimum):
+                out.append(f"warn\t{PREREQ_MESSAGES[1]} — {name} {ver}{need}; needed for: {why}. Install: {how}")
+    return out
+
+
+def check_prereqs(argv):
+    """`--check-prereqs [<platform> [<provider>]]`: prints the lines; it never stops the installation."""
+    platform = argv[0] if argv else None
+    provider = argv[1] if len(argv) > 1 else None
+    for line in prereq_lines(platform, provider):
+        print(line)
+
+
 def print_git_provider(dest_path, platform):
     """A shell lekérdezése a menük előtt (csak olvas): `PROVIDER inherited=<érték> ci=<érték>
     ci_agent=<érték>` a standard kimeneten. Az örökölt érték a platform saját nyilvántartásából
@@ -4073,6 +4166,10 @@ def main():
         sys.exit(history_main(rest))
 
     # A shell lekérdezése a menük előtt: csak olvas, a többi kapcsolót nem nézi.
+    if sys.argv[1:2] == ["--check-prereqs"]:
+        check_prereqs(sys.argv[2:])
+        return
+
     if sys.argv[1:2] == ["--print-git-provider"]:
         if len(sys.argv) != 4:
             print("Usage: install-helper.py --print-git-provider <dest_path> <platform>")

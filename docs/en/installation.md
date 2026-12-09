@@ -9,9 +9,14 @@ Updating, uninstalling and what to do when the installer stops: [Updating, unins
 ## Prerequisites
 
 - **Python 3.9 or newer** (the details at step 2);
-- **git** (a project without version control is possible too, but then there is no branch and no commit);
+- **git 2.23 or newer** (a project without version control is possible too, but then there is no branch and no commit);
 - **bash 3.2+** (Linux, macOS) or **PowerShell 5.1+** (Windows) for the installer;
-- the **authenticated CLI or IDE** of the chosen platform: Claude Code (`claude`), Codex CLI (`codex`), Google Antigravity CLI (`agy`), Cursor Agent CLI (`cursor-agent`) or GitHub Copilot (`copilot`).
+- the **authenticated CLI or IDE** of the chosen platform: Claude Code (`claude`), Codex CLI (`codex`), Google Antigravity CLI (`agy`, 1.2.11 or newer), Cursor Agent CLI (`cursor-agent`) or GitHub Copilot (`copilot`);
+- the CLI of the git provider for the pull request and issue steps: `gh` (GitHub) or `glab` (GitLab);
+- **podman** or **docker** for the container plugins (e.g. a local Sonar);
+- only for the PDF export (`/as-export-doc`): `pandoc`, `xelatex` and `mermaid-filter`.
+
+The installer checks these: without Python 3.9 it stops; a missing or too old tool of the others is a warning (with the version found, the minimum, what it is needed for and how to install it), and the installation goes on.
 
 ## Installation steps:
 1. Open a terminal in the root of the `alespec` repository.
@@ -24,7 +29,7 @@ Updating, uninstalling and what to do when the installer stops: [Updating, unins
      ```powershell
      .\install.ps1
      ```
-   * **Prerequisite: Python 3.9 or newer.** The installer does not only check that a Python command exists — it runs it and checks its version. `install.sh` checks `python3`: if it is missing it stops with "Python was not found on the system!", if it cannot be run or is older than 3.9, with "Python is too old or cannot be run". `install.ps1` tries the commands by running them — on Windows in the order `py -3`, `python`, `python3` (elsewhere `python3`, `python`, `py -3`) — and picks the first one that is at least 3.9; if none fits, the error names the minimum version and the commands tried. (On Windows `python3` is often just the Microsoft Store placeholder, which is why it comes last.)
+   * **Prerequisite: Python 3.9 or newer.** The installer does not only check that a Python command exists — it runs it and checks its version. `install.sh` checks `python3`: if it is missing it stops with "Python was not found on the system!", if it cannot be run or is older than 3.9, with "Python is too old or cannot be run". `install.ps1` tries the commands by running them — on Windows in the order `py -3`, `python`, `python3` (elsewhere `python3`, `python`, `py -3`) — and picks the first one that is at least 3.9; if none fits, the error names the minimum version and the commands tried. (On Windows `python3` is often just the Microsoft Store placeholder, which is why it comes last.) **The other tools are checked too** — right after the welcome screen the general ones (git, the container runtime, the export tools), after the choices the command of the chosen agent and git provider: a missing or too old tool is a line with the version found, the minimum, what it is needed for and the install line (`Prerequisite missing — …`, `Prerequisite too old — …`; the export tools: `Optional tool missing — …`), and the installation goes on — the non-interactive run prints them too, without asking.
    * **The chosen command is written into the installed files.** In the installed skills and agents the calls of the framework scripts (`python3 <scripts-folder>/…`) are installed with the chosen command, e.g. `py -3 .claude/scripts/…`; the framework source is unchanged. If the machine later has a different Python, the shared note of the skills makes the agent retry with `python3`, `python`, then `py -3` — reinstalling fixes it permanently.
    * **Old Windows code page.** The scripts switch their output to UTF-8 when the console is not UTF-8, so an old code page (e.g. cp1252) no longer makes them stop with a `UnicodeEncodeError`.
 3. The script greets you interactively and asks for the root folder of your target project.
