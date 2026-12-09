@@ -11854,5 +11854,13 @@ CASES += [
 ] + [(f"training-banner/gates-{name}", _tb_gates(name)) for name in TB_GATE_SCRIPTS]
 
 
+# A `training-banner/gates-*` gyűjtő esetek egy-egy kapu-script ÖSSZES esetét futtatják sorban,
+# egyetlen eset keretében: egyedül ~30 s, a teljes párhuzamos futás terhelése alatt viszont
+# kifuthatnak a T0 alapkeretéből (300 s) — a list37 záró futása így bukott, az ítélet hibája nélkül.
+TB_GATES_TIMEOUT = 900
+
+
 def cases():
-    return [Case(id=f"T0/scripts/{name}", layer="T0", run=fn) for name, fn in CASES]
+    return [Case(id=f"T0/scripts/{name}", layer="T0", run=fn,
+                 timeout=TB_GATES_TIMEOUT if name.startswith("training-banner/gates-") else None)
+            for name, fn in CASES]
