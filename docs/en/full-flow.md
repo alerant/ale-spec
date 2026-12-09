@@ -310,11 +310,12 @@ Run the command: `/as-write-test-plan input: @specs/cycle-02-oidc-login/plan.md`
 # ⑥  04 — Writing the tasks
 Run the command: `/as-write-tasks input: @specs/cycle-02-oidc-login/plan.md`
    → "go" → tasks.md (Ready for implementation)
+   → (in a training installation 02–04 do not ask: the model decides, the phase closes after the gate without a confirmation, the closing message with the table of the decisions)
 
 # ⑦  05 — Analyze
 Run the command: `/as-analyze input: @specs/cycle-02-oidc-login`
    → cross-phase check; if there is only `Must fix`, the fix starts at once; from the `Suggested` / `Nice to have` items YOU choose what it should fix → self-healing loop → analyze-report.md (PASS)
-   → (in a training installation: two analyses, one fixing step per target phase, then a short closing check)
+   → (in a training installation: two analyses, the model decides about the suggestions, one fixing step per target phase, then a short closing check)
 
 # ⑧  06 — Implementation
 Run the command: `/as-implement input: @specs/cycle-02-oidc-login/tasks.md`

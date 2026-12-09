@@ -310,11 +310,12 @@ Futtasd a parancsot: `/as-write-test-plan input: @specs/cycle-02-oidc-login/plan
 # ⑥  04 — Tasks írás
 Futtasd a parancsot: `/as-write-tasks input: @specs/cycle-02-oidc-login/plan.md`
    → "mehet" → tasks.md (Implementálásra kész)
+   → (gyakorló telepítésben a 02–04 nem kérdez: a modell dönt, a fázis a kapu után megerősítés nélkül zár, a záró üzenet a döntések táblájával)
 
 # ⑦  05 — Analyze
 Futtasd a parancsot: `/as-analyze input: @specs/cycle-02-oidc-login`
    → kereszt-fázisos ellenőrzés; ha csak `Must fix` van, a javítás azonnal indul; a `Suggested` / `Nice to have` tételekből TE választod ki, mit javítson → önjavító hurok → analyze-report.md (PASS)
-   → (gyakorló telepítésben: két elemzés, célfázisonként egy javító lépés, utána egy rövid záró ellenőrzés)
+   → (gyakorló telepítésben: két elemzés, a javaslatokról a modell dönt, célfázisonként egy javító lépés, utána egy rövid záró ellenőrzés)
 
 # ⑧  06 — Implementálás
 Futtasd a parancsot: `/as-implement input: @specs/cycle-02-oidc-login/tasks.md`

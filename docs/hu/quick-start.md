@@ -18,7 +18,7 @@ cd alespec
 
 ### Gyakorló telepítés (`--training-mode`)
 
-Oktatáshoz, gyakorláshoz: a `--training-mode` kapcsolóval az elemzés (`/as-analyze`) és a két validálás (`/as-validate`, `/as-validate-quick-flow`) egy **rövid, percek alatt lefutó** változattal települ — két elemzés egy javító lépéssel, illetve legfeljebb három validálási kör rövid javító hurokkal, utána nyitott tétellel is tovább; a parancsok ugyanazok.
+Oktatáshoz, gyakorláshoz: a `--training-mode` kapcsolóval a tervezés (`/as-write-spec`, `/as-write-code-plan`, `/as-write-test-plan`, `/as-write-tasks`, `/as-quick-flow`), az elemzés (`/as-analyze`) és a két validálás (`/as-validate`, `/as-validate-quick-flow`) egy **rövid, percek alatt lefutó** változattal települ — a tervezésben a modell kérdezés helyett dönt, és a záró üzenetben felsorolja a döntéseit; két elemzés egy javító lépéssel, illetve legfeljebb két validálási kör egy javítással, utána nyitott tétellel is tovább; a parancsok ugyanazok.
 
 ```bash
 ./install.sh --platform claude --prompt-lang hu --project-lang hu --path ~/textkit --training-mode
@@ -133,7 +133,7 @@ A plan kész. Folytathatjuk a 4. lépéssel (tasks): plan.md
 /as-write-tasks input: @specs/cycle-01-slugify/plan.md
 ```
 
-A terv mérhető feladatokra bomlik: először a piros teszt (`[RED]`), utána a kód (`[GREEN]`), majd tesztenként külön ellenőrző lépés. Utána az ellenőrzés (`/as-analyze`) a specet, a tervet és a feladatlistát egymáshoz méri; a talált hibát a javító ágensek javítják, a döntést igénylő tételről egy kérdésben, ajánlással kérdez. A [gyakorló telepítésben](installation.md#gyakorló-mód---training-mode) két elemzés fut, egy javító lépéssel, újraelemzés nélkül (javítás után egy rövid záró ellenőrzéssel).
+A terv mérhető feladatokra bomlik: először a piros teszt (`[RED]`), utána a kód (`[GREEN]`), majd tesztenként külön ellenőrző lépés. Utána az ellenőrzés (`/as-analyze`) a specet, a tervet és a feladatlistát egymáshoz méri; a talált hibát a javító ágensek javítják, a döntést igénylő tételről egy kérdésben, ajánlással kérdez. A [gyakorló telepítésben](installation.md#gyakorló-mód---training-mode) a javaslatokról a modell dönt, két elemzés fut, egy javító lépéssel, újraelemzés nélkül (javítás után egy rövid záró ellenőrzéssel).
 
 ```
 /as-analyze input: @specs/cycle-01-slugify

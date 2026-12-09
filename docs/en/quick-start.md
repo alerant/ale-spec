@@ -18,7 +18,7 @@ cd alespec
 
 ### A training installation (`--training-mode`)
 
-For teaching and practice: with the `--training-mode` switch the analysis (`/as-analyze`) and the two validations (`/as-validate`, `/as-validate-quick-flow`) are installed in a **short version that runs in minutes** — two analyses with one fixing step, and at most three validation rounds with a short fix loop, after them on with open items too; the commands are the same.
+For teaching and practice: with the `--training-mode` switch the planning (`/as-write-spec`, `/as-write-code-plan`, `/as-write-test-plan`, `/as-write-tasks`, `/as-quick-flow`), the analysis (`/as-analyze`) and the two validations (`/as-validate`, `/as-validate-quick-flow`) are installed in a **short version that runs in minutes** — in the planning the model decides instead of asking and lists its decisions in the closing message; two analyses with one fixing step, and at most two validation rounds with one fix, after them on with open items too; the commands are the same.
 
 ```bash
 ./install.sh --platform claude --prompt-lang en --project-lang en --path ~/textkit --training-mode
@@ -133,7 +133,7 @@ The plan is done. We can continue with step 4 (tasks): plan.md
 /as-write-tasks input: @specs/cycle-01-slugify/plan.md
 ```
 
-The plan breaks into measurable tasks: first the red test (`[RED]`), then the code (`[GREEN]`), then a separate check step per test. Then the analysis (`/as-analyze`) measures the spec, the plan and the task list against each other; a found error is fixed by the fixer agents, and about an item that needs a decision it asks in one question, with a recommendation. In a [training installation](installation.md#training-mode---training-mode) two analyses run, with one fixing step, without a re-analysis (after a fix with a short closing check).
+The plan breaks into measurable tasks: first the red test (`[RED]`), then the code (`[GREEN]`), then a separate check step per test. Then the analysis (`/as-analyze`) measures the spec, the plan and the task list against each other; a found error is fixed by the fixer agents, and about an item that needs a decision it asks in one question, with a recommendation. In a [training installation](installation.md#training-mode---training-mode) the model decides about the suggestions, two analyses run, with one fixing step, without a re-analysis (after a fix with a short closing check).
 
 ```
 /as-analyze input: @specs/cycle-01-slugify

@@ -2,7 +2,7 @@
 
 ← [Back to the main page](../../README.md) · [Page index](README.md)
 
-> **In a training installation** (`--training-mode`) the two loops are shortened: the analysis works with two analyses and a single fixing step, the validation runs at most two rounds, with one fix, and after them it goes on with open items too (training acceptance) — see [Training mode](installation.md#training-mode---training-mode).
+> **In a training installation** (`--training-mode`) the two loops are shortened: the analysis works with two analyses and a single fixing step, the model decides about the suggestions, the validation runs at most two rounds, with one fix, and after them it goes on with open items too (training acceptance) — see [Training mode](installation.md#training-mode---training-mode).
 
 ## The 05-analyze self-healing loop (in detail)
 

@@ -124,6 +124,7 @@ Walking through a small task. There is **a single starting prompt** here; after 
 # ④  ⛔ Phase 2 — approving tasks.md
    → it stops after tasks.md (status: Ready for implementation + commit)
    you: "fine, you can start the implementation"
+   → (in a training installation phases 1 and 2 do not stop for approval: the model decides, the closing message with the table of the decisions)
 
 # ⑤  Phase 3 — implementation
    → it implements per tasks.md in ONE pass, selector-scoped tests, documentation → tasks.md = Ready for validation + closing commit
@@ -138,7 +139,7 @@ Walking through a small task. There is **a single starting prompt** here; after 
 
 ## The mandatory validation, the inputs and the write boundary
 
-**In a training installation** (`--training-mode`) the mandatory validation runs at most two rounds with one fix, and after round 2 it goes on with the items left open too (training acceptance) — see [Training mode](installation.md#training-mode---training-mode).
+**In a training installation** (`--training-mode`) in phases 1 and 2 the model decides instead of asking, and the phase closes without an approval; the mandatory validation runs at most two rounds with one fix, and after round 2 it goes on with the items left open too (training acceptance) — see [Training mode](installation.md#training-mode---training-mode).
 
 **HTTPS in the quick-flow.** For an HTTPS connection phase 1 names the source of the trusted CA, and plans a negative test (an unknown CA → the connection is refused). With `HTTPS everywhere: yes` the entry of the validation **warns** about the `http://` addresses of `spec-plan.md` (`analyze-gate-check.py --http-only`, with the `HTTP exceptions` list) — there is no gate, the `TLS connections` table and its gate checks belong to the full flow; the review treats a plain HTTP mock as `Must fix` here too, and `local-tls.py` can be used here too.
 

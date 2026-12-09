@@ -125,6 +125,7 @@ Egy kis feladat végigvitele. Itt **egyetlen indító prompt** van; utána a flo
 # ④  ⛔ 2. fázis — tasks.md jóváhagyása
    → tasks.md után megáll (státusz: Implementálásra kész + commit)
    te: "rendben, kezdheted az implementációt"
+   → (gyakorló telepítésben az 1. és a 2. fázis nem áll meg jóváhagyásra: a modell dönt, a záró üzenet a döntések táblájával)
 
 # ⑤  3. fázis — megvalósítás
    → implementál a tasks.md szerint EGY futásban, szelektoros tesztek, dokumentáció → tasks.md = Validálásra kész + záró commit
@@ -139,7 +140,7 @@ Egy kis feladat végigvitele. Itt **egyetlen indító prompt** van; utána a flo
 
 ## A kötelező validálás, a bemenetek és az írási határ
 
-**Gyakorló telepítésben** (`--training-mode`) a kötelező validálás legfeljebb két kört fut egy javítással, és a 2. kör után a nyitva maradt tételekkel is továbbmegy (gyakorló elfogadás) — lásd [Gyakorló mód](installation.md#gyakorló-mód---training-mode).
+**Gyakorló telepítésben** (`--training-mode`) az 1. és a 2. fázisban a modell kérdezés helyett dönt, és a fázis jóváhagyás nélkül zár; a kötelező validálás legfeljebb két kört fut egy javítással, és a 2. kör után a nyitva maradt tételekkel is továbbmegy (gyakorló elfogadás) — lásd [Gyakorló mód](installation.md#gyakorló-mód---training-mode).
 
 **HTTPS a quick-flow-ban.** Az 1. fázis a HTTPS-kapcsolatnál megnevezi a megbízott CA forrását, és egy negatív tesztet tervez (ismeretlen CA → a kapcsolat elutasítva). A validálás belépője `HTTPS mindenhol: igen` mellett a `spec-plan.md` `http://` címeire **figyelmeztet** (`analyze-gate-check.py --http-only`, a `HTTP-kivételek` listával) — kapu nincs, a `TLS-kapcsolatok` tábla és a hozzá tartozó kapu-ellenőrzések a teljes flow-é; a review a sima HTTP-s mockot itt is `Must fix`-ként nézi, és a `local-tls.py` itt is használható.
 
