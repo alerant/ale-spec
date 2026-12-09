@@ -273,6 +273,8 @@ function Ask-ProjectPath {
     while ($true) {
         Write-Host -NoNewline "  ${MAGENTA}❯${RESET} Project folder: "
         $project_path = Read-Host
+        # a bemenet vége (átirányított bemenet): nem kérdez a végtelenségig
+        if ($null -eq $project_path) { Write-Host ""; Write-Error "No input - cancelled."; exit 1 }
 
         # Üres bevitel = a legutóbbi telepítési hely elfogadása
         if ([string]::IsNullOrWhiteSpace($project_path) -and -not [string]::IsNullOrWhiteSpace($last_path)) {
@@ -524,7 +526,8 @@ function Invoke-OpeningMenu {
         Write-Host "  ${CYAN}3)${RESET} reinstall one project with new settings"
         Write-Host ""
         Write-Host -NoNewline "  ${MAGENTA}>${RESET} Choice [1-3, Enter = 1]: "
-        $choice = Read-Host
+        # átirányított bemenetnél a sor a közös olvasóból: a bemenet végén `$null` (a `Read-Host` ott üres sort adna)
+        if ([Console]::IsInputRedirected) { $choice = [Console]::In.ReadLine(); Write-Host "$choice" } else { $choice = Read-Host }
         if ($null -eq $choice) { Write-Host ""; Write-Error "No input - cancelled."; exit 1 }
         $choice = "$choice".Trim()
         if ($choice -eq "" -or $choice -eq "1") { return }

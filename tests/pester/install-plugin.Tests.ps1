@@ -83,6 +83,8 @@ Describe 'install-plugin.ps1' {
         $script:INSTALL = Join-Path $script:SRC 'install.ps1'
         $script:PLUGIN = Join-Path $script:SRC 'install-plugin.ps1'
         $env:NO_COLOR = '1'
+        # a gépen lévő telepítések listája alapból ki; a listát mérő esetek kapcsolják be
+        $env:ALESPEC_NO_HISTORY = '1'
     }
 
     # @case T1-201 switches=Help
@@ -241,7 +243,7 @@ Describe 'install-plugin.ps1' {
     It 'T1-210 interaktív: a history mappája, két jelölő-oszlop (Install, Update), a naprakész nem jelölhető, minden platformra; history vissza' {
         Install-Framework @('claude', 'codex')
         Set-Content (Join-Path $SRC 'history') @('# h', "LAST_PROJECT_PATH=$PROJ", 'LAST_PLATFORM=claude')
-        $r = Invoke-Plugin -Stdin @('', (Get-PNum 'mcp'), (Get-PNum 'semgrep'), (Get-PNum 'webhook'), (Get-PNum 'webhook'), '', 'y')
+        $r = Invoke-Plugin -Stdin @('', (Get-PNum 'mcp'), (Get-PNum 'semgrep'), (Get-PNum 'webhook'), (Get-PNum 'webhook'), '', 'y') -Env @{ ALESPEC_NO_HISTORY = '' }
         $r.Code | Should -Be 0
         $r.Out | Should -Match ([regex]::Escape("Last installation location: $PROJ"))
         $r.Out | Should -Match 'Install Update'
@@ -253,25 +255,25 @@ Describe 'install-plugin.ps1' {
         Join-Path $PROJ '.codex/scripts/plugins/semgrep/plugin.json' | Should -Exist
         Join-Path $PROJ '.claude/scripts/plugins/webhook' | Should -Not -Exist
         $h = Get-Content (Join-Path $SRC 'history')
-        $h | Should -Contain "LAST_PROJECT_PATH=$PROJ"
-        $h | Should -Contain 'LAST_PLATFORM=claude'
+        $h | Should -Contain "PROJECT=$PROJ"
+        $h | Should -Contain "LAST=$PROJ"
     }
 
     # @case T1-211 errors="No input - cancelled.|Unknown choice:"
     It 'T1-211 interaktív: a = mind, q = kilépés írás nélkül; ismeretlen válasz; bemenet vége' {
         Install-Framework @('claude')
         Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $SRC 'history')
-        $r = Invoke-Plugin -Stdin @($PROJ, 'a', 'x', 'q')
+        $r = Invoke-Plugin -Stdin @($PROJ, 'a', 'x', 'q') -Env @{ ALESPEC_NO_HISTORY = '' }
         $r.Code | Should -Be 0
         $r.Out | Should -Match 'Unknown choice: x'
         $r.Out | Should -Match 'Cancelled'
         Join-Path $PROJ '.claude/scripts/plugins/semgrep' | Should -Not -Exist
-        $r = Invoke-Plugin -Stdin @($PROJ, 'a', '', 'y')
+        $r = Invoke-Plugin -Stdin @($PROJ, 'a', '', 'y') -Env @{ ALESPEC_NO_HISTORY = '' }
         $r.Code | Should -Be 0
         foreach ($d in Get-ChildItem -Directory (Join-Path $SRC 'prompts/plugins')) {
             Join-Path $PROJ ".claude/scripts/plugins/$($d.Name)/plugin.json" | Should -Exist
         }
-        Get-Content (Join-Path $SRC 'history') | Should -Contain "LAST_PROJECT_PATH=$PROJ"
+        Get-Content (Join-Path $SRC 'history') | Should -Contain "LAST=$PROJ"
         # a bemenet vége (a `history` nélkül: az üres sor nem fogad el mappát)
         Remove-Item -Force (Join-Path $SRC 'history')
         $r = Invoke-Plugin

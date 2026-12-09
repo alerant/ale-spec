@@ -13,6 +13,9 @@ setup() {
   # Az `install-plugin.sh` (`tests/bats/install-plugin.bats`) ugyanígy, ugyanazzal az őrrel.
   PLUGIN="$(guarded_installer install-plugin.sh)"
   export NO_COLOR=1
+  # A gépen lévő telepítések listája (`history`) alapból ki: csak a listát mérő esetek kapcsolják be
+  # (`ALESPEC_NO_HISTORY=` a hívás előtt) — a forrásmásolat fájljába.
+  export ALESPEC_NO_HISTORY=1
 }
 
 # Egy telepítő (`install.sh`, `install-plugin.sh`) a forrásmásolatból, az őrrel csomagolva; a

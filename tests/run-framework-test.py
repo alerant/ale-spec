@@ -42,6 +42,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+# A telepítő a klónja `history` fájljába írja a gépen lévő telepítéseket: a tesztek (a T0 a valódi
+# repóból telepít) ezt kikapcsolják; a listát mérő esetek a forrás másolatán, maguk kapcsolják be.
+os.environ["ALESPEC_NO_HISTORY"] = "1"
+
 from lib import cases as cases_mod  # noqa: E402
 from lib import config, deps, matrix, plan as plan_mod, runner  # noqa: E402
 

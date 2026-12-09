@@ -3694,6 +3694,191 @@ def _install_plugin_marked_forms(ctx):
     return done(ctx, problems)
 
 
+# ── install-helper --history — a gépen lévő telepítések listája ─────────────────────────────
+
+def _hist(ctx, hist, *args, env=None):
+    """`install-helper.py --history <args>` a megadott lista-fájllal (a lista bekapcsolva)."""
+    full_env = dict(os.environ, ALESPEC_NO_HISTORY="", NO_COLOR="1")
+    full_env.update(env or {})
+    cmd, rest = args[0], args[1:]
+    return ctx.run([sys.executable, str(SCRIPTS / "install-helper.py"), "--history", cmd, str(hist), *rest],
+                   env=full_env, stdin_devnull=True, timeout=600)
+
+
+def _hist_projects(ctx):
+    """Két telepített projekt és egy régi (fájllista nélküli) napló a munkamappában: `p1` claude
+    (gyakorló) + codex, `p2` cursor centralizált, szabály alapú zárással (`none`), `p3` régi."""
+    from . import layout
+    from .matrix import Combo
+    p1, p2, p3 = (ctx.workdir / n for n in ("p1", "p2", "p3"))
+    for p in (p1, p2, p3):
+        p.mkdir(parents=True, exist_ok=True)
+    for combo, dest, extra in ((Combo("claude", "hu", "hu"), p1, ("--training-mode",)),
+                               (Combo("codex", "en", "en"), p1, ()),
+                               (Combo("cursor", "en", "en"), p2,
+                                ("--sdd-mode", "centralized", "--ci-agent", "none", "--git-provider", "github"))):
+        res = layout.install(combo, dest, extra_args=extra)
+        if res.returncode != 0:
+            raise RuntimeError(f"a telepítés bukott ({combo.key}): {(res.stdout + res.stderr)[-300:]}")
+    (p3 / ".claude").mkdir()
+    (p3 / ".claude/alespec-install.json").write_text("{}", encoding="utf-8")
+    return p1, p2, p3
+
+
+def _history_forms(ctx):
+    """A lista: a régi `LAST_PROJECT_PATH=` alak az első íráskor új formába (`PROJECT=` sorok,
+    `LAST=`), ismétlés nélkül; `ALESPEC_NO_HISTORY=1` mellett se nem olvas, se nem ír; a `forget`
+    csak az ágens nélküli projektet veszi le."""
+    problems = []
+    hist = ctx.workdir / "history"
+    a, b = ctx.workdir / "a", ctx.workdir / "b"
+    a.mkdir(); b.mkdir()
+    hist.write_text(f"# régi\nLAST_PROJECT_PATH={a}\nLAST_PLATFORM=claude\n", encoding="utf-8")
+    r = _hist(ctx, hist, "last")
+    if r.stdout.strip() != str(a):
+        problems.append(f"last a régi alakból: {r.stdout!r}")
+    _hist(ctx, hist, "add", str(b))
+    _hist(ctx, hist, "add", str(a))
+    lines = hist.read_text(encoding="utf-8").splitlines()
+    if [l for l in lines if l.startswith("PROJECT=")] != [f"PROJECT={a}", f"PROJECT={b}"] \
+            or f"LAST={a}" not in lines or any(l.startswith("LAST_PROJECT_PATH=") for l in lines):
+        problems.append(f"az új forma: {lines}")
+    before = hist.read_bytes()
+    r = _hist(ctx, hist, "add", str(ctx.workdir / "c"), env={"ALESPEC_NO_HISTORY": "1"})
+    r2 = _hist(ctx, hist, "last", env={"ALESPEC_NO_HISTORY": "1"})
+    if hist.read_bytes() != before or r2.stdout.strip():
+        problems.append("ALESPEC_NO_HISTORY=1: írt vagy olvasott")
+    (b / ".claude").mkdir()
+    (b / ".claude/alespec-install.json").write_text("{}", encoding="utf-8")
+    _hist(ctx, hist, "forget", str(b))
+    if f"PROJECT={b}" not in hist.read_text(encoding="utf-8"):
+        problems.append("forget: levette az ágenssel bíró projektet")
+    _hist(ctx, hist, "forget", str(a))
+    text = hist.read_text(encoding="utf-8")
+    if f"PROJECT={a}" in text or f"LAST={b}" not in text:
+        problems.append(f"forget: az ágens nélküli projekt maradt, vagy a legutóbbi nem lépett: {text}")
+    return done(ctx, problems)
+
+
+def _history_discover(ctx):
+    """A felderítés: a sorokban a platform, a verzió és a beállítások (gyakorló mód, local CI / remote
+    CI with no alespec, a nyelvek); a régi napló pipálhatatlan, a szövegével; a törölt útvonal egyszer
+    `-> deleted`, utána lekerül; a forrásnál újabb verzió jelölve, alapból nincs kipipálva; a pipa
+    projektre, `all`-ra, ágensre; a 3-as pont választása és az ágens beállításai."""
+    import json
+    problems = []
+    try:
+        p1, p2, p3 = _hist_projects(ctx)
+    except RuntimeError as exc:
+        return done(ctx, [str(exc)])
+    gone = ctx.workdir / "gone"
+    hist = ctx.workdir / "history"
+    hist.write_text("".join(f"PROJECT={p}\n" for p in (p1, p2, p3, gone)) + f"LAST={gone}\n", encoding="utf-8")
+    reg = p2 / ".cursor/alespec-install.json"
+    d = json.loads(reg.read_text(encoding="utf-8"))
+    d.update(version="v99.0.0", base_version="v99.0.0", commits_since=0)
+    reg.write_text(json.dumps(d), encoding="utf-8")
+    r = _hist(ctx, hist, "scan", str(ROOT))
+    expect(r, 0, f"{gone}: -> deleted", "HISTORY live=3", problems=problems, label="scan")
+    r = _hist(ctx, hist, "scan", str(ROOT))
+    if "deleted" in r.stdout or str(gone) in hist.read_text(encoding="utf-8"):
+        problems.append("a törölt útvonal másodszor is megjelent, vagy a listán maradt")
+    r = _hist(ctx, hist, "rows", str(ROOT), "--mode", "update")
+    expect(r, 0, "ROWS n=8 marked=1.1,1.2", problems=problems, label="rows (az újabb nincs kipipálva)")
+    r = _hist(ctx, hist, "draw", str(ROOT), "--mode", "update", "--cursor", "1")
+    expect(r, 0, "Every agent in every folder keeps its ale-spec installation settings.",
+           "[ ] all", "[x] /", "training mode · local CI · project: hu · prompts: hu",
+           "remote CI with no alespec", "newer than the source: v99.0.0 >",
+           "old installation, its settings are unknown — reinstall it once with option 3",
+           problems=problems, label="draw")
+    for row, marked, want in ((2, "1.1,1.2", "MARKED \n"), (1, "1.1", "MARKED 1.1,1.2,2.1\n"),
+                              (3, "", "MARKED 1.1\n")):
+        r = _hist(ctx, hist, "toggle", str(ROOT), "--mode", "update", f"--marked={marked}", "--row", str(row))
+        if not r.stdout.startswith(want):
+            problems.append(f"toggle sor {row} ({marked}): {r.stdout!r}")
+    r = _hist(ctx, hist, "toggle", str(ROOT), "--mode", "update", "--marked=", "--row", "8")
+    expect(r, 0, "MSG", "old installation", problems=problems, label="toggle régi")
+    r = _hist(ctx, hist, "pick", str(ROOT), "--row", "5")
+    expect(r, 0, f"PICK path={p2}\tplatform=cursor", problems=problems, label="pick ágens")
+    r = _hist(ctx, hist, "pick", str(ROOT), "--row", "8")
+    expect(r, 0, "PICK path=\n", problems=problems, label="pick útvonal-sor")
+    r = _hist(ctx, hist, "draw", str(ROOT), "--mode", "select", "--cursor", "8")
+    expect(r, 0, "not on the list — I'll enter the project path", problems=problems, label="draw select")
+    r = _hist(ctx, hist, "settings", str(ROOT), str(p2), "cursor")
+    expect(r, 0, "SDD_MODE=centralized", "CI_AGENT=none", "GIT_PROVIDER=github", problems=problems,
+           label="settings centralizált")
+    r = _hist(ctx, hist, "settings", str(ROOT), str(p1), "claude")
+    expect(r, 0, "PROMPT_LANG=hu", "TRAINING=1", "SDD_MODE=isolated", problems=problems, label="settings gyakorló")
+    return done(ctx, problems)
+
+
+def _history_update(ctx):
+    """A tömeges frissítés: minden frissíthető ágens a saját beállításaival (a napló beállítás-mezői
+    változatlanok, a gyakorló mód marad); a helyben módosított keretfájlú ágens kimarad
+    (`conflict — run option 3`), a régi napló és a forrásnál újabb verzió is, összesítéssel, `exit 1`;
+    `--path` csak azt a projektet; jelöléssel csak a kipipáltat."""
+    import json
+    problems = []
+    try:
+        p1, p2, p3 = _hist_projects(ctx)
+    except RuntimeError as exc:
+        return done(ctx, [str(exc)])
+    hist = ctx.workdir / "history"
+    hist.write_text("".join(f"PROJECT={p}\n" for p in (p1, p2, p3)) + f"LAST={p3}\n", encoding="utf-8")
+    keys = ("platform", "prompt_lang", "project_lang", "git_provider", "docs_base_url", "training_mode")
+
+    def snap(path):
+        d = json.loads(path.read_text(encoding="utf-8"))
+        return {k: d.get(k) for k in keys}, d.get("installed_at")
+
+    before = {rel: snap(p1 / rel) for rel in (".claude/alespec-install.json", ".codex/alespec-install.json")}
+    before_p2 = snap(p2 / ".cursor/alespec-install.json")
+    agent = sorted((p1 / ".codex/agents").iterdir())[0]
+    agent.write_text(agent.read_text(encoding="utf-8") + "\n# helyben\n", encoding="utf-8")
+    import time
+    time.sleep(1.1)
+    r = _hist(ctx, hist, "update", str(ROOT))
+    expect(r, 1, "2 updated, 2 skipped", f"{p1} · codex: conflict — run option 3",
+           f"{p3} · claude: old installation", problems=problems, label="update minden")
+    now = snap(p1 / ".claude/alespec-install.json")
+    if now[0] != before[".claude/alespec-install.json"][0] or now[1] == before[".claude/alespec-install.json"][1]:
+        problems.append(f"claude: a beállítás változott vagy nem frissült: {now} / {before['.claude/alespec-install.json']}")
+    if now[0].get("training_mode") is not True:
+        problems.append("a gyakorló mód elveszett")
+    if snap(p1 / ".codex/alespec-install.json")[1] != before[".codex/alespec-install.json"][1]:
+        problems.append("az ütköző codex mégis frissült")
+    if snap(p2 / ".cursor/alespec-install.json")[0] != before_p2[0] or not (p2 / ".ci/README.md").is_file():
+        problems.append("a centralizált cursor beállítása vagy a .ci/ README-je változott")
+    r = _hist(ctx, hist, "update", str(ROOT), "--path", str(p2))
+    expect(r, 0, "1 updated, 0 skipped", problems=problems, label="update --path")
+    if str(p1) in r.stdout:
+        problems.append("--path mellett más projektet is érintett")
+    r = _hist(ctx, hist, "update", str(ROOT), "--marked=2.1")
+    expect(r, 0, "1 updated, 0 skipped", problems=problems, label="update jelöléssel")
+    return done(ctx, problems)
+
+
+def _history_real_file(ctx):
+    """A tesztek nem írják a valódi repó `history`-ját: a futtató `ALESPEC_NO_HISTORY=1`-et állít, és
+    egy `--path`-os telepítés a valódi forrásból a fájlt nem hozza létre és nem változtatja."""
+    from . import layout
+    from .matrix import Combo
+    problems = []
+    if os.environ.get("ALESPEC_NO_HISTORY") != "1":
+        problems.append("a futtató nem állítja az ALESPEC_NO_HISTORY=1-et")
+    real = ROOT / "history"
+    before = real.read_bytes() if real.is_file() else None
+    dest = ctx.workdir / "proj"
+    dest.mkdir()
+    res = layout.install(Combo("claude", "en", "en"), dest)
+    if res.returncode != 0:
+        problems.append(f"a telepítés bukott: {res.stderr[-300:]}")
+    after = real.read_bytes() if real.is_file() else None
+    if after != before:
+        problems.append("a valódi history megváltozott")
+    return done(ctx, problems)
+
+
 def _install_plugins_upgrade(ctx):
     """A keret telepítője a plugin-kódból csak az alap hármast hozza (`agent`, `mcp`,
     `sonar-local`, példány nélkül), a nyilvántartás `plugins` mezőjébe
@@ -10702,6 +10887,10 @@ CASES = [
     ("framework-files/alespec-plugins", _pl_project_owned),
     ("install-helper/plugins-upgrade", _install_plugins_upgrade),
     ("install-helper/plugin-list-marked-forms", _install_plugin_marked_forms),
+    ("install-helper/history-forms", _history_forms),
+    ("install-helper/history-discover", _history_discover),
+    ("install-helper/history-update", _history_update),
+    ("install-helper/history-real-file", _history_real_file),
     ("conventions-check/upgrade-7", _cc_upgrade),
     ("conventions-check/upgrade-8-prefix", _cc_upgrade_prefix),
     ("main-ahead-check/suspended", _mac_suspended(True)),

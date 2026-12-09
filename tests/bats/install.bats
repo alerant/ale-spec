@@ -356,12 +356,12 @@ load helpers
 
 # @case T1-050 platforms=claude
 @test "T1-050 interaktív út: mappa, Claude Code, alapértelmezett nyelvek, izolált; history" {
-  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' '' | '$INSTALL'"
+  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' '' | ALESPEC_NO_HISTORY= '$INSTALL'"
   assert_status 0
   assert_output_has "Installation complete!"
   [ -f "$PROJ/.claude/skills/as-07-validate/SKILL.md" ]
-  grep -q "^LAST_PROJECT_PATH=$PROJ\$" "$SRC/history"
-  grep -q '^LAST_PLATFORM=claude$' "$SRC/history"
+  grep -q "^PROJECT=$PROJ\$" "$SRC/history"
+  grep -q "^LAST=$PROJ\$" "$SRC/history"
 }
 
 # @case T1-118 platforms=claude
@@ -437,13 +437,13 @@ load helpers
 # @case T1-053
 @test "T1-053 history: Enter = a legutóbbi hely; a megszűnt hely jelezve" {
   printf 'LAST_PROJECT_PATH=%s\n' "$PROJ" > "$SRC/history"
-  run bash -c "printf '%s\n' '' 4 '' '' '' '' | '$INSTALL'"
+  run bash -c "printf '%s\n' '' 4 '' '' '' '' | ALESPEC_NO_HISTORY= '$INSTALL'"
   assert_status 0
   assert_output_has "Last installation location: $PROJ"
   [ -d "$PROJ/.claude/skills" ]
   printf 'LAST_PROJECT_PATH=%s\n' "$PROJ/torolve" > "$SRC/history"
   rm -rf "$PROJ/.claude"
-  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' '' | '$INSTALL'"
+  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' '' | ALESPEC_NO_HISTORY= '$INSTALL'"
   assert_status 0
   assert_output_has "The last installation location no longer exists"
 }
@@ -1134,16 +1134,125 @@ scripts_dir() { case "$1" in claude) echo .claude ;; codex) echo .codex ;; antig
   [ ! -e "$PROJ/.claude/alespec-install.json" ]
 }
 
-# @case T1-096 switches=--path platforms=claude
-@test "T1-096 history: a --path-os telepítés nem hozza létre és nem írja felül" {
+# @case T1-096 switches=--path,--uninstall platforms=claude,codex
+@test "T1-096 history: a --path-os telepítés is a listára kerül, legutóbbiként; ALESPEC_NO_HISTORY=1 mellett nem; az --uninstall az utolsó ágens után leveszi" {
   rm -f "$SRC/history"
   install_ok --platform claude
   [ ! -e "$SRC/history" ]
   printf 'LAST_PROJECT_PATH=/valahol/mashol\nLAST_PLATFORM=codex\n' > "$SRC/history"
-  before="$(cksum < "$SRC/history")"
-  run "$INSTALL" --platform claude --path "$PROJ" --force
+  ALESPEC_NO_HISTORY= run "$INSTALL" --platform claude --path "$PROJ" --force
   assert_status 0
-  [ "$(cksum < "$SRC/history")" = "$before" ]
+  grep -q '^PROJECT=/valahol/mashol$' "$SRC/history"
+  grep -q "^PROJECT=$PROJ\$" "$SRC/history"
+  grep -q "^LAST=$PROJ\$" "$SRC/history"
+  ! grep -q '^LAST_PROJECT_PATH=' "$SRC/history"
+  ALESPEC_NO_HISTORY= run "$INSTALL" --platform codex --path "$PROJ"
+  assert_status 0
+  # az első eltávolítás után marad ágens: a lista marad; az utolsó után lekerül
+  ALESPEC_NO_HISTORY= run "$INSTALL" --uninstall --platform claude --path "$PROJ"
+  assert_status 0
+  grep -q "^PROJECT=$PROJ\$" "$SRC/history"
+  ALESPEC_NO_HISTORY= run "$INSTALL" --uninstall --platform codex --path "$PROJ"
+  assert_status 0
+  ! grep -q "^PROJECT=$PROJ\$" "$SRC/history"
+  grep -q '^LAST=/valahol/mashol$' "$SRC/history"
+}
+
+# ── a gépen lévő telepítések: a nyitó kérdés, a 2-es fa, a 3-as választás, --update-all ──
+
+# Két telepített projekt a listán (a `PROJ` claude, gyakorló módban; a `PROJ2` cursor, hu/hu).
+two_projects() {
+  PROJ2="${BATS_TEST_TMPDIR}/proj2"
+  mkdir -p "${PROJ2}"
+  ALESPEC_NO_HISTORY= run "$INSTALL" --platform claude --path "$PROJ" --training-mode
+  assert_status 0
+  ALESPEC_NO_HISTORY= run "$INSTALL" --platform cursor --path "$PROJ2" --prompt-lang hu --project-lang hu
+  assert_status 0
+}
+
+# A menü a leütésekkel (átirányított bemenet: `ALESPEC_KEYS_FROM_STDIN=1`).
+menu() {
+  run bash -c "printf '$1' | ALESPEC_NO_HISTORY= ALESPEC_KEYS_FROM_STDIN=1 '$INSTALL'"
+}
+
+# @case T1-124 platforms=claude
+@test "T1-124 nyitó kérdés: üres listánál nincs; csak törölt útvonalnál egyszer kiírja, és nincs kérdés" {
+  rm -f "$SRC/history"
+  menu "$PROJ\n4\n\n\n\n\n"
+  assert_status 0
+  [[ "$output" != *"Step 0"* ]]
+  printf 'PROJECT=%s\nLAST=%s\n' "$PROJ/torolve" "$PROJ/torolve" > "$SRC/history"
+  menu "q\n"
+  assert_output_has "$PROJ/torolve: -> deleted"
+  [[ "$output" != *"Step 0"* ]]
+  ! grep -q torolve "$SRC/history"
+}
+
+# @case T1-125 platforms=claude,cursor errors="No input — cancelled."
+@test "T1-125 a 2-es fa: ↑/↓, szóköz, Enter; Esc és b vissza; q kilép; üres pipával nem indul; csak a kipipált frissül" {
+  two_projects
+  menu '2\nb2\n\0332\nq'
+  assert_status 0
+  assert_output_has "Step 0: ale-spec is already installed on this machine"
+  assert_output_has "update the existing installations in bulk (settings unchanged)"
+  assert_output_has "Every agent in every folder keeps its ale-spec installation settings. To change them, choose option 3 in the previous menu."
+  assert_output_has "Esc or b = back to the previous menu, q = quit."
+  assert_output_has "[x] all"
+  assert_output_has "claude: "
+  assert_output_has "training mode"
+  assert_output_has "project: hu"
+  assert_output_has "Cancelled — nothing was installed."
+  [ "$(printf '%s' "$output" | grep -c 'Step 0:')" -eq 3 ]
+  # az all pipája le, Enter: nincs mit indítani; le a PROJ2 ágensére, pipa, Enter
+  menu '2\n \n\033[B\033[B\033[B\033[B \n'
+  assert_status 0
+  assert_output_has "Nothing is ticked."
+  assert_output_has "1 updated, 0 skipped"
+  assert_output_has "$PROJ2 · cursor"
+  [[ "$output" != *"$PROJ · claude"* ]]
+  run bash -c "printf '' | ALESPEC_NO_HISTORY= ALESPEC_KEYS_FROM_STDIN=1 '$INSTALL'"
+  assert_status 1
+  assert_output_has "No input — cancelled."
+}
+
+# @case T1-126 platforms=cursor
+@test "T1-126 a 3-as pont: az ágens beállításai az alapértékek, útvonal-kérdés nélkül; a „megadom az útvonalat” sor üres kérdéssel" {
+  two_projects
+  menu '3\n\033[B\033[B\033[B\n\n\n\n\n'
+  assert_status 0
+  assert_output_has "Target project: $PROJ2 · platform: cursor"
+  assert_output_has "Hungarian [default]"
+  [[ "$output" != *"Step 1: Project folder"* ]]
+  grep -q '"prompt_lang": "hu"' "$PROJ2/.cursor/alespec-install.json"
+  grep -q '"project_lang": "hu"' "$PROJ2/.cursor/alespec-install.json"
+  menu '3\n\033[A\nq\n'
+  assert_output_has "not on the list — I'll enter the project path"
+  assert_output_has "Step 1: Project folder"
+  [[ "$output" != *"Last installation location"* ]]
+}
+
+# @case T1-127 switches=--update-all,--path platforms=claude,cursor
+@test "T1-127 --update-all: mindenki a saját beállításaival (a gyakorló mód marad); ütközés kimarad, összesít; --path csak azt a projektet" {
+  two_projects
+  printf '# helyben\n' >> "$PROJ2/.cursor/agents/$(ls "$PROJ2/.cursor/agents" | head -1)"
+  ALESPEC_NO_HISTORY= run "$INSTALL" --update-all
+  assert_status 1
+  assert_output_has "1 updated, 1 skipped"
+  assert_output_has "$PROJ2 · cursor: conflict — run option 3"
+  grep -q '"training_mode": true' "$PROJ/.claude/alespec-install.json"
+  ALESPEC_NO_HISTORY= run "$INSTALL" --update-all --path "$PROJ"
+  assert_status 0
+  assert_output_has "1 updated, 0 skipped"
+  [[ "$output" != *"$PROJ2"* ]]
+}
+
+# @case T1-128 switches=--update-all errors="--update-all keeps the settings of every installation"
+@test "T1-128 --update-all más telepítési kapcsolóval: megáll" {
+  run "$INSTALL" --update-all --platform claude
+  assert_status 2
+  assert_output_has "--update-all keeps the settings of every installation: it can only be combined with --path."
+  run "$INSTALL" --update-all --training-mode
+  assert_status 2
 }
 
 # ── a git-szolgáltató: kapcsoló, nyilvántartás, öröklés, a .ci/ bedrótozása ────

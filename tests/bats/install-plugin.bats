@@ -212,7 +212,7 @@ reg_plugins() {
 @test "T1-210 interaktív: a history mappája, két jelölő-oszlop (Install, Update), a naprakész nem jelölhető, minden platformra; history vissza" {
   framework claude codex
   printf '# h\nLAST_PROJECT_PATH=%s\nLAST_PLATFORM=claude\n' "$PROJ" > "$SRC/history"
-  run bash -c "printf '%s\n' '' $(pnum mcp) $(pnum semgrep) $(pnum webhook) $(pnum webhook) '' y | '$PLUGIN'"
+  run bash -c "printf '%s\n' '' $(pnum mcp) $(pnum semgrep) $(pnum webhook) $(pnum webhook) '' y | ALESPEC_NO_HISTORY= '$PLUGIN'"
   assert_status 0
   assert_output_has "Last installation location: $PROJ"
   assert_output_has "Install Update"
@@ -224,26 +224,26 @@ reg_plugins() {
   assert_output_has "/as-project-setup plugins"
   [ -f "$PROJ/.codex/scripts/plugins/semgrep/plugin.json" ]
   [ ! -e "$PROJ/.claude/scripts/plugins/webhook" ]
-  grep -q "^LAST_PROJECT_PATH=$PROJ\$" "$SRC/history"
-  grep -q '^LAST_PLATFORM=claude$' "$SRC/history"
+  grep -q "^PROJECT=$PROJ\$" "$SRC/history"
+  grep -q "^LAST=$PROJ\$" "$SRC/history"
 }
 
 # @case T1-211 errors="No input — cancelled.|Unknown choice:"
 @test "T1-211 interaktív: a = mind, q = kilépés írás nélkül; ismeretlen válasz; bemenet vége" {
   framework claude
   rm -f "$SRC/history"
-  run bash -c "printf '%s\n' '$PROJ' a x q | '$PLUGIN'"
+  run bash -c "printf '%s\n' '$PROJ' a x q | ALESPEC_NO_HISTORY= '$PLUGIN'"
   assert_status 0
   assert_output_has "Unknown choice: x"
   assert_output_has "Cancelled"
   [ ! -e "$PROJ/.claude/scripts/plugins/semgrep" ]
-  run bash -c "printf '%s\n' '$PROJ' a '' y | '$PLUGIN'"
+  run bash -c "printf '%s\n' '$PROJ' a '' y | ALESPEC_NO_HISTORY= '$PLUGIN'"
   assert_status 0
   for d in "$SRC"/prompts/plugins/*/; do
     [ -f "$PROJ/.claude/scripts/plugins/$(basename "$d")/plugin.json" ]
   done
-  grep -q "^LAST_PROJECT_PATH=$PROJ\$" "$SRC/history"
-  run bash -c "printf '' | '$PLUGIN'"
+  grep -q "^LAST=$PROJ\$" "$SRC/history"
+  run bash -c "printf '' | ALESPEC_NO_HISTORY= '$PLUGIN'"
   assert_status 1
   assert_output_has "No input — cancelled."
 }
