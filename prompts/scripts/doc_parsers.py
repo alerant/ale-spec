@@ -543,6 +543,30 @@ def tls_not_exercisable(cell):
     return (True, m.group(1).strip()) if m else (False, "")
 
 
+# A gyakorló mód „nincs használva” jelölése egy szakasz törzsében (a gyakorló utasítás írja a kötelező, de
+# gyakorló módban nem kellő szakasz üres táblája alá) — mindkét nyelven, hogy a vegyes nyelvű projekt is olvassa.
+_TRAINING_UNUSED_RE = re.compile(r"Gyakorló módban nincs használva|Not used in training mode", re.IGNORECASE)
+_HEADING_RE = re.compile(r"^(#{2,5})\s+(.+?)\s*$")
+
+
+def training_unused_sections(text):
+    """A „nincs használva” jelölésű szakaszok címei (kisbetűvel). Csak a szakasz saját törzse számít,
+    az alszakaszaié nem."""
+    out, cur, body = set(), None, []
+    def flush():
+        if cur and _TRAINING_UNUSED_RE.search("\n".join(body)):
+            out.add(cur.lower())
+    for line in (text or "").splitlines():
+        m = _HEADING_RE.match(line.strip())
+        if m:
+            flush()
+            cur, body = m.group(2).strip(), []
+        else:
+            body.append(line)
+    flush()
+    return out
+
+
 def dod_rows(spec_text):
     """{DoD-NN: a sor szövege a listajel és a jelölőnégyzet nélkül} a spec
     `Definition of done` szakaszából — a jelölőnégyzettől függetlenül (a hiányát a

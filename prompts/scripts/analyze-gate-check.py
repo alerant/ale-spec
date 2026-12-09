@@ -4789,6 +4789,46 @@ def check_send_back(cycle, f, code_only=False):
                  target=item["target"], cmd=send_back_command(item["target"], cycle)))
 
 
+# A gyakorló profil: gyakorló telepítésben a kapu csak a megtartott szabályokat méri. A mérés
+# (szabályonként): MARAD, amire későbbi fázis vagy script épít — P1 (`[P-…]`), P2–P5 és a `plan_coverage`
+# (a `04`), TI1 / TI2 / TS6 (a `TS-` / `TC-` névtér), a gépi futtatási tábla és PH1–PH3, KT2 (a
+# `run-tests.py`), a cél-környezet (EV1–EV5, C6 — a deploy), D1 / D2 (a DoD — a `07` és a `dod-check`),
+# GA1 és a `02` két bélyeg-módja, TMP (a roadmap), DA (a deploy), WB / NX (az írási határ, a visszaküldés).
+# KIMARAD (a rövid gyakorló dokumentum ezekre nem épít): az alábbi tábla; a kötelező tábla hiánya (S1)
+# pedig akkor, ha a szakasz „nincs használva” jelölésű.
+TRAINING_SKIPPED = frozenset({
+    "C1", "C2", "C3", "S3", "TS7", "SC2", "SC3", "C4", "KF2", "HT2", "HT3",
+    "TS1", "TS2", "TS3", "TS4", "TS5", "TS8", "V2", "TA1", "TR1", "TR2", "TR3", "TR4", "TT1",
+    "EV8", "EV9", "EV10", "WY1",
+})
+
+
+def apply_training_profile(f, spec_text, plan_text, tasks_text, training=None):
+    """Gyakorló telepítésben kiszűri a ki nem mért szabályok tételeit (`TRAINING_SKIPPED`) és a jelölt
+    szakasz hiányát (S1); rendes telepítésben nem nyúl semmihez."""
+    if training is None:
+        from training_banner import training_mode
+        training = training_mode()
+    if not training:
+        return
+    from doc_parsers import training_unused_sections
+    marked = set()
+    for text in (spec_text, plan_text, tasks_text):
+        marked |= training_unused_sections(text)
+    def keep(item):
+        code, _phase, message = item
+        if code in TRAINING_SKIPPED:
+            return False
+        low = (message or "").lower()
+        return not (code == "S1" and any(m in low for m in marked))
+    dropped = len(f.items) + len(f.suggestions)
+    f.items = [i for i in f.items if keep(i)]
+    f.suggestions = [i for i in f.suggestions if keep(i)]
+    dropped -= len(f.items) + len(f.suggestions)
+    if dropped:
+        print(ui("ag_training_profile", n=dropped, v1=", ".join(sorted(marked)) or "—"))
+
+
 def main():
     _force_utf8_output()
     parser = argparse.ArgumentParser(description=ui("ag_h_desc"))
@@ -5128,6 +5168,7 @@ def main():
     # `Nice to have`-ek. A számozás egy futáson belül folyamatos; a
     # `--iteration N` futás ugyanezt a listát a `analyze/iter-NN/` mappába is
     # kiírja (a riport-kapu ebből ellenőrzi, hogy egyetlen kapu-tétel sem tűnt el).
+    apply_training_profile(f, spec_text, plan_text, tasks_text)
     gate_items = number_gate_items(f)
     # Tömör kimenet a kapu-módokban: a hívó fázisnak a blokkoló tételek és az összesítő sor
     # kell (a lefedettségi mátrix és a leltár a `05` diagnózisáé). A `--emit-slices`, az

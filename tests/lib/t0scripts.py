@@ -8603,6 +8603,46 @@ def _l37_marks(ctx):
     return done(ctx, problems)
 
 
+# ── a gépi kapu gyakorló profilja: csak a megtartott szabályok; rendes telepítésben semmi nem változik ──────
+
+TRAINING_PROBE = r"""
+import importlib.util, json, sys
+sys.path.insert(0, sys.argv[1])
+spec = importlib.util.spec_from_file_location("agc", sys.argv[1] + "/analyze-gate-check.py")
+agc = importlib.util.module_from_spec(spec); spec.loader.exec_module(agc)
+from lang_keys import sec
+plan = ("# Terv\n\n## " + sec("spec_coverage") + "\n\n| Spec | Terv |\n|---|---|\n\nGyakorló módban nincs használva.\n\n"
+        "## " + sec("machine_run_table") + "\n\nsor\n")
+out = []
+for training in (False, True):
+    f = agc.Findings()
+    f.add("TS2", "03", "x"); f.add("C1", "03", "x"); f.add("P1", "03", "x"); f.add("PH1", "03", "x")
+    f.add("S1", "03", "hiányzik a `" + sec("spec_coverage") + "` tábla")
+    f.add("S1", "03", "hiányzik a `" + sec("machine_run_table") + "` tábla")
+    f.suggest("HT3", "03", "x")
+    agc.apply_training_profile(f, "", plan, "", training=training)
+    out.append([[c for c, _p, _m in f.items], [c for c, _p, _m in f.suggestions]])
+print(json.dumps(out))
+"""
+
+
+def _l37_training_profile(ctx):
+    r = ctx.run([sys.executable, "-c", TRAINING_PROBE, str(SCRIPTS)], cwd=ctx.workdir, timeout=60)
+    problems = []
+    try:
+        out = json.loads(r.stdout.strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        return done(ctx, [f"a próba nem futott: {(r.stdout + r.stderr)[-400:]}"])
+    normal, training = out
+    if normal != [["TS2", "C1", "P1", "PH1", "S1", "S1"], ["HT3"]]:
+        problems.append(f"rendes telepítésben a profil kiszűrt valamit: {normal}")
+    if training != [["P1", "PH1", "S1"], []]:
+        problems.append(f"gyakorló módban nem csak a megtartott szabályok maradtak (P1, PH1, a jelöletlen S1): {training}")
+    if "gyakorló mód" not in r.stdout and "training mode" not in r.stdout:
+        problems.append("a kimaradt tételek sora nem íródott ki")
+    return done(ctx, problems)
+
+
 def _ag_probe(ctx, cases):
     r = ctx.run([sys.executable, "-c", AG_PROBE, str(SCRIPTS)], cwd=ctx.workdir,
                 input=json.dumps(cases), timeout=60)
@@ -11014,6 +11054,7 @@ CASES = [
     ("run-tests/dev-deploy-dev-test-folder", _dd_dev_test_folder),
     ("analyze-gate-check/l37-deploy-tls", _l37_deploy_tls),
     ("analyze-gate-check/l37-marks", _l37_marks),
+    ("analyze-gate-check/l37-training-profile", _l37_training_profile),
     ("run-tests/dev-deploy-attempt-block", _dd_attempt_block),
     ("run-tests/deploy-failure-no-rollback", _dd_deploy_failure_no_rollback),
     ("validate-gate-check/dev-deploy-expected", _vg_dev_deploy_expected),

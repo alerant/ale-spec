@@ -56,7 +56,7 @@
 - [x] `P3` — `install.ps1` ugyanígy
 - [x] `P4` — tesztek (T0, bats, Pester), `ALESPEC_NO_HISTORY`
 - [x] `P5` — dokumentáció (a telepítő)
-- [ ] `P6` — a gyakorló profil: a kapu és minden olvasó (előbb a mérés)
+- [x] `P6` — a gyakorló profil: a kapu és minden olvasó (előbb a mérés)
 - [ ] `P7` — a gyakorló utasítások: `02`, `03a`, `03b`, `04`, `quick-flow` (hu, en)
 - [ ] `P8` — tesztek (a kapu profilja, a gyakorló telepítés, T1′)
 - [ ] `P9` — dokumentáció (a gyakorló mód)
