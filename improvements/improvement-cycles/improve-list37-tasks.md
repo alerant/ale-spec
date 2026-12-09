@@ -1,4 +1,4 @@
-# `improve-list37` — a telepítő ismeri a gépen lévő telepítéseket; gyakorló módban gyors spec és terv; a deploy nem kötelező, enyhébb TLS: feladatlista és állapot
+# `improve-list37` — a telepítő ismeri a gépen lévő telepítéseket; gyakorló módban gyors spec és terv; a deploy nem kötelező, enyhébb TLS; a teszt-terv nem akad el: feladatlista és állapot
 
 > Az `improvements/improvement-cycles/improve-list37.md` tételeinek állapota. `[x]` = kész, `[ ]` = hátra van.
 > Branch: `improve-list37` (a `main` `0c974e2`-ről). A végrehajtás csak validálás után, a Felhasználó jelére indul.
@@ -32,12 +32,22 @@
 - [x] `Q21` — sehol nem akad el semmi a hiányos dokumentumok miatt
 - [x] `Q22` — alapból nincs deploy
 - [x] `Q23` — a terv deploy-része csak deployjal, a koordináta-tábla ha kell
-- [x] `Q24` — a `09` deployja ciklusonként választható
+- [x] `Q24` — a `09` deployja ciklusonként választható (a `Q31` felülírta)
 - [x] `Q25` — „HTTPS mindenhol” alapból `nem`, kérdezve
 - [x] `Q26` — a TLS-tábla marad, a tesztek javaslatként
 - [x] `Q27` — a meglévő projektek frissítése egyszer rákérdez
 - [x] `Q28` — ebbe a körbe
-- [ ] validálás (`/asdev-validate-improvement improve-list37`)
+- [x] `Q29` — „HTTPS mindenhol” a jóváhagyó táblában marad, `nem` alapértékkel
+- [x] `Q30` — a próba-telepítés is `not-needed`
+- [x] `Q31` — a dev deploy és a dev-teszt nem téma a ciklusban (csak a „ciklusvégi dev-teszt” mezővel)
+- [x] `Q32` — a meglévő projektek formátum-lépéssel
+- [x] `Q33` — az `undecided` megszűnik a deploy- és a próba-állapotban
+- [x] `Q34` — a frissítés soronként átírható táblát kérdez
+- [x] `Q35` — a TLS-sor indokolt „nem tesztelhető” jelölése
+- [x] `Q36` — EV10: a címke azt mondja, hol fut a teszt
+- [x] `Q37` — a „cikluson kívül” DoD-pont
+- [x] `Q38` — a `03b` a kis hiányt helyben javítja
+- [x] validálás (`/asdev-validate-improvement improve-list37`)
 
 ## C. Végrehajtás
 
@@ -51,9 +61,19 @@
 - [ ] `P8` — tesztek (a kapu profilja, a gyakorló telepítés, T1′)
 - [ ] `P9` — dokumentáció (a gyakorló mód)
 - [ ] `P10` — a beállítás: deploy és HTTPS alapértékek, a meglévők frissítése
-- [ ] `P11` — a terv és a kapu: feltételes deploy-rész és KO1, enyhébb TLS
-- [ ] `P12` — a `09` három útja
+- [ ] `P11` — a terv és a kapu: feltételes deploy-rész és KO1, a PH3 / EV12 a mezőhöz, enyhébb TLS
+- [ ] `P12` — a `09`: a 3/a–3/e lánc csak a „ciklusvégi dev-teszt: igen” mellett
 - [ ] `P13` — tesztek és dokumentáció a deploy / TLS részhez
+- [ ] `P14` — a kapuk: TLS-jelölés, EV10 üzenet, „cikluson kívül” DoD, helyben javított fájlok
+- [ ] `P15` — a skillek: `02`, `03a`, `03b`, `07`, `09` (hu, en)
+- [ ] `P16` — tesztek és dokumentáció a teszt-terv elakadásaihoz
+- [ ] `E1`–`E10` — a telepítő próbái (a `P4` után; `E10` Pester)
+- [ ] `E11`–`E15`, `E17`, `E18`, `E24` — a gyakorló spec és terv próbái (a `P8` után)
+- [ ] `E25`, `E26` — a fa billentyűi, `--update-all --path` (a `P4` után)
+- [ ] `E19`–`E23` — a deploy / TLS próbái (a `P13` után)
+- [ ] `E27`–`E31` — a teszt-terv elakadásainak próbái (a `P16` után)
+- [ ] `E16` — élő próba a Felhasználóval, gyakorló ciklus `02`–`09` (a `P8` után)
+- [ ] élő próba: a fa billentyűi Linuxon és Windowson (a `P3` után)
 - [ ] a keret-teszt (`--auto --plan`) zöld, a Naplóba
 
 ## D. Beolvasztás
