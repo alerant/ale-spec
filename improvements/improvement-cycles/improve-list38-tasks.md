@@ -21,7 +21,7 @@
 - [x] `Q10` — az asdev eszköz nyelve → minden angol, kivéve a magyar párral bíró doksit; a körök a Felhasználó nyelvén
 - [x] `Q11` — a kör végi teszt → célzott futás, a ciklus-próbáról a Felhasználó dönt
 - [x] `Q12` — a teszt-LLD → minden ciklus-próbánál felajánljuk; ciklusok és lépések: a Felhasználó dönt
-- [ ] a négy issue `in-progress` címkéje és megjegyzése (egy megerősítéssel, a specifikáció commitja után)
+- [x] a négy issue `in-progress` címkéje és megjegyzése (2026-12-09, a Felhasználó jóváhagyásával)
 - [ ] validálás (`/asdev-validate-improvement improve-list38`)
 
 ## C. Végrehajtás
