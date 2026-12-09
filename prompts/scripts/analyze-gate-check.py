@@ -4596,7 +4596,17 @@ def check_report(cycle, report_text, f):
 
     # RC8 — a fejléc öt sora
     head = report_text.split("\n## ", 1)[0]
-    if status not in ("IN_PROGRESS", "PASS", "FAIL"):
+    # A gyakorló elfogadás (`<status:pass_training>`): csak gyakorló telepítésben ismert státusz.
+    import training_banner
+    training = training_banner.training_mode()
+    raw_status = _field_value(head, "f_status") or ""
+    if training_banner.is_training_pass(raw_status):
+        if training:
+            status = "PASS_TRAINING"
+        else:
+            status = None
+            f.add("RC8", "05", ui("ag_report_training_status", v1=fld('f_status'), v2=raw_status.strip()))
+    elif status not in ("IN_PROGRESS", "PASS", "FAIL"):
         f.add("RC8", "05", ui("ag_report_status_bad", v1=fld('f_status')))
     for key in ("f_run_at", "f_current_step", "f_iterations", "f_analyzed_state"):
         val = _field_value(head, key)
@@ -4645,7 +4655,7 @@ def check_report(cycle, report_text, f):
                 ran = _cell(row, ri)
                 if ran not in ("✓", "✗"):
                     f.add("RC5", "05", ui("ag_cell_check", where=where, v1=sec('an_checks_run'), v2=st(key), v3=fld('f_chk_ran')))
-                elif ran == "✗" and status == "PASS" and is_last:
+                elif ran == "✗" and status in ("PASS", "PASS_TRAINING") and is_last:
                     f.add("RC9", "05", ui("ag_check_not_run", where=where, v1=st(key)))
                 total, per = _count_findings(_cell(row, fi))
                 if total is None:
@@ -4788,9 +4798,10 @@ def check_report(cycle, report_text, f):
         expected = {r["id"] for r in rows if r["decision"] in ("mandatory", "yes")}
         optional = {r["id"] for r in rows if r["decision"] == "decide"}
         task_items = parse_checklist_items(task_path.read_text(encoding="utf-8")) if task_path.is_file() else None
-        decided = task_items is not None or not is_last or status in ("PASS", "FAIL")
+        decided = task_items is not None or not is_last or status in ("PASS", "FAIL", "PASS_TRAINING")
         if task_items is None:
-            if decided and expected:
+            # a gyakorló `05` egy kör: nincs javító lépés, tehát task-lista sem
+            if decided and expected and not training:
                 f.add("RC1", "05", ui("ag_no_task_list", where=where, v1=len(expected), n=n))
             task_ids = set()
         else:
@@ -4824,6 +4835,17 @@ def check_report(cycle, report_text, f):
             pending = [r["id"] for r in rows if r["severity"] == "must" or r["decision"] in ("yes", "decide", "mandatory")]
             if pending:
                 f.add("RC9", "05", ui("ag_pass_with_fix", where=where, v1=', '.join(pending)))
+        # RC9 — a gyakorló elfogadás: maradt nyitott `Must fix`, és mind a `06`-nak átadva
+        if is_last and status == "PASS_TRAINING":
+            open_must = [r["id"] for r in rows if r["severity"] == "must"]
+            if not open_must:
+                f.add("RC9", "05", ui("ag_training_pass_clean", v1=fld('f_status'), v2=st('pass_training')))
+            handoff = cycle / training_banner.IMPLEMENT_INPUT
+            text = handoff.read_text(encoding="utf-8") if handoff.is_file() else ""
+            listed = set(re.findall(r"^\s*-\s*\[ \].*?\b((?:AF|AC|AN|AX|G)-\d{2,})\b", text, re.M))
+            missing = [i for i in open_must if i not in listed]
+            if missing:
+                f.add("RC9", "05", ui("ag_training_handoff_missing", v1=', '.join(missing)))
 
 
 def check_send_back(cycle, f, code_only=False):

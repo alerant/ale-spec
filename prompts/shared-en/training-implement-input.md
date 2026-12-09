@@ -1,0 +1,5 @@
+<!-- Source note: it goes ONLY into a training installation (the `INCLUDE-TRAINING:shared/training-implement-input.md` marker
+     of `06-implement`); in a production installation the marker disappears without a trace — there the file is never made. -->
+**Training installation — the items the analysis left open (`implement-input-from-prev.md`).** If the cycle folder holds an `implement-input-from-prev.md`, read it before implementing: its open (`[ ]`) items are the `<status:must_fix>` items the analysis left open, each with the report's ID, the suggested fix and the target phase.
+- **What you can handle within the code, inside the scope of `tasks.md`**, you handle while implementing the task it belongs to: the item becomes `[x]` (`→ built in: <task ID>`), and one line in the `## <sec:notes>` section of `check-log.md` records it (`open item of the analysis: <ID> — handled: <task ID>`).
+- **What you cannot** (plan- or spec-level: a missing requirement, a contradicting plan, a component that does not exist), you do not fix, and you do not rewrite the planning documents for it: the item stays open, and the closing message names it in one sentence.

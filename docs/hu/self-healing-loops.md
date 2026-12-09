@@ -2,7 +2,7 @@
 
 ← [Vissza a főoldalra](../../README-HU.md) · [Oldalindex](README.md)
 
-> **Gyakorló telepítésben** (`--training-mode`) a két hurok rövidített: az elemzés két elemzéssel és egyetlen javító lépéssel dolgozik, a javaslatokról a modell dönt, a validálás legfeljebb két kört fut, egy javítással, és utána nyitott tétellel is továbbmegy (gyakorló elfogadás) — lásd [Gyakorló mód](installation.md#gyakorló-mód---training-mode).
+> **Gyakorló telepítésben** (`--training-mode`) a hurkok rövidítettek: az elemzésnek nincs hurka — két elemzés, egyetlen kör, javítás nélkül, a nyitva maradt `Must fix` tételekkel gyakorló elfogadás (`PASS (gyakorló elfogadás)`, a tételek a `06`-nak) —, a validálás legfeljebb két kört fut, egy javítással, és utána nyitott tétellel is továbbmegy (gyakorló elfogadás) — lásd [Gyakorló mód](installation.md#gyakorló-mód---training-mode).
 
 ## Az 05-analyze önjavító hurok (részletes)
 

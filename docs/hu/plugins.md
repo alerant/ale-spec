@@ -56,7 +56,7 @@ A pontok helye fázisonként: **félkövér** = pont, *dőlt* = a fázis saját 
 | 09a | `/as-create-pr` | **`before_create_pr`** → *a PR megnyitása* → **`after_create_pr`** |
 | 09b | `/as-merge` | **`before_merge`** → *merge* → **`after_merge`** |
 
-**Gyakorló telepítésben** (`--training-mode`) a pontok ugyanúgy futnak, ugyanazokkal a kilépő kódokkal; a `FAIL_FIXABLE` tételei a rövid hurkokba kerülnek: az `analyze_scan` tételei az elemzés egyetlen javító lépésébe, a `validate_scan` tételei a validálás gyakorló javító hurkába (egy javítás; gyors körben csak a bukott példány fut újra, `--only`; a körkorlát után a nyitott tételek a gyakorló elfogadással mennek tovább) ([Gyakorló mód](installation.md#gyakorló-mód---training-mode)).
+**Gyakorló telepítésben** (`--training-mode`) a pontok ugyanúgy futnak, ugyanazokkal a kilépő kódokkal; a `FAIL_FIXABLE` tételei a rövid hurkokba kerülnek: az `analyze_scan` tételei az elemzés egyetlen körének riportjába (gyakorló elfogadásnál a `06`-hoz; az `after_analyze` ilyenkor is a PASS-ágon fut, `--stopped` nélkül), a `validate_scan` tételei a validálás gyakorló javító hurkába (egy javítás; gyors körben csak a bukott példány fut újra, `--only`; a körkorlát után a nyitott tételek a gyakorló elfogadással mennek tovább) ([Gyakorló mód](installation.md#gyakorló-mód---training-mode)).
 
 A központi CI a PR körében a `09b` két pontját futtatja: **`before_merge`** → *validálás, pipa* → **`after_merge`** — itt az `after_merge` a PR körének zárása, merge nélkül ([lent](#ci-after-merge)).
 

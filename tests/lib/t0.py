@@ -1013,8 +1013,18 @@ def training_content_problems(stem, text, src_text, normal=None):
         # a javasolt tételekről és a fixer kérdéseiről a modell dönt; az írási határ kérdése marad
         if not any(m in text for m in TRAINING_DECISIONS_MARK.values()):
             p.append("nincs benne a közös gyakorló blokk (`shared/training-decisions.md`)")
-        if "WB1" not in text:
-            p.append("hiányzik az írási határ kérdése (WB1)")
+        # egy kör: nincs fixer, javító lépés, záró ellenőrzés; maradt Must fix → gyakorló elfogadás
+        for fixer in ("as-spec-fixer", "as-plan-fixer", "as-tasks-fixer"):
+            if fixer in agents:
+                p.append(f"a subagent-listán: `{fixer}` (a gyakorló `05` nem javít)")
+        # the training source itself (the shared blocks and the report template it includes still name them)
+        for bad in ("--since HEAD", "write-scope-check.py", "iter-02", "analyze-task.md", "[analyze-loop]"):
+            if bad in src_text:
+                p.append(f"benne maradt: `{bad}` (a gyakorló `05` egy kör)")
+        if "PASS (gyakorló elfogadás)" not in text and "PASS (training acceptance)" not in text:
+            p.append("hiányzik a gyakorló elfogadás státusza (`<status:pass_training>`)")
+        if "implement-input-from-prev.md" not in text:
+            p.append("hiányzik az átadó fájl: `implement-input-from-prev.md`")
         rows_an = re.findall(r"^\|[^|\n]*\| `as-analyzer` \|", text, re.M)
         rows_ex = re.findall(r"^\|[^|\n]*\| `as-analyzer-exec` \|", text, re.M)
         if len(rows_an) != 1 or len(rows_ex) != 1:
@@ -1023,8 +1033,8 @@ def training_content_problems(stem, text, src_text, normal=None):
             p.append("hatókörös `as-analyzer`-indítás maradt (a négyes elemzés)")
         if re.search(r"max X\s*=\s*\d", text) or re.search(r"^#+ .*max X", text, re.M):
             p.append("a hurok `max X` iteráció-korlátja maradt")
-        for need in ("analyze-gate-check.py specs/cycle-NN-<cycle-name> --emit-slices --iteration",
-                     "--report-only", "--since HEAD", "write-scope-check.py", "phase-commit.py --phase 05"):
+        for need in ("analyze-gate-check.py specs/cycle-NN-<cycle-name> --emit-slices --iteration 1",
+                     "--report-only", "phase-commit.py --phase 05"):
             if need not in text and need.replace("<platform-scripts-mappa>", "") not in text:
                 p.append(f"hiányzik: `{need}`")
     else:
@@ -1095,6 +1105,18 @@ def _training_case(platform):
                     problems.append(f"{lang}: {rel}: az ÉLES telepítésben is benne a gyakorló blokk")
                 if mark not in tt:
                     problems.append(f"{lang}: {rel}: a gyakorló telepítésből hiányzik a gyakorló blokk")
+            # the training acceptance of the analysis: only the training `06` and `manual-test-plan` take it,
+            # and only the training `06` reads the handover file of the training `05`
+            accept = {"hu": "az elemzés gyakorló elfogadása", "en": "the training acceptance of the analysis"}[lang]
+            for stem, marks in (("06-implement", ("implement-input-from-prev.md", accept)),
+                                ("manual-test-plan", (accept,))):
+                rel = layout.skill_file(platform, stem)
+                tn, tt = (dn / rel).read_text(encoding="utf-8"), (dt / rel).read_text(encoding="utf-8")
+                for m in marks:
+                    if m not in tt:
+                        problems.append(f"{lang}: {rel}: a gyakorló telepítésből hiányzik: `{m}`")
+                    if m in tn:
+                        problems.append(f"{lang}: {rel}: az ÉLES telepítésben is benne: `{m}`")
             pdir = layout.PLATFORM_DIR[platform]
             ia = json.loads((dn / pdir / "alespec-install.json").read_text(encoding="utf-8"))
             ib = json.loads((dt / pdir / "alespec-install.json").read_text(encoding="utf-8"))

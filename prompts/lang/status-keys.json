@@ -484,7 +484,8 @@
       "er_rejected": "Elutasítva",
       "er_accepted": "Elfogadva",
       "er_accepted_override": "Elfogadva — felülbírálva",
-      "er_dropped_accepted": "a PR javítás nélkül elfogadva"
+      "er_dropped_accepted": "a PR javítás nélkül elfogadva",
+      "pass_training": "PASS (gyakorló elfogadás)"
     },
     "ui": {
       "cs_title": "CIKLUS STÁTUSZ",
@@ -3748,7 +3749,10 @@
       "cc_planned_none": "Nincs tervezett (`planned`) sor: a build megvan.",
       "cc_planned_head": "{n} tervezett (`planned`) sor — az első ciklus építi meg (a terv fejlécében `{field}: igen`):",
       "cc_h_planned": "a még meg nem épített build sorai (`planned — …`)",
-      "ag_task_parallel_missing": "tasks.md:{lineno} {n} egymást követő, külön fájlba író task ({tids}) `⟂` nélkül — ha nincs köztük függőség, jelöld őket párhuzamosnak (`⟂ Tkkk`, kölcsönösen); ha van, a csoport fejléce alá egy sor: `Párhuzamosítás nélkül: <indok>`"
+      "ag_task_parallel_missing": "tasks.md:{lineno} {n} egymást követő, külön fájlba író task ({tids}) `⟂` nélkül — ha nincs köztük függőség, jelöld őket párhuzamosnak (`⟂ Tkkk`, kölcsönösen); ha van, a csoport fejléce alá egy sor: `Párhuzamosítás nélkül: <indok>`",
+      "ag_report_training_status": "a(z) `{v1}` `{v2}` értéke csak gyakorló telepítésben fogadható el; ez rendes telepítés — futtasd újra az elemzést (`/as-analyze`)",
+      "ag_training_pass_clean": "a(z) `{v1}` `{v2}`, de nem maradt nyitott `Must fix` — a státusz `PASS`",
+      "ag_training_handoff_missing": "a nyitva maradt `Must fix` tétel nincs az `implement-input-from-prev.md`-ben: {v1} — írd bele nyitott (`[ ]`) tételként, a javítási javaslattal és a célfázissal"
     }
   },
   "en": {
@@ -4236,7 +4240,8 @@
       "er_rejected": "Rejected",
       "er_accepted": "Accepted",
       "er_accepted_override": "Accepted — overridden",
-      "er_dropped_accepted": "the PR was accepted without the fix"
+      "er_dropped_accepted": "the PR was accepted without the fix",
+      "pass_training": "PASS (training acceptance)"
     },
     "ui": {
       "cs_title": "CYCLE STATUS",
@@ -7500,7 +7505,10 @@
       "cc_planned_none": "No planned (`planned`) row: the build exists.",
       "cc_planned_head": "{n} planned (`planned`) row(s) — the first cycle builds them (`{field}: yes` in the plan header):",
       "cc_h_planned": "the rows of the build not built yet (`planned — …`)",
-      "ag_task_parallel_missing": "tasks.md:{lineno} {n} consecutive tasks writing separate files ({tids}) without `⟂` — if there is no dependency between them, mark them as parallel (`⟂ Tkkk`, both ways); if there is one, a line under the group heading: `No parallel tasks: <reason>`"
+      "ag_task_parallel_missing": "tasks.md:{lineno} {n} consecutive tasks writing separate files ({tids}) without `⟂` — if there is no dependency between them, mark them as parallel (`⟂ Tkkk`, both ways); if there is one, a line under the group heading: `No parallel tasks: <reason>`",
+      "ag_report_training_status": "the `{v1}` value `{v2}` is accepted only in a training installation; this is a production installation — run the analysis again (`/as-analyze`)",
+      "ag_training_pass_clean": "the `{v1}` is `{v2}`, but no `Must fix` stayed open — the status is `PASS`",
+      "ag_training_handoff_missing": "an open `Must fix` item is missing from `implement-input-from-prev.md`: {v1} — write it in as an open (`[ ]`) item, with the suggested fix and the target phase"
     }
   }
 }

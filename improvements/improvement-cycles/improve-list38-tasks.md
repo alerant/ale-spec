@@ -33,8 +33,8 @@
   - [x] elfogadási próba: `E9`, `E10`
 - [x] `P1` — a `⟂` szabály és a `T7` jelzés
   - [x] elfogadási próba: `E1`, `E2`
-- [ ] `P2` — gyakorló `05` egy kör, az olvasók
-  - [ ] elfogadási próba: `E3`, `E4`, `E14`
+- [x] `P2` — gyakorló `05` egy kör, az olvasók
+  - [x] elfogadási próba: `E3`, `E4`, `E14`
 - [ ] `P10` — gyakorló tervezési kapuk: lenyomat, kétszintű profil
   - [ ] elfogadási próba: `E16`, `E17`
 - [ ] `P11` — a telepítő előfeltétel-ellenőrzése

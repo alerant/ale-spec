@@ -2,7 +2,7 @@
 name: as-manual-test-plan
 description: "(descriptions.json)"
 prerequisites:
-  - "specs/cycle-NN-<cycle-name>/analyze/analyze-report.md <field:f_status>: PASS"
+  - "specs/cycle-NN-<cycle-name>/analyze/analyze-report.md <field:f_status>: PASS (gyakorló telepítésben <status:pass_training> is)"
   - "quick-flow ciklusban (nincs plan.md): specs/cycle-NN-<cycle-name>/tasks.md <field:f_status>: <status:ready_for_implement>, <status:ready_for_validate> vagy <status:done>"
 output:
   - "specs/cycle-NN-<cycle-name>/manual-test-plan.md — kézi tesztterv (<status:mtp_planned> vagy <status:mtp_as_built> módban)"
@@ -72,6 +72,8 @@ Ez **nem fázis:** a `00–09` láncnak nem része, a ciklus státusz-láncához
    **(a) Teljes flow (van `plan.md`) — analyze-kapu:** olvasd be a `specs/cycle-NN-<cycle-name>/analyze/analyze-report.md` fejlécének `<field:f_status>` mezőjét. _(Ha a fájl ott nincs meg, nézd meg a ciklus gyökerében lévő régi helyen is — `specs/cycle-NN-<cycle-name>/analyze-report.md`.)_ **Ha a fájl nem létezik, vagy a státusza nem `PASS`, STOP:**
 
    <!-- INCLUDE:lang/manual-test-plan.md#analyze-kapu-stop -->
+
+   <!-- INCLUDE-TRAINING:shared/training-analyze-accept.md -->
 
    **Ne kezdj el tervet írni**, és ne próbáld a hiányzó koordinátákat kitalálni: `PASS` nélkül a <sec:environment_coords> kitöltöttsége nem garantált, a terv pedig pontosan attól használható, hogy konkrét értékekkel áll.
 

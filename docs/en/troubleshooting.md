@@ -139,7 +139,7 @@ Short identifiers stand in script output and in the files installed into the pro
 | `CK1`, `TFV…`, `TDT…` | the validation gate, `check-log.md` | The label of a fix in the log: a task identifier, for a fix without a task the number of the failure description (`TFV02`). |
 | `RV1`, `SK1`, `TB1`–`TB3`, `RUN1` | the validation gate | Whether the review can be closed; a skipped test is not evidence; an empty test or one that checks nothing; every category ran in the round. |
 | `VD9`, `VD10` | the validation | The `Type` of a test category (`gyors` / `nehez`) decides what runs in the fast round. |
-| `IP1` | the handover files between phases | Closing a handed-over item (`*-input-from-prev.md`). |
+| `IP1` | the handover files between phases | Closing a handed-over item (`*-input-from-prev.md`); in a training installation `implement-input-from-prev.md` too (the training `05` → `06`). |
 | `NX1`–`NX5` (`NX4`) | the planning phases, the gate of the plan | The send-back: a later planning phase writes the gap it found in the document of an earlier phase into `*-input-from-next.md`, and gives the command of the target phase (`03b` fixes a small gap in place on one approval instead of sending it back); `NX4`: while the item is open, the gate of the plan stops. |
 | `LS1` | the planning and the validating phases | A list in the documents of the cycle is always one item per line; the phase-closing commit stops on a list written into one line. |
 | `RED1` | the bug report template, the validation | Every `[RED]` task needs a failed run — the reproducing test fails first, and is green after the fix. |

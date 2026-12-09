@@ -230,6 +230,8 @@ A jóváhagyott spec és terv után **egyetlen fázis sem küld vissza** a spec-
 
 **Az `05` újrafutása (`analyze-gate-check.py`).** `--rerun-check` — változott-e a spec, a plan vagy a tasks a ciklus utolsó `05` commitja óta (`exit 0` nem · `1` igen · `2` nincs ilyen commit); `--archive-run` — az előző futás `analyze/` tartalma az `analyze/archive/run-NN/` alá kerül; `--since <commit|auto>` — a szemantikus kör csak a változott szeleteket nézi újra. A futások számát korlát zárja, a korlátnál záró ellenőrzés fut ([Önjavító hurkok](self-healing-loops.md)).
 
+**A gyakorló elfogadás státusza.** A riport kapuja (`analyze-gate-check.py --report-only`) a `PASS (gyakorló elfogadás)` státuszt csak gyakorló telepítésben fogadja el — akkor is csak úgy, ha maradt nyitott `Must fix`, és mind benne van az `implement-input-from-prev.md`-ben; rendes telepítésben ismeretlen státusz, és a kapu megáll. Ugyanígy olvassa a `cycle-status.py` és a `phase-close.py` is: rendes telepítésben az elemzés ilyenkor nincs kész.
+
 **A párhuzamos jelölés javaslata.** Ha egy feladat-csoportban legalább három egymást követő `[RED]` feladat külön fájlba ír, és se `⟂` jelölés, se `Párhuzamosítás nélkül: <indok>` sor nincs, a kapu javaslatot tesz a jelölésre — nem állít meg, mert a feladatok közti függőséget a fájl-oszlop nem mutatja; a részletek: [Párhuzamos feladatok](cycle-artifacts.md#párhuzamos-feladatok-).
 
 **A gyakorló profil (`analyze-gate-check.py`).** Gyakorló telepítésben a kapu csak azokat a szabályokat méri, amelyekre későbbi lépés épít, egy kimondottan „nincs használva” jelölésű kötelező táblát elfogad, és kiírja, hány tételt hagyott ki; rendes telepítésben semmi nem változik — a részletek: [Gyakorló mód](installation.md#gyakorló-mód---training-mode).

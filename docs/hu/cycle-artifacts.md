@@ -22,6 +22,7 @@ Minden ciklus saját mappát kap: `specs/cycle-NN-<cycle-name>/`
 | `plan-input-from-prev.md` | írja: 01, 02 · fogyasztja: **03** | A spec-ből kivett vagy a kutatás során felszínre került technikai/implementációs részletek. |
 | `tasks-input-from-prev.md` | írja: 02, 03 · fogyasztja: **04** | Előkészítő lépések és sorrend-megkötések a task-bontáshoz. |
 | `validate-input-from-prev.md` | írja: 03, 04 · fogyasztja: **07** | Futtatási előfeltételek és üzemeltetési tudnivalók a validáláshoz (pl. „a stack indítása előtt VPN kell"). |
+| `implement-input-from-prev.md` | írja: a gyakorló 05 · fogyasztja: **06** | Csak gyakorló telepítésben, gyakorló elfogadásnál: az elemzés nyitva maradt `Must fix` tételei, a riport azonosítójával, a javítási javaslattal és a célfázissal. A `06` a kódon belül kezelhetőket kezeli, a többit a záró üzenetben megnevezi. |
 | `spec-input-for-upcoming.md` | írja: a ciklus bármely fázisa (a `06` és a `07` is) · átveszi: a **következő** ciklus `01`-je vagy quick-flow-ja, felvett ciklusnál a `02`-je | A **következő ciklusnak** szóló, részletgazdag tétel (mezőlista, hibaesetek, példa kérés / válasz). A fájl végére fűzve, csak ha még nincs benne; a roadmapba egysoros mutató. Csak ha van tétele. |
 | `spec-input-from-next.md` | írja: 03a, 03b · fogyasztja: **02** | Visszaküldés: egy későbbi tervezési fázis hiányt talált a spec-ben, és ide írta az okát (mi hiányzik, hivatkozások, mire vár). Csak tétellel jön létre; a spec fázis a nyitott tételre újranyit. |
 | `plan-input-from-next.md` | írja: 03b (a kód-félnek), 04 · fogyasztja: **03a** vagy **03b**, a tétel célfázisa szerint | Visszaküldés a terv egyik felének, ugyanígy. |
@@ -63,6 +64,7 @@ Minden ciklus saját mappát kap: `specs/cycle-NN-<cycle-name>/`
 | `plan-input-from-prev.md` | 01, 02 | **03**-write-plan |
 | `tasks-input-from-prev.md` | 02, 03 | **04**-write-tasks |
 | `validate-input-from-prev.md` | 03, 04 | **07**-validate |
+| `implement-input-from-prev.md` — csak gyakorló telepítésben | a gyakorló **05**-analyze (gyakorló elfogadásnál) | **06**-implement |
 | `spec-input-for-upcoming.md` | a ciklus bármely fázisa (a `06` és a `07` is), csak a fájl végére fűzve — a **következő ciklusnak** szóló, részletgazdag tétel | átveszi: a következő ciklus `01`-je (lánc: az előző ciklus fájlja; gyűjtés: minden más ciklusmappa nyitott tétele) vagy quick-flow-ja (rákérdez: megvalósítja, vagy továbbmásolja); ha a következő ciklus már fel volt véve, annak `02`-je közvetlenül a forrásból, a roadmap-mutatót követve · fogyasztja: a célciklus `02`-je |
 
 Mind a ciklus mappájában (`specs/cycle-NN-<name>/`). **Egy fázis több fájlba is írhat** ugyanabban a futásban, ha az infót szét kell szórni (pl. a 02-ben felmerülő technikai részlet a `plan-input`-ba, a belőle következő tesztelési előfeltétel a `validate-input`-ba). A **06-implement** szándékosan nem kap sajátot: az eleve beolvassa a `plan.md`-t és a `tasks.md`-t, tehát az implementációs részlet oda tartozik.

@@ -860,6 +860,28 @@ skip_exemptions: []
   *Párhuzamos feladatok*: kötelező feltétel, kivétel-sor, a kapu javaslata), `quality-gates.md` (hu, en, új bekezdés),
   `troubleshooting.md` szójegyzék (`T4`, `T7`). Tesztek: referencia-jegyzék elfogadva (144, 1,0 perc), célzott futás
   `20261209T183521Z-targeted`: 650 pass, 5,7 perc; `lang-parity` (alap, `--strict`), `product-text`, `docs-tree` zöld.
+- 2026-12-09 — `P2` kész: a gyakorló `05` (hu, en) egy kör — a kapu, a két elemzés, a riport kapuja; nincs fixer
+  (a frontmatterből kikerült a három fixer subagent, az `analyze-task.md` kimenet és a `write-scope-check.py`), nincs
+  záró ellenőrzés és kérdés; zárás: `PASS`, vagy nyitott `Must fix` mellett `<status:pass_training>` (új kulcs: hu
+  `PASS (gyakorló elfogadás)`, en `PASS (training acceptance)`) és `implement-input-from-prev.md`; az `after_analyze` a
+  nem `FAIL` ágon `--stopped` nélkül; `FAIL` csak a nem teljes diagnózisnál. Az IP1 táblája (hu, en) új sort kapott, a
+  `06` kivétel-mondattal. **Az olvasók:** a közös olvasó a `training_banner.py`-ban (`is_training_pass()`,
+  `analyze_passed()` — a `P5` mintájára); a `cycle-status.py` ezt kérdezi (a `phase-close.py` rajta át olvas — külön
+  `05`-ága nincs, ez a mérés eltér a lista szövegétől); az `analyze-gate-check.py --report-only` gyakorló telepítésben
+  elfogadja (RC9: kell nyitott `Must fix`, és mind benne az átadó fájlban), rendes telepítésben RC8-cal megáll. A `06`
+  és a `manual-test-plan` (hu, en) frontmattere megnevezi; a belépőjük a csak gyakorló telepítésbe kerülő
+  `shared/training-analyze-accept.md` és (a `06`-ban) `shared/training-implement-input.md` blokkot kapja
+  (`INCLUDE-TRAINING`), így rendes telepítésben a gyakorló státusz ismeretlen marad. Tesztek: a `T0/training-mode/*`
+  szerkezet-ellenőrzése (fixer nélkül, egy kör, a gyakorló státusz és az átadó fájl; a `06` és a `manual-test-plan`
+  blokkja csak a gyakorló telepítésben); új szkript-eset `training-accept/analyze-pass-training` (`E3`, `E4`, `E14`:
+  gyakorló telepítésben a kapu elfogadja és az átadó fájlt kéri, a `cycle-status.py` kész elemzést mutat; rendes
+  telepítésben a kapu megáll, az elemzés nincs kész). Doksi: `cycle-artifacts.md` (két tábla), `full-flow.md`,
+  `installation.md`, `plugins.md`, `self-healing-loops.md`, `skills-and-agents.md` (`05`, `06`, `manual-test-plan` sora),
+  `quality-gates.md`, `troubleshooting.md` (`IP1`), `ale-spec-directory-structure.md` (két shared sor, a
+  `training_banner.py` sora, a fa, az 5 fájlos átadó sor, a `training/` bekezdés). Referencia-jegyzék elfogadva (144,
+  1,0 perc); célzott futás `20261209T190007Z-targeted`: 651 pass, 5,5 perc (az első futás 6 bukása a saját tesztem
+  hibája volt: a tiltott szavakat a telepített szövegben kereste, ahol a közös blokkok jogosan nevezik meg őket — a
+  forrásfájlra szűkítve); `lang-parity` (alap, `--strict`), `product-text`, `docs-tree` zöld.
 
 ## 8. Végrehajtási utasítás
 

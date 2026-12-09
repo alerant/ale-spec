@@ -11702,6 +11702,64 @@ def _ta_readers_accept(ctx):
     return done(ctx, problems)
 
 
+AN_TRAINING_PROBE = r"""
+import importlib.util, sys, io, contextlib; from pathlib import Path
+tools = Path(sys.argv[1]); sys.path.insert(0, str(tools))
+def load(n):
+    spec = importlib.util.spec_from_file_location(n.replace('-', '_'), tools / n)
+    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); return m
+ag = load('analyze-gate-check.py'); cs = load('cycle-status.py')
+c = Path(sys.argv[2]); fld, sec, st = ag.fld, ag.sec, ag.st
+cols = [fld(k) for k in ("f_an_id", "f_category", "f_severity", "f_an_short", "f_target_phase", "f_user_requested")]
+report = "\n".join([
+    "# Cycle 01: x — Analyze report", "",
+    "**%s:** %s" % (fld("f_status"), st("pass_training")),
+    "**%s:** 2026-12-09 10:00" % fld("f_run_at"), "**%s:** x" % fld("f_current_step"),
+    "**%s:** 1 / 1" % fld("f_iterations"), "**%s:** —" % fld("f_analyzed_state"), "",
+    "## %s" % sec("loop_log"), "", "### %s 1" % sec("an_iteration"), "",
+    "#### %s" % sec("an_findings"), "",
+    "| " + " | ".join(cols) + " |", "|" + "---|" * len(cols),
+    "| `AX-01` | x | %s (`MK3`) | x | 04-tasks | x |" % st("must_fix"), ""])
+(c / "analyze").mkdir(parents=True, exist_ok=True)
+(c / "analyze" / "analyze-report.md").write_text(report, encoding="utf-8")
+def gate():
+    f = ag.Findings()
+    with contextlib.redirect_stdout(io.StringIO()):
+        ag.check_report(c, report, f)
+    msgs = [m for _, _, m in f.items]
+    return (any(st("pass_training") in m and "/as-analyze" in m for m in msgs),
+            any("implement-input-from-prev.md" in m and "AX-01" in m for m in msgs))
+status_flag, handoff_before = gate()
+(c / "implement-input-from-prev.md").write_text("- [ ] I01 — `AX-01` · x _(05-analyze)_\n", encoding="utf-8")
+_, handoff_after = gate()
+(c / "implement-input-from-prev.md").unlink()
+_, phases, *_ = cs.analyze_cycle(c)
+state = dict(phases).get(cs.ui("ph_analyze"))
+print("status_flag=%s handoff_before=%s handoff_after=%s analyze_done=%s" % (
+    status_flag, handoff_before, handoff_after, state == cs.DONE))
+"""
+
+
+def _an_training_accept(ctx):
+    """The training `05` closes with `<status:pass_training>` when a `Must fix` stays open (E3, E4, E14).
+    In a training installation the report gate takes the status, and asks that every open `Must fix`
+    item is in `implement-input-from-prev.md`; `cycle-status.py` (and through it `phase-close.py`)
+    sees the analysis as done. In a production installation the same report is an unknown status: the
+    gate stops, the analysis stays in progress."""
+    problems = []
+    cyc = "specs/cycle-01-x"
+    root = project(ctx, conventions(), cycle="cycle-01-x", vcs=False)
+    env = dict(os.environ)
+    for training, want in ((True, "status_flag=False handoff_before=True handoff_after=False analyze_done=True"),
+                           (False, "status_flag=True handoff_before=False handoff_after=False analyze_done=False")):
+        r = ctx.run([sys.executable, "-c", AN_TRAINING_PROBE, str(_ta_tools(ctx, training)), cyc], cwd=root,
+                    env=env, stdin_devnull=True, timeout=120)
+        out = (r.stdout.strip() + r.stderr.strip()[-300:])
+        if want not in out:
+            problems.append(f"{'training' if training else 'production'}: want `{want}`, got: {out}")
+    return done(ctx, problems)
+
+
 def _trr_flow(ctx):
     """A gyakorló kör-futtató (`training-round.py`): éles telepítésben minden alparancsa `exit 2`;
     gyakorló telepítésben a `close` a kör gépi adataiból és a review-ból zár — bukott teszt és `MF-01`
@@ -12016,6 +12074,7 @@ CASES += [
     ("analyze-gate-check/t7-parallel-missing", _ag_t7_parallel_missing),
     ("training-accept/reader-inventory", _ta_reader_inventory),
     ("training-accept/readers-accept", _ta_readers_accept),
+    ("training-accept/analyze-pass-training", _an_training_accept),
     ("training-round/flow", _trr_flow),
     ("training-round/green", _trr_green),
     ("training-round/escalation", _trr_escalation),

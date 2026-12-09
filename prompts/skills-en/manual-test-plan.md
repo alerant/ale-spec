@@ -2,7 +2,7 @@
 name: as-manual-test-plan
 description: "(descriptions.json)"
 prerequisites:
-  - "specs/cycle-NN-<cycle-name>/analyze/analyze-report.md <field:f_status>: PASS"
+  - "specs/cycle-NN-<cycle-name>/analyze/analyze-report.md <field:f_status>: PASS (in a training installation <status:pass_training> too)"
   - "in a quick-flow cycle (no plan.md): specs/cycle-NN-<cycle-name>/tasks.md <field:f_status>: <status:ready_for_implement>, <status:ready_for_validate> or <status:done>"
 output:
   - "specs/cycle-NN-<cycle-name>/manual-test-plan.md — the manual test plan (in <status:mtp_planned> or <status:mtp_as_built> mode)"
@@ -72,6 +72,8 @@ This is **not a phase:** it is not part of the `00–09` chain, it **does not to
    **(a) Full flow (there is a `plan.md`) — the analyze gate:** read the `<field:f_status>` field of the header of `specs/cycle-NN-<cycle-name>/analyze/analyze-report.md`. _(If the file is not there, look at the old place in the root of the cycle as well — `specs/cycle-NN-<cycle-name>/analyze-report.md`.)_ **If the file does not exist, or its status is not `PASS`, STOP:**
 
    <!-- INCLUDE:lang/manual-test-plan.md#analyze-kapu-stop -->
+
+   <!-- INCLUDE-TRAINING:shared/training-analyze-accept.md -->
 
    **Do not start writing a plan**, and do not try to invent the missing coordinates: without a `PASS` it is not guaranteed that <sec:environment_coords> is filled in, and the plan is usable precisely because it stands there with concrete values.
 

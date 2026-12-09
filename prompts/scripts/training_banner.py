@@ -52,6 +52,33 @@ def training_mode(here=HERE):
     return isinstance(data, dict) and data.get("training_mode") is True
 
 
+IMPLEMENT_INPUT = "implement-input-from-prev.md"
+
+
+def is_training_pass(value):
+    """True if an analyze report's status value is the training acceptance
+    (`<status:pass_training>`, e.g. `PASS (training acceptance)`), in either language."""
+    norm = " ".join(str(value or "").replace("*", "").replace("`", "").split()).lower()
+    if not norm.startswith("pass") or norm == "pass":
+        return False
+    try:
+        from lang_keys import st
+        words = {st("pass_training").lower()}
+    except Exception:
+        words = set()
+    words |= {"pass (training acceptance)", "pass (gyakorló elfogadás)"}
+    return norm in words
+
+
+def analyze_passed(value, here=HERE):
+    """The analyze verdict for the readers (`06`, `manual-test-plan`, `cycle-status.py`,
+    `phase-close.py`): True for `PASS`; for the training acceptance only in a training
+    installation — in a production installation it is an unknown status, so not passed."""
+    if is_training_pass(value):
+        return training_mode(here)
+    return "pass" in str(value or "").lower()
+
+
 ACCEPT_RECORD = "training-accept.json"
 
 

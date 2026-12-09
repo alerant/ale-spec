@@ -413,7 +413,9 @@ def analyze_cycle(cycle_path):
         if analyze_file.exists():
             verdict = get_report_verdict(analyze_file)
             if verdict is not None:
-                analyze_done = "pass" in verdict
+                # a gyakorló elfogadás (`<status:pass_training>`) csak gyakorló telepítésben PASS
+                import training_banner
+                analyze_done = training_banner.analyze_passed(verdict)
             else:
                 # régi, fejléc nélküli riportok: visszaesés a korábbi heurisztikára
                 try:

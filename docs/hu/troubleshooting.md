@@ -139,7 +139,7 @@ A script-kimenetekben és a projektbe telepített fájlokban (a `conventions.md`
 | `CK1`, `TFV…`, `TDT…` | a validálás kapuja, `check-log.md` | A javítás címkéje a naplóban: task-azonosító, task nélküli javításnál a hibaleírás száma (`TFV02`). |
 | `RV1`, `SK1`, `TB1`–`TB3`, `RUN1` | a validálás kapuja | A review lezárhatósága; a kihagyott teszt nem bizonyíték; az üres vagy semmit nem ellenőrző teszt; minden kategória lefutott a körben. |
 | `VD9`, `VD10` | a validálás | A teszt-kategória `Típus`-a (`gyors` / `nehéz`) dönti el, mi fut a gyors körben. |
-| `IP1` | a fázisok közötti átadó fájlok | Az átadott tétel (`*-input-from-prev.md`) lezárása. |
+| `IP1` | a fázisok közötti átadó fájlok | Az átadott tétel (`*-input-from-prev.md`) lezárása; gyakorló telepítésben az `implement-input-from-prev.md` is (a gyakorló `05` → `06`). |
 | `NX1`–`NX5` (`NX4`) | a tervezési fázisok, a terv kapuja | A visszaküldés: egy későbbi tervezési fázis a korábbi fázis dokumentumában talált hiányt a `*-input-from-next.md`-be írja, és a célfázis parancsát adja (a `03b` a kis rést egy jóváhagyással helyben javítja, nem küldi vissza); `NX4`: amíg a tétel nyitott, a terv kapuja megáll. |
 | `LS1` | a tervezési és a validáló fázisok | Felsorolás a ciklus dokumentumaiban mindig egymás alatti lista; a fázis-záró commit az egy sorba írt felsorolásnál megáll. |
 | `RED1` | a hibajegy sablonja, a validálás | Minden `[RED]` taskhoz bukott futás kell — a reprodukáló teszt előbb bukik, a javítás után zöld. |

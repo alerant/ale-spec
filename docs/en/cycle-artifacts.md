@@ -22,6 +22,7 @@ Every cycle gets its own folder: `specs/cycle-NN-<cycle-name>/`
 | `plan-input-from-prev.md` | written by: 01, 02 · consumed by: **03** | Technical/implementation details taken out of the spec or surfaced during the research. |
 | `tasks-input-from-prev.md` | written by: 02, 03 · consumed by: **04** | Preparatory steps and ordering constraints for the task breakdown. |
 | `validate-input-from-prev.md` | written by: 03, 04 · consumed by: **07** | Run prerequisites and operational knowledge for the validation (e.g. "a VPN is needed before starting the stack"). |
+| `implement-input-from-prev.md` | written by: the training 05 · consumed by: **06** | Only in a training installation, with a training acceptance: the `Must fix` items the analysis left open, with the report's identifier, the suggested fix and the target phase. `06` handles those it can within the code, and names the rest in its closing message. |
 | `spec-input-for-upcoming.md` | written by: any phase of the cycle (`06` and `07` too) · taken over by: `01` or quick-flow of the **next** cycle, for an already taken-up cycle its `02` | A detail-rich item meant for the **next cycle** (field list, error cases, example request / response). Appended to the end of the file, only if it is not in it yet; a one-line pointer into the roadmap. Only if it has an item. |
 | `spec-input-from-next.md` | written by: 03a, 03b · consumed by: **02** | A send-back: a later planning phase found a gap in the spec, and wrote the reason here (what is missing, references, what it waits for). Created only with an item; the spec phase reopens on an open item. |
 | `plan-input-from-next.md` | written by: 03b (for the code half), 04 · consumed by: **03a** or **03b**, by the target phase of the item | A send-back to one half of the plan, the same way. |
@@ -63,6 +64,7 @@ Every cycle gets its own folder: `specs/cycle-NN-<cycle-name>/`
 | `plan-input-from-prev.md` | 01, 02 | **03**-write-plan |
 | `tasks-input-from-prev.md` | 02, 03 | **04**-write-tasks |
 | `validate-input-from-prev.md` | 03, 04 | **07**-validate |
+| `implement-input-from-prev.md` — training installation only | the training **05**-analyze (with a training acceptance) | **06**-implement |
 | `spec-input-for-upcoming.md` | any phase of the cycle (`06` and `07` too), appended to the end of the file only — a detail-rich item meant for the **next cycle** | taken over by: `01` of the next cycle (chain: the file of the previous cycle; collecting: every open item of the other cycle folders) or its quick-flow (it asks: implement it, or copy it on); if the next cycle had already been taken up, its `02` directly from the source, following the roadmap pointer · consumed by: `02` of the target cycle |
 
 All of them in the cycle's folder (`specs/cycle-NN-<name>/`). **One phase may write into several files** in the same run, if the information has to be spread out (e.g. a technical detail arising in 02 into `plan-input`, and the testing prerequisite following from it into `validate-input`). **06-implement** deliberately does not get its own: it reads `plan.md` and `tasks.md` anyway, so an implementation detail belongs there.
