@@ -1172,6 +1172,9 @@ def check_coverage_chain(spec_text, plan_text, tasks_text, known_ids, f, plan_on
     for cells in table_rows(plan_text, sec("spec_coverage")):
         if cells:
             spec_cov_sources.update(DOD_RE.findall(cells[0]))
+    from doc_parsers import dod_outside_cycle
+    outside = {k.split("-", 1)[1] for k in dod_outside_cycle(spec_text)}
+    dods = [d for d in dods if d not in outside]       # a „cikluson kívül” pontot a ciklus nem igazolja
     for dod in dods:
         if dod not in spec_cov_sources:
             f.add("C3", "03", ui("ag_tp1_missing", dod=dod))
@@ -1913,10 +1916,24 @@ def check_tls_connections(plan_text, conventions_path, f, plan_only=False):
                 key = tok.strip().lower()
                 if key in params and key not in kf:
                     f.add("HT2", "03", ui("ag_deploy_cell_conflict", no=no, table=table, tok=tok, v1=sec('config_lifecycle')))
+    from doc_parsers import tls_not_exercisable
+    col_local = next((h for h in header if h.lower() == fld("f_tls_local").lower()), None)
+    skip = set()
+    for row, no in zip(rows, nums):
+        marked, why = tls_not_exercisable(" ".join(row.values()))
+        if marked:
+            skip.add(no)
+            if not why:
+                f.add("HT2", "03", ui("ag_tls_not_exercisable_no_reason", no=no, table=table))
+        elif not plan_only and col_local and (row.get(col_local) or "").strip() in ("", "—", "-"):
+            # a `Helyben` a helyi tanúsítvány receptje: hiánya azt jelzi, hogy a sort később nem lehet tesztelni
+            f.suggest("HT3", "03", ui("ag_tls_local_missing", no=no, table=table, v1=fld("f_tls_local")))
     if not plan_only:
         return
     ids = []
     for row, no in zip(rows, nums):
+        if no in skip:
+            continue
         m = TLS_ID_RE.search(" ".join(row.values()))
         if m:
             ids.append(m.group(0))
@@ -2276,8 +2293,10 @@ def check_test_scenarios(spec_text, plan_text, f):
     if missing:
         f.add("TS6", "03", ui("ag_ts_gap", v1=', '.join(f'TS-{n:02d}' for n in missing)))
 
+    from doc_parsers import dod_outside_cycle
+    outside = {k.split("-", 1)[1] for k in dod_outside_cycle(spec_text)}
     known_dods = set(dod_ids(spec_text))
-    covered = set()
+    covered = set(outside)            # a „cikluson kívül” pont nem kér forgatókönyvet
 
     for b in blocks:
         body = "\n".join(b["lines"])

@@ -717,6 +717,18 @@ def main():
         if bad:
             return stop(1, ui("pcm_spec_gate_stamp", v1=fld("f_gate"), cycle=cycle.as_posix(), got=bad))
 
+    # 2/b3/2. A `03b` lezárása: ha a `03b` a specet helyben javította (egy jóváhagyással), a `spec.md` eltér a
+    # HEAD-től — ilyenkor a `02` bélyeg-módjai újrafutottak, és a `Kapu` sor friss bélyeget hordoz
+    if args.phase == "03b":
+        spec_rel = (cycle / "spec.md").as_posix()
+        r = subprocess.run(["git", "diff", "HEAD", "--", spec_rel], cwd=root, capture_output=True, text=True)
+        if r.returncode == 0 and r.stdout.strip():
+            bad = spec_gate_stamp_missing(root / cycle / "spec.md")
+            gate_re = re.compile(r"^\+\*\*" + re.escape(fld("f_gate")) + r":\*\*", re.MULTILINE)
+            if bad or not gate_re.search(r.stdout):
+                return stop(1, ui("pcm_spec_changed_no_stamp", v1=fld("f_gate"), cycle=cycle.as_posix(),
+                                  got=bad or "—"))
+
     # 2/b3a. A `01` lezárása: ha a `cycle_open_sources` ponton példány futott, a roadmap ciklus-blokkja a
     # Források-mezőt hordozza (SRC1) — a lezárás itt áll meg, nem a `02` kapujában
     if args.phase in ("01", "01-repair"):

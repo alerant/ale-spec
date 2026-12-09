@@ -306,7 +306,13 @@ def main():
     print("|---|---|---|")
 
     failed, manual, ok_ids = [], [], []
+    from doc_parsers import dod_outside_cycle
+    outside = dod_outside_cycle(text)
     for dod_id, checked, _idx, evidence in items:
+        if dod_id in outside:
+            # a „cikluson kívül” pont a beolvasztás / a deploy után igazolható: a ciklus nem kér rá bizonyítékot
+            print(ui("dod_row_outside", dod_id=dod_id, who=outside[dod_id] or "—"))
+            continue
         if evidence is None:
             manual.append(dod_id)
             print(ui("dod_row_no_evidence", dod_id=dod_id))

@@ -509,6 +509,40 @@ def dod_key(line):
     return m.group(0), _DOD_ITEM_RE.sub("", line).strip()
 
 
+# A „cikluson kívül” DoD-pont: csak a beolvasztás vagy a deploy után igazolható (futó környezet, kiadási folyamat),
+# a specben `[cikluson kívül: <ki ellenőrzi>]` (en `[outside the cycle: <who verifies>]`). A TS5 nem kér hozzá
+# forgatókönyvet, a C1 / C3 nem kér hozzá `[P-…]`-t, a `dod-check.py` és a `07` nem kér bizonyítékot.
+_OUTSIDE_RE = re.compile(r"\[\s*(?:cikluson kívül|outside the cycle)\s*:\s*([^\]]*)\]", re.IGNORECASE)
+
+
+def dod_outside_cycle(spec_text):
+    """{DoD-NN: ki ellenőrzi} a jelölt pontokra; üres ok esetén az érték `""` (a hívó hibának veheti)."""
+    out = {}
+    for line in section_body(spec_text or "", sec("definition_of_done")).splitlines():
+        m = _OUTSIDE_RE.search(line)
+        key = DOD_ID_RE.search(line)
+        if m and key:
+            out.setdefault(key.group(0), m.group(1).strip())
+    return out
+
+
+def outside_cycle_mark(line):
+    """A sor „cikluson kívül” jelölése: (jelölt?, ki ellenőrzi)."""
+    m = _OUTSIDE_RE.search(line or "")
+    return (True, m.group(1).strip()) if m else (False, "")
+
+
+# A TLS-sor „nem tesztelhető” jelölése a `Helyben` cellában: `— (nem tesztelhető: <ok>)` (en `— (not exercisable:
+# <reason>)`) — a kapcsolatot nem a projekt készíti (a platform saját komponense). A HT3 ilyen sorhoz nem kér tesztpárt.
+_NOT_EXERCISABLE_RE = re.compile(r"\(\s*(?:nem tesztelhető|not exercisable)\s*:?\s*([^)]*)\)", re.IGNORECASE)
+
+
+def tls_not_exercisable(cell):
+    """(jelölt?, az ok) a TLS-tábla egy cellájából."""
+    m = _NOT_EXERCISABLE_RE.search(cell or "")
+    return (True, m.group(1).strip()) if m else (False, "")
+
+
 def dod_rows(spec_text):
     """{DoD-NN: a sor szövege a listajel és a jelölőnégyzet nélkül} a spec
     `Definition of done` szakaszából — a jelölőnégyzettől függetlenül (a hiányát a
