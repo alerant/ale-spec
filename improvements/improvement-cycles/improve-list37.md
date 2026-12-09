@@ -1,6 +1,6 @@
-# `list37` — a telepítő ismeri a gépen lévő telepítéseket: új projekt, tömeges frissítés, újratelepítés
+# `list37` — a telepítő ismeri a gépen lévő telepítéseket; gyakorló módban gyors spec és terv
 
-> **Állapot:** `Specifikáció alatt` (2026-12-09) — a kérdések lezárva, a validálásra vár
+> **Állapot:** `Specifikáció alatt` (2026-12-09) — két rész (a telepítő listája; gyakorló módban gyors spec és terv), a kérdések lezárva, a validálásra vár
 > **Branch:** `improve-list37`
 >
 > **A cél** (a Felhasználó, 2026-12-09): *„mikor telepítünk a ./install.sh -val, akkor nézze meg hogy volt e korábbi
@@ -12,6 +12,10 @@
 > A 2-es pontban pipálós fa (all → projekt → ágens, a verzióval és a telepítési beállításokkal, a gyakorló mód
 > pirossal); a 3-as pontban egy ágens választása vagy *„nem látom a listán, megadom a projekt útvonalat”*. A
 > `--training-mode` az 1-es és a 3-as pontra hat, a 2-esre nem. Kiindulás: `main` `0c974e2`.
+>
+> **A második cél** (a Felhasználó, 2026-12-09, *„ebben a körben”*): *„training módban a spec és a plan írást is fel
+> kell gyorsítani drasztikusan”*. A kimaradó részekről: *„látszódjon a spec-ben és a plan-ben hogy mi az ami
+> hiányzik, legyen ott egy üres táblázat és legyen odaírva, hogy gyakorló módban nincs használva”*.
 
 ## 1. A kör hatóköre
 
@@ -24,13 +28,17 @@
 - a 3-as pont: egy ágens választása, a beállításai alapértékként; vagy előtöltés nélküli útvonal (`L37-D9`);
 - a nem interaktív `--update-all` (`L37-D10`);
 - az `install.ps1` ugyanígy, egy közös Python segéddel (`L37-D11`);
-- tesztek (T0, bats, Pester), dokumentáció mindkét nyelven.
+- tesztek (T0, bats, Pester), dokumentáció mindkét nyelven;
+- **gyakorló módban a spec és a terv** (`02`, `03a`, `03b`, `04`, és a `/as-quick-flow` spec- és terv-része): a modell
+  dönt a kérdésekben, rövid gyakorló utasítás, a kimaradó szakasz üres táblával és felirattal, megerősítés nélküli
+  zárás, a gépi kapu gyakorló profilja (`L37-D13`–`L37-D20`).
 
 **Nincs benne:**
 - a pluginok külön frissítése (`install-plugin.sh`): a keret újratelepítése ma is újratelepíti a regisztrált
   pluginokat (`docs/hu/upgrade.md` táblája) — ez marad;
 - a gép átfésülése korábbi telepítések után (`Q2`: a lista az utolsó útvonalból indul és gyűlik);
-- kiadás-kezelés (melyik verzióra frissít): a telepítő klónjának mostani állapota a forrás, mint ma.
+- kiadás-kezelés (melyik verzióra frissít): a telepítő klónjának mostani állapota a forrás, mint ma;
+- gyakorló módban a forrás-pontok és a modell nem változik (`Q15`, `Q17`); a négy fázis nem fut össze (`Q14`).
 
 ## 2. A mért állapot (2026-12-09, `main` `0c974e2`)
 
@@ -89,6 +97,37 @@
 
 Lásd a 9. szakaszt.
 
+### 2.8 A spec és a terv fázisai ma (gyakorló módban is)
+
+- Az utasítások (hu): `02-write-spec.md` 471, `03a-write-code-plan.md` 743, `03b-write-test-plan.md` 828,
+  `04-write-tasks.md` 369, `quick-flow.md` 301 sor; plusz a beemelt blokkok (`shared-hu/quality-check-spec.md` 72,
+  `-plan-code.md` 83, `-plan-test.md` 66, `-tasks.md` 76 sor). Gyakorló módban csak a figyelmeztető fejléc
+  (`INCLUDE-TRAINING:shared/training-banner.md`, pl. `02-write-spec.md:36`) különbözik.
+- A gyakorló változatok mechanizmusa: `install-helper.py:267` `TRAINING_SKILLS = ("05-analyze.md", "07-validate.md",
+  "validate-quick-flow.md")`; a `skill_files` (`:270–`) a `skills-<nyelv>/training/` azonos nevű fájljával cserél,
+  hiányzó gyakorló fájlnál megáll. A `prompts/skills-{hu,en}/training/` ma három fájl.
+- **A kérdések:** `shared-hu/questions.md` *questions-round*: körönként ≤ 5 kérdés, a többi feltevésként tételes
+  jóváhagyásra; *„kemény plafon nincs”*; *„Kérdést csak a felhasználó zár le”*. A `02` iterációs szabályai
+  (`02-write-spec.md:406–421`): a kérdés-kör, a feltevések (`1/b`), a megerősítés (`5.`) a státuszváltás előtt.
+  Példa a gyakorló kivételre: `shared-hu/training-setup.md` (a `00` gyakorló blokkja: a modell válaszol, a záró
+  üzenet felsorolja a döntéseit).
+- **A felderítés:** `03a-write-code-plan.md:287–289` — a tervezés előtt az `as-researcher` subagent a projekt teljes
+  dokumentációját felkutatja.
+- **A fázison belüli ellenőrzések:** `03a` *Validációs ciklusok* (`:601–612`), `03b` két validációs lista
+  (`:686–725`; TC1/a önhordóság, regressziós hatás, negatív esetek, smoke), a minőségellenőrzés (`quality-check-*`)
+  és a review-pontok (`spec_review`, `plan_code_review`, `plan_test_review`).
+- **A gépi kapu** (`prompts/scripts/analyze-gate-check.py`, 5169 sor): a `03a` lezárása `--plan-code-only`
+  (`03a:693–`), a `03b` `--plan-only` (`03b:778–`), a `04` teljes módban (`04:320–`), a `02` `--paths-only`,
+  `--temp-only` (bélyeg nélkül a `phase-commit.py --phase 02` megáll: `02:421`). Kötelező táblák:
+  `REQUIRED_PLAN_TABLES` (`:325–330`: `spec_coverage`, `reverse_coverage`, `environment_coords`, `machine_run_table`),
+  `REQUIRED_PLAN_CODE_TABLES` (`:336–339`), `REQUIRED_TASKS_TABLES` (`:340–342`: `plan_coverage`); szabályok többek közt
+  `P1`–`P5`, `S1`–`S3`, `SC2`, `SC3`, `TS1`–`TS8`, `TA1`, `TI1`, `TI2`, `PH1`–`PH3`, `TP4/b`, `HT1`–`HT3`, `SRC1`, `WY1`.
+  A kapu ma **nem** tud a gyakorló módról (`grep training` → nincs találat); a gyakorló módot a
+  `training_banner.training_mode()` olvassa a napló `training_mode` mezőjéből (`phase-commit.py:823–835`).
+- A gyakorló `05-analyze` is a teljes kapuval indul (`skills-hu/training/05-analyze.md:212`).
+- A 33-as kör tanulsága (`meta-improve-history-hu.md`, list33): *mi hagyható el, azt a következő fázis kapuja dönti
+  el — a specifikációkor mérni kell*. A szabályonkénti mérés a `P6` első lépése (8. szakasz).
+
 ## 3. Döntések
 
 - **`L37-D1` — a lista: csak útvonalak, a klón `history` fájljában** (`Q3`). A gitignore-olt `history` új formája:
@@ -134,6 +173,37 @@ Lásd a 9. szakaszt.
   egy környezeti változóval kapcsolják ki (`ALESPEC_NO_HISTORY=1`); a tesztfuttatók ezt beállítják, és egy T0-eset
   méri, hogy a valódi `history` nem változik.
 
+- **`L37-D13` — gyakorló módban a modell dönt a kérdésekben** (`Q12`). A `02`, `03a`, `03b`, `04` és a quick-flow
+  gyakorló változatában nincs kérdezési kör és nincs feltevés-jóváhagyás: a modell a javaslatát döntésként írja be
+  (a `*-questions.md`-ben `[x]`, `→ a modell döntése (gyakorló mód)` jelöléssel), és a fázis záró üzenete
+  felsorolja a saját döntéseit — a `shared/training-setup.md` mintájára. Megállás csak a kapu és a megállási
+  szabályok szerint.
+- **`L37-D14` — rövid gyakorló utasítás** (`Q13`). A `02-write-spec.md`, `03a-write-code-plan.md`,
+  `03b-write-test-plan.md`, `04-write-tasks.md` és `quick-flow.md` gyakorló változata a `prompts/skills-{hu,en}/training/`
+  mappában (a `TRAINING_SKILLS` bővül); ugyanaz a név, frontmatter, INCLUDE-lánc, a figyelmeztető fejléc. Benne csak
+  az marad, amit a gépi kapu gyakorló profilja (`L37-D18`) és a későbbi fázisok megkövetelnek.
+- **`L37-D15` — a kimaradó szakasz látszik** (`Q13`). Minden kötelező szakasz/tábla, amely gyakorló módban nem kell,
+  a dokumentumban a helyén marad: a fejléc és egy üres táblázat (a rendes oszlopokkal), alatta egy sor:
+  *„Gyakorló módban nincs használva.”* (en: *„Not used in training mode.”*) — a jelölés szövege a nyelvi fájlból,
+  egy kulccsal, hogy a kapu felismerje.
+- **`L37-D16` — megerősítés nélküli zárás, a négy fázis marad** (`Q14`). A fázis a kapu után kérdés nélkül zár
+  (státusz, bélyeg, fázis-commit, átadó fájl a mai módon), és kiírja a következő parancsot; a fázisok nem fűződnek
+  össze.
+- **`L37-D17` — kimarad a felderítés és a minőségellenőrző lista** (`Q16`). Az `as-researcher` teljes
+  dokumentáció-felderítése és a `quality-check-*` / *Validációs ciklusok* listák gyakorló módban nem futnak. Marad: a
+  gépi kapu (gyakorló profillal), a review-pontok és a forrás-pontok (`Q15`), ha van rájuk példány.
+- **`L37-D18` — a gépi kapu gyakorló profilja** (`Q19`). Az `analyze-gate-check.py` gyakorló telepítésben (a napló
+  `training_mode`-ja, a `training_banner` olvasójával) a `L37-D15` jelölésű üres táblát elfogadja, és csak a
+  megtartott szabályokat méri; rendes telepítésben semmi nem változik. Hogy melyik szabály marad, azt a `P6` első
+  lépése szabályonként méri: marad, amire egy későbbi fázis vagy script épít (a mérés kiindulópontja: a `[P-…]`
+  azonosítók — `P1`; a `TS-` / `TC-` azonosítók és névtér — `TI1`; a gépi futtatási tábla — `machine_run_table`,
+  `PH1`, mert a `run-tests.py` futtatja; a feladatok terv-hivatkozása és a `plan_coverage` — a `04`; a `02` két
+  bélyeg-módja); a mérés eredménye tételesen a Naplóba és a kapu kódjába. A gyakorló `05-analyze` ugyanezzel a
+  profillal fut.
+- **`L37-D19` — a forrás-pontok és a modell nem változik** (`Q15`, `Q17`).
+- **`L37-D20` — a quick-flow ugyanígy** (`Q18`): a gyakorló `quick-flow.md` 1. és 2. fázisa a `L37-D13`–`D17`
+  szerint; a `validate-quick-flow` gyakorló változata már ma rövid.
+
 ## 4. Kérdések
 
 | # | kérdés | válasz (a Felhasználó, 2026-12-09) | hová |
@@ -149,6 +219,14 @@ Lásd a 9. szakaszt.
 | `Q9` | a fa vezérlése | Esc / `b` vissza, `q` kilép, súgósor | `L37-D5` |
 | `Q10` | a `--path`-szal indított telepítés a listára kerül-e | igen, minden; a tesztek kikapcsolják | `L37-D12` |
 | `Q11` | mi számít korábbi telepítésnek | a listán van legalább egy élő projekt | `L37-D4` |
+| `Q12` | gyakorló módban a spec / terv kérdései | a modell dönt, a végén felsorolja | `L37-D13` |
+| `Q13` | rövid gyakorló utasítás a `02`–`04`-re | igen — *„de látszódjon … mi az ami hiányzik, … üres táblázat … gyakorló módban nincs használva”* | `L37-D14`, `L37-D15` |
+| `Q14` | egy menet vagy négy fázis | marad négy fázis, a megerősítés kimarad | `L37-D16` |
+| `Q15` | a forrás-pontok gyakorló módban | futnak, mint eddig | `L37-D17`, `L37-D19` |
+| `Q16` | felderítés, minőségellenőrzés, review-pont | csak a gépi kapu marad (és a review-pont, ha van példány) | `L37-D17` |
+| `Q17` | gyorsabb modell | nem, marad | `L37-D19` |
+| `Q18` | a quick-flow is | igen, ugyanaz a szabály | `L37-D20` |
+| `Q19` | a gépi kapu gyakorló módban | gyakorló profil: a jelölt üres táblát elfogadja, csak a megtartott szabályokat méri | `L37-D18` |
 
 ## 5. Végrehajtási csomagok
 
@@ -158,7 +236,11 @@ Lásd a 9. szakaszt.
 | `P2` | `install.sh`: a nyitó kérdés, a 2-es fa (billentyűk), a tömeges futás összesítéssel, a 3-as választás és az alapértékek, `--update-all`, a `history` írása minden telepítésnél és az `--uninstall`-nál | `L37-D4`–`D6`, `D8`–`D10`, `D12` |
 | `P3` | `install.ps1` ugyanígy (`-UpdateAll`) | `L37-D11` |
 | `P4` | tesztek: T0 (a segéd alparancsai, a `history` átalakítása, a felderítés fixture-projekteken, a valódi `history` érintetlen), bats és Pester (a menü, `--update-all`); a tesztfuttatók `ALESPEC_NO_HISTORY=1` | `L37-D12` |
-| `P5` | dokumentáció (9. szakasz), `ale-spec-directory-structure.md`, `framework-development.md:156` | — |
+| `P5` | dokumentáció (9. szakasz, a telepítő sorai), `ale-spec-directory-structure.md`, `framework-development.md:156` | — |
+| `P6` | `analyze-gate-check.py` gyakorló profil: előbb a szabályonkénti mérés (melyikre épít későbbi fázis vagy script — a Naplóba), utána a profil (a jelölés felismerése, a megtartott szabályok); a jelölés kulcsa a nyelvi fájlokban | `L37-D15`, `L37-D18` |
+| `P7` | a gyakorló utasítások: `training/02-write-spec.md`, `03a-write-code-plan.md`, `03b-write-test-plan.md`, `04-write-tasks.md`, `quick-flow.md` — hu és en; a `TRAINING_SKILLS` bővítése; a gyakorló kérdés-szabály (a `training-setup.md` mintájára, közös blokkban) | `L37-D13`, `D14`, `D16`, `D17`, `D20` |
+| `P8` | tesztek: T0 a kapu gyakorló profiljára (jelölt üres tábla gyakorló telepítésben PASS, rendesben FAIL; a megtartott szabályok gyakorló módban is buknak), a `training-mode/<platform>` esetek a kilenc gyakorló fájllal, a T1′ gyakorló fa; a nyelvi paritás | `L37-D13`–`D20` |
+| `P9` | dokumentáció a gyakorló módról (9. szakasz, a gyakorló sorai) | — |
 
 ## 6. Elfogadási próbák
 
@@ -176,6 +258,12 @@ Lásd a 9. szakaszt.
   az utolsó ágens után leveszi.
 - `E9` — üres lista (vagy csak törölt) → nincs nyitó kérdés, a telepítés a mai módon.
 - `E10` — `install.ps1` ugyanezekre (Pester); a T0 végén a valódi `history` változatlan.
+- `E11` — gyakorló telepítés: a `02`, `03a`, `03b`, `04`, `quick-flow` a `training/` változattal települ (hu, en); rendes telepítésben a teljes.
+- `E12` — gyakorló telepítésben egy `L37-D15` jelölésű üres kötelező tábla a kapun átmegy; ugyanez rendes telepítésben `exit 1`.
+- `E13` — gyakorló telepítésben egy megtartott szabály hibája (pl. hiányzó `[P-…]` hivatkozás a `tasks.md`-ben, hiányzó gépi futtatási tábla) `exit 1`.
+- `E14` — a gyakorló fázisfájlokban nincs kérdezési kör és megerősítés-kérés (grep), van a döntések felsorolása és a következő parancs.
+- `E15` — a gyakorló utasítások hossza: mindegyik legfeljebb a teljes változat fele (a mérés a Naplóba); a szám a `P7` után rögzítve.
+- `E16` — élő próba (a Felhasználóval, gyakorló telepítésen): a `02` → `04` egy ciklusban kérdés nélkül végigmegy; a fázisonkénti idő a Naplóba, összevetve a teljes változat idejével.
 
 ### 6.1 Tesztelés
 
@@ -196,10 +284,17 @@ kimenete (2026-12-09): rétegek T0, T1, T1′; mátrix (T0, T1): 6 platform × 2
 - 2026-12-09 — Felvétel: a cél és a döntések a Felhasználóval egyeztetve (`Q1`–`Q11`, egyenként); a mérés
   szerint a gyakorló mód már a naplóban van, az SDD-mód és a CI-ágens a `.ci/` fájlokból kiolvasható, így új
   naplómező nem kell (2.3).
+- 2026-12-09 — Specifikáció: a Felhasználó a gyakorló mód gyors spec- és terv-írását ebbe a körbe tette (*„ebben a
+  körben”*); `Q12`–`Q19` egyenként, a mérés a 2.8-ban. A mérés szerint a „csak a gépi kapu marad” és a „csak az
+  marad, amit a kapuk megkövetelnek” döntés a mai kapuval összeakad (négy kötelező tábla, sok szabály) — ebből a
+  `Q19`: a kapu gyakorló profilt kap.
 
 ## 8. Végrehajtási utasítás
 
-- Sorrend: `P1` → `P2` → `P3` → `P4` → `P5`; csomagonként egy commit (`feat|fix|docs: improve-list37 Pk — …`).
+- Sorrend: `P1` → `P2` → `P3` → `P4` → `P5` (a telepítő), majd `P6` → `P7` → `P8` → `P9` (a gyakorló spec és terv);
+  csomagonként egy commit (`feat|fix|docs: improve-list37 Pk — …`). A két rész független; a `P6` mérése előbb is jöhet.
+- A `P6` első lépése a szabályonkénti mérés; ha egy szabályról nem dönthető el, épít-e rá későbbi fázis, a
+  Felhasználó dönt (megállás).
 - A `P2` és a `P3` a `P1` alparancsaira épül; a `P4` T0-esetei a `P1` commitjával együtt is jöhetnek.
 - Élő próba (a Felhasználó gépén, interaktív terminál) a `P3` után: a fa billentyűi Linuxon és Windowson.
 - Megállás: ha a felderítés egy valódi projektben a mérttől eltérő naplót talál (pl. más séma), a Felhasználó dönt.
@@ -221,3 +316,10 @@ Mérve (`grep -rn` a `history`, `LAST_PROJECT_PATH`, „legutóbbi célmappa” 
 | `README.md`, `README-HU.md` | — | nem érintett (mérve: a telepítés parancsa nem változik) | — |
 | `improvements/meta-improve-prompts.md` | — | nem érintett (mérve: a `history`-t nem írja le) | — |
 | `docs/{hu,en}/centralized-ci.md`, `plugins.md` | — | nem érintett (mérve: a „history” / „legutóbbi” találatok a git-előzményre és a plugin-példányra vonatkoznak) | — |
+| `docs/hu/installation.md`, `docs/en/installation.md` | `:61` (a `--training-mode` sora), *Gyakorló mód* (`:86–`) | a gyakorló változatok listája a `02`–`04`-gyel és a quick-flow-val; a modell dönt, a jelölt üres táblák, megerősítés nélküli zárás | `L37-D13`–`D17`, `D20` |
+| `docs/hu/quick-start.md`, `docs/en/quick-start.md` | *Gyakorló telepítés* (`:19–34`) | a felsorolás a spec / terv gyorsításával | `L37-D14` |
+| `docs/hu/lightweight-flow.md`, `docs/en/lightweight-flow.md` | `:142` (gyakorló telepítés) | a quick-flow spec- és terv-része gyakorló módban | `L37-D20` |
+| `docs/hu/quality-gates.md`, `docs/en/quality-gates.md` | a gépi kapu leírása | a gyakorló profil (a jelölt üres tábla, a megtartott szabályok) | `L37-D18` |
+| `docs/hu/alespec-sdlc.md`, `docs/en/alespec-sdlc.md` | `:19` (gyakorló telepítés) | egy mondat a spec / terv fázisokról | `L37-D13` |
+| `docs/{hu,en}/cycle-artifacts.md` | a spec / plan szakaszai | a „Gyakorló módban nincs használva” jelölés | `L37-D15` |
+| `docs/{hu,en}/concepts.md`, `conventions.md`, `troubleshooting.md`, `upgrade.md`, `centralized-ci.md` | — | a gyakorló mód említése nem a spec / terv fázisról szól — nem érintett (mérve) | — |

@@ -1,4 +1,4 @@
-# `improve-list37` — a telepítő ismeri a gépen lévő telepítéseket: feladatlista és állapot
+# `improve-list37` — a telepítő ismeri a gépen lévő telepítéseket; gyakorló módban gyors spec és terv: feladatlista és állapot
 
 > Az `improvements/improvement-cycles/improve-list37.md` tételeinek állapota. `[x]` = kész, `[ ]` = hátra van.
 > Branch: `improve-list37` (a `main` `0c974e2`-ről). A végrehajtás csak validálás után, a Felhasználó jelére indul.
@@ -20,6 +20,14 @@
 - [x] `Q9` — Esc / `b` vissza, `q` kilép
 - [x] `Q10` — a `--path`-szal indított is a listára kerül
 - [x] `Q11` — korábbi telepítés = élő projekt a listán
+- [x] `Q12` — gyakorló módban a modell dönt a kérdésekben
+- [x] `Q13` — rövid gyakorló utasítás, a kimaradó szakasz üres táblával és felirattal
+- [x] `Q14` — marad négy fázis, megerősítés nélkül
+- [x] `Q15` — a forrás-pontok futnak
+- [x] `Q16` — csak a gépi kapu (és a review-pont, ha van példány)
+- [x] `Q17` — a modell marad
+- [x] `Q18` — a quick-flow is
+- [x] `Q19` — a gépi kapu gyakorló profilja
 - [ ] validálás (`/asdev-validate-improvement improve-list37`)
 
 ## C. Végrehajtás
@@ -28,7 +36,11 @@
 - [ ] `P2` — `install.sh`: a nyitó kérdés, a 2-es fa, a 3-as választás, `--update-all`
 - [ ] `P3` — `install.ps1` ugyanígy
 - [ ] `P4` — tesztek (T0, bats, Pester), `ALESPEC_NO_HISTORY`
-- [ ] `P5` — dokumentáció
+- [ ] `P5` — dokumentáció (a telepítő)
+- [ ] `P6` — a gépi kapu gyakorló profilja (előbb a szabályonkénti mérés)
+- [ ] `P7` — a gyakorló utasítások: `02`, `03a`, `03b`, `04`, `quick-flow` (hu, en)
+- [ ] `P8` — tesztek (a kapu profilja, a gyakorló telepítés, T1′)
+- [ ] `P9` — dokumentáció (a gyakorló mód)
 - [ ] a keret-teszt (`--auto --plan`) zöld, a Naplóba
 
 ## D. Beolvasztás
