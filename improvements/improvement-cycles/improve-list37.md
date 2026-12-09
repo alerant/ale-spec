@@ -1,6 +1,6 @@
-# `list37` — a telepítő ismeri a gépen lévő telepítéseket; gyakorló módban gyors spec és terv
+# `list37` — a telepítő ismeri a gépen lévő telepítéseket; gyakorló módban gyors spec és terv; a deploy nem kötelező, enyhébb TLS
 
-> **Állapot:** `Specifikáció alatt` (2026-12-09) — két rész (a telepítő listája; gyakorló módban gyors spec és terv), a kérdések lezárva, a validálásra vár
+> **Állapot:** `Specifikáció alatt` (2026-12-09) — három rész (a telepítő listája; gyakorló módban gyors spec és terv; a deploy és a TLS enyhítése), a kérdések lezárva, a validálásra vár
 > **Branch:** `improve-list37`
 >
 > **A cél** (a Felhasználó, 2026-12-09): *„mikor telepítünk a ./install.sh -val, akkor nézze meg hogy volt e korábbi
@@ -16,6 +16,10 @@
 > **A második cél** (a Felhasználó, 2026-12-09, *„ebben a körben”*): *„training módban a spec és a plan írást is fel
 > kell gyorsítani drasztikusan”*. A kimaradó részekről: *„látszódjon a spec-ben és a plan-ben hogy mi az ami
 > hiányzik, legyen ott egy üres táblázat és legyen odaírva, hogy gyakorló módban nincs használva”*.
+>
+> **A harmadik cél** (a Felhasználó, 2026-12-09, a 37-es körbe téve): *„ne akarjon feltétlen a dev-re telepíteni, ez
+> most nagyon bele van drótozva és a TLS használat se legyen olyan szigorú mint most”*. A gondot mind a négy mért pont
+> okozta: a ciklusonkénti deploy-kérdés, a terv deploy-részei, a ciklusvég deployja (`09`) és a TLS-szabályok.
 
 ## 1. A kör hatóköre
 
@@ -38,7 +42,13 @@
   pluginokat (`docs/hu/upgrade.md` táblája) — ez marad;
 - a gép átfésülése korábbi telepítések után (`Q2`: a lista az utolsó útvonalból indul és gyűlik);
 - kiadás-kezelés (melyik verzióra frissít): a telepítő klónjának mostani állapota a forrás, mint ma;
-- gyakorló módban a forrás-pontok és a modell nem változik (`Q15`, `Q17`); a négy fázis nem fut össze (`Q14`).
+- gyakorló módban a forrás-pontok és a modell nem változik (`Q15`, `Q17`); a négy fázis nem fut össze (`Q14`);
+- a deploy és a TLS részben: a deploy-lánc maga (3/b–3/e lépések, a deploy-szakasz mezői) és a TLS-tábla oszlopai
+  nem változnak — csak az alapértékek, a kötelezőség és a súlyosság.
+
+**Benne még (harmadik rész):** a deploy alapból kimarad, a terv deploy-részei és a koordináta-tábla csak ha kell, a
+`09` deployja ciklusonként választható, a „HTTPS mindenhol” alapból `nem` és kérdezve, a TLS-tesztek javaslatként, a
+meglévő projektek frissítése egyszer rákérdez (`L37-D23`–`L37-D29`).
 
 ## 2. A mért állapot (2026-12-09, `main` `0c974e2`)
 
@@ -148,6 +158,32 @@ subagent a `plan.md` szakaszait (környezeti koordináták, e2e-infrastruktúra,
 lista a `P6` mérése. A plugin-bemenet (`cycle.scenarios`: `doc_parsers.ts_scenarios`) a `testmo` `cases` módjának
 forrása.
 
+### 2.10 A deploy és a TLS ma (2026-12-09)
+
+- **A deploy-állapot alapértéke** (`prompts/scripts/setup-engine.py:669–671`): `not-needed`, ha van PR-feladás,
+  egyébként `undecided`; az értékek `undecided` · `not-needed` · `needed` · `planned` · `ready` (`:712`), nyitott:
+  `undecided`, `needed`, `planned` (`:714`). A `dev_deploy_validate` alapértéke `undecided` (`:708–709`). A projektben
+  talált deploy-fájlok (`DEPLOY_GLOBS`, `:285`) a `deploy_conditions` ajánlásába kerülnek.
+- **A ciklusonkénti kérdés:** `02-write-spec.md:410` (1/c) — nyitott deploy-állapotnál az első kérdezési körbe
+  felvesz egy kérdést (*„A deploy még nincs kész … Foglalkozzon-e vele ez a ciklus?”*).
+- **A `09`:** a deploy-állapot dönt (`09-merge-deploy-test.md:171–176`): `ready` → a 3/a–3/e (megerősítés, deploy,
+  health-check, dev-teszt, riport-kapu) mindig fut; nyitott állapotnál kimarad, a záró üzenet javasolja megépíteni;
+  `not-needed` → kimarad. A `run-tests.py` `dev_deploy_decision` (`:1847–1880`) a validálás dev-deployját a
+  `dev_deploy_validate` és az útvonal szerint hagyja ki.
+- **A terv deploy-részei:** a `03a` *Telepítés* alszakasza (`03a-write-code-plan.md:340–`) — a „Telepítést érint” mező
+  kötelező, ha a projekt kezeli a telepítést, a „Telepítés kipróbálása” mező megírása előtt a fázis kérdez; a kapu
+  `DA1`–`DA4` (`analyze-gate-check.py:1488–1700`). A **koordináta-tábla** (`environment_coords`, KO1) minden tervben
+  kötelező (`REQUIRED_PLAN_TABLES`, `REQUIRED_PLAN_CODE_TABLES`: `:325–339`); olvassa még a `ds22-gate-check.py` (2.9).
+- **A TLS:** a „HTTPS mindenhol” rögzített alapérték, kérdés nélkül `igen` (`setup-engine.py:595` `FIXED_DEFAULTS`,
+  `:686`). A kapu (`analyze-gate-check.py:1819–1900`): **HT1** — `igen` mellett a terv minden `http://` címe `Must fix`,
+  ha nincs a két kivétel-listán; **HT2** — a TLS-kapcsolatok táblája `igen` mellett mindig kötelező (`nem` mellett, ha a
+  tervben `https://` cím áll), minden `https://` cél egy sorban, **nincs üres cella**; **HT3** — soronként pozitív és
+  negatív `TS-NN`.
+- **A dokumentáció** (`grep -rln "HTTPS mindenhol\|HTTPS everywhere"`): `lightweight-flow`, `full-flow`,
+  `cycle-artifacts`, `skills-and-agents`, `conventions`, `quality-gates` (hu, en); `grep -rln undecided`: `existing-project`,
+  `full-flow`, `upgrade`, `conventions`, `alespec-sdlc`, `skills-and-agents`, `self-healing-loops`, `troubleshooting`,
+  `quality-gates`, `centralized-ci` (hu, en).
+
 ## 3. Döntések
 
 - **`L37-D1` — a lista: csak útvonalak, a klón `history` fájljában** (`Q3`). A gitignore-olt `history` új formája:
@@ -236,6 +272,32 @@ forrása.
   <mi történik helyette>”*). A jelölés felismerése egy helyen, a `doc_parsers`-ben (a közös olvasó), a többi onnan
   kérdezi. A `P6` mérése olvasónként dönt (marad / gyakorló alapérték), a Naplóba.
 
+- **`L37-D23` — alapból nincs deploy** (`Q22`). A projekt-beállítás deploy-állapotának alapértéke `not-needed`
+  (indokkal: *„a ciklus helyben validál, nincs távoli deploy”*), a `dev_deploy_validate`-é `no`; ha a projektben
+  deploy-fájl van (`DEPLOY_GLOBS`), az ajánlás szövege megnevezi, de az alap marad. Bekapcsolni a beállításban vagy
+  később a `/as-project-setup deploy`-jal lehet. Ennek nyomán: a `02` 1/c kérdése csak nyitott állapotnál (`needed`,
+  `planned`) jön — `undecided` új beállításban nem keletkezik; a `09` `not-needed`-nél nem javasol semmit.
+- **`L37-D24` — a terv deploy-része csak deployjal, a koordináta-tábla csak ha kell** (`Q23`). Deploy nélkül (`not-needed`)
+  a *Telepítés* alszakasz (Telepítést érint, kipróbálás, `DA1`–`DA4`) nem íródik és nem mérődik. A koordináta-tábla
+  (KO1) csak akkor kötelező, ha a ciklus futtat valamit címmel (integrációs / e2e teszt, szolgáltatás — a gépi tábla
+  vagy a tervezett tesztek alapján, a kapu méri); egyébként egy sor: *„nincs futó környezet ebben a ciklusban”*
+  (nyelvi kulcs), amit a kapu és a 2.9 olvasói elfogadnak.
+- **`L37-D25` — a `09` deployja ciklusonként választható** (`Q24`). `ready` deploy mellett a 3/a megerősítés három utat
+  kínál: *deploy + dev-teszt* · *merge deploy nélkül* (indokkal; a záró üzenet kimondja a maradék kockázatot) ·
+  *megállás*. Az ajánlás a terv „Telepítést érint” mezőjéből: `igen` → deploy, `nem` → deploy nélkül is mehet. A
+  döntés a riportba és a ciklus naplójába kerül.
+- **`L37-D26` — „HTTPS mindenhol”: alapból `nem`, kérdezve** (`Q25`). Kikerül a `FIXED_DEFAULTS`-ból; a beállítás
+  megkérdezi, `nem` ajánlással (*„helyi fejlesztésnél a http elfogadott”*). `nem` mellett a HT1 nem fut.
+- **`L37-D27` — a TLS-tábla marad, a tesztek javaslatként** (`Q26`). A TLS-kapcsolatok táblája ott kötelező, ahol ma
+  (`igen`, vagy a tervben `https://` cím), de a nem releváns cella lehet üres / `—`; a HT3 (soronként pozitív és
+  negatív teszt) `Must fix` helyett `Suggested`.
+- **`L37-D28` — a meglévő projektek** (`Q27`). A `/as-project-setup update` és a `./alespec setup` a meglévő
+  `conventions.md`-ben az `undecided` deploy-állapotot `not-needed` ajánlással, a „HTTPS mindenhol”-t `nem` ajánlással
+  egyszer elé teszi; csendben semmi nem változik. A formátum-verzió csak akkor lép, ha a mérés szerint mező változik.
+- **`L37-D29` — egy körben a többivel** (`Q28`). A gyakorló kapu-profil (`P6`) és ez a rész ugyanazokat a szabályokat
+  (KO1, `DA*`, `HT*`) érinti: a `P6` mérése már az új kötelezőséget veszi alapul, ezért a harmadik rész csomagjai
+  (`P10`–`P13`) a `P6` **előtt** futnak.
+
 ## 4. Kérdések
 
 | # | kérdés | válasz (a Felhasználó, 2026-12-09) | hová |
@@ -261,6 +323,13 @@ forrása.
 | `Q19` | a gépi kapu gyakorló módban | gyakorló profil: a jelölt üres táblát elfogadja, csak a megtartott szabályokat méri | `L37-D18` |
 | `Q20` | a gyakorló `05` kérdései | a modell dönt (a javasolt tételek, a fixer kérdései); az írási határ kérdése marad | `L37-D21` |
 | `Q21` | a hiányos dokumentum a későbbi lépésekben | *„fontos, hogy sehol se akadjon fent semmi a hiányos doksik miatt”* | `L37-D22` |
+| `Q22` | a deploy alapállapota | alapból nincs deploy (`not-needed`) | `L37-D23` |
+| `Q23` | a terv deploy-részei deploy nélkül | csak ha kell: a telepítési rész deployjal, a koordináta-tábla ha a ciklus címmel futtat | `L37-D24` |
+| `Q24` | a `09` deployja `ready` mellett | ciklusonként választható | `L37-D25` |
+| `Q25` | „HTTPS mindenhol” alapértéke | `nem`, kérdezve | `L37-D26` |
+| `Q26` | a TLS-szigor | a tábla marad, a tesztek javaslatként | `L37-D27` |
+| `Q27` | a meglévő projektek | a frissítés egyszer rákérdez | `L37-D28` |
+| `Q28` | melyik körbe | ebbe (37) | `L37-D29` |
 
 ## 5. Végrehajtási csomagok
 
@@ -275,6 +344,10 @@ forrása.
 | `P7` | a gyakorló utasítások: `training/02-write-spec.md`, `03a-write-code-plan.md`, `03b-write-test-plan.md`, `04-write-tasks.md`, `quick-flow.md` — hu és en; a `TRAINING_SKILLS` bővítése; a gyakorló kérdés-szabály (a `training-setup.md` mintájára, közös blokkban); a gyakorló `05-analyze` és — ha a `P6` mérése szerint kell — a gyakorló `07-validate` / `validate-quick-flow` igazítása | `L37-D13`, `D14`, `D16`, `D17`, `D20`, `D21`, `D22` |
 | `P8` | tesztek: T0 a kapu gyakorló profiljára (jelölt üres tábla gyakorló telepítésben PASS, rendesben FAIL; a megtartott szabályok gyakorló módban is buknak); egy gyakorló mintaciklus (`tests/t0-data/`), amelyen a 2.9 minden scriptje végigmegy elakadás nélkül; a `training-mode/<platform>` esetek a gyakorló fájlokkal, a T1′ gyakorló fa; a nyelvi paritás | `L37-D13`–`D22` |
 | `P9` | dokumentáció a gyakorló módról (9. szakasz, a gyakorló sorai) | — |
+| `P10` | a beállítás: `setup-engine.py` (deploy `not-needed`, `dev_deploy_validate` `no`, a `https` kérdés `nem` ajánlással, ki a `FIXED_DEFAULTS`-ból), a frissítés egyszeri kérdései a meglévő `conventions.md`-re; a `00` skill (hu, en) | `L37-D23`, `D26`, `D28` |
+| `P11` | a terv és a kapu: `03a` / `03b` (hu, en; a gyakorló változatok a `P7`-ben), `analyze-gate-check.py` — a *Telepítés* rész és `DA*` csak deployjal, a KO1 feltételes, a „nincs futó környezet” sor; a HT2 üres cellája, a HT3 `Suggested`; a 2.9 olvasói (`ds22-gate-check.py`, `doc_parsers`) a feltételes koordináta-táblára; a `02` 1/c | `L37-D24`, `D27` |
+| `P12` | a `09` (hu, en): a 3/a három útja, az ajánlás a tervből, a döntés nyoma; a `run-tests.py` / `round_report` ahol a döntést olvassa | `L37-D25` |
+| `P13` | tesztek és dokumentáció a harmadik részhez (9. szakasz, a deploy / TLS sorai); a T0 meglévő `HT*`, `DA*`, KO1, setup-esetei az új alapokra | `L37-D23`–`D28` |
 
 ## 6. Elfogadási próbák
 
@@ -300,6 +373,11 @@ forrása.
 - `E16` — élő próba (a Felhasználóval, gyakorló telepítésen): egy ciklus a `02`-től a `09`-ig a gyakorló fázisokkal — a `02` → `05` kérdés nélkül megy végig (csak az írási határ kérdezhet), és **egyik fázis és script sem áll meg, nem kérdez a „nincs használva” szakaszok miatt**; a fázisonkénti idő a Naplóba, összevetve a teljes változat idejével.
 - `E17` — T0: a gyakorló mintaciklus (minden kimaradó szakasz jelölve) a 2.9 minden scriptjén `exit 0` / a kiírt gyakorló sorral; ugyanez a mintaciklus rendes telepítésben a kapukon bukik.
 - `E18` — a gyakorló `05-analyze`-ban nincs kérdés a javasolt tételekről és a fixer kérdéseiről (grep), a riport felsorolja a modell döntéseit; az írási határ kérdése megvan.
+- `E19` — üres repón a beállítás: deploy `not-needed`, `dev_deploy_validate` `no`, a „HTTPS mindenhol” kérdezve, `nem` ajánlással; `undecided` nem keletkezik.
+- `E20` — `not-needed` projekt: a terv *Telepítés* része nélkül és a „nincs futó környezet” sorral a `03a` / `03b` / `04` kapuja `exit 0`; ugyanez integrációs teszttel, koordináta-tábla nélkül `exit 1`.
+- `E21` — „HTTPS mindenhol: nem” mellett `http://` cím nem `Must fix`; a TLS-tábla üres cellája elfogadott; egy TLS-sor teszt nélkül `Suggested`, nem `Must fix`.
+- `E22` — `ready` deploy mellett a `09` 3/a három utat kínál, a „deploy nélkül” út merge-ig megy, a maradék kockázat a záró üzenetben.
+- `E23` — meglévő `conventions.md` (`undecided`, `HTTPS mindenhol: igen`) → a frissítés a két ajánlást elé teszi; válasz nélkül nem változik semmi.
 
 ### 6.1 Tesztelés
 
@@ -325,10 +403,14 @@ kimenete (2026-12-09): rétegek T0, T1, T1′; mátrix (T0, T1): 6 platform × 2
   marad, amit a kapuk megkövetelnek” döntés a mai kapuval összeakad (négy kötelező tábla, sok szabály) — ebből a
   `Q19`: a kapu gyakorló profilt kap. Utána `Q20` (a gyakorló `05` sem kérdez) és `Q21` (*„sehol se akadjon fent
   semmi a hiányos doksik miatt”*): a 2.9 mérés a spec / terv szakaszainak minden olvasóját felsorolja.
+- 2026-12-09 — Specifikáció: a deploy és a TLS enyhítése a Felhasználó kérésére ebbe a körbe (`Q22`–`Q28`
+  egyenként); a mérés a 2.10-ben. A gondot mind a négy pont okozta (ciklusonkénti kérdés, a terv deploy-részei, a
+  `09` deployja, a TLS-szabályok).
 
 ## 8. Végrehajtási utasítás
 
-- Sorrend: `P1` → `P2` → `P3` → `P4` → `P5` (a telepítő), majd `P6` → `P7` → `P8` → `P9` (a gyakorló spec és terv);
+- Sorrend: `P1` → `P2` → `P3` → `P4` → `P5` (a telepítő), majd `P10` → `P11` → `P12` → `P13` (a deploy és a TLS),
+  végül `P6` → `P7` → `P8` → `P9` (a gyakorló spec és terv — a `P6` mérése már az új kötelezőséget veszi alapul);
   csomagonként egy commit (`feat|fix|docs: improve-list37 Pk — …`). A két rész független; a `P6` mérése előbb is jöhet.
 - A `P6` első lépése a szabályonkénti mérés; ha egy szabályról nem dönthető el, épít-e rá későbbi fázis, a
   Felhasználó dönt (megállás).
@@ -360,4 +442,9 @@ Mérve (`grep -rn` a `history`, `LAST_PROJECT_PATH`, „legutóbbi célmappa” 
 | `docs/hu/alespec-sdlc.md`, `docs/en/alespec-sdlc.md` | `:19` (gyakorló telepítés) | egy mondat a spec / terv fázisokról | `L37-D13` |
 | `docs/{hu,en}/cycle-artifacts.md` | a spec / plan szakaszai | a „Gyakorló módban nincs használva” jelölés, és hogy a későbbi lépések mit tesznek helyette | `L37-D15`, `L37-D22` |
 | `docs/hu/installation.md`, `docs/en/installation.md` | *Gyakorló mód* | a gyakorló `05` sem kérdez (az írási határ kivételével) | `L37-D21` |
-| `docs/{hu,en}/concepts.md`, `conventions.md`, `troubleshooting.md`, `upgrade.md`, `centralized-ci.md` | — | a gyakorló mód említése nem a spec / terv fázisról szól — nem érintett (mérve) | — |
+| `docs/{hu,en}/concepts.md`, `conventions.md`, `troubleshooting.md`, `upgrade.md`, `centralized-ci.md` | — | a gyakorló mód említése nem a spec / terv fázisról szól — nem érintett (mérve; a deploy / TLS sorai lent) | — |
+| `docs/{hu,en}/conventions.md` | a deploy-szakasz, a „HTTPS mindenhol” mező | az új alapértékek (`not-needed`, `nem`), a kérdezés | `L37-D23`, `D26` |
+| `docs/{hu,en}/quality-gates.md` | a HT1–HT3, DA1–DA4, KO1 leírása | a feltételes kötelezőség, a HT3 `Suggested`, az üres TLS-cella | `L37-D24`, `D27` |
+| `docs/{hu,en}/full-flow.md`, `alespec-sdlc.md`, `skills-and-agents.md` | a `09` leírása, a deploy említései | a `09` három útja, a deploy alapból kimarad | `L37-D23`, `D25` |
+| `docs/{hu,en}/cycle-artifacts.md`, `lightweight-flow.md` | a terv *Telepítés* és TLS-része, a „HTTPS mindenhol” | csak deployjal; a „nincs futó környezet” sor; a TLS-tesztek javaslatként | `L37-D24`, `D27` |
+| `docs/{hu,en}/existing-project.md`, `upgrade.md`, `troubleshooting.md`, `self-healing-loops.md`, `centralized-ci.md` | az `undecided` deploy említései | az új alap; a meglévő projekt frissítésének egyszeri kérdése (`upgrade.md` új sor) | `L37-D23`, `D28` |

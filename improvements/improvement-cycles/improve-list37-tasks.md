@@ -1,4 +1,4 @@
-# `improve-list37` — a telepítő ismeri a gépen lévő telepítéseket; gyakorló módban gyors spec és terv: feladatlista és állapot
+# `improve-list37` — a telepítő ismeri a gépen lévő telepítéseket; gyakorló módban gyors spec és terv; a deploy nem kötelező, enyhébb TLS: feladatlista és állapot
 
 > Az `improvements/improvement-cycles/improve-list37.md` tételeinek állapota. `[x]` = kész, `[ ]` = hátra van.
 > Branch: `improve-list37` (a `main` `0c974e2`-ről). A végrehajtás csak validálás után, a Felhasználó jelére indul.
@@ -30,6 +30,13 @@
 - [x] `Q19` — a gépi kapu gyakorló profilja
 - [x] `Q20` — a gyakorló `05` sem kérdez (az írási határ kivételével)
 - [x] `Q21` — sehol nem akad el semmi a hiányos dokumentumok miatt
+- [x] `Q22` — alapból nincs deploy
+- [x] `Q23` — a terv deploy-része csak deployjal, a koordináta-tábla ha kell
+- [x] `Q24` — a `09` deployja ciklusonként választható
+- [x] `Q25` — „HTTPS mindenhol” alapból `nem`, kérdezve
+- [x] `Q26` — a TLS-tábla marad, a tesztek javaslatként
+- [x] `Q27` — a meglévő projektek frissítése egyszer rákérdez
+- [x] `Q28` — ebbe a körbe
 - [ ] validálás (`/asdev-validate-improvement improve-list37`)
 
 ## C. Végrehajtás
@@ -43,6 +50,10 @@
 - [ ] `P7` — a gyakorló utasítások: `02`, `03a`, `03b`, `04`, `quick-flow` (hu, en)
 - [ ] `P8` — tesztek (a kapu profilja, a gyakorló telepítés, T1′)
 - [ ] `P9` — dokumentáció (a gyakorló mód)
+- [ ] `P10` — a beállítás: deploy és HTTPS alapértékek, a meglévők frissítése
+- [ ] `P11` — a terv és a kapu: feltételes deploy-rész és KO1, enyhébb TLS
+- [ ] `P12` — a `09` három útja
+- [ ] `P13` — tesztek és dokumentáció a deploy / TLS részhez
 - [ ] a keret-teszt (`--auto --plan`) zöld, a Naplóba
 
 ## D. Beolvasztás
