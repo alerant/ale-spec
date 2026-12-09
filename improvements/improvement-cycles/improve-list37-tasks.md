@@ -28,6 +28,8 @@
 - [x] `Q17` — a modell marad
 - [x] `Q18` — a quick-flow is
 - [x] `Q19` — a gépi kapu gyakorló profilja
+- [x] `Q20` — a gyakorló `05` sem kérdez (az írási határ kivételével)
+- [x] `Q21` — sehol nem akad el semmi a hiányos dokumentumok miatt
 - [ ] validálás (`/asdev-validate-improvement improve-list37`)
 
 ## C. Végrehajtás
@@ -37,7 +39,7 @@
 - [ ] `P3` — `install.ps1` ugyanígy
 - [ ] `P4` — tesztek (T0, bats, Pester), `ALESPEC_NO_HISTORY`
 - [ ] `P5` — dokumentáció (a telepítő)
-- [ ] `P6` — a gépi kapu gyakorló profilja (előbb a szabályonkénti mérés)
+- [ ] `P6` — a gyakorló profil: a kapu és minden olvasó (előbb a mérés)
 - [ ] `P7` — a gyakorló utasítások: `02`, `03a`, `03b`, `04`, `quick-flow` (hu, en)
 - [ ] `P8` — tesztek (a kapu profilja, a gyakorló telepítés, T1′)
 - [ ] `P9` — dokumentáció (a gyakorló mód)

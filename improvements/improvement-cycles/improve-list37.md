@@ -128,6 +128,26 @@ Lásd a 9. szakaszt.
 - A 33-as kör tanulsága (`meta-improve-history-hu.md`, list33): *mi hagyható el, azt a következő fázis kapuja dönti
   el — a specifikációkor mérni kell*. A szabályonkénti mérés a `P6` első lépése (8. szakasz).
 
+### 2.9 Ki olvassa még a spec, a terv és a feladatlista szakaszait (2026-12-09)
+
+`grep -oE "sec\(\"[a-z_]+\"\)" prompts/scripts/*.py` — a ciklus-dokumentumok szakaszait az elemző kapun kívül:
+
+| script | a szakaszok |
+|---|---|
+| `doc_parsers.py` (közös olvasó: plugin-bemenet, run-tests, kapuk) | `spec_coverage`, `plan_test_scenarios`, `machine_run_table`, `plan_tls_connections`, `plan_http_exceptions`, `plan_http_exceptions_test`, `definition_of_done`, `drift_items`, `mt_environment` |
+| `run-tests.py` (a `06` / `07` / `09` futtatója) | `machine_run_table`, `plan_http_exceptions_test` |
+| `validate-gate-check.py` (`07`) | `definition_of_done`, `machine_run_table` |
+| `manual-test-gate-check.py` | `definition_of_done`, `machine_run_table`, `mt_*` |
+| `ds22-gate-check.py` | `environment_coords` |
+| `test-substance-check.py` | `planned_changes` |
+| `cycle-status.py` | `definition_of_done` |
+| `round_report.py` | `steps_execution_order` |
+
+A skillek közül a `06-implement`, a `07-validate` (gyakorló is), a `09-merge-deploy-test` és az `as-test-runner`
+subagent a `plan.md` szakaszait (környezeti koordináták, e2e-infrastruktúra, gépi tábla, deploy) olvassa — a pontos
+lista a `P6` mérése. A plugin-bemenet (`cycle.scenarios`: `doc_parsers.ts_scenarios`) a `testmo` `cases` módjának
+forrása.
+
 ## 3. Döntések
 
 - **`L37-D1` — a lista: csak útvonalak, a klón `history` fájljában** (`Q3`). A gitignore-olt `history` új formája:
@@ -203,6 +223,18 @@ Lásd a 9. szakaszt.
 - **`L37-D19` — a forrás-pontok és a modell nem változik** (`Q15`, `Q17`).
 - **`L37-D20` — a quick-flow ugyanígy** (`Q18`): a gyakorló `quick-flow.md` 1. és 2. fázisa a `L37-D13`–`D17`
   szerint; a `validate-quick-flow` gyakorló változata már ma rövid.
+- **`L37-D21` — a gyakorló `05-analyze` sem kérdez** (`Q20`). A javasolt (`Suggested` / `Nice to have`) tételekről a
+  modell dönt (a saját „JAVÍTSUK” ajánlása szerint), a fixer nyitott kérdéseire ő válaszol (a `*-questions.md`-ben a
+  `L37-D13` jelölésével); a riport felsorolja a döntéseit. Az írási határ kérdése (WB1/WB3) marad: az a fejlesztő
+  saját módosítását védi.
+- **`L37-D22` — sehol nem akadhat el semmi a hiányos dokumentumok miatt** (`Q21`, a Felhasználó: *„fontos, hogy
+  sehol se akadjon fent semmi a hiányos doksik miatt”*). Minden olvasó — a 2.9 scriptjei, a kapuk, a `06`–`09`
+  skillek, az `as-test-runner`, a plugin-bemenet — a `L37-D15` jelölésű üres szakaszt **szándékosan üresnek** veszi:
+  nem hiba, nem megállás, nem kérdés; ahol a szakasz egy későbbi lépés bemenete (pl. `environment_coords` a deployhoz,
+  `machine_run_table` a futtatóhoz), ott vagy megmarad a gyakorló változatban is (`L37-D18` mérése), vagy az olvasó
+  kimondott, gyakorló alapértékkel megy tovább (a sorát a futás kiírja: *„gyakorló mód: <szakasz> nincs használva —
+  <mi történik helyette>”*). A jelölés felismerése egy helyen, a `doc_parsers`-ben (a közös olvasó), a többi onnan
+  kérdezi. A `P6` mérése olvasónként dönt (marad / gyakorló alapérték), a Naplóba.
 
 ## 4. Kérdések
 
@@ -227,6 +259,8 @@ Lásd a 9. szakaszt.
 | `Q17` | gyorsabb modell | nem, marad | `L37-D19` |
 | `Q18` | a quick-flow is | igen, ugyanaz a szabály | `L37-D20` |
 | `Q19` | a gépi kapu gyakorló módban | gyakorló profil: a jelölt üres táblát elfogadja, csak a megtartott szabályokat méri | `L37-D18` |
+| `Q20` | a gyakorló `05` kérdései | a modell dönt (a javasolt tételek, a fixer kérdései); az írási határ kérdése marad | `L37-D21` |
+| `Q21` | a hiányos dokumentum a későbbi lépésekben | *„fontos, hogy sehol se akadjon fent semmi a hiányos doksik miatt”* | `L37-D22` |
 
 ## 5. Végrehajtási csomagok
 
@@ -237,9 +271,9 @@ Lásd a 9. szakaszt.
 | `P3` | `install.ps1` ugyanígy (`-UpdateAll`) | `L37-D11` |
 | `P4` | tesztek: T0 (a segéd alparancsai, a `history` átalakítása, a felderítés fixture-projekteken, a valódi `history` érintetlen), bats és Pester (a menü, `--update-all`); a tesztfuttatók `ALESPEC_NO_HISTORY=1` | `L37-D12` |
 | `P5` | dokumentáció (9. szakasz, a telepítő sorai), `ale-spec-directory-structure.md`, `framework-development.md:156` | — |
-| `P6` | `analyze-gate-check.py` gyakorló profil: előbb a szabályonkénti mérés (melyikre épít későbbi fázis vagy script — a Naplóba), utána a profil (a jelölés felismerése, a megtartott szabályok); a jelölés kulcsa a nyelvi fájlokban | `L37-D15`, `L37-D18` |
-| `P7` | a gyakorló utasítások: `training/02-write-spec.md`, `03a-write-code-plan.md`, `03b-write-test-plan.md`, `04-write-tasks.md`, `quick-flow.md` — hu és en; a `TRAINING_SKILLS` bővítése; a gyakorló kérdés-szabály (a `training-setup.md` mintájára, közös blokkban) | `L37-D13`, `D14`, `D16`, `D17`, `D20` |
-| `P8` | tesztek: T0 a kapu gyakorló profiljára (jelölt üres tábla gyakorló telepítésben PASS, rendesben FAIL; a megtartott szabályok gyakorló módban is buknak), a `training-mode/<platform>` esetek a kilenc gyakorló fájllal, a T1′ gyakorló fa; a nyelvi paritás | `L37-D13`–`D20` |
+| `P6` | a gyakorló profil: előbb a mérés — az `analyze-gate-check.py` szabályonként és a 2.9 minden olvasója (scriptek, `06`–`09` skillek, `as-test-runner`, plugin-bemenet) szakaszonként: marad / gyakorló alapérték (a Naplóba); utána a jelölés felismerése a `doc_parsers`-ben, a kapu profilja, az olvasók gyakorló ága a kiírt sorral; a jelölés kulcsa a nyelvi fájlokban | `L37-D15`, `L37-D18`, `L37-D22` |
+| `P7` | a gyakorló utasítások: `training/02-write-spec.md`, `03a-write-code-plan.md`, `03b-write-test-plan.md`, `04-write-tasks.md`, `quick-flow.md` — hu és en; a `TRAINING_SKILLS` bővítése; a gyakorló kérdés-szabály (a `training-setup.md` mintájára, közös blokkban); a gyakorló `05-analyze` és — ha a `P6` mérése szerint kell — a gyakorló `07-validate` / `validate-quick-flow` igazítása | `L37-D13`, `D14`, `D16`, `D17`, `D20`, `D21`, `D22` |
+| `P8` | tesztek: T0 a kapu gyakorló profiljára (jelölt üres tábla gyakorló telepítésben PASS, rendesben FAIL; a megtartott szabályok gyakorló módban is buknak); egy gyakorló mintaciklus (`tests/t0-data/`), amelyen a 2.9 minden scriptje végigmegy elakadás nélkül; a `training-mode/<platform>` esetek a gyakorló fájlokkal, a T1′ gyakorló fa; a nyelvi paritás | `L37-D13`–`D22` |
 | `P9` | dokumentáció a gyakorló módról (9. szakasz, a gyakorló sorai) | — |
 
 ## 6. Elfogadási próbák
@@ -263,7 +297,9 @@ Lásd a 9. szakaszt.
 - `E13` — gyakorló telepítésben egy megtartott szabály hibája (pl. hiányzó `[P-…]` hivatkozás a `tasks.md`-ben, hiányzó gépi futtatási tábla) `exit 1`.
 - `E14` — a gyakorló fázisfájlokban nincs kérdezési kör és megerősítés-kérés (grep), van a döntések felsorolása és a következő parancs.
 - `E15` — a gyakorló utasítások hossza: mindegyik legfeljebb a teljes változat fele (a mérés a Naplóba); a szám a `P7` után rögzítve.
-- `E16` — élő próba (a Felhasználóval, gyakorló telepítésen): a `02` → `04` egy ciklusban kérdés nélkül végigmegy; a fázisonkénti idő a Naplóba, összevetve a teljes változat idejével.
+- `E16` — élő próba (a Felhasználóval, gyakorló telepítésen): egy ciklus a `02`-től a `09`-ig a gyakorló fázisokkal — a `02` → `05` kérdés nélkül megy végig (csak az írási határ kérdezhet), és **egyik fázis és script sem áll meg, nem kérdez a „nincs használva” szakaszok miatt**; a fázisonkénti idő a Naplóba, összevetve a teljes változat idejével.
+- `E17` — T0: a gyakorló mintaciklus (minden kimaradó szakasz jelölve) a 2.9 minden scriptjén `exit 0` / a kiírt gyakorló sorral; ugyanez a mintaciklus rendes telepítésben a kapukon bukik.
+- `E18` — a gyakorló `05-analyze`-ban nincs kérdés a javasolt tételekről és a fixer kérdéseiről (grep), a riport felsorolja a modell döntéseit; az írási határ kérdése megvan.
 
 ### 6.1 Tesztelés
 
@@ -287,7 +323,8 @@ kimenete (2026-12-09): rétegek T0, T1, T1′; mátrix (T0, T1): 6 platform × 2
 - 2026-12-09 — Specifikáció: a Felhasználó a gyakorló mód gyors spec- és terv-írását ebbe a körbe tette (*„ebben a
   körben”*); `Q12`–`Q19` egyenként, a mérés a 2.8-ban. A mérés szerint a „csak a gépi kapu marad” és a „csak az
   marad, amit a kapuk megkövetelnek” döntés a mai kapuval összeakad (négy kötelező tábla, sok szabály) — ebből a
-  `Q19`: a kapu gyakorló profilt kap.
+  `Q19`: a kapu gyakorló profilt kap. Utána `Q20` (a gyakorló `05` sem kérdez) és `Q21` (*„sehol se akadjon fent
+  semmi a hiányos doksik miatt”*): a 2.9 mérés a spec / terv szakaszainak minden olvasóját felsorolja.
 
 ## 8. Végrehajtási utasítás
 
@@ -321,5 +358,6 @@ Mérve (`grep -rn` a `history`, `LAST_PROJECT_PATH`, „legutóbbi célmappa” 
 | `docs/hu/lightweight-flow.md`, `docs/en/lightweight-flow.md` | `:142` (gyakorló telepítés) | a quick-flow spec- és terv-része gyakorló módban | `L37-D20` |
 | `docs/hu/quality-gates.md`, `docs/en/quality-gates.md` | a gépi kapu leírása | a gyakorló profil (a jelölt üres tábla, a megtartott szabályok) | `L37-D18` |
 | `docs/hu/alespec-sdlc.md`, `docs/en/alespec-sdlc.md` | `:19` (gyakorló telepítés) | egy mondat a spec / terv fázisokról | `L37-D13` |
-| `docs/{hu,en}/cycle-artifacts.md` | a spec / plan szakaszai | a „Gyakorló módban nincs használva” jelölés | `L37-D15` |
+| `docs/{hu,en}/cycle-artifacts.md` | a spec / plan szakaszai | a „Gyakorló módban nincs használva” jelölés, és hogy a későbbi lépések mit tesznek helyette | `L37-D15`, `L37-D22` |
+| `docs/hu/installation.md`, `docs/en/installation.md` | *Gyakorló mód* | a gyakorló `05` sem kérdez (az írási határ kivételével) | `L37-D21` |
 | `docs/{hu,en}/concepts.md`, `conventions.md`, `troubleshooting.md`, `upgrade.md`, `centralized-ci.md` | — | a gyakorló mód említése nem a spec / terv fázisról szól — nem érintett (mérve) | — |
