@@ -1989,21 +1989,40 @@ _SEND_BACK_TARGET_RE = re.compile(r"(?:célfázis|target phase)\s*:\s*`?(02|03a|
 _SEND_BACK_SOURCE_RE = re.compile(r"(?:forrás|source)\s*:\s*`?(03a|03b|04)\b", re.IGNORECASE)
 
 
-def open_send_back_items(cycle_dir):
-    """A ciklus nyitott visszaküldött tételei: [{file, id, source, target}], a fájlok sorrendjében."""
+_SEND_BACK_ANY_RE = re.compile(r"^- \[([ xX])\] (N\d+)\b(.*)$", re.MULTILINE)
+# The machine line `input-from-next.py add` writes under every item: the pair and the batch number.
+_SEND_BACK_NX_RE = re.compile(r"<!--\s*nx:\s*(03a|03b|04)\s*→\s*(02|03a|03b)\s+batch=(\d+)\s*-->")
+
+
+def send_back_items(cycle_dir):
+    """Every sent-back item of the cycle: [{file, id, status (open/closed), source, target, pair, batch}], in
+    the order of the files. `batch` is the number of the machine line (`<!-- nx: <sender>→<target>
+    batch=<n> -->`), or None if the item has none (a hand-written item — the gate's `NX6`)."""
     out = []
     for name, default in SEND_BACK_FILES:
         try:
             text = (Path(cycle_dir) / name).read_text(encoding="utf-8")
         except OSError:
             continue
-        for m in _SEND_BACK_ITEM_RE.finditer(text):
-            target = _SEND_BACK_TARGET_RE.search(m.group(2))
-            source = _SEND_BACK_SOURCE_RE.search(m.group(2))
-            out.append({"file": name, "id": m.group(1),
-                        "target": default if default == "02" or not target else target.group(1).lower(),
-                        "source": source.group(1).lower() if source else "?"})
+        heads = list(_SEND_BACK_ANY_RE.finditer(text))
+        for i, m in enumerate(heads):
+            body = text[m.end():heads[i + 1].start() if i + 1 < len(heads) else len(text)]
+            target = _SEND_BACK_TARGET_RE.search(m.group(3))
+            source = _SEND_BACK_SOURCE_RE.search(m.group(3))
+            nx = _SEND_BACK_NX_RE.search(body)
+            tgt = default if default == "02" or not target else target.group(1).lower()
+            src = source.group(1).lower() if source else "?"
+            out.append({"file": name, "id": m.group(2), "status": "open" if m.group(1) == " " else "closed",
+                        "target": tgt, "source": src,
+                        "pair": f"{nx.group(1)}→{nx.group(2)}" if nx else f"{src}→{tgt}",
+                        "batch": int(nx.group(3)) if nx else None})
     return out
+
+
+def open_send_back_items(cycle_dir):
+    """A ciklus nyitott visszaküldött tételei: [{file, id, source, target, pair, batch}], a fájlok sorrendjében."""
+    return [{k: v for k, v in it.items() if k != "status"} for it in send_back_items(cycle_dir)
+            if it["status"] == "open"]
 
 
 def send_back_command(target, cycle_dir):

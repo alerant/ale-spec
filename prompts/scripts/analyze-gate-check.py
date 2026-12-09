@@ -4863,6 +4863,23 @@ def check_send_back(cycle, f, code_only=False):
         f.add("NX4", "02" if item["target"] == "02" else "03",
               ui("ag_nx4_open", file=item["file"], id=item["id"], source=item["source"],
                  target=item["target"], cmd=send_back_command(item["target"], cycle)))
+    # NX6 — the sending back went through `input-from-next.py` (the machine line, the limit): a hand-written
+    # open item or a pair over the limit is a `Must fix` with the fix (delete it, send it again by the script)
+    nx = _load_input_from_next()
+    for obj, kind in nx.problems(cycle):
+        tgt = obj.get("target") or obj["pair"].split("→")[-1]
+        if code_only and tgt not in ("02", "03a"):
+            continue
+        f.add("NX6", "02" if tgt == "02" else "03", ui("ag_nx6_invalid", text=nx.problem_text(cycle, (obj, kind))))
+
+
+def _load_input_from_next():
+    """The `input-from-next.py` module (a hyphenated name: loaded by path)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("input_from_next", Path(__file__).resolve().parent / "input-from-next.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 
 
 # A gyakorló profil: gyakorló telepítésben a kapu csak a megtartott szabályokat méri. A mérés

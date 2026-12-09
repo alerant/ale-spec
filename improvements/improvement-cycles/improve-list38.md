@@ -922,6 +922,23 @@ skip_exemptions: []
   Célzott futás `20261209T193653Z-targeted` (24,2 perc, a teljes T1 / T1′ a telepítő-változás miatt): 1058 pass, 2 fail —
   a két új Pester-eset segédfüggvénye a `BeforeAll`-on kívül állt; javítva, a két eset a konténerben újrafuttatva zöld.
   `lang-parity` (alap, `--strict`), `product-text`, `docs-tree` zöld.
+- 2026-12-09 — `P3` kész: új `prompts/scripts/input-from-next.py` (`add`, `close [--rejected]`, `check`, `status`) — a
+  visszaküldött tételek egyetlen írója: egy `add` egy köteg (JSON tétel-fájl: `missing`, `refs`, `waits`), minden tétel
+  alatt gépi sor; küldő → célfázis páronként legfeljebb két köteg, új köteg csak az előző lezárása után (`exit 1`, a
+  kiút szövegével); gyakorló telepítésben minden `add` `exit 1`; érvénytelen irány `exit 2`. Eltérés a listától
+  (mért): a gépi sor `<!-- nx: <küldő>→<cél> batch=<n> -->` (a `köteg=` helyett), mert a termék két nyelvű, és a sort a
+  script olvassa, nem ember. `doc_parsers.send_back_items` (minden tétel: állapot, `pair`, `batch`), az
+  `open_send_back_items` erre épül; az `analyze-gate-check.py` `NX6`: a gépi sor nélküli nyitott tétel és a korlát
+  feletti pár `Must fix` (a `--plan-code-only` itt is csak a `02` / `03a` tételt nézi); a script a kapuba modulként
+  töltődik. 33 új `ui` kulcs (hu, en; a `rejected` a termék `input-from-prev` szóhasználatát követi). A `lang-parity`
+  egy szóhasználati eltérést mutatott: az `en` `03b` blokkjában „test-plan quality check” → „test plan quality check”.
+  Teszt: új `input-from-next/writer` (`E5`, `E7`: köteg, a nyitott előző köteg, a korlát és a kiút, `status`,
+  érvénytelen irány, kézzel írt tétel → `check` és a kapu `NX6`, gyakorló elutasítás fájl nélkül), `REQUIRED_SCRIPT_CASES`
+  bővítve; a meglévő `NX_SPEC` / `NX_PLAN` minta gépi sort kapott. Doksi: `cycle-artifacts.md` (a menet: egy köteg,
+  korlát, gépi sor, `close`), `quality-gates.md` (a scripten át — szabály-azonosító nélkül, a `DG12` szerint),
+  `troubleshooting.md` (két új sor, a szójegyzékben `NX6`), `ale-spec-directory-structure.md` (a script sora, a shared
+  sor) — hu, en. Referencia-jegyzék elfogadva (144, 1,2 perc). Célzott futás `20261209T201010Z-targeted`: 1061 pass,
+  22,6 perc; `lang-parity` (alap, `--strict`), `product-text`, `docs-tree` zöld.
 
 ## 8. Végrehajtási utasítás
 

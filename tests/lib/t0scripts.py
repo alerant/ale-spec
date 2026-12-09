@@ -8387,10 +8387,12 @@ def _pcm_list_format(ctx):
 
 NX_SPEC = ("# Cycle 01 — visszaküldött tételek\n\n"
            "- [{m}] N01 — forrás: 03b (teszt-terv), 2026-10-14 · célfázis: 02{note}\n"
-           "  - **Mi hiányzik:**\n    - a `DoD-07`-hez nincs teszteset\n")
+           "  - **Mi hiányzik:**\n    - a `DoD-07`-hez nincs teszteset\n"
+           "  <!-- nx: 03b→02 batch=1 -->\n")
 NX_PLAN = ("# Cycle 01 — visszaküldött tételek\n\n"
            "- [ ] N01 — forrás: 04 (feladatlista), 2026-10-14 · célfázis: 03b\n"
-           "  - **Mi hiányzik:**\n    - a `TS-02` futtatási sora\n")
+           "  - **Mi hiányzik:**\n    - a `TS-02` futtatási sora\n"
+           "  <!-- nx: 04→03b batch=1 -->\n")
 
 
 def _nx_state(ctx):
@@ -8493,6 +8495,70 @@ def _ag_send_back(ctx):
            label="03b-nek szóló tétel, --plan-only")
     return done(ctx, problems)
 
+
+def _nx_writer(ctx):
+    """E5 / E7 — `input-from-next.py`: one `add` with two items is one batch (both items under the same
+    machine line number); a new batch of the same pair while the previous one is open → `exit 1` with the
+    target phase's command; after the close the second batch goes, the third `add` → `exit 1` with the way
+    out (an assumption); a hand-written item → `check` `exit 1`, and the gate `NX6` (`Must fix`, the fix in
+    the text); an invalid direction → `exit 2`; in a training installation every `add` → `exit 1`, and no
+    file is written."""
+    problems = []
+    root, c = _nx_state(ctx)
+    normal, training = _ta_tools(ctx, False), _ta_tools(ctx, True)
+    items = ctx.workdir / "items.json"
+    one = ctx.workdir / "one.json"
+    items.write_text(json.dumps([
+        {"missing": ["a `DoD-07`-hez nincs teszteset"], "refs": ["DoD-07"], "waits": "egy teszteset a spec-ben"},
+        {"missing": ["a `TS-12` elvárt eredménye nem eldönthető"], "refs": ["TS-12"], "waits": "konkrét érték"},
+    ]), encoding="utf-8")
+    one.write_text(json.dumps([{"missing": "a `DoD-09` mérőszáma", "waits": "egy szám"}]), encoding="utf-8")
+    spec_nx = root / c / "spec-input-from-next.md"
+
+    def nx(tools, *a):
+        return ctx.run([sys.executable, str(tools / "input-from-next.py"), *a], cwd=root, stdin_devnull=True,
+                       timeout=60)
+
+    def add(tools, src, tgt, path):
+        return nx(tools, "add", "--cycle", c, "--from", src, "--to", tgt, "--items-file", str(path),
+                  "--date", "2026-12-09")
+
+    r = add(training, "03b", "02", items)
+    expect(r, 1, "Gyakorló módban nincs visszaküldés", problems=problems, label="training add")
+    if spec_nx.exists():
+        problems.append("training add wrote the file")
+    r = add(normal, "03b", "02", items)
+    expect(r, 0, "N01, N02", "1. kötege", "/as-write-spec cycle-01-slugify", problems=problems, label="first batch")
+    text = spec_nx.read_text(encoding="utf-8") if spec_nx.is_file() else ""
+    if text.count("<!-- nx: 03b→02 batch=1 -->") != 2 or "célfázis: 02" not in text or "`DoD-07`" not in text:
+        problems.append(f"first batch, the file: {text[:400]!r}")
+    r = add(normal, "03b", "02", one)
+    expect(r, 1, "még nyitott tétel van (N01, N02)", "/as-write-spec", problems=problems, label="previous batch open")
+    for nid in ("N01", "N02"):
+        r = nx(normal, "close", "--cycle", c, "--id", nid, "--note", "spec.md DoD")
+        expect(r, 0, f"{nid} lezárva", problems=problems, label=f"close {nid}")
+    r = add(normal, "03b", "02", one)
+    expect(r, 0, "N03", "2. kötege", problems=problems, label="second batch")
+    r = nx(normal, "close", "--cycle", c, "--id", "N03", "--note", "elvetve", "--rejected")
+    expect(r, 0, "elvetve", problems=problems, label="close N03 rejected")
+    r = add(normal, "03b", "02", one)
+    expect(r, 1, "elérte a visszaküldési korlátot", "feltevés", "ne próbálkozz újra", problems=problems,
+           label="third batch over the limit")
+    if spec_nx.read_text(encoding="utf-8").count("<!-- nx:") != 3:
+        problems.append("the refused batch changed the file")
+    r = nx(normal, "status", "--cycle", c)
+    expect(r, 0, "03b→02: 2/2 köteg; nyitott: —", problems=problems, label="status")
+    r = add(normal, "02", "03a", one)
+    expect(r, 2, "Érvénytelen irány", problems=problems, label="invalid direction")
+    r = nx(normal, "check", "--cycle", c)
+    expect(r, 0, "rendben", problems=problems, label="check clean")
+    with spec_nx.open("a", encoding="utf-8") as fh:
+        fh.write("\n- [ ] N04 — forrás: 03a (kód-terv), 2026-12-09 · célfázis: 02\n  - **Mi hiányzik:**\n    - x\n")
+    r = nx(normal, "check", "--cycle", c)
+    expect(r, 1, "kézzel írt visszaküldött tétel", "N04", problems=problems, label="check hand-written")
+    r = _ag_tools_run(ctx, False, root, c, "--plan-only")
+    expect(r, 1, "NX6", "N04", "input-from-next.py add", problems=problems, label="gate NX6")
+    return done(ctx, problems)
 
 # A kapu egy-egy ellenőrzése közvetlenül, a forrás nyelvi táblájával: a terv a kapu saját
 # szakasz-neveiből épül (`sec`/`fld`), így nyelvtől független.
@@ -12134,7 +12200,8 @@ TB_GATE_SCRIPTS = ("analyze-gate-check", "validate-gate-check", "dod-check", "ro
 
 REQUIRED_SCRIPT_CASES = ("main-ahead-check", "git-preflight", "cycle-open", "phase-commit", "round-log",
                          "small-change-check", "list-format-check", "conventions-check", "review-diff", "cycle-ids",
-                         "cycle-renumber", "plugin-run", "external-review-check", "alespec-cli")
+                         "cycle-renumber", "plugin-run", "external-review-check", "alespec-cli",
+                         "input-from-next")
 
 
 CASES += [
@@ -12145,6 +12212,7 @@ CASES += [
     ("training-accept/analyze-pass-training", _an_training_accept),
     ("analyze-gate-check/training-stamp", _ag_training_stamp),
     ("analyze-gate-check/training-demote", _ag_training_demote),
+    ("input-from-next/writer", _nx_writer),
     ("training-round/flow", _trr_flow),
     ("training-round/green", _trr_green),
     ("training-round/escalation", _trr_escalation),

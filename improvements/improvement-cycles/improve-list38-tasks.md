@@ -39,7 +39,7 @@
   - [x] elfogadási próba: `E16`, `E17`
 - [x] `P11` — a telepítő előfeltétel-ellenőrzése
   - [ ] elfogadási próba: `E18`, `E19`
-- [ ] `P3` — `input-from-next.py`, `NX6`
+- [x] `P3` — `input-from-next.py`, `NX6`
   - [ ] elfogadási próba: `E5`, `E7`
 - [ ] `P4` — a visszaküldés szabálya; gyakorló módban nincs visszaküldés
   - [ ] elfogadási próba: `E6`
