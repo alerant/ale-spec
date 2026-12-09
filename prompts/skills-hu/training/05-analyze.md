@@ -29,6 +29,7 @@ scripts:
 <!-- alespec:training-version -->
 <!-- INCLUDE:lang/output-language.md#output-language -->
 <!-- INCLUDE-TRAINING:shared/training-banner.md -->
+<!-- INCLUDE:shared/training-decisions.md -->
 <!-- INCLUDE:shared/context-check.md -->
 
 <!-- INCLUDE:shared/targeted-reading.md -->
@@ -55,7 +56,7 @@ Ez a folyamat **5. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3-plan �
 | Szereped | **Orchestrátor (read-only):** tervezési dokumentumot nem szerkesztesz — vezényelsz, riportot írsz, kérdezel, státuszt fordítasz. |
 | Két elemzés | Az 1. iteráció diagnózisa **két elemzést** futtat egyszerre: az `as-analyzer` subagentet **hatókör nélkül** (az 1–5. kategória) és az `as-analyzer-exec` subagentet (6. kategória, végrehajthatóság) — mellettük a mechanikus kapu. |
 | Három súlyosság | `<status:must_fix>` (zárt kritériumlista, `MK1`–`MK6`, bizonyítékkal — kérdés nélkül javítandó) · `<status:suggested>` · `<status:nice_to_have>`. |
-| A felhasználó döntése | Az 1. iteráció után a felhasználó **csak a `<status:suggested>` és a `<status:nice_to_have>` tételekről** dönt, egy üzenetben, a te ajánlásoddal. |
+| A javítandók kiválasztása | Az 1. iteráció után a `<status:suggested>` és a `<status:nice_to_have>` tételekről **te döntesz**, a saját ajánlásod szerint — kérdés nélkül; a riport és a záró üzenet felsorolja a döntéseidet. |
 | Egy javító lépés | Ha az iteráció task-listája nem üres: **célfázisonként egy** fixer-hívás (02 → 03 → 04 sorrendben), downstream re-deriválás nélkül, utána az írási határ és a mechanikus kapu egyszer. |
 | Záró ellenőrzés | Javítás után a 2. iteráció: a mechanikus kapu a teljes ciklusra, a két elemzés csak a javított részekre (`--since HEAD`). Tiszta → `PASS`; új `<status:must_fix>` → `FAIL`, újabb javítás nélkül. |
 | PASS / FAIL | `PASS`: nincs javítandó, vagy a záró ellenőrzés tiszta. `FAIL`: a javítás után is maradt `<status:must_fix>`. |
@@ -66,7 +67,7 @@ Ez a folyamat **5. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3-plan �
 ## Szereped: orchestrátor (read-only invariáns)
 
 1. **Te magad nem szerkesztesz tervezési dokumentumot** (`spec.md`, `plan.md`, `tasks.md`). A tartalmi javítást a fixer-subagentek (= a 02/03/04 fázisok Fix-módja) végzik. Amit te írsz: az `analyze-report.md` és az iteráció task-listája (`analyze/iter-NN/analyze-task.md`); a tervezési dokumentumokon csak a **státusz-mezőt** fordítod (az `[analyze-loop]` marker fel- és levétele).
-2. **A diagnózis az elemzéseké** (`as-analyzer`, `as-analyzer-exec`) és a mechanikus kapué. Te az összefésült megállapításokat írod a riportba, a felhasználótól megkérdezed, amit kell, és levezényled az egyetlen javító lépést.
+2. **A diagnózis az elemzéseké** (`as-analyzer`, `as-analyzer-exec`) és a mechanikus kapué. Te az összefésült megállapításokat írod a riportba, eldöntöd, mit javítunk, és levezényled az egyetlen javító lépést.
 
 ---
 
@@ -146,7 +147,7 @@ A fázis pontjain a projekt plugin-példányai futnak (`.alespec-plugins/`; a po
    → Igen → a javító lépés szakadt meg. Olvasd be az analyze/iter-01/analyze-task.md-t:
      a nyitott [ ] és a `javítás alatt` tételekkel indítsd újra ugyanazt a fixert
      (a már megtett javítást a fixer javítottként jelenti); nyitott *-questions.md
-     kérdésnél előbb kérdezz. Utána folytasd a „Gyakorló menet" 4. pontjától.
+     kérdést előbb te válaszolsz meg. Utána folytasd a „Gyakorló menet" 4. pontjától.
 2. Nincs marker, de létezik analyze-report.md.
    → PASS vagy FAIL: futtasd: analyze-gate-check.py specs/cycle-NN-<cycle-name> --rerun-check
      exit 1 (a dokumentumok változtak a `cycle-NN: 05-analyze` commit óta): új futás,
@@ -189,8 +190,8 @@ A diagnózis **5 kategóriában** keres problémát (az `as-analyzer` végzi, ha
 ## Súlyossági besorolás — három szint
 
 - **<status:must_fix>** — kötelező: **kérdés nélkül** javítandó. Ide tartozik a mechanikus kapu minden blokkoló tétele (`G-NN`), és az az elemzés-tétel, amely megfelel a lenti zárt kritériumlista egyik pontjának, és a bizonyítékát is hozza.
-- **<status:suggested>** — javasolt javítás, amely blokkolhat: a felhasználó dönt róla.
-- **<status:nice_to_have>** — nem blokkoló finomítás: a felhasználó dönt róla.
+- **<status:suggested>** — javasolt javítás, amely blokkolhat: gyakorló módban te döntesz róla.
+- **<status:nice_to_have>** — nem blokkoló finomítás: gyakorló módban te döntesz róla.
 
 **A `<status:must_fix>` zárt kritériumlistához kötött.** Egy elemzés-tétel csak akkor `<status:must_fix>`, ha megnevezi a kritériumot, és a `<field:f_evidence>` mezőben hozza az előírt `fájl:sor` konkrétumot; különben `<status:suggested>`.
 
@@ -259,25 +260,23 @@ Az `analyze-report.md` az **első összefésült diagnózis után azonnal** elk�
 
 ---
 
-## A felhasználó döntése: mit javítsunk
+## A javítandók kiválasztása — a modell dönt
 
-Az 1. iteráció után — a riport frissítése és a riport kapuja után — egyetlen kérdésben a felhasználó választja ki, mely `<status:suggested>` / `<status:nice_to_have>` tételek javítását kéri. A döntés a tábla utolsó oszlopába kerül (`[x]` / `[ ]`). A task-listára a `kötelező` és az `[x]` sorok kerülnek.
+Az 1. iteráció után — a riport frissítése és a riport kapuja után — **kérdés nélkül** te döntöd el, mely `<status:suggested>` / `<status:nice_to_have>` tételeket javítjuk: a saját ajánlásod a döntés (`JAVÍTSUK` → `[x]`, `MARADHAT` → `[ ]`). A döntés a tábla utolsó oszlopába kerül (`[x]` / `[ ]`), és a riport `#### <sec:an_fix>` blokkja egy-egy sorban az indokát is megnevezi. A task-listára a `kötelező` és az `[x]` sorok kerülnek.
 
-**Nincs kérdés,** ha csak `<status:must_fix>` tétel van, vagy egy sincs. **A záró ellenőrzés (2. iteráció) nem kérdez:** az új `<status:suggested>` / `<status:nice_to_have>` tételei `[ ]` cellával kerülnek a táblába — a gyakorló mód egy javító lépést enged —, és a záró üzenet egy mondatban megnevezi őket.
+**Nincs mit eldönteni,** ha csak `<status:must_fix>` tétel van, vagy egy sincs. **A záró ellenőrzés (2. iteráció) nem dönt újra:** az új `<status:suggested>` / `<status:nice_to_have>` tételei `[ ]` cellával kerülnek a táblába — a gyakorló mód egy javító lépést enged —, és a záró üzenet egy mondatban megnevezi őket.
 
 ```
-[A FELHASZNÁLÓ DÖNTÉSE · gyakorló mód]
-Az elemzés <n> javasolt tételt talált (a <k> Must fix tételt kérdés nélkül javítom). Melyiket javítsuk?
+[A MODELL DÖNTÉSE · gyakorló mód]
+Az elemzés <n> javasolt tételt talált (a <k> Must fix tételt kérdés nélkül javítom). A döntésem:
 
 1. AF-02 · Suggested · 03-plan · <egy mondat: mi mond ellent minek>
-   Ajánlás: JAVÍTSUK — <fél mondat: mi romlana el az implementációban>
+   Döntés: JAVÍTSUK — <fél mondat: mi romlana el az implementációban>
 2. AN-05 · Nice to have · 03-plan · <egy mondat>
-   Ajánlás: MARADHAT — <fél mondat>
-
-Válasz: `mind` · a javítandók sorszáma/azonosítója (pl. `1,3`) · `egyik sem`
+   Döntés: MARADHAT — <fél mondat>
 ```
 
-A válaszod végén add meg az `analyze-report.md` közvetlen, kattintható linkjét.
+Ez a lista a futás közbeni üzenetedben áll (megállás nélkül folytatod a javító lépéssel), és a záró üzenet döntés-táblájába is bekerül, az `analyze-report.md` közvetlen, kattintható linkjével.
 
 ### Az iteráció task-listája: `analyze/iter-NN/analyze-task.md`
 
@@ -288,7 +287,7 @@ Pontosan az iteráció `kötelező` és `[x]` sorai (RC1); a `<field:f_what_to_d
 ## A gyakorló menet
 
 0. **Diagnózis — 1. iteráció.** Mechanikus kapu `--emit-slices --iteration 1`-gyel (0. lépés), mellette az `analyze_scan` pont, majd **a két elemzés egyetlen üzenetben** (lásd „A két elemzés"). Összefésülés, az iteráció alfejezete; ha a riport még nem létezik, **most hozd létre** `IN_PROGRESS` státusszal.
-1. **A riport kapuja + a felhasználó döntése.** Futtasd: `analyze-gate-check.py specs/cycle-NN-<cycle-name> --report-only`. A visszasorolandó tételt (RC6) tedd `<status:suggested>`-be, a többi jelzett hibát javítsd a riportban, és futtasd újra, amíg tiszta (a hibát a kapu kimenete szerint javítod, a scriptek forrását nem olvasod). Utána kérdezd meg a felhasználót, írd a döntést a táblába, és írd meg az iteráció task-listáját. **Üres task-lista** → ugrás a „Státusz kezelés → PASS"-ra.
+1. **A riport kapuja + a javítandók kiválasztása.** Futtasd: `analyze-gate-check.py specs/cycle-NN-<cycle-name> --report-only`. A visszasorolandó tételt (RC6) tedd `<status:suggested>`-be, a többi jelzett hibát javítsd a riportban, és futtasd újra, amíg tiszta (a hibát a kapu kimenete szerint javítod, a scriptek forrását nem olvasod). Utána döntsd el a javítandókat (*A javítandók kiválasztása*), írd a döntést a táblába, és írd meg az iteráció task-listáját. **Üres task-lista** → ugrás a „Státusz kezelés → PASS"-ra.
 2. **A javító lépés — célfázisonként egy fixer.** A task-lista tételeinek célfázisai (a fenti leképezés szerint) adják, mely fixerek futnak: `as-spec-fixer` (02), `as-plan-fixer` (03), `as-tasks-fixer` (04) — **mindegyik legfeljebb egyszer**, a legkorábbi célfázissal kezdve, egymás után. Minden fixer előtt: az érintett dokumentum státusza `<fázis nem-kész státusza> [analyze-loop]`; a riport `<field:f_current_step>` sora és a task-listán a tételek `javítás alatt`. A fixer bemenete **szó szerint, saját kiegészítés nélkül:** a rá szűrt tételek az azonosítókkal + a riport részletes blokkja + a célfázis dokumentumai; egy mondat, hogy a `fájl:sor` hivatkozások elavulhatnak. **Downstream re-deriválás nincs:** a fixer `downstream-hatás: van` jelzését az iteráció `#### <sec:an_fix>` blokkjába jegyzed, a záró ellenőrzés méri.
 3. **Írási határ — minden fixer után (WB1):**
 
@@ -301,7 +300,7 @@ Pontosan az iteráció `kötelező` és `[x]` sorai (RC1); a `<field:f_what_to_d
      <!-- INCLUDE:lang/write-boundary.md#WB3-fajl-kerdes -->
 
    A felhasználó saját módosítása marad (`--keep <fájl>`); a fixeré visszaáll a script `Alap:` sorában álló commit állapotára. `exit 2` → írd ki a hibát, és kérdezz.
-4. **Kérdés és teljesség.** Ha a fixer nyitott kérdést jelentett (`Knn` a `*-questions.md`-ben): tedd fel a felhasználónak (fázis-fejléccel), vezesd át a választ, és indítsd újra **ugyanazt** a fixert — ez ugyanannak a javító lépésnek a része. Minden átadott azonosítónak meg kell jelennie javítottként, kérdésként vagy „nem tudtam kezelni" indoklással; a némán hiányzót kérdezd vissza a fixertől. A tételek a task-listán `[x]` + `kész`; a „nem tudtam kezelni" tétel nyitva marad → `FAIL`.
+4. **Kérdés és teljesség.** Ha a fixer nyitott kérdést jelentett (`Knn` a `*-questions.md`-ben): **te válaszolod meg** a saját ajánlásod szerint — a kérdés `[x]`, a válasz után `<status:training_model_decision>` —, és indítsd újra **ugyanazt** a fixert — ez ugyanannak a javító lépésnek a része. Minden átadott azonosítónak meg kell jelennie javítottként, kérdésként vagy „nem tudtam kezelni" indoklással; a némán hiányzót kérdezd vissza a fixertől. A tételek a task-listán `[x]` + `kész`; a „nem tudtam kezelni" tétel nyitva marad → `FAIL`.
 5. **A mechanikus kapu egyszer — a javítás után.** `analyze-gate-check.py specs/cycle-NN-<cycle-name> --emit-slices` (`--iteration` nélkül). Van `<status:must_fix>` → **`FAIL`**, további fixer-hívás nélkül (a tételeket az iteráció `#### <sec:an_fix>` blokkjába írod). Nincs → írd meg az iteráció `#### <sec:an_fix>` blokkját (`Eredmény: záró ellenőrzés → <sec:an_iteration> 2`).
 6. **Záró ellenőrzés — 2. iteráció.** A mechanikus kapu `--emit-slices --since HEAD --iteration 2` (a teljes ciklusra mér, a szeletek a javított sorokra szűkülnek — a futás alatt nincs commit, a `HEAD` óta változott sorok épp a javítások), mellette az `analyze_scan` pont, majd a két elemzés **egyetlen üzenetben**: az `as-analyzer` a szűkített szeletekkel, az `as-analyzer-exec` a leltárral és a `git diff -- specs/cycle-NN-<cycle-name>/` kimenetével mint hatókörrel (csak a változott részek). Mindkettő megkapja az 1. iteráció tábláját: a javított tételt igazolja, és egy újra megtalált tételnél ugyanazt az azonosítót használja. Az iteráció alfejezete teljes (`Checks run` hét sora). Új vagy visszatérő `<status:must_fix>` → **`FAIL`**; különben **`PASS`**.
 
@@ -330,7 +329,7 @@ Pontosan az iteráció `kötelező` és `[x]` sorai (RC1); a `<field:f_what_to_d
 
 - **Fázis:** `SPEC` / `PLAN` / `TASKS`; a **fájlokban** a kérdés sima `Knn` marad.
 
-Szabályok: **egyszerre egy kérdés**, várd meg a választ, és a válaszod végén helyezz el egy közvetlen, kattintható linket az érintett `*-questions.md`-re.
+Gyakorló módban a fixer kérdéseit nem teszed fel: ezzel a fejléccel azonosítod őket a döntés-táblában, mellettük a válaszod, és egy közvetlen, kattintható link az érintett `*-questions.md`-re.
 
 ---
 
@@ -373,7 +372,7 @@ Teendők **sorban**:
    Ha `<status:must_fix>`-et ad, pótold a riportot, és futtasd újra, amíg tiszta.
 2. **Vedd le az `[analyze-loop]` markert** minden érintett dokumentumról; a fixerek a fázis valódi záró-státuszát adták (`<status:ready_for_plan>` / `<status:ready_for_tasks>` / `<status:ready_for_implement>`) — ellenőrizd.
 3. **Előbb az `after_analyze` pont** (`exit 2`-nél nincs commit, ember dönt). **Egyetlen lezáró commit — kötelező**: a lenti záró üzenet `phase-commit.py --phase 05` hívása végzi.
-4. Ha a felhasználó javaslatokat nem kért, vagy a záró ellenőrzés `[ ]` tételt hozott, egy mondatban mondd meg, hányat.
+4. A záró üzenet a döntés-táblával kezdődik: a javítandók kiválasztása és a fixer-kérdésekre adott válaszaid (a kérdés · a döntés · egy szó indok); ha a záró ellenőrzés `[ ]` tételt hozott, egy mondatban mondd meg, hányat.
 5. A záró üzenet:
 <!-- INCLUDE:lang/05-analyze.md#zaro-uzenet -->
    > **Helyezd el az `analyze-report.md` közvetlen, kattintható linkjét** — a fázis saját mondatában, a `phase-commit.py` kimenete **előtt**.
@@ -406,6 +405,6 @@ A fenti blokkban a `<FÁZIS-TAG>` értéke ebben a fázisban: **`05-analyze`**. 
 
 ## Kérdezési szabályok
 
-- Csak **egy** kérdést tegyél fel egyszerre. **Kivétel a felhasználó döntése** (mit javítsunk): ott egy üzenetben, számozott listaként.
-- A fixer kérdéseinél használd a **fázis-fejléces kérdésformátumot**.
+- Gyakorló módban a javítandókat és a fixer kérdéseit **te döntöd el** — ezekről nem kérdezel.
+- **Kérdés marad:** az írási határ (WB1/WB3 — a felhasználó saját módosítását védi), egy elemzés ismételt kiesése, a súlyos konvenció-ütközés és a `FAIL` utáni folytatás; egyszerre **egy** kérdés.
 - Minden kérdés végén közvetlen, kattintható markdown link az érintett fájlra.

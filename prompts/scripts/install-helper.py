@@ -264,7 +264,8 @@ TRAINING_MODE = False
 DEFAULT_AGENT = ""
 DEFAULT_AGENTS = ("claude", "antigravity", "codex", "copilot", "cursor")
 AGENT_LOCAL_ENV = ".alespec-env/agent.local.env"
-TRAINING_SKILLS = ("05-analyze.md", "07-validate.md", "validate-quick-flow.md")
+TRAINING_SKILLS = ("02-write-spec.md", "03a-write-code-plan.md", "03b-write-test-plan.md", "04-write-tasks.md",
+                   "quick-flow.md", "05-analyze.md", "07-validate.md", "validate-quick-flow.md")
 
 
 def skill_files(src_dir):
@@ -4204,7 +4205,7 @@ def main():
     for step in AFTER_INSTALL:
         step()
     if own_registry and own_registry.get("training_mode") and not TRAINING_MODE:
-        print("Training mode: OFF — the full 05-analyze, 07-validate and validate-quick-flow are "
+        print("Training mode: OFF — the full 02–05, quick-flow, 07-validate and validate-quick-flow are "
               "installed again (the training warnings already in the project files stay).")
     print_install_version(src_dir, write_install_info(src_dir, dest_path, platform, files))
 

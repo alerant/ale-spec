@@ -76,7 +76,7 @@ param(
     # A teljes link-sablon ({ref}, {lang}, {page}, {anchor}) — felülírja a GitHub-alakot.
     [string]$DocsUrlTemplate = "",
 
-    # Gyakorló mód: a 05-analyze, a 07-validate és a validate-quick-flow rövid változata
+    # Gyakorló mód: a 02–05, a quick-flow, a 07-validate és a validate-quick-flow rövid változata
     # települ. Csak izolált módban; nem öröklődik.
     [switch]$TrainingMode,
 
@@ -241,7 +241,7 @@ function Show-Welcome {
     Write-Host "  ${DIM}AleSpec source: ${CYAN}${SCRIPT_DIR}${RESET}"
     Write-Host ""
     if ($script:TRAINING_MODE) {
-        Write-Host "  ${RED}${BOLD}TRAINING MODE — DO NOT USE IN PRODUCTION. 05-analyze, 07-validate and validate-quick-flow are the short training versions (at most two validation rounds; open items are accepted).${RESET}"
+        Write-Host "  ${RED}${BOLD}TRAINING MODE — DO NOT USE IN PRODUCTION. 02–05, quick-flow, 07-validate and validate-quick-flow are the short training versions (the model decides instead of asking; at most two validation rounds; open items are accepted).${RESET}"
         Write-Host ""
     }
     Write-Separator
@@ -1620,7 +1620,7 @@ function Show-Summary {
     # ── Gyakorló mód ──
     if ($script:TRAINING_MODE) {
         Write-Host ""
-        Write-Host "  ${RED}${BOLD}TRAINING MODE — DO NOT USE IN PRODUCTION. 05-analyze, 07-validate and validate-quick-flow are the short training versions (at most two validation rounds; open items are accepted).${RESET}"
+        Write-Host "  ${RED}${BOLD}TRAINING MODE — DO NOT USE IN PRODUCTION. 02–05, quick-flow, 07-validate and validate-quick-flow are the short training versions (the model decides instead of asking; at most two validation rounds; open items are accepted).${RESET}"
     }
 
     if ($script:PLATFORM_CHOICE -like "antigravity*") {
@@ -1760,7 +1760,7 @@ Parameters:
                          Without it the value of the previous installation is kept; if
                          there is none, it is not decided, and /as-project-setup asks.
                          '-SddMode centralized' needs github or gitlab.
-  -TrainingMode          training mode: 05-analyze, 07-validate and validate-quick-flow are
+  -TrainingMode          training mode: 02–05, quick-flow, 07-validate and validate-quick-flow are
                          installed in a short version (a short fix loop, at most two rounds) that runs in
                          minutes; every cycle file gets a red warning. Isolated, or
                          centralized only with -CiAgent none; a reinstall without it brings back the full

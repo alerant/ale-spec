@@ -57,7 +57,7 @@
 - [x] `P4` — tesztek (T0, bats, Pester), `ALESPEC_NO_HISTORY`
 - [x] `P5` — dokumentáció (a telepítő)
 - [x] `P6` — a gyakorló profil: a kapu és minden olvasó (előbb a mérés)
-- [ ] `P7` — a gyakorló utasítások: `02`, `03a`, `03b`, `04`, `quick-flow` (hu, en)
+- [x] `P7` — a gyakorló utasítások: `02`, `03a`, `03b`, `04`, `quick-flow` (hu, en)
 - [ ] `P8` — tesztek (a kapu profilja, a gyakorló telepítés, T1′)
 - [ ] `P9` — dokumentáció (a gyakorló mód)
 - [x] `P10` — a beállítás: deploy és HTTPS alapértékek, a meglévők frissítése

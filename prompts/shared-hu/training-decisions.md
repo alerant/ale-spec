@@ -1,0 +1,7 @@
+<!-- Forrás-megjegyzés: CSAK a gyakorló változatokba kerül (`skills-hu/training/`: `02`, `03a`, `03b`, `04`, `quick-flow`,
+     `05-analyze`), `INCLUDE:shared/training-decisions.md` jelölővel. -->
+**Gyakorló mód — a modell dönt, nem kérdez.** Ebben a fázisban nincs kérdezési kör és nincs feltevés-jóváhagyás: ahol a rendes utasítás kérdezne, ott a saját javaslatodat **döntésként** írod be. A `*-questions.md`-be a kérdés lezárva kerül (`[x]`), a válasz után a jelölővel: `<status:training_model_decision>`. Megállás csak a gépi kapu és a megállási szabályok szerint van. A fázis a kapu után **megerősítés nélkül** zár (státusz, bélyeg, fázis-commit, átadó fájl a rendes módon), és a záró üzenet egy rövid táblában felsorolja a döntéseidet (a kérdés · a döntés · egy szó indok), utána a következő parancsot.
+
+**A kimaradó szakasz látszik.** Egy kötelező szakasz vagy tábla, amely gyakorló módban nem kell, a helyén marad: a fejléce, egy üres táblázat a rendes oszlopokkal, alatta egy sor: `<status:training_unused>` — a gépi kapu gyakorló profilja ezt elfogadja, a későbbi fázisok szándékosan üresnek veszik. Ami egy későbbi lépés bemenete (a `[P-…]` azonosítók, a `TS-` / `TC-` azonosítók, a gépi futtatási tábla, a `DoD-NN` pontok, a feladatok terv-hivatkozása és a `<sec:plan_coverage>` tábla), azt gyakorló módban is megírod.
+
+**Kimarad:** az `as-researcher` teljes dokumentáció-felderítése, a `quality-check-*` lista és a *Validációs ciklusok*. **Marad:** a gépi kapu (gyakorló profillal), a review-pontok és a forrás-pontok, ha van rájuk példány.
