@@ -35,8 +35,8 @@
   - [x] elfogadási próba: `E1`, `E2`
 - [x] `P2` — gyakorló `05` egy kör, az olvasók
   - [x] elfogadási próba: `E3`, `E4`, `E14`
-- [ ] `P10` — gyakorló tervezési kapuk: lenyomat, kétszintű profil
-  - [ ] elfogadási próba: `E16`, `E17`
+- [x] `P10` — gyakorló tervezési kapuk: lenyomat, kétszintű profil
+  - [x] elfogadási próba: `E16`, `E17`
 - [ ] `P11` — a telepítő előfeltétel-ellenőrzése
   - [ ] elfogadási próba: `E18`, `E19`
 - [ ] `P3` — `input-from-next.py`, `NX6`

@@ -75,6 +75,7 @@ specs/cycle-NN-<cycle-name>/
 ├── implement-input-from-prev.md                       ← csak gyakorló elfogadásnál (te írod)
 └── analyze/
     ├── analyze-report.md    ← a diagnózis (te írod)
+    ├── gate-stamp.json      ← a tervezési fázisok kapujának lenyomata (a kapu írja)
     ├── iter-01/
     │   └── gate-findings.md ← a kapu-napló (a kapu írja)
     └── slices/              ← a kapu `--emit-slices` kimenete; `.gitignore`-ral rejti magát
@@ -214,6 +215,8 @@ _(A projekt gyökeréből futtatva a `--repo-root .` és a `--conventions conven
 - **`## <ui:mk_slices>` (SH1)** — a szeletek útvonala (`analyze/slices/s1-dup-underspec.md`, `s2-coverage.md`, `s3-conventions.md`); az `as-analyzer` bemenete — **az útvonalat add meg, ne a tartalmat.**
 
 **Kilépő kód:** `0` vagy `1` → indítsd a két elemzést; `2` → használati hiba, STOP.
+
+**A teljes gyakorló profil.** Ez a futás nem használ lenyomatot, és a teljes gyakorló profillal mér: amit a tervezési fázisok kapuja `<status:suggested>`-re fokozott le, az itt `<status:must_fix>`-ként jön vissza.
 
 ---
 

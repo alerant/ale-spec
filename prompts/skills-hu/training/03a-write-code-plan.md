@@ -244,6 +244,9 @@ _Egy-két mondat: mi sülhet el rosszul._
    ```
 
    `0` → a `plan_code_review` pont. `1` → nincs státuszváltás: a `<ui:mk_target_phase>: 03` tételeket javítsd, és futtasd újra (a kimenet szerint, a scriptek forrását nem olvasod); a `<ui:mk_target_phase>: 02` tételt visszaküldöd a `02`-nek (NX3). `2` → használati hiba: jelezd, ne találgass.
+
+<!-- INCLUDE:shared/training-gate-lines.md -->
+
 2. **Bélyeg — csak tényleges, `0`-t adó futás után:** a `plan.md` fejlécébe:
 
    ```md

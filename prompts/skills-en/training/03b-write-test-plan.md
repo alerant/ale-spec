@@ -273,6 +273,7 @@ python3 <platform-scripts-mappa>/analyze-gate-check.py specs/cycle-NN-<cycle-nam
 - **`0`** → the `plan_test_review` anchor; if it lets you on too, you may close.
 - **`1`** → no status change. A `<ui:mk_target_phase>: 03b` item is yours: fix it, and run again. For an item on the code half or on the spec you fix a small gap in place (*What you have to do*), and send a substantive one back (NX3).
 - **`2`** → a usage error → report it, do not guess.
+<!-- INCLUDE:shared/training-gate-lines.md -->
 
 After the `0` the stamp goes into the header of `plan.md`, **below** the `**<field:f_gate_code>:**` line (do not overwrite that one), and the summary line of the gate (`ANALYZE-GATE: …`) into your closing answer:
 

@@ -75,6 +75,7 @@ specs/cycle-NN-<cycle-name>/
 ├── implement-input-from-prev.md                       ← only with a training acceptance (you write it)
 └── analyze/
     ├── analyze-report.md    ← the diagnosis (you write it)
+    ├── gate-stamp.json      ← the stamp of the planning phases' gate (the gate writes it)
     ├── iter-01/
     │   └── gate-findings.md ← the gate log (the gate writes it)
     └── slices/              ← the `--emit-slices` output of the gate; hides itself with `.gitignore`
@@ -214,6 +215,8 @@ _(Run from the project root, the defaults `--repo-root .` and `--conventions con
 - **`## <ui:mk_slices>` (SH1)** — the paths of the slices (`analyze/slices/s1-dup-underspec.md`, `s2-coverage.md`, `s3-conventions.md`); the input of `as-analyzer` — **give the path, not the content.**
 
 **Exit code:** `0` or `1` → start the two analyses; `2` → a usage error, STOP.
+
+**The full training profile.** This run uses no stamp, and measures with the full training profile: what the gate of the planning phases demoted to `<status:suggested>` comes back here as `<status:must_fix>`.
 
 ---
 

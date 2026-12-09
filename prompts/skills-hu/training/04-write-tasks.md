@@ -155,6 +155,7 @@ python3 <platform-scripts-mappa>/analyze-gate-check.py specs/cycle-NN-<cycle-nam
 - **`0`** → zárhatsz; a `## <status:nice_to_have>` és a `## <sec:inventory>` blokk tájékoztató.
 - **`1`** → nincs státuszváltás. A **`<ui:mk_target_phase>: 04`** tételeket most javítsd, és futtasd újra; a `03` / `02` tételeket a *Megállási szabályok* szerint jelezd.
 - **`2`** → használati hiba → jelezd, ne találgass.
+<!-- INCLUDE:shared/training-gate-lines.md -->
 
 ### Lezárás — megerősítés nélkül
 

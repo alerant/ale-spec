@@ -3752,7 +3752,10 @@
       "ag_task_parallel_missing": "tasks.md:{lineno} {n} egymást követő, külön fájlba író task ({tids}) `⟂` nélkül — ha nincs köztük függőség, jelöld őket párhuzamosnak (`⟂ Tkkk`, kölcsönösen); ha van, a csoport fejléce alá egy sor: `Párhuzamosítás nélkül: <indok>`",
       "ag_report_training_status": "a(z) `{v1}` `{v2}` értéke csak gyakorló telepítésben fogadható el; ez rendes telepítés — futtasd újra az elemzést (`/as-analyze`)",
       "ag_training_pass_clean": "a(z) `{v1}` `{v2}`, de nem maradt nyitott `Must fix` — a státusz `PASS`",
-      "ag_training_handoff_missing": "a nyitva maradt `Must fix` tétel nincs az `implement-input-from-prev.md`-ben: {v1} — írd bele nyitott (`[ ]`) tételként, a javítási javaslattal és a célfázissal"
+      "ag_training_handoff_missing": "a nyitva maradt `Must fix` tétel nincs az `implement-input-from-prev.md`-ben: {v1} — írd bele nyitott (`[ ]`) tételként, a javítási javaslattal és a célfázissal",
+      "ag_stamp_reused": "a(z) `{mode}` záró mérése érvényes, a dokumentumok nem változtak ({path}) — a kapu nem mér újra (gyakorló telepítés)",
+      "ag_training_demoted": "gyakorló profil a tervezési fázisban: {n} tétel `{v1}`-re lefokozva — itt csak az a szabály blokkol, amelynek szerkezetét egy későbbi script olvassa; a gyakorló `05` a teljes profillal mér",
+      "ag_stamp_written": "lenyomat: {path} (gyakorló telepítés — a következő hívás a változatlan dokumentumokon nem mér újra)"
     }
   },
   "en": {
@@ -7508,7 +7511,10 @@
       "ag_task_parallel_missing": "tasks.md:{lineno} {n} consecutive tasks writing separate files ({tids}) without `⟂` — if there is no dependency between them, mark them as parallel (`⟂ Tkkk`, both ways); if there is one, a line under the group heading: `No parallel tasks: <reason>`",
       "ag_report_training_status": "the `{v1}` value `{v2}` is accepted only in a training installation; this is a production installation — run the analysis again (`/as-analyze`)",
       "ag_training_pass_clean": "the `{v1}` is `{v2}`, but no `Must fix` stayed open — the status is `PASS`",
-      "ag_training_handoff_missing": "an open `Must fix` item is missing from `implement-input-from-prev.md`: {v1} — write it in as an open (`[ ]`) item, with the suggested fix and the target phase"
+      "ag_training_handoff_missing": "an open `Must fix` item is missing from `implement-input-from-prev.md`: {v1} — write it in as an open (`[ ]`) item, with the suggested fix and the target phase",
+      "ag_stamp_reused": "the closing measurement of `{mode}` is valid, the documents did not change ({path}) — the gate does not measure again (training installation)",
+      "ag_training_demoted": "training profile in a planning phase: {n} item(s) demoted to `{v1}` — here only a rule whose structure a later script reads blocks; the training `05` measures with the full profile",
+      "ag_stamp_written": "stamp: {path} (training installation — the next call on the unchanged documents does not measure again)"
     }
   }
 }

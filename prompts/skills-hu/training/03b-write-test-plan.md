@@ -273,6 +273,7 @@ python3 <platform-scripts-mappa>/analyze-gate-check.py specs/cycle-NN-<cycle-nam
 - **`0`** → a `plan_test_review` pont; ha az is továbbenged, zárhatsz.
 - **`1`** → nincs státuszváltás. A `<ui:mk_target_phase>: 03b` tétel a tiéd: javítsd, és futtasd újra. A kód-félre vagy a spec-re eső tételnél a kis rést helyben javítod (*Feladatod*), az érdemit visszaküldöd (NX3).
 - **`2`** → használati hiba → jelezd, ne találgass.
+<!-- INCLUDE:shared/training-gate-lines.md -->
 
 A `0` után a bélyeg a `plan.md` fejlécébe, a `**<field:f_gate_code>:**` sor **alá** kerül (azt ne írd át), és a záró válaszodba a kapu összefoglaló sora (`ANALYZE-GATE: …`):
 

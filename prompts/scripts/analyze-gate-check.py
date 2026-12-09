@@ -295,6 +295,7 @@ Kilépő kód: 0 = nincs BLOKKOLÓ megállapítás (javaslat és leltár lehet a
             2 = használati hiba (hiányzó mappa vagy dokumentum)
 """
 import argparse
+import json
 import os
 import re
 import sys
@@ -357,6 +358,7 @@ class Findings:
         self.items = []
         self.suggestions = []
         self.inventory = []
+        self.demoted = []
 
     def add(self, code, phase, message):
         self.items.append((code, phase, message))
@@ -4877,6 +4879,79 @@ TRAINING_SKIPPED = frozenset({
 })
 
 
+# A kétszintű gyakorló profil: a TERVEZÉSI fázisokban (`--plan-code-only`, `--plan-only`, a `04` záró teljes
+# futása — `--emit-slices` / `--iteration` nélkül) gyakorló telepítésben csak azok a szabályok blokkolnak,
+# amelyek által védett szerkezetet egy későbbi script olvas; a többi megtartott szabály tétele `Suggested`. A
+# mérés szabályonként (a szabály ellenőrző függvényének `sec` / `fld` kulcsai, és hogy melyik másik script olvassa
+# őket): a `[P-…]` lánc (P1–P5) és a tasks jelölései, parancsai (T1–T6, TX1) a `06` scriptjeinek; a `TS-` / `TC-`
+# névtér (TI1, TI2, TS6), a gépi futtatási tábla (TP4/b, PH1–PH3, KT2, A1) a `run-tests.py`-nak; a DoD (D1, D2) a
+# `validate-gate-check.py`-nak és a `dod-check`-nek; a környezet és a deploy (C6, EV1–EV5, EV11, EV12, DA1–DA4,
+# HT1) a `run-tests.py`-nak és a `ds22-gate-check.py`-nak; a bélyeg (GA1) és a verziólépés (VS1) a
+# `phase-commit.py`-nak és a `version-bump.py`-nak; a roadmap ideiglenes szerkezetei (TMP1–TMP5) a
+# `roadmap-merge.py`-nak; a forrás-pontok (SRC1), a visszaküldés (NX4, NX6), az útvonal-formátum (R1), a
+# konfiguráció-mozgatás (G1), az építő ciklus leltára (BC1) és a kötelező táblák (S1) a későbbi kapuknak.
+# Egyetlen script sem olvassa — tehát a tervezési fázisban `Suggested`: A2 (fájl:sor horgonyok), A3 (a dokumentum
+# hangja), C5 (a visszaállítás állapota), C7 (a deploy-konfiguráció forrása), FT1 (nyitott feltevés), V1 (a spec
+# artefaktumának átvétele). A gyakorló `05` a teljes gyakorló profillal mér.
+TRAINING_BLOCKING = frozenset({
+    "P1", "P2", "P3", "P4", "P5", "TI1", "TI2", "TS6", "TP4/b", "PH1", "PH2", "PH3", "G1", "KT2",
+    "D1", "D2", "T1", "T2", "T3", "T4", "T5", "T6", "TX1", "NX4", "NX6", "R1",
+    "TMP1", "TMP2", "TMP3", "TMP4", "TMP5", "SRC1", "BC1",
+    "GA1", "VS1", "C6", "EV1", "EV2", "EV3", "EV4", "EV5", "EV11", "EV12", "DA1", "DA2", "DA3", "DA4",
+    "HT1", "A1", "S1",
+})
+
+
+def demote_for_planning(f):
+    """A tervezési fázis gyakorló profilja: a `TRAINING_BLOCKING`-on kívüli blokkoló tétel `Suggested` lesz
+    (`f.demoted`); a darabszám."""
+    keep = [i for i in f.items if i[0] in TRAINING_BLOCKING]
+    f.demoted = [i for i in f.items if i[0] not in TRAINING_BLOCKING]
+    f.items = keep
+    return len(f.demoted)
+
+
+GATE_STAMP = "gate-stamp.json"
+_STAMP_RANK = {"--plan-code-only": 0, "--plan-only": 1, "full": 2}
+
+
+def _stamp_body(text):
+    """A dokumentum törzse a lenyomathoz: a gyakorló figyelmeztetés és a fejléc gépi sorai (a státusz, a
+    `<field:f_gate_code>` és a `<field:f_gate>` bélyeg) nélkül — ezeket a fázis a kapu `PASS`-a után írja."""
+    from training_banner import strip_banner
+    labels = [re.escape(fld(k)) for k in ("f_status", "f_gate_code", "f_gate")]
+    line_re = re.compile(r"^\s*[-*]?\s*\*\*(?:" + "|".join(labels) + r"):?\*\*.*$")
+    return "\n".join(l for l in strip_banner(text or "").splitlines() if not line_re.match(l))
+
+
+def stamp_digest(docs):
+    """A lenyomat: dokumentumonként a törzs sha256-ja, és a kapu-script saját hash-e."""
+    import hashlib
+    out = {name: hashlib.sha256(_stamp_body(text).encode("utf-8")).hexdigest() for name, text in docs.items()}
+    out["_script"] = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+    return out
+
+
+def stamp_valid(cycle, mode, digest):
+    """Igaz, ha az `analyze/gate-stamp.json` legalább ilyen széles módú PASS-mérést rögzít ugyanezekre a
+    törzsekre (a szűkebb mód dokumentumai mind benne vannak a digestben)."""
+    try:
+        data = json.loads((cycle / ANALYZE_DIR_NAME / GATE_STAMP).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    if not isinstance(data, dict) or _STAMP_RANK.get(data.get("mode"), -1) < _STAMP_RANK[mode]:
+        return False
+    old = data.get("digest") or {}
+    return all(old.get(k) == v for k, v in digest.items())
+
+
+def write_stamp(cycle, mode, digest):
+    path = cycle / ANALYZE_DIR_NAME / GATE_STAMP
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"mode": mode, "digest": digest}, indent=2) + "\n", encoding="utf-8")
+    return path
+
+
 def apply_training_profile(f, spec_text, plan_text, tasks_text, training=None):
     """Gyakorló telepítésben kiszűri a ki nem mért szabályok tételeit (`TRAINING_SKIPPED`) és a jelölt
     szakasz hiányát (S1); rendes telepítésben nem nyúl semmihez."""
@@ -5129,6 +5204,21 @@ def main():
     # (shift-left: a hiba ott derül ki, ahol keletkezett). A `--plan-code-only`
     # (a 03a lezárása) ezen felül a teszt-oldali checkeket is kihagyja.
     tasks_text = "" if args.plan_only else read(tasks_path)
+
+    # A gyakorló tervezési kapu: gyakorló telepítésben a tervezési mód (a `03a`, `03b`, `04`
+    # hívásai; a `05` köre a `--emit-slices` / `--iteration` kapcsolóval a teljes profillal mér, újrahasználat nélkül)
+    # a változatlan dokumentumokat nem méri újra, és csak a script-kritikus szabályokon blokkol.
+    from training_banner import training_mode
+    gate_mode = "--plan-code-only" if code_only else "--plan-only" if args.plan_only else "full"
+    planning = (training_mode() and not (args.emit_slices or args.iteration is not None
+                                         or args.since or args.verbose))
+    stamp_docs = {"spec.md": spec_text, "plan.md": plan_text, "conventions.md": conv_text}
+    if not args.plan_only:
+        stamp_docs["tasks.md"] = tasks_text
+    digest = stamp_digest(stamp_docs) if planning else None
+    if planning and stamp_valid(cycle, gate_mode, digest):
+        print(ui("ag_stamp_reused", mode=gate_mode, path=cycle / ANALYZE_DIR_NAME / GATE_STAMP))
+        return 0
     f = Findings()
 
     known_ids = check_plan_ids(plan_text, f)
@@ -5244,6 +5334,7 @@ def main():
     # `--iteration N` futás ugyanezt a listát a `analyze/iter-NN/` mappába is
     # kiírja (a riport-kapu ebből ellenőrzi, hogy egyetlen kapu-tétel sem tűnt el).
     apply_training_profile(f, spec_text, plan_text, tasks_text)
+    demoted = demote_for_planning(f) if planning else 0
     gate_items = number_gate_items(f)
     # Tömör kimenet a kapu-módokban: a hívó fázisnak a blokkoló tételek és az összesítő sor
     # kell (a lefedettségi mátrix és a leltár a `05` diagnózisáé). A `--emit-slices`, az
@@ -5256,6 +5347,12 @@ def main():
         for gid, sev, code, phase, message in gate_items:
             if sev == "must":
                 print(ui("ag_gate_item", gid=gid, code=code, phase=phase, message=message))
+
+    if demoted:
+        print(ui("ag_training_demoted", n=demoted, v1=st("suggested")))
+        print(f"\n## {st('suggested')}")
+        for code, phase, message in f.demoted:
+            print(ui("ag_item", code=code, phase=phase, message=message))
 
     if f.suggestions and not terse:
         print(ui("ag_nice_heading", v1=st('nice_to_have')))
@@ -5322,6 +5419,8 @@ def main():
         print(ui("ag_terse_summary", verdict="PASS" if not f.items else "FAIL", n=len(f),
                  must=st('must_fix'), m=len(f.suggestions), nice=st('nice_to_have')))
     if not f.items:
+        if planning:
+            print(ui("ag_stamp_written", path=write_stamp(cycle, gate_mode, digest)))
         print(ui("ag_no_blocking_mech"))
         return 0
     print(ui("ag_items_with_target", v1=st('must_fix')))

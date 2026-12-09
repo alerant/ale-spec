@@ -8404,6 +8404,70 @@ def _nx_state(ctx):
     return root, "specs/cycle-01-slugify"
 
 
+def _ag_tools_run(ctx, training, root, *args):
+    tools = _ta_tools(ctx, training)
+    return ctx.run([sys.executable, str(tools / "analyze-gate-check.py"), *args], cwd=root, stdin_devnull=True,
+                   timeout=120)
+
+
+def _ag_training_stamp(ctx):
+    """E16 — the stamp of the training planning gate: after a `--plan-only` PASS the next call (the same or a
+    narrower mode) on documents whose body did not change does not measure again (`exit 0`, the stamp line) —
+    even after the phase rewrote the status line; one changed byte of the body → it measures again. In a
+    production installation it always measures and writes no stamp."""
+    problems = []
+    root, c = _nx_state(ctx)
+    stamp = root / c / "analyze" / "gate-stamp.json"
+    reused = "a kapu nem mér újra"
+    r = _ag_tools_run(ctx, False, root, c, "--plan-only")
+    expect(r, 0, problems=problems, label="production: first run")
+    r = _ag_tools_run(ctx, False, root, c, "--plan-only")
+    if stamp.exists() or reused in r.stdout:
+        problems.append("production: a stamp was written or used")
+    r = _ag_tools_run(ctx, True, root, c, "--plan-only")
+    expect(r, 0, problems=problems, label="training: first run")
+    if not stamp.is_file():
+        problems.append("training: no stamp after a PASS")
+    plan = root / c / "plan.md"
+    text = plan.read_text(encoding="utf-8")
+    plan.write_text(re.sub(r"(?m)^\*\*Státusz:\*\*.*$", "**Státusz:** átírva", text, count=1), encoding="utf-8")
+    for mode in ("--plan-only", "--plan-code-only"):
+        r = _ag_tools_run(ctx, True, root, c, mode)
+        if r.returncode != 0 or reused not in r.stdout:
+            problems.append(f"training: {mode} on an unchanged body measured again (rc={r.returncode})")
+    plan.write_text(plan.read_text(encoding="utf-8") + "\nx\n", encoding="utf-8")
+    r = _ag_tools_run(ctx, True, root, c, "--plan-only")
+    if reused in r.stdout:
+        problems.append("training: a changed body was not measured again")
+    return done(ctx, problems)
+
+
+def _ag_training_demote(ctx):
+    """E17 — the two-level training profile: in a planning call of a training installation a rule outside
+    `TRAINING_BLOCKING` (FT1, an open assumption) is `Suggested` and does not block; the full-profile run
+    (as the training `05` measures, here `--verbose`) blocks on it; a `TRAINING_BLOCKING` rule (R1) blocks in both;
+    a production installation blocks on both, as before."""
+    problems = []
+    root, c = _nx_state(ctx)
+    spec = root / c / "spec.md"
+    base = spec.read_text(encoding="utf-8")
+    spec.write_text(base + "\n## Feltevések (jóváhagyandó)\n\n- [ ] FT-01 — x\n", encoding="utf-8")
+    r = _ag_tools_run(ctx, True, root, c, "--plan-only")
+    expect(r, 0, problems=problems, label="training planning: FT1 demoted")
+    if "## Suggested" not in r.stdout or "FT1" not in r.stdout:
+        problems.append("training planning: the demoted FT1 is not listed under Suggested")
+    for training, label in ((True, "training full profile"), (False, "production")):
+        r = _ag_tools_run(ctx, training, root, c, "--plan-only", "--verbose")
+        if r.returncode != 1 or "FT1" not in r.stdout:
+            problems.append(f"{label}: FT1 does not block (rc={r.returncode})")
+    spec.write_text(base + "\nLásd: file:///tmp/x.md\n", encoding="utf-8")
+    for training, label in ((True, "training planning"), (False, "production")):
+        r = _ag_tools_run(ctx, training, root, c, "--plan-only")
+        if r.returncode != 1 or "R1" not in r.stdout:
+            problems.append(f"{label}: R1 does not block (rc={r.returncode})")
+    return done(ctx, problems)
+
+
 def _ag_send_back(ctx):
     """`NX4`: a nyitott, a `02`-nek szóló tétel minden terv-módban megállít, a parancs a
     kimenetben; a lezárt tétel nem; a `03b`-nek szóló nyitott tétel mellett a
@@ -8703,6 +8767,10 @@ def _l37_training_cycle(ctx):
     for mode in ("--plan-code-only", "--plan-only"):
         r = run("analyze-gate-check.py", c, mode)
         expect(r, 0, problems=problems, label=f"gyakorló kapu {mode}")
+    r = run("analyze-gate-check.py", c, "--plan-only")
+    if "a kapu nem mér újra" not in (r.stdout or ""):
+        problems.append("a gyakorló kapu a változatlan dokumentumokat újramérte (nincs lenyomat-sor)")
+    (root / c / "analyze" / "gate-stamp.json").unlink(missing_ok=True)
     r = run("analyze-gate-check.py", c, "--plan-only")
     if "gyakorló mód:" not in (r.stdout or ""):
         problems.append("a gyakorló kapu nem írta ki a kimaradt tételek sorát")
@@ -12075,6 +12143,8 @@ CASES += [
     ("training-accept/reader-inventory", _ta_reader_inventory),
     ("training-accept/readers-accept", _ta_readers_accept),
     ("training-accept/analyze-pass-training", _an_training_accept),
+    ("analyze-gate-check/training-stamp", _ag_training_stamp),
+    ("analyze-gate-check/training-demote", _ag_training_demote),
     ("training-round/flow", _trr_flow),
     ("training-round/green", _trr_green),
     ("training-round/escalation", _trr_escalation),

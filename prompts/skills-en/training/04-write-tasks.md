@@ -155,6 +155,7 @@ python3 <platform-scripts-mappa>/analyze-gate-check.py specs/cycle-NN-<cycle-nam
 - **`0`** → you may close; the `## <status:nice_to_have>` and the `## <sec:inventory>` block are informative.
 - **`1`** → no status change. Fix the **`<ui:mk_target_phase>: 04`** items now, and run again; report the `03` / `02` items according to the *Stopping rules*.
 - **`2`** → a usage error → report it, do not guess.
+<!-- INCLUDE:shared/training-gate-lines.md -->
 
 ### Closing — without a confirmation
 

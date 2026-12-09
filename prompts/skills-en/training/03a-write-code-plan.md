@@ -244,6 +244,9 @@ _One or two sentences: what can go wrong._
    ```
 
    `0` → the `plan_code_review` anchor. `1` → no status change: fix the `<ui:mk_target_phase>: 03` items, and run it again (by the output, you do not read the source of the scripts); you send a `<ui:mk_target_phase>: 02` item back to `02` (NX3). `2` → a usage error: report it, do not guess.
+
+<!-- INCLUDE:shared/training-gate-lines.md -->
+
 2. **The stamp — only after an actual run returning `0`:** into the header of `plan.md`:
 
    ```md

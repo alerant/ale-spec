@@ -882,6 +882,32 @@ skip_exemptions: []
   1,0 perc); célzott futás `20261209T190007Z-targeted`: 651 pass, 5,5 perc (az első futás 6 bukása a saját tesztem
   hibája volt: a tiltott szavakat a telepített szövegben kereste, ahol a közös blokkok jogosan nevezik meg őket — a
   forrásfájlra szűkítve); `lang-parity` (alap, `--strict`), `product-text`, `docs-tree` zöld.
+- 2026-12-09 — `P10` kész: `analyze-gate-check.py` — **a lenyomat** (`L38-D21`): gyakorló telepítésben a tervezési mód
+  (`--plan-code-only`, `--plan-only`, a `04` záró teljes futása; `--emit-slices` / `--iteration` / `--since` / `--verbose`
+  nélkül) `PASS` után `analyze/gate-stamp.json`-t ír (a mód, a `spec.md` / `plan.md` / `tasks.md` és a `conventions.md`
+  törzsének sha256-ja — a gyakorló figyelmeztetés, a státusz-sor, a `<field:f_gate_code>` és a `<field:f_gate>` sora
+  nélkül —, és a script saját hash-e); a következő, azonos vagy szűkebb módú hívás változatlan törzsön egy sort ír és
+  `0`-val lép ki. **A kétszintű profil** (`L38-D22`): a tervezési módban a `TRAINING_BLOCKING`-on kívüli tétel egy külön
+  `## Suggested` blokkba kerül, a darabszám-sorral (új `ui` kulcsok: `ag_stamp_reused`, `ag_stamp_written`,
+  `ag_training_demoted`). **A szabályonkénti mérés** (a szabály ellenőrző függvényének `sec` / `fld` kulcsai, és hogy
+  melyik másik script olvassa őket; a halmaz a kódban kommentként is): a lista jelöltjein (`P1`–`P5`, `TI1`, `TI2`,
+  `TS6`, `TP4/b`, `PH1`–`PH3`, `G1`, `KT2`, `D1`, `D2`, `T1`–`T6`, `TX1`, `NX4`, `NX6`, `R1`, `TMP1`–`TMP5`, `SRC1`, `BC1`)
+  felül a mérés szerint blokkol: `GA1` és `VS1` (a bélyeg, a verziólépés — `phase-commit.py`, `version-bump.py`), `C6`,
+  `EV1`–`EV5`, `EV11`, `EV12`, `DA1`–`DA4`, `HT1` (a környezet és a deploy — `run-tests.py`, `ds22-gate-check.py`), `A1`
+  (a futtatott belépési pontok — `run-tests.py`), `S1` (a kötelező táblák, köztük a gépi táblák); egyetlen script sem
+  olvassa, tehát a tervezésben `Suggested`: `A2`/`A2b`/`A2c` (fájl:sor horgonyok), `A3` (a dokumentum hangja), `C5` (a
+  visszaállítás állapota), `C7` (a deploy-konfiguráció forrása), `FT1` (nyitott feltevés), `V1` (a spec artefaktumának
+  átvétele); a gyakorló profil eddig is kihagyott szabályai (`TRAINING_SKIPPED`) változatlanok. A gyakorló `05` a
+  `--emit-slices --iteration 1` miatt lenyomat nélkül, teljes profillal mér. A lenyomat a ciklus mappájában van, így a
+  fázis-commit viszi (az írási határ a ciklus mappáján belül mindent enged). Gyakorló szöveg: új
+  `shared/training-gate-lines.md` (hu, en) a `03a`, `03b`, `04` kapu-hívásai után; a `05` 0. lépése és mappafája. Tesztek:
+  új `analyze-gate-check/training-stamp` (`E16`) és `analyze-gate-check/training-demote` (`E17`: `FT1` a tervezésben
+  `Suggested`, `--verbose`-zal és rendes telepítésben `Must fix`; `R1` mindkettőben blokkol); a régi
+  `analyze-gate-check/l37-training-cycle` harmadik hívása most a lenyomatot használja — az eset ezt méri, és a lenyomat
+  törlése után a profil sorát. Doksi: `installation.md` (hu, en, új bekezdés), `quality-gates.md` (hu, en),
+  `ale-spec-directory-structure.md` (a kapu sora, a fa, a shared sor). Referencia-jegyzék elfogadva (144, 1,1 perc);
+  célzott futás `20261209T192127Z-targeted`: 653 pass, 5,7 perc (az előző futás 2 bukása a `l37-training-cycle` régi
+  elvárása volt); `lang-parity` (alap, `--strict`), `product-text`, `docs-tree` zöld.
 
 ## 8. Végrehajtási utasítás
 
