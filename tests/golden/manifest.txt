@@ -168,7 +168,7 @@ antigravity-legacy/en-en/isolated	.alespec-docs/assets/worktree-vscode-source-co
 antigravity-legacy/en-en/isolated	.alespec-docs/centralized-ci.md	af2179c4635fe2389eef0a1d870946d7d9463884d5f56d24acd99498ed921581
 antigravity-legacy/en-en/isolated	.alespec-docs/concepts.md	40274aeaa9755b4bac765b3f41e0ff9cbc50b080d2e6d635845ee1dba05c74d6
 antigravity-legacy/en-en/isolated	.alespec-docs/conventions.md	aee8aa7c57147dfce46211a6d56322f89bcd49e75726395c0df88641ad60585d
-antigravity-legacy/en-en/isolated	.alespec-docs/cycle-artifacts.md	36f0ecac2b27bbe727eda757dd412b27b5332187f9ea0b366ffa64a490505490
+antigravity-legacy/en-en/isolated	.alespec-docs/cycle-artifacts.md	87312b4f2b9d57f42c1bbcdc6c42ab3078f947fe4ecc4b4ed7d292a64333f58c
 antigravity-legacy/en-en/isolated	.alespec-docs/existing-project.md	e16abee9128f1404f49bd16b74f812dcd9a902c11da55526de85d441c69d7ac3
 antigravity-legacy/en-en/isolated	.alespec-docs/full-flow.md	b6f63c044cd6ab695973ce801248d321ecff13c3f5629b6fa448d7e09b88e044
 antigravity-legacy/en-en/isolated	.alespec-docs/installation.md	1f3686149c478cd05f9fdc2bbae12622140c12f9e45c9a41d9bd649911ce3231
@@ -179,7 +179,7 @@ antigravity-legacy/en-en/isolated	.alespec-docs/platform-integration.md	4768b6ad
 antigravity-legacy/en-en/isolated	.alespec-docs/plugins.md	72d01a36fe8d9b27fe22da1cecbaaa7ced2f4cc468dd1583e15941023d48ae9a
 antigravity-legacy/en-en/isolated	.alespec-docs/process-diagram.md	25894acb7823d75b9752a05a85395c00485b2cae6bea350653d52f5de177ebbe
 antigravity-legacy/en-en/isolated	.alespec-docs/quality-gates.md	9a43258a459fd38a30e8452e01fd4c298684a0800e342f4856967e93a55b77ba
-antigravity-legacy/en-en/isolated	.alespec-docs/quick-start.md	5b84a370c4f8f3cbf660f923661acc8d367170f917479f28515c60b78b36af4f
+antigravity-legacy/en-en/isolated	.alespec-docs/quick-start.md	7c0360bcf21639891efd532afdfebbb504efa2c16ad3dc0acf60f80e4e411d8e
 antigravity-legacy/en-en/isolated	.alespec-docs/routes.md	c042d15d2b912df232f5150a29b5ec8d72b5f7495ec0cdcd6b3b3d8ccf84685c
 antigravity-legacy/en-en/isolated	.alespec-docs/self-healing-loops.md	7341e2a0c54224438d9673f79bd607b4ffca19d3345a87494f093c87bfa7d9bb
 antigravity-legacy/en-en/isolated	.alespec-docs/skills-and-agents.md	acd4b7bc7be9cd46731dffb0480e4b3f11af32750d9e3cccddc9c412c43a78bb
@@ -362,7 +362,7 @@ antigravity-legacy/en-hu/isolated	.alespec-docs/assets/worktree-vscode-source-co
 antigravity-legacy/en-hu/isolated	.alespec-docs/centralized-ci.md	f465aa1e03f3d77fc5fb5c90e30b417b69d9045c4b4596b6ec93876446c11237
 antigravity-legacy/en-hu/isolated	.alespec-docs/concepts.md	cc1b11dd653c24801750b60a4e342fb950b092ee28f8ab9e6afec7c38b16d68b
 antigravity-legacy/en-hu/isolated	.alespec-docs/conventions.md	8403ccac70b68e633b08f9f9d3706364af4ec6a2a02dceeec3ec9e7c49a97a79
-antigravity-legacy/en-hu/isolated	.alespec-docs/cycle-artifacts.md	cece2f6e08fcc0d6cdc0a402e48b0aac4e514d4c59183e3daaca733e294b03a4
+antigravity-legacy/en-hu/isolated	.alespec-docs/cycle-artifacts.md	1fd87612c3d1d38e208621e98e4746930959a896345d5265896fe6aaff218ca4
 antigravity-legacy/en-hu/isolated	.alespec-docs/existing-project.md	81a96d5d6a900991a08cbce4a3d796520ac1a9399ba4f0a810fdc14807c9f18c
 antigravity-legacy/en-hu/isolated	.alespec-docs/full-flow.md	60f99fd42d4fac207eb2f7855f18652082e505c433cbe5e7c9ce3cb83922ae91
 antigravity-legacy/en-hu/isolated	.alespec-docs/installation.md	d9b9b93e798e670070f7da9ddb41e33ecd5e8312351a02c4167ed417c334ff64
@@ -373,7 +373,7 @@ antigravity-legacy/en-hu/isolated	.alespec-docs/platform-integration.md	dd663df1
 antigravity-legacy/en-hu/isolated	.alespec-docs/plugins.md	223b3a7af0eb289a8c64c383f35f9b65d23ecdbfaee6f9d265855263bb982299
 antigravity-legacy/en-hu/isolated	.alespec-docs/process-diagram.md	e06f086cfa65d94ad1e79adc459f6c786b8641f045268db1810cc413d9bcc59c
 antigravity-legacy/en-hu/isolated	.alespec-docs/quality-gates.md	6a090a288fe9bd83e1133b8ce22b37b56f4a08e249e1198a13138abc3dda25bb
-antigravity-legacy/en-hu/isolated	.alespec-docs/quick-start.md	8743a1dab552979609764df39b1ec9cc3e8a51751832af646fe175fc3e0211cf
+antigravity-legacy/en-hu/isolated	.alespec-docs/quick-start.md	632fc1c8d9fcfa8597177186a25f781fb119b802111f5dedf55716291d67fc27
 antigravity-legacy/en-hu/isolated	.alespec-docs/routes.md	d405b99aba1d4e49bf26b06ac360338666128789fe77df7d281597fa478c9f85
 antigravity-legacy/en-hu/isolated	.alespec-docs/self-healing-loops.md	1959ed99c34c811a3e7d49a1d200873ea281ddaab03926f0bbc0f4f1af911df9
 antigravity-legacy/en-hu/isolated	.alespec-docs/skills-and-agents.md	162c3174dc0173a0eddfa3c1ca8b0d8790caa1d29ef5b4d6572d73fcdcbdca41
@@ -556,7 +556,7 @@ antigravity-legacy/hu-en/isolated	.alespec-docs/assets/worktree-vscode-source-co
 antigravity-legacy/hu-en/isolated	.alespec-docs/centralized-ci.md	af2179c4635fe2389eef0a1d870946d7d9463884d5f56d24acd99498ed921581
 antigravity-legacy/hu-en/isolated	.alespec-docs/concepts.md	40274aeaa9755b4bac765b3f41e0ff9cbc50b080d2e6d635845ee1dba05c74d6
 antigravity-legacy/hu-en/isolated	.alespec-docs/conventions.md	aee8aa7c57147dfce46211a6d56322f89bcd49e75726395c0df88641ad60585d
-antigravity-legacy/hu-en/isolated	.alespec-docs/cycle-artifacts.md	36f0ecac2b27bbe727eda757dd412b27b5332187f9ea0b366ffa64a490505490
+antigravity-legacy/hu-en/isolated	.alespec-docs/cycle-artifacts.md	87312b4f2b9d57f42c1bbcdc6c42ab3078f947fe4ecc4b4ed7d292a64333f58c
 antigravity-legacy/hu-en/isolated	.alespec-docs/existing-project.md	e16abee9128f1404f49bd16b74f812dcd9a902c11da55526de85d441c69d7ac3
 antigravity-legacy/hu-en/isolated	.alespec-docs/full-flow.md	b6f63c044cd6ab695973ce801248d321ecff13c3f5629b6fa448d7e09b88e044
 antigravity-legacy/hu-en/isolated	.alespec-docs/installation.md	1f3686149c478cd05f9fdc2bbae12622140c12f9e45c9a41d9bd649911ce3231
@@ -567,7 +567,7 @@ antigravity-legacy/hu-en/isolated	.alespec-docs/platform-integration.md	4768b6ad
 antigravity-legacy/hu-en/isolated	.alespec-docs/plugins.md	72d01a36fe8d9b27fe22da1cecbaaa7ced2f4cc468dd1583e15941023d48ae9a
 antigravity-legacy/hu-en/isolated	.alespec-docs/process-diagram.md	25894acb7823d75b9752a05a85395c00485b2cae6bea350653d52f5de177ebbe
 antigravity-legacy/hu-en/isolated	.alespec-docs/quality-gates.md	9a43258a459fd38a30e8452e01fd4c298684a0800e342f4856967e93a55b77ba
-antigravity-legacy/hu-en/isolated	.alespec-docs/quick-start.md	5b84a370c4f8f3cbf660f923661acc8d367170f917479f28515c60b78b36af4f
+antigravity-legacy/hu-en/isolated	.alespec-docs/quick-start.md	7c0360bcf21639891efd532afdfebbb504efa2c16ad3dc0acf60f80e4e411d8e
 antigravity-legacy/hu-en/isolated	.alespec-docs/routes.md	c042d15d2b912df232f5150a29b5ec8d72b5f7495ec0cdcd6b3b3d8ccf84685c
 antigravity-legacy/hu-en/isolated	.alespec-docs/self-healing-loops.md	7341e2a0c54224438d9673f79bd607b4ffca19d3345a87494f093c87bfa7d9bb
 antigravity-legacy/hu-en/isolated	.alespec-docs/skills-and-agents.md	acd4b7bc7be9cd46731dffb0480e4b3f11af32750d9e3cccddc9c412c43a78bb
@@ -750,7 +750,7 @@ antigravity-legacy/hu-hu/isolated	.alespec-docs/assets/worktree-vscode-source-co
 antigravity-legacy/hu-hu/isolated	.alespec-docs/centralized-ci.md	f465aa1e03f3d77fc5fb5c90e30b417b69d9045c4b4596b6ec93876446c11237
 antigravity-legacy/hu-hu/isolated	.alespec-docs/concepts.md	cc1b11dd653c24801750b60a4e342fb950b092ee28f8ab9e6afec7c38b16d68b
 antigravity-legacy/hu-hu/isolated	.alespec-docs/conventions.md	8403ccac70b68e633b08f9f9d3706364af4ec6a2a02dceeec3ec9e7c49a97a79
-antigravity-legacy/hu-hu/isolated	.alespec-docs/cycle-artifacts.md	cece2f6e08fcc0d6cdc0a402e48b0aac4e514d4c59183e3daaca733e294b03a4
+antigravity-legacy/hu-hu/isolated	.alespec-docs/cycle-artifacts.md	1fd87612c3d1d38e208621e98e4746930959a896345d5265896fe6aaff218ca4
 antigravity-legacy/hu-hu/isolated	.alespec-docs/existing-project.md	81a96d5d6a900991a08cbce4a3d796520ac1a9399ba4f0a810fdc14807c9f18c
 antigravity-legacy/hu-hu/isolated	.alespec-docs/full-flow.md	60f99fd42d4fac207eb2f7855f18652082e505c433cbe5e7c9ce3cb83922ae91
 antigravity-legacy/hu-hu/isolated	.alespec-docs/installation.md	d9b9b93e798e670070f7da9ddb41e33ecd5e8312351a02c4167ed417c334ff64
@@ -761,7 +761,7 @@ antigravity-legacy/hu-hu/isolated	.alespec-docs/platform-integration.md	dd663df1
 antigravity-legacy/hu-hu/isolated	.alespec-docs/plugins.md	223b3a7af0eb289a8c64c383f35f9b65d23ecdbfaee6f9d265855263bb982299
 antigravity-legacy/hu-hu/isolated	.alespec-docs/process-diagram.md	e06f086cfa65d94ad1e79adc459f6c786b8641f045268db1810cc413d9bcc59c
 antigravity-legacy/hu-hu/isolated	.alespec-docs/quality-gates.md	6a090a288fe9bd83e1133b8ce22b37b56f4a08e249e1198a13138abc3dda25bb
-antigravity-legacy/hu-hu/isolated	.alespec-docs/quick-start.md	8743a1dab552979609764df39b1ec9cc3e8a51751832af646fe175fc3e0211cf
+antigravity-legacy/hu-hu/isolated	.alespec-docs/quick-start.md	632fc1c8d9fcfa8597177186a25f781fb119b802111f5dedf55716291d67fc27
 antigravity-legacy/hu-hu/isolated	.alespec-docs/routes.md	d405b99aba1d4e49bf26b06ac360338666128789fe77df7d281597fa478c9f85
 antigravity-legacy/hu-hu/isolated	.alespec-docs/self-healing-loops.md	1959ed99c34c811a3e7d49a1d200873ea281ddaab03926f0bbc0f4f1af911df9
 antigravity-legacy/hu-hu/isolated	.alespec-docs/skills-and-agents.md	162c3174dc0173a0eddfa3c1ca8b0d8790caa1d29ef5b4d6572d73fcdcbdca41
@@ -944,7 +944,7 @@ antigravity/en-en/isolated	.alespec-docs/assets/worktree-vscode-source-control.p
 antigravity/en-en/isolated	.alespec-docs/centralized-ci.md	af2179c4635fe2389eef0a1d870946d7d9463884d5f56d24acd99498ed921581
 antigravity/en-en/isolated	.alespec-docs/concepts.md	40274aeaa9755b4bac765b3f41e0ff9cbc50b080d2e6d635845ee1dba05c74d6
 antigravity/en-en/isolated	.alespec-docs/conventions.md	aee8aa7c57147dfce46211a6d56322f89bcd49e75726395c0df88641ad60585d
-antigravity/en-en/isolated	.alespec-docs/cycle-artifacts.md	36f0ecac2b27bbe727eda757dd412b27b5332187f9ea0b366ffa64a490505490
+antigravity/en-en/isolated	.alespec-docs/cycle-artifacts.md	87312b4f2b9d57f42c1bbcdc6c42ab3078f947fe4ecc4b4ed7d292a64333f58c
 antigravity/en-en/isolated	.alespec-docs/existing-project.md	e16abee9128f1404f49bd16b74f812dcd9a902c11da55526de85d441c69d7ac3
 antigravity/en-en/isolated	.alespec-docs/full-flow.md	b6f63c044cd6ab695973ce801248d321ecff13c3f5629b6fa448d7e09b88e044
 antigravity/en-en/isolated	.alespec-docs/installation.md	1f3686149c478cd05f9fdc2bbae12622140c12f9e45c9a41d9bd649911ce3231
@@ -955,7 +955,7 @@ antigravity/en-en/isolated	.alespec-docs/platform-integration.md	4768b6ade782537
 antigravity/en-en/isolated	.alespec-docs/plugins.md	72d01a36fe8d9b27fe22da1cecbaaa7ced2f4cc468dd1583e15941023d48ae9a
 antigravity/en-en/isolated	.alespec-docs/process-diagram.md	25894acb7823d75b9752a05a85395c00485b2cae6bea350653d52f5de177ebbe
 antigravity/en-en/isolated	.alespec-docs/quality-gates.md	9a43258a459fd38a30e8452e01fd4c298684a0800e342f4856967e93a55b77ba
-antigravity/en-en/isolated	.alespec-docs/quick-start.md	5b84a370c4f8f3cbf660f923661acc8d367170f917479f28515c60b78b36af4f
+antigravity/en-en/isolated	.alespec-docs/quick-start.md	7c0360bcf21639891efd532afdfebbb504efa2c16ad3dc0acf60f80e4e411d8e
 antigravity/en-en/isolated	.alespec-docs/routes.md	c042d15d2b912df232f5150a29b5ec8d72b5f7495ec0cdcd6b3b3d8ccf84685c
 antigravity/en-en/isolated	.alespec-docs/self-healing-loops.md	7341e2a0c54224438d9673f79bd607b4ffca19d3345a87494f093c87bfa7d9bb
 antigravity/en-en/isolated	.alespec-docs/skills-and-agents.md	acd4b7bc7be9cd46731dffb0480e4b3f11af32750d9e3cccddc9c412c43a78bb
@@ -1138,7 +1138,7 @@ antigravity/en-hu/isolated	.alespec-docs/assets/worktree-vscode-source-control.p
 antigravity/en-hu/isolated	.alespec-docs/centralized-ci.md	f465aa1e03f3d77fc5fb5c90e30b417b69d9045c4b4596b6ec93876446c11237
 antigravity/en-hu/isolated	.alespec-docs/concepts.md	cc1b11dd653c24801750b60a4e342fb950b092ee28f8ab9e6afec7c38b16d68b
 antigravity/en-hu/isolated	.alespec-docs/conventions.md	8403ccac70b68e633b08f9f9d3706364af4ec6a2a02dceeec3ec9e7c49a97a79
-antigravity/en-hu/isolated	.alespec-docs/cycle-artifacts.md	cece2f6e08fcc0d6cdc0a402e48b0aac4e514d4c59183e3daaca733e294b03a4
+antigravity/en-hu/isolated	.alespec-docs/cycle-artifacts.md	1fd87612c3d1d38e208621e98e4746930959a896345d5265896fe6aaff218ca4
 antigravity/en-hu/isolated	.alespec-docs/existing-project.md	81a96d5d6a900991a08cbce4a3d796520ac1a9399ba4f0a810fdc14807c9f18c
 antigravity/en-hu/isolated	.alespec-docs/full-flow.md	60f99fd42d4fac207eb2f7855f18652082e505c433cbe5e7c9ce3cb83922ae91
 antigravity/en-hu/isolated	.alespec-docs/installation.md	d9b9b93e798e670070f7da9ddb41e33ecd5e8312351a02c4167ed417c334ff64
@@ -1149,7 +1149,7 @@ antigravity/en-hu/isolated	.alespec-docs/platform-integration.md	dd663df1eb2bc63
 antigravity/en-hu/isolated	.alespec-docs/plugins.md	223b3a7af0eb289a8c64c383f35f9b65d23ecdbfaee6f9d265855263bb982299
 antigravity/en-hu/isolated	.alespec-docs/process-diagram.md	e06f086cfa65d94ad1e79adc459f6c786b8641f045268db1810cc413d9bcc59c
 antigravity/en-hu/isolated	.alespec-docs/quality-gates.md	6a090a288fe9bd83e1133b8ce22b37b56f4a08e249e1198a13138abc3dda25bb
-antigravity/en-hu/isolated	.alespec-docs/quick-start.md	8743a1dab552979609764df39b1ec9cc3e8a51751832af646fe175fc3e0211cf
+antigravity/en-hu/isolated	.alespec-docs/quick-start.md	632fc1c8d9fcfa8597177186a25f781fb119b802111f5dedf55716291d67fc27
 antigravity/en-hu/isolated	.alespec-docs/routes.md	d405b99aba1d4e49bf26b06ac360338666128789fe77df7d281597fa478c9f85
 antigravity/en-hu/isolated	.alespec-docs/self-healing-loops.md	1959ed99c34c811a3e7d49a1d200873ea281ddaab03926f0bbc0f4f1af911df9
 antigravity/en-hu/isolated	.alespec-docs/skills-and-agents.md	162c3174dc0173a0eddfa3c1ca8b0d8790caa1d29ef5b4d6572d73fcdcbdca41
@@ -1332,7 +1332,7 @@ antigravity/hu-en/isolated	.alespec-docs/assets/worktree-vscode-source-control.p
 antigravity/hu-en/isolated	.alespec-docs/centralized-ci.md	af2179c4635fe2389eef0a1d870946d7d9463884d5f56d24acd99498ed921581
 antigravity/hu-en/isolated	.alespec-docs/concepts.md	40274aeaa9755b4bac765b3f41e0ff9cbc50b080d2e6d635845ee1dba05c74d6
 antigravity/hu-en/isolated	.alespec-docs/conventions.md	aee8aa7c57147dfce46211a6d56322f89bcd49e75726395c0df88641ad60585d
-antigravity/hu-en/isolated	.alespec-docs/cycle-artifacts.md	36f0ecac2b27bbe727eda757dd412b27b5332187f9ea0b366ffa64a490505490
+antigravity/hu-en/isolated	.alespec-docs/cycle-artifacts.md	87312b4f2b9d57f42c1bbcdc6c42ab3078f947fe4ecc4b4ed7d292a64333f58c
 antigravity/hu-en/isolated	.alespec-docs/existing-project.md	e16abee9128f1404f49bd16b74f812dcd9a902c11da55526de85d441c69d7ac3
 antigravity/hu-en/isolated	.alespec-docs/full-flow.md	b6f63c044cd6ab695973ce801248d321ecff13c3f5629b6fa448d7e09b88e044
 antigravity/hu-en/isolated	.alespec-docs/installation.md	1f3686149c478cd05f9fdc2bbae12622140c12f9e45c9a41d9bd649911ce3231
@@ -1343,7 +1343,7 @@ antigravity/hu-en/isolated	.alespec-docs/platform-integration.md	4768b6ade782537
 antigravity/hu-en/isolated	.alespec-docs/plugins.md	72d01a36fe8d9b27fe22da1cecbaaa7ced2f4cc468dd1583e15941023d48ae9a
 antigravity/hu-en/isolated	.alespec-docs/process-diagram.md	25894acb7823d75b9752a05a85395c00485b2cae6bea350653d52f5de177ebbe
 antigravity/hu-en/isolated	.alespec-docs/quality-gates.md	9a43258a459fd38a30e8452e01fd4c298684a0800e342f4856967e93a55b77ba
-antigravity/hu-en/isolated	.alespec-docs/quick-start.md	5b84a370c4f8f3cbf660f923661acc8d367170f917479f28515c60b78b36af4f
+antigravity/hu-en/isolated	.alespec-docs/quick-start.md	7c0360bcf21639891efd532afdfebbb504efa2c16ad3dc0acf60f80e4e411d8e
 antigravity/hu-en/isolated	.alespec-docs/routes.md	c042d15d2b912df232f5150a29b5ec8d72b5f7495ec0cdcd6b3b3d8ccf84685c
 antigravity/hu-en/isolated	.alespec-docs/self-healing-loops.md	7341e2a0c54224438d9673f79bd607b4ffca19d3345a87494f093c87bfa7d9bb
 antigravity/hu-en/isolated	.alespec-docs/skills-and-agents.md	acd4b7bc7be9cd46731dffb0480e4b3f11af32750d9e3cccddc9c412c43a78bb
@@ -1526,7 +1526,7 @@ antigravity/hu-hu/isolated	.alespec-docs/assets/worktree-vscode-source-control.p
 antigravity/hu-hu/isolated	.alespec-docs/centralized-ci.md	f465aa1e03f3d77fc5fb5c90e30b417b69d9045c4b4596b6ec93876446c11237
 antigravity/hu-hu/isolated	.alespec-docs/concepts.md	cc1b11dd653c24801750b60a4e342fb950b092ee28f8ab9e6afec7c38b16d68b
 antigravity/hu-hu/isolated	.alespec-docs/conventions.md	8403ccac70b68e633b08f9f9d3706364af4ec6a2a02dceeec3ec9e7c49a97a79
-antigravity/hu-hu/isolated	.alespec-docs/cycle-artifacts.md	cece2f6e08fcc0d6cdc0a402e48b0aac4e514d4c59183e3daaca733e294b03a4
+antigravity/hu-hu/isolated	.alespec-docs/cycle-artifacts.md	1fd87612c3d1d38e208621e98e4746930959a896345d5265896fe6aaff218ca4
 antigravity/hu-hu/isolated	.alespec-docs/existing-project.md	81a96d5d6a900991a08cbce4a3d796520ac1a9399ba4f0a810fdc14807c9f18c
 antigravity/hu-hu/isolated	.alespec-docs/full-flow.md	60f99fd42d4fac207eb2f7855f18652082e505c433cbe5e7c9ce3cb83922ae91
 antigravity/hu-hu/isolated	.alespec-docs/installation.md	d9b9b93e798e670070f7da9ddb41e33ecd5e8312351a02c4167ed417c334ff64
@@ -1537,7 +1537,7 @@ antigravity/hu-hu/isolated	.alespec-docs/platform-integration.md	dd663df1eb2bc63
 antigravity/hu-hu/isolated	.alespec-docs/plugins.md	223b3a7af0eb289a8c64c383f35f9b65d23ecdbfaee6f9d265855263bb982299
 antigravity/hu-hu/isolated	.alespec-docs/process-diagram.md	e06f086cfa65d94ad1e79adc459f6c786b8641f045268db1810cc413d9bcc59c
 antigravity/hu-hu/isolated	.alespec-docs/quality-gates.md	6a090a288fe9bd83e1133b8ce22b37b56f4a08e249e1198a13138abc3dda25bb
-antigravity/hu-hu/isolated	.alespec-docs/quick-start.md	8743a1dab552979609764df39b1ec9cc3e8a51751832af646fe175fc3e0211cf
+antigravity/hu-hu/isolated	.alespec-docs/quick-start.md	632fc1c8d9fcfa8597177186a25f781fb119b802111f5dedf55716291d67fc27
 antigravity/hu-hu/isolated	.alespec-docs/routes.md	d405b99aba1d4e49bf26b06ac360338666128789fe77df7d281597fa478c9f85
 antigravity/hu-hu/isolated	.alespec-docs/self-healing-loops.md	1959ed99c34c811a3e7d49a1d200873ea281ddaab03926f0bbc0f4f1af911df9
 antigravity/hu-hu/isolated	.alespec-docs/skills-and-agents.md	162c3174dc0173a0eddfa3c1ca8b0d8790caa1d29ef5b4d6572d73fcdcbdca41
@@ -1580,7 +1580,7 @@ claude/en-en/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b
 claude/en-en/isolated	.alespec-docs/centralized-ci.md	af2179c4635fe2389eef0a1d870946d7d9463884d5f56d24acd99498ed921581
 claude/en-en/isolated	.alespec-docs/concepts.md	40274aeaa9755b4bac765b3f41e0ff9cbc50b080d2e6d635845ee1dba05c74d6
 claude/en-en/isolated	.alespec-docs/conventions.md	aee8aa7c57147dfce46211a6d56322f89bcd49e75726395c0df88641ad60585d
-claude/en-en/isolated	.alespec-docs/cycle-artifacts.md	36f0ecac2b27bbe727eda757dd412b27b5332187f9ea0b366ffa64a490505490
+claude/en-en/isolated	.alespec-docs/cycle-artifacts.md	87312b4f2b9d57f42c1bbcdc6c42ab3078f947fe4ecc4b4ed7d292a64333f58c
 claude/en-en/isolated	.alespec-docs/existing-project.md	e16abee9128f1404f49bd16b74f812dcd9a902c11da55526de85d441c69d7ac3
 claude/en-en/isolated	.alespec-docs/full-flow.md	b6f63c044cd6ab695973ce801248d321ecff13c3f5629b6fa448d7e09b88e044
 claude/en-en/isolated	.alespec-docs/installation.md	1f3686149c478cd05f9fdc2bbae12622140c12f9e45c9a41d9bd649911ce3231
@@ -1591,7 +1591,7 @@ claude/en-en/isolated	.alespec-docs/platform-integration.md	4768b6ade782537c9f00
 claude/en-en/isolated	.alespec-docs/plugins.md	72d01a36fe8d9b27fe22da1cecbaaa7ced2f4cc468dd1583e15941023d48ae9a
 claude/en-en/isolated	.alespec-docs/process-diagram.md	25894acb7823d75b9752a05a85395c00485b2cae6bea350653d52f5de177ebbe
 claude/en-en/isolated	.alespec-docs/quality-gates.md	9a43258a459fd38a30e8452e01fd4c298684a0800e342f4856967e93a55b77ba
-claude/en-en/isolated	.alespec-docs/quick-start.md	5b84a370c4f8f3cbf660f923661acc8d367170f917479f28515c60b78b36af4f
+claude/en-en/isolated	.alespec-docs/quick-start.md	7c0360bcf21639891efd532afdfebbb504efa2c16ad3dc0acf60f80e4e411d8e
 claude/en-en/isolated	.alespec-docs/routes.md	c042d15d2b912df232f5150a29b5ec8d72b5f7495ec0cdcd6b3b3d8ccf84685c
 claude/en-en/isolated	.alespec-docs/self-healing-loops.md	7341e2a0c54224438d9673f79bd607b4ffca19d3345a87494f093c87bfa7d9bb
 claude/en-en/isolated	.alespec-docs/skills-and-agents.md	acd4b7bc7be9cd46731dffb0480e4b3f11af32750d9e3cccddc9c412c43a78bb
@@ -1775,7 +1775,7 @@ claude/en-hu/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b
 claude/en-hu/isolated	.alespec-docs/centralized-ci.md	f465aa1e03f3d77fc5fb5c90e30b417b69d9045c4b4596b6ec93876446c11237
 claude/en-hu/isolated	.alespec-docs/concepts.md	cc1b11dd653c24801750b60a4e342fb950b092ee28f8ab9e6afec7c38b16d68b
 claude/en-hu/isolated	.alespec-docs/conventions.md	8403ccac70b68e633b08f9f9d3706364af4ec6a2a02dceeec3ec9e7c49a97a79
-claude/en-hu/isolated	.alespec-docs/cycle-artifacts.md	cece2f6e08fcc0d6cdc0a402e48b0aac4e514d4c59183e3daaca733e294b03a4
+claude/en-hu/isolated	.alespec-docs/cycle-artifacts.md	1fd87612c3d1d38e208621e98e4746930959a896345d5265896fe6aaff218ca4
 claude/en-hu/isolated	.alespec-docs/existing-project.md	81a96d5d6a900991a08cbce4a3d796520ac1a9399ba4f0a810fdc14807c9f18c
 claude/en-hu/isolated	.alespec-docs/full-flow.md	60f99fd42d4fac207eb2f7855f18652082e505c433cbe5e7c9ce3cb83922ae91
 claude/en-hu/isolated	.alespec-docs/installation.md	d9b9b93e798e670070f7da9ddb41e33ecd5e8312351a02c4167ed417c334ff64
@@ -1786,7 +1786,7 @@ claude/en-hu/isolated	.alespec-docs/platform-integration.md	dd663df1eb2bc635bed8
 claude/en-hu/isolated	.alespec-docs/plugins.md	223b3a7af0eb289a8c64c383f35f9b65d23ecdbfaee6f9d265855263bb982299
 claude/en-hu/isolated	.alespec-docs/process-diagram.md	e06f086cfa65d94ad1e79adc459f6c786b8641f045268db1810cc413d9bcc59c
 claude/en-hu/isolated	.alespec-docs/quality-gates.md	6a090a288fe9bd83e1133b8ce22b37b56f4a08e249e1198a13138abc3dda25bb
-claude/en-hu/isolated	.alespec-docs/quick-start.md	8743a1dab552979609764df39b1ec9cc3e8a51751832af646fe175fc3e0211cf
+claude/en-hu/isolated	.alespec-docs/quick-start.md	632fc1c8d9fcfa8597177186a25f781fb119b802111f5dedf55716291d67fc27
 claude/en-hu/isolated	.alespec-docs/routes.md	d405b99aba1d4e49bf26b06ac360338666128789fe77df7d281597fa478c9f85
 claude/en-hu/isolated	.alespec-docs/self-healing-loops.md	1959ed99c34c811a3e7d49a1d200873ea281ddaab03926f0bbc0f4f1af911df9
 claude/en-hu/isolated	.alespec-docs/skills-and-agents.md	162c3174dc0173a0eddfa3c1ca8b0d8790caa1d29ef5b4d6572d73fcdcbdca41
@@ -1970,7 +1970,7 @@ claude/hu-en/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b
 claude/hu-en/isolated	.alespec-docs/centralized-ci.md	af2179c4635fe2389eef0a1d870946d7d9463884d5f56d24acd99498ed921581
 claude/hu-en/isolated	.alespec-docs/concepts.md	40274aeaa9755b4bac765b3f41e0ff9cbc50b080d2e6d635845ee1dba05c74d6
 claude/hu-en/isolated	.alespec-docs/conventions.md	aee8aa7c57147dfce46211a6d56322f89bcd49e75726395c0df88641ad60585d
-claude/hu-en/isolated	.alespec-docs/cycle-artifacts.md	36f0ecac2b27bbe727eda757dd412b27b5332187f9ea0b366ffa64a490505490
+claude/hu-en/isolated	.alespec-docs/cycle-artifacts.md	87312b4f2b9d57f42c1bbcdc6c42ab3078f947fe4ecc4b4ed7d292a64333f58c
 claude/hu-en/isolated	.alespec-docs/existing-project.md	e16abee9128f1404f49bd16b74f812dcd9a902c11da55526de85d441c69d7ac3
 claude/hu-en/isolated	.alespec-docs/full-flow.md	b6f63c044cd6ab695973ce801248d321ecff13c3f5629b6fa448d7e09b88e044
 claude/hu-en/isolated	.alespec-docs/installation.md	1f3686149c478cd05f9fdc2bbae12622140c12f9e45c9a41d9bd649911ce3231
@@ -1981,7 +1981,7 @@ claude/hu-en/isolated	.alespec-docs/platform-integration.md	4768b6ade782537c9f00
 claude/hu-en/isolated	.alespec-docs/plugins.md	72d01a36fe8d9b27fe22da1cecbaaa7ced2f4cc468dd1583e15941023d48ae9a
 claude/hu-en/isolated	.alespec-docs/process-diagram.md	25894acb7823d75b9752a05a85395c00485b2cae6bea350653d52f5de177ebbe
 claude/hu-en/isolated	.alespec-docs/quality-gates.md	9a43258a459fd38a30e8452e01fd4c298684a0800e342f4856967e93a55b77ba
-claude/hu-en/isolated	.alespec-docs/quick-start.md	5b84a370c4f8f3cbf660f923661acc8d367170f917479f28515c60b78b36af4f
+claude/hu-en/isolated	.alespec-docs/quick-start.md	7c0360bcf21639891efd532afdfebbb504efa2c16ad3dc0acf60f80e4e411d8e
 claude/hu-en/isolated	.alespec-docs/routes.md	c042d15d2b912df232f5150a29b5ec8d72b5f7495ec0cdcd6b3b3d8ccf84685c
 claude/hu-en/isolated	.alespec-docs/self-healing-loops.md	7341e2a0c54224438d9673f79bd607b4ffca19d3345a87494f093c87bfa7d9bb
 claude/hu-en/isolated	.alespec-docs/skills-and-agents.md	acd4b7bc7be9cd46731dffb0480e4b3f11af32750d9e3cccddc9c412c43a78bb
@@ -2165,7 +2165,7 @@ claude/hu-hu/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b
 claude/hu-hu/isolated	.alespec-docs/centralized-ci.md	f465aa1e03f3d77fc5fb5c90e30b417b69d9045c4b4596b6ec93876446c11237
 claude/hu-hu/isolated	.alespec-docs/concepts.md	cc1b11dd653c24801750b60a4e342fb950b092ee28f8ab9e6afec7c38b16d68b
 claude/hu-hu/isolated	.alespec-docs/conventions.md	8403ccac70b68e633b08f9f9d3706364af4ec6a2a02dceeec3ec9e7c49a97a79
-claude/hu-hu/isolated	.alespec-docs/cycle-artifacts.md	cece2f6e08fcc0d6cdc0a402e48b0aac4e514d4c59183e3daaca733e294b03a4
+claude/hu-hu/isolated	.alespec-docs/cycle-artifacts.md	1fd87612c3d1d38e208621e98e4746930959a896345d5265896fe6aaff218ca4
 claude/hu-hu/isolated	.alespec-docs/existing-project.md	81a96d5d6a900991a08cbce4a3d796520ac1a9399ba4f0a810fdc14807c9f18c
 claude/hu-hu/isolated	.alespec-docs/full-flow.md	60f99fd42d4fac207eb2f7855f18652082e505c433cbe5e7c9ce3cb83922ae91
 claude/hu-hu/isolated	.alespec-docs/installation.md	d9b9b93e798e670070f7da9ddb41e33ecd5e8312351a02c4167ed417c334ff64
@@ -2176,7 +2176,7 @@ claude/hu-hu/isolated	.alespec-docs/platform-integration.md	dd663df1eb2bc635bed8
 claude/hu-hu/isolated	.alespec-docs/plugins.md	223b3a7af0eb289a8c64c383f35f9b65d23ecdbfaee6f9d265855263bb982299
 claude/hu-hu/isolated	.alespec-docs/process-diagram.md	e06f086cfa65d94ad1e79adc459f6c786b8641f045268db1810cc413d9bcc59c
 claude/hu-hu/isolated	.alespec-docs/quality-gates.md	6a090a288fe9bd83e1133b8ce22b37b56f4a08e249e1198a13138abc3dda25bb
-claude/hu-hu/isolated	.alespec-docs/quick-start.md	8743a1dab552979609764df39b1ec9cc3e8a51751832af646fe175fc3e0211cf
+claude/hu-hu/isolated	.alespec-docs/quick-start.md	632fc1c8d9fcfa8597177186a25f781fb119b802111f5dedf55716291d67fc27
 claude/hu-hu/isolated	.alespec-docs/routes.md	d405b99aba1d4e49bf26b06ac360338666128789fe77df7d281597fa478c9f85
 claude/hu-hu/isolated	.alespec-docs/self-healing-loops.md	1959ed99c34c811a3e7d49a1d200873ea281ddaab03926f0bbc0f4f1af911df9
 claude/hu-hu/isolated	.alespec-docs/skills-and-agents.md	162c3174dc0173a0eddfa3c1ca8b0d8790caa1d29ef5b4d6572d73fcdcbdca41
@@ -2390,7 +2390,7 @@ codex/en-en/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5
 codex/en-en/isolated	.alespec-docs/centralized-ci.md	af2179c4635fe2389eef0a1d870946d7d9463884d5f56d24acd99498ed921581
 codex/en-en/isolated	.alespec-docs/concepts.md	40274aeaa9755b4bac765b3f41e0ff9cbc50b080d2e6d635845ee1dba05c74d6
 codex/en-en/isolated	.alespec-docs/conventions.md	aee8aa7c57147dfce46211a6d56322f89bcd49e75726395c0df88641ad60585d
-codex/en-en/isolated	.alespec-docs/cycle-artifacts.md	36f0ecac2b27bbe727eda757dd412b27b5332187f9ea0b366ffa64a490505490
+codex/en-en/isolated	.alespec-docs/cycle-artifacts.md	87312b4f2b9d57f42c1bbcdc6c42ab3078f947fe4ecc4b4ed7d292a64333f58c
 codex/en-en/isolated	.alespec-docs/existing-project.md	e16abee9128f1404f49bd16b74f812dcd9a902c11da55526de85d441c69d7ac3
 codex/en-en/isolated	.alespec-docs/full-flow.md	b6f63c044cd6ab695973ce801248d321ecff13c3f5629b6fa448d7e09b88e044
 codex/en-en/isolated	.alespec-docs/installation.md	1f3686149c478cd05f9fdc2bbae12622140c12f9e45c9a41d9bd649911ce3231
@@ -2401,7 +2401,7 @@ codex/en-en/isolated	.alespec-docs/platform-integration.md	4768b6ade782537c9f00f
 codex/en-en/isolated	.alespec-docs/plugins.md	72d01a36fe8d9b27fe22da1cecbaaa7ced2f4cc468dd1583e15941023d48ae9a
 codex/en-en/isolated	.alespec-docs/process-diagram.md	25894acb7823d75b9752a05a85395c00485b2cae6bea350653d52f5de177ebbe
 codex/en-en/isolated	.alespec-docs/quality-gates.md	9a43258a459fd38a30e8452e01fd4c298684a0800e342f4856967e93a55b77ba
-codex/en-en/isolated	.alespec-docs/quick-start.md	5b84a370c4f8f3cbf660f923661acc8d367170f917479f28515c60b78b36af4f
+codex/en-en/isolated	.alespec-docs/quick-start.md	7c0360bcf21639891efd532afdfebbb504efa2c16ad3dc0acf60f80e4e411d8e
 codex/en-en/isolated	.alespec-docs/routes.md	c042d15d2b912df232f5150a29b5ec8d72b5f7495ec0cdcd6b3b3d8ccf84685c
 codex/en-en/isolated	.alespec-docs/self-healing-loops.md	7341e2a0c54224438d9673f79bd607b4ffca19d3345a87494f093c87bfa7d9bb
 codex/en-en/isolated	.alespec-docs/skills-and-agents.md	acd4b7bc7be9cd46731dffb0480e4b3f11af32750d9e3cccddc9c412c43a78bb
@@ -2584,7 +2584,7 @@ codex/en-hu/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5
 codex/en-hu/isolated	.alespec-docs/centralized-ci.md	f465aa1e03f3d77fc5fb5c90e30b417b69d9045c4b4596b6ec93876446c11237
 codex/en-hu/isolated	.alespec-docs/concepts.md	cc1b11dd653c24801750b60a4e342fb950b092ee28f8ab9e6afec7c38b16d68b
 codex/en-hu/isolated	.alespec-docs/conventions.md	8403ccac70b68e633b08f9f9d3706364af4ec6a2a02dceeec3ec9e7c49a97a79
-codex/en-hu/isolated	.alespec-docs/cycle-artifacts.md	cece2f6e08fcc0d6cdc0a402e48b0aac4e514d4c59183e3daaca733e294b03a4
+codex/en-hu/isolated	.alespec-docs/cycle-artifacts.md	1fd87612c3d1d38e208621e98e4746930959a896345d5265896fe6aaff218ca4
 codex/en-hu/isolated	.alespec-docs/existing-project.md	81a96d5d6a900991a08cbce4a3d796520ac1a9399ba4f0a810fdc14807c9f18c
 codex/en-hu/isolated	.alespec-docs/full-flow.md	60f99fd42d4fac207eb2f7855f18652082e505c433cbe5e7c9ce3cb83922ae91
 codex/en-hu/isolated	.alespec-docs/installation.md	d9b9b93e798e670070f7da9ddb41e33ecd5e8312351a02c4167ed417c334ff64
@@ -2595,7 +2595,7 @@ codex/en-hu/isolated	.alespec-docs/platform-integration.md	dd663df1eb2bc635bed82
 codex/en-hu/isolated	.alespec-docs/plugins.md	223b3a7af0eb289a8c64c383f35f9b65d23ecdbfaee6f9d265855263bb982299
 codex/en-hu/isolated	.alespec-docs/process-diagram.md	e06f086cfa65d94ad1e79adc459f6c786b8641f045268db1810cc413d9bcc59c
 codex/en-hu/isolated	.alespec-docs/quality-gates.md	6a090a288fe9bd83e1133b8ce22b37b56f4a08e249e1198a13138abc3dda25bb
-codex/en-hu/isolated	.alespec-docs/quick-start.md	8743a1dab552979609764df39b1ec9cc3e8a51751832af646fe175fc3e0211cf
+codex/en-hu/isolated	.alespec-docs/quick-start.md	632fc1c8d9fcfa8597177186a25f781fb119b802111f5dedf55716291d67fc27
 codex/en-hu/isolated	.alespec-docs/routes.md	d405b99aba1d4e49bf26b06ac360338666128789fe77df7d281597fa478c9f85
 codex/en-hu/isolated	.alespec-docs/self-healing-loops.md	1959ed99c34c811a3e7d49a1d200873ea281ddaab03926f0bbc0f4f1af911df9
 codex/en-hu/isolated	.alespec-docs/skills-and-agents.md	162c3174dc0173a0eddfa3c1ca8b0d8790caa1d29ef5b4d6572d73fcdcbdca41
@@ -2778,7 +2778,7 @@ codex/hu-en/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5
 codex/hu-en/isolated	.alespec-docs/centralized-ci.md	af2179c4635fe2389eef0a1d870946d7d9463884d5f56d24acd99498ed921581
 codex/hu-en/isolated	.alespec-docs/concepts.md	40274aeaa9755b4bac765b3f41e0ff9cbc50b080d2e6d635845ee1dba05c74d6
 codex/hu-en/isolated	.alespec-docs/conventions.md	aee8aa7c57147dfce46211a6d56322f89bcd49e75726395c0df88641ad60585d
-codex/hu-en/isolated	.alespec-docs/cycle-artifacts.md	36f0ecac2b27bbe727eda757dd412b27b5332187f9ea0b366ffa64a490505490
+codex/hu-en/isolated	.alespec-docs/cycle-artifacts.md	87312b4f2b9d57f42c1bbcdc6c42ab3078f947fe4ecc4b4ed7d292a64333f58c
 codex/hu-en/isolated	.alespec-docs/existing-project.md	e16abee9128f1404f49bd16b74f812dcd9a902c11da55526de85d441c69d7ac3
 codex/hu-en/isolated	.alespec-docs/full-flow.md	b6f63c044cd6ab695973ce801248d321ecff13c3f5629b6fa448d7e09b88e044
 codex/hu-en/isolated	.alespec-docs/installation.md	1f3686149c478cd05f9fdc2bbae12622140c12f9e45c9a41d9bd649911ce3231
@@ -2789,7 +2789,7 @@ codex/hu-en/isolated	.alespec-docs/platform-integration.md	4768b6ade782537c9f00f
 codex/hu-en/isolated	.alespec-docs/plugins.md	72d01a36fe8d9b27fe22da1cecbaaa7ced2f4cc468dd1583e15941023d48ae9a
 codex/hu-en/isolated	.alespec-docs/process-diagram.md	25894acb7823d75b9752a05a85395c00485b2cae6bea350653d52f5de177ebbe
 codex/hu-en/isolated	.alespec-docs/quality-gates.md	9a43258a459fd38a30e8452e01fd4c298684a0800e342f4856967e93a55b77ba
-codex/hu-en/isolated	.alespec-docs/quick-start.md	5b84a370c4f8f3cbf660f923661acc8d367170f917479f28515c60b78b36af4f
+codex/hu-en/isolated	.alespec-docs/quick-start.md	7c0360bcf21639891efd532afdfebbb504efa2c16ad3dc0acf60f80e4e411d8e
 codex/hu-en/isolated	.alespec-docs/routes.md	c042d15d2b912df232f5150a29b5ec8d72b5f7495ec0cdcd6b3b3d8ccf84685c
 codex/hu-en/isolated	.alespec-docs/self-healing-loops.md	7341e2a0c54224438d9673f79bd607b4ffca19d3345a87494f093c87bfa7d9bb
 codex/hu-en/isolated	.alespec-docs/skills-and-agents.md	acd4b7bc7be9cd46731dffb0480e4b3f11af32750d9e3cccddc9c412c43a78bb
@@ -2972,7 +2972,7 @@ codex/hu-hu/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5
 codex/hu-hu/isolated	.alespec-docs/centralized-ci.md	f465aa1e03f3d77fc5fb5c90e30b417b69d9045c4b4596b6ec93876446c11237
 codex/hu-hu/isolated	.alespec-docs/concepts.md	cc1b11dd653c24801750b60a4e342fb950b092ee28f8ab9e6afec7c38b16d68b
 codex/hu-hu/isolated	.alespec-docs/conventions.md	8403ccac70b68e633b08f9f9d3706364af4ec6a2a02dceeec3ec9e7c49a97a79
-codex/hu-hu/isolated	.alespec-docs/cycle-artifacts.md	cece2f6e08fcc0d6cdc0a402e48b0aac4e514d4c59183e3daaca733e294b03a4
+codex/hu-hu/isolated	.alespec-docs/cycle-artifacts.md	1fd87612c3d1d38e208621e98e4746930959a896345d5265896fe6aaff218ca4
 codex/hu-hu/isolated	.alespec-docs/existing-project.md	81a96d5d6a900991a08cbce4a3d796520ac1a9399ba4f0a810fdc14807c9f18c
 codex/hu-hu/isolated	.alespec-docs/full-flow.md	60f99fd42d4fac207eb2f7855f18652082e505c433cbe5e7c9ce3cb83922ae91
 codex/hu-hu/isolated	.alespec-docs/installation.md	d9b9b93e798e670070f7da9ddb41e33ecd5e8312351a02c4167ed417c334ff64
@@ -2983,7 +2983,7 @@ codex/hu-hu/isolated	.alespec-docs/platform-integration.md	dd663df1eb2bc635bed82
 codex/hu-hu/isolated	.alespec-docs/plugins.md	223b3a7af0eb289a8c64c383f35f9b65d23ecdbfaee6f9d265855263bb982299
 codex/hu-hu/isolated	.alespec-docs/process-diagram.md	e06f086cfa65d94ad1e79adc459f6c786b8641f045268db1810cc413d9bcc59c
 codex/hu-hu/isolated	.alespec-docs/quality-gates.md	6a090a288fe9bd83e1133b8ce22b37b56f4a08e249e1198a13138abc3dda25bb
-codex/hu-hu/isolated	.alespec-docs/quick-start.md	8743a1dab552979609764df39b1ec9cc3e8a51751832af646fe175fc3e0211cf
+codex/hu-hu/isolated	.alespec-docs/quick-start.md	632fc1c8d9fcfa8597177186a25f781fb119b802111f5dedf55716291d67fc27
 codex/hu-hu/isolated	.alespec-docs/routes.md	d405b99aba1d4e49bf26b06ac360338666128789fe77df7d281597fa478c9f85
 codex/hu-hu/isolated	.alespec-docs/self-healing-loops.md	1959ed99c34c811a3e7d49a1d200873ea281ddaab03926f0bbc0f4f1af911df9
 codex/hu-hu/isolated	.alespec-docs/skills-and-agents.md	162c3174dc0173a0eddfa3c1ca8b0d8790caa1d29ef5b4d6572d73fcdcbdca41
@@ -3136,7 +3136,7 @@ copilot/en-en/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1
 copilot/en-en/isolated	.alespec-docs/centralized-ci.md	af2179c4635fe2389eef0a1d870946d7d9463884d5f56d24acd99498ed921581
 copilot/en-en/isolated	.alespec-docs/concepts.md	40274aeaa9755b4bac765b3f41e0ff9cbc50b080d2e6d635845ee1dba05c74d6
 copilot/en-en/isolated	.alespec-docs/conventions.md	aee8aa7c57147dfce46211a6d56322f89bcd49e75726395c0df88641ad60585d
-copilot/en-en/isolated	.alespec-docs/cycle-artifacts.md	36f0ecac2b27bbe727eda757dd412b27b5332187f9ea0b366ffa64a490505490
+copilot/en-en/isolated	.alespec-docs/cycle-artifacts.md	87312b4f2b9d57f42c1bbcdc6c42ab3078f947fe4ecc4b4ed7d292a64333f58c
 copilot/en-en/isolated	.alespec-docs/existing-project.md	e16abee9128f1404f49bd16b74f812dcd9a902c11da55526de85d441c69d7ac3
 copilot/en-en/isolated	.alespec-docs/full-flow.md	b6f63c044cd6ab695973ce801248d321ecff13c3f5629b6fa448d7e09b88e044
 copilot/en-en/isolated	.alespec-docs/installation.md	1f3686149c478cd05f9fdc2bbae12622140c12f9e45c9a41d9bd649911ce3231
@@ -3147,7 +3147,7 @@ copilot/en-en/isolated	.alespec-docs/platform-integration.md	4768b6ade782537c9f0
 copilot/en-en/isolated	.alespec-docs/plugins.md	72d01a36fe8d9b27fe22da1cecbaaa7ced2f4cc468dd1583e15941023d48ae9a
 copilot/en-en/isolated	.alespec-docs/process-diagram.md	25894acb7823d75b9752a05a85395c00485b2cae6bea350653d52f5de177ebbe
 copilot/en-en/isolated	.alespec-docs/quality-gates.md	9a43258a459fd38a30e8452e01fd4c298684a0800e342f4856967e93a55b77ba
-copilot/en-en/isolated	.alespec-docs/quick-start.md	5b84a370c4f8f3cbf660f923661acc8d367170f917479f28515c60b78b36af4f
+copilot/en-en/isolated	.alespec-docs/quick-start.md	7c0360bcf21639891efd532afdfebbb504efa2c16ad3dc0acf60f80e4e411d8e
 copilot/en-en/isolated	.alespec-docs/routes.md	c042d15d2b912df232f5150a29b5ec8d72b5f7495ec0cdcd6b3b3d8ccf84685c
 copilot/en-en/isolated	.alespec-docs/self-healing-loops.md	7341e2a0c54224438d9673f79bd607b4ffca19d3345a87494f093c87bfa7d9bb
 copilot/en-en/isolated	.alespec-docs/skills-and-agents.md	acd4b7bc7be9cd46731dffb0480e4b3f11af32750d9e3cccddc9c412c43a78bb
@@ -3332,7 +3332,7 @@ copilot/en-hu/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1
 copilot/en-hu/isolated	.alespec-docs/centralized-ci.md	f465aa1e03f3d77fc5fb5c90e30b417b69d9045c4b4596b6ec93876446c11237
 copilot/en-hu/isolated	.alespec-docs/concepts.md	cc1b11dd653c24801750b60a4e342fb950b092ee28f8ab9e6afec7c38b16d68b
 copilot/en-hu/isolated	.alespec-docs/conventions.md	8403ccac70b68e633b08f9f9d3706364af4ec6a2a02dceeec3ec9e7c49a97a79
-copilot/en-hu/isolated	.alespec-docs/cycle-artifacts.md	cece2f6e08fcc0d6cdc0a402e48b0aac4e514d4c59183e3daaca733e294b03a4
+copilot/en-hu/isolated	.alespec-docs/cycle-artifacts.md	1fd87612c3d1d38e208621e98e4746930959a896345d5265896fe6aaff218ca4
 copilot/en-hu/isolated	.alespec-docs/existing-project.md	81a96d5d6a900991a08cbce4a3d796520ac1a9399ba4f0a810fdc14807c9f18c
 copilot/en-hu/isolated	.alespec-docs/full-flow.md	60f99fd42d4fac207eb2f7855f18652082e505c433cbe5e7c9ce3cb83922ae91
 copilot/en-hu/isolated	.alespec-docs/installation.md	d9b9b93e798e670070f7da9ddb41e33ecd5e8312351a02c4167ed417c334ff64
@@ -3343,7 +3343,7 @@ copilot/en-hu/isolated	.alespec-docs/platform-integration.md	dd663df1eb2bc635bed
 copilot/en-hu/isolated	.alespec-docs/plugins.md	223b3a7af0eb289a8c64c383f35f9b65d23ecdbfaee6f9d265855263bb982299
 copilot/en-hu/isolated	.alespec-docs/process-diagram.md	e06f086cfa65d94ad1e79adc459f6c786b8641f045268db1810cc413d9bcc59c
 copilot/en-hu/isolated	.alespec-docs/quality-gates.md	6a090a288fe9bd83e1133b8ce22b37b56f4a08e249e1198a13138abc3dda25bb
-copilot/en-hu/isolated	.alespec-docs/quick-start.md	8743a1dab552979609764df39b1ec9cc3e8a51751832af646fe175fc3e0211cf
+copilot/en-hu/isolated	.alespec-docs/quick-start.md	632fc1c8d9fcfa8597177186a25f781fb119b802111f5dedf55716291d67fc27
 copilot/en-hu/isolated	.alespec-docs/routes.md	d405b99aba1d4e49bf26b06ac360338666128789fe77df7d281597fa478c9f85
 copilot/en-hu/isolated	.alespec-docs/self-healing-loops.md	1959ed99c34c811a3e7d49a1d200873ea281ddaab03926f0bbc0f4f1af911df9
 copilot/en-hu/isolated	.alespec-docs/skills-and-agents.md	162c3174dc0173a0eddfa3c1ca8b0d8790caa1d29ef5b4d6572d73fcdcbdca41
@@ -3528,7 +3528,7 @@ copilot/hu-en/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1
 copilot/hu-en/isolated	.alespec-docs/centralized-ci.md	af2179c4635fe2389eef0a1d870946d7d9463884d5f56d24acd99498ed921581
 copilot/hu-en/isolated	.alespec-docs/concepts.md	40274aeaa9755b4bac765b3f41e0ff9cbc50b080d2e6d635845ee1dba05c74d6
 copilot/hu-en/isolated	.alespec-docs/conventions.md	aee8aa7c57147dfce46211a6d56322f89bcd49e75726395c0df88641ad60585d
-copilot/hu-en/isolated	.alespec-docs/cycle-artifacts.md	36f0ecac2b27bbe727eda757dd412b27b5332187f9ea0b366ffa64a490505490
+copilot/hu-en/isolated	.alespec-docs/cycle-artifacts.md	87312b4f2b9d57f42c1bbcdc6c42ab3078f947fe4ecc4b4ed7d292a64333f58c
 copilot/hu-en/isolated	.alespec-docs/existing-project.md	e16abee9128f1404f49bd16b74f812dcd9a902c11da55526de85d441c69d7ac3
 copilot/hu-en/isolated	.alespec-docs/full-flow.md	b6f63c044cd6ab695973ce801248d321ecff13c3f5629b6fa448d7e09b88e044
 copilot/hu-en/isolated	.alespec-docs/installation.md	1f3686149c478cd05f9fdc2bbae12622140c12f9e45c9a41d9bd649911ce3231
@@ -3539,7 +3539,7 @@ copilot/hu-en/isolated	.alespec-docs/platform-integration.md	4768b6ade782537c9f0
 copilot/hu-en/isolated	.alespec-docs/plugins.md	72d01a36fe8d9b27fe22da1cecbaaa7ced2f4cc468dd1583e15941023d48ae9a
 copilot/hu-en/isolated	.alespec-docs/process-diagram.md	25894acb7823d75b9752a05a85395c00485b2cae6bea350653d52f5de177ebbe
 copilot/hu-en/isolated	.alespec-docs/quality-gates.md	9a43258a459fd38a30e8452e01fd4c298684a0800e342f4856967e93a55b77ba
-copilot/hu-en/isolated	.alespec-docs/quick-start.md	5b84a370c4f8f3cbf660f923661acc8d367170f917479f28515c60b78b36af4f
+copilot/hu-en/isolated	.alespec-docs/quick-start.md	7c0360bcf21639891efd532afdfebbb504efa2c16ad3dc0acf60f80e4e411d8e
 copilot/hu-en/isolated	.alespec-docs/routes.md	c042d15d2b912df232f5150a29b5ec8d72b5f7495ec0cdcd6b3b3d8ccf84685c
 copilot/hu-en/isolated	.alespec-docs/self-healing-loops.md	7341e2a0c54224438d9673f79bd607b4ffca19d3345a87494f093c87bfa7d9bb
 copilot/hu-en/isolated	.alespec-docs/skills-and-agents.md	acd4b7bc7be9cd46731dffb0480e4b3f11af32750d9e3cccddc9c412c43a78bb
@@ -3724,7 +3724,7 @@ copilot/hu-hu/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1
 copilot/hu-hu/isolated	.alespec-docs/centralized-ci.md	f465aa1e03f3d77fc5fb5c90e30b417b69d9045c4b4596b6ec93876446c11237
 copilot/hu-hu/isolated	.alespec-docs/concepts.md	cc1b11dd653c24801750b60a4e342fb950b092ee28f8ab9e6afec7c38b16d68b
 copilot/hu-hu/isolated	.alespec-docs/conventions.md	8403ccac70b68e633b08f9f9d3706364af4ec6a2a02dceeec3ec9e7c49a97a79
-copilot/hu-hu/isolated	.alespec-docs/cycle-artifacts.md	cece2f6e08fcc0d6cdc0a402e48b0aac4e514d4c59183e3daaca733e294b03a4
+copilot/hu-hu/isolated	.alespec-docs/cycle-artifacts.md	1fd87612c3d1d38e208621e98e4746930959a896345d5265896fe6aaff218ca4
 copilot/hu-hu/isolated	.alespec-docs/existing-project.md	81a96d5d6a900991a08cbce4a3d796520ac1a9399ba4f0a810fdc14807c9f18c
 copilot/hu-hu/isolated	.alespec-docs/full-flow.md	60f99fd42d4fac207eb2f7855f18652082e505c433cbe5e7c9ce3cb83922ae91
 copilot/hu-hu/isolated	.alespec-docs/installation.md	d9b9b93e798e670070f7da9ddb41e33ecd5e8312351a02c4167ed417c334ff64
@@ -3735,7 +3735,7 @@ copilot/hu-hu/isolated	.alespec-docs/platform-integration.md	dd663df1eb2bc635bed
 copilot/hu-hu/isolated	.alespec-docs/plugins.md	223b3a7af0eb289a8c64c383f35f9b65d23ecdbfaee6f9d265855263bb982299
 copilot/hu-hu/isolated	.alespec-docs/process-diagram.md	e06f086cfa65d94ad1e79adc459f6c786b8641f045268db1810cc413d9bcc59c
 copilot/hu-hu/isolated	.alespec-docs/quality-gates.md	6a090a288fe9bd83e1133b8ce22b37b56f4a08e249e1198a13138abc3dda25bb
-copilot/hu-hu/isolated	.alespec-docs/quick-start.md	8743a1dab552979609764df39b1ec9cc3e8a51751832af646fe175fc3e0211cf
+copilot/hu-hu/isolated	.alespec-docs/quick-start.md	632fc1c8d9fcfa8597177186a25f781fb119b802111f5dedf55716291d67fc27
 copilot/hu-hu/isolated	.alespec-docs/routes.md	d405b99aba1d4e49bf26b06ac360338666128789fe77df7d281597fa478c9f85
 copilot/hu-hu/isolated	.alespec-docs/self-healing-loops.md	1959ed99c34c811a3e7d49a1d200873ea281ddaab03926f0bbc0f4f1af911df9
 copilot/hu-hu/isolated	.alespec-docs/skills-and-agents.md	162c3174dc0173a0eddfa3c1ca8b0d8790caa1d29ef5b4d6572d73fcdcbdca41
@@ -3920,7 +3920,7 @@ cursor/en-en/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b
 cursor/en-en/isolated	.alespec-docs/centralized-ci.md	af2179c4635fe2389eef0a1d870946d7d9463884d5f56d24acd99498ed921581
 cursor/en-en/isolated	.alespec-docs/concepts.md	40274aeaa9755b4bac765b3f41e0ff9cbc50b080d2e6d635845ee1dba05c74d6
 cursor/en-en/isolated	.alespec-docs/conventions.md	aee8aa7c57147dfce46211a6d56322f89bcd49e75726395c0df88641ad60585d
-cursor/en-en/isolated	.alespec-docs/cycle-artifacts.md	36f0ecac2b27bbe727eda757dd412b27b5332187f9ea0b366ffa64a490505490
+cursor/en-en/isolated	.alespec-docs/cycle-artifacts.md	87312b4f2b9d57f42c1bbcdc6c42ab3078f947fe4ecc4b4ed7d292a64333f58c
 cursor/en-en/isolated	.alespec-docs/existing-project.md	e16abee9128f1404f49bd16b74f812dcd9a902c11da55526de85d441c69d7ac3
 cursor/en-en/isolated	.alespec-docs/full-flow.md	b6f63c044cd6ab695973ce801248d321ecff13c3f5629b6fa448d7e09b88e044
 cursor/en-en/isolated	.alespec-docs/installation.md	1f3686149c478cd05f9fdc2bbae12622140c12f9e45c9a41d9bd649911ce3231
@@ -3931,7 +3931,7 @@ cursor/en-en/isolated	.alespec-docs/platform-integration.md	4768b6ade782537c9f00
 cursor/en-en/isolated	.alespec-docs/plugins.md	72d01a36fe8d9b27fe22da1cecbaaa7ced2f4cc468dd1583e15941023d48ae9a
 cursor/en-en/isolated	.alespec-docs/process-diagram.md	25894acb7823d75b9752a05a85395c00485b2cae6bea350653d52f5de177ebbe
 cursor/en-en/isolated	.alespec-docs/quality-gates.md	9a43258a459fd38a30e8452e01fd4c298684a0800e342f4856967e93a55b77ba
-cursor/en-en/isolated	.alespec-docs/quick-start.md	5b84a370c4f8f3cbf660f923661acc8d367170f917479f28515c60b78b36af4f
+cursor/en-en/isolated	.alespec-docs/quick-start.md	7c0360bcf21639891efd532afdfebbb504efa2c16ad3dc0acf60f80e4e411d8e
 cursor/en-en/isolated	.alespec-docs/routes.md	c042d15d2b912df232f5150a29b5ec8d72b5f7495ec0cdcd6b3b3d8ccf84685c
 cursor/en-en/isolated	.alespec-docs/self-healing-loops.md	7341e2a0c54224438d9673f79bd607b4ffca19d3345a87494f093c87bfa7d9bb
 cursor/en-en/isolated	.alespec-docs/skills-and-agents.md	acd4b7bc7be9cd46731dffb0480e4b3f11af32750d9e3cccddc9c412c43a78bb
@@ -4114,7 +4114,7 @@ cursor/en-hu/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b
 cursor/en-hu/isolated	.alespec-docs/centralized-ci.md	f465aa1e03f3d77fc5fb5c90e30b417b69d9045c4b4596b6ec93876446c11237
 cursor/en-hu/isolated	.alespec-docs/concepts.md	cc1b11dd653c24801750b60a4e342fb950b092ee28f8ab9e6afec7c38b16d68b
 cursor/en-hu/isolated	.alespec-docs/conventions.md	8403ccac70b68e633b08f9f9d3706364af4ec6a2a02dceeec3ec9e7c49a97a79
-cursor/en-hu/isolated	.alespec-docs/cycle-artifacts.md	cece2f6e08fcc0d6cdc0a402e48b0aac4e514d4c59183e3daaca733e294b03a4
+cursor/en-hu/isolated	.alespec-docs/cycle-artifacts.md	1fd87612c3d1d38e208621e98e4746930959a896345d5265896fe6aaff218ca4
 cursor/en-hu/isolated	.alespec-docs/existing-project.md	81a96d5d6a900991a08cbce4a3d796520ac1a9399ba4f0a810fdc14807c9f18c
 cursor/en-hu/isolated	.alespec-docs/full-flow.md	60f99fd42d4fac207eb2f7855f18652082e505c433cbe5e7c9ce3cb83922ae91
 cursor/en-hu/isolated	.alespec-docs/installation.md	d9b9b93e798e670070f7da9ddb41e33ecd5e8312351a02c4167ed417c334ff64
@@ -4125,7 +4125,7 @@ cursor/en-hu/isolated	.alespec-docs/platform-integration.md	dd663df1eb2bc635bed8
 cursor/en-hu/isolated	.alespec-docs/plugins.md	223b3a7af0eb289a8c64c383f35f9b65d23ecdbfaee6f9d265855263bb982299
 cursor/en-hu/isolated	.alespec-docs/process-diagram.md	e06f086cfa65d94ad1e79adc459f6c786b8641f045268db1810cc413d9bcc59c
 cursor/en-hu/isolated	.alespec-docs/quality-gates.md	6a090a288fe9bd83e1133b8ce22b37b56f4a08e249e1198a13138abc3dda25bb
-cursor/en-hu/isolated	.alespec-docs/quick-start.md	8743a1dab552979609764df39b1ec9cc3e8a51751832af646fe175fc3e0211cf
+cursor/en-hu/isolated	.alespec-docs/quick-start.md	632fc1c8d9fcfa8597177186a25f781fb119b802111f5dedf55716291d67fc27
 cursor/en-hu/isolated	.alespec-docs/routes.md	d405b99aba1d4e49bf26b06ac360338666128789fe77df7d281597fa478c9f85
 cursor/en-hu/isolated	.alespec-docs/self-healing-loops.md	1959ed99c34c811a3e7d49a1d200873ea281ddaab03926f0bbc0f4f1af911df9
 cursor/en-hu/isolated	.alespec-docs/skills-and-agents.md	162c3174dc0173a0eddfa3c1ca8b0d8790caa1d29ef5b4d6572d73fcdcbdca41
@@ -4308,7 +4308,7 @@ cursor/hu-en/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b
 cursor/hu-en/isolated	.alespec-docs/centralized-ci.md	af2179c4635fe2389eef0a1d870946d7d9463884d5f56d24acd99498ed921581
 cursor/hu-en/isolated	.alespec-docs/concepts.md	40274aeaa9755b4bac765b3f41e0ff9cbc50b080d2e6d635845ee1dba05c74d6
 cursor/hu-en/isolated	.alespec-docs/conventions.md	aee8aa7c57147dfce46211a6d56322f89bcd49e75726395c0df88641ad60585d
-cursor/hu-en/isolated	.alespec-docs/cycle-artifacts.md	36f0ecac2b27bbe727eda757dd412b27b5332187f9ea0b366ffa64a490505490
+cursor/hu-en/isolated	.alespec-docs/cycle-artifacts.md	87312b4f2b9d57f42c1bbcdc6c42ab3078f947fe4ecc4b4ed7d292a64333f58c
 cursor/hu-en/isolated	.alespec-docs/existing-project.md	e16abee9128f1404f49bd16b74f812dcd9a902c11da55526de85d441c69d7ac3
 cursor/hu-en/isolated	.alespec-docs/full-flow.md	b6f63c044cd6ab695973ce801248d321ecff13c3f5629b6fa448d7e09b88e044
 cursor/hu-en/isolated	.alespec-docs/installation.md	1f3686149c478cd05f9fdc2bbae12622140c12f9e45c9a41d9bd649911ce3231
@@ -4319,7 +4319,7 @@ cursor/hu-en/isolated	.alespec-docs/platform-integration.md	4768b6ade782537c9f00
 cursor/hu-en/isolated	.alespec-docs/plugins.md	72d01a36fe8d9b27fe22da1cecbaaa7ced2f4cc468dd1583e15941023d48ae9a
 cursor/hu-en/isolated	.alespec-docs/process-diagram.md	25894acb7823d75b9752a05a85395c00485b2cae6bea350653d52f5de177ebbe
 cursor/hu-en/isolated	.alespec-docs/quality-gates.md	9a43258a459fd38a30e8452e01fd4c298684a0800e342f4856967e93a55b77ba
-cursor/hu-en/isolated	.alespec-docs/quick-start.md	5b84a370c4f8f3cbf660f923661acc8d367170f917479f28515c60b78b36af4f
+cursor/hu-en/isolated	.alespec-docs/quick-start.md	7c0360bcf21639891efd532afdfebbb504efa2c16ad3dc0acf60f80e4e411d8e
 cursor/hu-en/isolated	.alespec-docs/routes.md	c042d15d2b912df232f5150a29b5ec8d72b5f7495ec0cdcd6b3b3d8ccf84685c
 cursor/hu-en/isolated	.alespec-docs/self-healing-loops.md	7341e2a0c54224438d9673f79bd607b4ffca19d3345a87494f093c87bfa7d9bb
 cursor/hu-en/isolated	.alespec-docs/skills-and-agents.md	acd4b7bc7be9cd46731dffb0480e4b3f11af32750d9e3cccddc9c412c43a78bb
@@ -4502,7 +4502,7 @@ cursor/hu-hu/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b
 cursor/hu-hu/isolated	.alespec-docs/centralized-ci.md	f465aa1e03f3d77fc5fb5c90e30b417b69d9045c4b4596b6ec93876446c11237
 cursor/hu-hu/isolated	.alespec-docs/concepts.md	cc1b11dd653c24801750b60a4e342fb950b092ee28f8ab9e6afec7c38b16d68b
 cursor/hu-hu/isolated	.alespec-docs/conventions.md	8403ccac70b68e633b08f9f9d3706364af4ec6a2a02dceeec3ec9e7c49a97a79
-cursor/hu-hu/isolated	.alespec-docs/cycle-artifacts.md	cece2f6e08fcc0d6cdc0a402e48b0aac4e514d4c59183e3daaca733e294b03a4
+cursor/hu-hu/isolated	.alespec-docs/cycle-artifacts.md	1fd87612c3d1d38e208621e98e4746930959a896345d5265896fe6aaff218ca4
 cursor/hu-hu/isolated	.alespec-docs/existing-project.md	81a96d5d6a900991a08cbce4a3d796520ac1a9399ba4f0a810fdc14807c9f18c
 cursor/hu-hu/isolated	.alespec-docs/full-flow.md	60f99fd42d4fac207eb2f7855f18652082e505c433cbe5e7c9ce3cb83922ae91
 cursor/hu-hu/isolated	.alespec-docs/installation.md	d9b9b93e798e670070f7da9ddb41e33ecd5e8312351a02c4167ed417c334ff64
@@ -4513,7 +4513,7 @@ cursor/hu-hu/isolated	.alespec-docs/platform-integration.md	dd663df1eb2bc635bed8
 cursor/hu-hu/isolated	.alespec-docs/plugins.md	223b3a7af0eb289a8c64c383f35f9b65d23ecdbfaee6f9d265855263bb982299
 cursor/hu-hu/isolated	.alespec-docs/process-diagram.md	e06f086cfa65d94ad1e79adc459f6c786b8641f045268db1810cc413d9bcc59c
 cursor/hu-hu/isolated	.alespec-docs/quality-gates.md	6a090a288fe9bd83e1133b8ce22b37b56f4a08e249e1198a13138abc3dda25bb
-cursor/hu-hu/isolated	.alespec-docs/quick-start.md	8743a1dab552979609764df39b1ec9cc3e8a51751832af646fe175fc3e0211cf
+cursor/hu-hu/isolated	.alespec-docs/quick-start.md	632fc1c8d9fcfa8597177186a25f781fb119b802111f5dedf55716291d67fc27
 cursor/hu-hu/isolated	.alespec-docs/routes.md	d405b99aba1d4e49bf26b06ac360338666128789fe77df7d281597fa478c9f85
 cursor/hu-hu/isolated	.alespec-docs/self-healing-loops.md	1959ed99c34c811a3e7d49a1d200873ea281ddaab03926f0bbc0f4f1af911df9
 cursor/hu-hu/isolated	.alespec-docs/skills-and-agents.md	162c3174dc0173a0eddfa3c1ca8b0d8790caa1d29ef5b4d6572d73fcdcbdca41
