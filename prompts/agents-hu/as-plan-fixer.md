@@ -107,6 +107,8 @@ Ha a tábla hiányzik vagy hiányos, **pontosan ezzel a fejléccel** pótold —
 | TLS-01 | ki | `idp.example.internal:443` (a dev-ben) · `localhost:8443` (helyben, a mock) | a `payment.idp.ca-file` kulcs fájlja | be — `payment.idp.verify-cert` (alap: `true`) | be | nincs | `payment.idp.ca-file` ← Secret `idp-ca` | `local-tls.py --hosts localhost,mock-idp` |
 | TLS-02 | be | `app:8443` | — (a kiszolgáló tanúsítványa: `server.ssl.*`) | — | — | nincs | `server.ssl.key-store` ← Secret `app-tls` | `local-tls.py --hosts localhost,app` |
 
+A kapcsolat, amelyet nem a projekt készít (a platform saját komponense, például az Argo CD → `kubernetes.default.svc:443`), sor marad, a `<field:f_tls_local>` cellája `— (nem tesztelhető: <ok>)`: ilyen sorhoz ne írj tesztpárt (`HT3`), a `HT2`-nek a sor elég. Az ok nélküli jelölés `Must fix` — az okot a terv többi részéből pótold, ha kiolvasható; ha nem, kérdésként add vissza.
+
 ---
 
 <!-- INCLUDE:shared/dereferencing.md -->

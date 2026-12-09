@@ -295,7 +295,7 @@ def _engine_plugins_only_refs(ctx):
     lld, hld = "https://x.atlassian.net/wiki/spaces/D/pages/1/LLD", "https://x.atlassian.net/wiki/spaces/D/pages/2/HLD"
     kb, pub = "https://x.atlassian.net/wiki/spaces/KB/overview", "https://x.atlassian.net/wiki/spaces/D/folder/3/demo"
     (root / "conventions.md").write_text(
-        "# Project conventions\n\n**Conventions format:** 9\n**Setup state:** plugins-only\n\n## Project references\n\n"
+        "# Project conventions\n\n**Conventions format:** 10\n**Setup state:** plugins-only\n\n## Project references\n\n"
         f"- **LLD (Low Level Design):** {lld}\n- **HLD (High Level Design):** {hld}\n"
         f"- **Company knowledge base:** {kb}\n- **Generated docs in Confluence:** {pub}\n", encoding="utf-8")
     alespec(ctx, root, "setup-engine", "next", "--section", "references")
@@ -405,11 +405,11 @@ def _cc_upgrade_9(ctx):
     r = script(ctx, "main-ahead-check.py", "--skill", "as-write-spec", cwd=root)
     expect(r, 1, "/as-project-setup frissítés", problems=problems, label="a 8-as fájl a belépőn")
     r = script(ctx, "conventions-check.py", "upgrade", "--conventions", "conventions.md", cwd=root)
-    expect(r, 1, "8 → 9", "Munkakönyvtár", "kis táblává", problems=problems, label="a tételek")
+    expect(r, 1, "8 → 10", "Munkakönyvtár", "kis táblává", problems=problems, label="a tételek")
     r = script(ctx, "conventions-check.py", "upgrade", "--apply", "--conventions", "conventions.md", cwd=root)
     expect(r, 0, problems=problems, label="--apply")
     text = (root / "conventions.md").read_text(encoding="utf-8")
-    for want in ("**Konvenciók formátuma:** 9",
+    for want in ("**Konvenciók formátuma:** 10",
                  "| Fázis | Munkakönyvtár |\n|---|---|---|---|---|---|---|---|---|---|",
                  "| `python3 -c pass` | — | text | — | lokális | — | — |",
                  "| Artefaktum a kör-mappában | Munkakönyvtár |", "| `r.html` | — |",
@@ -420,7 +420,7 @@ def _cc_upgrade_9(ctx):
     if "**Verzió-szinkron parancs:**" in text:
         problems.append("a régi verzió-szinkron mező megmaradt")
     r = script(ctx, "conventions-check.py", "upgrade", "--conventions", "conventions.md", cwd=root)
-    expect(r, 0, "már a `9` formátumban", problems=problems, label="második futás")
+    expect(r, 0, "már a `10` formátumban", problems=problems, label="második futás")
     r = script(ctx, "conventions-check.py", "values", "--conventions", "conventions.md", cwd=root)
     expect(r, 0, problems=problems, label="values")
     r = script(ctx, "run-tests.py", "--table-source", "conventions", "--conventions", "conventions.md", "--lint",

@@ -49,7 +49,7 @@ LOGO
 }
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# A `history` fájl közös az `install.sh`-val: a legutóbbi célmappa (`LAST_PROJECT_PATH`).
+# A `history` fájl közös az `install.sh`-val: a gépen telepített projektek listája, a legutóbbi jelölve.
 HISTORY_FILE="${SCRIPT_DIR}/history"
 HELPER="${SCRIPT_DIR}/prompts/scripts/install-helper.py"
 
@@ -101,28 +101,15 @@ Next step after an install, in the project's root: ./alespec plugin setup <code>
 EOF
 }
 
+# A gépen lévő telepítések listája (`history`): a legutóbbit kínálja fel, a választott mappát
+# legutóbbiként visszaírja — az `install-helper.py --history` alparancsain át (közös az `install.sh`-val).
 load_last_project_path() {
-  [[ -f "${HISTORY_FILE}" ]] || return 0
-  local line
-  line="$(grep -E '^LAST_PROJECT_PATH=' "${HISTORY_FILE}" 2>/dev/null | tail -n 1)"
-  [[ -n "${line}" ]] || return 0
-  printf '%s' "${line#LAST_PROJECT_PATH=}"
+  python3 "${HELPER}" --history last "${HISTORY_FILE}" 2>/dev/null || true
 }
 
-# A célmappa visszaírása a `history`-ba; a többi sor (az `install.sh` `LAST_PLATFORM`-ja,
-# `LAST_INSTALL`-ja) marad.
 save_history() {
-  local path="$1" tmp="${HISTORY_FILE}.tmp.$$"
-  {
-    if [[ -f "${HISTORY_FILE}" ]]; then
-      grep -v -E '^LAST_PROJECT_PATH=' "${HISTORY_FILE}" 2>/dev/null || true
-    else
-      echo "# AleSpec installation history — generated automatically, do not edit by hand."
-      echo "# The installer fills in the default target folder from this on the next run."
-    fi
-    echo "LAST_PROJECT_PATH=${path}"
-  } > "${tmp}" 2>/dev/null && mv "${tmp}" "${HISTORY_FILE}" 2>/dev/null \
-    || { rm -f "${tmp}"; warn "Could not save the installation history (${HISTORY_FILE})."; }
+  python3 "${HELPER}" --history add "${HISTORY_FILE}" "$1" \
+    || warn "Could not save the installation history (${HISTORY_FILE})."
 }
 
 helper() {

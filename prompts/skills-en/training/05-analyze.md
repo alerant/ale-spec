@@ -29,6 +29,7 @@ scripts:
 <!-- alespec:training-version -->
 <!-- INCLUDE:lang/output-language.md#output-language -->
 <!-- INCLUDE-TRAINING:shared/training-banner.md -->
+<!-- INCLUDE:shared/training-decisions.md -->
 <!-- INCLUDE:shared/context-check.md -->
 
 <!-- INCLUDE:shared/targeted-reading.md -->
@@ -55,7 +56,7 @@ This is **phase 5 (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3-pl
 | Your role | **Orchestrator (read-only):** you do not edit a design document — you conduct, write the report, ask, flip statuses. |
 | Two analyses | The diagnosis of iteration 1 runs **two analyses** at once: the `as-analyzer` subagent **without a scope** (categories 1–5) and the `as-analyzer-exec` subagent (category 6, executability) — next to them the mechanical gate. |
 | Three severities | `<status:must_fix>` (closed criteria list, `MK1`–`MK6`, with evidence — fixed without asking) · `<status:suggested>` · `<status:nice_to_have>`. |
-| The decision of the user | After iteration 1 the user decides **only on the `<status:suggested>` and `<status:nice_to_have>` items**, in one message, with your recommendation. |
+| Choosing what to fix | After iteration 1 **you decide** on the `<status:suggested>` and `<status:nice_to_have>` items, by your own recommendation — without a question; the report and the closing message list your decisions. |
 | One fixing step | If the task list of the iteration is not empty: **one** fixer call **per target phase** (in the order 02 → 03 → 04), without downstream re-derivation, then the write boundary and the mechanical gate once. |
 | Closing check | After a fix, iteration 2: the mechanical gate on the whole cycle, the two analyses only on the fixed parts (`--since HEAD`). Clean → `PASS`; a new `<status:must_fix>` → `FAIL`, without another fix. |
 | PASS / FAIL | `PASS`: nothing to fix, or the closing check is clean. `FAIL`: a `<status:must_fix>` remained after the fix. |
@@ -66,7 +67,7 @@ This is **phase 5 (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3-pl
 ## Your role: orchestrator (read-only invariant)
 
 1. **You do not edit a design document yourself** (`spec.md`, `plan.md`, `tasks.md`). The content fixes are done by the fixer subagents (= the Fix mode of phases 02/03/04). What you write: `analyze-report.md` and the task list of the iteration (`analyze/iter-NN/analyze-task.md`); on the design documents you only flip the **status field** (putting on and taking off the `[analyze-loop]` marker).
-2. **The diagnosis belongs to the analyses** (`as-analyzer`, `as-analyzer-exec`) and to the mechanical gate. You write the merged findings into the report, ask the user what is needed, and conduct the single fixing step.
+2. **The diagnosis belongs to the analyses** (`as-analyzer`, `as-analyzer-exec`) and to the mechanical gate. You write the merged findings into the report, decide what we fix, and conduct the single fixing step.
 
 ---
 
@@ -145,7 +146,7 @@ At the phase's anchors the project's plugin instances run (`.alespec-plugins/`; 
 1. Does any design document carry the `[analyze-loop]` marker?
    → Yes → the fixing step was interrupted. Read analyze/iter-01/analyze-task.md:
      restart the same fixer with the open [ ] and `under fix` items (the fixer reports
-     a fix already made as fixed); with an open *-questions.md question, ask first.
+     a fix already made as fixed); you answer an open *-questions.md question first.
      Then continue from point 4 of "The training run".
 2. No marker, but analyze-report.md exists.
    → PASS or FAIL: run: analyze-gate-check.py specs/cycle-NN-<cycle-name> --rerun-check
@@ -189,8 +190,8 @@ The diagnosis looks for problems in **5 categories** (done by `as-analyzer`, wit
 ## Severity classification — three levels
 
 - **<status:must_fix>** — mandatory: fixed **without asking**. Every blocking item of the mechanical gate (`G-NN`) belongs here, and the analysis item that meets one point of the closed criteria list below and brings its evidence.
-- **<status:suggested>** — a suggested fix that may block: the user decides on it.
-- **<status:nice_to_have>** — a non-blocking refinement: the user decides on it.
+- **<status:suggested>** — a suggested fix that may block: in training mode you decide on it.
+- **<status:nice_to_have>** — a non-blocking refinement: in training mode you decide on it.
 
 **The `<status:must_fix>` is bound to a closed criteria list.** An analysis item is `<status:must_fix>` only if it names the criterion and brings the prescribed `file:line` specifics in the `<field:f_evidence>` field; otherwise `<status:suggested>`.
 
@@ -259,25 +260,23 @@ A severe convention conflict (`00`) → you do not fix: the report is `FAIL`, an
 
 ---
 
-## The decision of the user: what should we fix
+## Choosing what to fix — the model decides
 
-After iteration 1 — after refreshing the report and the gate of the report — in a single question the user selects which `<status:suggested>` / `<status:nice_to_have>` items they want fixed. The decision goes into the last column of the table (`[x]` / `[ ]`). The `mandatory` and `[x]` rows get onto the task list.
+After iteration 1 — after refreshing the report and the gate of the report — **without a question** you decide which `<status:suggested>` / `<status:nice_to_have>` items we fix: your own recommendation is the decision (`FIX IT` → `[x]`, `CAN STAY` → `[ ]`). The decision goes into the last column of the table (`[x]` / `[ ]`), and the `#### <sec:an_fix>` block of the report names its reason in one line each. The `mandatory` and `[x]` rows get onto the task list.
 
-**No question** if there are only `<status:must_fix>` items, or none at all. **The closing check (iteration 2) does not ask:** its new `<status:suggested>` / `<status:nice_to_have>` items get into the table with a `[ ]` cell — the training mode allows one fixing step —, and the closing message names them in one sentence.
+**Nothing to decide** if there are only `<status:must_fix>` items, or none at all. **The closing check (iteration 2) does not decide again:** its new `<status:suggested>` / `<status:nice_to_have>` items get into the table with a `[ ]` cell — the training mode allows one fixing step —, and the closing message names them in one sentence.
 
 ```
-[THE DECISION OF THE USER · training mode]
-The analysis found <n> suggested items (the <k> Must fix items I fix without asking). Which of them should we fix?
+[THE DECISION OF THE MODEL · training mode]
+The analysis found <n> suggested items (the <k> Must fix items I fix without asking). My decision:
 
 1. AF-02 · Suggested · 03-plan · <one sentence: what contradicts what>
-   Recommendation: FIX IT — <half a sentence: what would go wrong in the implementation>
+   Decision: FIX IT — <half a sentence: what would go wrong in the implementation>
 2. AN-05 · Nice to have · 03-plan · <one sentence>
-   Recommendation: CAN STAY — <half a sentence>
-
-Answer: `all` · the numbers/identifiers of the ones to fix (e.g. `1,3`) · `none`
+   Decision: CAN STAY — <half a sentence>
 ```
 
-At the end of your answer give the direct, clickable link of `analyze-report.md`.
+This list stands in your message during the run (you go on with the fixing step without stopping), and it also goes into the decision table of the closing message, with the direct, clickable link of `analyze-report.md`.
 
 ### The task list of the iteration: `analyze/iter-NN/analyze-task.md`
 
@@ -288,7 +287,7 @@ Exactly the `mandatory` and `[x]` rows of the iteration (RC1); the `<field:f_wha
 ## The training run
 
 0. **Diagnosis — iteration 1.** The mechanical gate with `--emit-slices --iteration 1` (step 0), next to it the `analyze_scan` anchor, then **the two analyses in a single message** (see "The two analyses"). Merging, the subsection of the iteration; if the report does not exist yet, **create it now** with an `IN_PROGRESS` status.
-1. **The gate of the report + the decision of the user.** Run: `analyze-gate-check.py specs/cycle-NN-<cycle-name> --report-only`. Put the item to re-classify (RC6) into `<status:suggested>`, fix the other flagged errors in the report, and run it again until it is clean (you fix the error by the output of the gate, you do not read the source of the scripts). Then ask the user, write the decision into the table, and write the task list of the iteration. **Empty task list** → jump to "Status handling → PASS".
+1. **The gate of the report + choosing what to fix.** Run: `analyze-gate-check.py specs/cycle-NN-<cycle-name> --report-only`. Put the item to re-classify (RC6) into `<status:suggested>`, fix the other flagged errors in the report, and run it again until it is clean (you fix the error by the output of the gate, you do not read the source of the scripts). Then decide what to fix (*Choosing what to fix*), write the decision into the table, and write the task list of the iteration. **Empty task list** → jump to "Status handling → PASS".
 2. **The fixing step — one fixer per target phase.** The target phases of the items on the task list (by the mapping above) give which fixers run: `as-spec-fixer` (02), `as-plan-fixer` (03), `as-tasks-fixer` (04) — **each at most once**, starting with the earliest target phase, one after the other. Before every fixer: the status of the affected document is `<the not-done status of the phase> [analyze-loop]`; the `<field:f_current_step>` line of the report and the items on the task list `under fix`. The input of the fixer **verbatim, without your own additions:** the items filtered for it with the identifiers + the detailed block of the report + the documents of the target phase; one sentence that the `file:line` references may go stale. **No downstream re-derivation:** you note a `downstream-impact: yes` from the fixer in the `#### <sec:an_fix>` block of the iteration; the closing check measures it.
 3. **Write boundary — after every fixer (WB1):**
 
@@ -301,7 +300,7 @@ Exactly the `mandatory` and `[x]` rows of the iteration (RC1); the `<field:f_wha
      <!-- INCLUDE:lang/write-boundary.md#WB3-fajl-kerdes -->
 
    The user's own change stays (`--keep <file>`); the fixer's is restored to the state of the commit on the `Base:` line of the script. `exit 2` → print the error, and ask.
-4. **Question and completeness.** If the fixer reported an open question (`Qnn` in `*-questions.md`): put it to the user (with the phase header), carry the answer over, and restart **the same** fixer — this is part of the same fixing step. Every handed-over identifier must appear as fixed, as a question, or with a "could not handle" justification; ask the fixer back about a silently missing one. On the task list the items get `[x]` + `done`; a "could not handle" item stays open → `FAIL`.
+4. **Question and completeness.** If the fixer reported an open question (`Qnn` in `*-questions.md`): **you answer it** by your own recommendation — the question `[x]`, after the answer `<status:training_model_decision>` —, and restart **the same** fixer — this is part of the same fixing step. Every handed-over identifier must appear as fixed, as a question, or with a "could not handle" justification; ask the fixer back about a silently missing one. On the task list the items get `[x]` + `done`; a "could not handle" item stays open → `FAIL`.
 5. **The mechanical gate once — after the fix.** `analyze-gate-check.py specs/cycle-NN-<cycle-name> --emit-slices` (without `--iteration`). There is a `<status:must_fix>` → **`FAIL`**, without another fixer call (you write the items into the `#### <sec:an_fix>` block of the iteration). None → write the `#### <sec:an_fix>` block of the iteration (`Result: closing check → <sec:an_iteration> 2`).
 6. **Closing check — iteration 2.** The mechanical gate `--emit-slices --since HEAD --iteration 2` (it measures the whole cycle, the slices narrow to the fixed lines — there is no commit during the run, the lines changed since `HEAD` are exactly the fixes), next to it the `analyze_scan` anchor, then the two analyses **in a single message**: `as-analyzer` with the narrowed slices, `as-analyzer-exec` with the inventory and the output of `git diff -- specs/cycle-NN-<cycle-name>/` as its scope (only the changed parts). Both get the table of iteration 1: it confirms the fixed item, and uses the same identifier for an item found again. The subsection of the iteration is complete (the seven rows of `Checks run`). A new or returning `<status:must_fix>` → **`FAIL`**; otherwise **`PASS`**.
 
@@ -330,7 +329,7 @@ Exactly the `mandatory` and `[x]` rows of the iteration (RC1); the `<field:f_wha
 
 - **Phase:** `SPEC` / `PLAN` / `TASKS`; in the **files** the question stays a plain `Qnn`.
 
-Rules: **one question at a time**, wait for the answer, and at the end of your answer place a direct, clickable link to the affected `*-questions.md`.
+In training mode you do not put the fixer's questions: you identify them with this header in the decision table, next to them your answer, and a direct, clickable link to the affected `*-questions.md`.
 
 ---
 
@@ -373,7 +372,7 @@ Steps **in order**:
    If it gives a `<status:must_fix>`, complete the report, and run it again until it is clean.
 2. **Take off the `[analyze-loop]` marker** from every affected document; the fixers gave the real closing status of the phase (`<status:ready_for_plan>` / `<status:ready_for_tasks>` / `<status:ready_for_implement>`) — check it.
 3. **First the `after_analyze` anchor** (with `exit 2` no commit, a human decides). **A single closing commit — mandatory**: done by the `phase-commit.py --phase 05` call of the closing message below.
-4. If the user did not ask for suggestions, or the closing check brought a `[ ]` item, say in one sentence how many.
+4. The closing message starts with the decision table: the choice of what to fix and your answers to the fixer's questions (the question · the decision · one word of reason); if the closing check brought a `[ ]` item, say in one sentence how many.
 5. The closing message:
 <!-- INCLUDE:lang/05-analyze.md#zaro-uzenet -->
    > **Place the direct, clickable link of `analyze-report.md`** — in the phase's own sentence, **before** the output of `phase-commit.py`.
@@ -406,6 +405,6 @@ In the block above the value of `<PHASE-TAG>` in this phase is: **`05-analyze`**
 
 ## Questioning rules
 
-- Ask only **one** question at a time. **The exception is the decision of the user** (what should we fix): there in one message, as a numbered list.
-- For the questions of a fixer use the **phase-headed question format**.
+- In training mode **you decide** what to fix and the questions of the fixer — you do not ask about these.
+- **A question remains:** the write boundary (WB1/WB3 — it protects the user's own changes), an analysis failing again, a severe convention conflict and how to go on after a `FAIL`; **one** question at a time.
 - At the end of every question a direct, clickable markdown link to the affected file.

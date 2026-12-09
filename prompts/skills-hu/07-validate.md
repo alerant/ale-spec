@@ -263,6 +263,8 @@ python3 <platform-scripts-mappa>/dod-check.py \
 
 **A pontokra mindig a `DoD-NN` azonosítójukkal hivatkozz** (DI1) — a riportban, a naplóban és a munkalistán egyaránt.
 
+**A cikluson kívüli pont** (a spec pontjának sorában `[cikluson kívül: <ki ellenőrzi>]`) csak a beolvasztás vagy a deploy után igazolható: a `dod-check.py` nem kér hozzá bizonyítékot, a riportba „cikluson kívül” sort ír (benne, ki ellenőrzi), és a záró kapu nem várja kipipálva. Ne adj rá ítéletet és ne pipáld ki — a kör riportjában ez a sor áll; az ellenőrzőt a `09` (PR nélkül), illetve a `09a` / `09c` záró üzenete sorolja fel.
+
 > **⚠ A `--apply` nélkül futtatva** neked kell minden teljesített (`✓`) pontot `[x]`-szel jelölnöd a `spec.md` megfelelő sorában — ne várd meg a teljes validálás végét. (Ez a `spec.md`-t commitálatlanul módosítja; a hurok alatt ez így helyes — a commit a hurok végén, egyszer történik, VD8.)
 
 > **🔴 Item-név DoD-bukásnál:** a `failure-counter.py` `--failed-item` értéke **pontosan a `DoD-NN` azonosító** legyen (pl. `--failed-item "DoD-03"`), soha ne a pont parafrazeált szövege. A számláló szó szerinti név-egyezésre épül: körönként másképp megfogalmazott szöveg mellett a leállási korlát csendben soha nem lép életbe. **Ha a `spec.md` DoD-pontjainak nincs `DoD-NN` azonosítójuk** (régebbi ciklus), **először pótold őket a `spec.md`-ben** (sorfolytonosan, a meglévő sorrendben), és csak utána naplózz — a pótlás nem tartalmi változtatás, nem sérti a VD3-at.
@@ -392,7 +394,7 @@ Megszakadás után az indulási drift-kapu a te driftedet sorolja (`exit 1`): ez
 
 ### PASS
 
-Minden teszt átment (bizonyítékkal — TR1/TR2), a DoD minden pontja teljesül, minden task `[x]`, a `validate_scan` minden pluginja `PASS` vagy `SKIPPED` (a `SKIPPED` okát és a bekötött példány hiányát a riport kimondja; a Felhasználó döntésével — `on_fatal: ask` után — kihagyott példányt egy `⚠` sor), az `after_validate` pont nem állt meg, **a teszt-riport kapu (TR3) `exit 0`**, **a kódreview és a tesztek átnézése lefutott, és a kör „<sec:round_findings>” táblájában nincs nyitott `<status:must_fix>` (RV1)**, és a két kapu (VD3a) tiszta volt minden javítás után.
+Minden teszt átment (bizonyítékkal — TR1/TR2), a DoD minden pontja teljesül (a cikluson kívüli pontokon kívül), minden task `[x]`, a `validate_scan` minden pluginja `PASS` vagy `SKIPPED` (a `SKIPPED` okát és a bekötött példány hiányát a riport kimondja; a Felhasználó döntésével — `on_fatal: ask` után — kihagyott példányt egy `⚠` sor), az `after_validate` pont nem állt meg, **a teszt-riport kapu (TR3) `exit 0`**, **a kódreview és a tesztek átnézése lefutott, és a kör „<sec:round_findings>” táblájában nincs nyitott `<status:must_fix>` (RV1)**, és a két kapu (VD3a) tiszta volt minden javítás után.
 
 > **🔴 A PASS forrása kizárólag teljes kör lehet (VD10/1).** Ha az utolsó kör **gyors** volt (csak gyors tesztek futottak), a fenti feltételek egy része nem is mérhető — ilyenkor **nincs PASS**: indíts egy teljes megerősítő kört, és annak az eredményéből dönts. Ellenőrzés: a lezárandó `## <sec:round> N` blokk fejlécében `— <status:round_type_full>` áll, és a lépés-táblában szerepel a nehéz teszt, a `validate_scan` pont **és a lefutott kódreview**. **Kivétel a segédkód-kör** (a belépő `PRODUCT-CHANGE: no` + `QUICK-CATEGORY: yes` sora után): a zöld segédkód-kör PASS — a fejlécben `— <status:round_type_support>`, a lépés-táblában a gyors tesztek és a kihagyott lépések sorai; a záró kapu újramér, és ha közben termék-változás jött, a segédkód-kör nem érvényes.
 

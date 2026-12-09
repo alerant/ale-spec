@@ -264,7 +264,8 @@ TRAINING_MODE = False
 DEFAULT_AGENT = ""
 DEFAULT_AGENTS = ("claude", "antigravity", "codex", "copilot", "cursor")
 AGENT_LOCAL_ENV = ".alespec-env/agent.local.env"
-TRAINING_SKILLS = ("05-analyze.md", "07-validate.md", "validate-quick-flow.md")
+TRAINING_SKILLS = ("02-write-spec.md", "03a-write-code-plan.md", "03b-write-test-plan.md", "04-write-tasks.md",
+                   "quick-flow.md", "05-analyze.md", "07-validate.md", "validate-quick-flow.md")
 
 
 def skill_files(src_dir):
@@ -3378,6 +3379,498 @@ def plugin_main(argv):
     return plugin_error(usage)
 
 
+# ── A gépen lévő telepítések listája (`history`) ─────────────────────────────────────────────
+# A telepítő klónjának gitignore-olt `history` fájlja a gépen telepített projektek útvonalait
+# tartja — csak az útvonalakat: soronként `PROJECT=<útvonal>`, és egy `LAST=<útvonal>` sor a
+# legutóbbiról. Az ágenseket, a verziójukat és a beállításaikat a telepítő minden induláskor a
+# projektek saját `alespec-install.json`-jaiból olvassa ki (felderítés). A régi, egyprojektes
+# forma (`LAST_PROJECT_PATH=`) az első olvasáskor a lista első eleme lesz.
+# Az `ALESPEC_NO_HISTORY=1` környezeti változó mellett a lista nem íródik és nem olvasódik: a
+# tesztfuttatók így tartják érintetlenül a valódi repó fájlját.
+
+HISTORY_HEADER = ("# AleSpec installation history — generated automatically, do not edit by hand.\n"
+                  "# The installer lists these projects on the next run; LAST is the most recent one.\n")
+OLD_SETTINGS_NOTE = "old installation, its settings are unknown — reinstall it once with option 3"
+TREE_HEADER = ("Every agent in every folder keeps its ale-spec installation settings. "
+               "To change them, choose option 3 in the previous menu.")
+PATH_ROW_LABEL = "not on the list — I'll enter the project path"
+
+
+def history_disabled():
+    return os.environ.get("ALESPEC_NO_HISTORY", "") not in ("", "0")
+
+
+def _norm_path(path):
+    return os.path.normcase(os.path.abspath(path))
+
+
+def history_read(hist):
+    """A lista: (útvonalak sorrendben, a legutóbbi vagy None). A régi `LAST_PROJECT_PATH=` sor
+    is olvasható (a lista első eleme és a legutóbbi)."""
+    if history_disabled():
+        return [], None
+    try:
+        lines = Path(hist).read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return [], None
+    paths, last = [], None
+    for line in lines:
+        line = line.rstrip("\r")
+        for key in ("PROJECT=", "LAST=", "LAST_PROJECT_PATH="):
+            if line.startswith(key):
+                value = line[len(key):].strip()
+                if not value:
+                    break
+                if key != "LAST=" and _norm_path(value) not in {_norm_path(p) for p in paths}:
+                    paths.append(value)
+                if key != "PROJECT=":
+                    last = value
+                break
+    if last and _norm_path(last) not in {_norm_path(p) for p in paths}:
+        paths.append(last)
+    return paths, last
+
+
+def history_write(hist, paths, last):
+    if history_disabled():
+        return
+    body = HISTORY_HEADER + "".join(f"PROJECT={p}\n" for p in paths)
+    if last:
+        body += f"LAST={last}\n"
+    tmp = f"{hist}.tmp.{os.getpid()}"
+    try:
+        Path(tmp).write_text(body, encoding="utf-8")
+        os.replace(tmp, hist)
+    except OSError:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        print(f"  Warning: could not save the installation history ({hist}).", file=sys.stderr)
+
+
+def history_add(hist, path):
+    """Egy telepítés a listára (a végére, ha új), és ő a legutóbbi."""
+    if history_disabled():
+        return
+    path = os.path.abspath(path)
+    paths, _ = history_read(hist)
+    if _norm_path(path) not in {_norm_path(p) for p in paths}:
+        paths.append(path)
+    history_write(hist, paths, path)
+
+
+def history_forget(hist, path):
+    """Eltávolítás után: ha a projektben nem maradt ágens, lekerül a listáról."""
+    if history_disabled() or load_registries(path):
+        return
+    paths, last = history_read(hist)
+    keep = [p for p in paths if _norm_path(p) != _norm_path(path)]
+    if len(keep) == len(paths):
+        return
+    if last and _norm_path(last) == _norm_path(path):
+        last = keep[-1] if keep else None
+    history_write(hist, keep, last)
+
+
+def _version_key(version, base, since):
+    """Összevethető kulcs (semver-hármas, a címke óta eltelt commitok); None, ha nem olvasható."""
+    text = base or version or ""
+    m = re.match(r"^v?(\d+)\.(\d+)\.(\d+)", text)
+    if not m:
+        return None
+    if since is None and base is None:
+        d = re.match(r"^.+-(\d+)-g[0-9a-f]+$", version or "")
+        since = int(d.group(1)) if d else 0
+    return (int(m.group(1)), int(m.group(2)), int(m.group(3)), int(since or 0))
+
+
+def agent_settings(dest, reg):
+    """Egy telepített ágens telepítési beállításai a naplóból és a `.ci/`-ből: a sor kiírásához
+    és az újratelepítés kapcsolóihoz. Régi (fájllista nélküli) naplónál None."""
+    if not _is_current(reg):
+        return None
+    dest = Path(dest)
+    regs = load_registries(dest)
+    central = any(isinstance(r.get("files"), dict) and any(k.startswith(".ci/") for k in r["files"])
+                  for r in regs.values())
+    s = {"platform": reg.get("platform") or "", "prompt_lang": reg.get("prompt_lang") or "",
+         "project_lang": reg.get("project_lang") or "", "git_provider": reg.get("git_provider") or "",
+         "docs_base_url": reg.get("docs_base_url") or "", "training": bool(reg.get("training_mode")),
+         "sdd_mode": "centralized" if central else "isolated", "ci_agent": "",
+         "ci_agent_command": "", "ci_agent_permissions": ""}
+    if central:
+        s["ci_agent"] = _ci_value(dest / ".ci" / "ci-run-skill.sh", "CI_AGENT")
+        if s["ci_agent"]:
+            s["ci_agent_command"] = _shell_unquote(
+                _ci_value(dest / ".ci" / "ci-run-skill.sh", "CI_AGENT_COMMAND_BUILTIN"))
+            if s["ci_agent"] == "antigravity":
+                s["ci_agent_permissions"] = _ci_value(dest / ".ci" / "ci-run-skill.sh",
+                                                      "CI_AGENT_PERMISSIONS") or "rules"
+        else:
+            s["ci_agent"] = _ci_value(dest / ".ci" / "README.md", "CI_AGENT") or "none"
+    return s
+
+
+def _shell_unquote(value):
+    """A `_shell_double_quoted` visszafelé (a `.ci/` bedrótozott sorának értéke)."""
+    return re.sub(r'\\([\\"$`])', r"\1", value or "")
+
+
+def settings_label(s):
+    """A sor zárójeles része: a telepítéskor kérdezett beállítások (a gyakorló mód pirossal)."""
+    if s["sdd_mode"] == "isolated":
+        ci = "local CI"
+    elif s["ci_agent"] == "none":
+        ci = "remote CI with no alespec"
+    else:
+        ci = "remote CI with alespec"
+    parts = []
+    if s["training"]:
+        color = not os.environ.get("NO_COLOR")
+        red, reset = ("\033[38;5;196m", "\033[0m") if color else ("", "")
+        parts.append(f"{red}training mode{reset}")
+    parts += [ci, f"project: {s['project_lang']}", f"prompts: {s['prompt_lang']}"]
+    return " · ".join(parts)
+
+
+_DIR_PLATFORM = {".claude": "claude", ".agents": "antigravity", ".codex": "codex",
+                 ".github": "copilot", ".cursor": "cursor"}
+
+
+def _project_agents(path, src_key):
+    """Egy projekt ágensei a naplóikból (id nélkül)."""
+    agents = []
+    for rel, reg in sorted(load_registries(path).items()):
+        settings = agent_settings(path, reg)
+        platform = reg.get("platform") or _DIR_PLATFORM.get(Path(rel).parent.as_posix(), rel)
+        key = _version_key(reg.get("version"), reg.get("base_version"), reg.get("commits_since"))
+        agents.append({"platform": platform, "version": reg.get("version") or "unknown",
+                       "settings": settings, "old": settings is None, "rel": rel,
+                       "newer": bool(key and src_key and key > src_key)})
+    return agents
+
+
+def _number(projects):
+    for i, p in enumerate(projects, 1):
+        for j, a in enumerate(p["agents"], 1):
+            a["id"] = f"{i}.{j}"
+    return projects
+
+
+def discover(src_dir, hist, only=None):
+    """A lista felderítése: ([{path, agents: [{id, platform, version, settings, newer, old}]}]
+    az élő projektekre, a törölt útvonalak — nem létezik, vagy nincs benne napló —, a forrás
+    verziója). `only` mellett csak az az egy projekt (akkor is, ha nincs a listán)."""
+    paths, _ = history_read(hist)
+    if only is not None:
+        paths = [os.path.abspath(only)]
+    src = source_version(src_dir)
+    src_key = _version_key(src.get("version"), src.get("base_version"), src.get("commits_since"))
+    projects, deleted = [], []
+    for path in paths:
+        agents = _project_agents(path, src_key) if os.path.isdir(path) else []
+        if agents:
+            projects.append({"path": path, "agents": agents})
+        else:
+            deleted.append(path)
+    return _number(projects), deleted, src.get("version") or "unknown"
+
+
+def tree_rows(projects, mode):
+    """A fa sorai a kurzorhoz: (fajta, projekt-index, ágens-index); `update` módban az első
+    sor az `all`, `select` módban az utolsó a „nincs a listán” sor."""
+    rows = [("all", None, None)] if mode == "update" else []
+    for i, p in enumerate(projects):
+        rows.append(("project", i, None))
+        for j, _ in enumerate(p["agents"]):
+            rows.append(("agent", i, j))
+    if mode == "select":
+        rows.append(("path", None, None))
+    return rows
+
+
+def _selectable(agent):
+    return not agent["old"]
+
+
+def default_marked(projects):
+    """Alapból minden frissíthető ágens kipipálva, kivéve a forrásnál újabbat."""
+    return {a["id"] for p in projects for a in p["agents"] if _selectable(a) and not a["newer"]}
+
+
+def toggle_marked(projects, mode, marked, row):
+    """A pipa a `row`-adik soron (1-től): az `all` mindent, a projekt az összes ágensét, az ágens a
+    sajátját fordítja. Visszaad: (új jelölés, üzenet vagy None)."""
+    rows = tree_rows(projects, mode)
+    if not 1 <= row <= len(rows):
+        return marked, None
+    kind, i, j = rows[row - 1]
+    if kind == "all":
+        group = [a for p in projects for a in p["agents"] if _selectable(a)]
+    elif kind == "project":
+        group = [a for a in projects[i]["agents"] if _selectable(a)]
+    else:
+        a = projects[i]["agents"][j]
+        if not _selectable(a):
+            return marked, f"{a['platform']} in {projects[i]['path']}: {OLD_SETTINGS_NOTE}"
+        group = [a]
+    ids = {a["id"] for a in group}
+    if not ids:
+        return marked, "Nothing to update here."
+    return (marked - ids) if ids <= marked else (marked | ids), None
+
+
+def draw_tree(projects, mode, marked, cursor, src_version):
+    """A fa kiírása (a kurzor sora kiemelve); `update` módban pipákkal."""
+    color = not os.environ.get("NO_COLOR")
+    rev, dim, yellow, reset = (("\033[7m", "\033[2m", "\033[38;5;220m", "\033[0m") if color
+                               else ("", "", "", ""))
+    rows = tree_rows(projects, mode)
+    if mode == "update":
+        print(f"  {TREE_HEADER}")
+        print("")
+
+    def box(ids):
+        if mode != "update":
+            return ""
+        ids = set(ids)
+        if not ids:
+            return "[-] "
+        return "[x] " if ids <= marked else "[ ] "
+
+    for n, (kind, i, j) in enumerate(rows, 1):
+        if kind == "all":
+            text = box(a["id"] for p in projects for a in p["agents"] if _selectable(a)) + "all"
+        elif kind == "project":
+            p = projects[i]
+            text = box(a["id"] for a in p["agents"] if _selectable(a)) + p["path"]
+        elif kind == "agent":
+            a = projects[i]["agents"][j]
+            mark = box([a["id"]] if _selectable(a) else [])
+            if a["old"]:
+                text = f"    {mark}{a['platform']}: {a['version']} — {OLD_SETTINGS_NOTE}"
+            else:
+                text = f"    {mark}{a['platform']}: {a['version']} ({settings_label(a['settings'])})"
+                if a["newer"]:
+                    text += f" {yellow}newer than the source: {a['version']} > {src_version}{reset}"
+        else:
+            text = PATH_ROW_LABEL
+        if n == cursor:
+            print(f"  ❯ {rev}{text}{reset}")
+        else:
+            print(f"    {text}")
+    if not projects and mode == "update":
+        print(f"    {dim}(no installation on the list){reset}")
+
+
+def _helper_argv(src_dir, dest, s):
+    """Az `install-helper.py` hívása egy ágens saját beállításaival (az újratelepítéshez)."""
+    argv = [sys.executable, os.path.abspath(__file__), s["platform"], src_dir, dest,
+            s["prompt_lang"] or "en", s["project_lang"] or "en", "--sdd-mode", s["sdd_mode"]]
+    if s["sdd_mode"] == "centralized" and s["ci_agent"]:
+        argv += ["--ci-agent", s["ci_agent"]]
+        if s["ci_agent"] == "command" and s["ci_agent_command"]:
+            argv += ["--ci-agent-command", s["ci_agent_command"]]
+        if s["ci_agent"] == "antigravity" and s["ci_agent_permissions"]:
+            argv += ["--ci-agent-permissions", s["ci_agent_permissions"]]
+    if s["git_provider"]:
+        argv += ["--git-provider", s["git_provider"]]
+    if s["docs_base_url"]:
+        argv += ["--docs-base-url", s["docs_base_url"]]
+    if s["training"]:
+        argv.append("--training-mode")
+    if PYTHON_CMD:
+        argv += ["--python-cmd", PYTHON_CMD]
+    return argv
+
+
+def bulk_update(src_dir, hist, marked=None, only=None):
+    """A kipipált (`marked` = None: minden frissíthető) ágensek újratelepítése a saját
+    beállításaikkal. Ütköző vagy helyben módosított keretfájlnál, régi naplónál és (jelölés
+    nélkül) a forrásnál újabb verziónál az ágens kimarad; a végén az összesítés. A kilépési
+    kód 0, ha minden kijelölt frissült, 1, ha valamelyik kimaradt vagy hibázott."""
+    import subprocess
+    projects, _, src_version = discover(src_dir, hist, only)
+    if only is not None and not projects:
+        print(f"  Error: no ale-spec installation in {only}.")
+        return 1
+    updated, skipped = [], []
+    for p in projects:
+        for a in p["agents"]:
+            label = f"{p['path']} · {a['platform']}"
+            if marked is not None and a["id"] not in marked:
+                continue
+            if a["old"]:
+                skipped.append((label, "old installation, its settings are unknown — run option 3"))
+                continue
+            if marked is None and a["newer"]:
+                skipped.append((label, f"newer than the source: {a['version']} > {src_version}"))
+                continue
+            argv = _helper_argv(src_dir, p["path"], a["settings"])
+            plan = subprocess.run(argv + ["--plan"], capture_output=True, text=True,
+                                  encoding="utf-8", errors="replace")
+            summary = next((ln for ln in reversed(plan.stdout.splitlines()) if ln.startswith("PLAN ")), "")
+            fields = dict(x.split("=", 1) for x in summary.split()[1:] if "=" in x)
+            if plan.returncode != 0 or not summary:
+                skipped.append((label, "error: " + (plan.stdout + plan.stderr).strip().splitlines()[-1]
+                                if (plan.stdout + plan.stderr).strip() else "error"))
+                continue
+            if fields.get("legacy", "0") != "0":
+                skipped.append((label, "old installation (no file list) — run option 3"))
+                continue
+            if fields.get("conflicts", "0") != "0" or fields.get("modified", "0") != "0":
+                skipped.append((label, "conflict — run option 3"))
+                continue
+            print(f"  ▸ {label}")
+            run = subprocess.run(argv, capture_output=True, text=True, encoding="utf-8", errors="replace")
+            out = (run.stdout + run.stderr).strip().splitlines()
+            if run.returncode != 0 or "Success" not in out:
+                skipped.append((label, "error: " + (out[-1] if out else f"exit {run.returncode}")))
+                continue
+            line = next((ln.strip() for ln in out if ln.strip().startswith("ale-spec version:")), "")
+            print(f"    {line or 'updated'}")
+            updated.append(label)
+    print("")
+    print(f"  {len(updated)} updated, {len(skipped)} skipped")
+    for label, why in skipped:
+        print(f"    - {label}: {why}")
+    return 0 if not skipped else 1
+
+
+def _parse_marked(rest):
+    """A `--marked=a,b` / `--marked a,b` / `--cursor N` / `--row N` / `--mode m` / `--path p`
+    kapcsolók (a Windows PowerShell 5.1 az üres argumentumot eldobja: az egybeírt alak)."""
+    opts = {"marked": None, "cursor": None, "row": None, "mode": "update", "path": None}
+    while rest:
+        arg = rest[0]
+        if arg.startswith("--marked="):
+            opts["marked"] = {x for x in arg.split("=", 1)[1].split(",") if x}
+            rest = rest[1:]
+            continue
+        if arg == "--marked" and (len(rest) == 1 or rest[1].startswith("--")):
+            opts["marked"] = set()
+            rest = rest[1:]
+            continue
+        if len(rest) < 2:
+            raise ValueError(arg)
+        if arg == "--marked":
+            opts["marked"] = {x for x in rest[1].split(",") if x}
+        elif arg in ("--cursor", "--row") and rest[1].isdigit():
+            opts[arg[2:]] = int(rest[1])
+        elif arg == "--mode" and rest[1] in ("update", "select"):
+            opts["mode"] = rest[1]
+        elif arg == "--path":
+            opts["path"] = rest[1]
+        else:
+            raise ValueError(arg)
+        rest = rest[2:]
+    return opts
+
+
+def history_main(argv):
+    """`install-helper.py --history <parancs> <history-fájl> …` — a telepítő listája és fája
+    (a `install.sh` / `install.ps1` közös logikája; a billentyűt a shell olvassa).
+
+      last <hist>                         a legutóbbi útvonal (üres, ha nincs)
+      add <hist> <path>                   a listára, legutóbbiként
+      forget <hist> <path>                le a listáról, ha a projektben nem maradt ágens
+      scan <hist> <src>                   felderítés: a törölt sorok egyszer, `HISTORY live=<n>`
+      rows <hist> <src> --mode m          a sorok száma és a kezdő jelölés: `ROWS n=<n> marked=<a,b>`
+      draw <hist> <src> --mode m --marked=… --cursor N
+      toggle <hist> <src> --mode m --marked=… --row N   → `MARKED <a,b>` (üzenet: `MSG <szöveg>`)
+      pick <hist> <src> --row N           a 3-as pont választása: `PICK path=<…> platform=<…>` vagy `PICK path=`
+      settings <hist> <src> <path> <platform>   az ágens beállításai `KEY=érték` sorokban
+      update <hist> <src> [--marked=…] [--path p]   a tömeges újratelepítés (jelölés nélkül: mind)"""
+    try:
+        sys.stdout.reconfigure(line_buffering=True)
+    except (AttributeError, ValueError):
+        pass
+    usage = "Usage: install-helper.py --history last|add|forget|scan|rows|draw|toggle|pick|settings|update <history> …"
+    if len(argv) < 2:
+        print(usage)
+        return 2
+    cmd, hist, rest = argv[0], argv[1], argv[2:]
+    if cmd == "last" and not rest:
+        _, last = history_read(hist)
+        if last:
+            print(last)
+        return 0
+    if cmd in ("add", "forget") and len(rest) == 1:
+        (history_add if cmd == "add" else history_forget)(hist, rest[0])
+        return 0
+    if not rest:
+        print(usage)
+        return 2
+    src_dir, rest = rest[0], rest[1:]
+    if cmd == "scan" and not rest:
+        projects, deleted, _ = discover(src_dir, hist)
+        for path in deleted:
+            print(f"  - {path}: -> deleted")
+        if deleted:
+            paths, last = history_read(hist)
+            gone = {_norm_path(p) for p in deleted}
+            keep = [p for p in paths if _norm_path(p) not in gone]
+            if last and _norm_path(last) in gone:
+                last = keep[-1] if keep else None
+            history_write(hist, keep, last)
+        print(f"HISTORY live={len(projects)}")
+        return 0
+    if cmd == "settings" and len(rest) == 2:
+        path, platform = rest
+        for rel, reg in load_registries(path).items():
+            if (reg.get("platform") or "") != platform:
+                continue
+            s = agent_settings(path, reg)
+            if s is None:
+                print("OLD=1")
+                return 0
+            for key in ("prompt_lang", "project_lang", "git_provider", "sdd_mode", "ci_agent",
+                        "ci_agent_command", "ci_agent_permissions"):
+                print(f"{key.upper()}={s[key]}")
+            print(f"TRAINING={1 if s['training'] else 0}")
+            return 0
+        print(f"Error: no {platform} installation in {path}.")
+        return 1
+    try:
+        opts = _parse_marked(rest)
+    except ValueError as exc:
+        print(f"Unknown argument: {exc}")
+        return 2
+    if cmd == "update":
+        return bulk_update(src_dir, hist, opts["marked"], opts["path"])
+    projects, _, src_version = discover(src_dir, hist)
+    marked = opts["marked"] if opts["marked"] is not None else default_marked(projects)
+    if cmd == "rows":
+        print(f"ROWS n={len(tree_rows(projects, opts['mode']))} marked={','.join(sorted(marked))}")
+        return 0
+    if cmd == "draw":
+        draw_tree(projects, opts["mode"], marked, opts["cursor"], src_version)
+        return 0
+    if cmd == "toggle" and opts["row"]:
+        new, msg = toggle_marked(projects, opts["mode"], marked, opts["row"])
+        print(f"MARKED {','.join(sorted(new))}")
+        if msg:
+            print(f"MSG {msg}")
+        return 0
+    if cmd == "pick" and opts["row"]:
+        rows = tree_rows(projects, "select")
+        if not 1 <= opts["row"] <= len(rows):
+            print("PICK none")
+            return 0
+        kind, i, j = rows[opts["row"] - 1]
+        if kind == "path":
+            print("PICK path=")
+        elif kind == "agent":
+            a = projects[i]["agents"][j]
+            print(f"PICK path={projects[i]['path']}\tplatform={a['platform']}")
+        else:
+            print("PICK none")
+        return 0
+    print(usage)
+    return 2
+
+
 def _parse_ci_flags(argv):
     """A három CI-flag kiemelése a pozicionális argumentumok közül.
 
@@ -3565,11 +4058,19 @@ def _validate_ci_flags():
 
 def main():
     global PROMPT_LANG, PROJECT_LANG, CI_AGENT_MODEL, CI_AGENT_EFFORT, COLLECT, COLLECT_ROOT, PLAN_OUT
-    global COPILOT_SETTINGS_ENTRY, PLATFORM_CI_AGENT
+    global COPILOT_SETTINGS_ENTRY, PLATFORM_CI_AGENT, PYTHON_CMD
 
     # Az `install-plugin.sh` / `.ps1` magja (a keret telepítésétől független hívás).
     if sys.argv[1:2] == ["--plugin"]:
         sys.exit(plugin_main(sys.argv[2:]))
+    # A telepítő listája (`history`) és a 2-es / 3-as pont fája — a két shell közös logikája.
+    if sys.argv[1:2] == ["--history"]:
+        rest = sys.argv[2:]
+        if "--python-cmd" in rest:
+            k = rest.index("--python-cmd")
+            PYTHON_CMD = rest[k + 1] if k + 1 < len(rest) else ""
+            rest = rest[:k] + rest[k + 2:]
+        sys.exit(history_main(rest))
 
     # A shell lekérdezése a menük előtt: csak olvas, a többi kapcsolót nem nézi.
     if sys.argv[1:2] == ["--print-git-provider"]:
@@ -3704,7 +4205,7 @@ def main():
     for step in AFTER_INSTALL:
         step()
     if own_registry and own_registry.get("training_mode") and not TRAINING_MODE:
-        print("Training mode: OFF — the full 05-analyze, 07-validate and validate-quick-flow are "
+        print("Training mode: OFF — the full 02–05, quick-flow, 07-validate and validate-quick-flow are "
               "installed again (the training warnings already in the project files stay).")
     print_install_version(src_dir, write_install_info(src_dir, dest_path, platform, files))
 

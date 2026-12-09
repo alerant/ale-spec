@@ -53,7 +53,10 @@ UNDECIDED = "undecided"
 SEMVER = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")
 PROVIDERS = {"github": "GitHub", "gitlab": "GitLab", "bitbucket-cloud": "Bitbucket Cloud",
              "bitbucket-server": "Bitbucket Server", "local": None}
-DEPLOY_STATES = ("undecided", "not-needed", "needed", "planned", "ready")
+DEPLOY_STATES = ("not-needed", "needed", "planned", "ready")    # az `undecided` megszűnt
+# A `frissítés` / `update` soronként átírható sorai: a mostani érték az ajánlás, az `undecided` helyett az
+# új alapérték; a „HTTPS mindenhol” ajánlása `nem`, a mostani érték az indokban.
+UPDATE_ROWS = ("deploy_state", "trial_state", "https", "cycle_dev_test")
 
 # A sablon nyelvenkénti címkéi, amelyeknek nincs `fld()` kulcsa (a sablon a projekt nyelvén áll).
 LABELS = {
@@ -366,6 +369,9 @@ def detect(root):
     conv = root / "conventions.md"
     f["conv_lines"] = {m.group(1).strip(): m.group(2).strip()
                        for m in re.finditer(r"^- \*\*([^*]+):\*\* (.+)$", _read(conv), re.M)} if conv.is_file() else {}
+    f["conv_fields"] = {k: _conv_field(_read(conv), k) for k in
+                        ("f_deploy_state", "f_trial_deploy_status", "f_https_everywhere", "f_cycle_dev_test")} \
+        if conv.is_file() else {}
     f["top_dirs"] = sorted(p.name for p in root.iterdir() if p.is_dir() and not p.name.startswith(".")
                            and p.name not in ("node_modules", "test-runs", "export"))
     readme = _read(root / "README.md")
@@ -443,6 +449,19 @@ def v_reason_or(*plain, heads=("not-needed",), undecided=True):
         raise Bad(ui("se_bad_choice", options=" · ".join(list(plain) + [f"{h} — <…>" for h in heads]
                                                       + ([UNDECIDED] if undecided else []))))
     return check
+
+
+def v_cycle_dev_test(v, a):
+    """`Ciklusvégi dev-teszt`: `igen` / `nem` (en: `yes` / `no`); `igen` csak `ready` deploy mellett."""
+    val = v.strip().strip("`").lower()
+    if val in ("igen", "yes"):
+        if a.get("deploy_state") not in (None, "ready") and not str(a.get("deploy_state")).startswith("ready"):
+            raise Bad(ui("dp_cycle_dev_test_not_ready", v1=fld("f_cycle_dev_test"), v2=fld("f_deploy_state"),
+                         state=a.get("deploy_state")))
+        return L("yes")
+    if val in ("nem", "no"):
+        return L("no")
+    raise Bad(ui("se_bad_choice", options=f"{L('yes')} · {L('no')}"))
 
 
 def v_semver_or_undecided(v, _a):
@@ -593,7 +612,8 @@ def _vcs(a):
 # a keret állandó alapértékei: az ajánlás indoka nem „a repóból felismerve” (élő próba: a `0.1.0` verzió és a
 # `squash` is felismertnek látszott)
 FIXED_DEFAULTS = {"branch_naming", "merge_type", "run_env", "https", "local_tls", "issue_target", "issue_repo",
-                  "gitignore_test_runs", "skip_pr_validation", "trial_mode", "dev_deploy_route", "deploy_rollout"}
+                  "gitignore_test_runs", "skip_pr_validation", "trial_mode", "dev_deploy_route", "deploy_rollout",
+                  "deploy_state", "trial_state", "dev_deploy_validate", "cycle_dev_test"}
 
 
 def _fixed_default(qid, facts):
@@ -605,6 +625,30 @@ def _fixed_default(qid, facts):
     if base == "deploy_conditions":
         return not facts.get("deploy_globs")
     return False
+
+
+def _conv_field(text, key):
+    """Egy `**Mező:** érték` sor értéke a `conventions.md`-ből (a `_(…)_` súgó és a backtickek nélkül), vagy None."""
+    m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(fld(key)) + r":\*\*[ \t]*(.*)$", text or "", re.M)
+    if not m:
+        return None
+    v = re.sub(r"\s*_\(.*\)_\s*$", "", m.group(1)).replace("`", "").strip()
+    return v or None
+
+
+def _deploy_default(f, a):
+    reason = L("not_needed_pr") if a.get("pr_submission") == "yes" else ui("rs_deploy_local")
+    return f"not-needed — {reason}"
+
+
+def _current_or(qid, key, default):
+    """A frissítésben a mostani érték (az `undecided` helyett az alapérték); különben az alapérték."""
+    def get(f, a):
+        cur = (f.get("conv_fields") or {}).get(key) if f.get("update") else None
+        if cur and not _is_undecided(cur):
+            return cur
+        return default(f, a)
+    return get
 
 
 CONV_REFS = {"ref_lld": "lld", "ref_hld": "hld", "ref_kb": "kb", "ref_confluence": "confluence"}
@@ -666,9 +710,8 @@ def static_questions():
           when=_vcs, table="T03", options=("yes", "no", UNDECIDED)),
         Q("skip_pr_validation", "review_and_merge", v_choice("yes", "no", UNDECIDED), lambda f, a: "yes",
           when=lambda a: _vcs(a) and a.get("pr_submission") == "yes", table="T04", options=("yes", "no", UNDECIDED)),
-        Q("deploy_state", "deploy", v_reason_or("needed", "planned", "ready"),
-          lambda f, a: f"not-needed — {L('not_needed_pr')}" if a.get("pr_submission") == "yes" else UNDECIDED,
-          table="T06"),
+        Q("deploy_state", "deploy", v_reason_or("needed", "planned", "ready", undecided=False),
+          _current_or("deploy_state", "f_deploy_state", _deploy_default), table="T06"),
         Q("deploy_env", "deploy", v_text(), None, when=lambda a: a.get("deploy_state") == "ready"),
         Q("deploy_command", "deploy", v_text(), None, when=lambda a: a.get("deploy_state") == "ready"),
         Q("deploy_tag", "deploy", v_text(False), lambda f, a: "—", when=lambda a: a.get("deploy_state") == "ready"),
@@ -680,10 +723,16 @@ def static_questions():
         Q("deploy_diagnostics", "deploy", v_text(False), lambda f, a: "—",
           when=lambda a: a.get("deploy_state") == "ready"),
         Q("deploy_package_smoke", "deploy", v_text(), None, when=lambda a: a.get("deploy_state") == "ready"),
-        Q("trial_state", "trial", v_reason_or("needed", "planned", "ready"), lambda f, a: UNDECIDED, table="T07"),
+        Q("cycle_dev_test", "deploy", v_cycle_dev_test,
+          _current_or("cycle_dev_test", "f_cycle_dev_test", lambda f, a: L("no")), table="T06",
+          options=(L("yes"), L("no"))),
+        Q("trial_state", "trial", v_reason_or("needed", "planned", "ready", undecided=False),
+          _current_or("trial_state", "f_trial_deploy_status", lambda f, a: f"not-needed — {ui('rs_trial_none')}"),
+          table="T07"),
         Q("trial_mode", "trial", v_choice("sandbox", "local-cluster"), lambda f, a: "sandbox",
           when=lambda a: a.get("trial_state") in ("planned", "ready"), options=("sandbox", "local-cluster")),
-        Q("https", "https", v_reason_or(L("yes"), heads=("nem", "no")), lambda f, a: L("yes"), table="T09"),
+        Q("https", "https", v_reason_or(L("yes"), heads=("nem", "no")),
+          lambda f, a: f"{L('no')} — {ui('rs_https_local')}", table="T09"),
         Q("local_tls", "https", v_text(), lambda f, a: "`local-tls.py`", table="T09"),
         Q("issue_target", "issue", v_choice("alespec-repo", "command", "helyben", "local", UNDECIDED),
           lambda f, a: "alespec-repo", table="T10",
@@ -705,8 +754,8 @@ def static_questions():
         Q("deploy_conditions", "deploy_conditions", v_deploy_conditions,
           lambda f, a: "; ".join(f"{g} — {ui('se_why_deploy_file')}" for g in f["deploy_globs"]) or "none",
           table="T14", multi=True),
-        Q("dev_deploy_validate", "dev_deploy", v_reason_or("yes", heads=("no",)), lambda f, a: UNDECIDED,
-          table="T14"),
+        Q("dev_deploy_validate", "dev_deploy", v_reason_or("yes", heads=("no",)),
+          lambda f, a: f"no — {ui('rs_dev_deploy_no')}", table="T14"),
         Q("dev_deploy_route", "dev_deploy", v_choice("all", "no-pr"), lambda f, a: "no-pr",
           when=lambda a: a.get("dev_deploy_validate") == "yes", table="T14", options=("all", "no-pr")),
         Q("support_code", "support_code", v_list, lambda f, a: ", ".join(f["support_globs"]) or "none",
@@ -898,7 +947,7 @@ def load_proposals(root):
 
 def in_scope(q, state):
     if state.get("update") or q["group"] == "upgrade":
-        return bool(state.get("update")) and q["group"] == "upgrade"
+        return bool(state.get("update")) and (q["group"] == "upgrade" or q["id"] in UPDATE_ROWS)
     sections = state.get("sections")
     if not sections:
         return True
@@ -926,6 +975,13 @@ def recommend(q, facts, answers, proposals):
         return None, ui("se_reason_kb_instance")
     if q["id"] in CONV_REFS and value and value == _conv_ref(facts, CONV_REFS[q["id"]]):
         return value, ui("se_reason_conventions")
+    if facts.get("update") and q["id"] in UPDATE_ROWS:
+        cur = (facts.get("conv_fields") or {}).get({"deploy_state": "f_deploy_state", "trial_state":
+                                                    "f_trial_deploy_status", "https": "f_https_everywhere",
+                                                    "cycle_dev_test": "f_cycle_dev_test"}[q["id"]])
+        return value, ui("se_reason_update_current", value=cur or "—")
+    if q["id"] == "deploy_state" and facts.get("deploy_globs"):
+        return value, ui("se_reason_default_deploy_files", files=", ".join(facts["deploy_globs"]))
     if _fixed_default(q["id"], facts):
         return value, ui("se_reason_default")
     if q["id"] == "provider" and facts.get("provider_installed"):
@@ -1162,6 +1218,8 @@ def render_conventions(root, a, base_text):
                              ("deploy_package_smoke", "f_package_smoke")):
                 if qid in a:
                     text = put(text, fld(key), _code(a[qid]) if key != "f_deploy_env" else a[qid])
+    if "cycle_dev_test" in a:
+        text = put(text, fld("f_cycle_dev_test"), a["cycle_dev_test"])
     if "trial_state" in a:
         text = put(text, L("trial_state"), _code(a["trial_state"]))
         text = put(text, L("trial_mode"), _code(a.get("trial_mode")) if a["trial_state"] in ("planned", "ready")
@@ -1285,6 +1343,13 @@ def render(root, state, dry_run=False):
                             "--conventions", "conventions.md"], cwd=str(root), capture_output=True, text=True)
         if r.returncode != 0:
             raise Bad((r.stdout + r.stderr).strip())
+        conv = root / "conventions.md"
+        text = _read(conv)
+        for qid, key in (("deploy_state", "f_deploy_state"), ("trial_state", "f_trial_deploy_status"),
+                         ("https", "f_https_everywhere"), ("cycle_dev_test", "f_cycle_dev_test")):
+            if qid in a:
+                text = put(text, fld(key), a[qid] if qid in ("https", "cycle_dev_test") else _code(a[qid]))
+        conv.write_text(text, encoding="utf-8")
         state["rendered"] = True
         save_state(root, state)
         return [("conventions.md", "upgrade --apply")] + [(x.strip(), "") for x in r.stdout.splitlines()
@@ -1601,9 +1666,15 @@ def shown(value):
 def table_rows(state):
     facts, a = _FACTS, state["answers"]
     if state.get("update"):
-        return [ui("se_table_head"), "|---|---|---|---|"] + [
+        rows = [ui("se_table_head"), "|---|---|---|---|"] + [
             f"| — | {_cell(x.lstrip(' -'))} | {_cell(ui('se_upgrade_apply'))} | {_cell(ui('se_reason_upgrade'))} |"
             for x in upgrade_plan(project_root())[1:]]
+        for q in all_questions(a):
+            if q["id"] in UPDATE_ROWS and applicable(q, a):
+                value, why = (a[q["id"]], ui("se_reason_answered")) if q["id"] in a else \
+                    recommend(q, facts, a, {})
+                rows.append(f"| {q['table']} | {ui('se_q_' + q['id'])} | {_cell(shown(value))} | {_cell(why)} |")
+        return rows
     proposals, _w = load_proposals(project_root())
     rows = [ui("se_table_head"), "|---|---|---|---|"]
     for q in all_questions(a):
@@ -1649,6 +1720,7 @@ def main(argv=None):
     _FACTS.update(detect(root))
     state = load_state(root)
     _SECTIONS_GLOBAL["value"] = state.get("sections")
+    _FACTS["update"] = bool(state.get("update"))
     try:
         return COMMANDS[args.cmd](root, state, args)
     except Bad as e:
@@ -1667,6 +1739,8 @@ def cmd_next(root, state, args):
         _SECTIONS_GLOBAL["value"] = words
     if args.update:
         state["update"] = True
+    if state.get("update"):
+        _FACTS["update"] = True
     q, remaining = next_question(root, state)
     save_state(root, state)
     if q is None:

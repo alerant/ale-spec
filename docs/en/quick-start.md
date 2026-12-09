@@ -18,7 +18,7 @@ cd alespec
 
 ### A training installation (`--training-mode`)
 
-For teaching and practice: with the `--training-mode` switch the analysis (`/as-analyze`) and the two validations (`/as-validate`, `/as-validate-quick-flow`) are installed in a **short version that runs in minutes** — two analyses with one fixing step, and at most three validation rounds with a short fix loop, after them on with open items too; the commands are the same.
+For teaching and practice: with the `--training-mode` switch the planning (`/as-write-spec`, `/as-write-code-plan`, `/as-write-test-plan`, `/as-write-tasks`, `/as-quick-flow`), the analysis (`/as-analyze`) and the two validations (`/as-validate`, `/as-validate-quick-flow`) are installed in a **short version that runs in minutes** — in the planning the model decides instead of asking and lists its decisions in the closing message; two analyses with one fixing step, and at most two validation rounds with one fix, after them on with open items too; the commands are the same.
 
 ```bash
 ./install.sh --platform claude --prompt-lang en --project-lang en --path ~/textkit --training-mode
@@ -133,7 +133,7 @@ The plan is done. We can continue with step 4 (tasks): plan.md
 /as-write-tasks input: @specs/cycle-01-slugify/plan.md
 ```
 
-The plan breaks into measurable tasks: first the red test (`[RED]`), then the code (`[GREEN]`), then a separate check step per test. Then the analysis (`/as-analyze`) measures the spec, the plan and the task list against each other; a found error is fixed by the fixer agents, and about an item that needs a decision it asks in one question, with a recommendation. In a [training installation](installation.md#training-mode---training-mode) two analyses run, with one fixing step, without a re-analysis (after a fix with a short closing check).
+The plan breaks into measurable tasks: first the red test (`[RED]`), then the code (`[GREEN]`), then a separate check step per test (what the markers mean, with examples: [The markers of `tasks.md` — TDD](cycle-artifacts.md#the-markers-of-tasksmd--tdd)). Then the analysis (`/as-analyze`) measures the spec, the plan and the task list against each other; a found error is fixed by the fixer agents, and about an item that needs a decision it asks in one question, with a recommendation. In a [training installation](installation.md#training-mode---training-mode) the model decides about the suggestions, two analyses run, with one fixing step, without a re-analysis (after a fix with a short closing check).
 
 ```
 /as-analyze input: @specs/cycle-01-slugify
@@ -203,7 +203,7 @@ The documentation is in sync with the implemented system, the consistency gate i
 /as-merge-deploy-test input: @specs/cycle-01-slugify
 ```
 
-In a project without PRs (this example) the cycle end checks that the validation ran on today's main branch (if the main branch moved, it stops and gives the commands of the synchronisation and the re-validation), bumps the version (`0.1.0` → `0.2.0`), closes the roadmap entry on the cycle branch, and merges after a confirmation — with a secrets check before every commit; if a deployment is set up, before that it deploys to the test environment and runs a dev test. In a PR project on the isolated route two steps: `/as-create-pr`, then `/as-merge`; on the centralized route after `/as-create-pr` the CI runs the PR round, and after the green check you merge the PR, then `/as-finish-pr` closes the cycle on your machine. The PR-based closing in isolated mode: see the example of [Installation](#installation).
+In a project without PRs (this example) the cycle end checks that the validation ran on today's main branch (if the main branch moved, it stops and gives the commands of the synchronisation and the re-validation), bumps the version (`0.1.0` → `0.2.0`), closes the roadmap entry on the cycle branch, and merges after a confirmation — with a secrets check before every commit; if a deployment is set up (`Deploy status: ready`) and the project also asks for the end-of-cycle dev test (`End-of-cycle dev test: yes`), before that it deploys to the test environment and runs a dev test — by default this happens outside the cycle, on CI or by hand. In a PR project on the isolated route two steps: `/as-create-pr`, then `/as-merge`; on the centralized route after `/as-create-pr` the CI runs the PR round, and after the green check you merge the PR, then `/as-finish-pr` closes the cycle on your machine. The PR-based closing in isolated mode: see the example of [Installation](#installation).
 
 **Made:** `VERSION` `0.2.0`, a `✅` on the roadmap, the cycle on `main`.
 

@@ -1172,6 +1172,9 @@ def check_coverage_chain(spec_text, plan_text, tasks_text, known_ids, f, plan_on
     for cells in table_rows(plan_text, sec("spec_coverage")):
         if cells:
             spec_cov_sources.update(DOD_RE.findall(cells[0]))
+    from doc_parsers import dod_outside_cycle
+    outside = {k.split("-", 1)[1] for k in dod_outside_cycle(spec_text)}
+    dods = [d for d in dods if d not in outside]       # a „cikluson kívül” pontot a ciklus nem igazolja
     for dod in dods:
         if dod not in spec_cov_sources:
             f.add("C3", "03", ui("ag_tp1_missing", dod=dod))
@@ -1898,11 +1901,7 @@ def check_tls_connections(plan_text, conventions_path, f, plan_only=False):
         return
     col_target = next((h for h in header if h.lower().startswith(fld("f_tls_target").lower().split(" (")[0])), None)
     col_src = next((h for h in header if h.lower() == fld("f_tls_deploy_source").lower()), None)
-    for row, no in zip(rows, nums):
-        empty = [h for h in header if not (row.get(h) or "").strip()]
-        if empty:
-            f.add("HT2", "03", ui("ag_tls_empty_cell", no=no, table=table)
-                  + ", ".join(f"`{h}`" for h in empty) + ui("ag_tls_empty_cell_tail"))
+    # a nem releváns cella lehet üres vagy `—` (a tábla marad, a cellák nem kötelezőek)
     listed = " ".join((r.get(col_target) or "") for r in rows).lower() if col_target else ""
     for target, no in sorted(targets.items(), key=lambda kv: kv[1]):
         host = target.split(":")[0]
@@ -1917,16 +1916,30 @@ def check_tls_connections(plan_text, conventions_path, f, plan_only=False):
                 key = tok.strip().lower()
                 if key in params and key not in kf:
                     f.add("HT2", "03", ui("ag_deploy_cell_conflict", no=no, table=table, tok=tok, v1=sec('config_lifecycle')))
+    from doc_parsers import tls_not_exercisable
+    col_local = next((h for h in header if h.lower() == fld("f_tls_local").lower()), None)
+    skip = set()
+    for row, no in zip(rows, nums):
+        marked, why = tls_not_exercisable(" ".join(row.values()))
+        if marked:
+            skip.add(no)
+            if not why:
+                f.add("HT2", "03", ui("ag_tls_not_exercisable_no_reason", no=no, table=table))
+        elif not plan_only and col_local and (row.get(col_local) or "").strip() in ("", "—", "-"):
+            # a `Helyben` a helyi tanúsítvány receptje: hiánya azt jelzi, hogy a sort később nem lehet tesztelni
+            f.suggest("HT3", "03", ui("ag_tls_local_missing", no=no, table=table, v1=fld("f_tls_local")))
     if not plan_only:
         return
     ids = []
     for row, no in zip(rows, nums):
+        if no in skip:
+            continue
         m = TLS_ID_RE.search(" ".join(row.values()))
         if m:
             ids.append(m.group(0))
         else:
             # azonosító nélküli sor kikerülné a pozitív/negatív pár ellenőrzését
-            f.add("HT3", "03", ui("ag_tls_no_id", no=no, table=table, v1=fld('f_tls_ref')))
+            f.suggest("HT3", "03", ui("ag_tls_no_id", no=no, table=table, v1=fld('f_tls_ref')))
     refs = {}
     ref_re = re.compile(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_tls_ref")) + r":\*\*[ \t]*`?(TLS-\d{2})`?\s*(\S+)",
                         re.IGNORECASE)
@@ -1942,7 +1955,7 @@ def check_tls_connections(plan_text, conventions_path, f, plan_only=False):
         have = refs.get(tid, set())
         missing = [w for w, k in ((ui("ag_tls_positive"), "pos"), (ui("ag_tls_negative"), "neg")) if k not in have]
         if missing:
-            f.add("HT3", "03b", ui("ag_tls_no_ts", table=table, tid=tid) + ui("ag_and").join(missing)
+            f.suggest("HT3", "03b", ui("ag_tls_no_ts", table=table, tid=tid) + ui("ag_and").join(missing)
                   + ui("ag_tls_no_ts_tail", v1=fld('f_tls_ref'), tid=tid))
 
 
@@ -2017,6 +2030,22 @@ KO1_PLACEHOLDER_RE = re.compile(
     r"|(?<![\w-])(?:TODO|TBD|FIXME|XXX)(?![\w-])"
     r"|(?<![\w-])(?:pl\.\s*)?<\.\.\.>"
 )
+
+
+def check_no_running_env(plan_text, f):
+    """C6 (KO1) a `--plan-only` módban: a `nincs futó környezet ebben a ciklusban` sor csak akkor áll meg, ha a gépi
+    tábla egyetlen sora sem fut címmel (nem lokális `Környezet`, vagy `http(s)://` cím a parancsban)."""
+    from doc_parsers import no_running_env
+    if not no_running_env(plan_text):
+        return
+    for row in table_rows(plan_text, sec("machine_run_table")):
+        cat = row[0] if row else "?"
+        env = row[7] if len(row) > 7 else ""
+        cmd = row[3] if len(row) > 3 else ""
+        if (env.strip() and not _env_is_local(env)) or re.search(r"https?://", cmd):
+            f.add("C6", "03", ui("ag_ko1_no_env_but_running", cat=cat, v1=sec("environment_coords"),
+                                 v2=st("no_running_env")))
+            return
 
 
 def check_env_coordinates(plan_text, f):
@@ -2264,8 +2293,10 @@ def check_test_scenarios(spec_text, plan_text, f):
     if missing:
         f.add("TS6", "03", ui("ag_ts_gap", v1=', '.join(f'TS-{n:02d}' for n in missing)))
 
+    from doc_parsers import dod_outside_cycle
+    outside = {k.split("-", 1)[1] for k in dod_outside_cycle(spec_text)}
     known_dods = set(dod_ids(spec_text))
-    covered = set()
+    covered = set(outside)            # a „cikluson kívül” pont nem kér forgatókönyvet
 
     for b in blocks:
         body = "\n".join(b["lines"])
@@ -3373,7 +3404,8 @@ def check_target_environment(plan_text, f, code_only=False):
     """
     coords = section_body(plan_text, sec("environment_coords"))
     target, target_is_local_only = _target_env(plan_text)
-    if not target:
+    from doc_parsers import no_running_env
+    if not target and not no_running_env(plan_text):
         f.add("EV1", "03", ui("ag_ev1_missing", v1=sec('environment_coords'), v2=fld('f_target_env')))
     if code_only:
         return
@@ -3586,9 +3618,20 @@ def dev_test_declared_none(plan_text):
     return True, bool(reason) and not RC_PLACEHOLDER_RE.match(reason) and reason not in ("…", "...")
 
 
+def _cycle_dev_test_on(conventions_path):
+    """A `Ciklusvégi dev-teszt: igen` (és `ready` deploy) — csak ekkor telepít és dev-tesztel a PR nélküli ciklusvég."""
+    from doc_parsers import deploy_state
+    try:
+        return bool(deploy_state(Path(conventions_path).read_text(encoding="utf-8")).get("cycle_dev_test_run"))
+    except (OSError, TypeError):
+        return False
+
+
 def check_dev_test_presence(plan_text, conventions_path, f):
-    """PH3 — PR nélküli projektben, `ready` deploy mellett van mit futtatni a ciklusvégen."""
-    if _pr_submission_on(conventions_path) or not deploy_command(conventions_path):
+    """PH3 — PR nélküli projektben, `ready` deploy és `Ciklusvégi dev-teszt: igen` mellett van mit futtatni a
+    ciklusvégen."""
+    if _pr_submission_on(conventions_path) or not deploy_command(conventions_path) \
+            or not _cycle_dev_test_on(conventions_path):
         return
     for row in table_rows(plan_text, sec("machine_run_table")):
         phases, ok, _legacy = _phase_set(row[8] if len(row) > 8 else "")
@@ -3636,8 +3679,10 @@ def check_dev_test_env(plan_text, f):
 # dev-test sorok futnak utána), mégsem állt egyik ciklus tervében sem. WARN, nem FAIL: a
 # hiány nem mindig hiba. PR-es úton nem kötelező (ott a telepítés a projekt CI/CD-jéé).
 def check_deployment_subsection(plan_text, conventions_path, f):
-    """EV12 — a `Telepítés` alszakasz megléte PR nélküli, deploy-szekciós projektben."""
-    if _pr_submission_on(conventions_path) or not deploy_command(conventions_path):
+    """EV12 — a `Telepítés` alszakasz megléte PR nélküli, deploy-szekciós projektben, `Ciklusvégi dev-teszt: igen`
+    mellett."""
+    if _pr_submission_on(conventions_path) or not deploy_command(conventions_path) \
+            or not _cycle_dev_test_on(conventions_path):
         return
     coords = section_body(plan_text, sec("environment_coords"))
     if re.search(r"^#{3,4}\s*" + re.escape(sec("plan_deployment")), coords or "", re.MULTILINE):
@@ -4744,6 +4789,46 @@ def check_send_back(cycle, f, code_only=False):
                  target=item["target"], cmd=send_back_command(item["target"], cycle)))
 
 
+# A gyakorló profil: gyakorló telepítésben a kapu csak a megtartott szabályokat méri. A mérés
+# (szabályonként): MARAD, amire későbbi fázis vagy script épít — P1 (`[P-…]`), P2–P5 és a `plan_coverage`
+# (a `04`), TI1 / TI2 / TS6 (a `TS-` / `TC-` névtér), a gépi futtatási tábla és PH1–PH3, KT2 (a
+# `run-tests.py`), a cél-környezet (EV1–EV5, C6 — a deploy), D1 / D2 (a DoD — a `07` és a `dod-check`),
+# GA1 és a `02` két bélyeg-módja, TMP (a roadmap), DA (a deploy), WB / NX (az írási határ, a visszaküldés).
+# KIMARAD (a rövid gyakorló dokumentum ezekre nem épít): az alábbi tábla; a kötelező tábla hiánya (S1)
+# pedig akkor, ha a szakasz „nincs használva” jelölésű.
+TRAINING_SKIPPED = frozenset({
+    "C1", "C2", "C3", "S3", "TS7", "SC2", "SC3", "C4", "KF2", "HT2", "HT3",
+    "TS1", "TS2", "TS3", "TS4", "TS5", "TS8", "V2", "TA1", "TR1", "TR2", "TR3", "TR4", "TT1",
+    "EV8", "EV9", "EV10", "WY1",
+})
+
+
+def apply_training_profile(f, spec_text, plan_text, tasks_text, training=None):
+    """Gyakorló telepítésben kiszűri a ki nem mért szabályok tételeit (`TRAINING_SKIPPED`) és a jelölt
+    szakasz hiányát (S1); rendes telepítésben nem nyúl semmihez."""
+    if training is None:
+        from training_banner import training_mode
+        training = training_mode()
+    if not training:
+        return
+    from doc_parsers import training_unused_sections
+    marked = set()
+    for text in (spec_text, plan_text, tasks_text):
+        marked |= training_unused_sections(text)
+    def keep(item):
+        code, _phase, message = item
+        if code in TRAINING_SKIPPED:
+            return False
+        low = (message or "").lower()
+        return not (code == "S1" and any(m in low for m in marked))
+    dropped = len(f.items) + len(f.suggestions)
+    f.items = [i for i in f.items if keep(i)]
+    f.suggestions = [i for i in f.suggestions if keep(i)]
+    dropped -= len(f.items) + len(f.suggestions)
+    if dropped:
+        print(ui("ag_training_profile", n=dropped, v1=", ".join(sorted(marked)) or "—"))
+
+
 def main():
     _force_utf8_output()
     parser = argparse.ArgumentParser(description=ui("ag_h_desc"))
@@ -4992,6 +5077,8 @@ def main():
     check_http_everywhere(spec_text, plan_text, Path(args.conventions), f)
     check_tls_connections(plan_text, Path(args.conventions), f, plan_only=not code_only)
     check_env_coordinates(plan_text, f)
+    if not code_only:
+        check_no_running_env(plan_text, f)
     # SRC1: a `--plan-code-only` (a 03a) a kód-felet, a `--plan-only` (a 03b) a két terv-felet, a
     # teljes futás (a 05) a spec-et is
     check_source_sections(cycle, {"spec.md": spec_text, "plan.md": plan_text,
@@ -5081,6 +5168,7 @@ def main():
     # `Nice to have`-ek. A számozás egy futáson belül folyamatos; a
     # `--iteration N` futás ugyanezt a listát a `analyze/iter-NN/` mappába is
     # kiírja (a riport-kapu ebből ellenőrzi, hogy egyetlen kapu-tétel sem tűnt el).
+    apply_training_profile(f, spec_text, plan_text, tasks_text)
     gate_items = number_gate_items(f)
     # Tömör kimenet a kapu-módokban: a hívó fázisnak a blokkoló tételek és az összesítő sor
     # kell (a lefedettségi mátrix és a leltár a `05` diagnózisáé). A `--emit-slices`, az

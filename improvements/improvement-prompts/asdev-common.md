@@ -56,6 +56,14 @@ takes over. Therefore:
   jargon). The yardstick: a developer who does not know the framework understands the word.
 - **Before an outward-facing step** (push, `gh release create`, issue label, creating a
   label) ask for a separate confirmation, and run it only after the confirmation.
+- **The other operating system is tested in a container, not skipped.** On a Linux machine
+  the Windows side (`install.ps1`, the `.ps1` scripts, a live key or terminal test) runs in
+  the `pwsh` container (`tests/Containerfile`, `podman`; a live test in a real pseudo-terminal
+  with keystrokes); on a Windows machine the Linux side (`install.sh`, bash, the bats tests)
+  runs in a Linux container (WSL or a Docker / Podman Linux image). A test of the other
+  system is never left open only because the machine runs the other one; what the container
+  cannot show (the native Windows console, Windows PowerShell 5.1) goes into the Log as the
+  remaining open part, with the User's decision.
 
 ## 3. Paths and scripts
 

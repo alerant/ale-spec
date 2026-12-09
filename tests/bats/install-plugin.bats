@@ -26,12 +26,17 @@ fake() {
   python3 "$REPO/tests/bats/fake_plugin.py" "$SRC" "$@"
 }
 
+# Egy gyári plugin verziója a forrásmásolat `plugin.json`-jából.
+pver() {
+  sed -n 's/.*"version": "\([0-9.]*\)".*/\1/p' "$SRC/prompts/plugins/$1/plugin.json"
+}
+
 reg_plugins() {
   python3 -c 'import json,sys; print(",".join(sorted(json.load(open(sys.argv[1]))["plugins"])))' "$PROJ/$1"
 }
 
 # @case T1-201 switches=--help,-h
-@test "T1-201 --help / -h: angol súgó (módok, kapcsolók, példák, /as-project-setup)" {
+@test "T1-201 --help / -h: angol súgó (módok, kapcsolók, példák, ./alespec plugin setup)" {
   run "$PLUGIN" --help
   assert_status 0
   assert_output_has "Usage:"
@@ -40,7 +45,7 @@ reg_plugins() {
   assert_output_has "--path <dir>"
   assert_output_has "interactive"
   assert_output_has "Examples:"
-  assert_output_has "/as-project-setup plugins"
+  assert_output_has "./alespec plugin setup <code>"
   assert_output_has "no --from"
   run "$PLUGIN" -h
   assert_status 0
@@ -56,7 +61,7 @@ reg_plugins() {
     assert_output_has "$(basename "$d")"
   done
   for p in sonar-local mcp agent; do
-    printf '%s\n' "$output" | grep -E "^ +[0-9]+ +$p +[a-z]+ +([0-9.]+) +installed \(\1\)$"
+    printf '%s\n' "$output" | grep -E "^ +[0-9]+ +$p +[a-z]+ +([0-9.]+) +installed \(\1, up to date\)$"
   done
   printf '%s\n' "$output" | grep -E "^ +[0-9]+ +semgrep +command +[0-9.]+$"
   [[ "$output" != *"[ ]"* ]]
@@ -72,25 +77,25 @@ reg_plugins() {
   run "$PLUGIN" --list --path "$PROJ"
   assert_status 0
   assert_output_has "Installed platforms: claude, codex"
-  v=$(sed -n 's/.*"version": "\([0-9.]*\)".*/\1/p' "$SRC/prompts/plugins/mcp/plugin.json")
-  va=$(sed -n 's/.*"version": "\([0-9.]*\)".*/\1/p' "$SRC/prompts/plugins/agent/plugin.json")
-  assert_output_has "installed: claude, codex ($v)"
+  v=$(pver mcp)
+  va=$(pver agent)
+  assert_output_has "installed: claude, codex ($v, up to date)"
   sed -i "s/\"version\": \"$v\"/\"version\": \"9.9.9\"/" "$SRC/prompts/plugins/mcp/plugin.json"
   rm -rf "$PROJ/.codex/scripts/plugins/agent"
   run "$PLUGIN" --list --path "$PROJ"
   assert_status 0
   assert_output_has "installed: claude, codex ($v, 9.9.9 available)"
-  assert_output_has "installed: claude ($va); not on: codex"
+  assert_output_has "installed: claude ($va, up to date); not on: codex"
 }
 
 # @case T1-204 switches=--path errors="The target folder does not exist"
-@test "T1-204 <név>… --path: minden platformra, csak kód, a nyilvántartásban; a végén /as-project-setup" {
+@test "T1-204 <név>… --path: minden platformra, csak kód, a nyilvántartásban; a végén ./alespec plugin setup" {
   framework claude codex
   run "$PLUGIN" semgrep webhook --path "$PROJ"
   assert_status 0
-  assert_output_has "semgrep 1.0.0 installed (code only) into: claude, codex"
-  assert_output_has "webhook 1.0.0 installed (code only) into: claude, codex"
-  assert_output_has "/as-project-setup plugins"
+  assert_output_has "semgrep $(pver semgrep) installed (code only) into: claude, codex"
+  assert_output_has "webhook $(pver webhook) installed (code only) into: claude, codex"
+  assert_output_has "./alespec plugin setup <code>"
   assert_output_has "No agent restart needed"
   for d in .claude/scripts .codex/scripts; do
     [ -f "$PROJ/$d/plugins/semgrep/run.py" ]
@@ -212,7 +217,7 @@ reg_plugins() {
 @test "T1-210 interaktív: a history mappája, két jelölő-oszlop (Install, Update), a naprakész nem jelölhető, minden platformra; history vissza" {
   framework claude codex
   printf '# h\nLAST_PROJECT_PATH=%s\nLAST_PLATFORM=claude\n' "$PROJ" > "$SRC/history"
-  run bash -c "printf '%s\n' '' $(pnum mcp) $(pnum semgrep) $(pnum webhook) $(pnum webhook) '' y | '$PLUGIN'"
+  run bash -c "printf '%s\n' '' $(pnum mcp) $(pnum semgrep) $(pnum webhook) $(pnum webhook) '' y | ALESPEC_NO_HISTORY= '$PLUGIN'"
   assert_status 0
   assert_output_has "Last installation location: $PROJ"
   assert_output_has "Install Update"
@@ -220,30 +225,30 @@ reg_plugins() {
   assert_output_has "mcp is up to date — nothing to install or update."
   assert_output_has "[x]"
   assert_output_has "Install (code only): semgrep"
-  assert_output_has "semgrep 1.0.0 installed (code only) into: claude, codex"
-  assert_output_has "/as-project-setup plugins"
+  assert_output_has "semgrep $(pver semgrep) installed (code only) into: claude, codex"
+  assert_output_has "./alespec plugin setup <code>"
   [ -f "$PROJ/.codex/scripts/plugins/semgrep/plugin.json" ]
   [ ! -e "$PROJ/.claude/scripts/plugins/webhook" ]
-  grep -q "^LAST_PROJECT_PATH=$PROJ\$" "$SRC/history"
-  grep -q '^LAST_PLATFORM=claude$' "$SRC/history"
+  grep -q "^PROJECT=$PROJ\$" "$SRC/history"
+  grep -q "^LAST=$PROJ\$" "$SRC/history"
 }
 
 # @case T1-211 errors="No input — cancelled.|Unknown choice:"
 @test "T1-211 interaktív: a = mind, q = kilépés írás nélkül; ismeretlen válasz; bemenet vége" {
   framework claude
   rm -f "$SRC/history"
-  run bash -c "printf '%s\n' '$PROJ' a x q | '$PLUGIN'"
+  run bash -c "printf '%s\n' '$PROJ' a x q | ALESPEC_NO_HISTORY= '$PLUGIN'"
   assert_status 0
   assert_output_has "Unknown choice: x"
   assert_output_has "Cancelled"
   [ ! -e "$PROJ/.claude/scripts/plugins/semgrep" ]
-  run bash -c "printf '%s\n' '$PROJ' a '' y | '$PLUGIN'"
+  run bash -c "printf '%s\n' '$PROJ' a '' y | ALESPEC_NO_HISTORY= '$PLUGIN'"
   assert_status 0
   for d in "$SRC"/prompts/plugins/*/; do
     [ -f "$PROJ/.claude/scripts/plugins/$(basename "$d")/plugin.json" ]
   done
-  grep -q "^LAST_PROJECT_PATH=$PROJ\$" "$SRC/history"
-  run bash -c "printf '' | '$PLUGIN'"
+  grep -q "^LAST=$PROJ\$" "$SRC/history"
+  run bash -c "printf '' | ALESPEC_NO_HISTORY= '$PLUGIN'"
   assert_status 1
   assert_output_has "No input — cancelled."
 }
@@ -255,11 +260,11 @@ reg_plugins() {
   assert_status 0
   run "$PLUGIN" --uninstall sonar-local --path "$PROJ"
   assert_status 0
-  sed -i 's/"version": "1.0.0"/"version": "1.2.0"/' "$SRC/prompts/plugins/semgrep/plugin.json"
+  sed -i "s/\"version\": \"$(pver semgrep)\"/\"version\": \"9.9.9\"/" "$SRC/prompts/plugins/semgrep/plugin.json"
   install_ok --platform claude --prompt-lang en --project-lang en --force
   [ "$(reg_plugins .claude/alespec-install.json)" = "agent,mcp,semgrep" ]
-  grep -q '"version": "1.2.0"' "$PROJ/.claude/scripts/plugins/semgrep/plugin.json"
-  python3 -c 'import json,sys; assert json.load(open(sys.argv[1]))["plugins"]["semgrep"] == "1.2.0"' "$PROJ/.claude/alespec-install.json"
+  grep -q '"version": "9.9.9"' "$PROJ/.claude/scripts/plugins/semgrep/plugin.json"
+  python3 -c 'import json,sys; assert json.load(open(sys.argv[1]))["plugins"]["semgrep"] == "9.9.9"' "$PROJ/.claude/alespec-install.json"
   [ ! -e "$PROJ/.claude/scripts/plugins/sonar-local" ]
 }
 

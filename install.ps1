@@ -76,7 +76,7 @@ param(
     # A teljes link-sablon ({ref}, {lang}, {page}, {anchor}) — felülírja a GitHub-alakot.
     [string]$DocsUrlTemplate = "",
 
-    # Gyakorló mód: a 05-analyze, a 07-validate és a validate-quick-flow rövid változata
+    # Gyakorló mód: a 02–05, a quick-flow, a 07-validate és a validate-quick-flow rövid változata
     # települ. Csak izolált módban; nem öröklődik.
     [switch]$TrainingMode,
 
@@ -84,6 +84,10 @@ param(
     # fejlesztőnként: `.alespec-env/agent.local.env` (nem követett).
     [ValidateSet("claude", "antigravity", "codex", "copilot", "cursor")]
     [string]$DefaultAgent = "",
+
+    # A gépen lévő minden ale-spec telepítés frissítése (a klón `history` listája), mindegyik a
+    # saját beállításaival, kérdés nélkül; `-Path`-szal csak az a projekt. Csak `-Path` mehet mellé.
+    [switch]$UpdateAll,
 
     [switch]$Help
 )
@@ -117,35 +121,23 @@ if ([string]::IsNullOrEmpty($SCRIPT_DIR)) {
 }
 $HISTORY_FILE = Join-Path $SCRIPT_DIR "history"
 
-# ── Telepitesi elozmeny (history fajl) ──────────────────────────────────────
-# A legutobbi celprojekt utvonalat a repo gyokereben levo `history` fajlban
-# taroljuk, hogy ujrafuttataskor ne kelljen ujra begepelni. A fajl GEPFUGGO
-# (lokalis utvonalat tartalmaz), ezert a .gitignore kizarja.
+# ── A gépen lévő telepítések listája (`history` fájl) ─────────────────────────
+# A repo gyökerében lévő `history` fájl a gépen telepített projektek útvonalait tartja (az utolsó
+# jelölve); az ágenseket, a verziójukat és a beállításaikat a telepítő induláskor a projektek
+# `alespec-install.json`-jaiból olvassa ki. A fájl GÉPFÜGGŐ — a `.gitignore` kizárja. Olvasása és
+# írása az `install-helper.py --history` alparancsain át (közös az `install.sh`-val);
+# `ALESPEC_NO_HISTORY=1` mellett a lista se nem olvasódik, se nem íródik (a tesztek).
 
 function Get-LastProjectPath {
-    if (-not (Test-Path $HISTORY_FILE -PathType Leaf)) { return "" }
-    $line = Get-Content $HISTORY_FILE -ErrorAction SilentlyContinue |
-        Where-Object { $_ -match '^LAST_PROJECT_PATH=' } | Select-Object -Last 1
-    if ([string]::IsNullOrWhiteSpace($line)) { return "" }
-    return $line -replace '^LAST_PROJECT_PATH=', ''
+    $out = @(Invoke-History @("last"))
+    if ($out.Count -eq 0) { return "" }
+    return "$($out[-1])"
 }
 
 function Save-History {
-    param([string]$Path, [string]$Platform)
-    try {
-        @(
-            "# AleSpec installation history - generated automatically, do not edit by hand.",
-            "# The installer fills in the default target folder from this on the next run.",
-            "LAST_PROJECT_PATH=$Path",
-            # Mindkét Antigravity-kulcs így kerül be. A mezőt a telepítő nem olvassa
-            # vissza; ha egyszer visszaolvasnánk, a régi `antigravity` érték az új
-            # (`agent.md`) sort jelenti.
-            "LAST_PLATFORM=$Platform",
-            "LAST_INSTALL=$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')"
-        ) | Set-Content -Path $HISTORY_FILE -Encoding UTF8
-    } catch {
-        Write-Warn "Could not save the installation history ($HISTORY_FILE)."
-    }
+    param([string]$Path)
+    Invoke-History @("add", $Path) | ForEach-Object { Write-Host $_ }
+    if ($script:HISTORY_RC -ne 0) { Write-Warn "Could not save the installation history ($HISTORY_FILE)." }
 }
 
 # A prompt-forrásmappákat NEM itt oldjuk fel: a nyelvenkénti fát
@@ -153,7 +145,17 @@ function Save-History {
 # választja ki. Korábban itt három változó állt, de egyik sem volt használatban.
 # Globális állapot változók
 $PROJECT_PATH = ""
-$PATH_ASKED = $false  # $true, ha a célmappát az 1. lépés kérdezte — csak akkor íródik a `history`
+$PATH_NO_DEFAULT = $false  # $true: a célmappa-kérdés nem kínálja fel a legutóbbit (a 3-as pont utolsó sora)
+$HISTORY_RC = 0
+$TREE_RESULT = ""     # start · pick · back · quit
+$TREE_MARKED = ""
+# A 3-as pontban kiválasztott ágens beállításai: a kérdések alapértékei (üres = a megszokott alapérték).
+$DEFAULT_PROMPT_LANG = ""
+$DEFAULT_PROJECT_LANG = ""
+$DEFAULT_SDD_MODE = ""
+$DEFAULT_CI_AGENT = ""
+$DEFAULT_CI_AGENT_COMMAND = ""
+$KEEP_INHERITED_PROVIDER = $false  # $true: a git-szolgáltató kérdésében az Enter az ágens mostani értékét tartja meg
 $PLATFORM_CHOICE = "" # "antigravity" · "antigravity-legacy" · "claude" · "cursor" · "copilot" · "codex"
 $INSTALL_STATUS = ""  # "done", ha a telepítés lefutott
 $PYTHON_CMD = ""
@@ -239,7 +241,7 @@ function Show-Welcome {
     Write-Host "  ${DIM}AleSpec source: ${CYAN}${SCRIPT_DIR}${RESET}"
     Write-Host ""
     if ($script:TRAINING_MODE) {
-        Write-Host "  ${RED}${BOLD}TRAINING MODE — DO NOT USE IN PRODUCTION. 05-analyze, 07-validate and validate-quick-flow are the short training versions (at most two validation rounds; open items are accepted).${RESET}"
+        Write-Host "  ${RED}${BOLD}TRAINING MODE — DO NOT USE IN PRODUCTION. 02–05, quick-flow, 07-validate and validate-quick-flow are the short training versions (the model decides instead of asking; at most two validation rounds; open items are accepted).${RESET}"
         Write-Host ""
     }
     Write-Separator
@@ -254,7 +256,8 @@ function Ask-ProjectPath {
     Write-Host "     for completion.${RESET}"
     Write-Host ""
 
-    $last_path = Get-LastProjectPath
+    $last_path = ""
+    if (-not $script:PATH_NO_DEFAULT) { $last_path = Get-LastProjectPath }
     if (-not [string]::IsNullOrWhiteSpace($last_path)) {
         if (Test-Path $last_path -PathType Container) {
             Write-Host "  ${GRAY}Last installation location: ${BOLD}${last_path}${RESET}"
@@ -270,6 +273,8 @@ function Ask-ProjectPath {
     while ($true) {
         Write-Host -NoNewline "  ${MAGENTA}❯${RESET} Project folder: "
         $project_path = Read-Host
+        # a bemenet vége (átirányított bemenet): nem kérdez a végtelenségig
+        if ($null -eq $project_path) { Write-Host ""; Write-Error "No input - cancelled."; exit 1 }
 
         # Üres bevitel = a legutóbbi telepítési hely elfogadása
         if ([string]::IsNullOrWhiteSpace($project_path) -and -not [string]::IsNullOrWhiteSpace($last_path)) {
@@ -315,8 +320,252 @@ function Ask-ProjectPath {
         break
     }
 
-    $script:PROJECT_PATH = $project_path
-    $script:PATH_ASKED = $true
+    $script:PROJECT_PATH = [System.IO.Path]::GetFullPath($project_path)
+}
+
+# ── 0. lépés: a gépen lévő korábbi telepítések ──────────────────────────────
+# Ha a `history` listáján marad élő projekt, egy kérdés: 1. új projektbe · 2. a meglévők tömeges
+# frissítése (a beállításaik maradnak) · 3. egy projekt újratelepítése új beállításokkal. Csak
+# terminálon (paraméterek nélkül); a billentyűt a shell olvassa, a fát az `install-helper.py` rajzolja.
+# Az `ALESPEC_KEYS_FROM_STDIN=1` a teszteknek: a menü átirányított bemenettel is él.
+function Test-KeysAvailable {
+    if ($env:ALESPEC_KEYS_FROM_STDIN -eq "1") { return $true }
+    return (-not [Console]::IsInputRedirected -and -not [Console]::IsOutputRedirected)
+}
+
+# Egy billentyű: up · down · space · enter · back (Esc, b) · quit (q) · other · eof. Terminálon a
+# `ReadKey`; átirányított bemenetnél karakterenként (a nyíl `ESC [ A` / `ESC [ B`).
+function Read-TreeKey {
+    if (-not [Console]::IsInputRedirected) {
+        $k = [Console]::ReadKey($true)
+        if ($k.Key -eq [ConsoleKey]::UpArrow) { return "up" }
+        if ($k.Key -eq [ConsoleKey]::DownArrow) { return "down" }
+        if ($k.Key -eq [ConsoleKey]::Enter) { return "enter" }
+        if ($k.Key -eq [ConsoleKey]::Spacebar) { return "space" }
+        if ($k.Key -eq [ConsoleKey]::Escape) { return "back" }
+        $ch = [string]$k.KeyChar
+    } else {
+        $c = [Console]::In.Read()
+        if ($c -lt 0) { return "eof" }
+        if ($c -eq 13) { if ([Console]::In.Peek() -eq 10) { [void][Console]::In.Read() }; return "enter" }
+        if ($c -eq 10) { return "enter" }
+        if ($c -eq 27) {
+            $n = [Console]::In.Peek()
+            if ($n -eq 91 -or $n -eq 79) {
+                [void][Console]::In.Read()
+                $d = [Console]::In.Read()
+                if ($d -eq 65) { return "up" }
+                if ($d -eq 66) { return "down" }
+                return "other"
+            }
+            return "back"
+        }
+        $ch = [string][char]$c
+    }
+    switch -CaseSensitive ($ch) {
+        " " { return "space" }
+        { $_ -eq "k" -or $_ -eq "K" } { return "up" }
+        { $_ -eq "j" -or $_ -eq "J" } { return "down" }
+        { $_ -eq "b" -or $_ -eq "B" } { return "back" }
+        { $_ -eq "q" -or $_ -eq "Q" } { return "quit" }
+    }
+    return "other"
+}
+
+# A segéd `--history` alparancsa: a kimenet sorai (UTF-8-ként olvasva — a fa jelei miatt).
+function Invoke-History {
+    param([string[]]$HistArgs)
+    $helper_script = Join-Path $SCRIPT_DIR "prompts/scripts/install-helper.py"
+    $pre = $script:PYTHON_PRE
+    $env:PYTHONIOENCODING = "utf-8"
+    $old = $null
+    try { $old = [Console]::OutputEncoding; [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false } catch { }
+    try {
+        $out = @(& $script:PYTHON_EXE @pre $helper_script --history $HistArgs[0] $HISTORY_FILE @($HistArgs | Select-Object -Skip 1))
+        $script:HISTORY_RC = $LASTEXITCODE
+    } finally {
+        if ($null -ne $old) { try { [Console]::OutputEncoding = $old } catch { } }
+    }
+    return $out
+}
+
+function Get-HistoryField([string[]]$Lines, [string]$Prefix, [string]$Key) {
+    $line = @($Lines | Where-Object { $_ -like "$Prefix *" }) | Select-Object -Last 1
+    foreach ($pair in ("$line" -split ' ')) {
+        if ($pair -match "^$Key=(.*)$") { return $Matches[1] }
+    }
+    return ""
+}
+
+# A fa egy képe: terminálon a régi kép fölé (villogás nélkül), különben egyszerűen kiírva.
+function Show-Frame([string[]]$Lines) {
+    if (-not [Console]::IsOutputRedirected) {
+        $e = [char]27
+        [Console]::Write("$e[H" + (($Lines | ForEach-Object { "$_$e[K" }) -join "`n") + "$e[J")
+    } else {
+        $Lines | ForEach-Object { Write-Host $_ }
+    }
+}
+
+# A 2-es pont: a pipálós fa. Enter: indítás; Esc / b: vissza az 1/2/3 kérdésre; q: kilépés.
+function Invoke-TreeUpdate {
+    $rows = Invoke-History @("rows", $SCRIPT_DIR, "--mode", "update")
+    $total = [int](Get-HistoryField $rows "ROWS" "n")
+    $marked = Get-HistoryField $rows "ROWS" "marked"
+    $cursor = 1; $msg = ""; $e = [char]27
+    if (-not [Console]::IsOutputRedirected) { [Console]::Write("$e[?25l$e[H$e[2J") }
+    try {
+        while ($true) {
+            $lines = @("", "  ${BLUE}▸${RESET} ${BOLD}Option 2: update the existing installations${RESET}", "")
+            $lines += Invoke-History @("draw", $SCRIPT_DIR, "--mode", "update", "--marked=$marked", "--cursor", "$cursor")
+            $lines += ""
+            $lines += "  ${GRAY}${BOLD}Up/Down${RESET}${GRAY} move, ${BOLD}Space${RESET}${GRAY} tick or untick, ${BOLD}Enter${RESET}${GRAY} = start the update,${RESET}"
+            $lines += "  ${BOLD}Esc${RESET}${GRAY} or ${BOLD}b${RESET}${GRAY} = back to the previous menu, ${BOLD}q${RESET}${GRAY} = quit.${RESET}"
+            if ($msg) { $lines += "  ${YELLOW}⚠${RESET}  $msg" } else { $lines += "" }
+            Show-Frame $lines
+            $msg = ""
+            switch (Read-TreeKey) {
+                "up"    { if ($cursor -gt 1) { $cursor-- } else { $cursor = $total } }
+                "down"  { if ($cursor -lt $total) { $cursor++ } else { $cursor = 1 } }
+                "space" {
+                    $out = Invoke-History @("toggle", $SCRIPT_DIR, "--mode", "update", "--marked=$marked", "--row", "$cursor")
+                    $m = @($out | Where-Object { $_ -like "MARKED*" }) | Select-Object -Last 1
+                    $marked = ("$m" -replace '^MARKED ?', '')
+                    $t = @($out | Where-Object { $_ -like "MSG *" }) | Select-Object -Last 1
+                    if ($t) { $msg = ("$t" -replace '^MSG ', '') }
+                }
+                "enter" {
+                    if ([string]::IsNullOrWhiteSpace($marked)) { $msg = "Nothing is ticked." }
+                    else { $script:TREE_RESULT = "start"; $script:TREE_MARKED = $marked; return }
+                }
+                "back"  { $script:TREE_RESULT = "back"; return }
+                "quit"  { $script:TREE_RESULT = "quit"; return }
+                "eof"   { $script:TREE_RESULT = "quit"; return }
+            }
+        }
+    } finally {
+        if (-not [Console]::IsOutputRedirected) { [Console]::Write("$e[?25h`n") }
+    }
+}
+
+# A 3-as pont: ugyanaz a fa pipák nélkül; egy ágens, vagy az utolsó sor („megadom az útvonalat”).
+function Invoke-TreeSelect {
+    $rows = Invoke-History @("rows", $SCRIPT_DIR, "--mode", "select")
+    $total = [int](Get-HistoryField $rows "ROWS" "n")
+    $cursor = 1; $msg = ""; $e = [char]27
+    if (-not [Console]::IsOutputRedirected) { [Console]::Write("$e[?25l$e[H$e[2J") }
+    try {
+        while ($true) {
+            $lines = @("", "  ${BLUE}▸${RESET} ${BOLD}Option 3: reinstall one project with new settings${RESET}", "")
+            $lines += "  ${GRAY}Choose an agent: every question of the installation offers its current setting.${RESET}"
+            $lines += ""
+            $lines += Invoke-History @("draw", $SCRIPT_DIR, "--mode", "select", "--cursor", "$cursor")
+            $lines += ""
+            $lines += "  ${GRAY}${BOLD}Up/Down${RESET}${GRAY} move, ${BOLD}Enter${RESET}${GRAY} = choose, ${BOLD}Esc${RESET}${GRAY} or ${BOLD}b${RESET}${GRAY} = back to the previous menu, ${BOLD}q${RESET}${GRAY} = quit.${RESET}"
+            if ($msg) { $lines += "  ${YELLOW}⚠${RESET}  $msg" } else { $lines += "" }
+            Show-Frame $lines
+            $msg = ""
+            switch (Read-TreeKey) {
+                "up"    { if ($cursor -gt 1) { $cursor-- } else { $cursor = $total } }
+                "down"  { if ($cursor -lt $total) { $cursor++ } else { $cursor = 1 } }
+                "enter" {
+                    $out = Invoke-History @("pick", $SCRIPT_DIR, "--row", "$cursor")
+                    $p = @($out | Where-Object { $_ -like "PICK *" }) | Select-Object -Last 1
+                    if ("$p" -eq "PICK none") { $msg = "Choose an agent row, or the last row." }
+                    else { $script:TREE_RESULT = "pick"; $script:TREE_MARKED = ("$p" -replace '^PICK ', ''); return }
+                }
+                "back"  { $script:TREE_RESULT = "back"; return }
+                "quit"  { $script:TREE_RESULT = "quit"; return }
+                "eof"   { $script:TREE_RESULT = "quit"; return }
+            }
+        }
+    } finally {
+        if (-not [Console]::IsOutputRedirected) { [Console]::Write("$e[?25h`n") }
+    }
+}
+
+# A 3-as pontban választott ágens: a projekt, a platform, és a kérdések alapértékei a mostani
+# beállításai (a gyakorló módot a `-TrainingMode` kapcsoló adja, mint az 1-es pontban).
+function Set-PickedAgent([string]$Pick) {
+    $parts = $Pick -split "`t"
+    $p = ($parts[0] -replace '^path=', '')
+    if ([string]::IsNullOrWhiteSpace($p)) { $script:PATH_NO_DEFAULT = $true; return }
+    $platform = ""
+    if ($parts.Count -gt 1) { $platform = ($parts[1] -replace '^platform=', '') }
+    $script:PROJECT_PATH = $p
+    $script:PLATFORM_CHOICE = $platform
+    $out = Invoke-History @("settings", $SCRIPT_DIR, $p, $platform)
+    foreach ($line in $out) {
+        if ("$line" -notmatch '^([A-Z_]+)=(.*)$') { continue }
+        $value = $Matches[2]
+        switch ($Matches[1]) {
+            "PROMPT_LANG"      { $script:DEFAULT_PROMPT_LANG = $value }
+            "PROJECT_LANG"     { $script:DEFAULT_PROJECT_LANG = $value }
+            "SDD_MODE"         { $script:DEFAULT_SDD_MODE = $value }
+            "CI_AGENT"         { $script:DEFAULT_CI_AGENT = $value }
+            "CI_AGENT_COMMAND" { $script:DEFAULT_CI_AGENT_COMMAND = $value }
+            "GIT_PROVIDER"     { if ($value) { $script:KEEP_INHERITED_PROVIDER = $true } }
+        }
+    }
+    Write-Host ""
+    Write-Success "Target project: ${BOLD}$($script:PROJECT_PATH)${RESET} · platform: ${BOLD}$($script:PLATFORM_CHOICE)${RESET}"
+}
+
+function Invoke-OpeningMenu {
+    if (-not (Test-KeysAvailable)) { return }
+    $out = Invoke-History @("scan", $SCRIPT_DIR)
+    if ($script:HISTORY_RC -ne 0) { return }
+    $out | Where-Object { $_ -notlike "HISTORY *" } | ForEach-Object { Write-Host $_ }
+    $live = Get-HistoryField $out "HISTORY" "live"
+    if ([string]::IsNullOrWhiteSpace($live) -or [int]$live -le 0) { return }
+    while ($true) {
+        Write-Step "Step 0: ale-spec is already installed on this machine"
+        Write-Host ""
+        Write-Host "  ${CYAN}1)${RESET} install into a new project ${GRAY}[default]${RESET}"
+        Write-Host "  ${CYAN}2)${RESET} update the existing installations in bulk ${GRAY}(settings unchanged)${RESET}"
+        Write-Host "  ${CYAN}3)${RESET} reinstall one project with new settings"
+        Write-Host ""
+        Write-Host -NoNewline "  ${MAGENTA}>${RESET} Choice [1-3, Enter = 1]: "
+        # átirányított bemenetnél a sor a közös olvasóból: a bemenet végén `$null` (a `Read-Host` ott üres sort adna)
+        if ([Console]::IsInputRedirected) { $choice = [Console]::In.ReadLine(); Write-Host "$choice" } else { $choice = Read-Host }
+        if ($null -eq $choice) { Write-Host ""; Write-Error "No input - cancelled."; exit 1 }
+        $choice = "$choice".Trim()
+        if ($choice -eq "" -or $choice -eq "1") { return }
+        if ($choice -eq "q" -or $choice -eq "Q") { Write-Info "Cancelled - nothing was installed."; exit 0 }
+        if ($choice -eq "2") {
+            Invoke-TreeUpdate
+            if ($script:TREE_RESULT -eq "back") { continue }
+            if ($script:TREE_RESULT -eq "quit") { Write-Info "Cancelled - nothing was installed."; exit 0 }
+            Write-Step "Updating the installations"
+            Write-Host ""
+            $res = Invoke-History @("update", $SCRIPT_DIR, "--marked=$($script:TREE_MARKED)", "--python-cmd", $script:PYTHON_CMD)
+            $res | ForEach-Object { Write-Host $_ }
+            exit $script:HISTORY_RC
+        }
+        if ($choice -eq "3") {
+            Invoke-TreeSelect
+            if ($script:TREE_RESULT -eq "back") { continue }
+            if ($script:TREE_RESULT -eq "quit") { Write-Info "Cancelled - nothing was installed."; exit 0 }
+            Set-PickedAgent $script:TREE_MARKED
+            return
+        }
+        Write-Warn "Please choose 1, 2 or 3."
+    }
+}
+
+# `-UpdateAll`: a gépen lévő minden telepítés (`-Path`-szal: egy projekt minden ágense)
+# újratelepítése a saját beállításaival, kérdés nélkül; a végén a nem frissítettek listája.
+function Invoke-UpdateAll {
+    Write-Step "Updating the installations (-UpdateAll)"
+    Write-Host ""
+    if (-not [string]::IsNullOrWhiteSpace($script:PROJECT_PATH)) {
+        $res = Invoke-History @("update", $SCRIPT_DIR, "--path", $script:PROJECT_PATH, "--python-cmd", $script:PYTHON_CMD)
+    } else {
+        Invoke-History @("scan", $SCRIPT_DIR) | Where-Object { $_ -notlike "HISTORY *" } | ForEach-Object { Write-Host $_ }
+        $res = Invoke-History @("update", $SCRIPT_DIR, "--python-cmd", $script:PYTHON_CMD)
+    }
+    $res | ForEach-Object { Write-Host $_ }
+    exit $script:HISTORY_RC
 }
 
 # ── Az Antigravity két sora (agent.md / agent.json) ─────────────────────────
@@ -508,6 +757,19 @@ function Get-LangLabel {
 # A két tengely FÜGGETLEN. A default az `EN` prompt + `HU` projekt: az angol
 # instrukció olcsóbb tokenben és a gyenge modellek pontosabban követik,
 # miközben a leadott dokumentáció magyar marad.
+# A két választható nyelv; a `[default]` jelölés az alapértéken (a 3-as pontban az ágens mostani nyelvén).
+function Get-DefaultLang([string]$Value) {
+    if ($Value -eq "hu") { return "hu" }
+    return "en"
+}
+
+function Write-LangMenu([string]$Default) {
+    $mEn = ""; $mHu = ""
+    if ((Get-DefaultLang $Default) -eq "hu") { $mHu = " ${GRAY}[default]${RESET}" } else { $mEn = " ${GRAY}[default]${RESET}" }
+    Write-Host "  ${CYAN}1)${RESET} English$mEn"
+    Write-Host "  ${CYAN}2)${RESET} Hungarian$mHu"
+}
+
 function Ask-Languages {
     # Paraméterrel megadott értéket nem kérdezünk újra.
     if (-not [string]::IsNullOrWhiteSpace($script:PROMPT_LANG_CHOICE) -and
@@ -524,17 +786,17 @@ function Ask-Languages {
         Write-Host "  ${WHITE}Which language should the PROMPTS be in?${RESET}"
         Write-Host "  ${GRAY}(what the agent reads — it does not affect your documents)${RESET}"
         Write-Host ""
-        Write-Host "  ${CYAN}1)${RESET} English ${GRAY}[default]${RESET}"
-        Write-Host "  ${CYAN}2)${RESET} Hungarian"
+        Write-LangMenu $script:DEFAULT_PROMPT_LANG
         # A tervezett nyelvek: szürkén, sorszám nélkül — még nem választhatók.
         Write-Host "  ${DIM}${GRAY}   German   (coming soon)${RESET}"
         Write-Host "  ${DIM}${GRAY}   Spanish  (coming soon)${RESET}"
         Write-Host "  ${DIM}${GRAY}   Polish   (coming soon)${RESET}"
         Write-Host ""
         while ($true) {
-            Write-Host -NoNewline "  ${MAGENTA}❯${RESET} Choice [1-2, Enter = 1]: "
+            Write-Host -NoNewline "  ${MAGENTA}❯${RESET} Choice [1-2, Enter = default]: "
             $choice = Read-Host
-            if ([string]::IsNullOrWhiteSpace($choice) -or $choice -eq "1") { $script:PROMPT_LANG_CHOICE = "en"; break }
+            if ([string]::IsNullOrWhiteSpace($choice)) { $script:PROMPT_LANG_CHOICE = (Get-DefaultLang $script:DEFAULT_PROMPT_LANG); break }
+            if ($choice -eq "1") { $script:PROMPT_LANG_CHOICE = "en"; break }
             if ($choice -eq "2") { $script:PROMPT_LANG_CHOICE = "hu"; break }
             Write-Warn "Please choose 1 or 2."
         }
@@ -545,17 +807,17 @@ function Ask-Languages {
         Write-Host "  ${WHITE}Which language should the PROJECT be in?${RESET}"
         Write-Host "  ${GRAY}(what the agent WRITES: spec.md, plan.md, reports, and its answers to you)${RESET}"
         Write-Host ""
-        Write-Host "  ${CYAN}1)${RESET} English ${GRAY}[default]${RESET}"
-        Write-Host "  ${CYAN}2)${RESET} Hungarian"
+        Write-LangMenu $script:DEFAULT_PROJECT_LANG
         # A tervezett projekt-nyelvek: szürkén, sorszám nélkül — még nem választhatók.
         Write-Host "  ${DIM}${GRAY}   German   (coming soon)${RESET}"
         Write-Host "  ${DIM}${GRAY}   Spanish  (coming soon)${RESET}"
         Write-Host "  ${DIM}${GRAY}   Polish   (coming soon)${RESET}"
         Write-Host ""
         while ($true) {
-            Write-Host -NoNewline "  ${MAGENTA}❯${RESET} Choice [1-2, Enter = 1]: "
+            Write-Host -NoNewline "  ${MAGENTA}❯${RESET} Choice [1-2, Enter = default]: "
             $choice = Read-Host
-            if ([string]::IsNullOrWhiteSpace($choice) -or $choice -eq "1") { $script:PROJECT_LANG_CHOICE = "en"; break }
+            if ([string]::IsNullOrWhiteSpace($choice)) { $script:PROJECT_LANG_CHOICE = (Get-DefaultLang $script:DEFAULT_PROJECT_LANG); break }
+            if ($choice -eq "1") { $script:PROJECT_LANG_CHOICE = "en"; break }
             if ($choice -eq "2") { $script:PROJECT_LANG_CHOICE = "hu"; break }
             Write-Warn "Please choose 1 or 2."
         }
@@ -662,7 +924,7 @@ function Ask-GitProvider {
     Write-Host "  ${CYAN}6)${RESET} ${GRAY}○${RESET} Azure DevOps$($mark['azure'])"
     # A felismert (és választható) szolgáltató az Enter alapértéke — a korábbi telepítés értéke elé.
     $enterDetected = ""
-    if (-not [string]::IsNullOrWhiteSpace($detected) -and $detected -ne "azure") { $enterDetected = $detected }
+    if (-not [string]::IsNullOrWhiteSpace($detected) -and $detected -ne "azure" -and -not $script:KEEP_INHERITED_PROVIDER) { $enterDetected = $detected }
     if (-not [string]::IsNullOrWhiteSpace($enterDetected)) {
         Write-Host "  ${GRAY}Enter: [default: ${RESET}${ORANGE}$(Get-ProviderLabel $enterDetected)${RESET}${GRAY} — detected]${RESET}"
     } elseif (-not [string]::IsNullOrWhiteSpace($script:PROVIDER_INHERITED)) {
@@ -794,17 +1056,22 @@ function Ask-SddMode {
     Write-Host ""
     Write-Host "  ${GRAY}This decides whether the code review and the merge run on your machine or on CI/CD.${RESET}"
     Write-Host ""
-    Write-Host "  ${CYAN}1)${RESET} Isolated ${GRAY}- everything runs on the developer machine [default]${RESET}"
+    $defSdd = "isolated"
+    if ($script:DEFAULT_SDD_MODE -eq "centralized" -and -not $no_central) { $defSdd = "centralized" }
+    $mIso = ""; $mCen = ""
+    if ($defSdd -eq "centralized") { $mCen = " ${GRAY}[default]${RESET}" } else { $mIso = " ${GRAY}[default]${RESET}" }
+    Write-Host "  ${CYAN}1)${RESET} Isolated ${GRAY}- everything runs on the developer machine${RESET}$mIso"
     if ($no_central) {
         Write-Host "  ${CYAN}2)${RESET} ${GRAY}○ Centralized - needs GitHub or GitLab (the git provider: $(Get-ProviderLabel $script:GIT_PROVIDER_CHOICE))${RESET}"
     } else {
-        Write-Host "  ${CYAN}2)${RESET} Centralized ${GRAY}- after the PR is submitted, the review and the merge run on CI/CD${RESET}"
+        Write-Host "  ${CYAN}2)${RESET} Centralized ${GRAY}- after the PR is submitted, the review and the merge run on CI/CD${RESET}$mCen"
     }
     Write-Host ""
     while ($true) {
-        Write-Host -NoNewline "  ${MAGENTA}>${RESET} Choice [1-2, Enter = 1]: "
+        Write-Host -NoNewline "  ${MAGENTA}>${RESET} Choice [1-2, Enter = default]: "
         $choice = Read-Host
-        if ([string]::IsNullOrWhiteSpace($choice) -or $choice -eq "1") { $script:SDD_MODE_CHOICE = "isolated"; break }
+        if ([string]::IsNullOrWhiteSpace($choice)) { if ($defSdd -eq "centralized") { $choice = "2" } else { $choice = "1" } }
+        if ($choice -eq "1") { $script:SDD_MODE_CHOICE = "isolated"; break }
         if ($choice -eq "2") {
             if ($no_central) {
                 Write-Warn "Centralized SDD needs GitHub or GitLab - choose 1, or reinstall with another git provider."
@@ -835,10 +1102,14 @@ function Ask-SddMode {
     Write-Host "  ${CYAN}2)${RESET} No, rule-based ${GRAY}- the rules of your platform take the PR (required reviewers, your own pipeline);${RESET}"
     Write-Host "     ${GRAY}no CI agent and no .ci/ entry points; after the merge, /as-finish-pr closes the cycle${RESET}"
     Write-Host ""
+    $defRun = ""
+    if ($script:DEFAULT_CI_AGENT -eq "none") { $defRun = "2" } elseif ($script:DEFAULT_CI_AGENT) { $defRun = "1" }
+    if ($defRun) { Write-Host "  ${GRAY}Enter: [default: $defRun] - the current setting${RESET}" }
     $alespecOnCi = $null
     while ($null -eq $alespecOnCi) {
         Write-Host -NoNewline "  ${MAGENTA}>${RESET} Choice [1-2]: "
         $choice = Read-Host
+        if ([string]::IsNullOrWhiteSpace($choice)) { $choice = $defRun }
         switch ($choice) {
             "1" {
                 if ($script:TRAINING_MODE) { Write-Warn "In training mode ale-spec does not run on CI - choose 2 (rule-based)." }
@@ -864,9 +1135,12 @@ function Ask-SddMode {
     Write-Host "  ${CYAN}4)${RESET} antigravity  ${GRAY}agy -p ... --output-format stream-json (rule list on the runner)${RESET}"
     Write-Host "  ${CYAN}5)${RESET} command      ${GRAY}your own command (an event-driven integration of the platform, etc.)${RESET}"
     Write-Host ""
+    $knownAgents = @("claude-code", "cursor", "copilot", "antigravity", "command")
+    if ($knownAgents -contains $script:DEFAULT_CI_AGENT) { Write-Host "  ${GRAY}Enter: [default: $($script:DEFAULT_CI_AGENT)] - the current setting${RESET}" }
     while ($true) {
         Write-Host -NoNewline "  ${MAGENTA}>${RESET} Choice [1-5]: "
         $choice = Read-Host
+        if ([string]::IsNullOrWhiteSpace($choice) -and ($knownAgents -contains $script:DEFAULT_CI_AGENT)) { $script:CI_AGENT_CHOICE = $script:DEFAULT_CI_AGENT; break }
         switch ($choice) {
             "1" { $script:CI_AGENT_CHOICE = "claude-code" }
             "2" { $script:CI_AGENT_CHOICE = "cursor" }
@@ -902,9 +1176,11 @@ function Ask-SddMode {
         Write-Host "  ${WHITE}What should the command template be?${RESET}"
         Write-Host "  ${GRAY}(the ${BOLD}{prompt}${RESET}${GRAY} placeholder resolves to the text of the skill call)${RESET}"
         Write-Host ""
+        if ($script:DEFAULT_CI_AGENT_COMMAND) { Write-Host "  ${GRAY}Enter: [default: $($script:DEFAULT_CI_AGENT_COMMAND)] - the current template${RESET}" }
         while ($true) {
             Write-Host -NoNewline "  ${MAGENTA}>${RESET} Template: "
             $tmpl = Read-Host
+            if ([string]::IsNullOrWhiteSpace($tmpl)) { $tmpl = $script:DEFAULT_CI_AGENT_COMMAND }
             if ($tmpl -like "*{prompt}*") { $script:CI_AGENT_COMMAND_CHOICE = $tmpl; break }
             Write-Warn "The template must contain the {prompt} placeholder."
         }
@@ -1137,6 +1413,7 @@ function Invoke-Uninstall {
     $pre = $script:PYTHON_PRE
     & $script:PYTHON_EXE @pre $helper_script @base
     if ($LASTEXITCODE -eq 0) {
+        Invoke-History @("forget", $script:PROJECT_PATH) | ForEach-Object { Write-Host $_ }
         Write-Success "Uninstall complete."
     } else {
         Write-Error "An error occurred during the uninstall!"
@@ -1343,7 +1620,7 @@ function Show-Summary {
     # ── Gyakorló mód ──
     if ($script:TRAINING_MODE) {
         Write-Host ""
-        Write-Host "  ${RED}${BOLD}TRAINING MODE — DO NOT USE IN PRODUCTION. 05-analyze, 07-validate and validate-quick-flow are the short training versions (at most two validation rounds; open items are accepted).${RESET}"
+        Write-Host "  ${RED}${BOLD}TRAINING MODE — DO NOT USE IN PRODUCTION. 02–05, quick-flow, 07-validate and validate-quick-flow are the short training versions (the model decides instead of asking; at most two validation rounds; open items are accepted).${RESET}"
     }
 
     if ($script:PLATFORM_CHOICE -like "antigravity*") {
@@ -1457,7 +1734,14 @@ Parameters:
                          the project value stays, permanently; stronger than -Force
   -Uninstall             removes the platform based on the file list (the modified
                          framework files and the files of the project stay); without
-                         -Platform and -Path it asks interactively
+                         -Platform and -Path it asks interactively; when no agent is
+                         left in the project, it is taken off the list of installations
+  -UpdateAll             updates every ale-spec installation on this machine (the list in
+                         the `history` file of this clone), each with its own settings, without
+                         questions; with -Path only the agents of that project. At the end it
+                         lists what was not updated and why (old installation, conflicting or
+                         locally modified framework files, newer than the source). Only -Path
+                         can go with it.
   -SddMode <mode>        isolated | centralized                      (default: isolated)
                          `centralized` creates the `.ci/` folder
   -CiAgent <name>        claude-code | cursor | copilot | antigravity | command | none
@@ -1476,7 +1760,7 @@ Parameters:
                          Without it the value of the previous installation is kept; if
                          there is none, it is not decided, and /as-project-setup asks.
                          '-SddMode centralized' needs github or gitlab.
-  -TrainingMode          training mode: 05-analyze, 07-validate and validate-quick-flow are
+  -TrainingMode          training mode: 02–05, quick-flow, 07-validate and validate-quick-flow are
                          installed in a short version (a short fix loop, at most two rounds) that runs in
                          minutes; every cycle file gets a red warning. Isolated, or
                          centralized only with -CiAgent none; a reinstall without it brings back the full
@@ -1493,7 +1777,11 @@ Parameters:
   -Help                  this help
 
 Notes:
-  If you give NO parameter at all, the old interactive path runs unchanged.
+  If you give NO parameter at all, the interactive path runs. If this clone has already installed
+  ale-spec somewhere on this machine, it first asks: 1. install into a new project ·
+  2. update the existing installations in bulk (settings unchanged) · 3. reinstall one
+  project with new settings. Every installation (with -Path too) goes onto the list; the
+  environment variable ALESPEC_NO_HISTORY=1 switches the list off.
   The two language settings are INDEPENDENT, and they are HARD-WIRED into the
   installed prompts - they can only be changed later by reinstalling. The same
   holds for the CI agent: its command is hard-wired into the `.ci/` entry points,
@@ -1502,6 +1790,8 @@ Notes:
 Examples:
   .\install.ps1 -Platform claude -PromptLang en -ProjectLang hu -Path C:\project
   .\install.ps1 -Uninstall -Platform claude -Path C:\project
+  .\install.ps1 -UpdateAll
+  .\install.ps1 -UpdateAll -Path C:\project
   .\install.ps1 -Platform claude -Path C:\training-project -TrainingMode
   .\install.ps1 -Platform claude -Path . -Force -SddMode centralized -CiAgent claude-code -GitProvider gitlab
 "@
@@ -1518,6 +1808,16 @@ function Initialize-FromParams {
     if ($TrainingMode) { $script:TRAINING_MODE = $true }
     if (-not [string]::IsNullOrWhiteSpace($DefaultAgent)) { $script:DEFAULT_AGENT_CHOICE = $DefaultAgent; $script:NON_INTERACTIVE = $true }
     if ($OnCopilotSettings) { $script:COPILOT_SETTINGS_CHOICE = $OnCopilotSettings; $script:NON_INTERACTIVE = $true }
+    # Az `-UpdateAll` minden telepítést a SAJÁT beállításaival frissít: más telepítési paraméter
+    # mellette ellentmondás (a `-Path` egy projektre szűkít).
+    if ($UpdateAll) {
+        $other = "$Platform$PromptLang$ProjectLang$SddMode$CiAgent$CiAgentCommand$CiAgentPermissions$GitProvider$DefaultAgent$OnCopilotSettings"
+        if ($other -or $Uninstall -or $TrainingMode -or $Force) {
+            Write-Error "-UpdateAll keeps the settings of every installation: it can only be combined with -Path."
+            exit 2
+        }
+        $script:NON_INTERACTIVE = $true
+    }
 
     if (-not [string]::IsNullOrWhiteSpace($SddMode))        { $script:SDD_MODE_CHOICE = $SddMode;               $script:NON_INTERACTIVE = $true }
     if (-not [string]::IsNullOrWhiteSpace($CiAgent))        { $script:CI_AGENT_CHOICE = $CiAgent;               $script:NON_INTERACTIVE = $true }
@@ -1628,8 +1928,14 @@ function Main {
         return
     }
 
+    if ($UpdateAll) {
+        Show-Logo
+        Invoke-UpdateAll
+    }
+
     Show-Logo
     Show-Welcome
+    if (-not $script:NON_INTERACTIVE) { Invoke-OpeningMenu }
     if ([string]::IsNullOrWhiteSpace($script:PROJECT_PATH)) { Ask-ProjectPath }
     if ([string]::IsNullOrWhiteSpace($script:PLATFORM_CHOICE)) { Ask-AgentPlatform }
     Get-ProviderQuery
@@ -1642,12 +1948,9 @@ function Main {
     Ask-DefaultAgent
     Build-HelperCiArgs
     Install-Platforms
-    # A célmappa megjegyzése a következő futtatáshoz (lásd `history` fájl) — csak az
-    # interaktívan megadott célmappáé: a `-Path`-os hívás (tesztek, scriptek, CI) nem írja
-    # felül a felhasználó alapértelmezését.
-    if ($script:PATH_ASKED -and -not [string]::IsNullOrWhiteSpace($script:PROJECT_PATH)) {
-        Save-History -Path $script:PROJECT_PATH -Platform $script:PLATFORM_CHOICE
-    }
+    # Minden telepítés a gépen lévő telepítések listájára kerül, legutóbbiként (lásd `history`
+    # fájl); a tesztek az `ALESPEC_NO_HISTORY=1`-gyel kapcsolják ki.
+    if (-not [string]::IsNullOrWhiteSpace($script:PROJECT_PATH)) { Save-History -Path $script:PROJECT_PATH }
     Show-Summary
 }
 

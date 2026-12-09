@@ -2,7 +2,7 @@
 
 ← [Vissza a főoldalra](../../README-HU.md) · [Oldalindex](README.md)
 
-> **Gyakorló telepítésben** (`--training-mode`) a két hurok rövidített: az elemzés két elemzéssel és egyetlen javító lépéssel dolgozik, a validálás legfeljebb két kört fut, egy javítással, és utána nyitott tétellel is továbbmegy (gyakorló elfogadás) — lásd [Gyakorló mód](installation.md#gyakorló-mód---training-mode).
+> **Gyakorló telepítésben** (`--training-mode`) a két hurok rövidített: az elemzés két elemzéssel és egyetlen javító lépéssel dolgozik, a javaslatokról a modell dönt, a validálás legfeljebb két kört fut, egy javítással, és utána nyitott tétellel is továbbmegy (gyakorló elfogadás) — lásd [Gyakorló mód](installation.md#gyakorló-mód---training-mode).
 
 ## Az 05-analyze önjavító hurok (részletes)
 
@@ -104,6 +104,58 @@ flowchart TD
 
 A hurok két, egymástól független módon áll le: **PASS** (a lezáró iteráció nem hozott új `Must fix`-et, és minden `Must fix` meg minden kért tétel elkészült → marker le, egyetlen commit, tovább a 06-ra), vagy **`max X = 3` elérve PASS nélkül** (a report `FAIL`, a `[analyze-loop]` marker az érintett dokumentumokon marad, az orchestrátor összefoglal és humán döntést kér). **Újrafutás lezárt futás után:** ha a `spec.md` / `plan.md` / `tasks.md` a lezáró `cycle-NN: 05-analyze` commit óta változott (`analyze-gate-check.py --rerun-check`), az `05` megerősítés nélkül új futást indít: a régi futás az `analyze/archive/run-NN/`-be kerül (`--archive-run`), a mechanikus kapu a teljes ciklust méri, az `as-analyzer`-körök viszont csak a változott szakaszok szeletét kapják (`--emit-slices --since auto`; nagy változásnál teljes szeletek). **A korlát tiszta záró ellenőrzéssel `PASS` lehet:** ha a `max X` elérésekor nincs nyitott `Must fix`, a mechanikus kapu és a hurok javításaira szűkített elemzés (`--since HEAD`) tiszta eredménye `PASS`.
 
+### Az elemzés szeletei (`analyze/slices/`)
+
+**Mi ez?** Az `05-analyze` minden iterációjában három `as-analyzer` elemzés fut **párhuzamosan**, mindegyik más hibafajtát keres (duplikáció és alulspecifikáció; ambiguitás és lefedettség; konvenció-ütközés). Ha mindhárom a teljes négy dokumentumot olvasná (`spec.md`, `plan.md`, `tasks.md`, `conventions.md`), a párhuzamosság időt nyerne, de a token-költség megháromszorozódna. Ezért a mechanikus kapu (`analyze-gate-check.py --emit-slices`) **minden elemzésnek kimetszi a saját bemenetét**: csak azokat a szakaszokat, amelyekre annak az elemzésnek szüksége van, szó szerint, változtatás nélkül. Ezek a kimetszések a **szeletek**.
+
+**Hol vannak, és ki nyúl hozzájuk?** A ciklus `analyze/slices/` mappájában. A mappa **munkafájl**: a kapu minden futáskor felülírja, saját `.gitignore`-ja (`*`) miatt nem kerül commitba, és a riportnak sem része. Kézzel nem kell megnyitni, és nem szabad szerkeszteni — a javítás mindig a forrásdokumentumba megy (`spec.md`, `plan.md`, `tasks.md`), a szelet a következő futáskor újra készül.
+
+**A mappa fájljai:**
+
+| Fájl | Melyik elemzés olvassa | Mit keres az elemzés | Mi kerül bele |
+|---|---|---|---|
+| `s1-dup-underspec.md` | az első `as-analyzer` | duplikáció és alulspecifikáció (ugyanaz két helyen, eltérően; ami hiányzik ahhoz, hogy a `06` ne találgasson) | a spec viselkedés-, DoD-, teszt-, séma-, hatókörön-kívüli és ideiglenes-szerkezet szakasza; a terv tervezett módosításai, érintett komponensei, sémái, új függőségei, teszt- és ellenőrzési szakaszai, kockázatai és a két lefedettségi tábla; a teljes `tasks.md` |
+| `s2-coverage.md` | a második `as-analyzer` | ambiguitás, mérhetőség és a lefedettség értelmezése (olyan `DoD-NN`, amely nem ér el a taskig) | a spec DoD-, viselkedés-, teszt- és hatókörön-kívüli szakasza; a terv lefedettségi táblái, teszt-specifikációja, konfiguráció-életútja, környezeti koordinátái és gépi futtatási táblája; a teljes `tasks.md` |
+| `s3-conventions.md` | a harmadik `as-analyzer` | konvenció-ütközés a `conventions.md` kötelező szabályaival | a terv cél- és megközelítés-, módosítás-, függőség-, konfig/build-, teszt- és ellenőrzési szakaszai, gépi táblája, koordinátái és kockázatai; a teljes `conventions.md` |
+| `.gitignore` | — | — | egyetlen sor: `*` — a mappa elrejti magát a git elől |
+
+A negyedik elemzés (`as-analyzer-exec`, a végrehajthatóság) nem szeletből dolgozik, hanem a task-listából és a kapu leltárából.
+
+**Egy szelet felépítése.** Az elején egy rövid, nyelvfüggetlen fejléc áll, utána a kimetszett szakaszok, mindegyik előtt egy jelölő, honnan való:
+
+```
+# SLICE: s2-coverage
+# SCOPE: categories 2+5 (ambiguity/measurability, coverage interpretation) — finding prefix: AC
+# SOURCE-DOCS: spec.md, plan.md, tasks.md
+# ABSENT-SECTIONS: plan.md § Konfiguráció-életút
+# RULE: verbatim extract of the cycle's design documents. Judge from this file.
+#       An ABSENT section is either optional in this cycle, or already reported by
+#       the mechanical gate (S1/S2) — do NOT go hunting for it. …
+
+<!-- SLICE-CUT: spec.md § Definition of done -->
+## Definition of done
+- [ ] **DoD-01** — a slugify kisbetűsít …
+<!-- SLICE-CUT: plan.md § Spec-lefedettség -->
+## Spec-lefedettség
+| Spec-forrás | Plan teszteset(ek) | Szint |
+…
+<!-- SLICE-CUT: tasks.md (whole document) -->
+…
+```
+
+| Fejléc-sor | Jelentése |
+|---|---|
+| `SLICE` | a szelet neve (= a fájl neve) |
+| `SCOPE` | melyik hibafajtát keresi az elemzés, és milyen előtaggal számozza a megállapításait (`AF`, `AC`, `AN`) |
+| `SOURCE-DOCS` | mely dokumentumokból vágott ki szakaszt |
+| `ABSENT-SECTIONS` | a kért, de a dokumentumban üres vagy hiányzó szakaszok — az elemzés ezeket **nem keresi** a repóban: vagy nem kötelezőek ebben a ciklusban, vagy a mechanikus kapu már jelezte őket |
+| `RULE` | az elemzés szabálya: ebből a fájlból ítél; a forrásdokumentumot csak valódi szükség esetén olvassa, és ezt a riportjában jelzi |
+| `CHANGED-SINCE` | csak a változáskövető futásnál (lásd lent) |
+
+**Változáskövető futás (`--since`).** Ha egy korábbi elemzés már lezárult, és azóta csak néhány szakasz változott, a kapu csak a **megváltozott** szakaszokat metszi ki (`CHANGED-SINCE: <commit>` a fejlécben). Ha egy elemzés szakaszai közül egy sem változott, annak a szelete nem készül el, és az `05` azt az elemzést el sem indítja — így egy apró javítás után nem fut feleslegesen három teljes elemzés.
+
+**Röviden:** a szelet egy elemzés **bemenete** — a tervezési dokumentumok szó szerinti, célzott kivonata. Nem riport, nem kell olvasni, nem kell commitolni; a kapu minden futáskor újra előállítja.
+
 ## Az 07-validate önjavító hurok (részletes) — tesztek + kódreview
 
 Ez az ábra **kizárólag az 07-validate lépést** mutatja be, a subagentek feltüntetésével (a fenti analyze-ábra párja). Az orchestrátor (07) PASS-ig **determinisztikus ellenőrző** — a tesztek (unit/integration/E2E) tényleges futtatását az **`as-test-runner` subagent** végzi — a plugin-példányokat (a `validate_scan` pont: kódelemzés, szkennerek) nem ő, hanem a pont-futtató, a `plugin-run.py` (az `as-test-runner` a `default` tier-en — mechanikus végrehajtás, nem dönt, de a megbízható log-/riport-értelmezés miatt szándékosan nem a legolcsóbb tier-en fut), a DoD-ot és a PASS/FAIL döntést az orchestrátor hozza —, FAIL esetén **orchestrátor**: a **javítást** az `as-implement-fixer` és az `as-review-fixer` subagent (= a 06 fix-módja) végzi, a re-validálást és a döntéseket az orchestrátor.
@@ -120,7 +172,7 @@ Ez az ábra **kizárólag az 07-validate lépést** mutatja be, a subagentek fel
 
 A **hívó két paramétere:** a kör mappája (megadás nélkül `validate`; a `pr-validate` csak kifejezett kérésre) és az, hogy **javíthat-e** a hurok. Forkból nyitott PR-en a CI nem javíthat: a kör a diagnózisig fut, és bukásnál a hurok javítás nélkül a megállás ágára lép. A PR körének belépőjéről (a fő branch behozása, a kihagyás feltétele, a javítás utáni commit, a komment és az értesítés) lásd a [központosított CI](centralized-ci.md) oldalát.
 
-**A próba-telepítés a teljes kör utolsó előtti tesztlépése.** Ha a ciklus a telepítést érinti (a terv `Telepítést érint: igen`; quick-flow-ban a ciklus diffje a `conventions.md` `## Telepítést érintő változások` táblájának `files` mintáira esik), a terv a kipróbálásról nem `nem`-mel dönt (`Telepítés kipróbálása a validálásban`; `nem`-nél a próba-telepítés, a `package-smoke` és a dev deploy a fejlesztő gépén kimarad — a PR köre akkor is próbál), és a projekt `Próba-telepítés állapota` `ready` (`sandbox` vagy `local-cluster` móddal), a teljes kör a nehéz tesztek után, a DoD- és riport-kapuk előtt a projekt hookjával (`.alespec-hooks/sandbox.sh`) egy **próba-célba** telepít és smoke-tesztel (`run-tests.py --sandbox`: `down` → `up` → `smoke` → bukáskor `diag` → `down`). Gyors körben nem fut. A bukás (`1`) a többi bukással **azonos tétel**: a diagnosztikával (`round-NN/sandbox/diag/`) az `as-implement-fixer`-hez megy, **ugyanazon a számlálón**; a javító a kódot vagy a telepítő készletet javíthatja, a hookot nem (az a projekt fájlja). A **környezeti hiba** (`4`: a próba-cél nem érhető el) nem tétel: a kör megáll, javító ágens nem indul, a számláló nem nő. A kimondott kimaradást (nem érinti a telepítést · nincs próba-cél: `not-needed` · még nem kész: `undecided` / `needed` / `planned`, a pótlás parancsával: `/as-project-setup deploy` · a hook váz) a kör lépés-táblája az okával rögzíti, a kör-lefedettség kapuja (minden kategória lefutott-e) a `sandbox` sort a telepítést érintő ciklus teljes körében megköveteli. A részletek: [a próba-telepítés és a hook](conventions.md#a-próba-telepítés-és-a-alespec-hookssandboxsh).
+**A próba-telepítés a teljes kör utolsó előtti tesztlépése.** Ha a ciklus a telepítést érinti (a terv `Telepítést érint: igen`; quick-flow-ban a ciklus diffje a `conventions.md` `## Telepítést érintő változások` táblájának `files` mintáira esik), a terv a kipróbálásról nem `nem`-mel dönt (`Telepítés kipróbálása a validálásban`; `nem`-nél a próba-telepítés, a `package-smoke` és a dev deploy a fejlesztő gépén kimarad — a PR köre akkor is próbál), és a projekt `Próba-telepítés állapota` `ready` (`sandbox` vagy `local-cluster` móddal), a teljes kör a nehéz tesztek után, a DoD- és riport-kapuk előtt a projekt hookjával (`.alespec-hooks/sandbox.sh`) egy **próba-célba** telepít és smoke-tesztel (`run-tests.py --sandbox`: `down` → `up` → `smoke` → bukáskor `diag` → `down`). Gyors körben nem fut. A bukás (`1`) a többi bukással **azonos tétel**: a diagnosztikával (`round-NN/sandbox/diag/`) az `as-implement-fixer`-hez megy, **ugyanazon a számlálón**; a javító a kódot vagy a telepítő készletet javíthatja, a hookot nem (az a projekt fájlja). A **környezeti hiba** (`4`: a próba-cél nem érhető el) nem tétel: a kör megáll, javító ágens nem indul, a számláló nem nő. A kimondott kimaradást (nem érinti a telepítést · nincs próba-cél: `not-needed` · még nem kész: `needed` / `planned`, a pótlás parancsával: `/as-project-setup deploy` · a hook váz) a kör lépés-táblája az okával rögzíti, a kör-lefedettség kapuja (minden kategória lefutott-e) a `sandbox` sort a telepítést érintő ciklus teljes körében megköveteli. A részletek: [a próba-telepítés és a hook](conventions.md#a-próba-telepítés-és-a-alespec-hookssandboxsh).
 
 **A dev deploy a teljes kör utolsó tesztlépése — ha a projekt kéri.** Ha a ciklus a telepítést érinti, a terv kipróbálási döntése `igen`, és a `conventions.md` `Dev deploy a validálásban: yes` (az útvonal illik a projekt útjára, a `Deploy állapota` `ready`), a próba-telepítés után a kör a ciklus kódját a **közös dev-környezetre** telepíti (`run-tests.py --dev-deploy`: előfeltétel-ellenőrzés → deploy a ciklus-címkével → health-check a rollout-időkorlátig → a `dev-test` sorok), a kör `dev-deploy/` mappájába. A futás elején **egy megerősítés** kell (a `--dry-run` mondja meg, telepít-e a lépés), és ez a hurok minden körére szól: egy bukás után a javított kód a következő teljes körben **kérdés nélkül újra települ**. A bukás (`1`) a diagnosztikával (`round-NN/dev-deploy/diagnostics.log`) az `as-implement-fixer`-hez megy, ugyanazon a számlálón; a dev-környezet közben a bukott verzión áll — ez szándékos, a következő kör újra telepít. A **visszaállító parancs csak a hurok megállásakor** fut (`run-tests.py --deploy-failure test-report/<mappa>`: a legutolsó telepítő kör mappájába a diagnosztika és a `rollback.log`); zöld végén a példány marad. A környezeti hiba (`4`: bukott előfeltétel-ellenőrzés, elérhetetlen cél, vagy a deploy-lánc első futásának bukása) megállít, és a megálláskor a visszaállítás fut. A PR köre nem telepít a dev-környezetre; a kimaradás okát (nem érinti · `no` / `undecided` · más útvonal · nem `ready` deploy) a kör lépés-táblája rögzíti. A `DEPLOY_LAST_SUCCESS`-t a lépés nem írja. A részletek: [mikor telepít a validálás](conventions.md#telepítést-érintő-változások-mikor-telepít-a-validálás).
 
@@ -134,7 +186,7 @@ A **hívó két paramétere:** a kör mappája (megadás nélkül `validate`; a 
 |---|---|---|
 | Lefutottak-e a tesztek, hány zöld/piros? | `run-tests.py` a `plan.md` **gépi futtatási táblájából** | az `as-test-runner` subagentet **és** a nyers teszt-logot (a fázis legnagyobb token-tétele) — a subagent fallback marad, ha nincs tábla |
 | Átment-e a `validate_scan` pont, mik a tételei, és ki javítja? | `plugin-run.py --point validate_scan` — minden példány maga ítél (a Sonar a Quality Gate-et a Sonar Web API-ból kérdezi), a futtató a választ a szerződéshez méri, és a pont dönt a következményről; a válasz és a tételek (`{id, text}`) a kör `plugins/validate_scan/<példány>/result.json`-jában; egy `on_fatal: ask` példány `FAIL_FATAL`-ja (`exit 2`, `fatal-ask:` sorok) nem a hurok tétele: a hurok nem javítja, a Felhasználó dönt (újrapróbálás `--only <példány>`, folytatás nélküle `--accept-skip <példány> --reason "<ok>"`, megállás) | a riportok elolvasását és a súlyosság-szűrést; a javító útválasztását (a plugin tétele mindig az `as-implement-fixer`-é, a PR körében az `as-review-fixer`-é) |
-| Teljesülnek-e a DoD-pontok? | `dod-check.py` — join a spec `· _bizonyíték:_` mezői és a kör tesztenkénti eredményei között (JUnit XML, riport-eszköz nélkül a `unittest -v`/`pytest -v` kimenetének soraiból; a viselkedés-szintű bizonyítékot a terv láncán — DoD → teszteset → tesztfüggvény — oldja fel) | az emlékezetből adott ✓-t; csak a bizonyíték nélküli pont marad ítéletnek |
+| Teljesülnek-e a DoD-pontok? | `dod-check.py` — join a spec `· _bizonyíték:_` mezői és a kör tesztenkénti eredményei között (JUnit XML, riport-eszköz nélkül a `unittest -v`/`pytest -v` kimenetének soraiból; a viselkedés-szintű bizonyítékot a terv láncán — DoD → teszteset → tesztfüggvény — oldja fel); a `[cikluson kívül: …]` jelölésű pontra nem kér bizonyítékot, „cikluson kívül” sort ír (benne, ki ellenőrzi), és a záró kapu nem várja kipipálva | az emlékezetből adott ✓-t; csak a bizonyíték nélküli pont marad ítéletnek |
 | Nyúlt-e a fixer a szerződéshez? | `contract-guard.py` (védett útvonalak + csalás-minták; a kör review-jának `MF-NN` tételsorai ↔ a „Megállapítások” tábla; a `DoD`-sorok a `DoD-NN` azonosító szerint, a jelölőnégyzettől függetlenül) | a teljes `git diff` elolvasását **minden** fixer-visszatérés után |
 | Zárt-e minden task, DoD-pont, átadott tétel és finding, stimmel-e a kör fejezete a „Megállapítások” táblával? | `validate-gate-check.py` | öt fájl beolvasását egyetlen hívásra |
 | Lefutott-e a plan MINDEN `validate`-fázisú kategóriája? | `validate-gate-check.py` — join a plan gépi táblája és a kör `results.json`-ja között (a quick-flow validálásban a `Validálási kategóriák` mező kategóriáin) | a „zöld kör = minden lefutott" tévedést: hiányzó `results.json` = a kört **nem** a gépi táblából hajtották |
@@ -252,7 +304,7 @@ A menetet a `failure-counter.py` szimulált futása igazolja: a hat kör mind `e
 
 ## A ciklusvég dev-teszt hurka (PR nélkül)
 
-<a id="dev-test-loop"></a>**Mikor indul.** A PR nélküli ciklusvég (`/as-merge-deploy-test`) a léptetett verziót a beolvasztás előtt a dev-környezetre telepíti, és lefuttatja a dev-tesztet. Ha a deploy, a health-check vagy a dev-teszt a ciklus kódja miatt bukik, a javító hurok **emberi beavatkozás nélkül** indul: a ciklusvég előbb a diagnosztikát menti (`run-tests.py --deploy-failure test-report/dev-test --no-rollback`: a `Hiba-diagnosztika` kimenete a `diagnostics.log`-ba — visszaállítás most nincs), majd megállás nélkül hívja a validáló skillt a `test-report/dev-test/` mappába (`kör-mappa: dev-test`). Segédkód-ciklusban (nincs termék-változás) a ciklusvég nem léptet, nem telepít és nem dev-tesztel — ez a hurok nem indul.
+<a id="dev-test-loop"></a>**Mikor indul.** A PR nélküli ciklusvég (`/as-merge-deploy-test`) — `ready` deploy és `Ciklusvégi dev-teszt: igen` mellett — a léptetett verziót a beolvasztás előtt a dev-környezetre telepíti, és lefuttatja a dev-tesztet. Ha a deploy, a health-check vagy a dev-teszt a ciklus kódja miatt bukik, a javító hurok **emberi beavatkozás nélkül** indul: a ciklusvég előbb a diagnosztikát menti (`run-tests.py --deploy-failure test-report/dev-test --no-rollback`: a `Hiba-diagnosztika` kimenete a `diagnostics.log`-ba — visszaállítás most nincs), majd megállás nélkül hívja a validáló skillt a `test-report/dev-test/` mappába (`kör-mappa: dev-test`). Segédkód-ciklusban (nincs termék-változás) a ciklusvég nem léptet, nem telepít és nem dev-tesztel — ez a hurok nem indul.
 
 **Egy kör.** Ugyanaz a validálási hurok, mint a fejlesztő gépén (lásd fent): javító ágensek (`as-implement-fixer`, `as-review-fixer`) → gyors tesztek → a `validate_scan` pont és az `as-reviewer` kódreviewja → nehéz tesztek → próba-telepítés (ha a projektnek van próba-célja) → **dev deploy a léptetett verzióval → health-check → dev-teszt** → DoD- és riport-kapu → a zöld kör végén az `as-test-reviewer`. Az első kör a dev-teszt bukásának bizonyítékából indul (`DT-NN` tételek). A dev deploy itt `Deploy állapota: ready` mellett **mindig** fut — a `## Telepítést érintő változások` feltételei és mezői itt nem számítanak, mert a ciklusvég már telepített —, és minden telepítése új kísérlet-blokkot nyit a `test-report/dev-test/dev-test-report.md`-ben; az eredmény a mappa gyökerébe is kerül, a kör `round-NN/dev-deploy/` mappája a blokkra mutat.
 
@@ -347,9 +399,9 @@ A feloldás **kettéválasztja a szándékot és a bizonyítékot**, mert egy pu
 
 | Ellenőrzés | Mit mér | Hol fut |
 |---|---|---|
-| hatókör-címke | minden `TS-NN` fejléce hordoz `[local]`/`[remote]` **hatókör-címkét** (nyelvfüggetlen literál) | `analyze-gate-check.py --plan-only` (a `03b` lezárása) |
+| hatókör-címke | minden `TS-NN` fejléce hordoz `[local]`/`[remote]` **hatókör-címkét** (nyelvfüggetlen literál), amely azt mondja meg, hol fut a teszt: a helyi gépről helyi CLI-vel (`glab`, `kubectl get`) indított, csak olvasó kézi forgatókönyv (`[CHECK]` lépések, REST-napló nélkül) távoli rendszer ellen is `[local]` | `analyze-gate-check.py --plan-only` (a `03b` lezárása) |
 | van remote forgatókönyv | **nem-lokális cél-környezetű ciklusban van legalább egy `[remote]` forgatókönyv** (`REMOTE-N/A: <indok>` sorral felmenthető) | `analyze-gate-check.py --plan-only` (03b) |
-| van nem-lokális kategória | ha van `[remote]` forgatókönyv, a gépi futtatási táblában is van nem-lokális kategória — különben semmi nem futtatja le remote célpont ellen | `analyze-gate-check.py --plan-only` (03b) |
+| van nem-lokális kategória | ha van `[remote]` forgatókönyv, a gépi futtatási táblában is van nem-lokális kategória — különben semmi nem futtatja le remote célpont ellen (a kapu üzenete a csak olvasó kézi forgatókönyv kivételét is megnevezi) | `analyze-gate-check.py --plan-only` (03b) |
 | a napló címe | a `rest-logs/remote/<teszt>/` napló tartalmaz-e **valóban nem-lokális címet** (és a `local/` alatti nem csak távolit); a **deklarált** port-forward-cím felmentett | `validate-gate-check.py --stage close` (07) |
 | van napló | minden `[remote]`-nak jelölt forgatókönyv teszt-függvényéhez van-e napló ebben a körben (`SCOPE-EXEMPT:` sorral felmenthető) | `validate-gate-check.py --stage close` (07) |
 

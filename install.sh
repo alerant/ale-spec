@@ -40,7 +40,15 @@ readonly HISTORY_FILE="${SCRIPT_DIR}/history"
 
 # Globális állapot változók
 PROJECT_PATH=""
-PATH_ASKED=0       # 1, ha a célmappát az 1. lépés kérdezte — csak akkor íródik a `history`
+UPDATE_ALL=0       # `--update-all`: a gépen lévő minden telepítés (`--path`-szal: egy projekt) frissítése
+PATH_NO_DEFAULT=0  # 1: a célmappa-kérdés nem kínálja fel a legutóbbit (a 3-as pont „megadom az útvonalat” sora)
+# A 3-as pontban kiválasztott ágens beállításai: a kérdések alapértékei (üres = a megszokott alapérték).
+DEFAULT_PROMPT_LANG=""
+DEFAULT_PROJECT_LANG=""
+DEFAULT_SDD_MODE=""
+DEFAULT_CI_AGENT=""
+DEFAULT_CI_AGENT_COMMAND=""
+KEEP_INHERITED_PROVIDER=0  # 1: a git-szolgáltató kérdésében az Enter az ágens mostani értékét tartja meg
 PLATFORM_CHOICE="" # "antigravity" · "antigravity-legacy" · "claude" · "cursor" · "copilot" · "codex"
 INSTALL_STATUS=""  # "done", ha a telepítés lefutott
 UNINSTALL=0        # `--uninstall`: a platform eltávolítása a fájllista alapján
@@ -90,7 +98,7 @@ DOCS_URL_TEMPLATE_CHOICE=""
 # megadottakat használjuk, a többit interaktívan kérdezzük.
 NON_INTERACTIVE=0
 FORCE=0
-# Gyakorló mód (`--training-mode`): a 05-analyze, a 07-validate és a validate-quick-flow rövid
+# Gyakorló mód (`--training-mode`): a 02–05, a quick-flow, a 07-validate és a validate-quick-flow rövid
 # változata települ. Csak izolált módban; nem öröklődik (kapcsoló nélkül a teljes változat).
 TRAINING_MODE=0
 # a .github/copilot/settings.json eltérő `model` / `effortLevel` kulcsa: overwrite | keep | "" (kérdés)
@@ -105,34 +113,23 @@ info()    { echo -e "  ${CYAN}ℹ${RESET}  $*"; }
 # kisbetűsítése ezen megy át.
 lower() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
 
-# ── Telepítési előzmény (`history` fájl) ────────────────────────────────────
-# A legutóbbi célprojekt útvonalát a repo gyökerében lévő `history` fájlban
-# tartjuk, hogy újrafuttatáskor ne kelljen újra begépelni (a telepítő kiírja,
-# üres Enter = elfogadás). A fájl GÉPFÜGGŐ
-# — lokális útvonalat tartalmaz —, ezért a `.gitignore` kizárja.
+# ── A gépen lévő telepítések listája (`history` fájl) ─────────────────────────
+# A repo gyökerében lévő `history` fájl a gépen telepített projektek útvonalait tartja (az utolsó
+# jelölve); az ágenseket, a verziójukat és a beállításaikat a telepítő induláskor a projektek
+# `alespec-install.json`-jaiból olvassa ki. A fájl GÉPFÜGGŐ — a `.gitignore` kizárja. Olvasása és
+# írása az `install-helper.py --history` alparancsain át (a `.ps1` ugyanezt hívja);
+# `ALESPEC_NO_HISTORY=1` mellett a lista se nem olvasódik, se nem íródik (a tesztek).
+
+history_helper() {
+  python3 "${SCRIPT_DIR}/prompts/scripts/install-helper.py" --history "$1" "${HISTORY_FILE}" "${@:2}"
+}
 
 load_last_project_path() {
-  [[ -f "${HISTORY_FILE}" ]] || return 0
-  local line
-  line="$(grep -E '^LAST_PROJECT_PATH=' "${HISTORY_FILE}" 2>/dev/null | tail -n 1)"
-  [[ -n "${line}" ]] || return 0
-  printf '%s' "${line#LAST_PROJECT_PATH=}"
+  history_helper last 2>/dev/null || true
 }
 
 save_history() {
-  local path="$1" platform="$2"
-  {
-    echo "# AleSpec installation history — generated automatically, do not edit by hand."
-    echo "# The installer fills in the default target folder from this on the next run."
-    echo "LAST_PROJECT_PATH=${path}"
-    # Mindkét Antigravity-kulcs (`antigravity`, `antigravity-legacy`) így kerül be. A
-    # mezőt a telepítő nem olvassa vissza: egy régi előzmény `antigravity` értéke
-    # tehát nem választ helyetted sort — és ha egyszer visszaolvasnánk, az új
-    # (`agent.md`) sort kell jelentenie, a régi formátumot ne kapja meg senki
-    # véletlenül.
-    echo "LAST_PLATFORM=${platform}"
-    echo "LAST_INSTALL=$(date '+%Y-%m-%d %H:%M:%S')"
-  } > "${HISTORY_FILE}" 2>/dev/null || warn "Could not save the installation history (${HISTORY_FILE})."
+  history_helper add "$1" || warn "Could not save the installation history (${HISTORY_FILE})."
 }
 success() { echo -e "  ${GREEN}✔${RESET}  $*"; }
 warn()    { echo -e "  ${YELLOW}⚠${RESET}  $*"; }
@@ -177,7 +174,7 @@ show_welcome() {
   echo -e "  ${DIM}AleSpec source: ${CYAN}${SCRIPT_DIR}${RESET}"
   echo ""
   if [[ "${TRAINING_MODE}" -eq 1 ]]; then
-    echo -e "  ${RED}${BOLD}TRAINING MODE — DO NOT USE IN PRODUCTION. 05-analyze, 07-validate and validate-quick-flow are the short training versions (at most two validation rounds; open items are accepted).${RESET}"
+    echo -e "  ${RED}${BOLD}TRAINING MODE — DO NOT USE IN PRODUCTION. 02–05, quick-flow, 07-validate and validate-quick-flow are the short training versions (the model decides instead of asking; at most two validation rounds; open items are accepted).${RESET}"
     echo ""
   fi
   separator
@@ -194,8 +191,8 @@ ask_project_path() {
   echo ""
 
   local project_path=""
-  local last_path
-  last_path="$(load_last_project_path)"
+  local last_path=""
+  [[ "${PATH_NO_DEFAULT}" -eq 1 ]] || last_path="$(load_last_project_path)"
 
   if [[ -n "${last_path}" ]]; then
     if [[ -d "${last_path}" ]]; then
@@ -245,8 +242,250 @@ ask_project_path() {
     break
   done
 
-  PROJECT_PATH="${project_path}"
-  PATH_ASKED=1
+  PROJECT_PATH="$(cd "${project_path}" && pwd)"
+}
+
+# ── 0. lépés: a gépen lévő korábbi telepítések ──────────────────────────────
+# Ha a `history` listáján marad élő projekt, egy kérdés: 1. új projektbe · 2. a meglévők tömeges
+# frissítése (a beállításaik maradnak) · 3. egy projekt újratelepítése új beállításokkal. Csak
+# terminálon (kapcsolók nélkül); a billentyűt a shell olvassa, a fát az `install-helper.py` rajzolja.
+# Az `ALESPEC_KEYS_FROM_STDIN=1` a teszteknek: a menü átirányított bemenettel is él.
+keys_available() {
+  [[ -t 0 && -t 1 ]] || [[ "${ALESPEC_KEYS_FROM_STDIN:-}" == "1" ]]
+}
+
+PENDING_INPUT=""   # egy, az Esc után már beolvasott, de nem hozzá tartozó karakter
+KEY=""
+# Egy billentyű a `KEY`-be: up · down · space · enter · back (Esc, b) · quit (q) · other · eof.
+read_key() {
+  local k="" rest="" t=1
+  if [[ -n "${PENDING_INPUT}" ]]; then
+    k="${PENDING_INPUT}"; PENDING_INPUT=""
+    [[ "${k}" == $'\n' ]] && k=""
+  elif ! IFS= read -rsn1 k; then
+    KEY="eof"; return 0
+  fi
+  if [[ "${k}" == $'\033' ]]; then
+    # a nyíl-billentyű `ESC [ A`; a magában álló Esc után nem jön semmi (a bash 3.2 csak egész
+    # másodperces várakozást ismer)
+    [[ "${BASH_VERSINFO[0]}" -ge 4 ]] && t=0.05
+    if IFS= read -rsn1 -t "${t}" rest; then
+      if [[ "${rest}" == "[" || "${rest}" == "O" ]]; then
+        IFS= read -rsn1 -t "${t}" rest || rest=""
+        case "${rest}" in A) KEY="up" ;; B) KEY="down" ;; *) KEY="other" ;; esac
+        return 0
+      fi
+      PENDING_INPUT="${rest:-$'\n'}"
+    fi
+    KEY="back"; return 0
+  fi
+  case "${k}" in
+    k|K) KEY="up" ;;
+    j|J) KEY="down" ;;
+    " ") KEY="space" ;;
+    "")  KEY="enter" ;;
+    b|B) KEY="back" ;;
+    q|Q) KEY="quit" ;;
+    *)   KEY="other" ;;
+  esac
+}
+
+# Egy sor beolvasása a `REPLY_LINE`-ba (az Esc után félretett karakterrel együtt); 1 a bemenet végén.
+REPLY_LINE=""
+read_line() {
+  local line="" pending="${PENDING_INPUT}"
+  PENDING_INPUT=""
+  if [[ "${pending}" == $'\n' ]]; then
+    REPLY_LINE=""; return 0
+  fi
+  IFS= read -r line || { [[ -n "${pending}${line}" ]] || return 1; }
+  REPLY_LINE="${pending}${line}"
+}
+
+# A fa egy képe: terminálon a régi kép fölé (villogás nélkül), különben egyszerűen kiírva.
+show_frame() {
+  local frame="$1"
+  if [[ -t 1 ]]; then
+    printf '\033[H%s\033[J' "${frame//$'\n'/$'\033[K\n'}"
+  else
+    printf '%s\n' "${frame}"
+  fi
+}
+
+TREE_RESULT=""   # start · pick · back · quit
+TREE_MARKED=""
+# A 2-es pont: a pipálós fa. Enter: indítás; Esc / b: vissza az 1/2/3 kérdésre; q: kilépés.
+tree_update() {
+  local out cursor=1 total marked msg="" frame
+  out="$(history_helper rows "${SCRIPT_DIR}" --mode update)"
+  total="$(plan_value "$(printf '%s\n' "${out}" | grep '^ROWS ')" n)"
+  marked="$(plan_value "$(printf '%s\n' "${out}" | grep '^ROWS ')" marked)"
+  [[ -t 1 ]] && { printf '\033[?25l\033[H\033[2J'; trap 'printf "\033[?25h"' EXIT; }
+  while true; do
+    frame="$(
+      step "Option 2: update the existing installations"
+      echo ""
+      history_helper draw "${SCRIPT_DIR}" --mode update "--marked=${marked}" --cursor "${cursor}"
+      echo ""
+      echo -e "  ${GRAY}${BOLD}↑/↓${RESET}${GRAY} move, ${BOLD}Space${RESET}${GRAY} tick or untick, ${BOLD}Enter${RESET}${GRAY} = start the update,${RESET}"
+      echo -e "  ${BOLD}Esc${RESET}${GRAY} or ${BOLD}b${RESET}${GRAY} = back to the previous menu, ${BOLD}q${RESET}${GRAY} = quit.${RESET}"
+      if [[ -n "${msg}" ]]; then warn "${msg}"; else echo ""; fi
+    )"
+    show_frame "${frame}"
+    msg=""
+    read_key
+    case "${KEY}" in
+      up)    (( cursor > 1 )) && cursor=$((cursor - 1)) || cursor=${total} ;;
+      down)  (( cursor < total )) && cursor=$((cursor + 1)) || cursor=1 ;;
+      space)
+        out="$(history_helper toggle "${SCRIPT_DIR}" --mode update "--marked=${marked}" --row "${cursor}")"
+        marked="$(printf '%s\n' "${out}" | sed -n 's/^MARKED //p')"
+        msg="$(printf '%s\n' "${out}" | sed -n 's/^MSG //p')"
+        ;;
+      enter)
+        if [[ -z "${marked}" ]]; then
+          msg="Nothing is ticked."
+        else
+          TREE_RESULT="start"; TREE_MARKED="${marked}"; break
+        fi
+        ;;
+      back)  TREE_RESULT="back"; break ;;
+      quit|eof) TREE_RESULT="quit"; break ;;
+      *) ;;
+    esac
+  done
+  [[ -t 1 ]] && printf '\033[?25h\n'
+  return 0
+}
+
+# A 3-as pont: ugyanaz a fa pipák nélkül; egy ágens, vagy az utolsó sor („megadom az útvonalat”).
+tree_select() {
+  local out cursor=1 total msg="" frame pick
+  out="$(history_helper rows "${SCRIPT_DIR}" --mode select)"
+  total="$(plan_value "$(printf '%s\n' "${out}" | grep '^ROWS ')" n)"
+  [[ -t 1 ]] && { printf '\033[?25l\033[H\033[2J'; trap 'printf "\033[?25h"' EXIT; }
+  while true; do
+    frame="$(
+      step "Option 3: reinstall one project with new settings"
+      echo ""
+      echo -e "  ${GRAY}Choose an agent: every question of the installation offers its current setting.${RESET}"
+      echo ""
+      history_helper draw "${SCRIPT_DIR}" --mode select --cursor "${cursor}"
+      echo ""
+      echo -e "  ${GRAY}${BOLD}↑/↓${RESET}${GRAY} move, ${BOLD}Enter${RESET}${GRAY} = choose, ${BOLD}Esc${RESET}${GRAY} or ${BOLD}b${RESET}${GRAY} = back to the previous menu, ${BOLD}q${RESET}${GRAY} = quit.${RESET}"
+      if [[ -n "${msg}" ]]; then warn "${msg}"; else echo ""; fi
+    )"
+    show_frame "${frame}"
+    msg=""
+    read_key
+    case "${KEY}" in
+      up)    (( cursor > 1 )) && cursor=$((cursor - 1)) || cursor=${total} ;;
+      down)  (( cursor < total )) && cursor=$((cursor + 1)) || cursor=1 ;;
+      enter)
+        pick="$(history_helper pick "${SCRIPT_DIR}" --row "${cursor}" | grep '^PICK ' | tail -n 1)"
+        if [[ "${pick}" == "PICK none" ]]; then
+          msg="Choose an agent row, or the last row."
+        else
+          TREE_RESULT="pick"; TREE_MARKED="${pick#PICK }"; break
+        fi
+        ;;
+      back)  TREE_RESULT="back"; break ;;
+      quit|eof) TREE_RESULT="quit"; break ;;
+      *) ;;
+    esac
+  done
+  [[ -t 1 ]] && printf '\033[?25h\n'
+  return 0
+}
+
+# A 3-as pontban választott ágens: a projekt, a platform, és a kérdések alapértékei a mostani
+# beállításai (a gyakorló módot a `--training-mode` kapcsoló adja, mint az 1-es pontban).
+apply_picked_agent() {
+  local pick="$1" path platform out key value
+  path="${pick%%$'\t'*}"; path="${path#path=}"
+  if [[ -z "${path}" ]]; then
+    PATH_NO_DEFAULT=1
+    return 0
+  fi
+  platform="${pick#*$'\t'}"; platform="${platform#platform=}"
+  PROJECT_PATH="${path}"
+  PLATFORM_CHOICE="${platform}"
+  out="$(history_helper settings "${SCRIPT_DIR}" "${path}" "${platform}")" || return 0
+  while IFS='=' read -r key value; do
+    case "${key}" in
+      PROMPT_LANG)      DEFAULT_PROMPT_LANG="${value}" ;;
+      PROJECT_LANG)     DEFAULT_PROJECT_LANG="${value}" ;;
+      SDD_MODE)         DEFAULT_SDD_MODE="${value}" ;;
+      CI_AGENT)         DEFAULT_CI_AGENT="${value}" ;;
+      CI_AGENT_COMMAND) DEFAULT_CI_AGENT_COMMAND="${value}" ;;
+      GIT_PROVIDER)     [[ -n "${value}" ]] && KEEP_INHERITED_PROVIDER=1 ;;
+    esac
+  done <<< "${out}"
+  echo ""
+  success "Target project: ${BOLD}${PROJECT_PATH}${RESET} · platform: ${BOLD}${PLATFORM_CHOICE}${RESET}"
+}
+
+opening_menu() {
+  keys_available || return 0
+  local out live choice rc
+  out="$(history_helper scan "${SCRIPT_DIR}")" || return 0
+  printf '%s\n' "${out}" | grep -v '^HISTORY ' || true
+  live="$(plan_value "$(printf '%s\n' "${out}" | grep '^HISTORY ')" live)"
+  [[ "${live:-0}" -gt 0 ]] || return 0
+  while true; do
+    step "Step 0: ale-spec is already installed on this machine"
+    echo ""
+    echo -e "  ${CYAN}1)${RESET} install into a new project ${GRAY}[default]${RESET}"
+    echo -e "  ${CYAN}2)${RESET} update the existing installations in bulk ${GRAY}(settings unchanged)${RESET}"
+    echo -e "  ${CYAN}3)${RESET} reinstall one project with new settings"
+    echo ""
+    echo -ne "  ${MAGENTA}❯${RESET} Choice [1-3, Enter = 1]: "
+    if ! read_line; then
+      echo ""; error "No input — cancelled."; exit 1
+    fi
+    choice="${REPLY_LINE//[[:space:]]/}"
+    case "${choice}" in
+      ""|1) return 0 ;;
+      2)
+        tree_update
+        case "${TREE_RESULT}" in
+          back) continue ;;
+          quit) info "Cancelled — nothing was installed."; exit 0 ;;
+        esac
+        step "Updating the installations"
+        echo ""
+        rc=0
+        history_helper update "${SCRIPT_DIR}" "--marked=${TREE_MARKED}" || rc=$?
+        exit "${rc}"
+        ;;
+      3)
+        tree_select
+        case "${TREE_RESULT}" in
+          back) continue ;;
+          quit) info "Cancelled — nothing was installed."; exit 0 ;;
+        esac
+        apply_picked_agent "${TREE_MARKED}"
+        return 0
+        ;;
+      q|Q) info "Cancelled — nothing was installed."; exit 0 ;;
+      *) warn "Please choose 1, 2 or 3." ;;
+    esac
+  done
+}
+
+# `--update-all`: a gépen lévő minden telepítés (`--path`-szal: egy projekt minden ágense)
+# újratelepítése a saját beállításaival, kérdés nélkül; a végén a nem frissítettek listája.
+run_update_all() {
+  local rc=0
+  step "Updating the installations (--update-all)"
+  echo ""
+  if [[ -n "${PROJECT_PATH}" ]]; then
+    history_helper update "${SCRIPT_DIR}" --path "${PROJECT_PATH}" || rc=$?
+  else
+    history_helper scan "${SCRIPT_DIR}" | grep -v '^HISTORY ' || true
+    history_helper update "${SCRIPT_DIR}" || rc=$?
+  fi
+  exit "${rc}"
 }
 
 # ── Az Antigravity két sora (agent.md / agent.json) ─────────────────────────
@@ -428,6 +667,14 @@ ask_agent_platform() {
 }
 
 # ── 2/b. lépés: Nyelvi választás (LG1/LG7) ──────────────────────────────────
+# A két választható nyelv; a `[default]` jelölés az alapértéken (a 3-as pontban az ágens mostani nyelvén).
+lang_menu() {
+  local def="$1" m_en="" m_hu=""
+  if [[ "${def}" == "hu" ]]; then m_hu=" ${GRAY}[default]${RESET}"; else m_en=" ${GRAY}[default]${RESET}"; fi
+  echo -e "  ${CYAN}1)${RESET} English${m_en}"
+  echo -e "  ${CYAN}2)${RESET} Hungarian${m_hu}"
+}
+
 # A két tengely FÜGGETLEN. A leggyakoribb eset — és a default — az `EN` prompt +
 # `HU` projekt: az angol instrukció olcsóbb (tokenben) és a gyenge modellek
 # pontosabban követik, miközben a leadott dokumentáció magyar marad.
@@ -448,18 +695,18 @@ ask_languages() {
     echo -e "  ${WHITE}Which language should the PROMPTS be in?${RESET}"
     echo -e "  ${GRAY}(what the agent reads — it does not affect your documents)${RESET}"
     echo ""
-    echo -e "  ${CYAN}1)${RESET} English ${GRAY}[default]${RESET}"
-    echo -e "  ${CYAN}2)${RESET} Hungarian"
+    lang_menu "${DEFAULT_PROMPT_LANG:-en}"
     # A tervezett nyelvek: szürkén, sorszám nélkül — még nem választhatók.
     echo -e "  ${DIM}${GRAY}   German   (coming soon)${RESET}"
     echo -e "  ${DIM}${GRAY}   Spanish  (coming soon)${RESET}"
     echo -e "  ${DIM}${GRAY}   Polish   (coming soon)${RESET}"
     echo ""
     while true; do
-      echo -ne "  ${MAGENTA}❯${RESET} Choice [1-2, Enter = 1]: "
+      echo -ne "  ${MAGENTA}❯${RESET} Choice [1-2, Enter = default]: "
       read -r choice
       case "${choice}" in
-        ""|1) PROMPT_LANG_CHOICE="en"; break ;;
+        "")   PROMPT_LANG_CHOICE="${DEFAULT_PROMPT_LANG:-en}"; break ;;
+        1)    PROMPT_LANG_CHOICE="en"; break ;;
         2)    PROMPT_LANG_CHOICE="hu"; break ;;
         *)    warn "Please choose 1 or 2." ;;
       esac
@@ -471,18 +718,18 @@ ask_languages() {
     echo -e "  ${WHITE}Which language should the PROJECT be in?${RESET}"
     echo -e "  ${GRAY}(what the agent WRITES: spec.md, plan.md, reports, and its answers to you)${RESET}"
     echo ""
-    echo -e "  ${CYAN}1)${RESET} English ${GRAY}[default]${RESET}"
-    echo -e "  ${CYAN}2)${RESET} Hungarian"
+    lang_menu "${DEFAULT_PROJECT_LANG:-en}"
     # A tervezett projekt-nyelvek: szürkén, sorszám nélkül — még nem választhatók.
     echo -e "  ${DIM}${GRAY}   German   (coming soon)${RESET}"
     echo -e "  ${DIM}${GRAY}   Spanish  (coming soon)${RESET}"
     echo -e "  ${DIM}${GRAY}   Polish   (coming soon)${RESET}"
     echo ""
     while true; do
-      echo -ne "  ${MAGENTA}❯${RESET} Choice [1-2, Enter = 1]: "
+      echo -ne "  ${MAGENTA}❯${RESET} Choice [1-2, Enter = default]: "
       read -r choice
       case "${choice}" in
-        ""|1) PROJECT_LANG_CHOICE="en"; break ;;
+        "")   PROJECT_LANG_CHOICE="${DEFAULT_PROJECT_LANG:-en}"; break ;;
+        1)    PROJECT_LANG_CHOICE="en"; break ;;
         2)    PROJECT_LANG_CHOICE="hu"; break ;;
         *)    warn "Please choose 1 or 2." ;;
       esac
@@ -586,7 +833,7 @@ ask_git_provider() {
   echo -e "  ${CYAN}6)${RESET} ${GRAY}○${RESET} Azure DevOps${mark_az}"
   # A felismert (és választható) szolgáltató az Enter alapértéke — a korábbi telepítés értéke elé.
   local enter_detected=""
-  [[ -n "${detected}" && "${detected}" != "azure" ]] && enter_detected="${detected}"
+  [[ -n "${detected}" && "${detected}" != "azure" && "${KEEP_INHERITED_PROVIDER}" -ne 1 ]] && enter_detected="${detected}"
   if [[ -n "${enter_detected}" ]]; then
     echo -e "  ${GRAY}Enter: [default: ${RESET}${ORANGE}$(provider_label "${enter_detected}")${RESET}${GRAY} — detected]${RESET}"
   elif [[ -n "${PROVIDER_INHERITED}" ]]; then
@@ -685,19 +932,23 @@ ask_sdd_mode() {
   echo ""
   echo -e "  ${GRAY}This decides whether the code review and the merge run on your machine or on CI/CD.${RESET}"
   echo ""
-  echo -e "  ${CYAN}1)${RESET} Isolated ${GRAY}— everything runs on the developer machine [default]${RESET}"
+  local def_sdd="${DEFAULT_SDD_MODE:-isolated}" m_iso="" m_cen=""
+  [[ "${no_central}" -eq 1 ]] && def_sdd="isolated"
+  if [[ "${def_sdd}" == "centralized" ]]; then m_cen=" ${GRAY}[default]${RESET}"; else m_iso=" ${GRAY}[default]${RESET}"; fi
+  echo -e "  ${CYAN}1)${RESET} Isolated ${GRAY}— everything runs on the developer machine${RESET}${m_iso}"
   if [[ "${no_central}" -eq 1 ]]; then
     echo -e "  ${CYAN}2)${RESET} ${GRAY}○ Centralized — needs GitHub or GitLab (the git provider: $(provider_label "${GIT_PROVIDER_CHOICE}"))${RESET}"
   else
-    echo -e "  ${CYAN}2)${RESET} Centralized ${GRAY}— after the PR is submitted, the review and the merge run on CI/CD${RESET}"
+    echo -e "  ${CYAN}2)${RESET} Centralized ${GRAY}— after the PR is submitted, the review and the merge run on CI/CD${RESET}${m_cen}"
   fi
   echo ""
   local choice=""
   while true; do
-    echo -ne "  ${MAGENTA}❯${RESET} Choice [1-2, Enter = 1]: "
+    echo -ne "  ${MAGENTA}❯${RESET} Choice [1-2, Enter = default]: "
     read -r choice
+    [[ -z "${choice}" ]] && { [[ "${def_sdd}" == "centralized" ]] && choice=2 || choice=1; }
     case "${choice}" in
-      ""|1) SDD_MODE_CHOICE="isolated"; break ;;
+      1) SDD_MODE_CHOICE="isolated"; break ;;
       2)
         if [[ "${no_central}" -eq 1 ]]; then
           warn "Centralized SDD needs GitHub or GitLab — choose 1, or reinstall with another git provider."
@@ -729,9 +980,13 @@ ask_sdd_mode() {
   echo -e "  ${CYAN}2)${RESET} No, rule-based ${GRAY}— the rules of your platform take the PR (required reviewers, your own pipeline);${RESET}"
   echo -e "     ${GRAY}no CI agent and no .ci/ entry points; after the merge, /as-finish-pr closes the cycle${RESET}"
   echo ""
+  local def_run=""
+  case "${DEFAULT_CI_AGENT}" in none) def_run=2 ;; "") ;; *) def_run=1 ;; esac
+  [[ -n "${def_run}" ]] && echo -e "  ${GRAY}Enter: [default: ${def_run}] — the current setting${RESET}"
   while true; do
     echo -ne "  ${MAGENTA}❯${RESET} Choice [1-2]: "
     read -r choice
+    [[ -z "${choice}" ]] && choice="${def_run}"
     case "${choice}" in
       1) if [[ "${TRAINING_MODE}" -eq 1 ]]; then
            warn "In training mode ale-spec does not run on CI — choose 2 (rule-based)."
@@ -757,9 +1012,18 @@ ask_sdd_mode() {
   echo -e "  ${CYAN}4)${RESET} antigravity  ${GRAY}agy -p … --output-format stream-json (rule list on the runner)${RESET}"
   echo -e "  ${CYAN}5)${RESET} command      ${GRAY}your own command (an event-driven integration of the platform, etc.)${RESET}"
   echo ""
+  case "${DEFAULT_CI_AGENT}" in
+    claude-code|cursor|copilot|antigravity|command)
+      echo -e "  ${GRAY}Enter: [default: ${DEFAULT_CI_AGENT}] — the current setting${RESET}" ;;
+  esac
   while true; do
     echo -ne "  ${MAGENTA}❯${RESET} Choice [1-5]: "
     read -r choice
+    if [[ -z "${choice}" ]]; then
+      case "${DEFAULT_CI_AGENT}" in
+        claude-code|cursor|copilot|antigravity|command) CI_AGENT_CHOICE="${DEFAULT_CI_AGENT}"; break ;;
+      esac
+    fi
     case "${choice}" in
       1) CI_AGENT_CHOICE="claude-code"; break ;;
       2) CI_AGENT_CHOICE="cursor"; break ;;
@@ -792,9 +1056,11 @@ ask_sdd_mode() {
     echo -e "  ${WHITE}What should the command template be?${RESET}"
     echo -e "  ${GRAY}(the ${BOLD}{prompt}${RESET}${GRAY} placeholder resolves to the text of the skill call)${RESET}"
     echo ""
+    [[ -n "${DEFAULT_CI_AGENT_COMMAND}" ]] && echo -e "  ${GRAY}Enter: [default: ${DEFAULT_CI_AGENT_COMMAND}] — the current template${RESET}"
     while true; do
       echo -ne "  ${MAGENTA}❯${RESET} Template: "
       read -r CI_AGENT_COMMAND_CHOICE
+      [[ -z "${CI_AGENT_COMMAND_CHOICE}" ]] && CI_AGENT_COMMAND_CHOICE="${DEFAULT_CI_AGENT_COMMAND}"
       if [[ "${CI_AGENT_COMMAND_CHOICE}" == *"{prompt}"* ]]; then break; fi
       warn "The template must contain the {prompt} placeholder."
     done
@@ -1231,7 +1497,7 @@ show_summary() {
   # ── Gyakorló mód ──
   if [[ "${TRAINING_MODE}" -eq 1 ]]; then
     echo ""
-    echo -e "  ${RED}${BOLD}TRAINING MODE — DO NOT USE IN PRODUCTION. 05-analyze, 07-validate and validate-quick-flow are the short training versions (at most two validation rounds; open items are accepted).${RESET}"
+    echo -e "  ${RED}${BOLD}TRAINING MODE — DO NOT USE IN PRODUCTION. 02–05, quick-flow, 07-validate and validate-quick-flow are the short training versions (the model decides instead of asking; at most two validation rounds; open items are accepted).${RESET}"
   fi
 
   if [[ "${PLATFORM_CHOICE}" == antigravity* ]]; then
@@ -1343,7 +1609,14 @@ Options:
                          the project value stays, permanently; stronger than --force
   --uninstall            removes the platform based on the file list (the modified
                          framework files and the files of the project stay); without
-                         --platform and --path it asks interactively
+                         --platform and --path it asks interactively; when no agent is
+                         left in the project, it is taken off the list of installations
+  --update-all           updates every ale-spec installation on this machine (the list in
+                         the `history` file of this clone), each with its own settings, without
+                         questions; with --path only the agents of that project. At the end it
+                         lists what was not updated and why (old installation, conflicting or
+                         locally modified framework files, newer than the source). Only --path
+                         can go with it.
   --sdd-mode <mode>      isolated | centralized                       (default: isolated)
                          `centralized` creates the `.ci/` folder
   --ci-agent <name>      claude-code | cursor | copilot | antigravity | command | none
@@ -1362,7 +1635,7 @@ Options:
                          (the commands of the project: AS_CI_ALLOWED_COMMANDS env var);
                          skip: --dangerously-skip-permissions — only on a disposable,
                          isolated runner, with a narrow set of secrets
-  --training-mode        training mode: 05-analyze, 07-validate and validate-quick-flow are
+  --training-mode        training mode: 02–05, quick-flow, 07-validate and validate-quick-flow are
                          installed in a short version (a short fix loop, at most two rounds) that runs in
                          minutes; every cycle file gets a red warning. Isolated, or
                          centralized only with --ci-agent none; a reinstall without it brings back the full
@@ -1380,7 +1653,11 @@ Options:
   -h, --help             this help
 
 Notes:
-  If you give NO option at all, the old interactive path runs unchanged.
+  If you give NO option at all, the interactive path runs. If this clone has already installed
+  ale-spec somewhere on this machine, it first asks: 1. install into a new project ·
+  2. update the existing installations in bulk (settings unchanged) · 3. reinstall one
+  project with new settings. Every installation (with --path too) goes onto the list; the
+  environment variable ALESPEC_NO_HISTORY=1 switches the list off.
   If you give only some, the given ones are used and the rest are asked.
 
   The two language settings are INDEPENDENT, and they are HARD-WIRED into the
@@ -1391,6 +1668,8 @@ Notes:
 Examples:
   ./install.sh --platform claude --prompt-lang en --project-lang hu --path ~/project
   ./install.sh --uninstall --platform claude --path ~/project
+  ./install.sh --update-all
+  ./install.sh --update-all --path ~/project
   ./install.sh --platform claude --path ~/training-project --training-mode
   ./install.sh --platform claude --path . --force \
                --sdd-mode centralized --ci-agent claude-code --git-provider gitlab
@@ -1434,6 +1713,8 @@ parse_args() {
         TRAINING_MODE=1; shift ;;
       --uninstall)
         UNINSTALL=1; shift ;;
+      --update-all)
+        UPDATE_ALL=1; NON_INTERACTIVE=1; shift ;;
       --on-copilot-settings)
         [[ -n "${2:-}" ]] || { error "--on-copilot-settings is missing its value."; exit 2; }
         case "$2" in
@@ -1492,6 +1773,16 @@ parse_args() {
         error "Unknown option: '$1'"; echo ""; usage; exit 2 ;;
     esac
   done
+
+  # Az `--update-all` minden telepítést a SAJÁT beállításaival frissít: más telepítési kapcsoló
+  # mellette ellentmondás (a `--path` egy projektre szűkít).
+  if [[ "${UPDATE_ALL}" -eq 1 ]]; then
+    if [[ -n "${PLATFORM_CHOICE}${PROMPT_LANG_CHOICE}${PROJECT_LANG_CHOICE}${SDD_MODE_CHOICE}${CI_AGENT_CHOICE}${CI_AGENT_COMMAND_CHOICE}${CI_AGENT_PERMISSIONS_CHOICE}${GIT_PROVIDER_CHOICE}${DEFAULT_AGENT_CHOICE}${COPILOT_SETTINGS_CHOICE}" \
+          || "${UNINSTALL}" -eq 1 || "${TRAINING_MODE}" -eq 1 || "${FORCE}" -eq 1 ]]; then
+      error "--update-all keeps the settings of every installation: it can only be combined with --path."
+      exit 2
+    fi
+  fi
 
   # Nem interaktív módban a hiányzó nyelvi értékek a defaultra esnek (LG7) —
   # a platformot és az útvonalat viszont NEM találjuk ki: azokat vagy flaggel
@@ -1562,11 +1853,17 @@ main() {
     [[ -n "${PROJECT_PATH}" ]] || ask_project_path
     [[ -n "${PLATFORM_CHOICE}" ]] || ask_agent_platform
     uninstall_platform
+    history_helper forget "${PROJECT_PATH}" || true
     return 0
+  fi
+  if [[ "${UPDATE_ALL}" -eq 1 ]]; then
+    show_logo
+    run_update_all
   fi
   check_legacy_antigravity_flag
   show_logo
   show_welcome
+  [[ "${NON_INTERACTIVE}" -eq 1 ]] || opening_menu
   [[ -n "${PROJECT_PATH}" ]] || ask_project_path
   [[ -n "${PLATFORM_CHOICE}" ]] || ask_agent_platform
   query_git_provider
@@ -1579,12 +1876,9 @@ main() {
   ask_default_agent
   build_helper_ci_args
   install_platforms
-  # A célmappa megjegyzése a következő futtatáshoz (lásd `history` fájl) — csak az
-  # interaktívan megadott célmappáé: a `--path`-os hívás (tesztek, scriptek, CI) nem írja
-  # felül a felhasználó alapértelmezését.
-  if [[ -n "${PROJECT_PATH}" && "${PATH_ASKED}" == "1" ]]; then
-    save_history "${PROJECT_PATH}" "${PLATFORM_CHOICE}"
-  fi
+  # Minden telepítés a gépen lévő telepítések listájára kerül, legutóbbiként (lásd `history`
+  # fájl); a tesztek az `ALESPEC_NO_HISTORY=1`-gyel kapcsolják ki.
+  [[ -n "${PROJECT_PATH}" ]] && save_history "${PROJECT_PATH}"
   show_summary
 }
 

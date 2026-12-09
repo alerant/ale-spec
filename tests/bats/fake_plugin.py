@@ -32,6 +32,12 @@ def main(src, name, mode, version="1.0.0"):
                 "defaults": {"run": [], "teardown": [], "plugin_settings": {}}}
     (d / "plugin.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     (d / "run.py").write_text(BODY[mode], encoding="utf-8")
+    # a telepítő a beállítás sémáját is ellenőrzi (`setup.json` és a két nyelvi szöveg)
+    (d / "setup.json").write_text(json.dumps({"schema": 1, "questions": []}) + "\n", encoding="utf-8")
+    for lang in ("hu", "en"):
+        (d / "lang" / lang).mkdir(parents=True, exist_ok=True)
+        (d / "lang" / lang / "setup.json").write_text(
+            json.dumps({"intro": f"Test plugin ({mode}).", "questions": {}}) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

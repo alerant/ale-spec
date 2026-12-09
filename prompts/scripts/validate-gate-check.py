@@ -514,7 +514,12 @@ def check_dod(cycle, rep, stage):
     if stage == "close" and support_last_round(cycle)[0] is not None and not support_last_round(cycle)[1]:
         rep.info(ui("vg_dod_support"))
     elif stage == "close":
-        open_dod = [l.strip() for l in lines if re.match(r"^\s*- \[ \]", l)]
+        from doc_parsers import outside_cycle_mark
+        # a „cikluson kívül” pontot a záró kapu nem kéri kipipálva (a beolvasztás / a deploy után igazolható)
+        open_dod = [l.strip() for l in lines if re.match(r"^\s*- \[ \]", l) and not outside_cycle_mark(l)[0]]
+        outside_n = sum(1 for l in lines if re.match(r"^\s*- \[ \]", l) and outside_cycle_mark(l)[0])
+        if outside_n:
+            rep.info(ui("vg_dod_outside", n=outside_n))
         if open_dod:
             rep.bad(ui("vg_dod_unticked", v1=len(open_dod))
                     + ", ".join(re.search(r"DoD-\d+", l).group(0) for l in open_dod))

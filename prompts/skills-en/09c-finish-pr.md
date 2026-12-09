@@ -83,7 +83,7 @@ A `FAIL_*` here is only a warning line in the closing message; `exit 3` → the 
 
 ## 3. Closing
 
-One sentence: the PR was merged (with its link), the main branch is up to date on your machine, the cycle is closed. Then the output of `phase-close.py`, **word for word** — the script chooses the next step from the roadmap (whether there is a next, still open cycle; in a bugfix cycle, if a suspended cycle waits for it, its continuation). If the last line of the output is the question of switching back, wait for the answer: on yes, if the working tree is clean (`git status --porcelain` is empty), run `git switch <branch>`, and say that now comes `/clear`, then the command of the tail; on no you do not switch.
+One sentence: the PR was merged (with its link), the main branch is up to date on your machine, the cycle is closed. **The DoD items outside the cycle** (the items of the spec marked `[outside the cycle: …]`): list them, each with who verifies it (CI / release / by hand) — the cycle did not prove them, they stay open after the merge. If there is no such item, this line is left out. Then the output of `phase-close.py`, **word for word** — the script chooses the next step from the roadmap (whether there is a next, still open cycle; in a bugfix cycle, if a suspended cycle waits for it, its continuation). If the last line of the output is the question of switching back, wait for the answer: on yes, if the working tree is clean (`git status --porcelain` is empty), run `git switch <branch>`, and say that now comes `/clear`, then the command of the tail; on no you do not switch.
 
 ```bash
 python3 <platform-scripts-mappa>/phase-close.py --phase 09c --result pass --cycle specs/cycle-NN-<cycle-name>

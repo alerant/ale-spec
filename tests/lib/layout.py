@@ -41,6 +41,7 @@ def install(combo, dest, src_root=None, env=None, timeout=300, extra_args=()):
     src = Path(src_root or ROOT)
     run_env = dict(os.environ if env is None else env)
     run_env.setdefault("NO_COLOR", "1")
+    run_env.setdefault("ALESPEC_NO_HISTORY", "1")
     return subprocess.run([str(src / "install.sh"), *combo.install_args(dest), *extra_args],
                           capture_output=True, text=True, stdin=subprocess.DEVNULL,
                           timeout=timeout, env=run_env)

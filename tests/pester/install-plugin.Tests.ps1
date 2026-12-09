@@ -69,6 +69,11 @@ BeforeAll {
         & python3 (Join-Path $script:REPO 'tests/bats/fake_plugin.py') $script:SRC $Name $Mode
     }
 
+    # Egy gyári plugin verziója a forrásmásolat `plugin.json`-jából.
+    function Get-PVer([string]$Name) {
+        return (Get-Content (Join-Path $script:SRC "prompts/plugins/$Name/plugin.json") -Raw | ConvertFrom-Json).version
+    }
+
     function Get-RegPlugins([string]$Rel) {
         $d = Get-Content (Join-Path $script:PROJ $Rel) -Raw | ConvertFrom-Json
         return (@($d.plugins.PSObject.Properties.Name) -join ',')
@@ -83,13 +88,15 @@ Describe 'install-plugin.ps1' {
         $script:INSTALL = Join-Path $script:SRC 'install.ps1'
         $script:PLUGIN = Join-Path $script:SRC 'install-plugin.ps1'
         $env:NO_COLOR = '1'
+        # a gépen lévő telepítések listája alapból ki; a listát mérő esetek kapcsolják be
+        $env:ALESPEC_NO_HISTORY = '1'
     }
 
     # @case T1-201 switches=Help
-    It 'T1-201 -Help / -h: angol súgó (módok, paraméterek, példák, /as-project-setup)' {
+    It 'T1-201 -Help / -h: angol súgó (módok, paraméterek, példák, .\alespec.ps1 plugin setup)' {
         $r = Invoke-Plugin -ArgList @('-Help')
         $r.Code | Should -Be 0
-        foreach ($t in 'Usage:', '-List', '-Uninstall <name>', '-Path <dir>', 'interactive', 'Examples:', '/as-project-setup plugins', 'no -From') {
+        foreach ($t in 'Usage:', '-List', '-Uninstall <name>', '-Path <dir>', 'interactive', 'Examples:', '.\alespec.ps1 plugin setup <code>', 'no -From') {
             $r.Out | Should -Match ([regex]::Escape($t))
         }
         $r = Invoke-Plugin -ArgList @('-h')
@@ -104,7 +111,7 @@ Describe 'install-plugin.ps1' {
         $r.Code | Should -Be 0
         foreach ($d in Get-ChildItem -Directory (Join-Path $SRC 'prompts/plugins')) { $r.Out | Should -Match ([regex]::Escape($d.Name)) }
         foreach ($p in 'sonar-local', 'mcp', 'agent') {
-            $r.Out | Should -Match ("(?m)^ +[0-9]+ +" + [regex]::Escape($p) + " +[a-z]+ +([0-9.]+) +installed \(\1\)\r?$")
+            $r.Out | Should -Match ("(?m)^ +[0-9]+ +" + [regex]::Escape($p) + " +[a-z]+ +([0-9.]+) +installed \(\1, up to date\)\r?$")
         }
         $r.Out | Should -Match '(?m)^ +[0-9]+ +semgrep +command +[0-9.]+\r?$'
         $r.Out | Should -Not -Match '\[ \]'
@@ -121,24 +128,24 @@ Describe 'install-plugin.ps1' {
         $r.Out | Should -Match ([regex]::Escape('Installed platforms: claude, codex'))
         $mj = Join-Path $SRC 'prompts/plugins/mcp/plugin.json'
         $v = (Get-Content $mj -Raw | ConvertFrom-Json).version
-        $va = (Get-Content (Join-Path $SRC 'prompts/plugins/agent/plugin.json') -Raw | ConvertFrom-Json).version
-        $r.Out | Should -Match ([regex]::Escape("installed: claude, codex ($v)"))
+        $va = Get-PVer 'agent'
+        $r.Out | Should -Match ([regex]::Escape("installed: claude, codex ($v, up to date)"))
         Set-Content -Path $mj -NoNewline -Value ((Get-Content $mj -Raw) -replace ('"version": "' + [regex]::Escape($v) + '"'), '"version": "9.9.9"')
         Remove-Item -Recurse -Force (Join-Path $PROJ '.codex/scripts/plugins/agent')
         $r = Invoke-Plugin -ArgList @('-List', '-Path', $PROJ)
         $r.Code | Should -Be 0
         $r.Out | Should -Match ([regex]::Escape("installed: claude, codex ($v, 9.9.9 available)"))
-        $r.Out | Should -Match ([regex]::Escape("installed: claude ($va); not on: codex"))
+        $r.Out | Should -Match ([regex]::Escape("installed: claude ($va, up to date); not on: codex"))
     }
 
     # @case T1-204 switches=Names,Path errors="The target folder does not exist"
-    It 'T1-204 <név>… -Path: minden platformra, csak kód, a nyilvántartásban; a végén /as-project-setup' {
+    It 'T1-204 <név>… -Path: minden platformra, csak kód, a nyilvántartásban; a végén ./alespec plugin setup' {
         Install-Framework @('claude', 'codex')
         $r = Invoke-Plugin -ArgList @('semgrep', 'webhook', '-Path', $PROJ)
         $r.Code | Should -Be 0
-        $r.Out | Should -Match ([regex]::Escape('semgrep 1.0.0 installed (code only) into: claude, codex'))
-        $r.Out | Should -Match ([regex]::Escape('webhook 1.0.0 installed (code only) into: claude, codex'))
-        $r.Out | Should -Match ([regex]::Escape('/as-project-setup plugins'))
+        $r.Out | Should -Match ([regex]::Escape("semgrep $(Get-PVer 'semgrep') installed (code only) into: claude, codex"))
+        $r.Out | Should -Match ([regex]::Escape("webhook $(Get-PVer 'webhook') installed (code only) into: claude, codex"))
+        $r.Out | Should -Match ([regex]::Escape('./alespec plugin setup <code>'))
         $r.Out | Should -Match 'No agent restart needed'
         foreach ($d in '.claude/scripts', '.codex/scripts') {
             Join-Path $PROJ "$d/plugins/semgrep/run.py" | Should -Exist
@@ -241,7 +248,7 @@ Describe 'install-plugin.ps1' {
     It 'T1-210 interaktív: a history mappája, két jelölő-oszlop (Install, Update), a naprakész nem jelölhető, minden platformra; history vissza' {
         Install-Framework @('claude', 'codex')
         Set-Content (Join-Path $SRC 'history') @('# h', "LAST_PROJECT_PATH=$PROJ", 'LAST_PLATFORM=claude')
-        $r = Invoke-Plugin -Stdin @('', (Get-PNum 'mcp'), (Get-PNum 'semgrep'), (Get-PNum 'webhook'), (Get-PNum 'webhook'), '', 'y')
+        $r = Invoke-Plugin -Stdin @('', (Get-PNum 'mcp'), (Get-PNum 'semgrep'), (Get-PNum 'webhook'), (Get-PNum 'webhook'), '', 'y') -Env @{ ALESPEC_NO_HISTORY = '' }
         $r.Code | Should -Be 0
         $r.Out | Should -Match ([regex]::Escape("Last installation location: $PROJ"))
         $r.Out | Should -Match 'Install Update'
@@ -249,29 +256,29 @@ Describe 'install-plugin.ps1' {
         $r.Out | Should -Match ([regex]::Escape('mcp is up to date - nothing to install or update.'))
         $r.Out | Should -Match '\[x\]'
         $r.Out | Should -Match ([regex]::Escape('Install (code only): semgrep'))
-        $r.Out | Should -Match ([regex]::Escape('semgrep 1.0.0 installed (code only) into: claude, codex'))
+        $r.Out | Should -Match ([regex]::Escape("semgrep $(Get-PVer 'semgrep') installed (code only) into: claude, codex"))
         Join-Path $PROJ '.codex/scripts/plugins/semgrep/plugin.json' | Should -Exist
         Join-Path $PROJ '.claude/scripts/plugins/webhook' | Should -Not -Exist
         $h = Get-Content (Join-Path $SRC 'history')
-        $h | Should -Contain "LAST_PROJECT_PATH=$PROJ"
-        $h | Should -Contain 'LAST_PLATFORM=claude'
+        $h | Should -Contain "PROJECT=$PROJ"
+        $h | Should -Contain "LAST=$PROJ"
     }
 
     # @case T1-211 errors="No input - cancelled.|Unknown choice:"
     It 'T1-211 interaktív: a = mind, q = kilépés írás nélkül; ismeretlen válasz; bemenet vége' {
         Install-Framework @('claude')
         Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $SRC 'history')
-        $r = Invoke-Plugin -Stdin @($PROJ, 'a', 'x', 'q')
+        $r = Invoke-Plugin -Stdin @($PROJ, 'a', 'x', 'q') -Env @{ ALESPEC_NO_HISTORY = '' }
         $r.Code | Should -Be 0
         $r.Out | Should -Match 'Unknown choice: x'
         $r.Out | Should -Match 'Cancelled'
         Join-Path $PROJ '.claude/scripts/plugins/semgrep' | Should -Not -Exist
-        $r = Invoke-Plugin -Stdin @($PROJ, 'a', '', 'y')
+        $r = Invoke-Plugin -Stdin @($PROJ, 'a', '', 'y') -Env @{ ALESPEC_NO_HISTORY = '' }
         $r.Code | Should -Be 0
         foreach ($d in Get-ChildItem -Directory (Join-Path $SRC 'prompts/plugins')) {
             Join-Path $PROJ ".claude/scripts/plugins/$($d.Name)/plugin.json" | Should -Exist
         }
-        Get-Content (Join-Path $SRC 'history') | Should -Contain "LAST_PROJECT_PATH=$PROJ"
+        Get-Content (Join-Path $SRC 'history') | Should -Contain "LAST=$PROJ"
         # a bemenet vége (a `history` nélkül: az üres sor nem fogad el mappát)
         Remove-Item -Force (Join-Path $SRC 'history')
         $r = Invoke-Plugin
@@ -285,11 +292,11 @@ Describe 'install-plugin.ps1' {
         (Invoke-Plugin -ArgList @('semgrep', '-Path', $PROJ)).Code | Should -Be 0
         (Invoke-Plugin -ArgList @('-Uninstall', 'sonar-local', '-Path', $PROJ)).Code | Should -Be 0
         $sj = Join-Path $SRC 'prompts/plugins/semgrep/plugin.json'
-        Set-Content -Path $sj -NoNewline -Value ((Get-Content $sj -Raw) -replace '"version": "1.0.0"', '"version": "1.2.0"')
+        Set-Content -Path $sj -NoNewline -Value ((Get-Content $sj -Raw) -replace ('"version": "' + [regex]::Escape((Get-PVer 'semgrep')) + '"'), '"version": "9.9.9"')
         $r = Invoke-Tool -Script $INSTALL -ArgList @('-Platform', 'claude', '-PromptLang', 'en', '-ProjectLang', 'en', '-Force', '-Path', $PROJ)
         $r.Code | Should -Be 0
         Get-RegPlugins '.claude/alespec-install.json' | Should -Be 'agent,mcp,semgrep'
-        (Get-Content (Join-Path $PROJ '.claude/alespec-install.json') -Raw | ConvertFrom-Json).plugins.semgrep | Should -Be '1.2.0'
+        (Get-Content (Join-Path $PROJ '.claude/alespec-install.json') -Raw | ConvertFrom-Json).plugins.semgrep | Should -Be '9.9.9'
         Join-Path $PROJ '.claude/scripts/plugins/sonar-local' | Should -Not -Exist
     }
 

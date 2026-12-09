@@ -261,7 +261,7 @@ CACHE_RE = re.compile(r"^>?\s*Task\s+\S*test\S*\s+(UP-TO-DATE|FROM-CACHE)\s*$", 
 def deploy_command(conventions_path):
     """A `conventions.md` deploy-szakaszának parancsa, ha az állapota `ready`; különben None.
 
-    A `dev-test` fázis CSAK e mellett fut: a többi állapot (`undecided`, `not-needed`,
+    A `dev-test` fázis CSAK e mellett fut: a többi állapot (`not-needed`,
     `needed`, `planned`) mellett nincs mire futtatni a dev-tesztet. Az olvasás a közös
     `deploy_state`-é."""
     try:
@@ -924,7 +924,7 @@ def append_results(out_json, payload, repo="."):
 
 def deploy_state_main(conventions_path, allow_undecided=False):
     """`--deploy-state`: a deploy-szakasz állapota, egy helyről olvasva — a dev deploy és a
-    próba-telepítés két állapota (`undecided` · `not-needed` · `needed` · `planned` ·
+    próba-telepítés két állapota (`not-needed` · `needed` · `planned` ·
     `ready`), a próba-telepítés módja, és a `HTTPS mindenhol` mező. Az `undecided` HTTPS
     `exit 2` (a mező, a javaslat, a parancs), kivéve az `00` saját kapuját
     (`--allow-undecided`); a deploy nem kész állapota nem hiba, csak kimondva."""
@@ -936,6 +936,7 @@ def deploy_state_main(conventions_path, allow_undecided=False):
     info = deploy_state(text)
     print(f"{fld('f_deploy_state')}: {info['state']}"
           + (f" — {info['reason']}" if info["reason"] else ""))
+    print(f"{fld('f_cycle_dev_test')}: {ui('rt_yes') if info['cycle_dev_test'] else ui('rt_no')}")
     if info["command"]:
         print(f"{fld('f_deploy_command')}: {info['command']}")
     if info["state"] == "ready":
@@ -1660,7 +1661,7 @@ def sandbox_entry(conventions_path, round_dir, version, cycle, repo, timeout, ci
     """A próba-telepítés lefuttatása → (results.json-bejegyzés, kilépő kód).
     Kilépő kód: 0 lefutott zölden vagy kimondottan kimaradt · 1 bukott · 4 környezeti hiba ·
     2 ellentmondás (a deploy-szakasz hibás, vagy a próba-cél `ready`, de a hook váz) vagy
-    ismeretlen hook-kód. A `undecided` / `needed` / `planned` próba-telepítés kimondott
+    ismeretlen hook-kód. A `needed` / `planned` próba-telepítés kimondott
     kimaradás, javaslattal; a `not-needed` csendes „nincs próba-cél”."""
     root = _project_root(conventions_path) if Path(conventions_path).exists() else Path(repo).resolve()
     entry = {"kategoria": SANDBOX_CATEGORY, "tipus": "nehez", "fazis": ["validate"],
@@ -1879,6 +1880,9 @@ def dev_deploy_decision(conventions_path, cycle, folder, repo="."):
         if info["state"] in DEPLOY_OPEN:
             reason += " — " + ui("dd_open_hint")
         return False, reason, info
+    if folder == "dev-test" and not info["cycle_dev_test"]:
+        # a PR nélküli ciklusvég csak `Ciklusvégi dev-teszt: igen` mellett telepít és dev-tesztel
+        return False, ui("dd_skip_cycle_dev_test", v1=fld("f_cycle_dev_test")), info
     return True, None, info
 
 

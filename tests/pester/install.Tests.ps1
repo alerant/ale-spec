@@ -98,6 +98,19 @@ BeforeAll {
                 ForEach-Object { "$($_.FullName) $((Get-FileHash -Algorithm SHA256 $_.FullName).Hash)" }) -join "`n"
     }
 
+    # A lista be (`HIST_ON`), és a menü átirányított bemenettel (`KEYS_ON`).
+    $script:HIST_ON = @{ ALESPEC_NO_HISTORY = '' }
+    $script:KEYS_ON = @{ ALESPEC_NO_HISTORY = ''; ALESPEC_KEYS_FROM_STDIN = '1' }
+
+    # Két telepített projekt a listán (a `PROJ` claude, gyakorló módban; a `PROJ2` cursor, hu/hu).
+    function Set-TwoProjects {
+        $script:PROJ2 = New-TempDir
+        $r = Invoke-Install -ArgList @('-Platform', 'claude', '-Path', $script:PROJ, '-TrainingMode') -Env $script:HIST_ON
+        if ($r.Code -ne 0) { throw "a telepítés bukott: $($r.Out)" }
+        $r = Invoke-Install -ArgList @('-Platform', 'cursor', '-Path', $script:PROJ2, '-PromptLang', 'hu', '-ProjectLang', 'hu') -Env $script:HIST_ON
+        if ($r.Code -ne 0) { throw "a telepítés bukott: $($r.Out)" }
+    }
+
     function Install-Ok([string[]]$ArgList) {
         $r = Invoke-Install -ArgList ($ArgList + @('-Path', $script:PROJ))
         if ($r.Code -ne 0) { throw "a telepítés bukott (rc=$($r.Code)):`n$($r.Out)" }
@@ -111,6 +124,8 @@ Describe 'install.ps1' {
         $script:SRC = New-Source
         $script:PROJ = New-TempDir
         $script:INSTALL = Join-Path $script:SRC 'install.ps1'
+        # a gépen lévő telepítések listája alapból ki; a listát mérő esetek kapcsolják be
+        $env:ALESPEC_NO_HISTORY = '1'
     }
 
     # ── -Platform ────────────────────────────────────────────────────────────
@@ -448,10 +463,12 @@ Describe 'install.ps1' {
 
     # @case T1-050 platforms=claude
     It 'T1-050 interaktív út; history' {
-        $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '', '')
+        $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '', '') -Env $script:HIST_ON
         $r.Code | Should -Be 0
         Join-Path $PROJ '.claude/skills/as-07-validate/SKILL.md' | Should -Exist
-        Get-Content (Join-Path $SRC 'history') -Raw | Should -Match ([regex]::Escape("LAST_PROJECT_PATH=$PROJ"))
+        $h = Get-Content (Join-Path $SRC 'history')
+        $h | Should -Contain "PROJECT=$PROJ"
+        $h | Should -Contain "LAST=$PROJ"
     }
 
     # @case T1-118 platforms=claude
@@ -553,13 +570,13 @@ Describe 'install.ps1' {
     # @case T1-053
     It 'T1-053 history: Enter = a legutóbbi hely; a megszűnt hely jelezve' {
         Set-Content (Join-Path $SRC 'history') "LAST_PROJECT_PATH=$PROJ"
-        $r = Invoke-Install -Stdin @('', '4', '', '', '', '')
+        $r = Invoke-Install -Stdin @('', '4', '', '', '', '') -Env $script:HIST_ON
         $r.Code | Should -Be 0
         $r.Out | Should -Match 'Last installation location'
         Join-Path $PROJ '.claude/skills' | Should -Exist
         Set-Content (Join-Path $SRC 'history') "LAST_PROJECT_PATH=$(Join-Path $PROJ 'torolve')"
         Remove-Item -Recurse -Force (Join-Path $PROJ '.claude')
-        $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '', '')
+        $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '', '') -Env $script:HIST_ON
         $r.Code | Should -Be 0
         $r.Out | Should -Match 'The last installation location no longer exists'
     }
@@ -626,7 +643,7 @@ Describe 'install.ps1' {
         $r = Invoke-Install -ArgList @('-Platform', 'codex', '-Path', $PROJ)
         $r.Code | Should -Be 1
         $r.Out | Should -Match 'Stopping in non-interactive mode.'
-        $r = Invoke-Install -Stdin @($PROJ, '7', '', '', '', '', 'n')
+        $r = Invoke-Install -Stdin @($PROJ, '7', '', '', '', '', '', 'n')
         $r.Code | Should -Be 1
         $r.Out | Should -Match 'Installation aborted.'
         Install-Ok @('-Platform', 'codex', '-Force') | Out-Null
@@ -1234,17 +1251,109 @@ Describe 'install.ps1' {
         Join-Path $PROJ '.claude/alespec-install.json' | Should -Not -Exist
     }
 
-    # @case T1-096 switches=Path platforms=claude
-    It 'T1-096 history: a -Path-os telepítés nem hozza létre és nem írja felül' {
+    # @case T1-096 switches=Path,Uninstall platforms=claude,codex
+    It 'T1-096 history: a -Path-os telepítés is a listára kerül; ALESPEC_NO_HISTORY=1 mellett nem; a -Uninstall az utolsó ágens után leveszi' {
         $hist = Join-Path $SRC 'history'
         Remove-Item -Force $hist -ErrorAction SilentlyContinue
         Install-Ok @('-Platform', 'claude') | Out-Null
         $hist | Should -Not -Exist
         Set-Content $hist "LAST_PROJECT_PATH=/valahol/mashol`nLAST_PLATFORM=codex"
-        $before = (Get-FileHash $hist -Algorithm SHA256).Hash
-        $r = Invoke-Install -ArgList @('-Platform', 'claude', '-Path', $PROJ, '-Force')
+        $r = Invoke-Install -ArgList @('-Platform', 'claude', '-Path', $PROJ, '-Force') -Env $script:HIST_ON
         $r.Code | Should -Be 0
-        (Get-FileHash $hist -Algorithm SHA256).Hash | Should -Be $before
+        $h = Get-Content $hist
+        $h | Should -Contain 'PROJECT=/valahol/mashol'
+        $h | Should -Contain "PROJECT=$PROJ"
+        $h | Should -Contain "LAST=$PROJ"
+        ($h -match '^LAST_PROJECT_PATH=').Count | Should -Be 0
+        (Invoke-Install -ArgList @('-Platform', 'codex', '-Path', $PROJ) -Env $script:HIST_ON).Code | Should -Be 0
+        (Invoke-Install -ArgList @('-Uninstall', '-Platform', 'claude', '-Path', $PROJ) -Env $script:HIST_ON).Code | Should -Be 0
+        Get-Content $hist | Should -Contain "PROJECT=$PROJ"
+        (Invoke-Install -ArgList @('-Uninstall', '-Platform', 'codex', '-Path', $PROJ) -Env $script:HIST_ON).Code | Should -Be 0
+        Get-Content $hist | Should -Not -Contain "PROJECT=$PROJ"
+        Get-Content $hist | Should -Contain 'LAST=/valahol/mashol'
+    }
+
+    # ── a gépen lévő telepítések: a nyitó kérdés, a 2-es fa, a 3-as választás, -UpdateAll ──
+
+    # @case T1-124 platforms=claude
+    It 'T1-124 nyitó kérdés: üres listánál nincs; csak törölt útvonalnál egyszer kiírja, és nincs kérdés' {
+        Remove-Item -Force (Join-Path $SRC 'history') -ErrorAction SilentlyContinue
+        $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '', '') -Env $script:KEYS_ON
+        $r.Code | Should -Be 0
+        $r.Out | Should -Not -Match 'Step 0'
+        $gone = Join-Path $PROJ 'torolve'
+        Set-Content (Join-Path $SRC 'history') "PROJECT=$gone`nLAST=$gone"
+        $r = Invoke-Install -Stdin @('q') -Env $script:KEYS_ON
+        $r.Out | Should -Match ([regex]::Escape("$($gone): -> deleted"))
+        $r.Out | Should -Not -Match 'Step 0'
+        Get-Content (Join-Path $SRC 'history') -Raw | Should -Not -Match 'torolve'
+    }
+
+    # @case T1-125 platforms=claude,cursor errors="No input - cancelled."
+    It 'T1-125 a 2-es fa: fel/le, szóköz, Enter; Esc és b vissza; q kilép; üres pipával nem indul; csak a kipipált frissül' {
+        Set-TwoProjects
+        $r = Invoke-Install -Stdin @('2', "b2", "$([char]27)2", 'q') -Env $script:KEYS_ON
+        $r.Code | Should -Be 0
+        $r.Out | Should -Match 'Step 0: ale-spec is already installed on this machine'
+        $r.Out | Should -Match ([regex]::Escape('Every agent in every folder keeps its ale-spec installation settings. To change them, choose option 3 in the previous menu.'))
+        $r.Out | Should -Match ([regex]::Escape('Esc or b = back to the previous menu, q = quit.'))
+        $r.Out | Should -Match ([regex]::Escape('[x] all'))
+        $r.Out | Should -Match 'training mode'
+        $r.Out | Should -Match 'project: hu'
+        $r.Out | Should -Match 'Cancelled - nothing was installed.'
+        ([regex]::Matches($r.Out, 'Step 0:')).Count | Should -Be 3
+        $down = "$([char]27)[B"
+        $r = Invoke-Install -Stdin @('2', ' ', "$down$down$down$down ", '') -Env $script:KEYS_ON
+        $r.Code | Should -Be 0
+        $r.Out | Should -Match 'Nothing is ticked.'
+        $r.Out | Should -Match '1 updated, 0 skipped'
+        $r.Out | Should -Match ([regex]::Escape("$($script:PROJ2) · cursor"))
+        $r.Out | Should -Not -Match ([regex]::Escape("$($script:PROJ) · claude"))
+        $r = Invoke-Install -Env $script:KEYS_ON
+        $r.Code | Should -Be 1
+        $r.Out | Should -Match 'No input - cancelled.'
+    }
+
+    # @case T1-126 platforms=cursor
+    It 'T1-126 a 3-as pont: az ágens beállításai az alapértékek, útvonal-kérdés nélkül; a „megadom az útvonalat” sor üres kérdéssel' {
+        Set-TwoProjects
+        $down = "$([char]27)[B"
+        $r = Invoke-Install -Stdin @('3', "$down$down$down", '', '', '', '') -Env $script:KEYS_ON
+        $r.Code | Should -Be 0
+        $r.Out | Should -Match ([regex]::Escape("Target project: $($script:PROJ2) · platform: cursor"))
+        $r.Out | Should -Match ([regex]::Escape('Hungarian [default]'))
+        $r.Out | Should -Not -Match 'Step 1: Project folder'
+        $reg = Get-Content (Join-Path $script:PROJ2 '.cursor/alespec-install.json') -Raw | ConvertFrom-Json
+        $reg.prompt_lang | Should -Be 'hu'
+        $reg.project_lang | Should -Be 'hu'
+        $r = Invoke-Install -Stdin @('3', "$([char]27)[A", $script:PROJ2, '5', '', '', '', '') -Env $script:KEYS_ON
+        $r.Out | Should -Match ([regex]::Escape("not on the list — I'll enter the project path"))
+        $r.Out | Should -Match 'Step 1: Project folder'
+        $r.Out | Should -Not -Match 'Last installation location'
+    }
+
+    # @case T1-127 switches=UpdateAll,Path platforms=claude,cursor
+    It 'T1-127 -UpdateAll: mindenki a saját beállításaival (a gyakorló mód marad); ütközés kimarad, összesít; -Path csak azt a projektet' {
+        Set-TwoProjects
+        $agent = Get-ChildItem (Join-Path $script:PROJ2 '.cursor/agents') | Select-Object -First 1
+        Add-Content $agent.FullName '# helyben'
+        $r = Invoke-Install -ArgList @('-UpdateAll') -Env $script:HIST_ON
+        $r.Code | Should -Be 1
+        $r.Out | Should -Match '1 updated, 1 skipped'
+        $r.Out | Should -Match ([regex]::Escape("$($script:PROJ2) · cursor: conflict — run option 3"))
+        (Get-Reg '.claude/alespec-install.json').training_mode | Should -Be $true
+        $r = Invoke-Install -ArgList @('-UpdateAll', '-Path', $PROJ) -Env $script:HIST_ON
+        $r.Code | Should -Be 0
+        $r.Out | Should -Match '1 updated, 0 skipped'
+        $r.Out | Should -Not -Match ([regex]::Escape($script:PROJ2))
+    }
+
+    # @case T1-128 switches=UpdateAll errors="-UpdateAll keeps the settings of every installation"
+    It 'T1-128 -UpdateAll más telepítési paraméterrel: megáll' {
+        $r = Invoke-Install -ArgList @('-UpdateAll', '-Platform', 'claude')
+        $r.Code | Should -Be 2
+        $r.Out | Should -Match ([regex]::Escape('-UpdateAll keeps the settings of every installation: it can only be combined with -Path.'))
+        (Invoke-Install -ArgList @('-UpdateAll', '-TrainingMode')).Code | Should -Be 2
     }
 
     # ── a git-szolgáltató: paraméter, nyilvántartás, öröklés, a .ci/ bedrótozása ──
@@ -1458,12 +1567,14 @@ Describe 'install.ps1' {
     # ── -TrainingMode (gyakorló mód) ─────────────────────────────────────────
 
     # @case T1-113 switches=TrainingMode platforms=claude
-    It 'T1-113 -TrainingMode: a három skill a gyakorló változat, a nyilvántartás kulcsa, az ON sor' {
+    It 'T1-113 -TrainingMode: a nyolc skill a gyakorló változat, a nyilvántartás kulcsa, az ON sor' {
         $r = Install-Ok @('-Platform', 'claude', '-PromptLang', 'hu', '-ProjectLang', 'hu', '-TrainingMode')
         $r.Out | Should -Match 'TRAINING MODE — DO NOT USE IN PRODUCTION'
         # a sor a nyitóképernyőn (a „Welcome” blokk alatt) és az összefoglalóban is áll
         ([regex]::Matches($r.Out, 'TRAINING MODE — DO NOT USE IN PRODUCTION')).Count | Should -BeGreaterOrEqual 2
-        foreach ($s in @('as-05-analyze', 'as-07-validate', 'as-validate-quick-flow')) {
+        $r.Out | Should -Match ([regex]::Escape('02–05, quick-flow, 07-validate and validate-quick-flow are the short training versions (the model decides instead of asking'))
+        foreach ($s in @('as-02-write-spec', 'as-03a-write-code-plan', 'as-03b-write-test-plan', 'as-04-write-tasks', 'as-quick-flow',
+                         'as-05-analyze', 'as-07-validate', 'as-validate-quick-flow')) {
             Join-Path $PROJ ".claude/skills/$s/SKILL.md" | Should -FileContentMatch 'alespec:training-version'
         }
         Join-Path $PROJ '.claude/skills/as-06-implement/SKILL.md' | Should -Not -FileContentMatch 'alespec:training-version'
@@ -1507,6 +1618,7 @@ Describe 'install.ps1' {
         $r = Install-Ok @('-Platform', 'claude', '-Force')
         $r.Out | Should -Match 'Training mode: OFF'
         Join-Path $PROJ '.claude/skills/as-05-analyze/SKILL.md' | Should -Not -FileContentMatch 'alespec:training-version'
+        Join-Path $PROJ '.claude/skills/as-02-write-spec/SKILL.md' | Should -Not -FileContentMatch 'alespec:training-version'
         Join-Path $PROJ '.claude/alespec-install.json' | Should -Not -FileContentMatch 'training_mode'
     }
 

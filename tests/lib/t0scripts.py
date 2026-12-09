@@ -27,7 +27,7 @@ GIT_ENV = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAM
 
 # ── a minta-`conventions.md` darabjai ────────────────────────────────────────
 
-MARKER = "**Konvenciók formátuma:** 9\n\n"
+MARKER = "**Konvenciók formátuma:** 10\n\n"
 GIT = "## Git és branching konvenciók\n\n- **Verziókezelő:** git\n- **Fő branch:** `main`\n" \
       "- **Branch-elnevezési stratégia (BD8):** `feature/cycle-NN-<name>`\n\n"
 NO_VCS = "## Git és branching konvenciók\n\n- **Verziókezelő:** NINCS verziókezelő (se GIT, se más), " \
@@ -35,7 +35,8 @@ NO_VCS = "## Git és branching konvenciók\n\n- **Verziókezelő:** NINCS verzi�
 ARCH = "## Architektúra\n\nnincs előírás\n\n"
 RM = ("## Review and merge\n\n- **PR submission:** {pr}\n- **SDD mode:** isolated\n"
       "- **Skip PR validation if unchanged:** {skip}\n\n")
-DEPLOY = ("## Deploy a teszt-környezetre\n\n**Deploy állapota:** `{dev}`\n\n### Próba-telepítés\n\n"
+DEPLOY = ("## Deploy a teszt-környezetre\n\n**Deploy állapota:** `{dev}`\n**Ciklusvégi dev-teszt:** {cdt}\n\n"
+          "### Próba-telepítés\n\n"
           "**Próba-telepítés állapota:** `{trial}`\n"
           "**Próba-telepítés módja:** {mode}\n\n"
           "## Telepítést érintő változások\n\n| Fajta | Minta | Miért |\n|---|---|---|\n"
@@ -52,10 +53,12 @@ REST = ("## Teszt-riportolás\n\nnincs előírás\n\n## Verziózás\n\n| Modul |
 
 def conventions(marker=True, vcs=True, arch=ARCH, pr="no", skip="no", dev="not-needed — nincs",
                 trial="not-needed — nincs", mode="—", https="nem — helyi", rest=REST, devval="`undecided`",
-                route="—"):
+                route="—", cdt=None):
+    # a `Ciklusvégi dev-teszt`: a `ready` mintákban `igen` (a régi viselkedés: a ciklusvég telepít), különben `nem`
+    cdt = cdt or ("igen" if str(dev).startswith("ready") else "nem")
     return ("# Projekt konvenciók\n\n" + (MARKER if marker else "") + (GIT if vcs else NO_VCS) + arch
             + RM.format(pr=pr, skip=skip) + DEPLOY.format(dev=dev, trial=trial, mode=mode, devval=devval,
-                                                          route=route)
+                                                          route=route, cdt=cdt)
             + TLS.format(https=https) + TESTS + rest)
 
 
@@ -3694,6 +3697,191 @@ def _install_plugin_marked_forms(ctx):
     return done(ctx, problems)
 
 
+# ── install-helper --history — a gépen lévő telepítések listája ─────────────────────────────
+
+def _hist(ctx, hist, *args, env=None):
+    """`install-helper.py --history <args>` a megadott lista-fájllal (a lista bekapcsolva)."""
+    full_env = dict(os.environ, ALESPEC_NO_HISTORY="", NO_COLOR="1")
+    full_env.update(env or {})
+    cmd, rest = args[0], args[1:]
+    return ctx.run([sys.executable, str(SCRIPTS / "install-helper.py"), "--history", cmd, str(hist), *rest],
+                   env=full_env, stdin_devnull=True, timeout=600)
+
+
+def _hist_projects(ctx):
+    """Két telepített projekt és egy régi (fájllista nélküli) napló a munkamappában: `p1` claude
+    (gyakorló) + codex, `p2` cursor centralizált, szabály alapú zárással (`none`), `p3` régi."""
+    from . import layout
+    from .matrix import Combo
+    p1, p2, p3 = (ctx.workdir / n for n in ("p1", "p2", "p3"))
+    for p in (p1, p2, p3):
+        p.mkdir(parents=True, exist_ok=True)
+    for combo, dest, extra in ((Combo("claude", "hu", "hu"), p1, ("--training-mode",)),
+                               (Combo("codex", "en", "en"), p1, ()),
+                               (Combo("cursor", "en", "en"), p2,
+                                ("--sdd-mode", "centralized", "--ci-agent", "none", "--git-provider", "github"))):
+        res = layout.install(combo, dest, extra_args=extra)
+        if res.returncode != 0:
+            raise RuntimeError(f"a telepítés bukott ({combo.key}): {(res.stdout + res.stderr)[-300:]}")
+    (p3 / ".claude").mkdir()
+    (p3 / ".claude/alespec-install.json").write_text("{}", encoding="utf-8")
+    return p1, p2, p3
+
+
+def _history_forms(ctx):
+    """A lista: a régi `LAST_PROJECT_PATH=` alak az első íráskor új formába (`PROJECT=` sorok,
+    `LAST=`), ismétlés nélkül; `ALESPEC_NO_HISTORY=1` mellett se nem olvas, se nem ír; a `forget`
+    csak az ágens nélküli projektet veszi le."""
+    problems = []
+    hist = ctx.workdir / "history"
+    a, b = ctx.workdir / "a", ctx.workdir / "b"
+    a.mkdir(); b.mkdir()
+    hist.write_text(f"# régi\nLAST_PROJECT_PATH={a}\nLAST_PLATFORM=claude\n", encoding="utf-8")
+    r = _hist(ctx, hist, "last")
+    if r.stdout.strip() != str(a):
+        problems.append(f"last a régi alakból: {r.stdout!r}")
+    _hist(ctx, hist, "add", str(b))
+    _hist(ctx, hist, "add", str(a))
+    lines = hist.read_text(encoding="utf-8").splitlines()
+    if [l for l in lines if l.startswith("PROJECT=")] != [f"PROJECT={a}", f"PROJECT={b}"] \
+            or f"LAST={a}" not in lines or any(l.startswith("LAST_PROJECT_PATH=") for l in lines):
+        problems.append(f"az új forma: {lines}")
+    before = hist.read_bytes()
+    r = _hist(ctx, hist, "add", str(ctx.workdir / "c"), env={"ALESPEC_NO_HISTORY": "1"})
+    r2 = _hist(ctx, hist, "last", env={"ALESPEC_NO_HISTORY": "1"})
+    if hist.read_bytes() != before or r2.stdout.strip():
+        problems.append("ALESPEC_NO_HISTORY=1: írt vagy olvasott")
+    (b / ".claude").mkdir()
+    (b / ".claude/alespec-install.json").write_text("{}", encoding="utf-8")
+    _hist(ctx, hist, "forget", str(b))
+    if f"PROJECT={b}" not in hist.read_text(encoding="utf-8"):
+        problems.append("forget: levette az ágenssel bíró projektet")
+    _hist(ctx, hist, "forget", str(a))
+    text = hist.read_text(encoding="utf-8")
+    if f"PROJECT={a}" in text or f"LAST={b}" not in text:
+        problems.append(f"forget: az ágens nélküli projekt maradt, vagy a legutóbbi nem lépett: {text}")
+    return done(ctx, problems)
+
+
+def _history_discover(ctx):
+    """A felderítés: a sorokban a platform, a verzió és a beállítások (gyakorló mód, local CI / remote
+    CI with no alespec, a nyelvek); a régi napló pipálhatatlan, a szövegével; a törölt útvonal egyszer
+    `-> deleted`, utána lekerül; a forrásnál újabb verzió jelölve, alapból nincs kipipálva; a pipa
+    projektre, `all`-ra, ágensre; a 3-as pont választása és az ágens beállításai."""
+    import json
+    problems = []
+    try:
+        p1, p2, p3 = _hist_projects(ctx)
+    except RuntimeError as exc:
+        return done(ctx, [str(exc)])
+    gone = ctx.workdir / "gone"
+    hist = ctx.workdir / "history"
+    hist.write_text("".join(f"PROJECT={p}\n" for p in (p1, p2, p3, gone)) + f"LAST={gone}\n", encoding="utf-8")
+    reg = p2 / ".cursor/alespec-install.json"
+    d = json.loads(reg.read_text(encoding="utf-8"))
+    d.update(version="v99.0.0", base_version="v99.0.0", commits_since=0)
+    reg.write_text(json.dumps(d), encoding="utf-8")
+    r = _hist(ctx, hist, "scan", str(ROOT))
+    expect(r, 0, f"{gone}: -> deleted", "HISTORY live=3", problems=problems, label="scan")
+    r = _hist(ctx, hist, "scan", str(ROOT))
+    if "deleted" in r.stdout or str(gone) in hist.read_text(encoding="utf-8"):
+        problems.append("a törölt útvonal másodszor is megjelent, vagy a listán maradt")
+    r = _hist(ctx, hist, "rows", str(ROOT), "--mode", "update")
+    expect(r, 0, "ROWS n=8 marked=1.1,1.2", problems=problems, label="rows (az újabb nincs kipipálva)")
+    r = _hist(ctx, hist, "draw", str(ROOT), "--mode", "update", "--cursor", "1")
+    expect(r, 0, "Every agent in every folder keeps its ale-spec installation settings.",
+           "[ ] all", "[x] /", "training mode · local CI · project: hu · prompts: hu",
+           "remote CI with no alespec", "newer than the source: v99.0.0 >",
+           "old installation, its settings are unknown — reinstall it once with option 3",
+           problems=problems, label="draw")
+    for row, marked, want in ((2, "1.1,1.2", "MARKED \n"), (1, "1.1", "MARKED 1.1,1.2,2.1\n"),
+                              (3, "", "MARKED 1.1\n")):
+        r = _hist(ctx, hist, "toggle", str(ROOT), "--mode", "update", f"--marked={marked}", "--row", str(row))
+        if not r.stdout.startswith(want):
+            problems.append(f"toggle sor {row} ({marked}): {r.stdout!r}")
+    r = _hist(ctx, hist, "toggle", str(ROOT), "--mode", "update", "--marked=", "--row", "8")
+    expect(r, 0, "MSG", "old installation", problems=problems, label="toggle régi")
+    r = _hist(ctx, hist, "pick", str(ROOT), "--row", "5")
+    expect(r, 0, f"PICK path={p2}\tplatform=cursor", problems=problems, label="pick ágens")
+    r = _hist(ctx, hist, "pick", str(ROOT), "--row", "8")
+    expect(r, 0, "PICK path=\n", problems=problems, label="pick útvonal-sor")
+    r = _hist(ctx, hist, "draw", str(ROOT), "--mode", "select", "--cursor", "8")
+    expect(r, 0, "not on the list — I'll enter the project path", problems=problems, label="draw select")
+    r = _hist(ctx, hist, "settings", str(ROOT), str(p2), "cursor")
+    expect(r, 0, "SDD_MODE=centralized", "CI_AGENT=none", "GIT_PROVIDER=github", problems=problems,
+           label="settings centralizált")
+    r = _hist(ctx, hist, "settings", str(ROOT), str(p1), "claude")
+    expect(r, 0, "PROMPT_LANG=hu", "TRAINING=1", "SDD_MODE=isolated", problems=problems, label="settings gyakorló")
+    return done(ctx, problems)
+
+
+def _history_update(ctx):
+    """A tömeges frissítés: minden frissíthető ágens a saját beállításaival (a napló beállítás-mezői
+    változatlanok, a gyakorló mód marad); a helyben módosított keretfájlú ágens kimarad
+    (`conflict — run option 3`), a régi napló és a forrásnál újabb verzió is, összesítéssel, `exit 1`;
+    `--path` csak azt a projektet; jelöléssel csak a kipipáltat."""
+    import json
+    problems = []
+    try:
+        p1, p2, p3 = _hist_projects(ctx)
+    except RuntimeError as exc:
+        return done(ctx, [str(exc)])
+    hist = ctx.workdir / "history"
+    hist.write_text("".join(f"PROJECT={p}\n" for p in (p1, p2, p3)) + f"LAST={p3}\n", encoding="utf-8")
+    keys = ("platform", "prompt_lang", "project_lang", "git_provider", "docs_base_url", "training_mode")
+
+    def snap(path):
+        d = json.loads(path.read_text(encoding="utf-8"))
+        return {k: d.get(k) for k in keys}, d.get("installed_at")
+
+    before = {rel: snap(p1 / rel) for rel in (".claude/alespec-install.json", ".codex/alespec-install.json")}
+    before_p2 = snap(p2 / ".cursor/alespec-install.json")
+    agent = sorted((p1 / ".codex/agents").iterdir())[0]
+    agent.write_text(agent.read_text(encoding="utf-8") + "\n# helyben\n", encoding="utf-8")
+    import time
+    time.sleep(1.1)
+    r = _hist(ctx, hist, "update", str(ROOT))
+    expect(r, 1, "2 updated, 2 skipped", f"{p1} · codex: conflict — run option 3",
+           f"{p3} · claude: old installation", problems=problems, label="update minden")
+    now = snap(p1 / ".claude/alespec-install.json")
+    if now[0] != before[".claude/alespec-install.json"][0] or now[1] == before[".claude/alespec-install.json"][1]:
+        problems.append(f"claude: a beállítás változott vagy nem frissült: {now} / {before['.claude/alespec-install.json']}")
+    if now[0].get("training_mode") is not True:
+        problems.append("a gyakorló mód elveszett")
+    if snap(p1 / ".codex/alespec-install.json")[1] != before[".codex/alespec-install.json"][1]:
+        problems.append("az ütköző codex mégis frissült")
+    if snap(p2 / ".cursor/alespec-install.json")[0] != before_p2[0] or not (p2 / ".ci/README.md").is_file():
+        problems.append("a centralizált cursor beállítása vagy a .ci/ README-je változott")
+    r = _hist(ctx, hist, "update", str(ROOT), "--path", str(p2))
+    expect(r, 0, "1 updated, 0 skipped", problems=problems, label="update --path")
+    if str(p1) in r.stdout:
+        problems.append("--path mellett más projektet is érintett")
+    r = _hist(ctx, hist, "update", str(ROOT), "--marked=2.1")
+    expect(r, 0, "1 updated, 0 skipped", problems=problems, label="update jelöléssel")
+    return done(ctx, problems)
+
+
+def _history_real_file(ctx):
+    """A tesztek nem írják a valódi repó `history`-ját: a futtató `ALESPEC_NO_HISTORY=1`-et állít, és
+    egy `--path`-os telepítés a valódi forrásból a fájlt nem hozza létre és nem változtatja."""
+    from . import layout
+    from .matrix import Combo
+    problems = []
+    if os.environ.get("ALESPEC_NO_HISTORY") != "1":
+        problems.append("a futtató nem állítja az ALESPEC_NO_HISTORY=1-et")
+    real = ROOT / "history"
+    before = real.read_bytes() if real.is_file() else None
+    dest = ctx.workdir / "proj"
+    dest.mkdir()
+    res = layout.install(Combo("claude", "en", "en"), dest)
+    if res.returncode != 0:
+        problems.append(f"a telepítés bukott: {res.stderr[-300:]}")
+    after = real.read_bytes() if real.is_file() else None
+    if after != before:
+        problems.append("a valódi history megváltozott")
+    return done(ctx, problems)
+
+
 def _install_plugins_upgrade(ctx):
     """A keret telepítője a plugin-kódból csak az alap hármast hozza (`agent`, `mcp`,
     `sonar-local`, példány nélkül), a nyilvántartás `plugins` mezőjébe
@@ -3801,12 +3989,12 @@ def _cc_upgrade(ctx):
     conv = set_marker(conventions(), 7) + old
     (root / "conventions.md").write_text(conv, encoding="utf-8")
     r = script(ctx, "conventions-check.py", "upgrade", "--conventions", "conventions.md", cwd=root)
-    expect(r, 1, "7 → 9", "02-lint", "03-type-check", "`plugin:` sor", problems=problems, label="a tételek")
+    expect(r, 1, "7 → 10", "02-lint", "03-type-check", "`plugin:` sor", problems=problems, label="a tételek")
     r = script(ctx, "conventions-check.py", "upgrade", "--apply", "--conventions", "conventions.md", cwd=root)
     expect(r, 0, "plugin-run.py --check 02-lint", problems=problems, label="--apply")
     text = (root / "conventions.md").read_text(encoding="utf-8")
-    if "**Konvenciók formátuma:** 9" not in text or "Statikus és biztonsági" in text or "## Kockázatok" not in text:
-        problems.append("az átvezetés után: a jelölő nem 9, a szakasz maradt, vagy a következő szakasz sérült")
+    if "**Konvenciók formátuma:** 10" not in text or "Statikus és biztonsági" in text or "## Kockázatok" not in text:
+        problems.append("az átvezetés után: a jelölő nem 10, a szakasz maradt, vagy a következő szakasz sérült")
     for name, cmd, prio in (("02-lint", "echo lint > {out_dir}/lint.txt", 10), ("03-type-check", "true", 20)):
         cfg_path = root / ".alespec-plugins" / name / "config.json"
         cfg = json.loads(cfg_path.read_text(encoding="utf-8")) if cfg_path.is_file() else {}
@@ -3818,7 +4006,7 @@ def _cc_upgrade(ctx):
     r = script(ctx, "conventions-check.py", "values", "--conventions", "conventions.md", cwd=root)
     expect(r, 0, problems=problems, label="values az átvezetés után")
     r = script(ctx, "conventions-check.py", "upgrade", "--conventions", "conventions.md", cwd=root)
-    expect(r, 0, "már a `9` formátumban", problems=problems, label="második futás")
+    expect(r, 0, "már a `10` formátumban", problems=problems, label="második futás")
     git(root, "init", "-q", "-b", "main")
     git(root, "add", "-A")
     git(root, "commit", "-q", "-m", "init")
@@ -3835,7 +4023,7 @@ def _cc_upgrade(ctx):
     r = script(ctx, "conventions-check.py", "upgrade", "--apply", "--conventions", "conventions.md", cwd=root2)
     expect(r, 0, problems=problems, label="üres tábla --apply")
     text = (root2 / "conventions.md").read_text(encoding="utf-8")
-    if "Statikus és biztonsági" in text or (root2 / ".alespec-plugins").exists() or "formátuma:** 9" not in text:
+    if "Statikus és biztonsági" in text or (root2 / ".alespec-plugins").exists() or "formátuma:** 10" not in text:
         problems.append("üres táblánál: nem csak a szakasz törlődött (és a jelölő)")
     root = project(ctx, set_marker(conventions(), 6))
     r = script(ctx, "main-ahead-check.py", "--skill", "as-write-spec", cwd=root)
@@ -3864,18 +4052,18 @@ def _cc_upgrade_prefix(ctx):
                                          encoding="utf-8")
     r = script(ctx, "conventions-check.py", "upgrade", "--conventions", "conventions.md", cwd=root)
     expect(r, 1, "`unit` → `U`", "`ui` → `UI`", "`e2e-dev` → `E2E-DEV`", "`manual` → `M`", "`coverage` → `—`",
-           "test-description.md", "7 → 9", problems=problems, label="a tételek")
+           "test-description.md", "7 → 10", problems=problems, label="a tételek")
     r = script(ctx, "conventions-check.py", "upgrade", "--apply", "--conventions", "conventions.md", cwd=root)
     expect(r, 0, "test-inventory-check.py --migrate", problems=problems, label="--apply")
     text = (root / "conventions.md").read_text(encoding="utf-8")
-    for want in ("**Konvenciók formátuma:** 9", "| Kategória | Glob | Prefix |", "|---|---|---|",
+    for want in ("**Konvenciók formátuma:** 10", "| Kategória | Glob | Prefix |", "|---|---|---|",
                  "| unit | `test/unit/**` | `U` |", "| e2e-dev | `test/e2e/**` | `E2E-DEV` |", "| manual | — | `M` |",
                  "| coverage | — | — |", "## Kockázatok"):
         if want not in text:
             problems.append(f"az átvezetés után hiányzik: {want!r}")
     (root / "docs-generated" / "test-description.md").unlink()
     r = script(ctx, "conventions-check.py", "upgrade", "--conventions", "conventions.md", cwd=root)
-    expect(r, 0, "már a `9` formátumban", problems=problems, label="második futás")
+    expect(r, 0, "már a `10` formátumban", problems=problems, label="második futás")
     return done(ctx, problems)
 
 def _mac_suspended(vcs):
@@ -3906,10 +4094,10 @@ def _mac_undecided(ctx):
 
 
 def _mac_deploy_warning(ctx):
-    root = project(ctx, conventions(dev="needed", trial="undecided"))
+    root = project(ctx, conventions(dev="needed", trial="needed"))
     problems = []
     r = script(ctx, "main-ahead-check.py", "--skill", "as-write-spec", cwd=root)
-    expect(r, 0, "⚠", "Deploy állapota: needed", "Próba-telepítés állapota: undecided",
+    expect(r, 0, "⚠", "Deploy állapota: needed", "Próba-telepítés állapota: needed",
            "/as-project-setup deploy", "Javaslat", problems=problems, label="write-spec")
     return done(ctx, problems)
 
@@ -4436,12 +4624,15 @@ def _mac_format_only(ctx):
     r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
     expect(r, 1, "régi formátumú", "`8`", "/as-project-setup frissítés", problems=problems, label="jelölő 8")
     (root / "conventions.md").write_text(set_marker(base, 9), encoding="utf-8")
+    r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
+    expect(r, 1, "régi formátumú", "`9`", "/as-project-setup frissítés", problems=problems, label="jelölő 9")
+    (root / "conventions.md").write_text(set_marker(base, 10), encoding="utf-8")
     git(root, "switch", "-q", "main")
     git(root, "commit", "-q", "--allow-empty", "-m", "előre")
     git(root, "push", "-q", "origin", "main")
     git(root, "switch", "-q", "feature/cycle-01-x")
     r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
-    expect(r, 0, "9", problems=problems, label="jelölő 9, előrement fő ág, undecided mező")
+    expect(r, 0, "10", problems=problems, label="jelölő 10, előrement fő ág, undecided mező")
     (root / "conventions.md").unlink()
     r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
     expect(r, 2, "conventions.md", problems=problems, label="conventions.md nélkül")
@@ -6012,7 +6203,7 @@ def _pcm_request_file(ctx):
 
 # ── alespec-issue — az ügyféladat-szűrés (`scan --strict`, a `send` kapuja) ───
 
-ISSUE_CONV = ("# K\n\n**Konvenciók formátuma:** 9\n\n## Ale-spec hibajelentés\n\n"
+ISSUE_CONV = ("# K\n\n**Konvenciók formátuma:** 10\n\n## Ale-spec hibajelentés\n\n"
               "**Hibajelentés célja:** `{target}`\n**Projekt-kód:** PRJ-42\n{terms}"
               "**Hibajelentés parancs:** cp {{file}} ../sent-issue.md\n")
 ISSUE_FULL = ("# A keret elakadt az apps/acme-bank/login modulon\n\n**Érintett ciklus:** cycle-03-login\n"
@@ -8272,9 +8463,253 @@ for c in cases:
         if c.get("da23"):
             agc.check_deploy_trial_row(text, "conventions.md", f)
             agc.check_smoke_config(text, "conventions.md", ".", f)
+    elif c["check"] == "ko1":
+        agc.check_target_environment(text, f, code_only=True)
+        if not c.get("code_only"):
+            agc.check_no_running_env(text, f)
+    elif c["check"] == "tls":
+        open("conventions.md", "w", encoding="utf-8").write(c["conv"])
+        agc.check_tls_connections(text, "conventions.md", f, plan_only=True)
+    elif c["check"] == "tls_mark":
+        open("conventions.md", "w", encoding="utf-8").write(c["conv"])
+        sugg = []
+        f.suggest = lambda rule, phase, msg: sugg.append([rule, phase, msg])
+        agc.check_tls_connections(text, "conventions.md", f, plan_only=c.get("plan_only", False))
+        f.items.extend([["s:" + r, p, m] for r, p, m in sugg])
+    elif c["check"] == "ts5":
+        agc.check_test_scenarios(c["spec"].format(dod=sec("definition_of_done")), text, f)
+        agc.check_coverage_chain(c["spec"].format(dod=sec("definition_of_done")), text, "", set(), f, plan_only=True)
+    elif c["check"] == "ph3":
+        open("conventions.md", "w", encoding="utf-8").write(c["conv"])
+        agc.check_dev_test_presence(text, "conventions.md", f)
+        sugg = []
+        f.suggest = lambda rule, phase, msg: sugg.append([rule, phase])
+        agc.check_deployment_subsection(text, "conventions.md", f)
+        f.items.extend([[r, p, ""] for r, p in sugg])
     out.append([[r, p] + ([m] if c.get("msg") else []) for r, p, m in f.items])
 print(json.dumps(out))
 """
+
+
+# ── a deploy és a TLS enyhítése (improve-list37): KO1 „nincs futó környezet”, HT2 üres cella, HT3 javaslat,
+#    PH3 / EV12 csak `Ciklusvégi dev-teszt: igen` mellett ────────────────────────────────────────────────
+
+L37_NO_ENV = "## {environment_coords}\n\nnincs futó környezet ebben a ciklusban\n\n"
+L37_TLS = ("## {environment_coords}\n\n**Cél-környezet:** lokális\n\n### {plan_tls_connections}\n\n"
+           "| Azonosító | Kliens | Cél (host:port) | Telepítéskori forrás |\n|---|---|---|---|\n"
+           "| TLS-01 | app | api.local:8443 | |\n\nA cím: https://api.local:8443/v1\n")
+
+
+def _l37_deploy_tls(ctx):
+    table = "\n## {machine_run_table}\n\n" + DT_HEAD.replace("{", "{{").replace("}", "}}")
+    secs = ["environment_coords", "machine_run_table", "plan_tls_connections"]
+    ready = conventions(dev="ready").replace("**Deploy állapota:** `ready`\n", DT_READY)
+    no_dt = ("## {environment_coords}\n\n**Cél-környezet:** lokális\n" + table
+             + "| unit | gyors | — | `python3 -c pass` | — | junit | — | lokális | validate |\n")
+    cases = [
+        {"check": "ko1", "secs": secs, "code_only": True, "plan": L37_NO_ENV},
+        {"check": "ko1", "secs": secs, "plan": L37_NO_ENV + table
+         + "| unit | gyors | — | `python3 -c pass` | — | junit | — | lokális | validate |\n"},
+        {"check": "ko1", "secs": secs, "plan": L37_NO_ENV + table
+         + "| e2e | nehéz | — | `npx playwright test` | — | junit | — | remote (dev01) | validate |\n"},
+        {"check": "ko1", "secs": secs, "code_only": True, "plan": "## {environment_coords}\n\nsemmi\n"},
+        {"check": "tls", "secs": secs, "conv": conventions(https="igen"), "plan": L37_TLS},
+        {"check": "ph3", "secs": secs, "conv": ready.replace("**Ciklusvégi dev-teszt:** igen", "**Ciklusvégi dev-teszt:** nem"),
+         "plan": no_dt},
+        {"check": "ph3", "secs": secs, "conv": ready, "plan": no_dt},
+    ]
+    r, out = _ag_probe(ctx, cases)
+    problems = []
+    if out is None:
+        problems.append(f"a próba nem futott: {(r.stdout + r.stderr)[-400:]}")
+        return done(ctx, problems)
+    rules = [[x[0] for x in o] for o in out]
+    if rules[0]:
+        problems.append(f"a `nincs futó környezet` sor a 03a kapuján nem elég: {rules[0]}")
+    if rules[1]:
+        problems.append(f"a sor + lokális gépi tábla bukik: {rules[1]}")
+    if "C6" not in rules[2]:
+        problems.append(f"a sor + címmel futó gépi sor nem Must fix (C6): {rules[2]}")
+    if "EV1" not in rules[3]:
+        problems.append(f"a cél-környezet és a sor nélkül nincs EV1: {rules[3]}")
+    if "HT2" in rules[4] or "HT3" in rules[4]:
+        problems.append(f"a TLS-tábla üres cellája / hiányzó TS-párja Must fix (HT2 / HT3): {out[4]}")
+    if rules[5]:
+        problems.append(f"`Ciklusvégi dev-teszt: nem` mellett PH3 / EV12 jelez: {rules[5]}")
+    if "PH3" not in rules[6] or "EV12" not in rules[6]:
+        problems.append(f"`Ciklusvégi dev-teszt: igen` mellett nincs PH3 + EV12: {rules[6]}")
+    return done(ctx, problems)
+
+
+# ── a jelölések (improve-list37 negyedik rész): TLS „nem tesztelhető”, „cikluson kívül” DoD, EV10 üzenet,
+#    a 03b helyben javított spec-je friss bélyeggel ──────────────────────────────────────────────────────────
+
+L37_TLS_ROWS = ("## {environment_coords}\n\n**Cél-környezet:** lokális\n\n### {plan_tls_connections}\n\n"
+                "| Azonosító | Kliens | Cél (host:port) | Helyben | Telepítéskori forrás |\n|---|---|---|---|---|\n"
+                "| TLS-01 | app | api.local:8443 | {cell} | — |\n\nA cím: https://api.local:8443/v1\n")
+L37_SPEC = ("# Spec\n\n## {dod}\n\n- [ ] **DoD-01** — a válasz 200\n"
+            "- [ ] **DoD-02** — a CI zöld a fő ágon {mark}\n")
+
+
+def _l37_marks(ctx):
+    secs = ["environment_coords", "plan_tls_connections"]
+    conv = conventions(https="igen")
+    plan_ts = "# Terv\n\n## {plan_test_scenarios}\n\n### TS-01 — a válasz (DoD-01)\n\n**Mit tesztelünk:** a végpont kétszázat ad vissza a kérésre\n"
+    cases = [
+        {"check": "tls_mark", "secs": secs, "conv": conv, "plan_only": True, "msg": True,
+         "plan": L37_TLS_ROWS.replace("{cell}", "— (nem tesztelhető: a platform saját komponense)")},
+        {"check": "tls_mark", "secs": secs, "conv": conv, "plan_only": True, "msg": True,
+         "plan": L37_TLS_ROWS.replace("{cell}", "— (nem tesztelhető: )")},
+        {"check": "tls_mark", "secs": secs, "conv": conv, "msg": True, "plan": L37_TLS_ROWS.replace("{cell}", "—")},
+        {"check": "tls_mark", "secs": secs, "conv": conv, "msg": True,
+         "plan": L37_TLS_ROWS.replace("{cell}", "— (nem tesztelhető: a platform saját komponense)")},
+        {"check": "ts5", "msg": True, "secs": ["plan_test_scenarios"],
+         "spec": L37_SPEC.replace("{mark}", "[cikluson kívül: CI]"), "plan": plan_ts},
+        {"check": "ts5", "msg": True, "secs": ["plan_test_scenarios"], "spec": L37_SPEC.replace("{mark}", ""), "plan": plan_ts},
+    ]
+    r, out = _ag_probe(ctx, cases)
+    problems = []
+    if out is None:
+        return done(ctx, [f"a próba nem futott: {(r.stdout + r.stderr)[-400:]}"])
+    rules = [[x[0] for x in o] for o in out]
+    if any(x in ("HT2", "HT3", "s:HT3") for x in rules[0]):
+        problems.append(f"a jelölt TLS-sor pár-javaslatot / hibát kap: {out[0]}")
+    if "HT2" not in rules[1]:
+        problems.append(f"az ok nélküli jelölés nem Must fix (HT2): {out[1]}")
+    if "s:HT3" not in rules[2]:
+        problems.append(f"a `--plan-code-only` mód a jelöletlen `—` cellára nem javasol: {out[2]}")
+    if rules[3]:
+        problems.append(f"a jelölt sor a `--plan-code-only` módban jelez: {out[3]}")
+    dod2 = lambda o: [x for x in o if x[0] in ("TS5", "C1", "C3") and "DoD-02" in x[2]]
+    if dod2(out[4]):
+        problems.append(f"a „cikluson kívül” pont forgatókönyvet / lefedést kér: {dod2(out[4])}")
+    if not any(x[0] == "TS5" for x in dod2(out[5])):
+        problems.append(f"a jelöletlen DoD-02 TS5 nélkül átment: {out[5]}")
+    # EV10: az üzenet megnevezi a kézi, helyi CLI-s kivételt
+    keys = json.loads((SCRIPTS.parent / "lang" / "status-keys.json").read_text(encoding="utf-8"))
+    ev10 = [v for grp in keys.values() for g in grp.values() if isinstance(g, dict) for k, v in g.items() if k == "ag_ev10"]
+    if len(ev10) != 2 or not all("[local]" in v and "CHECK" in v for v in ev10):
+        problems.append("az `ag_ev10` üzenete nem nevezi meg a kézi, helyi CLI-s `[local]` kivételt")
+    # dod-check: a jelölt pont „cikluson kívül” sor, bizonyíték nélkül sem bukik
+    c = "specs/cycle-01-x"
+    spec = ("# Spec\n\n## Definition of done\n\n- [ ] **DoD-01** — a\n      · _bizonyíték:_ `manual: kézi ellenőrzés`\n"
+            "- [ ] **DoD-02** — b [cikluson kívül: CI]\n")
+    rd = f"{c}/test-report/validate/round-01"
+    root = project(ctx, conventions(), files={f"{c}/spec.md": spec, f"{rd}/results.json": "{}"})
+    r = script(ctx, "dod-check.py", c, "--round-dir", rd, cwd=root)
+    line = next((ln for ln in ((r.stdout or "") + (r.stderr or "")).splitlines() if "DoD-02" in ln), "")
+    if "cikluson kívül" not in line:
+        problems.append(f"a dod-check nem írja ki a „cikluson kívül” sort: {line!r}")
+    return done(ctx, problems)
+
+
+# ── a gépi kapu gyakorló profilja: csak a megtartott szabályok; rendes telepítésben semmi nem változik ──────
+
+TRAINING_PROBE = r"""
+import importlib.util, json, sys
+sys.path.insert(0, sys.argv[1])
+spec = importlib.util.spec_from_file_location("agc", sys.argv[1] + "/analyze-gate-check.py")
+agc = importlib.util.module_from_spec(spec); spec.loader.exec_module(agc)
+from lang_keys import sec
+plan = ("# Terv\n\n## " + sec("spec_coverage") + "\n\n| Spec | Terv |\n|---|---|\n\nGyakorló módban nincs használva.\n\n"
+        "## " + sec("machine_run_table") + "\n\nsor\n")
+out = []
+for training in (False, True):
+    f = agc.Findings()
+    f.add("TS2", "03", "x"); f.add("C1", "03", "x"); f.add("P1", "03", "x"); f.add("PH1", "03", "x")
+    f.add("S1", "03", "hiányzik a `" + sec("spec_coverage") + "` tábla")
+    f.add("S1", "03", "hiányzik a `" + sec("machine_run_table") + "` tábla")
+    f.suggest("HT3", "03", "x")
+    agc.apply_training_profile(f, "", plan, "", training=training)
+    out.append([[c for c, _p, _m in f.items], [c for c, _p, _m in f.suggestions]])
+print(json.dumps(out))
+"""
+
+
+def _l37_training_profile(ctx):
+    r = ctx.run([sys.executable, "-c", TRAINING_PROBE, str(SCRIPTS)], cwd=ctx.workdir, timeout=60)
+    problems = []
+    try:
+        out = json.loads(r.stdout.strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        return done(ctx, [f"a próba nem futott: {(r.stdout + r.stderr)[-400:]}"])
+    normal, training = out
+    if normal != [["TS2", "C1", "P1", "PH1", "S1", "S1"], ["HT3"]]:
+        problems.append(f"rendes telepítésben a profil kiszűrt valamit: {normal}")
+    if training != [["P1", "PH1", "S1"], []]:
+        problems.append(f"gyakorló módban nem csak a megtartott szabályok maradtak (P1, PH1, a jelöletlen S1): {training}")
+    if "gyakorló mód" not in r.stdout and "training mode" not in r.stdout:
+        problems.append("a kimaradt tételek sora nem íródott ki")
+    return done(ctx, problems)
+
+
+# A gyakorló mintaciklus (`tests/t0-data/training-hu`: a `03b` utáni ciklus, a kimaradó szakaszok — fordított és
+# spec-lefedettség, regressziós érintettség — „Gyakorló módban nincs használva.” jelöléssel): gyakorló telepítésben
+# (a scriptek mellett `training_mode: true`) a kapu és a 2.9 olvasói elakadás nélkül mennek; rendes telepítésben a
+# terv kapuja bukik. A `validate-gate-check` (a `tasks.md` kell hozzá) és a `manual-test-gate-check` (a kézi
+# tesztterv nem a gyakorló folyamat része) nem ennek az állapotnak az olvasója.
+
+TRAINING_READERS = r"""
+import json, sys
+sys.path.insert(0, sys.argv[1])
+import doc_parsers as d
+p = open(sys.argv[2] + "/plan.md", encoding="utf-8").read()
+s = open(sys.argv[2] + "/spec.md", encoding="utf-8").read()
+print(json.dumps({"ts": len(d.ts_scenarios(p)), "blocks": len(d.parse_ts_blocks(p)), "dod": len(d.dod_rows(s)),
+                  "ti": len(d.plan_ti_refs(p)), "tls": len(d.tls_connections(p)),
+                  "unused": sorted(d.training_unused_sections(p))}))
+"""
+
+
+def _l37_training_cycle(ctx):
+    problems = []
+    inst = ctx.workdir / "inst" / ".claude"
+    shutil.copytree(SCRIPTS, inst / "scripts", ignore=shutil.ignore_patterns("__pycache__"))
+    (inst / "lang").mkdir(parents=True)
+    shutil.copy(SCRIPTS.parent / "lang" / "status-keys.json", inst / "lang" / "status-keys.json")
+    (inst / "alespec-install.json").write_text('{"platform": "claude", "training_mode": true}', encoding="utf-8")
+    tscripts = inst / "scripts"
+    root = ctx.workdir / "proj"
+    shutil.copytree(ROOT / "tests" / "t0-data" / "training-hu", root)
+    (root / "docs").mkdir(exist_ok=True)
+    (root / ".gitignore").write_text("__pycache__/\n", encoding="utf-8")
+    git(root, "init", "-q", "-b", "feature/cycle-01-slugify")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "cycle-01: 03b-test-plan")
+    c = "specs/cycle-01-slugify"
+    env = dict(os.environ, **GIT_ENV)
+    for k in CI_ENV_KEYS:
+        env.pop(k, None)
+    def run(name, *args):
+        return ctx.run([sys.executable, str(tscripts / name), *args], cwd=root, env=env, stdin_devnull=True, timeout=300)
+    for mode in ("--plan-code-only", "--plan-only"):
+        r = run("analyze-gate-check.py", c, mode)
+        expect(r, 0, problems=problems, label=f"gyakorló kapu {mode}")
+    r = run("analyze-gate-check.py", c, "--plan-only")
+    if "gyakorló mód:" not in (r.stdout or ""):
+        problems.append("a gyakorló kapu nem írta ki a kimaradt tételek sorát")
+    r = script(ctx, "analyze-gate-check.py", c, "--plan-only", cwd=root)
+    expect(r, 1, "C1", problems=problems, label="ugyanez rendes telepítésben bukik")
+    r = run("run-tests.py", f"{c}/plan.md", "--round-dir", f"{c}/test-report/implement/round-01",
+            "--type", "gyors", "--phase", "implement")
+    expect(r, 0, "VERDICT: PASS", problems=problems, label="run-tests (a gépi tábla megmaradt)")
+    for name, args in (("test-substance-check.py", (c, "--repo-root", ".")), ("drift-check.py", (c,)),
+                       ("cycle-status.py", (c,)),
+                       ("ds22-gate-check.py", ("docs", "--spec-file", f"{c}/spec.md", "--plan-file", f"{c}/plan.md"))):
+        r = run(name, *args)
+        expect(r, 0, problems=problems, label=name)
+        if "Traceback" in (r.stdout or "") + (r.stderr or ""):
+            problems.append(f"{name}: kivétel a jelölt szakaszokon")
+    r = ctx.run([sys.executable, "-c", TRAINING_READERS, str(tscripts), str(root / c)], cwd=root, timeout=60)
+    try:
+        got = json.loads(r.stdout)
+    except ValueError:
+        return done(ctx, problems + [f"a közös olvasó elakadt: {(r.stdout + r.stderr)[-300:]}"])
+    if got["ts"] < 1 or got["blocks"] < 1 or got["dod"] < 1:
+        problems.append(f"a megtartott szakaszok olvasása üres: {got}")
+    if len(got["unused"]) != 3:
+        problems.append(f"a jelölt szakaszok felismerése: {got['unused']}")
+    return done(ctx, problems)
 
 
 def _ag_probe(ctx, cases):
@@ -10686,6 +11121,10 @@ CASES = [
     ("run-tests/product-change-conventions-support-only", _pc_conventions_support_only),
     ("run-tests/product-change-conventions-other-section", _pc_conventions_other_section),
     ("run-tests/dev-deploy-dev-test-folder", _dd_dev_test_folder),
+    ("analyze-gate-check/l37-deploy-tls", _l37_deploy_tls),
+    ("analyze-gate-check/l37-marks", _l37_marks),
+    ("analyze-gate-check/l37-training-profile", _l37_training_profile),
+    ("analyze-gate-check/l37-training-cycle", _l37_training_cycle),
     ("run-tests/dev-deploy-attempt-block", _dd_attempt_block),
     ("run-tests/deploy-failure-no-rollback", _dd_deploy_failure_no_rollback),
     ("validate-gate-check/dev-deploy-expected", _vg_dev_deploy_expected),
@@ -10702,6 +11141,10 @@ CASES = [
     ("framework-files/alespec-plugins", _pl_project_owned),
     ("install-helper/plugins-upgrade", _install_plugins_upgrade),
     ("install-helper/plugin-list-marked-forms", _install_plugin_marked_forms),
+    ("install-helper/history-forms", _history_forms),
+    ("install-helper/history-discover", _history_discover),
+    ("install-helper/history-update", _history_update),
+    ("install-helper/history-real-file", _history_real_file),
     ("conventions-check/upgrade-7", _cc_upgrade),
     ("conventions-check/upgrade-8-prefix", _cc_upgrade_prefix),
     ("main-ahead-check/suspended", _mac_suspended(True)),
@@ -11411,5 +11854,13 @@ CASES += [
 ] + [(f"training-banner/gates-{name}", _tb_gates(name)) for name in TB_GATE_SCRIPTS]
 
 
+# A `training-banner/gates-*` gyűjtő esetek egy-egy kapu-script ÖSSZES esetét futtatják sorban,
+# egyetlen eset keretében: egyedül ~30 s, a teljes párhuzamos futás terhelése alatt viszont
+# kifuthatnak a T0 alapkeretéből (300 s) — a list37 záró futása így bukott, az ítélet hibája nélkül.
+TB_GATES_TIMEOUT = 900
+
+
 def cases():
-    return [Case(id=f"T0/scripts/{name}", layer="T0", run=fn) for name, fn in CASES]
+    return [Case(id=f"T0/scripts/{name}", layer="T0", run=fn,
+                 timeout=TB_GATES_TIMEOUT if name.startswith("training-banner/gates-") else None)
+            for name, fn in CASES]

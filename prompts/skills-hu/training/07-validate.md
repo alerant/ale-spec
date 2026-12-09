@@ -243,7 +243,7 @@ A fenti blokkban a `<FÁZIS-TAG>` értéke ebben a fázisban: **`07-validate`**.
 
 ### PASS
 
-Egy zöld kör (teljes, gyors vagy segédkód-kör) — minden teszt átment (bizonyítékkal — TR1/TR2), a DoD minden pontja teljesül, minden task `[x]`, a `validate_scan` minden pluginja `PASS` vagy `SKIPPED` (az `on_fatal: ask` utáni, a Felhasználó döntésével kihagyott példány `⚠` sorral), a teszt-riport kapu (TR3) `exit 0`, a `test-substance-check.py` `exit 0`, és **a kódreview lefutott, nyitott `<status:must_fix>` nélkül (RV1)** —, **vagy a gyakorló elfogadás** a körkorlát után (`training-round.py accept`: a rekordja nélkül a záró kapu nem enged át).
+Egy zöld kör (teljes, gyors vagy segédkód-kör) — minden teszt átment (bizonyítékkal — TR1/TR2), a DoD minden pontja teljesül (kivéve a `[cikluson kívül: <ki ellenőrzi>]` jelölésű pontokat: azokhoz a `dod-check.py` nem kér bizonyítékot), minden task `[x]`, a `validate_scan` minden pluginja `PASS` vagy `SKIPPED` (az `on_fatal: ask` utáni, a Felhasználó döntésével kihagyott példány `⚠` sorral), a teszt-riport kapu (TR3) `exit 0`, a `test-substance-check.py` `exit 0`, és **a kódreview lefutott, nyitott `<status:must_fix>` nélkül (RV1)** —, **vagy a gyakorló elfogadás** a körkorlát után (`training-round.py accept`: a rekordja nélkül a záró kapu nem enged át).
 
 Teendők:
 1. **A kör lezárva:** a `training-round.py close` zárja (zöld kör — a riport, a futás-napló és gyors kör után a gyakorló rekord kész), vagy a `training-round.py accept` (a gyakorló elfogadás).

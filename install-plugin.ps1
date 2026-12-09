@@ -62,7 +62,7 @@ function Show-Logo { Get-LogoLines | ForEach-Object { Write-Host $_ } }
 
 $SCRIPT_DIR = $PSScriptRoot
 if ([string]::IsNullOrEmpty($SCRIPT_DIR)) { $SCRIPT_DIR = (Get-Location).Path }
-# A `history` fajl kozos az `install.sh` / `install.ps1`-gyel (`LAST_PROJECT_PATH`).
+# A `history` fajl kozos az `install.sh` / `install.ps1`-gyel: a gepen telepitett projektek listaja.
 $HISTORY_FILE = Join-Path $SCRIPT_DIR "history"
 $HELPER = Join-Path (Join-Path (Join-Path $SCRIPT_DIR "prompts") "scripts") "install-helper.py"
 
@@ -114,30 +114,20 @@ Next step after an install, in the project's root: .\alespec.ps1 plugin setup <c
 "@ | Write-Host
 }
 
+# A gep telepitesi listaja (`history`): a legutobbit kinalja fel, a valasztott mappat legutobbikent
+# visszairja - az `install-helper.py --history` alparancsain at (kozos az install.sh / install.ps1-gyel).
 function Get-LastProjectPath {
-    if (-not (Test-Path $HISTORY_FILE -PathType Leaf)) { return "" }
-    $line = Get-Content $HISTORY_FILE -ErrorAction SilentlyContinue |
-        Where-Object { $_ -match '^LAST_PROJECT_PATH=' } | Select-Object -Last 1
-    if ([string]::IsNullOrWhiteSpace($line)) { return "" }
-    return $line -replace '^LAST_PROJECT_PATH=', ''
+    $env:PYTHONIOENCODING = "utf-8"
+    $out = @(& $script:PYTHON_EXE @script:PYTHON_PRE $HELPER --history last $HISTORY_FILE 2>$null)
+    if ($out.Count -eq 0) { return "" }
+    return "$($out[-1])"
 }
 
-# A celmappa visszairasa; a tobbi sor (az install.sh / install.ps1 sorai) marad.
 function Save-History {
     param([string]$Target)
-    try {
-        $lines = @()
-        if (Test-Path $HISTORY_FILE -PathType Leaf) {
-            $lines = @(Get-Content $HISTORY_FILE | Where-Object { $_ -notmatch '^LAST_PROJECT_PATH=' })
-        } else {
-            $lines = @("# AleSpec installation history - generated automatically, do not edit by hand.",
-                       "# The installer fills in the default target folder from this on the next run.")
-        }
-        $lines += "LAST_PROJECT_PATH=$Target"
-        $lines | Set-Content -Path $HISTORY_FILE -Encoding UTF8
-    } catch {
-        Write-Warn "Could not save the installation history ($HISTORY_FILE)."
-    }
+    $env:PYTHONIOENCODING = "utf-8"
+    & $script:PYTHON_EXE @script:PYTHON_PRE $HELPER --history add $HISTORY_FILE $Target | ForEach-Object { Write-Host $_ }
+    if ($LASTEXITCODE -ne 0) { Write-Warn "Could not save the installation history ($HISTORY_FILE)." }
 }
 
 function Select-Python {

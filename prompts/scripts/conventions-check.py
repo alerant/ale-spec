@@ -68,6 +68,7 @@ sys.dont_write_bytecode = True
 from lang_keys import fld, sec, ui  # noqa: E402
 from doc_parsers import (BOUND_FIELDS, CONVENTIONS_FORMAT, bound_error_line, bound_field_errors,  # noqa: E402
                          bound_field_value, format_marker, support_code_errors)
+from lang_keys import lang as keys_lang  # noqa: E402
 
 _HERE = Path(__file__).resolve().parent
 
@@ -267,6 +268,37 @@ def version_field(text):
     return None
 
 
+def _yes_no(yes):
+    hu = keys_lang() == "hu"
+    return ("igen" if hu else "yes") if yes else ("nem" if hu else "no")
+
+
+def deploy_lines(text):
+    """A `10`-es formátum tételei: a deploy- és a próba-állapot `undecided`
+    értéke → `not-needed — <indok>`; a hiányzó `Ciklusvégi dev-teszt` mező. [(tétel, sorindex)]."""
+    lines = text.split("\n")
+    rng = _section_range(lines, sec("cv_deploy"))
+    if not rng:
+        return []
+    out, state_line, has_cdt = [], None, False
+    pr = re.search(r"^\s*[-*]?\s*\*\*PR submission:\*\*[ \t]*`?yes", text, re.MULTILINE | re.IGNORECASE)
+    for i in range(*rng):
+        for key, reason in (("f_deploy_state", "rs_deploy_pr" if pr else "rs_deploy_local"),
+                            ("f_trial_deploy_status", "rs_trial_none")):
+            m = re.match(r"^\s*[-*]?\s*\*\*" + re.escape(fld(key)) + r":\*\*[ \t]*`?undecided\b", lines[i])
+            if m:
+                out.append(({"what": "deploy_undecided", "field": fld(key),
+                             "value": f"not-needed — {ui(reason)}"}, i))
+            if key == "f_deploy_state" and re.match(r"^\s*[-*]?\s*\*\*" + re.escape(fld(key)) + r":\*\*", lines[i]):
+                state_line = i
+        if re.match(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_cycle_dev_test")) + r":\*\*", lines[i]):
+            has_cdt = True
+    if not has_cdt and state_line is not None:
+        out.append(({"what": "cycle_dev_test", "field": fld("f_cycle_dev_test"), "value": _yes_no(False),
+                     "section": sec("cv_deploy")}, state_line))
+    return out
+
+
 def upgrade_items(text, plugins_dir=None):
     """A `7`-es és a `8`-as formátum tételei: a statikus tábla sorai (példány), a szakasz törlése; a
     `Tesztfájl-helyek` tábla `Prefix` oszlopa (kategóriánként a javasolt prefix — a teszt-leltár
@@ -308,6 +340,7 @@ def upgrade_items(text, plugins_dir=None):
     vf = version_field(text)
     if vf:
         items.append({"what": "version_table", "value": vf[1]})
+    items.extend(it for it, _i in deploy_lines(text))
     if marker is None or marker < CONVENTIONS_FORMAT:
         items.append({"what": "marker", "found": marker, "new": CONVENTIONS_FORMAT})
     return {"items": items, "format": marker, "section": found[:2] if found else None, "prefixes": prefixes}
@@ -358,7 +391,17 @@ def apply_upgrade(text, plan, root):
         lines[vf[0]:vf[0] + 1] = [f"| {fld('f_vs_module')} | {fld('f_workdir')} | {fld('f_version_sync_command')} |",
                                   "|---|---|---|", f"| — | — | {cell} |"]
         text = "\n".join(lines)
-    if plan["format"] is not None and plan["format"] >= CONVENTIONS_FORMAT - 2:
+    found = deploy_lines(text)
+    if found:
+        lines = text.split("\n")
+        for it, i in sorted(found, key=lambda x: -x[1]):
+            if it["what"] == "deploy_undecided":
+                lines[i] = f"**{it['field']}:** `{it['value']}`"
+            else:
+                k = i + 1
+                lines.insert(k, f"**{it['field']}:** {it['value']}")
+        text = "\n".join(lines)
+    if plan["format"] is not None and plan["format"] >= CONVENTIONS_FORMAT - 3:
         text = re.sub(r"(\*\*" + re.escape(fld("f_conventions_format")) + r":\*\*[ \t]*`?)\d+",
                       lambda m: m.group(1) + str(CONVENTIONS_FORMAT), text, count=1)
     return text
@@ -392,7 +435,7 @@ def cmd_upgrade(args):
         print(ui("cc_up_check", cmds="\n".join(f"  plugin-run.py --check {n}" for n in made)))
     if any(it["what"] == "migrate" for it in plan["items"]):
         print(ui("cc_up_migrate_next", path=LEGACY_INVENTORY))
-    if plan["format"] is not None and plan["format"] < CONVENTIONS_FORMAT - 2:
+    if plan["format"] is not None and plan["format"] < CONVENTIONS_FORMAT - 3:
         print(ui("cc_up_older", v=plan["format"]))
     return 0
 
@@ -412,6 +455,10 @@ def _upgrade_line(it):
         return ui("cc_up_workdir", table=it["table"], col=fld("f_workdir"))
     if it["what"] == "version_table":
         return ui("cc_up_version_table", field=fld("f_version_sync_command"), value=it["value"])
+    if it["what"] == "deploy_undecided":
+        return ui("cc_up_deploy_undecided", field=it["field"], value=it["value"])
+    if it["what"] == "cycle_dev_test":
+        return ui("cc_up_cycle_dev_test", section=it["section"], field=it["field"], value=it["value"])
     return ui("cc_up_marker", found=it["found"] if it["found"] is not None else "—", new=it["new"])
 
 
