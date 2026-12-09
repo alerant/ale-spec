@@ -35,7 +35,8 @@ NO_VCS = "## Git és branching konvenciók\n\n- **Verziókezelő:** NINCS verzi�
 ARCH = "## Architektúra\n\nnincs előírás\n\n"
 RM = ("## Review and merge\n\n- **PR submission:** {pr}\n- **SDD mode:** isolated\n"
       "- **Skip PR validation if unchanged:** {skip}\n\n")
-DEPLOY = ("## Deploy a teszt-környezetre\n\n**Deploy állapota:** `{dev}`\n\n### Próba-telepítés\n\n"
+DEPLOY = ("## Deploy a teszt-környezetre\n\n**Deploy állapota:** `{dev}`\n**Ciklusvégi dev-teszt:** {cdt}\n\n"
+          "### Próba-telepítés\n\n"
           "**Próba-telepítés állapota:** `{trial}`\n"
           "**Próba-telepítés módja:** {mode}\n\n"
           "## Telepítést érintő változások\n\n| Fajta | Minta | Miért |\n|---|---|---|\n"
@@ -52,10 +53,12 @@ REST = ("## Teszt-riportolás\n\nnincs előírás\n\n## Verziózás\n\n| Modul |
 
 def conventions(marker=True, vcs=True, arch=ARCH, pr="no", skip="no", dev="not-needed — nincs",
                 trial="not-needed — nincs", mode="—", https="nem — helyi", rest=REST, devval="`undecided`",
-                route="—"):
+                route="—", cdt=None):
+    # a `Ciklusvégi dev-teszt`: a `ready` mintákban `igen` (a régi viselkedés: a ciklusvég telepít), különben `nem`
+    cdt = cdt or ("igen" if str(dev).startswith("ready") else "nem")
     return ("# Projekt konvenciók\n\n" + (MARKER if marker else "") + (GIT if vcs else NO_VCS) + arch
             + RM.format(pr=pr, skip=skip) + DEPLOY.format(dev=dev, trial=trial, mode=mode, devval=devval,
-                                                          route=route)
+                                                          route=route, cdt=cdt)
             + TLS.format(https=https) + TESTS + rest)
 
 

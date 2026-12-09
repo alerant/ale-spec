@@ -797,7 +797,7 @@ def pending_drifts(cycle_path):
 
 def deploy_line():
     """A deploy-szakasz nem kész állapotai egy státusz-sorban: a dev deploy és a
-    próba-telepítés `undecided` / `needed` / `planned` állapota (a ciklusvég és a
+    próba-telepítés `needed` / `planned` állapota (a ciklusvég és a
     validálás ilyenkor kimondottan kihagyja), a pótlás parancsával; más állapotban None."""
     try:
         from doc_parsers import deploy_state

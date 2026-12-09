@@ -936,6 +936,7 @@ def deploy_state_main(conventions_path, allow_undecided=False):
     info = deploy_state(text)
     print(f"{fld('f_deploy_state')}: {info['state']}"
           + (f" — {info['reason']}" if info["reason"] else ""))
+    print(f"{fld('f_cycle_dev_test')}: {ui('rt_yes') if info['cycle_dev_test'] else ui('rt_no')}")
     if info["command"]:
         print(f"{fld('f_deploy_command')}: {info['command']}")
     if info["state"] == "ready":
@@ -1879,6 +1880,9 @@ def dev_deploy_decision(conventions_path, cycle, folder, repo="."):
         if info["state"] in DEPLOY_OPEN:
             reason += " — " + ui("dd_open_hint")
         return False, reason, info
+    if folder == "dev-test" and not info["cycle_dev_test"]:
+        # a PR nélküli ciklusvég csak `Ciklusvégi dev-teszt: igen` mellett telepít és dev-tesztel
+        return False, ui("dd_skip_cycle_dev_test", v1=fld("f_cycle_dev_test")), info
     return True, None, info
 
 
