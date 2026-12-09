@@ -696,22 +696,22 @@ def approved_drift_ids(cycle):
 # Egy olvasó, egy szabály: a `run-tests.py` (`dev-test` fázis, `--deploy-state`, `--sandbox`),
 # az `analyze-gate-check.py` (PH1, DA), a `validate-gate-check.py`, a `pr-round.py`, a
 # `cycle-status.py`, a belépő (`main-ahead-check.py`) és a ciklusvég ebből dönt.
-# Két állapot-mező, mindkettő ugyanazzal az öt angol literállal (fordítás nélkül, mint a
+# Két állapot-mező, mindkettő ugyanazzal a négy angol literállal (fordítás nélkül, mint a
 # `PR submission` értékei): a valódi dev deployé (`Deploy állapota`) és a próba-telepítésé
-# (`Próba-telepítés állapota`) — a kettő eltérhet.
-#   `undecided`              még nem tudjuk, lesz-e
+# (`Próba-telepítés állapota`) — a kettő eltérhet. Az alapérték mindkettőnél `not-needed — <indok>`
+# (az `undecided` megszűnt, a régi értéket a `10`-es formátum-lépés vezeti át).
 #   `not-needed — <indok>`   nem kell
 #   `needed`                 kell, de a módja még nincs kitalálva
 #   `planned`                tudjuk, hogyan, még nincs megvalósítva (a megépítő ciklus tölti ki)
 #   `ready`                  kész (a dev deploynál valós parancs, health-check, visszaállító parancs)
 # A próba-telepítés módja külön mező (`Próba-telepítés módja`): `sandbox` · `local-cluster`,
-# `undecided` / `not-needed` / `needed` állapotnál `—`. A hiányzó mező nem következtetés
+# `not-needed` / `needed` állapotnál `—`. A hiányzó mező nem következtetés
 # tárgya: hiba, a pótlás parancsával.
 
 UNDECIDED = "undecided"
-DEPLOY_VALUES = ("undecided", "not-needed", "needed", "planned", "ready")
+DEPLOY_VALUES = ("not-needed", "needed", "planned", "ready")
 # A nem kész állapotok: a `02` ezekre figyelmeztet, a ciklusvég és a validálás kihagyja.
-DEPLOY_OPEN = ("undecided", "needed", "planned")
+DEPLOY_OPEN = ("needed", "planned")
 TRIAL_MODES = ("sandbox", "local-cluster")
 _FIELD_HINT_RE = re.compile(r"\s*_\(.*\)_\s*$")
 
@@ -748,7 +748,7 @@ def _deploy_value(body, key, errors, setup_cmd="/as-project-setup deploy"):
                          cmd=setup_cmd))
         return UNDECIDED, "", raw
     if word == "not-needed" and not reason:
-        errors.append(ui("dp_c061", v1=fld(key), v2="not-needed", v3=UNDECIDED, cmd=setup_cmd))
+        errors.append(ui("dp_c061", v1=fld(key), v2="not-needed", v3="needed", cmd=setup_cmd))
     return word, reason, raw
 
 
@@ -820,6 +820,10 @@ def deploy_state(conventions_text):
                    if v in DEPLOY_OPEN]
     if state == "ready" and conditions["declared"] and conditions["dev_deploy"] == UNDECIDED:
         open_fields.append((fld("f_dev_deploy_validate"), UNDECIDED))
+    cycle_dev_test = _cycle_dev_test(body or "")
+    if cycle_dev_test and state != "ready":
+        errors.append(ui("dp_cycle_dev_test_not_ready", v1=fld("f_cycle_dev_test"), v2=fld("f_deploy_state"),
+                         state=state))
     return {"state": state, "reason": reason, "command": command if state == "ready" else None,
             "declared": raw is not None, "errors": errors,
             "tag": tag, "registry": registry,
@@ -833,7 +837,18 @@ def deploy_state(conventions_text):
             "package_smoke_none": smoke if smoke_reasoned else None,
             "deploy_files": deploy_files, "conditions": conditions,
             "trial_status": trial, "trial_reason": trial_reason, "trial_mode": trial_mode,
-            "trial_target": trial_target, "open": open_fields}
+            "trial_target": trial_target, "open": open_fields,
+            "cycle_dev_test": cycle_dev_test, "cycle_dev_test_run": cycle_dev_test and state == "ready"}
+
+
+def _cycle_dev_test(body):
+    """A `Ciklusvégi dev-teszt` mező: igaz, ha `igen` / `yes`. Hiányzó mező = `nem`
+    (a régi formátumot a formátum-kapu állítja meg, nem ez)."""
+    raw = _literal_field(body, "f_cycle_dev_test")
+    if not raw:
+        return False
+    w = re.match(r"([\wáéíóöőúüű]+)", raw, re.IGNORECASE)
+    return bool(w) and w.group(1).lower() in YES_WORDS
 
 
 def _trial_deploy(body):
@@ -856,7 +871,7 @@ def _trial_deploy(body):
     if status in ("ready", "planned") and mode is None and raw_mode is not None:
         errors.append(ui("dp_trial_mode_missing", v1=fld("f_trial_deploy_status"), v2=status,
                          v3=fld("f_trial_deploy_mode"), v4=" · ".join(f"`{v}`" for v in TRIAL_MODES)))
-    if status in ("undecided", "not-needed", "needed") and mode is not None:
+    if status in ("not-needed", "needed") and mode is not None:
         errors.append(ui("dp_trial_mode_conflict", v1=fld("f_trial_deploy_status"), v2=status,
                          v3=fld("f_trial_deploy_mode"), v4=mode))
     return status, reason, mode, errors
@@ -1861,7 +1876,9 @@ _FORMAT_LABELS = ("Konvenciók formátuma", "Conventions format")
 # létre, és törli a szakaszt).
 # `9` — a futtatási és a riport-tábla `Munkakönyvtár` oszlopa, a verzió-szinkron kis táblája (modul ·
 # munkakönyvtár · parancs) a mező helyén, a `planned — <parancs>` sor.
-CONVENTIONS_FORMAT = 9
+# `10` — a `Ciklusvégi dev-teszt` mező (`nem` alapértékkel); a deploy- és a próba-állapot `undecided` értéke
+# megszűnt (`not-needed — <indok>` lesz belőle); a frissítés soronként átírható táblát kérdez.
+CONVENTIONS_FORMAT = 10
 
 # A félkész `conventions.md` állapotmezője — mindig angolul, a projekt nyelvétől függetlenül: egy
 # üres projektben a plugin-beállítás (`./alespec plugin setup <kód>`) hozza létre a fájlt
@@ -2075,6 +2092,7 @@ BOUND_FIELDS = {
                             "deploy", "split"),
     "dev-deploy-route": ("strict", "cv_deploy_conditions", "f_dev_deploy_route", DEV_DEPLOY_ROUTES, False,
                          "deploy", None),
+    "cycle-dev-test": ("own", "cv_deploy", "f_cycle_dev_test", YES_WORDS + NO_WORDS, False, "deploy", "word"),
     "https-everywhere": ("own", "cv_tls", "f_https_everywhere", YES_WORDS + NO_WORDS + (UNDECIDED,), False,
                          "https", "word"),
 }

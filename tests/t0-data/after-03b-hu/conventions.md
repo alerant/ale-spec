@@ -1,6 +1,6 @@
 # Projekt konvenciók
 
-**Konvenciók formátuma:** 9
+**Konvenciók formátuma:** 10
 
 _A fenti sor gépi jelölő: a keret ebből ismeri fel, hogy ez a fájl a mai formátumban áll. Ne írd át kézzel; egy régebbi formátumot a `/as-project-setup frissítés` vezet át. A nem-mag mezők értéke lehet `undecided` (angol literál, fordítás nélkül): még nincs eldöntve — a fázis, amelynek a mező kell, megáll rajta, és a pótlás parancsát adja (`/as-project-setup <szakasz>`)._
 

@@ -621,7 +621,7 @@ def _doctor_secrets(ctx):
         return Result("fail", err)
     r = alespec(ctx, root, "doctor")
     expect(r, 0, "Python", "claude: telepítve", "nincs conventions.md", "Ép", problems=problems, label="friss")
-    (root / "conventions.md").write_text(conventions().replace("**Konvenciók formátuma:** 9",
+    (root / "conventions.md").write_text(conventions().replace("**Konvenciók formátuma:** 10",
                                                                "**Konvenciók formátuma:** 5"), encoding="utf-8")
     r = alespec(ctx, root, "doctor")
     expect(r, 1, "a conventions.md formátuma régi: 5", "/as-project-setup frissítés", problems=problems,
@@ -703,7 +703,7 @@ SETUP_SHEET = {
     "architecture": "none — egyetlen modul", "ref_lld": "docs/lld.md", "ref_hld": "ok", "ref_api": "ok",
     "ref_api_guideline": "ok", "ref_db": "ok", "ref_external": "ok", "ref_kb": "ok", "ref_confluence": "ok",
     "test_conventions": "not-yet — a csapat később adja meg", "report": "undecided", "pr_submission": "ok",
-    "skip_pr_validation": "ok", "deploy_state": "ok", "trial_state": "ok", "https": "ok", "local_tls": "ok",
+    "skip_pr_validation": "ok", "deploy_state": "ok", "cycle_dev_test": "ok", "trial_state": "ok", "https": "ok", "local_tls": "ok",
     "issue_target": "undecided", "version": "ok", "version_sync": "ok", "gitignore_test_runs": "ok",
     "deploy_conditions": "ok", "dev_deploy_validate": "ok", "support_code": "ok"}
 
@@ -776,7 +776,7 @@ def _setup_engine(ctx):
     expect(r, 0, "conventions.md", problems=problems, label="render")
     conv = (root / "conventions.md").read_text(encoding="utf-8") if (root / "conventions.md").is_file() else ""
     for needle in ("Egy kis demó szolgáltatás.", "**LLD (Low Level Design):** docs/lld.md",
-                   "**Deploy állapota:** `undecided`", "| unit | gyors | — | `python3 -c pass` |",
+                   "**Deploy állapota:** `not-needed — ", "**Ciklusvégi dev-teszt:** nem", "| unit | gyors | — | `python3 -c pass` |",
                    "nincs előírás — egyetlen modul"):
         if needle not in conv:
             problems.append(f"a renderelt conventions.md-ből hiányzik: {needle}")
@@ -787,7 +787,9 @@ def _setup_engine(ctx):
     r = alespec(ctx, root, "setup-engine", "check")
     expect(r, 0, "A minőségi ellenőrzés zöld", problems=problems, label="check")
     r = alespec(ctx, root, "setup-engine", "finish")
-    expect(r, 0, "Commitolva", "/as-project-setup deploy", problems=problems, label="finish")
+    expect(r, 0, "Commitolva", problems=problems, label="finish")
+    if "/as-project-setup deploy" in r.stdout:
+        problems.append("a finish nyitott deploy-állapotot jelez, pedig az alap `not-needed` (L37-D23)")
     branch = git(root, "branch", "--show-current").stdout.strip()
     if branch != "feature/project-setup":
         problems.append(f"a finish nem a beállítás ágán commitolt: {branch}")
@@ -804,7 +806,8 @@ def _setup_engine(ctx):
     except (ValueError, KeyError):
         problems.append(f"a szakasz-mód kimenete nem JSON: {r.stdout[:120]}")
     for qid, val in (("deploy_state", "not-needed — nincs telepítés"), ("trial_state", "not-needed — nincs"),
-                     ("deploy_conditions", "none"), ("dev_deploy_validate", "no — nincs dev-környezet")):
+                     ("cycle_dev_test", "nem"), ("deploy_conditions", "none"),
+                     ("dev_deploy_validate", "no — nincs dev-környezet")):
         alespec(ctx, root, "setup-engine", "answer", qid, val)
     r = alespec(ctx, root, "setup-engine", "next")
     expect(r, 0, "Minden kérdés megválaszolva", problems=problems, label="szakasz vége")
@@ -817,17 +820,35 @@ def _setup_engine(ctx):
     expect(r, 0, "Commitolva", problems=problems, label="szakasz finish")
     if git(root, "log", "-1", "--format=%s").stdout.strip() != "chore: project setup — deploy":
         problems.append("a szakasz-mód finish-e nem commitolt (vagy nem a szakasz üzenetével)")
-    # a frissítés: régi formátum-jelölő → upgrade
-    (root / "conventions.md").write_text(conv.replace("**Konvenciók formátuma:** 9", "**Konvenciók formátuma:** 8"),
+    # a frissítés: régi formátum-jelölő → upgrade; a `9`-es alak: `undecided` próba-állapot, a dev-teszt mező nélkül
+    # (improve-list37 `L37-D28`: a négy soronként átírható sor, a mostani érték az ajánlás)
+    if "**Ciklusvégi dev-teszt:** nem" not in conv:
+        problems.append("a szakasz-mód nem írta a `Ciklusvégi dev-teszt` mezőt")
+    old = re.sub(r"\*\*Ciklusvégi dev-teszt:\*\*[^\n]*\n", "", conv)
+    old = re.sub(r"(\*\*Próba-telepítés állapota:\*\*) `[^`]*`", r"\1 `undecided`", old)
+    (root / "conventions.md").write_text(old.replace("**Konvenciók formátuma:** 10", "**Konvenciók formátuma:** 9"),
                                          encoding="utf-8")
     git(root, "commit", "-q", "-am", "régi formátum")
     r = alespec(ctx, root, "setup-engine", "next", "--update")
-    expect(r, 0, "[upgrade]", problems=problems, label="update")
+    expect(r, 0, "[deploy_state]", problems=problems, label="update")
+    expect(r, 0, "a mostani érték: not-needed — nincs telepítés", problems=problems, label="update ajánlás")
+    r = alespec(ctx, root, "setup-engine", "table")
+    for want in ("Ciklusvégi dev-teszt: nem", "Próba-telepítés", "HTTPS"):
+        if want not in r.stdout:
+            problems.append(f"a frissítés táblájából hiányzik: {want!r}")
+    for qid in ("deploy_state", "cycle_dev_test", "trial_state", "https"):
+        alespec(ctx, root, "setup-engine", "answer", qid, "ok")
     r = alespec(ctx, root, "setup-engine", "answer", "upgrade", "yes")
     r = alespec(ctx, root, "setup-engine", "render")
     expect(r, 0, "upgrade --apply", problems=problems, label="update render")
-    if "**Konvenciók formátuma:** 9" not in (root / "conventions.md").read_text(encoding="utf-8"):
+    upd = (root / "conventions.md").read_text(encoding="utf-8")
+    if "**Konvenciók formátuma:** 10" not in upd:
         problems.append("a frissítés nem vitte a jelölőt a mai formátumra")
+    for want in ("**Ciklusvégi dev-teszt:** nem", "**Próba-telepítés állapota:** `not-needed — a ciklus nem próbálja ki",
+                 "**HTTPS mindenhol:** nem — helyi fejlesztésnél a http elfogadott",
+                 "**Deploy állapota:** `not-needed — nincs telepítés`"):
+        if upd.count(want) != 1:
+            problems.append(f"a frissítés után nem pontosan egyszer áll: {want!r}")
     r = alespec(ctx, root, "setup-engine", "finish")
     expect(r, 0, "Commitolva", problems=problems, label="update finish")
     if git(root, "log", "-1", "--format=%s").stdout.strip() != "chore: project setup — update":
@@ -1477,7 +1498,7 @@ def _plugin_conventions_keep(ctx):
     if err:
         return Result("fail", err)
     lld = "https://x.atlassian.net/wiki/spaces/D/pages/1/LLD"
-    conv = ("# Projekt konvenciók\n\n**Konvenciók formátuma:** 9\n\n## Projekt referenciák\n\n"
+    conv = ("# Projekt konvenciók\n\n**Konvenciók formátuma:** 10\n\n## Projekt referenciák\n\n"
             f"- **LLD (Low Level Design):** {lld} — az időszolgáltatás terve, a `design-input` olvassa.\n"
             "- **HLD (High Level Design):** nincs\n\n## Más\n\nszöveg\n\n")
     path = root / "conventions.md"

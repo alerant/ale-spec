@@ -27,7 +27,7 @@ GIT_ENV = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAM
 
 # ── a minta-`conventions.md` darabjai ────────────────────────────────────────
 
-MARKER = "**Konvenciók formátuma:** 9\n\n"
+MARKER = "**Konvenciók formátuma:** 10\n\n"
 GIT = "## Git és branching konvenciók\n\n- **Verziókezelő:** git\n- **Fő branch:** `main`\n" \
       "- **Branch-elnevezési stratégia (BD8):** `feature/cycle-NN-<name>`\n\n"
 NO_VCS = "## Git és branching konvenciók\n\n- **Verziókezelő:** NINCS verziókezelő (se GIT, se más), " \
@@ -3986,12 +3986,12 @@ def _cc_upgrade(ctx):
     conv = set_marker(conventions(), 7) + old
     (root / "conventions.md").write_text(conv, encoding="utf-8")
     r = script(ctx, "conventions-check.py", "upgrade", "--conventions", "conventions.md", cwd=root)
-    expect(r, 1, "7 → 9", "02-lint", "03-type-check", "`plugin:` sor", problems=problems, label="a tételek")
+    expect(r, 1, "7 → 10", "02-lint", "03-type-check", "`plugin:` sor", problems=problems, label="a tételek")
     r = script(ctx, "conventions-check.py", "upgrade", "--apply", "--conventions", "conventions.md", cwd=root)
     expect(r, 0, "plugin-run.py --check 02-lint", problems=problems, label="--apply")
     text = (root / "conventions.md").read_text(encoding="utf-8")
-    if "**Konvenciók formátuma:** 9" not in text or "Statikus és biztonsági" in text or "## Kockázatok" not in text:
-        problems.append("az átvezetés után: a jelölő nem 9, a szakasz maradt, vagy a következő szakasz sérült")
+    if "**Konvenciók formátuma:** 10" not in text or "Statikus és biztonsági" in text or "## Kockázatok" not in text:
+        problems.append("az átvezetés után: a jelölő nem 10, a szakasz maradt, vagy a következő szakasz sérült")
     for name, cmd, prio in (("02-lint", "echo lint > {out_dir}/lint.txt", 10), ("03-type-check", "true", 20)):
         cfg_path = root / ".alespec-plugins" / name / "config.json"
         cfg = json.loads(cfg_path.read_text(encoding="utf-8")) if cfg_path.is_file() else {}
@@ -4003,7 +4003,7 @@ def _cc_upgrade(ctx):
     r = script(ctx, "conventions-check.py", "values", "--conventions", "conventions.md", cwd=root)
     expect(r, 0, problems=problems, label="values az átvezetés után")
     r = script(ctx, "conventions-check.py", "upgrade", "--conventions", "conventions.md", cwd=root)
-    expect(r, 0, "már a `9` formátumban", problems=problems, label="második futás")
+    expect(r, 0, "már a `10` formátumban", problems=problems, label="második futás")
     git(root, "init", "-q", "-b", "main")
     git(root, "add", "-A")
     git(root, "commit", "-q", "-m", "init")
@@ -4020,7 +4020,7 @@ def _cc_upgrade(ctx):
     r = script(ctx, "conventions-check.py", "upgrade", "--apply", "--conventions", "conventions.md", cwd=root2)
     expect(r, 0, problems=problems, label="üres tábla --apply")
     text = (root2 / "conventions.md").read_text(encoding="utf-8")
-    if "Statikus és biztonsági" in text or (root2 / ".alespec-plugins").exists() or "formátuma:** 9" not in text:
+    if "Statikus és biztonsági" in text or (root2 / ".alespec-plugins").exists() or "formátuma:** 10" not in text:
         problems.append("üres táblánál: nem csak a szakasz törlődött (és a jelölő)")
     root = project(ctx, set_marker(conventions(), 6))
     r = script(ctx, "main-ahead-check.py", "--skill", "as-write-spec", cwd=root)
@@ -4049,18 +4049,18 @@ def _cc_upgrade_prefix(ctx):
                                          encoding="utf-8")
     r = script(ctx, "conventions-check.py", "upgrade", "--conventions", "conventions.md", cwd=root)
     expect(r, 1, "`unit` → `U`", "`ui` → `UI`", "`e2e-dev` → `E2E-DEV`", "`manual` → `M`", "`coverage` → `—`",
-           "test-description.md", "7 → 9", problems=problems, label="a tételek")
+           "test-description.md", "7 → 10", problems=problems, label="a tételek")
     r = script(ctx, "conventions-check.py", "upgrade", "--apply", "--conventions", "conventions.md", cwd=root)
     expect(r, 0, "test-inventory-check.py --migrate", problems=problems, label="--apply")
     text = (root / "conventions.md").read_text(encoding="utf-8")
-    for want in ("**Konvenciók formátuma:** 9", "| Kategória | Glob | Prefix |", "|---|---|---|",
+    for want in ("**Konvenciók formátuma:** 10", "| Kategória | Glob | Prefix |", "|---|---|---|",
                  "| unit | `test/unit/**` | `U` |", "| e2e-dev | `test/e2e/**` | `E2E-DEV` |", "| manual | — | `M` |",
                  "| coverage | — | — |", "## Kockázatok"):
         if want not in text:
             problems.append(f"az átvezetés után hiányzik: {want!r}")
     (root / "docs-generated" / "test-description.md").unlink()
     r = script(ctx, "conventions-check.py", "upgrade", "--conventions", "conventions.md", cwd=root)
-    expect(r, 0, "már a `9` formátumban", problems=problems, label="második futás")
+    expect(r, 0, "már a `10` formátumban", problems=problems, label="második futás")
     return done(ctx, problems)
 
 def _mac_suspended(vcs):
@@ -4091,10 +4091,10 @@ def _mac_undecided(ctx):
 
 
 def _mac_deploy_warning(ctx):
-    root = project(ctx, conventions(dev="needed", trial="undecided"))
+    root = project(ctx, conventions(dev="needed", trial="needed"))
     problems = []
     r = script(ctx, "main-ahead-check.py", "--skill", "as-write-spec", cwd=root)
-    expect(r, 0, "⚠", "Deploy állapota: needed", "Próba-telepítés állapota: undecided",
+    expect(r, 0, "⚠", "Deploy állapota: needed", "Próba-telepítés állapota: needed",
            "/as-project-setup deploy", "Javaslat", problems=problems, label="write-spec")
     return done(ctx, problems)
 
@@ -4621,12 +4621,15 @@ def _mac_format_only(ctx):
     r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
     expect(r, 1, "régi formátumú", "`8`", "/as-project-setup frissítés", problems=problems, label="jelölő 8")
     (root / "conventions.md").write_text(set_marker(base, 9), encoding="utf-8")
+    r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
+    expect(r, 1, "régi formátumú", "`9`", "/as-project-setup frissítés", problems=problems, label="jelölő 9")
+    (root / "conventions.md").write_text(set_marker(base, 10), encoding="utf-8")
     git(root, "switch", "-q", "main")
     git(root, "commit", "-q", "--allow-empty", "-m", "előre")
     git(root, "push", "-q", "origin", "main")
     git(root, "switch", "-q", "feature/cycle-01-x")
     r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
-    expect(r, 0, "9", problems=problems, label="jelölő 9, előrement fő ág, undecided mező")
+    expect(r, 0, "10", problems=problems, label="jelölő 10, előrement fő ág, undecided mező")
     (root / "conventions.md").unlink()
     r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
     expect(r, 2, "conventions.md", problems=problems, label="conventions.md nélkül")
@@ -6197,7 +6200,7 @@ def _pcm_request_file(ctx):
 
 # ── alespec-issue — az ügyféladat-szűrés (`scan --strict`, a `send` kapuja) ───
 
-ISSUE_CONV = ("# K\n\n**Konvenciók formátuma:** 9\n\n## Ale-spec hibajelentés\n\n"
+ISSUE_CONV = ("# K\n\n**Konvenciók formátuma:** 10\n\n## Ale-spec hibajelentés\n\n"
               "**Hibajelentés célja:** `{target}`\n**Projekt-kód:** PRJ-42\n{terms}"
               "**Hibajelentés parancs:** cp {{file}} ../sent-issue.md\n")
 ISSUE_FULL = ("# A keret elakadt az apps/acme-bank/login modulon\n\n**Érintett ciklus:** cycle-03-login\n"
