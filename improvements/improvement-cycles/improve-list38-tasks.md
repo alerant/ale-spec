@@ -22,33 +22,54 @@
 - [x] `Q11` — a kör végi teszt → célzott futás, a ciklus-próbáról a Felhasználó dönt
 - [x] `Q12` — a teszt-LLD → minden ciklus-próbánál felajánljuk; ciklusok és lépések: a Felhasználó dönt
 - [x] a négy issue `in-progress` címkéje és megjegyzése (2026-12-09, a Felhasználó jóváhagyásával)
-- [ ] validálás (`/asdev-validate-improvement improve-list38`)
+- [x] `Q13` — a referencia-jegyzék a célzott futásban → A, 5 perces küszöb
+- [x] validálás (`/asdev-validate-improvement improve-list38`, 22 megállapítás átvezetve)
 
 ## C. Végrehajtás
 
 - [ ] `P13` — célzott keret-teszt, a ciklus-próba kérdése
+  - [ ] elfogadási próba: `E23`, `E24`, `E25`, `E34`
 - [ ] `P5` — a gyakorló elfogadás közös függvénye és a rács-teszt
+  - [ ] elfogadási próba: `E9`, `E10`
 - [ ] `P1` — a `⟂` szabály és a `T7` jelzés
+  - [ ] elfogadási próba: `E1`, `E2`
 - [ ] `P2` — gyakorló `05` egy kör, az olvasók
+  - [ ] elfogadási próba: `E3`, `E4`, `E14`
 - [ ] `P10` — gyakorló tervezési kapuk: lenyomat, kétszintű profil
+  - [ ] elfogadási próba: `E16`, `E17`
 - [ ] `P11` — a telepítő előfeltétel-ellenőrzése
+  - [ ] elfogadási próba: `E18`, `E19`
 - [ ] `P3` — `input-from-next.py`, `NX6`
+  - [ ] elfogadási próba: `E5`, `E7`
 - [ ] `P4` — a visszaküldés szabálya; gyakorló módban nincs visszaküldés
+  - [ ] elfogadási próba: `E6`
 - [ ] `P6` — a megállt gyakorló validálás lezárása
+  - [ ] elfogadási próba: `E8`, `E15`, `E35`
 - [ ] `P7` — a `03b` belépője
+  - [ ] elfogadási próba: `E11`
 - [ ] `P16` — `#21`: a TLS-kapu nem olvassa a `Sources`-linkeket
+  - [ ] elfogadási próba: `E29`
 - [ ] `P17` — `#22`: az építő ciklus build-fogyasztói leltára, `BC1`
+  - [ ] elfogadási próba: `E30`
 - [ ] `P18` — `#20`: a `03b` száraz kapu-futása, a kérésfájl, „KAPU ZÖLD”
+  - [ ] elfogadási próba: `E31`
 - [ ] `P19` — `#16`: a `cycle-status` tud a ciklus ágáról
+  - [ ] elfogadási próba: `E32`
 - [ ] `P20` — kötelező dokumentáció: `doc-check`, `can-implement`, `can-merge`
+  - [ ] elfogadási próba: `E33`
 - [ ] `P12` — angol asdev eszköz és keret-teszt
+  - [ ] elfogadási próba: `E21`, `E22`
 - [ ] `P14` — a teszt-LLD az asdev eszközben
+  - [ ] elfogadási próba: `E26`
 - [ ] `P15` — az `asdev-cycle-trial` skill (az `alerant/ale-spec-test` repóval)
+  - [ ] elfogadási próba: `E27`, `E28`
 - [ ] `P9` — meta-prompt, záró célzott keret-teszt
+  - [ ] elfogadási próba: `E12`
 - [ ] ciklus-próba 1 (`E13`): Copilot, rendes telepítés, az LLD 1. ciklusa → PR, elfogadás, `/as-finish-pr`, visszagyalulás
 - [ ] ciklus-próba 2 (`E13`): Copilot, gyakorló telepítés, ugyanez
 - [ ] natív Windows-próba (`E20`, a Felhasználóval)
 
 ## D. Beolvasztás
 
+- [ ] a négy issue zárása (`improvement-gate.py issues`, megerősítéssel, `completed`, a merge SHA-val; a `#20` megjegyzése: az (1) ok a list37-ben megoldódott) — `L38-D33`
 - [ ] merge a `main`-be, `chore: improvement-status`, kiadási döntés

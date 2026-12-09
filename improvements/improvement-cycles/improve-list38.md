@@ -1,6 +1,6 @@
 # `list38` — a párhuzamos task-jelölés valóban megjelenik; gyakorló módban az elemzés egy kör után, a megállt validálás kérdéssel továbbenged; a visszaküldési pingpong gépiesen lehetetlen; a list37 maradékai
 
-> **Állapot:** `Specifikáció alatt` (2026-12-09) — felvéve a `brainstorm: 18` munkafájlból; a hét kérdés lezárva
+> **Állapot:** `Végrehajtásra kész` (2026-12-09) — validálva: 22 megállapítás átvezetve, a tizenhárom kérdés lezárva
 > **Branch:** `improve-list38`
 > **Forrás:** https://github.com/alerant/ale-spec/issues/16, https://github.com/alerant/ale-spec/issues/20, https://github.com/alerant/ale-spec/issues/21, https://github.com/alerant/ale-spec/issues/22
 >
@@ -139,7 +139,7 @@
   kapu. A `03b` belépője a `03a` záró mérését, a `04` belépője a `03b` záró mérését ismétli — változatlan dokumentumon
   ugyanazzal az eredménnyel.
 - A gyakorló profil (`analyze-gate-check.py:4790–4829`, `TRAINING_SKIPPED`, list37) 28 szabálykódot hagy ki; a blokkoló
-  (`f.add`) kódokból (87) gyakorló módban is **60** blokkol (ebből 10 a `05` riportjának `RC` kapuja). A megmaradók egy
+  (`f.add`) kódokból (86) gyakorló módban is **59** blokkol (ebből 10 a `05` riportjának `RC` kapuja). A megmaradók egy
   része nem olyan szerkezetet véd, amelyen egy későbbi script elakadna, hanem terv-minőséget (pl. `C5`–`C7`, `DA1`–`DA4`,
   `HT1`, `EV1`–`EV5`, `FT1`, `A1`/`A2`) — ezeken a gyakorló fázis „javít → újrafuttat” körökbe kerül.
 
@@ -147,7 +147,7 @@
 
 - **Python** — `install.sh:1836` `check_python`: a `main` első lépése (`:1850`, a `parse_args` után); a `python3`-at
   lefuttatja, legalább 3.9-et kér, különben angol üzenettel `exit 1`. Az `install.ps1` a választott parancsot próbálja
-  (`py -3` → `python` → `python3`, `:161–163`). T1: `T1-062`, `T1-063` (`tests/bats/install.bats:532`, `:550`).
+  (`py -3` → `python` → `python3`, `:1885`). T1: `T1-062`, `T1-063` (`tests/bats/install.bats:532`, `:550`).
 - **Ami nincs ellenőrizve:** a `git` megléte és verziója (az `install.sh:784` és az `install.ps1:884` csak a szolgáltató
   felismeréséhez nézi, hiánya esetén csendben kihagyja; a scriptek 13 helyen hívnak `git switch`-et → legalább git 2.23
   kell); a választott ágens parancsa (`claude`, `copilot`, `codex`, `cursor-agent` — csak az `agy` létét nézi a
@@ -286,11 +286,10 @@ Mindegyik egy projekt saját elemzése (nem javítás); a mai `improve-list38` �
   sort: `<!-- nx: <küldő>→<cél> köteg=<n> -->`), `close --cycle --id <azonosító> --note <szöveg>` (a fogadó lezárása),
   `check` (a korlát és az érvényesség, a kapu ezt hívja modulként), `status` (kötegek páronként). Minden szöveg a `ui`
   táblából. A `REQUIRED_SCRIPT_CASES`-be kerül.
-- **`L38-D8` — kemény korlát.** A script a fájl gépi soraiból számol, nem a modell: küldő → célfázis páronként a második
-  **második** köteg után (`Q3` → A: páronként legfeljebb két köteg — az első, és a célfázis javítása utáni egy újabb) a
-  harmadik `add` → `exit 1`, és kiírja a kiutat (*„dönts feltevéssel, a
+- **`L38-D8` — kemény korlát.** A script a fájl gépi soraiból számol, nem a modell: küldő → célfázis páronként legfeljebb két köteg
+  (`Q3` → A: az első, és a célfázis javítása utáni egy újabb): a harmadik `add` → `exit 1`, és kiírja a kiutat (*„dönts feltevéssel, a
   döntés a saját `*-questions.md`-be lezárt kérdésként kerül; vagy tegyél fel a felhasználónak egy kérdést ajánlással”*).
-  Ugyanaz a köteg-sorszám nem nyitható újra, amíg az előző köteg nyitott tétele áll (`exit 1`).
+  Új köteg csak akkor nyitható, ha az előző köteg minden tétele lezárt (`close`) — különben `exit 1`.
 - **`L38-D9` — a kapu elutasítja a kézzel írt tételt (`NX6`).** `analyze-gate-check.py`: egy `*-input-from-next.md` tétel
   gépi sor nélkül → `Must fix`, a javító paranccsal (*a tételt az `input-from-next.py add` írja*). A `doc_parsers.
   open_send_back_items` a gépi sort is visszaadja (`batch`, `pair`). Régi, gépi sor nélküli nyitott tételt nem tűrünk el
@@ -329,10 +328,12 @@ Mindegyik egy projekt saját elemzése (nem javítás); a mai `improve-list38` �
   nem blokk. **Ez a mai, körkorlát utáni elfogadás rését is zárja** (2.4: a `validated()` és a `_green_round()` ma sem látja).
 - **`L38-D15` — lezárt állapot.** Igen után a tervezési dokumentumok `<status:done>` (mint a mai gyakorló elfogadásnál), a
   `cycle-status.md` kimondja: *„lezárva gyakorló elfogadással (a validálás megállt)”* (új `ui` kulcs).
-- **`L38-D16` — rács-teszt.** T0 eset: felsorolja a `prompts/scripts/` alatti scripteket, amelyek a validálás ítéletét
-  olvassák (`round_report.closed_rounds` / `last_closed_round` / `report_path(…, "validate")` hívók), és bukik, ha egy
-  közülük nem a `training_banner.training_accepted`-et hívja, vagy ha bárhol újra megjelenik egy saját `training-accept.py`
-  betöltő.
+- **`L38-D16` — olvasó-leltár teszt.** T0 eset: felsorolja a `prompts/scripts/` alatti scripteket, amelyek a `validate` /
+  `dev-test` / `pr-validate` ítéletéből döntenek (`round_report.closed_rounds` / `report_path(…)` hívók és a saját
+  `last_closed_round` — ma `training-accept.py:43` és `pr-round.py:134`), és bukik, ha egy közülük nem a
+  `training_banner.training_accepted`-et hívja, vagy ha bárhol újra megjelenik egy saját `training-accept.py` betöltő. A
+  próba egy megnevezett kivétel-listát enged, indokkal: `round_report.py` (a definíció), `training-accept.py` (a rekord
+  írója), `contract-guard.py` (a szerződés-őr — a `:352–355` a review-azonosítókat veti össze, nem ítél).
 
 **A list37 maradékai**
 
@@ -342,7 +343,8 @@ Mindegyik egy projekt saját elemzése (nem javítás); a mai `improve-list38` �
   terv-írás közbeni kis résnél (lezárt kérdés a `plan-questions.md` / `spec-questions.md`-ben, `helyben javítva a 03b-ben`),
   utána újra `--plan-code-only`; ha van köztük érdemi (új termelő `[P-…]`, architektúra, új vagy elhagyott követelmény), a
   visszaküldés marad — immár az `input-from-next.py`-on át. A gyakorló `03b` (`training/03b-write-test-plan.md:107`)
-  ugyanígy, kérdés nélkül (a modell dönt).
+  a kis rést kérdés nélkül javítja helyben; az érdemi tételről a `shared/training-decisions.md` szerint dönt, feltevésként,
+  `<status:training_model_decision>`-nel a `plan-questions.md`-ben — visszaküldés nélkül (`L38-D10`).
 - **`L38-D18` — a kör ciklus-próbái: két teljes ciklus Copilottal, az `asdev-cycle-trial`-lal (`Q6` → A; a
   Felhasználó megállapodása, 2026-12-09, a `L38-D28` után átírva).** A kör végén, a zöld célzott futás után, az
   `alerant/ale-spec-test` repón, **csak `copilot`-tal** (más ágens nem kell), az LLD 1. ciklusával (Core), pluginek nélkül
@@ -374,16 +376,20 @@ traingin-modban egyszerűsítve”)**
 
 - **`L38-D21` — ugyanaz a mérés nem fut kétszer (`Q8` → A).** Gyakorló telepítésben az `analyze-gate-check.py` egy
   `PASS` futás után a ciklus mappájába írja a mért dokumentumok lenyomatát (a mód, a `spec.md` / `plan.md` / `tasks.md`
-  sha256-ja, a kapu-script verziója; `analyze/gate-stamp.json`). A következő hívás ugyanabban a módban vagy szűkebb
-  módban, bájtra azonos dokumentumokon nem mér újra: egy sort ír (*a <fázis> záró mérése érvényes, a dokumentumok nem
+  sha256-ja, a kapu-script verziója; `analyze/gate-stamp.json`). **A lenyomat a dokumentum törzséből készül, a fejléc gépi
+  sorai nélkül** (a státusz-sor, a `<field:f_gate_code>` és a `<field:f_gate>` bélyeg): a kapu `PASS`-a után a gyakorló
+  `03a` (`training/03a-write-code-plan.md:250`) és `03b` (`:280`) maga írja ezeket a sorokat, így a teljes fájl
+  hash-e soha nem egyezne. A következő hívás ugyanabban a módban vagy szűkebb módban, törzsében bájtra azonos
+  dokumentumokon nem mér újra: egy sort ír (*a <fázis> záró mérése érvényes, a dokumentumok nem
   változtak*) és `0`-val lép ki. A hívó fázis — a `03b` és a `04` belépője, a gyakorló `05` 1. köre — tehát továbbra is
   **maga futtatja** a kaput (7/j: az átvevő ellenőriz), csak a script dönt a lenyomatból. Rendes telepítésben a lenyomat
   nem íródik és nem olvasódik.
 - **`L38-D22` — kétszintű gyakorló profil a tervezési fázisokban (`Q8` → B).** Gyakorló telepítésben a `03a`, `03b`, `04`
   kapuja (`--plan-code-only`, `--plan-only`, a `04` záró teljes futása) **csak** azokon a szabályokon blokkol, amelyek
   által védett szerkezetet egy későbbi script olvas (új halmaz: `TRAINING_BLOCKING`; jelöltek: `P1`–`P5`, `TI1`/`TI2`/`TS6`,
-  `TP4/b`, `PH1`–`PH3`, `G1`, `KT2`, `D1`/`D2`, `T1`–`T6`, `TX1`, `NX4`/`NX6`, `R1`, `TMP1`–`TMP5`, `SRC1`); a többi
-  megtartott szabály tétele `<status:suggested>` lesz. A gyakorló `05` egyetlen köre a **teljes** gyakorló profillal mér
+  `TP4/b`, `PH1`–`PH3`, `G1`, `KT2`, `D1`/`D2`, `T1`–`T6`, `TX1`, `NX4`/`NX6`, `R1`, `TMP1`–`TMP5`, `SRC1`, `BC1` —
+  az utóbbi az `L38-D30` szerint); a többi megtartott szabály tétele `<status:suggested>` lesz. A `--plan-categories`
+  száraz futása (`L38-D31`) a `KT2`-t és az `EV5`-öt a mai szinten méri. A gyakorló `05` egyetlen köre a **teljes** gyakorló profillal mér
   (a mai blokkoló halmazzal), így ezek a riportba, a nyitva maradtak az `implement-input-from-prev.md`-n át a `06`-hoz
   kerülnek (`L38-D6`). A pontos halmazt a végrehajtás méri szabályonként: melyik script olvassa a szabály által védett
   szerkezetet (a list37 mérésének módszerével); egy szabály csak akkor kerül ki a blokkolók közül, ha a mérés kimondja,
@@ -449,8 +455,10 @@ ellenőrizd”; `Q10`)**
   - `tests/` → a változott tesztmodul esetei;
   - csak a kör saját fájljai (`improvements/improvement-cycles/`) → nincs futás.
   **A referencia-jegyzék** (`tests/golden/manifest.txt`, 144 telepítés hash-e) nem kíván teljes ellenőrző futást: a
-  `--accept` a telepítések kimenetéből, az ellenőrzések nélkül számolja újra — a végrehajtás méri, mennyi idő; ha ez
-  sem olcsó, a jegyzéket csak a célzott kombinációkra vezetjük, és ezt a 6. szakaszban rögzítjük. Új terv-típus:
+  `--accept` a telepítések kimenetéből, az ellenőrzések nélkül számolja újra. **A küszöb (`Q13` → A): 5 perc** — a
+  végrehajtás méri, mennyi ideig tart a `--accept` mind a 144 telepítésre; ha 5 percen belül, a jegyzék teljes marad, és
+  minden prompt-változásnál mind a 144-et újraszámolja; ha tovább tart, a jegyzéket csak a célzott kombinációkra
+  vezetjük. A mért idő és a választott mód a Naplóba kerül. Új terv-típus:
   `type: targeted` (az alap); az `auto` (teljes mátrix) és az `e2e` kézi futásra megmarad (`--type`), de a kör
   zárásához nem kell, és az asdev skillek nem ajánlják. A `can-merge` zöld **célzott** futást kér, amelynek kiinduló
   commitja a kör kiinduló commitja, és amely a mostani `HEAD`-ig minden változott fájlt lefed (a runner a
@@ -466,8 +474,8 @@ ellenőrizd”; `Q10`)**
   születik.
 - **`L38-D27` — a ciklus-próba bemenete: a teszt-LLD (a Felhasználó kérése, 2026-12-09, `Q12`).** A
   `tests/test-LLD.md` (az M1 order-service modul terve: API, szabályok M1-R1–R7, három ciklus elfogadási feltételekkel,
-  alapértékek, teszt-szintek, nyitott kérdések; 132 sor) az asdev eszköz része lesz: verziókezelt, és az asdev skillek
-  hivatkoznak rá. **Általános viselkedés:** valahányszor egy asdev skill ciklus-próbát ajánl vagy indít (az
+  alapértékek, teszt-szintek, nyitott kérdések; 132 sor) az asdev eszköz része: a Felhasználó fájlja, a specifikáció
+  commitja (`a0781cb2`) óta verziókezelt, és az asdev skillek hivatkoznak rá. **Általános viselkedés:** valahányszor egy asdev skill ciklus-próbát ajánl vagy indít (az
   `L38-D26` kérdése, és minden más élő próba, pl. az `L38-D18`), **felajánlja**, hogy a próba ebből az LLD-ből fusson,
   és a Felhasználó dönt: hány ciklust kér (1. Core, 2. az M2/M3 bekötése, 3. a lemondás), és pontosan mely lépéseket
   (pl. csak `01`–`04`, vagy a teljes `00`–`08`). A kérdés ajánlással jön (alapból: az 1. ciklus, a kör által érintett
@@ -533,8 +541,8 @@ ellenőrizd”; `Q10`)**
   szabad szöveg (*Risks*, *Reverse coverage*) marad mérve — egy valódi szolgáltatás-cím ott is számít. A `03a` *TLS
   connections* szabálya egy mondattal bővül: *egy `Sources`-link vagy dokumentációs hivatkozás nem a rendszer címe; nem
   teszi kötelezővé a táblát*. A `03b` TLS-szabálya: ha egy sor maga mondja, hogy nem a rendszer kapcsolata, a `03b` nem
-  ír rá forgatókönyvet, hanem jelzi (rendes módban `NX` a `03a`-nak, gyakorló módban feltételezésként rögzíti —
-  `L38-D9`). A linkek sémája (`https://`) marad, kattinthatók.
+  ír rá forgatókönyvet, hanem jelzi (rendes módban visszaküldés a `03a`-nak az `input-from-next.py add`-dal;
+  gyakorló módban feltevésként, lezárt kérdésként a `plan-questions.md`-ben — `L38-D10`, `L38-D11`). A linkek sémája (`https://`) marad, kattinthatók.
 - **`L38-D30` — `#22`: az építő ciklus build-fogyasztói leltára.** Ha a terv fejléce `**<f_builds_build>:** igen`, a
   `03a` a build-szakasz (`[P-BUILD]`) alá egy **build-fogyasztói leltárt** ír: soronként egy parancs, amelyet a
   tervezett buildnek futtatnia kell — (a) a `conventions.md` `planned` sorainak parancsai (`conventions-check.py
@@ -600,17 +608,18 @@ része a doc frissítés is, ne kelljen mindig külön mondani”)**
 | # | Kérdés | Állapot | Válasz | Hova került |
 |---|---|---|---|---|
 | `Q1` | A `⟂` szabály szigorúsága: kötelező jelölés kivétel-sorral + a kapu nem blokkoló jelzése (`T7` `Suggested`), vagy marad ajánlás, csak a kapu jelez? | lezárva (2026-12-09) | A — kötelező jelölés kivétel-sorral + `T7` `Suggested` | `L38-D1`, `L38-D2` |
-| `Q2` | Gyakorló `05`: a nyitva maradt `Must fix` tételekből kapjon-e a `06` valamit (pl. egy `implement-input-from-prev.md` figyelmeztetést), vagy csak a riportban maradnak? | lezárva (2026-12-09) | B — `implement-input-from-prev.md` a `06`-nak | `L38-D6` |
+| `Q2` | Gyakorló `05`: a nyitott `Must fix` tételekből kapjon-e a `06` valamit (pl. egy `implement-input-from-prev.md` figyelmeztetést), vagy csak a riportban maradnak? | lezárva (2026-12-09) | B — `implement-input-from-prev.md` a `06`-nak | `L38-D6` |
 | `Q3` | A visszaküldési korlát rendes módban: küldő → célfázis páronként hány köteg (1, vagy 1 + 1 újabb)? | lezárva (2026-12-09) | A — páronként legfeljebb két köteg | `L38-D8` |
 | `Q4` | A megállt gyakorló validálás lezárása: csak a `07` / `validate-quick-flow` megállás-ágán, vagy a `09` dev-teszt hurkán és a PR-körön (`09b`) is? | lezárva (2026-12-09) | B — a `09` dev-teszt hurka és a `09b` PR-köre is | `L38-D12` |
 | `Q5` | A `03b` belépő kapujának kis `Must fix` rése (a kód-félben) javítható-e helyben, ugyanazzal az egy jóváhagyással, mint a terv-írás közbeni kis rés? | lezárva (2026-12-09) | A — helyben javítható, egy jóváhagyással | `L38-D17` |
-| `Q6` | Élő próbák: fusson-e az `E16` szűkített változata (`02`–`04` gyakorló módban, egy apró projekten) és a pingpong-eset visszajátszása Copiloton is — tokenköltséggel, a Felhasználóval? | lezárva (2026-12-09) | A — egy összevont élő próba az adam-demo-n, Copilottal | `L38-D18`, 6. |
+| `Q6` | Élő próbák: fusson-e az `E16` szűkített változata (`02`–`04` gyakorló módban, egy apró projekten) és a pingpong-eset visszajátszása Copiloton is — tokenköltséggel, a Felhasználóval? | lezárva (2026-12-09) | A — két Copilot-próba (rendes és gyakorló telepítés) az `alerant/ale-spec-test`-en, az `asdev-cycle-trial`-lal (később átírva, a Felhasználó megállapodása) | `L38-D18`, 6. |
 | `Q8` | A gyakorló tervezési fázisok kapui: ne mérjen kétszer ugyanazt (lenyomat), és/vagy csak a scriptek által olvasott szerkezet blokkoljon (kétszintű profil)? | lezárva (2026-12-09) | mindkettő (A + B) | `L38-D21`, `L38-D22` |
 | `Q9` | Hova kerüljön a telepítő előfeltétel-ellenőrzése: külön kör (list39) vagy a list38? | lezárva (2026-12-09) | B — a list38-ba, új csomagként; a `Q7` újranyitva | `L38-D23`, `L38-D19` |
 | `Q10` | Az asdev eszköz nyelve: mi legyen angol? | lezárva (2026-12-09) | *„minden legyen angol, kivéve a dokumentáció, aminek van magyar változata is”*; a körök fájljai: *„mindig olyan nyelven legyenek, ahogy a user beszélget az eszközzel”* (most magyar); a történeti archívum és a termék scriptjeinek megjegyzései nem kerültek a körbe | `L38-D24` |
 | `Q11` | A kör végi teszt | lezárva (2026-12-09) | *„a mostani asdev teszt stratégiát elhagyjuk, nem teszeljük sose a kör végén többet végig az összes ágens típussal. Mindig csak azt teszteljük, amit módosítottunk, és meg kell kérdezni majd a user-t hogy valamelyik ágensel csináljon e egy ciklust teszetlni, vagy nem kell.”* | `L38-D25`, `L38-D26`, `L38-D20` |
 | `Q12` | A teszt-LLD a ciklus-próbákhoz | lezárva (2026-12-09) | *„mindig ha ciklust kell tesztelni, ezt a teszt LLD-t használja hozzá: tests/test-LLD.md, ez legyen az asdev keretrendszer része”*; pontosítás: *„ezt csak fel lehet ajánlani a user-nek … a user döntése lesz, hogy hány ciklust kér, vagy pontosan milyen lépéseket”* | `L38-D27` |
-| `Q7` | A natív Windows-konzol / PowerShell 5.1 próbája: nyitva marad (egy Windows-gépen, a Felhasználóval), vagy elengedjük a konténeres eredménnyel? | lezárva (2026-12-09), a `Q9` után újranyitva és újra lezárva | először A (nyitva, a következő telepítő-körbe); újranyitva: **A — Windows-próba a zárás előtt, a Felhasználóval** | `L38-D19` |
+| `Q7` | A natív Windows-konzol / PowerShell 5.1 próbája: maradjon-e nyitott (egy Windows-gépen, a Felhasználóval), vagy elengedjük a konténeres eredménnyel? | lezárva (2026-12-09), a `Q9` után újranyitva és újra lezárva | először A (nyitott marad, a következő telepítő-körbe); újranyitva: **A — Windows-próba a zárás előtt, a Felhasználóval** | `L38-D19` |
+| `Q13` | A referencia-jegyzék (`tests/golden/manifest.txt`, 144 telepítés hash-e) a célzott futásban: küszöb (5 perc), mindig csak a célzott kombinációk, vagy mindig a teljes? (a validálás 20. megállapítása) | lezárva (2026-12-09) | A — 5 perces küszöb: alatta teljes, felette célzott | `L38-D25`, `E23` |
 
 ## 5. Végrehajtási csomagok
 
@@ -620,7 +629,7 @@ része a doc frissítés is, ne kelljen mindig külön mondani”)**
 | `P2` | gyakorló `05` egy kör: `training/05-analyze.md` (hu, en) átírása, `<status:pass_training>` kulcs; az `implement-input-from-prev.md` (`shared/input-from-prev.md` IP1 sora, hu, en; a `06` belépője olvassa); az olvasók: `06` (hu, en, frontmatter + belépő), `manual-test-plan` (hu, en), `analyze-gate-check.py --report-only`, `cycle-status.py`, `phase-close.py`; T0 (`training-mode/*` szerkezet: egy iteráció, nincs fixer), szkript-esetek (rendes telepítésben a gyakorló státusz megáll) | `L38-D3`–`L38-D6` |
 | `P3` | `input-from-next.py` (`add`, `close`, `check`, `status`), `doc_parsers` (gépi sor, `batch`, `pair`), `analyze-gate-check.py` `NX6`, `ui` kulcsok; T0 esetek (köteg, korlát, kézzel írt tétel, gyakorló elutasítás, régi tétel üzenete), `REQUIRED_SCRIPT_CASES` | `L38-D7`–`L38-D9` |
 | `P4` | a szabály: `shared/input-from-next.md` (hu, en) `NX1`/`NX3`, `lang/{hu,en}/input-from-next.md`; a rendes `03a`, `03b`, `04` (hu, en) a scriptet hívja; a gyakorló `03a`, `03b`, `04` (hu, en) visszaküldés nélkül, `training-decisions` szerint | `L38-D10`, `L38-D11` |
-| `P5` | `training_banner.training_accepted`; a két másolt betöltő ki; `validate-gate-check.py`, `cycle-status.py`, `training-round.py`, `phase-close.py`, `pr-round.py` rá; a `08`, `09` belépő szövege (hu, en); T0 rács-teszt | `L38-D14`, `L38-D16` |
+| `P5` | `training_banner.training_accepted`; a két másolt betöltő ki; `validate-gate-check.py`, `cycle-status.py`, `training-round.py`, `phase-close.py`, `pr-round.py` rá; a `08`, `09` belépő szövege (hu, en); T0 olvasó-leltár teszt | `L38-D14`, `L38-D16` |
 | `P6` | a megállás kérdése: gyakorló `07`, gyakorló `validate-quick-flow` (hu, en), a `09` és a `09b` (hu, en) feltételes bekezdése; `training-accept.py --stopped --failure`; `cycle-status.py` szöveg; T0 esetek (rendes → `2`, gyakorló → rekord, a kapuk átengednek, rendes módban megállnak) | `L38-D12`, `L38-D13`, `L38-D15` |
 | `P7` | a `03b` belépője: rendes és gyakorló `03b` (hu, en) — a kis rés helyben a belépő kapunál is | `L38-D17` |
 | `P8` | *(beolvadt a `P13`-ba: az alap-futás a célzott futás része)* | `L38-D20` |
@@ -628,14 +637,14 @@ része a doc frissítés is, ne kelljen mindig külön mondani”)**
 | `P11` | a telepítő előfeltételei: `install-helper.py --check-prereqs` (a tábla, a verzió-mérések), `install.sh` és `install.ps1` `check_prerequisites` (a `check_python` és az `agy`-vizsgálat beolvad); T1 és T1′ esetek azonos azonosítóval (hiányzó / régi `git`, hiányzó ágens- és szolgáltató-parancs, hiányzó konténer-futtató, az export-sor; a `T1-062`/`T1-063` megmarad), a `T0/completeness` az új üzenetekre; a referencia-jegyzék elfogadása | `L38-D23` |
 | `P12` | angol asdev eszköz és keret-teszt: `improvement-gate.py`, `improvement-status.py`, `improvements/install.sh` (súgó, üzenetek, jelzőszavak, megjegyzések, docstringek); az idéző skillek, `asdev-common.md`, `framework-development.md`, meta-prompt; `tests/` (a futtató kimenete, `summary.*`, megjegyzések, docstringek, bats/Pester leírások — a magyar termék-adat marad); az őr (`T0/static/asdev-english`); a meglévő T0-esetek várakozásai | `L38-D24` |
 | `P13` | célzott futás: `tests/run-framework-test.py` és `tests/lib/` (`plan.py` — `type: targeted`, a diff-alapú kiválasztás a `deps.py`-ra, a leképezési tábla, `--dry-run` az okokkal, a `summary.json` lefedett tartománya, az alap-futás az örökölt bukásokhoz — `L38-D20`, a referencia-jegyzék kezelése); `improvement-gate.py can-merge`; az asdev skillek (`create-improvement-spec`, `create-spec-from-issue`, `report-bug`, `create-plugin`, `impl-improvement-from-spec` a kérdéssel, `merge-and-release`), az `improvement-validator`, az `asdev-common.md` 3. és 6.; `framework-development.md` 6.; a meta-prompt szabálya és 13. pontja; `improvements/README.md`; T0 esetek a kiválasztásra (script-, skill-, telepítő-, doksi-változás, csak kör-fájl) | `L38-D20`, `L38-D25`, `L38-D26` |
-| `P14` | a teszt-LLD: `tests/test-LLD.md` verziókezelésbe; az `asdev-common.md` új pontja (*the cycle trial*: az LLD felajánlása, a ciklusok és lépések kérdése, ajánlással); az `asdev-impl-improvement-from-spec` záró kérdése (`L38-D26`) erre hivatkozik; `framework-development.md` 6. és az `improvements/README.md` fájl-térképe | `L38-D27` |
+| `P14` | a teszt-LLD (`tests/test-LLD.md`, már verziókezelt): az `asdev-common.md` új pontja (*the cycle trial*: az LLD felajánlása, a ciklusok és lépések kérdése, ajánlással); az `asdev-impl-improvement-from-spec` záró kérdése (`L38-D26`) erre hivatkozik; `framework-development.md` 6. és az `improvements/README.md` fájl-térképe | `L38-D27` |
 | `P15` | az `asdev-cycle-trial` skill és segédscriptje (`improvements/improvement-prompts/skills/asdev-cycle-trial/SKILL.md`, `improvements/scripts/cycle-trial.py`: `reset`, `seed --until <lépés>`, `run <lépés>`, `report`; a válaszlapok és a mesterséges állapotok sablonjai `tests/cycle-trial/` alatt, hu és en; T0 esetek a `reset` és a `seed` kapuhelyességére tokenmentesen; a megállapodás kérdései, a friss klón, a szűz állapot és ellenőrzése, az LLD a `docs/`-ba, a telepítés ágenssel és pluginekkel, a fázisok futtatása az ágens CLI-jével, a jegyzőkönyv, a visszagyalulás) — a telepítése a `.claude/skills/` alá, ahogy a többi asdev skillé; az `asdev-impl-improvement-from-spec` záró kérdése (`L38-D26`) erre a skillre vezet; `asdev-common.md` 5. (az `ale-spec-test` kulcs szerepe), `framework-development.md` 6. (a token jog-táblázata), `improvements/README.md` (skill-tábla) | `L38-D28` |
 | `P16` | `#21`: `analyze-gate-check.py` (`check_tls_connections`, `check_http_everywhere` — a `Sources` törzsek és a hivatkozás-sorok kihagyása); a `03a` és a `03b` TLS-mondata (hu, en); T0 esetek (`E29`) | `L38-D29` |
 | `P17` | `#22`: a `03a` build-fogyasztói leltára, a `quality-check-plan-code.md` `GC1`, a `03b` olvasási szabálya (hu, en); `analyze-gate-check.py` `BC1` (a `lang/status-keys.json` két nyelvű üzenetei); T0 esetek (`E30`) | `L38-D30` |
 | `P18` | `#20`: `analyze-gate-check.py --plan-categories`, az `EV5` üzenete; a `03b` belépő lépése és a kérésfájl megírása; a `cycle-status.py` „KAPU ZÖLD” sora (hu, en); T0 esetek (`E31`) | `L38-D31` |
 | `P19` | `#16`: `cycle-status.py` (a nyitott ág figyelmeztetése, a csonka mappa, a szám nélküli lista), `main-ahead-check.py`, az `as-cycle-status` skill (hu, en); T0 esetek (`E32`) | `L38-D32` |
 | `P20` | kötelező dokumentáció: `improvement-gate.py` (`doc-check`, a `can-implement` és a `can-merge` bővítése); `asdev-common.md` 6. (a szabály a specifikáció bővítésére is); az `asdev-create-improvement-spec`, `create-spec-from-issue`, `report-bug`, `create-plugin`, `impl-improvement-from-spec` skill, az `improvement-validator` 7. pontja; T0 esetek (`E33`) | `L38-D34` |
-| `P9` | a meta-prompt: a szkript-tábla (`input-from-next.py`, `training_banner.py`, `training-accept.py`), a 7/* elv-kérdés a gépies garanciáról, a 14. ellenőrző pont; a záró keret-teszt; az élő próbák (`L38-D18`, `L38-D19`) | mind |
+| `P9` | a meta-prompt: a szkript-tábla (`input-from-next.py`, `training_banner.py`, `training-accept.py`), a 7/* elv-kérdés a gépies garanciáról, a 15. ellenőrző pont (a `:497` *fourteen* → *fifteen*); a záró keret-teszt; az élő próbák (`L38-D18`, `L38-D19`); a beolvasztáskor a négy issue zárása (`improvement-gate.py issues`, megerősítéssel, `completed`, a merge SHA-val; a `#20` megjegyzése: az (1) ok a list37-ben megoldódott) | mind (köztük `L38-D33`) |
 
 ## 6. Elfogadási próbák
 
@@ -650,13 +659,15 @@ része a doc frissítés is, ne kelljen mindig külön mondani”)**
 - `E5` — `input-from-next.py`: egy `add` több tétellel egy köteg; a korlát feletti `add` `exit 1` a kiút szövegével;
   gyakorló telepítésben minden `add` `exit 1`; a gépi sor nélküli tétel a kapuban `NX6` `Must fix` (T0).
 - `E6` — a rendes `03a`, `03b`, `04` (hu, en) a scriptet hívja, kézi tétel-írás utasítása nincs bennük; a gyakorló három
-  fázis szövegében nincs visszaküldés-ág (T0 szerkezet + grep).
+  fázis szövegében nincs visszaküldés-ág (T0 szerkezet + grep); a `shared/input-from-next.md` (hu, en) `NX1` / `NX3`
+  szövegében ott a „mindent egyszerre”, a küszöb (feltevés) és a korlát utáni kiút (`L38-D11`); `lang-parity-check.py
+  --strict` zöld.
 - `E7` — a pingpong-eset visszajátszása (egy apró, a 2.3 alakját utánzó `tests/t0-data/` cikluson, gépi ágens nélkül, a
   script hívásaival): legfeljebb a korlátnyi köteg jön létre, gyakorló módban egy sem (T0).
 - `E8` — `training-accept.py --stopped`: rendes telepítésben `exit 2`; gyakorló telepítésben rekord; utána a
   `validate-gate-check.py`, `phase-close.py validated()`, `pr-round.py` `_green_round`, `cycle-status.py` átenged ⚠ sorral;
   rendes telepítésben ugyanez a fa megáll (T0).
-- `E9` — a rács-teszt (`L38-D16`) zöld, és egy szándékosan visszatett saját betöltővel piros (T0).
+- `E9` — az olvasó-leltár teszt (`L38-D16`) zöld, és egy szándékosan visszatett saját betöltővel piros (T0).
 - `E10` — a mai körkorlát utáni gyakorló elfogadás után a `phase-close.py` a `synchronize-cycle` ágon validáltnak látja a
   ciklust (a 2.4 rés zárva; T0).
 - `E11` — a `03b` (rendes és gyakorló, hu, en) belépő kapujának `exit 1` ágán ott a kis rés helyben javítása és a
@@ -669,8 +680,9 @@ része a doc frissítés is, ne kelljen mindig külön mondani”)**
   `tasks.md`-ben `⟂` vagy kivétel-sor; mindkét próba után a repó üres.
 - `E14` — gyakorló `05` `Must fix`-et hagyó elfogadása után a ciklusban `implement-input-from-prev.md` áll a nyitott
   tételekkel; rendes telepítésben nem keletkezik (T0 szerkezet + szkript-eset).
-- `E16` — gyakorló telepítésben a `03a` záró `--plan-code-only` `PASS`-a után a `03b` belépő hívása változatlan `plan.md`-n
-  nem mér újra (a lenyomat sora, `exit 0`); egy bájtnyi változás után újra mér; rendes telepítésben mindig mér, és nem ír
+- `E16` — gyakorló telepítésben a `03a` záró `--plan-code-only` `PASS`-a után — a `03a` bélyege és státuszváltása után
+  is — a `03b` belépő hívása a törzsében változatlan `plan.md`-n nem mér újra (a lenyomat sora, `exit 0`); a törzs egy
+  bájtnyi változása után újra mér; rendes telepítésben mindig mér, és nem ír
   lenyomatot (T0).
 - `E17` — gyakorló telepítésben egy `TRAINING_BLOCKING`-on kívüli szabály tétele a tervezési kapuban `Suggested`, a
   gyakorló `05` teljes profilú mérésében `Must fix`; egy `TRAINING_BLOCKING` szabály mindkettőben blokkol; rendes
@@ -690,42 +702,52 @@ része a doc frissítés is, ne kelljen mindig külön mondani”)**
   változtat viselkedést); a magyar termék-adat (`tests/answers/*.hu.md`, `tests/t0-data/`) bájtra változatlan.
 - `E23` — célzott kiválasztás (T0): egy script-változás csak a script és az importálói eseteit választja; egy
   skill-változás a statikus kapukat és nyelvpáronként egy `claude` telepítést; egy telepítő-változás a T1/T1′ érintett
-  eseteit; csak kör-fájl változása esetén nincs futás; a `--dry-run` minden esethez kiírja az okát.
+  eseteit; csak kör-fájl változása esetén nincs futás; a `--dry-run` minden esethez kiírja az okát; a referencia-jegyzék
+  az 5 perces küszöb szerint teljes vagy célzott (`Q13`), a mért idő a Naplóban.
 - `E24` — a `can-merge` zöld célzott futást kér, amely a kiinduló committól a `HEAD`-ig lefed; egy későbbi kód-változás
   után újra kér; teljes mátrix-futás nélkül is zárható a kör (T0 a gate-re).
 - `E25` — az `asdev-impl-improvement-from-spec` szövegében a zárás előtt ott a ciklus-próba kérdése a három válasszal és
   ajánlással; a `framework-development.md` 6. és a meta-prompt nem írja elő a teljes mátrixot a kör végén.
-- `E26` — a `tests/test-LLD.md` verziókezelt; az `asdev-common.md` és az `asdev-impl-improvement-from-spec` a
+- `E26` — a `tests/test-LLD.md` verziókezelt (`a0781cb2` óta); az `asdev-common.md` és az `asdev-impl-improvement-from-spec` a
   ciklus-próba kérdésénél felajánlja, a ciklusok (1–3) és a lépések választásával, ajánlással; a telepített termékben
   nincs nyoma.
 - `E28` — tokenmentes (T0): a `cycle-trial.py seed --until <lépés>` minden támogatott lépésre olyan állapotot ad, amelyet
   a lépés belépési kapuja elfogad; a válaszlapok minden lépés kérdéseit lefedik (a lépés kérdés-azonosítói a lapon).
-- `E27` — az `asdev-cycle-trial` első futása a Felhasználóval (alap: `claude` + Sonnet, az LLD 1. ciklusa, a
-  megállapodott lépésekig): előtte és utána a `alerant/ale-spec-test` üres (`branches` → `[]`), a klón `docs/` mappájában
-  az LLD, a PR-nyitás és a státusz-írás `403` nélkül megy (ha a megállapodás odáig ér); a jegyzőkönyv a Naplóban.
+- `E27` — az `asdev-cycle-trial` első futásai a két `E13`-próba (`copilot`, `L38-D18`): előtte és utána az
+  `alerant/ale-spec-test` üres (`branches` → `[]`), a klón `docs/` mappájában az LLD, a PR-nyitás és a státusz-írás
+  `403` nélkül megy; a jegyzőkönyv a Naplóban. (A skill alapja más körökben a `claude` + Sonnet; ebben a körben nem fut.)
 - `E29` — `#21`: `HTTPS mindenhol: nem` mellett egy terv, amelynek egyetlen `https://`-je a `Sources — …`
   alszakaszokban áll, `--plan-code-only` és `--plan-only` alatt is zöld, tábla és `HT2`/`HT3` nélkül; ugyanez a terv egy
   valódi `https://<szolgáltatás>:<port>` címmel a koordinátákban `HT2`-t kap; `HTTPS mindenhol: igen` mellett a tábla
   kötelező marad, a `Sources`-linkek nem célok.
 - `E30` — `#22`: építő ciklusnál, egy `implement_check`-re kötött `mvn -B -ntp spotless:check` példánnyal, a
   build-szakaszban a `spotless` nélkül a `--plan-code-only` `BC1` `Must fix`-et ad `03a` célfázissal; a `spotless`-szel
-  és a leltárral zöld; nem építő ciklusban (nincs `planned` sor, nincs fejléc) nincs új jelzés.
+  és a leltárral zöld; nem építő ciklusban (nincs `planned` sor, nincs fejléc) nincs új jelzés; gyakorló telepítésben a
+  `BC1` is blokkol (`TRAINING_BLOCKING`); a `quality-check-plan-code.md` `GC1` pontjában a fordított irány, a `03b`
+  (hu, en) szövegében a `.alespec-plugins/*/config.json` olvasása (grep).
 - `E31` — `#20`: a `--plan-categories` egy szótáron kívüli kategóriára `KT2`-t, egy lokális hostot tartalmazó távoli
   sorra `EV5`-öt ad, kész kérésfájl-javaslattal; a `03b` szövegében a száraz futás az első kérdés előtt áll; a
   `cycle-status` egy zöld kapujú, nyitott `03b`-re `KAPU ZÖLD` sort ír.
 - `E32` — `#16`: egy git-repóban a ciklus egy `feature/` ágon él, a fő ágon csak ignorált maradvány van a mappában →
   a `cycle-status` figyelmeztet és megnevezi az ágat, „MÉG NEM FUTOTT” nincs; a szám nélküli lista mutatja az ágat; a
-  ciklus ágán a kimenet változatlan.
+  ciklus ágán a kimenet változatlan; a `main-ahead-check.py` a fő ágon a `cycle-status`-hívásnál kiírja a nyitott
+  ciklus-ágakat; az `as-cycle-status` (hu, en) szövegében az ág-ellenőrzés a kimenet értelmezése előtt (grep).
 - `E33` — a `improvement-gate.py doc-check` egy listára, amelynek egy döntése nincs a 9. szakaszban, `BLOCKED`-ot ad a
   hiányzó azonosítóval (a tartományt is kibontja); a `can-implement` ugyanígy áll meg; a `can-merge` megáll, ha egy nem
   „nem érintett” sor oldala a kör diffjében nem változott; a list38 maga zöld a `doc-check`-en.
 - `E15` — a `09` és a `09b` (hu, en) megállás-ágán ott a gyakorló feltételes kérdés; `training-accept.py --stopped
   --folder dev-test` / `pr-validate` rekord után a `phase-close.py` és a `cycle-status.py` lezártnak látja (T0).
+- `E34` — alap-futás (`L38-D20`): egy szándékosan bukó célzott futásnál a runner a kiinduló commiton (ideiglenes
+  munkafában) újrafuttatja a bukott eseteket, a `summary.md` két listát ad (saját / örökölt), a `can-merge` ítélete nem
+  változik (T0).
+- `E35` — a gyakorló `07` és a gyakorló `validate-quick-flow` (hu, en) megállás-ágán ott a kérdés, ajánlással
+  (`L38-D12`); a `training-accept.py --stopped` után a `cycle-status.md` az új `ui` sort írja (*„lezárva gyakorló
+  elfogadással (a validálás megállt)”*, `L38-D15`) (T0 szerkezet + szkript-eset).
 
 ### 6.1 Tesztelés
 
 `type: auto` — a kör scripteket, prompt-szöveget és kapukat változtat; ezeket a tokenmentes rétegek mérik (T0: az új
-`input-from-next.py`, a `T7` / `NX6` kapu, a gyakorló elfogadás olvasói és a rács-teszt szkript-esetekként, a gyakorló
+`input-from-next.py`, a `T7` / `NX6` kapu, a gyakorló elfogadás olvasói és az olvasó-leltár teszt szkript-esetekként, a gyakorló
 fájlok szerkezete a `training-mode/*` esetekben; T1/T1′: az előfeltétel-ellenőrzés új esetei azonos azonosítóval, bash 3.2-n is;
 a referencia-jegyzéket a prompt-változás miatt el kell fogadni). A végponttól végpontig futás nem kért; a gyakorló mód élő viselkedését a `Q6` szerinti élő próba
 méri (`L38-D18`), a keret-teszten kívül. Felmentett kihagyás nincs.
@@ -785,6 +807,15 @@ skip_exemptions: []
 - 2026-12-09 — A Felhasználó kérésére: az asdev eszköz nyelvének ellenőrzése (2.8); a válasz (`Q10`): minden angol,
   kivéve a magyar párral bíró dokumentációt; a körök fájljai a Felhasználó nyelvén maradnak → `L38-D24`, `P12`.
 
+- 2026-12-09 — A `tests/test-LLD.md` a Felhasználó fájlja; a specifikáció commitjával (`a0781cb2`) került
+  verziókezelésbe — az `L38-D27`, a `P14` és az `E26` ehhez igazítva.
+- 2026-12-09 — Validálás (`improvement-validator`, `improve-list38-validation.md`): 22 megállapítás — 21 javítható,
+  átvezetve (a kapu által nyitottnak látott `nyitva` szó a `Q2`/`Q7`-ben, a feladatlista `E`-sorai, az `L38-D33`
+  csomagja, az `L38-D21` lenyomata a törzsből, a `BC1` a gyakorló blokkolók közt, az `L38-D8`/`D16`/`D17`/`D29`
+  szövege, mért számok és sorszámok, hiányzó dokumentáció-sorok, `E34`, `E35`, bővített `E6`/`E23`/`E30`/`E32`, a
+  „rács-teszt” helyett „olvasó-leltár teszt”); 1 döntés kell → `Q13` (A: 5 perces küszöb a referencia-jegyzékre,
+  `L38-D25`). Állapot: `Végrehajtásra kész`.
+
 ## 8. Végrehajtási utasítás
 
 - Sorrend: `P13` (a célzott futás — a kör többi csomagja már ezzel tesztel, és a kör ezzel zár) → `P5` (a közös függvény, mert a `P2` és a `P6` olvasói erre épülnek) → `P1` → `P2` → `P10` → `P11` → `P3` → `P4` → `P6` → `P7` → `P16` → `P17` → `P18` → `P19` → `P20` →
@@ -808,9 +839,9 @@ Mérés (2026-12-09, két körben — a második az issue-javítások és a cikl
 | `docs/{hu,en}/cycle-artifacts.md` | a gyakorló elfogadás rekordja (`training-accept`) | a `--stopped` rekord | `L38-D13` |
 | `docs/{hu,en}/cycle-artifacts.md` | a ciklusmappa fájl-táblája, az `*-input-from-prev.md` sorok (`:21`–`:24`) | új sor: `implement-input-from-prev.md` (írja: gyakorló `05` · fogyasztja: `06`) | `L38-D6` |
 | `docs/{hu,en}/self-healing-loops.md`, `full-flow.md`, `troubleshooting.md` | a `09` dev-teszt hurka és a PR-kör megállása | gyakorló telepítésben a megállás kérdése és a gyakorló elfogadás (a deploy visszaállítása marad) | `L38-D12` |
-| `docs/{hu,en}/full-flow.md` | *Visszaküldés a tervezési szakaszban* (`:270`); a folyamat gyakorló-sorai (`:313`, `:318`, `:332`) | a korlát és a feltevés; a `05` egy köre; a megállt validálás lezárása | `L38-D3`, `L38-D8`, `L38-D11`, `L38-D12` |
+| `docs/{hu,en}/full-flow.md` | *Visszaküldés a tervezési szakaszban* (`:270`); a folyamat gyakorló-sorai (`:313`, `:318`, `:332`) | a korlát és a feltevés; gyakorló módban nincs visszaküldés; a `05` egy köre; a megállt validálás lezárása | `L38-D3`, `L38-D8`, `L38-D10`, `L38-D11`, `L38-D12` |
 | `docs/{hu,en}/self-healing-loops.md` | a gyakorló bevezető (`:5`); *Az 05-analyze önjavító hurok*; *Az 07-validate önjavító hurok* | gyakorló módban az elemzésnek nincs hurka; a megállás kérdése | `L38-D3`, `L38-D12` |
-| `docs/{hu,en}/quality-gates.md` | *A terv kapui és a drift őrei* — *A gyakorló profil* (`:233`), *A visszaküldött tétel* (`:239`) | `T7`; `NX6`; a gyakorló státusz; a lenyomat és a kétszintű gyakorló profil (a tervezési fázisokban csak a script-kritikus szabályok blokkolnak) | `L38-D2`, `L38-D5`, `L38-D9`, `L38-D21`, `L38-D22` |
+| `docs/{hu,en}/quality-gates.md` | *A terv kapui és a drift őrei* — *A gyakorló profil* (hu `:233` / en `:232`), *A visszaküldött tétel* (hu `:239` / en `:238`) | `T7`; `NX6`; a gyakorló státusz; a lenyomat és a kétszintű gyakorló profil (a tervezési fázisokban csak a script-kritikus szabályok blokkolnak) | `L38-D2`, `L38-D5`, `L38-D9`, `L38-D21`, `L38-D22` |
 | `docs/{hu,en}/troubleshooting.md` | a visszaküldés sorai (`:95`, `:96`); *Szójegyzék* (`:107`, `NX1`–`NX5` sor `:142`) | „a visszaküldés korlátja elfogyott” sor a kiúttal; a szójegyzékbe `NX6`, `T7` | `L38-D8`, `L38-D9`, `L38-D2` |
 | `docs/{hu,en}/installation.md` | *Gyakorló mód (`--training-mode`)* (`:88`) | az elemzés egy köre, a visszaküldés hiánya, a megállt validálás lezárása; a tervezési kapuk egyszerűsítése | `L38-D3`, `L38-D10`, `L38-D12`, `L38-D21`, `L38-D22` |
 | `docs/{hu,en}/lightweight-flow.md` | a gyakorló sorok (`:128`, `:136`, `:143`) | a `validate-quick-flow` megállásának kérdése | `L38-D12` |
@@ -828,25 +859,34 @@ Mérés (2026-12-09, két körben — a második az issue-javítások és a cikl
 | `improvements/meta-improve-prompts.md` | a skill-felsorolás (`:438–439`), *Every round defines and runs its own tests* | az `asdev-cycle-trial` helye a körben | `L38-D28` |
 | `ale-spec-directory-structure.md` | `improvements/` (`:25`), `tests/` (`:26`) | `improvements/scripts/cycle-trial.py`; a `tests/test-LLD.md` és a `tests/cycle-trial/` (válaszlapok, mesterséges állapotok) — nem települnek | `L38-D27`, `L38-D28` |
 | `docs/{hu,en}/cycle-artifacts.md` | *A `TLS connections` tábla és a `HTTP exceptions` lista* (`:181`) | a `Sources`-linkek és a hivatkozás-sorok nem célok; `HTTPS mindenhol: nem` mellett csak valódi szolgáltatás-cím teszi kötelezővé a táblát | `L38-D29` |
-| `docs/{hu,en}/quality-gates.md` | *HTTPS mindenhol és a tanúsítványok* (`:256`) | a `HT2`/`HT3` cél-gyűjtése kihagyja a `Sources` alszakaszokat | `L38-D29` |
+| `docs/{hu,en}/quality-gates.md` | *HTTPS mindenhol és a tanúsítványok* (hu `:257` / en `:256`) | a `HT2`/`HT3` cél-gyűjtése kihagyja a `Sources` alszakaszokat | `L38-D29` |
 | `docs/{hu,en}/plugins.md` | a `Sources` alszakasz (`:121`) | egy mondat: a kapu nem olvassa kapcsolatként, a link kattintható marad | `L38-D29` |
 | `docs/{hu,en}/full-flow.md` | *A ciklus, amely a build-rendszert építi* (`:244`) | a build-fogyasztói leltár (a `planned` sorok, a kötött plugin-példányok, a tesztkeret) és a `BC1` | `L38-D30` |
-| `docs/{hu,en}/alespec-sdlc.md` | *Az első ciklus építi a buildet* (`:77`) | fél mondat: a terv leltárban sorolja, mit kell a buildnek futtatnia | `L38-D30` |
+| `docs/{hu,en}/alespec-sdlc.md` | *Az első ciklus építi a buildet* (hu `:75` / en `:77`) | fél mondat: a terv leltárban sorolja, mit kell a buildnek futtatnia | `L38-D30` |
 | `docs/{hu,en}/quality-gates.md` | *A terv kapui és a drift őrei* (a `--plan-code-only` kapuinak felsorolása) | új sor: `BC1`; új mód: `--plan-categories` (`KT2`, `EV5`/`EV10` szárazon, a `03b` elején) | `L38-D30`, `L38-D31` |
 | `docs/{hu,en}/full-flow.md` | *Ha a kérés a `conventions.md`-t érinti* (`:234`) | a `03b` maga írja a `.alespec-requests/conventions-NN.md`-t és kiírja a parancsot, kérdés nélkül | `L38-D31` |
 | `docs/{hu,en}/installation.md` | *A `.alespec-requests/` mappa* (`:180`) | a `03b` is ír ide (a kategória-szótár kérése) | `L38-D31` |
-| `docs/{hu,en}/alespec-sdlc.md` | *Minden ágon megtalálja a futó ciklust* (`:203`) | a `cycle-status` is: a nyitott ciklus-ág figyelmeztetése, a csonka mappa, a lista az ágakkal; a „KAPU ZÖLD” sor | `L38-D31`, `L38-D32` |
+| `docs/{hu,en}/alespec-sdlc.md` | *Megkeresi a futó ciklust — minden ágon* (hu `:196` / en `:203`) | a `cycle-status` is: a nyitott ciklus-ág figyelmeztetése, a csonka mappa, a lista az ágakkal; a „KAPU ZÖLD” sor | `L38-D31`, `L38-D32` |
 | `docs/{hu,en}/troubleshooting.md` | a tervezési fázisok sorai és a *Szójegyzék* | új sorok: `BC1` („a build nem futtatja a … parancsot”), „a `03b` kategória-kérést írt”, „Nem a ciklus ágán állsz” — mit jelent, mit tegyél; a szójegyzékbe `BC1` | `L38-D30`–`L38-D32` |
 | `ale-spec-directory-structure.md` | a szkript-tábla `analyze-gate-check.py` (`:160`) és `cycle-status.py` sora | `BC1`, `--plan-categories`; a `cycle-status` ág-tudata | `L38-D30`–`L38-D32` |
-| `docs/{hu,en}/lightweight-flow.md` | *Egy még meg nem épült build* (`:148`), *HTTPS a gyors úton* (`:144`) | **mért: nem érintett** — a gyors út nem a `03a`/`03b` kapuit futtatja | — |
+| `docs/{hu,en}/lightweight-flow.md` | *Még meg nem épített build* (hu `:149` / en `:148`), *HTTPS a quick-flow-ban* (hu `:145` / en `:144`) | **mért: nem érintett** — a gyors út nem a `03a`/`03b` kapuit futtatja | — |
 | `docs/{hu,en}/self-healing-loops.md`, `docs/{hu,en}/troubleshooting.md` | a megállt gyakorló validálás sorai (a `L38-D12` sorai mellett) | a lezárt állapot: a dokumentumok `kész`, a `cycle-status.md` „lezárva gyakorló elfogadással (a validálás megállt)” | `L38-D15` |
-| `docs/`, nyitólapok, `ale-spec-directory-structure.md` | — | **mért: nem érintett** — a rács-teszt (T0), a két Copilot-próba, a natív Windows-próba és az issue-k életciklusa a keret saját tesztje, illetve a kör menete | `L38-D16`, `L38-D18`, `L38-D19`, `L38-D33` |
+| `docs/`, nyitólapok, `ale-spec-directory-structure.md` | — | **mért: nem érintett** — az olvasó-leltár teszt (T0), a két Copilot-próba, a natív Windows-próba és az issue-k életciklusa a keret saját tesztje, illetve a kör menete | `L38-D16`, `L38-D18`, `L38-D19`, `L38-D33` |
 | `improvements/improvement-prompts/asdev-common.md` 6. (`:207`), `improvements/README.md` (`improvement-gate.py` sora, `:24`, `:88`), `improvements/framework-development.md` (a kör menete), a meta-prompt (a kapuk leírása, a 9. szakasz szabálya) | a Dokumentáció szakasz | a kötelező sor minden döntésre (bővítéskor is), a `doc-check`, a `can-implement` és a `can-merge` új mérése | `L38-D34` |
 | az asdev skillek (`create-improvement-spec:83–86`, `create-spec-from-issue:79–80`, `report-bug:58–59`, `create-plugin:115`, `impl-improvement-from-spec:62`, `:101`, `merge-and-release:29–31`), `improvement-validator:74–78`, `improvements/README.md:24`, `:55`, `:88` | a teszt-lépések | a célzott futás; az `impl` záró kérdése; a validátor 10. pontja az új blokkot méri | `L38-D25`, `L38-D26` |
 | `improvements/framework-development.md` | 6.3 *The round's plan* (`:168–169`), 6.2 (a futtató kimenetének idézetei, ha vannak) | a `framework-test` blokk megjegyzései angolul; a kimenet idézetei angolul | `L38-D24` |
 | `improvements/improvement-prompts/skills/asdev-merge-and-release/SKILL.md` (`:67`), a többi asdev skill és az `asdev-common.md` 3. | az `improvement-gate.py` kimenetének idézetei | `ZÁR` → az új angol jelzőszó; a többi idézett üzenet | `L38-D24` |
-| `improvements/meta-improve-prompts.md` | szkript-tábla; shared-tábla (`input-from-next.md`); „How the workflow is built” `04` sor; 7/* — a gépies garancia elve; 14. pont | az új script és a közös függvény; a kérdés: „ha egy szabályt egy betű szerint olvasó modell megkerülhet, van-e gépi őre?” | mind |
+| `improvements/meta-improve-prompts.md` | szkript-tábla; shared-tábla (`input-from-next.md`); „How the workflow is built” `04` sor; 7/* — a gépies garancia elve; 15. pont (`:497` *fourteen* → *fifteen*) | az új script és a közös függvény; a kérdés: „ha egy szabályt egy betű szerint olvasó modell megkerülhet, van-e gépi őre?” | mind |
 | `README.md`, `README-HU.md` | *Prerequisites* / *Előfeltételek* (`:38`) | a git, az ágens- és szolgáltató-parancs, a konténer-futtató, az export eszközei — és hogy a telepítő ellenőrzi őket; a gyakorló mód említése nem érintett (mért) | `L38-D23` |
 | `docs/{hu,en}/installation.md` | *Előfeltételek* (`:9`), *Telepítés lépései* 2. lépés (`:27`) | az ellenőrzés három szintje, a minimum verziók, mit tesz a telepítő hiánynál | `L38-D23` |
 | `docs/{hu,en}/troubleshooting.md` | a telepítő sorai (`:11` környéke) | új sorok: „git is missing / too old”, „the agent CLI was not found” — mit jelent, mit tegyél | `L38-D23` |
 | `docs/{hu,en}/concepts.md`, `conventions.md`, `alespec-sdlc.md`, `quick-start.md`, `upgrade.md`, `centralized-ci.md` | gyakorló mód említése | **mért: nem érintett** (a kapcsolót / a telepítést említik, nem a `05` / `07` viselkedését); az `upgrade.md` a kiadás jegyzetében dől el | — |
+| `docs/{hu,en}/platform-integration.md` | a telepítő Python-előfeltétele (`:33`) | a többi előfeltétel és az ellenőrzés | `L38-D23` |
+| `docs/{hu,en}/skills-and-agents.md` | `/as-implement` sora (`:18`) | bemenet: `implement-input-from-prev.md`; a gyakorló elfogadás belépése | `L38-D5`, `L38-D6` |
+| `docs/{hu,en}/skills-and-agents.md` | `/as-manual-test-plan` sora (`:37`, MT1) | a gyakorló elfogadás belépése | `L38-D5` |
+| `docs/{hu,en}/skills-and-agents.md` | `/as-cycle-status` sora (`:38`) | a ciklus-ág figyelmeztetése, a csonka mappa, „KAPU ZÖLD” | `L38-D31`, `L38-D32` |
+| `docs/{hu,en}/skills-and-agents.md` | a `main-ahead-check.py` bekezdése (`:60`) | a nyitott ciklus-ágak kiírása | `L38-D32` |
+| `docs/{hu,en}/troubleshooting.md` | *Szójegyzék*, `IP1` sor (`:141`) | az új átadó fájl (`implement-input-from-prev.md`) | `L38-D6` |
+| `ale-spec-directory-structure.md` | `tests/` (`:26`, *„on request E2E”*); `improvements/` (`:25`, *„the eight developer skills”*) | a célzott futás az alap, a teljes mátrix és az `e2e` kézi; kilenc skill, az `asdev-cycle-trial`-lal | `L38-D25`, `L38-D26`, `L38-D28` |
+| `improvements/framework-development.md` | a kötelező ellenőrzések táblájának *the framework's tests* sora (`:31`); *The ordering gates* (`:33`); 6.6 *The end-to-end run* (`:195`) | a célzott futás; a `doc-check`, a `can-implement` és a `can-merge` új mérése; az `e2e` nem a tervben, hanem a kör végi kérdésnél dől el | `L38-D25`, `L38-D26`, `L38-D34` |
+| `improvements/meta-improve-prompts.md` | *How the workflow is built*, a `cycle-status.md` sora (`:111`) | a `cycle-status` ág-tudata | `L38-D32` |
