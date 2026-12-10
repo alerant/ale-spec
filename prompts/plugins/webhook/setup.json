@@ -29,6 +29,7 @@
     },
     {
       "id": "where",
+      "advanced": true,
       "type": "enum",
       "key": null,
       "choices": [

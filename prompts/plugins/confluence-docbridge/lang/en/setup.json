@@ -1,12 +1,12 @@
 {
   "invalid_url": "this address does not name the page and the space ({value}) — open the page (or folder) in the browser and paste the full address from the address bar: …/wiki/spaces/<KEY>/pages/<number>/… (the short /wiki/x/… link will not do)",
-  "intro": "The bridge between the repository and Confluence, one instance per role, with one shared account and token: design-input reads the LLD / HLD live from Confluence at every phase that plans from them; doc-sync publishes the generated documents after the green doc-sync gate. Neither runs on CI.",
+  "intro": "The bridge between the repository and Confluence, one instance per role, with one shared account and token: design-input reads the LLD / HLD live from Confluence at every phase that plans from them, and answers the questions of /as-brainstorm with a Confluence search; doc-sync publishes the generated documents after the green doc-sync gate. Neither runs on CI.",
   "fanout": {
     "label": "What Confluence is for",
     "help": "Recommended: both when the LLD is a Confluence page; doc sync alone when the design documents are files in the repository.",
     "choices": {
       "both": "both (two instances)",
-      "design-input": "the cycle's design input (LLD / HLD from Confluence)",
+      "design-input": "the cycle's design input (LLD / HLD from Confluence) and the brainstorm's questions",
       "doc-sync": "publishing the generated documents"
     }
   },
@@ -22,6 +22,10 @@
     "references": {
       "label": "The lines it reads",
       "help": "Default LLD, HLD."
+    },
+    "search_limit": {
+      "label": "Pages per question",
+      "help": "The most pages one /as-brainstorm question reads (1–20, default 5)."
     },
     "conventions:publish": {
       "label": "The project's Confluence folder",

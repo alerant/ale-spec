@@ -149,6 +149,8 @@ The shared context comes first (startup, test data, automated tests), and after 
 - the `TG-NN` identifiers are **unique** within the file and numbered without gaps;
 - for a UI test the "Call / operation" cell contains the **exact URL** and the click step; for REST a `curl`, and the group also has at least one code block with an `http` infostring (the VSCode REST Client / IntelliJ `.http` form);
 - the `<field:f_expected_result>` cell of every step row is **concrete** (a status code, a field name, a screen element) — "it works" and "it runs flawlessly" are not acceptable;
+- **a manual step does not run an automated test** (`mvn test`/`verify`, `-Dtest=`, `gradle test`, `pytest`, `npm test`, `npx playwright test` …): a manual step is black-box, a call and a visible result. The automated test is the machine run of <sec:mt_automated_tests>; if the group also relies on what HTTP does not show (an internal state, a stored value), the group's `<field:f_auto_covered>` line names it (`Class#method`), not a step. A `DoD-NN` that only an automated run proves (the full build, the run of the E2E suite) goes into the <sec:mt_not_manual> table (the gate measures it: MG13);
+- the `<field:f_steps>` cell says in **plain words** what the tester does (*"fetching the tariff list"*, *"the format of the fees"*) — without an internal label (*"read state:"*, *"counted:"*, *"(direct response)"*); the reader of the step is a manual tester who does not know the framework's terms;
 - whatever is not applicable for this cycle gets a `—`; **you may not leave a cell empty**.
 
 ---
@@ -157,7 +159,10 @@ The shared context comes first (startup, test data, automated tests), and after 
 
 1. Every group proves **one coherent behavior**, and its header lists the `DoD-NN` items it covers and the `TS-NN` scenarios it was assembled from — the Testmo plugin (and any reader) joins the manual case to the automated scenario by these.
 2. The content of the group is assembled from the cases of <sec:test_specification> in `spec.md` and from the sequences of <sec:rest_calls_examples> in `plan.md` — **you do not invent a new requirement**, and you do not add an exploratory group.
-3. Every group has **test data** (referring to section 2 or in place) and a **cleanup** (`<field:f_cleanup>`).
+3. Every group has **test data** and a **cleanup** (`<field:f_cleanup>`). **The group can be carried out on its own:** it goes into Testmo group by group, where the rest of the document is not visible. Therefore:
+   - the test data stands **in place**, with its concrete value (the customer, the line, the state); a reference to section 2 is allowed only beside the value, not instead of it (*"Section 2 customer"* on its own is not test data);
+   - the `<field:f_prerequisite>` names **by name** the environment row(s) of section 1 the group needs (the component's name, without its parenthesised note): the Testmo case gets only these; a section or step number (*"section 1, step 2"*) is not enough;
+   - when a step is a shell command (`grep`, `cmp`, a redirection into a file), the `<field:f_prerequisite>` states the shell and the working folder (*"bash, from the repository root"*).
 4. **A `DoD-NN` that cannot be tested manually (MT10):** whatever cannot be checked by hand (an internal refactor, a lint rule, a coverage threshold, a CI configuration) goes into the <sec:mt_not_manual> table: `DoD-NN` + **a one-sentence justification** + which automated test or gate covers it. Do not invent a meaningless manual step instead.
 5. The <sec:mt_coverage> table lists the `DoD-NN → TG-NN` pairs, and it **has to match** the group headers.
 

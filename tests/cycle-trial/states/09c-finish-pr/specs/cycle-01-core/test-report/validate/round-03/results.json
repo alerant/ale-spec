@@ -1,0 +1,53 @@
+{
+  "started_at": 1796888910.954541,
+  "cycle": "cycle-01-core",
+  "table_source": "plan",
+  "commit": "ffafeeb678797c72e418a074959ec1995893929a",
+  "dirty": true,
+  "code_fingerprint": "12f5531336f817f5933d0d77bed5917d357cce37fc586c10ec1b8af2ed4823b5",
+  "code_tree": "6366757ddf40624a6fe87c73580798078b84e34c",
+  "fingerprint_version": 2,
+  "results": [
+    {
+      "kategoria": "unit",
+      "tipus": "gyors",
+      "fazis": [
+        "implement",
+        "validate"
+      ],
+      "forras": "plan",
+      "parancs": "mvn -q test -Dgroups=unit",
+      "kornyezet": "local",
+      "formatum": "junit",
+      "passed": 32,
+      "failed": 0,
+      "skipped": 0,
+      "failed_items": [],
+      "eredmeny": "specs/cycle-01-core/test-report/validate/round-03/unit/*.xml",
+      "status": "PASS",
+      "exit_code": 0,
+      "elapsed_s": 2.6
+    },
+    {
+      "kategoria": "integration",
+      "tipus": "gyors",
+      "fazis": [
+        "implement",
+        "validate"
+      ],
+      "forras": "plan",
+      "parancs": "mvn -q verify -Dgroups=integration",
+      "kornyezet": "local",
+      "formatum": "junit",
+      "passed": 12,
+      "failed": 0,
+      "skipped": 0,
+      "failed_items": [],
+      "eredmeny": "specs/cycle-01-core/test-report/validate/round-03/integration/*.xml",
+      "status": "PASS",
+      "exit_code": 0,
+      "elapsed_s": 10.0
+    }
+  ],
+  "suggestions": []
+}

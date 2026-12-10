@@ -114,6 +114,9 @@ def _check_plugins(rep, root):
     for name, err in sorted(bad.items()):
         rep.line(ERR, ui("doc_code_bad", code=name, err=str(err).splitlines()[0]),
                  ui("doc_fix_install_plugin", code=name))
+    legacy = pl.legacy_message(root)
+    if legacy:
+        rep.line(ERR, legacy)
     insts = pl.instances(root)
     broken = 0
     for inst in insts:
@@ -127,6 +130,8 @@ def _check_plugins(rep, root):
             rep.line(WARN, f"{inst.name}: {w}")
     for problem in pl.group_problems(root):
         rep.line(WARN, problem)
+    # the code and the instances are per agent (`.alespec-plugins/instance/`): only the running (chosen) agent's
+    # instances are checked here — another agent's with `--agent <agent>`
     rep.line(OK if not bad and not broken else WARN,
              ui("doc_plugins", codes=len(codes) - len(bad), instances=len(insts) - broken))
 
@@ -156,7 +161,7 @@ def _check_agent(rep, root):
     binary = agent_call.CLI_BIN[agent]
     where = shutil.which(binary)
     if where:
-        source = ui("agc_src_file", path=agent_call.AGENT_LOCAL_ENV) if src == "file" else ui("agc_src_first")
+        source = ui("agc_src_file", path=agent_call.AGENT_LOCAL_ENV) if src == "file" else (ui("agc_src_agent") if src == "agent" else ui("agc_src_first"))
         rep.line(OK, ui("doc_agent_ok", agent=agent, bin=binary, source=source))
     else:
         rep.line(WARN, ui("doc_agent_no_cli", agent=agent, bin=binary),
@@ -181,6 +186,27 @@ def _check_git(rep, root):
     rep.line(OK, ui("doc_git_ok", remote=remotes[0], url=_no_credentials(url)))
 
 
+def _check_secret_files(rep, root):
+    """The `.alespec-secrets/` folder must stay out of git: a tracked file under it (other than the README) puts
+    the tokens into the history — and taking it out of tracking deletes everyone's own copy on their next pull —,
+    and a missing or commented-out `.gitignore` rule lets the next `git add` do the same."""
+    if not shutil.which("git") or not (root / ".alespec-secrets").is_dir():
+        return
+    if subprocess.run(["git", "-C", str(root), "rev-parse", "--is-inside-work-tree"], capture_output=True,
+                      text=True).returncode != 0:
+        return
+    tracked = [p for p in subprocess.run(["git", "-C", str(root), "ls-files", "--", ".alespec-secrets/"],
+                                         capture_output=True, text=True).stdout.splitlines()
+               if p and p != ".alespec-secrets/README.md"]
+    if tracked:
+        rep.line(ERR, ui("doc_secrets_tracked", files=", ".join(tracked)), ui("doc_secrets_tracked_fix"))
+    if subprocess.run(["git", "-C", str(root), "check-ignore", "-q", "--no-index", ".alespec-secrets/local.env"],
+                      capture_output=True, text=True).returncode == 1:
+        rep.line(ERR, ui("doc_secrets_not_ignored"), ui("doc_secrets_not_ignored_fix"))
+    elif not tracked:
+        rep.line(OK, ui("doc_secrets_ok"))
+
+
 def _no_credentials(url):
     if "://" in url and "@" in url.split("://", 1)[1].split("/", 1)[0]:
         scheme, rest = url.split("://", 1)
@@ -202,6 +228,7 @@ def _doctor(args):
     _check_conventions(rep, root)
     _check_agent(rep, root)
     _check_git(rep, root)
+    _check_secret_files(rep, root)
     print()
     print(ui("doc_summary_err", errors=rep.errors, warnings=rep.warnings) if rep.errors
           else ui("doc_summary_ok", warnings=rep.warnings))
@@ -211,9 +238,11 @@ def _doctor(args):
 # ── secrets ────────────────────────────────────────────────────────────────────
 
 def secret_inventory(root):
-    """{név: {"instances": [...], "ci": bool}} — a példányok `*_env` mezőiből."""
+    """{név: {"instances": [...], "ci": bool}} — a futó (választott) ágens példányainak `*_env` mezőiből
+    (`.alespec-plugins/instance/`)."""
+    import plugin_loader as pl
     out = {}
-    base = root / ".alespec-plugins"
+    base = pl.instances_dir(root)
     if not base.is_dir():
         return out
     for d in sorted(p for p in base.iterdir() if p.is_dir() and not p.name.startswith(".")):

@@ -594,7 +594,7 @@ def _cis_no_merge_skill(ctx):
     # E10 — the pre-check of `as-create-pr` for the two create-pr points, BEFORE starting the agent: a
     # missing secret stops (`exit 2`, the stub agent does not run); the review round's points do not count.
     marker.unlink()
-    d = root / ".alespec-plugins" / "02-pr-hook"
+    d = root / ".alespec-plugins" / "instance" / "02-pr-hook"
     d.mkdir(parents=True)
     (d / "config.json").write_text(json.dumps({"plugin": "webhook", "enabled": True,
                                                "run": [{"point": "before_create_pr", "priority": 10}],
@@ -1207,6 +1207,29 @@ def _rg_copy(ctx):
         own["unit-report.html"], encoding="utf-8")
     r = _rg(ctx, root, "dev-test")
     expect(r, 0, "lcov.info", problems=problems, label="own report, identical lcov, own round")
+    return done(ctx, problems)
+
+
+def _rg_glob(ctx):
+    """A glob in the artifact cell (`target/surefire-reports/*.xml` — JUnit writes one file per test class, live
+    Copilot trial 2026-12-10): the matched files count — two fresh XML files → `exit 0`; no match → `exit 1`
+    with the missing pattern; only an empty match → `exit 1`."""
+    table = RG_TABLE.replace("`unit-report.html` |", "`target/surefire-reports/*.xml` |")
+    problems = []
+    root = _rg_project(ctx, table=table)
+    _rg_round(root, "validate/round-01", {"unit": "PASS"},
+              {"target/surefire-reports/TEST-a.xml": "<testsuite/>", "target/surefire-reports/TEST-b.xml": "<testsuite/>",
+               "coverage/index.html": "<html>cov</html>", "lcov.info": "TN:\n"})
+    r = _rg(ctx, root, "validate/round-01")
+    expect(r, 0, problems=problems, label="two matched XML files")
+    reports = root / RG_CYCLE / "test-report" / "validate" / "round-01" / "target"
+    shutil.rmtree(reports)
+    r = _rg(ctx, root, "validate/round-01")
+    expect(r, 1, "surefire-reports/*.xml", problems=problems, label="no match")
+    (reports / "surefire-reports").mkdir(parents=True)
+    (reports / "surefire-reports" / "TEST-a.xml").write_text("", encoding="utf-8")
+    r = _rg(ctx, root, "validate/round-01")
+    expect(r, 1, problems=problems, label="only an empty match")
     return done(ctx, problems)
 
 
@@ -3649,7 +3672,7 @@ def _pl_project_owned(ctx):
     `review-diff.py` takes it into the cycle's diff (`.alespec-env/` is left out), a change in it by the validation's fix
     round is a violation in `write-scope-check.py` (`VALIDATE_DENY`)."""
     problems = []
-    cfg = ".alespec-plugins/01-lint/config.json"
+    cfg = ".alespec-plugins/instance/01-lint/config.json"
     files = {cfg: '{"plugin": "command", "enabled": true}\n', ".alespec-env/x.env": "X=1\n"}
     root = project(ctx, conventions(), files=files, branch="feature/cycle-01-x", cycle="cycle-01-x")
     for rel, text in {cfg: '{"plugin": "command", "enabled": false}\n', ".alespec-env/x.env": "X=2\n"}.items():
@@ -3801,12 +3824,25 @@ def _history_discover(ctx):
             problems.append(f"toggle sor {row} ({marked}): {r.stdout!r}")
     r = _hist(ctx, hist, "toggle", str(ROOT), "--mode", "update", "--marked=", "--row", "8")
     expect(r, 0, "MSG", "old installation", problems=problems, label="toggle old")
-    r = _hist(ctx, hist, "pick", str(ROOT), "--row", "5")
+    # Point 2's question before the start: the ticked training agents are listed, the others are not.
+    r = _hist(ctx, hist, "training", str(ROOT), "--marked=1.1,1.2,2.1")
+    if f"TRAINING {p1} · " not in r.stdout or str(p2) in r.stdout:
+        problems.append(f"training: the ticked training agents: {r.stdout!r}")
+    r = _hist(ctx, hist, "training", str(ROOT), "--marked=2.1")
+    if r.stdout.strip():
+        problems.append(f"training without a training agent ticked: {r.stdout!r}")
+    # Point 3: the cursor stops only on the agents and the last row, never on a project header.
+    r = _hist(ctx, hist, "rows", str(ROOT), "--mode", "select")
+    expect(r, 0, "ROWS n=5 ", problems=problems, label="rows select (agents + the path row)")
+    r = _hist(ctx, hist, "pick", str(ROOT), "--row", "3")
     expect(r, 0, f"PICK path={p2}\tplatform=cursor", problems=problems, label="pick agent")
-    r = _hist(ctx, hist, "pick", str(ROOT), "--row", "8")
+    r = _hist(ctx, hist, "pick", str(ROOT), "--row", "5")
     expect(r, 0, "PICK path=\n", problems=problems, label="pick path row")
-    r = _hist(ctx, hist, "draw", str(ROOT), "--mode", "select", "--cursor", "8")
-    expect(r, 0, "not on the list — I'll enter the project path", problems=problems, label="draw select")
+    for cur, want in (("1", "claude: "), ("5", "not on the list — I'll enter the project path")):
+        r = _hist(ctx, hist, "draw", str(ROOT), "--mode", "select", "--cursor", cur)
+        hit = [l for l in r.stdout.splitlines() if "❯" in l]
+        if len(hit) != 1 or want not in hit[0]:
+            problems.append(f"draw select cursor {cur}: the cursor row is {hit!r}, expected {want!r}")
     r = _hist(ctx, hist, "settings", str(ROOT), str(p2), "cursor")
     expect(r, 0, "SDD_MODE=centralized", "CI_AGENT=none", "GIT_PROVIDER=github", problems=problems,
            label="settings centralized")
@@ -3906,31 +3942,39 @@ def _install_plugins_upgrade(ctx):
     reg_path = root / ".claude" / "alespec-install.json"
 
     def installed():
-        return sorted(d.name for d in (sdir / "plugins").iterdir() if d.is_dir())
+        # the code is the project's, shared by every agent: `.alespec-plugins/src/`
+        src = root / ".alespec-plugins" / "src"
+        return sorted(d.name for d in src.iterdir() if d.is_dir()) if src.is_dir() else []
 
     def registered():
         return sorted(json.loads(reg_path.read_text(encoding="utf-8")).get("plugins") or {})
 
-    if installed() != ["agent", "mcp", "sonar-local"] or registered() != installed():
+    if installed() != ["agent", "command", "mcp", "sonar-local"] or registered() != installed():
         problems.append(f"the first install's plugins: {installed()}, registered: {registered()}")
-    if sorted(x.name for x in (root / ".alespec-plugins").iterdir()) != ["README.md"]:
+    if (sdir / "plugins").exists():
+        problems.append("plugin code next to the scripts (it belongs in .alespec-plugins/src/)")
+    if sorted(x.name for x in (root / ".alespec-plugins").iterdir()) != ["README.md", "src"]:
         problems.append("the installer wrote something besides the README into the .alespec-plugins/ folder (or the README is missing)")
     helper = [sys.executable, str(SCRIPTS / "install-helper.py"), "--plugin"]
-    for args in (["install", str(ROOT), str(root), "semgrep"],
-                 ["uninstall", str(ROOT), str(root), "sonar-local"]):
+    # a base plugin cannot be uninstalled; a non-base one can (and does not come back on reinstall)
+    r = ctx.run(helper + ["uninstall", str(ROOT), str(root), "sonar-local"], stdin_devnull=True, timeout=120)
+    if r.returncode == 0 or "base plugin" not in r.stdout + r.stderr:
+        problems.append(f"--plugin uninstall of the base sonar-local was not refused: {(r.stdout + r.stderr)[-240:]}")
+    for args in (["install", str(ROOT), str(root), "semgrep", "webhook"],
+                 ["uninstall", str(ROOT), str(root), "webhook"]):
         r = ctx.run(helper + args, stdin_devnull=True, timeout=120)
         if r.returncode != 0:
             problems.append(f"--plugin {args[0]}: rc={r.returncode} — {(r.stdout + r.stderr)[-240:]}")
     reg = json.loads(reg_path.read_text(encoding="utf-8"))
-    if not any(rel.startswith(".claude/scripts/plugins/semgrep/") for rel in reg["files"]):
+    if not any(rel.startswith(".alespec-plugins/src/semgrep/") for rel in reg["files"]):
         problems.append("the semgrep files are not in the registry's `files` list")
     for name in ("sonar_common.py", "sonar-gate.py"):
         data = f"# a régi telepítés {name}\n".encode()
         (sdir / name).write_bytes(data)
         reg["files"][f".claude/scripts/{name}"] = hashlib.sha256(data).hexdigest()
     reg_path.write_text(json.dumps(reg, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    (root / ".alespec-plugins" / "01-lint").mkdir(parents=True)
-    (root / ".alespec-plugins" / "01-lint" / "config.json").write_text(
+    (root / ".alespec-plugins" / "instance" / "01-lint").mkdir(parents=True)
+    (root / ".alespec-plugins" / "instance" / "01-lint" / "config.json").write_text(
         '{"plugin": "semgrep", "enabled": true, "run": []}\n', encoding="utf-8")
     res = layout.install(combo, root, extra_args=["--force"])
     if res.returncode != 0:
@@ -3940,7 +3984,7 @@ def _install_plugins_upgrade(ctx):
     bare = [ln for ln in out.splitlines() if "no instance" in ln or "példány nélkül" in ln]
     if any("Plugin semgrep: ⚠" in ln for ln in out.splitlines()) or any("semgrep" in ln for ln in bare):
         problems.append("on reinstall it warns for the semgrep code with an instance too / calls it instance-less")
-    if installed() != ["agent", "mcp", "semgrep"] or registered() != installed():
+    if installed() != ["agent", "command", "mcp", "semgrep", "sonar-local"] or registered() != installed():
         problems.append(f"the plugins after reinstall: {installed()}, registered: {registered()}")
     for name in ("sonar_common.py", "sonar-gate.py"):
         if (sdir / name).exists():
@@ -3957,8 +4001,8 @@ def _install_plugins_upgrade(ctx):
     r = ctx.run(helper + ["install", str(ROOT), str(root), "testmo"], stdin_devnull=True, timeout=120)
     if "self-test" in r.stdout + r.stderr or "plugin setup" not in r.stdout + r.stderr:
         problems.append(f"install-plugin for the instance-less testmo: {(r.stdout + r.stderr)[-240:]}")
-    (root / ".alespec-plugins" / "02-testmo").mkdir(parents=True)
-    (root / ".alespec-plugins" / "02-testmo" / "config.json").write_text(
+    (root / ".alespec-plugins" / "instance" / "02-testmo").mkdir(parents=True)
+    (root / ".alespec-plugins" / "instance" / "02-testmo" / "config.json").write_text(
         '{"plugin": "testmo", "enabled": true, "run": []}\n', encoding="utf-8")
     r = ctx.run(helper + ["install", str(ROOT), str(root), "testmo"], stdin_devnull=True, timeout=120)
     if r.returncode != 0 or "self-test" in r.stdout + r.stderr:
@@ -3982,7 +4026,7 @@ def _cc_upgrade(ctx):
     problems = []
     root = ctx.workdir / "up"
     root.mkdir(parents=True, exist_ok=True)
-    (root / ".alespec-plugins" / "01-sonar-local").mkdir(parents=True)
+    (root / ".alespec-plugins" / "instance" / "01-sonar-local").mkdir(parents=True)
     old = (STATIC_TABLE + "| lint | `echo lint > {round}/lint.txt` | kilépő kód ≠ 0 | implement |\n"
            "| Type Check | `true` | kilépő kód ≠ 0 | implement |\n"
            "| sonar | `x` | `plugin: sonar` | validate |\n\n## Kockázatok\n\nnincs\n")
@@ -3996,12 +4040,12 @@ def _cc_upgrade(ctx):
     if "**Konvenciók formátuma:** 10" not in text or "Statikus és biztonsági" in text or "## Kockázatok" not in text:
         problems.append("after the migration: the marker is not 10, the section remained, or the next section was damaged")
     for name, cmd, prio in (("02-lint", "echo lint > {out_dir}/lint.txt", 10), ("03-type-check", "true", 20)):
-        cfg_path = root / ".alespec-plugins" / name / "config.json"
+        cfg_path = root / ".alespec-plugins" / "instance" / name / "config.json"
         cfg = json.loads(cfg_path.read_text(encoding="utf-8")) if cfg_path.is_file() else {}
         if cfg.get("plugin") != "command" or cfg.get("run") != [{"point": "implement_check", "priority": prio}] \
                 or (cfg.get("plugin_settings") or {}).get("cmd") != cmd:
             problems.append(f"{name}: the instance's config: {cfg}")
-    if any("sonar" in d.name and d.name != "01-sonar-local" for d in (root / ".alespec-plugins").iterdir()):
+    if any("sonar" in d.name and d.name != "01-sonar-local" for d in (root / ".alespec-plugins" / "instance").iterdir()):
         problems.append("the `plugin:` row also became an instance")
     r = script(ctx, "conventions-check.py", "values", "--conventions", "conventions.md", cwd=root)
     expect(r, 0, problems=problems, label="values after the migration")
@@ -4023,7 +4067,7 @@ def _cc_upgrade(ctx):
     r = script(ctx, "conventions-check.py", "upgrade", "--apply", "--conventions", "conventions.md", cwd=root2)
     expect(r, 0, problems=problems, label="empty table --apply")
     text = (root2 / "conventions.md").read_text(encoding="utf-8")
-    if "Statikus és biztonsági" in text or (root2 / ".alespec-plugins").exists() or "formátuma:** 10" not in text:
+    if "Statikus és biztonsági" in text or (root2 / ".alespec-plugins" / "instance").exists() or "formátuma:** 10" not in text:
         problems.append("for an empty table: not only the section (and the marker) was deleted")
     root = project(ctx, set_marker(conventions(), 6))
     r = script(ctx, "main-ahead-check.py", "--skill", "as-write-spec", cwd=root)
@@ -4391,7 +4435,7 @@ def _ce_conv(cycle, ci):
 
 def _ce_instance(root, name, code, point, settings):
     """A plugin instance for the CI cases (`.alespec-plugins/<name>/config.json`)."""
-    d = root / ".alespec-plugins" / name
+    d = root / ".alespec-plugins" / "instance" / name
     d.mkdir(parents=True, exist_ok=True)
     (d / "config.json").write_text(json.dumps({"plugin": code, "enabled": True,
                                                "run": [{"point": point, "priority": 10}],
@@ -4443,8 +4487,8 @@ def _ci_pre_points(ctx):
         _ce_instance(root, name, "command", point, {"cmd": "no-such-tool-t0 --x"})
         r = _ce_run(ctx, root, path, AS_PR_ID="7", AS_PLUGIN_CODE_DIR=CODES)
         expect(r, 2, name, "no-such-tool-t0", problems=problems, label=f"{point} in CE-PRE")
-        (root / ".alespec-plugins" / name / "config.json").unlink()
-        (root / ".alespec-plugins" / name).rmdir()
+        (root / ".alespec-plugins" / "instance" / name / "config.json").unlink()
+        (root / ".alespec-plugins" / "instance" / name).rmdir()
     return done(ctx, problems)
 
 
@@ -4528,8 +4572,8 @@ def _ci_after_merge(ctx):
     expect(r, 2, "TEAM_SLACK_02_WEBHOOK_URL", problems=problems, label="CE-PRE stop")
     if log.exists():
         problems.append("--dry-run / CE-PRE: after_merge ran (the stop of CE-PRE is not ce_fail)")
-    (root / ".alespec-plugins" / "02-need" / "config.json").unlink()
-    (root / ".alespec-plugins" / "02-need").rmdir()
+    (root / ".alespec-plugins" / "instance" / "02-need" / "config.json").unlink()
+    (root / ".alespec-plugins" / "instance" / "02-need").rmdir()
     fake = ctx.workdir / "fake-claude"
     fake.mkdir()
     (fake / "claude").write_text("#!/bin/sh\necho 'a hamis ágens hibával áll le' >&2\nexit 1\n", encoding="utf-8")
@@ -4705,6 +4749,39 @@ def _gp_no_vcs(ctx):
     problems = []
     if d.get("vcs") != "none" or d.get("next") != "no-vcs":
         problems.append(f"No-VCS: {d}")
+    return done(ctx, problems)
+
+
+def _gp_pull_keeps_secrets(ctx):
+    """`git-preflight.py --pull`: a pulled commit that took `.alespec-secrets/local.env` out of tracking (the
+    file was tracked on this clone) would delete the developer's own copy — the guard writes it back
+    (owner-only), names it without its value; `finish-pr.py` uses the same guard."""
+    problems = []
+    w = ctx.workdir / "gp-pull"
+    origin, a, b = w / "origin.git", w / "a", w / "b"
+    w.mkdir(parents=True)
+    git(w, "init", "-q", "--bare", str(origin))
+    git(w, "clone", "-q", str(origin), str(a))
+    (a / ".alespec-secrets").mkdir()
+    (a / ".alespec-secrets" / "local.env").write_text("X_TOKEN=keep-me\n", encoding="utf-8")
+    (a / ".gitignore").write_text("#.alespec-secrets/*\n", encoding="utf-8")
+    git(a, "add", "-A")
+    git(a, "commit", "-q", "-m", "track")
+    git(a, "push", "-q", "origin", "HEAD:main")
+    git(w, "clone", "-q", "-b", "main", str(origin), str(b))
+    git(a, "rm", "-q", "--cached", ".alespec-secrets/local.env")
+    (a / ".gitignore").write_text(".alespec-secrets/*\n", encoding="utf-8")
+    git(a, "commit", "-q", "-am", "untrack")
+    git(a, "push", "-q", "origin", "HEAD:main")
+    r = script(ctx, "git-preflight.py", "--pull", cwd=b)
+    expect(r, 0, ".alespec-secrets/local.env", problems=problems, label="--pull")
+    f = b / ".alespec-secrets" / "local.env"
+    if not f.is_file() or f.read_text(encoding="utf-8") != "X_TOKEN=keep-me\n":
+        problems.append("the pull deleted the local secret file, and it was not written back")
+    if "keep-me" in (r.stdout or "") + (r.stderr or ""):
+        problems.append("the value was printed")
+    if git(b, "log", "-1", "--format=%s").stdout.strip() != "untrack":
+        problems.append("the pull did not happen")
     return done(ctx, problems)
 
 
@@ -6090,7 +6167,13 @@ def _sx_exceptions(ctx):
     root = project(ctx, conventions(), files={"config/dev.key": KEY, ".alespec-secrets/token.txt": "x\n",
                                               ".alespec-env/README.md": "x\n"})
     problems = []
+    # without the `.gitignore` rule the folder itself is a stop (the rule missing or commented out)
+    (root / ".gitignore").write_text("#.alespec-secrets/*\n", encoding="utf-8")
+    r = script(ctx, "secrets-check.py", cwd=root)
+    expect(r, 1, ".gitignore", problems=problems, label="the rule commented out")
+    (root / ".gitignore").write_text(".alespec-secrets/*\n!.alespec-secrets/README.md\n", encoding="utf-8")
     git(root, "rm", "-q", "--cached", ".alespec-secrets/token.txt")
+    git(root, "add", ".gitignore")
     git(root, "commit", "-q", "-m", "untrack")
     r = script(ctx, "secrets-check.py", cwd=root)
     expect(r, 1, "config/dev.key", EXC, "chore: secret-exceptions", "git rm --cached",
@@ -6102,7 +6185,7 @@ def _sx_exceptions(ctx):
     git(root, "commit", "-q", "-m", "token")
     (root / EXC).write_text("config/dev.key # teszt\n.alespec-secrets/token.txt # nem hat\n", encoding="utf-8")
     r = script(ctx, "secrets-check.py", cwd=root)
-    expect(r, 1, ".alespec-secrets/token.txt", problems=problems, label=".alespec-secrets/ even on the list")
+    expect(r, 1, ".alespec-secrets/token.txt", "pull", problems=problems, label=".alespec-secrets/ even on the list")
     probe = ("import sys; sys.path.insert(0, sys.argv[1]); import secrets_env as s; "
              "print(s.read_folder(s.find_root() / '.alespec-env'))")
     r = ctx.run([sys.executable, "-c", probe, str(SCRIPTS)], cwd=root, stdin_devnull=True, timeout=60)
@@ -6628,6 +6711,79 @@ def _tic_layout(ctx):
     (root / "conventions.md").write_text(TIC_CONV.format(u="`M`"), encoding="utf-8")
     r = script(ctx, "test-inventory-check.py", "--write-index", cwd=root)
     expect(r, 1, "`M` — ", "(`manual`, `unit`)", problems=problems, label="prefix collision")
+    return done(ctx, problems)
+
+
+TIC_STEP_ITEM = ("# TI-U-0001 — Az egészség-végpont\n\n- **Környezet:** local\n- **Cél:** az állapot-végpont\n"
+                 "- **Lépések:**\n  1. `GET /health`\n     - **Elvárt eredmény:** `UP`\n     - **Ellenőrző tesztek:** `test_up`\n"
+                 "{more}- **Futtató parancs:** `python3 -m pytest test/unit/test_health.py -q`\n- **Recept:** —\n"
+                 "- **Utolsó futás:** 2026-11-30 (local)\n- **Forrás-ciklus:** cycle-01\n")
+TIC_OLD_ITEM = ("# TI-U-0002 — Régi alak\n\n- **Környezet:** local\n- **Cél:** x\n- **Lépések:**\n  1. `x`\n"
+                "- **Elvárt eredmény:** `ok`\n- **Futtató parancs:** `python3 -m pytest test/unit/test_old.py -q`\n"
+                "- **Recept:** —\n- **Utolsó futás:** 2026-11-30 (local)\n- **Forrás-ciklus:** cycle-01\n")
+
+
+def _tic_step_tests(ctx):
+    """LD5/9 — the per-step form: an item whose steps each carry their own expected result needs no item-level
+    `Elvárt eredmény`; every test the run command selects (a whole file here) stands in a step's `Ellenőrző tesztek` line —
+    a missing test (`test_down`) and a misspelt name (`test_dwn`) are `FAIL`; named fully, the check is green; an
+    item in the old single-field form is a `WARN`; the skeleton of a new test file lists its test names."""
+    root = ctx.workdir / "proj-steps"
+    (root / "docs-generated" / "test-inventory" / "unit").mkdir(parents=True)
+    (root / "specs").mkdir()
+    (root / "test" / "unit").mkdir(parents=True)
+    (root / "test" / "unit" / "test_health.py").write_text(
+        "def test_up():\n    assert True\n\n\ndef test_down():\n    assert True\n", encoding="utf-8")
+    (root / "test" / "unit" / "test_old.py").write_text("def test_x():\n    assert True\n", encoding="utf-8")
+    (root / "conventions.md").write_text(TIC_CONV.format(u="`U`"), encoding="utf-8")
+    (root / "specs" / "test-conventions.md").write_text("# Teszt-konvenciók\n", encoding="utf-8")
+    unit = root / "docs-generated" / "test-inventory" / "unit"
+    (unit / "TI-U-0002.md").write_text(TIC_OLD_ITEM, encoding="utf-8")
+    problems = []
+
+    def run(more):
+        (unit / "TI-U-0001.md").write_text(TIC_STEP_ITEM.format(more=more), encoding="utf-8")
+        r = script(ctx, "test-inventory-check.py", "--write-index", cwd=root)
+        return r, (r.stdout or "") + (r.stderr or "")
+
+    r, out = run("")
+    expect(r, 1, "`test_down`", problems=problems, label="a selected test in no step")
+    if "TI-U-0001" in out.split("### 3.")[1].split("### 4.")[0] and "FAIL" in out.split("### 3.")[1].split("### 4.")[0]:
+        problems.append("the item without an item-level `Elvárt eredmény` failed the mandatory fields")
+    r, out = run("  2. `GET /health?down`\n     - **Elvárt eredmény:** `DOWN`\n     - **Ellenőrző tesztek:** `test_dwn`\n")
+    expect(r, 1, "`test_dwn`", "`test_down`", problems=problems, label="a misspelt test name")
+    r, out = run("  2. `GET /health?down`\n     - **Elvárt eredmény:** `DOWN`\n     - **Ellenőrző tesztek:** `test_down`\n")
+    expect(r, 0, problems=problems, label="every test at a step")
+    sec9 = out.split("### 9.")[1] if "### 9." in out else ""
+    if "WARN" not in sec9 or "TI-U-0002" not in sec9 or "TI-U-0001" in sec9:
+        problems.append(f"the old-form item's warning: {sec9[:400]!r}")
+    (root / "test" / "unit" / "test_new.py").write_text("def test_new_one():\n    assert True\n", encoding="utf-8")
+    r = script(ctx, "test-inventory-check.py", "--write-index", cwd=root)
+    expect(r, 1, "**Ellenőrző tesztek:** `test_new_one`", problems=problems, label="the skeleton lists the test names")
+    return done(ctx, problems)
+
+
+def _mtg_mg13_auto_test_step(ctx):
+    """`MG13`: a manual step does not run an automated test — `mvn verify -Dit.test=…` and `npx playwright test` in a
+    step's call are findings; a `curl` step and a `mvn package -DskipTests` build in the environment are not."""
+    root = ctx.workdir / "mg13"
+    problems = []
+    doc = ("# Manuális tesztterv\n\n**Státusz:** Tervezett\n\n## 4. Kézi tesztcsoportok\n\n"
+           "### TG-01 — Egy  (DoD-01)\n\n**Mit tesztelünk:** x\n**Előfeltétel:** y\n\n"
+           "| # | Lépések | Hívás / művelet | Elvárt eredmény |\n|---|---|---|---|\n"
+           "| 1 | a lista | `curl -s http://localhost:8080/a` | `200` |\n"
+           "| 2 | a belső állapot | `mvn -B -ntp verify -Dit.test=QuoteIT` | `BUILD SUCCESS` |\n"
+           "| 3 | az E2E | `cd e2e && npx playwright test` | `2 passed` |\n"
+           "| 4 | a build | `mvn -B -ntp package -DskipTests` | `BUILD SUCCESS` |\n\n**Takarítás:** —\n")
+    d = root / "specs" / "cycle-01-a"
+    d.mkdir(parents=True)
+    (d / "manual-test-plan.md").write_text(doc, encoding="utf-8")
+    r = script(ctx, "manual-test-gate-check.py", "specs/cycle-01-a", cwd=root)
+    out = (r.stdout or "") + (r.stderr or "")
+    hits = [l for l in out.splitlines() if "[MG13]" in l]
+    if len(hits) != 2 or not any("Dit.test" in h or "verify" in h for h in hits) \
+            or not any("playwright" in h for h in hits):
+        problems.append(f"the MG13 findings: {hits} — {out.strip()[-400:]}")
     return done(ctx, problems)
 
 
@@ -8715,8 +8871,8 @@ for c in cases:
         import os
         open("conventions.md", "w", encoding="utf-8").write(c.get("conv", ""))
         for name, cfg in c.get("plugins", {}).items():
-            os.makedirs(os.path.join(".alespec-plugins", name), exist_ok=True)
-            open(os.path.join(".alespec-plugins", name, "config.json"), "w", encoding="utf-8").write(json.dumps(cfg))
+            os.makedirs(os.path.join(".alespec-plugins", "instance", name), exist_ok=True)
+            open(os.path.join(".alespec-plugins", "instance", name, "config.json"), "w", encoding="utf-8").write(json.dumps(cfg))
         agc.check_build_consumers(text, "conventions.md", ".", f)
     elif c["check"] == "ti1":
         agc.check_test_ids(text, f)
@@ -9407,8 +9563,8 @@ def _ag_build_consumers(ctx):
     block = re.search(r"TRAINING_BLOCKING = frozenset\(\{(.*?)\}\)", agc, re.S)
     if not block or '"BC1"' not in block.group(1):
         problems.append("BC1 is not in TRAINING_BLOCKING")
-    for lang_, gc1, reads in (("hu", "fordított irány", ".alespec-plugins/*/config.json"),
-                              ("en", "reverse direction", ".alespec-plugins/*/config.json")):
+    for lang_, gc1, reads in (("hu", "fordított irány", ".alespec-plugins/instance/*/config.json"),
+                              ("en", "reverse direction", ".alespec-plugins/instance/*/config.json")):
         if gc1 not in (ROOT / "prompts" / f"shared-{lang_}" / "quality-check-plan-code.md").read_text(encoding="utf-8"):
             problems.append(f"shared-{lang_}/quality-check-plan-code.md: GC1 without the reverse direction")
         if reads not in (ROOT / "prompts" / f"skills-{lang_}" / "03b-write-test-plan.md").read_text(encoding="utf-8"):
@@ -9457,6 +9613,43 @@ def _ag_plan_categories(ctx):
     expect(r, 0, keys["ui"]["s_gate_green"], "/as-write-test-plan cycle-01-slugify", problems=problems,
            label="cycle-status")
     return done(ctx, problems)
+
+def _cs_merged_at_provider(ctx):
+    """The PR merged on the provider and closed by `09c` (live Copilot trial, 2026-12-10, the recorded state
+    `tests/cycle-trial/states/09c-finish-pr`): `PR submission: yes`, no `test-report/pr-validate/` (the PR round is
+    the CI's or the approver's), the roadmap closed → the PR round is `DONE*` (indirect) and the cycle `DONE` — not
+    `IN PROGRESS` forever. Without the merge (the roadmap's ✅ removed) the PR round stays not run."""
+    problems = []
+    root = ctx.workdir / "proj"
+    shutil.copytree(ROOT / "tests" / "cycle-trial" / "states" / "09c-finish-pr", root)
+    git(root, "init", "-q", "-b", "main")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "cycle-01: core (#1)")
+    status = json.loads((ROOT / "prompts" / "lang" / "status-keys.json").read_text(encoding="utf-8"))["en"]
+    keys = status["ui"]
+    tools = ctx.workdir / "tools-en"
+    shutil.copytree(SCRIPTS, tools, ignore=shutil.ignore_patterns("__pycache__"))
+    (tools / "lang-keys.json").write_text(json.dumps(dict({"lang": "en"}, **status), ensure_ascii=False),
+                                          encoding="utf-8")
+
+    def status_run():
+        return ctx.run([sys.executable, str(tools / "cycle-status.py"), "specs/cycle-01-core"], cwd=root,
+                       env=dict(os.environ, **GIT_ENV), stdin_devnull=True, timeout=120)
+    r = status_run()
+    out = re.sub(r"\x1b\[[0-9;]*m", "", r.stdout or "")
+    if not re.search(rf"PR\b.*→ {re.escape(keys['s_done_indirect'])}", out):
+        problems.append(f"merged: the PR round is not {keys['s_done_indirect']}")
+    if not re.search(rf"(?m)^Status: {re.escape(keys['s_done'])}\s*$", out):
+        problems.append("merged: the cycle is not DONE — " + " ".join(l for l in out.splitlines() if "Status" in l))
+    road = root / "specs" / "roadmap.md"
+    road.write_text(road.read_text(encoding="utf-8").replace("## Cycle 01 — core ✅", "## Cycle 01 — core"),
+                    encoding="utf-8")
+    r = status_run()
+    out = re.sub(r"\x1b\[[0-9;]*m", "", r.stdout or "")
+    if re.search(rf"PR\b.*→ {re.escape(keys['s_done_indirect'])}", out):
+        problems.append("not merged: the PR round became indirect")
+    return done(ctx, problems)
+
 
 def _cs_branch_aware(ctx):
     """E32 — `#16`: in a git repository the cycle lives on a `feature/` branch, on the main branch its folder holds
@@ -11489,6 +11682,7 @@ CASES = [
     ("report-gate-check/remote-only-dev-test", _rg_remote_only),
     ("report-gate-check/missing-ran-category", _rg_missing_ran),
     ("report-gate-check/copy", _rg_copy),
+    ("report-gate-check/glob", _rg_glob),
     ("report-gate-check/no-results", _rg_no_results),
     ("report-gate-check/old-table", _rg_old_table),
     ("report-gate-check/header", _rg_header),
@@ -11643,6 +11837,7 @@ CASES = [
     ("ci-run-review-merge/ce-pre-format", _ci_pre_format),
     ("git-preflight/branches", _gp_branches),
     ("git-preflight/no-vcs", _gp_no_vcs),
+    ("git-preflight/pull-keeps-secrets", _gp_pull_keeps_secrets),
     ("cycle-open/next-remote", _co_next_remote),
     ("cycle-open/create-forms", _co_create_forms),
     ("cycle-open/jira", _co_jira),
@@ -11709,6 +11904,7 @@ CASES = [
     ("test-substance-check/unittest-pattern", _tsc_unittest_pattern),
     ("test-inventory-check/unittest-paths", _tic_unittest_paths),
     ("test-inventory-check/layout", _tic_layout),
+    ("test-inventory-check/step-tests", _tic_step_tests),
     ("check-log-append/quoted-args", _cla_quoted_args),
     ("ds22-gate-check/cycle-dir", _ds22_cycle_dir),
     ("failure-counter/under-test-report", _fc_misplaced),
@@ -11724,6 +11920,7 @@ CASES = [
     ("dod-check/ti-reuse", _dod_ti_reuse),
     ("dod-check/cmd-plan-chain", _dod_cmd_plan_chain),
     ("manual-test-gate-check/mg12-ti-refs", _mtg_mg12_ti_refs),
+    ("manual-test-gate-check/mg13-auto-test-step", _mtg_mg13_auto_test_step),
     ("analyze-gate-check/open-assumption", _ag_open_assumption),
     ("small-change-check/levels", _scc_levels),
     ("cycle-open/small-change", _sc_open),
@@ -12420,6 +12617,38 @@ def _trr_green(ctx):
     return done(ctx, problems)
 
 
+def _trr_quick_flow_one_round(ctx):
+    """The training quick flow is one round without a fix: an open Must fix of the own review makes `close`
+    `exit 3` (training acceptance) in round 1 — no work list, no fixer — and the review row of the step table
+    names the own review, not `as-reviewer`."""
+    problems = []
+    cyc = "specs/cycle-01-x"
+    root = project(ctx, conventions(), cycle="cycle-01-x")
+    gy = _ta_tools(ctx, True)
+    env = dict(os.environ, **GIT_ENV)
+    for k in CI_ENV_KEYS:
+        env.pop(k, None)
+    report = f"{cyc}/test-report/validate/validation-report.md"
+    r = ctx.run([sys.executable, str(gy / "round-log.py"), "open", report, "--type", "full", "--timestamp",
+                 "2026-12-01 10:01"], cwd=root, env=env, stdin_devnull=True, timeout=60)
+    expect(r, 0, problems=problems, label="opening the round")
+    rd = root / cyc / "test-report" / "validate" / "round-01"
+    rd.mkdir(parents=True, exist_ok=True)
+    (rd / "training-round.json").write_text(json.dumps({"type": "full", "flow": "quick-flow", "round": 1,
+                                                        "items": [], "dod": []}), encoding="utf-8")
+    (rd / "code-review.md").write_text("## Must fix\n\n- **MF-01** — `a.py:1` — broken\n\n## Suggested\n\nNincs.\n",
+                                       encoding="utf-8")
+    r = ctx.run([sys.executable, str(gy / "training-round.py"), "close", cyc], cwd=root, env=env,
+                stdin_devnull=True, timeout=120)
+    expect(r, 3, "MF-01", problems=problems, label="quick-flow round with an open Must fix")
+    if (rd / "validate-task.md").exists():
+        problems.append("a work list was written: the training quick flow has no fix")
+    text = (root / report).read_text(encoding="utf-8")
+    if "as-reviewer" in text:
+        problems.append("the review row names as-reviewer instead of the own review")
+    return done(ctx, problems)
+
+
 def _trr_escalation(ctx):
     """The fixer returns with `ESZKALÁCIÓ` (not a single `JAVÍTVA:` line): `close` prints the fixer's bound
     instruction (the work list and the round's folder); `fix-end` without `--fixed` is `exit 3`, and it says
@@ -12605,8 +12834,10 @@ CASES += [
     ("analyze-gate-check/build-consumers", _ag_build_consumers),
     ("analyze-gate-check/plan-categories", _ag_plan_categories),
     ("cycle-status/branch-aware", _cs_branch_aware),
+    ("cycle-status/merged-at-provider", _cs_merged_at_provider),
     ("training-round/flow", _trr_flow),
     ("training-round/green", _trr_green),
+    ("training-round/quick-flow-one-round", _trr_quick_flow_one_round),
     ("training-round/escalation", _trr_escalation),
     ("tc8-gate-check/setup-marker", _tc8_setup_marker),
     ("phase-commit/training-banner-write", _tb_write),

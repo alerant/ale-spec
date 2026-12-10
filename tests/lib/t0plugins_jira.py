@@ -73,6 +73,10 @@ class FakeJira:
             jql = (q.get("jql") or [""])[0]
             parent = jql.split("=")[-1].strip() if jql.startswith("parent") else None
             found = [self.issue(k) for k, i in self.issues.items() if parent and i["parent"] == parent]
+            if "text ~" in jql:
+                # the brainstorm's full-text search: the two stories
+                limit = int((q.get("maxResults") or ["100"])[0])
+                found = [self.issue(k) for k in ("AD-2", "AD-3")][:limit]
             if path.endswith("/jql"):
                 return 200, {"issues": found, "isLast": True}
             return 200, {"issues": found, "startAt": 0, "total": len(found)}
@@ -186,6 +190,67 @@ def _read_cycle_sources(ctx):
         expect(r, 0, "SKIPPED — no specs/cycle-01-x/cycle-sources.md", problems=problems, label="no cycle-sources")
         if jira.srv.requests:
             problems.append("no cycle-sources: the plugin called Jira")
+    finally:
+        jira.close()
+    return done(ctx, problems)
+
+
+def _brainstorm(ctx):
+    """The question anchor `brainstorm_sources`: the `read` instance reads the issue keys a question names
+    (without a search), a question without a key is a JQL full-text search within `project_key` with at most
+    `search_limit` issues (`issues.md` headed by the question), `jql:` passes the JQL as it is; a `transition`
+    instance bound there is `SKIPPED` without a request."""
+    problems = []
+    point = "brainstorm_sources"
+
+    def ask(root, query):
+        return _run(ctx, root, "--point", point, "--query", query, "--no-model")
+
+    jira = FakeJira()
+    try:
+        root = _proj(ctx, "brainstorm-keys")
+        _instance(root, "02-jira-read", "jira", run=[(point, 20)],
+                  settings=_settings(jira.url, "read", project_key="AD", search_limit=1))
+        expect(ask(root, "what did AD-4 and AD-2 decide"), 0, "02-jira-read (jira, command): PASS", problems=problems,
+               label="keys")
+        data, out = _result(root, "02-jira-read")
+        got = {i["key"]: i["role"] for i in json.loads((out / "issues.json").read_text())["issues"]} \
+            if out is not None and (out / "issues.json").is_file() else {}
+        if got != {"AD-4": "main", "AD-2": "given"}:
+            problems.append(f"keys: the issues {got}")
+        if any("/search" in p for _, p in jira.shape()):
+            problems.append("keys: a search was made although the question names the issues")
+        if out is not None and ".as-brainstorm/plugins/brainstorm_sources/run-01/" not in out.as_posix():
+            problems.append(f"keys: the folder {out}")
+        jira.srv.requests.clear()
+        expect(ask(root, 'pay "page"'), 0, "PASS", problems=problems, label="search")
+        jqls = [urllib.parse.parse_qs(r["path"].partition("?")[2]).get("jql", [""])[0]
+                for r in jira.srv.requests if "/search" in r["path"]]
+        if jqls != ['project = "AD" AND text ~ "pay page" ORDER BY updated DESC']:
+            problems.append(f"search: the JQL {jqls}")
+        data, out = _result(root, "02-jira-read")
+        if out is not None and (out / "issues.md").is_file():
+            md = (out / "issues.md").read_text(encoding="utf-8")
+            if not md.startswith('# Jira: pay "page"') or "AD-2" not in md or "| AD-3 |" in md:
+                problems.append("search: issues.md is not headed by the question, or search_limit 1 was not kept")
+        else:
+            problems.append("search: no issues.md")
+        jira.srv.requests.clear()
+        expect(ask(root, "jql: key = AD-9"), 0, problems=problems, label="jql")
+        jqls = [urllib.parse.parse_qs(r["path"].partition("?")[2]).get("jql", [""])[0]
+                for r in jira.srv.requests if "/search" in r["path"]]
+        if jqls != ["key = AD-9"]:
+            problems.append(f"jql: the JQL {jqls}")
+    finally:
+        jira.close()
+    jira = FakeJira()
+    try:
+        root = _proj(ctx, "brainstorm-move")
+        _instance(root, "03-jira-move", "jira", run=[(point, 20)],
+                  settings=_settings(jira.url, "transition", transition="Done"))
+        expect(ask(root, "AD-2"), 0, "SKIPPED", "read instance", problems=problems, label="transition")
+        if jira.srv.requests:
+            problems.append("transition: the instance called Jira at the question anchor")
     finally:
         jira.close()
     return done(ctx, problems)
@@ -403,6 +468,7 @@ def _setup_text(ctx):
 
 CASES = [
     ("jira/read-cycle-sources", _read_cycle_sources),
+    ("jira/brainstorm-question", _brainstorm),
     ("jira/transition-map", _transition_map),
     ("jira/transition-ci", _transition_ci),
     ("jira/check-statuses", _check_statuses),

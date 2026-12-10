@@ -421,7 +421,7 @@ TI_ID_RE = re.compile(r"\bTI-(?:[A-Z][A-Z0-9]*-)+?\d{4}\b")  # a leltár azonos�
 def manual_test_groups(text):
     """A `manual-test-plan.md` gépi adatai (a pluginok bemenete):
     {status, environment: [{component, startup}], groups: [{id, name, dods, ts, tl, what,
-    prerequisite, cleanup, steps: [{step, call, expected}], http: [<a ```http blokkok szövege>]}]}.
+    prerequisite, cleanup, auto_covered, steps: [{step, call, expected}], http: [<a ```http blokkok szövege>]}]}.
 
     A csoport fejléce `### TG-NN — <név>  (DoD-NN[, …][ · TS-NN[, …]][ · TI-<PREFIX>-NNNN[, …]])`; a csoport
     a következő `###`/`##` címsorig tart (a `Nem kézzel tesztelhető` alszakasz nem csoport). A
@@ -490,6 +490,7 @@ def manual_test_groups(text):
                     "what": _ts_field(g["lines"], "f_what_we_test"),
                     "prerequisite": _ts_field(g["lines"], "f_prerequisite"),
                     "cleanup": _ts_field(g["lines"], "f_cleanup"),
+                    "auto_covered": _ts_field(g["lines"], "f_auto_covered"),
                     "steps": steps, "http": g["http"]})
     return {"status": status, "environment": env, "groups": out}
 
@@ -2380,6 +2381,7 @@ _INV_HEADING_RE = re.compile(r"^(#{1,6})\s+(.*)$")
 # a régi, egyfájlos leltár tétele (`### TI-NNN` / `### TL-NNN`) — csak az átalakítás olvassa
 _INV_ITEM_RE = re.compile(r"^###\s+(T[IL]-\d{3})\b\s*(?:[—–-]\s*(.*))?$")
 _INV_FILE_ITEM_RE = re.compile(r"^#\s+(" + TI_PATTERN + r")\b\s*(?:[—–-]\s*(.*))?$")
+_INV_STEP_DETAIL_RE = re.compile(r"^\s{3,}[-*]\s+\*\*(?P<name>[^:*]+?)\s*:?\s*\*\*\s*:?\s*(?P<value>.*)$")
 _INV_FIELD_RE = re.compile(r"^\s*[-*]?\s*\*\*(?P<name>[^:*]+?)\s*:?\s*\*\*\s*:?\s*(?P<value>.*)$")
 # A parancsban / lépésekben szereplő ÚTVONAL-jelöltek. A `::`-t előbb levágjuk
 # (`pytest test/unit/test_a.py::test_b`), a `#`-et is (`file.ts#L3`).
@@ -2551,10 +2553,22 @@ def parse_item_file(text, category, path=None):
             m = _INV_FILE_ITEM_RE.match(line)
             if m and not fenced[i]:
                 item = {"id": m.group(1), "title": (m.group(2) or "").strip(), "category": category,
-                        "fields": {}, "line": i + 1, "body": [], "steps": [], "path": path}
+                        "fields": {}, "line": i + 1, "body": [], "steps": [], "step_details": [], "path": path}
             continue
         item["body"].append(line)
         if fenced[i]:
+            continue
+        # a lépés alatti, mélyebbre húzott `- **Elvárt eredmény:** …` / `- **Ellenőrző tesztek:** …` sor a lépésé
+        # (lépésenkénti elvárás és a lépést ellenőrző tesztmetódusok), nem a tételé
+        d = _INV_STEP_DETAIL_RE.match(line)
+        if d and item["steps"] and item.get("_last_field") == fld("f_steps"):
+            name, value = d.group("name").strip().strip("`*_"), d.group("value").strip()
+            detail = item["step_details"][-1]
+            if name.lower() == fld("f_expected_result").lower():
+                detail["expected"] = value
+            elif name.lower() == fld("f_step_tests").lower():
+                quoted = re.findall(r"`([^`]+)`", value)        # a JS/Playwright teszt címe szóközös is lehet
+                detail["tests"] = [x.strip() for x in (quoted or value.split(",")) if x.strip()]
             continue
         f = _INV_FIELD_RE.match(line)
         if f:
@@ -2564,6 +2578,7 @@ def parse_item_file(text, category, path=None):
             continue
         if re.match(r"^\s+\d+\.\s+\S", line) and item.get("_last_field") == fld("f_steps"):
             item["steps"].append(line.strip())
+            item["step_details"].append({"expected": "", "tests": []})
     if item is None:
         return None
     item.pop("_last_field", None)
@@ -2575,6 +2590,56 @@ def parse_item_file(text, category, path=None):
                            head, flags=re.IGNORECASE).strip()
     item["blob"] = blob
     return item
+
+
+def step_expected_complete(item):
+    """Minden lépésnek van-e saját elvárt eredménye (a lépésenkénti alak)."""
+    det = item.get("step_details") or []
+    return bool(det) and all(d.get("expected") and not is_empty_value(d["expected"]) for d in det)
+
+
+def is_empty_value(text):
+    return str(text or "").strip() in ("", "—", "-", "...", "…")
+
+
+# Egy tesztfájl tesztmetódusai — a leltár-tétel lépéseinek teljességi ellenőrzéséhez és a Testmo
+# linkeléséhez (a JUnit-eredmény neve a metódus neve). Java/Kotlin/C#: az annotált/attribútumos
+# metódus; Python: `def test_…`; JS/TS: az `it("…")` / `test("…")` címe; Go: `func TestX(`.
+_JVM_TEST_ANNOT_RE = re.compile(r"@(?:Test|ParameterizedTest|RepeatedTest|TestFactory|TestTemplate)\b"
+                                r"|\[(?:Fact|Theory|Test|TestMethod|TestCase(?:Source)?)\b")
+_JVM_METHOD_RE = re.compile(r"(?:\bvoid|\bfun|\bdef|\bTask|\bpublic\s+async\s+Task)\s+`?([A-Za-z_][\w ]*?)`?\s*\(")
+_CS_METHOD_RE = re.compile(r"\bpublic\s+(?:async\s+)?(?:void|Task)\s+(\w+)\s*\(")
+
+
+def test_methods(text, suffix):
+    """[a tesztek neve] egy tesztfájlból, a forrás sorrendjében (ismétlés nélkül)."""
+    suffix = str(suffix or "").lower().lstrip(".")
+    out = []
+    if suffix in ("java", "kt", "kts", "groovy", "scala", "cs"):
+        lines = text.splitlines()
+        for i, line in enumerate(lines):
+            if not _JVM_TEST_ANNOT_RE.search(line):
+                continue
+            for nxt in lines[i:i + 8]:
+                m = (_CS_METHOD_RE if suffix == "cs" else _JVM_METHOD_RE).search(nxt)
+                if m:
+                    out.append(m.group(1).strip())
+                    break
+    elif suffix == "py":
+        out = re.findall(r"^\s*(?:async\s+)?def\s+(test_\w+)\s*\(", text, re.MULTILINE)
+    elif suffix in ("js", "jsx", "ts", "tsx", "mjs", "cjs"):
+        for m in re.finditer(r"\b(?:it|test)(\.\w+)?\s*\(\s*(['\"`])(.+?)\2\s*,", text):
+            if m.group(1) and m.group(1)[1:] in ("step", "describe", "beforeEach", "afterEach",
+                                                  "beforeAll", "afterAll"):
+                continue
+            out.append(m.group(3))
+    elif suffix == "go":
+        out = re.findall(r"^func\s+(Test\w+)\s*\(", text, re.MULTILINE)
+    seen = []
+    for n in out:
+        if n not in seen:
+            seen.append(n)
+    return seen
 
 
 def inventory_index_name(category):

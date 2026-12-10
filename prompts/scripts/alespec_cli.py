@@ -104,7 +104,20 @@ def command(name, desc_key, usage_key=None):
 
 @command("version", "cli_desc_version")
 def _version(args):
-    return run_script("alespec-version.py", args)
+    """Every installed agent's own installation (each line names its platform) — they can differ, e.g. one
+    agent reinstalled and the other not; with `--agent` only that one (`hop` ran its own script)."""
+    root = project_root()
+    agents = installed_platforms(root)
+    if chosen_agent() or len(agents) < 2:
+        return run_script("alespec-version.py", args)
+    worst = 0
+    for _name, base in agents:
+        script = root / base / "scripts" / "alespec-version.py"
+        if not script.is_file():
+            continue
+        sys.stdout.flush()
+        worst = max(worst, subprocess.run([sys.executable, str(script), *args], cwd=str(root)).returncode)
+    return worst
 
 
 @command("status", "cli_desc_status")
@@ -177,6 +190,12 @@ def _help(args):
         for name, desc in skills:
             short = desc if len(desc) <= 100 else desc[:97] + "…"
             print(f"  {command_prefix()}{name.ljust(sw)}  {short}")
+    agents = [n for n, _b in installed_platforms()]
+    print()
+    print(ui("cli_help_agent", entry=e, agents=", ".join(agents) or "—"))
+    prefixes = {n: ("$" if n == "codex" else "/") for n in agents}
+    if len(set(prefixes.values())) > 1:     # Codex calls a skill as `$as-…`, the others as `/as-…`
+        print(ui("cli_help_prefixes", list=", ".join(f"{n}: {p}as-…" for n, p in prefixes.items())))
     print()
     print(ui("cli_help_more", entry=e))
     return 0
@@ -188,6 +207,49 @@ def _load_extensions():
     for mod in ("alespec_plugin_cli", "agent_call", "alespec_doctor", "setup_engine_cli"):
         if (HERE / f"{mod}.py").is_file():
             __import__(mod)
+
+
+# ── the agent of a command (`--agent <platform>`) ─────────────────────────────
+# The `./alespec` wrapper runs the FIRST installed platform's scripts. Every command takes `--agent
+# <platform>`: if it is not the running one, the command runs again with that agent's own scripts (its
+# version, its skill prefix, its plugin code — `hop`); the chosen agent is also the agent of the background
+# model calls (`ALESPEC_CHOSEN_AGENT`, read by `agent_call.default_agent`).
+CHOSEN_ENV = "ALESPEC_CHOSEN_AGENT"
+HOP_ENV = "ALESPEC_AGENT_HOP"
+
+
+def take_agent_flag(args):
+    """(the arguments without `--agent X`, X or None)."""
+    out, agent, it = [], None, iter(args)
+    for arg in it:
+        if arg == "--agent":
+            agent = next(it, None)
+        elif arg.startswith("--agent="):
+            agent = arg.split("=", 1)[1]
+        else:
+            out.append(arg)
+    return out, agent
+
+
+def chosen_agent():
+    return os.environ.get(CHOSEN_ENV) or None
+
+
+def hop(agent, argv, root=None):
+    """Run `argv` (the command and its arguments) with the chosen agent's scripts, if they are not the running
+    ones → its exit code; None: the running scripts are the agent's (go on here)."""
+    root = Path(root or project_root())
+    os.environ[CHOSEN_ENV] = agent
+    base = dict((n, b) for n, b in installed_platforms(root)).get(agent)
+    if not base:
+        return None
+    target = (root / base / "scripts").resolve()
+    if target == HERE or os.environ.get(HOP_ENV) == "1" or not (target / "alespec_cli.py").is_file():
+        return None
+    sys.stdout.flush()
+    env = dict(os.environ, **{HOP_ENV: "1", CHOSEN_ENV: agent})
+    return subprocess.run([sys.executable, str(target / "alespec_cli.py"), *argv, "--agent", agent],
+                          cwd=str(root), env=env).returncode
 
 
 def main(argv=None):
@@ -205,6 +267,15 @@ def main(argv=None):
     if name not in COMMANDS:
         print(ui("cli_unknown_command", name=name, entry=entry()), file=sys.stderr)
         return 2
+    rest, agent = take_agent_flag(rest)
+    if agent:
+        known = [n for n, _b in installed_platforms()]
+        if agent not in known:
+            print(ui("plc_agent_unknown", agent=agent, installed=", ".join(known) or "—"), file=sys.stderr)
+            return 2
+        rc = hop(agent, [name, *rest])
+        if rc is not None:
+            return rc
     return COMMANDS[name][0](rest) or 0
 
 

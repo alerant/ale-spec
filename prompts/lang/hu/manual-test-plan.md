@@ -55,7 +55,7 @@ klaszter-, registry-, VPN-, IAM- és éles credential viszont **csak pointerkén
 ### TG-01 — <a csoport neve>  (DoD-03, DoD-07 · TS-02)
 
 **<field:f_what_we_test>:** <egy-két mondat: milyen viselkedést igazol ez a csoport>
-**<field:f_prerequisite>:** <mi álljon készen a csoport előtt>
+**<field:f_prerequisite>:** <mi álljon készen a csoport előtt: a környezet sora(i) az 1. szekció nevével, a konkrét tesztadat, és ha a lépés shell-parancs, a shell és a munkamappa (pl. bash, a repó gyökeréből) — puszta szakasz-hivatkozás nélkül>
 
 | # | <field:f_steps> | Hívás / művelet | <field:f_expected_result> |
 |---|---|---|---|
@@ -70,6 +70,7 @@ Content-Type: application/json
 ```
 
 **<field:f_cleanup>:** <mit kell visszaállítani a csoport után>
+**<field:f_auto_covered>:** <a csoport viselkedésének az a része, ami HTTP-n nem látszik, melyik automatikus teszt ellenőrzi (`Osztály#metódus`), vagy `—`>
 
 ### TG-02 — ...
 

@@ -202,7 +202,7 @@ def _with_codes(ctx, codes, sub="proj"):
 
 def _cfg(root, name):
     import json
-    return json.loads((root / ".alespec-plugins" / name / "config.json").read_text(encoding="utf-8"))
+    return json.loads((root / ".alespec-plugins" / "instance" / name / "config.json").read_text(encoding="utf-8"))
 
 
 def _answers_file(ctx, name, data):
@@ -226,7 +226,7 @@ def _plugin_setup_all(ctx):
         r = alespec(ctx, root, "plugin", "setup", code, "--answers", str(_answers_file(ctx, code, ANSWERS[code])),
                     "--yes", "--no-check")
         expect(r, 0, "✓", problems=problems, label=f"setup {code}")
-    names = sorted(p.name for p in (root / ".alespec-plugins").iterdir() if p.is_dir())
+    names = sorted(p.name for p in (root / ".alespec-plugins" / "instance").iterdir() if p.is_dir())
     if len(names) != 18:
         problems.append(f"18 instances expected, there are {len(names)}: {names}")
     for name in names:
@@ -259,7 +259,7 @@ def _plugin_setup_all(ctx):
         if needle not in conv:
             problems.append(f"missing from the half-done `conventions.md`: {needle}")
     for name in ("01-agent", "10-mcp"):
-        if not (root / ".alespec-plugins" / name / "instructions.md").is_file():
+        if not (root / ".alespec-plugins" / "instance" / name / "instructions.md").is_file():
             problems.append(f"`{name}`: no `instructions.md`")
     if (root / ".alespec-secrets").exists() and any((root / ".alespec-secrets").iterdir()):
         text = "".join(f.read_text(encoding="utf-8") for f in (root / ".alespec-secrets").glob("*.env"))
@@ -293,16 +293,16 @@ def _plugin_manage(ctx):
     r = alespec(ctx, root, "plugin", "list")
     if "03-jira-close" not in r.stdout or "03-jira-done" in r.stdout:
         problems.append("the rename does not show in the tree")
-    r = alespec(ctx, root, "plugin", "delete", "03-jira-close")
+    r = alespec(ctx, root, "plugin", "unset", "03-jira-close")
     expect(r, 2, "--yes", problems=problems, label="delete without confirmation")
-    if not (root / ".alespec-plugins" / "03-jira-close").is_dir():
-        problems.append("`delete` without confirmation deleted")
-    r = alespec(ctx, root, "plugin", "delete", "03-jira-close", "--yes")
-    expect(r, 0, "törölve", problems=problems, label="delete --yes")
+    if not (root / ".alespec-plugins" / "instance" / "03-jira-close").is_dir():
+        problems.append("`unset` without confirmation took the instance off")
+    r = alespec(ctx, root, "plugin", "unset", "03-jira-close", "--yes")
+    expect(r, 0, "levéve", problems=problems, label="unset --yes")
     if "Gazdátlan" in r.stdout:
         problems.append("it reported a shared secret name as orphaned")
-    alespec(ctx, root, "plugin", "delete", "01-jira-read", "--yes")
-    r = alespec(ctx, root, "plugin", "delete", "02-jira-move", "--yes")
+    alespec(ctx, root, "plugin", "unset", "01-jira-read", "--yes")
+    r = alespec(ctx, root, "plugin", "unset", "02-jira-move", "--yes")
     expect(r, 0, "Gazdátlan", "ATLASSIAN_TOKEN", "ATLASSIAN_USER", ".alespec-secrets/local.env",
            problems=problems, label="deleting the last instance")
     r = alespec(ctx, root, "plugin", "setup", "zap", "--yes")
@@ -313,12 +313,12 @@ def _plugin_manage(ctx):
     expect(r, 2, "Ismeretlen válasz-kulcs: cmdx", problems=problems, label="unknown key")
     r = alespec(ctx, root, "plugin", "setup", "command", "--set", "cmd=true", "--set", "@run=validate_scn", "--yes")
     expect(r, 2, "validate_scan", problems=problems, label="misspelled point")
-    if (root / ".alespec-plugins").is_dir() and any(p.is_dir() for p in (root / ".alespec-plugins").iterdir()):
+    if (root / ".alespec-plugins" / "instance").is_dir() and any(p.is_dir() for p in (root / ".alespec-plugins" / "instance").iterdir()):
         problems.append("an instance remained after a faulty call")
     r = alespec(ctx, root, "plugin", "frob")
     expect(r, 2, "./alespec plugin help", problems=problems, label="unknown subcommand")
     r = alespec(ctx, root, "plugin")
-    expect(r, 0, "plugin setup", "plugin delete", "install-plugin.sh", problems=problems, label="plugin help")
+    expect(r, 0, "plugin setup", "plugin unset", "install-plugin.sh", problems=problems, label="plugin help")
     return done(ctx, problems)
 
 
@@ -491,7 +491,7 @@ def _agent_model_calls(ctx):
     r = alespec(ctx, root, "plugin", "setup", "mcp", "--answers", str(_answers_file(ctx, "m8a", base)), "--yes",
                 "--no-check", env=env)
     expect(r, 0, "a tartalék jön", "a sablonból", problems=problems, label="M8 fallback")
-    ins = root / ".alespec-plugins" / "01-mcp" / "instructions.md"
+    ins = root / ".alespec-plugins" / "instance" / "01-mcp" / "instructions.md"
     if not ins.is_file() or sentences not in ins.read_text(encoding="utf-8"):
         problems.append("M8 fallback: instructions.md was not made with the developer's sentences")
     if len([c for c in calls() if c["task"] == "instructions"]) != 2:
@@ -500,7 +500,7 @@ def _agent_model_calls(ctx):
     r = alespec(ctx, root, "plugin", "setup", "mcp", "--answers", str(_answers_file(ctx, "m8b", base)), "--yes",
                 "--no-check", env=env)
     expect(r, 0, "A modell javaslata", problems=problems, label="M8 good output")
-    ins = root / ".alespec-plugins" / "02-mcp" / "instructions.md"
+    ins = root / ".alespec-plugins" / "instance" / "02-mcp" / "instructions.md"
     if not ins.is_file() or "Check every changed endpoint" not in ins.read_text(encoding="utf-8"):
         problems.append("M8: instructions.md does not carry the model's text")
     claude_argv = calls()[0]["argv"] if calls() else []
@@ -517,7 +517,7 @@ def _agent_model_calls(ctx):
     r = alespec(ctx, root, "plugin", "setup", "jira", "csak forrásnak kell, a y szerveren", "--yes", "--no-check",
                 env=env)
     expect(r, 0, "A modell javaslata", "role = source", problems=problems, label="M10 good output")
-    new = sorted(p.name for p in (root / ".alespec-plugins").iterdir() if p.is_dir() and "jira" in p.name)[-1:]
+    new = sorted(p.name for p in (root / ".alespec-plugins" / "instance").iterdir() if p.is_dir() and "jira" in p.name)[-1:]
     if not new or not new[0].endswith("-jira-read"):
         problems.append(f"M10: the result is not one reading instance: {new}")
     else:
@@ -539,7 +539,7 @@ def _agent_model_calls(ctx):
         if needle not in argv:
             problems.append(f"missing from the codex exec call: {needle} ({argv[:-1]})")
     # M9 with Codex: its background session does not see the project's MCP servers (measured) → no
-    # tool-list call, the manual list comes (an unanswered question is a missing answer even with `--yes`)
+    # tool-list call to Codex (it says why); the plugin is shared, so the other agent (claude) is still asked
     env, calls = _stub(ctx, {"tools": ["{\"server_visible\": true, \"tools\": [\"getPage\"]}"],
                              "instructions": ["{\"task\": \"Check the endpoints.\"}"]})
     no_tools = {k: v for k, v in base.items() if k != "tools"}
@@ -547,8 +547,8 @@ def _agent_model_calls(ctx):
                 "--no-check", env=env)
     if "nem látja a projekt MCP-szervereit" not in r.stdout + r.stderr:
         problems.append(f"M9 with Codex: no reason for the manual list: {(r.stdout + r.stderr)[-400:]}")
-    if [c for c in calls() if c["task"] == "tools"]:
-        problems.append("M9 with Codex: there was a tool-list call after all")
+    if [c for c in calls() if c["task"] == "tools" and c["bin"] == "codex"]:
+        problems.append("M9 with Codex: there was a tool-list call to Codex after all")
     return done(ctx, problems)
 
 
@@ -635,7 +635,7 @@ def _doctor_secrets(ctx):
     r = alespec(ctx, root, "doctor")
     expect(r, 1, "copilot: a keret scriptjei megvannak, de a nyilvántartás (.github/alespec-install.json) hiányzik",
            "./install.sh --platform copilot", problems=problems, label="missing install record")
-    inst = root / ".alespec-plugins" / "07-jira-x"
+    inst = root / ".alespec-plugins" / "instance" / "07-jira-x"
     inst.mkdir(parents=True, exist_ok=True)
     (inst / "config.json").write_text(json.dumps({"plugin": "jira", "enabled": True, "plugin_settings": {
         "token_env": "JIRA_X_TOKEN", "email_env": "JIRA_X_EMAIL"}}), encoding="utf-8")
@@ -881,7 +881,7 @@ def _plugin_jira_root(ctx):
                 "--no-check")
     expect(r, 0, "https://x.atlassian.net", problems=problems, label="setup jira")
     import json
-    for cfg in sorted((root / ".alespec-plugins").glob("*-jira-*/config.json")):
+    for cfg in sorted((root / ".alespec-plugins" / "instance").glob("*-jira-*/config.json")):
         got = json.loads(cfg.read_text(encoding="utf-8")).get("plugin_settings", {}).get("base_url")
         if got != "https://x.atlassian.net":
             problems.append(f"{cfg.parent.name}: base_url is not the root: {got!r}")
@@ -966,7 +966,7 @@ def _plugin_url_normalize(ctx):
     r = alespec(ctx, root, "plugin", "setup", "testmo", "--answers", str(_answers_file(ctx, "tm", ans)), "--yes",
                 "--no-check")
     expect(r, 0, "https://acme.testmo.net", "project_id=7", problems=problems, label="setup testmo")
-    for cfg in sorted((root / ".alespec-plugins").glob("*-testmo-*/config.json")):
+    for cfg in sorted((root / ".alespec-plugins" / "instance").glob("*-testmo-*/config.json")):
         import json
         s = json.loads(cfg.read_text(encoding="utf-8")).get("plugin_settings", {})
         if (s.get("instance"), str(s.get("project_id"))) != ("https://acme.testmo.net", "7"):
@@ -975,7 +975,7 @@ def _plugin_url_normalize(ctx):
     r = alespec(ctx, root, "plugin", "setup", "sonar-remote", "--answers", str(_answers_file(ctx, "sq", ans)),
                 "--yes", "--no-check")
     expect(r, 0, "sonar.corp.example", "port=9000", "path_prefix=/sonar", problems=problems, label="setup sonar")
-    name = next((p.name for p in sorted((root / ".alespec-plugins").glob("*-sonar-remote"))), None)
+    name = next((p.name for p in sorted((root / ".alespec-plugins" / "instance").glob("*-sonar-remote"))), None)
     s = _cfg(root, name).get("plugin_settings", {}) if name else {}
     want = {"scheme": "http", "host": "sonar.corp.example", "port": "9000", "path_prefix": "/sonar",
             "project_key": "shop-api"}
@@ -1056,7 +1056,7 @@ def _plugin_url_normalize(ctx):
     if cli.normalize(q, "sonarcloud.io") != ("sonarcloud.io", {}):
         problems.append("url-host: it rewrote a bare host too")
     # an older instance holds a page address (from before the cutting): the new instance's recommendation is still the root
-    cfg = next(iter(sorted((root / ".alespec-plugins").glob("*-testmo-*/config.json"))), None)
+    cfg = next(iter(sorted((root / ".alespec-plugins" / "instance").glob("*-testmo-*/config.json"))), None)
     if cfg:
         data = json.loads(cfg.read_text(encoding="utf-8"))
         data["plugin_settings"]["instance"] = "https://acme.testmo.net/projects/view/7"
@@ -1124,15 +1124,15 @@ def _plugin_secret_prompt(ctx):
         problems.append("the kept secret changed")
     # `setup` without a name when the code already has an instance: it asks first — `3` exits, nothing changes;
     # `1` → modifying the existing one (`update`) on the chosen instance
-    before = sorted(x.name for x in (root / ".alespec-plugins").iterdir())
+    before = sorted(x.name for x in (root / ".alespec-plugins" / "instance").iterdir())
     code, out = _pty_run(root, ["plugin", "setup", "webhook", "--no-check"], {"Újat adsz hozzá": "3"})
     if code != 0 or "01-webhook" not in out or "semmi sem változott" not in out \
-            or sorted(x.name for x in (root / ".alespec-plugins").iterdir()) != before:
+            or sorted(x.name for x in (root / ".alespec-plugins" / "instance").iterdir()) != before:
         problems.append(f"setup next to the existing one (exit): exit {code}: {out[-500:]}")
     code, out = _pty_run(root, ["plugin", "setup", "webhook", "--no-check"],
                          {"Újat adsz hozzá": "1", "Melyiket módosítod": "2"})
     if code != 0 or "plugin update 02-chat2" not in out \
-            or sorted(x.name for x in (root / ".alespec-plugins").iterdir()) != before:
+            or sorted(x.name for x in (root / ".alespec-plugins" / "instance").iterdir()) != before:
         problems.append(f"setup next to the existing one (modify): exit {code}: {out[-700:]}")
     code, out = _pty_run(root, ["plugin", "setup", "webhook", "--name", "chat3", "--no-check"],
                          {"Hová kötöd": "after_merge", "<AZONOSÍTÓ>": "OPS_CHAT"})
@@ -1222,7 +1222,17 @@ def _menu(ctx):
             problems.append(f"missing from the menu: {needle!r}")
     if code != 0:
         problems.append(f"q: exit {code}")
-    code, out = _pty_keys(root, ["enter", "down", "enter", "esc", "esc", "q"])
+    # plugin › info: the installed codes with a tick; Enter opens the card, Enter after it is the code list again
+    code, out = _pty_keys(root, ["enter", "down", "enter", "enter", "enter", "q"])
+    card = out.split("plugin info agent", 1)[-1] if "plugin info agent" in out else ""     # the first code
+    for needle in ("plugin › info", "testmo (command", "no instance yet"):
+        if needle not in out:
+            problems.append(f"plugin › info: missing {needle!r}")
+    if not any(w in card for w in ("PARAMETERS", "PARAMÉTEREK")) or not any(w in card for w in ("ANCHORS", "ANCHOR")):
+        problems.append(f"plugin › info: no card: {out[-600:]}")
+    if "agent (agent" not in card.split("back to the menu", 1)[-1] or code != 0:
+        problems.append(f"plugin › info: after the card it did not return to the code list (exit {code})")
+    code, out = _pty_keys(root, ["enter", "down", "down", "enter", "esc", "esc", "q"])
     for needle in ("plugin › setup", "testmo", "Testmo: cases and results", "new instance"):
         if needle not in out:
             problems.append(f"plugin › setup: missing {needle!r}")
@@ -1242,11 +1252,11 @@ def _menu(ctx):
     r = alespec(ctx, root, "plugin", "setup", "testmo", "--answers", str(_answers_file(ctx, "menu-grp", ans)), "--yes",
                 "--no-check")
     expect(r, 0, problems=problems, label="setup testmo both")
-    code, out = _pty_keys(root, ["enter", "down", "down", "enter", "enter", "esc", "esc", "esc", "q"])
+    code, out = _pty_keys(root, ["enter", "down", "down", "down", "enter", "enter", "esc", "esc", "esc", "q"])
     for needle in ("testmo-1", "group of 2", "all 2 together"):
         if needle not in out:
             problems.append(f"plugin › update: missing from the group row {needle!r}: {out[-600:]}")
-    code, out = _pty_keys(root, ["enter"] + ["down"] * 4 + ["enter", "enter", "enter", "enter", "q"])
+    code, out = _pty_keys(root, ["enter"] + ["down"] * 5 + ["enter", "enter", "enter", "enter", "q"])
     if "--group" not in out or out.count("enabled") + out.count("bekapcsolva") < 2:
         problems.append(f"plugin › enable › the group as a whole: {out[-600:]}")
     # back to where it started: the `plugin` level (the menu path and the subcommands)
@@ -1336,14 +1346,14 @@ def _plugin_groups(ctx):
     root, err = _with_codes(ctx, ("jira",))
     if err:
         return Result("fail", err)
-    gfile = root / ".alespec-plugins" / "groups.json"
+    gfile = root / ".alespec-plugins" / "instance" / "groups.json"
     ans = {"role": "follow", "base_url": "https://acme.atlassian.net", "deployment": "cloud",
            "identifier": "ACME", "project_key": "ZZ"}
     r = alespec(ctx, root, "plugin", "setup", "jira", "--answers", str(_answers_file(ctx, "grp", ans)), "--yes",
                 "--no-check")
     expect(r, 0, "több példányt is létrehozhat", "follow", "3 példány", "1 példány", "jira-done (after_merge)",
            "a(z) jira-1 csoport", problems=problems, label="setup jira follow")
-    names = sorted(f.name for f in (root / ".alespec-plugins").glob("*-jira-*"))
+    names = sorted(f.name for f in (root / ".alespec-plugins" / "instance").glob("*-jira-*"))
     groups = json.loads(gfile.read_text(encoding="utf-8")).get("groups") if gfile.is_file() else None
     if groups != [{"id": "jira-1", "code": "jira", "choice": "follow", "instances": names}]:
         return Result("fail", f"groups.json: {groups!r} (instances: {names})")
@@ -1368,7 +1378,7 @@ def _plugin_groups(ctx):
                          {"Újat adsz hozzá": "1", "Melyiket módosítod": "1"})
     if code != 0 or "--group" not in out or "jira-1" not in out:
         problems.append(f"setup next to the existing one did not offer the group: exit {code}: {out[-600:]}")
-    if sorted(f.name for f in (root / ".alespec-plugins").glob("*-jira-*")) != names:
+    if sorted(f.name for f in (root / ".alespec-plugins" / "instance").glob("*-jira-*")) != names:
         problems.append("modifying the group created a new instance")
     new_done = done_.split("-", 1)[0] + "-jira-close"
     r = alespec(ctx, root, "plugin", "rename", done_, "jira-close")
@@ -1386,30 +1396,30 @@ def _plugin_groups(ctx):
         problems.append(f"doctor did not report the non-existent group member: {(r.stdout + r.stderr)[-500:]}")
     gfile.write_text(saved, encoding="utf-8")
     # in a terminal deleting a group member asks: only this / the whole group / nothing — here: nothing
-    code, out = _pty_run(root, ["plugin", "delete", read], {"Mit törölsz": "3"})
-    if "egész csoportot" not in out or not (root / ".alespec-plugins" / read).is_dir():
+    code, out = _pty_run(root, ["plugin", "unset", read], {"Mit veszel le": "3"})
+    if "egész csoportot" not in out or not (root / ".alespec-plugins" / "instance" / read).is_dir():
         problems.append(f"deleting the group member did not ask, or deleted anyway: {out[-500:]}")
-    r = alespec(ctx, root, "plugin", "delete", read, "--yes")
+    r = alespec(ctx, root, "plugin", "unset", read, "--yes")
     expect(r, 0, "csoportban maradt", problems=problems, label="delete 1")
-    r = alespec(ctx, root, "plugin", "delete", move, "--yes")
+    r = alespec(ctx, root, "plugin", "unset", move, "--yes")
     expect(r, 0, "megszűnt", problems=problems, label="delete 2")
     if gfile.exists():
         problems.append("groups.json remained after the group shrank to one member")
-    alespec(ctx, root, "plugin", "delete", new_done, "--yes")
+    alespec(ctx, root, "plugin", "unset", new_done, "--yes")
     # the whole group at once: `--group --yes`, and choice 2 in a terminal
     for how in ("flag", "pty"):
         r = alespec(ctx, root, "plugin", "setup", "jira", "--answers", str(_answers_file(ctx, "grp2", ans)), "--yes",
                     "--no-check")
-        fresh = sorted(f.name for f in (root / ".alespec-plugins").glob("*-jira-*"))
+        fresh = sorted(f.name for f in (root / ".alespec-plugins" / "instance").glob("*-jira-*"))
         if len(fresh) != 3 or not gfile.is_file():
             problems.append(f"{how}: the next setup: {fresh}")
             break
         if how == "flag":
-            r = alespec(ctx, root, "plugin", "delete", fresh[1], "--group", "--yes")
+            r = alespec(ctx, root, "plugin", "unset", fresh[1], "--group", "--yes")
             expect(r, 0, "megszűnt", problems=problems, label="delete --group")
         else:
-            code, out = _pty_run(root, ["plugin", "delete", fresh[0]], {"Mit törölsz": "2", "Törlöd": "i"})
-        left = sorted(f.name for f in (root / ".alespec-plugins").glob("*-jira-*"))
+            code, out = _pty_run(root, ["plugin", "unset", fresh[0]], {"Mit veszel le": "2", "Leveszed": "i"})
+        left = sorted(f.name for f in (root / ".alespec-plugins" / "instance").glob("*-jira-*"))
         if left or gfile.exists():
             problems.append(f"{how}: left after deleting the whole group: {left}, groups.json: {gfile.exists()}")
     return done(ctx, problems)
@@ -1430,7 +1440,7 @@ def _plugin_reuse_previous(ctx):
     r = alespec(ctx, root, "plugin", "setup", "jira", "--answers", str(_answers_file(ctx, "reuse", ans)), "--yes",
                 "--no-check")
     expect(r, 0, problems=problems, label="the first jira setup")
-    old = {re.sub(r"^\d+-", "", f.name): f.name for f in (root / ".alespec-plugins").glob("*-jira-*")}
+    old = {re.sub(r"^\d+-", "", f.name): f.name for f in (root / ".alespec-plugins" / "instance").glob("*-jira-*")}
     if set(old) != {"jira-read", "jira-move", "jira-done"}:
         return Result("fail", f"the instances: {sorted(old.values())}")
     r = alespec(ctx, root, "plugin", "update", old["jira-move"], "--set", "where=local", "--no-check")
@@ -1438,7 +1448,7 @@ def _plugin_reuse_previous(ctx):
     code, out = _pty_run(root, ["plugin", "setup", "jira", "--no-check"], {"Újat adsz hozzá": "2"})
     if code != 0:
         problems.append(f"the second setup: exit {code}: {out[-800:]}")
-    new = {re.sub(r"^\d+-", "", f.name): f.name for f in (root / ".alespec-plugins").glob("*-jira-*")
+    new = {re.sub(r"^\d+-", "", f.name): f.name for f in (root / ".alespec-plugins" / "instance").glob("*-jira-*")
            if f.name not in old.values()}
     if set(new) != {"jira-read", "jira-move", "jira-done"}:
         return Result("fail", f"the new instances: {sorted(new.values())}: {out[-800:]}")
@@ -1497,10 +1507,39 @@ def _plugin_schema(ctx):
     return done(ctx, problems)
 
 
+def _plugin_advanced_skip(ctx):
+    """In a terminal the advanced questions are offered in one question; Enter (`N`) skips them all, and each
+    still takes its recommended value, the one detected from the project too: in a Maven project the
+    `sonar-local` scanner command is the `mvn` one, without the question being asked."""
+    import json
+    problems = []
+    root, err = _with_codes(ctx, ("sonar-local",))
+    if err:
+        return Result("fail", err)
+    (root / "pom.xml").write_text("<project><modelVersion>4.0.0</modelVersion></project>\n", encoding="utf-8")
+    code, out = _pty_run(root, ["plugin", "setup", "sonar-local", "--name", "sonar-adv", "--no-check"],
+                         {"Haladó beállítások": ""})
+    if code != 0:
+        problems.append(f"setup sonar-local (pty): exit {code}: {out[-600:]}")
+    if "Haladó beállítások" not in out:
+        problems.append("the advanced question was not offered")
+    if "Scanner" in out or "scanner-parancs" in out.lower():
+        problems.append(f"a skipped advanced question was asked: {out[-600:]}")
+    cfgs = sorted(root.glob(".alespec-plugins/instance/*-sonar-adv/config.json"))
+    cfg = json.loads(cfgs[0].read_text(encoding="utf-8")) if cfgs else {}
+    cmd = (cfg.get("plugin_settings") or {}).get("scanner_command", "")
+    if not cmd.startswith("mvn -B sonar:sonar"):
+        problems.append(f"the skipped question did not take the detected value: {cmd!r}")
+    return done(ctx, problems)
+
+
 def _plugin_conventions_keep(ctx):
     """`plugin setup` writes a reference row of `conventions.md` only if the value (the list of pointers)
     changed: the same URL → the row stays with its explanatory tail, and is not listed among the changed
-    rows; another URL → only that row is replaced; the end of the file (the closing empty line too) stays."""
+    rows; another URL → only that row is replaced; the end of the file (the closing empty line too) stays. The
+    setup binds the `design-input` instance to the brainstorm's question anchor, and `update` brings an instance
+    without it back to the role's anchors."""
+    import json
     problems = []
     root, err = _with_codes(ctx, ("confluence-docbridge",))
     if err:
@@ -1519,10 +1558,21 @@ def _plugin_conventions_keep(ctx):
         problems.append("`conventions.md` changed even with the same LLD")
     if "conventions.md: LLD" in (r.stdout or ""):
         problems.append("the unchanged LLD row is listed among the changed rows")
+    # an instance made by an older code version: without the brainstorm's question anchor
+    cfgs = sorted(root.glob(".alespec-plugins/instance/01-docbridge-design-input/config.json"))
+    cfg = json.loads(cfgs[0].read_text(encoding="utf-8")) if cfgs else {}
+    if "brainstorm_sources" not in [e.get("point") for e in cfg.get("run") or []]:
+        problems.append("setup did not bind the design-input instance to brainstorm_sources")
+    if cfgs:
+        cfg["run"] = [e for e in cfg["run"] if e.get("point") != "brainstorm_sources"]
+        cfgs[0].write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
     ans = {"conventions:lld": ["https://x.atlassian.net/wiki/spaces/D/pages/2/LLD-v2"]}
     r = alespec(ctx, root, "plugin", "update", "01-docbridge-design-input", "--answers",
                 str(_answers_file(ctx, "keep2", ans)), "--yes", "--no-check")
     expect(r, 0, problems=problems, label="update, new LLD")
+    cfg = json.loads(cfgs[0].read_text(encoding="utf-8")) if cfgs else {}
+    if [e.get("point") for e in cfg.get("run") or []][:1] != ["brainstorm_sources"]:
+        problems.append(f"update did not bring the role's anchors back: {cfg.get('run')}")
     got = path.read_text(encoding="utf-8")
     want = conv.replace(f"{lld} — az időszolgáltatás terve, a `design-input` olvassa.",
                         "https://x.atlassian.net/wiki/spaces/D/pages/2/LLD-v2")
@@ -1540,6 +1590,7 @@ CASES = [
     ("alespec-cli/plugin-manage", _plugin_manage),
     ("alespec-cli/plugin-update-set", _plugin_update_set),
     ("alespec-cli/plugin-conventions-keep", _plugin_conventions_keep),
+    ("alespec-cli/plugin-advanced-skip", _plugin_advanced_skip),
     ("alespec-cli/plugin-jira-root", _plugin_jira_root),
     ("alespec-cli/plugin-url-normalize", _plugin_url_normalize),
     ("alespec-cli/plugin-secret-prompt", _plugin_secret_prompt),

@@ -224,12 +224,12 @@ def _shape(ctx):
     mcp = (PLUGINS / "mcp" / "mcp.md").read_text(encoding="utf-8")
     for needle in ("--resume", "Stable `id`", ".mcp.json", "check_tool",
                    "`tools`", "`max_calls`", "mcp-reply-<n>", "Check the settings yourself (the runner does not)",
-                   "every allowed tool"):
+                   "those of the list that the\n  server offers in this session"):
         if needle not in mcp:
             problems.append(f"mcp.md: missing: {needle!r}")
     mcp_defaults = json.loads((PLUGINS / "mcp" / "plugin.json").read_text(encoding="utf-8"))
-    if mcp_defaults.get("version") != "1.1.1" or (mcp_defaults["defaults"].get("plugin_settings") or {}).get("max_calls") != 10:
-        problems.append("mcp: not 1.1.1, or the `max_calls` default is not 10")
+    if (mcp_defaults["defaults"].get("plugin_settings") or {}).get("max_calls") != 10:
+        problems.append("mcp: the `max_calls` default is not 10")
     if (PLUGINS / "mcp" / "examples").exists():
         problems.append("mcp/examples: the samples were replaced by the `knowledge-base` plugin")
     for lang in ("hu", "en"):
@@ -238,7 +238,7 @@ def _shape(ctx):
             problems.append(f"mcp/lang/{lang}/setup.json: does not recommend the `knowledge-base` plugin")
     kb_dir = PLUGINS / "knowledge-base"
     kb = json.loads((kb_dir / "plugin.json").read_text(encoding="utf-8"))
-    want = ["cycle_open_sources", "spec_sources", "plan_code_sources", "plan_test_sources", "implement_sources",
+    want = ["brainstorm_sources", "cycle_open_sources", "spec_sources", "plan_code_sources", "plan_test_sources", "implement_sources",
             "validate_scan"]
     if [r["point"] for r in kb["defaults"]["run"]] != want:
         problems.append(f"knowledge-base: the default wiring {[r['point'] for r in kb['defaults']['run']]}")
@@ -283,9 +283,9 @@ def _mcp_resume(ctx):
     _instance(root, "05-nblm", "mcp", run=[("validate_scan", 30)],
               settings={"server": "notebooklm", "tool": "ask_question", "check_tool": "get_health",
                         "instructions": "instructions.md"})
-    (root / ".alespec-plugins/05-nblm/instructions.md").write_text("# task\n", encoding="utf-8")
+    (root / ".alespec-plugins/instance/05-nblm/instructions.md").write_text("# task\n", encoding="utf-8")
     r = _pr(ctx, root, "--point", "validate_scan", "--round-dir", ROUND)
-    expect(r, 3, "HÍVÁS KELL", "mcp/mcp.md", ".alespec-plugins/05-nblm/instructions.md", "input.json", "--resume",
+    expect(r, 3, "HÍVÁS KELL", "mcp/mcp.md", ".alespec-plugins/instance/05-nblm/instructions.md", "input.json", "--resume",
            problems=problems, label="call")
     out = root / ROUND / "plugins/validate_scan/05-nblm"
     try:
@@ -304,9 +304,9 @@ def _mcp_resume(ctx):
     _instance(root2, "05-kb", "mcp", run=[("validate_scan", 30)],
               settings={"server": "atlassian", "tools": ["searchConfluence", "getConfluenceContent"], "max_calls": 5,
                         "instructions": "instructions.md"})
-    (root2 / ".alespec-plugins/05-kb/instructions.md").write_text("# task\n", encoding="utf-8")
+    (root2 / ".alespec-plugins/instance/05-kb/instructions.md").write_text("# task\n", encoding="utf-8")
     r = _pr(ctx, root2, "--point", "validate_scan", "--round-dir", ROUND)
-    expect(r, 3, "HÍVÁS KELL", "mcp/mcp.md", ".alespec-plugins/05-kb/instructions.md", "--resume",
+    expect(r, 3, "HÍVÁS KELL", "mcp/mcp.md", ".alespec-plugins/instance/05-kb/instructions.md", "--resume",
            problems=problems, label="call, instance with `tools`")
     out2 = root2 / ROUND / "plugins/validate_scan/05-kb"
     (out2 / "result.json").write_text(json.dumps({"contract": 1, "status": "PASS", "message": "read 2 pages"}),
@@ -332,7 +332,7 @@ def _mcp_resume(ctx):
     r = _pr(ctx, root4, "--point", "validate_scan", "--round-dir", ROUND, env={"CI": "true"})
     expect(r, 0, "07-kb (knowledge-base, mcp): SKIPPED — skip_in_ci", problems=problems, label="knowledge-base CI")
     _instance(root, "06-acc", "agent", run=[("after_validate", 10)], settings={"subagent": "medium"})
-    (root / ".alespec-plugins/06-acc/instructions.md").write_text("# task\n", encoding="utf-8")
+    (root / ".alespec-plugins/instance/06-acc/instructions.md").write_text("# task\n", encoding="utf-8")
     r = _pr(ctx, root, "--point", "after_validate", "--round-dir", ROUND)
     expect(r, 3, "as-plugin-agent-medium", "agent/agent.md", problems=problems, label="agent call")
     return done(ctx, problems)

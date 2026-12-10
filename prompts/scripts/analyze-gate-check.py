@@ -4898,10 +4898,11 @@ BC1_POINTS = ("implement_check", "validate_scan")  # the anchors that run until 
 
 def _plugin_run_commands(repo_root):
     """[(instance, point, command)]: the run commands of the enabled instances bound to an anchor that runs until the
-    end of the cycle (`.alespec-plugins/*/config.json`; the keys `cmd`, `command`, `*_cmd`, `*_command` of
+    end of the cycle (`.alespec-plugins/instance/*/config.json`; the keys `cmd`, `command`, `*_cmd`, `*_command` of
     `plugin_settings`, the teardown command left out)."""
+    import plugin_loader as pl
     out = []
-    for cfg in sorted(Path(repo_root).glob(".alespec-plugins/*/config.json")):
+    for cfg in sorted(pl.instances_dir(repo_root).glob("*/config.json")):
         try:
             data = json.loads(cfg.read_text(encoding="utf-8"))
         except (OSError, ValueError):

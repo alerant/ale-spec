@@ -1,0 +1,6 @@
+$ grep -n address= README.md
+# cwd: /tmp/claude-1000/s/015386684151/scratchpad/ale-spec-test
+# start: 2026-12-10T08:42:51
+# exit: 0 (0.0 s)
+
+26:java -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=127.0.0.1:5005 -jar target/order-service-0.1.0.jar

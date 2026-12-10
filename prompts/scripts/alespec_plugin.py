@@ -259,6 +259,8 @@ class Context:
         if self.action not in ACTIONS:
             raise PluginInputError(f"unknown action: {self.action!r}")
         self.point = data.get("point") or {}
+        # the question of a question anchor (`brainstorm_sources`, `--query`); "" elsewhere
+        self.query = str(self.point.get("query") or "").strip()
         self.cycle = data.get("cycle") or {}
         root = data.get("project_root")
         if not root:
@@ -270,8 +272,11 @@ class Context:
         self.out_dir_rel = rel
         self.out_dir = (self.project_root / rel)
         self.out_dir.mkdir(parents=True, exist_ok=True)
-        self.config_path = self.project_root / PLUGINS_DIR / self.instance / CONFIG_NAME \
-            if self.instance else None
+        # the instance's folder (`.alespec-plugins/instance/<NN>-<name>/`) comes in the input: it is per agent
+        self.instance_dir = data.get("instance_dir") or (f"{PLUGINS_DIR}/instance/{self.instance}" if self.instance
+                                                         else None)
+        self.config_path = self.project_root / data["instance_dir"] / CONFIG_NAME \
+            if self.instance and data.get("instance_dir") else None
         self.code_dir = Path(data["code_dir"]) if data.get("code_dir") else None
         self._secrets = set()
 

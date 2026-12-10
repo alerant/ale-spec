@@ -5,7 +5,7 @@
      the model call and `--resume`. Edit it in one place. -->
 ### The plugin anchors (shared description)
 
-Some steps of the phase are **anchors**: the project's `.alespec-plugins/<NN>-<name>/config.json` files may bind plugins to them (for example a lint, a scanner, a notification). The anchor runner runs every enabled instance in the order of `priority`, measures the answer against the contract, and **gives the anchor's consequence** — the verdict is mechanical, you do not read the plugin's report — **except on the source anchors** (`cycle_open_sources`, `spec_sources`, `plan_code_sources`, `plan_test_sources`, `implement_sources`): their report is the source of the document, the phase reads it (below).
+Some steps of the phase are **anchors**: the project's `.alespec-plugins/instance/<NN>-<name>/config.json` files may bind plugins to them (for example a lint, a scanner, a notification). The anchor runner runs every enabled instance in the order of `priority`, measures the answer against the contract, and **gives the anchor's consequence** — the verdict is mechanical, you do not read the plugin's report — **except on the source anchors** (`cycle_open_sources`, `spec_sources`, `plan_code_sources`, `plan_test_sources`, `implement_sources`): their report is the source of the document, the phase reads it (below).
 
 **The call** (the phase's text gives the anchor's name and the folder):
 

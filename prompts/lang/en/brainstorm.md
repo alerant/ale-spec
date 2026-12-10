@@ -8,9 +8,6 @@
   CAUTION: no comment-closing sequence may appear in this leading note.
 -->
 
-<!-- ANCHOR:BS4-gitignore-felajanlas -->
-> *"The `.as-brainstorm/` folder is currently not excluded from version control. These are raw, unfinished working files — not deliverables, and the `cycle-design-input.md` distilled from them gets committed anyway. I recommend adding the `.as-brainstorm/*` entry to `.gitignore`. Shall I add it?"*
-
 <!-- ANCHOR:BS2-munkafajl-csontvaz -->
 # Brainstorm NN — <topic in one line>
 

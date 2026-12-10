@@ -690,6 +690,11 @@ def analyze_cycle(cycle_path, with_gate=False):
     rm = read_review_and_merge()
     if _flag_on(rm.get("pr submission")):
         state, _ = pr_round_state(cycle_path)
+        # A szolgáltatón beolvasztott PR (`09c`): a PR köre a CI-é vagy a jóváhagyóé, helyben nem hagy
+        # nyomot — a beolvasztás után a nyom nélküli kör közvetett bizonyíték (KÉSZ*), nem hátralévő munka;
+        # különben a lezárt ciklus örökre FOLYAMATBAN maradna.
+        if state == NOT_RUN and any(name == ui("ph_merge") and st_ == DONE for name, st_ in phases):
+            state = INDIRECT
         phases.append((ui("ph_pr_validate"), state))
     elif is_undecided(rm.get("pr submission")):
         phases.append((ui("ph_pr_validate"), UNDECIDED))

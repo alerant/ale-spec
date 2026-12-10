@@ -147,8 +147,8 @@ MAIN = [
     Step(skill="00-project-setup", answers="00-project-setup",
          checks=[file("conventions.md"), file("VERSION"),
                  grep("conventions.md", r"^\*\*{field:f_conventions_format}:\*\*\s*" + CONVENTIONS_FORMAT + r"\b"),
-                 file(".alespec-plugins/01-sonar-local/config.json"),
-                 file(".alespec-plugins/02-fake-check/config.json"),
+                 file(".alespec-plugins/instance/01-sonar-local/config.json"),
+                 file(".alespec-plugins/instance/02-fake-check/config.json"),
                  gate("plugin-run.py", "--check", "02-fake-check"),
                  gate("run-tests.py", "--deploy-state", "--conventions", "conventions.md"),
                  gate("run-tests.py", "--lint", "--table-source", "conventions", "--conventions", "conventions.md"),
@@ -1431,7 +1431,7 @@ def testmo_mode(ctx, proj, meta, lang):
     meta["testmo_tag"] = tag
     names = (("05-testmo-cases", "cases", "after_plan_test"), ("06-testmo-results", "results", "after_validate"))
     for name, mode, point in names:
-        d = Path(proj) / ".alespec-plugins" / name
+        d = Path(proj) / ".alespec-plugins" / "instance" / name
         d.mkdir(parents=True, exist_ok=True)
         (d / "config.json").write_text(json.dumps(_instance_config(mode, point, tag), indent=2) + "\n",
                                        encoding="utf-8")
@@ -1442,7 +1442,7 @@ def testmo_mode(ctx, proj, meta, lang):
     f.chmod(0o600)
     if run_git(["check-ignore", "-q", ".alespec-secrets/testmo.env"], cwd=proj, check=False).returncode != 0:
         raise RuntimeError(".alespec-secrets/ is not gitignored — the token must not get into the project")
-    run_git(["add", *[f".alespec-plugins/{n}/config.json" for n, _, _ in names]], cwd=proj)
+    run_git(["add", *[f".alespec-plugins/instance/{n}/config.json" for n, _, _ in names]], cwd=proj)
     run_git(["commit", "-q", "-m", "chore: testmo plugin instances (live test run)"], cwd=proj)
     head = run_git(["rev-parse", "--abbrev-ref", "HEAD"], cwd=proj).stdout.strip()
     run_git(["push", "-q", "origin", head], cwd=proj)

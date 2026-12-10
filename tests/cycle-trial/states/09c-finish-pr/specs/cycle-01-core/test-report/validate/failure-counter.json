@@ -1,0 +1,109 @@
+{
+  "note": "written by failure-counter.py — do not edit by hand",
+  "limits": {
+    "max_fixes": 3,
+    "max_recur": 3
+  },
+  "runs": [
+    {
+      "run": 1,
+      "timestamp": "2026-12-10 08:47",
+      "result": "FAIL",
+      "round_type": "full",
+      "failed_items": [
+        "MF-01",
+        "MF-02"
+      ],
+      "details": "code review: 2 Must fix"
+    },
+    {
+      "run": 2,
+      "timestamp": "2026-12-10 08:47",
+      "result": "FAIL",
+      "round_type": "quick",
+      "failed_items": [
+        "MF-03"
+      ],
+      "details": "the spec lacks the generic error codes; drift-01"
+    },
+    {
+      "run": 3,
+      "timestamp": "2026-12-10 08:48",
+      "result": "DRIFT",
+      "round_type": null,
+      "failed_items": [],
+      "details": "",
+      "drift": "drift-01"
+    },
+    {
+      "run": 4,
+      "timestamp": "2026-12-10 08:56",
+      "result": "FAIL",
+      "round_type": "full",
+      "failed_items": [
+        "DoD-01",
+        "DoD-02",
+        "DoD-03",
+        "DoD-04",
+        "DoD-05",
+        "DoD-06",
+        "DoD-07",
+        "DoD-08",
+        "DoD-09"
+      ],
+      "details": "DoD evidence ids not found in Surefire XML names"
+    },
+    {
+      "run": 5,
+      "timestamp": "2026-12-10 08:58",
+      "result": "PASS",
+      "round_type": "quick",
+      "failed_items": [],
+      "details": ""
+    },
+    {
+      "run": 6,
+      "timestamp": "2026-12-10 09:00",
+      "result": "FAIL",
+      "round_type": "full",
+      "failed_items": [
+        "TR3"
+      ],
+      "details": "report gate cannot resolve glob artifact in Test reporting table"
+    },
+    {
+      "run": 7,
+      "timestamp": "2026-12-10 09:01",
+      "result": "STOP",
+      "round_type": null,
+      "failed_items": [],
+      "details": "report gate (TR3) cannot pass: conventions.md Test reporting artifact is a glob; project configuration deficiency, human decision"
+    },
+    {
+      "run": 8,
+      "timestamp": "2026-12-10 09:09",
+      "result": "FAIL",
+      "round_type": "full",
+      "failed_items": [
+        "MF-01"
+      ],
+      "details": "code review: 1 Must fix (hard-coded version in ServiceStartupTest)"
+    },
+    {
+      "run": 9,
+      "timestamp": "2026-12-10 09:18",
+      "result": "PASS",
+      "round_type": "quick",
+      "failed_items": [],
+      "details": ""
+    },
+    {
+      "run": 10,
+      "timestamp": "2026-12-10 09:31",
+      "result": "PASS",
+      "round_type": "full",
+      "failed_items": [],
+      "details": ""
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+$ mvn -q verify -Dgroups=integration '-Dtest=OrderApiTest#m1_1_03_duplicateIs409' -Dsurefire.failIfNoSpecifiedTests=false
+# cwd: /tmp/claude-1000/s/015386684151/scratchpad/ale-spec-test
+# start: 2026-12-10T08:33:14
+# exit: 0 (5.2 s)
+
+08:33:16.149 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [org.example.tariffchange.order.api.OrderApiTest]: OrderApiTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+08:33:16.284 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration org.example.tariffchange.order.OrderServiceApplication for test class org.example.tariffchange.order.api.OrderApiTest
+{"@timestamp":"2026-12-10T08:33:16.624938095+01:00","@version":"1","message":"Starting OrderApiTest using Java 21.0.13 with PID 1369122 (started by adam in /tmp/claude-1000/s/015386684151/scratchpad/ale-spec-test)","logger_name":"org.example.tariffchange.order.api.OrderApiTest","thread_name":"main","level":"INFO","level_value":20000}
+{"@timestamp":"2026-12-10T08:33:16.630426585+01:00","@version":"1","message":"No active profile set, falling back to 1 default profile: \"default\"","logger_name":"org.example.tariffchange.order.api.OrderApiTest","thread_name":"main","level":"INFO","level_value":20000}
+{"@timestamp":"2026-12-10T08:33:17.587976544+01:00","@version":"1","message":"Initializing Spring TestDispatcherServlet ''","logger_name":"org.springframework.boot.test.mock.web.SpringBootMockServletContext","thread_name":"main","level":"INFO","level_value":20000}
+{"@timestamp":"2026-12-10T08:33:17.588604268+01:00","@version":"1","message":"Initializing Servlet ''","logger_name":"org.springframework.test.web.servlet.TestDispatcherServlet","thread_name":"main","level":"INFO","level_value":20000}
+{"@timestamp":"2026-12-10T08:33:17.595140313+01:00","@version":"1","message":"Exposing 2 endpoints beneath base path '/actuator'","logger_name":"org.springframework.boot.actuate.endpoint.web.EndpointLinksResolver","thread_name":"main","level":"INFO","level_value":20000}
+{"@timestamp":"2026-12-10T08:33:17.601546835+01:00","@version":"1","message":"Completed initialization in 13 ms","logger_name":"org.springframework.test.web.servlet.TestDispatcherServlet","thread_name":"main","level":"INFO","level_value":20000}
+{"@timestamp":"2026-12-10T08:33:17.658866413+01:00","@version":"1","message":"Started OrderApiTest in 1.288 seconds (process running for 1.93)","logger_name":"org.example.tariffchange.order.api.OrderApiTest","thread_name":"main","level":"INFO","level_value":20000}
+{"@timestamp":"2026-12-10T08:33:17.736544926+01:00","@version":"1","message":"order-service started version=0.1.0 pricing=off","logger_name":"org.example.tariffchange.order.StartupLogger","thread_name":"main","level":"INFO","level_value":20000}
+{"@timestamp":"2026-12-10T08:33:18.269759886+01:00","@version":"1","message":"ORDER_ACCEPTED orderId=ORD-0001 customerId=C-1001","logger_name":"org.example.tariffchange.order.domain.OrderService","thread_name":"main","level":"INFO","level_value":20000}
+{"@timestamp":"2026-12-10T08:33:18.330895215+01:00","@version":"1","message":"DUPLICATE_ORDER The line already has an ACCEPTED order","logger_name":"org.example.tariffchange.order.api.ApiExceptionHandler","thread_name":"main","level":"INFO","level_value":20000}
+{"@timestamp":"2026-12-10T08:33:18.336522295+01:00","@version":"1","message":"DUPLICATE_ORDER The line already has an ACCEPTED order","logger_name":"org.example.tariffchange.order.api.ApiExceptionHandler","thread_name":"main","level":"INFO","level_value":20000}
+{"@timestamp":"2026-12-10T08:33:18.339680465+01:00","@version":"1","message":"ORDER_FOUND orderId=ORD-0001","logger_name":"org.example.tariffchange.order.domain.OrderService","thread_name":"main","level":"INFO","level_value":20000}
+{"@timestamp":"2026-12-10T08:33:18.343243386+01:00","@version":"1","message":"ORDERS_LISTED customerId=C-1001 count=1","logger_name":"org.example.tariffchange.order.domain.OrderService","thread_name":"main","level":"INFO","level_value":20000}
+{"@timestamp":"2026-12-10T08:33:18.351512826+01:00","@version":"1","message":"ORDER_ACCEPTED orderId=ORD-0002 customerId=C-1001","logger_name":"org.example.tariffchange.order.domain.OrderService","thread_name":"main","level":"INFO","level_value":20000}
+{"@timestamp":"2026-12-10T08:33:18.354576602+01:00","@version":"1","message":"ORDER_ACCEPTED orderId=ORD-0003 customerId=C-1002","logger_name":"org.example.tariffchange.order.domain.OrderService","thread_name":"main","level":"INFO","level_value":20000}
+{"@timestamp":"2026-12-10T08:33:18.357554679+01:00","@version":"1","message":"VALIDATION_FAILED targetTariff must be one of SMALL, MEDIUM, LARGE","logger_name":"org.example.tariffchange.order.api.ApiExceptionHandler","thread_name":"main","level":"INFO","level_value":20000}
+Mockito is currently self-attaching to enable the inline-mock-maker. This will no longer work in future releases of the JDK. Please add Mockito as an agent to your build as described in Mockito's documentation: https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#0.3
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+WARNING: A Java agent has been loaded dynamically (/home/adam/.m2/repository/net/bytebuddy/byte-buddy-agent/1.17.8/byte-buddy-agent-1.17.8.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release

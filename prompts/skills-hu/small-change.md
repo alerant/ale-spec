@@ -58,7 +58,7 @@ python3 <platform-scripts-mappa>/git-preflight.py --json
   - `no-vcs` → **STOP**, el sem indulsz: <!-- INCLUDE:lang/small-change.md#no-vcs -->
   - a `head` nem `main` (`own-cycle`, `foreign-cycle`, `detached`) → **STOP**: <!-- INCLUDE:lang/small-change.md#futo-ciklus -->
   - `dirty` → **STOP**: az apró út tiszta munkafával, a fő branch-en indul; kérd meg a felhasználót, hogy a saját változását commitolja vagy tegye félre, és hívja újra;
-  - `pull` → `git pull --ff-only`, utána tovább; a többi érték (`branch`, `push-first`, `tools-missing`) → tovább.
+  - `pull` → `python3 <platform-scripts-mappa>/git-preflight.py --pull`, utána tovább; a többi érték (`branch`, `push-first`, `tools-missing`) → tovább.
 
 ---
 

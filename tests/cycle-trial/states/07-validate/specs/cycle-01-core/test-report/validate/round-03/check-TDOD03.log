@@ -1,0 +1,5 @@
+$ mvn -q test -Dgroups=unit -Dtest=OrderRulesTest -Dsurefire.failIfNoSpecifiedTests=false
+# cwd: /tmp/claude-1000/s/015386684151/scratchpad/ale-spec-test
+# start: 2026-12-10T08:54:59
+# exit: 0 (2.2 s)
+

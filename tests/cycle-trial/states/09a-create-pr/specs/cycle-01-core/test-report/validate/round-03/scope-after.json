@@ -1,0 +1,18 @@
+{
+  "verdict": "CLEAN",
+  "changed": [
+    "pom.xml",
+    "specs/cycle-01-core/test-report/validate/round-03/check-TDOD01.log",
+    "specs/cycle-01-core/test-report/validate/round-03/check-TDOD02.log",
+    "specs/cycle-01-core/test-report/validate/round-03/check-TDOD03.log",
+    "specs/cycle-01-core/test-report/validate/round-03/check-TDOD04.log",
+    "specs/cycle-01-core/test-report/validate/round-03/check-TDOD05.log",
+    "specs/cycle-01-core/test-report/validate/round-03/check-TDOD06.log",
+    "specs/cycle-01-core/test-report/validate/round-03/check-TDOD07.log",
+    "specs/cycle-01-core/test-report/validate/round-03/check-TDOD08.log",
+    "specs/cycle-01-core/test-report/validate/round-03/check-TDOD09.log",
+    "specs/cycle-01-core/test-report/validate/round-03/check-log.md",
+    "specs/cycle-01-core/test-report/validate/round-03/validate-task.md"
+  ],
+  "outside": []
+}

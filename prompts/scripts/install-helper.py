@@ -328,15 +328,20 @@ def copy_helper_scripts(src_dir, scripts_dest):
         write_tracked(scripts_dest / "issues-readme.md", readme.read_bytes())
 
 
-# ── A plugin-kód: `prompts/plugins/<név>/` → `<scripts>/plugins/<név>/` ─────────
-# A keret telepítője nem másol minden gyári plugint: első telepítéskor a `DEFAULT_PLUGINS`-t,
-# újratelepítéskor a platform nyilvántartásának `plugins` mezőjében álló pluginokat (frissítve;
-# amelyiket a fejlesztő eltávolította, az nem jön vissza). Egy plugin kódja ellenőrzés
+# ── A plugin-kód: `prompts/plugins/<név>/` → `.alespec-plugins/src/<név>/` ───────
+# A kód a projekté, minden ágensé közösen (nincs benne ágensfüggő rész): megosztott keretfájl, amelyet minden
+# platform nyilvántartása azonos lenyomattal tart számon (`FIXED_FRAMEWORK_PATHS`). A régi helyét
+# (`<scripts>/plugins/<név>/`) az újratelepítés magától kitakarítja (a régi lista már nem írt fájljai).
+# A keret telepítője nem másol minden gyári plugint: az alap-pluginokat (`DEFAULT_PLUGINS`) mindig — az első
+# telepítéskor és minden újratelepítéskor is, az `install-plugin` nem is távolíthatja el őket —, mellettük a
+# nyilvántartások `plugins` mezőjében álló többit (frissítve; amelyiket a fejlesztő eltávolította, az nem jön
+# vissza). Egy plugin kódja ellenőrzés
 # (`plugin_loader.validate_code`) és önteszt (`plugin_loader.selftest`) után kerül a
 # helyére; a fájljai a nyilvántartás `files` listájában (sha256), a neve és a verziója a
-# `plugins` mezőben (`{név: verzió}`). A példányt (`.alespec-plugins/<NN>-<név>/`) az
+# `plugins` mezőben (`{név: verzió}`). A példányt (`.alespec-plugins/instance/<NN>-<név>/`) az
 # `./alespec plugin setup` hozza létre — a telepítő nem.
-DEFAULT_PLUGINS = ("sonar-local", "mcp", "agent")
+DEFAULT_PLUGINS = ("agent", "command", "mcp", "sonar-local")
+PLUGIN_SRC_REL = ".alespec-plugins/src"
 INSTALLED_PLUGINS = None   # a futó telepítés `plugins` mezője: {név: verzió}
 _PLUGIN_LOADER = None
 
@@ -402,26 +407,23 @@ def check_plugin(src_dir, name, run_selftest=True):
 
 
 def copy_installed_plugins(src_dir, scripts_dest):
-    """A keret telepítésének plugin-része (a `copy_helper_scripts` hívja, gyűjtés közben): a
-    nyilvántartás `plugins` mezőjének pluginjai (első telepítéskor a `DEFAULT_PLUGINS`)."""
+    """A keret telepítésének plugin-része (a `copy_helper_scripts` hívja, gyűjtés közben): a projekt
+    nyilvántartásainak `plugins` mezőjében álló pluginok együtt — a kód közös, minden platformé —, és mindig az
+    alap-pluginok (`DEFAULT_PLUGINS`), a `.alespec-plugins/src/`-be."""
     global INSTALLED_PLUGINS
-    reg_path = Path(scripts_dest).parent / INSTALL_FILE
-    names = None
-    try:
-        reg = json.loads(reg_path.read_text(encoding="utf-8"))
-        if isinstance(reg, dict) and isinstance(reg.get("plugins"), dict):
-            names = sorted(reg["plugins"])
-    except (OSError, ValueError):
-        pass
-    if names is None:
-        names = list(DEFAULT_PLUGINS)
+    project = Path(scripts_dest).parent.parent
+    names = set(DEFAULT_PLUGINS)
+    for reg in load_registries(project).values():
+        if isinstance(reg.get("plugins"), dict):
+            names |= set(reg["plugins"])
+    names = sorted(names)
     factory = factory_plugins(src_dir)
     installed = {}
     selftest_now = MODE == "install" and not PLAN_ONLY
     # újratelepítéskor a projekt példányai: egy kód, amelynek már van példánya, a gyári
     # alapértékekkel futó önteszt környezeti `FAIL_FATAL`-ját nem kiabálja (a példány saját
     # `check`-je a mérce), és a záró sor sem mondja rá, hogy nincs példánya
-    with_instance = project_instance_codes(Path(scripts_dest).parent.parent)
+    with_instance = project_instance_codes(project)
     for name in names:
         if name not in factory:
             AFTER_INSTALL.append(lambda n=name: print(
@@ -433,7 +435,7 @@ def copy_installed_plugins(src_dir, scripts_dest):
                 f"  Plugin {n}: not installed — {l}"))
             continue
         for rel, data in plugin_source_files(src_dir, name).items():
-            write_tracked(Path(scripts_dest) / "plugins" / name / rel, data)
+            write_tracked(project / PLUGIN_SRC_REL / name / rel, data)
         installed[name] = version
         if line and name not in with_instance:
             AFTER_INSTALL.append(lambda n=name, l=line: print(f"  Plugin {n}: {l.strip()}"))
@@ -445,10 +447,18 @@ def copy_installed_plugins(src_dir, scripts_dest):
             "install-plugin.sh / install-plugin.ps1, instances with ./alespec plugin setup <code>"))
 
 
+def _instance_configs(project):
+    """A példányok `config.json`-jai: `.alespec-plugins/instance/<NN>-<név>/`, meg a régi elrendezésé
+    (`.alespec-plugins/<NN>-<név>/` — azt az `./alespec` hibának jelzi)."""
+    base = Path(project) / ".alespec-plugins"
+    return sorted(base.glob("instance/*/config.json")) + sorted(
+        c for c in base.glob("*/config.json") if c.parent.name[:2].isdigit())
+
+
 def project_instance_codes(project):
-    """A projekt `.alespec-plugins/<NN>-<név>/config.json` példányainak kódnevei (`plugin`)."""
+    """A projekt példányainak kódnevei (`plugin`)."""
     codes = set()
-    for cfg in sorted(Path(project).glob(".alespec-plugins/*/config.json")):
+    for cfg in _instance_configs(project):
         try:
             data = json.loads(cfg.read_text(encoding="utf-8"))
         except (OSError, ValueError):
@@ -2023,6 +2033,9 @@ FIXED_FRAMEWORK_PATHS = ("alespec", "alespec.ps1",
                          ".alespec-hooks/README.md", ".alespec-tls/README.md",
                          ".alespec-issues/README.md", ".alespec-requests/README.md",
                          ".alespec-plugins/README.md",
+                         # a plugin-kód (`.alespec-plugins/src/<név>/…`, legfeljebb négy mappa mélyen)
+                         ".alespec-plugins/src/*/*", ".alespec-plugins/src/*/*/*", ".alespec-plugins/src/*/*/*/*",
+                         ".alespec-plugins/src/*/*/*/*/*",
                          ".alespec-docs/*.md", ".alespec-docs/assets/*")
 
 # A projekt fájljai, amelyeket az eltávolítás érintetlenül hagy (a kimenet listázza őket).
@@ -2886,7 +2899,10 @@ def print_install_version(src_dir, info):
 _SECRETS_GITIGNORE = (".alespec-secrets/*", "!.alespec-secrets/README.md", AGENT_LOCAL_ENV,
                       ".alespec-tls/*", "!.alespec-tls/README.md",
                       ".alespec-requests/*", "!.alespec-requests/README.md",
-                      ".alespec-docs/*")
+                      ".alespec-docs/*",
+                      # the `/as-brainstorm` working files: raw, local thinking, never a deliverable — an untracked
+                      # one would stop `/as-finish-pr` (it needs a clean tree to switch to the main branch)
+                      ".as-brainstorm/*")
 _SECRETS_DENY = ("Read(./.alespec-secrets/**)", "Edit(./.alespec-secrets/**)")
 
 
@@ -3158,9 +3174,18 @@ def plugin_platforms(dest):
     return sorted(out)
 
 
-def _installed_plugin_version(dest, scripts_rel, name):
-    """A platform plugin-mappájában álló kód verziója, vagy None (nincs telepítve)."""
-    manifest = Path(dest) / scripts_rel / "plugins" / name / "plugin.json"
+def _code_prefixes(scripts_rel, name):
+    """A kód nyilvántartott útjainak előtagjai: a mai (`.alespec-plugins/src/<név>/`) és a régi, platformonkénti
+    (`<scripts>/plugins/<név>/` — a frissítés kitakarítja)."""
+    return [f"{PLUGIN_SRC_REL}/{name}/", f"{scripts_rel}/plugins/{name}/"]
+
+
+def _installed_plugin_version(dest, scripts_rel, name, reg=None):
+    """A platformon nyilvántartott kód verziója, vagy None (nincs telepítve): a közös `.alespec-plugins/src/`
+    kódja, ha a platform nyilvántartása tud róla (`reg`), különben a régi, platformonkénti helyé."""
+    manifest = Path(dest) / PLUGIN_SRC_REL / name / "plugin.json"
+    if not (manifest.is_file() and (reg is None or name in (reg.get("plugins") or {}))):
+        manifest = Path(dest) / scripts_rel / "plugins" / name / "plugin.json"
     if not manifest.is_file():
         return None
     try:
@@ -3189,7 +3214,7 @@ def _plugin_code_changed(entry, name, files):
     """Eltér-e egy platformon telepített kód a gyári forrástól (azonos verziószám mellett is):
     a nyilvántartás fájl-lenyomatai a forrás fájljaihoz mérve."""
     _, _, scripts_rel, reg = entry
-    prefix = f"{scripts_rel}/plugins/{name}/"
+    prefix = f"{PLUGIN_SRC_REL}/{name}/"
     installed = {rel[len(prefix):]: h for rel, h in (reg.get("files") or {}).items() if rel.startswith(prefix)}
     return installed != {rel: _sha256(data) for rel, data in files.items()}
 
@@ -3203,7 +3228,7 @@ def plugin_rows(src_dir, dest):
     rows = []
     for name, manifest in factory_plugins(src_dir).items():
         src_version = (manifest or {}).get("version") or "?"
-        per = {p: _installed_plugin_version(dest, srel, name) for p, _, srel, _ in plats}
+        per = {p: _installed_plugin_version(dest, srel, name, reg) for p, _, srel, reg in plats}
         inst = {p: v for p, v in per.items() if v}
         files = plugin_source_files(src_dir, name) if manifest is not None else {}
         changed = {e[0] for e in plats if per.get(e[0]) == src_version and _plugin_code_changed(e, name, files)}
@@ -3221,6 +3246,8 @@ def plugin_rows(src_dir, dest):
             missing = [p for p, v in per.items() if not v]
             if missing:
                 status += f"; not on: {', '.join(missing)}"
+        if name in DEFAULT_PLUGINS:
+            status = "base plugin (always installed)" + (f" · {status}" if status else "")
         action = ("" if manifest is None else "install" if any(not v for v in per.values())
                   else "update" if any(v != src_version for v in per.values()) or changed else "")
         rows.append((name, manifest, per, status, action))
@@ -3285,19 +3312,20 @@ def plugin_names(src_dir, dest):
 
 
 def _install_code(dest, entry, name, files, version):
-    """Egy plugin kódja egy platform plugin-mappájába; a nyilvántartás `files` és `plugins`
-    mezője frissül. A régi változat már nem szállított, változatlan fájlja törlődik."""
+    """Egy plugin kódja a közös `.alespec-plugins/src/<név>/`-be, egy platform nyilvántartásával (minden
+    platformra ugyanaz a fájl, azonos lenyomattal); a nyilvántartás `files` és `plugins` mezője frissül. A régi
+    változat már nem szállított, változatlan fájlja — és a régi, platformonkénti helyének fájljai — törlődnek."""
     platform, reg_rel, scripts_rel, reg = entry
     dest = Path(dest)
-    prefix = f"{scripts_rel}/plugins/{name}/"
-    old = {rel: h for rel, h in reg["files"].items() if rel.startswith(prefix)}
+    prefix = f"{PLUGIN_SRC_REL}/{name}/"
+    old = {rel: h for rel, h in reg["files"].items() if any(rel.startswith(x) for x in _code_prefixes(scripts_rel, name))}
     for rel, data in files.items():
         target = dest / prefix / rel
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)
         reg["files"][prefix + rel] = _sha256(data)
     for rel, digest in sorted(old.items()):
-        if rel[len(prefix):] in files:
+        if rel.startswith(prefix) and rel[len(prefix):] in files:
             continue
         target = dest / rel
         if target.is_file() and _file_sha256(target) == digest:
@@ -3336,14 +3364,15 @@ def plugin_install(src_dir, dest, names):
     for name in names:
         version, line = checked[name]
         files = plugin_source_files(src_dir, name)
-        before = sorted({v for v in (_installed_plugin_version(dest, srel, name) for _, _, srel, _ in plats) if v})
+        before = sorted({v for v in (_installed_plugin_version(dest, srel, name, reg) for _, _, srel, reg in plats)
+                         if v})
         changed = any(_plugin_code_changed(e, name, files) for e in plats)
         for entry in plats:
             _install_code(dest, entry, name, files, version)
         how = ("installed" if not before
                else f"updated from {', '.join(before)}" if before != [version]
                else "updated (new code under the same version)" if changed else "reinstalled (unchanged)")
-        print(f"  ✔  {name} {version} {how} (code only) into: "
+        print(f"  ✔  {name} {version} {how} (code only) into {PLUGIN_SRC_REL}/{name}/ — shared by: "
               f"{', '.join(p for p, _, _, _ in plats)}")
         # a gyári alapértékekkel futó önteszt egy már beállított példány mellett félrevezető
         if line and not plugin_instances(dest, name):
@@ -3374,9 +3403,9 @@ def _framework_behind(src_dir, plats):
 
 
 def plugin_instances(dest, name):
-    """A `.alespec-plugins/*/config.json` példányai, amelyek erre a kódra épülnek."""
+    """A példányok (`<NN>-<név>`), amelyek erre a kódra épülnek."""
     out = []
-    for cfg in sorted((Path(dest) / ".alespec-plugins").glob("*/config.json")):
+    for cfg in _instance_configs(dest):
         try:
             data = json.loads(cfg.read_text(encoding="utf-8"))
         except (OSError, ValueError):
@@ -3391,8 +3420,12 @@ def plugin_uninstall(src_dir, dest, names):
     if err is not None:
         return err
     names = list(dict.fromkeys(names))
+    base = [n for n in names if n in DEFAULT_PLUGINS]
+    if base:
+        return plugin_error(f"{', '.join(base)}: a base plugin of the framework ({', '.join(DEFAULT_PLUGINS)}) — it "
+                            "always stays installed; switch its instances off instead: ./alespec plugin disable <instance>")
     missing = [n for n in names
-               if not any(_installed_plugin_version(dest, srel, n) or n in (reg.get("plugins") or {})
+               if not any(_installed_plugin_version(dest, srel, n, reg) or n in (reg.get("plugins") or {})
                           for _, _, srel, reg in plats)]
     if missing:
         return plugin_error(f"Not installed in {project_root(dest)}: {', '.join(missing)} "
@@ -3402,10 +3435,10 @@ def plugin_uninstall(src_dir, dest, names):
     for name in names:
         done = []
         for platform, reg_rel, scripts_rel, reg in plats:
-            prefix = f"{scripts_rel}/plugins/{name}/"
-            tracked = {rel: h for rel, h in reg["files"].items() if rel.startswith(prefix)}
+            prefixes = _code_prefixes(scripts_rel, name)
+            tracked = {rel: h for rel, h in reg["files"].items() if any(rel.startswith(x) for x in prefixes)}
             if not tracked and name not in (reg.get("plugins") or {}) \
-                    and not _installed_plugin_version(dest, scripts_rel, name):
+                    and not _installed_plugin_version(dest, scripts_rel, name, reg):
                 continue
             for rel, digest in sorted(tracked.items()):
                 target = destp / rel
@@ -3417,16 +3450,16 @@ def plugin_uninstall(src_dir, dest, names):
                 del reg["files"][rel]
             (reg.get("plugins") or {}).pop(name, None)
             _write_registry(dest, reg_rel, reg)
-            left = destp / prefix
-            if left.is_dir() and any(left.rglob("*")):
-                print(f"  ⚠  {prefix} still holds files the framework does not track — delete them by hand")
             done.append(platform)
-        print(f"  ✔  {name} removed (code) from: {', '.join(done)}")
+        left = destp / PLUGIN_SRC_REL / name
+        if left.is_dir() and any(left.rglob("*")):
+            print(f"  ⚠  {PLUGIN_SRC_REL}/{name}/ still holds files the framework does not track — delete them by hand")
+        print(f"  ✔  {name} removed (code, {PLUGIN_SRC_REL}/{name}/) — it was shared by: {', '.join(done)}")
         kept = plugin_instances(dest, name)
         if kept:
             print(f"  Kept instances of {name} (they belong to the project): {', '.join(kept)}")
-            print("     Without the code they stop with FAIL_FATAL (\"code missing\") — delete or "
-                  "switch them off with ./alespec plugin delete | disable <instance>, or install the code again.")
+            print("     Without the code they stop with FAIL_FATAL (\"code missing\") — take them off or "
+                  "switch them off with ./alespec plugin unset | disable <instance>, or install the code again.")
     return 0
 
 
@@ -3676,11 +3709,26 @@ def tree_rows(projects, mode):
     rows = [("all", None, None)] if mode == "update" else []
     for i, p in enumerate(projects):
         rows.append(("project", i, None))
+        if mode == "project":
+            continue                     # az `install-plugin`: csak a projektek (a plugin minden ágensé közös)
         for j, _ in enumerate(p["agents"]):
             rows.append(("agent", i, j))
-    if mode == "select":
+    if mode in ("select", "project"):
         rows.append(("path", None, None))
     return rows
+
+
+def cursor_rows(projects, mode):
+    """A sorok indexei (0-tól), amelyeken a kurzor megállhat: `update` módban minden sor, `select`
+    módban csak az ágensek és a „nincs a listán” sor — a projekt fejléce nem választható, mert a
+    3-as pont egy ágenst telepít újra. A shell kurzora (1-től) ebben a listában lép."""
+    rows = tree_rows(projects, mode)
+    if mode == "update":
+        return list(range(len(rows)))
+    # `project` mód (az `install-plugin`): a plugin a projekté, minden ágensé közös — csak a projektek
+    # sorai állnak (ágens-sorok nélkül)
+    stop = ("project", "path") if mode == "project" else ("agent", "path")
+    return [n for n, (kind, _, _) in enumerate(rows) if kind in stop]
 
 
 def _selectable(agent):
@@ -3720,6 +3768,8 @@ def draw_tree(projects, mode, marked, cursor, src_version):
     rev, dim, yellow, reset = (("\033[7m", "\033[2m", "\033[38;5;220m", "\033[0m") if color
                                else ("", "", "", ""))
     rows = tree_rows(projects, mode)
+    stops = cursor_rows(projects, mode)
+    at = stops[cursor - 1] + 1 if cursor and 1 <= cursor <= len(stops) else None
     if mode == "update":
         print(f"  {TREE_HEADER}")
         print("")
@@ -3749,7 +3799,7 @@ def draw_tree(projects, mode, marked, cursor, src_version):
                     text += f" {yellow}newer than the source: {a['version']} > {src_version}{reset}"
         else:
             text = PATH_ROW_LABEL
-        if n == cursor:
+        if n == at:
             print(f"  ❯ {rev}{text}{reset}")
         else:
             print(f"    {text}")
@@ -3851,7 +3901,7 @@ def _parse_marked(rest):
             opts["marked"] = {x for x in rest[1].split(",") if x}
         elif arg in ("--cursor", "--row") and rest[1].isdigit():
             opts[arg[2:]] = int(rest[1])
-        elif arg == "--mode" and rest[1] in ("update", "select"):
+        elif arg == "--mode" and rest[1] in ("update", "select", "project"):
             opts["mode"] = rest[1]
         elif arg == "--path":
             opts["path"] = rest[1]
@@ -3874,6 +3924,7 @@ def history_main(argv):
       toggle <hist> <src> --mode m --marked=… --row N   → `MARKED <a,b>` (üzenet: `MSG <szöveg>`)
       pick <hist> <src> --row N           a 3-as pont választása: `PICK path=<…> platform=<…>` vagy `PICK path=`
       settings <hist> <src> <path> <platform>   az ágens beállításai `KEY=érték` sorokban
+      training <hist> <src> --marked=…    a kipipált gyakorló módú ágensek: `TRAINING <path> · <platform>`
       update <hist> <src> [--marked=…] [--path p]   a tömeges újratelepítés (jelölés nélkül: mind)"""
     try:
         sys.stdout.reconfigure(line_buffering=True)
@@ -3935,10 +3986,18 @@ def history_main(argv):
     projects, _, src_version = discover(src_dir, hist)
     marked = opts["marked"] if opts["marked"] is not None else default_marked(projects)
     if cmd == "rows":
-        print(f"ROWS n={len(tree_rows(projects, opts['mode']))} marked={','.join(sorted(marked))}")
+        print(f"ROWS n={len(cursor_rows(projects, opts['mode']))} marked={','.join(sorted(marked))}")
         return 0
     if cmd == "draw":
         draw_tree(projects, opts["mode"], marked, opts["cursor"], src_version)
+        return 0
+    if cmd == "training":
+        # A 2-es pont indítás előtti kérdéséhez: a kipipáltak közül a gyakorló módú ágensek
+        # (a tömeges frissítés a saját beállításukkal, vagyis gyakorló módban telepíti újra őket).
+        for p in projects:
+            for a in p["agents"]:
+                if a["id"] in marked and not a["old"] and a["settings"]["training"]:
+                    print(f"TRAINING {p['path']} · {a['platform']}")
         return 0
     if cmd == "toggle" and opts["row"]:
         new, msg = toggle_marked(projects, opts["mode"], marked, opts["row"])
@@ -3947,16 +4006,19 @@ def history_main(argv):
             print(f"MSG {msg}")
         return 0
     if cmd == "pick" and opts["row"]:
-        rows = tree_rows(projects, "select")
-        if not 1 <= opts["row"] <= len(rows):
+        mode = opts["mode"] if opts["mode"] in ("select", "project") else "select"
+        rows, stops = tree_rows(projects, mode), cursor_rows(projects, mode)
+        if not 1 <= opts["row"] <= len(stops):
             print("PICK none")
             return 0
-        kind, i, j = rows[opts["row"] - 1]
+        kind, i, j = rows[stops[opts["row"] - 1]]
         if kind == "path":
             print("PICK path=")
         elif kind == "agent":
             a = projects[i]["agents"][j]
             print(f"PICK path={projects[i]['path']}\tplatform={a['platform']}")
+        elif kind == "project":
+            print(f"PICK path={projects[i]['path']}")
         else:
             print("PICK none")
         return 0

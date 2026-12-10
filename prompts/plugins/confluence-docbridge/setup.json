@@ -18,6 +18,10 @@
             "role": "design-input",
             "@run": [
               {
+                "point": "brainstorm_sources",
+                "priority": 20
+              },
+              {
                 "point": "project_setup_sources",
                 "priority": 20
               },
@@ -96,6 +100,18 @@
       }
     },
     {
+      "id": "search_limit",
+      "type": "int",
+      "min": 1,
+      "max": 20,
+      "advanced": true,
+      "when": {
+        "role": [
+          "design-input"
+        ]
+      }
+    },
+    {
       "id": "conventions:publish",
       "type": "url",
       "normalize": {"rewrite": [["/pages/(?:edit-v2|edit|editpage)/(\\d+)", "/pages/\\1"]], "require": "^https?://[^/?#]+(?:/wiki)?/spaces/[^/?#]+/(?:folder|pages)/\\d+", "keep": "url"},
@@ -122,6 +138,7 @@
     },
     {
       "id": "sync_docs",
+      "advanced": true,
       "type": "bool",
       "when": {
         "role": [
@@ -131,6 +148,7 @@
     },
     {
       "id": "sync_test_inventory",
+      "advanced": true,
       "type": "bool",
       "when": {
         "role": [
@@ -140,6 +158,7 @@
     },
     {
       "id": "title_prefix",
+      "advanced": true,
       "type": "string",
       "detect": "project_name",
       "when": {

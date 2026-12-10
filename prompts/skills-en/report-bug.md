@@ -162,7 +162,7 @@ The question shows the severity too: from it the user decides whether suspending
    ```
 
    The script commits only `suspended.md` (`cycle-NN: suspended (report-bug)`). While `suspended.md` stands in the folder, the phase skills **stop** (the shared rule of `context-check`), and `cycle-status` shows "suspended".
-3. **The fresh main branch:** `git switch main` + `git pull --ff-only` (without a remote the `pull` is skipped; `main` is replaced by the `<field:f_main_branch>` field of `conventions.md`).
+3. **The fresh main branch:** `git switch main` + `python3 <platform-scripts-mappa>/git-preflight.py --pull` (it writes back a local secret file the pull would delete; without a remote there is nothing to pull; `main` is replaced by the `<field:f_main_branch>` field of `conventions.md`).
 4. **The name** — the number and the folder name are given by the script (below, point 5); the name carries the word `bugfix`, **not** the number of the fixed cycle(s) (the bug may come from several cycles — which one(s), the **Affected cycle** field of the bug report says):
    - **before** the running (or suspended) cycle: `cycle-NN.M_bugfix_<slug>` — `NN` is the largest started whole number below the running cycle, `M` the next free sub-number on it (next to a running 13 `cycle-12.1_bugfix_<slug>`, then `12.2`; before a running `01` `00.1`); **the number shows that the bugfix cycle precedes the running cycle in time**, in the roadmap it goes before the running cycle, and the planned items **do not shift**;
    - **without a running cycle**: `cycle-NN_bugfix_<slug>` — `NN` is the next whole number, the planned items shift behind it;

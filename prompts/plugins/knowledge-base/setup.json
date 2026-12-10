@@ -1,6 +1,9 @@
 {
   "schema": 1,
   "instructions_template": "# {instance} — focus\n\n## Focus\n{task}\n",
+  "prereq_after": [
+    "server"
+  ],
   "questions": [
     {
       "id": "server",
@@ -15,18 +18,22 @@
     },
     {
       "id": "max_calls",
+      "advanced": true,
       "type": "int",
       "min": 1
     },
     {
       "id": "check_tool",
+      "advanced": true,
       "type": "string"
     },
     {
       "id": "@run",
+      "advanced": true,
       "type": "points",
       "required": true,
       "recommend": [
+        "brainstorm_sources",
         "cycle_open_sources",
         "spec_sources",
         "plan_code_sources",
@@ -37,6 +44,7 @@
     },
     {
       "id": "@on_fatal",
+      "advanced": true,
       "type": "enum",
       "choices": [
         "stop",
@@ -50,12 +58,17 @@
       }
     },
     {
+      "id": "conventions:knowledge_base",
+      "type": "url"
+    },
+    {
       "id": "standard_pages",
       "type": "list",
       "item": "url"
     },
     {
       "id": "file:instructions",
+      "advanced": true,
       "type": "string"
     },
     {

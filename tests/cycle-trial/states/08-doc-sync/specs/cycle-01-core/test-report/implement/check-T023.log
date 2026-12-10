@@ -1,0 +1,6 @@
+$ mvn -q test -Dgroups=unit '-Dtest=OrderServiceTest#m1_1_01_validOrderSaved' -Dsurefire.failIfNoSpecifiedTests=false
+# cwd: /tmp/claude-1000/s/015386684151/scratchpad/ale-spec-test
+# start: 2026-12-10T08:30:43
+# exit: 0 (2.3 s)
+
+08:30:45.340 [main] INFO org.example.tariffchange.order.domain.OrderService -- ORDER_ACCEPTED orderId=ORD-0001 customerId=C-1001

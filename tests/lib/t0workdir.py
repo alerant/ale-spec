@@ -252,7 +252,7 @@ def _engine_empty_repo(ctx):
     if (root / "VERSION").read_text(encoding="utf-8").strip() != "0.1.0":
         problems.append("VERSION was bumped despite the planned row")
     # with a `knowledge-base` instance the knowledge-base row is not `—`: the engine does not recommend, it asks for the root page
-    kb = root / ".alespec-plugins" / "09-knowledge-base"
+    kb = root / ".alespec-plugins" / "instance" / "09-knowledge-base"
     kb.mkdir(parents=True, exist_ok=True)
     (kb / "config.json").write_text('{"plugin": "knowledge-base", "enabled": true}\n', encoding="utf-8")
     alespec(ctx, root, "setup-engine", "next", "--section", "references", env=env)
@@ -573,7 +573,7 @@ def _command_cwd(ctx):
     `implement_check` point); with a `planned — …` `cmd`, `check` is PASS and the run is `FAIL_FATAL`."""
     problems = []
     root = project(ctx, conventions(), files={"frontend/.keep": ""})
-    inst = root / ".alespec-plugins" / "02-fe"
+    inst = root / ".alespec-plugins" / "instance" / "02-fe"
 
     def cfg(settings):
         inst.mkdir(parents=True, exist_ok=True)

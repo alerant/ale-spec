@@ -125,7 +125,7 @@ Egy kis feladat végigvitele. Itt **egyetlen indító prompt** van; utána a flo
 # ④  ⛔ 2. fázis — tasks.md jóváhagyása
    → tasks.md után megáll (státusz: Implementálásra kész + commit)
    te: "rendben, kezdheted az implementációt"
-   → (gyakorló telepítésben az 1. és a 2. fázis nem áll meg jóváhagyásra: a modell dönt, a záró üzenet a döntések táblájával)
+   → (gyakorló telepítésben az egész ciklus egy menet: az 1. és a 2. fázis nem áll meg jóváhagyásra — a modell dönt, egy commit a két dokumentumnak —, utána a 3. fázis és a validálás ugyanabban a munkamenetben jön, `/clear` nélkül; a záró üzenet a döntések táblájával egyszer, a végén jön)
 
 # ⑤  3. fázis — megvalósítás
    → implementál a tasks.md szerint EGY futásban, szelektoros tesztek, dokumentáció → tasks.md = Validálásra kész + záró commit
@@ -133,14 +133,14 @@ Egy kis feladat végigvitele. Itt **egyetlen indító prompt** van; utána a flo
 # ⑥  Kötelező validálás
 /as-validate-quick-flow input: @specs/cycle-03_quick-flow_add-health-check
    → tesztek + statikus ellenőrzés + kódreview, javító hurokkal → PASS → tasks.md = Kész
-   → (gyakorló telepítésben: legfeljebb két kör egy javítással, utána gyakorló elfogadás — nem javítható megállásnál egy kérdés: lezárás gyakorló elfogadással)
+   → (gyakorló telepítésben: a `/as-quick-flow` futásán belül, egy kör javítás nélkül — csak a `command` pluginok, az `as-reviewer` helyett az ágens saját, rövid átnézése —, a nyitott tételek gyakorló elfogadással mennek; külön hívva ugyanígy — nem javítható megállásnál egy kérdés: lezárás gyakorló elfogadással)
 ```
 
 > Ha az interjú (②) alatt kiderül, hogy a feladat mégis nagyobb, az ágens itt megáll, és a teljes flow-t (`01-add-cycles`) javasolja — lásd a [folyamatábra](#folyamatábra) „túlnő rajta" ágát. A flow-váltás döntése a tiéd.
 
 ## A kötelező validálás, a bemenetek és az írási határ
 
-**Gyakorló telepítésben** (`--training-mode`) az 1. és a 2. fázisban a modell kérdezés helyett dönt, és a fázis jóváhagyás nélkül zár; a kötelező validálás legfeljebb két kört fut egy javítással, és a 2. kör után a nyitva maradt tételekkel is továbbmegy (gyakorló elfogadás) — lásd [Gyakorló mód](installation.md#gyakorló-mód---training-mode).
+**Gyakorló telepítésben** (`--training-mode`) a quick flow **egy menet**: az 1. és a 2. fázisban a modell kérdezés helyett dönt, a két dokumentum egy committal zár, a 3. fázis és a kötelező validálás ugyanabban a munkamenetben jön; a validálás **egy kör, javítás nélkül** — a tesztek, az `implement_check` és a `validate_scan` pontnak csak a `command` pluginjai (az `mcp` / `agent` példány `SKIPPED`), az `as-reviewer` helyett az ágens saját, rövid átnézése —, és a nyitott tételekkel továbbmegy (gyakorló elfogadás). A hibajavító quick flow ugyanígy fut — lásd [Gyakorló mód](installation.md#gyakorló-mód---training-mode).
 
 **HTTPS a quick-flow-ban.** Az 1. fázis a HTTPS-kapcsolatnál megnevezi a megbízott CA forrását, és egy negatív tesztet tervez (ismeretlen CA → a kapcsolat elutasítva). A validálás belépője `HTTPS mindenhol: igen` mellett a `spec-plan.md` `http://` címeire **figyelmeztet** (`analyze-gate-check.py --http-only`, a `HTTP-kivételek` listával) — kapu nincs, a `TLS-kapcsolatok` tábla és a hozzá tartozó kapu-ellenőrzések a teljes flow-é; a review a sima HTTP-s mockot itt is `Must fix`-ként nézi, és a `local-tls.py` itt is használható.
 

@@ -396,7 +396,7 @@ def _out(r):
 
 
 def _cfg_bytes(root, inst):
-    return (root / ".alespec-plugins" / inst / "config.json").read_bytes()
+    return (root / ".alespec-plugins" / "instance" / inst / "config.json").read_bytes()
 
 
 # ── sonar-local ─────────────────────────────────────────────────────────────────

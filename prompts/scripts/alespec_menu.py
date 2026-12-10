@@ -44,10 +44,13 @@ TEXT = {
     'no_items': "Nothing to choose.",
     'plugin': "manage plugins",
     'plugin_check': "check an instance",
-    'plugin_delete': "delete",
+    'plugin_unset': "take an instance off (the code stays)",
     'plugin_disable': "disable",
     'plugin_enable': "enable",
     'plugin_list': "the tree of instances",
+    'plugin_info': "a plugin's card: description, anchors, parameters",
+    'info_instances': "{n} instance(s)",
+    'info_no_instance': "no instance yet",
     'plugin_rename': "rename",
     'plugin_setup': "new instance",
     'plugin_update': "settings of an instance",
@@ -68,7 +71,7 @@ TEXT = {
 BACK, QUIT = object(), object()
 HIDDEN = {"setup-engine"}
 TOP_ORDER = ("plugin", "secrets", "doctor", "status", "gate", "test", "agent", "version", "export-doc", "tls", "help")
-INSTANCE_SUBS = ("update", "check", "enable", "disable", "rename", "delete")
+INSTANCE_SUBS = ("update", "check", "enable", "disable", "rename", "unset")
 
 SEL = "\x1b[1;30;46m"      # the selected row: bold black on cyan
 DIM = "\x1b[2m"
@@ -254,12 +257,12 @@ def top_items():
     return [(n, n, _desc(f"mnu_{n.replace('-', '_')}")) for n in names]
 
 
-def _code_items():
-    """The installed plugin codes, read anew every time (a newly installed one shows up on the next run): the
-    name with its type in brackets, and the code's own `summary` from its `plugin.json`."""
+def _code_items(code_root=None):
+    """The installed plugin codes (of the chosen agent), read anew every time (a newly installed one shows up on
+    the next run): the name with its type in brackets, and the code's own `summary` from its `plugin.json`."""
     import plugin_loader as pl
     items = []
-    for name, code in sorted(pl.installed_codes().items()):
+    for name, code in sorted(pl.installed_codes(code_root).items()):
         if isinstance(code, Exception):
             items.append((name, f"{name} (?)", _t("code_bad")))
             continue
@@ -270,27 +273,29 @@ def _code_items():
 GROUP = "@group:"
 
 
-def _with_type(code):
-    """`jira (command)` — the code with its type, from the installed code (`?` when it is not installed)."""
+def _with_type(code, code_root=None):
+    """`jira (command)` — the code with its type, from the chosen agent's installed code (`?` when it is not
+    installed there)."""
     import plugin_loader as pl
-    c = pl.installed_codes().get(code)
+    c = pl.installed_codes(code_root).get(code)
     return f"{code} ({c.type if c is not None and not isinstance(c, Exception) else '?'})"
 
 
-def _instance_row(d):
+def _instance_row(d, code_root=None):
     try:
         cfg = json.loads((d / "config.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         cfg = {}
     code = cfg.get("plugin", "?") if isinstance(cfg, dict) else "?"
     off = isinstance(cfg, dict) and cfg.get("enabled", True) is False
-    return (d.name, d.name, _with_type(code) + (f" · {_t('disabled')}" if off else ""))
+    return (d.name, d.name, _with_type(code, code_root) + (f" · {_t('disabled')}" if off else ""))
 
 
-def _instance_items(root):
-    """The instances; the members of a group (`groups.json`) as one row, in the place of its first member."""
+def _instance_items(root, code_root=None):
+    """The instances (`.alespec-plugins/instance/`); the members of a group (`groups.json`) as one row, in the
+    place of its first member."""
     import plugin_loader as pl
-    base = Path(root) / ".alespec-plugins"
+    base = pl.instances_dir(root)
     folders = [d for d in sorted(base.iterdir()) if d.is_dir()] if base.is_dir() else []
     names = {d.name for d in folders}
     groups = {}
@@ -306,45 +311,89 @@ def _instance_items(root):
             if g["id"] not in shown:
                 shown.add(g["id"])
                 items.append((GROUP + g["id"], g["id"],
-                              _t("group_row", code=_with_type(g.get("code") or "?"), n=len(members), names=", ".join(members))))
+                              _t("group_row", code=_with_type(g.get("code") or "?", code_root), n=len(members),
+                                 names=", ".join(members))))
             continue
-        items.append(_instance_row(d))
+        items.append(_instance_row(d, code_root))
     return items
 
 
-def _group_items(root, gid, with_all=True):
+def _group_items(root, gid, with_all=True, code_root=None):
     """A group's level: first all members together (`--group`), then the members one by one."""
     import plugin_loader as pl
-    base = Path(root) / ".alespec-plugins"
+    base = pl.instances_dir(root)
     g = next((x for x in pl.read_groups(root) if x["id"] == gid), None)
     members = [n for n in (g or {}).get("instances", []) if (base / n).is_dir()]
     items = [("--group", _t("group_all", n=len(members)), ", ".join(members))] if with_all and members else []
-    return items + [_instance_row(base / n) for n in members], members
+    return items + [_instance_row(base / n, code_root) for n in members], members
 
 
 # ── the levels of the commands ─────────────────────────────────────────────────
 
-PLUGIN_SUBS = ("list", "setup", "update", "check", "enable", "disable", "rename", "delete")
+PLUGIN_SUBS = ("list", "info", "setup", "update", "check", "enable", "disable", "rename", "unset")
 SUBMENUS = ("plugin", "secrets", "agent", "test", "gate", "status")
 
 
-def _plugin(keys, path, root, pos=0):
+INFO_BACK = []          # the code whose card was shown last: the menu comes back to the code list, on it
+
+
+def _info_items(code_root=None, root=None):
+    """The installed codes for `plugin info`: ✔ and the count when the code has instances in the project
+    (· when it has none), the name with its type and version, the summary."""
+    import plugin_loader as pl
+    count = {}
+    try:
+        for i in pl.instances(root):
+            count[i.code_name] = count.get(i.code_name, 0) + 1
+    except Exception:           # a broken instance must not hide the codes
+        pass
+    items = []
+    for name, code in sorted(pl.installed_codes(code_root).items()):
+        if isinstance(code, Exception):
+            items.append((name, f"✗ {name} (?)", _t("code_bad")))
+            continue
+        k = count.get(name, 0)
+        mark = f"✔ {k}" if k else "·  "
+        items.append((name, f"{mark} {name} ({code.type} {code.version})",
+                      code.summary + (f" — {_t('info_instances', n=k)}" if k else f" — {_t('info_no_instance')}")))
+    return items
+
+
+def _plugin(keys, path, root, pos=None):
     subs = PLUGIN_SUBS
+    pos = pos or 0
     while True:
+        code_root = None                    # the project's `.alespec-plugins/src/`, shared by every agent
         items = [(s, s, _desc(f"mnu_plugin_{s}")) for s in subs]
-        sub = choose(keys, path + ["plugin"], items, pos)
-        if sub in (BACK, QUIT):
+        if INFO_BACK and subs[pos] == "info":
+            sub = "info"                    # back from a card: straight to the code list
+        else:
+            sub = choose(keys, path + ["plugin"], items, pos)
+        if sub in (QUIT, BACK):
             return sub
         pos = subs.index(sub)
         here = path + ["plugin", sub]
+        tail = []
         if sub == "list":
-            return ["plugin", "list"]
+            return ["plugin", "list"] + tail
+        if sub == "info":
+            items = _info_items(code_root, root)
+            names = [v for v, _, _ in items]
+            last = INFO_BACK.pop() if INFO_BACK else None
+            got = choose(keys, here, items, names.index(last) if last in names else 0,
+                         note=None if items else _t("no_codes"))
+            if got is QUIT:
+                return QUIT
+            if got is BACK:
+                continue
+            INFO_BACK.append(got)
+            return ["plugin", "info", got]
         if sub == "setup":
-            items = _code_items()
+            items = _code_items(code_root)
             note = None if items else _t("no_codes")
             got = choose(keys, here, items, note=note)
         else:
-            items = _instance_items(root)
+            items = _instance_items(root, code_root)
             if sub == "check" and items:
                 items = [("--all", "--all", _desc("mnu_check_all"))] + items
             note = None if items else _t("no_instances", entry=cli.entry())
@@ -355,23 +404,23 @@ def _plugin(keys, path, root, pos=0):
             continue
         if isinstance(got, str) and got.startswith(GROUP):
             gid = got[len(GROUP):]
-            items, members = _group_items(root, gid, with_all=sub != "rename")
+            items, members = _group_items(root, gid, with_all=sub != "rename", code_root=code_root)
             picked = choose(keys, here + [gid], items)
             if picked is QUIT:
                 return QUIT
             if picked is BACK or not members:
                 continue
             if picked == "--group":
-                return ["plugin", sub, members[0], "--group"]
-            if sub in ("update", "delete"):
-                return ["plugin", sub, picked, "--no-group"]
+                return ["plugin", sub, members[0], "--group"] + tail
+            if sub in ("update", "unset"):
+                return ["plugin", sub, picked, "--no-group"] + tail
             got = picked
         if sub == "rename":
             new = _ask(_t("rename_ask", name=got))
             if not new:
                 continue
-            return ["plugin", "rename", got, new]
-        return ["plugin", sub, got]
+            return ["plugin", "rename", got, new] + tail
+        return ["plugin", sub, got] + tail
 
 
 def _ask(prompt):
@@ -419,9 +468,10 @@ def _two_level(keys, path, name, first, second=None):
         return [name, got, nxt]
 
 
-def _sub_menu(keys, path, name, root, pos=0):
+def _sub_menu(keys, path, name, root, pos=None):
     if name == "plugin":
         return _plugin(keys, path, root, pos)
+    pos = pos or 0
     if name == "secrets":
         return _two_level(keys, path, name, [
             ("", "list", _desc("mnu_secrets_list")),
@@ -465,10 +515,10 @@ def _pick(keys, path, root, resume):
             pos = names.index(name)
             if name not in SUBMENUS:
                 name = choose(keys, path, items, pos)
-                sub_pos = 0
+                sub_pos = None
         else:
             name = choose(keys, path, items, pos)
-            sub_pos = 0
+            sub_pos = None          # entered anew (not back from a command)
         if name in (BACK, QUIT):
             return None
         pos = names.index(name)
@@ -506,6 +556,7 @@ def run():
                 return rc
             print(_t("run", cmd=f"{cli.entry()} {' '.join(argv)}"))
             print()
+            os.environ.pop(cli.CHOSEN_ENV, None)     # the agent of the previous command does not carry over
             try:
                 rc = cli.COMMANDS[argv[0]][0](argv[1:]) or 0
             except SystemExit as e:

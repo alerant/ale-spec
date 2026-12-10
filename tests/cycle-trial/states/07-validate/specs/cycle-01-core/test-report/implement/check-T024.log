@@ -1,0 +1,8 @@
+$ mvn -q test -Dgroups=unit '-Dtest=OrderServiceTest#m1_1_01b_idsConsecutive' -Dsurefire.failIfNoSpecifiedTests=false
+# cwd: /tmp/claude-1000/s/015386684151/scratchpad/ale-spec-test
+# start: 2026-12-10T08:30:45
+# exit: 0 (2.4 s)
+
+08:30:47.831 [main] INFO org.example.tariffchange.order.domain.OrderService -- ORDER_ACCEPTED orderId=ORD-0001 customerId=C-1001
+08:30:47.833 [main] INFO org.example.tariffchange.order.domain.OrderService -- ORDER_ACCEPTED orderId=ORD-0002 customerId=C-1001
+08:30:47.853 [main] INFO org.example.tariffchange.order.domain.OrderService -- ORDER_ACCEPTED orderId=ORD-0003 customerId=C-1001

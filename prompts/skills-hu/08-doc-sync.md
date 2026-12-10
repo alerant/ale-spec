@@ -641,6 +641,7 @@ docs-generated/test-inventory/
 
 - **`<field:f_environment>`:** pontosan `local` vagy `remote`. Ez **nyelvfüggetlen literál** (EV8): a `test-runs/<kategória>/<időbélyeg>/<env>/<TI-…>/` útvonal-szegmensre joinol, tehát a projekt-nyelvi alak két néven hasítaná szét az eredmény-fát.
 - **`<field:f_steps>`:** a lépések **konkrét parancsot/hívást és konkrét elvárt értéket** tartalmaznak (az `as-manual-test-plan` `TG-NN` csoportjainak sűrűségével) — **nem** viselkedés-szintű összefoglaló. Egy „a teszt ellenőrzi a bejelentkezést" sor nem reprodukálható, tehát értéktelen.
+- **Lépésenként az elvárás és a tesztek.** Minden lépés alatt, mélyebbre húzva, két sor áll: `- **<field:f_expected_result>:**` (ennek a lépésnek az eldönthető elvárása) és `- **<field:f_step_tests>:**` (a lépést ellenőrző teszt(ek) pontos neve, ahogy a tesztfájlban és az eredmény-riportban áll: a metódus neve, backtickben, vesszővel). A tétel-szintű `<field:f_expected_result>` mező ilyenkor elhagyható, vagy csak azt mondja, ami minden lépésre igaz. **A lépéseket a tesztfájlból vezeted le:** a futtató parancs által kijelölt **minden** tesztmetódus valamelyik lépés `<field:f_step_tests>` sorában áll; ha egy teszt olyat ellenőriz, amit egyik lépés sem ír le (például a „default deny" nyitott fele), új lépés kell neki. Így a Testmo-esetben minden lépésnek saját elvárása van, és egy piros tesztből látszik, melyik lépés bukott el. A kapu 9. ellenőrzése méri (LD5/9); a hiányzó tesztet és az elírt nevet is megfogja.
 - **`<field:f_run_command>`:** a **szelektoros** futtatás egy sorban (csak ezt az egy tesztet futtatja). Ez a mező joinol a felderítéshez: a kapu 1. checkje ebből olvassa ki, melyik tesztfájlról van szó; a validálás DoD-kapuja és a Testmo ebből a szelektorból tudja a teszt nevét. **A kézi tételnek nincs** (LD11).
 - **`<field:f_recipe>`:** `R-NN` hivatkozás a `test-conventions.md`-be, vagy `—`. Üresen hagyni nem opció (a kapu a mező **hiányát** fogja meg, a `—` legitim érték). A kézi tételnek nem kötelező.
 - **`<field:f_last_run>`:** dátum + `local`/`remote` — **nem eredmény**, hanem annak jele, mikor bizonyult utoljára igaznak a leírt parancs. Ez a konkrét parancs és literál host vállalt kockázatának mitigációja (LD7).
@@ -677,6 +678,7 @@ docs-generated/test-inventory/
 ```
 
 4. **Bumpold a `<field:f_last_run>`-t** azokon a tételeken, amelyek ebben a ciklusban **tényleg** futottak (a `test-report/` a bizonyíték) — máson ne.
+   **A régi alakú tételt átírod**, amikor hozzányúlsz (új lépés, `<field:f_last_run>`-bump, frissítés): egyetlen `<field:f_expected_result>` mező helyett lépésenkénti elvárás és `<field:f_step_tests>` sor (LD2). Amihez a ciklus nem nyúl, az maradhat; a kapu WARN-nal jelzi.
 5. **A leltár a `doc-sync-plan.md` KÜLÖN, pipálható sorait kapja** (per-fájl terv, DS-minta): tételenként egy sor (új / frissített tétel-fájl), és minden `<status:retired>` jelölés is külön tervsor, hogy a felhasználó lássa és pipálja, mielőtt megtörténik.
 6. **Az index:** a tétel-fájlok után a kapu `--write-index` kapcsolóval fut (LD5) — az index kézzel nem készül.
 
@@ -706,6 +708,7 @@ python3 <platform-scripts-mappa>/test-inventory-check.py --write-index \
 | 6 | **Kétirányú `R-NN` join (LD5/6)** — lásd LD6 | **FAIL** — az egyoldalú hivatkozás is bukás |
 | 7 | **Elavult cél-host (LD5/7)** — lásd LD7 | **WARN** (`exit 0`) → kérdés a `doc-sync-questions.md`-be |
 | 8 | **Az index (LD1)** — minden kategória `<kategória>-inventory.md` fájlja egyezik a tétel-fájlokból generálttal | **FAIL** → a kapu `--write-index`-szel |
+| 9 | **A lépések és a tesztek (LD5/9)** — a lépésenkénti alakú tételnél a futtató parancs által kijelölt minden tesztmetódus valamelyik lépés `<field:f_step_tests>` sorában áll, és a sor csak létező tesztet nevez (több, szelektor nélküli tétel egy fájlon együtt fedi le a fájlt) | **FAIL** a kimaradó és az ismeretlen tesztre; a régi alakú (egyetlen `<field:f_expected_result>` mezős) tétel **WARN** |
 
 **Kilépő kód:** `0` = minden kemény check PASS (WARN megengedett), `1` = legalább egy FAIL, `2` = használati hiba. **Ha a `docs-generated/` mappa nem létezik**, a script `0`-val, „kihagyva" jelzéssel tér vissza (a bootstrap még nem futott le); **ha a mappa létezik, de a leltár nem**, az **FAIL** — a leltár a mappa kötelező része (LD8).
 

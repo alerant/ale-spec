@@ -182,8 +182,11 @@ _(Optional appendix, TC12 — an unnumbered section. Whatever the user did not w
 - **Goal:** <one assertion sentence: what this test proves, and about which capability>
 - **Steps:**
   1. <a concrete command / call — issuable verbatim, not a behaviour-level summary>
+     - **Expected result:** <a decidable value of this step in backticks: status code, field name, count>
+     - **Checked by:** `<the exact name of the test method that checks this step>`
   2. <...>
-- **Expected result:** <a decidable value in backticks: status code, field name, count>
+     - **Expected result:** <...>
+     - **Checked by:** `<...>`
 - **Run command:** `<the selector-based run in ONE line — it runs only this one test>`
 - **Recipe:** <an `R-NN` reference into `specs/test-conventions.md`, or `—` if there is none>
 - **Last run:** <YYYY-MM-DD> (local | remote)
@@ -196,9 +199,14 @@ _(Optional appendix, TC12 — an unnumbered section. Whatever the user did not w
 - **Goal:** it proves that init-hash is idempotent, and that a duplicated init does not create a second session.
 - **Steps:**
   1. `curl -s -X POST "https://tmp-dev.example.local/init-hash" -H 'Content-Type: application/json' -d '{"clientRef":"dev01"}'`
+     - **Expected result:** `200` + `{"initHash":"<64 hex>"}`
+     - **Checked by:** `idempotent init returns the hash`
   2. The same call, with an unchanged payload, within 1 second.
+     - **Expected result:** `409` + the `TMP_031` errorCode
+     - **Checked by:** `idempotent init rejects the repeat`
   3. `curl -s "https://tmp-dev.example.local/sessions?clientRef=dev01"`
-- **Expected result:** for step 1 `200` + `{"initHash":"<64 hex>"}`; for step 2 `409` + the `TMP_031` errorCode; for step 3 exactly `1` session.
+     - **Expected result:** exactly `1` session
+     - **Checked by:** `idempotent init keeps one session`
 - **Run command:** `npx playwright test test/e2e/init-hash.spec.ts --grep "idempotent init"`
 - **Recipe:** R03
 - **Last run:** 2026-09-04 (remote)

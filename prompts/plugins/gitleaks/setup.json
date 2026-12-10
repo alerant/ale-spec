@@ -13,10 +13,12 @@
     },
     {
       "id": "config",
+      "advanced": true,
       "type": "string"
     },
     {
       "id": "scan_commits",
+      "advanced": true,
       "type": "bool"
     },
     {

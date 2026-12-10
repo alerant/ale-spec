@@ -641,6 +641,7 @@ docs-generated/test-inventory/
 
 - **`<field:f_environment>`:** exactly `local` or `remote`. This is a **language-independent literal** (EV8): it joins onto the `test-runs/<category>/<timestamp>/<env>/<TI-…>/` path segment, so a project-language form would split the result tree under two names.
 - **`<field:f_steps>`:** the steps contain a **concrete command/call and a concrete expected value** (with the density of the `TG-NN` groups of `as-manual-test-plan`) — **not** a behaviour-level summary. A line saying "the test checks the login" is not reproducible, therefore worthless.
+- **The expectation and the tests per step.** Below every step, indented deeper, stand two lines: `- **<field:f_expected_result>:**` (the decidable expectation of this step) and `- **<field:f_step_tests>:**` (the exact name of the test(s) checking the step, as it stands in the test file and in the result report: the method's name, in backticks, comma-separated). The item-level `<field:f_expected_result>` field may then be left out, or say only what holds for every step. **You derive the steps from the test file:** **every** test method the run command selects stands in some step's `<field:f_step_tests>` line; if a test checks something no step describes (for example the open half of a "default deny"), it needs a new step. So in the Testmo case every step has its own expectation, and a red test shows which step failed. Check 9 of the gate measures it (LD5/9); it catches a missing test and a misspelt name too.
 - **`<field:f_run_command>`:** the **selector-based** run in one line (it runs only this one test). This field joins to the discovery: check 1 of the gate reads from it which test file the item is about; the DoD gate of the validation and Testmo get the name of the test from this selector. **A manual item has none** (LD11).
 - **`<field:f_recipe>`:** an `R-NN` reference into `test-conventions.md`, or `—`. Leaving it empty is not an option (the gate catches the **absence** of the field, while `—` is a legitimate value). Not mandatory on a manual item.
 - **`<field:f_last_run>`:** a date + `local`/`remote` — **not a result**, but the sign of when the described command last proved true. This is the mitigation of the risk accepted with a concrete command and a literal host (LD7).
@@ -677,6 +678,7 @@ docs-generated/test-inventory/
 ```
 
 4. **Bump the `<field:f_last_run>`** on those items that **really** ran in this cycle (`test-report/` is the evidence) — on nothing else.
+   **You rewrite an item in the old form** when you touch it (a new step, a `<field:f_last_run>` bump, an update): instead of a single `<field:f_expected_result>` field, a per-step expectation and a `<field:f_step_tests>` line (LD2). What the cycle does not touch may stay; the gate signals it with a WARN.
 5. **The inventory gets SEPARATE, tickable lines in `doc-sync-plan.md`** (per-file plan, the DS pattern): one line per item (a new / updated item file), and every `<status:retired>` marking is a separate plan line too, so that the user sees it and ticks it before it happens.
 6. **The index:** after the item files the gate runs with `--write-index` (LD5) — the index is not made by hand.
 
@@ -706,6 +708,7 @@ python3 <platform-scripts-mappa>/test-inventory-check.py --write-index \
 | 6 | **Two-way `R-NN` join (LD5/6)** — see LD6 | **FAIL** — a one-way reference is a failure too |
 | 7 | **Stale target host (LD5/7)** — see LD7 | **WARN** (`exit 0`) → a question into `doc-sync-questions.md` |
 | 8 | **The index (LD1)** — the `<category>-inventory.md` file of every category matches the one generated from the item files | **FAIL** → the gate with `--write-index` |
+| 9 | **The steps and the tests (LD5/9)** — on an item in the per-step form every test method the run command selects stands in some step's `<field:f_step_tests>` line, and the line names only existing tests (several items of one file without a selector cover the file together) | **FAIL** for a missing and for an unknown test; an item in the old form (a single `<field:f_expected_result>` field) is a **WARN** |
 
 **Exit code:** `0` = every hard check PASS (a WARN is allowed), `1` = at least one FAIL, `2` = a usage error. **If the `docs-generated/` folder does not exist**, the script returns with `0` and a "skipped" signal (the bootstrap has not run yet); **if the folder exists but the inventory does not**, that is a **FAIL** — the inventory is a mandatory part of the folder (LD8).
 

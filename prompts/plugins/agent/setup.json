@@ -10,6 +10,7 @@
     },
     {
       "id": "subagent",
+      "advanced": true,
       "type": "enum",
       "choices": [
         "low",
@@ -36,6 +37,7 @@
     },
     {
       "id": "@on_fatal",
+      "advanced": true,
       "type": "enum",
       "choices": [
         "stop",
@@ -50,6 +52,7 @@
     },
     {
       "id": "skip_in_ci",
+      "advanced": true,
       "type": "bool"
     }
   ]

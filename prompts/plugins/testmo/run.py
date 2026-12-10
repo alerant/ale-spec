@@ -19,16 +19,20 @@ One mode per instance (`mode`):
            `{cycle} · {round}{suffix}` (suffix ` · pr` in the PR round, ` · STOPPED` on the stop path),
            tags `alespec`, `cycle-NN`, the branch and `extra_tags`, fields (cycle, round, commit, branch,
            dirty, outcome) and links (the PR and the CI run, when known). Then it links the uploaded tests
-           of the last round to the `TI-…` cases of the inventory (the item's run command names the test,
-           its file the class), and saves the run ids (`testmo-runs.json`) for the doc-sync.
+           of the last round to the `TI-…` cases of the inventory (the test names of the item's steps, else
+           its run command's selector — a method or a whole test class —, its file the class; an item whose
+           file ran but whose names match nothing is a warning, never silent), and saves the run ids
+           (`testmo-runs.json`) for the doc-sync.
   cases    bind to `after_manual_test_plan` and `after_doc_sync`.
            At `after_manual_test_plan` it writes the `TG-NN` groups of `manual-test-plan.md`
            (`cycle.manual`) as manual test cases into `cycles / <cycle> / manual`: the steps with their
-           calls and expected results, the description with the prerequisite, the environment, the `.http`
-           blocks and the cleanup; tags `alespec-manual`, `tg-nn`, `dod-nn`, `from-ts-nn`. New -> created,
+           calls and expected results, the description with the prerequisite, the environment rows the
+           group names (else all), the `.http` blocks no step's call already holds, the cleanup and the
+           automatically covered tests; tags `alespec-manual`, `tg-nn`, `dod-nn`, `from-ts-nn`, `ti-…`. New -> created,
            existing -> updated (no duplicates), gone -> tagged `alespec-retired`. Nothing is ever deleted.
            At `after_doc_sync` (and any other point) it syncs the test inventory (`cycle.inventory`) into
-           `<inventory_folder> / <category>`: one case per `TI-…`, found by its `ti-…` tag, so a reused
+           `<inventory_folder> / <category>`: one case per `TI-…` (each step with its own expected result
+           and the names of the tests checking it), found by its `ti-…` tag, so a reused
            test is never a second case; a case whose item is retired or no longer in the inventory gets
            `alespec-retired`. At `after_doc_sync` it also links the last validation round's results to
            the TI-… cases (a new test got its case just now), and marks a manual group the doc-sync took
@@ -650,8 +654,10 @@ def base_name(name):
 
 
 def matches(func, test):
-    """The plan's test function names this JUnit test: the name before `[`/`(` is the function, or
-    `<classname>.<name>` ends with it (also `Class.test_x`, `module::test_x`)."""
+    """The selector names this JUnit test: the name before `[`/`(` is the function, or
+    `<classname>.<name>` ends with it (also `Class.test_x`, `module::test_x`), or it names the test's
+    class (`-Dtest=QuoteServiceTest`, `--tests com.x.QuoteServiceTest`; a nested `AppIT$NoServer` belongs
+    to `AppIT` too) — a run command that selects a whole test class is the most common Maven form."""
     func = str(func or "").strip()
     if not func:
         return False
@@ -661,7 +667,15 @@ def matches(func, test):
     if name == norm:
         return True
     full = f"{test.get('folder') or ''}.{name}".replace("::", ".").replace("/", ".")
-    return full == norm or full.endswith("." + norm)
+    if full == norm or full.endswith("." + norm):
+        return True
+    folder = str(test.get("folder") or "").replace("::", ".").replace("/", ".").strip(".")
+    if not folder:
+        return False
+    for cls in (folder.replace("$", "."), folder.split("$")[0]):
+        if cls == norm or cls.endswith("." + norm):
+            return True
+    return False
 
 
 def run_tests(api, run_ids):
@@ -690,11 +704,23 @@ def file_matches(path, test):
             or f".{stem}." in f".{folder}.")
 
 
+def in_item_files(item, tests):
+    files = item.get("files") or []
+    return [t for t in tests if any(file_matches(f, t) for f in files)] if files else list(tests)
+
+
 def inventory_tests(item, tests, shared=True):
-    """The uploaded tests of one `TI-…` item: by the selector of its run command (and its file, when
-    known), else every test of its file."""
+    """The uploaded tests of one `TI-…` item: by the test names of its steps (the per-step form: the
+    exact method names), else by the selector of its run command (and its file, when known), else
+    every test of its file."""
     files, sels = item.get("files") or [], item.get("selectors") or []
-    in_file = [t for t in tests if any(file_matches(f, t) for f in files)] if files else list(tests)
+    in_file = in_item_files(item, tests)
+    named = {n for names in item.get("step_tests") or [] for n in names}
+    if named:
+        def named_test(t):
+            name = base_name(t.get("name"))
+            return name in named or any(name.endswith(" › " + n) or name.endswith("." + n) for n in named)
+        return [t for t in in_file if named_test(t)]
     if sels:
         return [t for t in in_file if any(matches(sel, t) for sel in sels)]
     if not files:
@@ -726,6 +752,15 @@ def link_inventory(api, s, cycle, tests, warnings):
         ids = {t.get("automation_case_id") for t in inventory_tests(it, tests, shared) if t.get("automation_case_id")}
         if ids:
             want[it["id"].upper()] = ids
+            continue
+        # never silent: the item's file ran, yet nothing is linked — its selector or test names do not fit
+        in_file = in_item_files(it, tests) if it.get("files") else []
+        if in_file:
+            how = (f"the test names of its steps ({', '.join(sorted({n for ns in it.get('step_tests') or [] for n in ns}))})"
+                   if any(it.get("step_tests") or []) else
+                   f"the selector(s) of its run command ({', '.join(it.get('selectors') or []) or 'none'})")
+            warnings.append(f"{it['id'].upper()}: {len(in_file)} test(s) of its file ran, none matches {how}: "
+                            "its results are not linked")
     if not want:
         return []
     cat_of = {it["id"].upper(): it.get("category") or "" for it in items}
@@ -921,7 +956,8 @@ def case_same(case, body):
 
 
 def inventory_body(item, s, template):
-    """The Testmo case of one `TI-…` item: the steps (the expected result on the last one), the
+    """The Testmo case of one `TI-…` item: the steps, each with its own expected result and the names of
+    the tests that check it (the old single-field form: the expected result on the last one), the
     description with the goal, the environment, the run command, the recipe, the last run and the source
     cycle; tags `alespec`, `alespec-inventory`, `ti-nnn`, the category and the source cycle."""
     fields = template.get("fields") or []
@@ -943,8 +979,20 @@ def inventory_body(item, s, template):
     if desc_field:
         body[field_key(desc_field["name"])] = "".join(parts)
     if steps_field:
-        steps = [{"text1": f"<p>{md(x)}</p>", "text3": ""} for x in item.get("steps") or []]
-        if steps and item.get("expected"):
+        # the per-step form: every step its own expected result and the tests that check it (the link
+        # between a step and a red test is then readable in the case); the old single-field form keeps
+        # the whole expectation on the last step
+        exp = list(item.get("step_expected") or [])
+        names = list(item.get("step_tests") or [])
+        steps = []
+        for i, x in enumerate(item.get("steps") or []):
+            text = f"<p>{md(x)}</p>"
+            tests = names[i] if i < len(names) else []
+            if tests:
+                text += "<p><em>Tests:</em> " + ", ".join(f"<code>{html.escape(n)}</code>" for n in tests) + "</p>"
+            own = exp[i] if i < len(exp) else ""
+            steps.append({"text1": text, "text3": f"<p>{md(own)}</p>" if own else ""})
+        if steps and item.get("expected") and not any(exp):
             steps[-1]["text3"] = f"<p>{md(item['expected'])}</p>"
         body[field_key(steps_field["name"])] = steps
     return body
@@ -1077,6 +1125,9 @@ def mode_inventory(ctx, s, warnings, lines):
             if linked:
                 lines += ["Linked to test cases (the last validation round):", ""] + [
                     f"- {ti} (case {cid}): automated test(s) {', '.join(map(str, ids))}" for ti, cid, ids in linked] + [""]
+        else:
+            lines += ["No validation round of this cycle was uploaded by a `results` instance (`testmo-runs.json`): "
+                      "nothing to link to the TI-… cases.", ""]
         promoted = mark_promoted(ctx, s, api, warnings, lines)
     write_report(ctx, lines, warnings)
     note = f", {len(retired)} retired" if retired else ""
@@ -1093,11 +1144,59 @@ MANUAL_TAG = "alespec-manual"
 TG_RE = re.compile(r"\bTG-\d+\b", re.IGNORECASE)
 
 
+HTTP_REQ_RE = re.compile(r"^\s*(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+(\S+)", re.MULTILINE)
+
+
+def group_text(grp):
+    return " ".join([str(grp.get("what") or ""), str(grp.get("prerequisite") or ""), str(grp.get("name") or "")]
+                    + [f"{st.get('step') or ''} {st.get('call') or ''}" for st in grp.get("steps") or []])
+
+
+def component_name(component):
+    """The name of an environment row: the component cell before its parenthesised note
+    (`pricing-service (local jar, …)` -> `pricing-service`)."""
+    return re.sub(r"[`*_]", "", str(component or "")).split("(")[0].strip()
+
+
+def group_environment(grp, manual):
+    """The environment rows the group needs: those whose name (the component before its note) its
+    prerequisite, its steps or its name mention — the manual test plan names them there; none named ->
+    every row (better too much than a case that cannot be started)."""
+    env = [e for e in manual.get("environment") or [] if e.get("startup")]
+    text = group_text(grp)
+    def named(e):
+        name = component_name(e.get("component"))
+        return len(name) >= 3 and re.search(r"(?<![\w-])" + re.escape(name) + r"(?![\w-])", text, re.IGNORECASE)
+    mine = [e for e in env if named(e)]
+    return mine or env
+
+
+def http_path(url):
+    url = re.sub(r"^\{\{[^}]*\}\}", "", str(url))           # `{{host}}/api/…` (a REST Client variable)
+    url = re.sub(r"^[a-z]+://[^/]+", "", url)
+    return url.split("?")[0].split("#")[0]
+
+
+def extra_http(grp):
+    """The `.http` blocks whose requests the steps' calls do not already hold (a block repeating a step's
+    `curl` is noise for the tester); a block with any request no step has stays whole."""
+    calls = " ".join(str(st.get("call") or "") for st in grp.get("steps") or [])
+    out = []
+    for block in grp.get("http") or []:
+        reqs = HTTP_REQ_RE.findall(block)
+        covered = reqs and all(http_path(u) and http_path(u) in calls and (m == "GET" or m in calls)
+                               for m, u in reqs)
+        if not covered:
+            out.append(block)
+    return out
+
+
 def manual_body(grp, label, s, template, manual):
     """The Testmo case of one `TG-NN` group: the steps of the manual test plan (step, call, expected),
-    the description with what it tests, the prerequisite, the environment, the `.http` blocks and the
-    cleanup; tags `alespec`, `alespec-manual`, the cycle, `tg-nn`, `dod-nn` and `from-ts-nn` (never a
-    bare `ts-nn`: that tag marks the automated case of the scenario)."""
+    the description with what it tests, the prerequisite, the environment the group needs, the `.http`
+    blocks the steps do not already hold and the cleanup; tags `alespec`, `alespec-manual`, the cycle,
+    `tg-nn`, `dod-nn`, `from-ts-nn` (never a bare `ts-nn`: that tag marks the automated case of the
+    scenario) and `ti-…` for the inventory items it covers."""
     fields = template.get("fields") or []
     steps_field = next((f for f in fields if f.get("type") == 10), None)
     text_fields = [f for f in fields if f.get("type") in (2, 3) or str(f.get("name")).lower() == "description"]
@@ -1105,25 +1204,26 @@ def manual_body(grp, label, s, template, manual):
                       text_fields[0] if text_fields else None)
     esc = html.escape
     parts = []
-    if manual.get("status"):
-        parts.append(f"<p><strong>Manual test plan:</strong> {esc(manual['status'])}</p>")
     for title, key in (("What is tested", "what"), ("Prerequisite", "prerequisite")):
         if grp.get(key):
             parts.append(f"<p><strong>{title}:</strong> {md(grp[key])}</p>")
-    env = [e for e in manual.get("environment") or [] if e.get("startup")]
+    env = group_environment(grp, manual)
     if env:
         parts.append("<p><strong>Environment:</strong></p><ul>" + "".join(
             f"<li>{md(e['component'])}: {call_html(e['startup'])[3:-4]}</li>" for e in env) + "</ul>")
-    for block in grp.get("http") or []:
+    for block in extra_http(grp):
         parts.append(f"<pre><code>{esc(block)}</code></pre>")
     if grp.get("cleanup"):
         parts.append(f"<p><strong>Cleanup:</strong> {md(grp['cleanup'])}</p>")
+    if grp.get("auto_covered") and grp["auto_covered"].strip() not in ("—", "-"):
+        parts.append(f"<p><strong>Automatically covered by:</strong> {md(grp['auto_covered'])}</p>")
     refs = list(grp.get("dods") or []) + list(grp.get("ts") or []) + list(grp.get("ti") or [])
     if refs:
         parts.append(f"<p><strong>Covers:</strong> {esc(', '.join(refs))}</p>")
     tg = grp["id"].upper()
     tags = ["alespec", MANUAL_TAG, tag(label), tg.lower()] + [tag(d) for d in grp.get("dods") or []] \
-        + ["from-" + tag(t) for t in grp.get("ts") or []] + [tag(t) for t in as_list(s.get("extra_tags"))]
+        + ["from-" + tag(t) for t in grp.get("ts") or []] + [tag(t) for t in grp.get("ti") or []] \
+        + [tag(t) for t in as_list(s.get("extra_tags"))]
     body = {"name": f"{tg} — {grp.get('name') or ''}".strip(" —")[:250], "tags": uniq(tags)}
     if desc_field:
         body[field_key(desc_field["name"])] = "".join(parts)

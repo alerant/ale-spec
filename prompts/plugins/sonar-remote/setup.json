@@ -4,6 +4,7 @@
   "questions": [
     {
       "id": "scheme",
+      "advanced": true,
       "type": "enum",
       "choices": [
         "https",
@@ -19,11 +20,13 @@
     },
     {
       "id": "port",
+      "advanced": true,
       "type": "string",
       "pattern": "^(|[0-9]{1,5})$"
     },
     {
       "id": "path_prefix",
+      "advanced": true,
       "type": "string",
       "pattern": "^(|/[^\\s]*[^/\\s])$"
     },
@@ -35,6 +38,7 @@
     },
     {
       "id": "organization",
+      "advanced": true,
       "type": "string"
     },
     {
@@ -45,12 +49,14 @@
     },
     {
       "id": "scanner_command",
+      "advanced": true,
       "type": "string",
       "required": true,
       "detect": [{"file": "pom.xml", "value": "mvn -B sonar:sonar -Dsonar.projectKey={sonar_key} -Dsonar.host.url={sonar_url}"}, {"file": ["build.gradle", "build.gradle.kts"], "value": "./gradlew sonar -Dsonar.projectKey={sonar_key} -Dsonar.host.url={sonar_url}"}]
     },
     {
       "id": "where",
+      "advanced": true,
       "type": "enum",
       "key": null,
       "choices": [

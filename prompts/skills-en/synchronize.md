@@ -47,7 +47,7 @@ _Without a remote only the second line, without `git fetch`; `main` is replaced 
 - `origin/main`, if the local `main` is its ancestor (`git merge-base --is-ancestor main origin/main` → `exit 0`);
 - if neither is an ancestor of the other, the two have diverged: **STOP** — the main branch has to be put in order first, then run this skill again:
   ```bash
-  git switch main && git pull
+  git switch main && python3 <platform-scripts-mappa>/git-preflight.py --pull
   ```
 
 ---

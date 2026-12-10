@@ -311,6 +311,10 @@ def check_install(combo, dest):
     elif "phase-effort.json" in have_scripts:
         problems.append(f"{layout.SCRIPTS_DIR[plat]}/phase-effort.json: allowed only in a Copilot install")
     problems += _check_plugins(combo, dest, sdir)
+    # the `/as-brainstorm` working files are local: the installer ignores them (an untracked one stops /as-finish-pr)
+    gi = dest / ".gitignore"
+    if ".as-brainstorm/*" not in (gi.read_text(encoding="utf-8").splitlines() if gi.is_file() else []):
+        problems.append(".gitignore: the `.as-brainstorm/*` line is missing")
     lk = sdir / "lang-keys.json"
     if lk.is_file():
         try:
@@ -344,17 +348,20 @@ def check_install(combo, dest):
 
 # By default the framework installer brings the code of these built-in plugins (without an instance);
 # `install-plugin.sh` / `.ps1` installs the rest.
-DEFAULT_PLUGINS = ("agent", "mcp", "sonar-local")
+DEFAULT_PLUGINS = ("agent", "command", "mcp", "sonar-local")
 
 
 def _check_plugins(combo, dest, sdir):
-    """The plugin code next to the scripts: exactly the default plugins (`DEFAULT_PLUGINS`), all
-    byte-identical to the source files (without `__pycache__`); the install record's `plugins` field
-    is `{name: the source version}`; the installer creates no instance (`.alespec-plugins/`)."""
+    """The plugin code in `.alespec-plugins/src/` (shared by every agent): exactly the default plugins
+    (`DEFAULT_PLUGINS`), all byte-identical to the source files (without `__pycache__`); none left next to the
+    scripts; the install record's `plugins` field is `{name: the source version}`; the installer creates no
+    instance (`.alespec-plugins/instance/`)."""
     problems = []
     src_root = ROOT / "prompts" / "plugins"
-    base = sdir / "plugins"
-    where = f"{sdir.relative_to(dest).as_posix()}/plugins"
+    base = dest / ".alespec-plugins" / "src"
+    where = ".alespec-plugins/src"
+    if (sdir / "plugins").exists():
+        problems.append(f"{sdir.relative_to(dest).as_posix()}/plugins: plugin code next to the scripts (it belongs in {where})")
     got = sorted(d.name for d in base.iterdir() if d.is_dir()) if base.is_dir() else []
     if got != sorted(DEFAULT_PLUGINS):
         problems.append(f"{where}: the installed plugins are {got}, expected: {sorted(DEFAULT_PLUGINS)}")
@@ -381,7 +388,7 @@ def _check_plugins(combo, dest, sdir):
         if reg != want_reg:
             problems.append(f"{info_file.relative_to(dest).as_posix()}: the `plugins` field is {reg!r}, expected: {want_reg!r}")
     # the installer creates the dir with the README, but never an instance (subdir, other file)
-    extra = sorted(x.name for x in (dest / ".alespec-plugins").iterdir() if x.name != "README.md") \
+    extra = sorted(x.name for x in (dest / ".alespec-plugins").iterdir() if x.name not in ("README.md", "src")) \
         if (dest / ".alespec-plugins").is_dir() else []
     if extra:
         problems.append(f".alespec-plugins/: the installer must not create an instance: {extra}")

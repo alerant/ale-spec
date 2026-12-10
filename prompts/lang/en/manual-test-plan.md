@@ -55,7 +55,7 @@ concretely, but a cluster, registry, VPN, IAM or production credential **only as
 ### TG-01 — <the name of the group>  (DoD-03, DoD-07 · TS-02)
 
 **<field:f_what_we_test>:** <one or two sentences: what behavior this group proves>
-**<field:f_prerequisite>:** <what has to be ready before the group>
+**<field:f_prerequisite>:** <what has to be ready before the group: the environment row(s) by their name in section 1, the concrete test data, and when a step is a shell command, the shell and the working folder (e.g. bash, from the repository root) — not a bare section reference>
 
 | # | <field:f_steps> | Call / operation | <field:f_expected_result> |
 |---|---|---|---|
@@ -70,6 +70,7 @@ Content-Type: application/json
 ```
 
 **<field:f_cleanup>:** <what has to be restored after the group>
+**<field:f_auto_covered>:** <the part of the group's behavior that HTTP does not show, and which automated test checks it (`Class#method`), or `—`>
 
 ### TG-02 — ...
 

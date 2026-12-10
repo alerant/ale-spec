@@ -5,7 +5,7 @@
      `--resume`-ot írja le. Egy helyen szerkeszd. -->
 ### A plugin-pontok (közös leírás)
 
-A fázis egyes lépései **pontok**: a projekt `.alespec-plugins/<NN>-<név>/config.json`-jai pluginokat köthetnek rájuk (például egy lint, egy szkenner, egy értesítés). A pont-futtató minden bekapcsolt példányt a `priority` sorrendjében futtat, a választ a szerződéshez méri, és **a pont következményét adja** — az ítélet gépi, a plugin riportját nem olvasod el — **kivéve a forrás-pontokat** (`cycle_open_sources`, `spec_sources`, `plan_code_sources`, `plan_test_sources`, `implement_sources`): azok riportja a dokumentum forrása, a fázis beolvassa (lent).
+A fázis egyes lépései **pontok**: a projekt `.alespec-plugins/instance/<NN>-<név>/config.json`-jai pluginokat köthetnek rájuk (például egy lint, egy szkenner, egy értesítés). A pont-futtató minden bekapcsolt példányt a `priority` sorrendjében futtat, a választ a szerződéshez méri, és **a pont következményét adja** — az ítélet gépi, a plugin riportját nem olvasod el — **kivéve a forrás-pontokat** (`cycle_open_sources`, `spec_sources`, `plan_code_sources`, `plan_test_sources`, `implement_sources`): azok riportja a dokumentum forrása, a fázis beolvassa (lent).
 
 **A hívás** (a pont nevét és a mappát a fázis szövege adja):
 

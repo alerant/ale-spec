@@ -393,7 +393,7 @@ def cmd_run(a):
          f"—|{ui('trr_step_test_review')}|—|{st('skipped')} — {ui('trr_skip_training')}")
     save(state_path, state)
     print(ui("trr_run_done", n=len(state["items"]), path=state_path.as_posix()))
-    print(ui("trr_next_review", diff=state.get("review_diff") or "—", line=state.get("review_diff_line") or "",
+    print(ui("trr_next_self_review" if quick_flow else "trr_next_review", diff=state.get("review_diff") or "—", line=state.get("review_diff_line") or "",
              review=(rd / "code-review.md").as_posix()))
     return 0
 
@@ -474,8 +474,12 @@ def cmd_close(a):
     passed = not open_items
     rnum = state.get("round") or 0
     fixable = [it for it in open_items if not it.get("unproven")]
+    # the training quick flow is one round without a fix: open items go to the training acceptance
+    one_round = state.get("flow") == "quick-flow"
     if passed:
         decision = ui("trr_decision_pass")
+    elif one_round and not a.no_fix:
+        decision = ui("trr_decision_qf_once", n=len(open_items))
     elif rnum >= MAX_ROUNDS or a.no_fix:
         decision = ui("trr_decision_limit", n=len(open_items))
     elif not fixable:
@@ -485,7 +489,8 @@ def cmd_close(a):
     if reviews is not None:
         mf = sum(1 for r in reviews if r[1] == st("must_fix"))
         call("round-log.py", "step", report(cycle, folder), "--step",
-             f"{hhmm()}|{ui('trr_step_review')}|as-reviewer|{'✓' if not mf else '✗'} "
+             f"{hhmm()}|{ui('trr_step_review')}|{ui('trr_self_reviewer') if one_round else 'as-reviewer'}|"
+             f"{'✓' if not mf else '✗'} "
              + ui("trr_review_line", mf=mf, other=len(reviews) - mf))
     elif state.get("type") == "full":
         decision += " " + ui("trr_no_review")
@@ -512,7 +517,7 @@ def cmd_close(a):
     for it in open_items:
         fc_args += ["--failed-item", it["id"]]
     fc, fc_out = call("failure-counter.py", cycle, "--folder", folder, *fc_args)
-    if fc != 0 or rnum >= MAX_ROUNDS or not fixable or a.no_fix:
+    if fc != 0 or rnum >= MAX_ROUNDS or not fixable or a.no_fix or one_round:
         save(rd / STATE, dict(state, open=[it["id"] for it in open_items]))
         print(ui("trr_close_accept", round=rd.name, n=len(open_items), ids=", ".join(i["id"] for i in open_items)))
         return 3

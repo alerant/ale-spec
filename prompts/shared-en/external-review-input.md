@@ -12,7 +12,7 @@ The user may ask for an external review on a draft that is complete but not yet 
 **The entry tells where you are.** The entry looks at the digest files of your phase; if there is none, or the latest is accepted and has no open item, you go the usual way. Otherwise it writes one line: on `exit 1` (new feedback, a PR closed without merging, waiting, a rejected review) you pass on the line and its command, and stop; on `exit 0` with a `⚠` line you go on like this:
 
 - **Accepted** — the PR is merged into the cycle branch, and someone other than the author merged or approved it (or a valid `<status:er_accepted_override>: <who>, <why>` line stands in the digest):
-  1. switch to the cycle branch, and update: `git switch <the cycle branch>`, `git pull --ff-only`;
+  1. switch to the cycle branch, and update: `git switch <the cycle branch>`, `python3 <platform-scripts-mappa>/git-preflight.py --pull`;
   2. the **<field:f_status>** field of the digest is `<status:er_accepted>` (the override line stays as it is); close the still open items like this: `[x] … → discarded: <status:er_dropped_accepted>` — if the user wants a change after all, that is a new review round (`/as-external-review-create`), not a fix;
   3. you **no longer change the content** of your document, only the closing lines of its header (the status and the `<field:f_gate>` / `<field:f_gate_code>` line of your phase): only reviewed content goes onto the cycle branch, and the closing commit measures this;
   4. you close the usual way (quality check, the user's confirmation, closing gate, status, phase-closing commit) — this commit carries the new state of the digest;

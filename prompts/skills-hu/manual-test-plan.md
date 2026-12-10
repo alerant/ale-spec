@@ -149,6 +149,8 @@ Elöl a közös kontextus (indítás, tesztadatok, automata tesztek), utána tes
 - a `TG-NN` azonosítók a fájlon belül **egyediek** és hézagmentesen sorszámozottak;
 - felületi tesztnél a „Hívás / művelet" cella a **pontos URL**-t és a kattintási lépést tartalmazza; REST-nél `curl`-t, és a csoportnak van legalább egy `http` infostringes kódblokkja is (a VSCode REST Client / IntelliJ `.http` alak);
 - minden lépés-sor `<field:f_expected_result>` cellája **konkrét** (státuszkód, mezőnév, képernyő-elem) — a „működik" és a „hibátlanul lefut" nem elfogadható;
+- **kézi lépés nem futtat automatikus tesztet** (`mvn test`/`verify`, `-Dtest=`, `gradle test`, `pytest`, `npm test`, `npx playwright test` …): a kézi lépés fekete dobozos, hívás és látható eredmény. Az automatikus teszt a <sec:mt_automated_tests> gépi futtatása; ha a csoport olyat is ellenőriz, ami HTTP-n nem látszik (a belső állapot, egy tárolt érték), azt a csoport `<field:f_auto_covered>` sora nevezi meg (`Osztály#metódus`), nem egy lépés. Egy `DoD-NN`, amit csak egy automatikus futás bizonyít (a teljes build, az E2E-csomag lefutása), a <sec:mt_not_manual> táblába kerül (a kapu méri: MG13);
+- a `<field:f_steps>` cella **köznapi szavakkal** mondja, mit csinál a tesztelő (*„a tarifalista lekérése"*, *„a díjak formátuma"*) — belső címke nélkül (*„read state:"*, *„counted:"*, *„(direct response)"*); a lépés olvasója egy kézi tesztelő, aki a keretrendszer szakszavait nem ismeri;
 - ami erre a ciklusra nem értelmezhető, oda `—` kerül; **üres cellát nem hagyhatsz**.
 
 ---
@@ -157,7 +159,10 @@ Elöl a közös kontextus (indítás, tesztadatok, automata tesztek), utána tes
 
 1. Minden csoport **egy koherens viselkedést** igazol, és a fejlécében felsorolja a lefedett `DoD-NN`-eket és azokat a `TS-NN` forgatókönyveket, amelyekből összeállt — a Testmo plugin (és minden olvasó) ezekkel köti a kézi esetet az automata forgatókönyvhöz.
 2. A csoport tartalma a `spec.md` <sec:test_specification> eseteiből és a `plan.md` <sec:rest_calls_examples> szekvenciáiból áll össze — **új követelményt nem találsz ki**, exploratív csoportot nem adsz hozzá.
-3. Minden csoportnak van **tesztadata** (a 2. szekcióra hivatkozva vagy helyben) és **takarítása** (`<field:f_cleanup>`).
+3. Minden csoportnak van **tesztadata** és **takarítása** (`<field:f_cleanup>`). **A csoport önmagában végrehajtható:** a Testmo-ba csoportonként kerül át, ahol a dokumentum többi része nem látszik. Ezért:
+   - a tesztadat **helyben**, konkrét értékkel áll (az ügyfél, a vonal, az állapot); a 2. szekcióra hivatkozni csak az érték mellett szabad, helyette nem (*„Section 2 customer"* önmagában nem tesztadat);
+   - a `<field:f_prerequisite>` **név szerint** nevezi meg az 1. szekció környezet-sorát (sorait), amely(ek) a csoporthoz kellenek (a komponens neve, a zárójeles megjegyzés nélkül): a Testmo-eset csak ezeket kapja meg; egy szakasz- vagy lépésszám (*„section 1, step 2"*) nem elég;
+   - ha egy lépés shell-parancs (`grep`, `cmp`, átirányítás egy fájlba), a `<field:f_prerequisite>` kimondja a shellt és a munkamappát (*„bash, a repó gyökeréből"*).
 4. **Nem kézzel tesztelhető `DoD-NN` (MT10):** ami kézzel nem ellenőrizhető (belső refaktor, lint-szabály, coverage-küszöb, CI-konfiguráció), az a <sec:mt_not_manual> táblába kerül: `DoD-NN` + **egy mondat indoklás** + hogy melyik automata teszt vagy kapu fedi. Ne találj ki helyette értelmetlen kézi lépést.
 5. A <sec:mt_coverage> tábla a `DoD-NN → TG-NN` párokat sorolja, és **egyeznie kell** a csoport-fejlécekkel.
 

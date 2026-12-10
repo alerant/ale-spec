@@ -1,0 +1,5 @@
+$ mvn -q spotless:check
+# cwd: /tmp/claude-1000/s/015386684151/scratchpad/ale-spec-test
+# start: 2026-12-10T08:31:17
+# exit: 0 (1.4 s)
+

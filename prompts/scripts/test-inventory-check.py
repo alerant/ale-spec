@@ -41,6 +41,10 @@ A check-ek:
   7. Elavult cél-host (LD5/7, LD7) — **WARN**, nem bukás.
   8. Az index — a kategória `<kategória>-inventory.md` fájlja egyezik a tételekből
      generálttal (`--write-index` újraírja).
+  9. A lépések és a tesztek (LD5/9) — a lépésenkénti alakban (minden lépés alatt saját
+     `Elvárt eredmény` és `Ellenőrző tesztek` sor) a futtató parancs által kijelölt minden tesztmetódus
+     valamelyik lépés `Ellenőrző tesztek` sorában áll, és a `Ellenőrző tesztek` sor csak létező metódust nevez (FAIL);
+     a régi, egyetlen `Elvárt eredmény` mezős tétel WARN (a doc-sync átírja, amikor hozzányúl).
 
 FAIL (blokkoló) vs WARN (informatív): a script csak ott ad FAIL-t, ahol a jel
 egyértelmű. Bizonytalan esetben WARN — egy hamis blokkolás rosszabb, mint egy
@@ -66,7 +70,8 @@ from pathlib import Path
 
 from lang_keys import fld, sec, st, ui, doc
 from doc_parsers import (INVENTORY_DIR, LEGACY_INVENTORY, PREFIX_RE, TI_NUM_RE, inventory_categories,
-                         inventory_index_name, item_paths, parse_inventory, read_inventory, ti_parts)
+                         inventory_index_name, inventory_selectors, item_paths, parse_inventory, read_inventory,
+                         step_expected_complete, test_methods, ti_parts)
 
 # ── Szerkezet-felismerés ──────────────────────────────────────────────────────
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.*)$")
@@ -255,7 +260,65 @@ def field_present(item, key):
         return bool(item["steps"]) or (raw is not None and not is_empty(raw))
     if key == "f_recipe":
         return raw is not None and raw.strip() != ""
+    if key == "f_expected_result" and step_expected_complete(item):
+        return True               # lépésenkénti elvárás: a tétel-szintű mező elhagyható
     return raw is not None and not is_empty(raw)
+
+
+def step_format(item):
+    """A tétel lépésenkénti alakú-e: legalább egy lépés alatt saját elvárás vagy `Ellenőrző tesztek` sor áll."""
+    return any(d.get("expected") or d.get("tests") for d in item.get("step_details") or [])
+
+
+def selected_methods(item, project_root):
+    """{tesztfájl: [a futtató parancs által kijelölt tesztmetódusok]}: a fájl tesztjei, a parancs
+    metódus-szelektora szerint szűkítve (osztályt nevező parancsnál a fájl összes tesztje)."""
+    files, _ = item_paths(item, project_root)
+    sels = set(inventory_selectors(item))
+    out = {}
+    for f in sorted(files):
+        try:
+            names = test_methods((project_root / f).read_text(encoding="utf-8", errors="replace"),
+                                 Path(f).suffix)
+        except OSError:
+            continue
+        if not names:
+            continue
+        # a metódus-szelektor pontosan, a név-minta (`--grep "…"`, `-k …`) részszövegként jelöl ki
+        narrowed = [n for n in names if n in sels or any(len(s) >= 4 and s in n for s in sels)]
+        out[f] = narrowed or names
+    return out
+
+
+def step_test_findings(items, project_root, manual):
+    """(fails, old): fails = [(tétel, fájl-útvonal, 'missing'|'unknown', [nevek])]; old = a régi alakú
+    élő tételek azonosítói. Több, szelektor nélküli tétel egy fájlon (egy E2E-szkript forgatókönyvei):
+    a fájl tesztjeit együtt fedik le, egy tételnek nem kell mindet neveznie."""
+    live = [i for i in items if not i["retired"] and i["category"] not in manual]
+    old = [i["id"] for i in items if not i["retired"] and not step_format(i)]
+    fails, groups = [], {}
+    for it in live:
+        if not step_format(it):
+            continue
+        for f, names in selected_methods(it, project_root).items():
+            groups.setdefault(f, []).append((it, names))
+    for f, members in sorted(groups.items()):
+        named_all = set()
+        for it, names in members:
+            named = {n for d in it["step_details"] for n in d.get("tests") or []}
+            named_all |= named
+            unknown = sorted(named - set(test_methods(
+                (project_root / f).read_text(encoding="utf-8", errors="replace"), Path(f).suffix)))
+            if unknown:
+                fails.append((it, f, "unknown", unknown))
+        want = set()
+        for _, names in members:
+            want |= set(names)
+        missing = [n for n in sorted(want) if n not in named_all]
+        if missing:
+            owner = members[0][0] if len(members) == 1 else None
+            fails.append((owner, f, "missing", missing))
+    return fails, old
 
 
 # ── Váz a hiányzó tesztfájlokhoz ──────────────────────────────────────────────
@@ -288,8 +351,9 @@ def item_file(category, ti):
     return f"{INVENTORY_DIR}/{category}/{ti}.md"
 
 
-def inventory_skeleton(ti, path, category, cycle):
-    """Egy bemásolható tétel-fájl (az LD2 adatlap mezőivel)."""
+def inventory_skeleton(ti, path, category, cycle, methods=()):
+    """Egy bemásolható tétel-fájl (az LD2 adatlap mezőivel; a lépés `Ellenőrző tesztek` sorában a fájl
+    tesztmetódusai, hogy a lépésekre szétosztásuk ne a találgatáson múljon)."""
     return [
         ui("ti_c207", path=item_file(category, ti)),
         ui("ti_c208", tl_id=ti),
@@ -299,6 +363,8 @@ def inventory_skeleton(ti, path, category, cycle):
         f"- **{fld('f_steps')}:**",
         ui("ti_c210"),
         ui("ti_c211", v1=fld('f_expected_result')),
+        ui("ti_c215", v1=fld('f_step_tests'),
+           names=", ".join(f"`{m}`" for m in methods) if methods else "`<a lépést ellenőrző teszt neve>`"),
         f"- **{fld('f_run_command')}:** `<parancs> {path}`",
         f"- **{fld('f_recipe')}:** —",
         f"- **{fld('f_last_run')}:** <YYYY-MM-DD> (<local | remote>)",
@@ -652,6 +718,26 @@ def main():
         print(ui("ti_index_ok"))
     print()
 
+    # ── 9. A lépések és a tesztek ────────────────────────────────────────────
+    print(ui("ti_s9"))
+    step_fails, old_format = step_test_findings(items, project_root, manual)
+    for it, f, kind, names in step_fails:
+        overall_pass = False
+        listed = ", ".join(f"`{n}`" for n in names)
+        if kind == "unknown":
+            print(ui("ti_step_unknown", v1=it["id"], v2=it["path"], file=f, names=listed, v3=fld("f_step_tests")))
+        else:
+            who = it["id"] if it else ui("ti_step_items_of_file")
+            print(ui("ti_step_missing", v1=who, file=f, names=listed, v3=fld("f_step_tests")))
+    if old_format:
+        warn_count += 1
+        shown = ", ".join(old_format[:12]) + (" …" if len(old_format) > 12 else "")
+        print(ui("ti_step_old_format", n=len(old_format), ids=shown, v1=fld("f_expected_result"),
+                 v2=fld("f_step_tests")))
+    if not step_fails and not old_format:
+        print(ui("ti_steps_ok"))
+    print()
+
     # ── Vázak a hiányzó tesztfájlokhoz ───────────────────────────────────────
     if missing:
         cat_of = {}
@@ -667,7 +753,12 @@ def main():
             cat = cat_of.get(path, "?")
             nxt[cat] = nxt.get(cat, 0) + 1
             ti = f"TI-{prefixes.get(cat) or '<PREFIX>'}-{nxt[cat]:04d}"
-            for row in inventory_skeleton(ti, path, cat, source_cycle(path, project_root)):
+            try:
+                methods = test_methods((project_root / path).read_text(encoding="utf-8", errors="replace"),
+                                       Path(path).suffix)
+            except OSError:
+                methods = []
+            for row in inventory_skeleton(ti, path, cat, source_cycle(path, project_root), methods):
                 print(row)
         print("```\n")
 

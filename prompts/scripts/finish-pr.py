@@ -206,12 +206,23 @@ def main():
     steps = ([("fetch", "-q", "origin", main_b)] if has_origin else []) + [("switch", "-q", main_b)]
     if has_origin:
         steps.append(("merge", "-q", "--ff-only", f"origin/{main_b}"))
+    # the local secret files across the switch and the merge: a commit that took one out of tracking would
+    # delete the developer's own copy — it is written back (secrets_env.restore_local_files)
+    from secrets_env import local_files, restore_local_files
+    top = git("rev-parse", "--show-toplevel").stdout.strip() or "."
+    before = local_files(top)
     for step in steps:
         r = git(*step)
         if r.returncode != 0:
+            restored = restore_local_files(top, before)
+            if restored:
+                print(ui("gp_secrets_restored", files=", ".join(restored)))
             print(ui("fp_pull_failed", main=main_b, cmd="git " + " ".join(s for s in step if s != "-q"),
                      err=(r.stderr or r.stdout).strip()[-300:]))
             return 1
+    restored = restore_local_files(top, before)
+    if restored:
+        print(ui("gp_secrets_restored", files=", ".join(restored)))
     sha = git("log", "-1", "--format=%h %s").stdout.strip()
     print(ui("fp_main_ready", main=main_b, sha=sha))
     # a fő ágon még követett ágens-fájlok (egy korábbi telepítés commitja): a váltás a régi keretet hozta

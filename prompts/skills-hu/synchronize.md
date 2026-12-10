@@ -47,7 +47,7 @@ _Remote nélkül csak a második sor, `git fetch` nélkül; a `main` helyére a 
 - az `origin/main`, ha a helyi `main` az ő őse (`git merge-base --is-ancestor main origin/main` → `exit 0`);
 - ha egyik sem őse a másiknak, a kettő elágazott: **STOP** — előbb a fő ágat kell rendbe tenni, és utána futtasd újra ezt a skillt:
   ```bash
-  git switch main && git pull
+  git switch main && python3 <platform-scripts-mappa>/git-preflight.py --pull
   ```
 
 ---

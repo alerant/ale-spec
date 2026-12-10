@@ -861,6 +861,7 @@ MANUAL = """# Kézi tesztterv — cycle-01-x
 | Komponens | Port | Health végpont | Indítás | Leállítás |
 |---|---|---|---|---|
 | api | 8080 | `/health` | `./mvnw spring-boot:run` | `Ctrl+C` |
+| e2e-csomag (Playwright) | — | — | `cd e2e && npm ci` | — |
 
 ## 4. Kézi tesztcsoportok
 
@@ -874,7 +875,7 @@ MANUAL = """# Kézi tesztterv — cycle-01-x
 ## 5. Lefedettség
 """
 
-TG_BLOCK = """### TG-{n:02d} — Kézi csoport {n}  (DoD-01 · TS-{n:02d})
+TG_BLOCK = """### TG-{n:02d} — Kézi csoport {n}  (DoD-01 · TS-{n:02d} · TI-U-0001)
 
 **Mit tesztelünk:** a {n}. kézi viselkedés (it's "quoted")
 **Előfeltétel:** az api fut
@@ -887,7 +888,12 @@ TG_BLOCK = """### TG-{n:02d} — Kézi csoport {n}  (DoD-01 · TS-{n:02d})
 GET http://localhost:8080/health
 ```
 
+```http
+POST http://localhost:8080/extra
+```
+
 **Takarítás:** nincs
+**Automatikusan fedi:** `HealthTest#up`
 
 """
 
@@ -906,8 +912,9 @@ def _manual_point(ctx, root):
 @_kit_case
 def _manual_cases(ctx, kit):
     """E7 — `cases` on `after_manual_test_plan`: the manual plan's `TG-NN` groups as manual cases in the
-    `manual` subfolder of the cycle's folder (the step, the `curl` and the expected; in the description the mode, the
-    environment, the `.http` block; tags `alespec-manual`, `tg-nn`, `from-ts-nn`, without a bare `ts-nn`);
+    `manual` subfolder of the cycle's folder (the step, the `curl` and the expected; in the description only the
+    environment row the prerequisite names, only the `.http` block no step's `curl` holds, the automatically covered
+    test, no plan status; tags `alespec-manual`, `tg-nn`, `from-ts-nn`, `ti-…`, without a bare `ts-nn`);
     every call is a new run (`run-NN`), a repeated run updates; a removed `TG` → `alespec-retired`; the
     sync of the `TS` cases does not see the `TG` cases; without a manual plan `SKIPPED`."""
     problems = []
@@ -930,17 +937,22 @@ def _manual_cases(ctx, kit):
     names = {v: k for k, v in st.get("tags", {}).items()}
     g1 = next((c for c in st.get("cases", []) if c["name"].startswith("TG-01")), {})
     tags = sorted(names[t] for t in g1.get("tags", []))
-    if tags != ["alespec", "alespec-manual", "cycle-01", "dod-01", "from-ts-01", "tg-01"]:
+    if tags != ["alespec", "alespec-manual", "cycle-01", "dod-01", "from-ts-01", "tg-01", "ti-u-0001"]:
         problems.append(f"TG-01's tags: {tags}")
     step = (g1.get("custom_steps") or [{}])[0]
     if "lekérés 1" not in step.get("text1", "") or "curl -s http://localhost:8080/health" not in step.get("text1", "") \
             or "UP" not in step.get("text3", ""):
         problems.append(f"TG-01's step: {step}")
     desc = g1.get("custom_description", "")
-    for want in ("Megvalósult", "a 1. kézi viselkedés", "./mvnw spring-boot:run", "GET http://localhost:8080/health",
-                 "DoD-01, TS-01"):
+    for want in ("a 1. kézi viselkedés", "./mvnw spring-boot:run", "POST http://localhost:8080/extra",
+                 "Automatically covered by:", "HealthTest#up", "DoD-01, TS-01"):
         if want not in desc:
             problems.append(f"missing from TG-01's description: {want!r}")
+    # what the tester does not need: the plan's status, the environment row the group does not name, the
+    # `.http` block whose request a step's `curl` already holds
+    for unwanted in ("Megvalósult", "npm ci", "GET http://localhost:8080/health"):
+        if unwanted in desc:
+            problems.append(f"TG-01's description holds what it should not: {unwanted!r}")
     if "`" in desc or any("`" in st.get("text1", "") + st.get("text3", "") for st in g1.get("custom_steps") or []):
         problems.append("a raw backtick remained in TG-01's description or steps (code must be <code>)")
     if "<code>./mvnw spring-boot:run</code>" not in desc:
@@ -1093,7 +1105,10 @@ def _inventory(ctx, kit):
 
 @_kit_case
 def _inventory_link_kinds(ctx, kit):
-    """E8/b — the two harder cases of inventory linking: the Maven IT item (`-Dit.test=HealthIT#ok -Dtest=NONE`) links to
+    """E8/b — the harder cases of inventory linking: a run command selecting a whole class (`-Dtest=QuoteServiceTest`)
+    links every test of the class; a selector that matches no test of the item's file is a warning, never silent;
+    an item in the per-step form links by its steps' test names (`s1`, `s2`, not `s3`), each step with its own
+    expected result and test names in the case; the Maven IT item (`-Dit.test=HealthIT#ok -Dtest=NONE`) links to
     its own test (`NONE` is not a test name), a test of a nested (`@Nested`) class
     (`HealthIT$NoServer#quiet`, JUnit `classname` `com.x.HealthIT$NoServer`) to the outer class's file; two E2E items from the same script, without a selector,
     each only to the test named in its text (`TS-01` and `TS-02` respectively); a single item on the script to every
@@ -1104,7 +1119,8 @@ def _inventory_link_kinds(ctx, kit):
     root, _ = _project(ctx)
     _plan(root, [1])
     (root / "src" / "test" / "java" / "com" / "x").mkdir(parents=True)
-    (root / "src" / "test" / "java" / "com" / "x" / "HealthIT.java").write_text("class HealthIT {}\n", encoding="utf-8")
+    for cls in ("HealthIT", "QuoteServiceTest", "OtherTest", "StepIT"):
+        (root / "src" / "test" / "java" / "com" / "x" / f"{cls}.java").write_text(f"class {cls} {{}}\n", encoding="utf-8")
     (root / "test" / "e2e").mkdir(parents=True)
     (root / "test" / "e2e" / "run.sh").write_text("true\n", encoding="utf-8")
     base = root / "docs-generated" / "test-inventory" / "integration"
@@ -1117,21 +1133,45 @@ def _inventory_link_kinds(ctx, kit):
             ("TI-I-0002", "E2E egy", "a szkript első forgatókönyve", "bash test/e2e/run.sh", "a `TS-01` eset zöld"),
             ("TI-I-0003", "E2E kettő", "a szkript második forgatókönyve", "bash test/e2e/run.sh", "a `TS-02` eset zöld"),
             ("TI-I-0004", "beágyazott", "a @Nested osztály tesztje",
-             "./mvnw -B verify -Dit.test='HealthIT$NoServer#quiet' -Dtest=NONE", "zöld")):
+             "./mvnw -B verify -Dit.test='HealthIT$NoServer#quiet' -Dtest=NONE", "zöld"),
+            ("TI-I-0005", "osztály", "egy egész tesztosztály", "./mvnw -B test -Dtest=QuoteServiceTest "
+             "src/test/java/com/x/QuoteServiceTest.java", "zöld"),
+            ("TI-I-0006", "rossz szűrő", "a szűrő nem illik", "./mvnw -B test -Dtest=WrongNameTest "
+             "src/test/java/com/x/OtherTest.java", "zöld")):
         (base / f"{ti}.md").write_text(item.format(ti=ti, title=title, goal=goal, cmd=cmd, exp=exp), encoding="utf-8")
+    # the per-step form: the test names of the steps select, not the class selector of the run command
+    (base / "TI-I-0007.md").write_text(
+        "# TI-I-0007 — lépésenként\n\n- **Környezet:** local\n- **Cél:** lépésenkénti elvárás\n- **Lépések:**\n"
+        "  1. `GET /a`\n     - **Elvárt eredmény:** `200`\n     - **Ellenőrző tesztek:** `s1`\n"
+        "  2. `GET /b`\n     - **Elvárt eredmény:** `404`\n     - **Ellenőrző tesztek:** `s2`\n"
+        "- **Futtató parancs:** `./mvnw -B verify -Dit.test=StepIT src/test/java/com/x/StepIT.java`\n- **Recept:** —\n"
+        "- **Utolsó futás:** 2026-11-30 (local)\n- **Forrás-ciklus:** cycle-01\n", encoding="utf-8")
     _instance(root, "05-testmo-cases", "testmo", run=[("after_doc_sync", 50)], settings=_settings(url, mode="cases"))
     _instance(root, "06-testmo-results", "testmo", run=[("after_validate", 50)], settings=_settings(url))
-    expect(_doc_sync_point(ctx, root), 0, "PASS", "4 created", problems=problems, label="the inventory")
+    expect(_doc_sync_point(ctx, root), 0, "PASS", "7 created", problems=problems, label="the inventory")
+    t7 = next((c for c in kit.state().get("cases", []) if c["name"].startswith("TI-I-0007")), {})
+    s7 = t7.get("custom_steps") or []
+    if len(s7) != 2 or "200" not in s7[0].get("text3", "") or "404" not in s7[1].get("text3", "") \
+            or "<code>s1</code>" not in s7[0].get("text1", "") or "<code>s2</code>" not in s7[1].get("text1", ""):
+        problems.append(f"TI-I-0007's per-step expectations and tests: {s7}")
     junit = _junit([("com.x.HealthIT", "ok", "passed", "0"), ("run", "TS-01", "passed", "0"),
-                    ("run", "TS-02", "passed", "0"), ("com.x.HealthIT$NoServer", "quiet", "passed", "0")])
+                    ("run", "TS-02", "passed", "0"), ("com.x.HealthIT$NoServer", "quiet", "passed", "0"),
+                    ("com.x.QuoteServiceTest", "quoteA", "passed", "0"), ("com.x.QuoteServiceTest", "quoteB", "passed", "0"),
+                    ("com.x.OtherTest", "other", "passed", "0"),
+                    ("com.x.StepIT", "s1", "passed", "0"), ("com.x.StepIT", "s2", "passed", "0"),
+                    ("com.x.StepIT", "s3", "passed", "0")])
     rd = _round(root, 1, [("integration", "junit", ROUND.format(1) + "/it.xml", junit)])
     expect(_validate(ctx, root, rd), 0, "PASS", problems=problems, label="results")
     cases = {c["name"].split(" ")[0]: c for c in kit.state().get("cases", [])}
     keys = kit.state().get("keys", {})
     by_key = {v: k for k, v in keys.items()} if isinstance(keys, dict) else {}
-    counts = {ti: len(cases.get(ti, {}).get("links") or []) for ti in ("TI-I-0001", "TI-I-0002", "TI-I-0003", "TI-I-0004")}
-    if counts != {"TI-I-0001": 1, "TI-I-0002": 1, "TI-I-0003": 1, "TI-I-0004": 1}:
+    want = {"TI-I-0001": 1, "TI-I-0002": 1, "TI-I-0003": 1, "TI-I-0004": 1, "TI-I-0005": 2, "TI-I-0006": 0,
+            "TI-I-0007": 2}
+    counts = {ti: len(cases.get(ti, {}).get("links") or []) for ti in want}
+    if counts != want:
         problems.append(f"the number of links per item: {counts} — {_report(root, rd, '06-testmo-results')[-600:]}")
+    if "TI-I-0006: 1 test(s) of its file ran, none matches" not in _report(root, rd, "06-testmo-results"):
+        problems.append("an item whose selector matches nothing was skipped silently (no warning)")
     l2, l3 = (cases.get("TI-I-0002", {}).get("links") or [None])[0], (cases.get("TI-I-0003", {}).get("links") or [None])[0]
     if l2 is not None and l2 == l3:
         problems.append("the two E2E items linked to the same test")

@@ -4,8 +4,9 @@ chosen agent on the throwaway `alerant/ale-spec-test` repository, from the test 
 
 Subcommands:
 
-- `reset`     — every branch and tag of the trial repository deleted (its open PRs close with them), then checked:
-                `GET /repos/<repo>/branches` is `[]`. Run before the trial and after it (sweeping it back).
+- `reset`     — every branch and tag of the trial repository deleted (its open PRs close with them); the default
+                branch, which GitHub does not let delete, force-reset to one empty commit; then checked with
+                `GET /repos/<repo>/branches`. Run before the trial and after it (sweeping it back).
 - `clone`     — a fresh clone into `--dir`; the test LLD copied to `docs/test-LLD.md`, committed and pushed to `main`.
 - `seed`      — the artificial history before a late step: the recorded state of the step before it
                 (`tests/cycle-trial/states/<step>/`, the state *after* `<step>`) copied into the trial project and
@@ -28,6 +29,7 @@ import argparse
 import datetime as dt
 import json
 import os
+import re
 import shutil
 import stat
 import subprocess
@@ -141,27 +143,53 @@ def remote_refs(env):
             if "\t" in line and not line.endswith("^{}")]
 
 
+def default_branch(env):
+    """The remote's default branch (`HEAD`), or `None` in an empty repository."""
+    r = subprocess.run(["git", "ls-remote", "--symref", remote(), "HEAD"], env=env, capture_output=True, text=True)
+    for line in r.stdout.splitlines():
+        if line.startswith("ref: ") and line.endswith("\tHEAD"):
+            return line[5:].split("\t")[0]
+    return None
+
+
 def cmd_reset(args):
+    """Back to the starting point. GitHub refuses to delete the default branch (and changing it needs the
+    Administration right the token does not have), so after the first trial the starting point is: the default
+    branch alone, on one fresh empty commit (`trial repository — reset`); every other branch and tag deleted. In a
+    repository that was never pushed to, nothing exists — that is the same starting point."""
     env, askpass, tok = credentials()
     try:
         refs = remote_refs(env)
-        if refs:
-            with tempfile.TemporaryDirectory(prefix="ct-reset-") as d:
-                subprocess.run(["git", "init", "-q", d], check=True)
-                r = subprocess.run(["git", "push", remote(), "--delete", *refs], cwd=d, env=env,
+        main = default_branch(env) if refs else None
+        others = [r for r in refs if r != main]
+        with tempfile.TemporaryDirectory(prefix="ct-reset-") as d:
+            subprocess.run(["git", "init", "-q", d], check=True)
+            if others:
+                r = subprocess.run(["git", "push", remote(), "--delete", *others], cwd=d, env=env,
                                    capture_output=True, text=True)
                 if r.returncode != 0:
                     die(f"deleting the refs failed: {r.stderr.strip()[-300:]}", 1)
-        left = [ref for ref in remote_refs(env)]
+            if main:
+                ident = {"GIT_AUTHOR_NAME": "cycle-trial", "GIT_AUTHOR_EMAIL": "cycle-trial@example.invalid",
+                         "GIT_COMMITTER_NAME": "cycle-trial", "GIT_COMMITTER_EMAIL": "cycle-trial@example.invalid"}
+                subprocess.run(["git", "commit", "-q", "--allow-empty", "-m", "trial repository — reset"], cwd=d,
+                               env=dict(env, **ident), check=True)
+                r = subprocess.run(["git", "push", "-q", "--force", remote(), f"HEAD:{main}"], cwd=d, env=env,
+                                   capture_output=True, text=True)
+                if r.returncode != 0:
+                    die(f"resetting {main} failed: {r.stderr.strip()[-300:]}", 1)
+        left = [ref for ref in remote_refs(env) if ref != main]
         if tok:
             code, body = api(tok, "/branches")
             if code != 200:
                 die(f"GET /branches: HTTP {code} — the token's rights (Contents: Read and write) or its expiry", 1)
-            left += [b.get("name") for b in json.loads(body or "[]")]
+            names = [b.get("name") for b in json.loads(body or "[]")]
+            left += [n for n in names if f"refs/heads/{n}" != main]
         if left:
             print(f"BLOCKED: {remote()} still has refs: {', '.join(left)}")
             sys.exit(1)
-        print(f"OK: {remote()} is empty ({len(refs)} refs deleted; branches → [])")
+        kept = f"; {main.rsplit('/', 1)[-1]} on one empty commit" if main else "; branches → []"
+        print(f"OK: {remote()} is reset ({len(others)} refs deleted{kept})")
     finally:
         if askpass:
             os.unlink(askpass)
@@ -298,6 +326,19 @@ def log_path(project):
     return project.parent / "cycle-trial-log.jsonl"
 
 
+def open_failures(project, since):
+    """The `failed-validation-NN.md` files the step wrote with an open status: the validation stopped, even if the
+    phase committed and exited 0 (a live trial: `07` closed with `exit 0` and a commit, and `08` refused it)."""
+    r = git(project, "diff", "--name-only", f"{since}..HEAD", check=False) if since else None
+    names = [n for n in (r.stdout.splitlines() if r else []) if "/failed-validation-" in n and n.endswith(".md")]
+    out = []
+    for n in names:
+        f = project / n
+        if f.is_file() and re.search(r"(?m)^\*\*(Status|Státusz):\*\*\s*(Open|Nyitott)", f.read_text(encoding="utf-8")):
+            out.append(n)
+    return out
+
+
 def cmd_run(args):
     project = Path(args.dir).resolve()
     text = prompt(args.step, args.lang, args.args or "")
@@ -322,6 +363,10 @@ def cmd_run(args):
         error = f"exit {code}"
     elif not commits:
         error = "no commit"
+    else:
+        stopped = open_failures(project, head)
+        if stopped:
+            error = f"stopped: {', '.join(stopped)}"
     entry = {"step": args.step, "command": f"/{command_name(args.step, args.lang)}", "agent": args.agent,
              "lang": args.lang, "started": started.isoformat(timespec="seconds"), "seconds": took,
              "exit": code, "commits": commits, "error": error, "tail": out.strip()[-1500:]}
@@ -360,7 +405,7 @@ def fmt(seconds):
 def report(entries):
     rows = ["| # | Command | Agent | Started (UTC) | Duration | Result |", "|---|---|---|---|---|---|"]
     for i, e in enumerate(entries, 1):
-        result = "✔ " + (e["commits"][-1] if e["commits"] else "") if not e["error"] else f"✘ {e['error']}"
+        result = "✔ " + (e["commits"][0] if e["commits"] else "")  # `git log`: the newest first if not e["error"] else f"✘ {e['error']}"
         rows.append(f"| {i} | `{e['command']}` | {e['agent']} | {e['started'][11:19]} | {fmt(e['seconds'])} | "
                     f"{result.replace('|', '/')} |")
     total = sum(e["seconds"] for e in entries)

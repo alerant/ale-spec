@@ -1,9 +1,9 @@
 {
-  "intro": "The company knowledge base and the cycle's given pages over an MCP server (Confluence, Notion, SharePoint, a wiki) as the source of each phase, and a review of the changes against the company standards. Its task is built in. It reads the Company knowledge base line of conventions.md (set it with /as-project-setup references).",
+  "intro": "The company knowledge base and the cycle's given pages over an MCP server (Confluence, Notion, SharePoint, a wiki) as the source of each phase and the answer to the questions of /as-brainstorm, and a review of the changes against the company standards. Its task is built in. It reads the Company knowledge base line of conventions.md (this setup asks it, or /as-project-setup references).",
   "questions": {
     "server": {
       "label": "MCP server",
-      "help": "The server's name on this platform (for Atlassian usually atlassian). If it is not configured yet: add it by the server's documentation, restart the agent and sign in once with your account."
+      "help": "The server's name (for Atlassian usually atlassian) — the same on every agent of the project; a client prefix such as the Claude connector's \"claude.ai Atlassian\" is found by it too. Right after this answer the setup checks it on the project's agents, and if it is missing or you are not signed in, it tells you how to fix it."
     },
     "tools": {
       "label": "Tools",
@@ -19,7 +19,7 @@
     },
     "@run": {
       "label": "Where it is bound",
-      "help": "The five source anchors and validate_scan (the review) by default; drop the ones the knowledge base has nothing for."
+      "help": "The brainstorm's questions (brainstorm_sources), the five source anchors and validate_scan (the review) by default; drop the ones the knowledge base has nothing for."
     },
     "@on_fatal": {
       "label": "When the review cannot be done",
@@ -28,6 +28,10 @@
         "stop": "stop",
         "ask": "ask"
       }
+    },
+    "conventions:knowledge_base": {
+      "label": "The knowledge base's root",
+      "help": "The URL of the knowledge base's root — a Confluence space (…/wiki/spaces/<KEY>/overview) or page, a wiki, a SharePoint site. The instance searches from here; it goes into the Company knowledge base line of conventions.md (the same line /as-project-setup asks). Empty: the source anchors read only the cycle's given pages."
     },
     "standard_pages": {
       "label": "Standards for the review",
@@ -42,5 +46,39 @@
       "help": "Yes, unless the server has a non-personal login that CI also has."
     }
   },
-  "check": "The model does the check (the runner says so): the settings, the conventions.md line, check_tool if set, every tool visible."
+  "check": "The model does the check (the runner says so): the settings, the conventions.md line, check_tool if set, every tool visible.",
+  "prereq": {
+    "head": "MCP server `{server}` on {agent}:",
+    "connected": "added, signed in (connected)",
+    "added": "added, signed in",
+    "added_login_unknown": "added — the sign-in cannot be seen from the command line",
+    "needs_login": "added, but you are not signed in",
+    "not_connected": "added, but it does not connect (sign in, or check the address)",
+    "not_added": "not added",
+    "disabled": "added, but disabled",
+    "no_cli_check": "cannot be checked from the command line (check it in the agent)",
+    "cli_missing": "the `{exe}` command line is not on this machine",
+    "list_failed": "`{exe} mcp list` did not answer",
+    "todo_head": "To do — in ANOTHER terminal, in the project root ({root}):",
+    "step_cli": "install the {platform} command line and sign in to it",
+    "step_add": "add the server: {cmd}",
+    "step_add_ide": "add the server `{server}` in the agent's MCP settings",
+    "step_login": "sign in: {how}",
+    "login_claude": "start `claude` here, type `/mcp`, choose `{server}` → Authenticate, and finish it in the browser",
+    "login_copilot": "start `copilot` here, type `/mcp`, and sign in to `{server}` in the browser window it opens (if it is already signed in, nothing to do)",
+    "login_ide": "in the agent, sign in to `{server}` once with your own account",
+    "url_placeholder": "the server's address",
+    "wait": "When it is done, press Enter to check again (s = skip, do it later; q = quit):",
+    "wait_unknown": "When you have signed in, press Enter to go on (s = skip, sign in later; q = quit):",
+    "checking": "Checking the MCP server `{server}` on {agent}…",
+    "checking_all": "not found by name — `{exe} mcp list` checks every server's connection, this can take a minute…",
+    "wait_probe": "When you have signed in, press Enter to go on (t = test the sign-in with one {agent} call, about half a minute; s = skip, sign in later; q = quit):",
+    "probing": "Testing the sign-in with one {agent} call (about half a minute)…",
+    "probe_ok": "signed in — the test call reached the server",
+    "probe_fail": "the test call did not reach the server: {why}",
+    "probe_timeout": "the call did not finish in 3 minutes",
+    "probe_no_answer": "no clear answer from the agent",
+    "probe_unsupported": "the test call works only with Copilot",
+    "skipped": "Skipped — the instance is set up, it works on {agent} once these are done."
+  }
 }

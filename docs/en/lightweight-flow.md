@@ -124,7 +124,7 @@ Walking through a small task. There is **a single starting prompt** here; after 
 # ④  ⛔ Phase 2 — approving tasks.md
    → it stops after tasks.md (status: Ready for implementation + commit)
    you: "fine, you can start the implementation"
-   → (in a training installation phases 1 and 2 do not stop for approval: the model decides, the closing message with the table of the decisions)
+   → (in a training installation the whole cycle is one run: phases 1 and 2 do not stop for approval — the model decides, one commit for both documents —, then phase 3 and the validation follow in the same session, without `/clear`; the closing message with the table of the decisions comes once, at the end)
 
 # ⑤  Phase 3 — implementation
    → it implements per tasks.md in ONE pass, selector-scoped tests, documentation → tasks.md = Ready for validation + closing commit
@@ -132,14 +132,14 @@ Walking through a small task. There is **a single starting prompt** here; after 
 # ⑥  Mandatory validation
 /as-validate-quick-flow input: @specs/cycle-03_quick-flow_add-health-check
    → tests + static checks + code review, with a fix loop → PASS → tasks.md = Done
-   → (in a training installation: at most two rounds with one fix, then a training acceptance — on an unfixable stop one question: closing with a training acceptance)
+   → (in a training installation: inside the `/as-quick-flow` run, one round without a fix — the `command` plugins only, your agent's own short review instead of `as-reviewer` —, open items go by a training acceptance; called by itself the same — on an unfixable stop one question: closing with a training acceptance)
 ```
 
 > If it turns out during the interview (②) that the task is bigger after all, the agent stops here and proposes the full flow (`01-add-cycles`) — see the "it outgrows this" branch of the [flowchart](#flowchart). The decision to switch flows is yours.
 
 ## The mandatory validation, the inputs and the write boundary
 
-**In a training installation** (`--training-mode`) in phases 1 and 2 the model decides instead of asking, and the phase closes without an approval; the mandatory validation runs at most two rounds with one fix, and after round 2 it goes on with the items left open too (training acceptance) — see [Training mode](installation.md#training-mode---training-mode).
+**In a training installation** (`--training-mode`) the quick flow is **one run**: in phases 1 and 2 the model decides instead of asking, the two documents close with one commit, and phase 3 and the mandatory validation follow in the same session; the validation is **one round without a fix** — the tests, only the `command` plugins of `implement_check` and `validate_scan` (an `mcp` / `agent` instance is `SKIPPED`), the agent's own short review instead of `as-reviewer` —, and it goes on with the open items (training acceptance). The bug-fix quick flow runs the same way — see [Training mode](installation.md#training-mode---training-mode).
 
 **HTTPS in the quick-flow.** For an HTTPS connection phase 1 names the source of the trusted CA, and plans a negative test (an unknown CA → the connection is refused). With `HTTPS everywhere: yes` the entry of the validation **warns** about the `http://` addresses of `spec-plan.md` (`analyze-gate-check.py --http-only`, with the `HTTP exceptions` list) — there is no gate, the `TLS connections` table and its gate checks belong to the full flow; the review treats a plain HTTP mock as `Must fix` here too, and `local-tls.py` can be used here too.
 

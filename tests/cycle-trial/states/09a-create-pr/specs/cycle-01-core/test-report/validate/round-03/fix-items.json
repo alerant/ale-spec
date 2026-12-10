@@ -1,0 +1,11 @@
+{"items": [
+  {"id": "DoD-01", "what": "Surefire writes the display name as the test case name (statelessTestsetReporter, usePhrasedTestCaseMethodName), so M1-1-01 testcases exist in the XML (OK: verified — mvn -q verify and mvn -q test green, XML grep)", "files": ["pom.xml"]},
+  {"id": "DoD-02", "what": "same reporter change; M1-1-01 testcases present", "files": ["pom.xml"]},
+  {"id": "DoD-03", "what": "same reporter change; M1-1-01b testcases present", "files": ["pom.xml"]},
+  {"id": "DoD-04", "what": "same reporter change; M1-1-02 testcases present", "files": ["pom.xml"]},
+  {"id": "DoD-05", "what": "same reporter change; M1-1-03 testcases present", "files": ["pom.xml"]},
+  {"id": "DoD-06", "what": "same reporter change; M1-1-04 testcases present", "files": ["pom.xml"]},
+  {"id": "DoD-07", "what": "same reporter change; M1-1-05 testcases present", "files": ["pom.xml"]},
+  {"id": "DoD-08", "what": "same reporter change; M1-1-06 testcases present", "files": ["pom.xml"]},
+  {"id": "DoD-09", "what": "same reporter change; M1-1-06 testcases present", "files": ["pom.xml"]}],
+ "wontfix": []}

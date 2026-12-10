@@ -1,0 +1,5 @@
+$ mvn -q test -Dgroups=unit '-Dtest=OrderRulesTest#m1_1_02_targetTariffAccepted' -Dsurefire.failIfNoSpecifiedTests=false
+# cwd: /tmp/claude-1000/s/015386684151/scratchpad/ale-spec-test
+# start: 2026-12-10T08:30:40
+# exit: 0 (2.1 s)
+

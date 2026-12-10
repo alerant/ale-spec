@@ -1,0 +1,46 @@
+{
+ "items": [
+  {
+   "id": "MF-01",
+   "what": "catch-all handler in ApiExceptionHandler: framework errors and unexpected exceptions are answered as application/problem+json with generic codes NOT_FOUND, METHOD_NOT_ALLOWED, INTERNAL_ERROR; new test frameworkErrorsUseProblemFormat",
+   "files": [
+    "src/main/java/org/example/tariffchange/order/api/ApiExceptionHandler.java",
+    "src/test/java/org/example/tariffchange/order/api/OrderApiTest.java"
+   ],
+   "cause": "OK: verified \u2014 mvn -q verify -Dgroups=integration green"
+  },
+  {
+   "id": "MF-02",
+   "what": "verified, no source change needed: mvn -q spotless:check exits 0 on the current code (the review claim was a false positive); the run is logged in the check log",
+   "files": [
+    "specs/cycle-01-core/test-report/validate/round-01/check-log.md"
+   ],
+   "cause": "OK: verified \u2014 spotless:check exit 0"
+  },
+  {
+   "id": "SG-01",
+   "what": "a POST with an unknown extra field is added to the M1-1-02 test, expecting 201",
+   "files": [
+    "src/test/java/org/example/tariffchange/order/api/OrderApiTest.java"
+   ],
+   "cause": "OK: verified \u2014 integration green"
+  },
+  {
+   "id": "SG-02",
+   "what": "the ValidationException Javadoc names the non-object body case",
+   "files": [
+    "src/main/java/org/example/tariffchange/order/domain/ValidationException.java"
+   ],
+   "cause": "OK: verified \u2014 unit green"
+  },
+  {
+   "id": "SG-03",
+   "what": "the README debug example binds JDWP to 127.0.0.1",
+   "files": [
+    "README.md"
+   ],
+   "cause": "OK: verified \u2014 grep shows address=127.0.0.1:5005"
+  }
+ ],
+ "wontfix": []
+}

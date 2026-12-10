@@ -52,7 +52,8 @@ on `main`, pushed. `main` has no branch protection (the token has no Administrat
 ## 3. Installation
 
 Install ale-spec into the clone with the chosen agent and the agreed language pair (`install.sh`, as the product's
-`docs/<lang>/installation.md` says), and the agreed plugins. **You write the trial project's secrets (`local.env`)
+`docs/<lang>/installation.md` says), and the agreed plugins — always with `ALESPEC_NO_HISTORY=1`, so the throwaway clone
+does not join the developer's list of installations (the `history` file that `install.sh`'s update menu reads). **You write the trial project's secrets (`local.env`)
 yourself** — the trial repository is a throwaway demo (the User's decision, 2026-12-10: *every step is yours, the env
 and the push too*); a token value is never printed, never put on a command line and never committed. Nothing in the
 trial waits for the User: the reset, the pushes and the PRs on `alerant/ale-spec-test` need no confirmation.

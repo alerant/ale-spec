@@ -1,0 +1,21 @@
+{
+  "cycle": "specs/cycle-01-core",
+  "head": "7c7e3405b9ce6633f0e4c33fd657195d9a447b39",
+  "stash": "3d4b5ee33b86e3b4388c34f07f500424e0fdd638",
+  "dirty": {
+    "specs/cycle-01-core/tasks.md": "8d20d8d4c4ba8098cb1cdeb63ba69e396542068ed43d07760ed38a96dc8f6107",
+    "specs/cycle-01-core/test-report/validate/failure-counter.json": "1aee84815f4f3e71241370b1e6b58668774af3b823d00b83ad3654e8793e40b3",
+    "specs/cycle-01-core/test-report/validate/validation-report.md": "a4713b6c859e111f0d658766a48dfc65cfc2e42319df3a4b20b312305ba68242",
+    "specs/cycle-01-core/test-report/validate/round-06/close.json": "834c52b559dd1b0bf9dcd5c6cb3a97bf41e9033f39db7a4f443bd9a8d260d667",
+    "specs/cycle-01-core/test-report/validate/round-06/code-review.md": "8c19db2f5f85173208e30554ec146d11b3654bddf3a50f789a65f913327d1ab5",
+    "specs/cycle-01-core/test-report/validate/round-06/integration/TEST-org.example.tariffchange.order.ServiceStartupTest.xml": "986e6193904bcddedf57193634a2489b63e2400114e181d55904ad984022c1d3",
+    "specs/cycle-01-core/test-report/validate/round-06/integration/TEST-org.example.tariffchange.order.api.OrderApiTest.xml": "07ec001276b4b022dff27ceb911341d48c569077e6662397862b0ca122e029d9",
+    "specs/cycle-01-core/test-report/validate/round-06/integration/TEST-org.example.tariffchange.order.api.OrderWithoutPeersTest.xml": "3d9a7db25539a491ff24aa63df3c9c75ab5e25724f59addc68e5283b629f13c1",
+    "specs/cycle-01-core/test-report/validate/round-06/plugins/validate_scan/plugin-run-summary.json": "4fb597e7ea142033d07b5cffb2e47292f907da8c96ac23d014738da92a23dbcd",
+    "specs/cycle-01-core/test-report/validate/round-06/plugins/validate_scan/plugin-run.json": "27e36d0ceca408afe3c142dd9e11a6e2d0f2df3d88c00e510af4aab6a5f19258",
+    "specs/cycle-01-core/test-report/validate/round-06/results.json": "a7734ab5a4c4ecf34342719a7b9a84516e85d8030b3a3c6b83ef2122615424ff",
+    "specs/cycle-01-core/test-report/validate/round-06/unit/TEST-org.example.tariffchange.order.domain.OrderRulesTest.xml": "5e230e857049c0c5143d1617d2a9cbc1ac63ce60f41094bfd6f24cb00d0dd8af",
+    "specs/cycle-01-core/test-report/validate/round-06/unit/TEST-org.example.tariffchange.order.domain.OrderServiceTest.xml": "f9e985315a4000332ac3f131b4262ea222b197553d8d43196b5c79e15e9a4c2f",
+    "specs/cycle-01-core/test-report/validate/round-06/validate-task.md": "e95c973f6458a708c3fa8c92eae0ad6c349865212ca91d6ad23020895a0ca887"
+  }
+}

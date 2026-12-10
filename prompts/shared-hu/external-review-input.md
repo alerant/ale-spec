@@ -12,7 +12,7 @@ A felhasználó a kész, de még nem készre állított piszkozatra külső revi
 **A belépő mondja meg, hol tartasz.** A belépő a fázisod kivonat-fájljait nézi; ha nincs ilyen, vagy a legutolsó elfogadott és nyitott tétel nélküli, a mai úton mész. Egyébként egy sort ír: `exit 1`-nél (új visszajelzés, beolvasztás nélkül lezárt PR, várakozás, elutasított review) a sort és a parancsát adod tovább, és megállsz; `exit 0` és `⚠` sornál így folytatod:
 
 - **Elfogadva** — a PR beolvasztva a ciklus ágára, és a szerzőn kívül valaki beolvasztotta vagy jóváhagyta (vagy a kivonatban érvényes `<status:er_accepted_override>: <ki>, <miért>` sor áll):
-  1. válts a ciklus ágára, és frissíts: `git switch <a ciklus ága>`, `git pull --ff-only`;
+  1. válts a ciklus ágára, és frissíts: `git switch <a ciklus ága>`, `python3 <platform-scripts-mappa>/git-preflight.py --pull`;
   2. a kivonat **<field:f_status>** mezője `<status:er_accepted>` (a felülbírálás sora marad, ahogy van); a még nyitott tételeket így zárd: `[x] … → elvetve: <status:er_dropped_accepted>` — ha a felhasználó mégis változtatna, az egy új review-kör (`/as-external-review-create`), nem javítás;
   3. a dokumentumod **tartalmán már nem változtatsz**, csak a fejléc lezáró sorain (a státusz és a fázisod `<field:f_gate>` / `<field:f_gate_code>` sora): a ciklus ágára csak átnézett tartalom kerül, és a záró commit ezt méri;
   4. lezársz a szokásos úton (minőségellenőrzés, a felhasználó megerősítése, zárókapu, státusz, fázis-záró commit) — a kivonat új állapotát ez a commit viszi;

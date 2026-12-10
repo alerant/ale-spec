@@ -363,7 +363,8 @@ def detect(root):
         refs.setdefault("api", p.name)
     f["refs"] = refs
     # egy `knowledge-base` példány a `Company knowledge base` sorát olvassa: ilyenkor a sor nem `—`
-    f["kb_instance"] = any('"knowledge-base"' in _read(c) for c in (root / ".alespec-plugins").glob("*/config.json"))
+    f["kb_instance"] = any('"knowledge-base"' in _read(c) for c in (root / ".alespec-plugins").glob("instance/*/config.json"))
+    f["kb_instance_url"] = _kb_instance_root(root)
     # a meglévő `conventions.md` sorai (a `plugins-only` félkész fájlban a pluginok írták az LLD / HLD / tudásbázis /
     # Confluence sorát): a referencia-kérdések ezt ajánlják, különben a `—` válasz felülírná
     conv = root / "conventions.md"
@@ -377,7 +378,7 @@ def detect(root):
     readme = _read(root / "README.md")
     para = [b.strip() for b in re.split(r"\n\s*\n", re.sub(r"^#.*$", "", readme, flags=re.M)) if b.strip()]
     f["readme_first"] = para[0].replace("\n", " ")[:300] if para else None
-    f["sonar_code"] = (HERE / "plugins" / "sonar-local").is_dir()
+    f["sonar_code"] = (__import__("plugin_loader").code_root() / "sonar-local").is_dir()
     return f
 
 
@@ -654,6 +655,26 @@ def _current_or(qid, key, default):
 CONV_REFS = {"ref_lld": "lld", "ref_hld": "hld", "ref_kb": "kb", "ref_confluence": "confluence"}
 
 
+def _kb_instance_root(root):
+    """The root the `knowledge-base` instance points at, to recommend for the `Company knowledge base` line: the
+    first address of its `standard_pages` — a Confluence page or space address becomes the space's root
+    (`…/wiki/spaces/<KEY>/overview`); any other address as it is. None when there is no such instance or address."""
+    for c in sorted((root / ".alespec-plugins").glob("instance/*/config.json")):
+        try:
+            cfg = json.loads(_read(c))
+        except ValueError:
+            continue
+        if not isinstance(cfg, dict) or cfg.get("plugin") != "knowledge-base":
+            continue
+        for url in (cfg.get("plugin_settings") or {}).get("standard_pages") or []:
+            m = re.match(r"^(https?://[^/?#]+(?:/wiki)?/spaces/[^/?#]+)", str(url))
+            if m:
+                return m.group(1) + "/overview"
+            if re.match(r"^https?://\S+$", str(url)):
+                return str(url)
+    return None
+
+
 def _conv_ref(f, key):
     """A meglévő `conventions.md` referencia-sorának értéke (egy plugin írta), ha valódi mutató; vagy None."""
     v = (f.get("conv_lines") or {}).get(L(key)) or ""
@@ -700,7 +721,8 @@ def static_questions():
         Q("ref_api_guideline", "refs", v_ref, lambda f, a: "—"),
         Q("ref_db", "refs", v_ref, lambda f, a: f["refs"].get("db") or "—"),
         Q("ref_external", "refs", v_ref, lambda f, a: "—"),
-        Q("ref_kb", "refs", v_ref, lambda f, a: _conv_ref(f, "kb") or (None if f.get("kb_instance") else "—")),
+        Q("ref_kb", "refs", v_ref, lambda f, a: _conv_ref(f, "kb") or f.get("kb_instance_url")
+          or (None if f.get("kb_instance") else "—")),
         Q("ref_confluence", "refs", v_ref, lambda f, a: _conv_ref(f, "confluence") or "—"),
         Q("test_conventions", "test_conventions", v_test_conventions, lambda f, a: None),
         # ── a javasolt értékes tábla (T-sorok; `undecided` mondható) ──
@@ -973,6 +995,8 @@ def recommend(q, facts, answers, proposals):
     value = q["default"](facts, answers)
     if q["id"] == "ref_kb" and value is None:
         return None, ui("se_reason_kb_instance")
+    if q["id"] == "ref_kb" and value == facts.get("kb_instance_url") and not _conv_ref(facts, "kb"):
+        return value, ui("se_reason_kb_from_instance")
     if q["id"] in CONV_REFS and value and value == _conv_ref(facts, CONV_REFS[q["id"]]):
         return value, ui("se_reason_conventions")
     if facts.get("update") and q["id"] in UPDATE_ROWS:
@@ -1417,8 +1441,9 @@ def _merge_plugins_only(template, half):
 def plugin_plan(root, a):
     """A beállítás plugin-lépései (a `./alespec plugin setup` motorjával): az első futáson a `sonar-local`
     példány, ha a kódja telepítve van és még nincs példánya; a gyors ellenőrzések `command` példányai."""
+    import plugin_loader as pl
     calls = []
-    plugins = root / ".alespec-plugins"
+    plugins = pl.instances_dir(root)
     existing = [p.name for p in plugins.iterdir() if p.is_dir()] if plugins.is_dir() else []
     if not state_sections_global() and _FACTS.get("sonar_code") and not any(n.endswith("-sonar-local")
                                                                               for n in existing):
@@ -1488,7 +1513,8 @@ def probes(root, a):
             r = subprocess.run([tool, "auth", "status"], capture_output=True, text=True)
             out.append(("✓" if r.returncode == 0 else "⚠", ui("se_probe_access", tool=tool),
                         None if r.returncode == 0 else f"{tool} auth login"))
-    if (root / ".alespec-plugins").is_dir() and any((root / ".alespec-plugins").iterdir()):
+    import plugin_loader as pl
+    if pl.instances_dir(root).is_dir() and any(pl.instances_dir(root).iterdir()):
         r = subprocess.run([sys.executable, str(HERE / "alespec_cli.py"), "plugin", "check", "--all"], cwd=str(root),
                            capture_output=True, text=True, env=dict(os.environ, ALESPEC_PROJECT=str(root)))
         out.append(("✓" if r.returncode == 0 else "⚠", ui("se_probe_plugins", out=_last(r.stdout + r.stderr)),

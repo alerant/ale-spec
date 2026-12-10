@@ -1,12 +1,12 @@
 {
   "invalid_url": "ez a cím nem mondja meg az oldalt és a teret ({value}) — nyisd meg az oldalt (vagy mappát) a böngészőben, és a címsorból másold be a teljes címet: …/wiki/spaces/<KULCS>/pages/<szám>/… (a rövid /wiki/x/… link nem jó)",
-  "intro": "Híd a repó és a Confluence között, szerepenként egy példány, egy közös fiókkal és tokennel: a design-input minden olyan fázisban élőben olvassa az LLD-t / HLD-t a Confluence-ből, amely belőle tervez; a doc-sync a zöld doc-sync kapu után közzéteszi a generált dokumentumokat. A CI-ben egyik sem fut.",
+  "intro": "Híd a repó és a Confluence között, szerepenként egy példány, egy közös fiókkal és tokennel: a design-input minden olyan fázisban élőben olvassa az LLD-t / HLD-t a Confluence-ből, amely belőle tervez, és Confluence-kereséssel válaszol az /as-brainstorm kérdéseire; a doc-sync a zöld doc-sync kapu után közzéteszi a generált dokumentumokat. A CI-ben egyik sem fut.",
   "fanout": {
     "label": "Mire kell a Confluence",
     "help": "Ajánlott: mindkettő, ha az LLD Confluence-oldal; csak a dokumentum-szinkron, ha a tervdokumentumok fájlok a repóban.",
     "choices": {
       "both": "mindkettő (két példány)",
-      "design-input": "a ciklus tervezési bemenete (LLD / HLD a Confluence-ből)",
+      "design-input": "a ciklus tervezési bemenete (LLD / HLD a Confluence-ből) és a brainstorm kérdései",
       "doc-sync": "a generált dokumentumok közzététele"
     }
   },
@@ -22,6 +22,10 @@
     "references": {
       "label": "Az olvasott sorok",
       "help": "Alap: LLD, HLD."
+    },
+    "search_limit": {
+      "label": "Oldal kérdésenként",
+      "help": "Legfeljebb ennyi oldalt olvas el egy /as-brainstorm kérdés (1–20, alap 5)."
     },
     "conventions:publish": {
       "label": "A projekt Confluence-mappája",

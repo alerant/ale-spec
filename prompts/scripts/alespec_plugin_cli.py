@@ -2,7 +2,7 @@
 """`./alespec plugin …` — commands for plugin instances (loaded by `alespec_cli.py`).
 
 The plugin code (`<platform>/scripts/plugins/<code>/`) is installed by `install-plugin`; this module creates and
-changes the project's instances (`.alespec-plugins/<NN>-<name>/config.json`) according to the question schema
+changes the project's instances (`.alespec-plugins/instance/<NN>-<name>/config.json`) according to the question schema
 in the code's `setup.json`:
 
     ./alespec plugin list [--json]                   the tree: phase → point → instances (`plugin_loader.py list`)
@@ -12,9 +12,9 @@ in the code's `setup.json`:
     ./alespec plugin check <instance> [--group] | --all   test the instance (`plugin-run.py --check`)
     ./alespec plugin enable | disable <instance> [--group]   turn on and off
     ./alespec plugin rename <instance> <new-name>    rename (the sequence number stays)
-    ./alespec plugin delete <instance> [--group]     delete after confirmation; lists orphaned secret names
+    ./alespec plugin unset <instance> [--group]      take the instance off after confirmation (the code stays); lists orphaned secret names
 
-The instances one setup created together (a fan-out) are a group in `.alespec-plugins/groups.json`
+The instances one setup created together (a fan-out) are a group in `.alespec-plugins/instance/groups.json`
 (`plugin_loader.read_groups`): `--group` acts on all members, the shared questions asked once.
 
 Answers: on a TTY it asks; non-interactively via `--answers <file.json>`, `--set key=value` (repeatable),
@@ -82,9 +82,13 @@ concrete (what to check or do, and what counts as a problem). No headings, no Ma
 Write JSON into the file {out}: {{"task": "<the English task text>"}}"""
 
 M9_PROMPT = """List the tools that the MCP server `{server}` offers in THIS session: look at your own tool list,
-do not call any tool. Write JSON into the file {out}:
-{{"server_visible": true, "tools": ["<tool name as the server names it>", ...]}}
-If you see no MCP server with this name, write {{"server_visible": false, "tools": []}}."""
+do not call any tool. The name may carry the client's own prefix: if no server is named exactly `{server}`, the one
+whose name ends with it (case ignored — e.g. the connector `claude.ai Atlassian` for `atlassian`) is the server.
+List ONLY the tools that fit this purpose: {purpose}
+Prefer read-only tools; never a tool that writes, edits or deletes unless the purpose asks for it.
+Write JSON into the file {out}:
+{{"server_visible": true, "tools": ["<tool name as the server names it, without the client's prefix>", ...]}}
+If you see no such MCP server, write {{"server_visible": false, "tools": []}}."""
 
 M10_PROMPT = """You fill in the setup answers of the ale-spec plugin `{code}` from the developer's request (any language):
 
@@ -107,7 +111,8 @@ def _root():
 
 
 def _plugins_dir(root=None):
-    return Path(root or _root()) / pl.PROJECT_DIR
+    """The instance folder: `.alespec-plugins/instance/`."""
+    return pl.instances_dir(root or _root())
 
 
 def _empty(v):
@@ -664,6 +669,8 @@ class Asker:
         self.ident_default = None
         self.model = False          # whether the model may be called (no `--no-model` / `ALESPEC_NO_MODEL`)
         self.suggested = {}         # M10: answers suggested from the free-text request
+        self.skip_advanced = False  # the developer declined the advanced questions: they take the recommended value
+        self.no_check = False       # `--no-check`: neither the prerequisite check nor the closing check
 
     def qtext(self, qid):
         if qid == "@fanout":
@@ -762,7 +769,7 @@ class Asker:
             if q.get("required") and _empty(value):
                 raise Stop(ui("plc_answer_required", id=q["id"]))
             return value
-        if self.answers.yes or (advanced and not self.tty) or (self.answers.given and advanced) \
+        if self.answers.yes or (advanced and (not self.tty or self.skip_advanced)) or (self.answers.given and advanced) \
                 or (self.mode == "update" and self.answers.given):
             if q.get("required") and _empty(default):
                 self.missing.append(q["id"])
@@ -827,22 +834,37 @@ class Asker:
             return sentences
         return task
 
-    def model_tools(self, d):
-        """M9: the tools of `server` from the session — the question's default; fallback: a manual list."""
+    def model_tools(self, d, purpose=""):
+        """M9: the tools of `server` that fit the question's purpose, from the session of EVERY installed agent
+        that sees the server — the plugin is shared by every agent, and the same server may name its tools
+        differently on each client (e.g. the Claude connector and mcp.atlassian.com): the union is the question's
+        default (at run time an agent uses those of the list its server offers). Fallback: a manual list."""
         server = d.lookup("server")
         if not self.model or not server:
             return None
-        agent, sees = agent_call.sees_project_mcp(self.root)
-        if agent and not sees:
-            print("  " + ui("plc_m9_no_mcp", agent=agent, server=server))
-            return None
-        tools = agent_call.call("tools", M9_PROMPT.format(server=server, out="{out}"),
-                                lambda text: _parse_tools(text, server), self.root)
-        if tools is None:
-            print("  " + ui("plc_m9_fallback", server=server))
-            return None
-        print("  " + ui("plc_m9_proposal", server=server, tools=", ".join(tools)))
-        return tools
+        found = []
+        chosen = os.environ.get(cli.CHOSEN_ENV)
+        try:
+            for agent, _base in cli.installed_platforms(self.root):
+                os.environ[cli.CHOSEN_ENV] = agent       # `agent_call` calls the chosen agent
+                _agent, sees = agent_call.sees_project_mcp(self.root, server)
+                if not sees:
+                    print("  " + ui("plc_m9_no_mcp", agent=agent, server=server))
+                    continue
+                print("  " + ui("plc_m9_asking", server=server, agent=agent))
+                tools = agent_call.call("tools", M9_PROMPT.format(server=server, purpose=purpose or "—", out="{out}"),
+                                        lambda text: _parse_tools(text, server), self.root)
+                if tools is None:
+                    print("  " + ui("plc_m9_fallback", server=server))
+                    continue
+                print("  " + ui("plc_m9_proposal", server=server, tools=", ".join(tools)) + f" ({agent})")
+                found += [t for t in tools if t not in found]
+        finally:
+            if chosen is None:
+                os.environ.pop(cli.CHOSEN_ENV, None)
+            else:
+                os.environ[cli.CHOSEN_ENV] = chosen
+        return found or None
 
 
 def _parse_task(text):
@@ -999,6 +1021,8 @@ def interview(asker, drafts, only_keys=None):
     advanced = [q for q in questions if q.get("advanced")]
     want_advanced = None
     asked = set()
+    if only_keys is None and drafts:
+        run_prereq(asker, drafts[0])            # a plugin whose prerequisites need no answer
     for q in questions:
         if only_keys is not None and q["id"] not in only_keys:
             continue
@@ -1014,8 +1038,8 @@ def interview(asker, drafts, only_keys=None):
         if is_adv and asker.tty and not asker.answers.yes and not asker.answers.given:
             if want_advanced is None:
                 want_advanced = _ask_advanced(len(advanced))
-            if not want_advanced:
-                continue
+                # declined: every advanced question still takes its recommended value (the detected one too), unasked
+                asker.skip_advanced = not want_advanced
         label = asker.qtext(q["id"]).get("label") or q["id"]
         if q["type"] == "secret-name":
             found, _raw = asker.answers.get(q["id"])
@@ -1032,7 +1056,7 @@ def interview(asker, drafts, only_keys=None):
             default = _default(q, d0, asker.mode, root)
             if q.get("model") == "tools" and not asker.answers.get(q["id"], spec)[0] \
                     and q["id"] not in asker.suggested and (asker.tty or asker.answers.yes):
-                found_tools = asker.model_tools(d0)
+                found_tools = asker.model_tools(d0, purpose=asker.qtext(q["id"]).get("help", ""))
                 if found_tools:
                     default = found_tools
             URL_EXTRAS.pop(q["id"], None)
@@ -1042,6 +1066,8 @@ def interview(asker, drafts, only_keys=None):
             for d in group:
                 d.apply(q, value)
             _apply_extras(asker, q, group, asked, only_keys)
+            if value is not KEEP:
+                run_prereq(asker, d0, after=q["id"])
         asked.add(q["id"])
 
 
@@ -1401,7 +1427,7 @@ def _fan_warning(code, fan, text):
             pts = [e["point"] if isinstance(e, dict) else e for e in run]
             parts.append(f"{spec['name']} ({', '.join(pts) if pts else ui('plc_fan_points_later')})")
         print(f"    {str(c):<{width}} → " + ui("plc_fan_count", n=len(specs)) + (": " + "; ".join(parts) if parts else ""))
-    print("  " + ui("plc_fan_group", path=f"{pl.PROJECT_DIR}/{pl.GROUPS_NAME}"))
+    print("  " + ui("plc_fan_group", path=f"{pl.PROJECT_DIR}/{pl.INSTANCE_DIR}/{pl.GROUPS_NAME}"))
 
 
 def _group_members(root, name):
@@ -1423,7 +1449,7 @@ def _add_group(root, code, choice, names):
     gid = f"{code.name}-{n}"
     groups.append({"id": gid, "code": code.name, "choice": choice, "instances": list(names)})
     pl.write_groups(root, groups)
-    print(ui("plc_group_written", id=gid, names=", ".join(names), path=f"{pl.PROJECT_DIR}/{pl.GROUPS_NAME}"))
+    print(ui("plc_group_written", id=gid, names=", ".join(names), path=f"{pl.PROJECT_DIR}/{pl.INSTANCE_DIR}/{pl.GROUPS_NAME}"))
 
 
 def cmd_setup(args):
@@ -1447,6 +1473,7 @@ def cmd_setup(args):
     text = pl.setup_text(code.dir, lang())
     answers = Answers(a.answers, a.set, a.yes)
     asker = Asker(code, text, answers, "setup", root)
+    asker.no_check = a.no_check
     asker.model = not a.no_model and not agent_call.disabled()
     fan = schema.get("fanout")
     if a.request:
@@ -1542,8 +1569,100 @@ def _model_answers(asker, request, fan):
     return got
 
 
+# ── migrating the old layout ────────────────────────────────────────────────────
+
+def cmd_migrate(args):
+    """`migrate [--yes]`: the instances of the old layout (right under `.alespec-plugins/`, with `groups.json`) go
+    to `.alespec-plugins/instance/`."""
+    ap = _parser("migrate")
+    ap.add_argument("--yes", action="store_true", help=ui("plc_h_yes"))
+    a = ap.parse_args(args)
+    root = _root()
+    names = pl.legacy_layout(root)
+    if not names:
+        print(ui("plc_migrate_nothing"))
+        return 0
+    dest = _plugins_dir(root)
+    where = f"{pl.PROJECT_DIR}/{pl.INSTANCE_DIR}/"
+    clash = [n for n in names if (dest / n).exists()]
+    if clash:
+        raise Stop(ui("plc_migrate_clash", names=", ".join(clash), dest=where))
+    if not a.yes:
+        if not _tty():
+            raise Stop(ui("plc_migrate_yes"))
+        if input(ui("plc_migrate_confirm", names=", ".join(names), dest=where) + " ").strip().lower() \
+                not in ("y", "yes", "i", "igen"):
+            print(ui("plc_migrate_cancelled"))
+            return 0
+    dest.mkdir(parents=True, exist_ok=True)
+    src = Path(root) / pl.PROJECT_DIR
+    for n in names:
+        shutil.move(str(src / n), str(dest / n))
+    print(ui("plc_migrated", names=", ".join(names), dest=where))
+    return 0
+
+
+# ── the plugin's prerequisite check ─────────────────────────────────────────────
+# A plugin may ship `prereq.py`: its own check of what must be in place before it can work (e.g. an MCP
+# plugin: is the server added on the agent, and is the user signed in). The code and the instances are shared
+# by every agent of the project, so the framework runs it for EACH installed agent — in the setup / update
+# after the questions named in `prereq_after` of `setup.json` (else before the first question), and before
+# `check` — in a terminal (not `--yes`, not with `ALESPEC_PREREQ=0`), with the terminal's stdin and stdout:
+#   prereq.py --agent <platform> --root <project> --lang <hu|en> --settings <JSON of the settings>
+# First one question: the whole check can be skipped. What to check, the instructions and the waiting are the
+# plugin's; exit code 3 = the user quit, 4 = the user skipped that agent to do it later (the closing lines
+# remind of every skipped agent, with the command that checks again).
+PREREQ_SKIPPED = []
+
+
+def prereq_call(code_dir, settings, root):
+    script = Path(code_dir) / "prereq.py"
+    agents = [plat for plat, _base in cli.installed_platforms(root)]
+    if not script.is_file() or not agents or not _tty() \
+            or os.environ.get("ALESPEC_PREREQ", "").strip() == "0":
+        return
+    print()
+    try:
+        raw = input(ui("plc_prereq_ask", code=Path(code_dir).name, agents=", ".join(agents)) + " ").strip().lower()
+    except EOFError:
+        raw = "s"
+    if raw == "q":
+        raise Stop(ui("plc_aborted"))
+    if raw == "s":
+        print("  " + ui("plc_prereq_all_skipped"))
+        PREREQ_SKIPPED.extend(a for a in agents if a not in PREREQ_SKIPPED)
+        return
+    import subprocess
+    for agent in agents:
+        try:
+            rc = subprocess.run([sys.executable, str(script), "--agent", agent, "--root", str(root),
+                                 "--lang", lang(), "--settings", json.dumps(settings)]).returncode
+        except OSError:
+            return
+        if rc == 3:
+            raise Stop(ui("plc_aborted"))
+        if rc == 4 and agent not in PREREQ_SKIPPED:
+            PREREQ_SKIPPED.append(agent)
+
+
+def _remind_skipped(names):
+    if PREREQ_SKIPPED:
+        print(ui("plc_prereq_skipped", agents=", ".join(PREREQ_SKIPPED), entry=cli.entry(), names=" ".join(names)))
+
+
+def run_prereq(asker, d0, after=None):
+    want = asker.code.setup.get("prereq_after") or []
+    if (after is None and want) or (after is not None and after not in want) or asker.answers.yes \
+            or asker.no_check:
+        return
+    settings = dict(d0.settings)
+    settings.update({k: v for k, v in d0.answers.items() if not str(k).startswith(("@", "file:", "conventions:"))})
+    prereq_call(asker.code.dir, settings, asker.root)
+
+
 def _next_steps(drafts, root):
     print()
+    _remind_skipped([d.name for d in drafts])
     print(ui("plc_next", entry=cli.entry(), cmd=f"{command_prefix()}as-project-setup"))
 
 
@@ -1596,6 +1715,10 @@ def cmd_update(args):
         d = Draft(code, cfg, None, None, name, conventions_values(root))
         if spec:
             d.fixed = set(spec.get("set") or {})
+            # the role's anchors follow the code: a newer version may bind the role to more anchors (for example
+            # the brainstorm's question anchor), and `update` brings an existing instance to them
+            if "@run" in (spec.get("set") or {}):
+                d.put("@run", spec["set"]["@run"], {})
         instructions = f / INSTRUCTIONS
         if instructions.is_file():
             d.existing_instructions = instructions.read_text(encoding="utf-8")
@@ -1607,6 +1730,7 @@ def cmd_update(args):
     allowed = {q["id"] for q in schema["questions"]}
     answers.check_keys(allowed, {d.base for d in drafts})
     asker = Asker(code, text, answers, "update", root)
+    asker.no_check = a.no_check
     asker.model = not a.no_model and not agent_call.disabled()
     asker.ident_default = _ident_recommend(code, root, own=cfg0)
     only = None
@@ -1623,7 +1747,9 @@ def cmd_update(args):
     conv_lines = _write(drafts, root)
     _summary(drafts, conv_lines, root, used)
     ask_secrets(drafts, root, asker)
-    return 0 if a.no_check else _check([d.name for d in drafts], root)
+    rc = 0 if a.no_check else _check([d.name for d in drafts], root)
+    _remind_skipped([d.name for d in drafts])
+    return rc
 
 
 def cmd_schema(args):
@@ -1714,7 +1840,12 @@ def cmd_check(args):
         return worst
     if not a.instance:
         raise Stop(ui("plc_usage_check", entry=cli.entry()))
-    _instance_dir(a.instance, root)
+    folder = _instance_dir(a.instance, root)
+    cfg = _read_cfg(folder) or {}
+    codes = pl.installed_codes()
+    code = codes.get(cfg.get("plugin")) if isinstance(cfg, dict) else None
+    if code is not None and not isinstance(code, Exception):
+        prereq_call(code.dir, cfg.get("plugin_settings") or {}, root)
     if a.group:
         return _check(_group_members(root, a.instance), root)
     return cli.run_script("plugin-run.py", ["--check", a.instance], root)
@@ -1767,11 +1898,12 @@ def cmd_rename(args):
     return 0
 
 
-def cmd_delete(args):
-    """`delete <instance> [--group] [--yes]`: one instance, or with `--group` its whole group (`groups.json`).
+def cmd_unset(args):
+    """`unset <instance> [--group] [--yes]`: the instance is taken off (its folder and config; the plugin code
+    stays) — one instance, or with `--group` its whole group (`groups.json`).
     On a terminal, for a group member without `--group`, it asks: just this one, the whole group, or nothing;
     then the confirmation. Non-interactively `--yes` is required (without `--group`, only the named instance)."""
-    ap = _parser("delete")
+    ap = _parser("unset")
     ap.add_argument("instance")
     ap.add_argument("--group", action="store_true", help=ui("plc_h_group_delete"))
     ap.add_argument("--no-group", action="store_true", help=ui("plc_h_no_group"))
@@ -1834,8 +1966,167 @@ def cmd_delete(args):
     return 0
 
 
+def _wrap(text, indent, width=None):
+    import shutil
+    import textwrap
+    width = width or max(60, min(110, shutil.get_terminal_size((100, 30)).columns - 2))
+    return textwrap.fill(" ".join(str(text).split()), width, initial_indent=indent, subsequent_indent=indent)
+
+
+def _info_value(v):
+    if v is None or v == "" or v == []:
+        return "—"
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, list):
+        return ", ".join(str(x) for x in v)
+    return str(v)
+
+
+def cmd_info(args):
+    """`plugin info [<code>] [--json]`: a plugin code's card — its description, the anchors it can be bound to
+    (where it goes by default, which ones it recommends), its parameters (with their meaning and default) and its
+    instances in the project. Without a code: the installed codes. Writes nothing."""
+    ap = _parser("info")
+    ap.add_argument("code", nargs="?")
+    ap.add_argument("--json", action="store_true")
+    a = ap.parse_args(args)
+    root = _root()
+    paint = pl._paint
+    BOLD, DIM, CYAN, GREEN, YELLOW, RED = "1", "2", "36", "32", "33", "31"
+    if not a.code:
+        codes = pl.installed_codes()
+        if not codes:
+            print(ui("plc_info_none"))
+            return 0
+        print(paint(ui("plc_info_list_head"), BOLD))
+        for n, c in sorted(codes.items()):
+            if isinstance(c, Exception):
+                print(f"  {paint('✗', RED)} {n}")
+            else:
+                print(f"  {paint('✔', GREEN)} {paint(n, CYAN)} {paint(c.version, DIM)} ({c.type}) — {c.summary}")
+        print()
+        print(ui("plc_info_list_more", entry=cli.entry()))
+        return 0
+    code = _load_code(a.code, root)
+    text = pl.setup_text(code.dir, lang())
+    qtext = text.get("questions") or {}
+    defaults = code.defaults or {}
+    settings = defaults.get("plugin_settings") or {}
+    run_def = {b["point"]: b.get("priority") for b in defaults.get("run") or [] if isinstance(b, dict)}
+    td_def = {b["point"]: b.get("priority") for b in defaults.get("teardown") or [] if isinstance(b, dict)}
+    # a fan-out code (one instance per role: confluence-docbridge, jira, testmo) gets its anchors from the roles:
+    # point -> [(role instance, priority)]
+    fan = code.setup.get("fanout") or {}
+    fan_text = text.get("fanout") or {}
+    roles = {}                                 # role instance name -> its run points with priority
+    for choice, specs in (fan.get("instances") or {}).items():
+        for spec in specs or []:
+            binds = (spec.get("set") or {}).get("@run")
+            if binds is None:
+                binds = defaults.get("run") or []
+            roles.setdefault(spec["name"], {"choice": choice,
+                                            "run": {b["point"]: b.get("priority") for b in binds if isinstance(b, dict)}})
+    by_role = {}
+    for rname, r in roles.items():
+        for pt, prio in r["run"].items():
+            by_role.setdefault(pt, []).append((rname, prio))
+    recommend = []
+    for q in code.setup["questions"]:
+        if q["type"] == "points":
+            recommend += [x for x in q.get("recommend") or [] if x not in recommend]
+    insts = [i for i in pl.instances(root) if i.code_name == code.name]
+    params = []
+    for q in code.setup["questions"]:
+        t = qtext.get(q["id"]) or {}
+        if q["id"] == "@run":
+            default = list(run_def)
+        elif q["id"].startswith("@"):
+            default = defaults.get(q["id"][1:], q.get("default"))
+        else:
+            default = settings.get(q["id"], q.get("default"))
+        if q["id"] == "@on_fatal" and default is None:
+            default = pl.ON_FATAL[0]
+        params.append({"id": q["id"], "type": q["type"], "label": t.get("label", ""), "help": t.get("help", ""),
+                       "required": bool(q.get("required")), "advanced": bool(q.get("advanced")),
+                       "default": default, "choices": q.get("choices"), "choice_texts": t.get("choices") or {}})
+    if a.json:
+        print(json.dumps({"code": code.name, "type": code.type, "version": code.version, "summary": code.summary,
+                          "intro": text.get("intro", ""), "description": code.description,
+                          "default_points": run_def, "default_teardown": td_def, "recommended_points": recommend,
+                          "roles": {n: {"choice": r["choice"], "points": r["run"]} for n, r in roles.items()},
+                          "parameters": params,
+                          "instances": [{"name": i.name, "enabled": i.enabled, "points": i.points("run")}
+                                        for i in insts]}, ensure_ascii=False, indent=2))
+        return 0
+    rule = paint("─" * 72, DIM)
+    print(paint(f" {code.name} ", "1;7;36") + "  " + paint(f"{code.type} · {code.version}", DIM))
+    print(rule)
+    print(_wrap(text.get("intro") or code.description, "  "))
+    print()
+    if fan:
+        print(paint(ui("plc_info_roles", label=fan_text.get("label") or fan.get("id")), BOLD))
+        if fan_text.get("help"):
+            print(_wrap(fan_text["help"], "  "))
+        for c in fan.get("choices") or []:
+            names = [x["name"] for x in (fan.get("instances") or {}).get(c) or []]
+            mark = paint(" ←", GREEN) if c == fan.get("default") else ""
+            print("  " + paint(c, YELLOW) + f" — {(fan_text.get('choices') or {}).get(c, c)}" + mark
+                  + (paint("  → " + ", ".join(names), DIM) if names else ""))
+        print()
+    # the anchors: every point of the catalog by phase; the default ones and the recommended ones stand out
+    print(paint(ui("plc_info_anchors"), BOLD))
+    print("  " + paint("● " + ui("plc_info_leg_role" if roles else "plc_info_leg_default"), GREEN) + "   " + paint("◆ " + ui("plc_info_leg_recommend"),
+          YELLOW) + "   " + paint("· " + ui("plc_info_leg_other"), DIM))
+    width = max(len(ph) for ph, _ in pl.POINTS)
+    for phase in dict.fromkeys(ph for ph, _ in pl.POINTS):
+        cells = []
+        for p in [p for ph, p in pl.POINTS if ph == phase]:
+            if p in by_role:
+                tag = ", ".join(n + (f" {prio}" if prio is not None else "") for n, prio in by_role[p])
+                cells.append(paint("● " + p + f" ({tag})", "1;" + GREEN))
+            elif p in run_def and not roles:
+                prio = run_def[p]
+                cells.append(paint("● " + p + (f" ({prio})" if prio is not None else ""), "1;" + GREEN))
+            elif p in td_def:
+                cells.append(paint("● " + p + " (teardown)", "1;" + GREEN))
+            elif p in recommend:
+                cells.append(paint("◆ " + p, YELLOW))
+            else:
+                cells.append(paint("· " + p, DIM))
+        print("  " + paint(phase.upper().ljust(width), BOLD) + "  " + "  ".join(cells))
+    if code.type in ("mcp", "agent") or "@on_fatal" in [q["id"] for q in code.setup["questions"]]:
+        print("  " + paint(ui("plc_info_on_fatal", points=", ".join(pl.ON_FATAL_POINTS)), DIM))
+    print()
+    print(paint(ui("plc_info_params"), BOLD))
+    for prm in params:
+        star = paint(" *", RED) if prm["required"] else ""
+        adv = paint(" (" + ui("plc_info_advanced") + ")", DIM) if prm["advanced"] else ""
+        print("  " + paint(prm["label"] or prm["id"], "1;" + CYAN) + star + adv + "  " + paint(f"{prm['id']} · {prm['type']}", DIM))
+        if prm["help"]:
+            print(_wrap(prm["help"], "      "))
+        if prm["choices"]:
+            for c in prm["choices"]:
+                mark = paint(" ←", GREEN) if c == prm["default"] else ""
+                print("      " + paint(f"{c or chr(34) * 2}", YELLOW) + f" — {prm['choice_texts'].get(c, c)}" + mark)
+        if prm["id"] != "@run" and prm["type"] not in ("secret-name",):
+            print("      " + paint(ui("plc_info_default"), DIM) + " " + paint(_info_value(prm["default"]), GREEN))
+    print("  " + paint("* " + ui("plc_info_required"), RED))
+    print()
+    print(paint(ui("plc_info_instances"), BOLD))
+    if not insts:
+        print("  " + paint(ui("pl_tree_no_instance"), DIM))
+    for i in insts:
+        st = paint("✔", GREEN) if i.enabled else paint("○", YELLOW)
+        print(f"  {st} {paint(i.name, BOLD)}  " + paint(", ".join(i.points("run")) or "—", DIM))
+    print(rule)
+    print(ui("plc_info_next", entry=cli.entry(), code=code.name))
+    return 0
+
+
 SUBCOMMANDS = {
     "list": (cmd_list, "plc_usage_list"),
+    "info": (cmd_info, "plc_usage_info"),
     "schema": (cmd_schema, "plc_usage_schema"),
     "setup": (cmd_setup, "plc_usage_setup"),
     "update": (cmd_update, "plc_usage_update"),
@@ -1843,7 +2134,8 @@ SUBCOMMANDS = {
     "enable": (lambda a: _toggle(a, True), "plc_usage_enable"),
     "disable": (lambda a: _toggle(a, False), "plc_usage_disable"),
     "rename": (cmd_rename, "plc_usage_rename"),
-    "delete": (cmd_delete, "plc_usage_delete"),
+    "unset": (cmd_unset, "plc_usage_unset"),
+    "migrate": (cmd_migrate, "plc_usage_migrate"),
 }
 
 
@@ -1865,6 +2157,9 @@ def _plugin(args):
         print(ui("plc_unknown", name=sub, entry=cli.entry()), file=sys.stderr)
         return 2
     try:
+        legacy = pl.legacy_message(_root())
+        if legacy and sub not in ("migrate", "schema", "list", "info") and not any(x in ("-h", "--help") for x in rest):
+            raise Stop(legacy)
         return SUBCOMMANDS[sub][0](rest) or 0
     except Stop as e:
         sys.stdout.flush()

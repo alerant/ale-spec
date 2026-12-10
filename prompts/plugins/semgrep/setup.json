@@ -3,6 +3,7 @@
   "questions": [
     {
       "id": "runtime",
+      "advanced": true,
       "type": "enum",
       "choices": [
         "auto",
@@ -12,11 +13,13 @@
     },
     {
       "id": "config",
+      "advanced": true,
       "type": "list",
       "required": true
     },
     {
       "id": "threshold",
+      "advanced": true,
       "type": "enum",
       "choices": [
         "critical",
@@ -28,6 +31,7 @@
     },
     {
       "id": "exclude",
+      "advanced": true,
       "type": "list"
     },
     {

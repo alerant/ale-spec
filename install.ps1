@@ -248,7 +248,66 @@ function Show-Welcome {
 }
 
 # ── 1. lépés: Projekt mappa bekérése ────────────────────────────────────────
-function Ask-ProjectPath {
+# A mappa bekérése terminálon, Esc-kel: a `Read-Host` az Esc-et nem adja vissza, ezért a sort itt
+# állítjuk össze billentyűnként — betű, Backspace, Tab (mappa-kiegészítés; a második Tab kiírja a
+# lehetőségeket), Enter. Visszaad: a beírt sor, vagy `$null` az Esc-re (vissza az előző képernyőre).
+function Read-PathLine([string]$Prompt) {
+    $e = [char]27
+    $sep = [System.IO.Path]::DirectorySeparatorChar
+    $cmp = [StringComparison]::Ordinal
+    if ($PSVersionTable.PSEdition -eq "Desktop" -or $IsWindows) { $cmp = [StringComparison]::OrdinalIgnoreCase }
+    Write-Host -NoNewline $Prompt
+    $buf = ""; $tabs = 0
+    while ($true) {
+        $k = [Console]::ReadKey($true)
+        if ($k.Key -ne [ConsoleKey]::Tab) { $tabs = 0 }
+        if ($k.Key -eq [ConsoleKey]::Escape) { Write-Host ""; return $null }
+        if ($k.Key -eq [ConsoleKey]::Enter) { Write-Host ""; return $buf }
+        if ($k.Key -eq [ConsoleKey]::Backspace) {
+            if ($buf.Length -gt 0) { $buf = $buf.Substring(0, $buf.Length - 1); Write-Host -NoNewline "`b `b" }
+            continue
+        }
+        if ($k.Key -eq [ConsoleKey]::Tab) {
+            $tabs++
+            $cut = [Math]::Max($buf.LastIndexOf('/'), $buf.LastIndexOf('\'))
+            $parent = ""; $leaf = $buf
+            if ($cut -ge 0) { $parent = $buf.Substring(0, $cut + 1); $leaf = $buf.Substring($cut + 1) }
+            $base = $parent
+            if ($base -like "~*") { $base = $HOME + $base.Substring(1) }
+            if ([string]::IsNullOrEmpty($base)) { $base = "." }
+            $names = @(Get-ChildItem -LiteralPath $base -Directory -Force -ErrorAction SilentlyContinue |
+                       Where-Object { $_.Name.StartsWith($leaf, $cmp) } | ForEach-Object { $_.Name } | Sort-Object)
+            if ($names.Count -eq 0) { continue }
+            if ($names.Count -eq 1) {
+                $common = $names[0] + $sep
+            } else {
+                $common = $names[0]
+                foreach ($n in $names) {
+                    while (-not $n.StartsWith($common, $cmp)) { $common = $common.Substring(0, $common.Length - 1) }
+                }
+            }
+            if ($common.Length -gt $leaf.Length) {
+                $buf = $parent + $common; $tabs = 0
+            } elseif ($tabs -ge 2) {
+                Write-Host ""
+                $names | Select-Object -First 40 | ForEach-Object { Write-Host "    $_$sep" }
+                if ($names.Count -gt 40) { Write-Host "    ... ($($names.Count))" }
+                $tabs = 0
+            }
+            Write-Host -NoNewline "`r$e[K$Prompt$buf"
+            continue
+        }
+        $c = $k.KeyChar
+        if ($c -ne [char]0 -and -not [char]::IsControl($c)) { $buf += $c; Write-Host -NoNewline $c }
+    }
+}
+
+# A `-Back`: a 0. lepes menujebol (vagy a 3-as pont fajarol) jottunk - terminalon az Esc oda visszalep
+# (`$script:PATH_RESULT = "back"`); kulonben a kerdes csak ervenyes mappaval ter vissza ("ok").
+$PATH_RESULT = ""
+function Ask-ProjectPath([switch]$Back) {
+    $script:PATH_RESULT = "ok"
+    $esc = $Back -and -not [Console]::IsInputRedirected -and -not [Console]::IsOutputRedirected
     Write-Step "Step 1: Project folder"
     Write-Host ""
     Write-Host "  ${GRAY}Enter the root folder of the target project."
@@ -270,11 +329,20 @@ function Ask-ProjectPath {
         }
     }
 
+    if ($esc) {
+        Write-Host "  ${GRAY}${BOLD}Esc${RESET}${GRAY} = back to the previous screen.${RESET}"
+        Write-Host ""
+    }
     while ($true) {
-        Write-Host -NoNewline "  ${MAGENTA}❯${RESET} Project folder: "
-        $project_path = Read-Host
-        # a bemenet vége (átirányított bemenet): nem kérdez a végtelenségig
-        if ($null -eq $project_path) { Write-Host ""; Write-Error "No input - cancelled."; exit 1 }
+        if ($esc) {
+            $project_path = Read-PathLine "  ${MAGENTA}❯${RESET} Project folder: "
+            if ($null -eq $project_path) { $script:PATH_RESULT = "back"; return }
+        } else {
+            Write-Host -NoNewline "  ${MAGENTA}❯${RESET} Project folder: "
+            $project_path = Read-Host
+            # a bemenet vége (átirányított bemenet): nem kérdez a végtelenségig
+            if ($null -eq $project_path) { Write-Host ""; Write-Error "No input - cancelled."; exit 1 }
+        }
 
         # Üres bevitel = a legutóbbi telepítési hely elfogadása
         if ([string]::IsNullOrWhiteSpace($project_path) -and -not [string]::IsNullOrWhiteSpace($last_path)) {
@@ -407,11 +475,28 @@ function Show-Frame([string[]]$Lines) {
     }
 }
 
+# A fa elhagyása: a kurzor vissza; visszalépéskor (Esc / b) a fa képe letörölve, hogy az 1/2/3 kérdés
+# tiszta képernyőn álljon, ne a fa alatt.
+# Visszalepes egy kerdesrol: a kepernyo letorolve, felul a logo.
+function Clear-Back {
+    if (-not [Console]::IsOutputRedirected) { $e = [char]27; [Console]::Write("$e[H$e[2J$e[3J") }
+    Show-Logo
+}
+
+function Exit-Tree {
+    if ([Console]::IsOutputRedirected) { return }
+    $e = [char]27
+    if ($script:TREE_RESULT -eq "back") { [Console]::Write("$e[?25h$e[H$e[2J$e[3J") }
+    else { [Console]::Write("$e[?25h`n") }
+}
+
 # A 2-es pont: a pipálós fa. Enter: indítás; Esc / b: vissza az 1/2/3 kérdésre; q: kilépés.
-function Invoke-TreeUpdate {
+# A `$preset` (ha van) a kezdő jelölés: a gyakorló módos kérdésre adott „nem” után a pipák megmaradnak.
+function Invoke-TreeUpdate([string]$preset = "") {
     $rows = Invoke-History @("rows", $SCRIPT_DIR, "--mode", "update")
     $total = [int](Get-HistoryField $rows "ROWS" "n")
     $marked = Get-HistoryField $rows "ROWS" "marked"
+    if ($preset) { $marked = $preset }
     $cursor = 1; $msg = ""; $e = [char]27
     if (-not [Console]::IsOutputRedirected) { [Console]::Write("$e[?25l$e[H$e[2J") }
     try {
@@ -444,8 +529,32 @@ function Invoke-TreeUpdate {
             }
         }
     } finally {
-        if (-not [Console]::IsOutputRedirected) { [Console]::Write("$e[?25h`n") }
+        Exit-Tree
     }
+}
+
+# A 3-as pont fájának teteje gyakorló módban: ami itt újratelepül, gyakorló lesz.
+function Get-TrainingTreeBanner {
+    if (-not $script:TRAINING_MODE) { return @() }
+    return @("  ${RED}${BOLD}TRAINING MODE (-TrainingMode) - whatever you reinstall here becomes a training installation.${RESET}",
+             "  ${RED}Do not use it in production.${RESET}", "")
+}
+
+# A 2-es pont indítása előtt: ha a kipipáltak közt gyakorló módú ágens van, figyelmeztet, hogy az
+# gyakorló marad (a tömeges frissítés a saját beállításait tartja), és rákérdez. $true: indulhat, $false: vissza a fára.
+function Confirm-TrainingKept([string]$marked) {
+    $list = @(Invoke-History @("training", $SCRIPT_DIR, "--marked=$marked") | Where-Object { $_ -like "TRAINING *" } |
+              ForEach-Object { "$_" -replace '^TRAINING ', '' })
+    if ($list.Count -eq 0) { return $true }
+    Write-Host ""
+    Write-Host "  ${RED}${BOLD}At least one ticked agent is in TRAINING MODE, and it stays in training mode after the update:${RESET}"
+    foreach ($line in $list) { Write-Host "    ${RED}- $line${RESET}" }
+    Write-Host "  ${GRAY}To install it normally, choose option 3 (without -TrainingMode).${RESET}"
+    Write-Host ""
+    Write-Host -NoNewline "    ${YELLOW}?${RESET} Start the update anyway? [${BOLD}y${RESET}/${BOLD}n${RESET}, n = back to the tree]: "
+    if ([Console]::IsInputRedirected) { $answer = [Console]::In.ReadLine(); Write-Host "$answer" } else { $answer = Read-Host }
+    if ($null -eq $answer) { Write-Host ""; Write-Error "No input - cancelled."; exit 1 }
+    return ("$answer".Trim().ToLower() -in @("y", "yes", "i", "igen"))
 }
 
 # A 3-as pont: ugyanaz a fa pipák nélkül; egy ágens, vagy az utolsó sor („megadom az útvonalat”).
@@ -457,6 +566,7 @@ function Invoke-TreeSelect {
     try {
         while ($true) {
             $lines = @("", "  ${BLUE}▸${RESET} ${BOLD}Option 3: reinstall one project with new settings${RESET}", "")
+            $lines += Get-TrainingTreeBanner
             $lines += "  ${GRAY}Choose an agent: every question of the installation offers its current setting.${RESET}"
             $lines += ""
             $lines += Invoke-History @("draw", $SCRIPT_DIR, "--mode", "select", "--cursor", "$cursor")
@@ -480,7 +590,7 @@ function Invoke-TreeSelect {
             }
         }
     } finally {
-        if (-not [Console]::IsOutputRedirected) { [Console]::Write("$e[?25h`n") }
+        Exit-Tree
     }
 }
 
@@ -522,18 +632,41 @@ function Invoke-OpeningMenu {
         Write-Step "Step 0: ale-spec is already installed on this machine"
         Write-Host ""
         Write-Host "  ${CYAN}1)${RESET} install into a new project ${GRAY}[default]${RESET}"
-        Write-Host "  ${CYAN}2)${RESET} update the existing installations in bulk ${GRAY}(settings unchanged)${RESET}"
+        # Gyakorló módban a 2-es pont szürke és nem választható: a tömeges frissítés a saját beállításokat tartja.
+        if ($script:TRAINING_MODE) {
+            Write-Host "  ${GRAY}2) update the existing installations in bulk (not available in training mode)${RESET}"
+        } else {
+            Write-Host "  ${CYAN}2)${RESET} update the existing installations in bulk ${GRAY}(settings unchanged)${RESET}"
+        }
         Write-Host "  ${CYAN}3)${RESET} reinstall one project with new settings"
         Write-Host ""
-        Write-Host -NoNewline "  ${MAGENTA}>${RESET} Choice [1-3, Enter = 1]: "
+        $choices = if ($script:TRAINING_MODE) { "1 or 3" } else { "1-3" }
+        Write-Host -NoNewline "  ${MAGENTA}>${RESET} Choice [$choices, Enter = 1, ${BOLD}q${RESET} = quit]: "
         # átirányított bemenetnél a sor a közös olvasóból: a bemenet végén `$null` (a `Read-Host` ott üres sort adna)
         if ([Console]::IsInputRedirected) { $choice = [Console]::In.ReadLine(); Write-Host "$choice" } else { $choice = Read-Host }
         if ($null -eq $choice) { Write-Host ""; Write-Error "No input - cancelled."; exit 1 }
         $choice = "$choice".Trim()
-        if ($choice -eq "" -or $choice -eq "1") { return }
+        if ($choice -eq "" -or $choice -eq "1") {
+            # a mappa mar itt: az Esc a menure lep vissza (tiszta kepernyovel)
+            if (-not [string]::IsNullOrWhiteSpace($script:PROJECT_PATH)) { return }
+            Ask-ProjectPath -Back
+            if ($script:PATH_RESULT -eq "ok") { return }
+            Clear-Back
+            continue
+        }
         if ($choice -eq "q" -or $choice -eq "Q") { Write-Info "Cancelled - nothing was installed."; exit 0 }
+        if ($choice -eq "2" -and $script:TRAINING_MODE) {
+            Write-Warn "Option 2 is not available in training mode - choose 1 or 3."
+            continue
+        }
         if ($choice -eq "2") {
-            Invoke-TreeUpdate
+            $preset = ""
+            while ($true) {
+                Invoke-TreeUpdate $preset
+                if ($script:TREE_RESULT -ne "start") { break }
+                if (Confirm-TrainingKept $script:TREE_MARKED) { break }
+                $preset = $script:TREE_MARKED
+            }
             if ($script:TREE_RESULT -eq "back") { continue }
             if ($script:TREE_RESULT -eq "quit") { Write-Info "Cancelled - nothing was installed."; exit 0 }
             Write-Step "Updating the installations"
@@ -543,13 +676,21 @@ function Invoke-OpeningMenu {
             exit $script:HISTORY_RC
         }
         if ($choice -eq "3") {
-            Invoke-TreeSelect
-            if ($script:TREE_RESULT -eq "back") { continue }
-            if ($script:TREE_RESULT -eq "quit") { Write-Info "Cancelled - nothing was installed."; exit 0 }
-            Set-PickedAgent $script:TREE_MARKED
-            return
+            $again = $true
+            while ($again) {
+                Invoke-TreeSelect
+                if ($script:TREE_RESULT -eq "back") { break }
+                if ($script:TREE_RESULT -eq "quit") { Write-Info "Cancelled - nothing was installed."; exit 0 }
+                Set-PickedAgent $script:TREE_MARKED
+                if (-not [string]::IsNullOrWhiteSpace($script:PROJECT_PATH)) { return }
+                # a "nincs a listan" sor: a mappa kezzel; az Esc vissza a fara
+                Ask-ProjectPath -Back
+                if ($script:PATH_RESULT -eq "ok") { return }
+                $script:PATH_NO_DEFAULT = $false
+            }
+            continue
         }
-        Write-Warn "Please choose 1, 2 or 3."
+        Write-Warn "Please choose $choices, or q to quit."
     }
 }
 

@@ -38,6 +38,7 @@ class FakeConfluence:
         self.moves, self.put_parent = [], []
         self.signed_in = signed_in
         self.design = {DESIGN_ID: {"title": "LLD", "version": 3, "storage": STORAGE}}
+        self.searches = []
         self.fail_post_title, self.fail_all, self.target_code = fail_post_title, fail_all, target_code
         self.srv = FakeServer(self.reply)
         self.url = self.srv.url
@@ -54,6 +55,12 @@ class FakeConfluence:
         body = json.loads(b) if b else {}
         if self.fail_all and m == self.fail_all:
             return 500, {"message": "boom"}
+        if path == "/wiki/rest/api/search" and m == "GET":
+            # the brainstorm's CQL search: every design page, the excerpt with the highlight markers
+            self.searches.append(q.get("cql"))
+            hits = [{"content": {"id": i, "type": "page", "title": d["title"]},
+                     "excerpt": f"the @@@hl@@@{d['title']}@@@endhl@@@ page"} for i, d in self.design.items()]
+            return 200, {"results": hits[:int(q.get("limit") or 25)]}
         if path == "/wiki/rest/api/user/current" and m == "GET":
             return (200, {"type": "known", "accountId": "a1"}) if self.signed_in else (403, {"message": "anonymous"})
         if path == f"/wiki/api/v2/folders/{ROOT}" and m == "GET":
@@ -603,7 +610,7 @@ def _design_error_cases(ctx):
         expect(r, 1, "FAIL_FATAL", "role must be design-input", problems=problems, label="no role")
         root = _di_proj(ctx, "die2", url, run=[("after_doc_sync", 50)])
         r = _point(ctx, root, "after_doc_sync")
-        expect(r, 2, "FAIL_FATAL", "the design-input role runs at project_setup_sources, cycle_open_sources", "belongs to the doc-sync role",
+        expect(r, 2, "FAIL_FATAL", "the design-input role runs at brainstorm_sources, project_setup_sources, cycle_open_sources", "belongs to the doc-sync role",
                problems=problems, label="design-input on after_doc_sync")
         root = _proj(ctx, "die3", conf.target())
         _instance(root, INST, "confluence-docbridge", run=[("spec_sources", 20)],
@@ -650,6 +657,60 @@ def _design_error_cases(ctx):
     return done(ctx, problems)
 
 
+def _brainstorm_cases(ctx):
+    """The question anchor `brainstorm_sources` of the `design-input` role: a question without a page URL is a CQL
+    full-text search (`type = page AND text ~ "<question>"`, at most `search_limit` pages), each page read into
+    `pages/<NN>-<id>.md` under `.as-brainstorm/plugins/`, `search.md` lists them with the excerpt (without the
+    highlight markers); a page URL in the question is read without a search; `cql:` passes the CQL as it is; no
+    secret → `SKIPPED` without a call; nothing is ever written into Confluence."""
+    problems = []
+    point = "brainstorm_sources"
+    conf = FakeConfluence()
+    conf.design["5046274"] = {"title": "Time API", "version": 7, "storage": "<p>GET /time</p>"}
+
+    def ask(root, query):
+        return _run(ctx, root, "--point", point, "--query", query, "--no-model")
+
+    def out_of(root):
+        found = sorted(root.glob(f".as-brainstorm/plugins/{point}/run-*/{INST_DI}/result.json"))
+        return found[-1].parent if found else None
+
+    try:
+        root = _di_proj(ctx, "bs1", conf.target("pages", DESIGN_ID) + "/LLD", run=[(point, 20)] + list(DI_POINTS))
+        expect(ask(root, 'time "service"'), 0, f"{INST_DI} (confluence-docbridge, command): PASS — read 2 Confluence page(s)",
+               problems=problems, label="search")
+        if conf.searches != ['type = page AND text ~ "time service"']:
+            problems.append(f"search: the CQL {conf.searches}")
+        out = out_of(root)
+        listing = (out / "search.md").read_text(encoding="utf-8") if out and (out / "search.md").is_file() else ""
+        if 'search: `type = page AND text ~ "time service"`' not in listing or "| Time API |" not in listing \
+                or "the LLD page" not in listing or "@@@" in listing:
+            problems.append(f"search.md: {listing[:300]!r}")
+        page = out / "pages" / f"02-5046274.md" if out else None
+        if not page or not page.is_file() or "GET /time" not in page.read_text(encoding="utf-8"):
+            problems.append("the second page's text is not in pages/02-5046274.md")
+        conf.searches.clear()
+        expect(ask(root, "what does " + conf.target("pages", "5046274") + "/Time-API say"), 0,
+               "PASS — read 1 Confluence page(s): 'Time API'", problems=problems, label="page URL")
+        if conf.searches:
+            problems.append(f"page URL: a search was made {conf.searches}")
+        expect(ask(root, "cql: space = DT AND title ~ LLD"), 0, "PASS", problems=problems, label="cql")
+        if conf.searches != ["space = DT AND title ~ LLD"]:
+            problems.append(f"cql: the CQL {conf.searches}")
+        if conf.writes():
+            problems.append(f"it wrote into Confluence {conf.writes()}")
+        root = _di_proj(ctx, "bs2", conf.target("pages", DESIGN_ID) + "/LLD", run=[(point, 20)], search_limit=1)
+        expect(ask(root, "time"), 0, "PASS — read 1 Confluence page(s): 'LLD'", problems=problems, label="search_limit")
+        root = _di_proj(ctx, "bs3", conf.target("pages", DESIGN_ID) + "/LLD", secrets=False, run=[(point, 20)])
+        n = len(conf.srv.requests)
+        expect(ask(root, "time"), 0, "SKIPPED", "is not set", problems=problems, label="no secret")
+        if len(conf.srv.requests) != n:
+            problems.append("no secret: the plugin called Confluence")
+    finally:
+        conf.close()
+    return done(ctx, problems)
+
+
 CASES = [
     ("confluence-docbridge/publish", _publish_cases),
     ("confluence-docbridge/parts", _parts_cases),
@@ -658,4 +719,5 @@ CASES = [
     ("confluence-docbridge/design-input", _design_cases),
     ("confluence-docbridge/design-input-list", _design_list_cases),
     ("confluence-docbridge/design-input-errors", _design_error_cases),
+    ("confluence-docbridge/brainstorm-question", _brainstorm_cases),
 ]

@@ -65,7 +65,7 @@ def _code(base, name, typ="command", defaults=None, run=PROBE_RUN, contract=1, e
 
 
 def _instance(root, name, code, run=(), teardown=(), settings=None, enabled=True, timeout=None, on_fatal=None):
-    d = root / ".alespec-plugins" / name
+    d = root / ".alespec-plugins" / "instance" / name
     d.mkdir(parents=True, exist_ok=True)
     cfg = {"plugin": code, "enabled": enabled,
            "run": [{"point": p, "priority": pr} for p, pr in run],
@@ -326,7 +326,7 @@ def _catalog(ctx):
     r = _run(ctx, root, codes, "--preflight")
     expect(r, 2, "after_validte", problems=problems, label="--preflight")
     r = _run(ctx, root, codes, "list", script="plugin_loader.py")
-    expect(r, 0, "hibás pont (after_validate?)", "kikapcsolva", "a kód hiányzik: `semgrep`",
+    expect(r, 0, "hibás pont", "after_validte (after_validate?)", "kikapcsolva", "a kód hiányzik: `semgrep`",
            "érvénytelen példánynév: `Rossz_Nev`", problems=problems, label="plugin tree")
     if "még nem fut" in r.stdout:
         problems.append("the plugin tree still shows the \"not running\" marker")
@@ -335,8 +335,8 @@ def _catalog(ctx):
         problems.append("at the bottom of the plugin tree there is no install-plugin guide with the project's path")
     r = _run(ctx, root, codes, "catalog", script="plugin_loader.py")
     rows = [ln.split("\t") for ln in r.stdout.splitlines() if ln.strip()]
-    if len(rows) != 39 or any(len(row) != 3 or row[2] != "✓" for row in rows):
-        problems.append(f"the `catalog`: not all 39 points ✓ ({len(rows)} rows)")
+    if len(rows) != 40 or any(len(row) != 3 or row[2] != "✓" for row in rows):
+        problems.append(f"the `catalog`: not all 40 points ✓ ({len(rows)} rows)")
     for src in ("spec_sources", "plan_code_sources", "plan_test_sources"):
         if not any(len(row) == 3 and row[1] == src and row[2] == "✓" for row in rows):
             problems.append(f"the `catalog` lacks (✓) `{src}`")
@@ -382,10 +382,10 @@ def _settings_defaults(ctx):
     root, codes = _project(ctx)
     _code(codes, "probe", defaults={"plugin_settings": {"message": "from defaults"}})
     _instance(root, "01-p", "probe", run=[("validate_scan", 10)])
-    before = (root / ".alespec-plugins/01-p/config.json").read_text(encoding="utf-8")
+    before = (root / ".alespec-plugins/instance/01-p/config.json").read_text(encoding="utf-8")
     r = _run(ctx, root, codes, "--point", "validate_scan", "--round-dir", ROUND)
     expect(r, 0, "PASS — from defaults", problems=problems, label="default")
-    if (root / ".alespec-plugins/01-p/config.json").read_text(encoding="utf-8") != before:
+    if (root / ".alespec-plugins/instance/01-p/config.json").read_text(encoding="utf-8") != before:
         problems.append("the config changed")
     _code(codes, "probe", defaults={"plugin_settings": {"need": None}})
     r = _run(ctx, root, codes, "--check", "01-p")
@@ -612,7 +612,7 @@ def _deploy_attempts(ctx):
 
 # ── the points in the installed skills ──────────────────────────────────────────
 
-SKILL_OF_PHASE = {"project_setup": "00-project-setup", "cycle_open": "01-add-cycles", "spec": "02-write-spec", "plan_code": "03a-write-code-plan",
+SKILL_OF_PHASE = {"brainstorm": "brainstorm", "project_setup": "00-project-setup", "cycle_open": "01-add-cycles", "spec": "02-write-spec", "plan_code": "03a-write-code-plan",
                   "plan_test": "03b-write-test-plan", "tasks": "04-write-tasks", "analyze": "05-analyze",
                   "implement": "06-implement", "validate": "07-validate", "doc_sync": "08-doc-sync",
                   "merge_deploy_test": "09-merge-deploy-test", "create_pr": "09a-create-pr", "merge": "09b-merge",
@@ -1113,6 +1113,38 @@ def _src_setup_point(ctx):
     return done(ctx, problems)
 
 
+def _question_point(ctx):
+    """The question anchor `brainstorm_sources` (`/as-brainstorm`): `--query` is required there and refused
+    elsewhere; without a cycle, the folder is `.as-brainstorm/plugins/brainstorm_sources/run-NN/<instance>/`, the
+    input carries `point.query` and no `cycle`; every call is a new `run-NN/`; a `FAIL_FATAL` only warns (`exit 0`);
+    with no instance bound the call is `exit 0` too."""
+    problems = []
+    point = "brainstorm_sources"
+    root, codes = _project(ctx, name="question-point")
+    expect(_run(ctx, root, codes, "--point", point), 2, "--query", problems=problems, label="no --query")
+    expect(_run(ctx, root, codes, "--point", point, "--query", "x"), 0, "nincs bekötött", problems=problems,
+           label="none bound")
+    expect(_run(ctx, root, codes, "--point", "after_spec", "--cycle-dir", CYCLE, "--query", "x"), 2,
+           "brainstorm_sources", problems=problems, label="--query elsewhere")
+    _instance(root, "01-conf", "probe", run=[(point, 20)])
+    _instance(root, "02-down", "probe", run=[(point, 30)], settings={"status": "FAIL_FATAL"})
+    r = _run(ctx, root, codes, "--point", point, "--query", "cert renewal")
+    expect(r, 0, "01-conf (probe, command): PASS", "02-down", "figyelmeztetés", problems=problems,
+           label="question, one failing")
+    base = root / ".as-brainstorm" / "plugins" / point
+    expect(_run(ctx, root, codes, "--point", point, "--query", "AD-12"), 0, problems=problems, label="second question")
+    for run, query in (("run-02", "cert renewal"), ("run-03", "AD-12")):
+        inp = base / run / "01-conf" / "input.json"
+        if not inp.is_file():
+            problems.append(f"no `.as-brainstorm/plugins/brainstorm_sources/{run}/01-conf/input.json`")
+            continue
+        data = json.loads(inp.read_text(encoding="utf-8"))
+        pt = data.get("point") or {}
+        if "cycle" in data or pt.get("phase") != "brainstorm" or pt.get("query") != query:
+            problems.append(f"{run}: the input: cycle={data.get('cycle')!r}, point={pt!r}")
+    return done(ctx, problems)
+
+
 def _warnings(ctx):
     """E5b — the response's `warnings` field: with `PASS` and `SKIPPED` too a `⚠ <instance>: <text>` line, and
     in `plugin-run-summary.json`; a response without `warnings` runs as today; a non-list `warnings` is an
@@ -1215,6 +1247,30 @@ def _skip_in_ci_model(ctx):
     _instance(root, "01-review", "mcp", run=[("validate_scan", 10)], settings={"skip_in_ci": False})
     r = _run(ctx, root, codes, "--point", "validate_scan", "--round-dir", ROUND, env={"CI": "true"})
     expect(r, 3, problems=problems, label="CI, skip_in_ci: false")
+    return done(ctx, problems)
+
+
+def _training_qf_model_skip(ctx):
+    """In a training installation a quick-flow cycle (`spec-plan.md`, no `plan.md`) runs only the `command`
+    instances of `validate_scan`: an `mcp` instance is `SKIPPED` without a model call (no `exit 3`); the same
+    instance in a full-flow cycle (`plan.md`) still asks for the call."""
+    from .t0scripts import _ta_tools
+    problems = []
+    tools = _ta_tools(ctx, True)
+    for name, files, code in (("qf", ("spec-plan.md",), 0), ("full", ("spec-plan.md", "plan.md"), 3)):
+        root, codes = _project(ctx, name=name)
+        for f in files:
+            (root / "specs" / "cycle-01-x" / f).write_text("# x\n", encoding="utf-8")
+        _code(codes, "mcp", typ="mcp")
+        _instance(root, "01-review", "mcp", run=[("validate_scan", 10)])
+        full = dict(os.environ, **GIT_ENV)
+        for k in CI_ENV_KEYS:
+            full.pop(k, None)
+        full["AS_PLUGIN_CODE_DIR"] = str(codes)
+        r = ctx.run([sys.executable, str(tools / "plugin-run.py"), "--point", "validate_scan", "--round-dir", ROUND],
+                    cwd=root, env=full, stdin_devnull=True, timeout=120)
+        expect(r, code, *(("01-review (mcp, mcp): SKIPPED",) if code == 0 else ()), problems=problems,
+               label=f"training, {name} cycle")
     return done(ctx, problems)
 
 
@@ -1448,10 +1504,12 @@ CASES = [
     ("analyze-gate-check/src1-two-instances-retry", _src1_two_instances_retry),
     ("plugin-run/source-point-new-anchors", _src_new_anchors),
     ("plugin-run/source-point-project-setup", _src_setup_point),
+    ("plugin-run/question-point-brainstorm", _question_point),
     ("plugin-run/secret-identifier", _secret_identifier),
     ("plugin-run/warnings", _warnings),
     ("plugin-run/on-fatal-ask", _on_fatal_ask),
     ("plugin-run/skip-in-ci-model", _skip_in_ci_model),
+    ("plugin-run/training-quick-flow-model-skip", _training_qf_model_skip),
     ("training-round/user-decision-skip", _training_user_skip),
     ("analyze-gate-check/src1-roadmap", _src1_roadmap),
     ("validate-gate-check/src1-implement-sources", _src1_implement),    ("doc-parsers/cycle-sources", _cycle_sources_reader),    ("doc-parsers/reference-pointers", _reference_pointers),

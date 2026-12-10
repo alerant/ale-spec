@@ -1,11 +1,11 @@
 {
-  "intro": "Példányonként egy Jira-művelet (olvasás, komment vagy léptetés), az ág nevében álló jegyen, vagy a ciklus cycle-sources.md-jében felsorolt jegyeken. A sikertelen hívás SKIPPED az okkal; fázist soha nem állít meg.",
+  "intro": "Példányonként egy Jira-művelet (olvasás, komment vagy léptetés), az ág nevében álló jegyen, vagy a ciklus cycle-sources.md-jében felsorolt jegyeken; az olvasó példány az /as-brainstorm kérdéseire is válaszol (a kérdésben megnevezett jegyekkel vagy JQL-kereséssel). A sikertelen hívás SKIPPED az okkal; fázist soha nem állít meg.",
   "fanout": {
     "label": "A Jira szerepe",
     "help": "A Jira csak a ciklusok forrása, vagy a jegyek kövessék is a ciklust? Ajánlott, ha a csapat Jira-táblán követi a munkáját: a forrás és a léptetés — három példány: olvasás, léptetés a fázisokkal, és Done a merge után (ugyanaz a szerver és ugyanazok a titok-nevek).",
     "choices": {
       "follow": "a forrás, és a jegyek követik a ciklust (három példány)",
-      "source": "csak a ciklusok forrása (egy olvasó példány)",
+      "source": "csak a ciklusok és a brainstorm kérdéseinek forrása (egy olvasó példány)",
       "custom": "egy példány választott művelettel (pl. komment)"
     }
   },
@@ -73,7 +73,7 @@
     },
     "@run": {
       "label": "Hová kötöd",
-      "help": "Térképnél a sorai pontjai. Különben pl. after_create_pr, after_merge (a központi CI-ben a PR-kör zárása: a merge-höz kötött példány skip_in_ci-t kap), olvasásnál cycle_open_sources / spec_sources."
+      "help": "Térképnél a sorai pontjai. Különben pl. after_create_pr, after_merge (a központi CI-ben a PR-kör zárása: a merge-höz kötött példány skip_in_ci-t kap), olvasásnál brainstorm_sources / cycle_open_sources / spec_sources."
     },
     "text": {
       "label": "A komment szövege",
@@ -82,6 +82,10 @@
     "fields": {
       "label": "Olvasott mezők",
       "help": "Alap: summary,status,issuetype,priority,assignee,reporter,labels,description."
+    },
+    "search_limit": {
+      "label": "Jegy kérdésenként",
+      "help": "Legfeljebb ennyi jegyet olvas el egy /as-brainstorm kérdés keresése (1–50, alap 10)."
     },
     "skip_issue_types": {
       "label": "Kihagyott jegytípusok",

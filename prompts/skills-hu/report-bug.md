@@ -162,7 +162,7 @@ A kérdésben a súlyosság is látszik: ebből dönti el a felhasználó, megé
    ```
 
    A script csak a `suspended.md`-t commitolja (`cycle-NN: suspended (report-bug)`). Amíg a `suspended.md` a mappában áll, a fázis-skillek **megállnak** (a `context-check` közös szabálya), és a `cycle-status` „felfüggesztve”-t mutat.
-3. **A friss fő branch:** `git switch main` + `git pull --ff-only` (remote nélkül a `pull` kimarad; a `main` helyére a `conventions.md` `<field:f_main_branch>` mezője kerül).
+3. **A friss fő branch:** `git switch main` + `python3 <platform-scripts-mappa>/git-preflight.py --pull` (visszaírja a helyi titokfájlt, ha a pull törölné; remote nélkül nincs mit behúzni; a `main` helyére a `conventions.md` `<field:f_main_branch>` mezője kerül).
 4. **A név** — a számot és a mappanevet a script adja (lent, 5. pont); a névben a `bugfix` szó áll, a javított ciklus(ok) száma **nem** (a hiba több ciklusból is eredhet — hogy melyikből, azt a hibajegy **Érintett ciklus** mezője mondja):
    - a futó (vagy felfüggesztett) ciklus **elé**: `cycle-NN.M_bugfix_<slug>` — `NN` a futó ciklus előtti, legnagyobb elkezdett egész szám, `M` rajta a következő szabad alsorszám (futó 13 mellett `cycle-12.1_bugfix_<slug>`, utána `12.2`; a futó `01` előtt `00.1`); **a szám jelzi, hogy a hibajavító ciklus időben megelőzi a futó ciklust**, a roadmapban a futó ciklus elé kerül, és a tervezett tételek **nem tolódnak**;
    - **futó ciklus nélkül**: `cycle-NN_bugfix_<slug>` — `NN` a következő egész szám, a tervezett tételek mögé tolódnak;

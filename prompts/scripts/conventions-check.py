@@ -28,7 +28,7 @@ Használat:
       --migrate`, az `--apply` után).
       A `7`-es formátum tételei egy régebbi `conventions.md`-ben (a `/as-project-setup frissítés`
       táblájához): a `## Statikus és biztonsági ellenőrzések` tábla minden sora egy gyári `command`
-      plugin-példány lesz az `implement_check` ponton (`.alespec-plugins/<NN>-<név>/config.json`: a
+      plugin-példány lesz az `implement_check` ponton (`.alespec-plugins/instance/<NN>-<név>/config.json`: a
       sor neve, a parancsa szó szerint — a `{round}` helyőrző `{out_dir}`-re írva —, a `priority` a
       sorok sorrendjében), a szakasz törlődik (a kimondottan üres táblánál csak ez), és a jelölő
       a mai formátumra emelkedik. Egy `plugin:` sor nem példány (a régi plugin-modell maradéka): a sor
@@ -333,7 +333,8 @@ def upgrade_items(text, plugins_dir=None):
         prefixes = suggest_prefixes([(c, g) for _i, c, g in table[1]])
         for cat, pre in prefixes.items():
             items.append({"what": "prefix", "category": cat, "new": pre or "—"})
-    if plugins_dir and (Path(plugins_dir).parent / LEGACY_INVENTORY).is_file():
+    # the instance folder is `<root>/.alespec-plugins/instance/`: the project root is two levels up
+    if plugins_dir and (Path(plugins_dir).parent.parent / LEGACY_INVENTORY).is_file():
         items.append({"what": "migrate", "path": LEGACY_INVENTORY})
     for key, _h in workdir_targets(text):
         items.append({"what": "workdir", "table": sec(key)})
@@ -351,7 +352,8 @@ def apply_upgrade(text, plan, root):
     for it in plan["items"]:
         if it["what"] != "instance":
             continue
-        d = Path(root) / PLUGINS_DIR / it["instance"]
+        import plugin_loader as pl
+        d = pl.instances_dir(root) / it["instance"]
         d.mkdir(parents=True, exist_ok=True)
         cfg = {"plugin": "command", "enabled": True,
                "run": [{"point": "implement_check", "priority": it["priority"]}], "teardown": [],
@@ -415,7 +417,8 @@ def cmd_upgrade(args):
         print(ui("cc_no_conventions", path=path), file=sys.stderr)
         return 2
     root = path.resolve().parent
-    plan = upgrade_items(text, root / PLUGINS_DIR)
+    import plugin_loader as pl
+    plan = upgrade_items(text, pl.instances_dir(root))
     if args.json and not args.apply:
         print(json.dumps(dict(plan, conventions=str(path)), ensure_ascii=False, indent=2))
         return 1 if plan["items"] else 0

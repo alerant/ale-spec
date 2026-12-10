@@ -1,0 +1,17 @@
+{"items": [
+  {"id": "MF-01", "what": "the startup-line assertion reads the version from the VERSION file instead of hard-coding 0.1.0", "files": ["src/test/java/org/example/tariffchange/order/ServiceStartupTest.java"],
+   "cause": "OK: verified — mvn -q verify -Dgroups=integration, ServiceStartupTest 2 run / 0 failed (round-06/check-log.md)"}],
+ "wontfix": [
+  {"id": "SG-01", "reason": "non-blocking comment wording"},
+  {"id": "SG-02", "reason": "outside the specified behaviour"},
+  {"id": "SG-03", "reason": "non-blocking documentation detail"},
+  {"id": "SG-04", "reason": "non-blocking documentation detail"},
+  {"id": "SG-05", "reason": "needs a spec decision"},
+  {"id": "SG-06", "reason": "the test passes reliably"},
+  {"id": "SG-07", "reason": "outside the planned scenarios"},
+  {"id": "SG-08", "reason": "plan wording only"},
+  {"id": "NH-01", "reason": "small data"},
+  {"id": "NH-02", "reason": "non-blocking refinement"},
+  {"id": "NH-03", "reason": "non-blocking refinement"},
+  {"id": "NH-04", "reason": "non-blocking refinement"},
+  {"id": "NH-05", "reason": "non-blocking refinement"}]}

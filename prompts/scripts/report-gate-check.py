@@ -447,10 +447,18 @@ def check_artifact(report_dir, rel, since=None):
     örökölt REST-napló adott hamis teltséget. `since=None` → a padló kimarad.
     """
     target = report_dir / rel
-    if not target.exists():
+    pattern = any(ch in rel for ch in "*?[")
+    if pattern:
+        # Egy glob (`target/surefire-reports/*.xml`) az illesztett fájlokat jelenti — a JUnit-futtatók
+        # tesztosztályonként egy fájlt írnak. Legalább egy, nem üres, a körben keletkezett fájl kell.
+        matched = [p for p in sorted(report_dir.glob(rel)) if p.is_file()]
+        if not matched:
+            return False, ui("rg_c114", target=target)
+    elif not target.exists():
         return False, ui("rg_c114", target=target)
-    if target.is_dir():
-        files = [p for p in target.rglob("*") if p.is_file() and p.stat().st_size > 0]
+    if pattern or target.is_dir():
+        files = ([p for p in matched if p.stat().st_size > 0] if pattern
+                 else [p for p in target.rglob("*") if p.is_file() and p.stat().st_size > 0])
         if not files:
             return False, ui("rg_c121", target=target)
         if since is not None:

@@ -26,7 +26,8 @@ the input (`input.json`), the instance's task (`instructions.md`) and where the 
 1. `input.json` — `plugin.name` (the instance), `action`, `point`, `cycle` (`id`, `dir`,
    `base_commit`, `head_commit`, `round` at `validate_scan`), `project_root`, `out_dir`
    (relative to `project_root`).
-2. The instance's task: `.alespec-plugins/<instance>/<instructions>` (the file name is
+2. The instance's task: `<instance_dir>/<instructions>` (`instance_dir` is in the input, relative to
+   `project_root`: `.alespec-plugins/instance/<instance>`; the file name is
    `plugin_settings.instructions` in the instance's `config.json`, default `instructions.md`).
 3. The prepared inputs in `<out_dir>/input/`:
    - `diff.patch` — the cycle's diff, `base_commit..head_commit`;
@@ -80,7 +81,7 @@ the input (`input.json`), the instance's task (`instructions.md`) and where the 
 Used by `./alespec plugin update <instance>` at the end of the setup; the main model does it by this
 section (no subagent call is needed). Check, without running anything:
 
-1. `.alespec-plugins/<instance>/config.json` exists and is valid JSON, with `"plugin": "agent"`.
+1. `<instance_dir>/config.json` (the input's `instance_dir`) exists and is valid JSON, with `"plugin": "agent"`.
 2. `plugin_settings.subagent` is one of `low`, `medium`, `high` (required, there is no default).
 3. The task file named by `plugin_settings.instructions` (default `instructions.md`) exists in the
    instance folder and is not empty.

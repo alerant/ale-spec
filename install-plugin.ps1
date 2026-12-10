@@ -1,7 +1,7 @@
 ﻿# -----------------------------------------------------------------------------
 # AleSpec plugin installer (Windows PowerShell)
 # A keret gyari pluginjainak kodjat (`prompts/plugins/<nev>/`) telepiti egy mar telepitett
-# projekt minden platformjara (`<platform-scripts-mappa>/plugins/<nev>/`), vagy eltavolitja.
+# projektbe (`.alespec-plugins/src/<nev>/`, minden agense kozosen), vagy eltavolitja.
 # Csak kodot: a peldanyt a projektben a `.\alespec.ps1 plugin setup <kod>` hozza letre. A logika az
 # `install-helper.py --plugin` alatt el (az `install-plugin.sh` ugyanazt hivja); ez a fajl a
 # felulet. A kiiras angol. Windows PowerShell 5.1-kompatibilis.
@@ -69,9 +69,9 @@ $HELPER = Join-Path (Join-Path (Join-Path $SCRIPT_DIR "prompts") "scripts") "ins
 function Show-Help {
     @"
 AleSpec plugin installer - installs the CODE of a factory plugin of this repository
-(prompts/plugins/<name>/) into every installed platform of a project. It never creates
+(prompts/plugins/<name>/) into a project (.alespec-plugins/src/<name>/, shared by every agent). It never creates
 an instance: instances are created, configured and switched on/off in the project with
-.\alespec.ps1 plugin (setup <code>, update, enable, disable, delete).
+.\alespec.ps1 plugin (setup <code>, update, enable, disable, unset).
 
 Usage:
   .\install-plugin.ps1 [-Path <dir>]                interactive mode
@@ -90,7 +90,7 @@ Modes:
                 source"); an up-to-date one has no box: in a terminal the
                 arrow keys (or j/k) move and Space toggles [x]; with redirected input a
                 number toggles it; a = all (install and update), Enter = continue, q = quit. After a confirmation the code goes into
-                every installed platform of the project.
+                the project (.alespec-plugins/src/, shared by every agent).
   -List         Prints the list (number, name, type, version, description, status:
                 "installed (1.0.0)", "installed (1.0.0, 1.1.0 available)", or per platform
                 "installed: claude, codex (1.0.0)") and exits.
@@ -180,7 +180,139 @@ function Resolve-Target {
     $script:PROJECT_PATH = $p
 }
 
+# Az 1. lepes terminalon: a `history` projektjei listaban (a kozos `install-helper.py --history` rajzolja,
+# `--mode project`): csak a projektmappak, agens-sorok nelkul - a plugin kodja es peldanyai a projekt minden
+# agensenek kozosek. Enter: a projekt lesz a celmappa;
+# az utolso sor: a mappa kezzel (a szoveges kerdes); q: kilepes. Visszaad: az utvonal, vagy "" (kezzel).
+function Get-HistoryLines([string[]]$HelperArgs) {
+    return @(& $script:PYTHON_EXE @script:PYTHON_PRE $HELPER --history @HelperArgs 2>$null)
+}
+
+function Select-ProjectTree {
+    $rows = Get-HistoryLines @("rows", $HISTORY_FILE, $SCRIPT_DIR, "--mode", "project")
+    $total = 0
+    foreach ($r in $rows) { if ("$r" -match '^ROWS n=(\d+)') { $total = [int]$Matches[1] } }
+    # csak a "nincs a listan" sor (nincs elo projekt) -> nincs mit valasztani, marad a szoveges kerdes
+    if ($total -le 1) { return "" }
+    $cursor = 1; $msg = ""; $e = [char]27
+    [Console]::Write("$e[?25l$e[H$e[2J")
+    try {
+        while ($true) {
+            $lines = @(Get-LogoLines)
+            $lines += @("", "  ${BLUE}▸${RESET} ${BOLD}Step 1: Project folder${RESET}", "",
+                       "  ${GRAY}Choose the project the plugin goes into (its code is shared by all its agents), or the last row to enter the folder.${RESET}", "")
+            $lines += Get-HistoryLines @("draw", $HISTORY_FILE, $SCRIPT_DIR, "--mode", "project", "--cursor", "$cursor")
+            $lines += ""
+            $lines += "  ${GRAY}${BOLD}Up/Down${RESET}${GRAY} move, ${BOLD}Enter${RESET}${GRAY} = choose, ${BOLD}q${RESET}${GRAY} = quit.${RESET}"
+            if ($msg) { $lines += "  ${YELLOW}⚠${RESET}  $msg" } else { $lines += "" }
+            # ha a kep (a logoval) magasabb a terminalnal, a regi fole iras szetcsuszna: akkor teljes torles
+            if ($lines.Count -ge [Console]::WindowHeight) {
+                [Console]::Write("$e[H$e[2J$e[3J" + ($lines -join "`n"))
+            } else {
+                [Console]::Write("$e[H" + (($lines | ForEach-Object { "$_$e[K" }) -join "`n") + "$e[J")
+            }
+            $msg = ""
+            $k = [Console]::ReadKey($true)
+            if ($k.Key -eq [ConsoleKey]::UpArrow -or $k.KeyChar -eq 'k') {
+                if ($cursor -gt 1) { $cursor-- } else { $cursor = $total }
+                continue
+            }
+            if ($k.Key -eq [ConsoleKey]::DownArrow -or $k.KeyChar -eq 'j') {
+                if ($cursor -lt $total) { $cursor++ } else { $cursor = 1 }
+                continue
+            }
+            if ($k.KeyChar -eq 'q' -or $k.KeyChar -eq 'Q') {
+                [Console]::Write("$e[?25h$e[H$e[2J"); Write-Info "Cancelled."; exit 0
+            }
+            if ($k.Key -eq [ConsoleKey]::Enter) {
+                $pick = @(Get-HistoryLines @("pick", $HISTORY_FILE, $SCRIPT_DIR, "--mode", "project", "--row", "$cursor") | Where-Object { "$_" -like "PICK *" }) | Select-Object -Last 1
+                if ("$pick" -eq "PICK none") { $msg = "Choose a project row, or the last row."; continue }
+                $path = ("$pick" -replace '^PICK path=', '') -split "`t" | Select-Object -First 1
+                return "$path"
+            }
+        }
+    } finally {
+        [Console]::Write("$e[?25h$e[H$e[2J")
+    }
+}
+
+# A mappa bekérése terminálon, Esc-kel: a `Read-Host` az Esc-et nem adja vissza, ezért a sort itt
+# állítjuk össze billentyűnként — betű, Backspace, Tab (mappa-kiegészítés; a második Tab kiírja a
+# lehetőségeket), Enter. Visszaad: a beírt sor, vagy `$null` az Esc-re (vissza az előző képernyőre).
+function Read-PathLine([string]$Prompt) {
+    $e = [char]27
+    $sep = [System.IO.Path]::DirectorySeparatorChar
+    $cmp = [StringComparison]::Ordinal
+    if ($PSVersionTable.PSEdition -eq "Desktop" -or $IsWindows) { $cmp = [StringComparison]::OrdinalIgnoreCase }
+    Write-Host -NoNewline $Prompt
+    $buf = ""; $tabs = 0
+    while ($true) {
+        $k = [Console]::ReadKey($true)
+        if ($k.Key -ne [ConsoleKey]::Tab) { $tabs = 0 }
+        if ($k.Key -eq [ConsoleKey]::Escape) { Write-Host ""; return $null }
+        if ($k.Key -eq [ConsoleKey]::Enter) { Write-Host ""; return $buf }
+        if ($k.Key -eq [ConsoleKey]::Backspace) {
+            if ($buf.Length -gt 0) { $buf = $buf.Substring(0, $buf.Length - 1); Write-Host -NoNewline "`b `b" }
+            continue
+        }
+        if ($k.Key -eq [ConsoleKey]::Tab) {
+            $tabs++
+            $cut = [Math]::Max($buf.LastIndexOf('/'), $buf.LastIndexOf('\'))
+            $parent = ""; $leaf = $buf
+            if ($cut -ge 0) { $parent = $buf.Substring(0, $cut + 1); $leaf = $buf.Substring($cut + 1) }
+            $base = $parent
+            if ($base -like "~*") { $base = $HOME + $base.Substring(1) }
+            if ([string]::IsNullOrEmpty($base)) { $base = "." }
+            $names = @(Get-ChildItem -LiteralPath $base -Directory -Force -ErrorAction SilentlyContinue |
+                       Where-Object { $_.Name.StartsWith($leaf, $cmp) } | ForEach-Object { $_.Name } | Sort-Object)
+            if ($names.Count -eq 0) { continue }
+            if ($names.Count -eq 1) {
+                $common = $names[0] + $sep
+            } else {
+                $common = $names[0]
+                foreach ($n in $names) {
+                    while (-not $n.StartsWith($common, $cmp)) { $common = $common.Substring(0, $common.Length - 1) }
+                }
+            }
+            if ($common.Length -gt $leaf.Length) {
+                $buf = $parent + $common; $tabs = 0
+            } elseif ($tabs -ge 2) {
+                Write-Host ""
+                $names | Select-Object -First 40 | ForEach-Object { Write-Host "    $_$sep" }
+                if ($names.Count -gt 40) { Write-Host "    ... ($($names.Count))" }
+                $tabs = 0
+            }
+            Write-Host -NoNewline "`r$e[K$Prompt$buf"
+            continue
+        }
+        $c = $k.KeyChar
+        if ($c -ne [char]0 -and -not [char]::IsControl($c)) { $buf += $c; Write-Host -NoNewline $c }
+    }
+}
+
+# Az 1. lepes: terminalon a fa; a "nincs a listan" sor utan a kezi megadas, ahonnan az Esc visszavisz a fara.
 function Ask-ProjectPath {
+    while ($true) {
+        $fromTree = $false
+        if (-not [Console]::IsInputRedirected -and -not [Console]::IsOutputRedirected) {
+            $rows = Get-HistoryLines @("rows", $HISTORY_FILE, $SCRIPT_DIR, "--mode", "project")
+            $picked = Select-ProjectTree
+            foreach ($r in $rows) { if ("$r" -match '^ROWS n=(\d+)' -and [int]$Matches[1] -gt 1) { $fromTree = $true } }
+            if (-not [string]::IsNullOrWhiteSpace($picked)) {
+                Show-Logo
+                $script:PROJECT_PATH = $picked
+                Write-Step "Step 1: Project folder"
+                Write-Host "  ${GRAY}Project folder: ${BOLD}${picked}${RESET}"
+                return
+            }
+            if ($fromTree) { Show-Logo }
+        }
+        if (Ask-ProjectPathText $fromTree) { return }
+    }
+}
+
+# A kezi megadas; a farol jove az Esc visszalep ($false a visszateres).
+function Ask-ProjectPathText([bool]$fromTree) {
     Write-Step "Step 1: Project folder"
     $last = Get-LastProjectPath
     if (-not [string]::IsNullOrWhiteSpace($last)) {
@@ -192,17 +324,23 @@ function Ask-ProjectPath {
             $last = ""
         }
     }
+    if ($fromTree) { Write-Host "  ${GRAY}${BOLD}Esc${RESET}${GRAY} = back to the list.${RESET}" }
     while ($true) {
-        Write-Host -NoNewline "  ${MAGENTA}❯${RESET} Project folder: "
-        $answer = Read-Host
-        if ($null -eq $answer) { Write-Host ""; Write-Err "No input - cancelled."; exit 1 }
+        if ($fromTree) {
+            $answer = Read-PathLine "  ${MAGENTA}❯${RESET} Project folder: "
+            if ($null -eq $answer) { return $false }
+        } else {
+            Write-Host -NoNewline "  ${MAGENTA}❯${RESET} Project folder: "
+            $answer = Read-Host
+            if ($null -eq $answer) { Write-Host ""; Write-Err "No input - cancelled."; exit 1 }
+        }
         if ([string]::IsNullOrWhiteSpace($answer) -and -not [string]::IsNullOrWhiteSpace($last)) { $answer = $last }
         if ($answer -like "~*") { $answer = $HOME + $answer.Substring(1) }
         if ($answer.Length -gt 1 -and ($answer.EndsWith("\") -or $answer.EndsWith("/"))) { $answer = $answer.Substring(0, $answer.Length - 1) }
         if ([string]::IsNullOrWhiteSpace($answer)) { Write-Warn "Please enter a path."; continue }
         if (-not (Test-Path $answer -PathType Container)) { Write-Warn "The folder does not exist: $answer"; continue }
         $script:PROJECT_PATH = (Resolve-Path $answer).Path
-        return
+        return $true
     }
 }
 
@@ -312,7 +450,7 @@ function Invoke-Interactive {
     }
     Write-Step "Step 3: Confirmation"
     Write-Host "  Install (code only): ${BOLD}$($picked -join ' ')${RESET}"
-    Write-Host "  Into: $($script:PROJECT_PATH) (every installed platform)"
+    Write-Host "  Into: $($script:PROJECT_PATH) (.alespec-plugins/src/, shared by every agent)"
     Write-Host -NoNewline "  ${MAGENTA}❯${RESET} Continue? [Y/n]: "
     $answer = Read-Host
     if ($null -eq $answer) { $answer = "n" }

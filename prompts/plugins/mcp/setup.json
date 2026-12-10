@@ -1,6 +1,7 @@
 {
   "schema": 1,
   "instructions_template": "# {instance} — MCP task\n\n## Task\n{task}\n\n## Arguments\nCall one of the allowed tools ({tools}) on `{server}`; take the arguments from the task above, the\n`plugin_settings` keys, the cycle's spec or a summary of `git diff <base_commit>..<head_commit>`.\n\n## Reading the reply\n- PASS when: the reply shows no problem.\n- FAIL_FIXABLE when: the reply names problems the code can fix; one item per problem.\n- FAIL_FATAL when: the tool errors, the reply cannot be read, or login / access is missing;\n  put the next step for a human into `instructions`.\n\n## Stable item id\nA lowercase slug of the problem's subject. Never a line number, timestamp or position in the reply.\n\n## In CI\n{in_ci}\n\n## Report\nSave every raw reply as `mcp-reply-<n>.md` in the out_dir and list them all in `reports`.\n",
+  "prereq_after": ["server"],
   "questions": [
     {
       "id": "file:instructions",
@@ -21,11 +22,13 @@
     },
     {
       "id": "max_calls",
+      "advanced": true,
       "type": "int",
       "min": 1
     },
     {
       "id": "check_tool",
+      "advanced": true,
       "type": "string"
     },
     {
@@ -45,6 +48,7 @@
     },
     {
       "id": "@on_fatal",
+      "advanced": true,
       "type": "enum",
       "choices": [
         "stop",
@@ -59,6 +63,7 @@
     },
     {
       "id": "skip_in_ci",
+      "advanced": true,
       "type": "bool"
     }
   ]

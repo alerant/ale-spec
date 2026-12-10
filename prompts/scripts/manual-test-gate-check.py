@@ -32,6 +32,10 @@ Amit ellenőriz:
   MG11 a csoport-fejlécek `TS-NN` hivatkozásai léteznek a `plan.md`-ben
   MG12 a csoport-fejlécek `TI-<PREFIX>-NNNN` hivatkozásai létező, nem kivezetett leltár-tételek (egy
        meglévő teszt újrahasznosítása — a csoport nem írja le újra, amit a leltár már tartalmaz)
+  MG13 kézi lépés nem futtat automatikus tesztet (`mvn test`/`verify`, `-Dtest=`, `gradle test`,
+       `pytest`, `npm test`, `npx playwright test`, `jest`, `vitest`, `go test`, `dotnet test` …): az a
+       gépi futtatás dolga (3. szekció); ami HTTP-n nem látszik, azt a csoport „Automatikusan fedi" sora
+       nevezi meg, nem egy lépés
 
 Kilépő kód: 0 = tiszta · 1 = legalább egy ✗ · 2 = használati/előfeltétel-hiba
             (nem létező ciklusmappa, hiányzó `manual-test-plan.md`, olvashatatlan
@@ -348,8 +352,22 @@ def group_lines(lines, group):
     return [(i + 1, lines[i]) for i in range(group["start"], group["end"])]
 
 
+# MG13 — egy automatikus teszt futtatása (a kézi lépés helyett a gépi futtatás dolga)
+AUTO_TEST_RE = re.compile(
+    r"(?<![\w-])(?:"
+    r"(?:mvn|mvnw|\./mvnw)\b[^|`]*?(?<![\w-])(?:test|verify|integration-test)(?![\w-])"
+    r"|-D(?:it\.)?test="
+    r"|(?:gradle|gradlew|\./gradlew)\b[^|`]*?(?<![\w-])(?:test|check|integrationTest)(?![\w-])"
+    r"|pytest|python3?\s+-m\s+(?:pytest|unittest)"
+    r"|(?:npm|yarn|pnpm)\s+(?:run\s+)?test(?![\w-])"
+    r"|npx\s+(?:playwright\s+test|jest|vitest|mocha|cypress\s+run)"
+    r"|go\s+test|dotnet\s+test|cargo\s+test"
+    r")", re.IGNORECASE)
+
+
 def check_groups(lines, f):
-    """MG4 — minden csoport teljes; MG9 — `curl` ↔ ```http blokk szimmetria."""
+    """MG4 — minden csoport teljes; MG9 — `curl` ↔ ```http blokk szimmetria; MG13 — kézi lépés nem
+    futtat automatikus tesztet."""
     groups = test_groups(lines)
     if not groups:
         f.add("MG4", "—", ui("mtg_no_groups", v1=sec('mt_manual_groups')))
@@ -385,6 +403,14 @@ def check_groups(lines, f):
                 value = cells[idx].strip() if idx < len(cells) else ""
                 if not value or value.lower() in EMPTY_VALUES or ELLIPSIS_CELL_RE.match(value):
                     f.add("MG4", "—", ui("mtg_step_cell_empty", v1=g['id'], lineno=lineno, v2=fld('f_expected_result')))
+        for lineno, cells in rows:
+            for k, cell in enumerate(cells):
+                if k == idx:
+                    continue
+                m = AUTO_TEST_RE.search(cell)
+                if m:
+                    f.add("MG13", "—", ui("mtg_auto_test_step", v1=g['id'], lineno=lineno, v2=m.group(0).strip()))
+                    break
 
         # MG9 — a két hívási alak együtt jár: a `curl` a terminálnak, a `.http`
         # blokk a VSCode REST Client / IntelliJ felületének. Az egyik nélkül a

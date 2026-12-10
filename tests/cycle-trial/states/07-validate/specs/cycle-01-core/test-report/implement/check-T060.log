@@ -1,0 +1,5 @@
+$ sh -c '! grep -n '"'"'planned — mvn'"'"' conventions.md'
+# cwd: /tmp/claude-1000/s/015386684151/scratchpad/ale-spec-test
+# start: 2026-12-10T08:35:07
+# exit: 0 (0.0 s)
+

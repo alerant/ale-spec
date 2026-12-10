@@ -81,11 +81,16 @@ def saved_choice(root=None):
 
 
 def default_agent(root=None):
-    """(ágens, keret-mappa, forrás) — forrás: `file` (a választás), `first` (az első telepített);
+    """(ágens, keret-mappa, forrás) — forrás: `agent` (a parancs `--agent`-je), `file` (a választás), `first`
+    (az első telepített);
     (None, None, None), ha nincs telepített platform."""
     inst = installed(root)
     if not inst:
         return None, None, None
+    chosen = cli.chosen_agent()                 # `./alespec … --agent X`: that agent, for this command
+    for n, base in inst:
+        if chosen and n == chosen:
+            return n, base, "agent"
     choice = saved_choice(root)
     for n, base in inst:
         if n == choice:
@@ -142,10 +147,26 @@ def build_command(agent, prompt, model=None, effort=None, root="."):
     raise ValueError(agent)
 
 
-def sees_project_mcp(root=None):
-    """(ágens, igaz/hamis): az alapértelmezett ágens háttér-munkamenete látja-e a projekt MCP-szervereit."""
+def sees_project_mcp(root=None, server=None):
+    """(ágens, igaz/hamis): az alapértelmezett ágens háttér-munkamenete látja-e a(z) `server` MCP-szervert.
+    A claude és az antigravity a projektéit is látja; a copilot csak a felhasználói szintűeket (mérve:
+    a `copilot -p` a `~/.copilot/mcp-config.json` szerverét eléri, a projekt `.mcp.json`-jáét nem) — ezért ott
+    a `copilot mcp list --json` mondja meg, felhasználói-e a szerver."""
     agent, _base, _src = default_agent(root)
-    return agent, agent in SEES_PROJECT_MCP
+    if agent in SEES_PROJECT_MCP:
+        return agent, True
+    if agent == "copilot" and server and shutil.which("copilot"):
+        try:
+            r = subprocess.run(["copilot", "mcp", "list", "--json"], cwd=str(root or cli.project_root()),
+                               capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL)
+            text = r.stdout or ""
+            data = json.loads(text[text.index("{"):]) if "{" in text else {}
+        except (OSError, subprocess.SubprocessError, ValueError):
+            data = {}
+        for name, srv in ((data.get("mcpServers") or {}) if isinstance(data, dict) else {}).items():
+            if name.lower() == server.lower() and isinstance(srv, dict):
+                return agent, srv.get("source") == "user" and srv.get("enabled") is not False
+    return agent, False
 
 
 def disabled():
@@ -228,7 +249,7 @@ def _show(args):
     model, effort = model_of(root, base)
     where = shutil.which(CLI_BIN[agent])
     print(ui("agc_show", agent=agent,
-             source=ui("agc_src_file", path=AGENT_LOCAL_ENV) if src == "file" else ui("agc_src_first"),
+             source=ui("agc_src_file", path=AGENT_LOCAL_ENV) if src == "file" else (ui("agc_src_agent") if src == "agent" else ui("agc_src_first")),
              bin=CLI_BIN[agent], where=where or ui("agc_not_on_path"),
              model=model or ui("agc_cli_default"), effort=effort or "—"))
     others = [n for n, _ in installed(root) if n != agent]

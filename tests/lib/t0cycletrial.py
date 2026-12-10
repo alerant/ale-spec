@@ -1,7 +1,8 @@
 """`improvements/scripts/cycle-trial.py` — the cycle trial's helper (`L38-D28`, `E28`), token-free.
 
 - `cycle-trial/reset-local`: against a local bare repository (`CYCLE_TRIAL_REMOTE`), `reset` deletes every branch and
-  tag and finds the remote empty; a second `reset` is a no-op.
+  tag but the default one, and resets that to one empty commit (GitHub refuses to delete the default branch); a
+  second `reset` deletes nothing.
 - `cycle-trial/seed-gate`: a state recorded with `snapshot` (here from the `after-03b-hu` fixture) seeded into an empty
   project is accepted by the next step's entry gate (the planning gate of `04`, `--plan-only`); a step without a
   recorded state before it is refused (`exit 1`); every state recorded under `tests/cycle-trial/states/` passes the
@@ -10,13 +11,15 @@
   row of `setup-engine.py`, the spec's and the test plan's sheet the test LLD's acceptance criteria and test rows.
 """
 
+import json
 import os
 import re
+import shutil
 import sys
 
 from .cases import Result
 from .config import ROOT
-from .t0scripts import GIT_ENV, SCRIPTS, _ag_tools_run, _nx_state, git
+from .t0scripts import GIT_ENV, SCRIPTS, _nx_state, git
 
 TOOL = ROOT / "improvements" / "scripts" / "cycle-trial.py"
 TRIAL = ROOT / "tests" / "cycle-trial"
@@ -41,7 +44,7 @@ def _ct(ctx, *args, env=None):
 def _reset_local(ctx):
     problems = []
     bare = ctx.workdir / "remote.git"
-    git(ctx.workdir, "init", "-q", "--bare", str(bare))
+    git(ctx.workdir, "init", "-q", "--bare", "-b", "main", str(bare))
     work = ctx.workdir / "work"
     git(ctx.workdir, "init", "-q", "-b", "main", str(work))
     (work / "a.txt").write_text("a\n", encoding="utf-8")
@@ -52,15 +55,38 @@ def _reset_local(ctx):
     git(work, "push", "-q", str(bare), "main", "feature/cycle-01-core", "v0.1.0")
     env = {"CYCLE_TRIAL_REMOTE": str(bare)}
     r = _ct(ctx, "reset", env=env)
-    if r.returncode != 0 or "is empty (3 refs deleted" not in r.stdout:
+    if r.returncode != 0 or "is reset (2 refs deleted; main on one empty commit)" not in r.stdout:
         problems.append(f"first reset: rc={r.returncode} {(r.stdout + r.stderr).strip()[-200:]}")
-    left = git(ctx.workdir, "ls-remote", str(bare)).stdout.strip()
-    if left:
-        problems.append(f"refs left on the remote: {left[:200]}")
+    left = [line.split("\t")[1] for line in git(ctx.workdir, "ls-remote", str(bare)).stdout.splitlines()]
+    if left != ["HEAD", "refs/heads/main"] and left != ["refs/heads/main"]:
+        problems.append(f"refs on the remote: {left}")
+    log = git(ctx.workdir, "--git-dir", str(bare), "log", "--format=%s", "main").stdout.split("\n")
+    if [l for l in log if l] != ["trial repository — reset"]:
+        problems.append(f"main is not one empty commit: {log[:3]}")
     r = _ct(ctx, "reset", env=env)
     if r.returncode != 0 or "(0 refs deleted" not in r.stdout:
         problems.append(f"second reset: rc={r.returncode} {(r.stdout + r.stderr).strip()[-200:]}")
     return Result("fail", "; ".join(problems)) if problems else Result("pass")
+
+
+def _tools(ctx, lang):
+    """A copy of the product's scripts with the project language's keys (`lang-keys.json`), as an installation has."""
+    d = ctx.workdir / f"tools-{lang}"
+    if not d.is_dir():
+        shutil.copytree(SCRIPTS, d / "scripts", ignore=shutil.ignore_patterns("__pycache__"))
+        shutil.copytree(SCRIPTS.parent / "lang", d / "lang")
+        status = json.loads((SCRIPTS.parent / "lang" / "status-keys.json").read_text(encoding="utf-8"))[lang]
+        (d / "scripts" / "lang-keys.json").write_text(json.dumps(dict({"lang": lang}, **status), ensure_ascii=False),
+                                                      encoding="utf-8")
+        (d / "alespec-install.json").write_text(json.dumps({"schema": 2, "platform": "claude", "files": {}}) + "\n",
+                                                encoding="utf-8")
+    return d / "scripts"
+
+
+def _lang(root):
+    conv = root / "conventions.md"
+    text = conv.read_text(encoding="utf-8") if conv.is_file() else ""
+    return "en" if re.search(r"(?m)^## (Architecture|Test execution)\b", text) else "hu"
 
 
 def _cycle(root):
@@ -85,9 +111,12 @@ def _seed_and_gate(ctx, states, until, name, problems):
     if gate and not cycle:
         problems.append(f"seed --until {until}: no cycle folder with a plan")
     elif gate:
-        r = _ag_tools_run(ctx, False, proj, cycle, *gate)
+        tools = _tools(ctx, _lang(proj))
+        r = ctx.run([sys.executable, str(tools / "analyze-gate-check.py"), cycle, *gate], cwd=proj,
+                    stdin_devnull=True, timeout=120)
         if r.returncode != 0:
-            problems.append(f"the entry gate of {until} refuses the seeded state: {r.stdout.strip()[-300:]}")
+            problems.append(f"the entry gate of {until} refuses the seeded state: "
+                            f"{(r.stdout + r.stderr).strip()[-300:]}")
 
 
 def _seed_gate(ctx):

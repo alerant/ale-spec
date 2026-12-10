@@ -1,0 +1,50 @@
+{
+ "items": [
+  {
+   "id": "SG-04",
+   "what": "the test frameworkErrorsUseProblemFormat (TC-28) now covers the unexpected-failure case: 500 INTERNAL_ERROR with the fixed detail; the 404 and 405 cases also assert the exact detail",
+   "files": [
+    "src/test/java/org/example/tariffchange/order/api/OrderApiTest.java"
+   ],
+   "cause": "OK: verified \u2014 targeted run exit 0, and the 500 path was hit in the log"
+  },
+  {
+   "id": "SG-05",
+   "what": "for a framework ErrorResponse the detail is the standard reason phrase of the status, not the raw exception message",
+   "files": [
+    "src/main/java/org/example/tariffchange/order/api/ApiExceptionHandler.java"
+   ],
+   "cause": "OK: verified \u2014 the 404 and 405 tests assert the reason phrases"
+  },
+  {
+   "id": "NH-01",
+   "what": "HttpStatus.resolve is called once into a local variable",
+   "files": [
+    "src/main/java/org/example/tariffchange/order/api/ApiExceptionHandler.java"
+   ],
+   "cause": "OK: verified \u2014 same run"
+  },
+  {
+   "id": "SG-06",
+   "what": "plan.md [P-README] shows address=127.0.0.1:5005 (plan drift-01, item 2)",
+   "files": [
+    "specs/cycle-01-core/test-report/validate/round-02/check-log.md"
+   ]
+  },
+  {
+   "id": "MF-03",
+   "what": "the generic framework error codes are in spec.md as FT-10 (spec drift-01)",
+   "files": [
+    "specs/cycle-01-core/test-report/validate/round-02/check-log.md"
+   ]
+  },
+  {
+   "id": "other",
+   "what": "incorporation of drift-01 into the documents and its tasks T084-T086",
+   "files": [
+    "specs/cycle-01-core/tasks.md"
+   ]
+  }
+ ],
+ "wontfix": []
+}
