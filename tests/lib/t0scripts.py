@@ -10427,7 +10427,8 @@ def _crn_guards_and_titles(ctx):
     # 3. titles and the roadmap's quoted text; the commit before the suspension
     sub = ctx.workdir / "titles"
     sub.mkdir()
-    rm = RN_ROADMAP.replace("- y\n", '- y\n\n**Tervezési bemenet:** `docs/LLD.md`, "Cycle 13 — Core", a cycle-1 forgatókönyv\n')
+    rm = RN_ROADMAP.replace("- y\n", '- y\n\n**Tervezési bemenet:** `docs/LLD.md`, "Cycle 13 — Core", a cycle-1 forgatókönyv\n'
+                            "\nA sorrend szabad: cycles 13 and 14.\n")
     root = project(_Sub(ctx, sub), conventions(), files={"specs/roadmap.md": rm})
     _rn_cycle(root, "feature/cycle-13-fut", "cycle-13-fut", ["cycle-13: 05-analyze"], code=True)
     git(root, "switch", "-q", "feature/cycle-13-fut")
@@ -10449,6 +10450,8 @@ def _crn_guards_and_titles(ctx):
     if not spec.startswith("# Cycle 14: fut") or "A Cycle 14 előtt." not in spec or not plan.startswith("# Cycle 14: fut"):
         problems.append(f"titles: {spec[:60]!r} {plan[:40]!r}")
     rmt = _show(root, "feature/cycle-14-fut", "specs/roadmap.md") or ""
+    if "cycles 14 and 15" not in rmt:
+        problems.append(f"the plural list did not renumber: {rmt[-200:]!r}")
     if '"Cycle 13 — Core"' not in rmt or "a cycle-1 forgatókönyv" not in rmt:
         problems.append(f"the roadmap's quoted text moved: {rmt[-200:]!r}")
     return done(ctx, problems)
@@ -11260,6 +11263,8 @@ def _er_flow(provider, mode):
             problems.append(f"merge: {r.stderr[-200:]}")
         expect(_er_run(ctx, root, path, "status", "--phase", "02"), 0, "elfogadva", f"git switch {base}",
                problems=problems, label="(a) merged and accepted")
+        expect(_er_run(ctx, root, path, "can-close", "--phase", "02"), 1, "fejlécében még nem", problems=problems,
+               label="can-close: merged and accepted, the header not written yet (no loop to the processing)")
         accepted = ext.read_text(encoding="utf-8").replace("**Státusz:** Várakozik", "**Státusz:** Elfogadva")
         ext.write_text(accepted, encoding="utf-8")
         expect(_er_run(ctx, root, path, "can-close", "--phase", "02"), 1, "nem a ciklus ága", problems=problems,
@@ -11309,6 +11314,10 @@ def _er_self_merge(provider):
                label="(b) the author's own merge")
         git(root, "switch", "-q", base)
         git(root, "pull", "-q", "--ff-only", "origin", base)
+        r = _er_run(ctx, root, path, "can-close", "--phase", "02")
+        expect(r, 1, "ki és miért", problems=problems, label="can-close: Várakozik header after the author's merge")
+        if "/as-external-review-process" in r.stdout + r.stderr:
+            problems.append("can-close sends a merged PR back to the processing (it writes nothing for it)")
         _er_close_doc(cyc, "02")
         text = ext.read_text(encoding="utf-8")
         ext.write_text(text.replace("**Státusz:** Várakozik", "**Státusz:** Elfogadva"), encoding="utf-8")

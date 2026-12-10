@@ -551,6 +551,13 @@ def can_close(args, root, cycle):
         f, items = pending[-1]
         raise Stop(1, ui("erc_cl_open_items", file=f["shown"], items=", ".join(items)))
     if x["status"] not in ("er_accepted", "er_accepted_override"):
+        # A beolvasztott PR-t a feldolgozás nem írja (az a fogadó fázisé): ide nem küldhetünk vissza.
+        pr = fetch(root, args.conventions, x["pr"])
+        if pr["state"] == "merged" and accepted(pr):
+            raise Stop(1, ui("erc_cl_set_accepted", pr=x["pr"], file=x["shown"], v1=st("er_accepted")))
+        if pr["state"] == "merged":
+            raise Stop(1, ui("erc_st_self_merged", pr=x["pr"], url=x["url"] or f"#{x['pr']}",
+                             author=pr["author"] or "?", file=x["shown"]))
         raise Stop(1, ui("erc_cl_header", file=x["shown"], found=st(x["status"]),
                          v1=st("er_accepted"), cmd=commands(f"/as-external-review-process pr: {x['pr']}")))
     if x["status"] == "er_accepted_override" and not x["override"]:

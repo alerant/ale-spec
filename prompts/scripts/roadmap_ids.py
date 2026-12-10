@@ -96,10 +96,16 @@ def iter_refs(line):
             yield m
 
 
+# Többes számú felsorolás: `cycles 02 and 03`, `cycles 02, 03 or 04` — a lista minden kétjegyű száma a
+# roadmap egy ciklusa (a `REF_RE` csak az egyes számú `cycle 02` alakot látja).
+LIST_RE = re.compile(r"\b(cycles\s+)(\d{2}(?:\s*(?:,|and|or)\s*\d{2})+)", re.IGNORECASE)
+
+
 def _renumber_refs(line, mapping):
     """A régi → új leképezés egy soron (`Cycle 07` → `Cycle 10`, `cycle-07` → `cycle-10`),
     két menetben (ideiglenes jelölővel), hogy a láncolt eltolás ne ütközzön. Az alsorszámos
-    hivatkozás (`Cycle 12.1`) nem változik; az idézőjeles szakasz (`QUOTED_RE`) és a nem kétjegyű,
+    hivatkozás (`Cycle 12.1`) nem változik; a többes számú felsorolás (`cycles 02 and 03`, `LIST_RE`)
+    minden száma igen; az idézőjeles szakasz (`QUOTED_RE`) és a nem kétjegyű,
     egyjegyű szám (`Cycle 1`, `cycle-1` — a keret mindig két jeggyel ír, ez egy külső dokumentum
     számozása) sem."""
     def tmp(m):
@@ -107,11 +113,18 @@ def _renumber_refs(line, mapping):
         if m.group(4) or n not in mapping or not _is_cycle_ref(m):
             return m.group(0)
         return f"{m.group(1)}{m.group(2)}\x00{mapping[n]}\x00"
+    def listed(m):
+        nums = re.sub(r"\b\d{2}\b", lambda d: f"\x00{mapping[int(d.group(0))]}\x00"
+                      if int(d.group(0)) in mapping else d.group(0), m.group(2))
+        return m.group(1) + nums
+
+    def seg(text):
+        return LIST_RE.sub(listed, REF_RE.sub(tmp, text))
     parts, last = [], 0
     for q in QUOTED_RE.finditer(line):
-        parts += [REF_RE.sub(tmp, line[last:q.start()]), q.group(0)]
+        parts += [seg(line[last:q.start()]), q.group(0)]
         last = q.end()
-    line = "".join(parts) + REF_RE.sub(tmp, line[last:])
+    line = "".join(parts) + seg(line[last:])
     return re.sub(r"\x00(\d+)\x00", lambda m: f"{int(m.group(1)):02d}", line)
 
 

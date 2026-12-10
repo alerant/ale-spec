@@ -87,6 +87,8 @@ python3 <platform-scripts-mappa>/cycle-status.py specs/<a futó ciklus mappája>
 
 Ajánlj, indokkal, az `as-add-cycles` flow-méret szabálya szerint: **`quick-flow`**, ha a feladat 3–4 lépésben, egy menetben megvalósítható, egy komponenst érint, és nem kér architektúrális döntést; különben **teljes flow**. **A quick-flow csak akkor választható, ha a projektnek már van lezárt teljes ciklusa** (létezik a `docs-generated/system-overview.md`): az első ciklus mindig teljes — a quick-flow a generált dokumentációt csak frissíti, nem építi fel; ha még nincs, csak a teljes flow-t ajánld, és mondd meg, miért. A döntés a felhasználóé. Quick-flow választásánál a `--dry-run`-t a `--flow quick-flow` kapcsolóval futtasd újra — az őr az átszámozás előtt áll meg. Egy kérdésben mutasd meg a `--dry-run` tervét is — az eltolódó ciklusokat —, és kérd a jóváhagyást.
 
+**Épít-e a feladat a futó ciklus kódjára?** Az új ciklus a fő ágról indul: nem látja, amit a futó ciklus már elkészített, de még nem olvasztott be. Vesd össze a feladatot a futó ciklus `spec.md` / `plan.md` fájljával és a változott fájljaival (`git diff --stat <fő ág>...<a futó ciklus ága>`). Ha a feladatnak az a kód kell, mondd meg ugyanabban a kérdésben, ajánlással: a feladat a futó ciklus **után** jöjjön, tervezett ciklusként (`/as-add-cycles`), ne elé — elé szúrva az új ciklusnak újra meg kellene írnia azt a kódot. A döntés a felhasználóé.
+
 ## 4. A futó ciklus munkája commitolva (`PE1`)
 
 `git status --short` — commitolatlan munkánál kérdezd meg, commitolhatod-e; igen esetén:
